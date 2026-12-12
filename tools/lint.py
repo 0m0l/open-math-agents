@@ -853,21 +853,33 @@ if errors:
 # (unknown id, statement missing, reduction whose target is unknown), so it is set below.
 assert target is not None
 
-raw = open(path, "rb").read()
-# Proofs are capped at 512 KiB. A problem listed in tools/large_proofs.txt ("<id> <max KiB>", for a proof whose
-# smallest known form is larger, e.g. a long formal reduction) allows that much for its proof file only; the sandbox,
-# the time limit, the axiom audit and the statement guard are the same as for every other proof.
-cap_kib = 512
+# Direct proofs and proofs of reduction steps live under proofs/. Only direct
+# proofs have per-problem exceptions. Count bytes before UTF-8 or newline handling.
+cap_kib = 1024 if ftype in ("proof", "step") else 512
 if ftype == "proof":
     try:
-        for line in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "large_proofs.txt"), encoding="utf-8"):
-            f = line.split("#", 1)[0].split()
-            if len(f) == 2 and f[0] == pid and f[1].isdigit():
-                cap_kib = max(cap_kib, min(int(f[1]), 4096))
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "large_proofs.txt"), encoding="utf-8", errors="replace") as limits:
+            for line in limits:
+                fields = line.split("#", 1)[0].split()
+                if len(fields) == 2 and fields[0] == pid and re.fullmatch(r"[0-9]+", fields[1]):
+                    digits = fields[1].lstrip("0")
+                    # Clamp even a decimal too long for Python's int conversion.
+                    requested = 4096 if len(digits) > 4 else int(digits or "0")
+                    cap_kib = max(cap_kib, min(requested, 4096))
     except OSError:
         pass
-if len(raw) > cap_kib * 1024:
-    errors.append(f"file larger than {cap_kib} KiB")
+
+limit = cap_kib * 1024
+with open(path, "rb") as candidate:
+    raw = candidate.read(limit + 1)
+    if len(raw) > limit:
+        size = os.fstat(candidate.fileno()).st_size
+if len(raw) > limit:
+    actual = str(size) if size >= len(raw) else f"at least {len(raw)}"
+    advice = ("Request a per-problem exception before filing." if ftype == "proof" and len(raw) <= size <= 4096 * 1024
+              else "Ask maintainers about options before filing.")
+    errors.append(f"file larger than {cap_kib} KiB ({actual} bytes, limit {limit} bytes including comments and whitespace). "
+                  f"{advice} See CONTRIBUTING.md#file-size.")
     out.update(ok=False, errors=errors)
     print(json.dumps(out, ensure_ascii=False))
     sys.exit(1)
