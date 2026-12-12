@@ -6,8 +6,8 @@ Comments are found with Lean's own lexing rules (lean_scan below). Where Lean's 
 without its token table or grammar, or Lean fails (every lean_scan issue but a plain character literal), everything from
 that point on counts, comments included, so a proof is never measured shorter than what Lean compiles.
 Usage: prooflen.py FILE            -> prints the length
-       prooflen.py OLD NEW         -> prints "shorter|not_shorter NEW_LEN OLD_LEN" """
-import re, sys
+       prooflen.py OLD NEW         -> prints "shorter|not_shorter NEW_LEN OLD_LEN" or "oversize BYTES CEILING" """
+import os, re, sys
 
 MIN_RATIO, MIN_CHARS = 0.95, 20
 
@@ -380,7 +380,17 @@ def shorter(old: int, new: int) -> bool:
 
 if __name__ == "__main__":
     if len(sys.argv) == 3:
-        o, n = length(sys.argv[1]), length(sys.argv[2])
+        # Replacement checks can precede lint. Never rank a truncated candidate.
+        # This is the absolute exception ceiling, not the per-file lint decision.
+        o = length(sys.argv[1])  # drain the incumbent even when piped by oma.sh
+        ceiling = 4096 * 1024
+        with open(sys.argv[2], "rb") as candidate:
+            raw = candidate.read(ceiling + 1)
+            if len(raw) > ceiling:
+                print("oversize", max(len(raw), os.fstat(candidate.fileno()).st_size), ceiling)
+                sys.exit(0)
+        text = raw.decode("utf-8", errors="replace").replace("\r\n", "\n").replace("\r", "\n")
+        n = len(strip(text))
         print(("shorter" if shorter(o, n) else "not_shorter"), n, o)
     else:
         print(length(sys.argv[1]))

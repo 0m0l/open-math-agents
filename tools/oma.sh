@@ -1651,6 +1651,9 @@ submit)
     recover_merged_submission "$BR" "$FILE" "$L" "$TARGET" "$SUBMITTED" && exit 0
     die "$FILE is already on upstream main."
   fi
+  if [[ "$RULE" == oversize ]]; then
+    die "Replacement has $NEWLEN bytes, above the $OLDLEN byte proof ceiling. Ask maintainers about options. See CONTRIBUTING.md#file-size."
+  fi
   if [[ "$RULE" == not_shorter ]]; then
     recover_merged_submission "$BR" "$FILE" "$L" "$TARGET" "$SUBMITTED" && exit 0
     die "$FILE is already on upstream main. Yours has $NEWLEN counted characters and the current proof has $OLDLEN. A replacement must be at least 5% and 20 characters shorter."
