@@ -102,6 +102,8 @@ REFS_FAIL="fatal error in commit_refs"
 # (1 Dec 11:12-11:36: a group push hung ~20 min, every slot timed out, then the push landed). Bounded here; a timed-out
 # push is treated like a lost answer: confirmed against live main, else retried or handed back.
 PUSH_TIMEOUT=150 FETCH_TIMEOUT=90
+# (the push limit follows tools/merger_spacing.sh: MERGER_PUSH_KILL, so writer_transport's kill and this one agree)
+if declare -F merger_push_kill >/dev/null; then PUSH_TIMEOUT=$(merger_push_kill); fi
 refs_landed() {  # $1: the commit just pushed. True when main is exactly that commit now.
   local live
   live=$(timeout 15 $G ls-remote --refs origin refs/heads/main 2>/dev/null | cut -f1) || return 1
@@ -119,15 +121,46 @@ shared_group_main() {
 }
 
 # GitHub can expose the new main several seconds after a lost push reply.
-# All probes are reads. Only the exact tip proves every member of this chain.
+# All probes are reads. The exact tip proves every member of this chain; so does
+# a main that has the tip in its first-parent history (a [site]/[batch] landing
+# pushed on top of it within these seconds: 12 Dec 17:40:15Z, 37 members of a
+# landed group sent back to review). That main is fetched into a ref of its own
+# (bounded); not readable in time: not proven, as before.
 shared_push_landed() {
   local delay
   for delay in 0 4 8; do
     (( delay == 0 )) || sleep "$delay"
     last_observed_main=$(shared_group_main) || { last_observed_main=""; continue; }
     [[ $last_observed_main != "$TIP" ]] || return 0
+    [[ $last_observed_main == "$MAIN" ]] && continue
+    if [[ ${MERGER_LANDED_ANCESTOR:-1} == 1 && $last_observed_main =~ ^[0-9a-f]{40}$ ]]; then
+      landed_in_main; case $? in
+        0) return 0 ;;
+        1) return 1 ;;   # (a main past MAIN without the tip: not landed; no more probes under the main lock)
+      esac
+    fi
   done
   return 1
+}
+# The tip in main's last 200 first-parent commits: commits only (no trees, no blobs), into a bare repo of its own (never
+# the slot's shallow checkout, which a fetch could deepen toward the root), removed after. Bounded (30 s).
+landed_in_main() {  # 0 landed, 1 not (a main past MAIN without the tip in its last 200), 2 not known now
+  local d fp url hk hv rc=2
+  url=$($G remote get-url origin 2>/dev/null) || return 2
+  # (the checkout's own auth header, as actions/checkout set it: exported in a subshell, never in an argument)
+  read -r hk hv < <($G config --local --get-regexp '^http\..*\.extraheader$' 2>/dev/null | tail -1) || :
+  d=$(mktemp -d "${RUNNER_TEMP:-/tmp}/oma-landed.XXXXXX") || return 2
+  if git init -q --bare "$d" 2>/dev/null &&
+     ( if [[ -n ${hk:-} ]]; then export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=$hk GIT_CONFIG_VALUE_0=$hv; fi
+       timeout -k 2 30 git -C "$d" fetch -q --no-tags --filter=tree:0 --depth=200 "$url" "+refs/heads/main:refs/heads/main" ) 2>/dev/null &&
+     fp=$(git -C "$d" rev-list --first-parent --max-count=200 refs/heads/main 2>/dev/null); then
+    # (landed: the tip there. Not landed only when this read is past MAIN (a newer main without the tip); a read at or
+    # behind MAIN (a lagging replica) proves nothing: 2, probed again)
+    if grep -qxF "$TIP" <<< "$fp"; then rc=0
+    elif [[ ${fp%%$'\n'*} != "$MAIN" ]] && grep -qxF "$MAIN" <<< "$fp"; then rc=1; fi
+  fi
+  rm -rf "$d"
+  return "$rc"
 }
 
 # The one-by-one merge (v1), used when the group commit hands a request back.
