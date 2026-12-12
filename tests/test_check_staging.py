@@ -60,7 +60,7 @@ class CheckStagingTest(unittest.TestCase):
         self.run_checked(["lake", "build", "Mathlib"], self.fc)
         for folder in ("tools", "data", "statements", "reductions", "proofs"):
             (self.repo / folder).mkdir(parents=True)
-        for tool in ("check.sh", "lint.py", "oma_stage.lean", "proof_checkout.py"):
+        for tool in ("check.sh", "lint.py", "oma_stage.lean", "oma_guard.lean", "proof_checkout.py"):
             shutil.copy2(ROOT / "tools" / tool, self.repo / "tools" / tool)
         fixtures = {
             "data/catalog.json": json.dumps({"meta": {"upstreamCommit": pin}, "problems": []}),
@@ -98,6 +98,21 @@ class CheckStagingTest(unittest.TestCase):
         before = self.staged_statement.stat().st_mtime_ns
         self.check_proof()
         self.assertEqual(self.staged_statement.stat().st_mtime_ns, before)
+
+    def test_one_mib_step_with_real_guard(self):
+        path = self.repo / SUBMISSION
+        path.write_bytes((PROOF.encode() + b"-- ").ljust(1048576))
+        self.check_proof()
+        with path.open("ab") as f:
+            f.write(b"x")
+        result = subprocess.run(
+            ["bash", "tools/check.sh", SUBMISSION, "verdict.json"], cwd=self.repo,
+            env=dict(os.environ, OMA_FC=str(self.fc)), capture_output=True, timeout=30,
+        )
+        self.assertEqual(result.returncode, 1)
+        verdict = json.loads((self.repo / "verdict.json").read_text())
+        self.assertEqual(verdict["verdict"], "rejected")
+        self.assertIn("lint: file larger than 1024 KiB (1048577 bytes", verdict["reason"])
 
     def test_collision_keeps_original_glob_order(self):
         winner = STATEMENT + "\n-- Historical filename sorts last in the C locale.\n"
