@@ -198,31 +198,219 @@ function wellFormed(src: string): string {
     : src.replace(/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g, "�");
 }
 
+// Mirror tools/prooflen.py lean_scan. Only the first issue other than "char"
+// matters to strip(): leave the entire suffix from that token intact. Use UTF-16
+// slice offsets throughout, advancing by code point where Lean consumes a character.
+const LEAN_SPACE = " \t\r\n", OPEN = "([{⟨,", CLOSE = ")]}⟩";
+const FIRST = /[a-zA-Z_\u03b1-\u03c9\u0391-\u03a9\u03ca-\u03fb\u1f00-\u1ffe\u2100-\u214f\u{1d49c}-\u{1d59f}\u00c0-\u017f]/u;
+const REST = /[0-9'!?\u2080-\u2089\u2090-\u209c\u1d62-\u1d6a\u2c7c]/;
+function first(c: string): boolean { return FIRST.test(c) && !"λΠΣ×÷".includes(c); }
+function rest(c: string): boolean { return first(c) || REST.test(c); }
+function point(s: string, i: number): string {
+  return i < s.length ? String.fromCodePoint(s.codePointAt(i)!) : "";
+}
+function back(s: string, i: number): number {
+  return i - (s.charCodeAt(i - 1) >= 0xdc00 && s.charCodeAt(i - 1) <= 0xdfff ? 2 : 1);
+}
+function numberEnd(s: string, j: number): number {
+  const num = /0[bB][01_]*|0[oO][0-7_]*|0[xX][a-fA-F0-9_]*|[0-9][0-9_]*(?:\.(?!\.)[0-9_]*)?(?:[eE][+-]?[0-9][0-9_]*)?/y;
+  num.lastIndex = j;
+  num.test(s);
+  return num.lastIndex;
+}
+
+type Before = "space" | "ident" | "number" | "symbol";
+function leanBefore(s: string, i: number, p: number, prev: Before): Before {
+  if (!p || LEAN_SPACE.includes(s[p - 1])) return "space";
+  if (p === i) return prev;
+  let j = p;
+  while (j > i) {
+    const k = back(s, j);
+    if (s[k] !== "." && !rest(point(s, k))) break;
+    j = k;
+  }
+  let last: Before = "symbol";
+  while (j < p) {
+    const c = point(s, j);
+    if (first(c)) {
+      j += c.length;
+      while (j < p && (rest(point(s, j)) || (s[j] === "." && first(point(s, j + 1))))) j += point(s, j).length;
+      last = "ident";
+    } else if (/[0-9]/.test(c)) {
+      j = numberEnd(s, j);
+      last = "number";
+    } else {
+      j += c.length;
+      last = "symbol";
+    }
+  }
+  return last;
+}
+
+// After a backslash. An invalid escape returns the negated failure position.
+function escapeEnd(s: string, j: number): number {
+  if (j < s.length && "\\\"'rnt".includes(s[j])) return j + 1;
+  if (s[j] !== "x" && s[j] !== "u") return -j;
+  const end = j + (s[j] === "x" ? 3 : 5);
+  while (++j < end) if (j >= s.length || !/[0-9a-fA-F]/.test(s[j])) return -j;
+  return end;
+}
+
+// _lean_char_lit_end and _lean_char_error_at share a scan. A negative
+// result denotes the offset where Lean would resume after a failed literal.
+function charEnd(s: string, p: number): number {
+  let j = p + 1;
+  if (s[j] === "\\") {
+    j = escapeEnd(s, j + 1);
+    if (j < 0) return j;
+  } else j += point(s, j).length;
+  return s[j] === "'" ? j + 1 : -(j + point(s, j).length);
+}
+
+// A quote following a symbol may end a token instead. Check whether both
+// readings rejoin, with the same shared 64-step budget as _lean_same_after.
+function sameAfter(s: string, p: number, end: number, budget = { left: 64 }): boolean {
+  while (--budget.left >= 0) {
+    for (let q = p + 1; q < end; q++) {
+      if ("'\"«»`".includes(s[q]) || s.startsWith("--", q) || s.startsWith("/-", q)) return false;
+      if (s[q] === "r") {
+        let k = q + 1;
+        while (s[k] === "#") k++;
+        if (s[k] === '"') return false;
+      }
+    }
+    if (end >= s.length) return true;
+    const c = point(s, end);
+    if (!rest(point(s, back(s, end))) || !rest(c)) return true;
+    if (c === "'") {
+      if (s[end + 1] === "'") {
+        const j = charEnd(s, end + 1);
+        return sameAfter(s, end + 1, end + 2, budget) && j < 0 && sameAfter(s, end + 1, -j, budget);
+      }
+      const j = charEnd(s, end);
+      if (j > 0) return false;
+      p = end;
+      end = -j;
+    } else if (c === "r" && (s[end + 1] === "#" || s[end + 1] === '"')) return false;
+    else if (first(c)) return true;
+    else if (/[0-9]/.test(c)) {
+      end = numberEnd(s, end);
+      p = end - 1;
+    } else {
+      p = end;
+      end += c.length;
+    }
+  }
+  return false;
+}
+
+// A plain string whose interpolated reading could differ also stops stripping.
+function stringEnd(s: string, j: number): number {
+  let depth = 0;
+  while (j < s.length) {
+    const c = s[j++];
+    if (c === '"') return depth ? -1 : j;
+    if (c === "\\") {
+      if (depth) return -1;
+      if (s[j] === "\n") {
+        j++;
+        while (j < s.length && LEAN_SPACE.includes(s[j])) if (s[j++] === "\n") return -1;
+      } else {
+        j = escapeEnd(s, j);
+        if (j < 0) return -1;
+      }
+    } else if (c === "{") depth++;
+    else if (depth && c === "}") depth--;
+    else if (depth && (c === "'" || c === "«" || ((c === "-" || c === "/") && s[j] === "-"))) return -1;
+  }
+  return -1;
+}
+
+function withoutComments(s: string): string {
+  if (!s.includes("--") && !s.includes("/-")) return s;
+  const interest = /--|\/-|["'«]|r#*"/g, closing = /\/-|-\//g;
+  const out: string[] = [];
+  let i = 0, from = 0, prev: Before = "space";
+  while (i < s.length) {
+    interest.lastIndex = i;
+    const m = interest.exec(s);
+    if (!m) break;
+    const p = m.index, t = m[0];
+    if (t === "--" || t === "/-") {
+      if (leanBefore(s, i, p, prev) === "symbol" && !(OPEN + CLOSE).includes(s[p - 1])) break;
+      if (t === "--") {
+        const j = s.indexOf("\n", p);
+        i = j < 0 ? s.length : j;
+      } else {
+        // Lean skips one more character after the outer opener only.
+        closing.lastIndex = p + 2 + point(s, p + 2).length;
+        let depth = 1;
+        while (depth) {
+          const marker = closing.exec(s);
+          if (!marker) break;
+          depth += marker[0] === "/-" ? 1 : -1;
+        }
+        if (depth) break;
+        i = closing.lastIndex;
+      }
+      if (p > from) out.push(s.slice(from, p));
+      from = i;
+    } else if (t === "«") {
+      const j = s.indexOf("»", p + 1);
+      if (j < 0) break;
+      i = j + 1;
+    } else if (t === '"') {
+      i = stringEnd(s, p + 1);
+      if (i < 0) break;
+    } else {
+      const before = leanBefore(s, i, p, prev);
+      if (before === "ident") {
+        i = p + 1;
+        while (i < s.length && rest(point(s, i))) i += point(s, i).length;
+        prev = "ident";
+        continue;
+      }
+      if (t[0] === "r") {
+        if (before !== "space") break;
+        const close = '"' + t.slice(1, -1);
+        const j = s.indexOf(close, p + t.length);
+        if (j < 0) break;
+        i = j + close.length;
+      } else if (s[p + 1] === "'") {
+        const j = charEnd(s, p + 1);
+        if (j > 0 || !sameAfter(s, p + 1, -j)) break;
+        i = p + 2;
+        prev = "symbol";
+        continue;
+      } else if (before === "symbol" && s[p - 1] === "]") {
+        i = p + 1;
+        prev = "symbol";
+        continue;
+      } else {
+        const space = before === "space" || (before === "symbol" && OPEN.includes(s[p - 1]));
+        const j = charEnd(s, p);
+        if (j < 0) {
+          if (space || !sameAfter(s, p, -j)) break;
+          i = p + 1;
+          prev = "symbol";
+          continue;
+        }
+        const c = point(s, p + 1);
+        if (!space && !(before === "symbol" && j === p + 2 + c.length && first(c) &&
+                        j < s.length && (LEAN_SPACE + CLOSE + ",").includes(s[j]))) break;
+        i = j;
+      }
+    }
+    prev = "space";
+  }
+  if (!from) return s;
+  out.push(s.slice(from));
+  return out.join("");
+}
+
 /** prooflen.py strip(): the code without comments, and (unless keepWhitespace) without whitespace. */
 export function stripLean(src: string, keepWhitespace = false): string {
-  src = wellFormed(src).replace(/\r\n?/g, "\n");
-  const out: string[] = [];   // (runs of code, as slices: not one string a character)
-  const n = src.length;
-  let i = 0, depth = 0, from = 0;
-  const flush = (to: number) => { if (to > from) out.push(src.slice(from, to)); };
-  while (i < n) {
-    if (depth) {
-      if (src.startsWith("/-", i)) { depth++; i += 2; } else if (src.startsWith("-/", i)) { depth--; i += 2; } else i++;
-      if (!depth) from = i;
-      continue;
-    }
-    if (src.startsWith("/-", i)) { flush(i); depth++; i += 2; continue; }
-    if (src.startsWith("--", i)) { flush(i); const j = src.indexOf("\n", i); i = j < 0 ? n : j; from = i; continue; }
-    if (src.charCodeAt(i) === 34) {   // '"'
-      // (UTF-16 units here, code points in Python: the markers are ASCII, so the same text is kept)
-      let j = i + 1;
-      while (j < n && src.charCodeAt(j) !== 34) j += src.charCodeAt(j) === 92 ? 2 : 1;
-      i = Math.min(j + 1, n); continue;
-    }
-    i++;
-  }
-  if (!depth) flush(n);
-  const code = out.join("");
+  const code = withoutComments(wellFormed(src).replace(/\r\n?/g, "\n"));
   return keepWhitespace ? code : code.replace(PY_SPACE, "");
 }
 /** The length the shortest-proof rule compares (prooflen.py length): code points of stripLean(src). */
