@@ -110,7 +110,7 @@ mkdir -p .oma/leases
 # An interrupted write can leave a short row. Neither submit nor send may replace it.
 mkdir -p .oma/batch
 echo 'theorem safe : True := trivial' > proofs/safe.lean
-printf '123\tproofs/safe.lean\t%s\n' "$(git hash-object proofs/safe.lean)" > "$T/short"
+printf '123\tproofs/safe.lean\t%s\tsafe\n' "$(git hash-object proofs/safe.lean)" > "$T/short"
 cp "$T/short" .oma/batch/queue.tsv
 OUT="$(tools/oma.sh submit safe 2>&1)"; RC=$?
 check "submit: preserve an incomplete queue before replacing the same path" \
