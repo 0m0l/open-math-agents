@@ -110,7 +110,7 @@ mkdir -p .oma/leases
 # An interrupted write can leave a short row. Neither submit nor send may replace it.
 mkdir -p .oma/batch
 echo 'theorem safe : True := trivial' > proofs/safe.lean
-printf '123\tproofs/safe.lean\tpartial' > "$T/short"
+printf '123\tproofs/safe.lean\tpartial\n' > "$T/short"
 cp "$T/short" .oma/batch/queue.tsv
 OUT="$(tools/oma.sh submit safe 2>&1)"; RC=$?
 check "submit: preserve an incomplete queue before replacing the same path" \
@@ -118,10 +118,11 @@ check "submit: preserve an incomplete queue before replacing the same path" \
 rm -f .oma/batch/queue.tsv
 OUT="$(tools/oma.sh submit safe 2>&1)"; RC=$?
 cp .oma/batch/queue.tsv "$T/waiting"
-cp "$T/short" .oma/batch/sending.tsv
+tr -d '\n' < "$T/waiting" > "$T/partial"
+cp "$T/partial" .oma/batch/sending.tsv
 OUT="$(tools/oma.sh send 2>&1)"; RC=$?
 check "send: keep both manifests when an active record is incomplete" \
-  '[ $RC -ne 0 ] && [[ "$OUT" == *"sending.tsv"* ]] && cmp -s "$T/short" .oma/batch/sending.tsv && cmp -s "$T/waiting" .oma/batch/queue.tsv && [ -z "$(remote_branch)" ]'
+  '[ $RC -ne 0 ] && [[ "$OUT" == *"sending.tsv"* ]] && cmp -s "$T/partial" .oma/batch/sending.tsv && cmp -s "$T/waiting" .oma/batch/queue.tsv && [ -z "$(remote_branch)" ]'
 rm -rf .oma/batch
 rm -f proofs/safe.lean
 

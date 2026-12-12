@@ -550,18 +550,25 @@ batch_unlock() {
 # Before replacing a manifest under the batch lock, distinguish absent from unreadable
 # or incomplete. Never print a row: the last column can contain a private lease.
 batch_read() {
-  local manifest
-  for manifest in "$@"; do
-    [[ -e $manifest || -L $manifest ]] || continue
-    [[ -f $manifest ]] && python3 -I -c '
-import sys
-with open(sys.argv[1], "rb") as rows:
-    for row in rows:
-        if not row.endswith(b"\n") or row.count(b"\t") != 4:
-            sys.exit(1)
-        sys.stdout.buffer.write(row)
-' "$manifest" || die "cannot read a complete ${manifest##*/}; preserve .oma/batch and check it before retrying"
-  done
+  python3 -I -c '
+import os, stat, sys
+for path in sys.argv[1:]:
+    try:
+        mode = os.lstat(path).st_mode
+    except FileNotFoundError:
+        continue
+    error = "oma: cannot read a complete " + os.path.basename(path) + "; preserve .oma/batch and check it before retrying"
+    if not stat.S_ISREG(mode):
+        sys.exit(error)
+    try:
+        with open(path, "rb") as rows:
+            for row in rows:
+                if not row.endswith(b"\n") or row.count(b"\t") != 4:
+                    sys.exit(error)
+                sys.stdout.buffer.write(row)
+    except OSError:
+        sys.exit(error)
+' "$@"
 }
 batch_add() (  # file blob problem lease [keep: leave a different version already waiting alone, exit 3]
   batch_lock; trap batch_unlock EXIT
