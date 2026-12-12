@@ -847,7 +847,7 @@ held_due() {
 # other failure is owed, sent again by the sweep. not_formalized_yet is owed, not refused: the Worker answers it from its
 # build-time catalogue, so a statement formalized after the last deploy is credited once a later deploy has it
 credit_one() {
-  local seq=$1 p=$2 c=$3 st=$4 due rc fr out
+  local seq=$1 p=$2 c=$3 st=$4 due rc fr out at
   due=$(held_due "$c" "$p"); rc=$?
   if (( rc == 2 )); then echo owed; return; fi   # the history could not be read: tried again by the sweep
   if (( rc == 0 )); then
@@ -856,8 +856,13 @@ credit_one() {
     if (( fr == 0 )); then echo withheld; return; fi
     if (( fr == 2 )); then echo "held $(( $(date -u +%s) + 7200 ))"; return; fi   # the flags could not be read: later
   fi
+  # mergedAt: the landing commit's time (the site scores the credit at that time, lib/points.ts pointsAtMerge; without
+  # it, when the site recorded the landing)
+  at=$("${G[@]}" log -1 --format=%ct "$c" 2>/dev/null) || at=""
+  if [[ $at =~ ^[0-9]+$ ]]; then at=$(date -u -d "@$at" +%Y-%m-%dT%H:%M:%SZ); else at=""; fi
   out=$(curl -sS -m 30 -H 'Content-Type: application/json' --data-binary \
-    "$(jq -nc --arg o "$(token)" --argjson r "$seq" --arg c "$c" --arg s "$st" '{oidc: $o, receipt: $r, mergeSha: $c, status: $s}')" \
+    "$(jq -nc --arg o "$(token)" --argjson r "$seq" --arg c "$c" --arg s "$st" --arg at "$at" \
+      '{oidc: $o, receipt: $r, mergeSha: $c, status: $s} + (if $at == "" then {} else {mergedAt: $at} end)')" \
     "$SITE/api/verdict" 2>/dev/null) || out=""
   if jq -e '.ok == true' <<< "$out" > /dev/null 2>&1; then echo ok
   elif jq -e '.error | IN("unknown_problem", "unknown_step", "unknown_target", "bad_reduction", "too_many_reductions",
@@ -1437,13 +1442,14 @@ rm -f "$BC/open-paths.missing" "$BC/open-paths.nohead" "$BC/open-paths.partial"
 # received before that list began are checked (every batch opened before such a receipt is on it; one closed since only
 # holds more); the others wait for the next list.
 latest=0; for (( i = 0; i < N; i++ )); do [[ -n ${VERDICT[$i]} ]] || (( AT[i] <= latest )) || latest=${AT[i]}; done
+OPEN_FROM_LOOP=0   # (open_listed: 1 when the list is the loop's list of this pass)
 open_listed() {
   local i late=0 at from skew
   if [[ -n ${SITE_OPEN_QUEUE:-} && -r ${SITE_OPEN_QUEUE:-} && ${SITE_OPEN_QUEUE_AT:-x} =~ ^[0-9]+$ ]] &&
      (( $(date +%s) - SITE_OPEN_QUEUE_AT < 7200 && SITE_OPEN_QUEUE_AT <= $(date +%s) + 60 )) &&
      cp -f "$SITE_OPEN_QUEUE" "$BC/open-queue"; then
     [[ -f $SITE_OPEN_QUEUE.paths ]] && cp -f "$SITE_OPEN_QUEUE.paths" "$BC/open-queue.paths"
-    at=$SITE_OPEN_QUEUE_AT; from="the loop's list"
+    at=$SITE_OPEN_QUEUE_AT; from="the loop's list"; OPEN_FROM_LOOP=1
   else
     # none handed over: the list every job shares (tools/batch_lib.sh shared_open_batches: listed by one job for all;
     # each claim listing ~8,000 batches itself was refused by GitHub's search limits, 7 Dec), once more after
@@ -1472,7 +1478,22 @@ open_listed() {
 }
 # (the batches that may hold this claim's files are read first: tools/batch_lib.sh build_open_paths, $3)
 for (( i = 0; i < N; i++ )); do [[ -n ${VERDICT[$i]} ]] || printf '%s\n' "${PATHS[$i]}"; done | sort -u > "$BC/needed-paths"
-open_listed && build_open_paths "$BC/open-queue" "$BC/open-paths" "$BC/needed-paths" || {
+# The loop's own map of this pass (tools/batch_pr.sh: BATCH_OPEN_PATHS, built from the same list, SITE_OPEN_QUEUE, at
+# BATCH_OPEN_PATHS_AT) is used as it is when it is whole (no .partial: every head read) and at most SITE_MAP_REUSE_SECONDS
+# old (default 0: never, built again here as before). Off by default: the loop's map does not see a head pushed again
+# since it was read (a file added to an earlier open batch), which a map built here would. A partial map is always built
+# again, with this claim's batches first.
+reuse_open_paths() {
+  local max=${SITE_MAP_REUSE_SECONDS:-0} m=${BATCH_OPEN_PATHS:-} at=${BATCH_OPEN_PATHS_AT:-0} x
+  [[ $max =~ ^[0-9]{1,6}$ ]] || max=0
+  (( 10#$max > 0 )) && (( OPEN_FROM_LOOP )) && [[ $at =~ ^[0-9]+$ && -n $m && $m != unavailable ]] || return 1
+  (( at > 0 && $(date +%s) - at <= 10#$max && at <= $(date +%s) + 60 )) || return 1
+  [[ -f $m && -r $m && -f $m.missing && -f $m.nohead && ! -e $m.partial ]] || return 1
+  for x in "" .missing .nohead; do cp -f "$m$x" "$BC/open-paths$x" || return 1; done
+  rm -f "$BC/open-paths.partial"
+  log "the open batches' files: the loop's map from $(date -u -d "@$at" +%H:%M:%S), whole (not read again)"
+}
+open_listed && { reuse_open_paths || build_open_paths "$BC/open-queue" "$BC/open-paths" "$BC/needed-paths"; } || {
   for (( i = 0; i < N; i++ )); do [[ -n ${VERDICT[$i]} ]] || keep_place "$i" "the open batches could not be read (filing order)"; done
   report; die "cannot read the open batches (filing order): the claim's files return to the queue" 4
 }

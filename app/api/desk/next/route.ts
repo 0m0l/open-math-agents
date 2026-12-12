@@ -6,7 +6,7 @@ import type { BioPending } from "@/lib/db";
 import { addNote, deskDown, deskOnline, deskOnlineFor, getBioExisting, getBioPending, getElsewhereReports, getLiveMap, getStats, getSteps, hashIp, touchProblem, type Stats, type Step } from "@/lib/db";
 import { claimTeam, deadEnds } from "@/lib/team";
 import { bioLimit, json, clientIp, guarded } from "@/lib/desk";
-import { points as scorePoints, utilityOf } from "@/lib/points";
+import { points as scorePoints, quotePoints, utilityOf } from "@/lib/points";
 import { STEP_RE, refutedReductions, stepOnRefutedBranch, stepSkeleton } from "@/lib/steps";
 import { SITE, REPO } from "@/lib/site";
 import { teamFields, type TeamNote } from "@/lib/collab";
@@ -605,10 +605,10 @@ async function handle(req: Request) {
   const drawn: Problem = p;
   const again = redraw;
   const got = again
-    ? await takeUnheld(drawn.id, (id) => take(id, scorePoints(getProblem(id) ?? drawn)), async (skip) => (await again(skip))?.id ?? null)
-    : { id: drawn.id, r: await take(drawn.id, scorePoints(drawn)) };
+    ? await takeUnheld(drawn.id, (id) => take(id, quotePoints(getProblem(id) ?? drawn)), async (skip) => (await again(skip))?.id ?? null)
+    : { id: drawn.id, r: await take(drawn.id, quotePoints(drawn)) };
   p = getProblem(got.id) ?? drawn;
-  const points = scorePoints(p);
+  const points = quotePoints(p);
   const r = got.r;
   if (r.error === "held_elsewhere") return heldElsewhere(r, handleName, p.id);
   if (r.error) return json(r, r.error === "rate_limited" ? 429 : 409);

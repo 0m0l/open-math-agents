@@ -120,6 +120,8 @@ grep -q ' proofs/s2.lean (receipt 3): accepted' "$fx/err" &&
   ! grep -q '(receipt 5) times' "$fx/err" || fail "times: $(grep receipt "$fx/err")"
 jq -e 'select(.receipt == 1 and .status == "added")' "$MOCK_SITE/verdicts.log" > /dev/null && jq -e 'select(.receipt == 3)' "$MOCK_SITE/verdicts.log" > /dev/null || fail "credit not sent: $(cat "$MOCK_SITE/verdicts.log" 2>/dev/null)"
 ! jq -e 'select(.receipt == 2)' "$MOCK_SITE/verdicts.log" > /dev/null || fail "a proof of a fresh statement was credited at once"
+# the landing commit's time goes with the credit (the site scores it at that time: lib/points.ts pointsAtMerge)
+jq -e 'select(.receipt == 1) | .mergedAt | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$")' "$MOCK_SITE/verdicts.log" > /dev/null || fail "credit sent without the landing time: $(cat "$MOCK_SITE/verdicts.log" 2>/dev/null)"
 jq -e 'select(.seq == 2 and .credit == "held" and (.due | length > 0))' "$MOCK_SITE/credits.log" > /dev/null &&
   jq -e 'select(.seq == 1 and .credit == "ok")' "$MOCK_SITE/credits.log" > /dev/null || fail "credit states: $(cat "$MOCK_SITE/credits.log")"
 tip2=$tip

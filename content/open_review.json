@@ -34558,6 +34558,50 @@
    "routine": false,
    "confidence": "moderate",
    "date": "2026-12-12"
+  },
+  "mo-345793": {
+   "pr": 188807,
+   "evidence": [
+    "https://mathoverflow.net/questions/345793"
+   ],
+   "note": "The question asks for an explicit equivalent of M(r) = max_{|s|=r} |zeta(s)| as r -> infinity. The statement defines M(r) as the supremum of |zeta| on the complex circle of radius r, L = log(r/(2 pi)), theta(r) the unique root in (0, pi/2) of L tan theta = pi/2 - theta (uniqueness is part of the statement), and asserts M(r) / (sqrt(r/(2 pi)) exp(r F_r(theta(r)))) -> 1 with F_r(theta) = (L-1) cos theta + (pi/2 - theta) sin theta. I re-derived the formula: on s = r e^{i(pi - theta)}, the functional equation and Stirling give log|zeta(s)| = r F_r(theta) + (1/2) log(r/(2 pi)) + o(1), and theta(r) is exactly the critical point of F_r (F_r'(theta) = -L sin theta + (pi/2 - theta) cos theta), so the equivalent is the Stirling value at the maximising angle; the right half-plane is negligible. theta(r) is implicit, but since r times the error in theta enters at second order, no closed form in powers of 1/log r can reach o(1) accuracy, so this is the natural explicit equivalent. The proof (about 48 KB) proves the theorem as stated, no sorry/axiom/native_decide. The MO question has no answers; the comments (Henri Cohen, Wojowu) only give the qualitative growth. A web search found no published asymptotic for the maximum of |zeta| on circles centred at 0. No earlier proof found as of this review; corrections welcome.",
+   "date": "2026-12-12"
+  },
+  "oeis-a395746": {
+   "pr": 168634,
+   "evidence": [
+    "https://oeis.org/A395746",
+    "https://oeis.org/A265388",
+    "https://arxiv.org/abs/2606.20940"
+   ],
+   "note": "Chai Wah Wu's conjecture (OEIS A395746, Oct 28 2026; Conjecture 2 of his paper on gcds of C(mn,mk)): for n > 1, n != 15, A265388(n) = rad(n(2n-1)) iff n and 2n-1 are both prime powers. The statement defines A265388 exactly as gcd_{1<=k<n} C(2n,2k), uses Mathlib's radical for A007947 and keeps the n > 1, n != 15 hypotheses: faithful. The proof (about 146 KB) does the Kummer characterisation of the gcd, Wu's two proved directions, then the hard direction: the two-prime case through a lifting-the-exponent analysis, and the case of three or more prime factors through a CRT construction; no sorry/axiom/native_decide. The OEIS entry still lists it as a conjecture; Wu's arXiv paper states it as an open conjecture; a search (including Fairfax-Ball, arXiv:2609.37754, on restricted binomial gcds) found no proof. No earlier proof found as of this review; corrections welcome.",
+   "date": "2026-12-12"
+  },
+  "mo-376264": {
+   "routine": true,
+   "evidence": [
+    "https://mathoverflow.net/questions/376264"
+   ],
+   "note": "The question: for N >= 3, smooth solutions u^m of -Δu - α u_{x_N}/(x_N + ε_m) = f^m in B_2^+, u = 0 on the boundary, |∇u^m| <= 1, |f^m| <= C, ε_m -> 0 (α in an unspecified range): is ||u^m||_{C^{1,δ}(B_1^+)} bounded uniformly for some δ > 0? The statement asserts that for every N >= 3 there is an interval (a,b) ⊆ [0,∞) of α where this holds, the most generous reading of the unspecified range, with a standard C^{1,δ} norm and smooth-up-to-boundary solutions. The disproof (N = 3, any α in the interval with α != 1, ε_m = 1/(m+4)) uses the boundary-layer profile v(y) = ε^α((y+ε)^{1-α} - ε^{1-α})/(1-α), which solves v'' + α v'/(y+ε) = 0 exactly with v' = (ε/(y+ε))^α in (0,1], times the cutoff (4-|x|^2)^2/200: gradients stay below 1, f^m is bounded by 4+α, and ∂_3 u^m changes by a fixed amount over a distance ε_m near the flat boundary, so every C^{1,δ} seminorm blows up. I checked the ODE and the bounds by hand; the proof proves OMA.disproof with no sorry/axiom. It answers the asker's later doubt ('maybe the estimate I want is just plain false'): no, for every α > 0 it is false. The MO question has no answers; the comments (Metafune) sketched a positive approach that does not handle the drift term. Short explicit counterexample, hence routine. No earlier proof found as of this review; corrections welcome.",
+   "date": "2026-12-12"
+  },
+  "arxiv-1906.05541": {
+   "pr": 240437,
+   "evidence": [
+    "https://arxiv.org/abs/1906.05541"
+   ],
+   "note": "Spector's Open Problem 1.6: for β in (0,1), is there u in L^1(H^{d-β}_∞) with sup_t t H^{d-β}_∞({|DI_1 u| > t}) = +∞, i.e. does the failure of the weak-type estimate for the Riesz transforms (proved in the paper for β in [1,d)) extend to β in (0,1)? The statement takes d = n+1 >= 2, defines the spherical Hausdorff content with radius^s costs (positive constants omitted, which does not affect finiteness), the Choquet integral, L^1(H^s_∞) as the closure of continuous compactly supported functions, and the vector Riesz transform as the principal value of the kernel z/|z|^{d+1} (normalising constant omitted); it asserts such u exists for every β in (0,1). Faithful. The proof (about 55 KB) builds a self-similar Cantor-type sum of odd bumps and proves the principal value actually converges at the relevant points (Tendsto.limUnder_eq), so it does not use junk values of limUnder; no sorry/axiom/native_decide. A search found no later resolution (only Spector-Stockdale and Ouyang-Spector-Stockdale on dimension-free weak (1,1) bounds, a different question). No earlier proof found as of this review; corrections welcome.",
+   "date": "2026-12-12"
+  },
+  "oeis-a267502": {
+   "pr": 102114,
+   "evidence": [
+    "https://oeis.org/A267502",
+    "https://oeis.org/A267498",
+    "https://oeis.org/A267500"
+   ],
+   "note": "Conjecture: for n >= 5, a(n) = 3/2 n^2 - 33/2 n + 45 = 3 C(n-5,2), where a(n) counts the numbers lying in 3-cycles of the digit-inventory map T in base n (A267491-A267498: write, for each occurring digit in increasing order, its multiplicity in base n followed by the digit). The entry's own base-3 example (one cycle, value 3) shows it counts points, not orbits; the statement counts base-n numerals (nonzero leading digit) of exact period 3 under that map and asserts finiteness and count 3 C(b-5,2) for every b >= 5. Faithful to the formula; the data value 45 at n = 10 is a typo, since A267498 and A267500 both say base 10 has 10 three-cycles (30 numbers), matching the formula. The proof (about 156 KB) classifies the period-3 points in every base, no sorry/axiom/native_decide. OEIS still lists it as a conjecture (verified only for 5 <= n <= 11); Kowacs's pea-pattern paper (arXiv:1708.06452) tabulates only bases 2 to 10. No earlier proof found as of this review; corrections welcome.",
+   "date": "2026-12-12"
   }
  },
  "flagged": {
@@ -46882,6 +46926,20 @@
    "date": "2026-12-12",
    "reason": "Vacuity scan 12 Dec 2026: both notions are defined as `Prop := True`; main is True → True, proved by `trivial`. Vacuous."
   },
+  "Erdos614.erdos_614": {
+   "date": "2026-12-12",
+   "evidence": [
+    "https://www.erdosproblems.com/614"
+   ],
+   "reason": "Verification sweep of 12 Dec 2026: the statement asks to determine a value (the answer `erdos_614.answer`), but its answer slot is an opaque `sorry` with no placeholder entry in data/placeholders.json, so the skeleton asks to prove exactly that target: it can be neither proved nor refuted as stated. Unflag once the answer slot is fillable (a data/placeholders.json entry) or the statement is restated."
+  },
+  "mo-512828": {
+   "date": "2026-12-12",
+   "evidence": [
+    "https://mathoverflow.net/questions/512828"
+   ],
+   "reason": "Verification sweep of 12 Dec 2026: the question asks whether the set of n-point supports of principal divisors on a curve C is finite or infinite (in general it depends on C and n), but the Lean statement asserts it is infinite for every curve and every n >= 2 in characteristic p. A comment on the question already notes that this fails for n = 2 for a sufficiently general curve over a large enough field, by Scanlon's positive-characteristic Manin-Mumford theorem, and holds for n >= 2g + 2. So the universal claim is known to be false and does not state the open question."
+  },
   "mo-391422": {
    "date": "2026-12-12",
    "pr": 170822,
@@ -47066,6 +47124,863 @@
    "routine": true,
    "confidence": "high",
    "date": "2026-12-12"
+  },
+  "mo-373265": {
+   "pr": 205781,
+   "evidence": [
+    "https://mathoverflow.net/questions/373265"
+   ],
+   "reason": "The question writes g∘T = id_X but plainly means a right inverse (T∘g = id_Y), as for the Michael selection theorem it cites; Jochen Wengenroth's comment says so and notes that left inverses fail trivially, e.g. for the zero map R -> {0}. The formalisation keeps the literal left-inverse reading, and the disproof is exactly that trivial example (T = 0 from the bidual of R onto the bidual of the zero space). It does not address the intended question about weak*-continuous right inverses.",
+   "date": "2026-12-12"
+  },
+  "mo-53542": {
+   "pr": 228280,
+   "evidence": [
+    "https://mathoverflow.net/questions/53542"
+   ],
+   "reason": "The question asks for the cardinality of the smallest epsilon-net of ([0,1]^{n x n}, d_C), upper and lower bounds. The statement is only one easy lower bound, 2^n <= |S| * V(n, floor(4 eps / n)) (a sphere-packing count over 2^n test matrices), which neither determines the size nor matches any upper bound (the comments give an n-independent compactness bound and Frieze-Kannan-type constructions). A weaker partial bound, not the asked quantity.",
+   "date": "2026-12-12"
+  },
+  "mo-267508": {
+   "pr": 170805,
+   "evidence": [
+    "https://mathoverflow.net/questions/267508"
+   ],
+   "reason": "A vague soft question ('in what sense does an added Laplacian dominate?'); the comments say it depends on context (vanishing viscosity, Navier-Stokes). The statement picks a trivial reading: for constant-coefficient symbols, |a + L(ξ)| / |c| |ξ|^2 -> 0 as |ξ| -> ∞, a one-line estimate. Not an open problem; nothing is settled.",
+   "date": "2026-12-12"
+  },
+  "Green16.green_16": {
+   "date": "2026-12-12",
+   "pr": 185601,
+   "evidence": [
+    "https://people.maths.ox.ac.uk/greenbj/papers/open-problems.pdf#problem.16",
+    "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/GreensOpenProblems/16.lean"
+   ],
+   "reason": "The formal-conjectures statement is a value question with a `sorry` placeholder answer; the proof only supplies `OMA.answer` and proves the statement with it. OMA.answer N = Nat.log (2^N+1) of an inclusion-exclusion count over all forbidden 4-sets in [1,N] (a generating polynomial over all subsets, whose degree is the maximum): an encoding of the maximum, not an explicit value. Per the review rules an answer that re-encodes the asked quantity solves nothing."
+  },
+  "Green4.green_4": {
+   "date": "2026-12-12",
+   "pr": 185601,
+   "evidence": [
+    "https://people.maths.ox.ac.uk/greenbj/papers/open-problems.pdf#problem.4",
+    "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/GreensOpenProblems/4.lean",
+    "https://people.maths.ox.ac.uk/greenbj/papers/open-problems.pdf#section.4"
+   ],
+   "reason": "The formal-conjectures statement is a value question with a `sorry` placeholder answer; the proof only supplies `OMA.answer` and proves the statement with it. OMA.answer n is read off the bits of log2 of a partition sum over all subsets of A_n (testBit of an encoding of a maximal product-free set): the maximum by exhaustive encoding. Per the review rules an answer that re-encodes the asked quantity solves nothing."
+  },
+  "Green37.green_37": {
+   "date": "2026-12-12",
+   "pr": 185601,
+   "evidence": [
+    "https://people.maths.ox.ac.uk/greenbj/papers/open-problems.pdf#problem.37",
+    "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/GreensOpenProblems/37.lean"
+   ],
+   "reason": "The formal-conjectures statement is a value question with a `sorry` placeholder answer; the proof only supplies `OMA.answer` and proves the statement with it. OMA.answer N k = Σ_b 1/(1+ways(...)) over a finite-state scan of all selections: a search that returns the least size, not a formula. Per the review rules an answer that re-encodes the asked quantity solves nothing."
+  },
+  "Green51.green_51": {
+   "date": "2026-12-12",
+   "pr": 185601,
+   "evidence": [
+    "https://people.maths.ox.ac.uk/greenbj/papers/open-problems.pdf#problem.51",
+    "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/GreensOpenProblems/51.lean"
+   ],
+   "reason": "The formal-conjectures statement is a value question with a `sorry` placeholder answer; the proof only supplies `OMA.answer` and proves the statement with it. OMA.answer counts thresholds where an inclusion-exclusion 'obstruction count' over all sets of forbidden sums vanishes: a finite exhaustive count equal to the definition, not an explicit answer. Per the review rules an answer that re-encodes the asked quantity solves nothing."
+  },
+  "Green74.green_74": {
+   "date": "2026-12-12",
+   "pr": 185601,
+   "evidence": [
+    "https://people.maths.ox.ac.uk/greenbj/papers/open-problems.pdf#problem.74",
+    "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/GreensOpenProblems/74.lean"
+   ],
+   "reason": "The formal-conjectures statement is a value question with a `sorry` placeholder answer; the proof only supplies `OMA.answer` and proves the statement with it. OMA.answer d N = Nat.log of an inclusion-exclusion sieve over all subsets of the grid avoiding five coplanar points: the maximum by encoding. Per the review rules an answer that re-encodes the asked quantity solves nothing."
+  },
+  "Erdos712.erdos_712": {
+   "date": "2026-12-12",
+   "pr": 260463,
+   "evidence": [
+    "https://www.erdosproblems.com/712",
+    "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/712.lean"
+   ],
+   "reason": "The formal-conjectures statement is a value question with a `sorry` placeholder answer; the proof only supplies `OMA.answer` and proves the statement with it. OMA.answer k r = Σ' j of digits obtained by sign tests of signed shadow sums over all families of k-sets: a convergent series that computes the limit digit by digit, a re-encoding of the extremal limit. Per the review rules an answer that re-encodes the asked quantity solves nothing."
+  },
+  "Erdos1194.erdos_1194": {
+   "date": "2026-12-12",
+   "pr": 185601,
+   "evidence": [
+    "https://www.erdosproblems.com/1194",
+    "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/1194.lean"
+   ],
+   "reason": "The formal-conjectures statement is a value question with a `sorry` placeholder answer; the proof only supplies `OMA.answer` and proves the statement with it. OMA.answer = {G | Monotone G ∧ ∀ M, WellFounded (below G M)}: the defining property rephrased via well-founded trees of finite tests (compactness), not a characterisation in explicit terms. Per the review rules an answer that re-encodes the asked quantity solves nothing."
+  },
+  "Erdos349.erdos_349": {
+   "date": "2026-12-12",
+   "pr": 185601,
+   "evidence": [
+    "https://www.erdosproblems.com/349",
+    "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/349.lean"
+   ],
+   "reason": "The formal-conjectures statement is a value question with a `sorry` placeholder answer; the proof only supplies `OMA.answer` and proves the statement with it. OMA.answer describes the pairs (t, α) by 'there exist n, b and a finite list w satisfying a covering certificate': a semi-decision criterion that is the completeness property unfolded, not an explicit set of (t, α). Per the review rules an answer that re-encodes the asked quantity solves nothing."
+  },
+  "Erdos1157.erdos_1157": {
+   "date": "2026-12-12",
+   "pr": 185601,
+   "evidence": [
+    "https://www.erdosproblems.com/1157",
+    "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/1157.lean"
+   ],
+   "reason": "The formal-conjectures statement is a value question with a `sorry` placeholder answer; the proof only supplies `OMA.answer` and proves the statement with it. OMA.answer = Nat.log of a radix digit of a product encoding over all r-sets and k-sets (the docstring says 'the integers involved are large'): the extremal number by encoding. Per the review rules an answer that re-encodes the asked quantity solves nothing."
+  },
+  "Erdos319.erdos_319": {
+   "date": "2026-12-12",
+   "pr": 185601,
+   "evidence": [
+    "https://www.erdosproblems.com/319",
+    "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/319.lean"
+   ],
+   "reason": "The formal-conjectures statement is a value question with a `sorry` placeholder answer; the proof only supplies `OMA.answer` and proves the statement with it. OMA.answer N = Nat.log b (1 + Σ over all subsets A ⊆ [1,N] of b^|A| [middle N A = 2]): an exhaustive search over subsets written as a log, not an explicit value. Per the review rules an answer that re-encodes the asked quantity solves nothing."
+  },
+  "Erdos857.erdos_857": {
+   "date": "2026-12-12",
+   "pr": 227181,
+   "evidence": [
+    "https://www.erdosproblems.com/857",
+    "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/857.lean",
+    "https://arxiv.org/abs/2610.26686"
+   ],
+   "reason": "The formal-conjectures statement is a value question with a `sorry` placeholder answer; the proof only supplies `OMA.answer` and proves the statement with it. OMA.answer k n = Nat.log of an independence polynomial of the sunflower hypergraph on all subsets: the weak sunflower threshold by encoding. (The settled_check2 auto-flag is moot: the answer itself is a restatement.) Per the review rules an answer that re-encodes the asked quantity solves nothing."
+  },
+  "Kourovka.1.74.kourovka_1_74": {
+   "date": "2026-12-12",
+   "pr": 261668,
+   "evidence": [
+    "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/Kourovka/1_74.lean",
+    "https://arxiv.org/abs/1401.0300v40"
+   ],
+   "reason": "The formal-conjectures statement is a value question with a `sorry` placeholder answer; the proof only supplies `OMA.answer` and proves the statement with it. OMA.answer G t = ∃! D : Code G, t = D.basis.topology: the asked class of topologies rephrased as existence of a unique combinatorial code; no explicit answer to Kourovka 1.74. Per the review rules an answer that re-encodes the asked quantity solves nothing."
+  },
+  "Erdos409.erdos_409.parts.i": {
+   "date": "2026-12-12",
+   "pr": 231582,
+   "evidence": [
+    "https://www.erdosproblems.com/409",
+    "https://oeis.org/A039651",
+    "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/409.lean"
+   ],
+   "reason": "The formal-conjectures statement is a value question with a `sorry` placeholder answer; the proof only supplies `OMA.answer` and proves the statement with it. OMA.answer is the recursion c(p)=0 for p prime, c(n)=1+c(φ(n)+1) otherwise, i.e. the asked iteration count computed by iterating (OEIS A039651 by definition). The question 'how many iterations are needed' asks for growth/behaviour, which the definition unfolded does not give. Per the review rules an answer that re-encodes the asked quantity solves nothing."
+  },
+  "Erdos409.erdos_409.variants.sigma": {
+   "date": "2026-12-12",
+   "pr": 185601,
+   "evidence": [
+    "https://www.erdosproblems.com/409",
+    "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/409.lean"
+   ],
+   "reason": "The formal-conjectures statement is a value question with a `sorry` placeholder answer; the proof only supplies `OMA.answer` and proves the statement with it. OMA.answer n = Nat.log 2 ⌊(2 - Σ' m mass n m)⁻¹⌋: a series over the orbit that encodes the stopping time, not an explicit value. Per the review rules an answer that re-encodes the asked quantity solves nothing."
+  },
+  "Erdos282.erdos_282.variants.general": {
+   "date": "2026-12-12",
+   "pr": 203759,
+   "evidence": [
+    "https://www.erdosproblems.com/282",
+    "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/282.lean"
+   ],
+   "reason": "The formal-conjectures statement is a value question with a `sorry` placeholder answer; the proof only supplies `OMA.answer` and proves the statement with it. OMA.answer = {(x,A) | x ≤ 0 ∨ ∃ finite s, x = Σ_{n∈s} 1/n, s ⊆ A ⊆ allowed s}, where allowed s is exactly the set of denominators the greedy step would not pick: this restates 'the greedy algorithm terminates with expansion s'. It does not characterise the terminating pairs in independent terms and says nothing on the main question (odd denominators). Per the review rules an answer that re-encodes the asked quantity solves nothing."
+  },
+  "Erdos700.erdos_700.parts.i": {
+   "date": "2026-12-12",
+   "pr": 185601,
+   "evidence": [
+    "https://www.erdosproblems.com/700",
+    "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/700.lean"
+   ],
+   "reason": "The formal-conjectures statement is a value question with a `sorry` placeholder answer; the proof only supplies `OMA.answer` and proves the statement with it. OMA.answer is the set of composite n passing a sieve over 'critical' divisors d and digit-borrow conditions for all residue lists r: a finite per-n test equivalent to the definition (a computational criterion), not a characterisation of the composites with f(n) = n/P(n). Per the review rules an answer that re-encodes the asked quantity solves nothing."
+  },
+  "Erdos700.erdos_700.variants.prime_power_divisor": {
+   "date": "2026-12-12",
+   "pr": 185601,
+   "evidence": [
+    "https://www.erdosproblems.com/700",
+    "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/700.lean"
+   ],
+   "reason": "The formal-conjectures statement is a value question with a `sorry` placeholder answer; the proof only supplies `OMA.answer` and proves the statement with it. OMA.answer is the set of n passing a radix-borrow test over critical divisors and multiples t ≤ n/2/d: a finite per-n test equivalent to the definition, not an explicit characterisation. Per the review rules an answer that re-encodes the asked quantity solves nothing."
+  },
+  "wp-first-order-theories": {
+   "date": "2026-12-12",
+   "pr": 222826,
+   "evidence": [
+    "https://en.wikipedia.org/wiki/List_of_unsolved_problems_in_mathematics#Model_theory_and_formal_languages",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/wp-first-order-theories.lean"
+   ],
+   "reason": "The statement puts the hypotheses of the main gap conjecture (T complete, |T| uncountable, |T| < card, 2^|T| < card; for AECs LS(K) < card, 2^LS(K) < card) inside the conclusion `mainGapFirstOrderUncountable σ T card` and quantifies over every σ, T and card, so it asserts that every theory is complete and that every cardinal exceeds |T|. It is false for trivial reasons: the disproof takes card = 0 and the empty theory and gets |∅| < 0. Nothing about Shelah's main gap conjecture is touched; the formalization is broken (hypotheses written as conjuncts)."
+  },
+  "oeis-a007508": {
+   "date": "2026-12-12",
+   "pr": 210716,
+   "evidence": [
+    "https://oeis.org/A007508",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a007508.lean"
+   ],
+   "reason": "The OEIS comment is only a comparison with Hardy-Littlewood predictions (no conjecture). The statement is ∃! a, ∀n, a n = TwinPrimePairsBelow n, closed by the definition itself (`fun _ => rfl`). Vacuous. Flagged: the open question is not what is stated."
+  },
+  "mo-105854": {
+   "date": "2026-12-12",
+   "pr": 183847,
+   "evidence": [
+    "https://mathoverflow.net/questions/105854",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-105854.lean"
+   ],
+   "reason": "The question asks which words w make f_w a virtual character for every finite group. The statement is the textbook count of commuting pairs, |{(x,y): xy=yx}| = k(G)|G| (Mathlib `card_comm_eq_card_conjClasses_mul_card`). Side fact, not the question. Flagged: the open question is not what is stated."
+  },
+  "mo-325756": {
+   "date": "2026-12-12",
+   "pr": 178773,
+   "evidence": [
+    "https://mathoverflow.net/questions/325756",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-325756.lean"
+   ],
+   "reason": "The question is about ZF without choice (can a field have 2, 3, infinitely many non-isomorphic algebraic closures). The statement is uniqueness of algebraic closure in Lean's classical logic (Mathlib `IsAlgClosure.equiv`), the opposite setting. Flagged: the open question is not what is stated."
+  },
+  "mo-157564": {
+   "date": "2026-12-12",
+   "pr": 183812,
+   "evidence": [
+    "https://mathoverflow.net/questions/157564",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-157564.lean"
+   ],
+   "reason": "The question is about rearrangements on the boundary circle where convergence is conditional. The statement is the interior remark: absolutely convergent series are rearrangement invariant (Mathlib). Flagged: the open question is not what is stated."
+  },
+  "mo-314630": {
+   "date": "2026-12-12",
+   "pr": 178773,
+   "evidence": [
+    "https://mathoverflow.net/questions/314630",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-314630.lean"
+   ],
+   "reason": "The question asks for a rigid-analytic proof of the functional equation; the statement is the functional equation itself (Mathlib `completedRiemannZeta_one_sub`). Flagged: the open question is not what is stated."
+  },
+  "oeis-a019319": {
+   "date": "2026-12-12",
+   "pr": 172723,
+   "evidence": [
+    "https://oeis.org/A019319",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a019319.lean"
+   ],
+   "reason": "The statement defines a(n) as a table of 12 terms followed by the constant 692390232505 for n ≥ 12 and asks that a is eventually constant: true by construction (proof unfolds the if). Says nothing about chess diagrams. Flagged: the open question is not what is stated."
+  },
+  "mo-235798": {
+   "date": "2026-12-12",
+   "pr": 189251,
+   "evidence": [
+    "https://mathoverflow.net/questions/235798",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-235798.lean"
+   ],
+   "reason": "The question is in ZF (can one divide by an infinite/amorphous cardinal). The statement is the choice-based remark 1·κ = 2·κ for infinite κ in Lean (the docstring says it does not settle the ZF case). Flagged: the open question is not what is stated."
+  },
+  "mo-302298": {
+   "date": "2026-12-12",
+   "pr": 182565,
+   "evidence": [
+    "https://mathoverflow.net/questions/302298",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-302298.lean"
+   ],
+   "reason": "The question asks whether Feferman's unlimited category theory programme survives Ernst's inconsistency result; the statement is Cantor's theorem (Mathlib `Function.cantor_surjective`). Flagged: the open question is not what is stated."
+  },
+  "mo-103165": {
+   "date": "2026-12-12",
+   "pr": 172621,
+   "evidence": [
+    "https://mathoverflow.net/questions/103165",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-103165.lean"
+   ],
+   "reason": "The question asks for connections of tatami tilings with other mathematics; the statement is an inclusion-exclusion identity for the tatami enumerator, closed by Mathlib's `inclusion_exclusion_sum_inf_compl` in two lines. Not an open problem. Flagged: the open question is not what is stated."
+  },
+  "mo-17211": {
+   "date": "2026-12-12",
+   "pr": 182910,
+   "evidence": [
+    "https://mathoverflow.net/questions/17211",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-17211.lean"
+   ],
+   "reason": "The docstring itself says the actual question (how much of Spec W(R) is determined by Spec R, extra primes) is not stated; the statement is three background facts (W(k) a DVR, W(R)→W(R/p) surjective onto a domain, W(F_p) infinite), all instances in Mathlib. Flagged: the open question is not what is stated."
+  },
+  "mo-200951": {
+   "date": "2026-12-12",
+   "evidence": [
+    "https://mathoverflow.net/questions/200951",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-200951.lean"
+   ],
+   "reason": "The statement is the Nekrasov-Okounkov formula 'as printed' in the question, with a sum over cells instead of the correct product (the docstring and the only comment note the misprint). The disproof is the trivial n = 0 case of the misprint (empty partition: 1 ≠ 0). The questions asked (congruences of τ, modularity) are not stated; refuting a typo solves nothing."
+  },
+  "mo-59638": {
+   "date": "2026-12-12",
+   "pr": 209659,
+   "evidence": [
+    "https://mathoverflow.net/questions/59638",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-59638.lean"
+   ],
+   "reason": "The question asks for a rubric in which provably transcendental reals are rare; the statement is countability of algebraic reals plus transcendence of Liouville's number (Mathlib). Flagged: the open question is not what is stated."
+  },
+  "mo-68950": {
+   "date": "2026-12-12",
+   "pr": 183036,
+   "evidence": [
+    "https://mathoverflow.net/questions/68950",
+    "https://mathoverflow.net/questions/68950/axiom-of-choice-and-bases-of-vector-spaces-over-a-fixed-field",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-68950.lean"
+   ],
+   "reason": "The question is about AC and bases over a fixed field (in ZF); the statement is 'every vector space has a basis' in Lean's classical logic (Mathlib `Basis.ofVectorSpace`). Flagged: the open question is not what is stated."
+  },
+  "mo-314216": {
+   "date": "2026-12-12",
+   "pr": 204068,
+   "evidence": [
+    "https://mathoverflow.net/questions/314216",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-314216.lean"
+   ],
+   "reason": "The question compares Witten and Riemann zeta functions; the statement is ζ(2) = π²/6 (Mathlib `riemannZeta_two`). Flagged: the open question is not what is stated."
+  },
+  "antichain-shadow-bounded-vc-dimension": {
+   "date": "2026-12-12",
+   "pr": 256767,
+   "evidence": [
+    "https://arxiv.org/abs/2611.24505",
+    "https://arxiv.org/html/2611.24505v1#S4.Thmtheorem1",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/antichain-shadow-bounded-vc-dimension.lean"
+   ],
+   "reason": "Conjecture 4.1 of arXiv:2611.24505 says equality |A| = |∂_d A| holds only for A = all r-subsets of some Q ⊆ [n] with |Q| = r+d, r > d. The statement encodes this as A = all r-subsets of [n] with r + d = n, claiming Q must be [n]; that is wrong (A can be the r-layer of a proper Q, whose members are subsets of [n]). The disproof's counterexample (n = 4, d = 1, A = all 2-subsets of Q = {0,1,2}) is exactly an equality case allowed by the source, so it refutes only the mis-encoded equality clause, not the conjecture."
+  },
+  "erdos-689": {
+   "date": "2026-12-12",
+   "pr": 215840,
+   "evidence": [
+    "https://www.erdosproblems.com/689",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/erdos-689.lean"
+   ],
+   "reason": "The statement writes `∀ᶠ n : ℕ in atTop` without `open Filter`, so `atTop` is an auto-bound implicit variable (an arbitrary filter on ℕ), not Filter.atTop. The disproof instantiates it with `pure 1` and checks n = 1 (no primes ≤ 1). This says nothing about Erdős Problem 689 for large n; the statement is misformalized and the disproof exploits it."
+  },
+  "orientable-five-cycle-double-cover": {
+   "date": "2026-12-12",
+   "pr": 224164,
+   "evidence": [
+    "https://arxiv.org/abs/2607.16356",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/orientable-five-cycle-double-cover.lean"
+   ],
+   "reason": "The witnesses `tail head : Fin 5 → β → α` are total functions from the whole edge type β to the vertex type α. The disproof takes α = PEmpty, β = PUnit and G = ⊥ (no vertices, no edges): the graph is trivially bridgeless but no function PUnit → PEmpty exists. This is an edge-case artefact of the encoding (tail/head should only be defined on edges of C i), not a counterexample to the Archdeacon-Jaeger orientable 5-CDC conjecture."
+  },
+  "mo-65664": {
+   "date": "2026-12-12",
+   "pr": 206175,
+   "evidence": [
+    "https://mathoverflow.net/questions/65664",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-65664.lean"
+   ],
+   "reason": "The question is about bi-interpretability of models of PA/EFA with their rationals (Theorem B and fragments). The statement is Lagrange's four-square characterisation of nonnegative integers (Mathlib). Flagged: the open question is not what is stated."
+  },
+  "mo-281142": {
+   "date": "2026-12-12",
+   "pr": 199976,
+   "evidence": [
+    "https://mathoverflow.net/questions/281142",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-281142.lean"
+   ],
+   "reason": "The question asks whether the axiom of probabilistic choice implies Hahn-Banach (over ZF). The statement is the Hahn-Banach extension theorem itself (Mathlib `exists_extension_norm_eq`). Flagged: the open question is not what is stated."
+  },
+  "mo-50804": {
+   "date": "2026-12-12",
+   "pr": 202875,
+   "evidence": [
+    "https://mathoverflow.net/questions/50804",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-50804.lean"
+   ],
+   "reason": "The docstring says the question (whether the listed series μ(q) is modular) is not stated; the statement is the algebraic identity that the given rational parametrisation satisfies the degree-3 modular equation (field_simp; ring). Flagged: the open question is not what is stated."
+  },
+  "mo-237308": {
+   "date": "2026-12-12",
+   "pr": 210164,
+   "evidence": [
+    "https://mathoverflow.net/questions/237308",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-237308.lean"
+   ],
+   "reason": "The question asks for sub-linear time / sub-sqrt space algorithms to check Mertens-type bounds; the statement is Möbius inversion (Mathlib). Flagged: the open question is not what is stated."
+  },
+  "mo-24440": {
+   "date": "2026-12-12",
+   "pr": 209876,
+   "evidence": [
+    "https://mathoverflow.net/questions/24440",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-24440.lean"
+   ],
+   "reason": "The question is about C*-algebras on infinite-dimensional Hilbert space (must one pass to the weak closure); the statement is the finite-dimensional spectral theorem (Mathlib). Flagged: the open question is not what is stated."
+  },
+  "mo-259430": {
+   "date": "2026-12-12",
+   "pr": 179251,
+   "evidence": [
+    "https://mathoverflow.net/questions/259430",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-259430.lean"
+   ],
+   "reason": "The question asks for a metric probability space and a set whose density is bounded away from 0 and 1 (infinite-dimensional failure of Lebesgue density); the statement is the Lebesgue density theorem on ℝ (Mathlib Besicovitch). Flagged: the open question is not what is stated."
+  },
+  "mo-262682": {
+   "date": "2026-12-12",
+   "pr": 181920,
+   "evidence": [
+    "https://mathoverflow.net/questions/262682",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-262682.lean"
+   ],
+   "reason": "The question asks how Fermat descent fits the cohomological obstruction theory; the statement is x^4+y^4 ≠ z^2 (Mathlib `not_fermat_42`). Flagged: the open question is not what is stated."
+  },
+  "mo-263940": {
+   "date": "2026-12-12",
+   "pr": 199731,
+   "evidence": [
+    "https://mathoverflow.net/questions/263940",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-263940.lean"
+   ],
+   "reason": "The question asks what is known about continued fractions with quasiperiodic partial quotients; the statement is convergence of continued fraction convergents (Mathlib `GenContFract.of_convergence`). Flagged: the open question is not what is stated."
+  },
+  "mo-311566": {
+   "date": "2026-12-12",
+   "pr": 182029,
+   "evidence": [
+    "https://mathoverflow.net/questions/311566",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-311566.lean"
+   ],
+   "reason": "The asker already proved the Schur-function generalisation (it is shown in the question) and asks for references; the statement is Newton's identities (Mathlib `mul_esymm_eq_sum`). Flagged: the open question is not what is stated."
+  },
+  "mo-37582": {
+   "date": "2026-12-12",
+   "pr": 206725,
+   "evidence": [
+    "https://mathoverflow.net/questions/37582",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-37582.lean"
+   ],
+   "reason": "The statement is a finite check (decide) of the inequality s(B) < (B/C)2^n for d = 2 and even n ≤ 60, which the question itself quotes as already known (Lovász et al., Lemma 3.8.2). The question (bounds for general d) is not stated. Flagged: the open question is not what is stated."
+  },
+  "mo-39872": {
+   "date": "2026-12-12",
+   "pr": 200261,
+   "evidence": [
+    "https://mathoverflow.net/questions/39872",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-39872.lean"
+   ],
+   "reason": "The question asks whether 'every PID is a UFD' is equivalent to DC over ZF; the statement is 'every PID is a UFD' in Lean (instance). Flagged: the open question is not what is stated."
+  },
+  "Erdos629.erdos_629": {
+   "date": "2026-12-12",
+   "pr": 185601,
+   "evidence": [
+    "https://www.erdosproblems.com/629",
+    "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/629.lean"
+   ],
+   "reason": "The formal-conjectures statement is a value question with a `sorry` placeholder answer; the proof only supplies `OMA.answer` and proves the statement with it. OMA.answer k = Σ_m 1/(count+1) over alternating sums over families of Boolean vectors: a finite exhaustive count of the list-colouring threshold, not a formula. Per the review rules an answer that re-encodes the asked quantity solves nothing."
+  },
+  "Erdos388.erdos_388.variants.classification": {
+   "date": "2026-12-12",
+   "pr": 185601,
+   "evidence": [
+    "https://www.erdosproblems.com/388",
+    "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/388.lean"
+   ],
+   "reason": "The formal-conjectures statement is a value question with a `sorry` placeholder answer; the proof only supplies `OMA.answer` and proves the statement with it. OMA.answer = {x | ∃ n, ∃ k ∈ [5,n], ∃ divisor pair of n.descFactorial k, candidate n k dq = some x}: a parametrisation that ranges over all n, i.e. the solution set re-indexed (a search), not a classification; finiteness or an explicit list is not obtained. Per the review rules an answer that re-encodes the asked quantity solves nothing."
+  },
+  "mo-490942": {
+   "date": "2026-12-12",
+   "pr": 209946,
+   "evidence": [
+    "https://mathoverflow.net/questions/490942",
+    "https://leanprover-community.github.io/mathlib4_docs/Mathlib/MeasureTheory/Measure/Prod.html",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-490942.lean"
+   ],
+   "reason": "The question asks for a Tonelli-type theorem for Riemann integration; the statement is Tonelli for Lebesgue integrals (Mathlib `lintegral_lintegral_swap`). Flagged: the open question is not what is stated."
+  },
+  "mo-504762": {
+   "date": "2026-12-12",
+   "pr": 182565,
+   "evidence": [
+    "https://mathoverflow.net/questions/504762",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-504762.lean"
+   ],
+   "reason": "The question asks whether Vogel's conjecture (finite G-Moore spaces controlled by the Swan invariant) is confirmed, for cyclic G; the statement is that Sylow subgroups of a cyclic group are cyclic (instance). Flagged: the open question is not what is stated."
+  },
+  "mo-53456": {
+   "date": "2026-12-12",
+   "pr": 202429,
+   "evidence": [
+    "https://mathoverflow.net/questions/53456",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-53456.lean"
+   ],
+   "reason": "The question asks for a differential-equation explanation of the p-adic radius of convergence; the statement is Legendre's formula (Mathlib). Flagged: the open question is not what is stated."
+  },
+  "mo-59026": {
+   "date": "2026-12-12",
+   "pr": 182567,
+   "evidence": [
+    "https://mathoverflow.net/questions/59026",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-59026.lean"
+   ],
+   "reason": "The question asks for the (co)homological meaning of Cauchy's theorem; the statement is Cauchy's theorem on a disc (Mathlib). Flagged: the open question is not what is stated."
+  },
+  "mo-87548": {
+   "date": "2026-12-12",
+   "pr": 179251,
+   "evidence": [
+    "https://mathoverflow.net/questions/87548",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-87548.lean"
+   ],
+   "reason": "The question asks for the connection between two Catalan families attached to a polynomial; the statement is that binary trees are counted by Catalan numbers (Mathlib). Flagged: the open question is not what is stated."
+  },
+  "mo-105002": {
+   "date": "2026-12-12",
+   "pr": 204507,
+   "evidence": [
+    "https://mathoverflow.net/questions/105002",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-105002.lean"
+   ],
+   "reason": "The question asks for a quaternionic Nullstellensatz; the statement is Hilbert's Nullstellensatz over an algebraically closed field (Mathlib, closed by aesop). Flagged: the open question is not what is stated."
+  },
+  "mo-118460": {
+   "date": "2026-12-12",
+   "pr": 204290,
+   "evidence": [
+    "https://mathoverflow.net/questions/118460",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-118460.lean"
+   ],
+   "reason": "The question asks about S_n / Alt(n) as groups over F_1; the statement is |S_n| = n! (Mathlib). Flagged: the open question is not what is stated."
+  },
+  "mo-135946": {
+   "date": "2026-12-12",
+   "pr": 238918,
+   "evidence": [
+    "https://mathoverflow.net/questions/135946",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-135946.lean"
+   ],
+   "reason": "The docstring states only the 1-dimensional instance (derivatives mapping [0,1] to itself have a fixed point), a direct consequence of Darboux's theorem that the question gives as motivation; the question (which classes C have the fixed point property on convex bodies in R^d) is not stated. Flagged: the open question is not what is stated."
+  },
+  "mo-204206": {
+   "date": "2026-12-12",
+   "pr": 210168,
+   "evidence": [
+    "https://mathoverflow.net/questions/204206",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-204206.lean"
+   ],
+   "reason": "The question asks for nontrivial fractals with known exact Hausdorff measure; the statement is H^n = Lebesgue measure on R^n (Mathlib). Flagged: the open question is not what is stated."
+  },
+  "mo-220169": {
+   "date": "2026-12-12",
+   "pr": 206749,
+   "evidence": [
+    "https://mathoverflow.net/questions/220169",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-220169.lean"
+   ],
+   "reason": "The docstring says the question (a free basis of the fat commutator subgroup, whether A generates K) is not stated; the statement is the two easy side claims (normal closure = kernel; A ⊆ K). Flagged: the open question is not what is stated."
+  },
+  "mo-25052": {
+   "date": "2026-12-12",
+   "pr": 209933,
+   "evidence": [
+    "https://mathoverflow.net/questions/25052",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-25052.lean"
+   ],
+   "reason": "The question asks about constructive/algorithmic aspects of Carathéodory's theorem; the statement is Carathéodory's theorem (Mathlib `convexHull_eq_union`). Flagged: the open question is not what is stated."
+  },
+  "mo-251971": {
+   "date": "2026-12-12",
+   "pr": 201524,
+   "evidence": [
+    "https://mathoverflow.net/questions/251971",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-251971.lean"
+   ],
+   "reason": "The theorem quantifies over n including n = 0; for the empty Latin square the determinant is 1 = empty product, so the Frobenius-pattern hypothesis holds, but no group structure exists on Fin 0. The disproof uses only this. The question (does the Frobenius factorisation pattern characterise group tables among Latin squares) is untouched; the statement should require n ≥ 1."
+  },
+  "mo-264106": {
+   "date": "2026-12-12",
+   "evidence": [
+    "https://mathoverflow.net/questions/264106",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-264106.lean"
+   ],
+   "reason": "The docstring says the question (unitalisation of higher categories) is not stated; the statement is a comment's remark that a ↦ (b ↦ ab) need not be injective for zero multiplication. Flagged: the open question is not what is stated."
+  },
+  "mo-266152": {
+   "date": "2026-12-12",
+   "pr": 210048,
+   "evidence": [
+    "https://mathoverflow.net/questions/266152",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-266152.lean"
+   ],
+   "reason": "The question asks about the distribution of angles in TSP tours of many random points; the statement is the inequality 2a+2b < 2a+2√(a²+b²) for a rectangle (four points). Flagged: the open question is not what is stated."
+  },
+  "mo-282722": {
+   "date": "2026-12-12",
+   "pr": 210187,
+   "evidence": [
+    "https://mathoverflow.net/questions/282722",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-282722.lean"
+   ],
+   "reason": "The question asks about the relation between Gal(f) and the projective symmetry of the roots (beyond Bhargava-Yang); the statement is faithfulness of the Galois action on roots (Mathlib). Flagged: the open question is not what is stated."
+  },
+  "mo-294006": {
+   "date": "2026-12-12",
+   "pr": 199637,
+   "evidence": [
+    "https://mathoverflow.net/questions/294006",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-294006.lean"
+   ],
+   "reason": "The question asks for conditions making the relative group π₂(M, X) abelian; the statement is that the absolute π₂ is abelian (Mathlib, `grind`). Flagged: the open question is not what is stated."
+  },
+  "mo-297397": {
+   "date": "2026-12-12",
+   "pr": 203454,
+   "evidence": [
+    "https://mathoverflow.net/questions/297397",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-297397.lean"
+   ],
+   "reason": "The docstring says the question (implementations of the Lagarias-Odlyzko method for M(x)) is not stated; the statement is the elementary identity Σ_{n≤N} M(⌊N/n⌋) = 1. Flagged: the open question is not what is stated."
+  },
+  "mo-308598": {
+   "date": "2026-12-12",
+   "pr": 178589,
+   "evidence": [
+    "https://mathoverflow.net/questions/308598",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-308598.lean"
+   ],
+   "reason": "The docstring says the two variants (for which G every (countably generated) CG-module has a maximal submodule) are not stated; the statement is the opening Zorn's lemma fact for finitely generated modules. Flagged: the open question is not what is stated."
+  },
+  "mo-317368": {
+   "date": "2026-12-12",
+   "pr": 178773,
+   "evidence": [
+    "https://mathoverflow.net/questions/317368",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-317368.lean"
+   ],
+   "reason": "The question is about complete noetherian local rings and non-smooth systems (compatibility of approximate solutions); the statement is Hensel's lemma over Z_p (Mathlib), the smooth case the asker already knows. Flagged: the open question is not what is stated."
+  },
+  "mo-319686": {
+   "date": "2026-12-12",
+   "pr": 178477,
+   "evidence": [
+    "https://mathoverflow.net/questions/319686",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-319686.lean"
+   ],
+   "reason": "The docstring says the question (which fragment of arithmetic proves Euclid's theorem) is not stated; the statement is Euclid's argument over ℕ. Flagged: the open question is not what is stated."
+  },
+  "mo-370427": {
+   "date": "2026-12-12",
+   "pr": 178773,
+   "evidence": [
+    "https://mathoverflow.net/questions/370427",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-370427.lean"
+   ],
+   "reason": "The question asks where undecidability of Diophantine equations sets in (degree/number of variables); the statement is the rational-root remark for one-variable polynomials that the question quotes as background. Flagged: the open question is not what is stated."
+  },
+  "mo-37968": {
+   "date": "2026-12-12",
+   "pr": 210468,
+   "evidence": [
+    "https://mathoverflow.net/questions/37968",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-37968.lean"
+   ],
+   "reason": "The question asks whether groups acting geometrically on M-spaces are CAT(0) groups; the statement is the midpoint identity in normed spaces (the docstring says the question is not addressed). Flagged: the open question is not what is stated."
+  },
+  "mo-383232": {
+   "date": "2026-12-12",
+   "pr": 199951,
+   "evidence": [
+    "https://mathoverflow.net/questions/383232",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-383232.lean"
+   ],
+   "reason": "The question asks which limits distribute over which colimits in Set and Spaces; the statement is that filtered colimits commute with finite limits in Type (Mathlib instance). Flagged: the open question is not what is stated."
+  },
+  "mo-415194": {
+   "date": "2026-12-12",
+   "pr": 182565,
+   "evidence": [
+    "https://mathoverflow.net/questions/415194",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-415194.lean"
+   ],
+   "reason": "The question asks about logical connections between constructions of ℝ and proof methods; the statement is Bolzano-Weierstrass (Mathlib). Flagged: the open question is not what is stated."
+  },
+  "mo-509819": {
+   "date": "2026-12-12",
+   "pr": 181373,
+   "evidence": [
+    "https://mathoverflow.net/questions/509819",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-509819.lean"
+   ],
+   "reason": "The question asks how the constructive Hilbert basis theorem relates to Gröbner bases; the statement is that ℚ[x_1..x_n] is Noetherian (instance). Flagged: the open question is not what is stated."
+  },
+  "mo-511601": {
+   "date": "2026-12-12",
+   "pr": 201967,
+   "evidence": [
+    "https://mathoverflow.net/questions/511601",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-511601.lean"
+   ],
+   "reason": "The docstring says the question (is the principle AltC provable in ZF without choice) is not stated; the statement formalises the asker's reply that parity-of-rank colouring fails on one graph. Flagged: the open question is not what is stated."
+  },
+  "mo-78626": {
+   "date": "2026-12-12",
+   "pr": 176230,
+   "evidence": [
+    "https://mathoverflow.net/questions/78626",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-78626.lean"
+   ],
+   "reason": "The question asks whether the observed phenomenon has been studied/made precise; the statement is a finite decide check of the asker's numerical observation about 1100..1106. Flagged: the open question is not what is stated."
+  },
+  "mo-80340": {
+   "date": "2026-12-12",
+   "pr": 181888,
+   "evidence": [
+    "https://mathoverflow.net/questions/80340",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-80340.lean"
+   ],
+   "reason": "The question asks about numerical stability of the Woodbury identity; the statement is the Woodbury identity itself (Mathlib). Flagged: the open question is not what is stated."
+  },
+  "oeis-a076869": {
+   "date": "2026-12-12",
+   "pr": 243548,
+   "evidence": [
+    "https://oeis.org/A076869",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a076869.lean"
+   ],
+   "reason": "The docstring says the definition is only a table of the listed terms; the statement checks two table entries by rfl/decide and does not touch the conjectured values (largest t for spherical t-designs). Flagged: the open question is not what is stated."
+  },
+  "mo-105477": {
+   "date": "2026-12-12",
+   "pr": 180751,
+   "evidence": [
+    "https://mathoverflow.net/questions/105477",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-105477.lean"
+   ],
+   "reason": "The docstring says the question (limits of the Erdős-Rankin method, e.g. coverings of length near z²) is not stated; the statement is the CRT reduction explained in the question body. Flagged: the open question is not what is stated."
+  },
+  "mo-106256": {
+   "date": "2026-12-12",
+   "pr": 202840,
+   "evidence": [
+    "https://mathoverflow.net/questions/106256",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-106256.lean"
+   ],
+   "reason": "The docstring says the question (whether representation-theoretic multiplicities detect orbit-closure inclusions) is not stated; the statement only corrects two computations from a comment on sl_2. Flagged: the open question is not what is stated."
+  },
+  "mo-106899": {
+   "date": "2026-12-12",
+   "pr": 204362,
+   "evidence": [
+    "https://mathoverflow.net/questions/106899",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-106899.lean"
+   ],
+   "reason": "The docstring says the question (complexity of multiplication in Carnot groups) is not stated; the statement is a comment's block-matrix identity. Flagged: the open question is not what is stated."
+  },
+  "mo-128231": {
+   "date": "2026-12-12",
+   "pr": 201557,
+   "evidence": [
+    "https://mathoverflow.net/questions/128231",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-128231.lean"
+   ],
+   "reason": "The question asks whether connected sum with K is an isometry for the Gordian distance; the statement is an abstract metric-space lemma with hypotheses supplied as assumptions (the docstring says it does not settle the question). Flagged: the open question is not what is stated."
+  },
+  "mo-145804": {
+   "date": "2026-12-12",
+   "pr": 256685,
+   "evidence": [
+    "https://mathoverflow.net/questions/145804",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-145804.lean"
+   ],
+   "reason": "The question asks what divergence of Σ μ(n)/n^s at s = 1/2 implies; the statement is the identity L(μ, s) = 1/ζ(s) for Re s > 1 (Mathlib). Flagged: the open question is not what is stated."
+  },
+  "mo-155162": {
+   "date": "2026-12-12",
+   "pr": 209838,
+   "evidence": [
+    "https://mathoverflow.net/questions/155162",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-155162.lean"
+   ],
+   "reason": "The question is about power sums and Jack symmetric functions; the statement is Newton's identities (Mathlib `psum_eq_mul_esymm_sub_sum`). Flagged: the open question is not what is stated."
+  },
+  "mo-162901": {
+   "date": "2026-12-12",
+   "pr": 208681,
+   "evidence": [
+    "https://mathoverflow.net/questions/162901",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-162901.lean"
+   ],
+   "reason": "The docstring says the question (describe all metrics on R^3 related to the l∞ metric) is not stated; the statement is the 'simple and key remark' proposition from the question body. Flagged: the open question is not what is stated."
+  },
+  "mo-172220": {
+   "date": "2026-12-12",
+   "pr": 209777,
+   "evidence": [
+    "https://mathoverflow.net/questions/172220",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-172220.lean"
+   ],
+   "reason": "The question asks about normal generators of finite-index subgroups of F_2 (Question 1 on u_j, v_j, w_j); the statement is Nielsen-Schreier (Mathlib instance). Flagged: the open question is not what is stated."
+  },
+  "mo-187460": {
+   "date": "2026-12-12",
+   "pr": 210351,
+   "evidence": [
+    "https://mathoverflow.net/questions/187460",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-187460.lean"
+   ],
+   "reason": "The question asks for references/best constants for a trace inequality on unbounded domains; the statement is a one-test-function lower bound on an interval (the docstring says it does not prove the inequality or address unbounded domains). Flagged: the open question is not what is stated."
+  },
+  "mo-19719": {
+   "date": "2026-12-12",
+   "pr": 200746,
+   "evidence": [
+    "https://mathoverflow.net/questions/19719",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-19719.lean"
+   ],
+   "reason": "The question asks which extra data on CoPSh(Comm(C)) recovers the site; the statement 'the essential image of coyoneda is equivalent to Comm(C)^op' is the Yoneda embedding (Mathlib `toEssImage.asEquivalence`), a tautological 'recovery'. Flagged: the open question is not what is stated."
+  },
+  "mo-208392": {
+   "date": "2026-12-12",
+   "pr": 209884,
+   "evidence": [
+    "https://mathoverflow.net/questions/208392",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-208392.lean"
+   ],
+   "reason": "The question asks for a root-theoretic definition of characteristic-polynomial-type invariants for all types; the statement is det = product and trace = sum of charpoly roots (Mathlib). Flagged: the open question is not what is stated."
+  },
+  "mo-209190": {
+   "date": "2026-12-12",
+   "pr": 228250,
+   "evidence": [
+    "https://mathoverflow.net/questions/209190",
+    "https://mathoverflow.net/questions/209190/open-problems-in-hyperplane-subspace-arrangements",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-209190.lean"
+   ],
+   "reason": "The docstring says the open questions listed in the answer (further inequalities for realizable polymatroids, polyhedrality) are not stated; the statement is the polymatroid axioms for subspace ranks. Flagged: the open question is not what is stated."
+  },
+  "mo-209596": {
+   "date": "2026-12-12",
+   "evidence": [
+    "https://mathoverflow.net/questions/209596",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-209596.lean"
+   ],
+   "reason": "The docstring says the main ask (references for less obvious combinatorial results from Poincaré duality) is not stated; the statement is binomial symmetry via dimensions of exterior powers. Flagged: the open question is not what is stated."
+  },
+  "mo-211598": {
+   "date": "2026-12-12",
+   "pr": 232768,
+   "evidence": [
+    "https://mathoverflow.net/questions/211598",
+    "https://docs.gap-system.org/pkg/smallgrp/doc/chap3.html",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-211598.lean"
+   ],
+   "reason": "The question only asks whether a certain group of order 243 'already has a name'; the asker states as known ('One can show that such group G exists and that it is unique up to isomorphism') the existence/uniqueness claim that the statement formalises. So the statement is a background claim of the asker, not the open question, and it is a finite fact settled by the classification of the 67 groups of order 3^5 (SmallGroups library). The naming question is not formalisable as stated and is not addressed."
+  },
+  "mo-371607": {
+   "date": "2026-12-12",
+   "pr": 187010,
+   "evidence": [
+    "https://mathoverflow.net/questions/371607",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-371607.lean"
+   ],
+   "reason": "The question is about Amitsur cohomology H^1(S/R, G) for a faithfully flat R → S and an inverse system of affine group schemes (is H^1(lim) → lim H^1 bijective; sufficient conditions for surjectivity). The statement replaces this by nonabelian group cohomology H^1(Γ, G_i) of an abstract group Γ (the Galois case only), an ℕ-indexed tower, and assumes the transition maps on the coefficient groups themselves (the S-points) are surjective. Under that hypothesis surjectivity is the standard Mittag-Leffler lifting (1.4 KB proof). The general faithfully flat case, the injectivity claim and conditions on the group schemes are not stated; this is a special case with a strong, routine hypothesis."
   }
  },
  "known": {
@@ -85229,6 +86144,51 @@
    "routine": false,
    "confidence": "moderate",
    "date": "2026-12-12"
+  },
+  "mo-342950": {
+   "pr": 254187,
+   "evidence": [
+    "https://mathoverflow.net/questions/342950",
+    "https://math.ntu.edu.tw/~dragon/Research%20papers/ample3.pdf"
+   ],
+   "reason": "The stated part (does restriction identify the nef cones of X and of a very ample smooth hypersurface Y, dim X >= 4?) was answered negatively in the question's comments by Pop, citing the counterexamples of Hassett, Lin and Wang (section 3 of their paper); the statement's own docstring says so. The disproof's example (X = P^1 x P^3, Y a (3,1) hypersurface isomorphic to P^1 x P^2 on which O(-1,1) becomes nef) is of the same kind. The pseudo-effective cone part is not stated (scope_note, agree).",
+   "date": "2026-12-12"
+  },
+  "mo-225017": {
+   "pr": 206982,
+   "evidence": [
+    "https://mathoverflow.net/questions/225017",
+    "https://en.wikipedia.org/wiki/Continuous-time_Markov_chain"
+   ],
+   "reason": "The asker calls it 'the trivial problem' of showing that holding times of a homogeneous continuous-time Markov chain on a finite state space are memoryless. The statement (right-continuous paths, finite state space, homogeneous Markov identity in product form) concludes P(stay i through s+t) = P(stay through s) P(stay through t): the textbook fact that holding times are exponential (e.g. Norris, Markov Chains, chapter 2). Faithful, but a standard result, not an open problem.",
+   "date": "2026-12-12"
+  },
+  "mo-294535": {
+   "pr": 206024,
+   "evidence": [
+    "https://mathoverflow.net/questions/294535"
+   ],
+   "reason": "Inverse image functors of geometric morphisms preserve constant sheaves: constant sheaves are coproducts of copies of the terminal object (or p^*S for the unique p to Set), and f^* preserves colimits and finite limits. The question's comments answer it (Simon Henry: 'So yes'; Owen Barrett points to SGA 4, IV.4.3). The statement is faithful (left adjoint preserving finite limits between sheaf categories) and the proof is this standard argument.",
+   "date": "2026-12-12"
+  },
+  "mo-79859": {
+   "pr": 174395,
+   "evidence": [
+    "https://mathoverflow.net/questions/79859",
+    "https://doi.org/10.1002/malq.19750210118"
+   ],
+   "reason": "The finite model property of two-variable first-order logic (with equality, no function symbols) is a classical theorem: Scott (1962) without equality and Mortimer, 'On languages with two variables', Z. Math. Logik Grundlagen Math. 21 (1975), with equality. The question's comments say so (boumol) and point to Börger-Grädel-Gurevich, The Classical Decision Problem. Faithful (it is a textbook exercise in Hodges), but already known.",
+   "date": "2026-12-12"
+  },
+  "mo-126783": {
+   "date": "2026-12-12",
+   "pr": 261491,
+   "evidence": [
+    "https://mathoverflow.net/questions/126783",
+    "https://arxiv.org/abs/2305.11115",
+    "https://arxiv.org/html/2305.11115v3#A3"
+   ],
+   "reason": "The statement (for every almost complex M, if A is represented by a J-holomorphic curve and B is torsion then A+B is represented) is a faithful universal reading of the edited question, and the disproof gives a counterexample. But a negative answer was already in the literature: on an Enriques surface Y with half-fibres f1, f2 of an elliptic fibration, A = 2f1 = 2f2 is the class of the smooth generic fibre and B = f2 - f1 is 2-torsion, while Oberdieck, 'Curve counting on the Enriques surface and the Klemm-Mariño formula' (arXiv:2305.11115, 2023), Appendix C, proof of Proposition C.2, shows every stable map in class 2f maps into a single fibre with refined class 2f1, so N_{g,f1+f2} = 0 and f1+f2 = A+B is represented by no holomorphic curve. The statement's own docstring cites this. The proof's different elementary example (elliptic curve × a quotient of (C*)^2 × C*) is new as a construction, but the question was already settled."
   }
  },
  "reviewed": "2026-12-12"

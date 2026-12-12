@@ -301,6 +301,10 @@ jobs:
           SHARD_SITE_CLAIMS: ${{ vars.SITE_CLAIMS_PER_PASS || '1' }}   # (the loop's shards: site claims per pass, below)
           SHARD_SITE_MAX: ${{ vars.SHARD_SITE_BATCH_MAX || '10' }}   # (the loop's shards: files per site claim, below)
           BATCH_SWEEP_ALONE: ${{ vars.BATCH_SWEEP_ALONE || '1' }}   # (shard 0 sweeps credit only; 0: it also checks its share, tools/batch_pr.sh)
+          # the loop's shards that take site claims (tools/batch_pr.sh SITE_CLAIM_SHARDS; variable, default "0,1": shard 0
+          # and shard 1, which sweeps no credit, so needsLocal files never wait only behind shard 0's sweeps; the lanes take
+          # the rest of the site's queue; "all": every shard, as before)
+          SITE_CLAIM_SHARDS: ${{ vars.SHARD_SITE_SHARDS || '0,1' }}
         run: |
           set -o pipefail
           date +%s > "$RUNNER_TEMP/work-start"

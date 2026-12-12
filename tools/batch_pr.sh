@@ -168,6 +168,22 @@ case "${1:-}" in
       (( shard > 0 )) || sweep_only=1
       (( shard > 0 )) || echo "$(date -u +%H:%M:%S) shard 0: credit sweeps only (BATCH_SWEEP_ALONE=1); the batches go to shards 1-$(( shards - 1 ))" >&2
     fi
+    # SITE_CLAIM_SHARDS (batch-pr.yml: the variable SHARD_SITE_SHARDS, default "0"): the shards that take site claims,
+    # a comma list, or "all" (as before). 12 Dec: shards 1-5 spent 31.8% of their loop time in site claims for ~4.7
+    # proofs per shard-hour, while the 4 site lanes took the site's queue; shard 0 (sweeping alone, no batch of its own)
+    # still claims, so the files only a runner with Lean may check (needsLocal) keep draining.
+    # (spaces or commas between the numbers; "all" or "none" in any case; any other value: a warning, and every shard
+    # claims, as before, so a typo never stops the site's claims on every shard)
+    site_shards=${SITE_CLAIM_SHARDS:-all}; site_shards=${site_shards,,}; site_shards=$(tr -s ' ,\t' ',,,' <<< "$site_shards")
+    site_shards=${site_shards#,}; site_shards=${site_shards%,}
+    if [[ ! $site_shards =~ ^(all|none|[0-9]+(,[0-9]+)*)$ ]]; then
+      echo "$(date -u +%H:%M:%S) SITE_CLAIM_SHARDS='${SITE_CLAIM_SHARDS:-}' is not a list of shards: every shard claims" >&2
+      site_shards=all
+    fi
+    if [[ $site_shards != all && ,$site_shards, != *",$shard,"* ]]; then
+      SITE_CLAIMS_PER_PASS=0
+      echo "$(date -u +%H:%M:%S) shard $shard: no site claims (SITE_CLAIM_SHARDS=$site_shards); its time goes to the batches" >&2
+    fi
     while (( $(date +%s) < end )); do
       maybe_sweep
       pass_start=$(date +%s)
@@ -179,8 +195,11 @@ case "${1:-}" in
       else echo "the open batches could not all be listed: none this pass" >&2; fi
       # every open batch's files (one git fetch), for the filing order between batches: an earlier batch from someone
       # else with the same file goes first. Unreadable: the batches of this pass wait (BATCH_OPEN_PATHS=unavailable).
-      export BATCH_OPEN_PATHS="$BC.open-paths"
+      export BATCH_OPEN_PATHS="$BC.open-paths" BATCH_OPEN_PATHS_AT=0
       build_open_paths "$BC.queue" "$BC.open-paths" || { BATCH_OPEN_PATHS=unavailable; echo "the open batches could not be read this pass: the filing order between batches is not checked" >&2; }
+      # (when it was built, from this pass's list $SITE_OPEN_QUEUE: this pass's site claims use it as it is when it is
+      # whole, tools/site_batch.sh, instead of building it again)
+      [[ $BATCH_OPEN_PATHS == unavailable ]] || BATCH_OPEN_PATHS_AT=$(date +%s)
       if (( sweep_only )); then cp -f "$BC.queue" "$BC.order"; BLOCKERS=0   # (it takes no batch: no blockers asked for)
       else blockers_order "$BC.queue" "$BC.order"; fi
       did=0; declare -A this_pass=(); li=0; blk_taken=0; ord_taken=0

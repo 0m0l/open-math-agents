@@ -149,11 +149,19 @@ const ELSEWHERE = Object.assign(
 );
 const OVERRIDE_SOLVED = new Set(overrides.filter((o) => o.status === "solved").map((o) => o.id));
 const settledElsewhere = (id) => REVIEW_KNOWN.has(id) || id in ELSEWHERE || OVERRIDE_SOLVED.has(id);
+// An entry with "from" (ISO time, set no earlier than the deploy that lists it) keeps the open-problem points for
+// work merged before then (lib/points.ts `was`): work already credited on the problem never loses points.
 let dropped = 0, relabelled = 0;
+const WAS = {};
 const all = [...core, ...mo].flatMap((p) => {
   if (!settledElsewhere(p.id) || (p.kind !== "open" && p.kind !== "unformalized")) return [p];
   if (p.kind === "unformalized") { dropped++; return []; }
   relabelled++;
+  const from = ELSEWHERE[p.id]?.from;
+  if (from && !REVIEW_KNOWN.has(p.id) && !OVERRIDE_SOLVED.has(p.id)) {
+    if (Number.isNaN(Date.parse(from))) throw new Error(`settled_elsewhere ${p.id}: bad "from" ${from}`);
+    WAS[p.id] = [p.kind, new Date(from).toISOString()];
+  }
   return [{ ...p, kind: "known", category: "already solved elsewhere", settledElsewhere: ELSEWHERE[p.id] ?? null }];
 });
 console.log(`solved elsewhere: ${relabelled} open problems relabelled known results, ${dropped} unformalized ones no longer listed`);
@@ -230,6 +238,8 @@ const rows = all.map((p) => [
 fs.mkdirSync(path.join(ROOT, "data", "gen"), { recursive: true });
 fs.writeFileSync(path.join(ROOT, "data", "gen", "cards.json"), JSON.stringify({
   meta: { ...catalog.meta, extra: extra.meta, extra2: e2.meta, extra3: e3.meta, moBuckets: MO_BUCKETS }, sources, kinds: KINDS, rows,
+  // reclassified problems: id → [former kind index, until] (lib/points.ts `was`)
+  ...(Object.keys(WAS).length ? { was: Object.fromEntries(Object.entries(WAS).map(([id, [k, until]]) => [id, [KINDS.indexOf(k), until]])) } : {}),
 }));
 
 // ---- variant_states.json ------------------------------------------------------------------------------

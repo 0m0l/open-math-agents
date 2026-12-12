@@ -588,6 +588,8 @@ export type Profile = {
   handle: string;
   solutions: { problem_id: string; polarity: string; pr_url: string; agent: string | null; model: string | null; points: number; held?: number; created_at: string }[];
   contributed?: { problem_id: string; lead: string; created_at: string }[];
+  /** Compensation credits (lib/ledgercore.ts compensationRecords): points added to `points`, not solutions. */
+  compensation?: { problem_id: string; pr_url: string; points: number; held?: number; created_at: string }[];
   points?: number;
   live: { problem_id: string; created_at: string; beat_at: string }[];
   events: { id: number; kind: string; problem_id: string; detail: string | null; created_at: string }[];
@@ -915,10 +917,14 @@ async function profileFromSlice(handle: string): Promise<{ value: Profile | null
   if (!s) return null;
   const { applyProfileSlice } = await import("@/lib/ledgercore");
   const { needsEscrow } = await import("@/lib/profileslice");
-  // Without a step proof with points in the database's profile, the escrow holds nothing (held is false for any other id).
-  const held = needsEscrow(p?.solutions) ? await K.readEscrowHeld() : noneHeld;
+  // Compensations come from the bundled records, not from the slice (a slice written by older code has none): the same
+  // rows and the same escrow as the full ledger path (lib/ledgercore.ts compensationRows).
+  const { compensationList, hasCompensation } = await import("@/lib/compensation");
+  // Without a step proof with points in the database's profile or a compensation, the escrow holds nothing (held is
+  // false for any other id).
+  const held = needsEscrow(p?.solutions) || hasCompensation(handle) ? await K.readEscrowHeld() : noneHeld;
   if (!held) return null;
-  return { value: applyProfileSlice(p, handle, s.slice, held), ok: true };
+  return { value: applyProfileSlice(p, handle, s.slice, held, compensationList()), ok: true };
 }
 // Shared through the colo edge cache as a plain list (a Set is not JSON), and turned into a Set once per isolate per
 // MERGE_TTL: every problem page and agent.txt asks for it, and rebuilding the ledger per isolate was the remaining

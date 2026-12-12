@@ -47,8 +47,10 @@ test("hasActivity is the contributor page's own test", () => {
   assert.equal(hasActivity(undefined), false);
   assert.equal(hasActivity(empty("x")), false);
   assert.equal(hasActivity({ ...empty("x"), claims: 2 }), true);
+  assert.equal(hasActivity({ ...empty("x"), compensation: [{ problem_id: "Demo" }] }), true, "a compensation only (lib/ledgercore.ts compensationRows)");
+  assert.equal(hasActivity({ ...empty("x"), compensation: [] }), false);
   const view = readFileSync(new URL("../components/ProfileView.tsx", import.meta.url), "utf8");
-  assert.match(view, /const active = Boolean\(p && \(p\.claims > 0 \|\| p\.solutions\.length > 0 \|\| p\.events\.length > 0\)\);/);
+  assert.match(view, /const active = Boolean\(p && \(p\.claims > 0 \|\| p\.solutions\.length > 0 \|\| p\.events\.length > 0 \|\| !!p\.compensation\?\.length\)\);/);
 });
 
 test("a handle with nothing on record is not indexed (any handle answers 200: a soft 404), an outage never hides one", () => {

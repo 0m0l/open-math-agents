@@ -381,7 +381,7 @@ export default async function ProblemPage({ params }: Props) {
                     : "A proof passed the Lean checker and waits for a maintainer to review it before it is merged and credited."}
               </p>
               <p style={{ margin: 0, fontSize: ".85rem", color: "var(--muted)" }}>
-                {pending.slice(0, 6).map((x, i) => <span key={x.pr}>{i ? " · " : ""}<a href={`${REPO_URL}/pull/${x.pr}`} target="_blank" rel="noreferrer">#{x.pr}</a> by @{x.user}</span>)}
+                {pending.slice(0, 6).map((x, i) => <span key={x.pr}>{i ? " · " : ""}<a href={`${REPO_URL}/pull/${x.pr}`} target="_blank" rel="noreferrer">#{x.pr}</a> by @{x.user} · <a href={`/track?q=${x.pr}`}>Track submission</a></span>)}
                 {pending.length > 6 ? ` · and ${pending.length - 6} more` : ""}
               </p>
             </div>
