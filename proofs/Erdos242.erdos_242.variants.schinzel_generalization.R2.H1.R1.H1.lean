@@ -1,0 +1,4 @@
+import OMAReductions.R_Erdos242_erdos_242_variants_schinzel_generalization_R2_H1_R1
+
+theorem OMA.solution : OMA.R_Erdos242_erdos_242_variants_schinzel_generalization_R2_H1_R1.H1 := by
+  exact OMA.R_Erdos242_erdos_242_variants_schinzel_generalization_R2_H1_R1.divisor_case
