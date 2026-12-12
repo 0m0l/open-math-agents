@@ -11,6 +11,7 @@ integer in the first window by kernel reduction. A larger fourth-power
 window would propagate this through 10²⁴. Beyond that point a putative
 counterexample forces a large set of missing prefixes. We bound
 the collisions between square and cube sums using divisor counts.
+The final estimate uses the natural 5/6 exponent for this set of sums.
 -/
 
 namespace OMA.R_oeis_a393032_R1_H2_R2
@@ -24,9 +25,9 @@ def H1 : Prop :=
 /-- A quantitative exceptional-set estimate for the same prefix problem.
 No restriction is placed on the locations of the missing integers. -/
 def H2 : Prop :=
-  ∀ t : ℕ, 51 ≤ t →
-    Set.ncard {r : ℕ | r ≤ (t+1)^14 ∧
-      ¬ ∃ L, Rep r L ∧ ∀ a ∈ L, 4 ≤ a.2} ≤ t^11 / 61
+  ∀ t : ℕ, 10000 ≤ t →
+    Set.ncard {r : ℕ | r ≤ (t+1)^6 ∧
+      ¬ ∃ L, Rep r L ∧ ∀ a ∈ L, 4 ≤ a.2} ≤ t^5 / 39
 
 /-- Attaching a new term preserves the normalization when the first base
 is one. The singleton case must be excluded before appending. -/
@@ -830,23 +831,293 @@ theorem obstruction (n : ℕ) (hn : 2879 < n) (bad : ways n = 5) :
     omega
   exact ⟨lg,t,ht,hlo,hhi,many_missing n t ht hlo hhi bad⟩
 
+/- For each small prime use the exact maximum of (k+1)^6 / p^k. -/
+set_option maxHeartbeats 2200000 in
+lemma tail_divisors_six (m : ℕ) (hm : m ≠ 0) :
+    m.divisors.card ^ 6 ≤ 139 ^ 6 * m := by
+  let C := fun p : ℕ => if p < 64 ∧ p.Prime then
+    (if p = 2 then 531441 else if p = 3 then 15625 else if p = 5 then 4096
+      else if p ≤ 11 then 729 else 64) else 1
+  let D := fun p : ℕ => if p < 64 ∧ p.Prime then
+    (if p = 2 then 256 else if p = 3 then 81 else if p = 5 then 125
+      else if p ≤ 11 then p^2 else p) else 1
+  have small : ∀ p : Fin 64, 0 < D p.val ∧ D p.val ≤ C p.val ∧
+      (p.val.Prime → ∀ k : Fin 10, (k.val+1)^6 * D p.val ≤ C p.val * p.val^k.val) := by
+    unfold C D
+    decide +kernel
+  have one (p : ℕ) : 0 < D p ∧ D p ≤ C p := by
+    by_cases h : p < 64
+    · exact ⟨(small ⟨p,h⟩).1,(small ⟨p,h⟩).2.1⟩
+    · simp [C,D,h]
+  have bound (p : ℕ) (hp : p.Prime) (k : ℕ) : (k+1)^6 * D p ≤ C p * p^k := by
+    induction k with
+    | zero => simpa using (one p).2
+    | succ k ih =>
+      have via (e : (k+1+1)^6 ≤ p * (k+1)^6) : (k+1+1)^6 * D p ≤ C p * p^(k+1) := by
+        rw [pow_succ p k, ← mul_assoc, mul_comm _ p]
+        exact (Nat.mul_le_mul_right (D p) e).trans (by
+          rw [mul_assoc]; exact Nat.mul_le_mul_left p ih)
+      by_cases h : k < 9
+      · by_cases hs : p < 64
+        · exact (small ⟨p,hs⟩).2.2 hp ⟨k+1,by omega⟩
+        · apply via
+          have hh := Nat.pow_le_pow_left (show k+1+1 ≤ 2*(k+1) by omega) 6
+          rw [mul_pow] at hh
+          exact hh.trans (Nat.mul_le_mul_right _ (by omega))
+      · have hinc : (k+1+1)^6 ≤ 2 * (k+1)^6 := by
+          obtain ⟨a, ha⟩ := Nat.exists_eq_add_of_le (show 9 ≤ k by omega)
+          rw [ha]
+          linarith only [Nat.zero_le a, Nat.zero_le (a^2), Nat.zero_le (a^3),
+            Nat.zero_le (a^4), Nat.zero_le (a^5), Nat.zero_le (a^6)]
+        apply via
+        exact hinc.trans (Nat.mul_le_mul_right _ hp.two_le)
+  let S := m.primeFactors
+  let U := Finset.range 64 \ S
+  have cc : (∏ p ∈ S, C p) ≤ 139^6 * (∏ p ∈ S, D p) := by
+    have aux : (∏ p ∈ Finset.range 64, C p) ≤ 139^6 * (∏ p ∈ Finset.range 64, D p) := by
+      unfold C D
+      decide +kernel
+    have merge (f : ℕ → ℕ) (hf : ∀ p, 64 ≤ p → f p = 1) :
+        (∏ p ∈ U, f p) * (∏ p ∈ S, f p) = ∏ p ∈ Finset.range 64, f p := by
+      rw [← Finset.prod_union (show Disjoint U S from Finset.sdiff_disjoint)]
+      symm
+      refine Finset.prod_subset ?_ ?_
+      · intro p hp
+        by_cases hs : p ∈ S
+        · exact Finset.mem_union_right _ hs
+        · exact Finset.mem_union_left _ (Finset.mem_sdiff.mpr ⟨hp, hs⟩)
+      · intro p _ hn
+        exact hf p (by simpa using hn)
+    rw [← merge C (by intro p h; simp [C, Nat.not_lt.mpr h]),
+      ← merge D (by intro p h; simp [D, Nat.not_lt.mpr h]), mul_left_comm (139^6)] at aux
+    have uu : (∏ p ∈ U, D p) ≤ ∏ p ∈ U, C p := Finset.prod_le_prod' fun p _ => (one p).2
+    have pos : 0 < ∏ p ∈ U, D p := Finset.prod_pos fun p _ => (one p).1
+    exact Nat.le_of_mul_le_mul_left ((Nat.mul_le_mul_right _ uu).trans aux) pos
+  have pos : 0 < ∏ p ∈ S, D p := Finset.prod_pos fun p _ => (one p).1
+  rw [Nat.card_divisors hm, ← Finset.prod_pow]
+  apply Nat.le_of_mul_le_mul_right _ pos
+  unfold S
+  rw [← Finset.prod_mul_distrib]
+  calc
+    _ ≤ ∏ p ∈ m.primeFactors, C p * p^m.factorization p :=
+      Finset.prod_le_prod' fun p hp => bound p (Nat.prime_of_mem_primeFactors hp) _
+    _ ≤ 139^6 * m * (∏ p ∈ m.primeFactors, D p) := by
+      rw [Finset.prod_mul_distrib, ← Nat.prod_primeFactors_pow_factorization hm, mul_right_comm (139^6)]
+      exact Nat.mul_le_mul_right _ cc
+
+
+/-- A positive square base makes the two complementary divisors different. -/
+lemma tail_row_halved (B : Finset ℕ) (pos : ∀ b ∈ B, 0 < b) (u v : ℕ) (h : u < v) :
+    2 * ((B.image fun b => b^2+u) ∩ (B.image fun a => a^2+v)).card ≤
+      (v-u).divisors.card := by
+  let f := fun d : ℕ => (((v-u)/d + d)/2)^2 + u
+  let I := (B.image fun b => b^2+u) ∩ (B.image fun a => a^2+v)
+  let D := (v-u).divisors
+  let P := fun d : ℕ => d*d < v-u
+  have both (x : ℕ) (hx : x ∈ I) :
+      x ∈ (D.filter P).image f ∧ x ∈ (D.filter (fun d => ¬ P d)).image f := by
+    obtain ⟨hu,hv⟩ := Finset.mem_inter.mp hx
+    obtain ⟨b,_,hb⟩ := Finset.mem_image.mp hu
+    obtain ⟨a,ha',ha⟩ := Finset.mem_image.mp hv
+    have hab : a < b := (Nat.pow_lt_pow_iff_left (by decide : 2 ≠ 0)).mp (by omega)
+    have hd : v-u = (b+a) * (b-a) := by rw [← Nat.sq_sub_sq]; omega
+    have hp : 0 < b-a := by omega
+    have hb' : 0 < b+a := by omega
+    have lt : b-a < b+a := by have := pos a ha'; omega
+    constructor
+    · refine Finset.mem_image.mpr ⟨b-a, Finset.mem_filter.mpr
+        ⟨Nat.mem_divisors.mpr ⟨hd ▸ dvd_mul_left _ _, by omega⟩, ?_⟩, ?_⟩
+      · dsimp [P]; rw [hd]; exact Nat.mul_lt_mul_of_pos_right lt hp
+      · dsimp [f]
+        rw [hd, Nat.mul_div_cancel _ hp, show (b+a+(b-a))/2 = b by omega, hb]
+    · refine Finset.mem_image.mpr ⟨b+a, Finset.mem_filter.mpr
+        ⟨Nat.mem_divisors.mpr ⟨hd ▸ dvd_mul_right _ _, by omega⟩, ?_⟩, ?_⟩
+      · dsimp [P]; rw [hd]; exact not_lt.mpr (Nat.mul_le_mul_left _ lt.le)
+      · dsimp [f]
+        rw [hd, Nat.mul_div_cancel_left _ hb', show (b-a+(b+a))/2 = b by omega, hb]
+  have a : I.card ≤ (D.filter P).card :=
+    (Finset.card_le_card (t := (D.filter P).image f) (fun x hx => (both x hx).1)).trans
+      Finset.card_image_le
+  have b : I.card ≤ (D.filter (fun d => ¬ P d)).card :=
+    (Finset.card_le_card (t := (D.filter (fun d => ¬ P d)).image f) (fun x hx => (both x hx).2)).trans
+      Finset.card_image_le
+  rw [two_mul]
+  have total := Nat.add_le_add a b
+  rw [Finset.card_filter_add_card_filter_not] at total
+  exact total
+
+lemma tail_row_count (B : Finset ℕ) (c : ℕ → ℕ) (K W L : ℕ)
+    (pos : ∀ b ∈ B, 0 < b) (inc : StrictMono c)
+    (sep : ∀ i j, i < j → j < K → (c j - c i).divisors.card ≤ L)
+    (reserve : 4*W + K*L ≤ 4*B.card) :
+    K * W ≤ ((Finset.range K).biUnion fun i => B.image (fun b => b^2+c i)).card := by
+  let R := fun i => B.image fun b => b^2+c i
+  let U := fun k => (Finset.range k).biUnion R
+  suffices h : ∀ k, k ≤ K → 4*k*B.card ≤ 4*(U k).card + k^2*L by
+    have h' := h K le_rfl
+    dsimp only [U,R] at h'
+    linarith only [h',Nat.mul_le_mul_left K reserve]
+  intro k
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    intro hk
+    have ih' := ih (by omega)
+    have full : (R k).card = B.card := by
+      refine Finset.card_image_iff.mpr ?_
+      intro x hx y hy e
+      exact Nat.pow_left_injective (by decide : 2 ≠ 0) (Nat.add_right_cancel e)
+    have small : (U k ∩ R k).card ≤ k * (L / 2) := by
+      have cover : U k ∩ R k ⊆ (Finset.range k).biUnion (fun i => R i ∩ R k) := by
+        intro x hx
+        obtain ⟨hu,hr⟩ := Finset.mem_inter.mp hx
+        obtain ⟨i,hi,hx⟩ := Finset.mem_biUnion.mp hu
+        exact Finset.mem_biUnion.mpr ⟨i,hi,Finset.mem_inter.mpr ⟨hx,hr⟩⟩
+      refine (Finset.card_le_card cover).trans ?_
+      apply le_trans (Finset.card_biUnion_le_card_mul _ _ (L / 2) ?_)
+      · rw [Finset.card_range]
+      · intro i hi
+        have lt := Finset.mem_range.mp hi
+        have := (tail_row_halved B pos _ _ (inc lt)).trans (sep i k lt hk)
+        dsimp only [R]
+        omega
+    have next : U (k+1) = U k ∪ R k := by
+      dsimp [U]
+      rw [Finset.range_add_one, Finset.biUnion_insert, Finset.union_comm]
+    have cr := Finset.card_union_add_card_inter (U k) (R k)
+    rw [next]
+    have hh := Nat.mul_le_mul_left k (show 2*(L/2) ≤ L by omega)
+    linarith only [cr,full,small,ih',hh,Nat.zero_le L]
+
+/- At the sixth-root scale both bases have their full order of magnitude. -/
+set_option maxHeartbeats 2500000 in
+lemma tail_natural_sums (t : ℕ) (ht : 10000 ≤ t) :
+    ∃ S : Finset ℕ, t^5 ≤ 38*S.card ∧
+      ∀ a ∈ S, ∃ b c : ℕ, a = b^2 + c^3 ∧
+        c < b ∧ (t+1)^6 < c^4 ∧ a + 2 ≤ t^6 := by
+  let B := (Finset.range (98*t^3/100)).image fun j => t^3/100 + j
+  let f := fun j : ℕ => (t^2/90+j)^3
+  let K := t^2 / 19 + 1
+  let W := t^3 / 2 + 1
+  let S := (Finset.range K).biUnion fun j => B.image fun b => b^2 + f j
+  have t2 : 100000000 ≤ t^2 := Nat.pow_le_pow_left ht 2
+  have t3 : 10000*t^2 ≤ t^3 := by
+    linarith only [Nat.mul_le_mul_right (t^2) ht]
+  have t6 : 1000 ≤ t^6 :=
+    le_trans (by decide : 1000 ≤ 10000^6) (Nat.pow_le_pow_left ht _)
+  have pos : ∀ b ∈ B, 0 < b := by
+    intro b hb
+    obtain ⟨j,_,rfl⟩ := Finset.mem_image.mp hb
+    omega
+  have inc : StrictMono f := fun i j h => Nat.pow_lt_pow_left (Nat.add_lt_add_left h _) (by decide)
+  have sep : ∀ i j, i < j → j < K → (f j - f i).divisors.card ≤ 36*t := by
+    intro i j hij hj
+    have hgap : 3375 * (f j - f i) ≤ t^6 := by
+      have hj' : 15*(t^2/90+j) ≤ t^2 := by dsimp [K] at hj; omega
+      have hf : 3375 * f j ≤ t^6 := by
+        dsimp only [f]; linarith only [Nat.pow_le_pow_left hj' 3]
+      omega
+    have he := tail_divisors_six _ (Nat.sub_ne_zero_of_lt (inc hij))
+    apply (Nat.pow_le_pow_iff_left (by decide : 6 ≠ 0)).mp
+    linarith only [he, hgap, Nat.zero_le (t^6)]
+  have reserve : 4*W + K*(36*t) ≤ 4*B.card := by
+    have hb : B.card = 98*t^3/100 := by
+      unfold B
+      rw [Finset.card_image_iff.mpr, Finset.card_range]
+      exact fun x _ y _ h => Nat.add_left_cancel h
+    have hk : 19*K ≤ t^2 + 19 := by unfold K; omega
+    have small : 100000000*t ≤ t^3 := by
+      linarith only [Nat.mul_le_mul_right t t2]
+    have kl : 19*(K*(36*t)) ≤ 36*t^3 + 684*t := by
+      linarith only [Nat.mul_le_mul_right (36*t) hk]
+    unfold W
+    omega
+  refine ⟨S, ?_, ?_⟩
+  · have lower : K*W ≤ S.card := tail_row_count B f K W _ pos inc sep reserve
+    have k : t^2 ≤ 19*K := by unfold K; omega
+    have m : t^3 ≤ 2*W := by unfold W; omega
+    linarith only [lower, Nat.mul_le_mul k m]
+  intro a ha
+  obtain ⟨i, hi, hbi⟩ := Finset.mem_biUnion.mp ha
+  have hi' : i ≤ t^2 / 19 := Nat.le_of_lt_succ (Finset.mem_range.mp hi)
+  obtain ⟨b,hb,rfl⟩ := Finset.mem_image.mp hbi
+  obtain ⟨j,hj,rfl⟩ := Finset.mem_image.mp hb
+  have hj' := Finset.mem_range.mp hj
+  refine ⟨t^3/100 + j,t^2/90 + i,rfl,by omega, ?_, ?_⟩
+  · have h0 : 100*(t+1) ≤ 101*t := by omega
+    have h1 : t^2 ≤ 91*(t^2/90+i) := by omega
+    linarith only [Nat.pow_le_pow_left h0 6, Nat.pow_le_pow_left h1 4,
+      Nat.mul_le_mul_right (t^6) t2,t6]
+  · have h0 : 100*(t^3/100+j) ≤ 99*t^3 := by omega
+    have h1 : 15*(t^2/90+i) ≤ t^2 := by omega
+    dsimp only [f]
+    linarith only [Nat.pow_le_pow_left h0 2, Nat.pow_le_pow_left h1 3, t6]
+
+lemma tail_natural_missing (n t : ℕ) (ht : 10000 ≤ t)
+    (hl : t^6 ≤ n) (hu : n < (t+1)^6) (bad : ways n = 5) :
+    t^5 ≤ 38 * (Set.ncard {r : ℕ | r ≤ n ∧
+      ¬ ∃ L, Rep r L ∧ ∀ a ∈ L, 4 ≤ a.2} + 5) := by
+  obtain ⟨S, size, hs⟩ := tail_natural_sums t ht
+  let E := {r : ℕ | r ≤ n ∧ ¬ ∃ L, Rep r L ∧ ∀ a ∈ L, 4 ≤ a.2}
+  let A := {L | Rep n L}
+  let f := fun L : List (ℕ × ℕ) => (L.dropLast.dropLast.map (fun a => a.1 ^ a.2)).sum
+  have hE : E.Finite :=
+    (Set.finite_Iic n).subset (fun _ h => h.1)
+  have hA : A.ncard = 5 := bad
+  have hf : A.Finite := Set.finite_of_ncard_pos (by omega)
+  let R := S.image (fun a => n-a)
+  have card : R.card = S.card := by
+    refine Finset.card_image_iff.mpr ?_
+    intro x hx y hy hxy
+    obtain ⟨_,_,_,_,_,hx'⟩ := hs x hx
+    obtain ⟨_,_,_,_,_,hy'⟩ := hs y hy
+    dsimp at hxy
+    omega
+  have sub : (↑R : Set ℕ) ⊆ E ∪ (f '' A) := by
+    intro r hr
+    obtain ⟨a,ha,rfl⟩ := Finset.mem_image.mp hr
+    obtain ⟨b,c,he,lt,large,room⟩ := hs a ha
+    by_cases h : ∃ L, Rep (n-a) L ∧ ∀ x ∈ L, 4 ≤ x.2
+    · obtain ⟨L,hL,hB⟩ := h
+      have hc : n-a < c^4 := by omega
+      have base := power_bound hL hB hc
+      have cpos : 0 < c := by
+        by_contra! hn
+        rw [show c = 0 by omega] at hc
+        simp at hc
+      have hh := attach_two (c := c) (b := b) hL (by omega) cpos lt
+        (fun x hx => ⟨base x hx, hB x hx⟩)
+      rw [show n-a+c^3+b^2 = n by omega] at hh
+      right
+      refine ⟨_,hh,?_⟩
+      dsimp only [f]
+      rw [List.dropLast_concat, List.dropLast_concat]
+      exact hL.2.2.2.1
+    · exact Or.inl ⟨Nat.sub_le _ _, h⟩
+  have hcnt := Set.ncard_le_ncard sub (hE.union (hf.image f))
+  rw [Set.ncard_coe_finset, card] at hcnt
+  exact size.trans (Nat.mul_le_mul_left 38
+    (hcnt.trans ((Set.ncard_union_le _ _).trans
+       (Nat.add_le_add_left ((Set.ncard_image_le hf).trans hA.le) _))))
+
 theorem main : H1 → H2 → OMA.R_oeis_a393032_R1.H2 := by
   intro h₁ h₂ n bad
   by_contra! hn
   by_cases hs : n ≤ 10^24
   · exact finite_bridge h₁ n hn hs bad
-  obtain ⟨_,t,_,_,hu,hc⟩ := obstruction n hn bad
-  have ht : 51 ≤ t := by
+  obtain ⟨t,hl,hu⟩ := floor_pow n 6 (by decide)
+  have ht : 10000 ≤ t := by
     by_contra! h
-    have := Nat.pow_le_pow_left (show t+1 ≤ 51 by omega) 14
+    have := Nat.pow_le_pow_left (show t+1 ≤ 10000 by omega) 6
     omega
+  have hc := tail_natural_missing n t ht hl hu bad
   have hm : Set.ncard {r : ℕ | r ≤ n ∧
-      ¬ ∃ L, Rep r L ∧ ∀ a ∈ L, 4 ≤ a.2} ≤ t^11/61 := by
+      ¬ ∃ L, Rep r L ∧ ∀ a ∈ L, 4 ≤ a.2} ≤ t^5/39 := by
     apply le_trans _ (h₂ t ht)
     apply Set.ncard_le_ncard
     · exact fun r hr => ⟨hr.1.trans hu.le, hr.2⟩
-    · exact (Set.finite_Iic ((t+1)^14)).subset (fun _ h => h.1)
-  have := Nat.pow_le_pow_left ht 11
+    · exact (Set.finite_Iic ((t+1)^6)).subset (fun _ h => h.1)
+  have := Nat.pow_le_pow_left ht 5
   omega
 
 end OMA.R_oeis_a393032_R1_H2_R2
