@@ -18,7 +18,9 @@ covered by a finite union of arbitrarily late attachment sets. The obstruction
 on a ray with no late final contacts is stronger than infinite degree. At
 arbitrarily late vertices, infinitely many distinct neighbours can be made
 to miss any prescribed finite window starting at a suitable later position.
-Each of those neighbours nonetheless returns cofinally.
+Each of those neighbours nonetheless returns cofinally. Such a pattern
+forces a countably infinite complete minor by the construction below.
+Thus H2 is proved here and only H1 remains.
 -/
 
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/4ddae9a7d9f578bacbcf0740d5028b0dbf0acdda/reductions/opg-seymours-self-minor-conjecture.R2.H2.R1.lean#L222-L238 (via LTS Wiki)
@@ -245,32 +247,74 @@ def H1 : Prop :=
         G.Adj (r (p n)) (x n) ∧ ∀ j > p n, ¬G.Adj (r j) (x n)) →
     ∃ B : V → Set V, IsSelfMinorModel G B ∧ IsProperModel G B
 
-/-- In the second class a ray has only recurrent attachments on a tail.
-Infinitely many positions have infinite exterior degree, with infinitely
-many neighbours still missing from each finite window starting at N. -/
+
+/-- A ray with countably many disjoint connected sets off it, each
+touching the ray arbitrarily far along it, forces a countable clique minor.
+Neither the ambient graph nor the connected sets need be countable.
+No single vertex in a connected set has to return infinitely often. -/
 def H2 : Prop :=
-  ∀ (V : Type) [Countable V] [Infinite V] (G : SimpleGraph V), G.Connected →
-    (∃ v, (G.neighborSet v).Infinite) →
-    (¬∃ C : ℕ → Set V,
+  ∀ (V : Type) (G : SimpleGraph V) (r : ℕ ↪ V),
+    (∀ n, G.Adj (r n) (r (n+1))) →
+    ∀ A : ℕ → Set V, (∀ i, (G.induce (A i)).Connected) →
+      (Pairwise fun i j => Disjoint (A i) (A j)) →
+      (∀ i, Disjoint (A i) (Set.range r)) →
+      (∀ i m, ∃ j ≥ m, ∃ x ∈ A i, G.Adj x (r j)) →
+    ∃ C : ℕ → Set V,
       (∀ i, (G.induce (C i)).Connected ∧ (C i).Nonempty) ∧
       (Pairwise fun i j => Disjoint (C i) (C j)) ∧
-      (∀ i j, i≠j → ∃ x ∈ C i, ∃ y ∈ C j, G.Adj x y)) →
-    (∀ r : ℕ ↪ V, (∀ n, G.Adj (r n) (r (n+1))) →
-      (∃ i j, G.Adj (r i) (r j) ∧ ¬G.Adj (r (i+1)) (r (j+1))) ∨
-      (∃ i x, x ∉ Set.range r ∧ G.Adj (r (i+1)) x ∧ ¬G.Adj (r (i+2)) x)) →
-    (∀ X : Set V, X.Infinite → ((fun x => G.neighborSet x \ X) '' X).Finite →
-      ∀ m : ℕ, ∃ r : Fin m × ℕ ↪ V, ∀ a n, r (a,n) ∈ X ∧ G.Adj (r (a,n)) (r (a,n+1))) →
-    (∃ r : ℕ ↪ V, (∀ i, G.Adj (r i) (r (i+1))) ∧
-      (∀ i j, i+1 < j → ¬G.Adj (r i) (r j)) ∧
-      (∃ k : ℕ, ∀ i > k, ∀ x ∉ Set.range r, G.Adj (r i) x →
-        ∀ n : ℕ, ∃ j ≥ n, G.Adj (r j) x) ∧
-      ∀ p : ℕ, ∃ i > p, ∃ N > i, ∀ M : ℕ, {x | x ∉ Set.range r ∧ G.Adj (r i) x ∧
-        ∀ j, N ≤ j → j < M → ¬G.Adj (r j) x}.Infinite) →
-    ∃ B : V → Set V, IsSelfMinorModel G B ∧ IsProperModel G B
+      (∀ i j, i ≠ j → ∃ x ∈ C i, ∃ y ∈ C j, G.Adj x y)
+
+-- uses note #2504210
+-- Generalizes the singleton construction of @NoahWLono in Seymour notes
+-- #2504087 and #2504210 to arbitrary disjoint connected sets.
+theorem H2_holds : H2 := by
+  classical
+  intro V G r ray A connected separate outside recurs
+  choose t hlow hit using recurs
+  let b : ℕ → ℕ := Nat.rec 0 (fun n m => (Finset.range (n+1)).sup (fun i => t i m) + 1)
+  have upper {i n : ℕ} (h : i ≤ n) : t i (b n) < b (n+1) :=
+    Nat.lt_succ_of_le (Finset.le_sup (f := fun k => t k (b n))
+      (Finset.mem_range.mpr (Nat.lt_succ_of_le h)))
+  have step (n : ℕ) : b n < b (n+1) := (hlow n _).trans_lt (upper le_rfl)
+  have mono := strictMono_nat_of_lt_succ step
+  let S (n : ℕ) := r '' Set.Ico (b n) (b (n+1))
+  let D (n : ℕ) := A n ∪ S n
+  have contact {i n : ℕ} (h : i ≤ n) : r (t i (b n)) ∈ S n :=
+    ⟨_, ⟨hlow i _, upper h⟩, rfl⟩
+  have off (i n : ℕ) : Disjoint (A i) (S n) := by
+    apply Set.disjoint_left.mpr
+    rintro z hz ⟨j,_,hj⟩
+    exact Set.disjoint_left.mp (outside i) hz ⟨j,hj⟩
+  have dis {i j : ℕ} (h : i < j) : Disjoint (D i) (D j) := by
+    apply Set.disjoint_left.mpr
+    rintro z (hz|hz) (hw|hw)
+    · exact Set.disjoint_left.mp (separate h.ne) hz hw
+    · exact Set.disjoint_left.mp (off i j) hz hw
+    · exact Set.disjoint_left.mp (off j i) hw hz
+    · obtain ⟨u,⟨_,hu⟩,rfl⟩ := hz
+      obtain ⟨v,⟨hv,_⟩,eq⟩ := hw
+      rw [r.injective eq] at hv
+      exact hu.not_ge ((mono.monotone (Nat.succ_le_of_lt h)).trans hv)
+  refine ⟨D,?_,?_,?_⟩
+  · intro n
+    obtain ⟨x,hx,edge⟩ := hit n (b n)
+    refine ⟨?_,x,Or.inl hx⟩
+    exact connected_induce_union (connected n).preconnected
+      (connected_interval G r ray _ _ (step n)).preconnected hx (contact le_rfl) edge
+  · intro i j ne
+    rcases lt_or_gt_of_ne ne with h|h
+    · exact dis h
+    · exact (dis h).symm
+  · intro i j _
+    rcases le_total i j with h|h
+    · obtain ⟨x,hx,edge⟩ := hit i (b j)
+      exact ⟨x,Or.inl hx,_,Or.inr (contact h),edge⟩
+    · obtain ⟨x,hx,edge⟩ := hit j (b i)
+      exact ⟨_,Or.inr (contact h),x,Or.inl hx,edge.symm⟩
 
 theorem main : H1 → H2 → OMA.R_opg_seymours_self_minor_conjecture_R3_H3_R3.H2 := by
   classical
-  intro finalContacts delays V _ _ G conn deg clique shift pack
+  intro finalContacts centers V _ _ G conn deg clique shift pack
   by_contra bad
   apply bad
   apply finalContacts V G conn deg clique shift pack
@@ -289,7 +333,20 @@ theorem main : H1 → H2 → OMA.R_opg_seymours_self_minor_conjecture_R3_H3_R3.H
   · push Not at unbounded
     obtain ⟨k,hk⟩ := unbounded
     have ret := returns_of_no_last G r k hk
-    exact (bad (delays V G conn deg clique shift pack
-      ⟨r,ray,ind,⟨k,ret⟩,infinite_delays G r ray ind bad k ret⟩)).elim
+    obtain ⟨i,hi,N,_,miss⟩ := infinite_delays G r ray ind bad k ret k
+    let T := {x | x ∉ Set.range r ∧ G.Adj (r i) x ∧
+      ∀ j, N ≤ j → j < N → ¬G.Adj (r j) x}
+    let e : ℕ ↪ T := Set.Infinite.natEmbedding T (miss N)
+    let A (n : ℕ) : Set V := {(e n).val}
+    exfalso
+    apply clique
+    refine centers V G r ray A (fun _ => Connected.of_subsingleton) ?_ ?_ ?_
+    · intro a b ne
+      exact Set.disjoint_singleton.mpr (fun h => ne (e.injective (Subtype.ext h)))
+    · intro n
+      exact Set.disjoint_singleton_left.mpr (e n).property.1
+    · intro n m
+      obtain ⟨j,hj,adj⟩ := ret i hi _ (e n).property.1 (e n).property.2.1 m
+      exact ⟨j,hj,_,rfl,adj.symm⟩
 
 end OMA.R_opg_seymours_self_minor_conjecture_R3_H3_R3_H2_R1
