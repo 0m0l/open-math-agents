@@ -551,19 +551,24 @@ batch_unlock() {
 # or incomplete. Never print a row: the last column can contain a private lease.
 batch_read() {
   python3 -I -c '
-import os, stat, sys
+import os, re, stat, sys
 for path in sys.argv[1:]:
+    error = "oma: cannot read a complete " + os.path.basename(path) + ". Preserve .oma/batch and check it before retrying."
     try:
         mode = os.lstat(path).st_mode
     except FileNotFoundError:
         continue
-    error = "oma: cannot read a complete " + os.path.basename(path) + "; preserve .oma/batch and check it before retrying"
+    except OSError:
+        sys.exit(error)
     if not stat.S_ISREG(mode):
         sys.exit(error)
     try:
         with open(path, "rb") as rows:
             for row in rows:
-                if not row.endswith(b"\n") or row.count(b"\t") != 4:
+                fields = row.split(b"\t")
+                if not row.endswith(b"\n") or len(fields) != 5:
+                    sys.exit(error)
+                if not re.fullmatch(rb"[0-9a-f]{40}(?:[0-9a-f]{24})?", fields[2]):
                     sys.exit(error)
                 sys.stdout.buffer.write(row)
     except OSError:
