@@ -107,6 +107,24 @@ lease() { echo "${2:-22222222-2222-2222-2222-222222222222}" > ".oma/leases/$1"; 
 remote_branch() { git --git-dir="$T/origin.git" for-each-ref --format='%(refname:short)' 'refs/heads/oma/batch-*'; }
 mkdir -p .oma/leases
 
+# An interrupted write can leave a short row. Neither submit nor send may replace it.
+mkdir -p .oma/batch
+echo 'theorem safe : True := trivial' > proofs/safe.lean
+printf '123\tproofs/safe.lean\tpartial' > "$T/short"
+cp "$T/short" .oma/batch/queue.tsv
+OUT="$(tools/oma.sh submit safe 2>&1)"; RC=$?
+check "submit: preserve an incomplete queue before replacing the same path" \
+  '[ $RC -ne 0 ] && [[ "$OUT" == *"queue.tsv"* ]] && cmp -s "$T/short" .oma/batch/queue.tsv'
+rm -f .oma/batch/queue.tsv
+OUT="$(tools/oma.sh submit safe 2>&1)"; RC=$?
+cp .oma/batch/queue.tsv "$T/waiting"
+cp "$T/short" .oma/batch/sending.tsv
+OUT="$(tools/oma.sh send 2>&1)"; RC=$?
+check "send: keep both manifests when an active record is incomplete" \
+  '[ $RC -ne 0 ] && [[ "$OUT" == *"sending.tsv"* ]] && cmp -s "$T/short" .oma/batch/sending.tsv && cmp -s "$T/waiting" .oma/batch/queue.tsv && [ -z "$(remote_branch)" ]'
+rm -rf .oma/batch
+rm -f proofs/safe.lean
+
 # 1. A proof that passes waits in the batch: no push, no pull request; its lease is kept until the file goes out.
 echo 'theorem a : True := trivial' > proofs/p-a.lean; lease p-a
 : > "$GH_LOG"; : > "$MOCK_LOG"

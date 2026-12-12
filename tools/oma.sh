@@ -547,14 +547,30 @@ batch_unlock() {
   [[ -n ${BATCH_LOCK_PID:-} && "$(cat "$BATCH_DIR/lock/pid" 2>/dev/null)" == "$BATCH_LOCK_PID" ]] || return 0
   rm -rf "$BATCH_DIR/lock"
 }
+# Before replacing a manifest under the batch lock, distinguish absent from unreadable
+# or incomplete. Never print a row: the last column can contain a private lease.
+batch_read() {
+  local manifest
+  for manifest in "$@"; do
+    [[ -e $manifest || -L $manifest ]] || continue
+    [[ -f $manifest ]] && python3 -I -c '
+import sys
+with open(sys.argv[1], "rb") as rows:
+    for row in rows:
+        if not row.endswith(b"\n") or row.count(b"\t") != 4:
+            sys.exit(1)
+        sys.stdout.buffer.write(row)
+' "$manifest" || die "cannot read a complete ${manifest##*/}; preserve .oma/batch and check it before retrying"
+  done
+}
 batch_add() (  # file blob problem lease [keep: leave a different version already waiting alone, exit 3]
   batch_lock; trap batch_unlock EXIT
   if [[ ${5:-} == keep ]] && batch_has "$1" && ! batch_has_blob "$1" "$2"; then exit 3; fi
   mkdir -p "$BATCH_DIR/files"
   git cat-file blob "$2" > "$BATCH_DIR/files/$2.tmp" && mv -f "$BATCH_DIR/files/$2.tmp" "$BATCH_DIR/files/$2" ||
     die "could not keep a copy of $1"
-  { awk -F'\t' -v f="$1" '$2 != f' "$BATCH_DIR/queue.tsv" 2>/dev/null || true
-    printf '%s\t%s\t%s\t%s\t%s\n' "$(date +%s)" "$1" "$2" "$3" "$4"; } > "$BATCH_DIR/queue.tmp" || die "could not write the batch"
+  batch_read "$BATCH_DIR/queue.tsv" | awk -F'\t' -v f="$1" '$2 != f' > "$BATCH_DIR/queue.tmp" &&
+    printf '%s\t%s\t%s\t%s\t%s\n' "$(date +%s)" "$1" "$2" "$3" "$4" >> "$BATCH_DIR/queue.tmp" || die "could not write the batch"
   mv -f "$BATCH_DIR/queue.tmp" "$BATCH_DIR/queue.tsv" || die "could not write the batch"
 )
 batch_due() {
@@ -763,7 +779,7 @@ batch_send() (
   : > "$sending.pushed" || die "could not write your batch"
   if [ -s "$BATCH_DIR/commit" ] && [ -s "$sending" ]; then cut -f2 "$sending" > "$sending.pushed" || true; fi
   # What waits: an unconfirmed send first, then the queue; one line per file, the latest version of each.
-  { cat "$sending" "$BATCH_DIR/queue.tsv" 2>/dev/null || true; } | awk -F'\t' 'NF >= 5 { if (!($2 in last)) order[++n] = $2; last[$2] = $0 }
+  batch_read "$sending" "$BATCH_DIR/queue.tsv" | awk -F'\t' '{ if (!($2 in last)) order[++n] = $2; last[$2] = $0 }
     END { for (i = 1; i <= n; i++) print last[order[i]] }' > "$sending.tmp" || die "could not read your batch"
   mv -f "$sending.tmp" "$sending" || die "could not write your batch"
   rm -f "$BATCH_DIR/queue.tsv"
