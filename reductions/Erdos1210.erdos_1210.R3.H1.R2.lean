@@ -183,7 +183,7 @@ private theorem close_family_bound {n : ℕ} {A : Finset ℕ}
         div_nonneg zero_le_one (sub_nonneg.mpr (by exact_mod_cast (hA a ha).1.le))
       have hOne := Finset.single_le_sum
         (f := fun s => if factorSum s a then (1 / ((n : ℝ) - a)) else 0)
-        (fun j _ => by split <;> simp [hnon]) hs
+        (fun j _ => by split <;> first | exact hnon | exact le_rfl) hs
       simpa only [if_pos hsa] using hOne
     _ = ∑ s ∈ D, ∑ a ∈ A.filter (factorSum s), (1 / ((n : ℝ) - a)) := by
       rw [Finset.sum_comm]
@@ -241,7 +241,10 @@ theorem main : H1 → H2 → OMA.R_Erdos1210_erdos_1210_R3.H1 := by
       ∑ a ∈ A, (1 / ((n : ℝ) - a)) := by
     dsimp only [B, U]
     rw [Finset.sum_filter_add_sum_filter_not]
-  rw [← hsplit]
-  linarith
+  have hfilter : (Finset.range n).filter Prime = (Finset.range n).filter Nat.Prime := by
+    ext p
+    simp only [Finset.mem_filter, Nat.prime_iff]
+  rw [← hsplit, hfilter]
+  linarith only [hB, hUB]
 
 end OMA.R_Erdos1210_erdos_1210_R3_H1_R2
