@@ -46,8 +46,10 @@ private theorem same_part (hCl : CliqueParts G) {v w : V} :
   · rintro (rfl | hvw)
     · rfl
     apply Subtype.ext
-    ext x
-    simp only [mem_closedNbd]
+    change closedNbd G v = closedNbd G w
+    apply Finset.ext
+    intro x
+    rw [mem_closedNbd, mem_closedNbd]
     constructor
     · rintro (rfl | hvx)
       · exact Or.inr hvw.symm
@@ -163,7 +165,7 @@ private theorem direction_degree {k : ℕ} (d : Affine k) (hd : d ≠ 0)
     exact add_left_cancel (show x + -d = x + d by simpa only [sub_eq_add_neg] using h.symm)
   have hN : (directionGraph d hd).neighborFinset x = {x + d, x - d} := by
     ext y
-    simp only [mem_neighborFinset, Finset.mem_insert, Finset.mem_singleton, directionGraph]
+    rw [(directionGraph d hd).mem_neighborFinset, Finset.mem_insert, Finset.mem_singleton] <;> rfl
   rw [← (directionGraph d hd).card_neighborFinset_eq_degree, hN, Finset.card_pair hne]
 
 private theorem direction_diff {k : ℕ} (d : Affine k) (hd : d ≠ 0) (x y : Affine k) :
@@ -276,7 +278,7 @@ private theorem affine_decomposition {n k : ℕ} (hn : n = 3 ^ k)
         apply q.injective
         rw [q.apply_symm_apply]
         apply huniq
-        exact (direction_diff _ _ _ _).mp hj
+        exact (direction_diff (q j).val (rep_nonzero (q j).property) (e.symm x) (e.symm y)).mp hj
     · rintro ⟨i, hi, _⟩ rfl
       exact (D i).irrefl hi
 
