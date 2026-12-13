@@ -237,7 +237,8 @@ private theorem smaller_side_packing [Fintype V] [DecidableEq V] (G : SimpleGrap
   let cast (i : Fin m) : Fin n := ⟨i.val, i.isLt.trans hmn⟩
   have hCast : Function.Injective cast := by
     intro i j h
-    exact Fin.ext (congrArg Fin.val h)
+    have hv := congrArg (fun x : Fin n => x.val) h
+    exact Fin.ext hv
   exact packing_bound G l r (fun i j => cast i + cast j) hl hr hd hc
     (fun i j => add_comm _ _) (fun _ _ _ _ _ h => hCast (add_left_cancel h))
 
