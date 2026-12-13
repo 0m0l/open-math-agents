@@ -433,11 +433,28 @@ setup; main0=$(git --git-dir="$fx/origin.git" rev-parse main)
 WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=4 BATCH_IDLE_SLEEP=1 BATCH_SHARDS=3 BATCH_SHARD=2 BATCH_SWEEP_ALONE=1 HOLD_HOURS=0 \
   bash "$fx/repo/tools/batch_pr.sh" --loop > "$fx/out" 2> "$fx/err" || fail "sweep-alone shard 2: $(tail -5 "$fx/err")"
 [[ $(git --git-dir="$fx/origin.git" rev-parse main) != "$main0" ]] || fail "sweep-alone: shard 2 of 3 left batch 7: $(tail -5 "$fx/err")"
-echo $(( $(date +%s) - 10 )) > "$fx/bc.stamp"; t0=$(date +%s)
+# Hold the fixture clock until the actual gap sleep. Setup and pre-push work
+# can otherwise consume the last two seconds and correctly skip the wait.
 setup
-WS="$fx/ws" BC="$fx/bc" BATCH_PUSH_GAP=12 BATCH_PUSH_STAMP="$fx/bc.stamp" bash "$fx/repo/tools/batch_pr.sh" 7 > "$fx/out" 2> "$fx/err" ||
-  fail "push gap: $(tail -5 "$fx/err")"
-(( $(date +%s) - t0 >= 2 )) && grep -q 'push gap: landing in' "$fx/err" || fail "the push gap was not kept"
+(
+  export GAP_CLOCK="$fx/gap-clock"
+  t0=$(date +%s)
+  echo "$t0" > "$GAP_CLOCK"
+  echo $(( t0 - 10 )) > "$fx/bc.stamp"
+  date() {
+    if [[ $* == +%s ]]; then cat "$GAP_CLOCK"; else command date "$@"; fi
+  }
+  sleep() {
+    command sleep "$@" || return 1
+    if [[ $* == 2 ]]; then echo $(( $(cat "$GAP_CLOCK") + 2 )) > "$GAP_CLOCK"; fi
+  }
+  export -f date sleep
+  WS="$fx/ws" BC="$fx/bc" BATCH_PUSH_GAP=12 BATCH_PUSH_STAMP="$fx/bc.stamp" bash "$fx/repo/tools/batch_pr.sh" 7 > "$fx/out" 2> "$fx/err" ||
+    fail "push gap: $(tail -5 "$fx/err")"
+  (( $(command date +%s) - t0 >= 2 && $(cat "$GAP_CLOCK") == t0 + 2 )) &&
+    grep -q 'push gap: landing in 2s' "$fx/err" || fail "the push gap was not kept"
+  git --git-dir="$fx/origin.git" log -1 --format=%s main | grep -q '^\[batch\]' || fail "batch did not land after the gap"
+)
 # 12c. The loop lands the batches it checked together: ONE push, each batch's commit on the one before (its head as
 # second parent); a file both carry lands from the first only; each is credited and reported as alone.
 setup; main0=$(git --git-dir="$fx/origin.git" rev-parse main); rm -f "$fx/comment.8.json"
