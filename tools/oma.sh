@@ -547,12 +547,19 @@ batch_unlock() {
   [[ -n ${BATCH_LOCK_PID:-} && "$(cat "$BATCH_DIR/lock/pid" 2>/dev/null)" == "$BATCH_LOCK_PID" ]] || return 0
   rm -rf "$BATCH_DIR/lock"
 }
+BATCH_PATH="^(proofs|reductions|statements)/[A-Za-z0-9_.'-]+\\.lean\$"
+batch_epoch() {
+  local now
+  now=$(date +%s) && [[ $now =~ ^[0-9]+$ ]] || return 1
+  printf '%s\n' "$now"
+}
 # Before replacing a manifest under the batch lock, distinguish absent from unreadable
 # or incomplete. Never print a row: the last column can contain a private lease.
 batch_read() {
   python3 -I -c '
 import os, re, stat, sys
-for path in sys.argv[1:]:
+submission = re.compile(sys.argv[1].encode("ascii"))
+for path in sys.argv[2:]:
     error = "oma: cannot read a complete " + os.path.basename(path) + ". Preserve .oma/batch and check it before retrying."
     try:
         mode = os.lstat(path).st_mode
@@ -565,24 +572,30 @@ for path in sys.argv[1:]:
     try:
         with open(path, "rb") as rows:
             for row in rows:
-                fields = row.split(b"\t")
-                if not row.endswith(b"\n") or len(fields) != 5:
+                fields = row.rstrip(b"\n").split(b"\t")
+                if not row.endswith(b"\n") or len(fields) != 5 or not all(fields):
+                    sys.exit(error)
+                # Bash read collapses adjacent tabs, shifting the remaining columns.
+                if not fields[0].isdigit() or not submission.fullmatch(fields[1]):
                     sys.exit(error)
                 if not re.fullmatch(rb"[0-9a-f]{40}(?:[0-9a-f]{24})?", fields[2]):
                     sys.exit(error)
                 sys.stdout.buffer.write(row)
     except OSError:
         sys.exit(error)
-' "$@"
+' "$BATCH_PATH" "$@"
 }
 batch_add() (  # file blob problem lease [keep: leave a different version already waiting alone, exit 3]
   batch_lock; trap batch_unlock EXIT
   if [[ ${5:-} == keep ]] && batch_has "$1" && ! batch_has_blob "$1" "$2"; then exit 3; fi
+  [[ $1 =~ $BATCH_PATH ]] || die "invalid batch submission path"
+  [[ -n $3 && -n $4 ]] || die "missing batch problem or lease"
+  queued_at=$(batch_epoch) || die "could not timestamp your batch"
   mkdir -p "$BATCH_DIR/files"
   git cat-file blob "$2" > "$BATCH_DIR/files/$2.tmp" && mv -f "$BATCH_DIR/files/$2.tmp" "$BATCH_DIR/files/$2" ||
     die "could not keep a copy of $1"
   batch_read "$BATCH_DIR/queue.tsv" | awk -F'\t' -v f="$1" '$2 != f' > "$BATCH_DIR/queue.tmp" &&
-    printf '%s\t%s\t%s\t%s\t%s\n' "$(date +%s)" "$1" "$2" "$3" "$4" >> "$BATCH_DIR/queue.tmp" || die "could not write the batch"
+    printf '%s\t%s\t%s\t%s\t%s\n' "$queued_at" "$1" "$2" "$3" "$4" >> "$BATCH_DIR/queue.tmp" || die "could not write the batch"
   mv -f "$BATCH_DIR/queue.tmp" "$BATCH_DIR/queue.tsv" || die "could not write the batch"
 )
 batch_due() {
@@ -806,7 +819,6 @@ batch_send() (
   git fetch -q --no-tags "https://github.com/$UPSTREAM_REPO.git" refs/heads/main ||
     die "could not fetch upstream main; run tools/oma.sh send again (your batch is kept)"
   base=$(git rev-parse --verify 'FETCH_HEAD^{commit}') || die "could not read upstream main; run tools/oma.sh send again"
-  pattern="^(proofs|reductions|statements)/[A-Za-z0-9_.'-]+\\.lean\$"
   : > "$sending.kept" && : > "$sending.held" || die "could not write your batch"
   # Filing order (advisory): the files another author already has waiting in an earlier open pull request, one question
   # to the site for the whole batch (none for the files of a send already pushed).
@@ -814,7 +826,7 @@ batch_send() (
   earlier_open "$owner" ${ask[@]+"${ask[@]}"} > "$sending.order" 2>/dev/null || : > "$sending.order"
   rm -f "$sending.pushed"
   while IFS=$'\t' read -r at file blob problem lease; do
-    if [[ ! $file =~ $pattern ]]; then echo "oma: left out $file: not a submission path"; continue; fi
+    [[ $file =~ $BATCH_PATH ]] || die "invalid submission path in sending.tsv"
     # the kept copy restores a checked version git pruned meanwhile
     if ! git cat-file -e "$blob" 2>/dev/null && [ -f "$BATCH_DIR/files/$blob" ]; then
       git hash-object -w --path="$file" -- "$BATCH_DIR/files/$blob" > /dev/null 2>&1 || true
@@ -833,9 +845,10 @@ batch_send() (
     # before its statement is merged is rejected), at most a day.
     if pre=$(prereq_of "$file") && ! git cat-file -e "$base:$pre" 2>/dev/null && ! cut -f2 "$sending" | grep -qxF -- "$pre" &&
         pre_at=$(batch_sent_at "$pre"); then
-      if (( $(date +%s) - pre_at < 86400 )); then
-        echo "oma: $file waits until $pre (sent $(( ($(date +%s) - pre_at) / 60 )) minutes ago) is on upstream main"
-        printf '%s\t%s\t%s\t%s\t%s\n' "$(date +%s)" "$file" "$blob" "$problem" "$lease" >> "$sending.held" || die "could not write your batch"
+      held_at=$(batch_epoch) || die "could not timestamp your batch"
+      if (( held_at - pre_at < 86400 )); then
+        echo "oma: $file waits until $pre (sent $(( (held_at - pre_at) / 60 )) minutes ago) is on upstream main"
+        printf '%s\t%s\t%s\t%s\t%s\n' "$held_at" "$file" "$blob" "$problem" "$lease" >> "$sending.held" || die "could not write your batch"
       else
         echo "oma: left out $file: $pre, sent a day ago, is still not on upstream main (see its batch's verdict)"
       fi

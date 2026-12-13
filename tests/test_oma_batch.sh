@@ -129,6 +129,36 @@ cp "$T/bad-blob" .oma/batch/queue.tsv
 OUT="$(tools/oma.sh send 2>&1)"; RC=$?
 check "send: an empty checked object ID must not consume the queue" \
   '[ $RC -ne 0 ] && [[ "$OUT" == *"queue.tsv"* ]] && cmp -s "$T/bad-blob" .oma/batch/queue.tsv'
+# A missing timestamp shifts the path into the first column when Bash reads the row.
+for bad in empty-time bad-time empty-path bad-path empty-problem empty-lease; do
+  stamp=123; path=proofs/safe.lean; problem=safe; token=private-lease
+  case "$bad" in
+    empty-time) stamp= ;;
+    bad-time) stamp=12x ;;
+    empty-path) path= ;;
+    bad-path) path=proofs/subdir/safe.lean ;;
+    empty-problem) problem= ;;
+    empty-lease) token= ;;
+  esac
+  printf '%s\t%s\t%s\t%s\t%s\n' "$stamp" "$path" "$(git hash-object proofs/safe.lean)" "$problem" "$token" > "$T/bad"
+  cp "$T/bad" .oma/batch/queue.tsv
+  OUT="$(tools/oma.sh send 2>&1)"; RC=$?
+  check "send: preserve the queue on $bad without disclosing the lease" \
+    '[ $RC -ne 0 ] && [[ "$OUT" == *"queue.tsv"* && "$OUT" != *private-lease* ]] && cmp -s "$T/bad" .oma/batch/queue.tsv && [ -z "$(remote_branch)" ]'
+done
+# Fail the clock only under the batch lock, after the normal preflight.
+cp "$T/waiting" .oma/batch/queue.tsv
+echo '-- edited' >> proofs/safe.lean
+cat > "$T/bin/date" <<'CLOCK'
+#!/bin/sh
+if [ "$1" = +%s ] && [ -d .oma/batch/lock ]; then exit 1; fi
+exec /bin/date "$@"
+CLOCK
+chmod +x "$T/bin/date"
+OUT="$(tools/oma.sh submit safe 2>&1)"; RC=$?
+rm -f "$T/bin/date"
+check "submit: a failed clock cannot replace the earlier checked row" \
+  '[ $RC -ne 0 ] && [[ "$OUT" == *"timestamp"* ]] && cmp -s "$T/waiting" .oma/batch/queue.tsv'
 rm -rf .oma/batch
 rm -f proofs/safe.lean
 
