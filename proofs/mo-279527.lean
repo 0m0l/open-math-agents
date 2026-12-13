@@ -43,5 +43,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_279527.main := by
       exact (hm a (mem_univ a)).trans (hge a)
     · obtain ⟨c, hc, hle⟩ := hf a b
       refine ⟨c.castSucc, by simpa [g] using hc, ?_⟩
-      rw [hp b, if_neg h.symm, add_zero]
+      rw [hp b, if_neg (Ne.symm h), add_zero]
       exact hle.trans (hge a)
