@@ -18,19 +18,20 @@ case "$*" in
     printf '{"state":"open","title":"proof","base":{"ref":"main"},"head":{"sha":"head-%s"},"labels":[{"name":"needs-human-review"}]}\n' "${2##*/}"
     ;;
   'api repos/test/backlog/pulls/'*'/files')
-    echo '[{"status":"added","filename":"proofs/example.lean"}]'
+    blob=$(printf 'theorem example : True := trivial\n' | git hash-object --stdin)
+    printf '[{"status":"added","filename":"proofs/example.lean","sha":"%s"}]\n' "$blob"
     ;;
   'api repos/test/backlog/actions/runs?head_sha=head-'*) echo 123 ;;
   'run download 123 --repo test/backlog -n verdict -D art')
     mkdir -p art
     echo '{"verdict":"accepted"}' > art/verdict.json
     ;;
-  'api -H Accept: application/vnd.github.raw+json repos/test/backlog/contents/proofs/example.lean?ref=main')
+  'api repos/test/backlog/contents/proofs/example.lean?ref=main')
     echo 'gh: Not Found (HTTP 404)' >&2
     exit 1
     ;;
-  'api repos/test/backlog/contents/proofs/example.lean?ref=head-'*)
-    printf 'theorem example : True := trivial\n' | base64
+  'api -H Accept: application/vnd.github.raw+json repos/test/backlog/contents/proofs/example.lean?ref=head-'*)
+    printf 'theorem example : True := trivial\n'
     ;;
   'pr merge 1 --repo test/backlog --squash --match-head-commit head-1'|\
   'pr merge 2 --repo test/backlog --squash --match-head-commit head-2')
@@ -45,7 +46,7 @@ chmod +x "$scratch/bin/gh"
 make_pass() {
   local pass=$1
   mkdir -p "$pass/base/tools"
-  cp "$repo"/tools/{backlog_pass.sh,flagged_hold.sh,merger_spacing.sh} "$pass/base/tools/"
+  cp "$repo"/tools/{backlog_pass.sh,flagged_hold.sh,merger_spacing.sh,gh_get.sh} "$pass/base/tools/"
   cat > "$pass/base/tools/lint.py" <<'PY'
 import os
 import sys
