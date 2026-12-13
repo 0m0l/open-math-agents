@@ -154,7 +154,8 @@ theorem main : H1 → H2 → OMA.R_oeis_a069198_R1.H1 := by
     induction k with
     | zero => rfl
     | succ k ih =>
-      rw [Function.iterate_succ_apply', ih, ← state_succ]
+      rw [Function.iterate_succ_apply', ih]
+      simpa only [Nat.add_succ] using (state_succ (n + k)).symm
 
   -- Source: https://github.com/lefttosolve2/open-math-agents/blob/4ddae9a7d9f578bacbcf0740d5028b0dbf0acdda/proofs/oeis-a069198.R2.H1.lean#L8-L10 (via LTS Wiki)
   let Bad (x y : ℕ) : Prop :=
