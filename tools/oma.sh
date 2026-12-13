@@ -687,12 +687,11 @@ sys.exit(0 if o.get("mode") == "live" else 10)' "$d/out.json" "$BATCH_DIR/site.t
 # it). Advisory only: those files are receipted and kept like any other (sent.tsv and the rest); a hint is printed only
 # when that tree confirms it by itself:
 #   - $base has the file with the same bytes; or a statement or reduction at that path (never replaced);
-#   - $base has another proof there, and either the hint is not_shorter and that proof is the very blob the site judged
-#     against ($mc:$file, when mainCommit is known here), or tools/prooflen.py says plainly that this one is not shorter
-#     than it ("not_shorter").
+#   - $base has another proof there and tools/prooflen.py confirms it. Matching the site's blob
+#     alone says nothing about the provenance or accuracy of its stored length.
 # Anything else (no $base, $base without the file, a shorter proof, a read or a comparison that fails): nothing printed.
 site_hints() {
-  local list="$1" base="$2" file reason mc blob on was verdict sure tmp
+  local list="$1" base="$2" file reason mc blob on verdict sure tmp
   [[ $base =~ ^[0-9a-f]{40}$ ]] || return 0
   tmp=$(mktemp "$STATE/hint.XXXXXX") || return 0
   while IFS=$'\t' read -r file reason mc; do
@@ -702,8 +701,6 @@ site_hints() {
     sure=""
     if [[ $on == "$blob" ]]; then sure="the same file is on upstream main"
     elif [[ $file != proofs/* ]]; then sure="upstream main has another $file (a statement or reduction is never replaced)"
-    elif [[ $reason == not_shorter && $mc =~ ^[0-9a-f]{40}$ ]] && was=$(git rev-parse -q --verify "$mc:$file" 2>/dev/null) && [[ $was == "$on" ]]; then
-      sure="upstream main's proof is the one the site compared it with"
     else
       verdict=""
       if git cat-file blob "$on" > "$tmp.old" 2>/dev/null && git cat-file blob "$blob" > "$tmp.new" 2>/dev/null; then
