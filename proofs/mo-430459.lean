@@ -11,8 +11,7 @@ private def bound : F → ℕ
 | .ex i p => max (i+1) (bound p)
 private theorem loc {U : Type} (m : U → U → Prop) (p : F) (v w : ℕ → U) (h : ∀ i, i < bound p → v i = w i) : Sat m v p ↔ Sat m w p := by
   induction p generalizing v w with
-  | eqv i j => simp only [Sat]; rw [h i (by simp only [bound]; omega), h j (by simp only [bound]; omega)]
-  | mem i j => simp only [Sat]; rw [h i (by simp only [bound]; omega), h j (by simp only [bound]; omega)]
+  | eqv i j | mem i j => simp only [Sat]; rw [h i (by simp only [bound]; omega), h j (by simp only [bound]; omega)]
   | neg p ih => exact not_congr (ih _ _ h)
   | conj p q a b => simp only [bound] at h; exact and_congr (a _ _ (fun i hi => h i (by omega))) (b _ _ (fun i hi => h i (by omega)))
   | ex j p ih => simp only [bound] at h; apply exists_congr; intro z; apply ih; intro i hi; by_cases e : i = j <;> simp [e, Function.update_of_ne, h i (by omega)]
@@ -33,9 +32,7 @@ private theorem st {U : Type} (m : U → U → Prop) (p : F) (v : ℕ → U) (x 
   classical
   change Sat m (Env v x y) (tot p) ↔ _
   simp only [tot, disj, Sat, sg]
-  have h0 : Env v x y 0 = y := by simp [Env]
-  have h2 : Env v x y 2 = v 2 := by simp [Env, Function.update_of_ne]
-  rw [h0,h2]; change (¬ (¬ (_ ∧ GraphSat p m v x y) ∧ ¬ _)) ↔ _
+  simp [Env, Function.update_of_ne]
   tauto
 
 theorem OMA.solution : type_of% @OMA.S_mo_430459.main := by

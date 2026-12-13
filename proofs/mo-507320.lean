@@ -1,11 +1,5 @@
 import OMAStatements.S_mo_507320
-import Mathlib.Analysis.Analytic.Linear
-import Mathlib.Analysis.Calculus.Deriv.Mul
-import Mathlib.Analysis.Calculus.Deriv.Pow
-import Mathlib.Data.Fin.VecNotation
-import Mathlib.Tactic.FinCases
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.LinearCombination
+import Mathlib
 
 open Filter Topology OMA.S_mo_507320
 

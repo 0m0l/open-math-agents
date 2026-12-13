@@ -1,98 +1,61 @@
 import OMAStatements.S_mo_326100
 import Mathlib
+open scoped TensorProduct ComplexConjugate
+open TensorProduct
 
--- Disproof of mo-326100, following the counterexample named in the statement's docstring
--- (there Spec Q(i) over Spec Q; here the same phenomenon with A = R, B = C):
--- every fiber C ⊗ K is nontrivial and reduced (C is separable over R), C is a field so its
--- only proper ideal is ⊥, and (C/⊥) ⊗ C has the nontrivial idempotent (1 + i ⊗ i)/2,
--- so its prime spectrum is disconnected.
+private lemma coords (K : Type) [Field K] [Algebra ℝ K] (x : ℂ ⊗[ℝ] K) : ∃ a b : K, x = 1 ⊗ₜ[ℝ] a + Complex.I ⊗ₜ[ℝ] b := by
+  induction x using TensorProduct.induction_on with
+  | zero => exact ⟨0,0, by simp⟩
+  | add x y hx hy =>
+    obtain ⟨a,b,rfl⟩ := hx
+    obtain ⟨c,d,rfl⟩ := hy
+    exact ⟨a+c,b+d, by simp [tmul_add]; abel⟩
+  | tmul z k =>
+    refine ⟨z.re • k,z.im • k, ?_⟩
+    rw [← smul_tmul, ← smul_tmul, ← add_tmul]
+    congr 1
+    apply Complex.ext <;> simp
 
-namespace OMA.P_mo_326100
+private lemma indep (K : Type) [Field K] [Algebra ℝ K] (a b : K) (h : 1 ⊗ₜ[ℝ] a + Complex.I ⊗ₜ[ℝ] b = 0) : a = 0 ∧ b = 0 := by
+  constructor
+  · simpa using congrArg ((TensorProduct.lid ℝ K).toLinearMap.comp (Complex.reCLM.toLinearMap.rTensor K)) h
+  · simpa using congrArg ((TensorProduct.lid ℝ K).toLinearMap.comp (Complex.imCLM.toLinearMap.rTensor K)) h
 
-open scoped TensorProduct
-
-theorem hyp (K : Type) [Field K] [Algebra ℝ K] :
-    Nontrivial (ℂ ⊗[ℝ] K) ∧ IsReduced (ℂ ⊗[ℝ] K) := by
-  refine ⟨Algebra.TensorProduct.nontrivial_of_algebraMap_injective_of_isDomain ℝ ℂ K
-    (algebraMap ℝ ℂ).injective (algebraMap ℝ K).injective, ?_⟩
-  have : Algebra.IsSeparable ℝ ℂ := inferInstance
-  have : Algebra.FormallyUnramified ℝ ℂ := Algebra.FormallyUnramified.of_isSeparable ℝ ℂ
-  have : Algebra.FormallyUnramified K (K ⊗[ℝ] ℂ) := inferInstance
-  have : Module.Finite K (K ⊗[ℝ] ℂ) := inferInstance
-  have : Algebra.EssFiniteType K (K ⊗[ℝ] ℂ) := inferInstance
-  have : IsReduced (K ⊗[ℝ] ℂ) := Algebra.FormallyUnramified.isReduced_of_field K (K ⊗[ℝ] ℂ)
-  exact isReduced_of_injective (Algebra.TensorProduct.comm ℝ ℂ K).toRingHom
-    (Algebra.TensorProduct.comm ℝ ℂ K).injective
-
-theorem not_conn (I : Ideal ℂ) (hI : I ≠ ⊤) :
-    ¬ IsConnected (Set.univ : Set (PrimeSpectrum ((ℂ ⧸ I) ⊗[ℝ] ℂ))) := by
-  have hbot : I = ⊥ := (Ideal.eq_bot_or_top I).resolve_right hI
-  subst hbot
-  let Q := ℂ ⧸ (⊥ : Ideal ℂ)
-  let gPlus : Q →ₐ[ℝ] ℂ :=
-    Ideal.Quotient.liftₐ ⊥ (AlgHom.id ℝ ℂ) (fun a ha => by
-      rw [Ideal.mem_bot] at ha; simp [ha])
-  let gMinus : Q →ₐ[ℝ] ℂ :=
-    Ideal.Quotient.liftₐ ⊥ Complex.conjAe.toAlgHom (fun a ha => by
-      rw [Ideal.mem_bot] at ha; simp [ha])
-  let φp : Q ⊗[ℝ] ℂ →ₐ[ℝ] ℂ := Algebra.TensorProduct.lift gPlus (AlgHom.id ℝ ℂ)
-    (fun _ _ => Commute.all _ _)
-  let φm : Q ⊗[ℝ] ℂ →ₐ[ℝ] ℂ := Algebra.TensorProduct.lift gMinus (AlgHom.id ℝ ℂ)
-    (fun _ _ => Commute.all _ _)
-  let r : Q := Ideal.Quotient.mk ⊥ Complex.I
-  let u : Q ⊗[ℝ] ℂ := r ⊗ₜ Complex.I
-  let e : Q ⊗[ℝ] ℂ := (1 / 2 : ℝ) • (1 + u)
-  have hr2 : r * r = -1 := by
-    simp only [r, ← map_mul, Complex.I_mul_I, map_neg, map_one]
-  have hu2 : u * u = 1 := by
-    change (r ⊗ₜ[ℝ] Complex.I) * (r ⊗ₜ[ℝ] Complex.I) = 1
-    rw [Algebra.TensorProduct.tmul_mul_tmul, hr2, Complex.I_mul_I, TensorProduct.neg_tmul,
-      TensorProduct.tmul_neg, neg_neg]
-    rfl
-  have he : IsIdempotentElem e := by
-    unfold IsIdempotentElem
-    simp only [e, smul_mul_smul_comm, add_mul, mul_add, one_mul, mul_one, hu2]
-    rw [show (1 : Q ⊗[ℝ] ℂ) + u + (u + 1) = (2 : ℝ) • (1 + u) by
-      rw [two_smul]; abel]
-    rw [smul_smul]; norm_num
-  have hgp : gPlus r = Complex.I := by
-    simp only [gPlus, r, Ideal.Quotient.liftₐ_apply, Ideal.Quotient.lift_mk]
-    rfl
-  have hgm : gMinus r = -Complex.I := by
-    simp only [gMinus, r, Ideal.Quotient.liftₐ_apply, Ideal.Quotient.lift_mk]
-    change Complex.conjAe Complex.I = -Complex.I
-    simp
-  have hφp : φp e = 0 := by
-    have h1 : φp u = Complex.I * Complex.I := by
-      simp only [u, φp, Algebra.TensorProduct.lift_tmul, hgp, AlgHom.id_apply]
-    simp only [e, map_smul, map_add, map_one, h1, Complex.I_mul_I]
-    norm_num
-  have hφm : φm e = 1 := by
-    have h1 : φm u = -Complex.I * Complex.I := by
-      simp only [u, φm, Algebra.TensorProduct.lift_tmul, hgm, AlgHom.id_apply]
-    simp only [e, map_smul, map_add, map_one, h1, neg_mul, Complex.I_mul_I, neg_neg]
-    norm_num
-  intro hconn
-  have hclopen : IsClopen (PrimeSpectrum.basicOpen e : Set (PrimeSpectrum (Q ⊗[ℝ] ℂ))) :=
-    PrimeSpectrum.isClopen_iff.mpr ⟨e, he, rfl⟩
-  let Pm : PrimeSpectrum (Q ⊗[ℝ] ℂ) := ⟨RingHom.ker φm.toRingHom, RingHom.ker_isPrime _⟩
-  let Pp : PrimeSpectrum (Q ⊗[ℝ] ℂ) := ⟨RingHom.ker φp.toRingHom, RingHom.ker_isPrime _⟩
-  have hPm : Pm ∈ (PrimeSpectrum.basicOpen e : Set (PrimeSpectrum (Q ⊗[ℝ] ℂ))) := by
-    change e ∉ RingHom.ker φm.toRingHom
-    rw [RingHom.mem_ker]
-    change φm e ≠ 0
-    rw [hφm]; exact one_ne_zero
-  have hsub := hconn.2.subset_isClopen hclopen ⟨Pm, Set.mem_univ _, hPm⟩
-  have hPp := hsub (Set.mem_univ Pp)
-  change e ∉ RingHom.ker φp.toRingHom at hPp
-  apply hPp
-  rw [RingHom.mem_ker]
-  exact hφp
-
-end OMA.P_mo_326100
-
-open OMA.P_mo_326100 in
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_326100.main) := by
+private lemma red (K : Type) [Field K] [Algebra ℝ K] : IsReduced (ℂ ⊗[ℝ] K) := by
+  rw [isReduced_iff_pow_one_lt 2 (by decide)]
+  intro x hx
+  obtain ⟨a,b,rfl⟩ := coords K x
+  have hz := indep K (a*a-b*b) (a*b+a*b) (by
+    convert hx using 1
+    simp [pow_two, add_mul, mul_add, Algebra.TensorProduct.tmul_mul_tmul, tmul_sub, tmul_add, mul_comm b a, sub_eq_add_neg, Complex.I_mul_I, tmul_neg, neg_tmul]; abel)
+  haveI : CharZero K := ⟨fun a b h => Nat.cast_injective (R := ℝ) ((algebraMap ℝ K).injective (by simpa using h))⟩
+  rcases hz with ⟨h₁,h₂⟩
+  have hab : a*b=0 := by linear_combination (1/2:K)*h₂
+  rcases mul_eq_zero.mp hab with h | h <;> simp_all
+ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_326100.main) := by
   intro h
-  obtain ⟨I, hI, -, hconn⟩ := h ℝ ℂ (fun K _ _ => hyp K)
-  exact not_conn I hI (hconn ℂ)
+  obtain ⟨I,hI,_,hc⟩ := h ℝ ℂ (fun K _ _ => ⟨inferInstance,red K⟩)
+  rcases eq_bot_or_eq_top I with he | he
+  · subst I
+    specialize hc ℂ
+    let e : (ℂ ⧸ (⊥ : Ideal ℂ)) ≃ₐ[ℝ] ℂ := { RingEquiv.quotientBot ℂ with commutes' := fun _ => rfl }
+    let R := (ℂ ⧸ (⊥ : Ideal ℂ)) ⊗[ℝ] ℂ
+    let f : R →ₐ[ℝ] ℂ := Algebra.TensorProduct.lift e.toAlgHom (AlgHom.id ℝ ℂ) (fun _ _ => Commute.all ..)
+    let g : R →ₐ[ℝ] ℂ := Algebra.TensorProduct.lift e.toAlgHom Complex.conjAe.toAlgHom (fun _ _ => Commute.all ..)
+    let p : PrimeSpectrum R := ⟨RingHom.ker f.toRingHom, RingHom.ker_isPrime _⟩
+    let q : PrimeSpectrum R := ⟨RingHom.ker g.toRingHom, RingHom.ker_isPrime _⟩
+    have : Module.Finite ℝ R := by dsimp [R]; infer_instance
+    have : IsArtinianRing R := IsArtinianRing.of_finite ℝ R
+    haveI : DiscreteTopology (PrimeSpectrum R) := inferInstance
+    have hpq : p = q := hc.isPreconnected.subsingleton (Set.mem_univ _) (Set.mem_univ _)
+    let t : R := e.symm Complex.I ⊗ₜ[ℝ] (1:ℂ) - 1 ⊗ₜ[ℝ] Complex.I
+    have ht : t ∈ p.asIdeal := by
+      change f t = 0
+      rw [map_sub]; change e (e.symm _) * 1 - e 1 * Complex.I = 0
+      simp
+    rw [hpq] at ht
+    change g t = 0 at ht
+    rw [show g t = g (e.symm Complex.I ⊗ₜ[ℝ] (1:ℂ)) - g (1 ⊗ₜ[ℝ] Complex.I) from map_sub ..] at ht
+    change e (e.symm _) * conj 1 - e 1 * conj Complex.I = 0 at ht
+    simp at ht
+  · exact hI he

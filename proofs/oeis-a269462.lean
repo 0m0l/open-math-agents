@@ -74,16 +74,10 @@ private theorem a_succ (n : ℕ) : a (n + 1) = 4 * (cnt 4 n).1 := by
   change (∑ c : Fin 4, F none c n) = _
   simp [F_eq, cls]
 
-private theorem cnt_rec (n : ℕ) :
-    (cnt 4 (n + 3)).1 + 18 * (cnt 4 n).1 = 5 * (cnt 4 (n + 2)).1 := by
-  simp only [cnt]
+private theorem a_rec (n : ℕ) : a (n + 4) + 18 * a (n + 1) = 5 * a (n + 3) := by
+  simp only [a_succ, cnt]
   norm_num
   ring
-
-private theorem a_rec (n : ℕ) : a (n + 4) + 18 * a (n + 1) = 5 * a (n + 3) := by
-  rw [a_succ, a_succ, a_succ]
-  have := cnt_rec n
-  omega
 
 private theorem a1 : a 1 = 4 := by rw [a_succ]; rfl
 private theorem a2 : a 2 = 16 := by rw [a_succ]; rfl
@@ -112,16 +106,9 @@ private noncomputable def R (n : ℕ) : ℝ :=
   (-28 * 3 ^ n + (49 - 17 * Real.sqrt 7) * (1 - Real.sqrt 7) ^ n +
     (1 + Real.sqrt 7) ^ n * (49 + 17 * Real.sqrt 7)) / 63
 
-private theorem root_step (x : ℝ) (h : (x - 3) * (x ^ 2 - 2 * x - 6) = 0) (j : ℕ) :
-    x ^ (j + 3) = 5 * x ^ (j + 2) - 18 * x ^ j := by
-  linear_combination x ^ j * h
-
 private theorem R_rec (j : ℕ) : R (j + 3) = 5 * R (j + 2) - 18 * R j := by
-  have hs : Real.sqrt 7 ^ 2 = 7 := Real.sq_sqrt (by norm_num)
-  rw [R, R, R, root_step 3 (by norm_num),
-    root_step (1 - Real.sqrt 7) (mul_eq_zero.mpr (Or.inr (by linear_combination hs))),
-    root_step (1 + Real.sqrt 7) (mul_eq_zero.mpr (Or.inr (by linear_combination hs)))]
-  ring
+  unfold R
+  linear_combination (((49 - 17 * √7) * (1 - √7) ^ j * (-2 - √7) + (49 + 17 * √7) * (1 + √7) ^ j * (√7 - 2)) / 63) * Real.sq_sqrt (show (0:ℝ) ≤ 7 by norm_num)
 
 private theorem closed (m : ℕ) :
     (a (m + 1) : ℝ) = R (m + 1) ∧ (a (m + 2) : ℝ) = R (m + 2) ∧ (a (m + 3) : ℝ) = R (m + 3) := by

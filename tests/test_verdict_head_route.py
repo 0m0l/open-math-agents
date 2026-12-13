@@ -80,7 +80,7 @@ class HeadRouteTest(unittest.TestCase):
             subprocess.run(["git", "-C", str(self.source), "update-ref", "-d", "refs/pull/7/merge"], check=True)
         return head
 
-    def verdict(self, head, verdict, routes, refused=False, keep_graph=False):
+    def verdict(self, head, verdict, routes, refused=False, keep_graph=False, advertise_at_lint=None):
         ws = self.root / ("ws-on" if routes else "ws-off")
         kept = ("head-graph.git", "head-graph.git.lock") if keep_graph else ()
         for name in kept:   # the shared graph and its lock (same inode, so a lock held on it stays held)
@@ -93,11 +93,19 @@ class HeadRouteTest(unittest.TestCase):
         (slot / "artifact").mkdir(parents=True)
         subprocess.run(["git", "clone", "-q", "--depth", "1", self.source.as_uri(), "base"], cwd=slot, check=True)
         base = slot / "base"
-        (base / "data").mkdir()
+        (base / "data").mkdir(exist_ok=True)
         (base / "data/catalog.json").write_text('{"problems": []}')
         (base / "tools").mkdir()
         shutil.copy(REPO / "tools/batch_heads.py", base / "tools")
         shutil.copy(REPO / "tools/prooflen.py", base / "tools")
+        if advertise_at_lint is not None:
+            # Move the test remote only when the worker asks for the lint base.
+            (base / "tools/verify_writer_head.py").write_text(
+                "import subprocess\n"
+                f"repo = {str(self.source)!r}\n"
+                f"subprocess.run(['git', '-C', repo, 'update-ref', 'refs/heads/main', {advertise_at_lint!r}], check=True)\n"
+                "main = subprocess.check_output(['git', '-C', repo, 'rev-parse', 'main'], text=True).strip()\n"
+                "print(main + '\\trefs/heads/main')\n")
         (base / "tools/lint.py").write_text(
             'import json\nprint(json.dumps({"ok": True, "errors": [], "polarity": "proof", "type": "proof", "kind": "closed"}))\n')
         (ws / "base/.github").mkdir(parents=True)
@@ -125,7 +133,8 @@ class HeadRouteTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         read = lambda name: (slot / name).read_text() if (slot / name).exists() else ""
         return {"decision": read("decision.txt"), "reason": read("reason.txt"), "calls": log.read_text(),
-                "headref": "headref=" in result.stdout, "remerge": (slot / "remerge.flag").exists()}
+                "headref": "headref=" in result.stdout, "remerge": (slot / "remerge.flag").exists(),
+                "lint_reused": "lintreuse=" in result.stdout, "statement": read("base/statements/S.lean")}
 
     def same_both_ways(self, head, verdict, head_route=True, refused=False):
         on, off = self.verdict(head, verdict, True, refused), self.verdict(head, verdict, False, refused)
@@ -151,6 +160,21 @@ class HeadRouteTest(unittest.TestCase):
             out = self.verdict(head, "accepted", True, keep_graph=True)
         self.assertTrue(out["headref"])
         self.assertTrue(out["decision"].startswith("accepted\nproofs/New.lean\n"))
+
+    def test_lint_reuses_only_the_still_advertised_main(self):
+        self.write("data/catalog.json", '{"problems": []}')
+        self.write("reductions/R.lean", "import Mathlib\n")
+        main = self.commit("lint inputs")
+        head = self.pull({"proofs/New.lean": SHORT}, parent=main)
+        same = self.verdict(head, "accepted", True, advertise_at_lint=main)
+        self.assertTrue(same["headref"] and same["lint_reused"])
+        self.write("statements/S.lean", "-- newer prerequisite\n")
+        newer = self.commit("update prerequisite")
+        self.git("reset", "--hard", main)
+        moved = self.verdict(head, "accepted", True, advertise_at_lint=newer)
+        self.assertTrue(moved["headref"])
+        self.assertFalse(moved["lint_reused"])
+        self.assertEqual(moved["statement"], "-- newer prerequisite\n")
 
     def test_no_merge_ref_needed(self):
         out = self.verdict(self.pull({"proofs/New.lean": SHORT}, merge_ref=False), "accepted", True)

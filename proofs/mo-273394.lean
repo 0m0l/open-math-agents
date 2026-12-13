@@ -3,57 +3,52 @@ import Mathlib
 
 open MeasureTheory ProbabilityTheory in
 theorem OMA.solution : type_of% @OMA.S_mo_273394.main := by
-  intro φ hφ β hβ hint
-  set h : ℝ → ℝ := fun x => x * φ (β * x) with hh
-  have hmap : (gaussianReal 0 1).map (fun x : ℝ => -x) = gaussianReal 0 1 := by
-    rw [gaussianReal_map_neg]; simp
-  have hmeas : Measurable (fun x : ℝ => -x) := measurable_neg
-  have hint' : Integrable (fun x => h (-x)) (gaussianReal 0 1) := by
-    have : Integrable h ((gaussianReal 0 1).map (fun x : ℝ => -x)) := by rw [hmap]; exact hint
-    exact this.comp_measurable hmeas
-  have hsym : ∫ x, h (-x) ∂(gaussianReal 0 1) = ∫ x, h x ∂(gaussianReal 0 1) := by
-    have := integral_map (μ := gaussianReal 0 1) hmeas.aemeasurable (f := h)
-      (by rw [hmap]; exact hint.aestronglyMeasurable)
-    rw [hmap] at this
-    exact this.symm
-  set k : ℝ → ℝ := fun x => h x + h (-x) with hk
-  have hkint : Integrable k (gaussianReal 0 1) := hint.add hint'
-  have hkpos : ∀ x : ℝ, x ≠ 0 → 0 < k x := by
+  intro φ hφ β hβ hi
+  set γ : Measure ℝ := gaussianReal 0 1 with hγ
+  set g : ℝ → ℝ := fun x => x * φ (β * x) with hg
+  have hmap : γ.map (fun x : ℝ => -x) = γ := by
+    rw [hγ, gaussianReal_map_neg]; simp
+  have hneg_int : Integrable (fun x => g (-x)) γ := by
+    have : Integrable g (γ.map (fun x : ℝ => -x)) := by rw [hmap]; exact hi
+    exact this.comp_measurable (by fun_prop)
+  have hneg_eq : ∫ x, g (-x) ∂γ = ∫ x, g x ∂γ := by
+    have h := integral_map (μ := γ) (φ := fun x : ℝ => -x) (f := g) (by fun_prop)
+      (by rw [hmap]; exact hi.aestronglyMeasurable)
+    rw [hmap] at h
+    exact h.symm
+  set h : ℝ → ℝ := fun x => g x + g (-x) with hh
+  have hpos : ∀ x, x ≠ 0 → 0 < h x := by
     intro x hx
-    simp only [hk, hh]
-    rcases lt_or_gt_of_ne hx with hlt | hgt
-    · have hy : 0 < -x := neg_pos.mpr hlt
-      have := hφ (β * -x) (mul_pos hβ hy)
-      have e1 : β * x = -(β * -x) := by ring
-      rw [e1]
-      have e2 : β * -x = β * -x := rfl
-      nlinarith
-    · have := hφ (β * x) (mul_pos hβ hgt)
-      have e1 : β * -x = -(β * x) := by ring
-      rw [e1]
-      nlinarith
-  have hknn : 0 ≤ k := by
-    intro x
+    simp only [hh, hg]
+    rcases lt_or_gt_of_ne hx with hx | hx
+    · have h1 := hφ (β * -x) (by nlinarith)
+      have : -(β * -x) = β * x := by ring
+      rw [this] at h1
+      have : -x * φ (β * -x) = x * (-φ (β * -x)) := by ring
+      rw [this, ← mul_add]
+      exact mul_pos_of_neg_of_neg hx (by linarith)
+    · have h1 := hφ (β * x) (by positivity)
+      have : -(β * x) = β * -x := by ring
+      rw [this] at h1
+      have : -x * φ (β * -x) = x * (-φ (β * -x)) := by ring
+      rw [this, ← mul_add]
+      exact mul_pos hx (by linarith)
+  have hnn : 0 ≤ᵐ[γ] h := by
+    refine Filter.Eventually.of_forall fun x => ?_
     by_cases hx : x = 0
-    · simp [hk, hh, hx]
-    · exact (hkpos x hx).le
-  have hk0 : 0 < ∫ x, k x ∂(gaussianReal 0 1) := by
-    rw [integral_pos_iff_support_of_nonneg hknn hkint]
-    have hsub : (Set.univ : Set ℝ) ⊆ Function.support k ∪ {0} := by
-      intro x _
-      by_cases hx : x = 0
-      · exact Or.inr hx
-      · exact Or.inl (hkpos x hx).ne'
-    have h0 : gaussianReal 0 1 ({0} : Set ℝ) = 0 :=
-      gaussianReal_absolutelyContinuous 0 one_ne_zero Real.volume_singleton
+    · simp [hh, hg, hx]
+    · exact (hpos x hx).le
+  have hint : Integrable h γ := hi.add hneg_int
+  have h2 : ∫ x, h x ∂γ = 2 * ∫ x, g x ∂γ := by
+    simp only [hh]
+    rw [integral_add hi hneg_int, hneg_eq]; ring
+  have hsupp : 0 < γ (Function.support h) := by
+    have hsub : Set.Ioi (0 : ℝ) ⊆ Function.support h := fun x hx =>
+      (hpos x (ne_of_gt hx)).ne'
+    refine lt_of_lt_of_le ?_ (measure_mono hsub)
     rw [pos_iff_ne_zero]
-    intro hz
-    have := (measure_mono hsub).trans (measure_union_le (μ := gaussianReal 0 1) _ _)
-    rw [hz, h0, measure_univ] at this
+    intro h0
+    have := gaussianReal_absolutelyContinuous' (0 : ℝ) (v := 1) one_ne_zero h0
     simp at this
-  have hsplit : ∫ x, k x ∂(gaussianReal 0 1) =
-      ∫ x, h x ∂(gaussianReal 0 1) + ∫ x, h (-x) ∂(gaussianReal 0 1) :=
-    integral_add hint hint'
-  rw [hsplit, hsym] at hk0
-  show 0 < ∫ x, h x ∂(gaussianReal 0 1)
+  have := (integral_pos_iff_support_of_nonneg_ae hnn hint).2 hsupp
   linarith

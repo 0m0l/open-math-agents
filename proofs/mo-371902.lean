@@ -1,136 +1,123 @@
 import OMAStatements.S_mo_371902
-import Mathlib
 
-namespace RL371902
+open OMA.S_mo_371902
+
+namespace OMA.P_mo_371902
 open Matrix
 
-lemma sum_entry_mul (n : ℕ) (X Y : Matrix (Fin n) (Fin n) ℝ) :
-    ∑ i, ∑ j, X i j * Y i j = trace (X * Yᵀ) := by
-  simp [Matrix.trace, Matrix.mul_apply]
+lemma fro {n : ℕ} (M : Matrix (Fin n) (Fin n) ℝ) :
+    ∑ i, ∑ j, M i j ^ 2 = trace (M * Mᵀ) := by
+  simp [Matrix.trace, Matrix.mul_apply, pow_two]
 
-lemma key (n : ℕ) (U V : Matrix (Fin n) (Fin n) ℝ) (a b : Fin n → ℝ) :
-    ∑ i, ∑ j, (U * diagonal a * Uᵀ) i j * (V * diagonal b * Vᵀ) i j =
-      ∑ k, ∑ l, a k * b l * ((Uᵀ * V) k l)^2 := by
-  rw [sum_entry_mul]
-  have e : (U * diagonal a * Uᵀ) * (V * diagonal b * Vᵀ)ᵀ =
-      U * (diagonal a * (Uᵀ * V) * diagonal b * Vᵀ) := by
-    simp only [Matrix.transpose_mul, Matrix.transpose_transpose, Matrix.diagonal_transpose,
-      Matrix.mul_assoc]
-  rw [e, Matrix.trace_mul_comm]
-  have e2 : diagonal a * (Uᵀ * V) * diagonal b * Vᵀ * U =
-      diagonal a * (Uᵀ * V) * diagonal b * (Uᵀ * V)ᵀ := by
-    simp only [Matrix.transpose_mul, Matrix.transpose_transpose, Matrix.mul_assoc]
-  rw [e2]
-  simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply, Matrix.diagonal_apply,
-    Matrix.transpose_apply, ite_mul, mul_ite, zero_mul, mul_zero, Finset.sum_ite_eq,
-    Finset.sum_ite_eq', Finset.mem_univ, if_true]
-  refine Finset.sum_congr rfl fun k _ => ?_
-  refine Finset.sum_congr rfl fun l _ => ?_
-  ring
-
-lemma diag_form (n : ℕ) (A : Matrix (Fin n) (Fin n) ℝ) (hA : A.IsHermitian) :
-    A = (hA.eigenvectorUnitary : Matrix (Fin n) (Fin n) ℝ) * diagonal hA.eigenvalues *
-      (hA.eigenvectorUnitary : Matrix (Fin n) (Fin n) ℝ)ᵀ := by
-  conv_lhs => rw [hA.spectral_theorem]
-  rw [Unitary.conjStarAlgAut_apply]
-  have h1 : (RCLike.ofReal ∘ hA.eigenvalues : Fin n → ℝ) = hA.eigenvalues := by
-    funext i; simp
-  rw [h1]
-  congr 1
-
-lemma orth1 (n : ℕ) (A : Matrix (Fin n) (Fin n) ℝ) (hA : A.IsHermitian) :
-    (hA.eigenvectorUnitary : Matrix (Fin n) (Fin n) ℝ)ᵀ *
-      (hA.eigenvectorUnitary : Matrix (Fin n) (Fin n) ℝ) = 1 := by
-  have := Unitary.coe_star_mul_self hA.eigenvectorUnitary
-  rwa [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial] at this
-
-lemma orth2 (n : ℕ) (A : Matrix (Fin n) (Fin n) ℝ) (hA : A.IsHermitian) :
-    (hA.eigenvectorUnitary : Matrix (Fin n) (Fin n) ℝ) *
-      (hA.eigenvectorUnitary : Matrix (Fin n) (Fin n) ℝ)ᵀ = 1 := by
-  have := Unitary.coe_mul_star_self hA.eigenvectorUnitary
-  rwa [Unitary.coe_star, Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial] at this
-
-theorem hw (n : ℕ) (A B : Matrix (Fin n) (Fin n) ℝ) (hA : A.IsHermitian) (hB : B.IsHermitian) :
-    ∃ σ : Equiv.Perm (Fin n), ∑ i, (hA.eigenvalues i - hB.eigenvalues (σ i)) ^ 2 ≤
-      ∑ i, ∑ j, (A i j - B i j) ^ 2 := by
-  set U := (hA.eigenvectorUnitary : Matrix (Fin n) (Fin n) ℝ) with hU
-  set V := (hB.eigenvectorUnitary : Matrix (Fin n) (Fin n) ℝ) with hV
-  set a := hA.eigenvalues with ha
-  set b := hB.eigenvalues with hb
-  have hAd : A = U * diagonal a * Uᵀ := diag_form n A hA
-  have hBd : B = V * diagonal b * Vᵀ := diag_form n B hB
-  set W := Uᵀ * V with hW
-  have hWW : W * Wᵀ = 1 := by
-    rw [hW, Matrix.transpose_mul, Matrix.transpose_transpose, Matrix.mul_assoc,
-      ← Matrix.mul_assoc V, orth2 n B hB, Matrix.one_mul, orth1 n A hA]
-  have hWW' : Wᵀ * W = 1 := by
-    rw [hW, Matrix.transpose_mul, Matrix.transpose_transpose, Matrix.mul_assoc,
-      ← Matrix.mul_assoc U, orth2 n A hA, Matrix.one_mul, orth1 n B hB]
-  set S : Matrix (Fin n) (Fin n) ℝ := Matrix.of fun k l => (W k l)^2 with hS
-  have hSds : S ∈ doublyStochastic ℝ (Fin n) := by
-    rw [mem_doublyStochastic_iff_sum]
-    refine ⟨fun i j => by simp [hS]; positivity, fun i => ?_, fun j => ?_⟩
-    · have := congrFun (congrFun hWW i) i
-      simp only [Matrix.mul_apply, Matrix.transpose_apply, Matrix.one_apply_eq] at this
-      simp only [hS, Matrix.of_apply, sq]
-      exact this
-    · have := congrFun (congrFun hWW' j) j
-      simp only [Matrix.mul_apply, Matrix.transpose_apply, Matrix.one_apply_eq] at this
-      simp only [hS, Matrix.of_apply, sq]
-      exact this
-  let f : Matrix (Fin n) (Fin n) ℝ → ℝ := fun M => ∑ k, ∑ l, a k * b l * M k l
-  have hf : ConvexOn ℝ Set.univ f := by
-    refine ⟨convex_univ, fun x _ y _ s t _ _ _ => le_of_eq ?_⟩
-    simp only [f, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul, Finset.mul_sum,
-      ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun l _ => ?_
+lemma core {n : ℕ} (A B U V : Matrix (Fin n) (Fin n) ℝ) (a b : Fin n → ℝ)
+    (hU1 : Uᵀ * U = 1) (hU2 : U * Uᵀ = 1) (hV1 : Vᵀ * V = 1) (hV2 : V * Vᵀ = 1)
+    (hA : A = U * diagonal a * Uᵀ) (hB : B = V * diagonal b * Vᵀ) :
+    ∃ σ : Equiv.Perm (Fin n),
+      ∑ i, (a i - b (σ i)) ^ 2 ≤ ∑ i, ∑ j, (A i j - B i j) ^ 2 := by
+  have hU1' : ∀ X : Matrix (Fin n) (Fin n) ℝ, Uᵀ * (U * X) = X := by
+    intro X; rw [← Matrix.mul_assoc, hU1, Matrix.one_mul]
+  have hU2' : ∀ X : Matrix (Fin n) (Fin n) ℝ, U * (Uᵀ * X) = X := by
+    intro X; rw [← Matrix.mul_assoc, hU2, Matrix.one_mul]
+  have hV1' : ∀ X : Matrix (Fin n) (Fin n) ℝ, Vᵀ * (V * X) = X := by
+    intro X; rw [← Matrix.mul_assoc, hV1, Matrix.one_mul]
+  have hV2' : ∀ X : Matrix (Fin n) (Fin n) ℝ, V * (Vᵀ * X) = X := by
+    intro X; rw [← Matrix.mul_assoc, hV2, Matrix.one_mul]
+  obtain ⟨W, hW⟩ : ∃ W : Matrix (Fin n) (Fin n) ℝ, W = Uᵀ * V := ⟨_, rfl⟩
+  obtain ⟨N, hN⟩ : ∃ N : Matrix (Fin n) (Fin n) ℝ, N = diagonal a * W - W * diagonal b :=
+    ⟨_, rfl⟩
+  have hM : A - B = U * N * Vᵀ := by
+    rw [hA, hB, hN, hW]
+    simp only [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_assoc, hV2, hU2', Matrix.mul_one]
+  have hNij : ∀ i j, N i j = (a i - b j) * W i j := by
+    intro i j
+    rw [hN, Matrix.sub_apply, Matrix.diagonal_mul, Matrix.mul_diagonal]
     ring
-  rw [← SetLike.mem_coe, doublyStochastic_eq_convexHull_permMatrix] at hSds
-  obtain ⟨_, ⟨σ, rfl⟩, hσ⟩ := hf.exists_ge_of_mem_convexHull (Set.subset_univ _) hSds
-  have hfσ : f (σ.permMatrix ℝ) = ∑ k, a k * b (σ k) := by
-    simp [f, Equiv.Perm.permMatrix, PEquiv.toMatrix_apply]
-  have hfS : f S = ∑ k, ∑ l, a k * b l * (W k l)^2 := by simp [f, hS]
-  refine ⟨σ, ?_⟩
-  have hexp : ∑ i, ∑ j, (A i j - B i j) ^ 2 =
-      ∑ i, ∑ j, A i j * A i j + ∑ i, ∑ j, B i j * B i j - 2 * ∑ i, ∑ j, A i j * B i j := by
-    simp only [Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
+  have step1 : ∑ i, ∑ j, (A i j - B i j) ^ 2 = ∑ i, ∑ j, (a i - b j) ^ 2 * W i j ^ 2 := by
+    have e1 : ∑ i, ∑ j, (A i j - B i j) ^ 2 = ∑ i, ∑ j, (A - B) i j ^ 2 := by
+      simp [Matrix.sub_apply]
+    have e2 : (U * N * Vᵀ) * (U * N * Vᵀ)ᵀ = U * ((N * Nᵀ) * Uᵀ) := by
+      simp only [Matrix.transpose_mul, Matrix.transpose_transpose, Matrix.mul_assoc, hV1']
+    rw [e1, fro, hM, e2, Matrix.trace_mul_comm, Matrix.mul_assoc, hU1, Matrix.mul_one, ← fro]
     refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
-    ring
-  have hAA : ∑ i, ∑ j, A i j * A i j = ∑ k, a k ^ 2 := by
-    conv_lhs => rw [hAd]
-    rw [key, orth1 n A hA]
-    simp [Matrix.one_apply, sq]
-  have hBB : ∑ i, ∑ j, B i j * B i j = ∑ k, b k ^ 2 := by
-    conv_lhs => rw [hBd]
-    rw [key, orth1 n B hB]
-    simp [Matrix.one_apply, sq]
-  have hAB : ∑ i, ∑ j, A i j * B i j = ∑ k, ∑ l, a k * b l * (W k l)^2 := by
-    conv_lhs => rw [hAd, hBd]
-    rw [key]
-  have hbσ : ∑ k, b (σ k) ^ 2 = ∑ k, b k ^ 2 := Equiv.sum_comp σ (fun k => b k ^ 2)
-  have hlhs : ∑ i, (a i - b (σ i)) ^ 2 =
-      ∑ k, a k ^ 2 + ∑ k, b (σ k) ^ 2 - 2 * ∑ k, a k * b (σ k) := by
-    simp only [Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
+    rw [hNij, mul_pow]
+  have hWW1 : W * Wᵀ = 1 := by
+    rw [hW]
+    simp only [Matrix.transpose_mul, Matrix.transpose_transpose, Matrix.mul_assoc, hV2', hU1]
+  have hWW2 : Wᵀ * W = 1 := by
+    rw [hW]
+    simp only [Matrix.transpose_mul, Matrix.transpose_transpose, Matrix.mul_assoc, hU2', hV1]
+  have hP : (Matrix.of fun i j => W i j ^ 2) ∈ doublyStochastic ℝ (Fin n) := by
+    rw [mem_doublyStochastic_iff_sum]
+    refine ⟨fun i j => by simp only [Matrix.of_apply]; positivity, fun i => ?_, fun j => ?_⟩
+    · have h := congrFun (congrFun hWW1 i) i
+      simp only [Matrix.mul_apply, Matrix.transpose_apply, Matrix.one_apply_eq] at h
+      simp only [Matrix.of_apply, pow_two]
+      exact h
+    · have h := congrFun (congrFun hWW2 j) j
+      simp only [Matrix.mul_apply, Matrix.transpose_apply, Matrix.one_apply_eq] at h
+      simp only [Matrix.of_apply, pow_two]
+      exact h
+  obtain ⟨w, hw0, hw1, hw⟩ := exists_eq_sum_perm_of_mem_doublyStochastic hP
+  have hPij : ∀ i j, W i j ^ 2 = ∑ σ : Equiv.Perm (Fin n), w σ * (if σ i = j then 1 else 0) := by
+    intro i j
+    have h := congrFun (congrFun hw i) j
+    rw [Matrix.of_apply] at h
+    rw [← h, Matrix.sum_apply]
+    refine Finset.sum_congr rfl fun σ _ => ?_
+    simp [Equiv.Perm.permMatrix, PEquiv.toMatrix_apply, Equiv.toPEquiv_apply]
+  have key : ∑ i, ∑ j, (a i - b j) ^ 2 * W i j ^ 2 =
+      ∑ σ : Equiv.Perm (Fin n), w σ * ∑ i, (a i - b (σ i)) ^ 2 := by
+    have e1 : ∑ i, ∑ j, (a i - b j) ^ 2 * W i j ^ 2 =
+        ∑ i, ∑ σ : Equiv.Perm (Fin n), ∑ j, (a i - b j) ^ 2 * (w σ * (if σ i = j then 1 else 0)) := by
+      refine Finset.sum_congr rfl fun i _ => ?_
+      rw [Finset.sum_comm]
+      refine Finset.sum_congr rfl fun j _ => ?_
+      rw [hPij, Finset.mul_sum]
+    rw [e1, Finset.sum_comm]
+    refine Finset.sum_congr rfl fun σ _ => ?_
+    rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun i _ => ?_
+    simp only [mul_ite, mul_one, mul_zero, Finset.sum_ite_eq, Finset.mem_univ, if_true]
     ring
-  rw [hlhs, hexp, hAA, hBB, hAB, hbσ, ← hfσ, ← hfS]
-  linarith
+  obtain ⟨σ, -, hσ⟩ := Finset.exists_min_image Finset.univ
+    (fun σ : Equiv.Perm (Fin n) => ∑ i, (a i - b (σ i)) ^ 2) Finset.univ_nonempty
+  refine ⟨σ, ?_⟩
+  calc ∑ i, (a i - b (σ i)) ^ 2
+      = ∑ τ : Equiv.Perm (Fin n), w τ * ∑ i, (a i - b (σ i)) ^ 2 := by
+        rw [← Finset.sum_mul, hw1, one_mul]
+    _ ≤ ∑ τ : Equiv.Perm (Fin n), w τ * ∑ i, (a i - b (τ i)) ^ 2 :=
+        Finset.sum_le_sum fun τ _ =>
+          mul_le_mul_of_nonneg_left (hσ τ (Finset.mem_univ _)) (hw0 τ)
+    _ = ∑ i, ∑ j, (A i j - B i j) ^ 2 := by rw [← key, ← step1]
 
-end RL371902
+lemma hw {n : ℕ} (A B : Matrix (Fin n) (Fin n) ℝ) (hA : A.IsHermitian) (hB : B.IsHermitian) :
+    ∃ σ : Equiv.Perm (Fin n),
+      ∑ i, (hA.eigenvalues i - hB.eigenvalues (σ i)) ^ 2 ≤ ∑ i, ∑ j, (A i j - B i j) ^ 2 := by
+  have hs : ∀ M : Matrix (Fin n) (Fin n) ℝ, star M = Mᵀ := by
+    intro M; ext i j; simp [Matrix.star_apply]
+  have hAeq := hA.spectral_theorem
+  have hBeq := hB.spectral_theorem
+  rw [Unitary.conjStarAlgAut_apply] at hAeq hBeq
+  simp only [RCLike.ofReal_real_eq_id, Function.id_comp, hs] at hAeq hBeq
+  have a1 := Matrix.mem_unitaryGroup_iff.mp hA.eigenvectorUnitary.2
+  have a2 := Matrix.mem_unitaryGroup_iff'.mp hA.eigenvectorUnitary.2
+  have b1 := Matrix.mem_unitaryGroup_iff.mp hB.eigenvectorUnitary.2
+  have b2 := Matrix.mem_unitaryGroup_iff'.mp hB.eigenvectorUnitary.2
+  rw [hs] at a1 a2 b1 b2
+  exact core A B _ _ _ _ a2 a1 b2 b1 hAeq hBeq
 
-open Matrix in
+end OMA.P_mo_371902
+
 theorem OMA.solution : type_of% @OMA.S_mo_371902.main := by
   intro n block A hA
-  have hB : (OMA.S_mo_371902.blockApprox block A).IsHermitian := by
-    apply Matrix.IsHermitian.ext
-    intro i j
-    simp only [OMA.S_mo_371902.blockApprox, Matrix.of_apply, star_trivial]
+  have hB : (blockApprox block A).IsHermitian := by
+    refine Matrix.IsHermitian.ext fun i j => ?_
+    have h1 := hA.apply i j
+    simp only [star_trivial] at h1 ⊢
     by_cases h : block i = block j
-    · simp only [h, if_true]; simpa using hA.apply i j
-    · have h' : ¬ block j = block i := fun e => h e.symm
-      simp only [h, h', if_false]
-  obtain ⟨σ, hσ⟩ := RL371902.hw n A _ hA hB
-  refine ⟨hB, σ, le_trans hσ (le_of_eq ?_)⟩
+    · simp [blockApprox, h, h1]
+    · simp [blockApprox, h, Ne.symm h]
+  obtain ⟨σ, hσ⟩ := OMA.P_mo_371902.hw A (blockApprox block A) hA hB
+  refine ⟨hB, σ, hσ.trans (le_of_eq ?_)⟩
   refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
-  simp only [OMA.S_mo_371902.blockApprox, Matrix.of_apply]
-  split_ifs <;> ring
+  by_cases h : block i = block j <;> simp [blockApprox, h]

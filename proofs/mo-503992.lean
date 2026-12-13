@@ -1,36 +1,26 @@
 import OMAStatements.S_mo_503992
 import Mathlib
 
-open MvPolynomial
-
+open MvPolynomial in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_503992.main) := by
   intro h
-  have ha : (HahnSeries.single (-((1 : ℕ) : ℤ)) (1 : ℂ) : HahnSeries ℤ ℂ) ≠ 0 := by
-    rw [Ne, HahnSeries.single_eq_zero_iff]; exact one_ne_zero
-  obtain ⟨p, q, hf, hdeg⟩ := h 1 0 (X 0) (HahnSeries.single (-((1 : ℕ) : ℤ)) (1 : ℂ))
-    (fun i => i.elim0) Nat.one_pos ha
-    (by simp [OMA.S_mo_503992.atInfinity])
-    (fun i => i.elim0) (fun i => i.elim0)
-  have hX : weightedTotalDegree' (![0, 1] : Fin 2 → ℕ) (X 0 : MvPolynomial (Fin 2) ℂ) ≤ ((0 : ℕ) : WithBot ℕ) := by
-    unfold weightedTotalDegree'
-    apply Finset.sup_le
-    intro s hs
-    rw [support_X] at hs
-    simp only [Finset.mem_singleton] at hs
-    subst hs
-    simp [Finsupp.weight_apply, Finsupp.sum_single_index]
-  by_cases hq : q = 0
-  · subst hq
-    have h2 := congrArg (MvPolynomial.aeval (![Polynomial.X, 0] : Fin 2 → Polynomial ℂ)) hf
-    simp only [map_pow, add_zero, aeval_X] at h2
-    have h3 := congrArg Polynomial.natDegree h2
-    rw [Polynomial.natDegree_pow] at h3
-    simp at h3
-    omega
-  · have hne : weightedTotalDegree' (![0, 1] : Fin 2 → ℕ) q ≠ ⊥ := by
-      rw [Ne, weightedTotalDegree'_eq_bot_iff]; exact hq
-    obtain ⟨k, hk⟩ := WithBot.ne_bot_iff_exists.mp hne
-    have := hdeg.trans hX
-    rw [← hk] at this
-    simp at this
-    norm_cast at this
+  obtain ⟨p, q, hf, hq⟩ := h 1 0 (X 0) (HahnSeries.single (-(1:ℤ)) (1:ℂ)) (fun i => Fin.elim0 i)
+    one_pos (by simp) (by simp [OMA.S_mo_503992.atInfinity]) (fun i => Fin.elim0 i)
+    (fun i => Fin.elim0 i)
+  have hX : weightedTotalDegree' (![0, 1] : Fin 2 → ℕ) (X 0 : MvPolynomial (Fin 2) ℂ) = 0 := by
+    rw [weightedTotalDegree_coe _ _ (X_ne_zero 0)]
+    simp [weightedTotalDegree, support_X, Finsupp.weight_apply, Finsupp.sum_single_index]
+  rw [hX] at hq
+  have hq0 : q = 0 := by
+    by_contra hne
+    rw [weightedTotalDegree_coe _ _ hne] at hq
+    have h3 : ((weightedTotalDegree (![0, 1] : Fin 2 → ℕ) q : ℕ) : WithBot ℕ) +
+        ((max (2 * 1) (2 * 0) : ℕ) : WithBot ℕ) ≤ ((0 : ℕ) : WithBot ℕ) := hq
+    norm_cast at h3
+  rw [hq0, add_zero] at hf
+  have := congrArg (aeval (R := ℂ) ![(Polynomial.X : Polynomial ℂ), 0]) hf
+  simp only [aeval_X, map_pow] at this
+  have h2 := congrArg Polynomial.natDegree this
+  rw [Polynomial.natDegree_pow] at h2
+  simp at h2
+  omega

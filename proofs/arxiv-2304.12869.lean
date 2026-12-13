@@ -22,9 +22,5 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2304_12869.main := by
       field_simp
     rw [key]
     exact pow_mem (IntermediateField.subset_adjoin _ _ (Set.mem_singleton _)) _
-  calc cyclotomic (p * m) ⊔ characterField ρ
-      = cyclotomic (p * m) ⊔ (cyclotomic (p * n) ⊔ characterField ρ) := by
-        rw [← sup_assoc, sup_eq_left.mpr hle]
-    _ = cyclotomic (p * m) ⊔ (cyclotomic (p * n) ⊔ characterField σ) := by rw [h]
-    _ = cyclotomic (p * m) ⊔ characterField σ := by
-        rw [← sup_assoc, sup_eq_left.mpr hle]
+  have hb : cyclotomic (p * m) ⊔ cyclotomic (p * n) = cyclotomic (p * m) := sup_eq_left.mpr hle
+  rw [← hb]; simp only [sup_assoc, h]

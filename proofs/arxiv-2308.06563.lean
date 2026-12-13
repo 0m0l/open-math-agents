@@ -1,234 +1,105 @@
 import OMAStatements.S_arxiv_2308_06563
+import Mathlib
 
-namespace OMA.S_arxiv_2308_06563
+open OMA.S_arxiv_2308_06563 Finset
 
-private def PP (n : ℕ) : ℕ := ∏ i ∈ Finset.range n, sylvester i
-
-private lemma syl_eq (n : ℕ) : sylvester n = PP n + 1 := by
+private lemma lb (n : ℕ) : 2 ≤ sylvester n := by
   induction n with
-  | zero => simp [sylvester, PP]
-  | succ n ih =>
-    have h1 : PP (n + 1) = PP n * sylvester n := by simp [PP, Finset.prod_range_succ]
-    rw [sylvester, ih, h1, ← ih]; simp [ih]; ring
+  | zero => decide
+  | succ n ih => rw [sylvester]; nlinarith [Nat.sub_add_cancel (show 1 ≤ sylvester n by omega)]
 
-private lemma syl_sub (n : ℕ) : sylvester n - 1 = PP n := by
-  have := syl_eq n; omega
-
-private lemma PP_pos (n : ℕ) : 0 < PP n :=
-  Finset.prod_pos (fun i _ => by have := syl_eq i; omega)
-
-private lemma PP_succ (n : ℕ) : PP (n + 1) = PP n * sylvester n := by
-  simp [PP, Finset.prod_range_succ]
-
-private lemma dvd_PP {i n : ℕ} (h : i < n) : sylvester i ∣ PP n :=
-  Finset.dvd_prod_of_mem _ (Finset.mem_range.2 h)
-
-private lemma cop {i k : ℕ} (h : i ≠ k) : Nat.Coprime (sylvester i) (sylvester k) := by
-  have key : ∀ i k : ℕ, i < k → Nat.Coprime (sylvester i) (sylvester k) := by
-    intro i k hik
-    have h1 := dvd_PP hik
-    have h2 := syl_eq k
-    have h3 : Nat.gcd (sylvester i) (sylvester k) ∣ 1 := by
-      have a1 : Nat.gcd (sylvester i) (sylvester k) ∣ PP k := (Nat.gcd_dvd_left _ _).trans h1
-      have a2 : Nat.gcd (sylvester i) (sylvester k) ∣ PP k + 1 := h2 ▸ Nat.gcd_dvd_right _ _
-      exact (Nat.dvd_add_right a1).1 a2
-    exact Nat.dvd_one.1 h3
-  rcases lt_or_gt_of_ne h with h | h
-  · exact key i k h
-  · exact (key k i h).symm
-
-private lemma q_eq {i n : ℕ} (h : i < n) :
-    PP n / sylvester i = ∏ j ∈ (Finset.range n).erase i, sylvester j := by
-  have hp : 0 < sylvester i := by have := syl_eq i; omega
-  apply Nat.div_eq_of_eq_mul_left hp
-  exact (Finset.prod_erase_mul _ _ (Finset.mem_range.2 h)).symm
-
-private lemma cop_q {i n : ℕ} (h : i < n) : Nat.Coprime (PP n / sylvester i) (sylvester i) := by
-  rw [q_eq h]
-  apply Nat.Coprime.prod_left
-  intro j hj
-  exact cop (Finset.ne_of_mem_erase hj)
-
-private lemma L {m : ℕ} (hm : 1 ≤ m) {g : ℕ} (hg : ∀ i < m, g ∣ PP m / sylvester i) : g = 1 := by
-  have hc : Nat.Coprime g (PP m) := by
-    apply Nat.Coprime.prod_right
-    intro k hk
-    exact (cop_q (Finset.mem_range.1 hk)).coprime_dvd_left (hg k (Finset.mem_range.1 hk))
-  have hd : g ∣ PP m := (hg 0 (by omega)).trans (Nat.div_dvd_of_dvd (dvd_PP (by omega)))
-  exact Nat.Coprime.eq_one_of_dvd hc hd
-
-private lemma T (n : ℕ) : ∑ i ∈ Finset.range n, PP n / sylvester i + 1 = PP n := by
+private lemma prodS (n : ℕ) : sylvester n = (∏ i ∈ range n, sylvester i) + 1 := by
   induction n with
-  | zero => simp [PP]
-  | succ n ih =>
-    rw [Finset.sum_range_succ, PP_succ]
-    have h1 : PP n * sylvester n / sylvester n = PP n :=
-      Nat.mul_div_cancel _ (by have := syl_eq n; omega)
-    have h2 : ∑ i ∈ Finset.range n, PP n * sylvester n / sylvester i =
-        (∑ i ∈ Finset.range n, PP n / sylvester i) * sylvester n := by
-      rw [Finset.sum_mul]
-      apply Finset.sum_congr rfl
-      intro i hi
-      rw [← Nat.div_mul_right_comm (dvd_PP (Finset.mem_range.1 hi))]
-    rw [h1, h2]
-    have h3 := syl_eq n
-    generalize ∑ i ∈ Finset.range n, PP n / sylvester i = t at *
-    generalize PP n = p at *
-    rw [h3]
-    subst ih
-    ring
+  | zero => rfl
+  | succ n ih => rw [sylvester, prod_range_succ, ih]; simp [mul_comm]
 
-private lemma pre_sum (n : ℕ) :
-    (∑ i ∈ Finset.range n, (1 : ℚ) / sylvester i) = 1 - 1 / ((sylvester n : ℚ) - 1) := by
+private lemma dv {i n : ℕ} (hi : i < n) : sylvester i ∣ h39 n := by
+  simpa [h39, prodS n] using dvd_prod_of_mem sylvester (mem_range.mpr hi)
+
+private lemma sn (n : ℕ) : (∑ i ∈ range n, h39 n / sylvester i) + 1 = h39 n := by
   induction n with
-  | zero => simp [sylvester]; norm_num
+  | zero => decide
   | succ n ih =>
-    rw [Finset.sum_range_succ, ih]
-    have h2 : 2 ≤ sylvester n := by have := syl_eq n; have := PP_pos n; omega
-    have hs : ((sylvester (n + 1) : ℕ) : ℚ) =
-        (sylvester n : ℚ) * ((sylvester n : ℚ) - 1) + 1 := by
-      rw [sylvester]; push_cast [Nat.cast_sub (by omega : 1 ≤ sylvester n)]; ring
-    rw [hs]
-    have h2' : (2 : ℚ) ≤ sylvester n := by exact_mod_cast h2
-    have a1 : (sylvester n : ℚ) - 1 ≠ 0 := by linarith
-    have a2 : (sylvester n : ℚ) ≠ 0 := by linarith
-    have a3 : (sylvester n : ℚ) * ((sylvester n : ℚ) - 1) + 1 - 1 ≠ 0 := by
-      simp only [add_sub_cancel_right]; exact mul_ne_zero a2 a1
-    field_simp
-    ring
+    have hh : h39 (n+1) = sylvester n * h39 n := by simp [h39, sylvester]
+    have hp : 0 < sylvester n := by have := lb n; omega
+    rw [sum_range_succ, hh, Nat.mul_div_cancel_left _ hp]
+    have he : (∑ i ∈ range n, sylvester n * h39 n / sylvester i) = sylvester n * ∑ i ∈ range n, h39 n / sylvester i := by
+      rw [mul_sum]; apply sum_congr rfl; intro i hi; exact Nat.mul_div_assoc _ (dv (mem_range.mp hi))
+    rw [he]; have ht : h39 n + 1 = sylvester n := by unfold h39; have := lb n; omega
+    nlinarith [congrArg (sylvester n * ·) ih]
 
-private lemma part39 {n : ℕ} (hn : 1 ≤ n) :
-    (∀ i < n, sylvester i ∣ h39 n) ∧
-      (∀ i ≤ n, w39 n i ∣ h39 n) ∧
-      (∑ i ∈ Finset.range (n + 1), w39 n i = h39 n) ∧
-      (∀ j ≤ n, ((Finset.range (n + 1)).erase j).gcd (w39 n) = 1) := by
-  have hh : h39 n = PP n := syl_sub n
-  have hw : ∀ i < n, w39 n i = PP n / sylvester i := fun i hi => by simp [w39, hi, hh]
-  have hwn : w39 n n = 1 := by simp [w39]
-  refine ⟨fun i hi => hh ▸ dvd_PP hi, ?_, ?_, ?_⟩
-  · intro i hi
-    rcases lt_or_eq_of_le hi with h | h
-    · rw [hw i h, hh]; exact Nat.div_dvd_of_dvd (dvd_PP h)
-    · rw [h, hwn]; exact one_dvd _
-  · rw [Finset.sum_range_succ, hwn, hh, ← T n]
-    congr 1
-    exact Finset.sum_congr rfl fun i hi => hw i (Finset.mem_range.1 hi)
-  · intro j hj
-    rcases lt_or_eq_of_le hj with h | h
-    · have hm : n ∈ (Finset.range (n + 1)).erase j := by
-        simp only [Finset.mem_erase, Finset.mem_range]; omega
-      have := Finset.gcd_dvd (f := w39 n) hm
-      rw [hwn] at this
-      exact Nat.dvd_one.1 this
-    · apply L hn
-      intro i hi
-      have hm : i ∈ (Finset.range (n + 1)).erase j := by
-        simp only [Finset.mem_erase, Finset.mem_range]; omega
-      have := Finset.gcd_dvd (f := w39 n) hm
-      rwa [hw i hi] at this
+private lemma firstsum (n : ℕ) : (∑ i ∈ range n, w39 n i) + 1 = h39 n := by
+  convert sn n using 2
+  apply sum_congr rfl; intro i hi; simp [w39, mem_range.mp hi]
 
-
-private lemma PP_ge {m : ℕ} (hm : 1 ≤ m) : 2 ≤ PP m := by
-  have := Nat.le_of_dvd (PP_pos m) (dvd_PP (i := 0) (n := m) (by omega))
-  simpa [sylvester] using this
-
-private lemma h32e (m : ℕ) : h32 (m + 1) = PP m * (2 * PP m - 1) := by
-  have := syl_eq m
-  simp only [h32, Nat.add_sub_cancel]
-  rw [syl_sub]
-  congr 1; omega
-
-private lemma part32 {m : ℕ} (hm : 1 ≤ m) :
-    (∀ i, i + 2 ≤ m + 1 → sylvester i ∣ h32 (m + 1)) ∧
-      (∀ i < m + 1, w32 (m + 1) i ∣ h32 (m + 1)) ∧
-      (∑ i ∈ Finset.range (m + 1 + 1), w32 (m + 1) i = h32 (m + 1)) ∧
-      (∑ i ∈ Finset.range (m + 1 - 1), w32 (m + 1) i =
-        (2 * sylvester (m + 1 - 1) - 3) * (sylvester (m + 1 - 1) - 2)) ∧
-      (∀ j ≤ m + 1, ((Finset.range (m + 1 + 1)).erase j).gcd (w32 (m + 1)) = 1) := by
-  have hP := PP_ge hm
-  obtain ⟨r, hr⟩ : ∃ r, PP m = r + 2 := ⟨PP m - 2, by omega⟩
-  have hs : sylvester m = r + 3 := by have := syl_eq m; omega
-  have hR : 2 * PP m - 1 = 2 * r + 3 := by omega
-  have hH : h32 (m + 1) = PP m * (2 * r + 3) := by rw [h32e, hR]
-  have hw1 : ∀ i < m, w32 (m + 1) i = PP m / sylvester i * (2 * r + 3) := by
-    intro i hi
-    have : w32 (m + 1) i = h32 (m + 1) / sylvester i := by simp [w32]; omega
-    rw [this, hH, Nat.mul_div_right_comm (dvd_PP hi)]
-  have hw2 : w32 (m + 1) m = PP m := by
-    simp [w32, hs]; omega
-  have hw3 : w32 (m + 1) (m + 1) = r + 1 := by
-    simp [w32, hs]
-  have hsum : ∑ i ∈ Finset.range m, w32 (m + 1) i = (r + 1) * (2 * r + 3) := by
-    have := T m
-    rw [Finset.sum_congr rfl fun i hi => hw1 i (Finset.mem_range.1 hi), ← Finset.sum_mul]
-    congr 1; omega
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · intro i hi
-    rw [hH]
-    exact (dvd_PP (by omega : i < m)).trans (dvd_mul_right _ _)
-  · intro i hi
-    rw [hH]
-    rcases lt_or_eq_of_le (Nat.lt_succ_iff.1 hi) with h | h
-    · rw [hw1 i h]; exact mul_dvd_mul_right (Nat.div_dvd_of_dvd (dvd_PP h)) _
-    · rw [h, hw2]; exact dvd_mul_right _ _
-  · rw [Finset.sum_range_succ, Finset.sum_range_succ, hsum, hw2, hw3, hH, hr]; ring
-  · rw [Nat.add_sub_cancel, hsum, hs]
-    have : 2 * (r + 3) - 3 = 2 * r + 3 := by omega
-    rw [this, show r + 3 - 2 = r + 1 by omega]; ring
-  · intro j hj
-    have hcop1 : ∀ g, g ∣ r + 1 → g ∣ 2 * r + 3 → g = 1 := by
-      intro g h1 h2
-      have : g ∣ 2 * (r + 1) + 1 := by
-        have : 2 * (r + 1) + 1 = 2 * r + 3 := by ring
-        rw [this]; exact h2
-      exact Nat.dvd_one.1 ((Nat.dvd_add_right (dvd_mul_of_dvd_right h1 2)).1 this)
-    have hcop2 : ∀ g, g ∣ r + 2 → g ∣ 2 * r + 3 → g = 1 := by
-      intro g h1 h2
-      have h3 : g ∣ 2 * r + 3 + 1 := by
-        have : 2 * r + 3 + 1 = 2 * (r + 2) := by ring
-        rw [this]; exact dvd_mul_of_dvd_right h1 2
-      exact Nat.dvd_one.1 ((Nat.dvd_add_right h2).1 h3)
-    have hmem : ∀ k, k ≤ m + 1 → k ≠ j → k ∈ (Finset.range (m + 1 + 1)).erase j := by
-      intro k hk hkj
-      simp only [Finset.mem_erase, Finset.mem_range]; omega
-    have hg : ∀ k, k ≤ m + 1 → k ≠ j →
-        ((Finset.range (m + 1 + 1)).erase j).gcd (w32 (m + 1)) ∣ w32 (m + 1) k :=
-      fun k hk hkj => Finset.gcd_dvd (hmem k hk hkj)
-    rcases lt_trichotomy j m with h | h | h
-    · have a1 := hg m (by omega) (by omega)
-      have a2 := hg (m + 1) le_rfl (by omega)
-      rw [hw2, hr] at a1
-      rw [hw3] at a2
-      have : _ ∣ r + 2 - (r + 1) := Nat.dvd_sub a1 a2
-      exact Nat.dvd_one.1 (by simpa using this)
-    · subst h
-      have a2 := hg (j + 1) le_rfl (by omega)
-      rw [hw3] at a2
-      apply L hm
-      intro i hi
-      have a1 := hg i (by omega) (by omega)
-      rw [hw1 i hi] at a1
-      have hc : Nat.Coprime (((Finset.range (j + 1 + 1)).erase j).gcd (w32 (j + 1))) (2 * r + 3) :=
-        hcop1 _ ((Nat.gcd_dvd_left _ _).trans a2) ((Nat.gcd_dvd_right _ _))
-      exact hc.dvd_of_dvd_mul_right a1
-    · have h' : j = m + 1 := by omega
-      subst h'
-      have a2 := hg m (by omega) (by omega)
-      rw [hw2, hr] at a2
-      apply L hm
-      intro i hi
-      have a1 := hg i (by omega) (by omega)
-      rw [hw1 i hi] at a1
-      have hc : Nat.Coprime (((Finset.range (m + 1 + 1)).erase (m + 1)).gcd (w32 (m + 1))) (2 * r + 3) :=
-        hcop2 _ ((Nat.gcd_dvd_left _ _).trans a2) ((Nat.gcd_dvd_right _ _))
-      exact hc.dvd_of_dvd_mul_right a1
-
-end OMA.S_arxiv_2308_06563
+private lemma ratS (n : ℕ) : (∑ i ∈ range n, (1:ℚ) / sylvester i) = 1 - 1 / ((sylvester n : ℚ)-1) := by
+  induction n with
+  | zero => norm_num [sylvester]
+  | succ n ih =>
+    have hn := lb n
+    have hq : (2:ℚ) ≤ sylvester n := by exact_mod_cast hn
+    rw [sum_range_succ, ih, sylvester]; push_cast [Nat.cast_sub (show 1 ≤ sylvester n by omega)]; simp only [add_sub_cancel_right]; field_simp [show (sylvester n : ℚ)-1 ≠ 0 by linarith, show (sylvester n : ℚ) ≠ 0 by linarith] <;> ring
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2308_06563.main := by
-  open OMA.S_arxiv_2308_06563 in
-  refine ⟨fun n => by rw [syl_eq n]; rfl, pre_sum, fun n hn => part39 hn, ?_, ?_, ?_, ?_⟩
+  refine ⟨prodS, ratS, ?_, ?_, by decide, by decide, by decide⟩
   · intro n hn
-    obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-    exact part32 (by omega)
-  all_goals decide
+    refine ⟨fun _ hi => dv hi, ?_, ?_, ?_⟩
+    · intro i hi; unfold w39; split <;> rename_i hh
+      · exact Nat.div_dvd_of_dvd (dv hh)
+      · exact one_dvd _
+    · simpa [sum_range_succ, w39, -Nat.add_left_cancel_iff] using firstsum n
+    · intro j hj; apply Nat.dvd_one.mp
+      let d := ((range (n+1)).erase j).gcd (w39 n)
+      have hd (i : ℕ) (hi : i ≤ n) (hne : i ≠ j) : d ∣ w39 n i := gcd_dvd (by simp [hne]; omega)
+      by_cases h : n = j
+      · have ha : d ∣ ∑ i ∈ range n, w39 n i := dvd_sum fun i hi => hd i (by simp at hi; omega) (by simp at hi; omega)
+        have hb := hd 0 (by omega) (by omega)
+        simp [w39, show 0 < n by omega] at hb
+        have hc := dvd_trans hb (Nat.div_dvd_of_dvd (dv (show 0 < n by omega)))
+        exact (Nat.dvd_add_iff_right ha).mpr ((firstsum n).symm ▸ hc)
+      · simpa [w39] using hd n (by omega) h
+  · intro n hn
+    obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (show n ≠ 0 by omega)
+    let a := h39 m
+    let b := 2 * sylvester m - 3
+    have hs : sylvester m = a+1 := by dsimp [a,h39]; have := lb m; omega
+    have hb : b+1 = 2*a := by dsimp [b]; have := lb m; omega
+    have hh : h32 (m+1) = a*b := by simp [h32,a,b,h39]
+    have hw (i : ℕ) (hi : i < m) : w32 (m+1) i = b*(h39 m / sylvester i) := by
+      simp [w32, show i+2 ≤ m+1 by omega, hh, mul_comm a b, Nat.mul_div_assoc _ (dv hi), a]
+    have hm : w32 (m+1) m = a := by simp [w32,a,h39]
+    have hm' : w32 (m+1) (m+1) = a-1 := by simp [w32,hs]
+    have hsum : (∑ i ∈ range m, w32 (m+1) i) = b*(a-1) := by
+      rw [show a-1 = ∑ i ∈ range m, h39 m / sylvester i by have := sn m; dsimp [a]; omega, mul_sum]; apply sum_congr rfl; intro i hi; exact hw i (mem_range.mp hi)
+    have hdiv (i : ℕ) (hi : i < m) : sylvester i ∣ h32 (m+1) := hh ▸ dvd_mul_of_dvd_left (dv hi) b
+    refine ⟨fun i hi => hdiv i (by omega), ?_, ?_, ?_, ?_⟩
+    · intro i hi; by_cases h : i < m
+      · simpa [w32, show i+2 ≤ m+1 by omega] using Nat.div_dvd_of_dvd (hdiv i h)
+      · obtain rfl : i = m := by omega
+        rw [hm,hh]; exact dvd_mul_right _ _
+    · rw [sum_range_succ, sum_range_succ, hm, hm', hsum, hh]; have ht : a-1+1=a := by have := lb m; omega
+      nlinarith [congrArg (b * ·) ht]
+    · simpa [b, hs] using hsum
+    · intro j hj; apply Nat.dvd_one.mp
+      let d := ((range (m+1+1)).erase j).gcd (w32 (m+1))
+      have hd (i : ℕ) (hi : i ≤ m+1) (hne : i ≠ j) : d ∣ w32 (m+1) i := gcd_dvd (by simp [hne]; omega)
+      change d ∣ 1
+      have ht : a - (a-1) = 1 := by have := lb m; omega
+      by_cases hj' : j < m
+      · rw [← ht]; exact Nat.dvd_sub (hm ▸ hd m (by omega) (by omega)) (hm' ▸ hd (m+1) (by omega) (by omega))
+      · have h1 : d ∣ b*(a-1) := hsum ▸ dvd_sum fun i hi => hd i (by simp at hi; omega) (by simp at hi; omega)
+        have h0 := hd 0 (by omega) (by omega)
+        have h2 : d ∣ a*b := hh ▸ dvd_trans h0 (by simpa [w32, show 0+2 ≤ m+1 by omega] using Nat.div_dvd_of_dvd (hdiv 0 (by omega)))
+        have hb' : d ∣ b := by
+          have he : a*b-b*(a-1)=b := by
+            have he' : a-1+1=a := by omega
+            have hf : a*b = b*(a-1)+b := by nlinarith [congrArg (b * ·) he']
+            omega
+          exact he ▸ Nat.dvd_sub h2 h1
+        by_cases hjm : j=m
+        · have ha' : d ∣ a-1 := hm' ▸ hd (m+1) (by omega) (by omega)
+          have he : b-2*(a-1)=1 := by omega
+          exact he ▸ Nat.dvd_sub hb' (dvd_mul_of_dvd_right ha' 2)
+        · have ha' : d ∣ a := hm ▸ hd m (by omega) (by omega)
+          have he : 2*a-b=1 := by omega
+          exact he ▸ Nat.dvd_sub (dvd_mul_of_dvd_right ha' 2) hb'

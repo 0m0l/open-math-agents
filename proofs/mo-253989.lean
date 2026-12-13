@@ -1,82 +1,72 @@
 import OMAStatements.S_mo_253989
 import Mathlib
 
-namespace OMA.MO253989
+open Filter Set
+open scoped Topology
 
-open Topology
-
-theorem sol : type_of% @OMA.S_mo_253989.main := by
-  intro 𝕜 _ X _ _ _ A U b x₀ _hA hU hb hx₀ _hinj ⟨S, hS⟩
-  set L : X →L[𝕜] X := fderiv 𝕜 b (x₀ : X) with hL
-  -- the conjugated map
-  set G : X → X := fun y => (A x₀ + y - L (S y)) + b ((x₀ : X) + S y) with hG
-  have hbx : AnalyticAt 𝕜 b ((x₀ : X) + S 0) := by simpa using hb _ hx₀
-  have hGan : AnalyticAt 𝕜 G 0 := by
-    have h1 : AnalyticAt 𝕜 (fun y : X => A x₀ + y - L (S y)) 0 :=
-      (analyticAt_const.add analyticAt_id).sub ((L.comp S).analyticAt 0)
-    have h2 : AnalyticAt 𝕜 (fun y : X => (x₀ : X) + S y) 0 :=
-      analyticAt_const.add (S.analyticAt 0)
-    have h3 : AnalyticAt 𝕜 (fun y : X => b ((x₀ : X) + S y)) 0 :=
-      AnalyticAt.comp (f := fun y : X => (x₀ : X) + S y) (g := b) hbx h2
-    exact h1.add h3
-  have hbd : HasFDerivAt b L ((x₀ : X) + S 0) := by
-    simpa [hL] using (hb _ hx₀).differentiableAt.hasFDerivAt
-  have hGd : HasFDerivAt G (ContinuousLinearMap.id 𝕜 X) 0 := by
-    have h2 : HasFDerivAt (fun y : X => (x₀ : X) + S y) S 0 :=
-      (S.hasFDerivAt).const_add _
-    have h3 : HasFDerivAt (fun y : X => b ((x₀ : X) + S y)) (L.comp S) 0 :=
-      HasFDerivAt.comp (g := b) 0 hbd h2
-    have h1 : HasFDerivAt (fun y : X => A x₀ + y - L (S y))
-        (ContinuousLinearMap.id 𝕜 X - L.comp S) 0 :=
-      ((hasFDerivAt_id (𝕜 := 𝕜) (0 : X)).const_add _).sub ((L.comp S).hasFDerivAt)
-    have h4 : HasFDerivAt G (ContinuousLinearMap.id 𝕜 X - L.comp S + L.comp S) 0 := h1.fun_add h3
-    simpa using h4
-  have hGfd : fderiv 𝕜 G 0 = ((ContinuousLinearEquiv.refl 𝕜 X : X ≃L[𝕜] X) : X →L[𝕜] X) := by
-    rw [hGd.fderiv]; rfl
-  have hstrict : HasStrictFDerivAt G
-      ((ContinuousLinearEquiv.refl 𝕜 X : X ≃L[𝕜] X) : X →L[𝕜] X) 0 := by
-    have := hGan.hasStrictFDerivAt
-    rwa [hGfd] at this
-  set R : OpenPartialHomeomorph X X := hstrict.toOpenPartialHomeomorph G with hR
-  have hRcoe : (R : X → X) = G := rfl
-  have h0src : (0 : X) ∈ R.source := hstrict.mem_toOpenPartialHomeomorph_source
-  have hG0 : G 0 = A x₀ + b (x₀ : X) := by simp [hG]
-  have hsymm_an : AnalyticAt 𝕜 R.symm (G 0) :=
-    R.analyticAt_symm' (i := ContinuousLinearEquiv.refl 𝕜 X) h0src hGan hGfd
-  have hsymm0 : R.symm (G 0) = 0 := R.left_inv h0src
-  set Ψ : X → X := fun z => (x₀ : X) + S (R.symm z) with hΨ
-  have hΨan : AnalyticAt 𝕜 Ψ (G 0) :=
-    analyticAt_const.add ((S.analyticAt _).comp hsymm_an)
-  have hΨ0 : Ψ (G 0) = x₀ := by simp [hΨ, hsymm0]
-  have hnhds : {z | AnalyticAt 𝕜 Ψ z ∧ z ∈ R.target ∧ Ψ z ∈ U} ∈ 𝓝 (G 0) := by
-    have e1 : ∀ᶠ z in 𝓝 (G 0), AnalyticAt 𝕜 Ψ z := hΨan.eventually_analyticAt
-    have e2 : ∀ᶠ z in 𝓝 (G 0), z ∈ R.target :=
-      R.open_target.mem_nhds (R.map_source h0src)
-    have e3 : ∀ᶠ z in 𝓝 (G 0), Ψ z ∈ U := by
-      have : U ∈ 𝓝 (Ψ (G 0)) := by rw [hΨ0]; exact hU.mem_nhds hx₀
-      exact hΨan.continuousAt this
-    filter_upwards [e1, e2, e3] with z h1 h2 h3 using ⟨h1, h2, h3⟩
-  refine ⟨interior {z | AnalyticAt 𝕜 Ψ z ∧ z ∈ R.target ∧ Ψ z ∈ U}, Ψ, isOpen_interior, ?_, ?_, ?_⟩
-  · rw [← hG0]; exact mem_interior_iff_mem_nhds.mpr hnhds
-  · intro z hz
-    exact (interior_subset hz).1
-  · intro z hz
-    obtain ⟨_, hzt, hzU⟩ := interior_subset hz
-    obtain ⟨hmem, hSw⟩ := hS (R.symm z)
-    have hdom : Ψ z ∈ A.domain := A.domain.add_mem x₀.2 hmem
-    refine ⟨hdom, hzU, ?_⟩
-    have hsplit : (⟨Ψ z, hdom⟩ : A.domain) = x₀ + ⟨S (R.symm z), hmem⟩ := by
-      apply Subtype.ext; simp [hΨ]
-    have hAadd : A ⟨Ψ z, hdom⟩ = A x₀ + A ⟨S (R.symm z), hmem⟩ := by
-      rw [hsplit, A.map_add]
-    have hAS : A ⟨S (R.symm z), hmem⟩ = R.symm z - L (S (R.symm z)) := by
-      rw [eq_sub_iff_add_eq]; exact hSw
-    have hGz : G (R.symm z) = z := R.right_inv hzt
-    rw [hAadd, hAS]
-    conv_rhs => rw [← hGz]
-    simp only [hG, hΨ]
-    abel
-
-end OMA.MO253989
-
-theorem OMA.solution : type_of% @OMA.S_mo_253989.main := OMA.MO253989.sol
+theorem OMA.solution : type_of% @OMA.S_mo_253989.main := by
+  intro 𝕜 _ E _ _ _ A U b x₀ _ hU hb hx₀ _ hInv
+  obtain ⟨B, hB⟩ := hInv
+  let db : E →L[𝕜] E := fderiv 𝕜 b x₀
+  let I : E ≃L[𝕜] E := ContinuousLinearEquiv.refl 𝕜 E
+  let L : E →L[𝕜] E := (I : E →L[𝕜] E) - db.comp B
+  let shift : E → E := fun z => (x₀ : E) + B z
+  let F : E → E := fun z => A x₀ + L z + b (shift z)
+  have hShift : shift 0 = (x₀ : E) := by simp [shift]
+  have hb₀ : AnalyticAt 𝕜 b (x₀ : E) := hb _ hx₀
+  have haShift (z : E) : AnalyticAt 𝕜 shift z := by
+    exact analyticAt_const.add (B.analyticAt z)
+  have haPart : AnalyticAt 𝕜 (fun z => b (shift z)) 0 :=
+    hb₀.fun_comp_of_eq (haShift 0) hShift
+  have haBase : AnalyticAt 𝕜 (fun z => A x₀ + L z) 0 :=
+    analyticAt_const.add (L.analyticAt 0)
+  have haF : AnalyticAt 𝕜 F 0 := haBase.add haPart
+  have hdShift : HasStrictFDerivAt shift B (0 : E) :=
+    (B.hasStrictFDerivAt (x := 0)).const_add (x₀ : E)
+  have hdB : HasStrictFDerivAt b db (shift 0) := hShift.symm ▸ hb₀.hasStrictFDerivAt
+  have hdPart : HasStrictFDerivAt (fun z => b (shift z)) (db.comp B) (0 : E) :=
+    hdB.comp 0 hdShift
+  have hdBase : HasStrictFDerivAt (fun z => A x₀ + L z) L (0 : E) :=
+    (L.hasStrictFDerivAt (x := 0)).const_add (A x₀)
+  have hL : L + db.comp B = (I : E →L[𝕜] E) := sub_add_cancel _ _
+  have hdF : HasStrictFDerivAt F (I : E →L[𝕜] E) (0 : E) := by
+    have hsum : ((fun z : E => A x₀ + L z) + fun z => b (shift z)) = F := by
+      funext z
+      simp only [Pi.add_apply, F]
+    simpa only [hsum, hL] using hdBase.add hdPart
+  let e : OpenPartialHomeomorph E E := hdF.toOpenPartialHomeomorph F
+  have he₀ : (0 : E) ∈ e.source := hdF.mem_toOpenPartialHomeomorph_source
+  have hTarget : F 0 ∈ e.target := hdF.image_mem_toOpenPartialHomeomorph_target
+  have heSymm : e.symm (F 0) = 0 := e.left_inv he₀
+  have haInv : AnalyticAt 𝕜 e.symm (F 0) :=
+    e.analyticAt_symm' (i := I) he₀ haF hdF.hasFDerivAt.fderiv
+  let ψ : E → E := fun y => shift (e.symm y)
+  have haψ : AnalyticAt 𝕜 ψ (F 0) := (haShift _).fun_comp haInv
+  have hψ₀ : ψ (F 0) = (x₀ : E) := by
+    change shift (e.symm (F 0)) = (x₀ : E)
+    rw [heSymm, hShift]
+  have hInU : ∀ᶠ y in 𝓝 (F 0), ψ y ∈ U :=
+    haψ.continuousAt (hU.mem_nhds (hψ₀.symm ▸ hx₀))
+  have hInTarget : ∀ᶠ y in 𝓝 (F 0), y ∈ e.target :=
+    e.open_target.mem_nhds hTarget
+  have hgood : {y | AnalyticAt 𝕜 ψ y ∧ ψ y ∈ U ∧ y ∈ e.target} ∈ 𝓝 (F 0) :=
+    haψ.eventually_analyticAt.and (hInU.and hInTarget)
+  obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.mp hgood
+  have hF₀ : F 0 = A x₀ + b x₀ := by simp [F, hShift]
+  refine ⟨Metric.ball (F 0) r, ψ, Metric.isOpen_ball, ?_, ?_, ?_⟩
+  · rw [← hF₀]
+    exact Metric.mem_ball_self hr
+  · intro y hy
+    exact (hball hy).1
+  · intro y hy
+    obtain ⟨_, hyU, hyT⟩ := hball hy
+    let z := e.symm y
+    obtain ⟨hz, hAz⟩ := hB z
+    have hyD : ψ y ∈ A.domain := A.domain.add_mem x₀.property hz
+    have hAL : A ⟨B z, hz⟩ = L z := by
+      change A ⟨B z, hz⟩ = z - db (B z)
+      exact eq_sub_iff_add_eq.mpr hAz
+    refine ⟨hyD, hyU, ?_⟩
+    change A (x₀ + (⟨B z, hz⟩ : A.domain)) + b (shift z) = y
+    rw [A.map_add, hAL]
+    exact e.right_inv hyT

@@ -3,59 +3,38 @@ import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_1907_04714.main := by
   intro E F _ _ _ _ _ _ a b ha hb hab
-  have hab' : ∀ y, a (b y) = y := fun y => by
-    simpa using congrArg (fun f => f y) hab
-  have hiso : ∀ y, ‖b y‖ = ‖y‖ := by
-    intro y
-    apply le_antisymm
-    · calc ‖b y‖ ≤ ‖b‖ * ‖y‖ := b.le_opNorm y
-        _ ≤ 1 * ‖y‖ := by gcongr
-        _ = ‖y‖ := one_mul _
-    · calc ‖y‖ = ‖a (b y)‖ := by rw [hab']
-        _ ≤ ‖a‖ * ‖b y‖ := a.le_opNorm _
-        _ ≤ 1 * ‖b y‖ := by gcongr
-        _ = ‖b y‖ := one_mul _
-  have hbb : (ContinuousLinearMap.adjoint b).comp b = ContinuousLinearMap.id ℂ F :=
-    (ContinuousLinearMap.norm_map_iff_adjoint_comp_self b).mp hiso
-  refine ⟨hbb, ?_⟩
-  have hbb' : ∀ y, (ContinuousLinearMap.adjoint b) (b y) = y := fun y => by
-    simpa using congrArg (fun f => f y) hbb
-  have hker : ∀ z, ContinuousLinearMap.adjoint b z = 0 → a z = 0 := by
-    intro z hz
-    have horth : ∀ y, inner ℂ (b y) z = 0 := fun y => by
-      rw [← ContinuousLinearMap.adjoint_inner_right, hz, inner_zero_right]
-    by_contra hne
-    have hzne : z ≠ 0 := by
-      rintro rfl
-      simp at hne
-    have hA : 0 < ‖a z‖ ^ 2 := pow_pos (norm_pos_iff.mpr hne) 2
-    have hZ : 0 < ‖z‖ ^ 2 := pow_pos (norm_pos_iff.mpr hzne) 2
-    set A := ‖a z‖ ^ 2 with hAdef
-    set Z := ‖z‖ ^ 2 with hZdef
-    set t : ℝ := A / Z with htdef
-    have ht : 0 < t := div_pos hA hZ
-    have h1 : ‖a (b (a z) + (t : ℂ) • z)‖ ≤ ‖b (a z) + (t : ℂ) • z‖ := by
-      calc ‖a (b (a z) + (t : ℂ) • z)‖ ≤ ‖a‖ * ‖b (a z) + (t : ℂ) • z‖ := a.le_opNorm _
-        _ ≤ 1 * ‖b (a z) + (t : ℂ) • z‖ := by gcongr
-        _ = _ := one_mul _
-    have key := pow_le_pow_left₀ (norm_nonneg _) h1 2
-    have lhs : ‖a (b (a z) + (t : ℂ) • z)‖ ^ 2 = (1 + t) ^ 2 * A := by
-      rw [map_add, hab', map_smul]
-      rw [show a z + (t : ℂ) • a z = ((1 + t : ℝ) : ℂ) • a z by
-        push_cast
-        rw [add_smul, one_smul]]
-      rw [norm_smul, mul_pow, Complex.norm_real, Real.norm_eq_abs, sq_abs]
-    have rhs : ‖b (a z) + (t : ℂ) • z‖ ^ 2 = A + t ^ 2 * Z := by
-      rw [@norm_add_sq ℂ, inner_smul_right, horth, mul_zero, map_zero, mul_zero, add_zero,
-        hiso, norm_smul, mul_pow, Complex.norm_real, Real.norm_eq_abs, sq_abs]
-    rw [lhs, rhs] at key
-    have htZ : t * Z = A := by
-      rw [htdef]
-      field_simp
-    nlinarith [mul_pos ht hA, mul_pos (mul_pos ht ht) hA]
-  ext x
-  have hz : ContinuousLinearMap.adjoint b (x - b (ContinuousLinearMap.adjoint b x)) = 0 := by
-    rw [map_sub, hbb', sub_self]
-  have := hker _ hz
-  rw [map_sub, hab', sub_eq_zero] at this
-  exact this
+  have hab' : ∀ x : F, a (b x) = x := fun x => by
+    have h := DFunLike.congr_fun hab x
+    simpa using h
+  have hca : ∀ y : E, ‖a y‖ ≤ ‖y‖ := fun y => by
+    have h := a.le_of_opNorm_le ha y
+    rwa [one_mul] at h
+  have hcb : ∀ x : F, ‖b x‖ ≤ ‖x‖ := fun x => by
+    have h := b.le_of_opNorm_le hb x
+    rwa [one_mul] at h
+  have hiso : ∀ x : F, ‖b x‖ = ‖x‖ := fun x => by
+    apply le_antisymm (hcb x)
+    calc ‖x‖ = ‖a (b x)‖ := by rw [hab' x]
+      _ ≤ ‖b x‖ := hca (b x)
+  have hadj : ‖ContinuousLinearMap.adjoint a‖ ≤ 1 := by
+    rw [LinearIsometryEquiv.norm_map]
+    exact ha
+  have hca' : ∀ x : F, ‖ContinuousLinearMap.adjoint a x‖ ≤ ‖x‖ := fun x => by
+    have h := (ContinuousLinearMap.adjoint a).le_of_opNorm_le hadj x
+    rwa [one_mul] at h
+  have key : ContinuousLinearMap.adjoint a = b := by
+    ext x
+    have h1 : inner ℂ (ContinuousLinearMap.adjoint a x) (b x) = inner ℂ x x := by
+      rw [ContinuousLinearMap.adjoint_inner_left, hab' x]
+    have h2 := norm_sub_sq (𝕜 := ℂ) (ContinuousLinearMap.adjoint a x) (b x)
+    rw [h1, inner_self_eq_norm_sq (𝕜 := ℂ), hiso x] at h2
+    have h5 : ‖ContinuousLinearMap.adjoint a x‖ ^ 2 ≤ ‖x‖ ^ 2 :=
+      pow_le_pow_left₀ (norm_nonneg _) (hca' x) 2
+    have h6 : ‖ContinuousLinearMap.adjoint a x - b x‖ ^ 2 ≤ 0 := by linarith
+    have h4 : ‖ContinuousLinearMap.adjoint a x - b x‖ = 0 := by
+      have h7 := sq_nonneg ‖ContinuousLinearMap.adjoint a x - b x‖
+      exact (pow_eq_zero_iff two_ne_zero).mp (le_antisymm h6 h7)
+    exact sub_eq_zero.mp (norm_eq_zero.mp h4)
+  refine ⟨?_, ?_⟩
+  · exact (ContinuousLinearMap.norm_map_iff_adjoint_comp_self b).mp hiso
+  · rw [← key, ContinuousLinearMap.adjoint_adjoint]

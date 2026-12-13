@@ -1,14 +1,13 @@
 import OMAReductions.R_oeis_a306227_R1
 
--- For n ≤ 200, the fourth power bounds x by 3 and the triangular numbers bound y and z by 19.
-set_option maxRecDepth 4096 in
-private theorem representations :
-    ∀ i : Fin 200, ∃ w : Fin 2, ∃ x : Fin 4, ∃ y z : Fin 20,
-      w.val ≤ x.val ∧ y.val < z.val ∧ i.val + 1 =
-        w.val + x.val ^ 4 + y.val * (y.val + 1) / 2 + z.val * (z.val + 1) / 2 := by
-  decide +kernel
+-- Step oeis-a306227.R1.H1: hypothesis H1 of reduction oeis-a306227.R1
+-- Credit: @josusanmartin
+-- Each n from 1 to 200 has a representation w+x^4+T(y)+T(z) with w at most 1, w at most x and y<z,
+-- found by a bounded search checked by the kernel.
 
 theorem OMA.solution : OMA.R_oeis_a306227_R1.H1 := by
-  intro n hn hpos
-  obtain ⟨w, x, y, z, hw, hy, he⟩ := representations ⟨n - 1, by omega⟩
-  exact ⟨w.val, x.val, y.val, z.val, by omega, hw, hy, by simpa [Nat.sub_add_cancel hpos] using he⟩
+  have h : ∀ n < 201, 0 < n → ∃ w < 2, ∃ x < 4, ∃ y < 20, ∃ z < 21,
+      w ≤ x ∧ y < z ∧ n = w + x ^ 4 + y * (y + 1) / 2 + z * (z + 1) / 2 := by decide +kernel
+  intro n hn h0
+  obtain ⟨w, hw, x, -, y, -, z, -, h⟩ := h n (by omega) h0
+  exact ⟨w, x, y, z, by omega, h⟩

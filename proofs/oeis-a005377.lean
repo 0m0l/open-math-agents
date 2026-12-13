@@ -105,13 +105,7 @@ end OMA.P_oeis_a005377
 open OMA.S_oeis_a005377 OMA.P_oeis_a005377 PowerSeries in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a005377.main) := by
   intro H
-  rw [PowerSeries.eq_mul_inv_iff_mul_eq (by simp)] at H
-  set F := PowerSeries.mk (fun n => a (n + 1)) with hF
-  have e1 : F * (X - 1) ^ 2 = F * X ^ 2 - PowerSeries.C (2 : ℚ) * (F * X ^ 1) + F := by
-    simp only [map_ofNat]; ring
-  have e2 : (X ^ 4 * (X ^ 2 + 1) * (X ^ 4 - X ^ 2 + 1) : PowerSeries ℚ) = X ^ 4 + X ^ 10 := by ring
-  rw [e1, e2] at H
-  have h30 := congrArg (PowerSeries.coeff 30) H
-  simp only [map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_mul_X_pow', PowerSeries.coeff_X_pow,
-    hF, PowerSeries.coeff_mk] at h30
-  norm_num [a29, a30, a31] at h30
+  rw [eq_mul_inv_iff_mul_eq (by simp)] at H
+  have h := congrArg (coeff 30) H
+  simp [sub_sq, mul_add, mul_sub, ← map_ofNat (C : ℚ →+* _), mul_left_comm _ (C _), coeff_mul_X_pow', coeff_X_pow, a29, a30, a31] at h
+  linarith

@@ -1,21 +1,13 @@
 import OMAReductions.R_Erdos1055_erdos_1055_R1
-import Mathlib
 
-/-! A nonempty set of naturals in which every element has a larger element is infinite. -/
-
-namespace Erdos1055Step
-
-lemma inf_of_step (S : Set ℕ) (h0 : S.Nonempty) (hs : ∀ n ∈ S, ∃ m ∈ S, n < m) :
-    S.Infinite := by
-  intro hfin
-  obtain ⟨m, hm, hlt⟩ := hs _ (Nat.sSup_mem h0 hfin.bddAbove)
-  exact absurd (le_csSup hfin.bddAbove hm) (not_le.mpr hlt)
-
-end Erdos1055Step
+/-!
+Erdős problem 1055 (https://www.erdosproblems.com/1055), Formal Conjectures authors.
+For the registered amplification step, apply the maximum principle from
+Mathlib.Data.Set.Finite.Lemmas (Johannes Hölzl, Mario Carneiro, Kyle Miller).
+-/
 
 theorem OMA.solution : OMA.R_Erdos1055_erdos_1055_R1.H3 := by
-  intro h0 hs r
-  obtain ⟨p, hp⟩ := h0 r
-  exact Erdos1055Step.inf_of_step _ ⟨p, hp⟩ (fun k hk => by
-    obtain ⟨m, h1, h2, h3⟩ := hs r k hk
-    exact ⟨m, ⟨h2, h3⟩, h1⟩)
+  intro seed larger r hfin
+  obtain ⟨p, hp, hmax⟩ := Set.exists_max_image _ id hfin (seed r)
+  obtain ⟨q, hpq, hq⟩ := larger r p hp
+  exact (not_le_of_gt hpq) (hmax q hq)

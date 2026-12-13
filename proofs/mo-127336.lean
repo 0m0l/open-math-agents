@@ -1,46 +1,35 @@
 import OMAStatements.S_mo_127336
-import Mathlib
+
+/-!
+Robert Bryant observed in the original discussion that the proposed
+coordinates need not patch. Here the explicit coordinate change is
+the exponential, with inverse logarithm on the positive reals. At I
+the two directions 1 and I violate the Cauchy–Riemann condition.
+-/
+
+open OMA.S_mo_127336 Set Complex
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_127336.main) := by
   intro h
-  have hd := h Set.univ (Set.Ioi 0) isOpen_univ isOpen_Ioi Real.exp Real.log
-    (fun x _ => Real.exp_pos x) (fun _ _ => Set.mem_univ _)
-    (fun x _ => Real.log_exp x) (fun x hx => Real.exp_log hx)
-    Real.contDiff_exp.contDiffOn
-    (Real.contDiffOn_log.mono (fun x hx => ne_of_gt hx)) Complex.I (by simp)
-  set Φ := OMA.S_mo_127336.tangentChange Real.exp with hΦ
-  have hD := hd.hasDerivAt
-  set D := deriv Φ Complex.I
-  -- real direction
-  have l1 : HasDerivAt (fun t : ℝ => Φ (Complex.I + t)) D 0 := by
-    have : HasDerivAt (fun w : ℂ => Φ (Complex.I + w)) D ((0 : ℝ) : ℂ) := by
-      apply HasDerivAt.comp_const_add
-      simpa using hD
-    exact this.comp_ofReal
-  have e1 : (fun t : ℝ => Φ (Complex.I + t)) = fun t : ℝ => (1 + Complex.I) * (Real.exp t : ℂ) := by
-    funext t
-    simp [hΦ, OMA.S_mo_127336.tangentChange, Real.deriv_exp]
-    ring
-  have l1' : HasDerivAt (fun t : ℝ => (1 + Complex.I) * (Real.exp t : ℂ)) (1 + Complex.I) 0 := by
-    have := ((Real.hasDerivAt_exp 0).ofReal_comp).const_mul (1 + Complex.I)
-    simpa using this
-  rw [e1] at l1
-  have hD1 : D = 1 + Complex.I := l1.unique l1'
-  -- imaginary direction
-  have l2 : HasDerivAt (fun t : ℝ => Φ (Complex.I + Complex.I * t)) (D * Complex.I) 0 := by
-    have hlin : HasDerivAt (fun w : ℂ => Complex.I + Complex.I * w) Complex.I ((0 : ℝ) : ℂ) := by
-      simpa using ((hasDerivAt_id ((0 : ℝ) : ℂ)).const_mul Complex.I).const_add Complex.I
-    have hD' : HasDerivAt Φ D (Complex.I + Complex.I * ((0 : ℝ) : ℂ)) := by simpa using hD
-    exact (hD'.comp ((0 : ℝ) : ℂ) hlin).comp_ofReal
-  have e2 : (fun t : ℝ => Φ (Complex.I + Complex.I * t)) =
-      fun t : ℝ => 1 + Complex.I * ((1 + t : ℝ) : ℂ) := by
-    funext t
-    simp [hΦ, OMA.S_mo_127336.tangentChange, Real.deriv_exp]
-  have l2' : HasDerivAt (fun t : ℝ => 1 + Complex.I * ((1 + t : ℝ) : ℂ)) Complex.I 0 := by
-    have := ((((hasDerivAt_id (0 : ℝ)).const_add 1).ofReal_comp).const_mul Complex.I).const_add 1
-    simpa using this
-  rw [e2] at l2
-  have hD2 : D * Complex.I = Complex.I := l2.unique l2'
-  rw [hD1] at hD2
-  have := congrArg Complex.re hD2
-  simp at this
+  have hol : DifferentiableAt ℂ (tangentChange Real.exp) I := by
+    refine h Set.univ (Ioi 0) isOpen_univ isOpen_Ioi Real.exp Real.log
+      (fun _ _ => Real.exp_pos _) (fun _ _ => Set.mem_univ _) (fun _ _ => Real.log_exp _)
+      (fun _ hx => Real.exp_log hx) Real.contDiff_exp.contDiffOn
+      (Real.contDiffOn_log.mono fun x hx => ?_) I (Set.mem_univ _)
+    exact (show 0 < x from hx).ne'
+  let F : ℂ → ℂ := fun z => (Real.exp z.re : ℂ) + I * ((Real.exp z.re * z.im : ℝ) : ℂ)
+  have X := reCLM.hasFDerivAt (x := I)
+  have Y := imCLM.hasFDerivAt (x := I)
+  have A := ofRealCLM.hasFDerivAt.comp I X.exp
+  have B := ofRealCLM.hasFDerivAt.comp I (X.exp.mul Y)
+  have df := A.add (B.const_mul I)
+  have hF : tangentChange Real.exp = F := by
+    funext z
+    change (Real.exp z.re : ℂ) + I * ((deriv Real.exp z.re * z.im : ℝ) : ℂ) = F z
+    rw [Real.deriv_exp]
+  have Fhol : DifferentiableAt ℂ F I := hF ▸ hol
+  have df' : HasFDerivAt F _ I := df
+  have cr := (differentiableAt_complex_iff_differentiableAt_real.mp Fhol).2
+  rw [df'.fderiv] at cr
+  have impossible := congrArg Complex.re cr
+  norm_num [Complex.mul_re, Complex.mul_im, smul_eq_mul] at impossible

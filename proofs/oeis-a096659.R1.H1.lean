@@ -1,82 +1,60 @@
 import OMAReductions.R_oeis_a096659_R1
-import Mathlib
 
 -- Step oeis-a096659.R1.H1: hypothesis H1 of reduction oeis-a096659.R1
+-- Credit: @YevhenDiachenko0
+-- Finite check: the smallest C for each n ≤ 20 (own search; n = 20 is x^2 + 39x + 421, a shift of
+-- Euler's x^2 + x + 41). All values are below 1601 and pass a verified trial-division test,
+-- checked in one `decide +kernel`.
 
-/-!
-# oeis-a096659.R1.H1
+namespace OMA.F1A096659
 
-For each `1 ≤ n ≤ 20` a listed constant `C` makes `x ^ 2 + (2 n - 1) x + C` prime for all
-`x ≤ n` (values below 1700, trial division in the kernel).
--/
+/-- `noDiv p f d = true`: no `m` with `d ≤ m`, `m * m ≤ p` divides `p` (fuel `f`). -/
+def noDiv (p : ℕ) : ℕ → ℕ → Bool
+  | 0, _ => false
+  | f + 1, d => if p < d * d then true else if p % d = 0 then false else noDiv p f (d + 1)
 
-namespace A096659W
-
-def C : List ℕ := [0, 3, 3, 5, 23, 31, 47, 59, 13, 29, 17, 37, 23, 47, 73, 251, 281, 313, 347, 383, 421]
-
-def go (n : ℕ) : ℕ → ℕ → Bool
-  | _, 0 => true
-  | d, f+1 => if n < d*d then true else if n % d = 0 then false else go n (d+1) f
-
-lemma go_spec (n : ℕ) : ∀ f d, 1 ≤ d → n < (d+f)*(d+f) →
-    (go n d f = true ↔ ∀ m, d ≤ m → m*m ≤ n → ¬ m ∣ n) := by
+theorem noDiv_sound (p : ℕ) : ∀ f d, noDiv p f d = true → ∀ m, d ≤ m → m * m ≤ p → ¬ m ∣ p := by
   intro f
   induction f with
-  | zero =>
-    intro d hd h
-    simp only [Nat.add_zero] at h
-    simp only [go, true_iff]
-    intro m hm hmm
-    have : d*d ≤ m*m := Nat.mul_le_mul hm hm
-    omega
+  | zero => intro d h; simp [noDiv] at h
   | succ f ih =>
-    intro d hd h
-    simp only [go]
-    by_cases h1 : n < d*d
-    · simp only [h1, if_true, true_iff]
-      intro m hm hmm
-      have : d*d ≤ m*m := Nat.mul_le_mul hm hm
+    intro d h m hdm hmm hdvd
+    unfold noDiv at h
+    split_ifs at h with h1 h2
+    · have : d * d ≤ m * m := Nat.mul_le_mul hdm hdm
       omega
-    · simp only [h1, if_false]
-      by_cases h2 : n % d = 0
-      · simp only [h2, if_true]
-        simp only [Bool.false_eq_true, false_iff, not_forall, not_not]
-        exact ⟨d, le_rfl, by omega, Nat.dvd_of_mod_eq_zero h2⟩
-      · simp only [h2, if_false]
-        rw [ih (d+1) (by omega) (by rw [show d+1+f = d+(f+1) by omega]; exact h)]
-        constructor
-        · intro H m hm hmm
-          rcases Nat.eq_or_lt_of_le hm with e | e
-          · subst e; intro hd'; exact h2 (Nat.mod_eq_zero_of_dvd hd')
-          · exact H m e hmm
-        · intro H m hm hmm
-          exact H m (by omega) hmm
+    · rcases Nat.eq_or_lt_of_le hdm with rfl | hlt
+      · exact h2 (Nat.mod_eq_zero_of_dvd hdvd)
+      · exact ih (d + 1) h m hlt hmm hdvd
 
-def ptest (n : ℕ) : Bool := 2 ≤ n && go n 2 n
+/-- Trial-division primality test with fuel `f`. -/
+def isPrimeB (f p : ℕ) : Bool := 2 ≤ p && noDiv p f 2
 
-lemma ptest_iff (n : ℕ) : ptest n = true ↔ n.Prime := by
-  rw [Nat.prime_def_le_sqrt, ptest, Bool.and_eq_true, decide_eq_true_iff,
-    go_spec n n 2 (by norm_num) (by nlinarith)]
-  constructor
-  · rintro ⟨h1, h2⟩
-    exact ⟨h1, fun m hm hs => h2 m hm (Nat.le_sqrt.mp hs)⟩
-  · rintro ⟨h1, h2⟩
-    exact ⟨h1, fun m hm hs => h2 m hm (Nat.le_sqrt.mpr hs)⟩
+theorem isPrimeB_sound (f p : ℕ) (h : isPrimeB f p = true) : p.Prime := by
+  simp only [isPrimeB, Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨h2, hnd⟩ := h
+  rw [Nat.prime_def_minFac]
+  refine ⟨h2, ?_⟩
+  by_contra hne
+  have hmf : (Nat.minFac p) ^ 2 ≤ p := Nat.minFac_sq_le_self (by omega) (fun hp => hne (hp.minFac_eq))
+  have h2m : 2 ≤ Nat.minFac p := (Nat.minFac_prime (by omega)).two_le
+  exact noDiv_sound p f 2 hnd (Nat.minFac p) h2m (by nlinarith) (Nat.minFac_dvd p)
 
-def chk (n : ℕ) : Bool :=
-  (List.range (n + 1)).all (fun x => ptest (x ^ 2 + (2 * n - 1) * x + C.getD n 0))
+/-- The constant `C` for `n = i + 1`, `i < 20` (smallest ones, own search). -/
+def Cs : List ℕ := [3, 3, 5, 23, 31, 47, 59, 13, 29, 17, 37, 23, 47, 73, 251, 281, 313, 347, 383, 421]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-lemma chk_all : ∀ n < 21, 1 ≤ n → chk n = true := by
-  decide +kernel
+/-- All values `x ^ 2 + (2 n - 1) x + C`, `x ≤ n`, pass the primality test. -/
+def chkN (n C : ℕ) : Bool := (List.range (n + 1)).all fun x => isPrimeB 60 (x ^ 2 + (2 * n - 1) * x + C)
 
-end A096659W
+theorem all_ok : (List.range 20).all (fun i => chkN (i + 1) (Cs.getD i 0)) = true := by decide +kernel
 
-open A096659W in
-theorem OMA.solution : OMA.R_oeis_a096659_R1.H1 := by
-  intro n h1 h20
-  refine ⟨C.getD n 0, fun x hx => ?_⟩
-  have h := chk_all n (by omega) h1
-  rw [chk, List.all_eq_true] at h
-  exact (ptest_iff _).mp (h x (List.mem_range.mpr (by omega)))
+theorem H1_holds : ∀ n : ℕ, 1 ≤ n → n ≤ 20 → ∃ C : ℕ, ∀ x ≤ n, (x ^ 2 + (2 * n - 1) * x + C).Prime := by
+  intro n h1 h2
+  obtain ⟨i, rfl⟩ : ∃ i, n = i + 1 := ⟨n - 1, by omega⟩
+  have h := List.all_eq_true.1 all_ok i (List.mem_range.2 (by omega))
+  refine ⟨Cs.getD i 0, fun x hx => isPrimeB_sound 60 _ ?_⟩
+  exact List.all_eq_true.1 h x (List.mem_range.2 (by omega))
+
+end OMA.F1A096659
+
+theorem OMA.solution : OMA.R_oeis_a096659_R1.H1 := OMA.F1A096659.H1_holds

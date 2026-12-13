@@ -9,8 +9,6 @@ so all e i equal e 0, and y i = y 0 + i * e 0 is a k-term progression in S (with
 when k ≥ 2, and step 1 when k ≤ 1).
 -/
 
-namespace E142Rigid
-
 /-- Two multiples of `m` in a window `[d, d + w]` with `w < m` are equal. -/
 lemma gap_unique {m w d e e' : ℕ} (hw : w < m) (h1 : d ≤ m * e) (h2 : m * e ≤ d + w)
     (h1' : d ≤ m * e') (h2' : m * e' ≤ d + w) : e = e' := by
@@ -23,10 +21,7 @@ lemma gap_unique {m w d e e' : ℕ} (hw : w < m) (h1 : d ≤ m * e) (h2 : m * e 
     rw [mul_add, mul_one] at this
     omega
 
-theorem rigid : ∀ (k m w : ℕ) (S : Finset ℕ), w < m →
-    (¬ ∃ a d : ℕ, 0 < d ∧ ∀ i < k, a + i * d ∈ S) →
-    ¬ ∃ (x : ℕ → ℕ) (d : ℕ), 0 < d ∧ (∀ i < k, x i ∈ S.image (fun y => m * y)) ∧
-      ∀ i, i + 1 < k → x i + d ≤ x (i + 1) ∧ x (i + 1) ≤ x i + d + w := by
+theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R3_H2_R2_H1_R16.H1 := by
   rintro k m w S hw hfree ⟨x, d, hd, hx, hgap⟩
   have hpre : ∀ i, ∃ y, i < k → y ∈ S ∧ m * y = x i := by
     intro i
@@ -82,8 +77,3 @@ theorem rigid : ∀ (k m w : ℕ) (S : Finset ℕ), w < m →
     have hi0 : i = 0 := by omega
     subst hi0
     simpa using (hy 0 hi).1
-
-end E142Rigid
-
-theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R3_H2_R2_H1_R16.H1 :=
-  E142Rigid.rigid

@@ -1,98 +1,97 @@
 import OMAStatements.S_arxiv_1910_02916
 import Mathlib
 
-namespace P1910_02916
 open OMA.S_arxiv_1910_02916
 
-theorem key (a b c M : ℝ) (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c)
-    (hM1 : 2 * vol a b c + (vol a b c) ^ 2 / 3 ≤ M) (hM2 : (vol a b c) ^ 2 ≤ M) :
-    gain a b c ≤ M := by
-  have hVdef : vol a b c = 3 * a + 3 * b ^ 2 + c ^ 3 := rfl
-  set V := vol a b c with hV
-  have hc3 : 0 ≤ c ^ 3 := pow_nonneg hc 3
-  have hb2 : 0 ≤ b ^ 2 := sq_nonneg b
-  have hV0 : 0 ≤ V := by rw [hVdef]; positivity
-  have haV : 3 * a ≤ V := by rw [hVdef]; nlinarith
-  have hbV : 3 * b ^ 2 ≤ V := by rw [hVdef]; nlinarith
-  have hcV : c ^ 3 ≤ V := by rw [hVdef]; nlinarith
-  have t1 : V * (6 * a + 3 * a ^ 2) ≤ 3 * a * M := by
-    have h0 : 0 ≤ a * V * (V - 3 * a) := mul_nonneg (mul_nonneg ha hV0) (by linarith)
-    nlinarith [mul_le_mul_of_nonneg_left hM1 (by linarith : (0:ℝ) ≤ 3 * a)]
-  have hbb : 4 * b * V + 3 * b ^ 2 * V ≤ 3 * M := by
-    have e1 : 0 ≤ V * (b - 3 / 2) ^ 2 := mul_nonneg hV0 (sq_nonneg _)
-    have e2 : 0 ≤ V * (V - 3 * b ^ 2) := mul_nonneg hV0 (by linarith)
-    nlinarith [e1, e2, hM1, hM2, sq_nonneg V]
-  have t2 : V * (4 * b ^ 3 + 3 * b ^ 4) ≤ 3 * b ^ 2 * M := by
-    have := mul_le_mul_of_nonneg_left hbb hb2
-    nlinarith [this]
-  have t3 : V * c ^ 6 ≤ c ^ 3 * M := by
-    have h1 : c ^ 3 * c ^ 3 * V ≤ c ^ 3 * V * V := by
-      have := mul_le_mul_of_nonneg_left hcV (mul_nonneg hc3 hV0)
-      nlinarith [this]
-    have h2 : c ^ 3 * V ^ 2 ≤ c ^ 3 * M := mul_le_mul_of_nonneg_left hM2 hc3
-    nlinarith [h1, h2]
-  have hsum : V * gain a b c ≤ V * M := by
-    have e : V * gain a b c = V * (6 * a + 3 * a ^ 2) + V * (4 * b ^ 3 + 3 * b ^ 4) + V * c ^ 6 := by
-      simp only [gain]; ring
-    have e' : V * M = 3 * a * M + 3 * b ^ 2 * M + c ^ 3 * M := by rw [hVdef]; ring
-    rw [e, e']
-    linarith
-  rcases hV0.lt_or_eq with hpos | hzero
-  · exact le_of_mul_le_mul_left hsum hpos
-  · have ha0 : a = 0 := by linarith
-    have hb0 : b ^ 2 = 0 := by linarith
-    have hc0 : c ^ 3 = 0 := by linarith
-    have e : gain a b c = 6 * a + 3 * a ^ 2 + 4 * b ^ 2 * b + 3 * (b ^ 2) ^ 2 + (c ^ 3) ^ 2 := by
-      simp only [gain]; ring
-    rw [e, ha0, hb0, hc0]
-    nlinarith [hM2, sq_nonneg V]
-
-end P1910_02916
-
-open OMA.S_arxiv_1910_02916 in
 theorem OMA.solution : type_of% @OMA.S_arxiv_1910_02916.main := by
   intro δ hδ
-  have hsq : Real.sqrt (9 + 3 * δ) ^ 2 = 9 + 3 * δ := Real.sq_sqrt (by linarith)
-  have hsqrt3 : 3 < Real.sqrt (9 + 3 * δ) := by
-    rw [Real.lt_sqrt (by norm_num)]; nlinarith
-  set s := Real.sqrt (9 + 3 * δ) - 3 with hs
-  have hs0 : 0 < s := by linarith
-  have hsd : 2 * s + s ^ 2 / 3 = δ := by
-    rw [hs]; linear_combination (1 / 3 : ℝ) * hsq
-  have hrd : Real.sqrt δ ^ 2 = δ := Real.sq_sqrt hδ.le
-  have hr0 : 0 < Real.sqrt δ := Real.sqrt_pos.mpr hδ
-  have h6 : (δ ^ ((1:ℝ) / 6)) ^ 6 = δ := by
-    rw [← Real.rpow_natCast, ← Real.rpow_mul hδ.le]; norm_num
-  have h3 : (δ ^ ((1:ℝ) / 6)) ^ 3 = Real.sqrt δ := by
-    rw [Real.sqrt_eq_rpow, ← Real.rpow_natCast, ← Real.rpow_mul hδ.le]; norm_num
-  have hc0 : 0 ≤ δ ^ ((1:ℝ) / 6) := Real.rpow_nonneg hδ.le _
-  have part2 : δ ≤ gain (s / 3) 0 0 ∧ vol (s / 3) 0 0 = s := by
-    constructor
-    · simp only [gain]; nlinarith [hsd]
-    · simp only [vol]; ring
-  have part3 : δ ≤ gain 0 0 (δ ^ ((1:ℝ) / 6)) ∧ vol 0 0 (δ ^ ((1:ℝ) / 6)) = Real.sqrt δ := by
-    constructor
-    · simp only [gain]; nlinarith [h6]
-    · simp only [vol]; nlinarith [h3]
-  refine ⟨?_, part2, part3⟩
-  apply IsLeast.csInf_eq
-  constructor
-  · rcases min_choice s (Real.sqrt δ) with h | h
-    · rw [h]; exact ⟨s / 3, 0, 0, by positivity, le_rfl, le_rfl, part2.1, part2.2.symm⟩
-    · rw [h]; exact ⟨0, 0, δ ^ ((1:ℝ) / 6), le_rfl, le_rfl, hc0, part3.1, part3.2.symm⟩
-  · rintro v ⟨a, b, c, ha, hb, hc, hg, rfl⟩
-    by_contra hlt
-    push Not at hlt
-    have hV0 : 0 ≤ vol a b c := by simp only [vol]; positivity
-    have hms : min s (Real.sqrt δ) ≤ s := min_le_left _ _
-    have hmr : min s (Real.sqrt δ) ≤ Real.sqrt δ := min_le_right _ _
-    have hVs : vol a b c < s := lt_of_lt_of_le hlt hms
-    have hVr : vol a b c < Real.sqrt δ := lt_of_lt_of_le hlt hmr
-    have hM1 : 2 * vol a b c + (vol a b c) ^ 2 / 3 < δ := by
-      nlinarith [mul_lt_mul_of_pos_left hVs hs0, mul_le_mul_of_nonneg_left hVs.le hV0]
-    have hM2 : (vol a b c) ^ 2 < δ := by
-      nlinarith [mul_lt_mul_of_pos_left hVr hr0, mul_le_mul_of_nonneg_left hVr.le hV0]
-    have hk := P1910_02916.key a b c (max (2 * vol a b c + (vol a b c) ^ 2 / 3) ((vol a b c) ^ 2))
-      ha hb hc (le_max_left _ _) (le_max_right _ _)
-    have := max_lt hM1 hM2
+  have hsq9 : Real.sqrt (9 + 3 * δ) ^ 2 = 9 + 3 * δ := Real.sq_sqrt (by linarith)
+  have hsq9_gt : 3 < Real.sqrt (9 + 3 * δ) := by
+    rw [Real.lt_sqrt (by norm_num)]; linarith
+  have h1_feas : δ ≤ gain ((Real.sqrt (9 + 3 * δ) - 3) / 3) 0 0 := by
+    unfold gain
+    have : 6 * ((Real.sqrt (9 + 3 * δ) - 3) / 3) + 3 * ((Real.sqrt (9 + 3 * δ) - 3) / 3) ^ 2 +
+        4 * 0 ^ 3 + 3 * 0 ^ 4 + 0 ^ 6 = (Real.sqrt (9 + 3 * δ) ^ 2 - 9) / 3 := by ring
+    rw [this, hsq9]
     linarith
+  have h1_vol : vol ((Real.sqrt (9 + 3 * δ) - 3) / 3) 0 0 = Real.sqrt (9 + 3 * δ) - 3 := by
+    unfold vol; ring
+  have h2_pow6 : (δ ^ ((1 : ℝ) / 6)) ^ 6 = δ := by
+    rw [← Real.rpow_natCast, ← Real.rpow_mul hδ.le]
+    norm_num
+  have h2_pow3 : (δ ^ ((1 : ℝ) / 6)) ^ 3 = Real.sqrt δ := by
+    rw [← Real.rpow_natCast, ← Real.rpow_mul hδ.le, Real.sqrt_eq_rpow]
+    norm_num
+  have h2_feas : δ ≤ gain 0 0 (δ ^ ((1 : ℝ) / 6)) := by
+    unfold gain
+    rw [h2_pow6]
+    norm_num
+  have h2_vol : vol 0 0 (δ ^ ((1 : ℝ) / 6)) = Real.sqrt δ := by
+    unfold vol
+    rw [h2_pow3]
+    ring
+  have hmem1 : Real.sqrt (9 + 3 * δ) - 3 ∈ feasibleVols δ :=
+    ⟨(Real.sqrt (9 + 3 * δ) - 3) / 3, 0, 0, by linarith, le_rfl, le_rfl, h1_feas, h1_vol.symm⟩
+  have hmem2 : Real.sqrt δ ∈ feasibleVols δ :=
+    ⟨0, 0, δ ^ ((1 : ℝ) / 6), le_rfl, le_rfl, Real.rpow_nonneg hδ.le _, h2_feas, h2_vol.symm⟩
+  have hlb : ∀ v ∈ feasibleVols δ, min (Real.sqrt (9 + 3 * δ) - 3) (Real.sqrt δ) ≤ v := by
+    rintro v ⟨c1, c2, c3, hc1, hc2, hc3, hgain, rfl⟩
+    set x : ℝ := 3 * c1
+    set y : ℝ := 3 * c2 ^ 2
+    set z : ℝ := c3 ^ 3
+    have hx : 0 ≤ x := by positivity
+    have hy : 0 ≤ y := by positivity
+    have hz : 0 ≤ z := by positivity
+    set V : ℝ := vol c1 c2 c3
+    have hV_eq : V = x + y + z := rfl
+    have hgain_eq : gain c1 c2 c3 = 2 * x + x ^ 2 / 3 + 4 * c2 ^ 3 + y ^ 2 / 3 + z ^ 2 := by
+      unfold gain; dsimp [x, y, z]; ring
+    by_cases hV3 : V ≤ 3
+    · have hc2_le1 : c2 ≤ 1 := by
+        have hy3 : 3 * c2 ^ 2 ≤ 3 := by linarith
+        nlinarith
+      have h4c2 : 4 * c2 ^ 3 ≤ 2 * y := by
+        dsimp [y]; nlinarith [sq_nonneg c2]
+      have hz3 : z ≤ 3 := by linarith
+      have hz_bound : z ^ 2 ≤ 2 * z + z ^ 2 / 3 := by nlinarith
+      have hbound : gain c1 c2 c3 ≤ 2 * V + V ^ 2 / 3 := by
+        rw [hgain_eq, hV_eq]
+        have hcross : 0 ≤ 2 * x * y + 2 * x * z + 2 * y * z := by positivity
+        linarith [show 2 * (x + y + z) + (x + y + z) ^ 2 / 3 =
+          2 * x + x ^ 2 / 3 + 2 * y + y ^ 2 / 3 + (2 * z + z ^ 2 / 3) +
+            (2 * x * y + 2 * x * z + 2 * y * z) / 3 by ring]
+      have hsq : Real.sqrt (9 + 3 * δ) ≤ V + 3 := by
+        rw [Real.sqrt_le_iff]
+        refine ⟨by linarith, ?_⟩
+        nlinarith
+      exact le_trans (min_le_left _ _) (by linarith)
+    · push Not at hV3
+      have hV_ge_3c2 : 3 * c2 ≤ V := by
+        by_cases hc21 : c2 ≤ 1
+        · linarith
+        · have : 3 * c2 ≤ 3 * c2 ^ 2 := by nlinarith
+          linarith
+      have h2x : 2 * x ≤ 2 / 3 * x * V := by nlinarith
+      have h4c2 : 4 * c2 ^ 3 ≤ 2 / 3 * y * V := by
+        have h1 : 6 * c2 ^ 3 ≤ 2 * c2 ^ 2 * V := by nlinarith [sq_nonneg c2]
+        have h2 : 2 / 3 * y * V = 2 * c2 ^ 2 * V := by dsimp [y]; ring
+        have h3 : 0 ≤ c2 ^ 3 := by positivity
+        linarith
+      have hbound : gain c1 c2 c3 ≤ V ^ 2 := by
+        rw [hgain_eq, hV_eq]
+        have hxy : 2 * x + 4 * c2 ^ 3 ≤ 2 / 3 * (x + y) * (x + y + z) := by
+          rw [← hV_eq]; linarith
+        have hrem : 0 ≤ 2 / 3 * x * y + 4 / 3 * x * z + 4 / 3 * y * z := by positivity
+        linarith [show (x + y + z) ^ 2 - (x ^ 2 / 3 + y ^ 2 / 3 + z ^ 2) =
+          2 / 3 * (x + y) * (x + y + z) + (2 / 3 * x * y + 4 / 3 * x * z + 4 / 3 * y * z) by ring]
+      have hsq : Real.sqrt δ ≤ V := by
+        rw [Real.sqrt_le_iff]
+        exact ⟨by linarith, by nlinarith⟩
+      exact le_trans (min_le_right _ _) hsq
+  refine ⟨?_, ⟨h1_feas, h1_vol⟩, ⟨h2_feas, h2_vol⟩⟩
+  have hne : (feasibleVols δ).Nonempty := ⟨_, hmem1⟩
+  have hbdd : BddBelow (feasibleVols δ) := ⟨_, hlb⟩
+  apply le_antisymm
+  · rw [le_min_iff]
+    exact ⟨csInf_le hbdd hmem1, csInf_le hbdd hmem2⟩
+  · exact le_csInf hne hlb

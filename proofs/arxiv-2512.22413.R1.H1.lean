@@ -1,65 +1,72 @@
 import OMAReductions.R_arxiv_2512_22413_R1
 import Mathlib
 
-namespace OMA.P_arxiv_2512_22413_R1_H1
+/-!
+# arxiv-2512.22413.R1.H1: the finite range n ≤ 60
 
-/-- Trial division: `noDivFrom p fuel d` checks that no `m` with `d ≤ m`, `m * m ≤ p`
-(and `m < d + fuel`) divides `p`. -/
-def noDivFrom (p : ℕ) : ℕ → ℕ → Bool
-  | 0, _ => true
-  | fuel + 1, d => if p < d * d then true else (p % d != 0 && noDivFrom p fuel (d + 1))
+For every 2 ≤ n ≤ 60 and 1 ≤ i ≤ n some 1 ≤ j ≤ n makes n (n - i) + j prime: a Boolean search with a
+trial-division primality test proved equal to Nat.Prime, checked by the kernel.
+-/
 
-/-- A Boolean primality test by trial division up to the square root. -/
-def isPrimeB (p : ℕ) : Bool := decide (2 ≤ p) && noDivFrom p p 2
+namespace Arxiv251222413F
 
-theorem noDivFrom_sound (p : ℕ) :
-    ∀ fuel d, noDivFrom p fuel d = true →
-      ∀ m, d ≤ m → m < d + fuel → m * m ≤ p → ¬ m ∣ p := by
-  intro fuel
-  induction fuel with
-  | zero => intro d _ m h1 h2; omega
-  | succ k ih =>
-    intro d h m hdm hmk hmp hdiv
-    simp only [noDivFrom] at h
-    split_ifs at h with hlt
-    · have : d * d ≤ m * m := Nat.mul_le_mul hdm hdm
+def go (n : ℕ) : ℕ → ℕ → Bool
+  | _, 0 => true
+  | d, f+1 => if n < d*d then true else if n % d = 0 then false else go n (d+1) f
+
+lemma go_spec (n : ℕ) : ∀ f d, 1 ≤ d → n < (d+f)*(d+f) →
+    (go n d f = true ↔ ∀ m, d ≤ m → m*m ≤ n → ¬ m ∣ n) := by
+  intro f
+  induction f with
+  | zero =>
+    intro d hd h
+    simp only [Nat.add_zero] at h
+    simp only [go, true_iff]
+    intro m hm hmm
+    have : d*d ≤ m*m := Nat.mul_le_mul hm hm
+    omega
+  | succ f ih =>
+    intro d hd h
+    simp only [go]
+    by_cases h1 : n < d*d
+    · simp only [h1, if_true, true_iff]
+      intro m hm hmm
+      have : d*d ≤ m*m := Nat.mul_le_mul hm hm
       omega
-    · simp only [Bool.and_eq_true, bne_iff_ne, ne_eq] at h
-      rcases Nat.eq_or_lt_of_le hdm with heq | hlt'
-      · subst heq
-        exact h.1 (Nat.mod_eq_zero_of_dvd hdiv)
-      · exact ih (d + 1) h.2 m hlt' (by omega) hmp hdiv
+    · simp only [h1, if_false]
+      by_cases h2 : n % d = 0
+      · simp only [h2, if_true]
+        simp only [Bool.false_eq_true, false_iff, not_forall, not_not]
+        exact ⟨d, le_rfl, by omega, Nat.dvd_of_mod_eq_zero h2⟩
+      · simp only [h2, if_false]
+        rw [ih (d+1) (by omega) (by rw [show d+1+f = d+(f+1) by omega]; exact h)]
+        constructor
+        · intro H m hm hmm
+          rcases Nat.eq_or_lt_of_le hm with e | e
+          · subst e; intro hd'; exact h2 (Nat.mod_eq_zero_of_dvd hd')
+          · exact H m e hmm
+        · intro H m hm hmm
+          exact H m (by omega) hmm
 
-theorem isPrimeB_sound (p : ℕ) (h : isPrimeB p = true) : p.Prime := by
-  simp only [isPrimeB, Bool.and_eq_true, decide_eq_true_eq] at h
-  obtain ⟨h2, hnd⟩ := h
-  by_contra hnp
-  have hp1 : p ≠ 1 := by omega
-  have hmf := Nat.minFac_prime hp1
-  have hsq := Nat.minFac_sq_le_self (by omega) hnp
-  have hm2 := hmf.two_le
-  have hlt : p.minFac < p := (Nat.not_prime_iff_minFac_lt h2).mp hnp
-  exact noDivFrom_sound p p 2 hnd p.minFac hm2 (by omega) (by nlinarith [hsq]) (Nat.minFac_dvd p)
+def ptest (n : ℕ) : Bool := 2 ≤ n && go n 2 n
 
-/-- The whole finite range as one Boolean computation. -/
-def checkAll : Bool :=
-  (List.range 61).all fun n => decide (n < 2) ||
-    (List.range (n + 1)).all fun i => decide (i < 1) ||
-      (List.range (n + 1)).any fun j => decide (1 ≤ j) && isPrimeB (n * (n - i) + j)
+lemma ptest_iff (n : ℕ) : ptest n = true ↔ n.Prime := by
+  rw [Nat.prime_def_le_sqrt, ptest, Bool.and_eq_true, decide_eq_true_iff,
+    go_spec n n 2 (by norm_num) (by nlinarith)]
+  constructor
+  · rintro ⟨h1, h2⟩
+    exact ⟨h1, fun m hm hs => h2 m hm (Nat.le_sqrt.mp hs)⟩
+  · rintro ⟨h1, h2⟩
+    exact ⟨h1, fun m hm hs => h2 m hm (Nat.le_sqrt.mpr hs)⟩
 
-theorem checkAll_true : checkAll = true := by decide +kernel
 
-end OMA.P_arxiv_2512_22413_R1_H1
+set_option maxRecDepth 100000 in
+lemma tab : ∀ n, n < 61 → 2 ≤ n → ∀ i, i < n + 1 → 1 ≤ i →
+    ∃ j, j < n + 1 ∧ 1 ≤ j ∧ ptest (n * (n - i) + j) = true := by decide +kernel
 
-open OMA.P_arxiv_2512_22413_R1_H1 in
+end Arxiv251222413F
+
 theorem OMA.solution : OMA.R_arxiv_2512_22413_R1.H1 := by
-  intro n hn2 hn60 i hi1 hin
-  have h := checkAll_true
-  simp only [checkAll, List.all_eq_true, List.mem_range, Bool.or_eq_true, decide_eq_true_eq,
-    List.any_eq_true, Bool.and_eq_true] at h
-  rcases h n (by omega) with h | h
-  · omega
-  rcases h i (by omega) with h | h
-  · omega
-  obtain ⟨j, hj, hj1, hp⟩ := h
-  exact ⟨j, hj1, by omega, isPrimeB_sound _ hp⟩
+  intro n h2 h60 i hi1 hin
+  obtain ⟨j, hj, hj1, hp⟩ := Arxiv251222413F.tab n (by omega) h2 i (by omega) hi1
+  exact ⟨j, hj1, by omega, (Arxiv251222413F.ptest_iff _).mp hp⟩

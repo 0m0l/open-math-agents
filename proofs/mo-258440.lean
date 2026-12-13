@@ -1,22 +1,23 @@
 import OMAStatements.S_mo_258440
 import Mathlib
 
+open Finset
+
 theorem OMA.solution : type_of% @OMA.S_mo_258440.main := by
-  intro V _ _ 𝓑 t k l hk hl
-  have key : ∑ T ∈ (Finset.univ : Finset V).powersetCard t, (𝓑.filter (fun B => T ⊆ B)).card
-      = ∑ B ∈ 𝓑, (B.powersetCard t).card := by
-    simp only [Finset.card_filter]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl (fun B _ => ?_)
-    rw [← Finset.card_filter]
-    congr 1
-    ext T
-    simp [Finset.mem_powersetCard, and_comm]
-  have h1 : ∑ T ∈ (Finset.univ : Finset V).powersetCard t, (𝓑.filter (fun B => T ⊆ B)).card
-      = ∑ T ∈ (Finset.univ : Finset V).powersetCard t, l :=
-    Finset.sum_congr rfl (fun T hT => hl T (Finset.mem_powersetCard.mp hT).2)
-  have h2 : ∑ B ∈ 𝓑, (B.powersetCard t).card = ∑ B ∈ 𝓑, k.choose t :=
-    Finset.sum_congr rfl (fun B hB => by rw [Finset.card_powersetCard, hk B hB])
-  rw [h1, h2] at key
-  simp only [Finset.sum_const, Finset.card_powersetCard, Finset.card_univ, smul_eq_mul] at key
-  rw [mul_comm]; exact key
+  intro V _ _ F t k l hk hl
+  let S := powersetCard t (univ : Finset V)
+  have hT (T : Finset V) (h : T ∈ S) : (F.filter (fun B => T ⊆ B)).card = l :=
+    hl T (mem_powersetCard.mp h).2
+  have hB (B : Finset V) (h : B ∈ F) : (S.filter (fun T => T ⊆ B)).card = k.choose t := by
+    have e : S.filter (fun T => T ⊆ B) = powersetCard t B := by
+      ext T
+      simp [S, and_comm]
+    rw [e, card_powersetCard, hk B h]
+  calc
+    l * (Fintype.card V).choose t = ∑ T ∈ S, l := by simp [S, Nat.mul_comm]
+    _ = ∑ T ∈ S, (F.filter (fun B => T ⊆ B)).card := sum_congr rfl fun T h => (hT T h).symm
+    _ = ∑ B ∈ F, (S.filter (fun T => T ⊆ B)).card := by
+      simp only [card_filter]
+      exact sum_comm
+    _ = ∑ B ∈ F, k.choose t := sum_congr rfl hB
+    _ = _ := by simp

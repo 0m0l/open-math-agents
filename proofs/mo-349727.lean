@@ -42,36 +42,6 @@ theorem cut_compact_imp {V S : Type} [TopologicalSpace V] [TopologicalSpace S]
   obtain ⟨a, ha⟩ := glueFun_surjective τ v
   exact ⟨Quot.mk _ a, ha⟩
 
-/-- A tag that singles out the left boundary copy of `S`; it is invariant under the gluing. -/
-def leftTag {V S : Type} (τ : S × ℝ → V) : CutPre τ → Prop
-  | Sum.inr (Sum.inl (_, t)) => t.1 = 0
-  | _ => False
-
-theorem leftTag_resp {V S : Type} (τ : S × ℝ → V) :
-    ∀ a b, CutRel τ a b → leftTag τ a = leftTag τ b := by
-  intro a b h
-  rcases a with v | ⟨s, t⟩ | ⟨s, t⟩ <;> rcases b with w | ⟨s', t'⟩ | ⟨s', t'⟩ <;>
-    simp [CutRel] at h
-  · have ht : ¬ t.1 = 0 := by
-      intro h0
-      exact w.2 ⟨s, by rw [h, h0]⟩
-    exact eq_false ht
-  · rfl
-
-/-- Controls on the construction: the two boundary copies of a point `s` of `S` are different
-points of the cut, and the gluing map sends both to the point `τ (s, 0)` of `Σ`. -/
-theorem controls {V S : Type} (τ : S × ℝ → V) (s : S) :
-    (Quot.mk (CutRel τ) (Sum.inr (Sum.inl (s, ⟨0, Set.mem_Iic.mpr le_rfl⟩))) : CutSpace τ) ≠
-        Quot.mk (CutRel τ) (Sum.inr (Sum.inr (s, ⟨0, Set.mem_Ici.mpr le_rfl⟩))) ∧
-      Quot.lift (glueFun τ) (glueFun_resp τ)
-          (Quot.mk (CutRel τ) (Sum.inr (Sum.inl (s, ⟨0, Set.mem_Iic.mpr le_rfl⟩)))) =
-        Quot.lift (glueFun τ) (glueFun_resp τ)
-          (Quot.mk (CutRel τ) (Sum.inr (Sum.inr (s, ⟨0, Set.mem_Ici.mpr le_rfl⟩)))) := by
-  refine ⟨?_, rfl⟩
-  intro h
-  have := congrArg (Quot.lift (leftTag τ) (leftTag_resp τ)) h
-  simp [leftTag] at this
-
 end OMA.P_mo_349727
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_349727.main) := by

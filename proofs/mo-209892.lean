@@ -1,893 +1,630 @@
 import OMAStatements.S_mo_209892
-
-/-!
-# Proof of mo-209892: Weak connectivity in linear time and linear working words
-
-We verify three properties of the batch-contraction algorithm `OMA.S_mo_209892.run`:
-1. Exact correctness (`answer (run rows).labels = true ↔ WeaklyConnected rows`), proved via an
-   undirected reachability invariant maintained across `walk`, `labelBatch`, `readEdge`, and `flush`.
-2. Linear work bound (`(run rows).work + n ≤ 20 * (n + edgeCount rows + 1)`), proved via an exact
-   potential `stackCost + remCost` for `walk` (showing `5 * n + 2` fuel never truncates and each
-   batch uses at most `7 * n` traversal work) and amortized edge potential `work + 11 * count`.
-3. Linear working space bound (`workingWords n ≤ 40 * (n + 1)`), immediate by linear arithmetic.
--/
-
-namespace OMA.P_mo_209892
-
 open OMA.S_mo_209892
 
-section VectorHelpers
+namespace MO209892
 
-theorem get_set_eq {α : Type*} {n : ℕ} (v : Vector α n) (i : Vertex n) (x : α)
-    (hi : i.1 < n) : (v.set i.1 x hi).get i = x := by
-  change (v.toArray.set i.1 x (by rw [v.size_toArray]; exact hi))[i.1] = x
-  simp
+variable {n : ℕ}
 
-theorem get_set_ne {α : Type*} {n : ℕ} (v : Vector α n) (i j : Vertex n) (x : α)
-    (hi : i.1 < n) (hne : j ≠ i) : (v.set i.1 x hi).get j = v.get j := by
-  have hne' : i.1 ≠ j.1 := fun h => hne (Fin.ext h.symm)
-  change (v.toArray.set i.1 x (by rw [v.size_toArray]; exact hi))[j.1] = v.toArray[j.1]
-  simp [hne']
+def link (es : List (Edge n)) (u v : Vertex n) : Prop :=
+  (u,v) ∈ es ∨ (v,u) ∈ es
 
-theorem get_set_ite {α : Type*} {n : ℕ} (v : Vector α n) (i j : Vertex n) (x : α)
-    (hi : i.1 < n) : (v.set i.1 x hi).get j = if j = i then x else v.get j := by
-  by_cases h : j = i
-  · subst h; simp [get_set_eq]
-  · simp [get_set_ne, h]
+abbrev Conn (es : List (Edge n)) := Relation.ReflTransGen (link es)
 
-theorem get_replicate {α : Type*} {n : ℕ} (x : α) (i : Vertex n) :
-    (Vector.replicate n x).get i = x := by
-  simp
-
-end VectorHelpers
-
-section GraphAndReachability
-
-def ListAdj {n : ℕ} (edges : List (Edge n)) (u v : Vertex n) : Prop :=
-  (u, v) ∈ edges ∨ (v, u) ∈ edges
-
-abbrev ListReach {n : ℕ} (edges : List (Edge n)) (u v : Vertex n) : Prop :=
-  Relation.ReflTransGen (ListAdj edges) u v
-
-def AdjVec {n : ℕ} (a : Adjacency n) (u v : Vertex n) : Prop :=
-  v ∈ a.get u
-
-abbrev Reach {n : ℕ} (a : Adjacency n) (u v : Vertex n) : Prop :=
-  Relation.ReflTransGen (AdjVec a) u v
-
-theorem listAdj_symm {n : ℕ} {edges : List (Edge n)} {u v : Vertex n}
-    (h : ListAdj edges u v) : ListAdj edges v u :=
-  h.symm
-
-theorem listReach_symm {n : ℕ} {edges : List (Edge n)} {u v : Vertex n}
-    (h : ListReach edges u v) : ListReach edges v u := by
+lemma conn_sym (es : List (Edge n)) {u v : Vertex n} (h : Conn es u v) :
+    Conn es v u := by
   induction h with
-  | refl => exact Relation.ReflTransGen.refl
-  | tail _ hstep ih => exact (Relation.ReflTransGen.single (listAdj_symm hstep)).trans ih
+  | refl => exact .refl
+  | tail _ h ih =>
+    have hp : Conn es _ _ := .single (show link es _ _ from Or.symm h)
+    exact hp.trans ih
 
-theorem mem_addEdge_iff {n : ℕ} (a : Adjacency n) (e : Edge n) (u v : Vertex n) :
-    v ∈ (addEdge a e).get u ↔ v ∈ a.get u ∨ (u = e.1 ∧ v = e.2) ∨ (u = e.2 ∧ v = e.1) := by
-  rcases e with ⟨e1, e2⟩
-  dsimp [addEdge]
-  rw [get_set_ite]
-  split_ifs with h2
-  · rw [List.mem_cons, get_set_ite]
-    split_ifs with h1
-    · rw [List.mem_cons]
-      subst h2; subst h1
-      tauto
-    · subst h2
-      tauto
-  · rw [get_set_ite]
-    split_ifs with h1
-    · rw [List.mem_cons]
-      subst h1
-      tauto
-    · tauto
+lemma conn_lift {es fs : List (Edge n)}
+    (h : ∀ u v, link es u v → Conn fs u v) {u v} (p : Conn es u v) :
+    Conn fs u v := by
+  induction p with
+  | refl => exact .refl
+  | tail _ hp ih => exact ih.trans (h _ _ hp)
 
-theorem mem_foldl_addEdge_iff {n : ℕ} (edges : List (Edge n)) (a : Adjacency n)
-    (u v : Vertex n) :
-    v ∈ (edges.foldl addEdge a).get u ↔ v ∈ a.get u ∨ ListAdj edges u v := by
-  induction edges generalizing a with
-  | nil =>
-    simp [ListAdj]
-  | cons e es ih =>
-    rcases e with ⟨e1, e2⟩
-    simp only [List.foldl_cons, ih, mem_addEdge_iff, ListAdj, List.mem_cons, Prod.mk.injEq]
-    tauto
+lemma conn_append {es fs : List (Edge n)}
+    (h : ∀ u v, Conn es u v ↔ Conn fs u v) (bs : List (Edge n)) (u v : Vertex n) :
+    Conn (es ++ bs) u v ↔ Conn (fs ++ bs) u v := by
+  have lift (xs ys : List (Edge n)) (hh : ∀ u v, Conn xs u v → Conn ys u v) :
+      ∀ a b, Conn (xs ++ bs) a b → Conn (ys ++ bs) a b := by
+    intro a b p
+    apply conn_lift (es := xs ++ bs) _ p
+    intro i j hij
+    have hh' : link xs i j ∨ link bs i j := by
+      simpa only [link, List.mem_append, or_assoc, or_left_comm, or_comm] using hij
+    rcases hh' with ho | hn
+    · exact conn_lift (fun x y hxy => .single (by
+        unfold link at *
+        aesop)) (hh i j (.single ho))
+    · exact .single (by unfold link at *; aesop)
+  exact ⟨lift es fs (fun i j => (h i j).mp) u v, lift fs es (fun i j => (h i j).mpr) u v⟩
 
-theorem adjVec_buildAdj_iff {n : ℕ} (edges : List (Edge n)) (u v : Vertex n) :
-    AdjVec (buildAdj edges) u v ↔ ListAdj edges u v := by
-  dsimp [AdjVec, buildAdj]
-  rw [mem_foldl_addEdge_iff]
-  simp
-
-theorem adjVec_buildAdj_symm {n : ℕ} (edges : List (Edge n)) {u v : Vertex n}
-    (h : AdjVec (buildAdj edges) u v) : AdjVec (buildAdj edges) v u :=
-  (adjVec_buildAdj_iff edges v u).2 ((adjVec_buildAdj_iff edges u v).1 h).symm
-
-theorem reach_symm_of_adjSymm {n : ℕ} {a : Adjacency n}
-    (hsymm : ∀ ⦃x y : Vertex n⦄, AdjVec a x y → AdjVec a y x)
-    {u v : Vertex n} (h : Reach a u v) : Reach a v u := by
-  induction h with
-  | refl => exact Relation.ReflTransGen.refl
-  | tail _ hstep ih => exact (Relation.ReflTransGen.single (hsymm hstep)).trans ih
-
-def allEdges {n : ℕ} (rows : Rows n) : List (Edge n) :=
-  (List.finRange n).flatMap fun u => (rows u).map fun v => (u, v)
-
-theorem adj_iff_listAdj_allEdges {n : ℕ} (rows : Rows n) (u v : Vertex n) :
-    Adj rows u v ↔ ListAdj (allEdges rows) u v := by
-  simp [Adj, ListAdj, allEdges, List.mem_flatMap, List.mem_finRange]
-
-theorem reflTransGen_adj_iff_listReach {n : ℕ} (rows : Rows n) (u v : Vertex n) :
-    Relation.ReflTransGen (Adj rows) u v ↔ ListReach (allEdges rows) u v := by
-  constructor
-  · intro h
-    induction h with
-    | refl => exact Relation.ReflTransGen.refl
-    | tail _ hstep ih => exact ih.tail ((adj_iff_listAdj_allEdges rows _ _).1 hstep)
-  · intro h
-    induction h with
-    | refl => exact Relation.ReflTransGen.refl
-    | tail _ hstep ih => exact ih.tail ((adj_iff_listAdj_allEdges rows _ _).2 hstep)
-
-theorem length_allEdges {n : ℕ} (rows : Rows n) :
-    (allEdges rows).length = edgeCount rows := by
-  simp [allEdges, edgeCount, List.length_flatMap, List.length_map]
-
-end GraphAndReachability
-
-section WorkAndPotential
-
-theorem sum_length_set {n : ℕ} (a : Adjacency n) (i : Vertex n) (xs : List (Vertex n))
-    (hi : i.1 < n) :
-    (∑ u : Vertex n, ((a.set i.1 xs hi).get u).length) + (a.get i).length =
-      (∑ u : Vertex n, (a.get u).length) + xs.length := by
-  have h1 := Finset.add_sum_erase Finset.univ
-    (fun u : Vertex n => ((a.set i.1 xs hi).get u).length) (Finset.mem_univ i)
-  have h2 := Finset.add_sum_erase Finset.univ
-    (fun u : Vertex n => (a.get u).length) (Finset.mem_univ i)
-  have hcongr :
-      ∑ u ∈ Finset.univ.erase i, ((a.set i.1 xs hi).get u).length =
-        ∑ u ∈ Finset.univ.erase i, (a.get u).length := by
-    refine Finset.sum_congr rfl fun u hu => ?_
-    rw [get_set_ne _ _ _ _ hi (Finset.ne_of_mem_erase hu)]
-  rw [get_set_eq _ _ _ hi] at h1
-  omega
-
-theorem sum_length_addEdge {n : ℕ} (a : Adjacency n) (e : Edge n) :
-    ∑ u : Vertex n, ((addEdge a e).get u).length =
-      (∑ u : Vertex n, (a.get u).length) + 2 := by
-  dsimp [addEdge]
-  set a1 := a.set e.1 (e.2 :: a.get e.1) e.1.isLt
-  have h1 := sum_length_set a e.1 (e.2 :: a.get e.1) e.1.isLt
-  have h2 := sum_length_set a1 e.2 (e.1 :: a1.get e.2) e.2.isLt
-  simp only [List.length_cons] at h1 h2
-  change (∑ u : Vertex n, (a1.get u).length) + (a.get e.1).length =
-    (∑ u : Vertex n, (a.get u).length) + ((a.get e.1).length + 1) at h1
-  omega
-
-theorem sum_length_buildAdj {n : ℕ} (edges : List (Edge n)) :
-    ∑ u : Vertex n, ((buildAdj edges).get u).length = 2 * edges.length := by
-  dsimp [buildAdj]
-  have hgen : ∀ (es : List (Edge n)) (a : Adjacency n),
-      ∑ u : Vertex n, ((es.foldl addEdge a).get u).length =
-        (∑ u : Vertex n, (a.get u).length) + 2 * es.length := by
-    intro es
-    induction es with
-    | nil => intro a; simp
-    | cons e es ih =>
-      intro a
-      rw [List.foldl_cons, ih, sum_length_addEdge]
-      simp [List.length_cons]
-      omega
-  have h0 : ∑ u : Vertex n, ((Vector.replicate n ([] : List (Vertex n))).get u).length = 0 := by
+lemma get_set (l : Vector α n) (v u : Fin n) (x : α) :
+    (l.set v x v.isLt).get u = if u = v then x else l.get u := by
+  by_cases h : u = v
+  · subst u
+    rw [if_pos rfl]
+    change (l.set v x v.isLt)[v.val] = x
     simp
-  rw [hgen edges (Vector.replicate n []), h0]
+  · have hh : u.val ≠ v.val := fun e => h (Fin.ext e)
+    rw [if_neg h]
+    change (l.set v x v.isLt)[u.val] = l[u.val]
+    simp [Ne.symm hh]
+
+def total (f : Fin n → ℕ) : ℕ := ∑ i, f i
+
+lemma total_change (f : Fin n → ℕ) (v : Fin n) (x : ℕ) :
+    total (fun u => if u = v then x else f u) + f v = total f + x := by
+  classical
+  have split (g : Fin n → ℕ) :
+      (∑ i ∈ (Finset.univ.erase v), g i) + g v = total g := by
+    exact Finset.sum_erase_add _ _ (Finset.mem_univ v)
+  have he : (∑ i ∈ (Finset.univ.erase v), if i = v then x else f i) =
+      ∑ i ∈ (Finset.univ.erase v), f i := by
+    apply Finset.sum_congr rfl
+    intro i hi
+    simp [(Finset.mem_erase.mp hi).1]
+  have h := split (fun u => if u = v then x else f u)
+  rw [he, if_pos rfl] at h
+  have h' := split f
   omega
 
-def stackCost {n : ℕ} (stack : List (List (Vertex n))) : ℕ :=
-  (stack.map List.length).sum + stack.length
+def deg (a : Adjacency n) : ℕ := total fun u => (a.get u).length
 
-def remCost {n : ℕ} (a : Adjacency n) (labels : Labels n) : ℕ :=
-  ∑ u : Vertex n, if labels.get u = none then (a.get u).length + 1 else 0
+lemma add_deg (a : Adjacency n) (e : Edge n) : deg (addEdge a e) = deg a + 2 := by
+  have hh (b : Adjacency n) (u : Vertex n) (v : Vertex n) :
+      deg (b.set u (v :: b.get u) u.isLt) = deg b + 1 := by
+    unfold deg
+    simp only [get_set, apply_ite List.length, List.length_cons]
+    have h := total_change (fun i => (b.get i).length) u ((b.get u).length + 1)
+    omega
+  unfold addEdge
+  rw [hh, hh]
 
-def phi {n : ℕ} (a : Adjacency n) (stack : List (List (Vertex n))) (labels : Labels n) : ℕ :=
-  stackCost stack + remCost a labels
+lemma add_mem (a : Adjacency n) (e : Edge n) (u v : Vertex n) :
+    v ∈ (addEdge a e).get u ↔ v ∈ a.get u ∨ link [e] u v := by
+  rcases e with ⟨x,y⟩
+  simp only [addEdge, get_set, link, List.mem_singleton, Prod.mk.injEq]
+  by_cases h₁ : u = x <;> by_cases h₂ : u = y <;>
+    simp [h₁, h₂] <;> aesop
 
-theorem remCost_set {n : ℕ} (a : Adjacency n) (labels : Labels n) (v root : Vertex n)
-    (hv : labels.get v = none) :
-    remCost a (labels.set v.1 (some root) v.isLt) + ((a.get v).length + 1) =
-      remCost a labels := by
-  dsimp [remCost]
-  have h1 := Finset.add_sum_erase Finset.univ
-    (fun u : Vertex n =>
-      if (labels.set v.1 (some root) v.isLt).get u = none then (a.get u).length + 1 else 0)
-    (Finset.mem_univ v)
-  have h2 := Finset.add_sum_erase Finset.univ
-    (fun u : Vertex n => if labels.get u = none then (a.get u).length + 1 else 0)
-    (Finset.mem_univ v)
-  have hcongr :
-      ∑ u ∈ Finset.univ.erase v,
-          (if (labels.set v.1 (some root) v.isLt).get u = none then (a.get u).length + 1 else 0) =
-        ∑ u ∈ Finset.univ.erase v,
-          (if labels.get u = none then (a.get u).length + 1 else 0) := by
-    refine Finset.sum_congr rfl fun u hu => ?_
-    rw [get_set_ne _ _ _ _ v.isLt (Finset.ne_of_mem_erase hu)]
-  rw [get_set_eq _ _ _ v.isLt] at h1
-  rw [hcongr] at h1
-  simp [hv] at h1 h2
-  omega
+lemma build_aux (es : List (Edge n)) (a : Adjacency n) :
+    deg (es.foldl addEdge a) = deg a + 2 * es.length ∧
+    ∀ u v, v ∈ (es.foldl addEdge a).get u ↔ v ∈ a.get u ∨ link es u v := by
+  induction es generalizing a with
+  | nil => simp [link]
+  | cons e es ih =>
+    simp only [List.foldl_cons, List.length_cons]
+    obtain ⟨hd, hm⟩ := ih (addEdge a e)
+    constructor
+    · rw [hd, add_deg]; omega
+    · intro u v
+      rw [hm, add_mem]
+      simp only [link, List.mem_cons]
+      tauto
 
-theorem remCost_le_total {n : ℕ} (a : Adjacency n) (labels : Labels n) :
-    remCost a labels ≤ (∑ u : Vertex n, (a.get u).length) + n := by
-  dsimp [remCost]
-  calc ∑ u : Vertex n, (if labels.get u = none then (a.get u).length + 1 else 0)
-      ≤ ∑ u : Vertex n, ((a.get u).length + 1) := by
-        refine Finset.sum_le_sum fun u _ => ?_
-        split_ifs <;> omega
-    _ = (∑ u : Vertex n, (a.get u).length) + ∑ _u : Vertex n, 1 := Finset.sum_add_distrib
-    _ = (∑ u : Vertex n, (a.get u).length) + n := by simp
+lemma build_info (es : List (Edge n)) :
+    deg (buildAdj es) = 2 * es.length ∧
+    ∀ u v, v ∈ (buildAdj es).get u ↔ link es u v := by
+  simpa [buildAdj, deg, total] using build_aux es (Vector.replicate n [])
 
-end WorkAndPotential
+def potential (a : Adjacency n) (l : Labels n) : ℕ :=
+  total fun u => if l.get u = none then (a.get u).length + 1 else 0
 
-section WalkAnalysis
+def stackCost (s : List (List (Vertex n))) : ℕ :=
+  (s.map fun xs => xs.length + 1).sum
 
-def StackElems {n : ℕ} (stack : List (List (Vertex n))) (w : Vertex n) : Prop :=
-  ∃ l ∈ stack, w ∈ l
+def pending (s : List (List (Vertex n))) (v : Vertex n) : Prop :=
+  ∃ xs ∈ s, v ∈ xs
 
-def ClosedBelow {n : ℕ} (a : Adjacency n) (labels0 labels : Labels n)
-    (stack : List (List (Vertex n))) : Prop :=
-  ∀ u, labels0.get u = none → labels.get u ≠ none →
-    ∀ w ∈ a.get u, labels.get w ≠ none ∨ StackElems stack w
+lemma pending_cons (xs : List (Vertex n)) (s : List (List (Vertex n))) (v : Vertex n) :
+    pending (xs :: s) v ↔ v ∈ xs ∨ pending s v := by
+  simp only [pending, List.mem_cons]
+  aesop
 
-theorem walk_spec {n : ℕ} (a : Adjacency n) (root : Vertex n) :
-    ∀ (fuel : ℕ) (stack : List (List (Vertex n))) (labels0 labels : Labels n) (work : ℕ),
-      phi a stack labels ≤ fuel →
-      (∀ w, StackElems stack w → Reach a root w) →
-      ClosedBelow a labels0 labels stack →
-      (∀ u, labels0.get u = none → labels.get u ≠ none →
-        labels.get u = some root ∧ Reach a root u) →
-      (∀ u, labels.get u ≠ none → (walk a root fuel stack labels work).1.get u = labels.get u) ∧
-      (∀ w, StackElems stack w → (walk a root fuel stack labels work).1.get w ≠ none) ∧
-      ClosedBelow a labels0 (walk a root fuel stack labels work).1 [] ∧
-      (∀ u, labels0.get u = none → (walk a root fuel stack labels work).1.get u ≠ none →
-        (walk a root fuel stack labels work).1.get u = some root ∧ Reach a root u) ∧
-      (walk a root fuel stack labels work).2 + remCost a (walk a root fuel stack labels work).1 =
-        work + phi a stack labels := by
-  intro fuel
-  induction fuel with
+lemma potential_set (a : Adjacency n) (l : Labels n) (v r : Vertex n)
+    (h : l.get v = none) :
+    potential a (l.set v (some r) v.isLt) + ((a.get v).length + 1) = potential a l := by
+  unfold potential
+  simp only [get_set]
+  have hh : (fun u => if (if u = v then some r else l.get u) = none then
+      (a.get u).length + 1 else 0) =
+      fun u => if u = v then 0 else if l.get u = none then (a.get u).length + 1 else 0 := by
+    funext u
+    by_cases hu : u = v <;> simp [hu]
+  rw [hh]
+  simpa [h] using total_change
+    (fun u => if l.get u = none then (a.get u).length + 1 else 0) v 0
+
+lemma potential_le (a : Adjacency n) (l : Labels n) :
+    potential a l ≤ deg a + n := by
+  calc
+    _ ≤ total (fun u => (a.get u).length + 1) := by
+      unfold potential total
+      apply Finset.sum_le_sum
+      intro i _
+      split <;> omega
+    _ = _ := by simp [total, deg, Finset.sum_add_distrib]
+
+def Sound (es : List (Edge n)) (l : Labels n) : Prop :=
+  ∀ u c, l.get u = some c → Conn es u c
+
+def Closed (a : Adjacency n) (l : Labels n) : Prop :=
+  ∀ u v c, v ∈ a.get u → l.get u = some c → l.get v = some c
+
+structure WalkInv (es : List (Edge n)) (a : Adjacency n) (r : Vertex n)
+    (s : List (List (Vertex n))) (l : Labels n) : Prop where
+  sound : Sound es l
+  edges : ∀ u v c, v ∈ a.get u → l.get u = some c →
+    l.get v = some c ∨ (l.get v = none ∧ c = r ∧ pending s v)
+  paths : ∀ v, pending s v → Conn es r v
+  root : l.get r ≠ none ∨ pending s r
+
+set_option maxHeartbeats 1500000 in
+lemma walk_spec (es : List (Edge n)) (a : Adjacency n)
+    (ha : ∀ u v, v ∈ a.get u ↔ link es u v) (r : Vertex n)
+    (fuel : ℕ) (s : List (List (Vertex n))) (l : Labels n) (w : ℕ)
+    (hi : WalkInv es a r s l) (hf : stackCost s + potential a l ≤ fuel) :
+    let out := walk a r fuel s l w
+    Sound es out.1 ∧ Closed a out.1 ∧ out.1.get r ≠ none ∧
+      (∀ u c, l.get u = some c → out.1.get u = some c) ∧
+      out.2 + potential a out.1 ≤ w + stackCost s + potential a l := by
+  induction fuel generalizing s l w with
   | zero =>
-    intro stack labels0 labels work hphi hreach hclosed hnew
-    cases stack with
-    | nil =>
-      simp only [walk, phi, stackCost, List.map_nil, List.sum_nil, List.length_nil, Nat.zero_add]
-      refine ⟨fun _ _ => trivial, ?_, hclosed, hnew, trivial⟩
-      rintro w ⟨l, hl, _⟩
-      cases hl
-    | cons _ _ =>
-      exfalso
-      dsimp [phi, stackCost] at hphi
-      simp at hphi
+    have hs : s = [] := by
+      cases s with
+      | nil => rfl
+      | cons x xs =>
+        simp [stackCost] at hf
+    subst s
+    exact ⟨hi.sound, fun u v c he hc => (hi.edges u v c he hc).resolve_right (by simp [pending]),
+      hi.root.resolve_right (by simp [pending]), fun _ _ h => h, by simp [walk, stackCost]⟩
   | succ f ih =>
-    intro stack labels0 labels work hphi hreach hclosed hnew
-    cases stack with
+    cases s with
     | nil =>
-      simp only [walk, phi, stackCost, List.map_nil, List.sum_nil, List.length_nil, Nat.zero_add]
-      refine ⟨fun _ _ => trivial, ?_, hclosed, hnew, trivial⟩
-      rintro w ⟨l, hl, _⟩
-      cases hl
-    | cons top more =>
-      cases top with
+      exact ⟨hi.sound, fun u v c he hc => (hi.edges u v c he hc).resolve_right (by simp [pending]),
+        hi.root.resolve_right (by simp [pending]), fun _ _ h => h, by simp [walk, stackCost]⟩
+    | cons xs s =>
+      cases xs with
       | nil =>
-        have hphi' : phi a more labels ≤ f := by
-          dsimp [phi, stackCost] at hphi ⊢
-          simp at hphi ⊢
-          omega
-        have hreach' : ∀ w, StackElems more w → Reach a root w := by
-          rintro w ⟨l, hl, hwl⟩
-          exact hreach w ⟨l, List.mem_cons_of_mem _ hl, hwl⟩
-        have hclosed' : ClosedBelow a labels0 labels more := by
-          intro u hu0 hu w hwu
-          rcases hclosed u hu0 hu w hwu with hw | ⟨l, hl, hwl⟩
-          · exact Or.inl hw
-          · rcases List.mem_cons.1 hl with heq | hl'
-            · rw [heq] at hwl; simp at hwl
-            · exact Or.inr ⟨l, hl', hwl⟩
-        obtain ⟨hmono, hstk, hcl, hnw, hwk⟩ := ih more labels0 labels (work + 1) hphi' hreach' hclosed' hnew
-        simp only [walk]
-        refine ⟨hmono, ?_, hcl, hnw, ?_⟩
-        · rintro w ⟨l, hl, hwl⟩
-          rcases List.mem_cons.1 hl with heq | hl'
-          · rw [heq] at hwl; simp at hwl
-          · exact hstk w ⟨l, hl', hwl⟩
-        · rw [hwk]
-          dsimp [phi, stackCost]
-          simp
-          omega
+        have hp (v) : pending ([] :: s) v ↔ pending s v := by
+          simp [pending_cons]
+        have hn : WalkInv es a r s l :=
+          ⟨hi.sound, by simpa only [hp] using hi.edges,
+            by simpa only [hp] using hi.paths, by simpa only [hp] using hi.root⟩
+        have hc : stackCost ([] :: s) = stackCost s + 1 := by simp [stackCost]; omega
+        have h := ih s l (w + 1) hn (by omega)
+        simp only [walk] at *
+        rcases h with ⟨h₁,h₂,h₃,h₄,h₅⟩
+        exact ⟨h₁,h₂,h₃,h₄,by omega⟩
       | cons v vs =>
-        dsimp [walk]
-        split_ifs with hv
-        · set labels1 := labels.set v.1 (some root) v.isLt
-          set stack1 := a.get v :: vs :: more
-          have hrem : remCost a labels1 + ((a.get v).length + 1) = remCost a labels :=
-            remCost_set a labels v root hv
-          have hphi_eq : phi a stack1 labels1 + 1 = phi a ((v :: vs) :: more) labels := by
-            dsimp [phi, stackCost, stack1]
-            simp only [List.map_cons, List.sum_cons, List.length_cons]
-            omega
-          have hphi' : phi a stack1 labels1 ≤ f := by omega
-          have hv_reach : Reach a root v :=
-            hreach v ⟨v :: vs, List.mem_cons_self, List.mem_cons_self⟩
-          have hreach' : ∀ w, StackElems stack1 w → Reach a root w := by
-            rintro w ⟨l, hl, hwl⟩
-            rcases List.mem_cons.1 hl with heq1 | hl1
-            · rw [heq1] at hwl; exact hv_reach.tail hwl
-            · rcases List.mem_cons.1 hl1 with heq2 | hl2
-              · rw [heq2] at hwl
-                exact hreach w ⟨v :: vs, List.mem_cons_self, List.mem_cons_of_mem _ hwl⟩
-              · exact hreach w ⟨l, List.mem_cons_of_mem _ hl2, hwl⟩
-          have hmono1 : ∀ u, labels.get u ≠ none → labels1.get u = labels.get u := by
-            intro u hu
-            have huv : u ≠ v := fun h => by subst h; exact hu hv
-            exact get_set_ne labels v u (some root) v.isLt huv
-          have hv1 : labels1.get v = some root := get_set_eq labels v (some root) v.isLt
-          have hclosed' : ClosedBelow a labels0 labels1 stack1 := by
-            intro u hu0 hu1 w hwu
-            by_cases huv : u = v
-            · subst huv
-              exact Or.inr ⟨a.get u, List.mem_cons_self, hwu⟩
-            · have hu : labels.get u ≠ none := by
-                rwa [get_set_ne labels v u (some root) v.isLt huv] at hu1
-              rcases hclosed u hu0 hu w hwu with hw | ⟨l, hl, hwl⟩
-              · left
-                rwa [hmono1 w hw]
-              · rcases List.mem_cons.1 hl with heq1 | hl'
-                · rw [heq1] at hwl
-                  rcases List.mem_cons.1 hwl with heq2 | hwl'
-                  · left; rw [heq2]; simp [hv1]
-                  · exact Or.inr ⟨vs, List.mem_cons_of_mem _ List.mem_cons_self, hwl'⟩
-                · exact Or.inr ⟨l, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hl'), hwl⟩
-          have hnew' : ∀ u, labels0.get u = none → labels1.get u ≠ none →
-              labels1.get u = some root ∧ Reach a root u := by
-            intro u hu0 hu1
-            by_cases huv : u = v
-            · subst huv; exact ⟨hv1, hv_reach⟩
-            · have hu : labels.get u ≠ none := by
-                rwa [get_set_ne labels v u (some root) v.isLt huv] at hu1
-              rw [hmono1 u hu]
-              exact hnew u hu0 hu
-          obtain ⟨hmono, hstk, hcl, hnw, hwk⟩ :=
-            ih stack1 labels0 labels1 (work + 1) hphi' hreach' hclosed' hnew'
-          refine ⟨?_, ?_, hcl, hnw, ?_⟩
-          · intro u hu
-            rw [hmono u (by rw [hmono1 u hu]; exact hu), hmono1 u hu]
-          · rintro w ⟨l, hl, hwl⟩
-            rcases List.mem_cons.1 hl with heq1 | hl'
-            · rw [heq1] at hwl
-              rcases List.mem_cons.1 hwl with heq2 | hwl'
-              · rw [heq2, hmono v (by simp [hv1])]; simp [hv1]
-              · exact hstk w ⟨vs, List.mem_cons_of_mem _ List.mem_cons_self, hwl'⟩
-            · exact hstk w ⟨l, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hl'), hwl⟩
-          · rw [hwk]; omega
-        · have hv_ne : labels.get v ≠ none := by simpa using hv
-          have hphi' : phi a (vs :: more) labels ≤ f := by
-            dsimp [phi, stackCost] at hphi ⊢
-            simp at hphi ⊢
-            omega
-          have hreach' : ∀ w, StackElems (vs :: more) w → Reach a root w := by
-            rintro w ⟨l, hl, hwl⟩
-            rcases List.mem_cons.1 hl with heq | hl'
-            · rw [heq] at hwl
-              exact hreach w ⟨v :: vs, List.mem_cons_self, List.mem_cons_of_mem _ hwl⟩
-            · exact hreach w ⟨l, List.mem_cons_of_mem _ hl', hwl⟩
-          have hclosed' : ClosedBelow a labels0 labels (vs :: more) := by
-            intro u hu0 hu w hwu
-            rcases hclosed u hu0 hu w hwu with hw | ⟨l, hl, hwl⟩
-            · exact Or.inl hw
-            · rcases List.mem_cons.1 hl with heq1 | hl'
-              · rw [heq1] at hwl
-                rcases List.mem_cons.1 hwl with heq2 | hwl'
-                · rw [heq2]; exact Or.inl hv_ne
-                · exact Or.inr ⟨vs, List.mem_cons_self, hwl'⟩
-              · exact Or.inr ⟨l, List.mem_cons_of_mem _ hl', hwl⟩
-          obtain ⟨hmono, hstk, hcl, hnw, hwk⟩ :=
-            ih (vs :: more) labels0 labels (work + 1) hphi' hreach' hclosed' hnew
-          refine ⟨hmono, ?_, hcl, hnw, ?_⟩
-          · rintro w ⟨l, hl, hwl⟩
-            rcases List.mem_cons.1 hl with heq1 | hl'
-            · rw [heq1] at hwl
-              rcases List.mem_cons.1 hwl with heq2 | hwl'
-              · rw [heq2, hmono v hv_ne]; exact hv_ne
-              · exact hstk w ⟨vs, List.mem_cons_self, hwl'⟩
-            · exact hstk w ⟨l, List.mem_cons_of_mem _ hl', hwl⟩
-          · rw [hwk]
-            dsimp [phi, stackCost]
-            simp
-            omega
+        have hv : pending ((v :: vs) :: s) v := by simp [pending_cons]
+        have hdrop (u : Vertex n) : pending ((v :: vs) :: s) u ↔
+            u = v ∨ pending (vs :: s) u := by simp [pending_cons, or_assoc]
+        have hc : stackCost ((v :: vs) :: s) = stackCost (vs :: s) + 1 := by
+          simp [stackCost]; omega
+        by_cases hl : l.get v = none
+        · let l' := l.set v (some r) v.isLt
+          let s' := a.get v :: vs :: s
+          have hg (u) : l'.get u = if u = v then some r else l.get u := get_set l v u _
+          have keep (u c) (h : l.get u = some c) : l'.get u = some c := by
+            have hne : u ≠ v := by rintro rfl; simp [hl] at h
+            simpa [hg, hne] using h
+          have hp (u) (h : pending ((v :: vs) :: s) u) (hne : u ≠ v) : pending s' u :=
+            (pending_cons ..).mpr (Or.inr ((hdrop u).mp h |>.resolve_left hne))
+          have hn : WalkInv es a r s' l' := by
+            constructor
+            · intro u c h
+              by_cases hu : u = v
+              · subst u
+                have hr : r = c := by simpa [hg] using h
+                subst c
+                exact conn_sym es (hi.paths v hv)
+              · exact hi.sound u c (by simpa [hg, hu] using h)
+            · intro u z c he h
+              by_cases hu : u = v
+              · subst u
+                have hr : r = c := by simpa [hg] using h
+                subst c
+                by_cases hz : z = v
+                · subst z
+                  exact Or.inl (by simp [hg])
+                · cases hzv : l.get z with
+                  | none =>
+                    exact Or.inr ⟨by simp [hg, hz, hzv], rfl,
+                      (pending_cons ..).mpr (Or.inl he)⟩
+                  | some d =>
+                    have he' : v ∈ a.get z := (ha z v).mpr ((ha v z).mp he).symm
+                    rcases hi.edges z v d he' hzv with hh | ⟨_, hh, _⟩
+                    · simp [hl] at hh
+                    · subst d
+                      exact Or.inl (keep z r hzv)
+              · have hu' : l.get u = some c := by simpa [hg, hu] using h
+                rcases hi.edges u z c he hu' with hh | ⟨hh, hr, hp'⟩
+                · exact Or.inl (keep z c hh)
+                · subst c
+                  by_cases hz : z = v
+                  · exact Or.inl (by simp [hg, hz])
+                  · exact Or.inr ⟨by simp [hg, hz, hh], rfl, hp z hp' hz⟩
+            · intro u h
+              rcases (pending_cons ..).mp h with h | h
+              · exact (hi.paths v hv).tail ((ha v u).mp h)
+              · exact hi.paths u ((hdrop u).mpr (Or.inr h))
+            · by_cases hr : r = v
+              · exact Or.inl (by simp [hg, hr])
+              · rcases hi.root with hh | hh
+                · exact Or.inl (by simpa [hg, hr] using hh)
+                · exact Or.inr (hp r hh hr)
+          have hpot : potential a l' + ((a.get v).length + 1) = potential a l :=
+            potential_set a l v r hl
+          have hs' : stackCost s' = stackCost (vs :: s) + ((a.get v).length + 1) := by
+            simp [s', stackCost]; omega
+          have h := ih s' l' (w + 1) hn (by omega)
+          simp only [walk, hl, if_pos]
+          rcases h with ⟨h₁,h₂,h₃,h₄,h₅⟩
+          exact ⟨h₁,h₂,h₃,fun u c hu => h₄ u c (keep u c hu),by
+            dsimp only [s', l'] at h₅ hs' hpot
+            omega⟩
+        · have hn : WalkInv es a r (vs :: s) l := by
+            constructor
+            · exact hi.sound
+            · intro u z c he h
+              rcases hi.edges u z c he h with hh | ⟨hh, hr, hp⟩
+              · exact Or.inl hh
+              · refine Or.inr ⟨hh,hr,(hdrop z).mp hp |>.resolve_left ?_⟩
+                rintro rfl
+                exact hl hh
+            · exact fun u h => hi.paths u ((hdrop u).mpr (Or.inr h))
+            · rcases hi.root with h | h
+              · exact Or.inl h
+              · rcases (hdrop r).mp h with h | h
+                · exact Or.inl (h ▸ hl)
+                · exact Or.inr h
+          have h := ih (vs :: s) l (w + 1) hn (by omega)
+          simp only [walk, hl, if_false]
+          rcases h with ⟨h₁,h₂,h₃,h₄,h₅⟩
+          exact ⟨h₁,h₂,h₃,h₄,by omega⟩
 
-end WalkAnalysis
+def visit (a : Adjacency n) (p : Labels n × ℕ) (v : Vertex n) : Labels n × ℕ :=
+  walk a v (5 * n + 2) [[v]] p.1 p.2
 
-section LabelBatchAnalysis
+lemma visit_fold (es : List (Edge n)) (a : Adjacency n)
+    (ha : ∀ u v, v ∈ a.get u ↔ link es u v) (hd : deg a ≤ 4 * n)
+    (vs : List (Vertex n)) (p : Labels n × ℕ)
+    (hs : Sound es p.1) (hc : Closed a p.1) :
+    let out := vs.foldl (visit a) p
+    Sound es out.1 ∧ Closed a out.1 ∧
+      (∀ u, p.1.get u ≠ none ∨ u ∈ vs → out.1.get u ≠ none) ∧
+      out.2 + potential a out.1 ≤ p.2 + 2 * vs.length + potential a p.1 := by
+  induction vs generalizing p with
+  | nil =>
+    exact ⟨hs, hc, fun u hu => hu.resolve_right (by simp), by simp⟩
+  | cons v vs ih =>
+    let q := visit a p v
+    have hcost : stackCost ([[v]] : List (List (Vertex n))) = 2 := rfl
+    have hpot := potential_le a p.1
+    have h := walk_spec es a ha v (5*n+2) [[v]] p.1 p.2
+      ⟨hs, fun u z c he hl => Or.inl (hc u z c he hl),
+        fun u hu => by
+          have h : u = v := by simpa [pending] using hu
+          subst u
+          exact .refl,
+        Or.inr (by simp [pending])⟩ (by omega)
+    change Sound es q.1 ∧ Closed a q.1 ∧ q.1.get v ≠ none ∧
+      (∀ u c, p.1.get u = some c → q.1.get u = some c) ∧
+      q.2 + potential a q.1 ≤ p.2 + stackCost [[v]] + potential a p.1 at h
+    obtain ⟨hs',hc',hv,hkeep,hw⟩ := h
+    obtain ⟨ht,hd',hall,hw'⟩ := ih q hs' hc'
+    refine ⟨ht,hd',?_,?_⟩
+    · intro u hu
+      apply hall
+      rcases hu with hu | hu
+      · left
+        cases hh : p.1.get u with
+        | none => exact (hu hh).elim
+        | some c => simp [hkeep u c hh]
+      · rcases List.mem_cons.mp hu with hu | hu
+        · exact Or.inl (hu ▸ hv)
+        · exact Or.inr hu
+    · change (vs.foldl (visit a) q).2 + potential a (vs.foldl (visit a) q).1 ≤
+        p.2 + 2 * (v :: vs).length + potential a p.1
+      simp only [List.length_cons]
+      omega
 
-def BatchClosed {n : ℕ} (a : Adjacency n) (labels : Labels n) : Prop :=
-  ∀ u w, labels.get u ≠ none → AdjVec a u w → labels.get w ≠ none
+lemma batch_spec (l : Labels n) (bs : List (Edge n)) (hb : bs.length ≤ n) :
+    let es := batchEdges l bs
+    let out := labelBatch l bs
+    Sound es out.1 ∧ Closed (buildAdj es) out.1 ∧
+      (∀ u, out.1.get u ≠ none) ∧ out.2 ≤ 5*n + 2*bs.length := by
+  let es := batchEdges l bs
+  let a := buildAdj es
+  have he : es.length = n + bs.length := by simp [es, batchEdges]
+  have ⟨hd,ha⟩ := build_info es
+  let p : Labels n × ℕ := (Vector.replicate n none, 0)
+  have hs : Sound es p.1 := by intro u c h; simp [p] at h
+  have hc : Closed a p.1 := by intro u v c h h'; simp [p] at h'
+  have h := visit_fold es a ha (by change deg (buildAdj es) ≤ _; omega) (List.finRange n) p hs hc
+  obtain ⟨hs',hc',hn,hw⟩ := h
+  have hp := potential_le a p.1
+  have hlen : (List.finRange n).length = n := List.length_finRange
+  exact ⟨hs',hc',fun u => hn u (Or.inr (List.mem_finRange u)), by
+    change ((List.finRange n).foldl (visit a) p).2 ≤ _
+    change deg (buildAdj es) = _ at hd
+    change potential (buildAdj es) p.1 ≤ deg (buildAdj es) + n at hp
+    change _ ≤ 0 + 2 * (List.finRange n).length + potential (buildAdj es) p.1 at hw
+    omega⟩
 
-theorem batchClosed_reach {n : ℕ} {a : Adjacency n} {labels : Labels n}
-    (hc : BatchClosed a labels) {u w : Vertex n} (hu : labels.get u ≠ none)
-    (h : Reach a u w) : labels.get w ≠ none := by
+lemma closed_path (es : List (Edge n)) (l : Labels n)
+    (hc : Closed (buildAdj es) l) {u v : Vertex n} (h : Conn es u v)
+    {c : Vertex n} (hu : l.get u = some c) : l.get v = some c := by
   induction h with
   | refl => exact hu
-  | tail _ hstep ih => exact hc _ _ ih hstep
+  | tail _ he ih => exact hc _ _ c ((build_info es).2 _ _ |>.mpr he) ih
 
-def BatchInv {n : ℕ} (a : Adjacency n) (seen : List (Vertex n)) (labels : Labels n) : Prop :=
-  BatchClosed a labels ∧
-  (∀ u ∈ seen, labels.get u ≠ none) ∧
-  (∀ u r, labels.get u = some r → Reach a r u) ∧
-  (∀ u w r, labels.get u = some r → Reach a u w → labels.get w = some r)
+lemma star_mem (l : Labels n) (u v : Vertex n) :
+    (u,v) ∈ batchEdges l [] ↔ v = (l.get u).getD u := by
+  simp only [batchEdges, List.append_nil, List.mem_map, Prod.mk.injEq]
+  constructor
+  · rintro ⟨t,_,rfl,h⟩
+    exact h.symm
+  · intro h
+    exact ⟨u,List.mem_finRange u,rfl,h.symm⟩
 
-theorem batchInv_step {n : ℕ} {a : Adjacency n}
-    (hsymm : ∀ ⦃x y : Vertex n⦄, AdjVec a x y → AdjVec a y x)
-    (hsum : ∑ u : Vertex n, (a.get u).length ≤ 4 * n)
-    {seen : List (Vertex n)} {labels : Labels n} (work : ℕ) (v : Vertex n)
-    (hinv : BatchInv a seen labels) :
-    let res := walk a v (5 * n + 2) [[v]] labels work
-    BatchInv a (seen ++ [v]) res.1 ∧
-    res.2 + remCost a res.1 = work + 2 + remCost a labels := by
-  rcases hinv with ⟨hc, hseen, hreach_back, hcomp⟩
-  have hphi : phi a [[v]] labels ≤ 5 * n + 2 := by
-    dsimp [phi, stackCost]
-    have hrem := remCost_le_total a labels
-    simp
-    omega
-  have hreach0 : ∀ w, StackElems [[v]] w → Reach a v w := by
-    rintro w ⟨l, hl, hwl⟩
-    rcases List.mem_cons.1 hl with rfl | hl'
-    · rcases List.mem_cons.1 hwl with rfl | hwl'
-      · exact Relation.ReflTransGen.refl
-      · cases hwl'
-    · cases hl'
-  have hclosed0 : ClosedBelow a labels labels [[v]] := fun u _ hu => False.elim (hu ‹_›)
-  have hnew0 : ∀ u, labels.get u = none → labels.get u ≠ none →
-      labels.get u = some v ∧ Reach a v u := fun u hu hne => False.elim (hne hu)
-  obtain ⟨hmono, hstk, hcl, hnw, hwk⟩ :=
-    walk_spec a v (5 * n + 2) [[v]] labels labels work hphi hreach0 hclosed0 hnew0
-  dsimp only
-  have hv_marked : (walk a v (5 * n + 2) [[v]] labels work).1.get v ≠ none :=
-    hstk v ⟨[v], List.mem_cons_self, List.mem_cons_self⟩
-  have hc' : BatchClosed a (walk a v (5 * n + 2) [[v]] labels work).1 := by
-    intro u w hu_ne huw
-    by_cases hu0 : labels.get u = none
-    · rcases hcl u hu0 hu_ne w huw with hw | ⟨l, hl, _⟩
-      · exact hw
-      · cases hl
-    · rw [hmono w (hc u w hu0 huw)]
-      exact hc u w hu0 huw
-  refine ⟨⟨hc', ?_, ?_, ?_⟩, ?_⟩
-  · intro u hu
-    rcases List.mem_append.1 hu with hus | huv
-    · rw [hmono u (hseen u hus)]
-      exact hseen u hus
-    · simp at huv
-      subst huv
-      exact hv_marked
-  · intro u r hur
-    by_cases hu0 : labels.get u = none
-    · have hu_ne : (walk a v (5 * n + 2) [[v]] labels work).1.get u ≠ none := by simp [hur]
-      obtain ⟨huv, hvu⟩ := hnw u hu0 hu_ne
-      rw [huv] at hur
-      cases hur
-      exact hvu
-    · rw [hmono u hu0] at hur
-      exact hreach_back u r hur
-  · intro u w r hur huw
-    by_cases hu0 : labels.get u = none
-    · have hu_ne : (walk a v (5 * n + 2) [[v]] labels work).1.get u ≠ none := by simp [hur]
-      obtain ⟨huv, hvu⟩ := hnw u hu0 hu_ne
-      rw [huv] at hur
-      cases hur
-      have hv0 : labels.get v = none := by
-        by_contra hv0
-        have hw_none : ¬ Reach a v u := by
-          intro hvu'
-          exact (batchClosed_reach hc hv0 hvu') hu0
-        exact hw_none hvu
-      have hvw : Reach a v w := hvu.trans huw
-      have hw0 : labels.get w = none := by
-        by_contra hw_ne
-        exact (batchClosed_reach hc hw_ne (reach_symm_of_adjSymm hsymm hvw)) hv0
-      have hv_res : (walk a v (5 * n + 2) [[v]] labels work).1.get v = some v :=
-        (hnw v hv0 hv_marked).1
-      have hw_ne' : (walk a v (5 * n + 2) [[v]] labels work).1.get w ≠ none :=
-        batchClosed_reach hc' (by simp [hv_res]) hvw
-      exact (hnw w hw0 hw_ne').1
-    · have hu0' : labels.get u = some r := by rwa [← hmono u hu0]
-      have hw0 : labels.get w = some r := hcomp u w r hu0' huw
-      rw [hmono w (by simp [hw0])]
-      exact hw0
-  · rw [hwk]
-    dsimp [phi, stackCost]
-    simp
-    omega
+lemma stars_correct (es : List (Edge n)) (l : Labels n)
+    (hs : Sound es l) (hc : Closed (buildAdj es) l) (hn : ∀ u, l.get u ≠ none)
+    (u v : Vertex n) : Conn (batchEdges l []) u v ↔ Conn es u v := by
+  constructor
+  · apply conn_lift
+    have go (x y : Vertex n) (h : (x,y) ∈ batchEdges l []) : Conn es x y := by
+      rw [star_mem] at h
+      cases hl : l.get x with
+      | none => exact (hn x hl).elim
+      | some c =>
+        simp [hl] at h
+        exact h.symm ▸ hs x c hl
+    intro x y h
+    rcases h with h | h
+    · exact go x y h
+    · exact conn_sym es (go y x h)
+  · intro h
+    cases hu : l.get u with
+    | none => exact (hn u hu).elim
+    | some c =>
+      have hv := closed_path es l hc h hu
+      exact (Relation.ReflTransGen.single (r := link (batchEdges l []))
+        (Or.inl ((star_mem l u c).mpr (by simp [hu])))).trans
+        (.single (Or.inr ((star_mem l v c).mpr (by simp [hv]))))
 
-def rep {n : ℕ} (labels : Labels n) (v : Vertex n) : Vertex n :=
-  (labels.get v).getD v
+lemma batch_append (l : Labels n) (bs : List (Edge n)) :
+    batchEdges l bs = batchEdges l [] ++ bs := by simp [batchEdges]
 
-theorem labelBatch_spec {n : ℕ} (labels : Labels n) (batch : List (Edge n))
-    (hbatch : batch.length ≤ n) :
-    let res := labelBatch labels batch
-    let edges := batchEdges labels batch
-    (∀ u, (res.1.get u).isSome) ∧
-    (∀ u, ListReach edges u (rep res.1 u)) ∧
-    (∀ u v, ListReach edges u v → rep res.1 u = rep res.1 v) ∧
-    res.2 ≤ 7 * n := by
-  dsimp only [labelBatch]
-  set edges := batchEdges labels batch
-  set a := buildAdj edges
-  have hedges_len : edges.length ≤ 2 * n := by
-    dsimp [edges, batchEdges]
-    simp [List.length_append, List.length_map, List.length_finRange]
-    omega
-  have hsum : ∑ u : Vertex n, (a.get u).length ≤ 4 * n := by
-    dsimp [a]
-    rw [sum_length_buildAdj]
-    omega
-  have hsymm : ∀ ⦃x y : Vertex n⦄, AdjVec a x y → AdjVec a y x :=
-    fun _ _ h => adjVec_buildAdj_symm edges h
-  have hfold : ∀ (vs : List (Vertex n)) (seen : List (Vertex n)) (st : Labels n × ℕ),
-      BatchInv a seen st.1 →
-      let res := vs.foldl (fun (state : Labels n × ℕ) v => walk a v (5 * n + 2) [[v]] state.1 state.2) st
-      BatchInv a (seen ++ vs) res.1 ∧
-      res.2 + remCost a res.1 = st.2 + 2 * vs.length + remCost a st.1 := by
-    intro vs
-    induction vs with
-    | nil =>
-      intro seen st hinv
-      simp [hinv]
-    | cons v vs ih =>
-      intro seen st hinv
-      rw [List.foldl_cons]
-      have h1 := batchInv_step hsymm hsum st.2 v hinv
-      have h2 := ih (seen ++ [v]) (walk a v (5 * n + 2) [[v]] st.1 st.2) h1.1
-      rw [List.append_assoc, List.singleton_append] at h2
-      refine ⟨h2.1, ?_⟩
-      have h1_eq := h1.2
-      have h2_eq := h2.2
-      rw [List.length_cons]
-      omega
-  have hinit : BatchInv a [] (Vector.replicate n none) := by
-    refine ⟨?_, ?_, ?_, ?_⟩
-    · intro u _ hu
-      simp at hu
-    · intro u hu; cases hu
-    · intro u r hur
-      simp at hur
-    · intro u w r hur
-      simp at hur
-  obtain ⟨hinv_end, hwork_end⟩ :=
-    hfold (List.finRange n) [] (Vector.replicate n none, 0) hinit
-  rcases hinv_end with ⟨_, hseen_end, hback_end, hcomp_end⟩
-  have hreach_iff : ∀ u v, Reach a u v ↔ ListReach edges u v := by
+lemma conn_congr {es fs : List (Edge n)} (h : ∀ e, e ∈ es ↔ e ∈ fs)
+    (u v : Vertex n) : Conn es u v ↔ Conn fs u v := by
+  constructor
+  · exact conn_lift (fun i j hij => .single (by simpa only [link, ← h] using hij))
+  · exact conn_lift (fun i j hij => .single (by simpa only [link, h] using hij))
+
+def Represents (s : State n) (es : List (Edge n)) : Prop :=
+  ∀ u v, Conn (batchEdges s.labels s.batch) u v ↔ Conn es u v
+
+lemma flush_info (s : State n) (hb : s.batch.length = s.count) (hc : s.count ≤ n) :
+    Represents (flush s) (batchEdges s.labels s.batch) ∧
+      (flush s).count = 0 ∧ (flush s).batch = [] ∧
+      (flush s).work ≤ s.work + 8*n + 3*s.count := by
+  obtain ⟨hs,hcl,hn,hw⟩ := batch_spec s.labels s.batch (by omega)
+  refine ⟨stars_correct _ _ hs hcl hn, rfl, rfl, ?_⟩
+  change s.work + 3*n + s.count + (labelBatch s.labels s.batch).2 ≤ _
+  omega
+
+lemma read_info (s : State n) (e : Edge n) (es : List (Edge n))
+    (hr : Represents s es) (hb : s.batch.length = s.count) (hc : s.count < n) :
+    let t := readEdge s e
+    Represents t (es ++ [e]) ∧ t.batch.length = t.count ∧ t.count < n ∧
+      t.work + 11*t.count ≤ s.work + 11*s.count + 12 := by
+  let q : State n := ⟨s.labels, e :: s.batch, s.count + 1, s.work + 1⟩
+  have hq : Represents q (es ++ [e]) := by
     intro u v
-    constructor
-    · intro h
-      induction h with
-      | refl => exact Relation.ReflTransGen.refl
-      | tail _ hstep ih => exact ih.tail ((adjVec_buildAdj_iff edges _ _).1 hstep)
-    · intro h
-      induction h with
-      | refl => exact Relation.ReflTransGen.refl
-      | tail _ hstep ih => exact ih.tail ((adjVec_buildAdj_iff edges _ _).2 hstep)
-  have hsome : ∀ u, (((List.finRange n).foldl
-      (fun (state : Labels n × ℕ) v => walk a v (5 * n + 2) [[v]] state.1 state.2)
-      (Vector.replicate n none, 0)).1.get u).isSome := by
-    intro u
-    have hne := hseen_end u (by simp [List.mem_finRange])
-    cases hget : ((List.finRange n).foldl
-      (fun (state : Labels n × ℕ) v => walk a v (5 * n + 2) [[v]] state.1 state.2)
-      (Vector.replicate n none, 0)).1.get u with
-    | none => exact False.elim (hne hget)
-    | some _ => rfl
-  refine ⟨hsome, ?_, ?_, ?_⟩
-  · intro u
-    set final := (List.finRange n).foldl
-      (fun (state : Labels n × ℕ) v => walk a v (5 * n + 2) [[v]] state.1 state.2)
-      (Vector.replicate n none, 0)
-    have hu_some := hsome u
-    cases hget : final.1.get u with
-    | none => simp [hget] at hu_some
-    | some r =>
-      have hru : Reach a r u := hback_end u r hget
-      have hur : Reach a u r := reach_symm_of_adjSymm hsymm hru
-      have hrep : rep final.1 u = r := by simp [rep, hget]
-      rw [hrep]
-      exact (hreach_iff u r).1 hur
-  · intro u v huv
-    set final := (List.finRange n).foldl
-      (fun (state : Labels n × ℕ) v => walk a v (5 * n + 2) [[v]] state.1 state.2)
-      (Vector.replicate n none, 0)
-    have hu_some := hsome u
-    cases hget : final.1.get u with
-    | none => simp [hget] at hu_some
-    | some r =>
-      have hv_get : final.1.get v = some r :=
-        hcomp_end u v r hget ((hreach_iff u v).2 huv)
-      simp [rep, hget, hv_get]
-  · have hrem0 := remCost_le_total a (Vector.replicate n none)
-    simp [List.length_finRange] at hwork_end
+    change Conn (batchEdges s.labels (e :: s.batch)) u v ↔ _
+    refine (conn_congr (fs := batchEdges s.labels s.batch ++ [e]) (fun x => ?_) u v).trans ?_
+    · simp only [batchEdges, List.mem_append, List.mem_cons]
+      tauto
+    · exact conn_append hr [e] u v
+  have hqb : q.batch.length = q.count := by simp [q, hb]
+  have hqc : q.count ≤ n := by dsimp [q]; omega
+  have hread : readEdge s e = if q.count = n then flush q else q := rfl
+  dsimp only
+  rw [hread]
+  by_cases he : q.count = n
+  · simp only [if_pos he]
+    obtain ⟨hp,hz,hl,hw⟩ := flush_info q hqb hqc
+    refine ⟨fun u v => (hp u v).trans (hq u v), by simp [hz, hl], ?_, ?_⟩
+    · rw [hz]; omega
+    · rw [hz]
+      have hqw : q.work = s.work + 1 := rfl
+      have hqn : q.count = s.count + 1 := rfl
+      omega
+  · simp only [if_neg he]
+    refine ⟨hq,hqb,by omega,?_⟩
+    dsimp [q]
     omega
 
-end LabelBatchAnalysis
+def init (n : ℕ) : State n := ⟨Vector.replicate n none, [], 0, 0⟩
 
-section RunAnalysis
+lemma init_rep : Represents (init n) [] := by
+  intro u v
+  constructor
+  · apply conn_lift
+    have h (x y : Vertex n) (hm : (x,y) ∈ batchEdges (init n).labels []) : x = y := by
+      simpa [init] using ((star_mem _ x y).mp hm).symm
+    intro x y he
+    rcases he with he | he
+    · rw [h x y he]
+    · rw [h y x he]
+  · apply conn_lift
+    simp [link]
 
-def LabelInv {n : ℕ} (flushed : List (Edge n)) (labels : Labels n) : Prop :=
-  (∀ u, ListReach flushed u (rep labels u)) ∧
-  (∀ u v, ListReach flushed u v → rep labels u = rep labels v)
+def rowEdges (u : Vertex n) (vs : List (Vertex n)) : List (Edge n) :=
+  vs.map fun v => (u,v)
 
-theorem listReach_append_left {n : ℕ} {es1 es2 : List (Edge n)} {u v : Vertex n}
-    (h : ListReach es1 u v) : ListReach (es1 ++ es2) u v := by
-  induction h with
-  | refl => exact Relation.ReflTransGen.refl
-  | tail _ hstep ih =>
-    refine ih.tail ?_
-    rcases hstep with hm | hm
-    · exact Or.inl (List.mem_append_left _ hm)
-    · exact Or.inr (List.mem_append_left _ hm)
+def inputEdges (rows : Rows n) (us : List (Vertex n)) : List (Edge n) :=
+  us.flatMap fun u => rowEdges u (rows u)
 
-theorem listReach_batchEdges_of_flushed {n : ℕ} {flushed batch : List (Edge n)} {labels : Labels n}
-    (hinv : LabelInv flushed labels) {x y : Vertex n} (h : ListAdj flushed x y) :
-    ListReach (batchEdges labels batch) x y := by
-  have hrep : rep labels x = rep labels y := hinv.2 x y (Relation.ReflTransGen.single h)
-  have h1 : ListAdj (batchEdges labels batch) x (rep labels x) :=
-    Or.inl (List.mem_append_left _ (List.mem_map.2 ⟨x, List.mem_finRange x, rfl⟩))
-  have h2 : ListAdj (batchEdges labels batch) (rep labels x) y := by
-    rw [hrep]
-    exact Or.inr (List.mem_append_left _ (List.mem_map.2 ⟨y, List.mem_finRange y, rfl⟩))
-  exact (Relation.ReflTransGen.single h1).tail h2
+def scanStep (rows : Rows n) (s : State n) (u : Vertex n) : State n :=
+  (rows u).foldl (fun st v => readEdge st (u,v)) {s with work := s.work + 1}
 
-theorem listReach_batchEdges_iff {n : ℕ} {flushed batch : List (Edge n)} {labels : Labels n}
-    (hinv : LabelInv flushed labels) (u v : Vertex n) :
-    ListReach (batchEdges labels batch) u v ↔ ListReach (flushed ++ batch) u v := by
+lemma scan_vertices (u : Vertex n) (vs : List (Vertex n)) (s : State n)
+    (es : List (Edge n)) (hr : Represents s es) (hb : s.batch.length = s.count)
+    (hc : s.count < n) :
+    let t := vs.foldl (fun st v => readEdge st (u,v)) s
+    Represents t (es ++ rowEdges u vs) ∧
+      t.batch.length = t.count ∧ t.count < n ∧
+      t.work + 11*t.count ≤ s.work + 11*s.count + 12*vs.length := by
+  induction vs generalizing s es with
+  | nil => simpa [rowEdges] using And.intro hr (And.intro hb hc)
+  | cons v vs ih =>
+    obtain ⟨hr',hb',hc',hw⟩ := read_info s (u,v) es hr hb hc
+    obtain ⟨ha,hb'',hc'',hw'⟩ := ih (readEdge s (u,v)) (es ++ [(u,v)]) hr' hb' hc'
+    refine ⟨?_,hb'',hc'',?_⟩
+    · simpa [rowEdges, List.append_assoc] using ha
+    · simp only [List.foldl_cons, List.length_cons]
+      omega
+
+lemma scan_rows (rows : Rows n) (us : List (Vertex n)) (s : State n)
+    (es : List (Edge n)) (hr : Represents s es) (hb : s.batch.length = s.count)
+    (hc : s.count < n) :
+    let t := us.foldl (scanStep rows) s
+    Represents t (es ++ inputEdges rows us) ∧
+      t.batch.length = t.count ∧ t.count < n ∧
+      t.work + 11*t.count ≤ s.work + 11*s.count + us.length + 12*(inputEdges rows us).length := by
+  induction us generalizing s es with
+  | nil => simpa [inputEdges] using And.intro hr (And.intro hb hc)
+  | cons u us ih =>
+    let q : State n := {s with work := s.work + 1}
+    let p := scanStep rows s u
+    obtain ⟨hr',hb',hc',hw⟩ := scan_vertices u (rows u) q es hr hb hc
+    obtain ⟨ha,hb'',hc'',hw'⟩ := ih p (es ++ rowEdges u (rows u)) hr' hb' hc'
+    refine ⟨?_,hb'',hc'',?_⟩
+    · simpa only [inputEdges, List.flatMap_cons, List.append_assoc, List.foldl_cons] using ha
+    · change (us.foldl (scanStep rows) p).work + 11*(us.foldl (scanStep rows) p).count ≤
+        s.work + 11*s.count + (u :: us).length + 12*(inputEdges rows (u :: us)).length
+      change p.work + 11*p.count ≤ q.work + 11*q.count + 12*(rows u).length at hw
+      have hel : (inputEdges rows (u :: us)).length = (rows u).length + (inputEdges rows us).length := by
+        simp [inputEdges, rowEdges]
+      rw [hel, List.length_cons]
+      have hq : q.work = s.work + 1 := rfl
+      have hqc : q.count = s.count := rfl
+      omega
+
+lemma input_len (rows : Rows n) (us : List (Vertex n)) :
+    (inputEdges rows us).length = (us.map fun u => (rows u).length).sum := by
+  induction us with
+  | nil => rfl
+  | cons u us ih =>
+    change (rowEdges u (rows u) ++ inputEdges rows us).length = _
+    rw [List.length_append, ih]
+    simp [rowEdges]
+
+lemma input_adj (rows : Rows n) (u v : Vertex n) :
+    link (inputEdges rows (List.finRange n)) u v ↔ Adj rows u v := by
+  have h (x y : Vertex n) :
+      (x,y) ∈ inputEdges rows (List.finRange n) ↔ y ∈ rows x := by
+    simp only [inputEdges, rowEdges, List.mem_flatMap, List.mem_map, Prod.mk.injEq]
+    constructor
+    · rintro ⟨z,_,w,hw,rfl,rfl⟩
+      exact hw
+    · intro hy
+      exact ⟨x,List.mem_finRange x,y,hy,rfl,rfl⟩
+  simp only [link, Adj, h]
+
+lemma input_reach (rows : Rows n) (u v : Vertex n) :
+    Conn (inputEdges rows (List.finRange n)) u v ↔ Relation.ReflTransGen (Adj rows) u v := by
   constructor
   · intro h
     induction h with
-    | refl => exact Relation.ReflTransGen.refl
-    | tail _ hstep ih =>
-      refine ih.trans ?_
-      rcases hstep with hmem | hmem <;>
-        simp only [batchEdges, List.mem_append, List.mem_map, List.mem_finRange, true_and] at hmem
-      · rcases hmem with ⟨x, hx⟩ | hmem
-        · cases hx
-          exact listReach_append_left (hinv.1 _)
-        · exact Relation.ReflTransGen.single (Or.inl (List.mem_append_right _ hmem))
-      · rcases hmem with ⟨x, hx⟩ | hmem
-        · cases hx
-          exact listReach_symm (listReach_append_left (hinv.1 _))
-        · exact Relation.ReflTransGen.single (Or.inr (List.mem_append_right _ hmem))
+    | refl => exact .refl
+    | tail _ he ih => exact ih.tail ((input_adj rows _ _).mp he)
   · intro h
     induction h with
-    | refl => exact Relation.ReflTransGen.refl
-    | tail _ hstep ih =>
-      refine ih.trans ?_
-      rcases hstep with hmem | hmem <;> rw [List.mem_append] at hmem
-      · rcases hmem with hf | hb
-        · exact listReach_batchEdges_of_flushed hinv (Or.inl hf)
-        · exact Relation.ReflTransGen.single (Or.inl (List.mem_append_right _ hb))
-      · rcases hmem with hf | hb
-        · exact listReach_batchEdges_of_flushed hinv (Or.inr hf)
-        · exact Relation.ReflTransGen.single (Or.inr (List.mem_append_right _ hb))
+    | refl => exact .refl
+    | tail _ he ih => exact ih.tail ((input_adj rows _ _).mpr he)
 
-theorem labelInv_flush {n : ℕ} {flushed : List (Edge n)} {s : State n}
-    (hinv : LabelInv flushed s.labels) (hb : s.batch.length ≤ n) :
-    LabelInv (flushed ++ s.batch) (flush s).labels ∧
-    (∀ u, ((flush s).labels.get u).isSome) ∧
-    (flush s).work ≤ s.work + 10 * n + s.count := by
-  obtain ⟨hsome, h1, h2, hwk⟩ := labelBatch_spec s.labels s.batch hb
-  refine ⟨⟨?_, ?_⟩, hsome, ?_⟩
-  · intro u
-    exact (listReach_batchEdges_iff hinv u _).1 (h1 u)
-  · intro u v huv
-    exact h2 u v ((listReach_batchEdges_iff hinv u v).2 huv)
-  · dsimp [flush]
-    omega
-
-def StateRel {n : ℕ} (seenEdges : List (Edge n)) (vCost : ℕ) (s : State n) : Prop :=
-  s.batch.length = s.count ∧
-  (0 < n → s.count < n) ∧
-  s.work + 11 * s.count ≤ vCost + 12 * seenEdges.length ∧
-  ∃ flushed : List (Edge n),
-    LabelInv flushed s.labels ∧
-    flushed.length + s.batch.length = seenEdges.length ∧
-    ∀ x y, ListAdj (flushed ++ s.batch) x y ↔ ListAdj seenEdges x y
-
-theorem stateRel_bumpWork {n : ℕ} {seenEdges : List (Edge n)} {vCost : ℕ} {s : State n}
-    (h : StateRel seenEdges vCost s) :
-    StateRel seenEdges (vCost + 1) { s with work := s.work + 1 } := by
-  rcases h with ⟨hl, hcnt, hwk, flushed, hinv, hlen, hadj⟩
-  exact ⟨hl, hcnt, by simp; omega, flushed, hinv, hlen, hadj⟩
-
-theorem stateRel_readEdge {n : ℕ} {seenEdges : List (Edge n)} {vCost : ℕ} {s : State n}
-    (e : Edge n) (h : StateRel seenEdges vCost s) :
-    StateRel (seenEdges ++ [e]) vCost (readEdge s e) := by
-  rcases h with ⟨hl, hcnt, hwk, flushed, hinv, hlen, hadj⟩
-  have hn : 0 < n := Fin.pos e.1
-  have hcnt_lt : s.count < n := hcnt hn
-  set s1 : State n := ⟨s.labels, e :: s.batch, s.count + 1, s.work + 1⟩
-  have hlen1 : s1.batch.length = s1.count := by simp [s1, hl]
-  have hadj1 : ∀ x y, ListAdj (flushed ++ (e :: s.batch)) x y ↔ ListAdj (seenEdges ++ [e]) x y := by
-    intro x y
-    simp only [ListAdj, List.mem_append, List.mem_cons]
-    have hxy := hadj x y
-    simp only [ListAdj, List.mem_append] at hxy
-    tauto
-  dsimp [readEdge]
-  change (if s1.count = n then flush s1 else s1) |> StateRel (seenEdges ++ [e]) vCost
-  split_ifs with heq
-  · have hb1 : s1.batch.length ≤ n := by dsimp [s1]; omega
-    have hflush := labelInv_flush (s := s1) hinv hb1
-    have hcnt1_eq : s1.count = n := heq
-    refine ⟨rfl, fun _ => hn, ?_, flushed ++ s1.batch, hflush.1, ?_, ?_⟩
-    · simp only [flush, List.length_append, List.length_singleton]
-      have hw := hflush.2.2
-      have hs1w : s1.work = s.work + 1 := rfl
-      have hs1c : s1.count = s.count + 1 := rfl
-      dsimp [flush] at hw
-      omega
-    · simp only [flush, List.length_append, List.length_nil, Nat.add_zero, List.length_singleton]
-      dsimp [s1]
-      omega
-    · simp only [flush, List.append_nil]
-      exact hadj1
-  · have hlt' : s1.count < n := by
-      have : s1.count ≤ n := by dsimp [s1]; omega
-      omega
-    refine ⟨hlen1, fun _ => hlt', ?_, flushed, hinv, ?_, hadj1⟩
-    · simp [s1, List.length_append]
-      omega
-    · simp [s1]; omega
-
-theorem stateRel_foldl_row {n : ℕ} (u : Vertex n) (vs : List (Vertex n)) :
-    ∀ (seenEdges : List (Edge n)) (vCost : ℕ) (s : State n),
-      StateRel seenEdges vCost s →
-      StateRel (seenEdges ++ vs.map fun v => (u, v)) vCost
-        (vs.foldl (fun state v => readEdge state (u, v)) s) := by
-  induction vs with
-  | nil =>
-    intro seenEdges vCost s hs
-    simpa using hs
-  | cons v vs ih =>
-    intro seenEdges vCost s hs
-    rw [List.foldl_cons, List.map_cons, ← List.singleton_append, ← List.append_assoc]
-    exact ih (seenEdges ++ [(u, v)]) vCost (readEdge s (u, v)) (stateRel_readEdge (u, v) hs)
-
-theorem stateRel_foldl_rows {n : ℕ} (rows : Rows n) (us : List (Vertex n)) :
-    ∀ (seenEdges : List (Edge n)) (vCost : ℕ) (s : State n),
-      StateRel seenEdges vCost s →
-      StateRel (seenEdges ++ us.flatMap fun u => (rows u).map fun v => (u, v))
-        (vCost + us.length)
-        (us.foldl (fun state u =>
-          (rows u).foldl (fun state v => readEdge state (u, v)) { state with work := state.work + 1 }) s) := by
-  induction us with
-  | nil =>
-    intro seenEdges vCost s hs
-    simpa using hs
-  | cons u us ih =>
-    intro seenEdges vCost s hs
-    rw [List.foldl_cons, List.flatMap_cons, ← List.append_assoc, List.length_cons]
-    have h1 := stateRel_foldl_row u (rows u) seenEdges (vCost + 1) _ (stateRel_bumpWork hs)
-    have h2 := ih _ (vCost + 1) _ h1
-    simpa [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using h2
-
-theorem run_spec {n : ℕ} (rows : Rows n) :
-    LabelInv (allEdges rows) (run rows).labels ∧
-    (∀ u, ((run rows).labels.get u).isSome) ∧
-    (run rows).work + n ≤ 20 * (n + edgeCount rows + 1) := by
-  have hinit : StateRel ([] : List (Edge n)) 0 ⟨Vector.replicate n none, [], 0, 0⟩ := by
-    refine ⟨rfl, fun hn => hn, by simp, [], ⟨?_, ?_⟩, rfl, ?_⟩
-    · intro u
-      simp [rep]
-      exact Relation.ReflTransGen.refl
-    · intro u v huv
-      cases huv with
-      | refl => rfl
-      | tail _ hstep =>
-        rcases hstep with hmem | hmem <;> cases hmem
-    · intro x y; simp [ListAdj]
-  set s_pre : State n := (List.finRange n).foldl (fun state u =>
-    (rows u).foldl (fun state v => readEdge state (u, v)) { state with work := state.work + 1 })
-    ⟨Vector.replicate n none, [], 0, 0⟩
-  have hfold := stateRel_foldl_rows rows (List.finRange n) [] 0 ⟨Vector.replicate n none, [], 0, 0⟩ hinit
-  simp only [List.nil_append, List.length_finRange, Nat.zero_add] at hfold
-  change StateRel (allEdges rows) n s_pre at hfold
-  rcases hfold with ⟨hl, hcnt, hwk, flushed, hinv, hlen, hadj⟩
-  have hb : s_pre.batch.length ≤ n := by
-    by_cases hn : 0 < n
-    · have := hcnt hn; omega
-    · have hn0 : n = 0 := by omega
-      subst hn0
-      have he0 : (allEdges rows).length = 0 := by
-        simp [allEdges, List.finRange_zero]
-      omega
-  obtain ⟨hinv', hsome', hwk'⟩ := labelInv_flush hinv hb
-  have hreach_eq : ∀ u v, ListReach (flushed ++ s_pre.batch) u v ↔ ListReach (allEdges rows) u v := by
-    intro u v
+lemma labels_conn (es : List (Edge n)) (l : Labels n)
+    (hs : Sound es l) (hc : Closed (buildAdj es) l) (hn : ∀ u, l.get u ≠ none)
+    (u v : Vertex n) : l.get u = l.get v ↔ Conn es u v := by
+  cases hu : l.get u with
+  | none => exact (hn u hu).elim
+  | some c =>
     constructor
-    · intro h
-      induction h with
-      | refl => exact Relation.ReflTransGen.refl
-      | tail _ hstep ih => exact ih.tail ((hadj _ _).1 hstep)
-    · intro h
-      induction h with
-      | refl => exact Relation.ReflTransGen.refl
-      | tail _ hstep ih => exact ih.tail ((hadj _ _).2 hstep)
-  change LabelInv (allEdges rows) (flush s_pre).labels ∧
-    (∀ u, ((flush s_pre).labels.get u).isSome) ∧
-    (flush s_pre).work + n ≤ 20 * (n + edgeCount rows + 1)
-  refine ⟨⟨?_, ?_⟩, hsome', ?_⟩
-  · intro u
-    exact (hreach_eq u _).1 (hinv'.1 u)
-  · intro u v huv
-    exact hinv'.2 u v ((hreach_eq u v).2 huv)
-  · rw [← length_allEdges rows]
-    omega
+    · intro he
+      exact (hs u c hu).trans (conn_sym es (hs v c he.symm))
+    · intro hp
+      exact (closed_path es l hc hp hu).symm
 
-theorem answer_iff_weaklyConnected {n : ℕ} (rows : Rows n) :
-    answer (run rows).labels = true ↔ WeaklyConnected rows := by
-  obtain ⟨hinv, hsome, _⟩ := run_spec rows
+lemma answer_spec (es : List (Edge n)) (l : Labels n)
+    (hs : Sound es l) (hc : Closed (buildAdj es) l) (hn : ∀ u, l.get u ≠ none)
+    (hpos : 0 < n) :
+    answer l = true ↔ ∀ u v, Conn es u v := by
   cases n with
-  | zero =>
-    simp [answer, WeaklyConnected]
-  | succ m =>
-    dsimp [answer, WeaklyConnected]
-    rw [List.all_eq_true]
+  | zero => omega
+  | succ k =>
+    have h : answer l = true ↔ ∀ u, l.get u = l.get 0 := by
+      simp [answer, List.all_eq_true]
+    rw [h]
     constructor
-    · intro hall
-      refine ⟨Nat.succ_pos m, fun u v => ?_⟩
-      have hu := hall u (List.mem_finRange u)
-      have hv := hall v (List.mem_finRange v)
-      simp only [beq_iff_eq] at hu hv
-      have hs0 := hsome 0
-      cases hg0 : (run rows).labels.get 0 with
-      | none => simp [hg0] at hs0
-      | some r0 =>
-        have hru : rep (run rows).labels u = r0 := by
-          dsimp [rep]; rw [hu, hg0]; rfl
-        have hrv : rep (run rows).labels v = r0 := by
-          dsimp [rep]; rw [hv, hg0]; rfl
-        have hr0 : rep (run rows).labels 0 = r0 := by
-          dsimp [rep]; rw [hg0]; rfl
-        have hu0 : ListReach (allEdges rows) u r0 := by
-          rw [← hru]; exact hinv.1 u
-        have hv0 : ListReach (allEdges rows) v r0 := by
-          rw [← hrv]; exact hinv.1 v
-        exact (reflTransGen_adj_iff_listReach rows u v).2
-          (hu0.trans (listReach_symm hv0))
-    · rintro ⟨_, hconn⟩ v _
-      have hv0 : ListReach (allEdges rows) v 0 :=
-        (reflTransGen_adj_iff_listReach rows v 0).1 (hconn v 0)
-      have hrep := hinv.2 v 0 hv0
-      have hsv := hsome v
-      have hs0 := hsome 0
-      cases hgv : (run rows).labels.get v with
-      | none => simp [hgv] at hsv
-      | some rv =>
-        cases hg0 : (run rows).labels.get 0 with
-        | none => simp [hg0] at hs0
-        | some r0 =>
-          dsimp [rep] at hrep
-          rw [hgv, hg0] at hrep
-          simp only [Option.getD_some] at hrep
-          simp [hrep]
+    · intro he u v
+      exact (labels_conn es l hs hc hn u v).mp ((he u).trans (he v).symm)
+    · intro he u
+      exact (labels_conn es l hs hc hn u 0).mpr (he u 0)
 
-end RunAnalysis
+def scanned (rows : Rows n) : State n :=
+  (List.finRange n).foldl (scanStep rows) (init n)
 
-end OMA.P_mo_209892
+lemma finish (rows : Rows n) (hpos : 0 < n) :
+    (answer (run rows).labels = true ↔ WeaklyConnected rows) ∧
+    (run rows).work + n ≤ 20 * (n + edgeCount rows + 1) := by
+  let s := scanned rows
+  let es := inputEdges rows (List.finRange n)
+  have he : es.length = edgeCount rows := input_len rows _
+  have ⟨hrep,hb,hc,hw⟩ := scan_rows rows (List.finRange n) (init n) []
+    init_rep rfl (show 0 < n from hpos)
+  have hr : Represents s es := by
+    change Represents s ([] ++ es) at hrep
+    simpa only [List.nil_append] using hrep
+  change s.batch.length = s.count at hb
+  change s.count < n at hc
+  change s.work + 11*s.count ≤ 0 + 11*0 + (List.finRange n).length + 12*es.length at hw
+  obtain ⟨hs,hcl,hn,_⟩ := batch_spec s.labels s.batch (by omega)
+  obtain ⟨_,_,_,hf⟩ := flush_info s hb (by omega)
+  have hrun : run rows = flush s := rfl
+  constructor
+  · rw [hrun]
+    change answer (labelBatch s.labels s.batch).1 = true ↔ WeaklyConnected rows
+    rw [answer_spec _ _ hs hcl hn hpos]
+    unfold WeaklyConnected
+    constructor
+    · intro h
+      exact ⟨hpos, fun u v => (input_reach rows u v).mp ((hr u v).mp (h u v))⟩
+    · intro h u v
+      exact (hr u v).mpr ((input_reach rows u v).mpr (h.2 u v))
+  · rw [hrun]
+    rw [List.length_finRange, he] at hw
+    omega
+
+end MO209892
 
 theorem OMA.solution : type_of% @OMA.S_mo_209892.main := by
   intro n rows
-  obtain ⟨_, _, hwk⟩ := OMA.P_mo_209892.run_spec rows
-  refine ⟨OMA.P_mo_209892.answer_iff_weaklyConnected rows, hwk, ?_⟩
-  dsimp [OMA.S_mo_209892.workingWords]
-  omega
+  have hw : workingWords n ≤ 40 * (n + 1) := by
+    unfold workingWords
+    omega
+  cases n with
+  | zero =>
+    refine ⟨?_,?_,hw⟩
+    · simp [answer, WeaklyConnected]
+    · simp [run, flush, labelBatch, edgeCount]
+  | succ n =>
+    exact ⟨(MO209892.finish rows (Nat.succ_pos n)).1,
+      (MO209892.finish rows (Nat.succ_pos n)).2, hw⟩

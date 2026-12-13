@@ -1,120 +1,92 @@
 import OMAStatements.S_mo_359178
-import Mathlib
-
-namespace OMA.P359178
 
 open OMA.S_mo_359178 Polynomial
 
-def Am {R : Type} [CommRing R] (e : R) : Mat R := !![0, 0, 0; 1, e, 0; 0, 0, -e]
-def Bm {R : Type} [CommRing R] (e : R) : Mat R := !![0, 0, 0; 0, 0, 0; 1, -e, 0]
-
-theorem first_cols {R : Type} [CommRing R] (e : R) :
-    (∀ i, Am e i 0 = if i = 1 then 1 else 0) ∧ (∀ i, Bm e i 0 = if i = 2 then 1 else 0) := by
-  constructor <;> intro i <;> fin_cases i <;> simp [Am, Bm]
-
-theorem comm_of {R : Type} [CommRing R] (e : R) (he : e ^ 2 = 0) : Am e * Bm e = Bm e * Am e := by
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [Am, Bm, Matrix.mul_apply, Fin.sum_univ_three] <;> linear_combination 2 * he
-
-theorem trace1 {R : Type} [CommRing R] (e u v : R) :
-    Matrix.trace ((u • Am e + v • Bm e) ^ 1) = 0 := by
-  simp [Am, Bm, Matrix.trace_fin_three]
-
-theorem trace2 {R : Type} [CommRing R] (e u v : R) (he : e ^ 2 = 0) :
-    Matrix.trace ((u • Am e + v • Bm e) ^ 2) = 0 := by
-  simp [Am, Bm, Matrix.trace_fin_three, pow_two, Matrix.mul_apply, Fin.sum_univ_three]
-  linear_combination 2 * u ^ 2 * he
-
-theorem trace3 {R : Type} [CommRing R] (e u v : R) :
-    Matrix.trace ((u • Am e + v • Bm e) ^ 3) = 0 := by
-  simp [Am, Bm, Matrix.trace_fin_three, pow_succ, Matrix.mul_apply, Fin.sum_univ_three]
-
-noncomputable def e2 : J 2 := q 2 X
-noncomputable def e3 : J 3 := q 3 X
-
-theorem e2_sq : e2 ^ 2 = 0 := by
-  unfold e2
+private theorem nilpotent_coordinate (n : ℕ) : (q n X)^n = 0 := by
   rw [← map_pow]
-  exact Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span rfl)
+  exact Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span (by simp))
 
-theorem e3_cube : e3 ^ 3 = 0 := by
-  unfold e3
-  rw [← map_pow]
-  exact Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span rfl)
+private theorem lift_coordinate (z : J 3) (f : ℂ[X]) (h : red z = q 2 f) :
+    ∃ a : J 3, z = q 3 f + (q 3 X)^2 * a := by
+  obtain ⟨g, rfl⟩ := Ideal.Quotient.mk_surjective z
+  change q 2 g = q 2 f at h
+  have hm := (Ideal.Quotient.mk_eq_mk_iff_sub_mem g f).mp h
+  obtain ⟨a, ha⟩ := Ideal.mem_span_singleton.mp hm
+  refine ⟨q 3 a, ?_⟩
+  have he := congrArg (q 3) ha
+  simp only [map_sub, map_mul, map_pow] at he
+  exact eq_add_of_sub_eq' he
 
-theorem six_e3_sq : (6 : J 3) * e3 ^ 2 ≠ 0 := by
-  unfold e3
-  rw [← map_pow, ← map_ofNat (q 3) 6, ← map_mul]
+private theorem coefficient_nonzero : (6 : J 3) * (q 3 X)^2 ≠ 0 := by
   intro h
-  have h2 := Ideal.Quotient.eq_zero_iff_mem.mp h
-  rw [Ideal.mem_span_singleton, Polynomial.X_pow_dvd_iff] at h2
-  have := h2 2 (by norm_num)
-  simp at this
+  have hC6 : Polynomial.C (6 : ℂ) = (6 : ℂ[X]) := map_natCast Polynomial.C 6
+  have hq : q 3 (Polynomial.C 6 * X^2) = 0 := by
+    rw [hC6, map_mul, map_pow, map_ofNat]
+    exact h
+  obtain ⟨f, hf⟩ := Ideal.mem_span_singleton.mp (Ideal.Quotient.eq_zero_iff_mem.mp hq)
+  have he := congrArg (fun g : ℂ[X] => g.coeff 2) hf
+  have hr : (X^3 * f).coeff 2 = 0 := by
+    rw [mul_comm, coeff_mul_X_pow']
+    norm_num
+  change (Polynomial.C (6 : ℂ) * X^2).coeff 2 = (X^3 * f).coeff 2 at he
+  rw [hr] at he
+  norm_num [coeff_C_mul_X_pow] at he
 
-theorem red_q (p : ℂ[X]) : red (q 3 p) = q 2 p := rfl
-
-theorem red_e3 : red e3 = e2 := rfl
-
-theorem lift_eq (x y : J 3) (h : red x = red y) : ∃ z, x = y + e3 ^ 2 * z := by
-  obtain ⟨P, rfl⟩ := Ideal.Quotient.mk_surjective x
-  obtain ⟨Q, rfl⟩ := Ideal.Quotient.mk_surjective y
-  have h' : q 2 P = q 2 Q := h
-  have hm : P - Q ∈ Ideal.span ({(X : ℂ[X]) ^ 2} : Set ℂ[X]) :=
-    Ideal.Quotient.eq.mp h'
-  obtain ⟨R, hR⟩ := Ideal.mem_span_singleton.mp hm
-  refine ⟨q 3 R, ?_⟩
-  have : P = Q + X ^ 2 * R := by rw [← hR]; ring
-  show q 3 P = q 3 Q + e3 ^ 2 * q 3 R
-  rw [this, map_add, map_mul, map_pow]
-  rfl
-
-theorem map_Am : (Am e3).map red = Am e2 := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [Am, red_e3]
-
-theorem map_Bm : (Bm e3).map red = Bm e2 := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [Bm, red_e3]
-
-end OMA.P359178
-
-open OMA.P359178 OMA.S_mo_359178 in
 theorem OMA.solution : type_of% @OMA.S_mo_359178.main := by
-  refine ⟨Am e2, Bm e2, ⟨(first_cols e2).1, (first_cols e2).2, comm_of e2 e2_sq, ?_⟩, ?_⟩
-  · intro u v k
-    fin_cases k
-    · exact trace1 e2 u v
-    · exact trace2 e2 u v e2_sq
-    · exact trace3 e2 u v
-  · rintro ⟨C, D, ⟨_, _, hCD, htr⟩, hC, hD⟩
-    have hC' : ∀ i j, ∃ z, C i j = Am e3 i j + e3 ^ 2 * z := by
-      intro i j
-      apply lift_eq
-      have := congrFun (congrFun hC i) j
-      rw [← map_Am] at this
-      exact this
-    have hD' : ∀ i j, ∃ z, D i j = Bm e3 i j + e3 ^ 2 * z := by
-      intro i j
-      apply lift_eq
-      have := congrFun (congrFun hD i) j
-      rw [← map_Bm] at this
-      exact this
-    choose Z hZ using hC'
-    choose Y hY using hD'
-    have h1 := congrFun (congrFun hCD 2) 1
-    have h2 : Matrix.trace (C * C) = 0 := by
-      have := htr 1 0 1
-      have hz : ∀ M : Mat (J 3), (0 : J 3) • M = 0 := fun M => by ext i j; simp
-      have ho : ∀ M : Mat (J 3), (1 : J 3) • M = M := fun M => by ext i j; simp
-      rw [hz, ho, add_zero] at this
-      simpa [pow_two] using this
-    simp only [Matrix.mul_apply, Fin.sum_univ_three, hZ, hY] at h1
-    simp only [Matrix.trace_fin_three, Matrix.mul_apply, Fin.sum_univ_three, hZ] at h2
-    simp [Am, Bm] at h1 h2
-    have h3 := e3_cube
-    have h4 : e3 ^ 4 = 0 := by rw [pow_succ, h3, zero_mul]
-    apply six_e3_sq
-    linear_combination (norm := skip) h2 + 2 * h1
-    ring_nf
-    simp only [h3, h4, zero_mul, add_zero, sub_zero, zero_add, zero_sub, neg_zero]
+  let e := q 2 X
+  have he : e^2 = 0 := nilpotent_coordinate 2
+  let A : Mat (J 2) := !![0,0,0; 1,0,0; 0,e,0]
+  let B : Mat (J 2) := !![0,0,0; 0,0,e; 1,0,0]
+  refine ⟨A, B, ?_, ?_⟩
+  · refine ⟨?_, ?_, ?_, ?_⟩
+    · intro i
+      fin_cases i <;> rfl
+    · intro i
+      fin_cases i <;> rfl
+    · ext i j
+      fin_cases i <;> fin_cases j <;>
+        simp [A,B, Matrix.mul_apply, Fin.sum_univ_succ, ← sq, he]
+    · intro u v k
+      have square : (u • A + v • B)^2 = !![0,0,0; v^2*e,0,0; u^2*e,0,0] := by
+        ext i j
+        fin_cases i <;> fin_cases j <;>
+          simp [pow_succ, A, B, Matrix.mul_apply, Fin.sum_univ_succ] <;>
+          (ring_nf <;> simp [he])
+      fin_cases k
+      · simp [A, B, Matrix.trace, Fin.sum_univ_succ]
+      · simp [square, Matrix.trace, Fin.sum_univ_succ]
+      · change Matrix.trace ((u • A + v • B)^2 * (u • A + v • B)) = 0
+        rw [square]
+        simp [A,B, Matrix.trace, Fin.sum_univ_succ]
+  · rintro ⟨C,D,⟨hc,hd,hcd,ht⟩,hC,hD⟩
+    let x := q 3 X
+    have hx : x^3 = 0 := nilpotent_coordinate 3
+    have x4 : x^4 = 0 := by rw [pow_succ, hx, zero_mul]
+    have hc' (i j : Fin 3) : red (C i j) = A i j := congrArg (fun M : Mat (J 2) => M i j) hC
+    have hd' (i j : Fin 3) : red (D i j) = B i j := congrArg (fun M : Mat (J 2) => M i j) hD
+    have zeroLift (z : J 3) (hz : red z = 0) : ∃ a, z = x^2*a := by
+      obtain ⟨a, ha⟩ := lift_coordinate z 0 (by simpa using hz)
+      exact ⟨a, by simpa [x] using ha⟩
+    have xLift (z : J 3) (hz : red z = e) : ∃ a, z = x + x^2*a :=
+      lift_coordinate z X hz
+    obtain ⟨c11,hc11⟩ := zeroLift (C 1 1) (hc' 1 1)
+    obtain ⟨c12,hc12⟩ := zeroLift (C 1 2) (hc' 1 2)
+    obtain ⟨c21,hc21⟩ := xLift (C 2 1) (hc' 2 1)
+    obtain ⟨c22,hc22⟩ := zeroLift (C 2 2) (hc' 2 2)
+    obtain ⟨d11,hd11⟩ := zeroLift (D 1 1) (hd' 1 1)
+    obtain ⟨d12,hd12⟩ := xLift (D 1 2) (hd' 1 2)
+    obtain ⟨d21,hd21⟩ := zeroLift (D 2 1) (hd' 2 1)
+    obtain ⟨d22,hd22⟩ := zeroLift (D 2 2) (hd' 2 2)
+    have h₁ := congrArg (fun M : Mat (J 3) => M 1 1) hcd
+    have h₂ := congrArg (fun M : Mat (J 3) => M 2 2) hcd
+    have h₃ := ht 1 1 1
+    have h₄ := ht 1 0 1
+    have h₅ := ht 0 1 1
+    norm_num [pow_succ, Matrix.trace, Matrix.mul_apply, Fin.sum_univ_succ, hc, hd,
+      hc11,hc12,hc21,hc22,hd11,hd12,hd21,hd22] at h₁ h₂ h₃ h₄ h₅
+    simp only [show (0 : Fin 3) ≠ 2 by decide, show (1 : Fin 3) ≠ 2 by decide,
+      show (2 : Fin 3) ≠ 1 by decide, if_false, zero_add, add_zero, one_mul, mul_one]
+      at h₁ h₂ h₃ h₄ h₅
+    apply coefficient_nonzero
+    change 6 * x^2 = 0
+    linear_combination (norm := (ring_nf; simp [hx, x4])) h₃ - h₄ - h₅ - 2*h₁ + 2*h₂

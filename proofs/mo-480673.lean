@@ -2,65 +2,41 @@ import OMAStatements.S_mo_480673
 import Mathlib
 
 open Real Complex
+open scoped ComplexConjugate
 
-namespace OMA.P_mo_480673
+private noncomputable def f (n : ℕ) (x : ℝ) := Complex.exp (2 * π * I * (((2 : ℝ)^n * x : ℝ) : ℂ))
 
-/-- `e(t) = exp(2πi t)`. -/
-noncomputable def e (n : ℕ) (x : ℝ) : ℂ := Complex.exp (2 * π * I * (((2 : ℝ) ^ n * x : ℝ) : ℂ))
+private lemma freq (k : ℤ) : (∫ x in (0 : ℝ)..1, Complex.exp ((2 * π * I * k) * x)) = if k = 0 then 1 else 0 := by
+  split_ifs with h
+  · simp [h]
+  · have ha : (2 * π * I * k : ℂ) ≠ 0 := by exact mul_ne_zero (mul_ne_zero (mul_ne_zero (by norm_num) (by exact_mod_cast Real.pi_ne_zero)) Complex.I_ne_zero) (by exact_mod_cast h)
+    rw [integral_exp_mul_complex ha] 
+    simp [ha, show (2 * π * I * k : ℂ) = k * (2 * π * I) by ring, Complex.exp_int_mul_two_pi_mul_I]
 
-lemma e_mul_conj (m n : ℕ) (x : ℝ) :
-    e m x * (starRingEnd ℂ) (e n x) =
-      Complex.exp ((2 * π * I * (((2 : ℤ) ^ m - (2 : ℤ) ^ n : ℤ) : ℂ)) * (x : ℂ)) := by
-  unfold e
+private lemma pairInt (n m : ℕ) : (∫ x in (0 : ℝ)..1, f n x * conj (f m x)) = if n = m then 1 else 0 := by
+  have hh := freq ((2:ℤ)^n - 2^m)
+  have he : (2:ℤ)^n - 2^m = 0 ↔ n = m := by rw [sub_eq_zero]; exact (pow_right_injective₀ (by norm_num : 0 < (2:ℤ)) (by norm_num)).eq_iff
+  simp only [he] at hh
+  rw [← hh]
+  apply intervalIntegral.integral_congr
+  intro x hx
+  dsimp only [f]
   rw [← Complex.exp_conj, ← Complex.exp_add]
   congr 1
-  simp only [map_mul, Complex.conj_ofReal, Complex.conj_I, map_ofNat]
   push_cast
-  ring
+  simp [map_mul, map_pow, Complex.conj_I, map_ofNat]
+  <;> ring_nf
 
-lemma integral_e (d : ℤ) :
-    ∫ x in (0 : ℝ)..1, Complex.exp ((2 * π * I * (d : ℂ)) * (x : ℂ)) = if d = 0 then 1 else 0 := by
-  split_ifs with hd
-  · subst hd; simp
-  · have hc : (2 * π * I * (d : ℂ)) ≠ 0 := by
-      have : (d : ℂ) ≠ 0 := by exact_mod_cast hd
-      have hpi : (π : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
-      simp [hpi, Complex.I_ne_zero, this]
-    rw [integral_exp_mul_complex hc]
-    have h1 : Complex.exp (2 * π * I * (d : ℂ) * ((1 : ℝ) : ℂ)) = 1 := by
-      rw [show 2 * π * I * (d : ℂ) * ((1 : ℝ) : ℂ) = (d : ℂ) * (2 * π * I) by push_cast; ring]
-      exact Complex.exp_int_mul_two_pi_mul_I d
-    rw [h1]; simp
-
-end OMA.P_mo_480673
-
-open OMA.P_mo_480673 in
-theorem OMA.solution : type_of% @OMA.S_mo_480673.main := by
+ theorem OMA.solution : type_of% @OMA.S_mo_480673.main := by
   intro N
-  change ∫ x in (0 : ℝ)..1, ‖∑ n ∈ Finset.range (N + 1), e n x‖ ^ 2 = N + 1
+  change (∫ x in (0:ℝ)..1, ‖∑ n ∈ Finset.range (N+1), f n x‖ ^ 2) = _
   apply Complex.ofReal_injective
   rw [← intervalIntegral.integral_ofReal]
-  have hpt : ∀ x : ℝ, ((‖∑ n ∈ Finset.range (N + 1), e n x‖ ^ 2 : ℝ) : ℂ) =
-      ∑ m ∈ Finset.range (N + 1), ∑ n ∈ Finset.range (N + 1),
-        Complex.exp ((2 * π * I * (((2 : ℤ) ^ m - (2 : ℤ) ^ n : ℤ) : ℂ)) * (x : ℂ)) := by
-    intro x
-    rw [Complex.ofReal_pow, ← Complex.mul_conj', map_sum, Finset.sum_mul_sum]
-    simp only [e_mul_conj]
-  simp_rw [hpt]
-  have hcont : ∀ d : ℤ, Continuous fun x : ℝ =>
-      Complex.exp ((2 * π * I * (d : ℂ)) * (x : ℂ)) := fun d => by fun_prop
-  rw [intervalIntegral.integral_finsetSum (fun m _ =>
-    (continuous_finsetSum _ fun n _ => hcont _).intervalIntegrable _ _)]
-  simp_rw [intervalIntegral.integral_finsetSum (fun n _ => (hcont _).intervalIntegrable _ _),
-    integral_e]
-  have hd : ∀ m n : ℕ, ((2 : ℤ) ^ m - (2 : ℤ) ^ n = 0) ↔ m = n := by
-    intro m n
-    rw [sub_eq_zero]
-    constructor
-    · intro h; exact Nat.pow_right_injective le_rfl (by exact_mod_cast h)
-    · rintro rfl; rfl
-  simp_rw [hd]
-  simp only [Finset.sum_ite_eq, Finset.mem_range, Finset.sum_boole]
-
-  rw [Finset.filter_true_of_mem (fun y hy => Finset.mem_range.mp hy), Finset.card_range]
-  push_cast; ring
+  simp_rw [Complex.sq_norm, ← Complex.mul_conj, map_sum, Finset.sum_mul, Finset.mul_sum]
+  have hc (i j : ℕ) : Continuous (fun x => f i x * conj (f j x)) := by unfold f; fun_prop
+  rw [intervalIntegral.integral_finsetSum (by intro i hi; exact (continuous_finsetSum _ fun j hj => hc i j).intervalIntegrable ..)]
+  simp_rw [intervalIntegral.integral_finsetSum (fun j hj => (hc _ j).intervalIntegrable ..)]
+  simp_rw [pairInt]
+  simp
+  rw [Finset.filter_eq_self.mpr (by intro x hx; simpa using hx)]
+  simp

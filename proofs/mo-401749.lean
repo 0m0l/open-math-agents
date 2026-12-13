@@ -1,166 +1,124 @@
 import OMAStatements.S_mo_401749
-import Mathlib
 
--- Claims are almost surely nonnegative (the law puts no mass below 0). The events
--- {V_n > u + c n} are independent, and the Pareto(vP, 1/2) tail gives
--- P(V_n > u + c n) ≥ C (n + 1)^(-1/2) (density bounded below on (X, 2X]), whose sum diverges.
--- By the second Borel–Cantelli lemma one of them occurs almost surely; at that n the single claim
--- V_n already exceeds u + c n, so the reserve is negative.
+open MeasureTheory ProbabilityTheory Filter Set
+open scoped ENNReal
 
-namespace OMA.Proof_mo_401749
+private lemma paretoHalf_tail {t x : ℝ} (ht : 0 < t) (hx : t ≤ x) :
+    paretoMeasure t (1 / 2) (Ioi x) = ENNReal.ofReal (√t / √x) := by
+  have hx0 := ht.trans_le hx
+  rw [paretoMeasure, withDensity_apply _ measurableSet_Ioi]
+  have hpdf :
+      (∫⁻ y in Ioi x, paretoPDF t (1 / 2) y) =
+        ∫⁻ y in Ioi x, ENNReal.ofReal ((1 / 2) * √t * y ^ (-3 / 2 : ℝ)) := by
+    refine setLIntegral_congr_fun measurableSet_Ioi fun y hy ↦ ?_
+    rw [paretoPDF_of_le (hx.trans (le_of_lt (mem_Ioi.mp hy))), ← Real.sqrt_eq_rpow]
+    norm_num
+  rw [hpdf, ← ofReal_integral_eq_lintegral_ofReal, integral_const_mul,
+    integral_Ioi_rpow_of_lt (by norm_num) hx0]
+  · congr 1
+    rw [show (-3 / 2 : ℝ) + 1 = -(1 / 2) by norm_num,
+      Real.rpow_neg hx0.le, ← Real.sqrt_eq_rpow]
+    ring
+  · exact (integrableOn_Ioi_rpow_of_lt (by norm_num : (-3 / 2 : ℝ) < -1) hx0).const_mul _
+  · rw [EventuallyLE, ae_restrict_iff' measurableSet_Ioi]
+    filter_upwards with y hy using by
+      have hy0 := hx0.trans (mem_Ioi.mp hy)
+      change 0 ≤ (1 / 2) * √t * y ^ (-3 / 2 : ℝ)
+      positivity
 
-open MeasureTheory ProbabilityTheory Filter
+theorem OMA.solution : type_of% @OMA.S_mo_401749.main := by
+  intro Ω m P hP V q vD vP u c hq _ hvD hvP hu hc hV hIndep hLaw
+  have hnonneg : ∀ᵐ ω ∂P, ∀ j, 0 ≤ V j ω := by
+    refine ae_all_iff.2 fun j ↦ ?_
+    rw [← ae_map_iff (hV j).aemeasurable measurableSet_Ici, ae_iff]
+    change (P.map (V j)) (Ici (0 : ℝ))ᶜ = 0
+    rw [hLaw j, compl_Ici, Measure.add_apply, Measure.smul_apply, Measure.smul_apply,
+      Measure.dirac_apply' _ measurableSet_Iio, paretoMeasure,
+      withDensity_apply _ measurableSet_Iio, lintegral_paretoPDF_of_le hvP.le]
+    simp [not_lt.mpr hvD.le]
 
-/-- Lower bound for the Pareto tail: on `(X, 2X]` with `X ≥ t` the density is at least its value
-at `2X`. -/
-theorem pareto_tail (t x : ℝ) (ht : 0 < t) :
-    ENNReal.ofReal ((1 / 2) * t ^ (1 / 2 : ℝ) * (2 * max x t) ^ (-(1 / 2 + 1) : ℝ) * max x t)
-      ≤ paretoMeasure t (1 / 2) (Set.Ioi x) := by
-  set X := max x t with hX
-  have hXt : t ≤ X := le_max_right _ _
-  have hX0 : 0 < X := lt_of_lt_of_le ht hXt
-  have sub : Set.Ioc X (2 * X) ⊆ Set.Ioi x := fun y hy => lt_of_le_of_lt (le_max_left _ _) hy.1
-  refine le_trans ?_ (measure_mono sub)
-  rw [paretoMeasure, withDensity_apply _ measurableSet_Ioc]
-  calc ENNReal.ofReal ((1 / 2) * t ^ (1 / 2 : ℝ) * (2 * X) ^ (-(1 / 2 + 1) : ℝ) * X)
-      = ∫⁻ _ in Set.Ioc X (2 * X),
-          ENNReal.ofReal ((1 / 2) * t ^ (1 / 2 : ℝ) * (2 * X) ^ (-(1 / 2 + 1) : ℝ)) := by
-        rw [setLIntegral_const, Real.volume_Ioc, ← ENNReal.ofReal_mul (by positivity)]
-        congr 1; ring
-    _ ≤ ∫⁻ y in Set.Ioc X (2 * X), paretoPDF t (1 / 2) y := by
-        apply setLIntegral_mono' measurableSet_Ioc
-        intro y hy
-        rw [paretoPDF_of_le (hXt.trans hy.1.le)]
-        apply ENNReal.ofReal_le_ofReal
-        have hy0 : 0 < y := hX0.trans hy.1
-        have := Real.rpow_le_rpow_of_nonpos hy0 hy.2 (by norm_num : (-(1 / 2 + 1) : ℝ) ≤ 0)
-        have hc : 0 ≤ (1 / 2) * t ^ (1 / 2 : ℝ) := by positivity
-        exact mul_le_mul_of_nonneg_left this hc
+  -- Square the threshold so that the Pareto tail is proportional to the harmonic series.
+  let K := vP + vD + u + c + 1
+  let a (n : ℕ) := K * ((n : ℝ) + 1)
+  have hK : 1 ≤ K := by dsimp [K]; linarith
+  have hnreal (n : ℕ) : 1 ≤ (n : ℝ) + 1 := by
+    linarith [Nat.cast_nonneg (α := ℝ) n]
+  have hKa (n : ℕ) : K ≤ a n :=
+    le_mul_of_one_le_right (zero_le_one.trans hK) (hnreal n)
+  have ha (n : ℕ) : 1 ≤ a n := hK.trans (hKa n)
+  have hasq (n : ℕ) : a n ≤ a n ^ 2 := by
+    rw [sq]
+    exact le_mul_of_one_le_right (zero_le_one.trans (ha n)) (ha n)
+  let A (n : ℕ) := V (n + 1) ⁻¹' Ioi (a n ^ 2)
+  have hA (n : ℕ) : MeasurableSet (A n) := hV (n + 1) measurableSet_Ioi
+  -- As in mo-370038, measurable preimages of independent variables give independent events.
+  have hAindep : iIndepSet A P := by
+    have hs : iIndepFun (fun n : ℕ ↦ V (n + 1)) P :=
+      hIndep.precomp (g := fun n : ℕ ↦ n + 1) Nat.succ_injective
+    exact (iIndepSet_iff_meas_biInter hA).2 fun s ↦
+      hs.measure_inter_preimage_eq_mul s (sets := fun n ↦ Ioi (a n ^ 2))
+        (fun _ _ ↦ measurableSet_Ioi)
 
-theorem main_proof :
-    ∀ (Ω : Type) [MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P]
-      (V : ℕ → Ω → ℝ) (q vD vP u c : ℝ),
-      0 < q → q < 1 → 0 < vD → 0 < vP → 0 ≤ u → 0 < c →
-      (∀ j, Measurable (V j)) → iIndepFun V P →
-      (∀ j, P.map (V j) = ENNReal.ofReal (1 - q) • Measure.dirac vD
-          + ENNReal.ofReal q • paretoMeasure vP (1 / 2)) →
-      P {ω | ∃ n : ℕ, 1 ≤ n ∧ u + c * n - ∑ j ∈ Finset.Icc 1 n, V j ω < 0} = 1 := by
-  intro Ω _ P _ V q vD vP u c hq0 hq1 hvD hvP hu hc hVm hind hlaw
-  have hlawS : ∀ j (S : Set ℝ), MeasurableSet S → P (V j ⁻¹' S) =
-      ENNReal.ofReal (1 - q) * Measure.dirac vD S + ENNReal.ofReal q * paretoMeasure vP (1 / 2) S := by
-    intro j S hS
-    have h := congrArg (fun μ : Measure ℝ => μ S) (hlaw j)
-    simp only [Measure.map_apply (hVm j) hS, Measure.add_apply, Measure.smul_apply,
-      smul_eq_mul] at h
-    exact h
-  have hnonneg : ∀ j, ∀ᵐ ω ∂P, 0 ≤ V j ω := by
-    intro j
-    rw [ae_iff]
-    have hpar : paretoMeasure vP (1 / 2) (Set.Iio 0) = 0 := by
-      rw [paretoMeasure, withDensity_apply _ measurableSet_Iio]
-      exact lintegral_paretoPDF_of_le hvP.le
-    have := hlawS j (Set.Iio 0) measurableSet_Iio
-    rw [Measure.dirac_apply' _ measurableSet_Iio, hpar,
-      Set.indicator_of_notMem (by simp only [Set.mem_Iio, not_lt]; exact hvD.le)] at this
-    simp only [mul_zero, add_zero] at this
-    convert this using 2
-    ext ω; simp
-  have hall : ∀ᵐ ω ∂P, ∀ j, 0 ≤ V j ω := ae_all_iff.2 hnonneg
-  set t : ℕ → Set Ω := fun j => V j ⁻¹' Set.Ioi (u + c * j) with htdef
-  have ht_meas : ∀ j, MeasurableSet (t j) := fun j => hVm j measurableSet_Ioi
-  have hind_t : iIndepSet t P :=
-    (iIndepSet_iff_meas_biInter ht_meas).2 fun S =>
-      hind.measure_inter_preimage_eq_mul S (fun _ _ => measurableSet_Ioi)
-  set s : ℕ → Set Ω := fun n => t (n + 1) with hsdef
-  have hind_s : iIndepSet s P :=
-    hind_t.precomp (g := fun n => n + 1) (fun a b h => by simpa using h)
-  have hsum : ∑' n, P (s n) = ⊤ := by
-    set K : ℝ := u + c + vP with hK
-    have hK0 : 0 < K := by rw [hK]; linarith
-    set C : ℝ := q * (1 / 2) * vP ^ (1 / 2 : ℝ) * (2 * K) ^ (-(1 / 2 + 1) : ℝ) * c with hC
-    have hC0 : 0 < C := by rw [hC]; positivity
-    have hlow : ∀ n : ℕ, ENNReal.ofReal (C * ((n : ℝ) + 1) ^ (-(1 / 2) : ℝ)) ≤ P (s n) := by
-      intro n
-      set x : ℝ := u + c * ((n + 1 : ℕ) : ℝ) with hx
-      set X : ℝ := max x vP with hXdef
-      have hn1 : (0 : ℝ) < (n : ℝ) + 1 := by positivity
-      have hXlo : c * ((n : ℝ) + 1) ≤ X := by
-        refine le_trans ?_ (le_max_left _ _); rw [hx]; push_cast; linarith
-      have hXhi : X ≤ K * ((n : ℝ) + 1) := by
-        rw [hXdef, hK]
-        apply max_le
-        · rw [hx]; push_cast; nlinarith
-        · nlinarith
-      have hX0 : 0 < X := lt_of_lt_of_le (by positivity) hXlo
-      have hpow : (2 * K * ((n : ℝ) + 1)) ^ (-(1 / 2 + 1) : ℝ) ≤ (2 * X) ^ (-(1 / 2 + 1) : ℝ) :=
-        Real.rpow_le_rpow_of_nonpos (by positivity) (by linarith) (by norm_num)
-      have hsplit : (2 * K * ((n : ℝ) + 1)) ^ (-(1 / 2 + 1) : ℝ) * ((n : ℝ) + 1) =
-          (2 * K) ^ (-(1 / 2 + 1) : ℝ) * ((n : ℝ) + 1) ^ (-(1 / 2) : ℝ) := by
-        rw [Real.mul_rpow (by positivity) hn1.le, mul_assoc]
-        congr 1
-        rw [show (-(1 / 2) : ℝ) = (-(1 / 2 + 1)) + 1 by norm_num, Real.rpow_add hn1, Real.rpow_one]
-      have hreal : C * ((n : ℝ) + 1) ^ (-(1 / 2) : ℝ) ≤
-          q * ((1 / 2) * vP ^ (1 / 2 : ℝ) * (2 * X) ^ (-(1 / 2 + 1) : ℝ) * X) := by
-        have e : C * ((n : ℝ) + 1) ^ (-(1 / 2) : ℝ) =
-            q * ((1 / 2) * vP ^ (1 / 2 : ℝ)) *
-              ((2 * K * ((n : ℝ) + 1)) ^ (-(1 / 2 + 1) : ℝ) * (c * ((n : ℝ) + 1))) := by
-          rw [hC, show (2 * K * ((n : ℝ) + 1)) ^ (-(1 / 2 + 1) : ℝ) * (c * ((n : ℝ) + 1)) =
-            c * ((2 * K * ((n : ℝ) + 1)) ^ (-(1 / 2 + 1) : ℝ) * ((n : ℝ) + 1)) by ring, hsplit]
-          ring
-        rw [e]
-        have hA : 0 ≤ q * ((1 / 2) * vP ^ (1 / 2 : ℝ)) := by positivity
-        calc q * ((1 / 2) * vP ^ (1 / 2 : ℝ)) *
-              ((2 * K * ((n : ℝ) + 1)) ^ (-(1 / 2 + 1) : ℝ) * (c * ((n : ℝ) + 1)))
-            ≤ q * ((1 / 2) * vP ^ (1 / 2 : ℝ)) * ((2 * X) ^ (-(1 / 2 + 1) : ℝ) * X) := by
-              apply mul_le_mul_of_nonneg_left _ hA
-              exact mul_le_mul hpow hXlo (by positivity) (by positivity)
-          _ = _ := by ring
-      calc ENNReal.ofReal (C * ((n : ℝ) + 1) ^ (-(1 / 2) : ℝ))
-          ≤ ENNReal.ofReal (q * ((1 / 2) * vP ^ (1 / 2 : ℝ) * (2 * X) ^ (-(1 / 2 + 1) : ℝ) * X)) :=
-            ENNReal.ofReal_le_ofReal hreal
-        _ = ENNReal.ofReal q *
-              ENNReal.ofReal ((1 / 2) * vP ^ (1 / 2 : ℝ) * (2 * X) ^ (-(1 / 2 + 1) : ℝ) * X) :=
-            ENNReal.ofReal_mul hq0.le
-        _ ≤ ENNReal.ofReal q * paretoMeasure vP (1 / 2) (Set.Ioi x) := by
-            gcongr; exact pareto_tail vP x hvP
-        _ ≤ ENNReal.ofReal (1 - q) * Measure.dirac vD (Set.Ioi x) +
-              ENNReal.ofReal q * paretoMeasure vP (1 / 2) (Set.Ioi x) := le_add_self
-        _ = P (s n) := (hlawS (n + 1) (Set.Ioi x) measurableSet_Ioi).symm
-    have hns : ¬ Summable (fun n : ℕ => C * ((n : ℝ) + 1) ^ (-(1 / 2) : ℝ)) := by
-      intro hsm
-      have h1 : Summable (fun n : ℕ => ((n : ℝ) + 1) ^ (-(1 / 2) : ℝ)) := by
-        have := hsm.mul_left C⁻¹
-        simpa [← mul_assoc, inv_mul_cancel₀ hC0.ne'] using this
-      have h2 : Summable (fun n : ℕ => ((n : ℝ)) ^ (-(1 / 2) : ℝ)) := by
-        rw [← summable_nat_add_iff 1]; simpa using h1
-      have := Real.summable_nat_rpow.1 h2
-      norm_num at this
-    apply top_unique
-    calc (⊤ : ENNReal) = ∑' n : ℕ, ENNReal.ofReal (C * ((n : ℝ) + 1) ^ (-(1 / 2) : ℝ)) := by
-          symm
-          by_contra hne
-          apply hns
-          have := ENNReal.tsum_coe_ne_top_iff_summable.1 hne
-          have h3 := NNReal.summable_coe.2 this
-          refine h3.congr fun n => ?_
-          simp only [Real.coe_toNNReal _ (by positivity : (0 : ℝ) ≤ C * ((n : ℝ) + 1) ^ (-(1 / 2) : ℝ))]
-      _ ≤ ∑' n, P (s n) := ENNReal.tsum_le_tsum hlow
-  have hlim := measure_limsup_eq_one (fun n => ht_meas (n + 1)) hind_s hsum
-  apply le_antisymm prob_le_one
-  rw [← hlim]
-  apply measure_mono_ae
-  filter_upwards [hall] with ω hω hωl
-  rw [← Nat.cofinite_eq_atTop, cofinite.limsup_set_eq] at hωl
-  obtain ⟨n, hn⟩ := Set.Infinite.nonempty hωl
-  simp only [Set.mem_setOf_eq] at hn
-  refine ⟨n + 1, by omega, ?_⟩
-  have hmem : n + 1 ∈ Finset.Icc 1 (n + 1) := by simp
-  have hle := Finset.single_le_sum (f := fun j => V j ω) (fun j _ => hω j) hmem
-  simp only [hsdef, htdef, Set.mem_preimage, Set.mem_Ioi] at hn
-  push_cast at hn ⊢
-  linarith
+  let b := q * √vP / K
+  have hb : 0 < b := div_pos (mul_pos hq (Real.sqrt_pos.2 hvP)) (zero_lt_one.trans_le hK)
+  have hprob (n : ℕ) : P (A n) = ENNReal.ofReal (b / ((n : ℝ) + 1)) := by
+    have hPbound : vP ≤ a n ^ 2 := (show vP ≤ K by dsimp [K]; linarith).trans
+      ((hKa n).trans (hasq n))
+    have hDbound : vD ≤ a n ^ 2 := (show vD ≤ K by dsimp [K]; linarith).trans
+      ((hKa n).trans (hasq n))
+    have ha0 := zero_le_one.trans (ha n)
+    change P (V (n + 1) ⁻¹' Ioi (a n ^ 2)) = _
+    rw [← Measure.map_apply (hV (n + 1)) measurableSet_Ioi, hLaw, Measure.add_apply,
+      Measure.smul_apply, Measure.smul_apply, Measure.dirac_apply' _ measurableSet_Ioi,
+      paretoHalf_tail hvP hPbound, Real.sqrt_sq_eq_abs, abs_of_nonneg ha0]
+    have hd : vD ∉ Ioi (a n ^ 2) := not_lt_of_ge hDbound
+    simp only [indicator_of_notMem hd, smul_eq_mul, mul_zero, zero_add,
+      ← ENNReal.ofReal_mul hq.le]
+    congr 1
+    dsimp [a, b]
+    simp only [div_eq_mul_inv, mul_inv_rev]
+    ring
 
-end OMA.Proof_mo_401749
+  have hdiverge : (∑' n, P (A n)) = ⊤ := by
+    by_contra hfin
+    have hs := ENNReal.summable_toReal hfin
+    have hbdiv (n : ℕ) : 0 ≤ b / ((n : ℝ) + 1) := by positivity
+    simp only [hprob, ENNReal.toReal_ofReal (hbdiv _)] at hs
+    have hh := hs.mul_left b⁻¹
+    simp only [div_eq_mul_inv, ← mul_assoc, inv_mul_cancel₀ hb.ne', one_mul] at hh
+    apply Real.not_summable_natCast_inv
+    apply (summable_nat_add_iff (f := fun n : ℕ ↦ (n : ℝ)⁻¹) 1).1
+    simpa only [Nat.cast_add, Nat.cast_one] using hh
 
-open OMA.Proof_mo_401749 in
-theorem OMA.solution : type_of% @OMA.S_mo_401749.main := main_proof
+  let R : Set Ω := {ω | ∃ n : ℕ, 1 ≤ n ∧ u + c * n - ∑ j ∈ Finset.Icc 1 n, V j ω < 0}
+  have hR : MeasurableSet R := by
+    have hUnion : R = ⋃ n : ℕ,
+        {ω | 1 ≤ n ∧ u + c * n - ∑ j ∈ Finset.Icc 1 n, V j ω < 0} := by
+      ext ω
+      simp [R]
+    rw [hUnion]
+    refine MeasurableSet.iUnion fun n ↦ ?_
+    apply MeasurableSet.inter
+    · exact MeasurableSet.const _
+    · have hreserve : Measurable (fun ω : Ω ↦ u + c * n - ∑ j ∈ Finset.Icc 1 n, V j ω) :=
+        measurable_const.sub (Finset.measurable_fun_sum _ fun j _ ↦ hV j)
+      exact measurableSet_lt hreserve measurable_const
+  apply (mem_ae_iff_prob_eq_one hR).1
+  have hlim := (mem_ae_iff_prob_eq_one (MeasurableSet.measurableSet_limsup hA)).2
+    (measure_limsup_eq_one hA hAindep hdiverge)
+  filter_upwards [hlim, hnonneg] with ω hω hωnonneg
+  have hUnion : ω ∈ ⋃ n, A n := (limsup_le_iSup (f := atTop) (u := A)) hω
+  obtain ⟨n, hn⟩ := mem_iUnion.1 hUnion
+  change a n ^ 2 < V (n + 1) ω at hn
+  have hn1 : 1 ≤ n + 1 := Nat.succ_le_succ (Nat.zero_le n)
+  have hsum : V (n + 1) ω ≤ ∑ j ∈ Finset.Icc 1 (n + 1), V j ω :=
+    Finset.single_le_sum (fun j _ ↦ hωnonneg j) (Finset.mem_Icc.2 ⟨hn1, le_rfl⟩)
+  have hbound : u + c * (↑(n + 1 : ℕ) : ℝ) ≤ a n := by
+    have huc : u + c ≤ K := by dsimp [K]; linarith
+    rw [Nat.cast_add, Nat.cast_one]
+    calc
+      u + c * ((n : ℝ) + 1) ≤ u * ((n : ℝ) + 1) + c * ((n : ℝ) + 1) := by
+        exact add_le_add (le_mul_of_one_le_right hu (hnreal n)) le_rfl
+      _ = (u + c) * ((n : ℝ) + 1) := (add_mul ..).symm
+      _ ≤ a n := mul_le_mul_of_nonneg_right huc (by positivity)
+  exact ⟨n + 1, hn1, sub_neg.2 (hbound.trans_lt ((hasq n).trans_lt (hn.trans_le hsum)))⟩

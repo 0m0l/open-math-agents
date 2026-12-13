@@ -38,7 +38,7 @@ private theorem diag {J : Type*} [Fintype J] (e : OrthonormalBasis I ℝ V) (f :
       apply Finset.sum_congr rfl
       intro j _
       have hj := congrArg (fun v => c v (Q (f j))) (e.sum_repr' (f j))
-      simpa only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply, real_inner_comm (f j)] using hj
+      simpa [real_inner_comm (f j)] using hj
 
 theorem OMA.solution : type_of% @OMA.S_mo_310082.main := by
   intro V S _ _ _ _ _ _ _ I _ J _ e f c R h hc
@@ -61,11 +61,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_310082.main := by
     simp only [hp, h, map_smul, LinearMap.smul_apply]
     apply congrArg ((2 : ℝ) • ·)
     have he := congrArg (fun v => c v s) (e.sum_repr' (R ξ))
-    simpa only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply] using he
+    simpa using he
   · constructor
     · intro hu
       have hi : Function.Injective R := by
-        apply (LinearMap.ker_eq_bot).mp
+        apply LinearMap.ker_eq_bot.mp
         apply LinearMap.ker_eq_bot'.mpr
         intro x hx
         by_contra hn
@@ -74,7 +74,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_310082.main := by
     · intro hb ξ hn
       have hne : R ξ ≠ 0 := fun hh => hn (hb.1 (hh.trans R.map_zero.symm))
       let a : ℝ := -4 * ‖R ξ‖ ^ 2
-      have ha : a ≠ 0 := by dsimp [a]; positivity
+      have ha : a ≠ 0 := by simp [a, hne]
       let T := (2 : ℝ) • c (R ξ)
       have ht : T * T = a • 1 := sq ξ
-      exact ⟨⟨T, a⁻¹ • T, by rw [mul_smul_comm, ht, smul_smul, inv_mul_cancel₀ ha, one_smul], by rw [smul_mul_assoc, ht, smul_smul, inv_mul_cancel₀ ha, one_smul]⟩, rfl⟩
+      exact ⟨⟨T, a⁻¹ • T, by simp [mul_smul_comm, ht, ha], by simp [smul_mul_assoc, ht, ha]⟩, rfl⟩

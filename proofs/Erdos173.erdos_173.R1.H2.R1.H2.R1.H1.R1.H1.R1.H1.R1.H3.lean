@@ -401,6 +401,7 @@ lemma inner_fixed_zero (v : Lp E 2 μ)
 
 variable [TopologicalSpace G] [DiscreteTopology G]
 
+
 end EuclideanFiveColor.Amenable.Koopman
 
 end
@@ -494,6 +495,12 @@ theorem countable_F : Countable F := by
   exact Subtype.ext (Complex.ofReal_injective (congrArg Subtype.val h))
 
 end Carrier
+
+private def fieldOf (x : ℝ) : IntermediateField ℚ ℂ :=
+  (algebraicClosure (IntermediateField.adjoin ℚ {(x : ℂ)}) ℂ).restrictScalars ℚ
+
+private def realFieldOf (x : ℝ) : IntermediateField ℚ ℝ :=
+  (algebraicClosure (IntermediateField.adjoin ℚ {x}) ℝ).restrictScalars ℚ
 
 end ParishFactor.PlaneFiveColor.Spectral
 end
@@ -3187,6 +3194,8 @@ open scoped BigOperators ComplexConjugate
 namespace EuclideanFiveColor.SmallArc
 noncomputable section
 
+private def phaseSum (z : ℂ) (N : ℕ) : ℂ := ∑ n ∈ Finset.range N, z ^ n
+
 variable {X : Type*} [MeasurableSpace X] (μ : Measure X) [IsProbabilityMeasure μ]
   (z : X → ℂ) (hz : Measurable z) (hu : ∀ x, ‖z x‖ = 1)
 
@@ -3243,6 +3252,9 @@ private def phases {m : ℕ} (z : Fin m → Circle) : Multiset ℂ :=
 
 private def elem {m : ℕ} (z : Fin m → Circle) (n : ℕ) : ℂ := (phases z).esymm n
 
+private def encoding {m : ℕ} (z : Fin m → Circle) : Fin m → ℂ :=
+  fun i => elem z (i.val + 1)
+
 private def phasePolynomial {m : ℕ} (z : Fin m → Circle) : ℂ[X] :=
   ∏ i : Fin m, (X - C (z i : ℂ))
 
@@ -3260,6 +3272,15 @@ private def phasePolynomial {m : ℕ} (z : Fin m → Circle) : ℂ[X] :=
 
 open scoped BigOperators
 
+private def fromPowers (p : ℕ → ℂ) (n : ℕ) : ℂ :=
+  match n with
+  | 0 => 1
+  | k + 1 => (k + 1 : ℂ)⁻¹ * (-1) ^ (k + 2) *
+      ∑ i : Fin (k + 1), (-1) ^ (i : ℕ) * fromPowers p i * p (k + 1 - i)
+termination_by n
+decreasing_by
+  exact i.isLt
+
 end
 
 section
@@ -3267,6 +3288,9 @@ open MeasureTheory ProbabilityTheory
 open scoped BigOperators ENNReal
 
 variable {Y G : Type*} [MeasurableSpace Y] [MeasurableSpace G]
+
+private def kernelEncoding (β : Kernel Y G) (χ : G → ℂ) (m : ℕ) (y : Y) : Fin m → ℂ :=
+  fun i => fromPowers (fun n => (m : ℂ) * ∫ d, χ d ^ n ∂β y) (i.val + 1)
 
 end
 
@@ -3301,7 +3325,15 @@ variable {ι κ V : Type*} [Fintype ι] [Fintype κ]
 local instance : DecidableEq ι := Classical.decEq ι
 local instance : DecidableEq κ := Classical.decEq κ
 
+private def repeatedPairs (s : Finset ι) (f : ι → κ) : Finset (ι × ι) := by
+  classical
+  exact (s ×ˢ s).filter (fun p => p.1 ≠ p.2 ∧ f p.1 = f p.2)
+
 variable [PseudoMetricSpace V]
+
+private def closePairs (v : ι → V) (r : ℝ) : Finset (ι × ι) := by
+  classical
+  exact Finset.univ.filter (fun p => p.1 ≠ p.2 ∧ dist (v p.1) (v p.2) ≤ r)
 
 end
 
@@ -3329,6 +3361,10 @@ open MeasureTheory
 open scoped BigOperators
 namespace EuclideanFiveColor.AverageErrors
 variable {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι] [Nonempty ι]
+
+private def goodFraction (e : ι → Ω → ℝ) (t : ℝ) (x : Ω) : ℝ := by
+  classical
+  exact ((Finset.univ.filter (fun i => e i x < t)).card : ℝ) / Fintype.card ι
 
 end EuclideanFiveColor.AverageErrors
 
@@ -3562,6 +3598,11 @@ open scoped BigOperators
 local instance : MeasurableSpace Circle := borel Circle
 local instance : BorelSpace Circle := ⟨rfl⟩
 
+private abbrev MomentTest (M N : ℕ) := Fin N × {p : Fin M × Fin M // p.1 ≠ p.2}
+
+private def momentArgument {M N : ℕ} (z : MomentTest M N) : E :=
+  (z.1.val + 1) * ((z.2.val.1.val : E) - z.2.val.2.val)
+
 end
 
 open MeasureTheory ProbabilityTheory EuclideanFiveColor
@@ -3572,6 +3613,25 @@ local instance : BorelSpace Circle := ⟨rfl⟩
 variable {X Y W : Type*} [MeasurableSpace X] [StandardBorelSpace X] [Nonempty X]
   [MeasurableSpace Y] [StandardBorelSpace Y] [Nonempty Y]
   [MeasurableSpace W] [StandardBorelSpace W] [Nonempty W]
+
+private def FiniteEncodingApproximationAt (μ : Measure X) [IsProbabilityMeasure μ] (p : X → Y) (q : Y → W)
+    (b : X → D) (m : ℕ) (γ : ℝ) : Prop :=
+  ∃ (r : ℕ) (B C : ℝ) (H : Fin r → Y → Fin m → ℂ),
+    0 ≤ B ∧ 0 ≤ C ∧ (∀ y, ∑ i, ‖H i y‖ ≤ C) ∧
+    ∀ k : K, ∃ coeff : W → Fin r → ℂ,
+      (∀ w, ‖coeff w‖ ≤ B) ∧
+      Integrable (fun x => dist
+        (PhaseEncoding.kernelEncoding (condDistrib b p μ)
+          (fun d => (eval (kCoeff k) d : ℂ)) m (p x))
+        (∑ i, coeff (q (p x)) i • H i (p x)) ^ 2) μ ∧
+      (∫ x, dist
+        (PhaseEncoding.kernelEncoding (condDistrib b p μ)
+          (fun d => (eval (kCoeff k) d : ℂ)) m (p x))
+        (∑ i, coeff (q (p x)) i • H i (p x)) ^ 2 ∂μ) < γ^2
+
+private def FiniteEncodingApproximation (μ : Measure X) [IsProbabilityMeasure μ]
+    (p : X → Y) (q : Y → W) (b : X → D) (m : ℕ) : Prop :=
+  ∀ γ : ℝ, 0 < γ → FiniteEncodingApproximationAt μ p q b m γ
 
 end PlaneFiveColor.Spectral
 
@@ -4395,6 +4455,10 @@ section
 variable {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
   [StandardBorelSpace X] [Nonempty X]
 variable (μ : Measure X) [IsProbabilityMeasure μ] (q : X → Y) (hq : Measurable q)
+
+private def projectCLM : Lp ℂ 2 μ →L[ℝ] Lp ℂ 2 μ :=
+  (lpMeas ℂ ℝ (MeasurableSpace.comap q ‹MeasurableSpace Y›) 2 μ).subtypeL.comp
+    (condExpL2 ℂ ℝ hq.comap_le)
 
 lemma norm_project_l2 (f : Func X) :
     ‖l2 μ (project μ q hq f)‖ = ‖l2 (μ.map q) (conditional μ q f)‖ := by
@@ -6526,6 +6590,8 @@ private def asN : realSlice N →+* N where
 variable (hi : Complex.I ∈ N)
 private def iN : N := ⟨Complex.I, hi⟩
 @[simp] lemma coe_iN : ((iN N hi : N) : ℂ) = Complex.I := rfl
+private def realCayley (a : realSlice N) : N :=
+  (1+iN N hi*asN N a)/(1-iN N hi*asN N a)
 variable [FiniteDimensional ℚ N]
 private def realLine (a b : realSlice N) (t : ℚ) : realSlice N :=
   a+algebraMap ℚ (realSlice N) t*(b-a)
@@ -6541,6 +6607,9 @@ open Module
 namespace EuclideanFiveColor.GeneralPosition
 variable {V : Type*} [AddCommGroup V] [Module ℚ V] [FiniteDimensional ℚ V]
 
+private def General (s : Finset V) : Prop :=
+  ∀ t ⊆ s, t.card ≤ finrank ℚ V → LinearIndepOn ℚ id (t : Set V)
+
 end EuclideanFiveColor.GeneralPosition
 end
 
@@ -6549,6 +6618,10 @@ open Module
 open scoped ComplexConjugate
 namespace EuclideanFiveColor.AlgebraicCayley
 
+private def generatingSet (s : Finset ℂ) : Finset ℂ :=
+  {Complex.I} ∪ s.image (fun z => (z.re : ℂ)) ∪ s.image (fun z => (z.im : ℂ))
+private def generatedField (s : Finset ℂ) : IntermediateField ℚ ℂ :=
+  IntermediateField.adjoin ℚ (generatingSet s : Set ℂ)
 end EuclideanFiveColor.AlgebraicCayley
 end
 

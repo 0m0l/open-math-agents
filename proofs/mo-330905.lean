@@ -1,318 +1,315 @@
 import OMAStatements.S_mo_330905
-import Mathlib
 
 /-!
-# MathOverflow 330905 (Ehud Meir's double contour integral is rational in `x`)
+# Rational evaluation of Meir's double contour integral
 
-We apply the residue theorem twice, as suggested in the question itself, but in a form that
-only needs Mathlib's circle-integral lemmas: for fixed `b` on the circle the integrand is
-written (`pfA`) as an explicit partial-fraction sum of terms `k * (z - p)⁻¹`,
-`k * ((z - p) ^ 2)⁻¹` (poles `x, b x, x / b` inside the circle) and `k * (1 - z t)⁻¹`,
-`k * ((1 - z t) ^ 2)⁻¹` (poles outside). Each such term integrates to `2πi k`, `0`, `0`, `0`.
-The inner integral is `2πi · Fb b x` with `Fb` rational; the same decomposition in `b`
-(`pfB`, poles `x, x², -x` inside) gives
-`(2πi)² (x¹⁰ - x⁸ - x⁷ + 2x⁶ + 2x⁵ + 2x⁴ - x³ - x² + 1) / ((1-x)⁶ (1+x)⁶ (x²+1)² (x²+x+1)³)`.
-The partial fractions were found with a computer algebra system and are checked here by
-`field_simp; ring`. The question has no answers on MathOverflow.
+Source: https://mathoverflow.net/questions/330905
+Credit: @saphitv
+
+At each integration, write the integrand on the circle as
+`G(z) - G(1/z)/z` with `G` holomorphic on a disk containing both the
+circle and its reciprocal. The first term integrates to zero. Inversion
+and Cauchy's formula evaluate the second at zero. The polynomial
+identities below certify the two decompositions, including at x = 0.
 -/
 
-namespace OMA.MO330905
+namespace OMA.S_mo_330905
 
-open Complex Metric
+open Complex Real Metric Set
+private noncomputable abbrev radius : ℝ := 99 / 100
+private noncomputable abbrev twoPiI : ℂ := 2 * (Real.pi : ℂ) * Complex.I
 
-lemma sub_ne_of_norm_lt {u v : ℂ} (h : ‖v‖ < ‖u‖) : u - v ≠ 0 := by
-  intro h'; rw [sub_eq_zero] at h'; rw [h'] at h; exact lt_irrefl _ h
+private theorem weighted (R : ℝ) (hR : R ≠ 0) (G : ℂ → ℂ) :
+    (∮ z in C(0,R), z⁻¹ * G z) =
+      ∫ θ : ℝ in 0..2*Real.pi, I * G (circleMap 0 R θ) := by
+  unfold circleIntegral
+  apply intervalIntegral.integral_congr
+  intro θ _
+  have h : circleMap 0 R θ ≠ 0 := circleMap_ne_center hR
+  dsimp only
+  rw [deriv_circleMap, smul_eq_mul]
+  field_simp
 
-lemma ci_add {f g : ℂ → ℂ} (hf : CircleIntegrable f 0 (99 / 100 : ℝ))
-    (hg : CircleIntegrable g 0 (99 / 100 : ℝ)) :
-    CircleIntegrable (fun z => f z + g z) 0 (99 / 100 : ℝ) := hf.add hg
+private theorem invert_weight (G : ℂ → ℂ) :
+    (∮ z in C(0,radius), z⁻¹ * G z⁻¹) = ∮ z in C(0,radius⁻¹), z⁻¹ * G z := by
+  rw [weighted radius (by norm_num [radius]) (fun z => G z⁻¹), weighted radius⁻¹ (by norm_num [radius]) G]
+  simp only [circleMap_zero_inv]
+  let f := fun θ => I * G (circleMap 0 radius⁻¹ θ)
+  change (∫ θ : ℝ in 0..2*Real.pi, f (-θ)) = ∫ θ : ℝ in 0..2*Real.pi, f θ
+  rw [intervalIntegral.integral_comp_neg f]
+  have hp : Function.Periodic f (2*Real.pi) :=
+    fun θ => congrArg (fun w => I * G w) (periodic_circleMap 0 radius⁻¹ θ)
+  simpa using hp.intervalIntegral_add_eq (-(2*Real.pi)) 0
 
-lemma ci_in1 (k p : ℂ) (hp : ‖p‖ < 99 / 100) :
-    CircleIntegrable (fun z => k * (z - p)⁻¹) 0 (99 / 100 : ℝ) := by
-  refine ContinuousOn.circleIntegrable (by norm_num) ?_
-  refine continuousOn_const.mul ((continuousOn_id.sub continuousOn_const).inv₀ ?_)
-  intro z hz
-  rw [mem_sphere_zero_iff_norm] at hz
-  exact sub_ne_of_norm_lt (by simp only [id]; rw [hz]; exact hp)
-
-lemma ci_in2 (k p : ℂ) (hp : ‖p‖ < 99 / 100) :
-    CircleIntegrable (fun z => k * ((z - p) ^ 2)⁻¹) 0 (99 / 100 : ℝ) := by
-  refine ContinuousOn.circleIntegrable (by norm_num) ?_
-  refine continuousOn_const.mul (((continuousOn_id.sub continuousOn_const).pow 2).inv₀ ?_)
-  intro z hz
-  rw [mem_sphere_zero_iff_norm] at hz
-  exact pow_ne_zero _ (sub_ne_of_norm_lt (by simp only [id]; rw [hz]; exact hp))
-
-lemma one_sub_ne {z t : ℂ} (hz : ‖z‖ ≤ 99 / 100) (ht : ‖t‖ < 1) : 1 - z * t ≠ 0 := by
-  refine sub_ne_of_norm_lt ?_
-  rw [norm_mul, norm_one]
-  calc ‖z‖ * ‖t‖ ≤ 99 / 100 * 1 := mul_le_mul hz ht.le (norm_nonneg _) (by norm_num)
-    _ < 1 := by norm_num
-
-lemma ci_out1 (k t : ℂ) (ht : ‖t‖ < 1) :
-    CircleIntegrable (fun z => k * (1 - z * t)⁻¹) 0 (99 / 100 : ℝ) := by
-  refine ContinuousOn.circleIntegrable (by norm_num) ?_
-  refine continuousOn_const.mul ((continuousOn_const.sub (continuousOn_id.mul continuousOn_const)).inv₀ ?_)
-  intro z hz
-  rw [mem_sphere_zero_iff_norm] at hz
-  exact one_sub_ne hz.le ht
-
-lemma ci_out2 (k t : ℂ) (ht : ‖t‖ < 1) :
-    CircleIntegrable (fun z => k * ((1 - z * t) ^ 2)⁻¹) 0 (99 / 100 : ℝ) := by
-  refine ContinuousOn.circleIntegrable (by norm_num) ?_
-  refine continuousOn_const.mul
-    (((continuousOn_const.sub (continuousOn_id.mul continuousOn_const)).pow 2).inv₀ ?_)
-  intro z hz
-  rw [mem_sphere_zero_iff_norm] at hz
-  exact pow_ne_zero _ (one_sub_ne hz.le ht)
-
-lemma int_in1 (k p : ℂ) (hp : ‖p‖ < 99 / 100) :
-    (∮ z in C(0, (99 / 100 : ℝ)), k * (z - p)⁻¹) = k * (2 * (Real.pi : ℂ) * I) := by
-  rw [circleIntegral.integral_const_mul, circleIntegral.integral_sub_inv_of_mem_ball]
-  simpa using hp
-
-lemma int_in2 (k p : ℂ) :
-    (∮ z in C(0, (99 / 100 : ℝ)), k * ((z - p) ^ 2)⁻¹) = 0 := by
-  rw [circleIntegral.integral_const_mul]
-  have h := circleIntegral.integral_sub_zpow_of_ne (n := -2) (by norm_num) 0 p (99 / 100 : ℝ)
-  have e : (fun z : ℂ => ((z - p) ^ 2)⁻¹) = fun z => (z - p) ^ (-2 : ℤ) := by
-    funext z; rw [zpow_neg, zpow_ofNat]
-  rw [e, h, mul_zero]
-
-lemma int_out_gen (k t : ℂ) (n : ℕ) (ht : ‖t‖ < 1) :
-    (∮ z in C(0, (99 / 100 : ℝ)), k * ((1 - z * t) ^ n)⁻¹) = 0 := by
-  refine Complex.circleIntegral_eq_zero_of_differentiable_on_off_countable (by norm_num)
-    Set.countable_empty ?_ ?_
-  · refine continuousOn_const.mul
-      (((continuousOn_const.sub (continuousOn_id.mul continuousOn_const)).pow n).inv₀ ?_)
+/-- A disk-holomorphic function and its inverted copy give an explicit contour integral. -/
+private theorem split_integral {F G : ℂ → ℂ}
+    (hG : ∀ z : ℂ, ‖z‖ ≤ 2 → DifferentiableAt ℂ G z)
+    (hF : ∀ z : ℂ, ‖z‖ = radius → F z = G z - z⁻¹ * G z⁻¹) :
+    (∮ z in C(0,radius), F z) = -twoPiI * G 0 := by
+  have hs (t : ℝ) (ht : t ≤ 2) : DifferentiableOn ℂ G (closedBall 0 t) := by
     intro z hz
-    rw [mem_closedBall_zero_iff] at hz
-    exact pow_ne_zero _ (one_sub_ne hz ht)
-  · intro z hz
-    have hz' : ‖z‖ ≤ 99 / 100 := by
-      have := hz.1; rw [mem_ball_zero_iff] at this; exact this.le
-    refine (differentiableAt_const _).mul (DifferentiableAt.inv ?_ (pow_ne_zero _ (one_sub_ne hz' ht)))
-    exact ((differentiableAt_const _).sub (differentiableAt_id.mul (differentiableAt_const _))).pow n
-
-lemma int_out1 (k t : ℂ) (ht : ‖t‖ < 1) :
-    (∮ z in C(0, (99 / 100 : ℝ)), k * (1 - z * t)⁻¹) = 0 := by
-  simpa using int_out_gen k t 1 ht
-
-lemma int_out2 (k t : ℂ) (ht : ‖t‖ < 1) :
-    (∮ z in C(0, (99 / 100 : ℝ)), k * ((1 - z * t) ^ 2)⁻¹) = 0 :=
-  int_out_gen k t 2 ht
-
-lemma integrand_eq (a b x : ℂ) (ha : a ≠ 0) (hb : b ≠ 0) (h1 : 1 - a * b * x ≠ 0)
-    (h2 : b - a * x ≠ 0) (h3 : a - b * x ≠ 0) (h4 : a * b - x ≠ 0) (h5 : 1 - a * x ≠ 0)
-    (h6 : a - x ≠ 0) (h7 : 1 - b * x ≠ 0) (h8 : b - x ≠ 0) :
-    OMA.S_mo_330905.integrand a b x = a ^ 3 * (1 - a) * b ^ 3 * (1 - b) /
-      ((1 - a * b * x) * (b - a * x) * (a - b * x) * (a * b - x) * (1 - a * x) ^ 2 *
-        (a - x) ^ 2 * (1 - b * x) ^ 2 * (b - x) ^ 2) := by
-  have e1 : 1 - a * b⁻¹ * x = (b - a * x) / b := by field_simp
-  have e2 : 1 - a⁻¹ * b * x = (a - b * x) / a := by field_simp
-  have e3 : 1 - a⁻¹ * b⁻¹ * x = (a * b - x) / (a * b) := by field_simp
-  have e4 : 1 - a⁻¹ * x = (a - x) / a := by field_simp
-  have e5 : 1 - b⁻¹ * x = (b - x) / b := by field_simp
-  have e6 : a⁻¹ - 1 = (1 - a) / a := by field_simp
-  have e7 : b⁻¹ - 1 = (1 - b) / b := by field_simp
-  rw [OMA.S_mo_330905.integrand, e1, e2, e3, e4, e5, e6, e7]
-  field_simp
-
-noncomputable def Fb (b x : ℂ) : ℂ :=
-  ((1 - b) * (b)^3 * (b^2*x^3 + b*x^6 + b*x^4 + 2*b*x^3 + b*x^2 + b + x^3) / ((1 - x) * (1 + x)^3 * (b + x) * (1 + b * x) * (b - x)^2 * (1 - b * x)^2 * (b - x ^ 2)^2 * (1 - b * x ^ 2)^2))
-
-noncomputable def Rx (x : ℂ) : ℂ :=
-  ((x^10 - x^8 - x^7 + 2*x^6 + 2*x^5 + 2*x^4 - x^3 - x^2 + 1) / ((1 - x)^6 * (1 + x)^6 * (x ^ 2 + 1)^2 * (x ^ 2 + x + 1)^3))
-
-lemma pfA (z b x : ℂ) (hz0 : z ≠ 0) (hb0 : b ≠ 0) (f1 : b - x ≠ 0) (f2 : b - x ^ 2 ≠ 0) (f3 : 1 - b ≠ 0) (f4 : 1 - x ≠ 0) (f5 : 1 + x ≠ 0) (f6 : 1 - b * x ≠ 0) (f7 : 1 + b * x ≠ 0) (f8 : 1 - b * x ^ 2 ≠ 0) (f9 : 1 + b ≠ 0) (f10 : b + x ≠ 0)
-    (g1 : 1 - z * b * x ≠ 0) (g2 : b - z * x ≠ 0) (g3 : z - b * x ≠ 0) (g4 : z * b - x ≠ 0) (g5 : 1 - z * x ≠ 0) (g6 : z - x ≠ 0) (g7 : z - x / b ≠ 0) (g8 : 1 - z * (x / b) ≠ 0) (g9 : 1 - z * (b * x) ≠ 0) :
-    z ^ 3 * (1 - z) * b ^ 3 * (1 - b) / ((1 - z * b * x) * (b - z * x) * (z - b * x) * (z * b - x) * (1 - z * x) ^ 2 * (z - x) ^ 2 * (1 - b * x) ^ 2 * (b - x) ^ 2) =
-      ((b)^3 * (b^2*x^2 + b*x^5 - b*x - 2*b + x^2) / ((1 - b) * (1 - x) * (1 + x)^3 * (b - x)^2 * (1 - b * x)^2 * (b - x ^ 2)^2 * (1 - b * x ^ 2)^2)) * (z - (x))⁻¹ + (-((x) * (b)^3) / ((1 - b) * (1 - x) * (1 + x)^2 * (b - x)^2 * (1 - b * x)^2 * (b - x ^ 2) * (1 - b * x ^ 2))) * ((z - (x)) ^ 2)⁻¹ + (-((b)^5) / ((1 - x) * (1 + b) * (1 + x) * (1 - b)^2 * (1 + b * x) * (b - x)^2 * (1 - b * x)^2 * (1 - b * x ^ 2)^2)) * (z - (b*x))⁻¹ + ((b)^4 / ((1 - x) * (1 + b) * (1 + x) * (1 - b)^2 * (b + x) * (b - x)^2 * (1 - b * x)^2 * (b - x ^ 2)^2)) * (z - (x/b))⁻¹ + (-((b)^3 * (-b^2*x^3 + 2*b*x^5 + b*x^4 - b - x^3)) / ((1 - b) * (1 - x) * (1 + x)^3 * (b - x)^2 * (1 - b * x)^2 * (b - x ^ 2)^2 * (1 - b * x ^ 2)^2)) * (1 - z * (x))⁻¹ + ((b)^3 / ((1 - b) * (1 - x) * (1 + x)^2 * (b - x)^2 * (1 - b * x)^2 * (b - x ^ 2) * (1 - b * x ^ 2))) * ((1 - z * (x)) ^ 2)⁻¹ + ((b)^5 / ((1 - x) * (1 + b) * (1 + x) * (1 - b)^2 * (1 + b * x) * (b - x)^2 * (1 - b * x)^2 * (1 - b * x ^ 2)^2)) * (1 - z * (b*x))⁻¹ + (-((b)^4) / ((1 - x) * (1 + b) * (1 + x) * (1 - b)^2 * (b + x) * (b - x)^2 * (1 - b * x)^2 * (b - x ^ 2)^2)) * (1 - z * (x/b))⁻¹ := by
-  field_simp
-  ring
-
-lemma sumA (b x : ℂ) (hb0 : b ≠ 0) (f1 : b - x ≠ 0) (f2 : b - x ^ 2 ≠ 0) (f3 : 1 - b ≠ 0) (f4 : 1 - x ≠ 0) (f5 : 1 + x ≠ 0) (f6 : 1 - b * x ≠ 0) (f7 : 1 + b * x ≠ 0) (f8 : 1 - b * x ^ 2 ≠ 0) (f9 : 1 + b ≠ 0) (f10 : b + x ≠ 0) :
-    ((b)^3 * (b^2*x^2 + b*x^5 - b*x - 2*b + x^2) / ((1 - b) * (1 - x) * (1 + x)^3 * (b - x)^2 * (1 - b * x)^2 * (b - x ^ 2)^2 * (1 - b * x ^ 2)^2)) * (2 * (Real.pi : ℂ) * I) + (-((b)^5) / ((1 - x) * (1 + b) * (1 + x) * (1 - b)^2 * (1 + b * x) * (b - x)^2 * (1 - b * x)^2 * (1 - b * x ^ 2)^2)) * (2 * (Real.pi : ℂ) * I) + ((b)^4 / ((1 - x) * (1 + b) * (1 + x) * (1 - b)^2 * (b + x) * (b - x)^2 * (1 - b * x)^2 * (b - x ^ 2)^2)) * (2 * (Real.pi : ℂ) * I) =
-      2 * (Real.pi : ℂ) * I * Fb b x := by
-  unfold Fb
-  field_simp
-  ring
-
-
-set_option maxRecDepth 100000 in
-lemma pfB (z x : ℂ) (hz0 : z ≠ 0) (f1 : z - x ≠ 0) (f2 : z - x ^ 2 ≠ 0) (f3 : 1 - z ≠ 0) (f4 : 1 - x ≠ 0) (f5 : 1 + x ≠ 0) (f6 : 1 - z * x ≠ 0) (f7 : 1 + z * x ≠ 0) (f8 : 1 - z * x ^ 2 ≠ 0) (f9 : 1 + z ≠ 0) (f10 : z + x ≠ 0) (e1 : x ^ 2 + 1 ≠ 0) (e2 : x ^ 2 + x + 1 ≠ 0)
-    (h1 : z - x ≠ 0) (h2 : z - x ^ 2 ≠ 0) (h3 : z - -x ≠ 0) (h4 : 1 - z * -x ≠ 0) :
-    Fb z x = ((x^12 - 5*x^11 - 9*x^10 - 22*x^9 - 33*x^8 - 53*x^7 - 48*x^6 - 47*x^5 - 23*x^4 - 14*x^3 - 3*x^2 - 3*x + 3) / (4 * (1 + x)^6 * (1 - x)^7 * (x ^ 2 + 1)^2 * (x ^ 2 + x + 1)^3)) * (z - (x))⁻¹ + ((x) * (x^6 + 2*x^4 + 2*x^3 + 2*x^2 + 1) / (2 * (1 + x)^5 * (1 - x)^6 * (x ^ 2 + 1) * (x ^ 2 + x + 1)^2)) * ((z - (x)) ^ 2)⁻¹ + ((x)^3 * (3*x^6 + 3*x^5 + 6*x^4 + 5*x^3 + 7*x^2 + 4*x + 4) / ((1 + x)^5 * (1 - x)^7 * (x ^ 2 + 1)^2 * (x ^ 2 + x + 1)^3)) * (z - (x^2))⁻¹ + ((x)^5 / ((1 + x)^4 * (1 - x)^6 * (x ^ 2 + 1) * (x ^ 2 + x + 1)^2)) * ((z - (x^2)) ^ 2)⁻¹ + (1 / (4 * (1 - x)^2 * (1 + x)^5 * (x ^ 2 + 1)^2)) * (z - (-x))⁻¹ + (-((3*x^12 - 3*x^11 - 3*x^10 - 14*x^9 - 23*x^8 - 47*x^7 - 48*x^6 - 53*x^5 - 33*x^4 - 22*x^3 - 9*x^2 - 5*x + 1)) / (4 * (1 + x)^6 * (1 - x)^7 * (x ^ 2 + 1)^2 * (x ^ 2 + x + 1)^3)) * (1 - z * (x))⁻¹ + (-((x^6 + 2*x^4 + 2*x^3 + 2*x^2 + 1)) / (2 * (1 + x)^5 * (1 - x)^6 * (x ^ 2 + 1) * (x ^ 2 + x + 1)^2)) * ((1 - z * (x)) ^ 2)⁻¹ + ((-1) / (4 * (1 - x)^2 * (1 + x)^5 * (x ^ 2 + 1)^2)) * (1 - z * (-x))⁻¹ + (-((x)^3 * (4*x^6 + 4*x^5 + 7*x^4 + 5*x^3 + 6*x^2 + 3*x + 3)) / ((1 + x)^5 * (1 - x)^7 * (x ^ 2 + 1)^2 * (x ^ 2 + x + 1)^3)) * (1 - z * (x^2))⁻¹ + (-((x)^3) / ((1 + x)^4 * (1 - x)^6 * (x ^ 2 + 1) * (x ^ 2 + x + 1)^2)) * ((1 - z * (x^2)) ^ 2)⁻¹ := by
-  unfold Fb
-  rw [show z - -x = z + x by ring, show 1 - z * -x = 1 + z * x by ring]
-  have e3 : x * (x + 1) + 1 ≠ 0 := by rw [show x * (x + 1) + 1 = x ^ 2 + x + 1 by ring]; exact e2
-  field_simp
-  ring
-
-lemma sumB (x : ℂ) (f4 : 1 - x ≠ 0) (f5 : 1 + x ≠ 0) (e1 : x ^ 2 + 1 ≠ 0) (e2 : x ^ 2 + x + 1 ≠ 0) :
-    ((x^12 - 5*x^11 - 9*x^10 - 22*x^9 - 33*x^8 - 53*x^7 - 48*x^6 - 47*x^5 - 23*x^4 - 14*x^3 - 3*x^2 - 3*x + 3) / (4 * (1 + x)^6 * (1 - x)^7 * (x ^ 2 + 1)^2 * (x ^ 2 + x + 1)^3)) * (2 * (Real.pi : ℂ) * I) + ((x)^3 * (3*x^6 + 3*x^5 + 6*x^4 + 5*x^3 + 7*x^2 + 4*x + 4) / ((1 + x)^5 * (1 - x)^7 * (x ^ 2 + 1)^2 * (x ^ 2 + x + 1)^3)) * (2 * (Real.pi : ℂ) * I) + (1 / (4 * (1 - x)^2 * (1 + x)^5 * (x ^ 2 + 1)^2)) * (2 * (Real.pi : ℂ) * I) =
-      2 * (Real.pi : ℂ) * I * Rx x := by
-  unfold Rx
-  have e3 : x * (x + 1) + 1 ≠ 0 := by rw [show x * (x + 1) + 1 = x ^ 2 + x + 1 by ring]; exact e2
-  field_simp
-  ring
-
-lemma add_ne_of_norm_lt {u v : ℂ} (h : ‖v‖ < ‖u‖) : u + v ≠ 0 := by
-  have := sub_ne_of_norm_lt (u := u) (v := -v) (by rwa [norm_neg])
-  rwa [sub_neg_eq_add] at this
-
-lemma stageA (b x : ℂ) (hb : ‖b‖ = 99 / 100) (hx : ‖x‖ < 1 / 10) :
-    (∮ z in C(0, (99 / 100 : ℝ)), OMA.S_mo_330905.integrand z b x) = 2 * (Real.pi : ℂ) * I * Fb b x := by
-  have hxn := norm_nonneg x
-  have hb0 : b ≠ 0 := by intro h; rw [h, norm_zero] at hb; norm_num at hb
-  have nxb : ‖x / b‖ < 1 / 9 := by rw [norm_div, hb, div_lt_iff₀ (by norm_num)]; linarith
-  have f1 : b - x ≠ 0 := sub_ne_of_norm_lt (by rw [hb]; linarith)
-  have f2 : b - x ^ 2 ≠ 0 := sub_ne_of_norm_lt (by rw [hb, norm_pow]; nlinarith)
-  have f3 : 1 - b ≠ 0 := sub_ne_of_norm_lt (by rw [hb, norm_one]; norm_num)
-  have f4 : 1 - x ≠ 0 := sub_ne_of_norm_lt (by rw [norm_one]; linarith)
-  have f5 : 1 + x ≠ 0 := add_ne_of_norm_lt (by rw [norm_one]; linarith)
-  have f6 : 1 - b * x ≠ 0 := sub_ne_of_norm_lt (by rw [norm_one, norm_mul, hb]; nlinarith)
-  have f7 : 1 + b * x ≠ 0 := add_ne_of_norm_lt (by rw [norm_one, norm_mul, hb]; nlinarith)
-  have f8 : 1 - b * x ^ 2 ≠ 0 := sub_ne_of_norm_lt (by rw [norm_one, norm_mul, norm_pow, hb]; nlinarith)
-  have f9 : 1 + b ≠ 0 := add_ne_of_norm_lt (by rw [norm_one, hb]; norm_num)
-  have f10 : b + x ≠ 0 := add_ne_of_norm_lt (by rw [hb]; linarith)
-  have px : ‖x‖ < 99 / 100 := by linarith
-  have tx : ‖x‖ < 1 := by linarith
-  have pbx : ‖b * x‖ < 99 / 100 := by simp only [norm_mul, norm_pow, norm_neg, norm_one, hb]; nlinarith [norm_nonneg x, nxb, hx]
-  have tbx : ‖b * x‖ < 1 := by simp only [norm_mul, norm_pow, norm_neg, norm_one, hb]; nlinarith [norm_nonneg x, nxb, hx]
-  have pxb : ‖x / b‖ < 99 / 100 := by linarith
-  have txb : ‖x / b‖ < 1 := by linarith
-  have key : Set.EqOn (fun z => OMA.S_mo_330905.integrand z b x)
-      (fun z : ℂ => ((b)^3 * (b^2*x^2 + b*x^5 - b*x - 2*b + x^2) / ((1 - b) * (1 - x) * (1 + x)^3 * (b - x)^2 * (1 - b * x)^2 * (b - x ^ 2)^2 * (1 - b * x ^ 2)^2)) * (z - (x))⁻¹ + (-((x) * (b)^3) / ((1 - b) * (1 - x) * (1 + x)^2 * (b - x)^2 * (1 - b * x)^2 * (b - x ^ 2) * (1 - b * x ^ 2))) * ((z - (x)) ^ 2)⁻¹ + (-((b)^5) / ((1 - x) * (1 + b) * (1 + x) * (1 - b)^2 * (1 + b * x) * (b - x)^2 * (1 - b * x)^2 * (1 - b * x ^ 2)^2)) * (z - (b*x))⁻¹ + ((b)^4 / ((1 - x) * (1 + b) * (1 + x) * (1 - b)^2 * (b + x) * (b - x)^2 * (1 - b * x)^2 * (b - x ^ 2)^2)) * (z - (x/b))⁻¹ + (-((b)^3 * (-b^2*x^3 + 2*b*x^5 + b*x^4 - b - x^3)) / ((1 - b) * (1 - x) * (1 + x)^3 * (b - x)^2 * (1 - b * x)^2 * (b - x ^ 2)^2 * (1 - b * x ^ 2)^2)) * (1 - z * (x))⁻¹ + ((b)^3 / ((1 - b) * (1 - x) * (1 + x)^2 * (b - x)^2 * (1 - b * x)^2 * (b - x ^ 2) * (1 - b * x ^ 2))) * ((1 - z * (x)) ^ 2)⁻¹ + ((b)^5 / ((1 - x) * (1 + b) * (1 + x) * (1 - b)^2 * (1 + b * x) * (b - x)^2 * (1 - b * x)^2 * (1 - b * x ^ 2)^2)) * (1 - z * (b*x))⁻¹ + (-((b)^4) / ((1 - x) * (1 + b) * (1 + x) * (1 - b)^2 * (b + x) * (b - x)^2 * (1 - b * x)^2 * (b - x ^ 2)^2)) * (1 - z * (x/b))⁻¹) (sphere (0 : ℂ) (99 / 100 : ℝ)) := by
+    exact (hG z ((by simpa using hz : ‖z‖ ≤ t).trans ht)).differentiableWithinAt
+  have cont : ContinuousOn G (sphere 0 radius) :=
+    (hs radius (by norm_num [radius])).continuousOn.mono sphere_subset_closedBall
+  have cont' : ContinuousOn (fun z : ℂ => z⁻¹ * G z⁻¹) (sphere 0 radius) := by
     intro z hz
-    rw [mem_sphere_zero_iff_norm] at hz
-    have hz0 : z ≠ 0 := by intro h; rw [h, norm_zero] at hz; norm_num at hz
-    have g1 : 1 - z * b * x ≠ 0 := sub_ne_of_norm_lt (by simp only [norm_mul, norm_one, hz, hb]; nlinarith)
-    have g2 : b - z * x ≠ 0 := sub_ne_of_norm_lt (by simp only [norm_mul, hz, hb]; nlinarith)
-    have g3 : z - b * x ≠ 0 := sub_ne_of_norm_lt (by simp only [norm_mul, hz, hb]; nlinarith)
-    have g4 : z * b - x ≠ 0 := sub_ne_of_norm_lt (by simp only [norm_mul, hz, hb]; nlinarith)
-    have g5 : 1 - z * x ≠ 0 := sub_ne_of_norm_lt (by simp only [norm_mul, norm_one, hz]; nlinarith)
-    have g6 : z - x ≠ 0 := sub_ne_of_norm_lt (by rw [hz]; linarith)
-    have g7 : z - x / b ≠ 0 := sub_ne_of_norm_lt (by rw [hz]; linarith)
-    have g8 : 1 - z * (x / b) ≠ 0 := sub_ne_of_norm_lt (by rw [norm_one, norm_mul, hz]; nlinarith [norm_nonneg (x / b)])
-    have g9 : 1 - z * (b * x) ≠ 0 := sub_ne_of_norm_lt (by rw [norm_one, norm_mul, hz]; nlinarith [norm_nonneg (b * x)])
-    beta_reduce
-    rw [integrand_eq z b x hz0 hb0 g1 g2 g3 g4 g5 g6 f6 f1]
-    exact pfA z b x hz0 hb0 f1 f2 f3 f4 f5 f6 f7 f8 f9 f10 g1 g2 g3 g4 g5 g6 g7 g8 g9
-  rw [circleIntegral.integral_congr (by norm_num) key]
-  have i1 : CircleIntegrable (fun z : ℂ => ((b)^3 * (b^2*x^2 + b*x^5 - b*x - 2*b + x^2) / ((1 - b) * (1 - x) * (1 + x)^3 * (b - x)^2 * (1 - b * x)^2 * (b - x ^ 2)^2 * (1 - b * x ^ 2)^2)) * (z - (x))⁻¹) 0 (99 / 100 : ℝ) := ci_in1 _ _ px
-  have i2 : CircleIntegrable (fun z : ℂ => (-((x) * (b)^3) / ((1 - b) * (1 - x) * (1 + x)^2 * (b - x)^2 * (1 - b * x)^2 * (b - x ^ 2) * (1 - b * x ^ 2))) * ((z - (x)) ^ 2)⁻¹) 0 (99 / 100 : ℝ) := ci_in2 _ _ px
-  have i3 : CircleIntegrable (fun z : ℂ => (-((b)^5) / ((1 - x) * (1 + b) * (1 + x) * (1 - b)^2 * (1 + b * x) * (b - x)^2 * (1 - b * x)^2 * (1 - b * x ^ 2)^2)) * (z - (b*x))⁻¹) 0 (99 / 100 : ℝ) := ci_in1 _ _ pbx
-  have i4 : CircleIntegrable (fun z : ℂ => ((b)^4 / ((1 - x) * (1 + b) * (1 + x) * (1 - b)^2 * (b + x) * (b - x)^2 * (1 - b * x)^2 * (b - x ^ 2)^2)) * (z - (x/b))⁻¹) 0 (99 / 100 : ℝ) := ci_in1 _ _ pxb
-  have i5 : CircleIntegrable (fun z : ℂ => (-((b)^3 * (-b^2*x^3 + 2*b*x^5 + b*x^4 - b - x^3)) / ((1 - b) * (1 - x) * (1 + x)^3 * (b - x)^2 * (1 - b * x)^2 * (b - x ^ 2)^2 * (1 - b * x ^ 2)^2)) * (1 - z * (x))⁻¹) 0 (99 / 100 : ℝ) := ci_out1 _ _ tx
-  have i6 : CircleIntegrable (fun z : ℂ => ((b)^3 / ((1 - b) * (1 - x) * (1 + x)^2 * (b - x)^2 * (1 - b * x)^2 * (b - x ^ 2) * (1 - b * x ^ 2))) * ((1 - z * (x)) ^ 2)⁻¹) 0 (99 / 100 : ℝ) := ci_out2 _ _ tx
-  have i7 : CircleIntegrable (fun z : ℂ => ((b)^5 / ((1 - x) * (1 + b) * (1 + x) * (1 - b)^2 * (1 + b * x) * (b - x)^2 * (1 - b * x)^2 * (1 - b * x ^ 2)^2)) * (1 - z * (b*x))⁻¹) 0 (99 / 100 : ℝ) := ci_out1 _ _ tbx
-  have i8 : CircleIntegrable (fun z : ℂ => (-((b)^4) / ((1 - x) * (1 + b) * (1 + x) * (1 - b)^2 * (b + x) * (b - x)^2 * (1 - b * x)^2 * (b - x ^ 2)^2)) * (1 - z * (x/b))⁻¹) 0 (99 / 100 : ℝ) := ci_out1 _ _ txb
-  have s1 := i1
-  have s2 := ci_add s1 i2
-  have s3 := ci_add s2 i3
-  have s4 := ci_add s3 i4
-  have s5 := ci_add s4 i5
-  have s6 := ci_add s5 i6
-  have s7 := ci_add s6 i7
-  have s8 := ci_add s7 i8
-  rw [circleIntegral.integral_add s7 i8, circleIntegral.integral_add s6 i7, circleIntegral.integral_add s5 i6, circleIntegral.integral_add s4 i5, circleIntegral.integral_add s3 i4, circleIntegral.integral_add s2 i3, circleIntegral.integral_add s1 i2]
-  rw [int_in1 _ _ px, int_in2, int_in1 _ _ pbx, int_in1 _ _ pxb, int_out1 _ _ tx, int_out2 _ _ tx, int_out1 _ _ tbx, int_out1 _ _ txb]
-  rw [← sumA b x hb0 f1 f2 f3 f4 f5 f6 f7 f8 f9 f10]
+    have hn : ‖z‖ = radius := by simpa using hz
+    have hne : z ≠ 0 := by intro h; norm_num [h,radius] at hn
+    exact ((continuousAt_inv₀ hne).mul ((hG z⁻¹ (by rw [norm_inv, hn]; norm_num [radius])).continuousAt.comp
+      (continuousAt_inv₀ hne))).continuousWithinAt
+  rw [circleIntegral.integral_congr (by norm_num [radius] : 0 ≤ radius)
+    (fun z hz => hF z (by simpa using hz))]
+  rw [circleIntegral.integral_sub (cont.circleIntegrable (by norm_num [radius]))
+    (cont'.circleIntegrable (by norm_num [radius])), invert_weight]
+  have h0 := ((hs radius (by norm_num [radius])).mono closure_ball_subset_closedBall).diffContOnCl.circleIntegral_eq_zero
+    (by norm_num [radius] : 0 ≤ radius)
+  have h1 := (hs radius⁻¹ (by norm_num [radius])).circleIntegral_sub_inv_smul (w := 0)
+    (mem_ball_self (by norm_num [radius] : 0 < radius⁻¹))
+  simpa [h0, twoPiI, sub_zero, smul_eq_mul] using congrArg (fun c : ℂ => (∮ z in C(0,radius), G z) - c) h1
+
+/-- A cleared polynomial identity splits a rational integrand into its two reciprocal parts. -/
+private theorem recip_split {m : ℕ} {z n d o i p op pp pr : ℂ}
+    (hz : z ≠ 0) (hd : d ≠ 0) (ho : o ≠ 0) (hop : op ≠ 0)
+    (hi : i = z^(m+1)*op) (hr : pr = z^m*pp)
+    (h : n*d = p*i - pr*o) :
+    n/(i*o) = p/(d*o) - z⁻¹*(pp/(d*op)) := by
+  have hni : i ≠ 0 := hi ▸ mul_ne_zero (pow_ne_zero _ hz) hop
+  calc
+    n/(i*o) = p/(d*o) - pr/(d*i) := by
+      field_simp
+      linear_combination h
+    _ = _ := by
+      rw [hi, hr, pow_succ]
+      field_simp
+
+private theorem away {a b : ℂ} (h : ‖b‖ < ‖a‖) : a - b ≠ 0 :=
+  sub_ne_zero.mpr (fun he => (ne_of_gt h) (congrArg norm he))
+
+private theorem small_one {a : ℂ} (h : ‖a‖ < 1) : 1 - a ≠ 0 :=
+  away (by simpa using h)
+
+private theorem small_add {a : ℂ} (h : ‖a‖ < 1) : 1 + a ≠ 0 := by
+  simpa using small_one (a := -a) (by simpa using h)
+
+noncomputable section
+-- Coefficients for the first contour (in a) and then the second contour (in b).
+-- Each reverse polynomial lists the same coefficients in the opposite order.
+private def middleFactor (b x : ℂ) := b^2*x^3 + b*x^6 + b*x^4 + 2*b*x^3 + b*x^2 + b + x^3
+private def innerCoeff0 (b x : ℂ) : ℂ := b * middleFactor b x
+private def innerCoeff1 (b x : ℂ) : ℂ := -x^2*(b^4*x^2 + b^3*x^5 + 2*b^3*x^2 - 2*b^3 + 2*b^2*x^5 + 4*b^2*x^2 - 2*b^2 + b*x^5 + 2*b*x^2 - 2*b + x^2)
+private def innerCoeff2 (b x : ℂ) : ℂ := x^3*(-b^4*x^3 + 2*b^3*x^5 - 2*b^3*x^3 - b^3 + 2*b^2*x^5 - 4*b^2*x^3 - 2*b^2 + 2*b*x^5 - 2*b*x^3 - b - x^3)
+private def innerCoeff3 (b x : ℂ) : ℂ := b*x^4*(b^2*x^3 + b*x^6 + b*x^4 + 2*b*x^3 + b*x^2 + b + x^3)
+private def innerPoly (b x z : ℂ) := innerCoeff0 b x * z^0 + innerCoeff1 b x * z^1 + innerCoeff2 b x * z^2 + innerCoeff3 b x * z^3
+private def innerReversePoly (b x z : ℂ) := innerCoeff3 b x * z^0 + innerCoeff2 b x * z^1 + innerCoeff1 b x * z^2 + innerCoeff0 b x * z^3
+private def outerCoeff0 (x : ℂ) : ℂ := -x^10 + x^8 + x^7 - 2*x^6 - 2*x^5 - 2*x^4 + x^3 + x^2 - 1
+private def outerCoeff1 (x : ℂ) : ℂ := x^2*(x - 1)*(2*x^9 + 3*x^8 + x^7 - 3*x^6 - x^5 + 3*x^4 + 8*x^3 + 6*x^2 + 2*x - 1)
+private def outerCoeff2 (x : ℂ) : ℂ := -x^3*(x + 1)*(x^4 + x^3 - 2*x^2 + x + 1)*(x^6 - x^4 - 2*x^3 - x^2 + 1)
+private def outerCoeff3 (x : ℂ) : ℂ := x^5*(x - 1)*(x^9 - 2*x^8 - 6*x^7 - 8*x^6 - 3*x^5 + x^4 + 3*x^3 - x^2 - 3*x - 2)
+private def outerCoeff4 (x : ℂ) : ℂ := -x^7*(x^10 - x^8 - x^7 + 2*x^6 + 2*x^5 + 2*x^4 - x^3 - x^2 + 1)
+private def outerPoly (x z : ℂ) := outerCoeff0 x * z^0 + outerCoeff1 x * z^1 + outerCoeff2 x * z^2 + outerCoeff3 x * z^3 + outerCoeff4 x * z^4
+private def outerReversePoly (x z : ℂ) := outerCoeff4 x * z^0 + outerCoeff3 x * z^1 + outerCoeff2 x * z^2 + outerCoeff1 x * z^3 + outerCoeff0 x * z^4
+private def innerDenom (b x z : ℂ) := (1-b*(x*z))*(b-x*z)*(1-x*z)^2
+private def innerReverseDenom (b x z : ℂ) := (z-b*x)*(b*z-x)*(z-x)^2
+private def innerScaleDenom (b x : ℂ) := (b-x^2)^2*(b+x)*(x-1)*(x+1)^3*(1+b*x)*(1-b*x^2)^2
+private def innerNumerator (z : ℂ) := z^3*(1-z)
+private def innerScale (b x : ℂ) := b^3*(1-b)/((1-b*x)^2*(b-x)^2)
+private def outerDenom (x z : ℂ) := (1-x*z)^2*(1+x*z)*(1-x^2*z)^2
+private def outerReverseDenom (x z : ℂ) := (z-x)^2*(z+x)*(z-x^2)^2
+private def outerScaleDenom (x : ℂ) := (x-1)^5*(x+1)^3*(x^2+1)^2*(x^2+x+1)^3
+private def outerNumerator (x z : ℂ) := z^3*(z-1)*middleFactor z x
+private def outerScale (x : ℂ) := 1/((x-1)*(x+1)^3)
+set_option maxHeartbeats 6000000 in
+private theorem inner_identity (b x z : ℂ) :
+    innerNumerator z * innerScaleDenom b x = innerPoly b x z * innerReverseDenom b x z - innerReversePoly b x z * innerDenom b x z := by
+  unfold innerNumerator innerScaleDenom innerPoly innerReverseDenom innerReversePoly innerDenom innerCoeff0 innerCoeff1 innerCoeff2 innerCoeff3 middleFactor
+  ring
+private theorem inner_reverse_denom (b x z : ℂ) (hz : z ≠ 0) :
+    innerReverseDenom b x z = z^4 * innerDenom b x z⁻¹ := by
+  unfold innerReverseDenom innerDenom
+  field_simp
+private theorem inner_reverse_poly (b x z : ℂ) (hz : z ≠ 0) :
+    innerReversePoly b x z = z^3 * innerPoly b x z⁻¹ := by
+  unfold innerReversePoly innerPoly
+  field_simp
+  ring
+set_option maxHeartbeats 6000000 in
+private theorem outer_identity (x z : ℂ) :
+    outerNumerator x z * outerScaleDenom x = outerPoly x z * outerReverseDenom x z - outerReversePoly x z * outerDenom x z := by
+  unfold outerNumerator outerScaleDenom outerPoly outerReverseDenom outerReversePoly outerDenom outerCoeff0 outerCoeff1 outerCoeff2 outerCoeff3 outerCoeff4 middleFactor
+  ring
+private theorem outer_reverse_denom (x z : ℂ) (hz : z ≠ 0) :
+    outerReverseDenom x z = z^5 * outerDenom x z⁻¹ := by
+  unfold outerReverseDenom outerDenom
+  field_simp
+private theorem outer_reverse_poly (x z : ℂ) (hz : z ≠ 0) :
+    outerReversePoly x z = z^4 * outerPoly x z⁻¹ := by
+  unfold outerReversePoly outerPoly
+  field_simp
   ring
 
-lemma stageB (x : ℂ) (hx : ‖x‖ < 1 / 10) :
-    (∮ z in C(0, (99 / 100 : ℝ)), 2 * (Real.pi : ℂ) * I * Fb z x) =
-      (2 * (Real.pi : ℂ) * I) ^ 2 * Rx x := by
-  have hxn := norm_nonneg x
-  have f4 : 1 - x ≠ 0 := sub_ne_of_norm_lt (by rw [norm_one]; linarith)
-  have f5 : 1 + x ≠ 0 := add_ne_of_norm_lt (by rw [norm_one]; linarith)
-  have e1 : x ^ 2 + 1 ≠ 0 := by
-    rw [add_comm]; exact add_ne_of_norm_lt (by rw [norm_one, norm_pow]; nlinarith)
-  have e2 : x ^ 2 + x + 1 ≠ 0 := by
-    have h : ‖x ^ 2 + x‖ < ‖(1 : ℂ)‖ := by
-      rw [norm_one]
-      calc ‖x ^ 2 + x‖ ≤ ‖x ^ 2‖ + ‖x‖ := norm_add_le _ _
-        _ < 1 := by rw [norm_pow]; nlinarith
-    have := add_ne_of_norm_lt h
-    rwa [show (1 : ℂ) + (x ^ 2 + x) = x ^ 2 + x + 1 by ring] at this
-  have px : ‖x‖ < 99 / 100 := by linarith
-  have tx : ‖x‖ < 1 := by linarith
-  have px2 : ‖x ^ 2‖ < 99 / 100 := by rw [norm_pow]; nlinarith
-  have tx2 : ‖x ^ 2‖ < 1 := by linarith
-  have pnx : ‖-x‖ < 99 / 100 := by rw [norm_neg]; linarith
-  have tnx : ‖-x‖ < 1 := by linarith
-  rw [circleIntegral.integral_const_mul]
-  have key : Set.EqOn (fun z => Fb z x)
-      (fun z : ℂ => ((x^12 - 5*x^11 - 9*x^10 - 22*x^9 - 33*x^8 - 53*x^7 - 48*x^6 - 47*x^5 - 23*x^4 - 14*x^3 - 3*x^2 - 3*x + 3) / (4 * (1 + x)^6 * (1 - x)^7 * (x ^ 2 + 1)^2 * (x ^ 2 + x + 1)^3)) * (z - (x))⁻¹ + ((x) * (x^6 + 2*x^4 + 2*x^3 + 2*x^2 + 1) / (2 * (1 + x)^5 * (1 - x)^6 * (x ^ 2 + 1) * (x ^ 2 + x + 1)^2)) * ((z - (x)) ^ 2)⁻¹ + ((x)^3 * (3*x^6 + 3*x^5 + 6*x^4 + 5*x^3 + 7*x^2 + 4*x + 4) / ((1 + x)^5 * (1 - x)^7 * (x ^ 2 + 1)^2 * (x ^ 2 + x + 1)^3)) * (z - (x^2))⁻¹ + ((x)^5 / ((1 + x)^4 * (1 - x)^6 * (x ^ 2 + 1) * (x ^ 2 + x + 1)^2)) * ((z - (x^2)) ^ 2)⁻¹ + (1 / (4 * (1 - x)^2 * (1 + x)^5 * (x ^ 2 + 1)^2)) * (z - (-x))⁻¹ + (-((3*x^12 - 3*x^11 - 3*x^10 - 14*x^9 - 23*x^8 - 47*x^7 - 48*x^6 - 53*x^5 - 33*x^4 - 22*x^3 - 9*x^2 - 5*x + 1)) / (4 * (1 + x)^6 * (1 - x)^7 * (x ^ 2 + 1)^2 * (x ^ 2 + x + 1)^3)) * (1 - z * (x))⁻¹ + (-((x^6 + 2*x^4 + 2*x^3 + 2*x^2 + 1)) / (2 * (1 + x)^5 * (1 - x)^6 * (x ^ 2 + 1) * (x ^ 2 + x + 1)^2)) * ((1 - z * (x)) ^ 2)⁻¹ + ((-1) / (4 * (1 - x)^2 * (1 + x)^5 * (x ^ 2 + 1)^2)) * (1 - z * (-x))⁻¹ + (-((x)^3 * (4*x^6 + 4*x^5 + 7*x^4 + 5*x^3 + 6*x^2 + 3*x + 3)) / ((1 + x)^5 * (1 - x)^7 * (x ^ 2 + 1)^2 * (x ^ 2 + x + 1)^3)) * (1 - z * (x^2))⁻¹ + (-((x)^3) / ((1 + x)^4 * (1 - x)^6 * (x ^ 2 + 1) * (x ^ 2 + x + 1)^2)) * ((1 - z * (x^2)) ^ 2)⁻¹) (sphere (0 : ℂ) (99 / 100 : ℝ)) := by
-    intro z hz
-    rw [mem_sphere_zero_iff_norm] at hz
-    have hz0 : z ≠ 0 := by intro h; rw [h, norm_zero] at hz; norm_num at hz
-    have k1 : z - x ≠ 0 := sub_ne_of_norm_lt (by rw [hz]; linarith)
-    have k2 : z - x ^ 2 ≠ 0 := sub_ne_of_norm_lt (by rw [hz]; linarith)
-    have k3 : 1 - z ≠ 0 := sub_ne_of_norm_lt (by rw [hz, norm_one]; norm_num)
-    have k6 : 1 - z * x ≠ 0 := sub_ne_of_norm_lt (by rw [norm_one, norm_mul, hz]; nlinarith)
-    have k7 : 1 + z * x ≠ 0 := add_ne_of_norm_lt (by rw [norm_one, norm_mul, hz]; nlinarith)
-    have k8 : 1 - z * x ^ 2 ≠ 0 := sub_ne_of_norm_lt (by rw [norm_one, norm_mul, hz]; nlinarith)
-    have k9 : 1 + z ≠ 0 := add_ne_of_norm_lt (by rw [norm_one, hz]; norm_num)
-    have k10 : z + x ≠ 0 := add_ne_of_norm_lt (by rw [hz]; linarith)
-    have k11 : z - -x ≠ 0 := sub_ne_of_norm_lt (by rw [hz]; linarith)
-    have k12 : 1 - z * -x ≠ 0 := sub_ne_of_norm_lt (by rw [norm_one, norm_mul, hz]; nlinarith)
-    exact pfB z x hz0 k1 k2 k3 f4 f5 k6 k7 k8 k9 k10 e1 e2 k1 k2 k11 k12
-  rw [circleIntegral.integral_congr (by norm_num) key]
-  have i1 : CircleIntegrable (fun z : ℂ => ((x^12 - 5*x^11 - 9*x^10 - 22*x^9 - 33*x^8 - 53*x^7 - 48*x^6 - 47*x^5 - 23*x^4 - 14*x^3 - 3*x^2 - 3*x + 3) / (4 * (1 + x)^6 * (1 - x)^7 * (x ^ 2 + 1)^2 * (x ^ 2 + x + 1)^3)) * (z - (x))⁻¹) 0 (99 / 100 : ℝ) := ci_in1 _ _ px
-  have i2 : CircleIntegrable (fun z : ℂ => ((x) * (x^6 + 2*x^4 + 2*x^3 + 2*x^2 + 1) / (2 * (1 + x)^5 * (1 - x)^6 * (x ^ 2 + 1) * (x ^ 2 + x + 1)^2)) * ((z - (x)) ^ 2)⁻¹) 0 (99 / 100 : ℝ) := ci_in2 _ _ px
-  have i3 : CircleIntegrable (fun z : ℂ => ((x)^3 * (3*x^6 + 3*x^5 + 6*x^4 + 5*x^3 + 7*x^2 + 4*x + 4) / ((1 + x)^5 * (1 - x)^7 * (x ^ 2 + 1)^2 * (x ^ 2 + x + 1)^3)) * (z - (x^2))⁻¹) 0 (99 / 100 : ℝ) := ci_in1 _ _ px2
-  have i4 : CircleIntegrable (fun z : ℂ => ((x)^5 / ((1 + x)^4 * (1 - x)^6 * (x ^ 2 + 1) * (x ^ 2 + x + 1)^2)) * ((z - (x^2)) ^ 2)⁻¹) 0 (99 / 100 : ℝ) := ci_in2 _ _ px2
-  have i5 : CircleIntegrable (fun z : ℂ => (1 / (4 * (1 - x)^2 * (1 + x)^5 * (x ^ 2 + 1)^2)) * (z - (-x))⁻¹) 0 (99 / 100 : ℝ) := ci_in1 _ _ pnx
-  have i6 : CircleIntegrable (fun z : ℂ => (-((3*x^12 - 3*x^11 - 3*x^10 - 14*x^9 - 23*x^8 - 47*x^7 - 48*x^6 - 53*x^5 - 33*x^4 - 22*x^3 - 9*x^2 - 5*x + 1)) / (4 * (1 + x)^6 * (1 - x)^7 * (x ^ 2 + 1)^2 * (x ^ 2 + x + 1)^3)) * (1 - z * (x))⁻¹) 0 (99 / 100 : ℝ) := ci_out1 _ _ tx
-  have i7 : CircleIntegrable (fun z : ℂ => (-((x^6 + 2*x^4 + 2*x^3 + 2*x^2 + 1)) / (2 * (1 + x)^5 * (1 - x)^6 * (x ^ 2 + 1) * (x ^ 2 + x + 1)^2)) * ((1 - z * (x)) ^ 2)⁻¹) 0 (99 / 100 : ℝ) := ci_out2 _ _ tx
-  have i8 : CircleIntegrable (fun z : ℂ => ((-1) / (4 * (1 - x)^2 * (1 + x)^5 * (x ^ 2 + 1)^2)) * (1 - z * (-x))⁻¹) 0 (99 / 100 : ℝ) := ci_out1 _ _ tnx
-  have i9 : CircleIntegrable (fun z : ℂ => (-((x)^3 * (4*x^6 + 4*x^5 + 7*x^4 + 5*x^3 + 6*x^2 + 3*x + 3)) / ((1 + x)^5 * (1 - x)^7 * (x ^ 2 + 1)^2 * (x ^ 2 + x + 1)^3)) * (1 - z * (x^2))⁻¹) 0 (99 / 100 : ℝ) := ci_out1 _ _ tx2
-  have i10 : CircleIntegrable (fun z : ℂ => (-((x)^3) / ((1 + x)^4 * (1 - x)^6 * (x ^ 2 + 1) * (x ^ 2 + x + 1)^2)) * ((1 - z * (x^2)) ^ 2)⁻¹) 0 (99 / 100 : ℝ) := ci_out2 _ _ tx2
-  have s1 := i1
-  have s2 := ci_add s1 i2
-  have s3 := ci_add s2 i3
-  have s4 := ci_add s3 i4
-  have s5 := ci_add s4 i5
-  have s6 := ci_add s5 i6
-  have s7 := ci_add s6 i7
-  have s8 := ci_add s7 i8
-  have s9 := ci_add s8 i9
-  have s10 := ci_add s9 i10
-  rw [circleIntegral.integral_add s9 i10, circleIntegral.integral_add s8 i9, circleIntegral.integral_add s7 i8, circleIntegral.integral_add s6 i7, circleIntegral.integral_add s5 i6, circleIntegral.integral_add s4 i5, circleIntegral.integral_add s3 i4, circleIntegral.integral_add s2 i3, circleIntegral.integral_add s1 i2]
-  rw [int_in1 _ _ px, int_in2, int_in1 _ _ px2, int_in2, int_in1 _ _ pnx, int_out1 _ _ tx, int_out2 _ _ tx, int_out1 _ _ tnx, int_out1 _ _ tx2, int_out2 _ _ tx2]
-  rw [show (2 * (Real.pi : ℂ) * I) ^ 2 * Rx x = 2 * (Real.pi : ℂ) * I * (2 * (Real.pi : ℂ) * I * Rx x) by ring,
-    ← sumB x f4 f5 e1 e2]
+private theorem tiny_mul {x z : ℂ} (hx : ‖x‖ < 1/10) (hz : ‖z‖ ≤ 2) : ‖x*z‖ < 1/4 := by
+  rw [norm_mul]
+  calc
+    _ ≤ (1/10 : ℝ)*2 := mul_le_mul hx.le hz (norm_nonneg _) (by norm_num)
+    _ < _ := by norm_num
+
+private theorem tiny_sq {x : ℂ} (hx : ‖x‖ < 1/10) : ‖x^2‖ < 1/10 := by
+  rw [norm_pow]
+  calc
+    _ ≤ (1/10 : ℝ)^2 := by gcongr
+    _ < _ := by norm_num
+
+private theorem x_factors {x : ℂ} (hx : ‖x‖ < 1/10) :
+    x-1 ≠ 0 ∧ x+1 ≠ 0 ∧ x^2+1 ≠ 0 ∧ x^2+x+1 ≠ 0 := by
+  have hh := tiny_sq hx
+  refine ⟨fun h => (small_one (by linarith : ‖x‖ < 1)) (by linear_combination -h), ?_, ?_, ?_⟩
+  · rw [add_comm x 1]; exact small_add (a := x) (by linarith)
+  · rw [add_comm (x^2) 1]; exact small_add (a := x^2) (by linarith)
+  · have he := norm_add_le (x^2) x
+    rw [add_comm (x^2+x) 1]; exact small_add (a := x^2+x) (by linarith)
+
+private theorem inner_denom_ne {b x z : ℂ} (hb : ‖b‖ = radius) (hx : ‖x‖ < 1/10) (hz : ‖z‖ ≤ 2) :
+    innerDenom b x z ≠ 0 := by
+  have h := tiny_mul hx hz
+  exact mul_ne_zero (mul_ne_zero (small_one (by rw [norm_mul,hb]; dsimp [radius]; linarith))
+    (away (by rw [hb]; dsimp [radius]; linarith))) (pow_ne_zero _ (small_one (by linarith)))
+
+private theorem outer_denom_ne {x z : ℂ} (hx : ‖x‖ < 1/10) (hz : ‖z‖ ≤ 2) : outerDenom x z ≠ 0 := by
+  have h := tiny_mul hx hz
+  have hs := tiny_mul (tiny_sq hx) hz
+  exact mul_ne_zero (mul_ne_zero (pow_ne_zero _ (small_one (by linarith)))
+    (small_add (by linarith))) (pow_ne_zero _ (small_one (by linarith)))
+
+private theorem inner_scale_denom_ne {b x : ℂ} (hb : ‖b‖ = radius) (hx : ‖x‖ < 1/10) : innerScaleDenom b x ≠ 0 := by
+  have hs := tiny_sq hx
+  obtain ⟨h1,h2,_,_⟩ := x_factors hx
+  have ha : b+x ≠ 0 := by
+    simpa using away (a := b) (b := -x) (by rw [norm_neg,hb]; dsimp [radius]; linarith)
+  have he : b-x^2 ≠ 0 := away (by rw [hb]; dsimp [radius]; linarith)
+  have hf := small_add (a := b*x) (by rw [norm_mul,hb]; dsimp [radius]; linarith)
+  have hg := small_one (a := b*x^2) (by rw [norm_mul,hb]; dsimp [radius]; linarith)
+  simp [innerScaleDenom, he, ha, h1, h2, hf, hg]
+
+private theorem outer_scale_denom_ne {x : ℂ} (hx : ‖x‖ < 1/10) : outerScaleDenom x ≠ 0 := by
+  obtain ⟨h1,h2,h3,h4⟩ := x_factors hx
+  simp [outerScaleDenom,h1,h2,h3,h4]
+
+private theorem scaled_ratio {u v a b k : ℂ} (hk : k ≠ 0) (ha : u*k = a) (hb : v*k = b) :
+    u/v = a/b := by rw [← ha, ← hb, mul_div_mul_right _ _ hk]
+
+private theorem clear_integrand {a b : ℂ} (x : ℂ) (ha : a ≠ 0) (hb : b ≠ 0) :
+    integrand a b x = innerScale b x * (innerNumerator a/(innerReverseDenom b x a*innerDenom b x a)) := by
+  unfold integrand innerScale
+  rw [div_mul_div_comm]
+  apply scaled_ratio (k := a^4*b^4) (by positivity)
+  · unfold innerNumerator
+    field_simp
+  · unfold innerReverseDenom innerDenom
+    field_simp
+
+private def innerPart (b x z : ℂ) := innerScale b x * (innerPoly b x z / (innerScaleDenom b x*innerDenom b x z))
+private def outerPart (x z : ℂ) := outerScale x * (outerPoly x z / (outerScaleDenom x*outerDenom x z))
+private def innerValue (x b : ℂ) := outerScale x * (outerNumerator x b/(outerReverseDenom x b*outerDenom x b))
+
+private theorem inner_holomorphic {b x z : ℂ} (hb : ‖b‖ = radius) (hx : ‖x‖ < 1/10) (hz : ‖z‖ ≤ 2) :
+    DifferentiableAt ℂ (innerPart b x) z := by
+  unfold innerPart
+  apply DifferentiableAt.const_mul
+  apply DifferentiableAt.div
+  · unfold innerPoly; fun_prop
+  · unfold innerDenom; fun_prop
+  · exact mul_ne_zero (inner_scale_denom_ne hb hx) (inner_denom_ne hb hx hz)
+
+private theorem outer_holomorphic {x z : ℂ} (hx : ‖x‖ < 1/10) (hz : ‖z‖ ≤ 2) :
+    DifferentiableAt ℂ (outerPart x) z := by
+  unfold outerPart
+  apply DifferentiableAt.const_mul
+  apply DifferentiableAt.div
+  · unfold outerPoly; fun_prop
+  · unfold outerDenom; fun_prop
+  · exact mul_ne_zero (outer_scale_denom_ne hx) (outer_denom_ne hx hz)
+
+private theorem circle_bounds {z : ℂ} (hz : ‖z‖ = radius) : z ≠ 0 ∧ ‖z‖ ≤ 2 ∧ ‖z⁻¹‖ ≤ 2 := by
+  refine ⟨fun hh => ?_, by rw [hz]; norm_num [radius], by rw [norm_inv,hz]; norm_num [radius]⟩
+  norm_num [hh,radius] at hz
+
+private theorem inner_integral {b x : ℂ} (hb : ‖b‖ = radius) (hx : ‖x‖ < 1/10) :
+    (∮ a in C(0,radius), integrand a b x) = -twoPiI * innerPart b x 0 := by
+  apply split_integral (fun _ hz => inner_holomorphic hb hx hz)
+  intro a ha
+  obtain ⟨ha0, hle, hinv⟩ := circle_bounds ha
+  rw [clear_integrand x ha0 (circle_bounds hb).1]
+  rw [recip_split (m := 3) ha0 (inner_scale_denom_ne hb hx) (inner_denom_ne hb hx hle) (inner_denom_ne hb hx hinv)
+    (inner_reverse_denom b x a ha0) (inner_reverse_poly b x a ha0) (inner_identity b x a)]
+  unfold innerPart
   ring
 
-end OMA.MO330905
+private theorem outer_integral {x : ℂ} (hx : ‖x‖ < 1/10) :
+    (∮ b in C(0,radius), innerValue x b) = -twoPiI * outerPart x 0 := by
+  apply split_integral (fun _ hz => outer_holomorphic hx hz)
+  intro b hb
+  obtain ⟨hb0, hle, hinv⟩ := circle_bounds hb
+  unfold innerValue
+  rw [recip_split (m := 4) hb0 (outer_scale_denom_ne hx) (outer_denom_ne hx hle) (outer_denom_ne hx hinv)
+    (outer_reverse_denom x b hb0) (outer_reverse_poly x b hb0) (outer_identity x b)]
+  unfold outerPart
+  ring
 
-open Polynomial in
-theorem OMA.solution : type_of% @OMA.S_mo_330905.main := by
-  refine ⟨Polynomial.C ((2 * (Real.pi : ℂ) * Complex.I) ^ 2) *
-      (X ^ 10 - X ^ 8 - X ^ 7 + 2 * X ^ 6 + 2 * X ^ 5 + 2 * X ^ 4 - X ^ 3 - X ^ 2 + 1),
-    (1 - X) ^ 6 * (1 + X) ^ 6 * (X ^ 2 + 1) ^ 2 * (X ^ 2 + X + 1) ^ 3, ?_⟩
+private theorem inner_constant {b : ℂ} (hb : b ≠ 0) (x : ℂ) :
+    -innerPart b x 0 = innerValue x b := by
+  have hh : innerPoly b x 0 = b * middleFactor b x := by simp [innerPoly, innerCoeff0]
+  have ho : innerDenom b x 0 = b := by simp [innerDenom]
+  unfold innerPart
+  rw [hh,ho, mul_comm b (middleFactor b x), mul_div_mul_right _ _ hb]
+  unfold innerScale innerScaleDenom innerValue outerScale outerNumerator outerReverseDenom outerDenom
+  simp only [div_eq_mul_inv, mul_inv_rev, one_mul]
+  ring
+
+private def numerator {A : Type*} [CommRing A] (z : A) :=
+  z^10 - z^8 - z^7 + 2*z^6 + 2*z^5 + 2*z^4 - z^3 - z^2 + 1
+
+private def denominator {A : Type*} [CommRing A] (z : A) :=
+  (z-1)^6 * (z+1)^6 * (z^2+1)^2 * (z^2+z+1)^3
+
+private theorem outer_constant (x : ℂ) : -outerPart x 0 = numerator x / denominator x := by
+  have hh : outerPoly x 0 = -numerator x := by simp [outerPoly,outerCoeff0,numerator]; ring
+  have ho : outerDenom x 0 = 1 := by simp [outerDenom]
+  unfold outerPart
+  rw [hh,ho,mul_one]
+  unfold outerScale
+  rw [div_mul_div_comm, one_mul, neg_div, neg_neg]
+  congr 1
+  unfold outerScaleDenom denominator
+  ring
+
+theorem explicit_integral {x : ℂ} (hx : ‖x‖ < 1/10) :
+    doubleIntegral x = twoPiI^2 * numerator x / denominator x := by
+  unfold doubleIntegral
+  calc
+    _ = ∮ b in C(0,radius), twoPiI * innerValue x b := by
+      apply circleIntegral.integral_congr (by norm_num [radius])
+      intro b hb
+      have hn : ‖b‖ = radius := by simpa using hb
+      change (∮ a in C(0,radius), integrand a b x) = twoPiI * innerValue x b
+      rw [inner_integral hn hx, ← inner_constant (circle_bounds hn).1 x]
+      ring
+    _ = _ := by
+      rw [circleIntegral.integral_const_mul, outer_integral hx]
+      rw [neg_mul, ← mul_neg, outer_constant]
+      ring
+
+theorem rational_representation :
+    ∃ P Q : Polynomial ℂ, ∀ x : ℂ, ‖x‖ < 1 / 10 →
+      Q.eval x ≠ 0 ∧ doubleIntegral x = P.eval x / Q.eval x := by
+  refine ⟨Polynomial.C (twoPiI^2) * numerator Polynomial.X, denominator Polynomial.X, ?_⟩
   intro x hx
-  have hxn := norm_nonneg x
-  have f4 : 1 - x ≠ 0 := OMA.MO330905.sub_ne_of_norm_lt (by rw [norm_one]; linarith)
-  have f5 : 1 + x ≠ 0 := OMA.MO330905.add_ne_of_norm_lt (by rw [norm_one]; linarith)
-  have e1 : x ^ 2 + 1 ≠ 0 := by
-    rw [add_comm]; exact OMA.MO330905.add_ne_of_norm_lt (by rw [norm_one, norm_pow]; nlinarith)
-  have e2 : x ^ 2 + x + 1 ≠ 0 := by
-    have h : ‖x ^ 2 + x‖ < ‖(1 : ℂ)‖ := by
-      rw [norm_one]
-      calc ‖x ^ 2 + x‖ ≤ ‖x ^ 2‖ + ‖x‖ := norm_add_le _ _
-        _ < 1 := by rw [norm_pow]; nlinarith
-    have := OMA.MO330905.add_ne_of_norm_lt h
-    rwa [show (1 : ℂ) + (x ^ 2 + x) = x ^ 2 + x + 1 by ring] at this
-  simp only [eval_mul, eval_pow, eval_sub, eval_add, eval_one, eval_X, eval_C, eval_ofNat]
-  refine ⟨mul_ne_zero (mul_ne_zero (mul_ne_zero (pow_ne_zero _ f4) (pow_ne_zero _ f5))
-    (pow_ne_zero _ e1)) (pow_ne_zero _ e2), ?_⟩
-  unfold OMA.S_mo_330905.doubleIntegral
-  rw [circleIntegral.integral_congr (by norm_num)
-      (fun b hb => OMA.MO330905.stageA b x (mem_sphere_zero_iff_norm.mp hb) hx),
-    OMA.MO330905.stageB x hx]
-  unfold OMA.MO330905.Rx
-  ring
+  obtain ⟨h1,h2,h3,h4⟩ := x_factors hx
+  constructor
+  · simp [denominator, h1, h2, h3, h4]
+  · simpa [numerator, denominator] using explicit_integral hx
 
+end
+end OMA.S_mo_330905
+
+theorem OMA.solution : type_of% @OMA.S_mo_330905.main := by
+  exact OMA.S_mo_330905.rational_representation

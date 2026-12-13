@@ -1,5 +1,5 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R3_H2_R2_H2_R1_H1_R2
-import Mathlib
+open Nat
 
 -- Step Erdos1052.erdos_1052.R2.H2.R3.H2.R2.H2.R1.H1.R2.H2: the mod-3 dichotomy for 1 + p^e.
 -- If p = 2 mod 3 and e is odd then 3 divides 1 + p^e; if p = 1 mod 3, or p = 2 mod 3 and e is even, it does not.
@@ -10,11 +10,11 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R3_H2_R2_H2_R1_H1_R2.H2 
   intro p e
   constructor
   · rintro ⟨hp, ⟨k, rfl⟩⟩
-    rw [Nat.dvd_iff_mod_eq_zero, Nat.add_mod, Nat.pow_mod, hp,
-      pow_succ, pow_mul, Nat.mul_mod, Nat.pow_mod]
+    rw [dvd_iff_mod_eq_zero, add_mod, pow_mod, hp,
+      pow_succ, pow_mul, mul_mod, pow_mod]
     norm_num
   · rintro (hp | ⟨hp, ⟨k, rfl⟩⟩)
-    · simp [Nat.dvd_iff_mod_eq_zero, Nat.add_mod, Nat.pow_mod, hp]
-    · rw [Nat.dvd_iff_mod_eq_zero, Nat.add_mod, Nat.pow_mod, hp,
-        ← two_mul, pow_mul, Nat.pow_mod]
+    · simp [dvd_iff_mod_eq_zero, add_mod, pow_mod, hp]
+    · rw [dvd_iff_mod_eq_zero, add_mod, pow_mod, hp,
+        ← two_mul, pow_mul, pow_mod]
       norm_num

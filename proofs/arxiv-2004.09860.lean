@@ -1,52 +1,31 @@
 import OMAStatements.S_arxiv_2004_09860
-
-open scoped NNReal
-open MeasureTheory Set
-
+import Mathlib
 theorem OMA.solution : type_of% @OMA.S_arxiv_2004_09860.main := by
-  intro S L hMono hLip _hRange oldCapillary newNonwet newWet dt hdt
-  dsimp only
-  refine ⟨?_, ?_⟩
-  · ring
-  · rw [div_le_iff₀ hdt]
-    set a := oldCapillary
-    set b := newNonwet - newWet
-    have hmul_div : (b * ((S b - S a) / dt)) * dt = b * (S b - S a) := by
-      field_simp
-    rw [hmul_div]
-    have hAC_0a : AbsolutelyContinuousOnInterval S 0 a :=
-      (hLip.lipschitzOnWith (s := Set.uIcc 0 a)).absolutelyContinuousOnInterval
-    have hAC_0b : AbsolutelyContinuousOnInterval S 0 b :=
-      (hLip.lipschitzOnWith (s := Set.uIcc 0 b)).absolutelyContinuousOnInterval
-    have hAC_ab : AbsolutelyContinuousOnInterval S a b :=
-      (hLip.lipschitzOnWith (s := Set.uIcc a b)).absolutelyContinuousOnInterval
-    have hint_0a : IntervalIntegrable (fun z => z * deriv S z) volume 0 a :=
-      hAC_0a.intervalIntegrable_deriv.continuousOn_mul continuousOn_id
-    have hint_0b : IntervalIntegrable (fun z => z * deriv S z) volume 0 b :=
-      hAC_0b.intervalIntegrable_deriv.continuousOn_mul continuousOn_id
-    have hsub : OMA.S_arxiv_2004_09860.capillaryEnergy S b -
-        OMA.S_arxiv_2004_09860.capillaryEnergy S a = ∫ z in a..b, z * deriv S z := by
-      unfold OMA.S_arxiv_2004_09860.capillaryEnergy
-      rw [sub_eq_neg_add, ← intervalIntegral.integral_symm]
-      exact intervalIntegral.integral_add_adjacent_intervals hint_0a.symm hint_0b
-    rw [hsub]
-    have hderiv_nonneg : ∀ z : ℝ, 0 ≤ deriv S z := fun z => hMono.deriv_nonneg
-    rcases le_total a b with hab | hba
-    · have hint_ab_id : IntervalIntegrable (fun z => z * deriv S z) volume a b :=
-        hAC_ab.intervalIntegrable_deriv.continuousOn_mul continuousOn_id
-      have hint_ab_b : IntervalIntegrable (fun z => b * deriv S z) volume a b :=
-        hAC_ab.intervalIntegrable_deriv.const_mul b
-      have hmono_int := intervalIntegral.integral_mono_on hab hint_ab_id hint_ab_b
-        (fun z hz => mul_le_mul_of_nonneg_right hz.2 (hderiv_nonneg z))
-      rw [intervalIntegral.integral_const_mul, hAC_ab.integral_deriv_eq_sub] at hmono_int
-      exact hmono_int
-    · have hAC_ba : AbsolutelyContinuousOnInterval S b a := hAC_ab.symm
-      have hint_ba_b : IntervalIntegrable (fun z => b * deriv S z) volume b a :=
-        hAC_ba.intervalIntegrable_deriv.const_mul b
-      have hint_ba_id : IntervalIntegrable (fun z => z * deriv S z) volume b a :=
-        hAC_ba.intervalIntegrable_deriv.continuousOn_mul continuousOn_id
-      have hmono_int := intervalIntegral.integral_mono_on hba hint_ba_b hint_ba_id
-        (fun z hz => mul_le_mul_of_nonneg_right hz.1 (hderiv_nonneg z))
-      rw [intervalIntegral.integral_const_mul, hAC_ba.integral_deriv_eq_sub] at hmono_int
-      rw [intervalIntegral.integral_symm]
-      linarith
+  intro S L hS hL _ oc nn nw dt hdt
+  refine ⟨by ring, ?_⟩
+  have hAC : ∀ a b : ℝ, AbsolutelyContinuousOnInterval S a b := fun a b =>
+    (hL.lipschitzOnWith).absolutelyContinuousOnInterval
+  have hI : ∀ a b : ℝ, IntervalIntegrable (deriv S) MeasureTheory.volume a b := fun a b =>
+    (hAC a b).intervalIntegrable_deriv
+  have hIz : ∀ a b : ℝ, IntervalIntegrable (fun z => z * deriv S z) MeasureTheory.volume a b :=
+    fun a b => (hI a b).continuousOn_mul continuousOn_id
+  have hD : ∀ z, 0 ≤ deriv S z := fun z => hS.deriv_nonneg
+  set nc := nn - nw with hnc
+  have hE : OMA.S_arxiv_2004_09860.capillaryEnergy S nc - OMA.S_arxiv_2004_09860.capillaryEnergy S oc
+      = ∫ z in oc..nc, z * deriv S z := by
+    unfold OMA.S_arxiv_2004_09860.capillaryEnergy
+    exact intervalIntegral.integral_interval_sub_left (hIz 0 nc) (hIz 0 oc)
+  have hF : S nc - S oc = ∫ z in oc..nc, deriv S z := ((hAC oc nc).integral_deriv_eq_sub).symm
+  have key : ∫ z in oc..nc, z * deriv S z ≤ nc * (S nc - S oc) := by
+    rw [hF, ← intervalIntegral.integral_const_mul, ← sub_nonneg,
+      ← intervalIntegral.integral_sub ((hI oc nc).const_mul nc) (hIz oc nc)]
+    have hpt : ∀ z, nc * deriv S z - z * deriv S z = (nc - z) * deriv S z := fun z => by ring
+    simp_rw [hpt]
+    rcases le_total oc nc with h | h
+    · refine intervalIntegral.integral_nonneg h (fun z hz => ?_)
+      exact mul_nonneg (by linarith [hz.2]) (hD z)
+    · rw [intervalIntegral.integral_symm, ← intervalIntegral.integral_neg]
+      refine intervalIntegral.integral_nonneg h (fun z hz => ?_)
+      exact neg_nonneg.2 (mul_nonpos_of_nonpos_of_nonneg (by linarith [hz.1]) (hD z))
+  rw [hE, mul_div_assoc', div_le_div_iff_of_pos_right hdt]
+  exact key

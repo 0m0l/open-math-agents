@@ -1,130 +1,75 @@
 import OMAStatements.S_mo_364816
 import Mathlib
 
-/-!
-# Correctness of canonical representative enumeration for lattices
-
-We prove `OMA.S_mo_364816.main`:
-1. `tuples` exhausts all functions `Fin n → α` over a complete value list,
-   so `candidates R` contains every valid table.
-2. `Isomorphic R respectData` is an equivalence relation, so `P t = P u`
-   whenever `Isomorphic R respectData t u`.
-3. Every valid table `t` maps via `valid.find? (P t)` to a valid canonical
-   representative `u₀` satisfying `valid.find? (P u₀) = some u₀`, and any two
-   isomorphic representatives share the same `find?` predicate and are equal.
--/
-
-namespace OMA.P_mo_364816
-
+-- Credit: @Oceanswave
+-- Every finite table occurs in the nested tuple enumeration. The isomorphism
+-- relation is an equivalence, so equivalent queries find the same first
+-- candidate; filtering for these fixed points chooses one table per class.
 open OMA.S_mo_364816
+namespace LatticeTables
 
-lemma mem_tuples {α : Type} {values : List α} (hval : ∀ a : α, a ∈ values) :
-    ∀ (n : ℕ) (f : Fin n → α), f ∈ tuples values n
-  | 0, f => by
-    have hf : f = Fin.elim0 := funext fun i => Fin.elim0 i
-    subst hf
-    simp [tuples]
-  | n + 1, f => by
-    let f' : Fin n → α := fun i => f i.succ
-    have hcons : Fin.cons (f 0) f' = f := by
-      ext i
-      rcases Fin.eq_zero_or_eq_succ i with rfl | ⟨j, rfl⟩
-      · rfl
-      · rfl
-    rw [tuples, List.mem_flatMap]
-    refine ⟨f 0, hval (f 0), ?_⟩
-    rw [List.mem_map]
-    exact ⟨f', mem_tuples hval n f', hcons⟩
+private theorem tuples_complete {α : Type} (values : List α) (all : ∀ a, a ∈ values)
+    (n : ℕ) (t : Fin n → α) : t ∈ tuples values n := by
+  induction n with
+  | zero =>
+    have he : t=Fin.elim0 := funext (fun i => i.elim0)
+    simp [tuples,he]
+  | succ n ih =>
+    rw [tuples,List.mem_flatMap]
+    refine ⟨t 0,all _,List.mem_map.mpr ⟨Fin.tail t,ih _,?_⟩⟩
+    exact Fin.cons_self_tail t
 
-lemma mem_candidates_iff {n : ℕ} (R : Relation n) (t : Table n) :
-    t ∈ candidates R ↔ Valid R t := by
-  have hbool : ∀ b : Bool, b ∈ [false, true] := by
-    intro b
-    cases b <;> simp
-  have hrow : ∀ r : Fin n → Bool, r ∈ tuples [false, true] n :=
-    mem_tuples hbool n
-  have ht : t ∈ tuples (tuples [false, true] n) n :=
-    mem_tuples hrow n t
-  simp [candidates, ht]
+private lemma candidates_iff {n} (R : Relation n) (t : Table n) : t ∈ candidates R ↔ Valid R t := by
+  have h := tuples_complete (tuples [false,true] n)
+    (tuples_complete [false,true] (fun b => by cases b <;> simp) n) n t
+  simp [candidates,h]
 
-lemma isomorphic_refl {n : ℕ} (R : Relation n) (respectData : Bool) (t : Table n) :
-    Isomorphic R respectData t t := by
-  refine ⟨Equiv.refl (Fin n), ?_, ?_⟩
-  · intro a b; rfl
-  · intro _ a b j m; rfl
+private theorem iso_equiv {n} (R : Relation n) (d : Bool) : Equivalence (Isomorphic R d) := by
+  constructor
+  · intro a;exact ⟨Equiv.refl _,fun _ _ => rfl,fun _ _ _ _ _ => Iff.rfl⟩
+  · rintro a b ⟨s,ht,hr⟩
+    refine ⟨s.symm,fun x y => ?_,fun hd a b j m => ?_⟩
+    · simpa using (ht (s.symm x) (s.symm y)).symm
+    · simpa using (hr hd (s.symm a) (s.symm b) (s.symm j) (s.symm m)).symm
+  · rintro a b f ⟨s,h₁,k₁⟩ ⟨t,h₂,k₂⟩
+    exact ⟨s.trans t,fun x y => (h₁ x y).trans (h₂ _ _),
+      fun hd x y j m => (k₁ hd x y j m).trans (k₂ hd _ _ _ _)⟩
 
-lemma isomorphic_symm {n : ℕ} {R : Relation n} {respectData : Bool} {t u : Table n}
-    (h : Isomorphic R respectData t u) : Isomorphic R respectData u t := by
-  rcases h with ⟨σ, htab, hR⟩
-  refine ⟨σ.symm, ?_, ?_⟩
-  · intro a b
-    have := htab (σ.symm a) (σ.symm b)
-    simpa using this.symm
-  · intro hr a b j m
-    simpa using (hR hr (σ.symm a) (σ.symm b) (σ.symm j) (σ.symm m)).symm
+private theorem first_complete {α : Type} (xs : List α) (p : α → Bool)
+    (x : α) (mem : x ∈ xs) (good : p x=true) :
+    ∃ u, xs.find? p=some u ∧ u∈xs ∧ p u=true := by
+  induction xs with
+  | nil => simp at mem
+  | cons a xs ih =>
+    by_cases h : p a=true
+    · exact ⟨a,by simp [h],List.mem_cons_self,h⟩
+    · have tail : x ∈ xs := (List.mem_cons.mp mem).resolve_left (fun e => h (e ▸ good))
+      obtain ⟨u,found,hu,hit⟩ := ih tail
+      exact ⟨u,by simpa [h] using found,List.mem_cons_of_mem _ hu,hit⟩
 
-lemma isomorphic_trans {n : ℕ} {R : Relation n} {respectData : Bool} {t u v : Table n}
-    (h1 : Isomorphic R respectData t u) (h2 : Isomorphic R respectData u v) :
-    Isomorphic R respectData t v := by
-  rcases h1 with ⟨σ₁, htab₁, hR₁⟩
-  rcases h2 with ⟨σ₂, htab₂, hR₂⟩
-  refine ⟨σ₁.trans σ₂, ?_, ?_⟩
-  · intro a b
-    rw [htab₁ a b, htab₂ (σ₁ a) (σ₁ b)]
-    rfl
-  · intro hr a b j m
-    exact (hR₁ hr a b j m).trans (hR₂ hr (σ₁ a) (σ₁ b) (σ₁ j) (σ₁ m))
-
-lemma main_proof : ∀ (n : ℕ) (R : Relation n) (respectData : Bool),
-    let representatives := enumerate R respectData
-    representatives.Nodup ∧
-    (∀ t ∈ representatives, Valid R t) ∧
-    (∀ t, Valid R t → ∃ u ∈ representatives, Isomorphic R respectData t u) ∧
-    (∀ t ∈ representatives, ∀ u ∈ representatives, Isomorphic R respectData t u → t = u) := by
-  intro n R respectData
-  dsimp only
-  set valid : List (Table n) := candidates R
-  let pred : Table n → Table n → Bool := fun t u => decide (Isomorphic R respectData t u)
-  have hpred_eq : ∀ t u : Table n, Isomorphic R respectData t u → pred t = pred u := by
-    intro t u htu
-    funext w
-    simp only [pred, decide_eq_decide]
-    exact ⟨fun htw => isomorphic_trans (isomorphic_symm htu) htw,
-      fun huw => isomorphic_trans htu huw⟩
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · exact List.nodup_dedup _
+theorem enumerate_correct (n : ℕ) (R : Relation n) (d : Bool) :
+    let reps := enumerate R d
+    reps.Nodup ∧ (∀ t∈reps,Valid R t) ∧ (∀ t,Valid R t → ∃ u∈reps,Isomorphic R d t u) ∧
+    (∀ t∈reps,∀ u∈reps,Isomorphic R d t u → t=u) := by
+  let first (t : Table n) := (candidates R).find? (fun u => decide (Isomorphic R d t u))
+  have eqv := iso_equiv R d
+  have same (t u : Table n) (h : Isomorphic R d t u) : first t=first u := by
+    apply congrArg ((candidates R).find?)
+    funext v
+    have e : Isomorphic R d t v ↔ Isomorphic R d u v :=
+      ⟨fun hv => eqv.trans (eqv.symm h) hv,fun hv => eqv.trans h hv⟩
+    simp only [e]
+  have member (t : Table n) : t∈enumerate R d ↔ t∈candidates R ∧ first t=some t := by
+    simp [enumerate,first]
+  refine ⟨List.nodup_dedup _,fun t ht => (candidates_iff R t).mp ((member t).mp ht).1,?_,?_⟩
   · intro t ht
-    rw [enumerate, List.mem_dedup, List.mem_filter] at ht
-    exact (mem_candidates_iff R t).mp ht.1
-  · intro t ht
-    have ht_mem : t ∈ valid := (mem_candidates_iff R t).mpr ht
-    have hnot_none : valid.find? (pred t) ≠ none := by
-      intro hnone
-      have hfalse := List.find?_eq_none.mp hnone t ht_mem
-      have htrue : pred t t = true := decide_eq_true (isomorphic_refl R respectData t)
-      rw [htrue] at hfalse
-      exact absurd rfl hfalse
-    obtain ⟨u, hu⟩ := Option.ne_none_iff_exists'.mp hnot_none
-    have hu_mem : u ∈ valid := List.mem_of_find?_eq_some hu
-    have hpu : pred t u = true := List.find?_some hu
-    have htu : Isomorphic R respectData t u := of_decide_eq_true hpu
-    have hpred : pred u = pred t := (hpred_eq t u htu).symm
-    have hu_rep : u ∈ enumerate R respectData := by
-      rw [enumerate, List.mem_dedup, List.mem_filter]
-      refine ⟨hu_mem, decide_eq_true ?_⟩
-      change valid.find? (pred u) = some u
-      rw [hpred]
-      exact hu
-    exact ⟨u, hu_rep, htu⟩
-  · intro t ht u hu htu
-    rw [enumerate, List.mem_dedup, List.mem_filter] at ht hu
-    have hft : valid.find? (pred t) = some t := of_decide_eq_true ht.2
-    have hfu : valid.find? (pred u) = some u := of_decide_eq_true hu.2
-    rw [hpred_eq t u htu] at hft
-    have hsome : some t = some u := hft.symm.trans hfu
-    exact Option.some.inj hsome
+    have query := first_complete (candidates R) (fun u => decide (Isomorphic R d t u)) t
+      ((candidates_iff _ _).mpr ht) (by simpa using eqv.refl t)
+    obtain ⟨u,found,hu,hit⟩ := query
+    have iso : Isomorphic R d t u := of_decide_eq_true hit
+    exact ⟨u,(member u).mpr ⟨hu,(same t u iso).symm.trans found⟩,iso⟩
+  · intro t ht u hu iso
+    exact Option.some.inj (((member t).mp ht).2.symm.trans ((same t u iso).trans ((member u).mp hu).2))
 
-end OMA.P_mo_364816
-
-theorem OMA.solution : type_of% @OMA.S_mo_364816.main :=
-  OMA.P_mo_364816.main_proof
+end LatticeTables
+theorem OMA.solution : type_of% @OMA.S_mo_364816.main := LatticeTables.enumerate_correct

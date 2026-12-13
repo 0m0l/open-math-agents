@@ -1,592 +1,213 @@
 import OMAReductions.R_oeis_a133154_R1
 
 -- Step oeis-a133154.R1.H1: hypothesis H1 of reduction oeis-a133154.R1
--- Credit: @YevhenDiachenko0
--- Kernel check: a table gives m for each prime 7 <= p <= 2000 (0 elsewhere, with a found
--- divisor); for each row the powers m^j mod p, j = 1..2p, are carried incrementally.
--- The table chunks are checked one after another inside a single proof (all_ok).
-
-namespace OMA.F1A133154
-
-open OMA.S_oeis_a133154
-
-/-- Checks `j = j0 + 1, …, j0 + f`, carrying `pw = m ^ j % p`: either `j = p - 1` or
-`m ^ j + j` is not divisible by `p`. -/
-def chkJ (p m f : ℕ) : ℕ → ℕ → Bool :=
-  Nat.rec (motive := fun _ => ℕ → ℕ → Bool) (fun _ _ => true)
-    (fun _ ih j pw => ((j + 1).beq (p - 1) || !((pw * m % p + (j + 1)) % p).beq 0) &&
-      ih (j + 1) (pw * m % p)) f
-
-theorem chkJ_zero (p m j pw : ℕ) : chkJ p m 0 j pw = true := rfl
-
-theorem chkJ_succ (p m f j pw : ℕ) : chkJ p m (f + 1) j pw =
-    (((j + 1).beq (p - 1) || !((pw * m % p + (j + 1)) % p).beq 0) &&
-      chkJ p m f (j + 1) (pw * m % p)) := rfl
-
-theorem chkJ_sound (p m : ℕ) : ∀ f j0, chkJ p m f j0 (m ^ j0 % p) = true →
-    ∀ j, j0 < j → j ≤ j0 + f → j ≠ p - 1 → (m ^ j + j) % p ≠ 0 := by
-  intro f
-  induction f with
-  | zero => intro j0 _ j h1 h2; omega
-  | succ f ih =>
-    intro j0 h j hj1 hj2 hjp
-    rw [chkJ_succ] at h
-    simp only [Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true'] at h
-    obtain ⟨h1, h2⟩ := h
-    have key : m ^ j0 % p * m % p = m ^ (j0 + 1) % p := by rw [pow_succ, Nat.mod_mul_mod]
-    rw [key] at h1 h2
-    rcases Nat.lt_or_ge (j0 + 1) j with hlt | hge
-    · exact ih (j0 + 1) h2 j hlt (by omega) hjp
-    · have hj : j = j0 + 1 := by omega
-      subst hj
-      rcases h1 with h1 | h1
-      · exact absurd (Nat.eq_of_beq_eq_true h1) hjp
-      · rw [Nat.mod_add_mod] at h1
-        exact Nat.ne_of_beq_eq_false h1
-
-/-- A row `(p, m)`: `m` lies in `[1, p - 1]` and passes the check for `j = 1, …, 2 p`. -/
-def chk (t : ℕ × ℕ) : Bool :=
-  decide (1 ≤ t.2) && decide (t.2 ≤ t.1 - 1) && chkJ t.1 t.2 (2 * t.1) 0 (1 % t.1)
-
-/-- Trial division from `d`: `true` only when a divisor `d' ≥ d` with `d' * d' ≤ n` is found. -/
-def findDiv (n : ℕ) : ℕ → ℕ → Bool
-  | 0, _ => false
-  | f + 1, d => if n < d * d then false else if n % d = 0 then true else findDiv n f (d + 1)
-
-theorem findDiv_sound (n : ℕ) : ∀ f d, 2 ≤ d → findDiv n f d = true → ¬ n.Prime := by
-  intro f
-  induction f with
-  | zero => intro d _ h; simp [findDiv] at h
-  | succ f ih =>
-    intro d hd h hp
-    simp only [findDiv] at h
-    split_ifs at h with h1 h2
-    · have hdvd : d ∣ n := Nat.dvd_of_mod_eq_zero h2
-      have hlt : d < n := by nlinarith
-      rcases hp.eq_one_or_self_of_dvd d hdvd with h3 | h3 <;> omega
-    · exact ih (d + 1) (by omega) h hp
-
-/-- Walks the table from index `n`: a zero entry needs `n < 7` or a found divisor, a nonzero
-entry `m` needs `chk (n, m)`. -/
-def wOK : ℕ → List ℕ → Bool
-  | _, [] => true
-  | n, m :: ms => (if m = 0 then (decide (n < 7) || findDiv n 50 2) else chk (n, m)) && wOK (n + 1) ms
-
-theorem wOK_spec : ∀ (L : List ℕ) (n0 : ℕ), wOK n0 L = true → ∀ i < L.length,
-    (if L.getD i 0 = 0 then (decide (n0 + i < 7) || findDiv (n0 + i) 50 2)
-      else chk (n0 + i, L.getD i 0)) = true := by
-  intro L
-  induction L with
-  | nil => intro n0 _ i hi; simp at hi
-  | cons m ms ih =>
-    intro n0 h i hi
-    simp only [wOK, Bool.and_eq_true] at h
-    rcases i with _ | k
-    · simpa using h.1
-    · have := ih (n0 + 1) h.2 k (by simpa using hi)
-      rw [show n0 + (k + 1) = n0 + 1 + k by omega]
-      simpa using this
-
-def C0 : List ℕ :=
-  [0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 7, 0, 11, 0, 0, 0, 2, 0, 5, 0, 0, 0, 3, 0, 0, 0, 0, 0, 8, 0, 5,
-  0, 0, 0, 0, 0, 26, 0, 0, 0, 2, 0, 2, 0, 0, 0, 9, 0, 0, 0, 0, 0, 16, 0, 0, 0, 0, 0, 6, 0, 14, 0,
-  0, 0, 0, 0, 9, 0, 0, 0, 9, 0, 3, 0, 0, 0, 0, 0, 10, 0, 0, 0, 3, 0, 0, 0, 0, 0, 10, 0, 0, 0, 0,
-  0, 0, 0, 4, 0, 0, 0, 2, 0, 5, 0, 0, 0, 2, 0, 13, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-  0, 3, 0, 0, 0, 2, 0, 0, 0, 0, 0, 3, 0, 21, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 22, 0, 0, 0, 0, 0,
-  2, 0, 0, 0, 0, 0, 3, 0, 0, 0, 2, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 5, 0, 2, 0, 0, 0, 0, 0, 0, 0,
-  0, 0, 3, 0, 2, 0, 0, 0, 4, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-
-
-def C1 : List ℕ :=
-  [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 44, 0, 7, 0, 0, 0, 16, 0, 0, 0, 0, 0, 3, 0, 4,
-  0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 19, 0, 0, 0, 0, 0, 22, 0, 3, 0,
-  0, 0, 0, 0, 3, 0, 0, 0, 26, 0, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-  0, 0, 0, 12, 0, 0, 0, 2, 0, 9, 0, 0, 0]
-
-
-def C2 : List ℕ :=
-  [6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0,
-  4, 0, 0, 0, 9, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 19, 0, 0, 0, 0, 0, 15,
-  0, 0, 0, 6, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 16, 0, 0, 0, 0, 0, 0, 0]
-
-
-def C3 : List ℕ :=
-  [5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 4, 0, 0, 0, 0, 0, 2, 0,
-  0, 0, 3, 0, 0, 0, 0, 0, 18, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 7, 0, 9, 0, 0, 0, 18, 0, 0, 0, 0,
-  0, 0, 0, 0, 0, 0, 0]
-
-
-def C4 : List ℕ :=
-  [16, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 10, 0, 0, 0, 0, 0, 3,
-  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3,
-  0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-
-
-def C5 : List ℕ :=
-  [17, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 2, 0, 3, 0, 0, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0,
-  0, 0, 0, 0, 16, 0, 0, 0, 0, 0, 5, 0, 4, 0, 0, 0, 0, 0]
-
-
-def C6 : List ℕ :=
-  [15, 0, 0, 0, 0, 0, 16, 0, 0, 0, 9, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0,
-  0, 0, 0, 11, 0, 14, 0, 0, 0, 62, 0, 0, 0, 0, 0]
-
-
-def C7 : List ℕ :=
-  [4, 0, 0, 0, 0, 0, 2, 0, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 4, 0, 0, 0, 0, 0, 30, 0,
-  0, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9, 0, 0, 0, 0, 0, 0, 0]
-
-
-def C8 : List ℕ :=
-  [9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 16, 0, 0, 0, 0, 0, 17,
-  0, 0, 0, 13, 0, 0, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0]
-
-
-def C9 : List ℕ :=
-  [34, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 14, 0, 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2,
-  0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9, 0]
-
-
-def C10 : List ℕ :=
-  [7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 0, 9, 0, 0, 0, 3, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0,
-  0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-
-
-def C11 : List ℕ :=
-  [3, 0, 0, 0, 3, 0, 31, 0, 0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 0, 0, 0, 6, 0]
-
-
-def C12 : List ℕ :=
-  [4, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 23, 0, 0, 0, 4, 0, 0, 0,
-  0, 0, 0, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0]
-
-
-def C13 : List ℕ :=
-  [6, 0, 0, 0, 2, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 0,
-  0, 0]
-
-
-def C14 : List ℕ :=
-  [15, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0,
-  0, 0, 0, 0, 0, 0]
-
-
-def C15 : List ℕ :=
-  [3, 0, 0, 0, 15, 0, 0, 0, 0, 0, 3, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0]
-
-
-def C16 : List ℕ :=
-  [8, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 0]
-
-
-def C17 : List ℕ :=
-  [3, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 0, 0, 0, 2, 0, 5, 0,
-  0, 0]
-
-
-def C18 : List ℕ :=
-  [2, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 12, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0]
-
-
-def C19 : List ℕ :=
-  [7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 10, 0, 0, 0, 0, 0, 0, 0,
-  0, 0, 3, 0, 0, 0, 0, 0, 0, 0]
-
-
-def C20 : List ℕ :=
-  [5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0]
-
-
-def C21 : List ℕ :=
-  [6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 6, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0]
-
-
-def C22 : List ℕ :=
-  [13, 0, 18, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-
-
-def C23 : List ℕ :=
-  [12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 2, 0, 0, 0, 10, 0, 0, 0, 0, 0]
-
-
-def C24 : List ℕ :=
-  [6, 0, 2, 0, 0, 0, 0, 0, 2, 0, 0, 0, 10, 0]
-
-
-def C25 : List ℕ :=
-  [12, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 17, 0, 5, 0, 0, 0, 0, 0]
-
-
-def C26 : List ℕ :=
-  [6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-  0, 0, 6, 0, 0, 0, 0, 0, 14, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0]
-
-
-def C27 : List ℕ :=
-  [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12, 0, 0, 0,
-  0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-
-
-def C28 : List ℕ :=
-  [2, 0, 0, 0, 6, 0, 3, 0, 0, 0, 4, 0, 0, 0, 0, 0]
-
-
-def C29 : List ℕ :=
-  [5, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 5, 0, 6, 0, 0, 0, 0, 0]
-
-
-def C30 : List ℕ :=
-  [11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 0]
-
-
-def C31 : List ℕ :=
-  [2, 0, 0, 0, 10, 0, 2, 0, 0, 0]
-
-
-def C32 : List ℕ :=
-  [5, 0, 0, 0, 0, 0, 44, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-
-
-def C33 : List ℕ :=
-  [7, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0]
-
-
-def C34 : List ℕ :=
-  [11, 0, 0, 0, 6, 0, 0, 0, 0, 0, 9, 0, 0, 0, 0, 0, 0, 0]
-
-
-def C35 : List ℕ :=
-  [2, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0]
-
-
-def C36 : List ℕ :=
-  [10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 0, 0]
-
-
-def C37 : List ℕ :=
-  [6, 0, 16, 0, 0, 0, 8, 0, 0, 0, 0, 0]
-
-
-def C38 : List ℕ :=
-  [4, 0, 9, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-
-
-def C39 : List ℕ :=
-  [4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 4, 0, 0, 0]
-
-
-def C40 : List ℕ :=
-  [10, 0, 13, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0]
-
-
-def C41 : List ℕ :=
-  [2, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-
-
-def C42 : List ℕ :=
-  [4, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9, 0, 0, 0, 0, 0, 0, 0]
-
-
-def C43 : List ℕ :=
-  [2, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0]
-
-
-def C44 : List ℕ :=
-  [5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 8, 0, 0, 0]
-
-
-def C45 : List ℕ :=
-  [11, 0, 23, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-
-
-def C46 : List ℕ :=
-  [10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-  0, 0, 0, 0, 0]
-
-
-def C47 : List ℕ :=
-  [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 10, 0, 0, 0]
-
-
-def C48 : List ℕ :=
-  [17, 0, 7, 0, 0, 0, 5, 0]
-
-
-def C49 : List ℕ :=
-  [4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0]
-
-
-def C50 : List ℕ :=
-  [18, 0, 0, 0, 0, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0]
-
-
-def C51 : List ℕ :=
-  [4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 0, 23]
-
-
-def C52 : List ℕ :=
-  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 39, 0, 0, 0, 0, 0, 8, 0, 0, 0, 0,
-  0, 0, 0]
-
-
-def C53 : List ℕ :=
-  [16, 0, 0, 0, 0, 0, 2, 0, 0, 0]
-
-
-def C54 : List ℕ :=
-  [13, 0, 3, 0]
-
-
-set_option maxHeartbeats 100000000 in
-/-- All table chunks pass; the chunks are checked one after another inside this proof. -/
-theorem all_ok :
-    wOK 0 C0 = true ∧
-    wOK 211 C1 = true ∧
-    wOK 317 C2 = true ∧
-    wOK 409 C3 = true ∧
-    wOK 479 C4 = true ∧
-    wOK 557 C5 = true ∧
-    wOK 607 C6 = true ∧
-    wOK 653 C7 = true ∧
-    wOK 709 C8 = true ∧
-    wOK 757 C9 = true ∧
-    wOK 811 C10 = true ∧
-    wOK 853 C11 = true ∧
-    wOK 883 C12 = true ∧
-    wOK 937 C13 = true ∧
-    wOK 971 C14 = true ∧
-    wOK 1009 C15 = true ∧
-    wOK 1033 C16 = true ∧
-    wOK 1063 C17 = true ∧
-    wOK 1097 C18 = true ∧
-    wOK 1129 C19 = true ∧
-    wOK 1171 C20 = true ∧
-    wOK 1201 C21 = true ∧
-    wOK 1229 C22 = true ∧
-    wOK 1259 C23 = true ∧
-    wOK 1289 C24 = true ∧
-    wOK 1303 C25 = true ∧
-    wOK 1327 C26 = true ∧
-    wOK 1381 C27 = true ∧
-    wOK 1423 C28 = true ∧
-    wOK 1439 C29 = true ∧
-    wOK 1459 C30 = true ∧
-    wOK 1483 C31 = true ∧
-    wOK 1493 C32 = true ∧
-    wOK 1523 C33 = true ∧
-    wOK 1549 C34 = true ∧
-    wOK 1567 C35 = true ∧
-    wOK 1583 C36 = true ∧
-    wOK 1607 C37 = true ∧
-    wOK 1619 C38 = true ∧
-    wOK 1637 C39 = true ∧
-    wOK 1667 C40 = true ∧
-    wOK 1697 C41 = true ∧
-    wOK 1721 C42 = true ∧
-    wOK 1741 C43 = true ∧
-    wOK 1759 C44 = true ∧
-    wOK 1787 C45 = true ∧
-    wOK 1811 C46 = true ∧
-    wOK 1847 C47 = true ∧
-    wOK 1871 C48 = true ∧
-    wOK 1879 C49 = true ∧
-    wOK 1907 C50 = true ∧
-    wOK 1933 C51 = true ∧
-    wOK 1952 C52 = true ∧
-    wOK 1987 C53 = true ∧
-    wOK 1997 C54 = true := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> decide +kernel
-
-theorem C0_ok : wOK 0 C0 = true := all_ok.1
-theorem C1_ok : wOK 211 C1 = true := all_ok.2.1
-theorem C2_ok : wOK 317 C2 = true := all_ok.2.2.1
-theorem C3_ok : wOK 409 C3 = true := all_ok.2.2.2.1
-theorem C4_ok : wOK 479 C4 = true := all_ok.2.2.2.2.1
-theorem C5_ok : wOK 557 C5 = true := all_ok.2.2.2.2.2.1
-theorem C6_ok : wOK 607 C6 = true := all_ok.2.2.2.2.2.2.1
-theorem C7_ok : wOK 653 C7 = true := all_ok.2.2.2.2.2.2.2.1
-theorem C8_ok : wOK 709 C8 = true := all_ok.2.2.2.2.2.2.2.2.1
-theorem C9_ok : wOK 757 C9 = true := all_ok.2.2.2.2.2.2.2.2.2.1
-theorem C10_ok : wOK 811 C10 = true := all_ok.2.2.2.2.2.2.2.2.2.2.1
-theorem C11_ok : wOK 853 C11 = true := all_ok.2.2.2.2.2.2.2.2.2.2.2.1
-theorem C12_ok : wOK 883 C12 = true := all_ok.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem C13_ok : wOK 937 C13 = true := all_ok.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem C14_ok : wOK 971 C14 = true := all_ok.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem C15_ok : wOK 1009 C15 = true := all_ok.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem C16_ok : wOK 1033 C16 = true := all_ok.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem C17_ok : wOK 1063 C17 = true := all_ok.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem C18_ok : wOK 1097 C18 = true := all_ok.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem C19_ok : wOK 1129 C19 = true := all_ok.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem C20_ok : wOK 1171 C20 = true := all_ok.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem C21_ok : wOK 1201 C21 = true := all_ok.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem C22_ok : wOK 1229 C22 = true := all_ok.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem C23_ok : wOK 1259 C23 = true := all_ok.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem C24_ok : wOK 1289 C24 = true := all_ok.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem C25_ok : wOK 1303 C25 = true := all_ok.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem C26_ok : wOK 1327 C26 = true := all_ok.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem C27_ok : wOK 1381 C27 = true := all_ok.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem C28_ok : wOK 1423 C28 = true := all_ok.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem C29_ok : wOK 1439 C29 = true := all_ok.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem C30_ok : wOK 1459 C30 = true := all_ok.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem C31_ok : wOK 1483 C31 = true := all_ok.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem C32_ok : wOK 1493 C32 = true := all_ok.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem C33_ok : wOK 1523 C33 = true := all_ok.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem C34_ok : wOK 1549 C34 = true := all_ok.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem C35_ok : wOK 1567 C35 = true := all_ok.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem C36_ok : wOK 1583 C36 = true := all_ok.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem C37_ok : wOK 1607 C37 = true := all_ok.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem C38_ok : wOK 1619 C38 = true := all_ok.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem C39_ok : wOK 1637 C39 = true := all_ok.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem C40_ok : wOK 1667 C40 = true := all_ok.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem C41_ok : wOK 1697 C41 = true := all_ok.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem C42_ok : wOK 1721 C42 = true := all_ok.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem C43_ok : wOK 1741 C43 = true := all_ok.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem C44_ok : wOK 1759 C44 = true := all_ok.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem C45_ok : wOK 1787 C45 = true := all_ok.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem C46_ok : wOK 1811 C46 = true := all_ok.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem C47_ok : wOK 1847 C47 = true := all_ok.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem C48_ok : wOK 1871 C48 = true := all_ok.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem C49_ok : wOK 1879 C49 = true := all_ok.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem C50_ok : wOK 1907 C50 = true := all_ok.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem C51_ok : wOK 1933 C51 = true := all_ok.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem C52_ok : wOK 1952 C52 = true := all_ok.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem C53_ok : wOK 1987 C53 = true := all_ok.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-theorem C54_ok : wOK 1997 C54 = true := all_ok.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
-theorem rowC (L : List ℕ) (n0 : ℕ) (hL : wOK n0 L = true) (n : ℕ) (h1 : n0 ≤ n)
-    (h2 : n < n0 + L.length) :
-    ∃ m, (if m = 0 then (decide (n < 7) || findDiv n 50 2) else chk (n, m)) = true := by
-  have h := wOK_spec L n0 hL (n - n0) (by omega)
-  rw [show n0 + (n - n0) = n by omega] at h
-  exact ⟨_, h⟩
-
-theorem row (n : ℕ) (hn : n ≤ 2000) :
-    ∃ m, (if m = 0 then (decide (n < 7) || findDiv n 50 2) else chk (n, m)) = true := by
-  rcases Nat.lt_or_ge n 211 with hc0 | hk0
-  · exact rowC C0 0 C0_ok n (Nat.zero_le n) (by rw [show C0.length = 211 from rfl]; omega)
-  rcases Nat.lt_or_ge n 317 with hc1 | hk1
-  · exact rowC C1 211 C1_ok n hk0 (by rw [show C1.length = 106 from rfl]; omega)
-  rcases Nat.lt_or_ge n 409 with hc2 | hk2
-  · exact rowC C2 317 C2_ok n hk1 (by rw [show C2.length = 92 from rfl]; omega)
-  rcases Nat.lt_or_ge n 479 with hc3 | hk3
-  · exact rowC C3 409 C3_ok n hk2 (by rw [show C3.length = 70 from rfl]; omega)
-  rcases Nat.lt_or_ge n 557 with hc4 | hk4
-  · exact rowC C4 479 C4_ok n hk3 (by rw [show C4.length = 78 from rfl]; omega)
-  rcases Nat.lt_or_ge n 607 with hc5 | hk5
-  · exact rowC C5 557 C5_ok n hk4 (by rw [show C5.length = 50 from rfl]; omega)
-  rcases Nat.lt_or_ge n 653 with hc6 | hk6
-  · exact rowC C6 607 C6_ok n hk5 (by rw [show C6.length = 46 from rfl]; omega)
-  rcases Nat.lt_or_ge n 709 with hc7 | hk7
-  · exact rowC C7 653 C7_ok n hk6 (by rw [show C7.length = 56 from rfl]; omega)
-  rcases Nat.lt_or_ge n 757 with hc8 | hk8
-  · exact rowC C8 709 C8_ok n hk7 (by rw [show C8.length = 48 from rfl]; omega)
-  rcases Nat.lt_or_ge n 811 with hc9 | hk9
-  · exact rowC C9 757 C9_ok n hk8 (by rw [show C9.length = 54 from rfl]; omega)
-  rcases Nat.lt_or_ge n 853 with hc10 | hk10
-  · exact rowC C10 811 C10_ok n hk9 (by rw [show C10.length = 42 from rfl]; omega)
-  rcases Nat.lt_or_ge n 883 with hc11 | hk11
-  · exact rowC C11 853 C11_ok n hk10 (by rw [show C11.length = 30 from rfl]; omega)
-  rcases Nat.lt_or_ge n 937 with hc12 | hk12
-  · exact rowC C12 883 C12_ok n hk11 (by rw [show C12.length = 54 from rfl]; omega)
-  rcases Nat.lt_or_ge n 971 with hc13 | hk13
-  · exact rowC C13 937 C13_ok n hk12 (by rw [show C13.length = 34 from rfl]; omega)
-  rcases Nat.lt_or_ge n 1009 with hc14 | hk14
-  · exact rowC C14 971 C14_ok n hk13 (by rw [show C14.length = 38 from rfl]; omega)
-  rcases Nat.lt_or_ge n 1033 with hc15 | hk15
-  · exact rowC C15 1009 C15_ok n hk14 (by rw [show C15.length = 24 from rfl]; omega)
-  rcases Nat.lt_or_ge n 1063 with hc16 | hk16
-  · exact rowC C16 1033 C16_ok n hk15 (by rw [show C16.length = 30 from rfl]; omega)
-  rcases Nat.lt_or_ge n 1097 with hc17 | hk17
-  · exact rowC C17 1063 C17_ok n hk16 (by rw [show C17.length = 34 from rfl]; omega)
-  rcases Nat.lt_or_ge n 1129 with hc18 | hk18
-  · exact rowC C18 1097 C18_ok n hk17 (by rw [show C18.length = 32 from rfl]; omega)
-  rcases Nat.lt_or_ge n 1171 with hc19 | hk19
-  · exact rowC C19 1129 C19_ok n hk18 (by rw [show C19.length = 42 from rfl]; omega)
-  rcases Nat.lt_or_ge n 1201 with hc20 | hk20
-  · exact rowC C20 1171 C20_ok n hk19 (by rw [show C20.length = 30 from rfl]; omega)
-  rcases Nat.lt_or_ge n 1229 with hc21 | hk21
-  · exact rowC C21 1201 C21_ok n hk20 (by rw [show C21.length = 28 from rfl]; omega)
-  rcases Nat.lt_or_ge n 1259 with hc22 | hk22
-  · exact rowC C22 1229 C22_ok n hk21 (by rw [show C22.length = 30 from rfl]; omega)
-  rcases Nat.lt_or_ge n 1289 with hc23 | hk23
-  · exact rowC C23 1259 C23_ok n hk22 (by rw [show C23.length = 30 from rfl]; omega)
-  rcases Nat.lt_or_ge n 1303 with hc24 | hk24
-  · exact rowC C24 1289 C24_ok n hk23 (by rw [show C24.length = 14 from rfl]; omega)
-  rcases Nat.lt_or_ge n 1327 with hc25 | hk25
-  · exact rowC C25 1303 C25_ok n hk24 (by rw [show C25.length = 24 from rfl]; omega)
-  rcases Nat.lt_or_ge n 1381 with hc26 | hk26
-  · exact rowC C26 1327 C26_ok n hk25 (by rw [show C26.length = 54 from rfl]; omega)
-  rcases Nat.lt_or_ge n 1423 with hc27 | hk27
-  · exact rowC C27 1381 C27_ok n hk26 (by rw [show C27.length = 42 from rfl]; omega)
-  rcases Nat.lt_or_ge n 1439 with hc28 | hk28
-  · exact rowC C28 1423 C28_ok n hk27 (by rw [show C28.length = 16 from rfl]; omega)
-  rcases Nat.lt_or_ge n 1459 with hc29 | hk29
-  · exact rowC C29 1439 C29_ok n hk28 (by rw [show C29.length = 20 from rfl]; omega)
-  rcases Nat.lt_or_ge n 1483 with hc30 | hk30
-  · exact rowC C30 1459 C30_ok n hk29 (by rw [show C30.length = 24 from rfl]; omega)
-  rcases Nat.lt_or_ge n 1493 with hc31 | hk31
-  · exact rowC C31 1483 C31_ok n hk30 (by rw [show C31.length = 10 from rfl]; omega)
-  rcases Nat.lt_or_ge n 1523 with hc32 | hk32
-  · exact rowC C32 1493 C32_ok n hk31 (by rw [show C32.length = 30 from rfl]; omega)
-  rcases Nat.lt_or_ge n 1549 with hc33 | hk33
-  · exact rowC C33 1523 C33_ok n hk32 (by rw [show C33.length = 26 from rfl]; omega)
-  rcases Nat.lt_or_ge n 1567 with hc34 | hk34
-  · exact rowC C34 1549 C34_ok n hk33 (by rw [show C34.length = 18 from rfl]; omega)
-  rcases Nat.lt_or_ge n 1583 with hc35 | hk35
-  · exact rowC C35 1567 C35_ok n hk34 (by rw [show C35.length = 16 from rfl]; omega)
-  rcases Nat.lt_or_ge n 1607 with hc36 | hk36
-  · exact rowC C36 1583 C36_ok n hk35 (by rw [show C36.length = 24 from rfl]; omega)
-  rcases Nat.lt_or_ge n 1619 with hc37 | hk37
-  · exact rowC C37 1607 C37_ok n hk36 (by rw [show C37.length = 12 from rfl]; omega)
-  rcases Nat.lt_or_ge n 1637 with hc38 | hk38
-  · exact rowC C38 1619 C38_ok n hk37 (by rw [show C38.length = 18 from rfl]; omega)
-  rcases Nat.lt_or_ge n 1667 with hc39 | hk39
-  · exact rowC C39 1637 C39_ok n hk38 (by rw [show C39.length = 30 from rfl]; omega)
-  rcases Nat.lt_or_ge n 1697 with hc40 | hk40
-  · exact rowC C40 1667 C40_ok n hk39 (by rw [show C40.length = 30 from rfl]; omega)
-  rcases Nat.lt_or_ge n 1721 with hc41 | hk41
-  · exact rowC C41 1697 C41_ok n hk40 (by rw [show C41.length = 24 from rfl]; omega)
-  rcases Nat.lt_or_ge n 1741 with hc42 | hk42
-  · exact rowC C42 1721 C42_ok n hk41 (by rw [show C42.length = 20 from rfl]; omega)
-  rcases Nat.lt_or_ge n 1759 with hc43 | hk43
-  · exact rowC C43 1741 C43_ok n hk42 (by rw [show C43.length = 18 from rfl]; omega)
-  rcases Nat.lt_or_ge n 1787 with hc44 | hk44
-  · exact rowC C44 1759 C44_ok n hk43 (by rw [show C44.length = 28 from rfl]; omega)
-  rcases Nat.lt_or_ge n 1811 with hc45 | hk45
-  · exact rowC C45 1787 C45_ok n hk44 (by rw [show C45.length = 24 from rfl]; omega)
-  rcases Nat.lt_or_ge n 1847 with hc46 | hk46
-  · exact rowC C46 1811 C46_ok n hk45 (by rw [show C46.length = 36 from rfl]; omega)
-  rcases Nat.lt_or_ge n 1871 with hc47 | hk47
-  · exact rowC C47 1847 C47_ok n hk46 (by rw [show C47.length = 24 from rfl]; omega)
-  rcases Nat.lt_or_ge n 1879 with hc48 | hk48
-  · exact rowC C48 1871 C48_ok n hk47 (by rw [show C48.length = 8 from rfl]; omega)
-  rcases Nat.lt_or_ge n 1907 with hc49 | hk49
-  · exact rowC C49 1879 C49_ok n hk48 (by rw [show C49.length = 28 from rfl]; omega)
-  rcases Nat.lt_or_ge n 1933 with hc50 | hk50
-  · exact rowC C50 1907 C50_ok n hk49 (by rw [show C50.length = 26 from rfl]; omega)
-  rcases Nat.lt_or_ge n 1952 with hc51 | hk51
-  · exact rowC C51 1933 C51_ok n hk50 (by rw [show C51.length = 19 from rfl]; omega)
-  rcases Nat.lt_or_ge n 1987 with hc52 | hk52
-  · exact rowC C52 1952 C52_ok n hk51 (by rw [show C52.length = 35 from rfl]; omega)
-  rcases Nat.lt_or_ge n 1997 with hc53 | hk53
-  · exact rowC C53 1987 C53_ok n hk52 (by rw [show C53.length = 10 from rfl]; omega)
-  exact rowC C54 1997 C54_ok n hk53 (by rw [show C54.length = 4 from rfl]; omega)
-
-theorem H1_holds : ∀ p : ℕ, p ≤ 2000 → p.Prime → 7 ≤ p →
-    ∃ m : ℕ, 1 ≤ m ∧ m ≤ p - 1 ∧
-      ∀ j : ℕ, 1 ≤ j → j ≤ 2 * p → j ≠ p - 1 → ¬ p ∣ m ^ j + j := by
-  intro p hp2000 hp h7
-  obtain ⟨m, hm⟩ := row p hp2000
-  split_ifs at hm with h0
-  · simp only [Bool.or_eq_true, decide_eq_true_eq] at hm
-    rcases hm with hm | hm
-    · omega
-    · exact absurd hp (findDiv_sound p 50 2 le_rfl hm)
-  · simp only [chk, Bool.and_eq_true, decide_eq_true_eq] at hm
-    obtain ⟨⟨hm1, hm2⟩, h3⟩ := hm
-    refine ⟨m, hm1, hm2, fun j hj1 hj2 hjp hdvd => ?_⟩
-    have h3' : chkJ p m (2 * p) 0 (m ^ 0 % p) = true := by rwa [pow_zero]
-    exact chkJ_sound p m (2 * p) 0 h3' j (by omega) (by omega) hjp (Nat.mod_eq_zero_of_dvd hdvd)
-
-end OMA.F1A133154
-
-theorem OMA.solution : OMA.R_oeis_a133154_R1.H1 := OMA.F1A133154.H1_holds
+-- Credit: @mkahugu
+-- Chunking with `def _ : PLift (_) := ⟨by decide +kernel⟩` blocks is @Genbox's trick from
+-- proofs/OeisA111291.colton_conjecture.R1.H1.lean.
+-- H1 := ∀ p : ℕ, p ≤ 2000 → p.Prime → 7 ≤ p →     ∃ m : ℕ, 1 ≤ m ∧ m ≤ p - 1 ∧       ∀ j : ℕ, 1 ≤ j → j ≤ 2 * p → j ≠ p - 1 → ¬ p ∣ m ^ j + j
+
+namespace OMA.A133154H1
+
+/-- `go p m k j x`, with `x = m ^ j % p`, checks the exponents `j + 1, …, j + k`, updating the
+power residue by one multiplication per step. -/
+def go (p m : Nat) : Nat → Nat → Nat → Bool
+  | 0, _, _ => true
+  | k + 1, j, x =>
+    (Nat.beq (j + 1) (p - 1) || !(Nat.beq ((x * m % p + (j + 1)) % p) 0)) && go p m k (j + 1) (x * m % p)
+
+theorem go_sound (p m : Nat) : ∀ k j, go p m k j (m ^ j % p) = true →
+    ∀ i, j < i → i ≤ j + k → i ≠ p - 1 → (m ^ i % p + i) % p ≠ 0 := by
+  intro k
+  induction k with
+  | zero => intro j _ i h1 h2; omega
+  | succ k ih =>
+    intro j h i h1 h2 h3
+    have hy : m ^ j % p * m % p = m ^ (j + 1) % p := by rw [Nat.pow_succ, Nat.mul_mod, Nat.mod_mod, ← Nat.mul_mod]
+    simp only [go, hy, Bool.and_eq_true, Bool.or_eq_true, Nat.beq_eq, Bool.not_eq_true'] at h
+    obtain ⟨ha, hb⟩ := h
+    by_cases hi : i = j + 1
+    · subst hi
+      rcases ha with ha | ha
+      · exact absurd ha h3
+      · intro hc; rw [hc] at ha; exact absurd ha (by decide)
+    · exact ih (j + 1) hb i (by omega) (by omega) h3
+
+/-- The base `m` is admissible for `p`. -/
+def cond (p m : Nat) : Bool := Nat.ble 1 m && Nat.ble (m + 1) p && go p m (2 * p) 0 (1 % p)
+
+theorem cond_sound (p m : Nat) (h : cond p m = true) :
+    1 ≤ m ∧ m ≤ p - 1 ∧ ∀ j : ℕ, 1 ≤ j → j ≤ 2 * p → j ≠ p - 1 → ¬ p ∣ m ^ j + j := by
+  simp only [cond, Bool.and_eq_true, Nat.ble_eq] at h
+  obtain ⟨⟨h1, h2⟩, h3⟩ := h
+  refine ⟨h1, by omega, fun j hj1 hj2 hj3 hd => ?_⟩
+  have h0 : m ^ 0 % p = 1 % p := by rw [Nat.pow_zero]
+  rw [← h0] at h3
+  exact go_sound p m (2 * p) 0 h3 j (by omega) (by omega) hj3 (by rw [Nat.mod_add_mod]; exact Nat.mod_eq_zero_of_dvd hd)
+
+/-- A divisor `2 ≤ d ≤ 44` below `n`; every composite `n ≤ 2000` has one. -/
+def hasDiv (n : Nat) : Bool := (List.range' 2 43).any (fun d => Nat.blt d n && Nat.beq (n % d) 0)
+
+theorem hasDiv_sound (n : Nat) (h : hasDiv n = true) : ¬ n.Prime := by
+  intro hp
+  simp only [hasDiv, List.any_eq_true, List.mem_range', Bool.and_eq_true, Nat.blt_eq, Nat.beq_eq] at h
+  obtain ⟨d, ⟨i, hi, rfl⟩, hlt, hmod⟩ := h
+  rcases hp.eq_one_or_self_of_dvd _ (Nat.dvd_of_mod_eq_zero hmod) with h | h <;> omega
+
+/-- Walk `k` numbers from `n`, pairing each listed prime with its base and requiring a small divisor of the others. -/
+def walk : Nat → Nat → List (Nat × Nat) → Bool
+  | 0, _, _ => true
+  | k + 1, n, [] => hasDiv n && walk k (n + 1) []
+  | k + 1, n, (q, m) :: t => if Nat.beq n q then cond n m && walk k (n + 1) t else hasDiv n && walk k (n + 1) ((q, m) :: t)
+
+theorem walk_sound : ∀ k n L, walk k n L = true → ∀ i, n ≤ i → i < n + k → hasDiv i = true ∨ ∃ m, cond i m = true := by
+  intro k
+  induction k with
+  | zero => intro n L _ i h1 h2; omega
+  | succ k ih =>
+    intro n L h i h1 h2
+    rcases L with _ | ⟨⟨q, m⟩, t⟩
+    · simp only [walk, Bool.and_eq_true] at h
+      by_cases hi : i = n
+      · subst hi; exact Or.inl h.1
+      · exact ih (n + 1) [] h.2 i (by omega) (by omega)
+    · simp only [walk] at h
+      split at h
+      · rw [Bool.and_eq_true] at h
+        by_cases hi : i = n
+        · subst hi; exact Or.inr ⟨m, h.1⟩
+        · exact ih (n + 1) t h.2 i (by omega) (by omega)
+      · rw [Bool.and_eq_true] at h
+        by_cases hi : i = n
+        · subst hi; exact Or.inl h.1
+        · exact ih (n + 1) _ h.2 i (by omega) (by omega)
+
+set_option maxHeartbeats 0 in
+/-- Numbers `7 ≤ n < 131`. -/
+def chunk0 : PLift (walk 124 7
+  [(7, 2), (11, 7), (13, 11), (17, 2), (19, 5), (23, 3), (29, 8), (31, 5), (37, 26), (41, 2), (43, 2), (47, 9), (53, 16), (59, 6), (61, 14), (67, 9), (71, 9), (73, 3), (79, 10), (83, 3), (89, 10),
+    (97, 4), (101, 2), (103, 5), (107, 2), (109, 13), (113, 2), (127, 3)] = true) := ⟨by decide +kernel⟩
+
+set_option maxHeartbeats 0 in
+/-- Numbers `131 ≤ n < 256`. -/
+def chunk1 : PLift (walk 125 131
+  [(131, 2), (137, 3), (139, 21), (149, 8), (151, 22), (157, 2), (163, 3), (167, 2), (173, 5), (179, 5), (181, 2), (191, 3), (193, 2), (197, 4), (199, 2), (211, 2), (223, 7), (227, 44), (229, 7),
+    (233, 16), (239, 3), (241, 4), (251, 3)] = true) := ⟨by decide +kernel⟩
+
+set_option maxHeartbeats 0 in
+/-- Numbers `256 ≤ n < 380`. -/
+def chunk2 : PLift (walk 124 256
+  [(257, 2), (263, 19), (269, 22), (271, 3), (277, 3), (281, 26), (283, 7), (293, 16), (307, 12), (311, 2), (313, 9), (317, 6), (331, 2), (337, 14), (347, 3), (349, 4), (353, 9), (359, 6), (367, 4),
+    (373, 19), (379, 15)] = true) := ⟨by decide +kernel⟩
+
+set_option maxHeartbeats 0 in
+/-- Numbers `380 ≤ n < 505`. -/
+def chunk3 : PLift (walk 125 380
+  [(383, 6), (389, 4), (397, 6), (401, 16), (409, 5), (419, 11), (421, 9), (431, 5), (433, 4), (439, 2), (443, 3), (449, 18), (457, 3), (461, 7), (463, 9), (467, 18), (479, 16), (487, 3), (491, 8),
+    (499, 6), (503, 10)] = true) := ⟨by decide +kernel⟩
+
+set_option maxHeartbeats 0 in
+/-- Numbers `505 ≤ n < 630`. -/
+def chunk4 : PLift (walk 125 505
+  [(509, 3), (521, 4), (523, 2), (541, 3), (547, 11), (557, 17), (563, 2), (569, 2), (571, 3), (577, 8), (587, 4), (593, 16), (599, 5), (601, 4), (607, 15), (613, 16), (617, 9), (619, 6)] = true) := ⟨by decide +kernel⟩
+
+set_option maxHeartbeats 0 in
+/-- Numbers `630 ≤ n < 754`. -/
+def chunk5 : PLift (walk 124 630
+  [(631, 5), (641, 11), (643, 14), (647, 62), (653, 4), (659, 2), (661, 7), (673, 5), (677, 4), (683, 30), (691, 11), (701, 9), (709, 9), (719, 5), (727, 3), (733, 16), (739, 17), (743, 13),
+    (751, 11)] = true) := ⟨by decide +kernel⟩
+
+set_option maxHeartbeats 0 in
+/-- Numbers `754 ≤ n < 879`. -/
+def chunk6 : PLift (walk 125 754
+  [(757, 34), (761, 7), (769, 14), (773, 11), (787, 2), (797, 4), (809, 9), (811, 7), (821, 7), (823, 9), (827, 3), (829, 4), (839, 6), (853, 3), (857, 3), (859, 31), (863, 14), (877, 14)] = true) := ⟨by decide +kernel⟩
+
+set_option maxHeartbeats 0 in
+/-- Numbers `879 ≤ n < 1004`. -/
+def chunk7 : PLift (walk 125 879
+  [(881, 6), (883, 4), (887, 3), (907, 23), (911, 4), (919, 9), (929, 6), (937, 6), (941, 2), (947, 3), (953, 4), (967, 14), (971, 15), (977, 2), (983, 5), (991, 7), (997, 3)] = true) := ⟨by decide +kernel⟩
+
+set_option maxHeartbeats 0 in
+/-- Numbers `1004 ≤ n < 1128`. -/
+def chunk8 : PLift (walk 124 1004
+  [(1009, 3), (1013, 15), (1019, 3), (1021, 14), (1031, 6), (1033, 8), (1039, 5), (1049, 3), (1051, 9), (1061, 14), (1063, 3), (1069, 4), (1087, 11), (1091, 2), (1093, 5), (1097, 2), (1103, 5),
+    (1109, 3), (1117, 12), (1123, 4)] = true) := ⟨by decide +kernel⟩
+
+set_option maxHeartbeats 0 in
+/-- Numbers `1128 ≤ n < 1253`. -/
+def chunk9 : PLift (walk 125 1128
+  [(1129, 7), (1151, 6), (1153, 10), (1163, 3), (1171, 5), (1181, 3), (1187, 6), (1193, 6), (1201, 6), (1213, 5), (1217, 6), (1223, 3), (1229, 13), (1231, 18), (1237, 2), (1249, 4)] = true) := ⟨by decide +kernel⟩
+
+set_option maxHeartbeats 0 in
+/-- Numbers `1253 ≤ n < 1377`. -/
+def chunk10 : PLift (walk 124 1253
+  [(1259, 12), (1277, 2), (1279, 2), (1283, 10), (1289, 6), (1291, 2), (1297, 2), (1301, 10), (1303, 12), (1307, 6), (1319, 17), (1321, 5), (1327, 6), (1361, 6), (1367, 14), (1373, 2)] = true) := ⟨by decide +kernel⟩
+
+set_option maxHeartbeats 0 in
+/-- Numbers `1377 ≤ n < 1502`. -/
+def chunk11 : PLift (walk 125 1377
+  [(1381, 2), (1399, 2), (1409, 12), (1423, 2), (1427, 6), (1429, 3), (1433, 4), (1439, 5), (1447, 5), (1451, 5), (1453, 6), (1459, 11), (1471, 6), (1481, 8), (1483, 2), (1487, 10), (1489, 2),
+    (1493, 5), (1499, 44)] = true) := ⟨by decide +kernel⟩
+
+set_option maxHeartbeats 0 in
+/-- Numbers `1502 ≤ n < 1627`. -/
+def chunk12 : PLift (walk 125 1502
+  [(1511, 6), (1523, 7), (1531, 7), (1543, 4), (1549, 11), (1553, 6), (1559, 9), (1567, 2), (1571, 8), (1579, 4), (1583, 10), (1597, 2), (1601, 2), (1607, 6), (1609, 16), (1613, 8), (1619, 4),
+    (1621, 9)] = true) := ⟨by decide +kernel⟩
+
+set_option maxHeartbeats 0 in
+/-- Numbers `1627 ≤ n < 1751`. -/
+def chunk13 : PLift (walk 124 1627
+  [(1627, 2), (1637, 4), (1657, 6), (1663, 4), (1667, 10), (1669, 13), (1693, 2), (1697, 2), (1699, 3), (1709, 14), (1721, 4), (1723, 11), (1733, 9), (1741, 2), (1747, 3)] = true) := ⟨by decide +kernel⟩
+
+set_option maxHeartbeats 0 in
+/-- Numbers `1751 ≤ n < 1876`. -/
+def chunk14 : PLift (walk 125 1751
+  [(1753, 3), (1759, 5), (1777, 2), (1783, 8), (1787, 11), (1789, 23), (1801, 4), (1811, 10), (1823, 7), (1831, 12), (1847, 2), (1861, 3), (1867, 10), (1871, 17), (1873, 7)] = true) := ⟨by decide +kernel⟩
+
+set_option maxHeartbeats 0 in
+/-- Numbers `1876 ≤ n < 2001`. -/
+def chunk15 : PLift (walk 125 1876
+  [(1877, 5), (1879, 4), (1889, 2), (1901, 4), (1907, 18), (1913, 9), (1931, 5), (1933, 4), (1949, 11), (1951, 23), (1973, 39), (1979, 8), (1987, 16), (1993, 2), (1997, 13), (1999, 3)] = true) := ⟨by decide +kernel⟩
+
+theorem all_cover (p : Nat) (h7 : 7 ≤ p) (h2 : p ≤ 2000) : hasDiv p = true ∨ ∃ m, cond p m = true := by
+  by_cases h0 : p < 131
+  · exact walk_sound _ _ _ chunk0.down p (by omega) (by omega)
+  by_cases h1 : p < 256
+  · exact walk_sound _ _ _ chunk1.down p (by omega) (by omega)
+  by_cases h2 : p < 380
+  · exact walk_sound _ _ _ chunk2.down p (by omega) (by omega)
+  by_cases h3 : p < 505
+  · exact walk_sound _ _ _ chunk3.down p (by omega) (by omega)
+  by_cases h4 : p < 630
+  · exact walk_sound _ _ _ chunk4.down p (by omega) (by omega)
+  by_cases h5 : p < 754
+  · exact walk_sound _ _ _ chunk5.down p (by omega) (by omega)
+  by_cases h6 : p < 879
+  · exact walk_sound _ _ _ chunk6.down p (by omega) (by omega)
+  by_cases h7 : p < 1004
+  · exact walk_sound _ _ _ chunk7.down p (by omega) (by omega)
+  by_cases h8 : p < 1128
+  · exact walk_sound _ _ _ chunk8.down p (by omega) (by omega)
+  by_cases h9 : p < 1253
+  · exact walk_sound _ _ _ chunk9.down p (by omega) (by omega)
+  by_cases h10 : p < 1377
+  · exact walk_sound _ _ _ chunk10.down p (by omega) (by omega)
+  by_cases h11 : p < 1502
+  · exact walk_sound _ _ _ chunk11.down p (by omega) (by omega)
+  by_cases h12 : p < 1627
+  · exact walk_sound _ _ _ chunk12.down p (by omega) (by omega)
+  by_cases h13 : p < 1751
+  · exact walk_sound _ _ _ chunk13.down p (by omega) (by omega)
+  by_cases h14 : p < 1876
+  · exact walk_sound _ _ _ chunk14.down p (by omega) (by omega)
+  by_cases h15 : p < 2001
+  · exact walk_sound _ _ _ chunk15.down p (by omega) (by omega)
+  omega
+
+end OMA.A133154H1
+
+theorem OMA.solution : OMA.R_oeis_a133154_R1.H1 := by
+  intro p hp hpr h7
+  rcases OMA.A133154H1.all_cover p h7 hp with h | ⟨m, hm⟩
+  · exact absurd hpr (OMA.A133154H1.hasDiv_sound p h)
+  · exact ⟨m, OMA.A133154H1.cond_sound p m hm⟩

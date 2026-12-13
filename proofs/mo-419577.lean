@@ -1,314 +1,163 @@
 import OMAStatements.S_mo_419577
-import Mathlib
 
-/-!
-# Disproof of L_p embedding for general quasi-Banach function spaces on [0, 1]
-
-We refute `OMA.S_mo_419577.main` by taking the weighted L¹ space
-`X = L¹([0, 1], w(x) dx)` with `w(x) = exp(-x⁻¹)` for `x > 0` (`w(x) = 0` for `x ≤ 0`)
-and norm `N f = ∫ x, |f x| * w x ∂μ01`. Since `0 < w x ≤ 1` on `(0, 1]`, `(X, N)` is a
-Banach function lattice on `[0, 1]` containing `1`, complete via isometry into `Lp ℝ 1 μ01`
-of `f ↦ f * w`. However `f₀(x) = exp((2x)⁻¹)` lies in `X` (`|f₀ x| * w x ≤ 1`) while
-`‖f₀ x‖ ^ p ≥ (p / 2) * x⁻¹` on `(0, 1]`, so `f₀ ∉ L_p[0, 1]` for every `p > 0`.
--/
+open OMA.S_mo_419577
 
 namespace OMA.P_mo_419577
+open MeasureTheory
 
-open OMA.S_mo_419577 Filter MeasureTheory
+noncomputable def w : ℝ → ℝ := fun x => Real.exp (-|x⁻¹|)
+noncomputable def W : ℝ → ℝ := fun x => Real.exp |x⁻¹|
+noncomputable def T (f : ℝ → ℝ) : ℝ → ℝ := fun x => f x * w x
+noncomputable def X : Set (ℝ → ℝ) := {f | AEStronglyMeasurable f μ01 ∧ MemLp (T f) ⊤ μ01}
+noncomputable def N (f : ℝ → ℝ) : ℝ := (eLpNorm (T f) ⊤ μ01).toReal
 
-noncomputable def w (x : ℝ) : ℝ :=
-  if 0 < x then Real.exp (-(x⁻¹)) else 0
+lemma w_meas : Measurable w := by
+  show Measurable (fun x : ℝ => Real.exp (-|x⁻¹|))
+  exact Real.measurable_exp.comp (continuous_abs.measurable.comp measurable_inv).neg
 
-lemma w_measurable : Measurable w :=
-  Measurable.ite measurableSet_Ioi (Real.measurable_exp.comp measurable_inv.neg) measurable_const
+lemma W_meas : Measurable W := by
+  show Measurable (fun x : ℝ => Real.exp |x⁻¹|)
+  exact Real.measurable_exp.comp (continuous_abs.measurable.comp measurable_inv)
 
-lemma w_nonneg (x : ℝ) : 0 ≤ w x := by
-  by_cases hx : 0 < x <;> simp [w, hx, (Real.exp_pos _).le]
+lemma w_pos (x : ℝ) : 0 < w x := Real.exp_pos _
 
-lemma w_pos_of_pos {x : ℝ} (hx : 0 < x) : 0 < w x := by
-  simp [w, hx, Real.exp_pos]
+lemma w_le (x : ℝ) : w x ≤ 1 := by
+  show Real.exp (-|x⁻¹|) ≤ 1
+  exact Real.exp_le_one_iff.2 (neg_nonpos.2 (abs_nonneg _))
 
-lemma w_le_one (x : ℝ) : w x ≤ 1 := by
-  by_cases hx : 0 < x
-  · simp [w, hx]
-    positivity
-  · simp [w, hx]
+lemma W_mul_w (x : ℝ) : W x * w x = 1 := by
+  show Real.exp |x⁻¹| * Real.exp (-|x⁻¹|) = 1
+  rw [← Real.exp_add]; simp
 
-lemma w_pos_ae : ∀ᵐ x ∂μ01, 0 < w x := by
-  rw [ae_iff]
-  have hmeas : MeasurableSet {x : ℝ | ¬ 0 < w x} :=
-    (measurableSet_lt measurable_const w_measurable).compl
-  rw [Measure.restrict_apply hmeas]
-  have hsub : {x : ℝ | ¬ 0 < w x} ∩ Set.Icc (0 : ℝ) 1 ⊆ {(0 : ℝ)} := by
-    rintro x ⟨hxw, hx0, _⟩
-    simp only [Set.mem_singleton_iff]
-    by_contra hne
-    exact hxw (w_pos_of_pos (lt_of_le_of_ne hx0 (Ne.symm hne)))
-  exact le_antisymm ((measure_mono hsub).trans (by simp)) bot_le
+lemma T_add (f g : ℝ → ℝ) : T (f + g) = T f + T g := by
+  funext x; simp [T, add_mul]
 
-lemma pos_of_w_pos {x : ℝ} (hx : 0 < w x) : 0 < x := by
-  by_contra h
-  simp [w, h] at hx
+lemma T_sub (f g : ℝ → ℝ) : T (f - g) = T f - T g := by
+  funext x; simp [T, sub_mul]
 
-noncomputable def weightedSpace : Set (ℝ → ℝ) :=
-  {f | AEStronglyMeasurable f μ01 ∧ Integrable (fun x => |f x| * w x) μ01}
+lemma T_smul (c : ℝ) (f : ℝ → ℝ) : T (c • f) = c • T f := by
+  funext x; simp [T, mul_assoc]
 
-noncomputable def weightedNorm (f : ℝ → ℝ) : ℝ :=
-  ∫ x, |f x| * w x ∂μ01
+lemma T_aesm {f : ℝ → ℝ} (hf : AEStronglyMeasurable f μ01) : AEStronglyMeasurable (T f) μ01 := by
+  show AEStronglyMeasurable (fun x => f x * w x) μ01
+  exact hf.mul w_meas.aestronglyMeasurable
 
-lemma isFiniteMeasure_μ01 : IsFiniteMeasure μ01 := by
+lemma T_ae_zero {f : ℝ → ℝ} : T f =ᵐ[μ01] 0 ↔ f =ᵐ[μ01] 0 := by
   constructor
-  rw [Measure.restrict_apply MeasurableSet.univ, Set.univ_inter, Real.volume_Icc]
-  exact ENNReal.ofReal_lt_top
+  · intro h
+    filter_upwards [h] with x hx
+    have h0 : f x * w x = 0 := hx
+    rcases mul_eq_zero.1 h0 with h1 | h1
+    · exact h1
+    · exact absurd h1 (w_pos x).ne'
+  · intro h
+    filter_upwards [h] with x hx
+    have h0 : f x = 0 := hx
+    show f x * w x = 0
+    rw [h0, zero_mul]
 
-lemma mem_weightedSpace_integrable_mul {f : ℝ → ℝ} (hf : f ∈ weightedSpace) :
-    Integrable (fun x => f x * w x) μ01 := by
-  have hm : AEStronglyMeasurable (fun x => f x * w x) μ01 :=
-    hf.1.mul w_measurable.aestronglyMeasurable
-  refine hf.2.mono' hm (Eventually.of_forall fun x => ?_)
-  rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (w_nonneg x)]
+lemma N_sub {f g : ℝ → ℝ} (hf : MemLp (T f) ⊤ μ01) (hg : MemLp (T g) ⊤ μ01) :
+    N (f - g) = ‖hf.toLp (T f) - hg.toLp (T g)‖ := by
+  rw [← MemLp.toLp_sub, Lp.norm_toLp]; unfold N; rw [T_sub]
 
-lemma memLp_mul_of_mem {f : ℝ → ℝ} (hf : f ∈ weightedSpace) :
-    MemLp (fun x => f x * w x) 1 μ01 :=
-  memLp_one_iff_integrable.mpr (mem_weightedSpace_integrable_mul hf)
+lemma toLp_eq (L : Lp ℝ ⊤ μ01) (F : ℝ → ℝ) (h : MemLp F ⊤ μ01) (e : F = L) : h.toLp F = L := by
+  subst e; exact Lp.toLp_coeFn L h
 
-lemma weightedNorm_eq_norm_toLp {f : ℝ → ℝ} (hf : f ∈ weightedSpace) :
-    weightedNorm f = ‖(memLp_mul_of_mem hf).toLp (fun x => f x * w x)‖ := by
-  have hnorm : ‖(memLp_mul_of_mem hf).toLp (fun x => f x * w x)‖ =
-      ∫ x, ‖f x * w x‖ ∂μ01 := by
-    rw [Lp.norm_toLp]
-    have h1 : eLpNorm (fun x => f x * w x) 1 μ01 =
-        ∫⁻ x, ‖f x * w x‖ₑ ∂μ01 := eLpNorm_one_eq_lintegral_enorm
-    rw [h1, ← ofReal_integral_norm_eq_lintegral_enorm (mem_weightedSpace_integrable_mul hf)]
-    exact ENNReal.toReal_ofReal (integral_nonneg fun x => norm_nonneg _)
-  rw [hnorm]
-  refine integral_congr_ae (Eventually.of_forall fun x => ?_)
-  dsimp only
-  rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (w_nonneg x)]
-
-lemma weightedSpace_isQBFS : IsQBFS weightedSpace weightedNorm := by
-  have : IsFiniteMeasure μ01 := isFiniteMeasure_μ01
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro f hf
-    exact hf.1
+lemma isQ : IsQBFS X N := by
+  refine ⟨fun f hf => hf.1, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · refine ⟨aestronglyMeasurable_zero, ?_⟩
-    simp
+    have h0 : T 0 = 0 := by funext x; simp [T]
+    rw [h0]; exact MemLp.zero
   · intro f hf g hg
-    refine ⟨hf.1.add hg.1, ?_⟩
-    refine (hf.2.add hg.2).mono'
-      ((continuous_abs.comp_aestronglyMeasurable (hf.1.add hg.1)).mul w_measurable.aestronglyMeasurable)
-      (Eventually.of_forall fun x => ?_)
-    rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg (abs_nonneg _) (w_nonneg x))]
-    exact (mul_le_mul_of_nonneg_right (abs_add_le (f x) (g x)) (w_nonneg x)).trans_eq
-      (add_mul |f x| |g x| (w x))
+    exact ⟨hf.1.add hg.1, by rw [T_add]; exact hf.2.add hg.2⟩
   · intro c f hf
-    refine ⟨hf.1.const_smul c, ?_⟩
-    have hfun : (fun x => |(c • f) x| * w x) = (fun x => |c| * (|f x| * w x)) := by
-      ext x
-      simp [abs_mul, mul_assoc]
-    rw [hfun]
-    exact hf.2.const_mul |c|
-  · intro f _
-    exact integral_nonneg fun x => mul_nonneg (abs_nonneg _) (w_nonneg x)
+    exact ⟨hf.1.const_smul c, by rw [T_smul]; exact hf.2.const_smul c⟩
+  · intro f _; exact ENNReal.toReal_nonneg
   · intro f hf
+    unfold N
+    rw [ENNReal.toReal_eq_zero_iff]
     constructor
-    · intro hN
-      have hzero : (fun x => |f x| * w x) =ᵐ[μ01] 0 :=
-        (integral_eq_zero_iff_of_nonneg_ae
-          (Eventually.of_forall fun x => mul_nonneg (abs_nonneg _) (w_nonneg x)) hf.2).mp hN
-      filter_upwards [hzero, w_pos_ae] with x hxw hw
-      have habs : |f x| = 0 := (mul_eq_zero.mp hxw).resolve_right hw.ne'
-      exact abs_eq_zero.mp habs
-    · intro hf0
-      refine integral_eq_zero_of_ae ?_
-      filter_upwards [hf0] with x hx
-      simp [hx]
-  · intro c f _
-    have hfun : (fun x => |(c • f) x| * w x) = (fun x => |c| * (|f x| * w x)) := by
-      ext x
-      simp [abs_mul, mul_assoc]
-    simp only [weightedNorm, hfun]
-    exact integral_const_mul |c| _
-  · refine ⟨1, le_rfl, fun f hf g hg => ?_⟩
-    rw [one_mul]
-    have hsum : weightedNorm (f + g) ≤ ∫ x, (|f x| * w x + |g x| * w x) ∂μ01 := by
-      refine integral_mono ?_ (hf.2.add hg.2) (fun x => ?_)
-      · exact (hf.2.add hg.2).mono'
-          ((continuous_abs.comp_aestronglyMeasurable (hf.1.add hg.1)).mul w_measurable.aestronglyMeasurable)
-          (Eventually.of_forall fun y => by
-            rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg (abs_nonneg _) (w_nonneg y))]
-            exact (mul_le_mul_of_nonneg_right (abs_add_le (f y) (g y)) (w_nonneg y)).trans_eq
-              (add_mul |f y| |g y| (w y)))
-      · exact (mul_le_mul_of_nonneg_right (abs_add_le (f x) (g x)) (w_nonneg x)).trans_eq
-          (add_mul |f x| |g x| (w x))
-    exact hsum.trans_eq (integral_add hf.2 hg.2)
-  · intro f hf g hg_meas hg_le
-    have hg_int : Integrable (fun x => |g x| * w x) μ01 := by
-      refine hf.2.mono'
-        ((continuous_abs.comp_aestronglyMeasurable hg_meas).mul w_measurable.aestronglyMeasurable) ?_
-      filter_upwards [hg_le] with x hx
-      rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg (abs_nonneg _) (w_nonneg x))]
-      exact mul_le_mul_of_nonneg_right hx (w_nonneg x)
-    refine ⟨⟨hg_meas, hg_int⟩, ?_⟩
-    refine integral_mono_ae hg_int hf.2 ?_
-    filter_upwards [hg_le] with x hx
-    exact mul_le_mul_of_nonneg_right hx (w_nonneg x)
-  · intro u hu hcauchy
-    let Lseq : ℕ → Lp ℝ 1 μ01 := fun n => (memLp_mul_of_mem (hu n)).toLp (fun x => u n x * w x)
-    have hdiff_mem : ∀ m n : ℕ, u m - u n ∈ weightedSpace := by
-      intro m n
-      have hneg : -u n ∈ weightedSpace := by
-        have h1 : (-1 : ℝ) • u n = -u n := neg_one_smul ℝ (u n)
-        rw [← h1]
-        have hcs := (hu n).1.const_smul (-1 : ℝ)
-        refine ⟨hcs, ?_⟩
-        simpa [abs_neg] using (hu n).2
-      have hadd := (hu m).1.add hneg.1
-      refine ⟨hadd, ?_⟩
-      refine ((hu m).2.add hneg.2).mono'
-        ((continuous_abs.comp_aestronglyMeasurable hadd).mul w_measurable.aestronglyMeasurable)
-        (Eventually.of_forall fun x => ?_)
-      rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg (abs_nonneg _) (w_nonneg x))]
-      exact (mul_le_mul_of_nonneg_right (abs_add_le (u m x) (-u n x)) (w_nonneg x)).trans_eq
-        (add_mul |u m x| |-u n x| (w x))
-    have hdist_eq : ∀ m n : ℕ, dist (Lseq m) (Lseq n) = weightedNorm (u m - u n) := by
-      intro m n
-      rw [dist_eq_norm]
-      have hsub : Lseq m - Lseq n =
-          (memLp_mul_of_mem (hdiff_mem m n)).toLp (fun x => (u m - u n) x * w x) := by
-        dsimp only [Lseq]
-        have hfun : (fun x => u m x * w x) - (fun x => u n x * w x) =
-            fun x => (u m - u n) x * w x := by
-          ext x
-          simp [sub_mul]
-        rw [← MemLp.toLp_sub]
-        simp_rw [hfun]
-      rw [hsub, ← weightedNorm_eq_norm_toLp (hdiff_mem m n)]
-    have hL_cauchy : CauchySeq Lseq := by
+    · rintro (h | h)
+      · exact T_ae_zero.1 ((eLpNorm_eq_zero_iff hf.2.aestronglyMeasurable ENNReal.top_ne_zero).1 h)
+      · exact absurd h hf.2.eLpNorm_ne_top
+    · intro h
+      exact Or.inl ((eLpNorm_eq_zero_iff hf.2.aestronglyMeasurable ENNReal.top_ne_zero).2
+        (T_ae_zero.2 h))
+  · intro c f hf
+    unfold N
+    rw [T_smul, eLpNorm_const_smul, ENNReal.toReal_mul]
+    simp
+  · refine ⟨1, le_refl 1, ?_⟩
+    intro f hf g hg
+    unfold N
+    rw [T_add, one_mul, ← ENNReal.toReal_add hf.2.eLpNorm_ne_top hg.2.eLpNorm_ne_top]
+    exact ENNReal.toReal_mono (ENNReal.add_ne_top.2 ⟨hf.2.eLpNorm_ne_top, hg.2.eLpNorm_ne_top⟩)
+      (eLpNorm_add_le hf.2.aestronglyMeasurable hg.2.aestronglyMeasurable le_top)
+  · intro f hf g hg h
+    have h' : ∀ᵐ x ∂μ01, ‖T g x‖ ≤ ‖T f x‖ := by
+      filter_upwards [h] with x hx
+      simp only [T, norm_mul, Real.norm_eq_abs]
+      exact mul_le_mul_of_nonneg_right hx (abs_nonneg _)
+    exact ⟨⟨hg, hf.2.of_le (T_aesm hg) h'⟩,
+      ENNReal.toReal_mono hf.2.eLpNorm_ne_top (eLpNorm_mono_ae h')⟩
+  · intro u hu hc
+    have hv : CauchySeq (fun n => (hu n).2.toLp (T (u n))) := by
       rw [Metric.cauchySeq_iff]
       intro ε hε
-      rcases hcauchy ε hε with ⟨M, hM⟩
+      obtain ⟨M, hM⟩ := hc ε hε
       refine ⟨M, fun m hm n hn => ?_⟩
-      rw [hdist_eq m n]
+      rw [dist_eq_norm, ← N_sub (hu m).2 (hu n).2]
       exact hM m hm n hn
-    rcases cauchySeq_tendsto_of_complete hL_cauchy with ⟨L, hL_tendsto⟩
-    let g : ℝ → ℝ := fun x => if 0 < x then (L : ℝ → ℝ) x / w x else 0
-    have hg_meas : AEStronglyMeasurable g μ01 := by
-      refine (Measurable.ite measurableSet_Ioi ?_ measurable_const).aestronglyMeasurable
-      exact (Lp.stronglyMeasurable L).measurable.div w_measurable
-    have hgw_ae : (fun x => g x * w x) =ᵐ[μ01] (L : ℝ → ℝ) := by
-      filter_upwards [w_pos_ae] with x hwx
-      have hxp : 0 < x := pos_of_w_pos hwx
-      simp [g, hxp, div_mul_cancel₀ _ hwx.ne']
-    have hg_int : Integrable (fun x => |g x| * w x) μ01 := by
-      have hL_abs : Integrable (fun x => |(L : ℝ → ℝ) x|) μ01 := (L1.integrable_coeFn L).abs
-      refine hL_abs.congr ?_
-      filter_upwards [hgw_ae, w_pos_ae] with x hxgw hwx
-      rw [← abs_of_nonneg (w_nonneg x), ← abs_mul]
-      exact congrArg abs hxgw.symm
-    refine ⟨g, ⟨hg_meas, hg_int⟩, ?_⟩
-    have hN_eq : ∀ n : ℕ, weightedNorm (u n - g) = ‖Lseq n - L‖ := by
-      intro n
-      have hL_sub_ae : (fun x => (u n - g) x * w x) =ᵐ[μ01] fun x => ⇑(Lseq n - L) x := by
-        have h1 : (fun x => u n x * w x) =ᵐ[μ01] ⇑(Lseq n) :=
-          (MemLp.coeFn_toLp (memLp_mul_of_mem (hu n))).symm
-        filter_upwards [h1, Lp.coeFn_sub (Lseq n) L, hgw_ae] with x hx1 hx2 hxgw
-        simp only [Pi.sub_apply, sub_mul]
-        rw [hx2, Pi.sub_apply, hx1, hxgw]
-      have hnormL : ‖Lseq n - L‖ = ∫ x, ‖⇑(Lseq n - L) x‖ ∂μ01 := by
-        have hmem : MemLp (⇑(Lseq n - L)) 1 μ01 := Lp.memLp (Lseq n - L)
-        have hcoe : hmem.toLp ⇑(Lseq n - L) = Lseq n - L := by
-          ext1
-          exact MemLp.coeFn_toLp hmem
-        conv_lhs => rw [← hcoe, Lp.norm_toLp]
-        rw [eLpNorm_one_eq_lintegral_enorm,
-          ← ofReal_integral_norm_eq_lintegral_enorm (L1.integrable_coeFn (Lseq n - L))]
-        exact ENNReal.toReal_ofReal (integral_nonneg fun x => norm_nonneg _)
-      rw [hnormL]
-      refine integral_congr_ae ?_
-      filter_upwards [hL_sub_ae] with x hx
-      rw [Real.norm_eq_abs, ← hx, abs_mul, abs_of_nonneg (w_nonneg x)]
-    simp_rw [hN_eq]
-    exact tendsto_iff_norm_sub_tendsto_zero.mp hL_tendsto
+    obtain ⟨L, hL⟩ := cauchySeq_tendsto_of_complete hv
+    have hTg : T (fun x => L x * W x) = L := by
+      funext x
+      show L x * W x * w x = L x
+      rw [mul_assoc, W_mul_w, mul_one]
+    have hg2 : MemLp (T (fun x => L x * W x)) ⊤ μ01 := by rw [hTg]; exact Lp.memLp L
+    refine ⟨fun x => L x * W x,
+      ⟨(Lp.aestronglyMeasurable L).mul W_meas.aestronglyMeasurable, hg2⟩, ?_⟩
+    have hL' := tendsto_iff_norm_sub_tendsto_zero.1 hL
+    refine hL'.congr (fun n => ?_)
+    rw [N_sub (hu n).2 hg2, toLp_eq L _ hg2 hTg]
   · refine ⟨aestronglyMeasurable_const, ?_⟩
-    have h1 : Integrable (fun _ : ℝ => (1 : ℝ)) μ01 := integrable_const 1
-    refine h1.mono'
-      ((continuous_abs.comp_aestronglyMeasurable aestronglyMeasurable_const).mul
-        w_measurable.aestronglyMeasurable)
-      (Eventually.of_forall fun x => ?_)
-    rw [Real.norm_eq_abs, abs_one, one_mul, abs_of_nonneg (w_nonneg x)]
-    exact w_le_one x
+    have h1 : T (fun _ => (1 : ℝ)) = w := by funext x; simp [T]
+    rw [h1]
+    refine memLp_top_of_bound w_meas.aestronglyMeasurable 1
+      (Filter.Eventually.of_forall fun x => ?_)
+    rw [Real.norm_eq_abs, abs_of_pos (w_pos x)]; exact w_le x
 
-noncomputable def f0 (x : ℝ) : ℝ :=
-  if 0 < x then Real.exp ((2 * x)⁻¹) else 0
+lemma W_mem : W ∈ X := by
+  refine ⟨W_meas.aestronglyMeasurable, ?_⟩
+  have h1 : T W = fun _ => (1 : ℝ) := by funext x; exact W_mul_w x
+  rw [h1]; exact memLp_const 1
 
-lemma f0_mem : f0 ∈ weightedSpace := by
-  have : IsFiniteMeasure μ01 := isFiniteMeasure_μ01
-  have hm : Measurable f0 :=
-    Measurable.ite measurableSet_Ioi
-      (Real.measurable_exp.comp (measurable_const.mul measurable_id).inv) measurable_const
-  refine ⟨hm.aestronglyMeasurable, ?_⟩
-  have h1 : Integrable (fun _ : ℝ => (1 : ℝ)) μ01 := integrable_const 1
-  refine h1.mono' (hm.abs.mul w_measurable).aestronglyMeasurable
-    (Eventually.of_forall fun x => ?_)
-  rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg (abs_nonneg _) (w_nonneg x))]
-  by_cases hx : 0 < x
-  · simp only [f0, w, hx, ↓reduceIte, abs_of_pos (Real.exp_pos _), ← Real.exp_add]
-    rw [Real.exp_le_one_iff]
-    have hpos : 0 < 2 * x := by linarith
-    have hle : (2 * x)⁻¹ + -(x⁻¹) = -(2 * x)⁻¹ := by
-      field_simp
-      ring
-    rw [hle]
-    exact neg_nonpos.mpr (inv_nonneg.mpr hpos.le)
-  · simp [f0, w, hx]
-
-lemma f0_not_memLp {p : ℝ} (hp : 0 < p) : ¬ MemLp f0 (ENNReal.ofReal p) μ01 := by
-  intro hmem
-  have hp0 : ENNReal.ofReal p ≠ 0 := ENNReal.ofReal_ne_zero_iff.mpr hp
-  have hpt : ENNReal.ofReal p ≠ ⊤ := ENNReal.ofReal_ne_top
-  have hi : Integrable (fun x => ‖f0 x‖ ^ p) μ01 := by
-    have h := hmem.integrable_norm_rpow hp0 hpt
-    simpa [ENNReal.toReal_ofReal hp.le] using h
-  have hi_Ioc : IntegrableOn (fun x => ‖f0 x‖ ^ p) (Set.Ioc 0 1) volume :=
-    IntegrableOn.mono_set hi Set.Ioc_subset_Icc_self
-  have hinv_Ioc : IntegrableOn (fun x : ℝ => x⁻¹) (Set.Ioc 0 1) volume := by
-    have h2 : IntegrableOn (fun x : ℝ => (p / 2)⁻¹ * ‖f0 x‖ ^ p) (Set.Ioc 0 1) volume :=
-      hi_Ioc.const_mul (p / 2)⁻¹
-    refine h2.mono' measurable_inv.aestronglyMeasurable ?_
-    refine (ae_restrict_mem measurableSet_Ioc).mono fun x hx => ?_
-    have hx0 : 0 < x := hx.1
-    rw [Real.norm_eq_abs, abs_of_pos (inv_pos.mpr hx0)]
-    have hexp : p / (2 * x) ≤ Real.exp (p / (2 * x)) := by
-      have h := Real.add_one_le_exp (p / (2 * x))
-      linarith
-    have hf0p : ‖f0 x‖ ^ p = Real.exp (p / (2 * x)) := by
-      simp only [f0, hx0, ↓reduceIte, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _),
-        ← Real.exp_mul]
-      congr 1
-      field_simp
-    rw [hf0p]
-    have hmul : p / 2 * x⁻¹ = p / (2 * x) := by
-      field_simp
-    have hp2 : 0 < p / 2 := by linarith
-    calc
-      x⁻¹ = (p / 2)⁻¹ * (p / 2 * x⁻¹) := by field_simp
-      _ = (p / 2)⁻¹ * (p / (2 * x)) := by rw [hmul]
-      _ ≤ (p / 2)⁻¹ * Real.exp (p / (2 * x)) :=
-        mul_le_mul_of_nonneg_left hexp (inv_nonneg.mpr hp2.le)
-  have hint : IntervalIntegrable (fun x : ℝ => x⁻¹) volume 0 1 :=
-    (intervalIntegrable_iff_integrableOn_Ioc_of_le (by norm_num)).mpr hinv_Ioc
-  rw [intervalIntegrable_inv_iff] at hint
-  rcases hint with h01 | h0
-  · norm_num at h01
-  · exact h0 ⟨by norm_num, by norm_num⟩
-
-theorem disproof : ¬ (type_of% @OMA.S_mo_419577.main) := by
-  intro hmain
-  rcases hmain weightedSpace weightedNorm weightedSpace_isQBFS with ⟨p, hp, hsub⟩
-  exact f0_not_memLp hp (hsub f0 f0_mem)
+lemma W_not (p : ℝ) (hp : 0 < p) : ¬ MemLp W (ENNReal.ofReal p) μ01 := by
+  intro h
+  have h1 := h.integrable_norm_rpow (ENNReal.ofReal_pos.2 hp).ne' ENNReal.ofReal_ne_top
+  rw [ENNReal.toReal_ofReal hp.le] at h1
+  have h2 : Integrable (fun x : ℝ => x⁻¹) μ01 := by
+    refine Integrable.mono' (h1.const_mul p⁻¹) measurable_inv.aestronglyMeasurable
+      (Filter.Eventually.of_forall fun x => ?_)
+    show ‖x⁻¹‖ ≤ p⁻¹ * ‖W x‖ ^ p
+    have e : ‖W x‖ ^ p = Real.exp (|x⁻¹| * p) := by
+      rw [Real.norm_eq_abs, Real.exp_mul, abs_of_pos (show 0 < W x from Real.exp_pos _)]
+      rfl
+    rw [e, Real.norm_eq_abs]
+    have h3 := Real.add_one_le_exp (|x⁻¹| * p)
+    rw [inv_mul_eq_div, le_div_iff₀ hp]
+    linarith
+  have h3 : IntegrableOn (fun x : ℝ => x⁻¹) (Set.Ioc (0 : ℝ) 1) volume :=
+    (show IntegrableOn (fun x : ℝ => x⁻¹) (Set.Icc (0 : ℝ) 1) volume from h2).mono_set
+      Set.Ioc_subset_Icc_self
+  rw [← intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one,
+    intervalIntegrable_inv_iff] at h3
+  rcases h3 with h3 | h3
+  · exact zero_ne_one h3
+  · exact h3 Set.left_mem_uIcc
 
 end OMA.P_mo_419577
 
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_419577.main) :=
-  OMA.P_mo_419577.disproof
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_419577.main) := by
+  intro h
+  obtain ⟨p, hp, H⟩ := h OMA.P_mo_419577.X OMA.P_mo_419577.N OMA.P_mo_419577.isQ
+  exact OMA.P_mo_419577.W_not p hp (H _ OMA.P_mo_419577.W_mem)

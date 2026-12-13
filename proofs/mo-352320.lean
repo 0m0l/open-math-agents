@@ -1,14 +1,18 @@
 import OMAStatements.S_mo_352320
 import Mathlib
+
+open Polynomial OMA.S_mo_352320
+
 theorem OMA.solution : type_of% @OMA.S_mo_352320.main := by
   constructor
-  · simp [OMA.S_mo_352320.fiber]
+  · unfold fiber
+    simp [map_zero, add_zero]
   · intro s hs
     rw [Ideal.eq_top_iff_one]
-    have hX : (Polynomial.X : Polynomial ℚ) ∈ OMA.S_mo_352320.fiber s := Ideal.subset_span (by simp)
-    have hXC : (Polynomial.X + Polynomial.C s) ∈ OMA.S_mo_352320.fiber s := Ideal.subset_span (by simp)
-    have hC : Polynomial.C s ∈ OMA.S_mo_352320.fiber s := by
-      have := Ideal.sub_mem _ hXC hX
-      simpa using this
-    have := Ideal.mul_mem_left _ (Polynomial.C s⁻¹) hC
-    rwa [← Polynomial.C_mul, inv_mul_cancel₀ hs, Polynomial.C_1] at this
+    have hX : (X : ℚ[X]) ∈ fiber s := Ideal.subset_span (by simp)
+    have hXs : (X + C s : ℚ[X]) ∈ fiber s := Ideal.subset_span (by simp)
+    have hCs : C s ∈ fiber s := by
+      have h := Ideal.sub_mem (fiber s) hXs hX
+      simpa using h
+    have h1 : C s⁻¹ * C s ∈ fiber s := Ideal.mul_mem_left (fiber s) (C s⁻¹) hCs
+    simpa [← map_mul, inv_mul_cancel₀ hs] using h1

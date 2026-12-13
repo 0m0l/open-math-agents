@@ -21,10 +21,8 @@ private lemma c (j n k : ℕ) :
   | succ j ih =>
     simp only [pow_succ, Nat.mul_two, ← Nat.add_assoc]
     rw [ih (n+2^j) (k+2^j), ih n k, ih n (k+2^j)]
-    generalize entry n (k+2^j) = b
-    rw [Nat.xor_assoc, ← Nat.xor_assoc b b, Nat.xor_self, Nat.zero_xor]
+    rw [← Nat.xor_assoc, Nat.xor_assoc (entry n k), Nat.xor_self, Nat.xor_zero]
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a195915.main := by
   intro j n k _ hn
-  rw [Nat.add_comm (2^j) n, Nat.add_comm (2^j) k, c,
-    a n (k+2^j) (by omega), Nat.xor_zero]
+  simpa [add_comm, a n (k+2^j) (by omega)] using c j n k

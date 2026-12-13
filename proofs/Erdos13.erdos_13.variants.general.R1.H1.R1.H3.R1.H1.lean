@@ -607,6 +607,8 @@ lemma card_mulStab_dvd_card_mul_mulStab (s t : Finset α) : #t.mulStab ∣ #(s *
   card_dvd_card_smul_right <|
     t.pairwiseDisjoint_smul_finset_mulStab.subset <| Set.image_subset_range _ _
 
+/-- A fintype instance for the stabilizer of a nonempty finset `s` in terms of `s.mulStab`. -/
+
 abbrev fintypeStabilizerOfMulStab (hs : s.Nonempty) : Fintype (stabilizer α s) where
   elems := s.mulStab.attach.map
     ⟨Subtype.map id fun _ ↦ (mem_mulStab hs).1, Subtype.map_injective _ injective_id⟩
@@ -2661,6 +2663,7 @@ lemma two_layers {r N a E K R P B : ℕ} (hr : 1 ≤ r) (layers : 2*a ≤ N)
   have dec := Nat.sub_add_cancel layers
   nlinarith only [more, iB, iR, dec, res, count, half]
 
+
 /-- A tail spanning at most two complete residue layers satisfies the target
 bound as soon as its image modulo the divisor obeys the cyclic sumset bound. -/
 lemma strip_tail {r a N E C : ℕ} {A B : Finset ℕ} (hr : 3 ≤ r) (ha : 0 < a)
@@ -3050,6 +3053,8 @@ lemma select_large_scaled {r t N L K : ℕ} (A : Finset ℕ)
     have hc := Nat.mul_le_mul_left (r+1) ((card_le_card cover).trans low)
     nlinarith only [hc, Nat.zero_le N, Nat.zero_le r, Nat.zero_le K]
 
+
+
 lemma sparse_upper_strict {r m a E : ℕ} (hr : 3 ≤ r) (A B : Finset ℕ)
     (subA : B ⊆ A) (sub : B ⊆ Ioc a ((r+1)*m))
     (sparse : 2*(Ioc (r*m) ((r+1)*m) ∩ A).card ≤ m)
@@ -3223,6 +3228,7 @@ lemma layers_count {r J N a E K R P B : ℕ} (hJ : 1 ≤ J) (hr : J ≤ r+1)
   have idr := congrArg (fun k : ℕ => k*R) ht
   have dec := Nat.sub_add_cancel lo
   nlinarith only [c, i, p, fullBound, idj, idp, idr, dec]
+
 
 lemma layer_tail {r J a N E C : ℕ} {A B : Finset ℕ} (hJ : 3 ≤ J) (hr : J < r)
     (ha : 0 < a) (hain : a ∈ A) (lo : J*a ≤ N) (hi : N ≤ (J+1)*a)
@@ -3439,6 +3445,7 @@ lemma complete_bound_strict {r a J C D : ℕ} (hJ : 3 ≤ J) (hr : J < r) {A P :
   have eq : F D = P := filter_eq_self.mpr within
   simpa only [eq] using h
 
+
 lemma layers_count_strict {r J N a E K R P B : ℕ} (hJ : 3 ≤ J) (hr : J < r)
     (lo : J*a ≤ N) (imageBound : r*R ≤ a+E) (fullSub : P ≤ R)
     (fullBound : (4*J+1)*P ≤ 4*(N-J*a)+K) (count : B ≤ (J-1)*R+P) :
@@ -3537,6 +3544,7 @@ lemma medium_quotient_strict {r a d N : ℕ} (hr : 3 ≤ r) (han : a ≤ N) (she
   have scaled := Nat.mul_le_mul_left r hl
   nlinarith only [card,scaled]
 
+
 lemma lift_gain {r M t N C D b : ℕ} (le : t ≤ M) (major : (r+1)*b ≤ N+C)
     (strict : (t*(r+1)+1)*b ≤ t*N+D) :
     (M*(r+1)+1)*b ≤ M*N+(D+M*C) := by
@@ -3627,6 +3635,7 @@ theorem sparse_top_stability_scaled (r M : ℕ) (hr : 3 ≤ r) (base : 24 ≤ M)
     change (4*J*(r+1)+1)*B.card ≤ 4*J*N+4*J*J*E+J*((4*J+1)*(J*(4*J+1)*C+1)) at est
     dsimp [D]
     omega
+
 
 /-- A uniform positive gap below the conjectured density when the top m
 integers are at most half occupied and the set is supported above N/r. -/
@@ -4405,6 +4414,7 @@ namespace Erdos13CoprimeSieve
 open Finset Real Filter
 open scoped Topology
 
+/-- A fixed high moment controls the exceptional pivots at each arity. -/
 theorem few_bad_pivots_of_moment_cost {r : ℕ} (rpos : 1≤r)
     (cost : (2*(1+4*log (2*(r:ℝ))))^(2^48-1 : ℕ) ≤ (r:ℝ)^2) (N : ℕ) :
     r^10*((Ioc 0 N).filter (fun a =>
@@ -4447,6 +4457,7 @@ theorem few_bad_pivots_of_moment_cost {r : ℕ} (rpos : 1≤r)
     ring
   exact_mod_cast final
 
+/-- The fixed prime-factor moment is affordable as soon as log r reaches 2¹⁰⁰. -/
 lemma large_log_moment_cost {r : ℕ} (hr : (2:ℝ)^100 ≤ log (r:ℝ)) :
     (2*(1+4*log (2*(r:ℝ))))^(2^48-1 : ℕ) ≤ (r:ℝ)^2 := by
   have rp : r≠0 := by rintro rfl; norm_num at hr

@@ -1,6 +1,10 @@
 import FormalConjectures.WrittenOnTheWallII.GraphConjecture96
 
-/-! Shorter proof of Graffiti.pc Conjecture 96 via BFS-parent fiber counting. -/
+/-! Shorter proof of Graffiti.pc Conjecture 96 via BFS-parent fiber counting.
+Original solution: Rhett (v3ai), recorded by DeLaVina on 2026-10-29.
+Independent Lean proof here: @taloscoreagent, PR122.
+Prior merged simplifications: @ljagiello (PR124033), @meat-daemon-404 (PR128517).
+-/
 
 open SimpleGraph Finset
 
@@ -73,15 +77,9 @@ theorem OMA.solution : type_of% @WrittenOnTheWallII.GraphConjecture96.conjecture
             have htri : G.dist r x ≤ G.dist r (pred v) + G.dist (pred v) x := hG.dist_triangle
             rw [dist_eq_one_iff_adj.mpr ha] at htri; omega
           have hI : G.IsIndepSet (↑(insert (pred v) F) : Set α) := by
-            intro x hx y hy hxy
-            rcases mem_insert.mp (mem_coe.mp hx) with rfl | hx <;>
-              rcases mem_insert.mp (mem_coe.mp hy) with rfl | hy
-            · exact (hxy rfl).elim
-            · exact hsep hy
-            · exact fun ha => hsep hx ha.symm
-            · exact hFI hx hy hxy
-          have hN : ∀ x ∈ insert (pred v) F, G.Adj v x := fun x hx =>
-            (mem_insert.mp hx).elim (· ▸ hadj) (hFN x)
+            simpa only [coe_insert] using hFI.insert
+              (fun x hx _ => ⟨hsep hx, fun ha => hsep hx ha.symm⟩)
+          have hN : ∀ x ∈ insert (pred v) F, G.Adj v x := by simpa using And.intro hadj hFN
           have hcard := (nb v _ hI hN).trans (hL v)
           rw [card_insert_of_notMem hnot] at hcard; simp [hvr]; omega
     have hcnt : G.indepNum ≤ 1 + E.min' (by simp [E]) * (L - 1) := by
@@ -103,15 +101,9 @@ theorem OMA.solution : type_of% @WrittenOnTheWallII.GraphConjecture96.conjecture
           · exact Or.inl huc
           · refine Or.inr (by_contra fun hnac => ?_)
             have hI : G.IsIndepSet (({u, c} : Finset α) : Set α) := by
-              intro x hx y hy hxy
-              simp only [coe_insert, coe_singleton, Set.mem_insert_iff, Set.mem_singleton_iff] at hx hy
-              rcases hx with rfl | rfl <;> rcases hy with rfl | rfl
-              · exact (hxy rfl).elim
-              · exact hnac
-              · exact fun e => hnac e.symm
-              · exact (hxy rfl).elim
-            have hN : ∀ x ∈ ({u, c} : Finset α), G.Adj v x := fun x hx => by
-              rcases mem_insert.mp hx with rfl | hx; exact h.symm; rw [mem_singleton.mp hx]; exact ha
+              simp only [coe_insert, coe_singleton, IsIndepSet, Set.pairwise_pair]
+              exact fun _ => ⟨hnac, fun ha => hnac ha.symm⟩
+            have hN : ∀ x ∈ ({u, c} : Finset α), G.Adj v x := by simp [h.symm, ha]
             have := (nb v {u, c} hI hN).trans (hL v)
             rw [card_pair huc] at this; omega
     have h1 : G.indepNum ≤ 1 := hs.card_eq ▸ card_le_one.mpr fun a ha b hb =>

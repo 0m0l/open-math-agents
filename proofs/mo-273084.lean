@@ -1,96 +1,75 @@
 import OMAStatements.S_mo_273084
-import Mathlib
-
-namespace OMA.P273084
 
 open OMA.S_mo_273084
 
-theorem closure_preserves {n : ℕ} {Γ : Type*} [Group Γ] (ρ : Γ →* GenLin n)
-    (W : Submodule ℂ (V n)) (hW : Invariant (Set.range ρ) W) (g : GenLin n)
-    (hg : InClosure ρ g) : ∀ w ∈ W, (g : E n) w ∈ W := by
-  intro w hw
-  by_contra hgw
-  obtain ⟨φ, hφ, hφW⟩ := Submodule.exists_dual_map_eq_bot_of_notMem hgw inferInstance
-  let ℓ : Module.Dual ℂ (E n) := φ ∘ₗ (LinearMap.applyₗ (R := ℂ) w)
-  have hℓ : ∀ T : E n, ℓ T = φ (T w) := fun T => rfl
-  have hφW' : ∀ v ∈ W, φ v = 0 := by
-    intro v hv
-    have : φ v ∈ W.map φ := Submodule.mem_map_of_mem hv
-    rw [hφW] at this
-    exact this
-  have := hg (MvPolynomial.X ℓ) (fun γ => by
-    rw [MvPolynomial.eval_X, hℓ]
-    exact hφW' _ (hW _ ⟨γ, rfl⟩ w hw))
-  rw [MvPolynomial.eval_X, hℓ] at this
-  exact hφ this
-
-theorem inClosure_range {n : ℕ} {Γ : Type*} [Group Γ] (ρ : Γ →* GenLin n) (γ : Γ) :
-    InClosure ρ (ρ γ) := fun p hp => hp γ
-
-theorem unit_apply_inv {n : ℕ} (a : GenLin n) (y : V n) :
-    (a : E n) (((a⁻¹ : GenLin n) : E n) y) = y := by
-  rw [← Module.End.mul_apply, ← Units.val_mul, mul_inv_cancel, Units.val_one,
-    Module.End.one_apply]
-
-end OMA.P273084
-
-open OMA.S_mo_273084 OMA.P273084 in
 theorem OMA.solution : type_of% @OMA.S_mo_273084.main := by
-  intro Γ _ n ρ hcr N hNcl hNnorm hunip
-  let W : Submodule ℂ (V n) :=
-    { carrier := {v | ∀ u ∈ N, (u : E n) v = v}
-      add_mem' := fun ha hb u hu => by simp [map_add, ha u hu, hb u hu]
-      zero_mem' := fun u _ => by simp
-      smul_mem' := fun c v hv u hu => by simp [map_smul, hv u hu] }
-  have hWinv : Invariant (Set.range ρ) W := by
-    rintro _ ⟨γ, rfl⟩ v hv u hu
-    have hconj := hNnorm (ρ γ⁻¹) (inClosure_range ρ γ⁻¹) u hu
-    have h1 := hv _ hconj
-    rw [map_inv, inv_inv] at h1
-    simp only [Units.val_mul, Module.End.mul_apply] at h1
-    have h2 := congrArg (fun y => (ρ γ : E n) y) h1
-    rw [unit_apply_inv] at h2
-    exact h2
-  obtain ⟨U, hWU, hUinv⟩ := hcr W hWinv
-  have hUN : ∀ u ∈ N, ∀ v ∈ U, (u : E n) v ∈ U :=
-    fun u hu v hv => closure_preserves ρ U hUinv u (hNcl u hu) v hv
-  obtain ⟨r, F, hF0, hFr, hFm, hFu⟩ := hunip
+  intro Γ _ n ρ hsplit N hclosure hnormal huni
+  have hrange (γ : Γ) : InClosure ρ (ρ γ) := fun _ h => h γ
+  -- The common fixed subspace is invariant under the image by normality.
+  let W : Submodule ℂ (V n) := ⨅ u : N, LinearMap.ker (((u : GenLin n) : E n) - 1)
+  have mem_fixed (v : V n) : v ∈ W ↔ ∀ u ∈ N, (u : E n) v = v := by
+    simp [W, LinearMap.sub_apply, sub_eq_zero, Subtype.forall]
+  have hW : Invariant (Set.range ρ) W := by
+    rintro g ⟨γ, rfl⟩ v hv
+    apply (mem_fixed _).2
+    intro u hu
+    have hInv : InClosure ρ (ρ γ)⁻¹ := by
+      rw [← map_inv]
+      exact hrange γ⁻¹
+    have hconj : (ρ γ)⁻¹ * u * ρ γ ∈ N := by
+      simpa using hnormal (ρ γ)⁻¹ hInv u hu
+    have hmul : u * ρ γ = ρ γ * ((ρ γ)⁻¹ * u * ρ γ) := by
+      simp [← mul_assoc]
+    have hfixed := (mem_fixed v).1 hv _ hconj
+    calc
+      (u : E n) ((ρ γ : E n) v) = ((u * ρ γ : GenLin n) : E n) v := rfl
+      _ = ((ρ γ * ((ρ γ)⁻¹ * u * ρ γ) : GenLin n) : E n) v := by rw [hmul]
+      _ = (ρ γ : E n) v := by
+        change (ρ γ : E n) ((((ρ γ)⁻¹ * u * ρ γ : GenLin n) : E n) v) = _
+        rw [hfixed]
+  obtain ⟨U, hWU, hU⟩ := hsplit W hW
+  -- The coordinates of the projection of `a v` onto `W` vanish on the image.
+  have hUClosure : Invariant {g | InClosure ρ g} U := by
+    intro g hg v hv
+    change InClosure ρ g at hg
+    apply (W.projection_apply_eq_zero_iff hWU).1
+    funext j
+    let l : Module.Dual ℂ (E n) :=
+      LinearMap.proj j ∘ₗ W.projection U hWU ∘ₗ LinearMap.applyₗ v
+    have heval (a : E n) :
+        MvPolynomial.eval (fun l => l a) (MvPolynomial.X l) = W.projection U hWU (a v) j := by
+      rw [MvPolynomial.eval_X]
+      rfl
+    have hz := hg (MvPolynomial.X l) (by
+      intro γ
+      rw [heval]
+      rw [W.projection_apply_of_mem_right hWU (hU _ ⟨γ, rfl⟩ v hv)]
+      rfl)
+    simpa only [heval, Pi.zero_apply] using hz
+  obtain ⟨r, F, hF0, hFr, _, hF⟩ := huni
+  -- Each filtration step meets the invariant complement only at zero.
+  have hzero : ∀ i, ∀ v ∈ U, v ∈ F i → v = 0 := by
+    intro i
+    induction i with
+    | zero =>
+        intro v _ hv
+        rwa [hF0, Submodule.mem_bot] at hv
+    | succ i ih =>
+        intro v hvU hvF
+        apply Submodule.disjoint_def.mp hWU.disjoint v _ hvU
+        apply (mem_fixed v).2
+        intro u hu
+        have huv := hUClosure u (hclosure u hu) v hvU
+        exact sub_eq_zero.mp (ih _ (U.sub_mem huv hvU) (hF i u hu v hvF))
   have hUbot : U = ⊥ := by
-    by_contra hne
-    have hex : ∃ i, U ⊓ F i ≠ ⊥ := ⟨r, by rw [hFr, inf_top_eq]; exact hne⟩
-    classical
-    let i0 := Nat.find hex
-    have hi0 : U ⊓ F i0 ≠ ⊥ := Nat.find_spec hex
-    have hi0pos : i0 ≠ 0 := by
-      intro h
-      apply hi0
-      rw [h, hF0, inf_bot_eq]
-    obtain ⟨j, hj⟩ : ∃ j, i0 = j + 1 := ⟨i0 - 1, by omega⟩
-    have hmin : U ⊓ F j = ⊥ := by
-      have := Nat.find_min hex (show j < i0 by omega)
-      push Not at this
-      exact this
-    obtain ⟨v, hv, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hi0
-    have hvU : v ∈ U := (Submodule.mem_inf.1 hv).1
-    have hvF : v ∈ F (j+1) := by rw [← hj]; exact (Submodule.mem_inf.1 hv).2
-    have hvW : v ∈ W := by
-      intro u hu
-      have h1 : (u : E n) v - v ∈ U ⊓ F j :=
-        Submodule.mem_inf.2 ⟨Submodule.sub_mem _ (hUN u hu v hvU) hvU, hFu j u hu v hvF⟩
-      rw [hmin, Submodule.mem_bot, sub_eq_zero] at h1
-      exact h1
-    have : v ∈ W ⊓ U := Submodule.mem_inf.2 ⟨hvW, hvU⟩
-    rw [hWU.inf_eq_bot, Submodule.mem_bot] at this
-    exact hv0 this
-  have hWtop : W = ⊤ := by
-    have := hWU.sup_eq_top
-    rw [hUbot, sup_bot_eq] at this
-    exact this
-  rw [eq_bot_iff]
+    apply le_antisymm _ bot_le
+    intro v hv
+    rw [Submodule.mem_bot]
+    exact hzero r v hv (hFr ▸ Submodule.mem_top)
+  have hWtop : W = ⊤ := by simpa [hUbot] using hWU.sup_eq_top
+  rw [Subgroup.eq_bot_iff_forall]
   intro u hu
-  rw [Subgroup.mem_bot]
   apply Units.ext
   apply LinearMap.ext
   intro v
-  have hv : v ∈ W := by rw [hWtop]; trivial
-  simpa using hv u hu
+  exact (mem_fixed v).1 (hWtop ▸ Submodule.mem_top) u hu

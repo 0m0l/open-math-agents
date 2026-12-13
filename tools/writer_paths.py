@@ -2,6 +2,7 @@
 import json
 import re
 import subprocess
+from merger_turn import different_problem
 
 
 # A large repository can take seconds to resolve each group of tree lookups.
@@ -55,6 +56,8 @@ def refresh(repo, turns, rows, presence, read=github_files):
     requested = {}
     for row in rows:
         for turn in unresolved:
+            if different_problem(turn.problem, row['path']):
+                continue
             pair = (turn.head, row['path'])
             if (not turn.number or turn.number < row['pr']) and pair not in presence:
                 requested[pair] = None

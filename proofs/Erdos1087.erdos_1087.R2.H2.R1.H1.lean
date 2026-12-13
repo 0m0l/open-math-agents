@@ -1,46 +1,42 @@
 import OMAReductions.R_Erdos1087_erdos_1087_R2_H2_R1
+import Mathlib
 
-open Filter Asymptotics Finset Erdos1087
-open scoped EuclideanGeometry Classical
+namespace E1087H1
 
-theorem OMA.solution :
-    OMA.R_Erdos1087_erdos_1087_R2_H2_R1.H1 := by
-  intro hcore ε hε
-  obtain ⟨m0, hm0⟩ := exists_nat_gt (1 / ε)
-  set m : ℕ := max m0 1
-  have hm1 : 1 ≤ m := le_max_right _ _
-  have hm_pos : (0 : ℝ) < (m : ℝ) := by exact_mod_cast (by omega : 0 < m)
-  have h1m_le : 1 / (m : ℝ) ≤ ε := by
-    rw [div_le_iff₀ hm_pos]
-    have hm0' : 1 / ε < (m : ℝ) := lt_of_lt_of_le hm0 (by exact_mod_cast le_max_left m0 1)
-    have := (div_lt_iff₀ hε).mp hm0'
-    linarith
-  obtain ⟨C, hC1, hC⟩ := hcore m hm1
-  refine ⟨(C : ℝ), by exact_mod_cast (by omega : 0 < C), fun P => ?_⟩
-  by_cases hP3 : 3 ≤ P.card
-  · have hnat := hC P hP3
-    have hR : (((P.powersetCard 3).filter HasRepeatedDistance).card : ℝ) ^ m ≤
-        (C : ℝ) * (P.card : ℝ) ^ (2 * m + 1) := by
-      exact_mod_cast hnat
-    have hP1 : (1 : ℝ) ≤ (P.card : ℝ) := by exact_mod_cast (by omega : 1 ≤ P.card)
-    have hC1R : (1 : ℝ) ≤ (C : ℝ) := by exact_mod_cast hC1
-    have hCm : (C : ℝ) ≤ (C : ℝ) ^ m := le_self_pow₀ hC1R (by omega)
-    have hpow_le : (((P.powersetCard 3).filter HasRepeatedDistance).card : ℝ) ^ m ≤
-        ((C : ℝ) * (P.card : ℝ) ^ (2 + ε)) ^ m := by
-      rw [mul_pow, ← Real.rpow_natCast ((P.card : ℝ) ^ (2 + ε)) m,
-        ← Real.rpow_mul (by positivity)]
-      calc (((P.powersetCard 3).filter HasRepeatedDistance).card : ℝ) ^ m
-          ≤ (C : ℝ) * (P.card : ℝ) ^ (2 * m + 1) := hR
-        _ ≤ (C : ℝ) ^ m * (P.card : ℝ) ^ (2 * m + 1) :=
-            mul_le_mul_of_nonneg_right hCm (by positivity)
-        _ = (C : ℝ) ^ m * (P.card : ℝ) ^ ((2 * m + 1 : ℕ) : ℝ) := by
-            rw [Real.rpow_natCast]
-        _ ≤ (C : ℝ) ^ m * (P.card : ℝ) ^ ((2 + ε) * (m : ℝ)) := by
-            refine mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_le hP1 ?_) (by positivity)
-            push_cast
-            have h1 : (1 : ℝ) ≤ ε * (m : ℝ) := (div_le_iff₀ hm_pos).mp h1m_le
-            linarith
-    exact le_of_pow_le_pow_left₀ (by omega : m ≠ 0) (by positivity) hpow_le
-  · have hemp : P.powersetCard 3 = ∅ := Finset.powersetCard_eq_empty.mpr (by omega)
-    simp [hemp]
+lemma key (T n C m : ℕ) (ε : ℝ) (hm : 1 ≤ m) (hmε : 1 / (m : ℝ) ≤ ε) (hC : 1 ≤ C)
+    (hn : 3 ≤ n) (h : T ^ m ≤ C * n ^ (2 * m + 1)) : (T : ℝ) ≤ C * (n : ℝ) ^ (2 + ε) := by
+  have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast (by omega : 1 ≤ n)
+  have hC1 : (1 : ℝ) ≤ C := by exact_mod_cast hC
+  have hm0 : (m : ℝ) ≠ 0 := by exact_mod_cast (by omega : m ≠ 0)
+  calc (T : ℝ) ≤ C * (n : ℝ) ^ (2 + 1 / (m : ℝ)) := by
+        rw [← pow_le_pow_iff_left₀ (by positivity) (by positivity) (by omega : m ≠ 0)]
+        rw [mul_pow, ← Real.rpow_natCast ((n : ℝ) ^ (2 + 1 / (m : ℝ))) m,
+          ← Real.rpow_mul (by positivity),
+          show (2 + 1 / (m : ℝ)) * (m : ℝ) = ((2 * m + 1 : ℕ) : ℝ) by
+            rw [add_mul, div_mul_cancel₀ (1 : ℝ) hm0]; push_cast; ring,
+          Real.rpow_natCast]
+        have h' : ((T ^ m : ℕ) : ℝ) ≤ ((C * n ^ (2 * m + 1) : ℕ) : ℝ) := by exact_mod_cast h
+        push_cast at h'
+        calc (T : ℝ) ^ m ≤ C * (n : ℝ) ^ (2 * m + 1) := h'
+          _ ≤ (C : ℝ) ^ m * (n : ℝ) ^ (2 * m + 1) := by
+            gcongr
+            exact le_self_pow₀ hC1 (by omega)
+    _ ≤ C * (n : ℝ) ^ (2 + ε) :=
+        mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_le hn1 (by linarith))
+          (by positivity)
+
+end E1087H1
+
+open E1087H1 in
+theorem OMA.solution : OMA.R_Erdos1087_erdos_1087_R2_H2_R1.H1 := by
+  intro hyp ε hε
+  obtain ⟨m, hm1, hmε⟩ : ∃ m : ℕ, 1 ≤ m ∧ 1 / (m : ℝ) ≤ ε := by
+    obtain ⟨k, hk⟩ := exists_nat_one_div_lt hε
+    exact ⟨k + 1, by omega, by push_cast; exact hk.le⟩
+  obtain ⟨C, hC1, hC⟩ := hyp m hm1
+  refine ⟨C, by exact_mod_cast (by omega : 0 < C), fun P => ?_⟩
+  by_cases hP : 3 ≤ P.card
+  · exact key _ _ C m ε hm1 hmε hC1 hP (hC P hP)
+  · have h0 : P.powersetCard 3 = ∅ := Finset.powersetCard_eq_empty.mpr (by omega)
+    simp only [h0, Finset.filter_empty, Finset.card_empty, Nat.cast_zero]
     positivity

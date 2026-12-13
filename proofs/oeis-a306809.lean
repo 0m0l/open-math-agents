@@ -43,16 +43,12 @@ lemma key (n : ℕ) : A 6 n - 2 * A 3 n + A 0 n = 1 := by
   rw [A_eq, A_eq, A_eq]
   simp only [T, add_zero]
   rw [Finset.mul_sum, ← sum_sub_distrib, ← sum_add_distrib]
-  have : ∀ k ∈ range (n + 1), (n.choose k : ℤ) * (b (k + 6) : ℤ) -
-      2 * ((n.choose k : ℤ) * (b (k + 3) : ℤ)) + (n.choose k : ℤ) * (b k : ℤ) =
-      if k = 0 then 1 else 0 := by
-    intro k _
-    have h := bd k
-    split_ifs at h ⊢ with hk
-    · subst hk; simp only [Nat.choose_zero_right, Nat.cast_one]; linear_combination h
-    · linear_combination (n.choose k : ℤ) * h
-  rw [sum_congr rfl this, sum_ite_eq']
-  simp
+  trans ∑ k ∈ range (n + 1), (n.choose k : ℤ) * (if k = 0 then 1 else 0)
+  · refine sum_congr rfl fun k _ => ?_
+    rw [← bd k]
+    ring
+  · simp [mul_ite]
+
 
 end P306809
 

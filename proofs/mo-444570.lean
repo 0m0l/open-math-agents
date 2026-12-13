@@ -21,16 +21,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_444570.main := by
       unfold qdist
       fun_prop
     let U : Set Plane := {p | qdist c₁ p < r₁ ^ 2} ∩ {p | qdist c₂ p < r₂ ^ 2}
-    have hUopen : IsOpen U := (hopen c₁ r₁).inter (hopen c₂ r₂)
-    have hmU : (0, 0) ∈ U := ⟨midpoint_inside c₁ r₁ ha.1 hb.1,
-      midpoint_inside c₂ r₂ ha.2 hb.2⟩
-    have hUpos : 0 < volume U := IsOpen.measure_pos volume hUopen ⟨(0, 0), hmU⟩
     have hsub : U ⊆ Lens c₁ c₂ r₁ r₂ := by
       intro p hp
       change qdist c₁ p < r₁ ^ 2 ∧ qdist c₂ p < r₂ ^ 2 at hp
       change qdist c₁ p ≤ r₁ ^ 2 ∧ qdist c₂ p ≤ r₂ ^ 2
       exact ⟨hp.1.le, hp.2.le⟩
-    exact lt_of_lt_of_le hUpos (measure_mono hsub)
+    exact lt_of_lt_of_le (IsOpen.measure_pos volume ((hopen c₁ r₁).inter (hopen c₂ r₂)) ⟨(0, 0), midpoint_inside c₁ r₁ ha.1 hb.1, midpoint_inside c₂ r₂ ha.2 hb.2⟩) (measure_mono hsub)
   rcases ENNReal.lt_iff_exists_real_btwn.mp hpos with ⟨t, ht0, ht, htL⟩
   have ht' : 0 < t := ENNReal.ofReal_pos.mp ht
   let R : ℝ := 2 / t
@@ -52,21 +48,16 @@ theorem OMA.solution : type_of% @OMA.S_mo_444570.main := by
     intro p hp
     change qdist (0, R) p ≤ r ^ 2 ∧ qdist (0, -R) p ≤ r ^ 2 at hp
     rw [hrsq] at hp
-    rcases hp with ⟨hp₁, hp₂⟩
-    dsimp [qdist] at hp₁ hp₂
-    have h₁ : p.1 ^ 2 + p.2 ^ 2 - 2 * R * p.2 ≤ 1 := by nlinarith only [hp₁]
-    have h₂ : p.1 ^ 2 + p.2 ^ 2 + 2 * R * p.2 ≤ 1 := by nlinarith only [hp₂]
-    have hx : p.1 ^ 2 ≤ 1 := by nlinarith only [sq_nonneg p.2, h₁, h₂]
-    have hxa : |p.1| ≤ 1 := by
-      rw [← abs_one (α := ℝ), ← sq_le_sq]
-      simpa using hx
+    dsimp [qdist] at hp
+    have h₁ : p.1 ^ 2 + p.2 ^ 2 - 2 * R * p.2 ≤ 1 := by nlinarith only [hp.1]
+    have h₂ : p.1 ^ 2 + p.2 ^ 2 + 2 * R * p.2 ≤ 1 := by nlinarith only [hp.2]
     have hylo : -1 / (2 * R) ≤ p.2 := by
       apply (div_le_iff₀ (by positivity : 0 < 2 * R)).2
       nlinarith only [sq_nonneg p.1, sq_nonneg p.2, h₁]
     have hyhi : p.2 ≤ 1 / (2 * R) := by
       apply (le_div_iff₀ (by positivity : 0 < 2 * R)).2
       nlinarith only [sq_nonneg p.1, sq_nonneg p.2, h₂]
-    exact ⟨abs_le.mp hxa, ⟨hylo, hyhi⟩⟩
+    exact ⟨abs_le.mp ((sq_le_one_iff_abs_le_one p.1).1 (by nlinarith only [sq_nonneg p.2, h₁, h₂])), ⟨hylo, hyhi⟩⟩
   have hBvol : volume B = ENNReal.ofReal t := by
     dsimp [B]
     rw [Measure.volume_eq_prod, Measure.prod_prod, Real.volume_Icc, Real.volume_Icc,

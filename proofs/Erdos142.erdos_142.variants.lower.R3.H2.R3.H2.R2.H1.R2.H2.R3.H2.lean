@@ -42,10 +42,7 @@ theorem col : ∀ k : ℕ, ∃ c : ℕ → Fin (3 ^ k), ∀ a t : ℕ,
       omega
     refine ⟨fun a => ⟨gl (a % 12) + 3 * (c (a / 12)).val, hlt a⟩, ?_⟩
     intro a t h1 h2
-    have e1 : gl (a % 12) + 3 * (c (a / 12)).val
-        = gl ((a + t) % 12) + 3 * (c ((a + t) / 12)).val := congrArg Fin.val h1
-    have e2 : gl ((a + t) % 12) + 3 * (c ((a + t) / 12)).val
-        = gl ((a + 2 * t) % 12) + 3 * (c ((a + 2 * t) / 12)).val := congrArg Fin.val h2
+    simp only [Fin.ext_iff] at h1 h2
     have g0 := hg a
     have g1 := hg (a + t)
     have g2 := hg (a + 2 * t)
@@ -53,9 +50,8 @@ theorem col : ∀ k : ℕ, ∃ c : ℕ → Fin (3 ^ k), ∀ a t : ℕ,
     have d2 : gl ((a + t) % 12) = gl ((a + 2 * t) % 12) := by omega
     have v1 : (c (a / 12)).val = (c ((a + t) / 12)).val := by omega
     have v2 : (c ((a + t) / 12)).val = (c ((a + 2 * t) / 12)).val := by omega
-    have m1 : (a + t) % 12 = (a % 12 + t % 12) % 12 := Nat.add_mod _ _ _
     have m2 : (a + 2 * t) % 12 = (a % 12 + 2 * (t % 12)) % 12 := by omega
-    rw [m1] at d1 d2
+    rw [Nat.add_mod] at d1 d2
     rw [m2] at d2
     have hs := gl_spec (a % 12) (Nat.mod_lt _ (by norm_num)) (t % 12)
       (Nat.mod_lt _ (by norm_num)) d1 d2
@@ -65,7 +61,7 @@ theorem col : ∀ k : ℕ, ∃ c : ℕ → Fin (3 ^ k), ∀ a t : ℕ,
     rw [q1] at v1 v2
     rw [q2] at v2
     have hk := hc (a / 12) t' (Fin.ext v1) (Fin.ext v2)
-    rw [pow_succ, mul_comm]
+    rw [pow_succ']
     exact Nat.mul_dvd_mul_left 12 hk
 
 end OMABase12

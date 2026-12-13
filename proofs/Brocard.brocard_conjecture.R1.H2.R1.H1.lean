@@ -1,279 +1,74 @@
 import OMAReductions.R_Brocard_brocard_conjecture_R1_H2_R1
-import Mathlib.Tactic
+import Mathlib
 
-private lemma part1 (x : ℕ) (h1 : 2 ≤ x) (h2 : x ≤ 50) : ∃ p : ℕ, p.Prime ∧ x * (x + 1) < p ∧ p < (x + 1) ^ 2 := by
-  interval_cases x
-  · exact ⟨7, by norm_num, by omega, by omega⟩
-  · exact ⟨13, by norm_num, by omega, by omega⟩
-  · exact ⟨23, by norm_num, by omega, by omega⟩
-  · exact ⟨31, by norm_num, by omega, by omega⟩
-  · exact ⟨43, by norm_num, by omega, by omega⟩
-  · exact ⟨59, by norm_num, by omega, by omega⟩
-  · exact ⟨73, by norm_num, by omega, by omega⟩
-  · exact ⟨97, by norm_num, by omega, by omega⟩
-  · exact ⟨113, by norm_num, by omega, by omega⟩
-  · exact ⟨137, by norm_num, by omega, by omega⟩
-  · exact ⟨157, by norm_num, by omega, by omega⟩
-  · exact ⟨191, by norm_num, by omega, by omega⟩
-  · exact ⟨211, by norm_num, by omega, by omega⟩
-  · exact ⟨241, by norm_num, by omega, by omega⟩
-  · exact ⟨277, by norm_num, by omega, by omega⟩
-  · exact ⟨307, by norm_num, by omega, by omega⟩
-  · exact ⟨347, by norm_num, by omega, by omega⟩
-  · exact ⟨383, by norm_num, by omega, by omega⟩
-  · exact ⟨421, by norm_num, by omega, by omega⟩
-  · exact ⟨463, by norm_num, by omega, by omega⟩
-  · exact ⟨509, by norm_num, by omega, by omega⟩
-  · exact ⟨557, by norm_num, by omega, by omega⟩
-  · exact ⟨601, by norm_num, by omega, by omega⟩
-  · exact ⟨653, by norm_num, by omega, by omega⟩
-  · exact ⟨709, by norm_num, by omega, by omega⟩
-  · exact ⟨757, by norm_num, by omega, by omega⟩
-  · exact ⟨821, by norm_num, by omega, by omega⟩
-  · exact ⟨877, by norm_num, by omega, by omega⟩
-  · exact ⟨937, by norm_num, by omega, by omega⟩
-  · exact ⟨997, by norm_num, by omega, by omega⟩
-  · exact ⟨1061, by norm_num, by omega, by omega⟩
-  · exact ⟨1123, by norm_num, by omega, by omega⟩
-  · exact ⟨1193, by norm_num, by omega, by omega⟩
-  · exact ⟨1277, by norm_num, by omega, by omega⟩
-  · exact ⟨1361, by norm_num, by omega, by omega⟩
-  · exact ⟨1409, by norm_num, by omega, by omega⟩
-  · exact ⟨1483, by norm_num, by omega, by omega⟩
-  · exact ⟨1567, by norm_num, by omega, by omega⟩
-  · exact ⟨1657, by norm_num, by omega, by omega⟩
-  · exact ⟨1723, by norm_num, by omega, by omega⟩
-  · exact ⟨1811, by norm_num, by omega, by omega⟩
-  · exact ⟨1901, by norm_num, by omega, by omega⟩
-  · exact ⟨1987, by norm_num, by omega, by omega⟩
-  · exact ⟨2081, by norm_num, by omega, by omega⟩
-  · exact ⟨2179, by norm_num, by omega, by omega⟩
-  · exact ⟨2267, by norm_num, by omega, by omega⟩
-  · exact ⟨2357, by norm_num, by omega, by omega⟩
-  · exact ⟨2459, by norm_num, by omega, by omega⟩
-  · exact ⟨2551, by norm_num, by omega, by omega⟩
+namespace BrocardH1
 
-private lemma part2 (x : ℕ) (h1 : 51 ≤ x) (h2 : x ≤ 100) : ∃ p : ℕ, p.Prime ∧ x * (x + 1) < p ∧ p < (x + 1) ^ 2 := by
-  interval_cases x
-  · exact ⟨2657, by norm_num, by omega, by omega⟩
-  · exact ⟨2767, by norm_num, by omega, by omega⟩
-  · exact ⟨2879, by norm_num, by omega, by omega⟩
-  · exact ⟨2971, by norm_num, by omega, by omega⟩
-  · exact ⟨3083, by norm_num, by omega, by omega⟩
-  · exact ⟨3203, by norm_num, by omega, by omega⟩
-  · exact ⟨3307, by norm_num, by omega, by omega⟩
-  · exact ⟨3433, by norm_num, by omega, by omega⟩
-  · exact ⟨3541, by norm_num, by omega, by omega⟩
-  · exact ⟨3671, by norm_num, by omega, by omega⟩
-  · exact ⟨3793, by norm_num, by omega, by omega⟩
-  · exact ⟨3907, by norm_num, by omega, by omega⟩
-  · exact ⟨4049, by norm_num, by omega, by omega⟩
-  · exact ⟨4177, by norm_num, by omega, by omega⟩
-  · exact ⟨4297, by norm_num, by omega, by omega⟩
-  · exact ⟨4423, by norm_num, by omega, by omega⟩
-  · exact ⟨4561, by norm_num, by omega, by omega⟩
-  · exact ⟨4703, by norm_num, by omega, by omega⟩
-  · exact ⟨4831, by norm_num, by omega, by omega⟩
-  · exact ⟨4973, by norm_num, by omega, by omega⟩
-  · exact ⟨5113, by norm_num, by omega, by omega⟩
-  · exact ⟨5261, by norm_num, by omega, by omega⟩
-  · exact ⟨5407, by norm_num, by omega, by omega⟩
-  · exact ⟨5557, by norm_num, by omega, by omega⟩
-  · exact ⟨5701, by norm_num, by omega, by omega⟩
-  · exact ⟨5857, by norm_num, by omega, by omega⟩
-  · exact ⟨6007, by norm_num, by omega, by omega⟩
-  · exact ⟨6163, by norm_num, by omega, by omega⟩
-  · exact ⟨6323, by norm_num, by omega, by omega⟩
-  · exact ⟨6481, by norm_num, by omega, by omega⟩
-  · exact ⟨6653, by norm_num, by omega, by omega⟩
-  · exact ⟨6823, by norm_num, by omega, by omega⟩
-  · exact ⟨6977, by norm_num, by omega, by omega⟩
-  · exact ⟨7151, by norm_num, by omega, by omega⟩
-  · exact ⟨7321, by norm_num, by omega, by omega⟩
-  · exact ⟨7487, by norm_num, by omega, by omega⟩
-  · exact ⟨7669, by norm_num, by omega, by omega⟩
-  · exact ⟨7841, by norm_num, by omega, by omega⟩
-  · exact ⟨8011, by norm_num, by omega, by omega⟩
-  · exact ⟨8191, by norm_num, by omega, by omega⟩
-  · exact ⟨8377, by norm_num, by omega, by omega⟩
-  · exact ⟨8563, by norm_num, by omega, by omega⟩
-  · exact ⟨8747, by norm_num, by omega, by omega⟩
-  · exact ⟨8933, by norm_num, by omega, by omega⟩
-  · exact ⟨9127, by norm_num, by omega, by omega⟩
-  · exact ⟨9319, by norm_num, by omega, by omega⟩
-  · exact ⟨9511, by norm_num, by omega, by omega⟩
-  · exact ⟨9719, by norm_num, by omega, by omega⟩
-  · exact ⟨9901, by norm_num, by omega, by omega⟩
-  · exact ⟨10103, by norm_num, by omega, by omega⟩
+def go (n : ℕ) : ℕ → ℕ → Bool
+  | _, 0 => true
+  | d, f+1 => if n < d*d then true else if n % d = 0 then false else go n (d+1) f
 
-private lemma part3 (x : ℕ) (h1 : 101 ≤ x) (h2 : x ≤ 150) : ∃ p : ℕ, p.Prime ∧ x * (x + 1) < p ∧ p < (x + 1) ^ 2 := by
-  interval_cases x
-  · exact ⟨10303, by norm_num, by omega, by omega⟩
-  · exact ⟨10513, by norm_num, by omega, by omega⟩
-  · exact ⟨10723, by norm_num, by omega, by omega⟩
-  · exact ⟨10937, by norm_num, by omega, by omega⟩
-  · exact ⟨11131, by norm_num, by omega, by omega⟩
-  · exact ⟨11351, by norm_num, by omega, by omega⟩
-  · exact ⟨11579, by norm_num, by omega, by omega⟩
-  · exact ⟨11777, by norm_num, by omega, by omega⟩
-  · exact ⟨12007, by norm_num, by omega, by omega⟩
-  · exact ⟨12211, by norm_num, by omega, by omega⟩
-  · exact ⟨12433, by norm_num, by omega, by omega⟩
-  · exact ⟨12659, by norm_num, by omega, by omega⟩
-  · exact ⟨12889, by norm_num, by omega, by omega⟩
-  · exact ⟨13121, by norm_num, by omega, by omega⟩
-  · exact ⟨13367, by norm_num, by omega, by omega⟩
-  · exact ⟨13577, by norm_num, by omega, by omega⟩
-  · exact ⟨13807, by norm_num, by omega, by omega⟩
-  · exact ⟨14051, by norm_num, by omega, by omega⟩
-  · exact ⟨14281, by norm_num, by omega, by omega⟩
-  · exact ⟨14533, by norm_num, by omega, by omega⟩
-  · exact ⟨14767, by norm_num, by omega, by omega⟩
-  · exact ⟨15013, by norm_num, by omega, by omega⟩
-  · exact ⟨15259, by norm_num, by omega, by omega⟩
-  · exact ⟨15511, by norm_num, by omega, by omega⟩
-  · exact ⟨15761, by norm_num, by omega, by omega⟩
-  · exact ⟨16007, by norm_num, by omega, by omega⟩
-  · exact ⟨16267, by norm_num, by omega, by omega⟩
-  · exact ⟨16519, by norm_num, by omega, by omega⟩
-  · exact ⟨16787, by norm_num, by omega, by omega⟩
-  · exact ⟨17033, by norm_num, by omega, by omega⟩
-  · exact ⟨17293, by norm_num, by omega, by omega⟩
-  · exact ⟨17569, by norm_num, by omega, by omega⟩
-  · exact ⟨17827, by norm_num, by omega, by omega⟩
-  · exact ⟨18097, by norm_num, by omega, by omega⟩
-  · exact ⟨18367, by norm_num, by omega, by omega⟩
-  · exact ⟨18637, by norm_num, by omega, by omega⟩
-  · exact ⟨18911, by norm_num, by omega, by omega⟩
-  · exact ⟨19183, by norm_num, by omega, by omega⟩
-  · exact ⟨19463, by norm_num, by omega, by omega⟩
-  · exact ⟨19751, by norm_num, by omega, by omega⟩
-  · exact ⟨20023, by norm_num, by omega, by omega⟩
-  · exact ⟨20323, by norm_num, by omega, by omega⟩
-  · exact ⟨20593, by norm_num, by omega, by omega⟩
-  · exact ⟨20887, by norm_num, by omega, by omega⟩
-  · exact ⟨21179, by norm_num, by omega, by omega⟩
-  · exact ⟨21467, by norm_num, by omega, by omega⟩
-  · exact ⟨21757, by norm_num, by omega, by omega⟩
-  · exact ⟨22063, by norm_num, by omega, by omega⟩
-  · exact ⟨22367, by norm_num, by omega, by omega⟩
-  · exact ⟨22651, by norm_num, by omega, by omega⟩
+lemma go_spec (n : ℕ) : ∀ f d, 1 ≤ d → n < (d+f)*(d+f) →
+    (go n d f = true ↔ ∀ m, d ≤ m → m*m ≤ n → ¬ m ∣ n) := by
+  intro f
+  induction f with
+  | zero =>
+    intro d hd h
+    simp only [Nat.add_zero] at h
+    simp only [go, true_iff]
+    intro m hm hmm
+    have : d*d ≤ m*m := Nat.mul_le_mul hm hm
+    omega
+  | succ f ih =>
+    intro d hd h
+    simp only [go]
+    by_cases h1 : n < d*d
+    · simp only [h1, if_true, true_iff]
+      intro m hm hmm
+      have : d*d ≤ m*m := Nat.mul_le_mul hm hm
+      omega
+    · simp only [h1, if_false]
+      by_cases h2 : n % d = 0
+      · simp only [h2, if_true]
+        simp only [Bool.false_eq_true, false_iff, not_forall, not_not]
+        exact ⟨d, le_rfl, by omega, Nat.dvd_of_mod_eq_zero h2⟩
+      · simp only [h2, if_false]
+        rw [ih (d+1) (by omega) (by rw [show d+1+f = d+(f+1) by omega]; exact h)]
+        constructor
+        · intro H m hm hmm
+          rcases Nat.eq_or_lt_of_le hm with e | e
+          · subst e; intro hd'; exact h2 (Nat.mod_eq_zero_of_dvd hd')
+          · exact H m e hmm
+        · intro H m hm hmm
+          exact H m (by omega) hmm
 
-private lemma part4 (x : ℕ) (h1 : 151 ≤ x) (h2 : x ≤ 200) : ∃ p : ℕ, p.Prime ∧ x * (x + 1) < p ∧ p < (x + 1) ^ 2 := by
-  interval_cases x
-  · exact ⟨22961, by norm_num, by omega, by omega⟩
-  · exact ⟨23269, by norm_num, by omega, by omega⟩
-  · exact ⟨23563, by norm_num, by omega, by omega⟩
-  · exact ⟨23873, by norm_num, by omega, by omega⟩
-  · exact ⟨24181, by norm_num, by omega, by omega⟩
-  · exact ⟨24499, by norm_num, by omega, by omega⟩
-  · exact ⟨24809, by norm_num, by omega, by omega⟩
-  · exact ⟨25127, by norm_num, by omega, by omega⟩
-  · exact ⟨25447, by norm_num, by omega, by omega⟩
-  · exact ⟨25763, by norm_num, by omega, by omega⟩
-  · exact ⟨26083, by norm_num, by omega, by omega⟩
-  · exact ⟨26407, by norm_num, by omega, by omega⟩
-  · exact ⟨26737, by norm_num, by omega, by omega⟩
-  · exact ⟨27061, by norm_num, by omega, by omega⟩
-  · exact ⟨27397, by norm_num, by omega, by omega⟩
-  · exact ⟨27733, by norm_num, by omega, by omega⟩
-  · exact ⟨28057, by norm_num, by omega, by omega⟩
-  · exact ⟨28393, by norm_num, by omega, by omega⟩
-  · exact ⟨28751, by norm_num, by omega, by omega⟩
-  · exact ⟨29077, by norm_num, by omega, by omega⟩
-  · exact ⟨29423, by norm_num, by omega, by omega⟩
-  · exact ⟨29759, by norm_num, by omega, by omega⟩
-  · exact ⟨30103, by norm_num, by omega, by omega⟩
-  · exact ⟨30467, by norm_num, by omega, by omega⟩
-  · exact ⟨30803, by norm_num, by omega, by omega⟩
-  · exact ⟨31153, by norm_num, by omega, by omega⟩
-  · exact ⟨31511, by norm_num, by omega, by omega⟩
-  · exact ⟨31873, by norm_num, by omega, by omega⟩
-  · exact ⟨32233, by norm_num, by omega, by omega⟩
-  · exact ⟨32587, by norm_num, by omega, by omega⟩
-  · exact ⟨32957, by norm_num, by omega, by omega⟩
-  · exact ⟨33311, by norm_num, by omega, by omega⟩
-  · exact ⟨33679, by norm_num, by omega, by omega⟩
-  · exact ⟨34057, by norm_num, by omega, by omega⟩
-  · exact ⟨34421, by norm_num, by omega, by omega⟩
-  · exact ⟨34807, by norm_num, by omega, by omega⟩
-  · exact ⟨35159, by norm_num, by omega, by omega⟩
-  · exact ⟨35533, by norm_num, by omega, by omega⟩
-  · exact ⟨35911, by norm_num, by omega, by omega⟩
-  · exact ⟨36293, by norm_num, by omega, by omega⟩
-  · exact ⟨36677, by norm_num, by omega, by omega⟩
-  · exact ⟨37057, by norm_num, by omega, by omega⟩
-  · exact ⟨37447, by norm_num, by omega, by omega⟩
-  · exact ⟨37831, by norm_num, by omega, by omega⟩
-  · exact ⟨38231, by norm_num, by omega, by omega⟩
-  · exact ⟨38629, by norm_num, by omega, by omega⟩
-  · exact ⟨39019, by norm_num, by omega, by omega⟩
-  · exact ⟨39409, by norm_num, by omega, by omega⟩
-  · exact ⟨39821, by norm_num, by omega, by omega⟩
-  · exact ⟨40213, by norm_num, by omega, by omega⟩
+def ptest (n : ℕ) : Bool := 2 ≤ n && go n 2 n
 
-private lemma part5 (x : ℕ) (h1 : 201 ≤ x) (h2 : x ≤ 255) : ∃ p : ℕ, p.Prime ∧ x * (x + 1) < p ∧ p < (x + 1) ^ 2 := by
-  interval_cases x
-  · exact ⟨40609, by norm_num, by omega, by omega⟩
-  · exact ⟨41011, by norm_num, by omega, by omega⟩
-  · exact ⟨41413, by norm_num, by omega, by omega⟩
-  · exact ⟨41843, by norm_num, by omega, by omega⟩
-  · exact ⟨42239, by norm_num, by omega, by omega⟩
-  · exact ⟨42643, by norm_num, by omega, by omega⟩
-  · exact ⟨43063, by norm_num, by omega, by omega⟩
-  · exact ⟨43481, by norm_num, by omega, by omega⟩
-  · exact ⟨43891, by norm_num, by omega, by omega⟩
-  · exact ⟨44351, by norm_num, by omega, by omega⟩
-  · exact ⟨44741, by norm_num, by omega, by omega⟩
-  · exact ⟨45161, by norm_num, by omega, by omega⟩
-  · exact ⟨45587, by norm_num, by omega, by omega⟩
-  · exact ⟨46021, by norm_num, by omega, by omega⟩
-  · exact ⟨46441, by norm_num, by omega, by omega⟩
-  · exact ⟨46877, by norm_num, by omega, by omega⟩
-  · exact ⟨47309, by norm_num, by omega, by omega⟩
-  · exact ⟨47743, by norm_num, by omega, by omega⟩
-  · exact ⟨48187, by norm_num, by omega, by omega⟩
-  · exact ⟨48623, by norm_num, by omega, by omega⟩
-  · exact ⟨49069, by norm_num, by omega, by omega⟩
-  · exact ⟨49523, by norm_num, by omega, by omega⟩
-  · exact ⟨49957, by norm_num, by omega, by omega⟩
-  · exact ⟨50411, by norm_num, by omega, by omega⟩
-  · exact ⟨50857, by norm_num, by omega, by omega⟩
-  · exact ⟨51307, by norm_num, by omega, by omega⟩
-  · exact ⟨51767, by norm_num, by omega, by omega⟩
-  · exact ⟨52223, by norm_num, by omega, by omega⟩
-  · exact ⟨52673, by norm_num, by omega, by omega⟩
-  · exact ⟨53147, by norm_num, by omega, by omega⟩
-  · exact ⟨53593, by norm_num, by omega, by omega⟩
-  · exact ⟨54059, by norm_num, by omega, by omega⟩
-  · exact ⟨54539, by norm_num, by omega, by omega⟩
-  · exact ⟨55001, by norm_num, by omega, by omega⟩
-  · exact ⟨55469, by norm_num, by omega, by omega⟩
-  · exact ⟨55933, by norm_num, by omega, by omega⟩
-  · exact ⟨56417, by norm_num, by omega, by omega⟩
-  · exact ⟨56891, by norm_num, by omega, by omega⟩
-  · exact ⟨57367, by norm_num, by omega, by omega⟩
-  · exact ⟨57847, by norm_num, by omega, by omega⟩
-  · exact ⟨58337, by norm_num, by omega, by omega⟩
-  · exact ⟨58831, by norm_num, by omega, by omega⟩
-  · exact ⟨59333, by norm_num, by omega, by omega⟩
-  · exact ⟨59791, by norm_num, by omega, by omega⟩
-  · exact ⟨60271, by norm_num, by omega, by omega⟩
-  · exact ⟨60763, by norm_num, by omega, by omega⟩
-  · exact ⟨61261, by norm_num, by omega, by omega⟩
-  · exact ⟨61757, by norm_num, by omega, by omega⟩
-  · exact ⟨62273, by norm_num, by omega, by omega⟩
-  · exact ⟨62753, by norm_num, by omega, by omega⟩
-  · exact ⟨63277, by norm_num, by omega, by omega⟩
-  · exact ⟨63761, by norm_num, by omega, by omega⟩
-  · exact ⟨64271, by norm_num, by omega, by omega⟩
-  · exact ⟨64781, by norm_num, by omega, by omega⟩
-  · exact ⟨65287, by norm_num, by omega, by omega⟩
+lemma ptest_iff (n : ℕ) : ptest n = true ↔ n.Prime := by
+  rw [Nat.prime_def_le_sqrt, ptest, Bool.and_eq_true, decide_eq_true_iff,
+    go_spec n n 2 (by norm_num) (by nlinarith)]
+  constructor
+  · rintro ⟨h1, h2⟩
+    exact ⟨h1, fun m hm hs => h2 m hm (Nat.le_sqrt.mp hs)⟩
+  · rintro ⟨h1, h2⟩
+    exact ⟨h1, fun m hm hs => h2 m hm (Nat.le_sqrt.mpr hs)⟩
 
+
+def T : List ℕ := [7, 13, 23, 31, 43, 59, 73, 97, 113, 137, 157, 191, 211, 241, 277, 307, 347, 383, 421, 463, 509, 557, 601, 653, 709, 757, 821, 877, 937, 997, 1061, 1123, 1193, 1277, 1361, 1409, 1483, 1567, 1657, 1723, 1811, 1901, 1987, 2081, 2179, 2267, 2357, 2459, 2551, 2657, 2767, 2879, 2971, 3083, 3203, 3307, 3433, 3541, 3671, 3793, 3907, 4049, 4177, 4297, 4423, 4561, 4703, 4831, 4973, 5113, 5261, 5407, 5557, 5701, 5857, 6007, 6163, 6323, 6481, 6653, 6823, 6977, 7151, 7321, 7487, 7669, 7841, 8011, 8191, 8377, 8563, 8747, 8933, 9127, 9319, 9511, 9719, 9901, 10103, 10303, 10513, 10723, 10937, 11131, 11351, 11579, 11777, 12007, 12211, 12433, 12659, 12889, 13121, 13367, 13577, 13807, 14051, 14281, 14533, 14767, 15013, 15259, 15511, 15761, 16007, 16267, 16519, 16787, 17033, 17293, 17569, 17827, 18097, 18367, 18637, 18911, 19183, 19463, 19751, 20023, 20323, 20593, 20887, 21179, 21467, 21757, 22063, 22367, 22651, 22961, 23269, 23563, 23873, 24181, 24499, 24809, 25127, 25447, 25763, 26083, 26407, 26737, 27061, 27397, 27733, 28057, 28393, 28751, 29077, 29423, 29759, 30103, 30467, 30803, 31153, 31511, 31873, 32233, 32587, 32957, 33311, 33679, 34057, 34421, 34807, 35159, 35533, 35911, 36293, 36677, 37057, 37447, 37831, 38231, 38629, 39019, 39409, 39821, 40213, 40609, 41011, 41413, 41843, 42239, 42643, 43063, 43481, 43891, 44351, 44741, 45161, 45587, 46021, 46441, 46877, 47309, 47743, 48187, 48623, 49069, 49523, 49957, 50411, 50857, 51307, 51767, 52223, 52673, 53147, 53593, 54059, 54539, 55001, 55469, 55933, 56417, 56891, 57367, 57847, 58337, 58831, 59333, 59791, 60271, 60763, 61261, 61757, 62273, 62753, 63277, 63761, 64271, 64781, 65287]
+
+def good (i : ℕ) : Bool :=
+  decide ((i + 2) * (i + 2 + 1) < T.getD i 0) && decide (T.getD i 0 < (i + 2 + 1) ^ 2) &&
+    ptest (T.getD i 0)
+
+set_option maxHeartbeats 0 in
+lemma all_good : (List.range 254).all good = true := by decide +kernel
+
+end BrocardH1
+
+open BrocardH1 in
 theorem OMA.solution : OMA.R_Brocard_brocard_conjecture_R1_H2_R1.H1 := by
-  intro x h2 h256
-  if h1 : x ≤ 50 then exact part1 x h2 h1
-  else if h2' : x ≤ 100 then exact part2 x (by omega) h2'
-  else if h3 : x ≤ 150 then exact part3 x (by omega) h3
-  else if h4 : x ≤ 200 then exact part4 x (by omega) h4
-  else exact part5 x (by omega) (by omega)
+  intro x hx2 hx
+  have h := List.all_eq_true.mp all_good (x - 2) (List.mem_range.mpr (by omega))
+  simp only [good, Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨⟨h1, h2⟩, h3⟩ := h
+  rw [show x - 2 + 2 = x by omega] at h1 h2
+  exact ⟨_, (ptest_iff _).mp h3, h1, h2⟩

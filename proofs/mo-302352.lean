@@ -1,472 +1,342 @@
 import OMAStatements.S_mo_302352
 
-/-!
-# Proof of OMA.S_mo_302352.main
+namespace OMA.S_mo_302352
 
-For `n = m + 1`, induction on finite subsets of `Fin n` bounds every polynomial coefficient of
-`∏ i, (X ^ 2 - C (u i) * X + 1)` with `u i ∈ [-2, 2]` by `4 ^ n`, placing `body n` inside the
-box `[-4 ^ n, 4 ^ n] ^ n` of side length `b = 2 * 4 ^ n` and finite Lebesgue measure.
+open Polynomial Filter Topology
 
-For any grid `(a, h)` with `mesh h ≤ D`, if `mesh h ≤ 1` then `discrepancy ≤ A ≤ explicitBound`
-by the unit-mesh hypothesis. If `1 < mesh h ≤ D`, bounding `gridPoints` inside the product of
-integer intervals `Finset.Icc ⌈L_i⌉ ⌊U_i⌋` yields
-`ncard * ∏ h_i ≤ (mesh h + b) ^ n`, and the binomial expansion of `(u + b) ^ (m + 1) / u`
-gives `discrepancy ≤ (t + b) ^ (m + 1) / t + b ^ (m + 1) + vol ≤ explicitBound`.
+theorem body_nonempty (n : ℕ) : (body n).Nonempty :=
+  ⟨_, (fun _ => 0), fun _ => by norm_num, rfl⟩
 
-As `D → ∞`, choosing `a ∈ body n` and `h ≡ D > b` leaves `gridPoints = {0}`, giving
-`best (body n) D / D ^ m ≥ 1 - vol / D ^ (m + 1) → 1`. For the matching upper bound,
-`explicitBound m A D / D ^ m → 1` when `m ≥ 1`, while for `m = 0` (`n = 1`, `body 1` an
-interval of length `4`) every grid discrepancy is directly bounded by `1`.
--/
+private theorem coeff_quad (p : ℝ[X]) (t : ℝ) (k : ℕ) :
+    (p * (X^2 - C t * X + 1)).coeff k =
+    (if 2 ≤ k then p.coeff (k-2) else 0) -
+     t * (if 1 ≤ k then p.coeff (k-1) else 0) + p.coeff k := by
+  rw [show p * (X ^ 2 - C t * X + 1) =
+    p * X ^ 2 - C t * (p * X ^ 1) + p by ring]
+  simp only [coeff_add, coeff_sub, coeff_C_mul, coeff_mul_X_pow']
 
-namespace MO302352Proof
-
-open OMA.S_mo_302352 Polynomial MeasureTheory Filter
-open scoped BigOperators Topology
-
-private lemma prod_coeff_abs_le {n : ℕ} {u : Fin n → ℝ} (hu : ∀ i, u i ∈ Set.Icc (-2 : ℝ) 2)
-    (s : Finset (Fin n)) :
-    ∀ k : ℕ, |(∏ i ∈ s, (X ^ 2 - C (u i) * X + 1 : ℝ[X])).coeff k| ≤ (4 : ℝ) ^ s.card := by
-  induction s using Finset.induction_on with
+private theorem coeff_prod_bound {n : ℕ} (u : Fin n → ℝ) (hu : ∀ i, |u i| ≤ 2)
+    (s : Finset (Fin n)) (k : ℕ) :
+    |(∏ i ∈ s, (X^2 - C (u i) * X + 1 : ℝ[X])).coeff k| ≤ 4 ^ s.card := by
+  induction s using Finset.induction_on generalizing k with
   | empty =>
-    intro k
-    rw [Finset.prod_empty, coeff_one]
-    split_ifs <;> norm_num
-  | insert i s his ih =>
-    intro k
-    rw [Finset.prod_insert his, Finset.card_insert_of_notMem his]
-    let P : ℝ[X] := ∏ j ∈ s, (X ^ 2 - C (u j) * X + 1 : ℝ[X])
-    change |((X ^ 2 - C (u i) * X + 1 : ℝ[X]) * P).coeff k| ≤ (4 : ℝ) ^ (s.card + 1)
-    have hsplit : (X ^ 2 - C (u i) * X + 1 : ℝ[X]) * P =
-        X ^ 2 * P - C (u i) * (X * P) + P := by ring
-    rw [hsplit, coeff_add, coeff_sub, coeff_C_mul]
-    have h1 : |(X ^ 2 * P).coeff k| ≤ (4 : ℝ) ^ s.card := by
-      rcases lt_or_ge k 2 with hk | hk
-      · rw [coeff_X_pow_mul']
-        split_ifs with hle
-        · omega
-        · simp [pow_nonneg]
-      · rw [coeff_X_pow_mul' P 2 k, if_pos hk]
-        exact ih (k - 2)
-    have h2 : |u i * (X * P).coeff k| ≤ 2 * (4 : ℝ) ^ s.card := by
-      rw [abs_mul]
-      have hui : |u i| ≤ 2 := abs_le.mpr (hu i)
-      have hxp : |(X * P).coeff k| ≤ (4 : ℝ) ^ s.card := by
-        cases k with
-        | zero => simp [pow_nonneg]
-        | succ k =>
-          rw [coeff_X_mul]
-          exact ih k
-      exact mul_le_mul hui hxp (abs_nonneg _) (by norm_num)
-    have h3 : |P.coeff k| ≤ (4 : ℝ) ^ s.card := ih k
-    have htri : |(X ^ 2 * P).coeff k - u i * (X * P).coeff k + P.coeff k| ≤
-        |(X ^ 2 * P).coeff k| + |u i * (X * P).coeff k| + |P.coeff k| :=
-      (abs_add_le _ _).trans (add_le_add (abs_sub _ _) le_rfl)
-    calc
-      |(X ^ 2 * P).coeff k - u i * (X * P).coeff k + P.coeff k|
-          ≤ |(X ^ 2 * P).coeff k| + |u i * (X * P).coeff k| + |P.coeff k| := htri
-      _ ≤ (4 : ℝ) ^ s.card + 2 * (4 : ℝ) ^ s.card + (4 : ℝ) ^ s.card := by linarith
-      _ = (4 : ℝ) ^ (s.card + 1) := by rw [pow_succ]; ring
+    simp only [Finset.prod_empty, Finset.card_empty, pow_zero, coeff_one]
+    split <;> norm_num
+  | @insert i s hi ih =>
+    rw [Finset.prod_insert hi, Finset.card_insert_of_notMem hi, mul_comm, coeff_quad]
+    have hb (j l : ℕ) :
+        |(if j ≤ k then (∏ i ∈ s, (X^2 - C (u i) * X + 1 : ℝ[X])).coeff l else 0)| ≤
+          4 ^ s.card := by
+      split_ifs <;> first | exact ih _ | simp
+    apply (abs_add_le _ _).trans
+    apply (add_le_add_left (abs_sub _ _) _).trans
+    rw [show (4 : ℝ) ^ (s.card + 1) = 4 ^ s.card + 2 * 4 ^ s.card + 4 ^ s.card by ring, abs_mul]
+    exact add_le_add (add_le_add (hb 2 _) (mul_le_mul (hu _) (hb 1 _) (abs_nonneg _) (by norm_num))) (ih _)
 
-private lemma body_subset_box (n : ℕ) :
-    body n ⊆ Set.univ.pi fun _ : Fin n => Set.Icc (-(4 : ℝ) ^ n) ((4 : ℝ) ^ n) := by
-  rintro x ⟨u, hu, rfl⟩ j _
-  dsimp [coeffVector]
-  have h := prod_coeff_abs_le hu Finset.univ (2 * n - (j.val + 1))
-  rw [Finset.card_univ, Fintype.card_fin] at h
-  exact abs_le.mp h
+theorem body_bound {n : ℕ} {x : Fin n → ℝ} (hx : x ∈ body n) (i : Fin n) :
+    |x i| ≤ (4 : ℝ)^n := by
+  obtain ⟨u,hu,rfl⟩ := hx
+  simpa [coeffVector] using coeff_prod_bound u (fun i => abs_le.mpr (hu i)) Finset.univ (2*n-(i.val+1))
 
-private lemma volume_body_ne_top (n : ℕ) : MeasureTheory.volume (body n) ≠ ⊤ := by
-  refine ne_of_lt ((measure_mono (body_subset_box n)).trans_lt ?_)
-  rw [volume_pi_pi]
-  refine ENNReal.prod_lt_top fun _ _ => ?_
-  rw [Real.volume_Icc]
-  exact ENNReal.ofReal_lt_top
+private theorem coeffVector_one (u : Fin 1 → ℝ) : coeffVector 1 u 0 = -u 0 := by
+  simp [coeffVector, coeff_X_pow, coeff_one]
 
-private lemma gridPoints_ncard_prod_le {m : ℕ} (a h : Fin (m + 1) → ℝ)
-    (hh : ∀ i, 0 < h i) :
-    ((gridPoints (body (m + 1)) a h).ncard : ℝ) * (∏ i, h i) ≤
-      (mesh h + 2 * (4 : ℝ) ^ (m + 1)) ^ (m + 1) := by
-  let R : ℝ := (4 : ℝ) ^ (m + 1)
-  let b : ℝ := 2 * R
-  let K : Fin (m + 1) → Finset ℤ := fun i =>
-    Finset.Icc ⌈(-R - a i) / h i⌉ ⌊(R - a i) / h i⌋
-  have hsub : gridPoints (body (m + 1)) a h ⊆ (Fintype.piFinset K : Set (Fin (m + 1) → ℤ)) := by
-    intro z hz
-    rw [Finset.mem_coe, Fintype.mem_piFinset]
-    intro i
-    have hbox := body_subset_box (m + 1) hz i (Set.mem_univ i)
-    dsimp [K]
-    rw [Finset.mem_Icc]
-    constructor
-    · exact Int.ceil_le.mpr ((div_le_iff₀ (hh i)).mpr (by linarith [hbox.1]))
-    · exact Int.le_floor.mpr ((le_div_iff₀ (hh i)).mpr (by linarith [hbox.2]))
-  have hcard : (gridPoints (body (m + 1)) a h).ncard ≤ ∏ i, (K i).card := by
-    have h1 := Set.ncard_le_ncard hsub (Finset.finite_toSet _)
-    rwa [Set.ncard_coe_finset, Fintype.card_piFinset] at h1
-  have hcoord : ∀ i, ((K i).card : ℝ) ≤ b / h i + 1 := by
-    intro i
-    dsimp [K]
-    rw [Int.card_Icc]
-    have hle1 : (-R - a i) / h i ≤ (⌈(-R - a i) / h i⌉ : ℝ) := Int.le_ceil _
-    have hle2 : (⌊(R - a i) / h i⌋ : ℝ) ≤ (R - a i) / h i := Int.floor_le _
-    by_cases hnonneg : 0 ≤ ⌊(R - a i) / h i⌋ + 1 - ⌈(-R - a i) / h i⌉
-    · have hcast : ((⌊(R - a i) / h i⌋ + 1 - ⌈(-R - a i) / h i⌉).toNat : ℝ) =
-          (⌊(R - a i) / h i⌋ : ℝ) + 1 - (⌈(-R - a i) / h i⌉ : ℝ) := by
-        exact_mod_cast Int.toNat_of_nonneg hnonneg
-      rw [hcast]
-      have hb : (R - a i) / h i - (-R - a i) / h i = b / h i := by
-        dsimp [b]
-        ring
-      linarith
-    · have h0 : (⌊(R - a i) / h i⌋ + 1 - ⌈(-R - a i) / h i⌉).toNat = 0 :=
-        Int.toNat_of_nonpos (le_of_not_ge hnonneg)
-      rw [h0, Nat.cast_zero]
-      have hpos : 0 ≤ b / h i + 1 := by
-        have hR : 0 ≤ b := by positivity
-        exact add_nonneg (div_nonneg hR (hh i).le) zero_le_one
-      exact hpos
-  have hprod_le : ((gridPoints (body (m + 1)) a h).ncard : ℝ) * (∏ i, h i) ≤
-      ∏ i, (b + h i) := by
-    have h1 : ((gridPoints (body (m + 1)) a h).ncard : ℝ) ≤ ∏ i, ((K i).card : ℝ) := by
-      exact_mod_cast hcard
-    have hprod_pos : 0 ≤ ∏ i, h i := Finset.prod_nonneg fun i _ => (hh i).le
-    calc
-      ((gridPoints (body (m + 1)) a h).ncard : ℝ) * (∏ i, h i)
-          ≤ (∏ i, ((K i).card : ℝ)) * (∏ i, h i) := mul_le_mul_of_nonneg_right h1 hprod_pos
-      _ = ∏ i, ((K i).card : ℝ) * h i := by rw [Finset.prod_mul_distrib]
-      _ ≤ ∏ i, (b + h i) := by
-        refine Finset.prod_le_prod (fun i _ => mul_nonneg (Nat.cast_nonneg _) (hh i).le) ?_
-        intro i _
-        have hc := mul_le_mul_of_nonneg_right (hcoord i) (hh i).le
-        have hhi : h i ≠ 0 := (hh i).ne'
-        have hrw : (b / h i + 1) * h i = b + h i := by field_simp [hhi]
-        linarith
-  have hmesh_le : ∏ i : Fin (m + 1), (b + h i) ≤ (mesh h + b) ^ (m + 1) := by
-    calc
-      ∏ i : Fin (m + 1), (b + h i)
-          ≤ ∏ _i : Fin (m + 1), (mesh h + b) := by
-        refine Finset.prod_le_prod (fun i _ => add_nonneg (by positivity) (hh i).le) fun i _ => ?_
-        have hle : h i ≤ mesh h := Finset.le_sup' h (Finset.mem_univ i)
-        linarith
-      _ = (mesh h + b) ^ (m + 1) := by simp [Finset.prod_const]
-  exact hprod_le.trans hmesh_le
-
-private lemma add_pow_div_le (m : ℕ) {b u t : ℝ} (hb : 0 ≤ b) (hu : 1 ≤ u) (hut : u ≤ t) :
-    (u + b) ^ (m + 1) / u ≤ (t + b) ^ (m + 1) / t + b ^ (m + 1) := by
-  have hu0 : 0 < u := lt_of_lt_of_le zero_lt_one hu
-  have ht0 : 0 < t := lt_of_lt_of_le hu0 hut
-  conv_lhs => rw [add_pow, Finset.sum_range_succ']
-  conv_rhs => rw [add_pow, Finset.sum_range_succ']
-  simp only [pow_zero, one_mul, Nat.sub_zero, Nat.choose_zero_right, Nat.cast_one, mul_one]
-  rw [add_div, add_div, add_assoc]
-  refine add_le_add ?_ ?_
-  · rw [Finset.sum_div, Finset.sum_div]
-    refine Finset.sum_le_sum fun k _ => ?_
-    have hdiv_u : u ^ (k + 1) * b ^ (m + 1 - (k + 1)) * ↑((m + 1).choose (k + 1)) / u =
-        u ^ k * b ^ (m + 1 - (k + 1)) * ↑((m + 1).choose (k + 1)) := by
-      rw [pow_succ']
-      field_simp [hu0.ne']
-    have hdiv_t : t ^ (k + 1) * b ^ (m + 1 - (k + 1)) * ↑((m + 1).choose (k + 1)) / t =
-        t ^ k * b ^ (m + 1 - (k + 1)) * ↑((m + 1).choose (k + 1)) := by
-      rw [pow_succ']
-      field_simp [ht0.ne']
-    rw [hdiv_u, hdiv_t]
-    gcongr
-  · have h1 : b ^ (m + 1) / u ≤ b ^ (m + 1) := div_le_self (pow_nonneg hb _) hu
-    have h2 : 0 ≤ b ^ (m + 1) / t := div_nonneg (pow_nonneg hb _) ht0.le
-    linarith
-
-private lemma explicitBound_upper (m : ℕ) {A D : ℝ}
-    (hA : A ∈ upperBounds (errors (body (m + 1)) 1)) (_hD : 0 < D) :
-    explicitBound m A D ∈ upperBounds (errors (body (m + 1)) D) := by
-  intro e he
-  rcases he with rfl | ⟨a, h, hh, hmeshD, rfl⟩
-  · have h0 : (0 : ℝ) ≤ A := hA (Set.mem_insert 0 _)
-    exact h0.trans (le_max_left _ _)
-  · by_cases hmesh1 : mesh h ≤ 1
-    · have he1 : discrepancy (body (m + 1)) a h ∈ errors (body (m + 1)) 1 :=
-        Set.mem_insert_of_mem 0 ⟨a, h, hh, hmesh1, rfl⟩
-      exact (hA he1).trans (le_max_left _ _)
-    · have hu1 : 1 ≤ mesh h := le_of_not_ge hmesh1
-      have hu0 : 0 < mesh h := lt_of_lt_of_le zero_lt_one hu1
-      let b : ℝ := 2 * (4 : ℝ) ^ (m + 1)
-      let t : ℝ := max 1 D
-      have hut : mesh h ≤ t := hmeshD.trans (le_max_right 1 D)
-      have hnc : ((gridPoints (body (m + 1)) a h).ncard : ℝ) * (∏ i, h i) ≤
-          (mesh h + b) ^ (m + 1) := gridPoints_ncard_prod_le a h hh
-      let V : ℝ := (MeasureTheory.volume (body (m + 1))).toReal
-      have hV0 : 0 ≤ V := ENNReal.toReal_nonneg
-      have hP0 : 0 ≤ ((gridPoints (body (m + 1)) a h).ncard : ℝ) * (∏ i, h i) :=
-        mul_nonneg (Nat.cast_nonneg _) (Finset.prod_nonneg fun i _ => (hh i).le)
-      have habs : |((gridPoints (body (m + 1)) a h).ncard : ℝ) * (∏ i, h i) - V| ≤
-          (mesh h + b) ^ (m + 1) + V := by
-        rw [abs_sub_le_iff]
-        constructor <;> linarith
-      have hdiv : discrepancy (body (m + 1)) a h ≤
-          (mesh h + b) ^ (m + 1) / mesh h + V := by
-        dsimp [discrepancy]
-        rw [div_le_iff₀ hu0]
-        calc
-          |((gridPoints (body (m + 1)) a h).ncard : ℝ) * (∏ i, h i) - V|
-              ≤ (mesh h + b) ^ (m + 1) + V := habs
-          _ ≤ (mesh h + b) ^ (m + 1) + V * mesh h := by
-            nlinarith [hV0, hu1]
-          _ = ((mesh h + b) ^ (m + 1) / mesh h + V) * mesh h := by
-            field_simp [hu0.ne']
-      have hpow := add_pow_div_le m (by positivity : 0 ≤ b) hu1 hut
-      have hbound : discrepancy (body (m + 1)) a h ≤
-          (t + b) ^ (m + 1) / t + b ^ (m + 1) + V := by linarith
-      exact hbound.trans (le_max_right _ _)
-
-private lemma mem_body_zero (n : ℕ) : coeffVector n (fun _ => 0) ∈ body n :=
-  ⟨fun _ => 0, fun _ => ⟨by norm_num, by norm_num⟩, rfl⟩
-
-private lemma best_lower_of_large {m : ℕ} {D : ℝ} (hD : 2 * (4 : ℝ) ^ (m + 1) < D)
-    (hbdd : BddAbove (errors (body (m + 1)) D)) :
-    (D ^ (m + 1) - (MeasureTheory.volume (body (m + 1))).toReal) / D ≤ best (body (m + 1)) D := by
-  let a : Fin (m + 1) → ℝ := coeffVector (m + 1) (fun _ => 0)
-  let h : Fin (m + 1) → ℝ := fun _ => D
-  have hh : ∀ i, 0 < h i := fun _ => lt_trans (by positivity) hD
-  have hmesh : mesh h = D := by
-    dsimp [mesh, h]
-    exact Finset.sup'_const _ _
-  have hgrid : gridPoints (body (m + 1)) a h = {0} := by
-    ext z
-    rw [Set.mem_singleton_iff]
-    constructor
-    · intro hz
-      ext i
-      have ha_box := body_subset_box (m + 1) (mem_body_zero (m + 1)) i (Set.mem_univ i)
-      have hz_box := body_subset_box (m + 1) hz i (Set.mem_univ i)
-      have hdiff : |(z i : ℝ) * D| ≤ 2 * (4 : ℝ) ^ (m + 1) := by
-        rw [abs_le]
-        constructor <;> linarith [ha_box.1, ha_box.2, hz_box.1, hz_box.2]
-      rw [abs_mul, abs_of_pos (hh i)] at hdiff
-      have hlt1 : |(z i : ℝ)| < 1 := by
-        have : |(z i : ℝ)| * D < 1 * D := hdiff.trans_lt (by linarith)
-        exact lt_of_mul_lt_mul_right this (hh i).le
-      have hcast : |z i| < 1 := by exact_mod_cast hlt1
-      have hbounds : -1 < z i ∧ z i < 1 := abs_lt.mp hcast
-      change z i = (0 : ℤ)
-      omega
-    · rintro rfl
-      change (fun i => a i + ((0 : Fin (m + 1) → ℤ) i : ℝ) * h i) ∈ body (m + 1)
-      simpa using mem_body_zero (m + 1)
-  have hncard : (gridPoints (body (m + 1)) a h).ncard = 1 := by
-    rw [hgrid, Set.ncard_singleton]
-  have hmem : discrepancy (body (m + 1)) a h ∈ errors (body (m + 1)) D :=
-    Set.mem_insert_of_mem 0 ⟨a, h, hh, hmesh.le, rfl⟩
-  have hle : discrepancy (body (m + 1)) a h ≤ best (body (m + 1)) D :=
-    le_csSup hbdd hmem
-  have hdisc : discrepancy (body (m + 1)) a h =
-      |D ^ (m + 1) - (MeasureTheory.volume (body (m + 1))).toReal| / D := by
-    dsimp [discrepancy]
-    rw [hncard, Nat.cast_one, one_mul, hmesh]
-    simp [h, Finset.prod_const]
-  rw [hdisc] at hle
-  have hle2 : (D ^ (m + 1) - (MeasureTheory.volume (body (m + 1))).toReal) / D ≤
-      |D ^ (m + 1) - (MeasureTheory.volume (body (m + 1))).toReal| / D :=
-    div_le_div_of_nonneg_right (le_abs_self _) (hh 0).le
-  exact hle2.trans hle
-
-private lemma body_one_eq : body 1 = {x : Fin 1 → ℝ | x 0 ∈ Set.Icc (-2 : ℝ) 2} := by
+theorem body_one : body 1 = {x | -2 ≤ x 0 ∧ x 0 ≤ 2} := by
   ext x
   constructor
-  · rintro ⟨u, hu, rfl⟩
-    dsimp [coeffVector]
-    have hcoeff : (∏ i : Fin 1, (X ^ 2 - C (u i) * X + 1 : ℝ[X])).coeff 1 = -u 0 := by
-      simp [coeff_one]
-    rw [hcoeff]
+  · rintro ⟨u,hu,rfl⟩
+    change -2 ≤ coeffVector 1 u 0 ∧ coeffVector 1 u 0 ≤ 2
+    rw [coeffVector_one]
     have h := hu 0
     exact ⟨by linarith [h.2], by linarith [h.1]⟩
   · intro hx
+    change -2 ≤ x 0 ∧ x 0 ≤ 2 at hx
     refine ⟨fun _ => -x 0, fun _ => ⟨by linarith [hx.2], by linarith [hx.1]⟩, ?_⟩
-    ext i
+    funext i
     fin_cases i
-    dsimp [coeffVector]
-    simp [coeff_one]
+    simp [coeffVector_one]
 
-private lemma dim_one_discrepancy_le_one (D : ℝ) :
-    ∀ e ∈ errors (body 1) D, e ≤ 1 := by
-  intro e he
-  rcases he with rfl | ⟨a, h, hh, _, rfl⟩
-  · norm_num
-  · let h0 : ℝ := h 0
-    have hh0 : 0 < h0 := hh 0
-    have hmesh : mesh h = h0 := by
-      dsimp [mesh]
-      exact le_antisymm (Finset.sup'_le _ _ fun i _ => by fin_cases i; exact le_rfl)
-        (Finset.le_sup' h (Finset.mem_univ 0))
-    have hprod : (∏ i : Fin 1, h i) = h0 := Fin.prod_univ_one h
-    have hvol : (MeasureTheory.volume (body 1)).toReal = 4 := by
-      rw [body_one_eq]
-      have heq : {x : Fin 1 → ℝ | x 0 ∈ Set.Icc (-2 : ℝ) 2} =
-          Set.univ.pi fun _ : Fin 1 => Set.Icc (-2 : ℝ) 2 := by
-        ext x
-        rw [Set.mem_ofPred_eq, Set.mem_pi]
-        simp only [Set.mem_univ, forall_true_left, Fin.forall_fin_one]
-      rw [heq, volume_pi_pi]
-      simp [Real.volume_Icc]
-      norm_num
-    let L : ℝ := (-2 - a 0) / h0
-    let U : ℝ := (2 - a 0) / h0
-    have hUL : U - L = 4 / h0 := by
-      dsimp [U, L]
+private noncomputable def indexInterval (B a h : ℝ) : Finset ℤ :=
+  Finset.Icc ⌈(-B - a) / h⌉ ⌊(B - a) / h⌋
+
+private theorem grid_subset_box {n : ℕ} {S : Set (Fin n → ℝ)} {a h : Fin n → ℝ} {B : ℝ}
+    (hS : ∀ x ∈ S, ∀ i, |x i| ≤ B) (hh : ∀ i, 0 < h i) :
+    gridPoints S a h ⊆ (Fintype.piFinset fun i => indexInterval B (a i) (h i) : Finset _) := by
+  intro z hz
+  apply Fintype.mem_piFinset.mpr
+  intro i
+  have hb := abs_le.mp (hS _ hz i)
+  change -B ≤ a i + (z i : ℝ) * h i ∧ a i + (z i : ℝ) * h i ≤ B at hb
+  apply Finset.mem_Icc.mpr
+  exact ⟨Int.ceil_le.mpr ((div_le_iff₀ (hh i)).mpr (by linarith)),
+    Int.le_floor.mpr ((le_div_iff₀ (hh i)).mpr (by linarith))⟩
+
+theorem grid_finite {n : ℕ} {S : Set (Fin n → ℝ)} {a h : Fin n → ℝ} {B : ℝ}
+    (hS : ∀ x ∈ S, ∀ i, |x i| ≤ B) (hh : ∀ i, 0 < h i) :
+    (gridPoints S a h).Finite :=
+  Finset.finite_toSet _ |>.subset (grid_subset_box hS hh)
+
+private theorem indexInterval_bound {B a h : ℝ} (hB : 0 ≤ B) (hh : 0 < h) :
+    ((indexInterval B a h).card : ℝ) * h ≤ 2 * B + h := by
+  let l := ⌈(-B - a) / h⌉
+  let u := ⌊(B - a) / h⌋
+  change ((Finset.Icc l u).card : ℝ) * h ≤ _
+  by_cases hlu : l ≤ u + 1
+  · have hc : ((Finset.Icc l u).card : ℝ) = (u : ℝ) + 1 - (l : ℝ) := by
+      exact_mod_cast Int.card_Icc_of_le l u hlu
+    have hlow : -B - a ≤ (l : ℝ) * h := (div_le_iff₀ hh).mp (Int.le_ceil _)
+    have hupp : (u : ℝ) * h ≤ B - a := (le_div_iff₀ hh).mp (Int.floor_le _)
+    rw [hc]
+    linarith
+  · have hempty : Finset.Icc l u = ∅ := Finset.Icc_eq_empty (by omega)
+    rw [hempty]
+    simp
+    linarith
+
+theorem grid_box_bound {n : ℕ} {S : Set (Fin n → ℝ)} {a h : Fin n → ℝ} {B : ℝ}
+    (hB : 0 ≤ B) (hS : ∀ x ∈ S, ∀ i, |x i| ≤ B) (hh : ∀ i, 0 < h i) :
+    ((gridPoints S a h).ncard : ℝ) * (∏ i, h i) ≤ ∏ i, (2 * B + h i) := by
+  have hc := Set.ncard_le_ncard (grid_subset_box (a := a) hS hh) (Finset.finite_toSet _)
+  rw [Set.ncard_coe_finset, Fintype.card_piFinset] at hc
+  have hc' : ((gridPoints S a h).ncard : ℝ) ≤ ∏ i, ((indexInterval B (a i) (h i)).card : ℝ) := by
+    exact_mod_cast hc
+  calc
+    _ ≤ (∏ i, ((indexInterval B (a i) (h i)).card : ℝ)) * ∏ i, h i :=
+      mul_le_mul_of_nonneg_right hc' (Finset.prod_nonneg fun i _ => (hh i).le)
+    _ = ∏ i, ((indexInterval B (a i) (h i)).card : ℝ) * h i := Finset.prod_mul_distrib.symm
+    _ ≤ _ := Finset.prod_le_prod (fun i _ => mul_nonneg (Nat.cast_nonneg _) (hh i).le)
+      (fun i _ => indexInterval_bound hB (hh i))
+open Filter Topology
+
+/-- After the constant term is split off, all remaining powers are increasing. -/
+theorem coarse_power_domination (n : ℕ) {B d D : ℝ} (hB : 0 ≤ B)
+    (hd : 1 ≤ d) (hdD : d ≤ D) :
+    (d+B)^n/d ≤ (D+B)^n/D + B^n := by
+  have hdp : 0 < d := by linarith
+  have hDp : 0 < D := hdp.trans_le hdD
+  let P (x : ℝ) := ∑ i ∈ Finset.range n, (x+B)^i * B^(n-1-i)
+  have hP {x : ℝ} (hx : 0 < x) : (x+B)^n/x = P x + B^n/x := by
+    apply (div_eq_iff hx.ne').mpr
+    rw [add_mul, div_mul_cancel₀ _ hx.ne']
+    exact (geom_sum₂_mul_add x B n).symm
+  have hmono : P d ≤ P D := by
+    apply Finset.sum_le_sum
+    intro i _
+    gcongr
+  rw [hP hdp, hP hDp]
+  have hone : B^n / d ≤ B^n := div_le_self (pow_nonneg hB n) hd
+  have hzero : 0 ≤ B^n / D := by positivity
+  linarith
+
+/-- Squeezing the optimal discrepancy constant between the lower cubic-grid
+example and the uniform box estimate gives leading coefficient one. -/
+theorem sharp_squeeze {C : ℝ → ℝ} {m : ℕ} (hm : 0 < m) (B V M : ℝ)
+    (hlo : ∀ᶠ D in atTop, D^m - V/D ≤ C D)
+    (hhi : ∀ᶠ D in atTop, C D ≤ max M ((D+B)^(m+1)/D + B^(m+1) + V)) :
+    Tendsto (fun D => C D / D^m) atTop (𝓝 1) := by
+  have ht : Tendsto (fun D : ℝ => D^m) atTop atTop := tendsto_pow_atTop hm.ne'
+  have ht' : Tendsto (fun D : ℝ => D^(m+1)) atTop atTop :=
+    tendsto_pow_atTop (Nat.succ_ne_zero _)
+  have hLo : Tendsto (fun D : ℝ => 1 - V/D^(m+1)) atTop (𝓝 1) := by
+    simpa using (tendsto_const_nhds (x := (1 : ℝ))).sub (ht'.const_div_atTop V)
+  have hbase : Tendsto (fun D : ℝ => 1 + B/D) atTop (𝓝 1) := by
+    simpa using (tendsto_const_nhds (x := (1 : ℝ))).add (tendsto_id.const_div_atTop B)
+  have hHi : Tendsto (fun D : ℝ => max (M/D^m)
+      ((1+B/D)^(m+1) + (B^(m+1)+V)/D^m)) atTop (𝓝 1) := by
+    simpa using (ht.const_div_atTop M).max ((hbase.pow (m+1)).add (ht.const_div_atTop (B^(m+1)+V)))
+  apply tendsto_of_tendsto_of_tendsto_of_le_of_le' hLo hHi
+  · filter_upwards [hlo, eventually_gt_atTop (0 : ℝ)] with D h hD
+    apply (le_div_iff₀ (pow_pos hD m)).2
+    calc
+      _ = D^m - V/D := by field_simp; ring
+      _ ≤ _ := h
+  · filter_upwards [hhi, eventually_gt_atTop (0 : ℝ)] with D h hD
+    have hu : ((D+B)^(m+1)/D + B^(m+1)+V) / D^m =
+        (1+B/D)^(m+1) + (B^(m+1)+V)/D^m := by
+      rw [show 1+B/D = (D+B)/D by field_simp, div_pow]
+      field_simp
       ring
-    let K : Finset ℤ := Finset.Icc ⌈L⌉ ⌊U⌋
-    have hgrid_eq : gridPoints (body 1) a h =
-        (fun k : ℤ => fun _ : Fin 1 => k) '' (K : Set ℤ) := by
-      ext z
-      simp only [gridPoints, body_one_eq, Set.mem_ofPred_eq, Set.mem_image, Finset.mem_coe, K,
-        Finset.mem_Icc]
-      constructor
-      · intro hz
-        refine ⟨z 0, ⟨Int.ceil_le.mpr ((div_le_iff₀ hh0).mpr (by linarith [hz.1])),
-          Int.le_floor.mpr ((le_div_iff₀ hh0).mpr (by linarith [hz.2]))⟩, ?_⟩
-        ext i; fin_cases i; rfl
-      · rintro ⟨k, hk, rfl⟩
-        have hkL : L ≤ (k : ℝ) := (Int.le_ceil L).trans (by exact_mod_cast hk.1)
-        have hkU : (k : ℝ) ≤ U := (by exact_mod_cast hk.2 : (k : ℝ) ≤ ⌊U⌋).trans (Int.floor_le U)
-        have h1 : -2 ≤ a 0 + (k : ℝ) * h0 := by
-          have := (div_le_iff₀ hh0).mp hkL
-          linarith
-        have h2 : a 0 + (k : ℝ) * h0 ≤ 2 := by
-          have := (le_div_iff₀ hh0).mp hkU
-          linarith
-        exact ⟨h1, h2⟩
-    have hinj : Function.Injective (fun k : ℤ => fun _ : Fin 1 => k) := fun k₁ k₂ heq =>
-      congrFun heq 0
-    have hncard : (gridPoints (body 1) a h).ncard = K.card := by
-      rw [hgrid_eq, Set.ncard_image_of_injective _ hinj, Set.ncard_coe_finset]
-    have hupper : (K.card : ℝ) * h0 ≤ 4 + h0 := by
-      dsimp [K]
-      rw [Int.card_Icc]
-      by_cases hnn : 0 ≤ ⌊U⌋ + 1 - ⌈L⌉
-      · have hcast : ((⌊U⌋ + 1 - ⌈L⌉).toNat : ℝ) = (⌊U⌋ : ℝ) + 1 - (⌈L⌉ : ℝ) := by
-          exact_mod_cast Int.toNat_of_nonneg hnn
-        rw [hcast]
-        have hle : (⌊U⌋ : ℝ) + 1 - (⌈L⌉ : ℝ) ≤ 4 / h0 + 1 := by
-          linarith [Int.floor_le U, Int.le_ceil L, hUL]
-        have hm := mul_le_mul_of_nonneg_right hle hh0.le
-        have hrw : (4 / h0 + 1) * h0 = 4 + h0 := by field_simp [hh0.ne']
-        linarith
-      · have h0' : (⌊U⌋ + 1 - ⌈L⌉).toNat = 0 := Int.toNat_of_nonpos (le_of_not_ge hnn)
-        rw [h0', Nat.cast_zero, zero_mul]
-        linarith
-    have hlower : 4 - h0 ≤ (K.card : ℝ) * h0 := by
-      by_cases h4 : 4 ≤ h0
-      · have hnn : 0 ≤ (K.card : ℝ) * h0 := mul_nonneg (Nat.cast_nonneg _) hh0.le
-        linarith
-      · have hh4 : h0 < 4 := lt_of_not_ge h4
-        have hdiff_gt : (1 : ℝ) < U - L := by
-          rw [hUL, one_lt_div hh0]
-          exact hh4
-        have hlt : 0 < (⌊U⌋ : ℝ) + 1 - (⌈L⌉ : ℝ) := by
-          linarith [Int.sub_one_lt_floor U, Int.ceil_lt_add_one L, hdiff_gt]
-        have hnn : 0 ≤ ⌊U⌋ + 1 - ⌈L⌉ := by
-          have : (0 : ℝ) < ((⌊U⌋ + 1 - ⌈L⌉ : ℤ) : ℝ) := by exact_mod_cast hlt
-          exact_mod_cast this.le
-        dsimp [K]
-        rw [Int.card_Icc]
-        have hcast : ((⌊U⌋ + 1 - ⌈L⌉).toNat : ℝ) = (⌊U⌋ : ℝ) + 1 - (⌈L⌉ : ℝ) := by
-          exact_mod_cast Int.toNat_of_nonneg hnn
-        rw [hcast]
-        have hge : 4 / h0 - 1 ≤ (⌊U⌋ : ℝ) + 1 - (⌈L⌉ : ℝ) := by
-          linarith [Int.sub_one_lt_floor U, Int.ceil_lt_add_one L, hUL]
-        have hm := mul_le_mul_of_nonneg_right hge hh0.le
-        have hrw : (4 / h0 - 1) * h0 = 4 - h0 := by field_simp [hh0.ne']
-        linarith
-    dsimp [discrepancy]
-    rw [hncard, hprod, hmesh, hvol]
-    rw [div_le_one hh0, abs_sub_le_iff]
-    constructor <;> linarith
+    rw [← hu]
+    rcases le_total M ((D+B)^(m+1)/D + B^(m+1) + V) with l | l
+    · exact (div_le_div_of_nonneg_right (h.trans_eq (max_eq_right l)) (by positivity)).trans (le_max_right _ _)
+    · exact (div_le_div_of_nonneg_right (h.trans_eq (max_eq_left l)) (by positivity)).trans (le_max_left _ _)
 
-theorem proof_main :
-    ∀ (m : ℕ) (A : ℝ), A ∈ upperBounds (errors (body (m + 1)) 1) →
-      (∀ D : ℝ, 0 < D →
-        explicitBound m A D ∈ upperBounds (errors (body (m + 1)) D) ∧
-        IsLUB (errors (body (m + 1)) D) (best (body (m + 1)) D)) ∧
-      Filter.Tendsto (fun D => best (body (m + 1)) D / D ^ m) Filter.atTop (nhds 1) := by
+
+private theorem le_mesh {m : ℕ} (h : Fin (m + 1) → ℝ) (i : Fin (m + 1)) :
+    h i ≤ mesh h := Finset.le_sup' h (Finset.mem_univ i)
+
+private theorem mesh_pos {m : ℕ} {h : Fin (m + 1) → ℝ} (hh : ∀ i, 0 < h i) :
+    0 < mesh h := (hh 0).trans_le (le_mesh h 0)
+
+private theorem mesh_const (m : ℕ) (D : ℝ) : mesh (fun _ : Fin (m+1) => D) = D := by
+  simp [mesh]
+
+private theorem errors_mono {m : ℕ} (S : Set (Fin (m+1) → ℝ)) : Monotone (errors S) := by
+  intro a b hab e he
+  rcases he with (rfl | ⟨x,h,hh,hm,rfl⟩)
+  · exact Set.mem_insert _ _
+  · exact Set.mem_insert_of_mem _ ⟨x,h,hh,hm.trans hab,rfl⟩
+
+private theorem upper_grid {m : ℕ} {S : Set (Fin (m+1) → ℝ)} {B : ℝ}
+    (hB : 0 ≤ B) (hS : ∀ x ∈ S, ∀ i, |x i| ≤ B)
+    (a h : Fin (m+1) → ℝ) (hh : ∀ i, 0 < h i) (hd : 1 ≤ mesh h) :
+    discrepancy S a h ≤ (mesh h + 2*B)^(m+1) / mesh h + (MeasureTheory.volume S).toReal := by
+  let v := (MeasureTheory.volume S).toReal
+  let L := ((gridPoints S a h).ncard : ℝ) * ∏ i, h i
+  have hv : 0 ≤ v := ENNReal.toReal_nonneg
+  have hL : 0 ≤ L := mul_nonneg (Nat.cast_nonneg _) (Finset.prod_nonneg fun i _ => (hh i).le)
+  have hbox : L ≤ (mesh h + 2*B)^(m+1) := by
+    refine (grid_box_bound hB hS hh (a := a)).trans ?_
+    calc
+      _ ≤ ∏ _i : Fin (m+1), (mesh h + 2*B) := by
+        apply Finset.prod_le_prod
+        · intro i _; linarith [hh i]
+        · intro i _; linarith [le_mesh h i]
+      _ = _ := by simp
+  have hd' := mesh_pos hh
+  have hvd : v ≤ v * mesh h := le_mul_of_one_le_right hv hd
+  change |L-v| / mesh h ≤ _ + v
+  apply (div_le_iff₀ hd').mpr
+  rw [add_mul, div_mul_cancel₀ _ hd'.ne']
+  exact abs_le.mpr ⟨by linarith, by linarith⟩
+
+private theorem errors_bound {m : ℕ} {S : Set (Fin (m+1) → ℝ)} {B M D : ℝ}
+    (hB : 0 ≤ B) (hS : ∀ x ∈ S, ∀ i, |x i| ≤ B)
+    (hM : M ∈ upperBounds (errors S 1)) :
+    max M ((D + 2*B)^(m+1)/D + (2*B)^(m+1) + (MeasureTheory.volume S).toReal)
+      ∈ upperBounds (errors S D) := by
+  intro e he
+  by_cases hf : e ∈ errors S 1
+  · exact (hM hf).trans (le_max_left _ _)
+  rcases he with (rfl | ⟨a,h,hh,hd,rfl⟩)
+  · exact (hf (Set.mem_insert _ _)).elim
+  have hg : 1 ≤ mesh h := by
+    by_contra! hlt
+    exact hf (Set.mem_insert_of_mem _ ⟨a,h,hh,hlt.le,rfl⟩)
+  apply le_trans _ (le_max_right _ _)
+  have hu := upper_grid hB hS a h hh hg
+  have hc := coarse_power_domination (m+1) (by positivity : 0 ≤ 2*B) hg hd
+  linarith
+
+private theorem best_lower {m : ℕ} {S : Set (Fin (m+1) → ℝ)} {B D : ℝ}
+    (hS : ∀ x ∈ S, ∀ i, |x i| ≤ B) (hN : S.Nonempty) (hD : 0 < D)
+    (hbd : BddAbove (errors S D)) :
+    D^m - (MeasureTheory.volume S).toReal/D ≤ best S D := by
+  obtain ⟨a,ha⟩ := hN
+  let h := fun _ : Fin (m+1) => D
+  have hh : ∀ i, 0 < h i := fun _ => hD
+  have hd : mesh h = D := mesh_const m D
+  have hz : 0 ∈ gridPoints S a h := by simpa [gridPoints] using ha
+  have hc : 1 ≤ (gridPoints S a h).ncard := (Set.ncard_pos (grid_finite hS hh)).mpr ⟨0,hz⟩
+  have hr : (1 : ℝ) ≤ (gridPoints S a h).ncard := by exact_mod_cast hc
+  have he : discrepancy S a h ∈ errors S D := Set.mem_insert_of_mem _ ⟨a,h,hh,hd.le,rfl⟩
+  apply le_trans _ (le_csSup hbd he)
+  unfold discrepancy
+  rw [hd, le_div_iff₀ hD, sub_mul, div_mul_cancel₀ _ hD.ne']
+  have hp : (∏ i, h i) = D^(m+1) := by simp [h]
+  rw [hp, ← pow_succ]
+  exact (sub_le_sub_right (le_mul_of_one_le_left (pow_nonneg hD.le _) hr) _).trans
+    (le_abs_self _)
+
+private theorem generic_best {m : ℕ} {S : Set (Fin (m+1) → ℝ)} {B : ℝ}
+    (hB : 0 ≤ B) (hS : ∀ x ∈ S, ∀ i, |x i| ≤ B)
+    (hf : BddAbove (errors S 1)) :
+    (∀ D : ℝ, BddAbove (errors S D)) ∧
+    (0 < m → S.Nonempty → Filter.Tendsto (fun D => best S D / D^m)
+      Filter.atTop (nhds 1)) := by
+  obtain ⟨M,hM⟩ := hf
+  have bd (D : ℝ) : BddAbove (errors S D) := by
+    exact ⟨_, errors_bound hB hS hM (D := D)⟩
+  refine ⟨bd, fun hm hn => sharp_squeeze hm (2*B) (MeasureTheory.volume S).toReal M ?_ ?_⟩
+  · filter_upwards [Filter.eventually_gt_atTop (0 : ℝ)] with D hD
+    exact best_lower hS hn hD (bd D)
+  · apply Filter.Eventually.of_forall
+    intro D
+    exact csSup_le ⟨0,Set.mem_insert _ _⟩ (errors_bound hB hS hM (D := D))
+
+theorem interval_volume :
+    (MeasureTheory.volume {x : Fin 1 → ℝ | -2 ≤ x 0 ∧ x 0 ≤ 2}).toReal = 4 := by
+  have hs : {x : Fin 1 → ℝ | -2 ≤ x 0 ∧ x 0 ≤ 2} =
+      Set.Icc (fun _ => -2) (fun _ => 2) := by
+    ext x
+    change _ ↔ (∀ i, -2 ≤ x i) ∧ (∀ i, x i ≤ 2)
+    simp [Fin.forall_fin_one]
+  rw [hs, Real.volume_Icc_pi_toReal (by intro i; norm_num)]
+  norm_num
+
+theorem interval_count_bounds (a h : Fin 1 → ℝ) (hh : ∀ i, 0 < h i) :
+    let S := {x : Fin 1 → ℝ | -2 ≤ x 0 ∧ x 0 ≤ 2}
+    4 / h 0 - 1 ≤ ((gridPoints S a h).ncard : ℝ) ∧
+      ((gridPoints S a h).ncard : ℝ) ≤ 4 / h 0 + 1 := by
+  dsimp only
+  let L := (-2 - a 0) / h 0
+  let U := (2 - a 0) / h 0
+  have hLU : L ≤ U := (div_le_div_iff_of_pos_right (hh 0)).mpr (by linarith)
+  let I := Finset.Icc ⌈L⌉ ⌊U⌋
+  have hs : (gridPoints {x : Fin 1 → ℝ | -2 ≤ x 0 ∧ x 0 ≤ 2} a h) =
+      (Fintype.piFinset (fun _ : Fin 1 => I) : Finset _) := by
+    ext z
+    change (-2 ≤ a 0 + (z 0 : ℝ) * h 0 ∧ a 0 + (z 0 : ℝ) * h 0 ≤ 2) ↔
+        z ∈ Fintype.piFinset _
+    rw [Fintype.mem_piFinset, Fin.forall_fin_one, Finset.mem_Icc]
+    rw [Int.ceil_le, Int.le_floor, div_le_iff₀ (hh 0), le_div_iff₀ (hh 0)]
+    constructor <;> rintro ⟨h1,h2⟩ <;> constructor <;> linarith
+  have hgap : ⌈L⌉ ≤ ⌊U⌋ + 1 := by
+    apply Int.ceil_le.mpr
+    push_cast
+    exact hLU.trans (Int.lt_floor_add_one U).le
+  have hc : (I.card : ℝ) = (⌊U⌋ : ℝ) + 1 - (⌈L⌉ : ℝ) := by
+    exact_mod_cast Int.card_Icc_of_le ⌈L⌉ ⌊U⌋ hgap
+  have hlen : U - L = 4 / h 0 := by dsimp [U, L]; ring
+  rw [hs, Set.ncard_coe_finset, Fintype.card_piFinset, Fin.prod_univ_one, hc, ← hlen]
+  constructor <;> linarith [Int.floor_le U, Int.lt_floor_add_one U, Int.le_ceil L,
+    Int.ceil_lt_add_one L]
+
+theorem interval_discrepancy_le_one (a h : Fin 1 → ℝ) (hh : ∀ i, 0 < h i) :
+    discrepancy {x : Fin 1 → ℝ | -2 ≤ x 0 ∧ x 0 ≤ 2} a h ≤ 1 := by
+  have hm : mesh h = h 0 := by
+    apply le_antisymm
+    · exact Finset.sup'_le _ _ fun i _ => by obtain rfl : i = 0 := Fin.ext (by omega); exact le_rfl
+    · exact Finset.le_sup' h (Finset.mem_univ 0)
+  rw [discrepancy, hm, Fin.prod_univ_one, interval_volume, div_le_iff₀ (hh 0), one_mul, abs_le]
+  obtain ⟨hl, hu⟩ := interval_count_bounds a h hh
+  have hl' := mul_le_mul_of_nonneg_right hl (hh 0).le
+  have hu' := mul_le_mul_of_nonneg_right hu (hh 0).le
+  rw [sub_mul, div_mul_cancel₀ _ (hh 0).ne', one_mul] at hl'
+  rw [add_mul, div_mul_cancel₀ _ (hh 0).ne', one_mul] at hu'
+  exact ⟨by linarith, by linarith⟩
+
+
+end OMA.S_mo_302352
+
+open OMA.S_mo_302352 Filter Topology
+
+theorem OMA.solution : type_of% @OMA.S_mo_302352.main := by
   intro m A hA
-  have hpart1 : ∀ D : ℝ, 0 < D →
-      explicitBound m A D ∈ upperBounds (errors (body (m + 1)) D) ∧
-      IsLUB (errors (body (m + 1)) D) (best (body (m + 1)) D) := fun D hD =>
-    let hup := explicitBound_upper m hA hD
-    ⟨hup, isLUB_csSup ⟨0, Set.mem_insert 0 _⟩ ⟨explicitBound m A D, hup⟩⟩
-  refine ⟨hpart1, ?_⟩
-  let V : ℝ := (MeasureTheory.volume (body (m + 1))).toReal
-  let b : ℝ := 2 * (4 : ℝ) ^ (m + 1)
-  have htend_low : Filter.Tendsto (fun D : ℝ => 1 - V / D ^ (m + 1)) Filter.atTop (nhds 1) := by
-    have hpow : Filter.Tendsto (fun D : ℝ => D ^ (m + 1)) Filter.atTop Filter.atTop :=
-      tendsto_pow_atTop (Nat.succ_ne_zero m)
-    have hdiv : Filter.Tendsto (fun D : ℝ => V / D ^ (m + 1)) Filter.atTop (nhds 0) :=
-      tendsto_const_nhds.div_atTop hpow
-    simpa using tendsto_const_nhds.sub hdiv
-  have hev_low : ∀ᶠ D : ℝ in Filter.atTop,
-      1 - V / D ^ (m + 1) ≤ best (body (m + 1)) D / D ^ m := by
-    refine Filter.eventually_atTop.mpr ⟨max 1 (b + 1), fun D hD => ?_⟩
-    have hD1 : 1 ≤ D := (le_max_left _ _).trans hD
-    have hDb : b < D := by linarith [le_max_right (1 : ℝ) (b + 1)]
-    have hD0 : 0 < D := lt_of_lt_of_le zero_lt_one hD1
-    have hDm : 0 < D ^ m := pow_pos hD0 m
-    have hbdd : BddAbove (errors (body (m + 1)) D) := ⟨explicitBound m A D, (hpart1 D hD0).1⟩
-    have hlow := best_lower_of_large (m := m) hDb hbdd
-    have hdiv := div_le_div_of_nonneg_right hlow hDm.le
-    have hlhs : (D ^ (m + 1) - V) / D / D ^ m = 1 - V / D ^ (m + 1) := by
-      rw [div_div, ← pow_succ']
-      field_simp [hD0.ne']
-    rwa [hlhs] at hdiv
-  cases m with
-  | zero =>
-    have htend_high : Filter.Tendsto (fun _ : ℝ => (1 : ℝ)) Filter.atTop (nhds 1) :=
-      tendsto_const_nhds
-    have hev_high : ∀ᶠ D : ℝ in Filter.atTop, best (body 1) D / D ^ 0 ≤ 1 := by
-      refine Filter.eventually_atTop.mpr ⟨1, fun D _ => ?_⟩
-      rw [pow_zero, div_one]
-      exact csSup_le ⟨0, Set.mem_insert 0 _⟩ (dim_one_discrepancy_le_one D)
-    exact tendsto_of_tendsto_of_tendsto_of_le_of_le' htend_low htend_high hev_low hev_high
-  | succ k =>
-    let high : ℝ → ℝ := fun D =>
-      max (A / D ^ (k + 1)) ((1 + b / D) ^ (k + 2) + (b ^ (k + 2) + V) / D ^ (k + 1))
-    have htend_high : Filter.Tendsto high Filter.atTop (nhds 1) := by
-      have hpow1 : Filter.Tendsto (fun D : ℝ => D ^ (k + 1)) Filter.atTop Filter.atTop :=
-        tendsto_pow_atTop (Nat.succ_ne_zero k)
-      have h1 : Filter.Tendsto (fun D : ℝ => A / D ^ (k + 1)) Filter.atTop (nhds 0) :=
-        tendsto_const_nhds.div_atTop hpow1
-      have h2 : Filter.Tendsto (fun D : ℝ => (1 + b / D) ^ (k + 2)) Filter.atTop (nhds 1) := by
-        have hbD : Filter.Tendsto (fun D : ℝ => 1 + b / D) Filter.atTop (nhds (1 + 0)) :=
-          tendsto_const_nhds.add (tendsto_const_nhds.div_atTop tendsto_id)
-        simpa using hbD.pow (k + 2)
-      have h3 : Filter.Tendsto (fun D : ℝ => (b ^ (k + 2) + V) / D ^ (k + 1))
-          Filter.atTop (nhds 0) :=
-        tendsto_const_nhds.div_atTop hpow1
-      have hsum : Filter.Tendsto
-          (fun D : ℝ => (1 + b / D) ^ (k + 2) + (b ^ (k + 2) + V) / D ^ (k + 1))
-          Filter.atTop (nhds 1) := by
-        simpa using h2.add h3
-      have hmax : Filter.Tendsto high Filter.atTop (nhds (max 0 1)) := h1.max hsum
-      simpa using hmax
-    have hev_high : ∀ᶠ D : ℝ in Filter.atTop,
-        best (body (k + 2)) D / D ^ (k + 1) ≤ high D := by
-      refine Filter.eventually_atTop.mpr ⟨1, fun D hD1 => ?_⟩
-      have hD0 : 0 < D := lt_of_lt_of_le zero_lt_one hD1
-      have hDm : 0 < D ^ (k + 1) := pow_pos hD0 (k + 1)
-      have hbest : best (body (k + 2)) D ≤ explicitBound (k + 1) A D :=
-        csSup_le ⟨0, Set.mem_insert 0 _⟩ (hpart1 D hD0).1
-      have hdiv := div_le_div_of_nonneg_right hbest hDm.le
-      have hexp : explicitBound (k + 1) A D / D ^ (k + 1) = high D := by
-        dsimp [explicitBound, high]
-        rw [max_eq_right hD1, div_eq_mul_inv, max_mul_of_nonneg _ _ (inv_nonneg.mpr hDm.le),
-          ← div_eq_mul_inv, ← div_eq_mul_inv]
-        congr 1
-        have hpow : (D + b) ^ (k + 2) / D / D ^ (k + 1) = (1 + b / D) ^ (k + 2) := by
-          rw [div_div, ← pow_succ', ← div_pow, add_div, div_self hD0.ne']
-        rw [add_div, add_div, hpow, add_assoc]
-        ring
-      rwa [hexp] at hdiv
-    exact tendsto_of_tendsto_of_tendsto_of_le_of_le' htend_low htend_high hev_low hev_high
-
-end MO302352Proof
-
-theorem OMA.solution : type_of% @OMA.S_mo_302352.main := MO302352Proof.proof_main
+  have hbox : ∀ x ∈ body (m+1), ∀ i, |x i| ≤ (4 : ℝ)^(m+1) :=
+    fun _ hx => body_bound hx
+  obtain ⟨hbd,hlim⟩ := generic_best (by positivity) hbox ⟨A,hA⟩
+  constructor
+  · intro D _
+    refine ⟨?_, isLUB_csSup ⟨0,Set.mem_insert _ _⟩ (hbd D)⟩
+    intro e he
+    exact errors_bound (by positivity) hbox hA (D := max 1 D)
+      (errors_mono _ (le_max_right _ _) he)
+  · cases m with
+    | succ m => exact hlim (Nat.succ_pos _) (body_nonempty _)
+    | zero =>
+      simp only [pow_zero, div_one]
+      have hu (D : ℝ) : best (body 1) D ≤ 1 := by
+        apply csSup_le ⟨0, Set.mem_insert _ _⟩
+        rintro _ (rfl | ⟨a,h,hh,_,rfl⟩)
+        · norm_num
+        · rw [body_one]
+          exact interval_discrepancy_le_one a h hh
+      have hl : Tendsto (fun D : ℝ => 1 - (MeasureTheory.volume (body 1)).toReal/D)
+          atTop (nhds 1) := by
+        simpa using (tendsto_const_nhds (x := (1 : ℝ))).sub
+          (tendsto_id.const_div_atTop (MeasureTheory.volume (body 1)).toReal)
+      apply tendsto_of_tendsto_of_tendsto_of_le_of_le' hl tendsto_const_nhds
+      · filter_upwards [eventually_gt_atTop (0 : ℝ)] with D hD
+        simpa only [pow_zero] using best_lower hbox (body_nonempty 1) hD (hbd D)
+      · exact Eventually.of_forall hu

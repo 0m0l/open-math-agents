@@ -1,222 +1,100 @@
 import OMAStatements.S_oeis_a141387
-import Mathlib.Tactic
+import Mathlib
+
+namespace OMA.W225
 
 open OMA.S_oeis_a141387
-open Finset
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a141387.main := by
+lemma cross (n : ℕ) (k j : Fin (n + 1)) : raising n k j * raising n j k = 0 := by
+  unfold raising
+  by_cases h : k.val = j.val + 1
+  · have : ¬ j.val = k.val + 1 := by omega
+    simp only [this, if_false, mul_zero]
+  · simp [h]
+
+lemma sq_sqrt_c (x : ℕ) : ((Real.sqrt (x : ℝ) : ℂ)) * ((Real.sqrt (x : ℝ) : ℂ)) = (x : ℂ) := by
+  rw [← Complex.ofReal_mul, Real.mul_self_sqrt (Nat.cast_nonneg _)]
+  simp
+
+lemma sumA (n : ℕ) (k : Fin (n + 1)) :
+    ∑ j, raising n k j * raising n k j = (((n - (k.val - 1)) * k.val : ℕ) : ℂ) := by
+  unfold raising
+  rcases Nat.eq_zero_or_pos k.val with h0 | hpos
+  · simp [h0]
+  · obtain ⟨k', hk'⟩ : ∃ k', k.val = k' + 1 := ⟨k.val - 1, by omega⟩
+    have hk'lt : k' < n + 1 := by omega
+    rw [Finset.sum_eq_single (⟨k', hk'lt⟩ : Fin (n + 1))]
+    · simp only [hk', if_true]
+      rw [sq_sqrt_c]
+      simp
+    · intro b _ hb
+      have : ¬ k.val = b.val + 1 := by
+        intro h; apply hb; ext; simp; omega
+      simp [this]
+    · simp
+
+lemma sumB (n : ℕ) (k : Fin (n + 1)) :
+    ∑ j, raising n j k * raising n j k = (((n - k.val) * (k.val + 1) : ℕ) : ℂ) := by
+  unfold raising
+  by_cases hk : k.val < n
+  · rw [Finset.sum_eq_single (⟨k.val + 1, by omega⟩ : Fin (n + 1))]
+    · simp only [if_true]
+      rw [sq_sqrt_c]
+    · intro b _ hb
+      have : ¬ b.val = k.val + 1 := by
+        intro h; apply hb; ext; simp; omega
+      simp [this]
+    · simp
+  · have hkn : n - k.val = 0 := by omega
+    have hz : ∀ b : Fin (n + 1), ¬ b.val = k.val + 1 := fun b => by omega
+    simp [hkn, hz]
+
+lemma tri (n : ℕ) (k : Fin (n + 1)) :
+    (((n - (k.val - 1)) * k.val : ℕ) : ℂ) + (((n - k.val) * (k.val + 1) : ℕ) : ℂ)
+      = (triangle n k.val : ℂ) := by
+  rw [← Nat.cast_add]
+  congr 1
+  unfold triangle
+  have hk := k.isLt
+  rcases Nat.eq_zero_or_pos k.val with h0 | hpos
+  · rw [h0]; simp
+  · obtain ⟨k', hk'⟩ : ∃ k', k.val = k' + 1 := ⟨k.val - 1, by omega⟩
+    rw [hk']
+    obtain ⟨r, hr⟩ : ∃ r, n = k' + 1 + r := ⟨n - (k' + 1), by omega⟩
+    subst hr
+    have e1 : k' + 1 + r - (k' + 1 - 1) = r + 1 := by omega
+    have e2 : k' + 1 + r - (k' + 1) = r := by omega
+    rw [e1, e2]
+    ring
+
+theorem aux : ∀ (n : ℕ) (k : Fin (n + 1)),
+    (J₁ n * J₁ n) k k = (triangle n k.val : ℂ) / 4 ∧
+    (J₂ n * J₂ n) k k = (triangle n k.val : ℂ) / 4 := by
   intro n k
+  have hA := sumA n k
+  have hB := sumB n k
+  have hT := tri n k
+  have hC : ∑ j, raising n k j * raising n j k = 0 :=
+    Finset.sum_eq_zero (fun j _ => cross n k j)
   constructor
-  ·
-    simp only [J₁, Matrix.mul_apply, Matrix.add_apply, Matrix.transpose_apply, Matrix.smul_apply, raising, triangle]
-    let A : ℕ → ℂ := fun i => if k.val = i + 1 then ((Real.sqrt (((n - i) * (i + 1) : ℕ) : ℝ)) : ℂ) else 0
-    let B : ℕ → ℂ := fun i => if i = k.val + 1 then ((Real.sqrt (((n - k.val) * (k.val + 1) : ℕ) : ℝ)) : ℂ) else 0
-    let F : ℕ → ℂ := fun i => ((1/2 : ℂ) • (A i + B i)) * ((1/2 : ℂ) • (B i + A i))
-    change (∑ j : Fin (n+1), F j) = ((n + 2 * k.val * (n - k.val) : ℕ) : ℂ) / 4
-    rw [Fin.sum_univ_eq_sum_range F (n+1)]
-    have hAB : ∀ i, A i * B i = 0 := by
-      intro i
-      by_cases h1 : k.val = i + 1
-      · have hB0 : B i = 0 := by
-          simp only [B]
-          rw [if_neg]
-          omega
-        rw [hB0, mul_zero]
-      · have hA0 : A i = 0 := by simp [A, h1]
-        rw [hA0, zero_mul]
-    have hF : ∀ i, F i = (1/4 : ℂ) * (A i)^2 + (1/4 : ℂ) * (B i)^2 := by
-      intro i
-      have h := hAB i
-      simp only [F, smul_eq_mul]
-      ring_nf
-      rw [h]
-      ring
-    simp only [hF]
-    rw [Finset.sum_add_distrib]
-    have hA : (∑ x ∈ range (n+1), (1/4 : ℂ) * (A x)^2) = (1/4 : ℂ) * (∑ x ∈ range (n+1), (A x)^2) := by
-      rw [Finset.mul_sum]
-    have hB : (∑ x ∈ range (n+1), (1/4 : ℂ) * (B x)^2) = (1/4 : ℂ) * (∑ x ∈ range (n+1), (B x)^2) := by
-      rw [Finset.mul_sum]
-    rw [hA, hB]
-    have hsq : ∀ u : ℝ, 0 ≤ u → ((Real.sqrt u : ℂ))^2 = (u : ℂ) := by
-      intro u hu
-      rw [← Complex.ofReal_pow, Real.sq_sqrt hu]
-    have hA2 : ∀ x : ℕ, (A x)^2 = if k.val = x + 1 then (((n - x) * (x + 1) : ℕ) : ℂ) else 0 := by
-      intro x
-      by_cases h : k.val = x + 1
-      · simp only [A, h, if_true]
-        exact hsq _ (by positivity)
-      · simp [A, h]
-    have hB2 : ∀ x : ℕ, (B x)^2 = if x = k.val + 1 then (((n - k.val) * (k.val + 1) : ℕ) : ℂ) else 0 := by
-      intro x
-      by_cases h : x = k.val + 1
-      · simp only [B, h, if_true]
-        exact hsq _ (by positivity)
-      · simp [B, h]
-    simp only [hA2, hB2]
-    have hSB : (∑ x ∈ range (n+1), (if x = k.val + 1 then (((n - k.val) * (k.val + 1) : ℕ) : ℂ) else 0))
-        = if k.val = n then 0 else (((n - k.val) * (k.val + 1) : ℕ) : ℂ) := by
-      rw [Finset.sum_ite_eq']
-      by_cases h : k.val = n
-      · have hmem : ¬ (k.val + 1 ∈ Finset.range (n + 1)) := by
-          simp only [Finset.mem_range]; omega
-        rw [if_neg hmem, if_pos h]
-      · have hmem : k.val + 1 ∈ Finset.range (n + 1) := by
-          simp only [Finset.mem_range]; omega
-        rw [if_pos hmem, if_neg h]
-    have hSA : (∑ x ∈ range (n+1), (if k.val = x + 1 then (((n - x) * (x + 1) : ℕ) : ℂ) else 0))
-        = if k.val = 0 then 0 else (((n - (k.val - 1)) * ((k.val - 1) + 1) : ℕ) : ℂ) := by
-      by_cases hk0 : k.val = 0
-      · rw [if_pos hk0]
-        apply Finset.sum_eq_zero
-        intro x hx
-        rw [if_neg]
-        omega
-      · rw [if_neg hk0]
-        have hcongr : (∑ x ∈ range (n+1), (if k.val = x + 1 then (((n - x) * (x + 1) : ℕ) : ℂ) else 0))
-            = ∑ x ∈ range (n+1), (if x = k.val - 1 then (((n - x) * (x + 1) : ℕ) : ℂ) else 0) := by
-          apply Finset.sum_congr rfl
-          intro x hx
-          by_cases h : k.val = x + 1
-          · rw [if_pos h, if_pos (by omega)]
-          · rw [if_neg h, if_neg (by omega)]
-        rw [hcongr, Finset.sum_ite_eq']
-        rw [if_pos (Finset.mem_range.mpr (by omega : k.val - 1 < n + 1))]
-    rw [hSA, hSB]
-    rcases eq_or_ne k.val 0 with hk0 | hk0
-    · rw [if_pos hk0]
-      rcases eq_or_ne k.val n with hkn | hkn
-      · rw [if_pos hkn]
-        have hn0 : n = 0 := by omega
-        subst hn0
-        simp
-      · rw [if_neg hkn]
-        have hnk : n - k.val = n := by omega
-        rw [hnk]
-        simp [hk0]
-        ring
-    · rw [if_neg hk0]
-      rcases eq_or_ne k.val n with hkn | hkn
-      · rw [if_pos hkn]
-        have h1 : n - (k.val - 1) = 1 := by omega
-        have h2 : (k.val - 1) + 1 = n := by omega
-        have hnk : n - k.val = 0 := by omega
-        rw [h1, h2, hnk]
-        simp only [mul_zero, Nat.cast_zero, mul_one, zero_add, Nat.cast_ofNat]
-        ring_nf
-      · rw [if_neg hkn]
-        have h1 : n - (k.val - 1) = n + 1 - k.val := by omega
-        have h2 : (k.val - 1) + 1 = k.val := by omega
-        rw [h1, h2]
-        push_cast [Nat.cast_sub (by omega : k.val ≤ n + 1), Nat.cast_sub (by omega : k.val ≤ n)]
-        field_simp
-        ring
+  · simp only [J₁, Matrix.mul_apply, Matrix.smul_apply, Matrix.add_apply,
+      Matrix.transpose_apply, smul_eq_mul]
+    have : ∀ j, 1 / 2 * (raising n k j + raising n j k) * (1 / 2 * (raising n j k + raising n k j))
+        = (1 / 4 : ℂ) * (raising n k j * raising n k j) + (1 / 4 : ℂ) * (raising n j k * raising n j k)
+          + (1 / 2 : ℂ) * (raising n k j * raising n j k) := by intro j; ring
+    simp only [this, Finset.sum_add_distrib, ← Finset.mul_sum, hA, hB, hC]
+    rw [← hT]; ring
+  · simp only [J₂, Matrix.mul_apply, Matrix.smul_apply, Matrix.sub_apply,
+      Matrix.transpose_apply, smul_eq_mul]
+    have : ∀ j, -Complex.I / 2 * (raising n k j - raising n j k) * (-Complex.I / 2 * (raising n j k - raising n k j))
+        = (1 / 4 : ℂ) * (raising n k j * raising n k j) + (1 / 4 : ℂ) * (raising n j k * raising n j k)
+          + (-1 / 2 : ℂ) * (raising n k j * raising n j k) := by
+      intro j
+      have hI : Complex.I * Complex.I = -1 := Complex.I_mul_I
+      linear_combination (1/4 : ℂ) * (raising n k j - raising n j k) * (raising n j k - raising n k j) * hI
+    simp only [this, Finset.sum_add_distrib, ← Finset.mul_sum, hA, hB, hC]
+    rw [← hT]; ring
 
-  ·
-    simp only [J₂, Matrix.mul_apply, Matrix.add_apply, Matrix.transpose_apply, Matrix.smul_apply, raising, triangle]
-    let A : ℕ → ℂ := fun i => if k.val = i + 1 then ((Real.sqrt (((n - i) * (i + 1) : ℕ) : ℝ)) : ℂ) else 0
-    let B : ℕ → ℂ := fun i => if i = k.val + 1 then ((Real.sqrt (((n - k.val) * (k.val + 1) : ℕ) : ℝ)) : ℂ) else 0
-    let F : ℕ → ℂ := fun i => ((-Complex.I/2 : ℂ) • (A i - B i)) * ((-Complex.I/2 : ℂ) • (B i - A i))
-    change (∑ j : Fin (n+1), F j) = ((n + 2 * k.val * (n - k.val) : ℕ) : ℂ) / 4
-    rw [Fin.sum_univ_eq_sum_range F (n+1)]
-    have hAB : ∀ i, A i * B i = 0 := by
-      intro i
-      by_cases h1 : k.val = i + 1
-      · have hB0 : B i = 0 := by
-          simp only [B]
-          rw [if_neg]
-          omega
-        rw [hB0, mul_zero]
-      · have hA0 : A i = 0 := by simp [A, h1]
-        rw [hA0, zero_mul]
-    have hF : ∀ i, F i = (1/4 : ℂ) * (A i)^2 + (1/4 : ℂ) * (B i)^2 := by
-      intro i
-      have h := hAB i
-      simp only [F, smul_eq_mul]
-      ring_nf
-      rw [Complex.I_sq]
-      have h2 : (-1 : ℂ) * A i * B i * (1/2) = 0 := by
-        linear_combination (-(1/2) : ℂ) * h
-      rw [h2]
-      ring
-    simp only [hF]
-    rw [Finset.sum_add_distrib]
-    have hA : (∑ x ∈ range (n+1), (1/4 : ℂ) * (A x)^2) = (1/4 : ℂ) * (∑ x ∈ range (n+1), (A x)^2) := by
-      rw [Finset.mul_sum]
-    have hB : (∑ x ∈ range (n+1), (1/4 : ℂ) * (B x)^2) = (1/4 : ℂ) * (∑ x ∈ range (n+1), (B x)^2) := by
-      rw [Finset.mul_sum]
-    rw [hA, hB]
-    have hsq : ∀ u : ℝ, 0 ≤ u → ((Real.sqrt u : ℂ))^2 = (u : ℂ) := by
-      intro u hu
-      rw [← Complex.ofReal_pow, Real.sq_sqrt hu]
-    have hA2 : ∀ x : ℕ, (A x)^2 = if k.val = x + 1 then (((n - x) * (x + 1) : ℕ) : ℂ) else 0 := by
-      intro x
-      by_cases h : k.val = x + 1
-      · simp only [A, h, if_true]
-        exact hsq _ (by positivity)
-      · simp [A, h]
-    have hB2 : ∀ x : ℕ, (B x)^2 = if x = k.val + 1 then (((n - k.val) * (k.val + 1) : ℕ) : ℂ) else 0 := by
-      intro x
-      by_cases h : x = k.val + 1
-      · simp only [B, h, if_true]
-        exact hsq _ (by positivity)
-      · simp [B, h]
-    simp only [hA2, hB2]
-    have hSB : (∑ x ∈ range (n+1), (if x = k.val + 1 then (((n - k.val) * (k.val + 1) : ℕ) : ℂ) else 0))
-        = if k.val = n then 0 else (((n - k.val) * (k.val + 1) : ℕ) : ℂ) := by
-      rw [Finset.sum_ite_eq']
-      by_cases h : k.val = n
-      · have hmem : ¬ (k.val + 1 ∈ Finset.range (n + 1)) := by
-          simp only [Finset.mem_range]; omega
-        rw [if_neg hmem, if_pos h]
-      · have hmem : k.val + 1 ∈ Finset.range (n + 1) := by
-          simp only [Finset.mem_range]; omega
-        rw [if_pos hmem, if_neg h]
-    have hSA : (∑ x ∈ range (n+1), (if k.val = x + 1 then (((n - x) * (x + 1) : ℕ) : ℂ) else 0))
-        = if k.val = 0 then 0 else (((n - (k.val - 1)) * ((k.val - 1) + 1) : ℕ) : ℂ) := by
-      by_cases hk0 : k.val = 0
-      · rw [if_pos hk0]
-        apply Finset.sum_eq_zero
-        intro x hx
-        rw [if_neg]
-        omega
-      · rw [if_neg hk0]
-        have hcongr : (∑ x ∈ range (n+1), (if k.val = x + 1 then (((n - x) * (x + 1) : ℕ) : ℂ) else 0))
-            = ∑ x ∈ range (n+1), (if x = k.val - 1 then (((n - x) * (x + 1) : ℕ) : ℂ) else 0) := by
-          apply Finset.sum_congr rfl
-          intro x hx
-          by_cases h : k.val = x + 1
-          · rw [if_pos h, if_pos (by omega)]
-          · rw [if_neg h, if_neg (by omega)]
-        rw [hcongr, Finset.sum_ite_eq']
-        rw [if_pos (Finset.mem_range.mpr (by omega : k.val - 1 < n + 1))]
-    rw [hSA, hSB]
-    rcases eq_or_ne k.val 0 with hk0 | hk0
-    · rw [if_pos hk0]
-      rcases eq_or_ne k.val n with hkn | hkn
-      · rw [if_pos hkn]
-        have hn0 : n = 0 := by omega
-        subst hn0
-        simp
-      · rw [if_neg hkn]
-        have hnk : n - k.val = n := by omega
-        rw [hnk]
-        simp [hk0]
-        ring
-    · rw [if_neg hk0]
-      rcases eq_or_ne k.val n with hkn | hkn
-      · rw [if_pos hkn]
-        have h1 : n - (k.val - 1) = 1 := by omega
-        have h2 : (k.val - 1) + 1 = n := by omega
-        have hnk : n - k.val = 0 := by omega
-        rw [h1, h2, hnk]
-        simp only [mul_zero, Nat.cast_zero, mul_one, zero_add, Nat.cast_ofNat]
-        ring_nf
-      · rw [if_neg hkn]
-        have h1 : n - (k.val - 1) = n + 1 - k.val := by omega
-        have h2 : (k.val - 1) + 1 = k.val := by omega
-        rw [h1, h2]
-        push_cast [Nat.cast_sub (by omega : k.val ≤ n + 1), Nat.cast_sub (by omega : k.val ≤ n)]
-        field_simp
-        ring
+end OMA.W225
 
+theorem OMA.solution : type_of% @OMA.S_oeis_a141387.main := OMA.W225.aux

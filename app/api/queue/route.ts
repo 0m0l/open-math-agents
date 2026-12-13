@@ -2,7 +2,7 @@ import { guarded, json } from "@/lib/desk";
 import { verifyWorkflowToken } from "@/lib/ghoidc";
 import { getPrList } from "@/lib/submissions";
 import { cachedJSON } from "@/lib/edgecache";
-import { EARLIEST_TTL, PATH_SHAPE_RE, HANDLE_RE, QUEUE_BODY_MAX, earliestCacheKey, earliestView, parseCredits, parseResults, readLimited, restoreGate } from "@/lib/submitcore";
+import { BLOCKERS_MAX, BLOCKERS_TTL, EARLIEST_TTL, PATH_SHAPE_RE, HANDLE_RE, QUEUE_BODY_MAX, earliestCacheKey, earliestView, openPrSet, parseCredits, parseResults, readLimited, restoreGate } from "@/lib/submitcore";
 import { mainIndexMaxAgeMs, submitLive, submitLiveStrict, submitRestoreGuard, submitRestoreGuardStrict, submitSeqMark, submitStore } from "@/lib/submitenv";
 import { isShorter, mainInvalidateAction, mainStateAction, mainSyncAction, normLen } from "@/lib/mainindex";
 import { purgeCandidatesAction, purgeConfirmAction, purgeGate } from "@/lib/mainpurge";
@@ -44,10 +44,11 @@ async function get(req: Request) {
 /**
  * The batch job's side of the queue (tools/site_batch.sh), only from .github/workflows/batch-pr.yml on main, proved by
  * its GitHub OIDC token: {oidc, action, ...}
- *   claim  {n, claim, main?}: up to n files (oldest receipt first, whole submissions), this claim's for an hour; none while
+ *   claim  {n, claim, main?, noLocal?, needsLocalOnly?}: up to n files (oldest receipt first, whole submissions), this claim's for an hour; none while
  *          the receipt log is closed or behind its checkpoint (lib/submitcore.ts restoreGate)
- *   renew  {claim}: the claim's lease extended; the receipts it still holds (only those may be landed)
- *   report {claim, results: [{seq, outcome: landed|rejected|fault|defer, sha?, reason?, retryAt?, keep?, slow?, runnerFault?, slowPassed?}]} (on a defer only: slow, its check ran over its time limit, counted for its second try; runnerFault, the checker gave no verdict, counted without spending an attempt; slowPassed, it passed, its counts cleared)
+ *   renew  {claim, detail?}: the claim's lease extended; the receipts it still holds (only those may be landed); with
+ *          detail: true, also each one's path, gitBlob, needsLocal and claims (the give-back's read)
+ *   report {claim, results: [{seq, outcome: landed|rejected|fault|defer, sha?, reason?, retryAt?, keep?, slow?, runnerFault?, slowPassed?, needsLocal?}]} (on a defer only: slow, its check ran over its time limit, counted for its second try; runnerFault, the checker gave no verdict, counted without spending an attempt; slowPassed, it passed, its counts cleared; needsLocal, it needs a check with Lean on a runner the job may not run, so a claim with noLocal leaves its submission out until a deferral without it)
  *   credit {results: [{seq, credit: ok|held|withheld|owed|refused, due?}]}
  *   owed   {limit}: landed files whose credit is still owed (the sweep)
  *   release {seq}: a MAINTAINER's action (tools/site_batch.sh --release, run by batch-pr.yml's site_release input):
@@ -100,12 +101,25 @@ async function post(req: Request) {
       // main: the commit of main the job fetched (optional): only an index of exactly that commit rejects a proof as filed
       // early at the claim (lib/submitstore.ts PREREQ_HOLD_MAX_HOURS); anything else, the job decides
       const main = typeof b.main === "string" && /^[0-9a-f]{40}$/.test(b.main) ? b.main : undefined;
-      const files = await store.claim(n, MAX_BYTES, b.claim, LEASE_SECONDS, now, new Date(cutoff).toISOString(), { main });
-      return json({ live: true, claim: b.claim, leaseSeconds: LEASE_SECONDS, listAt: list!.at, files });
+      // noLocal (a job that runs no Lean: tools/site_batch.sh SITE_NO_LOCAL_LEAN): the submissions with a file a job gave
+      // back for a hosted runner (needsLocal) are left out; echoed, so the job knows they are
+      const noLocal = b.noLocal === true;
+      // needsLocalOnly (a job with Lean whose checking server is down or full): only the submissions with a file marked
+      // needsLocal, checked there; echoed too. Both at once ask for nothing: refused
+      const needsLocalOnly = b.needsLocalOnly === true;
+      if (noLocal && needsLocalOnly) return json({ error: "bad_request", hint: "noLocal and needsLocalOnly" }, 400);
+      // openPrs: every open pull request, [batch] ones included, not rejected, from the merger's list (fresh: getPrList;
+      // its `open`, published by /api/pending; none on a list from before it: nothing held), so files deferred behind
+      // one still open are not claimed only to be deferred again (lib/submitstore.ts ORDER_HOLD_SECONDS)
+      const openPrs = openPrSet(list!.open);
+      const files = await store.claim(n, MAX_BYTES, b.claim, LEASE_SECONDS, now, new Date(cutoff).toISOString(), { main, noLocal, needsLocalOnly, openPrs });
+      return json({ live: true, claim: b.claim, leaseSeconds: LEASE_SECONDS, listAt: list!.at, files, ...(noLocal ? { noLocal: true } : {}), ...(needsLocalOnly ? { needsLocalOnly: true } : {}) });
     }
     case "renew": {
       if (typeof b.claim !== "string") return json({ error: "bad_request" }, 400);
-      return json({ ok: true, held: await store.renew(b.claim, LEASE_SECONDS, now) });
+      const held = await store.renew(b.claim, LEASE_SECONDS, now);
+      // (detail: the give-back's read, tools/site_split.sh split_release: never gated as a claim is (live, restore, list))
+      return json({ ok: true, held, ...(b.detail === true ? { detail: await store.heldDetail(b.claim, now) } : {}) });
     }
     case "report": {
       if (typeof b.claim !== "string") return json({ error: "bad_request" }, 400);
@@ -141,12 +155,20 @@ async function post(req: Request) {
         : await purgeConfirmAction(store, b, now, { isShorter }, whole);
       return json(r.body, r.status);
     }
+    case "blockers": {
+      // the open batches queued receipts wait behind (their filing-order deferral), with how many authors and receipts
+      // wait on each, most first: tools/batch_pr.sh --loop takes them first. Cached BLOCKERS_TTL seconds (stale up to
+      // 600 s more while one isolate refreshes it); nothing while the site is not live
+      if (!(await submitLive())) return json({ live: false, blockers: [] });
+      return json(await cachedJSON("queue-blockers-v2", BLOCKERS_TTL, async () =>
+        ({ live: true, blockers: await store.blockingBatches(BLOCKERS_MAX) }), { staleFor: 600 }));
+    }
     case "main_invalidate": {
       const r = await mainInvalidateAction(store, b, now);
       return json(r.body, r.status);
     }
     default:
-      return json({ error: "bad_request", hint: "action: claim | renew | report | credit | owed | release | main_state | main_sync | main_invalidate | purge_candidates | purge_confirm" }, 400);
+      return json({ error: "bad_request", hint: "action: claim | renew | report | credit | owed | release | blockers | main_state | main_sync | main_invalidate | purge_candidates | purge_confirm" }, 400);
   }
 }
 export const GET = guarded(get);

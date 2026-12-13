@@ -11,14 +11,6 @@ namespace OMA.S_oeis_a027182
 
 
 
-/-- support extension: sum over range N of a term that vanishes for k > n equals the sum over range (n+1). -/
-lemma sum_ext {f : ℕ → ℚ} (n N : ℕ) (hN : n + 1 ≤ N) (hf : ∀ k, n < k → f k = 0) :
-    ∑ k ∈ Finset.range N, f k = ∑ k ∈ Finset.range (n + 1), f k := by
-  symm
-  apply Finset.sum_subset (Finset.range_subset_range.mpr hN)
-  intro k _ hk
-  exact hf k (by simpa using hk)
-
 lemma cb_succ (k : ℕ) : (Nat.choose (2 * (k + 1)) (k + 1) : ℚ) = 2 * (2 * (k : ℚ) + 1) * (Nat.choose (2 * k) k : ℚ) / ((k : ℚ) + 1) := by
   have := Nat.succ_mul_centralBinom_succ k
   rw [Nat.centralBinom_eq_two_mul_choose, Nat.centralBinom_eq_two_mul_choose] at this

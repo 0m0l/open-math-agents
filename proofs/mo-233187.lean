@@ -59,21 +59,6 @@ lemma no_arrow_product : ¬ HasProduct arrow arrow := by
   have hfg : f true = g false := congrFun (hfk.trans hgk.symm) ()
   exact (P.edge_parts fedge).2 (hfg.symm ▸ (P.edge_parts gedge).1)
 
-def disjointUnion (G H : BiGraph) : BiGraph where
-  V := G.V ⊕ H.V
-  place := {v | Sum.elim (· ∈ G.place) (· ∈ H.place) v}
-  edge p t := match p, t with
-    | .inl x, .inl y => G.edge x y
-    | .inr x, .inr y => H.edge x y
-    | _, _ => False
-  edge_parts := by
-    intro p t e
-    cases p <;> cases t
-    · exact G.edge_parts e
-    · exact e.elim
-    · exact e.elim
-    · exact H.edge_parts e
-
 end BigraphAux
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_233187.main) := by

@@ -1,7 +1,9 @@
 import FormalConjectures.Mathoverflow.«10799»
 
 /-! Shorter proof of the discrete isoperimetric inequality via induction on the
-logarithmic form `p * I * log p ≤ M * log M`. -/
+logarithmic form `p * I * log p ≤ M * log M`.
+Original proof: @Genbox (#341). Previous shortenings: @rodolfoquint, @jacklarmer, @stefancoburn.
+Factor the symmetric-difference sum through a scalar function, and simplify the finite-family mass bridge. -/
 
 open Finset Real Mathoverflow10799
 
@@ -44,7 +46,7 @@ theorem OMA.solution : type_of% @Mathoverflow10799.discrete_isoperimetric_inequa
         ring
       have w1 {S} (hS : S ⊆ U) : w (insert a U) (insert a S) = p * w U S := by
         simp only [w, card_insert_of_notMem ha, card_insert_of_notMem fun h => ha (hS h),
-          pow_succ, show U.card + 1 - (S.card + 1) = U.card - S.card by omega]
+          pow_succ, Nat.add_sub_add_right]
         ring
       have hM : M (insert a U) P = (1 - p) * M U P + p * M U (fun S => P (insert a S)) := by
         simp only [M, sum_powerset_insert ha, mul_sum]
@@ -62,18 +64,16 @@ theorem OMA.solution : type_of% @Mathoverflow10799.discrete_isoperimetric_inequa
           simpa using (disjoint_singleton_right.2 haS).symmDiff_eq_sup
         have hsd2 : symmDiff (insert a S) {a} = S := by
           rw [← hsd1, symmDiff_symmDiff_cancel_right]
-        have h3 : ∑ i ∈ U, (if Xor (P (insert a S)) (P (symmDiff (insert a S) {i})) then (1 : ℝ) else 0) =
-            ∑ i ∈ U, (if Xor (P (insert a S)) (P (insert a (symmDiff S {i}))) then (1 : ℝ) else 0) :=
-          sum_congr rfl fun i hi => by
-            have hne : i ≠ a := fun h => ha (h ▸ hi)
-            rw [show symmDiff (insert a S) {i} = insert a (symmDiff S {i}) by
-              ext x; simp only [mem_symmDiff, mem_singleton, mem_insert]; grind]
-        rw [w0 hS, w1 hS, sum_insert ha, sum_insert ha, hsd1, hsd2, h3]
-        by_cases h1' : P S <;> by_cases h2' : P (insert a S)
-        · simp [Xor, h1', h2']; ring
-        · exact absurd (hP _ _ h1' (subset_insert _ _)) h2'
-        · simp [Xor, h1', h2']; ring
-        · simp [Xor, h1', h2']; ring
+        have h3 (Q : Finset (Fin n) → ℝ) :
+            (∑ i ∈ U, Q (symmDiff (insert a S) {i})) =
+              ∑ i ∈ U, Q (insert a (symmDiff S {i})) := by
+          refine sum_congr rfl fun i hi => congrArg Q ?_
+          have hne : i ≠ a := fun h => ha (h ▸ hi)
+          ext x; simp only [mem_symmDiff, mem_singleton, mem_insert]; grind
+        rw [w0 hS, w1 hS, sum_insert ha, sum_insert ha, hsd1, hsd2, h3 (fun T => if Xor (P (insert a S)) (P T) then 1 else 0)]
+        have hPS := hP S (insert a S)
+        by_cases h1' : P S <;> by_cases h2' : P (insert a S) <;>
+          simp_all [Xor] <;> ring
       have hm0 : 0 ≤ M U P := sum_nonneg fun S _ => by split_ifs <;> [exact hw; exact le_rfl]
       have hm01 : M U P ≤ M U (fun S => P (insert a S)) := sum_le_sum fun S _ => by
         split_ifs with g1 g2
@@ -88,8 +88,7 @@ theorem OMA.solution : type_of% @Mathoverflow10799.discrete_isoperimetric_inequa
         mul_le_mul_of_nonneg_left i1 hp.le]
   have h := hmain univ (· ∈ F) fun _ _ hS hST => hF hST hS
   have hM : M univ (· ∈ F) = μFamily p F := by
-    simp only [M, μFamily, powerset_univ, w, μ, card_univ, Fintype.card_fin]
-    exact Fintype.sum_ite_mem F fun S => p ^ S.card * (1 - p) ^ (n - S.card)
+    simp [M, μFamily, powerset_univ, w, μ]
   have hI : I univ (· ∈ F) = edgeBoundary n p F := by
     simp only [I, edgeBoundary, boundaryCount, w, μ, powerset_univ, card_univ, Fintype.card_fin,
       Finset.natCast_card_filter]

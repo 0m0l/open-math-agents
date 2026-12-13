@@ -1,9 +1,10 @@
 import OMAStatements.S_oeis_a222014
 import Mathlib
 
+open PowerSeries
+
 namespace OMA.S_oeis_a222014
 
-open PowerSeries in
 theorem sq_coeff_char2 (b : ℕ → ZMod 2) (n : ℕ) :
     ∑ p ∈ Finset.HasAntidiagonal.antidiagonal n, b p.1 * b p.2 = if Even n then b (n / 2) ^ 2 else 0 := by
   classical
@@ -46,7 +47,6 @@ theorem sq_coeff_char2 (b : ℕ → ZMod 2) (n : ℕ) :
     simp
 
 
-open PowerSeries in
 theorem key (A : PowerSeries ℤ) (h : IsA222014 A) :
     PowerSeries.map (Int.castRingHom (ZMod 2)) A =
       1 + X * (PowerSeries.map (Int.castRingHom (ZMod 2)) A) ^ 2 := by
@@ -89,15 +89,15 @@ theorem key (A : PowerSeries ℤ) (h : IsA222014 A) :
   have hBsum : B = 1 + PowerSeries.map φ (T 1) := by
     ext m
     have hm := hA m
-    have hm' : PowerSeries.coeff m B = ∑ k ∈ Finset.range (m + 1), PowerSeries.coeff m (PowerSeries.map φ (T k)) := by
-      rw [hB, PowerSeries.coeff_map, hm]
-      simp [map_sum, PowerSeries.coeff_map]
+    have hm' : coeff m B = ∑ k ∈ Finset.range (m + 1), coeff m (PowerSeries.map φ (T k)) := by
+      rw [hB, coeff_map, hm]
+      simp [map_sum, coeff_map]
     rw [hm']
     rcases m with _ | m
-    · have h1c : PowerSeries.coeff 0 (PowerSeries.map φ (T 1)) = 0 := by
+    · have h1c : coeff 0 (PowerSeries.map φ (T 1)) = 0 := by
         have := congrArg PowerSeries.constantCoeff hS1
         simp only [map_mul, map_add, map_one, PowerSeries.constantCoeff_X, zero_mul, add_zero, mul_one] at this
-        rw [PowerSeries.coeff_zero_eq_constantCoeff_apply]; exact this
+        rw [coeff_zero_eq_constantCoeff_apply]; exact this
       rw [Finset.sum_range_one, hS0, map_add, h1c]; simp
     · rw [Finset.sum_range_succ', Finset.sum_range_succ']
       rw [Finset.sum_eq_zero (fun k _ => by rw [hzero (k + 2) (by omega)]; simp)]
@@ -110,7 +110,6 @@ theorem key (A : PowerSeries ℤ) (h : IsA222014 A) :
     rw [this, show (2 : ZMod 2) = 0 from rfl, map_zero]
   linear_combination hE + (X * B - X * B ^ 2) * h2
 
-open PowerSeries in
 theorem rec_coeff (B : PowerSeries (ZMod 2)) (hB : B = 1 + X * B ^ 2) (n : ℕ) :
     coeff n B = if n = 0 then 1 else if n % 2 = 1 then coeff (n / 2) B else 0 := by
   rcases n with _ | k
@@ -167,29 +166,20 @@ theorem odd_iff (b : ℕ → ZMod 2) (h0 : b 0 = 1)
             have : 1 ≤ 2 ^ k := Nat.one_le_two_pow
             omega
 
-theorem final (A : PowerSeries ℤ) (h : IsA222014 A) (n : ℕ) :
-    PowerSeries.coeff n A % 2 = 1 ↔ ∃ k : ℕ, n = 2 ^ k - 1 := by
-  have hk := key A h
-  set B := PowerSeries.map (Int.castRingHom (ZMod 2)) A with hB
-  have hrec := rec_coeff B hk
-  have hb : ∀ m, PowerSeries.coeff m B = ((PowerSeries.coeff m A : ℤ) : ZMod 2) := by
-    intro m; simp [hB, PowerSeries.coeff_map]
-  have h0 : PowerSeries.coeff 0 B = 1 := by rw [hrec 0]; simp
-  have key2 : ∀ z : ℤ, ((z : ZMod 2) = 1 ↔ z % 2 = 1) := by
-    intro z
-    have hz : (z : ZMod 2) = ((z % 2 : ℤ) : ZMod 2) := (ZMod.intCast_mod z 2).symm
-    rcases Int.emod_two_eq_zero_or_one z with h | h
-    · rw [hz, h]
-      constructor
-      · intro hh; exfalso; revert hh; decide
-      · intro hh; omega
-    · rw [hz, h]; simp
-  rw [← odd_iff (fun m => PowerSeries.coeff m B) h0 hrec n]
-  simp only [hb]
-  exact (key2 _).symm
-
 end OMA.S_oeis_a222014
+
+open OMA.S_oeis_a222014
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a222014.main := by
   intro A hA n
-  exact OMA.S_oeis_a222014.final A hA n
+  have hk := key A hA
+  set B := PowerSeries.map (Int.castRingHom (ZMod 2)) A with hB
+  have hrec := rec_coeff B hk
+  have hb (m) : coeff m B = ((coeff m A : ℤ) : ZMod 2) := by
+    simp [hB, coeff_map]
+  have h0 : coeff 0 B = 1 := by rw [hrec 0]; simp
+  have key2 (z : ℤ) : ((z : ZMod 2) = 1 ↔ z % 2 = 1) := by
+    rw [ZMod.intCast_eq_one_iff_odd, Int.odd_iff]
+  rw [← odd_iff (fun m => coeff m B) h0 hrec n]
+  simp only [hb]
+  exact (key2 _).symm

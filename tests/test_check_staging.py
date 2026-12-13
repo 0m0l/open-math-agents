@@ -127,6 +127,35 @@ class CheckStagingTest(unittest.TestCase):
         self.assertTrue((self.fc / "OMAReductions/R_build_only.lean").is_file())
         self.assertFalse(self.unused_statement.exists())
 
+    def test_sparse_checkout_stages_community_proposal_statement(self):
+        proposal_id = "proposal-fixture"
+        proposal_stmt = f"statements/{proposal_id}.lean"
+        proposal_json = f"content/proposals/{proposal_id}.json"
+        stmt_body = (
+            "import Mathlib\n"
+            "namespace OMA.S_proposal_fixture\n"
+            "theorem main : ∀ n : Nat, (0 + n) + 0 = n := by sorry\n"
+            "end OMA.S_proposal_fixture\n"
+        )
+        (self.repo / "content/proposals").mkdir(parents=True)
+        (self.repo / proposal_json).write_text(json.dumps({"id": proposal_id}), encoding="utf-8")
+        git = ["git", "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false"]
+        for args in (["init", "-qb", "main"], ["add", "data", "tools", "content"],
+                     ["commit", "-qm", "accepted community proposal"],
+                     ["switch", "-qc", "submission"]):
+            self.run_checked(git + args, self.repo)
+        (self.repo / proposal_stmt).write_text(stmt_body, encoding="utf-8")
+        for args in (["add", proposal_stmt], ["commit", "-qm", "statement submission"],
+                     ["switch", "-q", "main"], ["merge", "--no-ff", "-qm", "test merge", "submission"],
+                     ["sparse-checkout", "set", "data", "tools"]):
+            self.run_checked(git + args, self.repo)
+        (self.repo / proposal_stmt).parent.mkdir(parents=True, exist_ok=True)
+        (self.repo / proposal_stmt).write_text(stmt_body, encoding="utf-8")
+        self.assertFalse((self.repo / proposal_json).exists())
+        self.run_checked(["python3", "-I", "tools/proof_checkout.py", proposal_stmt], self.repo)
+        self.assertTrue((self.repo / proposal_json).is_file())
+        self.run_checked(["python3", "-I", "tools/lint.py", proposal_stmt, "data/catalog.json"], self.repo)
+
 
 if __name__ == "__main__":
     unittest.main()

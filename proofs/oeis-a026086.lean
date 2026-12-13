@@ -13,19 +13,10 @@ def T : ℕ → ℤ → ℤ
 
 lemma T_symm : ∀ m k, T m (-k) = T m k
   | 0, k => by simp [T]
-  | m+1, k => by
-    simp only [T]
-    rw [show -k - 1 = -(k+1) by ring, show -k + 1 = -(k-1) by ring, T_symm m (k+1),
-      T_symm m k, T_symm m (k-1)]
-    ring
+  | m+1, k => by simp only [T, show -k-1 = -(k+1) by ring, show -k+1 = -(k-1) by ring, T_symm]; ring
 
 lemma R : ∀ m (k : ℤ), (k-1-m) * T m (k-1) + k * T m k + (k+1+m) * T m (k+1) = 0
-  | 0, k => by
-    simp only [T, Nat.cast_zero, sub_zero, add_zero]
-    have h1 : (k-1) * (if k - 1 = 0 then (1:ℤ) else 0) = 0 := by split_ifs with h <;> simp [h]
-    have h2 : k * (if k = 0 then (1:ℤ) else 0) = 0 := by split_ifs with h <;> simp [h]
-    have h3 : (k+1) * (if k + 1 = 0 then (1:ℤ) else 0) = 0 := by split_ifs with h <;> simp [h]
-    linear_combination h1 + h2 + h3
+  | 0, k => by simp [T]; split_ifs <;> omega
   | m+1, k => by
     have h1 := R m (k-1)
     have h2 := R m k
@@ -74,18 +65,9 @@ lemma W_succ (n : ℕ) (y : ℤ) :
       · rw [Fin.succ_castSucc, Fin.snoc_castSucc, Fin.snoc_castSucc, Fin.val_castSucc]
         exact hs j
 
-lemma W_zero (y : ℤ) : W 0 (· = y) = if y = 0 then {fun _ => 0} else ∅ := by
-  ext s
-  split_ifs with h
-  · subst h
-    simp only [W, Set.mem_ofPred_eq, Set.mem_singleton_iff]
-    constructor
-    · rintro ⟨h0, -, -⟩; funext i; fin_cases i; exact h0
-    · rintro rfl; exact ⟨rfl, rfl, fun i => i.elim0⟩
-  · simp only [W, Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
-    rintro ⟨h0, hl, -⟩
-    have : s (Fin.last 0) = s 0 := rfl
-    omega
+lemma W_zero (y : ℤ) : W 0 (· = y) = if y = 0 then {0} else ∅ := by
+  ext s; split_ifs with h <;> simp [W, h, funext_iff, Fin.forall_fin_one, eq_comm]
+  omega
 
 def D : ℕ → ℤ → ℕ
   | 0, y => if y = 0 then 1 else 0
@@ -127,32 +109,13 @@ lemma W_count : ∀ n y, (W n (· = y)).Finite ∧ (W n (· = y)).ncard = D n y
     rw [Set.ncard_union_eq dz (f1.union f2) fz, Set.ncard_union_eq d12 f1 f2, c1, c2, cz]
     rfl
 
-lemma D_far : ∀ (n : ℕ) (y : ℤ), (n:ℤ) < |y| → D n y = 0
-  | 0, y, h => by
-    simp only [D]; rw [if_neg]; intro hy; simp [hy] at h
-  | n+1, y, h => by
-    simp only [D]
-    rw [D_far n (y-1) (by rw [lt_abs] at h ⊢; push_cast at h; omega),
-      D_far n (y+1) (by rw [lt_abs] at h ⊢; push_cast at h; omega),
-      D_far n y (by rw [lt_abs] at h ⊢; push_cast at h; omega)]
-    simp
-
 lemma D_T : ∀ (m : ℕ) (y : ℤ),
     (D (m+3) y : ℤ) = T m (y-3) + 3 * T m (y-1) + 3 * T m (y+1) + T m (y+3)
   | 0, y => by
-    by_cases hy : -3 ≤ y ∧ y ≤ 3
-    · obtain ⟨h1, h2⟩ := hy
-      interval_cases y <;> decide
-    · rw [D_far 3 y (by rw [lt_abs]; push_cast; omega)]
-      simp only [T]
-      rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega)]
-      simp
+    simp [D, T, add_eq_zero_iff_eq_neg, sub_eq_iff_eq_add]
+    split_ifs <;> omega
   | m+1, y => by
-    have e : D (m+1+3) y = D (m+3) (y-1) + D (m+3) (y+1) + D (m+3) y := by
-      have : D (m+3+1) y = D (m+3) (y-1) + D (m+3) (y+1) +
-          (if 3 ≤ m+3 then D (m+3) y else 0) := rfl
-      rw [this, if_pos (by omega)]
-    rw [e]; push_cast
+    rw [show m+1+3 = m+3+1 from rfl, D, if_pos (by omega)]; push_cast
     rw [D_T m (y-1), D_T m (y+1), D_T m y]
     simp only [T]
     ring_nf
@@ -160,26 +123,16 @@ lemma D_T : ∀ (m : ℕ) (y : ℤ),
 /-- Rewrite the index conditions in the statement using consecutive indices. -/
 lemma walks_eq (n : ℕ) : walks n = W n (· = 3) := by
   ext s
-  constructor
-  · rintro ⟨start, finish, first, rest⟩
-    refine ⟨start 0 rfl, finish (Fin.last n) rfl, fun i => ?_⟩
-    exact ⟨fun hi => first i.castSucc i.succ rfl (by change i.val + 1 ≤ 3; omega),
-      fun hi => rest i.castSucc i.succ rfl (by change 3 < i.val + 1; omega)⟩
-  · rintro ⟨start, finish, step⟩
-    have adjacent (i j : Fin (n + 1)) (hij : j.val = i.val + 1) :
-        (j.val ≤ 3 → |s j - s i| = 1) ∧ (3 < j.val → |s j - s i| ≤ 1) := by
-      let t : Fin n := ⟨i.val, by have := j.isLt; omega⟩
-      have hi : t.castSucc = i := Fin.ext rfl
-      have hj : t.succ = j := Fin.ext hij.symm
-      obtain ⟨hfirst, hrest⟩ := step t
-      rw [hi, hj] at hfirst hrest
-      exact ⟨fun h => hfirst (by change i.val < 3; omega),
-        fun h => hrest (by change 3 ≤ i.val; omega)⟩
-    refine ⟨?_, ?_, fun i j h => (adjacent i j h).1, fun i j h => (adjacent i j h).2⟩
-    · intro i hi
-      simpa only [show i = 0 from Fin.ext hi] using start
-    · intro i hi
-      simpa only [show i = Fin.last n from Fin.ext hi] using finish
+  refine ⟨fun ⟨h0, h1, h2, h3⟩ => ⟨h0 0 rfl, h1 _ rfl, fun i =>
+    ⟨fun _ => h2 _ _ rfl (by simp; omega), fun _ => h3 _ _ rfl (by simp; omega)⟩⟩,
+    fun ⟨h0, h1, h2⟩ => ⟨fun i hi => ?_, fun i hi => ?_, fun i j hj _ => ?_, fun i j hj _ => ?_⟩⟩
+  · obtain rfl : i = 0 := Fin.ext hi; exact h0
+  · obtain rfl : i = Fin.last n := Fin.ext hi; exact h1
+  all_goals
+    obtain ⟨t, rfl, rfl⟩ : ∃ t : Fin n, t.castSucc = i ∧ t.succ = j := ⟨⟨i, by omega⟩, rfl, Fin.ext hj.symm⟩
+    simp at hj
+  · exact (h2 t).1 (by simp at *; omega)
+  · exact (h2 t).2 (by simp at *; omega)
 
 /-- Weight the four possible displacements at time three for a walk ending at 3. -/
 def endpointCount (m : ℕ) : ℤ := T m 0 + 3 * T m 2 + 3 * T m 4 + T m 6

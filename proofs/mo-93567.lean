@@ -1,32 +1,34 @@
 import OMAStatements.S_mo_93567
-import Mathlib
 
-open CategoryTheory CategoryTheory.Limits in
+/-!
+Every arrow in a natural-number diagram is a finite composite of successor
+arrows. Pasting identifies the equifibered condition in the van Kampen
+definition with pullback squares on those successor arrows.
+-/
+
+open CategoryTheory CategoryTheory.Limits
+
+private theorem equifiberedOfSuccessors {C : Type*} [Category C] {A B : ℕ ⥤ C}
+    (α : B ⟶ A)
+    (hs : ∀ n : ℕ, IsPullback (B.map (homOfLE (Nat.le_succ n))) (α.app n)
+      (α.app (n + 1)) (A.map (homOfLE (Nat.le_succ n)))) :
+    NatTrans.Equifibered α := by
+  intro i j f
+  have all : ∀ k (hik : i ≤ k), IsPullback (B.map (homOfLE hik)) (α.app i)
+      (α.app k) (A.map (homOfLE hik)) := by
+    apply Nat.le_induction
+    · simp only [homOfLE_refl]
+      exact IsPullback.of_horiz_isIso ⟨by simp⟩
+    · intro k hik ih
+      simpa only [← Functor.map_comp, homOfLE_comp] using ih.paste_horiz (hs k)
+  have hf : (homOfLE f.le : i ⟶ j) = f := Subsingleton.elim _ _
+  rw [← hf]
+  exact all j f.le
+
 theorem OMA.solution : type_of% @OMA.S_mo_93567.main := by
   intro C _ _ A a _ _
-  have key : ∀ (B : ℕ ⥤ C) (α : B ⟶ A),
-      (∀ n : ℕ, IsPullback (B.map (homOfLE (Nat.le_succ n))) (α.app n)
-        (α.app (n + 1)) (A.map (homOfLE (Nat.le_succ n)))) → NatTrans.Equifibered α := by
-    intro B α hsucc
-    have h1 : ∀ (i j : ℕ) (hij : i ≤ j),
-        IsPullback (B.map (homOfLE hij)) (α.app i) (α.app j) (A.map (homOfLE hij)) := by
-      intro i j hij
-      induction j, hij using Nat.le_induction with
-      | base =>
-        have e : (homOfLE (le_refl i) : i ⟶ i) = 𝟙 i := Subsingleton.elim _ _
-        rw [e, B.map_id, A.map_id]
-        exact IsPullback.of_horiz_isIso ⟨by simp⟩
-      | succ j hij ih =>
-        have e : (homOfLE (Nat.le_succ_of_le hij) : i ⟶ j + 1) =
-            homOfLE hij ≫ homOfLE (Nat.le_succ j) := Subsingleton.elim _ _
-        rw [e, B.map_comp, A.map_comp]
-        exact ih.paste_horiz (hsucc j)
-    intro i j g
-    have e : g = homOfLE (leOfHom g) := Subsingleton.elim _ _
-    rw [e]
-    exact h1 i j (leOfHom g)
   constructor
-  · intro hVK B b α f h hsucc
-    exact hVK b α f h (key B α hsucc)
-  · intro H F' c' α f h hα
-    exact H F' c' α f h (fun n => hα (homOfLE (Nat.le_succ n)))
+  · intro hv B b α f hf hs
+    exact hv b α f hf (equifiberedOfSuccessors α hs)
+  · intro hs B b α f hf hα
+    exact hs B b α f hf (fun n => hα (homOfLE (Nat.le_succ n)))

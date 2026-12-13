@@ -1,158 +1,122 @@
 import OMAStatements.S_mo_432486
 import Mathlib
 
-/-!
-# Proof for MathOverflow 432486: Unpacking commutative rings from exponentiation
-
-Proves `OMA.S_mo_432486.main` constructively by taking the unpacking set `E` with
-`ExpOnly` LHS `.var 0`:
-1. Identity and right-cancellation axioms `(.var 0, .add .zero (.var 0))` and
-   `(.var 0, .add (.add (.var 0) (.neg (.var 1))) (.var 1))`.
-2. For every `RingLaw s t`, the shifted equation
-   `(.var 0, .add (.add (.var 0) (shiftTerm s)) (.neg (shiftTerm t)))`.
-
-Soundness follows by plugging `v 0 = op.zero` and `v (k + 1) = w k` and cancelling.
-Completeness uses `ringOperations α` for any `CommRing α`: we prove `ExpModel (ringOperations α)`
-by checking that every `ExpOnly` identity true in `(ℕ; ^)` preserves the leftmost variable
-(comparing odd vs. even values at `v k = if k = leftmost a then 3 else 2`).
--/
-
-namespace OMA.P_mo_432486
-
+namespace OMA.P432486
 open OMA.S_mo_432486
 
-def shiftTerm : Term → Term
-  | .var i => .var (i + 1)
-  | .pow a b => .pow (shiftTerm a) (shiftTerm b)
-  | .add a b => .add (shiftTerm a) (shiftTerm b)
-  | .mul a b => .mul (shiftTerm a) (shiftTerm b)
-  | .neg a => .neg (shiftTerm a)
-  | .zero => .zero
-  | .one => .one
-
-lemma eval_shiftTerm {α : Type} (op : Operations α) (v : ℕ → α) (t : Term) :
-    evaluate op v (shiftTerm t) = evaluate op (fun k => v (k + 1)) t := by
-  induction t with
-  | var i => rfl
-  | pow a b iha ihb => simp [shiftTerm, evaluate, iha, ihb]
-  | add a b iha ihb => simp [shiftTerm, evaluate, iha, ihb]
-  | mul a b iha ihb => simp [shiftTerm, evaluate, iha, ihb]
-  | neg a iha => simp [shiftTerm, evaluate, iha]
-  | zero => rfl
-  | one => rfl
-
-def leftmost : Term → ℕ
+def maxVar : Term → ℕ
   | .var i => i
-  | .pow a _ => leftmost a
-  | .add a _ => leftmost a
-  | .mul a _ => leftmost a
-  | .neg a => leftmost a
+  | .pow a b => max (maxVar a) (maxVar b)
+  | .add a b => max (maxVar a) (maxVar b)
+  | .mul a b => max (maxVar a) (maxVar b)
+  | .neg a => maxVar a
   | .zero => 0
   | .one => 0
 
-lemma eval_ringOps_exp {α : Type} [CommRing α] (v : ℕ → α) {t : Term} (ht : ExpOnly t) :
-    evaluate (ringOperations α) v t = v (leftmost t) := by
-  induction ht with
-  | var i => rfl
-  | pow ha _ iha _ =>
-    dsimp only [evaluate, ringOperations, leftmost]
-    exact iha
+theorem eval_update {α : Type} (op : Operations α) (v : ℕ → α) (N : ℕ) (x : α) :
+    ∀ s : Term, maxVar s < N → evaluate op (Function.update v N x) s = evaluate op v s
+  | .var i, h => by
+    simp only [evaluate]
+    exact Function.update_of_ne (by simp only [maxVar] at h; omega) _ _
+  | .pow a b, h => by
+    simp only [maxVar] at h
+    simp only [evaluate]
+    rw [eval_update op v N x a (by omega), eval_update op v N x b (by omega)]
+  | .add a b, h => by
+    simp only [maxVar] at h
+    simp only [evaluate]
+    rw [eval_update op v N x a (by omega), eval_update op v N x b (by omega)]
+  | .mul a b, h => by
+    simp only [maxVar] at h
+    simp only [evaluate]
+    rw [eval_update op v N x a (by omega), eval_update op v N x b (by omega)]
+  | .neg a, h => by
+    simp only [maxVar] at h
+    simp only [evaluate]
+    rw [eval_update op v N x a (by omega)]
+  | .zero, _ => rfl
+  | .one, _ => rfl
 
-lemma nat_eval_pos {t : Term} (ht : ExpOnly t) (v : ℕ → ℕ) (hv : ∀ k, 1 ≤ v k) :
-    1 ≤ evaluate naturalOperations v t := by
-  induction ht with
-  | var i => exact hv i
-  | pow _ _ iha _ =>
-    exact Nat.one_le_pow _ _ iha
+def lv : Term → ℕ
+  | .var i => i
+  | .pow a _ => lv a
+  | _ => 0
 
-lemma nat_eval_parity {t : Term} (ht : ExpOnly t) (i₀ : ℕ) :
-    let v : ℕ → ℕ := fun k => if k = i₀ then 3 else 2
-    evaluate naturalOperations v t % 2 = if leftmost t = i₀ then 1 else 0 := by
-  intro v
-  induction ht with
-  | var i =>
-    dsimp [evaluate, leftmost, v]
-    by_cases hi : i = i₀ <;> simp [hi]
-  | @pow a b ha hb iha _ =>
-    have hpos : 1 ≤ evaluate naturalOperations v b :=
-      nat_eval_pos hb v (fun k => by dsimp [v]; by_cases hk : k = i₀ <;> simp [hk])
-    have hpow :
-        (evaluate naturalOperations v a ^ evaluate naturalOperations v b) % 2 =
-          evaluate naturalOperations v a % 2 := by
-      rcases Nat.exists_eq_succ_of_ne_zero (Nat.pos_iff_ne_zero.mp hpos) with ⟨m, hm'⟩
-      rw [hm', Nat.pow_mod]
-      have ha0 : evaluate naturalOperations v a % 2 = 0 ∨
-          evaluate naturalOperations v a % 2 = 1 := by omega
-      rcases ha0 with h0 | h1
-      · rw [h0, zero_pow (Nat.succ_ne_zero m), Nat.zero_mod]
-      · rw [h1, one_pow, Nat.mod_eq_of_lt (by decide)]
-    change (evaluate naturalOperations v a ^ evaluate naturalOperations v b) % 2 =
-      if leftmost a = i₀ then 1 else 0
-    rw [hpow]
-    exact iha
+theorem ring_eval (α : Type) [CommRing α] (v : ℕ → α) :
+    ∀ s : Term, ExpOnly s → evaluate (ringOperations α) v s = v (lv s)
+  | .var i, _ => rfl
+  | .pow a b, h => by
+    cases h with
+    | pow ha hb =>
+      simp only [evaluate, lv]
+      exact ring_eval α v a ha
 
-lemma leftmost_eq_of_sat {a b : Term} (ha : ExpOnly a) (hb : ExpOnly b)
-    (hsat : Satisfies naturalOperations a b) : leftmost a = leftmost b := by
-  let v : ℕ → ℕ := fun k => if k = leftmost a then 3 else 2
-  have heq := congrArg (fun n => n % 2) (hsat v)
-  rw [nat_eval_parity ha (leftmost a), nat_eval_parity hb (leftmost a)] at heq
-  simp only [↓reduceIte] at heq
-  by_contra hne
-  have : (if leftmost b = leftmost a then 1 else 0) = 0 := by simp [Ne.symm hne]
-  rw [this] at heq
-  exact Nat.one_ne_zero heq
+theorem nat_ge (v : ℕ → ℕ) (hv : ∀ i, 1 ≤ v i) :
+    ∀ s : Term, ExpOnly s → v (lv s) ≤ evaluate naturalOperations v s
+  | .var i, _ => le_rfl
+  | .pow a b, h => by
+    cases h with
+    | pow ha hb =>
+      have h1 := nat_ge v hv a ha
+      have h2 := nat_ge v hv b hb
+      have hb1 : 1 ≤ evaluate naturalOperations v b := le_trans (hv _) h2
+      simp only [evaluate, lv]
+      show v (lv a) ≤ evaluate naturalOperations v a ^ evaluate naturalOperations v b
+      exact le_trans h1 (Nat.le_self_pow (by omega) _)
 
-lemma expModel_ringOps (α : Type) [CommRing α] : ExpModel (ringOperations α) := by
-  intro a b ha hb hsat v
-  rw [eval_ringOps_exp v ha, eval_ringOps_exp v hb, leftmost_eq_of_sat ha hb hsat]
+theorem nat_one (v : ℕ → ℕ) :
+    ∀ s : Term, ExpOnly s → v (lv s) = 1 → evaluate naturalOperations v s = 1
+  | .var i, _, h => h
+  | .pow a b, h, h1 => by
+    cases h with
+    | pow ha hb =>
+      simp only [lv] at h1
+      simp only [evaluate]
+      show evaluate naturalOperations v a ^ evaluate naturalOperations v b = 1
+      rw [nat_one v a ha h1, one_pow]
 
-def unpackingE : Set (Term × Term) :=
-  {(.var 0, .add .zero (.var 0)),
-    (.var 0, .add (.add (.var 0) (.neg (.var 1))) (.var 1))} ∪
-  {p | ∃ s t, RingOnly s ∧ RingOnly t ∧ RingLaw s t ∧
-    p = (.var 0, .add (.add (.var 0) (shiftTerm s)) (.neg (shiftTerm t)))}
+theorem ring_expModel (α : Type) [CommRing α] : ExpModel (ringOperations α) := by
+  intro s t hs ht hst v
+  rw [ring_eval α v s hs, ring_eval α v t ht]
+  by_cases hl : lv s = lv t
+  · rw [hl]
+  · exfalso
+    let w : ℕ → ℕ := fun i => if i = lv s then 2 else 1
+    have hw : ∀ i, 1 ≤ w i := fun i => by simp only [w]; split_ifs <;> omega
+    have h1 := nat_ge w hw s hs
+    have h2 := nat_one w t ht (by simp only [w]; rw [if_neg (Ne.symm hl)])
+    have h3 := hst w
+    have h4 : w (lv s) = 2 := by simp [w]
+    omega
 
-end OMA.P_mo_432486
+end OMA.P432486
 
-/-- Constructs an explicit unpacking `E` recovering `RingLaw` from `ExpModel`. -/
+open OMA.S_mo_432486 in
 theorem OMA.solution : type_of% @OMA.S_mo_432486.main := by
-  refine ⟨OMA.P_mo_432486.unpackingE, ?_, ?_⟩
-  · rintro e ((rfl | rfl) | ⟨s, t, _, _, _, rfl⟩)
-    · exact OMA.S_mo_432486.ExpOnly.var 0
-    · exact OMA.S_mo_432486.ExpOnly.var 0
-    · exact OMA.S_mo_432486.ExpOnly.var 0
-  · intro s t hs ht
+  refine ⟨{e | ∃ i, e.1 = Term.var i ∧ RingLaw (Term.var i) e.2}, ?_, ?_⟩
+  · rintro e ⟨i, h1, _⟩
+    rw [h1]
+    exact ExpOnly.var i
+  · intro s t _ _
     constructor
-    · intro hring α op _ hE w
-      have h0add : ∀ a : α, op.add op.zero a = a := fun a => by
-        have h := hE (.var 0, .add .zero (.var 0)) (Or.inl (Or.inl rfl)) (fun _ => a)
-        simpa [OMA.S_mo_432486.evaluate] using h.symm
-      have hcancel : ∀ a b : α, op.add (op.add a (op.neg b)) b = a := fun a b => by
-        have h := hE (.var 0, .add (.add (.var 0) (.neg (.var 1))) (.var 1))
-          (Or.inl (Or.inr rfl)) (fun k => if k = 0 then a else b)
-        simpa [OMA.S_mo_432486.evaluate] using h.symm
-      have hlaw : OMA.S_mo_432486.Satisfies op (.var 0)
-          (.add (.add (.var 0) (OMA.P_mo_432486.shiftTerm s))
-            (.neg (OMA.P_mo_432486.shiftTerm t))) :=
-        hE _ (Or.inr ⟨s, t, hs, ht, hring, rfl⟩)
-      let v : ℕ → α := fun k => match k with | 0 => op.zero | k + 1 => w k
-      have hv := hlaw v
-      simp only [OMA.S_mo_432486.evaluate, OMA.P_mo_432486.eval_shiftTerm, v] at hv
-      have hv' : op.zero = op.add (OMA.S_mo_432486.evaluate op w s)
-          (op.neg (OMA.S_mo_432486.evaluate op w t)) := by
-        simpa [h0add] using hv
-      have hstep := congrArg (fun z => op.add z (OMA.S_mo_432486.evaluate op w t)) hv'
-      rw [h0add, hcancel] at hstep
-      exact hstep.symm
-    · intro hentail α _
-      refine hentail α (OMA.S_mo_432486.ringOperations α) (OMA.P_mo_432486.expModel_ringOps α) ?_
-      rintro e ((rfl | rfl) | ⟨s', t', _, _, hlaw', rfl⟩)
-      · intro v
-        exact (zero_add (v 0)).symm
-      · intro v
-        exact (neg_add_cancel_right (v 0) (v 1)).symm
-      · intro v
-        have hst := hlaw' α (fun k => v (k + 1))
-        dsimp only [OMA.S_mo_432486.evaluate]
-        rw [OMA.P_mo_432486.eval_shiftTerm, OMA.P_mo_432486.eval_shiftTerm, hst]
-        exact (add_neg_cancel_right (v 0) _).symm
+    · intro hst α op _ hE v
+      set N := max (OMA.P432486.maxVar s) (OMA.P432486.maxVar t) + 1 with hN
+      set p := evaluate op v s
+      set q := evaluate op v t
+      have hL1 := hE (Term.var N, Term.add s (Term.add (Term.var N) (Term.neg t)))
+        ⟨N, rfl, fun β _ w => by
+          show w N = evaluate (ringOperations β) w s + (w N + -evaluate (ringOperations β) w t)
+          rw [hst β w]
+          ring⟩ (Function.update v N q)
+      simp only [evaluate] at hL1
+      rw [Function.update_self, OMA.P432486.eval_update op v N q s (by omega),
+        OMA.P432486.eval_update op v N q t (by omega)] at hL1
+      have hL2 := hE (Term.var 0, Term.add (Term.var 0) (Term.add (Term.var 1) (Term.neg (Term.var 1))))
+        ⟨0, rfl, fun β _ w => by
+          show w 0 = w 0 + (w 1 + -w 1)
+          ring⟩ (fun i => if i = 0 then p else q)
+      simp only [evaluate, if_pos rfl, if_neg (by norm_num : (1:ℕ) ≠ 0)] at hL2
+      exact hL2.trans hL1.symm
+    · intro h α _
+      exact h α (ringOperations α) (OMA.P432486.ring_expModel α)
+        (fun e ⟨i, h1, h2⟩ => by rw [h1]; exact h2 α)

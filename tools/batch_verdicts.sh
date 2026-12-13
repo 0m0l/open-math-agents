@@ -141,6 +141,12 @@ for file, url, requested in sources():
             continue
         publish(w / "pr.txt", f"{pr}\n".encode())
         publish(w / "verdict.json", payload)
+        # Cumulative runs can carry the same checked revision. Keep its stable
+        # identity with the verdict that the worker will check against the diff.
+        problem = verdict_data["problem"]
+        if verdict == "accepted" and isinstance(problem, str) and re.fullmatch(r"[A-Za-z0-9_.'-]{1,255}", problem):
+            record = dict(verdict_data, batch=dict(id=vid, pr=pr, head=h, checked_at=when))
+            publish(w / "order.json", json.dumps(record).encode())
         if requested is not None and row in queued:
             continue  # the dispatcher already holds the restored row; it only needed the files
         # A restored queue row can still need these files. Suppress a new row

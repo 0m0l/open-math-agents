@@ -4,16 +4,16 @@ import OMAStatements.S_mo_193556
 Proof of `OMA.S_mo_193556.main` (MathOverflow #193556).
 
 We establish:
-1. For any coprime `f, g` in `K[[x, y]] = PowerSeries (PowerSeries K)`, at least one of `f, g`
-   is `y`-regular (`map (IsLocalRing.residue (PowerSeries K)) ≠ 0`).
+1. For any coprime `f, g` in `K[[x, y]] = PS K`, at least one of `f, g`
+   is `y`-regular (`map (IsLocalRing.residue (PK K)) ≠ 0`).
 2. For `y`-regular `f` with Weierstrass polynomial `P_f` and multiplication matrix `M_g` of `g %ʷ f`
    on `AdjoinRoot P_f`:
-   - `M_g.det ≠ 0`, proved via `Matrix.exists_mulVec_eq_zero_iff`, Gauss/UFD in `(PowerSeries K)[X]`,
+   - `M_g.det ≠ 0`, proved via `Matrix.exists_mulVec_eq_zero_iff`, Gauss/UFD in `(PK K)[X]`,
      and the distinguished reduction `P_f mod (x) = y^d`.
    - `idealXOrder f g hf ≤ M_g.det.order.toNat` and
      `(PowerSeries.C PowerSeries.X) ^ n ∈ Ideal.span {f, g} ↔ idealXOrder f g hf ≤ n`,
      proved via Cramer's rule (`Matrix.mul_adjugate` / `Matrix.adjugate_mul`) in the DVR
-     `PowerSeries K`.
+     `PK K`.
    - When `g` is also `y`-regular, `M_g.det.order = (Polynomial.resultant P_f P_g).order`, proved by
      showing `(M_Q).det = Polynomial.resultant P Q` over a splitting field of `P` via an inductive
      block-triangular decomposition of `AdjoinRoot P`.
@@ -23,11 +23,15 @@ We establish:
 
 namespace OMA.P_mo_193556
 
+private abbrev PK (K : Type) [Field K] : Type := PowerSeries K
+
+private abbrev PS (K : Type) [Field K] : Type := PowerSeries (PowerSeries K)
+
 open OMA.S_mo_193556 Polynomial PowerSeries
 
-/-! ### Section 1: Divisibility and order in the DVR `PowerSeries K` -/
+/-! ### Section 1: Divisibility and order in the DVR `PK K` -/
 
-private lemma dvd_iff_order_le {K : Type} [Field K] {a b : PowerSeries K} :
+private lemma dvd_iff_order_le {K : Type} [Field K] {a b : PK K} :
     a ∣ b ↔ a.order ≤ b.order := by
   constructor
   · rintro ⟨c, rfl⟩
@@ -46,35 +50,35 @@ private lemma dvd_iff_order_le {K : Type} [Field K] {a b : PowerSeries K} :
       ENat.toNat_le_toNat hle (PowerSeries.order_eq_top.not.mpr hb)
     obtain ⟨u, hu⟩ := PowerSeries.isUnit_divided_by_X_pow_order ha
     refine ⟨PowerSeries.X ^ (b.order.toNat - a.order.toNat) *
-      (↑(u⁻¹) : PowerSeries K) * b.divXPowOrder, ?_⟩
+      (↑(u⁻¹) : PK K) * b.divXPowOrder, ?_⟩
     calc b
         = PowerSeries.X ^ b.order.toNat * b.divXPowOrder :=
           (PowerSeries.X_pow_order_mul_divXPowOrder (f := b)).symm
       _ = PowerSeries.X ^ (a.order.toNat + (b.order.toNat - a.order.toNat)) *
           b.divXPowOrder := by
           rw [Nat.add_sub_of_le hnat]
-      _ = (PowerSeries.X ^ a.order.toNat * (u : PowerSeries K)) *
+      _ = (PowerSeries.X ^ a.order.toNat * (u : PK K)) *
           (PowerSeries.X ^ (b.order.toNat - a.order.toNat) *
-            (↑(u⁻¹) : PowerSeries K) * b.divXPowOrder) := by
+            (↑(u⁻¹) : PK K) * b.divXPowOrder) := by
           rw [pow_add]
-          have hmul : (u : PowerSeries K) * (↑(u⁻¹) : PowerSeries K) = 1 := u.mul_inv
+          have hmul : (u : PK K) * (↑(u⁻¹) : PK K) = 1 := u.mul_inv
           calc PowerSeries.X ^ a.order.toNat *
                 PowerSeries.X ^ (b.order.toNat - a.order.toNat) * b.divXPowOrder
               = PowerSeries.X ^ a.order.toNat *
                 PowerSeries.X ^ (b.order.toNat - a.order.toNat) *
-                ((u : PowerSeries K) * (↑(u⁻¹) : PowerSeries K)) * b.divXPowOrder := by
+                ((u : PK K) * (↑(u⁻¹) : PK K)) * b.divXPowOrder := by
                   rw [hmul, mul_one]
             _ = _ := by ring
       _ = a * (PowerSeries.X ^ (b.order.toNat - a.order.toNat) *
-          (↑(u⁻¹) : PowerSeries K) * b.divXPowOrder) := by
+          (↑(u⁻¹) : PK K) * b.divXPowOrder) := by
           rw [hu, PowerSeries.X_pow_order_mul_divXPowOrder]
 
-private lemma dvd_X_pow_mul_iff {K : Type} [Field K] {a b : PowerSeries K} (n : ℕ) :
+private lemma dvd_X_pow_mul_iff {K : Type} [Field K] {a b : PK K} (n : ℕ) :
     a ∣ PowerSeries.X ^ n * b ↔ a.order ≤ (n : ℕ∞) + b.order := by
   rw [dvd_iff_order_le, PowerSeries.order_mul, PowerSeries.order_X_pow]
 
 private lemma le_order_sum {K : Type} [Field K] {ι : Type*} (s : Finset ι)
-    (φ : ι → PowerSeries K) (m : ℕ∞) (h : ∀ i ∈ s, m ≤ (φ i).order) :
+    (φ : ι → PK K) (m : ℕ∞) (h : ∀ i ∈ s, m ≤ (φ i).order) :
     m ≤ (∑ i ∈ s, φ i).order := by
   classical
   induction s using Finset.induction_on with
@@ -86,13 +90,13 @@ private lemma le_order_sum {K : Type} [Field K] {ι : Type*} (s : Finset ι)
     exact ih fun i hi => h i (Finset.mem_insert_of_mem hi)
 
 private lemma C_X_dvd_iff_map_residue_eq_zero {K : Type} [Field K]
-    (f : PowerSeries (PowerSeries K)) :
-    PowerSeries.C PowerSeries.X ∣ f ↔ f.map (IsLocalRing.residue (PowerSeries K)) = 0 := by
+    (f : PS K) :
+    PowerSeries.C PowerSeries.X ∣ f ↔ f.map (IsLocalRing.residue (PK K)) = 0 := by
   constructor
   · rintro ⟨q, rfl⟩
     rw [map_mul]
-    have hC : (PowerSeries.C (PowerSeries.X : PowerSeries K)).map
-        (IsLocalRing.residue (PowerSeries K)) = 0 := by
+    have hC : (PowerSeries.C (PowerSeries.X : PK K)).map
+        (IsLocalRing.residue (PK K)) = 0 := by
       ext n
       simp only [PowerSeries.coeff_map, PowerSeries.coeff_C, map_zero]
       split_ifs
@@ -112,54 +116,54 @@ private lemma C_X_dvd_iff_map_residue_eq_zero {K : Type} [Field K]
     ext n
     rw [PowerSeries.coeff_C_mul, PowerSeries.coeff_mk, hq n]
 
-private lemma part_A {K : Type} [Field K] (f g : PowerSeries (PowerSeries K))
+private lemma part_A {K : Type} [Field K] (f g : PS K)
     (hfg : IsRelPrime f g) :
-    f.map (IsLocalRing.residue (PowerSeries K)) ≠ 0 ∨
-    g.map (IsLocalRing.residue (PowerSeries K)) ≠ 0 := by
+    f.map (IsLocalRing.residue (PK K)) ≠ 0 ∨
+    g.map (IsLocalRing.residue (PK K)) ≠ 0 := by
   by_contra h
   push Not at h
   have hf : PowerSeries.C PowerSeries.X ∣ f := (C_X_dvd_iff_map_residue_eq_zero f).mpr h.1
   have hg : PowerSeries.C PowerSeries.X ∣ g := (C_X_dvd_iff_map_residue_eq_zero g).mpr h.2
-  have hu : IsUnit (PowerSeries.C (PowerSeries.X : PowerSeries K) :
-      PowerSeries (PowerSeries K)) := hfg hf hg
+  have hu : IsUnit (PowerSeries.C (PowerSeries.X : PK K) :
+      PS K) := hfg hf hg
   rw [PowerSeries.isUnit_iff_constantCoeff, PowerSeries.constantCoeff_C] at hu
   exact PowerSeries.X_prime.not_isUnit hu
 
 /-! ### Section 2: Linking `PowerSeries A` modulo `f` with `AdjoinRoot P_f` -/
 
 private lemma coe_mem_span_singleton_iff_dvd {K : Type} [Field K]
-    {f : PowerSeries (PowerSeries K)} (hf : f.map (IsLocalRing.residue (PowerSeries K)) ≠ 0)
-    (r : (PowerSeries K)[X]) :
-    (r : PowerSeries (PowerSeries K)) ∈ Ideal.span {f} ↔ f.weierstrassDistinguished hf ∣ r := by
+    {f : PS K} (hf : f.map (IsLocalRing.residue (PK K)) ≠ 0)
+    (r : (PK K)[X]) :
+    (r : PS K) ∈ Ideal.span {f} ↔ f.weierstrassDistinguished hf ∣ r := by
   set P := f.weierstrassDistinguished hf
   set u := f.weierstrassUnit hf
   have hfac := f.isWeierstrassFactorization_weierstrassDistinguished_weierstrassUnit hf
   have hPmonic : P.Monic := hfac.isDistinguishedAt.monic
   have hu : IsUnit u := hfac.isUnit
-  have hfeq : f = (P : PowerSeries (PowerSeries K)) * u := hfac.eq_mul
-  set uinv : PowerSeries (PowerSeries K) := ↑(hu.unit⁻¹)
+  have hfeq : f = (P : PS K) * u := hfac.eq_mul
+  set uinv : PS K := ↑(hu.unit⁻¹)
   have hu_mul : u * uinv = 1 := hu.mul_val_inv
   constructor
   · intro hr
     rw [Ideal.mem_span_singleton] at hr
     obtain ⟨q, hq⟩ := hr
     have hrem_deg : (-(r %ₘ P)).degree <
-        (f.map (IsLocalRing.residue (PowerSeries K))).order.toNat := by
+        (f.map (IsLocalRing.residue (PK K))).order.toNat := by
       rw [Polynomial.degree_neg]
       have h1 : (r %ₘ P).degree < P.degree := Polynomial.degree_modByMonic_lt r hPmonic
-      have h2 : P.degree = (f.map (IsLocalRing.residue (PowerSeries K))).order.toNat := by
+      have h2 : P.degree = (f.map (IsLocalRing.residue (PK K))).order.toNat := by
         rw [Polynomial.degree_eq_natDegree hPmonic.ne_zero, hfac.natDegree_eq_toNat_order_map]
       exact h2 ▸ h1
-    have hdiv : PowerSeries.IsWeierstrassDivision (0 : PowerSeries (PowerSeries K)) f
-        (q - uinv * ((r /ₘ P : (PowerSeries K)[X]) : PowerSeries (PowerSeries K))) (-(r %ₘ P)) := by
+    have hdiv : PowerSeries.IsWeierstrassDivision (0 : PS K) f
+        (q - uinv * ((r /ₘ P : (PK K)[X]) : PS K)) (-(r %ₘ P)) := by
       refine ⟨hrem_deg, ?_⟩
       have hpoly : r = r %ₘ P + P * (r /ₘ P) := (Polynomial.modByMonic_add_div r P).symm
-      have hcoe : (r : PowerSeries (PowerSeries K)) =
-          ((r %ₘ P : (PowerSeries K)[X]) : PowerSeries (PowerSeries K)) +
-            (P : PowerSeries (PowerSeries K)) *
-              ((r /ₘ P : (PowerSeries K)[X]) : PowerSeries (PowerSeries K)) := by
+      have hcoe : (r : PS K) =
+          ((r %ₘ P : (PK K)[X]) : PS K) +
+            (P : PS K) *
+              ((r /ₘ P : (PK K)[X]) : PS K) := by
         exact_mod_cast hpoly
-      have hmul_u : f * uinv = (P : PowerSeries (PowerSeries K)) := by
+      have hmul_u : f * uinv = (P : PS K) := by
         rw [hfeq, mul_assoc, hu_mul, mul_one]
       rw [Polynomial.coe_neg, mul_sub, ← mul_assoc, hmul_u, ← hq, hcoe]
       ring
@@ -168,23 +172,23 @@ private lemma coe_mem_span_singleton_iff_dvd {K : Type} [Field K]
     exact hzero
   · rintro ⟨s, hs⟩
     rw [Ideal.mem_span_singleton]
-    refine ⟨uinv * (s : PowerSeries (PowerSeries K)), ?_⟩
-    have hcoe : (r : PowerSeries (PowerSeries K)) =
-        (P : PowerSeries (PowerSeries K)) * (s : PowerSeries (PowerSeries K)) := by
+    refine ⟨uinv * (s : PS K), ?_⟩
+    have hcoe : (r : PS K) =
+        (P : PS K) * (s : PS K) := by
       exact_mod_cast hs
     rw [hcoe, hfeq]
-    calc (P : PowerSeries (PowerSeries K)) * (s : PowerSeries (PowerSeries K))
-        = (P : PowerSeries (PowerSeries K)) * (u * uinv) *
-            (s : PowerSeries (PowerSeries K)) := by
+    calc (P : PS K) * (s : PS K)
+        = (P : PS K) * (u * uinv) *
+            (s : PS K) := by
             rw [hu_mul, mul_one]
-      _ = (P : PowerSeries (PowerSeries K)) * u *
-            (uinv * (s : PowerSeries (PowerSeries K))) := by
+      _ = (P : PS K) * u *
+            (uinv * (s : PS K)) := by
             ring
 
 private lemma sub_coe_weierstrassMod_mem {K : Type} [Field K]
-    {f : PowerSeries (PowerSeries K)} (hf : f.map (IsLocalRing.residue (PowerSeries K)) ≠ 0)
-    (a : PowerSeries (PowerSeries K)) :
-    a - ((a %ʷ f : (PowerSeries K)[X]) : PowerSeries (PowerSeries K)) ∈ Ideal.span {f} := by
+    {f : PS K} (hf : f.map (IsLocalRing.residue (PK K)) ≠ 0)
+    (a : PS K) :
+    a - ((a %ʷ f : (PK K)[X]) : PS K) ∈ Ideal.span {f} := by
   rw [Ideal.mem_span_singleton]
   refine ⟨a /ʷ f, ?_⟩
   have h := a.eq_mul_weierstrassDiv_add_weierstrassMod hf
@@ -192,12 +196,12 @@ private lemma sub_coe_weierstrassMod_mem {K : Type} [Field K]
   exact h
 
 private lemma C_X_pow_mem_span_pair_iff {K : Type} [Field K]
-    {f g : PowerSeries (PowerSeries K)} (hf : f.map (IsLocalRing.residue (PowerSeries K)) ≠ 0)
+    {f g : PS K} (hf : f.map (IsLocalRing.residue (PK K)) ≠ 0)
     (n : ℕ) :
     (PowerSeries.C PowerSeries.X) ^ n ∈ Ideal.span {f, g} ↔
       ∃ bbar : AdjoinRoot (f.weierstrassDistinguished hf),
         AdjoinRoot.mk (f.weierstrassDistinguished hf) (g %ʷ f) * bbar =
-          algebraMap (PowerSeries K) (AdjoinRoot (f.weierstrassDistinguished hf))
+          algebraMap (PK K) (AdjoinRoot (f.weierstrassDistinguished hf))
             (PowerSeries.X ^ n) := by
   set P := f.weierstrassDistinguished hf
   constructor
@@ -209,12 +213,12 @@ private lemma C_X_pow_mem_span_pair_iff {K : Type} [Field K]
       ← coe_mem_span_singleton_iff_dvd hf]
     have hg := sub_coe_weierstrassMod_mem hf g
     have hb := sub_coe_weierstrassMod_mem hf b
-    have hdiff : (((g %ʷ f) * (b %ʷ f) - Polynomial.C (PowerSeries.X ^ n) : (PowerSeries K)[X]) :
-        PowerSeries (PowerSeries K)) =
-        -(a * f) - (g - (g %ʷ f : PowerSeries (PowerSeries K))) * b -
-          (g %ʷ f : PowerSeries (PowerSeries K)) * (b - (b %ʷ f : PowerSeries (PowerSeries K))) := by
-      have hC : ((Polynomial.C (PowerSeries.X ^ n) : (PowerSeries K)[X]) :
-          PowerSeries (PowerSeries K)) = (PowerSeries.C PowerSeries.X) ^ n := by
+    have hdiff : (((g %ʷ f) * (b %ʷ f) - Polynomial.C (PowerSeries.X ^ n) : (PK K)[X]) :
+        PS K) =
+        -(a * f) - (g - (g %ʷ f : PS K)) * b -
+          (g %ʷ f : PS K) * (b - (b %ʷ f : PS K)) := by
+      have hC : ((Polynomial.C (PowerSeries.X ^ n) : (PK K)[X]) :
+          PS K) = (PowerSeries.C PowerSeries.X) ^ n := by
         rw [Polynomial.coe_C, map_pow]
       rw [Polynomial.coe_sub, Polynomial.coe_mul, hC, ← hab]
       ring
@@ -228,33 +232,33 @@ private lemma C_X_pow_mem_span_pair_iff {K : Type} [Field K]
     | ih r =>
       rw [← map_mul, AdjoinRoot.algebraMap_eq, ← AdjoinRoot.mk_C, AdjoinRoot.mk_eq_mk,
         ← coe_mem_span_singleton_iff_dvd hf] at hbar
-      have hC : ((Polynomial.C (PowerSeries.X ^ n) : (PowerSeries K)[X]) :
-          PowerSeries (PowerSeries K)) = (PowerSeries.C PowerSeries.X) ^ n := by
+      have hC : ((Polynomial.C (PowerSeries.X ^ n) : (PK K)[X]) :
+          PS K) = (PowerSeries.C PowerSeries.X) ^ n := by
         rw [Polynomial.coe_C, map_pow]
       rw [Polynomial.coe_sub, Polynomial.coe_mul, hC] at hbar
       have hspan_le : Ideal.span {f} ≤ Ideal.span {f, g} :=
         Ideal.span_mono (Set.singleton_subset_iff.mpr (by simp))
-      have hg_mod : ((g %ʷ f : (PowerSeries K)[X]) : PowerSeries (PowerSeries K)) ∈
+      have hg_mod : ((g %ʷ f : (PK K)[X]) : PS K) ∈
           Ideal.span {f, g} := by
-        have hsub : g - ((g %ʷ f : (PowerSeries K)[X]) : PowerSeries (PowerSeries K)) ∈
+        have hsub : g - ((g %ʷ f : (PK K)[X]) : PS K) ∈
             Ideal.span {f, g} := hspan_le (sub_coe_weierstrassMod_mem hf g)
         have hg_mem : g ∈ Ideal.span {f, g} := Ideal.subset_span (by simp)
         simpa using Ideal.sub_mem _ hg_mem hsub
-      have hprod : ((g %ʷ f : (PowerSeries K)[X]) : PowerSeries (PowerSeries K)) *
-          (r : PowerSeries (PowerSeries K)) ∈ Ideal.span {f, g} :=
+      have hprod : ((g %ʷ f : (PK K)[X]) : PS K) *
+          (r : PS K) ∈ Ideal.span {f, g} :=
         Ideal.mul_mem_right _ _ hg_mod
       simpa using Ideal.sub_mem _ hprod (hspan_le hbar)
 
 /-! ### Section 3: Nonvanishing of `det M_g` -/
 
 private lemma not_isUnit_coe_of_dvd_distinguished {K : Type} [Field K]
-    {P h : (PowerSeries K)[X]} (hP : P.IsDistinguishedAt (IsLocalRing.maximalIdeal (PowerSeries K)))
+    {P h : (PK K)[X]} (hP : P.IsDistinguishedAt (IsLocalRing.maximalIdeal (PK K)))
     (hdvd : h ∣ P) (hnu : ¬ IsUnit h) :
-    ¬ IsUnit (h : PowerSeries (PowerSeries K)) := by
+    ¬ IsUnit (h : PS K) := by
   intro hu
   rw [PowerSeries.isUnit_iff_constantCoeff, Polynomial.constantCoeff_coe] at hu
   obtain ⟨h', hEq⟩ := hdvd
-  set res := IsLocalRing.residue (PowerSeries K)
+  set res := IsLocalRing.residue (PK K)
   have hmapP : P.map res = Polynomial.X ^ P.natDegree := hP.map_eq_X_pow
   have hmul : h.map res * h'.map res = Polynomial.X ^ P.natDegree := by
     rw [← Polynomial.map_mul, ← hEq, hmapP]
@@ -309,14 +313,14 @@ private lemma not_isUnit_coe_of_dvd_distinguished {K : Type} [Field K]
   exact hnu (hh_C ▸ Polynomial.isUnit_C.mpr hu)
 
 private lemma det_weierstrassMulMatrix_ne_zero {K : Type} [Field K]
-    (f g : PowerSeries (PowerSeries K)) (hf : f.map (IsLocalRing.residue (PowerSeries K)) ≠ 0)
+    (f g : PS K) (hf : f.map (IsLocalRing.residue (PK K)) ≠ 0)
     (hfg : IsRelPrime f g) :
     (weierstrassMulMatrix f g hf).det ≠ 0 := by
   intro hdet
   set P := f.weierstrassDistinguished hf
   have hfac := f.isWeierstrassFactorization_weierstrassDistinguished_weierstrassUnit hf
   have hPdist := hfac.isDistinguishedAt
-  set b : Module.Basis (Fin P.natDegree) (PowerSeries K) (AdjoinRoot P) :=
+  set b : Module.Basis (Fin P.natDegree) (PK K) (AdjoinRoot P) :=
     (AdjoinRoot.powerBasis' hPdist.monic).basis
   set gbar : AdjoinRoot P := AdjoinRoot.mk P (g %ʷ f)
   obtain ⟨v, hv_ne, hv_zero⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr hdet
@@ -332,7 +336,7 @@ private lemma det_weierstrassMulMatrix_ne_zero {K : Type} [Field K]
     rw [map_zero]
     have hrepr : b.equivFun (gbar * rbar) =
         (weierstrassMulMatrix f g hf).mulVec (b.equivFun rbar) := by
-      exact (LinearMap.toMatrix_mulVec_repr b b (Algebra.lmul (PowerSeries K) _ gbar) rbar).symm
+      exact (LinearMap.toMatrix_mulVec_repr b b (Algebra.lmul (PK K) _ gbar) rbar).symm
     have hbb : b.equivFun rbar = v := b.equivFun.apply_symm_apply v
     rw [hrepr, hbb]
     exact hv_zero
@@ -349,31 +353,31 @@ private lemma det_weierstrassMulMatrix_ne_zero {K : Type} [Field K]
   unfold IsRelPrime at hnot_rel
   push Not at hnot_rel
   obtain ⟨h, hhP, hhg, hhnu⟩ := hnot_rel
-  have hhnu_ps : ¬ IsUnit (h : PowerSeries (PowerSeries K)) :=
+  have hhnu_ps : ¬ IsUnit (h : PS K) :=
     not_isUnit_coe_of_dvd_distinguished hPdist hhP hhnu
-  have hhf : (h : PowerSeries (PowerSeries K)) ∣ f := by
+  have hhf : (h : PS K) ∣ f := by
     obtain ⟨s, hs⟩ := hhP
-    refine ⟨(s : PowerSeries (PowerSeries K)) * f.weierstrassUnit hf, ?_⟩
-    have hcoe : (P : PowerSeries (PowerSeries K)) =
-        (h : PowerSeries (PowerSeries K)) * (s : PowerSeries (PowerSeries K)) := by
+    refine ⟨(s : PS K) * f.weierstrassUnit hf, ?_⟩
+    have hcoe : (P : PS K) =
+        (h : PS K) * (s : PS K) := by
       exact_mod_cast hs
-    calc f = (P : PowerSeries (PowerSeries K)) * f.weierstrassUnit hf := hfac.eq_mul
-      _ = (h : PowerSeries (PowerSeries K)) *
-          ((s : PowerSeries (PowerSeries K)) * f.weierstrassUnit hf) := by
+    calc f = (P : PS K) * f.weierstrassUnit hf := hfac.eq_mul
+      _ = (h : PS K) *
+          ((s : PS K) * f.weierstrassUnit hf) := by
           rw [hcoe, mul_assoc]
-  have hhg_ps : (h : PowerSeries (PowerSeries K)) ∣ g := by
+  have hhg_ps : (h : PS K) ∣ g := by
     obtain ⟨t, ht⟩ := hhg
-    have hcoe : ((g %ʷ f : (PowerSeries K)[X]) : PowerSeries (PowerSeries K)) =
-        (h : PowerSeries (PowerSeries K)) * (t : PowerSeries (PowerSeries K)) := by
+    have hcoe : ((g %ʷ f : (PK K)[X]) : PS K) =
+        (h : PS K) * (t : PS K) := by
       exact_mod_cast ht
     rw [g.eq_mul_weierstrassDiv_add_weierstrassMod hf]
-    exact dvd_add (dvd_mul_of_dvd_left hhf _) ⟨(t : PowerSeries (PowerSeries K)), hcoe⟩
+    exact dvd_add (dvd_mul_of_dvd_left hhf _) ⟨(t : PS K), hcoe⟩
   exact hhnu_ps (hfg hhf hhg_ps)
 
 /-! ### Section 4: Cramer's rule and the exact ideal `x`-order formula -/
 
 private lemma inf_adjugate_order_le_det_order {K : Type} [Field K]
-    {d : ℕ} (hd : 0 < d) (M : Matrix (Fin d) (Fin d) (PowerSeries K)) :
+    {d : ℕ} (hd : 0 < d) (M : Matrix (Fin d) (Fin d) (PK K)) :
     (Finset.univ.inf fun p : Fin d × Fin d => (M.adjugate p.1 p.2).order) ≤ M.det.order := by
   set m := Finset.univ.inf fun p : Fin d × Fin d => (M.adjugate p.1 p.2).order
   let i₀ : Fin d := ⟨0, hd⟩
@@ -389,21 +393,21 @@ private lemma inf_adjugate_order_le_det_order {K : Type} [Field K]
     _ ≤ (M i₀ k * M.adjugate k i₀).order := PowerSeries.le_order_mul _ _
 
 private lemma C_X_pow_mem_span_pair_iff_idealXOrder_le {K : Type} [Field K]
-    (f g : PowerSeries (PowerSeries K)) (hf : f.map (IsLocalRing.residue (PowerSeries K)) ≠ 0)
+    (f g : PS K) (hf : f.map (IsLocalRing.residue (PK K)) ≠ 0)
     (hfg : IsRelPrime f g) (n : ℕ) :
     (PowerSeries.C PowerSeries.X) ^ n ∈ Ideal.span {f, g} ↔ idealXOrder f g hf ≤ n := by
   set P := f.weierstrassDistinguished hf
   set d := P.natDegree
-  set M : Matrix (Fin d) (Fin d) (PowerSeries K) := weierstrassMulMatrix f g hf
+  set M : Matrix (Fin d) (Fin d) (PK K) := weierstrassMulMatrix f g hf
   have hfac := f.isWeierstrassFactorization_weierstrassDistinguished_weierstrassUnit hf
   have hdet : M.det ≠ 0 := det_weierstrassMulMatrix_ne_zero f g hf hfg
   by_cases hd0 : d = 0
   · have hP1 : P = 1 := Polynomial.eq_one_of_monic_natDegree_zero hfac.isDistinguishedAt.monic hd0
     have hf_unit : IsUnit f := by
-      have heq : f = (P : PowerSeries (PowerSeries K)) * f.weierstrassUnit hf := hfac.eq_mul
+      have heq : f = (P : PS K) * f.weierstrassUnit hf := hfac.eq_mul
       rw [heq, hP1, Polynomial.coe_one, one_mul]
       exact hfac.isUnit
-    have htop : Ideal.span ({f, g} : Set (PowerSeries (PowerSeries K))) = ⊤ :=
+    have htop : Ideal.span ({f, g} : Set (PS K)) = ⊤ :=
       Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span (by simp)) hf_unit
     have hdet1 : M.det = 1 := by
       have : IsEmpty (Fin d) := hd0 ▸ Fin.isEmpty
@@ -422,39 +426,39 @@ private lemma C_X_pow_mem_span_pair_iff_idealXOrder_le {K : Type} [Field K]
   have hm_toNat_le : m_enat.toNat ≤ M.det.order.toNat := ENat.toNat_le_toNat hm_le hdet_ne_top
   have hm_coe : (m_enat.toNat : ℕ∞) = m_enat := ENat.natCast_toNat_eq_self.mpr hm_ne_top
   have hdet_coe : (M.det.order.toNat : ℕ∞) = M.det.order := PowerSeries.coe_toNat_order hdet
-  set b : Module.Basis (Fin d) (PowerSeries K) (AdjoinRoot P) :=
+  set b : Module.Basis (Fin d) (PK K) (AdjoinRoot P) :=
     (AdjoinRoot.powerBasis' hfac.isDistinguishedAt.monic).basis
   set gbar : AdjoinRoot P := AdjoinRoot.mk P (g %ʷ f)
   rw [C_X_pow_mem_span_pair_iff hf n]
   constructor
   · rintro ⟨bbar, hbbar⟩
-    set B : Matrix (Fin d) (Fin d) (PowerSeries K) :=
-      LinearMap.toMatrix b b (Algebra.lmul (PowerSeries K) _ bbar)
+    set B : Matrix (Fin d) (Fin d) (PK K) :=
+      LinearMap.toMatrix b b (Algebra.lmul (PK K) _ bbar)
     have hMB : M * B =
-        ((PowerSeries.X : PowerSeries K) ^ n) • (1 : Matrix (Fin d) (Fin d) (PowerSeries K)) := by
-      have hcomp : Algebra.lmul (PowerSeries K) _ gbar ∘ₗ Algebra.lmul (PowerSeries K) _ bbar =
-          ((PowerSeries.X : PowerSeries K) ^ n) •
-            (LinearMap.id : AdjoinRoot P →ₗ[PowerSeries K] AdjoinRoot P) := by
+        ((PowerSeries.X : PK K) ^ n) • (1 : Matrix (Fin d) (Fin d) (PK K)) := by
+      have hcomp : Algebra.lmul (PK K) _ gbar ∘ₗ Algebra.lmul (PK K) _ bbar =
+          ((PowerSeries.X : PK K) ^ n) •
+            (LinearMap.id : AdjoinRoot P →ₗ[PK K] AdjoinRoot P) := by
         ext x
-        change gbar * (bbar * x) = ((PowerSeries.X : PowerSeries K) ^ n) • x
+        change gbar * (bbar * x) = ((PowerSeries.X : PK K) ^ n) • x
         rw [← mul_assoc, hbbar, Algebra.smul_def]
       calc M * B
           = LinearMap.toMatrix b b
-              (Algebra.lmul (PowerSeries K) _ gbar ∘ₗ Algebra.lmul (PowerSeries K) _ bbar) :=
+              (Algebra.lmul (PK K) _ gbar ∘ₗ Algebra.lmul (PK K) _ bbar) :=
             (LinearMap.toMatrix_comp b b b _ _).symm
-        _ = LinearMap.toMatrix b b (((PowerSeries.X : PowerSeries K) ^ n) • LinearMap.id) := by
+        _ = LinearMap.toMatrix b b (((PowerSeries.X : PK K) ^ n) • LinearMap.id) := by
             rw [hcomp]
-        _ = ((PowerSeries.X : PowerSeries K) ^ n) •
-            (1 : Matrix (Fin d) (Fin d) (PowerSeries K)) := by
+        _ = ((PowerSeries.X : PK K) ^ n) •
+            (1 : Matrix (Fin d) (Fin d) (PK K)) := by
             rw [map_smul, LinearMap.toMatrix_id]
-    have hCramer : M.det • B = ((PowerSeries.X : PowerSeries K) ^ n) • M.adjugate := by
+    have hCramer : M.det • B = ((PowerSeries.X : PK K) ^ n) • M.adjugate := by
       calc M.det • B
-          = (M.det • (1 : Matrix (Fin d) (Fin d) (PowerSeries K))) * B := by
+          = (M.det • (1 : Matrix (Fin d) (Fin d) (PK K))) * B := by
             rw [Matrix.smul_mul, Matrix.one_mul]
         _ = (M.adjugate * M) * B := by rw [Matrix.adjugate_mul]
         _ = M.adjugate * (M * B) := Matrix.mul_assoc _ _ _
-        _ = M.adjugate * (((PowerSeries.X : PowerSeries K) ^ n) • 1) := by rw [hMB]
-        _ = ((PowerSeries.X : PowerSeries K) ^ n) • M.adjugate := by
+        _ = M.adjugate * (((PowerSeries.X : PK K) ^ n) • 1) := by rw [hMB]
+        _ = ((PowerSeries.X : PK K) ^ n) • M.adjugate := by
             rw [Matrix.mul_smul, Matrix.mul_one]
     have hnonempty : (Finset.univ : Finset (Fin d × Fin d)).Nonempty :=
       ⟨(⟨0, hd⟩, ⟨0, hd⟩), Finset.mem_univ _⟩
@@ -483,22 +487,22 @@ private lemma C_X_pow_mem_span_pair_iff_idealXOrder_le {K : Type} [Field K]
         _ ≤ (n : ℕ∞) + (M.adjugate i j).order :=
             add_le_add_right (Finset.inf_le (f := fun p : Fin d × Fin d =>
               (M.adjugate p.1 p.2).order) (Finset.mem_univ (i, j))) _
-    let B : Matrix (Fin d) (Fin d) (PowerSeries K) :=
+    let B : Matrix (Fin d) (Fin d) (PK K) :=
       Matrix.of fun i j => (hdvd_all i j).choose
-    have hCramer : M.det • B = ((PowerSeries.X : PowerSeries K) ^ n) • M.adjugate := by
+    have hCramer : M.det • B = ((PowerSeries.X : PK K) ^ n) • M.adjugate := by
       refine Matrix.ext fun i j => ?_
       simpa [B, Matrix.smul_apply, smul_eq_mul] using (hdvd_all i j).choose_spec.symm
     have hMB_scaled : M.det • (M * B) =
-        M.det • (((PowerSeries.X : PowerSeries K) ^ n) •
-          (1 : Matrix (Fin d) (Fin d) (PowerSeries K))) := by
+        M.det • (((PowerSeries.X : PK K) ^ n) •
+          (1 : Matrix (Fin d) (Fin d) (PK K))) := by
       calc M.det • (M * B)
           = M * (M.det • B) := (Matrix.mul_smul M M.det B).symm
-        _ = M * (((PowerSeries.X : PowerSeries K) ^ n) • M.adjugate) := by rw [hCramer]
-        _ = ((PowerSeries.X : PowerSeries K) ^ n) • (M * M.adjugate) := Matrix.mul_smul _ _ _
-        _ = ((PowerSeries.X : PowerSeries K) ^ n) • (M.det • 1) := by rw [Matrix.mul_adjugate]
-        _ = M.det • (((PowerSeries.X : PowerSeries K) ^ n) • 1) := smul_comm _ _ _
+        _ = M * (((PowerSeries.X : PK K) ^ n) • M.adjugate) := by rw [hCramer]
+        _ = ((PowerSeries.X : PK K) ^ n) • (M * M.adjugate) := Matrix.mul_smul _ _ _
+        _ = ((PowerSeries.X : PK K) ^ n) • (M.det • 1) := by rw [Matrix.mul_adjugate]
+        _ = M.det • (((PowerSeries.X : PK K) ^ n) • 1) := smul_comm _ _ _
     have hMB : M * B =
-        ((PowerSeries.X : PowerSeries K) ^ n) • (1 : Matrix (Fin d) (Fin d) (PowerSeries K)) := by
+        ((PowerSeries.X : PK K) ^ n) • (1 : Matrix (Fin d) (Fin d) (PK K)) := by
       refine Matrix.ext fun i j => ?_
       have h := congrFun (congrFun hMB_scaled i) j
       simp only [Matrix.smul_apply, smul_eq_mul] at h
@@ -507,7 +511,7 @@ private lemma C_X_pow_mem_span_pair_iff_idealXOrder_le {K : Type} [Field K]
     refine ⟨bbar, ?_⟩
     apply b.equivFun.injective
     have hrepr : b.equivFun (gbar * bbar) = M.mulVec (b.equivFun bbar) :=
-      (LinearMap.toMatrix_mulVec_repr b b (Algebra.lmul (PowerSeries K) _ gbar) bbar).symm
+      (LinearMap.toMatrix_mulVec_repr b b (Algebra.lmul (PK K) _ gbar) bbar).symm
     rw [hrepr]
     have hbb : b.equivFun bbar = B.mulVec (b.equivFun (1 : AdjoinRoot P)) :=
       b.equivFun.apply_symm_apply _
@@ -827,9 +831,9 @@ private lemma det_lmul_adjoinRoot_eq_resultant {R : Type*} [CommRing R] [IsDomai
     Polynomial.map_pow, Polynomial.map_X]
 
 private lemma det_order_eq_resultant_order {K : Type} [Field K]
-    (f g : PowerSeries (PowerSeries K))
-    (hf : f.map (IsLocalRing.residue (PowerSeries K)) ≠ 0)
-    (hg : g.map (IsLocalRing.residue (PowerSeries K)) ≠ 0) :
+    (f g : PS K)
+    (hf : f.map (IsLocalRing.residue (PK K)) ≠ 0)
+    (hg : g.map (IsLocalRing.residue (PK K)) ≠ 0) :
     (weierstrassMulMatrix f g hf).det.order =
       (Polynomial.resultant (f.weierstrassDistinguished hf)
         (g.weierstrassDistinguished hg)).order := by
@@ -839,16 +843,16 @@ private lemma det_order_eq_resultant_order {K : Type} [Field K]
   have hfac_f := f.isWeierstrassFactorization_weierstrassDistinguished_weierstrassUnit hf
   have hfac_g := g.isWeierstrassFactorization_weierstrassDistinguished_weierstrassUnit hg
   have hug : IsUnit ug := hfac_g.isUnit
-  set uginv : PowerSeries (PowerSeries K) := ↑(hug.unit⁻¹)
-  set b : Module.Basis (Fin P.natDegree) (PowerSeries K) (AdjoinRoot P) :=
+  set uginv : PS K := ↑(hug.unit⁻¹)
+  set b : Module.Basis (Fin P.natDegree) (PK K) (AdjoinRoot P) :=
     (AdjoinRoot.powerBasis' hfac_f.isDistinguishedAt.monic).basis
-  set r₁ : (PowerSeries K)[X] := ug %ʷ f
-  set r₂ : (PowerSeries K)[X] := uginv %ʷ f
+  set r₁ : (PK K)[X] := ug %ʷ f
+  set r₂ : (PK K)[X] := uginv %ʷ f
   have hmk_g : AdjoinRoot.mk P (g %ʷ f) = AdjoinRoot.mk P Q * AdjoinRoot.mk P r₁ := by
     rw [← map_mul, AdjoinRoot.mk_eq_mk, ← coe_mem_span_singleton_iff_dvd hf]
-    have hdiff : ((g %ʷ f - Q * r₁ : (PowerSeries K)[X]) : PowerSeries (PowerSeries K)) =
-        -(g - (g %ʷ f : PowerSeries (PowerSeries K))) +
-          (Q : PowerSeries (PowerSeries K)) * (ug - (r₁ : PowerSeries (PowerSeries K))) := by
+    have hdiff : ((g %ʷ f - Q * r₁ : (PK K)[X]) : PS K) =
+        -(g - (g %ʷ f : PS K)) +
+          (Q : PS K) * (ug - (r₁ : PS K)) := by
       rw [Polynomial.coe_sub, Polynomial.coe_mul, hfac_g.eq_mul]
       ring
     rw [hdiff]
@@ -858,33 +862,33 @@ private lemma det_order_eq_resultant_order {K : Type} [Field K]
     rw [← map_mul, ← map_one (AdjoinRoot.mk P), AdjoinRoot.mk_eq_mk,
       ← coe_mem_span_singleton_iff_dvd hf]
     have hinv : ug * uginv = 1 := hug.mul_val_inv
-    have hdiff : ((r₁ * r₂ - 1 : (PowerSeries K)[X]) : PowerSeries (PowerSeries K)) =
-        -(ug - (r₁ : PowerSeries (PowerSeries K))) * uginv -
-          (r₁ : PowerSeries (PowerSeries K)) *
-            (uginv - (r₂ : PowerSeries (PowerSeries K))) := by
+    have hdiff : ((r₁ * r₂ - 1 : (PK K)[X]) : PS K) =
+        -(ug - (r₁ : PS K)) * uginv -
+          (r₁ : PS K) *
+            (uginv - (r₂ : PS K)) := by
       rw [Polynomial.coe_sub, Polynomial.coe_mul, Polynomial.coe_one, ← hinv]
       ring
     rw [hdiff]
     exact Ideal.sub_mem _
       (Ideal.mul_mem_right _ _ (neg_mem (sub_coe_weierstrassMod_mem hf ug)))
       (Ideal.mul_mem_left _ _ (sub_coe_weierstrassMod_mem hf uginv))
-  set MQ : Matrix (Fin P.natDegree) (Fin P.natDegree) (PowerSeries K) :=
-    LinearMap.toMatrix b b (Algebra.lmul (PowerSeries K) _ (AdjoinRoot.mk P Q))
-  set M₁ : Matrix (Fin P.natDegree) (Fin P.natDegree) (PowerSeries K) :=
-    LinearMap.toMatrix b b (Algebra.lmul (PowerSeries K) _ (AdjoinRoot.mk P r₁))
-  set M₂ : Matrix (Fin P.natDegree) (Fin P.natDegree) (PowerSeries K) :=
-    LinearMap.toMatrix b b (Algebra.lmul (PowerSeries K) _ (AdjoinRoot.mk P r₂))
+  set MQ : Matrix (Fin P.natDegree) (Fin P.natDegree) (PK K) :=
+    LinearMap.toMatrix b b (Algebra.lmul (PK K) _ (AdjoinRoot.mk P Q))
+  set M₁ : Matrix (Fin P.natDegree) (Fin P.natDegree) (PK K) :=
+    LinearMap.toMatrix b b (Algebra.lmul (PK K) _ (AdjoinRoot.mk P r₁))
+  set M₂ : Matrix (Fin P.natDegree) (Fin P.natDegree) (PK K) :=
+    LinearMap.toMatrix b b (Algebra.lmul (PK K) _ (AdjoinRoot.mk P r₂))
   have hMg_eq : weierstrassMulMatrix f g hf = MQ * M₁ := by
-    have hcomp : Algebra.lmul (PowerSeries K) _ (AdjoinRoot.mk P (g %ʷ f)) =
-        Algebra.lmul (PowerSeries K) _ (AdjoinRoot.mk P Q) ∘ₗ
-          Algebra.lmul (PowerSeries K) _ (AdjoinRoot.mk P r₁) := by
+    have hcomp : Algebra.lmul (PK K) _ (AdjoinRoot.mk P (g %ʷ f)) =
+        Algebra.lmul (PK K) _ (AdjoinRoot.mk P Q) ∘ₗ
+          Algebra.lmul (PK K) _ (AdjoinRoot.mk P r₁) := by
       ext x
       simp [hmk_g, mul_assoc]
-    change LinearMap.toMatrix b b (Algebra.lmul (PowerSeries K) _ (AdjoinRoot.mk P (g %ʷ f))) = _
+    change LinearMap.toMatrix b b (Algebra.lmul (PK K) _ (AdjoinRoot.mk P (g %ʷ f))) = _
     rw [hcomp, LinearMap.toMatrix_comp b b b]
   have hM12 : M₁ * M₂ = 1 := by
-    have hcomp : Algebra.lmul (PowerSeries K) _ (AdjoinRoot.mk P r₁) ∘ₗ
-        Algebra.lmul (PowerSeries K) _ (AdjoinRoot.mk P r₂) = LinearMap.id := by
+    have hcomp : Algebra.lmul (PK K) _ (AdjoinRoot.mk P r₁) ∘ₗ
+        Algebra.lmul (PK K) _ (AdjoinRoot.mk P r₂) = LinearMap.id := by
       ext x
       simp [← mul_assoc, hmk_unit]
     rw [← LinearMap.toMatrix_comp b b b, hcomp, LinearMap.toMatrix_id]
@@ -899,18 +903,18 @@ private lemma det_order_eq_resultant_order {K : Type} [Field K]
 /-! ### Section 6: Strict improvement witness `f = y^3 - x`, `g = y^2 - x` -/
 
 private lemma isDistinguished_X_pow_sub_C_X {K : Type} [Field K] {k : ℕ} (hk : 1 ≤ k) :
-    (Polynomial.X ^ k - Polynomial.C (PowerSeries.X : PowerSeries K)).IsDistinguishedAt
-      (IsLocalRing.maximalIdeal (PowerSeries K)) := by
-  have hdeg_lt : (Polynomial.C (PowerSeries.X : PowerSeries K)).degree <
-      (Polynomial.X ^ k : (PowerSeries K)[X]).degree := by
+    (Polynomial.X ^ k - Polynomial.C (PowerSeries.X : PK K)).IsDistinguishedAt
+      (IsLocalRing.maximalIdeal (PK K)) := by
+  have hdeg_lt : (Polynomial.C (PowerSeries.X : PK K)).degree <
+      (Polynomial.X ^ k : (PK K)[X]).degree := by
     rw [Polynomial.degree_X_pow]
-    calc (Polynomial.C (PowerSeries.X : PowerSeries K)).degree
+    calc (Polynomial.C (PowerSeries.X : PK K)).degree
         ≤ 0 := Polynomial.degree_C_le
       _ < (k : WithBot ℕ) := by exact_mod_cast hk
-  have hmonic : (Polynomial.X ^ k - Polynomial.C (PowerSeries.X : PowerSeries K)).Monic :=
+  have hmonic : (Polynomial.X ^ k - Polynomial.C (PowerSeries.X : PK K)).Monic :=
     (Polynomial.monic_X_pow k).sub_of_left hdeg_lt
-  have hnatdeg : (Polynomial.X ^ k - Polynomial.C (PowerSeries.X : PowerSeries K)).natDegree = k := by
-    have hd : (Polynomial.X ^ k - Polynomial.C (PowerSeries.X : PowerSeries K)).degree =
+  have hnatdeg : (Polynomial.X ^ k - Polynomial.C (PowerSeries.X : PK K)).natDegree = k := by
+    have hd : (Polynomial.X ^ k - Polynomial.C (PowerSeries.X : PK K)).degree =
         (k : WithBot ℕ) := by
       rw [Polynomial.degree_sub_eq_left_of_degree_lt hdeg_lt, Polynomial.degree_X_pow]
     exact Polynomial.natDegree_eq_of_degree_eq_some hd
@@ -923,28 +927,28 @@ private lemma isDistinguished_X_pow_sub_C_X {K : Type} [Field K] {k : ℕ} (hk :
   · exact Ideal.zero_mem _
 
 private lemma part_C (K : Type) [Field K] :
-    ∃ (f g : PowerSeries (PowerSeries K))
-      (hf : f.map (IsLocalRing.residue (PowerSeries K)) ≠ 0)
-      (hg : g.map (IsLocalRing.residue (PowerSeries K)) ≠ 0),
+    ∃ (f g : PS K)
+      (hf : f.map (IsLocalRing.residue (PK K)) ≠ 0)
+      (hg : g.map (IsLocalRing.residue (PK K)) ≠ 0),
       IsRelPrime f g ∧
       idealXOrder f g hf <
         (Polynomial.resultant (f.weierstrassDistinguished hf)
           (g.weierstrassDistinguished hg)).order.toNat := by
-  let Pf : (PowerSeries K)[X] := Polynomial.X ^ 3 - Polynomial.C PowerSeries.X
-  let Pg : (PowerSeries K)[X] := Polynomial.X ^ 2 - Polynomial.C PowerSeries.X
-  let f : PowerSeries (PowerSeries K) := PowerSeries.X ^ 3 - PowerSeries.C PowerSeries.X
-  let g : PowerSeries (PowerSeries K) := PowerSeries.X ^ 2 - PowerSeries.C PowerSeries.X
+  let Pf : (PK K)[X] := Polynomial.X ^ 3 - Polynomial.C PowerSeries.X
+  let Pg : (PK K)[X] := Polynomial.X ^ 2 - Polynomial.C PowerSeries.X
+  let f : PS K := PowerSeries.X ^ 3 - PowerSeries.C PowerSeries.X
+  let g : PS K := PowerSeries.X ^ 2 - PowerSeries.C PowerSeries.X
   have hfac_f : f.IsWeierstrassFactorization Pf 1 := by
     refine ⟨isDistinguished_X_pow_sub_C_X (k := 3) (by omega), isUnit_one, ?_⟩
     simp [f, Pf]
   have hfac_g : g.IsWeierstrassFactorization Pg 1 := by
     refine ⟨isDistinguished_X_pow_sub_C_X (k := 2) (by omega), isUnit_one, ?_⟩
     simp [g, Pg]
-  have hf : f.map (IsLocalRing.residue (PowerSeries K)) ≠ 0 := hfac_f.map_ne_zero
-  have hg : g.map (IsLocalRing.residue (PowerSeries K)) ≠ 0 := hfac_g.map_ne_zero
+  have hf : f.map (IsLocalRing.residue (PK K)) ≠ 0 := hfac_f.map_ne_zero
+  have hg : g.map (IsLocalRing.residue (PK K)) ≠ 0 := hfac_g.map_ne_zero
   have hPf_eq : f.weierstrassDistinguished hf = Pf := (hfac_f.unique hf).1.symm
   have hPg_eq : g.weierstrassDistinguished hg = Pg := (hfac_g.unique hg).1.symm
-  have hu1y : IsUnit (1 - PowerSeries.X : PowerSeries (PowerSeries K)) := by
+  have hu1y : IsUnit (1 - PowerSeries.X : PS K) := by
     rw [PowerSeries.isUnit_iff_constantCoeff, map_sub, map_one, PowerSeries.constantCoeff_X,
       sub_zero]
     exact isUnit_one
@@ -958,7 +962,7 @@ private lemma part_C (K : Type) [Field K] :
       rw [hkey] at h1
       exact (hu1y.dvd_mul_right).mp h1
     obtain ⟨h', hh'⟩ := hhx
-    have hconst : (PowerSeries.X : PowerSeries K) =
+    have hconst : (PowerSeries.X : PK K) =
         PowerSeries.constantCoeff h * PowerSeries.constantCoeff h' := by
       have := congrArg PowerSeries.constantCoeff hh'
       simpa using this
@@ -967,7 +971,7 @@ private lemma part_C (K : Type) [Field K] :
     · exfalso
       have hhu' : IsUnit h' := PowerSeries.isUnit_iff_constantCoeff.mpr hu'
       have hxh : PowerSeries.C PowerSeries.X ∣ h :=
-        ⟨(↑(hhu'.unit⁻¹) : PowerSeries (PowerSeries K)), by
+        ⟨(↑(hhu'.unit⁻¹) : PS K), by
           rw [hh', mul_assoc, hhu'.mul_val_inv, mul_one]⟩
       have hxf : PowerSeries.C PowerSeries.X ∣ f := hxh.trans hhf
       rw [C_X_dvd_iff_map_residue_eq_zero] at hxf
@@ -977,7 +981,7 @@ private lemma part_C (K : Type) [Field K] :
     have h1 : PowerSeries.X * g - f ∈ Ideal.span {f, g} :=
       Ideal.sub_mem _ (Ideal.mul_mem_left _ _ (Ideal.subset_span (by simp)))
         (Ideal.subset_span (by simp))
-    have h2 : (↑(hu1y.unit⁻¹) : PowerSeries (PowerSeries K)) * (PowerSeries.X * g - f) ∈
+    have h2 : (↑(hu1y.unit⁻¹) : PS K) * (PowerSeries.X * g - f) ∈
         Ideal.span {f, g} := Ideal.mul_mem_left _ _ h1
     rw [hkey, mul_left_comm, hu1y.val_inv_mul, mul_one] at h2
     exact h2
@@ -986,22 +990,22 @@ private lemma part_C (K : Type) [Field K] :
   have hres_eq : Polynomial.resultant Pf Pg =
       PowerSeries.X ^ 2 - PowerSeries.X ^ 3 := by
     have hPf_deg : Pf.natDegree = 3 := by
-      have hlt : (Polynomial.C (PowerSeries.X : PowerSeries K)).degree <
-          (Polynomial.X ^ 3 : (PowerSeries K)[X]).degree := by
+      have hlt : (Polynomial.C (PowerSeries.X : PK K)).degree <
+          (Polynomial.X ^ 3 : (PK K)[X]).degree := by
         rw [Polynomial.degree_X_pow]
-        calc (Polynomial.C (PowerSeries.X : PowerSeries K)).degree ≤ 0 := Polynomial.degree_C_le
+        calc (Polynomial.C (PowerSeries.X : PK K)).degree ≤ 0 := Polynomial.degree_C_le
           _ < ((3 : ℕ) : WithBot ℕ) := by decide
       have hd : Pf.degree = ((3 : ℕ) : WithBot ℕ) := by
         rw [Polynomial.degree_sub_eq_left_of_degree_lt hlt, Polynomial.degree_X_pow]
       exact Polynomial.natDegree_eq_of_degree_eq_some hd
     rw [← det_lmul_adjoinRoot_eq_resultant Pf Pg hfac_f.isDistinguishedAt.monic]
-    set b : Module.Basis (Fin Pf.natDegree) (PowerSeries K) (AdjoinRoot Pf) :=
+    set b : Module.Basis (Fin Pf.natDegree) (PK K) (AdjoinRoot Pf) :=
       AdjoinRoot.powerBasisAux' hfac_f.isDistinguishedAt.monic
-    change (LinearMap.toMatrix b b (Algebra.lmul (PowerSeries K) _ (AdjoinRoot.mk Pf Pg))).det = _
+    change (LinearMap.toMatrix b b (Algebra.lmul (PK K) _ (AdjoinRoot.mk Pf Pg))).det = _
     let e : Fin Pf.natDegree ≃ Fin 3 := finCongr hPf_deg
     rw [← Matrix.det_reindex_self e]
     set M3 := (LinearMap.toMatrix b b
-      (Algebra.lmul (PowerSeries K) _ (AdjoinRoot.mk Pf Pg))).reindex e e
+      (Algebra.lmul (PK K) _ (AdjoinRoot.mk Pf Pg))).reindex e e
     have hPf_d : Pf.degree = ((3 : ℕ) : WithBot ℕ) := by
       rw [Polynomial.degree_eq_natDegree hfac_f.isDistinguishedAt.monic.ne_zero, hPf_deg]
     have hmod0 : (Pg * Polynomial.X ^ 0) %ₘ Pf = Pg := by
@@ -1023,7 +1027,7 @@ private lemma part_C (K : Type) [Field K] :
           (dvd_mul_right Pf 1)
       rw [hsplit, Polynomial.add_modByMonic, hzero, zero_add]
       refine (Polynomial.modByMonic_eq_self_iff hfac_f.isDistinguishedAt.monic).mpr ?_
-      have hr_deg : (Polynomial.C (PowerSeries.X : PowerSeries K) -
+      have hr_deg : (Polynomial.C (PowerSeries.X : PK K) -
           Polynomial.C PowerSeries.X * Polynomial.X).degree ≤ ((1 : ℕ) : WithBot ℕ) := by
         refine le_trans (Polynomial.degree_sub_le _ _) (max_le ?_ ?_)
         · exact le_trans Polynomial.degree_C_le (by decide)
@@ -1045,7 +1049,7 @@ private lemma part_C (K : Type) [Field K] :
           (dvd_mul_right Pf Polynomial.X)
       rw [hsplit, Polynomial.add_modByMonic, hzero, zero_add]
       refine (Polynomial.modByMonic_eq_self_iff hfac_f.isDistinguishedAt.monic).mpr ?_
-      have hr_deg : (Polynomial.C (PowerSeries.X : PowerSeries K) * Polynomial.X -
+      have hr_deg : (Polynomial.C (PowerSeries.X : PK K) * Polynomial.X -
           Polynomial.C PowerSeries.X * Polynomial.X ^ 2).degree ≤ ((2 : ℕ) : WithBot ℕ) := by
         refine le_trans (Polynomial.degree_sub_le _ _) (max_le ?_ ?_)
         · exact le_trans (Polynomial.degree_mul_le _ _) (by

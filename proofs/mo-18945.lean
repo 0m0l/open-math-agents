@@ -1,41 +1,43 @@
 import OMAStatements.S_mo_18945
+import Mathlib
 
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry
+open CategoryTheory CategoryTheory.Limits AlgebraicGeometry Set
+
+private lemma emp (X : Scheme) : Nonempty (IsInitial X) ↔ IsEmpty X := by
+  constructor
+  · rintro ⟨h⟩
+    exact Function.isEmpty (h.to (⊥_ Scheme))
+  · intro h
+    exact ⟨isInitialOfIsEmpty ⟩
+
+private lemma pb {X Y S : Scheme} (f : X ⟶ S) (g : Y ⟶ S) : Nonempty (pullback f g : Scheme) ↔ (range f ∩ range g).Nonempty := by
+  constructor
+  · rintro ⟨p⟩
+    refine ⟨_, ⟨pullback.fst f g p, rfl⟩, pullback.snd f g p, ?_⟩
+    exact congrArg (fun h : pullback f g ⟶ S => h p) (pullback.condition (f := f) (g := g)).symm
+  · rintro ⟨_, ⟨x,rfl⟩, y, hy⟩
+    obtain ⟨p, -, -⟩ := Scheme.Pullback.exists_preimage_pullback (f := f) (g := g) x y hy.symm
+    exact ⟨p⟩
 
 theorem OMA.solution : type_of% @OMA.S_mo_18945.main := by
   intro S
+  simp only [emp, ← not_nonempty_iff]
   constructor
-  · intro hS A B f g _ _ _ _
-    rw [isInitial_iff_isEmpty, isInitial_iff_isEmpty, isInitial_iff_isEmpty]
+  · intro h A B f g _ _ _ _
+    rw [pb]
+    have hf := f.isOpenMap.isOpen_range
+    have hg := g.isOpenMap.isOpen_range
     constructor
-    · intro hP
-      by_contra h
-      push_neg at h
-      obtain ⟨⟨a⟩, ⟨b⟩⟩ := h
-      have hU : IsOpen (Set.range f) := f.isOpenMap.isOpen_range
-      have hV : IsOpen (Set.range g) := g.isOpenMap.isOpen_range
-      have ⟨_, _, ⟨a', ha'⟩, ⟨b', hb'⟩⟩ :=
-        hS.isPreirreducible_univ _ _ hU hV ⟨f a, Set.mem_univ _, a, rfl⟩ ⟨g b, Set.mem_univ _, b, rfl⟩
-      obtain ⟨z, -, -⟩ := Scheme.Pullback.exists_preimage_pullback (f := f) (g := g) a' b' (ha'.trans hb'.symm)
-      exact hP.false z
-    · rintro (hA | hB)
-      · exact Function.isEmpty (pullback.fst f g)
-      · exact Function.isEmpty (pullback.snd f g)
+    · contrapose!
+      rintro ⟨ha,hb⟩
+      exact h.isPreirreducible_univ _ _ hf hg (by simpa using range_nonempty f) (by simpa using range_nonempty g) |>.mono (by grind)
+    · rintro (ha|hb) ⟨_, ⟨x,-⟩, y,-⟩ <;> first | exact ha ⟨x⟩ | exact hb ⟨y⟩
   · intro h
-    refine ⟨fun U V hU hV ⟨x, _, hx⟩ ⟨y, _, hy⟩ ↦ ?_⟩
-    let U' : S.Opens := ⟨U, hU⟩
-    let V' : S.Opens := ⟨V, hV⟩
-    have hspec := h U' V' U'.ι V'.ι
-    rw [isInitial_iff_isEmpty, isInitial_iff_isEmpty, isInitial_iff_isEmpty] at hspec
-    have hnot : ¬ IsEmpty (pullback U'.ι V'.ι : Scheme) := by
-      rw [hspec]
-      push_neg
-      exact ⟨⟨⟨x, hx⟩⟩, ⟨⟨y, hy⟩⟩⟩
-    rw [not_isEmpty_iff] at hnot
-    obtain ⟨z⟩ := hnot
-    refine ⟨(pullback.fst U'.ι V'.ι ≫ U'.ι) z, Set.mem_univ _, ?_, ?_⟩
-    · exact (pullback.fst U'.ι V'.ι z).2
-    · have hc : (pullback.fst U'.ι V'.ι ≫ U'.ι) z = (pullback.snd U'.ι V'.ι ≫ V'.ι) z := by
-        rw [pullback.condition]
-      rw [hc]
-      exact (pullback.snd U'.ι V'.ι z).2
+    constructor
+    intro u v hu hv hU hV
+    let U : S.Opens := ⟨u,hu⟩
+    let V : S.Opens := ⟨v,hv⟩
+    have hh := (h _ _ U.ι V.ι).mp
+    rw [pb] at hh
+    contrapose! hh
+    simpa [U,V] using And.intro hh (And.intro hU hV)

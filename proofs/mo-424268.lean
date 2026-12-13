@@ -1,112 +1,53 @@
 import OMAStatements.S_mo_424268
 
-namespace OMA.S_mo_424268_Proof
-
 open CategoryTheory
 
-private abbrev ZMod0 : ModuleCat.{0} ℤ := ModuleCat.of ℤ ℤ
+noncomputable section
 
-private def complexA : CochainComplex (ModuleCat.{0} ℤ) ℤ where
-  X _ := ZMod0
-  d i j := if i = 1 ∧ j = 2 then 𝟙 ZMod0 else 0
-  shape i j hij := by
-    change ¬ (i + 1 = j) at hij
-    by_cases h : i = 1 ∧ j = 2
-    · exfalso
-      apply hij
-      omega
-    · simp [h]
-  d_comp_d' i j k _ _ := by
-    by_cases hij : i = 1 ∧ j = 2
-    · have hjk : ¬ (j = 1 ∧ k = 2) := by omega
-      have _ := hjk
-      simp [hij]
-    · simp [hij]
+private abbrev Z : ModuleCat.{0} ℤ := ModuleCat.of ℤ ℤ
 
-private def complexZero : CochainComplex (ModuleCat.{0} ℤ) ℤ where
-  X _ := ZMod0
+private abbrev zeroDifferential : CochainComplex (ModuleCat.{0} ℤ) ℤ where
+  X _ := Z
   d _ _ := 0
-  shape _ _ _ := rfl
-  d_comp_d' _ _ _ _ _ := Limits.zero_comp
 
-private def mapF : complexA ⟶ complexZero where
-  f i := if i = 1 then 𝟙 ZMod0 else 0
-  comm' i j _ := by
-    by_cases hij : i = 1 ∧ j = 2
-    · simp [complexA, complexZero, hij]
-      exact Limits.comp_zero.symm
-    · simp [complexA, complexZero, hij]
+private abbrev singleDifferential : CochainComplex (ModuleCat.{0} ℤ) ℤ where
+  X _ := Z
+  d i j := if i = 0 ∧ j = 1 then 𝟙 Z else 0
+  shape i j hij := by
+    split_ifs with h
+    · obtain ⟨rfl, rfl⟩ := h
+      exact (hij (by decide)).elim
+    · rfl
+  d_comp_d' i j k _ _ := by
+    by_cases h : i = 0 ∧ j = 1 <;> simp [h]
 
-private def homAlpha : Homotopy mapF (0 : complexA ⟶ complexZero) where
-  hom i j := if i = 2 ∧ j = 1 then 𝟙 ZMod0 else 0
-  zero i j hji := by
-    change ¬ (j + 1 = i) at hji
-    dsimp [complexA, complexZero]
-    by_cases h : i = 2 ∧ j = 1
-    · exfalso
-      apply hji
-      omega
-    · simp [h]
-      rfl
-  comm i := by
-    have hprev : prevD i (fun x y => if x = 2 ∧ y = 1 then 𝟙 ZMod0 else 0 :
-        ∀ x y, complexA.X x ⟶ complexZero.X y) = 0 := by
-      simp [prevD, complexZero]
-      rfl
-    have hdnext : dNext i (fun x y => if x = 2 ∧ y = 1 then 𝟙 ZMod0 else 0 :
-        ∀ x y, complexA.X x ⟶ complexZero.X y) = if i = 1 then 𝟙 ZMod0 else 0 := by
-      have hrel : (ComplexShape.up ℤ).Rel i (i + 1) := rfl
-      rw [dNext_eq _ hrel]
-      dsimp [complexA, complexZero]
-      by_cases hi : i = 1
-      · subst hi
-        simp
-      · simp [hi]
-        rfl
-    rw [hprev, hdnext]
-    simp [mapF]
-    exact (add_zero _).symm
+private def step (i j : ℤ) : Z ⟶ Z :=
+  if j + 1 = i then 𝟙 Z else 0
 
-private def homBeta : Homotopy (0 : complexZero ⟶ complexZero) 0 where
-  hom i j := if i = 1 ∧ j = 0 then 𝟙 ZMod0 else 0
-  zero i j hji := by
-    change ¬ (j + 1 = i) at hji
-    dsimp [complexZero]
-    by_cases h : i = 1 ∧ j = 0
-    · exfalso
-      apply hji
-      omega
-    · simp [h]
-      rfl
-  comm i := by
-    have hprev : prevD i (fun x y => if x = 1 ∧ y = 0 then 𝟙 ZMod0 else 0 :
-        ∀ x y, complexZero.X x ⟶ complexZero.X y) = 0 := by
-      simp [prevD, complexZero]
-      rfl
-    have hdnext : dNext i (fun x y => if x = 1 ∧ y = 0 then 𝟙 ZMod0 else 0 :
-        ∀ x y, complexZero.X x ⟶ complexZero.X y) = 0 := by
-      have hrel : (ComplexShape.up ℤ).Rel i (i + 1) := rfl
-      rw [dNext_eq _ hrel]
-      simp [complexZero]
-      rfl
-    rw [hprev, hdnext]
-    simp
+private theorem step_zero (i j : ℤ) (h : ¬ (ComplexShape.up ℤ).Rel j i) : step i j = 0 :=
+  if_neg h
 
-end OMA.S_mo_424268_Proof
+private def alpha : Homotopy (0 : zeroDifferential ⟶ zeroDifferential) 0 where
+  hom := step
+  zero := step_zero
+  comm i := by simp [dNext, prevD, zeroDifferential]
 
-/-- Proof of `OMA.S_mo_424268.main`: refutes raw homotopy interchange using
-`complexA` (with single nonzero differential `d 1 2 = 𝟙 ℤ`), `complexZero` (with zero
-differentials), `mapF` (`f 1 = 𝟙 ℤ`, else `0`), `α : Homotopy mapF 0` supported at `(2, 1)`,
-and `β : Homotopy 0 0` supported at `(1, 0)`, whose composites differ on `hom 1 0`. -/
+private def g : zeroDifferential ⟶ singleDifferential := Homotopy.nullHomotopicMap step
+
+private def beta : Homotopy g 0 :=
+  Homotopy.nullHomotopy (C := zeroDifferential) (D := singleDifferential) step step_zero
+
+/-- The two whiskered composites differ at the component from degree 2 to degree 1. -/
 theorem OMA.solution : type_of% @OMA.S_mo_424268.main := by
-  intro h
-  have heq := h OMA.S_mo_424268_Proof.complexA OMA.S_mo_424268_Proof.complexZero
-    OMA.S_mo_424268_Proof.complexZero OMA.S_mo_424268_Proof.mapF 0 0 0
-    OMA.S_mo_424268_Proof.homAlpha OMA.S_mo_424268_Proof.homBeta
-  have h10 := congrArg (fun γ => (γ.hom 1 0) (1 : ℤ)) heq
-  dsimp [Homotopy.trans, Homotopy.compRight, Homotopy.compLeft] at h10
-  simp only [add_zero, zero_add] at h10
-  simp [OMA.S_mo_424268_Proof.mapF, OMA.S_mo_424268_Proof.homBeta,
-    OMA.S_mo_424268_Proof.ZMod0] at h10
-  change (0 : ℤ) = 1 at h10
-  exact absurd h10 (by decide)
+  intro interchange
+  have h := interchange zeroDifferential zeroDifferential singleDifferential 0 0 g 0 alpha beta
+  have component := congrArg (fun s => Homotopy.hom s 2 1) h
+  have hg : g.f 1 = 𝟙 Z := by
+    rw [g, Homotopy.nullHomotopicMap_f (ComplexShape.up_mk 0 1 (by decide))
+      (ComplexShape.up_mk 1 2 (by decide))]
+    simp [step, zeroDifferential, singleDifferential]
+  have hid : (𝟙 Z) = 0 := by
+    simpa [Homotopy.trans_hom, Homotopy.compRight_hom, Homotopy.compLeft_hom,
+      alpha, step, hg] using component
+  have hOne : (1 : ℤ) = 0 := congrArg (fun m : Z ⟶ Z => m (1 : ℤ)) hid
+  exact one_ne_zero hOne

@@ -1,79 +1,56 @@
 import OMAStatements.S_arxiv_2607_08473
 import Mathlib
 
-namespace OMA.P_arxiv_2607_08473
+open OMA.S_arxiv_2607_08473
 
-lemma e3_eq (x y z : ℂ) (hx : x ≠ 0) (hy1 : y ≠ 1) (hz : z ≠ 0) :
-    x * ((x - 1) / x) * (1 / (1 - y)) * z * ((z - 1) / z) =
-      (x - 1) * (z - 1) / (1 - y) := by
-  have hy' : (1 : ℂ) - y ≠ 0 := sub_ne_zero.mpr (Ne.symm hy1)
-  field_simp
-
-lemma e2_eq (x y z : ℂ) (hx : x ≠ 0) (hy : y ≠ 0) (hz : z ≠ 0)
-    (hx1 : x ≠ 1) (hy1 : y ≠ 1) (hz1 : z ≠ 1) :
-    (1 / (1 - x) ^ 2) * ((x - 1) / x) * (1 / (1 - y)) *
-      ((y - 1) ^ 2 / y ^ 2) * (1 / (1 - z) ^ 2) * ((z - 1) / z) =
-      (1 - y) / ((1 - x) * (1 - z) * (x * y ^ 2 * z)) := by
-  have hx' : (1 : ℂ) - x ≠ 0 := sub_ne_zero.mpr (Ne.symm hx1)
-  have hy' : (1 : ℂ) - y ≠ 0 := sub_ne_zero.mpr (Ne.symm hy1)
-  have hz' : (1 : ℂ) - z ≠ 0 := sub_ne_zero.mpr (Ne.symm hz1)
-  have hx'' : x - 1 ≠ 0 := sub_ne_zero.mpr hx1
-  have hy'' : y - 1 ≠ 0 := sub_ne_zero.mpr hy1
-  have hz'' : z - 1 ≠ 0 := sub_ne_zero.mpr hz1
-  field_simp
-  ring
-
-theorem solution_main : type_of% @OMA.S_arxiv_2607_08473.main := by
+theorem OMA.solution : type_of% @OMA.S_arxiv_2607_08473.main := by
   intro x y z hx hy hz hx1 hy1 hz1
-  have hx' : (1 : ℂ) - x ≠ 0 := sub_ne_zero.mpr (Ne.symm hx1)
-  have hy' : (1 : ℂ) - y ≠ 0 := sub_ne_zero.mpr (Ne.symm hy1)
-  have hz' : (1 : ℂ) - z ≠ 0 := sub_ne_zero.mpr (Ne.symm hz1)
-  refine ⟨?_, ?_⟩
-  · unfold OMA.S_arxiv_2607_08473.m007EdgeEquations
-    rw [e3_eq x y z hx hy1 hz, e2_eq x y z hx hy hz hx1 hy1 hz1]
-    constructor
-    · rintro ⟨h1, _, h3⟩
-      refine ⟨h1, ?_⟩
-      rw [div_eq_one_iff_eq hy'] at h3
-      linear_combination h3
-    · rintro ⟨h1, h2⟩
-      have h3 : (x - 1) * (z - 1) = 1 - y := by linear_combination h2
-      refine ⟨h1, ?_, ?_⟩
-      · rw [h1, mul_one, div_eq_one_iff_eq (mul_ne_zero hx' hz')]
-        linear_combination -h2
-      · rw [div_eq_one_iff_eq hy']
-        exact h3
-  · intro h1 h2 a b ha hb hc
-    have hb' : b = -(2 * x * z) * a := by linear_combination hb
-    subst hb'
-    have ha0 : a = 0 := by
-      by_contra hne
-      have q1 : y * z = 2 * x * z * (z - 1) := by
-        apply mul_left_cancel₀ hne
-        linear_combination ha
-      have q2 : x * y = 2 * x * z * (x - 1) := by
-        apply mul_left_cancel₀ hne
-        linear_combination hc
-      have r1 : y = 2 * x * (z - 1) := by
-        apply mul_right_cancel₀ hz
-        linear_combination q1
-      have r2 : y = 2 * z * (x - 1) := by
-        apply mul_left_cancel₀ hx
-        linear_combination q2
-      have hxz : x = z := by linear_combination (r1 - r2) / 2
-      subst hxz
-      have h4 : x * (3 * x - 4) = 0 := by linear_combination h2 - r1
-      rcases mul_eq_zero.mp h4 with h | h
-      · exact hx h
-      · have hx43 : x = 4 / 3 := by linear_combination h / 3
-        subst hx43
-        have hy89 : y = 8 / 9 := by rw [r1]; norm_num
-        subst hy89
-        norm_num at h1
-    subst ha0
-    simp
-
-end OMA.P_arxiv_2607_08473
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_2607_08473.main :=
-  OMA.P_arxiv_2607_08473.solution_main
+  have h1x : 1 - x ≠ 0 := sub_ne_zero.mpr (Ne.symm hx1)
+  have h1y : 1 - y ≠ 0 := sub_ne_zero.mpr (Ne.symm hy1)
+  have h1z : 1 - z ≠ 0 := sub_ne_zero.mpr (Ne.symm hz1)
+  have r3 : x * ((x - 1) / x) * (1 / (1 - y)) * z * ((z - 1) / z) = (x - 1) * (z - 1) / (1 - y) := by
+    field_simp
+  have r2 : (1 / (1 - x) ^ 2) * ((x - 1) / x) * (1 / (1 - y)) *
+      ((y - 1) ^ 2 / y ^ 2) * (1 / (1 - z) ^ 2) * ((z - 1) / z) =
+      (1 - y) / (x * z * y ^ 2 * (1 - x) * (1 - z)) := by
+    field_simp; ring
+  have hden : x * z * y ^ 2 * (1 - x) * (1 - z) ≠ 0 := by
+    apply mul_ne_zero; apply mul_ne_zero; apply mul_ne_zero; apply mul_ne_zero
+    all_goals first | assumption | exact pow_ne_zero _ hy
+  constructor
+  · constructor
+    · rintro ⟨e1, _, e3⟩
+      rw [r3, div_eq_one_iff_eq h1y] at e3
+      exact ⟨e1, by linear_combination e3⟩
+    · rintro ⟨e1, e4⟩
+      refine ⟨e1, ?_, ?_⟩
+      · rw [r2, div_eq_one_iff_eq hden]
+        linear_combination (-(1 - x) * (1 - z)) * e1 - e4
+      · rw [r3, div_eq_one_iff_eq h1y]
+        linear_combination e4
+  · intro e1 e4 a b l1 l2 l3
+    have hb : b = -(a * (2 * x * z)) := by linear_combination l2
+    suffices ha : a = 0 by
+      refine ⟨ha, ?_⟩; rw [hb, ha]; simp
+    by_contra ha
+    have q1 : (a * z) * (y - 2 * x * (z - 1)) = 0 := by linear_combination l1 - (z - 1) * l2
+    have q2 : (a * x) * (y - 2 * z * (x - 1)) = 0 := by linear_combination l3 - (x - 1) * l2
+    have y1 : y = 2 * x * (z - 1) := by
+      rcases mul_eq_zero.mp q1 with h | h
+      · exact absurd h (mul_ne_zero ha hz)
+      · linear_combination h
+    have y2 : y = 2 * z * (x - 1) := by
+      rcases mul_eq_zero.mp q2 with h | h
+      · exact absurd h (mul_ne_zero ha hx)
+      · linear_combination h
+    have xz : z = x := by linear_combination (y2 - y1) / 2
+    subst xz
+    have q3 : z * (3 * z - 4) = 0 := by linear_combination e4 - y1
+    have z43 : z = 4 / 3 := by
+      rcases mul_eq_zero.mp q3 with h | h
+      · exact absurd h hz
+      · linear_combination h / 3
+    subst z43
+    have : y = 8 / 9 := by rw [y1]; norm_num
+    subst this
+    norm_num at e1

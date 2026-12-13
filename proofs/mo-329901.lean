@@ -1,149 +1,125 @@
 import OMAStatements.S_mo_329901
 import Mathlib
 
+namespace OMA.S_mo_329901.Aux
+
 open Matrix CongruenceSubgroup ModularGroup
 open scoped MatrixGroups
 
-theorem OMA.stab_329901 {G : Type*} [Fintype G] [DecidableEq G] (f : Finset G → Finset G)
-    (R : ℕ → Finset G) (hR : ∀ k, R (k + 1) = f (R k)) (hmono : ∀ X, X ⊆ f X) :
-    ∀ n, Fintype.card G ≤ n → f (R n) = R n := by
-  intro n hn
-  by_contra hne
-  have hall : ∀ j ≤ n, f (R j) ≠ R j := by
-    intro j hj hfix
-    have : ∀ i, R (j + i) = R j := by
-      intro i
-      induction i with
-      | zero => rfl
-      | succ i ih => rw [← add_assoc, hR, ih, hfix]
-    apply hne
-    obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le hj
-    rw [this i, hfix]
-  have hcard : ∀ k ≤ n + 1, k ≤ (R k).card := by
-    intro k
-    induction k with
-    | zero => intro _; exact Nat.zero_le _
-    | succ k ih =>
-      intro hk
-      have h1 := ih (by omega)
-      have hss : R k ⊂ R (k + 1) := by
-        rw [hR]
-        exact Finset.ssubset_iff_subset_ne.mpr ⟨hmono _, fun h => hall k (by omega) h.symm⟩
-      have := Finset.card_lt_card hss
-      omega
-  have h1 := hcard (n + 1) le_rfl
-  have h2 := Finset.card_le_univ (R (n + 1))
+def A (M k : ℕ) : Set (SL(2, ZMod M)) := {x | ∃ w ∈ candidates k, reduce M w = x}
+
+lemma A_succ_sub (M k : ℕ) : A M k ⊆ A M (k + 1) := by
+  rintro x ⟨w, hw, rfl⟩
+  exact ⟨w, by simp [candidates, hw], rfl⟩
+
+lemma A_S (M k : ℕ) {x : SL(2, ZMod M)} (hx : x ∈ A M k) : reduce M S * x ∈ A M (k + 1) := by
+  obtain ⟨w, hw, rfl⟩ := hx
+  exact ⟨S * w, by simp [candidates, hw], by simp⟩
+
+lemma A_T (M k : ℕ) {x : SL(2, ZMod M)} (hx : x ∈ A M k) : reduce M T * x ∈ A M (k + 1) := by
+  obtain ⟨w, hw, rfl⟩ := hx
+  exact ⟨T * w, by simp [candidates, hw], by simp⟩
+
+lemma A_mono (M : ℕ) {k n : ℕ} (h : k ≤ n) : A M k ⊆ A M n := by
+  induction h with
+  | refl => exact subset_rfl
+  | step _ ih => exact ih.trans (A_succ_sub M _)
+
+lemma one_mem_A (M k : ℕ) : (1 : SL(2, ZMod M)) ∈ A M k :=
+  A_mono M (Nat.zero_le k) ⟨1, by simp [candidates], by simp⟩
+
+lemma card_SL_le (M : ℕ) [NeZero M] : Nat.card (SL(2, ZMod M)) ≤ M ^ 4 := by
+  have h1 : Nat.card (SL(2, ZMod M)) ≤ Nat.card (Matrix (Fin 2) (Fin 2) (ZMod M)) :=
+    Nat.card_le_card_of_injective Subtype.val Subtype.val_injective
+  have h2 : Nat.card (Matrix (Fin 2) (Fin 2) (ZMod M)) = M ^ 4 := by
+    change Nat.card (Fin 2 → Fin 2 → ZMod M) = M ^ 4
+    rw [Nat.card_fun, Nat.card_fun, Nat.card_zmod, Nat.card_fin, ← pow_mul]
   omega
 
-theorem OMA.gle_329901 (N M : ℕ) (h : N ∣ M) (g : SL(2, ℤ)) (hg : g ∈ Gamma M) :
-    g ∈ Gamma N := by
-  have z0 : ∀ z : ℤ, (z : ZMod M) = 0 → (z : ZMod N) = 0 := by
-    intro z hz
-    rw [ZMod.intCast_zmod_eq_zero_iff_dvd] at hz ⊢
-    exact dvd_trans (Int.natCast_dvd_natCast.mpr h) hz
-  have z1 : ∀ z : ℤ, (z : ZMod M) = 1 → (z : ZMod N) = 1 := by
-    intro z hz
-    have : ((z - 1 : ℤ) : ZMod M) = 0 := by push_cast; rw [hz]; ring
-    have := z0 _ this
-    push_cast at this
-    exact sub_eq_zero.mp this
-  rw [Gamma_mem] at hg ⊢
-  exact ⟨z1 _ hg.1, z0 _ hg.2.1, z0 _ hg.2.2.1, z1 _ hg.2.2.2⟩
+lemma exists_stable (M : ℕ) [NeZero M] : ∃ k < M ^ 4, A M (k + 1) = A M k := by
+  have key : ∀ n, (∃ k < n, A M (k + 1) = A M k) ∨ n + 1 ≤ (A M n).ncard := by
+    intro n
+    induction n with
+    | zero =>
+      right
+      have : 0 < (A M 0).ncard := (Set.ncard_pos).2 ⟨1, one_mem_A M 0⟩
+      omega
+    | succ n ih =>
+      rcases ih with ⟨k, hk, h⟩ | h
+      · exact Or.inl ⟨k, by omega, h⟩
+      · by_cases he : A M (n + 1) = A M n
+        · exact Or.inl ⟨n, by omega, he⟩
+        · right
+          have hss : A M n ⊂ A M (n + 1) :=
+            ssubset_of_subset_of_ne (A_succ_sub M n) (fun h' => he h'.symm)
+          have := Set.ncard_lt_ncard hss
+          omega
+  rcases key (M ^ 4) with h | h
+  · exact h
+  · have := (Set.ncard_le_card (A M (M ^ 4))).trans (card_SL_le M)
+    omega
 
-theorem OMA.one_mem_329901 : ∀ k, (1 : SL(2, ℤ)) ∈ OMA.S_mo_329901.candidates k := by
-  intro k
-  induction k with
-  | zero => simp [OMA.S_mo_329901.candidates]
-  | succ k ih =>
-    simp only [OMA.S_mo_329901.candidates]
-    exact List.mem_append_left _ (List.mem_append_left _ ih)
+lemma closed_all (M : ℕ) [NeZero M] (B : Set (SL(2, ZMod M)))
+    (hS : ∀ x ∈ B, reduce M S * x ∈ B) (hT : ∀ x ∈ B, reduce M T * x ∈ B) (g : SL(2, ℤ)) :
+    ∀ x ∈ B, reduce M g * x ∈ B := by
+  have hg : g ∈ Subgroup.closure {S, T} := by
+    rw [SpecialLinearGroup.SL2Z_generators]; trivial
+  induction hg using Subgroup.closure_induction with
+  | mem x hx =>
+    rcases hx with rfl | rfl
+    · exact hS
+    · exact hT
+  | one => simp
+  | mul x y _ _ ihx ihy =>
+    intro a ha
+    rw [map_mul, mul_assoc]
+    exact ihx _ (ihy _ ha)
+  | inv x _ ih =>
+    intro a ha
+    have hm : Set.MapsTo (fun b => reduce M x * b) B B := ih
+    have hi : Set.InjOn (fun b => reduce M x * b) B := fun b _ c _ h => mul_left_cancel h
+    have hb := ((Set.toFinite B).injOn_iff_bijOn_of_mapsTo hm).1 hi
+    obtain ⟨b, hb', hba⟩ := hb.surjOn ha
+    have : (reduce M x⁻¹) * a = b := by
+      rw [map_inv, ← hba]
+      simp
+    rw [this]
+    exact hb'
 
-theorem OMA.reach_329901 (M : ℕ) (hM : 0 < M) (g : SL(2, ℤ)) :
-    ∃ w ∈ OMA.S_mo_329901.candidates (M ^ 4),
-      OMA.S_mo_329901.reduce M w = OMA.S_mo_329901.reduce M g := by
-  haveI : NeZero M := ⟨hM.ne'⟩
-  classical
-  set red := OMA.S_mo_329901.reduce M with hred
-  let R : ℕ → Finset (SL(2, ZMod M)) := fun k =>
-    ((OMA.S_mo_329901.candidates k).map red).toFinset
-  let f : Finset (SL(2, ZMod M)) → Finset (SL(2, ZMod M)) := fun X =>
-    X ∪ X.image (red S * ·) ∪ X.image (red T * ·)
-  have hR : ∀ k, R (k + 1) = f (R k) := by
-    intro k
-    ext y
-    simp only [R, f, OMA.S_mo_329901.candidates, List.map_append, List.map_map,
-      List.toFinset_append, Finset.mem_union, Finset.mem_image, List.mem_toFinset,
-      List.mem_map, Function.comp_apply, map_mul]
-    constructor
-    · rintro ((h | ⟨a, ha, rfl⟩) | ⟨a, ha, rfl⟩)
-      · exact Or.inl (Or.inl h)
-      · exact Or.inl (Or.inr ⟨red a, ⟨a, ha, rfl⟩, rfl⟩)
-      · exact Or.inr ⟨red a, ⟨a, ha, rfl⟩, rfl⟩
-    · rintro ((h | ⟨_, ⟨a, ha, rfl⟩, rfl⟩) | ⟨_, ⟨a, ha, rfl⟩, rfl⟩)
-      · exact Or.inl (Or.inl h)
-      · exact Or.inl (Or.inr ⟨a, ha, rfl⟩)
-      · exact Or.inr ⟨a, ha, rfl⟩
-  have hmono : ∀ X, X ⊆ f X := fun X => by
-    intro x hx; simp only [f, Finset.mem_union]; exact Or.inl (Or.inl hx)
-  have hcardG : Fintype.card (SL(2, ZMod M)) ≤ M ^ 4 := by
-    have h1 := Fintype.card_le_of_injective
-      (fun g : SL(2, ZMod M) => (g : Matrix (Fin 2) (Fin 2) (ZMod M))) Subtype.coe_injective
-    refine h1.trans (le_of_eq ?_)
-    show Fintype.card (Fin 2 → Fin 2 → ZMod M) = M ^ 4
-    simp [Fintype.card_fun, ZMod.card, ← pow_mul]
-  have hfix := OMA.stab_329901 f R hR hmono (M ^ 4) hcardG
-  set X := R (M ^ 4) with hX
-  have hS : ∀ x ∈ X, red S * x ∈ X := by
-    intro x hx; rw [← hfix]; simp only [f, Finset.mem_union, Finset.mem_image]
-    exact Or.inl (Or.inr ⟨x, hx, rfl⟩)
-  have hT : ∀ x ∈ X, red T * x ∈ X := by
-    intro x hx; rw [← hfix]; simp only [f, Finset.mem_union, Finset.mem_image]
-    exact Or.inr ⟨x, hx, rfl⟩
-  have hall : ∀ h : SL(2, ℤ), ∀ x ∈ X, red h * x ∈ X := by
-    intro h
-    have hh : h ∈ Subgroup.closure {S, T} := by
-      rw [SpecialLinearGroup.SL2Z_generators]; exact Subgroup.mem_top h
-    induction hh using Subgroup.closure_induction with
-    | mem y hy =>
-      rcases hy with rfl | rfl
-      · exact hS
-      · exact hT
-    | one => intro x hx; simpa using hx
-    | mul a b _ _ ha hb =>
-      intro x hx; rw [map_mul, mul_assoc]; exact ha _ (hb x hx)
-    | inv a _ ha =>
-      intro x hx
-      have himg : X.image (red a * ·) = X := by
-        apply Finset.eq_of_subset_of_card_le
-        · intro y hy
-          obtain ⟨z, hz, rfl⟩ := Finset.mem_image.mp hy
-          exact ha z hz
-        · rw [Finset.card_image_of_injective _ (mul_right_injective _)]
-      rw [← himg] at hx
-      obtain ⟨z, hz, rfl⟩ := Finset.mem_image.mp hx
-      rw [map_inv, inv_mul_cancel_left]
-      exact hz
-  have h1 : (1 : SL(2, ZMod M)) ∈ X := by
-    simp only [X, R, List.mem_toFinset, List.mem_map]
-    exact ⟨1, OMA.one_mem_329901 _, map_one _⟩
-  have := hall g 1 h1
-  rw [mul_one] at this
-  simp only [X, R, List.mem_toFinset, List.mem_map] at this
-  exact this
+end OMA.S_mo_329901.Aux
 
+open OMA.S_mo_329901 OMA.S_mo_329901.Aux Matrix CongruenceSubgroup ModularGroup in
+open scoped MatrixGroups in
 theorem OMA.solution : type_of% @OMA.S_mo_329901.main := by
   intro N M hM hNM
-  have hker : ∀ g w : SL(2, ℤ), OMA.S_mo_329901.reduce M g = OMA.S_mo_329901.reduce M w ↔
-      g⁻¹ * w ∈ Gamma M := by
+  have : NeZero M := ⟨hM.ne'⟩
+  have h2 : ∀ g w : ZGroup, reduce M g = reduce M w ↔ g⁻¹ * w ∈ Gamma M := by
     intro g w
     rw [Gamma_mem']
-    change _ ↔ OMA.S_mo_329901.reduce M (g⁻¹ * w) = 1
+    change _ ↔ reduce M (g⁻¹ * w) = 1
     rw [map_mul, map_inv, inv_mul_eq_one]
-  refine ⟨fun g hg => ?_, hker⟩
-  obtain ⟨w, hw, hred⟩ := OMA.reach_329901 M hM g
-  have h2 : g⁻¹ * w ∈ Gamma M := (hker g w).mp hred.symm
-  refine ⟨w, hw, ?_, h2⟩
-  have h3 := OMA.gle_329901 N M hNM _ h2
-  have : w = g * (g⁻¹ * w) := by group
+  refine ⟨?_, h2⟩
+  intro g hg
+  obtain ⟨k, hk, hstab⟩ := exists_stable M
+  have hmem := closed_all M (A M k)
+    (fun x hx => hstab ▸ A_S M k hx) (fun x hx => hstab ▸ A_T M k hx) g 1 (one_mem_A M k)
+  rw [mul_one] at hmem
+  obtain ⟨w, hw, hwg⟩ := A_mono M hk.le hmem
+  have hgw : g⁻¹ * w ∈ Gamma M := (h2 g w).1 hwg.symm
+  refine ⟨w, hw, ?_, hgw⟩
+  have hle : Gamma M ≤ Gamma N := by
+    intro γ hγ
+    rw [Gamma_mem] at hγ ⊢
+    obtain ⟨k, rfl⟩ := hNM
+    have cast : ∀ z : ℤ, ∀ c : ℤ, ((z : ZMod (N * k)) = c) → ((z : ZMod N) = c) := by
+      intro z c h
+      rw [ZMod.intCast_eq_intCast_iff_dvd_sub] at h ⊢
+      exact dvd_trans (by push_cast; exact Dvd.intro _ rfl) h
+    refine ⟨?_, ?_, ?_, ?_⟩
+    · have := cast _ 1 (by simpa using hγ.1); simpa using this
+    · have := cast _ 0 (by simpa using hγ.2.1); simpa using this
+    · have := cast _ 0 (by simpa using hγ.2.2.1); simpa using this
+    · have := cast _ 1 (by simpa using hγ.2.2.2); simpa using this
+  have : w = g * (g⁻¹ * w) := by simp
   rw [this]
-  exact (Gamma N).mul_mem hg h3
+  exact (Gamma N).mul_mem hg (hle hgw)

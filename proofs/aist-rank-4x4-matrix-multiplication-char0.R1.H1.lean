@@ -1,47 +1,34 @@
 import OMAReductions.R_aist_rank_4x4_matrix_multiplication_char0_R1
 import Mathlib
 
-namespace OMA.R_aist_rank_4x4_matrix_multiplication_char0_R1
+-- Entrywise matrix product as the double sum against the matrix-multiplication tensor.
 
-theorem matrix_multiplication_structure_tensor : H1 := by
-  intro n A B i k
+namespace OMA.P_MM4R1H1
+
+
+theorem mm_sum {R : Type*} [CommSemiring R] {n : ℕ} (A B : Matrix (Fin n) (Fin n) R)
+    (i k : Fin n) :
+    (A * B) i k = ∑ p : Fin n × Fin n, ∑ q : Fin n × Fin n,
+      (if p.2 = q.1 ∧ q.2 = k ∧ i = p.1 then (1 : R) else 0) * (A p.1 p.2 * B q.1 q.2) := by
   rw [Matrix.mul_apply]
-  symm
-  rw [Fintype.sum_prod_type]
-  calc
-    (∑ a : Fin n, ∑ b : Fin n, ∑ q : Fin n × Fin n,
-        (if b = q.1 ∧ q.2 = k ∧ i = a then (1 : ℚ) else 0) * (A a b * B q.1 q.2))
-        = ∑ a : Fin n, ∑ b : Fin n,
-            (if i = a then A a b * B b k else 0) := by
-          refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => ?_
-          by_cases hia : i = a
-          · subst a
-            rw [Finset.sum_eq_single (b, k)]
-            · simp
-            · intro q _ hq
-              have hnot : ¬ (b = q.1 ∧ q.2 = k ∧ i = i) := by
-                rintro ⟨h1, h2, -⟩
-                exact hq (Prod.ext h1.symm h2)
-              rw [if_neg hnot, zero_mul]
-            · simp
-          · rw [if_neg hia]
-            apply Finset.sum_eq_zero
-            intro q _
-            have hnot : ¬ (b = q.1 ∧ q.2 = k ∧ i = a) := by
-              rintro ⟨-, -, hia'⟩
-              exact hia hia'
-            rw [if_neg hnot, zero_mul]
-    _ = ∑ j : Fin n, A i j * B j k := by
-          rw [Finset.sum_eq_single i]
-          · simp
-          · intro a _ ha
-            apply Finset.sum_eq_zero
-            intro b _
-            have hia : i ≠ a := fun h => ha h.symm
-            simp [hia]
-          · simp
+  have hq : ∀ p : Fin n × Fin n, ∑ q : Fin n × Fin n,
+      (if p.2 = q.1 ∧ q.2 = k ∧ i = p.1 then (1 : R) else 0) * (A p.1 p.2 * B q.1 q.2) =
+      if i = p.1 then A p.1 p.2 * B p.2 k else 0 := by
+    intro p
+    rw [Finset.sum_eq_single (p.2, k)]
+    · by_cases h : i = p.1 <;> simp [h]
+    · intro q _ hq
+      have hn : ¬ (p.2 = q.1 ∧ q.2 = k ∧ i = p.1) := by
+        rintro ⟨h1, h2, -⟩
+        exact hq (Prod.ext h1.symm h2)
+      simp [hn]
+    · intro h
+      exact absurd (Finset.mem_univ _) h
+  rw [Finset.sum_congr rfl fun p _ => hq p, Fintype.sum_prod_type, Finset.sum_comm]
+  simp only [Finset.sum_ite_eq, Finset.mem_univ, if_true]
 
-end OMA.R_aist_rank_4x4_matrix_multiplication_char0_R1
+theorem h1q : OMA.R_aist_rank_4x4_matrix_multiplication_char0_R1.H1 := fun _ A B i k => mm_sum A B i k
 
-theorem OMA.solution : OMA.R_aist_rank_4x4_matrix_multiplication_char0_R1.H1 :=
-  OMA.R_aist_rank_4x4_matrix_multiplication_char0_R1.matrix_multiplication_structure_tensor
+end OMA.P_MM4R1H1
+
+theorem OMA.solution : OMA.R_aist_rank_4x4_matrix_multiplication_char0_R1.H1 := OMA.P_MM4R1H1.h1q

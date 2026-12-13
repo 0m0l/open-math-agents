@@ -165,13 +165,9 @@ theorem recurrence (n : ℕ) (hn : 6 < n) :
       closedQ (m + 4) (by omega), closedQ (m + 3) (by omega), closedQ (m + 2) (by omega),
       closedQ (m + 1) (by omega)]
     have := rec_closed (m + 1)
-    simp only [show m + 1 + 6 = m + 7 by omega, show m + 1 + 5 = m + 6 by omega,
-      show m + 1 + 4 = m + 5 by omega, show m + 1 + 3 = m + 4 by omega,
-      show m + 1 + 2 = m + 3 by omega, show m + 1 + 1 = m + 2 by omega] at this
+    simp only [Nat.add_assoc, Nat.reduceAdd] at this
     linarith
-  rw [show m + 7 - 1 = m + 6 by omega, show m + 7 - 2 = m + 5 by omega,
-    show m + 7 - 3 = m + 4 by omega, show m + 7 - 4 = m + 3 by omega,
-    show m + 7 - 5 = m + 2 by omega, show m + 7 - 6 = m + 1 by omega]
+  simp (disch := omega) only [Nat.add_sub_assoc, Nat.reduceSub]
   exact_mod_cast hq
 
 lemma values : a 1 = 2 ∧ a 2 = 6 ∧ a 3 = 13 ∧ a 4 = 28 ∧ a 5 = 56 ∧ a 6 = 108 := by
@@ -201,16 +197,8 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else (a n : ℤ)) 
   · interval_cases n <;> simp [v1, v2, v3, v4, v5, v6]
   · obtain ⟨m, rfl⟩ : ∃ m, n = m + 7 := ⟨n - 7, by omega⟩
     have h := recurrence (m + 7) (by omega)
-    simp only [show m + 7 - 1 = m + 6 by omega, show m + 7 - 2 = m + 5 by omega,
-      show m + 7 - 3 = m + 4 by omega, show m + 7 - 4 = m + 3 by omega,
-      show m + 7 - 5 = m + 2 by omega, show m + 7 - 6 = m + 1 by omega] at h ⊢
-    simp only [show ¬ m + 7 = 0 by omega, show ¬ m + 6 = 0 by omega, show ¬ m + 5 = 0 by omega,
-      show ¬ m + 4 = 0 by omega, show ¬ m + 3 = 0 by omega, show ¬ m + 2 = 0 by omega,
-      show ¬ m + 1 = 0 by omega, show 6 ≤ m + 7 by omega, show 5 ≤ m + 7 by omega,
-      show 4 ≤ m + 7 by omega, show 3 ≤ m + 7 by omega, show 2 ≤ m + 7 by omega,
-      show 1 ≤ m + 7 by omega, show ¬ m + 7 = 5 by omega, show ¬ m + 7 = 4 by omega,
-      show ¬ m + 7 = 3 by omega, show ¬ m + 7 = 2 by omega, show ¬ m + 7 = 1 by omega,
-      if_true, if_false]
+    simp (disch := omega) only [Nat.add_sub_assoc, Nat.reduceSub] at h ⊢
+    simp (disch := omega) only [if_pos, if_neg]
     rw [h]
     ring
 

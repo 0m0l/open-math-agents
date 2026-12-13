@@ -68,14 +68,14 @@ open scoped Classical
 namespace BombieriVinogradov.WeightedBombieriVinogradov
 
 
-noncomputable def nonprincipalPrimitiveMaximalSum (X : Real) (q : Nat) : Real :=
+noncomputable def q0 (X : Real) (q : Nat) : Real :=
   Finset.sum ((LargeSieve.primitiveCharacters q).erase 1)
     (fun chi => VaughanMeanValue.maximalPsiNorm X chi)
 
 
 noncomputable def primitiveConductorMean (X : Real) (Q : Nat) : Real :=
   Finset.sum (Finset.Icc 1 Q)
-    (fun d => nonprincipalPrimitiveMaximalSum X d / (d.totient : Real))
+    (fun d => q0 X d / (d.totient : Real))
 
 end BombieriVinogradov.WeightedBombieriVinogradov
 end
@@ -132,9 +132,9 @@ section
 namespace BombieriVinogradov.WeightedBombieriVinogradov
 
 
-theorem nonprincipalPrimitiveMaximalSum_nonneg (X : Real) (q : Nat) :
-    0 <= nonprincipalPrimitiveMaximalSum X q := by
-  unfold nonprincipalPrimitiveMaximalSum
+theorem q18 (X : Real) (q : Nat) :
+    0 <= q0 X q := by
+  unfold q0
   exact Finset.sum_nonneg (fun chi _ => VaughanMeanValue.maximalPsiNorm_nonneg X chi)
 
 
@@ -144,7 +144,7 @@ end
 section
 namespace BombieriVinogradov
 
-theorem divisorSigma_pair_inj (Q : Nat) :
+theorem q29 (Q : Nat) :
     Set.InjOn (fun p : Sigma (fun _ : Nat => Nat) => Prod.mk p.2 (p.1 / p.2))
       (Finset.sigma (Finset.Icc 1 Q) Nat.divisors : Set (Sigma (fun _ : Nat => Nat))) := by
   intro p hp q hq h
@@ -159,7 +159,7 @@ theorem divisorSigma_pair_inj (Q : Nat) :
       _ = q.1 := Nat.mul_div_cancel' hqDvd
   exact Sigma.ext hLevel (heq_of_eq hDivisor)
 
-theorem divisorSigma_pair_mem_product {Q : Nat} (p : Sigma (fun _ : Nat => Nat))
+theorem q11 {Q : Nat} (p : Sigma (fun _ : Nat => Nat))
     (hp : (Finset.sigma (Finset.Icc 1 Q) Nat.divisors :
       Set (Sigma (fun _ : Nat => Nat))) p) :
     ((Finset.Icc 1 Q).product (Finset.Icc 1 Q) : Set (Prod Nat Nat))
@@ -183,7 +183,7 @@ end
 section
 namespace BombieriVinogradov
 
-theorem sum_divisors_le_sum_product (Q : Nat) (h g : Nat -> Nat -> Real)
+theorem q31 (Q : Nat) (h g : Nat -> Nat -> Real)
     (hBound : forall n d : Nat, (Finset.Icc 1 Q : Set Nat) n ->
       (n.divisors : Set Nat) d -> h n d <= g d (n / d))
     (hNonneg : forall a b : Nat, (Finset.Icc 1 Q : Set Nat) a ->
@@ -203,11 +203,11 @@ theorem sum_divisors_le_sum_product (Q : Nat) (h g : Nat -> Nat -> Real)
     _ = Finset.sum ((Finset.sigma (Finset.Icc 1 Q) Nat.divisors).image
         (fun p : Sigma (fun _ : Nat => Nat) => Prod.mk p.2 (p.1 / p.2)))
         (fun z => g z.1 z.2) :=
-      (Finset.sum_image (f := fun z : Prod Nat Nat => g z.1 z.2) (divisorSigma_pair_inj Q)).symm
+      (Finset.sum_image (f := fun z : Prod Nat Nat => g z.1 z.2) (q29 Q)).symm
     _ <= Finset.sum ((Finset.Icc 1 Q).product (Finset.Icc 1 Q))
         (fun z => g z.1 z.2) :=
       Finset.sum_le_sum_of_subset_of_nonneg
-        (Finset.image_subset_iff.mpr (fun p hp => divisorSigma_pair_mem_product p hp))
+        (Finset.image_subset_iff.mpr (fun p hp => q11 p hp))
         (fun z hz _ => hNonneg z.1 z.2 (Finset.mem_product.mp hz).1
           (Finset.mem_product.mp hz).2)
     _ = Finset.sum (Finset.Icc 1 Q) (fun a => Finset.sum (Finset.Icc 1 Q) (g a)) :=
@@ -219,7 +219,7 @@ end
 section
 namespace BombieriVinogradov
 
-theorem one_div_nat_eq_divisor_reciprocal_product {n d : Nat} (hd : Dvd.dvd d n) :
+theorem q12 {n d : Nat} (hd : Dvd.dvd d n) :
     1 / (n : Real) = 1 / (d : Real) * (1 / ((n / d : Nat) : Real)) := by
   rw [one_div_mul_one_div, <- Nat.cast_mul, Nat.mul_div_cancel' hd]
 
@@ -229,7 +229,7 @@ end
 section
 namespace BombieriVinogradov
 
-theorem sum_divisor_card_div_le_sum_one_div_sq (Q : Nat) :
+theorem q17 (Q : Nat) :
     Finset.sum (Finset.Icc 1 Q) (fun n : Nat => (n.divisors.card : Real) / (n : Real)) <=
       (Finset.sum (Finset.Icc 1 Q) (fun n : Nat => 1 / (n : Real))) ^ 2 := by
   have hExpand :
@@ -252,7 +252,7 @@ theorem sum_divisor_card_div_le_sum_one_div_sq (Q : Nat) :
     intro z hz
     have hData := Finset.mem_image.mp hz
     rw [<- hData.choose_spec.2]
-    exact divisorSigma_pair_mem_product hData.choose hData.choose_spec.1
+    exact q11 hData.choose hData.choose_spec.1
   calc
     Finset.sum (Finset.Icc 1 Q) (fun n : Nat => (n.divisors.card : Real) / (n : Real)) =
         Finset.sum (Finset.sigma (Finset.Icc 1 Q) Nat.divisors)
@@ -260,10 +260,10 @@ theorem sum_divisor_card_div_le_sum_one_div_sq (Q : Nat) :
     _ = Finset.sum ((Finset.sigma (Finset.Icc 1 Q) Nat.divisors).image
           (fun p : Sigma (fun _ : Nat => Nat) => Prod.mk p.2 (p.1 / p.2)))
         (fun z => 1 / (z.1 : Real) * (1 / (z.2 : Real))) := by
-      rw [Finset.sum_image (divisorSigma_pair_inj Q)]
+      rw [Finset.sum_image (q29 Q)]
       apply Finset.sum_congr rfl
       intro p hp
-      exact one_div_nat_eq_divisor_reciprocal_product
+      exact q12
         (Nat.dvd_of_mem_divisors (Finset.mem_sigma.mp hp).2)
     _ <= Finset.sum ((Finset.Icc 1 Q).product (Finset.Icc 1 Q))
         (fun z => 1 / (z.1 : Real) * (1 / (z.2 : Real))) :=
@@ -299,7 +299,7 @@ end
 section
 namespace BombieriVinogradov
 
-theorem le_totient_mul_card_divisors {n : Nat} (hn : 0 < n) :
+theorem q30 {n : Nat} (hn : 0 < n) :
     n <= n.totient * n.divisors.card := by
   calc
     n = Finset.sum n.divisors Nat.totient := (Nat.sum_totient n).symm
@@ -315,13 +315,13 @@ end
 section
 namespace BombieriVinogradov
 
-theorem one_div_totient_le_divisor_card_div {n : Nat} (hn : 0 < n) :
+theorem q22 {n : Nat} (hn : 0 < n) :
     1 / (n.totient : Real) <= (n.divisors.card : Real) / (n : Real) := by
   have hnReal : (0 : Real) < (n : Real) := Nat.cast_pos.mpr hn
   have hPhi : (0 : Real) < (n.totient : Real) :=
     Nat.cast_pos.mpr (Nat.totient_pos.mpr hn)
   have hCast : (n : Real) <= ((n.totient * n.divisors.card : Nat) : Real) :=
-    Nat.cast_le.mpr (le_totient_mul_card_divisors hn)
+    Nat.cast_le.mpr (q30 hn)
   rw [Nat.cast_mul] at hCast
   have hFirst := div_le_div_of_nonneg_right hCast hPhi.le
   have hCancel :
@@ -340,18 +340,18 @@ end
 section
 namespace BombieriVinogradov
 
-theorem sum_one_div_totient_le_sum_one_div_sq (Q : Nat) :
+theorem q19 (Q : Nat) :
     Finset.sum (Finset.Icc 1 Q) (fun n : Nat => 1 / (n.totient : Real)) <=
       (Finset.sum (Finset.Icc 1 Q) (fun n : Nat => 1 / (n : Real))) ^ 2 := by
   calc
     Finset.sum (Finset.Icc 1 Q) (fun n : Nat => 1 / (n.totient : Real)) <=
         Finset.sum (Finset.Icc 1 Q) (fun n : Nat => (n.divisors.card : Real) / (n : Real)) :=
-      Finset.sum_le_sum (fun n hn => one_div_totient_le_divisor_card_div
+      Finset.sum_le_sum (fun n hn => q22
         (Nat.lt_of_lt_of_le Nat.zero_lt_one (Finset.mem_Icc.mp hn).1))
     _ <= (Finset.sum (Finset.Icc 1 Q) (fun n : Nat => 1 / (n : Real))) ^ 2 :=
-      sum_divisor_card_div_le_sum_one_div_sq Q
+      q17 Q
 
-theorem sum_one_div_totient_le_one_add_log_sq (Q : Nat) :
+theorem q21 (Q : Nat) :
     Finset.sum (Finset.Icc 1 Q) (fun n : Nat => 1 / (n.totient : Real)) <=
       (1 + Real.log (Q : Real)) ^ 2 := by
   have hUpper := RealAnalysis.sum_one_div_Icc_le_one_add_log Q
@@ -366,7 +366,7 @@ theorem sum_one_div_totient_le_one_add_log_sq (Q : Nat) :
   calc
     Finset.sum (Finset.Icc 1 Q) (fun n : Nat => 1 / (n.totient : Real)) <=
         (Finset.sum (Finset.Icc 1 Q) (fun n : Nat => 1 / (n : Real))) ^ 2 :=
-      sum_one_div_totient_le_sum_one_div_sq Q
+      q19 Q
     _ = Finset.sum (Finset.Icc 1 Q) (fun n : Nat => 1 / (n : Real)) *
         Finset.sum (Finset.Icc 1 Q) (fun n : Nat => 1 / (n : Real)) := by ring
     _ <= (1 + Real.log (Q : Real)) * (1 + Real.log (Q : Real)) := hSquare
@@ -378,7 +378,7 @@ end
 section
 namespace BombieriVinogradov
 
-theorem one_div_totient_mul_le_product {a b : Nat} (ha : 0 < a) (hb : 0 < b) :
+theorem q28 {a b : Nat} (ha : 0 < a) (hb : 0 < b) :
     1 / ((a * b).totient : Real) <=
       1 / (a.totient : Real) * (1 / (b.totient : Real)) := by
   have hPositive : (0 : Real) < (a.totient : Real) * (b.totient : Real) :=
@@ -393,12 +393,12 @@ theorem one_div_totient_mul_le_product {a b : Nat} (ha : 0 < a) (hb : 0 < b) :
     _ = 1 / (a.totient : Real) * (1 / (b.totient : Real)) :=
       (one_div_mul_one_div (a := (a.totient : Real)) (b := (b.totient : Real))).symm
 
-theorem div_totient_le_divisor_quotient_weight {n d : Nat}
+theorem q16 {n d : Nat}
     (hn : 0 < n) (hd : Dvd.dvd d n) (hdPos : 0 < d) (w : Real) (hw : 0 <= w) :
     w / (n.totient : Real) <=
       w / (d.totient : Real) * (1 / ((n / d).totient : Real)) := by
   have hQuotientPos := Nat.div_pos (Nat.le_of_dvd hn hd) hdPos
-  have hWeight := one_div_totient_mul_le_product hdPos hQuotientPos
+  have hWeight := q28 hdPos hQuotientPos
   rw [Nat.mul_div_cancel' hd] at hWeight
   calc
     w / (n.totient : Real) = w * (1 / (n.totient : Real)) := by ring
@@ -413,7 +413,7 @@ section
 namespace BombieriVinogradov
 
 
-theorem sum_weighted_divisors_div_totient_le_product (Q : Nat) (F : Nat -> Real)
+theorem q8 (Q : Nat) (F : Nat -> Real)
     (hF : forall n, 0 <= F n) :
     Finset.sum (Finset.Icc 1 Q)
         (fun n => Finset.sum n.divisors F / (n.totient : Real)) <=
@@ -427,10 +427,10 @@ theorem sum_weighted_divisors_div_totient_le_product (Q : Nat) (F : Nat -> Real)
       Finset.sum_congr rfl (fun n _ => Finset.sum_div n.divisors F (n.totient : Real))
     _ <= Finset.sum (Finset.Icc 1 Q) (fun d => Finset.sum (Finset.Icc 1 Q)
         (fun k => F d / (d.totient : Real) * (1 / (k.totient : Real)))) :=
-      sum_divisors_le_sum_product Q
+      q31 Q
         (fun n d => F d / (n.totient : Real))
         (fun d k => F d / (d.totient : Real) * (1 / (k.totient : Real)))
-        (fun n d hn hd => div_totient_le_divisor_quotient_weight
+        (fun n d hn hd => q16
           (Nat.lt_of_lt_of_le Nat.zero_lt_one (Finset.mem_Icc.mp hn).1)
           (Nat.dvd_of_mem_divisors hd) (Nat.pos_of_mem_divisors hd) (F d) (hF d))
         (fun a b _ _ => mul_nonneg (div_nonneg (hF a) (Nat.cast_nonneg a.totient))
@@ -441,7 +441,7 @@ theorem sum_weighted_divisors_div_totient_le_product (Q : Nat) (F : Nat -> Real)
         (fun d => F d / (d.totient : Real)) (fun k => 1 / (k.totient : Real))).symm
 
 
-theorem sum_weighted_divisors_div_totient_le_log_sq (Q : Nat) (F : Nat -> Real)
+theorem q9 (Q : Nat) (F : Nat -> Real)
     (hF : forall n, 0 <= F n) :
     Finset.sum (Finset.Icc 1 Q)
         (fun n => Finset.sum n.divisors F / (n.totient : Real)) <=
@@ -455,10 +455,10 @@ theorem sum_weighted_divisors_div_totient_le_log_sq (Q : Nat) (F : Nat -> Real)
         (fun n => Finset.sum n.divisors F / (n.totient : Real)) <=
         (Finset.sum (Finset.Icc 1 Q) (fun d => F d / (d.totient : Real))) *
           Finset.sum (Finset.Icc 1 Q) (fun k => 1 / (k.totient : Real)) :=
-      sum_weighted_divisors_div_totient_le_product Q F hF
+      q8 Q F hF
     _ <= (Finset.sum (Finset.Icc 1 Q) (fun d => F d / (d.totient : Real))) *
         (1 + Real.log Q) ^ 2 :=
-      mul_le_mul_of_nonneg_left (sum_one_div_totient_le_one_add_log_sq Q) hNonneg
+      mul_le_mul_of_nonneg_left (q21 Q) hNonneg
     _ = (1 + Real.log Q) ^ 2 *
         Finset.sum (Finset.Icc 1 Q) (fun d => F d / (d.totient : Real)) :=
       mul_comm _ _
@@ -502,10 +502,10 @@ end
 section
 namespace BombieriVinogradov.WeightedBombieriVinogradov
 
-theorem psiGlobal_zero : psiGlobal 0 = 0 := by
+theorem q35 : psiGlobal 0 = 0 := by
   simp [psiGlobal]
 
-theorem psiProgression_zero (N : Nat) (a : ZMod N) : psiProgression 0 N a = 0 := by
+theorem q34 (N : Nat) (a : ZMod N) : psiProgression 0 N a = 0 := by
   simp [psiProgression]
 
 end BombieriVinogradov.WeightedBombieriVinogradov
@@ -536,7 +536,7 @@ section
 namespace BombieriVinogradov.DirichletCharacter
 
 
-theorem primitiveCharacter_ne_one_of_ne_one {N : Nat} [NeZero N]
+theorem q23 {N : Nat} [NeZero N]
     (chi : _root_.DirichletCharacter Complex N) (hchi : chi ≠ 1) :
     chi.primitiveCharacter ≠ 1 := by
   intro hprimitive
@@ -550,7 +550,7 @@ end
 section
 namespace BombieriVinogradov.DirichletCharacter
 
-theorem primitive_sigma_eq_of_lift_eq {d e N : Nat} [NeZero N]
+theorem q10 {d e N : Nat} [NeZero N]
     (hd : Dvd.dvd d N) (he : Dvd.dvd e N)
     (chi : _root_.DirichletCharacter Complex d) (psi : _root_.DirichletCharacter Complex e)
     (hchi : chi.IsPrimitive) (hpsi : psi.IsPrimitive)
@@ -569,13 +569,13 @@ theorem primitive_sigma_eq_of_lift_eq {d e N : Nat} [NeZero N]
   cases hChar
   rfl
 
-theorem primitiveCharacter_sigma_changeLevel_eq {d N : Nat} [NeZero N]
+theorem q13 {d N : Nat} [NeZero N]
     (hd : Dvd.dvd d N) (chi : _root_.DirichletCharacter Complex d)
     (hchi : chi.IsPrimitive) :
     (Sigma.mk (_root_.DirichletCharacter.changeLevel hd chi).conductor
       (_root_.DirichletCharacter.changeLevel hd chi).primitiveCharacter :
         Sigma (fun q : Nat => _root_.DirichletCharacter Complex q)) = Sigma.mk d chi := by
-  exact primitive_sigma_eq_of_lift_eq
+  exact q10
     (_root_.DirichletCharacter.changeLevel hd chi).conductor_dvd_level hd
     (_root_.DirichletCharacter.changeLevel hd chi).primitiveCharacter chi
     (_root_.DirichletCharacter.changeLevel hd chi).primitiveCharacter_isPrimitive hchi
@@ -610,7 +610,7 @@ theorem sum_nonprincipal_eq_sum_primitive_conductors {N : Nat} [NeZero N]
       (Finset.mem_univ _)
   case inj =>
     intro p hp q hq h
-    exact primitive_sigma_eq_of_lift_eq _ _ p.2 q.2
+    exact q10 _ _ p.2 q.2
       (Finset.mem_filter.mp (Finset.mem_erase.mp (Finset.mem_sigma.mp hp).2).2).2
       (Finset.mem_filter.mp (Finset.mem_erase.mp (Finset.mem_sigma.mp hq).2).2).2 h
   case surj =>
@@ -619,13 +619,13 @@ theorem sum_nonprincipal_eq_sum_primitive_conductors {N : Nat} [NeZero N]
       (Exists.intro (Finset.mem_sigma.mpr (And.intro
         (Nat.mem_divisors.mpr (And.intro chi.conductor_dvd_level (NeZero.ne N)))
         (Finset.mem_erase.mpr (And.intro
-          (primitiveCharacter_ne_one_of_ne_one chi (Finset.mem_erase.mp hchi).1)
+          (q23 chi (Finset.mem_erase.mp hchi).1)
           (Finset.mem_filter.mpr (And.intro (Finset.mem_univ _)
             chi.primitiveCharacter_isPrimitive)))))) chi.changeLevel_primitiveCharacter)
   case weight =>
     intro p hp
     exact (congrArg (fun z : Sigma (fun q : Nat => _root_.DirichletCharacter Complex q) =>
-      F z.1 z.2) (primitiveCharacter_sigma_changeLevel_eq
+      F z.1 z.2) (q13
         (Nat.dvd_of_mem_divisors (Finset.mem_sigma.mp hp).1) p.2
         (Finset.mem_filter.mp (Finset.mem_erase.mp (Finset.mem_sigma.mp hp).2).2).2)).symm
 
@@ -651,7 +651,7 @@ end
 section
 namespace BombieriVinogradov
 
-theorem exists_primeFactor_pow_with_log_bound
+theorem q20
     {N n x : Nat} (hN : Ne N 0) (hn : n <= x)
     (hBad : Not (Nat.Coprime n N)) (hPrimePow : IsPrimePow n) :
     exists p k : Nat, And ((N.primeFactors : Set Nat) p)
@@ -687,11 +687,11 @@ end
 section
 namespace BombieriVinogradov
 
-theorem badPrimePower_dvd_level_pow_log
+theorem q25
     {N n x : Nat} (hN : Ne N 0) (hn : n <= x)
     (hBad : Not (Nat.Coprime n N)) (hPrimePow : IsPrimePow n) :
     Dvd.dvd n (N ^ Nat.log 2 x) := by
-  have hWitness := exists_primeFactor_pow_with_log_bound hN hn hBad hPrimePow
+  have hWitness := q20 hN hn hBad hPrimePow
   let p : Nat := hWitness.choose
   let k : Nat := hWitness.choose_spec.choose
   have hData := hWitness.choose_spec.choose_spec
@@ -709,7 +709,7 @@ end
 section
 namespace BombieriVinogradov
 
-theorem nonCoprimeMangoldtSum_le_natLog_mul_log
+theorem q14
     {N : Nat} (hN : Ne N 0) (x : Nat) :
     Finset.sum ((Finset.Icc 1 x).filter (fun n => Not (Nat.Coprime n N)))
       ArithmeticFunction.vonMangoldt <=
@@ -730,7 +730,7 @@ theorem nonCoprimeMangoldtSum_le_natLog_mul_log
       (Finset.mem_filter (s := Finset.Icc 1 x) (a := n)
         (p := fun m : Nat => Not (Nat.Coprime m N))).mp hNonzeroData.1
     have hnLe : n <= x := (Finset.mem_Icc.mp hBadData.1).2
-    have hDiv := badPrimePower_dvd_level_pow_log hN hnLe hBadData.2
+    have hDiv := q25 hN hnLe hBadData.2
       (ArithmeticFunction.vonMangoldt_ne_zero_iff.mp hNonzeroData.2)
     exact Nat.mem_divisors.mpr (And.intro hDiv hPowerNe)
   change Finset.sum s ArithmeticFunction.vonMangoldt <= _
@@ -775,7 +775,7 @@ end
 section
 namespace BombieriVinogradov
 
-theorem nonCoprimeMangoldtSum_le_log_mul_log
+theorem q3
     {N x : Nat} (hN : Ne N 0) (hx : 0 < x) :
     Finset.sum ((Finset.Icc 1 x).filter (fun n => Not (Nat.Coprime n N)))
       ArithmeticFunction.vonMangoldt <=
@@ -784,7 +784,7 @@ theorem nonCoprimeMangoldtSum_le_log_mul_log
     Finset.sum ((Finset.Icc 1 x).filter (fun n => Not (Nat.Coprime n N)))
         ArithmeticFunction.vonMangoldt <=
           (Nat.log 2 x : Real) * Real.log N :=
-      nonCoprimeMangoldtSum_le_natLog_mul_log hN x
+      q14 hN x
     _ <= (Real.log x / Real.log (2 : Real)) * Real.log N :=
       mul_le_mul_of_nonneg_right (RealAnalysis.natLog_two_le_real_log_div hx)
         (Real.log_natCast_nonneg N)
@@ -796,7 +796,7 @@ end
 section
 namespace BombieriVinogradov.DirichletCharacter
 
-theorem natCast_sub_primitiveCharacter_eq {N : Nat}
+theorem q24 {N : Nat}
     (chi : _root_.DirichletCharacter Complex N) (n : Nat) :
     chi (n : ZMod N) - chi.primitiveCharacter (n : ZMod chi.conductor) =
       if Nat.Coprime n N then 0
@@ -829,7 +829,7 @@ theorem norm_mangoldt_mul_natCast_sub_primitive_le
     norm ((ArithmeticFunction.vonMangoldt n : Complex) *
       (chi (n : ZMod N) - chi.primitiveCharacter (n : ZMod chi.conductor))) <=
         if Nat.Coprime n N then 0 else ArithmeticFunction.vonMangoldt n := by
-  rw [natCast_sub_primitiveCharacter_eq]
+  rw [q24]
   by_cases h : Nat.Coprime n N
   case pos =>
     rw [if_pos h, if_pos h]
@@ -847,7 +847,7 @@ end
 section
 namespace BombieriVinogradov.VaughanMeanValue
 
-theorem norm_psiCharacterSum_sub_primitive_le_mangoldt
+theorem q7
     {N : Nat} (chi : _root_.DirichletCharacter Complex N) (x : Nat) :
     norm (psiCharacterSum x N chi -
       psiCharacterSum x chi.conductor chi.primitiveCharacter) <=
@@ -895,8 +895,8 @@ theorem norm_psiCharacterSum_le_primitive_add_log_mul_log
         Real.log N * Real.log x / Real.log (2 : Real) := by
   exact (norm_le_norm_add_norm_sub' (psiCharacterSum x N chi)
     (psiCharacterSum x chi.conductor chi.primitiveCharacter)).trans
-    (add_le_add (le_refl _) ((norm_psiCharacterSum_sub_primitive_le_mangoldt chi x).trans
-      (nonCoprimeMangoldtSum_le_log_mul_log (NeZero.ne N) hx)))
+    (add_le_add (le_refl _) ((q7 chi x).trans
+      (q3 (NeZero.ne N) hx)))
 
 end BombieriVinogradov.VaughanMeanValue
 end
@@ -931,7 +931,7 @@ theorem ofReal_psiGlobal (x : Nat) :
       Finset.sum (Finset.Icc 1 x) (fun n => (ArithmeticFunction.vonMangoldt n : Complex)) := by
   rw [psiGlobal, Complex.ofReal_sum]
 
-theorem ofReal_psiProgression (x N : Nat) (a : ZMod N) :
+theorem q33 (x N : Nat) (a : ZMod N) :
     (psiProgression x N a : Complex) =
       Finset.sum (Finset.Icc 1 x) (fun n =>
         if a = (n : ZMod N) then (ArithmeticFunction.vonMangoldt n : Complex) else 0) := by
@@ -948,7 +948,7 @@ end
 section
 namespace BombieriVinogradov.DirichletCharacter
 
-theorem sum_characters_weighted_eq_totient_mul_residue
+theorem q6
     {N : Nat} [NeZero N] (a : Units (ZMod N))
     (s : Finset Nat) (f : Nat -> Complex) :
     Finset.sum Finset.univ (fun chi : _root_.DirichletCharacter Complex N =>
@@ -986,7 +986,7 @@ open scoped Classical
 
 namespace BombieriVinogradov.DirichletCharacter
 
-theorem totient_mul_residue_eq_nonprincipal_add_principal
+theorem q4
     {N : Nat} [NeZero N] (a : Units (ZMod N))
     (s : Finset Nat) (f : Nat -> Complex) :
     (N.totient : Complex) *
@@ -1005,7 +1005,7 @@ theorem totient_mul_residue_eq_nonprincipal_add_principal
     (fun chi => chi (Inv.inv (a : ZMod N)) *
       Finset.sum s (fun n => f n * chi (n : ZMod N)))
     (Finset.mem_univ (1 : _root_.DirichletCharacter Complex N))
-  rw [hOne, one_mul, sum_characters_weighted_eq_totient_mul_residue] at hSplit
+  rw [hOne, one_mul, q6] at hSplit
   exact hSplit.symm
 
 end BombieriVinogradov.DirichletCharacter
@@ -1047,7 +1047,7 @@ theorem norm_totient_mul_residue_sub_sum_le
           Finset.sum s (fun n => f n * chi (n : ZMod N))) -
         (Finset.sum s f - Finset.sum s (fun n => f n *
           (1 : _root_.DirichletCharacter Complex N) (n : ZMod N)))) := by
-      rw [totient_mul_residue_eq_nonprincipal_add_principal]
+      rw [q4]
       congr 1
       ring
     _ <= norm (Finset.sum (Finset.univ.erase (1 : _root_.DirichletCharacter Complex N))
@@ -1067,7 +1067,7 @@ end
 section
 namespace BombieriVinogradov.DirichletCharacter
 
-theorem principal_natCast_eq_indicator (N n : Nat) :
+theorem q27 (N n : Nat) :
     (1 : _root_.DirichletCharacter Complex N) (n : ZMod N) =
       if Nat.Coprime n N then 1 else 0 := by
   by_cases h : Nat.Coprime n N
@@ -1085,7 +1085,7 @@ end
 section
 namespace BombieriVinogradov.DirichletCharacter
 
-theorem sum_sub_principal_eq_sum_filter (N : Nat)
+theorem q26 (N : Nat)
     (s : Finset Nat) (f : Nat -> Complex) :
     Finset.sum s f - Finset.sum s (fun n =>
       f n * (1 : _root_.DirichletCharacter Complex N) (n : ZMod N)) =
@@ -1093,7 +1093,7 @@ theorem sum_sub_principal_eq_sum_filter (N : Nat)
   rw [<- Finset.sum_sub_distrib, Finset.sum_filter]
   apply Finset.sum_congr rfl
   intro n _hn
-  rw [principal_natCast_eq_indicator]
+  rw [q27]
   by_cases h : Nat.Coprime n N
   case pos =>
     have hNot : Not (Not (Nat.Coprime n N)) := fun hBad => hBad h
@@ -1113,10 +1113,10 @@ theorem norm_psiGlobal_sub_principal_le_log_mul_log
       VaughanMeanValue.psiCharacterSum x N (1 : _root_.DirichletCharacter Complex N)) <=
         Real.log N * Real.log x / Real.log (2 : Real) := by
   rw [WeightedBombieriVinogradov.ofReal_psiGlobal, VaughanMeanValue.psiCharacterSum,
-    sum_sub_principal_eq_sum_filter, <- Complex.ofReal_sum]
+    q26, <- Complex.ofReal_sum]
   rw [Complex.norm_of_nonneg
     (Finset.sum_nonneg (fun _ _ => ArithmeticFunction.vonMangoldt_nonneg))]
-  exact nonCoprimeMangoldtSum_le_log_mul_log (NeZero.ne N) hx
+  exact q3 (NeZero.ne N) hx
 
 end BombieriVinogradov.DirichletCharacter
 end
@@ -1144,7 +1144,7 @@ open scoped Classical
 
 namespace BombieriVinogradov.WeightedBombieriVinogradov
 
-theorem abs_psiProgression_sub_psiGlobal_div_totient_le
+theorem q5
     {N x : Nat} [NeZero N] (a : Units (ZMod N)) (hx : 0 < x) :
     abs (psiProgression x N (a : ZMod N) - psiGlobal x / (N.totient : Real)) <=
       Finset.sum (Finset.univ.erase (1 : _root_.DirichletCharacter Complex N))
@@ -1152,7 +1152,7 @@ theorem abs_psiProgression_sub_psiGlobal_div_totient_le
       Real.log N * Real.log x / ((N.totient : Real) * Real.log (2 : Real)) := by
   have hFinite := DirichletCharacter.norm_totient_mul_residue_sub_sum_le a
     (Finset.Icc 1 x) (fun n => (ArithmeticFunction.vonMangoldt n : Complex))
-  rw [<- ofReal_psiProgression, <- ofReal_psiGlobal] at hFinite
+  rw [<- q33, <- ofReal_psiGlobal] at hFinite
   change norm ((N.totient : Complex) * (psiProgression x N (a : ZMod N) : Complex) -
       (psiGlobal x : Complex)) <=
     Finset.sum (Finset.univ.erase (1 : _root_.DirichletCharacter Complex N))
@@ -1177,7 +1177,7 @@ open scoped Classical
 
 namespace BombieriVinogradov.WeightedBombieriVinogradov
 
-theorem abs_psiProgression_sub_psiGlobal_div_totient_le_primitive
+theorem q2
     {N x : Nat} [NeZero N] (a : Units (ZMod N)) (hx : 0 < x) :
     abs (psiProgression x N (a : ZMod N) - psiGlobal x / (N.totient : Real)) <=
       Finset.sum N.divisors (fun d =>
@@ -1199,7 +1199,7 @@ theorem abs_psiProgression_sub_psiGlobal_div_totient_le_primitive
     hTotient hCard
     (fun chi _ => VaughanMeanValue.norm_psiCharacterSum_le_primitive_add_log_mul_log chi hx)
   simp only [div_div, mul_comm (Real.log (2 : Real)) (N.totient : Real)] at hAverage
-  have hCombined := (abs_psiProgression_sub_psiGlobal_div_totient_le a hx).trans hAverage
+  have hCombined := (q5 a hx).trans hAverage
   rw [DirichletCharacter.sum_nonprincipal_eq_sum_primitive_conductors (N := N)
     (fun d chi => norm (VaughanMeanValue.psiCharacterSum x d chi))] at hCombined
   exact hCombined
@@ -1212,7 +1212,7 @@ open scoped Classical
 
 namespace BombieriVinogradov.WeightedBombieriVinogradov
 
-theorem abs_psiProgression_sub_psiGlobal_div_totient_le_maximal_primitive
+theorem q1
     {X : Real} {N y : Nat} [NeZero N] (a : Units (ZMod N))
     (hX : 2 <= X) (hy : y <= Nat.floor X) :
     abs (psiProgression y N (a : ZMod N) - psiGlobal y / (N.totient : Real)) <=
@@ -1227,13 +1227,13 @@ theorem abs_psiProgression_sub_psiGlobal_div_totient_le_maximal_primitive
   by_cases hZero : y = 0
   case pos =>
     subst y
-    rw [psiProgression_zero, psiGlobal_zero, zero_div, sub_zero, abs_zero]
+    rw [q34, q35, zero_div, sub_zero, abs_zero]
     exact add_nonneg (div_nonneg
       (Finset.sum_nonneg (fun d _ => Finset.sum_nonneg
         (fun chi _ => VaughanMeanValue.maximalPsiNorm_nonneg X chi))) hTotient.le)
       (RealAnalysis.log_mul_log_div_log_two_nonneg N hX1)
   case neg =>
-    apply (abs_psiProgression_sub_psiGlobal_div_totient_le_primitive a
+    apply (q2 a
       (Nat.pos_of_ne_zero hZero)).trans
     exact add_le_add (div_le_div_of_nonneg_right
       (Finset.sum_le_sum (fun d _ => Finset.sum_le_sum
@@ -1248,14 +1248,14 @@ section
 namespace BombieriVinogradov.WeightedBombieriVinogradov
 
 
-theorem maximalWeightedDiscrepancy_le_primitive
+theorem q15
     {X : Real} {N : Nat} [NeZero N] (hX : 2 <= X) :
     maximalWeightedDiscrepancy X N <=
-      Finset.sum N.divisors (nonprincipalPrimitiveMaximalSum X) / (N.totient : Real) +
+      Finset.sum N.divisors (q0 X) / (N.totient : Real) +
         Real.log N * Real.log X / Real.log (2 : Real) := by
   unfold maximalWeightedDiscrepancy
   exact ciSup_le (fun a => ciSup_le (fun y =>
-    abs_psiProgression_sub_psiGlobal_div_totient_le_maximal_primitive
+    q1
       a hX (Nat.le_of_lt_succ y.isLt)))
 
 end BombieriVinogradov.WeightedBombieriVinogradov
@@ -1264,37 +1264,6 @@ end
 section
 namespace BombieriVinogradov.WeightedBombieriVinogradov
 
-
-theorem averageWeightedDiscrepancy_le_primitiveConductorMean
-    (Q : Nat) {X : Real} (hX : 2 <= X) :
-    averageWeightedDiscrepancy X Q <=
-      (1 + Real.log Q) ^ 2 * primitiveConductorMean X Q +
-        (Q : Real) * Real.log Q * Real.log X / Real.log (2 : Real) := by
-  have hX1 : 1 <= X := by linarith
-  unfold averageWeightedDiscrepancy
-  calc
-    Finset.sum (Finset.Icc 1 Q) (maximalWeightedDiscrepancy X) <=
-        Finset.sum (Finset.Icc 1 Q) (fun q =>
-          Finset.sum q.divisors (nonprincipalPrimitiveMaximalSum X) / (q.totient : Real) +
-            Real.log q * Real.log X / Real.log (2 : Real)) := by
-      apply Finset.sum_le_sum
-      intro q hq
-      have hqPos : 0 < q :=
-        Nat.lt_of_lt_of_le Nat.zero_lt_one (Finset.mem_Icc.mp hq).1
-      let : NeZero q := NeZero.mk (Nat.ne_of_gt hqPos)
-      exact maximalWeightedDiscrepancy_le_primitive hX
-    _ = Finset.sum (Finset.Icc 1 Q)
-          (fun q => Finset.sum q.divisors (nonprincipalPrimitiveMaximalSum X) /
-            (q.totient : Real)) +
-        Finset.sum (Finset.Icc 1 Q)
-          (fun q => Real.log q * Real.log X / Real.log (2 : Real)) :=
-      Finset.sum_add_distrib
-    _ <= (1 + Real.log Q) ^ 2 * primitiveConductorMean X Q +
-        (Q : Real) * Real.log Q * Real.log X / Real.log (2 : Real) :=
-      add_le_add
-        (sum_weighted_divisors_div_totient_le_log_sq Q
-          (nonprincipalPrimitiveMaximalSum X) (nonprincipalPrimitiveMaximalSum_nonneg X))
-        (RealAnalysis.sum_log_mul_log_div_log_two_le Q (X := X) hX1)
 
 end BombieriVinogradov.WeightedBombieriVinogradov
 end
@@ -1315,7 +1284,7 @@ section
 namespace BombieriVinogradov.PrimeCountingConversion
 
 
-theorem sum_centeredPsiCoefficient (N q : Nat) (a : ZMod q) :
+theorem q32 (N q : Nat) (a : ZMod q) :
     Finset.sum (Finset.Icc 1 N) (fun n => centeredPsiCoefficient n q a) =
       WeightedBombieriVinogradov.psiProgression N q a -
         WeightedBombieriVinogradov.psiGlobal N / (q.totient : Real) := by
@@ -1352,7 +1321,7 @@ theorem abs_sum_centeredPsiCoefficient_le_maximal {X : Real} {q k : Nat}
     abs (Finset.sum (Finset.Icc 1 k)
       (fun n => centeredPsiCoefficient n q (a : ZMod q))) = H y := by
         dsimp [H, y]
-        rw [sum_centeredPsiCoefficient]
+        rw [q32]
     _ <= iSup H := le_ciSup (Set.finite_range H).bddAbove y
     _ = F a := by rfl
     _ <= iSup F := le_ciSup (Set.finite_range F).bddAbove a
@@ -1381,11 +1350,11 @@ theorem OMA.solution : OMA.R_Erdos687_erdos_687_variants_fgkmt_R1_H1_R1_H2_R1_H1
     simpa only [ee] using he
   · have hx' : (2 : ℝ) ≤ (x : ℝ) := by exact_mod_cast hx.le
     have hx1 : (1 : ℝ) ≤ (x : ℝ) := by linarith
-    let F : ℕ → ℝ := fun d => if Nat.Coprime d B then nonprincipalPrimitiveMaximalSum (x : ℝ) d else 0
+    let F : ℕ → ℝ := fun d => if Nat.Coprime d B then q0 (x : ℝ) d else 0
     have hF_nn : ∀ d : ℕ, 0 ≤ F d := fun d => by
       dsimp only [F]
       split_ifs
-      · exact nonprincipalPrimitiveMaximalSum_nonneg (x : ℝ) d
+      · exact q18 (x : ℝ) d
       · exact le_refl 0
     have hS1 : ∑ q ∈ (Icc 1 Q).filter (fun q => Nat.Coprime q B), maximalWeightedDiscrepancy (x : ℝ) q ≤
         (∑ q ∈ (Icc 1 Q).filter (fun q => Nat.Coprime q B), (∑ d ∈ q.divisors, F d) / (q.totient : ℝ)) +
@@ -1396,8 +1365,8 @@ theorem OMA.solution : OMA.R_Erdos687_erdos_687_variants_fgkmt_R1_H1_R1_H2_R1_H1
       obtain ⟨hqIcc, hqCop⟩ := Finset.mem_filter.mp hq
       have hqPos : 0 < q := Nat.lt_of_lt_of_le Nat.zero_lt_one (Finset.mem_Icc.mp hqIcc).1
       have : NeZero q := NeZero.mk (Nat.ne_of_gt hqPos)
-      have hprim := maximalWeightedDiscrepancy_le_primitive (X := (x : ℝ)) (N := q) hx'
-      have hdiv_eq : ∑ d ∈ q.divisors, nonprincipalPrimitiveMaximalSum (x : ℝ) d = ∑ d ∈ q.divisors, F d := by
+      have hprim := q15 (X := (x : ℝ)) (N := q) hx'
+      have hdiv_eq : ∑ d ∈ q.divisors, q0 (x : ℝ) d = ∑ d ∈ q.divisors, F d := by
         apply Finset.sum_congr rfl
         intro d hd
         dsimp only [F]
@@ -1406,15 +1375,15 @@ theorem OMA.solution : OMA.R_Erdos687_erdos_687_variants_fgkmt_R1_H1_R1_H2_R1_H1
     have hPart1 : ∑ q ∈ (Icc 1 Q).filter (fun q => Nat.Coprime q B), (∑ d ∈ q.divisors, F d) / (q.totient : ℝ) ≤
         (1 + Real.log (Q : ℝ)) ^ 2 *
           ∑ d ∈ (Icc 1 Q).filter (fun d => Nat.Coprime d B),
-            nonprincipalPrimitiveMaximalSum (x : ℝ) d / (d.totient : ℝ) := by
+            q0 (x : ℝ) d / (d.totient : ℝ) := by
       have hSub : ∑ q ∈ (Icc 1 Q).filter (fun q => Nat.Coprime q B), (∑ d ∈ q.divisors, F d) / (q.totient : ℝ) ≤
           ∑ q ∈ Icc 1 Q, (∑ d ∈ q.divisors, F d) / (q.totient : ℝ) :=
         Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _) (fun q _ _ =>
           div_nonneg (Finset.sum_nonneg fun d _ => hF_nn d) (Nat.cast_nonneg _))
-      have hLogSq := sum_weighted_divisors_div_totient_le_log_sq Q F hF_nn
+      have hLogSq := q9 Q F hF_nn
       have hFilt : ∑ d ∈ Icc 1 Q, F d / (d.totient : ℝ) =
           ∑ d ∈ (Icc 1 Q).filter (fun d => Nat.Coprime d B),
-            nonprincipalPrimitiveMaximalSum (x : ℝ) d / (d.totient : ℝ) := by
+            q0 (x : ℝ) d / (d.totient : ℝ) := by
         rw [Finset.sum_filter]
         apply Finset.sum_congr rfl
         intro d _
@@ -1430,5 +1399,5 @@ theorem OMA.solution : OMA.R_Erdos687_erdos_687_variants_fgkmt_R1_H1_R1_H2_R1_H1
           RealAnalysis.log_mul_log_div_log_two_nonneg q hx1)
       exact hSub.trans (RealAnalysis.sum_log_mul_log_div_log_two_le Q (X := (x : ℝ)) hx1)
     have hTotal := hS1.trans (add_le_add hPart1 hPart2)
-    simpa only [nonprincipalPrimitiveMaximalSum, LargeSieve.primitiveCharacters,
+    simpa only [q0, LargeSieve.primitiveCharacters,
       VaughanMeanValue.maximalPsiNorm, VaughanMeanValue.psiCharacterSum, Nat.floor_natCast] using hTotal

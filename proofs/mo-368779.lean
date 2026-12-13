@@ -1,81 +1,65 @@
 import OMAStatements.S_mo_368779
 import Mathlib
 
-open OMA.S_mo_368779 in
-theorem OMA.S_mo_368779.cover_aux {α : Type} [DecidableEq α] (l : List α) (hl : ∀ x, x ∈ l)
-    (s : Finset α) : s ∈ (l.sublists.map List.toFinset) := by
-  rw [List.mem_map]
-  refine ⟨l.filter (fun x => decide (x ∈ s)), List.mem_sublists.2 List.filter_sublist, ?_⟩
-  ext x
-  simp [hl x]
+open OMA.S_mo_368779 hiding Path
 
-open OMA.S_mo_368779 in
-theorem OMA.S_mo_368779.reach_iff_aux {n : ℕ} (E : Edges n) (a b : Fin n) :
-    reach E a b = true ↔ Path E a b := by
-  unfold reach
-  rw [List.all_eq_true]
-  constructor
-  · intro h
-    classical
-    have hS := h ((Finset.univ : Finset (Fin n)).filter (fun x => Path E a x))
-      (OMA.S_mo_368779.cover_aux _ (fun x => List.mem_finRange x) _)
-    simp only [decide_eq_true_eq] at hS
-    have := hS ⟨by
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-      exact Relation.ReflTransGen.refl, fun x y hx hxy => by
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx ⊢
-      exact Relation.ReflTransGen.tail hx hxy⟩
-    simpa using this
-  · intro hp S _
-    simp only [decide_eq_true_eq]
-    rintro ⟨haS, hcl⟩
-    unfold Path at hp
-    induction hp with
-    | refl => exact haS
-    | tail _ hxy ih => exact hcl _ _ ih hxy
-
-open OMA.S_mo_368779 in
-theorem OMA.S_mo_368779.mem_candidates_aux {n : ℕ} (A B : Finset (Fin n)) (N : ℕ) (E : Edges n) :
-    E ∈ candidates A B N ↔ Feasible A B N E := by
-  unfold candidates Feasible
-  rw [List.mem_filter]
-  simp only [decide_eq_true_eq, OMA.S_mo_368779.reach_iff_aux, Bool.eq_false_iff, ne_eq]
-  constructor
-  · intro h; exact h.2
-  · intro h
-    refine ⟨OMA.S_mo_368779.cover_aux _ ?_ _, h⟩
-    intro x
-    rcases x with ⟨u, v⟩
-    rw [List.pair_mem_product]
-    exact ⟨List.mem_finRange _, List.mem_finRange _⟩
-
-open OMA.S_mo_368779 in
-theorem OMA.S_mo_368779.score_aux {n : ℕ} (E : Edges n) : score E = interactions E := by
-  unfold score interactions
-  rw [← Set.ncard_coe_finset]
-  congr 1
-  ext p
-  simp [OMA.S_mo_368779.reach_iff_aux]
-
-open OMA.S_mo_368779 in
 theorem OMA.solution : type_of% @OMA.S_mo_368779.main := by
-  intro n N A B _ _ _ _
+
+  intro n N A B hA hB hc hn
+  classical
+  have reach_iff : ∀ (E : Edges n) a b, reach E a b = true ↔ OMA.S_mo_368779.Path E a b := by
+    intro E a b
+    unfold reach OMA.S_mo_368779.Path
+    rw [List.all_eq_true]
+    constructor
+    · intro h
+      have hS : ∀ S : Finset (Fin n), S ∈ (List.finRange n).sublists.map List.toFinset := by
+        intro S
+        rw [List.mem_map]
+        refine ⟨(List.finRange n).filter (· ∈ S), ?_, ?_⟩
+        · rw [List.mem_sublists]; exact List.filter_sublist
+        · ext x; simp
+      have := h _ (hS (Finset.univ.filter fun x => Relation.ReflTransGen (fun a b => (a, b) ∈ E) a x))
+      simp only [decide_eq_true_eq, Finset.mem_filter, Finset.mem_univ, true_and] at this
+      exact this ⟨Relation.ReflTransGen.refl, fun x y hx hxy => hx.tail hxy⟩
+    · intro h S _
+      simp only [decide_eq_true_eq]
+      rintro ⟨ha, hcl⟩
+      induction h with
+      | refl => exact ha
+      | tail _ hxy ih => exact hcl _ _ ih hxy
+  have cand_iff : ∀ E : Edges n, E ∈ candidates A B N ↔ Feasible A B N E := by
+    intro E
+    unfold candidates
+    rw [List.mem_filter]
+    have hS : E ∈ (((List.finRange n).product (List.finRange n)).sublists.map List.toFinset) := by
+      rw [List.mem_map]
+      refine ⟨((List.finRange n).product (List.finRange n)).filter (· ∈ E), ?_, ?_⟩
+      · rw [List.mem_sublists]; exact List.filter_sublist
+      · ext x
+        obtain ⟨x1, x2⟩ := x
+        simp
+    simp only [hS, true_and, decide_eq_true_eq, Feasible, reach_iff]
+    have hf : ∀ (E : Edges n) b a, reach E b a = false ↔ ¬ OMA.S_mo_368779.Path E b a := fun E b a => by
+      rw [← reach_iff]; simp
+    simp only [hf]
+  have score_eq : ∀ E : Edges n, score E = interactions E := by
+    intro E
+    unfold score interactions
+    rw [← Set.ncard_coe_finset]
+    congr 1
+    ext p
+    simp [reach_iff, OMA.S_mo_368779.Path]
   refine ⟨?_, ?_⟩
   · unfold best
-    rw [List.argmax_eq_none]
+    rw [List.argmax_eq_none, List.eq_nil_iff_forall_not_mem]
     constructor
     · intro h ⟨E, hE⟩
-      have := (OMA.S_mo_368779.mem_candidates_aux A B N E).2 hE
-      rw [h] at this
-      simp at this
-    · intro h
-      by_contra hne
-      obtain ⟨E, hE⟩ := List.exists_mem_of_ne_nil _ hne
-      exact h ⟨E, (OMA.S_mo_368779.mem_candidates_aux A B N E).1 hE⟩
+      exact h E ((cand_iff E).2 hE)
+    · intro h E hE
+      exact h ⟨E, (cand_iff E).1 hE⟩
   · intro E hE
-    have hEc : E ∈ candidates A B N := List.argmax_mem hE
-    refine ⟨(OMA.S_mo_368779.mem_candidates_aux A B N E).1 hEc, fun F hF => ?_⟩
-    have hFc := (OMA.S_mo_368779.mem_candidates_aux A B N F).2 hF
-    have := List.le_of_mem_argmax hFc hE
-    rw [OMA.S_mo_368779.score_aux, OMA.S_mo_368779.score_aux] at this
-    exact this
+    have hm := List.argmax_mem hE
+    refine ⟨(cand_iff E).1 hm, fun F hF => ?_⟩
+    rw [← score_eq, ← score_eq]
+    exact List.le_of_mem_argmax ((cand_iff F).2 hF) hE

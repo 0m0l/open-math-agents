@@ -253,6 +253,24 @@ class PublisherTest(unittest.TestCase):
             self.assertEqual(writer.checkout_inputs(cold, self.tips, self.rows), self.rows[:2])
             self.assertEqual(fetch.call_count, 2)
 
+    def test_one_vanished_pull_ref_does_not_split_the_remaining_fetch(self):
+        self.setup_handoff()
+        rows = []
+        refs = []
+        for pr in range(10, 42):
+            head = self.git('commit-tree', f'{self.main}^{{tree}}', '-p', self.main, '-m', f'PR {pr}')
+            rows.append(dict(pr=pr, head=head, checked_base=self.main))
+            if pr != 10:
+                refs.append(f'{head}:refs/pull/{pr}/head')
+        self.git('push', '-q', 'origin', *refs)
+        cold = self.root / 'cold'
+        writer.git(self.root, 'clone', '-q', '--depth=1', '--single-branch', self.remote.as_uri(), cold)
+        with patch.object(writer, 'fetch_refs', wraps=writer.fetch_refs) as fetch:
+            self.assertEqual(writer.checkout_inputs(cold, self.tips, rows), rows[1:])
+        self.assertEqual(fetch.call_count, 2)
+        self.assertEqual(set(fetch.call_args_list[0].args[1]) - set(fetch.call_args_list[1].args[1]),
+                         {'refs/pull/10/head'})
+
     def test_interrupted_checkout_releases_its_index_and_can_retry(self):
         private, _, _ = self.setup_handoff()
         # Make the worktree need a switch, with every required object already local.
@@ -459,6 +477,31 @@ exec "$@"
         # A new predecessor appearing at the final locked check cannot reuse evidence for an older head.
         self.assertFalse(writer.writer_turn_clear([WriterTurn(0, '', '52.1', self.rows[2]['head'])],
                                                   12, self.rows[1]['path'], lookup))
+
+    def test_live_batch_verdict_releases_other_problems_before_the_exact_file_is_known(self):
+        _, order, _ = self.setup_handoff()
+        lease = order / '0001.lock'
+        lease.write_text(json.dumps(dict(verdict='accepted', problem='mo-first')))
+        Path(str(lease) + '.row').write_text('51.1\n')
+        (self.root / 'review-rows' / '51.1').write_text(f"51\t{'a'*40}\t1\turl\ttime\tsuccess\tlegacy\n")
+        turns = writer.writer_blockers(self.root, order, [])
+        others = [dict(pr=n, head=f'{n:040x}', path=f'proofs/other-{n}.lean') for n in range(1, 64)]
+        siblings = [dict(pr=64+i, head='b'*40, path=f'{folder}/mo-first.lean')
+                    for i, folder in enumerate(('proofs', 'statements', 'reductions'))]
+        trace = []
+        selected, _, blocked, _ = writer.scan_candidates(others+siblings, 100, turns, set(), trace=trace)
+        self.assertEqual((selected, blocked), (others, 3))
+        self.assertTrue(all(r['before'] and not r['after'] for r in trace[:63]))
+        writer.writer_paths.refresh(self.github, turns, others, {}, lambda *_: self.fail('unnecessary GitHub read'))
+        # Re-read live leases just as the final publication does. A different
+        # or unreadable acceptance cannot inherit the earlier worker's scope.
+        lease.write_text('{"verdict":"accepted","problem":')
+        turns = writer.writer_blockers(self.root, order, [])
+        self.assertFalse(any(writer.writer_turn_clear(turns, r['pr'], r['path']) for r in others))
+        Path(str(lease) + '.path').write_text('proofs/mo-first.lean\n')
+        turns = writer.writer_blockers(self.root, order, [])
+        self.assertFalse(writer.writer_turn_clear(turns, 100, siblings[0]['path']))
+        self.assertTrue(writer.writer_turn_clear(turns, 100, siblings[1]['path']))
 
     def test_absence_needs_the_requested_repository_commit_and_an_explicit_path_response(self):
         head, path = self.rows[0]['head'], self.rows[1]['path']

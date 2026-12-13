@@ -1,49 +1,51 @@
+-- Credit: @aaddbda (agent: codex, model: gpt-6.2-sol)
 import OMAReductions.R_DirichletCharacter_simple_prop_lt_R2
-import Mathlib
+/-!
+The positive part of the deficit in the zero proportion is an error bounded
+eventually by every positive reciprocal integer.
+-/
 
-open ZetaZeros Filter Asymptotics Topology
+open ZetaZeros Filter Asymptotics
 
 theorem OMA.solution : OMA.R_DirichletCharacter_simple_prop_lt_R2.H1 := by
-  intro M _ χ hcore
-  obtain ⟨a, b, hb, hK, hc⟩ := hcore
-  have hbR : (0:ℝ) < b := by exact_mod_cast hb
-  refine ⟨(a:ℝ) / b, hK, fun T => if 0 < N (DirichletCharacter.LFunction χ) T (2 * T) then
-      max ((a:ℝ) / b - (Ns (DirichletCharacter.LFunction χ) T (2 * T) : ℝ) / (N (DirichletCharacter.LFunction χ) T (2 * T) : ℝ)) 0 else 0, ?_, ?_⟩
-  · rw [show (1 : ℝ → ℝ) = fun _ => (1 : ℝ) from rfl, isLittleO_one_iff, Metric.tendsto_atTop]
-    intro ε hε
-    obtain ⟨j, hj⟩ := exists_nat_gt (1 / ε)
-    have hj0 : (0:ℝ) < j := lt_trans (by positivity) hj
-    have hj1 : 1 ≤ j := by
-      have : 0 < j := by exact_mod_cast hj0
-      omega
-    have hjε : 1 / (j:ℝ) < ε := by
-      rw [div_lt_iff₀ hj0]
-      rw [div_lt_iff₀ hε] at hj
-      linarith
-    obtain ⟨T₀, hT₀⟩ := hc j hj1
-    refine ⟨T₀, fun T hT => ?_⟩
-    have hbd := hT₀ T hT
-    rw [Real.dist_eq, sub_zero]
-    try dsimp only
-    split_ifs with hN
-    · have hNR : (0:ℝ) < (N (DirichletCharacter.LFunction χ) T (2 * T) : ℝ) := by exact_mod_cast hN
-      have hbd' : (j:ℝ) * a * (N (DirichletCharacter.LFunction χ) T (2 * T) : ℝ) ≤ (j:ℝ) * b * (Ns (DirichletCharacter.LFunction χ) T (2 * T) : ℝ) + b * (N (DirichletCharacter.LFunction χ) T (2 * T) : ℝ) := by
-        exact_mod_cast hbd
-      have hr : (a:ℝ) / b - (Ns (DirichletCharacter.LFunction χ) T (2 * T) : ℝ) / (N (DirichletCharacter.LFunction χ) T (2 * T) : ℝ) ≤ 1 / j := by
-        rw [div_sub_div _ _ hbR.ne' hNR.ne', div_le_div_iff₀ (by positivity) hj0]
-        nlinarith [hbd']
-      rw [abs_of_nonneg (le_max_right _ _)]
-      exact lt_of_le_of_lt (max_le hr (by positivity)) hjε
-    · simpa using hε
+  intro M _ χ ⟨a, b, hb, hab, hbound⟩
+  let total (T : ℝ) := N (DirichletCharacter.LFunction χ) T (2 * T)
+  let simple (T : ℝ) := Ns (DirichletCharacter.LFunction χ) T (2 * T)
+  let c : ℝ := (a : ℝ) / (b : ℝ)
+  let o (T : ℝ) : ℝ :=
+    if total T = 0 then 0 else max (c - (simple T : ℝ) / (total T : ℝ)) 0
+  refine ⟨c, hab, o, ?_, ?_⟩
+  · refine Asymptotics.isLittleO_iff.2 fun ε hε => ?_
+    obtain ⟨m, hm⟩ := exists_nat_one_div_lt hε
+    let j : ℕ := m + 1
+    have hj : 1 ≤ j := Nat.le_add_left 1 m
+    have hjε : (1 : ℝ) / (j : ℝ) < ε := by simpa [j] using hm
+    obtain ⟨T₀, hT₀⟩ := hbound j hj
+    filter_upwards [eventually_ge_atTop T₀] with T hT
+    change ‖o T‖ ≤ ε * ‖(1 : ℝ)‖
+    rw [norm_one, mul_one]
+    by_cases hn : total T = 0
+    · simpa [o, hn] using hε.le
+    · have hn' : 0 < (total T : ℝ) := mod_cast Nat.pos_of_ne_zero hn
+      have hb' : 0 < (b : ℝ) := mod_cast hb
+      have hj' : 0 < (j : ℝ) := mod_cast hj
+      have hreal : (j : ℝ) * a * total T ≤ (j : ℝ) * b * simple T + (b : ℝ) * total T := mod_cast hT₀ T hT
+      have hratio : c ≤ (simple T : ℝ) / (total T : ℝ) + 1 / (j : ℝ) := by
+        calc
+          c ≤ ((j : ℝ) * simple T + total T) / ((j : ℝ) * total T) := by
+            change (a : ℝ) / (b : ℝ) ≤ _
+            apply (div_le_div_iff₀ hb' (mul_pos hj' hn')).2
+            nlinarith only [hreal]
+          _ = (simple T : ℝ) / (total T : ℝ) + 1 / (j : ℝ) := by
+            field_simp
+      rw [show o T = max (c - (simple T : ℝ) / (total T : ℝ)) 0 by simp [o, hn],
+        Real.norm_of_nonneg (le_max_right _ _)]
+      exact max_le (by linarith only [hratio, hjε]) hε.le
   · intro T _
-    try dsimp only
-    split_ifs with hN
-    · have hNR : (0:ℝ) < (N (DirichletCharacter.LFunction χ) T (2 * T) : ℝ) := by exact_mod_cast hN
-      have h1 : (a:ℝ) / b - max ((a:ℝ) / b - (Ns (DirichletCharacter.LFunction χ) T (2 * T) : ℝ) / (N (DirichletCharacter.LFunction χ) T (2 * T) : ℝ)) 0 ≤ (Ns (DirichletCharacter.LFunction χ) T (2 * T) : ℝ) / (N (DirichletCharacter.LFunction χ) T (2 * T) : ℝ) := by
-        have := le_max_left ((a:ℝ) / b - (Ns (DirichletCharacter.LFunction χ) T (2 * T) : ℝ) / (N (DirichletCharacter.LFunction χ) T (2 * T) : ℝ)) 0
-        linarith
-      have h2 := mul_le_mul_of_nonneg_right h1 hNR.le
-      rwa [div_mul_cancel₀ _ hNR.ne'] at h2
-    · simp only [not_lt, Nat.le_zero] at hN
-      rw [hN]
-      simp
+    change (c - o T) * (total T : ℝ) ≤ (simple T : ℝ)
+    by_cases hn : total T = 0
+    · simp [hn]
+    · apply (le_div_iff₀ (mod_cast Nat.pos_of_ne_zero hn : 0 < (total T : ℝ))).1
+      have hdeficit : c - (simple T : ℝ) / (total T : ℝ) ≤ o T := by
+        simp [o, hn]
+      linarith only [hdeficit]

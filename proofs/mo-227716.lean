@@ -1,5 +1,4 @@
 import OMAStatements.S_mo_227716
-import Mathlib
 
 namespace OMA.A_mo_227716
 
@@ -16,7 +15,7 @@ lemma finite_check : ∀ N ∈ Finset.range 15, ∀ m ∈ Finset.range 15, 1 ≤
 
 end OMA.A_mo_227716
 
-open OMA.S_mo_227716 in
+open OMA.S_mo_227716 OMA.A_mo_227716 in
 theorem OMA.solution : type_of% @OMA.S_mo_227716.main := by
   refine ⟨by decide +kernel, by decide +kernel, ?_⟩
   intro N m hN hm h
@@ -24,11 +23,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_227716.main := by
   push_neg at hlt
   have hm' : m < 15 := by
     by_contra hh
-    have := OMA.A_mo_227716.pent_ge m (by omega)
+    have := pent_ge m (by omega)
     omega
   have hN' : N < 15 := by
     by_contra hh
-    have := OMA.A_mo_227716.pent_ge N (by omega)
+    have := pent_ge N (by omega)
     omega
-  exact absurd (OMA.A_mo_227716.finite_check N (Finset.mem_range.2 hN') m
+  exact absurd (finite_check N (Finset.mem_range.2 hN') m
     (Finset.mem_range.2 hm') hN hm h) (by omega)
+

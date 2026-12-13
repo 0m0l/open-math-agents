@@ -1,118 +1,112 @@
 import OMAStatements.S_arxiv_2406_17619
-import Mathlib
-
-namespace OMA.P_arxiv_2406_17619
 
 open Set MeasureTheory ProbabilityTheory
-open OMA.S_arxiv_2406_17619
+open scoped BigOperators
 
-lemma tm_succ (ψ : ℕ → ℝ) (T v : ℕ) (h : v + 1 ≤ T) :
-    tailMass ψ T v = (1 - ψ (v + 1)) * tailMass ψ T (v + 1) := by
-  unfold tailMass
-  have hs : Finset.Ioc v T = insert (v + 1) (Finset.Ioc (v + 1) T) := by
-    ext i; simp only [Finset.mem_Ioc, Finset.mem_insert]; omega
-  rw [hs, Finset.prod_insert (by simp)]
+namespace OMA.S_arxiv_2406_17619
 
-lemma tm_ge (ψ : ℕ → ℝ) (T v : ℕ) (h : T ≤ v) : tailMass ψ T v = 1 := by
-  unfold tailMass
-  rw [Finset.Ioc_eq_empty (by omega), Finset.prod_empty]
+lemma tailMass_split_succ {ψ : ℕ → ℝ} {T n : ℕ} (hn : n + 1 ≤ T) :
+    tailMass ψ T n = (1 - ψ (n + 1)) * tailMass ψ T (n + 1) := by
+  symm
+  simpa only [tailMass, Nat.Ioc_succ_singleton, Finset.prod_singleton] using
+    Finset.prod_Ioc_consecutive (fun i => 1 - ψ i) (Nat.le_succ n) hn
 
-lemma factor_nonneg (ψ : ℕ → ℝ) (T : ℕ) (h1 : ψ 1 = 1)
-    (hψ : ∀ i, 1 < i → i ≤ T → 0 < ψ i ∧ ψ i < 1) (i : ℕ) (hi1 : 1 ≤ i) (hiT : i ≤ T) :
-    0 ≤ 1 - ψ i ∧ 1 - ψ i ≤ 1 := by
-  rcases Nat.eq_or_lt_of_le hi1 with h | h
-  · subst h; rw [h1]; norm_num
-  · have := hψ i h hiT; constructor <;> linarith
-
-lemma tm_nonneg (ψ : ℕ → ℝ) (T : ℕ) (h1 : ψ 1 = 1)
-    (hψ : ∀ i, 1 < i → i ≤ T → 0 < ψ i ∧ ψ i < 1) (v : ℕ) : 0 ≤ tailMass ψ T v := by
-  unfold tailMass
-  apply Finset.prod_nonneg
-  intro i hi
-  rw [Finset.mem_Ioc] at hi
-  exact (factor_nonneg ψ T h1 hψ i (by omega) hi.2).1
-
-lemma tm_pos (ψ : ℕ → ℝ) (T : ℕ)
-    (hψ : ∀ i, 1 < i → i ≤ T → 0 < ψ i ∧ ψ i < 1) (v : ℕ) (hv : 1 ≤ v) :
-    0 < tailMass ψ T v := by
-  unfold tailMass
+lemma tailMass_pos_after_zero {ψ : ℕ → ℝ} {T n : ℕ}
+    (hψ : ∀ i, 1 < i → i ≤ T → 0 < ψ i ∧ ψ i < 1) (hn : 0 < n) :
+    0 < tailMass ψ T n := by
   apply Finset.prod_pos
   intro i hi
-  rw [Finset.mem_Ioc] at hi
-  have := hψ i (by omega) hi.2
-  linarith
+  obtain ⟨hni, hiT⟩ := Finset.mem_Ioc.mp hi
+  exact sub_pos.mpr (hψ i (by omega) hiT).2
 
-lemma tm_mono (ψ : ℕ → ℝ) (T : ℕ) (h1 : ψ 1 = 1)
-    (hψ : ∀ i, 1 < i → i ≤ T → 0 < ψ i ∧ ψ i < 1) : Monotone (tailMass ψ T) := by
+lemma tailMass_monotone {ψ : ℕ → ℝ} {T : ℕ} (hfirst : ψ 1 = 1)
+    (hψ : ∀ i, 1 < i → i ≤ T → 0 < ψ i ∧ ψ i < 1) :
+    Monotone (tailMass ψ T) := by
   apply monotone_nat_of_le_succ
-  intro v
-  by_cases h : v + 1 ≤ T
-  · rw [tm_succ ψ T v h]
-    have hf := factor_nonneg ψ T h1 hψ (v + 1) (by omega) h
-    exact mul_le_of_le_one_left (tm_nonneg ψ T h1 hψ _) hf.2
-  · rw [tm_ge ψ T v (by omega), tm_ge ψ T (v + 1) (by omega)]
+  intro n
+  by_cases hn : n + 1 ≤ T
+  · have hweight : 0 ≤ ψ (n + 1) := by
+      by_cases hn0 : n = 0
+      · simp [hn0, hfirst]
+      · exact (hψ _ (by omega) hn).1.le
+    rw [tailMass_split_succ hn]
+    exact mul_le_of_le_one_left (tailMass_pos_after_zero hψ (Nat.succ_pos n)).le
+      (sub_le_self 1 hweight)
+  · have hnT : T ≤ n := by omega
+    simp [tailMass, Finset.Ioc_eq_empty_of_le hnT,
+      Finset.Ioc_eq_empty_of_le (hnT.trans (Nat.le_succ n))]
 
-lemma endpoint_meas (S : ℕ → ℝ) : Measurable (endpoint S) := by
-  apply measurable_to_countable'
-  intro k
-  cases k with
-  | zero =>
-    have hs : endpoint S ⁻¹' {0} = (⋃ i : ℕ, Ico (S i) (S (i + 1)))ᶜ := by
-      ext x
-      simp only [mem_preimage, mem_singleton_iff, endpoint, mem_compl_iff, mem_iUnion]
-      split_ifs with h
-      · simp only [false_iff, not_not]; exact h
-      · simp only [true_iff]; exact h
-    rw [hs]
-    exact (MeasurableSet.iUnion fun i => measurableSet_Ico).compl
-  | succ n =>
-    have hs : endpoint S ⁻¹' {n + 1} =
-        Ico (S n) (S (n + 1)) ∩ ⋂ (j : ℕ) (_ : j < n), (Ico (S j) (S (j + 1)))ᶜ := by
-      ext x
-      simp only [mem_preimage, mem_singleton_iff, endpoint, mem_inter_iff, mem_iInter,
-        mem_compl_iff]
-      split_ifs with h
-      · rw [Nat.add_right_cancel_iff, Nat.find_eq_iff]
-      · simp only [false_iff, not_and]
-        intro hx
-        exact absurd ⟨n, hx⟩ h
-    rw [hs]
-    exact measurableSet_Ico.inter
-      (MeasurableSet.iInter fun j => MeasurableSet.iInter fun _ => measurableSet_Ico.compl)
-
-lemma endpoint_pre (S : ℕ → ℝ) (hS : Monotone S) (w : ℕ) :
-    endpoint S ⁻¹' {w + 1} = Ico (S w) (S (w + 1)) := by
+lemma endpoint_preimage_succ_of_monotone {S : ℕ → ℝ} (hS : Monotone S) (i : ℕ) :
+    endpoint S ⁻¹' {i + 1} = Ico (S i) (S (i + 1)) := by
+  classical
   ext x
-  simp only [mem_preimage, mem_singleton_iff, endpoint]
-  split_ifs with h
-  · rw [Nat.add_right_cancel_iff, Nat.find_eq_iff]
+  change (endpoint S x = i + 1) ↔ x ∈ Ico (S i) (S (i + 1))
+  unfold endpoint
+  split
+  next h =>
     constructor
-    · intro hh; exact hh.1
+    · intro he
+      have hi : Nat.find h = i := Nat.add_right_cancel he
+      simpa only [hi] using Nat.find_spec h
     · intro hx
-      refine ⟨hx, fun n hn hn' => ?_⟩
-      have h1 : S (n + 1) ≤ S w := hS (by omega)
-      exact absurd hn'.2 (not_lt.mpr (le_trans h1 hx.1))
-  · constructor
-    · intro hh; exact absurd hh (by simp)
-    · intro hx; exact absurd ⟨w, hx⟩ h
+      have hi : Nat.find h = i := (Nat.find_eq_iff h).2 ⟨hx, fun j hj hjx =>
+        (not_lt_of_ge ((hS (Nat.succ_le_of_lt hj)).trans hx.1)) hjx.2⟩
+      rw [hi]
+  next h =>
+    exact ⟨fun he => by omega, fun hx => (h ⟨i, hx⟩).elim⟩
 
-theorem solution_main : type_of% @OMA.S_arxiv_2406_17619.main := by
-  intro Ω _ P _ T m hT hm ψ hψ1 hψ U hUm hind hlaw
-  refine ⟨hind.comp (fun _ => endpoint (tailMass ψ T)) (fun _ => endpoint_meas _), ?_⟩
+lemma endpoint_measurable_of_monotone {S : ℕ → ℝ} (hS : Monotone S) :
+    Measurable (endpoint S) := by
+  apply measurable_to_countable'
+  intro v
+  cases v with
+  | zero =>
+    have hzero : endpoint S ⁻¹' {0} = (⋃ i : ℕ, Ico (S i) (S (i + 1)))ᶜ := by
+      classical
+      ext x
+      change (endpoint S x = 0) ↔ x ∉ ⋃ i : ℕ, Ico (S i) (S (i + 1))
+      rw [mem_iUnion]
+      unfold endpoint
+      split
+      next h => exact ⟨fun hz => by omega, fun hn => (hn h).elim⟩
+      next h => exact ⟨fun _ => h, fun _ => rfl⟩
+    rw [hzero]
+    exact (MeasurableSet.iUnion fun _ => measurableSet_Ico).compl
+  | succ i =>
+    rw [endpoint_preimage_succ_of_monotone hS i]
+    exact measurableSet_Ico
+
+end OMA.S_arxiv_2406_17619
+
+open OMA.S_arxiv_2406_17619
+
+theorem OMA.solution : type_of% @OMA.S_arxiv_2406_17619.main := by
+  intro Ω _ P _ T m hT _ ψ hfirst hψ U hU hind law
+  let S := tailMass ψ T
+  have hS : Monotone S := tailMass_monotone hfirst hψ
+  refine ⟨hind.comp (fun _ => endpoint S) (fun _ => endpoint_measurable_of_monotone hS), ?_⟩
   intro e v hv hve
-  have he := e.1.2
-  obtain ⟨w, rfl⟩ : ∃ w, v = w + 1 := ⟨v - 1, by omega⟩
-  have hmono := tm_mono ψ T hψ1 hψ
-  have hpos : 0 < tailMass ψ T (e.1.val - 1) := tm_pos ψ T hψ _ (by omega)
-  rw [Set.preimage_comp, endpoint_pre _ hmono w,
-    ← Measure.map_apply (hUm e) measurableSet_Ico, hlaw e, cond_apply measurableSet_Ico,
-    Set.inter_eq_right.mpr (Ico_subset_Ico (tm_nonneg ψ T hψ1 hψ w) (hmono (by omega))),
-    Real.volume_Ico, Real.volume_Ico]
-  have hsub : tailMass ψ T (w + 1) - tailMass ψ T w = ψ (w + 1) * tailMass ψ T (w + 1) := by
-    rw [tm_succ ψ T w (by omega)]; ring
-  rw [hsub, sub_zero, ENNReal.ofReal_div_of_pos hpos, div_eq_mul_inv, mul_comm]
-
-end OMA.P_arxiv_2406_17619
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_2406_17619.main :=
-  OMA.P_arxiv_2406_17619.solution_main
+  obtain ⟨i, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt hv)
+  have he_min := e.1.property.1
+  have he_max := e.1.property.2
+  have hi : i + 1 ≤ e.1.val - 1 := by omega
+  have hcut : 0 < S (e.1.val - 1) := tailMass_pos_after_zero hψ (by omega)
+  have hzero : S 0 = 0 := by
+    change tailMass ψ T 0 = 0
+    rw [tailMass_split_succ (by omega : 0 + 1 ≤ T)]
+    simp [hfirst]
+  have hleft : 0 ≤ S i := by
+    rw [← hzero]
+    exact hS (Nat.zero_le i)
+  have hsub : Ico (S i) (S (i + 1)) ⊆ Ico 0 (S (e.1.val - 1)) :=
+    Ico_subset_Ico hleft (hS hi)
+  have hwidth : S (i + 1) - S i = ψ (i + 1) * S (i + 1) := by
+    change tailMass ψ T (i + 1) - tailMass ψ T i = _
+    rw [tailMass_split_succ (by omega : i + 1 ≤ T)]
+    ring
+  change P ((endpoint S ∘ U e) ⁻¹' {i + 1}) =
+    ENNReal.ofReal (ψ (i + 1) * S (i + 1) / S (e.1.val - 1))
+  rw [preimage_comp, endpoint_preimage_succ_of_monotone hS i,
+    ← Measure.map_apply (hU e) measurableSet_Ico, law e, cond_apply measurableSet_Ico,
+    inter_eq_right.mpr hsub, Real.volume_Ico, Real.volume_Ico, sub_zero, hwidth,
+    ENNReal.ofReal_div_of_pos hcut, ENNReal.div_eq_inv_mul]

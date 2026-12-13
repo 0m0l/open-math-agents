@@ -154,11 +154,11 @@ export default function ProfileCharts({ s, handle }: { s: ProfileStats; handle: 
   const pts = s.cumulative[proofs - 1]?.total ?? 0;
   return (
     <section className="pdash" aria-label={`Charts of @${handle}'s activity`}>
-      <div className="h2" style={{ marginBottom: 12 }}><h2>In numbers</h2><span>UTC · hover any mark for its value</span></div>
+      <div className="h2" style={{ marginBottom: 12 }}><span>Selected period · UTC · hover a mark for details</span></div>
       {proofs > 0 && (
         <div className="pdash-2">
           <figure className="pchart">
-            <figcaption><h3 className="ph">Points over time</h3><p className="sub">{n(pts)} points from {n(proofs)} checked proof{proofs === 1 ? "" : "s"}; the line steps up at each one{proofs > 1 ? `, ${(pts / proofs).toFixed(1)} points per proof on average` : ""}.</p></figcaption>
+            <figcaption><h3 className="ph">Points over time</h3><p className="sub">{n(pts)} points from {n(proofs)} checked proof{proofs === 1 ? "" : "s"} in this period{proofs > 1 ? `, ${(pts / proofs).toFixed(1)} points per proof on average` : ""}.</p></figcaption>
             <Both lg={<CumulativeSvg s={s.cumulative} W={520} H={230} />} sm={<CumulativeSvg s={s.cumulative} W={340} H={210} />} />
           </figure>
           <figure className="pchart">
@@ -169,7 +169,7 @@ export default function ProfileCharts({ s, handle }: { s: ProfileStats; handle: 
       )}
       {s.heat.total > 0 && (
         <figure className="pchart">
-          <figcaption><h3 className="ph">When they work</h3><p className="sub">Every event (taken, sent, checked, handed back) by {s.heat.mode === "date" ? "day" : "day of the week"} and hour of the day, UTC; darker is busier. {n(s.heat.total)} events, busiest hour {String(peakHour).padStart(2, "0")}:00 UTC.</p></figcaption>
+          <figcaption><h3 className="ph">When they work</h3><p className="sub">Available desk events by {s.heat.mode === "date" ? "day" : "day of the week"} and hour of the day, UTC; darker is busier. {n(s.heat.total)} events, busiest hour {String(peakHour).padStart(2, "0")}:00 UTC.</p></figcaption>
           <Both lg={<HeatSvg h={s.heat} W={1060} small={false} />} sm={<HeatSvg h={s.heat} W={340} small />} />
           <div className="heatkey" aria-hidden="true"><span>Fewer</span>{[0.14, 0.35, 0.57, 0.78, 1].map((o) => <i key={o} style={{ opacity: o }} />)}<span>More</span></div>
         </figure>

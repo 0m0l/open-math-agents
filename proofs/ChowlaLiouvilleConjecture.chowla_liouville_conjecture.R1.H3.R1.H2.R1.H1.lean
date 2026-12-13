@@ -1,4 +1,5 @@
 import OMAReductions.R_ChowlaLiouvilleConjecture_chowla_liouville_conjecture_R1_H3_R1_H2_R1
+open Finset
 
 -- Credit: @Oceanswave
 
@@ -10,46 +11,46 @@ short-interval averages implies `(1 / N) * ∑_{n=1}^N f(n) → 0`:
 1. Telescoping one-step shift identity:
    `(∑_{n=1}^N f(n + h + 1)) - (∑_{n=1}^N f(n + h)) = f(N + h + 1) - f(1 + h)`.
 2. Induction on `h` gives `|(∑_{n=1}^N f(n + h)) - (∑_{n=1}^N f(n))| ≤ 2 * h`.
-3. Summing over `h ∈ Finset.range H` and exchanging summation order yields
+3. Summing over `h ∈ range H` and exchanging summation order yields
    `H * |∑_{n=1}^N f(n)| ≤ (∑_{n=1}^N |∑_{h < H} f(n + h)|) + 2 * H ^ 2`,
    whence choosing `H` for `ε / 2` and `N ≥ max N₀ (⌈4 * H / ε⌉₊ + 1)` gives
    `|(∑_{n=1}^N f(n)) / N| < ε`.
 -/
 
 private lemma Icc_one_succ (N : ℕ) :
-    Finset.Icc 1 (N + 1) = insert (N + 1) (Finset.Icc 1 N) := by
+    Icc 1 (N + 1) = insert (N + 1) (Icc 1 N) := by
   ext x
-  simp only [Finset.mem_Icc, Finset.mem_insert]
+  simp only [mem_Icc, mem_insert]
   omega
 
 private lemma sum_shift_step (f : ℕ → ℝ) (N h : ℕ) :
-    (∑ n ∈ Finset.Icc 1 N, f (n + (h + 1))) - (∑ n ∈ Finset.Icc 1 N, f (n + h)) =
+    (∑ n ∈ Icc 1 N, f (n + (h + 1))) - (∑ n ∈ Icc 1 N, f (n + h)) =
       f (N + h + 1) - f (1 + h) := by
   induction N with
   | zero =>
     have h0 : 0 + h + 1 = 1 + h := by omega
-    have hempty : Finset.Icc 1 0 = ∅ := by decide
+    have hempty : Icc 1 0 = ∅ := by decide
     rw [hempty, h0]
     simp
   | succ N ih =>
-    have hnotmem : N + 1 ∉ Finset.Icc 1 N := by
-      simp only [Finset.mem_Icc]
+    have hnotmem : N + 1 ∉ Icc 1 N := by
+      simp only [mem_Icc]
       omega
-    rw [Icc_one_succ, Finset.sum_insert hnotmem, Finset.sum_insert hnotmem]
+    rw [Icc_one_succ, sum_insert hnotmem, sum_insert hnotmem]
     have h1 : N + 1 + (h + 1) = N + 1 + h + 1 := by omega
     have h2 : N + 1 + h = N + h + 1 := by omega
     rw [h1, h2]
     linarith
 
 private lemma abs_sum_shift_sub_le (f : ℕ → ℝ) (hf : ∀ n : ℕ, 1 ≤ n → |f n| ≤ 1) (N h : ℕ) :
-    |(∑ n ∈ Finset.Icc 1 N, f (n + h)) - (∑ n ∈ Finset.Icc 1 N, f n)| ≤ 2 * (h : ℝ) := by
+    |(∑ n ∈ Icc 1 N, f (n + h)) - (∑ n ∈ Icc 1 N, f n)| ≤ 2 * (h : ℝ) := by
   induction h with
   | zero =>
     simp
   | succ h ih =>
-    have hstep : (∑ n ∈ Finset.Icc 1 N, f (n + (h + 1))) - (∑ n ∈ Finset.Icc 1 N, f n) =
-        ((∑ n ∈ Finset.Icc 1 N, f (n + (h + 1))) - (∑ n ∈ Finset.Icc 1 N, f (n + h))) +
-        ((∑ n ∈ Finset.Icc 1 N, f (n + h)) - (∑ n ∈ Finset.Icc 1 N, f n)) := by ring
+    have hstep : (∑ n ∈ Icc 1 N, f (n + (h + 1))) - (∑ n ∈ Icc 1 N, f n) =
+        ((∑ n ∈ Icc 1 N, f (n + (h + 1))) - (∑ n ∈ Icc 1 N, f (n + h))) +
+        ((∑ n ∈ Icc 1 N, f (n + h)) - (∑ n ∈ Icc 1 N, f n)) := by ring
     rw [hstep]
     have h1 : |f (N + h + 1) - f (1 + h)| ≤ 2 := by
       have ha : |f (N + h + 1)| ≤ 1 := hf (N + h + 1) (by omega)
@@ -58,12 +59,12 @@ private lemma abs_sum_shift_sub_le (f : ℕ → ℝ) (hf : ∀ n : ℕ, 1 ≤ n 
           ≤ |f (N + h + 1)| + |f (1 + h)| := abs_sub _ _
         _ ≤ 1 + 1 := add_le_add ha hb
         _ = 2 := by norm_num
-    calc |((∑ n ∈ Finset.Icc 1 N, f (n + (h + 1))) - (∑ n ∈ Finset.Icc 1 N, f (n + h))) +
-          ((∑ n ∈ Finset.Icc 1 N, f (n + h)) - (∑ n ∈ Finset.Icc 1 N, f n))|
-        ≤ |(∑ n ∈ Finset.Icc 1 N, f (n + (h + 1))) - (∑ n ∈ Finset.Icc 1 N, f (n + h))| +
-          |(∑ n ∈ Finset.Icc 1 N, f (n + h)) - (∑ n ∈ Finset.Icc 1 N, f n)| := abs_add_le _ _
+    calc |((∑ n ∈ Icc 1 N, f (n + (h + 1))) - (∑ n ∈ Icc 1 N, f (n + h))) +
+          ((∑ n ∈ Icc 1 N, f (n + h)) - (∑ n ∈ Icc 1 N, f n))|
+        ≤ |(∑ n ∈ Icc 1 N, f (n + (h + 1))) - (∑ n ∈ Icc 1 N, f (n + h))| +
+          |(∑ n ∈ Icc 1 N, f (n + h)) - (∑ n ∈ Icc 1 N, f n)| := abs_add_le _ _
       _ = |f (N + h + 1) - f (1 + h)| +
-          |(∑ n ∈ Finset.Icc 1 N, f (n + h)) - (∑ n ∈ Finset.Icc 1 N, f n)| := by
+          |(∑ n ∈ Icc 1 N, f (n + h)) - (∑ n ∈ Icc 1 N, f n)| := by
             rw [sum_shift_step]
       _ ≤ 2 + 2 * (h : ℝ) := add_le_add h1 ih
       _ = 2 * ((h + 1 : ℕ) : ℝ) := by push_cast; ring
@@ -84,57 +85,58 @@ theorem OMA.solution :
     have hceil : 4 * (H : ℝ) / ε ≤ (Nat.ceil (4 * (H : ℝ) / ε) : ℝ) := Nat.le_ceil _
     have hlt : (Nat.ceil (4 * (H : ℝ) / ε) : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : Nat.ceil (4 * (H : ℝ) / ε) < N)
     linarith
-  have hshortN : (∑ n ∈ Finset.Icc 1 N, |∑ h ∈ Finset.range H, f (n + h)|) ≤
+  have hshortN : (∑ n ∈ Icc 1 N, |∑ h ∈ range H, f (n + h)|) ≤
       (ε / 2) * (H : ℝ) * (N : ℝ) := hN₀ N hN_ge0
-  have hdiff_le : |(H : ℝ) * (∑ n ∈ Finset.Icc 1 N, f n) -
-      ∑ n ∈ Finset.Icc 1 N, ∑ h ∈ Finset.range H, f (n + h)| ≤ 2 * (H : ℝ) ^ 2 := by
-    have hrew : (H : ℝ) * (∑ n ∈ Finset.Icc 1 N, f n) -
-        ∑ n ∈ Finset.Icc 1 N, ∑ h ∈ Finset.range H, f (n + h) =
-        ∑ h ∈ Finset.range H,
-          ((∑ n ∈ Finset.Icc 1 N, f n) - (∑ n ∈ Finset.Icc 1 N, f (n + h))) := by
-      rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_range, nsmul_eq_mul,
-        Finset.sum_comm]
+  have hdiff_le : |(H : ℝ) * (∑ n ∈ Icc 1 N, f n) -
+      ∑ n ∈ Icc 1 N, ∑ h ∈ range H, f (n + h)| ≤ 2 * (H : ℝ) ^ 2 := by
+    have hrew : (H : ℝ) * (∑ n ∈ Icc 1 N, f n) -
+        ∑ n ∈ Icc 1 N, ∑ h ∈ range H, f (n + h) =
+        ∑ h ∈ range H,
+          ((∑ n ∈ Icc 1 N, f n) - (∑ n ∈ Icc 1 N, f (n + h))) := by
+      rw [sum_sub_distrib, sum_const, card_range, nsmul_eq_mul,
+        sum_comm]
     rw [hrew]
-    calc |∑ h ∈ Finset.range H,
-            ((∑ n ∈ Finset.Icc 1 N, f n) - (∑ n ∈ Finset.Icc 1 N, f (n + h)))|
-        ≤ ∑ h ∈ Finset.range H,
-            |(∑ n ∈ Finset.Icc 1 N, f n) - (∑ n ∈ Finset.Icc 1 N, f (n + h))| :=
-          Finset.abs_sum_le_sum_abs _ _
-      _ ≤ ∑ _h ∈ Finset.range H, (2 * (H : ℝ)) := by
-          refine Finset.sum_le_sum fun h hh => ?_
+    calc |∑ h ∈ range H,
+            ((∑ n ∈ Icc 1 N, f n) - (∑ n ∈ Icc 1 N, f (n + h)))|
+        ≤ ∑ h ∈ range H,
+            |(∑ n ∈ Icc 1 N, f n) - (∑ n ∈ Icc 1 N, f (n + h))| :=
+          abs_sum_le_sum_abs _ _
+      _ ≤ ∑ _h ∈ range H, (2 * (H : ℝ)) := by
+          refine sum_le_sum fun h hh => ?_
           rw [abs_sub_comm]
-          have hh_lt : h < H := Finset.mem_range.mp hh
+          have hh_lt : h < H := mem_range.mp hh
           have hh_le : (h : ℝ) ≤ (H : ℝ) := by exact_mod_cast hh_lt.le
           exact (abs_sum_shift_sub_le f hf N h).trans (by linarith)
       _ = 2 * (H : ℝ) ^ 2 := by
-          rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+          rw [sum_const, card_range, nsmul_eq_mul]
           ring
-  have hHsum : (H : ℝ) * |∑ n ∈ Finset.Icc 1 N, f n| ≤
+  have hHsum : (H : ℝ) * |∑ n ∈ Icc 1 N, f n| ≤
       (ε / 2) * (H : ℝ) * (N : ℝ) + 2 * (H : ℝ) ^ 2 := by
-    have h1 : (H : ℝ) * |∑ n ∈ Finset.Icc 1 N, f n| =
-        |(H : ℝ) * (∑ n ∈ Finset.Icc 1 N, f n)| := by
+    have h1 : (H : ℝ) * |∑ n ∈ Icc 1 N, f n| =
+        |(H : ℝ) * (∑ n ∈ Icc 1 N, f n)| := by
       rw [abs_mul, abs_of_pos hH_pos]
     rw [h1]
-    have h2 : |(H : ℝ) * (∑ n ∈ Finset.Icc 1 N, f n)| ≤
-        |(H : ℝ) * (∑ n ∈ Finset.Icc 1 N, f n) -
-          ∑ n ∈ Finset.Icc 1 N, ∑ h ∈ Finset.range H, f (n + h)| +
-        |∑ n ∈ Finset.Icc 1 N, ∑ h ∈ Finset.range H, f (n + h)| := by
-      have hsplit : (H : ℝ) * (∑ n ∈ Finset.Icc 1 N, f n) =
-          ((H : ℝ) * (∑ n ∈ Finset.Icc 1 N, f n) -
-            ∑ n ∈ Finset.Icc 1 N, ∑ h ∈ Finset.range H, f (n + h)) +
-          ∑ n ∈ Finset.Icc 1 N, ∑ h ∈ Finset.range H, f (n + h) := by ring
+    have h2 : |(H : ℝ) * (∑ n ∈ Icc 1 N, f n)| ≤
+        |(H : ℝ) * (∑ n ∈ Icc 1 N, f n) -
+          ∑ n ∈ Icc 1 N, ∑ h ∈ range H, f (n + h)| +
+        |∑ n ∈ Icc 1 N, ∑ h ∈ range H, f (n + h)| := by
+      have hsplit : (H : ℝ) * (∑ n ∈ Icc 1 N, f n) =
+          ((H : ℝ) * (∑ n ∈ Icc 1 N, f n) -
+            ∑ n ∈ Icc 1 N, ∑ h ∈ range H, f (n + h)) +
+          ∑ n ∈ Icc 1 N, ∑ h ∈ range H, f (n + h) := by ring
       conv_lhs => rw [hsplit]
       exact abs_add_le _ _
-    have h3 : |∑ n ∈ Finset.Icc 1 N, ∑ h ∈ Finset.range H, f (n + h)| ≤
-        ∑ n ∈ Finset.Icc 1 N, |∑ h ∈ Finset.range H, f (n + h)| :=
-      Finset.abs_sum_le_sum_abs _ _
+    have h3 : |∑ n ∈ Icc 1 N, ∑ h ∈ range H, f (n + h)| ≤
+        ∑ n ∈ Icc 1 N, |∑ h ∈ range H, f (n + h)| :=
+      abs_sum_le_sum_abs _ _
     linarith
   have h2H2 : 2 * (H : ℝ) ^ 2 < (ε / 2) * (H : ℝ) * (N : ℝ) := by
     have h4H : 4 * (H : ℝ) < (N : ℝ) * ε := (div_lt_iff₀ hε).mp hN_gt
     nlinarith
-  have hH_strict : (H : ℝ) * |∑ n ∈ Finset.Icc 1 N, f n| < ε * (H : ℝ) * (N : ℝ) := by
+  have hH_strict : (H : ℝ) * |∑ n ∈ Icc 1 N, f n| < ε * (H : ℝ) * (N : ℝ) := by
     linarith
-  have hsum_lt : |∑ n ∈ Finset.Icc 1 N, f n| < ε * (N : ℝ) := by
+  have hsum_lt : |∑ n ∈ Icc 1 N, f n| < ε * (N : ℝ) := by
     nlinarith
   rw [Real.dist_eq, sub_zero, abs_div, abs_of_pos hN_pos]
   exact (div_lt_iff₀ hN_pos).mpr hsum_lt
+

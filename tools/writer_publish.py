@@ -361,7 +361,10 @@ def fetch_refs(repo, refs, *, depth=1, timeout=35):
     # SIGKILL of just the parent can strand both the lock and a descendant.
     command = ['git', '-C', str(repo), 'fetch', '--quiet', '--no-tags', '--no-write-fetch-head',
                f'--depth={depth}', 'origin', *refs]
-    result = subprocess.run(['timeout', '-k', '5', str(timeout), *command])
+    result = subprocess.run(['timeout', '-k', '5', str(timeout), *command], stderr=subprocess.PIPE,
+                            text=True, errors='replace', env=dict(os.environ, LC_ALL='C'))
+    if result.stderr:
+        sys.stderr.write(result.stderr)
     if result.returncode in (124, 137, -9):
         raise subprocess.TimeoutExpired(command, timeout)
     result.check_returncode()
@@ -378,6 +381,34 @@ def local_commits(repo, oids):
     return {oid for oid, record in zip(ordered, records, strict=True) if record == f'{oid} commit'}
 
 
+def fetch_inputs(repo, tip_refs, refs):
+    # A pull ref can disappear between review and fetch. Git names it precisely.
+    # Retry all its neighbours together once before using the bounded fallback.
+    for _ in range(2):
+        requested = tip_refs + sorted(refs)
+        if not requested:
+            return
+        try:
+            fetch_refs(repo, requested)
+            return
+        except subprocess.CalledProcessError as err:
+            if not refs or (repo / '.git/shallow.lock').exists():
+                raise
+            missing = re.search(r"^fatal: couldn't find remote ref (refs/pull/[1-9][0-9]*/head)$",
+                                err.stderr or '', re.MULTILINE)
+            if not missing or missing[1] not in refs:
+                break
+            refs = refs - {missing[1]}
+    if tip_refs:
+        fetch_refs(repo, tip_refs)
+    for item in sorted(refs)[:4]:
+        try:
+            fetch_refs(repo, [item])
+        except subprocess.CalledProcessError:
+            if (repo / '.git/shallow.lock').exists():
+                raise
+
+
 def checkout_inputs(repo, tips, candidates):
     required = {oid for oid in tips.values() if oid}
     for row in candidates:
@@ -391,19 +422,7 @@ def checkout_inputs(repo, tips, candidates):
         if row['checked_base'] not in present:
             refs.add(row['checked_base'])
     if tip_refs or refs:
-        try:
-            fetch_refs(repo, tip_refs + sorted(refs))
-        except subprocess.CalledProcessError:
-            if not refs or (repo / '.git/shallow.lock').exists():
-                raise
-            if tip_refs:
-                fetch_refs(repo, tip_refs)
-            # A missing fork must not turn the next tick into one network read per row.
-            for item in sorted(refs)[:4]:
-                try:
-                    fetch_refs(repo, [item])
-                except subprocess.CalledProcessError:
-                    continue
+        fetch_inputs(repo, tip_refs, refs)
         present.update(local_commits(repo, required - present))
     if any(oid and oid not in present for oid in tips.values()):
         raise RuntimeError('publication refs changed during fetch')
@@ -442,7 +461,7 @@ def scan_candidates(rows, width, blockers, deferred, presence=None, trace=None):
         retry = Revision(row['pr'], row['head']) in deferred
         blocker = first_writer_blocker(blockers, row['pr'], row['path'], presence)
         if trace is not None:
-            before = first_writer_blocker(blockers, row['pr'], row['path'], {})
+            before = first_writer_blocker(blockers, row['pr'], row['path'], {}, use_checked_problem=False)
             trace.append(dict(pr=row['pr'], head=row['head'], path=row['path'],
                               result='retry' if retry else 'order' if blocker else 'selected',
                               before=before._asdict() if before else None,

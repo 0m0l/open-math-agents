@@ -1,102 +1,84 @@
 import OMAStatements.S_arxiv_2210_10990
 import Mathlib
 
+/-!
+# Error of the affine interpolant of a surface patch
+Credit: @Oceanswave
+
+Following Zhang and Tan, Lemma 2.1, approximate a point's image with the
+same barycentric combination of the sampled images. Its first-order error
+cancels because the parameter points have that barycenter. The mean-value
+estimate controls every Taylor remainder using the Jacobian's Frobenius norm.
+-/
+
+namespace SurfaceError
+open OMA.S_arxiv_2210_10990 Set
 open scoped Matrix.Norms.Frobenius NNReal
 
-namespace OMA.P_arxiv_2210_10990
+private abbrev E (n : ℕ) := EuclideanSpace ℝ (Fin n)
 
-open OMA.S_arxiv_2210_10990
-
-theorem frob_apply_le {m : ℕ} (A : Matrix (Fin m) (Fin 2) ℝ)
-    (h : EuclideanSpace ℝ (Fin 2)) :
-    ‖Matrix.toEuclideanLin A h‖ ≤ ‖A‖ * ‖h‖ := by
-  change ‖WithLp.toLp 2 (Matrix.mulVec A (WithLp.ofLp h))‖ ≤ ‖A‖ * ‖h‖
-  rw [← Matrix.frobenius_norm_replicateCol (ι := Fin 1), Matrix.replicateCol_mulVec]
-  refine (Matrix.frobenius_norm_mul _ _).trans (le_of_eq ?_)
-  congr 1
-  exact Matrix.frobenius_norm_replicateCol (ι := Fin 1) (WithLp.ofLp h)
-
-theorem jac_apply {m : ℕ}
-    (f : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin m))
-    (x h : EuclideanSpace ℝ (Fin 2)) :
-    Matrix.toEuclideanLin (jacobian f x) h = fderiv ℝ f x h := by
-  unfold jacobian
-  rw [LinearEquiv.apply_symm_apply]
-  rfl
-
-theorem fderiv_sub_le {m : ℕ}
-    (f : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin m))
-    (x y : EuclideanSpace ℝ (Fin 2)) :
-    ‖fderiv ℝ f y - fderiv ℝ f x‖ ≤ ‖jacobian f y - jacobian f x‖ := by
-  refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) ?_
+private lemma frobenius_bound {n m : ℕ} (T : E n →L[ℝ] E m) :
+    ‖T‖ ≤ ‖Matrix.toEuclideanLin.symm T.toLinearMap‖ := by
+  let A := Matrix.toEuclideanLin.symm T.toLinearMap
+  apply T.opNorm_le_bound (norm_nonneg _)
   intro h
-  have : (fderiv ℝ f y - fderiv ℝ f x) h =
-      Matrix.toEuclideanLin (jacobian f y - jacobian f x) h := by
-    rw [map_sub, LinearMap.sub_apply, jac_apply, jac_apply]
-    rfl
-  rw [this]
-  exact frob_apply_le _ _
+  have eqn : T h = Matrix.toEuclideanLin A h := by simp [A]
+  rw [eqn]; change ‖WithLp.toLp 2 (A.mulVec (WithLp.ofLp h))‖ ≤ _
+  have hv := Matrix.frobenius_norm_mul A (Matrix.replicateCol Unit (WithLp.ofLp h))
+  rw [← Matrix.replicateCol_mulVec,Matrix.frobenius_norm_replicateCol,Matrix.frobenius_norm_replicateCol] at hv
+  exact hv
 
-theorem sum_smul_sub_eq_zero {ι : Type*} (s : Finset ι) (w : ι → ℝ)
-    (v : ι → EuclideanSpace ℝ (Fin 2)) (x : EuclideanSpace ℝ (Fin 2))
-    (hw : ∑ i ∈ s, w i = 1) (hx : x = ∑ i ∈ s, w i • v i) :
-    ∑ i ∈ s, w i • (v i - x) = 0 := by
-  simp only [smul_sub, Finset.sum_sub_distrib, ← Finset.sum_smul, hw, one_smul]
-  rw [← hx, sub_self]
+theorem estimate {m : ℕ} (f : E 2 → E m) (v : Fin 3 → E 2) (C : ℝ≥0)
+    (hd : ∀ x ∈ convexHull ℝ (Set.range v), DifferentiableAt ℝ f x)
+    (hl : LipschitzOnWith C (jacobian f) (convexHull ℝ (Set.range v)))
+    (x : E 2) (hx : x ∈ convexHull ℝ (Set.range v)) :
+    Metric.infDist (f x) (affineSpan ℝ (Set.range (f ∘ v))) ≤
+      C * Metric.diam (convexHull ℝ (Set.range v)) ^ 2 := by
+  let K := convexHull ℝ (Set.range v)
+  let d := Metric.diam K
+  let T := fderiv ℝ f x
+  have bounded : Bornology.IsBounded K := isBounded_convexHull.mpr (Set.finite_range v).isBounded
+  have dist_bound {y : E 2} (hy : y∈K) : ‖y-x‖ ≤ d := by
+    simpa only [dist_eq_norm] using Metric.dist_le_diam_of_mem bounded hy hx
+  have remainder {y : E 2} (hy : y∈K) : ‖f y-f x-T (y-x)‖ ≤ C*d^2 := by
+    have local_bound (z : E 2) (hz : z∈K) : ‖fderiv ℝ f z-T‖ ≤ C*d := by
+      have H := frobenius_bound (fderiv ℝ f z-T)
+      have ident : Matrix.toEuclideanLin.symm (fderiv ℝ f z-T).toLinearMap = jacobian f z-jacobian f x := by
+        unfold jacobian
+        rw [← map_sub]; rfl
+      rw [ident] at H
+      exact H.trans ((hl.norm_sub_le hz hx).trans (mul_le_mul_of_nonneg_left (dist_bound hz) C.coe_nonneg))
+    have h := Convex.norm_image_sub_le_of_norm_hasFDerivWithin_le'
+      (fun z hz => (hd z hz).hasFDerivAt.hasFDerivWithinAt) local_bound (convex_convexHull ℝ _) hx hy
+    exact h.trans (by calc
+      _ ≤ (C*d)*d := mul_le_mul_of_nonneg_left (dist_bound hy) (mul_nonneg C.coe_nonneg Metric.diam_nonneg)
+      _ = _ := by ring)
+  obtain ⟨ι,inst,w,z,hn,hs,hz,bary⟩ := mem_convexHull_iff_exists_fintype.mp hx
+  let y := ∑ i, w i • f (z i)
+  have member : y ∈ affineSpan ℝ (Set.range (f ∘ v)) := by
+    apply convexHull_subset_affineSpan
+    exact mem_convexHull_of_exists_fintype w (fun i => f (z i)) hn hs (fun i => by
+      obtain ⟨j,eqn⟩ := hz i
+      exact ⟨j,congrArg f eqn⟩) rfl
+  have center : ∑ i, w i • (z i-x) = 0 := by
+    simp only [smul_sub,Finset.sum_sub_distrib,bary,← Finset.sum_smul,hs,one_smul,sub_self]
+  have first_order : ∑ i, w i • T (z i-x) = 0 := by
+    simpa only [map_sum,map_smul,map_zero] using congrArg T center
+  have combine : ∑ i, w i • (f (z i)-f x-T (z i-x)) = y - f x := by
+    simp only [smul_sub,Finset.sum_sub_distrib,first_order,sub_zero,← Finset.sum_smul,hs,one_smul,y]
+  calc
+    _ ≤ dist (f x) y := Metric.infDist_le_dist_of_mem member
+    _ = ‖∑ i, w i • (f (z i)-f x-T (z i-x))‖ := by rw [combine,dist_comm,dist_eq_norm]
+    _ ≤ _ := norm_sum_le _ _
+    _ ≤ ∑ i, w i*(C*d^2) := by
+      apply Finset.sum_le_sum
+      intro i _
+      rw [norm_smul,Real.norm_eq_abs,abs_of_nonneg (hn i)]
+      exact mul_le_mul_of_nonneg_left (remainder (subset_convexHull ℝ _ (hz i))) (hn i)
+    _ = _ := by rw [← Finset.sum_mul,hs,one_mul]
 
-theorem solution_main : type_of% @OMA.S_arxiv_2210_10990.main := by
-  intro m f v C _ _ hdiff hlip x hx
-  have hKc : Convex ℝ (convexHull ℝ (Set.range v)) := convex_convexHull ℝ _
-  have hKb : Bornology.IsBounded (convexHull ℝ (Set.range v)) :=
-    ((Set.finite_range v).isCompact_convexHull ℝ).isBounded
-  have hvK : ∀ i, v i ∈ convexHull ℝ (Set.range v) :=
-    fun i => subset_convexHull ℝ _ (Set.mem_range_self i)
-  set d := Metric.diam (convexHull ℝ (Set.range v)) with hd
-  have hd0 : 0 ≤ d := Metric.diam_nonneg
-  have bound : ∀ y ∈ convexHull ℝ (Set.range v),
-      ‖fderiv ℝ f y - fderiv ℝ f x‖ ≤ (C : ℝ) * d := by
-    intro y hy
-    refine (fderiv_sub_le f x y).trans ?_
-    rw [← dist_eq_norm]
-    refine (hlip.dist_le_mul y hy x hx).trans ?_
-    exact mul_le_mul_of_nonneg_left (Metric.dist_le_diam_of_mem hKb hy hx) C.2
-  have key : ∀ i, ‖f (v i) - f x - fderiv ℝ f x (v i - x)‖ ≤ (C : ℝ) * d ^ 2 := by
-    intro i
-    have h1 := hKc.norm_image_sub_le_of_norm_hasFDerivWithin_le'
-      (f := f) (f' := fun y => fderiv ℝ f y) (φ := fderiv ℝ f x)
-      (fun y hy => (hdiff y hy).hasFDerivAt.hasFDerivWithinAt) bound hx (hvK i)
-    have h2 : ‖v i - x‖ ≤ d := by
-      rw [← dist_eq_norm]
-      exact Metric.dist_le_diam_of_mem hKb (hvK i) hx
-    calc _ ≤ (C : ℝ) * d * ‖v i - x‖ := h1
-      _ ≤ (C : ℝ) * d * d := mul_le_mul_of_nonneg_left h2 (mul_nonneg C.2 hd0)
-      _ = (C : ℝ) * d ^ 2 := by ring
-  have hx' := hx
-  rw [convexHull_range_eq_exists_affineCombination] at hx'
-  obtain ⟨s, w, hw0, hw1, hxeq⟩ := hx'
-  have hmem := affineCombination_mem_affineSpan (k := ℝ) hw1 (f ∘ v)
-  refine (Metric.infDist_le_dist_of_mem hmem).trans ?_
-  rw [Finset.affineCombination_eq_linear_combination _ _ _ hw1] at hmem ⊢
-  rw [Finset.affineCombination_eq_linear_combination _ _ _ hw1] at hxeq
-  rw [dist_comm, dist_eq_norm]
-  have hz := sum_smul_sub_eq_zero s w v x hw1 hxeq.symm
-  have hrepr : ∑ i ∈ s, w i • (f ∘ v) i - f x =
-      ∑ i ∈ s, w i • (f (v i) - f x - fderiv ℝ f x (v i - x)) := by
-    have e1 : ∑ i ∈ s, w i • fderiv ℝ f x (v i - x) = 0 := by
-      rw [← map_zero (fderiv ℝ f x), ← hz, map_sum]
-      simp only [map_smul]
-    simp only [smul_sub, Finset.sum_sub_distrib, e1, sub_zero, ← Finset.sum_smul, hw1,
-      one_smul, Function.comp_apply]
-  rw [hrepr]
-  refine (norm_sum_le _ _).trans ?_
-  calc ∑ i ∈ s, ‖w i • (f (v i) - f x - fderiv ℝ f x (v i - x))‖
-      ≤ ∑ i ∈ s, w i * ((C : ℝ) * d ^ 2) := by
-        refine Finset.sum_le_sum fun i hi => ?_
-        rw [norm_smul, Real.norm_of_nonneg (hw0 i hi)]
-        exact mul_le_mul_of_nonneg_left (key i) (hw0 i hi)
-    _ = (C : ℝ) * d ^ 2 := by rw [← Finset.sum_mul, hw1, one_mul]
+end SurfaceError
 
-end OMA.P_arxiv_2210_10990
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_2210_10990.main :=
-  OMA.P_arxiv_2210_10990.solution_main
+theorem OMA.solution : type_of% @OMA.S_arxiv_2210_10990.main := by
+  intro m f v C _ _ hd hl x hx
+  exact SurfaceError.estimate f v C hd hl x hx

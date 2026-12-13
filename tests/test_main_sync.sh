@@ -674,6 +674,58 @@ WS="$fx/ws3" bash -c 'source /dev/stdin <<< "$(sed -n "/^grp_stop() {/,/^}/p; /^
 sleep 0.3
 grep -qx 'rc 143' "$fx/out" && ! alive || { fail "22b: run_grp stopped by TERM left its group: $(cat "$fx/out" "$fx/err") $(pgrep -af "oma-stalled-.*-$PORT")"; pkill -KILL -f "oma-stalled-.*-$PORT"; }
 
+# 23. the purge after a long sync (a full load takes ~10 minutes; the site offers candidates only from an index
+# observed within 5): --main-sync fetches main again, in a later second, and syncs once more as a claim run would, ONE
+# call at most (a confirmation, or a one-chunk delta: never left pending), before the purge (SITE_PURGE_REOBSERVE=0:
+# any sync counts as long); a short sync (the default 120 s): no second observation; a larger delta: nothing sent
+mn=$(git --git-dir="$fx/origin.git" rev-parse main)
+pact() { jq -r 'select(.method == "POST") | .action' "$MOCK_SITE/requests.log" | grep -nE '^(main_sync|purge_candidates)$' | tail -n "$1" | cut -d: -f2 | paste -sd,; }
+record "$mn"
+n=$(calls); runm
+[[ $(calls) == $((n + 1)) ]] || fail "23: a short --main-sync observed main again: $(( $(calls) - n )) calls: $(grep 'main index' "$fx/err")"
+# (a) main unchanged: a confirmation, observed later, sent before the purge's first offer
+record "$mn"
+n=$(calls); SITE_PURGE_REOBSERVE=0 runm
+o1=$(tail -n 2 "$MOCK_SITE/main_sync.log" | head -n 1 | jq -r .observedAt); o2=$(tail -n 1 "$MOCK_SITE/main_sync.log" | jq -r .observedAt)
+[[ $(calls) == $((n + 2)) ]] && tail -n 2 "$MOCK_SITE/main_sync.log" | jq -se --arg c "$mn" 'all(.base == $c and .commit == $c and .reset == false)' > /dev/null &&
+  [[ $o2 > $o1 ]] && [[ $(jq -r .observedAt "$MOCK_SITE/main.json") == "$o2" ]] && [[ $(pact 3) == main_sync,main_sync,purge_candidates ]] ||
+  fail "23a: no confirmation observed later before the purge: $(( $(calls) - n )) calls, $o1 / $o2, order $(pact 3): $(grep 'main index' "$fx/err")"
+# (b) main moved during the first sync (pushed just before the second fetch of main): a one-chunk delta to it
+mkdir -p "$fx/fakebin23"
+cat > "$fx/fakebin23/git" <<EOF2
+#!/bin/bash
+if [[ " \$* " == *" +refs/heads/main:refs/batch/main-full "* ]]; then
+  k=\$(( \$(cat "$fx/fetch23" 2>/dev/null || echo 0) + 1 )); echo \$k > "$fx/fetch23"
+  (( k == 2 )) && [[ -x $fx/advance23 ]] && "$fx/advance23" > /dev/null 2>&1
+fi
+exec "$realgit" "\$@"
+EOF2
+chmod +x "$fx/fakebin23/git"
+printf '#!/bin/bash\nfor i in "$@"; do echo "theorem r$i : True" > "%s/seed/statements/r23$i.lean"; done\ncd "%s/seed" && "%s" add -A && GIT_COMMITTER_DATE=2026-11-20T00:00:00Z GIT_AUTHOR_DATE=2026-11-20T00:00:00Z "%s" commit -qm r23 && "%s" push -q "file://%s/origin.git" main\n' \
+  "$fx" "$fx" "$realgit" "$realgit" "$realgit" "$fx" > "$fx/advance23.sh"
+printf '#!/bin/bash\nexec bash "%s/advance23.sh" a\n' "$fx" > "$fx/advance23"; chmod +x "$fx/advance23"
+record "$mn"; rm -f "$fx/fetch23"
+n=$(calls); PATH="$fx/fakebin23:$PATH" SITE_PURGE_REOBSERVE=0 runm
+mn2=$(git --git-dir="$fx/origin.git" rev-parse main)
+[[ $mn2 != "$mn" && $(calls) == $((n + 2)) ]] && tail -n 1 "$MOCK_SITE/main_sync.log" | jq -e --arg b "$mn" --arg c "$mn2" '.base == $b and .commit == $c and .reset == false and .more == false' > /dev/null &&
+  [[ $(jq -r .commit "$MOCK_SITE/main.json") == "$mn2" && $(jq -r '.pending // ""' "$MOCK_SITE/main.json") == "" ]] ||
+  fail "23b: main moved during the sync: no one-chunk delta to it before the purge: $(( $(calls) - n )) calls: $(grep 'main index' "$fx/err")"
+# (c) main moved by more than one chunk: nothing sent, nothing left pending, the index as the first sync left it
+printf '#!/bin/bash\nexec bash "%s/advance23.sh" b c d\n' "$fx" > "$fx/advance23"
+record "$mn2"; rm -f "$fx/fetch23"
+n=$(calls); PATH="$fx/fakebin23:$PATH" MAIN_SYNC_CHUNK=1 SITE_PURGE_REOBSERVE=0 runm
+[[ $(calls) == $((n + 1)) && $(jq -r .commit "$MOCK_SITE/main.json") == "$mn2" && $(jq -r '.pending // ""' "$MOCK_SITE/main.json") == "" ]] &&
+  grep -q "a delta of [2-9] calls: left to the next --main-sync run" "$fx/err" ||
+  fail "23c: a multi-chunk delta before the purge: $(( $(calls) - n )) calls, $(jq -c '{commit, pending}' "$MOCK_SITE/main.json"): $(grep 'main index' "$fx/err")"
+rm -f "$fx/advance23"
+# (d) SITE_PURGE=0: no second observation
+record "$(git --git-dir="$fx/origin.git" rev-parse main)"
+n=$(calls); SITE_PURGE_REOBSERVE=0 SITE_PURGE=0 runm
+[[ $(calls) == $((n + 1)) ]] || fail "23d: SITE_PURGE=0 still observed main again for the purge"
+# (e) too little time before SITE_DEADLINE: no second observation
+n=$(calls); SITE_PURGE_REOBSERVE=0 SITE_DEADLINE=$(( $(date +%s) + 25 )) runm
+[[ $(calls) == $((n + 1)) ]] && grep -q "no time to observe main again before the purge" "$fx/err" || fail "23e: a second observation with no time for it: $(grep 'main index' "$fx/err")"
+
 # 14. SITE_MAIN_SYNC=0: nothing sent
 record "$main1" 2026-01-01T00:00:00Z
 n=$(calls); SITE_MAIN_SYNC=0 run; SITE_MAIN_SYNC=0 runm

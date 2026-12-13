@@ -2,12 +2,7 @@ import OMAReductions.R_Erdos1052_erdos_1052_R2_H1_R2_H2_R1_H2_R3_H2_R1
 
 -- Step Erdos1052.erdos_1052.R2.H1.R2.H2.R1.H2.R3.H2.R1.H1: Fermat gives p dividing q ^ m + 1; lifting the exponent strips the p-part of r
 
-namespace OMA.P_Erdos1052_ltedescent
-
-theorem step : ∀ p k q r : ℕ, p.Prime → p ≠ 2 → 1 ≤ k → 0 < r → r < Nat.totient (p ^ k) →
-    p ^ k ∣ 1 + q ^ r →
-    padicValNat p r < k ∧ ¬ p ∣ ordCompl[p] r ∧
-      p ^ (k - padicValNat p r) ∣ 1 + q ^ (ordCompl[p] r) := by
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H1_R2_H2_R1_H2_R3_H2_R1.H1 := by
   intro p k q r hp hp2 hk hr hlt hdvd
   haveI : Fact p.Prime := ⟨hp⟩
   have hr0 : r ≠ 0 := by omega
@@ -47,8 +42,3 @@ theorem step : ∀ p k q r : ℕ, p.Prime → p ≠ 2 → 1 ≤ k → 0 < r → 
     (padicValNat_dvd_iff_le (by positivity)).mp (by rw [add_comm]; exact hdvd)
   rw [add_comm 1 (q ^ m)]
   exact (padicValNat_dvd_iff_le (by positivity)).mpr (by omega)
-
-end OMA.P_Erdos1052_ltedescent
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H1_R2_H2_R1_H2_R3_H2_R1.H1 :=
-  OMA.P_Erdos1052_ltedescent.step

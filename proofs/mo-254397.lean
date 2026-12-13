@@ -1,17 +1,13 @@
 import OMAStatements.S_mo_254397
 import Mathlib
-
 open CategoryTheory in
 theorem OMA.solution : type_of% @OMA.S_mo_254397.main := by
   intro d G M _ _ _ _ _ _ _ _ _ n c₁ c₂ h
-  intro q target
-  have key : ∀ c : ((OMA.S_mo_254397.integerChains.obj (TopCat.of M)).cycles n : Type _),
-      target.homologyπ n (HomologicalComplex.cyclesMap q n c) =
-        HomologicalComplex.homologyMap q n
-          ((OMA.S_mo_254397.integerChains.obj (TopCat.of M)).homologyπ n c) := by
-    intro c
-    first
-    | (rw [← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply,
-        HomologicalComplex.homologyπ_naturality])
-    | simp
-  rw [key, key, h]
+  have e := HomologicalComplex.homologyπ_naturality
+    (OMA.S_mo_254397.integerChains.map (OMA.S_mo_254397.orbitProjection G M)) n
+  show _ = _
+  have e1 := congrArg (fun f => f.hom c₁) e
+  have e2 := congrArg (fun f => f.hom c₂) e
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at e1 e2
+  simp only []
+  exact e1.symm.trans ((congrArg _ h).trans e2)

@@ -1,201 +1,134 @@
 import OMAStatements.S_mo_272574
-import Mathlib.Algebra.BigOperators.Group.List.Basic
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Positivity
+import Mathlib
 
-/-!
-Proof of `OMA.S_mo_272574.main` (MathOverflow 272574 — Banach density of a sequence of spheres in
-a virtually nilpotent group).
-
-In fact, the inequality holds in *every* finitely generated group `(G, S)` (polynomial growth is
-not even needed) with the explicit constant `c = #B_{m - 1}` (the growth function evaluated at
-`m - 1`, independent of both `g` and `k`):
-
-1. Given any `h ∈ B_k` with word length `r = |h| ≤ k`, choose a geodesic word `l` of length `r`
-   in `S` representing `h`. Splitting `l` into its prefix of length `q = m * (r / m)` and suffix
-   of length `r - q < m` gives `h = a * b` with `|a| = q` (so `a ∈ B_k ∩ A`) and `|b| = r - q ≤ m - 1`
-   (so `b ∈ B_{m - 1}`).
-2. Hence `B_k ⊆ (B_k ∩ A) · B_{m - 1}`, giving `#B_k ≤ #(B_k ∩ A) · #B_{m - 1}`, i.e.,
-     `#B_{m - 1} · (#(B_k ∩ A) / #B_k) ≥ 1`.
-3. Meanwhile `#(g B_k ∩ A) ≤ #(g B_k) ≤ #B_k`, so `#(g B_k ∩ A) / #B_k ≤ 1`.
-Combining (2) and (3) yields the desired uniform bound with `c = #B_{m - 1} > 0`.
--/
-
-namespace OMA.P_mo_272574
-
+namespace W270A
 open OMA.S_mo_272574
 
-private def wordLens {G : Type} [Group G] (S : Finset G) (g : G) : Set ℕ :=
-  {r : ℕ | ∃ l : List G, l.length = r ∧ (∀ s ∈ l, s ∈ S) ∧ l.prod = g}
-
-private lemma wordLens_nonempty {G : Type} [Group G] {S : Finset G}
-    (hSym : ∀ s ∈ S, s⁻¹ ∈ S) (hGen : Subgroup.closure (S : Set G) = ⊤) (g : G) :
-    (wordLens S g).Nonempty := by
-  have hg : g ∈ Subgroup.closure (S : Set G) := by rw [hGen]; trivial
-  refine Subgroup.closure_induction (p := fun x _ => (wordLens S x).Nonempty) ?_ ?_ ?_ ?_ hg
-  · intro s hs
-    exact ⟨1, [s], rfl, by simpa using hs, by simp⟩
-  · exact ⟨0, [], rfl, by simp, by simp⟩
-  · intro x y _ _ ⟨r₁, l₁, hl₁, hs₁, hp₁⟩ ⟨r₂, l₂, hl₂, hs₂, hp₂⟩
-    refine ⟨r₁ + r₂, l₁ ++ l₂, by simp [hl₁, hl₂], ?_, by simp [hp₁, hp₂]⟩
+lemma exists_list {G : Type} [Group G] (S : Finset G) (hS : ∀ s ∈ S, s⁻¹ ∈ S)
+    (hc : Subgroup.closure (S : Set G) = ⊤) (g : G) :
+    ∃ l : List G, (∀ s ∈ l, s ∈ S) ∧ l.prod = g := by
+  have hg : g ∈ Subgroup.closure (S : Set G) := by rw [hc]; trivial
+  induction hg using Subgroup.closure_induction with
+  | mem x hx => exact ⟨[x], by simpa using hx, by simp⟩
+  | one => exact ⟨[], by simp, by simp⟩
+  | mul x y _ _ hx hy =>
+    obtain ⟨l1, h1, p1⟩ := hx
+    obtain ⟨l2, h2, p2⟩ := hy
+    refine ⟨l1 ++ l2, ?_, by simp [p1, p2]⟩
     intro s hs
-    rcases List.mem_append.mp hs with h1 | h2
-    · exact hs₁ s h1
-    · exact hs₂ s h2
-  · intro x _ ⟨r, l, hl, hs, hp⟩
-    refine ⟨r, (l.map (·⁻¹)).reverse, by simp [hl], ?_, ?_⟩
-    · intro s hs'
-      rw [List.mem_reverse, List.mem_map] at hs'
-      rcases hs' with ⟨t, ht, rfl⟩
-      exact hSym t (hs t ht)
-    · rw [← hp]
-      clear hl hs hp
-      induction l with
-      | nil => simp
-      | cons a t ih => simp [ih]
+    rcases List.mem_append.1 hs with h | h
+    · exact h1 s h
+    · exact h2 s h
+  | inv x _ hx =>
+    obtain ⟨l, h, p⟩ := hx
+    refine ⟨(l.map (fun t => t⁻¹)).reverse, ?_, ?_⟩
+    · intro s hs
+      simp only [List.mem_reverse, List.mem_map] at hs
+      obtain ⟨t, ht, rfl⟩ := hs
+      exact hS t (h t ht)
+    · rw [← p, List.prod_inv_reverse]
 
-private lemma wordLen_spec {G : Type} [Group G] {S : Finset G}
-    (hSym : ∀ s ∈ S, s⁻¹ ∈ S) (hGen : Subgroup.closure (S : Set G) = ⊤) (g : G) :
-    ∃ l : List G, l.length = wordLen S g ∧ (∀ s ∈ l, s ∈ S) ∧ l.prod = g :=
-  Nat.sInf_mem (wordLens_nonempty hSym hGen g)
+lemma wordLen_spec {G : Type} [Group G] (S : Finset G) (hS : ∀ s ∈ S, s⁻¹ ∈ S)
+    (hc : Subgroup.closure (S : Set G) = ⊤) (g : G) :
+    ∃ l : List G, l.length = wordLen S g ∧ (∀ s ∈ l, s ∈ S) ∧ l.prod = g := by
+  obtain ⟨l, h1, h2⟩ := exists_list S hS hc g
+  have hne : {r : ℕ | ∃ l : List G, l.length = r ∧ (∀ s ∈ l, s ∈ S) ∧ l.prod = g}.Nonempty :=
+    ⟨l.length, l, rfl, h1, h2⟩
+  exact Nat.sInf_mem hne
 
-private lemma wordLen_le_of_list {G : Type} [Group G] (S : Finset G) {l : List G}
-    (hs : ∀ s ∈ l, s ∈ S) :
-    wordLen S l.prod ≤ l.length :=
-  Nat.sInf_le ⟨l, rfl, hs, rfl⟩
+lemma wordLen_le {G : Type} [Group G] (S : Finset G) (g : G) (l : List G)
+    (h1 : ∀ s ∈ l, s ∈ S) (h2 : l.prod = g) : wordLen S g ≤ l.length :=
+  Nat.sInf_le ⟨l, rfl, h1, h2⟩
 
-private lemma wordLen_one {G : Type} [Group G] (S : Finset G) : wordLen S (1 : G) = 0 :=
-  Nat.eq_zero_of_le_zero (wordLen_le_of_list S (l := []) (by simp))
-
-private lemma one_mem_wordBall {G : Type} [Group G] (S : Finset G) (k : ℕ) :
-    (1 : G) ∈ wordBall S k := by
-  simp [wordBall, wordLen_one]
-
-private lemma wordLen_mul_le {G : Type} [Group G] {S : Finset G}
-    (hSym : ∀ s ∈ S, s⁻¹ ∈ S) (hGen : Subgroup.closure (S : Set G) = ⊤) (x y : G) :
-    wordLen S (x * y) ≤ wordLen S x + wordLen S y := by
-  rcases wordLen_spec hSym hGen x with ⟨l₁, hl₁, hs₁, hp₁⟩
-  rcases wordLen_spec hSym hGen y with ⟨l₂, hl₂, hs₂, hp₂⟩
-  have hmem : ∀ s ∈ l₁ ++ l₂, s ∈ S := fun s hs =>
-    (List.mem_append.mp hs).elim (hs₁ s) (hs₂ s)
-  have hle := wordLen_le_of_list S hmem
-  simpa [hl₁, hl₂, hp₁, hp₂] using hle
-
-private lemma wordBall_finite {G : Type} [Group G] {S : Finset G}
-    (hSym : ∀ s ∈ S, s⁻¹ ∈ S) (hGen : Subgroup.closure (S : Set G) = ⊤) :
-    ∀ k : ℕ, (wordBall S k).Finite
-  | 0 => by
-    refine (Set.finite_singleton (1 : G)).subset ?_
-    intro g hg
-    have h0 : wordLen S g = 0 := Nat.eq_zero_of_le_zero hg
-    rcases wordLen_spec hSym hGen g with ⟨l, hl, _, hp⟩
-    rw [h0, List.length_eq_zero_iff] at hl
-    subst hl
-    simpa using hp.symm
-  | k + 1 => by
-    have ih := wordBall_finite hSym hGen k
-    have hU : (wordBall S k ∪ ⋃ s ∈ (S : Set G), (fun h => s * h) '' wordBall S k).Finite :=
-      ih.union (S.finite_toSet.biUnion fun s _ => ih.image (fun h => s * h))
-    refine hU.subset ?_
-    intro g hg
-    rcases wordLen_spec hSym hGen g with ⟨l, hl, hs, hp⟩
-    cases l with
-    | nil =>
-      left
-      have : g = 1 := by simpa using hp.symm
-      rw [this]
-      exact one_mem_wordBall S k
-    | cons s t =>
-      right
-      refine Set.mem_iUnion₂.mpr ⟨s, hs s (by simp), t.prod, ?_, by simpa using hp⟩
-      have hts : ∀ u ∈ t, u ∈ S := fun u hu => hs u (List.mem_cons_of_mem s hu)
-      have ht_le : wordLen S t.prod ≤ t.length := wordLen_le_of_list S hts
-      have hlen : t.length + 1 = wordLen S g := by simpa using hl
-      have hgk : wordLen S g ≤ k + 1 := hg
-      show wordLen S t.prod ≤ k
-      omega
-
-private lemma wordBall_subset_mul_cover {G : Type} [Group G] {S : Finset G}
-    (hSym : ∀ s ∈ S, s⁻¹ ∈ S) (hGen : Subgroup.closure (S : Set G) = ⊤)
-    {m : ℕ} (hm : 2 ≤ m) (k : ℕ) :
-    wordBall S k ⊆
-      (fun p : G × G => p.1 * p.2) ''
-        ((wordBall S k ∩ sphereUnion S m) ×ˢ wordBall S (m - 1)) := by
+lemma ball_finite {G : Type} [Group G] (S : Finset G) (hS : ∀ s ∈ S, s⁻¹ ∈ S)
+    (hc : Subgroup.closure (S : Set G) = ⊤) (k : ℕ) : (wordBall S k).Finite := by
+  refine ((List.finite_length_le S k).image
+    (fun l : List S => (l.map Subtype.val).prod)).subset ?_
   intro h hh
-  rcases wordLen_spec hSym hGen h with ⟨l, hl, hs, hp⟩
-  set r : ℕ := wordLen S h
-  set q : ℕ := m * (r / m)
-  have hm_pos : 0 < m := by omega
-  have hq_le_r : q ≤ r := Nat.mul_div_le r m
-  have hr_sub_q : r - q < m := by
-    have hdiv := Nat.div_add_mod r m
-    have hmod := Nat.mod_lt r hm_pos
-    omega
-  set l₁ : List G := l.take q
-  set l₂ : List G := l.drop q
-  have hl₁_len : l₁.length = q := by simp [l₁, hl, hq_le_r]
-  have hl₂_len : l₂.length = r - q := by simp [l₂, hl]
-  have hl₁_mem : ∀ s ∈ l₁, s ∈ S := fun s hmem => hs s (List.mem_of_mem_take hmem)
-  have hl₂_mem : ∀ s ∈ l₂, s ∈ S := fun s hmem => hs s (List.mem_of_mem_drop hmem)
-  have hprod : l₁.prod * l₂.prod = h := by
-    rw [← List.prod_append, List.take_append_drop, hp]
-  have ha_le : wordLen S l₁.prod ≤ q := by
-    simpa [hl₁_len] using wordLen_le_of_list S hl₁_mem
-  have hb_le : wordLen S l₂.prod ≤ r - q := by
-    simpa [hl₂_len] using wordLen_le_of_list S hl₂_mem
-  have htri : r ≤ wordLen S l₁.prod + wordLen S l₂.prod := by
-    simpa [r, hprod] using wordLen_mul_le hSym hGen l₁.prod l₂.prod
-  have ha_eq : wordLen S l₁.prod = q := by omega
-  have hb_eq : wordLen S l₂.prod = r - q := by omega
-  refine ⟨(l₁.prod, l₂.prod), ⟨⟨?_, ?_⟩, ?_⟩, hprod⟩
-  · show wordLen S l₁.prod ≤ k
-    have hrk : r ≤ k := hh
-    omega
-  · exact ⟨r / m, ha_eq⟩
-  · show wordLen S l₂.prod ≤ m - 1
-    omega
+  obtain ⟨l, hl, h1, h2⟩ := wordLen_spec S hS hc h
+  refine ⟨l.pmap Subtype.mk h1, ?_, ?_⟩
+  · show (l.pmap Subtype.mk h1).length ≤ k
+    rw [List.length_pmap, hl]; exact hh
+  · simp only
+    rw [List.map_pmap]
+    simp [h2]
 
-end OMA.P_mo_272574
+lemma decomp {G : Type} [Group G] (S : Finset G) (hS : ∀ s ∈ S, s⁻¹ ∈ S)
+    (hc : Subgroup.closure (S : Set G) = ⊤) (m : ℕ) (hm : 0 < m) (h : G) :
+    ∃ a b : G, wordLen S a = m * (wordLen S h / m) ∧ wordLen S b ≤ m - 1 ∧ a * b = h := by
+  obtain ⟨l, hl, h1, h2⟩ := wordLen_spec S hS hc h
+  set r := wordLen S h
+  set q := m * (r / m) with hq
+  have hqr : q ≤ r := Nat.mul_div_le r m
+  have hrq : r - q ≤ m - 1 := by
+    have := Nat.mod_lt r hm
+    have h3 : r - q = r % m := by
+      have := Nat.mod_add_div r m
+      omega
+    omega
+  refine ⟨(l.take q).prod, (l.drop q).prod, ?_, ?_, ?_⟩
+  · apply le_antisymm
+    · calc wordLen S (l.take q).prod ≤ (l.take q).length :=
+            wordLen_le S _ _ (fun s hs => h1 s (List.mem_of_mem_take hs)) rfl
+        _ = q := by rw [List.length_take]; omega
+    · by_contra hlt
+      rw [not_le] at hlt
+      obtain ⟨la, hla, ha1, ha2⟩ := wordLen_spec S hS hc (l.take q).prod
+      have := wordLen_le S h (la ++ l.drop q)
+        (by
+          intro s hs
+          rcases List.mem_append.1 hs with hh | hh
+          · exact ha1 s hh
+          · exact h1 s (List.mem_of_mem_drop hh))
+        (by rw [List.prod_append, ha2, List.prod_take_mul_prod_drop, h2])
+      rw [List.length_append, List.length_drop, hla] at this
+      omega
+  · calc wordLen S (l.drop q).prod ≤ (l.drop q).length :=
+          wordLen_le S _ _ (fun s hs => h1 s (List.mem_of_mem_drop hs)) rfl
+      _ = r - q := by rw [List.length_drop, hl]
+      _ ≤ m - 1 := hrq
+  · rw [List.prod_take_mul_prod_drop, h2]
 
+end W270A
+
+open OMA.S_mo_272574 W270A in
 theorem OMA.solution : type_of% @OMA.S_mo_272574.main := by
-  open OMA.S_mo_272574 OMA.P_mo_272574 in
-  intro G _ S hSym hGen _ m hm
-  have hBm_fin : (wordBall S (m - 1)).Finite := wordBall_finite hSym hGen (m - 1)
-  have hBm_pos : 0 < (wordBall S (m - 1)).ncard :=
-    (Set.ncard_pos hBm_fin).mpr ⟨1, one_mem_wordBall S (m - 1)⟩
-  refine ⟨((wordBall S (m - 1)).ncard : ℝ), Nat.cast_pos.mpr hBm_pos, ?_⟩
+  intro G _ S hS hc _ m hm
+  have hm0 : 0 < m := by omega
+  set B := wordBall S (m - 1)
+  have hBf : B.Finite := ball_finite S hS hc _
+  have h1 : ∀ k, (1 : G) ∈ wordBall S k := by
+    intro k
+    show wordLen S 1 ≤ k
+    have := wordLen_le S (1 : G) [] (by simp) (by simp)
+    simp at this
+    omega
+  have hBpos : 0 < B.ncard := Set.ncard_pos hBf |>.2 ⟨1, h1 _⟩
+  refine ⟨(B.ncard : ℝ), by exact_mod_cast hBpos, ?_⟩
   intro g k
-  have hBk_fin : (wordBall S k).Finite := wordBall_finite hSym hGen k
-  have hBk_pos : 0 < (wordBall S k).ncard :=
-    (Set.ncard_pos hBk_fin).mpr ⟨1, one_mem_wordBall S k⟩
-  have hBk_posR : (0 : ℝ) < ((wordBall S k).ncard : ℝ) := Nat.cast_pos.mpr hBk_pos
-  -- Upper bound on LHS: `#(g B_k ∩ A) ≤ #B_k`.
-  have hLHS_le_nat : ((fun h => g * h) '' wordBall S k ∩ sphereUnion S m).ncard ≤
-      (wordBall S k).ncard := by
-    have h1 := Set.ncard_le_ncard
-      (Set.inter_subset_left (s := (fun h => g * h) '' wordBall S k) (t := sphereUnion S m))
-      (hBk_fin.image (fun h => g * h))
-    exact le_trans h1 (Set.ncard_image_le hBk_fin)
-  have hLHS_le_one :
-      (((fun h => g * h) '' wordBall S k ∩ sphereUnion S m).ncard : ℝ) /
-          ((wordBall S k).ncard : ℝ) ≤ 1 := by
-    rw [div_le_one hBk_posR]
-    exact Nat.cast_le.mpr hLHS_le_nat
-  -- Lower bound on RHS: `#B_k ≤ #(B_k ∩ A) * #B_{m - 1}`.
-  have hInt_fin : (wordBall S k ∩ sphereUnion S m).Finite :=
-    hBk_fin.subset Set.inter_subset_left
-  have hProd_fin : ((wordBall S k ∩ sphereUnion S m) ×ˢ wordBall S (m - 1)).Finite :=
-    hInt_fin.prod hBm_fin
-  have hcover_nat : (wordBall S k).ncard ≤
-      (wordBall S k ∩ sphereUnion S m).ncard * (wordBall S (m - 1)).ncard := by
-    have h1 := Set.ncard_le_ncard (wordBall_subset_mul_cover hSym hGen hm k)
-      (hProd_fin.image (fun p : G × G => p.1 * p.2))
-    have h2 := Set.ncard_image_le (f := fun p : G × G => p.1 * p.2) hProd_fin
-    rw [Set.ncard_prod] at h2
-    exact le_trans h1 h2
-  have hRHS_ge_one :
-      (1 : ℝ) ≤ ((wordBall S (m - 1)).ncard : ℝ) *
-        (((wordBall S k ∩ sphereUnion S m).ncard : ℝ) / ((wordBall S k).ncard : ℝ)) := by
-    rw [mul_div_assoc', le_div_iff₀ hBk_posR, one_mul, mul_comm]
-    exact_mod_cast hcover_nat
-  exact le_trans hLHS_le_one hRHS_ge_one
+  set Bk := wordBall S k
+  set A := sphereUnion S m
+  have hBkf : Bk.Finite := ball_finite S hS hc k
+  have hT : (Bk ∩ A).Finite := hBkf.subset Set.inter_subset_left
+  have hNpos : 0 < Bk.ncard := Set.ncard_pos hBkf |>.2 ⟨1, h1 _⟩
+  have hsub : Bk ⊆ (fun p : G × G => p.1 * p.2) '' ((Bk ∩ A) ×ˢ B) := by
+    intro h hh
+    obtain ⟨a, b, ha, hb, hab⟩ := decomp S hS hc m hm0 h
+    refine ⟨(a, b), ⟨⟨?_, ⟨wordLen S h / m, ha⟩⟩, hb⟩, hab⟩
+    show wordLen S a ≤ k
+    rw [ha]
+    exact le_trans (Nat.mul_div_le _ _) hh
+  have hNle : Bk.ncard ≤ (Bk ∩ A).ncard * B.ncard := by
+    calc Bk.ncard ≤ ((fun p : G × G => p.1 * p.2) '' ((Bk ∩ A) ×ˢ B)).ncard :=
+          Set.ncard_le_ncard hsub ((hT.prod hBf).image _)
+      _ ≤ ((Bk ∩ A) ×ˢ B).ncard := Set.ncard_image_le (hT.prod hBf)
+      _ = (Bk ∩ A).ncard * B.ncard := Set.ncard_prod
+  have hXle : ((fun h => g * h) '' Bk ∩ A).ncard ≤ Bk.ncard := by
+    calc ((fun h => g * h) '' Bk ∩ A).ncard ≤ ((fun h => g * h) '' Bk).ncard :=
+          Set.ncard_le_ncard Set.inter_subset_left (hBkf.image _)
+      _ = Bk.ncard := Set.ncard_image_of_injective _ (mul_right_injective g)
+  have hN : (0 : ℝ) < Bk.ncard := by exact_mod_cast hNpos
+  rw [mul_div_assoc', div_le_div_iff_of_pos_right hN]
+  have : (((fun h => g * h) '' Bk ∩ A).ncard : ℝ) ≤ Bk.ncard := by exact_mod_cast hXle
+  have h2 : (Bk.ncard : ℝ) ≤ (Bk ∩ A).ncard * B.ncard := by exact_mod_cast hNle
+  linarith

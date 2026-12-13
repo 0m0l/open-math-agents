@@ -1,175 +1,196 @@
 import OMAReductions.R_oeis_a276069_R1
 
--- Step oeis-a276069.R1.H1.
--- Credit: @lastguru-net
+-- Step oeis-a276069.R1.H1: hypothesis H1 of reduction oeis-a276069.R1
+-- Credit: @ajghergich
+-- H1 := ∀ n : ℕ, n ≤ 958 → (n ∈ ZeroIndices ↔ n ∈
+--         ({1, 2, 16, 26, 64, 97, 107, 122, 146, 167, 194, 391, 451, 496, 707, 856, 958} : Set ℕ))
+-- Kernel-checked Boolean certificates. Off the list, a search finds a pair of A274987 primes
+-- summing to 2n. On the list, every split 2n = p + q has a member with a small divisor, either
+-- of p itself or of its reflection 2 * 3^k - p, where 3^k ≤ 2p - 1 < 3^(k+1).
+-- The trial-division checker `pl`/`pr` is adapted from proofs/OeisA229969.conjecture_3b.R1.H2.R1.H1.lean.
 
-namespace ReflectedPrimeCertificate
+namespace OMA.A276069H1
 
 open OMA.S_oeis_a276069
 
--- Bit p records whether p and its reflection are both prime.
-private def primeBits : ℕ := 0x8020008220000000000800020000008200000008000000000808000000000800000020020000000000200000008800000000020008020008008000000000808000000008000800000800000000000000000200000000000000008000800000000000020000000000208000800020000000820008008000020200200800008020020800008800000020000008000008200000a00008008000800200000000020000800008000200000000020008000800800028000020800000800000200000008800008200200800008020020200000808028020000020800200000008200000020800000020008200000200a00800020a00208820028200020808228a8
+def pl : ℕ → ℕ → ℕ → Bool
+  | 0, x, d => Nat.blt x (d * d)
+  | f + 1, x, d => Nat.blt x (d * d) || (Nat.blt 0 (x % d) && pl f x (d + 2))
 
--- Only trial divisors up to 66 are needed below 67^2.
-private def smallDivisors : List ℕ :=
-  [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61]
+theorem pl_sound : ∀ f x d, pl f x d = true → ∀ m, d ≤ m → m * m ≤ x → m % 2 = d % 2 → x % m ≠ 0 := by
+  intro f
+  induction f with
+  | zero =>
+    intro x d h m hm hmx _
+    simp only [pl, Nat.blt_eq] at h
+    nlinarith [Nat.mul_le_mul hm hm]
+  | succ f ih =>
+    intro x d h m hm hmx hpar
+    simp only [pl, Bool.or_eq_true, Nat.blt_eq, Bool.and_eq_true] at h
+    rcases h with h | ⟨h1, h2⟩
+    · nlinarith [Nat.mul_le_mul hm hm]
+    · rcases Nat.eq_or_lt_of_le hm with rfl | hlt
+      · omega
+      · exact ih x (d + 2) h2 m (by omega) hmx (by omega)
 
-private def smallPrime (p : ℕ) : Bool :=
-  decide (2 ≤ p) && smallDivisors.all (fun d => decide (d = p ∨ p % d ≠ 0))
+def pr (x : ℕ) : Bool := Nat.beq x 2 || (Nat.blt 2 x && Nat.blt 0 (x % 2) && pl x x 3)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem small_prime_list : ∀ i : Fin 67, i.val.Prime → i.val ∈ smallDivisors := by
-  decide +kernel
+theorem pr_sound (x : ℕ) (h : pr x = true) : x.Prime := by
+  simp only [pr, Bool.or_eq_true, Nat.beq_eq, Bool.and_eq_true, Nat.blt_eq] at h
+  rcases h with rfl | ⟨⟨h1, h2⟩, h3⟩
+  · exact Nat.prime_two
+  · by_contra hp
+    have h4 := Nat.minFac_prime (show x ≠ 1 by omega)
+    have hs := Nat.minFac_sq_le_self (show 0 < x by omega) hp
+    have hd := Nat.minFac_dvd x
+    have hodd : x.minFac % 2 = 1 := by
+      rcases h4.eq_two_or_odd with h5 | h5
+      · rw [h5] at hd; omega
+      · exact h5
+    rcases Nat.eq_or_lt_of_le h4.two_le with h5 | h5
+    · omega
+    · exact pl_sound _ _ _ h3 _ (by omega) (by nlinarith) (by omega) (Nat.mod_eq_zero_of_dvd hd)
 
-private theorem small_spec {p : ℕ} (hp : p < 4489) : smallPrime p = true ↔ p.Prime := by
-  simp only [smallPrime, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq]
-  constructor
-  · rintro ⟨hp2, h⟩
-    by_contra hn
-    have hs := Nat.minFac_sq_le_self (by omega : 0 < p) hn
-    have hm : p.minFac < 67 := by
-      by_contra! hbig
-      have hh := Nat.pow_le_pow_left hbig 2
-      norm_num at hh
+/-- `hd f x d`: some `m ≥ d` with `m * m ≤ x` divides `x` (searched upward, `f` steps). -/
+def hd : ℕ → ℕ → ℕ → Bool
+  | 0, _, _ => false
+  | f + 1, x, d => Nat.ble (d * d) x && (Nat.beq (x % d) 0 || hd f x (d + 1))
+
+theorem hd_sound : ∀ f x d, 2 ≤ d → hd f x d = true → ¬ x.Prime := by
+  intro f
+  induction f with
+  | zero => intro x d _ h; simp [hd] at h
+  | succ f ih =>
+    intro x d hd2 h hp
+    simp only [hd, Bool.and_eq_true, Nat.ble_eq, Bool.or_eq_true, Nat.beq_eq] at h
+    obtain ⟨hle, h | h⟩ := h
+    · rcases hp.eq_one_or_self_of_dvd d (Nat.dvd_of_mod_eq_zero h) with h1 | h1
+      · omega
+      · subst h1
+        have := Nat.mul_le_mul_left d hd2
+        omega
+    · exact ih x (d + 1) (by omega) h hp
+
+/-- `k` is the exponent of the largest power of three at most `2 p - 1`. -/
+def rb (p k : ℕ) : Bool := Nat.ble (3 ^ k) (2 * p - 1) && Nat.blt (2 * p - 1) (3 ^ (k + 1))
+
+theorem rb_log {p k : ℕ} (h : rb p k = true) : Nat.log 3 (2 * p - 1) = k := by
+  simp only [rb, Bool.and_eq_true, Nat.ble_eq, Nat.blt_eq] at h
+  exact Nat.log_eq_of_pow_le_of_lt_pow h.1 h.2
+
+/-- A certificate that `p` is in A274987. -/
+def isA (p : ℕ) : Bool :=
+  pr p && (List.range 10).any fun k => rb p k && pr (2 * 3 ^ k - p)
+
+theorem isA_sound (p : ℕ) (h : isA p = true) : inA274987 p := by
+  simp only [isA, Bool.and_eq_true, List.any_eq_true, List.mem_range] at h
+  obtain ⟨hp, k, _, hk, hr⟩ := h
+  exact ⟨pr_sound p hp, by rw [rb_log hk]; exact pr_sound _ hr⟩
+
+/-- A certificate that `p` is not in A274987. -/
+def notA (p : ℕ) : Bool :=
+  Nat.blt p 2 || hd p p 2 ||
+    (List.range 10).any fun k =>
+      rb p k && (Nat.blt (2 * 3 ^ k - p) 2 || hd (2 * 3 ^ k - p) (2 * 3 ^ k - p) 2)
+
+theorem notA_sound (p : ℕ) (h : notA p = true) : ¬ inA274987 p := by
+  rintro ⟨hp, hr⟩
+  simp only [notA, Bool.or_eq_true, Nat.blt_eq, List.any_eq_true, List.mem_range,
+    Bool.and_eq_true] at h
+  rcases h with (h | h) | ⟨k, _, hk, h⟩
+  · exact absurd hp.two_le (by omega)
+  · exact hd_sound _ _ _ le_rfl h hp
+  · rw [rb_log hk] at hr
+    rcases h with h | h
+    · exact absurd hr.two_le (by omega)
+    · exact hd_sound _ _ _ le_rfl h hr
+
+def good (n : ℕ) : Bool :=
+  (List.range (2 * n + 1)).any fun p => isA p && isA (2 * n - p)
+
+def bad (n : ℕ) : Bool :=
+  (List.range (2 * n + 1)).all fun p => notA p || notA (2 * n - p)
+
+theorem good_sound (n : ℕ) (h : good n = true) : HasDecomposition n := by
+  simp only [good, List.any_eq_true, List.mem_range, Bool.and_eq_true] at h
+  obtain ⟨p, hp, h1, h2⟩ := h
+  exact ⟨p, 2 * n - p, isA_sound p h1, isA_sound _ h2, by omega⟩
+
+theorem bad_sound (n : ℕ) (h : bad n = true) : ¬ HasDecomposition n := by
+  rintro ⟨p, q, hp, hq, hpq⟩
+  simp only [bad, List.all_eq_true, List.mem_range, Bool.or_eq_true] at h
+  have hq' : q = 2 * n - p := by omega
+  rcases h p (by omega) with h | h
+  · exact notA_sound p h hp
+  · rw [← hq'] at h
+    exact notA_sound q h hq
+
+def exc : List ℕ := [1, 2, 16, 26, 64, 97, 107, 122, 146, 167, 194, 391, 451, 496, 707, 856, 958]
+
+theorem mem_iff (n : ℕ) :
+    n ∈ ({1, 2, 16, 26, 64, 97, 107, 122, 146, 167, 194, 391, 451, 496, 707, 856, 958} : Set ℕ) ↔
+      exc.any (Nat.beq n) = true := by
+  simp [exc, Nat.beq_eq]
+
+def chk (n : ℕ) : Bool := if exc.any (Nat.beq n) = true then bad n else (Nat.beq n 0 || good n)
+
+theorem chk_of_range {lo len n : ℕ} (h : (List.range' lo len).all chk = true)
+    (h1 : lo ≤ n) (h2 : n < lo + len) : chk n = true := by
+  rw [List.all_eq_true] at h
+  exact h n (List.mem_range'_1.mpr ⟨h1, h2⟩)
+
+def c0 : (List.range' 0 100).all chk = true := by decide +kernel
+def c1 : (List.range' 100 100).all chk = true := by decide +kernel
+def c2 : (List.range' 200 100).all chk = true := by decide +kernel
+def c3 : (List.range' 300 100).all chk = true := by decide +kernel
+def c4 : (List.range' 400 100).all chk = true := by decide +kernel
+def c5 : (List.range' 500 100).all chk = true := by decide +kernel
+def c6 : (List.range' 600 100).all chk = true := by decide +kernel
+def c7 : (List.range' 700 100).all chk = true := by decide +kernel
+def c8 : (List.range' 800 100).all chk = true := by decide +kernel
+def c9 : (List.range' 900 59).all chk = true := by decide +kernel
+
+theorem chk_le (n : ℕ) (hn : n ≤ 958) : chk n = true := by
+  rcases Nat.lt_or_ge n 100 with h | h
+  · exact chk_of_range c0 (by omega) (by omega)
+  rcases Nat.lt_or_ge n 200 with h' | h'
+  · exact chk_of_range c1 (by omega) (by omega)
+  rcases Nat.lt_or_ge n 300 with h'' | h''
+  · exact chk_of_range c2 (by omega) (by omega)
+  rcases Nat.lt_or_ge n 400 with h3 | h3
+  · exact chk_of_range c3 (by omega) (by omega)
+  rcases Nat.lt_or_ge n 500 with h4 | h4
+  · exact chk_of_range c4 (by omega) (by omega)
+  rcases Nat.lt_or_ge n 600 with h5 | h5
+  · exact chk_of_range c5 (by omega) (by omega)
+  rcases Nat.lt_or_ge n 700 with h6 | h6
+  · exact chk_of_range c6 (by omega) (by omega)
+  rcases Nat.lt_or_ge n 800 with h7 | h7
+  · exact chk_of_range c7 (by omega) (by omega)
+  rcases Nat.lt_or_ge n 900 with h8 | h8
+  · exact chk_of_range c8 (by omega) (by omega)
+  · exact chk_of_range c9 (by omega) (by omega)
+
+end OMA.A276069H1
+
+open OMA.A276069H1 in
+theorem OMA.solution : OMA.R_oeis_a276069_R1.H1 := by
+  intro n hn
+  have hc := chk_le n hn
+  rw [mem_iff]
+  simp only [OMA.S_oeis_a276069.ZeroIndices, Set.mem_ofPred_eq]
+  unfold chk at hc
+  by_cases he : exc.any (Nat.beq n) = true
+  · rw [if_pos he] at hc
+    have hpos : 0 < n := by
+      rw [← mem_iff] at he
+      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at he
       omega
-    have hmem := small_prime_list ⟨p.minFac, hm⟩ (Nat.minFac_prime (by omega))
-    rcases h p.minFac hmem with he | hd
-    · exact (Nat.not_prime_iff_minFac_lt hp2).mp hn |>.ne he
-    · exact hd (Nat.mod_eq_zero_of_dvd (Nat.minFac_dvd p))
-  · intro h
-    refine ⟨h.two_le, fun d hd => ?_⟩
-    have hd2 : 2 ≤ d := by
-      simp only [smallDivisors, List.mem_cons, List.not_mem_nil, or_false] at hd
-      omega
-    by_cases hz : p % d = 0
-    · exact Or.inl ((Nat.dvd_prime h).mp (Nat.dvd_of_mod_eq_zero hz) |>.resolve_left (by omega))
-    · exact Or.inr hz
-
-private def log3 (m : ℕ) : ℕ :=
-  if m < 3 then 0 else if m < 9 then 1 else if m < 27 then 2 else
-  if m < 81 then 3 else if m < 243 then 4 else if m < 729 then 5 else
-  if m < 2187 then 6 else 7
-
-private theorem log3_spec {m : ℕ} (hm : m < 6561) : log3 m = Nat.log 3 m := by
-  by_cases hz : m = 0
-  · subst m
-    simp [log3]
-  unfold log3
-  repeat' split
-  all_goals
-    symm
-    apply Nat.log_eq_of_pow_le_of_lt_pow <;> norm_num <;> omega
-
-private def reflected (p : ℕ) : ℕ := 2 * 3 ^ log3 (2 * p - 1) - p
-
-private theorem reflected_lt {p : ℕ} : reflected p < 4489 := by
-  have hl : log3 (2 * p - 1) ≤ 7 := by
-    unfold log3
-    repeat' split
-    all_goals omega
-  have hh : 3 ^ log3 (2 * p - 1) ≤ 3 ^ 7 := Nat.pow_le_pow_right (by decide) hl
-  norm_num at hh
-  unfold reflected
-  omega
-
-private def checkPrime (p : ℕ) : Bool :=
-  smallPrime p && smallPrime (reflected p)
-
--- Check the finite primality table a chunk at a time.
-set_option maxHeartbeats 24000000 in
-set_option maxRecDepth 20000 in
-private theorem prime_check : ∀ (chunk : Fin 8) (i : Fin 256),
-    let p := 256 * chunk.val + i.val
-    primeBits.testBit p = checkPrime p := by
-  intro chunk
-  fin_cases chunk <;> decide +kernel
-
-theorem prime_spec {p : ℕ} (hp : p < 2048) :
-    primeBits.testBit p = true ↔ inA274987 p := by
-  have h := prime_check ⟨p / 256, by omega⟩ ⟨p % 256, by omega⟩
-  have hh : 256 * (p / 256) + p % 256 = p := by omega
-  change primeBits.testBit (256 * (p / 256) + p % 256) =
-    checkPrime (256 * (p / 256) + p % 256) at h
-  rw [hh] at h
-  rw [h]
-  rw [checkPrime, Bool.and_eq_true, small_spec (by omega), small_spec reflected_lt]
-  unfold reflected inA274987
-  rw [log3_spec (by omega)]
-
--- Shifting and taking unions of bitsets encodes the sumset of reflected primes.
-private def pairBitsOf : List ℕ → ℕ
-  | [] => 0
-  | p :: ps =>
-    (if primeBits.testBit p then primeBits <<< p else 0) ||| pairBitsOf ps
-
-private theorem pairBitsOf_spec (ps : List ℕ) (s : ℕ) :
-    (pairBitsOf ps).testBit s = true ↔
-      ∃ p ∈ ps, p ≤ s ∧ primeBits.testBit p = true ∧ primeBits.testBit (s - p) = true := by
-  induction ps with
-  | nil => simp [pairBitsOf]
-  | cons p ps ih =>
-    rw [pairBitsOf, Nat.testBit_or, Bool.or_eq_true, ih]
-    by_cases hp : primeBits.testBit p = true
-    · simp only [hp, if_true, Nat.testBit_shiftLeft, Bool.and_eq_true, decide_eq_true_eq]
-      constructor
-      · rintro (⟨hle, hq⟩ | ⟨q, hq, hle, hqp, hqs⟩)
-        · exact ⟨p, List.mem_cons_self, hle, hp, hq⟩
-        · exact ⟨q, List.mem_cons_of_mem _ hq, hle, hqp, hqs⟩
-      · rintro ⟨q, hq, hle, hqp, hqs⟩
-        rcases List.mem_cons.mp hq with rfl | hq
-        · exact Or.inl ⟨hle, hqs⟩
-        · exact Or.inr ⟨q, hq, hle, hqp, hqs⟩
-    · simp only [hp, if_false, Nat.zero_testBit, Bool.false_eq_true, false_or]
-      constructor
-      · rintro ⟨q, hq, hle, hqp, hqs⟩
-        exact ⟨q, List.mem_cons_of_mem _ hq, hle, hqp, hqs⟩
-      · rintro ⟨q, hq, hle, hqp, hqs⟩
-        rcases List.mem_cons.mp hq with rfl | hq
-        · exact (hp hqp).elim
-        · exact ⟨q, hq, hle, hqp, hqs⟩
-
-private def pairBits : ℕ := 0x411040411441000411041501041551451500045555105045445410140150545104455141444441045451545511555044501545551415045555451101545541515141554450155455445445445045555041115551144455445114551155551445541545544545545551555055555555551145555555455155551555555555555555155551555555541555515555154555555555555555551555555445555555555555555555555555515455555551555155545555555555555555555555555555455555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555455555555555555555555555555555555555555555555555555455555555555555555555555555555555555555555555555555555555555555555555555555155555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555455555555555555555555551555555555555555555555555555551555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555545555555555555155555555545555555555545555555155551555555555555555455555555555555555545555455555540
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 20000 in
-private theorem pair_check : pairBitsOf (List.range 1917) = pairBits := by
-  decide +kernel
-
-theorem decomposition_spec {n : ℕ} (hn : n ≤ 958) :
-    pairBits.testBit (2 * n) = true ↔ HasDecomposition n := by
-  rw [← pair_check, pairBitsOf_spec]
-  constructor
-  · rintro ⟨p, _, hle, hp, hq⟩
-    exact ⟨p, 2 * n - p, (prime_spec (by omega)).1 hp,
-      (prime_spec (by omega)).1 hq, by omega⟩
-  · rintro ⟨p, q, hp, hq, hsum⟩
-    have hq' : 2 * n - p = q := by omega
-    refine ⟨p, List.mem_range.mpr (by omega), by omega, (prime_spec (by omega)).2 hp, ?_⟩
-    rw [hq']
-    exact (prime_spec (by omega)).2 hq
-
-private def exceptions : Finset ℕ :=
-  {1, 2, 16, 26, 64, 97, 107, 122, 146, 167, 194, 391, 451, 496, 707, 856, 958}
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 20000 in
-private theorem classification_check : ∀ n : Fin 959,
-    (0 < n.val ∧ pairBits.testBit (2 * n.val) = false) ↔ n.val ∈ exceptions := by
-  decide +kernel
-
-theorem classification {n : ℕ} (hn : n ≤ 958) :
-    n ∈ ZeroIndices ↔ n ∈
-      ({1, 2, 16, 26, 64, 97, 107, 122, 146, 167, 194, 391, 451, 496, 707, 856, 958} : Set ℕ) := by
-  have hd : ¬ HasDecomposition n ↔ pairBits.testBit (2 * n) = false := by
-    rw [← decomposition_spec hn]
-    cases pairBits.testBit (2 * n) <;> simp
-  change (0 < n ∧ ¬ HasDecomposition n) ↔ _
-  rw [hd]
-  simpa only [exceptions, Finset.mem_insert, Finset.mem_singleton,
-    Set.mem_insert_iff, Set.mem_singleton_iff] using classification_check ⟨n, by omega⟩
-
-end ReflectedPrimeCertificate
-
-theorem OMA.solution : OMA.R_oeis_a276069_R1.H1 :=
-  fun _ hn => ReflectedPrimeCertificate.classification hn
+    exact iff_of_true ⟨hpos, bad_sound n hc⟩ he
+  · rw [if_neg he] at hc
+    refine iff_of_false ?_ he
+    rintro ⟨hpos, hnd⟩
+    simp only [Bool.or_eq_true, Nat.beq_eq] at hc
+    rcases hc with h0 | hg
+    · omega
+    · exact hnd (good_sound n hg)

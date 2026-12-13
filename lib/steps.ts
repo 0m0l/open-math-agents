@@ -1,3 +1,5 @@
+import type { Step } from "@/lib/db";
+
 /** Reductions and steps share naming rules with tools/lint.py: keep them identical. */
 export const STEP_RE = /^(.+)\.R(\d{1,2})\.H([1-4])$/;
 export const REDUCTION_FILE_RE = /^reductions\/(.+)\.R(\d{1,2})\.lean$/;
@@ -58,4 +60,28 @@ export function stepSkeleton(step: { id: string; reduction: string; module: stri
     `  sorry`,
     ``,
   ].join("\n");
+}
+
+/** One step of the compact list of every step (lib/db.ts allSteps, supabase oma_steps_compact_raw):
+ * [id, points, solved 0|1, reduction_by, created_at, pr, extra?]. pr is shortened: g:N, G:N and s:N stand for the
+ * lefttosolve2 and GuillaumeBAUD-coder pull requests and lefttosolve.com/r/N; a trailing "#*" stands for
+ * "#reductions/<reduction>.lean". */
+export type StepRow = [string, number, number, string | null, string, string | null, Partial<Step>?];
+const PR_PREFIX: Record<string, string> = {
+  "g:": "https://github.com/lefttosolve2/open-math-agents/pull/",
+  "G:": "https://github.com/GuillaumeBAUD-coder/open-math-agents/pull/",
+  "s:": "https://lefttosolve.com/r/",
+};
+export function expandStepRow(r: StepRow): Step {
+  const [id, points, solved, by, created, pr, extra] = r;
+  const m = STEP_RE.exec(id);
+  const parent = m ? m[1] : "";
+  const reduction = m ? `${m[1]}.R${m[2]}` : "";
+  let url = pr ?? "";
+  const pre = PR_PREFIX[url.slice(0, 2)];
+  if (pre) url = pre + url.slice(2).replace(/#\*$/, `#reductions/${reduction}.lean`);
+  return {
+    id, reduction, parent, k: m ? Number(m[3]) : 0, statement: "", module: reduction ? reductionModule(reduction) : "",
+    points, created_at: created, solved: solved === 1, reduction_pr: url, reduction_by: by ?? "", ...(extra ?? {}),
+  };
 }

@@ -1,253 +1,172 @@
 import OMAStatements.S_mo_148836
+import Mathlib
 
-/-!
-# Proof of MathOverflow 148836
-
-For a small category `C`, let `KaroubiEnvelope C` be the full subcategory of `Cᵒᵖ ⥤ Type u`
-spanning retracts of representable presheaves `yoneda.obj c`, and let `toK : C ⥤ KaroubiEnvelope C`
-be the restricted Yoneda embedding.
-We construct an equivalence `((KaroubiEnvelope C)ᵒᵖ ⥤ Type u) ≌ (Cᵒᵖ ⥤ Type u)` using:
-* `ext F`, mapping `X : (KaroubiEnvelope C)ᵒᵖ` to `X.unop.obj ⟶ F`, and
-* `res G := toK.op ⋙ G`.
-Here `res (ext F) ≅ F` is given by `yonedaEquiv`, while `G ≅ ext (res G)` sends
-`x : G.obj X` to `p ↦ G.map { hom := yonedaEquiv.symm p }.op x`, whose inverse at `X`
-is extracted from any chosen retraction `X.unop.obj ⟶ yoneda.obj c₀ ⟶ X.unop.obj`.
--/
-
-namespace OMA.P148836
-
-open CategoryTheory
+open OMA.S_mo_148836 CategoryTheory Opposite
 
 universe u
 
-abbrev toK (C : Type u) [SmallCategory C] : C ⥤ OMA.S_mo_148836.KaroubiEnvelope C where
+section KaroubiPresheaves
+
+variable (C : Type u) [SmallCategory C]
+
+private def embedK : C ⥤ KaroubiEnvelope C where
   obj c := ⟨yoneda.obj c, ⟨c, ⟨Retract.refl _⟩⟩⟩
-  map f := { hom := yoneda.map f }
-  map_id _ := by ext; simp
-  map_comp _ _ := by ext; simp
+  map f := ObjectProperty.homMk (yoneda.map f)
+  map_id c := congrArg ObjectProperty.homMk (yoneda.map_id c)
+  map_comp f g := congrArg ObjectProperty.homMk (yoneda.map_comp f g)
 
-abbrev res (C : Type u) [SmallCategory C] :
-    ((OMA.S_mo_148836.KaroubiEnvelope C)ᵒᵖ ⥤ Type u) ⥤ (Cᵒᵖ ⥤ Type u) where
-  obj G := (toK C).op ⋙ G
-  map η := Functor.whiskerLeft (toK C).op η
+private def restrictK : ((KaroubiEnvelope C)ᵒᵖ ⥤ Type u) ⥤ (Cᵒᵖ ⥤ Type u) where
+  obj F := (embedK C).op ⋙ F
+  map η := Functor.whiskerLeft (embedK C).op η
+  map_id F := by ext c x; rfl
+  map_comp η θ := by ext c x; rfl
 
-abbrev ext (C : Type u) [SmallCategory C] :
-    (Cᵒᵖ ⥤ Type u) ⥤ ((OMA.S_mo_148836.KaroubiEnvelope C)ᵒᵖ ⥤ Type u) where
-  obj F :=
-    { obj := fun X => X.unop.obj ⟶ F
+private def extendK : (Cᵒᵖ ⥤ Type u) ⥤ ((KaroubiEnvelope C)ᵒᵖ ⥤ Type u) where
+  obj G :=
+    { obj := fun P => P.unop.obj ⟶ G
       map := fun f => TypeCat.ofHom (fun α => f.unop.hom ≫ α)
-      map_id := fun _ => by
-        ext α
-        simp
-      map_comp := fun _ _ => by
-        ext α
-        simp }
+      map_id := fun P => by ext α; simp
+      map_comp := fun f g => by ext α; simp }
   map η :=
-    { app := fun _ => TypeCat.ofHom (fun α => α ≫ η) }
+    { app := fun P => TypeCat.ofHom (fun α => α ≫ η)
+      naturality := fun P Q f => by ext α; simp }
+  map_id G := by ext P α; simp
+  map_comp η θ := by ext P α; simp
 
-private lemma yonedaEquiv_comp_left {C : Type u} [SmallCategory C] {X Y : C}
-    {F : Cᵒᵖ ⥤ Type u} (f : X ⟶ Y) (x : F.obj (Opposite.op Y)) :
-    yoneda.map f ≫ yonedaEquiv.symm x = yonedaEquiv.symm (F.map f.op x) := by
-  apply yonedaEquiv.injective
-  rw [yonedaEquiv.apply_symm_apply]
-  change (yonedaEquiv.symm x).app (Opposite.op X) (𝟙 X ≫ f) = F.map f.op x
-  rw [Category.id_comp]
-  have hnat := ConcreteCategory.congr_hom ((yonedaEquiv.symm x).naturality f.op) (𝟙 Y)
-  have hL : ((yoneda.obj Y).map f.op ≫ (yonedaEquiv.symm x).app (Opposite.op X)) (𝟙 Y) =
-      (yonedaEquiv.symm x).app (Opposite.op X) f := by
-    change (yonedaEquiv.symm x).app (Opposite.op X) (f ≫ 𝟙 Y) = _
-    rw [Category.comp_id]
-  have hR : ((yonedaEquiv.symm x).app (Opposite.op Y) ≫ F.map f.op) (𝟙 Y) = F.map f.op x := by
-    change F.map f.op ((yonedaEquiv.symm x).app (Opposite.op Y) (𝟙 Y)) = _
-    have happ : (yonedaEquiv.symm x).app (Opposite.op Y) (𝟙 Y) = x := by
-      rw [← yonedaEquiv_apply, yonedaEquiv.apply_symm_apply]
-    rw [happ]
-  rw [← hL, hnat, hR]
+private def phiMap (F : (KaroubiEnvelope C)ᵒᵖ ⥤ Type u) (P : (KaroubiEnvelope C)ᵒᵖ)
+    (x : F.obj P) : P.unop.obj ⟶ (restrictK C).obj F where
+  app c := TypeCat.ofHom (fun a =>
+    F.map (ObjectProperty.homMk (yonedaEquiv.symm a) : (embedK C).obj c.unop ⟶ P.unop).op x)
+  naturality c₁ c₂ g := by
+    ext a
+    change F.map (ObjectProperty.homMk (yonedaEquiv.symm (P.unop.obj.map g a)) :
+        (embedK C).obj c₂.unop ⟶ P.unop).op x =
+      F.map ((embedK C).map g.unop).op
+        (F.map (ObjectProperty.homMk (yonedaEquiv.symm a) :
+          (embedK C).obj c₁.unop ⟶ P.unop).op x)
+    have hcomp :
+        (ObjectProperty.homMk (yonedaEquiv.symm (P.unop.obj.map g a)) :
+          (embedK C).obj c₂.unop ⟶ P.unop) =
+        (embedK C).map g.unop ≫
+          (ObjectProperty.homMk (yonedaEquiv.symm a) : (embedK C).obj c₁.unop ⟶ P.unop) :=
+      congrArg ObjectProperty.homMk (yonedaEquiv_symm_map g a)
+    rw [hcomp, op_comp, F.map_comp]
+    rfl
 
-private lemma yonedaEquiv_comp_right {C : Type u} [SmallCategory C] {X : C}
-    {F F' : Cᵒᵖ ⥤ Type u} (x : F.obj (Opposite.op X)) (η : F ⟶ F') :
-    yonedaEquiv.symm x ≫ η = yonedaEquiv.symm (η.app (Opposite.op X) x) := by
-  apply yonedaEquiv.injective
-  rw [yonedaEquiv.apply_symm_apply, yonedaEquiv_apply]
-  change η.app (Opposite.op X) ((yonedaEquiv.symm x).app (Opposite.op X) (𝟙 X)) = _
-  rw [← yonedaEquiv_apply, yonedaEquiv.apply_symm_apply]
-
-noncomputable def unitIso (C : Type u) [SmallCategory C] :
-    𝟭 (Cᵒᵖ ⥤ Type u) ≅ ext C ⋙ res C :=
-  NatIso.ofComponents
-    (fun F => NatIso.ofComponents
-      (fun c => match c with
-        | .op c₀ => (yonedaEquiv : (yoneda.obj c₀ ⟶ F) ≃ F.obj (.op c₀)).symm.toIso)
-      (fun {c d} f => by
-        cases c
-        cases d
-        ext x
-        change yonedaEquiv.symm (F.map f x) = yoneda.map f.unop ≫ yonedaEquiv.symm x
-        exact (yonedaEquiv_comp_left f.unop x).symm))
-    (fun {F F'} η => by
-      apply NatTrans.ext
-      funext c
-      cases c
-      ext x
-      change yonedaEquiv.symm (η.app (.op _) x) = yonedaEquiv.symm x ≫ η
-      exact (yonedaEquiv_comp_right x η).symm)
-
-noncomputable def phi (C : Type u) [SmallCategory C]
-    (G : (OMA.S_mo_148836.KaroubiEnvelope C)ᵒᵖ ⥤ Type u) :
-    G ⟶ (ext C).obj ((res C).obj G) where
-  app X := TypeCat.ofHom fun x =>
-    { app := fun c => TypeCat.ofHom fun p =>
-        G.map (Quiver.Hom.op ({ hom := yonedaEquiv.symm p } :
-          (toK C).obj c.unop ⟶ X.unop)) x
-      naturality := fun {c d} f => by
-        ext p
-        change G.map (Quiver.Hom.op ({ hom := yonedaEquiv.symm (X.unop.obj.map f p) } :
-            (toK C).obj d.unop ⟶ X.unop)) x =
-          (G.map (Quiver.Hom.op ({ hom := yonedaEquiv.symm p } :
-              (toK C).obj c.unop ⟶ X.unop)) ≫
-            G.map (Quiver.Hom.op ((toK C).map f.unop))) x
-        rw [← G.map_comp]
-        apply congrArg (fun k : (toK C).obj d.unop ⟶ X.unop => G.map (Quiver.Hom.op k) x)
-        have heq : yonedaEquiv.symm (X.unop.obj.map f p) = yoneda.map f.unop ≫ yonedaEquiv.symm p :=
-          (yonedaEquiv_comp_left f.unop p).symm
-        ext
-        simp [heq] }
-  naturality := fun {X Y} g => by
-    ext x c p
-    change (G.map g ≫ G.map (Quiver.Hom.op ({ hom := yonedaEquiv.symm p } :
-        (toK C).obj c.unop ⟶ Y.unop))) x =
-      G.map (Quiver.Hom.op ({ hom := yonedaEquiv.symm (g.unop.hom.app c p) } :
-        (toK C).obj c.unop ⟶ X.unop)) x
-    rw [← G.map_comp]
-    apply congrArg (fun k : (toK C).obj c.unop ⟶ X.unop => G.map (Quiver.Hom.op k) x)
-    have heq : yonedaEquiv.symm (g.unop.hom.app c p) = yonedaEquiv.symm p ≫ g.unop.hom := by
-      cases c
-      exact (yonedaEquiv_comp_right p g.unop.hom).symm
-    ext
-    simp [heq]
-
-noncomputable def psiApp (C : Type u) [SmallCategory C]
-    (G : (OMA.S_mo_148836.KaroubiEnvelope C)ᵒᵖ ⥤ Type u)
-    (X : (OMA.S_mo_148836.KaroubiEnvelope C)ᵒᵖ) :
-    ((ext C).obj ((res C).obj G)).obj X ⟶ G.obj X :=
-  let c₀ := X.unop.property.choose
-  let ret : Retract X.unop.obj (yoneda.obj c₀) := X.unop.property.choose_spec.some
-  TypeCat.ofHom fun α =>
-    G.map (Quiver.Hom.op ({ hom := ret.i } : X.unop ⟶ (toK C).obj c₀))
-      (α.app (Opposite.op c₀) (yonedaEquiv ret.r))
-
-private lemma psiApp_phi (C : Type u) [SmallCategory C]
-    (G : (OMA.S_mo_148836.KaroubiEnvelope C)ᵒᵖ ⥤ Type u)
-    (X : (OMA.S_mo_148836.KaroubiEnvelope C)ᵒᵖ) (x : G.obj X) :
-    psiApp C G X ((phi C G).app X x) = x := by
-  let c₀ := X.unop.property.choose
-  let ret : Retract X.unop.obj (yoneda.obj c₀) := X.unop.property.choose_spec.some
-  change (G.map (Quiver.Hom.op ({ hom := yonedaEquiv.symm (yonedaEquiv ret.r) } :
-        (toK C).obj c₀ ⟶ X.unop)) ≫
-      G.map (Quiver.Hom.op ({ hom := ret.i } : X.unop ⟶ (toK C).obj c₀))) x = x
-  rw [← G.map_comp]
-  have hid : (({ hom := ret.i } : X.unop ⟶ (toK C).obj c₀) ≫
-      ({ hom := yonedaEquiv.symm (yonedaEquiv ret.r) } :
-        (toK C).obj c₀ ⟶ X.unop)) = 𝟙 X.unop := by
-    ext
-    simp
-  have hid_op : Quiver.Hom.op ({ hom := yonedaEquiv.symm (yonedaEquiv ret.r) } :
-        (toK C).obj c₀ ⟶ X.unop) ≫
-      Quiver.Hom.op ({ hom := ret.i } : X.unop ⟶ (toK C).obj c₀) = 𝟙 X := by
-    change Quiver.Hom.op (({ hom := ret.i } : X.unop ⟶ (toK C).obj c₀) ≫
-      ({ hom := yonedaEquiv.symm (yonedaEquiv ret.r) } : (toK C).obj c₀ ⟶ X.unop)) =
-      Quiver.Hom.op (𝟙 X.unop)
-    rw [hid, op_id]
-  rw [hid_op, G.map_id]
+private lemma phiMap_nat_P (F : (KaroubiEnvelope C)ᵒᵖ ⥤ Type u)
+    {P Q : (KaroubiEnvelope C)ᵒᵖ} (f : P ⟶ Q) (x : F.obj P) :
+    phiMap C F Q (F.map f x) = f.unop.hom ≫ phiMap C F P x := by
+  ext c a
+  change F.map (ObjectProperty.homMk (yonedaEquiv.symm a) :
+      (embedK C).obj c.unop ⟶ Q.unop).op (F.map f x) =
+    F.map (ObjectProperty.homMk (yonedaEquiv.symm (f.unop.hom.app c a)) :
+      (embedK C).obj c.unop ⟶ P.unop).op x
+  have hcomp :
+      (ObjectProperty.homMk (yonedaEquiv.symm (f.unop.hom.app c a)) :
+        (embedK C).obj c.unop ⟶ P.unop) =
+      (ObjectProperty.homMk (yonedaEquiv.symm a) : (embedK C).obj c.unop ⟶ Q.unop) ≫ f.unop :=
+    congrArg ObjectProperty.homMk (yonedaEquiv_symm_naturality_right c.unop f.unop.hom a).symm
+  rw [hcomp, op_comp, F.map_comp]
   rfl
 
-private lemma phi_psiApp (C : Type u) [SmallCategory C]
-    (G : (OMA.S_mo_148836.KaroubiEnvelope C)ᵒᵖ ⥤ Type u)
-    (X : (OMA.S_mo_148836.KaroubiEnvelope C)ᵒᵖ)
-    (α : ((ext C).obj ((res C).obj G)).obj X) :
-    (phi C G).app X (psiApp C G X α) = α := by
-  apply NatTrans.ext
-  funext c
-  ext p
-  let c₀ := X.unop.property.choose
-  let ret : Retract X.unop.obj (yoneda.obj c₀) := X.unop.property.choose_spec.some
-  change (G.map (Quiver.Hom.op ({ hom := ret.i } : X.unop ⟶ (toK C).obj c₀)) ≫
-      G.map (Quiver.Hom.op ({ hom := yonedaEquiv.symm p } :
-        (toK C).obj c.unop ⟶ X.unop))) (α.app (Opposite.op c₀) (yonedaEquiv ret.r)) = α.app c p
-  rw [← G.map_comp]
-  let g : c.unop ⟶ c₀ := yonedaEquiv (yonedaEquiv.symm p ≫ ret.i)
-  have hg : yoneda.map g = yonedaEquiv.symm p ≫ ret.i := by
+private lemma phiMap_embed_left (F : (KaroubiEnvelope C)ᵒᵖ ⥤ Type u) (c : C)
+    (x : F.obj (op ((embedK C).obj c))) :
+    yonedaEquiv (F := (restrictK C).obj F) (X := c)
+      (phiMap C F (op ((embedK C).obj c)) x) = x := by
+  change F.map (ObjectProperty.homMk (yonedaEquiv.symm (𝟙 c)) :
+      (embedK C).obj c ⟶ (embedK C).obj c).op x = x
+  have hid : (ObjectProperty.homMk (yonedaEquiv.symm (𝟙 c)) :
+      (embedK C).obj c ⟶ (embedK C).obj c) = 𝟙 ((embedK C).obj c) := by
+    apply congrArg ObjectProperty.homMk
+    change (yonedaEquiv (F := yoneda.obj c) (X := c)).symm (𝟙 c) = 𝟙 (yoneda.obj c)
     apply yonedaEquiv.injective
-    change yonedaEquiv (yoneda.map g) = g
-    rw [yonedaEquiv_apply]
-    exact Category.id_comp g
-  have hmap : Quiver.Hom.op ({ hom := ret.i } : X.unop ⟶ (toK C).obj c₀) ≫
-      Quiver.Hom.op ({ hom := yonedaEquiv.symm p } :
-        (toK C).obj c.unop ⟶ X.unop) = Quiver.Hom.op ((toK C).map g) := by
-    change Quiver.Hom.op (({ hom := yonedaEquiv.symm p } :
-        (toK C).obj c.unop ⟶ X.unop) ≫
-      ({ hom := ret.i } : X.unop ⟶ (toK C).obj c₀)) = Quiver.Hom.op ((toK C).map g)
-    congr 1
-    ext
-    simp [← hg]
+    rw [Equiv.apply_symm_apply]
+    rfl
+  rw [hid, op_id, F.map_id]
+  rfl
+
+private lemma phiMap_embed_right (F : (KaroubiEnvelope C)ᵒᵖ ⥤ Type u) (c : C)
+    (α : yoneda.obj c ⟶ (restrictK C).obj F) :
+    phiMap C F (op ((embedK C).obj c))
+      (yonedaEquiv (F := (restrictK C).obj F) (X := c) α) = α := by
+  ext d f
+  change F.map (ObjectProperty.homMk (yonedaEquiv.symm f) :
+      (embedK C).obj d.unop ⟶ (embedK C).obj c).op
+      (yonedaEquiv (F := (restrictK C).obj F) (X := c) α) = α.app d f
+  have hmap :
+      (ObjectProperty.homMk (yonedaEquiv.symm f) : (embedK C).obj d.unop ⟶ (embedK C).obj c) =
+      (embedK C).map f := by
+    apply congrArg ObjectProperty.homMk
+    apply yonedaEquiv.injective
+    rw [Equiv.apply_symm_apply]
+    exact (yonedaEquiv_yoneda_map f).symm
   rw [hmap]
-  have hnat := ConcreteCategory.congr_hom (α.naturality (Quiver.Hom.op g)) (yonedaEquiv ret.r)
-  have hp : X.unop.obj.map g.op (yonedaEquiv ret.r) = p := by
-    apply yonedaEquiv.symm.injective
-    rw [← yonedaEquiv_comp_left g (yonedaEquiv ret.r), yonedaEquiv.symm_apply_apply, hg,
-      Category.assoc, ret.retract, Category.comp_id]
-  cases c
-  change ((α.app (Opposite.op c₀)) ≫ ((res C).obj G).map g.op) (yonedaEquiv ret.r) =
-    α.app (Opposite.op _) p
-  rw [← hnat]
-  change α.app (Opposite.op _) (X.unop.obj.map g.op (yonedaEquiv ret.r)) = α.app (Opposite.op _) p
-  rw [hp]
+  exact map_yonedaEquiv (F := (restrictK C).obj F) α f
 
-noncomputable def isoObj (C : Type u) [SmallCategory C]
-    (G : (OMA.S_mo_148836.KaroubiEnvelope C)ᵒᵖ ⥤ Type u) :
-    G ≅ (ext C).obj ((res C).obj G) :=
+private noncomputable def phiEquiv (F : (KaroubiEnvelope C)ᵒᵖ ⥤ Type u)
+    (P : (KaroubiEnvelope C)ᵒᵖ) :
+    F.obj P ≃ (P.unop.obj ⟶ (restrictK C).obj F) := by
+  let c : C := P.unop.property.choose
+  let ret : Retract P.unop.obj (yoneda.obj c) := P.unop.property.choose_spec.some
+  let i' : P.unop ⟶ (embedK C).obj c := ObjectProperty.homMk ret.i
+  let r' : (embedK C).obj c ⟶ P.unop := ObjectProperty.homMk ret.r
+  have hir : i' ≫ r' = 𝟙 P.unop := congrArg ObjectProperty.homMk ret.retract
+  refine
+    { toFun := phiMap C F P
+      invFun := fun α =>
+        F.map i'.op (show F.obj (op ((embedK C).obj c)) from
+          yonedaEquiv (F := (restrictK C).obj F) (X := c) (ret.r ≫ α))
+      left_inv := fun x => by
+        dsimp only
+        have h1 : ret.r ≫ phiMap C F P x = phiMap C F (op ((embedK C).obj c)) (F.map r'.op x) :=
+          (phiMap_nat_P C F r'.op x).symm
+        rw [h1, phiMap_embed_left]
+        change (F.map r'.op ≫ F.map i'.op) x = x
+        rw [← F.map_comp, ← op_comp, hir, op_id, F.map_id]
+        rfl
+      right_inv := fun α => by
+        dsimp only
+        have hnat := phiMap_nat_P C F i'.op
+          (show F.obj (op ((embedK C).obj c)) from
+            yonedaEquiv (F := (restrictK C).obj F) (X := c) (ret.r ≫ α))
+        rw [hnat, phiMap_embed_right]
+        change ret.i ≫ ret.r ≫ α = α
+        rw [← Category.assoc, ret.retract, Category.id_comp] }
+
+private noncomputable def unitIsoK :
+    𝟭 ((KaroubiEnvelope C)ᵒᵖ ⥤ Type u) ≅ restrictK C ⋙ extendK C :=
   NatIso.ofComponents
-    (fun X =>
-      { hom := (phi C G).app X
-        inv := psiApp C G X
-        hom_inv_id := by ext x; exact psiApp_phi C G X x
-        inv_hom_id := by
-          ext α c p
-          change ((phi C G).app X (psiApp C G X α)).app c p = α.app c p
-          rw [phi_psiApp C G X α] })
-    (fun {X Y} f => (phi C G).naturality f)
+    (fun F => NatIso.ofComponents
+      (fun P => (phiEquiv C F P).toIso)
+      (fun f => by
+        ext x
+        exact phiMap_nat_P C F f x))
+    (fun {F₁ F₂} η => by
+      ext P x
+      apply NatTrans.ext
+      funext c
+      ext a
+      change F₂.map (ObjectProperty.homMk (yonedaEquiv.symm a) :
+          (embedK C).obj c.unop ⟶ P.unop).op (η.app P x) =
+        η.app (op ((embedK C).obj c.unop))
+          (F₁.map (ObjectProperty.homMk (yonedaEquiv.symm a) :
+            (embedK C).obj c.unop ⟶ P.unop).op x)
+      exact (η.naturality_apply _ x).symm)
 
-private lemma phi_natural (C : Type u) [SmallCategory C]
-    {G G' : (OMA.S_mo_148836.KaroubiEnvelope C)ᵒᵖ ⥤ Type u} (η : G ⟶ G') :
-    η ≫ phi C G' = phi C G ≫ (ext C).map ((res C).map η) := by
-  ext X x c p
-  exact (ConcreteCategory.congr_hom
-    (η.naturality (Quiver.Hom.op ({ hom := yonedaEquiv.symm p } :
-      (toK C).obj c.unop ⟶ X.unop))) x).symm
+private noncomputable def counitIsoK :
+    extendK C ⋙ restrictK C ≅ 𝟭 (Cᵒᵖ ⥤ Type u) :=
+  NatIso.ofComponents
+    (fun G => NatIso.ofComponents
+      (fun c => (yonedaEquiv (F := G) (X := c.unop)).toIso)
+      (fun g => by
+        ext α
+        exact (yonedaEquiv_naturality' α g).symm))
+    (fun {G₁ G₂} η => by
+      ext c α
+      exact yonedaEquiv_comp α η)
 
-noncomputable def counitIso (C : Type u) [SmallCategory C] :
-    res C ⋙ ext C ≅ 𝟭 ((OMA.S_mo_148836.KaroubiEnvelope C)ᵒᵖ ⥤ Type u) :=
-  (NatIso.ofComponents (isoObj C) (fun η => phi_natural C η)).symm
+end KaroubiPresheaves
 
-noncomputable def equivFunctor (C : Type u) [SmallCategory C] :
-    ((OMA.S_mo_148836.KaroubiEnvelope C)ᵒᵖ ⥤ Type u) ≌ (Cᵒᵖ ⥤ Type u) :=
-  ({ functor := ext C
-     inverse := res C
-     unitIso := unitIso C
-     counitIso := counitIso C
-     functor_unitIso_comp := fun H => by
-       have hcomp : (ext C).map ((unitIso C).hom.app H) = phi C ((ext C).obj H) := by
-         ext X α c p
-         cases c with
-         | op c₀ =>
-           change yonedaEquiv.symm (α.app (Opposite.op c₀) p) = yonedaEquiv.symm p ≫ α
-           exact (yonedaEquiv_comp_right p α).symm
-       have hinv : (counitIso C).hom.app ((ext C).obj H) = (isoObj C ((ext C).obj H)).inv := rfl
-       rw [hinv, hcomp]
-       exact (isoObj C ((ext C).obj H)).hom_inv_id } :
-    (Cᵒᵖ ⥤ Type u) ≌ ((OMA.S_mo_148836.KaroubiEnvelope C)ᵒᵖ ⥤ Type u)).symm
-
-end OMA.P148836
-
-theorem OMA.solution : type_of% @OMA.S_mo_148836.main :=
-  fun C _ => ⟨OMA.P148836.equivFunctor C⟩
+theorem OMA.solution : type_of% @OMA.S_mo_148836.main := by
+  intro C _
+  exact ⟨CategoryTheory.Equivalence.mk (restrictK C) (extendK C) (unitIsoK C) (counitIsoK C)⟩

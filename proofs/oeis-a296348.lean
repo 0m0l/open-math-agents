@@ -35,10 +35,7 @@ private theorem at_corner {r : ℕ} (hr : 0 < r) :
     apply Nat.div_eq_of_lt_le <;> omega
   have ht := Nat.mod_add_div (3 * r - 1) r
   rw [hq] at ht
-  have ht' : (((3 * r - 1) % r : ℕ) : ℤ) = (r : ℤ) - 1 := by
-    have : (3 * r - 1) % r + 1 = r := by omega
-    have hc : (((3 * r - 1) % r : ℕ) : ℤ) + 1 = r := by exact_mod_cast this
-    omega
+  have ht' : (((3 * r - 1) % r : ℕ) : ℤ) = (r : ℤ) - 1 := by omega
   have hi : shellStart r + (3 * r - 1) ≠ 0 := by have := shell_ge r; omega
   rw [spiral, if_neg hi, shell_radius (r := r) (by omega) (by rw [shell_next r hr]; omega)]
   simp only [Nat.add_sub_cancel_left, hq, ht']
@@ -66,12 +63,9 @@ private theorem before_corner {r j : ℕ} (hr : 0 < r)
   by_cases hj0 : j = 0
   · simp [hj0, spiral] at hz
   let s := Nat.findGreatest (fun s => shellStart s ≤ j) j
-  have hs : shellStart s ≤ j :=
-    Nat.findGreatest_spec (P := fun s => shellStart s ≤ j) (m := 1)
-      (by omega) (by simp [shellStart]; omega)
-  have hspos : 0 < s :=
-    Nat.le_findGreatest (P := fun s => shellStart s ≤ j) (m := 1)
-      (by omega) (by simp [shellStart]; omega)
+  have h1 : shellStart 1 ≤ j := by simp [shellStart]; omega
+  have hs : shellStart s ≤ j := Nat.findGreatest_spec (P := fun s => shellStart s ≤ j) (by omega : 1 ≤ j) h1
+  have hspos : 0 < s := Nat.le_findGreatest (P := fun s => shellStart s ≤ j) (by omega : 1 ≤ j) h1
   have hsr : s ≤ r := by
     by_contra! h
     have := (shell_mono (show r + 1 ≤ s by omega)).trans hs
@@ -88,7 +82,6 @@ private theorem before_corner {r j : ℕ} (hr : 0 < r)
     interval_cases q <;> simp at ha hz hd ⊢ <;> omega
   · obtain ⟨hx, hy⟩ := shell_coords hj0 (rfl : _ = s) hspos
     have hlt : s < r := lt_of_le_of_ne hsr h
-    have hc : (s : ℤ) < (r : ℤ) := by exact_mod_cast hlt
     omega
 
 private noncomputable def greedy (i : ℕ) : ℕ := by
@@ -109,8 +102,7 @@ private theorem greedy_least (i : ℕ) :
     unfold greedy
     rw [Nat.strongRecOn_eq]
     rfl
-  rw [he]
-  exact isLeast_csInf hn
+  exact he.symm ▸ isLeast_csInf hn
 
 private theorem same_color {i j : ℕ} (h : greedy i = greedy j)
     (ha : Aligned (spiral i) (spiral j)) : i = j := by
@@ -149,9 +141,7 @@ private theorem blockers (m N : ℕ)
   intro r hr
   let i := shellStart r + (3 * r - 1)
   have hi : OnAxis (spiral i) := by
-    change OnAxis (spiral (shellStart r + (3 * r - 1)))
-    rw [at_corner (by omega : 0 < r)]
-    simp [OnAxis]
+    simp [i, at_corner (by omega : 0 < r), OnAxis]
   have hl := hN i (by have := shell_ge r; dsimp [i]; omega) hi
   have he : ¬ Eligible greedy i m := by
     intro he
@@ -169,7 +159,7 @@ private theorem sum_lower {A R : ℕ} (hAR : A ≤ R) (f : ℕ → ℕ)
   classical
   let t := (Finset.Ico A R).image f
   have ht : t ⊆ Finset.range R := by
-    intro y hy
+    rintro y hy
     obtain ⟨r, hr, rfl⟩ := Finset.mem_image.mp hy
     exact Finset.mem_range.mpr (hf r hr)
   have hc : (Finset.range R \ t).card = A := by
@@ -178,13 +168,10 @@ private theorem sum_lower {A R : ℕ} (hAR : A ≤ R) (f : ℕ → ℕ)
     omega
   have hsum : (∑ y ∈ Finset.range R \ t, y) ≤ A * R := by
     calc
-      _ ≤ ∑ _y ∈ Finset.range R \ t, R := by
-        apply Finset.sum_le_sum
-        intro y hy
-        exact Nat.le_of_lt (Finset.mem_range.mp (Finset.mem_sdiff.mp hy).1)
+      _ ≤ ∑ _y ∈ Finset.range R \ t, R :=
+        Finset.sum_le_sum fun y hy => (Finset.mem_range.mp (Finset.mem_sdiff.mp hy).1).le
       _ = _ := by simp [hc]
   have hadd := Finset.sum_sdiff (f := fun y : ℕ => y) ht
-  change (∑ y ∈ Finset.range R \ t, y) + (∑ y ∈ t, y) = _ at hadd
   rw [show (∑ y ∈ t, y) = ∑ r ∈ Finset.Ico A R, f r from Finset.sum_image hinj] at hadd
   omega
 
@@ -200,14 +187,10 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a296348.main := by
   let R := 8 * A + 1
   have hAR : A ≤ R := by dsimp [R]; omega
   let s := Finset.Ico A R
-  have hb : ∀ r : s, ∃ j, greedy j = m ∧ (spiral j).2 = (r.val : ℤ) ∧
-      -(r.val : ℤ) < (spiral j).1 ∧ (spiral j).1 ≤ 0 :=
-    fun r => blockers m N hN hm r.val (Finset.mem_Ico.mp r.property).1
-  choose j hj using hb
-  let k (r : ℕ) := if h : r ∈ s then j ⟨r, h⟩ else 0
+  choose! k hj using blockers m N hN hm
   have hk (r : ℕ) (hr : r ∈ s) : greedy (k r) = m ∧ (spiral (k r)).2 = (r : ℤ) ∧
       -(r : ℤ) < (spiral (k r)).1 ∧ (spiral (k r)).1 ≤ 0 := by
-    simpa only [k, dif_pos hr] using hj ⟨r, hr⟩
+    exact hj r (Finset.mem_Ico.mp hr).1
   let x (r : ℕ) := (-(spiral (k r)).1).toNat
   let z (r : ℕ) := ((spiral (k r)).1 + (spiral (k r)).2).toNat
   have hx r (hr : r ∈ s) : (x r : ℤ) = -(spiral (k r)).1 := by
@@ -230,9 +213,8 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a296348.main := by
     intro r hr t ht he
     have hkrt := same_color ((hk r hr).1.trans (hk t ht).1.symm) (hf r hr t ht he)
     have h₁ := (hk r hr).2.1
-    have h₂ := (hk t ht).2.1
-    rw [hkrt] at h₁
-    omega
+    rw [hkrt, (hk t ht).2.1] at h₁
+    exact_mod_cast h₁.symm
   have hxs := sum_lower hAR x (hbound x (fun r hr => by have := hsum r hr; omega))
     (hinj x (fun r hr t ht he => Or.inl (by have := hx r hr; have := hx t ht; omega)))
   have hzs := sum_lower hAR z (hbound z (fun r hr => by have := hsum r hr; omega))
@@ -247,9 +229,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a296348.main := by
     exact Finset.sum_le_sum_of_subset_of_nonneg
       (fun r hr => Finset.mem_range.mpr (Finset.mem_Ico.mp hr).2) (fun _ _ _ => Nat.zero_le _)
   have hfull := Finset.sum_range_id_mul_two R
-  have hR : R - 1 = 8 * A := by rfl
-  rw [hR] at hfull
-  change (∑ r ∈ s, x r) + _ ≥ _ at hxs
-  change (∑ r ∈ s, z r) + _ ≥ _ at hzs
-  have hpos : 0 < A * R := Nat.mul_pos (by dsimp [A]; omega) (by dsimp [R]; omega)
+  change (∑ r ∈ Finset.range R, r) * 2 = R * (8 * A) at hfull
+  have hpos : 0 < A * R := by positivity
   nlinarith only [hxs, hzs, htotal, hfull, hpos]

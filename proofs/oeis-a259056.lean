@@ -1,10 +1,19 @@
 import OMAStatements.S_oeis_a259056
 import Mathlib.LinearAlgebra.Matrix.Block
+import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.Fin.Rev
 import Mathlib.Data.Nat.Factorial.BigOperators
 import Mathlib.Logic.Equiv.Fin.Basic
 import Mathlib.Tactic.Ring
+
+/-!
+This proof retains the determinant decomposition and kernel-factorization argument
+by @AShahver, from
+https://github.com/lefttosolve2/open-math-agents/blob/610b2cd2bb755c568d06a9f5c1929bb8a893a8c5/proofs/oeis-a259056.lean.
+The change-of-basis determinant is now evaluated exactly by the Schur complement,
+in place of the original Gram-matrix nonvanishing argument.
+-/
 
 open OMA.S_oeis_a259056
 open Matrix Finset
@@ -270,46 +279,22 @@ private theorem basis_change (p : ℕ) :
       have hcast : (i.val : ℤ) ≤ p := by exact_mod_cast hi
       simp [hj, nearMatrix, farMatrix, near, far, columnScale, max_eq_right hcast]
 
-private theorem changeBasis_det (p : ℕ) : (changeBasis p).det ≠ 0 := by
+private theorem changeBasis_det (p : ℕ) : (changeBasis p).det = 2 ^ p := by
   have hE : E p * (E p)ᵀ = (1 : Matrix (Fin p) (Fin p) ℤ) := by
     rw [mul_ET]
     ext i j
     simp [E, Matrix.one_apply]
-  have hET : (E p)ᵀ * E p + 1 = diagonal (columnScale p) := by
-    rw [ET_mul]
-    ext i j
-    simp only [Matrix.add_apply, Matrix.one_apply, diagonal_apply, Matrix.of_apply]
-    by_cases hi : i.val < p
-    · rw [dif_pos hi]
-      have he : (⟨i.val, hi⟩ : Fin p).castSucc = i := Fin.ext rfl
-      by_cases hij : i = j
-      · subst j
-        simp [E, he, columnScale, hi]
-      · simp [E, he, hij]
-    · rw [dif_neg hi]
-      by_cases hij : i = j
-      · subst j
-        simp [columnScale, hi]
-      · simp [hij]
-  have hGram : changeBasis p * (changeBasis p)ᵀ =
-      fromBlocks ((1 : Matrix (Fin p) (Fin p) ℤ) + 1) 0 0 (diagonal (columnScale p)) := by
-    simp [changeBasis, fromBlocks_transpose, fromBlocks_multiply, hE, hET]
   have h2 : (1 : Matrix (Fin p) (Fin p) ℤ) + 1 = diagonal (fun _ => (2 : ℤ)) := by
     ext i j
     by_cases h : i = j <;> simp [h]
-  intro hd
-  have he := congrArg Matrix.det hGram
-  rw [det_mul, hd, zero_mul, h2, det_fromBlocks_zero₂₁, det_diagonal, det_diagonal] at he
-  exact (mul_ne_zero (Finset.prod_ne_zero_iff.mpr (by simp)) (Finset.prod_ne_zero_iff.mpr (by
-    intro i _
-    unfold columnScale
-    split <;> decide))) he.symm
+  simp only [changeBasis, det_fromBlocks_one₂₂, Matrix.mul_neg, sub_neg_eq_add, hE, h2]
+  simp
 
 private theorem det_split (p : ℕ) :
     (B (2 * (p + 1) - 1)).det = (antisymmetricPart p).det * (symmetricPart p).det := by
   have h := congrArg Matrix.det (basis_change p)
   rw [det_mul, det_mul, det_fromBlocks_zero₂₁, mul_comm (changeBasis p).det] at h
-  have h' := mul_right_cancel₀ (changeBasis_det p) h
+  have h' := mul_right_cancel₀ (by rw [changeBasis_det]; positivity) h
   rw [← reordered_eq, det_submatrix_equiv_self] at h'
   exact h'
 

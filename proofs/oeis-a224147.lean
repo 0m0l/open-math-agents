@@ -469,21 +469,6 @@ theorem hrecV (n : ℕ) : ∑ j ∈ Finset.range (8), cc j * (a (0 + n + 1 + j) 
   have := rec_next okP nxP Tset hT 0 7 cc h0 s0 hs0 n
   simp only [a_eq]
   exact this
-theorem hrecA (k : ℕ) : (a (0 + k + 1 + 7) : ℚ) = (1 : ℚ) * a (0 + k + 1 + 0) + (-7 : ℚ) * a (0 + k + 1 + 1) + (21 : ℚ) * a (0 + k + 1 + 2) + (-35 : ℚ) * a (0 + k + 1 + 3) + (35 : ℚ) * a (0 + k + 1 + 4) + (-21 : ℚ) * a (0 + k + 1 + 5) + (7 : ℚ) * a (0 + k + 1 + 6) := by
-  have h := hrecV k
-  have e0 : cc 0 = -1 := rfl
-  have e1 : cc 1 = 7 := rfl
-  have e2 : cc 2 = -21 := rfl
-  have e3 : cc 3 = 35 := rfl
-  have e4 : cc 4 = -35 := rfl
-  have e5 : cc 5 = 21 := rfl
-  have e6 : cc 6 = -7 := rfl
-  have e7 : cc 7 = 1 := rfl
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, e0, e1, e2, e3, e4, e5, e6, e7] at h
-  have h' := congrArg (Int.cast : ℤ → ℚ) h
-  push_cast at h'
-  linarith
-theorem v0 : a 0 = 1 := by rw [a_eq]; decide +kernel
 theorem v1 : a 1 = 4 := by rw [a_eq]; decide +kernel
 theorem v2 : a 2 = 16 := by rw [a_eq]; decide +kernel
 theorem v3 : a 3 = 49 := by rw [a_eq]; decide +kernel
@@ -491,90 +476,43 @@ theorem v4 : a 4 = 124 := by rw [a_eq]; decide +kernel
 theorem v5 : a 5 = 275 := by rw [a_eq]; decide +kernel
 theorem v6 : a 6 = 554 := by rw [a_eq]; decide +kernel
 theorem v7 : a 7 = 1037 := by rw [a_eq]; decide +kernel
-theorem v8 : a 8 = 1831 := by rw [a_eq]; decide +kernel
-def Pq (x : ℚ) : ℚ := (1 : ℚ) + (53/60 : ℚ) * x^1 + (241/180 : ℚ) * x^2 + (29/48 : ℚ) * x^3 + (23/144 : ℚ) * x^4 + (1/80 : ℚ) * x^5 + (1/720 : ℚ) * x^6
-theorem closed (n : ℕ) (hn : 0 ≤ n) : (a n : ℚ) = Pq (n : ℚ) := by
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    by_cases h : n < 8
-    · interval_cases n
-      · rw [v0]; norm_num [Pq]
-      · rw [v1]; norm_num [Pq]
-      · rw [v2]; norm_num [Pq]
-      · rw [v3]; norm_num [Pq]
-      · rw [v4]; norm_num [Pq]
-      · rw [v5]; norm_num [Pq]
-      · rw [v6]; norm_num [Pq]
-      · rw [v7]; norm_num [Pq]
-    · obtain ⟨k, rfl⟩ : ∃ k, n = 0 + k + 1 + 7 := ⟨n - 8, by omega⟩
-      rw [hrecA k]
-      rw [ih (0 + k + 1 + 0) (by omega) (by omega)]
-      rw [ih (0 + k + 1 + 1) (by omega) (by omega)]
-      rw [ih (0 + k + 1 + 2) (by omega) (by omega)]
-      rw [ih (0 + k + 1 + 3) (by omega) (by omega)]
-      rw [ih (0 + k + 1 + 4) (by omega) (by omega)]
-      rw [ih (0 + k + 1 + 5) (by omega) (by omega)]
-      rw [ih (0 + k + 1 + 6) (by omega) (by omega)]
-      push_cast
-      simp only [Pq]
-      ring
-noncomputable def bq (n : ℕ) : ℚ := if n = 0 then 0 else (a n : ℚ)
-theorem bq_closed (n : ℕ) (hn : 1 ≤ n) : bq n = Pq ((n : ℚ) + 0) := by
-  unfold bq
-  have := closed (n + 0) (by omega)
-  push_cast at this
-  first | (simp only [show n ≠ 0 by omega, if_false]; exact this) | exact this
-theorem hb_all : ∀ n, ∑ j ∈ Finset.range (8), ([(1 : ℚ), (-7 : ℚ), (21 : ℚ), (-35 : ℚ), (35 : ℚ), (-21 : ℚ), (7 : ℚ), (-1 : ℚ)] : List ℚ).getD j 0 * (if j ≤ n then bq (n - j) else 0) = if n ≤ 7 then ([(0 : ℚ), (4 : ℚ), (-12 : ℚ), (21 : ℚ), (-23 : ℚ), (16 : ℚ), (-6 : ℚ), (1 : ℚ)] : List ℚ).getD n 0 else 0 := by
-  intro n
-  by_cases hn : n ≤ 7
-  · interval_cases n <;> simp [Finset.sum_range_succ, bq, v0, v1, v2, v3, v4, v5, v6, v7, v8] <;> norm_num
-  · obtain ⟨k, rfl⟩ : ∃ k, n = k + 8 := ⟨n - 8, by omega⟩
-    rw [if_neg (by omega)]
-    simp only [Finset.sum_range_succ, Finset.sum_range_zero]
-    have t0 : bq (k + 8 - 0) = Pq ((k : ℚ) + 8) := by
-      rw [bq_closed _ (by omega), show k + 8 - 0 = k + 8 by omega]; push_cast; ring_nf
-    have t1 : bq (k + 8 - 1) = Pq ((k : ℚ) + 7) := by
-      rw [bq_closed _ (by omega), show k + 8 - 1 = k + 7 by omega]; push_cast; ring_nf
-    have t2 : bq (k + 8 - 2) = Pq ((k : ℚ) + 6) := by
-      rw [bq_closed _ (by omega), show k + 8 - 2 = k + 6 by omega]; push_cast; ring_nf
-    have t3 : bq (k + 8 - 3) = Pq ((k : ℚ) + 5) := by
-      rw [bq_closed _ (by omega), show k + 8 - 3 = k + 5 by omega]; push_cast; ring_nf
-    have t4 : bq (k + 8 - 4) = Pq ((k : ℚ) + 4) := by
-      rw [bq_closed _ (by omega), show k + 8 - 4 = k + 4 by omega]; push_cast; ring_nf
-    have t5 : bq (k + 8 - 5) = Pq ((k : ℚ) + 3) := by
-      rw [bq_closed _ (by omega), show k + 8 - 5 = k + 3 by omega]; push_cast; ring_nf
-    have t6 : bq (k + 8 - 6) = Pq ((k : ℚ) + 2) := by
-      rw [bq_closed _ (by omega), show k + 8 - 6 = k + 2 by omega]; push_cast; ring_nf
-    have t7 : bq (k + 8 - 7) = Pq ((k : ℚ) + 1) := by
-      rw [bq_closed _ (by omega), show k + 8 - 7 = k + 1 by omega]; push_cast; ring_nf
-    rw [if_pos (show 0 ≤ k + 8 by omega), t0, if_pos (show 1 ≤ k + 8 by omega), t1, if_pos (show 2 ≤ k + 8 by omega), t2, if_pos (show 3 ≤ k + 8 by omega), t3, if_pos (show 4 ≤ k + 8 by omega), t4, if_pos (show 5 ≤ k + 8 by omega), t5, if_pos (show 6 ≤ k + 8 by omega), t6, if_pos (show 7 ≤ k + 8 by omega), t7]
-    simp only [List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, Pq]
-    ring
-theorem recS (n : ℕ) (hn : 7 < n) : (a n : ℤ) = (7 : ℤ) * (a (n - 1) : ℤ) + (-21 : ℤ) * (a (n - 2) : ℤ) + (35 : ℤ) * (a (n - 3) : ℤ) + (-35 : ℤ) * (a (n - 4) : ℤ) + (21 : ℤ) * (a (n - 5) : ℤ) + (-7 : ℤ) * (a (n - 6) : ℤ) + (1 : ℤ) * (a (n - 7) : ℤ) := by
-  obtain ⟨k, rfl⟩ : ∃ k, n = k + 8 := ⟨n - 8, by omega⟩
-  have h0 := closed (k + 8) (by omega)
-  have e1 : k + 8 - 1 = k + 7 := by omega
-  have h1 := closed (k + 7) (by omega)
-  have e2 : k + 8 - 2 = k + 6 := by omega
-  have h2 := closed (k + 6) (by omega)
-  have e3 : k + 8 - 3 = k + 5 := by omega
-  have h3 := closed (k + 5) (by omega)
-  have e4 : k + 8 - 4 = k + 4 := by omega
-  have h4 := closed (k + 4) (by omega)
-  have e5 : k + 8 - 5 = k + 3 := by omega
-  have h5 := closed (k + 3) (by omega)
-  have e6 : k + 8 - 6 = k + 2 := by omega
-  have h6 := closed (k + 2) (by omega)
-  have e7 : k + 8 - 7 = k + 1 := by omega
-  have h7 := closed (k + 1) (by omega)
-  rw [e1, e2, e3, e4, e5, e6, e7]
-  have key : (a (k + 8) : ℚ) = (7 : ℚ) * (a (k + 7) : ℚ) + (-21 : ℚ) * (a (k + 6) : ℚ) + (35 : ℚ) * (a (k + 5) : ℚ) + (-35 : ℚ) * (a (k + 4) : ℚ) + (21 : ℚ) * (a (k + 3) : ℚ) + (-7 : ℚ) * (a (k + 2) : ℚ) + (1 : ℚ) * (a (k + 1) : ℚ) := by
-    rw [h0, h1, h2, h3, h4, h5, h6, h7]
-    simp only [Pq]
-    push_cast
-    ring
-  exact_mod_cast key
+theorem recS (n : ℕ) (hn : 7 < n) : (a n : ℤ) = 7 * a (n - 1) - 21 * a (n - 2) +
+    35 * a (n - 3) - 35 * a (n - 4) + 21 * a (n - 5) - 7 * a (n - 6) + a (n - 7) := by
+  have h := hrecV (n - 8)
+  have shift (j : ℕ) (hj : j ≤ 7) : 0 + (n - 8) + 1 + j = n - (7 - j) := by omega
+  simp (disch := omega) only [Finset.sum_range_succ, Finset.sum_range_zero, shift] at h
+  norm_num [cc] at h
+  linarith
 
+def Pq (x : ℚ) : ℚ := (1 : ℚ) + (53/60 : ℚ) * x^1 + (241/180 : ℚ) * x^2 + (29/48 : ℚ) * x^3 + (23/144 : ℚ) * x^4 + (1/80 : ℚ) * x^5 + (1/720 : ℚ) * x^6
+theorem closed (n : ℕ) (hn : 0 < n) : (a n : ℚ) = Pq (n : ℚ) := by
+  induction n using Nat.strong_induction_on with
+  | h n ih =>
+    by_cases hn8 : n < 8
+    · interval_cases n <;> norm_num [Pq, v1, v2, v3, v4, v5, v6, v7]
+    · have h : (a n : ℚ) = 7 * a (n - 1) - 21 * a (n - 2) +
+          35 * a (n - 3) - 35 * a (n - 4) + 21 * a (n - 5) - 7 * a (n - 6) + a (n - 7) := by
+        exact_mod_cast recS n (by omega)
+      rw [h, ih (n - 1) (by omega) (by omega), ih (n - 2) (by omega) (by omega),
+        ih (n - 3) (by omega) (by omega), ih (n - 4) (by omega) (by omega),
+        ih (n - 5) (by omega) (by omega), ih (n - 6) (by omega) (by omega),
+        ih (n - 7) (by omega) (by omega)]
+      simp (disch := omega) only [Pq, Nat.cast_sub, Nat.cast_ofNat, Nat.cast_one]
+      ring
+
+noncomputable def bq (n : ℕ) : ℚ := if n = 0 then 0 else (a n : ℚ)
+
+theorem hb_all (n : ℕ) :
+    ∑ j ∈ Finset.range 8, ([1, -7, 21, -35, 35, -21, 7, -1] : List ℚ).getD j 0 *
+      (if j ≤ n then bq (n - j) else 0) =
+        if n ≤ 7 then ([0, 4, -12, 21, -23, 16, -6, 1] : List ℚ).getD n 0 else 0 := by
+  by_cases hn : n ≤ 7
+  · interval_cases n <;> simp [Finset.sum_range_succ, bq, v1, v2, v3, v4, v5, v6, v7] <;> norm_num
+  · have h := congrArg (Int.cast : ℤ → ℚ) (recS n (by omega))
+    push_cast at h
+    simp (disch := omega) only [Finset.sum_range_succ, Finset.sum_range_zero, bq, if_pos, if_neg]
+    norm_num
+    linarith
 
 theorem gf_main : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * (1 - PowerSeries.X) ^ 7 =
     PowerSeries.X * (4 - 12 * PowerSeries.X + 21 * PowerSeries.X ^ 2 - 23 * PowerSeries.X ^ 3 + 16 * PowerSeries.X ^ 4 - 6 * PowerSeries.X ^ 5 + PowerSeries.X ^ 6) := by

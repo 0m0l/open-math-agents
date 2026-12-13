@@ -39,17 +39,7 @@ theorem G_smooth (s a : ℝ) (n : ℕ∞ω) : ContDiff ℝ n (G s a) := by
   unfold G
   fun_prop
 
-theorem G_unfolding_smooth (s : ℝ) (n : ℕ∞ω) :
-    ContDiff ℝ n (fun q : P × ℝ => G s q.2 q.1) := by
-  unfold G
-  fun_prop
-
 theorem G_scale (s a : ℝ) (p : P) : G s a p = s * G 1 a p := by simp [G]
-
-theorem critical_graph {s : ℝ} (hs : 0 < s) (a : ℝ) (p : P) :
-    G s a p = 0 ↔ p.2.2 = (p.1 + p.2.1) ^ 3 + (p.2.1 ^ 2 + a) * (p.1 + p.2.1) := by
-  simp only [G, mul_eq_zero, hs.ne', false_or]
-  constructor <;> intro h <;> linarith
 
 theorem dx_G (s a : ℝ) (p : P) :
     dx (G s a) p = -s * (3 * (p.1 + p.2.1) ^ 2 + p.2.1 ^ 2 + a) := by
@@ -57,12 +47,6 @@ theorem dx_G (s a : ℝ) (p : P) :
   dsimp only
   simp (disch := fun_prop) only [deriv_fun_sub, deriv_fun_add, deriv_fun_mul, deriv_fun_pow,
       deriv_const, deriv_id'', Nat.cast_ofNat]
-  all_goals ring
-
-theorem parameter_deriv_dx (s a : ℝ) (p : P) :
-    deriv (fun b => dx (G s b) p) a = -s := by
-  simp only [dx_G]
-  simp (disch := fun_prop) only [deriv_fun_mul, deriv_const_add_id, deriv_const]
   all_goals ring
 
 theorem du_G (s a : ℝ) (p : P) :
@@ -120,10 +104,6 @@ theorem duxx_G (s a : ℝ) (p : P) : du (dx (dx (G s a))) p = -6 * s := by
   simp (disch := fun_prop) only [deriv_fun_mul, deriv_const_add_id, deriv_const]
   all_goals ring
 
-theorem dvxx_G (s a : ℝ) (p : P) : dv (dx (dx (G s a))) p = 0 := by
-  rw [dv]
-  simp [dxx_G]
-
 theorem gradY_G_ne_zero {s : ℝ} (hs : 0 < s) (a : ℝ) (p : P) : gradY (G s a) p ≠ 0 := by
   intro h
   have := congrArg Prod.snd h
@@ -150,18 +130,6 @@ theorem publishedW_three_scales :
   norm_num [publishedW_G (s := 1) (by norm_num),
     publishedW_G (s := 1 / 4) (by norm_num), publishedW_G (s := 1 / 8) (by norm_num)]
 
-/-- At the singular point the graph `g = 0` uses coordinates `(x,u)`.
-Since `g_x` is independent of `v`, this is the Hessian determinant of its restriction. -/
-theorem restricted_hessian_det {s : ℝ} (hs : 0 < s) :
-    let f := G s 0
-    let D := dx (dx (dx f)) 0 * du (du (dx f)) 0 - (du (dx (dx f)) 0) ^ 2
-    D = 12 * s ^ 2 ∧ 0 < D := by
-  dsimp only
-  rw [dxxx_G, duux_G, duxx_G]
-  constructor
-  · ring
-  · nlinarith [sq_pos_of_pos hs]
-
 /-- Exact equations for the fold locus in the coordinates `z=x+u` and `u`. -/
 theorem fold_iff {s : ℝ} (hs : 0 < s) (a : ℝ) (p : P) :
     Fold (G s a) p ↔
@@ -179,52 +147,6 @@ theorem fold_iff {s : ℝ} (hs : 0 < s) (a : ℝ) (p : P) :
     rw [e, hv]
     exact ⟨by ring, by linarith⟩
 
-/-- On the negative side this is the ellipse with semiaxes `sqrt(-a/3)` and
-`sqrt(-a)`, embedded in the critical surface. The coordinates of the inverse
-on the image are `(x+u,u)`. -/
-theorem fold_locus_image {s : ℝ} (hs : 0 < s) (a : ℝ) :
-    {p : P | Fold (G s a) p} =
-    (fun q : Slow => (q.1 - q.2, q.2, -2 * q.1 ^ 3)) ''
-      {q : Slow | 3 * q.1 ^ 2 + q.2 ^ 2 = -a} := by
-  ext p
-  constructor
-  · intro hf
-    obtain ⟨he, hv⟩ := (fold_iff hs _ _).mp hf
-    refine ⟨(p.1 + p.2.1, p.2.1), he, ?_⟩
-    rcases p with ⟨x, u, v⟩
-    dsimp only at hv ⊢
-    simp [hv]
-  · rintro ⟨⟨z,u⟩, h, rfl⟩
-    change 3 * z ^ 2 + u ^ 2 = -a at h
-    apply (fold_iff hs _ _).mpr
-    simpa using h
-
-/-- A singular fast fibre contains only its double root and the indicated third root.
-At a cusp the formula gives the same root twice. -/
-theorem folded_fibre_factorization {s a x : ℝ} (hs : 0 < s) {y : Slow}
-    (hf : Fold (G s a) (x, y)) (t : ℝ) :
-    G s a (t, y) = -s * (t - x) ^ 2 * (t + 2 * x + 3 * y.1) := by
-  obtain ⟨he, hv⟩ := (fold_iff hs _ _).mp hf
-  dsimp only at he hv
-  have h : y.1 ^ 2 + a = -3 * (x + y.1) ^ 2 := by linarith
-  unfold G
-  dsimp only
-  rw [hv, h]
-  ring
-
-theorem roots_in_folded_fibre {s a x : ℝ} (hs : 0 < s) {y : Slow}
-    (hf : Fold (G s a) (x, y)) (t : ℝ) :
-    G s a (t, y) = 0 ↔ t = x ∨ t = -2 * x - 3 * y.1 := by
-  rw [folded_fibre_factorization hs hf]
-  simp only [mul_eq_zero, neg_eq_zero, hs.ne', false_or, sq_eq_zero_iff, sub_eq_zero]
-  constructor
-  · rintro (h | h)
-    · exact Or.inl h
-    · exact Or.inr (by linarith)
-  · rintro (h | h)
-    · exact Or.inl h
-    · exact Or.inr (by linarith)
-
 theorem fold_zero_iff {s : ℝ} (hs : 0 < s) (p : P) : Fold (G s 0) p ↔ p = 0 := by
   rw [fold_iff hs]
   constructor
@@ -240,17 +162,6 @@ theorem fold_zero_iff {s : ℝ} (hs : 0 < s) (p : P) : Fold (G s 0) p ↔ p = 0 
   · rintro rfl
     norm_num
 
-theorem central_singular_fibre {s : ℝ} (hs : 0 < s) (y : Slow) :
-    (∃ x, Fold (G s 0) (x, y)) ↔ y = 0 := by
-  constructor
-  · rintro ⟨x, hx⟩
-    exact congrArg Prod.snd ((fold_zero_iff hs _).mp hx)
-  · rintro rfl
-    exact ⟨0, (fold_zero_iff hs _).mpr rfl⟩
-
-theorem central_origin_root {s : ℝ} (hs : 0 < s) (x : ℝ) :
-    G s 0 (x, 0) = 0 ↔ x = 0 := by simp [G, hs.ne']
-
 theorem origin_jet {s : ℝ} (hs : 0 < s) :
     Fold (G s 0) 0 ∧ dx (dx (G s 0)) 0 = 0 ∧ dx (dx (dx (G s 0))) 0 < 0 ∧
     gradY (G s 0) 0 ≠ 0 ∧
@@ -260,21 +171,6 @@ theorem origin_jet {s : ℝ} (hs : 0 < s) :
   · rw [dxxx_G]
     linarith
   · simp [cusp_transversality]
-
-theorem no_folds_positive {s a : ℝ} (hs : 0 < s) (ha : 0 < a) (p : P) :
-    ¬ Fold (G s a) p := by
-  intro h
-  obtain ⟨he, _⟩ := (fold_iff hs a p).mp h
-  nlinarith [sq_nonneg (p.1 + p.2.1), sq_nonneg p.2.1]
-
-/-- No two folds in the entire unfolding share a slow coordinate. -/
-theorem cofold_unique {s : ℝ} (hs : 0 < s) {a x x' : ℝ} {y : Slow}
-    (hx : Fold (G s a) (x, y)) (hx' : Fold (G s a) (x', y)) : x = x' := by
-  have h₁ := ((fold_iff hs _ _).mp hx).2
-  have h₂ := ((fold_iff hs _ _).mp hx').2
-  dsimp only at h₁ h₂
-  have hpow : (x + y.1) ^ 3 = (x' + y.1) ^ 3 := by linarith
-  exact add_right_cancel ((Odd.pow_inj (by decide : Odd 3)).mp hpow)
 
 private theorem coords_of_disk {u v : ℝ} (h : u ^ 2 + v ^ 2 ≤ 1) :
     -1 ≤ u ∧ u ≤ 1 ∧ -1 ≤ v ∧ v ≤ 1 := by
@@ -335,101 +231,6 @@ theorem slowBoundary_G {s a : ℝ} (hs : 0 < s) (ha : -(1 / 4 : ℝ) ≤ a)
   have hi := (folds_interior hs ha (p := p) ⟨hg, hx⟩).2.2
   linarith
 
-def cuspPoint (u : ℝ) : P := (-u, u, 0)
-
-/-- In the full unfolding these equations specify every root of fast multiplicity
-at least three, including the exceptional point of the zero slice. -/
-theorem cubic_iff {s : ℝ} (hs : 0 < s) (a : ℝ) (p : P) :
-    Fold (G s a) p ∧ dx (dx (G s a)) p = 0 ↔
-      ∃ u : ℝ, u ^ 2 = -a ∧ p = cuspPoint u := by
-  rcases p with ⟨x, u, v⟩
-  constructor
-  · rintro ⟨hf, hx⟩
-    obtain ⟨he, hv⟩ := (fold_iff hs _ _).mp hf
-    rw [dxx_G] at hx
-    dsimp only at he hv hx
-    have hz : x + u = 0 :=
-      (mul_eq_zero.mp hx).resolve_left (mul_ne_zero (by norm_num) hs.ne')
-    have hu : u ^ 2 = -a := by simpa [hz] using he
-    have hx' : x = -u := by linarith
-    have hv' : v = 0 := by simpa [hz] using hv
-    exact ⟨u, hu, by simp [cuspPoint, hx', hv']⟩
-  · rintro ⟨w, hw, h⟩
-    rw [h, dxx_G, fold_iff hs]
-    simp [cuspPoint, hw]
-
-theorem ordinary_iff_cubic_negative {s a : ℝ} (hs : 0 < s) (ha : a < 0) (p : P) :
-    OrdinaryCusp (G s a) p ↔ Fold (G s a) p ∧ dx (dx (G s a)) p = 0 := by
-  constructor
-  · intro h
-    exact ⟨h.1, h.2.1⟩
-  · rintro h
-    obtain ⟨u, hu, rfl⟩ := (cubic_iff hs _ _).mp h
-    refine ⟨h.1, h.2, ?_, ?_⟩
-    · rw [dxxx_G]
-      exact mul_ne_zero (by norm_num) hs.ne'
-    · have hune : u ≠ 0 := by
-        rintro rfl
-        norm_num at hu
-        linarith
-      rw [cusp_transversality]
-      simp [cuspPoint, hs.ne', hune]
-
-theorem negative_ordinary_cusps {s a : ℝ} (hs : 0 < s) (ha : a < 0) (p : P) :
-    OrdinaryCusp (G s a) p ↔
-      p = cuspPoint (Real.sqrt (-a)) ∨ p = cuspPoint (-Real.sqrt (-a)) := by
-  rw [ordinary_iff_cubic_negative hs ha, cubic_iff hs]
-  have hr := Real.sq_sqrt (le_of_lt (neg_pos.mpr ha))
-  constructor
-  · rintro ⟨u, hu, rfl⟩
-    have h : (u - Real.sqrt (-a)) * (u + Real.sqrt (-a)) = 0 := by nlinarith only [hu, hr]
-    rcases mul_eq_zero.mp h with h | h
-    · exact Or.inl (congrArg cuspPoint (by linarith))
-    · exact Or.inr (congrArg cuspPoint (by linarith))
-  · rintro (rfl | rfl)
-    · exact ⟨_, hr, rfl⟩
-    · exact ⟨_, by simpa only [neg_sq] using hr, rfl⟩
-
-theorem negative_cusps_distinct {a : ℝ} (ha : a < 0) :
-    cuspPoint (Real.sqrt (-a)) ≠ cuspPoint (-Real.sqrt (-a)) := by
-  intro h
-  have hu := congrArg (fun p : P => p.2.1) h
-  dsimp [cuspPoint] at hu
-  linarith [Real.sqrt_pos.2 (neg_pos.mpr ha)]
-
-/-- Every other fold is quadratic on the negative side. -/
-theorem remaining_folds_quadratic {s a : ℝ} (hs : 0 < s) (ha : a < 0)
-    {p : P} (h : Fold (G s a) p) (h₁ : p ≠ cuspPoint (Real.sqrt (-a)))
-    (h₂ : p ≠ cuspPoint (-Real.sqrt (-a))) : dx (dx (G s a)) p ≠ 0 := by
-  intro hx
-  have hc := (ordinary_iff_cubic_negative hs ha p).mpr ⟨h, hx⟩
-  exact ((negative_ordinary_cusps hs ha p).mp hc).elim h₁ h₂
-
-/-- At a nonnegative parameter the cubic is strictly decreasing on every fast fibre. -/
-theorem fast_strictAnti {s a : ℝ} (hs : 0 < s) (ha : 0 ≤ a) (y : Slow) :
-    StrictAnti (fun x : ℝ => G s a (x, y)) := by
-  intro x x' hxx
-  have hz := add_lt_add_right hxx y.1
-  have hcube := (Odd.strictMono_pow (R := ℝ) (by decide : Odd 3)) hz
-  have hlin := mul_le_mul_of_nonneg_left hz.le (add_nonneg (sq_nonneg y.1) ha)
-  apply mul_lt_mul_of_pos_left _ hs
-  dsimp only
-  linarith
-
-/-- Each slow coordinate in the disk has exactly one fast root in the interval on
-the central and positive sides. Its simplicity fails only at the central origin. -/
-theorem unique_fast_root {s a : ℝ} (hs : 0 < s) (ha : 0 ≤ a)
-    (y : Slow) (hy : y.1 ^ 2 + y.2 ^ 2 ≤ 1) :
-    ∃! x : ℝ, x ∈ Set.Icc (-4 : ℝ) 4 ∧ G s a (x, y) = 0 := by
-  have hb := fastBoundary_G (a := a) hs (by linarith) y hy
-  have hcon : Continuous (fun x : ℝ => G s a (x, y)) := by unfold G; fun_prop
-  obtain ⟨x, hx, hzero⟩ :=
-    intermediate_value_Icc' (f := fun x : ℝ => G s a (x, y)) (by norm_num : (-4 : ℝ) ≤ 4)
-      hcon.continuousOn (show (0 : ℝ) ∈ Set.Icc _ _ from ⟨hb.2.le, hb.1.le⟩)
-  refine ⟨x, ⟨hx, hzero⟩, ?_⟩
-  intro x' hx'
-  exact (fast_strictAnti hs ha y).injective (hx'.2.trans hzero.symm)
-
 end
 end Jets
 
@@ -440,12 +241,6 @@ open scoped Topology ContDiff
 noncomputable section
 
 def scale {E : Type*} (a : ℝ) (f : E → ℝ) : E → ℝ := fun p => a * f p
-
-theorem rescaling_equivalent (d : Region) (g : FastField) {a : ℝ} (ha : 0 < a) :
-    GloballyEquivalent d g (scale a g) := by
-  refine ⟨Prod.fst, id, fun _ => a, ?_, contDiffOn_const, fun p _ => ⟨ha, rfl⟩⟩
-  exact ⟨contDiffOn_id, mapsTo_id _, id, contDiffOn_id, mapsTo_id _, fun _ _ => rfl,
-    fun _ _ => rfl⟩
 
 private theorem unfolding_scale (d : Region) {g : FastField} {r : ℕ} {F : Family r}
     (hF : IsUnfolding d g F) (a : ℝ) : IsUnfolding d (scale a g) (scale a F) :=

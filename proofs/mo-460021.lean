@@ -1,1436 +1,1178 @@
 import OMAStatements.S_mo_460021
 import Mathlib
 
-namespace LongestArcCore
+namespace OMA.Mo460021
 
-open Real Set Filter
-open scoped Topology
-
-noncomputable section
-
-abbrev Point := ℝ × ℝ
-
-def dot (x y : Point) : ℝ := x.1 * y.1 + x.2 * y.2
-
-def turn (x : Point) : Point := (-x.2, x.1)
-
-def rotate (e : Point) (t : ℝ) : Point :=
-  (cos t * e.1 - sin t * e.2, cos t * e.2 + sin t * e.1)
-
-lemma rotate_unit {e : Point} (he : dot e e = 1) (t : ℝ) :
-    dot (rotate e t) (rotate e t) = 1 := by
-  have h : dot (rotate e t) (rotate e t) = (cos t ^ 2 + sin t ^ 2) * dot e e := by
-    simp only [dot, rotate]
-    ring
-  rw [h, cos_sq_add_sin_sq, he, mul_one]
-
-lemma rotate_dot {e : Point} (he : dot e e = 1) (t : ℝ) :
-    dot e (rotate e t) = cos t := by
-  calc
-    dot e (rotate e t) = cos t * dot e e := by simp only [dot, rotate]; ring
-    _ = cos t := by rw [he, mul_one]
-
-lemma dot_basis_sq (e u : Point) :
-    dot e u ^ 2 + dot (turn e) u ^ 2 = dot e e * dot u u := by
-  simp only [dot, turn]
-  ring
-
-lemma eq_rotate_of_coords {e u : Point} (he : dot e e = 1) {t : ℝ}
-    (hc : dot e u = cos t) (hs : dot (turn e) u = sin t) : u = rotate e t := by
-  have h1 : dot e u * e.1 - dot (turn e) u * e.2 = dot e e * u.1 := by
-    simp only [dot, turn]
-    ring
-  have h2 : dot e u * e.2 + dot (turn e) u * e.1 = dot e e * u.2 := by
-    simp only [dot, turn]
-    ring
-  rw [he, hc, hs, one_mul] at h1 h2
-  exact Prod.ext h1.symm h2.symm
-
-lemma unit_cap_iff {e u : Point} (he : dot e e = 1) {a : ℝ}
-    (ha : 0 ≤ a) (hap : a ≤ π) :
-    dot u u = 1 ∧ cos a ≤ dot e u ↔ ∃ t ∈ Icc (-a) a, u = rotate e t := by
-  constructor
-  · rintro ⟨hu, hcap⟩
-    let x := dot e u
-    let y := dot (turn e) u
-    have hxy : x ^ 2 + y ^ 2 = 1 := by
-      dsimp [x, y]
-      rw [dot_basis_sq, he, hu, mul_one]
-    have hx : |x| ≤ 1 := by
-      have h : x ^ 2 ≤ (1 : ℝ) ^ 2 := by nlinarith [sq_nonneg y]
-      simpa using sq_le_sq.mp h
-    obtain ⟨hx₀, hx₁⟩ := abs_le.mp hx
-    let b := arccos x
-    have hb₀ : 0 ≤ b := arccos_nonneg _
-    have hbπ : b ≤ π := arccos_le_pi _
-    have hbc : cos b = x := cos_arccos hx₀ hx₁
-    have hba : b ≤ a := by
-      by_contra! h
-      have hlt := cos_lt_cos_of_nonneg_of_le_pi ha hbπ h
-      rw [hbc] at hlt
-      exact (not_lt_of_ge hcap) hlt
-    have hbs : 0 ≤ sin b := sin_nonneg_of_nonneg_of_le_pi hb₀ hbπ
-    have hsq : sin b ^ 2 = y ^ 2 := by
-      have h := sin_sq_add_cos_sq b
-      rw [hbc] at h
-      linarith
-    by_cases hy : 0 ≤ y
-    · refine ⟨b, ⟨by linarith, hba⟩, eq_rotate_of_coords he hbc.symm ?_⟩
-      have hsabs := (sq_eq_sq_iff_abs_eq_abs _ _).mp hsq
-      simpa only [abs_of_nonneg hy, abs_of_nonneg hbs] using hsabs.symm
-    · refine ⟨-b, ⟨by linarith, by linarith⟩, eq_rotate_of_coords he ?_ ?_⟩
-      · simpa only [cos_neg] using hbc.symm
-      · have hy' : y ≤ 0 := (lt_of_not_ge hy).le
-        have hsabs := (sq_eq_sq_iff_abs_eq_abs _ _).mp hsq
-        rw [abs_of_nonneg hbs, abs_of_nonpos hy'] at hsabs
-        rw [sin_neg, hsabs, neg_neg]
-  · rintro ⟨t, ht, rfl⟩
-    refine ⟨rotate_unit he t, ?_⟩
-    rw [rotate_dot he, ← cos_abs t]
-    exact cos_le_cos_of_nonneg_of_le_pi (abs_nonneg t) hap (abs_le.mpr ht)
-
-lemma competingFullCircle_longer {r a : ℝ} (hr : 0 < r)
-    (ha : π / 2 < a) (hap : a < π) :
-    2 * r * a < 2 * (r * (1 - cos a) / 2) * π := by
-  have h := mul_lt_sin (x := a - π / 2) (by linarith) (by linarith)
-  rw [sin_sub_pi_div_two] at h
-  have h' := (div_lt_iff₀ pi_pos).mp (show (2 * (a - π / 2)) / π < -cos a by
-    convert h using 1
-    ring)
-  have hscale : 2 * a < (1 - cos a) * π := by linarith
-  calc
-    2 * r * a = r * (2 * a) := by ring
-    _ < r * ((1 - cos a) * π) := mul_lt_mul_of_pos_left hscale hr
-    _ = _ := by ring
-
-def axial (e : Point) (x y : ℝ) : Point := (x * e.1 - y * e.2, x * e.2 + y * e.1)
-
-lemma axial_bound {F e : Point} {x y k M : ℝ} (hy : -k ≤ y ∧ y ≤ k)
-    (hplus : dot F (axial e x k) ≤ M) (hminus : dot F (axial e x (-k)) ≤ M) :
-    dot F (axial e x y) ≤ M := by
-  have expand (t : ℝ) : dot F (axial e x t) = x * dot F e + t * dot F (turn e) := by
-    simp only [dot, axial, turn]
-    ring
-  simp only [expand] at hplus hminus ⊢
-  by_cases h : 0 ≤ dot F (turn e)
-  · exact (add_le_add le_rfl (mul_le_mul_of_nonneg_right hy.2 h)).trans hplus
-  · exact (add_le_add le_rfl (mul_le_mul_of_nonpos_right hy.1 (le_of_not_ge h))).trans hminus
-
-/-- Every direction in the competing circle lies on a slice of the original cap's convex hull. -/
-lemma circle_inside_cap_slices {e u : Point} (he : dot e e = 1) (hu : dot u u = 1)
-    {q : ℝ} (hq : -1 ≤ q ∧ q ≤ 1) :
-    let d := (1 + q) / 2
-    let s := (1 - q) / 2
-    let x := d + s * dot e u
-    let y := s * dot (turn e) u
-    let k := √(1 - x ^ 2)
-    q ≤ x ∧ -k ≤ y ∧ y ≤ k ∧
-      (∀ t : ℝ, t ^ 2 = k ^ 2 → dot (axial e x t) (axial e x t) = 1 ∧
-        dot e (axial e x t) = x) := by
-  dsimp only
-  let d := (1 + q) / 2
-  let s := (1 - q) / 2
-  let v := dot e u
-  let w := dot (turn e) u
-  let x := d + s * v
-  let y := s * w
-  let k := √(1 - x ^ 2)
-  change q ≤ x ∧ -k ≤ y ∧ y ≤ k ∧ _
-  have hd : 0 ≤ d := by dsimp [d]; linarith [hq.1]
-  have hs : 0 ≤ s := by dsimp [s]; linarith [hq.2]
-  have hds : d + s = 1 := by dsimp [d, s]; ring
-  have hdsub : d - s = q := by dsimp [d, s]; ring
-  have hvw : v ^ 2 + w ^ 2 = 1 := by
-    dsimp [v, w]
-    rw [dot_basis_sq, he, hu, mul_one]
-  have hvabs : |v| ≤ 1 := by
-    have h : v ^ 2 ≤ (1 : ℝ) ^ 2 := by nlinarith [sq_nonneg w]
-    simpa using sq_le_sq.mp h
-  obtain ⟨hvlo, hvhi⟩ := abs_le.mp hvabs
-  have hxlo : q ≤ x := by
-    have h := mul_le_mul_of_nonneg_left hvlo hs
-    dsimp [x]
-    linarith
-  have hsum : x ^ 2 + y ^ 2 ≤ 1 := by
-    calc
-      _ = d ^ 2 + 2 * d * s * v + s ^ 2 * (v ^ 2 + w ^ 2) := by dsimp [x, y]; ring
-      _ ≤ d ^ 2 + 2 * d * s + s ^ 2 := by
-        rw [hvw, mul_one]
-        have h := mul_le_mul_of_nonneg_left hvhi (show 0 ≤ 2 * d * s by positivity)
-        linarith
-      _ = (d + s) ^ 2 := by ring
-      _ = 1 := by rw [hds, one_pow]
-  have hk : k ^ 2 = 1 - x ^ 2 := Real.sq_sqrt (by nlinarith [sq_nonneg y])
-  have hy : |y| ≤ k := by
-    have h : y ^ 2 ≤ k ^ 2 := by linarith
-    have hkn : 0 ≤ k := Real.sqrt_nonneg _
-    simpa only [abs_of_nonneg hkn] using sq_le_sq.mp h
-  refine ⟨hxlo, (abs_le.mp hy).1, (abs_le.mp hy).2, ?_⟩
-  intro t ht
-  have hnorm : dot (axial e x t) (axial e x t) = (x ^ 2 + t ^ 2) * dot e e := by
-    simp only [dot, axial]
-    ring
-  have hproj : dot e (axial e x t) = x * dot e e := by
-    simp only [dot, axial]
-    ring
-  rw [hnorm, hproj, he, mul_one, mul_one, ht, hk]
-  exact ⟨by ring, rfl⟩
-
-lemma chord_bounds {r a m : ℝ} (hr : 0 < r) (ha : 0 < a) (hap : a ≤ π) (hm : 0 < m) :
-    (1 - (π / m) ^ 2 / 6) * (2 * r * a) ≤ 2 * m * r * sin (a / m) ∧
-      2 * m * r * sin (a / m) ≤ 2 * r * a := by
-  have hβ : 0 < a / m := div_pos ha hm
-  have hb : a / m ≤ π / m := div_le_div_of_nonneg_right hap hm.le
-  have hsq := pow_le_pow_left₀ hβ.le hb 2
-  have h₁ : (a / m) * (1 - (π / m) ^ 2 / 6) ≤ sin (a / m) := by
-    calc
-      _ ≤ (a / m) * (1 - (a / m) ^ 2 / 6) :=
-        mul_le_mul_of_nonneg_left (by linarith) hβ.le
-      _ = a / m - (a / m) ^ 3 / 6 := by ring
-      _ ≤ _ := sin_ge_sub_cube hβ.le
-  have h₂ := sin_le hβ.le
-  have h₃ : (2 * m * r) * (a / m) = 2 * r * a := by field_simp
-  have hmul := mul_nonneg (mul_nonneg (by norm_num : (0 : ℝ) ≤ 2) hm.le) hr.le
-  constructor
-  · calc
-      _ = ((2 * m * r) * (a / m)) * (1 - (π / m) ^ 2 / 6) := by rw [h₃, mul_comm]
-      _ = (2 * m * r) * ((a / m) * (1 - (π / m) ^ 2 / 6)) := by ring
-      _ ≤ _ := mul_le_mul_of_nonneg_left h₁ hmul
-  · rw [← h₃]
-    exact mul_le_mul_of_nonneg_left h₂ hmul
-
-lemma chord_above_diameter {a m : ℝ} (ha : 0 < a) (haπ : a ≤ π) (hm : 1 < m) :
-    sin a < m * sin (a / m) := by
-  have hm₀ : 0 < m := by linarith
-  have hμ : 0 < 1 / m := by positivity
-  have hμ₁ : 0 < 1 - 1 / m := sub_pos.mpr ((div_lt_one hm₀).mpr hm)
-  have h := strictConcaveOn_sin_Icc.2 ⟨ha.le, haπ⟩ ⟨le_rfl, pi_pos.le⟩
-    ha.ne' hμ hμ₁ (by ring : 1 / m + (1 - 1 / m) = 1)
-  simp only [smul_eq_mul, mul_zero, add_zero, sin_zero] at h
-  have harg : 1 / m * a = a / m := by ring
-  have hleft : 1 / m * sin a = sin a / m := by ring
-  rw [harg, hleft] at h
-  simpa only [mul_comm] using (div_lt_iff₀ hm₀).mp h
-
-lemma exists_right_gt_of_deriv_pos {f : ℝ → ℝ} {x d b : ℝ}
-    (hderiv : HasDerivAt f d x) (hd : 0 < d) (hb : x < b) :
-    ∃ t ∈ Ioo x b, f x < f t := by
-  have hSlope := (hasDerivAt_iff_tendsto_slope_left_right.mp hderiv).2
-  have hPos : ∀ᶠ t in 𝓝[>] x, 0 < slope f x t :=
-    hSlope (isOpen_Ioi.mem_nhds hd)
-  have hRight : ∀ᶠ t in 𝓝[>] x, x < t := self_mem_nhdsWithin
-  have hUpper : ∀ᶠ t in 𝓝[>] x, t < b :=
-    mem_nhdsWithin_of_mem_nhds (isOpen_Iio.mem_nhds hb)
-  obtain ⟨t, hrt, hbt, hst⟩ := (hRight.and (hUpper.and hPos)).exists
-  refine ⟨t, ⟨hrt, hbt⟩, ?_⟩
-  rw [slope_def_field] at hst
-  exact sub_pos.mp ((div_pos_iff_of_pos_right (sub_pos.mpr hrt)).mp hst)
-
-lemma thin_triangle_angle_data :
-    let b := arctan (1 / 4)
-    let s := √(17 : ℝ)
-    0 < b ∧ b < π / 2 ∧ b < 1 / 4 ∧ cos b = 4 / s ∧ sin b = 1 / s := by
-  dsimp only
-  have hβ : 0 < arctan (1 / 4) := arctan_pos.mpr (by norm_num)
-  have hβπ := arctan_lt_pi_div_two (1 / 4)
-  have hb := lt_tan hβ hβπ
-  rw [tan_arctan] at hb
-  have hrad : √(1 + (1 / 4 : ℝ) ^ 2) = √(17 : ℝ) / 4 := by
-    rw [show (1 + (1 / 4 : ℝ) ^ 2) = 17 / 16 by norm_num,
-      Real.sqrt_div (by norm_num : (0 : ℝ) ≤ 17)]
-    norm_num
-  refine ⟨hβ, hβπ, hb, ?_, ?_⟩
-  · rw [cos_arctan, hrad]
-    ring
-  · rw [sin_arctan, hrad]
-    ring
-
-/-- A circle tangent to the two slanted sides can beat all arcs with an endpoint at a base vertex. -/
-lemma thin_triangle_strict_witness :
-    ∃ a : ℝ, 0 < a ∧ a < π / 2 ∧
-      0 < √(17 : ℝ) / 4 - cos a ∧
-      8 * √(17 : ℝ) * arctan (1 / 4) < 2 * a / (√(17 : ℝ) / 4 - cos a) := by
-  let s := √(17 : ℝ)
-  let b := arctan (1 / 4)
-  have hs : 0 < s := Real.sqrt_pos.2 (by norm_num)
-  have hs2 : s ^ 2 = 17 := Real.sq_sqrt (by norm_num)
-  obtain ⟨hb₀, hbπ, hbtan, hbc, hbs⟩ := thin_triangle_angle_data
-  change 0 < b at hb₀
-  change b < π / 2 at hbπ
-  change b < 1 / 4 at hbtan
-  change cos b = 4 / s at hbc
-  change sin b = 1 / s at hbs
-  have hg (x : ℝ) : 0 < s / 4 - cos x := by
-    have hs4 : 4 < s := by nlinarith [sq_nonneg (s - 4)]
-    linarith [cos_le_one x]
-  have hgb : s / 4 - cos b = 1 / (4 * s) := by
-    rw [hbc]
-    field_simp [hs.ne']
-    nlinarith
-  let f (x : ℝ) := 2 * x / (s / 4 - cos x)
-  have hg' : HasDerivAt (fun x : ℝ => s / 4 - cos x) (sin b) b := by
-    simpa using (hasDerivAt_cos b).const_sub (s / 4)
-  have hf' : HasDerivAt f
-      ((2 * (s / 4 - cos b) - 2 * b * sin b) / (s / 4 - cos b) ^ 2) b := by
-    simpa [f] using ((hasDerivAt_id b).const_mul 2).fun_div hg' (hg b).ne'
-  have hsign : 0 < (2 * (s / 4 - cos b) - 2 * b * sin b) / (s / 4 - cos b) ^ 2 := by
-    refine div_pos ?_ (sq_pos_of_pos (hg b))
-    rw [hgb, hbs]
-    have heq : 2 * (1 / (4 * s)) - 2 * b * (1 / s) = 2 * (1 / 4 - b) / s := by ring
-    rw [heq]
-    positivity
-  obtain ⟨a, ha, hal⟩ := exists_right_gt_of_deriv_pos hf' hsign hbπ
-  have hbval : f b = 8 * s * b := by
-    dsimp [f]
-    rw [hgb]
-    field_simp [hs.ne']
-    ring
-  exact ⟨a, hb₀.trans ha.1, ha.2, hg a, hbval ▸ hal⟩
-
-def InBaseWedge (p : Point) : Prop := 0 ≤ p.2 ∧ 4 * p.2 ≤ p.1
-
-lemma isClosed_baseWedge : IsClosed {p : Point | InBaseWedge p} := by
-  have h₁ : IsClosed {p : Point | 0 ≤ p.2} := isClosed_le continuous_const continuous_snd
-  have h₂ : IsClosed {p : Point | 4 * p.2 ≤ p.1} :=
-    isClosed_le (continuous_const.mul continuous_snd) continuous_fst
-  exact h₁.inter h₂
-
-lemma dot_baseWedge_lower {v w : Point} (hv : dot v v = 1) (hw : dot w w = 1)
-    (hvW : InBaseWedge v) (hwW : InBaseWedge w) : 4 / √(17 : ℝ) ≤ dot v w := by
-  let d := dot v w
-  let k := dot (turn v) w
-  have hd : 0 ≤ d := by
-    dsimp [d, dot]
-    exact add_nonneg (mul_nonneg (by linarith [hvW.1, hvW.2]) (by linarith [hwW.1, hwW.2]))
-      (mul_nonneg hvW.1 hwW.1)
-  have hdk : d ^ 2 + k ^ 2 = 1 := by
-    dsimp [d, k]
-    rw [dot_basis_sq, hv, hw, mul_one]
-  have h₁ : 4 * k ≤ d := by
-    have h := mul_le_mul_of_nonneg_left hwW.2 (show 0 ≤ v.1 by linarith [hvW.1, hvW.2])
-    dsimp [d, k, dot, turn]
-    nlinarith [mul_nonneg hvW.1 hwW.1,
-      mul_nonneg hvW.1 (show 0 ≤ w.1 by linarith [hwW.1, hwW.2])]
-  have h₂ : -(4 * k) ≤ d := by
-    have h := mul_le_mul_of_nonneg_left hvW.2 (show 0 ≤ w.1 by linarith [hwW.1, hwW.2])
-    dsimp [d, k, dot, turn]
-    nlinarith [mul_nonneg hvW.1 hwW.1,
-      mul_nonneg hwW.1 (show 0 ≤ v.1 by linarith [hvW.1, hvW.2])]
-  have hSq : (4 * k) ^ 2 ≤ d ^ 2 := sq_le_sq' (by linarith) h₁
-  have hDsq : (4 : ℝ) ^ 2 ≤ (√(17 : ℝ) * d) ^ 2 := by
-    rw [mul_pow, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 17)]
-    nlinarith only [hdk, hSq]
-  have hD := sq_le_sq.mp hDsq
-  rw [abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 4),
-    abs_of_nonneg (mul_nonneg (Real.sqrt_nonneg _) hd)] at hD
-  exact (div_le_iff₀ (Real.sqrt_pos.2 (by norm_num))).mpr (by simpa only [mul_comm] using hD)
-
-lemma thin_wedge_arc_upper {a r : ℝ} (ha : 0 < a) (haπ : a ≤ π / 2) (hr : 0 < r)
-    (hcos : 4 / √(17 : ℝ) ≤ cos a) (hchord : 2 * r * sin a ≤ 8) :
-    2 * r * a ≤ 8 * √(17 : ℝ) * arctan (1 / 4) := by
-  let b := arctan (1 / 4)
-  obtain ⟨hb₀, hbπ, _, hbc, hbs⟩ := thin_triangle_angle_data
-  change 0 < b at hb₀
-  change b < π / 2 at hbπ
-  change cos b = 4 / √(17 : ℝ) at hbc
-  change sin b = 1 / √(17 : ℝ) at hbs
-  have hab : a ≤ b := by
-    by_contra! h
-    rw [← hbc] at hcos
-    exact (not_lt_of_ge hcos) (cos_lt_cos_of_nonneg_of_le_pi hb₀.le
-      (haπ.trans (by linarith [pi_pos])) h)
-  have hsin : (a / b) * sin b ≤ sin a := by
-    have h := strictConcaveOn_sin_Icc.concaveOn.2
-      (show b ∈ Icc 0 π from ⟨hb₀.le, hbπ.le.trans (by linarith [pi_pos])⟩)
-      (show (0 : ℝ) ∈ Icc 0 π from ⟨le_rfl, pi_pos.le⟩)
-      (show 0 ≤ a / b by positivity) (show 0 ≤ 1 - a / b by
-        exact sub_nonneg.mpr ((div_le_one hb₀).mpr hab))
-      (show a / b + (1 - a / b) = 1 by ring)
-    have heq : a / b * b = a := by field_simp [hb₀.ne']
-    simpa only [smul_eq_mul, mul_zero, add_zero, sin_zero, heq] using h
-  have hden : 0 < √(17 : ℝ) := Real.sqrt_pos.2 (by norm_num)
-  have hsb := sin_pos_of_pos_of_lt_pi hb₀ (hbπ.trans (by linarith [pi_pos]))
-  have hmul := mul_le_mul_of_nonneg_left hsin (show 0 ≤ 2 * r by positivity)
-  have haux : (2 * r * a) * (sin b / b) ≤ 8 := by
-    calc
-      _ = (2 * r) * ((a / b) * sin b) := by ring
-      _ ≤ _ := hmul.trans hchord
-  have haux' := (le_div_iff₀ (div_pos hsb hb₀)).mpr haux
-  calc
-    2 * r * a ≤ 8 / (sin b / b) := haux'
-    _ = _ := by
-      rw [hbs]
-      field_simp [hden.ne', hb₀.ne']
-      ring
-
-/-- A positive gap above the diameter gives upper and lower bounds on the radius and angle. -/
-lemma compact_radius_angle_bounds {D F : ℝ} (hD : 0 < D) (hF : D < F) :
-    ∃ R : ℝ, 0 < R ∧ ∀ {r a : ℝ}, 0 < r → 0 < a → a ≤ π → F ≤ 2 * r * a →
-      (π / 2 ≤ a → 2 * r ≤ D) → (a ≤ π / 2 → 2 * r * sin a ≤ D) →
-      F / (2 * π) ≤ r ∧ r ≤ R ∧ F / (2 * R) ≤ a := by
-  have hF₀ := hD.trans hF
-  let e := (1 - D / F) / 2
-  have he₀ : 0 < e := by dsimp [e]; linarith [(div_lt_one hF₀).mpr hF]
-  have he₁ : e ≤ 1 / 2 := by dsimp [e]; linarith [div_nonneg hD.le hF₀.le]
-  have heπ : e < π / 2 := by linarith [Real.two_le_pi]
-  have hs : 0 < sin e := sin_pos_of_pos_of_lt_pi he₀ (heπ.trans (by linarith [pi_pos]))
-  have hGap : D < F * (1 - e ^ 2 / 6) := by
-    have he2 : e ^ 2 ≤ e := by nlinarith [mul_nonneg he₀.le (show 0 ≤ 1 - e by linarith)]
-    have heF : F * (2 * e) = F - D := by dsimp [e]; field_simp [hF₀.ne']
-    calc
-      D = F * (1 - 2 * e) := by linarith [mul_sub F 1 (2 * e)]
-      _ < _ := mul_lt_mul_of_pos_left (by linarith) hF₀
-  let R := D / (2 * sin e)
-  have hR : 0 < R := by dsimp [R]; positivity
-  refine ⟨R, hR, ?_⟩
-  intro r a hr ha hap hlen hmajor hminor
-  have hRadius : r ≤ R := by
-    apply (le_div_iff₀ (show 0 < 2 * sin e by positivity)).mpr
-    by_cases h : a ≤ π / 2
-    · have haE : e ≤ a := by
-        by_contra! hsmall
-        have hsq := pow_le_pow_left₀ ha.le hsmall.le 2
-        have hfac : 0 ≤ 1 - e ^ 2 / 6 := by
-          have h := pow_le_pow_left₀ he₀.le he₁ 2
-          linarith
-        have hsina := sin_ge_sub_cube ha.le
-        have hcompare : a * (1 - e ^ 2 / 6) ≤ sin a := by
-          calc
-            _ ≤ a * (1 - a ^ 2 / 6) := mul_le_mul_of_nonneg_left (by linarith) ha.le
-            _ = a - a ^ 3 / 6 := by ring
-            _ ≤ _ := hsina
-        have hcontr : D < D := calc
-          D < F * (1 - e ^ 2 / 6) := hGap
-          _ ≤ (2 * r * a) * (1 - e ^ 2 / 6) := mul_le_mul_of_nonneg_right hlen hfac
-          _ = (2 * r) * (a * (1 - e ^ 2 / 6)) := by ring
-          _ ≤ (2 * r) * sin a := mul_le_mul_of_nonneg_left hcompare (by positivity)
-          _ ≤ D := hminor h
-        exact (lt_irrefl D) hcontr
-      have hsin := monotoneOn_sin ⟨by linarith [pi_pos], heπ.le⟩
-        ⟨by linarith [pi_pos], h⟩ haE
-      nlinarith [mul_le_mul_of_nonneg_left hsin (show 0 ≤ 2 * r by positivity), hminor h]
-    · have hsin := sin_le_one e
-      nlinarith [mul_le_mul_of_nonneg_left hsin (show 0 ≤ 2 * r by positivity),
-        hmajor (le_of_not_ge h)]
-  refine ⟨(div_le_iff₀ (by positivity)).mpr ?_, hRadius, (div_le_iff₀ (by positivity)).mpr ?_⟩
-  · nlinarith [mul_le_mul_of_nonneg_left hap (show 0 ≤ 2 * r by positivity)]
-  · nlinarith [mul_le_mul_of_nonneg_right hRadius (show 0 ≤ 2 * a by positivity)]
-
-/-- A flat circular cap lies below a tent whose base is its diameter chord. -/
-lemma shallow_cap_under_tent {d h C x y : ℝ} (hd : 0 < d) (hh : 0 < h) (hC : 0 < C)
-    (hScale : C * h = d ^ 2) (hy : 0 ≤ y)
-    (hCircle : x ^ 2 + (C + y) ^ 2 = C ^ 2 + d ^ 2) :
-    |x| ≤ d ∧ y / h + |x| / d ≤ 1 := by
-  have hxsq : x ^ 2 ≤ d ^ 2 := by
-    nlinarith only [hCircle, sq_nonneg y, mul_nonneg hC.le hy]
-  have hx : |x| ≤ d := by simpa only [abs_of_pos hd] using sq_le_sq.mp hxsq
-  have hprod : C * y ≤ d * (d - |x|) := by
-    have h₁ : 2 * C * y ≤ d ^ 2 - x ^ 2 := by nlinarith only [hCircle, sq_nonneg y]
-    have h₂ : d ^ 2 - x ^ 2 ≤ 2 * d * (d - |x|) := by
-      nlinarith only [sq_nonneg (d - |x|), sq_abs x]
-    linarith only [h₁.trans h₂]
-  refine ⟨hx, ?_⟩
-  have hDiv : C * (y / h + |x| / d) ≤ C := by
-    have heq : C * (y / h + |x| / d) * (h * d) = C * y * d + C * h * |x| := by
-      field_simp [hd.ne', hh.ne']
-    have hDiv' : C * (y / h + |x| / d) * (h * d) ≤ C * (h * d) := by
-      rw [heq]
-      have hprod' := mul_le_mul_of_nonneg_right hprod hd.le
-      calc
-        _ ≤ (d * (d - |x|)) * d + C * h * |x| := add_le_add hprod' le_rfl
-        _ = _ := by linear_combination (|x| - d) * hScale
-    exact le_of_mul_le_mul_right hDiv' (mul_pos hh hd)
-  exact le_of_mul_le_mul_left (by simpa only [mul_one] using hDiv) hC
-
-abbrev Parameters := Point × (Point × (ℝ × ℝ))
-
-def atParameter (p : Parameters) (s : ℝ) : Point :=
-  let c := p.1
-  let u := rotate p.2.1 (p.2.2.2 * s)
-  let r := p.2.2.1
-  (c.1 + r * u.1, c.2 + r * u.2)
-
-lemma isClosed_arc_fits {K : Set Point} (hK : IsClosed K) :
-    IsClosed {p : Parameters | ∀ s ∈ Icc (-1 : ℝ) 1, atParameter p s ∈ K} := by
-  have heq : {p : Parameters | ∀ s ∈ Icc (-1 : ℝ) 1, atParameter p s ∈ K} =
-      ⋂ s : Icc (-1 : ℝ) 1, (fun p => atParameter p s) ⁻¹' K := by
-    ext p
-    simp
-  rw [heq]
-  refine isClosed_iInter fun s => hK.preimage ?_
-  unfold atParameter rotate
-  fun_prop
-
-end
-end LongestArcCore
-
-namespace LongestArcProof
-
-open OMA.S_mo_460021 LongestArcCore Real Set
+open OMA.S_mo_460021 Real Set
 
 noncomputable section
 
-abbrev Point := OMA.S_mo_460021.Point
+def sq (u : Point) : ℝ := u.1 ^ 2 + u.2 ^ 2
 
-def params (A : CircularArc) : Parameters := (A.center, A.middle, A.r, A.a)
+def dot (u v : Point) : ℝ := u.1 * v.1 + u.2 * v.2
 
-lemma fits_iff {P : Point → Prop} (A : CircularArc) :
-    Fits P A ↔ ∀ s ∈ Icc (-1 : ℝ) 1, P (atParameter (params A) s) := by
-  have he : dot A.middle A.middle = 1 := by
-    simpa only [dot, pow_two] using A.unit
-  constructor
-  · intro h s hs
-    apply h (rotate A.middle (A.a * s))
-    · simpa only [dot, pow_two] using rotate_unit he (A.a * s)
-    · change cos A.a ≤ dot A.middle (rotate A.middle (A.a * s))
-      rw [rotate_dot he, ← cos_abs (A.a * s)]
-      apply cos_le_cos_of_nonneg_of_le_pi (abs_nonneg _) A.angle.2
-      rw [abs_mul, abs_of_pos A.angle.1]
-      simpa only [mul_one] using mul_le_mul_of_nonneg_left (abs_le.mpr hs) A.angle.1.le
-  · intro h u hu hcap
-    have hunit : dot u u = 1 := by simpa only [dot, pow_two] using hu
-    obtain ⟨t, ht, htu⟩ := (unit_cap_iff he A.angle.1.le A.angle.2).mp ⟨hunit, hcap⟩
-    have hs : t / A.a ∈ Icc (-1 : ℝ) 1 := by
-      refine ⟨(le_div_iff₀ A.angle.1).mpr ?_, (div_le_iff₀ A.angle.1).mpr ?_⟩
-      · simpa using ht.1
-      · simpa using ht.2
-    have hscale : A.a * (t / A.a) = t := by field_simp [A.angle.1.ne']
-    simpa only [params, atParameter, hscale, ← htu] using h (t / A.a) hs
+def perp (u : Point) : Point := (-u.2, u.1)
 
-lemma fullCircleRadiusPos {a : ℝ} (ha : π / 2 < a) (hap : a ≤ π) :
-    0 < 1 - cos a := by
-  have h := cos_lt_cos_of_nonneg_of_le_pi (by norm_num : (0 : ℝ) ≤ 0) hap
-    (show 0 < a by linarith [pi_pos])
-  simpa only [cos_zero, sub_pos] using h
+def rot (e : Point) (b : ℝ) : Point := cos b • e + sin b • perp e
 
-def fullCircleInCap (A : CircularArc) (ha : π / 2 < A.a) : CircularArc :=
-  { center := (A.center.1 + (A.r * ((1 + cos A.a) / 2)) * A.middle.1,
-      A.center.2 + (A.r * ((1 + cos A.a) / 2)) * A.middle.2)
-    middle := (1, 0)
-    unit := by norm_num
-    r := A.r * (1 - cos A.a) / 2
-    pos := div_pos (mul_pos A.pos (fullCircleRadiusPos ha A.angle.2)) (by norm_num)
-    a := π
-    angle := ⟨pi_pos, le_rfl⟩ }
+def atAngle (c e : Point) (r b : ℝ) : Point := c + r • rot e b
 
-lemma fullCircleInCap_fits {n : ℕ} (p : Fin n → Halfplane)
-    {A : CircularArc} (ha : π / 2 < A.a) (hA : Fits (region p) A) :
-    Fits (region p) (fullCircleInCap A ha) := by
-  intro u hu _ i
-  let e := A.middle
-  let c := A.center
-  let r := A.r
-  let q := cos A.a
-  let d := (1 + q) / 2
-  let s := (1 - q) / 2
-  let x := d + s * dot e u
-  let y := s * dot (turn e) u
-  let k := √(1 - x ^ 2)
-  let F : Point := ((p i).1, (p i).2.1)
-  let M := (p i).2.2
-  have he : dot e e = 1 := by simpa only [e, dot, pow_two] using A.unit
-  have hu' : dot u u = 1 := by simpa only [dot, pow_two] using hu
-  have hq : -1 ≤ q ∧ q ≤ 1 := ⟨neg_one_le_cos _, cos_le_one _⟩
-  have hslices := circle_inside_cap_slices he hu' hq
-  change q ≤ x ∧ -k ≤ y ∧ y ≤ k ∧ _ at hslices
-  have hEnds (t : ℝ) (ht : t ^ 2 = k ^ 2) :
-      dot F c + r * dot F (axial e x t) ≤ M := by
-    obtain ⟨htnorm, htproj⟩ := hslices.2.2.2 t ht
-    change dot (axial e x t) (axial e x t) = 1 at htnorm
-    change dot e (axial e x t) = x at htproj
-    have hpoint := hA (axial e x t) (by simpa only [dot, pow_two] using htnorm)
-      (by change q ≤ dot e (axial e x t); rw [htproj]; exact hslices.1) i
-    change dot F (c.1 + r * (axial e x t).1, c.2 + r * (axial e x t).2) ≤ M at hpoint
-    simp only [dot] at hpoint ⊢
-    nlinarith only [hpoint]
-  have hr : 0 < r := A.pos
-  have hnormalize (t : ℝ) (h : dot F c + r * dot F (axial e x t) ≤ M) :
-      dot F (axial e x t) ≤ (M - dot F c) / r :=
-    (le_div_iff₀ hr).mpr (by linarith [mul_comm r (dot F (axial e x t))])
-  have h := axial_bound ⟨hslices.2.1, hslices.2.2.1⟩
-    (hnormalize k (hEnds k rfl)) (hnormalize (-k) (hEnds (-k) (by ring)))
-  have h' := (le_div_iff₀ hr).mp h
-  have hdecomp : axial e x y = (d * e.1 + s * u.1, d * e.2 + s * u.2) := by
-    have h₁ : e.1 * e.1 + e.2 * e.2 = 1 := he
-    apply Prod.ext
-    · change x * e.1 - y * e.2 = d * e.1 + s * u.1
-      dsimp [x, y, dot, turn]
-      linear_combination (s * u.1) * h₁
-    · change x * e.2 + y * e.1 = d * e.2 + s * u.2
-      dsimp [x, y, dot, turn]
-      linear_combination (s * u.2) * h₁
-  rw [hdecomp] at h'
-  change dot F (c.1 + r * d * e.1 + (r * (1 - q) / 2) * u.1,
-    c.2 + r * d * e.2 + (r * (1 - q) / 2) * u.2) ≤ M
-  have hrad : r * (1 - q) / 2 = r * s := by dsimp [s]; ring
-  rw [hrad]
-  simp only [dot] at h' ⊢
-  nlinarith only [h']
-
-lemma longest_major_or_full {n : ℕ} (p : Fin n → Halfplane)
-    {A : CircularArc} (hA : Longest (region p) A) : A.a ≤ π / 2 ∨ A.a = π := by
-  by_cases ha' : A.a ≤ π / 2
-  · exact Or.inl ha'
-  have ha := lt_of_not_ge ha'
-  right
-  by_contra hne
-  have hlt : A.a < π := lt_of_le_of_ne A.angle.2 hne
-  have hlonger := competingFullCircle_longer A.pos ha hlt
-  exact (not_lt_of_ge (hA.2 (fullCircleInCap A ha) (fullCircleInCap_fits p ha hA.1))) hlonger
-
-def sqDistance (x y : Point) : ℝ := (x.1 - y.1) ^ 2 + (x.2 - y.2) ^ 2
-
-lemma closed_region {n : ℕ} (p : Fin n → Halfplane) : IsClosed {z | region p z} := by
-  have heq : {z | region p z} = ⋂ i, {z : Point | (p i).1 * z.1 + (p i).2.1 * z.2 ≤ (p i).2.2} := by
-    ext z
-    simp [region]
-  rw [heq]
-  exact isClosed_iInter fun i => isClosed_le (by fun_prop) continuous_const
-
-lemma compact_region {n : ℕ} (p : Fin n → Halfplane) (hP : SolidBounded (region p)) :
-    IsCompact {z | region p z} := by
-  obtain ⟨R, hR⟩ := hP.2
-  refine (isCompact_Icc (a := (-|R|, -|R|)) (b := (|R|, |R|))).of_isClosed_subset
-    (closed_region p) ?_
-  intro z hz
-  have h := hR z hz
-  have hxSq : z.1 ^ 2 ≤ R ^ 2 := by nlinarith only [h, sq_nonneg z.2]
-  have hySq : z.2 ^ 2 ≤ R ^ 2 := by nlinarith only [h, sq_nonneg z.1]
-  have hx := abs_le.mp (sq_le_sq.mp hxSq)
-  have hy := abs_le.mp (sq_le_sq.mp hySq)
-  exact ⟨⟨hx.1, hy.1⟩, ⟨hx.2, hy.2⟩⟩
-
-lemma diameter_region {n : ℕ} (p : Fin n → Halfplane) (hP : SolidBounded (region p)) :
-    ∃ (x y : Point) (D : ℝ), region p x ∧ region p y ∧ 0 < D ∧ sqDistance x y = D ^ 2 ∧
-      ∀ a b, region p a → region p b → sqDistance a b ≤ D ^ 2 := by
-  let K := {z | region p z}
-  have hK : IsCompact K := compact_region p hP
-  obtain ⟨z, ρ, hρ, hz⟩ := hP.1
-  have hzP : z ∈ K := hz z (by simpa using sq_pos_of_pos hρ)
-  let w : Point := (z.1 + ρ / 2, z.2)
-  have hwP : w ∈ K := by
-    apply hz w
-    dsimp [w]
-    nlinarith only [sq_pos_of_pos hρ]
-  have hsep : 0 < sqDistance z w := by
-    dsimp [sqDistance, w]
-    nlinarith only [sq_pos_of_pos hρ]
-  obtain ⟨xy, hxy, hmax⟩ := (hK.prod hK).exists_isMaxOn
-    (show (K ×ˢ K).Nonempty from ⟨(z, z), hzP, hzP⟩)
-    (f := fun s : Point × Point => sqDistance s.1 s.2) (by unfold sqDistance; fun_prop)
-  have hpos : 0 < sqDistance xy.1 xy.2 :=
-    hsep.trans_le (hmax (show (z, w) ∈ K ×ˢ K from ⟨hzP, hwP⟩))
-  let D := √(sqDistance xy.1 xy.2)
-  have hDs : sqDistance xy.1 xy.2 = D ^ 2 := (Real.sq_sqrt hpos.le).symm
-  refine ⟨xy.1, xy.2, D, hxy.1, hxy.2, Real.sqrt_pos.2 hpos, hDs, ?_⟩
-  intro a b ha hb
-  rw [← hDs]
-  exact hmax (show (a, b) ∈ K ×ˢ K from ⟨ha, hb⟩)
-
-lemma area_convex_region {n : ℕ} (p : Fin n → Halfplane) : Convex ℝ {z | region p z} := by
-  intro x hx y hy a b ha hb hab i
-  change region p x at hx
-  change region p y at hy
-  have h₁ := mul_le_mul_of_nonneg_left (hx i) ha
-  have h₂ := mul_le_mul_of_nonneg_left (hy i) hb
-  have h₃ := congrArg (fun t : ℝ => t * (p i).2.2) hab
-  change (p i).1 * (a * x.1 + b * y.1) + (p i).2.1 * (a * x.2 + b * y.2) ≤ (p i).2.2
-  nlinarith only [h₁, h₂, h₃]
-
-def atAngle (A : CircularArc) (t : ℝ) : Point :=
-  (A.center.1 + A.r * (rotate A.middle t).1,
-    A.center.2 + A.r * (rotate A.middle t).2)
-
-lemma fits_atAngle {P : Point → Prop} {A : CircularArc} (hA : Fits P A) {t : ℝ}
-    (ht : |t| ≤ A.a) : P (atAngle A t) := by
-  have he : dot A.middle A.middle = 1 := by
-    simpa only [dot, pow_two] using A.unit
-  apply hA (rotate A.middle t)
-  · simpa only [dot, pow_two] using rotate_unit he t
-  · change cos A.a ≤ dot A.middle (rotate A.middle t)
-    rw [rotate_dot he, ← cos_abs t]
-    exact cos_le_cos_of_nonneg_of_le_pi (abs_nonneg t) A.angle.2 ht
-
-lemma anglePair_sqDistance (A : CircularArc) (t : ℝ) :
-    sqDistance (atAngle A t) (atAngle A (-t)) = (2 * A.r * sin t) ^ 2 := by
+lemma sq_rot {e : Point} (he : sq e = 1) (b : ℝ) : sq (rot e b) = 1 := by
   calc
-    _ = (2 * A.r * sin t) ^ 2 * (A.middle.1 ^ 2 + A.middle.2 ^ 2) := by
-      simp only [sqDistance, atAngle, rotate, cos_neg, sin_neg]
+    _ = sq e * (sin b ^ 2 + cos b ^ 2) := by
+      simp only [sq, rot, perp, Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul]
       ring
-    _ = _ := by rw [A.unit, mul_one]
+    _ = _ := by rw [he, sin_sq_add_cos_sq, mul_one]
 
-lemma anglePair_bound {P : Point → Prop} {D : ℝ} (hD : 0 ≤ D)
-    (diam : ∀ a b, P a → P b → sqDistance a b ≤ D ^ 2)
-    {A : CircularArc} (hA : Fits P A) {t : ℝ} (ht : 0 ≤ t) (hta : t ≤ A.a) :
-    2 * A.r * sin t ≤ D := by
-  have h := diam _ _ (fits_atAngle hA (t := t) (by simpa only [abs_of_nonneg ht] using hta))
-    (fits_atAngle hA (t := -t) (by simpa only [abs_neg, abs_of_nonneg ht] using hta))
-  rw [anglePair_sqDistance] at h
-  have hsin := sin_nonneg_of_nonneg_of_le_pi ht (hta.trans A.angle.2)
-  have htotal : 0 ≤ 2 * A.r * sin t := mul_nonneg (mul_nonneg (by norm_num) A.pos.le) hsin
-  simpa only [abs_of_nonneg htotal, abs_of_nonneg hD] using sq_le_sq.mp h
-
-lemma abs_coord_bounds {x : Point} {R : ℝ} (h : x.1 ^ 2 + x.2 ^ 2 ≤ R ^ 2) :
-    |x.1| ≤ |R| ∧ |x.2| ≤ |R| := by
-  exact ⟨sq_le_sq.mp (by nlinarith only [h, sq_nonneg x.2]),
-    sq_le_sq.mp (by nlinarith only [h, sq_nonneg x.1])⟩
-
-lemma exists_max_arc {n : ℕ} (p : Fin n → Halfplane) {D : ℝ} (hD : 0 < D)
-    (diam : ∀ a b, region p a → region p b → sqDistance a b ≤ D ^ 2)
-    (regionBound : ∃ B, ∀ z, region p z → z.1 ^ 2 + z.2 ^ 2 ≤ B ^ 2)
-    (f : ℝ → ℝ → ℝ) (hf : Continuous (fun x : ℝ × ℝ => f x.1 x.2))
-    (hLen : ∀ A : CircularArc, f A.r A.a ≤ length A)
-    (witness : ∃ A : CircularArc, Fits (region p) A ∧ D < f A.r A.a) :
-    ∃ A : CircularArc, Fits (region p) A ∧
-      ∀ C : CircularArc, Fits (region p) C → f C.r C.a ≤ f A.r A.a := by
-  obtain ⟨A₀, hA₀, hA₀D⟩ := witness
-  let F₀ := f A₀.r A₀.a
-  have hF₀ : 0 < F₀ := hD.trans hA₀D
-  obtain ⟨B, hB⟩ := regionBound
-  obtain ⟨R, hR, hBounds⟩ := compact_radius_angle_bounds hD hA₀D
-  let rmin := F₀ / (2 * π)
-  let amin := F₀ / (2 * R)
-  have hrmin : 0 < rmin := by dsimp [rmin]; positivity
-  have hamin : 0 < amin := by dsimp [amin]; positivity
-  let Cbound := |B| + R
-  let box : Set Parameters :=
-    Icc (-Cbound, -Cbound) (Cbound, Cbound) ×ˢ
-    (Icc (-1, -1) (1, 1) ×ˢ (Icc rmin R ×ˢ Icc amin π))
-  have hBox : IsCompact box := by
-    unfold box
-    exact isCompact_Icc.prod (isCompact_Icc.prod (isCompact_Icc.prod isCompact_Icc))
-  let FitsSet : Set Parameters := {v | ∀ s ∈ Icc (-1 : ℝ) 1, region p (atParameter v s)}
-  let UnitSet : Set Parameters := {v | v.2.1.1 ^ 2 + v.2.1.2 ^ 2 = 1}
-  let objective (v : Parameters) := f v.2.2.1 v.2.2.2
-  let LevelSet : Set Parameters := {v | F₀ ≤ objective v}
-  let feasible := box ∩ (FitsSet ∩ (UnitSet ∩ LevelSet))
-  have hcont : Continuous objective := hf.comp (by fun_prop)
-  have hfeas : IsCompact feasible := by
-    apply hBox.inter_right
-    exact (isClosed_arc_fits (closed_region p)).inter
-      ((isClosed_eq (by fun_prop) continuous_const).inter (isClosed_le continuous_const hcont))
-  have hmem {A : CircularArc} (hA : Fits (region p) A) (hAbove : F₀ ≤ f A.r A.a) :
-      params A ∈ feasible := by
-    have hLength : F₀ ≤ 2 * A.r * A.a := hAbove.trans (hLen A)
-    obtain ⟨hMinR, hMaxR, hMinA⟩ := hBounds A.pos A.angle.1 A.angle.2 hLength
-      (fun h => by simpa only [sin_pi_div_two, mul_one] using
-        (anglePair_bound hD.le diam hA (t := π / 2) pi_div_two_pos.le h))
-      (fun _ => anglePair_bound hD.le diam hA A.angle.1.le le_rfl)
-    have hmid := fits_atAngle hA (show |(0 : ℝ)| ≤ A.a by simpa using A.angle.1.le)
-    have hcenter := abs_coord_bounds (hB _ hmid)
-    have hmiddir := abs_coord_bounds (show A.middle.1 ^ 2 + A.middle.2 ^ 2 ≤ (1 : ℝ) ^ 2 by simp [A.unit])
-    have hcx : |A.center.1| ≤ Cbound := by
-      have h := hcenter.1
-      simp only [atAngle, rotate, cos_zero, sin_zero, one_mul, zero_mul, sub_zero, add_zero] at h
-      have hmul : |A.r * A.middle.1| ≤ R := by
-        rw [abs_mul, abs_of_pos A.pos]
-        simpa only [abs_one, mul_one] using
-          (mul_le_mul_of_nonneg_left hmiddir.1 A.pos.le).trans (by simpa using hMaxR)
-      calc
-        _ = |(A.center.1 + A.r * A.middle.1) - (A.r * A.middle.1)| := by congr 1; ring
-        _ ≤ |A.center.1 + A.r * A.middle.1| + |A.r * A.middle.1| := by
-          simpa only [sub_eq_add_neg, abs_neg] using abs_add_le
-            (A.center.1 + A.r * A.middle.1) (-(A.r * A.middle.1))
-        _ ≤ _ := add_le_add h hmul
-    have hcy : |A.center.2| ≤ Cbound := by
-      have h := hcenter.2
-      simp only [atAngle, rotate, cos_zero, sin_zero, one_mul, zero_mul, sub_zero, add_zero] at h
-      have hmul : |A.r * A.middle.2| ≤ R := by
-        rw [abs_mul, abs_of_pos A.pos]
-        simpa only [abs_one, mul_one] using
-          (mul_le_mul_of_nonneg_left hmiddir.2 A.pos.le).trans (by simpa using hMaxR)
-      calc
-        _ = |(A.center.2 + A.r * A.middle.2) - (A.r * A.middle.2)| := by congr 1; ring
-        _ ≤ |A.center.2 + A.r * A.middle.2| + |A.r * A.middle.2| := by
-          simpa only [sub_eq_add_neg, abs_neg] using abs_add_le
-            (A.center.2 + A.r * A.middle.2) (-(A.r * A.middle.2))
-        _ ≤ _ := add_le_add h hmul
-    have hx := abs_le.mp hcx
-    have hy := abs_le.mp hcy
-    have hx' := abs_le.mp (by simpa only [abs_one] using hmiddir.1)
-    have hy' := abs_le.mp (by simpa only [abs_one] using hmiddir.2)
-    exact ⟨⟨⟨⟨hx.1, hy.1⟩, ⟨hx.2, hy.2⟩⟩, ⟨⟨⟨hx'.1, hy'.1⟩, ⟨hx'.2, hy'.2⟩⟩,
-      ⟨⟨hMinR, hMaxR⟩, ⟨hMinA, A.angle.2⟩⟩⟩⟩, (fits_iff A).mp hA, A.unit, hAbove⟩
-  obtain ⟨v, hv, hbest⟩ := hfeas.exists_isMaxOn ⟨params A₀, hmem hA₀ le_rfl⟩ hcont.continuousOn
-  let A : CircularArc := ⟨v.1, v.2.1, hv.2.2.1, v.2.2.1, hrmin.trans_le hv.1.2.2.1.1,
-    v.2.2.2, ⟨hamin.trans_le hv.1.2.2.2.1, hv.1.2.2.2.2⟩⟩
-  refine ⟨A, (fits_iff A).mpr (?_ : ∀ s ∈ Icc (-1 : ℝ) 1, region p (atParameter v s)), ?_⟩
-  · exact hv.2.1
-  · intro C hC
-    by_cases hvalue : F₀ ≤ f C.r C.a
-    · exact hbest (hmem hC hvalue)
-    · exact (lt_of_not_ge hvalue).le.trans hv.2.2.2
-
-lemma cheb_eval_cos (θ : ℝ) (m : ℕ) : cheb (cos θ) m = cos ((m : ℝ) * θ) := by
-  induction m using Nat.twoStepInduction with
-  | zero => simp [cheb]
-  | one => simp [cheb]
-  | more n h₀ h₁ =>
-      rw [cheb, h₁, h₀]
-      let x : ℝ := ((n + 1 : ℕ) : ℝ) * θ
-      have hx₀ : (n : ℝ) * θ = x - θ := by dsimp [x]; push_cast; ring
-      have hx₂ : ((n + 2 : ℕ) : ℝ) * θ = x + θ := by dsimp [x]; push_cast; ring
-      change 2 * cos θ * cos x - cos ((n : ℝ) * θ) = _
-      rw [hx₀, hx₂, cos_add, cos_sub]
+lemma dot_rot {e : Point} (he : sq e = 1) (b : ℝ) : dot e (rot e b) = cos b := by
+  calc
+    _ = cos b * sq e := by
+      simp only [dot, sq, rot, perp, Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul]
       ring
-
-def chordObjective (m : ℕ) (r a : ℝ) : ℝ := 2 * (m : ℝ) * r * sin (a / m)
-
-def chordData (m : ℕ) (A : CircularArc) : ChordData :=
-  ⟨A.center, A.middle, A.r, cos (A.a / m), sin (A.a / m)⟩
-
-lemma chordData_admissible {P : Point → Prop} {A : CircularArc} (hA : Fits P A)
-    {m : ℕ} (hm : 2 ≤ m) : admissible P m (chordData m A) := by
-  have hm₀ : 0 < (m : ℝ) := by exact_mod_cast (show 0 < m by omega)
-  have hm₁ : 1 < (m : ℝ) := by exact_mod_cast (show 1 < m by omega)
-  have ha := A.angle
-  have hβ : 0 < A.a / (m : ℝ) := div_pos ha.1 hm₀
-  have hπm : π / (m : ℝ) < π := (div_lt_iff₀ hm₀).mpr (by
-    nlinarith [mul_pos pi_pos (sub_pos.mpr hm₁)])
-  have hβπ : A.a / (m : ℝ) < π := (div_le_div_of_nonneg_right ha.2 hm₀.le).trans_lt hπm
-  have hcos := cos_le_cos_of_nonneg_of_le_pi hβ.le hπm.le
-    (div_le_div_of_nonneg_right ha.2 hm₀.le)
-  refine ⟨A.unit, A.pos, sin_pos_of_pos_of_lt_pi hβ hβπ, cos_sq_add_sin_sq _, hcos, ?_⟩
-  change capFits P A.center A.middle A.r (cheb (cos (A.a / (m : ℝ))) m)
-  rw [cheb_eval_cos, show (m : ℝ) * (A.a / (m : ℝ)) = A.a by field_simp [hm₀.ne']]
-  exact hA
-
-lemma recoverChordData {P : Point → Prop} {m : ℕ} (hm : 2 ≤ m) {B : ChordData}
-    (hB : admissible P m B) : ∃ A : CircularArc, Fits P A ∧ A.center = B.center ∧
-      A.middle = B.middle ∧ A.r = B.r ∧ cos (A.a / m) = B.t ∧ sin (A.a / m) = B.s ∧
-      chordObjective m A.r A.a = score m B := by
-  obtain ⟨hu, hr, hs, hsq, ht, hfits⟩ := hB
-  have hm₀ : 0 < (m : ℝ) := by exact_mod_cast (show 0 < m by omega)
-  have hm₁ : 1 < (m : ℝ) := by exact_mod_cast (show 1 < m by omega)
-  have htAbs : |B.t| < 1 := by
-    have h : B.t ^ 2 < (1 : ℝ) ^ 2 := by nlinarith only [hsq, sq_pos_of_pos hs]
-    simpa using sq_lt_sq.mp h
-  let b := arccos B.t
-  have hcos : cos b = B.t := cos_arccos (abs_lt.mp htAbs).1.le (abs_lt.mp htAbs).2.le
-  have hb₀ : 0 < b := arccos_pos.mpr (abs_lt.mp htAbs).2
-  have hbπ : b ≤ π := arccos_le_pi _
-  have hb : b ≤ π / (m : ℝ) := by
-    by_contra! h
-    have hlt := cos_lt_cos_of_nonneg_of_le_pi (div_nonneg pi_pos.le hm₀.le) hbπ h
-    rw [hcos] at hlt
-    exact (not_lt_of_ge ht) hlt
-  have hsin : sin b = B.s := by
-    have h := sin_sq_add_cos_sq b
-    rw [hcos] at h
-    have heq : sin b ^ 2 = B.s ^ 2 := by linarith
-    simpa only [abs_of_nonneg (sin_nonneg_of_nonneg_of_le_pi hb₀.le hbπ), abs_of_pos hs] using
-      (sq_eq_sq_iff_abs_eq_abs _ _).mp heq
-  have hangle : 0 < (m : ℝ) * b ∧ (m : ℝ) * b ≤ π :=
-    ⟨mul_pos hm₀ hb₀, by simpa only [mul_comm] using (le_div_iff₀ hm₀).mp hb⟩
-  let A : CircularArc := ⟨B.center, B.middle, hu, B.r, hr, (m : ℝ) * b, hangle⟩
-  have hd : A.a / (m : ℝ) = b := by dsimp [A]; field_simp [hm₀.ne']
-  have haf : Fits P A := by
-    change capFits P B.center B.middle B.r (cos ((m : ℝ) * b))
-    rwa [← cheb_eval_cos, hcos]
-  refine ⟨A, haf, rfl, rfl, rfl, hd.symm ▸ hcos, hd.symm ▸ hsin, ?_⟩
-  simp only [chordObjective, hd, hsin, score, A]
-
-lemma chord_max_from_best {P : Point → Prop} {m : ℕ} (hm : 2 ≤ m) {A : CircularArc}
-    (hA : Fits P A) (hbest : ∀ C : CircularArc, Fits P C →
-      chordObjective m C.r C.a ≤ chordObjective m A.r A.a) :
-    ∃ B : ChordData, admissible P m B ∧
-      (∀ C : ChordData, admissible P m C → score m C ≤ score m B) ∧
-      ∃ C : CircularArc, Fits P C ∧ C.center = B.center ∧ C.middle = B.middle ∧ C.r = B.r ∧
-        cos (C.a / m) = B.t ∧ sin (C.a / m) = B.s ∧ score m B ≤ length C ∧
-        ∀ E : CircularArc, Fits P E → (1 - (π / m) ^ 2 / 6) * length E ≤ score m B := by
-  have hm₀ : 0 < (m : ℝ) := by exact_mod_cast (show 0 < m by omega)
-  let B := chordData m A
-  have hScore : score m B = chordObjective m A.r A.a := rfl
-  refine ⟨B, chordData_admissible hA hm, ?_, A, hA, rfl, rfl, rfl, rfl, rfl, ?_, ?_⟩
-  · intro C hC
-    obtain ⟨E, hE, _, _, _, _, _, hEscore⟩ := recoverChordData hm hC
-    rw [← hEscore, hScore]
-    exact hbest E hE
-  · rw [hScore]
-    exact (chord_bounds A.pos A.angle.1 A.angle.2 hm₀).2
-  · intro E hE
-    rw [hScore]
-    exact (chord_bounds E.pos E.angle.1 E.angle.2 hm₀).1.trans (hbest E hE)
-
-def triangleHalfplanes : Fin 3 → Halfplane := ![(0, -1, 0), (1, 4, 4), (-1, 4, 4)]
-
-lemma region_triangle (x : Point) : region triangleHalfplanes x ↔ thinTriangle x := by
-  constructor
-  · intro h
-    have h₀ := h 0
-    have h₁ := h 1
-    have h₂ := h 2
-    simp [triangleHalfplanes] at h₀ h₁ h₂
-    exact ⟨h₀, h₁, by linarith only [h₂]⟩
-  · rintro ⟨h₀, h₁, h₂⟩ i
-    fin_cases i
-    · simpa [triangleHalfplanes] using h₀
-    · simpa [triangleHalfplanes] using h₁
-    · simp [triangleHalfplanes]
-      linarith only [h₂]
-
-lemma triangle_bounds {x : Point} (hx : thinTriangle x) :
-    0 ≤ x.2 ∧ x.2 ≤ 1 ∧ |x.1| ≤ 4 := by
-  obtain ⟨h₀, h₁, h₂⟩ := hx
-  exact ⟨h₀, by linarith, abs_le.mpr ⟨by linarith, by linarith⟩⟩
-
-lemma triangle_solidBounded : SolidBounded (region triangleHalfplanes) := by
-  constructor
-  · refine ⟨(0, 1 / 2), 1 / 8, by norm_num, ?_⟩
-    intro x hx
-    apply (region_triangle x).mpr
-    change (x.1 - 0) ^ 2 + (x.2 - 1 / 2) ^ 2 < (1 / 8 : ℝ) ^ 2 at hx
-    have hx₀ : |x.1| < 1 / 8 := by
-      have h : x.1 ^ 2 < (1 / 8 : ℝ) ^ 2 := by nlinarith only [hx, sq_nonneg (x.2 - 1 / 2)]
-      simpa only [abs_of_pos (by norm_num : (0 : ℝ) < 1 / 8)] using sq_lt_sq.mp h
-    have hx₁ : |x.2 - 1 / 2| < 1 / 8 := by
-      have h : (x.2 - 1 / 2) ^ 2 < (1 / 8 : ℝ) ^ 2 := by nlinarith only [hx, sq_nonneg x.1]
-      simpa only [abs_of_pos (by norm_num : (0 : ℝ) < 1 / 8)] using sq_lt_sq.mp h
-    obtain ⟨hl, hh⟩ := abs_lt.mp hx₀
-    obtain ⟨hl', hh'⟩ := abs_lt.mp hx₁
-    exact ⟨by linarith, by linarith, by linarith⟩
-  · refine ⟨5, fun x hx => ?_⟩
-    obtain ⟨h₀, h₁, h₂⟩ := triangle_bounds ((region_triangle x).mp hx)
-    have h₃ : x.1 ^ 2 ≤ (4 : ℝ) ^ 2 := sq_le_sq.mpr (by simpa using h₂)
-    have h₄ := pow_le_pow_left₀ h₀ h₁ 2
-    nlinarith only [h₃, h₄]
-
-lemma triangle_radius_witness : ∃ A : CircularArc, Fits thinTriangle A ∧
-    8 * √(17 : ℝ) * arctan (1 / 4) < length A := by
-  obtain ⟨a, ha₀, hap, hd, hscore⟩ := thin_triangle_strict_witness
-  let r := 1 / (√(17 : ℝ) / 4 - cos a)
-  have hr : 0 < r := by dsimp [r]; positivity
-  let A : CircularArc := ⟨(0, -(r * cos a)), (0, 1), by norm_num, r, hr,
-    a, ha₀, hap.le.trans (by linarith [pi_pos])⟩
-  have centerEq : -(r * cos a) = 1 - r * √(17 : ℝ) / 4 := by
-    have hn : r * (√(17 : ℝ) / 4 - cos a) = 1 := one_div_mul_cancel hd.ne'
-    linarith only [hn]
-  refine ⟨A, ?_, ?_⟩
-  · intro u hu hcap
-    change cos a ≤ 0 * u.1 + 1 * u.2 at hcap
-    have h₀ : cos a ≤ u.2 := by simpa using hcap
-    have h₁ : u.1 + 4 * u.2 ≤ √(17 : ℝ) := by
-      have hs : (u.1 + 4 * u.2) ^ 2 ≤ (√(17 : ℝ)) ^ 2 := by
-        rw [Real.sq_sqrt (by norm_num)]
-        nlinarith only [hu, sq_nonneg (4 * u.1 - u.2)]
-      exact (le_abs_self _).trans (by simpa only [abs_of_nonneg (Real.sqrt_nonneg _)] using sq_le_sq.mp hs)
-    have h₂ : -u.1 + 4 * u.2 ≤ √(17 : ℝ) := by
-      have hs : (-u.1 + 4 * u.2) ^ 2 ≤ (√(17 : ℝ)) ^ 2 := by
-        rw [Real.sq_sqrt (by norm_num)]
-        nlinarith only [hu, sq_nonneg (4 * u.1 + u.2)]
-      exact (le_abs_self _).trans (by simpa only [abs_of_nonneg (Real.sqrt_nonneg _)] using sq_le_sq.mp hs)
-    have h₃ := mul_le_mul_of_nonneg_left h₀ hr.le
-    have h₄ := mul_le_mul_of_nonneg_left h₁ hr.le
-    have h₅ := mul_le_mul_of_nonneg_left h₂ hr.le
-    change 0 ≤ -(r * cos a) + r * u.2 ∧
-      0 + r * u.1 + 4 * (-(r * cos a) + r * u.2) ≤ 4 ∧
-      -(0 + r * u.1) + 4 * (-(r * cos a) + r * u.2) ≤ 4
-    refine ⟨by linarith only [h₃], ?_, ?_⟩ <;> rw [centerEq]
-    · nlinarith only [h₄]
-    · nlinarith only [h₅]
-  · change 8 * √(17 : ℝ) * arctan (1 / 4) < 2 * r * a
-    convert hscore using 1
-    dsimp [r]
-    ring
-
-lemma triangle_witness_above_eight : ∃ A : CircularArc, Fits thinTriangle A ∧ 8 < length A := by
-  obtain ⟨A, hA, hlen⟩ := triangle_radius_witness
-  obtain ⟨hb, _, _, _, hsin⟩ := thin_triangle_angle_data
-  have h := sin_lt hb
-  rw [hsin] at h
-  have hsqrt : 0 < √(17 : ℝ) := Real.sqrt_pos.2 (by norm_num)
-  have hmul := (div_lt_iff₀ hsqrt).mp h
-  exact ⟨A, hA, (by nlinarith only [hmul] : (8 : ℝ) < 8 * √(17 : ℝ) * arctan (1 / 4)).trans hlen⟩
-
-lemma full_triangle_length {A : CircularArc} (hA : Fits thinTriangle A) (ha : A.a = π) :
-    length A ≤ π := by
-  have hu : |A.middle.2| ≤ 1 := by
-    have h := abs_coord_bounds (R := 1) (by linarith only [A.unit] :
-      A.middle.1 ^ 2 + A.middle.2 ^ 2 ≤ 1 ^ 2)
-    simpa only [abs_one] using h.2
-  obtain ⟨hu₀, hu₁⟩ := abs_le.mp hu
-  have hp := hA (0, 1) (by norm_num) (by simpa only [ha, cos_pi, mul_zero, mul_one, zero_add] using hu₀)
-  have hm := hA (0, -1) (by norm_num) (by
-    simp only [ha, cos_pi, mul_zero, mul_neg, mul_one, zero_add]
-    linarith only [hu₁])
-  have hp' := (triangle_bounds hp).2.1
-  have hm' := (triangle_bounds hm).1
-  change A.center.2 + A.r * 1 ≤ 1 at hp'
-  change 0 ≤ A.center.2 + A.r * (-1) at hm'
-  unfold length
-  rw [ha]
-  exact (by nlinarith only [hp', hm'] : 2 * A.r ≤ 1) |> fun h => by
-    simpa only [one_mul] using mul_le_mul_of_nonneg_right h pi_pos.le
-
-def signedSecant (A : CircularArc) (σ ρ t : ℝ) : Point :=
-  let e := rotate A.middle (σ * (A.a - t))
-  (ρ * σ * e.2, -σ * e.1)
-
-lemma signedSecant_cont (A : CircularArc) (σ ρ : ℝ) : Continuous (signedSecant A σ ρ) := by
-  unfold signedSecant rotate
-  fun_prop
-
-lemma signedSecant_unit (A : CircularArc) {σ ρ : ℝ} (hσ : σ ^ 2 = 1) (hρ : ρ ^ 2 = 1) (t : ℝ) :
-    dot (signedSecant A σ ρ t) (signedSecant A σ ρ t) = 1 := by
-  have hu : dot A.middle A.middle = 1 := by simpa only [dot, pow_two] using A.unit
-  have hv := rotate_unit hu (σ * (A.a - t))
-  let e := rotate A.middle (σ * (A.a - t))
-  change dot e e = 1 at hv
-  change (ρ * σ * e.2) * (ρ * σ * e.2) + (-σ * e.1) * (-σ * e.1) = 1
-  calc
-    _ = ρ ^ 2 * σ ^ 2 * e.2 ^ 2 + σ ^ 2 * e.1 ^ 2 := by ring
-    _ = _ := by rw [hρ, hσ]; simpa only [dot, pow_two, one_mul, add_comm] using hv
-
-lemma dot_rotate_rotate {e : Point} (he : dot e e = 1) (s t : ℝ) :
-    dot (rotate e s) (rotate e t) = cos (s - t) := by
-  calc
-    _ = cos (s - t) * dot e e := by simp only [dot, rotate, cos_sub]; ring
     _ = _ := by rw [he, mul_one]
 
-lemma signedSecant_cos (A : CircularArc) {σ ρ : ℝ} (hσ : σ = 1 ∨ σ = -1) (hρ : ρ ^ 2 = 1) :
-    dot (signedSecant A σ ρ 0) (signedSecant A σ ρ A.a) = cos A.a := by
-  have hu : dot A.middle A.middle = 1 := by simpa only [dot, pow_two] using A.unit
-  have hh : σ ^ 2 = 1 := by rcases hσ with rfl | rfl <;> norm_num
-  let e := rotate A.middle (σ * (A.a - 0))
-  let v := rotate A.middle (σ * (A.a - A.a))
-  have hv : dot e v = cos A.a := by
-    dsimp [e, v]
-    rw [dot_rotate_rotate hu]
-    rcases hσ with rfl | rfl <;> simp [neg_mul]
-  change (ρ * σ * e.2) * (ρ * σ * v.2) + (-σ * e.1) * (-σ * v.1) = cos A.a
-  calc
-    _ = ρ ^ 2 * σ ^ 2 * (e.2 * v.2) + σ ^ 2 * (e.1 * v.1) := by ring
-    _ = _ := by rw [hρ, hh]; simpa only [dot, one_mul, add_comm] using hv
-
-lemma signedSecant_displacement (A : CircularArc) {σ : ℝ} (hσ : σ = 1 ∨ σ = -1) (ρ t : ℝ) :
-    let x := atAngle A (σ * (A.a - 2 * t))
-    let z := atAngle A (σ * A.a)
-    let d := signedSecant A σ ρ t
-    ρ * (x.1 - z.1) = (2 * A.r * sin t) * d.1 ∧
-    x.2 - z.2 = (2 * A.r * sin t) * d.2 := by
-  let b := σ * (A.a - t)
-  have h₁ : σ * (A.a - 2 * t) = b - σ * t := by dsimp [b]; ring
-  have h₂ : σ * A.a = b + σ * t := by dsimp [b]; ring
-  dsimp only [atAngle]
-  rw [h₁, h₂]
-  change _ = (2 * A.r * sin t) * (ρ * σ * (rotate A.middle b).2) ∧
-    _ = (2 * A.r * sin t) * (-σ * (rotate A.middle b).1)
-  rcases hσ with rfl | rfl <;>
-    simp only [rotate, cos_add, cos_sub, sin_add, sin_sub, one_mul, neg_mul, cos_neg, sin_neg] <;>
-    constructor <;> ring
-
-lemma baseVertex_upper {A : CircularArc} (hA : Fits thinTriangle A) (ha : A.a ≤ π / 2)
-    {σ ρ : ℝ} (hσ : σ = 1 ∨ σ = -1) (hρ : ρ = 1 ∨ ρ = -1)
-    (hv : atAngle A (σ * A.a) = (-4 * ρ, 0)) :
-    length A ≤ 8 * √(17 : ℝ) * arctan (1 / 4) := by
-  have hσ2 : σ ^ 2 = 1 := by rcases hσ with rfl | rfl <;> norm_num
-  have hρ2 : ρ ^ 2 = 1 := by rcases hρ with rfl | rfl <;> norm_num
-  have hstep {t : ℝ} (ht : t ∈ Ioc 0 A.a) : InBaseWedge (signedSecant A σ ρ t) ∧
-      (2 * A.r * sin t) * ((signedSecant A σ ρ t).1 + 4 * (signedSecant A σ ρ t).2) ≤ 8 := by
-    let x := atAngle A (σ * (A.a - 2 * t))
-    have habs : |σ * (A.a - 2 * t)| ≤ A.a := by
-      have h : |σ| = 1 := by rcases hσ with rfl | rfl <;> norm_num
-      rw [abs_mul, h, one_mul]
-      exact abs_le.mpr ⟨by linarith [ht.2], by linarith [ht.1]⟩
-    obtain ⟨hx₀, hx₁, hx₂⟩ := fits_atAngle hA habs
-    change 0 ≤ x.2 at hx₀
-    change x.1 + 4 * x.2 ≤ 4 at hx₁
-    change -x.1 + 4 * x.2 ≤ 4 at hx₂
-    obtain ⟨hd₁, hd₂⟩ := signedSecant_displacement A hσ ρ t
-    change ρ * (x.1 - (atAngle A (σ * A.a)).1) = _ at hd₁
-    change x.2 - (atAngle A (σ * A.a)).2 = _ at hd₂
-    rw [hv] at hd₁ hd₂
-    let d := signedSecant A σ ρ t
-    let s := 2 * A.r * sin t
-    have hs : 0 < s := by
-      have hsin := sin_pos_of_pos_of_lt_pi ht.1 (ht.2.trans_lt (ha.trans_lt (by linarith [pi_pos])))
-      dsimp [s]
-      exact mul_pos (mul_pos (by norm_num) A.pos) hsin
-    have hd₁' : ρ * x.1 + 4 = s * d.1 := by
-      change ρ * (x.1 - -4 * ρ) = s * d.1 at hd₁
-      nlinarith only [hd₁, hρ2]
-    have hd₂' : x.2 = s * d.2 := by simpa only [sub_zero] using hd₂
-    have hleft : 4 * x.2 ≤ ρ * x.1 + 4 := by
-      rcases hρ with rfl | rfl <;> nlinarith only [hx₁, hx₂]
-    have hright : ρ * x.1 + 4 + 4 * x.2 ≤ 8 := by
-      rcases hρ with rfl | rfl <;> nlinarith only [hx₁, hx₂]
-    change (0 ≤ d.2 ∧ 4 * d.2 ≤ d.1) ∧ s * (d.1 + 4 * d.2) ≤ 8
-    rw [hd₂', hd₁'] at hleft hright
-    rw [hd₂'] at hx₀
-    refine ⟨⟨nonneg_of_mul_nonneg_right hx₀ hs, ?_⟩, ?_⟩
-    · apply le_of_mul_le_mul_left _ hs
-      nlinarith only [hleft]
-    · nlinarith only [hright]
-  have hW₀ : InBaseWedge (signedSecant A σ ρ 0) := by
-    let V := (signedSecant A σ ρ) ⁻¹' {v | InBaseWedge v}
-    have hV : IsClosed V := isClosed_baseWedge.preimage (signedSecant_cont A σ ρ)
-    have hsub : Ioc (0 : ℝ) A.a ⊆ V := fun t ht => (hstep ht).1
-    have h₀ : 0 ∈ closure (Ioc (0 : ℝ) A.a) := by
-      rw [closure_Ioc A.angle.1.ne]
-      exact ⟨le_rfl, A.angle.1.le⟩
-    exact closure_minimal hsub hV h₀
-  have hEnd := hstep (show A.a ∈ Ioc (0 : ℝ) A.a from ⟨A.angle.1, le_rfl⟩)
-  have hcos := dot_baseWedge_lower (signedSecant_unit A hσ2 hρ2 0)
-    (signedSecant_unit A hσ2 hρ2 A.a) hW₀ hEnd.1
-  rw [signedSecant_cos A hσ hρ2] at hcos
-  let d := signedSecant A σ ρ A.a
-  have hdy : 0 ≤ d.2 := hEnd.1.1
-  have hdx : 0 ≤ d.1 := by linarith [hEnd.1.2]
-  have hdu : dot d d = 1 := signedSecant_unit A hσ2 hρ2 A.a
-  have habs : (1 : ℝ) ≤ d.1 + 4 * d.2 := by
-    have hsq : (1 : ℝ) ^ 2 ≤ (d.1 + 4 * d.2) ^ 2 := by
-      dsimp [dot] at hdu
-      nlinarith only [hdu, mul_nonneg hdx hdy, sq_nonneg d.2]
-    simpa only [abs_one, abs_of_nonneg (by positivity : 0 ≤ d.1 + 4 * d.2)] using sq_le_sq.mp hsq
-  have hsin : 0 ≤ sin A.a := sin_nonneg_of_nonneg_of_le_pi A.angle.1.le A.angle.2
-  have hchord : 2 * A.r * sin A.a ≤ 8 := by
-    have htotal : 0 ≤ 2 * A.r * sin A.a := mul_nonneg (mul_nonneg (by norm_num) A.pos.le) hsin
-    have h := mul_le_mul_of_nonneg_left habs htotal
-    simpa only [mul_one] using h.trans hEnd.2
-  exact thin_wedge_arc_upper A.angle.1 ha A.pos hcos hchord
-
-lemma apex_upper {A : CircularArc} (hA : Fits thinTriangle A) (ha : A.a ≤ π / 2)
-    {σ : ℝ} (hσ : σ = 1 ∨ σ = -1) (hv : atAngle A (σ * A.a) = (0, 1)) :
-    length A < 8 := by
-  let t := σ * A.a
-  have habs : |σ| = 1 := by rcases hσ with rfl | rfl <;> norm_num
-  have hta : |t| = A.a := by rw [show t = σ * A.a from rfl, abs_mul, habs, abs_of_pos A.angle.1, one_mul]
-  have hfit : thinTriangle (atAngle A (-t)) :=
-    fits_atAngle hA (by simp only [abs_neg, hta, le_refl])
-  let x := atAngle A (-t)
-  obtain ⟨hx₀, hx₁, hx₂⟩ := triangle_bounds hfit
-  have hs₁ : x.1 ^ 2 ≤ 4 ^ 2 := sq_le_sq.mpr (by simpa only [abs_of_pos (by norm_num : (0 : ℝ) < 4)] using hx₂)
-  have hs₂ : (1 - x.2) ^ 2 ≤ 1 ^ 2 := pow_le_pow_left₀ (by linarith only [hx₁]) (by linarith only [hx₀]) 2
-  have hsq : sqDistance ((0, 1) : Point) x ≤ 17 := by
-    dsimp only [sqDistance]
-    nlinarith only [hs₁, hs₂]
-  have hsq' := anglePair_sqDistance A t
-  change sqDistance (atAngle A (σ * A.a)) x = _ at hsq'
-  rw [hv] at hsq'
-  rw [hsq'] at hsq
-  have htSin : (2 * A.r * sin t) ^ 2 = (2 * A.r * sin A.a) ^ 2 := by
-    dsimp [t]
-    rcases hσ with rfl | rfl
-    · rw [one_mul]
-    · rw [neg_mul, one_mul, sin_neg]
-      ring
-  rw [htSin] at hsq
-  have hs0 : 0 ≤ sin A.a := sin_nonneg_of_nonneg_of_le_pi A.angle.1.le A.angle.2
-  have hchord : 2 * A.r * sin A.a ≤ √(17 : ℝ) := by
-    have h : (2 * A.r * sin A.a) ^ 2 ≤ (√(17 : ℝ)) ^ 2 := by rw [Real.sq_sqrt (by norm_num)]; exact hsq
-    have htotal : 0 ≤ 2 * A.r * sin A.a := mul_nonneg (mul_nonneg (by norm_num) A.pos.le) hs0
-    simpa only [abs_of_nonneg htotal,
-      abs_of_nonneg (Real.sqrt_nonneg _)] using sq_le_sq.mp h
-  have hJordan := mul_le_sin A.angle.1.le ha
-  have haBound : A.a ≤ π / 2 * sin A.a := by
-    have hh := (div_le_iff₀ pi_pos).mp (show (2 * A.a) / π ≤ sin A.a by
-      convert hJordan using 1
-      ring)
-    linarith only [hh, mul_comm (sin A.a) π]
-  have hfactor : 0 ≤ π / 2 := pi_div_two_pos.le
-  have hsqrt : √(17 : ℝ) < 5 := (Real.sqrt_lt' (by norm_num : (0 : ℝ) < 5)).mpr (by norm_num)
-  calc
-    length A = 2 * A.r * A.a := rfl
-    _ ≤ 2 * A.r * (π / 2 * sin A.a) := mul_le_mul_of_nonneg_left haBound (by linarith only [A.pos])
-    _ = (π / 2) * (2 * A.r * sin A.a) := by ring
-    _ ≤ (π / 2) * √(17 : ℝ) := mul_le_mul_of_nonneg_left hchord hfactor
-    _ ≤ (π / 2) * 5 := mul_le_mul_of_nonneg_left hsqrt.le hfactor
-    _ < 8 := by linarith only [pi_lt_d2]
-
-lemma endpoints_atAngle (A : CircularArc) {σ : ℝ} (hσ : σ = 1 ∨ σ = -1) :
-    endpoints A σ = atAngle A (σ * A.a) := by
-  rcases hσ with rfl | rfl <;>
-    simp only [endpoints, atAngle, rotate, one_mul, neg_mul, cos_neg, sin_neg] <;>
-    exact Prod.ext (by ring) (by ring)
-
-lemma triangle_optimal_constraints {A : CircularArc} (hA : Longest thinTriangle A) :
-    A.a < π ∧ ¬corner (endpoints A 1) ∧ ¬corner (endpoints A (-1)) := by
-  obtain ⟨B, hB, hBlen⟩ := triangle_radius_witness
-  obtain ⟨C, hC, hClen⟩ := triangle_witness_above_eight
-  have hlong : 8 < length A := hClen.trans_le (hA.2 C hC)
-  have hne : A.a ≠ π := by
-    intro heq
-    linarith only [full_triangle_length hA.1 heq, hlong, pi_lt_four]
-  have hA' : Longest (region triangleHalfplanes) A := by
-    have hp : (region triangleHalfplanes : Point → Prop) = thinTriangle := by funext x; exact propext (region_triangle x)
-    rw [hp]
-    exact hA
-  have ha : A.a ≤ π / 2 := (longest_major_or_full triangleHalfplanes hA').resolve_right hne
-  have hcorner {σ : ℝ} (hσ : σ = 1 ∨ σ = -1) : ¬corner (endpoints A σ) := by
-    rw [endpoints_atAngle A hσ]
-    rintro (hl | hr | ht)
-    · have hp := baseVertex_upper hA.1 ha hσ (Or.inl (rfl : (1 : ℝ) = 1)) (by norm_num at hl ⊢; exact hl)
-      exact (not_lt_of_ge ((hA.2 B hB).trans hp)) hBlen
-    · have hp := baseVertex_upper hA.1 ha hσ (Or.inr (rfl : (-1 : ℝ) = -1)) (by norm_num at hr ⊢; exact hr)
-      exact (not_lt_of_ge ((hA.2 B hB).trans hp)) hBlen
-    · exact (not_lt_of_ge hlong.le) (apex_upper hA.1 ha hσ ht)
-  exact ⟨lt_of_le_of_ne A.angle.2 hne, hcorner (Or.inl rfl), hcorner (Or.inr rfl)⟩
-
-end
-end LongestArcProof
-
-namespace LongestArcProof
-
-open OMA.S_mo_460021 LongestArcCore Real Set
-
-noncomputable section
-
-def frame (o e : Point) (x y : ℝ) : Point :=
-  (o.1 + (axial e x y).1, o.2 + (axial e x y).2)
-
-def localX (o e q : Point) : ℝ := dot e (q.1 - o.1, q.2 - o.2)
-
-def localY (o e q : Point) : ℝ := dot (turn e) (q.1 - o.1, q.2 - o.2)
-
-lemma frame_inverse {o e q : Point} (hu : dot e e = 1) :
-    frame o e (localX o e q) (localY o e q) = q := by
-  have he : e.1 ^ 2 + e.2 ^ 2 = 1 := by simpa only [dot, pow_two] using hu
+lemma dot_coord {e : Point} (he : sq e = 1) (u : Point) :
+    dot e u • e + dot (perp e) u • perp e = u := by
+  have hh : ∀ t : ℝ, (sq e - 1) * t = 0 := by simp [he]
   apply Prod.ext
-  · simp only [frame, axial, localX, localY, dot, turn]
-    linear_combination (q.1 - o.1) * he
-  · simp only [frame, axial, localX, localY, dot, turn]
-    linear_combination (q.2 - o.2) * he
+  · have := hh u.1
+    simp only [dot, sq, perp, Prod.fst_add, Prod.smul_fst, smul_eq_mul] at this ⊢
+    linarith
+  · have := hh u.2
+    simp only [dot, sq, perp, Prod.snd_add, Prod.smul_snd, smul_eq_mul] at this ⊢
+    linarith
 
-lemma frame_affine {o e : Point} {a b x y u v : ℝ} (hab : a + b = 1) :
-    a • frame o e x y + b • frame o e u v = frame o e (a*x + b*u) (a*y + b*v) := by
-  apply Prod.ext <;> simp only [frame, axial, Prod.fst_add, Prod.snd_add, Prod.smul_fst,
-    Prod.smul_snd, smul_eq_mul]
-  · linear_combination o.1 * hab
-  · linear_combination o.2 * hab
+lemma sq_coord {e : Point} (he : sq e = 1) (u : Point) :
+    dot e u ^ 2 + dot (perp e) u ^ 2 = sq u := by
+  calc
+    _ = sq e * sq u := by unfold dot perp sq; ring
+    _ = _ := by rw [he, one_mul]
 
-lemma frame_of_diameter_ends {x y : Point} {D : ℝ} (hD : 0 < D) (hxy : sqDistance x y = D ^ 2) :
-    ∃ o e : Point, dot e e = 1 ∧ frame o e (-D/2) 0 = x ∧ frame o e (D/2) 0 = y := by
-  let o : Point := ((x.1 + y.1) / 2, (x.2 + y.2) / 2)
-  let e : Point := ((y.1 - x.1) / D, (y.2 - x.2) / D)
-  refine ⟨o, e, ?_, ?_, ?_⟩
-  · dsimp [o, e, dot]
-    unfold sqDistance at hxy
-    field_simp [hD.ne']
-    nlinarith only [hxy]
-  · apply Prod.ext <;> dsimp [frame, axial, o, e] <;> field_simp [hD.ne'] <;> ring
-  · apply Prod.ext <;> dsimp [frame, axial, o, e] <;> field_simp [hD.ne'] <;> ring
+lemma dot_ge_neg_one {e u : Point} (he : sq e = 1) (hu : sq u = 1) :
+    -1 ≤ dot e u := by
+  have h := sq_coord he u
+  rw [hu] at h
+  nlinarith [sq_nonneg (dot (perp e) u)]
 
-lemma exists_frame_apex {P : Point → Prop} (hconv : Convex ℝ {q | P q})
-    (hsolid : SolidBounded P) {o e : Point} (hu : dot e e = 1) {d : ℝ} (hd : 0 < d)
-    (hleft : P (frame o e (-d) 0)) (hright : P (frame o e d 0)) :
-    ∃ (sgn h : ℝ), (sgn = 1 ∨ sgn = -1) ∧ 0 < h ∧ P (frame o e 0 (sgn * h)) := by
-  obtain ⟨z, r, hr, hz⟩ := hsolid.1
-  have hzP : P z := hz z (by simpa using sq_pos_of_pos hr)
-  obtain ⟨q, hqP, hqY⟩ : ∃ q, P q ∧ localY o e q ≠ 0 := by
-    by_cases h : localY o e z = 0
-    · let q : Point := (z.1 - (r / 2) * e.2, z.2 + (r / 2) * e.1)
-      have he : e.1 ^ 2 + e.2 ^ 2 = 1 := by simpa only [dot, pow_two] using hu
-      have hd : (q.1-z.1)^2 + (q.2-z.2)^2 = (r/2)^2 := by
-        dsimp [q]
-        linear_combination (r / 2) ^ 2 * he
-      have hy : localY o e q = localY o e z + r / 2 := by
-        dsimp [q, localY, dot, turn]
-        linear_combination (r / 2) * he
-      refine ⟨q, hz q ?_, ?_⟩
-      · rw [hd]
-        nlinarith only [sq_pos_of_pos hr]
-      · rw [hy, h]
-        linarith only [hr]
-    · exact ⟨z, hzP, h⟩
-  let x := localX o e q
-  let y := localY o e q
-  have hy : y ≠ 0 := hqY
-  have hq : P (frame o e x y) := by simpa only [x, y, frame_inverse hu] using hqP
-  let opposite := if 0 ≤ x then -d else d
-  have hopposite : P (frame o e opposite 0) := by
-    dsimp [opposite]
-    split <;> assumption
-  let a := d / (d + |x|)
-  let b := |x| / (d + |x|)
-  have hden : 0 < d + |x| := add_pos_of_pos_of_nonneg hd (abs_nonneg x)
-  have ha : 0 < a := div_pos hd hden
-  have hb : 0 ≤ b := div_nonneg (abs_nonneg x) hden.le
-  have hab : a + b = 1 := by dsimp [a, b]; field_simp [hden.ne']
-  have hcancel : a * x + b * opposite = 0 := by
-    by_cases hx : 0 ≤ x
-    · dsimp [a, b, opposite]
-      rw [if_pos hx, abs_of_nonneg hx]
-      field_simp [show d + x ≠ 0 by linarith only [hd, hx]]
-      ring
-    · have hnx := le_of_not_ge hx
-      dsimp [a, b, opposite]
-      rw [if_neg hx, abs_of_nonpos hnx]
-      field_simp [show d + -x ≠ 0 by linarith only [hd, hnx]]
-      ring
-  have h := hconv hq hopposite ha.le hb hab
-  rw [frame_affine hab, hcancel, mul_zero, add_zero] at h
-  change P (frame o e 0 (a * y)) at h
-  by_cases hy₀ : 0 < y
-  · exact ⟨1, a*y, Or.inl rfl, mul_pos ha hy₀, by simpa only [one_mul] using h⟩
-  · have hy' : 0 < -y := neg_pos.mpr (lt_of_le_of_ne (le_of_not_gt hy₀) hy)
-    exact ⟨-1, a * -y, Or.inr rfl, mul_pos ha hy', by
-      simpa only [mul_neg, neg_mul, neg_neg, one_mul] using h⟩
+lemma angle_cap {P : Point → Prop} {c e : Point} {r a : ℝ}
+    (he : sq e = 1) (ha : 0 ≤ a) (hap : a ≤ π) :
+    capFits P c e r (cos a) ↔ ∀ b : ℝ, |b| ≤ a → P (atAngle c e r b) := by
+  constructor
+  · intro h b hb
+    apply h (rot e b) (sq_rot he b)
+    change cos a ≤ dot e (rot e b)
+    rw [dot_rot he, ← cos_abs b]
+    exact cos_le_cos_of_nonneg_of_le_pi (abs_nonneg _) hap hb
+  · intro h u hu hd
+    change cos a ≤ dot e u at hd
+    let x := dot e u
+    let y := dot (perp e) u
+    have hxy : x ^ 2 + y ^ 2 = 1 := (sq_coord he u).trans hu
+    have hx : -1 ≤ x ∧ x ≤ 1 := by constructor <;> nlinarith [sq_nonneg y]
+    let b := arccos x
+    have hb0 : 0 ≤ b := arccos_nonneg _
+    have hbπ : b ≤ π := arccos_le_pi _
+    have hbc : cos b = x := cos_arccos hx.1 hx.2
+    have hba : b ≤ a := by
+      by_contra! hlt
+      have hh := strictAntiOn_cos ⟨ha,hap⟩ ⟨hb0,hbπ⟩ hlt
+      rw [hbc] at hh
+      exact (not_lt_of_ge hd) hh
+    have hbs : sin b = |y| := by
+      rw [sin_arccos, show 1 - x ^ 2 = y ^ 2 by linarith, sqrt_sq_eq_abs]
+    have hcoord : x • e + y • perp e = u := dot_coord he u
+    change P (c + r • u)
+    by_cases hy : 0 ≤ y
+    · have hrot : rot e b = u := by simpa [rot, hbc, hbs, abs_of_nonneg hy] using hcoord
+      simpa only [atAngle, hrot] using h b (by simpa [abs_of_nonneg hb0] using hba)
+    · have hrot : rot e (-b) = u := by
+        simpa [rot, cos_neg, sin_neg, hbc, hbs, abs_of_neg (lt_of_not_ge hy)] using hcoord
+      simpa only [atAngle, hrot] using h (-b) (by simpa [abs_of_nonneg hb0] using hba)
 
-lemma frame_tent_mem {P : Point → Prop} (hconv : Convex ℝ {q | P q})
-    {o e : Point} {d h s x y : ℝ} (hd : 0 < d) (hh : 0 < h)
-    (hleft : P (frame o e (-d) 0)) (hright : P (frame o e d 0))
-    (hapex : P (frame o e 0 (s*h))) (hy : 0 ≤ y)
-    (hxy : y/h + |x|/d ≤ 1) : P (frame o e x (s*y)) := by
-  let K := {q | P q}
-  let t := y/h
-  let v := x/d
-  have ht : 0 ≤ t := div_nonneg hy hh.le
-  have hlim : t + |v| ≤ 1 := by simpa only [v, abs_div, abs_of_pos hd] using hxy
-  let a := (1-t-v)/2
-  let b := (1-t+v)/2
-  have hv := abs_le.mp (show |v| ≤ 1-t by linarith only [hlim])
-  have ha : 0 ≤ a := by dsimp [a]; linarith only [hv.2]
-  have hb : 0 ≤ b := by dsimp [b]; linarith only [hv.1]
-  have hab : a + b + t = 1 := by dsimp [a, b]; ring
-  by_cases hab₀ : a + b = 0
-  · have ht1 : t = 1 := by linarith only [hab₀, hab]
-    have hx : x = 0 := by
-      have hv₀ : v = 0 := by linarith only [hv.1, hv.2, ht1]
-      exact (div_eq_zero_iff.mp hv₀).resolve_right hd.ne'
-    have hyh : y = h := (div_eq_one_iff_eq hh.ne').mp ht1
-    rwa [hx, hyh]
-  · have habp : 0 < a + b := lt_of_le_of_ne (add_nonneg ha hb) (Ne.symm hab₀)
-    let a' := a/(a+b)
-    let b' := b/(a+b)
-    have hs : a' + b' = 1 := by dsimp [a', b']; field_simp [hab₀]
-    have hbase := hconv hleft hright (div_nonneg ha habp.le : 0 ≤ a') (div_nonneg hb habp.le : 0 ≤ b') hs
-    rw [frame_affine hs, mul_zero, mul_zero, add_zero] at hbase
-    have hhull := hconv hbase hapex habp.le ht hab
-    rw [frame_affine hab, mul_zero, add_zero, mul_zero, zero_add] at hhull
-    have hx : (a+b) * (a' * -d + b' * d) = x := by
-      dsimp [a', b']
-      field_simp [hab₀]
-      have hvx : v * d = x := by dsimp [v]; field_simp [hd.ne']
-      have heq : a * -d + b * d = v*d := by dsimp [a, b]; ring
-      nlinarith only [heq, hvx]
-    have hy' : t * (s*h) = s*y := by dsimp [t]; field_simp [hh.ne']
-    rwa [hx, hy'] at hhull
+lemma at_fits {P : Point → Prop} {A : CircularArc} (h : Fits P A) {b : ℝ}
+    (hb : |b| ≤ A.a) : P (atAngle A.center A.middle A.r b) :=
+  (angle_cap A.unit A.angle.1.le A.angle.2).mp h b hb
 
-lemma shallow_arc_beats_chord {P : Point → Prop} (hconv : Convex ℝ {q | P q})
-    {o e : Point} (hu : dot e e = 1) {d h s : ℝ} (hd : 0 < d) (hh : 0 < h)
-    (hs : s = 1 ∨ s = -1) (hleft : P (frame o e (-d) 0)) (hright : P (frame o e d 0))
-    (hapex : P (frame o e 0 (s*h))) :
-    ∃ A : CircularArc, Fits P A ∧ A.r * sin A.a = d := by
-  obtain ⟨e₁, e₂⟩ := e
-  obtain ⟨o₁, o₂⟩ := o
-  let e : Point := (e₁, e₂)
-  let o : Point := (o₁, o₂)
-  change dot e e = 1 at hu
-  let C := d ^ 2/h
-  have hC : 0 < C := div_pos (sq_pos_of_pos hd) hh
-  have hScale : C*h = d^2 := by dsimp [C]; field_simp [hh.ne']
-  let r := √(C^2+d^2)
-  have hr₂ : r^2 = C^2+d^2 := Real.sq_sqrt (by positivity)
-  have hr₀ : 0 < r := Real.sqrt_pos.2 (by positivity)
-  have hrC : C < r := by
-    have h : C ^ 2 < r ^ 2 := by nlinarith only [hr₂, sq_pos_of_pos hd]
-    simpa only [abs_of_pos hC, abs_of_pos hr₀] using sq_lt_sq.mp h
-  have hq₀ : 0 < C/r := div_pos hC hr₀
-  have hq₁ : C/r < 1 := (div_lt_one hr₀).mpr hrC
-  let a := arccos (C/r)
-  have ha₀ : 0 < a := arccos_pos.mpr hq₁
-  have haπ : a ≤ π := arccos_le_pi _
-  have hac : cos a = C/r := cos_arccos (by linarith only [hq₀]) hq₁.le
-  have hs2 : s^2 = 1 := by rcases hs with rfl | rfl <;> norm_num
-  let m : Point := (-s*e₂, s*e₁)
-  have hunit : m.1^2 + m.2^2 = 1 := by
-    have he : e₁ ^ 2 + e₂ ^ 2 = 1 := by simpa only [dot, e, pow_two] using hu
-    calc
-      _ = s^2 * (e₁^2 + e₂^2) := by dsimp [m]; ring
-      _ = _ := by rw [he, hs2, mul_one]
-  let A : CircularArc := ⟨frame o e 0 (-s*C), m, hunit, r, hr₀, a, ha₀, haπ⟩
-  refine ⟨A, ?_, ?_⟩
-  · intro u huv hcap
-    let x := r * dot e u
-    let y := r * dot m u - C
-    change cos a ≤ dot m u at hcap
-    rw [hac, div_le_iff₀ hr₀] at hcap
-    have hy : 0 ≤ y := by dsimp [y]; nlinarith only [hcap]
-    have hmu : dot m u = s * dot (turn e) u := by simp only [m, e, dot, turn]; ring
-    have hlen : dot e u ^ 2 + dot m u ^ 2 = 1 := by
-      have hu' : dot u u = 1 := by simpa only [dot, pow_two] using huv
-      rw [hmu, mul_pow, hs2, one_mul, dot_basis_sq, hu, hu', mul_one]
-    have hcircle : x^2+(C+y)^2=C^2+d^2 := by
+lemma sq_sub_atAngle (c e : Point) (r b : ℝ) :
+    sq (atAngle c e r b - atAngle c e r (-b)) = (2*r*sin b)^2 * sq e := by
+  simp only [sq, atAngle, rot, perp, cos_neg, sin_neg, Prod.fst_sub, Prod.snd_sub,
+    Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul]
+  ring
+
+lemma region_closed {n : ℕ} (p : Fin n → Halfplane) :
+    IsClosed {z | region p z} := by
+  have h : {z | region p z} = ⋂ i : Fin n,
+      {z : Point | (p i).1 * z.1 + (p i).2.1 * z.2 ≤ (p i).2.2} := by
+    ext z
+    simp [region]
+  rw [h]
+  exact isClosed_iInter fun i => isClosed_le (by fun_prop) continuous_const
+
+lemma region_convex {n : ℕ} (p : Fin n → Halfplane) :
+    Convex ℝ {z | region p z} := by
+  intro u hu v hv s t hs ht hst i
+  have h₁ := mul_le_mul_of_nonneg_left (hu i) hs
+  have h₂ := mul_le_mul_of_nonneg_left (hv i) ht
+  change (p i).1 * (s*u.1+t*v.1) + (p i).2.1 * (s*u.2+t*v.2) ≤ (p i).2.2
+  nlinarith [congrArg (fun x : ℝ => x * (p i).2.2) hst]
+
+lemma coord_bound {u : Point} {R : ℝ} (h : sq u ≤ R ^ 2) :
+    |u.1| ≤ |R| ∧ |u.2| ≤ |R| := by
+  unfold sq at h
+  constructor
+  · apply (sq_le_sq₀ (abs_nonneg _) (abs_nonneg _)).mp
+    rw [sq_abs, sq_abs]
+    linarith [sq_nonneg u.2]
+  · apply (sq_le_sq₀ (abs_nonneg _) (abs_nonneg _)).mp
+    rw [sq_abs, sq_abs]
+    linarith [sq_nonneg u.1]
+
+lemma compact_region {P : Point → Prop} (hc : IsClosed {z | P z})
+    (R : ℝ) (hR : ∀ z, P z → sq z ≤ R ^ 2) : IsCompact {z | P z} := by
+  let box : Set Point := Icc (-|R|) |R| ×ˢ Icc (-|R|) |R|
+  have hbox : IsCompact box := isCompact_Icc.prod isCompact_Icc
+  have hi : box ∩ {z | P z} = {z | P z} := by
+    apply inter_eq_right.mpr
+    intro z hz
+    obtain ⟨h₁,h₂⟩ := coord_bound (hR z hz)
+    exact ⟨abs_le.mp h₁, abs_le.mp h₂⟩
+  rw [← hi]
+  exact hbox.inter_right hc
+
+lemma diameter_pair {P : Point → Prop} (hc : IsCompact {z | P z})
+    {o : Point} {ρ : ℝ} (hρ : 0 < ρ) (ho : ∀ z, sq (z-o) < ρ^2 → P z) :
+    ∃ p q : Point, P p ∧ P q ∧ 0 < sq (q-p) ∧
+      ∀ u v : Point, P u → P v → sq (v-u) ≤ sq (q-p) := by
+  have hp : P o := ho _ (by simpa [sq] using sq_pos_of_pos hρ)
+  have ht : P (o+(ρ/2,0)) := ho _ (by
+    simp only [sq, Prod.fst_add, Prod.snd_add, Prod.fst_sub, Prod.snd_sub]
+    nlinarith [sq_pos_of_pos hρ])
+  obtain ⟨z,hz,hm⟩ := (hc.prod hc).exists_isMaxOn ⟨(o,o),hp,hp⟩
+    (f := fun z : Point × Point => sq (z.2-z.1)) (by
+      apply Continuous.continuousOn
+      unfold sq
+      fun_prop)
+  refine ⟨z.1,z.2,hz.1,hz.2,?_,fun u v hu hv => hm (a := (u,v)) ⟨hu,hv⟩⟩
+  have hh := hm (a := (o,o+(ρ/2,0))) ⟨hp,ht⟩
+  change sq (o+(ρ/2,0)-o) ≤ sq (z.2-z.1) at hh
+  simp only [sq, Prod.fst_add, Prod.snd_add, Prod.fst_sub, Prod.snd_sub] at hh
+  unfold sq
+  simp only [Prod.fst_sub,Prod.snd_sub]
+  nlinarith [sq_pos_of_pos hρ]
+
+lemma sagitta (a x y : ℝ) (ha : 0 < a) (hap : a < π / 2)
+    (hu : x ^ 2 + y ^ 2 = 1) (hy : cos a ≤ y) :
+    |x| ≤ sin a ∧ 0 ≤ y - cos a ∧
+      (y - cos a) * cos a ≤ (sin a - |x|) * sin a := by
+  have hc : 0 < cos a := cos_pos_of_mem_Ioo ⟨by linarith [pi_pos], hap⟩
+  have hs : 0 ≤ sin a := (sin_pos_of_pos_of_lt_pi ha (by linarith [pi_pos])).le
+  have hxs : |x| ^ 2 ≤ sin a ^ 2 := by
+    rw [sq_abs]
+    nlinarith [sin_sq_add_cos_sq a, mul_nonneg (sub_nonneg.mpr hy) (add_nonneg hc.le (hc.le.trans hy))]
+  have hx : |x| ≤ sin a := (sq_le_sq₀ (abs_nonneg x) hs).mp hxs
+  refine ⟨hx, sub_nonneg.mpr hy, ?_⟩
+  have he : (y - cos a) * (y + cos a) = (sin a - |x|) * (sin a + |x|) := by
+    nlinarith [sin_sq_add_cos_sq a, sq_abs x]
+  nlinarith [mul_nonneg (sub_nonneg.mpr hy) (sub_nonneg.mpr hy),
+    mul_nonneg (sub_nonneg.mpr hx) (sub_nonneg.mpr hx)]
+
+lemma triangle_combo {P : Point → Prop} (hP : Convex ℝ {z | P z}) {p q w : Point}
+    (hp : P p) (hq : P q) (hw : P w) {s t v : ℝ}
+    (hs : 0 ≤ s) (ht : 0 ≤ t) (hv : 0 ≤ v) (hst : s+t+v = 1) :
+    P (s • p + t • q + v • w) := by
+  by_cases hh : s+t = 0
+  · have h₁ : s = 0 := by linarith
+    have h₂ : t = 0 := by linarith
+    have h₃ : v = 1 := by linarith
+    simpa [h₁,h₂,h₃] using hw
+  · have hpq : 0 < s+t := lt_of_le_of_ne (by linarith) (Ne.symm hh)
+    have hmem := hP (x := p) hp (y := q) hq
+      (div_nonneg hs hpq.le) (div_nonneg ht hpq.le)
+      (show s/(s+t)+t/(s+t) = 1 by rw [← add_div, div_self hh])
+    have hmem' := hP hmem hw hpq.le hv hst
+    have he (x : ℝ) : (s+t)*(x/(s+t)) = x := by field_simp
+    change P _ at hmem'
+    simpa only [smul_add, smul_smul, smul_eq_mul, he] using hmem'
+
+-- A sufficiently shallow arc through the base endpoints stays inside the triangle.
+lemma bend_core {P : Point → Prop} (hP : Convex ℝ {z | P z}) {m e : Point}
+    (he : sq e = 1) {d X Y : ℝ} (hd : 0 < d) (hY : 0 < Y)
+    (hp : P (m - d • perp e)) (hq : P (m + d • perp e))
+    (hw : P (m + X • perp e + Y • e)) :
+    ∃ A : CircularArc, Fits P A ∧ A.a < π/2 ∧ 2*A.r*sin A.a = 2*d := by
+  let k := Y / (d + |X|)
+  have hk : 0 < k := div_pos hY (by positivity)
+  let a := arctan k
+  have ha : 0 < a := arctan_pos.mpr hk
+  have hap : a < π/2 := arctan_lt_pi_div_two _
+  have hs : 0 < sin a := sin_pos_of_pos_of_lt_pi ha (by linarith [pi_pos])
+  have hc : 0 < cos a := cos_pos_of_mem_Ioo ⟨by linarith [pi_pos],hap⟩
+  have hsc : sin a = k * cos a := by simp [a, sin_arctan, cos_arctan, div_eq_mul_inv]
+  let r := d / sin a
+  have hr : 0 < r := div_pos hd hs
+  have hrs : r * sin a = d := div_mul_cancel₀ _ hs.ne'
+  let A : CircularArc := ⟨m - (r*cos a) • e,e,he,r,hr,a,ha,by linarith [pi_pos]⟩
+  refine ⟨A,?_,hap,?_⟩
+  · intro u hu hb
+    change cos a ≤ dot e u at hb
+    let x := dot (perp e) u
+    let y := dot e u
+    have hxy : x^2+y^2 = 1 := by rw [add_comm]; exact (sq_coord he u).trans hu
+    obtain ⟨hx, hy, hxy'⟩ := sagitta a x y ha hap hxy hb
+    have hsmall : r*(y-cos a) ≤ r*(sin a-|x|)*k := by
+      apply le_of_mul_le_mul_right _ hc
       calc
-        _ = r^2*(dot e u^2 + dot m u^2) := by dsimp [x, y]; ring
-        _ = _ := by rw [hlen, mul_one, hr₂]
-    have hxy := (shallow_cap_under_tent hd hh hC hScale hy hcircle).2
-    have h := frame_tent_mem hconv hd hh hleft hright hapex hy hxy
-    have hpoint : (A.center.1 + r*u.1, A.center.2 + r*u.2) = frame o e x (s*y) := by
-      have he : e₁^2 + e₂^2 = 1 := by simpa only [dot, e, pow_two] using hu
-      apply Prod.ext
-      · simp only [A, frame, axial, m, o, e, x, y, dot]
-        linear_combination (-r*u.1) * he + (r*e₂*(u.2*e₁-u.1*e₂)) * hs2
-      · simp only [A, frame, axial, m, o, e, x, y, dot]
-        linear_combination (-r*u.2) * he + (-r*e₁*(u.2*e₁-u.1*e₂)) * hs2
-    rwa [hpoint]
-  · change r * sin a = d
-    have hsin := sin_sq_add_cos_sq a
-    rw [hac] at hsin
-    have h₁ : r^2 * (C/r)^2 = C^2 := by field_simp [hr₀.ne']
-    have h₂ : (r*sin a)^2 = d^2 := by
-      nlinarith only [hr₂, h₁, congrArg (fun x : ℝ => r^2*x) hsin]
-    have hp : 0 ≤ r * sin a := mul_nonneg hr₀.le (sin_nonneg_of_nonneg_of_le_pi ha₀.le haπ)
-    simpa only [abs_of_nonneg hp, abs_of_pos hd] using (sq_eq_sq_iff_abs_eq_abs _ _).mp h₂
+        _ = r*((y-cos a)*cos a) := by ring
+        _ ≤ r*((sin a-|x|)*sin a) := mul_le_mul_of_nonneg_left hxy' hr.le
+        _ = _ := by rw [hsc]; ring
+    let v := r*(y-cos a)/Y
+    have hv : 0 ≤ v := div_nonneg (mul_nonneg hr.le hy) hY.le
+    have hvY : v*Y = r*(y-cos a) := div_mul_cancel₀ _ hY.ne'
+    have hvD : v*(d+|X|) ≤ d-r*|x| := by
+      apply le_of_mul_le_mul_right _ hY
+      have hh : k*(d+|X|) = Y := div_mul_cancel₀ _ (by positivity)
+      calc
+        _ = r*(y-cos a)*(d+|X|) := by rw [mul_right_comm, hvY]
+        _ ≤ (r*(sin a-|x|)*k)*(d+|X|) :=
+          mul_le_mul_of_nonneg_right hsmall (by positivity)
+        _ = (d-r*|x|)*Y := by rw [mul_assoc, hh, mul_sub, hrs]
+    let j := (r*x-v*X)/d
+    have hj : j*d = r*x-v*X := div_mul_cancel₀ _ hd.ne'
+    have hjabs : |j| ≤ 1-v := by
+      rw [abs_le]
+      constructor <;> apply le_of_mul_le_mul_right _ hd <;>
+        nlinarith [le_abs_self x, neg_abs_le x, le_abs_self X, neg_abs_le X,
+          mul_le_mul_of_nonneg_left (le_abs_self x) hr.le,
+          mul_le_mul_of_nonneg_left (neg_abs_le x) hr.le,
+          mul_le_mul_of_nonneg_left (le_abs_self X) hv,
+          mul_le_mul_of_nonneg_left (neg_abs_le X) hv]
+    let s := (1-v-j)/2
+    let t := (1-v+j)/2
+    have hs' : 0 ≤ s := by have := (abs_le.mp hjabs).2; dsimp [s]; linarith
+    have ht' : 0 ≤ t := by have := (abs_le.mp hjabs).1; dsimp [t]; linarith
+    have hcomb := triangle_combo hP hp hq hw hs' ht' hv (by dsimp [s,t]; ring)
+    change P (m - (r*cos a) • e + r • u)
+    have hu' : y • e + x • perp e = u := dot_coord he u
+    rw [← hu']
+    refine Eq.mpr (congrArg P ?_) hcomb
+    apply Prod.ext
+    · have hh₁ := congrArg (fun z : ℝ => z*e.1) hvY
+      have hh₂ := congrArg (fun z : ℝ => z*(perp e).1) hj
+      simp only [Prod.fst_add, Prod.fst_sub, Prod.smul_fst, smul_eq_mul]
+      dsimp [s,t]
+      linarith
+    · have hh₁ := congrArg (fun z : ℝ => z*e.2) hvY
+      have hh₂ := congrArg (fun z : ℝ => z*(perp e).2) hj
+      simp only [Prod.snd_add, Prod.snd_sub, Prod.smul_snd, smul_eq_mul]
+      dsimp [s,t]
+      linarith
+  · change 2*r*sin a = 2*d
+    linarith
 
-lemma region_arc_above_diameter {n : ℕ} (p : Fin n → Halfplane) (hP : SolidBounded (region p)) :
-    ∃ (D : ℝ), 0 < D ∧ (∀ a b, region p a → region p b → sqDistance a b ≤ D ^ 2) ∧
-      ∃ A : CircularArc, Fits (region p) A ∧ 2 * A.r * sin A.a = D := by
-  obtain ⟨x, y, D, hx, hy, hD, hxy, hdiam⟩ := diameter_region p hP
-  obtain ⟨o, e, hu, hl, hr⟩ := frame_of_diameter_ends hD hxy
-  let d := D / 2
-  have hd : 0 < d := by dsimp [d]; positivity
-  have hleft : region p (frame o e (-d) 0) := by
-    rw [show -d = -D/2 by dsimp [d]; ring, hl]
-    exact hx
-  have hright : region p (frame o e d 0) := hr ▸ hy
-  have hconv := area_convex_region p
-  obtain ⟨s, h, hs, hh, hapex⟩ := exists_frame_apex hconv hP hu hd hleft hright
-  obtain ⟨A, hA, hlen⟩ := shallow_arc_beats_chord hconv hu hd hh hs hleft hright hapex
-  exact ⟨D, hD, hdiam, A, hA, by dsimp [d] at hlen; linarith only [hlen]⟩
+lemma diameter_bend {P : Point → Prop} (hP : Convex ℝ {z | P z})
+    {o : Point} {ρ : ℝ} (hρ : 0 < ρ) (ho : ∀ z, sq (z-o) < ρ^2 → P z)
+    {p q : Point} (hp : P p) (hq : P q) (hpq : 0 < sq (q-p)) :
+    ∃ A : CircularArc, Fits P A ∧ A.a < π/2 ∧ 2*A.r*sin A.a = sqrt (sq (q-p)) := by
+  let D := sqrt (sq (q-p))
+  have hD : 0 < D := sqrt_pos.2 hpq
+  have hD2 : D^2 = sq (q-p) := sq_sqrt hpq.le
+  let d := D/2
+  have hd : 0 < d := by positivity
+  let e : Point := ((q.2-p.2)/D, -(q.1-p.1)/D)
+  have he : sq e = 1 := by
+    dsimp [sq,e]
+    field_simp
+    simpa [sq, Prod.fst_sub, Prod.snd_sub, add_comm] using hD2.symm
+  let m : Point := (1/2 : ℝ) • (p+q)
+  have hem : m-d • perp e = p := by
+    apply Prod.ext <;> dsimp [m,d,e,perp] <;> field_simp <;> ring
+  have hep : m+d • perp e = q := by
+    apply Prod.ext <;> dsimp [m,d,e,perp] <;> field_simp <;> ring
+  have hnormal (t : ℝ) : dot e (t • e) = t := by
+    calc
+      _ = t * sq e := by simp only [dot, sq, Prod.smul_fst, Prod.smul_snd, smul_eq_mul]; ring
+      _ = _ := by rw [he,mul_one]
+  obtain ⟨w, hw, hwm⟩ : ∃ w, P w ∧ dot e (w-m) ≠ 0 := by
+    by_cases h : dot e (o-m) = 0
+    · let w := o + (ρ/2) • e
+      have hw₁ : sq (w-o) = (ρ/2)^2 * sq e := by
+        simp only [w,sq,Prod.fst_sub,Prod.snd_sub,Prod.fst_add,Prod.snd_add,
+          Prod.smul_fst,Prod.smul_snd,smul_eq_mul]
+        ring
+      have hw₂ : dot e (w-m) = dot e (o-m) + dot e ((ρ/2) • e) := by
+        simp only [w,dot,Prod.fst_sub,Prod.snd_sub,Prod.fst_add,Prod.snd_add]
+        ring
+      rw [he,mul_one] at hw₁
+      rw [h,hnormal,zero_add] at hw₂
+      refine ⟨w, ho _ ?_, by rw [hw₂]; positivity⟩
+      rw [hw₁]
+      nlinarith [sq_pos_of_pos hρ]
+    · exact ⟨o, ho _ (by simpa [sq] using sq_pos_of_pos hρ), h⟩
+  have hmake (v : Point) (hv : sq v = 1) (hm₁ : P (m - d • perp v))
+      (hm₂ : P (m + d • perp v)) (hpos : 0 < dot v (w-m)) :
+      ∃ A : CircularArc, Fits P A ∧ A.a < π/2 ∧ 2*A.r*sin A.a = D := by
+    have hh := dot_coord hv (w-m)
+    have hww : m + dot (perp v) (w-m) • perp v + dot v (w-m) • v = w := by
+      rw [add_assoc, add_comm (_ • perp v), hh, add_sub_cancel]
+    obtain ⟨A,hA,hAa,hAr⟩ := bend_core hP hv hd hpos hm₁ hm₂ (hww ▸ hw)
+    exact ⟨A,hA,hAa,hAr.trans (by dsimp [d]; ring)⟩
+  rcases hwm.lt_or_gt with h | h
+  · have hh : perp (-e) = -perp e := by apply Prod.ext <;> simp [perp]
+    apply hmake (-e)
+    · simpa [sq] using he
+    · rw [hh, smul_neg, sub_neg_eq_add, hep]; exact hq
+    · rw [hh, smul_neg, ← sub_eq_add_neg, hem]; exact hp
+    · have hh : dot (-e) (w-m) = -dot e (w-m) := by
+        simp only [dot,Prod.fst_neg,Prod.snd_neg]
+        ring
+      rw [hh]
+      exact neg_pos.mpr h
+  · exact hmake e he (hem ▸ hp) (hep ▸ hq) h
 
-lemma region_has_longest {n : ℕ} (p : Fin n → Halfplane) (hP : SolidBounded (region p)) :
-    ∃ A, Longest (region p) A := by
-  obtain ⟨D, hD, hdiam, W, hW, hchord⟩ := region_arc_above_diameter p hP
-  have hlonger : D < 2 * W.r * W.a := by
-    rw [← hchord]
-    exact mul_lt_mul_of_pos_left (sin_lt W.angle.1) (by linarith only [W.pos])
-  exact exists_max_arc p hD hdiam hP.2 (fun r a => 2*r*a) (by fun_prop)
-    (fun _ => le_rfl) ⟨W, hW, hlonger⟩
+lemma sin_scale {a t : ℝ} (ha : 0 < a) (hap : a ≤ π) (ht : 0 < t) (ht₁ : t < 1) :
+    t * sin a < sin (t*a) := by
+  have h := strictConcaveOn_sin_Icc.2
+    (show (0:ℝ) ∈ Icc 0 π from ⟨le_rfl,pi_pos.le⟩)
+    (show a ∈ Icc 0 π from ⟨ha.le,hap⟩) ha.ne'.symm
+    (show 0 < 1-t from sub_pos.mpr ht₁) ht (by ring)
+  simpa [smul_eq_mul] using h
 
-lemma region_has_chord_max {n : ℕ} (p : Fin n → Halfplane) (hP : SolidBounded (region p))
-    {m : ℕ} (hm : 2 ≤ m) :
-    ∃ B : ChordData, admissible (region p) m B ∧
-      (∀ C : ChordData, admissible (region p) m C → score m C ≤ score m B) ∧
-      ∃ A : CircularArc, Fits (region p) A ∧ A.center = B.center ∧
+lemma chord_bound {P : Point → Prop} {D : ℝ} (hD : 0 ≤ D)
+    (hdiam : ∀ u v, P u → P v → sq (v-u) ≤ D ^ 2)
+    {A : CircularArc} (hA : Fits P A) {b : ℝ} (hb : 0 ≤ b) (hba : b ≤ A.a) :
+    2*A.r*sin b ≤ D := by
+  have h₁ := at_fits hA (b := b) (by simpa [abs_of_nonneg hb] using hba)
+  have h₂ := at_fits hA (b := -b) (by simpa [abs_of_nonneg hb] using hba)
+  have hh := hdiam _ _ h₂ h₁
+  rw [sq_sub_atAngle, (show sq A.middle = 1 from A.unit), mul_one] at hh
+  exact (sq_le_sq₀ (by
+    exact mul_nonneg (mul_nonneg (by norm_num) A.pos.le)
+      (sin_nonneg_of_nonneg_of_le_pi hb (hba.trans A.angle.2))) hD).1 hh
+
+-- A fixed positive angle supplies a test chord. If the radius is large, the test
+-- forces the arc angle to be small, and the length approaches the chord bound.
+lemma upper_radius {P : Point → Prop} {D L : ℝ} (hD : 0 < D) (hL : D < L)
+    (hdiam : ∀ u v, P u → P v → sq (v-u) ≤ D ^ 2) :
+    ∃ T : ℝ, 0 < T ∧ ∀ A : CircularArc, Fits P A → L ≤ length A → A.r ≤ T := by
+  have hL₀ : 0 < L := hD.trans hL
+  let δ := (L-D)/(2*L)
+  have hδ : 0 < δ := by dsimp [δ]; positivity
+  have hδ₁ : δ < 1/2 := by dsimp [δ]; apply (div_lt_iff₀ (by positivity)).2; linarith
+  have hδπ : δ < π := by linarith [pi_gt_three]
+  have hsin : 0 < sin δ := sin_pos_of_pos_of_lt_pi hδ hδπ
+  let T := D / (2*sin δ)
+  refine ⟨T,by positivity,?_⟩
+  intro A hA hlen
+  by_contra! hT
+  have haδ : A.a < δ := by
+    by_contra! hh
+    have hch := chord_bound hD.le hdiam hA hδ.le hh
+    have hh' : D < A.r * (2*sin δ) := (div_lt_iff₀ (by positivity)).1 hT
+    linarith
+  have ha := A.angle.1
+  have hr := A.pos
+  have hsinA := sin_gt_sub_cube ha
+  have hch := chord_bound hD.le hdiam hA ha.le le_rfl
+  have haa : A.a ^ 2 / 6 ≤ δ := by
+    nlinarith [mul_nonneg ha.le (show 0 ≤ 1 - A.a by linarith)]
+  have h₁ : (1-δ)*length A ≤ 2*A.r*(A.a-A.a^3/6) := by
+    have h := mul_nonneg (sub_nonneg.mpr haa) (show 0 ≤ 2*A.r*A.a from by positivity)
+    unfold length
+    nlinarith
+  have h₂ := mul_lt_mul_of_pos_left hsinA (show 0 < 2*A.r by positivity)
+  have h₃ : (1-δ)*L ≤ (1-δ)*length A := mul_le_mul_of_nonneg_left hlen (by linarith)
+  have hδL : δ*(2*L) = L-D := div_mul_cancel₀ _ (by positivity)
+  linarith
+
+abbrev ArcParam := Point × Point × ℝ × ℝ
+
+-- A relative angle parameter makes feasibility closed even when the angle is zero.
+def paramFits (P : Point → Prop) (z : ArcParam) : Prop :=
+  sq z.2.1 = 1 ∧ ∀ t : ℝ, |t| ≤ 1 →
+    P (atAngle z.1 z.2.1 z.2.2.1 (t*z.2.2.2))
+
+lemma param_closed {P : Point → Prop} (hP : IsClosed {z | P z}) :
+    IsClosed {z : ArcParam | paramFits P z} := by
+  have hh : {z : ArcParam | paramFits P z} =
+    {z : ArcParam | sq z.2.1 = 1} ∩
+      ⋂ (t : {t : ℝ // |t| ≤ 1}),
+        {z : ArcParam | P (atAngle z.1 z.2.1 z.2.2.1 (t.1*z.2.2.2))} := by
+    ext z
+    simp only [mem_ofPred_eq, mem_inter_iff, mem_iInter, Subtype.forall, paramFits]
+  rw [hh]
+  apply IsClosed.inter
+  · apply isClosed_eq _ continuous_const
+    unfold sq
+    fun_prop
+  · apply isClosed_iInter
+    intro t
+    change IsClosed ((fun z : ArcParam => atAngle z.1 z.2.1 z.2.2.1 (t.1*z.2.2.2)) ⁻¹' {z | P z})
+    apply hP.preimage
+    unfold atAngle rot perp
+    fun_prop
+
+lemma param_cap {P : Point → Prop} {A : CircularArc} :
+    paramFits P (A.center,A.middle,A.r,A.a) ↔ Fits P A := by
+  change _ ↔ capFits P _ _ _ _
+  rw [angle_cap A.unit A.angle.1.le A.angle.2]
+  constructor
+  · rintro ⟨_,h⟩ b hb
+    have h' : |b/A.a| ≤ 1 := by rw [abs_div, abs_of_pos A.angle.1, div_le_iff₀ A.angle.1, one_mul]; exact hb
+    simpa only [div_mul_cancel₀ _ A.angle.1.ne'] using h (b/A.a) h'
+  · intro h
+    refine ⟨A.unit, fun t ht => h _ ?_⟩
+    rw [abs_mul, abs_of_pos A.angle.1]
+    simpa only [one_mul] using mul_le_mul_of_nonneg_right ht A.angle.1.le
+
+lemma optimize {P : Point → Prop} (hc : IsClosed {z | P z})
+    {R D : ℝ} (hR : ∀ z, P z → sq z ≤ R^2) (hD : 0 < D)
+    (hdiam : ∀ u v, P u → P v → sq (v-u) ≤ D^2)
+    {F : ℝ → ℝ → ℝ} (hF : Continuous (fun z : ℝ × ℝ => F z.1 z.2))
+    (hFr : ∀ a, F 0 a = 0) (hFa : ∀ r, F r 0 = 0)
+    (hFle : ∀ A : CircularArc, F A.r A.a ≤ length A)
+    {B : CircularArc} (hB : Fits P B) (hBD : D < F B.r B.a) :
+    ∃ A : CircularArc, Fits P A ∧ ∀ C : CircularArc, Fits P C → F C.r C.a ≤ F A.r A.a := by
+  let L := F B.r B.a
+  have hL : 0 < L := hD.trans hBD
+  obtain ⟨T,hT,hTr⟩ := upper_radius hD hBD hdiam
+  let K := |R|+T
+  let sqBox : ℝ → Set Point := fun k => Icc (-k) k ×ˢ Icc (-k) k
+  let box : Set ArcParam := sqBox K ×ˢ sqBox 1 ×ˢ Icc 0 T ×ˢ Icc 0 π
+  have hbcompact : IsCompact box :=
+    (isCompact_Icc.prod isCompact_Icc).prod
+      ((isCompact_Icc.prod isCompact_Icc).prod (isCompact_Icc.prod isCompact_Icc))
+  let S := box ∩ {z | paramFits P z}
+  have hS : IsCompact S := hbcompact.inter_right (param_closed hc)
+  have hmem (C : CircularArc) (hC : Fits P C) (hCL : L ≤ F C.r C.a) :
+      (C.center,C.middle,C.r,C.a) ∈ S := by
+    have hCr := hTr C hC (hCL.trans (hFle C))
+    have hmid : P (C.center + C.r • C.middle) := by
+      simpa [atAngle,rot] using at_fits hC (b := 0) (by simpa using C.angle.1.le)
+    obtain ⟨h₁,h₂⟩ := coord_bound (hR _ hmid)
+    obtain ⟨h₃,h₄⟩ := coord_bound (R := 1) (show sq C.middle ≤ (1:ℝ)^2 by rw [show sq C.middle = 1 from C.unit]; norm_num)
+    simp only [abs_one] at h₃ h₄
+    simp only [Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul] at h₁ h₂
+    have hcoord (x y : ℝ) (hx : |x+C.r*y| ≤ |R|) (hy : |y| ≤ 1) : |x| ≤ K := by
+      calc
+        |x| = |(x+C.r*y) - C.r*y| := by ring_nf
+        _ ≤ |x+C.r*y| + |C.r*y| := abs_sub _ _
+        _ ≤ K := by
+          rw [abs_mul, abs_of_pos C.pos]
+          have := mul_le_mul_of_nonneg_left hy C.pos.le
+          dsimp [K]
+          linarith
+    exact ⟨⟨⟨abs_le.mp (hcoord _ _ h₁ h₃),abs_le.mp (hcoord _ _ h₂ h₄)⟩,
+      ⟨abs_le.mp h₃,abs_le.mp h₄⟩,⟨C.pos.le,hCr⟩,⟨C.angle.1.le,C.angle.2⟩⟩,
+      param_cap.mpr hC⟩
+  obtain ⟨z,hz,hm⟩ := hS.exists_isMaxOn ⟨_,hmem B hB le_rfl⟩
+    (f := fun z : ArcParam => F z.2.2.1 z.2.2.2)
+    (hF.comp (by fun_prop)).continuousOn
+  have hzL : L ≤ F z.2.2.1 z.2.2.2 := hm (hmem B hB le_rfl)
+  obtain ⟨⟨_,_,⟨hr,_⟩,⟨ha,hap⟩⟩,hfit⟩ := hz
+  have hr' : 0 < z.2.2.1 := by
+    refine lt_of_le_of_ne hr (fun h => ?_)
+    rw [← h,hFr] at hzL
+    exact hL.not_ge hzL
+  have ha' : 0 < z.2.2.2 := by
+    refine lt_of_le_of_ne ha (fun h => ?_)
+    rw [← h,hFa] at hzL
+    exact hL.not_ge hzL
+  let A : CircularArc := ⟨z.1,z.2.1,hfit.1,z.2.2.1,hr',z.2.2.2,ha',hap⟩
+  refine ⟨A,param_cap.mp hfit,fun C hC => ?_⟩
+  by_cases hh : L ≤ F C.r C.a
+  · exact hm (hmem C hC hh)
+  · exact (le_of_not_ge hh).trans hzL
+
+lemma cheb_cos_mul (b : ℝ) (m : ℕ) : cheb (cos b) m = cos ((m:ℝ)*b) := by
+  suffices hh : cheb (cos b) m = cos ((m:ℝ)*b) ∧
+      cheb (cos b) (m+1) = cos (((m+1:ℕ):ℝ)*b) from hh.1
+  induction m with
+  | zero => simp [cheb]
+  | succ k ih =>
+    refine ⟨ih.2,?_⟩
+    rw [show k.succ+1=k+2 by omega, cheb, ih.1, ih.2]
+    have h₁ : (((k+2:ℕ):ℝ)*b) = ((k+1:ℕ):ℝ)*b+b := by push_cast; ring
+    have h₂ : (k:ℝ)*b = ((k+1:ℕ):ℝ)*b-b := by push_cast; ring
+    rw [h₁,h₂,cos_add,cos_sub]
+    ring
+
+def chordOf (m : ℕ) (A : CircularArc) : ChordData :=
+  ⟨A.center,A.middle,A.r,cos (A.a/m),sin (A.a/m)⟩
+
+lemma chord_admissible {P : Point → Prop} {m : ℕ} (hm : 2 ≤ m)
+    {A : CircularArc} (hA : Fits P A) : admissible P m (chordOf m A) := by
+  have hm₀ : 0 < (m:ℝ) := by exact_mod_cast (show 0 < m by omega)
+  have hm₁ : 1 < (m:ℝ) := by exact_mod_cast (show 1 < m by omega)
+  have ha := A.angle.1
+  have hap := A.angle.2
+  have hb : 0 < A.a/m := div_pos ha hm₀
+  have hbp : π/(m:ℝ) < π := by apply (div_lt_iff₀ hm₀).2; nlinarith [pi_pos]
+  have hle : A.a/m ≤ π/m := div_le_div_of_nonneg_right hap hm₀.le
+  refine ⟨A.unit,A.pos,sin_pos_of_pos_of_lt_pi hb (hle.trans_lt hbp),?_,?_,?_⟩
+  · exact cos_sq_add_sin_sq _
+  · exact cos_le_cos_of_nonneg_of_le_pi hb.le hbp.le hle
+  · change capFits P A.center A.middle A.r (cheb (cos (A.a/m)) m)
+    rw [cheb_cos_mul, mul_div_cancel₀ _ hm₀.ne']
+    exact hA
+
+lemma lift_chord {P : Point → Prop} {m : ℕ} (hm : 2 ≤ m)
+    {B : ChordData} (hB : admissible P m B) :
+    ∃ A : CircularArc, Fits P A ∧ chordOf m A = B := by
+  obtain ⟨he,hr,hs,hunit,ht,hcap⟩ := hB
+  have hm₀ : 0 < (m:ℝ) := by exact_mod_cast (show 0 < m by omega)
+  have hm₁ : 1 < (m:ℝ) := by exact_mod_cast (show 1 < m by omega)
+  have hbp : π/(m:ℝ) ≤ π := by apply (div_le_iff₀ hm₀).2; nlinarith [pi_pos]
+  let b := arccos B.t
+  have hb₀ : 0 ≤ b := arccos_nonneg _
+  have hbπ : b ≤ π := arccos_le_pi _
+  have hbc : cos b = B.t := cos_arccos (by nlinarith [sq_nonneg B.s]) (by nlinarith [sq_nonneg B.s])
+  have hbs : sin b = B.s := by
+    rw [sin_arccos, show 1 - B.t ^ 2 = B.s ^ 2 by linarith, sqrt_sq hs.le]
+  have hb : 0 < b := by
+    refine lt_of_le_of_ne hb₀ (fun h => ?_)
+    rw [← h,sin_zero] at hbs
+    linarith
+  have hba : b ≤ π/(m:ℝ) := by
+    by_contra! h
+    have hh := strictAntiOn_cos ⟨by positivity,hbp⟩ ⟨hb₀,hbπ⟩ h
+    rw [hbc] at hh
+    exact ht.not_gt hh
+  have hbap : (m:ℝ)*b ≤ π := by
+    rw [mul_comm]
+    exact (le_div_iff₀ hm₀).1 hba
+  let A : CircularArc := ⟨B.center,B.middle,he,B.r,hr,m*b,by positivity,hbap⟩
+  refine ⟨A,?_,?_⟩
+  · change capFits P B.center B.middle B.r (cos ((m:ℝ)*b))
+    rw [← cheb_cos_mul, hbc]
+    exact hcap
+  · rcases B with ⟨c,e,r,t,s⟩
+    change ChordData.mk c e r (cos ((m:ℝ)*b/m)) (sin ((m:ℝ)*b/m)) = _
+    rw [mul_comm (m:ℝ) b, mul_div_cancel_right₀ _ hm₀.ne', hbc, hbs]
+
+lemma score_bounds (m : ℕ) (hm : 2 ≤ m) (A : CircularArc) :
+    (1-(π/m)^2/6)*length A ≤ score m (chordOf m A) ∧
+      score m (chordOf m A) ≤ length A := by
+  let a := A.a
+  let r := A.r
+  let M : ℝ := m
+  have hM : 0 < M := by
+    change 0 < (m:ℝ)
+    exact_mod_cast (show 0 < m by omega)
+  have ha : 0 < a := A.angle.1
+  have hr : 0 < r := A.pos
+  have hθ : 0 < a/M := div_pos ha hM
+  have hθM : M*(a/M) = a := mul_div_cancel₀ _ hM.ne'
+  have hπ : a/M ≤ π/M := div_le_div_of_nonneg_right A.angle.2 hM.le
+  change (1-(π/M)^2/6)*(2*r*a) ≤ 2*M*r*sin (a/M) ∧ 2*M*r*sin (a/M) ≤ 2*r*a
+  constructor
+  · have hh : (1-(π/M)^2/6)*(a/M) ≤ sin (a/M) := by
+      have hh := (sq_le_sq₀ hθ.le (by positivity)).2 hπ
+      nlinarith [mul_nonneg (sub_nonneg.mpr hh) hθ.le, sin_gt_sub_cube hθ]
+    calc
+      (1-(π/M)^2/6)*(2*r*a) = 2*M*r*((1-(π/M)^2/6)*(a/M)) := by
+        linear_combination -(2*r*(1-(π/M)^2/6)) * hθM
+      _ ≤ _ := by gcongr
+  · have hh := mul_le_mul_of_nonneg_left (sin_le hθ.le) (show 0 ≤ 2*M*r by positivity)
+    nlinarith [congrArg (fun z : ℝ => 2*r*z) hθM]
+
+-- Interpolate between the two cap points with the same projection onto the middle direction.
+lemma cap_disk {P : Point → Prop} (hP : Convex ℝ {z | P z})
+    {e c w : Point} {r k : ℝ} (he : sq e = 1) (hfit : capFits P c e r k)
+    (hw : sq w ≤ 1) (hk : k ≤ dot e w) : P (c+r • w) := by
+  let y := dot e w
+  let x := dot (perp e) w
+  have hxy : y^2+x^2 ≤ 1 := (sq_coord he w).trans_le hw
+  let s := sqrt (1-y^2)
+  have hs : 0 ≤ s := sqrt_nonneg _
+  have hss : s^2 = 1-y^2 := sq_sqrt (by linarith [sq_nonneg x])
+  have hxs : |x| ≤ s := by
+    apply (sq_le_sq₀ (abs_nonneg _) hs).mp
+    rw [sq_abs,hss]
+    linarith
+  let u (b : ℝ) := y • e+b • perp e
+  have hu (b : ℝ) (hb : b^2=s^2) : P (c+r • u b) := by
+    apply hfit (u b)
+    · change sq (u b) = 1
+      calc
+        _ = (y^2+b^2)*sq e := by
+          simp only [u,sq,perp,Prod.fst_add,Prod.snd_add,Prod.smul_fst,Prod.smul_snd,smul_eq_mul]
+          ring
+        _ = _ := by rw [he,mul_one,hb,hss]; ring
+    · change k ≤ dot e (u b)
+      have hh : dot e (u b) = y*sq e := by
+        simp only [u,dot,sq,perp,Prod.fst_add,Prod.snd_add,Prod.smul_fst,Prod.smul_snd,smul_eq_mul]
+        ring
+      rw [hh,he,mul_one]
+      exact hk
+  by_cases h : s = 0
+  · have hx : x = 0 := abs_eq_zero.mp (le_antisymm (h ▸ hxs) (abs_nonneg _))
+    have hh := dot_coord he w
+    change u x = w at hh
+    rw [← hh]
+    exact hu x (by rw [hx,h])
+  · let t := (x+s)/(2*s)
+    have hs' : 0 < s := lt_of_le_of_ne hs (Ne.symm h)
+    have ht : 0 ≤ t := div_nonneg (by linarith [(abs_le.mp hxs).1]) (by positivity)
+    have ht₁ : t ≤ 1 := (div_le_iff₀ (by positivity)).2 (by linarith [(abs_le.mp hxs).2])
+    have htx : t*(2*s)=x+s := div_mul_cancel₀ _ (by positivity)
+    have hp := hP (x := c+r • u s) (y := c+r • u (-s))
+      (hu s rfl) (hu (-s) (by ring)) ht (sub_nonneg.mpr ht₁) (by ring)
+    change P _ at hp
+    have hh := dot_coord he w
+    change u x = w at hh
+    rw [← hh]
+    refine Eq.mpr (congrArg P ?_) hp
+    apply Prod.ext
+    · have hhh := congrArg (fun z : ℝ => z*r*(perp e).1) htx
+      simp only [u, Prod.fst_add, Prod.smul_fst, smul_eq_mul]
+      linarith
+    · have hhh := congrArg (fun z : ℝ => z*r*(perp e).2) htx
+      simp only [u, Prod.snd_add, Prod.smul_snd, smul_eq_mul]
+      linarith
+
+-- The disk tangent to the cap chord and the original circle gives a longer full circle.
+lemma major_exclusion {P : Point → Prop} (hP : Convex ℝ {z | P z})
+    {A : CircularArc} (hA : Longest P A) : A.a ≤ π/2 ∨ A.a = π := by
+  by_contra! h
+  let k := cos A.a
+  let α := (1+k)/2
+  let β := (1-k)/2
+  have hα : 0 ≤ α := by dsimp [α,k]; linarith [neg_one_le_cos A.a]
+  have hk : k < 1 := strictAntiOn_cos ⟨le_rfl,pi_pos.le⟩
+    ⟨A.angle.1.le,A.angle.2⟩ A.angle.1 |>.trans_eq cos_zero
+  have hβ : 0 < β := by dsimp [β]; linarith
+  have hlt : A.a < π := lt_of_le_of_ne A.angle.2 h.2
+  have he : sq A.middle = 1 := A.unit
+  let B : CircularArc := ⟨A.center+(A.r*α) • A.middle,A.middle,he,
+    A.r*β,mul_pos A.pos hβ,π,pi_pos,le_rfl⟩
+  have hB : Fits P B := by
+    intro u hu _
+    let w := α • A.middle+β • u
+    have hw : sq w ≤ 1 := by
+      have hh : sq w = 1-α*β*sq (A.middle-u) := by
+        have hsum : α+β=1 := by dsimp [α,β]; ring
+        have hh₁ := congrArg (fun z : ℝ => z*α) hsum
+        have hh₂ := congrArg (fun z : ℝ => z*β) hsum
+        have hE : sq w = (α^2+α*β)*sq A.middle+(β^2+α*β)*sq u-α*β*sq (A.middle-u) := by
+          simp only [w,sq,Prod.fst_add,Prod.snd_add,Prod.fst_sub,Prod.snd_sub,
+            Prod.smul_fst,Prod.smul_snd,smul_eq_mul]
+          ring
+        rw [hE,he,show sq u=1 from hu]
+        nlinarith
+      rw [hh]
+      have hsq : 0 ≤ sq (A.middle-u) := by unfold sq; positivity
+      exact sub_le_self _ (mul_nonneg (mul_nonneg hα hβ.le) hsq)
+    have hd : k ≤ dot A.middle w := by
+      have hh : dot A.middle w = α * sq A.middle+β*dot A.middle u := by
+        simp only [w,dot,sq,Prod.fst_add,Prod.snd_add,Prod.smul_fst,Prod.smul_snd,smul_eq_mul]
+        ring
+      rw [hh,he,mul_one]
+      have hh := mul_le_mul_of_nonneg_left (dot_ge_neg_one he hu) hβ.le
+      dsimp [α,β] at *
+      linarith
+    have hh := cap_disk hP he hA.1 hw hd
+    change P ((A.center+(A.r*α) • A.middle)+(A.r*β) • u)
+    simpa only [w,smul_add,smul_smul,smul_eq_mul,add_assoc] using hh
+  have hscale : 0 < (A.a-π/2)/(π/2) := div_pos (sub_pos.mpr h.1) (by positivity)
+  have hscale' : (A.a-π/2)/(π/2) < 1 := by
+    apply (div_lt_iff₀ (by positivity)).2
+    linarith
+  have hsin := sin_scale (show 0 < π/2 from by positivity) (show π/2 ≤ π from by linarith [pi_pos])
+    hscale hscale'
+  rw [sin_pi_div_two,mul_one,div_mul_cancel₀ _ (by positivity)] at hsin
+  rw [sin_sub,sin_pi_div_two,cos_pi_div_two,mul_zero,mul_one,zero_sub] at hsin
+  have hineq : 2*A.a < π*(1-k) := by
+    have hh := (div_lt_iff₀ (show 0 < π/2 from by positivity)).1 hsin
+    dsimp [k]
+    linarith
+  have hmax := hA.2 B hB
+  change 2*(A.r*β)*π ≤ 2*A.r*A.a at hmax
+  have hh := mul_lt_mul_of_pos_left hineq A.pos
+  dsimp [β] at hmax
+  nlinarith
+
+lemma optimize_arcs {P : Point → Prop} (hc : IsClosed {z | P z})
+    (hv : Convex ℝ {z | P z}) (hs : SolidBounded P) :
+    (∃ A, Longest P A) ∧
+    ∀ (m : ℕ), 2 ≤ m → ∃ B : ChordData,
+      admissible P m B ∧
+      (∀ C : ChordData, admissible P m C → score m C ≤ score m B) ∧
+      ∃ A : CircularArc, Fits P A ∧ A.center = B.center ∧
         A.middle = B.middle ∧ A.r = B.r ∧ cos (A.a/m) = B.t ∧
         sin (A.a/m) = B.s ∧ score m B ≤ length A ∧
-        ∀ C : CircularArc, Fits (region p) C → (1 - (π / m)^2/6) * length C ≤ score m B := by
-  have hm₁ : 1 < (m : ℝ) := by exact_mod_cast (show 1 < m by omega)
-  have hm₀ : 0 < (m : ℝ) := by linarith only [hm₁]
-  obtain ⟨D, hD, hdiam, W, hW, hchord⟩ := region_arc_above_diameter p hP
-  have hlonger : D < chordObjective m W.r W.a := by
-    rw [← hchord]
-    have h := mul_lt_mul_of_pos_left (chord_above_diameter W.angle.1 W.angle.2 hm₁)
-      (show 0 < 2 * W.r by linarith only [W.pos])
-    unfold chordObjective
-    nlinarith only [h]
-  obtain ⟨A, hA, hbest⟩ := exists_max_arc p hD hdiam hP.2 (chordObjective m)
-    (by unfold chordObjective; fun_prop)
-    (fun A => (chord_bounds A.pos A.angle.1 A.angle.2 hm₀).2) ⟨W, hW, hlonger⟩
-  exact chord_max_from_best hm hA hbest
+        ∀ C : CircularArc, Fits P C →
+          (1 - (π / m)^2/6) * length C ≤ score m B := by
+  obtain ⟨⟨o,ρ,hρ,ho⟩,R,hR⟩ := hs
+  change ∀ z, sq (z-o) < ρ^2 → P z at ho
+  change ∀ z, P z → sq z ≤ R^2 at hR
+  obtain ⟨p,q,hp,hq,hpos,hmax⟩ := diameter_pair (compact_region hc R hR) hρ ho
+  let D := sqrt (sq (q-p))
+  have hD : 0 < D := sqrt_pos.2 hpos
+  have hdiam : ∀ u v, P u → P v → sq (v-u) ≤ D^2 := by
+    simpa only [D,sq_sqrt hpos.le] using hmax
+  obtain ⟨B,hB,_,hBD⟩ := diameter_bend hv hρ ho hp hq hpos
+  change 2*B.r*sin B.a = D at hBD
+  constructor
+  · have hb : D < length B := by
+      rw [← hBD,length]
+      exact mul_lt_mul_of_pos_left (sin_lt B.angle.1) (mul_pos (by norm_num) B.pos)
+    obtain ⟨A,hA,hmax⟩ := optimize hc hR hD hdiam
+      (F := fun r a => 2*r*a) (by fun_prop) (by simp) (by simp)
+      (fun _ => le_rfl) hB hb
+    exact ⟨A,hA,hmax⟩
+  · intro m hm
+    let F (r a : ℝ) := 2*(m:ℝ)*r*sin (a/m)
+    have hm₀ : 0 < (m:ℝ) := by exact_mod_cast (show 0 < m by omega)
+    have hm₁ : 1 < (m:ℝ) := by exact_mod_cast (show 1 < m by omega)
+    have hb : D < F B.r B.a := by
+      have hh := sin_scale B.angle.1 B.angle.2 (one_div_pos.mpr hm₀) ((div_lt_one hm₀).2 hm₁)
+      have hθ : (1/(m:ℝ))*B.a = B.a/m := one_div_mul_eq_div _ _
+      rw [hθ] at hh
+      have hh' := mul_lt_mul_of_pos_left hh (mul_pos (mul_pos (by norm_num : (0:ℝ) < 2) hm₀) B.pos)
+      have hh₁ : (m:ℝ)*(1/(m:ℝ)) = 1 := mul_div_cancel₀ _ hm₀.ne'
+      have hEq : 2*(m:ℝ)*B.r*((1/(m:ℝ))*sin B.a) = D := by
+        calc
+          _ = 2*B.r*((m:ℝ)*(1/(m:ℝ)))*sin B.a := by ring
+          _ = _ := by rw [hh₁,mul_one,hBD]
+      rw [hEq] at hh'
+      exact hh'
+    have hF : Continuous (fun z : ℝ × ℝ => F z.1 z.2) := by unfold F; fun_prop
+    obtain ⟨A,hA,hAmax⟩ := optimize hc hR hD hdiam hF (by simp [F]) (by simp [F])
+      (fun A => (score_bounds m hm A).2) hB hb
+    refine ⟨chordOf m A,chord_admissible hm hA,?_,A,hA,rfl,rfl,rfl,rfl,rfl,
+      (score_bounds m hm A).2,?_⟩
+    · intro C hC
+      obtain ⟨C',hC',rfl⟩ := lift_chord hm hC
+      exact hAmax C' hC'
+    · intro C hC
+      exact (score_bounds m hm C).1.trans (hAmax C hC)
+
+lemma triangle_closed : IsClosed {z | thinTriangle z} := by
+  change IsClosed ({z : Point | 0 ≤ z.2} ∩
+    ({z : Point | z.1+4*z.2 ≤ 4} ∩ {z : Point | -z.1+4*z.2 ≤ 4}))
+  exact (isClosed_le continuous_const continuous_snd).inter
+    ((isClosed_le (by fun_prop) continuous_const).inter
+      (isClosed_le (by fun_prop) continuous_const))
+
+lemma triangle_convex : Convex ℝ {z | thinTriangle z} := by
+  intro u hu v hv s t hs ht hst
+  change thinTriangle u at hu
+  change thinTriangle v at hv
+  obtain ⟨hu₁,hu₂,hu₃⟩ := hu
+  obtain ⟨hv₁,hv₂,hv₃⟩ := hv
+  change 0 ≤ s*u.2+t*v.2 ∧ s*u.1+t*v.1+4*(s*u.2+t*v.2) ≤ 4 ∧
+    -(s*u.1+t*v.1)+4*(s*u.2+t*v.2) ≤ 4
+  exact ⟨add_nonneg (mul_nonneg hs hu₁) (mul_nonneg ht hv₁),
+    by nlinarith [mul_le_mul_of_nonneg_left hu₂ hs,mul_le_mul_of_nonneg_left hv₂ ht],
+    by nlinarith [mul_le_mul_of_nonneg_left hu₃ hs,mul_le_mul_of_nonneg_left hv₃ ht]⟩
+
+lemma triangle_coords {z : Point} (h : thinTriangle z) :
+    0 ≤ z.2 ∧ z.2 ≤ 1 ∧ |z.1| ≤ 4*(1-z.2) := by
+  refine ⟨h.1,by linarith [h.2.1,h.2.2],abs_le.mpr ⟨?_,?_⟩⟩
+  · linarith [h.2.2]
+  · linarith [h.2.1]
+
+lemma triangle_solid : SolidBounded thinTriangle := by
+  refine ⟨⟨(0,1/2),1/4,by norm_num,?_⟩,5,?_⟩
+  · intro z hz
+    change sq (z-((0,1/2):Point)) < (1/4:ℝ)^2 at hz
+    obtain ⟨h₁,h₂⟩ := coord_bound hz.le
+    change |z.1-0| ≤ |(1/4:ℝ)| at h₁
+    change |z.2-1/2| ≤ |(1/4:ℝ)| at h₂
+    norm_num at h₁ h₂
+    obtain ⟨h₁,h₁'⟩ := abs_le.mp h₁
+    obtain ⟨h₂,h₂'⟩ := abs_le.mp h₂
+    exact ⟨by linarith,by linarith,by linarith⟩
+  · intro z hz
+    obtain ⟨hy,hy',hx⟩ := triangle_coords hz
+    have hh : |z.1| ≤ 4 := by linarith
+    have hxx := (sq_le_sq₀ (abs_nonneg z.1) (show (0:ℝ) ≤ 4 from by norm_num)).2 hh
+    rw [sq_abs] at hxx
+    nlinarith [mul_nonneg hy (sub_nonneg.mpr hy')]
+
+lemma triangle_diameter {u v : Point} (hu : thinTriangle u) (hv : thinTriangle v) :
+    sq (v-u) ≤ 8^2 := by
+  obtain ⟨hy,hy',hx⟩ := triangle_coords hu
+  obtain ⟨hz,hz',hw⟩ := triangle_coords hv
+  let t := |v.2-u.2|
+  have ht : 0 ≤ t := abs_nonneg _
+  have ht₁ : t ≤ 1 := abs_le.mpr ⟨by linarith,by linarith⟩
+  have htSum : t ≤ v.2+u.2 := by
+    simpa [abs_of_nonneg hy,abs_of_nonneg hz] using abs_sub v.2 u.2
+  have hxx : |v.1-u.1| ≤ 8-4*t := by linarith [abs_sub v.1 u.1]
+  have hsq := (sq_le_sq₀ (abs_nonneg _) (show 0 ≤ 8-4*t from by linarith)).2 hxx
+  rw [sq_abs] at hsq
+  change (v.1-u.1)^2+(v.2-u.2)^2 ≤ 8^2
+  have hts : t^2=(v.2-u.2)^2 := sq_abs _
+  nlinarith [mul_nonneg ht (sub_nonneg.mpr ht₁)]
+
+lemma apex_distance {u : Point} (hu : thinTriangle u) : sq (u-(0,1)) ≤ 17 := by
+  obtain ⟨hy,hy',hx⟩ := triangle_coords hu
+  have hh := (sq_le_sq₀ (abs_nonneg u.1)
+    (show 0 ≤ 4*(1-u.2) from by linarith)).2 hx
+  rw [sq_abs] at hh
+  change (u.1-0)^2+(u.2-1)^2 ≤ 17
+  nlinarith [mul_nonneg hy (sub_nonneg.mpr hy')]
+
+lemma full_triangle {A : CircularArc} (hA : Fits thinTriangle A) (ha : A.a = π) :
+    length A ≤ π := by
+  have h₁ := hA (0,1) (by norm_num) (by
+    rw [ha,cos_pi]
+    simpa [dot] using dot_ge_neg_one (e := A.middle) (u := (0,1)) A.unit (by norm_num [sq]))
+  have h₂ := hA (0,-1) (by norm_num) (by
+    rw [ha,cos_pi]
+    simpa [dot] using dot_ge_neg_one (e := A.middle) (u := (0,-1)) A.unit (by norm_num [sq]))
+  obtain ⟨_,h₃,_⟩ := triangle_coords h₁
+  have h₄ := h₂.1
+  change A.center.2+A.r*1 ≤ 1 at h₃
+  change 0 ≤ A.center.2+A.r*(-1) at h₄
+  have hr : 2*A.r ≤ 1 := by linarith
+  rw [length,ha]
+  simpa only [one_mul] using mul_le_mul_of_nonneg_right hr pi_pos.le
+
+open Filter Topology
+
+lemma right_derivative_nonpos {f : ℝ → ℝ} {a d b : ℝ} (hab : a < b)
+    (hd : HasDerivAt f d a) (hf : ∀ t ∈ Ioo a b, f t ≤ f a) : d ≤ 0 := by
+  have hh : Tendsto (slope f a) (𝓝[>] a) (𝓝 d) := by
+    have hh := hasDerivWithinAt_iff_tendsto_slope.mp (hd.hasDerivWithinAt (s := Ioi a))
+    simpa only [sdiff_singleton_eq_self (show a ∉ Ioi a by simp)] using hh
+  apply le_of_tendsto hh
+  filter_upwards [Ioo_mem_nhdsGT hab] with t ht
+  rw [slope_def_field]
+  exact div_nonpos_of_nonpos_of_nonneg (sub_nonpos.mpr (hf t ht)) (sub_nonneg.mpr ht.1.le)
+
+def triangleAngle : ℝ := arctan (1/4)
+
+lemma triangleAngle_pos : 0 < triangleAngle := arctan_pos.mpr (by norm_num)
+
+lemma triangleAngle_lt : triangleAngle < π/2 := arctan_lt_pi_div_two _
+
+lemma sin_triangleAngle : sin triangleAngle = 1/sqrt 17 := by
+  rw [triangleAngle,sin_arctan]
+  have hh : sqrt (1+(1/4:ℝ)^2) = sqrt 17 / 4 := by
+    rw [show (1:ℝ)+(1/4)^2 = 17/16 by norm_num, sqrt_div (by norm_num : (0:ℝ) ≤ 17)]
+    norm_num
+  rw [hh]
+  field_simp
+
+lemma cos_triangleAngle : cos triangleAngle = 4/sqrt 17 := by
+  rw [triangleAngle,cos_arctan]
+  have hh : sqrt (1+(1/4:ℝ)^2) = sqrt 17 / 4 := by
+    rw [show (1:ℝ)+(1/4)^2 = 17/16 by norm_num, sqrt_div (by norm_num : (0:ℝ) ≤ 17)]
+    norm_num
+  rw [hh]
+  field_simp
+
+-- At the angle of the base corner, the feasible symmetric arc can still gain length
+-- by increasing its angle while reducing its radius.
+lemma triangle_competitor : ∃ A : CircularArc, Fits thinTriangle A ∧
+    8*triangleAngle/sin triangleAngle < length A := by
+  let g (t : ℝ) := sqrt 17-4*cos t
+  have hg (t : ℝ) : 0 < g t := by
+    have hh : 4 < sqrt (17:ℝ) := (sq_lt_sq₀ (by norm_num) (sqrt_nonneg _)).mp (by norm_num)
+    dsimp [g]
+    linarith [cos_le_one t]
+  have hsg : g triangleAngle = sin triangleAngle := by
+    simp only [g,cos_triangleAngle,sin_triangleAngle]
+    have hh := sq_sqrt (by norm_num : (0:ℝ) ≤ 17)
+    field_simp
+    nlinarith
+  have hquarter : triangleAngle < 1/4 := by
+    let f (t : ℝ) := t - arctan t
+    have hmono : StrictMonoOn f (Icc 0 (1/4)) := by
+      apply strictMonoOn_of_deriv_pos (convex_Icc _ _) (by unfold f; fun_prop)
+      intro t ht
+      rw [interior_Icc] at ht
+      have hh := ((hasDerivAt_id t).sub (hasDerivAt_arctan t)).deriv
+      change 0 < deriv f t
+      rw [show deriv f t = 1 - 1/(1+t^2) from hh]
+      apply sub_pos.mpr
+      exact (div_lt_one (by positivity)).2 (by nlinarith [sq_pos_of_pos ht.1])
+    have hh := hmono (a := 0) (b := 1/4) ⟨le_rfl,by norm_num⟩ ⟨by norm_num,le_rfl⟩ (by norm_num)
+    simpa [f,triangleAngle] using hh
+  let f (t : ℝ) := 8*t/g t
+  have hd : HasDerivAt f
+      ((8*g triangleAngle-(8*triangleAngle)*(4*sin triangleAngle))/(g triangleAngle)^2) triangleAngle := by
+    have hg' : HasDerivAt g (4*sin triangleAngle) triangleAngle := by
+      convert (hasDerivAt_const triangleAngle (sqrt (17:ℝ))).sub
+        ((hasDerivAt_cos triangleAngle).const_mul 4) using 1 <;> first | rfl | ring
+    have hnum : HasDerivAt (fun t : ℝ => 8*t) 8 triangleAngle := by
+      convert (hasDerivAt_id triangleAngle).const_mul 8 using 1 <;> first | rfl | ring
+    have hdiv := hnum.div hg' (hg _).ne'
+    change HasDerivAt f
+      ((8*g triangleAngle-(8*triangleAngle)*(4*sin triangleAngle))/(g triangleAngle)^2) triangleAngle at hdiv
+    exact hdiv
+  have hdpos : 0 < (8*g triangleAngle-8*triangleAngle*(4*sin triangleAngle))/(g triangleAngle)^2 := by
+    apply div_pos _ (sq_pos_of_pos (hg _))
+    rw [hsg]
+    have hs : 0 < sin triangleAngle :=
+      sin_pos_of_pos_of_lt_pi triangleAngle_pos (by linarith [triangleAngle_lt,pi_pos])
+    nlinarith [mul_pos hs (show 0 < 1-4*triangleAngle from by linarith)]
+  obtain ⟨a,ha,hf⟩ : ∃ a ∈ Ioo triangleAngle (π/2), f triangleAngle < f a := by
+    by_contra! h
+    exact hdpos.not_ge (right_derivative_nonpos triangleAngle_lt hd h)
+  let r := 4/g a
+  have hr : 0 < r := div_pos (by norm_num) (hg _)
+  let A : CircularArc := ⟨(0,-r*cos a),(0,1),by norm_num,r,hr,a,
+    triangleAngle_pos.trans ha.1,by linarith [ha.2,pi_pos]⟩
+  refine ⟨A,?_,?_⟩
+  · intro u hu h
+    change cos a ≤ 0*u.1+1*u.2 at h
+    simp only [zero_mul,one_mul,zero_add] at h
+    change 0 ≤ -r*cos a+r*u.2 ∧
+      (0+r*u.1)+4*(-r*cos a+r*u.2) ≤ 4 ∧
+      -(0+r*u.1)+4*(-r*cos a+r*u.2) ≤ 4
+    have hsq := sq_sqrt (by norm_num : (0:ℝ) ≤ 17)
+    have hlin (x : ℝ) (hx : x^2+u.2^2=1) : x+4*u.2 ≤ sqrt 17 := by
+      by_contra! h
+      have ht := (sq_lt_sq₀ (sqrt_nonneg _) ((sqrt_nonneg _).trans h.le)).2 h
+      nlinarith [sq_nonneg (4*x-u.2)]
+    have h₁ := hlin u.1 hu
+    have h₂ := hlin (-u.1) (by simpa using hu)
+    have hrg : r * g a = 4 := div_mul_cancel₀ _ (hg _).ne'
+    dsimp [g] at hrg
+    exact ⟨by nlinarith [mul_le_mul_of_nonneg_left h hr.le],
+      by nlinarith [mul_le_mul_of_nonneg_left h₁ hr.le],
+      by nlinarith [mul_le_mul_of_nonneg_left h₂ hr.le]⟩
+  · change 8*triangleAngle/sin triangleAngle < 2*r*a
+    have hfa : f a = 2*r*a := by dsimp [f,r]; ring
+    rw [← hfa, ← hsg]
+    exact hf
+
+lemma sin_ratio {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) (hb : b ≤ π) :
+    a*sin b ≤ b*sin a := by
+  rcases hab.lt_or_eq with h | rfl
+  · have hb' := ha.trans h
+    have hh := sin_scale hb' hb (div_pos ha hb') ((div_lt_one hb').2 h)
+    rw [div_mul_cancel₀ _ hb'.ne'] at hh
+    have hh' := mul_lt_mul_of_pos_right hh hb'
+    rw [mul_right_comm, div_mul_cancel₀ _ hb'.ne'] at hh'
+    simpa only [mul_comm (sin a) b] using hh'.le
+  · rfl
+
+def endPath (A : CircularArc) (σ t : ℝ) : Point :=
+  A.center + A.r • (cos (A.a-t) • A.middle + (σ*sin (A.a-t)) • perp A.middle)
+
+def endTangent (A : CircularArc) (σ : ℝ) : Point :=
+  sin A.a • A.middle - (σ*cos A.a) • perp A.middle
+
+def endChord (A : CircularArc) (σ : ℝ) : Point := (-σ) • perp A.middle
+
+lemma endPath_zero (A : CircularArc) (σ : ℝ) : endPath A σ 0 = endpoints A σ := by
+  apply Prod.ext <;>
+    simp only [endPath, endpoints, perp, sub_zero, Prod.fst_add, Prod.snd_add,
+      Prod.smul_fst, Prod.smul_snd, smul_eq_mul] <;> ring
+
+lemma endPath_atAngle (A : CircularArc) {σ : ℝ} (hσ : σ = 1 ∨ σ = -1) (t : ℝ) :
+    endPath A σ t = atAngle A.center A.middle A.r (σ*(A.a-t)) := by
+  rcases hσ with rfl | rfl
+  · simp only [endPath,atAngle,rot,one_mul]
+  · simp only [endPath,atAngle,rot,neg_one_mul,cos_neg,sin_neg]
+
+lemma endPath_fits {A : CircularArc} (hA : Fits thinTriangle A) {σ : ℝ}
+    (hσ : σ = 1 ∨ σ = -1) {t : ℝ} (ht : 0 ≤ t) (ht' : t ≤ 2*A.a) :
+    thinTriangle (endPath A σ t) := by
+  have hh : |σ|=1 := by rcases hσ with rfl | rfl <;> norm_num
+  rw [endPath_atAngle A hσ]
+  apply at_fits hA
+  rw [abs_mul,hh,one_mul,abs_le]
+  constructor <;> linarith
+
+lemma endPath_deriv (A : CircularArc) (σ k l : ℝ) :
+    HasDerivAt (fun t => k*(endPath A σ t).1 + l*(endPath A σ t).2)
+      (k*(A.r*(endTangent A σ).1)+l*(A.r*(endTangent A σ).2)) 0 := by
+  have hb : HasDerivAt (fun t : ℝ => A.a-t) (-1) 0 := by
+    convert (hasDerivAt_const (0:ℝ) A.a).sub (hasDerivAt_id 0) using 1 <;> try rfl
+    norm_num
+  have hc := (hasDerivAt_cos (A.a-0)).comp 0 hb
+  have hs := (hasDerivAt_sin (A.a-0)).comp 0 hb
+  have hh (z x y : ℝ) :
+      HasDerivAt (fun t => z+A.r*(cos (A.a-t)*x+σ*sin (A.a-t)*y))
+      (A.r*(sin A.a*x-σ*cos A.a*y)) 0 := by
+    convert (((hc.mul_const x).add ((hs.const_mul σ).mul_const y)).const_mul A.r).const_add z using 1
+    all_goals first | rfl | (simp only [sub_zero, mul_neg, mul_one, neg_neg]; ring)
+  have hadd := ((hh A.center.1 A.middle.1 (perp A.middle).1).const_mul k).add
+      ((hh A.center.2 A.middle.2 (perp A.middle).2).const_mul l)
+  convert hadd using 1 <;> rfl
+
+lemma endChord_diff (A : CircularArc) (σ : ℝ) :
+    endPath A (-σ) 0 - endPath A σ 0 = (2*A.r*sin A.a) • endChord A σ := by
+  apply Prod.ext <;>
+    simp only [endPath,endChord,sub_zero,Prod.fst_add,Prod.snd_add,Prod.fst_sub,Prod.snd_sub,
+      Prod.smul_fst,Prod.smul_snd,smul_eq_mul] <;> ring
+
+lemma sign_square {σ : ℝ} (hσ : σ = 1 ∨ σ = -1) : σ^2=1 := by
+  rcases hσ with rfl | rfl <;> norm_num
+
+lemma endChord_unit (A : CircularArc) {σ : ℝ} (hσ : σ = 1 ∨ σ = -1) :
+    sq (endChord A σ) = 1 := by
+  calc
+    _ = σ^2*sq A.middle := by
+      simp only [endChord,perp,sq,Prod.smul_fst,Prod.smul_snd,smul_eq_mul]
+      ring
+    _ = _ := by rw [sign_square hσ,show sq A.middle = 1 from A.unit,one_mul]
+
+lemma sq_smul_point (r : ℝ) (u : Point) : sq (r • u) = r^2*sq u := by
+  simp only [sq,Prod.smul_fst,Prod.smul_snd,smul_eq_mul]
+  ring
+
+lemma endChord_sqDist (A : CircularArc) {σ : ℝ} (hσ : σ = 1 ∨ σ = -1) :
+    sq (endPath A (-σ) 0 - endPath A σ 0) = (2*A.r*sin A.a)^2 := by
+  rw [endChord_diff,sq_smul_point,endChord_unit A hσ,mul_one]
+
+lemma base_wedge_bound {x y u v : ℝ} (hy : 0 ≤ y) (hv : 0 ≤ v)
+    (hx : 4*y ≤ x) (hu : 4*v ≤ u) : 4*|x*v-y*u| ≤ x*u+y*v := by
+  have hx₀ : 0 ≤ x := by linarith
+  have hu₀ : 0 ≤ u := by linarith
+  rw [← abs_of_nonneg (show (0:ℝ) ≤ 4 from by norm_num),← abs_mul,abs_le]
+  constructor <;> nlinarith [mul_le_mul_of_nonneg_left hx hu₀,
+    mul_le_mul_of_nonneg_left hu hx₀,mul_nonneg hy hu₀,mul_nonneg hx₀ hv,mul_nonneg hy hv]
+
+-- The inward endpoint tangent and the chord toward the other endpoint both lie in
+-- the wedge at the base vertex.
+lemma base_corner_angle {A : CircularArc} (hA : Fits thinTriangle A)
+    (ha : A.a ≤ π/2) {σ ε : ℝ} (hσ : σ = 1 ∨ σ = -1) (hε : ε = 1 ∨ ε = -1)
+    (hcorner : endpoints A σ = (4*ε,0)) : A.a ≤ triangleAngle := by
+  have hs : 0 < sin A.a := sin_pos_of_pos_of_lt_pi A.angle.1 (by linarith [pi_pos])
+  have hr : 0 < A.r := A.pos
+  have hs' : 0 < 2*A.r*sin A.a := by positivity
+  have hσ' : -σ = 1 ∨ -σ = -1 := by rcases hσ with rfl | rfl <;> norm_num
+  have hstart : endPath A σ 0 = (4*ε,0) := (endPath_zero A σ).trans hcorner
+  let W := endChord A σ
+  let V := endTangent A σ
+  have hside (z : Point) (hz : thinTriangle z) : ε*z.1+4*z.2 ≤ 4 := by
+    rcases hε with rfl | rfl
+    · simpa only [one_mul] using hz.2.1
+    · simpa only [neg_one_mul] using hz.2.2
+  have hpos : 0 < 2*A.a := by have := A.angle.1; positivity
+  have h₁ : 0 ≤ V.2 := by
+    have hh := right_derivative_nonpos hpos (endPath_deriv A σ 0 (-1)) (by
+      intro t ht
+      have ht' := (endPath_fits hA hσ ht.1.le ht.2.le).1
+      rw [hstart]
+      simp only [zero_mul,zero_add,neg_one_mul,neg_zero]
+      linarith)
+    change 0*(A.r*V.1)+(-1)*(A.r*V.2) ≤ 0 at hh
+    exact nonneg_of_mul_nonneg_right (show 0 ≤ A.r*V.2 from by linarith) hr
+  have h₂ : ε*V.1+4*V.2 ≤ 0 := by
+    have hh := right_derivative_nonpos hpos (endPath_deriv A σ ε 4) (by
+      intro t ht
+      have ht' := hside _ (endPath_fits hA hσ ht.1.le ht.2.le)
+      rw [hstart]
+      change _ ≤ ε*(4*ε)+4*0
+      have hh := sign_square hε
+      nlinarith)
+    change ε*(A.r*V.1)+4*(A.r*V.2) ≤ 0 at hh
+    apply le_of_mul_le_mul_left _ hr
+    nlinarith
+  have hW : endPath A (-σ) 0 = (4*ε,0)+(2*A.r*sin A.a) • W := by
+    rw [← hstart,← endChord_diff]
+    abel
+  have hother : thinTriangle (endPath A (-σ) 0) := endPath_fits hA hσ' le_rfl hpos.le
+  rw [hW] at hother
+  have h₃ : 0 ≤ W.2 := by
+    have hh := hother.1
+    change 0 ≤ 0+(2*A.r*sin A.a)*W.2 at hh
+    exact nonneg_of_mul_nonneg_right (by simpa only [zero_add] using hh) hs'
+  have h₄ : ε*W.1+4*W.2 ≤ 0 := by
+    have hh := hside _ hother
+    change ε*(4*ε+(2*A.r*sin A.a)*W.1)+4*(0+(2*A.r*sin A.a)*W.2) ≤ 4 at hh
+    apply le_of_mul_le_mul_left _ hs'
+    nlinarith [sign_square hε]
+  have hwedge := base_wedge_bound h₃ h₁ (show 4*W.2 ≤ -ε*W.1 from by linarith)
+    (show 4*V.2 ≤ -ε*V.1 from by linarith)
+  have hdot : (-ε*W.1)*(-ε*V.1)+W.2*V.2 = cos A.a := by
+    have hε₂ := sign_square hε
+    calc
+      _ = W.1*V.1+W.2*V.2 := by linear_combination (W.1*V.1)*hε₂
+      _ = σ^2*cos A.a*sq A.middle := by
+        simp only [W,V,endChord,endTangent,perp,sq,Prod.smul_fst,Prod.smul_snd,
+          Prod.fst_sub,Prod.snd_sub,smul_eq_mul]
+        ring
+      _ = _ := by rw [sign_square hσ,show sq A.middle = 1 from A.unit,one_mul,mul_one]
+  have hdet : (-ε*W.1)*V.2-W.2*(-ε*V.1) = (-ε*σ)*sin A.a := by
+    calc
+      _ = (-ε*σ)*sin A.a*sq A.middle := by
+        simp only [W,V,endChord,endTangent,perp,sq,Prod.smul_fst,Prod.smul_snd,
+          Prod.fst_sub,Prod.snd_sub,smul_eq_mul]
+        ring
+      _ = _ := by rw [show sq A.middle = 1 from A.unit,mul_one]
+  have hεabs : |ε|=1 := by rcases hε with rfl | rfl <;> norm_num
+  have hσabs : |σ|=1 := by rcases hσ with rfl | rfl <;> norm_num
+  rw [hdot,hdet,abs_mul,abs_mul,abs_neg,hεabs,hσabs,one_mul,one_mul,abs_of_pos hs] at hwedge
+  by_contra! h
+  have hh := sin_pos_of_pos_of_lt_pi (sub_pos.mpr h) (by linarith [triangleAngle_pos,pi_pos])
+  rw [sin_sub,cos_triangleAngle,sin_triangleAngle] at hh
+  have hh' := mul_lt_mul_of_pos_right hh (sqrt_pos.2 (by norm_num : (0:ℝ) < 17))
+  field_simp at hh'
+  nlinarith
+
+lemma triangle_longer_than_eight :
+    ∃ B : CircularArc, Fits thinTriangle B ∧ 8 < length B := by
+  obtain ⟨B,hB,hBl⟩ := triangle_competitor
+  have hs : 0 < sin triangleAngle := sin_pos_of_pos_of_lt_pi triangleAngle_pos
+    (by linarith [triangleAngle_lt,pi_pos])
+  have hh : 8 ≤ 8*triangleAngle/sin triangleAngle := (le_div_iff₀ hs).2 (by
+    linarith [sin_le triangleAngle_pos.le])
+  exact ⟨B,hB,hh.trans_lt hBl⟩
+
+lemma triangle_max_properties {A : CircularArc} (hA : Longest thinTriangle A) :
+    A.a < π ∧ ¬corner (endpoints A 1) ∧ ¬corner (endpoints A (-1)) := by
+  obtain ⟨B,hB,hBl⟩ := triangle_longer_than_eight
+  have hlen : 8 < length A := hBl.trans_le (hA.2 B hB)
+  have hap : A.a < π := by
+    refine lt_of_le_of_ne A.angle.2 (fun h => ?_)
+    have hh := full_triangle hA.1 h
+    linarith [pi_lt_four]
+  have ha := (major_exclusion triangle_convex hA).resolve_right hap.ne
+  have hr := A.pos
+  have ha₀ := A.angle.1
+  have hs := sin_pos_of_pos_of_lt_pi ha₀ hap
+  have no_corner (σ : ℝ) (hσ : σ = 1 ∨ σ = -1) : ¬corner (endpoints A σ) := by
+    intro hcorner
+    have hnσ : -σ = 1 ∨ -σ = -1 := by rcases hσ with rfl | rfl <;> norm_num
+    have h₁ := endPath_fits hA.1 hσ (t := 0) le_rfl (by positivity)
+    have h₂ := endPath_fits hA.1 hnσ (t := 0) le_rfl (by positivity)
+    have he (ε : ℝ) (hε : ε = 1 ∨ ε = -1) (hbase : endpoints A σ = (4*ε,0)) : False := by
+      have hangle := base_corner_angle hA.1 ha hσ hε hbase
+      have hch := triangle_diameter h₁ h₂
+      rw [endChord_sqDist A hσ] at hch
+      have hchr := (sq_le_sq₀ (show 0 ≤ 2*A.r*sin A.a from by positivity) (by norm_num)).mp hch
+      have han := sin_ratio ha₀ hangle (by linarith [triangleAngle_lt,pi_pos])
+      have hsin := sin_pos_of_pos_of_lt_pi triangleAngle_pos (by linarith [triangleAngle_lt,pi_pos])
+      obtain ⟨C,hC,hCl⟩ := triangle_competitor
+      have hh : length A ≤ 8*triangleAngle/sin triangleAngle := by
+        apply (le_div_iff₀ hsin).2
+        unfold length
+        nlinarith [mul_le_mul_of_nonneg_left han (show 0 ≤ 2*A.r from by positivity),
+          mul_le_mul_of_nonneg_right hchr triangleAngle_pos.le]
+      exact (hh.trans_lt hCl).not_ge (hA.2 C hC)
+    rcases hcorner with h | h | h
+    · exact he (-1) (Or.inr rfl) (by simpa using h)
+    · exact he 1 (Or.inl rfl) (by simpa using h)
+    · have hch := apex_distance h₂
+      rw [← h, ← endPath_zero A σ, endChord_sqDist A hσ] at hch
+      have hchr := (sq_le_sq₀ (show 0 ≤ 2*A.r*sin A.a from by positivity) (sqrt_nonneg 17)).mp
+        (by rwa [sq_sqrt (by norm_num)])
+      have hsin := sin_ratio ha₀ ha (by linarith [pi_pos])
+      rw [sin_pi_div_two,mul_one] at hsin
+      have hsqrt : sqrt (17:ℝ) ≤ 9/2 := (sq_le_sq₀ (sqrt_nonneg _) (by norm_num)).mp (by norm_num)
+      have hh : length A ≤ (π/2)*sqrt 17 := by
+        unfold length
+        nlinarith [mul_le_mul_of_nonneg_left hsin (show 0 ≤ 2*A.r from by positivity),
+          mul_le_mul_of_nonneg_left hchr (show 0 ≤ π/2 from by positivity)]
+      nlinarith [mul_le_mul_of_nonneg_left hsqrt (show 0 ≤ π/2 from by positivity),pi_lt_d2]
+  exact ⟨hap,no_corner 1 (Or.inl rfl),no_corner (-1) (Or.inr rfl)⟩
 
 end
-end LongestArcProof
+end OMA.Mo460021
 
-open OMA.S_mo_460021 LongestArcProof
-
+open OMA.S_mo_460021 OMA.Mo460021 in
 theorem OMA.solution : type_of% @OMA.S_mo_460021.main := by
-  refine ⟨?_, ?_, fun _ h => triangle_optimal_constraints h⟩
-  · intro n p hP
-    exact ⟨region_has_longest p hP, fun _ hA => longest_major_or_full p hA,
-      fun _ hm => region_has_chord_max p hP hm⟩
-  · have hp : (region triangleHalfplanes : OMA.S_mo_460021.Point → Prop) = thinTriangle := by
-      funext x
-      exact propext (region_triangle x)
-    simpa only [hp] using region_has_longest triangleHalfplanes triangle_solidBounded
+  constructor
+  · intro n p hs
+    obtain ⟨he,hc⟩ := optimize_arcs (region_closed p) (region_convex p) hs
+    exact ⟨he, fun _ h => major_exclusion (region_convex p) h, hc⟩
+  · exact ⟨(optimize_arcs triangle_closed triangle_convex triangle_solid).1,
+      fun _ h => triangle_max_properties h⟩

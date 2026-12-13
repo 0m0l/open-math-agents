@@ -176,18 +176,6 @@ private theorem checked (b : ℕ) (hb : b ≤ 162) : block 10 (1024*b) = true :=
     · exact row_20 r hr
   exact ok (b/8) (b%8) (by omega) (by omega)
 
-/-- No prime below 601 can be the left endpoint for the unique exceptional midpoint. -/
-theorem sharp : Nat.Prime 538711 ∧ Nat.Prime 601 ∧ Nat.Prime (2*538711-601) ∧
-    ∀ p < 601, p.Prime → ¬(2*538711-p).Prime := by
-  refine ⟨(isPrime_iff (by decide)).mp (by decide +kernel), (by norm_num),
-    (isPrime_iff (by decide)).mp (by decide +kernel), ?_⟩
-  have all : ∀ p : Fin 601, isPrime p.val = true → isPrime (2*538711-p.val) = false := by decide +kernel
-  intro p hp hprime hright
-  have hsmall := (isPrime_iff (n:=p) (by omega)).mpr hprime
-  have he := all ⟨p,hp⟩ hsmall
-  have hlarge := (isPrime_iff (n:=2*538711-p) (by omega)).mpr hright
-  simp_all
-
 end FiniteMidpoints92938
 
 theorem OMA.solution : OMA.R_oeis_a092938_R1_H1_R2.H1 := by

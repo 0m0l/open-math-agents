@@ -11,8 +11,6 @@ private theorem row (i m : ℕ) :
   | succ m ih =>
     rw [Finset.prod_range_succ, ih]
     push_cast
-    have hi : (i : ℚ) + 1 ≠ 0 := by positivity
-    have hm : (i : ℚ) + m + 1 ≠ 0 := by positivity
     field_simp
     <;> ring
 
@@ -54,6 +52,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_424029.main := by
       have ht' : (((k + m).choose (k + 1) : ℕ) : ℚ) * ((k : ℚ) + 1) =
           ((k + m).choose k : ℚ) * (m : ℚ) := by exact_mod_cast ht
       rw [hp']
-      have hk : (k : ℚ) + 1 ≠ 0 := by positivity
       field_simp
       nlinarith

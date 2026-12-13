@@ -76,9 +76,6 @@ theorem denominator_bound {N D k p : ℕ} [hp : Fact p.Prime] {A B W : ℤ[X]}
   rw [padicValNat.mul hk hn, padicValNat.mul hD hN] at he
   omega
 
-noncomputable def setMask {N : ℕ} (A : Finset (ZMod N)) : ℤ[X] :=
-  ∑ a ∈ A, X ^ a.val
-
 noncomputable def weightMask {N : ℕ} [NeZero N] (w : ZMod N → ℤ) : ℤ[X] :=
   ∑ y, C (w y) * X ^ y.val
 
@@ -94,120 +91,6 @@ private theorem residue_sum {N : ℕ} [NeZero N] {R : Type*} [AddCommMonoid R]
     simp [ZMod.val_natCast, Nat.mod_eq_of_lt (mem_range.mp hj)]
   · intro x _
     rfl
-
-private theorem character_convolution {G R : Type*} [AddCommGroup G] [Fintype G]
-    [CommRing R] (c : ℤ →+* R) (χ : G → R) (hχ : ∀ a b, χ (a+b) = χ a * χ b)
-    (A : Finset G) (w : G → ℤ) (D : ℤ) (row : ∀ x, ∑ a ∈ A, w (x-a) = D) :
-    (∑ a ∈ A, χ a) * (∑ y, c (w y) * χ y) = c D * ∑ x, χ x := by
-  classical
-  calc
-    _ = ∑ a ∈ A, ∑ y, c (w y) * χ (y+a) := by
-      simp only [sum_mul, mul_sum, hχ]
-      rw [sum_comm]
-      apply sum_congr rfl
-      intro a _
-      apply sum_congr rfl
-      intro y _
-      ac_rfl
-    _ = ∑ a ∈ A, ∑ x, c (w (x-a)) * χ x := by
-      apply sum_congr rfl
-      intro a _
-      simpa using Equiv.sum_comp (Equiv.addRight a) (fun x => c (w (x-a)) * χ x)
-    _ = _ := by
-      rw [sum_comm, mul_sum]
-      apply sum_congr rfl
-      intro x _
-      rw [← sum_mul, ← map_sum, row]
-
-/-- Every solution of the original cyclic convolution rows has the required mask
-identity over the integers. This construction allows arbitrary signed weights. -/
-theorem mask_of_cyclic_rows {N : ℕ} [NeZero N] (A : Finset (ZMod N))
-    (w : ZMod N → ℤ) (D : ℕ) (rows : ∀ x, ∑ a ∈ A, w (x-a) = D) :
-    X ^ N - 1 ∣ setMask A * weightMask w - C (D : ℤ) * ∑ i ∈ range N, X ^ i := by
-  let f : ℤ[X] := X ^ N - 1
-  let q := AdjoinRoot.mk f
-  let z := q X
-  have hz : z ^ N = 1 := by
-    have h := AdjoinRoot.mk_self (f := f)
-    change q (X ^ N - 1) = 0 at h
-    simpa [map_sub, map_pow, map_one, sub_eq_zero, z] using h
-  have hχ (a b : ZMod N) : z ^ (a+b).val = z ^ a.val * z ^ b.val := by
-    rw [← pow_add]
-    rcases lt_or_ge (a.val + b.val) N with h | h
-    · rw [ZMod.val_add_of_lt h]
-    · rw [ZMod.val_add_val_of_le h, pow_add, hz, mul_one]
-  have h := character_convolution (q.comp C) (fun x : ZMod N => z^x.val)
-    hχ A w (D : ℤ) rows
-  rw [residue_sum (fun j => z^j)] at h
-  apply (AdjoinRoot.mk_eq_mk (f := f)).mp
-  simpa only [setMask, weightMask, map_mul, map_sum, map_pow, RingHom.comp_apply, z, q] using h
-
-/-- A set of distinct prime-power factors of an integer mask consumes that many
-copies of the prime in the mask's value at one. -/
-theorem mask_cap {k p : ℕ} [hp : Fact p.Prime] {A : ℤ[X]} (hk : k ≠ 0)
-    (hsize : A.eval 1 = k) (J : Finset ℕ)
-    (hJ : ∀ j ∈ J, cyclotomic (p^(j+1)) ℤ ∣ A) : J.card ≤ padicValNat p k := by
-  have hprod : (∏ j ∈ J, cyclotomic (p^(j+1)) ℤ) ∣ A := by
-    apply Finset.prod_dvd_of_isRelPrime _ hJ
-    intro i _ j _ hij
-    have hpi := cyclotomic.irreducible (pow_pos hp.out.pos (i+1))
-    have hpj := cyclotomic.irreducible (pow_pos hp.out.pos (j+1))
-    apply hpi.isRelPrime_iff_not_dvd.mpr
-    intro hdiv
-    have heq := cyclotomic_injective (eq_of_monic_of_associated (cyclotomic.monic _ ℤ)
-      (cyclotomic.monic _ ℤ) (hpi.associated_of_dvd hpj hdiv))
-    have := pow_right_injective₀ hp.out.pos hp.out.ne_one heq
-    omega
-  have hh : (p : ℤ)^J.card ∣ (k : ℤ) := by
-    simpa [eval_prod, hsize] using Polynomial.eval_dvd (x := (1 : ℤ)) hprod
-  apply (padicValNat_dvd_iff_le (p := p) hk).mp
-  exact_mod_cast hh
-
-/-- Distinguishing factors need not have order dividing the witness period. -/
-theorem asymmetric_factors_dvd {N D k p : ℕ} [hp : Fact p.Prime] {A B W : ℤ[X]}
-    (hN : N ≠ 0) (hD : D ≠ 0) (hk : k ≠ 0) (hsize : A.eval 1 = k)
-    (hA : CyclicMask N D A W) (hB : CyclicMask N D B W)
-    (K : Finset ℕ)
-    (hK : ∀ j ∈ K, cyclotomic (p^(j+1)) ℤ ∣ A ∧ ¬cyclotomic (p^(j+1)) ℤ ∣ B) :
-    p^K.card ∣ D := by
-  classical
-  let R := range (padicValNat p N)
-  let S := R.filter (fun j => cyclotomic (p^(j+1)) ℤ ∣ A ∧ cyclotomic (p^(j+1)) ℤ ∣ B)
-  have hSR : S ⊆ R := filter_subset _ _
-  have hdis : Disjoint K S := by
-    apply Finset.disjoint_left.mpr
-    intro j hj hs
-    exact (hK j hj).2 (mem_filter.mp hs).2.2
-  have hc := mask_cap (p := p) hk hsize (K ∪ S) (by
-    intro j hj
-    rcases mem_union.mp hj with h | h
-    · exact (hK j h).1
-    · exact (mem_filter.mp h).2.1)
-  rw [card_union_of_disjoint hdis] at hc
-  have hl := denominator_bound (p := p) hN hD hk hsize (R \ S) hA hB (by
-    intro j hj
-    apply (padicValNat_dvd_iff_le hN).mpr
-    exact mem_range.mp (mem_sdiff.mp hj).1) (by
-    intro j hj
-    obtain ⟨hr, hs⟩ := mem_sdiff.mp hj
-    by_cases ha : cyclotomic (p ^ (j+1)) ℤ ∣ A
-    · right
-      exact fun hb => hs (mem_filter.mpr ⟨hr, ha, hb⟩)
-    · exact Or.inl ha)
-  rw [card_sdiff_of_subset hSR] at hl
-  have hcard : R.card = padicValNat p N := card_range _
-  have hle := Finset.card_le_card hSR
-  apply (padicValNat_dvd_iff_le hD).mpr
-  omega
-
-theorem asymmetric_cyclic_rows {N D p : ℕ} [NeZero N] [Fact p.Prime]
-    (hD : D ≠ 0) (A B : Finset (ZMod N)) (hcard : A.card ≠ 0) (w : ZMod N → ℤ)
-    (rowA : ∀ x, ∑ a ∈ A, w (x-a) = D) (rowB : ∀ x, ∑ b ∈ B, w (x-b) = D)
-    (K : Finset ℕ)
-    (hK : ∀ j ∈ K, cyclotomic (p^(j+1)) ℤ ∣ setMask A ∧ ¬cyclotomic (p^(j+1)) ℤ ∣ setMask B) :
-    p^K.card ∣ D :=
-  asymmetric_factors_dvd (NeZero.ne N) hD hcard (by simp [setMask, eval_finsetSum])
-    (mask_of_cyclic_rows A w D rowA) (mask_of_cyclic_rows B w D rowB) K hK
 
 end Weak42Hour2
 
@@ -429,8 +312,6 @@ theorem poly_eval (L : List ℕ) (x : ℤ) : (poly L).eval x = weight L x := by
   | cons a t ht =>
     simpa [poly,weight] using congrArg (fun z : ℤ => x ^ a + z) ht
 
-theorem poly_mass : (poly sites).eval 1 = 60 := by rw [poly_eval]; decide
-
 def geomThree (j : ℕ) : ℤ := 1 + 2 ^ (3 ^ j) + (2 ^ (3 ^ j)) ^ 2
 
 theorem geom_eval (j : ℕ) :
@@ -555,9 +436,6 @@ theorem certificate (x : ℕ) (hx : x < 1800) : row x = 240 := by
 theorem anchor : num 0 = 240 := by decide
 
 theorem distinct_cells : cells.Nodup := by decide
-
-theorem cell_count : cells.length = 60 := by decide
-
 
 end Weak42Ten.Direct
 

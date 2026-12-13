@@ -1628,13 +1628,6 @@ theorem b_shift (n : ℕ) (hn : 1 ≤ n) : b (n + 11) = b n + 1 * dv (n - 1) := 
     Nat.add_mul_div_left _ _ (by norm_num : 0 < 11)]
   ring
 
-/-- b on the residue class of 1 + j mod 11. -/
-theorem b_res (k j : ℕ) (hj : j < 11) : b (11 * k + (1 + j)) = dv j * k + tblV j := by
-  rw [b, if_neg (show ¬ (11 * k + (1 + j) < 1) by omega),
-    show 11 * k + (1 + j) - 1 = j + 11 * k by omega, dv, dv, Nat.add_mul_mod_self_left,
-    Nat.add_mul_div_left _ _ (by norm_num : 0 < 11), Nat.mod_eq_of_lt hj, Nat.div_eq_of_lt hj]
-  ring
-
 /-- The window at n = 3 + r: every piece length is nonnegative, the closed form agrees with b, and
 the growth over 11 terms agrees with the steps. -/
 noncomputable def periodR (r : ℕ) : Bool :=
@@ -1881,86 +1874,8 @@ theorem a_eq_b (n : ℕ) : a n = b n := by
     rw [S_eq_b n h] at h1
     exact_mod_cast h1
 
-def dconst_baseK : PLift (∀ r : ℕ, r < 11 → dtabV r = 54) :=
-  ⟨by decide +kernel⟩
-
-theorem dconst_base : ∀ r : ℕ, r < 11 → dtabV r = 54 := dconst_baseK.down
-
-theorem dv_const : ∀ t : ℕ, dv t = 54 := by
-  intro t
-  rw [dv]
-  exact dconst_base _ (Nat.mod_lt _ (by norm_num))
-
-/-- The step a(n + 11) = a(n) + 54 for n ≥ 1. -/
-theorem a_step (n : ℕ) (hn : 1 ≤ n) : a (n + 11) = a n + 54 := by
-  rw [a_eq_b, a_eq_b, b_step n hn, dv_const]
-
 /-! The steps and the values on one period, by the kernel in pieces of 8 residues, and the closed form
 per residue on each piece. -/
-
-def closedK0 : PLift (dv 0 = 54 ∧ tblV 0 = 5 ∧ dv 1 = 54 ∧ tblV 1 = 9 ∧ dv 2 = 54 ∧ tblV 2 = 14 ∧ dv 3 = 54 ∧ tblV 3 = 20 ∧ dv 4 = 54 ∧ tblV 4 = 25 ∧ dv 5 = 54 ∧ tblV 5 = 29 ∧ dv 6 = 54 ∧ tblV 6 = 34 ∧ dv 7 = 54 ∧ tblV 7 = 40) :=
-  ⟨by decide +kernel⟩
-
-def closedK1 : PLift (dv 8 = 54 ∧ tblV 8 = 45 ∧ dv 9 = 54 ∧ tblV 9 = 49 ∧ dv 10 = 54 ∧ tblV 10 = 54) :=
-  ⟨by decide +kernel⟩
-
-theorem a_closed0 (k : ℕ) :
-    a (11 * k + 1) = 54 * k + 5 ∧
-    a (11 * k + 2) = 54 * k + 9 ∧
-    a (11 * k + 3) = 54 * k + 14 ∧
-    a (11 * k + 4) = 54 * k + 20 ∧
-    a (11 * k + 5) = 54 * k + 25 ∧
-    a (11 * k + 6) = 54 * k + 29 ∧
-    a (11 * k + 7) = 54 * k + 34 ∧
-    a (11 * k + 8) = 54 * k + 40 := by
-  obtain ⟨c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, c15⟩ := closedK0.down
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [show 11 * k + 1 = 11 * k + (1 + 0) from rfl, b_res k 0 (by decide), c0, c1]
-  · rw [show 11 * k + 2 = 11 * k + (1 + 1) from rfl, b_res k 1 (by decide), c2, c3]
-  · rw [show 11 * k + 3 = 11 * k + (1 + 2) from rfl, b_res k 2 (by decide), c4, c5]
-  · rw [show 11 * k + 4 = 11 * k + (1 + 3) from rfl, b_res k 3 (by decide), c6, c7]
-  · rw [show 11 * k + 5 = 11 * k + (1 + 4) from rfl, b_res k 4 (by decide), c8, c9]
-  · rw [show 11 * k + 6 = 11 * k + (1 + 5) from rfl, b_res k 5 (by decide), c10, c11]
-  · rw [show 11 * k + 7 = 11 * k + (1 + 6) from rfl, b_res k 6 (by decide), c12, c13]
-  · rw [show 11 * k + 8 = 11 * k + (1 + 7) from rfl, b_res k 7 (by decide), c14, c15]
-
-theorem a_closed1 (k : ℕ) :
-    a (11 * k + 9) = 54 * k + 45 ∧
-    a (11 * k + 10) = 54 * k + 49 ∧
-    a (11 * k + 11) = 54 * k + 54 := by
-  obtain ⟨c16, c17, c18, c19, c20, c21⟩ := closedK1.down
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_⟩
-  · rw [show 11 * k + 9 = 11 * k + (1 + 8) from rfl, b_res k 8 (by decide), c16, c17]
-  · rw [show 11 * k + 10 = 11 * k + (1 + 9) from rfl, b_res k 9 (by decide), c18, c19]
-  · rw [show 11 * k + 11 = 11 * k + (1 + 10) from rfl, b_res k 10 (by decide), c20, c21]
-
-/-- The closed form per residue of n mod 11, for n ≥ 1. -/
-theorem a_closed (k : ℕ) :
-    a (11 * k + 1) = 54 * k + 5 ∧
-    a (11 * k + 2) = 54 * k + 9 ∧
-    a (11 * k + 3) = 54 * k + 14 ∧
-    a (11 * k + 4) = 54 * k + 20 ∧
-    a (11 * k + 5) = 54 * k + 25 ∧
-    a (11 * k + 6) = 54 * k + 29 ∧
-    a (11 * k + 7) = 54 * k + 34 ∧
-    a (11 * k + 8) = 54 * k + 40 ∧
-    a (11 * k + 9) = 54 * k + 45 ∧
-    a (11 * k + 10) = 54 * k + 49 ∧
-    a (11 * k + 11) = 54 * k + 54 := by
-  obtain ⟨x0, x1, x2, x3, x4, x5, x6, x7⟩ := a_closed0 k
-  obtain ⟨x8, x9, x10⟩ := a_closed1 k
-  exact ⟨x0, x1, x2, x3, x4, x5, x6, x7, x8, x9, x10⟩
-
-def controlsK : PLift ((List.range 50).map b = [1, 5, 9, 14, 20, 25, 29, 34, 40, 45, 49, 54, 59, 63, 68, 74, 79, 83, 88, 94, 99, 103, 108, 113, 117, 122, 128, 133, 137, 142, 148, 153, 157, 162, 167, 171, 176, 182, 187, 191, 196, 202, 207, 211, 216, 221, 225, 230, 236, 241]) :=
-  ⟨by decide +kernel⟩
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 5, 9, 14, 20, 25, 29, 34, 40, 45, 49, 54, 59, 63, 68, 74, 79, 83, 88, 94, 99, 103, 108, 113, 117, 122, 128, 133, 137, 142, 148, 153, 157, 162, 167, 171, 176, 182, 187, 191, 196, 202, 207, 211, 216, 221, 225, 230, 236, 241] := by
-  rw [show a = b from funext a_eq_b]
-  exact controlsK.down
 
 /-! The steps satisfy the recurrence, on one period of the residues (negative terms moved across). -/
 
@@ -2114,27 +2029,6 @@ theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) * (X ^ 12 - X ^ 11 - X + 1) =
 
 /-- The recurrence. -/
 theorem recur : ∀ n : ℕ, 12 < n → (a n : ℤ) = a (n - 1) + a (n - 11) - a (n - 12) := Count.recur
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 5, 9, 14, 20, 25, 29, 34, 40, 45, 49, 54, 59, 63, 68, 74, 79, 83, 88, 94, 99, 103, 108, 113, 117, 122, 128, 133, 137, 142, 148, 153, 157, 162, 167, 171, 176, 182, 187, 191, 196, 202, 207, 211, 216, 221, 225, 230, 236, 241] := Count.controls
-
-/-- The step a(n + 11) = a(n) + 54 for n ≥ 1. -/
-theorem a_step (n : ℕ) (hn : 1 ≤ n) : a (n + 11) = a n + 54 := Count.a_step n hn
-
-/-- The closed form per residue of n mod 11, for n ≥ 1. -/
-theorem a_closed (k : ℕ) :
-    a (11 * k + 1) = 54 * k + 5 ∧
-    a (11 * k + 2) = 54 * k + 9 ∧
-    a (11 * k + 3) = 54 * k + 14 ∧
-    a (11 * k + 4) = 54 * k + 20 ∧
-    a (11 * k + 5) = 54 * k + 25 ∧
-    a (11 * k + 6) = 54 * k + 29 ∧
-    a (11 * k + 7) = 54 * k + 34 ∧
-    a (11 * k + 8) = 54 * k + 40 ∧
-    a (11 * k + 9) = 54 * k + 45 ∧
-    a (11 * k + 10) = 54 * k + 49 ∧
-    a (11 * k + 11) = 54 * k + 54 := Count.a_closed k
 
 open PowerSeries in
 /-- main of the statement, word for word. -/
