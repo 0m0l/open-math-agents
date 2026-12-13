@@ -45,7 +45,7 @@ private theorem three_pow_add_two_not_five_pow {b : ℕ} (hb : b.Prime) (hb5 : 5
     rw [pow_mod_period 5 (k := 6) (m := 9) (by decide) (by decide)] at h9
     have htlt := Nat.mod_lt t (by decide : 0 < 6)
     generalize hr : t%6 = r at h9 htlt ⊢
-    interval_cases r <;> norm_num at h9 ⊢
+    interval_cases r <;> norm_num at h9 <;> decide
   have h5 : 5^t%7 = 3 := by
     rw [pow_mod_period 5 (k := 6) (m := 7) (by decide) (by decide), ht] <;> decide
   have h7 := congrArg (fun n : ℕ => n%7) h
@@ -56,7 +56,7 @@ private theorem three_pow_add_two_not_five_pow {b : ℕ} (hb : b.Prime) (hb5 : 5
     rw [pow_mod_period 3 (k := 6) (m := 7) (by decide) (by decide)] at hb7
     have hblt := Nat.mod_lt b (by decide : 0 < 6)
     generalize hr : b%6 = r at hb7 hblt ⊢
-    interval_cases r <;> norm_num at hb7 ⊢
+    interval_cases r <;> norm_num at hb7 <;> decide
   exact prime_not_dvd_smaller hb (by decide : 1 < 3) (by omega)
     (Nat.dvd_of_mod_eq_zero (by omega : b%3 = 0))
 
@@ -72,7 +72,7 @@ private theorem three_pow_add_two_not_seven_pow {b : ℕ} (hb : 0 < b) (t : ℕ)
 private theorem plus_four_good {b : ℕ} (hb : b.Prime) (hb5 : 5 ≤ b)
     (hclass : b%4 = 1 ∨ b%6 = 5) : 3 ≤ ω (2*3^b+4) := by
   let A := 3^b+2
-  have hlarge : 2 ≤ A := by dsimp only [A]; omega
+  have hlarge : 2 ≤ A := Nat.le_add_left 2 (3^b)
   have htwo : ¬ 2 ∣ A := by
     intro hd
     have hmod := Nat.mod_eq_zero_of_dvd hd
@@ -163,7 +163,8 @@ private theorem exponent_of_plus_one_odd {b p e : ℕ} (hp : p.Prime) (he : 0 < 
     have hfac : (2*t-1)*(2*t+1) = 3^b := by
       have hpoly : 2*t*(2*t+1) = 4*(t*t)+2*t := by ring
       rw [Nat.sub_mul, hpoly, one_mul]
-      omega
+      have cancel (x y z : ℕ) (hz : z + 1 = x) : x + y - (y + 1) = z := by omega
+      exact cancel _ _ _ h
     have hthree (s : ℕ) (hs : 1 < s) (hsd : s ∣ 3^b) : 3 ∣ s := by
       obtain ⟨q,hq,hqd⟩ := Nat.exists_prime_and_dvd (show s ≠ 1 by omega)
       have heq := Nat.prime_eq_prime_of_dvd_pow hq (by decide : Nat.Prime 3) (hqd.trans hsd)
@@ -182,7 +183,7 @@ private theorem odd_square_mod_eight {q : ℕ} (hq : Odd q) : q^2%8 = 1 := by
   have hlt := Nat.mod_lt q (by decide : 0 < 8)
   rw [Nat.pow_mod]
   generalize hre : q%8 = r at hpar hlt ⊢
-  interval_cases r <;> norm_num at hpar ⊢
+  interval_cases r <;> norm_num at hpar <;> decide
 
 private theorem odd_exponent_of_residue_three {q d : ℕ} (hq : Odd q) (h : q^d%8 = 3) :
     Odd d := by
@@ -308,7 +309,8 @@ private theorem necessary_cofactors {b : ℕ} (hb : b.Prime) (hb5 : 5 ≤ b)
   have hdodd := odd_exponent_of_residue_three hqodd hqd
   have hdone := cofactor_exponent_eq_one hq hqodd hd hdodd (by omega : 0 < b-1) hqd hqe
   rw [hdone, pow_one] at hqe
-  exact ⟨hqe.symm ▸ hq,
+  have hBprime : B.Prime := by rwa [hqe]
+  exact ⟨hBprime,
     p,e,hp,exponent_of_plus_one_odd hp he hpeq,prime_two_b_dvd_sub_one hb ho hp hp₂ hpd,hpeq⟩
 
 /-- Offsets zero and one with prime exponent seven modulo twelve. -/
@@ -331,7 +333,7 @@ theorem main : H1 → H2 → OMA.R_Erdos891_erdos_891_variants_case_k_2_R1_H4_R1
   intro b hb0 hM hb i hi
   have hb5 : 5 ≤ b := by
     by_contra! hsmall
-    interval_cases b <;> norm_num at hb hM ⊢ <;> omega
+    interval_cases b <;> norm_num at hb <;> norm_num at hM <;> omega
   by_contra hbad
   have hbad_at (j : ℕ) (hj : j ∈ Ico (M-i) (M-i+6)) : ¬ 3 ≤ ω j :=
     fun h => hbad ⟨j,hj,h⟩
