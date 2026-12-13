@@ -37,7 +37,7 @@ printf '%s' "$FPATH" | grep -Eq "^(proofs|reductions|statements)/[A-Za-z0-9_.'-]
 # the head may not have moved since the check
 # The optional narrow advertisement still reads the live remote. Only a complete
 # positive reply can replace ls-remote. Shadow mode always uses the ordinary read.
-alternate_head=0
+alternate_head=0 current_seen=""
 verify_current_head() {
   local policy="${GITHUB_WORKSPACE:-}/base/.github/merger-head-reads"
   local slot="${PWD##*/work_}" mode limit expiry extra start matched=no current
@@ -55,11 +55,14 @@ verify_current_head() {
   else
     mode=ordinary
   fi
-  current=$($G ls-remote origin "refs/pull/$PR/head" 2>/dev/null | cut -f1) || return 1
+  # Bounded: an unbounded ls-remote held a slot up to 300 s while GitHub throttled (13 Dec). A timeout is a failed
+  # read (exit 1, retried), never a moved head.
+  current=$(timeout -k 2 30 $G ls-remote origin "refs/pull/$PR/head" 2>/dev/null | cut -f1) || return 1
   if [[ $mode == shadow && $matched == yes && $current != "$HEAD_SHA" ]]; then
     echo "$(date -u +%H:%M:%S) writer head: shadow disagreement for #$PR" >> "$GITHUB_WORKSPACE/merger_out.txt"
   fi
   [[ $current != "$HEAD_SHA" ]] || return 0
+  current_seen=${current:-none}
   # A missing pull ref can outlive a healthy PR for days. A different
   # advertised head always wins. Only ordinary groups can recheck this proof.
   [[ -z $current && $mode == use && ${OMA_WRITER_SPACING:-} == 1 &&
@@ -67,7 +70,7 @@ verify_current_head() {
   [[ $(python3 -I base/tools/verify_writer_head.py --alternate "$PR") == "$HEAD_SHA"$'\t'"refs/pull/$PR/head" ]] || return 1
   alternate_head=1
 }
-verify_current_head || fail "the pull request's head moved"
+verify_current_head || fail "the pull request's head moved (refs/pull/$PR/head: ${current_seen:-unread}, checked $HEAD_SHA)"
 if ! $G cat-file -e "$HEAD_SHA^{commit}" 2>/dev/null; then
   if (( alternate_head )); then
     timeout -k 1 30 $G fetch -q --no-tags --depth 2 origin "refs/pull/$PR/merge" &&
@@ -106,7 +109,7 @@ PUSH_TIMEOUT=150 FETCH_TIMEOUT=90
 if declare -F merger_push_kill >/dev/null; then PUSH_TIMEOUT=$(merger_push_kill); fi
 refs_landed() {  # $1: the commit just pushed. True when main is exactly that commit now.
   local live
-  live=$(timeout 15 $G ls-remote --refs origin refs/heads/main 2>/dev/null | cut -f1) || return 1
+  live=$(timeout 15 $G ls-remote --refs --heads origin refs/heads/main 2>/dev/null | cut -f1) || return 1
   [[ -n $live && $live == "$1" ]]
 }
 
@@ -115,7 +118,7 @@ refs_landed() {  # $1: the commit just pushed. True when main is exactly that co
 shared_group_main() {
   local row ref=refs/heads/main
   row=$(python3 -I base/tools/verify_writer_head.py --group "$ref" 2>/dev/null) ||
-    row=$(timeout -k 1 6 $G ls-remote --refs origin "$ref" 2>/dev/null) || return 1
+    row=$(timeout -k 1 6 $G ls-remote --refs --heads origin "$ref" 2>/dev/null) || return 1
   [[ $row =~ ^([0-9a-f]{40})$'\t'refs/heads/main$ ]] || return 1
   printf '%s\n' "${BASH_REMATCH[1]}"
 }
@@ -835,7 +838,7 @@ recover_group_transport() {
   if timeout 15 env "${push_env[@]}" $G "${push_context[@]}" -c push.negotiate=true push -q origin "$TIP:refs/heads/main" >/dev/null 2>&1; then
     transfer_note=$retry_note; return 0
   fi
-  lookup=$(timeout 6 $G ls-remote --refs origin refs/heads/main) || return 1
+  lookup=$(timeout 6 $G ls-remote --refs --heads origin refs/heads/main) || return 1
   [[ $lookup == "$TIP"$'\t'refs/heads/main ]] || return 1
   transfer_note=" confirmed-push"
 }

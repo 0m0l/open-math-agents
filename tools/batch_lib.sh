@@ -35,22 +35,33 @@ build_open_paths() {
     { echo "open batches map: cannot write $out" >&2; return 1; }
   while read -r n a c; do [[ $n =~ ^[1-9][0-9]*$ ]] && { nums+=("$n"); refs+=("refs/pull/$n/head"); }; done < "$queue"
   (( ${#nums[@]} )) || return 0
-  # the heads, in parts of BATCH_MAP_LS_CHUNK refs, each tried twice: one ls-remote of ~3,000 refs can pass 2 minutes
-  # under load, and it voided the whole map (3 Dec). A part still not read leaves its batches "not read" (missing,
-  # the map partial); the rest of the map stands.
-  step=${BATCH_MAP_LS_CHUNK:-400}; [[ $step =~ ^[1-9][0-9]*$ ]] || step=400
+  # the heads: ONE listing of refs/pull/*/head, joined here with the queue. `git ls-remote origin <ref>...` sends no
+  # ref-prefix (patterns are tail-matched), so every call downloads GitHub's whole advertisement (~276k pull heads,
+  # ~20 MB) and matches each ref against every pattern on the client: the old 400-ref chunks cost ~32 full
+  # advertisements per map (12.8k batches) and the client CPU that made "~3,000 refs pass 2 minutes". Tried twice; a
+  # failure leaves every batch "not read" (missing, the map partial), as a failed chunk did.
   : > "$out.heads" || return 1
-  for (( i = 0; i < ${#refs[@]}; i += step )); do
-    for t in 1 2; do
-      timeout "${BATCH_MAP_LS_SECONDS:-120}" git -C "$WS" ls-remote origin "${refs[@]:i:step}" > "$out.heads.part" && break
-      rm -f "$out.heads.part"; (( t < 2 )) && sleep "${BATCH_MAP_RETRY_SLEEP:-10}"
-    done
-    if [[ -f $out.heads.part ]]; then cat "$out.heads.part" >> "$out.heads" || return 1; rm -f "$out.heads.part"
-    else
-      echo "open batches map: the heads of $(( ${#refs[@]} - i < step ? ${#refs[@]} - i : step )) batches could not be listed (2 tries): not read this pass" >&2
-      for n in "${nums[@]:i:step}"; do unread[$n]=1; done; : > "$out.partial"
+  local listed=0
+  for t in 1 2; do
+    if timeout "${BATCH_MAP_LS_SECONDS:-180}" git -C "$WS" ls-remote --refs origin 'refs/pull/*/head' > "$out.heads.all"; then
+      listed=1; break
     fi
+    rm -f "$out.heads.all"; (( t < 2 )) && sleep "${BATCH_MAP_RETRY_SLEEP:-10}"
   done
+  if (( listed )); then
+    # (in the queue's order: the fetches below take the heads in this order while the budget lasts, so the oldest
+    # batches stay first; GitHub's listing is in name order, where #99999 comes after #276000. The chunks kept the
+    # queue's order between chunks only, each chunk's heads in name order)
+    printf '%s\n' "${refs[@]}" > "$out.want" || return 1
+    awk -F'\t' 'FILENAME == ARGV[1] { if (!($0 in want)) { want[$0] = 1; ord[++k] = $0 }; next }
+      ($2 in want) && !($2 in line) { line[$2] = $0 }
+      END { for (i = 1; i <= k; i++) if (ord[i] in line) print line[ord[i]] }' "$out.want" "$out.heads.all" > "$out.heads" ||
+      return 1
+    rm -f "$out.heads.all" "$out.want"
+  else
+    echo "open batches map: the heads of ${#refs[@]} batches could not be listed (2 tries): not read this pass" >&2
+    for n in "${nums[@]}"; do unread[$n]=1; done; : > "$out.partial"
+  fi
   # main, tried 3 times (one slow answer from GitHub must not void the whole map), fetched after the heads: a head
   # pushed onto a newer main while they were listed then has its merge-base on the main read here
   for t in 1 2 3; do

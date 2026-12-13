@@ -366,7 +366,7 @@ configure_durable_writer() {
   local owner delay=2
   # A failed lookup says nothing about prior ownership. Retry within the
   # runner deadline rather than handing main to an unreconciled writer.
-  until owner=$(timeout -k 3 20 git -C "$ROOT/base" ls-remote --refs origin refs/heads/merger-writer-owner); do
+  until owner=$(timeout -k 3 20 git -C "$ROOT/base" ls-remote --refs --heads origin refs/heads/merger-writer-owner); do
     if (( $(date -u +%s) + delay >= END )); then
       echo 'merger: cannot determine previous writer ownership before the deadline' >&2
       return 1
@@ -465,7 +465,7 @@ state_load() {  # a new merger (not a restart in place): what the previous one l
   while ! timeout 60 $G fetch -q --depth 1 origin refs/heads/merger-state; do
     # ls-remote exits 2 only when the server answered and the branch is absent.
     # A network failure must not allow a cold runner to publish an empty queue.
-    rc=0; timeout 30 $G ls-remote --exit-code --refs origin refs/heads/merger-state >/dev/null || rc=$?
+    rc=0; timeout 30 $G ls-remote --exit-code --refs --heads origin refs/heads/merger-state >/dev/null || rc=$?
     if (( rc == 2 )); then echo "merger: no saved state"; return 0; fi
     (( $(date -u +%s) + delay < END )) || return 1
     echo "merger: cannot fetch checkpoint, retrying in ${delay}s" >&2
