@@ -42,6 +42,8 @@ def H2 : Prop :=
     ∀ᶠ T : ℝ in atTop, N (DirichletCharacter.LFunction χ) 0 T ≤
       2 * N (DirichletCharacter.LFunction χ) T (2*T)
 
+section
+
 private theorem localize (A Z B : Finset ℂ) (h : Disjoint A Z) (e : A ∪ Z = B)
     (F : ℂ × ℂ → ℝ) (pos : ∀ p, 0 ≤ F p) :
     (∑ p ∈ A ×ˢ A, F p) + (∑ p ∈ Z ×ˢ Z, F p) ≤ ∑ p ∈ B ×ˢ B, F p := by
@@ -241,6 +243,8 @@ private theorem budget {a b n u v c ε : ℝ} (he : 0 < ε) (hab : b = a+n)
     v-u ≤ (c+ε)*n := by
   subst b
   linarith only [(abs_le.mp hu).1, (abs_le.mp hv).2, mul_le_mul_of_nonneg_left ha he.le]
+
+end
 
 theorem main : H1 → H2 → OMA.R_DirichletCharacter_simple_prop_lt_R1_H1_R1.H2 := by
   intro moment counts M _ χ hχ ε hε
