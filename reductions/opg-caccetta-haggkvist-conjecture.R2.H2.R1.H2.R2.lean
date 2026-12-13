@@ -39,6 +39,7 @@ private theorem cycle_of_closed_walk {V : Type} (G : Digraph V) (hloop : ∀ v, 
     have shorter : Good (j - i) := by
       refine ⟨Nat.sub_pos_of_lt hij, fun s => f (i + s), ?_, ?_⟩
       · have hend : i + (j - i) = j := by omega
+        change f (i + 0) = f (i + (j - i))
         rw [Nat.add_zero, hend]
         exact h
       · intro t ht
@@ -206,7 +207,7 @@ private theorem cycle_of_sparse_arc_deletions {V : Type} [Fintype V] (G : Digrap
       change t ∈ missing i ↔ t + c i ∈
         Finset.univ.filter (fun x : ZMod p => ¬ G.Adj (e x) (e (x + s)))
       simp only [missing, Finset.mem_filter, Finset.mem_univ, true_and, heq]
-    exact hcount.trans (hmissing s hs)
+    exact hcount.le.trans (hmissing s hs)
   let bad := (Finset.univ : Finset (Fin k)).biUnion missing
   have hbad : bad.card ≤ k * d := by
     simpa [bad] using Finset.card_biUnion_le_card_mul (Finset.univ : Finset (Fin k))
@@ -222,7 +223,7 @@ private theorem cycle_of_sparse_arc_deletions {V : Type} [Fintype V] (G : Digrap
     rw [hu, Finset.card_univ, ZMod.card] at hlt
     exact (lt_irrefl p) hlt
   have hSize : p ≤ Fintype.card V :=
-    (ZMod.card p).symm.trans (Fintype.card_le_of_injective e e.injective)
+    (ZMod.card p).symm.le.trans (Fintype.card_le_of_injective e e.injective)
   have hceil : K ≤ ⌈(Fintype.card V : ℚ) / r⌉₊ :=
     Nat.ceil_mono (div_le_div_of_nonneg_right (by exact_mod_cast hSize) hrq.le)
   refine ⟨k, hk.trans hceil, htwo, fun i => e (t + c i), ?_, ?_⟩
