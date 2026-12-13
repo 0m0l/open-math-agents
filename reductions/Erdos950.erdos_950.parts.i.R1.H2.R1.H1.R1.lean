@@ -47,8 +47,8 @@ private theorem window_weight_le (n a : ℕ) (ha : a ≤ n) :
   have window (d : ℕ) :
       (Ico (n - d) n).filter Nat.Prime = s.filter (fun p => n - p ≤ d) := by
     ext p
-    simp only [s, mem_filter, mem_Ico, mem_range]
-    omega
+    simp only [s, mem_filter, mem_Ico, mem_range, Nat.sub_le_iff_le_add, Nat.add_comm]
+    tauto
   have expand (d : ℕ) :
       (((Ico (n - d) n).filter Nat.Prime).card : ℝ) * w d =
         ∑ p ∈ s, if n - p ≤ d then w d else 0 := by
@@ -161,7 +161,7 @@ theorem main : H1 → H2 → OMA.R_Erdos950_erdos_950_parts_i_R1_H2_R1.H1 := by
     _ = _ := Real.exp_log hnpos
   have hax : (a : ℝ) ≤ x := Nat.floor_le hxpos.le
   have hxa : x < (a : ℝ) + 1 := Nat.lt_floor_add_one x
-  have ha₁ : 1 ≤ a := Nat.one_le_floor_iff.mpr hx₁
+  have ha₁ : 1 ≤ a := Nat.le_floor (by exact_mod_cast hx₁)
   have han : a ≤ n := by exact_mod_cast hax.trans hxn
   have hlogx : Real.log x = c * Real.log (n : ℝ) := Real.log_exp _
   have hcut : Real.log ((a : ℝ) + 1) ≤ 2 * c * Real.log (n : ℝ) := calc
@@ -216,7 +216,7 @@ theorem main : H1 → H2 → OMA.R_Erdos950_erdos_950_parts_i_R1_H2_R1.H1 := by
   have hreal :
       1 - 1 / (m : ℝ) ≤ ∑ p ∈ (range n).filter Nat.Prime, ((n : ℝ) - p)⁻¹ := by
     rw [← hc4]
-    apply (mul_le_mul_right₀ hnlog).mp
+    apply (mul_le_mul_iff_left₀ hnlog).mp
     calc
       (1 - 4 * c) * Real.log (n : ℝ) ≤ ((1 - c) * (1 - 2 * c)) * Real.log (n : ℝ) :=
         mul_le_mul_of_nonneg_right hcoef hnlog.le
@@ -229,7 +229,7 @@ theorem main : H1 → H2 → OMA.R_Erdos950_erdos_950_parts_i_R1_H2_R1.H1 := by
         rw [mul_comm _ (Real.log (n : ℝ))]
         exact mul_le_mul_of_nonneg_left (window_weight_le n a han) hnlog.le
   have hcast : ((1 - 1 / (m : ℚ) : ℚ) : ℝ) ≤
-      ((∑ p ∈ (range n).filter Nat.Prime, (1 : ℚ) / (n - p : ℚ)) : ℝ) := by
+      (((∑ p ∈ (range n).filter Nat.Prime, (1 : ℚ) / (n - p : ℚ)) : ℚ) : ℝ) := by
     push_cast
     simpa only [one_div] using hreal
   exact Rat.cast_le.mp hcast
