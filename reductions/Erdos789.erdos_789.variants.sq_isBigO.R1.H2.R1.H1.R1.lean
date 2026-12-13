@@ -376,9 +376,7 @@ theorem main : H1 → H2 → OMA.R_Erdos789_erdos_789_variants_sq_isBigO_R1_H2_R
   refine ⟨K,by omega,?_⟩
   intro A hA _ _
   apply lift_middle K hK ?_ A hA
-  intro X hX hupper hlower
-  let s := Nat.sqrt X.card
-  let r (p : ℕ) := (X.filter fun a : ℤ => (a : ZMod p) ≠ 0).card
+  intro X hX s r hupper hlower
   by_cases hm : ∃ p : ℕ, p.Prime ∧ s < p ∧ p ≤ 4*s ∧ (r p)^2 ≤ X.card*s
   · exact h K1 ((le_max_left _ _).trans (le_max_right _ _)) (h1 X hX hupper hlower hm)
   · have hs (p : ℕ) (hp : p.Prime) (hlo : s < p) (hhi : p ≤ 4*s) : X.card*s < (r p)^2 :=
