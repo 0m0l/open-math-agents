@@ -37564,6 +37564,29 @@
     "https://arxiv.org/abs/1601.05657"
    ],
    "note": "Stated: a(n), defined directly as the number of closed n-step walks in Z^7 with the 84 fcc steps (two nonzero ±1 entries), satisfies the explicit order-15, degree-56 polynomial recurrence. Its probability generating function P(X) = Σ a(n) X^n/84^n, as a formal power series over ℚ, is annihilated by the explicit order-11 operator (coefficient degrees 57–68). Match: OEIS A271670 says both are conjectural (\"conjecturally satisfies a linear recurrence of order 15 ... degree 56\"; \"conjecturally satisfies an eleventh-order linear ODE ... degree 68\"). The coefficient lists have exactly these shapes and are stated to be Koutschan's linked files. a(n) is the true walk count for all n, not a table. Proof (480 KB, no sorry/axiom/native_decide): a Gaussian-moment representation leads to a rank-17 first-order (Birkhoff–Okubo) system for the moments, reduced to a rank-13 Schlesinger system at the 12 rational Landau singularities. Both operators are then certified over ℚ[n] and ℚ[X] with explicit height bounds and integer evaluation. Searched: the OEIS entry and its links. Zenine–Hassani–Maillard (arXiv 1409.8615, abstract read) obtained the order-11 operator from a long series, i.e. by guessing, and the entry still calls both conjectural. arXiv searches found no rigorous proof for d = 7 (Koutschan's creative-telescoping proofs cover lower dimensions). I could not open Koutschan's coefficient files (host not on the reachable list), so the transcription was not compared digit by digit. No earlier proof found as of this review; corrections welcome."
+  },
+  "mo-404548": {
+   "date": "2026-12-13",
+   "pr": 185903,
+   "routine": true,
+   "evidence": [
+    "https://mathoverflow.net/questions/404548",
+    "https://arxiv.org/abs/0809.5159"
+   ],
+   "note": "The question's explicit 'more modest version' asks: for a bounded smooth domain Omega in R^(2m), m > 1, and a function psi continuous on the closure and polyharmonic (Delta^m psi = 0) in Omega, are restrictions of polyharmonic functions on R^(2m) dense in C^0(Z_psi), where Z_psi is the zero set of psi in the closure? The formal statement asserts this density for all m > 1, with approximants polyharmonic on the whole space (the question's primary reading), domain open, connected and bounded with locally regular smooth defining functions, psi continuous on the closure, and uniform approximation on the zero set. The disproof takes m = 2 and an annulus in R^4 with a nonzero radial biharmonic psi (a + b r^2 + c r^-2 + d log r) vanishing on three concentric spheres. It averages an entire biharmonic u over unit-quaternion rotations, which preserve the bilaplacian and act transitively on spheres, to get an entire radial biharmonic function, necessarily alpha + beta r^2. An affine function of r^2 cannot be within 1/4 of the values 0, 1, 0 prescribed on the three spheres by the continuous function -(r^2-1)(r^2-4)/2. So the density fails for m = 2 and the universally quantified statement is refuted. This is a genuine counterexample to the asked question and not an encoding artefact; the m = 1 case cannot produce it because a radial harmonic function has one zero circle. The question has no answers or relevant comments, and web searches on Walsh-Lebesgue theorems for polyharmonic functions and zero sets found no earlier result. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a395261": {
+   "date": "2026-12-13",
+   "pr": 276045,
+   "evidence": [
+    "https://oeis.org/A395261",
+    "https://oeis.org/A000293",
+    "https://arxiv.org/abs/1406.5605",
+    "https://arxiv.org/abs/2609.03034",
+    "https://arxiv.org/abs/2208.02113",
+    "https://arxiv.org/abs/2303.14397"
+   ],
+   "note": "The OEIS entry A395261 (self-convolution of the solid-partition numbers A000293) conjectures that log a(n) ~ 2^(1/4) * C_3 * n^(3/4), where C_3 is the constant with log A000293(n) ~ C_3 * n^(3/4); the existence of C_3 itself is taken for granted there. The Lean statement asks for strictly more: a constant C > 0 such that log p_3(n)/n^(3/4) tends to C and log a(n)/n^(3/4) tends to 2^(1/4)*C. Here p_3(n) is defined as the number of n-element lower sets of Fin 4 -> Fin n under the pointwise order, which is exactly the number of four-dimensional Ferrers diagrams of size n (every such set fits in the box, since a point with coordinate j forces j+1 points), i.e. A000293 (1, 1, 4, 10, ...), and a(n) is the literal convolution sum; the exponent is the real number 3/4. No numerical value of C is asserted, which matches the conjecture (1.822 is only a Monte Carlo estimate). The proof (PR #276045, about 2,600 lines, no sorry, axioms or native_decide) proves the existence and positivity of the limit for solid partitions directly, by a multiscale regularity argument on monotone three-dimensional height functions, an amplification argument across scales and a separate bound for the mass outside a large box, and then derives the convolution limit by a standard max-over-splits argument. The existence of lim n^(-3/4) log p_3(n) is itself open: Dai, Prymak, Shadrin, Temlyakov and Tikhonov (arXiv:2208.02113) point out that earlier claims that Bhatia, Prasad and Arora proved it are mistaken (only two-sided bounds are known), and Mondal (arXiv:2609.03034, Sep 2026) states that it is not yet rigorously proven for d >= 3 and works under the assumption that the limit exists. arXiv searches (solid partitions, higher-dimensional partitions, multidimensional partitions) and web searches found no proof of the limit or of the convolution conjecture. No earlier proof found as of this review; corrections welcome. [third-pass arbiter agreed with one earlier pass]"
   }
  },
  "flagged": {
@@ -72874,6 +72897,173 @@
     "https://math.stackexchange.com/questions/1558028"
    ],
    "reason": "Math.SE 1558028 asks whether a continuous map f: H → G of topological groups that is a homomorphism only up to homotopy induces a map BH → BG (well defined up to homotopy, for some model of B). The Lean statement has no topology, homotopies or classifying spaces. It proves: a strict homomorphism commutes with bar-construction face and degeneracy maps; a function that is multiplicative on the nose is a homomorphism (the \"discrete\" case); there are two non-cohomologous 2-cocycles on ℤ/2; and a 3-cocycle on ℤ/2 that is not a coboundary (H^3(ℤ/2;ℤ/2) ≠ 0). These are finite checks and trivialities. The informal link from them to \"Bf need not exist / need not be unique\" (via 2-group models) is only in the docstring and is not part of the theorem. The question is not formalized."
+  },
+  "mo-470615": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://mathoverflow.net/questions/470615"
+   ],
+   "reason": "The question asks whether one can prove that the trace of a II_1 factor is excised by projections without the C*-algebraic techniques (Glimm's lemma, Akemann-Anderson-Pedersen excision) used in Brown-Ozawa, Proposition 11.4.2, i.e. it asks for a simpler proof of a known theorem. The formal statement is just the excision theorem itself (for every finite set F and epsilon > 0 a nonzero projection e with ||e a e - tau(a) e|| < epsilon for a in F), which the source says is already proved in Brown-Ozawa. It formalizes the known result, not the catalogued question about a simpler method, so the open question is not stated.",
+   "pr": 185903
+  },
+  "mo-201745": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://mathoverflow.net/questions/201745"
+   ],
+   "reason": "The question asks for a concrete characterization of the total-variation closure of the transitive closure of the balanced bounded mass-transport relation between sigma-finite measures on R^n. The formal 'characterization' only says that a pair is in this closure iff it is approximable by finite layered 'networks' whose layers are balanced packet decompositions with point-mass internal layers, which is the transitive closure (a finite chain of balanced steps) unfolded into a chain of packet arrays. The proof just translates chains into networks and back. This re-encodes the asked relation instead of characterizing it, so the open question is not answered by the statement.",
+   "pr": 185903
+  },
+  "mo-284560": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://mathoverflow.net/questions/284560"
+   ],
+   "reason": "The question asks for the cardinality of the set {a(f) : [f] in C^(4)(-d), a(f) <= d^(1/4)} of minima of fourth-power classes of discriminant -d. The formal 'answer' cardinalityFormula is a finite search: it counts n <= d with n^4 <= d for which some ideal J of norm at most d has a nonempty bounded element test set in J^4 whose norms all equal n*N(J)^4. This is the defining quantity rewritten as an enumeration over ideals and elements of bounded norm, not an explicit value or closed form, so it re-encodes the asked quantity and answers nothing.",
+   "pr": 185903
+  },
+  "mo-178956": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://mathoverflow.net/questions/178956"
+   ],
+   "reason": "The question asks for good upper bounds on the number of isomorphism classes of unimodular positive definite integral lattices of rank n, an open-ended request whose comments point to the mass formula times an automorphism bound as the natural route to bounds of the right size. The formal statement fixes the crude bound (8n^2+1)^(n^2), proved by bounding the entries of a reduced Gram matrix of determinant 1 (Hermite-Minkowski reduction), which is the classical argument behind the Eisenstein-Hermite finiteness theorem that the question itself cites as its starting point. A formalizer-chosen weak bound obtained from classical reduction theory is not an answer to the request for good bounds, so the open question is not what is stated.",
+   "pr": 185903
+  },
+  "mo-398216": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://mathoverflow.net/questions/398216"
+   ],
+   "reason": "The question asks for a general formula, or a reference, for the marginal of the Wishart density (1) over the entries c_ij of the lower block of the scale matrix V, extending a computation the asker had already done for p = 2. The post writes |V| to the first power in the denominator (the Wishart density has |V|^(n/2)), and the formal statement takes that typo literally. With the first power the integrand decays only like 1/det V, so the integral is infinite for every q >= 1, which is all the statement asserts and the proof shows. This contradicts the asker's finite p = 2 computation, which shows the intended density is the real Wishart one, and it gives no formula. The statement exploits a typo and does not state the actual question.",
+   "pr": 185903
+  },
+  "mo-40439": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://mathoverflow.net/questions/40439"
+   ],
+   "reason": "The question asks for a good (efficient) method to generate uniformly random b-bit S-smooth numbers in ranges such as b = 10000, S = 10^100, where naive generate-and-test is infeasible, and for the distribution of the prime factors and p-adic valuations of random S-smooth numbers. The formal statement only certifies that a tilted-geometric rejection sampler is exactly uniform, along with bookkeeping identities for its proposal weights. It says nothing about its acceptance rate or running time, which is the whole difficulty, and the 'distribution' parts are the counts of smooth cofactors restated by definition. Neither the efficiency question nor the distribution question is stated.",
+   "pr": 185903
+  },
+  "arxiv-2601.09447": {
+   "date": "2026-12-13",
+   "pr": 98817,
+   "evidence": [
+    "https://arxiv.org/abs/2601.09447"
+   ],
+   "reason": "The catalogued open problem is the value of T(n) for even n in general: the abstract says the even case remains open, with T(n) equal to (3/2)n+1 or (3/2)n+2. The Lean statement only asserts T(24) <= 37 and T(26) <= 40, which is exactly the computational finding the same abstract already reports ('we found two values, namely n=24, n=26, where the lower bound is attained'); the proof just exhibits the two flip sequences. It formalizes a result of the source, not the open question for general even n.",
+   "note": ""
+  },
+  "arxiv-2601.00674": {
+   "date": "2026-12-13",
+   "pr": 204574,
+   "evidence": [
+    "https://arxiv.org/abs/2601.00674"
+   ],
+   "reason": "The catalogued open question is the conjectured module structure arising from minimality, stated at the end of the paper. The Lean statement is instead a combinatorial lemma about intersection-union moves of three linked segments (the docstring cites Lemma 8.3), which the paper itself proves; the proof is a short case analysis. It does not state the open conjecture.",
+   "note": ""
+  },
+  "arxiv-2601.09122": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://arxiv.org/abs/2601.09122"
+   ],
+   "reason": "The catalogued open questions are practical recommendations for choosing the tempering parameter and statistical guarantees for the power posterior. The Lean statement is the elementary inequality sum over index tuples of |prod v(a_j)| <= p^(k/2) * ||v||_2^k (Appendix B.1, Lemma 7 of the paper, proved there), closed by Cauchy-Schwarz. It is an auxiliary lemma of the source, not the open question.",
+   "note": ""
+  },
+  "arxiv-2602.06011": {
+   "date": "2026-12-13",
+   "pr": 204582,
+   "evidence": [
+    "https://arxiv.org/abs/2602.06011"
+   ],
+   "reason": "The catalogued open statement is the conjecture that for alpha in [1/2, sqrt(3)/2) the continuum excursion decompositions are the scaling limit of those of the Ashkin-Teller polarisation field on its critical line. The Lean statement is a finite identity about sums of products of independent cluster signs (zero unless every cluster meets A an even number of times), a calculation from Section 8.2 of the paper. It has nothing to do with the scaling-limit conjecture.",
+   "note": ""
+  },
+  "arxiv-2601.22992": {
+   "date": "2026-12-13",
+   "pr": 102375,
+   "evidence": [
+    "https://arxiv.org/abs/2601.22992"
+   ],
+   "reason": "The catalogued open problem is to determine which quasi-polynomials are Ehrhart quasi-polynomials of rational polytopes. The Lean statement is the paper's own construction result (its docstring cites Theorem 1.3: for every n >= 2 and p > 0 there is a full-dimensional rational polytope whose linear Ehrhart coefficient has least period p and all others period 1), which the abstract presents as partial progress proved in the paper. It formalizes a theorem of the source, not the open characterization problem.",
+   "note": ""
+  },
+  "arxiv-2602.05622": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://arxiv.org/abs/2602.05622"
+   ],
+   "reason": "The catalogued open part is the remaining factor Delta_f/(delta*epsilon) between the upper and lower bounds on the number of comparisons. The Lean statement is the paper's Theorem 3.6 (the logistic-link harmonic-number series sums to tau*log(p/(1-p)) and the expected run length is at most 1+1/(1-alpha)), which the paper proves. It does not touch the open gap.",
+   "note": ""
+  },
+  "arxiv-2601.04872": {
+   "date": "2026-12-13",
+   "pr": 210100,
+   "evidence": [
+    "https://arxiv.org/abs/2601.04872"
+   ],
+   "reason": "The catalogued open question is whether algebraically maximal valued fields of rank 1 with separable defect extensions of degree p^2 and defect p exist. The Lean statement is a group-index identity for subgroups H, J of an abelian group with H surjecting onto Gamma/J (Lemma 4.2 of the paper, proved there); the proof is a few lines of subgroup index algebra. It is an auxiliary lemma, not the open question.",
+   "note": ""
+  },
+  "arxiv-2601.07453": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://arxiv.org/abs/2601.07453"
+   ],
+   "reason": "The catalogued open question is the weak coupling limit of the remaining observables of the periodic quantum Lorentz gas, which depends on an unproved regularity property of a Bloch-Wigner transform. The Lean statement is the Fourier transform of a Euclidean Gaussian (Lemma C.1 of the paper), closed by the Mathlib lemma fourier_gaussian_innerProductSpace. It is a standard textbook fact, not the open question.",
+   "note": ""
+  },
+  "arxiv-2601.08195": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://arxiv.org/abs/2601.08195"
+   ],
+   "reason": "The catalogued conjecture (Conjecture 1.2) is that the gradient flow from a critical submanifold converges at the boundary to a specific irreducible representation of a finite subgroup Gamma of SU(2); the abstract states that the paper proves it for cyclic Gamma, so the open case is non-cyclic Gamma. The Lean statement concerns only one ad hoc model of the cyclic group of order three (fixed flow parameters a=1, b=2, a hand-chosen 'normalized conjugator' sampled at integer times), and the disproof just observes that every entry of this matrix tends to 1, so the limit is the projector onto the trivial line. Refuting a cyclic case that the source proves shows that the encoding (normalization and choice of conjugator) differs from the paper's construction; it says nothing about the conjecture for non-cyclic groups.",
+   "note": ""
+  },
+  "arxiv-2601.03437": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://arxiv.org/abs/2601.03437",
+    "https://arxiv.org/html/2601.03437v1"
+   ],
+   "reason": "Conjecture 7.7 (preceded by the sentence 'we conjecture that the zero and non-zero equivalences presented in this study form a complete list of equivalences') asks whether the equivalences of the paper, as summarised in Figure 15 together with flattening, cyclic shift, horizontal and vertical flip, generate all equivalences. The Lean statement takes Figure 15 literally, and the disproof uses the degree-two word [(2,1),(1,0)], i.e. v_32 v_21 in the paper's notation. But the paper itself proves that this word is zero: it is case (iii) 'a<b=d<c' of its Proposition on degree-two zero compositions v_cd v_ba, and case (v) 'b<a=d<c' of its Theorem characterising all degree-two zero compositions v_cd v_ab. I checked that no image of a Figure 15 relation under the dihedral shifts/flips on a three-element support is this word, so the 'counterexample' only exposes an omission in the figure that the paper's own text covers. It does not refute the conjectured completeness of the equivalences presented in the study.",
+   "note": ""
+  },
+  "arxiv-2602.09928": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://arxiv.org/abs/2602.09928"
+   ],
+   "reason": "The catalogued 'open problem' is the general goal of enforcing state constraints at all times in feedback optimization; the abstract says the paper itself presents a method that does this, with safety guarantees. The Lean statement is a forward-invariance (safety) theorem for that controller built from high-order control barrier functions, i.e. a result the source proves, and the proof is the standard comparison argument for barrier functions. It formalizes the source's own safety guarantee, not an open question.",
+   "note": ""
+  },
+  "arxiv-2602.19989": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://arxiv.org/abs/2602.19989"
+   ],
+   "reason": "The catalogued open problem is Graham's sequenceability conjecture for general abelian groups, even for cyclic Z_k. The Lean statement is the paper's main result (its docstring cites Theorem 1.3): there is c > 0 such that every A in Z_k \\ {0} with |A| <= exp(c (log p)^(1/3)), p the least prime factor of k, is sequenceable. That is the partial bound proved in the source, not the conjecture for all subsets.",
+   "note": ""
+  },
+  "arxiv-2606.08325": {
+   "date": "2026-12-13",
+   "pr": 148990,
+   "evidence": [
+    "https://arxiv.org/abs/2606.08325"
+   ],
+   "reason": "The catalogued open problem is the precise critical window for absolute normality of P(X) (the abstract says the pure critical power law is insufficient but the exact window remains open). The Lean statement is the paper's main theorem (its docstring cites Theorem 1.1): almost sure absolute normality under p_n(1-p_n) >= (log n)^Gamma n^(-(d-1)/d). The proof file's own header says 'The theorem is the one proved in the paper'. It formalizes the source's sufficient condition, not the open critical window.",
+   "note": ""
+  },
+  "arxiv-2207.02319": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://arxiv.org/abs/2207.02319"
+   ],
+   "reason": "The catalogued open statements are the conjectures that the meandric permuton is the scaling limit of uniform meandric permutations and that their longest increasing subsequence is sublinear. The Lean statement is a point-set measure-theory fact (the support of the pushforward of nu under t -> (t, psi t) lies in the closure of the graph, which lies in {eta1 p.1 = eta2 p.2}), from Lemma 2.9 / eq. (2.15) of the paper, with a five-line proof. It is an auxiliary lemma, not either conjecture.",
+   "note": ""
   }
  },
  "known": {
@@ -112753,6 +112943,53 @@
     "https://mathoverflow.net/questions/500353#comment1304628_500353"
    ],
    "reason": "MathOverflow 500353 asks whether the Ind-completion functor (on ∞-categories, the question mentions presentable stable ∞-categories) is a left adjoint. This was answered in the comments before the proof: R. van Dobben de Bruyn points out that Ind from ∞-categories to ∞-categories with filtered colimits is left adjoint to the inclusion (Lurie, Higher Topos Theory, Prop. 5.3.5.10, with Prop. 5.4.2.17 for the accessible version), and the asker confirmed this answered the question. The Lean statement is only the ordinary 1-categorical shadow of that known result (Ind of a small 1-category as a filtered-cocomplete category, the Kan-extension universal property, compactness of representables, and a chain example), i.e. a special case of the cited HTT propositions, so the content is known and nothing new is proved about the question."
+  },
+  "mo-111921": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://mathoverflow.net/questions/111921",
+    "https://mathoverflow.net/questions/111921#comment288424_111921",
+    "https://mathoverflow.net/questions/111921#comment288339_111921"
+   ],
+   "reason": "The question asks for the torsion level n (the asker believed none below 30 works) such that Q(i)(E[n]), for E: y^2 = x^3 + x, contains the cubic field generated by a root of x^3 - 11x + 194/3. The formal statement asks for such an n below 30, and the proof uses n = 9 via the 9-division polynomial. This was already settled on the question page in 2012: a comment by Will Sawin computes the conductor as 9 so that E[9] suffices, and a comment (score 4) reports a check that Q(i)(E[9]) does contain the cubic field; the asker acknowledged both ('I actually looked at Q[i](E[9]), but somehow I missed the non-cyclotomic degree three extension').",
+   "pr": 185903
+  },
+  "mo-91110": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://mathoverflow.net/questions/91110",
+    "https://mathoverflow.net/a/91129"
+   ],
+   "reason": "The question asks whether there are classical examples of (non-trivial) uniform algebras with non-metrizable spectra. The formal statement only asks for the existence of a proper closed point-separating subalgebra of some C(K) with non-metrizable character space, and the proof uses the closure of polynomials on the polydisc indexed by R. Existence was answered on the question page in 2012: answer 91129 gives H^infinity of the disc, a proper uniform algebra whose maximal ideal space is non-metrizable (and also L^infinity), both classical. The polydisc algebra on an uncountable product is likewise a classical example.",
+   "pr": 185903
+  },
+  "mo-503638": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://mathoverflow.net/questions/503638",
+    "https://mathoverflow.net/questions/503638#comment1312711_503638"
+   ],
+   "reason": "The question asks how to prove that for an excellent local Noetherian ring R and d in R, regularity of R_d implies regularity of the localization of the m-adic completion at d. The formal statement is exactly this. The proof was already given on the question page in a comment (score 1, 2025): since R is excellent the map R -> R-hat is a regular morphism, so for a prime P of R-hat not containing d, with q its contraction, R_q is regular and R_q -> R-hat_P is a flat local homomorphism with regular closed fibre, hence R-hat_P is regular. This is the standard argument (ascent of regularity along regular morphisms), and the Lean proof follows the same route using the G-ring condition.",
+   "pr": 185603
+  },
+  "arxiv-2605.26968": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://arxiv.org/abs/2605.26968"
+   ],
+   "reason": "The catalogued sentence is not an open problem of this paper: the abstract says the paper proves that the solutions of the periodic Dyson equation converge in long time to the uniform distribution on the circle in L^infinity norm, and that this was an open question in reference [5]. The Lean statement is this long-time convergence, so it was already settled in the source (arXiv:2605.26968) before the proof was merged.",
+   "note": ""
+  },
+  "arxiv-2606.24685": {
+   "date": "2026-12-13",
+   "pr": 130917,
+   "evidence": [
+    "https://arxiv.org/abs/2606.24685",
+    "https://arxiv.org/pdf/2606.24685v1",
+    "https://arxiv.org/abs/2610.40863"
+   ],
+   "reason": "The stated theorem (every Eulerian graph is k-flow-connected for every even k, and A-flow-connected for every finite abelian group A of even order) is already proved in the source paper itself. Right after its Conjecture 4.1 (k >= 4 and |A| >= 4), Cranston, Li, Su, Wang and Xu (arXiv:2606.24685) say the case where k or |A| is even is fairly straightforward. They prove Theorem 4.2 (every Eulerian graph is 2k-flow-connected) and Theorem 4.3 (every Eulerian graph is (Z_2k x A)-flow-connected, hence A-flow-connected for every A of even order); the abstract's 'we conjecture' wording is loose. The full Conjecture 4.1, including the odd cases, was later proved by Dave Goel (arXiv:2610.40863, 29 Oct 2026). The merged proof (PR #130917, opened 30 Nov 2026) is Goel's Lean development: each section carries his copyright header. So nothing new is settled here.",
+   "note": ""
   }
  },
  "reviewed": "2026-12-13"
