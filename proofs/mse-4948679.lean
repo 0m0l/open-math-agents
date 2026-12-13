@@ -75,7 +75,7 @@ private lemma entropy_bound {x E : ℝ} (hE : 0 ≤ E) (hd : (|x| - 1)^2 ≤ E) 
     u^2 * Real.log (u^2) ≤ 2 * u^2 * (u - 1) := hlog
     _ = u^2 - 1 + (u - 1)^2 * (2 * u + 1) := by ring
     _ ≤ u^2 - 1 + E * (u^2 + 2) :=
-      add_le_add_left (mul_le_mul hd (by nlinarith only [sq_nonneg (u - 1)]) (by positivity) hE) _
+      add_le_add le_rfl (mul_le_mul hd (by nlinarith only [sq_nonneg (u - 1)]) (by positivity) hE)
     _ = (1 + E) * u^2 + (2 * E - 1) := by ring
 
 private theorem interval_log_sobolev (f g : ℝ → ℝ)
