@@ -144,16 +144,13 @@ private lemma countMask_spec (x : ℕ) : countMask x = (maskSet4 x).card := by
     simpa [hi] using congrArg (fun b : Bool => if b then (1 : ℕ) else 0) hh
   have hcard : (maskSet4 x).card = ∑ b : Fin 4 → Bool,
       (if x.testBit (word4 b) then 1 else 0 : ℕ) := by
-    simp [maskSet4, Finset.card_filter]
+    rw [maskSet4, Finset.card_filter]
   rw [countMask, hs, hs, hcard]
   have he : (∑ b : Fin 4 → Bool, (if x.testBit (word4 b) then 1 else 0 : ℕ)) =
       ∑ i : Fin 16, (if x.testBit i then 1 else 0 : ℕ) :=
     Fintype.sum_equiv points _ _ (by intro b; rfl)
   rw [he, Fin.sum_univ_add (a := 8) (b := 8)]
   congr 1
-  apply Finset.sum_congr rfl
-  intro i _
-  simp [Nat.testBit_shiftRight]
 
 private def orbit {n : ℕ} (σ : Perm (Fin n)) (i : Fin n) : Finset (Fin n) :=
   univ.filter fun j => ∃ k : Fin n.factorial, (σ ^ (k : ℕ)) i = j
@@ -708,7 +705,7 @@ private lemma fastCount_eq (x : ℕ) : fastCount x = countMask x := by
     have hl : word4 b < 16 := (index4 b).isLt
     have ht : y.testBit (word4 b) = x.testBit (word4 b) := by
       change (x % 2^16).testBit (word4 b) = _
-      simp [Nat.testBit_mod_two_pow, hl]
+      simpa [hl] using (Nat.testBit_mod_two_pow x 16 (word4 b))
     simp [maskSet4, ht]
   calc
     fastCount x = fastCount y := by simp [fastCount, y]
