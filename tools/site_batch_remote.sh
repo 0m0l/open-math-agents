@@ -464,7 +464,7 @@ r_submit() {
         r_full=$(( r_full + 1 ))
         if (( r_full < r_429 )); then
           r_hold=$(( $(date +%s) + r_ra ))
-          log "the checking server's queue is full: again in ${r_ra}s"; return 3
+          log "the checking server's queue is full (HTTP 429): again in ${r_ra}s"; return 3
         fi
         r_full=0; r_newround=1
         log "round $r_round: the checking server's queue stayed full ($r_429 refusals in a row)"
