@@ -1,42 +1,36 @@
 import OMAStatements.S_oeis_a266250
 import Mathlib
+open OMA.S_oeis_a266250
 
 namespace A266250Aux
 
-open OMA.S_oeis_a266250 in
 lemma rule_iff (l c r : Bool) : ruleOut 9 l c r = true ↔
     ((¬ l = true ∧ ¬ c = true ∧ ¬ r = true) ∨ (¬ l = true ∧ c = true ∧ r = true)) := by
   cases l <;> cases c <;> cases r <;> decide
 
-open OMA.S_oeis_a266250 in
 lemma s0 (i : ℤ) : cell 9 0 i = true ↔ i = 0 := by
   simp [cell]
 
-open OMA.S_oeis_a266250 in
 lemma s1 (i : ℤ) : cell 9 1 i = true ↔ ¬(i = -1 ∨ i = 0 ∨ i = 1) := by
   rw [show (1 : ℕ) = 0 + 1 from rfl, cell, rule_iff]
   simp only [s0]
   omega
 
-open OMA.S_oeis_a266250 in
 lemma s2 (i : ℤ) : cell 9 2 i = true ↔ i = 0 ∨ i = 2 := by
   rw [show (2 : ℕ) = 1 + 1 from rfl, cell, rule_iff]
   simp only [s1]
   omega
 
-open OMA.S_oeis_a266250 in
 lemma s3 (i : ℤ) : cell 9 3 i = true ↔ ¬(i = -1 ∨ i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3) := by
   rw [show (3 : ℕ) = 2 + 1 from rfl, cell, rule_iff]
   simp only [s2]
   omega
 
-open OMA.S_oeis_a266250 in
 lemma s4 (i : ℤ) : cell 9 4 i = true ↔ i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 4 := by
   rw [show (4 : ℕ) = 3 + 1 from rfl, cell, rule_iff]
   simp only [s3]
   omega
 
-open OMA.S_oeis_a266250 in
 lemma state (t : ℕ) (ht : 4 ≤ t) : ∀ i : ℤ, cell 9 t i = true ↔
     ((t % 2 = 0 ∧ (i = (t : ℤ) - 4 ∨ i = (t : ℤ) - 3 ∨ i = (t : ℤ) - 2 ∨ i = t)) ∨
      (t % 2 = 1 ∧ ¬(i = (t : ℤ) - 6 ∨ i = (t : ℤ) - 4 ∨ i = (t : ℤ) - 3 ∨ i = (t : ℤ) - 2 ∨
@@ -53,7 +47,6 @@ lemma state (t : ℕ) (ht : 4 ≤ t) : ∀ i : ℤ, cell 9 t i = true ↔
     push_cast
     omega
 
-open OMA.S_oeis_a266250 in
 lemma on_even (t : ℕ) (ht : 4 ≤ t) (he : t % 2 = 0) : ((onCount 9 t : ℕ) : ℤ) = 4 := by
   have h := state t ht
   unfold onCount
@@ -70,7 +63,6 @@ lemma on_even (t : ℕ) (ht : 4 ≤ t) (he : t % 2 = 0) : ((onCount 9 t : ℕ) :
   simp only [val, Finset.sum_add_distrib]
   simp [h1, h2, h3]
 
-open OMA.S_oeis_a266250 in
 lemma on_odd (t : ℕ) (ht : 5 ≤ t) (ho : t % 2 = 1) :
     ((onCount 9 t : ℕ) : ℤ) = 2 * (t : ℤ) - 5 := by
   have h := state t (by omega)
@@ -92,7 +84,6 @@ lemma on_odd (t : ℕ) (ht : 5 ≤ t) (ho : t % 2 = 1) :
   simp [h0, h1, h2, h3, h4]
   ring
 
-open OMA.S_oeis_a266250 in
 lemma on_big (t : ℕ) (ht : 4 ≤ t) : ((onCount 9 t : ℕ) : ℚ) =
     (2 * (t : ℚ) - 1) / 2 + (-1 : ℚ) ^ t * (9 - 2 * (t : ℚ)) / 2 := by
   rcases Nat.even_or_odd t with he | ho
@@ -105,19 +96,16 @@ lemma on_big (t : ℕ) (ht : 4 ≤ t) : ((onCount 9 t : ℕ) : ℚ) =
     rw [h', ho.neg_one_pow]
     ring
 
-open OMA.S_oeis_a266250 in
 lemma a_succ (n : ℕ) : (a (n + 1) : ℚ) = (a n : ℚ) + ((onCount 9 (n + 1) : ℕ) : ℚ) := by
   unfold a
   rw [Finset.sum_range_succ]
   push_cast
   ring
 
-open OMA.S_oeis_a266250 in
 lemma a_three : (a 3 : ℚ) = 5 := by
   have h : a 3 = 5 := by decide
   rw [h]; norm_num
 
-open OMA.S_oeis_a266250 in
 lemma a_cl (n : ℕ) (hn : 3 ≤ n) :
     (a n : ℚ) = ((n : ℚ) ^ 2 - (-1 : ℚ) ^ n * ((n : ℚ) - 4) + 2) / 2 := by
   induction n, hn using Nat.le_induction with
@@ -127,38 +115,30 @@ lemma a_cl (n : ℕ) (hn : 3 ≤ n) :
     push_cast
     ring
 
-open OMA.S_oeis_a266250 in
 lemma a_0 : (a 0 : ℚ) = 1 := by
   have h : a 0 = 1 := by decide
   rw [h]; norm_num
 
-open OMA.S_oeis_a266250 in
 lemma a_1 : (a 1 : ℚ) = 1 := by
   have h : a 1 = 1 := by decide
   rw [h]; norm_num
 
-open OMA.S_oeis_a266250 in
 lemma a_2 : (a 2 : ℚ) = 3 := by
   have h : a 2 = 3 := by decide
   rw [h]; norm_num
 
-open OMA.S_oeis_a266250 in
 lemma a_3 : (a 3 : ℚ) = 5 := by
   rw [a_cl 3 (by norm_num)]; norm_num
 
-open OMA.S_oeis_a266250 in
 lemma a_4 : (a 4 : ℚ) = 9 := by
   rw [a_cl 4 (by norm_num)]; norm_num
 
-open OMA.S_oeis_a266250 in
 lemma a_5 : (a 5 : ℚ) = 14 := by
   rw [a_cl 5 (by norm_num)]; norm_num
 
-open OMA.S_oeis_a266250 in
 lemma a_6 : (a 6 : ℚ) = 18 := by
   rw [a_cl 6 (by norm_num)]; norm_num
 
-open OMA.S_oeis_a266250 in
 lemma a_7 : (a 7 : ℚ) = 27 := by
   rw [a_cl 7 (by norm_num)]; norm_num
 

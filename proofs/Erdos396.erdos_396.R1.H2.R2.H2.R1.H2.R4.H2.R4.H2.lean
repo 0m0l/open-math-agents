@@ -10,20 +10,16 @@ theorem OMA.solution : OMA.R_Erdos396_erdos_396_R1_H2_R2_H2_R1_H2_R4_H2_R4.H2 :=
   · intro p hp hpk
     have h2k_ge : p ≤ 2 * k := by have := hp.two_le; omega
     set F := (k + 1).factorial.factorization p
-    have hpowFact : p ^ F ∣ (k + 1).factorial :=
-      (hp.pow_dvd_iff_le_factorization (Nat.factorial_ne_zero _)).2 le_rfl
     have hprim : p ∣ P :=
       Finset.dvd_prod_of_mem _ (Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), hp⟩)
     have hstable : p ^ (F + 1) ∣ n + 1 := by
       rw [pow_succ]
-      exact (Nat.mul_dvd_mul hpowFact hprim).trans hdiv
+      exact (Nat.mul_dvd_mul ((hp.pow_dvd_iff_le_factorization (Nat.factorial_ne_zero _)).2 le_rfl) hprim).trans hdiv
     have hwin : (n.descFactorial (k + 1)).factorization p = F := by
       rw [Nat.descFactorial_eq_prod_range, Nat.factorization_prod_apply (fun i hi => by
           have := Finset.mem_range.mp hi; omega)]
-      have hfac_prod : (k + 1).factorial = ∏ i ∈ Finset.range (k + 1), (i + 1) :=
-        Nat.factorial_eq_prod_range_add_one (k + 1)
       change ∑ i ∈ Finset.range (k + 1), (n - i).factorization p = (k + 1).factorial.factorization p
-      rw [hfac_prod, Nat.factorization_prod_apply (fun i _ => by omega)]
+      rw [(Nat.factorial_eq_prod_range_add_one (k + 1)), Nat.factorization_prod_apply (fun i _ => by omega)]
       refine Finset.sum_congr rfl fun i hi => ?_
       have hik : i ≤ k := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
       have hni_ne : n - i ≠ 0 := by omega
@@ -50,12 +46,9 @@ theorem OMA.solution : OMA.R_Erdos396_erdos_396_R1_H2_R2_H2_R1_H2_R4_H2_R4.H2 :=
       have hup : ¬ v + 1 ≤ (n - i).factorization p := fun h =>
         hpni_not ((hp.pow_dvd_iff_le_factorization hni_ne).2 h)
       omega
-    have hdesc_eq : n.descFactorial (k + 1) = (k + 1).factorial * Nat.choose n (k + 1) :=
-      Nat.descFactorial_eq_factorial_mul_choose n (k + 1)
-    have hch_ne : Nat.choose n (k + 1) ≠ 0 := (Nat.choose_pos hnk).ne'
     have hsplit : (n.descFactorial (k + 1)).factorization p =
         (k + 1).factorial.factorization p + (Nat.choose n (k + 1)).factorization p := by
-      rw [hdesc_eq, Nat.factorization_mul (Nat.factorial_ne_zero _) hch_ne]
+      rw [(Nat.descFactorial_eq_factorial_mul_choose n (k + 1)), Nat.factorization_mul (Nat.factorial_ne_zero _) ((Nat.choose_pos hnk).ne')]
       rfl
     have hsup : p ^ F ∣ n.centralBinom :=
       ((Nat.pow_dvd_pow p (Nat.le_succ F)).trans hstable).trans (Nat.succ_dvd_centralBinom n)

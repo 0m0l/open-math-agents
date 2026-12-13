@@ -444,6 +444,14 @@ def parts (x y z : ℕ) := rep x 3 + rep y 4 + rep z 5
 
 def middle (n : ℕ) (a : Multiset ℕ) := a.filter fun x => 6 ≤ x ∧ x < n
 
+def Ancestor (n : ℕ) (a : Multiset ℕ) : Prop :=
+  (middle n a).card ≤ 1 ∧
+  (3 ≤ a.count 5 → 2 * a.count 4 + 6 ≤ n) ∧
+  (2 ≤ a.count 5 → 3 * a.count 3 + 10 ≤ n) ∧
+  (1 ≤ a.count 4 → 1 ≤ a.count 5 → 3 * a.count 3 + 9 ≤ n) ∧
+  (1 ≤ a.count 4 → ∀ x : ℕ, n ≤ x + 2 → x < n → a.count x = 0) ∧
+  (1 ≤ a.count 5 → ∀ x : ℕ, n ≤ x + 4 → x < n → a.count x = 0)
+
 @[simp] theorem sum_parts (x y z : ℕ) : (parts x y z).sum = 3*x + 4*y + 5*z := by
   simp [parts, rep, Nat.mul_comm]
 

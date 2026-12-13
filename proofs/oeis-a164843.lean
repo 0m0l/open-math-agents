@@ -43,104 +43,62 @@ theorem P0_card : P0.card = 81 := by decide +kernel
 
 theorem P0_sum : ∑ x ∈ P0, x = 15535 := by decide +kernel
 
-theorem prime_gt_421 {a : ℕ} (ha : a.Prime) (h : 421 < a) : 431 ≤ a := by
-  by_contra hlt
-  have h1 : a ≤ 430 := by omega
-  interval_cases a <;> exact absurd ha (by norm_num)
-
-theorem prime_431_437 {a : ℕ} (ha : a.Prime) (h1 : 431 ≤ a) (h2 : a ≤ 437) :
-    a = 431 ∨ a = 433 := by
-  interval_cases a <;> first | (left; rfl) | (right; rfl) | (exact absurd ha (by norm_num))
-
-theorem prime_415_421 {b : ℕ} (hb : b.Prime) (h1 : 415 ≤ b) (h2 : b ≤ 421) :
-    b = 419 ∨ b = 421 := by
-  interval_cases b <;> first | (left; rfl) | (right; rfl) | (exact absurd hb (by norm_num))
+theorem gaps : ∀ a < 448, 405 ≤ a → a.Prime →
+    a = 409 ∨ a = 419 ∨ a = 421 ∨ a = 431 ∨ a = 433 ∨ a = 439 ∨ a = 443 := by decide +kernel
 
 /-- A set of 81 distinct odd primes never has sum `9 * 1727` or `9 * 1729`. -/
 theorem core (S : Finset ℕ) (hcard : S.card = 81) (hS : ∀ x ∈ S, x.Prime ∧ x ≠ 2) :
     ∑ x ∈ S, x ≠ 15543 ∧ ∑ x ∈ S, x ≠ 15561 := by
-  classical
-  have hRP : S.filter (fun x => x ≤ 421) ⊆ P0 := by
-    intro x hx
-    rw [Finset.mem_filter] at hx
-    obtain ⟨hxS, hx421⟩ := hx
-    obtain ⟨hp, h2⟩ := hS x hxS
-    have := hp.two_le
-    simp only [P0, Finset.mem_filter, Finset.mem_Icc]
-    exact ⟨⟨by omega, hx421⟩, hp⟩
+  have hRP : S.filter (fun x => x ≤ 421) ⊆ P0 := fun x hx => by
+    simp only [P0, Finset.mem_filter, Finset.mem_Icc] at hx ⊢
+    have := (hS x hx.1).1.two_le
+    have := (hS x hx.1).2
+    exact ⟨⟨by omega, hx.2⟩, (hS x hx.1).1⟩
   have hcardRA : (S.filter (fun x => x ≤ 421)).card + (S.filter (fun x => ¬ x ≤ 421)).card = 81 := by
     rw [← hcard]; exact Finset.card_filter_add_card_filter_not _
-  have hcardB : (P0 \ S.filter (fun x => x ≤ 421)).card + (S.filter (fun x => x ≤ 421)).card = 81 := by
-    rw [Finset.card_sdiff_add_card_eq_card hRP, P0_card]
-  have hsumS : ∑ x ∈ S.filter (fun x => x ≤ 421), x + ∑ x ∈ S.filter (fun x => ¬ x ≤ 421), x
-      = ∑ x ∈ S, x := Finset.sum_filter_add_sum_filter_not S _ _
-  have hsumP : ∑ x ∈ P0 \ S.filter (fun x => x ≤ 421), x + ∑ x ∈ S.filter (fun x => x ≤ 421), x
-      = 15535 := by
-    rw [Finset.sum_sdiff hRP, P0_sum]
-  generalize hA : S.filter (fun x => ¬ x ≤ 421) = A at hcardRA hsumS
-  generalize hB : P0 \ S.filter (fun x => x ≤ 421) = B at hcardB hsumP
-  generalize S.filter (fun x => x ≤ 421) = R at hcardRA hcardB hsumS hsumP
-  have hAge : ∀ a ∈ A, 431 ≤ a := by
-    intro a ha
-    rw [← hA, Finset.mem_filter] at ha
-    exact prime_gt_421 (hS a ha.1).1 (by omega)
-  have hAp : ∀ a ∈ A, a.Prime := by
-    intro a ha
-    rw [← hA, Finset.mem_filter] at ha
-    exact (hS a ha.1).1
-  have hBmem : ∀ b ∈ B, b.Prime ∧ b ≤ 421 := by
-    intro b hb
-    rw [← hB, Finset.mem_sdiff] at hb
-    have := hb.1
-    simp only [P0, Finset.mem_filter, Finset.mem_Icc] at this
-    exact ⟨this.2, this.1.2⟩
-  have hAB : A.card = B.card := by omega
-  have hAsum : A.card * 431 ≤ ∑ x ∈ A, x := by
-    have := Finset.card_nsmul_le_sum A (fun x => x) 431 hAge
-    simpa [smul_eq_mul] using this
-  have hBsum : ∑ x ∈ B, x ≤ B.card * 421 := by
-    have := Finset.sum_le_card_nsmul B (fun x => x) 421 (fun b hb => (hBmem b hb).2)
-    simpa [smul_eq_mul] using this
-  rcases Nat.lt_or_ge A.card 3 with hlt | hge
-  · obtain h0 | h1 | h2 : A.card = 0 ∨ A.card = 1 ∨ A.card = 2 := by omega
-    · have hA0 : A = ∅ := Finset.card_eq_zero.mp h0
-      have hB0 : B = ∅ := Finset.card_eq_zero.mp (by omega)
-      rw [hA0, Finset.sum_empty] at hsumS
-      rw [hB0, Finset.sum_empty] at hsumP
-      omega
-    · obtain ⟨a, ha⟩ := Finset.card_eq_one.mp h1
-      obtain ⟨b, hb⟩ := Finset.card_eq_one.mp (show B.card = 1 by omega)
-      have ha431 := hAge a (by rw [ha]; exact Finset.mem_singleton_self a)
-      have hap := hAp a (by rw [ha]; exact Finset.mem_singleton_self a)
-      obtain ⟨hbp, hb421⟩ := hBmem b (by rw [hb]; exact Finset.mem_singleton_self b)
-      rw [ha, Finset.sum_singleton] at hsumS
-      rw [hb, Finset.sum_singleton] at hsumP
-      constructor
-      · omega
-      · intro h
-        have hba : b = a - 26 := by omega
-        have ha447 : a ≤ 447 := by omega
-        rw [hba] at hbp
-        interval_cases a <;> revert hap hbp <;> norm_num
-    · obtain ⟨a1, a2, ha12, ha⟩ := Finset.card_eq_two.mp h2
-      obtain ⟨b1, b2, hb12, hb⟩ := Finset.card_eq_two.mp (show B.card = 2 by omega)
-      have ha1 := hAge a1 (by rw [ha]; simp)
-      have ha2 := hAge a2 (by rw [ha]; simp)
-      have hap1 := hAp a1 (by rw [ha]; simp)
-      have hap2 := hAp a2 (by rw [ha]; simp)
-      obtain ⟨hbp1, hb1⟩ := hBmem b1 (by rw [hb]; simp)
-      obtain ⟨hbp2, hb2⟩ := hBmem b2 (by rw [hb]; simp)
-      rw [ha, Finset.sum_pair ha12] at hsumS
-      rw [hb, Finset.sum_pair hb12] at hsumP
-      constructor
-      · omega
-      · intro h
-        have h1' := prime_431_437 hap1 ha1 (by omega)
-        have h2' := prime_431_437 hap2 ha2 (by omega)
-        have h3' := prime_415_421 hbp1 (by omega) hb1
-        have h4' := prime_415_421 hbp2 (by omega) hb2
-        omega
-  · constructor <;> omega
+  have hcardB := Finset.card_sdiff_add_card_eq_card hRP
+  have hsumS := Finset.sum_filter_add_sum_filter_not S (fun x => x ≤ 421) (fun x => x)
+  have hsumP := Finset.sum_sdiff hRP (f := fun x => x)
+  rw [P0_card] at hcardB
+  rw [P0_sum] at hsumP
+  have hA : ∀ a ∈ S.filter (fun x => ¬ x ≤ 421), 431 ≤ a ∧ a.Prime := fun a ha => by
+    rw [Finset.mem_filter] at ha
+    have hp := (hS a ha.1).1
+    refine ⟨?_, hp⟩
+    by_contra
+    have := gaps a (by omega) (by omega) hp
+    omega
+  have hB : ∀ b ∈ P0 \ S.filter (fun x => x ≤ 421), b ≤ 421 ∧ b.Prime := fun b hb => by
+    simp only [P0, Finset.mem_sdiff, Finset.mem_filter, Finset.mem_Icc] at hb
+    exact ⟨hb.1.1.2, hb.1.2⟩
+  generalize S.filter (fun x => ¬ x ≤ 421) = A at *
+  generalize P0 \ S.filter (fun x => x ≤ 421) = B at *
+  generalize S.filter (fun x => x ≤ 421) = R at *
+  have hAs := Finset.card_nsmul_le_sum A _ 431 fun a h => (hA a h).1
+  have hBs := Finset.sum_le_card_nsmul B _ 421 fun b h => (hB b h).1
+  simp only [smul_eq_mul] at hAs hBs
+  obtain h | h | h | h : A.card = 0 ∨ A.card = 1 ∨ A.card = 2 ∨ 3 ≤ A.card := by omega
+  · simp [Finset.card_eq_zero.mp h] at hsumS
+    omega
+  · obtain ⟨a, rfl⟩ := Finset.card_eq_one.mp h
+    obtain ⟨b, rfl⟩ := Finset.card_eq_one.mp (show B.card = 1 by omega)
+    simp only [Finset.mem_singleton, forall_eq, Finset.sum_singleton] at hA hB hsumS hsumP
+    refine ⟨by omega, fun h => ?_⟩
+    have := gaps a (by omega) (by omega) hA.2
+    have := gaps b (by omega) (by omega) hB.2
+    omega
+  · obtain ⟨a1, a2, ha12, rfl⟩ := Finset.card_eq_two.mp h
+    obtain ⟨b1, b2, hb12, rfl⟩ := Finset.card_eq_two.mp (show B.card = 2 by omega)
+    rw [Finset.sum_pair ha12] at hsumS
+    rw [Finset.sum_pair hb12] at hsumP
+    simp only [Finset.mem_insert, Finset.mem_singleton, forall_eq_or_imp, forall_eq] at hA hB
+    refine ⟨by omega, fun h => ?_⟩
+    have := gaps a1 (by omega) (by omega) hA.1.2
+    have := gaps a2 (by omega) (by omega) hA.2.2
+    have := gaps b1 (by omega) (by omega) hB.1.2
+    have := gaps b2 (by omega) (by omega) hB.2.2
+    omega
+  · omega
 
 /-- In a 9 x 9 array of distinct primes with constant row sums no entry is 2. -/
 theorem no_two {s : ℕ} (f : Fin 9 → Fin 9 → ℕ)

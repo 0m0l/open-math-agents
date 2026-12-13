@@ -1,111 +1,63 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R3_H2_R4_H1_R31
 
--- Step Erdos142.erdos_142.variants.lower.R3.H2.R4.H1.R31.H1: hypothesis H1 of reduction Erdos142.erdos_142.variants.lower.R3.H2.R4.H1.R31
--- Base change for summability along geometric scales, for a nonnegative monotone g and bases a, b >= 2.
--- Put m(j) = Nat.clog a (b^j), so b^j <= a^m(j) <= a * b^j.  Monotonicity gives
---   g(b^j) / b^j <= a * g(a^m(j)) / a^m(j).
--- Since b^a > a, m(j + a) > m(j): every fiber of m lies in an interval of length a, so it has at most a elements.
--- Hence every partial sum of the b-series is at most a * a * (sum of the a-series), and a series of nonnegative
--- terms with bounded partial sums is summable.
+/-! Transfer summable profiles between geometric grids by an injection with a
+finite first coordinate. The values at the new nodes may be any nonnegative
+function dominated by the next node of the original grid. -/
+namespace Erdos142GeometricTransfer
+open Filter
+private def level (a b j : ℕ) := Nat.log a (b^j)+1
 
-namespace OMAW1BaseChange
+private theorem limited {a b i j : ℕ} (ha : 2≤a) (hb : 2≤b) (order : i<j)
+    (same : i%a=j%a) : level a b i<level a b j := by
+  have div := (Nat.modEq_iff_dvd' order.le).mp (show i≡j [MOD a] from same)
+  have dist := Nat.le_of_dvd (Nat.sub_pos_of_lt order) div
+  have shift : a≤b^a := (Nat.lt_two_pow_self.le).trans (Nat.pow_le_pow_left hb a)
+  have floor := Nat.pow_log_le_self a (pow_pos (by omega : 0<b) i).ne'
+  have rise : a^(Nat.log a (b^i)+1)≤b^j := calc
+    _ ≤ b^i*b^a := by rw [pow_succ]; exact Nat.mul_le_mul floor shift
+    _ = b^(i+a) := (pow_add ..).symm
+    _ ≤ _ := Nat.pow_le_pow_right (by omega) (by omega)
+  have jump := Nat.le_log_of_pow_le (by omega : 1<a) rise
+  unfold level; omega
 
-
-theorem base_change : ∀ (g : ℕ → ℝ) (a b : ℕ), (∀ n, 0 ≤ g n) → Monotone g → 2 ≤ a → 2 ≤ b →
-    Summable (fun j : ℕ ↦ g (a ^ j) / (a : ℝ) ^ j) →
-    Summable (fun j : ℕ ↦ g (b ^ j) / (b : ℝ) ^ j) := by
-  intro g a b hg hmono ha hb hS
-  have ha1 : 1 < a := by omega
-  have hb1 : 1 < b := by omega
-  have hapos : (0 : ℝ) < (a : ℝ) := by positivity
-  have hG0 : ∀ i, 0 ≤ g (a ^ i) / (a : ℝ) ^ i := fun i => div_nonneg (hg _) (by positivity)
-  -- m j = the least exponent with b^j ≤ a^(m j)
-  have hlow : ∀ j, b ^ j ≤ a ^ Nat.clog a (b ^ j) := fun j => Nat.le_pow_clog ha1 _
-  have hup : ∀ j, a ^ Nat.clog a (b ^ j) ≤ a * b ^ j := by
-    intro j
-    have hbj : 0 < b ^ j := pow_pos (by omega) j
-    by_cases hj : b ^ j ≤ 1
-    · rw [Nat.clog_of_right_le_one hj, pow_zero]
-      nlinarith
-    · have hlt := Nat.pow_pred_clog_lt_self ha1 (show 1 < b ^ j by omega)
-      have hmpos : 0 < Nat.clog a (b ^ j) := Nat.clog_pos ha1 (by omega)
-      have e : Nat.clog a (b ^ j) = (Nat.clog a (b ^ j)).pred + 1 := by
-        rw [Nat.pred_eq_sub_one]; omega
-      rw [e, pow_succ, mul_comm]
-      exact Nat.mul_le_mul_left a hlt.le
-  have hterm : ∀ j, g (b ^ j) / (b : ℝ) ^ j ≤
-      (a : ℝ) * (g (a ^ Nat.clog a (b ^ j)) / (a : ℝ) ^ Nat.clog a (b ^ j)) := by
-    intro j
-    have h1 : g (b ^ j) ≤ g (a ^ Nat.clog a (b ^ j)) := hmono (hlow j)
-    have hbpos : (0 : ℝ) < (b : ℝ) ^ j := by positivity
-    have hampos : (0 : ℝ) < (a : ℝ) ^ Nat.clog a (b ^ j) := by positivity
-    have h2 : (a : ℝ) ^ Nat.clog a (b ^ j) ≤ (a : ℝ) * (b : ℝ) ^ j := by exact_mod_cast hup j
-    rw [div_le_iff₀ hbpos]
-    calc g (b ^ j) ≤ g (a ^ Nat.clog a (b ^ j)) := h1
-      _ = g (a ^ Nat.clog a (b ^ j)) / (a : ℝ) ^ Nat.clog a (b ^ j) * (a : ℝ) ^ Nat.clog a (b ^ j) := by
-          field_simp
-      _ ≤ g (a ^ Nat.clog a (b ^ j)) / (a : ℝ) ^ Nat.clog a (b ^ j) * ((a : ℝ) * (b : ℝ) ^ j) :=
-          mul_le_mul_of_nonneg_left h2 (hG0 _)
-      _ = (a : ℝ) * (g (a ^ Nat.clog a (b ^ j)) / (a : ℝ) ^ Nat.clog a (b ^ j)) * (b : ℝ) ^ j := by ring
-  have hjump : ∀ j, Nat.clog a (b ^ j) < Nat.clog a (b ^ (j + a)) := by
-    intro j
-    rw [Nat.lt_clog_iff_pow_lt ha1]
-    have h2a : a < b ^ a := lt_of_lt_of_le Nat.lt_two_pow_self (Nat.pow_le_pow_left hb a)
-    calc a ^ Nat.clog a (b ^ j) ≤ a * b ^ j := hup j
-      _ < b ^ a * b ^ j := Nat.mul_lt_mul_of_pos_right h2a (pow_pos (by omega) j)
-      _ = b ^ (j + a) := by ring
-  have hmmono : ∀ x y : ℕ, x ≤ y → Nat.clog a (b ^ x) ≤ Nat.clog a (b ^ y) := fun x y hxy =>
-    Nat.clog_mono_right a (Nat.pow_le_pow_right (by omega) hxy)
-  have hfib : ∀ n i, ((Finset.range n).filter (fun j => Nat.clog a (b ^ j) = i)).card ≤ a := by
-    intro n i
-    by_cases hne : ((Finset.range n).filter (fun j => Nat.clog a (b ^ j) = i)).Nonempty
-    · have hj0mem := Finset.min'_mem _ hne
-      have hmj0 := (Finset.mem_filter.mp hj0mem).2
-      have hsub : (Finset.range n).filter (fun j => Nat.clog a (b ^ j) = i) ⊆
-          Finset.Ico (((Finset.range n).filter (fun j => Nat.clog a (b ^ j) = i)).min' hne)
-            (((Finset.range n).filter (fun j => Nat.clog a (b ^ j) = i)).min' hne + a) := by
-        intro j hj
-        have hjm := (Finset.mem_filter.mp hj).2
-        rw [Finset.mem_Ico]
-        refine ⟨Finset.min'_le _ _ hj, ?_⟩
-        by_contra hge
-        have hge' := Nat.le_of_not_lt hge
-        have h1 := hmmono _ _ hge'
-        have h2 := hjump (((Finset.range n).filter (fun j => Nat.clog a (b ^ j) = i)).min' hne)
-        omega
-      calc _ ≤ (Finset.Ico (((Finset.range n).filter (fun j => Nat.clog a (b ^ j) = i)).min' hne)
-            (((Finset.range n).filter (fun j => Nat.clog a (b ^ j) = i)).min' hne + a)).card :=
-            Finset.card_le_card hsub
-        _ = a := by simp
-    · rw [Finset.not_nonempty_iff_eq_empty.mp hne]
-      simp
-  apply summable_of_sum_range_le (c := (a : ℝ) * ((a : ℝ) * ∑' i, g (a ^ i) / (a : ℝ) ^ i))
-  · intro j
-    exact div_nonneg (hg _) (by positivity)
-  · intro n
-    calc ∑ j ∈ Finset.range n, g (b ^ j) / (b : ℝ) ^ j
-        ≤ ∑ j ∈ Finset.range n, (a : ℝ) * (g (a ^ Nat.clog a (b ^ j)) / (a : ℝ) ^ Nat.clog a (b ^ j)) :=
-          Finset.sum_le_sum (fun j _ => hterm j)
-      _ = (a : ℝ) * ∑ j ∈ Finset.range n, (g (a ^ Nat.clog a (b ^ j)) / (a : ℝ) ^ Nat.clog a (b ^ j)) := by
-          rw [Finset.mul_sum]
-      _ ≤ (a : ℝ) * ((a : ℝ) * ∑' i, g (a ^ i) / (a : ℝ) ^ i) := by
-          apply mul_le_mul_of_nonneg_left _ hapos.le
-          rw [Finset.sum_comp (fun i => g (a ^ i) / (a : ℝ) ^ i) (fun j => Nat.clog a (b ^ j))]
-          calc ∑ i ∈ (Finset.range n).image (fun j => Nat.clog a (b ^ j)),
-                ((Finset.range n).filter (fun j => Nat.clog a (b ^ j) = i)).card • (g (a ^ i) / (a : ℝ) ^ i)
-              ≤ ∑ i ∈ (Finset.range n).image (fun j => Nat.clog a (b ^ j)),
-                (a : ℝ) * (g (a ^ i) / (a : ℝ) ^ i) := by
-                apply Finset.sum_le_sum
-                intro i _
-                rw [nsmul_eq_mul]
-                exact mul_le_mul_of_nonneg_right (by exact_mod_cast hfib n i) (hG0 i)
-            _ = (a : ℝ) * ∑ i ∈ (Finset.range n).image (fun j => Nat.clog a (b ^ j)),
-                (g (a ^ i) / (a : ℝ) ^ i) := by rw [Finset.mul_sum]
-            _ ≤ (a : ℝ) * ∑' i, g (a ^ i) / (a : ℝ) ^ i := by
-                apply mul_le_mul_of_nonneg_left _ hapos.le
-                exact hS.sum_le_tsum _ (fun i _ => hG0 i)
-end OMAW1BaseChange
+theorem transfer {g h : ℕ→ℝ} {a b : ℕ} (ha : 2≤a) (hb : 2≤b)
+    (gn : ∀ n,0≤g n) (hn : ∀ n,0≤h n)
+    (compare : ∀ j,h (b^j)≤g (a^(Nat.log a (b^j)+1)))
+    (orig : Summable (fun j : ℕ => g (a^j)/(a:ℝ)^j)) :
+    Summable (fun j : ℕ => h (b^j)/(b:ℝ)^j) := by
+  let key (j : ℕ) : Fin a × ℕ := (⟨j%a,Nat.mod_lt _ (by omega)⟩,level a b j)
+  have inj : Function.Injective key := by
+    intro i j eq
+    have same := congrArg (fun z : Fin a×ℕ => z.1.val) eq
+    have lv := congrArg Prod.snd eq
+    change i%a=j%a at same
+    change level a b i=level a b j at lv
+    rcases lt_trichotomy i j with h|h|h
+    · exact ((limited ha hb h same).ne lv).elim
+    · exact h
+    · exact ((limited ha hb h same.symm).ne lv.symm).elim
+  let f (q : Fin a×ℕ) := g (a^q.2)/(a:ℝ)^q.2
+  have pos : 0≤f := fun q => div_nonneg (gn _) (by positivity)
+  have sum : Summable f := (summable_prod_of_nonneg pos).mpr ⟨fun _ => orig,(hasSum_fintype _).summable⟩
+  have maj := (sum.comp_injective inj).mul_left (a:ℝ)
+  apply Summable.of_nonneg_of_le (fun n => div_nonneg (hn _) (by positivity)) _ maj
+  intro j
+  have ap : 0<(a:ℝ) := by exact_mod_cast (show 0<a by omega)
+  have bp : 0<(b:ℝ) := by exact_mod_cast (show 0<b by omega)
+  have bound : (a:ℝ)^(level a b j)≤(b:ℝ)^j*a := by
+    unfold level
+    exact_mod_cast (show a^(Nat.log a (b^j)+1)≤b^j*a by
+      rw [pow_succ]; exact Nat.mul_le_mul_right a (Nat.pow_log_le_self a (pow_pos (by omega : 0<b) j).ne'))
+  change h (b^j)/(b:ℝ)^j≤(a:ℝ)*(g (a^(level a b j))/(a:ℝ)^(level a b j))
+  rw [←mul_div_assoc]
+  apply (div_le_div_iff₀ (pow_pos bp _) (pow_pos ap _)).mpr
+  have cmp := mul_le_mul_of_nonneg_right (compare j) (pow_pos ap (level a b j)).le
+  change h (b^j)*_≤g (a^(level a b j))*_ at cmp
+  nlinarith only [cmp,mul_le_mul_of_nonneg_left bound (gn (a^(level a b j)))]
+end Erdos142GeometricTransfer
 
 theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R3_H2_R4_H1_R31.H1 := by
-  intro g a b hg hmono ha hb hS
-  exact OMAW1BaseChange.base_change g a b hg hmono ha hb hS
+  intro g a b nonneg mono ha hb orig
+  apply Erdos142GeometricTransfer.transfer ha hb nonneg nonneg _ orig
+  intro j
+  exact mono (Nat.lt_pow_succ_log_self (by omega : 1<a) (b^j)).le

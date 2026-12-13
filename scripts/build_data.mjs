@@ -9,9 +9,12 @@
 // Run after scripts/build_statements.mjs. Usage: node scripts/build_data.mjs
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import zlib from "node:zlib";
 
-const ROOT = path.join(path.dirname(new URL(import.meta.url).pathname), "..");
+// fileURLToPath, not URL.pathname: on Windows pathname is "/C:/..." and path.join
+// then looks for "C:\C:\...".
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const D = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, "data", f), "utf8"));
 const catalog = D("catalog.json");
 const extra = D("extra.json");
@@ -43,9 +46,24 @@ function settledUpstream(p) {
   return { ...p, kind: "known", category: "research solved (per erdosproblems.com)" };
 }
 
+// formal-conjectures files every problem of its Millennium/ folder under "Millennium Prize", including nearby
+// conjectures that carry no Clay prize (NP ≠ coNP, P = BPP, the extended Riemann hypothesis, BSD over number fields,
+// the open smooth cases of Poincaré). Only the Clay problems themselves keep that source; the others are listed as
+// related. Keep CLAY_IDS in sync with CLAY in lib/catalog.ts (plus the Poincaré conjecture, whose prize was awarded).
+const CLAY_IDS = new Set([
+  "ComplexityTheory.P_ne_NP",
+  "NavierStokes.navier_stokes_existence_and_smoothness_R3",
+  "NavierStokes.navier_stokes_existence_and_smoothness_periodic",
+  "WeierstrassCurve.Affine.Rat.weakBSD",
+  "WeierstrassCurve.Affine.Rat.strongBSD",
+  "PoincareConjecture.poincare_conjecture",
+]);
+const MILLENNIUM_RELATED = "Related to the Millennium Prize problems";
+const millenniumSource = (p) => (p.source === "Millennium Prize" && !CLAY_IDS.has(p.id) ? { ...p, source: MILLENNIUM_RELATED } : p);
+
 function fameOf(p) {
   const base = {
-    "Millennium Prize": 100, "Hilbert's Problems": 95, "Wikipedia": 85, "Green's 100 Open Problems": 78, "Kourovka Notebook": 60,
+    "Millennium Prize": 100, [MILLENNIUM_RELATED]: 90, "Hilbert's Problems": 95, "Wikipedia": 85, "Green's 100 Open Problems": 78, "Kourovka Notebook": 60,
     "MathOverflow": 58, "Erdős Problems": 62, "OEIS": 42, "Wikipedia list (not formalized)": 80, "Open Problem Garden": 45,
     "Erdős Problems (not formalized)": 58,
   };
@@ -64,7 +82,7 @@ const formalized = (p) => {
 };
 
 const core = [
-  ...catalog.problems.map((p) => ({ ...settledUpstream(textbookIsKnown(p)), fame: fameOf(textbookIsKnown(p)) })),
+  ...catalog.problems.map(millenniumSource).map((p) => ({ ...settledUpstream(textbookIsKnown(p)), fame: fameOf(textbookIsKnown(p)) })),
   ...extra.problems.map((p) => formalized({ ...p, fame: fameOf(p) })),
   ...e2.rows.map(([id, title, si, fields, statement, ref, authors, fame, difficulty, tags, area, posts]) => formalized({
     id, title, source: e2.sources[si], kind: "unformalized", category: "unformalized", fields, tags, statement, ref, authors, fame, difficulty,
@@ -131,11 +149,19 @@ const ELSEWHERE = Object.assign(
 );
 const OVERRIDE_SOLVED = new Set(overrides.filter((o) => o.status === "solved").map((o) => o.id));
 const settledElsewhere = (id) => REVIEW_KNOWN.has(id) || id in ELSEWHERE || OVERRIDE_SOLVED.has(id);
+// An entry with "from" (ISO time, set no earlier than the deploy that lists it) keeps the open-problem points for
+// work merged before then (lib/points.ts `was`): work already credited on the problem never loses points.
 let dropped = 0, relabelled = 0;
+const WAS = {};
 const all = [...core, ...mo].flatMap((p) => {
   if (!settledElsewhere(p.id) || (p.kind !== "open" && p.kind !== "unformalized")) return [p];
   if (p.kind === "unformalized") { dropped++; return []; }
   relabelled++;
+  const from = ELSEWHERE[p.id]?.from;
+  if (from && !REVIEW_KNOWN.has(p.id) && !OVERRIDE_SOLVED.has(p.id)) {
+    if (Number.isNaN(Date.parse(from))) throw new Error(`settled_elsewhere ${p.id}: bad "from" ${from}`);
+    WAS[p.id] = [p.kind, new Date(from).toISOString()];
+  }
   return [{ ...p, kind: "known", category: "already solved elsewhere", settledElsewhere: ELSEWHERE[p.id] ?? null }];
 });
 console.log(`solved elsewhere: ${relabelled} open problems relabelled known results, ${dropped} unformalized ones no longer listed`);
@@ -184,7 +210,7 @@ function texPlain(s) {
   }
   t = t
     .replace(/\^\s*\{([^{}]*)\}/g, script(SUP, "^")).replace(/\^\s*([0-9A-Za-z+-])/g, (m, c) => SUP[c] ?? m)
-    .replace(/_\s*\{([^{}]*)\}/g, script(SUB, "_")).replace(/_\s*([0-9a-z])(?![a-z])/g, (m, c) => SUB[c] ?? m)
+    .replace(/_\s*\{([^{}]*)\}/g, script(SUB, "_")).replace(/_\s*(\d+(?![a-z\d])|[0-9a-z](?![a-z]))/g, (m, c) => [...c].every((d) => SUB[d]) ? [...c].map((d) => SUB[d]).join("") : m)
     .replace(/\\([A-Za-z]+)(\s?)/g, (m, w, sp) => (w in TEX ? TEX[w] + sp : w + " "))
     .replace(/\\[,;!: ]/g, " ")
     .replace(/\*\*([^*]+)\*\*/g, "$1").replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s).,;:]|$)/g, "$1$2")
@@ -212,6 +238,8 @@ const rows = all.map((p) => [
 fs.mkdirSync(path.join(ROOT, "data", "gen"), { recursive: true });
 fs.writeFileSync(path.join(ROOT, "data", "gen", "cards.json"), JSON.stringify({
   meta: { ...catalog.meta, extra: extra.meta, extra2: e2.meta, extra3: e3.meta, moBuckets: MO_BUCKETS }, sources, kinds: KINDS, rows,
+  // reclassified problems: id → [former kind index, until] (lib/points.ts `was`)
+  ...(Object.keys(WAS).length ? { was: Object.fromEntries(Object.entries(WAS).map(([id, [k, until]]) => [id, [KINDS.indexOf(k), until]])) } : {}),
 }));
 
 // ---- variant_states.json ------------------------------------------------------------------------------

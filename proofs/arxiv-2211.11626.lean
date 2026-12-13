@@ -1,343 +1,290 @@
 import OMAStatements.S_arxiv_2211_11626
 import Mathlib
 
-namespace OMA.P_arxiv_2211_11626
+namespace OMA.W181
+open OMA.S_arxiv_2211_11626 Module Submodule
 
-open OMA.S_arxiv_2211_11626
-open Submodule
+lemma pair_rank {R M : Type*} [Field R] [AddCommGroup M] [Module R M] (a b : M) :
+    LinearIndependent R ![a, b] ↔ finrank R (span R ({a, b} : Set M)) = 2 := by
+  rw [linearIndependent_iff_card_eq_finrank_span, Set.finrank, Matrix.range_cons_cons_empty]
+  simp [eq_comm]
 
-private abbrev plane (k : Type) [Field k] {X : Type} [AddCommGroup X] [Module k X]
-    (x y : X) : Submodule k X :=
-  span k ({x, y} : Set X)
+lemma image_rank (K : Type) [Field K] [Algebra F K] (g : (V × V) →ₗ[F] (Fin 4 → K))
+    (p q : V × V) :
+    imageRank K g (span F {p, q}) = finrank K (span K ({g p, g q} : Set (Fin 4 → K))) := by
+  unfold imageRank
+  rw [← Submodule.map_coe, Submodule.map_span, Set.image_pair, Submodule.span_span_of_tower]
 
-private theorem plane_rank_of_independent {k X : Type} [Field k] [AddCommGroup X]
-    [Module k X] {x y : X} (h : LinearIndependent k ![x, y]) :
-    Module.finrank k (plane k x y) = 2 := by
-  rw [plane, ← Matrix.range_cons_cons_empty x y ![], finrank_span_eq_card h, Fintype.card_fin]
+lemma summand_fst (p q : V × V) :
+    summandRank ((span F ({p, q} : Set (V × V))).map (LinearMap.fst F V V)) =
+      finrank E (span E ({p.1, q.1} : Set V)) := by
+  unfold summandRank
+  rw [Submodule.map_span, Set.image_pair, Submodule.span_span_of_tower]
+  rfl
 
-private theorem plane_zero_rank :
-    Module.finrank E (plane E (0 : V) 0) = 0 := by
-  rw [plane, span_insert_zero, span_zero_singleton, finrank_bot]
+lemma summand_snd (p q : V × V) :
+    summandRank ((span F ({p, q} : Set (V × V))).map (LinearMap.snd F V V)) =
+      finrank E (span E ({p.2, q.2} : Set V)) := by
+  unfold summandRank
+  rw [Submodule.map_span, Set.image_pair, Submodule.span_span_of_tower]
+  rfl
 
-private theorem plane_rank_le_one {k X : Type} [Field k] [AddCommGroup X] [Module k X]
-    {x y : X} {a : k} (h : a • x = y) : Module.finrank k (plane k x y) ≤ 1 := by
-  subst y
-  have hle : plane k x (a • x) ≤ span k ({x} : Set X) := by
-    refine span_le.mpr ?_
-    intro z hz
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hz
-    rcases hz with rfl | rfl
-    · exact subset_span (by simp)
-    · exact smul_mem _ _ (subset_span (by simp))
-  exact (Submodule.finrank_mono hle).trans (by simpa using finrank_span_le_card ({x} : Set X))
-
-private theorem independent_of_plane_rank_two {k X : Type} [Field k] [AddCommGroup X]
-    [Module k X] {x y : X} (h : Module.finrank k (plane k x y) = 2) :
-    LinearIndependent k ![x, y] := by
-  have hx : x ≠ 0 := by
-    rintro rfl
-    have hle : Module.finrank k (plane k (0 : X) y) ≤ 1 := by
-      rw [plane, span_insert_zero]
-      simpa using finrank_span_le_card ({y} : Set X)
-    omega
-  rw [LinearIndependent.pair_iff' hx]
-  intro a ha
-  have := plane_rank_le_one ha
+lemma not_SI (p q : V × V) (hind : LinearIndependent F ![p, q])
+    (h : finrank E (span E ({p.1, q.1} : Set V)) + finrank E (span E ({p.2, q.2} : Set V)) < 2) :
+    ¬ sumIndependent (span F {p, q}) := by
+  intro hS
+  have := hS _ le_rfl
+  rw [summand_fst, summand_snd, (pair_rank p q).1 hind] at this
   omega
 
-private theorem binary_plane_rank {X : Type} [AddCommGroup X] [Module F X]
-    {x y : X} (hx : x ≠ 0) (hy : y ≠ 0) (hyx : y ≠ x) :
-    Module.finrank F (plane F x y) = 2 := by
-  apply plane_rank_of_independent
-  rw [LinearIndependent.pair_iff' hx]
-  intro a
-  have hValues : ∀ c : F, c = 0 ∨ c = 1 := by decide
-  rcases hValues a with rfl | rfl
-  · simpa only [zero_smul] using hy.symm
-  · simpa only [one_smul] using hyx.symm
-
-private theorem span_image_plane {k X Y : Type} [Field k] [Algebra F k]
-    [AddCommGroup X] [Module F X] [AddCommGroup Y] [Module F Y] [Module k Y]
-    [IsScalarTower F k Y] (f : X →ₗ[F] Y) (x y : X) :
-    span k (f '' (plane F x y : Set X)) = plane k (f x) (f y) := by
-  apply le_antisymm
-  · refine span_le.mpr ?_
-    rintro _ ⟨z, hz, rfl⟩
-    obtain ⟨a, b, rfl⟩ := mem_span_pair.mp hz
-    exact mem_span_pair.mpr ⟨algebraMap F k a, algebraMap F k b, by simp⟩
-  · refine span_le.mpr ?_
-    intro z hz
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hz
-    rcases hz with rfl | rfl
-    · exact subset_span ⟨x, subset_span (by simp), rfl⟩
-    · exact subset_span ⟨y, subset_span (by simp), rfl⟩
-
-private noncomputable def projectionRankSum (U : Submodule F (V × V)) : ℕ :=
-  summandRank (U.map (LinearMap.fst F V V)) + summandRank (U.map (LinearMap.snd F V V))
-
-private theorem projection_rank_sum_plane (x y : V × V) :
-    projectionRankSum (plane F x y) =
-      Module.finrank E (plane E x.1 y.1) + Module.finrank E (plane E x.2 y.2) := by
-  simp only [projectionRankSum, summandRank, Submodule.map_coe]
-  exact congrArg₂ (· + ·)
-    (congrArg (fun U : Submodule E V => Module.finrank E U)
-      (span_image_plane (k := E) (LinearMap.fst F V V) x y))
-    (congrArg (fun U : Submodule E V => Module.finrank E U)
-      (span_image_plane (k := E) (LinearMap.snd F V V) x y))
-
-private theorem projection_rank_pos {U : Submodule F (V × V)}
-    (p : (V × V) →ₗ[F] V) {x : V × V} (hx : x ∈ U) (hp : p x ≠ 0) :
-    0 < summandRank (U.map p) := by
-  apply Module.finrank_pos_iff_exists_ne_zero.mpr
-  refine ⟨⟨p x, subset_span ⟨x, hx, rfl⟩⟩, ?_⟩
-  intro h
-  exact hp (congrArg Subtype.val h)
-
-private theorem rank_sum_pos_of_mem {U : Submodule F (V × V)} {x : V × V}
-    (hx : x ∈ U) (hn : x ≠ 0) : 0 < projectionRankSum U := by
-  by_cases h : x.1 = 0
-  · have h₂ : x.2 ≠ 0 := fun h₂ => hn (Prod.ext h h₂)
-    have := projection_rank_pos (LinearMap.snd F V V) hx h₂
-    unfold projectionRankSum
-    omega
-  · have := projection_rank_pos (LinearMap.fst F V V) hx h
-    unfold projectionRankSum
-    omega
-
--- A proper subspace of a plane has dimension at most one.
-private theorem sum_independent_of_small_rank {U : Submodule F (V × V)}
-    (hd : Module.finrank F U ≤ 2) (hr : Module.finrank F U ≤ projectionRankSum U) :
-    sumIndependent U := by
-  intro W hWU
-  change Module.finrank F W ≤ projectionRankSum W
-  by_cases hTwo : 2 ≤ Module.finrank F W
-  · have hEq := Submodule.eq_of_le_of_finrank_le hWU (hd.trans hTwo)
-    subst W
-    exact hr
-  · by_cases hPos : 0 < Module.finrank F W
-    · obtain ⟨x, hx⟩ := Module.finrank_pos_iff_exists_ne_zero.mp hPos
-      have hRank := rank_sum_pos_of_mem x.property (fun hh => hx (Subtype.ext hh))
-      omega
-    · omega
-
-section Representation
-
-variable {K : Type} [Field K] [Algebra F K]
-variable {g : (V × V) →ₗ[F] (Fin 4 → K)}
-
-private abbrev RepresentsSum (g : (V × V) →ₗ[F] (Fin 4 → K)) :=
-  ∀ U, sumIndependent U ↔ imageRank K g U = Module.finrank F U
-
-private theorem map_ne_zero_of_representation (hg : RepresentsSum g) {x : V × V}
-    (hx : x ≠ 0) : g x ≠ 0 := by
-  intro hgx
-  let U := span F ({x} : Set (V × V))
-  have hdim : Module.finrank F U = 1 := finrank_span_singleton hx
-  have hr := rank_sum_pos_of_mem (U := U) (subset_span (by simp)) hx
-  have hIndep : sumIndependent U := sum_independent_of_small_rank (by omega) (by omega)
-  have hIm : span K (g '' (U : Set (V × V))) = ⊥ := by
-    rw [span_eq_bot]
-    rintro _ ⟨z, hz, rfl⟩
-    obtain ⟨a, rfl⟩ := mem_span_singleton.mp hz
-    simp [hgx]
-  have hZero := congrArg (fun W : Submodule K (Fin 4 → K) => Module.finrank K W) hIm
-  rw [finrank_bot] at hZero
-  change imageRank K g U = 0 at hZero
-  have h := (hg U).mp hIndep
+lemma pos_of_mem {S : Submodule F V} {w : V} (hw : w ∈ S) (h0 : w ≠ 0) :
+    1 ≤ summandRank S := by
+  unfold summandRank
+  have : 0 < finrank E (span E (S : Set V)) := by
+    rw [Module.finrank_pos_iff_exists_ne_zero]
+    exact ⟨⟨w, Submodule.subset_span hw⟩, fun h => h0 (congrArg Subtype.val h)⟩
   omega
 
-private theorem represents_pair (hg : RepresentsSum g) {x y : V × V}
-    (hx : x ≠ 0) (hy : y ≠ 0) (hyx : y ≠ x) :
-    sumIndependent (plane F x y) ↔ LinearIndependent K ![g x, g y] := by
-  rw [hg, binary_plane_rank hx hy hyx, imageRank, span_image_plane]
-  exact ⟨independent_of_plane_rank_two, plane_rank_of_independent⟩
+lemma SI (p q : V × V) (hind : LinearIndependent F ![p, q])
+    (h : 2 ≤ finrank E (span E ({p.1, q.1} : Set V)) + finrank E (span E ({p.2, q.2} : Set V))) :
+    sumIndependent (span F {p, q}) := by
+  intro W hW
+  have hU : finrank F (span F ({p, q} : Set (V × V))) = 2 := (pair_rank p q).1 hind
+  have hWle : finrank F W ≤ finrank F (span F ({p, q} : Set (V × V))) := Submodule.finrank_mono hW
+  by_cases h2 : finrank F W = 2
+  · have : W = span F {p, q} := Submodule.eq_of_le_of_finrank_eq hW (h2.trans hU.symm)
+    subst this
+    rw [summand_fst, summand_snd]; omega
+  by_cases h0 : finrank F W = 0
+  · omega
+  have hne : W ≠ ⊥ := by intro hb; apply h0; rw [hb]; exact finrank_bot F (V × V)
+  obtain ⟨w, hwW, hw0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hne
+  by_cases h1 : w.1 = 0
+  · have h2' : w.2 ≠ 0 := fun h => hw0 (Prod.ext h1 h)
+    have := pos_of_mem (Submodule.mem_map_of_mem (f := LinearMap.snd F V V) hwW) h2'
+    omega
+  · have := pos_of_mem (Submodule.mem_map_of_mem (f := LinearMap.fst F V V) hwW) h1
+    omega
 
-private noncomputable def axis (left : Bool) : V →ₗ[F] (V × V) :=
-  if left then LinearMap.inl F V V else LinearMap.inr F V V
-
-private theorem axis_injective (side : Bool) : Function.Injective (axis side) := by
-  intro x y h
-  cases side
-  · exact congrArg Prod.snd h
-  · exact congrArg Prod.fst h
-
-private noncomputable abbrev first : V := (1, 0)
-private noncomputable abbrev second : V := (0, 1)
-
-private theorem axes_independent (hg : RepresentsSum g) (side : Bool) :
-    LinearIndependent K ![g (axis side first), g (axis side second)] := by
-  have hFirst : first ≠ 0 := by simp [first]
-  have hSecond : second ≠ 0 := by simp [second]
-  have hDiff : second ≠ first := by simp [first, second]
-  have hAxis (x : V) (hx : x ≠ 0) : axis side x ≠ 0 := fun h =>
-    hx (axis_injective side (h.trans (map_zero _).symm))
-  have hFirst' := hAxis first hFirst
-  have hSecond' := hAxis second hSecond
-  have hDiff' := (axis_injective side).ne hDiff
-  apply (represents_pair hg hFirst' hSecond' hDiff').mp
-  have hd := binary_plane_rank hFirst' hSecond' hDiff'
-  apply sum_independent_of_small_rank (by omega)
-  rw [hd, projection_rank_sum_plane]
-  have hBase : LinearIndependent E ![first, second] := by
-    refine LinearIndependent.pair_iff.mpr ?_
-    intro a b hab
-    exact ⟨by simpa [first, second] using congrArg Prod.fst hab,
-      by simpa [first, second] using congrArg Prod.snd hab⟩
-  have hRank := plane_rank_of_independent hBase
-  cases side
-  · change 2 ≤ Module.finrank E (plane E (0 : V) 0) + Module.finrank E (plane E first second)
-    rw [plane_zero_rank, hRank] <;> decide
-  · change 2 ≤ Module.finrank E (plane E first second) + Module.finrank E (plane E (0 : V) 0)
-    rw [plane_zero_rank, hRank] <;> decide
-
-private theorem axis_collinear (hg : RepresentsSum g) (side : Bool)
-    {ω : E} (hω₀ : ω ≠ 0) (hω₁ : ω ≠ 1) {x : V} (hx : x ≠ 0) :
-    ∃ a : K, g (axis side (ω • x)) = a • g (axis side x) := by
-  have hFirst : axis side x ≠ 0 := fun h =>
-    hx (axis_injective side (h.trans (map_zero _).symm))
-  have hSecond : axis side (ω • x) ≠ 0 := fun h =>
-    (smul_ne_zero hω₀ hx) (axis_injective side (h.trans (map_zero _).symm))
-  have hDiff : axis side (ω • x) ≠ axis side x := by
-    intro h
-    have hmul := axis_injective side h
-    have hz : (ω - 1) • x = 0 := by rw [sub_smul, one_smul, hmul, sub_self]
-    exact (smul_ne_zero (sub_ne_zero.mpr hω₁) hx) hz
-  -- The plane projects to an extension-field line in one summand and zero in the other.
-  have hDep : ¬ sumIndependent (plane F (axis side x) (axis side (ω • x))) := by
-    intro h
-    have hle := h _ le_rfl
-    change _ ≤ projectionRankSum _ at hle
-    rw [binary_plane_rank hFirst hSecond hDiff, projection_rank_sum_plane] at hle
-    have hRank := plane_rank_le_one (k := E) (x := x) (a := ω) rfl
-    cases side
-    · change 2 ≤ Module.finrank E (plane E (0 : V) 0) + Module.finrank E (plane E x (ω • x)) at hle
-      rw [plane_zero_rank, zero_add] at hle
-      exact (by decide : ¬ 2 ≤ 1) (hle.trans hRank)
-    · change 2 ≤ Module.finrank E (plane E x (ω • x)) + Module.finrank E (plane E (0 : V) 0) at hle
-      rw [plane_zero_rank, add_zero] at hle
-      exact (by decide : ¬ 2 ≤ 1) (hle.trans hRank)
-  have hNot := mt (represents_pair hg hFirst hSecond hDiff).mpr hDep
-  rw [LinearIndependent.pair_iff' (map_ne_zero_of_representation hg hFirst)] at hNot
-  push Not at hNot
-  obtain ⟨a, ha⟩ := hNot
+lemma dep_scalar {K M : Type*} [Field K] [AddCommGroup M] [Module K M] {x y : M} (hx : x ≠ 0)
+    (h : ¬ LinearIndependent K ![x, y]) : ∃ c : K, y = c • x := by
+  rw [LinearIndependent.pair_iff' hx] at h
+  push Not at h
+  obtain ⟨a, ha⟩ := h
   exact ⟨a, ha.symm⟩
 
-private theorem coefficient_of_root (f : V →ₗ[F] (Fin 4 → K)) {ω : E}
-    (hRoot : ω ^ 2 = ω + 1)
-    (hBase : LinearIndependent K ![f first, f second])
-    (hLine : ∀ x : V, x ≠ 0 → ∃ a : K, f (ω • x) = a • f x) :
-    ∃ a : K, a ^ 2 = a + 1 ∧ f (ω • first) = a • f first := by
-  have hCoefficients (a b c d : K)
-      (h : a • f first + b • f second = c • f first + d • f second) :
-      a = c ∧ b = d := by
-    have hz := sub_eq_zero.mpr h
-    rw [add_sub_add_comm, ← sub_smul, ← sub_smul] at hz
-    obtain ⟨ha, hb⟩ := (LinearIndependent.pair_iff.mp hBase) (a - c) (b - d) hz
-    exact ⟨sub_eq_zero.mp ha, sub_eq_zero.mp hb⟩
-  obtain ⟨a, ha⟩ := hLine first (by simp [first])
-  obtain ⟨b, hb⟩ := hLine second (by simp [second])
-  -- Comparing coefficients on the sum of the two basis vectors identifies the multipliers.
-  obtain ⟨c, hc⟩ := hLine (first + second) (by simp [first, second])
-  rw [smul_add, map_add, map_add, ha, hb, smul_add] at hc
-  obtain ⟨hac, hbc⟩ := hCoefficients a b c c hc
-  have hb' : f (ω • second) = a • f second := by rw [hb, hbc, ← hac]
-  obtain ⟨d, hd⟩ := hLine (ω • first + second) (by simp [first, second])
-  rw [smul_add, smul_smul, ← pow_two, hRoot, add_smul, one_smul,
-    map_add, map_add, map_add, ha, hb', smul_add, smul_smul] at hd
-  obtain ⟨h₁, h₂⟩ := hCoefficients (a + 1) a (d * a) d
-    (by simpa only [add_smul, one_smul] using hd)
-  exact ⟨a, by simpa [← h₂, pow_two] using h₁.symm, ha⟩
+lemma alg {K M : Type*} [Field K] [AddCommGroup M] [Module K M] (x1 x2 x3 x4 : M)
+    (I1 : LinearIndependent K ![x1, x3])
+    (D1 : ¬ LinearIndependent K ![x1, x2]) (D2 : ¬ LinearIndependent K ![x3, x4])
+    (D3 : ¬ LinearIndependent K ![x1 + x3, x2 + x4])
+    (D4 : ¬ LinearIndependent K ![x1 + x4, x2 + x3 + x4]) :
+    ∃ c : K, x2 = c • x1 ∧ c * c = 1 + c := by
+  have hx1 : x1 ≠ 0 := by simpa using I1.ne_zero 0
+  have hx3 : x3 ≠ 0 := by simpa using I1.ne_zero 1
+  obtain ⟨c, rfl⟩ := dep_scalar hx1 D1
+  obtain ⟨d, rfl⟩ := dep_scalar hx3 D2
+  rw [LinearIndependent.pair_iff] at I1 D3 D4
+  push Not at D3 D4
+  obtain ⟨s, t, h3, h3'⟩ := D3
+  obtain ⟨s', t', h4, h4'⟩ := D4
+  have e3 := I1 (s + t * c) (s + t * d) (by rw [← h3]; module)
+  have e4 := I1 (s' + t' * c) (s' * d + t' + t' * d) (by rw [← h4]; module)
+  have ht : t ≠ 0 := by
+    intro ht; subst ht; apply h3' (by simpa using e3.1); rfl
+  have ht' : t' ≠ 0 := by
+    intro ht; subst ht; apply h4' (by simpa using e4.1); rfl
+  have hcd : c = d := by
+    have : t * (c - d) = 0 := by linear_combination e3.1 - e3.2
+    rcases mul_eq_zero.1 this with h | h
+    · exact absurd h ht
+    · exact sub_eq_zero.1 h
+  subst hcd
+  refine ⟨c, rfl, ?_⟩
+  have : t' * (c * c - 1 - c) = 0 := by linear_combination c * e4.1 - e4.2
+  rcases mul_eq_zero.1 this with h | h
+  · exact absurd h ht'
+  · linear_combination h
 
-private theorem obstruction (hg : RepresentsSum g) {ω : E}
-    (hω₀ : ω ≠ 0) (hω₁ : ω ≠ 1) (hRoot : ω ^ 2 = ω + 1) : False := by
-  let : CharP K 2 := charP_of_injective_algebraMap (algebraMap F K).injective 2
-  let f₁ := g.comp (axis true)
-  let f₂ := g.comp (axis false)
-  obtain ⟨a, ha, haFirst⟩ := coefficient_of_root f₁ hRoot (axes_independent hg true)
-    (fun x hx => axis_collinear hg true hω₀ hω₁ hx)
-  obtain ⟨b, hb, hbFirst⟩ := coefficient_of_root f₂ hRoot (axes_independent hg false)
-    (fun x hx => axis_collinear hg false hω₀ hω₁ hx)
-  have hSumSq : (a + b) ^ 2 = a + b := by
-    rw [CharTwo.add_sq, ha, hb, add_add_add_comm, CharTwo.add_self_eq_zero, add_zero]
-  have hRoots : a = b ∨ a = b + 1 := by
-    have h : (a + b) * ((a + b) - 1) = 0 := by
-      rw [mul_sub, mul_one, ← pow_two, hSumSq, sub_self]
-    have hCancel : (a + b) + b = a := by
-      rw [add_assoc, CharTwo.add_self_eq_zero, add_zero]
-    rcases mul_eq_zero.mp h with hz | hOne
-    · left
-      simpa only [hCancel, zero_add] using congrArg (· + b) hz
-    · right
-      calc
-        a = (a + b) + b := hCancel.symm
-        _ = 1 + b := congrArg (· + b) (sub_eq_zero.mp hOne)
-        _ = b + 1 := add_comm _ _
-  obtain ⟨θ, hθ⟩ : ∃ θ : E, f₂ (θ • first) = a • f₂ first := by
-    rcases hRoots with rfl | hab
-    · exact ⟨ω, hbFirst⟩
-    · refine ⟨ω + 1, ?_⟩
-      rw [add_smul, one_smul, map_add, hbFirst, hab, add_smul, one_smul]
-  -- Both projections contribute to the rank, but the representation sends these
-  -- two binary vectors to multiples of a single vector.
-  let x : V × V := (first, first)
-  let y : V × V := (ω • first, θ • first)
-  have hx : x ≠ 0 := by simp [x, first]
-  have hy : y ≠ 0 := by
-    intro h
-    exact (smul_ne_zero hω₀ (show first ≠ 0 by simp [first])) (congrArg Prod.fst h)
-  have hyx : y ≠ x := by
-    intro h
-    exact hω₁ (by simpa [y, x, first] using congrArg (fun z : V × V => z.1.1) h)
-  have hd := binary_plane_rank hx hy hyx
-  have hIndep : sumIndependent (plane F x y) := by
-    apply sum_independent_of_small_rank (by omega)
-    have hm : x ∈ plane F x y := subset_span (by simp)
-    have h1 := projection_rank_pos (LinearMap.fst F V V) hm (by simp [x, first])
-    have h2 := projection_rank_pos (LinearMap.snd F V V) hm (by simp [x, first])
-    unfold projectionRankSum
-    omega
-  have hImage := (represents_pair hg hx hy hyx).mp hIndep
-  rw [LinearIndependent.pair_iff' (map_ne_zero_of_representation hg hx)] at hImage
-  apply hImage a
-  have hX : g x = f₁ first + f₂ first := by
-    simp [f₁, f₂, ← map_add, axis, x]
-  have hY : g y = f₁ (ω • first) + f₂ (θ • first) := by
-    simp [f₁, f₂, ← map_add, axis, y]
-  rw [hX, hY, haFirst, hθ, smul_add]
+lemma two_R (R : Type*) [Ring R] [Algebra F R] : (2 : R) = 0 := by
+  have := map_ofNat (algebraMap F R) 2
+  rw [← this]
+  exact (algebraMap F R).map_zero ▸ congrArg (algebraMap F R) (by decide)
 
-end Representation
+lemma two_E : (2 : E) = 0 := two_R E
 
-private theorem exists_root : ∃ ω : E, ω ≠ 0 ∧ ω ≠ 1 ∧ ω ^ 2 = ω + 1 := by
+lemma exists_omega : ∃ w : E, w ≠ 0 ∧ w ≠ 1 ∧ w * w = 1 + w := by
   classical
-  let := Fintype.ofFinite E
-  have hCard : Fintype.card E = 4 := by
-    rw [← Nat.card_eq_fintype_card]
-    exact GaloisField.card 2 2 (by decide)
-  have hex : ∃ ω : E, ω ≠ 0 ∧ ω ≠ 1 := by
-    by_contra! h
-    have hs : (Finset.univ : Finset E) ⊆ {0, 1} := by
+  let _ : Fintype E := Fintype.ofFinite E
+  have hc : Fintype.card E = 4 := by
+    rw [Fintype.card_eq_nat_card, GaloisField.card 2 2 (by norm_num)]; norm_num
+  have : ∃ w : E, w ≠ 0 ∧ w ≠ 1 := by
+    by_contra hne
+    push Not at hne
+    have hsub : (Finset.univ : Finset E) ⊆ {0, 1} := by
       intro x _
       by_cases hx : x = 0
       · simp [hx]
-      · simp [h x hx]
-    have hle := Finset.card_le_card hs
-    simp [hCard, zero_ne_one] at hle
-  obtain ⟨ω, hω₀, hω₁⟩ := hex
-  have hp := FiniteField.pow_card_sub_one_eq_one ω hω₀
-  rw [hCard] at hp
-  have hMul : (ω - 1) * (ω ^ 2 + ω + 1) = 0 := by
-    calc
-      _ = ω ^ 3 - 1 := by ring
-      _ = 0 := by rw [show ω ^ 3 = 1 from hp, sub_self]
-  have hZero := (mul_eq_zero.mp hMul).resolve_left (sub_ne_zero.mpr hω₁)
-  refine ⟨ω, hω₀, hω₁, add_right_cancel (b := ω + 1) ?_⟩
-  rw [CharTwo.add_self_eq_zero, ← add_assoc, hZero]
+      · simp [hne x hx]
+    have := Finset.card_le_card hsub
+    rw [Finset.card_univ, hc] at this
+    have h2 := Finset.card_le_two (a := (0 : E)) (b := 1)
+    omega
+  obtain ⟨w, h0, h1⟩ := this
+  refine ⟨w, h0, h1, ?_⟩
+  have h4 : w ^ 4 = w := by rw [← hc]; exact FiniteField.pow_card w
+  have : w * (w - 1) * (w * w + w + 1) = 0 := by linear_combination h4
+  rcases mul_eq_zero.1 this with h | h
+  · rcases mul_eq_zero.1 h with h | h
+    · exact absurd h h0
+    · exact absurd (sub_eq_zero.1 h) h1
+  · linear_combination h - (w + 1) * two_E
 
-end OMA.P_arxiv_2211_11626
+lemma F_indep (p q : V × V) (hp : p ≠ 0) (hq : q ≠ 0) (hpq : p + q ≠ 0) :
+    LinearIndependent F ![p, q] := by
+  rw [LinearIndependent.pair_iff]
+  intro s t h
+  have h01 : ∀ s : F, s = 0 ∨ s = 1 := by decide
+  rcases h01 s with rfl | rfl <;> rcases h01 t with rfl | rfl <;> simp_all
 
-open OMA.S_arxiv_2211_11626 OMA.P_arxiv_2211_11626
+lemma rank_le_one (u v : V) (e : E) (h : v = e • u) :
+    finrank E (span E ({u, v} : Set V)) ≤ 1 := by
+  have : span E ({u, v} : Set V) ≤ span E {u} := by
+    rw [Submodule.span_le]
+    intro x hx
+    rcases hx with rfl | rfl
+    · exact Submodule.mem_span_singleton_self x
+    · rw [h]; exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self u)
+  refine (Submodule.finrank_mono this).trans ?_
+  have := finrank_span_le_card (R := E) ({u} : Set V)
+  simpa using this
 
+lemma rank_zero : finrank E (span E ({0, 0} : Set V)) = 0 := by
+  simp
+
+lemma rank_pos (u v : V) (h : u ≠ 0) : 1 ≤ finrank E (span E ({u, v} : Set V)) := by
+  have : 0 < finrank E (span E ({u, v} : Set V)) := by
+    rw [Module.finrank_pos_iff_exists_ne_zero]
+    exact ⟨⟨u, Submodule.subset_span (by simp)⟩, fun h' => h (congrArg Subtype.val h')⟩
+  omega
+
+lemma lt_two_a (u v : V) (e : E) (h : v = e • u) :
+    finrank E (span E ({u, v} : Set V)) + finrank E (span E ({0, 0} : Set V)) < 2 := by
+  have := rank_le_one u v e h
+  rw [rank_zero]; omega
+
+lemma lt_two_b (u v : V) (e : E) (h : v = e • u) :
+    finrank E (span E ({0, 0} : Set V)) + finrank E (span E ({u, v} : Set V)) < 2 := by
+  have := rank_le_one u v e h
+  rw [rank_zero]; omega
+
+lemma lt_two_a' (p q : V × V) (e : E) (hp : p.2 = 0) (hq : q.2 = 0) (h : q.1 = e • p.1) :
+    finrank E (span E ({p.1, q.1} : Set V)) + finrank E (span E ({p.2, q.2} : Set V)) < 2 := by
+  rw [hp, hq]; exact lt_two_a _ _ e h
+
+lemma lt_two_b' (p q : V × V) (e : E) (hp : p.1 = 0) (hq : q.1 = 0) (h : q.2 = e • p.2) :
+    finrank E (span E ({p.1, q.1} : Set V)) + finrank E (span E ({p.2, q.2} : Set V)) < 2 := by
+  rw [hp, hq]; exact lt_two_b _ _ e h
+
+lemma two_le_of (p q : V × V) (h1 : p.1 ≠ 0) (h2 : p.2 ≠ 0) :
+    2 ≤ finrank E (span E ({p.1, q.1} : Set V)) + finrank E (span E ({p.2, q.2} : Set V)) := by
+  have := rank_pos p.1 q.1 h1
+  have := rank_pos p.2 q.2 h2
+  omega
+
+lemma e13_indep : LinearIndependent E ![((1 : E), (0 : E)), ((0 : E), (1 : E))] := by
+  rw [LinearIndependent.pair_iff]
+  intro s t h
+  simpa [Prod.ext_iff] using h
+
+end OMA.W181
+
+open OMA.S_arxiv_2211_11626 OMA.W181 Module Submodule in
 theorem OMA.solution : type_of% @OMA.S_arxiv_2211_11626.main := by
-  rintro K _ _ _ ⟨g, hg⟩
-  obtain ⟨ω, hω₀, hω₁, hRoot⟩ := exists_root
-  exact obstruction hg hω₀ hω₁ hRoot
+  intro K _ _ _ hex
+  obtain ⟨g, hg⟩ := hex
+  obtain ⟨ω, hω0, hω1, hωω⟩ := exists_omega
+  have hω1' : (1 : E) + ω ≠ 0 := by
+    intro h; apply hω1; linear_combination h - two_E
+  have hω1'' : ω + 1 ≠ 0 := by rwa [add_comm]
+  have dep : ∀ p q : V × V, p ≠ 0 → q ≠ 0 → p + q ≠ 0 →
+      finrank E (span E ({p.1, q.1} : Set V)) + finrank E (span E ({p.2, q.2} : Set V)) < 2 →
+      ¬ LinearIndependent K ![g p, g q] := by
+    intro p q hp hq hpq hr hK
+    have hpq' := F_indep p q hp hq hpq
+    apply not_SI p q hpq' hr
+    rw [hg, image_rank, (pair_rank _ _).1 hK, (pair_rank _ _).1 hpq']
+  have ind : ∀ p q : V × V, p ≠ 0 → q ≠ 0 → p + q ≠ 0 →
+      2 ≤ finrank E (span E ({p.1, q.1} : Set V)) + finrank E (span E ({p.2, q.2} : Set V)) →
+      LinearIndependent K ![g p, g q] := by
+    intro p q hp hq hpq hr
+    have hpq' := F_indep p q hp hq hpq
+    have hs := SI p q hpq' hr
+    rw [hg, image_rank, (pair_rank _ _).1 hpq'] at hs
+    exact (pair_rank _ _).2 hs
+  have he1 : ((1 : E), (0 : E)) ≠ 0 := by simp [Prod.ext_iff]
+  have hr2 : finrank E (span E ({((1 : E), (0 : E)), ((0 : E), (1 : E))} : Set V)) = 2 :=
+    (pair_rank _ _).1 e13_indep
+  -- first copy
+  have D1a := dep (((1 : E), (0 : E)), 0) ((ω • ((1 : E), (0 : E))), 0)
+    (by simp [Prod.ext_iff]) (by simp [Prod.ext_iff, hω0]) (by simp [Prod.ext_iff, hω1'])
+    (lt_two_a' _ _ ω (by simp) (by simp) rfl)
+  have D2a := dep (((0 : E), (1 : E)), 0) ((ω • ((0 : E), (1 : E))), 0)
+    (by simp [Prod.ext_iff]) (by simp [Prod.ext_iff, hω0]) (by simp [Prod.ext_iff, hω1'])
+    (lt_two_a' _ _ ω (by simp) (by simp) rfl)
+  have D3a := dep ((((1 : E), (0 : E)), 0) + (((0 : E), (1 : E)), 0))
+    (((ω • ((1 : E), (0 : E))), 0) + ((ω • ((0 : E), (1 : E))), 0))
+    (by simp [Prod.ext_iff]) (by simp [Prod.ext_iff, hω0]) (by simp [Prod.ext_iff, hω1'])
+    (lt_two_a' _ _ ω (by simp) (by simp) (by simp [Prod.ext_iff]))
+  have D4a := dep ((((1 : E), (0 : E)), 0) + ((ω • ((0 : E), (1 : E))), 0))
+    (((ω • ((1 : E), (0 : E))), 0) + (((0 : E), (1 : E)), 0) + ((ω • ((0 : E), (1 : E))), 0))
+    (by simp [Prod.ext_iff]) (by simp [Prod.ext_iff, hω0]) (by simp [Prod.ext_iff, hω1'])
+    (lt_two_a' _ _ ω (by simp) (by simp) (by simp [Prod.ext_iff, hωω]))
+  have I1a := ind (((1 : E), (0 : E)), 0) (((0 : E), (1 : E)), 0)
+    (by simp [Prod.ext_iff]) (by simp [Prod.ext_iff]) (by simp [Prod.ext_iff])
+    (by simp only [rank_zero]; exact hr2.ge)
+  -- second copy
+  have D1b := dep (0, ((1 : E), (0 : E))) (0, (ω • ((1 : E), (0 : E))))
+    (by simp [Prod.ext_iff]) (by simp [Prod.ext_iff, hω0]) (by simp [Prod.ext_iff, hω1'])
+    (lt_two_b' _ _ ω (by simp) (by simp) rfl)
+  have D2b := dep (0, ((0 : E), (1 : E))) (0, (ω • ((0 : E), (1 : E))))
+    (by simp [Prod.ext_iff]) (by simp [Prod.ext_iff, hω0]) (by simp [Prod.ext_iff, hω1'])
+    (lt_two_b' _ _ ω (by simp) (by simp) rfl)
+  have D3b := dep ((0, ((1 : E), (0 : E))) + (0, ((0 : E), (1 : E))))
+    ((0, (ω • ((1 : E), (0 : E)))) + (0, (ω • ((0 : E), (1 : E)))))
+    (by simp [Prod.ext_iff]) (by simp [Prod.ext_iff, hω0]) (by simp [Prod.ext_iff, hω1'])
+    (lt_two_b' _ _ ω (by simp) (by simp) (by simp [Prod.ext_iff]))
+  have D4b := dep ((0, ((1 : E), (0 : E))) + (0, (ω • ((0 : E), (1 : E)))))
+    ((0, (ω • ((1 : E), (0 : E)))) + (0, ((0 : E), (1 : E))) + (0, (ω • ((0 : E), (1 : E)))))
+    (by simp [Prod.ext_iff]) (by simp [Prod.ext_iff, hω0]) (by simp [Prod.ext_iff, hω1'])
+    (lt_two_b' _ _ ω (by simp) (by simp) (by simp [Prod.ext_iff, hωω]))
+  have I1b := ind (0, ((1 : E), (0 : E))) (0, ((0 : E), (1 : E)))
+    (by simp [Prod.ext_iff]) (by simp [Prod.ext_iff]) (by simp [Prod.ext_iff])
+    (by simp only [rank_zero, zero_add]; exact hr2.ge)
+  -- cross pairs
+  have J1 := ind ((((1 : E), (0 : E)), 0) + (0, ((1 : E), (0 : E))))
+    (((ω • ((1 : E), (0 : E))), 0) + (0, (ω • ((1 : E), (0 : E)))))
+    (by simp [Prod.ext_iff]) (by simp [Prod.ext_iff, hω0]) (by simp [Prod.ext_iff, hω1'])
+    (two_le_of _ _ (by simp) (by simp))
+  have J2 := ind ((((1 : E), (0 : E)), 0) + (0, ((1 : E), (0 : E))))
+    (((ω • ((1 : E), (0 : E))), 0) + (0, ((1 : E), (0 : E))) + (0, (ω • ((1 : E), (0 : E)))))
+    (by simp [Prod.ext_iff]) (by simp [Prod.ext_iff, hω0]) (by simp [Prod.ext_iff, hω1'])
+    (two_le_of _ _ (by simp) (by simp))
+  simp only [map_add] at D3a D4a D3b D4b J1 J2
+  obtain ⟨c, hc2, hc⟩ := alg _ _ _ _ I1a D1a D2a D3a D4a
+  obtain ⟨c', hc2', hc'⟩ := alg _ _ _ _ I1b D1b D2b D3b D4b
+  rw [hc2, hc2'] at J1 J2
+  rw [LinearIndependent.pair_iff] at J1 J2
+  have hK2 := two_R K
+  have hne1 : c ≠ c' := by
+    intro h; subst h
+    have := J1 c (-1) (by module)
+    exact one_ne_zero (neg_eq_zero.1 this.2)
+  have hne2 : c ≠ 1 + c' := by
+    intro h; subst h
+    have := J2 (1 + c') (-1) (by module)
+    exact one_ne_zero (neg_eq_zero.1 this.2)
+  have : (c - c') * (c - 1 - c') = 0 := by
+    linear_combination hc + hc' + (1 + c' - c * c') * hK2
+  rcases mul_eq_zero.1 this with h | h
+  · exact hne1 (sub_eq_zero.1 h)
+  · exact hne2 (by linear_combination h)

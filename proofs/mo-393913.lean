@@ -56,10 +56,6 @@ noncomputable def compSmul {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F
               apply mul_le_mul_of_nonneg_left _ (by positivity)
               exact (hC (a • x)).trans (le_abs_self C)
 
-theorem compSmul_apply (a : ℝ) (ha : a ≠ 0) (ψ : SchwartzMap E ℝ) (x : E) :
-    compSmul a ha ψ x = ψ (a • x) := rfl
-
-
 /-- The radius where the basic cutoff reaches zero. -/
 def r0 : ℝ := 5 / 4
 /-- The radius where the basic cutoff is one. -/
@@ -212,18 +208,11 @@ theorem scaledSymbol_φ (j : ℤ) (ξ : E) :
   ring
 
 
-theorem χ_radial {ξ η : E} (h : ‖ξ‖ = ‖η‖) : χ ξ = χ η := chi0fun_congr_norm h
-
 /-- The value of the basic cutoff at the origin is one. -/
 theorem χ_zero : χ (0 : E) = 1 := by
   apply chi0fun_eq_one
   simp [a0]
   norm_num [a0]
-
-/-- The two-sided dilation identity gives a telescoping series. -/
-theorem scaledSymbol_φ' (j : ℤ) (ξ : E) :
-    OMA.S_mo_393913.scaledSymbol φ j ξ =
-      χ ((2 : ℝ) ^ (-(j + 1)) • ξ) - χ ((2 : ℝ) ^ (-j) • ξ) := scaledSymbol_φ j ξ
 
 theorem tendsto_χ_neg_pow (ξ : E) :
     Tendsto (fun n : ℕ => χ ((2 : ℝ) ^ (-(n : ℤ)) • ξ)) atTop (𝓝 1) := by
@@ -591,18 +580,6 @@ theorem A_abs (k : ℕ) : |A k| = 1 / Real.sqrt (k + 1) := by
   unfold A
   rw [abs_div, abs_pow, abs_neg, abs_one, one_pow, abs_of_nonneg (Real.sqrt_nonneg _)]
 
-theorem A_tendsto_zero : Filter.Tendsto A Filter.atTop (𝓝 0) := by
-  have h : Filter.Tendsto (fun k : ℕ => Real.sqrt ((k : ℝ) + 1)) Filter.atTop Filter.atTop := by
-    apply Real.tendsto_sqrt_atTop.comp
-    exact Filter.tendsto_atTop_add_const_right _ 1 tendsto_natCast_atTop_atTop
-  have hinv := tendsto_inv_atTop_zero.comp h
-  refine squeeze_zero_norm (fun k => ?_) hinv
-  have hn : ‖A k‖ = (Real.sqrt ((k : ℝ) + 1))⁻¹ := by
-    unfold A
-    rw [norm_div, norm_pow, norm_neg, norm_one, one_pow, Real.norm_eq_abs,
-      abs_of_nonneg (Real.sqrt_nonneg _), one_div]
-  exact le_of_eq hn
-
 theorem a_eq (k : ℕ) :
     a k = (-1 : ℝ) ^ k * (1 / Real.sqrt (k + 1) + 1 / Real.sqrt (k + 2)) := by
   unfold a A
@@ -612,45 +589,6 @@ theorem a_eq (k : ℕ) :
   rw [hpow]
   push_cast
   ring
-
-theorem A_mul_a_le (k : ℕ) :
-    A (k + 1) * a k ≤ -1 / ((k : ℝ) + 2) := by
-  have hsqrt : Real.sqrt ((k : ℝ) + 1) ≤ Real.sqrt ((k : ℝ) + 2) := by
-    apply Real.sqrt_le_sqrt
-    norm_num
-  have hpos1 : 0 < Real.sqrt ((k : ℝ) + 1) := Real.sqrt_pos.mpr (by positivity)
-  have hpos2 : 0 < Real.sqrt ((k : ℝ) + 2) := Real.sqrt_pos.mpr (by positivity)
-  have hS : 1 / Real.sqrt ((k : ℝ) + 2) ≤
-      1 / Real.sqrt (k + 1) + 1 / Real.sqrt (k + 2) := by
-    have h1 : 0 < 1 / Real.sqrt ((k : ℝ) + 1) := one_div_pos.mpr hpos1
-    linarith
-  have hA1 : A (k + 1) = -((-1 : ℝ) ^ k) / Real.sqrt ((k : ℝ) + 2) := by
-    unfold A
-    rw [pow_succ]
-    push_cast
-    ring
-  have hsign : ((-1 : ℝ) ^ k) ^ 2 = 1 := by
-    rw [← pow_mul, mul_comm]
-    simp
-  have hprod : A (k + 1) * a k =
-      -((1 / Real.sqrt (k + 1) + 1 / Real.sqrt (k + 2)) / Real.sqrt (k + 2)) := by
-    rw [hA1, a_eq]
-    calc
-      -((-1 : ℝ) ^ k) / Real.sqrt ((k : ℝ) + 2) *
-            ((-1 : ℝ) ^ k * (1 / Real.sqrt (k + 1) + 1 / Real.sqrt (k + 2)))
-          = -(((-1 : ℝ) ^ k) ^ 2 *
-              (1 / Real.sqrt (k + 1) + 1 / Real.sqrt (k + 2))) / Real.sqrt ((k : ℝ) + 2) := by ring
-      _ = -((1 / Real.sqrt (k + 1) + 1 / Real.sqrt (k + 2)) / Real.sqrt (k + 2)) := by
-            rw [hsign, one_mul]
-            ring
-  have h1 : (1 / Real.sqrt ((k : ℝ) + 2)) / Real.sqrt ((k : ℝ) + 2) = 1 / ((k : ℝ) + 2) := by
-    rw [div_div, ← pow_two, Real.sq_sqrt (by positivity : (0 : ℝ) ≤ (k : ℝ) + 2)]
-  have hdiv : 1 / ((k : ℝ) + 2) ≤
-      (1 / Real.sqrt (k + 1) + 1 / Real.sqrt (k + 2)) / Real.sqrt (k + 2) := by
-    have h := div_le_div_of_nonneg_right hS hpos2.le
-    rwa [h1] at h
-  rw [hprod]
-  simpa [neg_div] using neg_le_neg hdiv
 
 /-- The product of the tail envelope and the wavelet coefficient is bounded below by a
 harmonic term. -/
@@ -1866,23 +1804,6 @@ theorem dyadicCutoff_eq_of_represents (m : SchwartzMap E ℝ) (j : ℤ)
   rw [dif_pos h]
   exact represents_unique (Classical.choose_spec h) hrep
 
-/-- A real Schwartz function represents its own distribution. -/
-theorem represents_real_schwartz (h : SchwartzMap E ℝ) :
-    OMA.S_mo_393913.Represents
-      ((h.postcompCLM Complex.ofRealCLM : SchwartzMap E ℂ) : TemperedDistribution E ℂ)
-      h := by
-  obtain ⟨C, hCpos, hC⟩ := h.decay 0 0
-  refine ⟨h.continuous, fun f => ⟨?_, ?_⟩⟩
-  · apply f.integrable.bdd_mul
-      (Complex.measurable_ofReal.comp h.continuous.measurable).aestronglyMeasurable
-    exact Eventually.of_forall (fun x => by
-      have := hC x
-      simpa [norm_iteratedFDeriv_zero] using this)
-  · rw [SchwartzMap.coe_apply]
-    apply integral_congr_ae
-    filter_upwards with x
-    simp [smul_eq_mul, mul_comm]
-
 /-- The distribution associated to a wavelet. -/
 noncomputable def waveletTD (k : ℕ) : TemperedDistribution E ℂ :=
   (waveletℂ k : TemperedDistribution E ℂ)
@@ -1912,44 +1833,6 @@ theorem represents_zero :
   refine ⟨continuous_const, fun f => ⟨?_, ?_⟩⟩
   · simp
   · simp
-
-/-- Identify a cutoff of a wavelet distribution from its Schwartz multiplier output. -/
-theorem dyadicCutoff_wavelet_of_multiplier (k : ℕ) (m : SchwartzMap E ℝ) (J : ℤ)
-    (target : SchwartzMap E ℂ) (g : E → ℝ)
-    (hmul : SchwartzMap.fourierMultiplierCLM ℂ
-      (fun ξ => (OMA.S_mo_393913.scaledSymbol m J ((2 * Real.pi) • ξ) : ℂ))
-      (waveletℂ k) = target)
-    (hrep : OMA.S_mo_393913.Represents (target : TemperedDistribution E ℂ) g) :
-    OMA.S_mo_393913.dyadicCutoff m J (waveletTD k) = g := by
-  apply dyadicCutoff_eq_of_represents
-  rw [cutoff_wavelet_of_multiplier k m J target hmul]
-  exact hrep
-
-/-- A matching bump cutoff keeps a wavelet. -/
-theorem dyadicCutoff_wavelet_φ_match (k : ℕ) (j : ℤ) (hj : j = -(k : ℤ)) :
-    OMA.S_mo_393913.dyadicCutoff φ j (waveletTD k) = wavelet k :=
-  dyadicCutoff_wavelet_of_multiplier k φ j (waveletℂ k) (wavelet k)
-    (multiplier_wavelet_match k j hj) (represents_real_schwartz (wavelet k))
-
-/-- A nonmatching bump cutoff kills a wavelet. -/
-theorem dyadicCutoff_wavelet_φ_mismatch (k : ℕ) (j : ℤ) (hj : j ≠ -(k : ℤ)) :
-    OMA.S_mo_393913.dyadicCutoff φ j (waveletTD k) = 0 := by
-  apply dyadicCutoff_wavelet_of_multiplier k φ j (0 : SchwartzMap E ℂ) (0 : E → ℝ)
-    (multiplier_wavelet_mismatch k j hj)
-  simpa using represents_zero
-
-/-- A low-pass cutoff keeps a sufficiently fine wavelet. -/
-theorem dyadicCutoff_wavelet_χ_match (k : ℕ) (J : ℤ) (hj : (k : ℤ) ≥ 1 - J) :
-    OMA.S_mo_393913.dyadicCutoff χ J (waveletTD k) = wavelet k :=
-  dyadicCutoff_wavelet_of_multiplier k χ J (waveletℂ k) (wavelet k)
-    (multiplier_wavelet_χ_match k J hj) (represents_real_schwartz (wavelet k))
-
-/-- A low-pass cutoff kills a wavelet that is too coarse. -/
-theorem dyadicCutoff_wavelet_χ_mismatch (k : ℕ) (J : ℤ) (hj : ¬ (k : ℤ) ≥ 1 - J) :
-    OMA.S_mo_393913.dyadicCutoff χ J (waveletTD k) = 0 := by
-  apply dyadicCutoff_wavelet_of_multiplier k χ J (0 : SchwartzMap E ℂ) (0 : E → ℝ)
-    (multiplier_wavelet_χ_mismatch k J hj)
-  simpa using represents_zero
 
 /-- The distribution associated to a finite finite sum. -/
 noncomputable def Pdist (N : ℕ) : TemperedDistribution E ℂ :=
@@ -2243,50 +2126,12 @@ theorem inSh_uDist : OMA.S_mo_393913.InSh χ uDist := by
   rw [dyadicCutoff_χ_uDist j, eLpNorm_exponent_top]
   exact eLpNormEssSup_le_of_ae_bound (ae_of_all _ (tailFun_bound _))
 
-/-- The value of the envelope at zero. -/
-theorem A_zero : A 0 = 1 := by
-  norm_num [A]
-
-/-- The finite sums at the origin telescope. -/
-theorem waveletSum_zero (N : ℕ) :
-    waveletSum N 0 = ψ 0 * (A 0 - A N) := by
-  unfold waveletSum
-  have hw : ∀ k : ℕ, wavelet k 0 = ψ 0 := by
-    intro k
-    rw [wavelet_apply, smul_zero]
-  simp_rw [hw]
-  have hsum : ∑ k ∈ Finset.range N, a k = A 0 - A N := by
-    unfold a
-    rw [Finset.sum_range_sub']
-  rw [← Finset.sum_mul, hsum, mul_comm]
-
-/-- The value of the limit at the origin. -/
-theorem uFun_zero : uFun 0 = ψ 0 := by
-  have h : Filter.Tendsto (fun N => ψ 0 * (A 0 - A N))
-      Filter.atTop (𝓝 (ψ 0 * (A 0 - 0))) :=
-    tendsto_const_nhds.mul (tendsto_const_nhds.sub A_tendsto_zero)
-  have h2 : Filter.Tendsto (fun N => waveletSum N 0)
-      Filter.atTop (𝓝 (ψ 0 * (A 0 - 0))) :=
-    h.congr (fun N => (waveletSum_zero N).symm)
-  have := tendsto_nhds_unique (uFun_tendsto 0) h2
-  rw [this]
-  simp [A_zero]
-
-/-- The value of the tail at the origin. -/
-theorem tailFun_zero (M : ℕ) : tailFun M 0 = ψ 0 * A M := by
-  unfold tailFun
-  rw [uFun_zero, waveletSum_zero, A_zero]
-  ring
-
 /-- A compactly supported bump used as the test function. -/
 noncomputable def fBump : ContDiffBump (0 : E) := ⟨1 / 2, 1, by norm_num, by norm_num⟩
 
 /-- The test function, supported in the unit ball. -/
 noncomputable def fTest : SchwartzMap E ℝ :=
   fBump.hasCompactSupport.toSchwartzMap fBump.contDiff
-
-/-- The test function is the bump. -/
-theorem fTest_apply (x : E) : fTest x = fBump x := rfl
 
 /-- The test function is nonnegative. -/
 theorem fTest_nonneg (x : E) : 0 ≤ fTest x := fBump.nonneg
@@ -2315,17 +2160,11 @@ theorem integrable_mul_fTest {g : E → ℝ} (hg : Continuous g) (C : ℝ)
   apply fTest.integrable.bdd_mul hg.measurable.aestronglyMeasurable
   exact Eventually.of_forall hC
 
-/-- The test function is bounded by one. -/
-theorem fTest_le_one (x : E) : fTest x ≤ 1 := fBump.le_one
-
 /-- The integral of the test function. -/
 noncomputable def Itest : ℝ := ∫ x, fTest x ∂volume
 
 /-- The integral of the test function is positive. -/
 theorem Itest_pos : 0 < Itest := fTest_integral_pos
-
-/-- The value of the wavelet at the origin is positive. -/
-theorem ψ_zero_pos' : 0 < ψ 0 := ψ_zero_pos
 
 /-- The integral of a wavelet against the test function is close to the value at the origin. -/
 theorem wavelet_integral_bound (m : ℕ) :

@@ -1,5 +1,6 @@
 import FormalConjectures.GreensOpenProblems.«24»
 
+-- Original proof: @Deldor14 #179. Previous simplifications: @thejdcopeland, @jacklarmer, @intellicoins1.
 /-! Uses the median encoding from jacklarmer’s proof. The direction of a progression and the side of its middle point determine which pair to retain. -/
 
 open Green24 Green24.variants Filter Finset
@@ -35,14 +36,10 @@ theorem OMA.solution : type_of% @Green24.variants.upper_HL := by
       dsimp only [enc]
       split <;> grind) (by
       rintro ⟨x, y⟩ hx ⟨u, v⟩ hu he
-      have h1 := (mem_filter.mp hx).2.1; have h2 := (mem_filter.mp hu).2.1
       dsimp only [enc] at he; split_ifs at he <;> simp only [Prod.mk.injEq] at * <;> omega)).trans (card_union_le _ _)
     simp only [card_product, L, U, card_map, Fin.card_Iio, Fin.card_Ici, i] at bound
     have : n = n / 2 + (n - n / 2) ∧ n - n / 2 ≤ n / 2 + 1 ∧ 1 ≤ n / 2 ∧ n / 2 ≤ n - n / 2 := by omega
-    generalize n - n / 2 = b at *
-    generalize n / 2 = a at *
     show #P * 4 ≤ _
-    rw [this.1]
     nlinarith
   have hr : 4 * (max013AffineTranslates n : ℝ) ≤ 3 * (n : ℝ) ^ 2 := by
     exact_mod_cast (show 4 * max013AffineTranslates n ≤ 3 * n ^ 2 by omega)

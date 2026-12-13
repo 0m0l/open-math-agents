@@ -599,46 +599,6 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X
     rw [h]
     ring
 
-/-- Hardin's empirical formula, for n >= 1. -/
-theorem empirical (n : ℕ) (hn : 1 ≤ n) : (a n : ℚ) = 1 / 120 * n ^ 6 + 17 / 40 * n ^ 5 + 27 / 4 * n
-    ^ 4 + 1195 / 24 * n ^ 3 + 22769 / 120 * n ^ 2 + 28277 / 60 * n + 613 := by
-  obtain ⟨w1, w2, w3, w4, w5, w6, w7⟩ := values
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    rcases Nat.lt_or_ge n 8 with h7 | h7
-    · interval_cases n
-      · rw [w1]; norm_num
-      · rw [w2]; norm_num
-      · rw [w3]; norm_num
-      · rw [w4]; norm_num
-      · rw [w5]; norm_num
-      · rw [w6]; norm_num
-      · rw [w7]; norm_num
-    · obtain ⟨k, rfl⟩ : ∃ k, n = k + 8 := ⟨n - 8, by omega⟩
-      have h := recurrence (k + 8) (by omega)
-      simp only [show k + 8 - 1 = k + 7 by omega, show k + 8 - 2 = k + 6 by omega, show k + 8 - 3 =
-        k + 5 by omega, show k + 8 - 4 = k + 4 by omega, show k + 8 - 5 = k + 3 by omega, show k +
-        8 - 6 = k + 2 by omega, show k + 8 - 7 = k + 1 by omega] at h
-      have h' : (a (k + 8) : ℚ) = 7 * a (k + 7) - 21 * a (k + 6) + 35 * a (k + 5) - 35 * a (k + 4) +
-          21 * a (k + 3) - 7 * a (k + 2) + a (k + 1) := by exact_mod_cast h
-      rw [h', ih (k + 7) (by omega) (by omega), ih (k + 6) (by omega) (by omega), ih (k + 5) (by
-        omega) (by omega), ih (k + 4) (by omega) (by omega), ih (k + 3) (by omega) (by omega), ih
-        (k + 2) (by omega) (by omega), ih (k + 1) (by omega) (by omega)]
-      push_cast
-      ring
-
-/-- Controls: the entry's data a(1..28). -/
-theorem controls : a 1 = 1331 ∧ a 2 = 2835 ∧ a 3 = 5735 ∧ a 4 = 10918 ∧ a 5 = 19614 ∧ a 6 = 33468 ∧
-    a 7 = 54618 ∧ a 8 = 85779 ∧ a 9 = 130333 ∧ a 10 = 192425 ∧ a 11 = 277065 ∧ a 12 = 390236 ∧
-    a 13 = 539008 ∧ a 14 = 731658 ∧ a 15 = 977796 ∧ a 16 = 1288497 ∧ a 17 = 1676439 ∧
-    a 18 = 2156047 ∧ a 19 = 2743643 ∧ a 20 = 3457602 ∧ a 21 = 4318514 ∧ a 22 = 5349352 ∧
-    a 23 = 6575646 ∧ a 24 = 8025663 ∧ a 25 = 9730593 ∧ a 26 = 11724741 ∧ a 27 = 14045725 ∧
-    a 28 = 16734680 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-  · rw [← Nat.cast_inj (R := ℚ), empirical _ (by norm_num)]
-    norm_num
-
 /-- Both of Barker's conjectures. -/
 theorem conjecture :
     (∀ n : ℕ, 7 < n → (a n : ℤ) = 7 * a (n - 1) - 21 * a (n - 2) + 35 * a (n - 3) - 35 * a (n - 4) +

@@ -9,12 +9,22 @@ queue_input() {  # $1 the list of spool files
 # A contributor can restore an earlier head without creating another check run.
 # Only retire ordinary checks for the same PR, full head and conclusion.
 load_sorted_merger_queue() {
-  local -a ready=()
+  local -a ready=() dir entry
   FLAG_SKIPPED=0
   : > dupes.txt || return 1
+  # A run that owns a saved review row or file turn is never dropped as a duplicate: its worker must retire them
+  # (a cold restore can bring back an older run's file turn next to a newer run of the same head).
+  for dir in "${ORDER_ROWS:-$ROOT/review-rows}" "$ROOT/writer-turns"; do
+    [[ -d $dir ]] || continue
+    for entry in "$dir"/[!.]*; do
+      [[ ! -f $entry ]] || printf '%s\n' "${entry##*/}" || return 1
+    done
+  done > dupes.claimed || return 1
   sort -t$'\t' -k2,2n -k3,3nr next.tsv |
-    awk -F'\t' -v D="$ROOT/done" '
+    awk -F'\t' -v D="$ROOT/done" -v A=dupes.claimed '
+      BEGIN { while ((getline k < A) > 0) claimed[k] = 1; close(A) }
       $10 != "" || $9 !~ /^check-proof #[1-9][0-9]*$/ || length($4) != 40 || $4 ~ /[^0-9a-f]/ {print; next}
+      ($3 "." $5) in claimed {print; next}
       !seen[$9, $4, $8]++ {print; next}
       {print D "/" $3 "." $5 > "dupes.txt"}' > next_u.tsv || return 1
   # Bash can buffer mapfile reads from a regular file. A pipe makes this step

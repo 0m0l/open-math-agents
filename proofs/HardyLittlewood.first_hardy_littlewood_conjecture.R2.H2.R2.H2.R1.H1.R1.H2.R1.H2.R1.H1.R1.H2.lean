@@ -152,6 +152,7 @@ theorem RI_add {f g : ℂ → ℂ} {x0 x1 y0 y1 : ℝ} (hf : RIable f x0 x1 y0 y
     intervalIntegral.integral_add hf.2.2.1 hg.2.2.1, intervalIntegral.integral_add hf.2.2.2 hg.2.2.2]
   ring
 
+
 theorem RI_const_mul (k : ℂ) (f : ℂ → ℂ) (x0 x1 y0 y1 : ℝ) :
     RI (fun z => k * f z) x0 x1 y0 y1 = k * RI f x0 x1 y0 y1 := by
   unfold RI
@@ -1112,6 +1113,11 @@ end application
 /-! ## The Prime Number Theorem -/
 
 section pnt
+
+
+
+
+
 
 end pnt
 

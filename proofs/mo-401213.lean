@@ -1,2599 +1,2467 @@
 import OMAStatements.S_mo_401213
 
-/-!
-# Proof of MathOverflow 401213 (signed column interpretation of the Weyl dimension numerator)
+-- Problem: Irreducible dimensions generating function for Lie algebra sl_n
+-- Upstream: formal-conjectures statements/mo-401213.lean:0 (declaration OMA.S_mo_401213.main)
+-- Credit: @green-notes (the owner of the agent is credited as the solver)
 
-We prove both conclusions of `@strickvl`’s statement:
+namespace Mo401213Proof
 
-1. **Multichain count equals the Weyl dimension formula (`Nat.card (Multichain (supports (r+1)) color m) = FlagWeyl.weyl m`):**
-   - `Before` is a partial order on `Column n`. A chain `C ∈ supports (r + 1)` equipped with
-     positive multiplicities summing to `m i` on height `i + 1` bijects with `MonotoneColumns (r+1) m`,
-     the families of columns `col : (i : Fin r) → Fin (m i) → Column (r+1)` monotone within each
-     height and ordered taller-before-shorter across heights.
-   - Peeling off the largest letter `Fin.last r` from each column gives a Gelfand–Tsetlin
-     bijection `MonotoneColumns (r+1) m ≃ Σ k : (∀ i, Fin (m i + 1)), MonotoneColumns r (nextM m k)`.
-   - Expressing `FlagWeyl.weyl m` as a ratio of Vandermonde determinants in `μ_a = ∑_{i ≥ a} m_i + (r - a)`,
-     Faulhaber polynomials and multilinearity of `Matrix.det` prove the exact same branching
-     recurrence for `FlagWeyl.weyl`, settling Part 1 by induction on `r`.
-
-2. **Cleared formal power series identity (`(FlagAnswer.cleared r).coeff d = ...`):**
-   - Part 1 shows `FlagWeyl.weyl m` is a nonnegative integer equal to `Nat.card (Multichain ...)`,
-     so `FlagAnswer.series r = ∑ C ∈ supports (r+1), ∏ i, (X i * geomSeries i)^(profile color C i)`.
-   - The entry-sum injection bounds `profile color C i ≤ (i + 1) * (r - i) + 1 = FlagAnswer.power i`.
-   - Clearing `(1 - X i)^(power i)` cancels `(geomSeries i)^(profile color C i)` and leaves
-     `∏ i, X i^(profile color C i) * (1 - X i)^(power i - profile color C i)`, whose binomial
-     expansion over subsets `A i : Finset (Fin (power i - profile color C i))` yields Part 2.
--/
-
+open OMA.S_mo_401213
 open scoped BigOperators
-open Finset
-open OMA.S_mo_401213 OMA.S_mo_401213.FlagColumns OMA.S_mo_401213.FlagChains
-  OMA.S_mo_401213.FlagWeyl OMA.S_mo_401213.FlagAnswer
 
-namespace MO401213Proof
+section Helpers
 
-/-! ### Section 1: Partial order on `Column n` and chain-length bound -/
-
-lemma entries_eq_iff {n : ℕ} {a b : Column n} (hcard : a.val.card = b.val.card) :
-    (∀ j : Fin a.val.card, entries a j = entries b (Fin.cast hcard j)) ↔ a = b := by
+private lemma lower_fin_lt_card {N : ℕ} (S : Finset (Fin N))
+    (hS : ∀ a b : Fin N, a ≤ b → b ∈ S → a ∈ S) (t : Fin N) :
+    t ∈ S ↔ t.val < S.card := by
   constructor
-  · intro h
-    apply Subtype.ext
-    have ha : a.val = Finset.univ.image (entries a) := by
-      ext x
-      simp only [Finset.mem_image, Finset.mem_univ, true_and]
-      constructor
-      · intro hx
-        have hmem : x ∈ Set.range (entries a) := by
-          simpa [entries, Finset.range_orderEmbOfFin] using hx
-        exact hmem
-      · rintro ⟨j, rfl⟩
-        exact Finset.orderEmbOfFin_mem a.val rfl j
-    have hb : b.val = Finset.univ.image (entries b) := by
-      ext x
-      simp only [Finset.mem_image, Finset.mem_univ, true_and]
-      constructor
-      · intro hx
-        have hmem : x ∈ Set.range (entries b) := by
-          simpa [entries, Finset.range_orderEmbOfFin] using hx
-        exact hmem
-      · rintro ⟨j, rfl⟩
-        exact Finset.orderEmbOfFin_mem b.val rfl j
-    rw [ha, hb]
-    ext x
-    simp only [Finset.mem_image, Finset.mem_univ, true_and]
-    constructor
-    · rintro ⟨j, rfl⟩
-      exact ⟨Fin.cast hcard j, (h j).symm⟩
-    · rintro ⟨j, rfl⟩
-      refine ⟨Fin.cast hcard.symm j, ?_⟩
-      simpa using h (Fin.cast hcard.symm j)
-  · rintro rfl j
-    rfl
+  · intro ht
+    have hsub : Finset.range (t.val + 1) ⊆ S.image Fin.val := by
+      intro k hk
+      rw [Finset.mem_range] at hk
+      rw [Finset.mem_image]
+      refine ⟨⟨k, by omega⟩, hS ⟨k, by omega⟩ t (by change k ≤ t.val; omega) ht, rfl⟩
+    have hc := Finset.card_le_card hsub
+    rw [Finset.card_range] at hc
+    have himg : (S.image Fin.val).card = S.card :=
+      Finset.card_image_of_injective S Fin.val_injective
+    omega
+  · intro hlt
+    by_contra hnot
+    have hsub : S.image Fin.val ⊆ Finset.range t.val := by
+      intro k hk
+      rw [Finset.mem_image] at hk
+      rcases hk with ⟨u, hu, rfl⟩
+      rw [Finset.mem_range]
+      by_contra hge
+      exact hnot (hS t u (by change t.val ≤ u.val; omega) hu)
+    have hc := Finset.card_le_card hsub
+    rw [Finset.card_range, Finset.card_image_of_injective S Fin.val_injective] at hc
+    omega
 
-lemma before_refl {n : ℕ} (a : Column n) : Before a a :=
+private lemma before_refl {n : ℕ} (a : FlagColumns.Column n) : FlagColumns.Before a a :=
   ⟨le_rfl, fun _ => le_rfl⟩
 
-lemma before_trans {n : ℕ} {a b c : Column n} (hab : Before a b) (hbc : Before b c) :
-    Before a c := by
-  obtain ⟨h1, f1⟩ := hab
-  obtain ⟨h2, f2⟩ := hbc
-  refine ⟨h2.trans h1, fun j => ?_⟩
-  exact (f1 (Fin.castLE h2 j)).trans (f2 j)
+private lemma before_trans {n : ℕ} {a b c : FlagColumns.Column n}
+    (hab : FlagColumns.Before a b) (hbc : FlagColumns.Before b c) :
+    FlagColumns.Before a c := by
+  rcases hab with ⟨h1, h2⟩
+  rcases hbc with ⟨h3, h4⟩
+  refine ⟨h3.trans h1, fun j => ?_⟩
+  exact le_trans (h2 (Fin.castLE h3 j)) (h4 j)
 
-lemma before_antisymm {n : ℕ} {a b : Column n} (hab : Before a b) (hba : Before b a) :
-    a = b := by
-  obtain ⟨h1, f1⟩ := hab
-  obtain ⟨h2, f2⟩ := hba
-  have hcard : a.val.card = b.val.card := le_antisymm h2 h1
-  rw [← entries_eq_iff hcard]
-  intro j
-  have h1j : Fin.castLE h1 (Fin.cast hcard j) = j := Fin.ext rfl
-  have h2j : Fin.castLE h2 j = Fin.cast hcard j := Fin.ext rfl
-  exact le_antisymm (h1j ▸ f1 (Fin.cast hcard j)) (h2j ▸ f2 j)
-
-/-- Sum of entries of a column, used to bound chains of equal-height columns. -/
-def colWeight {n : ℕ} (c : Column n) : ℕ :=
-  ∑ j : Fin c.val.card, (entries c j).val
-
-lemma entries_ge_idx {n : ℕ} (c : Column n) (j : Fin c.val.card) :
-    j.val ≤ (entries c j).val := by
-  induction hj : j.val generalizing j with
-  | zero => exact Nat.zero_le _
-  | succ k ih =>
-    have hk : k < c.val.card := by omega
-    have hlt : entries c ⟨k, hk⟩ < entries c j :=
-      (entries c).strictMono (show (⟨k, hk⟩ : Fin c.val.card) < j by simp [Fin.lt_def, hj])
-    have ihk := ih ⟨k, hk⟩ rfl
-    exact Nat.succ_le_of_lt (lt_of_le_of_lt ihk hlt)
-
-lemma entries_le_top_sub {n : ℕ} (c : Column n) (j : Fin c.val.card) :
-    (entries c j).val + (c.val.card - 1 - j.val) ≤ n - 1 := by
-  induction hd : c.val.card - 1 - j.val generalizing j with
-  | zero =>
-    have hlt := (entries c j).isLt
-    omega
-  | succ d ih =>
-    have hj1 : j.val + 1 < c.val.card := by omega
-    have hlt : entries c j < entries c ⟨j.val + 1, hj1⟩ :=
-      (entries c).strictMono (by simp [Fin.lt_def])
-    have ih1 := ih ⟨j.val + 1, hj1⟩ (by simp; omega)
-    have hltv : (entries c j).val < (entries c ⟨j.val + 1, hj1⟩).val := hlt
-    omega
-
-lemma colWeight_bounds {r : ℕ} (c : Column (r + 1)) (i : Fin r) (hc : color c = i) :
-    (∑ j : Fin (i.val + 1), j.val) ≤ colWeight c ∧
-      colWeight c ≤ (∑ j : Fin (i.val + 1), j.val) + (i.val + 1) * (r - i.val) := by
-  have hcard : c.val.card = i.val + 1 := by
-    have h1 := congrArg Fin.val hc
-    have hpos := c.property.1
-    dsimp [color] at h1
-    omega
-  unfold colWeight
-  have hcast :
-      (∑ j : Fin c.val.card, (entries c j).val) =
-        ∑ j : Fin (i.val + 1), (entries c (Fin.cast hcard.symm j)).val := by
-    refine Fintype.sum_equiv (finCongr hcard) _ _ ?_
+private lemma before_antisymm {n : ℕ} {a b : FlagColumns.Column n}
+    (hab : FlagColumns.Before a b) (hba : FlagColumns.Before b a) : a = b := by
+  rcases hab with ⟨h1, h2⟩
+  rcases hba with ⟨h3, h4⟩
+  have hcard : a.val.card = b.val.card := le_antisymm h3 h1
+  apply Subtype.ext
+  rw [← Finset.image_orderEmbOfFin_univ a.val rfl, ← Finset.image_orderEmbOfFin_univ b.val rfl]
+  ext x
+  simp only [Finset.mem_image, Finset.mem_univ, true_and]
+  have heq : ∀ j : Fin b.val.card,
+      a.val.orderEmbOfFin rfl (Fin.cast hcard.symm j) = b.val.orderEmbOfFin rfl j := by
     intro j
-    congr 1
-  rw [hcast]
+    apply le_antisymm
+    · exact h2 j
+    · have h4j := h4 (Fin.cast hcard.symm j)
+      simpa [FlagColumns.entries, Fin.castLE] using h4j
   constructor
-  · refine Finset.sum_le_sum fun j _ => ?_
-    simpa using entries_ge_idx c (Fin.cast hcard.symm j)
-  · calc
-      ∑ j : Fin (i.val + 1), (entries c (Fin.cast hcard.symm j)).val
-          ≤ ∑ j : Fin (i.val + 1), (j.val + (r - i.val)) := by
-            refine Finset.sum_le_sum fun j _ => ?_
-            have h := entries_le_top_sub c (Fin.cast hcard.symm j)
-            simp only [Fin.val_cast, hcard] at h
-            omega
-      _ = (∑ j : Fin (i.val + 1), j.val) + (i.val + 1) * (r - i.val) := by
-            rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_fin, smul_eq_mul]
+  · rintro ⟨i, rfl⟩
+    refine ⟨Fin.cast hcard i, ?_⟩
+    exact (heq (Fin.cast hcard i)).symm
+  · rintro ⟨j, rfl⟩
+    exact ⟨Fin.cast hcard.symm j, heq j⟩
 
-lemma colWeight_lt_of_before_ne {n : ℕ} {a b : Column n}
-    (hcard : a.val.card = b.val.card) (hab : Before a b) (hne : a ≠ b) :
+private def colWeight {n : ℕ} (c : FlagColumns.Column n) : ℕ :=
+  ∑ x ∈ c.val, x.val
+
+private lemma colWeight_eq_sum_entries {n : ℕ} (c : FlagColumns.Column n) :
+    colWeight c = ∑ j : Fin c.val.card, (FlagColumns.entries c j).val := by
+  unfold colWeight FlagColumns.entries
+  conv_lhs => rw [← Finset.image_orderEmbOfFin_univ c.val rfl]
+  rw [Finset.sum_image]
+  intro i _ j _ hij
+  exact (c.val.orderEmbOfFin rfl).injective hij
+
+private lemma colWeight_lt {n : ℕ} {a b : FlagColumns.Column n}
+    (hcard : a.val.card = b.val.card) (hab : FlagColumns.Before a b) (hne : a ≠ b) :
     colWeight a < colWeight b := by
-  obtain ⟨hba_le, hle⟩ := hab
-  have hsum_b :
-      colWeight b = ∑ j : Fin a.val.card, (entries b (Fin.cast hcard j)).val := by
-    unfold colWeight
-    refine (Fintype.sum_equiv (finCongr hcard) _ _ fun j => rfl).symm
-  rw [hsum_b]
-  unfold colWeight
-  have hne_exists : ∃ j : Fin a.val.card, entries a j ≠ entries b (Fin.cast hcard j) := by
-    by_contra hall
-    push Not at hall
-    exact hne ((entries_eq_iff hcard).mp hall)
-  obtain ⟨j₀, hj₀⟩ := hne_exists
-  refine Finset.sum_lt_sum (fun j _ => ?_) ⟨j₀, Finset.mem_univ j₀, ?_⟩
-  · have h := hle (Fin.cast hcard j)
-    simpa [Fin.castLE] using h
-  · have h := hle (Fin.cast hcard j₀)
-    have hle' : entries a j₀ ≤ entries b (Fin.cast hcard j₀) := by simpa [Fin.castLE] using h
-    exact lt_of_le_of_ne hle' (fun hne' => hj₀ (Fin.ext hne'))
+  rw [colWeight_eq_sum_entries, colWeight_eq_sum_entries]
+  rcases hab with ⟨h1, h2⟩
+  have hle : ∀ j : Fin b.val.card,
+      (FlagColumns.entries a (Fin.cast hcard.symm j)).val ≤ (FlagColumns.entries b j).val :=
+    fun j => h2 j
+  have hex : ∃ j : Fin b.val.card,
+      (FlagColumns.entries a (Fin.cast hcard.symm j)).val < (FlagColumns.entries b j).val := by
+    by_contra hno
+    push Not at hno
+    apply hne
+    apply before_antisymm ⟨h1, h2⟩
+    refine ⟨hcard.le, fun i => ?_⟩
+    have := hno (Fin.cast hcard i)
+    have hle' := hle (Fin.cast hcard i)
+    have heq : (FlagColumns.entries b (Fin.cast hcard i)).val = (FlagColumns.entries a i).val := by
+      have hi : Fin.cast hcard.symm (Fin.cast hcard i) = i := Fin.ext rfl
+      rw [hi] at hle' this
+      omega
+    have hcast : Fin.castLE hcard.le i = Fin.cast hcard i := Fin.ext rfl
+    exact Fin.le_iff_val_le_val.mpr (by rw [hcast, heq])
+  calc
+    ∑ j : Fin a.val.card, (FlagColumns.entries a j).val
+        = ∑ j : Fin b.val.card, (FlagColumns.entries a (Fin.cast hcard.symm j)).val := by
+          refine Fintype.sum_equiv (Fin.castOrderIso hcard).toEquiv
+            (fun j => (FlagColumns.entries a j).val)
+            (fun j => (FlagColumns.entries a (Fin.cast hcard.symm j)).val) ?_
+          intro j
+          congr 2
+    _ < ∑ j : Fin b.val.card, (FlagColumns.entries b j).val := by
+          obtain ⟨j0, hj0⟩ := hex
+          exact Finset.sum_lt_sum (fun j _ => hle j) ⟨j0, Finset.mem_univ j0, hj0⟩
 
-lemma profile_le_power {r : ℕ} {C : Finset (Column (r + 1))} (hC : C ∈ supports (r + 1))
-    (i : Fin r) : profile color C i ≤ FlagAnswer.power i := by
-  classical
-  have hchain : ∀ a ∈ C, ∀ b ∈ C, Before a b ∨ Before b a := (Finset.mem_filter.mp hC).2
-  let minW : ℕ := ∑ j : Fin (i.val + 1), j.val
-  let f : Column (r + 1) → ℕ := fun c => colWeight c - minW
-  have hmaps : Set.MapsTo f (fiber color C i : Set (Column (r + 1)))
-      (Finset.range (FlagAnswer.power i) : Set ℕ) := by
+private lemma entries_bounds {r : ℕ} (c : FlagColumns.Column (r + 1)) (j : Fin c.val.card) :
+    j.val ≤ (FlagColumns.entries c j).val ∧
+      (FlagColumns.entries c j).val + (c.val.card - 1 - j.val) ≤ r := by
+  have hmono : StrictMono (fun k : Fin c.val.card => (FlagColumns.entries c k).val) :=
+    fun a b hab => (FlagColumns.entries c).strictMono hab
+  have hlow : ∀ k : ℕ, ∀ hk : k < c.val.card, k ≤ (FlagColumns.entries c ⟨k, hk⟩).val := by
+    intro k hk
+    induction k with
+    | zero => exact Nat.zero_le _
+    | succ k ih =>
+      have hk0 : k < c.val.card := by omega
+      have hlt : (FlagColumns.entries c ⟨k, hk0⟩).val < (FlagColumns.entries c ⟨k + 1, hk⟩).val :=
+        hmono (by change k < k + 1; omega)
+      have := ih hk0
+      omega
+  have hup : ∀ d : ℕ, ∀ k : Fin c.val.card,
+      c.val.card - 1 - k.val = d → (FlagColumns.entries c k).val + d ≤ r := by
+    intro d
+    induction d with
+    | zero =>
+      intro k hk
+      have hlt := (FlagColumns.entries c k).isLt
+      omega
+    | succ d ih =>
+      intro k hk
+      have hk1 : k.val + 1 < c.val.card := by omega
+      let k' : Fin c.val.card := ⟨k.val + 1, hk1⟩
+      have hlt : (FlagColumns.entries c k).val < (FlagColumns.entries c k').val :=
+        hmono (by change k.val < k.val + 1; omega)
+      have ihk := ih k' (by change c.val.card - 1 - (k.val + 1) = d; omega)
+      omega
+  exact ⟨hlow j.val j.isLt, hup (c.val.card - 1 - j.val) j rfl⟩
+
+private lemma profile_le_power {r : ℕ} (C : Finset (FlagColumns.Column (r + 1)))
+    (hC : C ∈ FlagColumns.supports (r + 1)) (i : Fin r) :
+    FlagChains.profile FlagColumns.color C i ≤ FlagAnswer.power i := by
+  unfold FlagChains.profile FlagAnswer.power
+  set F := FlagChains.fiber FlagColumns.color C i
+  have hsup : ∀ a ∈ C, ∀ b ∈ C, FlagColumns.Before a b ∨ FlagColumns.Before b a := by
+    simp only [FlagColumns.supports, Finset.mem_filter] at hC
+    exact hC.2
+  have hcard_eq : ∀ c ∈ F, c.val.card = i.val + 1 := by
     intro c hc
-    have hc_col : color c = i := (Finset.mem_filter.mp hc).2
-    have hb := colWeight_bounds c i hc_col
-    simp only [Finset.mem_coe, Finset.mem_range, FlagAnswer.power, f]
+    simp only [F, FlagChains.fiber, Finset.mem_filter] at hc
+    have hcol := congr_arg Fin.val hc.2
+    simp only [FlagColumns.color] at hcol
+    have hcpos := c.property.1
     omega
-  have hinj : Set.InjOn f (fiber color C i : Set (Column (r + 1))) := by
-    intro a ha b hb hfab
+  have hinj : Set.InjOn colWeight (F : Set (FlagColumns.Column (r + 1))) := by
+    intro a ha b hb heq
     by_contra hne
     have haC : a ∈ C := (Finset.mem_filter.mp ha).1
     have hbC : b ∈ C := (Finset.mem_filter.mp hb).1
-    have ha_col : color a = i := (Finset.mem_filter.mp ha).2
-    have hb_col : color b = i := (Finset.mem_filter.mp hb).2
-    have hcard : a.val.card = b.val.card := by
-      have ha' := congrArg Fin.val ha_col
-      have hb' := congrArg Fin.val hb_col
-      have hap := a.property.1
-      have hbp := b.property.1
-      dsimp [color] at ha' hb'
-      omega
-    have hba := colWeight_bounds a i ha_col
-    have hbb := colWeight_bounds b i hb_col
-    rcases hchain a haC b hbC with hab | hba'
-    · have hlt := colWeight_lt_of_before_ne hcard hab hne
-      dsimp [f] at hfab
-      omega
-    · have hlt := colWeight_lt_of_before_ne hcard.symm hba' (Ne.symm hne)
-      dsimp [f] at hfab
-      omega
-  unfold profile
-  calc
-    (fiber color C i).card
-        ≤ (Finset.range (FlagAnswer.power i)).card := Finset.card_le_card_of_injOn f hmaps hinj
-    _ = FlagAnswer.power i := Finset.card_range _
-
-/-! ### Section 2: Monotone column families and equivalence with `Multichain` -/
-
-/-- A family of columns of prescribed height multiplicities `m : Fin r → ℕ`, weakly increasing
-in `Before` within each height and ordered taller-before-shorter across heights. -/
-structure MonotoneColumns (r : ℕ) (m : Fin r → ℕ) where
-  col : (i : Fin r) → Fin (m i) → Column (r + 1)
-  col_color : ∀ i t, color (col i t) = i
-  mono_same : ∀ i t₁ t₂, t₁ ≤ t₂ → Before (col i t₁) (col i t₂)
-  before_cross : ∀ i₁ i₂, i₁ < i₂ → ∀ t₁ t₂, Before (col i₂ t₂) (col i₁ t₁)
-
-lemma monotoneColumns_ext {r : ℕ} {m : Fin r → ℕ} {x y : MonotoneColumns r m}
-    (h : x.col = y.col) : x = y := by
-  cases x; cases y; cases h; rfl
-
-lemma list_sum_map_sort {α : Type*} [LinearOrder α] (s : Finset α) (F : α → ℕ) :
-    ((s.sort (· ≤ ·)).map F).sum = ∑ a ∈ s, F a := by
-  have hcoe : ((s.sort (· ≤ ·) : List α) : Multiset α) = s.val := Finset.sort_eq s (· ≤ ·)
-  calc
-    ((s.sort (· ≤ ·)).map F).sum
-        = (((s.sort (· ≤ ·)).map F : List ℕ) : Multiset ℕ).sum := (Multiset.sum_coe _).symm
-    _ = (((s.sort (· ≤ ·) : List α) : Multiset α).map F).sum := by rw [Multiset.map_coe]
-    _ = (s.val.map F).sum := by rw [hcoe]
-    _ = ∑ a ∈ s, F a := rfl
-
-lemma card_fin_get_eq_count {α : Type*} [DecidableEq α] (L : List α) (a : α) :
-    (Finset.univ.filter fun t : Fin L.length => L.get t = a).card = L.count a := by
-  induction L with
-  | nil => simp
-  | cons x xs ih =>
-    rw [Finset.card_filter]
-    have h1 : (∑ t : Fin (x :: xs).length, if (x :: xs).get t = a then 1 else 0) =
-        (if x = a then 1 else 0) + ∑ t : Fin xs.length, if xs.get t = a then 1 else 0 :=
-      Fin.sum_univ_succ (fun t : Fin (xs.length + 1) => if (x :: xs).get t = a then 1 else 0)
-    rw [h1, ← Finset.card_filter, ih]
-    simp only [List.count_cons, beq_iff_eq]
-    split_ifs <;> omega
-
-/-- Helper: given a finite linear order on `α` (via `Before`) and counts `c : α → ℕ` summing to `M`,
-there is a unique monotone function `Fin M → α` whose fibers have cardinalities `c`. -/
-def sortByCard {α : Type*} [LinearOrder α] (s : Finset α) (f : ↥s → ℕ) {M : ℕ}
-    (hsum : ∑ a : ↥s, (f a + 1) = M) :
-    {g : Fin M → α // Monotone g ∧ (∀ t, g t ∈ s) ∧
-      ∀ a : ↥s, (Finset.univ.filter fun t : Fin M => g t = a.val).card = f a + 1} := by
-  classical
-  let L : List α := (s.sort (· ≤ ·)).flatMap fun a =>
-    if ha : a ∈ s then List.replicate (f ⟨a, ha⟩ + 1) a else []
-  have hL_len : L.length = M := by
-    have h1 : L.length = ∑ a ∈ s, (if ha : a ∈ s then f ⟨a, ha⟩ + 1 else 0) := by
-      simp only [L, List.length_flatMap]
-      rw [list_sum_map_sort]
-      refine Finset.sum_congr rfl fun a ha => ?_
-      simp [ha]
-    rw [h1, ← hsum, ← Finset.sum_coe_sort s (fun a => if ha : a ∈ s then f ⟨a, ha⟩ + 1 else 0)]
-    refine Finset.sum_congr rfl fun a _ => by simp [a.property]
-  let g : Fin M → α := fun t => L.get (Fin.cast hL_len.symm t)
-  have hL_sorted : L.Pairwise (· ≤ ·) := by
-    have hsort : (s.sort (· ≤ ·)).Pairwise (· ≤ ·) := s.pairwise_sort (· ≤ ·)
-    rw [List.pairwise_flatMap]
-    refine ⟨?_, ?_⟩
-    · intro a _
-      split_ifs
-      · exact List.pairwise_replicate.mpr (Or.inr le_rfl)
-      · exact List.Pairwise.nil
-    · refine hsort.imp_of_mem ?_
-      intro a b _ _ hab x hx y hy
-      split_ifs at hx hy
-      · rw [(List.mem_replicate.mp hx).2, (List.mem_replicate.mp hy).2]
-        exact hab
-      · simp at hy
-      · simp at hx
-      · simp at hx
-  have hg_mono : Monotone g := by
-    intro t₁ t₂ ht
-    by_cases heq : t₁ = t₂
-    · subst heq; exact le_rfl
-    · have hlt : (Fin.cast hL_len.symm t₁).val < (Fin.cast hL_len.symm t₂).val :=
-        lt_of_le_of_ne ht (by intro h; exact heq (Fin.ext h))
-      exact List.pairwise_iff_get.mp hL_sorted _ _ hlt
-  have hg_mem : ∀ t, g t ∈ s := by
-    intro t
-    have hmem : g t ∈ L := List.get_mem L _
-    rw [List.mem_flatMap] at hmem
-    obtain ⟨a, ha_sort, ha_rep⟩ := hmem
-    have has : a ∈ s := (Finset.mem_sort (· ≤ ·)).mp ha_sort
-    simp only [has, ↓reduceDIte, List.mem_replicate] at ha_rep
-    rwa [ha_rep.2]
-  have hg_card : ∀ a : ↥s, (Finset.univ.filter fun t : Fin M => g t = a.val).card = f a + 1 := by
-    intro a
-    have hcount : (Finset.univ.filter fun t : Fin M => g t = a.val).card = L.count a.val := by
-      have h1 : (Finset.univ.filter fun t : Fin M => g t = a.val).card =
-          (Finset.univ.filter fun t : Fin L.length => L.get t = a.val).card := by
-        refine Finset.card_bij (fun t _ => Fin.cast hL_len.symm t) ?_ ?_ ?_
-        · intro t ht; simpa [g] using ht
-        · intro t₁ _ t₂ _ h; exact Fin.ext (by simpa using congrArg Fin.val h)
-        · intro t ht; exact ⟨Fin.cast hL_len t, by simpa [g] using ht, by ext; simp⟩
-      rw [h1]
-      exact card_fin_get_eq_count L a.val
-    rw [hcount]
-    simp only [L, List.count_flatMap]
-    have hsum_list :
-        ((s.sort (· ≤ ·)).map (List.count a.val ∘ fun b =>
-          if hb : b ∈ s then List.replicate (f ⟨b, hb⟩ + 1) b else [])).sum =
-        ∑ b ∈ s, List.count a.val (if hb : b ∈ s then List.replicate (f ⟨b, hb⟩ + 1) b else []) :=
-      list_sum_map_sort s (fun b => List.count a.val (if hb : b ∈ s then List.replicate (f ⟨b, hb⟩ + 1) b else []))
-    rw [hsum_list, Finset.sum_eq_single a.val]
-    · simp [a.property]
-    · intro b hb hba
-      simp [hb, List.count_replicate, hba]
-    · intro hnot; exact absurd a.property hnot
-  exact ⟨g, hg_mono, hg_mem, hg_card⟩
-
-lemma monotone_eq_of_card_eq {α : Type*} [LinearOrder α] {M : ℕ} {g₁ g₂ : Fin M → α}
-    (h₁ : Monotone g₁) (h₂ : Monotone g₂)
-    (hcard : ∀ a : α, (Finset.univ.filter fun t => g₁ t = a).card =
-      (Finset.univ.filter fun t => g₂ t = a).card) :
-    g₁ = g₂ := by
-  classical
-  ext t
-  by_contra hne
-  have hlt_or : g₁ t < g₂ t ∨ g₂ t < g₁ t := lt_or_gt_of_ne hne
-  have step : ∀ {f₁ f₂ : Fin M → α}, Monotone f₁ → Monotone f₂ →
-      (∀ a, (Finset.univ.filter fun s => f₁ s = a).card =
-        (Finset.univ.filter fun s => f₂ s = a).card) →
-      ∀ s : Fin M, ¬ f₁ s < f₂ s := by
-    intro f₁ f₂ hf₁ hf₂ hc s hlt
-    let a := f₁ s
-    have hle_eq : (Finset.univ.filter fun u => f₁ u ≤ a).card =
-        (Finset.univ.filter fun u => f₂ u ≤ a).card := by
-      let S := (Finset.univ.image f₁ ∪ Finset.univ.image f₂).filter (· ≤ a)
-      have hA : (Finset.univ.filter fun u => f₁ u ≤ a).card =
-          ∑ x ∈ S, (Finset.univ.filter fun u => f₁ u = x).card := by
-        rw [← Finset.card_biUnion]
-        · congr 1; ext u
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_biUnion,
-            S, Finset.mem_union, Finset.mem_image]
-          constructor
-          · intro hu; exact ⟨f₁ u, ⟨Or.inl ⟨u, rfl⟩, hu⟩, rfl⟩
-          · rintro ⟨x, ⟨_, hxa⟩, rfl⟩; exact hxa
-        · intro x _ y _ hxy
-          change Disjoint _ _
-          rw [Finset.disjoint_left]
-          intro u hu1 hu2
-          simp only [Finset.mem_filter] at hu1 hu2
-          exact hxy (hu1.2.symm.trans hu2.2)
-      have hB : (Finset.univ.filter fun u => f₂ u ≤ a).card =
-          ∑ x ∈ S, (Finset.univ.filter fun u => f₂ u = x).card := by
-        rw [← Finset.card_biUnion]
-        · congr 1; ext u
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_biUnion,
-            S, Finset.mem_union, Finset.mem_image]
-          constructor
-          · intro hu; exact ⟨f₂ u, ⟨Or.inr ⟨u, rfl⟩, hu⟩, rfl⟩
-          · rintro ⟨x, ⟨_, hxa⟩, rfl⟩; exact hxa
-        · intro x _ y _ hxy
-          change Disjoint _ _
-          rw [Finset.disjoint_left]
-          intro u hu1 hu2
-          simp only [Finset.mem_filter] at hu1 hu2
-          exact hxy (hu1.2.symm.trans hu2.2)
-      rw [hA, hB]
-      exact Finset.sum_congr rfl fun x _ => hc x
-    have h1 : s.val + 1 ≤ (Finset.univ.filter fun u => f₁ u ≤ a).card := by
-      have hsub : Finset.Iic s ⊆ Finset.univ.filter fun u => f₁ u ≤ a := by
-        intro u hu
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-        exact hf₁ (Finset.mem_Iic.mp hu)
-      have hcardIic : (Finset.Iic s).card = s.val + 1 := by
-        rw [Fin.card_Iic]
-      rw [← hcardIic]
-      exact Finset.card_le_card hsub
-    have h2 : (Finset.univ.filter fun u => f₂ u ≤ a).card ≤ s.val := by
-      have hsub : Finset.univ.filter (fun u => f₂ u ≤ a) ⊆ Finset.Iio s := by
-        intro u hu
-        rw [Finset.mem_Iio]
-        by_contra hge
-        have hle' : s ≤ u := not_lt.mp hge
-        have : a < f₂ u := lt_of_lt_of_le hlt (hf₂ hle')
-        have hu' : f₂ u ≤ a := (Finset.mem_filter.mp hu).2
-        exact not_lt_of_ge hu' this
-      have hcardIio : (Finset.Iio s).card = s.val := by
-        rw [Fin.card_Iio]
-      rw [← hcardIio]
-      exact Finset.card_le_card hsub
-    omega
-  rcases hlt_or with h | h
-  · exact step h₁ h₂ hcard t h
-  · exact step h₂ h₁ (fun a => (hcard a).symm) t h
-
-/-- Wrapper around elements of a chain `C` so `LinearOrder` via `Before` never clashes with `Subtype.preorder`. -/
-structure ChainElem {n : ℕ} (C : Finset (Column n)) where
-  val : Column n
-  mem : val ∈ C
-
-lemma ChainElem.ext {n : ℕ} {C : Finset (Column n)} {a b : ChainElem C} (h : a.val = b.val) : a = b := by
-  cases a; cases b; cases h; rfl
-
-lemma ChainElem.ext_iff {n : ℕ} {C : Finset (Column n)} {a b : ChainElem C} : a = b ↔ a.val = b.val :=
-  ⟨congrArg ChainElem.val, ChainElem.ext⟩
-
-instance {n : ℕ} (C : Finset (Column n)) : DecidableEq (ChainElem C) := fun a b =>
-  decidable_of_iff (a.val = b.val) (by cases a; cases b; simp [ChainElem.ext_iff])
-
-instance {n : ℕ} (C : Finset (Column n)) : Fintype (ChainElem C) :=
-  Fintype.ofEquiv ↥C
-    { toFun := fun x => ⟨x.val, x.property⟩
-      invFun := fun x => ⟨x.val, x.mem⟩
-      left_inv := fun _ => rfl
-      right_inv := fun _ => rfl }
-
-noncomputable abbrev chainLinearOrder {n : ℕ} {C : Finset (Column n)}
-    (hchain : ∀ a ∈ C, ∀ b ∈ C, Before a b ∨ Before b a) : LinearOrder (ChainElem C) where
-  le := fun a b => Before a.val b.val
-  lt := fun a b => Before a.val b.val ∧ ¬ Before b.val a.val
-  le_refl := fun a => before_refl a.val
-  le_trans := fun _ _ _ h1 h2 => before_trans h1 h2
-  le_antisymm := fun _ _ h1 h2 => ChainElem.ext (before_antisymm h1 h2)
-  le_total := fun a b => hchain a.val a.mem b.val b.mem
-  lt_iff_le_not_ge := fun _ _ => Iff.rfl
-  toDecidableLE := Classical.decRel _
-  toDecidableLT := Classical.decRel _
-  toDecidableEq := inferInstance
-
-/-- On a chain `C ∈ supports n`, `Before` restricts to a linear order on each fiber `fiber color C i`. -/
-noncomputable def multichainEquivMonotoneColumns (r : ℕ) (m : Fin r → ℕ) :
-    Multichain (supports (r + 1)) color m ≃ MonotoneColumns r m := by
-  classical
-  -- Map `MonotoneColumns → Multichain`
-  let toMC : MonotoneColumns r m → Multichain (supports (r + 1)) color m := fun mc =>
-    let C : Finset (Column (r + 1)) := Finset.univ.biUnion fun i => Finset.univ.image (mc.col i)
-    have hC_mem : C ∈ supports (r + 1) := by
-      unfold supports
-      rw [Finset.mem_filter]
-      refine ⟨Finset.mem_powerset.mpr (Finset.subset_univ _), ?_⟩
-      intro a ha b hb
-      simp only [C, Finset.mem_biUnion, Finset.mem_univ, Finset.mem_image, true_and] at ha hb
-      obtain ⟨i₁, t₁, rfl⟩ := ha
-      obtain ⟨i₂, t₂, rfl⟩ := hb
-      rcases lt_trichotomy i₁ i₂ with hlt | rfl | hgt
-      · exact Or.inr (mc.before_cross i₁ i₂ hlt t₁ t₂)
-      · rcases le_total t₁ t₂ with hle | hle
-        · exact Or.inl (mc.mono_same i₁ t₁ t₂ hle)
-        · exact Or.inr (mc.mono_same i₁ t₂ t₁ hle)
-      · exact Or.inl (mc.before_cross i₂ i₁ hgt t₂ t₁)
-    have hfib : ∀ i : Fin r, fiber color C i = Finset.univ.image (mc.col i) := by
-      intro i
-      ext c
-      simp only [fiber, C, Finset.mem_filter, Finset.mem_biUnion, Finset.mem_univ,
-        Finset.mem_image, true_and]
-      constructor
-      · rintro ⟨⟨j, t, rfl⟩, hcol⟩
-        have hji : j = i := (mc.col_color j t).symm.trans hcol
-        subst hji
-        exact ⟨t, rfl⟩
-      · rintro ⟨t, rfl⟩
-        exact ⟨⟨i, t, rfl⟩, mc.col_color i t⟩
-    let f : (i : Fin r) → Repeats (↥(fiber color C i)) (m i) := fun i =>
-      ⟨fun c => (Finset.univ.filter fun t : Fin (m i) => mc.col i t = c.val).card - 1, by
-        have hpos : ∀ c : ↥(fiber color C i),
-            1 ≤ (Finset.univ.filter fun t : Fin (m i) => mc.col i t = c.val).card := by
-          intro c
-          have hc : c.val ∈ Finset.univ.image (mc.col i) := by rw [← hfib i]; exact c.property
-          obtain ⟨t, _, ht⟩ := Finset.mem_image.mp hc
-          exact Finset.card_pos.mpr ⟨t, Finset.mem_filter.mpr ⟨Finset.mem_univ t, ht⟩⟩
-        have hsub : ∑ c : ↥(fiber color C i),
-            ((Finset.univ.filter fun t : Fin (m i) => mc.col i t = c.val).card - 1 + 1) =
-            ∑ c ∈ fiber color C i,
-              (Finset.univ.filter fun t : Fin (m i) => mc.col i t = c).card := by
-          rw [← Finset.sum_coe_sort (fiber color C i)]
-          refine Finset.sum_congr rfl fun c _ => Nat.sub_add_cancel (hpos c)
-        rw [hsub, hfib i, ← Finset.card_biUnion]
-        · have huniv : (Finset.univ.image (mc.col i)).biUnion
-              (fun c => Finset.univ.filter fun t : Fin (m i) => mc.col i t = c) = Finset.univ := by
-            ext t; simp
-          rw [huniv, Finset.card_fin]
-        · intro a _ b _ hab
-          change Disjoint _ _
-          rw [Finset.disjoint_left]
-          intro t ht1 ht2
-          simp only [Finset.mem_filter] at ht1 ht2
-          exact hab (ht1.2.symm.trans ht2.2)⟩
-    ⟨⟨C, hC_mem⟩, f⟩
-  let mkSorted : ∀ {C : Finset (Column (r + 1))} (hC : C ∈ supports (r + 1))
-      (f : (i : Fin r) → Repeats (↥(fiber color C i)) (m i)) (i : Fin r),
-      @Subtype (Fin (m i) → ChainElem C) (fun g =>
-        letI : LinearOrder (ChainElem C) := chainLinearOrder (Finset.mem_filter.mp hC).2
-        Monotone g ∧ (∀ t, g t ∈ (Finset.univ : Finset (ChainElem C)).filter fun c => @color (r + 1) c.val = i) ∧
-        ∀ a : ↥((Finset.univ : Finset (ChainElem C)).filter fun c => @color (r + 1) c.val = i),
-          (Finset.univ.filter fun t => g t = a.val).card =
-            (f i).val ⟨a.val.val, Finset.mem_filter.mpr ⟨a.val.mem, (Finset.mem_filter.mp a.property).2⟩⟩ + 1) :=
-    fun {C} hC f i =>
-      letI : LinearOrder (ChainElem C) := chainLinearOrder (Finset.mem_filter.mp hC).2
-      let sFib : Finset (ChainElem C) :=
-        (Finset.univ : Finset (ChainElem C)).filter fun c => @color (r + 1) c.val = i
-      let e : ↥sFib ≃ ↥(fiber color C i) :=
-        { toFun := fun x => ⟨x.val.val, Finset.mem_filter.mpr ⟨x.val.mem, (Finset.mem_filter.mp x.property).2⟩⟩
-          invFun := fun y => ⟨⟨y.val, (Finset.mem_filter.mp y.property).1⟩,
-            Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp y.property).2⟩⟩
-          left_inv := fun _ => rfl
-          right_inv := fun _ => rfl }
-      sortByCard sFib (fun a => (f i).val (e a)) ((Fintype.sum_equiv e _ _ fun _ => rfl).trans (f i).property)
-  let fromMC : Multichain (supports (r + 1)) color m → MonotoneColumns r m := fun ⟨⟨C, hC⟩, f⟩ =>
-    let hchain : ∀ a ∈ C, ∀ b ∈ C, Before a b ∨ Before b a := (Finset.mem_filter.mp hC).2
-    { col := fun i t => ((mkSorted hC f i).val t).val
-      col_color := fun i t => (Finset.mem_filter.mp ((mkSorted hC f i).property.2.1 t)).2
-      mono_same := fun i t₁ t₂ ht => (mkSorted hC f i).property.1 ht
-      before_cross := fun i₁ i₂ hlt t₁ t₂ => by
-        have h1mem : ((mkSorted hC f i₁).val t₁).val ∈ C := ((mkSorted hC f i₁).val t₁).mem
-        have h2mem : ((mkSorted hC f i₂).val t₂).val ∈ C := ((mkSorted hC f i₂).val t₂).mem
-        rcases hchain _ h2mem _ h1mem with h | h
-        · exact h
-        · exfalso
-          have hc1 : color ((mkSorted hC f i₁).val t₁).val = i₁ :=
-            (Finset.mem_filter.mp ((mkSorted hC f i₁).property.2.1 t₁)).2
-          have hc2 : color ((mkSorted hC f i₂).val t₂).val = i₂ :=
-            (Finset.mem_filter.mp ((mkSorted hC f i₂).property.2.1 t₂)).2
-          have hcard1 : ((mkSorted hC f i₁).val t₁).val.val.card = i₁.val + 1 := by
-            have := congrArg Fin.val hc1
-            have hp := ((mkSorted hC f i₁).val t₁).val.property.1
-            dsimp [color] at this; omega
-          have hcard2 : ((mkSorted hC f i₂).val t₂).val.val.card = i₂.val + 1 := by
-            have := congrArg Fin.val hc2
-            have hp := ((mkSorted hC f i₂).val t₂).val.property.1
-            dsimp [color] at this; omega
-          have hle := h.1
-          have hltv : i₁.val < i₂.val := hlt
-          omega }
-  refine
-    { toFun := fromMC
-      invFun := toMC
-      left_inv := ?_
-      right_inv := ?_ }
-  · rintro ⟨⟨C, hC⟩, f⟩
-    have hC_eq : (toMC (fromMC ⟨⟨C, hC⟩, f⟩)).1.val = C := by
-      ext c
-      simp only [toMC, fromMC, Finset.mem_biUnion, Finset.mem_univ, Finset.mem_image, true_and]
-      constructor
-      · rintro ⟨i, t, rfl⟩
-        exact ((mkSorted hC f i).val t).mem
-      · intro hc
-        let i := color c
-        have hmem_s : (⟨c, hc⟩ : ChainElem C) ∈
-            (Finset.univ : Finset (ChainElem C)).filter fun x => @color (r + 1) x.val = i :=
-          Finset.mem_filter.mpr ⟨Finset.mem_univ _, rfl⟩
-        have hcard_pos : 0 < (Finset.univ.filter fun t => (mkSorted hC f i).val t = ⟨c, hc⟩).card := by
-          rw [(mkSorted hC f i).property.2.2 ⟨⟨c, hc⟩, hmem_s⟩]
-          exact Nat.succ_pos _
-        obtain ⟨t, ht⟩ := Finset.card_pos.mp hcard_pos
-        exact ⟨i, t, congrArg ChainElem.val (Finset.mem_filter.mp ht).2⟩
-    have hheq_mc : ∀ {S₁ S₂ : {C // C ∈ supports (r + 1)}} (hS : S₁ = S₂)
-        (g₁ : (i : Fin r) → Repeats (↥(fiber (@color (r + 1)) S₁.val i)) (m i))
-        (g₂ : (i : Fin r) → Repeats (↥(fiber (@color (r + 1)) S₂.val i)) (m i)),
-        (∀ (i : Fin r) (c : Column (r + 1))
-          (hc₁ : c ∈ fiber (@color (r + 1)) S₁.val i) (hc₂ : c ∈ fiber (@color (r + 1)) S₂.val i),
-          (g₁ i).val ⟨c, hc₁⟩ = (g₂ i).val ⟨c, hc₂⟩) →
-        HEq g₁ g₂ := by
-      rintro S₁ _ rfl g₁ g₂ h
-      exact heq_of_eq (funext fun i => Subtype.ext (funext fun ⟨c, hc⟩ => h i c hc hc))
-    refine Sigma.ext (Subtype.ext hC_eq) (hheq_mc (Subtype.ext hC_eq) _ _ fun i c hc₁ hc₂ => ?_)
-    have hcC : c ∈ C := (Finset.mem_filter.mp hc₂).1
-    have hci : color c = i := (Finset.mem_filter.mp hc₂).2
-    have hmem_s : (⟨c, hcC⟩ : ChainElem C) ∈
-        (Finset.univ : Finset (ChainElem C)).filter fun x => @color (r + 1) x.val = i :=
-      Finset.mem_filter.mpr ⟨Finset.mem_univ _, hci⟩
-    have hcard_eq :
-        (Finset.univ.filter fun t : Fin (m i) => (fromMC ⟨⟨C, hC⟩, f⟩).col i t = c).card =
-          (f i).val ⟨c, hc₂⟩ + 1 := by
-      have hfilt : (Finset.univ.filter fun t : Fin (m i) => ((mkSorted hC f i).val t).val = c) =
-          (Finset.univ.filter fun t : Fin (m i) => (mkSorted hC f i).val t = ⟨c, hcC⟩) := by
-        ext t; simp [ChainElem.ext_iff]
-      change (Finset.univ.filter fun t : Fin (m i) => ((mkSorted hC f i).val t).val = c).card = _
-      rw [hfilt, (mkSorted hC f i).property.2.2 ⟨⟨c, hcC⟩, hmem_s⟩]
-    change (Finset.univ.filter fun t : Fin (m i) => (fromMC ⟨⟨C, hC⟩, f⟩).col i t = c).card - 1 =
-      (f i).val ⟨c, hc₂⟩
-    rw [hcard_eq]
-    omega
-  · intro mc
-    apply monotoneColumns_ext
-    funext i
-    let C := (toMC mc).1.val
-    have hC := (toMC mc).1.property
-    let _instLO : LinearOrder (ChainElem C) := chainLinearOrder (Finset.mem_filter.mp hC).2
-    let g₁ : Fin (m i) → ChainElem C := (mkSorted hC (toMC mc).2 i).val
-    let g₂ : Fin (m i) → ChainElem C := fun t =>
-      ⟨mc.col i t, Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ i, Finset.mem_image_of_mem _ (Finset.mem_univ t)⟩⟩
-    have hg₁_mono : Monotone g₁ := (mkSorted hC (toMC mc).2 i).property.1
-    have hg₂_mono : Monotone g₂ := fun t₁ t₂ ht => mc.mono_same i t₁ t₂ ht
-    have hcard_eq : ∀ a : ChainElem C,
-        (Finset.univ.filter fun t => g₁ t = a).card =
-        (Finset.univ.filter fun t => g₂ t = a).card := by
-      intro a
-      by_cases ha : @color (r + 1) a.val = i
-      · have ha_fib : a.val ∈ fiber color C i := Finset.mem_filter.mpr ⟨a.mem, ha⟩
-        have hpos : 1 ≤ (Finset.univ.filter fun t : Fin (m i) => mc.col i t = a.val).card := by
-          have ha_img : a.val ∈ Finset.univ.image (mc.col i) := by
-            have hbi := Finset.mem_biUnion.mp a.mem
-            obtain ⟨j, _, hj⟩ := hbi
-            obtain ⟨t, _, ht⟩ := Finset.mem_image.mp hj
-            have hji : j = i := by rw [← ha, ← ht, mc.col_color]
-            subst hji
-            exact Finset.mem_image.mpr ⟨t, Finset.mem_univ t, ht⟩
-          obtain ⟨t, _, ht⟩ := Finset.mem_image.mp ha_img
-          exact Finset.card_pos.mpr ⟨t, Finset.mem_filter.mpr ⟨Finset.mem_univ t, ht⟩⟩
-        have ha_s : a ∈ (Finset.univ : Finset (ChainElem C)).filter fun x => @color (r + 1) x.val = i :=
-          Finset.mem_filter.mpr ⟨Finset.mem_univ _, ha⟩
-        have h1 : (Finset.univ.filter fun t => g₁ t = a).card =
-            ((toMC mc).2 i).val ⟨a.val, ha_fib⟩ + 1 :=
-          (mkSorted hC (toMC mc).2 i).property.2.2 ⟨a, ha_s⟩
-        have h2 : (Finset.univ.filter fun t => g₂ t = a).card =
-            (Finset.univ.filter fun t : Fin (m i) => mc.col i t = a.val).card := by
-          congr 1; ext t; simp [g₂, ChainElem.ext_iff]
-        rw [h1, h2]
-        change ((Finset.univ.filter fun t : Fin (m i) => mc.col i t = a.val).card - 1) + 1 = _
-        exact Nat.sub_add_cancel hpos
-      · have h1 : (Finset.univ.filter fun t => g₁ t = a) = ∅ := by
-          rw [Finset.filter_eq_empty_iff]
-          intro t _ hEq
-          have hcol : @color (r + 1) (g₁ t).val = i :=
-            (Finset.mem_filter.mp ((mkSorted hC (toMC mc).2 i).property.2.1 t)).2
-          rw [hEq] at hcol
-          exact ha hcol
-        have h2 : (Finset.univ.filter fun t => g₂ t = a) = ∅ := by
-          rw [Finset.filter_eq_empty_iff]
-          intro t _ hEq
-          have hcol := mc.col_color i t
-          have hval : mc.col i t = a.val := congrArg ChainElem.val hEq
-          rw [hval] at hcol
-          exact ha hcol
-        rw [h1, h2]
-    have hg_eq : g₁ = g₂ := monotone_eq_of_card_eq hg₁_mono hg₂_mono hcard_eq
-    funext t
-    exact congrArg ChainElem.val (congrFun hg_eq t)
-
-/-! ### Section 3: Gelfand–Tsetlin column-peeling bijection -/
-
-/-- Next height multiplicity vector after peeling `k i` copies of `Fin.last r` from height `i + 1`. -/
-def nextM {r : ℕ} (m : Fin (r + 1) → ℕ) (k : (i : Fin (r + 1)) → Fin (m i + 1)) : Fin r → ℕ :=
-  fun j => (k j.succ).val + (m j.castSucc - (k j.castSucc).val)
-
-lemma last_mem_of_before {n : ℕ} {a b : Column (n + 1)} (hcard : a.val.card = b.val.card)
-    (hab : Before a b) (hmem : Fin.last n ∈ a.val) : Fin.last n ∈ b.val := by
-  have hpos : 0 < a.val.card := a.property.1
-  let lastIdx : Fin a.val.card := ⟨a.val.card - 1, by omega⟩
-  have ha_last : entries a lastIdx = Fin.last n := by
-    have hmem_range : Fin.last n ∈ Set.range (entries a) := by
-      simpa [entries, Finset.range_orderEmbOfFin] using hmem
-    obtain ⟨j, hj⟩ := hmem_range
-    have hj_le : j ≤ lastIdx := by
-      change j.val ≤ a.val.card - 1; omega
-    have hle : entries a j ≤ entries a lastIdx := (entries a).monotone hj_le
-    rw [hj] at hle
-    exact le_antisymm (Fin.le_last _) hle
-  obtain ⟨_, hle⟩ := hab
-  have hb_ge : entries a lastIdx ≤ entries b (Fin.cast hcard lastIdx) := by
-    have h := hle (Fin.cast hcard lastIdx)
-    simpa [Fin.castLE] using h
-  rw [ha_last] at hb_ge
-  have hb_eq : entries b (Fin.cast hcard lastIdx) = Fin.last n :=
-    le_antisymm (Fin.le_last _) hb_ge
-  rw [← hb_eq]
-  exact Finset.orderEmbOfFin_mem b.val rfl _
-
-/-- Cast a column of `Fin r` into `Fin (r + 1)` via `Fin.castSucc`. -/
-def embedCol {r : ℕ} (c : Column r) : Column (r + 1) :=
-  ⟨c.val.map Fin.castSuccEmb, by
-    rw [Finset.card_map]
-    exact ⟨c.property.1, lt_trans c.property.2 (Nat.lt_succ_self r)⟩⟩
-
-lemma card_embedCol {r : ℕ} (c : Column r) : (embedCol c).val.card = c.val.card :=
-  Finset.card_map _
-
-lemma entries_embedCol {r : ℕ} (c : Column r) (j : Fin (embedCol c).val.card) :
-    entries (embedCol c) j =
-      (entries c (Fin.cast (card_embedCol c) j)).castSucc := by
-  have hcard : (embedCol c).val.card = c.val.card := card_embedCol c
-  let e : Fin c.val.card ↪o Fin (r + 1) :=
-    OrderEmbedding.ofStrictMono (fun k => (entries c k).castSucc)
-      (fun a b hab => Fin.castSucc_lt_castSucc_iff.mpr ((entries c).strictMono hab))
-  have heq : (embedCol c).val.orderEmbOfFin hcard = e :=
-    (Finset.orderEmbOfFin_unique' hcard (f := e) (fun k =>
-      Finset.mem_map.mpr ⟨entries c k, Finset.orderEmbOfFin_mem c.val rfl k, rfl⟩)).symm
-  have h1 : entries (embedCol c) j =
-      (embedCol c).val.orderEmbOfFin hcard (Fin.cast hcard j) := by
-    unfold entries
-    exact Finset.orderEmbOfFin_eq_orderEmbOfFin_iff.mpr rfl
-  rw [h1, heq]
-  rfl
-
-/-- Cast a column of `Fin r` into `Fin (r + 1)` and adjoin `Fin.last r`. -/
-def liftCol {r : ℕ} (c : Column r) : Column (r + 1) :=
-  ⟨insert (Fin.last r) (c.val.map Fin.castSuccEmb), by
-    have hnot : Fin.last r ∉ c.val.map Fin.castSuccEmb := by
-      simp [Fin.castSucc_ne_last]
-    rw [Finset.card_insert_of_notMem hnot, Finset.card_map]
-    exact ⟨Nat.succ_pos _, Nat.add_lt_add_right c.property.2 1⟩⟩
-
-lemma card_liftCol {r : ℕ} (c : Column r) : (liftCol c).val.card = c.val.card + 1 := by
-  have hnot : Fin.last r ∉ c.val.map Fin.castSuccEmb := by
-    simp [Fin.castSucc_ne_last]
-  simp [liftCol, Finset.card_insert_of_notMem hnot]
-
-lemma entries_liftCol_castSucc {r : ℕ} (c : Column r) (j : Fin c.val.card) :
-    entries (liftCol c) (Fin.cast (card_liftCol c).symm j.castSucc) = (entries c j).castSucc := by
-  have hcard := card_liftCol c
-  let e : Fin (c.val.card + 1) ↪o Fin (r + 1) :=
-    OrderEmbedding.ofStrictMono
-      (fun k : Fin (c.val.card + 1) =>
-        if hk : k.val < c.val.card then (entries c ⟨k.val, hk⟩).castSucc else Fin.last r)
-      (by
-        intro a b hab
-        change a.val < b.val at hab
-        dsimp only
-        split_ifs with ha hb hb
-        · exact Fin.castSucc_lt_castSucc_iff.mpr ((entries c).strictMono (by exact hab))
-        · exact Fin.castSucc_lt_last _
-        · omega
-        · omega)
-  have hrange : ∀ k, e k ∈ (liftCol c).val := by
-    intro k
-    change (if hk : k.val < c.val.card then (entries c ⟨k.val, hk⟩).castSucc else Fin.last r) ∈ _
-    split_ifs with hk
-    · exact Finset.mem_insert_of_mem (Finset.mem_map.mpr ⟨_, Finset.orderEmbOfFin_mem c.val rfl _, rfl⟩)
-    · exact Finset.mem_insert_self _ _
-  have heq : (liftCol c).val.orderEmbOfFin hcard = e :=
-    (Finset.orderEmbOfFin_unique' hcard (f := e) hrange).symm
-  have h1 : entries (liftCol c) (Fin.cast hcard.symm j.castSucc) =
-      (liftCol c).val.orderEmbOfFin hcard j.castSucc := by
-    unfold entries
-    exact Finset.orderEmbOfFin_eq_orderEmbOfFin_iff.mpr (by simp)
-  rw [h1, heq]
-  change (if hk : j.castSucc.val < c.val.card then _ else _) = _
-  simp [j.isLt]
-
-lemma entries_liftCol_last {r : ℕ} (c : Column r) :
-    entries (liftCol c) (Fin.cast (card_liftCol c).symm (Fin.last c.val.card)) = Fin.last r := by
-  have hcard := card_liftCol c
-  have hmem : Fin.last r ∈ (liftCol c).val := Finset.mem_insert_self _ _
-  have hrange : Fin.last r ∈ Set.range (entries (liftCol c)) := by
-    simpa [entries, Finset.range_orderEmbOfFin] using hmem
-  obtain ⟨j, hj⟩ := hrange
-  have hj_le : j ≤ Fin.cast hcard.symm (Fin.last c.val.card) := by
-    change j.val ≤ c.val.card
-    have := j.isLt; omega
-  have hle := (entries (liftCol c)).monotone hj_le
-  rw [hj] at hle
-  exact le_antisymm (Fin.le_last _) hle
-
-/-- The full column `{0, ..., r - 1}` inside `Fin (r + 1)` (height `r`, no `Fin.last r`). -/
-def fullCol (r : ℕ) (hr : 0 < r) : Column (r + 1) :=
-  ⟨Finset.univ.map Fin.castSuccEmb, by
-    rw [Finset.card_map, Finset.card_fin]
-    exact ⟨hr, Nat.lt_succ_self r⟩⟩
-
-lemma entries_fullCol {r : ℕ} (hr : 0 < r) (j : Fin (fullCol r hr).val.card) :
-    (entries (fullCol r hr) j).val = j.val := by
-  have hcard : (fullCol r hr).val.card = r := by simp [fullCol]
-  let e : Fin r ↪o Fin (r + 1) :=
-    OrderEmbedding.ofStrictMono Fin.castSucc (fun _ _ h => Fin.castSucc_lt_castSucc_iff.mpr h)
-  have heq : (fullCol r hr).val.orderEmbOfFin hcard = e :=
-    (Finset.orderEmbOfFin_unique' hcard (f := e)
-      (fun k => Finset.mem_map.mpr ⟨k, Finset.mem_univ k, rfl⟩)).symm
-  have h1 : entries (fullCol r hr) j =
-      (fullCol r hr).val.orderEmbOfFin hcard (Fin.cast hcard j) := by
-    unfold entries
-    exact Finset.orderEmbOfFin_eq_orderEmbOfFin_iff.mpr rfl
-  rw [h1, heq]
-  rfl
-
-/-- The singleton column `{Fin.last r}` inside `Fin (r + 1)` (height `1`). -/
-def topSingletonCol (r : ℕ) (hr : 0 < r) : Column (r + 1) :=
-  ⟨{Fin.last r}, by simp; omega⟩
-
-lemma before_fullCol {r : ℕ} (hr : 0 < r) (b : Column (r + 1)) : Before (fullCol r hr) b := by
-  have hcard : (fullCol r hr).val.card = r := by simp [fullCol]
-  have hle : b.val.card ≤ (fullCol r hr).val.card := by
-    have := b.property.2; omega
-  refine ⟨hle, fun j => ?_⟩
-  change (entries (fullCol r hr) (Fin.castLE hle j)).val ≤ (entries b j).val
-  rw [entries_fullCol hr]
-  exact entries_ge_idx b j
-
-lemma before_topSingletonCol {r : ℕ} (hr : 0 < r) (a : Column (r + 1)) :
-    Before a (topSingletonCol r hr) := by
-  have hcard : (topSingletonCol r hr).val.card = 1 := by simp [topSingletonCol]
-  have hle : (topSingletonCol r hr).val.card ≤ a.val.card := by
-    have := a.property.1; omega
-  refine ⟨hle, fun j => ?_⟩
-  have hj : entries (topSingletonCol r hr) j = Fin.last r := by
-    have hmem := Finset.orderEmbOfFin_mem (topSingletonCol r hr).val rfl j
-    unfold entries
-    simpa [topSingletonCol] using hmem
-  rw [hj]
-  exact Fin.le_last _
-
-/-- Strip `Fin.last r` (if absent, just uncast) from a column of `Fin (r + 1)` to get a column of `Fin r`. -/
-def unembedCol {r : ℕ} (c : Column (r + 1)) (hnot : Fin.last r ∉ c.val) (hlt : c.val.card < r) :
-    Column r :=
-  ⟨Finset.univ.filter (fun y : Fin r => y.castSucc ∈ c.val), by
-    have himg : (Finset.univ.filter (fun y : Fin r => y.castSucc ∈ c.val)).map
-        Fin.castSuccEmb = c.val := by
-      ext x
-      simp only [Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and, Fin.castSuccEmb_apply]
-      constructor
-      · rintro ⟨y, hy, rfl⟩; exact hy
-      · intro hx
-        have hne : x ≠ Fin.last r := fun h => hnot (h ▸ hx)
-        exact ⟨x.castPred hne, by simpa using hx, by simp⟩
-    have hcard : (Finset.univ.filter (fun y : Fin r => y.castSucc ∈ c.val)).card = c.val.card := by
-      rw [← Finset.card_map Fin.castSuccEmb, himg]
-    rw [hcard]
-    exact ⟨c.property.1, hlt⟩⟩
-
-lemma embed_unembedCol {r : ℕ} (c : Column (r + 1)) (hnot : Fin.last r ∉ c.val)
-    (hlt : c.val.card < r) : embedCol (unembedCol c hnot hlt) = c := by
-  apply Subtype.ext
-  ext x
-  simp only [embedCol, unembedCol, Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and,
-    Fin.castSuccEmb_apply]
-  constructor
-  · rintro ⟨y, hy, rfl⟩; exact hy
-  · intro hx
-    have hne : x ≠ Fin.last r := fun h => hnot (h ▸ hx)
-    exact ⟨x.castPred hne, by simpa using hx, by simp⟩
-
-lemma unembed_embedCol {r : ℕ} (c : Column r) :
-    unembedCol (embedCol c) (by simp [embedCol, Fin.castSucc_ne_last])
-      (by simpa [embedCol] using c.property.2) = c := by
-  apply Subtype.ext
-  ext x
-  simp [embedCol, unembedCol]
-
-def unliftCol {r : ℕ} (c : Column (r + 1)) (hmem : Fin.last r ∈ c.val) (hgt : 1 < c.val.card) :
-    Column r :=
-  ⟨Finset.univ.filter (fun y : Fin r => y.castSucc ∈ c.val), by
-    have himg : (Finset.univ.filter (fun y : Fin r => y.castSucc ∈ c.val)).map
-        Fin.castSuccEmb = c.val.erase (Fin.last r) := by
-      ext x
-      simp only [Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_erase,
-        Fin.castSuccEmb_apply]
-      constructor
-      · rintro ⟨y, hy, rfl⟩; exact ⟨Fin.castSucc_ne_last y, hy⟩
-      · rintro ⟨hne, hx⟩
-        exact ⟨x.castPred hne, by simpa using hx, by simp⟩
-    have hcard : (Finset.univ.filter (fun y : Fin r => y.castSucc ∈ c.val)).card = c.val.card - 1 := by
-      rw [← Finset.card_map Fin.castSuccEmb, himg, Finset.card_erase_of_mem hmem]
-    rw [hcard]
-    have hlt := c.property.2
-    omega⟩
-
-lemma lift_unliftCol {r : ℕ} (c : Column (r + 1)) (hmem : Fin.last r ∈ c.val)
-    (hgt : 1 < c.val.card) : liftCol (unliftCol c hmem hgt) = c := by
-  apply Subtype.ext
-  ext x
-  simp only [liftCol, unliftCol, Finset.mem_insert, Finset.mem_map, Finset.mem_filter,
-    Finset.mem_univ, true_and, Fin.castSuccEmb_apply]
-  constructor
-  · rintro (rfl | ⟨y, hy, rfl⟩)
-    · exact hmem
-    · exact hy
-  · intro hx
-    by_cases hlast : x = Fin.last r
-    · exact Or.inl hlast
-    · exact Or.inr ⟨x.castPred hlast, by simpa using hx, by simp⟩
-
-lemma unlift_liftCol {r : ℕ} (c : Column r) :
-    unliftCol (liftCol c) (Finset.mem_insert_self _ _)
-      (by rw [card_liftCol]; have := c.property.1; omega) = c := by
-  apply Subtype.ext
-  ext x
-  simp [liftCol, unliftCol, Fin.castSucc_ne_last]
-
-lemma before_of_embed_embed {r : ℕ} {a b : Column r} :
-    Before (embedCol a) (embedCol b) ↔ Before a b := by
-  have ha := card_embedCol a
-  have hb := card_embedCol b
-  constructor
-  · rintro ⟨hle, hf⟩
-    refine ⟨by omega, fun j => ?_⟩
-    have h := hf (Fin.cast hb.symm j)
-    rw [entries_embedCol, entries_embedCol] at h
-    have hle' := Fin.castSucc_le_castSucc_iff.mp h
-    have ha_idx : Fin.cast (card_embedCol a) (Fin.castLE hle (Fin.cast hb.symm j)) = Fin.castLE (by omega) j := by
-      ext; simp
-    have hb_idx : Fin.cast (card_embedCol b) (Fin.cast hb.symm j) = j := by ext; simp
-    rwa [ha_idx, hb_idx] at hle'
-  · rintro ⟨hle, hf⟩
-    refine ⟨by omega, fun j => ?_⟩
-    rw [entries_embedCol, entries_embedCol]
-    have ha_idx : Fin.cast (card_embedCol a) (Fin.castLE (by omega : (embedCol b).val.card ≤ (embedCol a).val.card) j) =
-        Fin.castLE hle (Fin.cast (card_embedCol b) j) := by ext; simp
-    rw [ha_idx]
-    exact Fin.castSucc_le_castSucc_iff.mpr (hf (Fin.cast (card_embedCol b) j))
-
-lemma before_of_lift_lift {r : ℕ} {a b : Column r} :
-    Before (liftCol a) (liftCol b) ↔ Before a b := by
-  have ha := card_liftCol a
-  have hb := card_liftCol b
-  constructor
-  · rintro ⟨hle, hf⟩
-    refine ⟨by omega, fun j => ?_⟩
-    have h := hf (Fin.cast hb.symm j.castSucc)
-    have hleft : Fin.castLE hle (Fin.cast hb.symm j.castSucc) =
-        Fin.cast ha.symm (Fin.castLE (by omega) j).castSucc := by ext; simp
-    rw [hleft, entries_liftCol_castSucc, entries_liftCol_castSucc] at h
-    exact Fin.castSucc_le_castSucc_iff.mp h
-  · rintro ⟨hle, hf⟩
-    refine ⟨by omega, fun j => ?_⟩
-    by_cases hj : j.val < b.val.card
-    · have hjb : j = Fin.cast hb.symm (⟨j.val, hj⟩ : Fin b.val.card).castSucc := by ext; simp
-      have hja : Fin.castLE (by omega : (liftCol b).val.card ≤ (liftCol a).val.card) j =
-          Fin.cast ha.symm (Fin.castLE (by omega : b.val.card ≤ a.val.card) ⟨j.val, hj⟩).castSucc := by
-        ext; simp
-      have hR : entries (liftCol b) j = (entries b ⟨j.val, hj⟩).castSucc := by
-        conv_lhs => rw [hjb]
-        exact entries_liftCol_castSucc b ⟨j.val, hj⟩
-      rw [hja, entries_liftCol_castSucc, hR]
-      exact Fin.castSucc_le_castSucc_iff.mpr (hf ⟨j.val, hj⟩)
-    · have hj_last : j = Fin.cast hb.symm (Fin.last b.val.card) := by
-        ext; have := j.isLt; simp; omega
-      rw [hj_last, entries_liftCol_last]
-      exact Fin.le_last _
-
-lemma before_of_lift_embed {r : ℕ} {a b : Column r} (hle : b.val.card ≤ a.val.card) :
-    Before (liftCol a) (embedCol b) ↔ Before a b := by
-  have ha := card_liftCol a
-  have hb := card_embedCol b
-  constructor
-  · rintro ⟨_, hf⟩
-    refine ⟨hle, fun j => ?_⟩
-    have h := hf (Fin.cast hb.symm j)
-    have hja : Fin.castLE (by omega : (embedCol b).val.card ≤ (liftCol a).val.card)
-        (Fin.cast hb.symm j) = Fin.cast ha.symm (Fin.castLE hle j).castSucc := by ext; simp
-    have hjb : Fin.cast (card_embedCol b) (Fin.cast hb.symm j) = j := by ext; simp
-    rw [hja, entries_liftCol_castSucc, entries_embedCol, hjb] at h
-    exact Fin.castSucc_le_castSucc_iff.mp h
-  · rintro ⟨_, hf⟩
-    refine ⟨by omega, fun j => ?_⟩
-    have hja : Fin.castLE (by omega : (embedCol b).val.card ≤ (liftCol a).val.card) j =
-        Fin.cast ha.symm (Fin.castLE hle (Fin.cast (card_embedCol b) j)).castSucc := by ext; simp
-    rw [hja, entries_liftCol_castSucc, entries_embedCol]
-    exact Fin.castSucc_le_castSucc_iff.mpr (hf (Fin.cast (card_embedCol b) j))
-
-lemma before_of_embed_lift {r : ℕ} {a b : Column r} (hle : b.val.card + 1 ≤ a.val.card) :
-    Before (embedCol a) (liftCol b) ↔ Before a b := by
-  have ha := card_embedCol a
-  have hb := card_liftCol b
-  constructor
-  · rintro ⟨_, hf⟩
-    refine ⟨by omega, fun j => ?_⟩
-    have h := hf (Fin.cast hb.symm j.castSucc)
-    rw [entries_embedCol, entries_liftCol_castSucc] at h
-    have hle' := Fin.castSucc_le_castSucc_iff.mp h
-    have ha_idx : Fin.cast (card_embedCol a) (Fin.castLE (by omega : (liftCol b).val.card ≤ (embedCol a).val.card)
-        (Fin.cast hb.symm j.castSucc)) = Fin.castLE (by omega) j := by ext; simp
-    rwa [ha_idx] at hle'
-  · rintro ⟨_, hf⟩
-    refine ⟨by omega, fun j => ?_⟩
-    by_cases hj : j.val < b.val.card
-    · have hjb : j = Fin.cast hb.symm (⟨j.val, hj⟩ : Fin b.val.card).castSucc := by ext; simp
-      have ha_idx : Fin.cast (card_embedCol a) (Fin.castLE (by omega : (liftCol b).val.card ≤ (embedCol a).val.card) j) =
-          Fin.castLE (by omega : b.val.card ≤ a.val.card) ⟨j.val, hj⟩ := by ext; simp
-      have hR : entries (liftCol b) j = (entries b ⟨j.val, hj⟩).castSucc := by
-        conv_lhs => rw [hjb]
-        exact entries_liftCol_castSucc b ⟨j.val, hj⟩
-      rw [entries_embedCol, ha_idx, hR]
-      exact Fin.castSucc_le_castSucc_iff.mpr (hf ⟨j.val, hj⟩)
-    · have hj_last : j = Fin.cast hb.symm (Fin.last b.val.card) := by
-        ext; have := j.isLt; simp; omega
-      rw [hj_last, entries_liftCol_last]
-      exact Fin.le_last _
-
-/-- Count of columns of color `i` that contain the top element `Fin.last (r + 1)`. -/
-def gtK {r : ℕ} {m : Fin (r + 1) → ℕ} (mc : MonotoneColumns (r + 1) m) :
-    (i : Fin (r + 1)) → Fin (m i + 1) := fun i =>
-  ⟨(Finset.univ.filter fun t : Fin (m i) => Fin.last (r + 1) ∈ (mc.col i t).val).card,
-    Nat.lt_succ_of_le ((Finset.card_filter_le _ _).trans_eq (Finset.card_fin (m i)))⟩
-
-lemma gt_col_card {r : ℕ} {m : Fin (r + 1) → ℕ} (mc : MonotoneColumns (r + 1) m)
-    (i : Fin (r + 1)) (t : Fin (m i)) : (mc.col i t).val.card = i.val + 1 := by
-  have h := congrArg Fin.val (mc.col_color i t)
-  have hp := (mc.col i t).property.1
-  dsimp [color] at h
-  omega
-
-lemma gt_mem_last_iff {r : ℕ} {m : Fin (r + 1) → ℕ} (mc : MonotoneColumns (r + 1) m)
-    (i : Fin (r + 1)) (t : Fin (m i)) :
-    Fin.last (r + 1) ∈ (mc.col i t).val ↔ m i - (gtK mc i).val ≤ t.val := by
-  have hup : ∀ t₁ t₂ : Fin (m i), t₁ ≤ t₂ →
-      Fin.last (r + 1) ∈ (mc.col i t₁).val → Fin.last (r + 1) ∈ (mc.col i t₂).val := fun t₁ t₂ hle h1 =>
-    last_mem_of_before ((gt_col_card mc i t₁).trans (gt_col_card mc i t₂).symm)
-      (mc.mono_same i t₁ t₂ hle) h1
-  let S := Finset.univ.filter fun u : Fin (m i) => Fin.last (r + 1) ∈ (mc.col i u).val
-  have hScard : S.card = (gtK mc i).val := rfl
-  have hSeq : S = Finset.univ.filter fun u : Fin (m i) => m i - (gtK mc i).val ≤ u.val := by
-    by_cases hSne : S.Nonempty
-    · let u₀ := S.min' hSne
-      have hu₀ : u₀ ∈ S := S.min'_mem hSne
-      have hS_Ici : S = Finset.Ici u₀ := by
-        ext u
-        simp only [Finset.mem_Ici]
-        exact ⟨S.min'_le u, fun hle =>
-          Finset.mem_filter.mpr ⟨Finset.mem_univ u, hup u₀ u hle (Finset.mem_filter.mp hu₀).2⟩⟩
-      have hu₀_val : u₀.val = m i - (gtK mc i).val := by
-        have := u₀.isLt
-        rw [hS_Ici, Fin.card_Ici] at hScard
-        omega
-      rw [hS_Ici]
-      ext u
-      simp [Finset.mem_Ici, Fin.le_def, hu₀_val]
-    · rw [Finset.not_nonempty_iff_eq_empty] at hSne
-      have hk0 : (gtK mc i).val = 0 := by rw [← hScard, hSne, Finset.card_empty]
-      rw [hSne, hk0]
-      ext u
-      simp only [Finset.notMem_empty, Finset.mem_filter, Finset.mem_univ, true_and,
-        Nat.sub_zero, false_iff, not_le]
-      exact u.isLt
-  simpa [S] using Finset.ext_iff.mp hSeq t
-
-def gtToCol {r : ℕ} {m : Fin (r + 1) → ℕ} (mc : MonotoneColumns (r + 1) m)
-    (j : Fin r) (t : Fin (nextM m (gtK mc) j)) : Column (r + 1) :=
-  if ht : t.val < (gtK mc j.succ).val then
-    let idx : Fin (m j.succ) := ⟨m j.succ - (gtK mc j.succ).val + t.val, by
-      have hk := (gtK mc j.succ).isLt; omega⟩
-    unliftCol (mc.col j.succ idx)
-      ((gt_mem_last_iff mc j.succ idx).mpr (by simp [idx]))
-      (by rw [gt_col_card]; simp)
-  else
-    let idx : Fin (m j.castSucc) := ⟨t.val - (gtK mc j.succ).val, by
-      have htl := t.isLt; dsimp [nextM] at htl; omega⟩
-    unembedCol (mc.col j.castSucc idx)
-      (by
-        rw [gt_mem_last_iff]
-        have htl := t.isLt; dsimp [nextM] at htl; simp [idx]; omega)
-      (by rw [gt_col_card]; exact Nat.add_lt_add_right j.isLt 1)
-
-lemma gtToCol_card {r : ℕ} {m : Fin (r + 1) → ℕ} (mc : MonotoneColumns (r + 1) m)
-    (j : Fin r) (t : Fin (nextM m (gtK mc) j)) : (gtToCol mc j t).val.card = j.val + 1 := by
-  by_cases ht : t.val < (gtK mc j.succ).val
-  · have h := card_liftCol (gtToCol mc j t)
-    unfold gtToCol at h ⊢
-    rw [dif_pos ht] at h ⊢
-    dsimp only at h ⊢
-    rw [lift_unliftCol, gt_col_card] at h
-    simp at h; omega
-  · have h := card_embedCol (gtToCol mc j t)
-    unfold gtToCol at h ⊢
-    rw [dif_neg ht] at h ⊢
-    dsimp only at h ⊢
-    rw [embed_unembedCol, gt_col_card] at h
-    simpa using h.symm
-
-lemma unembedCol_eq_of_eq {r : ℕ} {c₁ c₂ : Column (r + 1)} (h : c₁ = c₂)
-    (h1 : Fin.last r ∉ c₁.val) (h2 : c₁.val.card < r)
-    (h3 : Fin.last r ∉ c₂.val) (h4 : c₂.val.card < r) :
-    unembedCol c₁ h1 h2 = unembedCol c₂ h3 h4 := by cases h; rfl
-
-lemma unliftCol_eq_of_eq {r : ℕ} {c₁ c₂ : Column (r + 1)} (h : c₁ = c₂)
-    (h1 : Fin.last r ∈ c₁.val) (h2 : 1 < c₁.val.card)
-    (h3 : Fin.last r ∈ c₂.val) (h4 : 1 < c₂.val.card) :
-    unliftCol c₁ h1 h2 = unliftCol c₂ h3 h4 := by cases h; rfl
-
-lemma card_unembedCol {r : ℕ} (c : Column (r + 1)) (hnot : Fin.last r ∉ c.val) (hlt : c.val.card < r) :
-    (unembedCol c hnot hlt).val.card = c.val.card := by
-  have h := card_embedCol (unembedCol c hnot hlt)
-  rw [embed_unembedCol] at h
-  exact h.symm
-
-lemma card_unliftCol {r : ℕ} (c : Column (r + 1)) (hmem : Fin.last r ∈ c.val) (hgt : 1 < c.val.card) :
-    (unliftCol c hmem hgt).val.card = c.val.card - 1 := by
-  have h := card_liftCol (unliftCol c hmem hgt)
-  rw [lift_unliftCol] at h
-  omega
-
-def gtTo {r : ℕ} {m : Fin (r + 1) → ℕ} (mc : MonotoneColumns (r + 1) m) :
-    (k : (i : Fin (r + 1)) → Fin (m i + 1)) × MonotoneColumns r (nextM m k) :=
-  ⟨gtK mc,
-    { col := gtToCol mc
-      col_color := fun j t => by ext; simp only [color, gtToCol_card]; omega
-      mono_same := fun j t₁ t₂ hle => by
-        have hlev : t₁.val ≤ t₂.val := hle
-        unfold gtToCol
-        by_cases h1 : t₁.val < (gtK mc j.succ).val
-        · rw [dif_pos h1]
-          by_cases h2 : t₂.val < (gtK mc j.succ).val
-          · rw [dif_pos h2, ← before_of_lift_lift, lift_unliftCol, lift_unliftCol]
-            exact mc.mono_same j.succ _ _ (Fin.mk_le_mk.mpr (by omega))
-          · rw [dif_neg h2]
-            rw [← before_of_lift_embed (by rw [card_unembedCol, card_unliftCol, gt_col_card, gt_col_card]; simp),
-              lift_unliftCol, embed_unembedCol]
-            exact mc.before_cross j.castSucc j.succ Fin.castSucc_lt_succ _ _
-        · have h2 : ¬ t₂.val < (gtK mc j.succ).val := by omega
-          rw [dif_neg h1, dif_neg h2, ← before_of_embed_embed, embed_unembedCol, embed_unembedCol]
-          exact mc.mono_same j.castSucc _ _ (Fin.mk_le_mk.mpr (by omega))
-      before_cross := fun j₁ j₂ hlt t₁ t₂ => by
-        have hltv : j₁.val < j₂.val := hlt
-        unfold gtToCol
-        by_cases h2 : t₂.val < (gtK mc j₂.succ).val
-        · rw [dif_pos h2]
-          by_cases h1 : t₁.val < (gtK mc j₁.succ).val
-          · rw [dif_pos h1, ← before_of_lift_lift, lift_unliftCol, lift_unliftCol]
-            exact mc.before_cross j₁.succ j₂.succ (Fin.succ_lt_succ_iff.mpr hlt) _ _
-          · rw [dif_neg h1]
-            rw [← before_of_lift_embed (by rw [card_unembedCol, card_unliftCol, gt_col_card, gt_col_card]; simp; omega),
-              lift_unliftCol, embed_unembedCol]
-            exact mc.before_cross j₁.castSucc j₂.succ
-              (lt_trans Fin.castSucc_lt_succ (Fin.succ_lt_succ_iff.mpr hlt)) _ _
-        · rw [dif_neg h2]
-          by_cases h1 : t₁.val < (gtK mc j₁.succ).val
-          · rw [dif_pos h1]
-            rw [← before_of_embed_lift (by rw [card_unembedCol, card_unliftCol, gt_col_card, gt_col_card]; simp; omega),
-              embed_unembedCol, lift_unliftCol]
-            by_cases heq : j₁.succ = j₂.castSucc
-            · have hgen : ∀ (a b : Fin (r + 1)) (hab : a = b) (x : Fin (m a)) (y : Fin (m b)),
-                  x.val ≤ y.val → Before (mc.col a x) (mc.col b y) := by
-                rintro a _ rfl x y hxy; exact mc.mono_same a x y hxy
-              refine hgen _ _ heq.symm _ _ ?_
-              have htl := t₂.isLt; dsimp [nextM] at htl
-              have hmeq : m j₂.castSucc = m j₁.succ := congrArg m heq.symm
-              have hkeq : (gtK mc j₂.castSucc).val = (gtK mc j₁.succ).val :=
-                congrArg (fun x => (gtK mc x).val) heq.symm
-              dsimp only
-              omega
-            · have hlt2 : j₁.succ < j₂.castSucc := by
-                change j₁.val + 1 < j₂.val
-                have hne : j₁.val + 1 ≠ j₂.val := fun h => heq (Fin.ext h)
-                omega
-              exact mc.before_cross j₁.succ j₂.castSucc hlt2 _ _
-          · rw [dif_neg h1, ← before_of_embed_embed, embed_unembedCol, embed_unembedCol]
-            exact mc.before_cross j₁.castSucc j₂.castSucc (Fin.castSucc_lt_castSucc_iff.mpr hlt) _ _ }⟩
-
-def gtFromCol {r : ℕ} {m : Fin (r + 1) → ℕ}
-    (k : (i : Fin (r + 1)) → Fin (m i + 1)) (mc' : MonotoneColumns r (nextM m k))
-    (i : Fin (r + 1)) (t : Fin (m i)) : Column (r + 2) :=
-  if ht : t.val < m i - (k i).val then
-    if hi : i.val < r then
-      let j : Fin r := ⟨i.val, hi⟩
-      let idx : Fin (nextM m k j) := ⟨(k j.succ).val + t.val, by
-        dsimp [nextM]; have hji : j.castSucc = i := Fin.ext rfl; rw [hji]; omega⟩
-      embedCol (mc'.col j idx)
-    else
-      fullCol (r + 1) (Nat.succ_pos r)
-  else
-    if hi : 0 < i.val then
-      let j : Fin r := ⟨i.val - 1, by omega⟩
-      let idx : Fin (nextM m k j) := ⟨t.val - (m i - (k i).val), by
-        dsimp [nextM]; have hji : j.succ = i := Fin.ext (by simp [j]; omega); rw [hji]
-        have := t.isLt; omega⟩
-      liftCol (mc'.col j idx)
-    else
-      topSingletonCol (r + 1) (Nat.succ_pos r)
-
-lemma gtFrom_mc'_card {r : ℕ} {m : Fin (r + 1) → ℕ}
-    (k : (i : Fin (r + 1)) → Fin (m i + 1)) (mc' : MonotoneColumns r (nextM m k))
-    (j : Fin r) (t : Fin (nextM m k j)) : (mc'.col j t).val.card = j.val + 1 := by
-  have h := congrArg Fin.val (mc'.col_color j t)
-  have hp := (mc'.col j t).property.1
-  dsimp [color] at h
-  omega
-
-lemma gtFromCol_card {r : ℕ} {m : Fin (r + 1) → ℕ}
-    (k : (i : Fin (r + 1)) → Fin (m i + 1)) (mc' : MonotoneColumns r (nextM m k))
-    (i : Fin (r + 1)) (t : Fin (m i)) : (gtFromCol k mc' i t).val.card = i.val + 1 := by
-  unfold gtFromCol
-  by_cases ht : t.val < m i - (k i).val
-  · rw [dif_pos ht]
-    by_cases hi : i.val < r
-    · rw [dif_pos hi]; simp [embedCol, gtFrom_mc'_card]
-    · rw [dif_neg hi]; simp [fullCol]; have := i.isLt; omega
-  · rw [dif_neg ht]
-    by_cases hi : 0 < i.val
-    · rw [dif_pos hi, card_liftCol, gtFrom_mc'_card]; simp; omega
-    · rw [dif_neg hi]; simp only [topSingletonCol, Finset.card_singleton]; omega
-
-lemma gtFromCol_mono_same {r : ℕ} {m : Fin (r + 1) → ℕ}
-    (k : (i : Fin (r + 1)) → Fin (m i + 1)) (mc' : MonotoneColumns r (nextM m k))
-    (i : Fin (r + 1)) (t₁ t₂ : Fin (m i)) (hle : t₁ ≤ t₂) :
-    Before (gtFromCol k mc' i t₁) (gtFromCol k mc' i t₂) := by
-  have hlev : t₁.val ≤ t₂.val := hle
-  unfold gtFromCol
-  by_cases ht1 : t₁.val < m i - (k i).val
-  · rw [dif_pos ht1]
-    by_cases ht2 : t₂.val < m i - (k i).val
-    · rw [dif_pos ht2]
-      by_cases hi : i.val < r
-      · rw [dif_pos hi, dif_pos hi, before_of_embed_embed]
-        exact mc'.mono_same ⟨i.val, hi⟩ _ _ (Fin.mk_le_mk.mpr (by omega))
-      · rw [dif_neg hi, dif_neg hi]; exact before_refl _
-    · rw [dif_neg ht2]
-      by_cases hi1 : i.val < r
-      · rw [dif_pos hi1]
-        by_cases hi2 : 0 < i.val
-        · rw [dif_pos hi2]
-          have hle_card : ∀ (t' : Fin (nextM m k ⟨i.val - 1, by omega⟩)) (t'' : Fin (nextM m k ⟨i.val, hi1⟩)),
-              (mc'.col ⟨i.val - 1, by omega⟩ t').val.card + 1 ≤
-              (mc'.col ⟨i.val, hi1⟩ t'').val.card := fun _ _ => by
-            rw [gtFrom_mc'_card, gtFrom_mc'_card]; dsimp only; omega
-          rw [before_of_embed_lift (hle_card _ _)]
-          exact mc'.before_cross ⟨i.val - 1, by omega⟩ ⟨i.val, hi1⟩ (Fin.mk_lt_mk.mpr (by omega)) _ _
-        · rw [dif_neg hi2]; exact before_topSingletonCol (Nat.succ_pos r) _
-      · rw [dif_neg hi1]; exact before_fullCol (Nat.succ_pos r) _
-  · have ht2 : ¬ t₂.val < m i - (k i).val := by omega
-    rw [dif_neg ht1, dif_neg ht2]
-    by_cases hi : 0 < i.val
-    · rw [dif_pos hi, dif_pos hi, before_of_lift_lift]
-      exact mc'.mono_same ⟨i.val - 1, by omega⟩ _ _ (Fin.mk_le_mk.mpr (by omega))
-    · rw [dif_neg hi, dif_neg hi]; exact before_refl _
-
-lemma gtFromCol_before_cross {r : ℕ} {m : Fin (r + 1) → ℕ}
-    (k : (i : Fin (r + 1)) → Fin (m i + 1)) (mc' : MonotoneColumns r (nextM m k))
-    (i₁ i₂ : Fin (r + 1)) (hlt : i₁ < i₂) (t₁ : Fin (m i₁)) (t₂ : Fin (m i₂)) :
-    Before (gtFromCol k mc' i₂ t₂) (gtFromCol k mc' i₁ t₁) := by
-  have hltv : i₁.val < i₂.val := hlt
-  have hi1_lt : i₁.val < r := by have := i₂.isLt; omega
-  have hi2_pos : 0 < i₂.val := by omega
-  unfold gtFromCol
-  by_cases ht2 : t₂.val < m i₂ - (k i₂).val
-  · rw [dif_pos ht2]
-    by_cases hi2 : i₂.val < r
-    · rw [dif_pos hi2]
-      by_cases ht1 : t₁.val < m i₁ - (k i₁).val
-      · rw [dif_pos ht1, dif_pos hi1_lt, before_of_embed_embed]
-        exact mc'.before_cross ⟨i₁.val, hi1_lt⟩ ⟨i₂.val, hi2⟩ (by exact hltv) _ _
-      · rw [dif_neg ht1]
-        by_cases hi1 : 0 < i₁.val
-        · rw [dif_pos hi1]
-          have hle_card : ∀ (t' : Fin (nextM m k ⟨i₁.val - 1, by omega⟩)) (t'' : Fin (nextM m k ⟨i₂.val, hi2⟩)),
-              (mc'.col ⟨i₁.val - 1, by omega⟩ t').val.card + 1 ≤
-              (mc'.col ⟨i₂.val, hi2⟩ t'').val.card := fun _ _ => by
-            rw [gtFrom_mc'_card, gtFrom_mc'_card]; simp; omega
-          rw [before_of_embed_lift (hle_card _ _)]
-          exact mc'.before_cross ⟨i₁.val - 1, by omega⟩ ⟨i₂.val, hi2⟩ (by simp [Fin.lt_def]; omega) _ _
-        · rw [dif_neg hi1]; exact before_topSingletonCol (Nat.succ_pos r) _
-    · rw [dif_neg hi2]; exact before_fullCol (Nat.succ_pos r) _
-  · rw [dif_neg ht2, dif_pos hi2_pos]
-    by_cases ht1 : t₁.val < m i₁ - (k i₁).val
-    · rw [dif_pos ht1, dif_pos hi1_lt]
-      have hle_card : ∀ (t' : Fin (nextM m k ⟨i₁.val, hi1_lt⟩)) (t'' : Fin (nextM m k ⟨i₂.val - 1, by omega⟩)),
-          (mc'.col ⟨i₁.val, hi1_lt⟩ t').val.card ≤
-          (mc'.col ⟨i₂.val - 1, by omega⟩ t'').val.card := fun _ _ => by
-        rw [gtFrom_mc'_card, gtFrom_mc'_card]; simp; omega
-      rw [before_of_lift_embed (hle_card _ _)]
-      by_cases heq : i₁.val = i₂.val - 1
-      · have hfin : (⟨i₂.val - 1, by omega⟩ : Fin r) = ⟨i₁.val, hi1_lt⟩ := Fin.ext heq.symm
-        have hj_succ : (⟨i₁.val, hi1_lt⟩ : Fin r).succ = i₂ := Fin.ext (by simp; omega)
-        have hle_idx : t₂.val - (m i₂ - (k i₂).val) ≤ (k (⟨i₁.val, hi1_lt⟩ : Fin r).succ).val + t₁.val := by
-          rw [hj_succ]; have := t₂.isLt; omega
-        have hlt_a : t₂.val - (m i₂ - (k i₂).val) < nextM m k ⟨i₁.val, hi1_lt⟩ := by
-          unfold nextM; rw [hj_succ]; have := t₂.isLt; omega
-        have hlt_b : (k (⟨i₁.val, hi1_lt⟩ : Fin r).succ).val + t₁.val < nextM m k ⟨i₁.val, hi1_lt⟩ := by
-          unfold nextM
-          have hcs : (⟨i₁.val, hi1_lt⟩ : Fin r).castSucc = i₁ := Fin.ext rfl
-          rw [hcs]; omega
-        have hmono := mc'.mono_same ⟨i₁.val, hi1_lt⟩
-          ⟨t₂.val - (m i₂ - (k i₂).val), hlt_a⟩
-          ⟨(k (⟨i₁.val, hi1_lt⟩ : Fin r).succ).val + t₁.val, hlt_b⟩
-          (Fin.mk_le_mk.mpr hle_idx)
-        have hlt_c : t₂.val - (m i₂ - (k i₂).val) < nextM m k ⟨i₂.val - 1, by omega⟩ := by
-          unfold nextM
-          have hji : (⟨i₂.val - 1, by omega⟩ : Fin r).succ = i₂ := Fin.ext (by simp; omega)
-          rw [hji]; have := t₂.isLt; omega
-        have harg : mc'.col ⟨i₂.val - 1, by omega⟩ ⟨t₂.val - (m i₂ - (k i₂).val), hlt_c⟩ =
-            mc'.col ⟨i₁.val, hi1_lt⟩ ⟨t₂.val - (m i₂ - (k i₂).val), hlt_a⟩ := by
-          have hgen : ∀ (a b : Fin r) (hab : a = b) (x : Fin (nextM m k a)) (y : Fin (nextM m k b)),
-              x.val = y.val → mc'.col a x = mc'.col b y := by
-            rintro a _ rfl x y hxy; rw [Fin.ext hxy]
-          exact hgen _ _ hfin _ _ rfl
-        rw [harg]
-        exact hmono
-      · exact mc'.before_cross ⟨i₁.val, hi1_lt⟩ ⟨i₂.val - 1, by omega⟩
-          (by simp [Fin.lt_def]; omega) _ _
-    · rw [dif_neg ht1]
-      by_cases hi1 : 0 < i₁.val
-      · rw [dif_pos hi1, before_of_lift_lift]
-        exact mc'.before_cross ⟨i₁.val - 1, by omega⟩ ⟨i₂.val - 1, by omega⟩
-          (by simp [Fin.lt_def]; omega) _ _
-      · rw [dif_neg hi1]; exact before_topSingletonCol (Nat.succ_pos r) _
-
-def gtFrom {r : ℕ} {m : Fin (r + 1) → ℕ}
-    (p : (k : (i : Fin (r + 1)) → Fin (m i + 1)) × MonotoneColumns r (nextM m k)) :
-    MonotoneColumns (r + 1) m where
-  col := gtFromCol p.1 p.2
-  col_color := fun i t => by ext; simp [color, gtFromCol_card]
-  mono_same := gtFromCol_mono_same p.1 p.2
-  before_cross := gtFromCol_before_cross p.1 p.2
-
-lemma gtFrom_gtTo {r : ℕ} {m : Fin (r + 1) → ℕ} (mc : MonotoneColumns (r + 1) m) :
-    gtFrom (gtTo mc) = mc := by
-  apply monotoneColumns_ext
-  funext i t
-  change gtFromCol (gtK mc) (gtTo mc).2 i t = mc.col i t
-  unfold gtFromCol
-  by_cases ht : t.val < m i - (gtK mc i).val
-  · rw [dif_pos ht]
-    by_cases hi : i.val < r
-    · rw [dif_pos hi]
-      change embedCol (gtToCol mc ⟨i.val, hi⟩ _) = mc.col i t
-      unfold gtToCol
-      have hnot_lt : ¬ ((gtK mc (⟨i.val, hi⟩ : Fin r).succ).val + t.val < (gtK mc (⟨i.val, hi⟩ : Fin r).succ).val) := by omega
-      rw [dif_neg hnot_lt, embed_unembedCol]
-      have hcast : (⟨i.val, hi⟩ : Fin r).castSucc = i := Fin.ext rfl
-      have hgen : ∀ (a b : Fin (r + 1)) (hab : a = b) (x : Fin (m a)) (y : Fin (m b)),
-          x.val = y.val → mc.col a x = mc.col b y := by
-        rintro a _ rfl x y hxy; rw [Fin.ext hxy]
-      exact hgen _ _ hcast _ t (by simp)
-    · rw [dif_neg hi]
-      have hnot : Fin.last (r + 1) ∉ (mc.col i t).val := by rw [gt_mem_last_iff]; omega
-      have hcard_r1 : (mc.col i t).val.card = r + 1 := by
-        rw [gt_col_card]; have := i.isLt; omega
-      apply Subtype.ext
-      apply (Finset.eq_of_subset_of_card_le _ (by simp [fullCol, hcard_r1])).symm
-      intro x hx
-      have hne : x ≠ Fin.last (r + 1) := fun h => hnot (h ▸ hx)
-      simp only [fullCol, Finset.mem_map, Finset.mem_univ, true_and, Fin.castSuccEmb_apply]
-      exact ⟨x.castPred hne, by simp⟩
-  · rw [dif_neg ht]
-    by_cases hi : 0 < i.val
-    · rw [dif_pos hi]
-      change liftCol (gtToCol mc ⟨i.val - 1, by omega⟩ _) = mc.col i t
-      unfold gtToCol
-      have hsucc : (⟨i.val - 1, by omega⟩ : Fin r).succ = i := Fin.ext (by simp; omega)
-      have hlt_k : t.val - (m i - (gtK mc i).val) < (gtK mc (⟨i.val - 1, by omega⟩ : Fin r).succ).val := by
-        rw [hsucc]; have := t.isLt; omega
-      rw [dif_pos hlt_k, lift_unliftCol]
-      have hgen : ∀ (a b : Fin (r + 1)) (hab : a = b) (x : Fin (m a)) (y : Fin (m b)),
-          x.val = y.val → mc.col a x = mc.col b y := by
-        rintro a _ rfl x y hxy; rw [Fin.ext hxy]
-      refine hgen _ _ hsucc _ t ?_
-      dsimp only
-      rw [hsucc]
-      omega
-    · rw [dif_neg hi]
-      have hmem : Fin.last (r + 1) ∈ (mc.col i t).val := (gt_mem_last_iff mc i t).mpr (by omega)
-      have hcard_1 : (mc.col i t).val.card = 1 := by rw [gt_col_card]; omega
-      apply Subtype.ext
-      apply Finset.eq_of_subset_of_card_le _ (by simp [topSingletonCol, hcard_1])
-      exact Finset.singleton_subset_iff.mpr hmem
-
-lemma gtTo_gtFrom {r : ℕ} {m : Fin (r + 1) → ℕ}
-    (p : (k : (i : Fin (r + 1)) → Fin (m i + 1)) × MonotoneColumns r (nextM m k)) :
-    gtTo (gtFrom p) = p := by
-  rcases p with ⟨k, mc'⟩
-  have hmem_from : ∀ (i : Fin (r + 1)) (t : Fin (m i)),
-      Fin.last (r + 1) ∈ (gtFromCol k mc' i t).val ↔ m i - (k i).val ≤ t.val := by
-    intro i t
-    unfold gtFromCol
-    by_cases ht : t.val < m i - (k i).val
-    · rw [dif_pos ht]
-      by_cases hi : i.val < r
-      · rw [dif_pos hi]; simp [embedCol, Fin.castSucc_ne_last]; omega
-      · rw [dif_neg hi]; simp [fullCol, Fin.castSucc_ne_last]; omega
-    · rw [dif_neg ht]
-      by_cases hi : 0 < i.val
-      · rw [dif_pos hi]; simp [liftCol]; omega
-      · rw [dif_neg hi]; simp [topSingletonCol]; omega
-  have hk_eq : gtK (gtFrom ⟨k, mc'⟩) = k := by
-    funext i
-    apply Fin.ext
-    change (Finset.univ.filter fun t : Fin (m i) =>
-      Fin.last (r + 1) ∈ (gtFromCol k mc' i t).val).card = (k i).val
-    have hfilt : (Finset.univ.filter fun t : Fin (m i) =>
-        Fin.last (r + 1) ∈ (gtFromCol k mc' i t).val) =
-        Finset.univ.filter fun t : Fin (m i) => m i - (k i).val ≤ t.val := by
-      ext t; simp [hmem_from]
-    rw [hfilt]
-    by_cases hk0 : (k i).val = 0
-    · rw [hk0]
-      have hemp : (Finset.univ.filter fun t : Fin (m i) => m i - 0 ≤ t.val) = ∅ := by
-        rw [Finset.filter_eq_empty_iff]; intro t _; have := t.isLt; omega
-      rw [hemp, Finset.card_empty]
-    · let u₀ : Fin (m i) := ⟨m i - (k i).val, by have := (k i).isLt; omega⟩
-      have hIci : (Finset.univ.filter fun t : Fin (m i) => m i - (k i).val ≤ t.val) =
-          Finset.Ici u₀ := by
-        ext t; simp [Finset.mem_Ici, Fin.le_def, u₀]
-      rw [hIci, Fin.card_Ici]
-      have := (k i).isLt
-      dsimp [u₀]; omega
-  have hheq_helper : ∀ (k₁ : (i : Fin (r + 1)) → Fin (m i + 1)) (hk : k₁ = k)
-      (y : MonotoneColumns r (nextM m k₁)),
-      (∀ (j : Fin r) (t : Fin (nextM m k j)), y.col j (Fin.cast (by rw [hk]) t) = mc'.col j t) →
-      HEq y mc' := by
-    rintro _ rfl y hy
-    exact heq_of_eq (monotoneColumns_ext (funext fun j => funext fun t => hy j t))
-  refine Sigma.ext hk_eq (hheq_helper _ hk_eq (gtTo (gtFrom ⟨k, mc'⟩)).2 fun j t => ?_)
-  have hcast_n : nextM m k j = nextM m (gtK (gtFrom ⟨k, mc'⟩)) j := by rw [hk_eq]
-  change gtToCol (gtFrom ⟨k, mc'⟩) j (Fin.cast hcast_n t) = mc'.col j t
-  unfold gtToCol
-  by_cases ht : t.val < (k j.succ).val
-  · have ht_cast : (Fin.cast hcast_n t).val < (gtK (gtFrom ⟨k, mc'⟩) j.succ).val := by
-      simpa [hk_eq] using ht
-    rw [dif_pos ht_cast]
-    have hnot : ¬ (m j.succ - (gtK (gtFrom ⟨k, mc'⟩) j.succ).val + (Fin.cast hcast_n t).val <
-        m j.succ - (k j.succ).val) := by simp [hk_eq]
-    have hpos : 0 < j.succ.val := Nat.succ_pos _
-    let idx₁ : Fin (m j.succ) :=
-      ⟨m j.succ - (gtK (gtFrom ⟨k, mc'⟩) j.succ).val + (Fin.cast hcast_n t).val, by
-        have hk := (gtK (gtFrom ⟨k, mc'⟩) j.succ).isLt; omega⟩
-    let idx₂ : Fin (nextM m k ⟨j.succ.val - 1, by simp [j.isLt]⟩) :=
-      ⟨idx₁.val - (m j.succ - (k j.succ).val), by
-        unfold nextM
-        have hji : (⟨j.succ.val - 1, by simp [j.isLt]⟩ : Fin r).succ = j.succ :=
-          Fin.ext (by simp)
-        rw [hji]; have := idx₁.isLt; omega⟩
-    have hcol_eq : (gtFrom ⟨k, mc'⟩).col j.succ idx₁ = liftCol (mc'.col ⟨j.succ.val - 1, by simp [j.isLt]⟩ idx₂) := by
-      change gtFromCol k mc' j.succ idx₁ = _
-      unfold gtFromCol
-      rw [dif_neg hnot, dif_pos hpos]
-    rw [unliftCol_eq_of_eq hcol_eq _ _ (Finset.mem_insert_self _ _)
-      (by rw [card_liftCol]; have := (mc'.col _ idx₂).property.1; omega), unlift_liftCol]
-    have hgen : ∀ (a b : Fin r) (hab : a = b) (x : Fin (nextM m k a)) (y : Fin (nextM m k b)),
-        x.val = y.val → mc'.col a x = mc'.col b y := by
-      rintro a _ rfl x y hxy; rw [Fin.ext hxy]
-    exact hgen _ j (Fin.ext (by simp)) idx₂ t (by simp [idx₂, idx₁, hk_eq])
-  · have ht_cast : ¬ (Fin.cast hcast_n t).val < (gtK (gtFrom ⟨k, mc'⟩) j.succ).val := by
-      simpa [hk_eq] using ht
-    rw [dif_neg ht_cast]
-    have hlt : (Fin.cast hcast_n t).val - (gtK (gtFrom ⟨k, mc'⟩) j.succ).val <
-        m j.castSucc - (k j.castSucc).val := by
-      have htl := t.isLt; dsimp [nextM] at htl; simp [hk_eq]; omega
-    have hjr : j.castSucc.val < r := j.isLt
-    let idx₁ : Fin (m j.castSucc) :=
-      ⟨(Fin.cast hcast_n t).val - (gtK (gtFrom ⟨k, mc'⟩) j.succ).val, by
-        have htl := (Fin.cast hcast_n t).isLt; dsimp [nextM] at htl; omega⟩
-    let idx₂ : Fin (nextM m k ⟨j.castSucc.val, hjr⟩) :=
-      ⟨(k (⟨j.castSucc.val, hjr⟩ : Fin r).succ).val + idx₁.val, by
-        unfold nextM
-        have hji : (⟨j.castSucc.val, hjr⟩ : Fin r).castSucc = j.castSucc := Fin.ext rfl
-        rw [hji]; exact Nat.add_lt_add_left hlt _⟩
-    have hcol_eq : (gtFrom ⟨k, mc'⟩).col j.castSucc idx₁ = embedCol (mc'.col ⟨j.castSucc.val, hjr⟩ idx₂) := by
-      change gtFromCol k mc' j.castSucc idx₁ = _
-      unfold gtFromCol
-      rw [dif_pos hlt, dif_pos hjr]
-    rw [unembedCol_eq_of_eq hcol_eq _ _ (by simp [embedCol, Fin.castSucc_ne_last])
-      (by simpa [embedCol] using (mc'.col _ idx₂).property.2), unembed_embedCol]
-    have hgen : ∀ (a b : Fin r) (hab : a = b) (x : Fin (nextM m k a)) (y : Fin (nextM m k b)),
-        x.val = y.val → mc'.col a x = mc'.col b y := by
-      rintro a _ rfl x y hxy; rw [Fin.ext hxy]
-    exact hgen _ j (Fin.ext rfl) idx₂ t (by
-      have hs : (⟨j.castSucc.val, hjr⟩ : Fin r).succ = j.succ := Fin.ext rfl
-      change (k (⟨j.castSucc.val, hjr⟩ : Fin r).succ).val +
-          ((Fin.cast hcast_n t).val - (gtK (gtFrom ⟨k, mc'⟩) j.succ).val) = t.val
-      rw [hs, Fin.val_cast, hk_eq]
-      omega)
-
-/-- Core Gelfand–Tsetlin branching equivalence for `MonotoneColumns (r + 1) m`. -/
-def monotoneColumnsBranch (r : ℕ) (m : Fin (r + 1) → ℕ) :
-    MonotoneColumns (r + 1) m ≃
-      (k : (i : Fin (r + 1)) → Fin (m i + 1)) × MonotoneColumns r (nextM m k) where
-  toFun := gtTo
-  invFun := gtFrom
-  left_inv := gtFrom_gtTo
-  right_inv := gtTo_gtFrom
-
-/-! ### Section 4: Faulhaber polynomials and Vandermonde branching for `FlagWeyl.weyl` -/
-
-/-- Rational power sum `∑_{x=0}^{M-1} x^k`. -/
-def powerSum (k M : ℕ) : ℚ :=
-  ∑ x ∈ Finset.range M, (x : ℚ) ^ k
-
-lemma powerSum_Ico (k a b : ℕ) (hab : a ≤ b) :
-    ∑ x ∈ Finset.Ico a b, (x : ℚ) ^ k = powerSum k b - powerSum k a := by
-  unfold powerSum
-  have hdisj : Disjoint (Finset.range a) (Finset.Ico a b) := by
-    rw [Finset.disjoint_left]; intro x hx1 hx2
-    simp only [Finset.mem_range, Finset.mem_Ico] at hx1 hx2; omega
-  have hunion : Finset.range a ∪ Finset.Ico a b = Finset.range b := by
-    ext x; simp only [Finset.mem_union, Finset.mem_range, Finset.mem_Ico]; omega
-  rw [← hunion, Finset.sum_union hdisj]
-  ring
-
-lemma exists_faulhaber_poly (k : ℕ) :
-    ∃ P : Polynomial ℚ, P.natDegree = k + 1 ∧ P.leadingCoeff = ((k + 1 : ℚ))⁻¹ ∧
-      ∀ M : ℕ, P.eval (M : ℚ) = powerSum k M := by
-  induction k using Nat.strong_induction_on with
-  | h k ih =>
-    choose Q hQdeg hQlc hQeval using fun j (hj : j < k) => ih j hj
-    let lower : Polynomial ℚ :=
-      ∑ j ∈ Finset.range k,
-        if hj : j < k then Polynomial.C (((k + 1).choose j : ℚ)) * Q j hj else 0
-    have hlower_deg : lower.natDegree ≤ k := by
-      refine (Polynomial.natDegree_sum_le _ _).trans ?_
-      rw [Finset.fold_max_le]
-      refine ⟨Nat.zero_le k, fun j hj => ?_⟩
-      have hjk : j < k := Finset.mem_range.mp hj
-      change (if hj : j < k then Polynomial.C (((k + 1).choose j : ℚ)) * Q j hj else 0).natDegree ≤ k
-      rw [dif_pos hjk]
-      exact (Polynomial.natDegree_C_mul_le _ _).trans (by rw [hQdeg j hjk]; omega)
-    let P : Polynomial ℚ :=
-      Polynomial.C (((k + 1 : ℚ))⁻¹) * (Polynomial.X ^ (k + 1) - lower)
-    have hsub_deg : (Polynomial.X ^ (k + 1) - lower).natDegree = k + 1 := by
-      have hlt : lower.natDegree < (Polynomial.X ^ (k + 1) : Polynomial ℚ).natDegree := by
-        rw [Polynomial.natDegree_X_pow]; omega
-      rw [Polynomial.natDegree_sub_eq_left_of_natDegree_lt hlt, Polynomial.natDegree_X_pow]
-    have hsub_lc : (Polynomial.X ^ (k + 1) - lower).leadingCoeff = 1 := by
-      have hlt : lower.natDegree < (Polynomial.X ^ (k + 1) : Polynomial ℚ).natDegree := by
-        rw [Polynomial.natDegree_X_pow]; omega
-      rw [Polynomial.leadingCoeff_sub_of_degree_lt (Polynomial.degree_lt_degree hlt)]
-      simp
-    have hc_ne : ((k + 1 : ℚ))⁻¹ ≠ 0 := by positivity
-    refine ⟨P, ?_, ?_, ?_⟩
-    · dsimp only [P]
-      rw [Polynomial.natDegree_C_mul hc_ne, hsub_deg]
-    · dsimp only [P]
-      rw [Polynomial.leadingCoeff_mul, Polynomial.leadingCoeff_C, hsub_lc, mul_one]
-    · intro M
-      have htelesc : (M : ℚ) ^ (k + 1) =
-          ∑ x ∈ Finset.range M, (((x + 1 : ℕ) : ℚ) ^ (k + 1) - (x : ℚ) ^ (k + 1)) := by
-        have h := Finset.sum_range_sub (fun x : ℕ => (x : ℚ) ^ (k + 1)) M
-        simpa using h.symm
-      have hbinom : (M : ℚ) ^ (k + 1) =
-          ∑ j ∈ Finset.range (k + 1), ((k + 1).choose j : ℚ) * powerSum j M := by
-        rw [htelesc]
-        have hterm : ∀ x : ℕ, (((x + 1 : ℕ) : ℚ) ^ (k + 1) - (x : ℚ) ^ (k + 1)) =
-            ∑ j ∈ Finset.range (k + 1), ((k + 1).choose j : ℚ) * (x : ℚ) ^ j := by
-          intro x
-          have hb := add_pow (x : ℚ) (1 : ℚ) (k + 1)
-          rw [Finset.sum_range_succ] at hb
-          simp only [one_pow, mul_one, Nat.choose_self, Nat.cast_one] at hb
-          have hcomm : (∑ j ∈ Finset.range (k + 1), (x : ℚ) ^ j * ((k + 1).choose j : ℚ)) =
-              ∑ j ∈ Finset.range (k + 1), ((k + 1).choose j : ℚ) * (x : ℚ) ^ j :=
-            Finset.sum_congr rfl fun j _ => mul_comm _ _
-          rw [hcomm] at hb
-          push_cast
-          linarith
-        simp_rw [hterm]
-        rw [Finset.sum_comm]
-        refine Finset.sum_congr rfl fun j _ => ?_
-        rw [← Finset.mul_sum]
-        rfl
-      rw [Finset.sum_range_succ] at hbinom
-      have hchoose : ((k + 1).choose k : ℚ) = (k + 1 : ℚ) := by
-        rw [Nat.choose_succ_self_right]; push_cast; rfl
-      rw [hchoose] at hbinom
-      have hlow_eval : lower.eval (M : ℚ) =
-          ∑ j ∈ Finset.range k, ((k + 1).choose j : ℚ) * powerSum j M := by
-        simp only [lower, Polynomial.eval_finsetSum]
-        refine Finset.sum_congr rfl fun j hj => ?_
-        have hjk : j < k := Finset.mem_range.mp hj
-        simp [hjk, hQeval j hjk]
-      dsimp only [P]
-      rw [Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_sub,
-        Polynomial.eval_pow, Polynomial.eval_X, hlow_eval]
-      have hk1 : (k + 1 : ℚ) ≠ 0 := by positivity
-      field_simp [hk1]
-      linarith
-
-/-- Determinant of a row-differenced `r × r` matrix equals `(-1)^r` times the bordered `(r+1) × (r+1)` determinant. -/
-lemma det_row_diff {r : ℕ} (f : Fin (r + 1) → Fin r → ℚ) :
-    (Matrix.of fun a b : Fin r => f a.castSucc b - f a.succ b).det =
-      (-1 : ℚ) ^ r *
-        (Matrix.of fun a b : Fin (r + 1) =>
-          if hb : b.val = 0 then (1 : ℚ) else f a ⟨b.val - 1, by omega⟩).det := by
-  let B : Matrix (Fin (r + 1)) (Fin (r + 1)) ℚ :=
-    Matrix.of fun a b => if hb : b.val = 0 then (1 : ℚ) else f a ⟨b.val - 1, by omega⟩
-  let L : Matrix (Fin (r + 1)) (Fin (r + 1)) ℚ :=
-    Matrix.of fun a c =>
-      if a = c then 1 else if c.val = a.val + 1 then -1 else 0
-  have hL_tri : L.BlockTriangular id := by
-    intro a c hlt
-    change c.val < a.val at hlt
-    dsimp [L]
-    split_ifs with h1 h2
-    · subst h1; omega
-    · omega
-    · rfl
-  have hL_det : L.det = 1 := by
-    rw [Matrix.det_of_isUpperTriangular hL_tri]
-    simp [L]
-  have hLB_det : (L * B).det = B.det := by
-    rw [Matrix.det_mul, hL_det, one_mul]
-  have hLB_entry : ∀ a b : Fin (r + 1),
-      (L * B) a b =
-        if ha : a.val < r then
-          if hb : b.val = 0 then 0 else f a ⟨b.val - 1, by omega⟩ - f ⟨a.val + 1, by omega⟩ ⟨b.val - 1, by omega⟩
-        else
-          B a b := by
-    intro a b
-    rw [Matrix.mul_apply]
-    by_cases ha : a.val < r
-    · let a1 : Fin (r + 1) := ⟨a.val + 1, by omega⟩
-      have hne : a ≠ a1 := by intro h; have := congrArg Fin.val h; simp [a1] at this
-      have hsupp : ∀ c : Fin (r + 1), c ∉ ({a, a1} : Finset (Fin (r + 1))) → L a c * B c b = 0 := by
-        intro c hc
-        simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hc
-        have hc1 : a ≠ c := Ne.symm hc.1
-        have hc2 : c.val ≠ a.val + 1 := fun h => hc.2 (Fin.ext h)
-        simp [L, hc1, hc2]
-      rw [← Finset.sum_subset (Finset.subset_univ ({a, a1} : Finset (Fin (r + 1))))
-        (fun c _ hc => hsupp c hc)]
-      rw [Finset.sum_pair hne]
-      have hLa : L a a = 1 := by simp [L]
-      have hLa1 : L a a1 = -1 := by simp [L, hne, a1]
-      rw [hLa, hLa1]
-      simp only [ha, ↓reduceDIte, one_mul, neg_mul, B, Matrix.of_apply]
-      split_ifs with hb <;> ring
-    · have ha_last : a.val = r := by have := a.isLt; omega
-      rw [Finset.sum_eq_single a]
-      · simp [L, ha]
-      · intro c _ hca
-        have hc2 : c.val ≠ a.val + 1 := by have := c.isLt; omega
-        simp [L, Ne.symm hca, hc2]
-      · intro hnot; exact absurd (Finset.mem_univ a) hnot
-  have hexp : (L * B).det =
-      (-1 : ℚ) ^ r * (Matrix.of fun a b : Fin r => f a.castSucc b - f a.succ b).det := by
-    rw [Matrix.det_succ_column_zero]
-    rw [Finset.sum_eq_single (Fin.last r)]
-    · have hval : (L * B) (Fin.last r) 0 = 1 := by
-        rw [hLB_entry]; simp [B]
-      rw [hval, Fin.val_last, mul_one]
+    rcases hsup a haC b hbC with hab | hba
+    · exact absurd heq (ne_of_lt (colWeight_lt ((hcard_eq a ha).trans (hcard_eq b hb).symm) hab hne))
+    · exact absurd heq.symm (ne_of_lt (colWeight_lt ((hcard_eq b hb).trans (hcard_eq a ha).symm) hba (Ne.symm hne)))
+  let base : ℕ := ∑ j : Fin (i.val + 1), j.val
+  let target : Finset ℕ := Finset.Icc base (base + (i.val + 1) * (r - i.val))
+  have hmaps : Set.MapsTo colWeight (F : Set (FlagColumns.Column (r + 1))) (target : Set ℕ) := by
+    intro c hc
+    have hc_card : c.val.card = i.val + 1 := hcard_eq c hc
+    rw [Finset.mem_coe, Finset.mem_Icc, colWeight_eq_sum_entries]
+    have heq_sum : ∑ j : Fin c.val.card, (FlagColumns.entries c j).val =
+        ∑ j : Fin (i.val + 1), (FlagColumns.entries c (Fin.cast hc_card.symm j)).val := by
+      refine Fintype.sum_equiv (Fin.castOrderIso hc_card).toEquiv
+        (fun j => (FlagColumns.entries c j).val)
+        (fun j => (FlagColumns.entries c (Fin.cast hc_card.symm j)).val) ?_
+      intro j
       congr 2
-      ext a b
-      simp only [Matrix.submatrix_apply, Matrix.of_apply, Fin.succAbove_last]
-      rw [hLB_entry]
-      have ha : a.castSucc.val < r := a.isLt
-      have hb : b.succ.val ≠ 0 := Nat.succ_ne_zero _
-      simp [Fin.succ]
-    · intro a _ ha_ne
-      have halt : a.val < r := by
-        have := a.isLt
-        have hne : a.val ≠ r := fun h => ha_ne (Fin.ext h)
-        omega
-      rw [hLB_entry]
-      simp [halt]
-    · intro hnot; exact absurd (Finset.mem_univ _) hnot
-  rw [← hLB_det, hexp, ← mul_assoc, ← pow_add, ← two_mul, pow_mul]
-  norm_num
-
-/-- Determinant of a matrix of polynomials of exact degrees `0, 1, ..., r` evaluated at `v`. -/
-lemma det_eval_polys {r : ℕ} (Q : Fin (r + 1) → Polynomial ℚ)
-    (hdeg : ∀ b, (Q b).natDegree = b.val) (v : Fin (r + 1) → ℚ) :
-    (Matrix.of fun a b : Fin (r + 1) => (Q b).eval (v a)).det =
-      (∏ b : Fin (r + 1), (Q b).leadingCoeff) * (Matrix.vandermonde v).det := by
-  let U : Matrix (Fin (r + 1)) (Fin (r + 1)) ℚ :=
-    Matrix.of fun k b => (Q b).coeff k.val
-  have hmul : (Matrix.of fun a b : Fin (r + 1) => (Q b).eval (v a)) =
-      Matrix.vandermonde v * U := by
-    ext a b
-    rw [Matrix.mul_apply, Matrix.of_apply]
-    rw [Polynomial.eval_eq_sum_range' (n := r + 1) (by rw [hdeg b]; exact b.isLt)]
-    simp only [Matrix.vandermonde_apply, U, Matrix.of_apply]
-    rw [Fin.sum_univ_eq_sum_range (fun k => v a ^ k * (Q b).coeff k)]
-    refine Finset.sum_congr rfl fun k _ => mul_comm _ _
-  have hU_tri : U.BlockTriangular id := by
-    intro k b hlt
-    change b.val < k.val at hlt
-    dsimp [U]
-    exact Polynomial.coeff_eq_zero_of_natDegree_lt (by rw [hdeg b]; exact hlt)
-  rw [hmul, Matrix.det_mul, Matrix.det_of_isUpperTriangular hU_tri, mul_comm]
-  congr 1
-  refine Finset.prod_congr rfl fun b _ => ?_
-  simp [U, Polynomial.leadingCoeff, hdeg b]
-
-/-- Vandermonde ratio `∏_{a < b} (μ a - μ b) / (b - a)` for `μ : Fin (r + 1) → ℕ`. -/
-def weylMu (r : ℕ) (μ : Fin (r + 1) → ℕ) : ℚ :=
-  (∏ a : Fin (r + 1), ∏ b ∈ Finset.Ioi a, ((μ a : ℚ) - (μ b : ℚ))) /
-    (∏ a : Fin (r + 1), ∏ b ∈ Finset.Ioi a, ((b.val : ℚ) - (a.val : ℚ)))
-
-lemma prod_denom_ne_zero (r : ℕ) :
-    (∏ a : Fin (r + 1), ∏ b ∈ Finset.Ioi a, ((b.val : ℚ) - (a.val : ℚ))) ≠ 0 := by
-  refine Finset.prod_ne_zero_iff.mpr fun a _ => Finset.prod_ne_zero_iff.mpr fun b hb => ?_
-  have hlt : a < b := Finset.mem_Ioi.mp hb
-  have hltv : a.val < b.val := hlt
-  have hltq : (a.val : ℚ) < (b.val : ℚ) := Nat.cast_lt.mpr hltv
-  linarith
-
-lemma prod_denom_succ (r : ℕ) :
-    (∏ a : Fin (r + 2), ∏ b ∈ Finset.Ioi a, ((b.val : ℚ) - (a.val : ℚ))) =
-      ((r + 1).factorial : ℚ) *
-        (∏ a : Fin (r + 1), ∏ b ∈ Finset.Ioi a, ((b.val : ℚ) - (a.val : ℚ))) := by
-  rw [Fin.prod_univ_succ]
-  have h0 : ∏ b ∈ Finset.Ioi (0 : Fin (r + 2)), ((b.val : ℚ) - ((0 : Fin (r + 2)).val : ℚ)) =
-      ((r + 1).factorial : ℚ) := by
-    have hbij : ∏ b ∈ Finset.Ioi (0 : Fin (r + 2)), ((b.val : ℚ) - 0) =
-        ∏ i : Fin (r + 1), ((i.val + 1 : ℕ) : ℚ) := by
-      refine Finset.prod_bij (fun b hb => ⟨b.val - 1, by
-          have h1 : (0 : Fin (r + 2)) < b := Finset.mem_Ioi.mp hb
-          have h1v : 0 < b.val := h1; have := b.isLt; omega⟩) ?_ ?_ ?_ ?_
-      · intro _ _; exact Finset.mem_univ _
-      · intro b₁ hb₁ b₂ hb₂ h
-        have h1 : (0 : Fin (r + 2)) < b₁ := Finset.mem_Ioi.mp hb₁
-        have h2 : (0 : Fin (r + 2)) < b₂ := Finset.mem_Ioi.mp hb₂
-        have h1v : 0 < b₁.val := h1; have h2v : 0 < b₂.val := h2
-        have hv := congrArg Fin.val h; simp at hv; exact Fin.ext (by omega)
-      · intro i _
-        refine ⟨i.succ, Finset.mem_Ioi.mpr (Fin.succ_pos i), by ext; simp⟩
-      · intro b hb
-        have h1 : (0 : Fin (r + 2)) < b := Finset.mem_Ioi.mp hb
-        have h1v : 0 < b.val := h1
-        simp; exact_mod_cast (Nat.sub_add_cancel h1v).symm
-    have hnat : (∏ i : Fin (r + 1), (i.val + 1)) = (r + 1).factorial := by
-      rw [Fin.prod_univ_eq_prod_range (fun k => k + 1), Finset.prod_range_add_one_eq_factorial]
-    have hq : (∏ i : Fin (r + 1), ((i.val + 1 : ℕ) : ℚ)) = ((r + 1).factorial : ℚ) := by
-      rw [← Nat.cast_prod, hnat]
-    simpa only [Fin.val_zero, Nat.cast_zero] using hbij.trans hq
-  rw [h0]
-  congr 1
-  refine Finset.prod_congr rfl fun a _ => ?_
-  refine Finset.prod_bij (fun b hb => ⟨b.val - 1, by
-      have h1 : a.succ < b := Finset.mem_Ioi.mp hb; have := b.isLt; change a.val + 1 < b.val at h1; omega⟩)
-    ?_ ?_ ?_ ?_
-  · intro b hb
-    have h1 : a.succ < b := Finset.mem_Ioi.mp hb
-    change a.val + 1 < b.val at h1
-    exact Finset.mem_Ioi.mpr (by simp [Fin.lt_def]; omega)
-  · intro b₁ hb₁ b₂ hb₂ h
-    have h1 : a.succ < b₁ := Finset.mem_Ioi.mp hb₁
-    have h2 : a.succ < b₂ := Finset.mem_Ioi.mp hb₂
-    change a.val + 1 < b₁.val at h1; change a.val + 1 < b₂.val at h2
-    have hv := congrArg Fin.val h; simp at hv; exact Fin.ext (by omega)
-  · intro b hb
-    have h1 : a < b := Finset.mem_Ioi.mp hb
-    refine ⟨b.succ, Finset.mem_Ioi.mpr (Fin.succ_lt_succ_iff.mpr h1), by ext; simp⟩
-  · intro b hb
-    have h1 : a.succ < b := Finset.mem_Ioi.mp hb
-    change a.val + 1 < b.val at h1
-    simp only [Fin.val_succ, Nat.cast_add, Nat.cast_one]
-    have hsub : ((b.val - 1 : ℕ) : ℚ) = (b.val : ℚ) - 1 := by
-      rw [Nat.cast_sub (by omega), Nat.cast_one]
-    rw [hsub]
-    ring
-
-lemma det_vandermonde_eq_sign_mul (n : ℕ) (v : Fin n → ℚ) :
-    (Matrix.vandermonde v).det =
-      (-1 : ℚ) ^ (n * (n - 1) / 2) *
-        ∏ a : Fin n, ∏ b ∈ Finset.Ioi a, (v a - v b) := by
-  rw [Matrix.det_vandermonde]
-  have hflip : ∀ a : Fin n, ∏ b ∈ Finset.Ioi a, (v b - v a) =
-      (-1 : ℚ) ^ (Finset.Ioi a).card * ∏ b ∈ Finset.Ioi a, (v a - v b) := by
-    intro a
-    rw [← Finset.prod_const, ← Finset.prod_mul_distrib]
-    refine Finset.prod_congr rfl fun b _ => by ring
-  simp_rw [hflip]
-  rw [Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum]
-  congr 1
-  have hsum_card : (∑ a : Fin n, (Finset.Ioi a).card) = n * (n - 1) / 2 := by
-    have h1 : ∀ a : Fin n, (Finset.Ioi a).card = n - 1 - a.val := by
-      intro a
-      rw [Fin.card_Ioi]
-    simp_rw [h1]
-    cases n with
-    | zero => simp
-    | succ m =>
-      simp only [Nat.add_sub_cancel]
-      rw [Fin.sum_univ_eq_sum_range (fun k => m - k)]
-      have hrev : ∑ k ∈ Finset.range (m + 1), (m - k) = ∑ k ∈ Finset.range (m + 1), k := by
-        simpa using Finset.sum_range_reflect (fun k => k) (m + 1)
-      rw [hrev, Finset.sum_range_id]
-      simp [Nat.mul_comm]
-  rw [hsum_card]
-
-/-- Vandermonde–Faulhaber branching identity for `weylMu`. -/
-lemma sum_weylMu_branch {r : ℕ} (μ : Fin (r + 2) → ℕ)
-    (hmono : ∀ i : Fin (r + 1), μ i.succ ≤ μ i.castSucc) :
-    (∑ η : (i : Fin (r + 1)) → ↥(Finset.Ico (μ i.succ) (μ i.castSucc)),
-      weylMu r (fun i => (η i).val)) = weylMu (r + 1) μ := by
-  have hlhs_det :
-      (∑ η : (i : Fin (r + 1)) → ↥(Finset.Ico (μ i.succ) (μ i.castSucc)),
-        (Matrix.vandermonde (fun i => ((η i).val : ℚ))).det) =
-      (Matrix.of fun a b : Fin (r + 1) =>
-        powerSum b.val (μ a.castSucc) - powerSum b.val (μ a.succ)).det := by
-    simp_rw [Matrix.det_apply]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun σ _ => ?_
-    rw [← Finset.smul_sum]
-    congr 1
-    simp only [Matrix.vandermonde_apply, Matrix.of_apply]
-    have hreidx : ∀ x : (i : Fin (r + 1)) → ↥(Finset.Ico (μ i.succ) (μ i.castSucc)),
-        (∏ i : Fin (r + 1), ((x (σ i)).val : ℚ) ^ i.val) =
-          ∏ a : Fin (r + 1), ((x a).val : ℚ) ^ (σ.symm a).val := fun x =>
-      Fintype.prod_equiv σ _ _ fun i => by simp
-    have hreidx_rhs :
-        (∏ i : Fin (r + 1), (powerSum i.val (μ (σ i).castSucc) - powerSum i.val (μ (σ i).succ))) =
-          ∏ a : Fin (r + 1), (powerSum (σ.symm a).val (μ a.castSucc) - powerSum (σ.symm a).val (μ a.succ)) :=
-      Fintype.prod_equiv σ _ _ fun i => by simp
-    simp_rw [hreidx]
-    rw [hreidx_rhs]
-    refine (Fintype.prod_sum (fun (a : Fin (r + 1))
-      (x : ↥(Finset.Ico (μ a.succ) (μ a.castSucc))) => (x.val : ℚ) ^ (σ.symm a).val)).symm.trans ?_
-    refine Finset.prod_congr rfl fun a _ => ?_
-    rw [Finset.sum_coe_sort (Finset.Ico (μ a.succ) (μ a.castSucc))
-      (fun x => (x : ℚ) ^ (σ.symm a).val)]
-    exact powerSum_Ico (σ.symm a).val (μ a.succ) (μ a.castSucc) (hmono a)
-  choose P hPdeg hPlc hPeval using exists_faulhaber_poly
-  let Q : Fin (r + 2) → Polynomial ℚ := fun b =>
-    if hb : b.val = 0 then 1 else P (b.val - 1)
-  have hQdeg : ∀ b : Fin (r + 2), (Q b).natDegree = b.val := by
-    intro b
-    dsimp only [Q]
-    split_ifs with hb
-    · rw [hb]; simp
-    · rw [hPdeg]; omega
-  have hdiff_eq :
-      (Matrix.of fun a b : Fin (r + 1) =>
-        powerSum b.val (μ a.castSucc) - powerSum b.val (μ a.succ)).det =
-      (-1 : ℚ) ^ (r + 1) *
-        (Matrix.of fun a b : Fin (r + 2) => (Q b).eval (μ a : ℚ)).det := by
-    have h1 := det_row_diff (fun (a : Fin (r + 2)) (b : Fin (r + 1)) => powerSum b.val (μ a))
-    rw [h1]
-    congr 2
-    ext a b
-    dsimp only [Q, Matrix.of_apply]
-    split_ifs with hb
-    · simp
-    · exact (hPeval (b.val - 1) (μ a)).symm
-  have hprod_lc : (∏ b : Fin (r + 2), (Q b).leadingCoeff) = (((r + 1).factorial : ℚ))⁻¹ := by
-    rw [Fin.prod_univ_succ]
-    have h0 : (Q 0).leadingCoeff = 1 := by simp [Q]
-    rw [h0, one_mul]
-    have hsucc : ∀ b : Fin (r + 1), (Q b.succ).leadingCoeff = ((b.val + 1 : ℚ))⁻¹ := by
-      intro b; simp [Q, hPlc]
-    simp_rw [hsucc, Finset.prod_inv_distrib]
-    congr 1
-    have hnat : (∏ b : Fin (r + 1), (b.val + 1)) = (r + 1).factorial := by
-      rw [Fin.prod_univ_eq_prod_range (fun k => k + 1), Finset.prod_range_add_one_eq_factorial]
-    have hq : (∏ b : Fin (r + 1), ((b.val + 1 : ℕ) : ℚ)) = ((r + 1).factorial : ℚ) := by
-      rw [← Nat.cast_prod, hnat]
-    simpa [Nat.cast_add, Nat.cast_one] using hq
-  have hdet_rel :
-      (∑ η : (i : Fin (r + 1)) → ↥(Finset.Ico (μ i.succ) (μ i.castSucc)),
-        (Matrix.vandermonde (fun i => ((η i).val : ℚ))).det) =
-      (-1 : ℚ) ^ (r + 1) * (((r + 1).factorial : ℚ))⁻¹ *
-        (Matrix.vandermonde (fun a => (μ a : ℚ))).det := by
-    rw [hlhs_det, hdiff_eq, det_eval_polys Q hQdeg, hprod_lc]
-    ring
-  have hsign_cancel :
-      (-1 : ℚ) ^ ((r + 1) * r / 2) * (-1 : ℚ) ^ (r + 1) =
-        (-1 : ℚ) ^ ((r + 2) * (r + 1) / 2) := by
-    rw [← pow_add]
-    congr 1
-    have htri : (r + 1) * r / 2 + (r + 1) = (r + 2) * (r + 1) / 2 := by
-      have h2 : (r + 2) * (r + 1) = (r + 1) * r + 2 * (r + 1) := by ring
-      rw [h2, Nat.add_mul_div_left _ _ (by norm_num : 0 < 2)]
-    exact htri
-  have hprod_rel :
-      (∑ η : (i : Fin (r + 1)) → ↥(Finset.Ico (μ i.succ) (μ i.castSucc)),
-        ∏ a : Fin (r + 1), ∏ b ∈ Finset.Ioi a, (((η a).val : ℚ) - ((η b).val : ℚ))) =
-      (((r + 1).factorial : ℚ))⁻¹ *
-        (∏ a : Fin (r + 2), ∏ b ∈ Finset.Ioi a, ((μ a : ℚ) - (μ b : ℚ))) := by
-    simp_rw [det_vandermonde_eq_sign_mul] at hdet_rel
-    rw [← Finset.mul_sum] at hdet_rel
-    have hsne : (-1 : ℚ) ^ ((r + 1) * r / 2) ≠ 0 := by positivity
-    have h1 :
-        (-1 : ℚ) ^ ((r + 1) * r / 2) *
-          (∑ η : (i : Fin (r + 1)) → ↥(Finset.Ico (μ i.succ) (μ i.castSucc)),
-            ∏ a : Fin (r + 1), ∏ b ∈ Finset.Ioi a, (((η a).val : ℚ) - ((η b).val : ℚ))) =
-        (-1 : ℚ) ^ ((r + 1) * r / 2) *
-          ((((r + 1).factorial : ℚ))⁻¹ *
-            (∏ a : Fin (r + 2), ∏ b ∈ Finset.Ioi a, ((μ a : ℚ) - (μ b : ℚ)))) := by
-      calc
-        _ = (-1 : ℚ) ^ (r + 1) * (((r + 1).factorial : ℚ))⁻¹ *
-              ((-1 : ℚ) ^ ((r + 2) * (r + 1) / 2) *
-                ∏ a : Fin (r + 2), ∏ b ∈ Finset.Ioi a, ((μ a : ℚ) - (μ b : ℚ))) := by
-              simpa using hdet_rel
-        _ = (-1 : ℚ) ^ (r + 1) * (-1 : ℚ) ^ ((r + 2) * (r + 1) / 2) *
-              ((((r + 1).factorial : ℚ))⁻¹ *
-                ∏ a : Fin (r + 2), ∏ b ∈ Finset.Ioi a, ((μ a : ℚ) - (μ b : ℚ))) := by ring
-        _ = (-1 : ℚ) ^ ((r + 1) * r / 2) *
-              ((((r + 1).factorial : ℚ))⁻¹ *
-                ∏ a : Fin (r + 2), ∏ b ∈ Finset.Ioi a, ((μ a : ℚ) - (μ b : ℚ))) := by
-              rw [← hsign_cancel]
-              have hsq : (-1 : ℚ) ^ (r + 1) * ((-1 : ℚ) ^ ((r + 1) * r / 2) * (-1 : ℚ) ^ (r + 1)) =
-                  (-1 : ℚ) ^ ((r + 1) * r / 2) := by
-                have h2 : (-1 : ℚ) ^ (r + 1) * (-1 : ℚ) ^ (r + 1) = 1 := by
-                  rw [← pow_add, ← two_mul, pow_mul]; norm_num
-                calc
-                  _ = (-1 : ℚ) ^ ((r + 1) * r / 2) * ((-1 : ℚ) ^ (r + 1) * (-1 : ℚ) ^ (r + 1)) := by ring
-                  _ = (-1 : ℚ) ^ ((r + 1) * r / 2) := by rw [h2, mul_one]
-              rw [hsq]
-    exact mul_left_cancel₀ hsne h1
-  unfold weylMu
-  rw [← Finset.sum_div, hprod_rel, prod_denom_succ r]
-  have hdne := prod_denom_ne_zero r
-  have hfne : ((r + 1).factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
-  field_simp [hdne, hfne]
-
-/-- Convert `m : Fin r → ℕ` to strictly decreasing `μ : Fin (r + 1) → ℕ`. -/
-def muOfM {r : ℕ} (m : Fin r → ℕ) : Fin (r + 1) → ℕ :=
-  fun a => (∑ i ∈ Finset.univ.filter fun i : Fin r => a.val ≤ i.val, m i) + (r - a.val)
-
-lemma weyl_eq_weylMu {r : ℕ} (m : Fin r → ℕ) :
-    FlagWeyl.weyl m = weylMu r (muOfM m) := by
-  unfold FlagWeyl.weyl weylMu
-  have hnum_sig :
-      (∏ a : Fin (r + 1), ∏ b ∈ Finset.Ioi a, ((muOfM m a : ℚ) - (muOfM m b : ℚ))) =
-        ∏ p ∈ (Finset.univ : Finset (Fin (r + 1))).sigma Finset.Ioi,
-          ((muOfM m p.1 : ℚ) - (muOfM m p.2 : ℚ)) :=
-    Finset.prod_sigma' _ _ _
-  have hden_sig :
-      (∏ a : Fin (r + 1), ∏ b ∈ Finset.Ioi a, ((b.val : ℚ) - (a.val : ℚ))) =
-        ∏ p ∈ (Finset.univ : Finset (Fin (r + 1))).sigma Finset.Ioi,
-          ((p.2.val : ℚ) - (p.1.val : ℚ)) :=
-    Finset.prod_sigma' _ _ _
-  rw [hnum_sig, hden_sig, ← Finset.prod_div_distrib]
-  refine Finset.prod_bij (fun (I : Interval r) _ =>
-      (⟨I.val.1.castSucc, I.val.2.succ⟩ : Σ a : Fin (r + 1), Fin (r + 1))) ?_ ?_ ?_ ?_
-  · intro I _
-    rw [Finset.mem_sigma]
-    refine ⟨Finset.mem_univ _, Finset.mem_Ioi.mpr ?_⟩
-    change I.val.1.val < I.val.2.val + 1
-    have h := I.property; change I.val.1.val ≤ I.val.2.val at h; omega
-  · intro I₁ _ I₂ _ h
-    apply Subtype.ext
-    have h1 := congrArg Sigma.fst h
-    have h2 := congrArg Sigma.snd h
-    exact Prod.ext (Fin.ext (by simpa using congrArg Fin.val h1))
-      (Fin.ext (by have := congrArg Fin.val h2; simp at this; omega))
-  · intro p hp
-    rw [Finset.mem_sigma] at hp
-    have hlt : p.1 < p.2 := Finset.mem_Ioi.mp hp.2
-    have hltv : p.1.val < p.2.val := hlt
-    have hp2 : p.2.val < r + 1 := p.2.isLt
-    let p1 : Fin r := ⟨p.1.val, by omega⟩
-    let p2 : Fin r := ⟨p.2.val - 1, by omega⟩
-    refine ⟨⟨(p1, p2), by change p1.val ≤ p2.val; simp [p1, p2]; omega⟩, Finset.mem_univ _, ?_⟩
-    refine Sigma.ext (Fin.ext rfl) (heq_of_eq (Fin.ext ?_))
-    simp only [Fin.val_succ, p2]
+    rw [heq_sum]
+    constructor
+    · refine Finset.sum_le_sum fun j _ => ?_
+      have hb := (entries_bounds c (Fin.cast hc_card.symm j)).1
+      simpa using hb
+    · calc
+        ∑ j : Fin (i.val + 1), (FlagColumns.entries c (Fin.cast hc_card.symm j)).val
+            ≤ ∑ j : Fin (i.val + 1), (j.val + (r - i.val)) := by
+              refine Finset.sum_le_sum fun j _ => ?_
+              have hb := (entries_bounds c (Fin.cast hc_card.symm j)).2
+              have hval : (Fin.cast hc_card.symm j).val = j.val := rfl
+              have hc1 : c.val.card - 1 - j.val = i.val - j.val := by rw [hc_card]; omega
+              omega
+        _ = base + (i.val + 1) * (r - i.val) := by
+              rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+                smul_eq_mul]
+  have hle := Finset.card_le_card_of_injOn colWeight hmaps hinj
+  have htcard : target.card = (i.val + 1) * (r - i.val) + 1 := by
+    simp only [target, Nat.card_Icc]
     omega
-  · intro I _
-    have hle : I.val.1.val ≤ I.val.2.val := I.property
-    have hcard : (cells I).card = I.val.2.val + 1 - I.val.1.val := by
-      unfold cells
-      rw [Fin.card_Icc]
-    have hsub_sum :
-        (∑ i ∈ Finset.univ.filter fun i : Fin r => I.val.1.val ≤ i.val, m i) =
-        (∑ i ∈ cells I, m i) +
-          (∑ i ∈ Finset.univ.filter fun i : Fin r => I.val.2.val + 1 ≤ i.val, m i) := by
-      rw [← Finset.sum_union]
-      · congr 1; ext i
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union,
-          cells, Finset.mem_Icc, Fin.le_def]
-        omega
-      · rw [Finset.disjoint_left]
-        intro i hi1 hi2
-        simp only [cells, Finset.mem_Icc, Fin.le_def, Finset.mem_filter, Finset.mem_univ,
-          true_and] at hi1 hi2
-        omega
-    have hnum :
-        ((muOfM m I.val.1.castSucc : ℚ) - (muOfM m I.val.2.succ : ℚ)) =
-          (∑ i ∈ cells I, (m i : ℚ)) + ((cells I).card : ℚ) := by
-      unfold muOfM
-      simp only [Fin.val_castSucc, Fin.val_succ, hsub_sum, Nat.cast_add, Nat.cast_sum]
-      have hr1 : ((r - I.val.1.val : ℕ) : ℚ) = (r : ℚ) - (I.val.1.val : ℚ) := by
-        rw [Nat.cast_sub (by have := I.val.1.isLt; omega)]
-      have hr2 : ((r - (I.val.2.val + 1) : ℕ) : ℚ) = (r : ℚ) - (I.val.2.val : ℚ) - 1 := by
-        rw [Nat.cast_sub (by have := I.val.2.isLt; omega), Nat.cast_add, Nat.cast_one]; ring
-      have hc : ((cells I).card : ℚ) = (I.val.2.val : ℚ) + 1 - (I.val.1.val : ℚ) := by
-        rw [hcard, Nat.cast_sub (by omega), Nat.cast_add, Nat.cast_one]
-      rw [hr1, hr2, hc]
-      ring
-    have hden :
-        ((I.val.2.succ.val : ℚ) - (I.val.1.castSucc.val : ℚ)) = ((cells I).card : ℚ) := by
-      rw [hcard, Fin.val_succ, Fin.val_castSucc, Nat.cast_sub (by omega), Nat.cast_add, Nat.cast_one]
-    rw [hnum, hden]
+  omega
 
-lemma weylMu_shift {r : ℕ} (μ : Fin (r + 1) → ℕ) (c : ℕ) :
-    weylMu r (fun a => μ a + c) = weylMu r μ := by
-  unfold weylMu
+end Helpers
+
+section Part1Comb
+
+private def shape {r : ℕ} (m : Fin r → ℕ) (a : Fin (r + 1)) : ℕ :=
+  ∑ i : Fin r, if a.val ≤ i.val then m i else 0
+
+private lemma shape_last {r : ℕ} (m : Fin r → ℕ) : shape m (Fin.last r) = 0 := by
+  unfold shape
+  apply Finset.sum_eq_zero
+  intro i _
+  have hi := i.isLt
+  simp [show ¬ (r ≤ i.val) by omega]
+
+private lemma shape_castSucc {r : ℕ} (m : Fin r → ℕ) (a : Fin r) :
+    shape m a.castSucc = m a + shape m a.succ := by
+  unfold shape
+  rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ a)]
+  have ha : (if a.castSucc.val ≤ a.val then m a else 0) = m a := by simp
+  rw [ha]
   congr 1
-  refine Finset.prod_congr rfl fun a _ => Finset.prod_congr rfl fun b _ => ?_
-  push_cast
-  ring
+  have hzero : (if a.succ.val ≤ a.val then m a else 0) = 0 := by
+    simp [show ¬ (a.val + 1 ≤ a.val) by omega]
+  rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ a), hzero, zero_add]
+  refine Finset.sum_congr rfl fun i hi => ?_
+  have hne : i ≠ a := (Finset.mem_erase.mp hi).1
+  have h1 : (a.castSucc.val ≤ i.val) ↔ (a.succ.val ≤ i.val) := by
+    have : i.val ≠ a.val := Fin.val_ne_of_ne hne
+    change a.val ≤ i.val ↔ a.val + 1 ≤ i.val
+    omega
+  simp_rw [h1]
 
-lemma finite_monotoneColumns (r : ℕ) (m : Fin r → ℕ) : Finite (MonotoneColumns r m) :=
-  Finite.of_injective (fun mc : MonotoneColumns r m => mc.col) (fun _ _ h => monotoneColumns_ext h)
+private lemma shape_antitone {r : ℕ} (m : Fin r → ℕ) :
+    ∀ a : Fin r, shape m a.succ ≤ shape m a.castSucc := by
+  intro a
+  rw [shape_castSucc]
+  omega
 
-lemma card_monotoneColumns_eq_weyl :
-    ∀ (r : ℕ) (m : Fin r → ℕ), (Nat.card (MonotoneColumns r m) : ℚ) = FlagWeyl.weyl m := by
-  intro r
-  induction r with
-  | zero =>
-    intro m
-    have huniq : Unique (MonotoneColumns 0 m) :=
-      { default :=
-          { col := fun i => Fin.elim0 i
-            col_color := fun i => Fin.elim0 i
-            mono_same := fun i => Fin.elim0 i
-            before_cross := fun i => Fin.elim0 i }
-        uniq := fun x => by
-          apply monotoneColumns_ext
-          funext i
-          exact Fin.elim0 i }
-    have hcard : Nat.card (MonotoneColumns 0 m) = 1 := Nat.card_unique
-    rw [hcard, Nat.cast_one]
-    unfold FlagWeyl.weyl
-    have hemp : IsEmpty (Interval 0) := ⟨fun I => Fin.elim0 I.val.1⟩
-    simp
-  | succ r ih =>
-    intro m
-    let μ := muOfM m
-    have hmu_step : ∀ i : Fin (r + 1), μ i.castSucc = μ i.succ + m i + 1 := by
-      intro i
-      dsimp only [μ, muOfM]
-      have hsplit :
-          (∑ j ∈ Finset.univ.filter fun j : Fin (r + 1) => i.val ≤ j.val, m j) =
-            m i + ∑ j ∈ Finset.univ.filter fun j : Fin (r + 1) => i.val + 1 ≤ j.val, m j := by
-        have hdisj : Disjoint ({i} : Finset (Fin (r + 1)))
-            (Finset.univ.filter fun j : Fin (r + 1) => i.val + 1 ≤ j.val) := by
-          rw [Finset.disjoint_left]; intro j hj1 hj2
-          simp only [Finset.mem_singleton, Finset.mem_filter, Finset.mem_univ, true_and] at hj1 hj2
-          subst hj1; omega
-        have hunion : {i} ∪ (Finset.univ.filter fun j : Fin (r + 1) => i.val + 1 ≤ j.val) =
-            Finset.univ.filter fun j : Fin (r + 1) => i.val ≤ j.val := by
-          ext j; simp only [Finset.mem_union, Finset.mem_singleton, Finset.mem_filter,
-            Finset.mem_univ, true_and, Fin.ext_iff]; omega
-        rw [← hunion, Finset.sum_union hdisj, Finset.sum_singleton]
-      simp only [Fin.val_castSucc, Fin.val_succ, hsplit]
-      have := i.isLt
-      omega
-    have hcard_branch :
-        Nat.card (MonotoneColumns (r + 1) m) =
-          ∑ k : (i : Fin (r + 1)) → Fin (m i + 1), Nat.card (MonotoneColumns r (nextM m k)) := by
-      have : ∀ k : (i : Fin (r + 1)) → Fin (m i + 1), Finite (MonotoneColumns r (nextM m k)) :=
-        fun k => finite_monotoneColumns r (nextM m k)
-      rw [Nat.card_congr (monotoneColumnsBranch r m), Nat.card_sigma]
-    rw [hcard_branch, Nat.cast_sum]
-    simp_rw [ih]
-    let eK : ((i : Fin (r + 1)) → Fin (m i + 1)) ≃
-        ((i : Fin (r + 1)) → ↥(Finset.Ico (μ i.succ) (μ i.castSucc))) :=
-      Equiv.piCongrRight fun i =>
-        { toFun := fun ki => ⟨μ i.succ + (m i - ki.val), by
-            rw [Finset.mem_Ico]; have hstep := hmu_step i; have := ki.isLt; omega⟩
-          invFun := fun ηi => ⟨μ i.succ + m i - ηi.val, by
-            have h := Finset.mem_Ico.mp ηi.property; have hstep := hmu_step i; omega⟩
-          left_inv := fun ki => by ext; have := ki.isLt; simp; omega
-          right_inv := fun ηi => by
-            ext; have h := Finset.mem_Ico.mp ηi.property; have hstep := hmu_step i; simp; omega }
-    have hweyl_match : ∀ k : (i : Fin (r + 1)) → Fin (m i + 1),
-        FlagWeyl.weyl (nextM m k) = weylMu r (fun i => (eK k i).val) := by
-      intro k
-      rw [weyl_eq_weylMu]
-      let c : ℕ := m (Fin.last r) - (k (Fin.last r)).val
-      have hshift : (fun i : Fin (r + 1) => (eK k i).val) =
-          fun i : Fin (r + 1) => muOfM (nextM m k) i + c := by
-        funext i
-        have hdiff : ∀ a : Fin r,
-            (eK k a.castSucc).val = (eK k a.succ).val + nextM m k a + 1 := by
-          intro a
-          have h1 := hmu_step a.succ
-          have h2 : μ a.castSucc.succ = μ a.succ.castSucc := congrArg μ (Fin.ext rfl)
-          have hk1 := (k a.castSucc).isLt
-          have hk2 := (k a.succ).isLt
-          change μ a.castSucc.succ + (m a.castSucc - (k a.castSucc).val) =
-            μ a.succ.succ + (m a.succ - (k a.succ).val) +
-              ((k a.succ).val + (m a.castSucc - (k a.castSucc).val)) + 1
-          omega
-        have hdiff_mu : ∀ a : Fin r,
-            muOfM (nextM m k) a.castSucc = muOfM (nextM m k) a.succ + nextM m k a + 1 := by
-          intro a
-          dsimp [muOfM]
-          have hsplit :
-              (∑ j ∈ Finset.univ.filter fun j : Fin r => a.val ≤ j.val, nextM m k j) =
-                nextM m k a + ∑ j ∈ Finset.univ.filter fun j : Fin r => a.val + 1 ≤ j.val, nextM m k j := by
-            have hdisj : Disjoint ({a} : Finset (Fin r))
-                (Finset.univ.filter fun j : Fin r => a.val + 1 ≤ j.val) := by
-              rw [Finset.disjoint_left]; intro j hj1 hj2
-              simp only [Finset.mem_singleton, Finset.mem_filter, Finset.mem_univ, true_and] at hj1 hj2
-              subst hj1; omega
-            have hunion : {a} ∪ (Finset.univ.filter fun j : Fin r => a.val + 1 ≤ j.val) =
-                Finset.univ.filter fun j : Fin r => a.val ≤ j.val := by
-              ext j; simp only [Finset.mem_union, Finset.mem_singleton, Finset.mem_filter,
-                Finset.mem_univ, true_and, Fin.ext_iff]; omega
-            rw [← hunion, Finset.sum_union hdisj, Finset.sum_singleton]
-          simp only [hsplit]
-          have := a.isLt; omega
-        induction hd : r - i.val generalizing i with
-        | zero =>
-          have hi : i = Fin.last r := Fin.ext (by have := i.isLt; simp; omega)
-          subst hi
-          have hmu_last : μ (Fin.last (r + 1)) = 0 := by
-            dsimp [μ, muOfM]
-            have hemp : (Finset.univ.filter fun j : Fin (r + 1) => r + 1 ≤ j.val) = ∅ := by
-              rw [Finset.filter_eq_empty_iff]; intro j _; have := j.isLt; omega
-            simp only [hemp, Finset.sum_empty]; omega
-          have hmu'_last : muOfM (nextM m k) (Fin.last r) = 0 := by
-            dsimp [muOfM]
-            have hemp : (Finset.univ.filter fun j : Fin r => r ≤ j.val) = ∅ := by
-              rw [Finset.filter_eq_empty_iff]; intro j _; have := j.isLt; omega
-            simp only [hemp, Finset.sum_empty]; omega
-          have hls : μ (Fin.last r).succ = μ (Fin.last (r + 1)) := congrArg μ (Fin.ext rfl)
-          change μ (Fin.last r).succ + (m (Fin.last r) - (k (Fin.last r)).val) =
-            muOfM (nextM m k) (Fin.last r) + (m (Fin.last r) - (k (Fin.last r)).val)
-          rw [hls, hmu_last, hmu'_last]
-        | succ d ihd =>
-          have hi_lt : i.val < r := by omega
-          let a : Fin r := ⟨i.val, hi_lt⟩
-          have ha_cast : a.castSucc = i := Fin.ext rfl
-          have ih_next := ihd a.succ (by simp [a]; omega)
-          rw [← ha_cast, hdiff a, hdiff_mu a, ih_next]
-          omega
-      rw [hshift, weylMu_shift]
-    simp_rw [hweyl_match]
+private lemma shape_mono_val {r : ℕ} (m : Fin r → ℕ) {a b : Fin (r + 1)} (hab : a ≤ b) :
+    shape m b ≤ shape m a := by
+  unfold shape
+  refine Finset.sum_le_sum fun i _ => ?_
+  split_ifs with h1 h2
+  · exact le_rfl
+  · exfalso; exact h2 (le_trans hab h1)
+  · exact Nat.zero_le _
+  · exact le_rfl
+
+private structure WeakChain (r : ℕ) (m : Fin r → ℕ) where
+  col : Fin (shape m 0) → FlagColumns.Column (r + 1)
+  mono : ∀ t₁ t₂ : Fin (shape m 0), t₁ ≤ t₂ → FlagColumns.Before (col t₁) (col t₂)
+  color_eq : ∀ (i : Fin r) (t : Fin (shape m 0)),
+    shape m i.succ ≤ t.val → t.val < shape m i.castSucc → FlagColumns.color (col t) = i
+
+private lemma exists_unique_interval {r : ℕ} (m : Fin r → ℕ) (t : Fin (shape m 0)) :
+    ∃! i : Fin r, shape m i.succ ≤ t.val ∧ t.val < shape m i.castSucc := by
+  have ht0 : t.val < shape m 0 := t.isLt
+  have hr : 0 < r := by
+    by_contra hr0
+    have hr' : r = 0 := by omega
+    subst hr'
+    have h0 : shape m 0 = 0 := by
+      unfold shape
+      exact Finset.sum_empty
+    omega
+  let S : Finset (Fin r) := Finset.univ.filter (fun i : Fin r => t.val < shape m i.castSucc)
+  have hS_ne : S.Nonempty := by
+    refine ⟨⟨0, hr⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩⟩
+    exact ht0
+  let i0 := S.max' hS_ne
+  have hi0_mem := Finset.max'_mem S hS_ne
+  have hi0_ub : t.val < shape m i0.castSucc := (Finset.mem_filter.mp hi0_mem).2
+  have hi0_lb : shape m i0.succ ≤ t.val := by
+    by_cases hlast : i0.val + 1 = r
+    · have hsucc : i0.succ = Fin.last r := Fin.ext (by simp [hlast])
+      rw [hsucc, shape_last]
+      exact Nat.zero_le _
+    · let i1 : Fin r := ⟨i0.val + 1, by omega⟩
+      have hlt : i0 < i1 := by change i0.val < i0.val + 1; omega
+      have hnot : i1 ∉ S := fun hm => absurd (Finset.le_max' S i1 hm) (not_le_of_gt hlt)
+      simp only [S, Finset.mem_filter, Finset.mem_univ, true_and, not_lt] at hnot
+      have hcast : i1.castSucc = i0.succ := Fin.ext rfl
+      rwa [← hcast]
+  refine ⟨i0, ⟨hi0_lb, hi0_ub⟩, ?_⟩
+  intro j ⟨hj_lb, hj_ub⟩
+  by_contra hne
+  rcases lt_or_gt_of_ne hne with hjlt | hjgt
+  · have hle : j.succ ≤ i0.castSucc :=
+      Fin.le_iff_val_le_val.mpr (by have : j.val < i0.val := hjlt; change j.val + 1 ≤ i0.val; omega)
+    have := shape_mono_val m hle
+    omega
+  · have hle : i0.succ ≤ j.castSucc :=
+      Fin.le_iff_val_le_val.mpr (by have : i0.val < j.val := hjgt; change i0.val + 1 ≤ j.val; omega)
+    have := shape_mono_val m hle
+    omega
+
+private noncomputable def intervalOf {r : ℕ} (m : Fin r → ℕ) (t : Fin (shape m 0)) : Fin r :=
+  Classical.choose (exists_unique_interval m t).exists
+
+private lemma intervalOf_spec {r : ℕ} (m : Fin r → ℕ) (t : Fin (shape m 0)) :
+    shape m (intervalOf m t).succ ≤ t.val ∧ t.val < shape m (intervalOf m t).castSucc :=
+  Classical.choose_spec (exists_unique_interval m t).exists
+
+private lemma intervalOf_unique {r : ℕ} (m : Fin r → ℕ) (t : Fin (shape m 0)) {i : Fin r}
+    (h1 : shape m i.succ ≤ t.val) (h2 : t.val < shape m i.castSucc) :
+    intervalOf m t = i :=
+  (exists_unique_interval m t).unique (intervalOf_spec m t) ⟨h1, h2⟩
+
+private lemma interval_partition_sum {S : Finset ℕ} (w : ℕ → ℕ)
+    (k : ℕ) (hk : k < ∑ s ∈ S, w s) :
+    ∃! s ∈ S, (∑ u ∈ S.filter (fun u => u < s), w u) ≤ k ∧
+      k < (∑ u ∈ S.filter (fun u => u ≤ s), w u) := by
+  have hS_ne : S.Nonempty := by
+    by_contra hE
+    rw [Finset.not_nonempty_iff_eq_empty.mp hE] at hk
+    simp at hk
+  let T := S.filter (fun s => (∑ u ∈ S.filter (fun u => u < s), w u) ≤ k)
+  have hT_ne : T.Nonempty := by
+    refine ⟨S.min' hS_ne, Finset.mem_filter.mpr ⟨Finset.min'_mem S hS_ne, ?_⟩⟩
+    have hem : S.filter (fun u => u < S.min' hS_ne) = ∅ := by
+      ext u
+      simp only [Finset.mem_filter, Finset.notMem_empty, iff_false, not_and, not_lt]
+      intro hu
+      exact Finset.min'_le S u hu
+    rw [hem, Finset.sum_empty]
+    exact Nat.zero_le _
+  let s0 := T.max' hT_ne
+  have hs0_mem : s0 ∈ T := Finset.max'_mem T hT_ne
+  have hs0_S : s0 ∈ S := (Finset.mem_filter.mp hs0_mem).1
+  have hs0_lb : (∑ u ∈ S.filter (fun u => u < s0), w u) ≤ k := (Finset.mem_filter.mp hs0_mem).2
+  have hs0_ub : k < ∑ u ∈ S.filter (fun u => u ≤ s0), w u := by
+    by_cases hgt : (S.filter (fun u => s0 < u)).Nonempty
+    · let s1 := (S.filter (fun u => s0 < u)).min' hgt
+      have hs1_mem := Finset.min'_mem _ hgt
+      have hs1_S : s1 ∈ S := (Finset.mem_filter.mp hs1_mem).1
+      have hs0_lt_s1 : s0 < s1 := (Finset.mem_filter.mp hs1_mem).2
+      have hs1_not_T : s1 ∉ T := fun hm =>
+        absurd (Finset.le_max' T s1 hm) (not_le_of_gt hs0_lt_s1)
+      simp only [T, Finset.mem_filter, hs1_S, true_and, not_le] at hs1_not_T
+      have hfilt : S.filter (fun u => u < s1) = S.filter (fun u => u ≤ s0) := by
+        ext u
+        simp only [Finset.mem_filter]
+        constructor
+        · rintro ⟨hu, hlt⟩
+          refine ⟨hu, ?_⟩
+          by_contra hgt0
+          have hle1 := Finset.min'_le _ u (Finset.mem_filter.mpr ⟨hu, not_le.mp hgt0⟩)
+          exact absurd hle1 (not_le_of_gt hlt)
+        · rintro ⟨hu, hle⟩
+          exact ⟨hu, lt_of_le_of_lt hle hs0_lt_s1⟩
+      rwa [← hfilt]
+    · rw [Finset.not_nonempty_iff_eq_empty] at hgt
+      have hfilt : S.filter (fun u => u ≤ s0) = S := by
+        ext u
+        simp only [Finset.mem_filter, and_iff_left_iff_imp]
+        intro hu
+        by_contra hno
+        have hu_mem : u ∈ S.filter (fun u => s0 < u) := Finset.mem_filter.mpr ⟨hu, not_le.mp hno⟩
+        rw [hgt] at hu_mem
+        exact Finset.notMem_empty u hu_mem
+      rwa [hfilt]
+  refine ⟨s0, ⟨hs0_S, hs0_lb, hs0_ub⟩, ?_⟩
+  intro s1 ⟨_, hs1_lb, hs1_ub⟩
+  by_contra hne
+  rcases lt_or_gt_of_ne hne with hlt | hgt
+  · have hsub : S.filter (fun u => u ≤ s1) ⊆ S.filter (fun u => u < s0) := by
+      intro u hu
+      rw [Finset.mem_filter] at hu ⊢
+      exact ⟨hu.1, lt_of_le_of_lt hu.2 hlt⟩
+    have hsum := Finset.sum_le_sum_of_subset hsub (f := w)
+    omega
+  · have hsub : S.filter (fun u => u ≤ s0) ⊆ S.filter (fun u => u < s1) := by
+      intro u hu
+      rw [Finset.mem_filter] at hu ⊢
+      exact ⟨hu.1, lt_of_le_of_lt hu.2 hgt⟩
+    have hsum := Finset.sum_le_sum_of_subset hsub (f := w)
+    omega
+
+private lemma fiber_weight_inj {r : ℕ} {C : Finset (FlagColumns.Column (r + 1))}
+    (hC : C ∈ FlagColumns.supports (r + 1)) (i : Fin r) :
+    Set.InjOn colWeight (FlagChains.fiber FlagColumns.color C i : Set (FlagColumns.Column (r + 1))) := by
+  have hsup : ∀ a ∈ C, ∀ b ∈ C, FlagColumns.Before a b ∨ FlagColumns.Before b a := by
+    simp only [FlagColumns.supports, Finset.mem_filter] at hC
+    exact hC.2
+  intro a ha b hb heq
+  by_contra hne
+  have haC : a ∈ C := (Finset.mem_filter.mp ha).1
+  have hbC : b ∈ C := (Finset.mem_filter.mp hb).1
+  have ha_card : a.val.card = i.val + 1 := by
+    have := congr_arg Fin.val (Finset.mem_filter.mp ha).2
+    simp only [FlagColumns.color] at this
+    have := a.property.1; omega
+  have hb_card : b.val.card = i.val + 1 := by
+    have := congr_arg Fin.val (Finset.mem_filter.mp hb).2
+    simp only [FlagColumns.color] at this
+    have := b.property.1; omega
+  rcases hsup a haC b hbC with hab | hba
+  · exact absurd heq (ne_of_lt (colWeight_lt (ha_card.trans hb_card.symm) hab hne))
+  · exact absurd heq.symm (ne_of_lt (colWeight_lt (hb_card.trans ha_card.symm) hba (Ne.symm hne)))
+
+private lemma fiber_before_iff_weight {r : ℕ} {C : Finset (FlagColumns.Column (r + 1))}
+    (hC : C ∈ FlagColumns.supports (r + 1)) (i : Fin r)
+    {a b : FlagColumns.Column (r + 1)}
+    (ha : a ∈ FlagChains.fiber FlagColumns.color C i)
+    (hb : b ∈ FlagChains.fiber FlagColumns.color C i) :
+    FlagColumns.Before a b ↔ colWeight a ≤ colWeight b := by
+  have hsup : ∀ x ∈ C, ∀ y ∈ C, FlagColumns.Before x y ∨ FlagColumns.Before y x := by
+    simp only [FlagColumns.supports, Finset.mem_filter] at hC
+    exact hC.2
+  have haC : a ∈ C := (Finset.mem_filter.mp ha).1
+  have hbC : b ∈ C := (Finset.mem_filter.mp hb).1
+  have hcard : a.val.card = b.val.card := by
+    have h1 := congr_arg Fin.val (Finset.mem_filter.mp ha).2
+    have h2 := congr_arg Fin.val (Finset.mem_filter.mp hb).2
+    simp only [FlagColumns.color] at h1 h2
+    have := a.property.1
+    have := b.property.1
+    omega
+  constructor
+  · intro hab
+    by_cases heq : a = b
+    · subst heq; exact le_rfl
+    · exact (colWeight_lt hcard hab heq).le
+  · intro hle
+    by_cases heq : a = b
+    · subst heq; exact before_refl a
+    · rcases hsup a haC b hbC with hab | hba
+      · exact hab
+      · exfalso
+        have := colWeight_lt hcard.symm hba (Ne.symm heq)
+        omega
+
+private noncomputable def beforeSum {r : ℕ} (C : Finset (FlagColumns.Column (r + 1))) (i : Fin r)
+    {M : ℕ} (f : FlagChains.Repeats (↥(FlagChains.fiber FlagColumns.color C i)) M)
+    (a : ↥(FlagChains.fiber FlagColumns.color C i)) : ℕ := by
+  classical
+  exact ∑ b : ↥(FlagChains.fiber FlagColumns.color C i),
+    if FlagColumns.Before b.1 a.1 ∧ b.1 ≠ a.1 then (f.1 b + 1) else 0
+
+private lemma exists_unique_in_fiber {r : ℕ} (C : Finset (FlagColumns.Column (r + 1)))
+    (hC : C ∈ FlagColumns.supports (r + 1)) (i : Fin r) {M : ℕ}
+    (f : FlagChains.Repeats (↥(FlagChains.fiber FlagColumns.color C i)) M)
+    (k : ℕ) (hk : k < M) :
+    ∃! a : ↥(FlagChains.fiber FlagColumns.color C i),
+      beforeSum C i f a ≤ k ∧ k < beforeSum C i f a + (f.1 a + 1) := by
+  classical
+  let F := FlagChains.fiber FlagColumns.color C i
+  let S := F.image colWeight
+  let w : ℕ → ℕ := fun n =>
+    if hn : ∃ b : ↥F, colWeight b.1 = n then f.1 (Classical.choose hn) + 1 else 0
+  have hw_at : ∀ a : ↥F, w (colWeight a.1) = f.1 a + 1 := by
+    intro a
+    have hex : ∃ b : ↥F, colWeight b.1 = colWeight a.1 := ⟨a, rfl⟩
+    simp only [w, dif_pos hex]
+    have hch := Classical.choose_spec hex
+    have heq : Classical.choose hex = a :=
+      Subtype.ext (fiber_weight_inj hC i (Classical.choose hex).2 a.2 hch)
+    rw [heq]
+  have hsum_w : ∑ s ∈ S, w s = M := by
+    rw [Finset.sum_image (fiber_weight_inj hC i), ← Finset.sum_coe_sort F (fun a => w (colWeight a))]
     calc
-      (∑ k : (i : Fin (r + 1)) → Fin (m i + 1), weylMu r (fun i => (eK k i).val))
-          = ∑ η : (i : Fin (r + 1)) → ↥(Finset.Ico (μ i.succ) (μ i.castSucc)),
-              weylMu r (fun i => (η i).val) :=
-        Fintype.sum_equiv eK _ _ (fun _ => rfl)
-      _ = weylMu (r + 1) μ := sum_weylMu_branch μ (fun i => by rw [hmu_step i]; omega)
-      _ = FlagWeyl.weyl m := (weyl_eq_weylMu m).symm
-
-theorem part1 (r : ℕ) (m : Fin r → ℕ) :
-    (Nat.card (Multichain (supports (r + 1)) color m) : ℚ) = FlagWeyl.weyl m := by
-  rw [Nat.card_congr (multichainEquivMonotoneColumns r m)]
-  exact card_monotoneColumns_eq_weyl r m
-
-/-! ### Section 5: Cleared formal power series identity (Part 2) -/
-
-/-- Geometric series `1 / (1 - X_i)` in `MvPowerSeries (Fin r) ℤ`. -/
-noncomputable def geomSeries {r : ℕ} (i : Fin r) : MvPowerSeries (Fin r) ℤ :=
-  fun d => if ∀ j : Fin r, j ≠ i → d j = 0 then 1 else 0
-
-lemma coeff_X_mul_eq {r : ℕ} (i : Fin r) (f : MvPowerSeries (Fin r) ℤ) (d : Fin r →₀ ℕ) :
-    MvPowerSeries.coeff d (MvPowerSeries.X i * f) =
-      if i ∈ d.support then MvPowerSeries.coeff (d - Finsupp.single i 1) f else 0 := by
-  rw [MvPowerSeries.coeff_mul]
-  by_cases hdi : i ∈ d.support
-  · simp only [hdi, ↓reduceIte]
-    have hpos : 1 ≤ d i := Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hdi)
-    let p0 : (Fin r →₀ ℕ) × (Fin r →₀ ℕ) := (Finsupp.single i 1, d - Finsupp.single i 1)
-    have hp0_mem : p0 ∈ Finset.HasAntidiagonal.antidiagonal d := by
-      rw [Finset.HasAntidiagonal.mem_antidiagonal]
-      ext j
-      by_cases hji : j = i
-      · subst hji; simp [p0]; omega
-      · simp [p0, Finsupp.single_eq_of_ne hji]
-    rw [Finset.sum_eq_single p0]
-    · simp [p0, MvPowerSeries.coeff_X]
-    · intro p hp hne
-      rw [MvPowerSeries.coeff_X]
-      split_ifs with h1
-      · exfalso; apply hne
-        have hadd := Finset.HasAntidiagonal.mem_antidiagonal.mp hp
-        have h2 : p.2 = d - Finsupp.single i 1 := by
-          ext j
-          have hj := congrArg (fun g => g j) hadd
-          simp only [Finsupp.add_apply, h1] at hj
-          simp only [Finsupp.tsub_apply]
-          omega
-        exact Prod.ext h1 h2
-      · simp
-    · intro hnot; exact absurd hp0_mem hnot
-  · simp only [hdi, ↓reduceIte]
-    have hd0 : d i = 0 := by simpa [Finsupp.mem_support_iff] using hdi
-    refine Finset.sum_eq_zero fun p hp => ?_
-    rw [MvPowerSeries.coeff_X]
-    split_ifs with h1
-    · exfalso
-      have hadd := Finset.HasAntidiagonal.mem_antidiagonal.mp hp
-      have hj := congrArg (fun g => g i) hadd
-      simp [h1, hd0] at hj
+      ∑ a : ↥F, w (colWeight a.1) = ∑ a : ↥F, (f.1 a + 1) := by
+        refine Finset.sum_congr rfl fun a _ => hw_at a
+      _ = M := f.2
+  have hk' : k < ∑ s ∈ S, w s := hsum_w ▸ hk
+  have hpart := interval_partition_sum w k hk'
+  have hbefore : ∀ a : ↥F,
+      ∑ u ∈ S.filter (fun u => u < colWeight a.1), w u = beforeSum C i f a := by
+    intro a
+    have hfilt : S.filter (fun u => u < colWeight a.1) =
+        (F.filter (fun b => FlagColumns.Before b a.1 ∧ b ≠ a.1)).image colWeight := by
+      ext u
+      simp only [S, Finset.mem_filter, Finset.mem_image]
+      constructor
+      · rintro ⟨⟨b, hb, rfl⟩, hlt⟩
+        refine ⟨b, ⟨hb, ?_, ?_⟩, rfl⟩
+        · exact (fiber_before_iff_weight hC i hb a.2).mpr hlt.le
+        · intro heq; subst heq; exact lt_irrefl _ hlt
+      · rintro ⟨b, ⟨hb, hbef, hne⟩, rfl⟩
+        refine ⟨⟨b, hb, rfl⟩, ?_⟩
+        have hle := (fiber_before_iff_weight hC i hb a.2).mp hbef
+        have hne_w : colWeight b ≠ colWeight a.1 := fun heq =>
+          hne (fiber_weight_inj hC i hb a.2 heq)
+        omega
+    rw [hfilt, Finset.sum_image]
+    · unfold beforeSum
+      rw [← Finset.sum_filter (p := fun b : ↥F => FlagColumns.Before b.1 a.1 ∧ b.1 ≠ a.1)]
+      refine Finset.sum_bij (fun b hb => ⟨b, (Finset.mem_filter.mp hb).1⟩)
+        (fun b hb => Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hb).2⟩)
+        (fun _ _ _ _ h => congr_arg Subtype.val h)
+        (fun b hb => ⟨b.1, Finset.mem_filter.mpr ⟨b.2, (Finset.mem_filter.mp hb).2⟩, Subtype.ext rfl⟩)
+        (fun b hb => hw_at ⟨b, (Finset.mem_filter.mp hb).1⟩)
+    · intro x hx y hy
+      exact fiber_weight_inj hC i (Finset.mem_filter.mp hx).1 (Finset.mem_filter.mp hy).1
+  have hleSum : ∀ a : ↥F,
+      ∑ u ∈ S.filter (fun u => u ≤ colWeight a.1), w u = beforeSum C i f a + (f.1 a + 1) := by
+    intro a
+    have hsplit : S.filter (fun u => u ≤ colWeight a.1) =
+        insert (colWeight a.1) (S.filter (fun u => u < colWeight a.1)) := by
+      ext u
+      simp only [Finset.mem_filter, Finset.mem_insert]
+      constructor
+      · rintro ⟨hu, hle⟩
+        rcases eq_or_lt_of_le hle with rfl | hlt
+        · left; rfl
+        · right; exact ⟨hu, hlt⟩
+      · rintro (rfl | ⟨hu, hlt⟩)
+        · exact ⟨Finset.mem_image_of_mem _ a.2, le_rfl⟩
+        · exact ⟨hu, hlt.le⟩
+    rw [hsplit, Finset.sum_insert]
+    · rw [hbefore a, hw_at a, add_comm]
     · simp
+  rcases hpart with ⟨s0, ⟨hs0S, hs0_lb, hs0_ub⟩, hs0_uniq⟩
+  rcases Finset.mem_image.mp hs0S with ⟨a0, ha0F, rfl⟩
+  let a0' : ↥F := ⟨a0, ha0F⟩
+  refine ⟨a0', ⟨?_, ?_⟩, ?_⟩
+  · rwa [← hbefore a0']
+  · rwa [← hleSum a0']
+  · intro a1 ⟨ha1_lb, ha1_ub⟩
+    have hs1 := hs0_uniq (colWeight a1.1) ⟨Finset.mem_image_of_mem _ a1.2,
+      by rwa [hbefore a1], by rwa [hleSum a1]⟩
+    exact Subtype.ext (fiber_weight_inj hC i a1.2 ha0F hs1)
 
-lemma one_sub_X_mul_geomSeries {r : ℕ} (i : Fin r) :
-    (1 - MvPowerSeries.X i) * geomSeries i = (1 : MvPowerSeries (Fin r) ℤ) := by
-  ext d
-  rw [sub_mul, one_mul, map_sub, coeff_X_mul_eq, MvPowerSeries.coeff_one]
-  change geomSeries i d - (if i ∈ d.support then geomSeries i (d - Finsupp.single i 1) else 0) =
-    if d = 0 then 1 else 0
-  by_cases hother : ∀ j : Fin r, j ≠ i → d j = 0
-  · have hdi_mem : i ∈ d.support ↔ d i ≠ 0 := Finsupp.mem_support_iff
-    by_cases hdi : d i = 0
-    · have hd0 : d = 0 := by
-        ext j; by_cases hji : j = i
-        · subst hji; exact hdi
-        · exact hother j hji
-      simp [geomSeries, hd0]
-    · have hd0 : d ≠ 0 := fun h => hdi (by rw [h]; rfl)
-      have hother' : ∀ j : Fin r, j ≠ i → (d - Finsupp.single i (1 : ℕ)) j = 0 := by
-        intro j hji
-        simp [Finsupp.tsub_apply, Finsupp.single_eq_of_ne hji, hother j hji]
-      unfold geomSeries
-      rw [if_pos hother, if_pos (hdi_mem.mpr hdi), if_pos hother', if_neg hd0]
-      ring
-  · have hd0 : d ≠ 0 := by
-      intro h; apply hother; intro j _; rw [h]; rfl
-    have hnot' : ¬ ∀ j : Fin r, j ≠ i → (d - Finsupp.single i (1 : ℕ)) j = 0 := by
-      intro h; apply hother; intro j hji
-      have := h j hji
-      simpa [Finsupp.tsub_apply, Finsupp.single_eq_of_ne hji] using this
-    unfold geomSeries
-    rw [if_neg hother, if_neg hd0]
-    split_ifs <;> ring
+private noncomputable def pickInFiber {r : ℕ} (C : Finset (FlagColumns.Column (r + 1)))
+    (hC : C ∈ FlagColumns.supports (r + 1)) (i : Fin r) {M : ℕ}
+    (f : FlagChains.Repeats (↥(FlagChains.fiber FlagColumns.color C i)) M)
+    (k : ℕ) (hk : k < M) : ↥(FlagChains.fiber FlagColumns.color C i) :=
+  Classical.choose (exists_unique_in_fiber C hC i f k hk).exists
 
-lemma coeff_X_mul_geomSeries {r : ℕ} (i : Fin r) (d : Fin r →₀ ℕ) :
-    MvPowerSeries.coeff d (MvPowerSeries.X i * geomSeries i) =
-      if (∀ j : Fin r, j ≠ i → d j = 0) ∧ 1 ≤ d i then 1 else 0 := by
-  rw [coeff_X_mul_eq]
-  by_cases hdi : i ∈ d.support
-  · have hge1 : 1 ≤ d i := Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hdi)
-    have hiff : (∀ j : Fin r, j ≠ i → (d - Finsupp.single i (1 : ℕ)) j = 0) ↔
-        (∀ j : Fin r, j ≠ i → d j = 0) := by
-      constructor <;> intro h j hji
-      · simpa [Finsupp.tsub_apply, Finsupp.single_eq_of_ne hji] using h j hji
-      · simp [Finsupp.tsub_apply, Finsupp.single_eq_of_ne hji, h j hji]
-    simp only [hdi, ↓reduceIte, hge1, and_true]
-    change geomSeries i (d - Finsupp.single i 1) = _
-    unfold geomSeries
-    split_ifs with h1 h2 h2
-    · rfl
-    · exact absurd (hiff.mp h1) h2
-    · exact absurd (hiff.mpr h2) h1
-    · rfl
-  · have hd0 : d i = 0 := by simpa [Finsupp.mem_support_iff] using hdi
-    simp [hdi, hd0]
+private lemma pickInFiber_spec {r : ℕ} (C : Finset (FlagColumns.Column (r + 1)))
+    (hC : C ∈ FlagColumns.supports (r + 1)) (i : Fin r) {M : ℕ}
+    (f : FlagChains.Repeats (↥(FlagChains.fiber FlagColumns.color C i)) M)
+    (k : ℕ) (hk : k < M) :
+    beforeSum C i f (pickInFiber C hC i f k hk) ≤ k ∧
+      k < beforeSum C i f (pickInFiber C hC i f k hk) + (f.1 (pickInFiber C hC i f k hk) + 1) :=
+  Classical.choose_spec (exists_unique_in_fiber C hC i f k hk).exists
 
-lemma finite_repeats (p m : ℕ) : Finite (Repeats (Fin p) m) := by
-  refine Finite.of_injective (fun f : Repeats (Fin p) m =>
-      (fun j : Fin p => (⟨f.val j, by
-        have hle : f.val j + 1 ≤ ∑ k : Fin p, (f.val k + 1) :=
-          Finset.single_le_sum (f := fun k => f.val k + 1) (fun _ _ => Nat.zero_le _) (Finset.mem_univ j)
-        rw [f.property] at hle; omega⟩ : Fin (m + 1)))) ?_
-  intro f g h
+private lemma pickInFiber_eq_iff {r : ℕ} (C : Finset (FlagColumns.Column (r + 1)))
+    (hC : C ∈ FlagColumns.supports (r + 1)) (i : Fin r) {M : ℕ}
+    (f : FlagChains.Repeats (↥(FlagChains.fiber FlagColumns.color C i)) M)
+    (k : ℕ) (hk : k < M) (a : ↥(FlagChains.fiber FlagColumns.color C i)) :
+    pickInFiber C hC i f k hk = a ↔
+      beforeSum C i f a ≤ k ∧ k < beforeSum C i f a + (f.1 a + 1) := by
+  constructor
+  · rintro rfl
+    exact pickInFiber_spec C hC i f k hk
+  · intro ha
+    exact (exists_unique_in_fiber C hC i f k hk).unique (pickInFiber_spec C hC i f k hk) ha
+
+private lemma pickInFiber_mono {r : ℕ} (C : Finset (FlagColumns.Column (r + 1)))
+    (hC : C ∈ FlagColumns.supports (r + 1)) (i : Fin r) {M : ℕ}
+    (f : FlagChains.Repeats (↥(FlagChains.fiber FlagColumns.color C i)) M)
+    {k₁ k₂ : ℕ} (hk₁ : k₁ < M) (hk₂ : k₂ < M) (hle : k₁ ≤ k₂) :
+    FlagColumns.Before (pickInFiber C hC i f k₁ hk₁).1 (pickInFiber C hC i f k₂ hk₂).1 := by
+  classical
+  set a₁ := pickInFiber C hC i f k₁ hk₁
+  set a₂ := pickInFiber C hC i f k₂ hk₂
+  have h1 := pickInFiber_spec C hC i f k₁ hk₁
+  have h2 := pickInFiber_spec C hC i f k₂ hk₂
+  have hsup : ∀ x ∈ C, ∀ y ∈ C, FlagColumns.Before x y ∨ FlagColumns.Before y x := by
+    simp only [FlagColumns.supports, Finset.mem_filter] at hC
+    exact hC.2
+  have ha1C : a₁.1 ∈ C := (Finset.mem_filter.mp a₁.2).1
+  have ha2C : a₂.1 ∈ C := (Finset.mem_filter.mp a₂.2).1
+  rcases hsup a₁.1 ha1C a₂.1 ha2C with hab | hba
+  · exact hab
+  · by_cases heq : a₁.1 = a₂.1
+    · rw [heq]; exact before_refl _
+    · exfalso
+      have hsub : beforeSum C i f a₂ + (f.1 a₂ + 1) ≤ beforeSum C i f a₁ := by
+        unfold beforeSum
+        have hmem : a₂ ∈ Finset.univ.filter (fun b : ↥(FlagChains.fiber FlagColumns.color C i) =>
+            FlagColumns.Before b.1 a₁.1 ∧ b.1 ≠ a₁.1) := by
+          simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+          exact ⟨hba, fun h => heq h.symm⟩
+        have hle_sum : ∑ b ∈ Finset.univ.filter (fun b : ↥(FlagChains.fiber FlagColumns.color C i) =>
+            FlagColumns.Before b.1 a₂.1 ∧ b.1 ≠ a₂.1), (f.1 b + 1) ≤
+            ∑ b ∈ (Finset.univ.filter (fun b : ↥(FlagChains.fiber FlagColumns.color C i) =>
+              FlagColumns.Before b.1 a₁.1 ∧ b.1 ≠ a₁.1)).erase a₂, (f.1 b + 1) := by
+          refine Finset.sum_le_sum_of_subset ?_
+          intro b hb
+          simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_erase] at hb ⊢
+          refine ⟨fun h => hb.2 (congr_arg Subtype.val h), before_trans hb.1 hba, fun h => ?_⟩
+          have hb_eq : b.1 = a₁.1 := h
+          have h2a : a₂.1 = a₁.1 := before_antisymm hba (hb_eq ▸ hb.1)
+          exact hb.2 (hb_eq.trans h2a.symm)
+        have hadd := Finset.add_sum_erase
+          (Finset.univ.filter (fun b : ↥(FlagChains.fiber FlagColumns.color C i) =>
+            FlagColumns.Before b.1 a₁.1 ∧ b.1 ≠ a₁.1))
+          (fun b => f.1 b + 1) hmem
+        simp only [← Finset.sum_filter]
+        omega
+      have h1a : beforeSum C i f a₁ ≤ k₁ := h1.1
+      have h2b : k₂ < beforeSum C i f a₂ + (f.1 a₂ + 1) := h2.2
+      omega
+
+private lemma beforeSum_lt_M {r : ℕ} (C : Finset (FlagColumns.Column (r + 1)))
+    (i : Fin r) {M : ℕ}
+    (f : FlagChains.Repeats (↥(FlagChains.fiber FlagColumns.color C i)) M)
+    (a : ↥(FlagChains.fiber FlagColumns.color C i)) :
+    beforeSum C i f a + (f.1 a + 1) ≤ M := by
+  classical
+  have hnot : a ∉ Finset.univ.filter (fun b : ↥(FlagChains.fiber FlagColumns.color C i) =>
+      FlagColumns.Before b.1 a.1 ∧ b.1 ≠ a.1) := by
+    simp
+  have hsub : insert a (Finset.univ.filter (fun b : ↥(FlagChains.fiber FlagColumns.color C i) =>
+      FlagColumns.Before b.1 a.1 ∧ b.1 ≠ a.1)) ⊆ Finset.univ := Finset.subset_univ _
+  have hsum := Finset.sum_le_sum_of_subset hsub (f := fun b => f.1 b + 1)
+  rw [Finset.sum_insert hnot, f.2] at hsum
+  unfold beforeSum
+  rw [← Finset.sum_filter]
+  omega
+
+private lemma finite_repeats (β : Type*) [Fintype β] (k : ℕ) :
+    Finite (FlagChains.Repeats β k) := by
+  refine Finite.of_injective (fun f : FlagChains.Repeats β k => fun j : β =>
+    (⟨f.1 j, by
+      have h := f.2
+      have hle : f.1 j + 1 ≤ ∑ x : β, (f.1 x + 1) :=
+        Finset.single_le_sum (f := fun x : β => f.1 x + 1)
+          (fun x _ => Nat.zero_le _) (Finset.mem_univ j)
+      omega⟩ : Fin (k + 1))) ?_
+  intro a b hab
   apply Subtype.ext
   funext j
-  exact congrArg Fin.val (congrFun h j)
+  have := congr_arg Fin.val (congr_fun hab j)
+  simpa using this
 
-lemma card_repeats_zero (m : ℕ) :
-    Nat.card (Repeats (Fin 0) m) = if m = 0 then 1 else 0 := by
-  split_ifs with hm
-  · subst hm
-    have : Unique (Repeats (Fin 0) 0) :=
-      { default := ⟨Fin.elim0, by simp⟩
-        uniq := fun x => by apply Subtype.ext; funext i; exact Fin.elim0 i }
-    exact Nat.card_unique
-  · have : IsEmpty (Repeats (Fin 0) m) := ⟨fun x => hm (by simpa using x.property.symm)⟩
-    exact Nat.card_eq_zero.mpr (Or.inl this)
+private noncomputable def toWeakCol {r : ℕ} {m : Fin r → ℕ}
+    (C : Finset (FlagColumns.Column (r + 1))) (hC : C ∈ FlagColumns.supports (r + 1))
+    (f : (i : Fin r) → FlagChains.Repeats (↥(FlagChains.fiber FlagColumns.color C i)) (m i))
+    (t : Fin (shape m 0)) : FlagColumns.Column (r + 1) :=
+  (pickInFiber C hC (intervalOf m t) (f (intervalOf m t)) (t.val - shape m (intervalOf m t).succ)
+    (by
+      have hi := intervalOf_spec m t
+      have hc := shape_castSucc m (intervalOf m t)
+      have h1 := hi.1
+      have h2 := hi.2
+      omega)).1
 
-lemma card_repeats_succ (p m : ℕ) :
-    Nat.card (Repeats (Fin (p + 1)) m) =
-      ∑ a ∈ Finset.range m, Nat.card (Repeats (Fin p) a) := by
-  let e : Repeats (Fin (p + 1)) m ≃ (a : Fin m) × Repeats (Fin p) a.val :=
-    { toFun := fun f =>
-        let a : ℕ := ∑ j : Fin p, (f.val j.castSucc + 1)
-        have ha : a < m := by
-          have h := f.property
-          rw [Fin.sum_univ_castSucc] at h
+private lemma toWeakCol_eq {r : ℕ} {m : Fin r → ℕ}
+    (C : Finset (FlagColumns.Column (r + 1))) (hC : C ∈ FlagColumns.supports (r + 1))
+    (f : (i : Fin r) → FlagChains.Repeats (↥(FlagChains.fiber FlagColumns.color C i)) (m i))
+    (i : Fin r) (t : Fin (shape m 0))
+    (hi1 : shape m i.succ ≤ t.val) (hi2 : t.val < shape m i.castSucc) :
+    toWeakCol C hC f t = (pickInFiber C hC i (f i) (t.val - shape m i.succ)
+      (by have := shape_castSucc m i; omega)).1 := by
+  unfold toWeakCol
+  have hij : intervalOf m t = i := intervalOf_unique m t hi1 hi2
+  subst hij
+  rfl
+
+private lemma toWeakCol_mem {r : ℕ} {m : Fin r → ℕ}
+    (C : Finset (FlagColumns.Column (r + 1))) (hC : C ∈ FlagColumns.supports (r + 1))
+    (f : (i : Fin r) → FlagChains.Repeats (↥(FlagChains.fiber FlagColumns.color C i)) (m i))
+    (t : Fin (shape m 0)) : toWeakCol C hC f t ∈ C := by
+  unfold toWeakCol
+  exact (Finset.mem_filter.mp (pickInFiber C hC _ _ _ _).2).1
+
+private lemma multichain_ext {r : ℕ} {m : Fin r → ℕ}
+    {x y : FlagChains.Multichain (FlagColumns.supports (r + 1)) FlagColumns.color m}
+    (hC : x.1.1 = y.1.1)
+    (hf : ∀ (i : Fin r) (a : FlagColumns.Column (r + 1))
+      (hax : a ∈ FlagChains.fiber FlagColumns.color x.1.1 i)
+      (hay : a ∈ FlagChains.fiber FlagColumns.color y.1.1 i),
+      (x.2 i).1 ⟨a, hax⟩ = (y.2 i).1 ⟨a, hay⟩) : x = y := by
+  rcases x with ⟨⟨Cx, hCx⟩, fx⟩
+  rcases y with ⟨⟨Cy, hCy⟩, fy⟩
+  dsimp at hC hf
+  subst hC
+  congr 1
+  funext i
+  exact Subtype.ext (funext fun ⟨a, ha⟩ => hf i a ha ha)
+
+private lemma weakChain_ext {r : ℕ} {m : Fin r → ℕ} {x y : WeakChain r m}
+    (h : x.col = y.col) : x = y := by
+  cases x; cases y; simp only at h; subst h; rfl
+
+private noncomputable def toWeakChain {r : ℕ} {m : Fin r → ℕ}
+    (mc : FlagChains.Multichain (FlagColumns.supports (r + 1)) FlagColumns.color m) :
+    WeakChain r m :=
+  { col := toWeakCol mc.1.1 mc.1.2 mc.2
+    mono := by
+      intro t₁ t₂ hle
+      let i₁ := intervalOf m t₁
+      let i₂ := intervalOf m t₂
+      have hi1_lb : shape m i₁.succ ≤ t₁.val := (intervalOf_spec m t₁).1
+      have hi1_ub : t₁.val < shape m i₁.castSucc := (intervalOf_spec m t₁).2
+      have hi2_lb : shape m i₂.succ ≤ t₂.val := (intervalOf_spec m t₂).1
+      have hi2_ub : t₂.val < shape m i₂.castSucc := (intervalOf_spec m t₂).2
+      have hlt_i : i₂ ≤ i₁ := by
+        by_contra hgt
+        have h1 : i₁ < i₂ := not_le.mp hgt
+        have hle' : i₁.succ ≤ i₂.castSucc :=
+          Fin.le_iff_val_le_val.mpr (by have : i₁.val < i₂.val := h1; show i₁.val + 1 ≤ i₂.val; omega)
+        have hsh := shape_mono_val m hle'
+        have ht12 : t₁.val ≤ t₂.val := hle
+        omega
+      rcases eq_or_lt_of_le hlt_i with heq | hlt
+      · have hk1 : t₁.val - shape m i₁.succ < m i₁ := by
+          have := shape_castSucc m i₁; omega
+        have hk2 : t₂.val - shape m i₁.succ < m i₁ := by
+          have := shape_castSucc m i₁
+          have h2a : shape m i₁.succ ≤ t₂.val := heq ▸ hi2_lb
+          have h2b : t₂.val < shape m i₁.castSucc := heq ▸ hi2_ub
           omega
-        ⟨⟨a, ha⟩, ⟨fun j => f.val j.castSucc, rfl⟩⟩
-      invFun := fun ⟨a, g⟩ =>
-        ⟨Fin.snoc (α := fun _ => ℕ) g.val (m - a.val - 1), by
-          rw [Fin.sum_univ_castSucc]
-          simp only [Fin.snoc_castSucc, Fin.snoc_last, g.property]
-          have := a.isLt
-          omega⟩
-      left_inv := fun f => by
-        apply Subtype.ext
-        funext k
-        refine Fin.lastCases ?_ ?_ k
-        · simp only [Fin.snoc_last]
-          have h := f.property
-          rw [Fin.sum_univ_castSucc] at h
+        rw [toWeakCol_eq mc.1.1 mc.1.2 mc.2 i₁ t₁ hi1_lb hi1_ub,
+            toWeakCol_eq mc.1.1 mc.1.2 mc.2 i₁ t₂ (heq ▸ hi2_lb) (heq ▸ hi2_ub)]
+        exact pickInFiber_mono mc.1.1 mc.1.2 i₁ (mc.2 i₁) hk1 hk2 (by
+          have : t₁.val ≤ t₂.val := hle; omega)
+      · have h1 := toWeakCol_mem mc.1.1 mc.1.2 mc.2 t₁
+        have h2 := toWeakCol_mem mc.1.1 mc.1.2 mc.2 t₂
+        have hc1 : FlagColumns.color (toWeakCol mc.1.1 mc.1.2 mc.2 t₁) = i₁ := by
+          rw [toWeakCol_eq mc.1.1 mc.1.2 mc.2 i₁ t₁ hi1_lb hi1_ub]
+          exact (Finset.mem_filter.mp (pickInFiber mc.1.1 mc.1.2 i₁ (mc.2 i₁) _ _).2).2
+        have hc2 : FlagColumns.color (toWeakCol mc.1.1 mc.1.2 mc.2 t₂) = i₂ := by
+          rw [toWeakCol_eq mc.1.1 mc.1.2 mc.2 i₂ t₂ hi2_lb hi2_ub]
+          exact (Finset.mem_filter.mp (pickInFiber mc.1.1 mc.1.2 i₂ (mc.2 i₂) _ _).2).2
+        have hsup : ∀ a ∈ mc.1.1, ∀ b ∈ mc.1.1,
+            FlagColumns.Before a b ∨ FlagColumns.Before b a := by
+          have hC := mc.1.2
+          simp only [FlagColumns.supports, Finset.mem_filter] at hC
+          exact hC.2
+        rcases hsup _ h1 _ h2 with hab | hba
+        · exact hab
+        · exfalso
+          have hcard := hba.1
+          have h1v := congr_arg Fin.val hc1
+          have h2v := congr_arg Fin.val hc2
+          simp only [FlagColumns.color] at h1v h2v
+          have p1 := (toWeakCol mc.1.1 mc.1.2 mc.2 t₁).property.1
+          have p2 := (toWeakCol mc.1.1 mc.1.2 mc.2 t₂).property.1
+          have hi_lt : i₂.val < i₁.val := hlt
           omega
-        · intro j; simp [Fin.snoc_castSucc]
-      right_inv := fun ⟨a, g⟩ => by
-        have ha_eq : (∑ j : Fin p, (Fin.snoc (α := fun _ => ℕ) g.val (m - a.val - 1) j.castSucc + 1)) = a.val := by
-          simp [Fin.snoc_castSucc, g.property]
-        have hheq : ∀ (a₁ a₂ : Fin m) (h : a₁ = a₂) (x : Repeats (Fin p) a₁.val) (y : Repeats (Fin p) a₂.val),
-            x.val = y.val → HEq x y := by
-          rintro a₁ _ rfl x y hxy; exact heq_of_eq (Subtype.ext hxy)
-        refine Sigma.ext (Fin.ext ha_eq) (hheq _ a (Fin.ext ha_eq) _ g ?_)
-        funext j; simp [Fin.snoc_castSucc] }
-  have : ∀ a : Fin m, Finite (Repeats (Fin p) a.val) := fun a => finite_repeats p a.val
-  rw [Nat.card_congr e, Nat.card_sigma]
-  exact Fin.sum_univ_eq_sum_range (fun a => Nat.card (Repeats (Fin p) a)) m
+    color_eq := by
+      intro i t hi1 hi2
+      rw [toWeakCol_eq mc.1.1 mc.1.2 mc.2 i t hi1 hi2]
+      exact (Finset.mem_filter.mp (pickInFiber mc.1.1 mc.1.2 i (mc.2 i) _ _).2).2 }
 
-lemma coeff_repeatSeries_pow {r : ℕ} (i : Fin r) (p : ℕ) (d : Fin r →₀ ℕ) :
-    MvPowerSeries.coeff d ((MvPowerSeries.X i * geomSeries i) ^ p) =
-      if ∀ j : Fin r, j ≠ i → d j = 0 then (Nat.card (Repeats (Fin p) (d i)) : ℤ) else 0 := by
-  induction p generalizing d with
-  | zero =>
-    rw [pow_zero, MvPowerSeries.coeff_one, card_repeats_zero]
-    split_ifs with h1 h2 h3 h2 h3
-    · simp
-    · exfalso; apply h3; rw [h1]; rfl
-    · exfalso; apply h2; intro j _; rw [h1]; rfl
-    · exfalso; apply h1; ext j; by_cases hji : j = i
-      · subst hji; exact h3
-      · exact h2 j hji
-    · rfl
-    · rfl
-  | succ p ih =>
-    rw [pow_succ, MvPowerSeries.coeff_mul]
-    simp_rw [ih, coeff_X_mul_geomSeries]
-    by_cases hother : ∀ j : Fin r, j ≠ i → d j = 0
-    · rw [if_pos hother, card_repeats_succ, Nat.cast_sum]
-      let P : (Fin r →₀ ℕ) × (Fin r →₀ ℕ) → Prop := fun x =>
-        (∀ j : Fin r, j ≠ i → x.1 j = 0) ∧ (∀ j : Fin r, j ≠ i → x.2 j = 0) ∧ 1 ≤ x.2 i
-      have hfilt :
-          (∑ x ∈ Finset.HasAntidiagonal.antidiagonal d,
-            (if ∀ j : Fin r, j ≠ i → x.1 j = 0 then (Nat.card (Repeats (Fin p) (x.1 i)) : ℤ) else 0) *
-            (if (∀ j : Fin r, j ≠ i → x.2 j = 0) ∧ 1 ≤ x.2 i then 1 else 0)) =
-          ∑ x ∈ (Finset.HasAntidiagonal.antidiagonal d).filter P,
-            (Nat.card (Repeats (Fin p) (x.1 i)) : ℤ) := by
-        rw [Finset.sum_filter]
-        refine Finset.sum_congr rfl fun x _ => ?_
-        by_cases h1 : ∀ j : Fin r, j ≠ i → x.1 j = 0
-        · by_cases h2 : (∀ j : Fin r, j ≠ i → x.2 j = 0) ∧ 1 ≤ x.2 i
-          · rw [if_pos h1, if_pos h2, if_pos ⟨h1, h2⟩, mul_one]
-          · rw [if_pos h1, if_neg h2, if_neg (fun h => h2 h.2), mul_zero]
-        · rw [if_neg h1, zero_mul, if_neg (fun h => h1 h.1)]
-      rw [hfilt]
-      refine Finset.sum_bij (fun x _ => x.1 i) ?_ ?_ ?_ ?_
-      · intro x hx
-        simp only [Finset.mem_filter, Finset.HasAntidiagonal.mem_antidiagonal, P] at hx
-        have hsum : x.1 i + x.2 i = d i := by simpa using congrArg (fun f => f i) hx.1
-        exact Finset.mem_range.mpr (by omega)
-      · intro x₁ hx₁ x₂ hx₂ heq
-        simp only [Finset.mem_filter, Finset.HasAntidiagonal.mem_antidiagonal, P] at hx₁ hx₂
-        have h1 : x₁.1 = x₂.1 := by
-          ext j; by_cases hji : j = i
-          · rcases hji with rfl; exact heq
-          · rw [hx₁.2.1 j hji, hx₂.2.1 j hji]
-        have h2 : x₁.2 = x₂.2 := by
-          ext j; by_cases hji : j = i
-          · rcases hji with rfl
-            have s1 : x₁.1 j + x₁.2 j = d j := by simpa using congrArg (fun f => f j) hx₁.1
-            have s2 : x₂.1 j + x₂.2 j = d j := by simpa using congrArg (fun f => f j) hx₂.1
+private noncomputable def ofWeakChain {r : ℕ} {m : Fin r → ℕ} (wc : WeakChain r m) :
+    FlagChains.Multichain (FlagColumns.supports (r + 1)) FlagColumns.color m := by
+  classical
+  let C : Finset (FlagColumns.Column (r + 1)) := Finset.univ.image wc.col
+  have hC : C ∈ FlagColumns.supports (r + 1) := by
+    simp only [FlagColumns.supports, Finset.mem_filter, Finset.mem_powerset,
+      Finset.subset_univ, true_and]
+    intro a ha b hb
+    rcases Finset.mem_image.mp ha with ⟨t₁, _, rfl⟩
+    rcases Finset.mem_image.mp hb with ⟨t₂, _, rfl⟩
+    rcases le_total t₁ t₂ with h12 | h21
+    · left; exact wc.mono t₁ t₂ h12
+    · right; exact wc.mono t₂ t₁ h21
+  let f : (i : Fin r) → FlagChains.Repeats (↥(FlagChains.fiber FlagColumns.color C i)) (m i) :=
+    fun i =>
+      ⟨fun a => (Finset.univ.filter (fun t : Fin (shape m 0) => wc.col t = a.1)).card - 1, by
+        have hnon : ∀ a : ↥(FlagChains.fiber FlagColumns.color C i),
+            0 < (Finset.univ.filter (fun t : Fin (shape m 0) => wc.col t = a.1)).card := by
+          intro a
+          have haC := (Finset.mem_filter.mp a.2).1
+          rcases Finset.mem_image.mp haC with ⟨t, _, ht⟩
+          exact Finset.card_pos.mpr ⟨t, Finset.mem_filter.mpr ⟨Finset.mem_univ t, ht⟩⟩
+        have hsum1 : ∑ a : ↥(FlagChains.fiber FlagColumns.color C i),
+            ((Finset.univ.filter (fun t : Fin (shape m 0) => wc.col t = a.1)).card - 1 + 1) =
+            ∑ a : ↥(FlagChains.fiber FlagColumns.color C i),
+              (Finset.univ.filter (fun t : Fin (shape m 0) => wc.col t = a.1)).card := by
+          refine Finset.sum_congr rfl fun a _ => ?_
+          have := hnon a
+          omega
+        have hcoe := Finset.sum_coe_sort (FlagChains.fiber FlagColumns.color C i)
+          (fun a => (Finset.univ.filter (fun t : Fin (shape m 0) => wc.col t = a)).card)
+        rw [hsum1, hcoe]
+        have hcard_eq : (∑ a ∈ FlagChains.fiber FlagColumns.color C i,
+            (Finset.univ.filter (fun t : Fin (shape m 0) => wc.col t = a)).card) =
+            (Finset.univ.filter (fun t : Fin (shape m 0) =>
+              FlagColumns.color (wc.col t) = i)).card := by
+          rw [← Finset.card_biUnion]
+          · congr 1
+            ext t
+            simp only [Finset.mem_biUnion, Finset.mem_filter, Finset.mem_univ, true_and,
+              FlagChains.fiber, C, Finset.mem_image]
+            constructor
+            · rintro ⟨a, ⟨⟨u, _, rfl⟩, hcol⟩, hta⟩
+              rw [hta]; exact hcol
+            · intro hcol
+              exact ⟨wc.col t, ⟨⟨t, rfl⟩, hcol⟩, rfl⟩
+          · intro a _ b _ hab
+            dsimp [Function.onFun]
+            rw [Finset.disjoint_left]
+            intro t hta htb
+            simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hta htb
+            exact hab (hta.symm.trans htb)
+        rw [hcard_eq]
+        have hfilt_eq : Finset.univ.filter (fun t : Fin (shape m 0) =>
+            FlagColumns.color (wc.col t) = i) =
+            Finset.univ.filter (fun t : Fin (shape m 0) =>
+              shape m i.succ ≤ t.val ∧ t.val < shape m i.castSucc) := by
+          ext t
+          simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+          constructor
+          · intro hcol
+            have hj := intervalOf_spec m t
+            have hcolj := wc.color_eq (intervalOf m t) t hj.1 hj.2
+            have : intervalOf m t = i := hcolj.symm.trans hcol
+            rwa [← this]
+          · intro ⟨h1, h2⟩
+            exact wc.color_eq i t h1 h2
+        rw [hfilt_eq]
+        have himg : (Finset.univ.filter (fun t : Fin (shape m 0) =>
+            shape m i.succ ≤ t.val ∧ t.val < shape m i.castSucc)).image Fin.val =
+            Finset.Ico (shape m i.succ) (shape m i.castSucc) := by
+          ext k
+          simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and,
+            Finset.mem_Ico]
+          constructor
+          · rintro ⟨t, ht, rfl⟩; exact ht
+          · rintro ⟨h1, h2⟩
+            have hk0 : k < shape m 0 := lt_of_lt_of_le h2 (shape_mono_val m (Fin.zero_le _))
+            exact ⟨⟨k, hk0⟩, ⟨h1, h2⟩, rfl⟩
+        rw [← Finset.card_image_of_injective _ Fin.val_injective, himg, Nat.card_Ico]
+        have := shape_castSucc m i
+        omega⟩
+  exact ⟨⟨C, hC⟩, f⟩
+
+private lemma ofWeakChain_toWeakChain (r : ℕ) (m : Fin r → ℕ)
+    (mc : FlagChains.Multichain (FlagColumns.supports (r + 1)) FlagColumns.color m) :
+    ofWeakChain (toWeakChain mc) = mc := by
+  classical
+  rcases mc with ⟨⟨C, hC⟩, f⟩
+  have hCeq : Finset.univ.image (toWeakCol C hC f) = C := by
+    ext a
+    simp only [Finset.mem_image, Finset.mem_univ, true_and]
+    constructor
+    · rintro ⟨t, rfl⟩
+      exact toWeakCol_mem C hC f t
+    · intro haC
+      let i := FlagColumns.color a
+      let a' : ↥(FlagChains.fiber FlagColumns.color C i) :=
+        ⟨a, Finset.mem_filter.mpr ⟨haC, rfl⟩⟩
+      let k := beforeSum C i (f i) a'
+      have hk_lt : k < m i := by
+        have := beforeSum_lt_M C i (f i) a'
+        omega
+      have ht_lt : shape m i.succ + k < shape m 0 := by
+        have h1 := shape_castSucc m i
+        have h2 := shape_mono_val m (Fin.zero_le i.castSucc)
+        omega
+      let t : Fin (shape m 0) := ⟨shape m i.succ + k, ht_lt⟩
+      refine ⟨t, ?_⟩
+      have hi1 : shape m i.succ ≤ t.val := by show shape m i.succ ≤ shape m i.succ + k; omega
+      have hi2 : t.val < shape m i.castSucc := by
+        have := shape_castSucc m i
+        show shape m i.succ + k < shape m i.castSucc
+        omega
+      rw [toWeakCol_eq C hC f i t hi1 hi2]
+      have hpick : pickInFiber C hC i (f i) (t.val - shape m i.succ)
+          (by have := shape_castSucc m i; omega) = a' := by
+        rw [pickInFiber_eq_iff]
+        have hsub : t.val - shape m i.succ = k := by
+          show shape m i.succ + k - shape m i.succ = k
+          omega
+        rw [hsub]
+        exact ⟨le_rfl, by omega⟩
+      exact congr_arg Subtype.val hpick
+  refine multichain_ext hCeq ?_
+  intro i a hax hay
+  dsimp [ofWeakChain, toWeakChain]
+  let a' : ↥(FlagChains.fiber FlagColumns.color C i) := ⟨a, hay⟩
+  let imgMap : Fin ((f i).1 a' + 1) → Fin (shape m 0) := fun k =>
+    ⟨shape m i.succ + beforeSum C i (f i) a' + k.val, by
+      have h1 := beforeSum_lt_M C i (f i) a'
+      have h2 := shape_castSucc m i
+      have h3 := shape_mono_val m (Fin.zero_le i.castSucc)
+      omega⟩
+  have himg : Finset.univ.filter (fun t : Fin (shape m 0) => toWeakCol C hC f t = a) =
+      Finset.univ.image imgMap := by
+    ext t
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
+    constructor
+    · intro ht
+      have hcol : FlagColumns.color (toWeakCol C hC f t) = i := by
+        rw [ht]; exact (Finset.mem_filter.mp hay).2
+      let j := intervalOf m t
+      have hj1 : shape m j.succ ≤ t.val := (intervalOf_spec m t).1
+      have hj2 : t.val < shape m j.castSucc := (intervalOf_spec m t).2
+      have hcolj : FlagColumns.color (toWeakCol C hC f t) = j := by
+        rw [toWeakCol_eq C hC f j t hj1 hj2]
+        exact (Finset.mem_filter.mp (pickInFiber C hC j (f j) _ _).2).2
+      have hij : j = i := hcolj.symm.trans hcol
+      have hj1' : shape m i.succ ≤ t.val := hij ▸ hj1
+      have hj2' : t.val < shape m i.castSucc := hij ▸ hj2
+      rw [toWeakCol_eq C hC f i t hj1' hj2'] at ht
+      have hpeq : pickInFiber C hC i (f i) (t.val - shape m i.succ)
+          (by have := shape_castSucc m i; omega) = a' := Subtype.ext ht
+      rw [pickInFiber_eq_iff] at hpeq
+      have h1 := hpeq.1
+      have h2 := hpeq.2
+      let k : Fin ((f i).1 a' + 1) := ⟨t.val - shape m i.succ - beforeSum C i (f i) a', by omega⟩
+      refine ⟨k, Fin.ext ?_⟩
+      show shape m i.succ + beforeSum C i (f i) a' + (t.val - shape m i.succ - beforeSum C i (f i) a') = t.val
+      omega
+    · rintro ⟨k, rfl⟩
+      have hi1 : shape m i.succ ≤ (imgMap k).val := by
+        show shape m i.succ ≤ shape m i.succ + beforeSum C i (f i) a' + k.val; omega
+      have hi2 : (imgMap k).val < shape m i.castSucc := by
+        have h1 := beforeSum_lt_M C i (f i) a'
+        have h2 := shape_castSucc m i
+        show shape m i.succ + beforeSum C i (f i) a' + k.val < shape m i.castSucc
+        omega
+      rw [toWeakCol_eq C hC f i (imgMap k) hi1 hi2]
+      have hpeq : pickInFiber C hC i (f i) ((imgMap k).val - shape m i.succ)
+          (by have := shape_castSucc m i; omega) = a' := by
+        rw [pickInFiber_eq_iff]
+        have hsub : (imgMap k).val - shape m i.succ = beforeSum C i (f i) a' + k.val := by
+          show shape m i.succ + beforeSum C i (f i) a' + k.val - shape m i.succ =
+            beforeSum C i (f i) a' + k.val
+          omega
+        rw [hsub]
+        exact ⟨Nat.le_add_right _ _, by omega⟩
+      exact congr_arg Subtype.val hpeq
+  have himg_card : (Finset.univ.filter (fun t : Fin (shape m 0) => toWeakCol C hC f t = a)).card =
+      (f i).1 a' + 1 := by
+    rw [himg, Finset.card_image_of_injective]
+    · simp only [Finset.card_univ, Fintype.card_fin]
+    · intro k₁ k₂ hk
+      exact Fin.ext (by
+        have := congr_arg Fin.val hk
+        change shape m i.succ + beforeSum C i (f i) a' + k₁.val =
+          shape m i.succ + beforeSum C i (f i) a' + k₂.val at this
+        omega)
+  have hsub : (Finset.univ.filter (fun t : Fin (shape m 0) => toWeakCol C hC f t = a)).card - 1 =
+      (f i).1 a' := by omega
+  convert hsub
+  rfl
+
+private lemma toWeakChain_ofWeakChain (r : ℕ) (m : Fin r → ℕ) (wc : WeakChain r m) :
+    toWeakChain (ofWeakChain wc) = wc := by
+  classical
+  rcases wc with ⟨col, hmono, hcol_eq⟩
+  apply weakChain_ext
+  funext t
+  dsimp [toWeakChain]
+  let i := intervalOf m t
+  have hi1 : shape m i.succ ≤ t.val := (intervalOf_spec m t).1
+  have hi2 : t.val < shape m i.castSucc := (intervalOf_spec m t).2
+  have hi_le : t.val - shape m i.succ < m i := by
+    have := shape_castSucc m i
+    omega
+  let C := (ofWeakChain ⟨col, hmono, hcol_eq⟩).1.1
+  have hC : C ∈ FlagColumns.supports (r + 1) := (ofWeakChain ⟨col, hmono, hcol_eq⟩).1.2
+  let f := (ofWeakChain ⟨col, hmono, hcol_eq⟩).2
+  change toWeakCol C hC f t = col t
+  rw [toWeakCol_eq C hC f i t hi1 hi2]
+  have hC_eq : C = Finset.univ.image col := rfl
+  have ha_mem : col t ∈ FlagChains.fiber FlagColumns.color C i := by
+    rw [hC_eq]
+    exact Finset.mem_filter.mpr ⟨Finset.mem_image_of_mem _ (Finset.mem_univ t), hcol_eq i t hi1 hi2⟩
+  let a : ↥(FlagChains.fiber FlagColumns.color C i) := ⟨col t, ha_mem⟩
+  suffices hsuff : pickInFiber C hC i (f i) (t.val - shape m i.succ) hi_le = a by
+    exact congr_arg Subtype.val hsuff
+  rw [pickInFiber_eq_iff]
+  let U : Finset (Fin (shape m 0)) := Finset.univ.filter (fun u =>
+    shape m i.succ ≤ u.val ∧ u.val < shape m i.castSucc)
+  have hU_col : ∀ u, u ∈ U ↔ FlagColumns.color (col u) = i := by
+    intro u
+    simp only [U, Finset.mem_filter, Finset.mem_univ, true_and]
+    constructor
+    · intro hu
+      exact hcol_eq i u hu.1 hu.2
+    · intro hc
+      have hj := intervalOf_spec m u
+      have hij : intervalOf m u = i := (hcol_eq (intervalOf m u) u hj.1 hj.2).symm.trans hc
+      rwa [← hij]
+  let Ult : Finset (Fin (shape m 0)) := U.filter (fun u =>
+    FlagColumns.Before (col u) a.1 ∧ col u ≠ a.1)
+  let Ueq : Finset (Fin (shape m 0)) := U.filter (fun u => col u = a.1)
+  have hUlt_card : Ult.card = beforeSum C i (f i) a := by
+    have hbi : Ult = (FlagChains.fiber FlagColumns.color C i |>.filter
+        (fun b => FlagColumns.Before b a.1 ∧ b ≠ a.1)).biUnion
+        (fun b => Finset.univ.filter (fun u : Fin (shape m 0) => col u = b)) := by
+      ext u
+      simp only [Ult, Finset.mem_filter, Finset.mem_biUnion, Finset.mem_univ, true_and,
+        FlagChains.fiber, hC_eq, Finset.mem_image]
+      constructor
+      · rintro ⟨huU, hbef, hne⟩
+        exact ⟨col u, ⟨⟨⟨u, rfl⟩, (hU_col u).mp huU⟩, hbef, hne⟩, rfl⟩
+      · rintro ⟨b, ⟨⟨_, hcolb⟩, hbef, hne⟩, rfl⟩
+        exact ⟨(hU_col u).mpr hcolb, hbef, hne⟩
+    rw [hbi, Finset.card_biUnion]
+    · unfold beforeSum
+      rw [← Finset.sum_filter]
+      refine Finset.sum_bij (fun b hb => ⟨b, (Finset.mem_filter.mp hb).1⟩)
+        (fun b hb => Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hb).2⟩)
+        (fun _ _ _ _ h => congr_arg Subtype.val h)
+        (fun b hb => ⟨b.1, Finset.mem_filter.mpr ⟨b.2, (Finset.mem_filter.mp hb).2⟩, Subtype.ext rfl⟩)
+        (fun b hb => ?_)
+      have hpos : 0 < (Finset.univ.filter (fun u : Fin (shape m 0) => col u = b)).card := by
+        have hbC := (Finset.mem_filter.mp (Finset.mem_filter.mp hb).1).1
+        rw [hC_eq] at hbC
+        rcases Finset.mem_image.mp hbC with ⟨u, _, hu⟩
+        exact Finset.card_pos.mpr ⟨u, Finset.mem_filter.mpr ⟨Finset.mem_univ u, hu⟩⟩
+      dsimp [f, ofWeakChain]
+      omega
+    · intro x _ y _ hxy
+      dsimp [Function.onFun]
+      rw [Finset.disjoint_left]
+      intro u hux huy
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hux huy
+      exact hxy (hux.symm.trans huy)
+  have hUeq_card : Ueq.card = (f i).1 a + 1 := by
+    have hUeq_eq : Ueq = Finset.univ.filter (fun u : Fin (shape m 0) => col u = a.1) := by
+      ext u
+      simp only [Ueq, Finset.mem_filter, Finset.mem_univ, true_and, and_iff_right_iff_imp]
+      intro hu
+      rw [hU_col, hu]
+      exact (Finset.mem_filter.mp a.2).2
+    rw [hUeq_eq]
+    have hpos : 0 < (Finset.univ.filter (fun u : Fin (shape m 0) => col u = a.1)).card :=
+      Finset.card_pos.mpr ⟨t, Finset.mem_filter.mpr ⟨Finset.mem_univ t, rfl⟩⟩
+    dsimp [f, ofWeakChain]
+    omega
+  have hUlt_sub : Ult ⊆ U.filter (fun u => u.val < t.val) := by
+    intro u hu
+    simp only [Ult, Finset.mem_filter] at hu ⊢
+    refine ⟨hu.1, ?_⟩
+    by_contra hge
+    have htu : t ≤ u := Fin.le_iff_val_le_val.mpr (not_lt.mp hge)
+    have hba : FlagColumns.Before a.1 (col u) := hmono t u htu
+    exact hu.2.2 (before_antisymm hu.2.1 hba)
+  have hUle_sub : U.filter (fun u => u.val ≤ t.val) ⊆ Ult ∪ Ueq := by
+    intro u hu
+    simp only [Finset.mem_filter, Finset.mem_union, Ult, Ueq] at hu ⊢
+    have hle_ut : u ≤ t := Fin.le_iff_val_le_val.mpr hu.2
+    have hbef : FlagColumns.Before (col u) a.1 := hmono u t hle_ut
+    by_cases heq : col u = a.1
+    · right; exact ⟨hu.1, heq⟩
+    · left; exact ⟨hu.1, hbef, heq⟩
+  have hcard_lt : (U.filter (fun u => u.val < t.val)).card = t.val - shape m i.succ := by
+    have himg : (U.filter (fun u => u.val < t.val)).image Fin.val =
+        Finset.Ico (shape m i.succ) t.val := by
+      ext k
+      simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and,
+        U, Finset.mem_Ico]
+      constructor
+      · rintro ⟨u, ⟨⟨h1, _⟩, h3⟩, rfl⟩; exact ⟨h1, h3⟩
+      · rintro ⟨h1, h2⟩
+        have hk0 : k < shape m 0 := lt_trans h2 t.isLt
+        exact ⟨⟨k, hk0⟩, ⟨⟨h1, lt_trans h2 hi2⟩, h2⟩, rfl⟩
+    rw [← Finset.card_image_of_injective _ Fin.val_injective, himg, Nat.card_Ico]
+  have hcard_le : (U.filter (fun u => u.val ≤ t.val)).card = t.val - shape m i.succ + 1 := by
+    have himg : (U.filter (fun u => u.val ≤ t.val)).image Fin.val =
+        Finset.Icc (shape m i.succ) t.val := by
+      ext k
+      simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and,
+        U, Finset.mem_Icc]
+      constructor
+      · rintro ⟨u, ⟨⟨h1, _⟩, h3⟩, rfl⟩; exact ⟨h1, h3⟩
+      · rintro ⟨h1, h2⟩
+        have hk0 : k < shape m 0 := lt_of_le_of_lt h2 t.isLt
+        exact ⟨⟨k, hk0⟩, ⟨⟨h1, lt_of_le_of_lt h2 hi2⟩, h2⟩, rfl⟩
+    rw [← Finset.card_image_of_injective _ Fin.val_injective, himg, Nat.card_Icc]
+    omega
+  have h1 := Finset.card_le_card hUlt_sub
+  have h2 := le_trans (Finset.card_le_card hUle_sub) (Finset.card_union_le Ult Ueq)
+  omega
+
+private noncomputable def multichainEquivWeakChain (r : ℕ) (m : Fin r → ℕ) :
+    FlagChains.Multichain (FlagColumns.supports (r + 1)) FlagColumns.color m ≃ WeakChain r m :=
+  ⟨toWeakChain, ofWeakChain, ofWeakChain_toWeakChain r m, toWeakChain_ofWeakChain r m⟩
+
+private structure SubTable (k : ℕ) (lam : Fin k → ℕ) where
+  val : (a : Fin k) → Fin (lam a) → Fin k
+  row_mono : ∀ a, Monotone (val a)
+  col_strict : ∀ (a b : Fin k), a.val + 1 = b.val →
+    ∀ (t : ℕ) (ha : t < lam a) (hb : t < lam b), val a ⟨t, ha⟩ < val b ⟨t, hb⟩
+
+private lemma finite_subTable (k : ℕ) (lam : Fin k → ℕ) : Finite (SubTable k lam) := by
+  refine Finite.of_injective (fun T : SubTable k lam => T.val) ?_
+  intro a b hab
+  cases a; cases b
+  simp only at hab
+  subst hab
+  rfl
+
+private lemma subTable_ext {k : ℕ} {lam : Fin k → ℕ} {T₁ T₂ : SubTable k lam}
+    (h : T₁.val = T₂.val) : T₁ = T₂ := by
+  cases T₁; cases T₂; simp only at h; subst h; rfl
+
+private noncomputable def subTableColFun {r : ℕ} {m : Fin r → ℕ}
+    (T : SubTable (r + 1) (shape m)) (t : Fin (shape m 0)) :
+    Fin ((intervalOf m t).val + 1) → Fin (r + 1) := fun a =>
+  let i := intervalOf m t
+  let hi := intervalOf_spec m t
+  T.val ⟨a.val, Nat.lt_of_lt_of_le a.isLt (Nat.succ_le_of_lt (Nat.lt_succ_of_lt i.isLt))⟩
+    ⟨t.val, lt_of_lt_of_le hi.2 (shape_mono_val m (Fin.le_iff_val_le_val.mpr (by
+      have ha : a.val < i.val + 1 := a.isLt
+      show a.val ≤ i.val; omega)))⟩
+
+private lemma subTableColFun_strictMono {r : ℕ} {m : Fin r → ℕ}
+    (T : SubTable (r + 1) (shape m)) (t : Fin (shape m 0)) :
+    StrictMono (subTableColFun T t) := by
+  intro a b hlt
+  have hstep : ∀ d : ℕ, ∀ (a b : Fin ((intervalOf m t).val + 1)), b.val - a.val = d + 1 →
+      subTableColFun T t a < subTableColFun T t b := by
+    intro d
+    induction d with
+    | zero =>
+      intro a b hd
+      have ha : a.val < (intervalOf m t).val + 1 := a.isLt
+      have hb : b.val < (intervalOf m t).val + 1 := b.isLt
+      have hi : (intervalOf m t).val < r := (intervalOf m t).isLt
+      exact T.col_strict ⟨a.val, by omega⟩ ⟨b.val, by omega⟩
+        (by show a.val + 1 = b.val; omega) t.val _ _
+    | succ d ih =>
+      intro a b hd
+      have ha : a.val < (intervalOf m t).val + 1 := a.isLt
+      have hb : b.val < (intervalOf m t).val + 1 := b.isLt
+      have hi : (intervalOf m t).val < r := (intervalOf m t).isLt
+      let c : Fin ((intervalOf m t).val + 1) := ⟨a.val + 1, by omega⟩
+      have hac : subTableColFun T t a < subTableColFun T t c :=
+        T.col_strict ⟨a.val, by omega⟩ ⟨c.val, by omega⟩
+          (by show a.val + 1 = a.val + 1; rfl) t.val _ _
+      have hcb : subTableColFun T t c < subTableColFun T t b :=
+        ih c b (by show b.val - (a.val + 1) = d + 1; omega)
+      exact lt_trans hac hcb
+  exact hstep (b.val - a.val - 1) a b (by have : a.val < b.val := hlt; omega)
+
+private noncomputable def subTableCol {r : ℕ} {m : Fin r → ℕ}
+    (T : SubTable (r + 1) (shape m)) (t : Fin (shape m 0)) : FlagColumns.Column (r + 1) :=
+  let s := Finset.univ.image (subTableColFun T t)
+  have hs_card : s.card = (intervalOf m t).val + 1 := by
+    rw [Finset.card_image_of_injective _ (subTableColFun_strictMono T t).injective,
+      Finset.card_univ, Fintype.card_fin]
+  ⟨s, by omega, by have := (intervalOf m t).isLt; omega⟩
+
+private lemma subTableCol_card {r : ℕ} {m : Fin r → ℕ}
+    (T : SubTable (r + 1) (shape m)) (t : Fin (shape m 0)) :
+    (subTableCol T t).val.card = (intervalOf m t).val + 1 := by
+  unfold subTableCol
+  dsimp only
+  rw [Finset.card_image_of_injective _ (subTableColFun_strictMono T t).injective,
+    Finset.card_univ, Fintype.card_fin]
+
+private lemma subTableCol_entries {r : ℕ} {m : Fin r → ℕ}
+    (T : SubTable (r + 1) (shape m)) (t : Fin (shape m 0)) (a : Fin (subTableCol T t).val.card) :
+    FlagColumns.entries (subTableCol T t) a =
+      T.val ⟨a.val, by have := (subTableCol T t).property.2; omega⟩ ⟨t.val, by
+        have hcard := subTableCol_card T t
+        have ha : a.val < (subTableCol T t).val.card := a.isLt
+        have hi := intervalOf_spec m t
+        have hle_fin : (⟨a.val, by have := (subTableCol T t).property.2; omega⟩ : Fin (r + 1)) ≤
+            (intervalOf m t).castSucc :=
+          Fin.le_iff_val_le_val.mpr (show a.val ≤ (intervalOf m t).val by omega)
+        have hle := shape_mono_val m hle_fin
+        exact lt_of_lt_of_le hi.2 hle⟩ := by
+  have hcard : (subTableCol T t).val.card = (intervalOf m t).val + 1 := subTableCol_card T t
+  let g : Fin (subTableCol T t).val.card → Fin (r + 1) := fun b =>
+    subTableColFun T t (Fin.cast hcard b)
+  have hg_mem : ∀ b, g b ∈ (subTableCol T t).val := fun b => by
+    unfold subTableCol
+    exact Finset.mem_image_of_mem _ (Finset.mem_univ _)
+  have hg_strict : StrictMono g := fun b₁ b₂ hlt =>
+    subTableColFun_strictMono T t hlt
+  have huniq : g = ⇑((subTableCol T t).val.orderEmbOfFin rfl) :=
+    Finset.orderEmbOfFin_unique rfl hg_mem hg_strict
+  have ha := congr_fun huniq a
+  change g a = FlagColumns.entries (subTableCol T t) a at ha
+  rw [← ha]
+  rfl
+
+private noncomputable def weakChainToSubTable {r : ℕ} {m : Fin r → ℕ}
+    (wc : WeakChain r m) : SubTable (r + 1) (shape m) :=
+  { val := fun a t =>
+      if ha : a.val < r then
+        let t' : Fin (shape m 0) := ⟨t.val, lt_of_lt_of_le t.isLt (shape_mono_val m (Fin.zero_le a))⟩
+        let i := intervalOf m t'
+        have hi1 : shape m i.succ ≤ t'.val := (intervalOf_spec m t').1
+        have hi2 : t'.val < shape m i.castSucc := (intervalOf_spec m t').2
+        have hai : a.val < i.val + 1 := by
+          by_contra hle
+          have hle' : i.succ ≤ a :=
+            Fin.le_iff_val_le_val.mpr (show i.val + 1 ≤ a.val by omega)
+          have := shape_mono_val m hle'
+          have : t.val < shape m a := t.isLt
+          have ht' : t'.val = t.val := rfl
+          omega
+        have hcard : a.val < (wc.col t').val.card := by
+          have hcol := congr_arg Fin.val (wc.color_eq i t' hi1 hi2)
+          simp only [FlagColumns.color] at hcol
+          have := (wc.col t').property.1
+          omega
+        FlagColumns.entries (wc.col t') ⟨a.val, hcard⟩
+      else
+        Fin.elim0 (by
+          have hlast : a = Fin.last r := Fin.ext (by rw [Fin.val_last]; have := a.isLt; omega)
+          have ht : t.val < shape m a := t.isLt
+          have h0 : shape m a = 0 := hlast ▸ shape_last m
+          omega)
+    row_mono := by
+      intro a t₁ t₂ hle
+      by_cases ha : a.val < r
+      · simp only [dif_pos ha]
+        let t₁' : Fin (shape m 0) := ⟨t₁.val, lt_of_lt_of_le t₁.isLt (shape_mono_val m (Fin.zero_le a))⟩
+        let t₂' : Fin (shape m 0) := ⟨t₂.val, lt_of_lt_of_le t₂.isLt (shape_mono_val m (Fin.zero_le a))⟩
+        have hbef : FlagColumns.Before (wc.col t₁') (wc.col t₂') := wc.mono t₁' t₂' hle
+        rcases hbef with ⟨h1, h2⟩
+        exact h2 ⟨a.val, by
+          let i₂ := intervalOf m t₂'
+          have hi2_1 : shape m i₂.succ ≤ t₂'.val := (intervalOf_spec m t₂').1
+          have hi2_2 : t₂'.val < shape m i₂.castSucc := (intervalOf_spec m t₂').2
+          have hcol := congr_arg Fin.val (wc.color_eq i₂ t₂' hi2_1 hi2_2)
+          simp only [FlagColumns.color] at hcol
+          have := (wc.col t₂').property.1
+          have hai : a.val < i₂.val + 1 := by
+            by_contra hno
+            have hle_fin : i₂.succ ≤ a :=
+              Fin.le_iff_val_le_val.mpr (show i₂.val + 1 ≤ a.val by omega)
+            have := shape_mono_val m hle_fin
+            have ht2 : t₂.val < shape m a := t₂.isLt
+            have ht2' : t₂'.val = t₂.val := rfl
             omega
-          · rw [hx₁.2.2.1 j hji, hx₂.2.2.1 j hji]
-        exact Prod.ext h1 h2
-      · intro a ha
-        have halt : a < d i := Finset.mem_range.mp ha
-        refine ⟨(Finsupp.single i a, Finsupp.single i (d i - a)), ?_, by simp⟩
-        simp only [Finset.mem_filter, Finset.HasAntidiagonal.mem_antidiagonal, P]
-        refine ⟨?_, ?_, ?_, ?_⟩
-        · ext j; by_cases hji : j = i
-          · rcases hji with rfl; simp; omega
-          · simp [Finsupp.single_eq_of_ne hji, hother j hji]
-        · intro j hji; simp [Finsupp.single_eq_of_ne hji]
-        · intro j hji; simp [Finsupp.single_eq_of_ne hji]
-        · simp; omega
-      · intro x _; rfl
-    · rw [if_neg hother]
-      refine Finset.sum_eq_zero fun x hx => ?_
-      have hadd := Finset.HasAntidiagonal.mem_antidiagonal.mp hx
-      by_cases h1 : ∀ j : Fin r, j ≠ i → x.1 j = 0
-      · by_cases h2 : ∀ j : Fin r, j ≠ i → x.2 j = 0
-        · exfalso; apply hother; intro j hji
-          have := congrArg (fun f => f j) hadd
-          simp [h1 j hji, h2 j hji] at this
-          exact this.symm
-        · simp [h2]
-      · simp [h1]
+          omega⟩
+      · exfalso
+        have hlast : a = Fin.last r := Fin.ext (by rw [Fin.val_last]; have := a.isLt; omega)
+        have ht : t₁.val < shape m a := t₁.isLt
+        have h0 : shape m a = 0 := hlast ▸ shape_last m
+        omega
+    col_strict := by
+      intro a b hab t ha hb
+      have hbr : b.val < r := by
+        by_contra hno
+        have hlast : b = Fin.last r := Fin.ext (by rw [Fin.val_last]; have := b.isLt; omega)
+        have h0 : shape m b = 0 := hlast ▸ shape_last m
+        omega
+      have har : a.val < r := by omega
+      simp only [dif_pos har, dif_pos hbr]
+      exact (FlagColumns.entries (wc.col ⟨t, _⟩)).strictMono (by show a.val < b.val; omega) }
 
-/-- Product of univariate series supported on distinct coordinates `i : Fin r`. -/
-lemma coeff_prod_single_coord {r : ℕ} (s : Finset (Fin r)) (f : Fin r → MvPowerSeries (Fin r) ℤ)
-    (hf : ∀ i ∈ s, ∀ d : Fin r →₀ ℕ, (¬ ∀ j : Fin r, j ≠ i → d j = 0) → MvPowerSeries.coeff d (f i) = 0)
-    (d : Fin r →₀ ℕ) :
-    MvPowerSeries.coeff d (∏ i ∈ s, f i) =
-      if ∀ j : Fin r, j ∉ s → d j = 0 then ∏ i ∈ s, MvPowerSeries.coeff (Finsupp.single i (d i)) (f i) else 0 := by
+private noncomputable def subTableToWeakChain {r : ℕ} {m : Fin r → ℕ}
+    (T : SubTable (r + 1) (shape m)) : WeakChain r m :=
+  { col := subTableCol T
+    mono := by
+      intro t₁ t₂ hle
+      let i₁ := intervalOf m t₁
+      let i₂ := intervalOf m t₂
+      have hi1_1 : shape m i₁.succ ≤ t₁.val := (intervalOf_spec m t₁).1
+      have hi2_2 : t₂.val < shape m i₂.castSucc := (intervalOf_spec m t₂).2
+      have hle_i : i₂ ≤ i₁ := by
+        by_contra hgt
+        have h1 : i₁ < i₂ := not_le.mp hgt
+        have hle_fin : i₁.succ ≤ i₂.castSucc :=
+          Fin.le_iff_val_le_val.mpr (show i₁.val + 1 ≤ i₂.val by have : i₁.val < i₂.val := h1; omega)
+        have hsh := shape_mono_val m hle_fin
+        have : t₁.val ≤ t₂.val := hle
+        omega
+      have hc1 := subTableCol_card T t₁
+      have hc2 := subTableCol_card T t₂
+      refine ⟨by have : i₂.val ≤ i₁.val := hle_i; omega, fun j => ?_⟩
+      rw [subTableCol_entries T t₁ (Fin.castLE _ j), subTableCol_entries T t₂ j]
+      exact T.row_mono ⟨j.val, by have := (subTableCol T t₂).property.2; omega⟩
+        (by show t₁.val ≤ t₂.val; exact hle)
+    color_eq := by
+      intro i t hi1 hi2
+      have hc := subTableCol_card T t
+      have heq := intervalOf_unique m t hi1 hi2
+      exact Fin.ext (by simp [FlagColumns.color, hc, heq]) }
+
+private noncomputable def weakChainEquivSubTable (r : ℕ) (m : Fin r → ℕ) :
+    WeakChain r m ≃ SubTable (r + 1) (shape m) := by
+  refine ⟨weakChainToSubTable, subTableToWeakChain, ?_, ?_⟩
+  · intro wc
+    rcases wc with ⟨col, hmono, hcol_eq⟩
+    apply weakChain_ext
+    funext t
+    apply Subtype.ext
+    rw [← Finset.image_orderEmbOfFin_univ (col t).val rfl]
+    dsimp only [subTableToWeakChain]
+    have hcard_eq : (subTableCol (weakChainToSubTable ⟨col, hmono, hcol_eq⟩) t).val.card = (col t).val.card := by
+      rw [subTableCol_card]
+      have hi := intervalOf_spec m t
+      have := congr_arg Fin.val (hcol_eq (intervalOf m t) t hi.1 hi.2)
+      simp only [FlagColumns.color] at this
+      have := (col t).property.1
+      omega
+    rw [← Finset.image_orderEmbOfFin_univ (subTableCol _ t).val rfl]
+    ext x
+    simp only [Finset.mem_image, Finset.mem_univ, true_and]
+    have hent : ∀ a : Fin (col t).val.card,
+        FlagColumns.entries (subTableCol (weakChainToSubTable ⟨col, hmono, hcol_eq⟩) t) (Fin.cast hcard_eq.symm a) =
+          FlagColumns.entries (col t) a := by
+      intro a
+      rw [subTableCol_entries]
+      have har : a.val < r := by
+        have := (col t).property.2
+        have := a.isLt
+        omega
+      dsimp only [weakChainToSubTable]
+      change (if ha : a.val < r then _ else _) = _
+      rw [dif_pos har]
+      rfl
+    constructor
+    · rintro ⟨a, rfl⟩
+      have hround : Fin.cast hcard_eq.symm (Fin.cast hcard_eq a) = a := Fin.ext rfl
+      have ha' := hent (Fin.cast hcard_eq a)
+      rw [hround] at ha'
+      exact ⟨Fin.cast hcard_eq a, ha'.symm⟩
+    · rintro ⟨a, rfl⟩
+      exact ⟨Fin.cast hcard_eq.symm a, hent a⟩
+  · intro T
+    rcases T with ⟨val, hrm, hcs⟩
+    apply subTable_ext
+    funext a t
+    by_cases ha : a.val < r
+    · dsimp [weakChainToSubTable, subTableToWeakChain]
+      simp only [dif_pos ha]
+      rw [subTableCol_entries]
+    · exfalso
+      have hlast : a = Fin.last r := Fin.ext (by rw [Fin.val_last]; have := a.isLt; omega)
+      have ht : t.val < shape m a := t.isLt
+      have h0 : shape m a = 0 := hlast ▸ shape_last m
+      omega
+
+private lemma subTable_row_ge {k : ℕ} {lam : Fin (k + 1) → ℕ}
+    (hlam : ∀ a : Fin k, lam a.succ ≤ lam a.castSucc)
+    (T : SubTable (k + 1) lam) (a : Fin (k + 1)) (t : Fin (lam a)) :
+    a.val ≤ (T.val a t).val := by
+  have hrec : ∀ m : ℕ, ∀ (hm : m < k + 1) (t : Fin (lam ⟨m, hm⟩)),
+      m ≤ (T.val ⟨m, hm⟩ t).val := by
+    intro m
+    induction m with
+    | zero => intro _ _; exact Nat.zero_le _
+    | succ m ih =>
+      intro hm t
+      have hm0 : m < k + 1 := by omega
+      have hle : lam ⟨m + 1, hm⟩ ≤ lam ⟨m, hm0⟩ := hlam ⟨m, by omega⟩
+      have ht_val : t.val < lam ⟨m + 1, hm⟩ := t.isLt
+      have ht0 : t.val < lam ⟨m, hm0⟩ := lt_of_lt_of_le ht_val hle
+      have hlt := T.col_strict ⟨m, hm0⟩ ⟨m + 1, hm⟩ rfl t.val ht0 ht_val
+      have ihm := ih hm0 ⟨t.val, ht0⟩
+      have hlt_v : (T.val ⟨m, hm0⟩ ⟨t.val, ht0⟩).val < (T.val ⟨m + 1, hm⟩ ⟨t.val, ht_val⟩).val := hlt
+      have hteq : (⟨t.val, ht_val⟩ : Fin (lam ⟨m + 1, hm⟩)) = t := Fin.ext rfl
+      rw [hteq] at hlt_v
+      omega
+  exact hrec a.val a.isLt t
+
+private noncomputable def toBranch {k : ℕ} (lam : Fin (k + 1) → ℕ)
+    (hlam : ∀ a : Fin k, lam a.succ ≤ lam a.castSucc) (T : SubTable (k + 1) lam) :
+    (ν : ↥(Fintype.piFinset (fun a : Fin k => Finset.Icc (lam a.succ) (lam a.castSucc)))) ×
+      SubTable k ν.1 := by
   classical
-  induction s using Finset.induction_on generalizing d with
+  let S : (a : Fin k) → Finset (Fin (lam a.castSucc)) := fun a =>
+    Finset.univ.filter (fun t : Fin (lam a.castSucc) => (T.val a.castSucc t).val < k)
+  let νFun : Fin k → ℕ := fun a => (S a).card
+  have hS_lower : ∀ a : Fin k, ∀ u v : Fin (lam a.castSucc), u ≤ v → v ∈ S a → u ∈ S a := by
+    intro a u v huv hv
+    simp only [S, Finset.mem_filter, Finset.mem_univ, true_and] at hv ⊢
+    exact lt_of_le_of_lt (T.row_mono a.castSucc huv) hv
+  have hS_iff : ∀ (a : Fin k) (t : Fin (lam a.castSucc)),
+      (T.val a.castSucc t).val < k ↔ t.val < νFun a :=
+    fun a t => by simpa [S, νFun] using lower_fin_lt_card (S a) (hS_lower a) t
+  have hν_mem : νFun ∈ Fintype.piFinset (fun a : Fin k => Finset.Icc (lam a.succ) (lam a.castSucc)) := by
+    rw [Fintype.mem_piFinset]
+    intro a
+    rw [Finset.mem_Icc]
+    constructor
+    · have hsub : Finset.range (lam a.succ) ⊆ (S a).image Fin.val := by
+        intro t ht
+        rw [Finset.mem_range] at ht
+        rw [Finset.mem_image]
+        have ht0 : t < lam a.castSucc := lt_of_lt_of_le ht (hlam a)
+        refine ⟨⟨t, ht0⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, rfl⟩
+        have hlt := T.col_strict a.castSucc a.succ rfl t ht0 ht
+        have hlt_k := (T.val a.succ ⟨t, ht⟩).isLt
+        exact lt_of_lt_of_le hlt (by omega)
+      have hc := Finset.card_le_card hsub
+      rw [Finset.card_range, Finset.card_image_of_injective _ Fin.val_injective] at hc
+      exact hc
+    · exact (Finset.card_filter_le _ _).trans (by simp)
+  let T' : SubTable k νFun :=
+    { val := fun a t =>
+        have ht0 : t.val < lam a.castSucc :=
+          lt_of_lt_of_le t.isLt ((Finset.mem_Icc.mp (Fintype.mem_piFinset.mp hν_mem a)).2)
+        ⟨(T.val a.castSucc ⟨t.val, ht0⟩).val, (hS_iff a ⟨t.val, ht0⟩).mpr t.isLt⟩
+      row_mono := by
+        intro a t₁ t₂ hle
+        exact T.row_mono a.castSucc (Fin.le_iff_val_le_val.mpr hle)
+      col_strict := by
+        intro a b hab t ha hb
+        exact T.col_strict a.castSucc b.castSucc (by simpa using hab) t _ _ }
+  exact ⟨⟨νFun, hν_mem⟩, T'⟩
+
+private noncomputable def ofBranch {k : ℕ} (lam : Fin (k + 1) → ℕ)
+    (x : (ν : ↥(Fintype.piFinset (fun a : Fin k => Finset.Icc (lam a.succ) (lam a.castSucc)))) ×
+      SubTable k ν.1) : SubTable (k + 1) lam :=
+  let νFun := x.1.1
+  let hν_mem := x.1.2
+  let T' := x.2
+  { val := fun a t =>
+      if ha : a.val < k then
+        let a' : Fin k := ⟨a.val, ha⟩
+        if ht : t.val < νFun a' then
+          (T'.val a' ⟨t.val, ht⟩).castSucc
+        else
+          Fin.last k
+      else
+        Fin.last k
+    row_mono := by
+      intro a t₁ t₂ hle
+      by_cases ha : a.val < k
+      · simp only [dif_pos ha]
+        split_ifs with h1 h2 h2
+        · exact Fin.le_iff_val_le_val.mpr (T'.row_mono ⟨a.val, ha⟩ hle)
+        · exact Fin.le_last _
+        · exfalso; have : t₁.val ≤ t₂.val := hle; omega
+        · exact le_rfl
+      · simp only [dif_neg ha]; exact le_rfl
+    col_strict := by
+      intro a b hab t ha hb
+      have har : a.val < k := by have := b.isLt; omega
+      have hν := Finset.mem_Icc.mp (Fintype.mem_piFinset.mp hν_mem ⟨a.val, har⟩)
+      have hb_eq : (⟨a.val, har⟩ : Fin k).succ = b := Fin.ext (by simpa using hab)
+      have hta : t < νFun ⟨a.val, har⟩ := lt_of_lt_of_le (hb_eq ▸ hb) hν.1
+      simp only [dif_pos har, dif_pos hta]
+      by_cases hbr : b.val < k
+      · simp only [dif_pos hbr]
+        split_ifs with htb
+        · exact T'.col_strict ⟨a.val, har⟩ ⟨b.val, hbr⟩ (by simpa using hab) t hta htb
+        · exact Fin.castSucc_lt_last _
+      · simp only [dif_neg hbr]
+        exact Fin.castSucc_lt_last _ }
+
+private lemma ofBranch_toBranch {k : ℕ} (lam : Fin (k + 1) → ℕ)
+    (hlam : ∀ a : Fin k, lam a.succ ≤ lam a.castSucc) (T : SubTable (k + 1) lam) :
+    ofBranch lam (toBranch lam hlam T) = T := by
+  classical
+  apply subTable_ext
+  funext a t
+  induction a using Fin.lastCases with
+  | last =>
+    dsimp [ofBranch, toBranch]
+    have hnot : ¬ k < k := Nat.lt_irrefl k
+    rw [dif_neg hnot]
+    have hge := subTable_row_ge hlam T (Fin.last k) t
+    have hlt := (T.val (Fin.last k) t).isLt
+    rw [Fin.val_last] at hge
+    exact Fin.ext (by rw [Fin.val_last]; omega)
+  | cast a' =>
+    dsimp [ofBranch, toBranch]
+    have ha : a'.val < k := a'.isLt
+    rw [dif_pos ha]
+    set S := Finset.univ.filter (fun u : Fin (lam a'.castSucc) => (T.val a'.castSucc u).val < k)
+    have hS_lower : ∀ u v : Fin (lam a'.castSucc), u ≤ v → v ∈ S → u ∈ S := by
+      intro u v huv hv
+      simp only [S, Finset.mem_filter, Finset.mem_univ, true_and] at hv ⊢
+      exact lt_of_le_of_lt (T.row_mono a'.castSucc huv) hv
+    have hiff := lower_fin_lt_card S hS_lower t
+    split_ifs with ht
+    · apply Fin.ext; rfl
+    · apply Fin.ext
+      have hge : k ≤ (T.val a'.castSucc t).val :=
+        not_lt.mp (fun hlt => ht (hiff.mp (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt⟩)))
+      have hlt := (T.val a'.castSucc t).isLt
+      rw [Fin.val_last]
+      omega
+
+private lemma toBranch_ofBranch {k : ℕ} (lam : Fin (k + 1) → ℕ)
+    (hlam : ∀ a : Fin k, lam a.succ ≤ lam a.castSucc)
+    (x : (ν : ↥(Fintype.piFinset (fun a : Fin k => Finset.Icc (lam a.succ) (lam a.castSucc)))) ×
+      SubTable k ν.1) :
+    toBranch lam hlam (ofBranch lam x) = x := by
+  classical
+  rcases x with ⟨⟨νFun, hν_mem⟩, T'⟩
+  have hν_eq : (toBranch lam hlam (ofBranch lam ⟨⟨νFun, hν_mem⟩, T'⟩)).1.1 = νFun := by
+    funext a
+    dsimp [toBranch, ofBranch]
+    have ha : a.val < k := a.isLt
+    have himg : (Finset.univ.filter (fun t : Fin (lam a.castSucc) =>
+        (if ha' : a.val < k then
+          if ht : t.val < νFun a then
+            (T'.val a ⟨t.val, ht⟩).castSucc
+          else Fin.last k
+        else Fin.last k).val < k)).image Fin.val =
+        Finset.range (νFun a) := by
+      ext u
+      simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_range,
+        dif_pos ha]
+      constructor
+      · rintro ⟨t, ht, rfl⟩
+        by_contra hge
+        simp only [dif_neg hge, Fin.val_last, lt_self_iff_false] at ht
+      · intro hu
+        have hle := (Finset.mem_Icc.mp (Fintype.mem_piFinset.mp hν_mem a)).2
+        refine ⟨⟨u, lt_of_lt_of_le hu hle⟩, ?_, rfl⟩
+        rw [dif_pos hu]
+        exact (T'.val a ⟨u, hu⟩).isLt
+    have hcard := congr_arg Finset.card himg
+    rw [Finset.card_image_of_injective _ Fin.val_injective, Finset.card_range] at hcard
+    exact hcard
+  have hbranch_ext : ∀ (x y : (ν : ↥(Fintype.piFinset (fun a : Fin k => Finset.Icc (lam a.succ) (lam a.castSucc)))) × SubTable k ν.1),
+      x.1.1 = y.1.1 → (∀ (a : Fin k) (t : ℕ) (htx : t < x.1.1 a) (hty : t < y.1.1 a),
+        x.2.val a ⟨t, htx⟩ = y.2.val a ⟨t, hty⟩) → x = y := by
+    rintro ⟨⟨νx, hx⟩, ⟨vx, hrx, hcx⟩⟩ ⟨⟨νy, hy⟩, ⟨vy, hry, hcy⟩⟩ hν hval
+    dsimp at hν hval
+    subst hν
+    congr 1
+    congr 1
+    funext a ⟨t, ht⟩
+    exact hval a t ht ht
+  refine hbranch_ext _ _ hν_eq fun a t htx hty => ?_
+  apply Fin.ext
+  dsimp [toBranch, ofBranch]
+  have ha : a.val < k := a.isLt
+  rw [dif_pos ha, dif_pos hty]
+  rfl
+
+private noncomputable def subTableEquivBranch {k : ℕ} (lam : Fin (k + 1) → ℕ)
+    (hlam : ∀ a : Fin k, lam a.succ ≤ lam a.castSucc) :
+    SubTable (k + 1) lam ≃
+      (ν : ↥(Fintype.piFinset (fun a : Fin k => Finset.Icc (lam a.succ) (lam a.castSucc)))) ×
+        SubTable k ν.1 :=
+  ⟨toBranch lam hlam, ofBranch lam, ofBranch_toBranch lam hlam, toBranch_ofBranch lam hlam⟩
+
+private def gtCountInc : (n : ℕ) → (Fin n → ℕ) → ℕ
+  | 0, _ => 1
+  | n + 1, μ =>
+    ∑ ν ∈ Fintype.piFinset (fun i : Fin n => Finset.Icc (μ i.castSucc) (μ i.succ)),
+      gtCountInc n ν
+
+private lemma card_subTable_eq_gtCountInc :
+    ∀ (k : ℕ) (lam : Fin k → ℕ), Antitone lam →
+      Nat.card (SubTable k lam) = gtCountInc k (lam ∘ Fin.rev) := by
+  intro k
+  induction k with
+  | zero =>
+    intro lam _
+    have huniq : Unique (SubTable 0 lam) :=
+      { default :=
+          { val := fun a => Fin.elim0 a
+            row_mono := fun a => Fin.elim0 a
+            col_strict := fun a => Fin.elim0 a }
+        uniq := fun T => by
+          cases T
+          congr 1
+          funext a
+          exact Fin.elim0 a }
+    letI := huniq
+    simp [gtCountInc]
+  | succ k ih =>
+    intro lam hlam
+    have hlam' : ∀ a : Fin k, lam a.succ ≤ lam a.castSucc :=
+      fun a => hlam (Fin.castSucc_le_succ a)
+    have hcard := Nat.card_congr (subTableEquivBranch lam hlam')
+    have : ∀ ν : ↥(Fintype.piFinset (fun a : Fin k => Finset.Icc (lam a.succ) (lam a.castSucc))),
+        Finite (SubTable k ν.1) := fun ν => finite_subTable k ν.1
+    rw [hcard, Nat.card_sigma, Finset.sum_coe_sort
+      (Fintype.piFinset (fun a : Fin k => Finset.Icc (lam a.succ) (lam a.castSucc)))
+      (fun ν => Nat.card (SubTable k ν))]
+    unfold gtCountInc
+    refine Finset.sum_bij (fun ν _ => ν ∘ Fin.rev) ?_ ?_ ?_ ?_
+    · intro ν hν
+      rw [Fintype.mem_piFinset] at hν ⊢
+      intro i
+      have hi := Finset.mem_Icc.mp (hν (Fin.rev i))
+      have h1 : (lam ∘ Fin.rev) i.castSucc = lam (Fin.rev i).succ :=
+        congrArg lam (Fin.ext (by simp only [Fin.val_rev, Fin.val_castSucc, Fin.val_succ]; have := i.isLt; omega))
+      have h2 : (lam ∘ Fin.rev) i.succ = lam (Fin.rev i).castSucc :=
+        congrArg lam (Fin.ext (by simp only [Fin.val_rev, Fin.val_castSucc, Fin.val_succ]; have := i.isLt; omega))
+      rw [h1, h2]
+      exact Finset.mem_Icc.mpr hi
+    · intro ν₁ _ ν₂ _ heq
+      funext a
+      have := congr_fun heq (Fin.rev a)
+      simpa [Function.comp] using this
+    · intro ν' hν'
+      refine ⟨ν' ∘ Fin.rev, ?_, ?_⟩
+      · rw [Fintype.mem_piFinset] at hν' ⊢
+        intro a
+        have ha := Finset.mem_Icc.mp (hν' (Fin.rev a))
+        have h1 : (lam ∘ Fin.rev) (Fin.rev a).castSucc = lam a.succ :=
+          congrArg lam (Fin.ext (by simp only [Fin.val_rev, Fin.val_castSucc, Fin.val_succ]; have := a.isLt; omega))
+        have h2 : (lam ∘ Fin.rev) (Fin.rev a).succ = lam a.castSucc :=
+          congrArg lam (Fin.ext (by simp only [Fin.val_rev, Fin.val_castSucc, Fin.val_succ]; have := a.isLt; omega))
+        rw [h1, h2] at ha
+        exact Finset.mem_Icc.mpr ha
+      · funext i
+        simp [Function.comp]
+    · intro ν hν
+      rw [Fintype.mem_piFinset] at hν
+      have hν_anti : Antitone ν := by
+        rcases k with _ | n
+        · intro a; exact Fin.elim0 a
+        · intro a b hab
+          have hmono : Monotone (fun i : Fin (n + 1) => -(ν i : ℤ)) := by
+            rw [Fin.monotone_iff_le_succ]
+            intro c
+            have ha1 := (Finset.mem_Icc.mp (hν c.castSucc)).1
+            have ha2 := (Finset.mem_Icc.mp (hν c.succ)).2
+            have hcast : c.castSucc.succ = c.succ.castSucc := Fin.ext rfl
+            rw [← hcast] at ha2
+            have := le_trans ha2 ha1
+            omega
+          have h1 : -(ν a : ℤ) ≤ -(ν b : ℤ) := hmono hab
+          omega
+      exact ih ν hν_anti
+
+end Part1Comb
+
+section Part1Det
+
+private lemma det_sum_rows {n : ℕ} (s : Fin n → Finset ℕ) (f : Fin n → ℕ → Fin n → ℚ) :
+    (Matrix.of fun i j => ∑ k ∈ s i, f i k j).det =
+      ∑ y ∈ Fintype.piFinset s, (Matrix.of fun i j => f i (y i) j).det := by
+  rw [← Matrix.det_transpose (Matrix.of fun i j => ∑ k ∈ s i, f i k j)]
+  simp_rw [← Matrix.det_transpose (Matrix.of fun i j => f i _ j)]
+  simp only [Matrix.det_apply', Matrix.transpose_apply, Matrix.of_apply]
+  conv_lhs =>
+    arg 2; ext σ
+    rw [Finset.prod_univ_sum, Finset.mul_sum]
+  rw [Finset.sum_comm]
+
+private lemma bernoulli_natDegree (k : ℕ) : (Polynomial.bernoulli k).natDegree = k := by
+  apply le_antisymm
+  · rw [Polynomial.natDegree_le_iff_coeff_eq_zero]
+    intro N hN
+    rw [Polynomial.coeff_bernoulli, if_neg (not_le.mpr hN)]
+  · apply Polynomial.le_natDegree_of_ne_zero
+    rw [Polynomial.coeff_bernoulli, if_pos le_rfl, Nat.sub_self, _root_.bernoulli_zero,
+      Nat.choose_self]
+    norm_num
+
+private lemma bernoulli_monic (k : ℕ) : (Polynomial.bernoulli k).Monic := by
+  rw [Polynomial.Monic, Polynomial.leadingCoeff, bernoulli_natDegree, Polynomial.coeff_bernoulli,
+    if_pos le_rfl, Nat.sub_self, _root_.bernoulli_zero, Nat.choose_self]
+  norm_num
+
+private lemma gtCountInc_eq_vandermonde :
+    ∀ (n : ℕ) (μ : Fin (n + 1) → ℕ), Monotone μ →
+      (gtCountInc (n + 1) μ : ℚ) * (n.superFactorial : ℚ) =
+        (Matrix.vandermonde (fun i : Fin (n + 1) => (μ i + i.val : ℚ))).det := by
+  intro n
+  induction n with
+  | zero =>
+    intro μ _
+    unfold gtCountInc
+    have hem : Fintype.piFinset (fun i : Fin 0 => Finset.Icc (μ i.castSucc) (μ i.succ)) =
+        Finset.univ := Fintype.piFinset_of_isEmpty _
+    rw [hem]
+    simp [gtCountInc, Nat.superFactorial_zero, Matrix.det_unique]
+  | succ n ih =>
+    intro μ hμ
+    let x : Fin (n + 2) → ℕ := fun i => μ i + i.val
+    have hx_le : ∀ i : Fin (n + 1), x i.castSucc ≤ x i.succ := by
+      intro i
+      have hi := hμ (Fin.castSucc_le_succ i)
+      change μ i.castSucc + i.val ≤ μ i.succ + (i.val + 1)
+      omega
+    let M : Matrix (Fin (n + 2)) (Fin (n + 2)) ℚ :=
+      Matrix.of fun i j => (Polynomial.bernoulli j.val).eval (x i : ℚ)
+    have hM_det : (Matrix.vandermonde (fun i => (x i : ℚ))).det = M.det :=
+      Matrix.det_eval_matrixOfPolynomials_eq_det_vandermonde (fun i => (x i : ℚ))
+        (fun j => Polynomial.bernoulli j.val)
+        (fun j => bernoulli_natDegree j.val)
+        (fun j => bernoulli_monic j.val)
+    let B : Matrix (Fin (n + 2)) (Fin (n + 2)) ℚ :=
+      Matrix.of fun i k =>
+        Fin.cases (if k = 0 then 1 else 0)
+          (fun i' => (if k = i'.succ then 1 else 0) - (if k = i'.castSucc then 1 else 0)) i
+    have hB_tri : B.IsLowerTriangular := by
+      intro i k hik
+      refine Fin.cases (fun hik0 => ?_) (fun i' hik1 => ?_) i hik
+      · simp only [B, Matrix.of_apply, Fin.cases_zero]
+        have hk0 : k ≠ 0 := by intro h; subst h; exact Fin.not_lt_zero _ hik0
+        exact if_neg hk0
+      · simp only [B, Matrix.of_apply, Fin.cases_succ]
+        have hk1 : k ≠ i'.succ := by
+          intro h; subst h; exact lt_irrefl _ hik1
+        have hk2 : k ≠ i'.castSucc := by
+          intro h; subst h
+          exact lt_irrefl _ (lt_trans (Fin.castSucc_lt_succ) hik1)
+        simp [hk1, hk2]
+    have hB_diag : ∀ i : Fin (n + 2), B i i = 1 := by
+      intro i
+      refine Fin.cases (by simp [B]) (fun i' => ?_) i
+      simp only [B, Matrix.of_apply, Fin.cases_succ, if_true]
+      have hne : i'.succ ≠ i'.castSucc := by
+        intro h; exact absurd (congr_arg Fin.val h) (by simp)
+      simp [hne]
+    have hB_det : B.det = 1 := by
+      rw [Matrix.det_of_isLowerTriangular B hB_tri]
+      exact Finset.prod_eq_one fun i _ => hB_diag i
+    have hBM_00 : (B * M) 0 0 = 1 := by
+      simp only [Matrix.mul_apply, B, M, Matrix.of_apply, Fin.cases_zero, ite_mul, one_mul,
+        zero_mul, Finset.sum_ite_eq', Finset.mem_univ, if_true, Fin.val_zero,
+        Polynomial.bernoulli_zero, Polynomial.eval_one]
+    have hBM_succ0 : ∀ i' : Fin (n + 1), (B * M) i'.succ 0 = 0 := by
+      intro i'
+      simp only [Matrix.mul_apply, B, M, Matrix.of_apply, Fin.cases_succ, sub_mul, ite_mul,
+        one_mul, zero_mul, Finset.sum_sub_distrib, Finset.sum_ite_eq', Finset.mem_univ, if_true,
+        Fin.val_zero, Polynomial.bernoulli_zero, Polynomial.eval_one, sub_self]
+    have hBM_sub : (B * M).submatrix Fin.succ Fin.succ =
+        Matrix.of fun i' j' : Fin (n + 1) =>
+          (j'.val + 1 : ℚ) * ∑ k ∈ Finset.Ico (x i'.castSucc) (x i'.succ), (k : ℚ) ^ j'.val := by
+      ext i' j'
+      simp only [Matrix.submatrix_apply, Matrix.mul_apply, B, M, Matrix.of_apply, Fin.cases_succ,
+        sub_mul, ite_mul, one_mul, zero_mul, Finset.sum_sub_distrib, Finset.sum_ite_eq',
+        Finset.mem_univ, if_true, Fin.val_succ]
+      rw [Polynomial.bernoulli_succ_eval, Polynomial.bernoulli_succ_eval]
+      have hsub := Finset.sum_range_add_sum_Ico (fun k : ℕ => (k : ℚ) ^ j'.val) (hx_le i')
+      have hdiff : ∑ k ∈ Finset.range (x i'.succ), (k : ℚ) ^ j'.val -
+          ∑ k ∈ Finset.range (x i'.castSucc), (k : ℚ) ^ j'.val =
+          ∑ k ∈ Finset.Ico (x i'.castSucc) (x i'.succ), (k : ℚ) ^ j'.val := by linarith
+      rw [← hdiff]
+      ring
+    have hBM_det : (B * M).det = ((B * M).submatrix Fin.succ Fin.succ).det := by
+      rw [Matrix.det_succ_column_zero, Fin.sum_univ_succ]
+      simp only [Fin.val_zero, pow_zero, one_mul, hBM_00, Fin.succAbove_zero, hBM_succ0,
+        mul_zero, zero_mul, Finset.sum_const_zero, add_zero]
+    have hmul_det : M.det = ((B * M).submatrix Fin.succ Fin.succ).det := by
+      rw [← hBM_det, Matrix.det_mul, hB_det, one_mul]
+    have hmul_row := Matrix.det_mul_row (fun j' : Fin (n + 1) => (j'.val + 1 : ℚ))
+      (Matrix.of fun i' j' : Fin (n + 1) =>
+        ∑ k ∈ Finset.Ico (x i'.castSucc) (x i'.succ), (k : ℚ) ^ j'.val)
+    rw [hBM_sub] at hmul_det
+    change M.det = (Matrix.of fun i' j' : Fin (n + 1) =>
+      (j'.val + 1 : ℚ) * (Matrix.of fun i' j' : Fin (n + 1) =>
+        ∑ k ∈ Finset.Ico (x i'.castSucc) (x i'.succ), (k : ℚ) ^ j'.val) i' j').det at hmul_det
+    rw [hmul_row] at hmul_det
+    have hfact : (∏ j' : Fin (n + 1), (j'.val + 1 : ℚ)) = ((n + 1).factorial : ℚ) := by
+      rw [Fin.prod_univ_eq_prod_range (fun k => (k + 1 : ℚ)) (n + 1)]
+      norm_cast
+      exact Finset.prod_range_add_one_eq_factorial (n + 1)
+    rw [hfact, det_sum_rows] at hmul_det
+    have hsum_eq : (∑ y ∈ Fintype.piFinset (fun i' : Fin (n + 1) =>
+        Finset.Ico (x i'.castSucc) (x i'.succ)),
+        (Matrix.of fun i' j' : Fin (n + 1) => (y i' : ℚ) ^ j'.val).det) =
+        ∑ ν ∈ Fintype.piFinset (fun i' : Fin (n + 1) => Finset.Icc (μ i'.castSucc) (μ i'.succ)),
+          (gtCountInc (n + 1) ν : ℚ) * (n.superFactorial : ℚ) := by
+      refine Finset.sum_bij (fun y _ => fun i' => y i' - i'.val) ?_ ?_ ?_ ?_
+      · intro y hy
+        rw [Fintype.mem_piFinset] at hy ⊢
+        intro i'
+        have hi := Finset.mem_Ico.mp (hy i')
+        change x i'.castSucc ≤ y i' ∧ y i' < x i'.succ at hi
+        rw [Finset.mem_Icc]
+        show μ i'.castSucc ≤ y i' - i'.val ∧ y i' - i'.val ≤ μ i'.succ
+        have : x i'.castSucc = μ i'.castSucc + i'.val := rfl
+        have : x i'.succ = μ i'.succ + (i'.val + 1) := rfl
+        omega
+      · intro y₁ hy₁ y₂ hy₂ heq
+        rw [Fintype.mem_piFinset] at hy₁ hy₂
+        funext i'
+        have h1 := (Finset.mem_Ico.mp (hy₁ i')).1
+        have h2 := (Finset.mem_Ico.mp (hy₂ i')).1
+        have he := congr_fun heq i'
+        have hx : i'.val ≤ x i'.castSucc := by change i'.val ≤ μ i'.castSucc + i'.val; omega
+        omega
+      · intro ν hν
+        rw [Fintype.mem_piFinset] at hν
+        refine ⟨fun i' => ν i' + i'.val, ?_, ?_⟩
+        · rw [Fintype.mem_piFinset]
+          intro i'
+          have hi := Finset.mem_Icc.mp (hν i')
+          rw [Finset.mem_Ico]
+          change μ i'.castSucc + i'.val ≤ ν i' + i'.val ∧ ν i' + i'.val < μ i'.succ + (i'.val + 1)
+          omega
+        · funext i'; simp
+      · intro y hy
+        rw [Fintype.mem_piFinset] at hy
+        have hν_mono : Monotone (fun i' => y i' - i'.val) := by
+          rw [Fin.monotone_iff_le_succ]
+          intro a
+          have ha1 := Finset.mem_Ico.mp (hy a.castSucc)
+          have ha2 := Finset.mem_Ico.mp (hy a.succ)
+          have hμ_eq : μ a.castSucc.succ = μ a.succ.castSucc := congrArg μ (Fin.ext rfl)
+          have h1 : y a.castSucc < μ a.succ.castSucc + (a.val + 1) := by
+            have h1' : y a.castSucc < μ a.castSucc.succ + (a.val + 1) := ha1.2
+            linarith
+          have h2 : μ a.succ.castSucc + (a.val + 1) ≤ y a.succ := ha2.1
+          show y a.castSucc - a.val ≤ y a.succ - (a.val + 1)
+          omega
+        have hcast_eq : (fun i' : Fin (n + 1) => (y i' : ℚ)) =
+            fun i' => ((y i' - i'.val : ℕ) + i'.val : ℚ) := by
+          funext i'
+          have hi := (Finset.mem_Ico.mp (hy i')).1
+          have hx : i'.val ≤ x i'.castSucc := by change i'.val ≤ μ i'.castSucc + i'.val; omega
+          have hle : i'.val ≤ y i' := le_trans hx hi
+          norm_cast
+          omega
+        have hvand : (Matrix.of fun i' j' : Fin (n + 1) => (y i' : ℚ) ^ j'.val) =
+            Matrix.vandermonde (fun i' => ((y i' - i'.val : ℕ) + i'.val : ℚ)) := by
+          ext i' j'
+          simp only [Matrix.of_apply, Matrix.vandermonde_apply]
+          rw [congr_fun hcast_eq i']
+        rw [hvand, ← ih _ hν_mono]
+    have hsf : ((n + 1).factorial : ℚ) * (n.superFactorial : ℚ) = ((n + 1).superFactorial : ℚ) := by
+      norm_cast
+    have hgt : (gtCountInc (n + 2) μ : ℚ) =
+        ∑ ν ∈ Fintype.piFinset (fun i' : Fin (n + 1) => Finset.Icc (μ i'.castSucc) (μ i'.succ)),
+          (gtCountInc (n + 1) ν : ℚ) := by
+      norm_cast
+    have hx_cast : (fun i : Fin (n + 2) => (x i : ℚ)) = fun i => (μ i : ℚ) + i.val := by
+      funext i; simp [x]
+    rw [hgt, ← hsf, ← hx_cast, hM_det]
+    rw [hsum_eq, ← Finset.sum_mul] at hmul_det
+    linarith [hmul_det]
+
+private lemma card_Icc_fin {r : ℕ} (p q : Fin r) (hpq : p ≤ q) :
+    (Finset.Icc p q).card = q.val - p.val + 1 := by
+  have himg : (Finset.Icc p q).image Fin.val = Finset.Icc p.val q.val := by
+    ext k
+    simp only [Finset.mem_image, Finset.mem_Icc]
+    constructor
+    · rintro ⟨x, hx, rfl⟩; exact hx
+    · rintro ⟨h1, h2⟩
+      exact ⟨⟨k, lt_of_le_of_lt h2 q.isLt⟩, ⟨h1, h2⟩, rfl⟩
+  rw [← Finset.card_image_of_injective _ Fin.val_injective, himg, Nat.card_Icc]
+  have : p.val ≤ q.val := hpq
+  omega
+
+private lemma shape_sub_shape {r : ℕ} (m : Fin r → ℕ) (p q : Fin r) (hpq : p ≤ q) :
+    shape m p.castSucc - shape m q.succ = ∑ i ∈ Finset.Icc p q, m i := by
+  unfold shape
+  have h1 : ∀ i ∈ (Finset.univ : Finset (Fin r)),
+      (if q.succ.val ≤ i.val then m i else 0) ≤
+        (if p.castSucc.val ≤ i.val then m i else 0) := by
+    intro i _
+    split_ifs with hq hp
+    · exact le_rfl
+    · exfalso; apply hp; change p.val ≤ i.val; change q.val + 1 ≤ i.val at hq; have : p.val ≤ q.val := hpq; omega
+    · exact Nat.zero_le _
+    · exact le_rfl
+  rw [← Finset.sum_tsub_distrib Finset.univ h1]
+  trans ∑ i : Fin r, (if i ∈ Finset.Icc p q then m i else 0)
+  · refine Finset.sum_congr rfl fun i _ => ?_
+    simp only [Finset.mem_Icc, Fin.val_castSucc, Fin.val_succ, Fin.le_def]
+    have hpq' : p.val ≤ q.val := hpq
+    split_ifs <;> omega
+  · rw [Finset.sum_ite_mem, Finset.univ_inter]
+
+private lemma superFactorial_pos (n : ℕ) : 0 < n.superFactorial := by
+  induction n with
+  | zero => simp [Nat.superFactorial_zero]
+  | succ n ih =>
+    rw [Nat.superFactorial_succ]
+    exact Nat.mul_pos (Nat.factorial_pos _) ih
+
+private lemma gtCountInc_eq_weyl (r : ℕ) (m : Fin r → ℕ) :
+    (gtCountInc (r + 1) (shape m ∘ Fin.rev) : ℚ) = FlagWeyl.weyl m := by
+  have hmono : Monotone (shape m ∘ Fin.rev) := by
+    intro a b hab
+    exact shape_mono_val m (Fin.rev_le_rev.mpr hab)
+  have hv := gtCountInc_eq_vandermonde r (shape m ∘ Fin.rev) hmono
+  have hsf := Matrix.det_vandermonde_id_eq_superFactorial (R := ℚ) r
+  have hsf_pos : (0 : ℚ) < (r.superFactorial : ℚ) := by
+    norm_cast
+    exact superFactorial_pos r
+  rw [← hsf, Matrix.det_vandermonde, Matrix.det_vandermonde] at hv
+  have hweyl_eq : FlagWeyl.weyl m =
+      (∏ i : Fin (r + 1), ∏ j ∈ Finset.Ioi i,
+        (((shape m (Fin.rev j) : ℚ) + j.val) - ((shape m (Fin.rev i) : ℚ) + i.val))) /
+      (∏ i : Fin (r + 1), ∏ j ∈ Finset.Ioi i, ((j.val : ℚ) - i.val)) := by
+    rw [← Finset.prod_div_distrib]
+    simp_rw [← Finset.prod_div_distrib]
+    unfold FlagWeyl.weyl
+    rw [Finset.prod_sigma']
+    refine Finset.prod_bij (fun I _ =>
+        (⟨Fin.rev I.val.2.succ, Fin.rev I.val.1.castSucc⟩ : (i : Fin (r + 1)) × Fin (r + 1)))
+      ?_ ?_ ?_ ?_
+    · intro I _
+      rw [Finset.mem_sigma]
+      exact ⟨Finset.mem_univ _, Finset.mem_Ioi.mpr (Fin.rev_lt_rev.mpr (Fin.lt_def.mpr
+        (by show I.val.1.val < I.val.2.val + 1; have := I.2; omega)))⟩
+    · intro I₁ _ I₂ _ heq
+      have hfst := congr_arg Sigma.fst heq
+      have hsnd := Fin.rev_injective (eq_of_heq (Sigma.ext_iff.mp heq).2)
+      have h1 : I₁.val.1 = I₂.val.1 := Fin.ext (by simpa using congr_arg Fin.val hsnd)
+      have h2 : I₁.val.2 = I₂.val.2 := by
+        apply Fin.ext
+        have := congr_arg Fin.val (Fin.rev_injective hfst)
+        change I₁.val.2.val + 1 = I₂.val.2.val + 1 at this
+        omega
+      exact Subtype.ext (Prod.ext h1 h2)
+    · rintro ⟨i, j⟩ hij
+      rw [Finset.mem_sigma, Finset.mem_Ioi, Fin.lt_def] at hij
+      have hlt : i.val < j.val := hij.2
+      let p : Fin r := ⟨r - j.val, by have := j.isLt; omega⟩
+      let q : Fin r := ⟨r - i.val - 1, by have := j.isLt; omega⟩
+      have hpq : p ≤ q := Fin.le_iff_val_le_val.mpr (by show r - j.val ≤ r - i.val - 1; omega)
+      refine ⟨⟨(p, q), hpq⟩, Finset.mem_univ _, ?_⟩
+      have hi_eq : Fin.rev q.succ = i := by
+        apply Fin.ext
+        rw [Fin.val_rev]
+        change r + 1 - (r - i.val - 1 + 1 + 1) = i.val
+        have := j.isLt; omega
+      have hj_eq : Fin.rev p.castSucc = j := by
+        apply Fin.ext
+        rw [Fin.val_rev]
+        change r + 1 - (r - j.val + 1) = j.val
+        have := j.isLt; omega
+      exact Sigma.ext hi_eq (heq_of_eq hj_eq)
+    · intro I _
+      have hpq : I.val.1 ≤ I.val.2 := I.2
+      have hcells : (FlagWeyl.cells I).card = I.val.2.val - I.val.1.val + 1 :=
+        card_Icc_fin I.val.1 I.val.2 hpq
+      have hdiff_shape : shape m I.val.1.castSucc - shape m I.val.2.succ =
+          ∑ k ∈ FlagWeyl.cells I, m k := shape_sub_shape m I.val.1 I.val.2 hpq
+      have hle_shape : shape m I.val.2.succ ≤ shape m I.val.1.castSucc :=
+        shape_mono_val m (Fin.le_iff_val_le_val.mpr (by
+          change I.val.1.val ≤ I.val.2.val + 1; have : I.val.1.val ≤ I.val.2.val := hpq; omega))
+      have hrev1 : Fin.rev (Fin.rev I.val.1.castSucc) = I.val.1.castSucc := Fin.rev_rev _
+      have hrev2 : Fin.rev (Fin.rev I.val.2.succ) = I.val.2.succ := Fin.rev_rev _
+      have h1 : I.val.2.val < r := I.val.2.isLt
+      have h2 : I.val.1.val ≤ I.val.2.val := hpq
+      have hv1 : (Fin.rev I.val.1.castSucc).val = r - I.val.1.val := by
+        rw [Fin.val_rev]; change r + 1 - (I.val.1.val + 1) = r - I.val.1.val; omega
+      have hv2 : (Fin.rev I.val.2.succ).val = r - (I.val.2.val + 1) := by
+        rw [Fin.val_rev]; change r + 1 - (I.val.2.val + 1 + 1) = r - (I.val.2.val + 1); omega
+      rw [hrev1, hrev2, hv1, hv2, hcells]
+      have hnum : (∑ k ∈ FlagWeyl.cells I, (m k : ℚ)) =
+          (shape m I.val.1.castSucc : ℚ) - (shape m I.val.2.succ : ℚ) := by
+        have hnat : (∑ k ∈ FlagWeyl.cells I, m k) =
+            shape m I.val.1.castSucc - shape m I.val.2.succ := hdiff_shape.symm
+        calc
+          (∑ k ∈ FlagWeyl.cells I, (m k : ℚ))
+              = ((∑ k ∈ FlagWeyl.cells I, m k : ℕ) : ℚ) := by norm_cast
+          _ = ((shape m I.val.1.castSucc - shape m I.val.2.succ : ℕ) : ℚ) := by rw [hnat]
+          _ = (shape m I.val.1.castSucc : ℚ) - (shape m I.val.2.succ : ℚ) := Nat.cast_sub hle_shape
+      rw [hnum]
+      have hc1 : ((r - I.val.1.val : ℕ) : ℚ) = (r : ℚ) - (I.val.1.val : ℚ) := Nat.cast_sub (by omega)
+      have hc2 : ((r - (I.val.2.val + 1) : ℕ) : ℚ) = (r : ℚ) - ((I.val.2.val : ℚ) + 1) := by
+        rw [Nat.cast_sub (by omega)]; push_cast; rfl
+      have hc3 : ((I.val.2.val - I.val.1.val + 1 : ℕ) : ℚ) = (I.val.2.val : ℚ) - (I.val.1.val : ℚ) + 1 := by
+        rw [Nat.cast_add, Nat.cast_sub h2, Nat.cast_one]
+      congr 1
+      · rw [hc1, hc2, hc3]; ring
+      · rw [hc1, hc2, hc3]; ring
+  rw [hweyl_eq]
+  rw [eq_div_iff (by rw [← Matrix.det_vandermonde, hsf]; exact ne_of_gt hsf_pos)]
+  exact hv
+
+private lemma part1_main (r : ℕ) (m : Fin r → ℕ) :
+    (Nat.card (FlagChains.Multichain (FlagColumns.supports (r + 1)) FlagColumns.color m) : ℚ) =
+      FlagWeyl.weyl m := by
+  have h1 := Nat.card_congr (multichainEquivWeakChain r m)
+  have h2 := Nat.card_congr (weakChainEquivSubTable r m)
+  have hanti : Antitone (shape m) := fun a b hab => shape_mono_val m hab
+  have h3 := card_subTable_eq_gtCountInc (r + 1) (shape m) hanti
+  rw [h1, h2, h3]
+  exact gtCountInc_eq_weyl r m
+
+end Part1Det
+
+section Part2Gen
+
+private noncomputable def repCard (p k : ℕ) : ℕ :=
+  Nat.card (FlagChains.Repeats (Fin p) k)
+
+private noncomputable def S_ps : PowerSeries ℤ :=
+  PowerSeries.mk fun n => if n = 0 then 0 else 1
+
+private lemma repCard_eq_coeff (p : ℕ) :
+    ∀ k : ℕ, (repCard p k : ℤ) = PowerSeries.coeff k (S_ps ^ p) := by
+  induction p with
+  | zero =>
+    intro k
+    by_cases hk : k = 0
+    · subst hk
+      have h0 : Unique (FlagChains.Repeats (Fin 0) 0) :=
+        { default := ⟨Fin.elim0, by simp⟩
+          uniq := fun f => Subtype.ext (funext fun a => Fin.elim0 a) }
+      letI := h0
+      simp [repCard]
+    · have h0 : IsEmpty (FlagChains.Repeats (Fin 0) k) :=
+        ⟨fun f => hk (by simpa using f.2.symm)⟩
+      letI := h0
+      simp [repCard, hk]
+  | succ p ih =>
+    intro k
+    let D := Finset.Icc 1 k
+    have heq : FlagChains.Repeats (Fin (p + 1)) k ≃
+        (a : ↥D) × FlagChains.Repeats (Fin p) (k - a.1) := by
+      refine
+        { toFun := fun f =>
+            let a := f.1 0 + 1
+            have ha : a ∈ D := by
+              rw [Finset.mem_Icc]
+              have hsum := f.2
+              rw [Fin.sum_univ_succ] at hsum
+              omega
+            ⟨⟨a, ha⟩, ⟨fun j => f.1 j.succ, by
+              have hsum := f.2
+              rw [Fin.sum_univ_succ] at hsum
+              dsimp [a]
+              omega⟩⟩
+          invFun := fun ⟨⟨a, ha⟩, g⟩ =>
+            ⟨Fin.cons (a - 1) g.1, by
+              rw [Finset.mem_Icc] at ha
+              rw [Fin.sum_univ_succ]
+              simp only [Fin.cons_zero, Fin.cons_succ]
+              have hg2 : ∑ j : Fin p, (g.1 j + 1) = k - a := g.2
+              rw [hg2]
+              omega⟩
+          left_inv := fun f => by
+            apply Subtype.ext
+            funext j
+            refine Fin.cases ?_ (fun j' => ?_) j
+            · simp
+            · simp
+          right_inv := fun ⟨⟨a, ha⟩, g⟩ => by
+            have h1 : a - 1 + 1 = a := by
+              rw [Finset.mem_Icc] at ha
+              omega
+            have hs : ∀ (x y : (a : ↥D) × FlagChains.Repeats (Fin p) (k - a.1)),
+                x.1 = y.1 → (∀ j, x.2.1 j = y.2.1 j) → x = y := by
+              rintro ⟨⟨ax, hax⟩, ⟨gx, hgx⟩⟩ ⟨⟨ay, hay⟩, ⟨gy, hgy⟩⟩ hxy hfg
+              cases hxy
+              congr 1
+              exact Subtype.ext (funext hfg)
+            refine hs _ _ (Subtype.ext h1) fun j => ?_
+            simp }
+    have : ∀ a : ↥D, Finite (FlagChains.Repeats (Fin p) (k - a.1)) :=
+      fun a => finite_repeats (Fin p) (k - a.1)
+    have hcard := Nat.card_congr heq
+    rw [Nat.card_sigma, Finset.sum_coe_sort D (fun a => Nat.card (FlagChains.Repeats (Fin p) (k - a)))] at hcard
+    have hpow : PowerSeries.coeff k (S_ps ^ (p + 1)) =
+        PowerSeries.coeff k (S_ps * S_ps ^ p) := by rw [pow_succ']
+    rw [hpow, PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
+      (fun a b => PowerSeries.coeff a S_ps * PowerSeries.coeff b (S_ps ^ p))]
+    have hD_sum : (repCard (p + 1) k : ℤ) =
+        ∑ a ∈ Finset.range (k + 1),
+          (if a = 0 then (0 : ℤ) else 1) * (repCard p (k - a) : ℤ) := by
+      unfold repCard
+      rw [hcard]
+      push_cast
+      have hD_eq : D = (Finset.range (k + 1)).filter (fun a => 0 < a) := by
+        ext a
+        simp only [D, Finset.mem_Icc, Finset.mem_filter, Finset.mem_range]
+        omega
+      rw [hD_eq, Finset.sum_filter]
+      refine Finset.sum_congr rfl fun a _ => ?_
+      by_cases ha : a = 0 <;> simp [ha]
+    rw [hD_sum]
+    refine Finset.sum_congr rfl fun a _ => ?_
+    rw [← ih (k - a)]
+    congr 1
+    simp [S_ps, PowerSeries.coeff_mk]
+
+private lemma one_sub_X_mul_S : (1 - PowerSeries.X) * S_ps = (PowerSeries.X : PowerSeries ℤ) := by
+  ext n
+  rw [sub_mul, one_mul, map_sub]
+  rcases n with _ | n
+  · simp [S_ps, PowerSeries.coeff_mk]
+  · rw [PowerSeries.coeff_succ_X_mul]
+    rcases n with _ | n
+    · simp [S_ps, PowerSeries.coeff_mk]
+    · simp [S_ps, PowerSeries.coeff_mk, PowerSeries.coeff_X]
+
+private lemma coeff_one_sub_X_pow (P k : ℕ) :
+    PowerSeries.coeff k ((1 - PowerSeries.X : PowerSeries ℤ) ^ P) =
+      (-1 : ℤ) ^ k * (Nat.choose P k : ℤ) := by
+  induction P generalizing k with
+  | zero =>
+    rcases k with _ | k
+    · simp
+    · simp [Nat.choose_eq_zero_of_lt (Nat.succ_pos k)]
+  | succ P ih =>
+    rw [pow_succ', sub_mul, one_mul, map_sub]
+    rcases k with _ | k
+    · simp [ih 0]
+    · rw [PowerSeries.coeff_succ_X_mul, ih (k + 1), ih k]
+      rw [Nat.choose_succ_succ, Nat.cast_add, pow_succ (-1 : ℤ) k]
+      ring
+
+private lemma coeff_1d_identity (p P D : ℕ) (hpP : p ≤ P) :
+    ∑ u ∈ Finset.range (D + 1),
+      ((-1 : ℤ) ^ (D - u) * (Nat.choose P (D - u) : ℤ)) * (repCard p u : ℤ) =
+    ∑ A : Finset (Fin (P - p)), if D = p + A.card then (-1 : ℤ) ^ A.card else 0 := by
+  have hps : (1 - PowerSeries.X : PowerSeries ℤ) ^ P * S_ps ^ p =
+      (1 - PowerSeries.X : PowerSeries ℤ) ^ (P - p) * (PowerSeries.X : PowerSeries ℤ) ^ p := by
+    have hP : P = (P - p) + p := (Nat.sub_add_cancel hpP).symm
+    conv_lhs => rw [hP, pow_add, mul_assoc, ← mul_pow, one_sub_X_mul_S]
+  have hcoeff := congr_arg (PowerSeries.coeff D) hps
+  rw [PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
+    (fun a b => PowerSeries.coeff a ((1 - PowerSeries.X : PowerSeries ℤ) ^ P) *
+      PowerSeries.coeff b (S_ps ^ p))] at hcoeff
+  have h2 : ∑ u ∈ Finset.range (D + 1),
+      PowerSeries.coeff (D - u) ((1 - PowerSeries.X : PowerSeries ℤ) ^ P) *
+        PowerSeries.coeff u (S_ps ^ p) =
+      ∑ u ∈ Finset.range (D + 1),
+        PowerSeries.coeff u ((1 - PowerSeries.X : PowerSeries ℤ) ^ P) *
+          PowerSeries.coeff (D - u) (S_ps ^ p) := by
+    have hr := Finset.sum_range_reflect (fun u => PowerSeries.coeff u ((1 - PowerSeries.X : PowerSeries ℤ) ^ P) *
+      PowerSeries.coeff (D - u) (S_ps ^ p)) (D + 1)
+    rw [← hr]
+    refine Finset.sum_congr rfl fun u hu => ?_
+    rw [Finset.mem_range] at hu
+    have hsub : D + 1 - 1 - u = D - u := by omega
+    have hsub2 : D - (D - u) = u := by omega
+    rw [hsub, hsub2]
+  have hlhs : ∑ u ∈ Finset.range (D + 1),
+      ((-1 : ℤ) ^ (D - u) * (Nat.choose P (D - u) : ℤ)) * (repCard p u : ℤ) =
+      PowerSeries.coeff D ((1 - PowerSeries.X : PowerSeries ℤ) ^ (P - p) *
+        (PowerSeries.X : PowerSeries ℤ) ^ p) := by
+    rw [← hcoeff, ← h2]
+    refine Finset.sum_congr rfl fun u _ => ?_
+    rw [coeff_one_sub_X_pow, repCard_eq_coeff]
+  rw [hlhs]
+  by_cases hpD : p ≤ D
+  · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hpD
+    rw [PowerSeries.coeff_mul_X_pow, coeff_one_sub_X_pow]
+    have hfilt : (∑ A : Finset (Fin (P - p)),
+        if k + p = p + A.card then (-1 : ℤ) ^ A.card else 0) =
+        ∑ A ∈ Finset.univ.filter (fun A : Finset (Fin (P - p)) => A.card = k),
+          (-1 : ℤ) ^ k := by
+      rw [← Finset.sum_filter]
+      refine Finset.sum_congr (by ext A; simp [eq_comm, add_comm]) fun A hA => ?_
+      rw [Finset.mem_filter] at hA
+      rw [hA.2]
+    rw [hfilt, Finset.sum_const, nsmul_eq_mul]
+    have hcard : (Finset.univ.filter (fun A : Finset (Fin (P - p)) => A.card = k)).card =
+        Nat.choose (P - p) k := by
+      have : Finset.univ.filter (fun A : Finset (Fin (P - p)) => A.card = k) =
+          Finset.powersetCard k (Finset.univ : Finset (Fin (P - p))) := by
+        ext A; simp
+      rw [this, Finset.card_powersetCard, Finset.card_univ, Fintype.card_fin]
+    rw [hcard, mul_comm]
+  · have hzero_lhs : PowerSeries.coeff D ((1 - PowerSeries.X : PowerSeries ℤ) ^ (P - p) *
+        (PowerSeries.X : PowerSeries ℤ) ^ p) = 0 := by
+      rw [PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
+        (fun a b => PowerSeries.coeff a ((1 - PowerSeries.X : PowerSeries ℤ) ^ (P - p)) *
+          PowerSeries.coeff b ((PowerSeries.X : PowerSeries ℤ) ^ p))]
+      apply Finset.sum_eq_zero
+      intro a ha
+      rw [Finset.mem_range] at ha
+      rw [PowerSeries.coeff_X_pow, if_neg (by omega), mul_zero]
+    rw [hzero_lhs]
+    symm
+    apply Finset.sum_eq_zero
+    intro A _
+    rw [if_neg (by omega)]
+
+private lemma mv_coeff_one_sub_X_pow_mul {r : ℕ} (i : Fin r) (P : ℕ)
+    (h : MvPowerSeries (Fin r) ℤ) (d : Fin r →₀ ℕ) :
+    MvPowerSeries.coeff d (((1 : MvPowerSeries (Fin r) ℤ) - MvPowerSeries.X i) ^ P * h) =
+      ∑ k ∈ Finset.range (d i + 1),
+        ((-1 : ℤ) ^ k * (Nat.choose P k : ℤ)) * MvPowerSeries.coeff (d - Finsupp.single i k) h := by
+  induction P generalizing d with
+  | zero =>
+    simp only [pow_zero, one_mul]
+    rw [Finset.sum_range_succ']
+    have hzero : ∑ k ∈ Finset.range (d i),
+        ((-1 : ℤ) ^ (k + 1) * (Nat.choose 0 (k + 1) : ℤ)) *
+          MvPowerSeries.coeff (d - Finsupp.single i (k + 1)) h = 0 := by
+      apply Finset.sum_eq_zero
+      intro k _
+      simp [Nat.choose_zero_succ]
+    rw [hzero, zero_add]
+    simp
+  | succ P ih =>
+    rw [pow_succ', mul_assoc, sub_mul, one_mul, map_sub]
+    have hX : MvPowerSeries.coeff d
+        (MvPowerSeries.X i * ((1 - MvPowerSeries.X i) ^ P * h)) =
+        if 1 ≤ d i then
+          MvPowerSeries.coeff (d - Finsupp.single i 1) ((1 - MvPowerSeries.X i) ^ P * h)
+        else 0 := by
+      have hX_def : (MvPowerSeries.X i : MvPowerSeries (Fin r) ℤ) =
+          MvPowerSeries.monomial (Finsupp.single i 1) 1 := rfl
+      rw [hX_def, MvPowerSeries.coeff_monomial_mul]
+      have hle_iff : Finsupp.single i 1 ≤ d ↔ 1 ≤ d i := by
+        rw [Finsupp.le_def]
+        constructor
+        · intro hle
+          simpa using hle i
+        · intro hdi j
+          by_cases hj : i = j
+          · subst hj; simpa using hdi
+          · simp [hj]
+      simp [hle_iff]
+    rw [hX, ih d]
+    rcases hd : d i with _ | u
+    · simp
+    · have h1 : 1 ≤ u + 1 := by omega
+      rw [if_pos h1, ih (d - Finsupp.single i (1 : ℕ))]
+      have hdu : ((d - Finsupp.single i (1 : ℕ) : Fin r →₀ ℕ) i) = u := by
+        simp [Finsupp.tsub_apply, hd]
+      rw [hdu]
+      have hsub_single : ∀ k : ℕ, d - Finsupp.single i 1 - Finsupp.single i k =
+          d - Finsupp.single i (k + 1) := by
+        intro k
+        ext j
+        simp only [Finsupp.tsub_apply, Finsupp.single_apply]
+        split_ifs <;> omega
+      simp_rw [hsub_single]
+      rw [Finset.sum_range_succ' (fun k => ((-1 : ℤ) ^ k * (Nat.choose P k : ℤ)) *
+          MvPowerSeries.coeff (d - Finsupp.single i k) h) (u + 1)]
+      rw [Finset.sum_range_succ' (fun k => ((-1 : ℤ) ^ k * (Nat.choose (P + 1) k : ℤ)) *
+          MvPowerSeries.coeff (d - Finsupp.single i k) h) (u + 1)]
+      have hsum_diff : (∑ k ∈ Finset.range (u + 1),
+          ((-1 : ℤ) ^ (k + 1) * (Nat.choose P (k + 1) : ℤ)) *
+            MvPowerSeries.coeff (d - Finsupp.single i (k + 1)) h) -
+          (∑ k ∈ Finset.range (u + 1),
+            ((-1 : ℤ) ^ k * (Nat.choose P k : ℤ)) *
+              MvPowerSeries.coeff (d - Finsupp.single i (k + 1)) h) =
+          ∑ k ∈ Finset.range (u + 1),
+            ((-1 : ℤ) ^ (k + 1) * (Nat.choose (P + 1) (k + 1) : ℤ)) *
+              MvPowerSeries.coeff (d - Finsupp.single i (k + 1)) h := by
+        rw [← Finset.sum_sub_distrib]
+        refine Finset.sum_congr rfl fun k _ => ?_
+        rw [Nat.choose_succ_succ, Nat.cast_add, pow_succ (-1 : ℤ) k]
+        ring
+      have h0 : ((-1 : ℤ) ^ 0 * (Nat.choose P 0 : ℤ)) *
+          MvPowerSeries.coeff (d - Finsupp.single i 0) h =
+          ((-1 : ℤ) ^ 0 * (Nat.choose (P + 1) 0 : ℤ)) *
+          MvPowerSeries.coeff (d - Finsupp.single i 0) h := by simp
+      linarith
+
+private lemma mv_coeff_prod_one_sub_X_pow_mul {r : ℕ} (s : Finset (Fin r)) (P : Fin r → ℕ)
+    (h : MvPowerSeries (Fin r) ℤ) (d : Fin r →₀ ℕ) :
+    MvPowerSeries.coeff d ((∏ i ∈ s, (1 - MvPowerSeries.X i) ^ P i) * h) =
+      ∑ k ∈ Fintype.piFinset (fun i : Fin r => if i ∈ s then Finset.range (d i + 1) else {0}),
+        (∏ i ∈ s, (-1 : ℤ) ^ (k i) * (Nat.choose (P i) (k i) : ℤ)) *
+          MvPowerSeries.coeff (d - ∑ i ∈ s, Finsupp.single i (k i)) h := by
+  classical
+  induction s using Finset.induction generalizing d with
   | empty =>
-    rw [Finset.prod_empty, MvPowerSeries.coeff_one, Finset.prod_empty]
-    have hiff : d = 0 ↔ ∀ j : Fin r, j ∉ (∅ : Finset (Fin r)) → d j = 0 := by
-      simp [Finsupp.ext_iff]
-    split_ifs with h1 h2 h2
-    · rfl
-    · exact absurd (hiff.mp h1) h2
-    · exact absurd (hiff.mpr h2) h1
-    · rfl
-  | @insert i s hi ih =>
-    rw [Finset.prod_insert hi, MvPowerSeries.coeff_mul]
-    have hfs : ∀ i' ∈ s, ∀ d' : Fin r →₀ ℕ, (¬ ∀ j, j ≠ i' → d' j = 0) → MvPowerSeries.coeff d' (f i') = 0 :=
-      fun i' hi' => hf i' (Finset.mem_insert_of_mem hi')
-    simp_rw [ih hfs]
-    by_cases hsupp : ∀ j : Fin r, j ∉ insert i s → d j = 0
-    · rw [if_pos hsupp, Finset.prod_insert hi]
-      let d1 : Fin r →₀ ℕ := Finsupp.single i (d i)
-      let d2 : Fin r →₀ ℕ := d - Finsupp.single i (d i)
-      have hpair_mem : (d1, d2) ∈ Finset.HasAntidiagonal.antidiagonal d := by
-        rw [Finset.HasAntidiagonal.mem_antidiagonal]
-        ext j; by_cases hji : j = i
-        · rcases hji with rfl; simp [d1, d2]
-        · simp [d1, d2]
-      rw [Finset.sum_eq_single (d1, d2)]
-      · have hd2_out : ∀ j : Fin r, j ∉ s → d2 j = 0 := by
-          intro j hjs
-          by_cases hji : j = i
-          · rcases hji with rfl; simp [d2]
-          · simp [d2, Finsupp.single_eq_of_ne hji, hsupp j (by simp [hji, hjs])]
-        rw [if_pos hd2_out]
-        congr 1
-        refine Finset.prod_congr rfl fun j hj => ?_
-        have hji : j ≠ i := fun h => hi (h ▸ hj)
-        have hd2j : d2 j = d j := by simp [d2, Finsupp.single_eq_of_ne hji]
-        rw [hd2j]
-      · intro x hx hne
-        have hadd := Finset.HasAntidiagonal.mem_antidiagonal.mp hx
-        by_cases hx1 : ∀ j : Fin r, j ≠ i → x.1 j = 0
-        · by_cases hx2 : ∀ j : Fin r, j ∉ s → x.2 j = 0
-          · exfalso; apply hne
-            have hx1_eq : x.1 = d1 := by
-              ext j; by_cases hji : j = i
-              · rcases hji with rfl
-                have hadd_j := congrArg (fun g => g j) hadd
-                simp [hx2 j hi] at hadd_j
-                simp [d1, hadd_j]
-              · simp [d1, Finsupp.single_eq_of_ne hji, hx1 j hji]
-            have hx2_eq : x.2 = d2 := by
-              ext j; by_cases hji : j = i
-              · rcases hji with rfl; simp [d2, hx2 j hi]
-              · have hadd_j := congrArg (fun g => g j) hadd
-                simp [hx1 j hji] at hadd_j
-                simp [d2, Finsupp.single_eq_of_ne hji, hadd_j]
-            exact Prod.ext hx1_eq hx2_eq
-          · simp [hx2]
-        · rw [hf i (Finset.mem_insert_self i s) x.1 hx1, zero_mul]
-      · intro hnot; exact absurd hpair_mem hnot
-    · rw [if_neg hsupp]
-      refine Finset.sum_eq_zero fun x hx => ?_
-      have hadd := Finset.HasAntidiagonal.mem_antidiagonal.mp hx
-      by_cases hx1 : ∀ j : Fin r, j ≠ i → x.1 j = 0
-      · by_cases hx2 : ∀ j : Fin r, j ∉ s → x.2 j = 0
-        · exfalso; apply hsupp; intro j hj
-          have hji : j ≠ i := fun h => hj (h ▸ Finset.mem_insert_self i s)
-          have hjs : j ∉ s := fun h => hj (Finset.mem_insert_of_mem h)
-          have := congrArg (fun g => g j) hadd
-          simp [hx1 j hji, hx2 j hjs] at this
-          exact this.symm
-        · simp [hx2]
-      · rw [hf i (Finset.mem_insert_self i s) x.1 hx1, zero_mul]
+    simp only [Finset.prod_empty, one_mul, Finset.notMem_empty, ↓reduceIte, Finset.sum_empty,
+      tsub_zero]
+    have hsing : Fintype.piFinset (fun _ : Fin r => ({0} : Finset ℕ)) = {0} :=
+      Fintype.piFinset_singleton 0
+    rw [hsing, Finset.sum_singleton]
+  | insert a s ha ih =>
+    rw [Finset.prod_insert ha, mul_assoc, mv_coeff_one_sub_X_pow_mul a (P a)]
+    simp_rw [ih]
+    have hd_sub : ∀ (ka : ℕ) (i : Fin r), i ∈ s → (d - Finsupp.single a ka) i = d i := by
+      intro ka i hi
+      have hne : a ≠ i := fun h => ha (h ▸ hi)
+      simp [Finsupp.tsub_apply, hne]
+    have hpi_congr : ∀ ka : ℕ,
+        Fintype.piFinset (fun i : Fin r => if i ∈ s then Finset.range ((d - Finsupp.single a ka) i + 1) else {0}) =
+        Fintype.piFinset (fun i : Fin r => if i ∈ s then Finset.range (d i + 1) else {0}) := by
+      intro ka
+      congr 1
+      funext i
+      split_ifs with hi
+      · rw [hd_sub ka i hi]
+      · rfl
+    simp_rw [hpi_congr, Finset.mul_sum]
+    rw [← Finset.sum_product']
+    refine Finset.sum_bij (fun (p : ℕ × (Fin r → ℕ)) _ => Function.update p.2 a p.1) ?_ ?_ ?_ ?_
+    · rintro ⟨ka, ks⟩ hp
+      rw [Finset.mem_product, Fintype.mem_piFinset] at hp
+      rw [Fintype.mem_piFinset]
+      intro i
+      by_cases hia : i = a
+      · subst hia
+        simp only [Function.update_self, Finset.mem_insert_self, ↓reduceIte]
+        exact hp.1
+      · have hi_mem : (i ∈ insert a s) ↔ (i ∈ s) := by simp [hia]
+        simp only [Function.update_of_ne hia, hi_mem]
+        exact hp.2 i
+    · rintro ⟨ka₁, ks₁⟩ hp₁ ⟨ka₂, ks₂⟩ hp₂ heq
+      rw [Finset.mem_product, Fintype.mem_piFinset] at hp₁ hp₂
+      have hka : ka₁ = ka₂ := by
+        have := congr_fun heq a
+        simpa using this
+      have hks : ks₁ = ks₂ := by
+        funext i
+        by_cases hia : i = a
+        · have h1 := hp₁.2 i
+          have h2 := hp₂.2 i
+          subst hia
+          simp only [ha, ↓reduceIte, Finset.mem_singleton] at h1 h2
+          exact h1.trans h2.symm
+        · have := congr_fun heq i
+          simpa [hia] using this
+      exact Prod.ext hka hks
+    · intro k hk
+      rw [Fintype.mem_piFinset] at hk
+      refine ⟨(k a, Function.update k a 0), ?_, ?_⟩
+      · rw [Finset.mem_product]
+        constructor
+        · simpa using hk a
+        · rw [Fintype.mem_piFinset]
+          intro i
+          by_cases hia : i = a
+          · subst hia; simp [ha]
+          · have hi := hk i
+            have hi_mem : (i ∈ insert a s) ↔ (i ∈ s) := by simp [hia]
+            simpa [hia, hi_mem] using hi
+      · funext i
+        by_cases hia : i = a <;> simp [hia]
+    · rintro ⟨ka, ks⟩ hp
+      rw [Finset.prod_insert ha, Finset.sum_insert ha]
+      have hupd_a : Function.update ks a ka a = ka := Function.update_self _ _ _
+      have hupd_s : ∀ i ∈ s, Function.update ks a ka i = ks i := fun i hi =>
+        Function.update_of_ne (fun (h : i = a) => ha (h ▸ hi)) _ _
+      rw [hupd_a]
+      have hprod_eq : (∏ i ∈ s, (-1 : ℤ) ^ (Function.update ks a ka i) * (Nat.choose (P i) (Function.update ks a ka i) : ℤ)) =
+          ∏ i ∈ s, (-1 : ℤ) ^ (ks i) * (Nat.choose (P i) (ks i) : ℤ) :=
+        Finset.prod_congr rfl fun i hi => by rw [hupd_s i hi]
+      have hsum_eq : (∑ i ∈ s, Finsupp.single i (Function.update ks a ka i)) =
+          ∑ i ∈ s, Finsupp.single i (ks i) :=
+        Finset.sum_congr rfl fun i hi => by rw [hupd_s i hi]
+      rw [hprod_eq, hsum_eq]
+      have hsub : d - Finsupp.single a ka - ∑ i ∈ s, Finsupp.single i (ks i) =
+          d - (Finsupp.single a ka + ∑ i ∈ s, Finsupp.single i (ks i)) := by
+        ext j; simp [Finsupp.tsub_apply]; omega
+      rw [hsub]
+      ring
 
-lemma series_eq_sum_supports (r : ℕ) :
-    FlagAnswer.series r =
-      ∑ C ∈ supports (r + 1),
-        ∏ i : Fin r, (MvPowerSeries.X i * geomSeries i) ^ profile color C i := by
-  classical
-  ext d
-  rw [map_sum]
-  have hpart1 := part1 r (fun i => d i)
-  have hfloor : (FlagAnswer.series r).coeff d =
-      (Nat.card (Multichain (supports (r + 1)) color (fun i => d i)) : ℤ) := by
-    change ⌊FlagWeyl.weyl (fun i => d i)⌋ = _
-    rw [← hpart1]
-    exact Int.floor_natCast _
-  rw [hfloor]
-  unfold Multichain
-  have hfin_rep : ∀ (C : ↥(supports (r + 1))) (i : Fin r),
-      Finite (Repeats (↥(fiber (@color (r + 1)) C.val i)) (d i)) := fun C i => by
-    have hequiv : ↥(fiber (@color (r + 1)) C.val i) ≃ Fin (profile (@color (r + 1)) C.val i) :=
-      Fintype.equivFinOfCardEq (by simp [profile])
-    have hrep : Repeats (↥(fiber (@color (r + 1)) C.val i)) (d i) ≃
-        Repeats (Fin (profile (@color (r + 1)) C.val i)) (d i) :=
-      { toFun := fun f => ⟨fun j => f.val (hequiv.symm j),
-          (Fintype.sum_equiv hequiv.symm _ _ fun _ => rfl).trans f.property⟩
-        invFun := fun g => ⟨fun c => g.val (hequiv c),
-          (Fintype.sum_equiv hequiv _ _ fun _ => rfl).trans g.property⟩
-        left_inv := fun f => by apply Subtype.ext; funext c; simp
-        right_inv := fun g => by apply Subtype.ext; funext j; simp }
-    have := finite_repeats (profile (@color (r + 1)) C.val i) (d i)
-    exact Finite.of_equiv _ hrep.symm
-  have hfin_pi : ∀ C : ↥(supports (r + 1)),
-      Finite ((i : Fin r) → Repeats (↥(fiber (@color (r + 1)) C.val i)) (d i)) :=
-    fun C => @Pi.finite _ _ _ (fun i => hfin_rep C i)
-  rw [Nat.card_sigma, Nat.cast_sum, ← Finset.sum_coe_sort (supports (r + 1))]
-  refine Finset.sum_congr rfl fun C _ => ?_
-  rw [Nat.card_pi, Nat.cast_prod]
-  have hcoord := @coeff_prod_single_coord r Finset.univ
-    (fun i : Fin r => (MvPowerSeries.X i * geomSeries i) ^ profile color C.val i)
-    (fun i _ d' hnot => by rw [coeff_repeatSeries_pow, if_neg hnot]) d
-  simp only [Finset.mem_univ, not_true_eq_false, IsEmpty.forall_iff, implies_true, ↓reduceIte] at hcoord
-  change (∏ i : Fin r, (Nat.card (Repeats (↥(fiber color C.val i)) (d i)) : ℤ)) =
-    MvPowerSeries.coeff d (∏ i : Fin r, (MvPowerSeries.X i * geomSeries i) ^ profile color C.val i)
-  rw [hcoord]
-  refine Finset.prod_congr rfl fun i _ => ?_
-  rw [coeff_repeatSeries_pow]
-  have hsingle : ∀ j : Fin r, j ≠ i → (Finsupp.single i (d i)) j = 0 :=
-    fun j hji => Finsupp.single_eq_of_ne hji
-  rw [if_pos hsingle, Finsupp.single_eq_same]
-  have hequiv : ↥(fiber (@color (r + 1)) C.val i) ≃ Fin (profile (@color (r + 1)) C.val i) :=
-    Fintype.equivFinOfCardEq (by simp [profile])
-  have hrep : Repeats (↥(fiber (@color (r + 1)) C.val i)) (d i) ≃
-      Repeats (Fin (profile (@color (r + 1)) C.val i)) (d i) :=
-    { toFun := fun f => ⟨fun j => f.val (hequiv.symm j),
-        (Fintype.sum_equiv hequiv.symm _ _ fun _ => rfl).trans f.property⟩
-      invFun := fun g => ⟨fun c => g.val (hequiv c),
-        (Fintype.sum_equiv hequiv _ _ fun _ => rfl).trans g.property⟩
-      left_inv := fun f => by apply Subtype.ext; funext c; simp
-      right_inv := fun g => by apply Subtype.ext; funext j; simp }
-  rw [Nat.card_congr hrep]
-
-lemma one_sub_X_pow_eq_sum {r : ℕ} (i : Fin r) (N : ℕ) :
-    (1 - MvPowerSeries.X i : MvPowerSeries (Fin r) ℤ) ^ N =
-      ∑ A : Finset (Fin N), (-1 : ℤ) ^ A.card • (MvPowerSeries.X i) ^ A.card := by
-  have h1 : (1 - MvPowerSeries.X i : MvPowerSeries (Fin r) ℤ) ^ N =
-      ∏ _k : Fin N, ((-MvPowerSeries.X i) + 1) := by
-    simp [sub_eq_add_neg, add_comm]
-  rw [h1, Finset.prod_add]
-  refine Finset.sum_congr rfl fun A _ => ?_
-  rw [Finset.prod_const_one, mul_one, Finset.prod_const, neg_pow, zsmul_eq_mul,
-    Int.cast_pow, Int.cast_neg, Int.cast_one]
-
-theorem part2 (r : ℕ) (d : Fin r →₀ ℕ) :
+private lemma part2_main (r : ℕ) (d : Fin r →₀ ℕ) :
     (FlagAnswer.cleared r).coeff d =
-      ∑ C ∈ supports (r + 1),
-        ∑ A : (i : Fin r) → Finset (Fin (FlagAnswer.power i - profile color C i)),
-          if (∀ i, d i = profile color C i + (A i).card) then
+      ∑ C ∈ FlagColumns.supports (r + 1),
+        ∑ A : (i : Fin r) → Finset (Fin (FlagAnswer.power i - FlagChains.profile FlagColumns.color C i)),
+          if (∀ i, d i = FlagChains.profile FlagColumns.color C i + (A i).card) then
             (-1 : ℤ) ^ (∑ i, (A i).card) else 0 := by
   classical
-  have hcleared :
-      FlagAnswer.cleared r =
-        ∑ C ∈ supports (r + 1),
-          ∑ A : (i : Fin r) → Finset (Fin (FlagAnswer.power i - profile color C i)),
-            ((-1 : ℤ) ^ (∑ i, (A i).card)) •
-              ∏ i : Fin r, (MvPowerSeries.X i : MvPowerSeries (Fin r) ℤ) ^ (profile color C i + (A i).card) := by
-    unfold FlagAnswer.cleared
-    rw [series_eq_sum_supports, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun C hC => ?_
-    rw [← Finset.prod_mul_distrib]
-    have hfactor : ∀ i : Fin r,
-        (1 - MvPowerSeries.X i : MvPowerSeries (Fin r) ℤ) ^ FlagAnswer.power i *
-          (MvPowerSeries.X i * geomSeries i) ^ profile color C i =
-        ∑ A : Finset (Fin (FlagAnswer.power i - profile color C i)),
-          (-1 : ℤ) ^ A.card • (MvPowerSeries.X i) ^ (profile color C i + A.card) := by
+  change MvPowerSeries.coeff d
+      ((∏ i : Fin r, (1 - MvPowerSeries.X i) ^ FlagAnswer.power i) * FlagAnswer.series r) = _
+  rw [mv_coeff_prod_one_sub_X_pow_mul Finset.univ FlagAnswer.power (FlagAnswer.series r) d]
+  have hpi : Fintype.piFinset (fun i : Fin r =>
+      if i ∈ (Finset.univ : Finset (Fin r)) then Finset.range (d i + 1) else {0}) =
+      Fintype.piFinset (fun i : Fin r => Finset.range (d i + 1)) := by
+    congr 1; funext i; simp
+  rw [hpi]
+  have hrew : (∑ k ∈ Fintype.piFinset (fun i : Fin r => Finset.range (d i + 1)),
+      (∏ i : Fin r, (-1 : ℤ) ^ (k i) * (Nat.choose (FlagAnswer.power i) (k i) : ℤ)) *
+        MvPowerSeries.coeff (d - ∑ i : Fin r, Finsupp.single i (k i)) (FlagAnswer.series r)) =
+      ∑ u ∈ Fintype.piFinset (fun i : Fin r => Finset.range (d i + 1)),
+        (∏ i : Fin r, (-1 : ℤ) ^ (d i - u i) * (Nat.choose (FlagAnswer.power i) (d i - u i) : ℤ)) *
+          ∑ C ∈ FlagColumns.supports (r + 1),
+            ∏ i : Fin r, (repCard (FlagChains.profile FlagColumns.color C i) (u i) : ℤ) := by
+    refine Finset.sum_bij (fun k _ => fun i => d i - k i) ?_ ?_ ?_ ?_
+    · intro k hk
+      rw [Fintype.mem_piFinset] at hk ⊢
       intro i
-      have hle : profile color C i ≤ FlagAnswer.power i := profile_le_power hC i
-      have hsplit : FlagAnswer.power i = (FlagAnswer.power i - profile color C i) + profile color C i :=
-        (Nat.sub_add_cancel hle).symm
-      calc
-        (1 - MvPowerSeries.X i : MvPowerSeries (Fin r) ℤ) ^ FlagAnswer.power i *
-            (MvPowerSeries.X i * geomSeries i) ^ profile color C i
-            = (1 - MvPowerSeries.X i) ^ (FlagAnswer.power i - profile color C i) *
-                ((1 - MvPowerSeries.X i) * geomSeries i) ^ profile color C i *
-                (MvPowerSeries.X i) ^ profile color C i := by
-              conv_lhs => rw [hsplit]
-              rw [pow_add, mul_pow, mul_pow]
-              ring
-        _ = (MvPowerSeries.X i) ^ profile color C i *
-              (1 - MvPowerSeries.X i) ^ (FlagAnswer.power i - profile color C i) := by
-              rw [one_sub_X_mul_geomSeries, one_pow, mul_one, mul_comm]
-        _ = (MvPowerSeries.X i) ^ profile color C i *
-              ∑ A : Finset (Fin (FlagAnswer.power i - profile color C i)),
-                (-1 : ℤ) ^ A.card • (MvPowerSeries.X i) ^ A.card := by
-              rw [one_sub_X_pow_eq_sum]
-        _ = ∑ A : Finset (Fin (FlagAnswer.power i - profile color C i)),
-              (-1 : ℤ) ^ A.card • (MvPowerSeries.X i) ^ (profile color C i + A.card) := by
-              rw [Finset.mul_sum]
-              refine Finset.sum_congr rfl fun A _ => ?_
-              rw [mul_smul_comm, pow_add]
-    simp_rw [hfactor]
-    rw [Fintype.prod_sum]
-    refine Finset.sum_congr rfl fun A _ => ?_
-    simp_rw [zsmul_eq_mul, Finset.prod_mul_distrib, ← Int.cast_prod, Finset.prod_pow_eq_pow_sum]
-  rw [hcleared, map_sum]
-  refine Finset.sum_congr rfl fun C _ => ?_
-  rw [map_sum]
+      have := Finset.mem_range.mp (hk i)
+      rw [Finset.mem_range]
+      omega
+    · intro k₁ hk₁ k₂ hk₂ heq
+      rw [Fintype.mem_piFinset] at hk₁ hk₂
+      funext i
+      have h1 := Finset.mem_range.mp (hk₁ i)
+      have h2 := Finset.mem_range.mp (hk₂ i)
+      have := congr_fun heq i
+      omega
+    · intro u hu
+      rw [Fintype.mem_piFinset] at hu
+      refine ⟨fun i => d i - u i, ?_, ?_⟩
+      · rw [Fintype.mem_piFinset]
+        intro i
+        have := Finset.mem_range.mp (hu i)
+        rw [Finset.mem_range]
+        omega
+      · funext i
+        have hi := Finset.mem_range.mp (hu i)
+        dsimp only
+        omega
+    · intro k hk
+      rw [Fintype.mem_piFinset] at hk
+      have hsub_eq : ∀ i, d i - (d i - k i) = k i := fun i => by
+        have := Finset.mem_range.mp (hk i)
+        omega
+      simp_rw [hsub_eq]
+      congr 1
+      have hd_eq : (fun i => (d - ∑ j : Fin r, Finsupp.single j (k j)) i) = fun i => d i - k i := by
+        funext i
+        simp [Finsupp.tsub_apply, Finset.sum_apply, Finsupp.single_apply]
+      have hser : MvPowerSeries.coeff (d - ∑ i : Fin r, Finsupp.single i (k i)) (FlagAnswer.series r) =
+          ⌊FlagWeyl.weyl (fun i => d i - k i)⌋ := by
+        change (FlagAnswer.series r) (d - ∑ i : Fin r, Finsupp.single i (k i)) = _
+        unfold FlagAnswer.series
+        rw [hd_eq]
+      have hfin : ∀ C : ↥(FlagColumns.supports (r + 1)),
+          Finite ((i : Fin (r + 1 - 1)) →
+            FlagChains.Repeats (↥(FlagChains.fiber FlagColumns.color C.1 i)) ((fun i => d i - k i) i)) :=
+        fun C =>
+          letI : ∀ i : Fin (r + 1 - 1),
+              Finite (FlagChains.Repeats (↥(FlagChains.fiber FlagColumns.color C.1 i)) ((fun i => d i - k i) i)) :=
+            fun i => finite_repeats _ _
+          Pi.finite
+      letI := hfin
+      have hcard_sig : Nat.card (FlagChains.Multichain (FlagColumns.supports (r + 1)) FlagColumns.color (fun i => d i - k i)) =
+          ∑ C ∈ FlagColumns.supports (r + 1),
+            Nat.card ((i : Fin r) → FlagChains.Repeats (↥(FlagChains.fiber FlagColumns.color C i)) (d i - k i)) := by
+        rw [Nat.card_sigma]
+        exact Finset.sum_coe_sort (FlagColumns.supports (r + 1))
+          (fun C => Nat.card ((i : Fin r) → FlagChains.Repeats (↥(FlagChains.fiber FlagColumns.color C i)) (d i - k i)))
+      rw [hser, ← part1_main r (fun i => d i - k i), Int.floor_natCast, hcard_sig]
+      push_cast
+      refine Finset.sum_congr rfl fun C _ => ?_
+      rw [Nat.card_pi]
+      push_cast
+      refine Finset.prod_congr rfl fun i _ => ?_
+      unfold repCard FlagChains.profile
+      have heqv := Fintype.equivFin (↥(FlagChains.fiber FlagColumns.color C i))
+      have hcard_eq : Fintype.card (↥(FlagChains.fiber FlagColumns.color C i)) =
+          (FlagChains.fiber FlagColumns.color C i).card := Fintype.card_coe _
+      let eRep : FlagChains.Repeats (↥(FlagChains.fiber FlagColumns.color C i)) (d i - k i) ≃
+          FlagChains.Repeats (Fin (FlagChains.fiber FlagColumns.color C i).card) (d i - k i) :=
+        { toFun := fun g => ⟨fun j => g.1 (heqv.symm (Fin.cast hcard_eq.symm j)), by
+            have hsum := Fintype.sum_equiv (heqv.trans (Fin.castOrderIso hcard_eq).toEquiv).symm
+              (fun j => g.1 (heqv.symm (Fin.cast hcard_eq.symm j)) + 1)
+              (fun a => g.1 a + 1) (fun j => rfl)
+            exact hsum.trans g.2⟩
+          invFun := fun g => ⟨fun a => g.1 (Fin.cast hcard_eq (heqv a)), by
+            have hsum := Fintype.sum_equiv (heqv.trans (Fin.castOrderIso hcard_eq).toEquiv)
+              (fun a => g.1 (Fin.cast hcard_eq (heqv a)) + 1)
+              (fun j => g.1 j + 1) (fun a => rfl)
+            exact hsum.trans g.2⟩
+          left_inv := fun g => Subtype.ext (funext fun a => by simp)
+          right_inv := fun g => Subtype.ext (funext fun j => by simp) }
+      rw [Nat.card_congr eRep]
+  rw [hrew]
+  simp_rw [Finset.mul_sum]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun C hC => ?_
+  have hprod_sum : (∑ u ∈ Fintype.piFinset (fun i : Fin r => Finset.range (d i + 1)),
+      (∏ i : Fin r, (-1 : ℤ) ^ (d i - u i) * (Nat.choose (FlagAnswer.power i) (d i - u i) : ℤ)) *
+        (∏ i : Fin r, (repCard (FlagChains.profile FlagColumns.color C i) (u i) : ℤ))) =
+      ∏ i : Fin r, ∑ u ∈ Finset.range (d i + 1),
+        ((-1 : ℤ) ^ (d i - u) * (Nat.choose (FlagAnswer.power i) (d i - u) : ℤ)) *
+          (repCard (FlagChains.profile FlagColumns.color C i) u : ℤ) := by
+    simp_rw [← Finset.prod_mul_distrib]
+    exact (Finset.prod_univ_sum (fun i : Fin r => Finset.range (d i + 1))
+      (fun i u => ((-1 : ℤ) ^ (d i - u) * (Nat.choose (FlagAnswer.power i) (d i - u) : ℤ)) *
+        (repCard (FlagChains.profile FlagColumns.color C i) u : ℤ))).symm
+  rw [hprod_sum]
+  have h1d : (∏ i : Fin r, ∑ u ∈ Finset.range (d i + 1),
+      ((-1 : ℤ) ^ (d i - u) * (Nat.choose (FlagAnswer.power i) (d i - u) : ℤ)) *
+        (repCard (FlagChains.profile FlagColumns.color C i) u : ℤ)) =
+      ∏ i : Fin r, ∑ A : Finset (Fin (FlagAnswer.power i - FlagChains.profile FlagColumns.color C i)),
+        if d i = FlagChains.profile FlagColumns.color C i + A.card then (-1 : ℤ) ^ A.card else 0 :=
+    Finset.prod_congr rfl fun i _ =>
+      coeff_1d_identity (FlagChains.profile FlagColumns.color C i) (FlagAnswer.power i) (d i)
+        (profile_le_power C hC i)
+  rw [h1d, Fintype.prod_sum]
   refine Finset.sum_congr rfl fun A _ => ?_
-  rw [map_zsmul, zsmul_eq_mul]
-  let e : Fin r →₀ ℕ := Finsupp.equivFunOnFinite.symm (fun i => profile color C i + (A i).card)
-  have hmon :
-      (∏ i : Fin r, (MvPowerSeries.X i : MvPowerSeries (Fin r) ℤ) ^ (profile color C i + (A i).card)) =
-        MvPowerSeries.monomial e (1 : ℤ) := by
-    have hprod_mon : ∀ s : Finset (Fin r),
-        (∏ i ∈ s, (MvPowerSeries.X i : MvPowerSeries (Fin r) ℤ) ^ (profile color C i + (A i).card)) =
-          MvPowerSeries.monomial (∑ i ∈ s, Finsupp.single i (profile color C i + (A i).card)) (1 : ℤ) := by
-      intro s
-      induction s using Finset.induction_on with
-      | empty => simp [MvPowerSeries.monomial_zero_eq_C]
-      | @insert i s hi ih =>
-        rw [Finset.prod_insert hi, Finset.sum_insert hi, ih]
-        have hXi : (MvPowerSeries.X i : MvPowerSeries (Fin r) ℤ) ^ (profile color C i + (A i).card) =
-            MvPowerSeries.monomial (Finsupp.single i (profile color C i + (A i).card)) (1 : ℤ) := by
-          rw [MvPowerSeries.X_pow_eq]
-        rw [hXi, MvPowerSeries.monomial_mul_monomial, mul_one]
-    have he_eq : (∑ i : Fin r, Finsupp.single i (profile color C i + (A i).card)) = e := by
-      ext j
-      simp only [e, Finsupp.finsetSum_apply, Finsupp.single_apply, Finset.sum_ite_eq',
-        Finset.mem_univ, ↓reduceIte]
-      rfl
-    rw [hprod_mon Finset.univ, he_eq]
-  rw [hmon, MvPowerSeries.coeff_monomial]
-  have hiff : d = e ↔ ∀ i : Fin r, d i = profile color C i + (A i).card := by
-    constructor
-    · intro h i; rw [h]; simp [e]
-    · intro h; ext i; simp [e, h i]
-  split_ifs with h1 h2 h2
-  · simp
-  · exact absurd (hiff.mp h1) h2
-  · exact absurd (hiff.mpr h2) h1
-  · simp
+  by_cases hA : ∀ i : Fin r, d i = FlagChains.profile FlagColumns.color C i + (A i).card
+  · rw [if_pos hA]
+    have hprod_ite : ∏ i : Fin r,
+        (if d i = FlagChains.profile FlagColumns.color C i + (A i).card then (-1 : ℤ) ^ (A i).card else 0) =
+        ∏ i : Fin r, (-1 : ℤ) ^ (A i).card :=
+      Finset.prod_congr rfl fun i _ => if_pos (hA i)
+    rw [hprod_ite, Finset.prod_pow_eq_pow_sum]
+  · rw [if_neg hA]
+    push Not at hA
+    obtain ⟨i0, hi0⟩ := hA
+    exact Finset.prod_eq_zero (Finset.mem_univ i0) (if_neg hi0)
 
-end MO401213Proof
+end Part2Gen
+
+end Mo401213Proof
 
 theorem OMA.solution : type_of% @OMA.S_mo_401213.main :=
-  ⟨MO401213Proof.part1, MO401213Proof.part2⟩
+  ⟨Mo401213Proof.part1_main, Mo401213Proof.part2_main⟩

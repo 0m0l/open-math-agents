@@ -411,22 +411,6 @@ theorem stationary_ball_mass_le_sqrt {f : ℝ → ℝ} (hf : IsFoldingMap f)
     _ ≤ 2 * Real.sqrt (2 * r) := arc_mass_sqrt_bound hf hp hp' hstat (by positivity)
     _ ≤ 4 * Real.sqrt r := by linarith
 
-theorem stationary_measure_singleton_eq_zero {f : ℝ → ℝ} (hf : IsFoldingMap f)
-    {p : ℝ} (hp : p ∈ Icc (0 : ℝ) 1) (hp' : 15 / 16 ≤ p)
-    {μ : Measure ℝ} [IsProbabilityMeasure μ] (hstat : IsStationary f p μ) (x : ℝ) :
-    μ {x} = 0 := by
-  rw [← measureReal_eq_zero_iff (by finiteness)]
-  by_contra hnonzero
-  have hmass : 0 < μ.real {x} := lt_of_le_of_ne measureReal_nonneg (Ne.symm hnonzero)
-  let r := (μ.real {x} / 8) ^ 2
-  have hr : 0 < r := by dsimp [r]; positivity
-  have he : Real.sqrt r = μ.real {x} / 8 := by
-    exact Real.sqrt_sq (by positivity)
-  have hmono : μ.real {x} ≤ μ.real (Metric.ball x r) :=
-    measureReal_mono (singleton_subset_iff.mpr (Metric.mem_ball_self hr))
-  have hb := stationary_ball_mass_le_sqrt hf hp hp' hstat x hr
-  linarith
-
 theorem ae_ball_mass_positive (μ : Measure ℝ) [IsFiniteMeasure μ] :
     ∀ᵐ x ∂μ, ∀ r > 0, 0 < μ.real (Metric.ball x r) := by
   filter_upwards [Measure.support_mem_ae (μ := μ)] with x hx
@@ -568,14 +552,6 @@ theorem accumulate_log_endpoint_errors (a d : ℕ → ℝ) (K R : ℝ) (n : ℕ)
         abs_add_le _ _
       _ ≤ n * K * R + K * R := add_le_add hprev hlast
       _ = ↑(n + 1) * K * R := by push_cast; ring
-
-/-- Iterating the image endpoint formulas preserves the interval shape,
-even when a branch reverses orientation. -/
-theorem image_endpoints_are_permuted {F : ℝ → ℝ} {l r : ℝ} :
-    ({min (F l) (F r), max (F l) (F r)} : Set ℝ) = {F l, F r} := by
-  rcases le_total (F l) (F r) with h | h
-  · rw [min_eq_left h, max_eq_right h]
-  · rw [min_eq_right h, max_eq_left h, pair_comm]
 
 private def leftInterval : Set ℝ := Icc 0 (1 / 2)
 
@@ -1011,23 +987,6 @@ theorem fold_interval_branch_right {f : ℝ → ℝ} (hf : IsFoldingMap f) {K L 
   · intro x hx
     exact zero_lt_one.trans (foldingDerivativeMagnitude_gt_one hf x)
 
-theorem exists_common_fold_branch {f : ℝ → ℝ} (hf : IsFoldingMap f) {K L : ℝ≥0}
-    (hK : LipschitzWith K (fun x ↦ Real.log (foldingDerivativeMagnitude f x)))
-    (hL : LipschitzOnWith L f (Icc 0 1)) {x u v : ℝ}
-    (hx : x ∈ Icc 0 1) (hu : u ∈ Icc 0 1) (hv : v ∈ Icc 0 1)
-    (hxu : dist u x < dist x (1 / 2)) (hxv : dist v x < dist x (1 / 2)) :
-    ∃ a b, x ∈ Icc a b ∧ u ∈ Icc a b ∧ v ∈ Icc a b ∧
-      IntervalBranch f (foldingDerivativeMagnitude f) K a b := by
-  simp only [Real.dist_eq] at hxu hxv
-  by_cases hh : x ≤ 1 / 2
-  · rw [abs_of_nonpos (sub_nonpos.mpr hh)] at hxu hxv
-    exact ⟨0, 1 / 2, ⟨hx.1, hh⟩, ⟨hu.1, by linarith [(abs_lt.mp hxu).2]⟩,
-      ⟨hv.1, by linarith [(abs_lt.mp hxv).2]⟩, fold_interval_branch_left hf hK⟩
-  · have hh' : 1 / 2 ≤ x := le_of_lt (not_le.mp hh)
-    rw [abs_of_nonneg (sub_nonneg.mpr hh')] at hxu hxv
-    exact ⟨1 / 2, 1, ⟨hh', hx.2⟩, ⟨by linarith [(abs_lt.mp hxu).1], hu.2⟩,
-      ⟨by linarith [(abs_lt.mp hxv).1], hv.2⟩, fold_interval_branch_right hf hK hL⟩
-
 def orbitPoint (g : ℕ → ℝ → ℝ) (x : ℝ) : ℕ → ℝ
   | 0 => x
   | n + 1 => g n (orbitPoint g x n)
@@ -1453,23 +1412,6 @@ theorem branchWeight_pos {p : ℝ} (hp : 0 < p) (hp' : p < 1) (a : Fin 4) :
   · change 0 < 1 - p
     linarith
 
-/-- The branch pushforward identity in logarithmic form. -/
-theorem log_mass_step {f : ℝ → ℝ} (hf : IsFoldingMap f) (p : ℝ) (μ : Measure ℝ)
-    (a : Fin 4) {J : Set ℝ} (hJ : J ⊆ branchDomain a)
-    (himage : MeasurableSet (branchMap f a '' J))
-    (hw : 0 < branchWeight p a) (hμ : 0 < μ.real J)
-    (hμ' : 0 < μ.real (branchMap f a '' J)) :
-    Real.log (μ.real (branchMap f a '' J)) - Real.log (μ.real J) =
-      Real.log (branchWeight p a) -
-        Real.log ((branchMeasure f p μ a).real (branchMap f a '' J) /
-          μ.real (branchMap f a '' J)) := by
-  have hmass : (branchMeasure f p μ a).real (branchMap f a '' J) =
-      branchWeight p a * μ.real J := by
-    exact Eq.trans (congrArg ENNReal.toReal (branchMeasure_image hf p μ a hJ himage))
-      (by simp [ENNReal.toReal_mul, ENNReal.toReal_ofReal hw.le, measureReal_def])
-  rw [hmass, Real.log_div (mul_pos hw hμ).ne' hμ'.ne', Real.log_mul hw.ne' hμ.ne']
-  ring
-
 theorem branchMap_code_eq {f : ℝ → ℝ} {x : ℝ} (hx : x ∈ UnitInterval) (i : Fin 3) :
     branchMap f (branchCode i x) = realMap f i := by
   have hi := ((branchCode_eq_iff hx i (branchCode i x)).mp rfl).1
@@ -1608,17 +1550,6 @@ theorem backward_measurable (T : S → I → I)
       hT.comp ((measurable_pi_apply _).prodMk hx)
     exact ih hnext
 
-omit [MeasurableSpace S] in
-theorem backward_agrees_on_past (T : S → I → I) (j : ℤ) {ω ω' : ℤ → S}
-    (h : ∀ k < j, ω k = ω' k) (n : ℕ) (x : I) :
-    backward T ω j n x = backward T ω' j n x := by
-  induction n generalizing x with
-  | zero => rfl
-  | succ n ih =>
-    change backward T ω j n (T (ω (j - (n : ℤ) - 1)) x) =
-      backward T ω' j n (T (ω' (j - (n : ℤ) - 1)) x)
-    rw [h _ (by omega), ih]
-
 def shift (ω : ℤ → S) : ℤ → S := fun k => ω (k + 1)
 
 omit [MeasurableSpace S] in
@@ -1735,14 +1666,6 @@ theorem state_shift (T : S → I → I) (x : I) (ω : ℤ → S) (j : ℤ) :
     Filter.limsup (fun n => ((backward T ω (j + 1) n x : I) : ℝ)) atTop
   simp_rw [backward_shift]
 
-theorem state_agrees_on_past (T : S → I → I) (x : I) (j : ℤ) {ω ω' : ℤ → S}
-    (h : ∀ k < j, ω k = ω' k) :
-    state T x ω j = state T x ω' j := by
-  apply Subtype.ext
-  change Filter.limsup (fun n => ((backward T ω j n x : I) : ℝ)) atTop =
-    Filter.limsup (fun n => ((backward T ω' j n x : I) : ℝ)) atTop
-  simp_rw [backward_agrees_on_past T j h]
-
 theorem ae_state_trajectory [MeasurableSpace S] (T : S → I → I)
     (L : S → ℝ≥0) (hT : ∀ i, LipschitzWith (L i) (T i)) (hL : Measurable L)
     (μ : Measure S) [IsProbabilityMeasure μ]
@@ -1756,15 +1679,6 @@ theorem ae_state_trajectory [MeasurableSpace S] (T : S → I → I)
     rwa [state_eq_of_tendsto T x ω j y hy]
   exact fun j => ⟨hlim j, backward_limit_recursion T
     (fun i => (hT i).continuous) ω j x (hlim j) (hlim (j + 1))⟩
-
-theorem distance_to_past_limit (T : S → I → I) (L : S → ℝ≥0)
-    (hT : ∀ i, LipschitzWith (L i) (T i)) (ω : ℤ → S) (j : ℤ) (n : ℕ)
-    {x y z : I} (hz : Tendsto (fun k => backward T ω j k y) atTop (𝓝 z)) :
-    dist (backward T ω j n x) z ≤ factor L ω j n := by
-  have hl : Tendsto (fun k => backward T ω j (n + k) y) atTop (𝓝 z) := by
-    simpa only [Nat.add_comm] using (tendsto_add_atTop_iff_nat n).mpr hz
-  exact le_of_tendsto' (tendsto_const_nhds.dist hl) fun k =>
-    backward_tail_dist_le T L hT ω j n k x y
 
 end State
 
@@ -2204,10 +2118,6 @@ noncomputable def logLipschitz (L : ℝ≥0) (ω : Ω) : ℝ :=
 noncomputable def logDerivative (f : ℝ → ℝ) (hf : IsFoldingMap f) (ω : Ω) : ℝ :=
   Real.log (mapDerivativeMagnitude f (ω 0) (state f hf 0 ω))
 
-theorem logLipschitz_measurable (L : ℝ≥0) : Measurable (logLipschitz L) :=
-  (measurable_of_finite (fun i : Fin 3 ↦ Real.log (mapLipschitzConstant L i : ℝ))).comp
-    (measurable_pi_apply 0)
-
 theorem logLipschitz_integrable {p : ℝ} (hp : p ∈ Icc (0 : ℝ) 1) (L : ℝ≥0) :
     Integrable (logLipschitz L) (law p) := by
   let _ := symbolLaw_probability hp
@@ -2598,12 +2508,6 @@ theorem pathInterval_initial (f : ℝ → ℝ) (I : ℤ → Fin 3) (X : ℤ → 
     exact ⟨by linarith [hy.1], by linarith [hy.2]⟩
   · intro hy
     exact ⟨by linarith [hy.1], by linarith [hy.2]⟩
-
-theorem real_trajectory_preserving {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    {μ : Measure ℝ} (hμ : μ UnitIntervalᶜ = 0)
-    {X : Ω → UnitInterval} (hX : MeasurePreserving X P (intervalLaw μ)) :
-    MeasurePreserving (fun ω ↦ (X ω : ℝ)) P μ :=
-  (intervalLaw_measurePreserving_val hμ).comp hX
 
 /-- Estimates for one finite path, retaining the intervals in chronological
 order. The branch mass statement accounts for the fold on each local image. -/
@@ -3400,34 +3304,6 @@ namespace Mo454667Ergodic
 open MeasureTheory Filter
 open scoped Topology
 
-theorem integral_log_lt_zero_of_integral_lt_one {Ω : Type*} [MeasurableSpace Ω]
-    {μ : Measure Ω} [IsProbabilityMeasure μ] {L : Ω → ℝ}
-    (hpos : ∀ᵐ x ∂μ, 0 < L x) (hL : Integrable L μ)
-    (hlog : Integrable (fun x => Real.log (L x)) μ) (hmean : (∫ x, L x ∂μ) < 1) :
-    (∫ x, Real.log (L x) ∂μ) < 0 := by
-  have hle : (∫ x, Real.log (L x) ∂μ) ≤ ∫ x, (L x - 1) ∂μ :=
-    integral_mono_ae hlog (hL.sub (integrable_const 1))
-      (hpos.mono fun _ hx => Real.log_le_sub_one_of_pos hx)
-  rw [integral_sub hL (integrable_const 1), integral_const, measureReal_def, measure_univ,
-    ENNReal.toReal_one, one_smul] at hle
-  exact hle.trans_lt (sub_neg.mpr hmean)
-
-theorem integral_log_lt_zero_of_finite {A : Type*} [Finite A] [MeasurableSpace A]
-    [MeasurableSingletonClass A] {ν : Measure A} [IsProbabilityMeasure ν] {L : A → ℝ}
-    (hpos : ∀ a, 0 < L a) (hmean : (∫ a, L a ∂ν) < 1) :
-    (∫ a, Real.log (L a) ∂ν) < 0 :=
-  integral_log_lt_zero_of_integral_lt_one (ae_of_all ν hpos) Integrable.of_finite
-    Integrable.of_finite hmean
-
-theorem sum_mul_log_lt_zero {A : Type*} [Fintype A] {w L : A → ℝ}
-    (hw : ∀ i, 0 ≤ w i) (hws : (∑ i, w i) = 1) (hpos : ∀ i, 0 < L i)
-    (hmean : (∑ i, w i * L i) < 1) : (∑ i, w i * Real.log (L i)) < 0 := by
-  calc
-    _ ≤ ∑ i, w i * (L i - 1) :=
-      Finset.sum_le_sum fun i _ => mul_le_mul_of_nonneg_left (Real.log_le_sub_one_of_pos (hpos i)) (hw i)
-    _ = (∑ i, w i * L i) - 1 := by simp only [mul_sub, mul_one, Finset.sum_sub_distrib, hws]
-    _ < 0 := sub_neg.mpr hmean
-
 theorem shift_shift {A : Type*} (a b : ℤ) (ω : ℤ → A) :
     shift a (shift b ω) = shift (a + b) ω := by
   funext j
@@ -3466,14 +3342,6 @@ theorem ae_all_shift {p : (ℤ → A) → Prop} (h : ∀ᵐ ω ∂bernoulli ν, 
     ∀ᵐ ω ∂bernoulli ν, ∀ d : ℤ, p (shift d ω) :=
   ae_all_iff.mpr (fun d => (measurePreserving_shift ν d).quasiMeasurePreserving.ae h)
 
-theorem integral_shift {f : (ℤ → A) → ℝ} (hf : Integrable f (bernoulli ν)) (d : ℤ) :
-    (∫ ω, f (shift d ω) ∂bernoulli ν) = ∫ ω, f ω ∂bernoulli ν := by
-  have h := measurePreserving_shift ν d
-  have hm : AEStronglyMeasurable f ((bernoulli ν).map (shift d)) := by
-    rw [h.map_eq]
-    exact hf.aestronglyMeasurable
-  rw [← integral_map h.measurable.aemeasurable hm, h.map_eq]
-
 variable [MeasurableSingletonClass A] [TopologicalSpace A] [DiscreteTopology A]
   [CompactSpace A] [Nonempty A] [Finite A] [BorelSpace (ℤ → A)] [(bernoulli ν).WeaklyRegular]
 
@@ -3491,28 +3359,6 @@ theorem ae_tendsto_past_average {f : (ℤ → A) → ℝ} (hf : Integrable f (be
       (fun n : ℕ => (∑ k ∈ Finset.range n, f (shift (-(n : ℤ) + (k : ℤ)) ω)) / (n : ℝ)) atTop
       (𝓝 (∫ y, f y ∂bernoulli ν)) := by
   simpa only [pastSum_eq_reverse] using ae_tendsto_past_average_reverse hf
-
-theorem ae_tendsto_past_letter_average (g : A → ℝ) :
-    ∀ᵐ ω ∂bernoulli ν, Tendsto
-      (fun n : ℕ => (∑ k ∈ Finset.range n, g (ω (-(n : ℤ) + (k : ℤ)))) / (n : ℝ)) atTop
-      (𝓝 (∫ y, g y ∂ν)) := by
-  have hg : Integrable g ν := Integrable.of_finite
-  have hm := measurePreserving_eval_infinitePi (fun _ : ℤ => ν) (0 : ℤ)
-  have h : Integrable (fun ω : ℤ → A => g (ω 0)) (bernoulli ν) :=
-    hm.integrable_comp_of_integrable hg
-  have hmean : (∫ ω : ℤ → A, g (ω 0) ∂bernoulli ν) = ∫ y, g y ∂ν := by
-    have hgm : AEStronglyMeasurable g ((bernoulli ν).map (fun ω : ℤ → A => ω 0)) := by
-      rw [hm.map_eq]
-      exact hg.aestronglyMeasurable
-    rw [← integral_map hm.measurable.aemeasurable hgm, hm.map_eq]
-  simpa only [shift, zero_add, hmean] using ae_tendsto_past_average h
-
-theorem ae_tendsto_past_log_lipschitz {L : A → ℝ} (hpos : ∀ a, 0 < L a)
-    (hmean : (∫ a, L a ∂ν) < 1) :
-    ∃ ℓ : ℝ, ℓ < 0 ∧ ∀ᵐ ω ∂bernoulli ν, Tendsto
-      (fun n : ℕ => (∑ k ∈ Finset.range n, Real.log (L (ω (-(n : ℤ) + (k : ℤ))))) / (n : ℝ))
-      atTop (𝓝 ℓ) :=
-  ⟨_, integral_log_lt_zero_of_finite hpos hmean, ae_tendsto_past_letter_average _⟩
 
 end Mo454667Ergodic
 
@@ -3642,16 +3488,6 @@ theorem backward_integer_shift {S : Type*} (T : S → I → I) (ω : ℤ → S)
     have h : k - (n : ℤ) - 1 + j = (k + j) - (n : ℤ) - 1 := by ring
     rw [h]
 
-theorem factor_integer_shift {S : Type*} (L : S → ℝ≥0) (ω : ℤ → S)
-    (k j : ℤ) (n : ℕ) :
-    factor L (Mo454667Ergodic.shift j ω) k n = factor L ω (k + j) n := by
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-    simp only [factor, ih, Mo454667Ergodic.shift]
-    have h : k - (n : ℤ) - 1 + j = (k + j) - (n : ℤ) - 1 := by ring
-    rw [h]
-
 theorem state_integer_shift {S : Type*} (T : S → I → I) (x : I) (ω : ℤ → S) (k j : ℤ) :
     state T x (Mo454667Ergodic.shift j ω) k = state T x ω (k + j) := by
   apply Subtype.ext
@@ -3670,42 +3506,6 @@ theorem state_integer_shift {f : ℝ → ℝ} (hf : IsFoldingMap f) (k j : ℤ) 
     state f hf k (Mo454667Ergodic.shift j ω) = state f hf (k + j) ω := by
   unfold state
   exact Mo454667Backward.state_integer_shift _ _ ω k j
-
-theorem state_observable_at_shift {f : ℝ → ℝ} (hf : IsFoldingMap f) {B : Type*}
-    (H : Fin 3 → UnitInterval → B) (j : ℤ) (ω : Ω) :
-    H (Mo454667Ergodic.shift j ω 0) (state f hf 0 (Mo454667Ergodic.shift j ω)) =
-      H (ω j) (state f hf j ω) := by
-  rw [state_integer_shift, zero_add]
-  simp only [Mo454667Ergodic.shift, zero_add]
-
-theorem integer_shift_measurePreserving {p : ℝ} (hp : p ∈ Icc (0 : ℝ) 1) (j : ℤ) :
-    MeasurePreserving (Mo454667Ergodic.shift j) (law p) (law p) := by
-  let _ := symbolLaw_probability hp
-  exact Mo454667Ergodic.measurePreserving_shift (symbolLaw p) j
-
-theorem ae_all_integer_shifts {p : ℝ} (hp : p ∈ Icc (0 : ℝ) 1) {P : Ω → Prop}
-    (h : ∀ᵐ ω ∂law p, P ω) :
-    ∀ᵐ ω ∂law p, ∀ j : ℤ, P (Mo454667Ergodic.shift j ω) :=
-  ae_all_iff.mpr (fun j => (integer_shift_measurePreserving hp j).quasiMeasurePreserving.ae h)
-
-theorem transition_observable_at_shift {f : ℝ → ℝ} (hf : IsFoldingMap f) {B : Type*}
-    (H : Fin 3 → UnitInterval → UnitInterval → B) (j : ℤ) (ω : Ω) :
-    H (Mo454667Ergodic.shift j ω 0) (state f hf 0 (Mo454667Ergodic.shift j ω))
-        (state f hf 1 (Mo454667Ergodic.shift j ω)) =
-      H (ω j) (state f hf j ω) (state f hf (j + 1) ω) := by
-  simp only [state_integer_shift, Mo454667Ergodic.shift, zero_add, add_comm (1 : ℤ) j]
-
-theorem ae_tendsto_past_transition_average {f : ℝ → ℝ} (hf : IsFoldingMap f)
-    {p : ℝ} (hp : p ∈ Icc (0 : ℝ) 1) (H : Fin 3 → UnitInterval → UnitInterval → ℝ)
-    (hH : Integrable (fun ω : Ω => H (ω 0) (state f hf 0 ω) (state f hf 1 ω)) (law p)) :
-    ∀ᵐ ω ∂law p, Tendsto
-      (fun n : ℕ => (∑ k ∈ Finset.range n,
-        H (ω (-(n : ℤ) + (k : ℤ))) (state f hf (-(n : ℤ) + (k : ℤ)) ω)
-          (state f hf (-(n : ℤ) + (k : ℤ) + 1) ω)) / (n : ℝ)) atTop
-      (𝓝 (∫ ω : Ω, H (ω 0) (state f hf 0 ω) (state f hf 1 ω) ∂law p)) := by
-  let _ := symbolLaw_probability hp
-  simpa only [law, transition_observable_at_shift hf H] using
-    Mo454667Ergodic.ae_tendsto_past_average (ν := symbolLaw p) hH
 
 end MO454667Realization
 
@@ -4770,30 +4570,6 @@ private theorem terminal_mesh_estimates (μ : Measure X) [IsFiniteMeasure μ]
       _ ≤ (H + 3 * Δ) * (m : ℝ) :=
         mul_le_mul_of_nonneg_right (by linarith) hm
 
-/-- Terminal interval bounds on a countable sequence of errors determine the local dimension. -/
-theorem tendsto_local_dimension_of_terminal_bounds (μ : Measure X) [IsFiniteMeasure μ] (x : X)
-    {χ H : ℝ} (hχ : 0 < χ) (hpos : ∀ r > 0, 0 < μ.real (Metric.ball x r))
-    (h : ∀ k : ℕ, ∀ᶠ m : ℕ in atTop, TerminalBounds μ x χ H (meshError k) m) :
-    Tendsto (fun r : ℝ => Real.log (μ.real (Metric.ball x r)) / Real.log r)
-      (𝓝[>] 0) (𝓝 (H / χ)) := by
-  apply MO454667Scales.tendsto_local_dimension_of_samples μ x hχ hpos
-  intro Δ hΔ
-  obtain ⟨k, hk⟩ := exists_meshError_le hΔ
-  have hs := (h k).mono fun _ hm => terminal_mesh_estimates μ x hpos hk hm
-  exact ⟨hs.mono fun _ hm => hm.1, hs.mono fun _ hm => hm.2⟩
-
-/-- A countable family of almost-sure terminal estimates works simultaneously. -/
-theorem ae_tendsto_local_dimension_of_terminal_bounds {Ω : Type*} [MeasurableSpace Ω]
-    (P : Measure Ω) (Y : Ω → X) (μ : Measure X) [IsFiniteMeasure μ]
-    {χ H : ℝ} (hχ : 0 < χ)
-    (hpos : ∀ᵐ ω ∂P, ∀ r > 0, 0 < μ.real (Metric.ball (Y ω) r))
-    (h : ∀ k : ℕ, ∀ᵐ ω ∂P, ∀ᶠ m : ℕ in atTop,
-      TerminalBounds μ (Y ω) χ H (meshError k) m) :
-    ∀ᵐ ω ∂P, Tendsto (fun r : ℝ => Real.log (μ.real (Metric.ball (Y ω) r)) / Real.log r)
-      (𝓝[>] 0) (𝓝 (H / χ)) := by
-  filter_upwards [hpos, ae_all_iff.mpr h] with ω hωpos hω
-  exact tendsto_local_dimension_of_terminal_bounds μ (Y ω) hχ hωpos hω
-
 section LawTransport
 
 variable [OpensMeasurableSpace X] [SecondCountableTopology X]
@@ -4911,30 +4687,6 @@ theorem ae_dimension_of_law_terminal_bounds {Ω : Type*} [MeasurableSpace Ω]
     (ae_of_ae_map hY hp) h
 
 end LawTransport
-
-/-- An upper power bound for ball masses forces a lower bound on the local dimension. -/
-theorem exponent_le_local_dimension_of_power_bound (μ : Measure X) (x : X)
-    {β C D : ℝ} (hC : 0 < C)
-    (hpos : ∀ r > 0, 0 < μ.real (Metric.ball x r))
-    (hbound : ∀ᶠ r : ℝ in 𝓝[>] 0, μ.real (Metric.ball x r) ≤ C * r ^ β)
-    (hlim : Tendsto (fun r : ℝ => Real.log (μ.real (Metric.ball x r)) / Real.log r)
-      (𝓝[>] 0) (𝓝 D)) :
-    β ≤ D := by
-  have hn : Tendsto (fun r : ℝ => Real.log C / Real.log r) (𝓝[>] 0) (𝓝 0) :=
-    tendsto_const_nhds.div_atBot Real.tendsto_log_nhdsGT_zero
-  have hn' : Tendsto (fun r : ℝ => Real.log C / Real.log r + β) (𝓝[>] 0) (𝓝 β) := by
-    simpa only [zero_add] using hn.add_const β
-  apply le_of_tendsto_of_tendsto hn' hlim
-  have hlarge : ∀ᶠ r : ℝ in 𝓝[>] 0, r < 1 :=
-    nhdsWithin_le_nhds (Iio_mem_nhds (show (0 : ℝ) < 1 from zero_lt_one))
-  filter_upwards [hbound, hlarge, self_mem_nhdsWithin (s := Ioi (0 : ℝ))] with r hr hsmall hzero
-  have hzero' : 0 < r := hzero
-  have hl := Real.log_le_log (hpos r hzero') hr
-  have hlog : Real.log r < 0 := Real.log_neg hzero' hsmall
-  rw [Real.log_mul hC.ne' (Real.rpow_pos_of_pos hzero' β).ne', Real.log_rpow hzero'] at hl
-  have hh := (div_le_div_right_of_neg hlog).mpr hl
-  rw [add_div, mul_div_cancel_right₀ _ hlog.ne] at hh
-  exact hh
 
 end MO454667FinalMesh
 

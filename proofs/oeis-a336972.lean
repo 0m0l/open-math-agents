@@ -28,7 +28,9 @@ theorem a_tri (n : ℕ) : a n = ∑ x ∈ tri n, ((x.2 + x.1 : ℕ) : ℤ) := by
   refine sum_congr rfl (fun k _ => ?_)
   have hI : Icc k ((n - k) / 2) =
       (range (n + 1)).filter (fun i => k ≤ i ∧ i ≤ (n - k) / 2) := by
-    ext i; simp only [mem_Icc, mem_filter, mem_range]; omega
+    ext i
+    simp
+    omega
   rw [hI, sum_filter]
   refine sum_congr rfl (fun i _ => ?_)
   dsimp only
@@ -90,21 +92,10 @@ theorem coeff_P (m : ℕ) : coeff m P = ∑ y ∈ prodSet m,
     simp only [map_add, coeff_C_mul, coeff_triple, mul_sum, ← sum_add_distrib]
     refine sum_congr rfl (fun s _ => sum_congr rfl (fun u _ => ?_))
     unfold d0 d1
-    by_cases h1 : u % 3 = 0
-    · by_cases h2 : (s - u) % 4 = 0
-      · by_cases h3 : (m - s) % 2 = 0
-        · simp only [if_pos h1, if_pos h2, if_pos h3, if_pos (show u % 3 = 0 ∧ (s - u) % 4 = 0 ∧
-            (m - s) % 2 = 0 from ⟨h1, h2, h3⟩)]
-          ring
-        · simp only [if_pos h1, if_pos h2, if_neg h3, if_neg (show ¬(u % 3 = 0 ∧ (s - u) % 4 = 0 ∧
-            (m - s) % 2 = 0) from fun h => h3 h.2.2)]
-          ring
-      · simp only [if_pos h1, if_neg h2, if_neg (show ¬(u % 3 = 0 ∧ (s - u) % 4 = 0 ∧
-          (m - s) % 2 = 0) from fun h => h2 h.2.1)]
-        ring
-    · simp only [if_neg h1, if_neg (show ¬(u % 3 = 0 ∧ (s - u) % 4 = 0 ∧
-        (m - s) % 2 = 0) from fun h => h1 h.1)]
-      ring
+    by_cases hu : u % 3 = 0 <;>
+      by_cases hs : (s - u) % 4 = 0 <;>
+      by_cases hp : (m - s) % 2 = 0 <;>
+      simp [hu, hs, hp]
   rw [hT, prodSet, sum_filter, sum_product]
   refine sum_congr rfl (fun s hs => ?_)
   dsimp only

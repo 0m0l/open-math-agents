@@ -1,5 +1,4 @@
 import OMAStatements.S_mo_218426
-import Mathlib
 open OMA.S_mo_218426 ProbabilityTheory
 
 theorem OMA.solution : type_of% @OMA.S_mo_218426.main := by
@@ -14,14 +13,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_218426.main := by
     · unfold likelihood
       rw [MeasureTheory.integral_fintype_prod_volume_eq_prod]
       simp only [fun i => (hf (θ (x i))).2.2, Finset.prod_const_one]
-    · constructor
-      · intro h η hη
-        rw [← logs η hη, ← logs θ hθ]
-        exact Real.log_le_log (pos η hη) (h η hη)
-      · intro h η hη
-        apply (Real.log_le_log_iff (pos η hη) (pos θ hθ)).mp
-        rw [logs η hη, logs θ hθ]
-        exact h η hη
+    · apply forall_congr' fun η => forall_congr' fun hη => ?_
+      rw [← logs η hη, ← logs θ hθ, Real.log_le_log_iff (pos η hη) (pos θ hθ)]
   · intro v hv
     have hp : 0 < (v : ℝ) := hv
     constructor

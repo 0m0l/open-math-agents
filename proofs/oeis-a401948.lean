@@ -96,8 +96,6 @@ theorem smoothLog_eq {x : ℝ} (hx : 0 < x) :
   rw [smoothLog,meanExp_of_ne hx.ne',Real.log_div hnum hx.ne']
   ring
 
-theorem smoothLog_continuous : Continuous smoothLog := (smoothLog_contDiff 0).continuous
-
 end LineSize.EulerKernel
 end
 
@@ -117,18 +115,6 @@ def fourierKernel (n : ℕ) (theta : ℝ) : ℂ :=
 
 def frequency (m n : ℕ) (theta : ℝ) : ℂ :=
   Complex.exp (Complex.I*((m : ℂ)-(n : ℂ))*(theta : ℂ))
-
-theorem continuous_circlePoint (q : ℝ) : Continuous (circlePoint q) := by
-  unfold circlePoint
-  fun_prop
-
-theorem continuous_fourierKernel (n : ℕ) : Continuous (fourierKernel n) := by
-  unfold fourierKernel
-  fun_prop
-
-theorem continuous_frequency (m n : ℕ) : Continuous (frequency m n) := by
-  unfold frequency
-  fun_prop
 
 @[simp] theorem norm_circlePoint {q : ℝ} (hq : 0 ≤ q) (theta : ℝ) :
     ‖circlePoint q theta‖=q := by
@@ -354,10 +340,6 @@ def energyConstant : ℝ := 1/1572864
 
 theorem energyConstant_pos : 0<energyConstant := by norm_num [energyConstant]
 
-theorem energy_nonneg (N : ℕ) (theta : ℝ) : 0≤ energy N theta := by
-  unfold energy
-  exact Finset.sum_nonneg (fun _ _ => sq_nonneg _)
-
 theorem energy_mono {m N : ℕ} (hm : m≤ N) (theta : ℝ) :
     energy m theta≤ energy N theta := by
   unfold energy
@@ -519,12 +501,6 @@ theorem energy_bound {N : ℕ} (hN : 32≤ N) {theta : ℝ} (htheta : |theta|≤
     energyConstant*min (N:ℝ) ((N:ℝ)^3*theta^2)≤ energy N theta := by
   simpa only [energy_abs,sq_abs] using energy_bound_nonneg hN (abs_nonneg theta) htheta
 
-theorem exists_energy_constant : ∃ c : ℝ, 0<c ∧
-    ∀ (N : ℕ) (theta : ℝ), 32≤ N → |theta|≤ Real.pi →
-      c*min (N:ℝ) ((N:ℝ)^3*theta^2)≤
-        ∑ j ∈ Finset.range N, Real.sin (((j:ℝ)+1)*theta/2)^2 := by
-  exact ⟨energyConstant,energyConstant_pos,fun _ _ hN ht => energy_bound hN ht⟩
-
 /-! The corresponding real majorant for geometric characteristic factors.
 The majorant bounds the modulus of the product of the characteristic factors. -/
 
@@ -645,13 +621,6 @@ theorem geometric_product_bound {N : ℕ} (hN : 32≤ N) {a t theta : ℝ}
   have hscale := mul_le_mul_of_nonneg_left (energy_bound hN htheta) (damping_pos hK).le
   unfold productConstant
   nlinarith
-
-theorem geometric_product_bound_of_le_div {N : ℕ} (hN : 32≤ N) {a t theta : ℝ}
-    (ht : 0<t) (hNa : (N:ℝ)≤ a/t) (htheta : |theta|≤ Real.pi) :
-    (∏ j ∈ Finset.range N,
-      geometricMajorant (Real.exp (-t*((j:ℝ)+1))) (((j:ℝ)+1)*theta))≤
-      Real.exp (-productConstant a*min (N:ℝ) ((N:ℝ)^3*theta^2)) :=
-  geometric_product_bound hN ht ((le_div_iff₀ ht).mp hNa) htheta
 
 end LineSize.Fourier
 end
@@ -774,35 +743,6 @@ theorem rescaled_fourier_bound {c t y : ℝ} (hc : 0 < c) (ht : 0 < t)
     (hsupport : |t * Real.sqrt t * y| ≤ Real.pi) :
     Real.exp (-c * min t⁻¹ (y^2)) ≤ polynomialEnvelope c y :=
   damped_min_le_polynomialEnvelope hc ht (rescaled_fourier_support ht.le hsupport)
-
-def supportedDamping (c t y : ℝ) : ℝ :=
-  if |t * Real.sqrt t * y| ≤ Real.pi then Real.exp (-c * min t⁻¹ (y^2)) else 0
-
-theorem measurable_supportedDamping (c t : ℝ) : Measurable (supportedDamping c t) := by
-  have hs : MeasurableSet {y : ℝ | |t * Real.sqrt t * y| ≤ Real.pi} :=
-    measurableSet_le (by fun_prop) measurable_const
-  exact Measurable.ite hs (by fun_prop) measurable_const
-
-theorem supportedDamping_nonneg (c t y : ℝ) : 0 ≤ supportedDamping c t y := by
-  unfold supportedDamping
-  split_ifs
-  · exact (Real.exp_pos _).le
-  · exact le_rfl
-
-theorem supportedDamping_le_polynomialEnvelope {c t : ℝ} (hc : 0 < c) (ht : 0 < t)
-    (y : ℝ) : supportedDamping c t y ≤ polynomialEnvelope c y := by
-  unfold supportedDamping
-  split_ifs with hs
-  · exact rescaled_fourier_bound hc ht hs
-  · exact polynomialEnvelope_nonneg hc y
-
-theorem integrable_supportedDamping {c t : ℝ} (hc : 0 < c) (ht : 0 < t) :
-    Integrable (supportedDamping c t) := by
-  apply (integrable_polynomialEnvelope c).mono' (measurable_supportedDamping c t).aestronglyMeasurable
-  apply ae_of_all
-  intro y
-  rw [Real.norm_eq_abs, abs_of_nonneg (supportedDamping_nonneg c t y)]
-  exact supportedDamping_le_polynomialEnvelope hc ht y
 
 end LineSize.Fourier
 end
@@ -934,12 +874,6 @@ theorem iterated_integral {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (c : ℝ) :
       ((2*Real.pi/Real.sqrt (4*a*b+c^2) : ℝ) : ℂ) := by
   rw [iterated_integral_product ha, ← Complex.ofReal_mul, sqrt_normalization ha hb]
 
-theorem integral_kernel {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (c : ℝ) :
-    (∫ p : ℝ × ℝ, kernel a b c p ∂(volume.prod volume)) =
-      ((2*Real.pi/Real.sqrt (4*a*b+c^2) : ℝ) : ℂ) := by
-  rw [integral_prod _ (integrable_kernel ha hb c)]
-  exact iterated_integral ha hb c
-
 end LineSize.GaussianIntegral
 end
 
@@ -1064,8 +998,6 @@ def gapVectors (r n : ℕ) : Finset (Fin r → ℕ) :=
     intro j
     exact (coordinate_le_gapWeight r z j).trans h.le
 
-def gapCount (r n : ℕ) : ℕ := (gapVectors r n).card
-
 def gapSeries (r : ℕ) : PowerSeries ℚ :=
   ∏ j : Fin r, geometric (j.val+1)
 
@@ -1084,26 +1016,6 @@ theorem partial_product_agree (r N : ℕ) :
   apply agreeTo_prod
   intro j _hj
   exact geometricPartial_agree (j.val+1) N (by omega)
-
-theorem coeff_partial_product (r n : ℕ) :
-    coeff n (∏ j : Fin r, geometricPartial (j.val+1) n)=(gapCount r n : ℚ) := by
-  rw [partial_product,map_sum]
-  simp only [PowerSeries.coeff_X_pow]
-  simpa only [gapCount,gapVectors,eq_comm] using
-    (sum_boole (R := ℚ) (fun z => n=gapWeight r z) (gapBox r n))
-
-/-- A finite product of geometric series counts unrestricted gap vectors
-of each exact weighted size. -/
-theorem coeff_gapSeries (r n : ℕ) : coeff n (gapSeries r)=(gapCount r n : ℚ) := by
-  rw [← partial_product_agree r n n le_rfl]
-  exact coeff_partial_product r n
-
-theorem gapSeries_mul_denominator (r : ℕ) :
-    gapSeries r*(∏ j : Fin r, (1-(PowerSeries.X : PowerSeries ℚ)^(j.val+1)))=1 := by
-  rw [gapSeries,← prod_mul_distrib]
-  apply prod_eq_one
-  intro j _hj
-  exact geometric_mul_one_sub (j.val+1) (by omega)
 
 end LineSize.Generating
 end
@@ -1143,10 +1055,6 @@ def Collinear (p q r : Point) : Prop :=
 def SetCollinear (S : Finset Point) : Prop :=
   ∀ p ∈ S, ∀ q ∈ S, ∀ r ∈ S, Collinear p q r
 
-/-- A line determined by two distinct points `p ≠ q`. -/
-def lineThrough (p q : Point) : Set Point :=
-  { r | Collinear p q r }
-
 /-- An ordinary line with respect to a finite point set `S` is a line passing through
 exactly two points of `S`. -/
 def IsOrdinaryLine (S : Finset Point) (p q : Point) : Prop :=
@@ -1155,27 +1063,6 @@ def IsOrdinaryLine (S : Finset Point) (p q : Point) : Prop :=
 lemma collinear_iff_signedArea (p q r : Point) :
     Collinear p q r ↔ signedArea p q r = 0 :=
   Iff.rfl
-
-lemma signedArea_perm (p q r : Point) : signedArea p r q = - signedArea p q r := by
-  dsimp [signedArea, cross]
-  ring
-
-lemma signedArea_cyclic (p q r : Point) : signedArea q r p = signedArea p q r := by
-  dsimp [signedArea, cross]
-  ring
-
-lemma collinear_perm (p q r : Point) : Collinear p r q ↔ Collinear p q r := by
-  rw [collinear_iff_signedArea, collinear_iff_signedArea, signedArea_perm, neg_eq_zero]
-
-lemma collinear_perm_left (p q r : Point) : Collinear q p r ↔ Collinear p q r := by
-  rw [collinear_iff_signedArea, collinear_iff_signedArea]
-  have : signedArea q p r = - signedArea p q r := by
-    dsimp [signedArea, cross]
-    ring
-  rw [this, neg_eq_zero]
-
-lemma collinear_cyclic (p q r : Point) : Collinear q r p ↔ Collinear p q r := by
-  rw [collinear_iff_signedArea, collinear_iff_signedArea, signedArea_cyclic]
 
 lemma signedArea_self_left (p q : Point) : signedArea p p q = 0 := by
   dsimp [signedArea, cross]
@@ -1224,18 +1111,6 @@ lemma sqNorm_ne_zero_of_points_ne {p q : Point} (h : p ≠ q) :
 /-- Squared Euclidean distance from point `p` to the line through `a` and `b`. -/
 def distSq (p a b : Point) : ℝ :=
   (signedArea a b p) ^ 2 / sqNorm (b.1 - a.1, b.2 - a.2)
-
-lemma distSq_pos {p a b : Point} (hab : a ≠ b) (hp : ¬ Collinear a b p) :
-    0 < distSq p a b := by
-  dsimp [distSq]
-  have h_area_ne : signedArea a b p ≠ 0 := by
-    intro h0
-    apply hp
-    rw [collinear_iff_signedArea]
-    exact h0
-  have h_num_pos : 0 < (signedArea a b p) ^ 2 := sq_pos_of_ne_zero h_area_ne
-  have h_den_pos : 0 < sqNorm (b.1 - a.1, b.2 - a.2) := sqNorm_pos_of_points_ne hab
-  exact div_pos h_num_pos h_den_pos
 
 /-- Candidate triples `(p, a, b)` with `p, a, b ∈ S`, `a ≠ b`, and `p` not on line `(a, b)`. -/
 def candidateTriples (S : Finset Point) : Finset (Point × (Point × Point)) :=
@@ -1362,27 +1237,6 @@ lemma param_inj (a0 b0 : Point) (hne : a0 ≠ b0) (t1 t2 : ℝ) :
     linarith
   | inr h =>
     exact False.elim (hv_ne h)
-
-lemma signedArea_param (a0 b0 p : Point) (t1 t2 : ℝ) :
-    let v : Point := (b0.1 - a0.1, b0.2 - a0.2)
-    let a : Point := (a0.1 + t1 * v.1, a0.2 + t1 * v.2)
-    let b : Point := (a0.1 + t2 * v.1, a0.2 + t2 * v.2)
-    signedArea p a b = (t2 - t1) * signedArea a0 b0 p := by
-  intro v a b
-  dsimp [signedArea, cross, a, b, v]
-  ring
-
-lemma pythagorean_decomp (a0 b0 p : Point) (hne : a0 ≠ b0) (t : ℝ) :
-    let v : Point := (b0.1 - a0.1, b0.2 - a0.2)
-    let t_q := dot (p.1 - a0.1, p.2 - a0.2) v / sqNorm v
-    let a : Point := (a0.1 + t * v.1, a0.2 + t * v.2)
-    sqNorm (a.1 - p.1, a.2 - p.2) = (t - t_q) ^ 2 * sqNorm v + (signedArea a0 b0 p) ^ 2 / sqNorm v := by
-  intro v t_q a
-  have hv_ne : sqNorm v ≠ 0 := sqNorm_ne_zero_of_points_ne hne
-  dsimp [sqNorm, dot, t_q, a, v, signedArea, cross]
-  have hv_ne' : (b0.1 - a0.1) ^ 2 + (b0.2 - a0.2) ^ 2 ≠ 0 := hv_ne
-  field_simp
-  ring
 
 lemma exists_closer_pair_sorted (t1 t2 t3 tq : ℝ) (h12 : t1 < t2) (h23 : t2 < t3) :
     ∃ (ti tj : ℝ), (ti = t1 ∨ ti = t2 ∨ ti = t3) ∧
@@ -1630,17 +1484,6 @@ theorem mem_cell_iff {h c x : ℝ} {r : ℕ} (hh : 0 < h) :
     · have hb1 := (div_lt_iff₀ hh).1 hb.2
       nlinarith
 
-theorem cell_cover {h c : ℝ} (hh : 0 < h) : (⋃ r : ℕ, cell h c r) = Ici c := by
-  ext x
-  simp only [mem_iUnion, mem_cell_iff hh, mem_Ici]
-  exact ⟨fun ⟨_, hx, _⟩ => hx, fun hx => ⟨⌊(x-c)/h⌋₊, hx, rfl⟩⟩
-
-theorem cells_disjoint {h c : ℝ} (hh : 0 < h) {r s : ℕ} (hrs : r ≠ s) :
-    Disjoint (cell h c r) (cell h c s) := by
-  apply disjoint_left.2
-  intro x hx hy
-  exact hrs (((mem_cell_iff hh).1 hx).2.symm.trans ((mem_cell_iff hh).1 hy).2)
-
 theorem step_eq_on_cell {E : Type*} [Zero E] {h c x : ℝ} (hh : 0 < h)
     (A : ℕ → E) {r : ℕ} (hx : x ∈ cell h c r) : step h c A x = A r := by
   obtain ⟨hxc, hr⟩ := (mem_cell_iff hh).1 hx
@@ -1709,13 +1552,6 @@ theorem lintegral_enorm_step {h c : ℝ} (hh : 0 < h) (A : ℕ → ℂ) :
     ENNReal.ofReal_mul hh.le, ofReal_norm]
   exact mul_comm _ _
 
-theorem integrable_step {h c : ℝ} (hh : 0 < h) (A : ℕ → ℂ)
-    (hA : Summable (fun r => ‖A r‖)) : Integrable (step h c A) := by
-  refine ⟨(measurable_step h c A).aestronglyMeasurable, ?_⟩
-  change (∫⁻ x : ℝ, ‖step h c A x‖ₑ) < ∞
-  rw [lintegral_enorm_step hh]
-  exact (hA.mul_left h).tsum_ofReal_lt_top
-
 theorem summable_norm_of_integrable_step {h c : ℝ} (hh : 0 < h) (A : ℕ → ℂ)
     (hA : Integrable (step h c A)) : Summable (fun r => ‖A r‖) := by
   have hf : (∑' r : ℕ, ENNReal.ofReal (h * ‖A r‖)) ≠ ∞ := by
@@ -1725,10 +1561,6 @@ theorem summable_norm_of_integrable_step {h c : ℝ} (hh : 0 < h) (A : ℕ → �
     have hto (r : ℕ) := ENNReal.toReal_ofReal (mul_nonneg hh.le (norm_nonneg (A r)))
     simpa only [hto] using ENNReal.summable_toReal hf
   exact (summable_mul_left_iff hh.ne').1 hs
-
-theorem integrable_step_iff {h c : ℝ} (hh : 0 < h) (A : ℕ → ℂ) :
-    Integrable (step h c A) ↔ Summable (fun r => ‖A r‖) :=
-  ⟨summable_norm_of_integrable_step hh A, integrable_step hh A⟩
 
 theorem integrable_cell_indicator (h c : ℝ) (A : ℕ → ℂ) (r : ℕ) :
     Integrable ((cell h c r).indicator (fun _ => A r)) := by
@@ -1796,84 +1628,6 @@ lemma exp_sum (B : ℕ) {u : ℝ} (hu : 0 < u) :
     rw [hx, Real.exp_sub]
     field_simp
     ring
-
-lemma exp_sum_le (B : ℕ) {u : ℝ} (hu : 0 < u) :
-    (∑ a ∈ range B, Real.exp (-((a : ℝ) + 1) * u)) ≤ 1 / u := by
-  rw [exp_sum B hu]
-  calc
-    (1 - Real.exp (-(B : ℝ) * u)) / (Real.exp u - 1)
-        ≤ 1 / (Real.exp u - 1) := by
-      exact div_le_div_of_nonneg_right (by linarith [Real.exp_pos (-(B : ℝ) * u)])
-        (le_of_lt (exp_sub_one_pos hu))
-    _ ≤ 1 / u := one_div_le_one_div_of_le hu (by linarith [Real.add_one_le_exp u])
-
-lemma inv_exp_sub_one_lower {u : ℝ} (hu : 0 < u) :
-    1 / u - 1 ≤ 1 / (Real.exp u - 1) := by
-  have he : 0 < Real.exp u := Real.exp_pos u
-  have hd : 0 < Real.exp u - 1 := exp_sub_one_pos hu
-  have hx := Real.add_one_le_exp (-u)
-  rw [Real.exp_neg] at hx
-  have hmul : (1 - u) * Real.exp u ≤ 1 := by
-    apply (le_div_iff₀ he).1
-    rw [one_div]
-    linarith
-  apply (le_div_iff₀ hd).2
-  have heq : (1 / u - 1) * (Real.exp u - 1) =
-      ((1 - u) * Real.exp u + u - 1) / u := by field_simp; ring
-  rw [heq]
-  apply (div_le_iff₀ hu).2
-  linarith
-
-lemma exp_sum_lower (B : ℕ) {u : ℝ} (hu : 0 < u) :
-    1 / u - 1 - Real.exp (-(B : ℝ) * u) / u ≤
-      ∑ a ∈ range B, Real.exp (-((a : ℝ) + 1) * u) := by
-  rw [exp_sum B hu]
-  have hlo := inv_exp_sub_one_lower hu
-  have hhi : 1 / (Real.exp u - 1) ≤ 1 / u :=
-    one_div_le_one_div_of_le hu (by linarith [Real.add_one_le_exp u])
-  have hm := mul_le_mul_of_nonneg_left hhi (le_of_lt (Real.exp_pos (-(B : ℝ) * u)))
-  simp only [mul_one_div] at hm
-  rw [sub_div, one_div] at *
-  linarith
-
-lemma logEuler_hasSum (B : ℕ) {t : ℝ} (ht : 0 < t) :
-    HasSum (fun m : ℕ => ∑ a ∈ range B,
-      Real.exp (-((a : ℝ) + 1) * t) ^ (m + 1) / ((m : ℝ) + 1)) (logEuler B t) := by
-  apply hasSum_sum
-  intro a ha
-  apply Real.hasSum_pow_div_log_of_abs_lt_one
-  rw [abs_of_pos (Real.exp_pos _)]
-  apply Real.exp_lt_one_iff.mpr
-  nlinarith [show (0 : ℝ) ≤ a by positivity]
-
-lemma logEuler_summand_eq (B m : ℕ) (t : ℝ) :
-    (∑ a ∈ range B, Real.exp (-((a : ℝ) + 1) * t) ^ (m + 1) / ((m : ℝ) + 1)) =
-      (∑ a ∈ range B, Real.exp (-((a : ℝ) + 1) * (t * ((m : ℝ) + 1)))) /
-        ((m : ℝ) + 1) := by
-  rw [sum_div]
-  apply sum_congr rfl
-  intro a ha
-  congr 1
-  rw [← Real.exp_nat_mul]
-  congr 1
-  push_cast
-  ring
-
-lemma logEuler_summand_le (B m : ℕ) {t : ℝ} (ht : 0 < t) :
-    (∑ a ∈ range B, Real.exp (-((a : ℝ) + 1) * t) ^ (m + 1) / ((m : ℝ) + 1)) ≤
-      (1 / t) * (1 / ((m : ℝ) + 1) ^ 2) := by
-  rw [logEuler_summand_eq]
-  have hm : 0 < (m : ℝ) + 1 := by positivity
-  calc
-    _ ≤ (1 / (t * ((m : ℝ) + 1))) / ((m : ℝ) + 1) :=
-      div_le_div_of_nonneg_right (exp_sum_le B (mul_pos ht hm)) hm.le
-    _ = _ := by field_simp
-
-/-- The finite Euler product has the sharp leading upper estimate. -/
-theorem logEuler_le (B : ℕ) {t : ℝ} (ht : 0 < t) : logEuler B t ≤ basel / t := by
-  have hsum := basel_summable.hasSum.mul_left (1 / t)
-  have h := hasSum_le (logEuler_summand_le B · ht) (logEuler_hasSum B ht) hsum
-  simpa only [basel, one_div, mul_comm, div_eq_mul_inv, one_mul, mul_one] using h
 
 end RectangleEuler
 end
@@ -2064,14 +1818,6 @@ theorem pointCost_eq_core (d : ℕ → ℕ) (k r : ℕ)
   apply Nat.sub_eq_zero_of_le
   exact hr.2.2 i (by simpa only [mem_range,not_lt] using hir) (mem_range.mp hik)
 
-theorem pointCost_core_formula (d : ℕ → ℕ) (k r : ℕ)
-    (hr : IsCoreLength d k r) :
-    pointCost d k=(∑ i ∈ range r, d i)-r*(r-1)/2 := by
-  rw [pointCost_eq_core d k r hr]
-  unfold pointCost
-  rw [sum_tsub_distrib (range r) (fun i hi => (hr.2.1 i (mem_range.mp hi)).le)]
-  rw [sum_range_id]
-
 end LineSize
 end
 
@@ -2166,7 +1912,6 @@ open Complex Real Finset
 def phase (x : ℝ) : ℂ := Complex.exp (Complex.I * (x : ℂ))
 def denominator (q x : ℝ) : ℂ := 1 - (q : ℂ) * phase x
 def scalarFactor (q x : ℝ) : ℂ := ((1 - q : ℝ) : ℂ) / denominator q x
-def factor (q : ℝ) (j : ℕ) (theta : ℝ) : ℂ := scalarFactor q ((j : ℝ) * theta)
 def perturbation (q x : ℝ) : ℂ := ((q / (1 - q) : ℝ) : ℂ) * (phase x - 1)
 
 @[simp] theorem phase_zero : phase 0 = 1 := by simp [phase]
@@ -2251,10 +1996,6 @@ theorem scalarFactor_norm_majorant {q : ℝ} (hq : 0 ≤ q) (hq1 : q < 1) (x : �
   unfold LineSize.Fourier.geometricMajorant
   change (Real.sqrt (modulusBase q x))⁻¹ = (modulusBase q x) ^ (-(1 / 2 : ℝ))
   rw [Real.rpow_neg (modulusBase_pos hq x).le, Real.sqrt_eq_rpow]
-
-theorem factor_norm_majorant {q : ℝ} (hq : 0 ≤ q) (hq1 : q < 1) (j : ℕ) (theta : ℝ) :
-    ‖factor q j theta‖ = LineSize.Fourier.geometricMajorant q ((j : ℝ) * theta) :=
-  scalarFactor_norm_majorant hq hq1 _
 
 theorem denominator_continuous (q : ℝ) : Continuous (denominator q) := by
   unfold denominator phase
@@ -2421,17 +2162,6 @@ theorem geometric_product_scaled_envelope {a t y : ℝ} {r : ℕ}
   (geometric_product_antitone (prefixLength_le_piles ha.le ht har) t
     (t * Real.sqrt t * y)).trans (prefix_geometric_scaled_envelope ha ht hsmall hsupport)
 
-theorem exists_scaled_product_bound {a : ℝ} (ha : 0 < a) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (r : ℕ) (t y : ℝ), 0 < t → t ≤ a/64 → a ≤ (r : ℝ)*t →
-      |t * Real.sqrt t * y| ≤ Real.pi →
-      (∏ j ∈ Finset.range r,
-        geometricMajorant (Real.exp (-t*((j:ℝ)+1))) (((j:ℝ)+1)*(t * Real.sqrt t * y))) ≤
-        C/(1+y^2) := by
-  refine ⟨dominationConstant (prefixDamping a),
-    dominationConstant_pos (prefixDamping_pos ha), ?_⟩
-  intro r t y ht hsmall har hsupport
-  exact geometric_product_scaled_envelope ha ht hsmall har hsupport
-
 end LineSize.Fourier
 end
 
@@ -2576,10 +2306,6 @@ theorem hasSeriesValue_X_pow (q : K) (k : ℕ) :
       rw [seriesTerm_X_pow,if_pos rfl]
     rw [sum_singleton,hk] at h
     exact h
-
-theorem hasSeriesValue_one (q : K) :
-    HasSeriesValue (1 : PowerSeries ℚ) q (1 : K) := by
-  simpa only [pow_zero] using hasSeriesValue_X_pow q 0
 
 theorem seriesTerm_nsmul (k : ℕ) (f : PowerSeries ℚ) (q : K) (n : ℕ) :
     seriesTerm (k • f) q n=(k : K)*seriesTerm f q n := by
@@ -2760,13 +2486,6 @@ theorem summable_norm_of_gaussian_bound {h c C : ℝ} (hh : 0 < h) (hh1 : h ≤ 
   summable_norm_of_integrable_step hh A
     (integrable_step_of_gaussian_bound hh hh1 hC A hA)
 
-theorem integral_step_of_gaussian_bound {h c C : ℝ} (hh : 0 < h) (hh1 : h ≤ 1)
-    (hC : 0 ≤ C) (A : ℕ → ℂ)
-    (hA : ∀ r : ℕ, ‖A r‖ ≤
-      C * (1+|c+h*(r:ℝ)|) * Real.exp (-(c+h*(r:ℝ))^2)) :
-    (∫ x : ℝ, step h c A x) = (h : ℂ) * ∑' r : ℕ, A r :=
-  integral_step hh A (summable_norm_of_gaussian_bound hh hh1 hC A hA)
-
 end LineSize.Lattice
 end
 
@@ -2911,25 +2630,6 @@ theorem sum_core (r : ℕ) (y : ℕ → ℕ) (hy : IsPositiveCore r y) :
   intro i hi
   exact (fromGaps_gaps r y hy i (mem_range.mp hi)).symm
 
-theorem pointCost_eq_gapWeight (d : ℕ → ℕ) (k r : ℕ)
-    (hd : Decreasing d k) (hr : IsCoreLength d k r) :
-    pointCost d k=r^2+∑ j ∈ range r, (j+1)*gaps r (fun i => d i-i) j := by
-  rw [pointCost_eq_core d k r hr]
-  exact sum_core r (fun i => d i-i) (positive_core_of_sequence d k r hd hr)
-
-theorem last_gap_positive_iff (r : ℕ) (y : ℕ → ℕ) (hr : 0 < r) :
-    1 ≤ gaps r y (r-1) ↔ 2 ≤ y (r-1) := by
-  simp only [gaps,if_neg (show ¬r-1+1 < r by omega),
-    if_pos (show r-1 < r by omega)]
-  omega
-
-theorem last_gap_zero_iff (r : ℕ) (y : ℕ → ℕ) (hr : 0 < r)
-    (hy : IsPositiveCore r y) : gaps r y (r-1)=0 ↔ y (r-1)=1 := by
-  have hpos := hy.1 (r-1) (by omega)
-  simp only [gaps,if_neg (show ¬r-1+1 < r by omega),
-    if_pos (show r-1 < r by omega)]
-  omega
-
 /-- Extend a finite vector by zero, so inverse claims include no hidden
 coordinates outside the core. -/
 def extend (r : ℕ) (f : Fin r → ℕ) (i : ℕ) : ℕ :=
@@ -3030,51 +2730,6 @@ theorem weighted_bump (r b : ℕ) (z : ℕ → ℕ) :
     rw [hprefix]
     rw [bumpLast,if_pos rfl]
     ring
-
-theorem sum_fromGaps_bump (r b : ℕ) (z : ℕ → ℕ) :
-    (∑ i ∈ range r, fromGaps r (bumpLast r b z) i)=
-      r^2+r*b+∑ j ∈ range r, (j+1)*z j := by
-  rw [sum_fromGaps,weighted_bump]
-  omega
-
-theorem sum_shifted_staircase (r : ℕ) (z : ℕ → ℕ) :
-    (∑ i ∈ range r, fromGaps r (bumpLast r 1 z) i)=
-      r^2+r+∑ j ∈ range r, (j+1)*z j := by
-  simpa only [Nat.mul_one] using sum_fromGaps_bump r 1 z
-
-theorem size_at_least_three_one (y : ℕ → ℕ) :
-    (∀ i < 1, 3 ≤ y i+i) ↔ 2 ≤ gaps 1 y 0 := by
-  rw [show gaps 1 y 0=y 0-1 by exact gaps_last 0 y]
-  constructor
-  · intro h
-    have := h 0 (by omega)
-    omega
-  · intro h i hi
-    have : i=0 := by omega
-    subst i
-    omega
-
-theorem size_at_least_three_two (y : ℕ → ℕ) (hy : IsPositiveCore 2 y) :
-    (∀ i < 2, 3 ≤ y i+i) ↔ 1 ≤ gaps 2 y 1 := by
-  rw [show gaps 2 y 1=y 1-1 by exact gaps_last 1 y]
-  constructor
-  · intro h
-    have := h 1 (by omega)
-    omega
-  · intro h i hi
-    have hstep : y 1+2 ≤ y 0 := hy.2 0 (by omega)
-    have : i=0 ∨ i=1 := by omega
-    rcases this with rfl | rfl <;> omega
-
-theorem exceptional_weight_one (z : ℕ → ℕ) :
-    (∑ i ∈ range 1, fromGaps 1 (bumpLast 1 2 z) i)=
-      3+∑ j ∈ range 1, (j+1)*z j := by
-  simpa using sum_fromGaps_bump 1 2 z
-
-theorem exceptional_weight_two (z : ℕ → ℕ) :
-    (∑ i ∈ range 2, fromGaps 2 (bumpLast 2 1 z) i)=
-      6+∑ j ∈ range 2, (j+1)*z j := by
-  simpa using sum_fromGaps_bump 2 1 z
 
 end LineSize.CoreGaps
 end
@@ -3356,21 +3011,6 @@ theorem mem_iff_tupleAt (S : Finset ℕ) (s : ℕ) :
   · rintro ⟨i,hi,rfl⟩
     exact tupleAt_mem S i hi
 
-theorem tupleAt_eq_zero_of_ge (S : Finset ℕ) (i : ℕ) (hi : S.card ≤ i) :
-    tupleAt S i=0 := by
-  have hnone : (tupleValues S)[i]?=none :=
-    List.getElem?_eq_none (by simpa only [tupleValues_length] using hi)
-  simp only [tupleAt,List.getD_eq_getElem?_getD,hnone,Option.getD_none]
-
-theorem tupleAt_injective (S : Finset ℕ) (i j : ℕ)
-    (hi : i < S.card) (hj : j < S.card) (heq : tupleAt S i=tupleAt S j) : i=j := by
-  by_contra hne
-  rcases lt_or_gt_of_ne hne with hij | hji
-  · have := tupleAt_decreasing S i j hij hj
-    omega
-  · have := tupleAt_decreasing S j i hji hi
-    omega
-
 theorem tupleAt_image_range (S : Finset ℕ) : (range S.card).image (tupleAt S)=S := by
   ext s
   constructor
@@ -3429,15 +3069,6 @@ bound; it imposes no additional mathematical condition. -/
 
 @[simp] theorem empty_mem_feasibleSizes (n : ℕ) : ∅ ∈ feasibleSizes n := by
   simp
-
-theorem feasibleSizes_mono : Monotone feasibleSizes := by
-  intro n m hnm S hS
-  obtain ⟨hpos,hcost⟩ := (mem_feasibleSizes n S).mp hS
-  exact (mem_feasibleSizes m S).mpr ⟨hpos,hcost.trans hnm⟩
-
-theorem tupleCount_mono : Monotone tupleCount := by
-  intro n m hnm
-  exact card_le_card (feasibleSizes_mono hnm)
 
 theorem feasibleSizes_of_lt_three (n : ℕ) (hn : n < 3) : feasibleSizes n={∅} := by
   ext S
@@ -3540,10 +3171,6 @@ theorem exists_transversal_avoiding (C : Finset Carrier) (F : Finset Point) :
     refine Finset.mem_image.mpr ⟨p,hp,?_⟩
     change p.2=m*p.1+b at hon
     linarith
-
-theorem graphPoint_injective (C : Carrier) : Function.Injective (graphPoint C) := by
-  intro x y h
-  exact congrArg Prod.fst h
 
 theorem exists_point_avoiding (C : Carrier) (F : Finset Point) :
     ∃ p : Point, OnCarrier C p ∧ p ∉ F := by
@@ -3675,13 +3302,6 @@ theorem hasLineSize_eq_card_of_collinear (P : Finset Point)
   rw [linePoints_eq_self_of_collinear P hP a b ha hb hab] at hsize
   exact hsize.symm
 
-theorem not_collinear_of_distinct_sizes (P : Finset Point) {d e : ℕ}
-    (hd : HasLineSize P d) (he : HasLineSize P e) (hne : d ≠ e) :
-    ¬Collinear ℝ (P : Set Point) := by
-  intro hP
-  exact hne ((hasLineSize_eq_card_of_collinear P hP hd).trans
-    (hasLineSize_eq_card_of_collinear P hP he).symm)
-
 theorem linePoints_eq_pair_of_ordinary (P : Finset Point) (a b : Point)
     (h : SylvesterGallai.IsOrdinaryLine P a b) :
     linePoints P a b={a,b} := by
@@ -3715,18 +3335,6 @@ theorem ordinary_line_exists (P : Finset Point)
     (hP : ¬Collinear ℝ (P : Set Point)) : HasLineSize P 2 :=
   hasLineSize_two_of_coordinate_noncollinear P
     (fun h => hP ((coordinate_setCollinear_iff P).mp h))
-
-theorem ordinary_line_exists_of_distinct_sizes (P : Finset Point) {d e : ℕ}
-    (hd : HasLineSize P d) (he : HasLineSize P e) (hne : d ≠ e) :
-    HasLineSize P 2 :=
-  ordinary_line_exists P (not_collinear_of_distinct_sizes P hd he hne)
-
-theorem ordinary_line_exists_of_triangle (P : Finset Point) (a b c : Point)
-    (ha : a ∈ P) (hb : b ∈ P) (hc : c ∈ P) (hab : a ≠ b)
-    (hnot : c ∉ line[ℝ,a,b]) : HasLineSize P 2 := by
-  apply hasLineSize_two_of_coordinate_noncollinear P
-  intro h
-  exact hnot ((coordinate_collinear_iff_mem_line a b c hab).mp (h a ha b hb c hc))
 
 end LineSize
 end
@@ -3821,16 +3429,6 @@ def attainableRecords (n : ℕ) : Finset (Finset ℕ) := by
     exact lineSizeRecord_subset P
 
 def lineSizeCount (n : ℕ) : ℕ := (attainableRecords n).card
-
-theorem record_cost_le (n : ℕ) (record : Finset ℕ)
-    (hrecord : record ∈ attainableRecords n) (d : ℕ → ℕ) (k : ℕ)
-    (hd : ∀ i < k, d i ∈ record)
-    (hdistinct : ∀ i j, i < j → j < k → d i ≠ d j) :
-    pointCost d k ≤ n := by
-  obtain ⟨P,hP,rfl⟩ := (mem_attainableRecords n record).mp hrecord
-  rw [← hP]
-  exact realizable_cost_le P d k
-    (fun i hi => (mem_lineSizeRecord P (d i)).mp (hd i hi)) hdistinct
 
 theorem attainableRecords_zero : attainableRecords 0 = {∅} := by
   classical
@@ -4148,16 +3746,6 @@ theorem integral_coefficientSeries (a : ℕ → ℂ) {q : ℝ} (hq : 0 ≤ q)
     exact h
   exact (hasSum_integral_coefficientFourierTerm a hq hsum n).unique hfinite
 
-theorem coefficientSeries_fourier (a : ℕ → ℂ) {q : ℝ} (hq : 0 ≤ q)
-    (hsum : Summable (fun m : ℕ => ‖a m‖*q^m)) (n : ℕ) :
-    a n*(q : ℂ)^n=(1/(2*(Real.pi : ℂ)))*
-      ∫ theta in -Real.pi..Real.pi,
-        coefficientSeries a (circlePoint q theta)*fourierKernel n theta := by
-  have hpi : 2*(Real.pi : ℂ) ≠ 0 := by
-    apply mul_ne_zero (by norm_num)
-    exact_mod_cast Real.pi_ne_zero
-  rw [integral_coefficientSeries a hq hsum n,one_div,inv_mul_cancel_left₀ hpi]
-
 def powerSeriesValue (f : PowerSeries ℚ) (z : ℂ) : ℂ :=
   coefficientSeries (fun m : ℕ => Rat.castHom ℂ (coeff m f)) z
 
@@ -4176,14 +3764,6 @@ theorem powerSeries_integral {f : PowerSeries ℚ} {q : ℝ} {value : ℂ}
       powerSeriesValue f (circlePoint q theta)*fourierKernel n theta)=
         (2*(Real.pi : ℂ))*(Rat.castHom ℂ (coeff n f)*(q : ℂ)^n) := by
   exact integral_coefficientSeries (fun m : ℕ => Rat.castHom ℂ (coeff m f)) hq
-    (summable_radius_of_hasSeriesValue hq hf) n
-
-theorem powerSeries_coefficient_integral {f : PowerSeries ℚ} {q : ℝ} {value : ℂ}
-    (hq : 0 ≤ q) (hf : HasSeriesValue f (q : ℂ) value) (n : ℕ) :
-    Rat.castHom ℂ (coeff n f)*(q : ℂ)^n=(1/(2*(Real.pi : ℂ)))*
-      ∫ theta in -Real.pi..Real.pi,
-        powerSeriesValue f (circlePoint q theta)*fourierKernel n theta := by
-  exact coefficientSeries_fourier (fun m : ℕ => Rat.castHom ℂ (coeff m f)) hq
     (summable_radius_of_hasSeriesValue hq hf) n
 
 end LineSize.CoefficientIntegral
@@ -4220,62 +3800,6 @@ theorem leftEndpoint_tendsto {ι : Type*} {l : Filter ι} {h c : ι → ℝ}
   have ht : Tendsto (fun i => x-(x-leftEndpoint (h i) (c i) x)) l (𝓝 (x-0)) :=
     tendsto_const_nhds.sub hdiff
   simpa only [sub_sub_cancel, sub_zero] using ht
-
-theorem step_tendsto_of_grid_values {ι : Type*} {l : Filter ι} {h c : ι → ℝ}
-    {A : ι → ℕ → ℂ} {x : ℝ} {z : ℂ} (clim : Tendsto c l atBot)
-    (hA : Tendsto (fun i => A i ⌊(x-c i)/h i⌋₊) l (𝓝 z)) :
-    Tendsto (fun i => step (h i) (c i) (A i) x) l (𝓝 z) := by
-  apply Tendsto.congr' ?_ hA
-  filter_upwards [(tendsto_atBot.1 clim) x] with i hci
-  simp only [step, not_lt.mpr hci, ite_false]
-
-theorem scaled_tsum_tendsto_of_dominated {ι : Type*} {l : Filter ι}
-    [l.IsCountablyGenerated] {h c : ι → ℝ} {A : ι → ℕ → ℂ} {f : ℝ → ℂ}
-    (hh : ∀ᶠ i in l, 0 < h i)
-    (hA : ∀ᶠ i in l, Summable (fun r : ℕ => ‖A i r‖)) (bound : ℝ → ℝ)
-    (hbound : ∀ᶠ i in l, ∀ᵐ x : ℝ, ‖step (h i) (c i) (A i) x‖ ≤ bound x)
-    (hboundInt : Integrable bound)
-    (hlim : ∀ᵐ x : ℝ, Tendsto (fun i => step (h i) (c i) (A i) x) l (𝓝 (f x))) :
-    Tendsto (fun i => (h i : ℂ) * ∑' r : ℕ, A i r) l (𝓝 (∫ x : ℝ, f x)) := by
-  have hm : ∀ᶠ i in l, AEStronglyMeasurable (step (h i) (c i) (A i)) :=
-    Eventually.of_forall (fun i => (measurable_step (h i) (c i) (A i)).aestronglyMeasurable)
-  have ht := tendsto_integral_filter_of_dominated_convergence bound hm hbound hboundInt hlim
-  apply Tendsto.congr' ?_ ht
-  filter_upwards [hh, hA] with i hi hAi
-  exact integral_step hi (A i) hAi
-
-theorem scaled_tsum_tendsto_of_gaussian_bound {ι : Type*} {l : Filter ι}
-    [l.IsCountablyGenerated] {h c : ι → ℝ} {A : ι → ℕ → ℂ} {f : ℝ → ℂ}
-    {C : ℝ} (hC : 0 ≤ C) (hh : ∀ᶠ i in l, 0 < h i ∧ h i ≤ 1)
-    (hA : ∀ᶠ i in l, ∀ r : ℕ, ‖A i r‖ ≤
-      C * (1+|c i+h i*(r:ℝ)|) * Real.exp (-(c i+h i*(r:ℝ))^2))
-    (hlim : ∀ᵐ x : ℝ, Tendsto (fun i => step (h i) (c i) (A i) x) l (𝓝 (f x))) :
-    Tendsto (fun i => (h i : ℂ) * ∑' r : ℕ, A i r) l (𝓝 (∫ x : ℝ, f x)) := by
-  apply scaled_tsum_tendsto_of_dominated (hh.mono (fun _ hi => hi.1))
-    (bound := gaussianEnvelope C)
-  · filter_upwards [hh, hA] with i hi hAi
-    exact summable_norm_of_gaussian_bound hi.1 hi.2 hC (A i) hAi
-  · filter_upwards [hh, hA] with i hi hAi
-    exact ae_of_all _ (step_norm_le_gaussianEnvelope hi.1 hi.2 hC (A i) hAi)
-  · exact integrable_gaussianEnvelope C
-  · exact hlim
-
-theorem shifted_lattice_gaussian_limit {ι : Type*} {l : Filter ι}
-    [l.IsCountablyGenerated] {h c : ι → ℝ} {A : ι → ℕ → ℂ} {f : ℝ → ℂ}
-    {C : ℝ} (hC : 0 ≤ C) (hh : ∀ᶠ i in l, 0 < h i)
-    (hlim : Tendsto h l (𝓝 0)) (clim : Tendsto c l atBot)
-    (hA : ∀ᶠ i in l, ∀ r : ℕ, ‖A i r‖ ≤
-      C * (1+|c i+h i*(r:ℝ)|) * Real.exp (-(c i+h i*(r:ℝ))^2))
-    (hgrid : ∀ᵐ x : ℝ,
-      Tendsto (fun i => A i ⌊(x-c i)/h i⌋₊) l (𝓝 (f x))) :
-    Tendsto (fun i => (h i : ℂ) * ∑' r : ℕ, A i r) l (𝓝 (∫ x : ℝ, f x)) := by
-  apply scaled_tsum_tendsto_of_gaussian_bound hC (hA := hA)
-  · have hs : ∀ᶠ i in l, h i < 1 :=
-      hlim.eventually (eventually_lt_nhds (show (0 : ℝ) < 1 by norm_num))
-    filter_upwards [hh, hs] with i hi hsi
-    exact ⟨hi, hsi.le⟩
-  · filter_upwards [hgrid] with x hx
-    exact step_tendsto_of_grid_values clim hx
 
 end LineSize.Lattice
 end
@@ -4464,9 +3988,6 @@ theorem hasDerivAt_f {x : ℝ} (hx : 0<x) :
 theorem continuousAt_f {x : ℝ} (hx : 0<x) : ContinuousAt f x :=
   (hasDerivAt_f hx).continuousAt
 
-theorem continuousOn_f : ContinuousOn f (Ioi 0) :=
-  fun _ hx => (continuousAt_f hx).continuousWithinAt
-
 theorem measurable_f : Measurable f := by
   unfold f
   fun_prop
@@ -4626,14 +4147,6 @@ theorem tupleCount_succ (n : ℕ) : exactCount (n+1)+tupleCount n=tupleCount (n+
 @[simp] theorem exactCount_zero : exactCount 0=1 := by
   simp [exactCount]
 
-theorem exactSizes_eq_empty_of_pos_lt_three (n : ℕ) (hpos : 0 < n) (hsmall : n < 3) :
-    exactSizes n=∅ := by
-  simp [exactSizes,feasibleSizes_of_lt_three n hsmall,show ¬(0=n) by omega]
-
-theorem exactCount_eq_zero_of_pos_lt_three (n : ℕ) (hpos : 0 < n) (hsmall : n < 3) :
-    exactCount n=0 := by
-  rw [exactCount,exactSizes_eq_empty_of_pos_lt_three n hpos hsmall,card_empty]
-
 def tupleCostSeries : PowerSeries ℚ := PowerSeries.mk (fun n => (exactCount n : ℚ))
 
 def tupleCountSeries : PowerSeries ℚ := PowerSeries.mk (fun n => (tupleCount n : ℚ))
@@ -4721,16 +4234,6 @@ def tupleCoreVector (S : Finset ℕ) : CoreGaps.CoreVector (tupleCoreLength S) :
       rw [CoreGaps.extend_lt _ _ (i+1) hi,CoreGaps.extend_lt _ _ i (by omega)]
       exact hcore.2 i hi⟩
 
-theorem tupleCoreVector_extend (S : Finset ℕ) :
-    CoreGaps.extend (tupleCoreLength S) (tupleCoreVector S).1=(fun i => tupleAt S i-i) := by
-  funext i
-  by_cases hi : i < tupleCoreLength S
-  · exact CoreGaps.extend_lt _ _ i hi
-  · rw [CoreGaps.extend_ge _ _ i (by omega)]
-    by_cases hik : i < S.card
-    · exact (Nat.sub_eq_zero_of_le ((tupleCoreLength_spec S).2.2 i (by omega) hik)).symm
-    · rw [tupleAt_eq_zero_of_ge S i (by omega),Nat.zero_sub]
-
 def tupleRawGaps (S : Finset ℕ) : Fin (tupleCoreLength S) → ℕ :=
   CoreGaps.coreEquiv (tupleCoreLength S) (tupleCoreVector S)
 
@@ -4792,40 +4295,11 @@ theorem tupleCoreSizes_union_tail (S : Finset ℕ) : tupleCoreSizes S ∪ tupleT
     · exact mem_union.mpr (Or.inl ((mem_tupleCoreSizes S s).mpr ⟨i,hir,heq⟩))
     · exact mem_union.mpr (Or.inr ((mem_tupleTail S s).mpr ⟨i,by omega,hi,heq⟩))
 
-theorem tupleCoreSizes_disjoint_tail (S : Finset ℕ) :
-    Disjoint (tupleCoreSizes S) (tupleTail S) := by
-  apply disjoint_left.mpr
-  intro s hcore htail
-  obtain ⟨i,hi,hei⟩ := (mem_tupleCoreSizes S s).mp hcore
-  obtain ⟨j,hrj,hjk,hej⟩ := (mem_tupleTail S s).mp htail
-  have hlt := tupleAt_decreasing S i j (by omega) hjk
-  omega
-
-theorem tupleCoreSizes_card (S : Finset ℕ) : (tupleCoreSizes S).card=tupleCoreLength S := by
-  have hinj : Set.InjOn (tupleAt S) (↑(range (tupleCoreLength S)) : Set ℕ) := by
-    intro i hi j hj heq
-    exact tupleAt_injective S i j
-      (lt_of_lt_of_le (mem_range.mp hi) (tupleCoreLength_le_card S))
-      (lt_of_lt_of_le (mem_range.mp hj) (tupleCoreLength_le_card S)) heq
-  rw [tupleCoreSizes,card_image_of_injOn hinj,card_range]
-
-theorem tupleTail_card (S : Finset ℕ) : (tupleTail S).card=S.card-tupleCoreLength S := by
-  have hcard := card_union_of_disjoint (tupleCoreSizes_disjoint_tail S)
-  rw [tupleCoreSizes_union_tail,tupleCoreSizes_card] at hcard
-  omega
-
 theorem tupleTail_le_coreLength (S : Finset ℕ) (s : ℕ) (hs : s ∈ tupleTail S) :
     s ≤ tupleCoreLength S := by
   obtain ⟨i,hri,hi,rfl⟩ := (mem_tupleTail S s).mp hs
   exact tail_size_le_core_length (tupleAt S) S.card (tupleCoreLength S)
     (tupleAt_decreasing S) (tupleCoreLength_spec S) i hri hi
-
-theorem tupleCoreSizes_ge_coreLength (S : Finset ℕ) (s : ℕ) (hs : s ∈ tupleCoreSizes S) :
-    tupleCoreLength S ≤ s := by
-  obtain ⟨i,hi,rfl⟩ := (mem_tupleCoreSizes S s).mp hs
-  have hsize := core_size_lower (tupleAt S) S.card (tupleCoreLength S)
-    (tupleAt_decreasing S) (tupleCoreLength_spec S) i hi
-  omega
 
 theorem tupleTail_lt_coreSizes (S : Finset ℕ) (s t : ℕ)
     (hs : s ∈ tupleTail S) (ht : t ∈ tupleCoreSizes S) : s < t := by
@@ -4857,23 +4331,8 @@ theorem tupleTail_reconstruct (S : Finset ℕ) :
 def tupleGapAt (S : Finset ℕ) (i : ℕ) : ℕ :=
   CoreGaps.gaps (tupleCoreLength S) (fun j => tupleAt S j-j) i
 
-theorem tupleRawGaps_apply (S : Finset ℕ) (i : Fin (tupleCoreLength S)) :
-    tupleRawGaps S i=tupleGapAt S i.val := by
-  change CoreGaps.gaps (tupleCoreLength S)
-    (CoreGaps.extend (tupleCoreLength S) (tupleCoreVector S).1) i.val=
-      CoreGaps.gaps (tupleCoreLength S) (fun j => tupleAt S j-j) i.val
-  rw [tupleCoreVector_extend]
-
 theorem tupleGapAt_eq_zero_of_ge (S : Finset ℕ) (i : ℕ) (hi : tupleCoreLength S ≤ i) :
     tupleGapAt S i=0 := CoreGaps.gaps_of_ge _ _ i hi
-
-theorem tupleRawGaps_extend (S : Finset ℕ) :
-    CoreGaps.extend (tupleCoreLength S) (tupleRawGaps S)=tupleGapAt S := by
-  funext i
-  by_cases hi : i < tupleCoreLength S
-  · rw [CoreGaps.extend_lt _ _ i hi]
-    exact tupleRawGaps_apply S ⟨i,hi⟩
-  · rw [CoreGaps.extend_ge _ _ i (by omega),tupleGapAt_eq_zero_of_ge S i (by omega)]
 
 theorem tupleGapAt_last (S : Finset ℕ) (hr : 0 < tupleCoreLength S) :
     tupleGapAt S (tupleCoreLength S-1)=
@@ -4919,16 +4378,6 @@ theorem weighted_extend (r : ℕ) (z : Fin r → ℕ) :
   intro j _
   rw [CoreGaps.extend_lt r z j.val j.isLt]
 
-theorem tupleCost_eq_shiftedGapWeight (S : Finset ℕ) (hr : 0 < tupleCoreLength S) :
-    tupleCost S=(tupleCoreLength S)^2+tupleCoreLength S*tupleTailBit S+
-      ∑ j : Fin (tupleCoreLength S), (j.val+1)*tupleReducedGaps S j := by
-  have hcost : tupleCost S=(tupleCoreLength S)^2+
-      ∑ j ∈ range (tupleCoreLength S), (j+1)*tupleGapAt S j :=
-    CoreGaps.pointCost_eq_gapWeight (tupleAt S) S.card (tupleCoreLength S)
-      (tupleAt_decreasing S) (tupleCoreLength_spec S)
-  rw [← tupleRawGap_reconstruct S hr,CoreGaps.weighted_bump,weighted_extend] at hcost
-  omega
-
 end LineSize
 end
 
@@ -4947,14 +4396,6 @@ theorem tupleValues_eq_of_sortedGT (l : List ℕ) (hl : l.SortedGT) :
 theorem tupleAt_eq_getD_of_sortedGT (l : List ℕ) (hl : l.SortedGT) (i : ℕ) :
     tupleAt l.toFinset i=l.getD i 0 := by
   rw [tupleAt,tupleValues_eq_of_sortedGT l hl]
-
-theorem tupleCost_eq_of_sortedGT (l : List ℕ) (hl : l.SortedGT) :
-    tupleCost l.toFinset=pointCost (fun i => l.getD i 0) l.length := by
-  unfold tupleCost
-  rw [List.toFinset_card_of_nodup hl.nodup]
-  apply congrArg (fun f => pointCost f l.length)
-  funext i
-  exact tupleAt_eq_getD_of_sortedGT l hl i
 
 theorem tupleAt_append_left (l t : List ℕ) (hlt : (l++t).SortedGT)
     (i : ℕ) (hi : i < l.length) : tupleAt (l++t).toFinset i=l.getD i 0 := by
@@ -4976,15 +4417,6 @@ theorem ofFn_getD (d : ℕ → ℕ) (k i : ℕ) (hi : i < k) :
   rw [List.getD_eq_getElem _ 0 (by simpa only [List.length_ofFn] using hi),
     List.getElem_ofFn]
 
-theorem tupleAt_ofFn (d : ℕ → ℕ) (k : ℕ) (hd : Decreasing d k)
-    (i : ℕ) (hi : i < k) :
-    tupleAt (List.ofFn (fun j : Fin k => d j.val)).toFinset i=d i := by
-  rw [tupleAt_eq_getD_of_sortedGT _ (ofFn_sortedGT_of_decreasing d k hd),ofFn_getD d k i hi]
-
-theorem card_ofFn_of_decreasing (d : ℕ → ℕ) (k : ℕ) (hd : Decreasing d k) :
-    (List.ofFn (fun i : Fin k => d i.val)).toFinset.card=k := by
-  rw [List.toFinset_card_of_nodup (ofFn_sortedGT_of_decreasing d k hd).nodup,List.length_ofFn]
-
 end LineSize
 end
 
@@ -4998,20 +4430,6 @@ theorem carrierLine_pair (C : Carrier) (p q : Point)
     line[ℝ, p, q] = carrierLine C := by
   exact affineSpan_pair_eq_of_mem_of_mem_of_ne
     ((mem_carrierLine C p).mpr hp) ((mem_carrierLine C q).mpr hq) hpq
-
-theorem carrierLine_ne (C D : Carrier) (h : C.slope ≠ D.slope) :
-    carrierLine C ≠ carrierLine D := by
-  intro heq
-  have h0 : OnCarrier D (graphPoint C 0) := by
-    apply (mem_carrierLine D _).mp
-    rw [← heq]
-    exact (mem_carrierLine C _).mpr (graphPoint_on C 0)
-  have h1 : OnCarrier D (graphPoint C 1) := by
-    apply (mem_carrierLine D _).mp
-    rw [← heq]
-    exact (mem_carrierLine C _).mpr (graphPoint_on C 1)
-  simp only [OnCarrier, graphPoint, mul_zero, zero_add, mul_one] at h0 h1
-  exact h (by linarith)
 
 theorem exists_carrier_with_safe_crossings (C : Finset Carrier) (P : Finset Point) :
     ∃ D : Carrier,
@@ -5035,26 +4453,6 @@ theorem exists_carrier_with_safe_crossings (C : Finset Carrier) (P : Finset Poin
     have hF : meet D c ∈ F :=
       Finset.mem_union_right _ (Finset.mem_biUnion.mpr ⟨c,hc,hcross⟩)
     exact havoid _ hF (meet_on_left D c)
-
-theorem new_crossing_notMem (P : Finset Point) (D c : Carrier)
-    (havoid : ∀ p ∈ P, ¬OnCarrier D p) : meet D c ∉ P := by
-  intro hp
-  exact havoid _ hp (meet_on_left D c)
-
-theorem new_crossings_ne (P : Finset Point) (D c d : Carrier)
-    (hcd : c.slope ≠ d.slope) (hDc : D.slope ≠ c.slope)
-    (hDd : D.slope ≠ d.slope) (hold : meet c d ∈ P)
-    (havoid : ∀ p ∈ P, ¬OnCarrier D p) : meet D c ≠ meet D d := by
-  intro heq
-  have hc := meet_on_right D c hDc
-  have hd : OnCarrier d (meet D c) := by
-    rw [heq]
-    exact meet_on_right D d hDd
-  have hx := meet_unique c d hcd (meet D c) hc hd
-  have hD : OnCarrier D (meet c d) := by
-    rw [← hx]
-    exact meet_on_left D c
-  exact havoid _ hold hD
 
 end LineSize
 end
@@ -5535,10 +4933,6 @@ theorem assemble_sorted (r : ℕ) (z : ℕ → ℕ) (T : Finset ℕ) (hsep : Sep
   obtain ⟨i,hi,rfl⟩ := (mem_coreList r z s).mp hs
   exact hsep i hi t ((mem_tupleValues T t).mp ht)
 
-theorem tupleValues_assemble (r : ℕ) (z : ℕ → ℕ) (T : Finset ℕ)
-    (hsep : Separated r z T) : tupleValues (assemble r z T)=coreList r z++tupleValues T :=
-  tupleValues_eq_of_sortedGT _ (assemble_sorted r z T hsep)
-
 theorem assemble_card (r : ℕ) (z : ℕ → ℕ) (T : Finset ℕ) (hsep : Separated r z T) :
     (assemble r z T).card=r+T.card := by
   rw [assemble,List.toFinset_card_of_nodup (assemble_sorted r z T hsep).nodup,
@@ -5840,52 +5234,16 @@ theorem deriv2_Phi {u : ℝ} (hu : 0<u) :
     deriv (deriv Phi) u = -2-1/(Real.exp u-1) :=
   (hasDerivAt_deriv_Phi hu).deriv
 
-theorem deriv2_Phi_le {u : ℝ} (hu : 0<u) : deriv (deriv Phi) u≤-2 := by
-  rw [deriv2_Phi hu]
-  have hp : 0≤1/(Real.exp u-1) := div_nonneg (by norm_num) (exp_sub_one_pos hu).le
-  linarith
-
-theorem strictConcaveOn_Phi : StrictConcaveOn ℝ (Ioi 0) Phi := by
-  apply strictConcaveOn_of_deriv2_neg' (convex_Ioi 0)
-    (fun x hx => (hasDerivAt_Phi hx).continuousAt.continuousWithinAt)
-  intro x hx
-  change deriv (deriv Phi) x<0
-  have h := deriv2_Phi_le hx
-  linarith
-
 theorem PhiPrime_u0 : PhiPrime u0=0 := by
   rw [PhiPrime,f_u0]
   unfold u0
   ring
-
-theorem PhiPrime_strictAntiOn : StrictAntiOn PhiPrime (Ioi 0) := by
-  intro x hx y hy hxy
-  have h := f_strictAntiOn hx hy hxy
-  unfold PhiPrime
-  linarith
-
-theorem critical_iff {u : ℝ} (hu : 0<u) : deriv Phi u=0 ↔ u=u0 := by
-  rw [deriv_Phi hu]
-  constructor
-  · intro h
-    rcases lt_trichotomy u u0 with hlt | heq | hgt
-    · have hi := PhiPrime_strictAntiOn hu u0_pos hlt
-      rw [PhiPrime_u0,h] at hi
-      exact False.elim (lt_irrefl 0 hi)
-    · exact heq
-    · have hi := PhiPrime_strictAntiOn u0_pos hu hgt
-      rw [PhiPrime_u0,h] at hi
-      exact False.elim (lt_irrefl 0 hi)
-  · rintro rfl
-    exact PhiPrime_u0
 
 noncomputable def h : ℝ := -deriv (deriv Phi) u0
 
 theorem h_eq_three : h=3 := by
   rw [h,deriv2_Phi u0_pos,exp_u0]
   norm_num
-
-theorem h_pos : 0<h := by rw [h_eq_three]; norm_num
 
 theorem I_le_tangent {u : ℝ} (hu : 0≤ u) :
     I u≤ I u0+(u-u0)*u0 := by
@@ -5918,11 +5276,6 @@ theorem Phi_le_gaussian {u : ℝ} (hu : 0≤ u) : Phi u≤ A-(u-u0)^2 := by
   rw [I_u0] at hi
   unfold Phi u0 at *
   nlinarith
-
-theorem Phi_lt_A {u : ℝ} (hu : 0≤ u) (hne : u≠u0) : Phi u<A := by
-  have hb := Phi_le_gaussian hu
-  have hp : 0<(u-u0)^2 := sq_pos_of_ne_zero (sub_ne_zero.mpr hne)
-  linarith
 
 end LineSize.Profile
 
@@ -6053,30 +5406,10 @@ theorem V0_eq : V0=2*A-3*u0^2 := V_u0
 
 theorem V0_pos : 0<V0 := V_pos u0_pos
 
-theorem variance_constant_pos : 0<2*A-3*u0^2 := by
-  rw [← V_u0]
-  exact V_pos u0_pos
-
-theorem saddle_variance_identity : h*V u0+(deriv M u0)^2=2*A*h := by
-  rw [h_eq_three,V_u0,deriv_M_u0]
-  ring
-
-theorem mixed_variance_identity : V u0+(deriv M u0)^2/h=2*A := by
-  rw [h_eq_three,V_u0,deriv_M_u0]
-  ring
-
 end LineSize.Profile
 
 /-! Saddle value, curvature, mean, and variance identities. -/
 namespace LineSize.Profile
-
-/-- Exact saddle value, unique critical point, curvature, and the mean and
-variance constants for the literal functions in the line-size argument. -/
-theorem saddle_profile_exact :
-    Phi u0=A ∧ (∀ u : ℝ, 0<u → (deriv Phi u=0 ↔ u=u0)) ∧ h=3 ∧
-      M u0=A ∧ deriv M u0=3*u0 ∧ V u0=2*A-3*u0^2 ∧ 0<V u0 :=
-  ⟨Phi_u0,fun _ hu => critical_iff hu,h_eq_three,M_u0,deriv_M_u0,V_u0,V_pos u0_pos⟩
-
 
 end LineSize.Profile
 end
@@ -6094,12 +5427,6 @@ def varianceSmooth (x : ℝ) : ℝ := exp (-x) / (meanExp x) ^ 2
 
 @[simp] theorem meanSmooth_zero : meanSmooth 0 = 1 := by simp [meanSmooth]
 @[simp] theorem varianceSmooth_zero : varianceSmooth 0 = 1 := by simp [varianceSmooth]
-
-theorem meanSmooth_pos (x : ℝ) : 0 < meanSmooth x :=
-  div_pos (Real.exp_pos _) (meanExp_pos x)
-
-theorem varianceSmooth_pos (x : ℝ) : 0 < varianceSmooth x :=
-  div_pos (Real.exp_pos _) (sq_pos_of_pos (meanExp_pos x))
 
 theorem meanSmooth_contDiff (n : ℕ) : ContDiff ℝ n meanSmooth := by
   have he : ContDiff ℝ n (fun x : ℝ => exp (-x)) := contDiff_id.neg.exp
@@ -6944,17 +6271,6 @@ theorem integral_saddleKernel :
   rw [integral_prod _ integrable_saddleKernel]
   exact iterated_saddleKernel
 
-theorem saddle_normalization_pos : 0 < 2*Real.pi/Real.sqrt (6*Profile.A) := by
-  apply div_pos (by positivity)
-  exact Real.sqrt_pos.2 (mul_pos (by norm_num) Profile.A_pos)
-
-theorem saddle_iterated_integral_literal :
-    (∫ y : ℝ, ∫ x : ℝ,
-      Complex.exp (((-(3/2 : ℝ)*x^2-(Profile.V0/2)*y^2 : ℝ) : ℂ) +
-        Complex.I * ((3*Profile.u0*y*x : ℝ) : ℂ))) =
-      ((2*Real.pi/Real.sqrt (6*Profile.A) : ℝ) : ℂ) := by
-  simpa only [saddleKernel, kernel] using iterated_saddleKernel
-
 end LineSize.GaussianIntegral
 end
 
@@ -7080,11 +6396,6 @@ theorem hasDerivAt_V {u : ℝ} (hu : 0 < u) : HasDerivAt V (varianceKernel u) u 
   exact intervalIntegral.integral_hasDerivAt_right (intervalIntegrable_varianceKernel hu.le)
     measurable_varianceKernel.stronglyMeasurable.stronglyMeasurableAtFilter
     (continuousAt_varianceKernel hu)
-
-theorem variance_scaled_tendsto {α : Type*} {l : Filter α} {t z : α → ℝ} {z0 : ℝ}
-    (ht : Tendsto t l (𝓝 0)) (hz : Tendsto z l (𝓝 z0)) :
-    Tendsto (fun k => V (u0 + sqrt (t k) * z k)) l (𝓝 V0) :=
-  (hasDerivAt_V u0_pos).continuousAt.tendsto.comp (scaled_argument_tendsto ht hz)
 
 end LineSize.Saddle
 end
@@ -7288,12 +6599,6 @@ def characteristic (r : ℕ) (t theta : ℝ) : ℂ :=
 def logarithm (r : ℕ) (t theta : ℝ) : ℂ :=
   ∑ j ∈ range r, Complex.log (scalarFactor (parameter j t) (((j : ℝ) + 1) * theta))
 
-theorem characteristic_ne_zero (r : ℕ) {t : ℝ} (ht : 0 < t) (theta : ℝ) :
-    characteristic r t theta ≠ 0 := by
-  apply Finset.prod_ne_zero_iff.mpr
-  intro j _hj
-  exact scalarFactor_ne_zero (parameter_pos j t).le (parameter_lt_one j ht) _
-
 theorem exp_logarithm (r : ℕ) {t : ℝ} (ht : 0 < t) (theta : ℝ) :
     Complex.exp (logarithm r t theta) = characteristic r t theta := by
   unfold logarithm characteristic
@@ -7457,21 +6762,11 @@ open Finset
 def zeroCode (_u : Unit) : CoreTuple 0 :=
   ⟨∅,by simp,(tupleCoreLength_zero_iff ∅ (by simp)).mpr rfl⟩
 
-theorem zeroCode_injective : Function.Injective zeroCode := by
-  intro a b _
-  exact Subsingleton.elim a b
-
 theorem zeroCode_surjective : Function.Surjective zeroCode := by
   rintro ⟨S,hlarge,hcore⟩
   refine ⟨(),?_⟩
   apply Subtype.ext
   exact ((tupleCoreLength_zero_iff S hlarge).mp hcore).symm
-
-def zeroCodeEquiv : Unit ≃ CoreTuple 0 :=
-  Equiv.ofBijective zeroCode ⟨zeroCode_injective,zeroCode_surjective⟩
-
-theorem zeroCodeEquiv_cost (u : Unit) : tupleCost (zeroCodeEquiv u).val=0 :=
-  tupleCost_empty
 
 theorem singleton_coreLength (s : ℕ) (hs : 0 < s) : tupleCoreLength {s}=1 := by
   apply tupleCoreLength_eq
@@ -8511,55 +7806,6 @@ theorem sum_range_eq_three_add_Ico (n : ℕ) (f : ℕ → ℚ)
     · simp [h 1 (by omega),h 2 (by omega)]
     · simp [sum_range_succ,h 2 (by omega)]
 
-/-- The complete exact-cost generating function. The finite products
-`gapSeries r` are the inverses of `∏_{j=1}^r (1-X^j)`. -/
-theorem tupleCostSeries_eq :
-    tupleCostSeries=1+(PowerSeries.X : PowerSeries ℚ)^3*gapSeries 1+
-      (PowerSeries.X : PowerSeries ℚ)^6*gapSeries 2+largeCoreSeries := by
-  ext n
-  rw [coeff_tupleCostSeries_eq_core_sum,
-    sum_range_eq_three_add_Ico n (fun r => coeff n (coreTerm r))
-      (fun r hr => coeff_coreTerm_eq_zero_of_gt r n hr)]
-  simp only [map_add,coreTerm_zero,coreTerm_one,coreTerm_two,coeff_largeCoreSeries]
-  congr 1
-  apply sum_congr rfl
-  intro r hr
-  rw [coreTerm_of_ge_three r (mem_Ico.mp hr).1]
-
-/-- The cumulative count has the asserted generating function after
-the factor `1-X` is removed. -/
-theorem one_sub_X_mul_tupleCountSeries_eq :
-    (1-(PowerSeries.X : PowerSeries ℚ))*tupleCountSeries=
-      1+(PowerSeries.X : PowerSeries ℚ)^3*gapSeries 1+
-        (PowerSeries.X : PowerSeries ℚ)^6*gapSeries 2+largeCoreSeries := by
-  rw [one_sub_X_mul_tupleCountSeries,tupleCostSeries_eq]
-
-theorem coeff_largeCoreTerm (r n : ℕ) :
-    coeff n (largeCoreTerm r)=
-      (2^(r-3)) • ((if r^2 ≤ n then (gapCount r (n-r^2) : ℚ) else 0)+
-        (if r^2+r ≤ n then (gapCount r (n-(r^2+r)) : ℚ) else 0)) := by
-  rw [largeCoreTerm,map_nsmul,mul_add,mul_one,add_mul,← pow_add,map_add,
-    PowerSeries.coeff_X_pow_mul',PowerSeries.coeff_X_pow_mul']
-  simp only [coeff_gapSeries]
-
-/-- An explicit finite coefficient formula for every exact tuple cost. -/
-theorem exactCount_formula (n : ℕ) :
-    (exactCount n : ℚ)=(if n=0 then 1 else 0)+
-      (if 3 ≤ n then (gapCount 1 (n-3) : ℚ) else 0)+
-      (if 6 ≤ n then (gapCount 2 (n-6) : ℚ) else 0)+
-      ∑ r ∈ Ico 3 (n+1), (2^(r-3)) •
-        ((if r^2 ≤ n then (gapCount r (n-r^2) : ℚ) else 0)+
-          (if r^2+r ≤ n then (gapCount r (n-(r^2+r)) : ℚ) else 0)) := by
-  rw [← coeff_tupleCostSeries,tupleCostSeries_eq]
-  simp only [map_add,PowerSeries.coeff_one,PowerSeries.coeff_X_pow_mul',coeff_gapSeries,
-    coeff_largeCoreSeries,coeff_largeCoreTerm]
-
-theorem largeCoreTerm_mul_denominator (r : ℕ) :
-    largeCoreTerm r*(∏ j : Fin r, (1-(PowerSeries.X : PowerSeries ℚ)^(j.val+1)))=
-      (2^(r-3)) • ((PowerSeries.X : PowerSeries ℚ)^(r^2)*
-        (1+(PowerSeries.X : PowerSeries ℚ)^r)) := by
-  rw [largeCoreTerm,smul_mul_assoc,mul_assoc,gapSeries_mul_denominator,mul_one]
-
 end LineSize.Generating
 end
 
@@ -9300,10 +8546,6 @@ theorem normalizedCoefficient_tendsto {α : Type*} {l : Filter α}
   rw [gaussianCoefficient_factor] at h
   simpa only [Function.comp_apply, normalizedCoefficient] using h
 
-theorem integrable_gaussianCoefficient (β : ℝ) :
-    Integrable (gaussianCoefficient β) (volume.prod volume) :=
-  GaussianIntegral.integrable_saddleKernel.const_mul _
-
 theorem integral_gaussianCoefficient (β : ℝ) :
     (∫ p : ℝ × ℝ, gaussianCoefficient β p ∂(volume.prod volume)) =
       ((exp (-β * Profile.u0) / sqrt Real.pi *
@@ -9502,11 +8744,6 @@ theorem eight_coeff_count_extension (n : ℕ) :
   rw [eight_coeff_count_split,hs,weightedCoefficient_split]
   ring
 
-theorem eight_lineSizeCount_split (n : ℕ) :
-    (8 : ℚ)*(lineSizeCount n : ℚ)=(8 : ℚ)*coeff n smallCore+
-      ∑ r ∈ Ico 3 (n+1), ∑ beta : Fin 2, coeff n (branchSeries r beta) := by
-  simpa only [coeff_tupleCountSeries,lineSizeCount_eq_tupleCount] using eight_coeff_count_split n
-
 theorem eight_lineSizeCount_extension (n : ℕ) :
     (8 : ℚ)*(lineSizeCount n : ℚ)=weightedCoefficient n+4+
       (if n=0 then (2 : ℚ) else 0)-(if n=2 then (4 : ℚ) else 0) := by
@@ -9581,12 +8818,6 @@ theorem saddleIndex_coreCoordinate_tendsto {α : Type*} {l : Filter α} {t : α 
   apply hgrid.congr'
   filter_upwards [htpos] with k hk
   exact (saddleIndex_coreCoordinate_eq hk x).symm
-
-theorem saddleIndex_eventually_positive {α : Type*} {l : Filter α} {t : α → ℝ}
-    (ht : Tendsto t l (𝓝 0)) (htpos : ∀ᶠ k in l, 0 < t k) (x : ℝ) :
-    ∀ᶠ k in l, 0 < saddleIndex (t k) x :=
-  (EulerKernel.core_eventually_compact ht htpos
-    (saddleIndex_coreCoordinate_tendsto ht htpos x)).mono (fun _ hk => hk.1)
 
 theorem saddle_fourier_support_eventually {α : Type*} {l : Filter α} {t : α → ℝ}
     (ht : Tendsto t l (𝓝 0)) (y : ℝ) :
@@ -9696,60 +8927,9 @@ theorem branchIntegral_eq_zero {q : ℝ} (hq : 0 ≤ q) (hq1 : q < 1)
   rw [branchIntegral_eq hq hq1,coeff_branchSeries_eq_zero r n beta hn,
     map_zero,zero_mul,mul_zero]
 
-theorem sum_branchIntegral {q : ℝ} (hq : 0 ≤ q) (hq1 : q < 1) (n : ℕ) :
-    (∑ r ∈ range (n+1), ∑ beta : Fin 2, branchIntegral q n r beta)=
-      (2*(Real.pi : ℂ))*(Rat.castHom ℂ (weightedCoefficient n)*(q : ℂ)^n) := by
-  simp only [branchIntegral_eq hq hq1,weightedCoefficient,map_sum,mul_sum,sum_mul]
-
-theorem hasSum_branchIntegral {q : ℝ} (hq : 0 ≤ q) (hq1 : q < 1) (n : ℕ) :
-    HasSum (fun r : ℕ => ∑ beta : Fin 2, branchIntegral q n r beta)
-      ((2*(Real.pi : ℂ))*(Rat.castHom ℂ (weightedCoefficient n)*(q : ℂ)^n)) := by
-  have hoff : ∀ r ∉ range (n+1), (∑ beta : Fin 2, branchIntegral q n r beta)=0 := by
-    intro r hr
-    have hnr : n < r := by
-      have hr' : ¬r < n+1 := by simpa only [mem_range] using hr
-      omega
-    exact sum_eq_zero (fun beta _ => branchIntegral_eq_zero hq hq1 n r beta hnr)
-  have h : HasSum (fun r : ℕ => ∑ beta : Fin 2, branchIntegral q n r beta)
-      (∑ r ∈ range (n+1), ∑ beta : Fin 2, branchIntegral q n r beta) :=
-    hasSum_sum_of_ne_finset_zero hoff
-  rw [sum_branchIntegral hq hq1 n] at h
-  exact h
-
-theorem tsum_branchIntegral {q : ℝ} (hq : 0 ≤ q) (hq1 : q < 1) (n : ℕ) :
-    (∑' r : ℕ, ∑ beta : Fin 2, branchIntegral q n r beta)=
-      (2*(Real.pi : ℂ))*(Rat.castHom ℂ (weightedCoefficient n)*(q : ℂ)^n) :=
-  (hasSum_branchIntegral hq hq1 n).tsum_eq
-
 theorem lineSizeCount_extension_complex (n : ℕ) (hn : 3 ≤ n) :
     (lineSizeCount n : ℂ)=Rat.castHom ℂ (weightedCoefficient n)/8+1/2 := by
   simpa using congrArg (Rat.castHom ℂ) (lineSizeCount_extension_of_ge_three n hn)
-
-/-- This is the coefficient decomposition with the literal global factor `1/8`.
-The final term is exactly the correction for the artificial cores `r = 0,1,2`. -/
-theorem scaled_count_eq_branch_integrals {q : ℝ} (hq : 0 ≤ q) (hq1 : q < 1)
-    (n : ℕ) (hn : 3 ≤ n) :
-    (lineSizeCount n : ℂ)*(q : ℂ)^n=
-      (1/8 : ℂ)*(1/(2*(Real.pi : ℂ)))*
-        (∑' r : ℕ, ∑ beta : Fin 2, branchIntegral q n r beta)+
-      (1/2 : ℂ)*(q : ℂ)^n := by
-  have hpi : 2*(Real.pi : ℂ) ≠ 0 := by
-    apply mul_ne_zero (by norm_num)
-    exact_mod_cast Real.pi_ne_zero
-  rw [lineSizeCount_extension_complex n hn,tsum_branchIntegral hq hq1 n]
-  field_simp [hpi]
-
-theorem count_eq_branch_integrals {q : ℝ} (hq : 0 < q) (hq1 : q < 1)
-    (n : ℕ) (hn : 3 ≤ n) :
-    (lineSizeCount n : ℂ)=
-      (∑' r : ℕ, ∑ beta : Fin 2, branchIntegral q n r beta)/
-        ((8 : ℂ)*(2*(Real.pi : ℂ))*(q : ℂ)^n)+1/2 := by
-  have hpi : 2*(Real.pi : ℂ) ≠ 0 := by
-    apply mul_ne_zero (by norm_num)
-    exact_mod_cast Real.pi_ne_zero
-  have hqC : (q : ℂ) ≠ 0 := by exact_mod_cast hq.ne'
-  rw [lineSizeCount_extension_complex n hn,tsum_branchIntegral hq.le hq1 n]
-  field_simp [hpi,hqC]
 
 end LineSize.Generating.Branches
 end
@@ -9963,19 +9143,6 @@ theorem branchIntegral_factor {t : ℝ} (ht : 0 < t) (n r : ℕ) (beta : Fin 2) 
   unfold branchIntegral
   simp_rw [branch_integrand_exp_neg ht]
   rw [intervalIntegral.integral_const_mul]
-
-theorem count_eq_characteristic_integrals {t : ℝ} (ht : 0 < t)
-    (n : ℕ) (hn : 3 ≤ n) :
-    (lineSizeCount n : ℂ)=
-      (∑' r : ℕ, ∑ beta : Fin 2,
-        ((EulerKernel.coreWeight r (beta.val : ℝ) t/(1-Real.exp (-t)) : ℝ) : ℂ)*
-          ∫ theta in -Real.pi..Real.pi, branchKernel n r beta t theta)/
-        ((8 : ℂ)*(2*(Real.pi : ℂ))*(Real.exp (-t) : ℂ)^n)+1/2 := by
-  have hq1 : Real.exp (-t) < 1 := by
-    rw [Real.exp_lt_one_iff]
-    linarith
-  simpa only [branchIntegral_factor ht] using
-    count_eq_branch_integrals (Real.exp_pos (-t)) hq1 n hn
 
 end LineSize.Generating.Branches
 end
@@ -10250,14 +9417,6 @@ theorem normalized_count_eq_branch_integrals {t : ℝ} (ht : 0 < t) (ht1 : t ≤
   rw [← mul_sum]
   ring
 
-theorem branchKernel_of_index_relation {t : ℝ} (n r : ℕ) (beta : Fin 2)
-    (hn : (n : ℝ)=Profile.A/t^2) (theta : ℝ) :
-    branchKernel n r beta t theta=
-      Geometric.phase (((r : ℝ)^2+(beta.val : ℝ)*(r : ℝ)-Profile.A/t^2)*theta)*
-        Geometric.characteristic r t theta*Geometric.scalarFactor (Real.exp (-t)) theta := by
-  unfold branchKernel
-  rw [hn]
-
 end LineSize.Generating.Branches
 end
 
@@ -10413,10 +9572,6 @@ theorem ratio_tendsto_one :
     change ((lineSizeCount n : ℝ)/rate n)/sharpConstant =
       (lineSizeCount n : ℝ)/(sharpConstant*rate n)
     rw [div_div,mul_comm (rate n) sharpConstant])
-
-theorem lineSizeCount_asymptotic :
-    (fun n : ℕ => (lineSizeCount n : ℝ)) ~[atTop] sharpModel := by
-  exact Asymptotics.isEquivalent_of_tendsto_one ratio_tendsto_one
 
 /-- The coefficient is the actual configuration-record count, with the
 constant from the stated sharp asymptotic. Here `A = π²/12 + (log 2)²/2`. -/

@@ -35,16 +35,7 @@ private theorem prime_490520489 : Nat.Prime 490520489 := by
   · exact ⟨(show Nat.Prime 5233 by norm_num), by reduce_mod_char; decide +kernel⟩
   · exact ⟨(show Nat.Prime 11717 by norm_num), by reduce_mod_char; decide +kernel⟩
 
-private theorem prime_580837 : Nat.Prime 580837 := by
-  refine prime_of_lucas_list 580837 5
-    [(2, 2), (3, 1), (97, 1), (499, 1)] (by norm_num) (by reduce_mod_char) ?_
-  intro x hx
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
-  rcases hx with rfl | rfl | rfl | rfl
-  · exact ⟨(show Nat.Prime 2 by norm_num), by reduce_mod_char; decide +kernel⟩
-  · exact ⟨(show Nat.Prime 3 by norm_num), by reduce_mod_char; decide +kernel⟩
-  · exact ⟨(show Nat.Prime 97 by norm_num), by reduce_mod_char; decide +kernel⟩
-  · exact ⟨(show Nat.Prime 499 by norm_num), by reduce_mod_char; decide +kernel⟩
+private theorem prime_580837 : Nat.Prime 580837 := by norm_num
 
 private theorem prime_859638761 : Nat.Prime 859638761 := by
   refine prime_of_lucas_list 859638761 3
@@ -76,15 +67,7 @@ private theorem prime_715219449257 : Nat.Prime 715219449257 := by
   · exact ⟨(show Nat.Prime 13 by norm_num), by reduce_mod_char; decide +kernel⟩
   · exact ⟨prime_6877110089, by reduce_mod_char; decide +kernel⟩
 
-private theorem prime_226697 : Nat.Prime 226697 := by
-  refine prime_of_lucas_list 226697 3
-    [(2, 3), (43, 1), (659, 1)] (by norm_num) (by reduce_mod_char) ?_
-  intro x hx
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
-  rcases hx with rfl | rfl | rfl
-  · exact ⟨(show Nat.Prime 2 by norm_num), by reduce_mod_char; decide +kernel⟩
-  · exact ⟨(show Nat.Prime 43 by norm_num), by reduce_mod_char; decide +kernel⟩
-  · exact ⟨(show Nat.Prime 659 by norm_num), by reduce_mod_char; decide +kernel⟩
+private theorem prime_226697 : Nat.Prime 226697 := by norm_num
 
 private theorem prime_53807065687951 : Nat.Prime 53807065687951 := by
   refine prime_of_lucas_list 53807065687951 6

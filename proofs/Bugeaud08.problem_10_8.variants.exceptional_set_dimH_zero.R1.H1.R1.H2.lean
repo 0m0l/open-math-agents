@@ -1,7 +1,7 @@
 import OMAReductions.R_Bugeaud08_problem_10_8_variants_exceptional_set_dimH_zero_R1_H1_R1
 
 /-!
-# Proof of `Bugeaud08.problem_10_8.variants.exceptional_set_dimH_zero.R1.H1.R1.H2`
+Proof of `Bugeaud08.problem_10_8.variants.exceptional_set_dimH_zero.R1.H1.R1.H2`
 
 If a set `A : Set ℝ` admits, for every `ε > 0`, a constant `C` and covers by at most
 `C * 2 ^ (ε * n)` closed dyadic intervals of length `2 ^ (-n)` for every `n : ℕ`, then
@@ -36,12 +36,7 @@ theorem OMA.solution :
   intro A hA
   refine le_antisymm (dimH_le fun d hd => ?_) zero_le
   by_contra hpos
-  have hd_pos : (0 : ℝ) < (d : ℝ) := by
-    have h0 : d ≠ 0 := by
-      intro h0
-      subst h0
-      exact hpos (by simp)
-    exact NNReal.coe_pos.mpr (pos_iff_ne_zero.mpr h0)
+  have hd_pos : (0 : ℝ) < (d : ℝ) := by simpa [pos_iff_ne_zero] using hpos
   obtain ⟨C, hC⟩ := hA (d : ℝ) hd_pos
   choose J hJcard hJcov using hC
   let r : ℕ → ℝ≥0∞ := fun n => ENNReal.ofReal ((2 : ℝ)⁻¹ ^ n)
@@ -57,9 +52,7 @@ theorem OMA.solution :
     Eventually.of_forall fun n ξ hξ => by
       obtain ⟨m, hm, hlo, hhi⟩ := hJcov n ξ hξ
       exact mem_iUnion.mpr ⟨⟨m, hm⟩, ⟨hlo, hhi⟩⟩
-  have hμ : μH[(d : ℝ)] A ≤
-      liminf (fun n => ∑ m : J n, Metric.ediam (t n m) ^ (d : ℝ)) atTop :=
-    Measure.hausdorffMeasure_le_liminf_sum (d : ℝ) A r hr t ht hcov
+  have hμ := Measure.hausdorffMeasure_le_liminf_sum (d : ℝ) A r hr t ht hcov
   have hsum_le : ∀ n : ℕ,
       (∑ m : J n, Metric.ediam (t n m) ^ (d : ℝ)) ≤ ENNReal.ofReal C := by
     intro n
@@ -82,9 +75,5 @@ theorem OMA.solution :
                     mul_le_mul_of_nonneg_right (hJcard n) (by positivity)
               _ = C * ((2 : ℝ) ^ ((d : ℝ) * (n : ℝ)) * ((2 : ℝ)⁻¹ ^ n) ^ (d : ℝ)) := by ring
               _ = C := by rw [inv_two_pow_rpow_mul, mul_one]
-  have hlim : liminf (fun n => ∑ m : J n, Metric.ediam (t n m) ^ (d : ℝ)) atTop ≤
-      ENNReal.ofReal C :=
-    liminf_le_of_frequently_le' (Eventually.of_forall hsum_le).frequently
-  have hle_top : μH[(d : ℝ)] A ≤ ENNReal.ofReal C := hμ.trans hlim
-  rw [hd] at hle_top
-  exact ENNReal.ofReal_ne_top (top_le_iff.mp hle_top)
+  rw [hd] at hμ
+  exact ENNReal.ofReal_ne_top (top_le_iff.mp (hμ.trans (liminf_le_of_frequently_le' (Eventually.of_forall hsum_le).frequently)))

@@ -50,7 +50,6 @@ theorem u2 {p : ℕ} [Fact p.Prime] (g : ZMod p → ℝ) (hg : ∀ x, |g x| ≤ 
     ∃ ξ : ZMod p, ∑ a : ZMod p, ∑ b : ZMod p, ∑ x : ZMod p,
         g x * g (x + a) * (g (x + b) * g (x + a + b)) ≤
       p * ‖∑ x : ZMod p, (g x : ℂ) * (ZMod.stdAddChar (N := p)) (x * ξ)‖ ^ 2 := by
-  classical
   have hp : (0 : ℝ) < p := by exact_mod_cast (Fact.out : p.Prime).pos
   set c : ZMod p → ℝ := fun a => ∑ x, g x * g (x + a) with hc
   set P : ZMod p → ℝ := fun r => ‖∑ x : ZMod p, (g x : ℂ) * (ZMod.stdAddChar (N := p)) (x * r)‖ ^ 2
@@ -111,13 +110,8 @@ theorem u2 {p : ℕ} [Fact p.Prime] (g : ZMod p → ℝ) (hg : ∀ x, |g x| ≤ 
       ring
     exact_mod_cast this
   have h5 : c 0 ≤ p := by
-    rw [hc]
-    simp only [add_zero]
-    calc ∑ x : ZMod p, g x * g x ≤ ∑ _x : ZMod p, (1 : ℝ) := by
-          refine sum_le_sum fun x _ => ?_
-          have := abs_le.mp (hg x)
-          nlinarith
-      _ = p := by simp [ZMod.card]
+    simpa [hc, ZMod.card] using sum_le_sum fun x (_ : x ∈ univ) =>
+      show g x * g (x + 0) ≤ 1 by rw [add_zero]; nlinarith [abs_le.mp (hg x)]
   obtain ⟨ξ, -, hξ⟩ := Finset.exists_max_image (univ : Finset (ZMod p)) P ⟨0, mem_univ _⟩
   refine ⟨ξ, ?_⟩
   rw [h1]
@@ -139,17 +133,10 @@ end OMA.U2
 open Finset in
 theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R1_H1_R3_H1_R2_H3_R1_H2_R1.H3 := by
   intro p _ f hf
-  have hg : ∀ h₁ h₂ : ZMod p, ∀ x, |f x * f (x + h₁) * f (x + h₂) * f (x + h₁ + h₂)| ≤ 1 := by
-    intro h₁ h₂ x
-    rw [abs_mul, abs_mul, abs_mul]
-    have a1 := hf x
-    have a2 := hf (x + h₁)
-    have a3 := hf (x + h₂)
-    have a4 := hf (x + h₁ + h₂)
-    have b1 : |f x| * |f (x + h₁)| ≤ 1 := mul_le_one₀ a1 (abs_nonneg _) a2
-    have b2 : |f x| * |f (x + h₁)| * |f (x + h₂)| ≤ 1 :=
-      mul_le_one₀ b1 (abs_nonneg _) a3
-    exact mul_le_one₀ b2 (abs_nonneg _) a4
+  have hg (h₁ h₂ : ZMod p) (x) : |f x * f (x + h₁) * f (x + h₂) * f (x + h₁ + h₂)| ≤ 1 := by
+    simp only [abs_mul]
+    exact mul_le_one₀ (mul_le_one₀ (mul_le_one₀ (hf _) (abs_nonneg _) (hf _)) (abs_nonneg _)
+      (hf _)) (abs_nonneg _) (hf _)
   choose ξ hξ using fun h₁ h₂ : ZMod p =>
     OMA.U2.u2 (fun x => f x * f (x + h₁) * f (x + h₂) * f (x + h₁ + h₂)) (hg h₁ h₂)
   refine ⟨ξ, ?_⟩
@@ -158,11 +145,7 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R1_H1_R3_H1
   rw [mul_sum]
   refine sum_le_sum fun h₂ _ => ?_
   have h := hξ h₁ h₂
-  have e : ∀ x : ZMod p, Complex.exp (2 * Real.pi * Complex.I *
-      (((x * ξ h₁ h₂).val : ℕ) : ℂ) / (p : ℂ)) = (ZMod.stdAddChar (N := p)) (x * ξ h₁ h₂) := by
-    intro x
-    rw [ZMod.stdAddChar_apply, ZMod.toCircle_apply]
-  simp_rw [e]
+  simp_rw [← ZMod.toCircle_apply, ← ZMod.stdAddChar_apply]
   refine le_trans (le_of_eq ?_) h
   refine sum_congr rfl fun h₃ _ => sum_congr rfl fun h₄ _ => sum_congr rfl fun x _ => ?_
-  simp only [add_assoc, add_left_comm, add_comm]
+  simp only [add_left_comm, add_comm]

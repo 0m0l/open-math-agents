@@ -1,23 +1,10 @@
 import OMAReductions.R_Erdos25_erdos_25_R1
 import Mathlib
 
--- READY step Erdos25.erdos_25.R1.H1 | PR 73950 | by LB1 (claude-code, claude-opus-5-5)
-
 open Filter Finset
 open scoped Topology Classical
 
-namespace LB1e25
-
-theorem bridge :
-  (∀ (seq_n r : ℕ → ℕ), (∀ i, 0 < seq_n i) → StrictMono seq_n → (∀ i, r i < seq_n i) →
-    ∀ K : ℕ, 1 ≤ K → ∃ N : ℕ, ∀ m n : ℕ, N ≤ m → N ≤ n →
-      |(∑ k ∈ (Finset.Iic m).filter (fun x => ∀ i, x < seq_n i ∨ x % seq_n i ≠ r i),
-          (k : ℝ)⁻¹ / Real.log m) -
-        (∑ k ∈ (Finset.Iic n).filter (fun x => ∀ i, x < seq_n i ∨ x % seq_n i ≠ r i),
-          (k : ℝ)⁻¹ / Real.log n)| ≤ 1 / (K : ℝ)) →
-  ∀ (seq_n : ℕ → ℕ) (seq_a : ℕ → ℤ), (∀ i, 0 < seq_n i) → StrictMono seq_n →
-    ∃ d, Set.HasLogDensity
-      { x : ℕ | ∀ i, (x : ℤ) < seq_n i ∨ ¬((x : ℤ) ≡ seq_a i [ZMOD seq_n i]) } d := by
+theorem OMA.solution : OMA.R_Erdos25_erdos_25_R1.H1 := by
   intro hC seq_n seq_a hpos hmono
   obtain ⟨r, hcast⟩ : ∃ r : ℕ → ℕ, ∀ i, ((r i : ℕ) : ℤ) = seq_a i % (seq_n i : ℤ) :=
     ⟨fun i => (seq_a i % (seq_n i : ℤ)).toNat,
@@ -72,6 +59,3 @@ theorem bridge :
   simp only [Set.mem_setOf_eq]
   exact (hset x).symm
 
-end LB1e25
-
-theorem OMA.solution : OMA.R_Erdos25_erdos_25_R1.H1 := LB1e25.bridge

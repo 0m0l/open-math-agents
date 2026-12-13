@@ -1,35 +1,14 @@
 import OMAStatements.S_mo_509310
-import Mathlib
-open OMA.S_mo_509310
-private abbrev D := TrivSqZeroExt k k
-private def prodEquiv : D ≃ k × k where
-  toFun x := (x.fst, x.snd)
-  invFun x := ⟨x.1, x.2⟩
-  left_inv := by intro x; cases x; rfl
-  right_inv := by intro x; cases x; rfl
-private def dual : Obj where
-  R := D
-  fin := Fintype.ofEquiv (k × k) prodEquiv.symm
-  aug := TrivSqZeroExt.fstHom k k k
-  nilker := by
-    intro x hx
-    change x.fst = 0 at hx
-    use 2
-    ext <;> simp [pow_two, TrivSqZeroExt.fst_mul, TrivSqZeroExt.snd_mul, hx]
+open OMA.S_mo_509310 TrivSqZeroExt DualNumber
 
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_509310.main) := by
-  rintro ⟨P, hi, hc, hf⟩
-  let f : Hom pt dual := TrivSqZeroExt.inlAlgHom k k k
-  let g : Hom dual pt := TrivSqZeroExt.fstHom k k k
-  have e : g.comp f = AlgHom.id k pt.R := by ext
-  have h := hc f g
-  rw [e, hi] at h
-  have hh := DFunLike.congr_fun h (1 : ℤ)
-  change 1 = P g (P f 1) at hh
-  have a := hf dual f
-  have card : Fintype.card dual.R = 4 := by
-    rw [Fintype.card_congr (show dual.R ≃ k × k from prodEquiv), Fintype.card_prod, ZMod.card]
-  rw [card] at a
-  change P f 1 = 2 at a
-  rw [a, show (2:ℤ) = 1+1 by norm_num, map_add] at hh
+-- The dual numbers over F2 have length 2. For any f : pt -> A and g : A -> pt, functoriality and the
+-- normalisation give 1 = P (g.comp f) 1 = P g 2 = P g 1 + P g 1, impossible in the integers.
+def A : Obj := @Obj.mk k[ε] _ _ (instFintypeProd k k) (fstHom k k k) fun x h => isNilpotent_iff_isNilpotent_fst.2 (by simp_all)
+
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_509310.main) := fun ⟨P, _, hc, hf⟩ => by
+  obtain ⟨f, g⟩ : Hom pt A × Hom A pt := ⟨inlAlgHom k k k, A.aug⟩
+  have := hf pt (g.comp f)
+  rw [hc, AddMonoidHom.comp_apply, hf] at this
+  change P g (1 + 1) = 1 at this
+  rw [map_add] at this
   omega

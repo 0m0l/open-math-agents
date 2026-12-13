@@ -1,269 +1,115 @@
 import OMAReductions.R_oeis_a084745_R1
-import Mathlib.NumberTheory.LucasPrimality
 
-/-!
-For the larger witnesses, Lucas's criterion reduces primality to the
-factorization of the predecessor and a finite list of modular powers.
--/
--- Credit: @DTitovAI
+-- Step oeis-a084745.R1.H1: hypothesis H1 of reduction oeis-a084745.R1
+-- Credit: @koolkao
+-- H1 := ∀ n : ℕ, n ≤ 21 → 2 ≤ n → ∃ k : ℕ, 1 ≤ k ∧ (n ^ k - k).Prime
+-- Witnesses k (least): 2:2 3:1 4:1 5:2 6:1 7:2 8:1 9:2 10:3 11:18 12:1 13:2 14:1 15:2 16:3 17:6 18:1 19:2
+-- 20:1 21:2. The 19-digit value 11^18 - 18 is certified by the Lucas test with primitive root 5.
 
-private theorem prime_of_lucas_factors (p a : ℕ) (factors : List (ℕ × ℕ))
-    (hprod : p - 1 = (factors.map (fun z => z.1 ^ z.2)).prod)
-    (hp : ∀ z ∈ factors, z.1.Prime)
-    (hpow : (a : ZMod p) ^ (p - 1) = 1)
-    (hproper : ∀ z ∈ factors, (a : ZMod p) ^ ((p - 1) / z.1) ≠ 1) : p.Prime := by
-  refine lucas_primality p (a : ZMod p) hpow (fun q hq hd => ?_)
-  rw [hprod] at hd
-  obtain ⟨t, ht, hdiv⟩ := (Prime.dvd_prod_iff hq.prime).mp hd
-  obtain ⟨z, hz, rfl⟩ := List.mem_map.mp ht
-  have he : q = z.1 := (Nat.prime_dvd_prime_iff_eq hq (hp z hz)).mp (hq.dvd_of_dvd_pow hdiv)
-  simpa only [he] using hproper z hz
+namespace A084745H1
 
-set_option maxHeartbeats 1000000 in
-private theorem prime_1289653 : Nat.Prime 1289653 := by
-  refine prime_of_lucas_factors 1289653 2 [(2, 2), (3, 1), (7, 1), (13, 1), (1181, 1)] ?_ ?_ ?_ ?_
-  · norm_num
-  · intro z hz
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hz
-    rcases hz with rfl | rfl | rfl | rfl | rfl
-    · norm_num
-    · norm_num
-    · norm_num
-    · norm_num
-    · norm_num
-  · change (2 : ZMod 1289653) ^ 1289652 = 1
-    reduce_mod_char
-  · intro z hz
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hz
-    rcases hz with rfl | rfl | rfl | rfl | rfl
-    · change (2 : ZMod 1289653) ^ 644826 ≠ 1
-      have h : (2 : ZMod 1289653) ^ 644826 = 1289652 := by reduce_mod_char
-      rw [h]
-      decide +kernel
-    · change (2 : ZMod 1289653) ^ 429884 ≠ 1
-      have h : (2 : ZMod 1289653) ^ 429884 = 641280 := by reduce_mod_char
-      rw [h]
-      decide +kernel
-    · change (2 : ZMod 1289653) ^ 184236 ≠ 1
-      have h : (2 : ZMod 1289653) ^ 184236 = 1278850 := by reduce_mod_char
-      rw [h]
-      decide +kernel
-    · change (2 : ZMod 1289653) ^ 99204 ≠ 1
-      have h : (2 : ZMod 1289653) ^ 99204 = 540773 := by reduce_mod_char
-      rw [h]
-      decide +kernel
-    · change (2 : ZMod 1289653) ^ 1092 ≠ 1
-      have h : (2 : ZMod 1289653) ^ 1092 = 78195 := by reduce_mod_char
-      rw [h]
-      decide +kernel
+/-- `sqm m c x = x * x % m * c % m` (the `match` makes the kernel evaluate `x` once). -/
+def sqm (m c : ℕ) : ℕ → ℕ
+  | 0 => 0
+  | k + 1 => (k + 1) * (k + 1) % m * c % m
 
-set_option maxHeartbeats 1000000 in
-private theorem prime_671791 : Nat.Prime 671791 := by
-  refine prime_of_lucas_factors 671791 6 [(2, 1), (3, 1), (5, 1), (7, 2), (457, 1)] ?_ ?_ ?_ ?_
-  · norm_num
-  · intro z hz
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hz
-    rcases hz with rfl | rfl | rfl | rfl | rfl
-    · norm_num
-    · norm_num
-    · norm_num
-    · norm_num
-    · norm_num
-  · change (6 : ZMod 671791) ^ 671790 = 1
-    reduce_mod_char
-  · intro z hz
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hz
-    rcases hz with rfl | rfl | rfl | rfl | rfl
-    · change (6 : ZMod 671791) ^ 335895 ≠ 1
-      have h : (6 : ZMod 671791) ^ 335895 = 671790 := by reduce_mod_char
-      rw [h]
-      decide +kernel
-    · change (6 : ZMod 671791) ^ 223930 ≠ 1
-      have h : (6 : ZMod 671791) ^ 223930 = 604987 := by reduce_mod_char
-      rw [h]
-      decide +kernel
-    · change (6 : ZMod 671791) ^ 134358 ≠ 1
-      have h : (6 : ZMod 671791) ^ 134358 = 587195 := by reduce_mod_char
-      rw [h]
-      decide +kernel
-    · change (6 : ZMod 671791) ^ 95970 ≠ 1
-      have h : (6 : ZMod 671791) ^ 95970 = 310966 := by reduce_mod_char
-      rw [h]
-      decide +kernel
-    · change (6 : ZMod 671791) ^ 1470 ≠ 1
-      have h : (6 : ZMod 671791) ^ 1470 = 502295 := by reduce_mod_char
-      rw [h]
-      decide +kernel
+lemma sqm_eq (m c x : ℕ) : sqm m c x = x * x % m * c % m := by
+  cases x <;> simp [sqm]
 
-set_option maxHeartbeats 1000000 in
-private theorem prime_131671037 : Nat.Prime 131671037 := by
-  refine prime_of_lucas_factors 131671037 2 [(2, 2), (7, 2), (671791, 1)] ?_ ?_ ?_ ?_
-  · norm_num
-  · intro z hz
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hz
-    rcases hz with rfl | rfl | rfl
-    · norm_num
-    · norm_num
-    · exact prime_671791
-  · change (2 : ZMod 131671037) ^ 131671036 = 1
-    reduce_mod_char
-  · intro z hz
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hz
-    rcases hz with rfl | rfl | rfl
-    · change (2 : ZMod 131671037) ^ 65835518 ≠ 1
-      have h : (2 : ZMod 131671037) ^ 65835518 = 131671036 := by reduce_mod_char
-      rw [h]
-      decide +kernel
-    · change (2 : ZMod 131671037) ^ 18810148 ≠ 1
-      have h : (2 : ZMod 131671037) ^ 18810148 = 13690493 := by reduce_mod_char
-      rw [h]
-      decide +kernel
-    · change (2 : ZMod 131671037) ^ 196 ≠ 1
-      have h : (2 : ZMod 131671037) ^ 196 = 103848343 := by reduce_mod_char
-      rw [h]
-      decide +kernel
+/-- `a ^ e % m` by repeated squaring, for `e < 2 ^ f`. -/
+def pm (a m : ℕ) : ℕ → ℕ → ℕ
+  | 0, _ => 1 % m
+  | f + 1, e => if e = 0 then 1 % m else sqm m (if e % 2 = 0 then 1 else a) (pm a m f (e / 2))
 
-set_option maxHeartbeats 1000000 in
-private theorem prime_5559917313492231463 : Nat.Prime 5559917313492231463 := by
-  refine prime_of_lucas_factors 5559917313492231463 5 [(2, 1), (3, 2), (17, 1), (107, 1), (1289653, 1), (131671037, 1)] ?_ ?_ ?_ ?_
-  · norm_num
-  · intro z hz
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hz
-    rcases hz with rfl | rfl | rfl | rfl | rfl | rfl
-    · norm_num
-    · norm_num
-    · norm_num
-    · norm_num
-    · exact prime_1289653
-    · exact prime_131671037
-  · change (5 : ZMod 5559917313492231463) ^ 5559917313492231462 = 1
-    reduce_mod_char
-  · intro z hz
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hz
-    rcases hz with rfl | rfl | rfl | rfl | rfl | rfl
-    · change (5 : ZMod 5559917313492231463) ^ 2779958656746115731 ≠ 1
-      have h : (5 : ZMod 5559917313492231463) ^ 2779958656746115731 = 5559917313492231462 := by reduce_mod_char
-      rw [h]
-      decide +kernel
-    · change (5 : ZMod 5559917313492231463) ^ 1853305771164077154 ≠ 1
-      have h : (5 : ZMod 5559917313492231463) ^ 1853305771164077154 = 5452491636899936284 := by reduce_mod_char
-      rw [h]
-      decide +kernel
-    · change (5 : ZMod 5559917313492231463) ^ 327053959617190086 ≠ 1
-      have h : (5 : ZMod 5559917313492231463) ^ 327053959617190086 = 4869482459139269639 := by reduce_mod_char
-      rw [h]
-      decide +kernel
-    · change (5 : ZMod 5559917313492231463) ^ 51961844051329266 ≠ 1
-      have h : (5 : ZMod 5559917313492231463) ^ 51961844051329266 = 4736188441301785975 := by reduce_mod_char
-      rw [h]
-      decide +kernel
-    · change (5 : ZMod 5559917313492231463) ^ 4311173093454 ≠ 1
-      have h : (5 : ZMod 5559917313492231463) ^ 4311173093454 = 2605765154205571922 := by reduce_mod_char
-      rw [h]
-      decide +kernel
-    · change (5 : ZMod 5559917313492231463) ^ 42225818526 ≠ 1
-      have h : (5 : ZMod 5559917313492231463) ^ 42225818526 = 2536347164223085232 := by reduce_mod_char
-      rw [h]
-      decide +kernel
+lemma pm_eq (a m : ℕ) : ∀ (f e : ℕ), e < 2 ^ f → pm a m f e = a ^ e % m := by
+  intro f
+  induction f with
+  | zero =>
+    intro e he
+    have : e = 0 := by simpa using he
+    subst this
+    simp [pm]
+  | succ f ih =>
+    intro e he
+    unfold pm
+    split_ifs with h0 hpar
+    · subst h0; simp
+    · rw [sqm_eq, ih (e / 2) (Nat.div_lt_of_lt_mul (by rwa [pow_succ'] at he))]
+      have h1 : a ^ (e / 2) % m * (a ^ (e / 2) % m) ≡ a ^ (e / 2) * a ^ (e / 2) [MOD m] :=
+        (Nat.mod_modEq _ _).mul (Nat.mod_modEq _ _)
+      have h2 : a ^ (e / 2) % m * (a ^ (e / 2) % m) % m * 1 ≡ a ^ (e / 2) * a ^ (e / 2) * 1 [MOD m] :=
+        ((Nat.mod_modEq _ _).trans h1).mul_right 1
+      have h3 : a ^ e = a ^ (e / 2) * a ^ (e / 2) * 1 := by
+        rw [mul_one, ← pow_add]
+        congr 1
+        omega
+      rw [h3]
+      exact h2
+    · rw [sqm_eq, ih (e / 2) (Nat.div_lt_of_lt_mul (by rwa [pow_succ'] at he))]
+      have h1 : a ^ (e / 2) % m * (a ^ (e / 2) % m) ≡ a ^ (e / 2) * a ^ (e / 2) [MOD m] :=
+        (Nat.mod_modEq _ _).mul (Nat.mod_modEq _ _)
+      have h2 : a ^ (e / 2) % m * (a ^ (e / 2) % m) % m * a ≡ a ^ (e / 2) * a ^ (e / 2) * a [MOD m] :=
+        ((Nat.mod_modEq _ _).trans h1).mul_right a
+      have h3 : a ^ e = a ^ (e / 2) * a ^ (e / 2) * a := by
+        rw [← pow_add, ← pow_succ]
+        congr 1
+        omega
+      rw [h3]
+      exact h2
 
-set_option maxHeartbeats 1000000 in
-private theorem prime_24137563 : Nat.Prime 24137563 := by
-  refine prime_of_lucas_factors 24137563 2 [(2, 1), (3, 1), (19, 1), (83, 1), (2551, 1)] ?_ ?_ ?_ ?_
-  · norm_num
-  · intro z hz
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hz
-    rcases hz with rfl | rfl | rfl | rfl | rfl
-    · norm_num
-    · norm_num
-    · norm_num
-    · norm_num
-    · norm_num
-  · change (2 : ZMod 24137563) ^ 24137562 = 1
-    reduce_mod_char
-  · intro z hz
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hz
-    rcases hz with rfl | rfl | rfl | rfl | rfl
-    · change (2 : ZMod 24137563) ^ 12068781 ≠ 1
-      have h : (2 : ZMod 24137563) ^ 12068781 = 24137562 := by reduce_mod_char
-      rw [h]
-      decide +kernel
-    · change (2 : ZMod 24137563) ^ 8045854 ≠ 1
-      have h : (2 : ZMod 24137563) ^ 8045854 = 20392384 := by reduce_mod_char
-      rw [h]
-      decide +kernel
-    · change (2 : ZMod 24137563) ^ 1270398 ≠ 1
-      have h : (2 : ZMod 24137563) ^ 1270398 = 7967779 := by reduce_mod_char
-      rw [h]
-      decide +kernel
-    · change (2 : ZMod 24137563) ^ 290814 ≠ 1
-      have h : (2 : ZMod 24137563) ^ 290814 = 7403822 := by reduce_mod_char
-      rw [h]
-      decide +kernel
-    · change (2 : ZMod 24137563) ^ 9462 ≠ 1
-      have h : (2 : ZMod 24137563) ^ 9462 = 18374705 := by reduce_mod_char
-      rw [h]
-      decide +kernel
+/-- Lucas test from a primitive root `g` and the prime factors `qs` of `p - 1` (with multiplicity). -/
+lemma lucas (p g f : ℕ) (qs : List ℕ) (hp2 : 2 ≤ p) (hf : p < 2 ^ f) (h1 : pm g p f (p - 1) = 1)
+    (hprod : qs.prod = p - 1) (hqs : ∀ q ∈ qs, q.Prime ∧ pm g p f ((p - 1) / q) ≠ 1) : p.Prime := by
+  apply lucas_primality p (g : ZMod p)
+  · rw [pm_eq g p f (p - 1) (by omega)] at h1
+    have h : ((g ^ (p - 1) : ℕ) : ZMod p) = ((1 : ℕ) : ZMod p) :=
+      (ZMod.natCast_eq_natCast_iff' _ _ _).mpr (by rw [h1, Nat.mod_eq_of_lt (by omega)])
+    simpa using h
+  · intro q hq hdvd hpow
+    rw [← hprod] at hdvd
+    obtain ⟨a, ha, hqa⟩ := (Prime.dvd_prod_iff hq.prime).mp hdvd
+    have hqa' : q = a := (Nat.prime_dvd_prime_iff_eq hq (hqs a ha).1).mp hqa
+    subst hqa'
+    apply (hqs q ha).2
+    rw [pm_eq g p f ((p - 1) / q) (lt_of_le_of_lt (Nat.div_le_self _ _) (by omega))]
+    have h : ((g ^ ((p - 1) / q) : ℕ) : ZMod p) = ((1 : ℕ) : ZMod p) := by
+      push_cast
+      exact hpow
+    have h' := (ZMod.natCast_eq_natCast_iff' _ _ _).mp h
+    rw [h', Nat.mod_eq_of_lt (by omega)]
+
+lemma big : (11 ^ 18 - 18 : ℕ).Prime := by
+  have e : (11 ^ 18 - 18 : ℕ) = 5559917313492231463 := by norm_num
+  rw [e]
+  refine lucas 5559917313492231463 5 64 [2, 3, 3, 17, 107, 1289653, 131671037] (by norm_num) (by norm_num)
+    (by decide +kernel) (by norm_num) ?_
+  intro q hq
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    exact ⟨by norm_num, by decide +kernel⟩
+
+end A084745H1
 
 theorem OMA.solution : OMA.R_oeis_a084745_R1.H1 := by
-  intro n hhi hlo
+  intro n h21 h2
   interval_cases n
-  · refine ⟨2, by decide, ?_⟩
-    change Nat.Prime 2
-    norm_num
-  · refine ⟨1, by decide, ?_⟩
-    change Nat.Prime 2
-    norm_num
-  · refine ⟨1, by decide, ?_⟩
-    change Nat.Prime 3
-    norm_num
-  · refine ⟨2, by decide, ?_⟩
-    change Nat.Prime 23
-    norm_num
-  · refine ⟨1, by decide, ?_⟩
-    change Nat.Prime 5
-    norm_num
-  · refine ⟨2, by decide, ?_⟩
-    change Nat.Prime 47
-    norm_num
-  · refine ⟨1, by decide, ?_⟩
-    change Nat.Prime 7
-    norm_num
-  · refine ⟨2, by decide, ?_⟩
-    change Nat.Prime 79
-    norm_num
-  · refine ⟨3, by decide, ?_⟩
-    change Nat.Prime 997
-    norm_num
-  · refine ⟨18, by decide, ?_⟩
-    change Nat.Prime 5559917313492231463
-    exact prime_5559917313492231463
-  · refine ⟨1, by decide, ?_⟩
-    change Nat.Prime 11
-    norm_num
-  · refine ⟨2, by decide, ?_⟩
-    change Nat.Prime 167
-    norm_num
-  · refine ⟨1, by decide, ?_⟩
-    change Nat.Prime 13
-    norm_num
-  · refine ⟨2, by decide, ?_⟩
-    change Nat.Prime 223
-    norm_num
-  · refine ⟨3, by decide, ?_⟩
-    change Nat.Prime 4093
-    norm_num
-  · refine ⟨6, by decide, ?_⟩
-    change Nat.Prime 24137563
-    exact prime_24137563
-  · refine ⟨1, by decide, ?_⟩
-    change Nat.Prime 17
-    norm_num
-  · refine ⟨2, by decide, ?_⟩
-    change Nat.Prime 359
-    norm_num
-  · refine ⟨1, by decide, ?_⟩
-    change Nat.Prime 19
-    norm_num
-  · refine ⟨2, by decide, ?_⟩
-    change Nat.Prime 439
-    norm_num
+  · exact ⟨2, by norm_num, by norm_num⟩
+  · exact ⟨1, by norm_num, by norm_num⟩
+  · exact ⟨1, by norm_num, by norm_num⟩
+  · exact ⟨2, by norm_num, by norm_num⟩
+  · exact ⟨1, by norm_num, by norm_num⟩
+  · exact ⟨2, by norm_num, by norm_num⟩
+  · exact ⟨1, by norm_num, by norm_num⟩
+  · exact ⟨2, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by norm_num⟩
+  · exact ⟨18, by norm_num, A084745H1.big⟩
+  · exact ⟨1, by norm_num, by norm_num⟩
+  · exact ⟨2, by norm_num, by norm_num⟩
+  · exact ⟨1, by norm_num, by norm_num⟩
+  · exact ⟨2, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by norm_num⟩
+  · exact ⟨6, by norm_num, by norm_num⟩
+  · exact ⟨1, by norm_num, by norm_num⟩
+  · exact ⟨2, by norm_num, by norm_num⟩
+  · exact ⟨1, by norm_num, by norm_num⟩
+  · exact ⟨2, by norm_num, by norm_num⟩

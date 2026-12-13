@@ -10,12 +10,7 @@ whose factors are all at most `m₂`; so it divides `a`. Bertrand's postulate th
 -/
 open Finset
 
-namespace F2E388
-
-theorem small : ∀ a b m₁ k₁ m₂ k₂ : ℕ, 0 < a → 0 < b → 2 < k₁ → 2 < k₂ → m₁ + k₁ ≤ m₂ →
-    a * (∏ i ∈ Icc 1 k₁, (m₁ + i)) = b * (∏ j ∈ Icc 1 k₂, (m₂ + j)) →
-    (m₂ < a → k₂ ≤ a * a ^ a) ∧
-    (a ≤ m₂ → k₂ < m₂ ∧ ∀ p ∈ (∏ j ∈ Icc 1 k₂, (m₂ + j)).primeFactors, p ≤ m₂) := by
+theorem OMA.solution : OMA.R_Erdos388_erdos_388_variants_general_R1.H1 := by
   intro a b m₁ k₁ m₂ k₂ ha hb hk₁ hk₂ hm heq
   -- a prime dividing the second product divides `a` or is at most `m₂`
   have hdiv : ∀ p : ℕ, p.Prime → p ∣ ∏ j ∈ Icc 1 k₂, (m₂ + j) → p ∣ a ∨ p ≤ m₂ := by
@@ -65,8 +60,3 @@ theorem small : ∀ a b m₁ k₁ m₂ k₂ : ℕ, 0 < a → 0 < b → 2 < k₁ 
       rcases hdiv p hpp hpd with h | h
       · exact le_trans (Nat.le_of_dvd ha h) hle
       · exact h
-
-end F2E388
-
-theorem OMA.solution : OMA.R_Erdos388_erdos_388_variants_general_R1.H1 :=
-  F2E388.small

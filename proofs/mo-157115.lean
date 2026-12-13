@@ -1,5 +1,4 @@
 import OMAStatements.S_mo_157115
-import Mathlib
 open Filter Asymptotics
 open OMA.S_mo_157115
 open scoped BigOperators
@@ -11,14 +10,9 @@ private theorem series_expansion (a : ℕ → ℝ) (N : ℕ) :
   let w (z : ℝ) (k : ℕ) : ℝ := max 0 (min 1 (z - T k))
   apply IsLittleO.of_bound
   intro c hc
-  filter_upwards [eventually_ge_atTop (max (N + 1 : ℝ) (max 1 (max ((|a (N+1)| + 2) / c)
-    (∑ k ∈ Finset.range (N+1), (T k + 1)))))] with z hz
-  have hzN : (N + 1 : ℝ) ≤ z := (le_max_left _ _).trans hz
-  have hz1 : 1 ≤ z := (le_max_left _ _).trans ((le_max_right _ _).trans hz)
-  have hzC : (|a (N+1)| + 2) / c ≤ z :=
-    (le_max_left _ _).trans ((le_max_right _ _).trans ((le_max_right _ _).trans hz))
-  have hzS : (∑ k ∈ Finset.range (N+1), (T k + 1)) ≤ z :=
-    (le_max_right _ _).trans ((le_max_right _ _).trans ((le_max_right _ _).trans hz))
+  filter_upwards [eventually_ge_atTop (N + 1 : ℝ), eventually_ge_atTop (1 : ℝ),
+    eventually_ge_atTop ((|a (N+1)| + 2) / c),
+    eventually_ge_atTop (∑ k ∈ Finset.range (N+1), (T k + 1))] with z hzN hz1 hzC hzS
   have hz0 : 0 < z := by linarith
   have hu0 : 0 ≤ z⁻¹ := inv_nonneg.mpr hz0.le
   have hu1 : z⁻¹ ≤ 1 := inv_le_one_of_one_le₀ hz1
@@ -54,34 +48,29 @@ private theorem series_expansion (a : ℕ → ℝ) (N : ℕ) :
       simp only [Finset.mem_range, not_lt] at hh
       exact hh
     simp only [b, abs_mul, abs_of_nonneg (hw0 k), abs_of_nonneg (pow_nonneg hu0 _)]
-    by_cases he : k = N+1
-    · subst k
-      simp only [if_pos rfl]
-      gcongr
-      calc
-        w z (N+1) * |a (N+1)| ≤ 1 * |a (N+1)| := by gcongr; exact hw1 _
-        _ ≤ |a (N+1)| + (1/2 : ℝ)^(N+1) := by
-          rw [one_mul]
-          exact le_add_of_nonneg_right (by positivity)
-    · simp only [if_neg he, zero_add]
-      by_cases ht : z ≤ T k
-      · have ww : w z k = 0 := by
-          exact max_eq_left ((min_le_right _ _).trans (sub_nonpos.mpr ht))
-        rw [ww, zero_mul, zero_mul]
-        positivity
-      · have ht' : 2^k * |a k| ≤ z := (le_max_right _ _).trans (le_of_not_ge ht)
+    by_cases ht : T k < z
+    · have hweight : w z k * |a k| ≤ |a k| := by
+        simpa using mul_le_mul_of_nonneg_right (hw1 k) (abs_nonneg (a k))
+      by_cases he : k = N+1
+      · subst k
+        simp only
+        exact mul_le_mul_of_nonneg_right
+          (hweight.trans (le_add_of_nonneg_right (by positivity))) (pow_nonneg hu0 _)
+      · simp only [if_neg he, zero_add]
         have ha : |a k| * z⁻¹ ≤ (1/2 : ℝ)^k := by
           rw [div_pow, one_pow, ← div_eq_mul_inv]
-          exact (div_le_div_iff₀ hz0 (by positivity)).2 (by simpa [mul_comm] using ht')
-        obtain ⟨j, rfl⟩ : ∃ j, k = (N+1) + 1 + j := ⟨k - ((N+1)+1), by omega⟩
-        rw [pow_add z⁻¹ ((N+1)+1), pow_succ z⁻¹ (N+1)]
+          exact (div_le_div_iff₀ hz0 (by positivity)).2
+            (by simpa [mul_comm] using ((le_max_right _ _).trans ht.le))
         calc
-          _ = (w z _ * (|a _| * z⁻¹) * (z⁻¹)^j) * (z⁻¹)^(N+1) := by ring
-          _ ≤ (1 * (1/2 : ℝ)^((N+1)+1+j) * 1) * (z⁻¹)^(N+1) := by
-            gcongr
-            · exact hw1 _
-            · exact pow_le_one₀ hu0 hu1
-          _ = _ := by ring
+          _ ≤ |a k| * (z⁻¹)^(N+2) :=
+            mul_le_mul hweight (pow_le_pow_of_le_one hu0 hu1 (by omega))
+              (pow_nonneg hu0 _) (abs_nonneg _)
+          _ = (|a k| * z⁻¹) * (z⁻¹)^(N+1) := by rw [pow_succ]; ring
+          _ ≤ _ := mul_le_mul_of_nonneg_right ha (pow_nonneg hu0 _)
+    · have hw : w z k = 0 :=
+        max_eq_left ((min_le_right _ _).trans (sub_nonpos.mpr (le_of_not_gt ht)))
+      rw [hw, zero_mul, zero_mul]
+      positivity
   have hsum : (∑ k ∈ s, ((if k = N+1 then |a (N+1)| else 0) + (1/2 : ℝ)^k)) ≤ |a (N+1)| + 2 := by
     rw [Finset.sum_add_distrib]
     apply add_le_add
@@ -96,15 +85,11 @@ private theorem series_expansion (a : ℕ → ℝ) (N : ℕ) :
       rw [← Finset.sum_mul]
       gcongr
     _ ≤ c * (z⁻¹)^N := by
-      have h := (div_le_iff₀ hc).1 hzC
-      have hh : (|a (N+1)| + 2) * z⁻¹ ≤ c := by
+      have hC : (|a (N+1)| + 2) * z⁻¹ ≤ c := by
         rw [← div_eq_mul_inv]
-        apply (div_le_iff₀ hz0).2
-        simpa [mul_comm] using h
-      rw [pow_succ]
-      calc
-        _ = ((|a (N+1)| + 2) * z⁻¹) * (z⁻¹)^N := by ring
-        _ ≤ _ := by gcongr
+        exact (div_le_iff₀ hz0).2 (by simpa [mul_comm] using (div_le_iff₀ hc).1 hzC)
+      rw [pow_succ, mul_comm ((z⁻¹)^N), ← mul_assoc]
+      exact mul_le_mul_of_nonneg_right hC (pow_nonneg hu0 _)
 
 theorem OMA.solution : type_of% @OMA.S_mo_157115.main := by
   refine ⟨series_expansion, fun N => ?_⟩

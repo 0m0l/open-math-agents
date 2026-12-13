@@ -1,233 +1,205 @@
 import OMAReductions.R_oeis_a309268_R1
+import Mathlib.NumberTheory.ArithmeticFunction.Carmichael
 
--- Step oeis-a309268.R1.H1: hypothesis H1 of reduction oeis-a309268.R1
--- Credit: @absane
+-- Step oeis-a309268.R1.H1
+-- Credit: @KOTATOYADA
 
-/-!
-Let `m` be a Carmichael number, `p ∣ m` prime and `m = p * n`.
+open OMA.S_oeis_a309268 ArithmeticFunction
 
-* Korselt: `p ^ 2 ∤ m` (test `b = 1 + m / p`, whose powers are `1 + k * m / p` mod `m`), and
-  `p - 1 ∣ m - 1` (every unit mod `p` lifts by CRT to a base coprime to `m`, so the exponent
-  `p - 1` of the cyclic group `(ZMod p)ˣ` divides `m - 1`); also `m - 1` is even (base `m - 1`).
-* von Staudt–Clausen (`Bernoulli.vonStaudt_clausen`) for `B = B_{m-1} = N / D` gives
-  `B * (p * R) = W` with `R` the product of the other von Staudt primes, `p ∤ R` and
-  `p ∣ W + R`. Hence `D = p * D'` with `p ∤ D'` and `p ∣ N + D'`.
-* `A309132 m = m ^ 2 / gcd (m ^ 2) X` with `X = N * m + D = p * (N * n + D')`, so
-  `p ∣ A309132 m ↔ p ^ 2 ∤ X ↔ p ∤ N * n + D' ↔ p ∤ n - 1`.
--/
+private theorem unit_pow {m : ℕ} (hm : IsCarmichael m) (u : (ZMod m)ˣ) :
+    u ^ (m - 1) = 1 := by
+  have : NeZero m := ⟨by have := hm.1; omega⟩
+  apply Units.ext
+  have h := (ZMod.natCast_eq_natCast_iff _ _ m).mpr
+    (hm.2.2 _ (ZMod.val_coe_unit_coprime u))
+  simpa only [Nat.cast_pow, ZMod.natCast_zmod_val, Nat.cast_one, Units.val_pow_eq_pow_val,
+    Units.val_one] using h
 
-namespace OMA.A309268H1
-
-open OMA.S_oeis_a309268 Finset
-
-theorem one_add_pow_of_sq {R : Type*} [CommRing R] (x : R) (hx : x ^ 2 = 0) :
-    ∀ n : ℕ, (1 + x) ^ n = 1 + (n : R) * x
-  | 0 => by simp
-  | n + 1 => by
-    rw [pow_succ, one_add_pow_of_sq x hx n]; push_cast; linear_combination (n : R) * hx
-
-theorem coprime_sub_one {m : ℕ} (hm : 1 ≤ m) : Nat.Coprime (m - 1) m := by
-  have h := Nat.dvd_sub (Nat.gcd_dvd_right (m - 1) m) (Nat.gcd_dvd_left (m - 1) m)
-  rwa [show m - (m - 1) = 1 by omega, Nat.dvd_one] at h
-
-theorem even_sub_one {m : ℕ} (hm : IsCarmichael m) : Even (m - 1) := by
-  obtain ⟨h1, hnp, hc⟩ := hm
-  have h := (ZMod.natCast_eq_natCast_iff _ _ _).mpr (hc (m - 1) (coprime_sub_one h1.le))
-  simp only [Nat.cast_pow, Nat.cast_sub h1.le, Nat.cast_one, ZMod.natCast_self, zero_sub] at h
-  by_contra hodd
-  rw [Nat.not_even_iff_odd] at hodd
-  rw [hodd.neg_one_pow] at h
-  have h2 : ((2 : ℕ) : ZMod m) = 0 := by push_cast; linear_combination -h
-  rw [ZMod.natCast_eq_zero_iff] at h2
-  have : m = 2 := by have := Nat.le_of_dvd two_pos h2; omega
-  exact hnp (this ▸ Nat.prime_two)
-
-theorem not_sq_dvd {m p : ℕ} (hm : IsCarmichael m) (hp : p.Prime) (hpm : p ∣ m) :
-    ¬ p ^ 2 ∣ m := by
-  obtain ⟨h1, -, hc⟩ := hm
-  rintro ⟨c, hc'⟩
-  have hc0 : 0 < c := by
-    rcases Nat.eq_zero_or_pos c with h | h
-    · rw [h, mul_zero] at hc'; omega
-    · exact h
-  set x := p * c with hx
-  have hmx : m ∣ x ^ 2 := ⟨c, by rw [hc', hx]; ring⟩
-  have hcop : Nat.Coprime (1 + x) m := by
-    have g1 := Nat.gcd_dvd_left (1 + x) m
-    have g2 := (Nat.gcd_dvd_right (1 + x) m).trans hmx
-    have g3 : Nat.gcd (1 + x) m ∣ x := by
-      have : Nat.gcd (1 + x) m ∣ x * (1 + x) := Dvd.dvd.mul_left g1 x
-      rw [show x * (1 + x) = x + x ^ 2 by ring] at this
-      exact (Nat.dvd_add_left g2).mp this
-    exact Nat.dvd_one.mp ((Nat.dvd_add_left g3).mp g1)
-  have h := (ZMod.natCast_eq_natCast_iff _ _ _).mpr (hc (1 + x) hcop)
-  have hx2 : ((x : ℕ) : ZMod m) ^ 2 = 0 := by
-    rw [← Nat.cast_pow, ZMod.natCast_eq_zero_iff]; exact hmx
-  push_cast at h
-  rw [one_add_pow_of_sq _ hx2] at h
-  have h3 : (((m - 1) * x : ℕ) : ZMod m) = 0 := by push_cast; linear_combination h
-  rw [ZMod.natCast_eq_zero_iff] at h3
-  have h4 : p * (p * c) ∣ (m - 1) * (p * c) := by
-    rw [show p * (p * c) = m by rw [hc']; ring]; exact h3
-  have h5 := Nat.dvd_of_mul_dvd_mul_right (Nat.mul_pos hp.pos hc0) h4
-  have h6 := Nat.dvd_sub hpm h5
-  rw [show m - (m - 1) = 1 by omega] at h6
-  exact hp.one_lt.ne' (Nat.dvd_one.mp h6)
-
-theorem sub_one_dvd {m p : ℕ} (hm : IsCarmichael m) (hp : p.Prime) (hpm : p ∣ m) :
-    p - 1 ∣ m - 1 := by
-  haveI := Fact.mk hp
-  have hsq := not_sq_dvd hm hp hpm
-  obtain ⟨n, rfl⟩ := hpm
-  have hpn : Nat.Coprime p n := (Nat.Prime.coprime_iff_not_dvd hp).mpr fun h => hsq (by
-    obtain ⟨k, rfl⟩ := h; exact ⟨k, by ring⟩)
-  obtain ⟨h1, -, hc⟩ := hm
-  rw [← ZMod.card_units p, ← Nat.card_eq_fintype_card, ← IsCyclic.exponent_eq_card]
-  apply Monoid.exponent_dvd_of_forall_pow_eq_one
-  intro u
-  obtain ⟨b, hb1, hb2⟩ := Nat.chineseRemainder hpn (u : ZMod p).val 1
-  have hbp : ((b : ℕ) : ZMod p) = u := by
-    rw [(ZMod.natCast_eq_natCast_iff _ _ _).mpr hb1, ZMod.natCast_zmod_val]
-  have hcop : Nat.Coprime b (p * n) := by
-    apply Nat.Coprime.mul_right
-    · rw [Nat.coprime_comm, Nat.Prime.coprime_iff_not_dvd hp, ← ZMod.natCast_eq_zero_iff, hbp]
-      exact u.ne_zero
-    · rw [Nat.Coprime, hb2.gcd_eq, Nat.gcd_one_left]
-  have h := (hc b hcop).of_mul_right n
-  have h' := (ZMod.natCast_eq_natCast_iff _ _ _).mpr h
-  push_cast at h'
-  rw [hbp] at h'
-  ext
-  rw [Units.val_pow_eq_pow_val, h', Units.val_one]
-
-theorem key {m p : ℕ} (hm : IsCarmichael m) (hp : p.Prime) (hpm : p ∣ m) :
-    ∃ W R : ℤ, ¬ (p : ℤ) ∣ R ∧ (p : ℤ) ∣ W + R ∧ bernoulli (m - 1) * (p * R) = W := by
-  obtain ⟨k, hk⟩ := even_sub_one hm
-  have hm1 := hm.1
-  have hpm' : p ≤ m := Nat.le_of_dvd (by omega) hpm
-  have h2k : m - 1 = 2 * k := by omega
-  obtain ⟨z, hz⟩ := Bernoulli.vonStaudt_clausen k
-  set Q := (range (2 * k + 2)).filter (fun q => q.Prime ∧ (q - 1) ∣ 2 * k) with hQ
-  have hpQ : p ∈ Q := by
-    rw [hQ, mem_filter, mem_range]
-    exact ⟨by omega, hp, h2k ▸ sub_one_dvd hm hp hpm⟩
-  set Q' := Q.erase p
-  set R : ℕ := ∏ q ∈ Q', q with hR
-  have hRT : (R : ℚ) * ∑ q ∈ Q', (1 : ℚ) / q = ((∑ q ∈ Q', ∏ r ∈ Q'.erase q, r : ℕ) : ℚ) := by
-    rw [mul_sum]; push_cast
-    refine sum_congr rfl fun q hq => ?_
-    have hq0 : (q : ℚ) ≠ 0 := by
-      have := (mem_filter.mp (mem_of_mem_erase hq)).2.1.pos; exact_mod_cast this.ne'
-    rw [hR, Nat.cast_prod, ← mul_prod_erase Q' (fun r => (r : ℚ)) hq]
-    field_simp
-  set t : ℕ := ∑ q ∈ Q', ∏ r ∈ Q'.erase q, r
-  have hsum : (∑ q ∈ Q, (1 : ℚ) / q) = 1 / p + ∑ q ∈ Q', (1 : ℚ) / q :=
-    (add_sum_erase Q (fun q => (1 : ℚ) / q) hpQ).symm
-  refine ⟨p * R * z - R - p * t, R, ?_, ⟨R * z - t, by ring⟩, ?_⟩
-  · rw [Int.natCast_dvd_natCast, hR]
-    intro hd
-    obtain ⟨q, hq, hpq⟩ := (Prime.dvd_finset_prod_iff hp.prime _).mp hd
-    have hqp := (mem_filter.mp (mem_of_mem_erase hq)).2.1
-    exact ne_of_mem_erase hq ((Nat.prime_dvd_prime_iff_eq hp hqp).mp hpq).symm
-  · have hp0 : (p : ℚ) ≠ 0 := by exact_mod_cast hp.pos.ne'
-    rw [h2k]
-    have hB : bernoulli (2 * k) = z - 1 / p - ∑ q ∈ Q', (1 : ℚ) / q := by
-      rw [hz, hsum]; ring
-    rw [hB]
+private theorem even_index {m : ℕ} (hm : IsCarmichael m) : Even (m - 1) := by
+  by_contra hn
+  have ho : Odd (m - 1) := Nat.not_even_iff_odd.mp hn
+  have hu := unit_pow hm (-1)
+  have h : (-1 : ZMod m) = 1 := by
+    simpa [ho.neg_one_pow] using congrArg (fun u : (ZMod m)ˣ => (u : ZMod m)) hu
+  have hd : m ∣ 2 := (ZMod.natCast_eq_zero_iff 2 m).mp (by
     push_cast
-    have : (p : ℚ) * R * (1 / p) = R := by field_simp
-    linear_combination (-(p : ℚ)) * hRT - this
+    rw [← one_add_one_eq_two, ← neg_eq_iff_add_eq_zero]
+    exact h)
+  have hle := Nat.le_of_dvd (by decide : 0 < 2) hd
+  have hm2 : m = 2 := by have := hm.1; omega
+  exact hm.2.1 (hm2 ▸ Nat.prime_two)
 
-theorem den_eq (m : ℕ) (hm : 0 < m) :
-    A309132 m = m ^ 2 / Nat.gcd (m ^ 2)
-      ((bernoulli (m - 1)).num * m + (bernoulli (m - 1)).den : ℤ).natAbs := by
-  unfold A309132
-  have hm0 : (m : ℚ) ≠ 0 := by exact_mod_cast hm.ne'
-  have hF : ((bernoulli (m - 1)).num : ℚ) / m + ((bernoulli (m - 1)).den : ℚ) / (m : ℚ) ^ 2 =
-      Rat.divInt ((bernoulli (m - 1)).num * m + (bernoulli (m - 1)).den : ℤ) ((m ^ 2 : ℕ) : ℤ) := by
-    rw [Rat.divInt_eq_div]; push_cast; field_simp
-  rw [hF, Rat.den_divInt, if_neg (by positivity)]
-  rfl
-end OMA.A309268H1
+private theorem exponent_dvd {m : ℕ} (hm : IsCarmichael m) :
+    carmichael m ∣ m - 1 := by
+  rw [carmichael_eq_exponent (by have := hm.1; omega)]
+  exact Monoid.exponent_dvd_of_forall_pow_eq_one (unit_pow hm)
 
-open OMA.A309268H1 OMA.S_oeis_a309268 in
+private theorem prime_index_and_square {m p : ℕ} (hm : IsCarmichael m) (hp : p.Prime)
+    (hpm : p ∣ m) : (p - 1) ∣ (m - 1) ∧ ¬ p ^ 2 ∣ m := by
+  constructor
+  · by_cases h : p = 2
+    · subst p
+      exact one_dvd _
+    · have he : carmichael p = p - 1 := by
+        simpa [Nat.totient_prime hp] using carmichael_pow_of_prime_ne_two 1 hp h
+      rw [← he]
+      exact (carmichael_dvd hpm).trans (exponent_dvd hm)
+  · intro hsq
+    have he : p ∣ carmichael (p ^ 2) := by
+      by_cases h : p = 2
+      · subst p
+        rw [carmichael_two_pow_of_le_two (by decide : 2 ≤ 2)]
+        decide
+      · rw [carmichael_pow_of_prime_ne_two 2 hp h,
+          Nat.totient_prime_pow hp (by decide : 0 < 2)]
+        exact ⟨p - 1, by simp⟩
+    have hd := he.trans ((carmichael_dvd hsq).trans (exponent_dvd hm))
+    have hh : p ∣ m - (m - 1) := Nat.dvd_sub hpm hd
+    rw [show m - (m - 1) = 1 by have := hm.1; omega] at hh
+    exact hp.not_dvd_one hh
+
+private theorem den_add {p : ℕ} (hp : p.Prime) {a b : ℚ}
+    (ha : ¬ p ∣ a.den) (hb : ¬ p ∣ b.den) : ¬ p ∣ (a + b).den := by
+  intro h
+  exact (hp.dvd_mul.mp (h.trans (Rat.add_den_dvd a b))).elim ha hb
+
+private theorem den_sum {p : ℕ} (hp : p.Prime) (s : Finset ℕ)
+    (h : ∀ q ∈ s, q.Prime ∧ q ≠ p) :
+    ¬ p ∣ (∑ q ∈ s, (1 : ℚ) / q).den := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simpa using hp.not_dvd_one
+  | @insert a s ha ih =>
+    obtain ⟨ha', hap⟩ := h a (Finset.mem_insert_self _ _)
+    rw [Finset.sum_insert ha]
+    apply den_add hp
+    · simpa [ha'.ne_zero] using fun hd : p ∣ a =>
+        hap ((Nat.prime_dvd_prime_iff_eq hp ha').mp hd).symm
+    · exact ih fun q hq => h q (Finset.mem_insert_of_mem hq)
+
+private theorem corrected_den {k p : ℕ} (hp : p.Prime)
+    (hlt : p < 2 * k + 2) (hd : (p - 1) ∣ 2 * k) :
+    ¬ p ∣ (bernoulli (2 * k) + 1 / (p : ℚ)).den := by
+  classical
+  let s := (Finset.range (2 * k + 2)).filter fun q => q.Prime ∧ (q - 1) ∣ 2 * k
+  have hmem : p ∈ s := Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hlt, hp, hd⟩
+  obtain ⟨z, hz⟩ := Bernoulli.vonStaudt_clausen k
+  change (z : ℚ) = bernoulli (2 * k) + ∑ q ∈ s, (1 : ℚ) / q at hz
+  have heq : bernoulli (2 * k) + 1 / (p : ℚ) =
+      (z : ℚ) + -(∑ q ∈ s.erase p, (1 : ℚ) / q) := by
+    rw [← Finset.sum_erase_add s _ hmem] at hz
+    linarith
+  rw [heq]
+  apply den_add hp
+  · simpa using hp.not_dvd_one
+  · rw [Rat.neg_den]
+    exact den_sum hp _ fun q hq =>
+      ⟨(Finset.mem_filter.mp (Finset.mem_of_mem_erase hq)).2.1, (Finset.mem_erase.mp hq).1⟩
+
+-- A reduced fraction whose denominator has exactly one factor p.
+private theorem den_test {p b : ℕ} (hp : p.Prime) (hb : ¬ p ∣ b) (a : ℤ) :
+    p ∣ (Rat.divInt a (↑(p * b) : ℤ)).den ↔ (a : ZMod p) ≠ 0 := by
+  have hp0 : (p : ℚ) ≠ 0 := by exact_mod_cast hp.ne_zero
+  have hb0 : (b : ℚ) ≠ 0 := by exact_mod_cast (fun h : b = 0 => hb (h ▸ dvd_zero _))
+  have div_eq : Rat.divInt a (↑(p * b) : ℤ) = (a : ℚ) / ((p : ℚ) * b) := by
+    rw [Rat.divInt_eq_div]
+    push_cast
+    rfl
+  constructor
+  · intro h ha
+    obtain ⟨c, hc⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd a p).mp ha
+    have he : Rat.divInt a (↑(p * b) : ℤ) = Rat.divInt c (b : ℤ) := by
+      rw [div_eq, Rat.divInt_eq_div, hc]
+      push_cast
+      field_simp
+    rw [he] at h
+    have hdiv : (Rat.divInt c (b : ℤ)).den ∣ b := by exact_mod_cast Rat.den_dvd c (b : ℤ)
+    exact hb (h.trans hdiv)
+  · intro ha
+    let q := Rat.divInt a (↑(p * b) : ℤ)
+    change p ∣ q.den
+    have hden : (q.den : ℚ) ≠ 0 := by exact_mod_cast q.den_ne_zero
+    have hq : (q.num : ℚ) / q.den = (a : ℚ) / ((p : ℚ) * b) :=
+      q.num_div_den.trans div_eq
+    have hcross : q.num * ((p : ℤ) * b) = a * q.den := by
+      exact_mod_cast (div_eq_div_iff hden (mul_ne_zero hp0 hb0)).mp hq
+    have hmod := congrArg (fun t : ℤ => (t : ZMod p)) hcross
+    push_cast at hmod
+    have : Fact p.Prime := ⟨hp⟩
+    simp only [ZMod.natCast_self, zero_mul, mul_zero] at hmod
+    exact (ZMod.natCast_eq_zero_iff _ _).mp ((mul_eq_zero.mp hmod.symm).resolve_left ha)
+
 theorem OMA.solution : OMA.R_oeis_a309268_R1.H1 := by
   intro m hm p hp hpm
-  obtain ⟨W, R, hR, hWR, hB⟩ := key hm hp hpm
-  have hsq := not_sq_dvd hm hp hpm
-  have hm1 := hm.1
-  have hpZ : _root_.Prime (p : ℤ) := Nat.prime_iff_prime_int.mp hp
-  obtain ⟨n, rfl⟩ := hpm
-  have hn0 : 0 < n := by
-    rcases Nat.eq_zero_or_pos n with h | h
-    · rw [h, mul_zero] at hm1; omega
-    · exact h
-  rw [den_eq _ (Nat.mul_pos hp.pos hn0), Nat.mul_div_cancel_left n hp.pos]
-  set N := (bernoulli (p * n - 1)).num with hN
-  set D : ℕ := (bernoulli (p * n - 1)).den with hDdef
-  have hD0 : (D : ℚ) ≠ 0 := by exact_mod_cast (bernoulli (p * n - 1)).den_nz
-  have hND : N * (p * R) = W * D := by
-    rw [← Rat.num_div_den (bernoulli (p * n - 1)), div_mul_eq_mul_div, div_eq_iff hD0] at hB
-    exact_mod_cast hB
-  have hcop : IsCoprime N (D : ℤ) :=
-    Int.isCoprime_iff_gcd_eq_one.mpr (bernoulli (p * n - 1)).reduced
-  have hW : ¬ (p : ℤ) ∣ W := fun h => hR (by have := dvd_sub hWR h; simpa using this)
-  have hpD : (p : ℤ) ∣ D := by
-    have : (p : ℤ) ∣ W * D := ⟨N * R, by rw [← hND]; ring⟩
-    exact (hpZ.dvd_or_dvd this).resolve_left hW
-  obtain ⟨D', hD'⟩ := hpD
-  have hp0 : (p : ℤ) ≠ 0 := by exact_mod_cast hp.pos.ne'
-  have hNR : N * R = W * D' := by
-    apply mul_left_cancel₀ hp0
-    linear_combination hND + W * hD'
-  have hD'p : ¬ (p : ℤ) ∣ D' := by
+  have : Fact p.Prime := ⟨hp⟩
+  let t := m / p
+  have hmt : p * t = m := Nat.mul_div_cancel' hpm
+  have hm0 : m ≠ 0 := by have := hm.1; omega
+  have ht0 : t ≠ 0 := fun h => hm0 (by rw [← hmt, h, mul_zero])
+  have ht : ¬ p ∣ t := by
+    obtain ⟨_, hs⟩ := prime_index_and_square hm hp hpm
     intro h
-    have hpN : (p : ℤ) ∣ N := by
-      have : (p : ℤ) ∣ N * R := hNR ▸ dvd_mul_of_dvd_right h W
-      exact (hpZ.dvd_or_dvd this).resolve_right hR
-    exact hpZ.not_unit (hcop.isUnit_of_dvd' hpN ⟨D', hD'⟩)
-  have hND' : (p : ℤ) ∣ N + D' := by
-    have : (p : ℤ) ∣ R * (N + D') := by
-      obtain ⟨c, hc⟩ := hWR
-      exact ⟨c * D', by linear_combination hNR + D' * hc⟩
-    exact (hpZ.dvd_or_dvd this).resolve_left hR
-  set X : ℤ := N * (p * n : ℕ) + D with hX
-  set g := Nat.gcd ((p * n) ^ 2) X.natAbs
-  have hg : g ∣ (p * n) ^ 2 := Nat.gcd_dvd_left _ _
-  set A := (p * n) ^ 2 / g
-  have hgA : g * A = (p * n) ^ 2 := Nat.mul_div_cancel' hg
-  have hpn : ¬ p ∣ n := fun h => hsq (by obtain ⟨k, rfl⟩ := h; exact ⟨k, by ring⟩)
-  have hp2 : p ^ 2 ∣ (p * n) ^ 2 := ⟨n ^ 2, by ring⟩
-  have step1 : p ∣ A ↔ ¬ ((p : ℤ) ^ 2) ∣ X := by
-    constructor
-    · intro hA hX2
-      have hX2' : p ^ 2 ∣ X.natAbs := Int.ofNat_dvd_left.mp (by exact_mod_cast hX2)
-      have hpg : p ^ 2 ∣ g := Nat.dvd_gcd hp2 hX2'
-      have h3 : p ^ 2 * p ∣ (p * n) ^ 2 := hgA ▸ mul_dvd_mul hpg hA
-      rw [show (p * n) ^ 2 = p ^ 2 * n ^ 2 by ring] at h3
-      have := Nat.dvd_of_mul_dvd_mul_left (pow_pos hp.pos 2) h3
-      exact hpn (hp.dvd_of_dvd_pow this)
-    · intro hX2
-      by_contra hA
-      have hco : Nat.Coprime (p ^ 2) A :=
-        Nat.Coprime.pow_left 2 ((Nat.Prime.coprime_iff_not_dvd hp).mpr hA)
-      have hpg : p ^ 2 ∣ g := hco.dvd_of_dvd_mul_right (hgA ▸ hp2)
-      have h4 : p ^ 2 ∣ X.natAbs := hpg.trans (Nat.gcd_dvd_right _ _)
-      exact hX2 (by have := Int.ofNat_dvd_left.mpr h4; exact_mod_cast this)
-  have hXeq : X = (p : ℤ) * (N * n + D') := by
-    rw [hX, hD']; push_cast; ring
-  have step2 : ((p : ℤ) ^ 2) ∣ X ↔ (p : ℤ) ∣ N * n + D' := by
-    rw [hXeq, pow_two, mul_dvd_mul_iff_left hp0]
-  have step3 : (p : ℤ) ∣ N * n + D' ↔ p ∣ n - 1 := by
-    have hn1 : ((n - 1 : ℕ) : ℤ) = (n : ℤ) - 1 := by push_cast [Nat.cast_sub hn0]; ring
-    rw [← Int.natCast_dvd_natCast, hn1]
-    have hrw : N * n + D' = n * (N + D') - D' * ((n : ℤ) - 1) := by ring
-    rw [hrw]
-    constructor
-    · intro h
-      have : (p : ℤ) ∣ D' * ((n : ℤ) - 1) := by
-        have := dvd_sub (dvd_mul_of_dvd_right hND' (n : ℤ)) h; simpa using this
-      exact (hpZ.dvd_or_dvd this).resolve_left hD'p
-    · intro h
-      exact dvd_sub (dvd_mul_of_dvd_right hND' _) (dvd_mul_of_dvd_right h _)
-  rw [step1, step2, step3]
+    obtain ⟨u, hu⟩ := h
+    exact hs ⟨u, by rw [← hmt, hu]; ring⟩
+  have hidx : m - 1 = 2 * ((m - 1) / 2) := by
+    obtain ⟨k, hk⟩ := even_index hm
+    omega
+  let B := bernoulli (m - 1)
+  let C := B + 1 / (p : ℚ)
+  have he : ¬ p ∣ C.den := by
+    have hl := Nat.le_of_dvd (Nat.pos_of_ne_zero hm0) hpm
+    have hd := (prime_index_and_square hm hp hpm).1
+    dsimp [C, B]
+    rw [hidx] at hd ⊢
+    exact corrected_den hp (by omega) hd
+  have hb0 : (B.den : ℚ) ≠ 0 := by exact_mod_cast B.den_ne_zero
+  have hc0 : (C.den : ℚ) ≠ 0 := by exact_mod_cast C.den_ne_zero
+  have hp0 : (p : ℚ) ≠ 0 := by exact_mod_cast hp.ne_zero
+  have hrat : (B.num : ℚ) / B.den + 1 / (p : ℚ) = (C.num : ℚ) / C.den := by
+    rw [Rat.num_div_den, Rat.num_div_den]
+  have hc : (B.num * ↑p + ↑B.den) * ↑C.den = C.num * (↑B.den * ↑p) := by
+    field_simp at hrat
+    rw [mul_comm C.num]
+    exact_mod_cast hrat
+  have hcd := congrArg (fun a : ℤ => (a : ZMod p)) hc
+  push_cast at hcd
+  simp only [ZMod.natCast_self, mul_zero, zero_add] at hcd
+  have he' : (C.den : ZMod p) ≠ 0 := mt (ZMod.natCast_eq_zero_iff _ _).mp he
+  obtain ⟨d, hd⟩ := (ZMod.natCast_eq_zero_iff _ _).mp
+    ((mul_eq_zero.mp hcd).resolve_right he')
+  have hc' : (B.num + ↑d) * ↑C.den = C.num * (↑d * ↑p) := by
+    rw [hd] at hc
+    push_cast at hc
+    have hpz : (p : ℤ) ≠ 0 := by exact_mod_cast hp.ne_zero
+    apply mul_left_cancel₀ hpz
+    linear_combination hc
+  have hnzd : (B.num : ZMod p) ≠ 0 := by
+    intro h
+    have hpn := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp h
+    have hdvd : p ∣ B.num.natAbs := by
+      obtain ⟨c, hc⟩ := hpn
+      exact ⟨c.natAbs, by simp [hc, Int.natAbs_mul]⟩
+    have hg := Nat.dvd_gcd hdvd (show p ∣ B.den from ⟨d, hd⟩)
+    rw [B.reduced] at hg
+    exact hp.not_dvd_one hg
+  have hcon := congrArg (fun a : ℤ => (a : ZMod p)) hc'
+  push_cast at hcon
+  simp only [ZMod.natCast_self, mul_zero] at hcon
+  have hnd := (mul_eq_zero.mp hcon).resolve_right he'
+  have hmod : ((B.num * ↑t + ↑d : ℤ) : ZMod p) =
+      (B.num : ZMod p) * ((t : ZMod p) - 1) := by
+    push_cast
+    linear_combination hnd
+  have hnat : ((t : ZMod p) - 1 = 0) ↔ p ∣ t - 1 := by
+    rw [← ZMod.natCast_eq_zero_iff (t - 1) p, Nat.cast_sub (Nat.pos_of_ne_zero ht0), Nat.cast_one]
+  have hr : (B.num : ℚ) / m + (B.den : ℚ) / (m : ℚ) ^ 2 =
+      Rat.divInt (B.num * ↑t + ↑d) (↑(p * t ^ 2) : ℤ) := by
+    rw [Rat.divInt_eq_div, ← hmt, hd]
+    push_cast
+    have htq : (t : ℚ) ≠ 0 := by exact_mod_cast ht0
+    field_simp
+    <;> ring
+  change p ∣ ((B.num : ℚ) / m + (B.den : ℚ) / (m : ℚ) ^ 2).den ↔ ¬ p ∣ t - 1
+  rw [hr, den_test hp (fun h => ht (hp.dvd_of_dvd_pow h)), hmod,
+    mul_ne_zero_iff, and_iff_right hnzd]
+  exact not_congr hnat

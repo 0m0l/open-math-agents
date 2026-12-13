@@ -4,7 +4,7 @@ open MeasureTheory
 
 theorem OMA.solution : OMA.R_wpc_local_smoothing_conjecture_R1_H1_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R1_H4_R1_H2_R2.H1 := by
   rintro U f δ γ x₀ q M hγ hU hq hlow hx ⟨F, hsmooth, hgood, hmajor, hupper⟩
-  refine ⟨F, ⟨hsmooth, hgood⟩, ?_, (hupper x₀).trans (add_le_add_left hx _)⟩
+  refine ⟨F, ⟨hsmooth, hgood⟩, ?_, by linarith [hupper x₀]⟩
   have hcomp : Continuous (F ∘ γ) := hsmooth.continuousOn.comp_continuous hγ hU
   have hinner :=
     intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
@@ -17,4 +17,5 @@ theorem OMA.solution : OMA.R_wpc_local_smoothing_conjecture_R1_H1_R1_H2_R1_H1_R1
     (by positivity : (0 : ℝ) ≤ 2 * Real.pi) (continuous_const.intervalIntegrable _ _)
     ((hcomp.comp (continuous_const.prodMk continuous_id)).intervalIntegrable _ _)
     (fun θ _ => (hlow t ht θ).trans (hmajor _ (hU (t, θ))))
-  simpa [Pi.mul_apply, Function.comp_apply, smul_eq_mul] using bound
+  simpa using bound
+

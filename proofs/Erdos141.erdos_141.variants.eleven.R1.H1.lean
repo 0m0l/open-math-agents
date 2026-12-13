@@ -65,20 +65,6 @@ theorem isProg (p D K : ℕ) (hD : 0 < D) (hp : ∀ i < K, (p + i * D).Prime)
     · rintro ⟨i, hi, rfl⟩
       exact ⟨i, hi, (nth_eq p D K hD hp hgap i hi).symm⟩
 
-theorem infinite (K : ℕ) (hK : 0 < K)
-    (h : ∀ N : ℕ, ∃ p D : ℕ, N ≤ p ∧ 0 < D ∧ (∀ i < K, (p + i * D).Prime) ∧
-      ∀ i < K - 1, ∀ r, p + i * D < r → r < p + (i + 1) * D → ¬ r.Prime) :
-    (Erdos141.consecutivePrimeArithmeticProgressions K).Infinite := by
-  apply Set.Infinite.of_image sInf
-  refine Set.infinite_of_forall_exists_gt fun N => ?_
-  obtain ⟨p, D, hNp, hD, hp, hgap⟩ := h (N + 1)
-  refine ⟨p, ⟨_, isProg p D K hD hp hgap, ?_⟩, by omega⟩
-  apply IsLeast.csInf_eq
-  constructor
-  · exact ⟨0, hK, by simp⟩
-  · rintro x ⟨i, -, rfl⟩
-    exact Nat.le_add_right _ _
-
 end Erdos141Bridge
 
 theorem OMA.solution : OMA.R_Erdos141_erdos_141_variants_eleven_R1.H1 := by

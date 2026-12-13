@@ -64,6 +64,7 @@ theorem log_factorial_ge (N : ℕ) : N * Real.log N - N ≤ Real.log (N.factoria
   rw [Real.log_exp, Real.log_div hNp.ne' hf.ne', Real.log_pow] at h2
   linarith
 
+
 theorem summable_log_div_mul_sub_one :
     Summable (fun n : ℕ => Real.log n / ((n : ℝ) * ((n : ℝ) - 1))) := by
   have hs : Summable (fun n : ℕ => 4 * ((n : ℝ) ^ (3 / 2 : ℝ))⁻¹) :=
@@ -181,6 +182,7 @@ theorem sum_log_div_ge_nat (N : ℕ) :
     nlinarith
   exact le_of_mul_le_mul_left this hNr
 
+
 theorem primePowerConst_nonneg : 0 ≤ primePowerConst := by
   have := sum_log_div_mul_sub_one_le ∅
   simpa using this
@@ -195,6 +197,9 @@ theorem abs_sum_log_div_sub_log_le_nat (N : ℕ) :
   have h3 := primePowerConst_nonneg
   have h4 : 0 ≤ Real.log 4 := Real.log_nonneg (by norm_num)
   rw [abs_le]; unfold mertens1Const; constructor <;> linarith
+
+
+
 
 theorem sum_succ_eq (N : ℕ) (f : ℕ → ℝ) :
     ∑ p ∈ Nat.primesLE (N + 1), f p =
@@ -218,6 +223,7 @@ theorem recip_step (N : ℕ) :
     field_simp
     ring
   · simp
+
 
 /-- Elementary comparison of `log b - log a` with `(b - a) / b`, for `0 < a ≤ b ≤ a + 1`. -/
 theorem abs_log_sub_log_sub_le {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) (hb1 : b ≤ a + 1) :
@@ -287,6 +293,7 @@ theorem mertensG_step (N : ℕ) (hN : 2 ≤ N) :
       rw [abs_mul, abs_of_nonneg hpos]
       gcongr
     _ = (mertens1Const + 1) * (1 / a - 1 / b) := by ring
+
 
 end OMALib.Mertens
 end

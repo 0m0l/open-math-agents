@@ -17,14 +17,8 @@ lemma crossPairs_card (n : ℕ) : (crossPairs n).card = 8 * n.choose 2 := by
     by_cases h : c.2.1 < c.2.2
     · simp [h, alternating_iff n c.1.1 c.1.2 c.2.1 c.2.2 h, and_comm]
     · simp [h]
-  rw [he, card_product, card_product_filter_lt]
-  have hc : ((univ : Finset (Fin 4 × Fin 4)).filter fun p => p.1=p.2 ∨ p.1=p.2+1).card = 8 := by decide
-  simp [hc]
-
-lemma cuts_card (n : ℕ) (h : simple n) (e : Label n) :
-    (cuts n e).card = ((crossPairs n).filter (incident e)).card := by
-  apply card_image_iff.mpr
-  exact h.mono (filter_subset _ _)
+  rw [he, card_product, card_product_filter_lt, card_univ, Fintype.card_fin]
+  congr 1
 
 lemma incidences (n : ℕ) :
     (∑ e : Label n, ((crossPairs n).filter (incident e)).card) = 2*(crossPairs n).card := by
@@ -32,50 +26,29 @@ lemma incidences (n : ℕ) :
     (t := crossPairs n) (r := fun e c => incident e c)
   change (∑ e : Label n, ((crossPairs n).filter (incident e)).card) =
     ∑ c ∈ crossPairs n, ((univ : Finset (Label n)).filter (fun e => incident e c)).card at hd
-  rw [hd]
-  have hc : ∀ c ∈ crossPairs n,
-      ((univ : Finset (Label n)).filter (fun e => incident e c)).card = 2 := by
-    intro c hc
-    have hk : c.2.1 < c.2.2 := (mem_filter.mp hc).2.1
-    have hn : (c.1.1,c.2.1) ≠ (c.1.2,c.2.2) := by
-      intro hh
-      exact (ne_of_lt hk) (congrArg Prod.snd hh)
-    have he : ((univ : Finset (Label n)).filter (fun e => incident e c)) =
-        {(c.1.1,c.2.1), (c.1.2,c.2.2)} := by
-      apply Finset.ext
-      intro e
-      rw [Finset.mem_filter]
-      simp only [Finset.mem_univ, true_and, incident, Finset.mem_insert, Finset.mem_singleton]
-    simp [he, hn]
-  calc
-    _ = ∑ c ∈ crossPairs n, 2 := sum_congr rfl hc
-    _ = _ := by simp [mul_comm]
+  rw [hd, mul_comm, ← smul_eq_mul, ← sum_const]
+  refine sum_congr rfl fun c hc => ?_
+  rw [← card_pair fun hh : (c.1.1,c.2.1) = (c.1.2,c.2.2) => (mem_filter.1 hc).2.1.ne (congrArg Prod.snd hh)]
+  congr 1
+  ext
+  rw [mem_filter]
+  simp [incident]
 
-lemma edges_count (n : ℕ) (h : simple n) : numEdges n = 8*n^2+4 := by
-  simp only [numEdges, cuts_card n h, sum_add_distrib]
-  rw [incidences, crossPairs_card]
-  simp only [sum_const, card_univ, smul_eq_mul, mul_one, Fintype.card_sum,
-    Fintype.card_prod, Fintype.card_fin]
-  have hh := Nat.cast_choose_two ℚ n
-  have hr : (4 + 4*n + (4*n + 2*(8*n.choose 2)) : ℚ) = 8*(n:ℚ)^2+4 := by
-    nlinarith
-  exact_mod_cast hr
+end OMA.P_oeis_a357058
 
-lemma vertices_count (n : ℕ) (h : simple n) : numVertices n = 4*n^2+4 := by
-  have hi : ((crossPairs n).image (intersection n)).card = (crossPairs n).card :=
-    card_image_iff.mpr h
-  rw [numVertices, hi, crossPairs_card]
-  simp only [Fintype.card_sum, Fintype.card_prod, Fintype.card_fin]
-  have hh := Nat.cast_choose_two ℚ n
-  have hr : (4 + 4*n + 8*n.choose 2 : ℚ) = 4*(n:ℚ)^2+4 := by
-    nlinarith
-  exact_mod_cast hr
-
-lemma result (n : ℕ) (h : simple n) : a n = 4*n^2+1 := by
-  rw [a, edges_count n h, vertices_count n h]
-  omega
-
-lemma odd_not_simple (k : ℕ) (hk : 2 ≤ k) : ¬ simple (2*k+1) := by
+open OMA.P_oeis_a357058 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a357058.main := by
+  refine ⟨fun n h => ?_, ?_⟩
+  · have hc (e : Label n) : (cuts n e).card = ((crossPairs n).filter (incident e)).card :=
+      card_image_iff.mpr (h.mono (filter_subset _ _))
+    have := Nat.cast_choose_two ℚ n
+    have : 8 * n.choose 2 + 4 * n = 4 * n^2 := by
+      exact_mod_cast (by nlinarith : (8 * n.choose 2 + 4*n : ℚ) = 4*n^2)
+    simp only [a, numEdges, numVertices, hc, card_image_iff.mpr h, sum_add_distrib, incidences,
+      crossPairs_card, sum_const, card_univ, smul_eq_mul, mul_one, Fintype.card_sum,
+      Fintype.card_prod, Fintype.card_fin]
+    omega
+  rintro n ⟨k, rfl⟩ hn h
   let l : Fin (2*k+1) := ⟨k, by omega⟩
   let u : Fin (2*k+1) := ⟨k+1, by omega⟩
   let v : Fin (2*k+1) := ⟨2*k, by omega⟩
@@ -83,14 +56,12 @@ lemma odd_not_simple (k : ℕ) (hk : 2 ≤ k) : ¬ simple (2*k+1) := by
   let d : PairIndex (2*k+1) := ((1,0),(l,u))
   have huv : u < v := by change k+1 < 2*k; omega
   have hlu : l < u := by change k < k+1; omega
-  have hc : c ∈ crossPairs (2*k+1) := by
-    simp only [crossPairs, mem_filter, mem_univ, true_and]
-    exact ⟨huv, (alternating_iff _ 0 0 u v huv).2 (Or.inl rfl)⟩
-  have hd : d ∈ crossPairs (2*k+1) := by
-    simp only [crossPairs, mem_filter, mem_univ, true_and]
-    exact ⟨hlu, (alternating_iff _ 1 0 l u hlu).2 (Or.inr rfl)⟩
+  have hc : c ∈ crossPairs (2*k+1) :=
+    mem_filter.2 ⟨mem_univ _, huv, (alternating_iff _ 0 0 u v huv).2 (Or.inl rfl)⟩
+  have hd : d ∈ crossPairs (2*k+1) :=
+    mem_filter.2 ⟨mem_univ _, hlu, (alternating_iff _ 1 0 l u hlu).2 (Or.inr rfl)⟩
   have hloc : intersection (2*k+1) c = intersection (2*k+1) d := by
-    have hq : (2:ℚ) ≤ k := by exact_mod_cast hk
+    have hq : (2:ℚ) ≤ k := by exact_mod_cast (by omega : 2 ≤ k)
     have h01 : (0:Fin 4)+1=1 := rfl
     have h11 : (1:Fin 4)+1=2 := rfl
     have h21 : (2:Fin 4)+1=3 := rfl
@@ -107,17 +78,4 @@ lemma odd_not_simple (k : ℕ) (hk : 2 ≤ k) : ¬ simple (2*k+1) := by
        ring_nf at hd1 hd2 ⊢
        field_simp [hd1, hd2, hd3]
        ring)
-  have hne : c ≠ d := fun h => zero_ne_one (congrArg (fun x => x.1.1) h)
-  intro h
-  exact hne (h hc hd hloc)
-
-lemma odd_result (n : ℕ) (ho : Odd n) (hn : 5 ≤ n) : ¬ simple n := by
-  rcases ho with ⟨k,hk⟩
-  have he : n=2*k+1 := by omega
-  subst n
-  exact odd_not_simple k (by omega)
-
-end OMA.P_oeis_a357058
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a357058.main := by
-  exact ⟨OMA.P_oeis_a357058.result, OMA.P_oeis_a357058.odd_result⟩
+  exact zero_ne_one (congrArg (fun x : PairIndex _ => x.1.1) (h hc hd hloc))

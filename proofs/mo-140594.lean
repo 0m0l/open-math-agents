@@ -1,65 +1,51 @@
 import OMAStatements.S_mo_140594
-import Mathlib
 
 open MeasureTheory Set Metric Bornology OMA.S_mo_140594
 open scoped ENNReal
 
-lemma mo140594_loc {n : ℕ} (d : RadonDifference n) {B : Set (Space n)} (hB : IsBounded B)
-    {i : Set (Space n)} (hi : MeasurableSet i) :
-    d.localize hB i = (d.pos (i ∩ B)).toReal - (d.neg (i ∩ B)).toReal := by
-  have := d.pos_finite
-  have := d.neg_finite
-  have := finiteRestriction d.pos hB
-  have := finiteRestriction d.neg hB
-  unfold RadonDifference.localize
-  rw [VectorMeasure.sub_apply, Measure.toSignedMeasure_apply_measurable hi,
-    Measure.toSignedMeasure_apply_measurable hi, measureReal_def, measureReal_def,
-    Measure.restrict_apply hi, Measure.restrict_apply hi]
+private theorem finiteOnCompacts_add {n : ℕ} (a b : Measure (Space n))
+    [IsFiniteMeasureOnCompacts a] [IsFiniteMeasureOnCompacts b] :
+    IsFiniteMeasureOnCompacts (a + b) := by
+  constructor
+  intro K hK
+  rw [Measure.add_apply]
+  exact ENNReal.add_lt_top.mpr ⟨hK.measure_lt_top, hK.measure_lt_top⟩
+
+private theorem localize_restrict {n : ℕ} (d : RadonDifference n)
+    {A B : Set (Space n)} (hA : IsBounded A) (hB : IsBounded B)
+    (hAm : MeasurableSet A) (hAB : A ⊆ B) :
+    (d.localize hB).restrict A = d.localize hA := by
+  simp only [RadonDifference.localize, VectorMeasure.restrict_sub,
+    VectorMeasure.restrict_toSignedMeasure hAm, Measure.restrict_restrict_of_subset hAB]
 
 theorem OMA.solution : type_of% @OMA.S_mo_140594.main := by
   intro n p _ μ ν hμ hν
-  have := μ.pos_finite; have := μ.neg_finite; have := ν.pos_finite; have := ν.neg_finite
-  have hp : IsFiniteMeasureOnCompacts (μ.pos + ν.pos) :=
-    ⟨fun K hK => by
-      rw [Measure.add_apply]; exact ENNReal.add_lt_top.mpr ⟨hK.measure_lt_top, hK.measure_lt_top⟩⟩
-  have hn : IsFiniteMeasureOnCompacts (μ.neg + ν.neg) :=
-    ⟨fun K hK => by
-      rw [Measure.add_apply]; exact ENNReal.add_lt_top.mpr ⟨hK.measure_lt_top, hK.measure_lt_top⟩⟩
-  let σ : RadonDifference n := ⟨μ.pos + ν.pos, μ.neg + ν.neg, hp, hn⟩
-  have h1 : ∀ (B : Set (Space n)) (hB : IsBounded B),
+  have := μ.pos_finite
+  have := μ.neg_finite
+  have := ν.pos_finite
+  have := ν.neg_finite
+  let σ : RadonDifference n :=
+    ⟨μ.pos + ν.pos, μ.neg + ν.neg, finiteOnCompacts_add _ _, finiteOnCompacts_add _ _⟩
+  have hlocal (B : Set (Space n)) (hB : IsBounded B) :
       σ.localize hB = μ.localize hB + ν.localize hB := by
-    intro B hB
-    ext i hi
-    rw [VectorMeasure.add_apply, mo140594_loc _ _ hi, mo140594_loc _ _ hi, mo140594_loc _ _ hi]
-    have hsub : IsBounded (i ∩ B) := hB.subset inter_subset_right
-    simp only [σ, Measure.add_apply]
-    rw [ENNReal.toReal_add (hsub.measure_lt_top).ne (hsub.measure_lt_top).ne,
-      ENNReal.toReal_add (hsub.measure_lt_top).ne (hsub.measure_lt_top).ne]
-    ring
-  refine ⟨σ, h1, ?_, ?_⟩
-  · intro A B hA hB hAm hAB
-    ext i hi
-    rw [VectorMeasure.restrict_apply _ hAm hi, mo140594_loc _ _ (hi.inter hAm),
-      mo140594_loc _ _ hi, inter_assoc, inter_eq_left.mpr hAB]
-  · have h3 : morreyNorm p σ ≤ morreyNorm p μ + morreyNorm p ν := by
-      unfold morreyNorm
-      apply iSup₂_le
-      intro x r
-      rw [h1]
-      have hv := Measure.le_iff'.mp
-        (VectorMeasure.variation_add_le (μ := μ.localize (isBounded_ball (x := x) (r := r)))
-          (ν := ν.localize (isBounded_ball (x := x) (r := r)))) (ball x r)
-      rw [Measure.add_apply] at hv
-      calc morreyWeight n p r * (μ.localize _ + ν.localize _).variation (ball x r)
-          ≤ morreyWeight n p r * ((μ.localize (isBounded_ball (x := x) (r := r))).variation
-              (ball x r) + (ν.localize (isBounded_ball (x := x) (r := r))).variation
-              (ball x r)) := by gcongr
-        _ = morreyWeight n p r * (μ.localize (isBounded_ball (x := x) (r := r))).variation
-              (ball x r) + morreyWeight n p r *
-              (ν.localize (isBounded_ball (x := x) (r := r))).variation (ball x r) := mul_add _ _ _
-        _ ≤ _ := add_le_add
-              (le_iSup₂ (f := fun (x : Space n) (r : {r : ℝ // 0 < r}) => morreyWeight n p r *
-                (μ.localize (isBounded_ball (x := x) (r := r))).variation (ball x r)) x r)
-              (le_iSup₂ (f := fun (x : Space n) (r : {r : ℝ // 0 < r}) => morreyWeight n p r *
-                (ν.localize (isBounded_ball (x := x) (r := r))).variation (ball x r)) x r)
-    exact ⟨h3, lt_of_le_of_lt h3 (ENNReal.add_lt_top.mpr ⟨hμ, hν⟩)⟩
+    have := finiteRestriction μ.pos hB
+    have := finiteRestriction μ.neg hB
+    have := finiteRestriction ν.pos hB
+    have := finiteRestriction ν.neg hB
+    simp only [RadonDifference.localize, σ, Measure.restrict_add, Measure.toSignedMeasure_add,
+      add_sub_add_comm]
+  have hnorm : morreyNorm p σ ≤ morreyNorm p μ + morreyNorm p ν := by
+    refine iSup_le fun x => iSup_le fun r => ?_
+    rw [hlocal]
+    have hvariation := Measure.le_iff'.mp
+      (VectorMeasure.variation_add_le
+        (μ := μ.localize (isBounded_ball (x := x) (r := r)))
+        (ν := ν.localize (isBounded_ball (x := x) (r := r)))) (ball x r)
+    rw [Measure.add_apply] at hvariation
+    calc
+      _ ≤ _ := mul_le_mul' le_rfl hvariation
+      _ = _ := mul_add _ _ _
+      _ ≤ _ := by
+        apply add_le_add <;> apply le_iSup_of_le x <;> apply le_iSup_of_le r <;> exact le_rfl
+  exact ⟨σ, hlocal, fun _ _ hA hB => localize_restrict σ hA hB, hnorm,
+    hnorm.trans_lt (ENNReal.add_lt_top.mpr ⟨hμ, hν⟩)⟩

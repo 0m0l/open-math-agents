@@ -714,6 +714,7 @@ theorem hensel_vandermonde_card_le {k p : ℕ} (hk : 1 ≤ k) (hp : p.Prime) (hk
 
 end OMA.Erdos377M1
 
+
 /-
 Vinogradov's Mean Value Theorem via discrete orthogonality and elementary p-adic recursion.
 -/
@@ -830,6 +831,7 @@ lemma sum_prod_e_div_eq_ite {k : ℕ} (M : Fin k → ℕ) (hM : ∀ j, 1 ≤ M j
 def weylChar (k : ℕ) (M : Fin k → ℕ) (a : ∀ j : Fin k, Fin (M j)) (x : ℤ) : ℂ :=
   ∏ j : Fin k, e ((((a j : ℕ) : ℝ) * ((x ^ (j.1 + 1) : ℤ) : ℝ)) / (M j : ℝ))
 
+/-- Generalized Parseval identity for a finite set `A` of `s`-tuples of integers. -/
 lemma parseval_tuples {s k : ℕ} (M : Fin k → ℕ) (hM : ∀ j, 1 ≤ M j)
     (A : Finset (Fin s → ℤ))
     (hfit : ∀ x ∈ A, ∀ y ∈ A, ∀ j : Fin k,

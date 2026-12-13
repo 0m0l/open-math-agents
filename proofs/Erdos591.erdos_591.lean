@@ -654,6 +654,69 @@ namespace Erdos591Proof.ThinFamilies
 open Cardinal Ordinal Filter Set
 open scoped Classical
 
+
+def ListAllIn (s : List ℕ) (B : Set ℕ) : Prop := ∀ x ∈ s, x ∈ B
+
+private lemma mem_le_list_sum : ∀ {s : List ℕ} {a : ℕ}, a ∈ s → a ≤ s.sum
+  | [], _, h => by simp at h
+  | x :: xs, a, h => by
+    rcases List.mem_cons.mp h with rfl | h'
+    · simp
+    · have := mem_le_list_sum h'; simp; omega
+
+
+
+private def Accepts (F : Set (List ℕ)) (B : Set ℕ) (s : List ℕ) : Prop :=
+  ∃ t ∈ F, t <+: s ∨ ∃ u, t = s ++ u ∧ ListAllIn u B
+
+private def StronglyAccepts (F : Set (List ℕ)) (B : Set ℕ) (s : List ℕ) : Prop :=
+  ∀ C, C ⊆ B → C.Infinite → Accepts F C s
+
+private def Rejects (F : Set (List ℕ)) (B : Set ℕ) (s : List ℕ) : Prop :=
+  ¬ Accepts F B s
+
+private def Decides (F : Set (List ℕ)) (B : Set ℕ) (s : List ℕ) : Prop :=
+  StronglyAccepts F B s ∨ Rejects F B s
+
+private lemma accepts_mono {F : Set (List ℕ)} {B C : Set ℕ} {s : List ℕ}
+    (hCB : C ⊆ B) (h : Accepts F C s) : Accepts F B s := by
+  rcases h with ⟨t, htF, hpre | ⟨u, rfl, hu⟩⟩
+  · exact ⟨t, htF, Or.inl hpre⟩
+  · exact ⟨s ++ u, htF, Or.inr ⟨u, rfl, fun x hx => hCB (hu x hx)⟩⟩
+
+private lemma decides_mono {F : Set (List ℕ)} {B C : Set ℕ} {s : List ℕ}
+    (hCB : C ⊆ B) (h : Decides F B s) : Decides F C s := by
+  rcases h with hsa | hrej
+  · exact Or.inl fun D hDC hDinf => hsa D (hDC.trans hCB) hDinf
+  · exact Or.inr fun hacc => hrej (accepts_mono hCB hacc)
+
+private lemma exists_decides {F : Set (List ℕ)} {B : Set ℕ} (hB : B.Infinite) (s : List ℕ) :
+    ∃ C, C ⊆ B ∧ C.Infinite ∧ Decides F C s := by
+  by_cases hsa : StronglyAccepts F B s
+  · exact ⟨B, Subset.rfl, hB, Or.inl hsa⟩
+  · unfold StronglyAccepts at hsa
+    push Not at hsa
+    obtain ⟨C, hCB, hCinf, hrej⟩ := hsa
+    exact ⟨C, hCB, hCinf, Or.inr hrej⟩
+
+private lemma exists_decides_list {F : Set (List ℕ)} :
+    ∀ (L : List (List ℕ)) {B : Set ℕ}, B.Infinite →
+      ∃ C, C ⊆ B ∧ C.Infinite ∧ ∀ s ∈ L, Decides F C s
+  | [], B, hB => ⟨B, Subset.rfl, hB, fun _ h => by simp at h⟩
+  | s :: L, B, hB => by
+    obtain ⟨C₁, hC₁B, hC₁inf, hdec⟩ := exists_decides (F := F) hB s
+    obtain ⟨C₂, hC₂C₁, hC₂inf, hL⟩ := exists_decides_list L hC₁inf
+    refine ⟨C₂, hC₂C₁.trans hC₁B, hC₂inf, fun t ht => ?_⟩
+    rcases List.mem_cons.mp ht with rfl | htL
+    · exact decides_mono hC₂C₁ hdec
+    · exact hL t htL
+
+
+
+
+
+
+
 end Erdos591Proof.ThinFamilies
 
 namespace Erdos591Proof
@@ -871,6 +934,12 @@ end Erdos591Proof.HeightTwoGame
 
 namespace Erdos591Proof.HeightTwoGame
 open Script
+
+def Cuts {A : Type} : Script A → A → ℕ → Prop
+  | .done y, x, n => y = x ∧ n = 0
+  | .architect f, x, n | .builder f, x, n => ∃ i, Cuts (f i) x n
+  | .cut _, _, 0 => False
+  | .cut p, x, n+1 => Cuts p x n
 
 end Erdos591Proof.HeightTwoGame
 
@@ -1264,6 +1333,12 @@ open Set
 -- A schedule says which simultaneous games read each number. This permits
 -- common maxima and overlapping sets of marked indices, with different
 -- history-dependent thresholds for every game.
+def projection {I : Type} [DecidableEq I] (i : I) :
+    List (Finset I × ℕ) → List ℕ
+  | [] => []
+  | (js,k) :: rest =>
+    if i ∈ js then k :: projection i rest else projection i rest
+
 end Erdos591Proof.HeightTwoGame
 
 namespace Erdos591Proof.HeightTwoGame
@@ -4698,6 +4773,7 @@ private theorem oneMarkedNode {A : Type} (t : Bool → Script A)
       · intro x
         exact oneBeforePlain _ _ (ih _) fun _ => trivial
 
+
 private theorem oneCutWinsTriangle (G : SimpleGraph Tree) (f : ℕ → ℕ)
     (win : (game.score (wins G true)).outcome f true) (p : Script Tree) (last : ℕ)
     (hp : OneCut p) (h : ((increasing (p.interleave tree) last).score (wins G true)).outcome f true) :
@@ -4811,6 +4887,7 @@ end Erdos591Proof.HeightTwoGame
 namespace Erdos591Proof.HeightTwoGame
 open Script
 
+
 -- The first block count is learned after the root prefix. Only at that
 -- position do we thin the sequence to predict the opponent's pivot.
 theorem prepareInsideOpening (G : SimpleGraph Tree) (f : ℕ → ℕ) (hf : StrictMono f) (d : ℕ)
@@ -4881,6 +4958,7 @@ end Erdos591Proof.HeightTwoGame
 
 namespace Erdos591Proof.HeightTwoGame
 open Filter Script
+
 
 def insideLeafLayout (s c m r : ℕ) : List HeaderReader :=
   List.replicate s .first ++ [.both] ++ List.replicate (c-s-1) .first ++
@@ -5036,6 +5114,7 @@ theorem Weave.localNumbers {c b : Bool} {l r s : List Event} (h : Weave c l r s 
     | builder n => exact ⟨ih.1.cons n,ih.2.cons_cons n⟩
     | cut | architect => exact ih
   | leftCut _ ih | rightCut _ ih => exact ih
+
 
 -- A completed increasing play has exactly one positive group of leaf
 -- cuts per marked block. Its first Architect choice is their group count.

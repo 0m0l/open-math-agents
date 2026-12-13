@@ -1,20 +1,6 @@
 import OMAStatements.S_mo_408653
-open Finset
-theorem OMA.solution : type_of% @OMA.S_mo_408653.main := by
-  intro A _ _ b g w c hsp hw hrel
-  let S := Algebra.adjoin ℤ (Set.range g)
-  have hall (n : ℕ) : b n ∈ S := by
-    induction n using Nat.strong_induction_on with
-    | h n ih =>
-      have hsum : (∑ j ∈ range n, (algebraMap ℤ A (c n j)) * b j) ∈ S :=
-        S.sum_mem fun j hj => S.mul_mem (S.algebraMap_mem _) (ih j (mem_range.mp hj))
-      have heq : b n = w n - ∑ j ∈ range n, (algebraMap ℤ A (c n j)) * b j := by
-        rw [hrel n]
-        abel
-      rw [heq]
-      exact S.sub_mem (hw n) hsum
-  refine ⟨hall,top_unique ?_⟩
-  rw [← hsp]
-  apply Algebra.adjoin_le
-  rintro _ ⟨i,rfl⟩
-  exact hall i
+open Finset Algebra
+-- Term-mode strong induction: b n = w n - (lower terms), each of which lies in the adjoin of g.
+theorem OMA.solution : type_of% @OMA.S_mo_408653.main := fun b g _ _ hsp hw hrel =>
+  have h n : b n ∈ adjoin ℤ (Set.range g) := Nat.strong_induction_on n fun n ih => sub_eq_of_eq_add (hrel n) ▸ sub_mem (hw n) (sum_mem fun j hj => mul_mem (Subalgebra.algebraMap_mem _ _) (ih j (mem_range.1 hj)))
+  ⟨h, top_unique (hsp ▸ adjoin_le (Set.range_subset_iff.2 h))⟩

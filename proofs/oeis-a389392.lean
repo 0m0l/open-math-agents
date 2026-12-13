@@ -45,6 +45,7 @@ theorem covers_iff_local_bounds {b s : ℕ} (hs : 0 < s) (hb : s < b)
   simpa only [scale, place, Fin.val_zero, Function.iterate_zero_apply, add_zero] using
     leftOf_local turn shift (corners (b, s) i) (corners (b, s) (i + 1)) p
 
+/-- For each face orientation, its integer indices range over a triangle. -/
 theorem boardFace_iff_index {n : ℕ} {p : Point} :
     BoardFace n p ↔
       ∃ (d : Fin 2) (x y : ℤ), 0 ≤ x ∧ 0 ≤ y ∧
@@ -77,6 +78,7 @@ def IndexBound.holds (x y : ℤ) : IndexBound → Prop
   | .lowerSum k => k ≤ x + y
   | .upperSum k => x + y ≤ k
 
+/-- Tile bounds on the unscaled indices of a face of orientation d. -/
 def tileIndexBounds (shape : Shape) (turn : Fin 6) (shift : Point) (d : Fin 2) :
     List IndexBound :=
   let u := shift.1
@@ -150,6 +152,9 @@ theorem covers_iff_face_region {b s : ℕ} (hs : 0 < s) (hb : s < b)
     norm_num [tileFaceRegion, tileVertexRegion, tileIndexBounds, IndexRegion.contains,
       List.forall_mem_cons, IndexBound.holds] <;> omega
 
+def IndexRegion.nonempty (r : IndexRegion) : Bool :=
+  decide (r.lx ≤ r.ux ∧ r.ly ≤ r.uy ∧ max r.lsum (r.lx + r.ly) ≤ min r.usum (r.ux + r.uy))
+
 def boardIndexRegion (n : ℕ) (d : Fin 2) : IndexRegion :=
   ⟨0, n, 0, n, 0, (n : ℤ) - d.val - 1⟩
 
@@ -160,6 +165,7 @@ theorem boardIndexRegion_contains (n : ℕ) (d : Fin 2) (x y : ℤ) :
   dsimp
   omega
 
+/-- An upper corner tile has its base on the vertical or diagonal side. -/
 theorem top_corner_placement {n b s : ℕ} (hs : 0 < s) (hb : s < b)
     (turn : Fin 6) (shift : Point)
     (hi : ∀ i, inBoard n (place turn shift (corners (b, s) i)))
@@ -561,6 +567,7 @@ private theorem boardFace_rotate {n : ℕ} {p : Point} (hp : BoardFace n p) :
   · fin_cases d <;> norm_num [rotateBoard, Prod.mk.injEq] at hsum ⊢ <;> omega
   · fin_cases d <;> norm_num [rotateBoard, inBoard] at hx hy hsum ⊢ <;> omega
 
+/-- Rotating all indexed tiles preserves containment and exact-once coverage. -/
 theorem rotate_indexed_tiling {n count : ℕ} {shape : Fin count → Shape}
     {turn : Fin count → Fin 6} {shift : Fin count → Point}
     (hin : ∀ j i, inBoard n (place (turn j) (shift j) (corners (shape j) i)))
@@ -2736,6 +2743,7 @@ private theorem cover_two {h k l : ℕ} (hh : 0 < h) (hl : 0 < l) (p : Point) :
   constructor <;> rintro ⟨h₁, h₂, h₃, h₄⟩ <;>
     refine ⟨?_, ?_, ?_, ?_⟩ <;> nlinarith
 
+/-- After a split, all four placements still lie inside the board. -/
 theorem split_tiles_inBoard (a b c d : ℕ) (i : Fin 4) :
     inBoard (a + b + c + d)
       (place 4 (0, (a : ℤ) + b + c) (corners (a + b + c, a) i)) ∧
@@ -3835,6 +3843,7 @@ theorem tiling_series :
   simp only [map_mul, map_add, map_sub, map_pow, map_ofNat, map_one, ← show x = f X from rfl,
     hfull, hsplit]
   exact family_series_identity x h₁ h₂ h₃ h₄ hthree
+
 
 end A389392
 

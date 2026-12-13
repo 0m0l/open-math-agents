@@ -1,5 +1,41 @@
 import OMAStatements.S_oeis_a360278
 
+/-! Rank-two Hankel determinants. The earlier proof and spectral factorization are due to @ceejcake. The recurrence characteristic polynomial, the shared two-column formula, and the revised Lucas and Fibonacci arguments were formalized by @follperson with OpenAI Codex. -/
+
+namespace SecondOrderHankel
+open Matrix Polynomial
+
+/-- Coefficients expressing the kth term of a recurrence in its two initial values. -/
+def basisRow {R : Type*} [CommRing R] (p q : R) : ℕ → Fin 2 → R
+  | 0 => ![1,0]
+  | 1 => ![0,1]
+  | k+2 => p • basisRow p q (k+1) + q • basisRow p q k
+
+/-- The characteristic polynomial of any shifted Hankel block is determined by
+two rows, including when the recurrence has repeated roots or the ring has zero divisors. -/
+theorem charpoly {R : Type*} [CommRing R] [Nontrivial R] (f : ℕ → R) (p q : R)
+    (rec : ∀ k, f (k+2) = p*f (k+1)+q*f k) (shift n : ℕ) (hn : 2 ≤ n) :
+    let U : Matrix (Fin n) (Fin 2) R := fun i => basisRow p q i.val
+    let V : Matrix (Fin 2) (Fin n) R := fun i j => f (j.val+shift+i.val)
+    (Matrix.of fun i j : Fin n => f (i.val+(j.val+shift))).charpoly =
+      X^(n-2)*(X^2-C (V*U).trace*X+C (V*U).det) := by
+  intro U V
+  have combine (k m : ℕ) : f (k+m) =
+      ∑ l : Fin 2, basisRow p q k l * f (m+l.val) := by
+    induction k using Nat.twoStepInduction with
+    | zero => simp [basisRow,Fin.sum_univ_two]
+    | one => simp [basisRow,Fin.sum_univ_two,add_comm]
+    | more k h₀ h₁ =>
+      rw [show k+2+m = (k+m)+2 by omega, rec, show k+m+1 = k+1+m by omega, h₁, h₀]
+      simp [basisRow,Fin.sum_univ_two,Pi.smul_apply,smul_eq_mul]
+      ring
+  have factor : (Matrix.of fun i j : Fin n => f (i.val+(j.val+shift))) = U*V := by
+    ext i j
+    exact combine i.val (j.val+shift)
+  rw [factor, Matrix.charpoly_mul_comm_of_le U V (by simpa using hn), Matrix.charpoly_fin_two]
+  simp
+end SecondOrderHankel
+
 open OMA.S_oeis_a360278
 
 namespace A360278Proof
@@ -13,215 +49,179 @@ theorem D_cast {K : Type*} [CommRing K] (f : ℕ → ℤ) (n : ℕ) :
   simp only [RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.of_apply, map_add]
   split_ifs <;> simp
 
-theorem sum_fin {K : Type*} [CommRing K] (n : ℕ) (c x y : K) :
-    ∑ j : Fin n, c * x ^ ((j : ℕ) + 1) * y ^ ((j : ℕ) + 1) =
-      c * ∑ j ∈ Finset.range n, (x * y) ^ (j + 1) := by
-  rw [Fin.sum_univ_eq_sum_range (fun j => c * x ^ (j + 1) * y ^ (j + 1)) n, Finset.mul_sum]
-  exact Finset.sum_congr rfl fun j _ => by ring
+/-- The determinant after adding two arbitrary rank-one matrices to the identity. -/
+theorem det_pair {R : Type*} [CommRing R] {n : ℕ} (M : Matrix (Fin n) (Fin n) R)
+    (a b c d : Fin n → R)
+    (h : ∀ i j, M i j = a i*c j+b i*d j + if i=j then 1 else 0) :
+    M.det = (1+∑ i, c i*a i)*(1+∑ i,d i*b i) - (∑ i,c i*b i)*(∑ i,d i*a i) := by
+  let U : Matrix (Fin n) (Fin 2) R := Matrix.of fun i => ![a i,b i]
+  let V : Matrix (Fin 2) (Fin n) R := Matrix.of fun i j => ![c j,d j] i
+  have factor : M = 1 + U*V := by
+    ext i j
+    rw [h,Matrix.add_apply,Matrix.one_apply,Matrix.mul_apply,Fin.sum_univ_two]
+    simp [U,V,add_comm]
+  rw [factor,Matrix.det_one_add_mul_comm,Matrix.det_fin_two]
+  simp only [Matrix.add_apply,Matrix.one_apply,Matrix.mul_apply]
+  simp [U,V]
 
--- det (1 + U V) for the rank two matrix [c a^(j+k) + d b^(j+k)].
-theorem det_rank2 {K : Type*} [CommRing K] (n : ℕ) (a b c d : K) (g : ℕ → K)
-    (hg : ∀ m, g m = c * a ^ m + d * b ^ m) :
-    (Matrix.of fun j k : Fin n => g ((j : ℕ) + 1 + ((k : ℕ) + 1)) + if j = k then 1 else 0).det =
-      (1 + c * ∑ j ∈ Finset.range n, (a * a) ^ (j + 1)) *
-        (1 + d * ∑ j ∈ Finset.range n, (b * b) ^ (j + 1)) -
-        c * d * (∑ j ∈ Finset.range n, (a * b) ^ (j + 1)) ^ 2 := by
-  let U : Matrix (Fin n) (Fin 2) K := Matrix.of fun j i => ![a, b] i ^ ((j : ℕ) + 1)
-  let V : Matrix (Fin 2) (Fin n) K := Matrix.of fun i k => ![c, d] i * ![a, b] i ^ ((k : ℕ) + 1)
-  have hM : (Matrix.of fun j k : Fin n => g ((j : ℕ) + 1 + ((k : ℕ) + 1)) +
-      if j = k then 1 else 0) = 1 + U * V := by
-    ext j k
-    simp only [Matrix.of_apply, Matrix.add_apply, Matrix.one_apply, Matrix.mul_apply,
-      Fin.sum_univ_two, U, V, hg, Matrix.cons_val_zero, Matrix.cons_val_one]
-    split_ifs <;> ring
-  rw [hM, Matrix.det_one_add_mul_comm, Matrix.det_fin_two]
-  simp only [Matrix.add_apply, Matrix.one_apply, Matrix.mul_apply, U, V, Matrix.of_apply,
-    Matrix.cons_val_zero, Matrix.cons_val_one, sum_fin, if_pos]
-  simp only [show (0 : Fin 2) ≠ 1 by decide, show (1 : Fin 2) ≠ 0 by decide, if_false,
-    zero_add]
-  rw [mul_comm b a]
-  ring
+private theorem root_sums (n : ℕ) (x y : ℂ) :
+    ∑ i : Fin n, x^(i.val+1)*y^(i.val+1) = ∑ i ∈ Finset.range n, (x*y)^(i+1) := by
+  simp_rw [←mul_pow]
+  exact Fin.sum_univ_eq_sum_range (fun j => (x*y)^(j+1)) n
 
-theorem altsum (m : ℕ) {K : Type*} [CommRing K] :
-    ∑ j ∈ Finset.range (2 * m), (-1 : K) ^ (j + 1) = 0 := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    rw [show 2 * (m + 1) = 2 * m + 1 + 1 by ring, Finset.sum_range_succ, Finset.sum_range_succ, ih]
-    simp [pow_succ, pow_mul]
+def G (x : ℂ) (n : ℕ) := 1 + ∑ j ∈ Finset.range n, (x*x)^(j+1)
 
-theorem hG (x : ℝ) (m : ℕ) :
-    (x ^ 2 - 1) * (1 + ∑ j ∈ Finset.range m, (x * x) ^ (j + 1)) = x ^ (2 * (m + 1)) - 1 := by
-  induction m with
-  | zero => simp
-  | succ m ih => rw [Finset.sum_range_succ]; linear_combination ih
+theorem trace_det (n : ℕ) (x y : ℂ) (f : ℕ → ℤ) (hf : ∀ k, (f k : ℂ) = x^k+y^k) :
+    (D f n : ℂ) = G x n*G y n - (∑ j ∈ Finset.range n,(x*y)^(j+1))^2 := by
+  let a := fun i : Fin n => x^(i.val+1)
+  let b := fun i : Fin n => y^(i.val+1)
+  rw [D_cast,det_pair _ a b a b (by intro i j; simp [hf,a,b,pow_add])]
+  simp only [a,b,root_sums,G,mul_comm y x,pow_two]
+
+end A360278Proof
+
+open OMA.S_oeis_a360278
+namespace A360278Proof
+
+/-- The two characteristic roots give the trace sequence, including a repeated root. -/
+private theorem traces (A B : ℤ) (v : ℕ → ℤ) (v0 : v 0 = 2) (v1 : v 1 = A)
+    (step : ∀ k, v (k+2) = A*v (k+1)+B*v k)
+    (x y : ℂ) (hs : (A : ℂ) = x+y) (hp : x*y = -(B : ℂ)) (k : ℕ) :
+    (v k : ℂ) = x^k+y^k := by
+  induction k using Nat.twoStepInduction with
+  | zero => simp [v0]; norm_num
+  | one => simpa [v1] using hs
+  | more k h₀ h₁ =>
+    rw [step]
+    push_cast
+    rw [h₀, h₁, hs]
+    linear_combination (x^k+y^k)*hp
+
+private theorem roots (A B : ℤ) : ∃ x y : ℂ, (A : ℂ) = x+y ∧ x*y = -(B : ℂ) := by
+  obtain ⟨s, hs⟩ := IsAlgClosed.exists_pow_nat_eq ((A : ℂ)^2+4*(B : ℂ)) two_pos
+  exact ⟨(A+s)/2,(A-s)/2,by ring,by linear_combination (-1/4 : ℂ)*hs⟩
+
+private lemma G_succ (x : ℂ) (n : ℕ) : G x (n+1) = G x n + (x*x)^(n+1) := by
+  simp [G, Finset.sum_range_succ, add_assoc]
+
+private theorem product_neg (x y : ℂ) (h : x*y = -1) (n : ℕ) :
+    (x+y)*G x n = x^(2*n+1)+y := by
+  induction n with
+  | zero => simp [G]
+  | succ n ih =>
+    rw [G_succ]
+    linear_combination ih + x^(2*n+1)*h
+
+private theorem parity_sums (n : ℕ) :
+    (∑ j ∈ Finset.range n, (-1 : ℂ)^(j+1)) = -((n%2 : ℕ) : ℂ) ∧
+    (-1 : ℂ)^(n+1) = 2*((n%2 : ℕ) : ℂ) - 1 := by
+  induction n using Nat.twoStepInduction with
+  | zero => norm_num
+  | one => norm_num [Finset.sum_range_succ]
+  | more n ih _ =>
+    rw [show (n+2)%2=n%2 by omega, Finset.sum_range_succ, Finset.sum_range_succ, ih.1]
+    exact ⟨by ring, by linear_combination ih.2⟩
 
 theorem part1 (A : ℤ) (n : ℕ) :
-    A ^ 2 * D (vP A) n = vP A (n + 1) ^ 2 - (A ^ 2 + 4) * ((n % 2 : ℕ) : ℤ) := by
-  obtain ⟨α, β, hA, hp⟩ : ∃ α β : ℝ, (A : ℝ) = α + β ∧ α * β = -1 := by
-    have hr2 : Real.sqrt ((A : ℝ) ^ 2 + 4) ^ 2 = (A : ℝ) ^ 2 + 4 := Real.sq_sqrt (by positivity)
-    exact ⟨((A : ℝ) + Real.sqrt ((A : ℝ) ^ 2 + 4)) / 2, ((A : ℝ) - Real.sqrt ((A : ℝ) ^ 2 + 4)) / 2,
-      by ring, by linear_combination (-1 / 4 : ℝ) * hr2⟩
-  have hv : ∀ m, (vP A m : ℝ) = 1 * α ^ m + 1 * β ^ m := by
-    have h2 : ∀ m, (vP A m : ℝ) = α ^ m + β ^ m ∧
-        (vP A (m + 1) : ℝ) = α ^ (m + 1) + β ^ (m + 1) := by
-      intro m
-      induction m with
-      | zero =>
-        refine ⟨by simp [vP]; norm_num, ?_⟩
-        simp [vP, hA]
-      | succ m ih =>
-        refine ⟨ih.2, ?_⟩
-        simp only [vP]
-        push_cast
-        rw [ih.1, ih.2, hA]
-        linear_combination (α ^ m + β ^ m) * hp
-    intro m
-    rw [(h2 m).1]
-    ring
-  have hd := det_rank2 n α β 1 1 (fun m => (vP A m : ℝ)) hv
-  beta_reduce at hd
-  have hs1 : (α ^ 2 - 1) * (β ^ 2 - 1) = -(A : ℝ) ^ 2 := by
-    rw [hA]; linear_combination (α * β + 1) * hp
-  have hXY : α ^ (2 * (n + 1)) * β ^ (2 * (n + 1)) = 1 := by
-    rw [← mul_pow, hp, pow_mul]; norm_num
-  have h1 := hG α n
-  have h2 := hG β n
-  apply Int.cast_injective (α := ℝ)
-  rw [Int.cast_mul, Int.cast_pow, D_cast, hd, hp]
-  push_cast
-  rw [hv (n + 1)]
-  simp only [one_mul]
-  obtain ⟨P, hP⟩ : ∃ P, P = 1 + ∑ j ∈ Finset.range n, (α * α) ^ (j + 1) := ⟨_, rfl⟩
-  obtain ⟨Q, hQ⟩ : ∃ Q, Q = 1 + ∑ j ∈ Finset.range n, (β * β) ^ (j + 1) := ⟨_, rfl⟩
-  rw [← hP, ← hQ]
-  rw [← hP] at h1
-  rw [← hQ] at h2
-  obtain ⟨m, rfl | rfl⟩ := Nat.even_or_odd' n
-  · have hc : (α * β) ^ (2 * m + 1) = -1 := by rw [hp, pow_succ, pow_mul]; norm_num
-    rw [altsum, show ((2 * m : ℕ) : ℤ) % 2 = 0 by omega]
-    push_cast
-    linear_combination P * Q * hs1 - (β ^ 2 - 1) * Q * h1 - (α ^ (2 * (2 * m + 1)) - 1) * h2 -
-      hXY - 2 * hc
-  · have hc : (α * β) ^ (2 * m + 1 + 1) = 1 := by
-      rw [hp, show 2 * m + 1 + 1 = 2 * (m + 1) by ring, pow_mul]; norm_num
-    have hodd : (-1 : ℝ) ^ (2 * m + 1) = -1 := by rw [pow_succ, pow_mul]; norm_num
-    rw [Finset.sum_range_succ, altsum, hodd, show ((2 * m + 1 : ℕ) : ℤ) % 2 = 1 by omega]
-    push_cast
-    linear_combination P * Q * hs1 - (β ^ 2 - 1) * Q * h1 - (α ^ (2 * (2 * m + 1 + 1)) - 1) * h2 -
-      hXY - 2 * hc
-
-theorem uM_mul (A : ℤ) (x y : ℂ) (hA : (A : ℂ) = x + y) (hp : x * y = 1) (m : ℕ) :
-    (uM A (m + 1) : ℂ) * x ^ m = ∑ i ∈ Finset.range (m + 1), (x * x) ^ i ∧
-      (uM A (m + 2) : ℂ) * x ^ (m + 1) = ∑ i ∈ Finset.range (m + 2), (x * x) ^ i := by
-  induction m with
-  | zero =>
-    refine ⟨by simp [uM], ?_⟩
-    simp only [uM, Finset.sum_range_succ, Finset.sum_range_zero]
-    push_cast
-    rw [hA]
-    linear_combination hp
-  | succ m ih =>
-    obtain ⟨h1, h2⟩ := ih
-    refine ⟨h2, ?_⟩
-    rw [show m + 1 + 2 = m + 1 + 1 + 1 by ring, uM]
-    rw [Finset.sum_range_succ] at h2
-    rw [Finset.sum_range_succ, Finset.sum_range_succ]
-    push_cast
-    rw [hA]
-    linear_combination (x + y) * x * h2 - x ^ 2 * h1 +
-      (∑ i ∈ Finset.range (m + 1), (x * x) ^ i + (x * x) ^ (m + 1)) * hp
-
-theorem hP1 (x : ℂ) (n : ℕ) :
-    1 + 1 * ∑ j ∈ Finset.range n, (x * x) ^ (j + 1) = ∑ i ∈ Finset.range (n + 1), (x * x) ^ i := by
-  rw [Finset.sum_range_succ', pow_zero, one_mul, add_comm]
-
-theorem part3 (A : ℤ) (n : ℕ) : D (vM A) n = uM A (n + 1) ^ 2 - (n : ℤ) ^ 2 := by
-  obtain ⟨s, hs⟩ := IsAlgClosed.exists_pow_nat_eq ((A : ℂ) ^ 2 - 4) two_pos
-  obtain ⟨α, β, hA, hp⟩ : ∃ α β : ℂ, (A : ℂ) = α + β ∧ α * β = 1 :=
-    ⟨((A : ℂ) + s) / 2, ((A : ℂ) - s) / 2, by ring, by linear_combination (-1 / 4 : ℂ) * hs⟩
-  have hv : ∀ m, (vM A m : ℂ) = 1 * α ^ m + 1 * β ^ m := by
-    have h2 : ∀ m, (vM A m : ℂ) = α ^ m + β ^ m ∧
-        (vM A (m + 1) : ℂ) = α ^ (m + 1) + β ^ (m + 1) := by
-      intro m
-      induction m with
-      | zero =>
-        refine ⟨by simp [vM]; norm_num, ?_⟩
-        simp [vM, hA]
-      | succ m ih =>
-        refine ⟨ih.2, ?_⟩
-        simp only [vM]
-        push_cast
-        rw [ih.1, ih.2, hA]
-        linear_combination (α ^ m + β ^ m) * hp
-    intro m
-    rw [(h2 m).1]
-    ring
-  have hd := det_rank2 n α β 1 1 (fun m => (vM A m : ℂ)) hv
-  beta_reduce at hd
+    A^2*D (vP A) n = vP A (n+1)^2 - (A^2+4)*((n%2 : ℕ) : ℤ) := by
+  obtain ⟨x,y,hs,hp⟩ := roots A 1
+  norm_num at hp
+  have hv := traces A 1 (vP A) rfl rfl (fun k => by simp [vP]) x y hs (by simpa using hp)
+  have hd := trace_det n x y (vP A) hv
+  rw [hp,(parity_sums n).1] at hd
+  have hx := product_neg x y hp n
+  have hy := product_neg y x (mul_comm y x ▸ hp) n
+  rw [add_comm y x] at hy
+  have prodEq : ((x+y)*G x n)*((x+y)*G y n) =
+      (x^(2*n+1)+y)*(y^(2*n+1)+x) := by rw [hx,hy]
+  have oddPow : x^(2*n+1)*y^(2*n+1) = -1 := by
+    rw [← mul_pow,hp,Odd.neg_one_pow ⟨n,rfl⟩]
+  have nextPow : x^(n+1)*y^(n+1) = 2*((n%2 : ℕ) : ℂ)-1 := by
+    rw [← mul_pow,hp,(parity_sums n).2]
+  have idem : ((n%2 : ℕ) : ℂ)^2 = ((n%2 : ℕ) : ℂ) := by
+    rcases Nat.mod_two_eq_zero_or_one n with h|h <;> norm_num [h]
   apply Int.cast_injective (α := ℂ)
-  rw [D_cast, hd, hp, hP1, hP1, ← (uM_mul A α β hA hp n).1,
-    ← (uM_mul A β α (by rw [hA]; ring) (by rw [mul_comm]; exact hp) n).1]
-  simp only [one_pow, Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_one, one_mul]
+  simp only [Int.cast_mul, Int.cast_pow, Int.cast_sub, Int.cast_add, Int.cast_ofNat, Int.cast_natCast]
+  rw [hd,hv,hs]
+  linear_combination prodEq + oddPow + hp - 2*nextPow - (x+y)^2*idem
+
+private theorem geometric_u (A : ℤ) (x y : ℂ) (hs : (A : ℂ) = x+y) (hp : x*y = 1) (n : ℕ) :
+    (uM A (n+1) : ℂ)*x^n = G x n := by
+  induction n using Nat.twoStepInduction with
+  | zero => simp [G,uM]
+  | one =>
+    simp [G,uM,hs]
+    linear_combination hp
+  | more n h₀ h₁ =>
+    rw [uM]
+    push_cast
+    rw [hs,G_succ]
+    have hG := G_succ x n
+    linear_combination (x+y)*x*h₁ - x^2*h₀ + (G x (n+1))*hp + x^2*hG
+
+theorem part3 (A : ℤ) (n : ℕ) : D (vM A) n = uM A (n+1)^2-(n : ℤ)^2 := by
+  obtain ⟨x,y,hs,hp⟩ := roots A (-1)
+  norm_num at hp
+  have hv := traces A (-1) (vM A) rfl rfl (fun k => by simp [vM,sub_eq_add_neg])
+    x y hs (by simpa using hp)
+  have hd := trace_det n x y (vM A) hv
+  simp only [hp,one_pow,Finset.sum_const,Finset.card_range,nsmul_eq_mul,mul_one] at hd
+  apply Int.cast_injective (α := ℂ)
   push_cast
-  have hpow : α ^ n * β ^ n = 1 := by rw [← mul_pow, hp, one_pow]
-  linear_combination (uM A (n + 1) : ℂ) ^ 2 * hpow
+  rw [hd]
+  rw [← geometric_u A x y hs hp, ← geometric_u A y x (hs.trans (add_comm ..)) (by rwa [mul_comm])]
+  have hxy : x^n*y^n = 1 := by rw [← mul_pow,hp,one_pow]
+  linear_combination (uM A (n+1) : ℂ)^2*hxy
+end A360278Proof
 
--- Part 4 algebra, with c = 1 / sqrt 5 and sqrt 5 = phi - psi.
-theorem alg4 (φ ψ c X Y Φ Ψ T e σ : ℝ) (hc : c * (φ - ψ) = 1) (hs2 : (φ - ψ) ^ 2 = 5)
-    (hφψ : φ * ψ = -1) (hXY : X * Y = -1) (hX : X * φ = Φ ^ 2) (hY : ψ * Y = Ψ ^ 2)
-    (hΦΨ : Φ * Ψ = σ) (hσ : 2 + T ^ 2 = -2 * σ + 5 * e) :
-    (1 + c * (X - φ)) * (1 + -c * (Y - ψ)) - c * -c * T ^ 2 =
-      (c * Φ + -c * Ψ) ^ 2 + e := by
-  linear_combination c ^ 2 * (hX - hXY - hφψ + hY + hσ + 2 * hΦΨ) -
-    (c * (X - ψ) + 1 - c * (Y - ψ)) * hc + e * (1 + c * (φ - ψ)) * hc - e * c ^ 2 * hs2
+/-! Integer Fibonacci Gram identities and Sylvester's determinant identity.
+Original A360278 proof: @ceejcake. Replacement: OpenAI Codex and @follperson. -/
+namespace A360278Proof
+open OMA.S_oeis_a360278
+private def F (n : ℕ) : ℤ := Nat.fib n
+private lemma frec (n : ℕ) : F (n+2) = F n + F (n+1) := by
+  dsimp [F]
+  exact_mod_cast Nat.fib_add_two (n := n)
 
-theorem geo (x : ℝ) (h : x ^ 2 = x + 1) (n : ℕ) :
-    ∑ j ∈ Finset.range n, (x * x) ^ (j + 1) = x ^ (2 * n + 1) - x := by
+private lemma gram (n : ℕ) :
+    (∑ j ∈ Finset.range n, F j^2) = F n*F (n+1)-F n^2 ∧
+    (∑ j ∈ Finset.range n, F (j+1)^2) = F n * F (n+1) ∧
+    (∑ j ∈ Finset.range n, F j * F (j+1)) = F n^2 - (n%2 : ℕ) ∧
+    F (n+1)^2 - F n*F (n+1) - F n^2 = 1-2*(n%2 : ℕ) := by
   induction n with
-  | zero => simp
+  | zero => norm_num [F]
   | succ n ih =>
-    rw [Finset.sum_range_succ, ih]
-    linear_combination (-x ^ (2 * n + 1)) * h
+    obtain ⟨ha, hc, hd, hcas⟩ := ih
+    have he : (((n+1)%2 : ℕ) : ℤ) = 1-(n%2 : ℕ) := by omega
+    simp only [Finset.sum_range_succ, frec, he]
+    rw [ha, hc, hd]
+    refine ⟨?_, ?_, ?_, ?_⟩
+    · ring
+    · ring
+    · linear_combination -hcas
+    · linear_combination -hcas
+
 
 theorem part4 (n : ℕ) :
-    D (fun m => (Nat.fib m : ℤ)) n = (Nat.fib (n + 1) : ℤ) ^ 2 + ((n % 2 : ℕ) : ℤ) := by
-  set c : ℝ := (Real.sqrt 5)⁻¹ with hcdef
-  have hg : ∀ m, (((Nat.fib m : ℤ)) : ℝ) = c * Real.goldenRatio ^ m +
-      -c * Real.goldenConj ^ m := by
-    intro m
-    rw [Int.cast_natCast, Real.coe_fib_eq, div_eq_mul_inv]
-    ring
-  have hd := det_rank2 n Real.goldenRatio Real.goldenConj c (-c)
-    (fun m => (((Nat.fib m : ℤ)) : ℝ)) hg
-  beta_reduce at hd
-  have hc : c * (Real.goldenRatio - Real.goldenConj) = 1 := by
-    rw [Real.goldenRatio_sub_goldenConj]; exact inv_mul_cancel₀ (by positivity)
-  have hs2 : (Real.goldenRatio - Real.goldenConj) ^ 2 = 5 := by
-    rw [Real.goldenRatio_sub_goldenConj]; exact Real.sq_sqrt (by norm_num)
-  have hφψ := Real.goldenRatio_mul_goldenConj
-  have hXY : Real.goldenRatio ^ (2 * n + 1) * Real.goldenConj ^ (2 * n + 1) = -1 := by
-    rw [← mul_pow, hφψ]; exact Odd.neg_one_pow ⟨n, rfl⟩
-  have hX : Real.goldenRatio ^ (2 * n + 1) * Real.goldenRatio = (Real.goldenRatio ^ (n + 1)) ^ 2 := by
-    ring
-  have hY : Real.goldenConj * Real.goldenConj ^ (2 * n + 1) = (Real.goldenConj ^ (n + 1)) ^ 2 := by
-    ring
-  apply Int.cast_injective (α := ℝ)
-  rw [D_cast, hd, Int.cast_add, Int.cast_pow, hg (n + 1), geo _ Real.goldenRatio_sq n,
-    geo _ Real.goldenConj_sq n, hφψ]
-  obtain ⟨m, rfl | rfl⟩ := Nat.even_or_odd' n
-  · have hΦΨ : Real.goldenRatio ^ (2 * m + 1) * Real.goldenConj ^ (2 * m + 1) = -1 := by
-      rw [← mul_pow, hφψ]; exact Odd.neg_one_pow ⟨m, rfl⟩
-    rw [altsum, show 2 * m % 2 = 0 by omega]
-    push_cast
-    linear_combination alg4 _ _ c _ _ _ _ 0 0 (-1) hc hs2 hφψ hXY hX hY hΦΨ (by norm_num)
-  · have hΦΨ : Real.goldenRatio ^ (2 * m + 1 + 1) * Real.goldenConj ^ (2 * m + 1 + 1) = 1 := by
-      rw [← mul_pow, hφψ]; exact Even.neg_one_pow ⟨m + 1, by ring⟩
-    have hodd : (-1 : ℝ) ^ (2 * m + 1) = -1 := by rw [pow_succ, pow_mul]; norm_num
-    rw [Finset.sum_range_succ, altsum, hodd, show (2 * m + 1) % 2 = 1 by omega]
-    push_cast
-    linear_combination alg4 _ _ c _ _ _ _ (-1) 1 1 hc hs2 hφψ hXY hX hY hΦΨ (by norm_num)
-
+    D (fun m => (Nat.fib m : ℤ)) n = (Nat.fib (n+1) : ℤ)^2 + ((n%2 : ℕ) : ℤ) := by
+  have hd := det_pair (Matrix.of fun j k : Fin n =>
+      (Nat.fib (j.val+1+(k.val+1)) : ℤ) + if j=k then 1 else 0)
+    (fun j => F j) (fun j => F (j+1)) (fun j => F (j+1)) (fun j => F (j+2)) (by
+      intro j k
+      change F (j.val+1+(k.val+1)) + _ = _
+      have h := congrArg (fun t : ℕ => (t : ℤ)) (Nat.fib_add j.val (k.val+1))
+      simpa only [F, Nat.cast_add, Nat.cast_mul,
+        show j.val+1+(k.val+1)=j.val+(k.val+1)+1 by omega,
+        show k.val+2=k.val+1+1 by omega] using congrArg (fun x => x + if j=k then 1 else 0) h)
+  obtain ⟨ha, hc, hb, hcas⟩ := gram n
+  simp only [← Fin.sum_univ_eq_sum_range] at ha hb hc
+  simp_rw [frec, add_mul, mul_comm (F (_+1)) (F _), ← pow_two, Finset.sum_add_distrib] at hd
+  rw [ha, hb, hc] at hd
+  rw [D, hd]
+  change _ = F (n+1)^2+(n%2 : ℕ)
+  have he : ((n%2 : ℕ) : ℤ)^2 = (n%2 : ℕ) := by
+    rcases Nat.mod_two_eq_zero_or_one n with h | h <;> simp [h]
+  linear_combination -(F n^2+1)*hcas + he
 end A360278Proof
 
 open A360278Proof in

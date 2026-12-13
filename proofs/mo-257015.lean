@@ -1,61 +1,57 @@
 import OMAStatements.S_mo_257015
+import Mathlib
 
-namespace Mo257015Proof
+namespace OMA.P257015
 
-open OMA.S_mo_257015
-
-private lemma graph_of_decidable {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj] :
-    graph (fun i j => decide (G.Adj i j)) = G := by
-  ext i j
-  simp only [graph, SimpleGraph.fromRel_adj, decide_eq_true_eq]
-  constructor
-  · rintro ⟨_, h | h⟩
-    · exact h
-    · exact G.adj_symm h
-  · intro h
-    exact ⟨G.ne_of_adj h, Or.inl h⟩
-
-private lemma card_commonNeighbors_eq {n : ℕ} {G₁ G₂ : SimpleGraph (Fin n)} (h : G₁ = G₂)
-    [DecidableRel G₁.Adj] [DecidableRel G₂.Adj] (i j : Fin n) :
-    Fintype.card (G₁.commonNeighbors i j) = Fintype.card (G₂.commonNeighbors i j) := by
+theorem deg_eq {V : Type} [Fintype V] (G H : SimpleGraph V) (h : G = H) (v : V)
+    [i1 : Fintype (G.neighborSet v)] [i2 : Fintype (H.neighborSet v)] :
+    G.degree v = H.degree v := by
   subst h
-  exact congrArg (@Fintype.card _) (Subsingleton.elim _ _)
+  rw [Subsingleton.elim i1 i2]
 
-private lemma degree_eq_of_eq {n : ℕ} {G₁ G₂ : SimpleGraph (Fin n)} (h : G₁ = G₂)
-    [DecidableRel G₁.Adj] [DecidableRel G₂.Adj] (i : Fin n) :
-    G₁.degree i = G₂.degree i := by
+theorem cn_eq {V : Type} [Fintype V] (G H : SimpleGraph V) (h : G = H) (v w : V)
+    [i1 : Fintype (G.commonNeighbors v w)] [i2 : Fintype (H.commonNeighbors v w)] :
+    Fintype.card (G.commonNeighbors v w) = Fintype.card (H.commonNeighbors v w) := by
   subst h
-  simp only [SimpleGraph.degree, SimpleGraph.neighborFinset, Set.toFinset_card]
-  exact congrArg (@Fintype.card _) (Subsingleton.elim _ _)
+  rw [Subsingleton.elim i1 i2]
 
-end Mo257015Proof
+end OMA.P257015
 
-open OMA.S_mo_257015 Mo257015Proof in
 theorem OMA.solution : type_of% @OMA.S_mo_257015.main := by
-  simp only [search, decide_eq_true_eq]
+  unfold OMA.S_mo_257015.search
+  rw [decide_eq_true_iff]
   constructor
-  · rintro ⟨m, hdeg, hadj, hnotadj⟩
-    refine ⟨graph m, inferInstance, ?_⟩
-    exact {
-      card := Fintype.card_fin 3250
-      regular := hdeg
-      of_adj := fun i j hij => by
-        rw [card_commonNeighbors_eq rfl]
-        exact hadj i j hij
-      of_not_adj := fun i j hne hna => by
-        rw [card_commonNeighbors_eq rfl]
-        exact hnotadj i j hne hna
-    }
-  · rintro ⟨G, hdec, hcard, hreg, hadj, hnotadj⟩
-    let := hdec
-    have hG := graph_of_decidable G
-    refine ⟨fun i j => decide (G.Adj i j), ?_, ?_, ?_⟩
+  · rintro ⟨m, h1, h2, h3⟩
+    classical
+    refine ⟨OMA.S_mo_257015.graph m, inferInstance, ?_⟩
+    refine ⟨Fintype.card_fin _, ?_, ?_, ?_⟩
+    · intro v
+      rw [← h1 v]
+    · intro v w hvw
+      rw [← h2 v w hvw]
+    · intro v w hne hvw
+      rw [← h3 v w hne hvw]
+  · rintro ⟨G, inst, h⟩
+    let m : OMA.S_mo_257015.Mask 3250 := fun i j => decide (G.Adj i j)
+    have hg : OMA.S_mo_257015.graph m = G := by
+      ext i j
+      simp only [OMA.S_mo_257015.graph, SimpleGraph.fromRel_adj, m, decide_eq_true_eq]
+      constructor
+      · rintro ⟨_, h | h⟩
+        · exact h
+        · exact h.symm
+      · intro h
+        exact ⟨G.ne_of_adj h, Or.inl h⟩
+    refine ⟨m, ?_, ?_, ?_⟩
     · intro i
-      rw [degree_eq_of_eq hG]
-      exact hreg i
+      rw [OMA.P257015.deg_eq _ G hg i]
+      exact h.regular i
     · intro i j hij
-      rw [card_commonNeighbors_eq hG]
-      exact hadj i j (hG ▸ hij)
-    · intro i j hne hna
-      rw [card_commonNeighbors_eq hG]
-      exact hnotadj hne (hG ▸ hna)
+      rw [hg] at hij
+      rw [OMA.P257015.cn_eq _ G hg i j]
+      exact h.of_adj i j hij
+    · intro i j hne hij
+      rw [hg] at hij
+      rw [OMA.P257015.cn_eq _ G hg i j]
+      exact h.of_not_adj hne hij
+

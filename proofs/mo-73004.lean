@@ -1,26 +1,46 @@
 import OMAStatements.S_mo_73004
 import Mathlib
+open scoped BigOperators
+open OMA.S_mo_73004
 
 theorem OMA.solution : type_of% @OMA.S_mo_73004.main := by
-  refine ⟨fun n hn perms => ?_, fun n => ?_⟩
-  · refine ⟨fun _ => 0, fun s => ∑ i, if s i then (1 : ℝ) else 0, fun _ _ _ => rfl, fun p _ s => ?_,
-      fun _ => false, fun _ => true, rfl, ?_⟩
-    · exact Equiv.sum_comp p (fun i => if s i then (1 : ℝ) else 0)
-    · simp only [Bool.false_eq_true, if_false, if_true, Finset.sum_const_zero, Finset.sum_const,
-        Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one]
-      have : (0 : ℝ) < n := by exact_mod_cast (show 0 < n by omega)
-      exact this.ne
-  · refine ⟨fun s => ((Fintype.equivFin (Fin n → Bool) s : ℕ) : ℝ), fun p hp s => ?_, fun reps h => ?_⟩
-    · simp only [Set.mem_singleton_iff] at hp; subst hp; rfl
-    · have hall : ∀ s, s ∈ reps := by
+  classical
+  constructor
+  · intro n hn perms
+    let z : Fin n → Bool := fun _ => false
+    let o : Fin n → Bool := fun _ => true
+    let f : (Fin n → Bool) → ℝ := fun _ => 0
+    let g : (Fin n → Bool) → ℝ := fun s => ∑ i, if s i then 1 else 0
+    refine ⟨f, g, ?_, ?_, ?_⟩
+    · intro p hp s
+      rfl
+    · intro p hp s
+      dsimp [g]
+      apply Finset.sum_equiv p
+      · intro i; simp
+      · intro i; simp
+    · refine ⟨z, o, rfl, ?_⟩
+      simp [g, z, o]
+      positivity
+  · intro n
+    let e : (Fin n → Bool) ≃ Fin (Fintype.card (Fin n → Bool)) := Fintype.equivFin _
+    let f : (Fin n → Bool) → ℝ := fun s => (e s : ℝ)
+    refine ⟨f, ?_, ?_⟩
+    · intro p hp s
+      have hp' : p = 1 := by simpa using hp
+      subst p
+      simp
+    · intro reps hcov
+      have hall : ∀ s : Fin n → Bool, s ∈ reps := by
         intro s
-        obtain ⟨t, ht, hts⟩ := h s
-        have : t = s := by
-          have h1 : (Fintype.equivFin (Fin n → Bool) t : ℕ) = Fintype.equivFin (Fin n → Bool) s := by
-            have hts' : ((Fintype.equivFin (Fin n → Bool) t : ℕ) : ℝ) = ((Fintype.equivFin (Fin n → Bool) s : ℕ) : ℝ) := hts
-            exact_mod_cast hts'
-          exact (Fintype.equivFin _).injective (Fin.ext h1)
-        rwa [← this]
-      have : reps = Finset.univ := Finset.eq_univ_of_forall hall
-      rw [this, Finset.card_univ]
+        obtain ⟨t, ht, hst⟩ := hcov s
+        dsimp [f] at hst
+        have he : e t = e s := by ext; simp_all
+        have hts : t = s := e.injective he
+        simpa [hts] using ht
+      have heq : reps = Finset.univ := by
+        ext s
+        simp only [Finset.mem_univ, iff_true]
+        exact hall s
+      rw [heq, Finset.card_univ]
       simp

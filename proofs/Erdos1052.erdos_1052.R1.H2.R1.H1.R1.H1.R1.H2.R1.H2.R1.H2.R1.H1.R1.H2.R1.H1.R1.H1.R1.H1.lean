@@ -51,6 +51,7 @@ theorem Luc (p a : ℕ) (l : List ℕ) (e : p - 1 = l.prod) (hl : ∀ q ∈ l, q
   rw [(Nat.prime_dvd_prime_iff_eq hq (hl x hx)).1 hqx, Ne, k _ ((Nat.div_le_self _ _).trans (by omega))]
   exact h.2 x hx
 
+
 theorem pr472_231388057 : Nat.Prime 231388057 := Luc _ 5 [2, 2, 2, 3, 3, 3, 1071241] (by norm_num) (by norm_num) (by decide +kernel)
 
 theorem pr472_25342605037666235678081 : Nat.Prime 25342605037666235678081 := Luc _ 3 [2, 2, 2, 2, 2, 2, 2, 5, 59, 41771, 69439, 231388057] (by norm_num) (by simp [pr472_231388057] <;> norm_num) (by decide +kernel)
@@ -99,6 +100,7 @@ theorem no_upn_472 {n : ℕ} (h : Erdos1052.IsUnitaryPerfect n)
   exact t1 hc
 
 end S17E1052L472
+
 
 set_option maxHeartbeats 2000000 in
 set_option maxRecDepth 4096 in

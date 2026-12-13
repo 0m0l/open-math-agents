@@ -560,6 +560,7 @@ theorem standard_of_half_lattice_root (m : ℕ) (hm : 0 < m) (z : ℂ)
 end
 end FaulhaberAsymptotics
 
+
 /-!
 The half-integer nonvanishing and the use of simple endpoint roots for even
 indices follow dogaozden's low-index argument in PR #85309. Here they are
@@ -2797,6 +2798,8 @@ theorem finite_no_common_root (m : ℕ) (hm : ¬ (Q8 : ℚ[X]) ∣ f m)
 
 end FaulhaberEight
 
+
+
 open Polynomial OMA.S_mse_5049175
 open FaulhaberExplicitRadius FaulhaberExplicitCriterion
 
@@ -2923,6 +2926,7 @@ theorem faulhaber_root_row {k : ℕ} (y : ℂ) (hy : y≠0) (hk : 2≤k)
     have nzK : (((1 / (((k-1:ℕ):ℚ)+1) : ℚ):ℂ)) ≠ 0 := by exact_mod_cast nz
     simpa only [mul_eq_zero, nzK, false_or, add_comm] using e
   rw [← row_bernoulli y hy hk, Z, mul_zero]
+
 
 private theorem tail_factorial (n : ℕ) :
     (∑ j ∈ range n, (1:ℚ) / (j+2).factorial) ≤ 1 - 1 / (n+1).factorial := by
@@ -3579,6 +3583,7 @@ theorem q9_irreducible : Irreducible (Q9 : ℚ[X]) := by
   have h := (IsPrimitive.Int.irreducible_iff_irreducible_map_cast q9_int_primitive).mp q9_int_irreducible
   simpa [Q9] using h
 
+
 theorem q9_half_nonzero (a : ℤ) :
     ((Q9 : ℤ[X]).map (algebraMap ℤ ℂ)).eval ((a : ℂ) / 2) ≠ 0 := by
   intro h
@@ -4085,6 +4090,7 @@ theorem q10_irreducible : Irreducible (Q10 : ℚ[X]) := by
   have h := (IsPrimitive.Int.irreducible_iff_irreducible_map_cast q10_int_primitive).mp q10_int_irreducible
   simpa [Q10] using h
 
+
 theorem q10_half_nonzero (a : ℤ) :
     ((Q10 : ℤ[X]).map (algebraMap ℤ ℂ)).eval ((a : ℂ) / 2) ≠ 0 := by
   intro h
@@ -4424,6 +4430,7 @@ def times : List K → List K → List K
   | [], _ => []
   | a :: as, bs => plus (scale a bs) (0 :: times as bs)
 
+/-- Equality of coefficient lists up to trailing zeros. -/
 def agrees [DecidableEq K] : List K → List K → Bool
   | [], ys => ys.all (· == 0)
   | xs, [] => xs.all (· == 0)
@@ -4474,6 +4481,7 @@ theorem toPoly_of_agrees [DecidableEq K] (xs ys : List K) (h : agrees xs ys = tr
       have hand : a = b ∧ agrees as bs = true := by simpa [agrees] using h
       simp only [toPoly, hand.1, ih bs hand.2]
 
+/-- Soundness of an explicit finite-field Bézout identity on coefficient lists. -/
 theorem coprime_of_bezout [DecidableEq K] (xs ys left right : List K)
     (h : agrees (plus (times left xs) (times right ys)) [1] = true) :
     IsCoprime (toPoly xs) (toPoly ys) := by
@@ -4507,6 +4515,8 @@ theorem factor_eleven : f 11 =
     Finset.sum_range_succ, h3, h4, h5, h6, h7, h8, h9, h10, h11,h12,Nat.choose,Q]
   ring
 
+
+
 end FaulhaberEleven
 
 open Polynomial OMA.S_mse_5049175
@@ -4534,6 +4544,8 @@ theorem factor_twelve : f 12 =
     Polynomial.eval_monomial, Polynomial.bernoulli_eval_zero, Polynomial.bernoulli,
     Finset.sum_range_succ, h3, h4, h5, h6, h7, h8, h9, h10, h11,h12,h13,Nat.choose,Q]
   ring
+
+
 
 end FaulhaberTwelve
 
@@ -4730,6 +4742,7 @@ theorem five_twelve {m : ℕ} (hm : 0 < m) (h4 : ¬4 ∣ m) (b : ℕ)
   change residues 5 ((m-1)%4+1) 7 ≠ 0
   generalize (m-1)%4 = r at *
   interval_cases r <;> decide +kernel
+
 
 private theorem eval_small (p m a : ℕ) : residues p m a =
     ((a/p : ℕ) : ZMod p) * residues p m p + residues p m (a%p) := by
@@ -5546,6 +5559,7 @@ end TwelveSmall
 
 end FaulhaberPadicSieve
 
+
 namespace FaulhaberTwelve
 open Polynomial OMA.S_mse_5049175 FaulhaberPadicSieve
 theorem no_later_common (err : FaulhaberExplicitCriterion.BernoulliRootError) {m : ℕ} (hm : 12 < m)
@@ -5559,10 +5573,12 @@ theorem no_later_common (err : FaulhaberExplicitCriterion.BernoulliRootError) {m
     simpa [factor_twelve, Polynomial.IsRoot.def, h0, hza, hzb] using hz
 end FaulhaberTwelve
 
+
 open Polynomial OMA.S_mse_5049175
 namespace FaulhaberExact
 
 end FaulhaberExact
+
 
 theorem OMA.solution : OMA.R_mse_5049175_R1_H2_R1_H2_R1.H2 := by
   classical

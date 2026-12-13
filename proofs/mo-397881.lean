@@ -1,17 +1,11 @@
 import OMAStatements.S_mo_397881
-import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_mo_397881.main := by
-  intro V _ _ S hscale
+  intro V _ _ S hS
   constructor
-  · intro hS x hx y hy
-    have hm : (1/2 : ℝ) • x + (1/2 : ℝ) • y ∈ S :=
-      hS hx hy (by norm_num) (by norm_num) (by norm_num)
-    have h2 := hscale 2 (by norm_num) _ hm
-    have heq : (2 : ℝ) • ((1/2 : ℝ) • x + (1/2 : ℝ) • y) = x + y := by
-      rw [smul_add, smul_smul, smul_smul]
-      norm_num
-    rw [heq] at h2
-    exact h2
-  · intro hadd x hx y hy a b ha hb _
-    exact hadd _ (hscale a ha x hx) _ (hscale b hb y hy)
+  · intro hc x hx y hy
+    have h1 := hc hx hy (by norm_num : (0:ℝ) ≤ 1/2) (by norm_num : (0:ℝ) ≤ 1/2) (by norm_num)
+    have h2 := hS 2 (by norm_num) _ h1
+    rwa [smul_add, smul_smul, smul_smul, show (2:ℝ) * (1/2) = 1 by norm_num, one_smul, one_smul] at h2
+  · intro h x hx y hy a b ha hb _
+    exact h _ (hS a ha x hx) _ (hS b hb y hy)

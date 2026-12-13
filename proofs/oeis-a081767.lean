@@ -505,6 +505,8 @@ theorem linear_perturbation (P : ℕ) (A δ : ℝ) (g : ℕ → ℝ)
     rw [ha]
     nlinarith [mul_le_mul_of_nonneg_left hdist hpos.le]
 
+/-- Points with some resonant multiple at most L are the only possible
+exceptions to the denominator conclusion. -/
 noncomputable def resonant (points : Finset ℕ) (f : ℕ → ℝ) (L : ℕ) (δ : ℝ) : Finset ℕ :=
   (Finset.Icc 1 L).biUnion fun k =>
     points.filter fun i => |(k:ℝ)*f i - round ((k:ℝ)*f i)| ≤ δ
@@ -594,6 +596,9 @@ theorem coefficient_bounds {r : ℕ} (S : Finset ℕ) (k : ℕ → ℝ) {q : ℝ
   rw [sub_zero, sub_zero, habs] at hu
   constructor <;> nlinarith [err.trans he]
 
+/-- A four-term bound for the union over low multiples. The denominator
+exclusion will be applied with L very small compared with P, 1/ |B|, and
+1/δ, and P|B| large. -/
 theorem relative_resonant_count (P L : ℕ) (B δ : ℝ) (g : ℕ → ℝ)
     (hP : 0 < P) (hB : B ≠ 0) (hd : 0 ≤ δ) (hd' : δ ≤ 1)
     (gdiff : ∀ i ∈ Finset.Icc P (2*P), ∀ j ∈ Finset.Icc P (2*P),
@@ -838,6 +843,8 @@ theorem cofactor_scale (hX : Tendsto X l atTop)
     HasScale l X (fun i => X i / (p i*q i)) (1-u-v) := by
   convert (A081767Scale.self hX).div (hp.mul hq) using 1 <;> ring
 
+/-- Eventual bounds holding for every admissible selection hold uniformly
+over the finite or infinite fibers; used for partners in a dyadic block. -/
 theorem uniform_of_selections {κ : Type*} (A : ι → Set κ) (P : ι → κ → Prop) (base : ι → κ)
     (hbase : ∀ᶠ i in l, base i ∈ A i)
     (h : ∀ z : ι → κ, (∀ᶠ i in l, z i ∈ A i) → ∀ᶠ i in l, P i (z i)) :
@@ -1474,6 +1481,7 @@ theorem prime_harmonic_logscale {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
   calc (k:ℝ)*((h/a)^2 + C/(a*T)) = D^2/k + k*C/(a*T) := by
             dsimp [D,h]; field_simp
        _ < ε := by linarith
+
 
 /-- Mertens' reciprocal-prime sum on a compact interval of positive log scales. -/
 theorem prime_harmonic_interval {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
@@ -2917,6 +2925,9 @@ theorem exists_large_block {a b c d ε : ℝ} (X : ℕ) (hX : 2 ≤ X)
   rw [show logCost X*(ε/logCost X) = ε by field_simp] at H
   exact hfail.not_ge H
 
+/-- Sequential version for compact logarithmic chambers. The normalized
+partner frequency need only decay along one subsequence of each selection
+of occupied blocks; no uniform exponent is assumed. -/
 theorem of_partner_subsequences {a b c d : ℝ} (hb : b ≤ 1) (hd : d ≤ 1)
     (F : ℕ → ℕ → ℕ → ℂ)
     (hsub : ∀ X q j : ℕ → ℕ, Tendsto X atTop atTop →
@@ -2944,6 +2955,8 @@ theorem of_partner_subsequences {a b c d : ℝ} (hb : b ≤ 1) (hd : d ≤ 1)
   obtain ⟨k,hk⟩ := (hs.eventually (gt_mem_nhds (by linarith : (0:ℝ)<ε/2))).exists
   exact (hf (φ k)).not_ge (le_of_lt hk)
 
+/-- Removing complete rows outside the cutoff costs at most the actual
+short-cofactor count, after summation over both prime bands. -/
 theorem rectangle_truncation (a b c d : ℝ) (X : ℕ) {W : ℝ} (hW : 0 ≤ W)
     (α : ℕ → ℕ → ℝ) :
     ‖(∑ p ∈ band a b X, ∑ q ∈ band c d X, fullSum X (p*q) p (α p q)) -
@@ -4815,6 +4828,7 @@ def pairLower : ℕ := sumFrom row 0 grid
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 8000000 in
 
+
 private theorem chunk0 : sumFrom row 0 16 = 0 := by rfl
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 8000000 in
@@ -5758,6 +5772,8 @@ theorem pair_expansion (mark : ℕ → ℕ → ℕ) (X : ℕ) :
         simp [pairCount,sum_boole]
   exact_mod_cast he
 
+/-- The remaining hypothesis is solely the indicated lower bound on the
+arithmetic counts of marked pairs. -/
 theorem disproof_of_certified_pair_count (mark : ℕ → ℕ → ℕ)
     (hpair : ∀ r : ℝ, r < (126820385846:ℝ)/1000000000000 → ∃ᶠ X : ℕ in atTop,
       r < (∑ p ∈ primeSet X, ∑ q ∈ primeSet X, (pairCount mark X p q : ℝ)) / X) :
@@ -6473,6 +6489,8 @@ theorem support_nonempty {D E : ℕ} {v : (Fin D ⊕ Fin E) → ℤ} (hv : v ≠
     refine ⟨j.val, mem_filter.mpr ⟨j.property, ?_⟩⟩
     simpa [rightCoeff, rightMode, j.property] using hj
 
+/-- The numerical assumptions for the leading-exponent analysis hold
+uniformly on the closed rectangle and on every actual support. -/
 theorem regular_modes {B : Rectangle} (h : B.regular) {u v : ℝ}
     (hu : u ∈ Set.Icc B.a B.b) (hv : v ∈ Set.Icc B.c B.d) :
     0 < u ∧ 0 < v ∧ v < u ∧ u+v < 1 ∧

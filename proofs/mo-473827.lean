@@ -14,23 +14,22 @@ theorem OMA.solution : type_of% @OMA.S_mo_473827.main := by
   cases h with
   | inv i =>
     have hh : Q (s R n i) * Q (s R n i) = 1 := by
-      rw [← map_mul]; exact (RingQuot.mkAlgHom_rel R (Rel.inv (R:=R) (n:=n) (d:=d) i)).trans (map_one Q)
+      rw [← map_mul]; exact (RingQuot.mkAlgHom_rel R (Rel.inv i)).trans (map_one Q)
     rw [map_mul,map_one,fs,Algebra.TensorProduct.tmul_mul_tmul,hh]
     rfl
   | braid i j h =>
     have hh : Q (s R n i) * Q (s R n j) * Q (s R n i) = Q (s R n j) * Q (s R n i) * Q (s R n j) := by
-      simp only [← map_mul]; exact RingQuot.mkAlgHom_rel R (Rel.braid (R:=R) (n:=n) (d:=d) i j h)
+      simp only [← map_mul]; exact RingQuot.mkAlgHom_rel R (Rel.braid i j h)
     simp only [map_mul,fs,Algebra.TensorProduct.tmul_mul_tmul,hh]
   | far a b i j h =>
     cases a <;> cases b
-    · change f (e R n i * e R n j) = f (e R n j * e R n i); simp [map_mul,fe]
-    · change f (e R n i * s R n j) = f (s R n j * e R n i); simp [map_mul,fe]
-    · change f (s R n i * e R n j) = f (e R n j * s R n i); simp [map_mul,fe]
+    · change f (e R n i * e R n j) = f (e R n j * e R n i); simp [fe]
+    · change f (e R n i * s R n j) = f (s R n j * e R n i); simp [fe]
+    · change f (s R n i * e R n j) = f (e R n j * s R n i); simp [fe]
     · have hh : Q (s R n i) * Q (s R n j) = Q (s R n j) * Q (s R n i) := by
-        simp only [← map_mul]; exact RingQuot.mkAlgHom_rel R (Rel.far (R:=R) (n:=n) (d:=d) true true i j h)
+        simp only [← map_mul]; exact RingQuot.mkAlgHom_rel R (Rel.far true true i j h)
       change f (s R n i * s R n j) = f (s R n j * s R n i)
       simp only [map_mul,fs,Algebra.TensorProduct.tmul_mul_tmul,hh]
-  | _ => simp [map_mul,fe]
+  | _ => simp [fe]
  refine ⟨RingQuot.liftAlgHom R ⟨f,H⟩, ?_, ?_⟩ <;> intro i <;> rw [q,RingQuot.liftAlgHom_mkAlgHom_apply]
- · exact fs i
- · exact fe i
+ exacts [fs i, fe i]

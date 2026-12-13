@@ -9,13 +9,8 @@ open HNNExtension
 The ascending HNN extension of a proper self-embedding, via Mathlib's `HNNExtension`
 (with `A = ⊤`, `B = range φ`) and Britton's lemma.
 -/
-namespace F2G100
 
-theorem hnn : ∀ (B : Type) [Group B] [Countable B] (φ : B →* B),
-    Function.Injective φ → ¬Function.Surjective φ →
-    ∃ G : Type, ∃ _ : Group G, ∃ _ : Countable G, ∃ i : B →* G,
-    Function.Injective i ∧ ∃ t : G, (∀ x : B, t*i x*t⁻¹ = i (φ x)) ∧
-      ∃ x : B, t⁻¹*i x*t ∉ i.range := by
+theorem OMA.solution : OMA.R_Green100_green_100_variants_operator_norm_R1_H1_R1.H2 := by
   intro B _ _ φ hinj hns
   let e : (⊤ : Subgroup B) ≃* φ.range := Subgroup.topEquiv.trans (MonoidHom.ofInjective hinj)
   have he : ∀ x : B, ((e ⟨x, Subgroup.mem_top x⟩ : φ.range) : B) = φ x := fun x => rfl
@@ -46,8 +41,3 @@ theorem hnn : ∀ (B : Type) [Group B] [Countable B] (φ : B →* B),
       simp [NormalWord.ReducedWord.prod, w, mul_assoc]
     have hnil := ReducedWord.toList_eq_nil_of_mem_of_range e w (by rw [hw]; exact hmem)
     simp [w] at hnil
-
-end F2G100
-
-theorem OMA.solution : OMA.R_Green100_green_100_variants_operator_norm_R1_H1_R1.H2 :=
-  F2G100.hnn

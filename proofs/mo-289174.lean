@@ -1,23 +1,9 @@
 import OMAStatements.S_mo_289174
 import Mathlib
 
-open MeasureTheory Set
-open scoped BigOperators
-
-namespace Mo289174Proof
-
-theorem main :
-    (∀ (μ : Measure (Icc (0 : ℝ) 1)) [IsProbabilityMeasure μ]
-      (S : Set (Icc (0 : ℝ) 1)), MeasurableSet S →
-        (∫ x in S, (x : ℝ) ∂μ) ^ 2 / (μ S).toReal ≤ ∫ x, (x : ℝ) ^ 2 ∂μ) ∧
-    (∀ c : ℝ, 0 < c →
-      ∃ (n : ℕ) (w x : ℕ → ℝ),
-        (∀ i, 0 ≤ w i) ∧ (∀ i, x i ∈ Icc (0 : ℝ) 1) ∧
-        (∑ i ∈ Finset.range n, w i) = 1 ∧
-        0 < (∑ i ∈ Finset.range n, w i * x i ^ 2) ∧
-        ∀ S : Finset ℕ, S ⊆ Finset.range n →
-          (∑ i ∈ S, w i * x i) ^ 2 / (∑ i ∈ S, w i) <
-            c * (∑ i ∈ Finset.range n, w i * x i ^ 2)) := by
+open MeasureTheory Set in
+open scoped BigOperators in
+theorem OMA.solution : type_of% @OMA.S_mo_289174.main := by
   constructor
   · intro μ _ S _
     let I := Icc (0 : ℝ) 1
@@ -126,7 +112,3 @@ theorem main :
       exact hLE.trans_lt hRatio
     · rw [Finset.not_nonempty_iff_eq_empty.mp hS]
       simpa using (show 0 < (4 : ℝ) / Z by positivity).trans hRatio
-
-end Mo289174Proof
-
-theorem OMA.solution : type_of% @OMA.S_mo_289174.main := Mo289174Proof.main

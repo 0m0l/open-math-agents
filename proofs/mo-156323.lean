@@ -1,46 +1,44 @@
 import OMAStatements.S_mo_156323
-import Mathlib
 
-theorem Y156323_detE (r : ℕ) (A : Matrix (Fin r) (Fin r) ℂ) (hA : A ^ r = 0) (x : ℂ) :
-    (Matrix.scalar (Fin r) x - (1 - A)).det = (x - 1) ^ r := by
-  have hch : A.charpoly = Polynomial.X ^ r := by
-    have h := (Matrix.isNilpotent_charpoly_sub_pow_of_isNilpotent (M := A) ⟨r, hA⟩).eq_zero
-    rw [sub_eq_zero, Fintype.card_fin] at h
-    exact h
-  have h1 : Matrix.scalar (Fin r) x - (1 - A) = -(Matrix.scalar (Fin r) (1 - x) - A) := by
-    rw [map_sub, map_one]; abel
-  have h2 := Matrix.eval_charpoly A (1 - x)
-  rw [hch, Polynomial.eval_pow, Polynomial.eval_X] at h2
-  rw [h1, Matrix.det_neg, ← h2, Fintype.card_fin, ← mul_pow]
-  ring
-
-theorem Y156323_blocks (n r : ℕ) (D : Matrix (Fin n) (Fin n) ℂ)
-    (B : Matrix (Fin n) (Fin r) ℂ) (C : Matrix (Fin r) (Fin n) ℂ)
-    (A : Matrix (Fin r) (Fin r) ℂ) (x : ℂ) :
-    Matrix.scalar (Fin n ⊕ Fin r) x - Matrix.fromBlocks D B (-C) (1 - A) =
-      Matrix.fromBlocks (Matrix.scalar (Fin n) x - D) (-B) C (Matrix.scalar (Fin r) x - (1 - A)) := by
-  ext (i | i) (j | j) <;>
-    simp [Matrix.fromBlocks, Matrix.scalar_apply, Matrix.diagonal_apply, Matrix.sub_apply]
+open Matrix OMA.S_mo_156323
 
 theorem OMA.solution : type_of% @OMA.S_mo_156323.main := by
   intro n r D B C A hA x hx
-  rw [Matrix.eval_charpoly, Matrix.eval_charpoly]
-  set z : ℂ := (1 - x)⁻¹ with hzdef
-  have hz : (1 - x) * z = 1 := mul_inv_cancel₀ (sub_ne_zero.2 (Ne.symm hx))
-  set N : Matrix (Fin r) (Fin r) ℂ := z • ∑ j ∈ Finset.range r, (z • A) ^ j with hN
-  set E : Matrix (Fin r) (Fin r) ℂ := Matrix.scalar (Fin r) x - (1 - A) with hEdef
-  have hE : E = -((1 - x) • (1 - z • A)) := by
-    rw [hEdef, smul_sub, smul_smul, hz, one_smul, Matrix.scalar_apply,
-      ← Matrix.smul_one_eq_diagonal, sub_smul, one_smul]
-    abel
-  have hEN : E * N = -1 := by
-    rw [hE, hN, Matrix.neg_mul, Matrix.smul_mul, Matrix.mul_smul, smul_smul, hz, one_smul,
-      mul_neg_geom_sum, smul_pow, hA, smul_zero, sub_zero]
-  letI : Invertible E := invertibleOfRightInverse E (-N) (by rw [Matrix.mul_neg, hEN, neg_neg])
-  rw [OMA.S_mo_156323.splitMatrix, Y156323_blocks, Matrix.det_fromBlocks₂₂]
-  have hinv : (⅟E : Matrix (Fin r) (Fin r) ℂ) = -N := rfl
-  rw [hinv, Y156323_detE r A hA x]
-  simp only [Matrix.neg_mul, Matrix.mul_neg, neg_neg]
-  congr 2
-  simp only [OMA.S_mo_156323.pathMatrix, hN, hzdef]
-  rw [sub_sub]
+  let z : ℂ := (1 - x)⁻¹
+  let S : Matrix (Fin r) (Fin r) ℂ := ∑ j ∈ Finset.range r, (z • A) ^ j
+  let K : Matrix (Fin r) (Fin r) ℂ := Matrix.scalar _ (x - 1) + A
+  have hz : (x - 1) * z = -1 := by
+    dsimp [z]
+    have hn : (1 : ℂ) - x ≠ 0 := sub_ne_zero.mpr (Ne.symm hx)
+    rw [show x - 1 = -(1 - x) by ring, neg_mul, mul_inv_cancel₀ hn]
+  have hK : K = (x - 1) • (1 - z • A) := by
+    rw [smul_sub, smul_smul, hz, neg_one_smul, sub_neg_eq_add]
+    rw [Matrix.smul_one_eq_diagonal]
+    rfl
+  have hp : (z • A)^r = 0 := by rw [smul_pow, hA, smul_zero]
+  have hKS : K * -(z • S) = 1 := by
+    rw [hK, mul_neg, smul_mul_assoc, mul_smul_comm, smul_smul, hz, neg_one_smul, neg_neg]
+    dsimp [S]
+    rw [mul_neg_geom_sum, hp, sub_zero]
+  have hinv : K⁻¹ = -(z • S) := Matrix.inv_eq_right_inv hKS
+  have hnil : IsNilpotent (-A) := ⟨r, by rw [neg_pow, hA, mul_zero]⟩
+  have hchar : (-A).charpoly = Polynomial.X ^ r := by
+    have hh := Matrix.isNilpotent_charpoly_sub_pow_of_isNilpotent hnil
+    rw [Fintype.card_fin] at hh
+    exact sub_eq_zero.mp hh.eq_zero
+  have hdet : K.det = (x - 1)^r := by
+    have he := Matrix.eval_charpoly (-A) (x - 1)
+    rw [hchar, Polynomial.eval_pow, Polynomial.eval_X, sub_neg_eq_add] at he
+    exact he.symm
+  let : Invertible K := Matrix.invertibleOfIsUnitDet K (by rw [hdet]; exact isUnit_iff_ne_zero.mpr (pow_ne_zero r (sub_ne_zero.mpr hx)))
+  have hb : Matrix.scalar _ x - splitMatrix D B C A =
+      Matrix.fromBlocks (Matrix.scalar _ x - D) (-B) C K := by
+    ext i j
+    cases i <;> cases j <;> simp [splitMatrix, K, Matrix.scalar_apply, Matrix.diagonal_apply]
+    split <;> simp_all [Matrix.one_apply]
+    ring
+  rw [Matrix.eval_charpoly, hb, Matrix.det_fromBlocks₂₂, hdet, Matrix.invOf_eq_nonsing_inv, hinv,
+    Matrix.eval_charpoly]
+  unfold pathMatrix
+  change _ = _ * (Matrix.scalar _ x - (D + B * (z • S) * C)).det
+  rw [Matrix.neg_mul, Matrix.mul_neg, neg_neg, sub_add_eq_sub_sub]

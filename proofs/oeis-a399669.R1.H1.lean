@@ -9,290 +9,290 @@ private def Claim (n : ℕ) : Prop :=
 private theorem block106 (n : ℕ) (hl : 106 ≤ n) (hu : n ≤ 125) :
     Claim n := by
   interval_cases n
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨7, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨23, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨11, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨13, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨7, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨7, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨7, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨37, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨11, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨13, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨7, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨23, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨11, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨13, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨7, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨7, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨7, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨37, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨11, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨13, by norm_num, by omega, by norm_num, by norm_num⟩
 
 private theorem block126 (n : ℕ) (hl : 126 ≤ n) (hu : n ≤ 145) :
     Claim n := by
   interval_cases n
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨7, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨7, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨7, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨7, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨67, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨7, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨13, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨11, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨7, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨7, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨7, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨7, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨67, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨7, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨13, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨11, by norm_num, by omega, by norm_num, by norm_num⟩
 
 private theorem block146 (n : ℕ) (hl : 146 ≤ n) (hu : n ≤ 165) :
     Claim n := by
   interval_cases n
-  · exact ⟨13, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨7, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨79, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨11, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨13, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨31, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨7, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨7, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨19, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨11, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨13, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨109, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
+  · exact ⟨13, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨7, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨79, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨11, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨13, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨31, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨7, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨7, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨19, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨11, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨13, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨109, by norm_num, by omega, by norm_num, by norm_num⟩
 
 private theorem block166 (n : ℕ) (hl : 166 ≤ n) (hu : n ≤ 185) :
     Claim n := by
   interval_cases n
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨7, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨7, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨29, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨11, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨7, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨7, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨7, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨31, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨7, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨7, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨29, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨11, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨7, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨7, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨7, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨31, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
 
 private theorem block186 (n : ℕ) (hl : 186 ≤ n) (hu : n ≤ 205) :
     Claim n := by
   interval_cases n
-  · exact ⟨7, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨7, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨7, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨7, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨19, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨7, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨13, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
+  · exact ⟨7, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨7, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨7, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨7, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨19, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨7, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨13, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
 
 private theorem block206 (n : ℕ) (hl : 206 ≤ n) (hu : n ≤ 225) :
     Claim n := by
   interval_cases n
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨7, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨17, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨11, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨7, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨19, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨11, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨13, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨7, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨31, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨7, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨7, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨17, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨11, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨7, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨19, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨11, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨13, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨7, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨31, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨7, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
 
 private theorem block226 (n : ℕ) (hl : 226 ≤ n) (hu : n ≤ 245) :
     Claim n := by
   interval_cases n
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨7, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨19, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨7, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨7, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨19, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨11, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨13, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨7, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨31, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨7, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨19, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨7, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨7, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨19, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨11, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨13, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨7, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨31, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
 
 private theorem block246 (n : ℕ) (hl : 246 ≤ n) (hu : n ≤ 265) :
     Claim n := by
   interval_cases n
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨7, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨13, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨7, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨7, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨19, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨11, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨13, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨7, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨31, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨11, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨7, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨13, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨7, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨7, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨19, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨11, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨13, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨7, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨31, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨11, by norm_num, by omega, by norm_num, by norm_num⟩
 
 private theorem block266 (n : ℕ) (hl : 266 ≤ n) (hu : n ≤ 285) :
     Claim n := by
   interval_cases n
-  · exact ⟨13, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨37, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨17, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨19, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨43, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨7, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨7, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨47, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨11, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨7, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨7, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
+  · exact ⟨13, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨37, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨17, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨19, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨43, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨7, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨7, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨47, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨11, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨7, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨7, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
 
 private theorem block286 (n : ℕ) (hl : 286 ≤ n) (hu : n ≤ 305) :
     Claim n := by
   interval_cases n
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨7, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨31, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨7, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨17, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨11, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨7, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨7, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨7, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨31, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨7, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨31, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨7, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨17, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨11, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨7, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨7, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨7, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨31, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
 
 private theorem block306 (n : ℕ) (hl : 306 ≤ n) (hu : n ≤ 325) :
     Claim n := by
   interval_cases n
-  · exact ⟨7, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨7, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨13, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨11, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨13, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨19, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨7, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨23, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨11, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨7, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
+  · exact ⟨7, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨7, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨13, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨11, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨13, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨19, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨7, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨23, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨11, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨7, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
 
 private theorem block326 (n : ℕ) (hl : 326 ≤ n) (hu : n ≤ 345) :
     Claim n := by
   interval_cases n
-  · exact ⟨7, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨7, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨7, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨37, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨11, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨13, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨43, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨7, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨3, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨5, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨7, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
-  · exact ⟨19, by decide +kernel, by decide, by decide +kernel, by decide +kernel⟩
+  · exact ⟨7, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨7, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨7, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨37, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨11, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨13, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨43, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨7, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨5, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨7, by norm_num, by omega, by norm_num, by norm_num⟩
+  · exact ⟨19, by norm_num, by omega, by norm_num, by norm_num⟩
 
 theorem solve : OMA.R_oeis_a399669_R1.H1 := by
   intro n hn hlo

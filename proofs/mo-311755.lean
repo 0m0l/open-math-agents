@@ -1,54 +1,20 @@
 import OMAStatements.S_mo_311755
-
-open OMA.S_mo_311755
-
+open OMA.S_mo_311755 Real
+-- g = exp(u - u0 + v) + (b + u0 - 1) exp v + b * tangent line of exp at v0, with b = |u0 - 1|;
+-- convexity via Jensen for exp after substituting k = 1 - h and ring_nf, the bound via the tangent inequality T.
 theorem OMA.solution : type_of% @OMA.S_mo_311755.main := by
   intro m n α β _ _ z₀
-  let E := (Fin m → ℝ) × (Fin n → ℝ)
-  let u (z : E) := dotProduct α z.1
-  let v (z : E) := -dotProduct β z.2
-  let c := u z₀ - 1
-  let a := max c 0
-  let b := a - c
-  have ha : 0 ≤ a := le_max_right _ _
-  have hb : 0 ≤ b := sub_nonneg.mpr (le_max_left _ _)
-  let w (z : E) := u z - u z₀ + v z
-  let g (z : E) := Real.exp (w z) + a * Real.exp (v z) -
-      b * Real.exp (v z₀) * (1 + v z - v z₀)
-  refine ⟨g, ⟨convex_univ, ?_⟩, ?_, ?_⟩
-  · intro x _ y _ h k hh hk hhk
-    let z := h • x + k • y
-    have hu : u z = h*u x + k*u y := by
-      simp [z, u, dotProduct_add, dotProduct_smul]
-    have hv : v z = h*v x + k*v y := by
-      simp [z, v, dotProduct_add, dotProduct_smul]
-      <;> ring
-    have hw : w z = h*w x + k*w y := by
-      dsimp only [w]
-      rw [hu, hv]
-      linear_combination u z₀ * hhk
-    have jensen (p q : ℝ) : Real.exp (h*p+k*q) ≤ h*Real.exp p+k*Real.exp q :=
-      convexOn_exp.2 (Set.mem_univ p) (Set.mem_univ q) hh hk hhk
-    change g z ≤ h*g x + k*g y
-    dsimp only [g]
-    rw [hw, hv]
-    have hl : 1 + (h*v x+k*v y) - v z₀ =
-        h*(1 + v x-v z₀)+k*(1+v y-v z₀) := by
-      linear_combination (v z₀ - 1) * hhk
-    rw [hl]
-    linarith only [jensen (w x) (w y), mul_le_mul_of_nonneg_left (jensen (v x) (v y)) ha]
-  · intro z
-    have h₁ := mul_le_mul_of_nonneg_right (Real.add_one_le_exp (u z - u z₀))
-      (Real.exp_pos (v z)).le
-    have h₂ := mul_le_mul_of_nonneg_right (Real.add_one_le_exp (v z - v z₀))
-      (Real.exp_pos (v z₀)).le
-    rw [← Real.exp_add, sub_add_cancel] at h₂
-    change u z * Real.exp (v z) ≤ g z
-    dsimp only [g, w]
-    rw [Real.exp_add]
-    have hc : a - b = u z₀ - 1 := by dsimp [b, c]; ring
-    linear_combination h₁ + b * h₂ - Real.exp (v z) * hc
-  · change g z₀ = u z₀ * Real.exp (v z₀)
-    simp only [g, w, sub_self, zero_add]
-    dsimp only [b, c]
-    ring
+  obtain ⟨b, hb, ha⟩ : ∃ b : ℝ, 0 ≤ b ∧ 0 ≤ b + α ⬝ᵥ z₀.1 - 1 :=
+    ⟨|α ⬝ᵥ z₀.1 - 1|, abs_nonneg _, by linarith [neg_abs_le (α ⬝ᵥ z₀.1 - 1)]⟩
+  have T (c s : ℝ) : exp c * (s - c + 1) ≤ exp s := by
+    simpa [← exp_add] using mul_le_mul_of_nonneg_left (add_one_le_exp (s - c)) (exp_pos c).le
+  refine ⟨fun z => exp (α ⬝ᵥ z.1 - α ⬝ᵥ z₀.1 - β ⬝ᵥ z.2) + (b + α ⬝ᵥ z₀.1 - 1) * exp (-(β ⬝ᵥ z.2)) + b * exp (-(β ⬝ᵥ z₀.2)) * (β ⬝ᵥ z.2 - β ⬝ᵥ z₀.2 - 1), ⟨convex_univ, fun x _ y _ h k hh hk hhk => ?_⟩, fun z => ?_, by simp [target]; ring⟩
+  · have J (p q) := convexOn_exp.2 (Set.mem_univ p) (Set.mem_univ q) hh hk hhk
+    obtain rfl := eq_sub_of_add_eq' hhk
+    have := J (α ⬝ᵥ x.1 - α ⬝ᵥ z₀.1 - β ⬝ᵥ x.2) (α ⬝ᵥ y.1 - α ⬝ᵥ z₀.1 - β ⬝ᵥ y.2)
+    have := mul_le_mul_of_nonneg_left (J (-(β ⬝ᵥ x.2)) (-(β ⬝ᵥ y.2))) ha
+    simp at *
+    ring_nf at *
+    linarith
+  · unfold target
+    linarith [T (-(β ⬝ᵥ z.2)) (α ⬝ᵥ z.1 - α ⬝ᵥ z₀.1 - β ⬝ᵥ z.2), mul_le_mul_of_nonneg_left (T (-(β ⬝ᵥ z₀.2)) (-(β ⬝ᵥ z.2))) hb]

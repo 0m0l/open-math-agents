@@ -1,79 +1,64 @@
 import OMAReductions.R_oeis_a303462_R1
-import Mathlib
+import Mathlib.Tactic
 
--- Step oeis-a303462.R1.H1: every greedy prefix is extendable.
-
-/-!
-The repunits `1, 11, 111, ...` form a valid sequence (their digit string is `111...`). An extendable
-prefix `l` with witness `f` extends to `l ++ [f l.length]`, so the set in each greedy `sInf` is
-nonempty and `Nat.sInf_mem` applies.
--/
-
-namespace OMA.P_oeis_a303462_R1_H1
-
+/-! The decimal repunits provide an initial valid witness. At every later
+stage the old infinite witness gives an admissible next digit block.
+This implements the construction in the registered reduction.
+Credit: @RGerhardt-Pressmind. -/
+namespace RepunitPrefix
 open OMA.S_oeis_a303462
 
-/-- `rep j` is the repunit with `j` ones. -/
-def rep : ℕ → ℕ
-  | 0 => 0
-  | j + 1 => 1 + 10 * rep j
+private def repunit (i : ℕ) := Nat.ofDigits 10 (List.replicate (i+1) 1)
 
-lemma digits_rep (j : ℕ) : Nat.digits 10 (rep j) = List.replicate j 1 := by
-  induction j with
-  | zero => simp [rep]
-  | succ j ih =>
-    rw [Nat.digits_def' (by norm_num) (by simp [rep]), List.replicate_succ]
-    have h1 : rep (j + 1) % 10 = 1 := by simp [rep] <;> omega
-    have h2 : rep (j + 1) / 10 = rep j := by simp [rep] <;> omega
-    rw [h1, h2, ih]
+private theorem digits (i : ℕ) : Nat.digits 10 (repunit i) = List.replicate (i+1) 1 := by
+  apply Nat.digits_ofDigits 10 (by decide)
+  · intro l hl
+    have := (List.mem_replicate.mp hl).2
+    omega
+  · intro hn
+    simp
 
-lemma rep_strictMono : StrictMono rep :=
-  strictMono_nat_of_lt_succ fun j => by simp [rep] <;> omega
-
-/-- The repunit sequence `f i = rep (i + 1)`. -/
-def f0 (i : ℕ) : ℕ := rep (i + 1)
-
-lemma digitStr_all_one (N : ℕ) : ∀ x ∈ digitStr f0 N, x = 1 := by
-  intro x hx
-  simp only [digitStr, List.mem_flatten, List.mem_map, List.mem_range] at hx
-  obtain ⟨l, ⟨i, _, rfl⟩, hl⟩ := hx
-  rw [f0, digits_rep, List.reverse_replicate] at hl
-  exact List.eq_of_mem_replicate hl
-
-lemma getD_one {D : List ℕ} (hD : ∀ x ∈ D, x = 1) {i : ℕ} (hi : i < D.length) :
-    D.getD i 0 = 1 := by
-  rw [List.getD_eq_getElem _ _ hi]
-  exact hD _ (List.getElem_mem hi)
-
-lemma valid_f0 : Valid f0 := by
+private theorem seed : Valid repunit := by
   refine ⟨?_, ?_, ?_⟩
   · intro i j h
-    have := rep_strictMono.injective h
-    omega
+    have eq := congrArg (fun x => (Nat.digits 10 x).length) h
+    simpa [digits] using eq
   · intro i
-    simp [f0, rep]
+    by_contra! h
+    have hz : repunit i = 0 := by omega
+    have eq := digits i
+    rw [hz] at eq
+    simpa using congrArg List.length eq
   · intro N i hi
-    have hD := digitStr_all_one N
-    rw [getD_one hD hi, getD_one hD (by omega)]
+    have allOnes : ∀ x ∈ digitStr repunit N, x = 1 := by
+      intro x hx
+      obtain ⟨l,hl,hx⟩ := List.mem_flatten.mp hx
+      obtain ⟨j,_,rfl⟩ := List.mem_map.mp hl
+      simpa [digits] using (List.mem_replicate.mp (by simpa [digits] using hx : x ∈ List.replicate (j+1) 1)).2
+    have atPos (j : ℕ) (hj : j < (digitStr repunit N).length) :
+        (digitStr repunit N).getD j 0 = 1 := by
+      simpa [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hj] using
+        allOnes _ (List.getElem_mem (l:=digitStr repunit N) hj)
+    exact (atPos _ hi).trans (atPos _ (by omega)).symm
 
-theorem main : OMA.R_oeis_a303462_R1.H1 := by
+private theorem extend {l : List ℕ} (h : Extendable l) : ∃ v, Extendable (l ++ [v]) := by
+  obtain ⟨f,hf,ha⟩ := h
+  refine ⟨f l.length, f, hf, ?_⟩
+  intro i hi
+  by_cases lt : i < l.length
+  · rw [List.getD_append _ _ _ _ lt]
+    exact ha i lt
+  · have eq : i = l.length := by simp at hi; omega
+    subst i
+    simp [List.getD_eq_getElem?_getD]
+
+theorem solve : OMA.R_oeis_a303462_R1.H1 := by
   intro k
   induction k with
-  | zero => exact ⟨f0, valid_f0, fun i hi => by simp [terms] at hi⟩
+  | zero => exact ⟨repunit, seed, by simp [terms]⟩
   | succ k ih =>
-    obtain ⟨f, hv, hf⟩ := ih
-    have hlen : (terms k).length = k := OMA.R_oeis_a303462_R1.terms_length k
-    have hmem : f k ∈ {m : ℕ | Extendable (terms k ++ [m])} := by
-      refine ⟨f, hv, fun i hi => ?_⟩
-      simp only [List.length_append, List.length_singleton, hlen] at hi
-      rcases Nat.lt_or_ge i k with h | h
-      · rw [List.getD_append _ _ _ _ (by omega), hf i (by omega)]
-      · have : i = k := by omega
-        subst this
-        rw [List.getD_append_right _ _ _ _ (by omega)]
-        simp [hlen]
-    exact Nat.sInf_mem ⟨_, hmem⟩
+    change Extendable (terms k ++ [sInf {v | Extendable (terms k ++ [v])}])
+    exact Nat.sInf_mem (extend ih)
+end RepunitPrefix
 
-end OMA.P_oeis_a303462_R1_H1
-
-theorem OMA.solution : OMA.R_oeis_a303462_R1.H1 := OMA.P_oeis_a303462_R1_H1.main
+theorem OMA.solution : OMA.R_oeis_a303462_R1.H1 := RepunitPrefix.solve

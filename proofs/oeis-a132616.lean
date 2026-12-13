@@ -1,8 +1,6 @@
 import OMAStatements.S_oeis_a132616
 import Mathlib
 
-namespace OMA.A132616proof
-
 open OMA.S_oeis_a132616
 
 /-- Two vectors agree on the coordinates `0..i`. -/
@@ -70,7 +68,7 @@ lemma Q (k : ℕ) : ∀ b, G (k + 1) (b + 2 * k) = nested (k + 2) b := by
     refine Finset.sum_congr (by ring_nf) fun t _ => ?_
     rw [show exponent (k + 1) + t = (t + 1) + 2 * k by unfold exponent; omega, ih]
 
-theorem a132616 : type_of% @OMA.S_oeis_a132616.main := by
+theorem OMA.solution : type_of% @OMA.S_oeis_a132616.main := by
   intro n
   match n with
   | 0 => rfl
@@ -80,7 +78,3 @@ theorem a132616 : type_of% @OMA.S_oeis_a132616.main := by
     rw [matrix_top, show first (k + 1 + 1) = 0 from rfl, zero_add,
       show exponent (k + 1) = 1 + 2 * k by unfold exponent; omega]
     exact Q k 1
-
-end OMA.A132616proof
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a132616.main := OMA.A132616proof.a132616

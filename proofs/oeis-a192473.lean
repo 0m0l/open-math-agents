@@ -20,12 +20,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a192473.main := by
     refine ⟨X ^ (k + 1) * (X ^ 2 - 3 * X + 1) +
       X ^ (2 * k + 4) * (X ^ 4 - X ^ 2 - 1) * (X ^ 2 + X - 1), ?_⟩
     dsimp [F, p, m]
-    simp only [smul_eq_C_mul, map_ofNat]
-    rw [show 2 * (k + 5) + 2 = 2 * k + 4 + 8 by omega,
-      show 2 * (k + 4) + 2 = 2 * k + 4 + 6 by omega,
-      show 2 * (k + 3) + 2 = 2 * k + 4 + 4 by omega,
-      show 2 * (k + 2) + 2 = 2 * k + 4 + 2 by omega,
-      show 2 * (k + 1) + 2 = 2 * k + 4 by omega]
+    simp only [smul_eq_C_mul, map_ofNat, pow_add, pow_mul]
     ring
   have h1 : (1 : ℤ[X]) %ₘ m = 1 := by
     rw [modByMonic_eq_self_iff hm, degree_one, hd]; decide

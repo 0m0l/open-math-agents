@@ -30,18 +30,6 @@ theorem carry (p n j a : ℕ) (hp : p.Prime) (hj : 1 ≤ j) (hja : j ≤ a) (h :
       _ ≤ p ^ j := Nat.pow_le_pow_right hp.pos hj
   exact ⟨by omega, Nat.le_of_dvd (Nat.succ_pos n) hd⟩
 
-theorem card_icc (p a n : ℕ) (hp : p.Prime) (hn : 0 < n) (h : p ^ a ∣ n + 1) :
-    a ≤ ((Icc 1 (Nat.log p (2 * n))).filter fun j => p ^ j ≤ 2 * (n % p ^ j)).card := by
-  have hsub : Icc 1 a ⊆ (Icc 1 (Nat.log p (2 * n))).filter fun j => p ^ j ≤ 2 * (n % p ^ j) := by
-    intro j hj
-    rw [Finset.mem_Icc] at hj
-    obtain ⟨c1, c2⟩ := carry p n j a hp hj.1 hj.2 h
-    rw [Finset.mem_filter, Finset.mem_Icc]
-    refine ⟨⟨hj.1, Nat.le_log_of_pow_le hp.one_lt (by omega)⟩, c1⟩
-  have := Finset.card_le_card hsub
-  rw [Nat.card_Icc] at this
-  omega
-
 theorem fact_ge (p a n : ℕ) (hp : p.Prime) (h : p ^ a ∣ n + 1) :
     a ≤ (Nat.centralBinom n).factorization p := by
   rcases Nat.eq_zero_or_pos n with hn | hn
@@ -66,35 +54,6 @@ theorem fact_ge (p a n : ℕ) (hp : p.Prime) (h : p ^ a ∣ n + 1) :
     have := Finset.card_le_card hsub
     rw [Nat.card_Icc] at this
     omega
-
-theorem digit_ge (p a n : ℕ) (hp : p.Prime) (hn : 0 < n) (h : p ^ a ∣ n + 1) :
-    a ≤ ((Finset.Ico 1 (Nat.log p n + 2)).filter fun j => p ≤ 2 * ((n / p ^ (j - 1)) % p)).card := by
-  have hsub : Icc 1 a ⊆ (Finset.Ico 1 (Nat.log p n + 2)).filter
-      (fun j => p ≤ 2 * ((n / p ^ (j - 1)) % p)) := by
-    intro j hj
-    rw [Finset.mem_Icc] at hj
-    obtain ⟨i, rfl⟩ : ∃ i, j = i + 1 := ⟨j - 1, by omega⟩
-    have hd1 := (pow_dvd_pow p hj.2).trans h
-    have hd0 := (pow_dvd_pow p (show i ≤ a by omega)).trans h
-    have m1 := mod_eq p n (i + 1) hp hd1
-    have m0 := mod_eq p n i hp hd0
-    have hms : n % p ^ (i + 1) = n % p ^ i + p ^ i * ((n / p ^ i) % p) := Nat.mod_pow_succ
-    have hQ : 0 < p ^ i := pow_pos hp.pos i
-    have hle1 : p ^ (i + 1) ≤ n + 1 := Nat.le_of_dvd (Nat.succ_pos n) hd1
-    have hps : p ^ (i + 1) = p ^ i * p := pow_succ p i
-    have hlt : p ^ i < p ^ (i + 1) := Nat.pow_lt_pow_right hp.one_lt (Nat.lt_succ_self i)
-    have hdig : p ^ i * p = p ^ i * (1 + (n / p ^ i) % p) := by
-      rw [mul_add, mul_one]; omega
-    have hd : p = 1 + (n / p ^ i) % p := Nat.eq_of_mul_eq_mul_left hQ hdig
-    rw [Finset.mem_filter, Finset.mem_Ico]
-    simp only [Nat.add_sub_cancel]
-    refine ⟨⟨by omega, ?_⟩, ?_⟩
-    · have : i ≤ Nat.log p n := Nat.le_log_of_pow_le hp.one_lt (by omega)
-      omega
-    · have := hp.two_le; omega
-  have := Finset.card_le_card hsub
-  rw [Nat.card_Icc] at this
-  omega
 
 end LBcar
 

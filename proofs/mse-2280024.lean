@@ -385,67 +385,6 @@ theorem score_sum_of_booked (b : Board) (hb : bookClosed b)
   rw [hunion, ← hscore, ← hscore] at htotal
   exact htotal.symm
 
-theorem play_no_tie (d : Deck) (p : Bool → Policy) (starter : Bool) :
-    let b := (play d p 2809 1 (newSession d starter)).board
-    score b false ≠ score b true := by
-  let s := newSession d starter
-  have hv : bookClosed s.board ∧ normalized s.board :=
-    ⟨initial_bookClosed d starter, bank_normalized _⟩
-  have hclosed := (play_valid d p 2809 1 s hv).1
-  have htotal := score_sum_of_booked _ hclosed (finish_all_books d p starter)
-  change score (play d p 2809 1 s).board false ≠ score (play d p 2809 1 s).board true
-  omega
-
-theorem miss_in_stock {b : Board} {r : Rank} (hb : bookClosed b)
-    (hn : normalized b) (hr : canAsk b r) (ho : ¬ hasAnswer b r) :
-    ∃ c : Card, c.1 = r ∧ b.location c = .stock := by
-  obtain ⟨⟨a, suit⟩, ha, h⟩ := hr
-  change a = r at ha
-  subst a
-  by_contra hs
-  apply hn b.turn r
-  intro t
-  cases ht : b.location (r, t) with
-  | stock => exact (hs ⟨(r, t), rfl, ht⟩).elim
-  | book p =>
-    have hbook := hb r t p ht suit
-    rw [h] at hbook
-    contradiction
-  | hand p =>
-    by_cases hp : p = b.turn
-    · simp [hp]
-    · have hp' : p = !b.turn := by revert hp; cases p <;> cases b.turn <;> simp
-      exact (ho ⟨(r, t), rfl, hp' ▸ ht⟩).elim
-
-theorem step_keeps_turn_with_one_stock {b b' : Board} {d : Deck} {r : Rank}
-    (hb : bookClosed b) (hn : normalized b) (hc : (zoneCards b .stock).card ≤ 1)
-    (h : step b d r = some b') : b'.turn = b.turn := by
-  cases hr : requestRank b r with
-  | none =>
-    cases hs : nextStock b d with
-    | none => simp [step, hr, hs] at h
-    | some c =>
-      simp [step, hr, hs] at h
-      subst b'
-      rfl
-  | some a =>
-    by_cases ha : hasAnswer b a
-    · simp [step, hr, ha] at h
-      subst b'
-      rfl
-    · cases hs : nextStock b d with
-      | none => simp [step, hr, ha, hs] at h
-      | some c =>
-        obtain ⟨k, hk, hkStock⟩ := miss_in_stock hb hn (requestRank_some hr) ha
-        have hmem (x : Card) (hx : b.location x = .stock) : x ∈ zoneCards b .stock :=
-          Finset.mem_filter.mpr ⟨Finset.mem_univ _, hx⟩
-        have hck : c = k := Finset.card_le_one_iff.mp hc
-          (hmem c (nextStock_location hs)) (hmem k hkStock)
-        subst k
-        simp [step, hr, ha, hs, hk] at h
-        subst b'
-        rfl
-
 namespace Certificate
 
 variable {ι κ : Type*} [Fintype ι] [Fintype κ]

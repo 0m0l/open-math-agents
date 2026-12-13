@@ -4,8 +4,9 @@ import Mathlib.Tactic
 /-!
 # Proof of maximalLength_pow
 
-Shortened from the previously merged proof: same product construction, with the two
-coordinate cases of `oma_comb_lt₂_left` merged and `Nat.lt_pow_self` in place of a helper.
+Original proof: @mattdorman (#206). Previous shortening: Lukasz Jagiello.
+The lexicographic product construction is unchanged. Its pairwise relation and length
+now follow from the library flatMap lemmas instead of custom list inductions.
 -/
 
 section OMAHelpers
@@ -97,27 +98,18 @@ lemma oma_flatMap_isIncreasing₂ {m n : ℕ} :
         (∀ b ∈ t, Set.range b ⊆ Set.Icc 1 n) →
         IsIncreasing₂ t →
         IsIncreasing₂ (s.flatMap (fun a => t.map (oma_comb n a)))
-  | [], _, _, _, _, _ => by simp [IsIncreasing₂]
-  | a :: s, hs_range, hs_inc, t, ht_range, ht_inc => by
-    rw [IsIncreasing₂, List.flatMap_cons, List.pairwise_append]
-    have hcons := List.pairwise_cons.1 hs_inc
-    refine ⟨?_, ?_, ?_⟩
-    · exact List.Pairwise.map (oma_comb n a) (fun b₁ b₂ hb => oma_comb_lt₂_right a hb) ht_inc
-    · exact oma_flatMap_isIncreasing₂ (fun x hx => hs_range x (List.mem_cons_of_mem a hx))
-        hcons.2 ht_range ht_inc
-    · intro x hx y hy
-      simp only [List.mem_map, List.mem_flatMap] at hx hy
-      obtain ⟨b₁, hb₁, rfl⟩ := hx
-      obtain ⟨a₂, ha₂, b₂, hb₂, rfl⟩ := hy
-      exact oma_comb_lt₂_left (hs_range a List.mem_cons_self)
-        (ht_range b₁ hb₁) (ht_range b₂ hb₂) (hcons.1 a₂ ha₂)
+  := by
+  intro s hs_range hs_inc t ht_range ht_inc
+  apply List.pairwise_flatMap.mpr
+  refine ⟨fun a _ => List.Pairwise.map (oma_comb n a) (fun _ _ h => oma_comb_lt₂_right a h) ht_inc, ?_⟩
+  refine List.Pairwise.imp_of_mem ?_ hs_inc
+  intro a₁ a₂ ha₁ _ h x hx y hy
+  obtain ⟨b₁, hb₁, rfl⟩ := List.mem_map.mp hx
+  obtain ⟨b₂, hb₂, rfl⟩ := List.mem_map.mp hy
+  exact oma_comb_lt₂_left (hs_range a₁ ha₁) (ht_range b₁ hb₁) (ht_range b₂ hb₂) h
 
-lemma oma_flatMap_length {α β γ : Type*} (f : α → β → γ) :
-    ∀ (s : List α) (t : List β),
-      (s.flatMap (fun a => t.map (f a))).length = s.length * t.length
-  | [], t => by simp
-  | a :: s, t => by
-    simp [List.flatMap_cons, oma_flatMap_length f s t, Nat.add_mul, Nat.add_comm]
+lemma oma_flatMap_length {α β γ : Type*} (f : α → β → γ) (s : List α) (t : List β) :
+    (s.flatMap (fun a => t.map (f a))).length = s.length * t.length := by simp
 
 lemma oma_maximalLength_mul (m n : ℕ) :
     maximalLength m * maximalLength n ≤ maximalLength (m * n) := by

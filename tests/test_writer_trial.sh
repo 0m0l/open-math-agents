@@ -70,15 +70,28 @@ export OMA_WRITER_PG_URL=fixture
 ORDER_DIR="$ROOT/order"; END=$until; SZ=1
 review_disk_fits() { [[ $disk_ok == yes ]]; }
 python3() { printf '%s\n' "$5" > "$ROOT/selected"; }
-mkdir -p "$ROOT/base/.git"
+git -C "$ROOT/base" init -q
+echo committed > "$ROOT/base/tracked"
+mkdir -p "$ROOT/base/proofs"
+echo previous > "$ROOT/base/proofs/previous.lean"
+git -C "$ROOT/base" add tracked proofs/previous.lean
+git -C "$ROOT/base" -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm 'initial tree'
+echo interrupted > "$ROOT/base/tracked"
+touch "$ROOT/base/untracked"
+echo source-index > "$ROOT/base/.git/index.lock"
 echo original > "$ROOT/base/.git/shallow.lock"
 disk_ok=yes
 start_durable_writer; wait "$WRITER_PID"
-original="$ROOT/writer-private"
-replacement="$ROOT/writer-private-recovery"
+original="$ROOT/writer-sparse"
+replacement="$ROOT/writer-sparse-recovery"
 [[ $(cat "$ROOT/selected") == "$original/base" && ! -e $original/base/.git/shallow.lock ]]
 [[ $(cat "$ROOT/base/.git/shallow.lock") == original ]]
+[[ ! -e $original/base/.git/index.lock && $(cat "$original/base/tracked") == committed && ! -e $original/base/untracked ]]
+[[ ! -e $original/base/proofs/previous.lean && $(git -C "$original/base" show HEAD:proofs/previous.lean) == previous ]]
+[[ $(cat "$ROOT/base/proofs/previous.lean") == previous ]]
+[[ $(cat "$ROOT/base/.git/index.lock") == source-index && $(cat "$ROOT/base/tracked") == interrupted && -e $ROOT/base/untracked ]]
 echo interrupted > "$original/base/.git/shallow.lock"
+echo private-index > "$original/base/.git/index.lock"
 touch "$original/fetch-lock-seen"
 disk_ok=no
 start_durable_writer; wait "$WRITER_PID"
@@ -87,6 +100,8 @@ disk_ok=yes
 start_durable_writer; wait "$WRITER_PID"
 [[ $(cat "$ROOT/selected") == "$replacement/base" && ! -e $replacement/base/.git/shallow.lock ]]
 [[ $(cat "$original/base/.git/shallow.lock") == interrupted ]]
+[[ $(cat "$original/base/.git/index.lock") == private-index && ! -e $replacement/base/.git/index.lock ]]
+[[ $(cat "$replacement/base/tracked") == committed && ! -e $replacement/base/untracked ]]
 touch "$replacement/fetch-lock-seen"
 start_durable_writer; wait "$WRITER_PID"
 [[ $(cat "$ROOT/selected") == "$replacement/base" ]]

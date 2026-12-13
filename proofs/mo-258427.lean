@@ -37,19 +37,16 @@ theorem OMA.solution : type_of% @OMA.S_mo_258427.main := by
     refine ⟨T, ?_, ?_, ?_⟩
     · intro n A B h
       ext i j
-      have e := congrArg (fun X : Matrix (Fin 1) (Fin n) ℕ => X i j) h
-      have hi : i = 0 := Subsingleton.elim _ _
-      subst i
+      have e := congr_fun (congr_fun h i) j
+      obtain rfl := Subsingleton.elim i 0
       simp [mul_apply, T] at e
       omega
     · intro n A B h
       ext i j
-      have e := congrArg (fun X : Matrix (Fin n) (Fin 1) ℕ => X i j) h
-      have hj : j = 0 := Subsingleton.elim _ _
-      subst j
+      have e := congr_fun (congr_fun h i) j
+      obtain rfl := Subsingleton.elim j 0
       simp [mul_apply, T] at e
       omega
     · rintro ⟨U, hU, _⟩
-      have e := congrArg (fun X : Matrix (Fin 1) (Fin 1) ℕ => X 0 0) hU
-      simp [mul_apply, T] at e
+      simpa [mul_apply, T] using congr_fun (congr_fun hU 0) 0
 

@@ -5,7 +5,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_252155.main := by
   classical
   intro k _ _ _ d hd hc
   obtain ⟨u, hu⟩ := Infinite.exists_notMem_finset ({0, 1} : Finset (AlgebraicClosure k))
-  simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hu
+  simp [not_or] at hu
   refine ⟨1, 1, 0, 0, 1, u, Or.inl one_ne_zero, Or.inr one_ne_zero, hu.1, ?_, ?_⟩
   · norm_num [OMA.S_mo_252155.equation]
   · simp [OMA.S_mo_252155.equation]

@@ -1,98 +1,101 @@
 import OMAStatements.S_oeis_a292782
-import Mathlib.Algebra.BigOperators.Intervals
-import Mathlib.Data.ZMod.Basic
-import Mathlib.RingTheory.Coprime.Basic
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.Ring
+import Mathlib
 
-namespace OMA.P_oeis_a292782
+/-!
+# Alternating powers and the two divisors of A292782
+
+Translation by half a block gives one divisor. Reflection about an odd center gives a second,
+coprime divisor; at odd n it works modulo n², since (n-k)^(2n) and k^(2n) agree to first order in n.
+
+Source: https://oeis.org/A292782. Credit: @Solitude1312
+-/
 
 open OMA.S_oeis_a292782
 
-private def total (R : Type*) [CommRing R] (l e : ℕ) : R :=
-  ∑ k ∈ Finset.range l, (-1 : R) ^ k * (k : R) ^ e
+namespace OMA.A292782
 
-private lemma dvd_total_iff (m l e : ℕ) : (m : ℤ) ∣ total ℤ l e ↔ total (ZMod m) l e = 0 := by
-  rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]; simp [total]
+def T (R : Type*) [CommRing R] (l e : ℕ) : R := ∑ k ∈ Finset.range l, (-1 : R) ^ k * (k : R) ^ e
 
-private lemma half_block (m e : ℕ) (hm : 0 < m) : (m : ℤ) ∣ total ℤ (2 * m) e := by
+lemma C (m l e : ℕ) : ((T ℤ l e : ℤ) : ZMod m) = T (ZMod m) l e := by simp [T]
+
+lemma D (m l e : ℕ) : (m : ℤ) ∣ T ℤ l e ↔ T (ZMod m) l e = 0 := by
+  rw [← C, ZMod.intCast_zmod_eq_zero_iff_dvd]
+
+lemma tr (m e : ℕ) : T (ZMod m) (2 * m) e = (1 + (-1) ^ m) * T (ZMod m) m e := by
+  rw [T, T, two_mul, Finset.sum_range_add, add_mul, one_mul, Finset.mul_sum]
+  congr 1
+  refine Finset.sum_congr rfl fun k _ => ?_
+  simp only [pow_add, Nat.cast_add, ZMod.natCast_self, zero_add]
+  ring
+
+lemma hb (m e : ℕ) (hm : 0 < m) : (m : ℤ) ∣ T ℤ (2 * m) e := by
   induction m using Nat.strong_induction_on with
   | h m ih =>
-    rw [dvd_total_iff]
-    have htr : total (ZMod m) (2 * m) e = (1 + (-1 : ZMod m) ^ m) * total (ZMod m) m e := by
-      unfold total
-      rw [two_mul, Finset.sum_range_add, add_mul, one_mul, Finset.mul_sum]
-      exact congrArg _ (Finset.sum_congr rfl fun k _ => by
-        simp only [pow_add, Nat.cast_add, ZMod.natCast_self, zero_add]; ring)
-    rw [htr]
-    rcases Nat.even_or_odd' m with ⟨j, rfl | rfl⟩
+    rw [D, tr]
+    obtain ⟨j, rfl | rfl⟩ := Nat.even_or_odd' m
     · obtain ⟨c, hc⟩ := ih j (by omega) (by omega)
-      have hz := (ZMod.intCast_zmod_eq_zero_iff_dvd _ (2 * j)).mpr
-        (⟨c, by rw [hc]; push_cast; ring⟩ : ((2 * j : ℕ) : ℤ) ∣ 2 * total ℤ (2 * j) e)
-      rw [Int.cast_mul, Int.cast_ofNat, (by simp [total] : ((total ℤ (2 * j) e : ℤ) : ZMod (2 * j)) = total (ZMod (2 * j)) (2 * j) e)] at hz
-      rwa [Even.neg_one_pow ⟨j, by omega⟩, one_add_one_eq_two]
-    · rw [Odd.neg_one_pow ⟨j, rfl⟩, add_neg_cancel, zero_mul]
+      rw [pow_mul, neg_one_sq, one_pow, ← C, hc,
+        show (1 + 1 : ZMod (2 * j)) * ((j * c : ℤ) : ZMod (2 * j)) = (2 * j : ℕ) * c by push_cast; ring,
+        ZMod.natCast_self, zero_mul]
+    · simp [pow_succ, pow_mul]
 
-private lemma reflection {R : Type*} [CommRing R] (q e : ℕ) (hq : Odd q)
-    (hp : ∀ k ≤ q, ((q - k : ℕ) : R) ^ e = (k : R) ^ e) : total R (q + 1) e = 0 := by
-  obtain ⟨u, rfl⟩ := hq
-  refine Finset.sum_involution (fun k _ => 2 * u + 1 - k) (fun k hk => ?_)
-    (fun k hk _ => by have := Finset.mem_range.mp hk; omega)
-    (fun k _ => Finset.mem_range.mpr (by omega))
-    (fun k hk => by have := Finset.mem_range.mp hk; omega)
-  have hle : k ≤ 2 * u + 1 := by have := Finset.mem_range.mp hk; omega
-  have hs : (-1 : R) ^ (2 * u + 1 - k) = -((-1 : R) ^ k) := by
-    rcases Nat.even_or_odd' k with ⟨t, rfl | rfl⟩
-    · rw [Odd.neg_one_pow ⟨u - t, by omega⟩, Even.neg_one_pow ⟨t, by omega⟩]
-    · rw [Even.neg_one_pow ⟨u - t, by omega⟩, Odd.neg_one_pow ⟨t, rfl⟩, neg_neg]
-  rw [hs, hp k hle]; ring
+lemma rf {R : Type*} [CommRing R] (q e : ℕ) (hq : Odd q)
+    (hp : ∀ k ≤ q, ((q - k : ℕ) : R) ^ e = (k : R) ^ e) : T R (q + 1) e = 0 := by
+  refine Finset.sum_involution (fun k _ => q - k) (fun k hk => ?_) (fun k hk _ => ?_)
+    (fun k _ => ?_) (fun k hk => ?_) <;> simp only [Finset.mem_range] at *
+  · rw [hp k (by omega)]
+    rcases Nat.even_or_odd k with h | h
+    · rw [h.neg_one_pow, (Nat.Odd.sub_even (by omega) hq h).neg_one_pow]; ring
+    · rw [h.neg_one_pow, (Nat.Odd.sub_odd hq h).neg_one_pow]; ring
+  · obtain ⟨u, rfl⟩ := hq; omega
+  all_goals omega
 
-theorem main_proof (n : ℕ) (hn : 2 ≤ n) :
-    (((n * (n - 1) / 2 : ℕ) : ℤ) ∣ a n) ∧ (Odd n → ((n ^ 2 * (n - 1) / 2 : ℕ) : ℤ) ∣ a n) := by
-  rcases Nat.even_or_odd' n with ⟨t, rfl | rfl⟩
-  · have hpart := half_block t (2 * (2 * t)) (by omega)
-    have hother : ((2 * t - 1 : ℕ) : ℤ) ∣ total ℤ (2 * t) (2 * (2 * t)) := by
-      rw [show 2 * t = (2 * t - 1) + 1 by omega, dvd_total_iff]
-      refine reflection (2 * t - 1) _ ⟨t - 1, by omega⟩ fun k hk => ?_
-      rw [Nat.cast_sub hk, ZMod.natCast_self, zero_sub, pow_mul, neg_sq, ← pow_mul]
-    have hbez : IsCoprime (t : ℤ) ((2 * t - 1 : ℕ) : ℤ) :=
-      ⟨2, -1, by rw [Nat.cast_sub (by omega : 1 ≤ 2 * t)]; push_cast; ring⟩
-    have hfac : 2 * t * (2 * t - 1) / 2 = t * (2 * t - 1) := by
-      rw [Nat.mul_assoc, Nat.mul_div_cancel_left _ (by decide)]
-    exact ⟨by rw [hfac, Nat.cast_mul]; exact dvd_mul_of_dvd_right (hbez.mul_dvd hpart hother) _,
-      fun ⟨j, hj⟩ => by omega⟩
-  · set m := 2 * t + 1
-    have hfull : (t : ℤ) ∣ total ℤ m (2 * m) := by
-      rw [dvd_total_iff]
-      simpa only [m, total, Finset.sum_range_succ, Nat.cast_mul, ZMod.natCast_self,
-        mul_zero, zero_pow (by omega : 2 * (2 * t + 1) ≠ 0), add_zero] using
-        (dvd_total_iff t (2 * t) (2 * m)).mp (half_block t (2 * m) (by omega))
-    have hsq : ((m ^ 2 : ℕ) : ℤ) ∣ total ℤ m (2 * m) := by
-      let R := ZMod (m ^ 2)
-      have hz : (m : R) ^ 2 = 0 := by change (m : ZMod (m ^ 2)) ^ 2 = 0; rw [← Nat.cast_pow, ZMod.natCast_self]
-      have hnil : ∀ (x : R) (k : ℕ), (x + m) ^ (k + 1) = x ^ (k + 1) + (k + 1 : R) * x ^ k * m := fun x k => by
-        induction k with
-        | zero => simp
-        | succ k ih => rw [pow_succ _ (k + 1), ih, pow_succ x (k + 1), pow_succ x k]; push_cast; linear_combination ((k : R) + 1) * x ^ k * hz
-      have hfull' : total R (m + 1) (2 * m) = 0 := reflection m _ ⟨t, rfl⟩ fun k hk => by
-        have hs : ((m - k : ℕ) : R) ^ m = (-(k : R)) ^ m := by
-          have h := hnil (-(k : R)) (2 * t)
-          have hm : ((2 * t : ℕ) : R) + 1 = (m : R) := by simp [m]
-          rw [show 2 * t + 1 = m from rfl, hm] at h
-          rw [Nat.cast_sub hk, show (m : R) - k = -(k : R) + m by ring, h]
-          linear_combination (-(k : R)) ^ (2 * t) * hz
-        rw [Nat.mul_comm 2 m, pow_mul, hs, ← pow_mul, Nat.mul_comm m 2, pow_mul, neg_sq, ← pow_mul]
-      rw [dvd_total_iff]
-      simpa only [total, Finset.sum_range_succ, show (m : R) ^ (2 * m) = 0 by rw [pow_mul, hz, zero_pow (by omega)],
-        mul_zero, add_zero] using hfull'
-    rw [Nat.cast_pow] at hsq
-    have hbez : IsCoprime (t : ℤ) ((m : ℤ) ^ 2) := ⟨-4 * t - 4, 1, by simp only [m]; push_cast; ring⟩
-    have hf : ∀ x : ℕ, x * (m - 1) / 2 = t * x := fun x => by
-      rw [show m - 1 = 2 * t by omega, show x * (2 * t) = 2 * (t * x) by ring, Nat.mul_div_cancel_left _ (by decide)]
-    rw [hf, hf, Nat.cast_mul, Nat.cast_mul, Nat.cast_pow]
-    exact ⟨(show (t : ℤ) * m ∣ t * (m : ℤ) ^ 2 from ⟨m, by ring⟩).trans (dvd_mul_of_dvd_right (hbez.mul_dvd hfull hsq) _),
-      fun _ => dvd_mul_of_dvd_right (hbez.mul_dvd hfull hsq) _⟩
+lemma ns {R : Type*} [CommRing R] (x z : R) (hz : z ^ 2 = 0) (t : ℕ) :
+    (x + z) ^ (t + 1) = x ^ (t + 1) + ((t : R) + 1) * x ^ t * z := by
+  induction t with
+  | zero => simp
+  | succ t ih =>
+    rw [pow_succ (x + z), ih, pow_succ x (t + 1), pow_succ x t]
+    push_cast
+    linear_combination ((t : R) + 1) * x ^ t * hz
 
-end OMA.P_oeis_a292782
+lemma br (q n : ℕ) (hq : Odd q) : (q : ℤ) ∣ T ℤ (q + 1) (2 * n) :=
+  (D ..).2 <| rf q _ hq fun k hk => by
+    rw [Nat.cast_sub hk, ZMod.natCast_self, zero_sub, pow_mul, neg_sq, ← pow_mul]
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a292782.main := OMA.P_oeis_a292782.main_proof
+lemma sq (n : ℕ) (hn : Odd n) : ((n ^ 2 : ℕ) : ℤ) ∣ T ℤ n (2 * n) := by
+  have hz : (n : ZMod (n ^ 2)) ^ 2 = 0 := by rw [← Nat.cast_pow, ZMod.natCast_self]
+  obtain ⟨j, hj⟩ : ∃ j, j + 1 = n := ⟨n - 1, by obtain ⟨u, rfl⟩ := hn; omega⟩
+  have h := rf (R := ZMod (n ^ 2)) n (2 * n) hn fun k hk => by
+    have := ns ((k : ZMod (n ^ 2)) ^ 2) (-(2 * n * k)) (by linear_combination 4 * k ^ 2 * hz) j
+    rw [hj, show (j : ZMod (n ^ 2)) + 1 = n by rw [← hj]; push_cast; rfl] at this
+    rw [Nat.cast_sub hk, pow_mul, pow_mul, show ((n : ZMod (n ^ 2)) - k) ^ 2 = k ^ 2 + -(2 * n * k) by
+      linear_combination hz, this]
+    linear_combination (-2 * k * ((k : ZMod (n ^ 2)) ^ 2) ^ j) * hz
+  rw [D]
+  simpa [T, Finset.sum_range_succ, pow_mul, hz, hn.pos.ne'] using h
+
+end OMA.A292782
+
+open OMA.A292782 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a292782.main := by
+  intro n hn
+  obtain ⟨t, rfl | rfl⟩ := Nat.even_or_odd' n
+  · refine ⟨?_, fun h => absurd h (by simp)⟩
+    have h2 := br (2 * t - 1) (2 * t) ⟨t - 1, by omega⟩
+    rw [show 2 * t - 1 + 1 = 2 * t by omega] at h2
+    rw [show 2 * t * (2 * t - 1) / 2 = t * (2 * t - 1) by rw [Nat.mul_assoc, Nat.mul_div_cancel_left _ two_pos],
+      Nat.cast_mul]
+    exact dvd_mul_of_dvd_right ((show IsCoprime (t : ℤ) (2 * t - 1 : ℕ) from ⟨2, -1, by omega⟩).mul_dvd
+      (hb t _ (by omega)) h2) _
+  · have ht : (t : ℤ) ∣ T ℤ (2 * t + 1) (2 * (2 * t + 1)) := by
+      rw [T, Finset.sum_range_succ]
+      exact dvd_add (hb t _ (by omega))
+        ((dvd_pow (Int.natCast_dvd_natCast.2 (dvd_mul_left t 2)) (by omega)).mul_left _)
+    have := dvd_mul_of_dvd_right ((show IsCoprime (t : ℤ) ((2 * t + 1) ^ 2 : ℕ) from
+      ⟨-4 * t - 4, 1, by push_cast; ring⟩).mul_dvd ht (sq _ ⟨t, rfl⟩)) ((-1) ^ (2 * t + 1 + 1))
+    have hf (x : ℕ) : x * (2 * t + 1 - 1) / 2 = t * x := by
+      rw [Nat.add_sub_cancel, show x * (2 * t) = 2 * (t * x) by ring, Nat.mul_div_cancel_left _ two_pos]
+    rw [hf, hf]
+    push_cast at this ⊢
+    exact ⟨(mul_dvd_mul_left _ (dvd_pow_self _ two_ne_zero)).trans this, fun _ => this⟩

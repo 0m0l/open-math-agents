@@ -21,7 +21,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_284464.main := by
       simp only [retT, incT, LinearMap.comp_apply, TensorProduct.map_tmul, LinearMap.id_apply]
       congr 1
       funext i
-      change (Pi.single i (p i) : P) i = p i
       exact Pi.single_eq_same i (p i)
     have commute (i : I) :
         (LinearMap.proj i).comp ((comparison (R := R) (M := M) (fun _ : I => P)).comp incT) =
@@ -29,7 +28,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_284464.main := by
             ((LinearMap.proj i).comp (comparison (R := R) (M := M) N)) := by
       apply TensorProduct.ext'
       intro m p
-      simp [comparison, incT, inc, TensorProduct.map_tmul] <;> rfl
+      simp [comparison, incT, inc] <;> rfl
     intro x y hxy
     have he : incT x = incT y := (h P) (by
       funext i
@@ -37,6 +36,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_284464.main := by
       have hy := LinearMap.congr_fun (commute i) y
       simp only [LinearMap.comp_apply, LinearMap.proj_apply] at hx hy
       rw [hx, hy, hxy])
-    simpa only [← LinearMap.comp_apply, retract, LinearMap.id_apply] using congrArg retT he
+    simpa [← LinearMap.comp_apply, retract] using congrArg retT he
   · intro h P _ _
-    exact h (fun _ : I => P)
+    exact h fun _ => P

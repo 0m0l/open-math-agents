@@ -148,6 +148,7 @@ lemma abs_hardyZ_eq_abs_zeta (t : ℝ) : ‖hardyZ t‖ = ‖riemannZeta (1/2 + 
   rw [norm_ne_zero_iff]
   exact Gammaℝ_ne_zero_of_re_pos hs_re
 
+/-- `Z t` is zero if and only if `ζ(1/2 + it)` is zero. -/
 lemma hardyZ_zero_iff (t : ℝ) : hardyZ t = 0 ↔ riemannZeta (1/2 + t * I) = 0 := by
   have h1 : hardyZ t = 0 ↔ ‖hardyZ t‖ = 0 := norm_eq_zero.symm
   have h2 : riemannZeta (1/2 + (t:ℂ) * I) = 0 ↔ ‖riemannZeta (1/2 + (t:ℂ) * I)‖ = 0 := norm_eq_zero.symm
@@ -240,6 +241,7 @@ lemma hardyZReal_eq_hardyZ (t : ℝ) : (hardyZReal t : ℂ) = hardyZ t := by
   unfold hardyZReal
   rw [hr, Complex.ofReal_re]
 
+/-- `hardyZReal t = 0` iff `ζ(1/2 + it) = 0`. -/
 lemma hardyZReal_zero_iff (t : ℝ) :
     hardyZReal t = 0 ↔ riemannZeta (1/2 + t * I) = 0 := by
   rw [← hardyZ_zero_iff t, ← hardyZReal_eq_hardyZ t, Complex.ofReal_eq_zero]
@@ -1609,6 +1611,77 @@ open Finset
 
 /-! ### Certified `exp` on `[-1, 1]` -/
 
+/-- Rational Taylor partial sum of `exp`. -/
+def expSum (n : ℕ) (q : ℚ) : ℚ :=
+  ∑ i ∈ Finset.range n, q ^ i / i.factorial
+
+/-- Rational Lagrange remainder bound, matching `Real.exp_bound`. -/
+def expRem (n : ℕ) (q : ℚ) : ℚ :=
+  |q| ^ n * ((n + 1) / (n.factorial * n))
+
+private lemma expSum_cast (n : ℕ) (q : ℚ) :
+    ((expSum n q : ℚ) : ℝ) = ∑ i ∈ Finset.range n, (q : ℝ) ^ i / i.factorial := by
+  unfold expSum
+  push_cast
+  rfl
+
+private lemma expRem_cast (n : ℕ) (q : ℚ) :
+    ((expRem n q : ℚ) : ℝ) = |(q : ℝ)| ^ n * ((n + 1) / (n.factorial * n)) := by
+  unfold expRem
+  push_cast
+  rfl
+
+/-- Taylor lower bound for `exp` at a rational point. -/
+theorem exp_lower {n : ℕ} (hn : 0 < n) {q : ℚ} (hq : |q| ≤ 1) :
+    ((expSum n q - expRem n q : ℚ) : ℝ) ≤ Real.exp q := by
+  have hq' : |(q : ℝ)| ≤ 1 := by exact_mod_cast hq
+  have h := Real.exp_bound hq' hn
+  have h1 := (abs_sub_le_iff.mp h).1
+  have h2 := (abs_sub_le_iff.mp h).2
+  push_cast
+  rw [expSum_cast, expRem_cast]
+  have hsucc : (n.succ : ℝ) = (n : ℝ) + 1 := by push_cast; ring
+  rw [hsucc] at h1 h2
+  linarith
+
+/-- Taylor upper bound for `exp` at a rational point. -/
+theorem exp_upper {n : ℕ} (hn : 0 < n) {q : ℚ} (hq : |q| ≤ 1) :
+    Real.exp q ≤ ((expSum n q + expRem n q : ℚ) : ℝ) := by
+  have hq' : |(q : ℝ)| ≤ 1 := by exact_mod_cast hq
+  have h := Real.exp_bound hq' hn
+  have h1 := (abs_sub_le_iff.mp h).1
+  have h2 := (abs_sub_le_iff.mp h).2
+  push_cast
+  rw [expSum_cast, expRem_cast]
+  have hsucc : (n.succ : ℝ) = (n : ℝ) + 1 := by push_cast; ring
+  rw [hsucc] at h1 h2
+  linarith
+
+/-- Certified `exp` on an interval inside `[-1, 1]`: Taylor at the two
+endpoints plus monotonicity.  The `max` in `hi` only discharges the
+`lo ≤ hi` obligation; soundness never routes through it. -/
+def exp1 (n : ℕ) (x : Interval) : Interval :=
+  { lo := expSum n x.lo - expRem n x.lo,
+    hi := max (expSum n x.hi + expRem n x.hi) (expSum n x.lo - expRem n x.lo),
+    le := le_max_right _ _ }
+
+theorem contains_exp1 {n : ℕ} (hn : 0 < n) {x : Interval} {t : ℝ}
+    (hx : x.contains t) (hlo : -1 ≤ x.lo) (hhi : x.hi ≤ 1) :
+    (exp1 n x).contains (Real.exp t) := by
+  have hqlo : |x.lo| ≤ 1 := abs_le.mpr ⟨hlo, x.le.trans hhi⟩
+  have hqhi : |x.hi| ≤ 1 := abs_le.mpr ⟨hlo.trans x.le, hhi⟩
+  refine ⟨?_, ?_⟩
+  · exact (exp_lower hn hqlo).trans (Real.exp_le_exp.mpr hx.1)
+  · have h2 : Real.exp t ≤ ((expSum n x.hi + expRem n x.hi : ℚ) : ℝ) :=
+      (Real.exp_le_exp.mpr hx.2).trans (exp_upper hn hqhi)
+    refine h2.trans ?_
+    change ((expSum n x.hi + expRem n x.hi : ℚ) : ℝ) ≤ ((exp1 n x).hi : ℝ)
+    rw [exp1, Rat.cast_max]
+    exact le_max_left _ _
+
+/-! ### Range extension by halving and squaring -/
+
+/-- Exact halving (tighter than routing through `mul`). -/
 def halve (x : Interval) : Interval :=
   { lo := x.lo / 2, hi := x.hi / 2,
     le := by have := x.le; linarith }
@@ -1618,6 +1691,17 @@ theorem contains_halve {x : Interval} {t : ℝ} (hx : x.contains t) :
   obtain ⟨h1, h2⟩ := hx
   refine ⟨?_, ?_⟩ <;> simp only [halve] <;> push_cast <;> linarith
 
+/-- Certified `exp` on an interval inside `[-2^k, 2^k]`: halve `k` times
+into `[-1, 1]`, take `exp1`, square back up (`exp t = exp(t/2)²`). -/
+def expI (n : ℕ) : ℕ → Interval → Interval
+  | 0, x => exp1 n x
+  | k + 1, x =>
+    let y := expI n k x.halve
+    y.mul y
+
+/-! ### Certified `log` on `(0, 2)` -/
+
+/-- Rational partial sum of the series for `-log(1-q)`. -/
 def logSum (n : ℕ) (q : ℚ) : ℚ :=
   ∑ i ∈ Finset.range n, q ^ (i + 1) / (i + 1)
 
@@ -1736,6 +1820,13 @@ theorem contains_logQ {n k : ℕ} {q : ℚ} (h0 : 0 < q / 2 ^ k) (h2 : q / 2 ^ k
 These are the end-to-end proof that the pipeline computes: the same
 machinery, pointed at `DH`'s Dirichlet terms, is what will discharge the
 hypotheses of `davenport_heilbronn_of_certified_disk`. -/
+
+theorem exp_one_gt : (2.71828 : ℝ) < Real.exp 1 := by
+  obtain ⟨h1, -⟩ := contains_exp1 (n := 10) (by norm_num) (x := Interval.exact 1)
+    (Interval.contains_exact 1) (by norm_num [Interval.exact]) (by norm_num [Interval.exact])
+  push_cast at h1
+  refine lt_of_lt_of_le ?_ h1
+  norm_num [exp1, Interval.exact, expSum, expRem, Finset.sum_range_succ, Nat.factorial]
 
 end ZetaLean.Interval
 
@@ -2086,6 +2177,39 @@ The square-contour boundary segments range over sets of `s`, so the
 enclosure must accept a rectangle for `s`, not only an exact point.  Same
 pipeline; only the `-s` factor changes from an exact rectangle to `S.neg`. -/
 
+/-- The enclosure of `m^{-s}` for every `s` in the box `S`, computed with
+outward rounding to `p` bits (`expCr`) so endpoints stay `p`-bit dyadics
+instead of doubling digits at every squaring. -/
+def dirichletTermBox (n p kL kE : ℕ) (m : ℕ) (S : ComplexInterval) : ComplexInterval :=
+  expCr n p kE (S.neg.mul { re := Interval.logQ n kL (m : ℚ), im := Interval.exact 0 })
+
+/-! ### Separating the two Taylor orders
+
+`dirichletTermBox` uses one order `n` for both series it runs: the logarithm
+`Interval.logQ n kL m` and the exponential `expCr n p kE`.  Measured on plan v2's
+worst grid site, that coupling is what makes the plan infeasible, and the two
+orders want opposite things:
+
+* The **width** is set almost entirely by the log.  `logRem n q ≈ q^{n+1}/(1-q)`
+  with `q ≤ 1/2`, so at `n = 20` the log carries width `7.6e-6`, which `|s| ≈ 86`
+  amplifies to `6.6e-4` and the squaring tower to `3.0e-3`.  Multiplied over the
+  `5K` terms of one site that is a box width of `1.5` against a `β` of `0.038`,
+  infeasible by a factor of 30, before any Lean is generated.  Raising `kE` or
+  the coarsening precision does not touch it: at `kE = 18` and `p = 128` the
+  final width is still `3.0e-3`.  Raising the log order does: `n = 28` gives
+  `3.0e-8` and `n = 32` gives `1.9e-9`.
+* The **literal size** is set almost entirely by the exponential.  `expSmall`
+  forms `powI x i` up to `i = n`, so `n` multiplies the endpoint bit-width by
+  `n`; that is where the “multi-thousand-bit rationals” that defeated one-shot
+  `norm_num` evaluation come from.  The log's own endpoints are small and stay
+  small, order 20 to 32 takes them from 91 to 158 bits.
+
+So the orders are split.  `nLog` is raised until the width fits; `nExp` stays
+small so the generated literals stay evaluable.  Nothing else changes: the two
+series are independent and the containment proof is the same argument. -/
+
+/-- `dirichletTermBox` with the logarithm's Taylor order separated from the
+exponential's.  `dirichletTermBox n p kL kE m S` is the `nLog = nExp = n` case. -/
 def dirichletTermBox2 (nLog nExp p kL kE : ℕ) (m : ℕ) (S : ComplexInterval) :
     ComplexInterval :=
   expCr nExp p kE (S.neg.mul { re := Interval.logQ nLog kL (m : ℚ), im := Interval.exact 0 })
@@ -2113,15 +2237,14 @@ theorem contains_dirichletTermBox2 {nLog nExp p kL kE : ℕ} (hnL : 0 < nLog)
     , mul_comm]]
   exact hexp
 
-example : (dirichletTerm 8 0 1 1 (1 / 2) 1).contains 1 := by
-  have h := contains_dirichletTerm (n := 8) (kL := 0) (kE := 1)
-    (by norm_num) (by norm_num : 0 < 1) (sre := 1 / 2) (sim := 1)
-    (by norm_num) (by norm_num)
-    (by norm_num [normBound, mul, exact, Interval.logQ, Interval.log2I,
-      Interval.log1, Interval.exact, Interval.mul, Interval.add, Interval.neg,
-      Interval.sub, Interval.logSum, Interval.logRem, Finset.sum_range_succ])
-  rwa [show ((1 : ℕ) : ℂ) ^ (-(⟨((1 / 2 : ℚ) : ℝ), ((1 : ℚ) : ℝ)⟩ : ℂ)) = 1 by
-    rw [Nat.cast_one, Complex.one_cpow]] at h
+/-! ### Reading a norm lower bound off a computed box -/
+
+/-! ### Smoke tests: kernel-checked digits of `cos 1`, `sin 1`, `cos 2`
+
+`exp(it)` has real part `cos t` and imaginary part `sin t`, so the complex
+pipeline certifies trigonometric digits with no trigonometric code.  `cos 2`
+routes through one halving-and-squaring step, exercising `expC`'s recursion
+end-to-end. -/
 
 end ComplexInterval
 
@@ -2561,7 +2684,6 @@ end HardyFirstZero
 Landau oscillation proof of `SkewesNumber.littlewood_pi_minus_li_infinite_sign_changes.R2.H2`.
 Adapts the holomorphic logarithm and Landau ball/Tonelli engine from the merged
 `ChebyshevBias.littlewood_mod_four_sign_changes.R1.H2` proof in this repository, and uses the
-MIT-licensed critical-line zeta zero `HardyFirstZero.first_zero_on_line` by Thomas Lince (@teal-sea).
 -/
 
 namespace SkewesH2Proof

@@ -203,54 +203,26 @@ lemma coeff_term (f : ℕ → ℚ) (c : ℚ) (k n : ℕ) :
   rw [← mul_assoc, mul_comm (mk f) (C c), mul_assoc, coeff_C_mul, coeff_mul_X_pow']
   split_ifs <;> simp [coeff_mk]
 
-lemma oq0 : (onCount 1 0 : ℚ) = 1 := by
-  rw [onQ 0 (by norm_num)]; norm_num
 
-lemma oq1 : (onCount 1 1 : ℚ) = 4 := by
-  rw [onQ 1 (by norm_num)]; norm_num
 
-lemma oq2 : (onCount 1 2 : ℚ) = 1 := by
-  rw [onQ 2 (by norm_num)]; norm_num
 
-lemma oq3 : (onCount 1 3 : ℚ) = 44 := by
-  rw [onQ 3 (by norm_num)]; norm_num
 
-lemma oq4 : (onCount 1 4 : ℚ) = 1 := by
-  rw [onQ 4 (by norm_num)]; norm_num
 
-lemma oq5 : (onCount 1 5 : ℚ) = 116 := by
-  rw [onQ 5 (by norm_num)]; norm_num
 
-lemma oq6 : (onCount 1 6 : ℚ) = 1 := by
-  rw [onQ 6 (by norm_num)]; norm_num
 
-lemma oq7 : (onCount 1 7 : ℚ) = 220 := by
-  rw [onQ 7 (by norm_num)]; norm_num
 
-lemma oq8 : (onCount 1 8 : ℚ) = 1 := by
-  rw [onQ 8 (by norm_num)]; norm_num
 
-lemma e0 : (a 0 : ℚ) = 1 := by
-  unfold a; push_cast; rw [oq0]
 
-lemma e1 : (a 1 : ℚ) = 4 := by
-  unfold a; push_cast; rw [oq1]
 
-lemma e2 : (a 2 : ℚ) = 1 := by
-  unfold a; push_cast; rw [oq2]
 
-lemma e3 : (a 3 : ℚ) = 44 := by
-  unfold a; push_cast; rw [oq3]
 
-lemma e4 : (a 4 : ℚ) = 1 := by
-  unfold a; push_cast; rw [oq4]
 
-lemma e5 : (a 5 : ℚ) = 116 := by
-  unfold a; push_cast; rw [oq5]
 
-lemma e6 : (a 6 : ℚ) = 1 := by
-  unfold a; push_cast; rw [oq6]
 
+open OMA.S_oeis_a269906 in
+lemma ee : (a 0 : ℚ) = 1 ∧ (a 1 : ℚ) = 4 ∧ (a 2 : ℚ) = 1 ∧ (a 3 : ℚ) = 44 ∧ (a 4 : ℚ) = 1 ∧ (a 5 : ℚ) = 116 ∧ (a 6 : ℚ) = 1 := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> unfold a <;> push_cast <;>
+    simp (disch := norm_num) only [onQ] <;> norm_num
 lemma aQ (n : ℕ) (hn : 0 ≤ n) : (a n : ℚ) = (1 + (-1 : ℚ) ^ n) / 2 * (1) + (1 - (-1 : ℚ) ^ n) / 2 * ((2 * (n : ℚ) + 1) ^ 2 - 5) := by
   unfold a; push_cast; rw [onQ n (by omega)]
 
@@ -259,6 +231,7 @@ end A269906Aux
 set_option maxHeartbeats 1600000 in
 open OMA.S_oeis_a269906 A269906Aux PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a269906.main := by
+  obtain ⟨e0, e1, e2, e3, e4, e5, e6⟩ := ee
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro n
     rw [aQ n (by omega)]
