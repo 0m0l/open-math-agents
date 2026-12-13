@@ -18,8 +18,6 @@ reviews the translation before merging.
 
 namespace OMA.S_oeis_a230059
 
-open PowerSeries in
-
 /-- The conjectured Broadhurst–Kreimer closed form `floor(((n-1)^2 - 1)/12)`,
 with the natural value `a 0 = 0` matching the constant term of the generating
 function. -/
@@ -27,9 +25,11 @@ def a (n : ℕ) : ℕ :=
   (((n - 1) ^ 2 - 1) / 12)
 
 /-- The conjectured generating function from the OEIS entry, with the
-denominator cleared so the equality lives in `ℤ⟦X⟧`. -/
+denominator cleared so the equality lives in `PowerSeries ℤ`. -/
 theorem main :
-    ((1 - X) * (1 - X^2) * (1 - X^3) * (mk a : ℤ⟦X⟧)) = X^5 * (1 + X - X^2) := by
+    ((1 - PowerSeries.X) * (1 - PowerSeries.X^2) * (1 - PowerSeries.X^3) *
+      (PowerSeries.mk (fun n => (a n : ℤ)) : PowerSeries ℤ)) =
+      PowerSeries.X^5 * (1 + PowerSeries.X - PowerSeries.X^2) := by
   sorry
 
 end OMA.S_oeis_a230059
