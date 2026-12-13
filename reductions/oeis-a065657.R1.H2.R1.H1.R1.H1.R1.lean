@@ -19,6 +19,7 @@ private theorem golden_bounds : (1618033988 / 1000000000 : ℝ) < Real.goldenRat
   unfold Real.goldenRatio
   constructor <;> linarith
 
+set_option maxRecDepth 4096 in
 private theorem totient_candidate (t : ℕ) : (98845053 * 3 ^ t).totient = 61089600 * 3 ^ t := by
   induction t with
   | zero =>
@@ -32,7 +33,7 @@ private theorem totient_candidate (t : ℕ) : (98845053 * 3 ^ t).totient = 61089
       Nat.totient_prime (by decide : Nat.Prime 23),
       Nat.totient_prime (by decide : Nat.Prime 53),
       Nat.totient_prime (by decide : Nat.Prime 151),
-      Nat.totient_prime (by decide : Nat.Prime 179)]
+      Nat.totient_prime (by decide +kernel : Nat.Prime 179)]
   | succ t ih =>
     have hd : 3 ∣ 98845053 * 3 ^ t := dvd_mul_of_dvd_left (by decide : (3 : ℕ) ∣ 98845053) _
     calc
@@ -46,8 +47,8 @@ private theorem totient_candidate (t : ℕ) : (98845053 * 3 ^ t).totient = 61089
         ring
 
 private theorem candidate_distance (t : ℕ) :
-    dist (98845053 * 3 ^ t) = 98845053 / 61089600 - Real.goldenRatio := by
-  unfold dist
+    OMA.S_oeis_a065657.dist (98845053 * 3 ^ t) = 98845053 / 61089600 - Real.goldenRatio := by
+  unfold OMA.S_oeis_a065657.dist
   rw [totient_candidate]
   push_cast
   have hr : ((98845053 : ℝ) * 3 ^ t) / (61089600 * 3 ^ t) = 98845053 / 61089600 := by
@@ -93,7 +94,7 @@ private theorem narrow_ratio {r n : ℕ} (hr : 8 ≤ r) (hn : n ∈ M r) :
   obtain ⟨t, hlow, hhigh⟩ := digit_candidate hr
   have hdist := hn.2.2 (98845053 * 3 ^ t) hlow hhigh
   rw [candidate_distance] at hdist
-  unfold dist at hdist
+  unfold OMA.S_oeis_a065657.dist at hdist
   have hb := abs_le.mp hdist
   have hR : (161803392 / 100000000 : ℝ) ≤ (n : ℝ) / n.totient ∧
       (n : ℝ) / n.totient ≤ 161803406 / 100000000 := by
@@ -212,7 +213,8 @@ private theorem pair_impossible {p q : ℕ} (hp : p.Prime) (hq : q.Prime)
   by_cases h : p ≤ q
   · exact pair_impossible_ordered hp h hLo hHi
   · have hswap : alpha * factor q * factor p = alpha * factor p * factor q := by ring
-    exact pair_impossible_ordered hq (by omega) (by rwa [hswap]) (by rwa [hswap])
+    exact pair_impossible_ordered hq (le_of_lt (lt_of_not_ge h))
+      (by rwa [hswap]) (by rwa [hswap])
 
 private theorem cubic_mean {x y z : ℚ} (hx : 0 < x) (hy : 0 < y) (hz : 0 < z) :
     27 * (x*y*z) ≤ (x+y+z)^3 := by
@@ -229,7 +231,7 @@ private theorem cubic_mean {x y z : ℚ} (hx : 0 < x) (hy : 0 < y) (hz : 0 < z) 
     nlinarith only [sq_nonneg (x*y-y*z), sq_nonneg (y*z-z*x), sq_nonneg (z*x-x*y)]
   have hSq := mul_le_mul hST hST hT (sq_nonneg S)
   have hC : (27*P)*S ≤ S^3*S := by nlinarith only [hSq,hTP]
-  exact (mul_le_mul_right₀ hS).mp hC
+  exact (mul_le_mul_iff_left₀ hS).mp hC
 
 private theorem triple_bound {a b c : ℕ} (ha : 2 ≤ a) (hb : 2 ≤ b) (hc : 2 ≤ c)
     (h : alpha * (factor a * factor b * factor c) ≤ upper) : 41063625 ≤ a*b*c := by
