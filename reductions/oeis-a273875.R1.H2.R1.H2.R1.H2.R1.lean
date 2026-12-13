@@ -289,7 +289,10 @@ private theorem scale_lifted {m k : ℕ} (hk : 0 < k) (hko : Odd k) (hm : Lifted
   obtain ⟨w,x,y,z,t,hw,hx,hNorm,hCube,hwo,hxo,hyo,hzo⟩ := hm
   let K : ℤ := (k : ℤ)^3
   have hK : 0 < K := by dsimp [K]; positivity
-  have hKO : Odd K := Int.odd_pow.mpr (Or.inl ((Int.odd_natCast k).mpr hko))
+  have hkOdd : Odd (k : ℤ) := by
+    obtain ⟨j,hj⟩ := hko
+    exact ⟨(j : ℤ), by exact_mod_cast hj⟩
+  have hKO : Odd K := Int.odd_pow.mpr (Or.inl hkOdd)
   refine ⟨w*K,x*K,y*K,z*K,t*k^2,mul_nonneg hw hK.le,mul_pos hx hK,?_,?_,
     Int.odd_mul.mpr ⟨hwo,hKO⟩,Int.odd_mul.mpr ⟨hxo,hKO⟩,
     Int.odd_mul.mpr ⟨hyo,hKO⟩,Int.odd_mul.mpr ⟨hzo,hKO⟩⟩
@@ -418,6 +421,7 @@ def H2 : Prop := ∀ m : ℕ, 512 < m → m%4=3 → ¬ elementaryFamily m → ¬
 
 section
 
+set_option maxRecDepth 8192 in
 private theorem by_descent (hOne : H1) (hTwo : H2) (m : ℕ) : Odd m → Direct m ∨ Lifted m := by
   induction m using Nat.strong_induction_on with
   | h m ih =>
