@@ -38,13 +38,19 @@ private theorem choose_signs {p : ℕ} (hp : p.Prime) (hp₂ : 2 < p)
     (prime_cast_dvd_mul hp ((prime_cast_dvd_mul hp h).resolve_left notTwo)).resolve_left hR
   have hpa : (p : ℤ) ∣ a := by
     apply cancel hr
-    convert dvd_sub hbase ha using 1 <;> ring
+    rw [show 2*(r*a) = (r*(1*a) + s*(1*b) + t*(1*c)) -
+      (r*((-1)*a) + s*(1*b) + t*(1*c)) by ring]
+    exact dvd_sub hbase ha
   have hpb : (p : ℤ) ∣ b := by
     apply cancel hs
-    convert dvd_sub hbase hb using 1 <;> ring
+    rw [show 2*(s*b) = (r*(1*a) + s*(1*b) + t*(1*c)) -
+      (r*(1*a) + s*((-1)*b) + t*(1*c)) by ring]
+    exact dvd_sub hbase hb
   have hpc : (p : ℤ) ∣ c := by
     apply cancel ht
-    convert dvd_sub hbase hc using 1 <;> ring
+    rw [show 2*(t*c) = (r*(1*a) + s*(1*b) + t*(1*c)) -
+      (r*(1*a) + s*(1*b) + t*((-1)*c)) by ring]
+    exact dvd_sub hbase hc
   have hg := Nat.dvd_gcd (Int.natCast_dvd.mp hpa)
     (Nat.dvd_gcd (Int.natCast_dvd.mp hpb) (Int.natCast_dvd.mp hpc))
   rw [hprim] at hg
@@ -206,6 +212,7 @@ private theorem reflection_descends
     simpa only [one_mul] using Nat.mul_lt_mul_of_pos_right (show 1<p by omega) hfpos
 
 set_option maxHeartbeats 800000 in
+set_option maxRecDepth 8192 in
 private theorem certified_reflection (p : ℕ)
     (hp : p ∈ ([41, 61, 73, 83, 89, 97, 101, 113, 131, 137, 149, 157, 163, 167, 179, 181, 191, 193, 197, 199,
      211, 223, 229, 233, 239, 241, 251, 257, 263, 269, 271, 277, 281, 283, 293, 307, 313, 317, 331,
