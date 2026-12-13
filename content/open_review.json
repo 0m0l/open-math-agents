@@ -37189,6 +37189,88 @@
    ],
    "note": "The statement is Conjecture 1.1 of Entin-Landsberg: for every finite field F_q and every irreducible f in F_q[T][X] with deg_X f = d >= 2, deg lcm(f(Q) : Q monic of degree n) ~ c_f (d-1) n q^n, where c_f = 1/|V_f| and V_f = {g : f(X+g) = f(X)}. It matches the source: the lcm runs over all monic degree-n Q, V_f is the translation group, and there is no separability or absolute-irreducibility restriction (the paper drops these on purpose). The paper proves only the upper bound and the case of 'special' polynomials (Theorems 1.3 and 1.8). The 422 KB Lean proof proves the full asymptotic: fibres of Q -> f(Q) are translates of V_f outside a negligible set, plus a collision count and a Carlitz-type pair argument. I searched arXiv by authors (Entin, Landsberg) and by topic (Cilleruelo lcm, function field lcm) and found only the paper itself and Entin's lower-bound paper arXiv:2401.05184, which does not settle it. The proof is very long and merged on 2026-12-13, so an expert look is advisable. No earlier proof found as of this review; corrections welcome.",
    "date": "2026-12-13"
+  },
+  "arxiv-1804.01606": {
+   "pr": 247846,
+   "evidence": [
+    "https://arxiv.org/abs/1804.01606",
+    "https://arxiv.org/abs/2108.10301",
+    "https://arxiv.org/abs/2108.08898",
+    "https://arxiv.org/pdf/1804.01606",
+    "https://arxiv.org/abs/2308.14863",
+    "https://arxiv.org/abs/2406.11999",
+    "https://arxiv.org/abs/2007.06854",
+    "https://github.com/lefttosolve2/open-math-agents/pull/247846"
+   ],
+   "note": "The statement is Conjecture 1.9 of Gerbner, Methuku, Nagy, Patkós and Vizer: for integers k, l, s with 1 <= s <= k-1, the maximum number of copies of the poset ∧_s in a {∧_k, ∨_l}-free family of subsets of [n] is ((k-1 choose s)(l-1)/(k+l-2) + o(1)) times (n choose floor(n/2)). It matches the source: Avoids F k l says no set of F has k members of F strictly below it or l members strictly above it (weak, non-induced copies, as in the paper), wedgeCount sums C(#below A, s) over A in F, which counts the copies of ∧_s, and the limit is the conjectured constant; the case s = 1 is the containment-pair question of the abstract. The paper itself proves the lower bound (Theorem 1.8) and the conjecture only for s = k-1, for k, l <= 5, and when P_4 is also forbidden. The Lean proof (about 2,900 lines) proves matching eventual upper and lower bounds for all k, l >= 2 and handles l = 1 separately; it uses no axioms, sorry or native_decide. Searched arXiv (containments P-free families; generalized forbidden subposet; Gerbner, Patkós, Nagy follow-ups such as 2108.10301 and 2108.08898) and the web; the later papers cite only the partial results and none settles Conjecture 1.9. No earlier proof found as of this review; corrections welcome.",
+   "date": "2026-12-13"
+  },
+  "arxiv-2208.14707": {
+   "pr": 72342,
+   "routine": true,
+   "evidence": [
+    "https://arxiv.org/abs/2208.14707",
+    "https://arxiv.org/pdf/2208.14707v1",
+    "https://arxiv.org/abs/2203.16359",
+    "https://github.com/lefttosolve2/open-math-agents/pull/72342"
+   ],
+   "note": "The statement is Conjecture 2.2 of Lau, Shiu, Premalatha, Zhang and Nalliah, as written in the paper: for k >= 1 and graphs G and H, χ_la(G[H]) = χ(G)χ(H) if and only if χ(G)χ(H) = 2χ(H) + ⌈χ(H)/k⌉, where 2k+1 is the length of a shortest odd cycle of G. The formal version adds only harmless conditions (G connected, H with an edge, G[H] local antimagic so that χ_la is defined), which makes it weaker, and the definitions of lexicographic product, local antimagic labelling and χ_la match the paper. The disproof takes G = K_4 (k = 1) and H = K_2: G[H] = K_8, an explicit local antimagic labelling of K_8 is checked, every such labelling has 8 distinct vertex sums, so χ_la(G[H]) = 8 = χ(G)χ(H), while 2χ(H) + ⌈χ(H)/1⌉ = 6. So the conjecture fails as stated (it can only hold for 3-chromatic G); this is a short, routine counterexample using the known value χ_la(K_n) = n. Searched arXiv for later work by Lau and coauthors on lexicographic products (arXiv:2203.16359 and the 2023-2026 papers) and found no correction or counterexample. No earlier proof found as of this review; corrections welcome.",
+   "date": "2026-12-13"
+  },
+  "arxiv-2210.14762": {
+   "pr": 100312,
+   "routine": true,
+   "evidence": [
+    "https://arxiv.org/abs/2210.14762",
+    "https://arxiv.org/abs/2312.10377",
+    "https://arxiv.org/abs/2605.02268",
+    "https://github.com/lefttosolve2/open-math-agents/pull/100312"
+   ],
+   "note": "The statement is Petyuk's conjecture that the simplified de Bruijn graphs S(n,k) (words of length n over k letters, adjacent when one is a de Bruijn shift of the other, orientations, loops and multiple edges removed) are not word-representable for n >= 4 and k >= 3. The definitions match the source and Kitaev's standard notion of word-representability (a word containing every vertex in which x and y alternate exactly when they are adjacent). The disproof shows that S(4,3) has a proper 3-colouring (an 81-entry table checked by decide) and proves in Lean that every finite 3-colourable graph is word-representable (the Halldórsson-Kitaev-Pyatkin theorem, with an explicit word), so S(4,3) is word-representable and the conjecture fails at n = 4, k = 3. This is a short finite check plus a known theorem. Huang, Kitaev and Pyatkin (arXiv:2312.10377, 2023) still state the conjecture as open, and the 2026 shift-graph paper (arXiv:2605.02268) does not settle it; searched arXiv for de Bruijn word-representability and found no earlier counterexample. No earlier proof found as of this review; corrections welcome.",
+   "date": "2026-12-13"
+  },
+  "arxiv-2609.31489": {
+   "pr": 180377,
+   "evidence": [
+    "https://arxiv.org/abs/2609.31489",
+    "https://arxiv.org/abs/2612.07480",
+    "https://github.com/lefttosolve2/open-math-agents/pull/180377",
+    "https://arxiv.org/pdf/2609.31489"
+   ],
+   "note": "Stated: Hou-Zhao Conjecture 5.10. For n = 2m+1 >= 7 the Welch function X^(2^m+3) on F_(2^n) is not 3rd order sum-free, i.e. some 3-dimensional F_2-affine subspace has zero sum of values. This matches the source exactly: k-th order sum-freedom is the source's definition, with affine subspaces written y + span(u_1, u_2, u_3) for independent u_i, and n >= 7 is m >= 3. The proof (PR #180377, 82 KB) first computes the 3rd-order sum over span(1,x,z) in closed form. For n = 7 it gives an explicit zero-sum subspace using a root of X^7+X+1. For n >= 9 it argues by contradiction: the map u -> u + u^(2^(m+1)-1) on trace-one inverses would have fibers of a rigid size, and that is ruled out by a Kloosterman-type fourth-moment counting bound. Searched arXiv for sum-freedom, Welch-function sum-freedom, k-th order sum-free functions and Carlet/Hou. Found only the source, earlier Hou-Zhao and Carlet-Hou papers on the inverse function, and Kaspers-Polujan-Soto-Pott (arXiv:2612.07480), none of which settles this conjecture. No earlier proof found as of this review; corrections welcome.",
+   "date": "2026-12-13"
+  },
+  "arxiv-2603.29978": {
+   "pr": 62832,
+   "evidence": [
+    "https://arxiv.org/abs/2603.29978",
+    "https://github.com/lefttosolve2/open-math-agents/pull/62832",
+    "https://arxiv.org/pdf/2603.29978"
+   ],
+   "note": "Stated: Conjecture 6.1 of Ragunathan-Van Tuyl in characteristic 0, both parts. (1) For odd k >= 3, A(vdw(n,k)) fails the WLP for all large n. (2) For even k >= 4, A(vdw(n,k)) has the WLP for all n > k. This matches the source. Faces are subsets of progressions {a, a+d, ..., a+kd} with k steps and k+1 elements, exactly as in Definition 2.9 (k counts steps). The WLP is encoded as maximal rank, in every degree, of multiplication by the sum of the variables on the squarefree face basis over Q; for these squarefree Artinian rings that is the standard test, and rank does not depend on the characteristic-0 field. The proof (PR #62832, 186 KB) handles three cases. For even k it shows injectivity or surjectivity in each degree via Boolean-lattice M^T M - M M^T identities. For k = 3 and n >= 40 it gives an explicit kernel vector in degree 2. For odd k = 2m-1 >= 5 and n >= 4m it gives a 4-facet alternating vector in ker M_m^T together with a face-count inequality. Searched arXiv for the van der Waerden complex, the authors (Ragunathan, Van Tuyl) and WLP for arithmetic-progression complexes; found only the source and earlier work on other properties (Ehrenborg et al., Hooper-Van Tuyl, Hibi-Van Tuyl). No earlier proof found as of this review; corrections welcome.",
+   "date": "2026-12-13"
+  },
+  "arxiv-2603.16004": {
+   "pr": 33812,
+   "evidence": [
+    "https://arxiv.org/abs/2603.16004",
+    "https://github.com/lefttosolve2/open-math-agents/pull/33812",
+    "https://arxiv.org/pdf/2603.16004",
+    "https://export.arxiv.org/api/query?search_query=au:Ulfarsson"
+   ],
+   "note": "Stated: Ulfarsson's Conjecture 2.9. For every k >= 3 there is n0(k) such that, in the game PAP on S_n with pattern length k, Player II wins for all n >= n0 by answering each move p with its reverse. This matches the source. Contains, Legal (a pattern contained in some permutation of the current position Av_n(F)) and reverse follow Definition 1.1. The inductive ReverseWins says that every legal move p keeps p^r legal, and the recursion continues; in a finite normal-play game that is exactly 'the reverse strategy wins'. The proof (PR #33812, 62 KB, no axioms) takes n0 = k + (k+1)^2 (k-1)^2 + 1 and proves a reply lemma for every reverse-closed F. Given pi avoiding F with an occurrence I of p, Erdos-Szekeres and a grid pigeonhole give a monotone block in one cell of I. A minimal subset S of I, inflated by that block to length n, gives tau whose k-patterns all occur in pi, so tau avoids F, and tau contains exactly one of p, p^r. Then tau or its reverse (F is reverse-closed) avoids F and p and contains p^r. Induction on the number of unchosen patterns finishes the proof. This is consistent with the source's small-n failures (Proposition 2.7, n <= 9 for k = 4). Searched arXiv for author Ulfarsson, the PAP game, reverse strategies and monotone-forcing patterns; found nothing later. No earlier proof found as of this review; corrections welcome.",
+   "date": "2026-12-13"
+  },
+  "arxiv-2609.01866": {
+   "pr": 49684,
+   "routine": true,
+   "evidence": [
+    "https://arxiv.org/abs/2609.01866",
+    "https://arxiv.org/abs/2009.08235",
+    "https://arxiv.org/pdf/2609.01866v5"
+   ],
+   "note": "Stated: the converse question left open in Gerling's Section 3.8 and Concluding remarks: does equality of the multiorbital bivariate chromatic polynomials F_Gamma1(G) = F_Gamma2(G) of two graph actions of the same finite group imply equality of their orbital bivariate chromatic polynomials? This matches the source. fixedCount is the bivariate chromatic count of the quotient by <g> (colours below y must be proper, loops kept). The weight c_G(g) = sum over subgroups H containing g of 1/|H| is the source's element-wise formula, and the polynomials are compared at all 0 <= y <= x, which determines them. The statement adds faithfulness, which only makes a counterexample stronger. The disproof (PR #49684) takes Z/30 acting faithfully on two edgeless graphs with different cycle-type multiplicities. A finite computation shows the multiorbital polynomials agree but the orbital ones differ at (x,y) = (2,0). So the answer is no. Searched arXiv for multiorbital / orbital bivariate chromatic polynomials and the author; found only the source and Dohmen-Lange-Geisler. No earlier proof found as of this review; corrections welcome.",
+   "date": "2026-12-13"
   }
  },
  "flagged": {
@@ -70925,6 +71007,596 @@
    ],
    "reason": "Formalises Lemmas 3.4(a)/3.8(a) (coefficients of f^k, f^k g^l are polynomial in the exponents), routine auxiliary lemmas from the paper, not its conjecture on the polynomial structure underlying K3 Gromov-Witten invariants.",
    "pr": 127939
+  },
+  "mo-427329": {
+   "date": "2026-12-13",
+   "pr": 250025,
+   "evidence": [
+    "https://mathoverflow.net/questions/427329"
+   ],
+   "reason": "ContDiff R top vacuity: the hypothesis uses ContDiff ℝ (⊤ : WithTop ℕ∞) f, which in current Mathlib is analyticity, not C-infinity. The proof's crux says exactly this (top order is the analytic order), so the conclusion 'f is real analytic' is assumed. The question's smooth (C^infty) hypothesis needs (⊤ : ℕ∞)."
+  },
+  "mo-420110": {
+   "date": "2026-12-13",
+   "pr": 210378,
+   "evidence": [
+    "https://mathoverflow.net/questions/420110"
+   ],
+   "reason": "The question is about approximating projections in L_inf[0,1] (vN tensor) M for a general semifinite von Neumann algebra M. The statement restricts to M = n x n matrices and only says a measurable matrix-valued function is a sum of its entries times matrix units (definitional). The docstring admits the vN tensor product and the infinite-dimensional claim are not covered."
+  },
+  "mo-429995": {
+   "date": "2026-12-13",
+   "pr": 185835,
+   "evidence": [
+    "https://mathoverflow.net/questions/429995"
+   ],
+   "reason": "The question asks about different generating sets for simultaneous-conjugation invariants of several matrices (Procesi's theorem). The statement is only that trace(P A^k Q) = trace(A^k) when QP = 1 (cyclicity of trace, three rewrites). No generation statement."
+  },
+  "mo-417374": {
+   "date": "2026-12-13",
+   "pr": 215222,
+   "evidence": [
+    "https://mathoverflow.net/questions/417374"
+   ],
+   "reason": "The question asks for context/generalization of a lemma over regular local Henselian rings with quadratically closed residue field. The statement is the classical integer case of Fermat's x^4+y^4=z^2, proved by the Mathlib lemma not_fermat_42. The ring-theoretic setting is not formalized."
+  },
+  "mo-425996": {
+   "date": "2026-12-13",
+   "pr": 200740,
+   "evidence": [
+    "https://mathoverflow.net/questions/425996"
+   ],
+   "reason": "The question is about the elliptic function sum_k lambda^k wp(z + k/n, tau) and its expression/properties. The statement is a finite reindexing identity for character-weighted sums over a finite abelian group (Fintype.sum_equiv); the docstring admits the Weierstrass function is not formalized."
+  },
+  "mo-416846": {
+   "date": "2026-12-13",
+   "pr": 171863,
+   "evidence": [
+    "https://mathoverflow.net/questions/416846"
+   ],
+   "reason": "The question asks why Hamilton's pinching Ric >= eps R g is preserved under Ricci flow (Theorem 9.4). The statement is a three-variable diagonal quadratic-form inequality with the null condition assumed as a hypothesis; the proof just plugs in unit vectors. No Ricci flow, manifold or maximum principle content."
+  },
+  "mo-423682": {
+   "date": "2026-12-13",
+   "pr": 128420,
+   "evidence": [
+    "https://mathoverflow.net/questions/423682"
+   ],
+   "reason": "The question asks for a Selberg-type sieve without the square. The statement is the finite Cauchy-Schwarz inequality, Mathlib's Finset.sum_mul_sq_le_sq_mul_sq (used verbatim in the proof). No sieve content."
+  },
+  "mo-423839": {
+   "date": "2026-12-13",
+   "pr": 136902,
+   "evidence": [
+    "https://mathoverflow.net/questions/423839"
+   ],
+   "reason": "Side remark formalized: the docstring says 'Not stated here: the question itself' (the conformal class tau / j-invariant of the 2-torus G(K,L,M)). What is disproved is an answer's auxiliary claim that the integer lattice H is generated by (-L,K,0) and (0,-M,L)."
+  },
+  "mo-425858": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://mathoverflow.net/questions/425858"
+   ],
+   "reason": "Side remarks formalized: the docstring says the geometry (K3 surface, Picard lattice, very ampleness, embedding in P^3) and the C.L question are not stated. What is stated is elementary arithmetic from comments on z^2-x^2-y^2 = 2 (infinitely many solutions; none with 0<x,0<y,x+y<z)."
+  },
+  "mo-419545": {
+   "date": "2026-12-13",
+   "pr": 170815,
+   "evidence": [
+    "https://mathoverflow.net/questions/419545"
+   ],
+   "reason": "Degenerate exploit: the theorem only says the span of v cannot be a line at v = 0 (zero section), using span{0} = bot. The question is about the curvature/first Chern form of the tautological line subbundle (naturally defined off the zero section); nothing about Chern forms, holomorphic structure or metrics is stated."
+  },
+  "mo-425189": {
+   "date": "2026-12-13",
+   "pr": 210551,
+   "evidence": [
+    "https://mathoverflow.net/questions/425189"
+   ],
+   "reason": "The question concerns the rough-path example X(n) with zero increments in the limit but positive area (Levy area / p-variation behaviour). The statement is only cos^2+sin^2 = 1 scaled by 1/n^2 (the pointwise radius), proved by Real.cos_sq_add_sin_sq; no area, rough path, or convergence statement."
+  },
+  "mo-42696": {
+   "date": "2026-12-13",
+   "pr": 199721,
+   "evidence": [
+    "https://mathoverflow.net/questions/42696"
+   ],
+   "reason": "The question asks about a polygamma-type generalization connecting Bernoulli polynomials and Hurwitz zeta. The statement is the difference equation B_n(1+x) = B_n(x) + n x^(n-1), which is the Mathlib lemma Polynomial.bernoulli_eval_one_add (the proof is that lemma)."
+  },
+  "mo-423399": {
+   "date": "2026-12-13",
+   "pr": 210559,
+   "evidence": [
+    "https://mathoverflow.net/questions/423399"
+   ],
+   "reason": "The question asks for a literature reference deriving the -eps^2 Laplacian^2 term of Cahn-Hilliard from finite differences. The statement is a single polynomial identity for the centered second difference of x^4, solved by grind; the docstring admits it is not a derivation of Cahn-Hilliard."
+  },
+  "mo-423730": {
+   "date": "2026-12-13",
+   "pr": 200966,
+   "evidence": [
+    "https://mathoverflow.net/questions/423730"
+   ],
+   "reason": "The question asks for the geometric interpretation of the Jacobi identity on a symplectic manifold (it is equivalent to dS = 0). The statement is the Jacobi identity for the bracket c(Da Eb - Ea Db) built from two commuting derivations with constant c, the docstring admits only the constant-coefficient 2D model, not an arbitrary symplectic form; the interpretation asked for is not stated."
+  },
+  "mo-416101": {
+   "date": "2026-12-13",
+   "pr": 186642,
+   "evidence": [
+    "https://mathoverflow.net/questions/416101"
+   ],
+   "reason": "The question asks how Gao-Huang chose the Lyapunov constants m_i. The statement only checks that one coefficient (of u) vanishes after substituting the posted weights under two balance equations, a field_simp/linear_combination identity. The derivation of the constants and the global-stability claim are not formalized."
+  },
+  "mo-425806": {
+   "date": "2026-12-13",
+   "pr": 203194,
+   "evidence": [
+    "https://mathoverflow.net/questions/425806"
+   ],
+   "reason": "The question asks whether counting Latin squares is #P-complete. The statement is only that there are exactly 2 Latin squares of order 2, checked by decide; the docstring admits it is not a complexity classification."
+  },
+  "mo-420003": {
+   "date": "2026-12-13",
+   "pr": 210566,
+   "evidence": [
+    "https://mathoverflow.net/questions/420003"
+   ],
+   "reason": "The question asks whether r-1 general sections of a globally generated bundle E give a surjection onto det E. The statement is only that a linear map C^3 -> C^2 has a nonzero kernel vector (rank-nullity, Mathlib ker_ne_bot_of_finrank_lt); the docstring admits the vector bundle (O(1)+O(1) on P^2) is not formalized."
+  },
+  "mo-417050": {
+   "date": "2026-12-13",
+   "pr": 242730,
+   "evidence": [
+    "https://mathoverflow.net/questions/417050"
+   ],
+   "reason": "Definitional tautology: the reduced cell is encoded as the set of x in H_m for all m outside {k,l} with m != j, and the theorem says this equals the intersection over m not in {j,k,l}; a pure set rewrite proved by simp. Questions 2-4 (circumcenter, triangulation membership, union vs intersection) are omitted by the docstring."
+  },
+  "mo-422913": {
+   "date": "2026-12-13",
+   "pr": 131419,
+   "evidence": [
+    "https://mathoverflow.net/questions/422913"
+   ],
+   "reason": "Special case only: the docstring says the general compact simple Lie algebra question is not stated; what is formalized is the asker's own so(3) example (centralizer of nonzero X in skew 3x3 matrices is RX), which the question gives as the known simplest case."
+  },
+  "mo-427079": {
+   "date": "2026-12-13",
+   "pr": 186547,
+   "evidence": [
+    "https://mathoverflow.net/questions/427079"
+   ],
+   "reason": "The question asks what goes wrong with a specific invariant-theoretic argument for Dirichlet's theorem. The statement is Dirichlet's theorem itself, closed by the Mathlib lemma Nat.forall_exists_prime_gt_and_eq_mod; the flaw in the argument is not addressed."
+  },
+  "mo-425763": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://mathoverflow.net/questions/425763"
+   ],
+   "reason": "Side remark formalized: the docstring says 'Not stated here: the question itself' (whether [A^n/G] = [A^n] in K_0(Var) for every finite linear G). What is stated is a comment's example: the S_n-invariants of C[x1..xn] form a polynomial ring, i.e. the fundamental theorem of symmetric polynomials, proved from Mathlib's esymmAlgEquiv."
+  },
+  "mo-426106": {
+   "date": "2026-12-13",
+   "pr": 193949,
+   "evidence": [
+    "https://mathoverflow.net/questions/426106"
+   ],
+   "reason": "Encoding replaces the object: the question is about unique choice in homotopy type theory (univalent, h-levels). The statement uses Lean's Type with a Prop-valued R and a data-valued IsContr structure, so the center directly gives f; with proof irrelevance R x (f x) is trivially contractible. The HoTT subtlety (propositional truncation, sets vs types) is absent, making the result a projection."
+  },
+  "mo-419667": {
+   "date": "2026-12-13",
+   "pr": 178905,
+   "evidence": [
+    "https://mathoverflow.net/questions/419667"
+   ],
+   "reason": "The question asks for existence/solution of a semilinear PDE with terminal value u_T = -1. The statement only says two real equations v+u^2+1=0 and v+u^2/8+1=0 force u=0, v=-1 (ruling out a spatially constant ansatz), solved by grind; the docstring admits general solutions are not addressed."
+  },
+  "mo-420548": {
+   "date": "2026-12-13",
+   "pr": 172200,
+   "evidence": [
+    "https://mathoverflow.net/questions/420548"
+   ],
+   "reason": "The question asks for an explicit degree-7 cover X -> E of a given genus-one curve ramified only over p1,p2 (one preimage each). The statement is finite permutation data checked by decide (a monodromy relation [A,B]C=... with 7-cycles, transitivity, matrix realization); the docstring admits no algebraic cover or branch points are asserted, and no explicit equations are given."
+  },
+  "mo-427342": {
+   "date": "2026-12-13",
+   "pr": 186547,
+   "evidence": [
+    "https://mathoverflow.net/questions/427342"
+   ],
+   "reason": "The question asks about Bernoulli numbers and the chromatic filtration of stable homotopy groups of spheres. The statement is just B_2 = 1/6, closed by simp. No homotopy theory."
+  },
+  "mo-418461": {
+   "date": "2026-12-13",
+   "pr": 108775,
+   "evidence": [
+    "https://mathoverflow.net/questions/418461"
+   ],
+   "reason": "Side remark formalized: the docstring says 'Not stated here: the question itself' (dimension of the intersection of y+Z(x) with the nilpotent cone). What is disproved is a comment's claim that rank([x,y]+I)=1 forces x regular nilpotent, using a 4x4 counterexample from a later comment."
+  },
+  "mo-417927": {
+   "date": "2026-12-13",
+   "pr": 200661,
+   "evidence": [
+    "https://mathoverflow.net/questions/417927"
+   ],
+   "reason": "Hypotheses assume the content: existence of a maximum point x0 and the sign of the Laplacian there (0 <= lap x0) are taken as hypotheses on an arbitrary type with an arbitrary function lap, leaving a one-line real inequality. The docstring admits the question's integral estimates on the 6-manifold are not addressed."
+  },
+  "mo-416421": {
+   "date": "2026-12-13",
+   "pr": 172752,
+   "evidence": [
+    "https://mathoverflow.net/questions/416421"
+   ],
+   "reason": "The question asks about the equality of subrings Z[(n-1)! p_n] = Z[n! h_n] of the ring of symmetric functions (all n, infinitely many variables). The statement only checks the first three Newton relations in two integer variables (h1,h2,h3 vs p1,p2,p3), a finite polynomial identity solved by grind. The subring equality is not stated."
+  },
+  "mo-420032": {
+   "date": "2026-12-13",
+   "pr": 128956,
+   "evidence": [
+    "https://mathoverflow.net/questions/420032"
+   ],
+   "reason": "The question asks two reverse-mathematics questions about Siegel's lemma (strength over RCA0 / relation to pigeonhole). The statement is the finite pigeonhole principle for Fin m -> Fin n, which is Mathlib's Fintype.exists_ne_map_eq_of_card_lt. Nothing about Siegel's lemma or reverse mathematics is stated."
+  },
+  "mo-420243": {
+   "date": "2026-12-13",
+   "pr": 170803,
+   "evidence": [
+    "https://mathoverflow.net/questions/420243"
+   ],
+   "reason": "The question asks how to express the elliptic integral xi(z)=int_inf^z dz/w in the quartic variables and about singularities. The statement only verifies the asker's own posted birational maps and some chart/differential algebra as polynomial identities over C (field_simp/grind), plus that H has vanishing partials at [0:1:0]. No integral identity (limits, branch at infinity) or curve-level statement is formalized."
+  },
+  "mo-423520": {
+   "date": "2026-12-13",
+   "pr": 172200,
+   "evidence": [
+    "https://mathoverflow.net/questions/423520"
+   ],
+   "reason": "The question asks about (infinite-order) automorphisms of a K3 surface given by three quadrics in P^5. The statement only checks that sign changes w->aw etc. with a^2=1 preserve the equations and are involutions, plus a numeric witness, solved by grind; the docstring admits infinite-order automorphisms and the minimal resolution are not formalized."
+  },
+  "mo-415854": {
+   "date": "2026-12-13",
+   "pr": 128924,
+   "evidence": [
+    "https://mathoverflow.net/questions/415854"
+   ],
+   "reason": "The question asks for the functional inverse of z=1+w+...+w^(n-1) (Lagrange series coefficients g_k). The statement is only the geometric-sum identity (sum w^i)(w-1)=w^n-1, which is the Mathlib lemma geom_sum_mul (the proof is literally that lemma). Nothing about the inverse is stated."
+  },
+  "mo-428212": {
+   "date": "2026-12-13",
+   "pr": 148305,
+   "evidence": [
+    "https://mathoverflow.net/questions/428212"
+   ],
+   "reason": "Side remark formalized: the docstring says 'Not stated here: the question itself' (a polynomial-time algorithm for decomposing a regular bipartite graph into perfect matchings). What is stated is the well-known premise of the question (Konig's theorem: bipartite graph decomposes into perfect matchings iff regular)."
+  },
+  "mo-425232": {
+   "date": "2026-12-13",
+   "pr": 203914,
+   "evidence": [
+    "https://mathoverflow.net/questions/425232"
+   ],
+   "reason": "The question asks for fundamental solutions of L_w = (1/w) div(w grad) for general radial weights. The statement only differentiates r^(2-n-alpha) and checks that r^(n-1+alpha) u'(r) is constant (a calculus identity for the asker's own example w = r^alpha); the docstring admits the distributional fundamental solution is not formalized."
+  },
+  "mo-418902": {
+   "date": "2026-12-13",
+   "pr": 174259,
+   "evidence": [
+    "https://mathoverflow.net/questions/418902"
+   ],
+   "reason": "The question asks about algebraic vs topological irreducibility of infinite-dimensional unitary group representations (Dixmier's remark). The statement restricts to FiniteDimensional V, where every subspace is closed, so the iff is trivial; the docstring admits the infinite-dimensional comparison is not addressed."
+  },
+  "mo-416854": {
+   "date": "2026-12-13",
+   "pr": 154086,
+   "evidence": [
+    "https://mathoverflow.net/questions/416854"
+   ],
+   "reason": "Degenerate exploit: the existential witness is k=A=Q with gamma g = 0 and D = id. With g = 0 the slice is 0, so the twisted Leibniz rule reduces to D(ab)=D(a)b, and both sides of P_gamma are D(0)=0; idempotence 0=0. The question concerns a nonzero idempotent gamma (comultiplicative, e.g. counit-like); allowing gamma = 0 makes the answer trivial."
+  },
+  "mo-429378": {
+   "date": "2026-12-13",
+   "pr": 182147,
+   "evidence": [
+    "https://mathoverflow.net/questions/429378"
+   ],
+   "reason": "The question asks about removal-lemma style proofs of Roth/Szemeredi in the Fourier-analytic framework. The statement is Roth's theorem itself, closed by Mathlib's roth_3ap_theorem_nat; the question about removal lemmas is not addressed."
+  },
+  "mo-434656": {
+   "date": "2026-12-13",
+   "pr": 138045,
+   "evidence": [
+    "https://mathoverflow.net/questions/434656"
+   ],
+   "reason": "Side remark formalized: the docstring says the question itself (whether the FFT algorithm is known) and the complexity claim are not stated. What is stated is the asker's own CRT observation that the two folds determine P mod (x^(2n) - s^2)."
+  },
+  "mo-440614": {
+   "date": "2026-12-13",
+   "pr": 172763,
+   "evidence": [
+    "https://mathoverflow.net/questions/440614"
+   ],
+   "reason": "The question asks for texts/methods for solving general holonomic recurrences. The statement solves the single recurrence a(n+1) = (n+1) a(n) as n! a(0) by induction; no general method."
+  },
+  "mo-445748": {
+   "date": "2026-12-13",
+   "pr": 202731,
+   "evidence": [
+    "https://mathoverflow.net/questions/445748"
+   ],
+   "reason": "The question asks whether the square of a primitive class in H^1(M; Or) of a closed 3-manifold is primitive. The statement is abstract group arithmetic (if x+x=0, x=2y, x != 0 then y has order 4), proved by abel; the docstring admits cohomology and cup products are not constructed, and no manifold appears."
+  },
+  "mo-434817": {
+   "date": "2026-12-13",
+   "pr": 171660,
+   "evidence": [
+    "https://mathoverflow.net/questions/434817"
+   ],
+   "reason": "The question asks whether Girsanov can compare diffusions for different metrics g1, g2 on a manifold. The statement is a toy obstruction on R with constant metrics: a drift change cannot turn f''/(2a) into f''/(2c), shown by plugging f = cos at 0. No manifold, no SDE, no measure change; it only says the generators differ in the second-order term."
+  },
+  "mo-432121": {
+   "date": "2026-12-13",
+   "pr": 223228,
+   "evidence": [
+    "https://mathoverflow.net/questions/432121"
+   ],
+   "reason": "Literal-typo exploit: the question writes S_m inside GL_2(Z) with AD = m > 0, clearly meaning integer matrices of determinant m. The statement takes GL_2(Z) literally and proves det M = 1, which the docstring admits ignores the intended family and the isogeny/lattice question."
+  },
+  "mo-446067": {
+   "date": "2026-12-13",
+   "pr": 170812,
+   "evidence": [
+    "https://mathoverflow.net/questions/446067"
+   ],
+   "reason": "Reinterpretation makes it tautological: the question asks whether a map of complexes of vector bundles is a quasi-isomorphism iff it induces isomorphisms on the homology of the fibres at each point. The statement replaces fibres by stalks of homology sheaves for arbitrary sheaves of abelian groups (docstring: 'Stalks here are not vector-bundle fibers'), which is the standard fact that a sheaf map is iso iff it is on stalks; the fibrewise question is not addressed."
+  },
+  "mo-437250": {
+   "date": "2026-12-13",
+   "pr": 172752,
+   "evidence": [
+    "https://mathoverflow.net/questions/437250"
+   ],
+   "reason": "The question asks for a generalization of the Moore-Ore criterion (b_i not all zero with sum b_i w_i^(q^n) = 0 for all n). The statement is the trivial two-term consequence that a 2x2 Moore determinant vanishes given two relations with b1 != 0, solved by grind; no criterion for general s."
+  },
+  "mo-440773": {
+   "date": "2026-12-13",
+   "pr": 201384,
+   "evidence": [
+    "https://mathoverflow.net/questions/440773"
+   ],
+   "reason": "Hypotheses assume the content: the question asks whether volumes of boundary-parabolic representations form a finite/discrete set. The statement is pure topology (a function constant on components of a space with finitely many components has finite range); the docstring admits finiteness of components and constancy of volume are not established."
+  },
+  "mo-430644": {
+   "date": "2026-12-13",
+   "pr": 210478,
+   "evidence": [
+    "https://mathoverflow.net/questions/430644"
+   ],
+   "reason": "The question asks for the dimension of a determinantal variety attached to a divisor on a curve embedded by a degree-n line bundle. The statement only says a sum of two 3x3 outer products has determinant zero (det_fin_three + ring); the docstring admits schemes and dimensions are not formalized."
+  },
+  "mo-432995": {
+   "date": "2026-12-13",
+   "pr": 210499,
+   "evidence": [
+    "https://mathoverflow.net/questions/432995"
+   ],
+   "reason": "The question asks whether the upper bound in Minkowski's second theorem can be improved for the l1 ball and sublattices of Z^t (general t). The statement is integer arithmetic for one t = 2 lattice (norms of two vectors and a 2x2 determinant), solved by grind; the docstring admits volume and Minkowski are not formalized. A single t=2 example does not answer the general question."
+  },
+  "mo-430049": {
+   "date": "2026-12-13",
+   "pr": 170810,
+   "evidence": [
+    "https://mathoverflow.net/questions/430049"
+   ],
+   "reason": "The question asks to understand a specific step in Johnstone's proof of Elephant Lemma C2.1.7(ii) (why the union sieve is covering). The statement is the description of R meet S plus the sheaf-descent step under separatedness hypotheses, which the proof says is Mathlib's Presieve.isSheafFor_subsieve_aux; Johnstone's coverage argument is not addressed."
+  },
+  "mo-441390": {
+   "date": "2026-12-13",
+   "pr": 202720,
+   "evidence": [
+    "https://mathoverflow.net/questions/441390"
+   ],
+   "reason": "The question asks why a discrete faithful surface-group representation into PSL2(R) is determined up to conjugacy by squared traces. The statement is two SL2 trace identities (tr AB + tr AB^-1 = tr A tr B, tr A^2 = tr(A)^2 - 2) checked by ring; no representation rigidity."
+  },
+  "mo-438528": {
+   "date": "2026-12-13",
+   "pr": 170801,
+   "evidence": [
+    "https://mathoverflow.net/questions/438528"
+   ],
+   "reason": "The question asks what this two-morphism-type structure is called / how it is studied. The statement is a trivial observation (with identities in A, 'A f and B g imply A (f;g)' is equivalent to B being contained in A), proved by plugging in f = id. It encodes the relationship as predicates on one category and answers no question about the structure."
+  },
+  "mo-441881": {
+   "date": "2026-12-13",
+   "pr": 129284,
+   "evidence": [
+    "https://mathoverflow.net/questions/441881"
+   ],
+   "reason": "The question asks for a closed formula for the number of admissible quotient algebras of a tree quiver. The statement is the Catalan recursion, Mathlib's catalan_succ (the proof is that lemma); quivers are not mentioned."
+  },
+  "mo-431986": {
+   "date": "2026-12-13",
+   "pr": 203261,
+   "evidence": [
+    "https://mathoverflow.net/questions/431986"
+   ],
+   "reason": "The question asks about understanding Shub-Smale's Lemma 2 (a maximum-modulus-type statement for polynomial maps C^n -> C^n). The statement is the standard maximum modulus principle, closed by Mathlib's Complex.norm_eqOn_of_isPreconnected_of_isMaxOn."
+  },
+  "mo-433431": {
+   "date": "2026-12-13",
+   "pr": 201012,
+   "evidence": [
+    "https://mathoverflow.net/questions/433431"
+   ],
+   "reason": "The question asks for a Kunneth theorem for finite-type spaces (finite good covers). The statement is that x -> 2x is injective on Z but not on Z/2 and the image is the kernel of reduction mod 2; the docstring admits tensor products and Kunneth are not formalized."
+  },
+  "mo-439386": {
+   "date": "2026-12-13",
+   "pr": 131504,
+   "evidence": [
+    "https://mathoverflow.net/questions/439386"
+   ],
+   "reason": "Side remark formalized: the docstring says 'Not stated here: the classification the question asks for' (pairs (G,H), G almost simple, H core-free, with C_G(x) <= N_G(H)). What is stated is a comment's remark that TI-subgroups satisfy the condition."
+  },
+  "mo-444926": {
+   "date": "2026-12-13",
+   "pr": 210395,
+   "evidence": [
+    "https://mathoverflow.net/questions/444926"
+   ],
+   "reason": "The question asks whether some domain has Dirichlet eigenfunctions with a specified property. The statement is only that m^2 + alpha n^2 = p^2 + alpha q^2 with alpha irrational forces (m,n) = (p,q) (simple eigenvalues of an irrational rectangle); the docstring admits eigenfunctions and completeness are not formalized."
+  },
+  "mo-430934": {
+   "date": "2026-12-13",
+   "pr": 202788,
+   "evidence": [
+    "https://mathoverflow.net/questions/430934"
+   ],
+   "reason": "The question asks for a characterization of varieties whose secant variety is a cubic hypersurface. The statement only checks that the 3x3 Hankel determinant vanishes on sums of two points of the rational normal quartic (the asker's own example) and is nonzero; the docstring admits the classification is not formalized."
+  },
+  "mo-446400": {
+   "date": "2026-12-13",
+   "pr": 170798,
+   "evidence": [
+    "https://mathoverflow.net/questions/446400"
+   ],
+   "reason": "The question asks to understand the BGV step relating the A-hat genus of a Kahler manifold to the Todd genus (via TM tensor C = T^{1,0} + T^{0,1}). The statement is that the unit-constant square root of prod Q(x_i)Q(-x_i) is prod Q(x_i), which is immediate since Q is even; it does not relate A-hat to Todd or e^{c1/2}."
+  },
+  "mo-446675": {
+   "date": "2026-12-13",
+   "pr": 170824,
+   "evidence": [
+    "https://mathoverflow.net/questions/446675"
+   ],
+   "reason": "Degenerate exploit: S is existentially chosen and taken constant (S u = f), so the average is f with no work. The question concerns a specific map S built from a fixed omega and a Gaussian measure on C^infty(T^3) and asks about regularity of its average; letting S be arbitrary trivializes it."
+  },
+  "mo-437070": {
+   "date": "2026-12-13",
+   "pr": 199990,
+   "evidence": [
+    "https://mathoverflow.net/questions/437070"
+   ],
+   "reason": "The question asks for a structure theorem for finitely generated profinite abelian groups. The statement is the discrete structure theorem for f.g. abelian groups, Mathlib's AddCommGroup.equiv_free_prod_directSum_zmod; nothing profinite."
+  },
+  "mo-436687": {
+   "date": "2026-12-13",
+   "pr": 171905,
+   "evidence": [
+    "https://mathoverflow.net/questions/436687"
+   ],
+   "reason": "Degenerate exploit: the disproof takes k = 0 variables, n = 1 and C = (1), so the width bound r <= k = 0 forces A*B = 0 != 1. With no variables the 'at most k columns' ideal is vacuous; the question is open-ended (degrees and width small 'as much as possible', bounds 'can be relaxed') and only states the strict version as a best case, so refuting it at k = 0 says nothing about the factorization question."
+  },
+  "mo-439145": {
+   "date": "2026-12-13",
+   "pr": 128909,
+   "evidence": [
+    "https://mathoverflow.net/questions/439145"
+   ],
+   "reason": "The question asks about the average number of equivalence classes of solutions of generalized Pell equations x^2 - d y^2 = N. The statement is the existence of a nontrivial solution of the classical Pell equation, Mathlib's Pell.exists_of_not_isSquare."
+  },
+  "mo-439282": {
+   "date": "2026-12-13",
+   "pr": 132096,
+   "evidence": [
+    "https://mathoverflow.net/questions/439282"
+   ],
+   "reason": "Side remark formalized: the docstring says 'Not stated here: the actual question' (whether e^delta induces the identity on K_0). What is stated is the general Leibniz rule for iterates of a derivation, a step the asker already says can be proved."
+  },
+  "mo-445547": {
+   "date": "2026-12-13",
+   "pr": 200177,
+   "evidence": [
+    "https://mathoverflow.net/questions/445547"
+   ],
+   "reason": "The question asks about local sections in general position for an arbitrary real rank-n vector bundle over a compact manifold. The statement is linear independence of Vandermonde rows (moment-curve points), i.e. the trivial-bundle case via Mathlib's det_vandermonde_ne_zero_iff; the docstring admits the arbitrary-bundle question is not settled."
+  },
+  "mo-430668": {
+   "date": "2026-12-13",
+   "pr": 203714,
+   "evidence": [
+    "https://mathoverflow.net/questions/430668"
+   ],
+   "reason": "The question asks whether the blow-up of Spec C[a,b,c,d]/(ac-b^2,bd-c^2,ad-bc) along (a,d) is a line bundle over P^1. The statement is a field-arithmetic chart computation (c=a(b/a)^2, d=a(b/a)^3, and the twisted cubic parametrization satisfies the relations), solved by grind; the docstring admits it does not identify the blow-up."
+  },
+  "mo-437164": {
+   "date": "2026-12-13",
+   "pr": 203229,
+   "evidence": [
+    "https://mathoverflow.net/questions/437164"
+   ],
+   "reason": "The question asks whether the Jordan decomposition can be computed in a backward-stable way (numerical analysis). The statement is the existence of the Jordan-Chevalley decomposition over C, a Mathlib theorem (Module.End.exists_isNilpotent_isSemisimple); no stability or algorithm."
+  },
+  "mo-43201": {
+   "date": "2026-12-13",
+   "pr": 128778,
+   "evidence": [
+    "https://mathoverflow.net/questions/43201"
+   ],
+   "reason": "Side remark formalized: the docstring says 'Not stated here: the actual question' (an analogue of Skew for n-cocycles, n > 2). What is stated is the question's own premise that Skew(f) of a 2-cocycle is alternating and biadditive (and the diagonal clause f g g - f g g = 0 is trivially true)."
+  },
+  "mo-444702": {
+   "date": "2026-12-13",
+   "pr": 199784,
+   "evidence": [
+    "https://mathoverflow.net/questions/444702"
+   ],
+   "reason": "The question asks for the reverse-mathematical strength (over RCA0) of a second-order pigeonhole principle for measure. The statement is countable subadditivity for null sets in an arbitrary measure space, closed by simp; the docstring admits the reverse-mathematics question is not addressed."
+  },
+  "mo-431806": {
+   "date": "2026-12-13",
+   "pr": 241293,
+   "evidence": [
+    "https://mathoverflow.net/questions/431806"
+   ],
+   "reason": "Hypotheses assume the content: g is required to commute with f, have finite order m, and f^m is assumed to have a dense orbit; then (gf)^m = f^m and the dense orbit of f^m is contained in the orbit of gf, a one-line Dense.mono. The question asks when g o f is transitive for boundary-fixing surface homeomorphisms given only that f is; no surface structure is used."
+  },
+  "mo-441037": {
+   "date": "2026-12-13",
+   "pr": 243081,
+   "evidence": [
+    "https://mathoverflow.net/questions/441037"
+   ],
+   "reason": "Degenerate exploit: the disproof uses A = 0, v = 1, sigma = 0, so the radicand v' - 2Av = sigma^2 = 0 is not strictly positive. The question asks whether a linear SDE exists realizing a given solution/variance; strict positivity of sigma^2 at a zero-diffusion point is a trivial side issue, and the docstring admits the existence question is not addressed."
+  },
+  "mo-446424": {
+   "date": "2026-12-13",
+   "pr": 185835,
+   "evidence": [
+    "https://mathoverflow.net/questions/446424"
+   ],
+   "reason": "The question asks about the distribution of normalized square roots mod m on short intervals for large m and A ~ m^(1/3). The statement is a single finite check for m = 101, A = 4 (the roots 1,2,99,100), decided by computation."
+  },
+  "mo-435891": {
+   "date": "2026-12-13",
+   "pr": 136878,
+   "evidence": [
+    "https://mathoverflow.net/questions/435891"
+   ],
+   "reason": "Side remark formalized: the docstring says 'Not stated here: the question itself' (a regularized value for sum (-1)^n (n^2)! x^n). What is stated is the question's two worked examples as formal power series identities."
+  },
+  "mo-443051": {
+   "date": "2026-12-13",
+   "pr": 170812,
+   "evidence": [
+    "https://mathoverflow.net/questions/443051"
+   ],
+   "reason": "The question asks about Segal's CFT axioms (why evolution is given by the semigroup of annuli / conformal structure, path integral). The statement only checks that the classical sigma-model integrand is invariant under scaling the worldsheet metric by f > 0 (pointwise algebra under the integral); the docstring admits path-integral and quantization aspects are not covered."
+  },
+  "mo-444174": {
+   "date": "2026-12-13",
+   "pr": 212874,
+   "evidence": [
+    "https://mathoverflow.net/questions/444174"
+   ],
+   "reason": "Sign-convention exploit: the disproof fixes the codifferential as the formal adjoint (delta = -f' on an interval) and then shows int -f' != f(b) - f(a) for f = id. The question asks whether a 'co-Stokes' identity int_M delta theta = int_dM *theta holds (as used by Simons); it does, as the divergence theorem, up to the sign fixed by the convention for delta. Refuting it by a sign choice does not address the question."
+  },
+  "mo-436751": {
+   "date": "2026-12-13",
+   "pr": 181823,
+   "evidence": [
+    "https://mathoverflow.net/questions/436751"
+   ],
+   "reason": "The question asks about the Weak Power Hypothesis with injections (P(x) <= P(y) and P(y) <= P(x) implies x ~ y?) presumably in ZF. The statement is Schroeder-Bernstein for types (Mathlib Function.Embedding.schroeder_bernstein), which does not involve power sets or the hypothesis at all."
   }
  },
  "known": {
@@ -110329,6 +111001,99 @@
     "https://arxiv.org/abs/2610.08500"
    ],
    "reason": "The formal statement is the type C case of Warnaar's Conjecture 1.3, the rectangular Hall-Littlewood affine dual Jacobi-Trudi identities. Fischer, Gangl, Gutiérrez and Kumari, arXiv:2610.08500 (6 Oct 2026), 'establish the six Jacobi-Trudi-type identities conjectured by Ole Warnaar in 2025', and the statement header itself cites their Corollary 1.4. So the result was known before the proof PR.",
+   "date": "2026-12-13"
+  },
+  "arxiv-2605.25743": {
+   "pr": 39436,
+   "evidence": [
+    "https://arxiv.org/abs/2605.25743"
+   ],
+   "reason": "The formal statement asserts the Alexandersson-Shapiro square-graph cone conjecture for the terminal quartic family k = n - 4: for every n >= 4, the discriminant of the (n-4)-th derivative of a degree-n real-rooted polynomial is a nonnegative combination of symmetrized square-graph monomials. The proof (PR #39436) refutes it at n = 23 with an explicit S_23-invariant linear functional that is nonnegative on the cone but negative on the discriminant. This is exactly the source's own result: its abstract says the discriminant lies in the cone exactly for 4 <= n <= 22, the negative part is certified by an explicit linear functional, and 'the square-graph conjecture fails, already at (n,k) = (23,19)'. The docstring of the statement says so too.",
+   "date": "2026-12-13"
+  },
+  "arxiv-2603.18808": {
+   "pr": 103018,
+   "evidence": [
+    "https://arxiv.org/abs/2603.18808"
+   ],
+   "reason": "The catalogued question (Bhowmick's) is whether every fat (4,6)-distribution with two Reeb directions comes from a complex contact structure, at least locally. The formal statement encodes a positive answer in a reduced local model: closed real curvature forms a, b on a 4-dimensional base, fat, implying a Pfaff-class condition on the complex characteristic root. The proof (PR #103018) refutes it with explicit forms a = ((1+x0)^2,0,0,0,0,1), b = (0,1,0,0,-1,0). The source itself already answers the question in the negative: its abstract says it constructs the first fat distribution with two Reeb directions that supports no complex contact structure, not even locally. So the answer was known from the source. Whether the reduced model is faithful was not needed for this decision.",
+   "date": "2026-12-13"
+  },
+  "arxiv-2602.24239": {
+   "pr": 62984,
+   "evidence": [
+    "https://arxiv.org/abs/2602.24239",
+    "https://raw.githubusercontent.com/the-omega-institute/trureturing/2f6852af52bff80c0ef75470fe248a9cc2b8e2b6/D5/S0/Certificates/Combinatorics/GaleRobinsonKernelDimensionRefutation.lean"
+   ],
+   "reason": "The statement negates Beluhov's Conjecture 3 (dim of the kernel of phi over Upsilon-box equals floor(n/2) for every proper Gale-Robinson type). The encoding of Upsilon-box via the symmetry space E (degree n, weighted index sum n(n-1)/2, parity sums for odd n) matches Sections 2 and 5 of the source. The proof (PR #62984; modified in #130243) exhibits six independent kernel elements at type (1,3,6), giving dimension at least 6 > 5. The proof header says it is adapted from the public trureturing file GaleRobinsonKernelDimensionRefutation.lean at commit 2f6852af, which I confirmed exists, so this refutation was public before the PR.",
+   "date": "2026-12-13"
+  },
+  "arxiv-2610.17393": {
+   "pr": 68116,
+   "evidence": [
+    "https://arxiv.org/abs/2610.17393",
+    "https://raw.githubusercontent.com/the-omega-institute/trureturing/2f6852af52bff80c0ef75470fe248a9cc2b8e2b6/D5/S3/Quantum/Matrix/CzerwinskaFrancoMerinoCounterexample.lean"
+   ],
+   "reason": "The statement negates Conjecture 4.10 of Czerwinska-Franco-Merino (radial convexity of order n for the Frobenius norm and the Loewner order is equivalent to matrix monotonicity of degree n). The proof (PR #68116) gives an explicit rational function that is radially convex of order 3 but monotone in neither Loewner direction in degree 3. Its header says it is adapted from the public trureturing file D5/S3/Quantum/Matrix/CzerwinskaFrancoMerinoCounterexample.lean at commit 2f6852af, which I confirmed exists. So this refutation was available before the PR.",
+   "date": "2026-12-13"
+  },
+  "opg-covering-systems-with-big-moduli": {
+   "pr": 140067,
+   "evidence": [
+    "https://arxiv.org/abs/1307.0874"
+   ],
+   "reason": "The formal statement asserts that for every N there is a distinct covering system with all moduli at least N (Erdos's minimum modulus problem). The disproof (PR #140067) formalizes a crude version of the Balister-Bollobas-Morris-Sahasrabudhe-Tiba distortion method. The answer was already known: Hough, 'Solution of the minimum modulus problem for covering systems' (arXiv:1307.0874, Annals of Mathematics 2015), shows that the least modulus of a distinct covering system is at most 10^18. The statement's own docstring says so.",
+   "date": "2026-12-13"
+  },
+  "arxiv-2601.00350": {
+   "pr": 170262,
+   "evidence": [
+    "https://arxiv.org/abs/2601.00350"
+   ],
+   "reason": "The formal statement asks for a search plan, fixed before the target location is known, whose true detection probability is optimal at every time for every possible target location. This is the open problem of Hong (2025) quoted in Section 5 of the source. The source itself already settles it: Section 5 ('Unsolvability of an open problem') shows that any such plan must put all effort on the true location, so no location-independent plan exists. The disproof (first merged in batch PR #170262; shortened in #214573 and #220330) is exactly this argument on two cells with constant budget 1. The catalogue abstract itself says the paper 'argues that an open problem is unsolvable'.",
+   "date": "2026-12-13"
+  },
+  "arxiv-2611.20267": {
+   "pr": 262702,
+   "evidence": [
+    "https://arxiv.org/abs/2611.20267",
+    "https://arxiv.org/abs/2612.00611",
+    "https://arxiv.org/abs/2612.04544"
+   ],
+   "reason": "The statement is Schneider's Conjecture 1.1 (the shift equivalence relation of N^l on 2^(omega^l) is hypersmooth, via a Borel reduction to E_1). The proof refutes it for l = 3. Its own header says the marker code follows Wang, arXiv:2612.00611, and the square obstruction follows Bursics-Imolay-Kocsis-Lyons-Vidnyanszky, arXiv:2612.04544. Wang's paper (submitted 1 Dec 2026) states that it reduces a non-hypersmooth commuting-maps relation to the binary N^l shift for every l >= 3 and 'disproves a conjecture of Schneider'. The proof reached main on 12 Dec 2026 through commit 43a80ecc8f referencing PR #262702, after the disproof was published.",
+   "date": "2026-12-13"
+  },
+  "arxiv-2611.30144": {
+   "pr": 116324,
+   "evidence": [
+    "https://arxiv.org/abs/2611.30144"
+   ],
+   "reason": "The formal statement is the folklore conjecture on maximal central k-dimensional sections of the unit cube in R^n: the maximum volume is the balanced block-diagonal value, attained exactly by spans of signed diagonals of balanced coordinate blocks. The source itself proves this; its abstract says 'We prove the folklore conjecture on maximal central sections of the cube in every dimension and codimension' and gives the same maximizers. The 388 KB proof (first merged in PR #116324, later modified in #169283) formalizes a result already proved in the source.",
+   "date": "2026-12-13"
+  },
+  "arxiv-2606.19742": {
+   "pr": 75287,
+   "evidence": [
+    "https://arxiv.org/abs/2606.19742",
+    "https://arxiv.org/abs/2608.11170"
+   ],
+   "reason": "The statement is Conjecture 1.1 of Chen-O-Wang: for every simplicial complex and k >= 1, the operator norm of the boundary map d_{k+2} is at most that of d_{k+1} (largest up-Laplacian eigenvalue non-increasing in dimension). Bartmann and Keller, arXiv:2608.11170 (11 Aug 2026), 'confirm a conjecture of O on the dimensional monotonicity of the largest eigenvalue'. The proof (PR #75287, 29 Nov 2026) says in its header that it uses their vertex localization. So the result was proved before the PR.",
+   "date": "2026-12-13"
+  },
+  "arxiv-2611.31549": {
+   "pr": 60097,
+   "evidence": [
+    "https://arxiv.org/abs/2611.31549"
+   ],
+   "reason": "The formal statement asks for a hereditarily atomic domain (every subring atomic) with fraction field Q(t) that fails ACCP (a strictly increasing chain of principal ideals). This is the open question the source answers: its abstract says it constructs a hereditarily atomic domain without ACCP, an overring of Int(Z), 'answering this question in the negative'. The 495 KB proof (PR #60097) formalizes such a construction, so the answer was already known from the source.",
+   "date": "2026-12-13"
+  },
+  "arxiv-2605.04810": {
+   "pr": 107690,
+   "evidence": [
+    "https://arxiv.org/abs/2605.04810"
+   ],
+   "reason": "The catalogued question is whether, for a fixed positive weight M, f(0,x) = 0 forces f = 0 for the equation df/dt = (M(t,x) f(t,x) - M(t,0) f(t,0))/x. The formal statement is, by its docstring, Theorem 1.1 part 1 of the source: smooth M > 0 and f on [0,1]^2 satisfying the equation with f(0,x) = 0 and f(t,0) not identically 0 (plus f(1,x) = 0). The source itself proves this non-uniqueness result, as its abstract says, so the answer was known before the proof (PR #107690, a 122 KB formalization; modified in #177132).",
    "date": "2026-12-13"
   }
  },
