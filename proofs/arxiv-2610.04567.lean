@@ -1,5 +1,8 @@
 import OMAStatements.S_arxiv_2610_04567
 
+-- The original formalization is by ceejcake in PR 96233.
+-- Source: https://arxiv.org/abs/2610.04567, Lemmas 3.2–3.4.
+
 namespace OMA.P_arxiv_2610_04567
 
 open Polynomial Matrix OMA.S_arxiv_2610_04567
@@ -33,25 +36,18 @@ theorem exist (M : Matrix (Fin 2) (Fin 2) ℝ) :
 theorem uniq (M : Matrix (Fin 2) (Fin 2) ℝ) (s₁ s₂ t₁ t₂ : ℝ)
     (hs : IsSingularValues M s₁ s₂) (ht : IsSingularValues M t₁ t₂) :
     s₁ = t₁ ∧ s₂ = t₂ := by
-  obtain ⟨hs1, hs2, hs3⟩ := hs
-  obtain ⟨ht1, ht2, ht3⟩ := ht
-  have h := hs3.symm.trans ht3
-  have e0 := congrArg (Polynomial.eval 0) h
-  have e1 := congrArg (Polynomial.eval 1) h
-  simp only [eval_mul, eval_sub, eval_X, eval_C] at e0 e1
-  have hsum : s₁ ^ 2 + s₂ ^ 2 = t₁ ^ 2 + t₂ ^ 2 := by nlinarith
-  have hprod : s₁ * s₂ = t₁ * t₂ := by
-    have h2 : (s₁ * s₂) ^ 2 = (t₁ * t₂) ^ 2 := by nlinarith
-    have ha : 0 ≤ s₁ * s₂ := mul_nonneg (le_trans hs2 hs1) hs2
-    have hb : 0 ≤ t₁ * t₂ := mul_nonneg (le_trans ht2 ht1) ht2
-    exact (sq_eq_sq₀ ha hb).mp h2
-  have hadd : s₁ + s₂ = t₁ + t₂ := by
-    have h2 : (s₁ + s₂) ^ 2 = (t₁ + t₂) ^ 2 := by nlinarith
-    exact (sq_eq_sq₀ (by linarith) (by linarith)).mp h2
-  have hsub : s₁ - s₂ = t₁ - t₂ := by
-    have h2 : (s₁ - s₂) ^ 2 = (t₁ - t₂) ^ 2 := by nlinarith
-    exact (sq_eq_sq₀ (by linarith) (by linarith)).mp h2
-  constructor <;> linarith
+  let values (p : ℝ[X]) := (p.roots.map Real.sqrt).sort (· ≥ ·)
+  have sorted (a b : ℝ) (hab : b ≤ a) (hb : 0 ≤ b) :
+      values ((X - C (a ^ 2)) * (X - C (b ^ 2))) = [a, b] := by
+    have h := mul_ne_zero (X_sub_C_ne_zero (a ^ 2)) (X_sub_C_ne_zero (b ^ 2))
+    have hm : (((X - C (a ^ 2)) * (X - C (b ^ 2))).roots.map Real.sqrt) =
+        a ::ₘ ({b} : Multiset ℝ) := by
+      simp [roots_mul h, roots_X_sub_C, Real.sqrt_sq (hb.trans hab), Real.sqrt_sq hb,
+        Multiset.singleton_add]
+    unfold values
+    rw [hm, Multiset.sort_cons a {b} (· ≥ ·) (by simpa using hab), Multiset.sort_singleton]
+  simpa only [sorted _ _ hs.1 hs.2.1, sorted _ _ ht.1 ht.2.1, List.cons.injEq, eq_self, and_true] using
+    congrArg values (hs.2.2.symm.trans ht.2.2)
 
 end OMA.P_arxiv_2610_04567
 
@@ -62,8 +58,6 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2610_04567.main := by
   obtain ⟨h1, h2⟩ := uniq M s₁ s₂ _ _ hs (exist M)
   refine ⟨h1, h2, ?_⟩
   rw [h1, h2]
-  have hp0 : 0 ≤ rPlus M := Real.sqrt_nonneg _
-  have hq0 : 0 ≤ rMinus M := Real.sqrt_nonneg _
   rcases le_total (rPlus M) (rMinus M) with h | h
   · rw [max_eq_right h, abs_of_nonpos (by linarith)]
     ring
