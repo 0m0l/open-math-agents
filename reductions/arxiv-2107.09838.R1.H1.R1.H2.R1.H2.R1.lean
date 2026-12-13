@@ -1,5 +1,7 @@
 import OMAReductions.R_arxiv_2107_09838_R1_H1_R1_H2_R1
 
+-- Original submission by TheBeems in #234957. Source before individual review:
+-- https://github.com/lefttosolve2/open-math-agents/blob/c8235583cd6d3eae1efb094b49d96133b4ca57bc/reductions/arxiv-2107.09838.R1.H1.R1.H2.R1.H2.R1.lean
 
 /-!
 Use the three- and four-event formulas in Lieb and Sahi, Eq. (2.1) and
