@@ -9,6 +9,7 @@ chosen edges together form the additional matching.
 -/
 
 open SimpleGraph LinearArboricityConjecture
+open scoped BigOperators
 
 namespace OMA.R_LinearArboricityConjecture_linear_arboricity_conjecture_variants_regular_R1_H1_R1_H1_R2
 
@@ -20,9 +21,11 @@ private theorem neighbor_eq_of_two (G : SimpleGraph V) [DecidableRel G.Adj]
   have hsub : ({a, b} : Finset V) ⊆ G.neighborFinset v := by
     intro x hx
     simp only [Finset.mem_insert, Finset.mem_singleton] at hx
-    rcases hx with rfl | rfl
-    · exact (G.mem_neighborFinset v a).mpr ha
-    · exact (G.mem_neighborFinset v b).mpr hb
+    rcases hx with hxa | hxb
+    · rw [hxa]
+      exact (G.mem_neighborFinset v a).mpr ha
+    · rw [hxb]
+      exact (G.mem_neighborFinset v b).mpr hb
   have hcard : (G.neighborFinset v).card ≤ ({a, b} : Finset V).card := by
     rw [G.card_neighborFinset_eq_degree v, h]
     have hne : a ∉ ({b} : Finset V) := by simpa using hab
@@ -62,10 +65,11 @@ private theorem delete_one_from_cycle (D : SimpleGraph V) [DecidableRel D.Adj]
       exact through p c.start_mem_support
     obtain ⟨a, b⟩ := e
     obtain ⟨x, y, hxy, hx, hy, _, _⟩ := hnear a (hall a)
-    rcases neighbor_eq_of_two D (hdeg a) hxy (hle hx) (hle hy) he with h | h
-    · subst b
+    have hab : D.Adj a b := he
+    rcases neighbor_eq_of_two D (hdeg a) hxy (hle hx) (hle hy) hab with h | h
+    · subst x
       exact (deleteEdges_adj.mp hx).2 (by simp)
-    · subst b
+    · subst y
       exact (deleteEdges_adj.mp hy).2 (by simp)
   · have hs : F.neighborSet v ⊆ D.neighborSet v := fun _ h => hle h
     exact (Set.ncard_le_ncard hs).trans_eq
@@ -77,18 +81,25 @@ private theorem edge_avoiding (D : SimpleGraph V) [DecidableRel D.Adj] (hdeg : �
     ∃ e ∈ D.edgeFinset, ∀ v ∈ e, v ∉ B := by
   classical
   have hE : D.edgeFinset.card = Fintype.card V := by
-    have h := D.sum_degrees_eq_twice_card_edges
-    simp only [hdeg, Finset.sum_const, Finset.card_univ, nsmul_eq_mul] at h
+    have htwo : 2 * D.edgeFinset.card = 2 * Fintype.card V := calc
+      _ = ∑ v : V, D.degree v := D.sum_degrees_eq_twice_card_edges.symm
+      _ = ∑ _v : V, (2 : ℕ) := Finset.sum_congr rfl (fun v _ => hdeg v)
+      _ = _ := by simp [nsmul_eq_mul, Nat.mul_comm]
     omega
   by_contra hn
-  have hsub : D.edgeFinset ⊆ B.biUnion D.incidenceFinset := by
+  let incident (v : V) := D.incidenceFinset v
+  have hsub : D.edgeFinset ⊆ B.biUnion incident := by
     intro e he
     have hex : ∃ v, v ∈ e ∧ v ∈ B := by
       by_contra hv
       exact hn ⟨e, he, fun v hve hB' => hv ⟨v, hve, hB'⟩⟩
     obtain ⟨v, hv, hvB⟩ := hex
-    exact Finset.mem_biUnion.mpr ⟨v, hvB, by rw [D.incidenceFinset_eq_filter v]; exact Finset.mem_filter.mpr ⟨he, hv⟩⟩
-  have hN := Finset.card_biUnion_le_card_mul B D.incidenceFinset 2 (fun v _ => by
+    refine Finset.mem_biUnion.mpr ⟨v, hvB, ?_⟩
+    change e ∈ D.incidenceFinset v
+    rw [D.incidenceFinset_eq_filter v]
+    exact Finset.mem_filter.mpr ⟨he, hv⟩
+  have hN := Finset.card_biUnion_le_card_mul B incident 2 (fun v _ => by
+    change (D.incidenceFinset v).card ≤ 2
     rw [D.card_incidenceFinset_eq_degree v, hdeg])
   have hle := (Finset.card_le_card hsub).trans hN
   omega
@@ -145,8 +156,10 @@ private theorem matching_forest {k : ℕ} (e : Fin k → Sym2 V)
   let M := fromEdgeSet (Set.range e)
   have hsub (v : V) : (M.neighborSet v).Subsingleton := by
     intro x hx y hy
-    obtain ⟨i, hi⟩ := (fromEdgeSet_adj.mp hx).1
-    obtain ⟨j, hj⟩ := (fromEdgeSet_adj.mp hy).1
+    change (∃ i : Fin k, e i = s(v, x)) ∧ v ≠ x at hx
+    change (∃ j : Fin k, e j = s(v, y)) ∧ v ≠ y at hy
+    obtain ⟨i, hi⟩ := hx.1
+    obtain ⟨j, hj⟩ := hy.1
     have h : i = j := by
       by_contra hne
       exact hdis i j hne v (by rw [hi]; simp [Sym2.mem_iff]) (by rw [hj]; simp [Sym2.mem_iff])
@@ -169,8 +182,12 @@ private theorem decomp_of_spanning_cycles [Nonempty V] {k : ℕ} (G : SimpleGrap
   let F : Fin (k + 1) → SimpleGraph V := Fin.snoc R M
   have hM : M ≤ G := by
     intro u v huv
-    obtain ⟨i, hi⟩ := (fromEdgeSet_adj.mp huv).1
-    exact (hD i).2.2 (show s(u, v) ∈ (D i).edgeSet from hi ▸ he i)
+    change (∃ i : Fin k, e i = s(u, v)) ∧ u ≠ v at huv
+    obtain ⟨i, hi⟩ := huv.1
+    apply (hD i).2.2
+    change s(u, v) ∈ (D i).edgeSet
+    rw [← hi]
+    exact he i
   have hF (i : Fin (k + 1)) : IsLinearForest (F i) ∧ F i ≤ G := by
     induction i using Fin.lastCases with
     | last => simpa [F] using And.intro (matching_forest e hdis) hM
@@ -185,7 +202,9 @@ private theorem decomp_of_spanning_cycles [Nonempty V] {k : ℕ} (G : SimpleGrap
     obtain ⟨i, hi, huniq⟩ := (hcover u v).mp huv
     by_cases h : e i = s(u, v)
     · refine ⟨Fin.last k, ?_, ?_⟩
-      · have hm : M.Adj u v := fromEdgeSet_adj.mpr ⟨⟨i, h⟩, huv.ne⟩
+      · have hm : M.Adj u v := by
+          change (∃ j : Fin k, e j = s(u, v)) ∧ u ≠ v
+          exact ⟨⟨i, h⟩, huv.ne⟩
         simpa only [F, Fin.snoc_last] using hm
       · intro j hj
         induction j using Fin.lastCases with
@@ -203,8 +222,12 @@ private theorem decomp_of_spanning_cycles [Nonempty V] {k : ℕ} (G : SimpleGrap
         induction j using Fin.lastCases with
         | last =>
           have hj' : M.Adj u v := by simpa only [F, Fin.snoc_last] using hj
-          obtain ⟨l, hl⟩ := (fromEdgeSet_adj.mp hj').1
-          have hlD : (D l).Adj u v := show s(u, v) ∈ (D l).edgeSet from hl ▸ he l
+          change (∃ l : Fin k, e l = s(u, v)) ∧ u ≠ v at hj'
+          obtain ⟨l, hl⟩ := hj'.1
+          have hlD : (D l).Adj u v := by
+            change s(u, v) ∈ (D l).edgeSet
+            rw [← hl]
+            exact he l
           have heq : l = i := huniq l hlD
           subst l
           exact (h hl).elim
