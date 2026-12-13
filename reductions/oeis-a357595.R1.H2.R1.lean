@@ -35,6 +35,8 @@ def H2 : Prop :=
       ((s.product s).filter fun x => J x.1 % p = J x.2 % p ∧ J x.1 ≠ J x.2).card
       ≤ (2 * p - 1) * N ^ 2
 
+section
+
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/e86834ccd2c296cb33c08ecbf73ec74f654b0470/proofs/Green14.green_14_polynomial.R1.H3.lean#L74-L82 (via LTS Wiki)
 private lemma sq_sum_le_card_mul_sum_sq {α : Type*} (s : Finset α) (f : α → ℕ) :
     (∑ x ∈ s, f x) ^ 2 ≤ s.card * ∑ x ∈ s, (f x) ^ 2 := by
@@ -170,6 +172,8 @@ private lemma next_le_of_candidate {i m : ℕ} (hm : 0 < m) (hm' : m ∉ pre (i 
       1 < Nat.gcd m ((pre (i + 1)).length + (pre (i + 1)).getLastD 0)
   rw [hlen, hlast]
   exact ⟨hm, hm', hne, hgcd⟩
+
+end
 
 theorem main : H1 → H2 → OMA.R_oeis_a357595_R1.H2 := by
   intro h1 h2 m hm
