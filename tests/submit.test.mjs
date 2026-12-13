@@ -3975,11 +3975,17 @@ test("frozen rollback retains signed priority through retries and blocks inconsi
     workers:{local:hash("expanded"),remote:hash("expanded")},inventory:hash("external"),current_inventory:hash("external"),
     priority_evidence:hash("independent archive"),other_pending:0,published:{},writers_fenced:true,intake_fenced:true,
     cleanup_fenced:true,priority_reconciled:true,signatures_verified:true,inventory_complete:true,capacity_safe:true,remote_idle:true};
+  // Independent reference from the original store, before any export fault.
+  function claims() {
+    return hash(db.prepare("SELECT i.claim,i.at,f.seq FROM sub_claim_ids i LEFT JOIN sub_claim_files f USING(claim) ORDER BY i.claim,f.seq")
+      .all().map(row=>JSON.stringify([row.claim,row.at,row.seq])+"\n").join(""));
+  }
+  a.initial_claims = claims();
   function inspect(expect, changes={}, sql="") {
     const copy = join(dir,"snapshot.db");
     copyFileSync(latest,copy);
     if(sql) { const migration = new sqlite.DatabaseSync(copy); migration.exec(sql); migration.close(); }
-    const raw = JSON.stringify({...a,current:hash(readFileSync(copy)),...changes});
+    const raw = JSON.stringify({...a,current:hash(readFileSync(copy)),current_claims:claims(),...changes});
     writeFileSync(record,raw);
     const result = spawnSync("python3",["-I","tools/admission_transition.py",initial,copy,record,hash(raw)],{encoding:"utf8"});
     assert.equal(result.stdout.trim(), expect, JSON.stringify([changes,sql,result.stderr]));
@@ -4016,6 +4022,7 @@ test("frozen rollback retains signed priority through retries and blocks inconsi
   a.workers={local:a.restore_policy,remote:a.restore_policy};
   inspect("RESTORE_RECONCILED");
   inspect("RESTORE_RECONCILED");
+  inspect("HOLD",{},"DELETE FROM sub_claim_files WHERE claim='claimfirst01'");
   inspect("HOLD",{},"UPDATE sub_queue SET credit='owed' WHERE seq=1");
   await acceptSubmission(s,lookup,await body("alice",{[path]:"changed"}),later,{live:true});
   assert.equal((await s.head()).seq,3);
