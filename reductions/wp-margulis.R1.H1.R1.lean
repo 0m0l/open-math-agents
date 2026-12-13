@@ -62,7 +62,7 @@ private theorem diagonal_eq {k : ℕ} (a : SL k)
 private theorem diagonal_product {k : ℕ} (a : SL k)
     (h : ∀ i j, i ≠ j → a.1 i j = 0) : (∏ i, a.1 i i) = 1 := by
   calc
-    _ = (Matrix.diagonal (fun i => a.1 i i)).det := (Matrix.det_diagonal _).symm
+    _ = (Matrix.diagonal (fun i => a.1 i i)).det := Matrix.det_diagonal.symm
     _ = a.1.det := congrArg Matrix.det (diagonal_eq a h).symm
     _ = 1 := a.2
 
@@ -99,7 +99,7 @@ private theorem exp_diag_continuous (k : ℕ) : Continuous (expDiag : logSpace k
   refine continuous_pi fun i => continuous_pi fun j => ?_
   by_cases he : i=j
   · subst j
-    simpa only [Matrix.diagonal_apply_eq] using
+    simpa only [Matrix.diagonal_apply_eq, Function.comp_def] using
       Real.continuous_exp.comp ((continuous_apply i).comp
         (continuous_subtype_val : Continuous (fun x : logSpace k => x.1)))
   · simpa only [Matrix.diagonal_apply,if_neg he] using
@@ -138,7 +138,7 @@ private theorem cartan_closed (k : ℕ) : IsClosed (cartan k : Set (SL k)) := by
     · rintro ⟨hd,hn⟩
       refine ⟨hd,fun i => ?_⟩
       have hDet : (Matrix.diagonal (fun j => a.1 j j)).det=1 :=
-        (Matrix.det_diagonal _).trans (diagonal_product a hd)
+        Matrix.det_diagonal.trans (diagonal_product a hd)
       have hne := Matrix.SpecialLinearGroup.diagonal_neZero (fun j => a.1 j j) hDet i
       exact lt_of_le_of_ne (hn i) hne.symm
   rw [he]
