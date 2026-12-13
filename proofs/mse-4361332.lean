@@ -12,15 +12,15 @@ open OMA.S_mse_4361332 Finset
 theorem OMA.solution : type_of% @OMA.S_mse_4361332.main := by
   intro n h p hp hh
   have hfin : (costs p h).Finite :=
-    (Set.finite_range (cost p : (Fin (n + 1) → Fin (h + 1)) → ℝ)).subset
+    (Set.finite_range (cost p)).subset
       (by rintro _ ⟨q, -, -, rfl⟩; exact ⟨q, rfl⟩)
-  let ones : Fin (n + 1) → Fin (h + 1) := fun _ => ⟨1, by omega⟩
-  have hne : (costs p h).Nonempty := ⟨_, ones, by simp [ones], by simpa [ones], rfl⟩
+  have hne : (costs p h).Nonempty :=
+    ⟨_, fun _ => ⟨1, by omega⟩, by simp, by simpa using hh, rfl⟩
   obtain ⟨t, ht⟩ := hfin.isCompact.exists_isLeast hne
   obtain ⟨q, hq, hsum, rfl⟩ := ht.1
   refine ⟨_, ht, ?_, ?_⟩
   · exact (div_pos (hp 0) (Nat.cast_pos.mpr (hq 0))).trans_le
-      (le_sup' (fun i => p i / ((q i).val : ℝ)) (mem_univ 0))
+      (le_sup' (fun i => p i / (q i : ℝ)) (mem_univ 0))
   intro x hx
   have hcost (r : Fin (n + 1) → Fin (h + 1)) (hr : ∀ i, 0 < (r i).val) :
       cost p r ≤ x ↔ ∀ i, ⌈p i / x⌉₊ ≤ (r i).val := by
@@ -29,10 +29,10 @@ theorem OMA.solution : type_of% @OMA.S_mse_4361332.main := by
   constructor
   · intro hbudget
     let a i := ⌈p i / x⌉₊
-    have ha i : a i ≤ h :=
-      (single_le_sum (f := a) (fun _ _ => Nat.zero_le _) (mem_univ i)).trans hbudget
-    let r i : Fin (h + 1) := ⟨a i, Nat.lt_succ_of_le (ha i)⟩
-    have hr i : 0 < (r i).val := Nat.ceil_pos.mpr (div_pos (hp i) hx)
+    let r i : Fin (h + 1) := ⟨a i, Nat.lt_succ_of_le
+      ((single_le_sum (fun _ _ => Nat.zero_le _) (mem_univ i)).trans hbudget)⟩
+    have hr i := Nat.ceil_pos.mpr (div_pos (hp i) hx)
     exact (ht.2 ⟨r, hr, hbudget, rfl⟩).trans ((hcost r hr).2 fun _ => le_rfl)
   · intro ht'
     exact (sum_le_sum fun i _ => (hcost q hq).1 ht' i).trans hsum
+
