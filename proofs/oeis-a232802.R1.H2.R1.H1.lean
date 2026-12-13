@@ -142,12 +142,13 @@ private theorem factorial_at_cutoff : (2 : ℕ)^(8*694+2) ≤ (694 : ℕ).factor
 private theorem factorial_lower {n : ℕ} (hn : 694 ≤ n) :
     (2 : ℕ)^(8*n+2) ≤ n.factorial := by
   obtain ⟨d,rfl⟩ := Nat.exists_eq_add_of_le hn
+  clear hn
   induction d with
   | zero => exact factorial_at_cutoff
   | succ d ih =>
     have hExp : 8*(694+d.succ)+2 = (8*(694+d)+2)+8 := by omega
     have hMul : (2 : ℕ)^8 ≤ 694+d+1 := by
-      rw [show (2 : ℕ)^8=256 by decide]
+      change 256 ≤ 694+d+1
       omega
     calc
       _ = (2 : ℕ)^(8*(694+d)+2) * 2^8 := by rw [hExp,pow_add]
