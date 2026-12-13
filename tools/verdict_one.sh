@@ -736,9 +736,13 @@ if [ "$VERDICT" = "accepted" ]; then
   # main moves every few seconds (merges): lint against its latest statements, reductions and catalogue, so a proof of a
   # problem whose statement was merged minutes ago is not refused for a missing statement
   lint_base_ready=0; lint_main=""
-  if (( GITREF )) && read -r reviewed_main < mergebase.txt && [[ $reviewed_main =~ ^[0-9a-f]{40}$ ]] &&
-      [[ $(python3 -I base/tools/verify_writer_head.py --group refs/heads/main 2>/dev/null) == "$reviewed_main"$'\t'refs/heads/main ]]; then
-    lint_main=$reviewed_main
+  # The files API fallback can also have the current main on disk.
+  # Use only an exact, successful live advertisement and a local commit.
+  # A previous merge ref's first parent alone cannot authorize reuse.
+  if advertised=$(python3 -I base/tools/verify_writer_head.py --group refs/heads/main 2>/dev/null) &&
+      candidate=${advertised%%$'\t'*} && [[ $candidate =~ ^[0-9a-f]{40}$ && $advertised == "$candidate"$'\t'refs/heads/main ]] &&
+      git --no-lazy-fetch -C base cat-file -e "$candidate^{commit}" 2>/dev/null; then
+    lint_main=$candidate
     tick lintreuse
   elif git -C base fetch -q --depth 1 origin main 2>/dev/null; then
     lint_main=$(git -C base rev-parse --verify 'FETCH_HEAD^{commit}') || lint_main=""

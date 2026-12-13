@@ -19,6 +19,8 @@ GH = """#!/bin/sh
 printf '%s\\n' "$*" >> "$GH_LOG"
 case "$*" in
   "api repos/example/test/pulls/7") cat "$PR_JSON" ;;
+  "api repos/example/test/pulls/7/files") echo '[{"filename":"proofs/New.lean","status":"added"}]' ;;
+  "api repos/example/test/contents/proofs/New.lean?ref=$HEAD_SHA --jq .content") echo dGhlb3JlbSB0IDogVHJ1ZSA6PSB0cml2aWFsCg== ;;
   "api -X PUT repos/example/test/pulls/7/merge"*)
     [ -e "$MERGE_REFUSED" ] || { echo '{"sha": "0000000000000000000000000000000000000001"}'; exit 0; }
     echo 'gh: Base branch was modified. Review and try the merge again. (HTTP 405)'; exit 1 ;;
@@ -175,6 +177,14 @@ class HeadRouteTest(unittest.TestCase):
         self.assertTrue(moved["headref"])
         self.assertFalse(moved["lint_reused"])
         self.assertEqual(moved["statement"], "-- newer prerequisite\n")
+
+    def test_files_api_can_reuse_exact_live_checkout(self):
+        main = self.git("rev-parse", "main")
+        head = self.pull({"proofs/New.lean": SHORT}, merge_ref=False)
+        out = self.verdict(head, "accepted", False, advertise_at_lint=main)
+        self.assertIn("pulls/7/files", out["calls"])
+        self.assertTrue(out["lint_reused"])
+        self.assertTrue(out["decision"].startswith("accepted\nproofs/New.lean\n"))
 
     def test_no_merge_ref_needed(self):
         out = self.verdict(self.pull({"proofs/New.lean": SHORT}, merge_ref=False), "accepted", True)

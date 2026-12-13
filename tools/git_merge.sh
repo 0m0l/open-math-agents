@@ -464,9 +464,42 @@ fetch_missing_from_slots() {
   done
 }
 
+# The final live check may leave a whole wave of heads that arrived after
+# prefetch. Serve these together from the waiting slots, with a single pack
+# negotiation against the leader. No slot config, hooks or persistent
+# alternates are installed. Any uncertainty leaves the original fetch intact.
+fetch_slot_batch() (
+  local stage r pr head path mode pid msg src slot pinned actual
+  local -a refs=() pins=()
+  [[ $MYREPO == /* && $MYREPO != *$'\n'* && -d $MYREPO/objects ]] || return 1
+  stage=$(mktemp -d "$PWD/gm-objects.XXXXXXXX") || return 1
+  trap 'rm -rf -- "$stage"' EXIT
+  git init -q --bare --template= "$stage" || return 1
+  # Include the leader first so upload-pack can exclude objects it already has.
+  printf '%s\n' "$MYREPO/objects" > "$stage/objects/info/alternates" || return 1
+  for r in "$@"; do
+    IFS=$'\t' read -r pr head path mode pid msg src < "$Q/req/$r" || return 1
+    slot=${src#"$GITHUB_WORKSPACE/base_"}
+    [[ $pr =~ ^[1-9][0-9]*$ && $head =~ ^[0-9a-f]{40}$ && $slot != "$src" &&
+        $slot =~ ^[1-9][0-9]*/\.git$ && $src != *$'\n'* &&
+        $(cd "$src/objects" && pwd -P) == "$src/objects" && ! -e $src/objects/info/alternates &&
+        -f $src/refs/oma/req/$pr && ! -L $src/refs/oma/req/$pr ]] || return 1
+    IFS= read -r pinned < "$src/refs/oma/req/$pr" && [[ $pinned == "$head" ]] || return 1
+    printf '%s\n' "$src/objects" >> "$stage/objects/info/alternates" &&
+      printf '%s\n' "$head" > "$stage/refs/heads/$pr" &&
+      printf '%s\n' "$head" >> "$stage/shallow" || return 1
+    refs+=("refs/heads/$pr"); pins+=("$head")
+  done
+  timeout -k 2 15 $G fetch -q --depth=1 --no-tags --no-write-fetch-head \
+    --no-recurse-submodules "file://$stage" "${refs[@]}" || return 1
+  actual=$(printf '%s\n' "${pins[@]}" |
+    $G --no-lazy-fetch cat-file --batch-check='%(objectname) %(objecttype)') || return 1
+  [[ $actual == "$(printf '%s commit\n' "${pins[@]}")" ]]
+)
+
 fetch_group() {
   local verified_main=${1:-} source_ref
-  local -a wants=()
+  local -a wants=() missing=()
   if [[ -z $verified_main ]] || ! $G --no-lazy-fetch cat-file -e "$verified_main^{commit}" 2>/dev/null; then
     wants+=("+refs/heads/main:refs/oma/main")
   fi
@@ -475,11 +508,16 @@ fetch_group() {
     IFS=$'\t' read -r P H F M PID B64 SRC < "$Q/req/$R"
     $G cat-file -e "$H^{commit}" 2>/dev/null && continue
     source_ref="refs/pull/$P/head"; [[ $R != *.alt ]] || source_ref=$H
-    HEADS+=("$source_ref"); LOCAL+=("$P"$'\t'"${SRC:--}")
+    HEADS+=("$source_ref"); LOCAL+=("$P"$'\t'"${SRC:--}"); missing+=("$R")
   done
   if [[ -n $verified_main && -z $transfer_note ]]; then
     if (( ${#wants[@]} + ${#HEADS[@]} == 0 )); then transfer_note=" prefetched"
     else transfer_note=" prefetch-delta"; fi
+  fi
+  if [[ -n $verified_main ]] && (( ${#missing[@]} >= 3 )) && group_builder_enabled 4 &&
+      fetch_slot_batch "${missing[@]}" 2>/dev/null; then
+    transfer_note+=" slot-batch=${#missing[@]}"
+    HEADS=(); LOCAL=()
   fi
   if (( ${#wants[@]} == 0 )) || ! fetch_small_group; then
     # One or two missing heads: take them from the requesting slots' repositories (local, under a second each). More:

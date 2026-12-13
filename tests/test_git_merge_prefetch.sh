@@ -4,6 +4,7 @@
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 fixture=$(mktemp -d)
+fixture=$(cd "$fixture" && pwd -P)
 trap 'rm -rf -- "$fixture"' EXIT
 export REAL_GIT=$(command -v git) REAL_DATE=$(command -v date)
 export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=t@example.test GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=t@example.test
@@ -86,6 +87,11 @@ cat > "$fixture/bin/git" <<'SH'
 #!/bin/sh
 now=$(cat "$STATE/clock")
 case " $* " in
+  *" fetch "*"file://"*"/gm-objects."*)
+    echo "local-batch" >> "$STATE/events"
+    [ "$CASE" != shared-slot-fail ] || exit 1 ;;
+  *" fetch "*" origin refs/pull/2/head refs/pull/3/head "*)
+    echo "remote-heads" >> "$STATE/events" ;;
   *" fetch "*":refs/oma/paced-growth/"*)
     echo "growth $now" >> "$STATE/events"
     case "$*" in *refs/heads/main*|*refs/pull/[123]/head*) exit 1 ;; esac
@@ -117,6 +123,7 @@ case " $* " in
         ) || exit 1
       fi ;;
     esac
+    case "$CASE" in shared-slot-*) [ "$now" -ge "$DUE" ] || exit 1 ;; esac
     if { [ "$CASE" = cold ] && [ "$now" -lt "$DUE" ]; } ||
        { [ "$CASE" = unreadable ] && [ "$now" -ge "$DUE" ]; }; then exit 1; fi
     echo $((now + 60)) > "$STATE/clock" ;;
@@ -143,7 +150,7 @@ request() {
   printf '%s\t%s\tproofs/p%s.lean\tnew\t%s\t%s\t%s\n' "$1" "${heads[$1]}" "$1" "$$" \
     "$(printf 'proof %s' "$1" | base64 -w0)" "${2:-$fixture/seed/.git}"
 }
-for CASE in steady late late-unavailable changed cold read-fallback unreadable push-race shared shared-race growth shared-growth growth-fallback shared-prefix shared-prefix-late shared-prefix-moved shared-prefix-row shared-alt shared-alt-moved shared-outgrows-filter shared-live-retry shared-live-blocked shared-clean-turn shared-small-turn shared-salvage-oldest shared-salvage-stale shared-salvage-missing shared-salvage-reserved; do
+for CASE in steady late late-unavailable changed cold read-fallback unreadable push-race shared shared-race growth shared-growth growth-fallback shared-prefix shared-prefix-late shared-prefix-moved shared-prefix-row shared-alt shared-alt-moved shared-outgrows-filter shared-live-retry shared-live-blocked shared-clean-turn shared-small-turn shared-salvage-oldest shared-salvage-stale shared-salvage-missing shared-salvage-reserved shared-slot-batch shared-slot-stale shared-slot-fail; do
   export CASE STATE="$fixture/$CASE"
   work="$STATE/work_1"; q="$STATE/oma-merge-spool"
   mkdir -p "$work" "$q/req" "$q/res"
@@ -153,6 +160,16 @@ for CASE in steady late late-unavailable changed cold read-fallback unreadable p
     request "$i" > "$q/req/190000000100000000$i.$i.1"
   done
   git --git-dir="$REMOTE" update-ref refs/pull/1/head "${heads[1]}"
+  if [[ $CASE == shared-slot-* ]]; then
+    for i in 2 3 4 5; do
+      git init -q "$work/base_$i"
+      git -C "$work/base_$i" fetch -q --depth=1 "file://$REMOTE" "refs/pull/$i/head:refs/oma/req/$i"
+      request "$i" "$work/base_$i/.git" > "$q/req/190000000100000000$i.$i.1"
+    done
+    if [[ $CASE == shared-slot-stale ]]; then
+      git -C "$work/base_2" fetch -q --depth=1 "file://$REMOTE" "+refs/pull/3/head:refs/oma/req/2"
+    fi
+  fi
   if [[ $CASE == shared-salvage-* ]]; then
     for i in 4 5 6; do request "$i" > "$q/req/190000000100000000$i.$i.1"; done
   fi
@@ -174,7 +191,7 @@ for CASE in steady late late-unavailable changed cold read-fallback unreadable p
   git clone -q --depth=1 --single-branch "file://$REMOTE" "$work/base"
   mkdir -p "$work/base/tools" "$work/base/.github"
   cp "$root"/tools/{merger_spacing.sh,verify_writer_head.py,prooflen.py} "$work/base/tools/"
-  if [[ $CASE == shared-prefix* ]]; then
+  if [[ $CASE == shared-prefix* || $CASE == shared-slot-* ]]; then
     cp "$root/tools/group_commits.py" "$work/base/tools/"
     echo 'use 54 2000000000' > "$work/base/.github/merger-group-build"
   elif [[ $CASE == shared-outgrows-filter ]]; then
@@ -293,6 +310,20 @@ PYTHON
         [[ $(git --git-dir="$REMOTE" log -1 --format=%s main~1) == 'new title' ]]
         if grep -Eq 'prebuilt=[1-9]' "$STATE/log"; then exit 1; fi ;;
     esac
+  elif [[ $CASE == shared-slot-* ]]; then
+    base=$first; accepted=(1 2 3 4 5)
+    if [[ $CASE == shared-slot-batch ]]; then
+      grep -qx local-batch "$STATE/events"
+      grep -q 'slot-batch=4' "$STATE/log"
+      if grep -qx remote-heads "$STATE/events"; then exit 1; fi
+    else
+      grep -qx remote-heads "$STATE/events"
+      if [[ $CASE == shared-slot-stale ]]; then
+        if grep -qx local-batch "$STATE/events"; then exit 1; fi
+      else grep -qx local-batch "$STATE/events"; fi
+    fi
+    [[ ! -e $work/base/.git/objects/info/alternates ]]
+    for relay in "$work"/gm-objects.*; do [[ ! -e $relay ]]; done
   elif [[ $CASE == shared-salvage-oldest ]]; then
     base=$first; accepted=(1 2 3)
     [[ $(wc -l < "$STATE/prefix-probes") -eq 1 ]]

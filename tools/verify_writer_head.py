@@ -22,14 +22,18 @@ def advertised_refs(origin, repository, refs):
     # An ordinary ls-remote filters all advertised pull refs on the client.
     prefixes = b"".join(packet(f"ref-prefix {ref}\n".encode("ascii")) for ref in refs)
     request = packet(b"command=ls-refs\n") + b"0001" + prefixes + b"0000"
+    # An entire publication wave falls back to a refetch if its filtered
+    # advertisement times out. Give grouped main reads a little longer.
+    # Single checks and alternate_refs keep their existing deadlines.
+    seconds = 8 if len(refs) > 1 and "refs/heads/main" in refs else 3
     result = subprocess.run([
         "curl", "--disable", "--silent", "--fail", "--proto", "=https",
-        "--connect-timeout", "2", "--max-time", "3", "--max-filesize", str(1024 * len(refs)),
+        "--connect-timeout", "2", "--max-time", str(seconds), "--max-filesize", str(1024 * len(refs)),
         "-H", "Content-Type: application/x-git-upload-pack-request",
         "-H", "Accept: application/x-git-upload-pack-result",
         "-H", "Git-Protocol: version=2", "--data-binary", "@-",
         "--write-out", "\n%{http_code} %{content_type}", url + ".git/git-upload-pack",
-    ], input=request, stdout=subprocess.PIPE, timeout=4)
+    ], input=request, stdout=subprocess.PIPE, timeout=seconds + 1)
     end = b"0000\n200 application/x-git-upload-pack-result"
     if result.returncode or not result.stdout.endswith(end):
         raise ValueError("incomplete advertisement")

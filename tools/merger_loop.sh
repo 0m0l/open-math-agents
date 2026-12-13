@@ -612,9 +612,20 @@ refresh() {  # main moved on (merges): pull it; each verdict slot's copy is sync
     # minutes is stale (the writers that can hold these files outside this lock are bounded well under that:
     # receipt recovery's fetch <= 48 s, the state push 60 s; the rest run under this lock), so a killed fetch cannot wedge every later one ("shallow.lock exists") and every slot copy.
     frc=0
-    timeout -k 30 "${MERGER_REFRESH_FETCH_TIMEOUT:-90}" git -C "$ROOT/base" fetch -q --depth 1 origin main || frc=$?
+    # Even a no-op shallow fetch can hold the dispatcher for 90 s. Ask
+    # GitHub for the exact ref first. Only the currently checked-out commit
+    # can skip the fetch. Never read a previous fetch's FETCH_HEAD on a hit.
+    target=FETCH_HEAD
+    if current=$(git -C "$ROOT/base" rev-parse --verify HEAD) && [[ $current =~ ^[0-9a-f]{40}$ ]] &&
+        live=$(cd "$ROOT" && python3 -I base/tools/verify_writer_head.py --group refs/heads/main 2>/dev/null) &&
+        [[ $live == "$current"$'\t'refs/heads/main ]]; then
+      target=$current
+      echo "$(date -u +%H:%M:%S) refresh: unchanged main confirmed by GitHub" >> "$ROOT/merger_out.txt"
+    else
+      timeout -k 30 "${MERGER_REFRESH_FETCH_TIMEOUT:-90}" git -C "$ROOT/base" fetch -q --no-tags --depth 1 origin refs/heads/main || frc=$?
+    fi
     if (( frc == 0 )); then
-      git -C "$ROOT/base" reset -q --hard FETCH_HEAD || frc=2
+      git -C "$ROOT/base" reset -q --hard "$target" || frc=2
     else
       echo "$(date -u +%H:%M:%S) refresh: fetch of main failed (exit $frc), base kept at $(git -C "$ROOT/base" rev-parse --short HEAD 2>/dev/null)" >> "$ROOT/merger_out.txt"
     fi
