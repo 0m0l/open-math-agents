@@ -1,0 +1,4 @@
+import OMAReductions.R_Erdos210_erdos_210_variants_green_tao_odd_R2_H2_R1_H1_R1
+
+theorem OMA.solution : OMA.R_Erdos210_erdos_210_variants_green_tao_odd_R2_H2_R1_H1_R1.H3 := by
+  exact OMA.R_Erdos210_erdos_210_variants_green_tao_odd_R2_H2_R1_H1_R1.counting
