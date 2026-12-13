@@ -533,6 +533,18 @@ setup; printf '%s\n' "181 proofs/s2.lean alice noparity-s2" "182 proofs/s3.lean 
 SITE_REMOTE_ACCEPT=land run || fail "parity: $(tail -5 "$fx/err")"
 [[ $(reported 181) == landed* && $(reported 182) == "rejected uses sorry" && $(local_checks) == 2 ]] || fail "parity: $(reported 181) / $(reported 182), local $(local_checks)"
 
+# A receipt must not land or be rejected by evidence for different or unknown bytes.
+for mode in badsha nosha; do
+  setup; echo 1 > "$MOCK_LF/$mode"
+  printf '%s\n' "183 proofs/s2.lean alice p-s2" "184 proofs/s3.lean bob rejectme-s3" | claim
+  SITE_REMOTE_ACCEPT=land run || fail "$mode: $(tail -5 "$fx/err")"
+  [[ $(local_checks) == 2 ]] || fail "$mode: expected two local checks, got $(local_checks)"
+done
+setup
+printf '%s\n' "185 proofs/s2.lean alice nocompile" "186 proofs/s3.lean bob nolint" "187 proofs/s4.lean carol accepttimeout" | claim
+SITE_REMOTE_ACCEPT=land run || fail "incomplete checks: $(tail -5 "$fx/err")"
+[[ $(local_checks) == 3 ]] || fail "incomplete checks: expected three local checks, got $(local_checks)"
+
 fi
 # 19. (timeout phases) A timeout outside Lean (the module build lock) is the server's: back, no slow, no try used.
 if want 19; then

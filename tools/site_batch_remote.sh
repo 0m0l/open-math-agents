@@ -565,12 +565,14 @@ r_pre_on_base() {
   [[ -n ${LANDED_AT[$j]:-} ]]
 }
 # r_parity <index>: the server's accept means check.sh's (lts-check parity, PARITY.md): parity "reviewed" and the
-# checks it ran. A statement stops at compile (no guard, no audit; a sorry placeholder is what a statement holds): parity
-# and compile. A proof or reduction: guard and axioms, and no sorry in its log or reason
+# checks it ran. All files need lint and compile. Proofs and reductions additionally need guard and axioms,
+# and no sorry in the log or reason. A statement may contain a placeholder.
 r_parity() {
   jq -e --arg p "${PATHS[$1]}" '(.parity == "reviewed")
+    and (.timed_out != true) and (._job_state == "done")
     and ((.checks | type) == "array")
-    and (if ($p | startswith("statements/")) then (.checks | index("compile")) != null
+    and (.checks | index("lint")) != null and (.checks | index("compile")) != null
+    and (if ($p | startswith("statements/")) then true
          else ((.checks | index("guard")) != null and (.checks | index("axioms")) != null
                and ((((.log // "") | tostring) + " " + ((.reason // "") | tostring)) | test("sorry"; "i") | not)) end)' "$BC/v.$1.json" > /dev/null 2>&1
 }
@@ -632,6 +634,16 @@ r_verdict() {
   # (a Lean timeout that counts as the author's: Lean had (nearly) the whole try; the second-try rule below)
   lean=0
   [[ $v != accepted && $v != rejected && $to == true && $ph == lean && $reason != "timeout: waited over"* ]] && (( 10#$tos >= r_minlean )) && lean=1
+  # The split land job has already checked job/result digests in split_batch_ok.
+  # A whole claim uses the result itself. Require the exact receipt bytes for
+  # decisions affecting the author, including a counted timeout.
+  if [[ ${SPLIT:-} != land ]] && { [[ $v == accepted || $v == rejected ]] || (( lean )); }; then
+    local digest
+    if ! digest=$(sha256sum < "$BC/rf/$i.lean" | cut -c1-64) || [[ ! $digest =~ ^[0-9a-f]{64}$ ]] ||
+       ! jq -e --arg sha "$digest" '.content_sha256 == $sha' "$f" > /dev/null 2>&1; then
+      r_local "$i" "the checking server did not confirm the receipt's exact bytes"; return
+    fi
+  fi
   # (every verdict that counts for or against the author, a counted timeout included: bounded, as every deferral that
   # is the server's doing: r_infra)
   # (an accept lands only in land mode, for a new file (or a proof replacing one on main the server weighed by the shortest-proof rule: r_replace_meta) whose prerequisite landed, with the parity checks and an
@@ -805,7 +817,7 @@ r_poll() {
     while IFS=$'\x1f' read -r id ev; do
       [[ $id =~ ^s[0-9]{1,12}$ ]] || continue
       k=${BYID[$id]:-}
-      [[ -n $k && ${RSTATE[$k]:-} == sent ]] || continue
+      [[ -n $k && ${RBAT[$k]:-} == "$b" && ${RSTATE[$k]:-} == sent ]] || continue
       r_result "$k" "$ev"
     done < <(jq -r '.body.events[]? | select(.type == "job.done" or .type == "job.failed")
                     | [(.data.id // "" | tostring),
