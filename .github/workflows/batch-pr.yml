@@ -336,6 +336,9 @@ jobs:
         # barely fires: so every shard keeps trying until shortly before the job's time limit (300 minutes), and a
         # failure to list the runs is retried, not taken for "another run is going". The site lanes' runs (named
         # "batch-pr site lane site-<n>", their own concurrency groups) are not counted: the loop does not wait for them.
+        # Nor is a run still "queued" 30 minutes after it was created: GitHub sometimes leaves a dispatch queued for good
+        # without starting a job, and cannot cancel it (run 48894209334, queued since 11 Dec 23:01 UTC, stopped the loop
+        # from 12 Dec 19:50 to 13 Dec 06:31 UTC). A run waiting on the concurrency group is "pending" and still counts.
         # (the batch shards only: a site lane restarts itself, Start this lane again)
         if: ${{ !cancelled() && steps.work.outcome != 'skipped' && !inputs.dry_run && !inputs.credit_only && !inputs.site_release && !inputs.lane && !startsWith(format('{0}', matrix.shard), 'site-') }}
         env:
@@ -351,8 +354,9 @@ jobs:
           deadline=$(( js + 293 * 60 )); t=0
           while :; do
             t=$(( t + 1 ))
-            if others=$(timeout 60 gh run list -R "${{ github.repository }}" -w batch-pr.yml -L 50 --json databaseId,status,displayTitle --jq \
-              '[.[] | select(.databaseId != ${{ github.run_id }} and .status != "completed" and ((.displayTitle // "") | startswith("batch-pr site lane ") | not))] | length') && [[ $others =~ ^[0-9]+$ ]]; then
+            if others=$(timeout 60 gh run list -R "${{ github.repository }}" -w batch-pr.yml -L 50 --json databaseId,status,displayTitle,createdAt --jq \
+              '[.[] | select(.databaseId != ${{ github.run_id }} and .status != "completed" and ((.displayTitle // "") | startswith("batch-pr site lane ") | not)
+                and ((.status == "queued" and ((.createdAt | fromdateiso8601) < (now - 1800))) | not))] | length') && [[ $others =~ ^[0-9]+$ ]]; then
               if (( others > 0 )); then echo "another batch-pr run is queued or running: not starting one"; exit 0; fi
               if timeout 60 gh workflow run batch-pr.yml -R "${{ github.repository }}" --ref main; then echo "started the next loop (try $t)"; exit 0; fi
             else
