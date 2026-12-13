@@ -47,7 +47,9 @@ private lemma divisor_contribution (N d : ℕ) :
             (Finset.mem_filter.mp (show k ∈ D from hk)).2).1
           calc
             n = d * (n / d) := (Nat.mul_div_cancel' hnd).symm
-            _ = d * (k / d) := by rw [hnk]
+            _ = d * (k / d) := by
+              change n / d = k / d at hnk
+              rw [hnk]
             _ = k := Nat.mul_div_cancel' hkd
       _ = N / d := by simp [Nat.card_Icc]
   exact (Nat.mul_le_mul_right d hcard).trans (Nat.div_mul_le_self N d)
@@ -71,7 +73,7 @@ private lemma total_properSum (N : ℕ) :
     _ = ∑ d ∈ range N, ((range N).filter (fun n => d ∈ n.properDivisors)).card * d := by
       rw [Finset.sum_comm]
       refine Finset.sum_congr rfl fun d _ => ?_
-      rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul]
+      rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, Nat.cast_id]
     _ ≤ ∑ _ ∈ range N, N :=
       Finset.sum_le_sum fun d _ => divisor_contribution N d
     _ = N * N := by simp
@@ -98,7 +100,7 @@ private lemma odd_powers (p b : ℕ) (hp : p % 2 = 1) :
   induction b with
   | zero => simp
   | succ b ih =>
-      have hpow : p ^ b % 2 = 1 := by rw [Nat.pow_mod, hp, one_pow]
+      have hpow : p ^ b % 2 = 1 := by rw [Nat.pow_mod, hp, one_pow] <;> decide
       rw [Finset.sum_range_succ, Nat.add_mod, ih, hpow]
       omega
 
