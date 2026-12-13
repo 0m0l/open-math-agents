@@ -255,9 +255,17 @@ lemma rotate {u v : ℝ} (huv : u^2 + v^2 = 1) :
   let μ := gaussianReal 0 1
   have hf : HasLaw Prod.fst μ (μ.prod μ) := measurePreserving_fst.hasLaw
   have hs : HasLaw Prod.snd μ (μ.prod μ) := measurePreserving_snd.hasLaw
-  have h := gaussianReal_add_gaussianReal_of_indepFun
-    (indepFun_prod (X := fun x : ℝ => u * x) (Y := fun x : ℝ => v * x)
-      (by fun_prop) (by fun_prop)) (gaussianReal_const_mul hf u) (gaussianReal_const_mul hs v)
+  have huLaw := gaussianReal_const_mul hf u
+  have hvLaw := gaussianReal_const_mul hs v
+  have hind : IndepFun (fun z : ℝ × ℝ => u * z.1) (fun z => v * z.2) (μ.prod μ) :=
+    indepFun_prod (X := fun x : ℝ => u * x) (Y := fun x : ℝ => v * x)
+      (by fun_prop) (by fun_prop)
+  have h : (μ.prod μ).map ((fun z : ℝ × ℝ => u * z.1) + (fun z => v * z.2)) =
+      gaussianReal (u * 0 + v * 0)
+        (NNReal.mk (u^2) (sq_nonneg _) * 1 + NNReal.mk (v^2) (sq_nonneg _) * 1) := by
+    first
+    | exact gaussianReal_add_gaussianReal_of_indepFun hind huLaw.map_eq hvLaw.map_eq
+    | exact gaussianReal_add_gaussianReal_of_indepFun hind huLaw hvLaw
   have hv : NNReal.mk (u^2) (sq_nonneg _) + NNReal.mk (v^2) (sq_nonneg _) = 1 :=
     NNReal.eq huv
   simp only [mul_zero, zero_add, mul_one, hv] at h
