@@ -233,8 +233,9 @@ private theorem step_card (G J : SimpleGraph (Fin 8)) (h : IsCubeCompletingStep 
     intro e he
     induction e using Sym2.ind with
     | h x y =>
-        rcases (hchange x y).mp (SimpleGraph.mem_edgeSet.mp he) with hG | hnew | hnew
-        · exact Set.mem_insert_of_mem _ (SimpleGraph.mem_edgeSet.mpr hG)
+        rw [SimpleGraph.mem_edgeSet] at he
+        rcases (hchange x y).mp he with hG | hnew | hnew
+        · exact Set.mem_insert_of_mem _ (by rwa [SimpleGraph.mem_edgeSet])
         · rcases hnew with ⟨rfl, rfl⟩
           exact Set.mem_insert _ _
         · rcases hnew with ⟨rfl, rfl⟩
@@ -376,8 +377,8 @@ private theorem closed_comap (K : SimpleGraph (Fin 8)) (hK : Closed K) (e : Fin 
   apply hJ
   simpa only [SimpleGraph.comap_adj, Equiv.symm_apply_apply] using h
 
-private theorem bounded_extras (G : SimpleGraph (Fin 8)) (hcube : maskGraph baseMask ≤ G)
-    (hsmall : G.edgeSet.ncard ≤ 15) :
+private theorem bounded_extras (G : SimpleGraph (Fin 8)) [DecidableRel G.Adj]
+    (hcube : maskGraph baseMask ≤ G) (hsmall : G.edgeSet.ncard ≤ 15) :
     (Finset.univ.filter fun i : Fin 16 => G.Adj (extraPair i).1 (extraPair i).2).card ≤ 3 := by
   classical
   let D := Finset.univ.filter fun i : Fin 16 => G.Adj (extraPair i).1 (extraPair i).2
@@ -386,10 +387,14 @@ private theorem bounded_extras (G : SimpleGraph (Fin 8)) (hcube : maskGraph base
     intro uv huv
     obtain ⟨i, hi, rfl⟩ := Finset.mem_map.mp huv
     refine Finset.mem_sdiff.mpr ⟨?_, ?_⟩
-    · exact SimpleGraph.mem_edgeFinset.mpr
-        (SimpleGraph.mem_edgeSet.mpr (Finset.mem_filter.mp hi).2)
+    · apply SimpleGraph.mem_edgeFinset.mpr
+      change extraEdge i ∈ G.edgeSet
+      rw [extraEdge, SimpleGraph.mem_edgeSet]
+      exact (Finset.mem_filter.mp hi).2
     · intro hadj
-      exact extra_not_base i (SimpleGraph.mem_edgeSet.mp (SimpleGraph.mem_edgeFinset.mp hadj))
+      have he : extraEdge i ∈ (maskGraph baseMask).edgeSet := SimpleGraph.mem_edgeFinset.mp hadj
+      rw [extraEdge, SimpleGraph.mem_edgeSet] at he
+      exact extra_not_base i he
   have hs := Finset.card_le_card hsubset
   rw [Finset.card_map,
     Finset.card_sdiff_of_subset (SimpleGraph.edgeFinset_mono hcube), base_card] at hs
@@ -398,6 +403,7 @@ private theorem bounded_extras (G : SimpleGraph (Fin 8)) (hcube : maskGraph base
   change G.edgeFinset.card ≤ 15 at hsmall
   omega
 
+set_option maxRecDepth 8192 in
 private theorem covered_by_proper_closed (G : SimpleGraph (Fin 8)) (hcube : maskGraph baseMask ≤ G)
     (hsmall : G.edgeSet.ncard ≤ 15) :
     ∃ C : SimpleGraph (Fin 8), G ≤ C ∧ Closed C ∧ ∃ x y, x ≠ y ∧ ¬ C.Adj x y := by
@@ -420,6 +426,7 @@ private theorem covered_by_proper_closed (G : SimpleGraph (Fin 8)) (hcube : mask
   let C := (maskGraph (closedMask m)).comap r
   have covers (i : Fin 16) (hi : i ∈ D) :
       C.Adj (extraPair i).1 (extraPair i).2 := by
+    change ExtraCovered (closedMask m) (permute p) i
     obtain ⟨j, hj⟩ := e.surjective ⟨i, hDT hi⟩
     have hval := congrArg Subtype.val hj
     have triple := table_covers_triples a b c hab hbc
@@ -436,7 +443,8 @@ private theorem covered_by_proper_closed (G : SimpleGraph (Fin 8)) (hcube : mask
   refine ⟨C, ?_, closed_comap _ (mask_closed m) r, ?_⟩
   · intro u v huv
     by_cases h : MaskAdj baseMask u v
-    · exact mask_contains_base _ _ _ (permute_preserves_base p _ _ h)
+    · change MaskAdj (closedMask m) (permute p u) (permute p v)
+      exact mask_contains_base m _ _ (permute_preserves_base p _ _ h)
     · obtain ⟨i, hi | hi⟩ := extra_of_nonbase u v huv.ne h
       · have hid : i ∈ D := Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simpa [hi] using huv⟩
         simpa [hi] using covers i hid
@@ -445,7 +453,8 @@ private theorem covered_by_proper_closed (G : SimpleGraph (Fin 8)) (hcube : mask
         exact hcv.symm
   · obtain ⟨u, v, hne, hno⟩ := mask_incomplete m
     refine ⟨r.symm u, r.symm v, fun h => hne (r.symm.injective h), ?_⟩
-    simpa only [C, SimpleGraph.comap_adj, Equiv.apply_symm_apply] using hno
+    change ¬ MaskAdj (closedMask m) (r (r.symm u)) (r (r.symm v))
+    simpa only [Equiv.apply_symm_apply] using hno
 
 private theorem eight_lower (G : SimpleGraph (Fin 8)) (hG : IsWeaklyCubeSaturated G) :
     15 ≤ G.edgeSet.ncard := by
@@ -464,7 +473,8 @@ private theorem eight_lower (G : SimpleGraph (Fin 8)) (hG : IsWeaklyCubeSaturate
       have hc := step_card _ _ hFirst
       rw [h0] at hc
       omega
-    obtain ⟨_, _, _, _, _, f, hmap, _⟩ := hFirst
+    have hFirstData := hFirst
+    obtain ⟨_, _, _, _, _, f, hmap, _⟩ := hFirstData
     let e := embeddingPermutation f
     let D := first.comap e
     have hnorm : D.edgeSet.ncard = first.edgeSet.ncard := by
