@@ -108,7 +108,7 @@ private theorem dickman_on_first_interval {ρ : ℝ → ℝ} (hρ : Erdos1184.Is
       intro x hx
       rw [Set.uIcc_of_le (by linarith : t - 1 ≤ t)] at hx
       exact heqR x (ht₀.trans hx.1)
-    have hsplit := intervalIntegral.integral_add_adjacent_intervals
+    have hsplit := intervalIntegral.integral_add_adjacent_intervals (μ := volume)
       (hR.intervalIntegrable (t - 1) 1) (hR.intervalIntegrable 1 t)
     change 2 - t + (∫ x in (1 : ℝ)..t, R x) = t * ρ t
     rw [hρ.2.2 t ht.1, ← hE, ← hsplit, hL]
@@ -116,12 +116,17 @@ private theorem dickman_on_first_interval {ρ : ℝ → ℝ} (hρ : Erdos1184.Is
   have hG (t : ℝ) (ht : t ∈ Set.Icc (1 : ℝ) 2) : HasDerivAt G 0 t := by
     have ht₀ : 0 < t := by linarith [ht.1]
     have hbase : HasDerivAt (fun x : ℝ => 2 - x) (-1) t := by
-      simpa only [zero_sub] using (hasDerivAt_const t (2 : ℝ)).sub (hasDerivAt_id t)
+      have h := (hasDerivAt_const t (2 : ℝ)).sub (hasDerivAt_id t)
+      rw [zero_sub] at h
+      exact h
     have hDerivI : HasDerivAt I (R t - 1) t := by
       have hInt := (hR.integral_hasStrictDerivAt (1 : ℝ) t).hasDerivAt
-      simpa only [I, sub_eq_add_neg, add_comm (-1)] using hbase.add hInt
+      have h := hbase.add hInt
+      rw [show -(1 : ℝ) + R t = R t - 1 by ring] at h
+      exact h
     have hDerivG := (hDerivI.div (hasDerivAt_id t) ht₀.ne').add (Real.hasDerivAt_log ht₀.ne')
     change HasDerivAt G _ t at hDerivG
+    change HasDerivAt G (((R t - 1) * t - I t * 1) / t ^ 2 + t⁻¹) t at hDerivG
     convert hDerivG using 1
     rw [heqR t ht₀.le, hI t ht]
     field_simp [ht₀.ne'] <;> ring
