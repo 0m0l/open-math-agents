@@ -16,6 +16,8 @@ def H2 : Prop :=
   ∀ M : ℕ, ∃ n : ℕ,
     M < a (2 * n + 5) ∧ Nat.Prime (a (2 * n + 5)) ∧ a (2 * n + 5) < a (2 * n + 6)
 
+section
+
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/9e775e04ec5a193eb51dfaf4bae59673893c1989/proofs/oeis-a387731.R1.H2.lean#L17-L47 (via LTS Wiki)
 private theorem next_admissible {p q : ℕ} {t : List ℕ}
     (hp : 2 ≤ p) (hq : 2 ≤ q) (hpq : p.Coprime q) :
@@ -214,6 +216,8 @@ private theorem paired_evens (hpar : H1) (n : ℕ) :
       · rcases hu e hev hem with heu | hpair
         · exact Or.inl heu
         · exact Or.inr (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hpair))
+
+end
 
 theorem main : H1 → H2 → OMA.R_oeis_a387731_R1.H3 := by
   intro hpar hasAscents m hm
