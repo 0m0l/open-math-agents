@@ -13,7 +13,8 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mse_4452078.main) := by
   let u x := (f x)⁻¹
   have hn x (hx : a ≤ x) : f x ≠ 0 := by
     intro e
-    simpa [e] using (ha x hx).2
+    have h := (ha x hx).2
+    norm_num [e] at h
   have hD x hx := (hd x (ha x hx).1).hasDerivAt.inv (hn x hx)
   obtain ⟨b, hb⟩ := exists_gt (a + u a + |u a|)
   have hab : a < b := by linarith [neg_abs_le (u a)]
