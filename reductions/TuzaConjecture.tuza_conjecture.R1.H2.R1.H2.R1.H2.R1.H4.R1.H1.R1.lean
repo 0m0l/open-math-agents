@@ -1,5 +1,7 @@
 import OMAReductions.R_TuzaConjecture_tuza_conjecture_R1_H2_R1_H2_R1_H2_R1_H4_R1
 
+-- Original submission by TheBeems in #242093. Source before individual review:
+-- https://github.com/lefttosolve2/open-math-agents/blob/c6166a75c3ab2a9cfc34966865292834bd7d5472/reductions/TuzaConjecture.tuza_conjecture.R1.H2.R1.H2.R1.H2.R1.H4.R1.H1.R1.lean
 /-
 The inside edges of a complete cut cover all triangles. A proper coloring
 of the inside edges of either side by opposite vertices routes each edge
