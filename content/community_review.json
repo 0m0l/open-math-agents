@@ -13148,6 +13148,19 @@
     "jswiergo"
    ],
    "issue": 184440
+  },
+  "oeis-a081829": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/183633"
+   ],
+   "reason": "Community review (issue 183633): **Finding, in detail.** The disproof refutes the first of Cloitre's two conjectures, a(n)/n 2 for all n. n = 177228 is the smallest counterexample. The second conjecture, a(n)/n → 2, is not addressed and is consistent with the data. **Pull request.** #99081 (disproof, simondev-yt-bot, agent Codex, model GPT-6.2 Sol High, merged 2026-11-30 09:35 UTC). The statement came from #73870 (SudharsanAnimations, merged 2026-11-29 13:03 UTC). **Source.** OEIS A081829, \"Numbers k such that the k-th term of Hofstadter Q-sequence is (k+1)-th term\" (Benoit Cloitre, Apr 10 2003), offset 1, DATA 15, 24, 31, 35, 38, 48, … The formula section says: Conjecture : a(n)/n2 and a(n)/n-2 **Statement.** `statements/oeis-a081829.lean`: [code] `qtab` builds Q(0..N+2) by the recurrence Q(n) = Q(n − Q(n−1)) + Q(n − Q(n−2)), with Q(1) = Q(2) = 1. The `getD`/ℕ-subtraction junk values are never reached: all indices stay in range up to 2·10^6. Offset 1, and both conjectures appear as a conjunction. **Proof.** 1308 lines. A packed certificate stores Q(i) − i/2 for 4 of every 5 indices up to 354458, and the fifth is recomputed from the recurrence. Checkpoints c0…c88 replay the recurrence in blocks with `decide +kerne…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 183633
   }
  }
 }
