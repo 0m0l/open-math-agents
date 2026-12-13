@@ -28,8 +28,11 @@ private theorem mem_cycle_zip_iff_index {α : Type} (l : List α) (p : α × α)
       have hnext : (finRotate l.length i).val = (i.val + 1) % l.length := by
         rw [finRotate_apply, Fin.val_add, Fin.val_one', Nat.add_mod_mod]
       have hrot : i.val < (l.rotate 1).length := by simpa using i.isLt
-      change (l.rotate 1)[i.val]? = some l[(finRotate l.length i).val]'((finRotate l.length i).isLt)
-      rw [List.getElem?_eq_getElem hrot, List.getElem_rotate, hnext]
+      change (l.rotate 1)[i.val]? = some (l.get (finRotate l.length i))
+      rw [List.getElem?_eq_getElem hrot, List.getElem_rotate]
+      let j : Fin l.length := ⟨(i.val + 1) % l.length, Nat.mod_lt _ ((Nat.zero_le i.val).trans_lt i.isLt)⟩
+      have hj : j = finRotate l.length i := Fin.ext hnext.symm
+      exact congrArg (fun k : Fin l.length => some (l.get k)) hj
   constructor
   · intro hm
     obtain ⟨i, hi⟩ := List.mem_iff_getElem?.mp hm
@@ -84,7 +87,7 @@ private theorem reverse_unique_exit {n : ℕ} (adj : Fin n → Fin n → Prop)
   have hne : a ≠ b := fun he => hb (he ▸ ha)
   have hnot : C ∉ cycles (reverse adj a b) := by
     rintro ⟨l, _, _, harcs, rfl⟩
-    have h := harcs (a, b) (Finset.mem_toFinset.mp haC)
+    have h := harcs (a, b) (List.mem_toFinset.mp haC)
     exact (by simp [reverse, hne] : ¬ reverse adj a b a b) h
   exact Set.ncard_lt_ncard (hsub.ssubset_of_ne (fun he => hnot (he.symm ▸ hC))) (Set.toFinite _)
 
