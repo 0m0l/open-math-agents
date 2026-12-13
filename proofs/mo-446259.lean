@@ -1,43 +1,45 @@
 import OMAStatements.S_mo_446259
 
-namespace OMA.W446259
+namespace OMA.W
 open OMA.S_mo_446259
 
-def L {n : ℕ} (p : Finset (Equiv.Perm (Fin n))) (v : Fin n) : ℕ :=
-  1 + ((Finset.univ.filter (fun u => before p u v)).attach.sup (fun u => L p u.1))
+variable {n : ℕ} (p : Finset (Equiv.Perm (Fin n)))
+
+def L (v : Fin n) : ℕ :=
+  1 + ((Finset.univ.filter (fun u => before p u v)).attach.sup (fun u => L u.1))
 termination_by v.val
 decreasing_by exact (Finset.mem_filter.mp u.2).2.1
 
-theorem L_eq {n : ℕ} (p : Finset (Equiv.Perm (Fin n))) (v : Fin n) :
+theorem L_eq (v : Fin n) :
     L p v = 1 + (Finset.univ.filter (fun u => before p u v)).sup (L p) := by
   rw [L, Finset.sup_attach]
 
-theorem btrans {n : ℕ} {p : Finset (Equiv.Perm (Fin n))} {u v w : Fin n}
+theorem btrans {u v w : Fin n}
     (h1 : before p u v) (h2 : before p v w) : before p u w :=
   ⟨lt_trans h1.1 h2.1, fun q hq => lt_trans (h1.2 q hq) (h2.2 q hq)⟩
 
-theorem chain {n : ℕ} (p : Finset (Equiv.Perm (Fin n))) (v : Fin n) :
+theorem chain (v : Fin n) :
     ∃ s' : List (Fin n), List.Pairwise (fun v u => before p u v) (v :: s') ∧
       (v :: s').length = L p v := by
   rw [L_eq]
   by_cases h : (Finset.univ.filter (fun u => before p u v)).Nonempty
   · obtain ⟨u, hu, he⟩ := Finset.exists_mem_eq_sup _ h (L p)
     have hb : before p u v := (Finset.mem_filter.mp hu).2
-    obtain ⟨s', hs, hl⟩ := chain p u
+    obtain ⟨s', hs, hl⟩ := chain u
     refine ⟨u :: s', ?_, ?_⟩
     · rw [List.pairwise_cons]
       refine ⟨?_, hs⟩
       intro w hw
       rcases List.mem_cons.mp hw with hw | hw
       · rw [hw]; exact hb
-      · exact btrans ((List.pairwise_cons.mp hs).1 w hw) hb
+      · exact btrans p ((List.pairwise_cons.mp hs).1 w hw) hb
     · rw [he, ← hl]; simp only [List.length_cons]; omega
   · rw [Finset.not_nonempty_iff_eq_empty] at h
     refine ⟨[], by simp, by simp [h]⟩
 termination_by v.val
 decreasing_by exact hb.1
 
-theorem bound {n : ℕ} (p : Finset (Equiv.Perm (Fin n))) :
+theorem bound :
     ∀ (t : List (Fin n)) (v : Fin n), List.Pairwise (fun v u => before p u v) (v :: t) →
       (v :: t).length ≤ L p v := by
   intro t
@@ -53,25 +55,24 @@ theorem bound {n : ℕ} (p : Finset (Equiv.Perm (Fin n))) :
     simp only [List.length_cons] at *
     omega
 
-end OMA.W446259
+end OMA.W
 
 theorem OMA.solution : type_of% @OMA.S_mo_446259.main := by
   intro n p
-  refine ⟨OMA.W446259.L p, fun v => OMA.W446259.L_eq p v, ?_⟩
+  refine ⟨W.L p, fun v => W.L_eq p v, ?_⟩
   by_cases h : (Finset.univ : Finset (Fin n)).Nonempty
-  · obtain ⟨v, -, he⟩ := Finset.exists_mem_eq_sup _ h (OMA.W446259.L p)
-    obtain ⟨s', hs, hl⟩ := OMA.W446259.chain p v
+  · obtain ⟨v, -, he⟩ := Finset.exists_mem_eq_sup _ h (W.L p)
+    obtain ⟨s', hs, hl⟩ := W.chain p v
     refine ⟨v :: s', hs, by rw [hl, he], ?_⟩
     intro t ht
     rw [hl, ← he]
     cases t with
     | nil => simp
     | cons w t' =>
-      exact (OMA.W446259.bound p t' w ht).trans (Finset.le_sup (f := OMA.W446259.L p) (Finset.mem_univ w))
+      exact (W.bound p t' w ht).trans (Finset.le_sup (f := W.L p) (Finset.mem_univ w))
   · rw [Finset.not_nonempty_iff_eq_empty] at h
     refine ⟨[], List.Pairwise.nil, by simp [h], ?_⟩
     intro t _
     cases t with
     | nil => simp
     | cons w t' => exact absurd (Finset.mem_univ w) (by simp [h])
-
