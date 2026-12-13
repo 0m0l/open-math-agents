@@ -46,8 +46,12 @@ theorem main : H1 → H2 → OMA.R_arxiv_2611_03096_R1.H3 := by
     by_cases hquad : ∃ j : Fin w.length, (w.get j).width = 4
     · obtain ⟨j, hj⟩ := hquad
       have hsingle : ((w.get j).width - 1) * ((w.get j).width - 2) / 2 ≤ faceLoss :=
-        Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_univ j)
-      have hloss : 3 ≤ faceLoss := by simpa [hj] using hsingle
+        Finset.single_le_sum (f := fun i : Fin w.length =>
+          ((w.get i).width - 1) * ((w.get i).width - 2) / 2)
+          (fun _ _ => Nat.zero_le _) (Finset.mem_univ j)
+      have hloss : 3 ≤ faceLoss := by
+        rw [hj] at hsingle
+        exact hsingle
       omega
     · have hthree : ∀ j : Fin w.length, (w.get j).width ≤ 3 := by
         intro j
@@ -60,7 +64,7 @@ theorem main : H1 → H2 → OMA.R_arxiv_2611_03096_R1.H3 := by
         have h₂ : 2 ≤ (w.get j).width := (hw.1 j).1
         have h₃ := hthree j
         rcases (show (w.get j).width = 2 ∨ (w.get j).width = 3 by omega) with h | h <;>
-          norm_num [h]
+          (rw [h] <;> decide)
       by_cases hsmall : faceLoss ≤ 2
       · obtain ⟨j, hj⟩ := hwlarge
         exact h6 w hw hthree ⟨j, le_antisymm (hthree j) hj⟩ (hloss ▸ hsmall)
