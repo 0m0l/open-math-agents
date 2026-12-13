@@ -20,6 +20,7 @@ private theorem golden_bounds : (1618033988 / 1000000000 : ℝ) < Real.goldenRat
   unfold Real.goldenRatio
   constructor <;> linarith
 
+set_option maxRecDepth 4096 in
 private theorem totient_candidate (t : ℕ) : (98845053 * 3 ^ t).totient = 61089600 * 3 ^ t := by
   induction t with
   | zero =>
@@ -33,7 +34,7 @@ private theorem totient_candidate (t : ℕ) : (98845053 * 3 ^ t).totient = 61089
       Nat.totient_prime (by decide : Nat.Prime 23),
       Nat.totient_prime (by decide : Nat.Prime 53),
       Nat.totient_prime (by decide : Nat.Prime 151),
-      Nat.totient_prime (by decide : Nat.Prime 179)]
+      Nat.totient_prime (by decide +kernel : Nat.Prime 179)]
   | succ t ih =>
     have hd : 3 ∣ 98845053 * 3 ^ t := dvd_mul_of_dvd_left (by decide : (3 : ℕ) ∣ 98845053) _
     calc
@@ -47,8 +48,8 @@ private theorem totient_candidate (t : ℕ) : (98845053 * 3 ^ t).totient = 61089
         ring
 
 private theorem candidate_distance (t : ℕ) :
-    dist (98845053 * 3 ^ t) = 98845053 / 61089600 - Real.goldenRatio := by
-  unfold dist
+    OMA.S_oeis_a065657.dist (98845053 * 3 ^ t) = 98845053 / 61089600 - Real.goldenRatio := by
+  unfold OMA.S_oeis_a065657.dist
   rw [totient_candidate]
   push_cast
   have hr : ((98845053 : ℝ) * 3 ^ t) / (61089600 * 3 ^ t) = 98845053 / 61089600 := by
@@ -94,7 +95,7 @@ private theorem narrow_ratio {r n : ℕ} (hr : 8 ≤ r) (hn : n ∈ M r) :
   obtain ⟨t, hlow, hhigh⟩ := digit_candidate hr
   have hdist := hn.2.2 (98845053 * 3 ^ t) hlow hhigh
   rw [candidate_distance] at hdist
-  unfold dist at hdist
+  unfold OMA.S_oeis_a065657.dist at hdist
   have hb := abs_le.mp hdist
   have hR : (161803392 / 100000000 : ℝ) ≤ (n : ℝ) / n.totient ∧
       (n : ℝ) / n.totient ≤ 161803406 / 100000000 := by
@@ -168,7 +169,7 @@ private theorem weight_product_bound {s small : Finset ℕ} {c : ℚ} {n : ℕ}
 
 private def primeProduct (s : Finset ℕ) : ℕ := ∏ p ∈ s, p
 
-private def predProduct (s : Finset ℕ) : ℕ := ∏ p ∈ s, p-1
+private def predProduct (s : Finset ℕ) : ℕ := ∏ p ∈ s, (p - 1)
 
 private def weightLimit : ℚ := 618035 / 1000000
 
@@ -310,7 +311,8 @@ private theorem prefix_in_pool {s : Finset ℕ} {q : ℕ} (hc : s.card = 11)
   by_cases h73 : p < 73
   · rcases primes_before_79 ⟨p,by omega⟩ hPrime h11 with he | he
     · exact he
-    · omega
+    · change p = 73 at he
+      omega
   · exfalso
     have hpq := lt_of_le_of_ne (hMax p hMem) hNe
     have h79 : 79 ≤ q := by
@@ -318,9 +320,10 @@ private theorem prefix_in_pool {s : Finset ℕ} {q : ℕ} (hc : s.card = 11)
       obtain ⟨hQPr,hQ11⟩ := hPr q hq
       rcases primes_before_79 ⟨q,h⟩ hQPr hQ11 with he | he
       · have hb : ∀ a ∈ required ∪ restPool, a ≤ 71 := by decide
-        have := hb q he
+        have hq71 : q ≤ 71 := hb q he
         omega
-      · omega
+      · change q = 73 at he
+        omega
     let tail := (s.erase q).erase p
     have hCount : tail.card ≤ 9 := by
       simpa only [tail,Finset.card_erase_of_mem hp,Finset.card_erase_of_mem hq,hc] using
