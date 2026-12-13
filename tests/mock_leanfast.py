@@ -212,6 +212,10 @@ def result0(content, commit, path):
         return {"verdict": "fault", "reason": "leanfast: server crash", "env_commit": env}
     if "lintbad" in content:
         return {"verdict": "fault", "reason": "lint: banned token", "env_commit": env}
+    if "nocompile" in content or "nolint" in content or "accepttimeout" in content:
+        return {"verdict": "accepted", "parity": "reviewed", "env_commit": env,
+                "timed_out": "accepttimeout" in content,
+                "checks": [c for c in checks if "no" + c not in content]}
     if "noparity" in content:
         return {"verdict": "accepted", "reason": "compiles", "env_commit": env}
     if "replacesmain" in content:   # a proof replacing one on main, at least 5% and 20 characters shorter (lts-check);
