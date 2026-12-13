@@ -8,6 +8,12 @@ open private OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.wt OMA.R_OeisA287
 namespace OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R1
 open OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1
 
+private lemma w_mod_four_of_reflection {u v w : ℕ}
+    (hu : u % 2 = 1) (hwOdd : w % 2 = 1) (hv : v % 6 = 1)
+    (hu3 : u % 3 = 0) (hw3 : w % 3 = 1)
+    (hs : (2 * (u : ℤ) - v + w) % 12 ≠ 0) : w % 4 = v % 4 := by
+  omega
+
 set_option maxHeartbeats 1500000 in
 private theorem reflectOneZeroNegThreeExact {n u v w : ℕ}
     (hQ : 15*u^2+5*v^2+3*w^2=120*n+23)
@@ -18,7 +24,7 @@ private theorem reflectOneZeroNegThreeExact {n u v w : ℕ}
     (hseven : ¬ (7 ∣ u-(5*u-3*w)/7 ∧ 7 ∣ v ∧
       7 ∣ w+3*((5*u-3*w)/7))) :
     ∃ a b c : ℕ, 15*a^2+5*b^2+3*c^2=120*n+23 ∧
-      a.gcd (b.gcd c)=1 ∧ rank n a b c < rank n u v w := by
+      a.gcd (b.gcd c)=1 ∧ OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.rank n a b c < OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.rank n u v w := by
   let t := (5*u-3*w)/7
   have ht : 7*t+3*w=5*u := by dsimp [t]; omega
   have hte : t%2=0 := by
@@ -44,21 +50,21 @@ private theorem reflectOneZeroNegThreeExact {n u v w : ℕ}
       linear_combination q + 6*(t:ℤ)*hti
     exact_mod_cast tmp
   refine ⟨a,v,c,hQ',?_,?_⟩
-  · refine prim_of (k := 7) hg (fun d da db dc => ⟨?_,?_,?_⟩) ?_
+  · refine OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.prim_of (k := 7) hg (fun d da db dc => ⟨?_,?_,?_⟩) ?_
     · have Eu : 7*(u:ℤ)=2*a+3*c := by omega
-      exact lin 2 0 3 (by push_cast; linarith only [Eu]) da db dc
-    · exact lin 0 7 0 (by push_cast; ring) da db dc
+      exact OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.lin 2 0 3 (by push_cast; linarith only [Eu]) da db dc
+    · exact OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.lin 0 7 0 (by push_cast; ring) da db dc
     · have Ew : 7*(w:ℤ)+2*c=15*a := by omega
-      exact lin 15 0 (-2) (by push_cast; linarith only [Ew]) da db dc
+      exact OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.lin 15 0 (-2) (by push_cast; linarith only [Ew]) da db dc
     · intro d da db dc hd
       rcases (Nat.dvd_prime Nat.prime_seven).mp hd with h|h
       · exact h
       · subst d
         exfalso
         exact hseven ⟨da,db,dc⟩
-  · apply rank_lt hQ'
-    rw [wt_odd hao (show v%2=1 by omega) hco,
-        wt_odd hu (show v%2=1 by omega) hwo]
+  · apply OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.rank_lt hQ'
+    rw [OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.wt_odd hao (show v%2=1 by omega) hco,
+        OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.wt_odd hu (show v%2=1 by omega) hwo]
     simp [hc10,hv,hw,hr]
 
 set_option maxHeartbeats 1500000 in
@@ -70,7 +76,7 @@ private theorem reflectOneNegThreeFive {n u v w : ℕ}
     (huv : v<u) (hcone : 2*w<5*u)
     (h9 : (u+w-v)%9=0) :
     ∃ a b c : ℕ, 15*a^2+5*b^2+3*c^2=120*n+23 ∧
-      a.gcd (b.gcd c)=1 ∧ rank n a b c < rank n u v w := by
+      a.gcd (b.gcd c)=1 ∧ OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.rank n a b c < OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.rank n u v w := by
   let t := 2*((u+w-v)/9)
   have ht : 9*t+2*v=2*u+2*w := by dsimp [t]; omega
   have ht2 : t%2=0 := by dsimp [t]; omega
@@ -100,14 +106,14 @@ private theorem reflectOneNegThreeFive {n u v w : ℕ}
   have g9 : Nat.gcd 9 b = 1 := by
     rcases hb9 with h|h|h <;> rw [Nat.gcd_rec,h] <;> decide
   refine ⟨a,b,c,hQ',?_,?_⟩
-  · refine prim_of (k := 9) hg (fun d da db dc => ⟨?_,?_,?_⟩)
+  · refine OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.prim_of (k := 9) hg (fun d da db dc => ⟨?_,?_,?_⟩)
       (fun d _ db _ hd => Nat.dvd_one.mp (g9 ▸ Nat.dvd_gcd hd db))
-    · exact lin 7 2 2 (by push_cast; omega) da db dc
-    · exact lin 6 3 (-6) (by push_cast; omega) da db dc
-    · exact lin (-10) 10 1 (by push_cast; omega) da db dc
-  · apply rank_lt hQ'
-    rw [wt_odd hao (show b%2=1 by omega) hco,
-      wt_odd hu (show v%2=1 by omega) hwo]
+    · exact OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.lin 7 2 2 (by push_cast; omega) da db dc
+    · exact OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.lin 6 3 (-6) (by push_cast; omega) da db dc
+    · exact OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.lin (-10) 10 1 (by push_cast; omega) da db dc
+  · apply OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.rank_lt hQ'
+    rw [OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.wt_odd hao (show b%2=1 by omega) hco,
+      OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.wt_odd hu (show v%2=1 by omega) hwo]
     simp [hb6,hc10,hv,hw,hr]
 
 
@@ -120,7 +126,7 @@ private theorem reflectOneNegThreeNegTwoOpposite {n u v w : ℕ}
     (hlo : 5*u<5*v+2*w) (hhi : v+2*w≤5*u)
     (h24 : (5*v+2*w-5*u)%24=0) :
     ∃ a b c : ℕ, 15*a^2+5*b^2+3*c^2=120*n+23 ∧
-      a.gcd (b.gcd c)=1 ∧ rank n a b c < rank n u v w := by
+      a.gcd (b.gcd c)=1 ∧ OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.rank n a b c < OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.rank n u v w := by
   let t := (5*v+2*w-5*u)/12
   have ht : 12*t+5*u=5*v+2*w := by dsimp [t]; omega
   have ht2 : t%2=0 := by
@@ -152,14 +158,14 @@ private theorem reflectOneNegThreeNegTwoOpposite {n u v w : ℕ}
   have g12 : Nat.gcd 12 b = 1 := by
     rcases hb12 with h|h <;> rw [Nat.gcd_rec,h] <;> decide
   refine ⟨a,b,c,hQ',?_,?_⟩
-  · refine prim_of (k := 12) hg (fun d da db dc => ⟨?_,?_,?_⟩)
+  · refine OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.prim_of (k := 12) hg (fun d da db dc => ⟨?_,?_,?_⟩)
       (fun d _ db _ hd => Nat.dvd_one.mp (g12 ▸ Nat.dvd_gcd hd db))
-    · exact lin 7 5 2 (by push_cast; omega) da db dc
-    · exact lin 15 (-3) (-6) (by push_cast; omega) da db dc
-    · exact lin 10 (-10) 8 (by push_cast; omega) da db dc
-  · apply rank_lt hQ'
-    rw [wt_odd hao (show b%2=1 by omega) hco,
-      wt_odd hu (show v%2=1 by omega) hwo]
+    · exact OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.lin 7 5 2 (by push_cast; omega) da db dc
+    · exact OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.lin 15 (-3) (-6) (by push_cast; omega) da db dc
+    · exact OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.lin 10 (-10) 8 (by push_cast; omega) da db dc
+  · apply OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.rank_lt hQ'
+    rw [OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.wt_odd hao (show b%2=1 by omega) hco,
+      OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.wt_odd hu (show v%2=1 by omega) hwo]
     simp [hb6,hc10,hv,hw,hr]
 
 
@@ -176,7 +182,7 @@ private theorem reflectFourNegThreeFive {n u v w : ℕ}
     (hu3 : u%3=0) (hw3 : w%3=1)
     (hw4 : w%4=v%4) (hw8 : w%8≠v%8) :
     ∃ a b c : ℕ, 15*a^2+5*b^2+3*c^2=120*n+23 ∧
-      a.gcd (b.gcd c)=1 ∧ rank n a b c < rank n u v w := by
+      a.gcd (b.gcd c)=1 ∧ OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.rank n a b c < OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.rank n u v w := by
   let t := (4*u+w-v)/12
   have hdiv : (4*u+w-v)%24=0 := by omega
   have ht : 12*t+v=4*u+w := by dsimp [t]; omega
@@ -209,18 +215,18 @@ private theorem reflectFourNegThreeFive {n u v w : ℕ}
   have g12 : Nat.gcd 12 b = 1 := by
     rcases hb12 with h|h <;> rw [Nat.gcd_rec,h] <;> decide
   refine ⟨a,b,c,hQ',?_,?_⟩
-  · refine prim_of (k := 12) hg (fun d da db dc => ⟨?_,?_,?_⟩)
+  · refine OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.prim_of (k := 12) hg (fun d da db dc => ⟨?_,?_,?_⟩)
       (fun d _ db _ hd => Nat.dvd_one.mp (g12 ▸ Nat.dvd_gcd hd db))
-    · exact lin 4 4 4 (by push_cast; omega) da db dc
-    · exact lin (-12) 9 (-3) (by push_cast; omega) da db dc
-    · exact lin 20 5 (-7) (by push_cast; omega) da db dc
-  · apply rank_lt hQ'
-    rw [wt_odd hao (show b%2=1 by omega) hco,
-      wt_odd hu (show v%2=1 by omega) hwo]
+    · exact OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.lin 4 4 4 (by push_cast; omega) da db dc
+    · exact OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.lin (-12) 9 (-3) (by push_cast; omega) da db dc
+    · exact OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.lin 20 5 (-7) (by push_cast; omega) da db dc
+  · apply OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.rank_lt hQ'
+    rw [OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.wt_odd hao (show b%2=1 by omega) hco,
+      OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.wt_odd hu (show v%2=1 by omega) hwo]
     simp [hb6,hc10,hv,hw,hr]
 
 
-/-! Additional exact reflection windows. -/
+/- Additional exact reflection windows. -/
 
 set_option maxHeartbeats 1500000 in
 private theorem reflectOneNegThreeTen {n u v w : ℕ}
@@ -228,9 +234,9 @@ private theorem reflectOneNegThreeTen {n u v w : ℕ}
     (hg : u.gcd (v.gcd w)=1)
     (hu : u%2=1) (hwo : w%2=1) (hw : w%10=9)
     (hv : v%6=1) (hr : (u+w)%3≠0)
-    (hcone : 2*w<5*u) (huv : v<u) (h24 : (u+2*w-v)%24=0)
+    (hcone : 2*w<5*u) (huv : v<u) (h24 : (u+2*w-v)%24=0) :
     ∃ a b c : ℕ, 15*a^2+5*b^2+3*c^2=120*n+23 ∧
-      a.gcd (b.gcd c)=1 ∧ rank n a b c < rank n u v w := by
+      a.gcd (b.gcd c)=1 ∧ OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.rank n a b c < OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.rank n u v w := by
   let t := (u+2*w-v)/12
   have ht : 12*t+v=u+2*w := by dsimp [t]; omega
   have ht2 : t%2=0 := by
@@ -262,14 +268,14 @@ private theorem reflectOneNegThreeTen {n u v w : ℕ}
   have g12 : Nat.gcd 12 b = 1 := by
     rcases hb12 with h|h <;> rw [Nat.gcd_rec,h] <;> decide
   refine ⟨a,b,c,hQ',?_,?_⟩
-  · refine prim_of (k := 12) hg (fun d da db dc => ⟨?_,?_,?_⟩)
+  · refine OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.prim_of (k := 12) hg (fun d da db dc => ⟨?_,?_,?_⟩)
       (fun d _ db _ hd => Nat.dvd_one.mp (g12 ▸ Nat.dvd_gcd hd db))
-    · exact lin 11 1 2 (by push_cast; omega) da db dc
-    · exact lin 3 9 (-6) (by push_cast; omega) da db dc
-    · exact lin (-10) 10 8 (by push_cast; omega) da db dc
-  · apply rank_lt hQ'
-    rw [wt_odd hao (show b%2=1 by omega) hco,
-      wt_odd hu (show v%2=1 by omega) hwo]
+    · exact OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.lin 11 1 2 (by push_cast; omega) da db dc
+    · exact OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.lin 3 9 (-6) (by push_cast; omega) da db dc
+    · exact OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.lin (-10) 10 8 (by push_cast; omega) da db dc
+  · apply OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.rank_lt hQ'
+    rw [OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.wt_odd hao (show b%2=1 by omega) hco,
+      OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.wt_odd hu (show v%2=1 by omega) hwo]
     simp [hb6,hc10,hv,hw,hr]
 
 set_option maxHeartbeats 1500000 in
@@ -278,9 +284,9 @@ private theorem reflectOneThreeNegTen {n u v w : ℕ}
     (hg : u.gcd (v.gcd w)=1)
     (hu : u%2=1) (hwo : w%2=1) (hw : w%10=9)
     (hv : v%6=1) (hr : (u+w)%3≠0)
-    (hcone : 4*w>5*(u+v)) (h24 : (2*w-u-v)%24=0)
+    (hcone : 4*w>5*(u+v)) (h24 : (2*w-u-v)%24=0) :
     ∃ a b c : ℕ, 15*a^2+5*b^2+3*c^2=120*n+23 ∧
-      a.gcd (b.gcd c)=1 ∧ rank n a b c < rank n u v w := by
+      a.gcd (b.gcd c)=1 ∧ OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.rank n a b c < OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.rank n u v w := by
   let t := (2*w-u-v)/12
   have ht : 12*t+u+v=2*w := by dsimp [t]; omega
   have ht2 : t%2=0 := by
@@ -312,14 +318,14 @@ private theorem reflectOneThreeNegTen {n u v w : ℕ}
   have g12 : Nat.gcd 12 b = 1 := by
     rcases hb12 with h|h <;> rw [Nat.gcd_rec,h] <;> decide
   refine ⟨a,b,c,hQ',?_,?_⟩
-  · refine prim_of (k := 12) hg (fun d da db dc => ⟨?_,?_,?_⟩)
+  · refine OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.prim_of (k := 12) hg (fun d da db dc => ⟨?_,?_,?_⟩)
       (fun d _ db _ hd => Nat.dvd_one.mp (g12 ▸ Nat.dvd_gcd hd db))
-    · exact lin 11 (-1) (-2) (by push_cast; omega) da db dc
-    · exact lin (-3) 9 (-6) (by push_cast; omega) da db dc
-    · exact lin 10 10 8 (by push_cast; omega) da db dc
-  · apply rank_lt hQ'
-    rw [wt_odd hao (show b%2=1 by omega) hco,
-      wt_odd hu (show v%2=1 by omega) hwo]
+    · exact OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.lin 11 (-1) (-2) (by push_cast; omega) da db dc
+    · exact OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.lin (-3) 9 (-6) (by push_cast; omega) da db dc
+    · exact OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.lin 10 10 8 (by push_cast; omega) da db dc
+  · apply OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.rank_lt hQ'
+    rw [OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.wt_odd hao (show b%2=1 by omega) hco,
+      OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.wt_odd hu (show v%2=1 by omega) hwo]
     simp [hb6,hc10,hv,hw,hr]
 
 
@@ -335,7 +341,7 @@ private theorem reflectTwoNegThreeNegOne {n u v w : ℕ}
     (hcone : 2*w<5*u) (hsmall : 5*v<w)
     (h36 : (10*(u:ℤ)-5*v-w)%36=0) :
     ∃ a b c : ℕ, 15*a^2+5*b^2+3*c^2=120*n+23 ∧
-      a.gcd (b.gcd c)=1 ∧ rank n a b c < rank n u v w := by
+      a.gcd (b.gcd c)=1 ∧ OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.rank n a b c < OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.rank n u v w := by
   let t : ℤ := (10*(u:ℤ)-5*v-w)/18
   have ht : 18*t=10*(u:ℤ)-5*v-w := by dsimp [t]; omega
   have ht0 : 0 ≤ t := by omega
@@ -377,20 +383,20 @@ private theorem reflectTwoNegThreeNegOne {n u v w : ℕ}
   · have eu : 18*(u:ℤ)=(-2)*A+10*B+2*C := by dsimp [A,B,C]; omega
     have ev : 18*(v:ℤ)=30*A+3*B-3*C := by dsimp [A,B,C]; omega
     have ew : 18*(w:ℤ)=10*A-5*B+17*C := by dsimp [A,B,C]; omega
-    refine prim_of (k := 18) hg (fun d da db dc => ?_)
+    refine OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.prim_of (k := 18) hg (fun d da db dc => ?_)
       (fun d _ db _ hd => Nat.dvd_one.mp (g18 ▸ Nat.dvd_gcd hd db))
     rcases ha with haa|haa
     · refine ⟨?_,?_,?_⟩
-      · exact lin (-2) 10 2 (by push_cast; omega) da db dc
-      · exact lin 30 3 (-3) (by push_cast; omega) da db dc
-      · exact lin 10 (-5) 17 (by push_cast; omega) da db dc
+      · exact OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.lin (-2) 10 2 (by push_cast; omega) da db dc
+      · exact OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.lin 30 3 (-3) (by push_cast; omega) da db dc
+      · exact OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.lin 10 (-5) 17 (by push_cast; omega) da db dc
     · refine ⟨?_,?_,?_⟩
-      · exact lin 2 10 2 (by push_cast; omega) da db dc
-      · exact lin (-30) 3 (-3) (by push_cast; omega) da db dc
-      · exact lin (-10) (-5) 17 (by push_cast; omega) da db dc
-  · apply rank_lt hQ'
-    rw [wt_odd hao (show b%2=1 by omega) hco,
-      wt_odd hu (show v%2=1 by omega) hwo]
+      · exact OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.lin 2 10 2 (by push_cast; omega) da db dc
+      · exact OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.lin (-30) 3 (-3) (by push_cast; omega) da db dc
+      · exact OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.lin (-10) (-5) 17 (by push_cast; omega) da db dc
+  · apply OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.rank_lt hQ'
+    rw [OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.wt_odd hao (show b%2=1 by omega) hco,
+      OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.wt_odd hu (show v%2=1 by omega) hwo]
     simp [hb6,hc10,hv,hw,hr]
 
 
@@ -406,7 +412,7 @@ private theorem reflectOneThreeFive {n u v w : ℕ}
     (huv : v<u) (hcone : 2*w<5*u) (huv4 : u%4=v%4)
     (h9 : (u+v+w)%9=0) :
     ∃ a b c : ℕ, 15*a^2+5*b^2+3*c^2=120*n+23 ∧
-      a.gcd (b.gcd c)=1 ∧ rank n a b c < rank n u v w := by
+      a.gcd (b.gcd c)=1 ∧ OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.rank n a b c < OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.rank n u v w := by
   let t := 2*((u+v+w)/9)
   have ht : 9*t=2*(u+v+w) := by dsimp [t]; omega
   have ht2 : t%2=0 := by dsimp [t]; omega
@@ -438,14 +444,14 @@ private theorem reflectOneThreeFive {n u v w : ℕ}
   have g9 : Nat.gcd 9 b = 1 := by
     rcases hb9 with h|h|h <;> rw [Nat.gcd_rec,h] <;> decide
   refine ⟨a,b,c,hQ',?_,?_⟩
-  · refine prim_of (k := 9) hg (fun d da db dc => ⟨?_,?_,?_⟩)
+  · refine OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.prim_of (k := 9) hg (fun d da db dc => ⟨?_,?_,?_⟩)
       (fun d _ db _ hd => Nat.dvd_one.mp (g9 ▸ Nat.dvd_gcd hd db))
-    · exact lin 7 2 2 (by push_cast; omega) da db dc
-    · exact lin (-6) (-3) 6 (by push_cast; omega) da db dc
-    · exact lin (-10) 10 1 (by push_cast; omega) da db dc
-  · apply rank_lt hQ'
-    rw [wt_odd hao (show b%2=1 by omega) hco,
-      wt_odd hu (show v%2=1 by omega) hwo]
+    · exact OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.lin 7 2 2 (by push_cast; omega) da db dc
+    · exact OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.lin (-6) (-3) 6 (by push_cast; omega) da db dc
+    · exact OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.lin (-10) 10 1 (by push_cast; omega) da db dc
+  · apply OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.rank_lt hQ'
+    rw [OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.wt_odd hao (show b%2=1 by omega) hco,
+      OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.wt_odd hu (show v%2=1 by omega) hwo]
     simp [hb6,hab4,hc10,hv,hw,hr]
 
 set_option maxHeartbeats 1500000 in
@@ -459,7 +465,7 @@ private theorem reflectOneNegThreeOne {n u v w : ℕ}
     (h7 : let t := 2*((5*u+w-5*v)/21)
       ¬ (7 ∣ u-t ∧ 7 ∣ v+3*t ∧ 7 ∣ w-t)) :
     ∃ a b c : ℕ, 15*a^2+5*b^2+3*c^2=120*n+23 ∧
-      a.gcd (b.gcd c)=1 ∧ rank n a b c < rank n u v w := by
+      a.gcd (b.gcd c)=1 ∧ OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.rank n a b c < OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.rank n u v w := by
   let t := 2*((5*u+w-5*v)/21)
   have ht : 21*t+10*v=10*u+2*w := by dsimp [t]; omega
   have ht2 : t%2=0 := by dsimp [t]; omega
@@ -486,10 +492,10 @@ private theorem reflectOneNegThreeOne {n u v w : ℕ}
       linear_combination q + 3*(t:ℤ)*hti
     exact_mod_cast h
   refine ⟨a,b,c,hQ',?_,?_⟩
-  · refine prim_of (k := 21) hg (fun d da db dc => ⟨?_,?_,?_⟩) ?_
-    · exact lin 11 10 (-2) (by push_cast; omega) da db dc
-    · exact lin 30 (-9) 6 (by push_cast; omega) da db dc
-    · exact lin (-10) 10 19 (by push_cast; omega) da db dc
+  · refine OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.prim_of (k := 21) hg (fun d da db dc => ⟨?_,?_,?_⟩) ?_
+    · exact OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.lin 11 10 (-2) (by push_cast; omega) da db dc
+    · exact OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.lin 30 (-9) 6 (by push_cast; omega) da db dc
+    · exact OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.lin (-10) 10 19 (by push_cast; omega) da db dc
     · intro d da db dc hd
       have hh : ∀ j : Fin 22, (j:ℕ) ∣ 21 → (j:ℕ)=1 ∨ (j:ℕ)=7 ∨ 3 ∣ (j:ℕ) := by
         decide +kernel
@@ -499,9 +505,9 @@ private theorem reflectOneNegThreeOne {n u v w : ℕ}
         exact False.elim (h7 ⟨da,db,dc⟩)
       · have hb3 := h.trans db
         omega
-  · apply rank_lt hQ'
-    rw [wt_odd hao (show b%2=1 by omega) hco,
-        wt_odd hu (show v%2=1 by omega) hwo]
+  · apply OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.rank_lt hQ'
+    rw [OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.wt_odd hao (show b%2=1 by omega) hco,
+        OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.wt_odd hu (show v%2=1 by omega) hwo]
     simp [hb6,hc10,hv,hw,hr]
 
 
@@ -563,8 +569,13 @@ def H2 : Prop :=
     ∃ a b c : ℕ, 15*a^2+5*b^2+3*c^2=120*n+23 ∧
       a.gcd (b.gcd c)=1 ∧ OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.rank n a b c < OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.rank n u v w
 
+section
+
+set_option maxHeartbeats 3000000 in
 theorem main : H1 → H2 → OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1_H1_R1_H1_R1_H2_R1.H1 := by
   intro hOne hSeven n u v w hQ hg hu hwo hw hv hr r3 r8 r4 cone h3 hp hm h23 h8 hs ht sideBound
+  change ∃ a b c : ℕ, 15*a^2+5*b^2+3*c^2=120*n+23 ∧
+    a.gcd (b.gcd c)=1 ∧ OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.rank n a b c < OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.rank n u v w
   by_cases g7 : 3*w≤5*u ∧ (5*u-3*w)%14=0 ∧ ¬ (7 ∣ u-(5*u-3*w)/7 ∧ 7 ∣ v ∧ 7 ∣ w+3*((5*u-3*w)/7))
   · exact reflectOneZeroNegThreeExact hQ hg hu hwo hw hv hr g7.1 g7.2.1 g7.2.2
   by_cases g9 : (u+w-v)%9=0
@@ -577,7 +588,7 @@ theorem main : H1 → H2 → OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1_H
       intro h
       have hh := (r4 h (by omega)).2
       exact hh (by omega)
-    have hwv4 : w%4=v%4 := by omega
+    have hwv4 : w%4=v%4 := w_mod_four_of_reflection hu hwo hv hu3 hw3 hs
     have hwv8 : w%8≠v%8 := by
       intro h
       have hwle := (r8 h.symm).1
@@ -601,5 +612,7 @@ theorem main : H1 → H2 → OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1_H
   rcases hv12 with hv1|hv7
   · exact hOne n u v w hQ hg hu hwo hw hv hr r3 r8 r4 cone h3 hp hm h23 h8 hs ht sideBound g7 g9 g24 gW gW5 gW6 gW7 gW3 gW4 hv1
   · exact hSeven n u v w hQ hg hu hwo hw hv hr r3 r8 r4 cone h3 hp hm h23 h8 hs ht sideBound g7 g9 g24 gW gW5 gW6 gW7 gW3 gW4 hv7
+
+end
 
 end OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R1
