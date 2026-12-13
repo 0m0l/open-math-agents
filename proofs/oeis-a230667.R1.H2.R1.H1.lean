@@ -1,46 +1,38 @@
 import OMAReductions.R_oeis_a230667_R1_H2_R1
 
+-- Credit: @GearoidDC
+-- OEIS A230667. The five obstructions are those of the registered reduction.
 open OMA.S_oeis_a230667
 
-private theorem orders_of_two :
-    orderOf (2 : ZMod 9) = 6 ∧ orderOf (2 : ZMod 25) = 20 ∧
-      orderOf (2 : ZMod 7) = 3 ∧ orderOf (2 : ZMod 11) = 10 ∧
-      orderOf (2 : ZMod 13) = 12 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
-    refine (orderOf_eq_iff (by decide)).2 ⟨by decide, ?_⟩ <;>
-    intro e he hpos <;> interval_cases e <;> decide
-
--- The divisor d certifies compositeness, while q is the modulus for the order test.
-private theorem good_order_dvd {n q d : ℕ} (hg : Good n) (hq : q ∣ n)
-    (hd : d ∣ q) (hd₁ : 1 < d) (hdn : d < n) : orderOf (2 : ZMod q) ∣ n - 1 := by
-  have hnotprime : ¬ n.Prime := by
-    intro hp
-    have heq := (hp.dvd_iff_eq (ne_of_gt hd₁)).mp (hd.trans hq)
-    omega
-  obtain ⟨hn, hpow⟩ := hg.resolve_left hnotprime
-  have hcongr : 2 ^ (n - 1) ≡ 1 [MOD n] := by
-    change 2 ^ (n - 1) % n = 1 % n
-    rw [hpow, Nat.mod_eq_of_lt hn]
-  apply orderOf_dvd_of_pow_eq_one
-  simpa only [Nat.cast_pow, Nat.cast_ofNat, Nat.cast_one] using
-    (ZMod.natCast_eq_natCast_iff _ _ _).mpr (hcongr.of_dvd hq)
+-- Certify an order using a single period and only its proper positive residues.
+private theorem forced_order {x : ℕ} (hx : 17 ≤ x) (hg : Good x)
+    (q d : ℕ) (hq : 1 < q) (hu : q < 17 ∨ ¬ q.Prime) (hd : 0 < d) (hqx : q ∣ x)
+    (period : 2 ^ d % q = 1)
+    (cert : ∀ r : Fin d, 2 ^ r.val % q = 1 → r.val = 0) :
+    d ∣ x - 1 := by
+  have hm : 2 ^ (x - 1) % q = 1 := by
+    rcases hg with hp | ⟨_, h⟩
+    · rcases (Nat.dvd_prime hp).mp hqx with h | h
+      · omega
+      · rcases hu with hl | hc
+        · omega
+        · exact (hc (h.symm ▸ hp)).elim
+    · rw [← Nat.mod_mod_of_dvd _ hqx, h, Nat.mod_eq_of_lt hq]
+  have reduce (e : ℕ) : 2 ^ e % q = 2 ^ (e % d) % q := by
+    conv_lhs => rw [← Nat.div_add_mod e d, pow_add, pow_mul]
+    rw [Nat.mul_mod, Nat.pow_mod, period, one_pow, Nat.mod_eq_of_lt hq,
+        one_mul, Nat.mod_mod]
+  rw [reduce] at hm
+  exact Nat.dvd_of_mod_eq_zero (cert ⟨_, Nat.mod_lt (x - 1) hd⟩ hm)
 
 theorem OMA.solution : OMA.R_oeis_a230667_R1_H2_R1.H1 := by
-  intro m hm _ ⟨i, hi, hbad⟩ hall
-  have hg := hall i hi
-  generalize hn : m + 2 * i = n at hg hbad
-  have hlarge : 17 ≤ n := by omega
-  obtain ⟨orderNine, orderTwentyFive, orderSeven, orderEleven, orderThirteen⟩ := orders_of_two
-  rcases hbad with h9 | h25 | ⟨h7, h3⟩ | ⟨h11, h10⟩ | ⟨h13, h12⟩
-  · have h := good_order_dvd hg h9 (dvd_refl _) (by decide) (by omega)
-    rw [orderNine] at h
+  rintro m hm _ ⟨i, hi, obs⟩ allGood
+  have force := forced_order (show 17 ≤ m + 2*i by omega) (allGood i hi)
+  rcases obs with h | h | ⟨h, hn⟩ | ⟨h, hn⟩ | ⟨h, hn⟩
+  · have := force 9 6 (by decide) (by decide) (by decide) h (by decide) (by decide)
     omega
-  · have h := good_order_dvd hg h25 (by decide : 5 ∣ 25) (by decide) (by omega)
-    rw [orderTwentyFive] at h
+  · have := force 25 20 (by decide) (by decide) (by decide) h (by decide) (by decide)
     omega
-  · apply h3
-    simpa only [orderSeven] using good_order_dvd hg h7 (dvd_refl _) (by decide) (by omega)
-  · apply h10
-    simpa only [orderEleven] using good_order_dvd hg h11 (dvd_refl _) (by decide) (by omega)
-  · apply h12
-    simpa only [orderThirteen] using good_order_dvd hg h13 (dvd_refl _) (by decide) (by omega)
+  · exact hn (force 7 3 (by decide) (by decide) (by decide) h (by decide) (by decide))
+  · exact hn (force 11 10 (by decide) (by decide) (by decide) h (by decide) (by decide))
+  · exact hn (force 13 12 (by decide) (by decide) (by decide) h (by decide) (by decide))

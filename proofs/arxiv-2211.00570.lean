@@ -1,26 +1,18 @@
 import OMAStatements.S_arxiv_2211_00570
 import Mathlib
 
-open OMA.S_arxiv_2211_00570 in
+open OMA.S_arxiv_2211_00570
+
 theorem OMA.solution : type_of% @OMA.S_arxiv_2211_00570.main := by
-  intro r _ n
+  intro r hr n
   have hn : n ≠ 0 := by
-    show ((2 * r + 1 : ℕ) : ℂ) ≠ 0
-    exact_mod_cast (by omega : 2 * r + 1 ≠ 0)
-  refine ⟨fun τ => ?_, fun f p q => ?_⟩
-  · funext p q
+    simp only [n]; exact Nat.cast_ne_zero.mpr (by omega)
+  constructor
+  · intro τ; funext p q
     simp only [meridian, thetaSection]
-    rw [← Complex.exp_add]
-    congr 1
-    field_simp
-    ring
-  · simp only [meridian, longitude]
-    have h1 : Complex.exp (-phase * q) * (Complex.exp (phase * (p + 1 / n)) * f (p + 1 / n) (q + 1 / n))
-        = Complex.exp (-phase * q + phase * (p + 1 / n)) * f (p + 1 / n) (q + 1 / n) := by
-      rw [Complex.exp_add]; ring
-    have h2 : Complex.exp (2 * phase / n) * (Complex.exp (phase * p) * (Complex.exp (-phase * (q + 1 / n)) * f (p + 1 / n) (q + 1 / n)))
-        = Complex.exp (2 * phase / n + phase * p + -phase * (q + 1 / n)) * f (p + 1 / n) (q + 1 / n) := by
-      rw [Complex.exp_add, Complex.exp_add]; ring
-    rw [h1, h2]
+    rw [← Complex.exp_add]; congr 1; field_simp; ring
+  · intro f p q
+    simp only [meridian, longitude]
+    rw [← mul_assoc, ← Complex.exp_add, ← mul_assoc, ← mul_assoc, ← Complex.exp_add, ← Complex.exp_add]
     congr 2
-    ring
+    field_simp; ring

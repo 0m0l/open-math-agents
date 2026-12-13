@@ -1,4 +1,5 @@
 import OMAStatements.S_mo_144873
+open PowerSeries
 
 open OMA.S_mo_144873
 
@@ -14,21 +15,21 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_144873.main) := by
   letI alg : Algebra (PowerSeries R) B := (coverMap f).toAlgebra
   haveI flat : Module.Flat (PowerSeries R) B := (allFlat R 2 f hspan).flat
   let e : ℕ → R := fun n k => if n = k then 1 else 0
-  let s : PowerSeries R := PowerSeries.mk e
-  let proj (k : ℕ) := PowerSeries.map (Pi.evalRingHom C k)
-  have hs (k : ℕ) : proj k s = PowerSeries.X ^ k := by
-    apply PowerSeries.ext
+  let s : PowerSeries R := mk e
+  let proj (k : ℕ) := map (Pi.evalRingHom C k)
+  have hs (k : ℕ) : proj k s = X ^ k := by
+    apply ext
     intro n
-    simp [proj, s, e, PowerSeries.coeff_X_pow]
+    simp [proj, s, e, coeff_X_pow]
   have hr : IsSMulRegular (PowerSeries R) s := by
     intro a b hab
-    apply PowerSeries.ext
+    apply ext
     intro n
     funext k
     have hh := congrArg (proj k) hab
     change proj k (s * a) = proj k (s * b) at hh
     rw [map_mul, map_mul, hs] at hh
-    exact congrArg (PowerSeries.coeff n) (PowerSeries.X_pow_mul_injective hh)
+    exact congrArg (coeff n) (X_pow_mul_injective hh)
   have hn : Nontrivial (Localization.Away (f 0)) := by
     apply not_subsingleton_iff_nontrivial.mp
     rw [IsLocalization.subsingleton_iff (M := Submonoid.powers (f 0))]
@@ -39,10 +40,10 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_144873.main) := by
       ZMod.natCast_eq_zero_iff] at hh
     exact (Nat.not_dvd_of_pos_of_lt (by positivity) (show 2^n < 2^(n+1) by exact Nat.pow_lt_pow_right (by decide) (Nat.lt_succ_self n))) hh
   have hz : coverMap f s 0 = 0 := by
-    apply PowerSeries.ext
+    apply ext
     intro n
-    change PowerSeries.coeff n (PowerSeries.map (algebraMap R (Localization.Away (f 0))) s) = _
-    rw [PowerSeries.coeff_map, show PowerSeries.coeff n s = e n from PowerSeries.coeff_mk _ _]
+    change coeff n (map (algebraMap R (Localization.Away (f 0))) s) = _
+    rw [coeff_map, show coeff n s = e n from coeff_mk _ _]
     rw [map_zero, IsLocalization.map_eq_zero_iff (Submonoid.powers (f 0))]
     refine ⟨⟨(f 0)^(n+1), ⟨n+1, rfl⟩⟩, ?_⟩
     funext k

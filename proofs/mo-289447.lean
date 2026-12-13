@@ -1,365 +1,299 @@
 import OMAStatements.S_mo_289447
+import Mathlib
 
-namespace OMA.S_mo_289447.Aux
-
-open Filter Topology Uniformity
-
-variable {L : Type*} [NormedField L] [IsUltrametricDist L]
-
-lemma mem_A_iff {a : ℤ → L} : a ∈ A L ↔ (∀ n, ‖a n‖ ≤ 1) ∧ Tendsto a atBot (𝓝 0) :=
-  Iff.rfl
-
-/-- The coefficient neighbourhoods `{g | ‖g n - x n‖ ≤ r ^ m for all n < m}`. -/
-def Cset (r : ℝ) (m : ℕ) (x : A L) : Set (A L) :=
-  {g | ∀ n : ℤ, n < m → ‖(g : ℤ → L) n - (x : ℤ → L) n‖ ≤ r ^ m}
-
-lemma mem_Cset {r : ℝ} {m : ℕ} {x g : A L} :
-    g ∈ Cset r m x ↔ ∀ n : ℤ, n < m → ‖(g : ℤ → L) n - (x : ℤ → L) n‖ ≤ r ^ m :=
-  Iff.rfl
-
-lemma norm_sub_le_one {u v : L} (hu : ‖u‖ ≤ 1) (hv : ‖v‖ ≤ 1) : ‖u - v‖ ≤ 1 := by
-  rw [sub_eq_add_neg]
-  exact (IsUltrametricDist.norm_add_le_max _ _).trans (max_le hu (by rwa [norm_neg]))
-
-lemma prod_le {u v : L} {c : ℝ} (hu : ‖u‖ ≤ 1) (hv : ‖v‖ ≤ 1) (h : ‖u‖ ≤ c ∨ ‖v‖ ≤ c) :
-    ‖u * v‖ ≤ c := by
-  rw [norm_mul]
-  rcases h with h | h
-  · exact (mul_le_of_le_one_right (norm_nonneg _) hv).trans h
-  · exact (mul_le_of_le_one_left (norm_nonneg _) hu).trans h
-
-lemma small_eventually {u : ℤ → L} (hu : Tendsto u atBot (𝓝 0)) {ε : ℝ} (hε : 0 < ε) :
-    ∀ᶠ i in atBot, ‖u i‖ ≤ ε :=
-  (Metric.tendsto_nhds.1 hu ε hε).mono fun i hi => by
-    rw [dist_zero_right] at hi
-    exact hi.le
-
-/-- Step 1 of the argument: the coefficient criterion for membership in `U_m`. -/
-lemma mem_U_iff {π : L} (hπ0 : π ≠ 0) {f : ℤ → L} (hf : f ∈ A L) (m : ℕ) :
-    f ∈ U π m ↔ ∀ n : ℤ, n < m → ‖f n‖ ≤ ‖π‖ ^ m := by
-  have hf' := mem_A_iff.1 hf
-  constructor
-  · rintro ⟨g, h, -, hg0, hh, rfl⟩ n hn
-    have hh' := mem_A_iff.1 hh
-    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, hg0 n hn, zero_add, norm_mul, norm_pow]
-    exact mul_le_of_le_one_right (pow_nonneg (norm_nonneg _) _) (hh'.1 n)
-  · intro hs
-    have hpm : π ^ m ≠ 0 := pow_ne_zero m hπ0
-    have hpm' : 0 < ‖π‖ ^ m := pow_pos (norm_pos_iff.2 hπ0) m
-    refine ⟨fun n => if n < (m : ℤ) then 0 else f n,
-      fun n => if n < (m : ℤ) then f n / π ^ m else 0,
-      fun n => ?_, fun n hn => if_pos hn, mem_A_iff.2 ⟨fun n => ?_, ?_⟩, ?_⟩
-    · show ‖(if n < (m : ℤ) then (0 : L) else f n)‖ ≤ 1
-      split_ifs
-      · simp
-      · exact hf'.1 n
-    · show ‖(if n < (m : ℤ) then f n / π ^ m else 0)‖ ≤ 1
-      split_ifs with hn
-      · rw [norm_div, norm_pow, div_le_one hpm']
-        exact hs n hn
-      · simp
-    · have h1 : Tendsto (fun n => f n / π ^ m) atBot (𝓝 0) := by
-        simpa using hf'.2.div_const (π ^ m)
-      refine h1.congr' ?_
-      filter_upwards [eventually_lt_atBot (m : ℤ)] with n hn
-      simp [hn]
-    · funext n
-      simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-      split_ifs
-      · field_simp
-        simp
-      · simp
-
-lemma gen_eq {π : L} (hπ0 : π ≠ 0) (f : A L) (m : ℕ) :
-    {g : A L | ((g - f : A L) : ℤ → L) ∈ U π m} = Cset ‖π‖ m f := by
-  ext g
-  rw [Set.mem_ofPred_eq, mem_U_iff hπ0 (g - f).2, mem_Cset]
-  simp only [AddSubgroup.coe_sub, Pi.sub_apply]
-
-lemma Cset_subset {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r ≤ 1) {m k : ℕ} {x f : A L}
-    (hx : x ∈ Cset r m f) (hk : m ≤ k) : Cset r k x ⊆ Cset r m f := by
-  intro g hg
-  rw [mem_Cset] at hg hx ⊢
-  intro n hn
-  have h1 := hg n (by omega)
-  have h2 := hx n hn
-  calc ‖(g : ℤ → L) n - (f : ℤ → L) n‖
-      = ‖((g : ℤ → L) n - (x : ℤ → L) n) + ((x : ℤ → L) n - (f : ℤ → L) n)‖ := by
-        rw [sub_add_sub_cancel]
-    _ ≤ max _ _ := IsUltrametricDist.norm_add_le_max _ _
-    _ ≤ r ^ m := max_le (h1.trans (pow_le_pow_of_le_one hr0 hr1 hk)) h2
-
-/-- Step 2: in the weak topology the coefficient neighbourhoods form a basis at every point. -/
-lemma nhds_basis {π : L} (hπ0 : π ≠ 0) (hπ1 : ‖π‖ < 1) (x : A L) :
-    (@nhds (A L) (weakTopology π) x).HasBasis (fun m : ℕ => 1 ≤ m) (fun m => Cset ‖π‖ m x) := by
-  have hr0 : 0 ≤ ‖π‖ := norm_nonneg π
-  have hself : ∀ (m : ℕ) (f : A L), f ∈ Cset ‖π‖ m f := fun m f =>
-    mem_Cset.2 fun n _ => by
-      rw [sub_self, norm_zero]
-      exact pow_nonneg hr0 m
-  unfold weakTopology
-  rw [TopologicalSpace.nhds_generateFrom]
-  have hmem : ∀ m : ℕ, 1 ≤ m → ∀ f : A L, Cset ‖π‖ m f ∈
-      {W : Set (A L) | ∃ f : A L, ∃ m : ℕ, 1 ≤ m ∧
-        W = {g : A L | ((g - f : A L) : ℤ → L) ∈ U π m}} :=
-    fun m hm f => ⟨f, m, hm, (gen_eq hπ0 f m).symm⟩
-  have hdir : DirectedOn (id ⁻¹'o (· ≥ ·)) {s : Set (A L) | x ∈ s ∧ s ∈
-      {W : Set (A L) | ∃ f : A L, ∃ m : ℕ, 1 ≤ m ∧
-        W = {g : A L | ((g - f : A L) : ℤ → L) ∈ U π m}}} := by
-    rintro s₁ ⟨hx₁, f₁, m₁, hm₁, rfl⟩ s₂ ⟨hx₂, f₂, m₂, hm₂, rfl⟩
-    rw [gen_eq hπ0] at hx₁ hx₂
-    refine ⟨Cset ‖π‖ (max m₁ m₂) x, ⟨hself _ _, hmem _ (le_max_of_le_left hm₁) x⟩, ?_, ?_⟩
-    · show Cset ‖π‖ (max m₁ m₂) x ⊆ {g : A L | ((g - f₁ : A L) : ℤ → L) ∈ U π m₁}
-      rw [gen_eq hπ0]
-      exact Cset_subset hr0 hπ1.le hx₁ (le_max_left _ _)
-    · show Cset ‖π‖ (max m₁ m₂) x ⊆ {g : A L | ((g - f₂ : A L) : ℤ → L) ∈ U π m₂}
-      rw [gen_eq hπ0]
-      exact Cset_subset hr0 hπ1.le hx₂ (le_max_right _ _)
-  refine (hasBasis_biInf_principal hdir ⟨Cset ‖π‖ 1 x, hself 1 x, hmem 1 le_rfl x⟩).to_hasBasis
-    ?_ ?_
-  · rintro s ⟨hxs, f, m, hm, rfl⟩
-    rw [gen_eq hπ0] at hxs
-    refine ⟨m, hm, ?_⟩
-    show Cset ‖π‖ m x ⊆ {g : A L | ((g - f : A L) : ℤ → L) ∈ U π m}
-    rw [gen_eq hπ0]
-    exact Cset_subset hr0 hπ1.le hxs le_rfl
-  · intro m hm
-    exact ⟨Cset ‖π‖ m x, ⟨hself m x, hmem m hm x⟩, subset_rfl⟩
-
-/-- The weak topology is a group topology. -/
-lemma topAddGroup_of_basis [τ : TopologicalSpace (A L)] {r : ℝ}
-    (hB : ∀ x : A L, (𝓝 x).HasBasis (fun m : ℕ => 1 ≤ m) (fun m => Cset r m x)) :
-    IsTopologicalAddGroup (A L) where
-  continuous_add := by
-    rw [continuous_iff_continuousAt]
-    rintro ⟨x, y⟩
-    refine (((hB x).prod_nhds (hB y)).tendsto_iff (hB (x + y))).2
-      fun m hm => ⟨(m, m), ⟨hm, hm⟩, ?_⟩
-    rintro ⟨a, b⟩ ⟨ha, hb⟩
-    refine mem_Cset.2 fun n hn => ?_
-    have h1 := mem_Cset.1 ha n hn
-    have h2 := mem_Cset.1 hb n hn
-    dsimp only
-    simp only [AddSubgroup.coe_add, Pi.add_apply]
-    rw [add_sub_add_comm]
-    exact (IsUltrametricDist.norm_add_le_max _ _).trans (max_le h1 h2)
-  continuous_neg := by
-    rw [continuous_iff_continuousAt]
-    intro x
-    refine ((hB x).tendsto_iff (hB (-x))).2 fun m hm => ⟨m, hm, fun a ha => ?_⟩
-    refine mem_Cset.2 fun n hn => ?_
-    have h1 := mem_Cset.1 ha n hn
-    simp only [AddSubgroup.coe_neg, Pi.neg_apply]
-    rwa [neg_sub_neg, norm_sub_rev]
-
-/-- Summability of the Cauchy product coefficients in the complete field `L`. -/
-lemma summable_conv [CompleteSpace L] {a b : ℤ → L} (ha : a ∈ A L) (hb : b ∈ A L) (n : ℤ) :
-    Summable (fun i => a i * b (n - i)) := by
-  have ha' := mem_A_iff.1 ha
-  have hb' := mem_A_iff.1 hb
-  apply NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero
-  rw [Int.cofinite_eq, tendsto_sup]
-  constructor
-  · refine squeeze_zero_norm (fun i => ?_) (tendsto_zero_iff_norm_tendsto_zero.1 ha'.2)
-    rw [norm_mul]
-    exact mul_le_of_le_one_right (norm_nonneg _) (hb'.1 _)
-  · have h1 : Tendsto (fun i : ℤ => n - i) atTop atBot :=
-      tendsto_atTop_atBot.2 fun c => ⟨n - c, fun i hi => by omega⟩
-    refine squeeze_zero_norm (fun i => ?_) ((tendsto_zero_iff_norm_tendsto_zero.1 hb'.2).comp h1)
-    rw [norm_mul, Function.comp_apply]
-    exact mul_le_of_le_one_left (norm_nonneg _) (ha'.1 _)
-
-/-- Steps 5 to 7: the estimate behind the continuity of multiplication. -/
-lemma conv_sub_bound [CompleteSpace L] {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r ≤ 1)
-    {a b x y : ℤ → L} (ha : a ∈ A L) (hb : b ∈ A L) (hx : x ∈ A L) (hy : y ∈ A L)
-    {m k : ℕ} {N₁ N₂ : ℤ} (hk1 : (m : ℤ) ≤ k) (hk2 : (m : ℤ) - N₁ ≤ k) (hk3 : (m : ℤ) - N₂ ≤ k)
-    (hN₁ : ∀ i ≤ N₁, ‖x i‖ ≤ r ^ m) (hN₂ : ∀ j ≤ N₂, ‖y j‖ ≤ r ^ m)
-    (hax : ∀ i : ℤ, i < k → ‖a i - x i‖ ≤ r ^ k) (hby : ∀ j : ℤ, j < k → ‖b j - y j‖ ≤ r ^ k)
-    (n : ℤ) (hn : n < m) :
-    ‖cauchyProduct a b n - cauchyProduct x y n‖ ≤ r ^ m := by
-  have ha' := mem_A_iff.1 ha
-  have hb' := mem_A_iff.1 hb
-  have hx' := mem_A_iff.1 hx
-  have hy' := mem_A_iff.1 hy
-  have hrk : r ^ k ≤ r ^ m := pow_le_pow_of_le_one hr0 hr1 (by exact_mod_cast hk1)
-  show ‖∑' i, a i * b (n - i) - ∑' i, x i * y (n - i)‖ ≤ r ^ m
-  rw [← (summable_conv ha hb n).tsum_sub (summable_conv hx hy n)]
-  refine IsUltrametricDist.norm_tsum_le_of_forall_le fun i => ?_
-  have e : a i * b (n - i) - x i * y (n - i) =
-      (a i - x i) * (b (n - i) - y (n - i)) + x i * (b (n - i) - y (n - i)) +
-        (a i - x i) * y (n - i) := by ring
-  have hd1 : ‖a i - x i‖ ≤ 1 := norm_sub_le_one (ha'.1 i) (hx'.1 i)
-  have he1 : ‖b (n - i) - y (n - i)‖ ≤ 1 := norm_sub_le_one (hb'.1 _) (hy'.1 _)
-  rw [e]
-  refine (IsUltrametricDist.norm_add_le_max _ _).trans (max_le
-    ((IsUltrametricDist.norm_add_le_max _ _).trans (max_le ?_ ?_)) ?_)
-  · refine prod_le hd1 he1 ?_
-    by_cases hi : i < k
-    · exact Or.inl ((hax i hi).trans hrk)
-    · exact Or.inr ((hby (n - i) (by omega)).trans hrk)
-  · refine prod_le (hx'.1 i) he1 ?_
-    by_cases hi : i ≤ N₁
-    · exact Or.inl (hN₁ i hi)
-    · exact Or.inr ((hby (n - i) (by omega)).trans hrk)
-  · refine prod_le hd1 (hy'.1 _) ?_
-    by_cases hj : n - i ≤ N₂
-    · exact Or.inr (hN₂ _ hj)
-    · exact Or.inl ((hax i (by omega)).trans hrk)
-
-/-- Multiplication is continuous. -/
-lemma continuousMul_of_basis [CompleteSpace L] [τ : TopologicalSpace (A L)] {r : ℝ}
-    (hr0 : 0 < r) (hr1 : r ≤ 1)
-    (hB : ∀ x : A L, (𝓝 x).HasBasis (fun m : ℕ => 1 ≤ m) (fun m => Cset r m x)) :
-    ContinuousMul (A L) where
-  continuous_mul := by
-    rw [continuous_iff_continuousAt]
-    rintro ⟨x, y⟩
-    refine (((hB x).prod_nhds (hB y)).tendsto_iff (hB (x * y))).2 fun m hm => ?_
-    have hx := mem_A_iff.1 x.2
-    have hy := mem_A_iff.1 y.2
-    obtain ⟨N₁, hN₁⟩ := eventually_atBot.1 (small_eventually hx.2 (pow_pos hr0 m))
-    obtain ⟨N₂, hN₂⟩ := eventually_atBot.1 (small_eventually hy.2 (pow_pos hr0 m))
-    obtain ⟨k, hk⟩ : ∃ k : ℕ, k = m + (-N₁).toNat + (-N₂).toNat := ⟨_, rfl⟩
-    have t1 := Int.self_le_toNat (-N₁)
-    have t2 := Int.self_le_toNat (-N₂)
-    have hk1 : (m : ℤ) ≤ k := by rw [hk]; push_cast; omega
-    have hk2 : (m : ℤ) - N₁ ≤ k := by rw [hk]; push_cast; omega
-    have hk3 : (m : ℤ) - N₂ ≤ k := by rw [hk]; push_cast; omega
-    refine ⟨(k, k), ⟨by omega, by omega⟩, ?_⟩
-    rintro ⟨a, b⟩ ⟨ha, hb⟩
-    refine mem_Cset.2 fun n hn => ?_
-    exact conv_sub_bound hr0.le hr1 a.2 b.2 x.2 y.2 hk1 hk2 hk3 hN₁ hN₂
-      (mem_Cset.1 ha) (mem_Cset.1 hb) n hn
-
-/-- Step 3: Hausdorff. -/
-lemma t2_of_basis [τ : TopologicalSpace (A L)] [IsTopologicalAddGroup (A L)] {r : ℝ}
-    (hr0 : 0 ≤ r) (hr1 : r < 1)
-    (hB : (𝓝 (0 : A L)).HasBasis (fun m : ℕ => 1 ≤ m) (fun m => Cset r m 0)) :
-    T2Space (A L) := by
-  refine IsTopologicalAddGroup.t2Space_of_zero_sep fun x hx => ?_
-  obtain ⟨n, hn⟩ : ∃ n, (x : ℤ → L) n ≠ 0 := by
-    by_contra h
-    push_neg at h
-    exact hx (Subtype.ext (funext h))
-  obtain ⟨k, hk⟩ := exists_pow_lt_of_lt_one (norm_pos_iff.2 hn) hr1
-  have t := Int.self_le_toNat n
-  have hm : n < ((k + n.toNat + 1 : ℕ) : ℤ) := by push_cast; omega
-  refine ⟨Cset r (k + n.toNat + 1) 0, hB.mem_of_mem (by omega), fun hmem => ?_⟩
-  have h1 : ‖(x : ℤ → L) n‖ ≤ r ^ (k + n.toNat + 1) := by
-    simpa using mem_Cset.1 hmem n hm
-  have h2 : r ^ (k + n.toNat + 1) ≤ r ^ k := pow_le_pow_of_le_one hr0 hr1.le (by omega)
-  linarith
-
-/-- Step 4: coefficientwise limits of a Cauchy filter. -/
-lemma exists_limit [CompleteSpace L] {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) (F : Filter (A L))
-    [F.NeBot]
-    (hc : ∀ m : ℕ, 1 ≤ m → ∃ t ∈ F, ∀ f ∈ t, ∀ g ∈ t, ∀ n : ℤ, n < m →
-      ‖(f : ℤ → L) n - (g : ℤ → L) n‖ ≤ r ^ m) :
-    ∃ x : A L, ∀ m : ℕ, 1 ≤ m → Cset r m x ∈ F := by
-  have lev : ∀ ε : ℝ, 0 < ε → ∀ n : ℤ, ∃ m : ℕ, 1 ≤ m ∧ n < m ∧ r ^ m < ε := by
-    intro ε hε n
-    obtain ⟨k, hk⟩ := exists_pow_lt_of_lt_one hε hr1
-    have t := Int.self_le_toNat n
-    refine ⟨k + n.toNat + 1, by omega, by push_cast; omega, lt_of_le_of_lt
-      (pow_le_pow_of_le_one hr0.le hr1.le (by omega)) hk⟩
-  have hcau : ∀ n : ℤ, Cauchy (map (fun f : A L => (f : ℤ → L) n) F) := by
-    intro n
-    rw [Metric.cauchy_iff]
-    refine ⟨inferInstance, fun ε hε => ?_⟩
-    obtain ⟨m, hm1, hnm, hmε⟩ := lev ε hε n
-    obtain ⟨t, ht, htc⟩ := hc m hm1
-    refine ⟨(fun f : A L => (f : ℤ → L) n) '' t, image_mem_map ht, ?_⟩
-    rintro _ ⟨f, hf, rfl⟩ _ ⟨g, hg, rfl⟩
-    rw [dist_eq_norm]
-    exact lt_of_le_of_lt (htc f hf g hg n hnm) hmε
-  choose a ha using fun n => CompleteSpace.complete (hcau n)
-  have hbound : ∀ m : ℕ, ∀ t ∈ F, (∀ f ∈ t, ∀ g ∈ t, ∀ n : ℤ, n < m →
-      ‖(f : ℤ → L) n - (g : ℤ → L) n‖ ≤ r ^ m) →
-      ∀ f ∈ t, ∀ n : ℤ, n < m → ‖a n - (f : ℤ → L) n‖ ≤ r ^ m := by
-    intro m t ht htc f hf n hn
-    have hev : ∀ᶠ g : A L in F, (g : ℤ → L) n ∈ Metric.closedBall ((f : ℤ → L) n) (r ^ m) := by
-      filter_upwards [ht] with g hg
-      rw [Metric.mem_closedBall, dist_eq_norm]
-      exact htc g hg f hf n hn
-    have h := Metric.isClosed_closedBall.mem_of_tendsto (ha n) hev
-    rwa [Metric.mem_closedBall, dist_eq_norm] at h
-  have haA : a ∈ A L := by
-    refine mem_A_iff.2 ⟨fun n => ?_, ?_⟩
-    · have hev : ∀ᶠ g : A L in F, (g : ℤ → L) n ∈ Metric.closedBall (0 : L) 1 :=
-        Eventually.of_forall fun g => mem_closedBall_zero_iff.2 ((mem_A_iff.1 g.2).1 n)
-      exact mem_closedBall_zero_iff.1 (Metric.isClosed_closedBall.mem_of_tendsto (ha n) hev)
-    · rw [Metric.tendsto_nhds]
-      intro ε hε
-      obtain ⟨m, hm1, -, hmε⟩ := lev ε hε 0
-      obtain ⟨t, ht, htc⟩ := hc m hm1
-      obtain ⟨f, hf⟩ := F.nonempty_of_mem ht
-      have hfd := Metric.tendsto_nhds.1 (mem_A_iff.1 f.2).2 ε hε
-      filter_upwards [hfd, eventually_lt_atBot (m : ℤ)] with n hn1 hn2
-      rw [dist_zero_right] at hn1 ⊢
-      have h1 := hbound m t ht htc f hf n hn2
-      calc ‖a n‖ = ‖(a n - (f : ℤ → L) n) + (f : ℤ → L) n‖ := by rw [sub_add_cancel]
-        _ ≤ max _ _ := IsUltrametricDist.norm_add_le_max _ _
-        _ < ε := max_lt (lt_of_le_of_lt h1 hmε) hn1
-  refine ⟨⟨a, haA⟩, fun m hm => ?_⟩
-  obtain ⟨t, ht, htc⟩ := hc m hm
-  refine mem_of_superset ht fun f hf => mem_Cset.2 fun n hn => ?_
-  rw [norm_sub_rev]
-  exact hbound m t ht htc f hf n hn
-
-/-- Step 4: completeness for the uniformity of the topological group. -/
-lemma complete_of_basis [CompleteSpace L] [τ : TopologicalSpace (A L)]
-    [hG : IsTopologicalAddGroup (A L)] {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1)
-    (hB : ∀ x : A L, (𝓝 x).HasBasis (fun m : ℕ => 1 ≤ m) (fun m => Cset r m x)) :
-    @CompleteSpace (A L) (IsTopologicalAddGroup.rightUniformSpace (A L)) := by
-  letI := IsTopologicalAddGroup.rightUniformSpace (A L)
-  refine ⟨fun {F} hF => ?_⟩
-  haveI := hF.1
-  have hc : ∀ m : ℕ, 1 ≤ m → ∃ t ∈ F, ∀ f ∈ t, ∀ g ∈ t, ∀ n : ℤ, n < m →
-      ‖(f : ℤ → L) n - (g : ℤ → L) n‖ ≤ r ^ m := by
-    intro m hm
-    have h1 : (fun p : A L × A L => p.2 + -p.1) ⁻¹' Cset r m 0 ∈ 𝓤 (A L) :=
-      preimage_mem_comap ((hB 0).mem_of_mem hm)
-    obtain ⟨t, ht, hts⟩ := mem_prod_same_iff.1 (hF.2 h1)
-    refine ⟨t, ht, fun f hf g hg n hn => ?_⟩
-    have h2 := mem_Cset.1 (hts (Set.mk_mem_prod hg hf)) n hn
-    simpa [sub_eq_add_neg] using h2
-  obtain ⟨x, hx⟩ := exists_limit hr0 hr1 F hc
-  exact ⟨x, (hB x).ge_iff.2 hx⟩
-
-lemma final [CompleteSpace L] {π : L} (hπ0 : π ≠ 0) (hπ1 : ‖π‖ < 1) :
-    ∃ hG : @IsTopologicalAddGroup (A L) (weakTopology π) _,
-        (@nhds (A L) (weakTopology π) 0).HasBasis (fun m : ℕ => 1 ≤ m)
-          (fun m => {f : A L | (f : ℤ → L) ∈ U π m}) ∧
-        @ContinuousMul (A L) (weakTopology π) _ ∧
-        @T2Space (A L) (weakTopology π) ∧
-        @CompleteSpace (A L)
-          (@IsTopologicalAddGroup.rightUniformSpace (A L) _ (weakTopology π) hG) := by
-  have hr0 : 0 < ‖π‖ := norm_pos_iff.2 hπ0
-  have hB := nhds_basis hπ0 hπ1
-  have hG := topAddGroup_of_basis (τ := weakTopology π) hB
-  have hB0 : (@nhds (A L) (weakTopology π) 0).HasBasis (fun m : ℕ => 1 ≤ m)
-      (fun m => {f : A L | (f : ℤ → L) ∈ U π m}) := by
-    have e : ∀ m : ℕ, {f : A L | (f : ℤ → L) ∈ U π m} = Cset ‖π‖ m 0 := by
-      intro m
-      rw [← gen_eq hπ0 0 m]
-      simp only [sub_zero]
-    simp only [e]
-    exact hB 0
-  exact ⟨hG, hB0, continuousMul_of_basis (τ := weakTopology π) hr0 hπ1.le hB,
-    t2_of_basis (τ := weakTopology π) hr0.le hπ1 (hB 0),
-    complete_of_basis (τ := weakTopology π) hr0 hπ1 hB⟩
-
-end OMA.S_mo_289447.Aux
+open Filter Topology OMA.S_mo_289447
 
 theorem OMA.solution : type_of% @OMA.S_mo_289447.main := by
-  intro p _ L _ _ _ _ π hπ hπO
-  haveI : CompleteSpace L := FiniteDimensional.complete ℚ_[p] L
-  have hπ0 : π ≠ 0 := by
+  intro p _ L _ _ _ _ π hπ hgen
+  have : CompleteSpace L := FiniteDimensional.complete ℚ_[p] L
+  have hp : p.Prime := Fact.out
+  have pne : (p : L) ≠ 0 := by
+    have : (p : L) = algebraMap ℚ_[p] L (p : ℚ_[p]) := by rw [map_natCast]
+    rw [this, Ne, map_eq_zero]
+    exact_mod_cast hp.ne_zero
+  have plt : ‖(p : L)‖ < 1 := by
+    have : (p : L) = algebraMap ℚ_[p] L (p : ℚ_[p]) := by rw [map_natCast]
+    rw [this, norm_algebraMap']
+    exact Padic.norm_p_lt_one
+  have π0 : π ≠ 0 := by
     intro h
-    obtain ⟨y, -, hy⟩ := hπO (algebraMap ℚ_[p] L p) (by
-      rw [norm_algebraMap']
-      exact Padic.norm_p_lt_one)
-    rw [h, zero_mul] at hy
-    exact (map_ne_zero (algebraMap ℚ_[p] L)).2
-      (Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero) hy
-  exact OMA.S_mo_289447.Aux.final hπ0 hπ
+    obtain ⟨y, -, e⟩ := hgen _ plt
+    rw [h, zero_mul] at e
+    exact pne e
+  have rpos : 0 < ‖π‖ := norm_pos_iff.mpr π0
+  have anti : ∀ {m k : ℕ}, m ≤ k → ‖π‖^k ≤ ‖π‖^m :=
+    fun h => pow_le_pow_of_le_one (norm_nonneg _) hπ.le h
+  have small : ∀ ε : ℝ, 0 < ε → ∃ m : ℕ, ‖π‖^m < ε :=
+    fun ε h => exists_pow_lt_of_lt_one h hπ
+  let V : ℕ → AddSubgroup (A L) := fun m =>
+    { carrier := {f | ∀ n : ℤ, n < m → ‖f.1 n‖ ≤ ‖π‖^m}
+      add_mem' := fun {a b} ha hb n hn =>
+        (IsUltrametricDist.norm_add_le_max (a.1 n) (b.1 n)).trans (max_le (ha n hn) (hb n hn))
+      zero_mem' := fun n _ => by
+        show ‖(0 : L)‖ ≤ _
+        rw [norm_zero]; positivity
+      neg_mem' := fun {a} ha n hn => by
+        show ‖-(a.1 n)‖ ≤ _
+        rw [norm_neg]; exact ha n hn }
+  have Vmem : ∀ (m : ℕ) (f : A L), f ∈ V m ↔ ∀ n : ℤ, n < m → ‖f.1 n‖ ≤ ‖π‖^m :=
+    fun _ _ => Iff.rfl
+  have Vanti : ∀ {m k : ℕ}, m ≤ k → ∀ f ∈ V k, f ∈ V m := by
+    intro m k h f hf n hn
+    exact (hf n (lt_of_lt_of_le hn (by exact_mod_cast h))).trans (anti h)
+  have Uiff : ∀ (m : ℕ) (f : A L), (f : ℤ → L) ∈ U π m ↔ f ∈ V m := by
+    intro m f
+    have pm0 : π^m ≠ 0 := pow_ne_zero _ π0
+    constructor
+    · rintro ⟨g, h, hg, hg0, hh, e⟩ n hn
+      have : f.1 n = π^m * h n := by
+        have := congrFun e n
+        simpa [hg0 n hn] using this
+      rw [this, norm_mul, norm_pow]
+      exact mul_le_of_le_one_right (by positivity) (hh.1 n)
+    · intro hf
+      refine ⟨fun n => if n < (m:ℤ) then 0 else f.1 n,
+        fun n => if n < (m:ℤ) then f.1 n / π^m else 0, ?_, ?_, ⟨?_, ?_⟩, ?_⟩
+      · intro n
+        dsimp only
+        split_ifs
+        · simp
+        · exact f.2.1 n
+      · intro n hn
+        exact if_pos hn
+      · intro n
+        dsimp only
+        split_ifs with hn
+        · rw [norm_div, norm_pow, div_le_one (by positivity)]
+          exact hf n hn
+        · simp
+      · have := f.2.2.div_const (π^m)
+        rw [zero_div] at this
+        refine this.congr' ?_
+        filter_upwards [eventually_lt_atBot (m:ℤ)] with n hn
+        rw [if_pos hn]
+      · funext n
+        simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+        split_ifs
+        · rw [zero_add, mul_div_cancel₀ _ pm0]
+        · rw [mul_zero, add_zero]
+  letI T : TopologicalSpace (A L) := weakTopology π
+  have opens : ∀ s : Set (A L), IsOpen s → ∀ g ∈ s, ∃ m : ℕ, 1 ≤ m ∧ ∀ x, x - g ∈ V m → x ∈ s := by
+    intro s hs
+    change TopologicalSpace.GenerateOpen _ s at hs
+    induction hs with
+    | basic s hs =>
+      obtain ⟨f, m, hm, rfl⟩ := hs
+      intro g hg
+      refine ⟨m, hm, fun x hx => ?_⟩
+      have hg' : g - f ∈ V m := (Uiff m _).mp hg
+      refine (Uiff m _).mpr ?_
+      have := (V m).add_mem hx hg'
+      rwa [sub_add_sub_cancel] at this
+    | univ => exact fun g _ => ⟨1, le_rfl, fun _ _ => trivial⟩
+    | inter s t _ _ ihs iht =>
+      intro g hg
+      obtain ⟨m, hm, h1⟩ := ihs g hg.1
+      obtain ⟨k, _, h2⟩ := iht g hg.2
+      exact ⟨max m k, le_trans hm (le_max_left _ _), fun x hx =>
+        ⟨h1 x (Vanti (le_max_left _ _) _ hx), h2 x (Vanti (le_max_right _ _) _ hx)⟩⟩
+    | sUnion S _ ih =>
+      intro g hg
+      obtain ⟨s, hs, hgs⟩ := hg
+      obtain ⟨m, hm, h⟩ := ih s hs g hgs
+      exact ⟨m, hm, fun x hx => ⟨s, hs, h x hx⟩⟩
+  have cosetOpen : ∀ (g : A L) (m : ℕ), 1 ≤ m → IsOpen {x : A L | x - g ∈ V m} := by
+    intro g m hm
+    refine TopologicalSpace.isOpen_generateFrom_of_mem ⟨g, m, hm, ?_⟩
+    ext x
+    exact (Uiff m (x - g)).symm
+  have hb : ∀ g : A L, (𝓝 g).HasBasis (fun m : ℕ => 1 ≤ m) (fun m => {x | x - g ∈ V m}) := by
+    intro g
+    refine ⟨fun t => ?_⟩
+    constructor
+    · intro ht
+      obtain ⟨s, hst, hs, hg⟩ := mem_nhds_iff.mp ht
+      obtain ⟨m, hm, h⟩ := opens s hs g hg
+      exact ⟨m, hm, fun x hx => hst (h x hx)⟩
+    · rintro ⟨m, hm, h⟩
+      refine mem_of_superset ((cosetOpen g m hm).mem_nhds ?_) h
+      show g - g ∈ V m
+      rw [sub_self]; exact zero_mem _
+  have cadd : Continuous (fun q : A L × A L => q.1 + q.2) := by
+    rw [continuous_iff_continuousAt]
+    rintro ⟨a, b⟩
+    have h := (hb a).prod_nhds (hb b)
+    refine (h.tendsto_iff (hb (a+b))).mpr (fun m hm => ⟨(m, m), ⟨hm, hm⟩, ?_⟩)
+    rintro ⟨x, y⟩ ⟨hx, hy⟩
+    show x + y - (a + b) ∈ V m
+    rw [add_sub_add_comm]
+    exact (V m).add_mem hx hy
+  have cneg : Continuous (fun a : A L => -a) := by
+    rw [continuous_iff_continuousAt]
+    intro a
+    refine ((hb a).tendsto_iff (hb (-a))).mpr (fun m hm => ⟨m, hm, fun x hx => ?_⟩)
+    show -x - -a ∈ V m
+    rw [neg_sub_neg, ← neg_sub]
+    exact (V m).neg_mem hx
+  have hG : IsTopologicalAddGroup (A L) :=
+    { continuous_add := cadd, continuous_neg := cneg }
+  have summ : ∀ (a b : A L) (n : ℤ), Summable (fun i : ℤ => a.1 i * b.1 (n - i)) := by
+    intro a b n
+    apply NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero
+    rw [Int.cofinite_eq, tendsto_sup]
+    constructor
+    · refine squeeze_zero_norm (fun i => ?_) (tendsto_zero_iff_norm_tendsto_zero.mp a.2.2)
+      rw [norm_mul]
+      exact mul_le_of_le_one_right (norm_nonneg _) (b.2.1 _)
+    · have l : Tendsto (fun i : ℤ => n - i) atTop atBot := by
+        refine tendsto_atBot.mpr (fun c => ?_)
+        filter_upwards [eventually_ge_atTop (n - c)] with i hi
+        omega
+      refine squeeze_zero_norm (fun i => ?_) (tendsto_zero_iff_norm_tendsto_zero.mp (b.2.2.comp l))
+      rw [norm_mul]
+      exact mul_le_of_le_one_left (norm_nonneg _) (a.2.1 _)
+  have far : ∀ (b : A L) (m : ℕ), ∃ K : ℕ, ∀ j : ℤ, j ≤ -(K:ℤ) → ‖b.1 j‖ ≤ ‖π‖^m := by
+    intro b m
+    have := (tendsto_zero_iff_norm_tendsto_zero.mp b.2.2).eventually
+      (eventually_le_nhds (show (0:ℝ) < ‖π‖^m by positivity))
+    obtain ⟨N, hN⟩ := eventually_atBot.mp this
+    exact ⟨(-N).toNat, fun j hj => hN j (by omega)⟩
+  have cmul : Continuous (fun q : A L × A L => q.1 * q.2) := by
+    rw [continuous_iff_continuousAt]
+    rintro ⟨a, b⟩
+    have h := (hb a).prod_nhds (hb b)
+    refine (h.tendsto_iff (hb (a*b))).mpr (fun m hm => ?_)
+    obtain ⟨K, hK⟩ := far a m
+    obtain ⟨M, hM⟩ := far b m
+    set k := m + K + M with hk
+    have mk : m ≤ k := by omega
+    have k1 : 1 ≤ k := le_trans hm mk
+    refine ⟨(k, k), ⟨k1, k1⟩, ?_⟩
+    rintro ⟨x, y⟩ ⟨hx, hy⟩
+    show x * y - a * b ∈ V m
+    intro n hn
+    have e : (x * y - a * b : A L).1 n
+        = ∑' i : ℤ, (x.1 i * y.1 (n - i) - a.1 i * b.1 (n - i)) := by
+      rw [Summable.tsum_sub (summ x y n) (summ a b n)]
+      rfl
+    rw [e]
+    refine IsUltrametricDist.norm_tsum_le_of_forall_le (fun i => ?_)
+    set d := x - a with hd
+    set f := y - b with hf
+    have split : x.1 i * y.1 (n - i) - a.1 i * b.1 (n - i)
+        = d.1 i * f.1 (n - i) + d.1 i * b.1 (n - i) + a.1 i * f.1 (n - i) := by
+      have e1 : d.1 i = x.1 i - a.1 i := rfl
+      have e2 : f.1 (n - i) = y.1 (n - i) - b.1 (n - i) := rfl
+      rw [e1, e2]; ring
+    have mul1 : ∀ u v : L, ‖u‖ ≤ ‖π‖^m → ‖v‖ ≤ 1 → ‖u * v‖ ≤ ‖π‖^m := by
+      intro u v hu hv
+      rw [norm_mul]
+      exact (mul_le_of_le_one_right (norm_nonneg _) hv).trans hu
+    have mul2 : ∀ u v : L, ‖u‖ ≤ 1 → ‖v‖ ≤ ‖π‖^m → ‖u * v‖ ≤ ‖π‖^m := by
+      intro u v hu hv
+      rw [mul_comm]; exact mul1 v u hv hu
+    have t1 : ‖d.1 i * f.1 (n - i)‖ ≤ ‖π‖^m := by
+      by_cases hi : i < (k:ℤ)
+      · exact mul1 _ _ ((hx i hi).trans (anti mk)) (f.2.1 _)
+      · exact mul2 _ _ (d.2.1 _) ((hy (n - i) (by omega)).trans (anti mk))
+    have t2 : ‖d.1 i * b.1 (n - i)‖ ≤ ‖π‖^m := by
+      by_cases hi : i < (k:ℤ)
+      · exact mul1 _ _ ((hx i hi).trans (anti mk)) (b.2.1 _)
+      · exact mul2 _ _ (d.2.1 _) (hM (n - i) (by omega))
+    have t3 : ‖a.1 i * f.1 (n - i)‖ ≤ ‖π‖^m := by
+      by_cases hi : n - i < (k:ℤ)
+      · exact mul2 _ _ (a.2.1 _) ((hy (n - i) hi).trans (anti mk))
+      · exact mul1 _ _ (hK i (by omega)) (f.2.1 _)
+    rw [split]
+    exact (IsUltrametricDist.norm_add_le_max _ _).trans
+      (max_le ((IsUltrametricDist.norm_add_le_max _ _).trans (max_le t1 t2)) t3)
+  have t2 : T2Space (A L) := by
+    refine ⟨fun x y hxy => ?_⟩
+    have : ∃ n : ℤ, (x - y : A L).1 n ≠ 0 := by
+      by_contra h
+      apply hxy
+      apply Subtype.ext
+      funext n
+      have : x.1 n - y.1 n = 0 := by_contra (fun c => h ⟨n, c⟩)
+      exact sub_eq_zero.mp this
+    obtain ⟨n, hn⟩ := this
+    obtain ⟨m, hm⟩ := small _ (norm_pos_iff.mpr hn)
+    set k := m + n.toNat + 1 with hk
+    have k1 : 1 ≤ k := by omega
+    refine ⟨{z | z - x ∈ V k}, {z | z - y ∈ V k}, cosetOpen x k k1, cosetOpen y k k1, ?_, ?_, ?_⟩
+    · show x - x ∈ V k
+      rw [sub_self]; exact zero_mem _
+    · show y - y ∈ V k
+      rw [sub_self]; exact zero_mem _
+    · rw [Set.disjoint_left]
+      intro z hz hz'
+      have := (V k).sub_mem hz' hz
+      rw [sub_sub_sub_cancel_left] at this
+      have b := (this n (by omega)).trans (anti (show m ≤ k by omega))
+      exact absurd (lt_of_le_of_lt b hm) (lt_irrefl _)
+  refine ⟨hG, ?_, ⟨cmul⟩, t2, ?_⟩
+  · have e : (fun m : ℕ => {f : A L | (f : ℤ → L) ∈ U π m})
+        = (fun m => {x : A L | x - 0 ∈ V m}) := by
+      funext m
+      ext f
+      show _ ↔ f - 0 ∈ V m
+      rw [sub_zero]
+      exact Uiff m f
+    rw [e]
+    exact hb 0
+  · letI : UniformSpace (A L) := IsTopologicalAddGroup.rightUniformSpace (A L)
+    have : IsUniformAddGroup (A L) := isUniformAddGroup_of_addCommGroup
+    refine ⟨fun {F} hF => ?_⟩
+    have hne : F.NeBot := hF.1
+    have cs : ∀ m : ℕ, 1 ≤ m → ∃ s ∈ F, ∀ x ∈ s, ∀ y ∈ s, y - x ∈ V m := by
+      intro m hm
+      have u : {q : A L × A L | q.2 - q.1 ∈ V m} ∈ uniformity (A L) := by
+        rw [uniformity_eq_comap_nhds_zero (A L)]
+        refine preimage_mem_comap (m := fun q : A L × A L => q.2 - q.1)
+          (t := {x : A L | x - 0 ∈ V m}) ((hb 0).mem_of_mem hm) |> fun h => ?_
+        refine mem_of_superset h (fun q hq => ?_)
+        have : q.2 - q.1 - 0 ∈ V m := hq
+        rwa [sub_zero] at this
+      obtain ⟨s, hs, h⟩ := mem_prod_same_iff.mp (hF.2 u)
+      exact ⟨s, hs, fun x hx y hy => h (Set.mk_mem_prod hx hy)⟩
+    have coeff : ∀ n : ℤ, ∃ c : L, Tendsto (fun f : A L => f.1 n) F (𝓝 c) := by
+      intro n
+      have : Cauchy (map (fun f : A L => f.1 n) F) := by
+        rw [Metric.cauchy_iff]
+        refine ⟨hne.map _, fun ε hε => ?_⟩
+        obtain ⟨m, hm⟩ := small ε hε
+        set k := m + n.toNat + 1 with hk
+        obtain ⟨s, hs, h⟩ := cs k (by omega)
+        refine ⟨(fun f : A L => f.1 n) '' s, image_mem_map hs, ?_⟩
+        rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩
+        rw [dist_eq_norm]
+        exact lt_of_le_of_lt ((h y hy x hx n (by omega)).trans (anti (show m ≤ k by omega))) hm
+      exact CompleteSpace.complete this
+    choose c hc using coeff
+    have c1 : ∀ n, ‖c n‖ ≤ 1 := fun n =>
+      le_of_tendsto' (hc n).norm (fun f => f.2.1 n)
+    have c0 : Tendsto c atBot (𝓝 0) := by
+      rw [Metric.tendsto_nhds]
+      intro ε hε
+      obtain ⟨m, hm⟩ := small ε hε
+      set k := m + 1 with hk
+      obtain ⟨s, hs, h⟩ := cs k (by omega)
+      obtain ⟨f0, hf0⟩ := hne.nonempty_of_mem hs
+      have ev := (Metric.tendsto_nhds.mp f0.2.2) ε hε
+      filter_upwards [ev, eventually_lt_atBot (k:ℤ)] with n h1 h2
+      rw [dist_zero_right] at h1 ⊢
+      refine lt_of_le_of_lt (b := max (‖π‖^k) ‖f0.1 n‖) ?_
+        (max_lt (lt_of_le_of_lt (anti (show m ≤ k by omega)) hm) h1)
+      refine le_of_tendsto (hc n).norm ?_
+      filter_upwards [hs] with f hf
+      have e : f.1 n = (f - f0 : A L).1 n + f0.1 n := (sub_add_cancel (f.1 n) (f0.1 n)).symm
+      rw [e]
+      exact (IsUltrametricDist.norm_add_le_max _ _).trans
+        (max_le_max (h f0 hf0 f hf n h2) le_rfl)
+    let a : A L := ⟨c, c1, c0⟩
+    refine ⟨a, (hb a).ge_iff.mpr (fun m hm => ?_)⟩
+    obtain ⟨s, hs, h⟩ := cs m hm
+    refine mem_of_superset hs (fun x hx n hn => ?_)
+    show ‖x.1 n - c n‖ ≤ _
+    refine le_of_tendsto ((tendsto_const_nhds.sub (hc n)).norm) ?_
+    filter_upwards [hs] with f hf
+    exact h f hf x hx n hn

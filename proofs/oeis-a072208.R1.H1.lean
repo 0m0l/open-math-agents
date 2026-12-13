@@ -1,6 +1,8 @@
 import OMAReductions.R_oeis_a072208_R1
 
 namespace OMA.R_oeis_a072208_R1
+set_option maxRecDepth 4096 in
+section
 
 private def splitBase : ℕ → ℕ
   | 0 => 10
@@ -52,68 +54,47 @@ private theorem checkRange_sound (start len k : ℕ) (hk : start ≤ k)
     · simpa [heq] using hhead
     · exact ih (by omega) htail
 
-set_option maxRecDepth 4096 in
 private theorem factorialBound : Nat.factorial 399 < splitBase 10 :=
   Nat.le_of_ble_eq_true (by rfl)
 
-set_option maxRecDepth 4096 in
 private theorem checked0 : checkRange 0 20 = true := by rfl
 
-set_option maxRecDepth 4096 in
 private theorem checked20 : checkRange 20 20 = true := by rfl
 
-set_option maxRecDepth 4096 in
 private theorem checked40 : checkRange 40 20 = true := by rfl
 
-set_option maxRecDepth 4096 in
 private theorem checked60 : checkRange 60 20 = true := by rfl
 
-set_option maxRecDepth 4096 in
 private theorem checked80 : checkRange 80 20 = true := by rfl
 
-set_option maxRecDepth 4096 in
 private theorem checked100 : checkRange 100 20 = true := by rfl
 
-set_option maxRecDepth 4096 in
 private theorem checked120 : checkRange 120 20 = true := by rfl
 
-set_option maxRecDepth 4096 in
 private theorem checked140 : checkRange 140 20 = true := by rfl
 
-set_option maxRecDepth 4096 in
 private theorem checked160 : checkRange 160 20 = true := by rfl
 
-set_option maxRecDepth 4096 in
 private theorem checked180 : checkRange 180 20 = true := by rfl
 
-set_option maxRecDepth 4096 in
 private theorem checked200 : checkRange 200 20 = true := by rfl
 
-set_option maxRecDepth 4096 in
 private theorem checked220 : checkRange 220 20 = true := by rfl
 
-set_option maxRecDepth 4096 in
 private theorem checked240 : checkRange 240 20 = true := by rfl
 
-set_option maxRecDepth 4096 in
 private theorem checked260 : checkRange 260 20 = true := by rfl
 
-set_option maxRecDepth 4096 in
 private theorem checked280 : checkRange 280 20 = true := by rfl
 
-set_option maxRecDepth 4096 in
 private theorem checked300 : checkRange 300 20 = true := by rfl
 
-set_option maxRecDepth 4096 in
 private theorem checked320 : checkRange 320 20 = true := by rfl
 
-set_option maxRecDepth 4096 in
 private theorem checked340 : checkRange 340 20 = true := by rfl
 
-set_option maxRecDepth 4096 in
 private theorem checked360 : checkRange 360 20 = true := by rfl
 
-set_option maxRecDepth 4096 in
 private theorem checked380 : checkRange 380 20 = true := by rfl
 
 private theorem allBlocksChecked (b : ℕ) (hb : b < 20) :
@@ -139,6 +120,8 @@ private theorem allBlocksChecked (b : ℕ) (hb : b < 20) :
   · exact checked340
   · exact checked360
   · exact checked380
+
+end
 
 end OMA.R_oeis_a072208_R1
 

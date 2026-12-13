@@ -480,9 +480,9 @@ theorem LocOK_congr {cu dg an : Bool} {k : ℕ} {L L' : ℕ → ℕ} {fc fd fa f
 
 section table
 
-variable (cu dg an : Bool) (k b R : ℕ) (dl rowL : List (List ℕ)) (fcL fdL faL : List (List Bool))
+variable (cu dg an : Bool) (k b R : ℕ) (dl : List (List (ℕ × ℕ))) (rowL : List (List ℕ)) (fcL fdL faL : List (List Bool))
 
-def δt (q c : ℕ) : ℕ := (dl.getD q []).getD c R
+def δt (q c : ℕ) : ℕ := ((dl.getD q []).lookup c).getD R
 def Lq (q j : ℕ) : ℕ := (rowL.getD q []).getD j 0
 def Fq (fl : List (List Bool)) (q j : ℕ) : Prop := (fl.getD q []).getD j false = true
 /-- Digit `j` of the row code `c` in base `b`. -/
@@ -720,7 +720,7 @@ theorem count_arrays {cu dg an : Bool} {n k b : ℕ} (pred : (Fin n → Fin k �
   exact h x
 
 open Classical in
-theorem count_words (cu dg an : Bool) (k b R : ℕ) (dl rowL : List (List ℕ)) (fcL fdL faL : List (List Bool))
+theorem count_words (cu dg an : Bool) (k b R : ℕ) (dl : List (List (ℕ × ℕ))) (rowL : List (List ℕ)) (fcL fdL faL : List (List Bool))
     (hT : TableOK cu dg an k b R dl rowL fcL fdL faL) (n : ℕ) (hn : 1 ≤ n) :
     (Finset.univ.filter (fun w : Fin n → Fin (b ^ k) => P cu dg an n k (Xw k b w))).card =
       TMLib.cnt (δA k b R dl) (fun q => decide (q ≠ R)) n 0 := by
@@ -801,10 +801,48 @@ def a (n : ℕ) : ℕ :=
 
 open UniLib Finset PowerSeries
 
-def dl : List (List ℕ) := [[1, 2, 3, 4, 5, 37, 6, 7, 8, 37, 37, 37, 9, 37, 10, 11, 12, 37, 37, 37, 37, 37, 37, 37, 13, 37, 37, 37, 14, 37, 15, 16], [1, 2, 3, 4, 5, 37, 6, 7, 8, 37, 37, 37, 9, 37, 10, 11, 12, 37, 37, 37, 37, 37, 37, 37, 13, 37, 37, 37, 14, 37, 15, 16], [37, 2, 37, 4, 37, 37, 37, 7, 37, 37, 37, 37, 37, 37, 37, 11, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 16], [37, 37, 17, 4, 37, 37, 18, 7, 37, 37, 37, 37, 37, 37, 19, 11, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 20, 16], [37, 37, 37, 4, 37, 37, 37, 7, 37, 37, 37, 37, 37, 37, 37, 11, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 16], [37, 37, 37, 37, 21, 37, 6, 7, 37, 37, 37, 37, 22, 37, 10, 11, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 23, 37, 15, 16], [37, 37, 37, 37, 37, 37, 18, 7, 37, 37, 37, 37, 37, 37, 19, 11, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 20, 16], [37, 37, 37, 37, 37, 37, 37, 7, 37, 37, 37, 37, 37, 37, 37, 11, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 16], [37, 37, 37, 37, 37, 37, 37, 37, 24, 37, 37, 37, 9, 37, 10, 11, 37, 37, 37, 37, 37, 37, 37, 37, 25, 37, 37, 37, 14, 37, 15, 16], [37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 22, 37, 10, 11, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 23, 37, 15, 16], [37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 19, 11, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 20, 16], [37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 11, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 16], [37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 26, 37, 37, 37, 37, 37, 37, 37, 13, 37, 37, 37, 14, 37, 15, 16], [37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 25, 37, 37, 37, 14, 37, 15, 16], [37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 23, 37, 15, 16], [37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 20, 16], [37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 16], [37, 37, 17, 4, 37, 37, 18, 7, 37, 37, 37, 37, 37, 37, 19, 11, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 20, 16], [37, 37, 37, 37, 37, 37, 18, 7, 37, 37, 37, 37, 37, 37, 19, 11, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 20, 16], [37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 19, 11, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 20, 16], [37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 20, 16], [37, 37, 37, 37, 27, 37, 18, 37, 37, 37, 37, 37, 28, 37, 19, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 29, 37, 20, 37], [37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 28, 37, 19, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 29, 37, 20, 37], [37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 29, 37, 20, 37], [37, 37, 37, 37, 37, 37, 37, 37, 30, 37, 37, 37, 22, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 31, 37, 37, 37, 23, 37, 37, 37], [37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 31, 37, 37, 37, 23, 37, 37, 37], [37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 32, 37, 37, 37, 37, 37, 37, 37, 25, 37, 37, 37, 37, 37, 37, 37], [37, 37, 37, 37, 27, 37, 18, 37, 37, 37, 37, 37, 28, 37, 19, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 29, 37, 20, 37], [37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 28, 37, 19, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 29, 37, 20, 37], [37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 29, 37, 20, 37], [37, 37, 37, 37, 37, 37, 37, 37, 33, 37, 37, 37, 28, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 34, 37, 37, 37, 29, 37, 37, 37], [37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 34, 37, 37, 37, 29, 37, 37, 37], [37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 35, 37, 37, 37, 37, 37, 37, 37, 31, 37, 37, 37, 37, 37, 37, 37], [37, 37, 37, 37, 37, 37, 37, 37, 33, 37, 37, 37, 28, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 34, 37, 37, 37, 29, 37, 37, 37], [37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 34, 37, 37, 37, 29, 37, 37, 37], [37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 36, 37, 37, 37, 37, 37, 37, 37, 34, 37, 37, 37, 37, 37, 37, 37], [37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 36, 37, 37, 37, 37, 37, 37, 37, 34, 37, 37, 37, 37, 37, 37, 37]]
+-- Each row lists the accepted codes and their destinations.
+def dl : List (List (ℕ × ℕ)) := [
+  [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (6, 6), (7, 7), (8, 8), (12, 9), (14, 10), (15, 11), (16, 12), (24, 13), (28, 14), (30, 15), (31, 16)],
+  [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (6, 6), (7, 7), (8, 8), (12, 9), (14, 10), (15, 11), (16, 12), (24, 13), (28, 14), (30, 15), (31, 16)],
+  [(1, 2), (3, 4), (7, 7), (15, 11), (31, 16)],
+  [(2, 17), (3, 4), (6, 18), (7, 7), (14, 19), (15, 11), (30, 20), (31, 16)],
+  [(3, 4), (7, 7), (15, 11), (31, 16)],
+  [(4, 21), (6, 6), (7, 7), (12, 22), (14, 10), (15, 11), (28, 23), (30, 15), (31, 16)],
+  [(6, 18), (7, 7), (14, 19), (15, 11), (30, 20), (31, 16)],
+  [(7, 7), (15, 11), (31, 16)],
+  [(8, 24), (12, 9), (14, 10), (15, 11), (24, 25), (28, 14), (30, 15), (31, 16)],
+  [(12, 22), (14, 10), (15, 11), (28, 23), (30, 15), (31, 16)],
+  [(14, 19), (15, 11), (30, 20), (31, 16)],
+  [(15, 11), (31, 16)],
+  [(16, 26), (24, 13), (28, 14), (30, 15), (31, 16)],
+  [(24, 25), (28, 14), (30, 15), (31, 16)],
+  [(28, 23), (30, 15), (31, 16)],
+  [(30, 20), (31, 16)],
+  [(31, 16)],
+  [(2, 17), (3, 4), (6, 18), (7, 7), (14, 19), (15, 11), (30, 20), (31, 16)],
+  [(6, 18), (7, 7), (14, 19), (15, 11), (30, 20), (31, 16)],
+  [(14, 19), (15, 11), (30, 20), (31, 16)],
+  [(30, 20), (31, 16)],
+  [(4, 27), (6, 18), (12, 28), (14, 19), (28, 29), (30, 20)],
+  [(12, 28), (14, 19), (28, 29), (30, 20)],
+  [(28, 29), (30, 20)],
+  [(8, 30), (12, 22), (24, 31), (28, 23)],
+  [(24, 31), (28, 23)],
+  [(16, 32), (24, 25)],
+  [(4, 27), (6, 18), (12, 28), (14, 19), (28, 29), (30, 20)],
+  [(12, 28), (14, 19), (28, 29), (30, 20)],
+  [(28, 29), (30, 20)],
+  [(8, 33), (12, 28), (24, 34), (28, 29)],
+  [(24, 34), (28, 29)],
+  [(16, 35), (24, 31)],
+  [(8, 33), (12, 28), (24, 34), (28, 29)],
+  [(24, 34), (28, 29)],
+  [(16, 36), (24, 34)],
+  [(16, 36), (24, 34)]]
 def rowL : List (List ℕ) := [[], [0, 0, 0, 0, 0], [1, 0, 0, 0, 0], [0, 1, 0, 0, 0], [1, 1, 0, 0, 0], [0, 0, 1, 0, 0], [0, 1, 1, 0, 0], [1, 1, 1, 0, 0], [0, 0, 0, 1, 0], [0, 0, 1, 1, 0], [0, 1, 1, 1, 0], [1, 1, 1, 1, 0], [0, 0, 0, 0, 1], [0, 0, 0, 1, 1], [0, 0, 1, 1, 1], [0, 1, 1, 1, 1], [1, 1, 1, 1, 1], [0, 1, 0, 0, 0], [0, 1, 1, 0, 0], [0, 1, 1, 1, 0], [0, 1, 1, 1, 1], [0, 0, 1, 0, 0], [0, 0, 1, 1, 0], [0, 0, 1, 1, 1], [0, 0, 0, 1, 0], [0, 0, 0, 1, 1], [0, 0, 0, 0, 1], [0, 0, 1, 0, 0], [0, 0, 1, 1, 0], [0, 0, 1, 1, 1], [0, 0, 0, 1, 0], [0, 0, 0, 1, 1], [0, 0, 0, 0, 1], [0, 0, 0, 1, 0], [0, 0, 0, 1, 1], [0, 0, 0, 0, 1], [0, 0, 0, 0, 1]]
-def fcL : List (List Bool) := [[], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false]]
-def fdL : List (List Bool) := [[], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false]]
+def fcL : List (List Bool) := []
+def fdL : List (List Bool) := []
 def faL : List (List Bool) := [[], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [false, false, false, false, false], [true, false, false, false, false], [true, false, false, false, false], [true, false, false, false, false], [true, false, false, false, false], [false, true, false, false, false], [false, true, false, false, false], [false, true, false, false, false], [false, false, true, false, false], [false, false, true, false, false], [false, false, false, true, false], [true, true, false, false, false], [true, true, false, false, false], [true, true, false, false, false], [false, true, true, false, false], [false, true, true, false, false], [false, false, true, true, false], [true, true, true, false, false], [true, true, true, false, false], [false, true, true, true, false], [true, true, true, true, false]]
 
 set_option maxRecDepth 400000 in

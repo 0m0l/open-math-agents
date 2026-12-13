@@ -1,267 +1,241 @@
 import OMAReductions.R_Erdos101_erdos_101_R41
-import Mathlib
-
--- Step Erdos101.erdos_101.R41.H1: polar coordinates of the lines of B about a centre o off all
--- lines and points, concurrency as collinearity of poles, and Kelvin inversion.
--- Credit: @faddat
 
 /-!
-Each line of `B` is `{X | n0 X0 + n1 X1 = c}` with `(n0, n1) ≠ 0`, a proper affine subspace, hence
-of Lebesgue measure zero; so is the finite set `S`. Pick `o` outside all of them. A line not
-through `o` is `{p | u (p0 - o0) + v (p1 - o1) = 1}` for unique `(u, v)`; three lines through one
-point `p ≠ o` have collinear poles (both differences are orthogonal to `p - o ≠ 0`). Inversion
-`a ↦ a / |a|^2` is injective, and it maps the line to the circle through `o` with centre `(u, v)/2`.
+# Proof of Erdos101.erdos_101.R41.H1
+
+General-position origin `o` avoiding `S` and all lines `L ∈ B`, normalized
+polar covectors `(uL, vL)`, dual collinearity of concurrent triples, and
+Kelvin circle-inversion duality.
 -/
 
-namespace OMA.R41H1Proof
+open EuclideanGeometry
+open scoped Classical Finset BigOperators
 
-open EuclideanGeometry MeasureTheory
+private noncomputable def pt (x y : ℝ) : ℝ² :=
+  (WithLp.equiv 2 (Fin 2 → ℝ)).symm ![x, y]
 
-lemma lm (P Q : EuclideanSpace ℝ (Fin 2)) (t : ℝ) (i : Fin 2) :
-    (AffineMap.lineMap P Q t) i = P i + t * (Q i - P i) := by
-  rw [AffineMap.lineMap_apply_module]
-  simp only [PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]
-  ring
+private lemma pt_zero (x y : ℝ) : pt x y 0 = x := by simp [pt]
+private lemma pt_one (x y : ℝ) : pt x y 1 = y := by simp [pt]
 
-lemma pt_eq {X Y : EuclideanSpace ℝ (Fin 2)} (h0 : X 0 = Y 0) (h1 : X 1 = Y 1) : X = Y := by
-  ext i
-  fin_cases i
-  · exact h0
-  · exact h1
+private lemma r2_ext {p q : ℝ²} (h0 : p 0 = q 0) (h1 : p 1 = q 1) : p = q := by
+  ext i; fin_cases i <;> [exact h0; exact h1]
 
-lemma mkpt (x y : ℝ) : ∃ R : EuclideanSpace ℝ (Fin 2), R 0 = x ∧ R 1 = y :=
-  ⟨!₂[x, y], by simp, by simp⟩
-
-lemma axis {S : Finset (EuclideanSpace ℝ (Fin 2))} {L : AffineSubspace ℝ (EuclideanSpace ℝ (Fin 2))}
-    (hL : L ∈ linesWithPointsFor 4 (S : Set (EuclideanSpace ℝ (Fin 2))))
-    {U V : EuclideanSpace ℝ (Fin 2)} (hUV : U ≠ V) (hU : U ∈ L) (hV : V ∈ L) {n0 n1 c : ℝ}
-    (hn : n0 ≠ 0 ∨ n1 ≠ 0) (eU : n0 * U 0 + n1 * U 1 = c) (eV : n0 * V 0 + n1 * V 1 = c)
-    (X : EuclideanSpace ℝ (Fin 2)) : X ∈ L ↔ n0 * X 0 + n1 * X 1 = c := by
-  obtain ⟨⟨a, _, b, _, _, rfl⟩, _⟩ := hL
-  rw [← affineSpan_pair_eq_of_mem_of_mem_of_ne hU hV hUV, mem_affineSpan_pair_iff_exists_lineMap_eq]
+private lemma line_covector {u v : ℝ²} (huv : u ≠ v) :
+    let a : ℝ := -(v 1 - u 1)
+    let b : ℝ := v 0 - u 0
+    let c : ℝ := -(a * u 0 + b * u 1)
+    0 < a ^ 2 + b ^ 2 ∧ ∀ p : ℝ², p ∈ line[ℝ, u, v] ↔ a * p 0 + b * p 1 + c = 0 := by
+  intro a b c
+  have hab : a ≠ 0 ∨ b ≠ 0 := by
+    by_contra h
+    push Not at h
+    exact huv (r2_ext (by dsimp only [b] at h; linarith) (by dsimp only [a] at h; linarith))
+  have hpos : 0 < a ^ 2 + b ^ 2 := by
+    rcases hab with ha | hb
+    · linarith [sq_pos_of_ne_zero ha, sq_nonneg b]
+    · linarith [sq_pos_of_ne_zero hb, sq_nonneg a]
+  refine ⟨hpos, fun p => ?_⟩
+  rw [mem_affineSpan_pair_iff_exists_lineMap_eq]
   constructor
   · rintro ⟨t, rfl⟩
-    rw [lm, lm]
-    linear_combination (1 - t) * eU + t * eV
-  · intro eX
-    have cross : (X 0 - U 0) * (V 1 - U 1) - (X 1 - U 1) * (V 0 - U 0) = 0 := by
-      rcases hn with hn | hn
-      · refine (mul_eq_zero.mp ?_).resolve_left hn
-        linear_combination (V 1 - U 1) * (eX - eU) - (X 1 - U 1) * (eV - eU)
-      · refine (mul_eq_zero.mp ?_).resolve_left hn
-        linear_combination (X 0 - U 0) * (eV - eU) - (V 0 - U 0) * (eX - eU)
-    have hw : (V 0 - U 0) ^ 2 + (V 1 - U 1) ^ 2 ≠ 0 := by
-      intro h
-      apply hUV
-      have h0 : (V 0 - U 0) ^ 2 = 0 := by linarith [sq_nonneg (V 0 - U 0), sq_nonneg (V 1 - U 1)]
-      have h1 : (V 1 - U 1) ^ 2 = 0 := by linarith [sq_nonneg (V 0 - U 0), sq_nonneg (V 1 - U 1)]
-      have h0' := (pow_eq_zero_iff two_ne_zero).mp h0
-      have h1' := (pow_eq_zero_iff two_ne_zero).mp h1
-      exact pt_eq (by linarith) (by linarith)
-    have hinv := mul_inv_cancel₀ hw
-    refine ⟨((X 0 - U 0) * (V 0 - U 0) + (X 1 - U 1) * (V 1 - U 1)) *
-      ((V 0 - U 0) ^ 2 + (V 1 - U 1) ^ 2)⁻¹, pt_eq ?_ ?_⟩
-    · rw [lm]
-      linear_combination (X 0 - U 0) * hinv - ((V 0 - U 0) ^ 2 + (V 1 - U 1) ^ 2)⁻¹ *
-        (V 1 - U 1) * cross
-    · rw [lm]
-      linear_combination (X 1 - U 1) * hinv + ((V 0 - U 0) ^ 2 + (V 1 - U 1) ^ 2)⁻¹ *
-        (V 0 - U 0) * cross
+    have h0 : (AffineMap.lineMap u v t) 0 = u 0 + t * (v 0 - u 0) := by
+      simp [AffineMap.lineMap_apply, vadd_eq_add, vsub_eq_sub]; ring
+    have h1 : (AffineMap.lineMap u v t) 1 = u 1 + t * (v 1 - u 1) := by
+      simp [AffineMap.lineMap_apply, vadd_eq_add, vsub_eq_sub]; ring
+    rw [h0, h1]; dsimp only [a, b, c]; ring
+  · intro heq
+    rcases hab with ha | hb
+    · have h1ne : v 1 - u 1 ≠ 0 := fun h0 => ha (by dsimp only [a]; linarith)
+      refine ⟨(p 1 - u 1) / (v 1 - u 1), r2_ext ?_ ?_⟩
+      · simp only [AffineMap.lineMap_apply, vadd_eq_add, vsub_eq_sub, PiLp.add_apply,
+          PiLp.smul_apply, PiLp.sub_apply, smul_eq_mul]
+        dsimp only [a, b, c] at heq; field_simp [h1ne]; linarith
+      · simp only [AffineMap.lineMap_apply, vadd_eq_add, vsub_eq_sub, PiLp.add_apply,
+          PiLp.smul_apply, PiLp.sub_apply, smul_eq_mul]
+        field_simp [h1ne]; ring
+    · have h0ne : v 0 - u 0 ≠ 0 := hb
+      refine ⟨(p 0 - u 0) / (v 0 - u 0), r2_ext ?_ ?_⟩
+      · simp only [AffineMap.lineMap_apply, vadd_eq_add, vsub_eq_sub, PiLp.add_apply,
+          PiLp.smul_apply, PiLp.sub_apply, smul_eq_mul]
+        field_simp [h0ne]; ring
+      · simp only [AffineMap.lineMap_apply, vadd_eq_add, vsub_eq_sub, PiLp.add_apply,
+          PiLp.smul_apply, PiLp.sub_apply, smul_eq_mul]
+        dsimp only [a, b, c] at heq; field_simp [h0ne]; linarith
 
-
-lemma lineEq {S : Finset (EuclideanSpace ℝ (Fin 2))}
-    {L : AffineSubspace ℝ (EuclideanSpace ℝ (Fin 2))}
-    (hL : L ∈ linesWithPointsFor 4 (S : Set (EuclideanSpace ℝ (Fin 2)))) :
-    ∃ n0 n1 c : ℝ, (n0 ≠ 0 ∨ n1 ≠ 0) ∧
-      ∀ X : EuclideanSpace ℝ (Fin 2), X ∈ L ↔ n0 * X 0 + n1 * X 1 = c := by
-  have hL' := hL
-  obtain ⟨⟨a, _, b, _, hab, rfl⟩, _⟩ := hL'
-  have hn : b 1 - a 1 ≠ 0 ∨ a 0 - b 0 ≠ 0 := by
-    by_contra h
-    push_neg at h
-    exact hab (pt_eq (by linarith [h.2]) (by linarith [h.1]))
-  refine ⟨b 1 - a 1, a 0 - b 0, (b 1 - a 1) * a 0 + (a 0 - b 0) * a 1, hn, ?_⟩
-  exact axis hL hab (left_mem_affineSpan_pair ℝ a b) (right_mem_affineSpan_pair ℝ a b) hn rfl
-    (by ring)
-
-lemma ne_top {S : Finset (EuclideanSpace ℝ (Fin 2))}
-    {L : AffineSubspace ℝ (EuclideanSpace ℝ (Fin 2))}
-    (hL : L ∈ linesWithPointsFor 4 (S : Set (EuclideanSpace ℝ (Fin 2)))) : L ≠ ⊤ := by
-  obtain ⟨n0, n1, c, hn, hX⟩ := lineEq hL
-  intro htop
-  obtain ⟨P, hP0, hP1⟩ := mkpt 0 0
-  obtain ⟨Q, hQ0, hQ1⟩ := mkpt n0 n1
-  have e1 := (hX P).mp (by rw [htop]; exact AffineSubspace.mem_top _ _ _)
-  have e2 := (hX Q).mp (by rw [htop]; exact AffineSubspace.mem_top _ _ _)
-  rw [hP0, hP1] at e1
-  rw [hQ0, hQ1] at e2
-  have : n0 ^ 2 + n1 ^ 2 = 0 := by linear_combination e2 - e1
-  rcases hn with hn | hn
-  · exact hn (by nlinarith [sq_nonneg n0, sq_nonneg n1])
-  · exact hn (by nlinarith [sq_nonneg n0, sq_nonneg n1])
-
-lemma exists_center (S : Finset (EuclideanSpace ℝ (Fin 2)))
-    (B : Finset (AffineSubspace ℝ (EuclideanSpace ℝ (Fin 2))))
-    (hB : ∀ L ∈ B, L ∈ linesWithPointsFor 4 (S : Set (EuclideanSpace ℝ (Fin 2)))) :
-    ∃ o : EuclideanSpace ℝ (Fin 2), o ∉ (S : Set (EuclideanSpace ℝ (Fin 2))) ∧ ∀ L ∈ B, o ∉ L := by
-  have hnull : volume ((S : Set (EuclideanSpace ℝ (Fin 2))) ∪
-      ⋃ L ∈ (B : Set (AffineSubspace ℝ (EuclideanSpace ℝ (Fin 2)))),
-        (L : Set (EuclideanSpace ℝ (Fin 2)))) = 0 := by
-    apply measure_union_null (S.finite_toSet.measure_zero _)
-    rw [measure_biUnion_null_iff B.countable_toSet]
-    intro L hL
-    exact Measure.addHaar_affineSubspace _ L (ne_top (hB L hL))
-  by_contra h
-  push_neg at h
-  have hU : ((S : Set (EuclideanSpace ℝ (Fin 2))) ∪
-      ⋃ L ∈ (B : Set (AffineSubspace ℝ (EuclideanSpace ℝ (Fin 2)))),
-        (L : Set (EuclideanSpace ℝ (Fin 2)))) = Set.univ := by
-    ext o
-    simp only [Set.mem_union, Set.mem_iUnion, Set.mem_univ, iff_true, Finset.mem_coe,
-      SetLike.mem_coe, exists_prop]
-    by_cases ho : o ∈ (S : Set (EuclideanSpace ℝ (Fin 2)))
-    · exact Or.inl ho
-    · obtain ⟨L, hL, hoL⟩ := h o ho
-      exact Or.inr ⟨L, hL, hoL⟩
-  rw [hU] at hnull
-  exact (isOpen_univ.measure_pos volume Set.univ_nonempty).ne' hnull
-
-lemma polar {S : Finset (EuclideanSpace ℝ (Fin 2))}
-    {L : AffineSubspace ℝ (EuclideanSpace ℝ (Fin 2))}
-    (hL : L ∈ linesWithPointsFor 4 (S : Set (EuclideanSpace ℝ (Fin 2))))
-    {o : EuclideanSpace ℝ (Fin 2)} (ho : o ∉ L) :
-    ∃ uv : ℝ × ℝ, ∀ p : EuclideanSpace ℝ (Fin 2),
-      p ∈ L ↔ uv.1 * (p 0 - o 0) + uv.2 * (p 1 - o 1) = 1 := by
-  obtain ⟨n0, n1, c, _, hX⟩ := lineEq hL
-  have hc : c - (n0 * o 0 + n1 * o 1) ≠ 0 := by
-    intro h
-    apply ho
-    rw [hX]
-    linarith
-  refine ⟨(n0 / (c - (n0 * o 0 + n1 * o 1)), n1 / (c - (n0 * o 0 + n1 * o 1))), fun p => ?_⟩
-  rw [hX]
-  have e : n0 / (c - (n0 * o 0 + n1 * o 1)) * (p 0 - o 0) +
-      n1 / (c - (n0 * o 0 + n1 * o 1)) * (p 1 - o 1) =
-      (n0 * (p 0 - o 0) + n1 * (p 1 - o 1)) / (c - (n0 * o 0 + n1 * o 1)) := by ring
-  simp only
-  rw [e, div_eq_one_iff_eq hc]
-  constructor <;> intro h <;> linarith
-
-end OMA.R41H1Proof
-
-open OMA.R41H1Proof in
 theorem OMA.solution : OMA.R_Erdos101_erdos_101_R41.H1 := by
   intro S B hB
-  obtain ⟨o, hoS, hoB⟩ := exists_center S B hB
-  have hex : ∀ L ∈ B, ∃ uv : ℝ × ℝ, ∀ p : EuclideanSpace ℝ (Fin 2),
-      p ∈ L ↔ uv.1 * (p 0 - o 0) + uv.2 * (p 1 - o 1) = 1 :=
-    fun L hL => polar (hB L hL) (hoB L hL)
-  classical
-  let F : AffineSubspace ℝ (EuclideanSpace ℝ (Fin 2)) → ℝ × ℝ :=
-    fun L => if h : L ∈ B then Classical.choose (hex L h) else (0, 0)
-  have hF : ∀ L ∈ B, ∀ p : EuclideanSpace ℝ (Fin 2),
-      p ∈ L ↔ (F L).1 * (p 0 - o 0) + (F L).2 * (p 1 - o 1) = 1 := by
+  -- First pick raw covectors (aL, bL, cL) for every L ∈ B.
+  have hex : ∀ L ∈ B, ∃ a b c : ℝ,
+      0 < a ^ 2 + b ^ 2 ∧ ∀ p : ℝ², p ∈ L ↔ a * p 0 + b * p 1 + c = 0 := by
     intro L hL
-    have := Classical.choose_spec (hex L hL)
-    simp only [F, dif_pos hL]
-    exact this
-  have pos : ∀ x : EuclideanSpace ℝ (Fin 2), x ≠ o → (x 0 - o 0) ^ 2 + (x 1 - o 1) ^ 2 ≠ 0 := by
-    intro x hx h
-    apply hx
-    have h0 : (x 0 - o 0) ^ 2 = 0 := by nlinarith [sq_nonneg (x 0 - o 0), sq_nonneg (x 1 - o 1)]
-    have h1 : (x 1 - o 1) ^ 2 = 0 := by nlinarith [sq_nonneg (x 0 - o 0), sq_nonneg (x 1 - o 1)]
-    have h0' := (pow_eq_zero_iff two_ne_zero).mp h0
-    have h1' := (pow_eq_zero_iff two_ne_zero).mp h1
-    exact pt_eq (by linarith) (by linarith)
-  refine ⟨o, fun L => (F L).1, fun L => (F L).2, ?_, hoB, ?_, ?_, ?_, ?_, ?_⟩
-  · intro p hp
-    have : p ≠ o := fun h => hoS (h ▸ hp)
-    by_contra hle
-    push_neg at hle
-    apply this
-    have h0 : (p 0 - o 0) ^ 2 = 0 := by nlinarith [sq_nonneg (p 0 - o 0), sq_nonneg (p 1 - o 1)]
-    have h1 : (p 1 - o 1) ^ 2 = 0 := by nlinarith [sq_nonneg (p 0 - o 0), sq_nonneg (p 1 - o 1)]
-    have h0' := (pow_eq_zero_iff two_ne_zero).mp h0
-    have h1' := (pow_eq_zero_iff two_ne_zero).mp h1
-    exact pt_eq (by linarith) (by linarith)
-  · intro L hL
-    refine ⟨?_, hF L hL⟩
-    obtain ⟨n0, n1, c, _, hX⟩ := lineEq (hB L hL)
-    have hLne : (L : Set (EuclideanSpace ℝ (Fin 2))).Nonempty := by
-      obtain ⟨⟨a, _, b, _, _, hab⟩, _⟩ := hB L hL
-      exact ⟨a, hab ▸ left_mem_affineSpan_pair ℝ a b⟩
-    obtain ⟨a, ha⟩ := hLne
-    have e := (hF L hL a).mp ha
-    by_contra hle
-    push_neg at hle
-    have hu : (F L).1 = 0 := by nlinarith [sq_nonneg (F L).1, sq_nonneg (F L).2]
-    have hv : (F L).2 = 0 := by nlinarith [sq_nonneg (F L).1, sq_nonneg (F L).2]
-    rw [hu, hv] at e
-    norm_num at e
-  · intro L₁ h1 L₂ h2 hu hv
-    ext p
-    rw [hF L₁ h1, hF L₂ h2]
-    simp only at hu hv
-    rw [hu, hv]
-  · intro L₁ h1 L₂ h2 L₃ h3 p hp1 hp2 hp3
-    have e1 := (hF L₁ h1 p).mp hp1
-    have e2 := (hF L₂ h2 p).mp hp2
-    have e3 := (hF L₃ h3 p).mp hp3
-    have hA := pos p (fun h => hoB L₁ h1 (h ▸ hp1))
-    simp only
-    have k0 : (p 0 - o 0) * (((F L₂).1 - (F L₁).1) * ((F L₃).2 - (F L₁).2) -
-        ((F L₂).2 - (F L₁).2) * ((F L₃).1 - (F L₁).1)) = 0 := by
-      linear_combination ((F L₃).2 - (F L₁).2) * (e2 - e1) - ((F L₂).2 - (F L₁).2) * (e3 - e1)
-    have k1 : (p 1 - o 1) * (((F L₂).1 - (F L₁).1) * ((F L₃).2 - (F L₁).2) -
-        ((F L₂).2 - (F L₁).2) * ((F L₃).1 - (F L₁).1)) = 0 := by
-      linear_combination ((F L₂).1 - (F L₁).1) * (e3 - e1) - ((F L₃).1 - (F L₁).1) * (e2 - e1)
-    rcases mul_eq_zero.mp k0 with z0 | z0
-    · rcases mul_eq_zero.mp k1 with z1 | z1
-      · exact absurd (by rw [z0, z1]; ring) hA
-      · exact z1
-    · exact z0
-  · intro p hp q hq h0 h1
-    have hpo : p ≠ o := fun h => hoS (h ▸ hp)
-    have hqo : q ≠ o := fun h => hoS (h ▸ hq)
-    have hA := pos p hpo
-    have hB' := pos q hqo
-    rw [div_eq_div_iff hA hB'] at h0 h1
-    have k : ((p 0 - o 0) ^ 2 + (p 1 - o 1) ^ 2) * ((q 0 - o 0) ^ 2 + (q 1 - o 1) ^ 2) *
-        (((q 0 - o 0) ^ 2 + (q 1 - o 1) ^ 2) - ((p 0 - o 0) ^ 2 + (p 1 - o 1) ^ 2)) = 0 := by
-      linear_combination ((p 0 - o 0) * ((q 0 - o 0) ^ 2 + (q 1 - o 1) ^ 2) +
-          (q 0 - o 0) * ((p 0 - o 0) ^ 2 + (p 1 - o 1) ^ 2)) * h0 +
-        ((p 1 - o 1) * ((q 0 - o 0) ^ 2 + (q 1 - o 1) ^ 2) +
-          (q 1 - o 1) * ((p 0 - o 0) ^ 2 + (p 1 - o 1) ^ 2)) * h1
-    have hAB : (q 0 - o 0) ^ 2 + (q 1 - o 1) ^ 2 = (p 0 - o 0) ^ 2 + (p 1 - o 1) ^ 2 := by
-      rcases mul_eq_zero.mp k with k | k
-      · rcases mul_eq_zero.mp k with k | k
-        · exact absurd k hA
-        · exact absurd k hB'
-      · linarith
-    rw [hAB] at h0 h1
-    have z0 := mul_right_cancel₀ hA h0
-    have z1 := mul_right_cancel₀ hA h1
-    exact pt_eq (by linarith) (by linarith)
-  · intro L hL p hp
-    rw [hF L hL]
-    simp only
-    have hA := hp.ne'
-    have key : ((p 0 - o 0) / ((p 0 - o 0) ^ 2 + (p 1 - o 1) ^ 2) - (F L).1 / 2) ^ 2 +
-        ((p 1 - o 1) / ((p 0 - o 0) ^ 2 + (p 1 - o 1) ^ 2) - (F L).2 / 2) ^ 2 -
-        ((F L).1 ^ 2 + (F L).2 ^ 2) / 4 =
-        (1 - ((F L).1 * (p 0 - o 0) + (F L).2 * (p 1 - o 1))) /
-          ((p 0 - o 0) ^ 2 + (p 1 - o 1) ^ 2) := by
-      field_simp
+    rcases hB L hL with ⟨⟨u, _, v, _, huv, rfl⟩, _⟩
+    exact ⟨-(v 1 - u 1), v 0 - u 0, -(-(v 1 - u 1) * u 0 + (v 0 - u 0) * u 1), line_covector huv⟩
+  let pick : AffineSubspace ℝ ℝ² → ℝ × ℝ × ℝ := fun L =>
+    if h : L ∈ B then
+      let a := Classical.choose (hex L h)
+      let h1 := Classical.choose_spec (hex L h)
+      let b := Classical.choose h1
+      let h2 := Classical.choose_spec h1
+      let c := Classical.choose h2
+      (a, b, c)
+    else (1, 0, 0)
+  let aL : AffineSubspace ℝ ℝ² → ℝ := fun L => (pick L).1
+  let bL : AffineSubspace ℝ ℝ² → ℝ := fun L => (pick L).2.1
+  let cL : AffineSubspace ℝ ℝ² → ℝ := fun L => (pick L).2.2
+  have hrep : ∀ L ∈ B,
+      0 < (aL L) ^ 2 + (bL L) ^ 2 ∧
+      ∀ p : ℝ², p ∈ L ↔ aL L * p 0 + bL L * p 1 + cL L = 0 := by
+    intro L hL
+    dsimp only [aL, bL, cL, pick]
+    rw [dif_pos hL]
+    exact Classical.choose_spec (Classical.choose_spec (Classical.choose_spec (hex L hL)))
+  -- Pick x0 avoiding S.image (· 0) and all vertical lines (bL L = 0) in B.
+  let BadX : Finset ℝ :=
+    S.image (fun p => p 0) ∪ (B.filter (fun L => bL L = 0)).image (fun L => -cL L / aL L)
+  obtain ⟨x0, hx0⟩ := Infinite.exists_notMem_finset BadX
+  -- Pick y0 avoiding all non-vertical lines (bL L ≠ 0) at x = x0.
+  let BadY : Finset ℝ :=
+    (B.filter (fun L => bL L ≠ 0)).image (fun L => -(aL L * x0 + cL L) / bL L)
+  obtain ⟨y0, hy0⟩ := Infinite.exists_notMem_finset BadY
+  let o : ℝ² := pt x0 y0
+  have ho0 : o 0 = x0 := pt_zero x0 y0
+  have ho1 : o 1 = y0 := pt_one x0 y0
+  have ho_S : ∀ p ∈ S, 0 < (p 0 - o 0) ^ 2 + (p 1 - o 1) ^ 2 := by
+    intro p hp
+    have hne : p 0 - o 0 ≠ 0 := by
+      intro h0
+      apply hx0
+      apply Finset.mem_union_left
+      exact Finset.mem_image.mpr ⟨p, hp, by rw [← ho0]; linarith⟩
+    linarith [sq_pos_of_ne_zero hne, sq_nonneg (p 1 - o 1)]
+  have ho_B : ∀ L ∈ B, o ∉ L := by
+    intro L hL hoL
+    have heq : aL L * x0 + bL L * y0 + cL L = 0 := by
+      rw [← ho0, ← ho1]; exact ((hrep L hL).2 o).mp hoL
+    by_cases hb0 : bL L = 0
+    · have ha0 : aL L ≠ 0 := by
+        intro ha
+        have hpos := (hrep L hL).1; rw [ha, hb0] at hpos; norm_num at hpos
+      apply hx0
+      apply Finset.mem_union_right
+      refine Finset.mem_image.mpr ⟨L, Finset.mem_filter.mpr ⟨hL, hb0⟩, ?_⟩
+      rw [hb0] at heq
+      field_simp [ha0]; linarith
+    · apply hy0
+      refine Finset.mem_image.mpr ⟨L, Finset.mem_filter.mpr ⟨hL, hb0⟩, ?_⟩
+      field_simp [hb0]; linarith
+  -- Normalize covectors relative to o: d(L) = -(aL L * o 0 + bL L * o 1 + cL L) ≠ 0.
+  let dL : AffineSubspace ℝ ℝ² → ℝ := fun L => -(aL L * o 0 + bL L * o 1 + cL L)
+  have hdL_ne : ∀ L ∈ B, dL L ≠ 0 := by
+    intro L hL h0
+    apply ho_B L hL
+    rw [(hrep L hL).2]
+    dsimp only [dL] at h0
+    linarith
+  let uL : AffineSubspace ℝ ℝ² → ℝ := fun L => aL L / dL L
+  let vL : AffineSubspace ℝ ℝ² → ℝ := fun L => bL L / dL L
+  have hpolar : ∀ L ∈ B,
+      0 < (uL L) ^ 2 + (vL L) ^ 2 ∧
+      ∀ p : ℝ², p ∈ L ↔ uL L * (p 0 - o 0) + vL L * (p 1 - o 1) = 1 := by
+    intro L hL
+    have hd : dL L ≠ 0 := hdL_ne L hL
+    have hpos : 0 < (uL L) ^ 2 + (vL L) ^ 2 := by
+      dsimp only [uL, vL]
+      have : (aL L / dL L) ^ 2 + (bL L / dL L) ^ 2 = ((aL L) ^ 2 + (bL L) ^ 2) / (dL L) ^ 2 := by
+        field_simp [hd]
+      rw [this]
+      exact div_pos (hrep L hL).1 (sq_pos_of_ne_zero hd)
+    refine ⟨hpos, fun p => ?_⟩
+    rw [(hrep L hL).2]
+    dsimp only [uL, vL]
+    constructor
+    · intro h
+      have h' : aL L * (p 0 - o 0) + bL L * (p 1 - o 1) = dL L := by dsimp only [dL]; linarith
+      field_simp [hd]; exact h'
+    · intro h
+      have h' : aL L * (p 0 - o 0) + bL L * (p 1 - o 1) = dL L := by field_simp [hd] at h; exact h
+      dsimp only [dL] at h'; linarith
+  refine ⟨o, uL, vL, ho_S, ho_B, hpolar, ?_, ?_, ?_, ?_⟩
+  · -- Injectivity of L ↦ (uL L, vL L) on B.
+    intro L1 hL1 L2 hL2 hu hv
+    apply SetLike.ext
+    intro p
+    rw [(hpolar L1 hL1).2, (hpolar L2 hL2).2, hu, hv]
+  · -- Dual collinearity of concurrent triples.
+    intro L1 hL1 L2 hL2 L3 hL3 p hp1 hp2 hp3
+    have e1 : uL L1 * (p 0 - o 0) + vL L1 * (p 1 - o 1) = 1 := ((hpolar L1 hL1).2 p).mp hp1
+    have e2 : uL L2 * (p 0 - o 0) + vL L2 * (p 1 - o 1) = 1 := ((hpolar L2 hL2).2 p).mp hp2
+    have e3 : uL L3 * (p 0 - o 0) + vL L3 * (p 1 - o 1) = 1 := ((hpolar L3 hL3).2 p).mp hp3
+    have hpne : p 0 - o 0 ≠ 0 ∨ p 1 - o 1 ≠ 0 := by
+      by_contra h; push Not at h
+      rw [h.1, h.2] at e1
+      norm_num at e1
+    rcases hpne with hx | hy
+    · apply mul_left_cancel₀ hx
+      rw [mul_zero]
+      linear_combination (vL L3 - vL L1) * (e2 - e1) - (vL L2 - vL L1) * (e3 - e1)
+    · apply mul_left_cancel₀ hy
+      rw [mul_zero]
+      linear_combination -(uL L3 - uL L1) * (e2 - e1) + (uL L2 - uL L1) * (e3 - e1)
+  · -- Injectivity of Kelvin inversion on S.
+    intro p hp q hq h0 h1
+    let Np := (p 0 - o 0) ^ 2 + (p 1 - o 1) ^ 2
+    let Nq := (q 0 - o 0) ^ 2 + (q 1 - o 1) ^ 2
+    have hNp : 0 < Np := ho_S p hp
+    have hNq : 0 < Nq := ho_S q hq
+    have hinv : 1 / Np = 1 / Nq := by
+      have hsq : ((p 0 - o 0) / Np) ^ 2 + ((p 1 - o 1) / Np) ^ 2 =
+          ((q 0 - o 0) / Nq) ^ 2 + ((q 1 - o 1) / Nq) ^ 2 := by rw [h0, h1]
+      have hL : ((p 0 - o 0) / Np) ^ 2 + ((p 1 - o 1) / Np) ^ 2 = 1 / Np := by
+        have hNp_ne : Np ≠ 0 := ne_of_gt hNp
+        dsimp only [Np] at hNp_ne ⊢
+        field_simp [hNp_ne]
+      have hR : ((q 0 - o 0) / Nq) ^ 2 + ((q 1 - o 1) / Nq) ^ 2 = 1 / Nq := by
+        have hNq_ne : Nq ≠ 0 := ne_of_gt hNq
+        dsimp only [Nq] at hNq_ne ⊢
+        field_simp [hNq_ne]
+      linarith
+    have hNeq : Np = Nq := by
+      have : Np⁻¹ = Nq⁻¹ := by simpa only [one_div] using hinv
+      exact inv_injective this
+    have hx : p 0 = q 0 := by
+      have hNp_ne : Np ≠ 0 := ne_of_gt hNp
+      change (p 0 - o 0) / Np = (q 0 - o 0) / Nq at h0
+      rw [← hNeq] at h0
+      have := (div_left_inj' hNp_ne).mp h0
+      linarith
+    have hy : p 1 = q 1 := by
+      have hNp_ne : Np ≠ 0 := ne_of_gt hNp
+      change (p 1 - o 1) / Np = (q 1 - o 1) / Nq at h1
+      rw [← hNeq] at h1
+      have := (div_left_inj' hNp_ne).mp h1
+      linarith
+    ext i
+    fin_cases i
+    · exact hx
+    · exact hy
+  · -- Kelvin circle-inversion equivalence.
+    intro L hL p hNp
+    rw [(hpolar L hL).2]
+    let Np := (p 0 - o 0) ^ 2 + (p 1 - o 1) ^ 2
+    have hNp_ne : Np ≠ 0 := ne_of_gt hNp
+    change uL L * (p 0 - o 0) + vL L * (p 1 - o 1) = 1 ↔
+      ((p 0 - o 0) / Np - uL L / 2) ^ 2 + ((p 1 - o 1) / Np - vL L / 2) ^ 2 =
+      ((uL L) ^ 2 + (vL L) ^ 2) / 4
+    have halg : ((p 0 - o 0) / Np - uL L / 2) ^ 2 + ((p 1 - o 1) / Np - vL L / 2) ^ 2 -
+        ((uL L) ^ 2 + (vL L) ^ 2) / 4 =
+        (1 - (uL L * (p 0 - o 0) + vL L * (p 1 - o 1))) / Np := by
+      field_simp [hNp_ne]
+      dsimp only [Np]
       ring
     constructor
     · intro h
-      have z : (1 - ((F L).1 * (p 0 - o 0) + (F L).2 * (p 1 - o 1))) /
-          ((p 0 - o 0) ^ 2 + (p 1 - o 1) ^ 2) = 0 := by
-        rw [div_eq_zero_iff]; left; linarith
-      rw [← key] at z
+      have h0 : ((p 0 - o 0) / Np - uL L / 2) ^ 2 + ((p 1 - o 1) / Np - vL L / 2) ^ 2 -
+          ((uL L) ^ 2 + (vL L) ^ 2) / 4 = 0 := by rw [halg, h]; simp
       linarith
     · intro h
-      rw [h, sub_self] at key
-      rcases div_eq_zero_iff.mp key.symm with z | z
-      · linarith
-      · exact absurd z hA
+      have h0 : (1 - (uL L * (p 0 - o 0) + vL L * (p 1 - o 1))) / Np = 0 := by
+        rw [← halg]; linarith
+      have hnum : 1 - (uL L * (p 0 - o 0) + vL L * (p 1 - o 1)) = 0 :=
+        (div_eq_zero_iff.mp h0).resolve_right hNp_ne
+      linarith

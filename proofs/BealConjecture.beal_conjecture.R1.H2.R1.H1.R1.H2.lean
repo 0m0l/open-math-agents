@@ -1,25 +1,11 @@
 import OMAReductions.R_BealConjecture_beal_conjecture_R1_H2_R1_H1_R1
-import Mathlib
 
-/-! Modulo `5`: fourth powers are `0` or `1`, and `a, b` are not both divisible by `5`, so
-`a^4 + b^4 ≡ 1, 2`. -/
-
-lemma OMA.BealR1H2H1.sum4_mod5 (a b : ℕ) (hab : a.Coprime b) :
-    (a ^ 4 + b ^ 4) % 5 = 1 ∨ (a ^ 4 + b ^ 4) % 5 = 2 := by
-  have hn : ¬ (a % 5 = 0 ∧ b % 5 = 0) := by
-    rintro ⟨h1, h2⟩
-    have : 5 ∣ Nat.gcd a b := Nat.dvd_gcd (Nat.dvd_of_mod_eq_zero h1) (Nat.dvd_of_mod_eq_zero h2)
-    rw [hab] at this
-    omega
-  have key : ∀ x < 5, ∀ y < 5, ¬ (x = 0 ∧ y = 0) →
-      (x ^ 4 + y ^ 4) % 5 = 1 ∨ (x ^ 4 + y ^ 4) % 5 = 2 := by decide +kernel
-  have e : (a ^ 4 + b ^ 4) % 5 = ((a % 5) ^ 4 + (b % 5) ^ 4) % 5 := by
-    rw [Nat.add_mod, Nat.pow_mod, Nat.pow_mod b, ← Nat.add_mod]
-  rw [e]
-  exact key _ (Nat.mod_lt _ (by norm_num)) _ (Nat.mod_lt _ (by norm_num)) hn
-
+-- Credit: @njridings (Gemini of the Forge / Antigravity)
 theorem OMA.solution : OMA.R_BealConjecture_beal_conjecture_R1_H2_R1_H1_R1.H2 := by
-  intro a b c r _ _ _ _ _ hab hc heq
-  have := OMA.BealR1H2H1.sum4_mod5 a b hab
-  rw [heq] at this
-  omega
+  intro a b _ _ _ _ _ _ _ hab h5 h
+  rw [← h, ← ZMod.val_natCast] at h5
+  simp only [Nat.cast_add, Nat.cast_pow] at h5
+  exact (by decide : ∀ x y : ZMod 5, ¬ (x = 0 ∧ y = 0) →
+    let v := (x ^ 4 + y ^ 4).val; ¬ (v = 0 ∨ v = 3 ∨ v = 4)) ↑a ↑b
+    (fun ⟨ha, hb⟩ => (by decide : ¬ 5 ∣ 1) (hab.gcd_eq_one ▸ Nat.dvd_gcd
+      ((ZMod.natCast_eq_zero_iff a 5).mp ha) ((ZMod.natCast_eq_zero_iff b 5).mp hb))) h5

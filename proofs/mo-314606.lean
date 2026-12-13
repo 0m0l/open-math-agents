@@ -83,10 +83,10 @@ private theorem baer (hsq : Function.Bijective (fun c : Center G => c ^ 2)) : Ha
     { add := sum
       zero := 1
       neg := Inv.inv
-      nsmul := @nsmulRec G ⟨1⟩ ⟨sum⟩
-      zsmul := @zsmulRec G ⟨1⟩ ⟨sum⟩ ⟨Inv.inv⟩ (@nsmulRec G ⟨1⟩ ⟨sum⟩)
       add_assoc := sum_assoc
       add_comm := sum_comm
+      nsmul := @nsmulRec G ⟨1⟩ ⟨sum⟩
+      zsmul := @zsmulRec G ⟨1⟩ ⟨sum⟩ ⟨Inv.inv⟩ (@nsmulRec G ⟨1⟩ ⟨sum⟩)
       zero_add := zero_sum
       add_zero := fun x => (sum_comm x 1).trans (zero_sum x)
       neg_add_cancel := neg_sum
@@ -120,24 +120,14 @@ variable {k A : Type*} [CommRing k] [CommRing A] [Algebra k A]
 /-- The shear in the infinitesimal coefficient, with inverse given by subtraction. -/
 private def firstExp (D : Derivation k A A) : InfAut k A := by
   let f : DualNumber A ≃ₐ[k] DualNumber A :=
-    { toFun := fun z => (z.fst, z.snd + D z.fst)
-      invFun := fun z => (z.fst, z.snd - D z.fst)
-      left_inv := fun z => TrivSqZeroExt.ext rfl (add_sub_cancel_right _ _)
-      right_inv := fun z => TrivSqZeroExt.ext rfl (sub_add_cancel _ _)
-      map_mul' := fun x y => TrivSqZeroExt.ext rfl (by
-        change x.fst * y.snd + x.snd * y.fst + D (x.fst * y.fst) =
-          x.fst * (y.snd + D y.fst) + (x.snd + D x.fst) * y.fst
-        rw [D.leibniz]
-        simp only [smul_eq_mul]
-        ring)
-      map_add' := fun x y => TrivSqZeroExt.ext rfl (by
-        change x.snd + y.snd + D (x.fst + y.fst) =
-          (x.snd + D x.fst) + (y.snd + D y.fst)
-        rw [map_add]
-        abel)
-      commutes' := fun r => TrivSqZeroExt.ext rfl (by
-        simp [algebraMap_eq_inl', D.map_algebraMap]) }
-  exact ⟨f, TrivSqZeroExt.ext rfl (by change 1 + D 0 = 1; simp), fun _ => rfl⟩
+    { toFun := fun z => z + inr (D z.fst)
+      invFun := fun z => z - inr (D z.fst)
+      left_inv := fun z => by simp
+      right_inv := fun z => by simp
+      map_mul' := fun x y => by ext <;> simp [D.leibniz]; ring
+      map_add' := fun x y => by ext <;> simp; abel
+      commutes' := fun r => by simp [algebraMap_eq_inl', D.map_algebraMap] }
+  exact ⟨f, by simp [f], fun _ => by simp [f]⟩
 
 private def firstLog (f : InfAut k A) : Derivation k A A :=
   Derivation.mk'
@@ -164,33 +154,18 @@ private theorem firstLog_formula (f : InfAut k A) (z : DualNumber A) :
 private def infinitesimalExp : Derivation k A A ≃ InfAut k A where
   toFun := firstExp
   invFun := firstLog
-  left_inv D := by
-    ext a
-    change 0 + D a = D a
-    exact zero_add _
-  right_inv f := by
-    apply Subtype.ext
-    apply AlgEquiv.ext
-    intro z
-    exact TrivSqZeroExt.ext (f.property.2 z).symm (firstLog_formula f z).symm
+  left_inv D := by ext; exact zero_add _
+  right_inv f := Subtype.ext <| AlgEquiv.ext fun z =>
+    TrivSqZeroExt.ext (by simp [firstExp, f.property.2]) (firstLog_formula f z).symm
 
 private theorem infinitesimalExp_add (D E : Derivation k A A) :
-    (infinitesimalExp (D + E)).val = (infinitesimalExp D).val * (infinitesimalExp E).val := by
-  apply AlgEquiv.ext
-  intro z
-  refine TrivSqZeroExt.ext ?_ ?_
-  · rfl
-  change z.snd + (D z.fst + E z.fst) = (z.snd + E z.fst) + D z.fst
-  abel
+    (firstExp (D + E)).val = (firstExp D).val * (firstExp E).val :=
+  AlgEquiv.ext fun _ => by ext <;> simp [firstExp]; abel
 
 end Automorphisms
 
 end OMA.S_mo_314606
 
 open OMA.S_mo_314606 in
-theorem OMA.solution : type_of% @OMA.S_mo_314606.main := by
-  constructor
-  · intro G _ hc hsq
-    exact baer hc hsq
-  · intro k A _ _ _
-    exact ⟨infinitesimalExp, fun _ _ => rfl, infinitesimalExp_add⟩
+theorem OMA.solution : type_of% @OMA.S_mo_314606.main :=
+  ⟨fun _ _ => baer, fun _ _ _ _ _ => ⟨infinitesimalExp, fun _ _ => rfl, infinitesimalExp_add⟩⟩

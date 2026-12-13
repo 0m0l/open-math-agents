@@ -7,6 +7,9 @@ open scoped Topology BigOperators
 
 universe u
 
+variable {Ω : Type u} [MeasurableSpace Ω] {μ : Measure Ω}
+  {a : Ω → ℝ} (ha_m : Measurable a) (ha_nn : ∀ ω, 0 ≤ a ω)
+
 /-! ### Section 1: Elementary real inequalities -/
 
 private lemma one_sub_exp_neg_nonneg {u : ℝ} (hu : 0 ≤ u) :
@@ -70,7 +73,7 @@ private lemma tendsto_diff_quot_exp (a : ℝ) :
 
 /-! ### Section 2: General `L²` and `mulLp` helpers -/
 
-private lemma lp_inner_eq_integral {Ω : Type u} [MeasurableSpace Ω] {μ : Measure Ω}
+private lemma lp_inner_eq_integral 
     (x y : Lp ℝ 2 μ) :
     inner ℝ x y = ∫ ω, x ω * y ω ∂μ := by
   rw [L2.inner_def]
@@ -78,7 +81,7 @@ private lemma lp_inner_eq_integral {Ω : Type u} [MeasurableSpace Ω] {μ : Meas
   ext ω
   rw [RCLike.inner_apply, conj_trivial, mul_comm]
 
-private lemma lp_norm_sq_eq_integral {Ω : Type u} [MeasurableSpace Ω] {μ : Measure Ω}
+private lemma lp_norm_sq_eq_integral 
     (x : Lp ℝ 2 μ) :
     ‖x‖ ^ 2 = ∫ ω, (x ω) ^ 2 ∂μ := by
   rw [← real_inner_self_eq_norm_sq, lp_inner_eq_integral]
@@ -86,11 +89,11 @@ private lemma lp_norm_sq_eq_integral {Ω : Type u} [MeasurableSpace Ω] {μ : Me
   ext ω
   ring
 
-private lemma lp_eq_of_ae {Ω : Type u} [MeasurableSpace Ω] {μ : Measure Ω}
+private lemma lp_eq_of_ae 
     {x y : Lp ℝ 2 μ} (h : ∀ᵐ ω ∂μ, x ω = y ω) : x = y :=
   Lp.ext h
 
-private lemma memLp_mul_of_bound {Ω : Type u} [MeasurableSpace Ω] {μ : Measure Ω}
+private lemma memLp_mul_of_bound 
     {φ : Ω → ℝ} {C : ℝ} (hφm : Measurable φ) (hφb : ∀ ω, |φ ω| ≤ C) (x : Lp ℝ 2 μ) :
     MemLp (fun ω => φ ω * x ω) 2 μ := by
   have hmeas : AEStronglyMeasurable (fun ω => φ ω * x ω) μ :=
@@ -100,7 +103,7 @@ private lemma memLp_mul_of_bound {Ω : Type u} [MeasurableSpace Ω] {μ : Measur
   simp only [Real.norm_eq_abs, abs_mul, abs_of_nonneg (le_max_right C 0)]
   exact mul_le_mul_of_nonneg_right ((hφb ω).trans (le_max_left C 0)) (abs_nonneg _)
 
-private lemma mulLp_coeFn {Ω : Type u} [MeasurableSpace Ω] {μ : Measure Ω}
+private lemma mulLp_coeFn 
     {φ : Ω → ℝ} {x : Lp ℝ 2 μ} (h : MemLp (fun ω => φ ω * x ω) 2 μ) :
     (mulLp μ φ x : Ω → ℝ) =ᵐ[μ] fun ω => φ ω * x ω := by
   classical
@@ -108,23 +111,23 @@ private lemma mulLp_coeFn {Ω : Type u} [MeasurableSpace Ω] {μ : Measure Ω}
   rw [dif_pos h]
   exact h.coeFn_toLp
 
-private lemma opA_coeFn {Ω : Type u} [MeasurableSpace Ω] {μ : Measure Ω}
+private lemma opA_coeFn 
     {a : Ω → ℝ} {x : Lp ℝ 2 μ} (hx : x ∈ domA μ a) :
     (opA μ a x : Ω → ℝ) =ᵐ[μ] fun ω => a ω * x ω :=
   mulLp_coeFn hx
 
-private lemma formUnitary_coeFn {Ω : Type u} [MeasurableSpace Ω] {μ : Measure Ω}
+private lemma formUnitary_coeFn 
     {a : Ω → ℝ} {x : Lp ℝ 2 μ} (hx : x ∈ formDom μ a) :
     (formUnitary μ a x : Ω → ℝ) =ᵐ[μ] fun ω => Real.sqrt (1 + a ω) * x ω :=
   mulLp_coeFn hx
 
-private lemma mulLp_eq_of_ae {Ω : Type u} [MeasurableSpace Ω] {μ : Measure Ω}
+private lemma mulLp_eq_of_ae 
     {φ : Ω → ℝ} {x y : Lp ℝ 2 μ} (h : MemLp (fun ω => φ ω * x ω) 2 μ)
     (hxy : ∀ᵐ ω ∂μ, φ ω * x ω = y ω) :
     mulLp μ φ x = y :=
   lp_eq_of_ae ((mulLp_coeFn h).trans hxy)
 
-private lemma mulLp_add {Ω : Type u} [MeasurableSpace Ω] {μ : Measure Ω}
+private lemma mulLp_add 
     {φ : Ω → ℝ} {x y : Lp ℝ 2 μ}
     (hx : MemLp (fun ω => φ ω * x ω) 2 μ) (hy : MemLp (fun ω => φ ω * y ω) 2 μ) :
     MemLp (fun ω => φ ω * (x + y : Lp ℝ 2 μ) ω) 2 μ ∧
@@ -142,7 +145,7 @@ private lemma mulLp_add {Ω : Type u} [MeasurableSpace Ω] {μ : Measure Ω}
   simp only [Pi.add_apply] at h4 h5
   rw [h1, h4, h5, h2, h3, mul_add]
 
-private lemma mulLp_sub {Ω : Type u} [MeasurableSpace Ω] {μ : Measure Ω}
+private lemma mulLp_sub 
     {φ : Ω → ℝ} {x y : Lp ℝ 2 μ}
     (hx : MemLp (fun ω => φ ω * x ω) 2 μ) (hy : MemLp (fun ω => φ ω * y ω) 2 μ) :
     MemLp (fun ω => φ ω * (x - y : Lp ℝ 2 μ) ω) 2 μ ∧
@@ -160,7 +163,7 @@ private lemma mulLp_sub {Ω : Type u} [MeasurableSpace Ω] {μ : Measure Ω}
   simp only [Pi.sub_apply] at h4 h5
   rw [h1, h4, h5, h2, h3, mul_sub]
 
-private lemma mulLp_smul {Ω : Type u} [MeasurableSpace Ω] {μ : Measure Ω}
+private lemma mulLp_smul 
     {φ : Ω → ℝ} {x : Lp ℝ 2 μ} (c : ℝ)
     (hx : MemLp (fun ω => φ ω * x ω) 2 μ) :
     MemLp (fun ω => φ ω * (c • x : Lp ℝ 2 μ) ω) 2 μ ∧
@@ -178,17 +181,17 @@ private lemma mulLp_smul {Ω : Type u} [MeasurableSpace Ω] {μ : Measure Ω}
   simp only [Pi.smul_apply, smul_eq_mul] at h3 h4
   rw [h1, h3, h4, h2]; ring
 
-private lemma formUnitary_sub {Ω : Type u} [MeasurableSpace Ω] {μ : Measure Ω}
+private lemma formUnitary_sub 
     {a : Ω → ℝ} {x y : Lp ℝ 2 μ} (hx : x ∈ formDom μ a) (hy : y ∈ formDom μ a) :
     x - y ∈ formDom μ a ∧ formUnitary μ a (x - y) = formUnitary μ a x - formUnitary μ a y :=
   mulLp_sub hx hy
 
-private lemma formUnitary_smul {Ω : Type u} [MeasurableSpace Ω] {μ : Measure Ω}
+private lemma formUnitary_smul 
     {a : Ω → ℝ} {x : Lp ℝ 2 μ} (c : ℝ) (hx : x ∈ formDom μ a) :
     c • x ∈ formDom μ a ∧ formUnitary μ a (c • x) = c • formUnitary μ a x :=
   mulLp_smul c hx
 
-private lemma mulLp_comp {Ω : Type u} [MeasurableSpace Ω] {μ : Measure Ω}
+private lemma mulLp_comp 
     {φ ψ : Ω → ℝ} {x : Lp ℝ 2 μ}
     (hψ : MemLp (fun ω => ψ ω * x ω) 2 μ)
     (hφψ : MemLp (fun ω => (φ ω * ψ ω) * x ω) 2 μ) :
@@ -202,7 +205,7 @@ private lemma mulLp_comp {Ω : Type u} [MeasurableSpace Ω] {μ : Measure Ω}
   filter_upwards [mulLp_coeFn hmem, mulLp_coeFn hψ, mulLp_coeFn hφψ] with ω h1 h2 h3
   rw [h1, h2, h3, mul_assoc]
 
-private lemma mulLp_norm_le_of_bound {Ω : Type u} [MeasurableSpace Ω] {μ : Measure Ω}
+private lemma mulLp_norm_le_of_bound 
     {φ : Ω → ℝ} {C : ℝ} (hC : 0 ≤ C) (hφm : Measurable φ) (hφb : ∀ ω, |φ ω| ≤ C)
     (x : Lp ℝ 2 μ) :
     ‖mulLp μ φ x‖ ≤ C * ‖x‖ := by
@@ -224,29 +227,33 @@ private lemma mulLp_norm_le_of_bound {Ω : Type u} [MeasurableSpace Ω] {μ : Me
 
 /-! ### Section 3: Spectral semigroup and form domain basics -/
 
-private lemma semigroup_memLp {Ω : Type u} [MeasurableSpace Ω] {μ : Measure Ω}
-    {a : Ω → ℝ} (ha_m : Measurable a) (ha_nn : ∀ ω, 0 ≤ a ω)
+include ha_m ha_nn in
+private lemma semigroup_memLp 
+    
     {t : ℝ} (ht : 0 ≤ t) (x : Lp ℝ 2 μ) :
     MemLp (fun ω => Real.exp (-t * a ω) * x ω) 2 μ := by
   refine memLp_mul_of_bound (C := 1) ((ha_m.const_mul (-t)).exp) (fun ω => ?_) x
   rw [abs_of_pos (Real.exp_pos _)]
   exact Real.exp_le_one_iff.mpr (by nlinarith [ha_nn ω])
 
-private lemma semigroup_coeFn {Ω : Type u} [MeasurableSpace Ω] {μ : Measure Ω}
-    {a : Ω → ℝ} (ha_m : Measurable a) (ha_nn : ∀ ω, 0 ≤ a ω)
+include ha_m ha_nn in
+private lemma semigroup_coeFn 
+    
     {t : ℝ} (ht : 0 ≤ t) (x : Lp ℝ 2 μ) :
     (semigroup μ a t x : Ω → ℝ) =ᵐ[μ] fun ω => Real.exp (-t * a ω) * x ω :=
   mulLp_coeFn (semigroup_memLp ha_m ha_nn ht x)
 
-private lemma semigroup_zero {Ω : Type u} [MeasurableSpace Ω] {μ : Measure Ω}
-    {a : Ω → ℝ} (ha_m : Measurable a) (ha_nn : ∀ ω, 0 ≤ a ω) (x : Lp ℝ 2 μ) :
+include ha_m ha_nn in
+private lemma semigroup_zero 
+     (x : Lp ℝ 2 μ) :
     semigroup μ a 0 x = x := by
   refine lp_eq_of_ae ?_
   filter_upwards [semigroup_coeFn ha_m ha_nn le_rfl x] with ω hω
   simp [hω]
 
-private lemma semigroup_add_time {Ω : Type u} [MeasurableSpace Ω] {μ : Measure Ω}
-    {a : Ω → ℝ} (ha_m : Measurable a) (ha_nn : ∀ ω, 0 ≤ a ω)
+include ha_m ha_nn in
+private lemma semigroup_add_time 
+    
     {s t : ℝ} (hs : 0 ≤ s) (ht : 0 ≤ t) (x : Lp ℝ 2 μ) :
     semigroup μ a (s + t) x = semigroup μ a s (semigroup μ a t x) := by
   refine lp_eq_of_ae ?_
@@ -257,20 +264,23 @@ private lemma semigroup_add_time {Ω : Type u} [MeasurableSpace Ω] {μ : Measur
   congr 2
   ring
 
-private lemma semigroup_map_add {Ω : Type u} [MeasurableSpace Ω] {μ : Measure Ω}
-    {a : Ω → ℝ} (ha_m : Measurable a) (ha_nn : ∀ ω, 0 ≤ a ω)
+include ha_m ha_nn in
+private lemma semigroup_map_add 
+    
     {t : ℝ} (ht : 0 ≤ t) (x y : Lp ℝ 2 μ) :
     semigroup μ a t (x + y) = semigroup μ a t x + semigroup μ a t y :=
   (mulLp_add (semigroup_memLp ha_m ha_nn ht x) (semigroup_memLp ha_m ha_nn ht y)).2
 
-private lemma semigroup_map_smul {Ω : Type u} [MeasurableSpace Ω] {μ : Measure Ω}
-    {a : Ω → ℝ} (ha_m : Measurable a) (ha_nn : ∀ ω, 0 ≤ a ω)
+include ha_m ha_nn in
+private lemma semigroup_map_smul 
+    
     {t : ℝ} (ht : 0 ≤ t) (c : ℝ) (x : Lp ℝ 2 μ) :
     semigroup μ a t (c • x) = c • semigroup μ a t x :=
   (mulLp_smul c (semigroup_memLp ha_m ha_nn ht x)).2
 
-private lemma semigroup_norm_le {Ω : Type u} [MeasurableSpace Ω] {μ : Measure Ω}
-    {a : Ω → ℝ} (ha_m : Measurable a) (ha_nn : ∀ ω, 0 ≤ a ω)
+include ha_m ha_nn in
+private lemma semigroup_norm_le 
+    
     {t : ℝ} (ht : 0 ≤ t) (x : Lp ℝ 2 μ) :
     ‖semigroup μ a t x‖ ≤ ‖x‖ := by
   have h := mulLp_norm_le_of_bound (C := 1) zero_le_one
@@ -279,8 +289,9 @@ private lemma semigroup_norm_le {Ω : Type u} [MeasurableSpace Ω] {μ : Measure
       exact Real.exp_le_one_iff.mpr (by nlinarith [ha_nn ω])) x
   simpa [semigroup] using h
 
-private lemma semigroup_sub_norm_sq {Ω : Type u} [MeasurableSpace Ω] {μ : Measure Ω}
-    {a : Ω → ℝ} (ha_m : Measurable a) (ha_nn : ∀ ω, 0 ≤ a ω)
+include ha_m ha_nn in
+private lemma semigroup_sub_norm_sq 
+    
     {t : ℝ} (ht : 0 ≤ t) (x : Lp ℝ 2 μ) :
     ‖semigroup μ a t x - x‖ ^ 2 = ∫ ω, ((1 - Real.exp (-t * a ω)) * x ω) ^ 2 ∂μ := by
   rw [lp_norm_sq_eq_integral]
@@ -291,8 +302,9 @@ private lemma semigroup_sub_norm_sq {Ω : Type u} [MeasurableSpace Ω] {μ : Mea
   rw [hsub, hsem]
   ring
 
-private lemma semigroup_tendsto_zero {Ω : Type u} [MeasurableSpace Ω] {μ : Measure Ω}
-    {a : Ω → ℝ} (ha_m : Measurable a) (ha_nn : ∀ ω, 0 ≤ a ω) (x : Lp ℝ 2 μ) :
+include ha_m ha_nn in
+private lemma semigroup_tendsto_zero 
+     (x : Lp ℝ 2 μ) :
     Tendsto (fun t => ‖semigroup μ a t x - x‖) (nhdsWithin 0 (Set.Ioi 0)) (nhds 0) := by
   have hsq : Tendsto (fun t => ∫ ω, ((1 - Real.exp (-t * a ω)) * x ω) ^ 2 ∂μ)
       (nhdsWithin 0 (Set.Ioi 0)) (nhds (∫ _ : Ω, (0 : ℝ) ∂μ)) := by
@@ -335,7 +347,7 @@ private lemma semigroup_tendsto_zero {Ω : Type u} [MeasurableSpace Ω] {μ : Me
 
 /-! ### Section 4: Part 1 — Form domain unitary isomorphism and semigroup restriction -/
 
-private lemma formDom_zero {Ω : Type u} [MeasurableSpace Ω] {μ : Measure Ω} (a : Ω → ℝ) :
+private lemma formDom_zero  (a : Ω → ℝ) :
     (0 : Lp ℝ 2 μ) ∈ formDom μ a := by
   change MemLp (fun ω => Real.sqrt (1 + a ω) * (0 : Lp ℝ 2 μ) ω) 2 μ
   refine (MemLp.zero (p := 2) (μ := μ)).ae_eq ?_
@@ -343,8 +355,9 @@ private lemma formDom_zero {Ω : Type u} [MeasurableSpace Ω] {μ : Measure Ω} 
   simp only [Pi.zero_apply] at hω ⊢
   rw [hω, mul_zero]
 
-private lemma formUnitary_inner {Ω : Type u} [MeasurableSpace Ω] {μ : Measure Ω}
-    {a : Ω → ℝ} (ha_nn : ∀ ω, 0 ≤ a ω)
+include ha_nn in
+private lemma formUnitary_inner 
+    
     {x y : Lp ℝ 2 μ} (hx : x ∈ formDom μ a) (hy : y ∈ formDom μ a) :
     formInner μ a x y = inner ℝ (formUnitary μ a x) (formUnitary μ a y) := by
   rw [formInner, lp_inner_eq_integral]
@@ -357,14 +370,15 @@ private lemma formUnitary_inner {Ω : Type u} [MeasurableSpace Ω] {μ : Measure
       = (Real.sqrt (1 + a ω) * Real.sqrt (1 + a ω)) * x ω * y ω := by rw [hsq]
     _ = (Real.sqrt (1 + a ω) * x ω) * (Real.sqrt (1 + a ω) * y ω) := by ring
 
-private lemma formNorm_eq_unitary {Ω : Type u} [MeasurableSpace Ω] {μ : Measure Ω}
-    {a : Ω → ℝ} (ha_nn : ∀ ω, 0 ≤ a ω)
+include ha_nn in
+private lemma formNorm_eq_unitary 
+    
     {x : Lp ℝ 2 μ} (hx : x ∈ formDom μ a) :
     formNorm μ a x = ‖formUnitary μ a x‖ := by
   rw [formNorm, formUnitary_inner ha_nn hx hx, real_inner_self_eq_norm_sq,
     Real.sqrt_sq (norm_nonneg _)]
 
-private lemma formInner_eq_inner_opA {Ω : Type u} [MeasurableSpace Ω] {μ : Measure Ω}
+private lemma formInner_eq_inner_opA 
     {a : Ω → ℝ} {x y : Lp ℝ 2 μ} (hy : y ∈ domA μ a) :
     formInner μ a x y = inner ℝ x (opA μ a y) + inner ℝ x y := by
   rw [formInner, lp_inner_eq_integral, lp_inner_eq_integral]
@@ -378,8 +392,9 @@ private lemma formInner_eq_inner_opA {Ω : Type u} [MeasurableSpace Ω] {μ : Me
   rw [hω]
   ring
 
-private lemma formUnitary_inv_memLp {Ω : Type u} [MeasurableSpace Ω] {μ : Measure Ω}
-    {a : Ω → ℝ} (ha_m : Measurable a) (ha_nn : ∀ ω, 0 ≤ a ω) (y : Lp ℝ 2 μ) :
+include ha_m ha_nn in
+private lemma formUnitary_inv_memLp 
+     (y : Lp ℝ 2 μ) :
     MemLp (fun ω => (Real.sqrt (1 + a ω))⁻¹ * y ω) 2 μ := by
   have hmeas : Measurable (fun ω => (Real.sqrt (1 + a ω))⁻¹) :=
     ((measurable_const.add ha_m).sqrt).inv
@@ -391,8 +406,9 @@ private lemma formUnitary_inv_memLp {Ω : Type u} [MeasurableSpace Ω] {μ : Mea
   rw [abs_of_pos (inv_pos.mpr hpos)]
   exact inv_le_one_of_one_le₀ h1
 
-private lemma formUnitary_bijOn {Ω : Type u} [MeasurableSpace Ω] {μ : Measure Ω}
-    {a : Ω → ℝ} (ha_m : Measurable a) (ha_nn : ∀ ω, 0 ≤ a ω) :
+include ha_m ha_nn in
+private lemma formUnitary_bijOn 
+     :
     Set.BijOn (formUnitary μ a) (formDom μ a) Set.univ := by
   refine ⟨fun _ _ => Set.mem_univ _, ?_, ?_⟩
   · intro x hx y hy hxy
@@ -421,8 +437,9 @@ private lemma formUnitary_bijOn {Ω : Type u} [MeasurableSpace Ω] {μ : Measure
     rw [hcomp.2]
     exact mulLp_eq_of_ae hprod hprod_ae
 
-private lemma formDom_complete {Ω : Type u} [MeasurableSpace Ω] {μ : Measure Ω}
-    {a : Ω → ℝ} (ha_m : Measurable a) (ha_nn : ∀ ω, 0 ≤ a ω)
+include ha_m ha_nn in
+private lemma formDom_complete 
+    
     (u : ℕ → Lp ℝ 2 μ) (hu : ∀ n, u n ∈ formDom μ a)
     (hcauchy : ∀ ε : ℝ, 0 < ε → ∃ N : ℕ, ∀ m ≥ N, ∀ n ≥ N, formNorm μ a (u m - u n) < ε) :
     ∃ x ∈ formDom μ a, Tendsto (fun n => formNorm μ a (u n - x)) atTop (nhds 0) := by
@@ -444,8 +461,9 @@ private lemma formDom_complete {Ω : Type u} [MeasurableSpace Ω] {μ : Measure 
   have hsub := formUnitary_sub (hu n) hx
   rw [← hUx, ← hsub.2, ← formNorm_eq_unitary ha_nn hsub.1]
 
-private lemma semigroup_formDom_comm {Ω : Type u} [MeasurableSpace Ω] {μ : Measure Ω}
-    {a : Ω → ℝ} (ha_m : Measurable a) (ha_nn : ∀ ω, 0 ≤ a ω)
+include ha_m ha_nn in
+private lemma semigroup_formDom_comm 
+    
     {t : ℝ} (ht : 0 ≤ t) {x : Lp ℝ 2 μ} (hx : x ∈ formDom μ a) :
     semigroup μ a t x ∈ formDom μ a ∧
     formUnitary μ a (semigroup μ a t x) = semigroup μ a t (formUnitary μ a x) := by
@@ -465,16 +483,18 @@ private lemma semigroup_formDom_comm {Ω : Type u} [MeasurableSpace Ω] {μ : Me
   exact mulLp_eq_of_ae hprod
     (hprod_ae.symm.trans (semigroup_coeFn ha_m ha_nn ht (formUnitary μ a x)).symm)
 
-private lemma semigroup_formNorm_le {Ω : Type u} [MeasurableSpace Ω] {μ : Measure Ω}
-    {a : Ω → ℝ} (ha_m : Measurable a) (ha_nn : ∀ ω, 0 ≤ a ω)
+include ha_m ha_nn in
+private lemma semigroup_formNorm_le 
+    
     {t : ℝ} (ht : 0 ≤ t) {x : Lp ℝ 2 μ} (hx : x ∈ formDom μ a) :
     formNorm μ a (semigroup μ a t x) ≤ formNorm μ a x := by
   obtain ⟨hmem, hcomm⟩ := semigroup_formDom_comm ha_m ha_nn ht hx
   rw [formNorm_eq_unitary ha_nn hmem, formNorm_eq_unitary ha_nn hx, hcomm]
   exact semigroup_norm_le ha_m ha_nn ht (formUnitary μ a x)
 
-private lemma semigroup_formNorm_tendsto_zero {Ω : Type u} [MeasurableSpace Ω] {μ : Measure Ω}
-    {a : Ω → ℝ} (ha_m : Measurable a) (ha_nn : ∀ ω, 0 ≤ a ω)
+include ha_m ha_nn in
+private lemma semigroup_formNorm_tendsto_zero 
+    
     {x : Lp ℝ 2 μ} (hx : x ∈ formDom μ a) :
     Tendsto (fun t => formNorm μ a (semigroup μ a t x - x))
       (nhdsWithin 0 (Set.Ioi 0)) (nhds 0) := by
@@ -488,8 +508,9 @@ private lemma semigroup_formNorm_tendsto_zero {Ω : Type u} [MeasurableSpace Ω]
 
 /-! ### Section 5: Part 2 — Restricted generator `A₁` and self-adjointness -/
 
-private lemma domA1_iff_unitary {Ω : Type u} [MeasurableSpace Ω] {μ : Measure Ω}
-    {a : Ω → ℝ} (ha_m : Measurable a) (ha_nn : ∀ ω, 0 ≤ a ω) (x : Lp ℝ 2 μ) :
+include ha_m ha_nn in
+private lemma domA1_iff_unitary 
+     (x : Lp ℝ 2 μ) :
     x ∈ domA1 μ a ↔ x ∈ formDom μ a ∧ formUnitary μ a x ∈ domA μ a := by
   constructor
   · rintro ⟨hxA, hAxQ⟩
@@ -545,8 +566,9 @@ private lemma domA1_iff_unitary {Ω : Type u} [MeasurableSpace Ω] {μ : Measure
     filter_upwards [opA_coeFn hxA] with ω hω
     rw [hω]
 
-private lemma domA1_iff_three_halves {Ω : Type u} [MeasurableSpace Ω] {μ : Measure Ω}
-    {a : Ω → ℝ} (ha_m : Measurable a) (ha_nn : ∀ ω, 0 ≤ a ω) (x : Lp ℝ 2 μ) :
+include ha_m ha_nn in
+private lemma domA1_iff_three_halves 
+     (x : Lp ℝ 2 μ) :
     x ∈ domA1 μ a ↔
       MemLp (fun ω => (1 + a ω) * Real.sqrt (1 + a ω) * x ω) 2 μ := by
   rw [domA1_iff_unitary ha_m ha_nn]
@@ -581,8 +603,9 @@ private lemma domA1_iff_three_halves {Ω : Type u} [MeasurableSpace Ω] {μ : Me
       abs_of_nonneg (by linarith : 0 ≤ 1 + a ω), abs_of_nonneg hs0]
     nlinarith [mul_nonneg hs0 (abs_nonneg (x ω))]
 
-private lemma formUnitary_opA {Ω : Type u} [MeasurableSpace Ω] {μ : Measure Ω}
-    {a : Ω → ℝ} (ha_m : Measurable a) (ha_nn : ∀ ω, 0 ≤ a ω)
+include ha_m ha_nn in
+private lemma formUnitary_opA 
+    
     {x : Lp ℝ 2 μ} (hx : x ∈ domA1 μ a) :
     formUnitary μ a (opA μ a x) = opA μ a (formUnitary μ a x) := by
   obtain ⟨hxQ, hUxA⟩ := (domA1_iff_unitary ha_m ha_nn x).mp hx
@@ -592,8 +615,9 @@ private lemma formUnitary_opA {Ω : Type u} [MeasurableSpace Ω] {μ : Measure �
   rw [h1, h2, h3, h4]
   ring
 
-private lemma opA_generator_forward {Ω : Type u} [MeasurableSpace Ω] {μ : Measure Ω}
-    {a : Ω → ℝ} (ha_m : Measurable a) (ha_nn : ∀ ω, 0 ≤ a ω)
+include ha_m ha_nn in
+private lemma opA_generator_forward 
+    
     {u : Lp ℝ 2 μ} (hu : u ∈ domA μ a) :
     Tendsto (fun t : ℝ => ‖t⁻¹ • (u - semigroup μ a t u) - opA μ a u‖)
       (nhdsWithin 0 (Set.Ioi 0)) (nhds 0) := by
@@ -643,8 +667,9 @@ private lemma opA_generator_forward {Ω : Type u} [MeasurableSpace Ω] {μ : Mea
   rw [Real.sqrt_zero] at hsqrt
   exact hsqrt.congr fun t => Real.sqrt_sq (norm_nonneg _)
 
-private lemma opA_generator_converse {Ω : Type u} [MeasurableSpace Ω] {μ : Measure Ω}
-    {a : Ω → ℝ} (ha_m : Measurable a) (ha_nn : ∀ ω, 0 ≤ a ω)
+include ha_m ha_nn in
+private lemma opA_generator_converse 
+    
     {u v : Lp ℝ 2 μ}
     (htend : Tendsto (fun t : ℝ => ‖t⁻¹ • (u - semigroup μ a t u) - v‖)
       (nhdsWithin 0 (Set.Ioi 0)) (nhds 0)) :
@@ -720,8 +745,9 @@ private lemma opA_generator_converse {Ω : Type u} [MeasurableSpace Ω] {μ : Me
   have huA : u ∈ domA μ a := (Lp.memLp v).ae_eq hae.symm
   exact ⟨huA, mulLp_eq_of_ae huA hae⟩
 
-private lemma generator_iff {Ω : Type u} [MeasurableSpace Ω] {μ : Measure Ω}
-    {a : Ω → ℝ} (ha_m : Measurable a) (ha_nn : ∀ ω, 0 ≤ a ω)
+include ha_m ha_nn in
+private lemma generator_iff 
+    
     {x y : Lp ℝ 2 μ} (hx : x ∈ formDom μ a) (hy : y ∈ formDom μ a) :
     Tendsto (fun t : ℝ => formNorm μ a (t⁻¹ • (x - semigroup μ a t x) - y))
       (nhdsWithin 0 (Set.Ioi 0)) (nhds 0) ↔
@@ -749,8 +775,9 @@ private lemma generator_iff {Ω : Type u} [MeasurableSpace Ω] {μ : Measure Ω}
     rw [formUnitary_opA ha_m ha_nn hx1]
     exact opA_generator_forward ha_m ha_nn hUxA
 
-private lemma opA1_symm {Ω : Type u} [MeasurableSpace Ω] {μ : Measure Ω}
-    {a : Ω → ℝ} (ha_m : Measurable a) (ha_nn : ∀ ω, 0 ≤ a ω)
+include ha_m ha_nn in
+private lemma opA1_symm 
+    
     {x y : Lp ℝ 2 μ} (hx : x ∈ domA1 μ a) (hy : y ∈ domA1 μ a) :
     formInner μ a (opA μ a x) y = formInner μ a x (opA μ a y) := by
   have hxQ := ((domA1_iff_unitary ha_m ha_nn x).mp hx).1
@@ -764,8 +791,9 @@ private lemma opA1_symm {Ω : Type u} [MeasurableSpace Ω] {μ : Measure Ω}
   filter_upwards [opA_coeFn hUxA, opA_coeFn hUyA] with ω h1 h2
   rw [h1, h2]; ring
 
-private lemma opA1_nonneg {Ω : Type u} [MeasurableSpace Ω] {μ : Measure Ω}
-    {a : Ω → ℝ} (ha_m : Measurable a) (ha_nn : ∀ ω, 0 ≤ a ω)
+include ha_m ha_nn in
+private lemma opA1_nonneg 
+    
     {x : Lp ℝ 2 μ} (hx : x ∈ domA1 μ a) :
     0 ≤ formInner μ a (opA μ a x) x := by
   have hxQ := ((domA1_iff_unitary ha_m ha_nn x).mp hx).1
@@ -777,8 +805,9 @@ private lemma opA1_nonneg {Ω : Type u} [MeasurableSpace Ω] {μ : Measure Ω}
     exact mul_nonneg (ha_nn ω) (mul_self_nonneg _)
   exact integral_nonneg_of_ae hnn
 
-private lemma opA1_selfAdjoint {Ω : Type u} [MeasurableSpace Ω] {μ : Measure Ω}
-    {a : Ω → ℝ} (ha_m : Measurable a) (ha_nn : ∀ ω, 0 ≤ a ω)
+include ha_m ha_nn in
+private lemma opA1_selfAdjoint 
+    
     {y z : Lp ℝ 2 μ} (hy : y ∈ formDom μ a) (hz : z ∈ formDom μ a) :
     (∀ x ∈ domA1 μ a, formInner μ a (opA μ a x) y = formInner μ a x z) ↔
     (y ∈ domA1 μ a ∧ opA μ a y = z) := by
@@ -870,8 +899,9 @@ private lemma opA1_selfAdjoint {Ω : Type u} [MeasurableSpace Ω] {μ : Measure 
   · rintro ⟨hy1, rfl⟩ x hx1
     exact opA1_symm ha_m ha_nn hx1 hy1
 
-private lemma opA1_add_id_bijOn {Ω : Type u} [MeasurableSpace Ω] {μ : Measure Ω}
-    {a : Ω → ℝ} (ha_m : Measurable a) (ha_nn : ∀ ω, 0 ≤ a ω) :
+include ha_m ha_nn in
+private lemma opA1_add_id_bijOn 
+     :
     Set.BijOn (fun x => opA μ a x + x) (domA1 μ a) (formDom μ a) := by
   refine ⟨?_, ?_, ?_⟩
   · intro x hx1
@@ -932,8 +962,9 @@ private lemma opA1_add_id_bijOn {Ω : Type u} [MeasurableSpace Ω] {μ : Measure
 
 /-! ### Section 6: Part 3 — Exact inclusion `Q(A) ⊆ F_{1/2}` with sharp constant -/
 
-private lemma formDom_semigroup_bound {Ω : Type u} [MeasurableSpace Ω] {μ : Measure Ω}
-    {a : Ω → ℝ} (ha_m : Measurable a) (ha_nn : ∀ ω, 0 ≤ a ω)
+include ha_m ha_nn in
+private lemma formDom_semigroup_bound 
+    
     {x : Lp ℝ 2 μ} (hx : x ∈ formDom μ a) {t : ℝ} (ht : 0 < t) :
     ‖semigroup μ a t x - x‖ ^ 2 ≤ t * ∫ ω, a ω * (x ω) ^ 2 ∂μ ∧
     ‖semigroup μ a t x - x‖ ≤ Real.sqrt t * formNorm μ a x := by
@@ -981,8 +1012,9 @@ private lemma formDom_semigroup_bound {Ω : Type u} [MeasurableSpace Ω] {μ : M
     nlinarith [norm_nonneg (semigroup μ a t x - x), mul_nonneg (Real.sqrt_nonneg t) hfn_nn]
   exact ⟨hfirst, hsecond⟩
 
-private lemma formDom_subset_favardHalf {Ω : Type u} [MeasurableSpace Ω] {μ : Measure Ω}
-    {a : Ω → ℝ} (ha_m : Measurable a) (ha_nn : ∀ ω, 0 ≤ a ω) :
+include ha_m ha_nn in
+private lemma formDom_subset_favardHalf 
+     :
     formDom μ a ⊆ favardHalf μ a := by
   intro x hx
   refine ⟨formNorm μ a x, fun t ht _ => ?_⟩
@@ -991,8 +1023,9 @@ private lemma formDom_subset_favardHalf {Ω : Type u} [MeasurableSpace Ω] {μ :
 
 /-! ### Section 7: Part 5 — Bounded-operator collapse -/
 
-private lemma bounded_collapse {Ω : Type u} [MeasurableSpace Ω] {μ : Measure Ω}
-    {a : Ω → ℝ} (ha_m : Measurable a) (ha_nn : ∀ ω, 0 ≤ a ω)
+include ha_m ha_nn in
+private lemma bounded_collapse 
+    
     (hbdd : ∃ M : ℝ, ∀ ω, a ω ≤ M) :
     formDom μ a = Set.univ ∧ favardHalf μ a = Set.univ := by
   obtain ⟨M, hM⟩ := hbdd

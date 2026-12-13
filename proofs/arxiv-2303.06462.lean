@@ -1,106 +1,82 @@
 import OMAStatements.S_arxiv_2303_06462
-import Mathlib
 
-open OMA.S_arxiv_2303_06462 CliffordAlgebra
-
-lemma OMA.S2303b.left {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
-    {Q : QuadraticForm R M} (e : Module.Dual R M) (c : M) (hc : e c = 0)
-    (x : CliffordAlgebra Q) : contractLeft e (x * ι Q c) = contractLeft e x * ι Q c := by
-  induction x using CliffordAlgebra.left_induction with
-  | algebraMap r =>
-    rw [contractLeft_algebraMap_mul, contractLeft_ι, hc, map_zero, mul_zero, contractLeft_algebraMap,
-      zero_mul]
-  | add x y hx hy => rw [add_mul, map_add, map_add, hx, hy, add_mul]
-  | ι_mul x m hx =>
-    rw [mul_assoc, contractLeft_ι_mul, contractLeft_ι_mul, hx, sub_mul, smul_mul_assoc, mul_assoc]
-
-lemma OMA.S2303b.right {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
-    {Q : QuadraticForm R M} (e : Module.Dual R M) (c : M) (hc : e c = 0)
-    (x : CliffordAlgebra Q) : contractRight (ι Q c * x) e = ι Q c * contractRight x e := by
-  induction x using CliffordAlgebra.right_induction with
-  | algebraMap r =>
-    rw [contractRight_mul_algebraMap, contractRight_ι, hc, map_zero, zero_mul, contractRight_algebraMap,
-      mul_zero]
-  | add x y hx hy => rw [mul_add, map_add, LinearMap.add_apply, hx, hy, map_add, LinearMap.add_apply, mul_add]
-  | mul_ι x m hx =>
-    rw [← mul_assoc, contractRight_mul_ι, contractRight_mul_ι, hx, mul_sub, mul_smul_comm, mul_assoc]
-
+open CliffordAlgebra OMA.S_arxiv_2303_06462
 
 section
-variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {Q : QuadraticForm R M}
 
-lemma OMA.S2303b.cl_involute (d : Module.Dual R M) (x : CliffordAlgebra Q) :
-    contractLeft d (involute x) = -involute (contractLeft d x) := by
-  induction x using CliffordAlgebra.left_induction with
-  | algebraMap r => simp [contractLeft_algebraMap]
-  | add x y hx hy => rw [map_add, map_add, hx, hy, map_add, map_add, neg_add]
-  | ι_mul x m hx =>
-    rw [map_mul, involute_ι, neg_mul, map_neg, contractLeft_ι_mul, hx, contractLeft_ι_mul,
-      map_sub, map_smul, map_mul, involute_ι]
-    simp only [mul_neg, neg_mul, sub_neg_eq_add, neg_add]
+variable {H : Type*} [AddCommGroup H]
 
-lemma OMA.S2303b.cl_mul_ι (d : Module.Dual R M) (m : M) (x : CliffordAlgebra Q) :
-    contractLeft d (x * ι Q m) = contractLeft d x * ι Q m + d m • involute x := by
+private theorem contractLeft_right_wedge (e : Module.Dual ℤ H) (c : H)
+    (x : ExteriorAlgebra ℤ H) :
+    contractLeft e (x * ExteriorAlgebra.ι ℤ c) =
+      contractLeft e x * ExteriorAlgebra.ι ℤ c + e c • involute x := by
   induction x using CliffordAlgebra.left_induction with
   | algebraMap r =>
-    rw [contractLeft_algebraMap_mul, contractLeft_ι, contractLeft_algebraMap, zero_mul, zero_add,
-      AlgHom.commutes, Algebra.smul_def, ← map_mul, ← map_mul, mul_comm]
-  | add x y hx hy => rw [add_mul, map_add, map_add, hx, hy, map_add, add_mul, smul_add]; abel
-  | ι_mul x m' hx =>
-    rw [mul_assoc, contractLeft_ι_mul, hx, contractLeft_ι_mul, map_mul, involute_ι, sub_mul,
-      smul_mul_assoc, mul_add, mul_assoc, mul_smul_comm, neg_mul, smul_neg]
-    abel
+    rw [contractLeft_algebraMap_mul, contractLeft_ι, contractLeft_algebraMap, zero_mul,
+      zero_add, AlgHom.commutes, Algebra.smul_def, Algebra.commutes]
+  | add x y hx hy =>
+    simp only [add_mul, map_add, hx, hy, smul_add, add_add_add_comm]
+  | ι_mul x v hx =>
+    rw [mul_assoc, contractLeft_ι_mul, hx]
+    simp only [contractLeft_ι_mul, map_mul, involute_ι, mul_add, add_mul, neg_mul,
+      smul_neg, smul_mul_assoc, mul_smul_comm, mul_assoc, sub_eq_add_neg, neg_add,
+      add_assoc]
 
-lemma OMA.S2303b.cr_ι_mul (d : Module.Dual R M) (m : M) (x : CliffordAlgebra Q) :
-    contractRight (ι Q m * x) d = ι Q m * contractRight x d + d m • involute x := by
-  rw [contractRight_eq, reverse.map_mul, reverse_ι, OMA.S2303b.cl_mul_ι, map_add, reverse.map_mul,
-    reverse_ι, map_smul, reverse_involute, reverse_reverse, contractRight_eq]
-
-lemma OMA.S2303b.comm (e e' : Module.Dual R M) (x : CliffordAlgebra Q) :
-    contractLeft e (contractRight x e') = contractRight (contractLeft e x) e' := by
+private theorem contractLeft_involute_neg (e : Module.Dual ℤ H) (x : ExteriorAlgebra ℤ H) :
+    contractLeft e (involute x) = -involute (contractLeft e x) := by
   induction x using CliffordAlgebra.left_induction with
-  | algebraMap r => rw [contractRight_algebraMap, contractLeft_algebraMap, map_zero,
-      map_zero, LinearMap.zero_apply]
-  | add x y hx hy => rw [map_add, LinearMap.add_apply, map_add, hx, hy, map_add, map_add,
-      LinearMap.add_apply]
-  | ι_mul x m hx =>
-    rw [OMA.S2303b.cr_ι_mul, map_add, contractLeft_ι_mul, hx, map_smul, OMA.S2303b.cl_involute,
-      contractLeft_ι_mul, map_sub, LinearMap.sub_apply, map_smul, LinearMap.smul_apply,
-      OMA.S2303b.cr_ι_mul]
-    simp only [smul_neg]
-    abel
+  | algebraMap r => simp only [AlgHom.commutes, contractLeft_algebraMap, map_zero, neg_zero]
+  | add x y hx hy => simp only [map_add, hx, hy, neg_add]
+  | ι_mul x v hx =>
+    simp only [map_mul, involute_ι, neg_mul, map_neg, contractLeft_ι_mul, hx, map_sub,
+      map_smul, mul_neg]
+
+private theorem contractRight_involute_left (e : Module.Dual ℤ H) (x : ExteriorAlgebra ℤ H) :
+    contractRight x e = involute (contractLeft e x) := by
+  induction x using CliffordAlgebra.right_induction with
+  | algebraMap r => simp only [contractRight_algebraMap, contractLeft_algebraMap, map_zero]
+  | add x y hx hy => simp only [map_add, LinearMap.add_apply, hx, hy]
+  | mul_ι v x hx =>
+    simp only [contractRight_mul_ι, contractLeft_right_wedge, map_add, map_mul, involute_ι,
+      mul_neg, map_smul, involute_involute, hx, sub_eq_add_neg, add_comm]
+
+private theorem contractRight_left_wedge (e : Module.Dual ℤ H) (c : H)
+    (h : e c = 0) (x : ExteriorAlgebra ℤ H) :
+    contractRight (ExteriorAlgebra.ι ℤ c * x) e = ExteriorAlgebra.ι ℤ c * contractRight x e := by
+  rw [contractRight_eq, reverse.map_mul, reverse_ι, contractLeft_right_wedge,
+    h, zero_smul, add_zero, reverse.map_mul, reverse_ι, ← contractRight_eq]
+
 end
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2303_06462.main := by
   intro H _ a b
   constructor
   · intro x
-    rcases a with e | c
-    · exact ⟨contractLeft_contractLeft (d := e) x, contractRight_contractRight (d := e) x⟩
-    · simp only [outgoing, incoming]
-      refine ⟨?_, ?_⟩
-      · rw [← mul_assoc, ExteriorAlgebra.ι_sq_zero, zero_mul]
-      · rw [mul_assoc, ExteriorAlgebra.ι_sq_zero, mul_zero]
-  · intro hab x
-    rcases a with e | c <;> rcases b with e' | c' <;> simp only [Compatible] at hab <;>
+    cases a with
+    | inl e => exact ⟨contractLeft_contractLeft e x, contractRight_contractRight e x⟩
+    | inr c =>
+      simp only [outgoing, incoming, ← mul_assoc (ExteriorAlgebra.ι ℤ c),
+        mul_assoc x, ExteriorAlgebra.ι_sq_zero, zero_mul, mul_zero, and_self]
+  · intro h x
+    rcases a with e | c <;> rcases b with f | d
+    · refine ⟨contractLeft_comm e f x, contractRight_comm f e x, ?_⟩
+      simp only [outgoing, incoming, contractRight_involute_left,
+        contractLeft_involute_neg, contractLeft_comm f e x, map_neg]
+    · change e d = 0 at h
       simp only [outgoing, incoming]
-    · exact ⟨contractLeft_comm (d := e) (d' := e') x, contractRight_comm (d := e') (d' := e) x,
-        OMA.S2303b.comm e e' x⟩
-    · refine ⟨?_, ?_, ?_⟩
-      · rw [contractLeft_ι_mul, hab, zero_smul, zero_sub]
-      · rw [contractRight_mul_ι, hab, zero_smul, zero_sub]
-      · exact OMA.S2303b.left e c' hab x
-    · refine ⟨?_, ?_, ?_⟩
-      · rw [contractLeft_ι_mul, hab, zero_smul, zero_sub, neg_neg]
-      · rw [contractRight_mul_ι, hab, zero_smul, zero_sub, neg_neg]
-      · exact (OMA.S2303b.right e' c hab x).symm
-    · refine ⟨?_, ?_, ?_⟩
-      · have hs : ExteriorAlgebra.ι ℤ c * ExteriorAlgebra.ι ℤ c' =
-            -(ExteriorAlgebra.ι ℤ c' * ExteriorAlgebra.ι ℤ c) :=
-          eq_neg_of_add_eq_zero_left (ExteriorAlgebra.ι_add_mul_swap c c')
-        rw [← mul_assoc, ← mul_assoc, hs, neg_mul]
-      · have hs : ExteriorAlgebra.ι ℤ c' * ExteriorAlgebra.ι ℤ c =
-            -(ExteriorAlgebra.ι ℤ c * ExteriorAlgebra.ι ℤ c') :=
-          eq_neg_of_add_eq_zero_left (ExteriorAlgebra.ι_add_mul_swap c' c)
-        rw [mul_assoc, mul_assoc, hs, mul_neg]
-      · rw [mul_assoc]
+      refine ⟨?_, ?_, ?_⟩
+      · rw [contractLeft_ι_mul, h, zero_smul, zero_sub]
+      · rw [contractRight_mul_ι, h, zero_smul, zero_sub]
+      · rw [contractLeft_right_wedge, h, zero_smul, add_zero]
+    · change f c = 0 at h
+      simp only [outgoing, incoming]
+      refine ⟨?_, ?_, (contractRight_left_wedge f c h x).symm⟩
+      · rw [contractLeft_ι_mul, h, zero_smul, zero_sub, neg_neg]
+      · rw [contractRight_mul_ι, h, zero_smul, zero_sub, neg_neg]
+    · have hcd : ExteriorAlgebra.ι ℤ c * ExteriorAlgebra.ι ℤ d =
+          -(ExteriorAlgebra.ι ℤ d * ExteriorAlgebra.ι ℤ c) :=
+        eq_neg_of_add_eq_zero_left (ExteriorAlgebra.ι_add_mul_swap c d)
+      simp only [outgoing, incoming]
+      refine ⟨?_, ?_, (mul_assoc _ _ _).symm⟩
+      · rw [← mul_assoc, hcd, neg_mul, mul_assoc]
+      · rw [mul_assoc, mul_assoc, hcd, mul_neg, neg_neg]

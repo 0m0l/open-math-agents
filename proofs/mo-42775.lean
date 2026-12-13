@@ -49,19 +49,13 @@ lemma toPowerSeries_injective : Function.Injective (S_mo_42775.toPowerSeries k) 
 
 instance : Module.IsTorsionFree (A k) (PowerSeries k) :=
   Module.IsTorsionFree.comap (S_mo_42775.toPowerSeries k)
-    (fun r hr => by
-      have : r ≠ 0 := hr.ne_zero
-      rw [isRegular_iff_ne_zero]
-      exact (map_ne_zero_iff _ (toPowerSeries_injective k)).mpr this)
+    (fun r hr => isRegular_iff_ne_zero.mpr ((map_ne_zero_iff _ (toPowerSeries_injective k)).mpr hr.ne_zero))
     (fun r m => by rw [Algebra.smul_def]; rfl)
 
 instance : IsDiscreteValuationRing (A k) :=
   IsLocalization.AtPrime.isDiscreteValuationRing_of_dedekind_domain k[X]
     (by rw [Ne, Ideal.span_singleton_eq_bot]; exact X_ne_zero) (A k)
 
-
-
-/-- The ring `Â ⊗_A Â`. -/
 abbrev B : Type v := TensorProduct (A k) (PowerSeries k) (PowerSeries k)
 
 lemma mul_eq_rTensor (b : B k) :
@@ -73,66 +67,41 @@ lemma mul_eq_rTensor (b : B k) :
   | tmul x y => simp [Algebra.TensorProduct.tmul_mul_tmul]
   | add x y hx hy => rw [mul_add, map_add, hx, hy]
 
-lemma X_mul_cancel (b : B k) (hb : algebraMap (PowerSeries k) (B k) PowerSeries.X * b = 0) :
-    b = 0 := by
-  have hinj : Function.Injective (LinearMap.rTensor (PowerSeries k)
-      (LinearMap.mulLeft (A k) (PowerSeries.X : PowerSeries k))) :=
-    Module.Flat.rTensor_preserves_injective_linearMap _ (by
-      intro a c h
-      exact mul_left_cancel₀ PowerSeries.X_ne_zero h)
-  apply hinj
-  rw [← mul_eq_rTensor, hb, map_zero]
-
 lemma X_pow_mul_cancel (n : ℕ) (b : B k)
     (hb : algebraMap (PowerSeries k) (B k) PowerSeries.X ^ n * b = 0) : b = 0 := by
   induction n generalizing b with
   | zero => simpa using hb
   | succ n ih =>
-    apply ih
-    apply X_mul_cancel
-    rw [← mul_assoc, ← pow_succ']
-    exact hb
+    exact ih _ (Module.Flat.rTensor_preserves_injective_linearMap _
+      (fun _ _ => mul_left_cancel₀ PowerSeries.X_ne_zero)
+      (by rw [← mul_eq_rTensor, map_zero, ← mul_assoc, ← pow_succ', hb]))
 
 lemma prime_cases (p : PrimeSpectrum (PowerSeries k)) :
     p.asIdeal = ⊥ ∨ p.asIdeal = IsLocalRing.maximalIdeal (PowerSeries k) := by
-  by_cases h : p.asIdeal = ⊥
-  · exact Or.inl h
-  · right
-    have := p.isPrime
-    exact IsLocalRing.eq_maximalIdeal (IsPrime.to_maximal_ideal h)
+  have := p.isPrime
+  exact (em _).imp_right fun h => IsLocalRing.eq_maximalIdeal (IsPrime.to_maximal_ideal h)
 
-lemma X_mem_maximalIdeal : (PowerSeries.X : PowerSeries k) ∈ IsLocalRing.maximalIdeal _ := by
-  rw [PowerSeries.maximalIdeal_eq_span_X]
-  exact Ideal.subset_span rfl
+lemma same (x y : PrimeSpectrum (PowerSeries k))
+    (h : PowerSeries.X ∈ x.asIdeal ↔ PowerSeries.X ∈ y.asIdeal) : x = y := by
+  have : (PowerSeries.X : PowerSeries k) ∈ IsLocalRing.maximalIdeal _ :=
+    by rw [PowerSeries.maximalIdeal_eq_span_X]; exact Ideal.subset_span rfl
+  have : (PowerSeries.X : PowerSeries k) ≠ 0 := PowerSeries.X_ne_zero
+  ext1
+  rcases prime_cases k x with hx | hx <;> rcases prime_cases k y with hy | hy <;> simp_all
 
-lemma isOpen_of_bot_mem (S : Set (PrimeSpectrum (PowerSeries k)))
-    (hS : ∃ q ∈ S, q.asIdeal = ⊥) : IsOpen S := by
+lemma isOpen_of_mem (S : Set (PrimeSpectrum (PowerSeries k)))
+    (hS : ∃ q ∈ S, PowerSeries.X ∉ q.asIdeal) : IsOpen S := by
   obtain ⟨q, hqS, hq⟩ := hS
-  by_cases hm : ∃ m ∈ S, m.asIdeal ≠ ⊥
+  by_cases hm : ∃ m ∈ S, PowerSeries.X ∈ m.asIdeal
   · obtain ⟨m, hmS, hm⟩ := hm
-    have hm' : m.asIdeal = IsLocalRing.maximalIdeal _ := (prime_cases k m).resolve_left hm
-    have : S = Set.univ := by
-      refine Set.eq_univ_of_forall fun x => ?_
-      rcases prime_cases k x with hx | hx
-      · have : x = q := PrimeSpectrum.ext (hx.trans hq.symm)
-        rw [this]; exact hqS
-      · have : x = m := PrimeSpectrum.ext (hx.trans hm'.symm)
-        rw [this]; exact hmS
-    rw [this]; exact isOpen_univ
-  · push Not at hm
-    have : S = (PrimeSpectrum.basicOpen (PowerSeries.X : PowerSeries k) : Set _) := by
-      ext x
-      simp only [SetLike.mem_coe, PrimeSpectrum.mem_basicOpen]
-      constructor
-      · intro hx hX
-        rw [hm x hx] at hX
-        exact PowerSeries.X_ne_zero ((Submodule.mem_bot _).mp hX)
-      · intro hX
-        rcases prime_cases k x with hx | hx
-        · have : x = q := PrimeSpectrum.ext (hx.trans hq.symm)
-          rw [this]; exact hqS
-        · exact absurd (hx ▸ X_mem_maximalIdeal k) hX
-    rw [this]; exact (PrimeSpectrum.basicOpen _).isOpen
+    convert isOpen_univ
+    refine Set.eq_univ_of_forall fun x => ?_
+    by_cases hx : PowerSeries.X ∈ x.asIdeal
+    · rwa [same k x m (by simp [hx, hm])]
+    · rwa [same k x q (by simp [hx, hq])]
+  · convert (PrimeSpectrum.basicOpen (PowerSeries.X : PowerSeries k)).isOpen
+    ext x
+    exact ⟨fun hx hX => hm ⟨x, hx, hX⟩, fun hX => same k x q (by simp_all) ▸ hqS⟩
 
 theorem isOpenMap_comap :
     IsOpenMap (PrimeSpectrum.comap (algebraMap (PowerSeries k) (B k))) := by
@@ -145,23 +114,12 @@ theorem isOpenMap_comap :
   have hnil : ¬ IsNilpotent (g * t) := by
     rintro ⟨n, hn⟩
     rw [mul_pow, mul_comm] at hn
-    have h0 : g ^ n = 0 := X_pow_mul_cancel k n _ hn
-    have : g ∈ q.asIdeal := q.isPrime.mem_of_pow_mem n (h0 ▸ q.asIdeal.zero_mem)
-    exact hqg this
-  have hne : PrimeSpectrum.basicOpen (g * t) ≠ ⊥ := by
-    rwa [Ne, PrimeSpectrum.basicOpen_eq_bot_iff]
-  obtain ⟨p, hp⟩ := (TopologicalSpace.Opens.ne_bot_iff_nonempty _).mp hne
+    exact hqg (q.isPrime.mem_of_pow_mem n (X_pow_mul_cancel k n _ hn ▸ q.asIdeal.zero_mem))
+  obtain ⟨p, hp⟩ := (TopologicalSpace.Opens.ne_bot_iff_nonempty _).mp
+    (mt (PrimeSpectrum.basicOpen_eq_bot_iff _).mp hnil)
   have hp' : g * t ∉ p.asIdeal := hp
-  have hgp : g ∉ p.asIdeal := fun h => hp' (p.asIdeal.mul_mem_right t h)
-  have htp : t ∉ p.asIdeal := fun h => hp' (p.asIdeal.mul_mem_left g h)
-  apply isOpen_of_bot_mem
-  refine ⟨PrimeSpectrum.comap (algebraMap (PowerSeries k) (B k)) p, ⟨p, hgU hgp, rfl⟩, ?_⟩
-  rcases prime_cases k (PrimeSpectrum.comap (algebraMap (PowerSeries k) (B k)) p) with h | h
-  · exact h
-  · exfalso
-    have hX := X_mem_maximalIdeal k
-    rw [← h] at hX
-    exact htp hX
+  exact isOpen_of_mem k _ ⟨_, ⟨p, hgU fun h => hp' (p.asIdeal.mul_mem_right t h), rfl⟩,
+    fun h => hp' (p.asIdeal.mul_mem_left g h)⟩
 
 end OMA.P42775
 

@@ -5,10 +5,10 @@ private def take {X : Type} (s : ℕ → X) (n : ℕ) : Word X n := fun i => s i
 private def extend {X : Type} {n : ℕ} (w : Word X n) (i : Fin n) : ℕ → X :=
   fun k => if h : k < n then w ⟨k,h⟩ else w i
 private def forward {X Y : Type} (f : Natural X Y) : Causal X Y :=
-  ⟨fun s k => f.val (k+1) (take s (k+1)) ⟨k, Nat.lt_succ_self k⟩, by
+  ⟨fun s k => f.val (k+1) (take s (k+1)) ⟨k, by omega⟩, by
     intro n s t h i hi
-    change f.val (i+1) (take s (i+1)) ⟨i, Nat.lt_succ_self i⟩ =
-      f.val (i+1) (take t (i+1)) ⟨i, Nat.lt_succ_self i⟩
+    change f.val (i+1) (take s (i+1)) ⟨i, by omega⟩ =
+      f.val (i+1) (take t (i+1)) ⟨i, by omega⟩
     have eq : take s (i+1) = take t (i+1) := by
       funext j
       exact h j.val (by omega)
@@ -19,22 +19,22 @@ private def backward {X Y : Type} (g : Causal X Y) : Natural X Y :=
     funext i
     apply g.property m
     · intro k hk
-      simp [extend, restrict, hk, lt_of_lt_of_le hk h]
-    · exact i.isLt⟩
+      simp [extend, restrict, hk, hk.trans_le h]
+    · exact i.2⟩
 private theorem back_forward {X Y : Type} (f : Natural X Y) : backward (forward f) = f := by
   apply Subtype.ext
   funext n w i
-  change f.val (i.val+1) (take (extend w i) (i.val+1)) ⟨i.val, Nat.lt_succ_self _⟩ = f.val n w i
-  have h : i.val+1 ≤ n := i.isLt
+  change f.val (i.val+1) (take (extend w i) (i.val+1)) ⟨i.val, by omega⟩ = f.val n w i
+  have h : i.val+1 ≤ n := i.2
   have e : take (extend w i) (i.val+1) = restrict h w := by
     funext j
-    simp [take, extend, restrict, lt_of_lt_of_le j.isLt h]
+    simp [take, extend, restrict, j.2.trans_le h]
   rw [e, f.property (i.val+1) n h w]
   rfl
 private theorem forward_back {X Y : Type} (g : Causal X Y) : forward (backward g) = g := by
   apply Subtype.ext
   funext s k
-  change g.val (extend (take s (k+1)) ⟨k, Nat.lt_succ_self k⟩) k = g.val s k
+  change g.val (extend (take s (k+1)) ⟨k, by omega⟩) k = g.val s k
   apply g.property (k+1)
   · intro i hi
     simp [extend, take, hi]

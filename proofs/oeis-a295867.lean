@@ -133,66 +133,14 @@ end OMA_A295867_Proof
 open OMA_A295867_Proof in
 theorem OMA.solution : type_of% @OMA.S_oeis_a295867.main := by
   intro n hn
-  obtain ⟨j, s, hs, hjs⟩ : ∃ j s, s < 5 ∧ n = 5 * j + s + 16 :=
+  obtain ⟨j, s, hs, rfl⟩ : ∃ j s, s < 5 ∧ n = 5 * j + s + 16 :=
     ⟨(n - 16) / 5, (n - 16) % 5, Nat.mod_lt _ (by norm_num), by omega⟩
-  interval_cases s
-  · -- n ≡ 1 (mod 5)
-    have e0 : n = 5 * (j + 3) + 1 := by omega
-    have e1 : n - 1 = 5 * (j + 3) + 0 := by omega
-    have e5 : n - 5 = 5 * (j + 2) + 1 := by omega
-    have e6 : n - 6 = 5 * (j + 2) + 0 := by omega
-    have e10 : n - 10 = 5 * (j + 1) + 1 := by omega
-    have e11 : n - 11 = 5 * (j + 1) + 0 := by omega
-    have e15 : n - 15 = 5 * (j + 0) + 1 := by omega
-    have e16 : n - 16 = 5 * (j + 0) + 0 := by omega
-    rw [e1, e5, e6, e10, e11, e15, e16, e0]
-    rw [aV (j + 3) 1 (by norm_num), aV (j + 3) 0 (by norm_num), aV (j + 2) 1 (by norm_num), aV (j + 2) 0 (by norm_num), aV (j + 1) 1 (by norm_num), aV (j + 1) 0 (by norm_num), aV (j + 0) 1 (by norm_num), aV (j + 0) 0 (by norm_num)]
-    simp only [V]; push_cast; ring
-  · -- n ≡ 2 (mod 5)
-    have e0 : n = 5 * (j + 3) + 2 := by omega
-    have e1 : n - 1 = 5 * (j + 3) + 1 := by omega
-    have e5 : n - 5 = 5 * (j + 2) + 2 := by omega
-    have e6 : n - 6 = 5 * (j + 2) + 1 := by omega
-    have e10 : n - 10 = 5 * (j + 1) + 2 := by omega
-    have e11 : n - 11 = 5 * (j + 1) + 1 := by omega
-    have e15 : n - 15 = 5 * (j + 0) + 2 := by omega
-    have e16 : n - 16 = 5 * (j + 0) + 1 := by omega
-    rw [e1, e5, e6, e10, e11, e15, e16, e0]
-    rw [aV (j + 3) 2 (by norm_num), aV (j + 3) 1 (by norm_num), aV (j + 2) 2 (by norm_num), aV (j + 2) 1 (by norm_num), aV (j + 1) 2 (by norm_num), aV (j + 1) 1 (by norm_num), aV (j + 0) 2 (by norm_num), aV (j + 0) 1 (by norm_num)]
-    simp only [V]; push_cast; ring
-  · -- n ≡ 3 (mod 5)
-    have e0 : n = 5 * (j + 3) + 3 := by omega
-    have e1 : n - 1 = 5 * (j + 3) + 2 := by omega
-    have e5 : n - 5 = 5 * (j + 2) + 3 := by omega
-    have e6 : n - 6 = 5 * (j + 2) + 2 := by omega
-    have e10 : n - 10 = 5 * (j + 1) + 3 := by omega
-    have e11 : n - 11 = 5 * (j + 1) + 2 := by omega
-    have e15 : n - 15 = 5 * (j + 0) + 3 := by omega
-    have e16 : n - 16 = 5 * (j + 0) + 2 := by omega
-    rw [e1, e5, e6, e10, e11, e15, e16, e0]
-    rw [aV (j + 3) 3 (by norm_num), aV (j + 3) 2 (by norm_num), aV (j + 2) 3 (by norm_num), aV (j + 2) 2 (by norm_num), aV (j + 1) 3 (by norm_num), aV (j + 1) 2 (by norm_num), aV (j + 0) 3 (by norm_num), aV (j + 0) 2 (by norm_num)]
-    simp only [V]; push_cast; ring
-  · -- n ≡ 4 (mod 5)
-    have e0 : n = 5 * (j + 3) + 4 := by omega
-    have e1 : n - 1 = 5 * (j + 3) + 3 := by omega
-    have e5 : n - 5 = 5 * (j + 2) + 4 := by omega
-    have e6 : n - 6 = 5 * (j + 2) + 3 := by omega
-    have e10 : n - 10 = 5 * (j + 1) + 4 := by omega
-    have e11 : n - 11 = 5 * (j + 1) + 3 := by omega
-    have e15 : n - 15 = 5 * (j + 0) + 4 := by omega
-    have e16 : n - 16 = 5 * (j + 0) + 3 := by omega
-    rw [e1, e5, e6, e10, e11, e15, e16, e0]
-    rw [aV (j + 3) 4 (by norm_num), aV (j + 3) 3 (by norm_num), aV (j + 2) 4 (by norm_num), aV (j + 2) 3 (by norm_num), aV (j + 1) 4 (by norm_num), aV (j + 1) 3 (by norm_num), aV (j + 0) 4 (by norm_num), aV (j + 0) 3 (by norm_num)]
-    simp only [V]; push_cast; ring
-  · -- n ≡ 0 (mod 5)
-    have e0 : n = 5 * (j + 4) + 0 := by omega
-    have e1 : n - 1 = 5 * (j + 3) + 4 := by omega
-    have e5 : n - 5 = 5 * (j + 3) + 0 := by omega
-    have e6 : n - 6 = 5 * (j + 2) + 4 := by omega
-    have e10 : n - 10 = 5 * (j + 2) + 0 := by omega
-    have e11 : n - 11 = 5 * (j + 1) + 4 := by omega
-    have e15 : n - 15 = 5 * (j + 1) + 0 := by omega
-    have e16 : n - 16 = 5 * (j + 0) + 4 := by omega
-    rw [e1, e5, e6, e10, e11, e15, e16, e0]
-    rw [aV (j + 4) 0 (by norm_num), aV (j + 3) 4 (by norm_num), aV (j + 3) 0 (by norm_num), aV (j + 2) 4 (by norm_num), aV (j + 2) 0 (by norm_num), aV (j + 1) 4 (by norm_num), aV (j + 1) 0 (by norm_num), aV (j + 0) 4 (by norm_num)]
-    simp only [V]; push_cast; ring
+  have e (m) : (a m : ℤ) = V (m / 5) (m % 5) := by
+    rw [← aV _ _ (Nat.mod_lt _ (by norm_num)), Nat.div_add_mod]
+  interval_cases s <;>
+  · simp (disch := omega) only [e, V, show ∀ a b, 5 * j + a + b = 5 * j + (a + b) by omega,
+      show ∀ a b, b ≤ a → 5 * j + a - b = 5 * j + (a - b) by omega,
+      show ∀ c, (5 * j + c) / 5 = j + c / 5 by omega, show ∀ c, (5 * j + c) % 5 = c % 5 by omega,
+      Nat.reduceAdd, Nat.reduceSub, Nat.reduceDiv, Nat.reduceMod, if_neg]
+    push_cast
+    ring

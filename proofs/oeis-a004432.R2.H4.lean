@@ -9,6 +9,7 @@ that its final theorem is dropped. Its tree certificates `complete_tree_checks` 
 families (`f = false`: `1, 5 mod 8`; `f = true`: `1, 3 mod 8`), and `coverage_of_trees` with
 `f = true` is this step. -/
 
+
 namespace A004432FactorSieve
 
 def cap (N d e : Nat) : Nat := min 4096 (2^((N/d).log2/e+1))
@@ -5392,6 +5393,8 @@ private def turn {R} [CommRing R] (r s t u : R) (v : Vec R) : Vec R :=
 @[simp] private theorem turn_zero {R} [CommRing R] (r s t u : R) :
     turn r s t u 0 = 0 := by apply Vec.extensional <;> simp [turn]
 
+/-- The map has integral coefficients, multiplies inner products by p², is
+invertible modulo each other prime, and has kernel l-perp modulo p. -/
 private structure Rotation (p : ℕ) (l : Vec (ZMod p)) where
   act : Vec ℤ → Vec ℤ
   inner_eq : ∀ v w, dot (act v) (act w) = (p:ℤ)^2 * dot v w
@@ -5506,6 +5509,8 @@ namespace A004432RationalDescent
 open OMA.S_oeis_a004432
 
 end A004432RationalDescent
+
+
 
 namespace A004432Neighbors
 

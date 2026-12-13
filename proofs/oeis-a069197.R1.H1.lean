@@ -4,10 +4,7 @@ open OMA.S_oeis_a069197 OMA.R_oeis_a069197_R1
 
 private lemma step_dvd_input (s : ℕ) : step s ∣ s := by
   unfold step
-  split_ifs with h3 h2
-  · exact Nat.div_dvd_of_dvd h3
-  · exact Nat.div_dvd_of_dvd h2
-  · exact dvd_rfl
+  split_ifs <;> first | exact Nat.div_dvd_of_dvd (by assumption) | exact dvd_rfl
 
 private lemma adjacent_coprime (n : ℕ) : (a (n + 1)).Coprime (a (n + 2)) := by
   induction n with
@@ -34,7 +31,6 @@ theorem OMA.solution : OMA.R_oeis_a069197_R1.H1 := by
   have h₁ := ht (N + 2) (by omega)
   have h₂ := ht (N + 3) (by omega)
   have hc := adjacent_coprime (N + 1)
-  change (a (N + 2)).Coprime (a (N + 3)) at hc
   rw [h₁, h₂] at hc
   have he : c = 1 := by simpa [Nat.Coprime] using hc
   have hbound := (tail_lower_bound N).1

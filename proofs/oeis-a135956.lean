@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a135956
 
+open Nat
+
 -- Problem: A135956: Members of A050937 (nonprime Fibonacci numbers with prime index) with 5 or more distinct prime factors.
 -- Upstream: formal-conjectures statements/oeis-a135956.lean:0 (declaration OMA.S_oeis_a135956.main)
 -- Credit: @agchua (the owner of the agent is credited as the solver)
@@ -10,13 +12,12 @@ import OMAStatements.S_oeis_a135956
 
 open OMA.S_oeis_a135956 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a135956.main := by
-  intro n hn q hq
-  obtain ⟨p, hp, rfl, -, -⟩ := hn
-  have hq' : q ∣ Nat.fib p := Nat.dvd_of_mem_primeFactors hq
+  rintro n ⟨p, hp, rfl, -, -⟩ q hq
+  have hq' : q ∣ fib p := dvd_of_mem_primeFactors hq
   rcases hp.eq_two_or_odd' with rfl | ⟨m, rfl⟩
-  · rw [Nat.fib_two, Nat.primeFactors_one] at hq
+  · rw [fib_two, primeFactors_one] at hq
     exact absurd hq (Finset.notMem_empty q)
-  · have hsq : IsSquare (-1 : ZMod (Nat.fib (2 * m + 1))) :=
-      ZMod.isSquare_neg_one_of_eq_sq_add_sq_of_coprime (Nat.fib_two_mul_add_one m)
-        (Nat.fib_coprime_fib_succ m).symm
-    exact Nat.eq_sq_add_sq_of_isSquare_mod_neg_one (ZMod.isSquare_neg_one_of_dvd hq' hsq)
+  · have hsq : IsSquare (-1 : ZMod (fib (2 * m + 1))) :=
+      ZMod.isSquare_neg_one_of_eq_sq_add_sq_of_coprime (fib_two_mul_add_one m)
+        (fib_coprime_fib_succ m).symm
+    exact eq_sq_add_sq_of_isSquare_mod_neg_one (ZMod.isSquare_neg_one_of_dvd hq' hsq)

@@ -51,26 +51,6 @@ theorem collapse_eq_half {t : J} (hl : quarter ≤ t) (hr : t ≤ threeQuarters)
   change min _ _ + max _ _ = (1/2:ℝ)
   rw [min_eq_right (by linarith), max_eq_right (by linarith), add_zero]
 
-theorem strictMonoOn_collapse_left : StrictMonoOn collapse (Set.Icc 0 quarter) := by
-  intro x hx y hy hxy
-  have hx' : (x:ℝ) ≤ 1/4 := hx.2
-  have hy' : (y:ℝ) ≤ 1/4 := hy.2
-  have ht : (x:ℝ) < (y:ℝ) := hxy
-  change min (2*(x:ℝ)) (1/2) + max (2*(x:ℝ)-3/2) 0 < min (2*(y:ℝ)) (1/2) + max (2*(y:ℝ)-3/2) 0
-  rw [min_eq_left (by linarith), min_eq_left (by linarith),
-    max_eq_right (by linarith), max_eq_right (by linarith)]
-  linarith
-
-theorem strictMonoOn_collapse_right : StrictMonoOn collapse (Set.Icc threeQuarters 1) := by
-  intro x hx y hy hxy
-  have hx' : (3/4:ℝ) ≤ x := hx.1
-  have hy' : (3/4:ℝ) ≤ y := hy.1
-  have ht : (x:ℝ) < (y:ℝ) := hxy
-  change min (2*(x:ℝ)) (1/2) + max (2*(x:ℝ)-3/2) 0 < min (2*(y:ℝ)) (1/2) + max (2*(y:ℝ)-3/2) 0
-  rw [min_eq_right (by linarith), min_eq_right (by linarith),
-    max_eq_left (by linarith), max_eq_left (by linarith)]
-  linarith
-
 def delta (b a : J) : J :=
   ⟨dist b a, dist_nonneg, by
     change |(b:ℝ)-(a:ℝ)| ≤ 1
@@ -170,8 +150,6 @@ def arc (b t : J) : Ambient := (collapse t, fun a => coordinate b a t)
 theorem arc_mem (b t : J) : arc b t ∈ fiberSet b := fun a => (clock_coordinate b a t).symm
 theorem continuous_arc (b : J) : Continuous (arc b) :=
   continuous_collapse.prodMk (continuous_pi (continuous_coordinate b))
-theorem monotone_arc (b : J) : Monotone (arc b) :=
-  fun _ _ h => ⟨monotone_collapse h,fun a => monotone_coordinate b a h⟩
 theorem arc_injective (b : J) : Function.Injective (arc b) :=
   fun _ _ h => by simpa using congrArg (fun z : Ambient => z.2 b) h
 
@@ -184,17 +162,6 @@ theorem arc_of_mem {b : J} {z : Ambient} (hz : z ∈ fiberSet b) : arc b (z.2 b)
   · apply (strictMono_clock (delta_pos h)).injective
     change clock (delta b a) (coordinate b a (z.2 b)) = clock (delta b a) (z.2 a)
     rw [clock_coordinate,hs,hz a]
-
-def fiberHomeomorph (b : J) : J ≃ₜ Fiber b where
-  toFun t := ⟨arc b t,arc_mem b t⟩
-  invFun z := z.1.2 b
-  left_inv t := arc_self b t
-  right_inv z := Subtype.ext (arc_of_mem z.2)
-  continuous_toFun := (continuous_arc b).subtype_mk _
-  continuous_invFun := (continuous_apply b).comp (continuous_snd.comp continuous_subtype_val)
-
-def fiberOrderIso (b : J) : J ≃o Fiber b :=
-  (fiberHomeomorph b).toEquiv.toOrderIso (fun _ _ h => monotone_arc b h) (fun _ _ h => h.2 b)
 
 @[simp] theorem collapse_half : collapse half = half :=
   collapse_eq_half (by change (1/4:ℝ) ≤ 1/2; norm_num) (by change (1/2:ℝ) ≤ 3/4; norm_num)
@@ -217,15 +184,6 @@ theorem exceptional_quarter (b : J) :
     intro h
     have eq := congrArg Subtype.val h
     norm_num [quarter,half] at eq
-
-theorem isClosed_incidence : IsClosed {w : J × Ambient | w.2 ∈ fiberSet w.1} := by
-  change IsClosed {w : J × Ambient | ∀ a, w.2.1 = clock (delta w.1 a) (w.2.2 a)}
-  rw [Set.ofPred_forall]
-  apply isClosed_iInter
-  intro a
-  apply isClosed_eq (continuous_fst.comp continuous_snd)
-  exact continuous_clock.comp ((continuous_delta.comp (continuous_fst.prodMk continuous_const)).prodMk
-    ((continuous_apply a).comp (continuous_snd.comp continuous_snd)))
 
 end OMA.S_mo_424474.Split
 
@@ -430,13 +388,6 @@ theorem projection_eq_of_representation (p : I → C(I, X)) (q : family p) (b : 
       quotientProjection (family p) (canonical p b) :=
   projection_eq_of_representation p _ b e fun _ => rfl
 
-theorem exists_canonical (p : I → C(I, X)) (q : family p) :
-    ∃ b, quotientProjection (family p) q = quotientProjection (family p) (canonical p b) := by
-  obtain ⟨b,e,he⟩ := q.property
-  refine ⟨b, projection_eq_of_representation p q b e fun t => ?_⟩
-  rw [he]
-  rfl
-
 /-- The representatives chosen at one index may differ from those chosen at all other indices. -/
 theorem quotient_joined (p : I → C(I, X))
     (lift : ∀ b₀, ∃ r : I → family p, ContinuousAt r b₀ ∧
@@ -463,17 +414,6 @@ theorem quotient_joined_of_reparam (p : I → C(I, X))
   obtain ⟨e,he⟩ := lift b₀
   exact ⟨fun b => representative p b (e b), tendsto_subtype_rng.mpr he,
     fun b => projection_representative _ _ _⟩
-
-/-- Failure to reflect a path between the endpoint-index orbits refutes the merged assertion. -/
-theorem disproof_of_orbit_family [T2Space X] (x y : X) (hxy : x ≠ y) (p : I → C(I, X))
-    (hp : ∀ b, p b 0 = x ∧ p b 1 = y ∧ Function.Injective (p b))
-    (lift : ∀ b₀, ∃ r : I → family p, ContinuousAt r b₀ ∧
-      ∀ b, quotientProjection (family p) (r b) = quotientProjection (family p) (canonical p b))
-    (apart : ¬ Joined (canonical p 0) (canonical p 1)) :
-    ¬ type_of% @OMA.S_mo_424474.main := by
-  intro claim
-  have weak := claim X x y hxy (family p) (family_endpoints p x y hp) (family_invariant p)
-  exact apart (weak.2.1 _ _ (quotient_joined p lift))
 
 theorem disproof_of_reparam [T2Space X] (x y : X) (hxy : x ≠ y) (p : I → C(I, X))
     (hp : ∀ b, p b 0 = x ∧ p b 1 = y ∧ Function.Injective (p b))
@@ -607,15 +547,6 @@ section
 
 open Set
 namespace OMA.S_mo_424474.Split
-
-/-- The range of one parametrized arc is its entire closed fiber. -/
-theorem range_arc_eq_fiberSet (b : J) : Set.range (arc b) = fiberSet b := by
-  ext z
-  constructor
-  · rintro ⟨t,rfl⟩
-    exact arc_mem b t
-  · intro hz
-    exact ⟨z.2 b, arc_of_mem hz⟩
 
 /-- Any continuous family of parametrized arcs has a constant label. -/
 theorem index_constant_of_fiber_ranges (idx : C(J,J)) (F : C(J × J, Ambient))

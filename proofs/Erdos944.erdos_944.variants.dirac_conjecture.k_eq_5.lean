@@ -6,7 +6,7 @@ import Mathlib
 
 We specialize the circulant grid construction and the color-class counting argument
 from @desenyon's composite-case proof in open-math-agents PR #53. On 17 vertices,
-the local colorings can be certified by finite enumeration in the kernel.
+the local colorings can be certified by finite enumeration in the kernel. Original formalization: @Halldon. This shortening combines the exceptional-edge cases and uses the finite-set witness API.
 -/
 
 namespace DiracFive
@@ -49,13 +49,8 @@ lemma independent_bound (e : Sym2 (Fin 17)) (S : Finset (Fin 17))
       by_contra hn
       exact ind hx hy h.ne (deleteEdges_adj.mpr ⟨h, hn⟩)
     by_cases small : S ⊆ {l, r}
-    · have h := Finset.card_le_card small
-      have hr := Finset.card_insert_le l ({r} : Finset _)
-      simp only [Finset.card_singleton] at hr
-      omega
-    obtain ⟨v, hv, hnot⟩ : ∃ x ∈ S, x ∉ ({l, r} : Finset _) := by
-      by_contra! h
-      exact small h
+    · exact (Finset.card_le_card small).trans (Finset.card_le_two.trans (by decide))
+    obtain ⟨v, hv, hnot⟩ := Finset.not_subset.mp small
     have near (x : Fin 17) (hx : x ∈ S) : ¬grid.Adj (x - v) 0 := by
       intro h
       have adj := (translate x v v).mp (by simpa using h)
@@ -64,13 +59,11 @@ lemma independent_bound (e : Sym2 (Fin 17)) (S : Finset (Fin 17))
     have inj : Function.Injective (fun x : S => paint m (x.val - v)) := by
       intro x y eq
       by_cases adj : grid.Adj x.val y.val
-      · rcases exception x.property y.property adj with ⟨hx, hy⟩ | ⟨hx, hy⟩
-        · rw [← hx, ← hy] at sep
-          exact (sep (near x x.property) (near y y.property)
-            (fun h => adj.ne (sub_left_inj.mp h)) eq).elim
-        · rw [← hy, ← hx] at sep
-          exact (sep (near y y.property) (near x x.property)
-            (fun h => adj.ne.symm (sub_left_inj.mp h)) eq.symm).elim
+      · have hxy := exception x.property y.property adj
+        have hx := near x x.property
+        have hy := near y y.property
+        have hne := adj.ne
+        grind [sub_left_inj]
       · apply Subtype.ext
         exact sub_left_inj.mp (paint_proper m _ _ (near x x.property) (near y y.property)
           (fun h => adj ((translate _ _ v).mp h)) eq)

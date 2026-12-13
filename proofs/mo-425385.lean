@@ -1,8 +1,6 @@
 import OMAStatements.S_mo_425385
-import Mathlib
 open OMA.S_mo_425385
 set_option maxHeartbeats 16000000 in
-set_option maxRecDepth 16000 in
 theorem OMA.solution : type_of% @OMA.S_mo_425385.main := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · unfold Metric

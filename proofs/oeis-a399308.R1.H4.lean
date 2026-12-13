@@ -229,141 +229,14 @@ private theorem descent {k f x : ℕ} (data : drops k f x=true) :
     obtain ⟨i,h⟩ := ih sub
     exact ⟨i+1,by rwa [Function.iterate_succ_apply]⟩
 
-private theorem part0 : block 0=true := by decide +kernel
-private theorem part1 : block 1=true := by decide +kernel
-private theorem part2 : block 2=true := by decide +kernel
-private theorem part3 : block 3=true := by decide +kernel
-private theorem part4 : block 4=true := by decide +kernel
-private theorem part5 : block 5=true := by decide +kernel
-private theorem part6 : block 6=true := by decide +kernel
-private theorem part7 : block 7=true := by decide +kernel
-private theorem part8 : block 8=true := by decide +kernel
-private theorem part9 : block 9=true := by decide +kernel
-private theorem part10 : block 10=true := by decide +kernel
-private theorem part11 : block 11=true := by decide +kernel
-private theorem part12 : block 12=true := by decide +kernel
-private theorem part13 : block 13=true := by decide +kernel
-private theorem part14 : block 14=true := by decide +kernel
-private theorem part15 : block 15=true := by decide +kernel
-private theorem part16 : block 16=true := by decide +kernel
-private theorem part17 : block 17=true := by decide +kernel
-private theorem part18 : block 18=true := by decide +kernel
-private theorem part19 : block 19=true := by decide +kernel
-private theorem part20 : block 20=true := by decide +kernel
-private theorem part21 : block 21=true := by decide +kernel
-private theorem part22 : block 22=true := by decide +kernel
-private theorem part23 : block 23=true := by decide +kernel
-private theorem part24 : block 24=true := by decide +kernel
-private theorem part25 : block 25=true := by decide +kernel
-private theorem part26 : block 26=true := by decide +kernel
-private theorem part27 : block 27=true := by decide +kernel
-private theorem part28 : block 28=true := by decide +kernel
-private theorem part29 : block 29=true := by decide +kernel
-private theorem part30 : block 30=true := by decide +kernel
-private theorem part31 : block 31=true := by decide +kernel
-private theorem part32 : block 32=true := by decide +kernel
-private theorem part33 : block 33=true := by decide +kernel
-private theorem part34 : block 34=true := by decide +kernel
-private theorem part35 : block 35=true := by decide +kernel
-private theorem part36 : block 36=true := by decide +kernel
-private theorem part37 : block 37=true := by decide +kernel
-private theorem part38 : block 38=true := by decide +kernel
-private theorem part39 : block 39=true := by decide +kernel
-private theorem part40 : block 40=true := by decide +kernel
-private theorem part41 : block 41=true := by decide +kernel
-private theorem part42 : block 42=true := by decide +kernel
-private theorem part43 : block 43=true := by decide +kernel
-private theorem part44 : block 44=true := by decide +kernel
-private theorem part45 : block 45=true := by decide +kernel
-private theorem part46 : block 46=true := by decide +kernel
-private theorem part47 : block 47=true := by decide +kernel
-private theorem part48 : block 48=true := by decide +kernel
-private theorem part49 : block 49=true := by decide +kernel
-private theorem part50 : block 50=true := by decide +kernel
-private theorem part51 : block 51=true := by decide +kernel
-private theorem part52 : block 52=true := by decide +kernel
-private theorem part53 : block 53=true := by decide +kernel
-private theorem part54 : block 54=true := by decide +kernel
-private theorem part55 : block 55=true := by decide +kernel
-private theorem part56 : block 56=true := by decide +kernel
-private theorem part57 : block 57=true := by decide +kernel
-private theorem part58 : block 58=true := by decide +kernel
-private theorem part59 : block 59=true := by decide +kernel
-private theorem part60 : block 60=true := by decide +kernel
-private theorem part61 : block 61=true := by decide +kernel
-private theorem part62 : block 62=true := by decide +kernel
-private theorem part63 : block 63=true := by decide +kernel
 
+set_option maxHeartbeats 100000000 in
 private theorem data {k : ℕ} (hk : 0<k) (cap : k≤262144) : drops k 640 k=true := by
   let j := k-1
   have eq : 4096*(j/4096)+j%4096+1=k := by dsimp [j]; omega
   have le : j/4096<64 := by dsimp [j];omega
   have good : block (j/4096)=true := by
-    interval_cases j/4096
-    · exact part0
-    · exact part1
-    · exact part2
-    · exact part3
-    · exact part4
-    · exact part5
-    · exact part6
-    · exact part7
-    · exact part8
-    · exact part9
-    · exact part10
-    · exact part11
-    · exact part12
-    · exact part13
-    · exact part14
-    · exact part15
-    · exact part16
-    · exact part17
-    · exact part18
-    · exact part19
-    · exact part20
-    · exact part21
-    · exact part22
-    · exact part23
-    · exact part24
-    · exact part25
-    · exact part26
-    · exact part27
-    · exact part28
-    · exact part29
-    · exact part30
-    · exact part31
-    · exact part32
-    · exact part33
-    · exact part34
-    · exact part35
-    · exact part36
-    · exact part37
-    · exact part38
-    · exact part39
-    · exact part40
-    · exact part41
-    · exact part42
-    · exact part43
-    · exact part44
-    · exact part45
-    · exact part46
-    · exact part47
-    · exact part48
-    · exact part49
-    · exact part50
-    · exact part51
-    · exact part52
-    · exact part53
-    · exact part54
-    · exact part55
-    · exact part56
-    · exact part57
-    · exact part58
-    · exact part59
-    · exact part60
-    · exact part61
-    · exact part62
-    · exact part63
+    interval_cases j/4096 <;> decide +kernel
 
   have entry := List.all_eq_true.mp good (j%4096)
       (List.mem_range.mpr (Nat.mod_lt _ (by decide : 0<4096)))

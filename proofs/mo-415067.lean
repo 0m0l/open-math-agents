@@ -1,22 +1,5 @@
 import OMAStatements.S_mo_415067
-import Mathlib
 
-open Polynomial
-
-theorem OMA.solution : type_of% @OMA.S_mo_415067.main := by
-  intro k _ _ L _ _ _ _ _ κ _ _ _ n h φ hinj
-  rintro ⟨a, ha⟩
-  have he : Function.Injective (fun i => φ i a) := by
-    intro i j hij
-    apply hinj
-    apply AlgHom.ext
-    intro x
-    have hx : x ∈ Algebra.adjoin k[X] {a} := by rw [ha]; trivial
-    induction hx using Algebra.adjoin_induction with
-    | mem x hx => obtain rfl : x = a := hx; exact hij
-    | algebraMap r => simp
-    | add x y _ _ hx hy => simp [hx, hy]
-    | mul x y _ _ hx hy => simp [hx, hy]
-  have hb := Fintype.card_le_of_injective _ he
-  simp only [Fintype.card_fin] at hb
-  omega
+-- A generator a would make i ↦ φ i a injective (AlgHom.ext_of_adjoin_eq_top), so n ≤ card κ < n.
+theorem OMA.solution : type_of% @OMA.S_mo_415067.main := fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ h φ hinj ⟨a, ha⟩ =>
+  ((Fintype.card_le_of_injective (φ · a) fun _ _ e => hinj (AlgHom.ext_of_adjoin_eq_top ha fun _ hx => hx ▸ e)).trans_lt h).ne (Fintype.card_fin _)

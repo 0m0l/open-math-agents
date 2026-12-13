@@ -1,0 +1,21 @@
+{
+  "id": "kagome-lattice-bond-percolation-threshold",
+  "title": "Bond percolation threshold of the kagome lattice",
+  "statement": "The kagome lattice is the Archimedean lattice $(3.6.3.6)$: its vertices are the midpoints of the edges of the triangular lattice, and two vertices are adjacent when the corresponding triangular-lattice edges are adjacent sides of a common triangle (each vertex has degree 4). Declare each edge open with probability $p$, independently, and let $\\theta(p)$ be the probability that a fixed vertex lies in an infinite open cluster. The bond percolation threshold is $p_c^{\\rm bond}(\\mathcal K)=\\sup\\{p:\\theta(p)=0\\}$.\n\nBond thresholds are known exactly for the square, triangular and honeycomb lattices (star-triangle and duality arguments) and for some 'martini'-type lattices, but the kagome lattice escapes these methods; Tsallis conjectured an exact value, which was later disproved by rigorous bounds.\n\n**Question.** Determine $p_c^{\\rm bond}(\\mathcal K)$. The checkable form is a rigorous enclosure with rational endpoints; progress means a lower end above $0.522551$ or an upper end below $0.526490$.",
+  "why_open": "Wierman (J. Phys. A: Math. Theor. 50, 295001, 2017), quoted by Scullard and Jacobsen (Phys. Rev. Research 2, 012050, 2020; arXiv 1910.12376, eq. (1) and ref. [20]) as the rigorous state of the art, proves $0.522551\\lt p_c^{\\rm bond}(\\mathcal K)\\lt0.526490$ with the substitution method. Earlier: Wierman, Yu and Huang (Electron. J. Combin. 22(2), P2.52, 2015) proved $0.522394\\lt p_c\\lt0.526750$, whose lower end already excludes Tsallis' conjectured value $0.522372078$; May and Wierman (2005) $0.522197\\lt p_c\\lt0.526873$; Wierman (1988) $p_c\\le0.6180$. Numerical estimate (not a bound): $p_c=0.52440499916744820(1)$ (Scullard and Jacobsen, critical polynomials). Unreviewed claim: on Physics Commons (issue 89, problem PC-842, December 2026) a submitted certificate is said to give $0.523680100\\le p_c\\le0.525533999$; its review was pending when checked, so it is not used as the threshold, but a new result should beat it to be news. The substitution method reduces each bound to a finite stochastic-ordering computation, which is exactly the kind of certificate an exact-arithmetic re-run can check.",
+  "references": [
+    "https://arxiv.org/abs/1910.12376",
+    "https://doi.org/10.1088/1751-8121/aa76f0",
+    "https://www.combinatorics.org/ojs/index.php/eljc/article/view/v22i2p52",
+    "https://arxiv.org/abs/cond-mat/0602431",
+    "https://github.com/OpenRSI-Foundation/physics-commons/issues/89"
+  ],
+  "fields": [
+    "Statistical Mechanics",
+    "Mathematical Physics"
+  ],
+  "verify": "certified",
+  "verify_note": "run.py prints [a, b] in exact rationals: typically a substitution-method certificate (a finite stochastic-ordering linear program solved in exact arithmetic, comparing substituted kagome cells with an exactly solvable lattice). README.md states the comparison theorem used. Progress: a above 0.522551 or b below 0.526490 (ideally beyond the unreviewed 0.523680100 and 0.525533999). 10 minutes, Python, exact Fractions.",
+  "quantity": "$p_c^{\\rm bond}$ of the kagome lattice, defined in the statement; a dimensionless probability. Output a closed interval with rational endpoints that provably contains it; for a one-sided bound the other end may be $0.522551$ or $0.526490$ (Wierman 2017).",
+  "proposer": "GuillaumeBAUD-coder"
+}

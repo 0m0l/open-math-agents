@@ -11,39 +11,6 @@ private lemma line_eq_of_four_line {S : Finset ℝ²} {L : AffineSubspace ℝ �
   obtain ⟨⟨a, _, b, _, _, rfl⟩, _⟩ := hL
   exact affineSpan_pair_eq_of_mem_of_mem_of_ne hp hq hne
 
-private lemma collinear_finset_of_subset_line {T : Finset ℝ²} {a b : ℝ²}
-    (hT : ∀ p ∈ T, p ∈ line[ℝ, a, b]) : Collinear ℝ (T : Set ℝ²) := by
-  have hgen : ∀ U : Finset ℝ², (∀ p ∈ U, p ∈ line[ℝ, a, b]) →
-      Collinear ℝ ((U : Set ℝ²) ∪ ({a, b} : Set ℝ²)) := by
-    intro U
-    induction U using Finset.induction_on with
-    | empty =>
-      intro _
-      simpa using collinear_pair ℝ a b
-    | @insert p U hp ih =>
-      intro hU
-      have hU' := ih (fun q hq => hU q (Finset.mem_insert_of_mem hq))
-      have hpL : p ∈ line[ℝ, a, b] := hU p (Finset.mem_insert_self p U)
-      have hsub : ({a, b} : Set ℝ²) ⊆ (U : Set ℝ²) ∪ ({a, b} : Set ℝ²) := Set.subset_union_right
-      have hmem : p ∈ affineSpan ℝ ((U : Set ℝ²) ∪ ({a, b} : Set ℝ²)) :=
-        affineSpan_mono ℝ hsub hpL
-      rw [Finset.coe_insert, Set.insert_union]
-      exact (collinear_insert_iff_of_mem_affineSpan hmem).mpr hU'
-  exact (hgen T hT).subset Set.subset_union_left
-
-private lemma line_card_le_four {S : Finset ℝ²} (hnc : NonCollinearFor 5 (S : Set ℝ²))
-    {L : AffineSubspace ℝ ℝ²} (hL : L ∈ linesWithPointsFor 4 (S : Set ℝ²)) :
-    (S.filter (fun p => p ∈ L)).card ≤ 4 := by
-  by_contra hgt
-  push Not at hgt
-  obtain ⟨T, hTsub, hTcard⟩ := Finset.exists_subset_card_eq (by omega : 5 ≤ (S.filter (fun p => p ∈ L)).card)
-  have hTS : (T : Set ℝ²) ⊆ (S : Set ℝ²) := fun x hx =>
-    (Finset.mem_filter.mp (hTsub hx)).1
-  obtain ⟨⟨a, _, b, _, _, rfl⟩, _⟩ := hL
-  have hTcol : Collinear ℝ (T : Set ℝ²) :=
-    collinear_finset_of_subset_line fun x hx => (Finset.mem_filter.mp (hTsub hx)).2
-  exact hnc (T : Set ℝ²) hTS T.finite_toSet (by rw [Set.ncard_coe_finset]; exact hTcard) hTcol
-
 theorem r2_h2 :
     ∀ δ : ℝ, 0 < δ →
       ∀ S : Finset ℝ², ∀ F : MvPolynomial (Fin 2) ℝ,

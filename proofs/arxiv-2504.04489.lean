@@ -1,92 +1,89 @@
 import OMAStatements.S_arxiv_2504_04489
-import Mathlib
-
-namespace OMA.P_arxiv_2504_04489
 
 open OMA.S_arxiv_2504_04489
+open scoped BigOperators
 
-lemma lin_eq (a : ℕ → ℤ) (k : ℕ) (q : ℤ) :
-    ∑ i ∈ Finset.range k, (q + a i) = (k : ℤ) * q + partialSum a k := by
-  unfold partialSum
-  rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+namespace OMA.S_arxiv_2504_04489
 
-lemma split_sum (a : ℕ → ℤ) {k m : ℕ} (h : k ≤ m) (q : ℤ) :
-    shiftedPositive a m q = ∑ i ∈ Finset.range k, max 0 (q + a i)
-      + ∑ i ∈ Finset.Ico k m, max 0 (q + a i) := by
+lemma sum_shifted (a : ℕ → ℤ) (k : ℕ) (q : ℤ) :
+    (∑ i ∈ Finset.range k, (q + a i)) = (k : ℤ) * q + partialSum a k := by
+  simp [partialSum, Finset.sum_add_distrib]
+
+lemma prefix_le_shiftedPositive (a : ℕ → ℤ) {k N : ℕ} (hk : k ≤ N) (q : ℤ) :
+    (k : ℤ) * q + partialSum a k ≤ shiftedPositive a N q := by
+  rw [← sum_shifted]
   unfold shiftedPositive
-  rw [Finset.sum_range_add_sum_Ico _ h]
+  calc
+    (∑ i ∈ Finset.range k, (q + a i)) ≤
+        ∑ i ∈ Finset.range k, max 0 (q + a i) :=
+      Finset.sum_le_sum (fun i _ => le_max_right _ _)
+    _ ≤ ∑ i ∈ Finset.range N, max 0 (q + a i) :=
+      Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono hk)
+        (fun i _ _ => le_max_left _ _)
 
-lemma lower_bound (a : ℕ → ℤ) {k m : ℕ} (h : k ≤ m) (q : ℤ) :
-    (k : ℤ) * q + partialSum a k ≤ shiftedPositive a m q := by
-  rw [← lin_eq, split_sum a h]
-  have h1 : ∑ i ∈ Finset.range k, (q + a i) ≤ ∑ i ∈ Finset.range k, max 0 (q + a i) :=
-    Finset.sum_le_sum (fun i _ => le_max_right _ _)
-  have h2 : 0 ≤ ∑ i ∈ Finset.Ico k m, max 0 (q + a i) :=
-    Finset.sum_nonneg (fun i _ => le_max_left _ _)
-  linarith
-
-lemma exact_value (a : ℕ → ℤ) {k m : ℕ} (h : k ≤ m) (q : ℤ)
-    (hlo : ∀ i, i < k → 0 ≤ q + a i) (hhi : ∀ i, k ≤ i → i < m → q + a i ≤ 0) :
-    shiftedPositive a m q = (k : ℤ) * q + partialSum a k := by
-  rw [← lin_eq, split_sum a h]
-  have h1 : ∑ i ∈ Finset.range k, max 0 (q + a i) = ∑ i ∈ Finset.range k, (q + a i) :=
-    Finset.sum_congr rfl (fun i hi => max_eq_right (hlo i (Finset.mem_range.mp hi)))
-  have h2 : ∑ i ∈ Finset.Ico k m, max 0 (q + a i) = 0 := by
-    apply Finset.sum_eq_zero
-    intro i hi
-    rw [Finset.mem_Ico] at hi
-    exact max_eq_left (hhi i hi.1 hi.2)
-  rw [h1, h2, add_zero]
-
-lemma cut_exists (a : ℕ → ℤ) (q : ℤ) : ∀ m : ℕ, decreasingOn a m →
-    ∃ k, k ≤ m ∧ (∀ i, i < k → 0 ≤ q + a i) ∧ (∀ i, k ≤ i → i < m → q + a i ≤ 0) := by
-  intro m
-  induction m with
-  | zero => intro _; exact ⟨0, le_refl _, fun i hi => absurd hi (Nat.not_lt_zero _),
-      fun i _ hi => absurd hi (Nat.not_lt_zero _)⟩
-  | succ m ih =>
-    intro hd
-    have hd' : decreasingOn a m := fun i j hij hj => hd i j hij (Nat.lt_succ_of_lt hj)
-    obtain ⟨k, hk, hlo, hhi⟩ := ih hd'
-    by_cases hm : q + a m ≤ 0
-    · refine ⟨k, Nat.le_succ_of_le hk, hlo, ?_⟩
-      intro i hki hi
-      rcases Nat.lt_succ_iff_lt_or_eq.mp hi with h | h
-      · exact hhi i hki h
-      · subst h; exact hm
-    · rw [not_le] at hm
-      refine ⟨m + 1, le_refl _, ?_, fun i h1 h2 => absurd h2 (not_lt.mpr h1)⟩
+lemma shiftedPositive_eq_prefix (a : ℕ → ℤ) {k N : ℕ} (hk : k ≤ N) (q : ℤ)
+    (hpos : ∀ i < k, 0 ≤ q + a i)
+    (hneg : ∀ i, k ≤ i → i < N → q + a i ≤ 0) :
+    shiftedPositive a N q = (k : ℤ) * q + partialSum a k := by
+  unfold shiftedPositive
+  rw [← sum_shifted]
+  calc
+    (∑ i ∈ Finset.range N, max 0 (q + a i)) =
+        ∑ i ∈ Finset.range k, max 0 (q + a i) := by
+      symm
+      apply Finset.sum_subset (Finset.range_mono hk)
+      intro i hi hnot
+      rw [Finset.mem_range] at hi hnot
+      exact max_eq_left (hneg i (Nat.le_of_not_gt hnot) hi)
+    _ = ∑ i ∈ Finset.range k, (q + a i) := by
+      apply Finset.sum_congr rfl
       intro i hi
-      have := hd i m (Nat.lt_succ_iff.mp hi) (Nat.lt_succ_self m)
-      linarith
+      exact max_eq_right (hpos i (Finset.mem_range.mp hi))
 
-theorem solution_main : type_of% @OMA.S_arxiv_2504_04489.main := by
-  intro n μ nu hμ hν htot
+lemma exists_shiftedPositive_prefix (a : ℕ → ℤ) (q : ℤ) (N : ℕ)
+    (ha : decreasingOn a N) :
+    ∃ k ≤ N, shiftedPositive a N q = (k : ℤ) * q + partialSum a k := by
+  induction N with
+  | zero =>
+      exact ⟨0, le_rfl, by simp [shiftedPositive, partialSum]⟩
+  | succ N ih =>
+      by_cases h : q + a N ≤ 0
+      · obtain ⟨k, hk, heq⟩ := ih (fun i j hij hj => ha i j hij (Nat.lt_succ_of_lt hj))
+        refine ⟨k, Nat.le_succ_of_le hk, ?_⟩
+        unfold shiftedPositive at heq ⊢
+        rw [Finset.sum_range_succ, max_eq_left h, add_zero, heq]
+      · refine ⟨N + 1, le_rfl, shiftedPositive_eq_prefix a le_rfl q ?_ ?_⟩
+        · intro i hi
+          have hai := ha i N (Nat.le_of_lt_succ hi) (Nat.lt_succ_self N)
+          omega
+        · intro i hki hi
+          exact (Nat.not_lt_of_ge hki hi).elim
+
+end OMA.S_arxiv_2504_04489
+
+theorem OMA.solution : type_of% @OMA.S_arxiv_2504_04489.main := by
+  intro n μ nu hμ hnu htotal
   constructor
-  · intro hdom q
-    obtain ⟨k, hk, hlo, hhi⟩ := cut_exists μ q (n + 1) hμ
-    rw [exact_value μ hk q hlo hhi]
-    have := lower_bound nu hk q
-    have := hdom k hk
-    linarith
-  · intro hS k hk
-    rcases Nat.lt_succ_iff_lt_or_eq.mp (Nat.lt_succ_of_le hk) with h | h
-    · have hkn : k ≤ n := Nat.lt_succ_iff.mp h
-      have hlo : ∀ i, i < k → 0 ≤ -nu k + nu i := by
-        intro i hi
-        have := hν i k hi.le (Nat.lt_succ_of_le hkn)
-        linarith
-      have hhi : ∀ i, k ≤ i → i < n + 1 → -nu k + nu i ≤ 0 := by
-        intro i h1 h2
-        have := hν k i h1 h2
-        linarith
-      have e := exact_value nu (Nat.le_succ_of_le hkn) (-nu k) hlo hhi
-      have l := lower_bound μ (Nat.le_succ_of_le hkn) (-nu k)
-      have s := hS (-nu k)
-      linarith
-    · rw [h, htot]
-
-end OMA.P_arxiv_2504_04489
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_2504_04489.main :=
-  OMA.P_arxiv_2504_04489.solution_main
+  · intro h q
+    obtain ⟨k, hk, heq⟩ := exists_shiftedPositive_prefix μ q (n + 1) hμ
+    rw [heq]
+    exact (add_le_add (le_refl _) (h k hk)).trans (prefix_le_shiftedPositive nu hk q)
+  · intro h k hk
+    rcases lt_or_eq_of_le hk with hlt | heq
+    · let q : ℤ := -nu k
+      have hprefix : shiftedPositive nu (n + 1) q = (k : ℤ) * q + partialSum nu k := by
+        apply shiftedPositive_eq_prefix nu hk q
+        · intro i hi
+          have hai := hnu i k (Nat.le_of_lt hi) hlt
+          dsimp [q]
+          omega
+        · intro i hki hi
+          have hai := hnu k i hki hi
+          dsimp [q]
+          omega
+      have hprefixMu := prefix_le_shiftedPositive μ hk q
+      have hcomp := h q
+      rw [hprefix] at hcomp
+      exact le_of_add_le_add_left (hprefixMu.trans hcomp)
+    · subst k
+      exact htotal.le

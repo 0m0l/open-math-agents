@@ -81,13 +81,6 @@ lemma term (m k : ℕ) :
   have p2 : (2 : ℚ) ^ (m + 2) = 2 ^ m * 4 := by ring
   have p3 : (2 : ℚ) ^ (m + 3) = 2 ^ m * 8 := by ring
   have p4 : (4 : ℚ) ^ (k + 1) = 4 ^ k * 4 := by ring
-  have hk1 : ((k : ℚ) + 1) ≠ 0 := by positivity
-  have hk2 : ((k : ℚ) + 1 + 1) ≠ 0 := by positivity
-  have hm1 : ((m : ℚ) + 1) ≠ 0 := by positivity
-  have hm2 : ((m : ℚ) + 2) ≠ 0 := by positivity
-  have hm3 : ((m : ℚ) + 3) ≠ 0 := by positivity
-  have h2k1 : (2 * (k : ℚ) + 1) ≠ 0 := by positivity
-  have h2k2 : (2 * (k : ℚ) + 1 + 1) ≠ 0 := by positivity
   have hv : (4 : ℚ) ^ k ≠ 0 := by positivity
   unfold GG Fq
   rw [cb, e1, n2, n1, r0, r1, r2, p1, p2, p3, p4]
@@ -163,8 +156,6 @@ lemma a_cast (n : ℕ) : (a n : ℚ) = Aq n := by
     rw [if_pos (by omega), show 2 * j / 2 = j by omega, cat_cast, hd, Nat.add_sub_cancel_left, pow_add]
     have : (4 : ℚ) ^ j = (2 : ℚ) ^ (2 * j) := by rw [pow_mul]; norm_num
     rw [this]
-    have h2k : (2 : ℚ) ^ (2 * j) ≠ 0 := by positivity
-    have hj1 : ((j : ℚ) + 1) ≠ 0 := by positivity
     field_simp
   · have hlt : n < 2 * j := by omega
     rw [hg0 (2 * j) hlt, Fq_zero n j hlt]

@@ -10,12 +10,10 @@ The coordinate regrouping `((x₁, x₂), (y₁, y₂)) ↦ ((x₁, y₁), (x₂
 Credit: @DPS0340
 -/
 
-namespace ProofR1H2R1H2R3H2R3H2
-
 open EuclideanGeometry
 open scoped Classical
 
-theorem h2 : OMA.R_Erdos101_erdos_101_R1_H2_R1_H2_R3_H2_R3.H2 := by
+theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H2_R1_H2_R3_H2_R3.H2 := by
   intro U V W z₀ _
   dsimp only
   let Q := ((U ×ˢ U) ×ˢ (V ×ˢ V)).filter (fun q =>
@@ -49,8 +47,3 @@ theorem h2 : OMA.R_Erdos101_erdos_101_R1_H2_R1_H2_R3_H2_R3.H2 := by
     _ ≤ (S0 ×ˢ S0).card := Finset.card_le_card hsub
     _ = S0.card * S0.card := Finset.card_product S0 S0
     _ = S0.card ^ 2 := (sq _).symm
-
-end ProofR1H2R1H2R3H2R3H2
-
-theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H2_R1_H2_R3_H2_R3.H2 :=
-  ProofR1H2R1H2R3H2R3H2.h2

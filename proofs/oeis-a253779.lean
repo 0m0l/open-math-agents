@@ -7,10 +7,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a253779.main := by
     unfold A001651
     omega
   refine ⟨?_, ?_, ?_⟩
-  · rintro n h ⟨r, rfl⟩
-    obtain ⟨t, rfl⟩ := Nat.exists_eq_add_of_le' (show 1 ≤ r by omega)
-    simp [a, show A001651 (t+1+(t+1)) = 3*t+2 by unfold A001651; omega]
-    ring
+  · rintro n h ⟨(_ | r), rfl⟩
+    · omega
+    · simp [a, show A001651 (r+1+(r+1)) = 3*r+2 by unfold A001651; omega]; ring
   · rintro n h ⟨r, rfl⟩
     simp [a, show A001651 (2*r+1) = 3*r+1 by unfold A001651; omega]
     ring

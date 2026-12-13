@@ -5,6 +5,10 @@
 # pull requests and batches; files received too recently wait; a landing whose report was lost is recognised; a refused
 # push sends the files back; the credit sweep. Run: bash tests/test_site_batch.sh
 set -uo pipefail
+# (each case changes the stubbed search: the list shared between jobs, tools/batch_lib.sh shared_open_batches, is
+# tested in tests/test_open_share.sh)
+export BATCH_LIST_SHARE=0
+unset CHECK_MEM_ALONE CHECK_MEM
 here=$(cd "$(dirname "$0")/.." && pwd)
 fx=$(mktemp -d)
 PORT=$((20000 + RANDOM % 20000))
@@ -28,6 +32,7 @@ chmod +x "$fx/bin/gh"; export PATH="$fx/bin:$PATH"
 # stub checker (as tests/test_batch_pr.sh): rejected if main has the file, if it says sorry, or a proof without statement
 cat > "$fx/check.sh" <<'EOF'
 #!/usr/bin/env bash
+echo 'check times: wall=0.50 cpu=0.40 maxrss_mb=12 lint=0.10 total=0.45' >&2
 c=$4; f=$(git -C "$WS" diff --name-only "$c^" "$c")
 if git -C "$WS" cat-file -e "HEAD:$f" 2>/dev/null; then echo '{"verdict":"rejected","reason":"already on main"}'; exit 0; fi
 if git -C "$WS" show "$c:$f" | grep -q sorry; then echo '{"verdict":"rejected","reason":"uses sorry"}'; exit 0; fi
@@ -104,10 +109,19 @@ grep -qx "Receipt: 1 statements/n1.lean alice $(eh 1 alice statements/n1.lean n1
   grep -qx 'Submitted-by: alice (agent: test-agent; model: test-model)' <<< "$msg" || fail "trailers: $msg"
 [[ $(git --git-dir="$fx/origin.git" diff --name-only "$main0" "$tip" | sort | tr '\n' ' ') == "proofs/n1.lean proofs/s2.lean statements/n1.lean " ]] || fail "landed files"
 [[ $(reported 1) == "landed $tip" && $(reported 3) == "landed $tip" ]] || fail "landed reports: $(cat "$MOCK_SITE/reports.log")"
+# the claim names the commit of main the run fetched (the site's filed-early rejection: lib/submitstore.ts prereqHold)
+[[ $(jq -r 'select(.action == "claim") | .main // ""' "$MOCK_SITE/requests.log" | head -1) == "$main0" ]] ||
+  fail "the claim's main: $(grep '"claim"' "$MOCK_SITE/requests.log" | head -1)"
 [[ $(reported 4) == "rejected no statement" ]] || fail "orphan: $(reported 4)"
 [[ $(reported 5) == "rejected an earlier receipt (3) has this file" ]] || fail "duplicate: $(reported 5)"
+# each check's times next to its verdict line; none for a file decided without a check
+grep -q ' proofs/s2.lean (receipt 3): accepted' "$fx/err" &&
+  grep -q ' proofs/s2.lean (receipt 3) times: wall=0.50 cpu=0.40 maxrss_mb=12 lint=0.10 total=0.45$' "$fx/err" &&
+  ! grep -q '(receipt 5) times' "$fx/err" || fail "times: $(grep receipt "$fx/err")"
 jq -e 'select(.receipt == 1 and .status == "added")' "$MOCK_SITE/verdicts.log" > /dev/null && jq -e 'select(.receipt == 3)' "$MOCK_SITE/verdicts.log" > /dev/null || fail "credit not sent: $(cat "$MOCK_SITE/verdicts.log" 2>/dev/null)"
 ! jq -e 'select(.receipt == 2)' "$MOCK_SITE/verdicts.log" > /dev/null || fail "a proof of a fresh statement was credited at once"
+# the landing commit's time goes with the credit (the site scores it at that time: lib/points.ts pointsAtMerge)
+jq -e 'select(.receipt == 1) | .mergedAt | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$")' "$MOCK_SITE/verdicts.log" > /dev/null || fail "credit sent without the landing time: $(cat "$MOCK_SITE/verdicts.log" 2>/dev/null)"
 jq -e 'select(.seq == 2 and .credit == "held" and (.due | length > 0))' "$MOCK_SITE/credits.log" > /dev/null &&
   jq -e 'select(.seq == 1 and .credit == "ok")' "$MOCK_SITE/credits.log" > /dev/null || fail "credit states: $(cat "$MOCK_SITE/credits.log")"
 tip2=$tip
@@ -373,6 +387,97 @@ got=""; while read -r sha; do got+="$(git --git-dir="$fx/origin.git" for-each-re
 [[ $got == "82 80 81 " ]] || fail "needed first: the heads were read in the order $got(want 82 80 81)"
 [[ $(reported 40) == "defer an earlier open batch from another author (#82)"* ]] || fail "needed first: the verdict changed: $(reported 40)"
 rm -rf "$fx/b80" "$fx/b81" "$fx/b82" "$fx/mbog"
+
+# 3h. The shared open-batch map (BATCH_MAP_KEEP, restored by batch-pr.yml from an earlier job): a head whose kept
+# entry is whole and still right is neither fetched nor diffed, and its kept list decides (#84: it lists z2, which the
+# head does not change, so the kept entry, not the head, was read); a damaged entry (#85, an older form) is read again
+# from the head and replaced; an entry is out of date once main has taken any of the head's commits: the head itself
+# (#86), or one side of a merge in it (#87 merges another batch's commit A1, which then lands on main): read again
+# (both then hold nothing). prune_open_map keeps only the entries of the heads listed last.
+setup
+for n in 84 85 86; do
+  rm -rf "$fx/b$n"; git clone -q "file://$fx/origin.git" "$fx/b$n"
+  echo "batch $n" > "$fx/b$n/statements/k$n.lean"; git -C "$fx/b$n" add -A && git -C "$fx/b$n" commit -qm "b$n" && git -C "$fx/b$n" push -q origin "HEAD:refs/pull/$n/head"
+done
+git -C "$fx/b86" push -q origin HEAD:main   # main takes #86's commit after its entry was kept
+rm -rf "$fx/b87"; git clone -q "file://$fx/origin.git" "$fx/b87"
+echo a1 > "$fx/b87/statements/a1x.lean"; git -C "$fx/b87" add -A && git -C "$fx/b87" commit -qm A1; a1=$(git -C "$fx/b87" rev-parse HEAD)
+git -C "$fx/b87" checkout -q -b b87 HEAD~1; echo "batch 87" > "$fx/b87/statements/k87.lean"; git -C "$fx/b87" add -A && git -C "$fx/b87" commit -qm B1
+git -C "$fx/b87" merge -q --no-edit "$a1" && git -C "$fx/b87" push -q origin "HEAD:refs/pull/87/head"
+# #89 has no kept entry and its head sorts after every other (the check must not stop at a head without an entry)
+rm -rf "$fx/b89"; git clone -q "file://$fx/origin.git" "$fx/b89"; echo "batch 89" > "$fx/b89/statements/k89.lean"; git -C "$fx/b89" add -A
+git -C "$fx/b89" commit -qm "b89 0"
+for i in $(seq 1 200); do
+  git -C "$fx/b89" commit -q --amend -m "b89 $i"
+  h=$(git -C "$fx/b89" rev-parse HEAD)
+  [[ $h > $(git --git-dir="$fx/origin.git" for-each-ref --format='%(objectname)' refs/pull | sort | tail -1) && $h > $a1 ]] && break
+done
+git -C "$fx/b89" push -q origin "HEAD:refs/pull/89/head"
+jq -n --arg t0 "$(date -u -d "@$(( $(date +%s) - 9000 ))" +%Y-%m-%dT%H:%M:%SZ)" --arg t1 "$(date -u -d "@$(( $(date +%s) - 8000 ))" +%Y-%m-%dT%H:%M:%SZ)" \
+  '{total_count: 5, incomplete_results: false, items: [
+    {number: 84, title: "[batch] k84", user: {login: "frank"}, created_at: $t0},
+    {number: 85, title: "[batch] k85", user: {login: "frank"}, created_at: $t1},
+    {number: 86, title: "[batch] k86", user: {login: "frank"}, created_at: $t1},
+    {number: 87, title: "[batch] k87", user: {login: "frank"}, created_at: $t1},
+    {number: 89, title: "[batch] k89", user: {login: "frank"}, created_at: $t1}]}' > "$fx/search.json"
+keep="$fx/open-map"; rm -rf "$keep"; mkdir -p "$keep"
+h84=$(git --git-dir="$fx/origin.git" rev-parse refs/pull/84/head); h85=$(git --git-dir="$fx/origin.git" rev-parse refs/pull/85/head)
+h86=$(git --git-dir="$fx/origin.git" rev-parse refs/pull/86/head); h87=$(git --git-dir="$fx/origin.git" rev-parse refs/pull/87/head)
+h89=$(git --git-dir="$fx/origin.git" rev-parse refs/pull/89/head)
+[[ $h89 == "$(printf '%s\n' "$h84" "$h85" "$h86" "$h87" "$h89" | sort | tail -1)" ]] || fail "kept map: test setup: the head of #89 does not sort last"
+b1=$(git -C "$fx/b87" rev-parse HEAD^1)
+printf 'oma-open-map 3 %s 1 1\nroots %s\nstatements/z2.lean\noma-open-map end\n' "$main0" "$h84" > "$keep/$h84"
+printf 'oma-open-map 2 %s\ncommits %s\nstatements/k85.lean\noma-open-map end\n' "$main0" "$h85" > "$keep/$h85"
+printf 'oma-open-map 3 %s 1 1\nroots %s\nstatements/z3.lean\noma-open-map end\n' "$main0" "$h86" > "$keep/$h86"
+printf 'oma-open-map 3 %s 2 1\nroots %s %s\nstatements/z5.lean\noma-open-map end\n' "$h86" "$b1" "$a1" > "$keep/$h87"
+git -C "$fx/b87" push -q origin "$a1:main"   # main takes A1, one side of #87's merge
+printf 'x\n' > "$keep/0000000000000000000000000000000000000000"; : > "$keep/.entry.tmp1"; mkdir -p "$keep/stray"
+mkdir -p "$fx/fetchlog"; : > "$fx/fetches"
+cat > "$fx/fetchlog/git" <<EOF
+#!/usr/bin/env bash
+# (test: every fetch, merge-base and diff, as called)
+if [[ " \$* " == *" fetch "* || " \$* " == *" merge-base "* || " \$* " == *" diff "* ]]; then printf '%s\n' "\$*" >> "$fx/fetches"; fi
+exec "$realgit" "\$@"
+EOF
+chmod +x "$fx/fetchlog/git"
+claim <<'EOF'
+41 statements/z2.lean gina z2
+42 statements/k85.lean gina k85
+43 statements/z3.lean gina z3
+44 statements/z5.lean gina z5
+EOF
+PATH="$fx/fetchlog:$PATH" BATCH_MAP_KEEP="$keep" run || fail "kept map: $(tail -5 "$fx/err")"
+[[ $(reported 41) == "defer an earlier open batch from another author (#84)"* ]] || fail "kept map: the kept list of #84 did not decide: $(reported 41)"
+[[ $(reported 42) == "defer an earlier open batch from another author (#85)"* ]] || fail "kept map: #85 (damaged entry) not read again: $(reported 42)"
+[[ $(reported 43) == landed* ]] || fail "kept map: the out-of-date entry of #86 held a receipt: $(reported 43)"
+[[ $(reported 44) == landed* ]] || fail "kept map: the out-of-date entry of #87 (merge, one side on main) held a receipt: $(reported 44)"
+grep -q "refs/pull/84/head" "$fx/fetches" && fail "kept map: the head of #84 was fetched although its entry is right"
+grep -q "$h84" "$fx/fetches" && fail "kept map: the head of #84 was diffed although its entry is right"
+grep -q "refs/pull/85/head" "$fx/fetches" || fail "kept map: the head of #85 (damaged entry) was not fetched"
+[[ $(head -1 "$keep/$h85") == "oma-open-map 3 $main0 1 1" && $(tail -1 "$keep/$h85") == "oma-open-map end" ]] && grep -qx "roots $h85" "$keep/$h85" &&
+  grep -qx statements/k85.lean "$keep/$h85" || fail "kept map: the entry of #85 was not replaced: $(cat "$keep/$h85" 2>&1)"
+grep -q "statements/z3.lean" "$keep/$h86" 2>/dev/null && fail "kept map: the out-of-date entry of #86 was kept"
+grep -q "statements/z5.lean" "$keep/$h87" 2>/dev/null && fail "kept map: the out-of-date entry of #87 was kept"
+grep -qx statements/k87.lean "$keep/$h87" && grep -qx "roots $b1" "$keep/$h87" || fail "kept map: the entry of #87 was not replaced: $(cat "$keep/$h87" 2>&1)"
+git -C "$fx/ws" for-each-ref refs/batch/omv/ | grep -q . && fail "kept map: temporary refs left behind"
+grep -q "open batches map: 1 heads from the kept file lists, 4 read now" "$fx/err" || fail "kept map: count: $(grep 'open batches map' "$fx/err")"
+[[ $(tr '\n' ' ' < "$keep/.live") == "$(printf '%s\n' "$h84" "$h85" "$h86" "$h87" "$h89" | sort | tr '\n' ' ')" ]] || fail "kept map: .live: $(cat "$keep/.live" 2>&1)"
+got=$(WS="$fx/ws" BATCH_MAP_KEEP="$keep" bash -c 'source "$1"; prune_open_map' _ "$fx/repo/tools/batch_lib.sh")
+[[ $(ls -A "$keep" | sort | tr '\n' ' ') == "$(printf '%s\n' .live "$h84" "$h85" "$h86" "$h87" "$h89" | sort | tr '\n' ' ')" ]] || fail "prune: left $(ls -A "$keep" | tr '\n' ' ')"
+[[ $got == "5 5 5" ]] || fail "prune: printed '$got'"
+# a failing validation step (git cat-file here) uses no entry at all: every head is read again
+cat > "$fx/fetchlog/git" <<EOF
+#!/usr/bin/env bash
+if [[ " \$* " == *" cat-file --batch-check"* ]]; then exit 1; fi
+if [[ " \$* " == *" fetch "* || " \$* " == *" merge-base "* || " \$* " == *" diff "* ]]; then printf '%s\n' "\$*" >> "$fx/fetches"; fi
+exec "$realgit" "\$@"
+EOF
+: > "$fx/fetches"; echo "45 statements/z2.lean gina z2b" | claim
+PATH="$fx/fetchlog:$PATH" BATCH_MAP_KEEP="$keep" run || fail "validation fails: $(tail -5 "$fx/err")"
+grep -q "open batches map: 0 heads from the kept file lists" "$fx/err" && grep -q "the kept file lists could not be checked" "$fx/err" ||
+  fail "validation fails: entries were used: $(grep 'open batches map' "$fx/err")"
+[[ $(reported 45) == landed* ]] || fail "validation fails: the head of #84 was not read again: $(reported 45)"
+rm -rf "$fx/b84" "$fx/b85" "$fx/b86" "$fx/b87" "$fx/b89" "$fx/fetchlog" "$keep"
 
 # 3b. Filed early (the pull requests' rule): a proof received before its statement reached main is rejected, whether
 # the statement landed since (late) or comes in this claim from another submission (n7); a proof of a statement long on
@@ -1302,6 +1407,231 @@ setup
 jq -n '[{seq: 131, path: "proofs/s2.lean", landedSha: "1111111111111111111111111111111111111111"}]' > "$MOCK_SITE/owed.json"
 run --sweep || fail "sweep not on main: $(tail -5 "$fx/err")"
 jq -e 'select(.seq == 131 and .credit == "owed")' "$MOCK_SITE/credits.log" > /dev/null || fail "sweep not on main: no state recorded: $(cat "$MOCK_SITE/credits.log" 2>/dev/null)"
+
+# 13. Second tries. A check that runs over its time limit (check.sh's "timeout: ") gets ONE more check, in a LATER claim
+# ("defer" with slow: true; the site counts it, sub_slow, and gives the count back as "slow"), never alone in this one,
+# so the claim's other files land without waiting a second 30 minutes; its proof waits with it. With slow >= 1 the file
+# is checked alone, before the rest of its phase, and that verdict stands, saying so. Other faults (out of memory
+# included): reported as faults (the site's MAX_ATTEMPTS), not checked again here; a proof whose statement faulted waits. A rejection whose
+# text merely mentions "memory" or "timed out" is a rejection. A runner failure (no verdict) defers with runnerFault, at
+# most 3 times; a file with counts that passes and goes back sends slowPassed. A site that does not send "slow", "attempts"
+# and "runnerFaults" (an older Worker), or
+# SITE_SECOND_TRY=0: checked again alone, as before.
+cat > "$fx/check-timeout.sh" <<EOF
+#!/usr/bin/env bash
+c=\$4; f=\$(git -C "\$WS" diff --name-only "\$c^" "\$c"); echo "\$f \$(date +%s%N)" >> "$fx/calls"
+body=\$(git -C "\$WS" show "\$c:\$f")
+if grep -q chainok <<< "\$body"; then echo '{"verdict":"accepted","reason":""}'; exit 0; fi
+if grep -q slowpoke <<< "\$body"; then sleep 1; echo '{"verdict":"rejected","reason":"timeout: over 30 minutes"}'; exit 0; fi
+if grep -q hungry <<< "\$body"; then echo '{"verdict":"fault","reason":"checker produced no verdict: out of memory (over 6G)"}'; exit 0; fi
+if grep -q flaky <<< "\$body"; then echo '{"verdict":"fault","reason":"could not prepare the formal-conjectures project"}'; exit 0; fi
+if grep -q wordy <<< "\$body"; then echo '{"verdict":"rejected","reason":"does not compile: out of memory timed out killed"}'; exit 0; fi
+exec bash "$fx/check.sh" "\$@"
+EOF
+chmod +x "$fx/check-timeout.sh"
+slow() {  # <seq> <n>: the claim's answer gives every file a slow count (0 unless named here)
+  jq --argjson s "$1" --argjson n "$2" 'map(. + {slow: (if .seq == $s then $n else (.slow // 0) end), attempts: (.attempts // 1), runnerFaults: (.runnerFaults // 0)})' "$MOCK_SITE/claim.json" > "$fx/cj" && mv "$fx/cj" "$MOCK_SITE/claim.json"
+}
+checks() { grep -c "^$1 " "$fx/calls" 2>/dev/null || true; }
+setup; rm -f "$fx/calls"
+claim <<'EOF'
+141 statements/sp.lean alice slowpoke-statement
+142/s141 proofs/sp.lean alice proof-of-sp
+143 proofs/s2.lean bob proof-of-s2
+144 proofs/old.lean carol slowpoke-proof
+145 statements/f.lean dave flaky
+146/s145 proofs/f.lean dave proof-of-f
+147 statements/w.lean erin wordy
+148 statements/h.lean fay hungry
+EOF
+slow 0 0
+CHECK="$fx/check-timeout.sh" run || fail "second try: $(tail -5 "$fx/err")"
+jq -e 'select(.seq == 141 and .outcome == "defer" and .slow == true and (.reason | startswith("second try: a check ran over its time limit")))' "$MOCK_SITE/reports.log" > /dev/null ||
+  fail "second try, first timeout: $(reported 141)"
+[[ $(reported 148) == "fault checker produced no verdict: out of memory"* ]] && ! jq -e 'select(.seq == 148 and .slow)' "$MOCK_SITE/reports.log" > /dev/null || fail "an OOM is a fault: $(reported 148)"
+[[ $(reported 142) == "defer its statements/sp.lean waits" ]] || fail "second try, its proof: $(reported 142)"
+jq -e 'select(.seq == 144 and .slow == true)' "$MOCK_SITE/reports.log" > /dev/null || fail "second try, a timed-out proof: $(reported 144)"
+[[ $(reported 143) == landed* ]] || fail "second try, the others land: $(reported 143)"
+[[ $(reported 145) == "fault could not prepare"* ]] && ! jq -e 'select(.seq == 145 and .slow)' "$MOCK_SITE/reports.log" > /dev/null || fail "second try, a fault: $(reported 145)"
+[[ $(reported 146) == "defer its statements/f.lean waits" ]] || fail "second try, a proof of a faulted statement: $(reported 146)"
+[[ $(reported 147) == "rejected does not compile: out of memory timed out killed" ]] || fail "second try, words in a rejection: $(reported 147)"
+(( $(checks statements/sp.lean) == 1 && $(checks proofs/old.lean) == 1 && $(checks statements/f.lean) == 1 && $(checks statements/w.lean) == 1 && $(checks proofs/sp.lean) == 0 && $(checks proofs/f.lean) == 0 )) ||
+  fail "second try: checks: $(awk '{print $1}' "$fx/calls" | sort | uniq -c | tr '\n' ' ')"
+! grep -qE "again, alone|checked alone" "$fx/err" || fail "second try: something checked alone in its first claim"
+r=$(jq -r 'select(.seq == 141) | .retryAt' "$MOCK_SITE/reports.log" | tail -1); t=$(date -u -d "$r" +%s)
+(( t > $(date +%s) + 300 && t <= $(date +%s) + 600 )) || fail "second try: retryAt $r (want about 10 minutes)"
+# its second try, in another claim: alone, BEFORE the other files of its phase, and rejected for good, saying so
+setup; rm -f "$fx/calls"
+claim <<'EOF'
+144 proofs/old.lean carol slowpoke-proof
+149 proofs/s2.lean bob proof-of-s2
+150 statements/n5.lean bob n5
+EOF
+slow 144 1
+printf '#!/usr/bin/env bash\nf=$(git -C "$WS" diff --name-only "$4^" "$4")\necho "$f mem=${CHECK_MEM-unset}" >> %q\nexec bash %q "$@"\n' \
+  "$fx/mem.log" "$fx/check-timeout.sh" > "$fx/check-mem.sh"; rm -f "$fx/mem.log"
+CHECK="$fx/check-mem.sh" CHECK_MEM=6G run || fail "second try, last: $(tail -5 "$fx/err")"
+# (checked alone: CHECK_MEM_ALONE, 13G by default; the files that share the runner: CHECK_MEM)
+[[ $(grep '^proofs/old.lean ' "$fx/mem.log") == "proofs/old.lean mem=13G" ]] && ! grep -v '^proofs/old.lean ' "$fx/mem.log" | grep -qv ' mem=6G$' ||
+  fail "second try, last: memory caps: $(cat "$fx/mem.log")"
+[[ $(reported 144) == "rejected timeout: checked alone, in a later batch than an earlier check that ran over its time limit, it ran over its time limit again"* ]] || fail "second try, last: $(reported 144)"
+! jq -e 'select(.seq == 144 and .slow)' "$MOCK_SITE/reports.log" > /dev/null || fail "second try, last: deferred again"
+(( $(checks proofs/old.lean) == 1 )) || fail "second try, last: $(checks proofs/old.lean) checks (want 1)"
+[[ $(reported 149) == landed* && $(reported 150) == landed* ]] || fail "second try, last: the others: $(reported 149) / $(reported 150)"
+grep -q "proofs/old.lean: checked alone" "$fx/err" || fail "second try, last: not alone"
+t_old=$(awk '$1 == "proofs/old.lean" { print $2 }' "$fx/calls"); t_s2=$(awk '$1 == "proofs/s2.lean" { print $2 }' "$fx/calls")
+(( t_s2 > t_old + 900000000 )) || fail "second try, last: proofs/s2.lean started while the second try ran"
+# two second tries in one claim: the first (receipt order) is checked alone; the other goes back, uncounted
+setup; rm -f "$fx/calls"
+claim <<'EOT'
+155 statements/a1.lean alice slowpoke-a
+156 statements/a2.lean bob slowpoke-b
+157/s156 proofs/a2.lean bob proof-of-a2
+EOT
+slow 155 1; slow 156 1
+CHECK="$fx/check-timeout.sh" run || fail "two second tries: $(tail -5 "$fx/err")"
+[[ $(reported 155) == "rejected timeout: checked alone"* ]] || fail "two second tries, first: $(reported 155)"
+[[ $(reported 156) == "defer waits for a batch where it can be checked alone" ]] && ! jq -e 'select(.seq == 156 and .slow)' "$MOCK_SITE/reports.log" > /dev/null ||
+  fail "two second tries, second: $(reported 156)"
+[[ $(reported 157) == "defer its statements/a2.lean waits" ]] || fail "two second tries, its proof: $(reported 157)"
+(( $(checks statements/a1.lean) == 1 && $(checks statements/a2.lean) == 0 )) || fail "two second tries: checks"
+# the receipts' real order (a manifest sorts by path: proofs/ before statements/): a proof and its statement both owed a
+# second try; the statement takes the turn (the proof depends on it) and lands, the proof waits for a later batch (where
+# its statement is on main): nothing deadlocks
+setup; rm -f "$fx/calls"
+claim <<'EOT'
+158/s158 proofs/q.lean alice proof-of-q
+159/s158 statements/q.lean alice statement-q
+EOT
+slow 158 1; slow 159 1
+CHECK="$fx/check-timeout.sh" run || fail "manifest order: $(tail -5 "$fx/err")"
+[[ $(reported 159) == landed* && $(reported 158) == "defer waits for a batch where it can be checked alone" ]] || fail "manifest order: $(reported 159) / $(reported 158)"
+(( $(checks statements/q.lean) == 1 && $(checks proofs/q.lean) == 0 )) || fail "manifest order: checks"
+grep -q "statements/q.lean: checked alone" "$fx/err" || fail "manifest order: the statement did not take the turn"
+# a file on its last attempt (attempts >= MAX_ATTEMPTS): checked alone, first, and its fault reported (the site ends it)
+setup; rm -f "$fx/calls"
+echo "160 statements/fl.lean alice flaky" | claim; slow 0 0
+jq 'map(. + {attempts: 5})' "$MOCK_SITE/claim.json" > "$fx/cj" && mv "$fx/cj" "$MOCK_SITE/claim.json"
+CHECK="$fx/check-timeout.sh" run || fail "last attempt: $(tail -5 "$fx/err")"
+(( $(checks statements/fl.lean) == 1 )) && grep -q "statements/fl.lean: checked alone (slow 0, attempt 5)" "$fx/err" || fail "last attempt: not checked alone"
+[[ $(reported 160) == fault* ]] || fail "last attempt: $(reported 160)"
+# the turn goes to the OLDEST receipt owed a check alone (a slow statement does not displace an older slow proof)
+setup; rm -f "$fx/calls"
+claim <<'EOT'
+161 proofs/s2.lean bob proof-of-s2
+162 statements/z.lean alice z
+EOT
+slow 161 1; slow 162 1
+CHECK="$fx/check-timeout.sh" run || fail "oldest first: $(tail -5 "$fx/err")"
+[[ $(reported 161) == landed* && $(reported 162) == "defer waits for a batch where it can be checked alone" ]] || fail "oldest first: $(reported 161) / $(reported 162)"
+# a chain proof -> reduction -> statement in one submission (manifest order), the proof and the statement owed a check
+# alone, the reduction not: the statement takes the turn (past the reduction), so the chain moves, never deadlocks; a
+# file on its last attempt that is also owed a second try is checked alone once
+setup; rm -f "$fx/calls"
+claim <<'EOT'
+163/s163 proofs/c.R1.H1.lean alice chainok-proof
+164/s163 reductions/c.R1.lean alice chainok-reduction
+165/s163 statements/c.lean alice chainok-statement
+EOT
+slow 163 1; slow 165 1
+jq 'map(if .seq == 165 then . + {attempts: 5} else . end)' "$MOCK_SITE/claim.json" > "$fx/cj" && mv "$fx/cj" "$MOCK_SITE/claim.json"
+CHECK="$fx/check-timeout.sh" run || fail "chain: $(tail -5 "$fx/err")"
+[[ $(reported 165) == landed* && $(reported 164) == landed* && $(reported 163) == "defer waits for a batch where it can be checked alone" ]] ||
+  fail "chain: $(reported 165) / $(reported 164) / $(reported 163)"
+(( $(checks statements/c.lean) == 1 && $(checks reductions/c.R1.lean) == 1 && $(checks proofs/c.R1.H1.lean) == 0 )) || fail "chain: checks: $(awk '{print $1}' "$fx/calls" | sort | uniq -c | tr '\n' ' ')"
+grep -q "statements/c.lean: checked alone" "$fx/err" || fail "chain: the statement did not take the turn"
+# malformed attempts from the site: the old path
+setup; rm -f "$fx/calls"
+echo "166 statements/sp.lean alice slowpoke-statement" | claim; slow 0 0
+jq 'map(. + {attempts: "x"})' "$MOCK_SITE/claim.json" > "$fx/cj" && mv "$fx/cj" "$MOCK_SITE/claim.json"
+CHECK="$fx/check-timeout.sh" run || fail "malformed attempts: $(tail -5 "$fx/err")"
+grep -q "again, alone" "$fx/err" || fail "malformed attempts: not the old path"
+# a second try that passes lands
+setup
+echo "151 statements/ok.lean alice fine-now" | claim; slow 151 1
+CHECK="$fx/check-timeout.sh" run || fail "second try, passes: $(tail -5 "$fx/err")"
+[[ $(reported 151) == landed* ]] || fail "second try, passes: $(reported 151)"
+# a malformed "slow" from the site: the old path, nothing aborts
+setup; rm -f "$fx/calls"
+echo "152 statements/sp.lean alice slowpoke-statement" | claim
+jq 'map(. + {slow: "1"})' "$MOCK_SITE/claim.json" > "$fx/cj" && mv "$fx/cj" "$MOCK_SITE/claim.json"
+CHECK="$fx/check-timeout.sh" run || fail "second try, malformed: $(tail -5 "$fx/err")"
+[[ $(reported 152) == "rejected timeout: over 30 minutes" ]] && grep -q "again, alone" "$fx/err" || fail "second try, malformed: $(reported 152)"
+# an older site (no slow), or SITE_SECOND_TRY=0: checked again alone, as before
+for mode in old off; do
+  setup; rm -f "$fx/calls"
+  echo "153 statements/sp.lean alice slowpoke-statement" | claim
+  st=1; if [[ $mode == off ]]; then slow 0 0; st=0; fi
+  printf '#!/usr/bin/env bash\nf=$(git -C "$WS" diff --name-only "$4^" "$4")\necho "$f mem=${CHECK_MEM-unset}" >> %q\nexec bash %q "$@"\n' \
+    "$fx/mem.log" "$fx/check-timeout.sh" > "$fx/check-mem.sh"; rm -f "$fx/mem.log"
+  CHECK="$fx/check-mem.sh" CHECK_MEM=6G SITE_SECOND_TRY=$st run || fail "second try ($mode): $(tail -5 "$fx/err")"
+  [[ $(reported 153) == "rejected timeout: over 30 minutes" ]] || fail "second try ($mode): $(reported 153)"
+  # (first with the files that share the runner: CHECK_MEM; again, alone: CHECK_MEM_ALONE, 13G by default)
+  [[ $(tr '\n' ' ' < "$fx/mem.log") == "statements/sp.lean mem=6G statements/sp.lean mem=13G " ]] || fail "second try ($mode): memory caps: $(cat "$fx/mem.log")"
+  (( $(checks statements/sp.lean) == 2 )) && grep -q "again, alone" "$fx/err" || fail "second try ($mode): not checked again alone"
+done
+# a bare "no verdict (exit 124)": a runner failure, not the file's: back to the queue without spending an attempt
+# (runnerFault), at most SITE_RUNNER_FAULTS (3) times, then a fault (the site's MAX_ATTEMPTS); never a second try or a
+# timeout rejection
+printf '%s\n' '#!/usr/bin/env bash' "echo '{\"verdict\":\"fault\",\"reason\":\"checker produced no verdict (exit 124)\"}'" > "$fx/check-124.sh"; chmod +x "$fx/check-124.sh"
+setup
+echo "154 statements/st.lean alice stalled" | claim; slow 154 1
+CHECK="$fx/check-124.sh" run || fail "exit 124: $(tail -5 "$fx/err")"
+jq -e 'select(.seq == 154 and .outcome == "defer" and .runnerFault == true and (.slow | not) and (.reason | startswith("the checker gave no verdict")))' "$MOCK_SITE/reports.log" > /dev/null || fail "exit 124: $(reported 154)"
+setup
+echo "154 statements/st.lean alice stalled" | claim; slow 154 1
+jq 'map(. + {runnerFaults: 3})' "$MOCK_SITE/claim.json" > "$fx/cj" && mv "$fx/cj" "$MOCK_SITE/claim.json"
+CHECK="$fx/check-124.sh" run || fail "exit 124, 4th: $(tail -5 "$fx/err")"
+[[ $(reported 154) == "fault checker produced no verdict (exit 124)" ]] || fail "exit 124, 4th: $(reported 154)"
+# a file owed a second try that passes, then goes back for another reason (here: no push this run): its counts are
+# cleared (slowPassed), so a later timeout is a first one again
+setup
+echo "167 statements/pz.lean alice fine-now" | claim; slow 167 1
+CHECK="$fx/check-timeout.sh" SITE_PUSH_MAX=0 run || fail "passed: $(tail -5 "$fx/err")"
+jq -e 'select(.seq == 167 and .outcome == "defer" and .slowPassed == true)' "$MOCK_SITE/reports.log" > /dev/null || fail "passed: $(reported 167) $(jq -c 'select(.seq == 167)' "$MOCK_SITE/reports.log")"
+# one that lands sends no slowPassed (nothing left to clear: a landed receipt shows no note)
+setup
+echo "168 statements/pq.lean alice fine-now" | claim; slow 168 1
+CHECK="$fx/check-timeout.sh" run || fail "passed, landed: $(tail -5 "$fx/err")"
+[[ $(reported 168) == landed* ]] || fail "passed, landed: $(reported 168)"
+jq -e 'select(.seq == 168 and .slowPassed)' "$MOCK_SITE/reports.log" > /dev/null && fail "passed, landed: sent slowPassed"
+# runner failures only (no slow count) that then pass and go back: cleared too
+setup
+echo "169 statements/pr.lean alice fine-now" | claim; slow 169 0
+jq 'map(. + {runnerFaults: 2})' "$MOCK_SITE/claim.json" > "$fx/cj" && mv "$fx/cj" "$MOCK_SITE/claim.json"
+CHECK="$fx/check-timeout.sh" SITE_PUSH_MAX=0 run || fail "runner, passed: $(tail -5 "$fx/err")"
+jq -e 'select(.seq == 169 and .outcome == "defer" and .slowPassed == true and (.runnerFault | not))' "$MOCK_SITE/reports.log" > /dev/null || fail "runner, passed: $(jq -c 'select(.seq == 169)' "$MOCK_SITE/reports.log")"
+# with SITE_SECOND_TRY=0 too: counts kept from before never outlive a pass (else, turned back on, the next timeout of
+# a file that passed would count as its second)
+setup
+echo "170 statements/ps.lean alice fine-now" | claim; slow 170 1
+CHECK="$fx/check-timeout.sh" SITE_SECOND_TRY=0 SITE_PUSH_MAX=0 run || fail "legacy, passed: $(tail -5 "$fx/err")"
+jq -e 'select(.seq == 170 and .outcome == "defer" and .slowPassed == true)' "$MOCK_SITE/reports.log" > /dev/null || fail "legacy, passed: $(jq -c 'select(.seq == 170)' "$MOCK_SITE/reports.log")"
+# a checker that prints nothing ("the checker printed no verdict"): a runner failure as well
+printf '%s\n' '#!/usr/bin/env bash' 'exit 0' > "$fx/check-empty.sh"; chmod +x "$fx/check-empty.sh"
+setup
+echo "171 statements/pe.lean alice silent" | claim; slow 171 0
+CHECK="$fx/check-empty.sh" run || fail "empty output: $(tail -5 "$fx/err")"
+jq -e 'select(.seq == 171 and .outcome == "defer" and .runnerFault == true)' "$MOCK_SITE/reports.log" > /dev/null || fail "empty output: $(jq -c 'select(.seq == 171)' "$MOCK_SITE/reports.log")"
+# SITE_RUNNER_FAULTS with a leading zero is decimal (08: eight), not a broken octal number
+setup
+echo "172 statements/po.lean alice stalled" | claim; slow 172 0
+jq 'map(. + {runnerFaults: 3})' "$MOCK_SITE/claim.json" > "$fx/cj" && mv "$fx/cj" "$MOCK_SITE/claim.json"
+CHECK="$fx/check-124.sh" SITE_RUNNER_FAULTS=08 run || fail "runner max 08: $(tail -5 "$fx/err")"
+jq -e 'select(.seq == 172 and .outcome == "defer" and .runnerFault == true)' "$MOCK_SITE/reports.log" > /dev/null || fail "runner max 08: $(reported 172)"
+# a site that sends no runnerFaults (an older Worker): the old path (checked again alone, then a fault), no runnerFault
+setup
+echo "173 statements/pn.lean alice stalled" | claim; slow 173 0
+jq 'map(del(.runnerFaults))' "$MOCK_SITE/claim.json" > "$fx/cj" && mv "$fx/cj" "$MOCK_SITE/claim.json"
+CHECK="$fx/check-124.sh" run || fail "no runnerFaults: $(tail -5 "$fx/err")"
+[[ $(reported 173) == "fault checker produced no verdict (exit 124)" ]] && ! jq -e 'select(.seq == 173 and .runnerFault)' "$MOCK_SITE/reports.log" > /dev/null || fail "no runnerFaults: $(reported 173)"
+
+# (round 13, Antigravity 3) SITE_BATCH_MAX=0 claims nothing (the site would read n 0 as its default, 100): no claim
+# sent, exit 0, the queue untouched.
+setup; echo "175 statements/n0.lean alice n0" | claim
+SITE_BATCH_MAX=0 run || fail "batch max 0: exit $RC: $(tail -3 "$fx/err")"
+grep -q "SITE_BATCH_MAX=0: nothing claimed" "$fx/err" && ! jq -e 'select(.action == "claim")' "$MOCK_SITE/requests.log" > /dev/null &&
+  [[ -e $MOCK_SITE/claim.json && -z $(reported 175) ]] || fail "batch max 0: a claim sent, or not logged: $(tail -3 "$fx/err")"
 
 echo
 if (( FAILS == 0 )); then echo "site batch: all checks passed"; else echo "site batch: $FAILS FAILED"; exit 1; fi

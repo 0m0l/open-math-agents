@@ -48,28 +48,6 @@ theorem certificate_ne : certificate ≠ 0 := by
   intro h
   simp [← eval_certificate, h] at ev
 
-theorem certificate_degree : certificate.totalDegree = 8 := by
-  let X := (MvPolynomial.X : Slots → MvPolynomial Slots ℚ)
-  have hx (i : Fin 3) (j : Fin 4) (k : Fin 2) := MvPolynomial.isHomogeneous_X ℚ ((i,j),k)
-  have hs (i : Fin 3) (a b : Fin 4) :
-      let u := sec (fun k => X ((i,a),k)) (fun k => X ((i,b),k))
-      u.1.IsHomogeneous 1 ∧ u.2.1.IsHomogeneous 1 ∧ u.2.2.IsHomogeneous 2 := by
-    exact ⟨(hx i a 1).sub (hx i b 1), (hx i b 0).sub (hx i a 0),
-      ((hx i a 0).mul (hx i b 1)).sub ((hx i a 1).mul (hx i b 0))⟩
-  have hm (i : Fin 3) : (meet X i).1.IsHomogeneous 3 ∧
-      (meet X i).2.1.IsHomogeneous 3 ∧ (meet X i).2.2.IsHomogeneous 2 := by
-    obtain ⟨ha,hb,hc⟩ := hs i 0 1
-    obtain ⟨hd,he,hf⟩ := hs i 2 3
-    exact ⟨(hb.mul hf).sub (hc.mul he), (hc.mul hd).sub (ha.mul hf),
-      (ha.mul he).sub (hb.mul hd)⟩
-  obtain ⟨ax,ay,az⟩ := hm 0
-  obtain ⟨bx,by',bz⟩ := hm 1
-  obtain ⟨cx,cy,cz⟩ := hm 2
-  have hh : certificate.IsHomogeneous 8 :=
-    ((ax.mul ((by'.mul cz).sub (bz.mul cy))).sub
-      (ay.mul ((bx.mul cz).sub (bz.mul cx)))).add (az.mul ((bx.mul cy).sub (by'.mul cx)))
-  exact hh.totalDegree certificate_ne
-
 private theorem on_sec {a b q : ℝ²} (h : q ∈ line[ℝ, a, b]) :
     let u := sec (fun k => a k) (fun k => b k)
     u.1 * q 0 + u.2.1 * q 1 + u.2.2 = 0 := by

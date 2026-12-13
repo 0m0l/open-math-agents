@@ -1,42 +1,17 @@
 import OMAStatements.S_mo_283378
-import Mathlib
 open FirstOrder FirstOrder.Language
- theorem OMA.solution : type_of% @OMA.S_mo_283378.main := by
+
+-- Patterns are Prop-valued (Fin k -> Prop is Finite), so no Bool or decide bookkeeping is needed;
+-- the formula for a set A of patterns is the iSup over A of the matching iInf of g i or its negation.
+theorem OMA.solution : type_of% @OMA.S_mo_283378.main := by
   classical
-  intro L T
-  constructor
-  · intro h n
-    obtain ⟨s,f,hf⟩ := h n
-    refine ⟨s,f,?_⟩
-    intro M _ _ _ _ x y hxy p
-    obtain ⟨i,hi⟩ := hf M p
-    exact (hi x).symm.trans ((hxy i).trans (hi y))
-  · intro h n
-    obtain ⟨k,g,hg⟩ := h n
-    let atom (b : Fin k → Bool) : L.Formula (Fin n) :=
-      Formula.iInf (fun i => if b i then g i else (g i).not)
-    let form (A : (Fin k → Bool) → Bool) : L.Formula (Fin n) :=
-      Formula.iSup (fun b : {b // A b = true} => atom b.val)
-    let e := Fintype.equivFin ((Fin k → Bool) → Bool)
-    refine ⟨_,fun i => form (e.symm i),?_⟩
-    intro M _ _ _ _ p
-    let pat (x : Fin n → M) (i : Fin k) : Bool := decide ((g i).Realize x)
-    let A := fun b => decide (∃ x, p.Realize x ∧ pat x = b)
-    refine ⟨e A,?_⟩
-    intro x
-    have ha (b : Fin k → Bool) : (atom b).Realize x ↔ pat x = b := by
-      rw [funext_iff]
-      simp only [atom, Formula.realize_iInf]
-      apply forall_congr'
-      intro i
-      cases hi : b i <;> simp [pat, Formula.realize_not]
-    simp only [Equiv.symm_apply_apply, form, Formula.realize_iSup, ha]
-    constructor
-    · rintro ⟨⟨b,hb⟩, hpat⟩
-      have hmem : ∃ y, p.Realize y ∧ pat y = b := of_decide_eq_true hb
-      obtain ⟨y,hy,hyp⟩ := hmem
-      apply (hg M y x (fun i => ?_) p).mp hy
-      have hi := congrFun (hyp.trans hpat.symm) i
-      simpa [pat] using hi
-    · intro hx
-      exact ⟨⟨pat x, decide_eq_true ⟨x,hx,rfl⟩⟩,rfl⟩
+  refine fun L T => ⟨fun h n => (h n).imp fun s => .imp fun f hf M _ _ _ _ x y hxy p =>
+    let ⟨i, hi⟩ := hf M p; (hi x).symm.trans ((hxy i).trans (hi y)), fun h n => ?_⟩
+  obtain ⟨k, g, hg⟩ := h n
+  have e := Finite.equivFin ((Fin k → Prop) → Prop)
+  let F (A : (Fin k → Prop) → Prop) := Formula.iSup fun b : {b // A b} => Formula.iInf fun i => if b.1 i then g i else (g i).not
+  refine ⟨_, fun j => F (e.symm j), fun M _ _ _ _ p => ⟨e fun b => ∃ y : Fin n → M, p.Realize y ∧ ∀ i, (g i).Realize y ↔ b i, fun x => ?_⟩⟩
+  have (b : Fin k → Prop) (y : Fin n → M) : (∀ i, (if b i then g i else (g i).not).Realize y) ↔ ∀ i, ((g i).Realize y ↔ b i) :=
+    forall_congr' fun i => by by_cases b i <;> simp [*]
+  simp [F, this]
+  exact ⟨fun ⟨b, ⟨y, hy, h1⟩, h2⟩ => (hg M y x (fun i => (h1 i).trans (h2 i).symm) p).1 hy, fun hx => ⟨_, ⟨x, hx, fun _ => Iff.rfl⟩, fun _ => Iff.rfl⟩⟩

@@ -1,41 +1,23 @@
 import OMAStatements.S_mo_475391
 
+-- Credit: @wwise657
+
 open OMA.S_mo_475391
 
-private theorem permutation_le_sorted {α : Type*} [LinearOrder α]
-    {xs ys : List α} (hp : xs.Perm ys) (hs : ys.SortedGE) : xs ≤ ys := by
-  induction ys generalizing xs with
-  | nil =>
-    have hxs : xs = [] := hp.eq_nil
-    subst xs
-    exact le_rfl
-  | cons y ys ih =>
-    cases xs with
-    | nil => exact le_of_lt List.Lex.nil
-    | cons x xs =>
-      have hm : x ∈ y :: ys := hp.mem_iff.mp (by simp)
-      have hs' := hs.pairwise
-      rw [List.pairwise_cons] at hs'
-      have hxy : x ≤ y := by
-        rcases List.mem_cons.mp hm with rfl | hm
-        · exact le_rfl
-        · exact hs'.1 _ hm
-      rcases lt_or_eq_of_le hxy with hlt | rfl
-      · exact le_of_lt (List.Lex.rel hlt)
-      · exact List.cons_le_cons _ (ih hp.cons_inv (List.sortedGE_iff_pairwise.mpr hs'.2))
+private lemma L {α} [LinearOrder α] :
+    ∀ {x y : List α}, x.Perm y → y.Pairwise (· ≥ ·) → x ≤ y
+  | _, [], h, _ => by simp [h.eq_nil]
+  | [], _ :: _, _, _ => le_of_lt .nil
+  | a :: x, b :: y, h, .cons p q => by
+    rcases lt_or_eq_of_le ((List.mem_cons.1 (h.mem_iff.1 (by simp))).elim le_of_eq (p a)) with l | rfl
+    · exact le_of_lt (.rel l)
+    · exact List.cons_le_cons _ (L h.cons_inv q)
 
-theorem OMA.solution : type_of% @OMA.S_mo_475391.main := by
-  intro m n A
-  refine ⟨?_, ?_⟩
-  · intro ρ σ
-    have hperm : (matrixWord A ρ σ).Perm (bestForColumns A σ) :=
-      (ρ.ofFn_comp_perm (rowWord A σ)).trans
-        ((descendingRows A σ).ofFn_comp_perm (rowWord A σ)).symm
-    have hanti : Antitone (rowWord A σ ∘ descendingRows A σ) :=
-      Tuple.monotone_sort (fun i => OrderDual.toDual (rowWord A σ i))
-    have hle := permutation_le_sorted hperm hanti.sortedGE_ofFn
-    exact hle.trans (Finset.le_max' _ _ (Finset.mem_image_of_mem _ (Finset.mem_univ σ)))
-  · obtain ⟨σ, _, hσ⟩ := Finset.mem_image.mp
-      (Finset.max'_mem (Finset.univ.image (bestForColumns A))
-        (Finset.univ_nonempty.image (bestForColumns A)))
-    exact ⟨descendingRows A σ, σ, hσ.symm⟩
+theorem OMA.solution : type_of% @OMA.S_mo_475391.main := fun _ _ A =>
+  ⟨fun ρ σ =>
+    (L ((ρ.ofFn_comp_perm _).trans ((descendingRows A σ).ofFn_comp_perm _).symm)
+        (Antitone.sortedGE_ofFn (f := rowWord A σ ∘ descendingRows A σ)
+          (Tuple.monotone_sort (fun i => OrderDual.toDual (rowWord A σ i)))).pairwise).trans
+      (Finset.le_max' _ _ (Finset.mem_image_of_mem (bestForColumns A) (Finset.mem_univ σ))),
+   let ⟨σ, _, h⟩ := Finset.mem_image.1 (Finset.max'_mem (Finset.univ.image (bestForColumns A)) _)
+   ⟨_, σ, h.symm⟩⟩

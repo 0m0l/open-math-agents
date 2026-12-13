@@ -4,7 +4,7 @@ open OMA.S_mo_484400 Real
 theorem OMA.solution : type_of% @OMA.S_mo_484400.main := by
   intro a ha _ K hK
   obtain ⟨n, hn⟩ := exists_nat_gt (max 1 (Real.pi / ((1/K) ^ (1/a))))
-  have hn1 : (1:ℝ) < n := lt_of_le_of_lt (le_max_left _ _) hn
+  have hn1 : (1:ℝ) < n := (le_max_left _ _).trans_lt hn
   have hp : (0:ℝ) < n := by linarith
   let u := fun x : ℝ => cos ((n:ℝ)*x) / (n:ℝ)^2
   have du : deriv u = fun x => -sin ((n:ℝ)*x) * n / (n:ℝ)^2 := by
@@ -27,7 +27,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_484400.main := by
   · dsimp [u]; fun_prop
   · apply ContDiff.log
     · fun_prop
-    · intro x; have hc := cos_le_one ((n:ℝ)*x); dsimp; linarith
+    · intro x; dsimp; linarith [cos_le_one ((n:ℝ)*x)]
   · intro x; exact congrArg (fun v : ℝ => v / (n:ℝ)^2) (per x)
   · intro x; exact congrArg (fun v : ℝ => log (1 + -v/4)) (per x)
   · intro x
@@ -35,19 +35,15 @@ theorem OMA.solution : type_of% @OMA.S_mo_484400.main := by
     dsimp [u]
     refine ⟨?_, by simpa using abs_cos_le_one ((n:ℝ)*x), ?_⟩
     · rw [abs_div, abs_of_pos (sq_pos_of_pos hp), div_le_iff₀ (sq_pos_of_pos hp)]
-      have hc := abs_cos_le_one ((n:ℝ)*x); nlinarith
-    · rw [exp_log]; have hc := cos_le_one ((n:ℝ)*x); linarith
-  · apply (div_le_iff₀ hp).mpr
+      nlinarith [abs_cos_le_one ((n:ℝ)*x)]
+    · rw [exp_log]; linarith [cos_le_one ((n:ℝ)*x)]
+  · rw [div_le_iff₀ hp]
     nlinarith [mul_pos pi_pos (sub_pos.mpr hn1)]
   · rw [dd]
     have he : (n:ℝ)*(Real.pi/n) = Real.pi := by field_simp
     simp only [mul_zero, cos_zero, he, cos_pi]
     norm_num
-    have ht : 0 < (1/K) ^ (1/a) := Real.rpow_pos_of_pos (by positivity) _
-    have hl := lt_of_le_of_lt (le_max_right _ _) hn
-    have hh : Real.pi / n < (1/K) ^ (1/a) := (div_lt_iff₀ hp).mpr (by linarith [(div_lt_iff₀ ht).mp hl])
-    have hb := Real.rpow_lt_rpow (le_of_lt (div_pos pi_pos hp)) hh ha
-    rw [← Real.rpow_mul (by positivity), one_div_mul_cancel (ne_of_gt ha), Real.rpow_one] at hb
-    have hmul := mul_lt_mul_of_pos_left hb hK
-    rw [mul_one_div_cancel (ne_of_gt hK)] at hmul
-    linarith
+    have hh : Real.pi / n < (1/K) ^ (1/a) := (div_lt_iff₀ hp).mpr (by linarith [(div_lt_iff₀ (Real.rpow_pos_of_pos (by positivity) _)).mp ((le_max_right _ _).trans_lt hn)])
+    have hb := Real.rpow_lt_rpow (div_pos pi_pos hp).le hh ha
+    rw [← Real.rpow_mul (by positivity), one_div_mul_cancel ha.ne', Real.rpow_one] at hb
+    linarith [mul_lt_mul_of_pos_left hb hK, mul_one_div_cancel hK.ne']

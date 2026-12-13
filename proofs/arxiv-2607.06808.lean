@@ -1,90 +1,78 @@
 import OMAStatements.S_arxiv_2607_06808
-import Mathlib
 
-open OMA.S_arxiv_2607_06808
-open Filter Set TopologicalSpace
+open OMA.S_arxiv_2607_06808 Filter Set TopologicalSpace
 open scoped Topology
 
-private theorem oma_copy_closed {X : Type*} [TopologicalSpace X] [T2Space X]
-    {S A : Set X} (hS : IsCompact S) (e : S ≃ₜ A) : IsClosed A := by
-  let _ : CompactSpace S := isCompact_iff_compactSpace.mp hS
-  have hc := isCompact_range (continuous_subtype_val.comp e.continuous)
-  have he : range ((Subtype.val : A → X) ∘ e) = A := by
-    ext x
-    constructor
-    · rintro ⟨y, rfl⟩
-      exact (e y).property
-    · intro hx
-      obtain ⟨y, hy⟩ := e.surjective (⟨x, hx⟩ : A)
-      exact ⟨y, congrArg Subtype.val hy⟩
-  rw [he] at hc
-  exact hc.isClosed
-
-private theorem oma_finite_of_compact_metrizable {X : Type*} [TopologicalSpace X]
-    (hseq : ∀ (u : ℕ → X) (x : X), Function.Injective u → ¬ Tendsto u atTop (𝓝 x))
-    {S : Set X} (hS : IsCompact S) [MetrizableSpace S] : Finite S := by
-  by_contra h
-  let _ : Infinite S := not_finite_iff_infinite.mp h
-  let _ : CompactSpace S := isCompact_iff_compactSpace.mp hS
-  let u := Infinite.natEmbedding S
-  obtain ⟨x, φ, hφ, hlim⟩ := SeqCompactSpace.tendsto_subseq u
-  exact hseq _ (x : X) (Subtype.val_injective.comp (u.injective.comp hφ.injective))
-    ((continuous_subtype_val.tendsto x).comp hlim)
-
 theorem OMA.solution : type_of% @OMA.S_arxiv_2607_06808.main := by
-  classical
-  intro X _ _ _ hseq hno hcopies
-  obtain ⟨K, hK, hcopies⟩ := hcopies
-  choose A B hA hB hd heA heB using hcopies
-  let eA (n : ℕ) := Classical.choice (heA n)
-  let eB (n : ℕ) := Classical.choice (heB n)
-  have hmet : MetrizableSpace (K 1) := by
-    by_contra h
-    have ha : ¬ MetrizableSpace (A 0) := by
-      intro hm
-      let _ := hm
-      exact h (eA 0).isEmbedding.metrizableSpace
-    have hb : ¬ MetrizableSpace (B 0) := by
-      intro hm
-      let _ := hm
-      exact h (eB 0).isEmbedding.metrizableSpace
-    have hempty := hno (A 0) (B 0)
-      (oma_copy_closed (hK 1).2 (eA 0)) (oma_copy_closed (hK 1).2 (eB 0)) (hd 0) ha hb
-    exact hempty.false ((eA 0).symm.trans (eB 0))
-  let f (n : ℕ) (x : K (n + 1)) : K n := ⟨eA n x, hA n (eA n x).property⟩
-  have hf (n : ℕ) : Function.Injective (f n) := by
-    intro x y h
-    apply (eA n).injective
-    apply Subtype.ext
-    exact congrArg (fun z : K n => (z : X)) h
-  have hns (n : ℕ) : ¬ Function.Surjective (f n) := by
-    intro hs
-    obtain ⟨x, hx⟩ := (hK (n + 1)).1
-    let y := eB n ⟨x, hx⟩
-    obtain ⟨z, hz⟩ := hs ⟨y, hB n y.property⟩
-    have hz' : (eA n z : X) = (y : X) := congrArg Subtype.val hz
-    exact Set.disjoint_left.mp (hd n) (hz' ▸ (eA n z).property) y.property
-  have hfinite (n : ℕ) : Finite (K (n + 1)) := by
-    induction n with
+  intro X _ _ _ hno_seq hno_disj htwo
+  rcases htwo with ⟨K, hK, hsplit⟩
+  have hK1_compact : CompactSpace (K 1) := isCompact_iff_compactSpace.1 (hK 1).2
+  have hK1_metr : MetrizableSpace (K 1) := by
+    by_contra hnotM
+    rcases hsplit 0 with ⟨A, B, _, _, hdisj, ⟨eA⟩, ⟨eB⟩⟩
+    have hA_comp : IsCompact A := by
+      have hr : A = Set.range (fun x : K 1 => (eA x : X)) := by
+        ext x
+        constructor
+        · intro hx
+          exact ⟨eA.symm ⟨x, hx⟩, by simp⟩
+        · rintro ⟨y, rfl⟩
+          exact (eA y).2
+      rw [hr]
+      exact isCompact_range (continuous_subtype_val.comp eA.continuous)
+    have hB_comp : IsCompact B := by
+      have hr : B = Set.range (fun x : K 1 => (eB x : X)) := by
+        ext x
+        constructor
+        · intro hx
+          exact ⟨eB.symm ⟨x, hx⟩, by simp⟩
+        · rintro ⟨y, rfl⟩
+          exact (eB y).2
+      rw [hr]
+      exact isCompact_range (continuous_subtype_val.comp eB.continuous)
+    have hnotMA : ¬ MetrizableSpace A := fun hMA => hnotM eA.isEmbedding.metrizableSpace
+    have hnotMB : ¬ MetrizableSpace B := fun hMB => hnotM eB.isEmbedding.metrizableSpace
+    have hempty := hno_disj A B hA_comp.isClosed hB_comp.isClosed hdisj hnotMA hnotMB
+    exact hempty.false (eA.symm.trans eB)
+  have hbound : ∀ (m n : ℕ), (K n).Finite → 2 ^ m ≤ (K n).ncard := by
+    intro m
+    induction m with
     | zero =>
-      let _ := hmet
-      exact oma_finite_of_compact_metrizable hseq (hK 1).2
-    | succ n ih =>
-      let _ := ih
-      exact Finite.of_injective (f (n + 1)) (hf (n + 1))
-  have hlt (n : ℕ) : Nat.card (K (n + 2)) < Nat.card (K (n + 1)) := by
-    let _ : Finite (K (n + 1)) := hfinite n
-    let _ : Finite (K (n + 2)) := hfinite (n + 1)
-    let _ := Fintype.ofFinite (K (n + 1))
-    let _ := Fintype.ofFinite (K (n + 2))
-    simpa only [Nat.card_eq_fintype_card] using
-      Fintype.card_lt_of_injective_not_surjective (f (n + 1)) (hf (n + 1)) (hns (n + 1))
-  have hbound (n : ℕ) : Nat.card (K (n + 1)) + n ≤ Nat.card (K 1) := by
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      have h := hlt n
-      change Nat.card (K (n + 2)) + (n + 1) ≤ Nat.card (K 1)
+      intro n hfin
+      have hpos : 0 < (K n).ncard := (Set.ncard_pos hfin).2 (hK n).1
       omega
-  have h := hbound (Nat.card (K 1) + 1)
-  omega
+    | succ m ih =>
+      intro n hfin
+      rcases hsplit n with ⟨A, B, hAsub, hBsub, hdisj, ⟨eA⟩, ⟨eB⟩⟩
+      have hAfin : A.Finite := hfin.subset hAsub
+      have hBfin : B.Finite := hfin.subset hBsub
+      have : Finite A := hAfin.to_subtype
+      have hKnext_fin : (K (n + 1)).Finite :=
+        Set.finite_coe_iff.1 (Finite.of_equiv A eA.toEquiv.symm)
+      have hAcard : A.ncard = (K (n + 1)).ncard := by
+        rw [Set.ncard_def, Set.ncard_def]
+        exact (Nat.card_congr eA.toEquiv).symm
+      have hBcard : B.ncard = (K (n + 1)).ncard := by
+        rw [Set.ncard_def, Set.ncard_def]
+        exact (Nat.card_congr eB.toEquiv).symm
+      have hih := ih (n + 1) hKnext_fin
+      have hunion : A.ncard + B.ncard ≤ (K n).ncard := by
+        rw [← Set.ncard_union_eq hdisj hAfin hBfin]
+        exact Set.ncard_le_ncard (Set.union_subset hAsub hBsub) hfin
+      rw [hAcard, hBcard] at hunion
+      have hpow : 2 ^ (m + 1) = 2 ^ m + 2 ^ m := by rw [pow_succ, Nat.mul_two]
+      omega
+  have hK1_inf : (K 1).Infinite := by
+    intro hfin
+    have hle := hbound (K 1).ncard 1 hfin
+    have hlt := Nat.lt_two_pow_self (n := (K 1).ncard)
+    omega
+  have : Infinite (K 1) := Set.infinite_coe_iff.2 hK1_inf
+  let v : ℕ ↪ K 1 := Infinite.natEmbedding (K 1)
+  obtain ⟨y, _, φ, hφ, htend⟩ :=
+    (isCompact_univ (X := K 1)).isSeqCompact (fun n => Set.mem_univ (v n))
+  have hinj : Function.Injective (fun n => (v (φ n) : X)) :=
+    Subtype.val_injective.comp (v.injective.comp hφ.injective)
+  have htendX : Tendsto (fun n => (v (φ n) : X)) atTop (𝓝 (y : X)) :=
+    continuous_subtype_val.continuousAt.tendsto.comp htend
+  exact hno_seq (fun n => (v (φ n) : X)) (y : X) hinj htendX

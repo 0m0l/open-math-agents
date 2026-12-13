@@ -96,12 +96,6 @@ theorem max_ex {v : V} {a b : ℤ} (ha : ∃ i, a = pot v i) (hb : ∃ i, b = po
 theorem exists_F (v : V) : ∃ i, F v = pot v i :=
   max_ex (max_ex (max_ex (max_ex (max_ex (max_ex (max_ex (max_ex (max_ex (max_ex (max_ex (⟨0, rfl⟩) ⟨1, rfl⟩) ⟨2, rfl⟩) ⟨3, rfl⟩) ⟨4, rfl⟩) ⟨5, rfl⟩) ⟨6, rfl⟩) ⟨7, rfl⟩) ⟨8, rfl⟩) ⟨9, rfl⟩) ⟨10, rfl⟩) ⟨11, rfl⟩
 
-/-- A statement about every vertex class follows from the statements about each class. -/
-theorem cls (P : Fin 18 → Prop) (h0 : P 0) (h1 : P 1) (h2 : P 2) (h3 : P 3) (h4 : P 4) (h5 : P 5) (h6 : P 6) (h7 : P 7) (h8 : P 8) (h9 : P 9) (h10 : P 10) (h11 : P 11) (h12 : P 12) (h13 : P 13) (h14 : P 14) (h15 : P 15) (h16 : P 16) (h17 : P 17) : ∀ s, P s := by
-  intro s
-  fin_cases s
-  exacts [h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17]
-
 /-- The change of the potential of facet j along the edge e. -/
 def dl (e : Fin 18 × Fin 18 × ℤ × ℤ) (j : Fin 12) : ℤ := Ac j * e.2.2.1 + Bc j * e.2.2.2 + Cc e.2.1 j - Cc e.1 j
 
@@ -1562,13 +1556,6 @@ theorem b_shift (n : ℕ) (hn : 1 ≤ n) : b (n + 234) = b n + 6 * dv (n - 1) :=
     Nat.add_mul_div_left _ _ (by norm_num : 0 < 39)]
   ring
 
-/-- b on the residue class of 1 + j mod 39. -/
-theorem b_res (k j : ℕ) (hj : j < 39) : b (39 * k + (1 + j)) = dv j * k + tblV j := by
-  rw [b, if_neg (show ¬ (39 * k + (1 + j) < 1) by omega),
-    show 39 * k + (1 + j) - 1 = j + 39 * k by omega, dv, dv, Nat.add_mul_mod_self_left,
-    Nat.add_mul_div_left _ _ (by norm_num : 0 < 39), Nat.mod_eq_of_lt hj, Nat.div_eq_of_lt hj]
-  ring
-
 /-- The window at n = 17 + r: every piece length is nonnegative, the closed form agrees with b, and
 the growth over 234 terms agrees with the steps. -/
 noncomputable def periodR (r : ℕ) : Bool :=
@@ -1968,197 +1955,8 @@ theorem a_eq_b (n : ℕ) : a n = b n := by
     rw [S_eq_b n h] at h1
     exact_mod_cast h1
 
-def dconst_baseK : PLift (∀ r : ℕ, r < 39 → dtabV r = 112) :=
-  ⟨by decide +kernel⟩
-
-theorem dconst_base : ∀ r : ℕ, r < 39 → dtabV r = 112 := dconst_baseK.down
-
-theorem dv_const : ∀ t : ℕ, dv t = 112 := by
-  intro t
-  rw [dv]
-  exact dconst_base _ (Nat.mod_lt _ (by norm_num))
-
-/-- The step a(n + 39) = a(n) + 112 for n ≥ 1. -/
-theorem a_step (n : ℕ) (hn : 1 ≤ n) : a (n + 39) = a n + 112 := by
-  rw [a_eq_b, a_eq_b, b_step n hn, dv_const]
-
 /-! The steps and the values on one period, by the kernel in pieces of 8 residues, and the closed form
 per residue on each piece. -/
-
-def closedK0 : PLift (dv 0 = 112 ∧ tblV 0 = 3 ∧ dv 1 = 112 ∧ tblV 1 = 6 ∧ dv 2 = 112 ∧ tblV 2 = 9 ∧ dv 3 = 112 ∧ tblV 3 = 11 ∧ dv 4 = 112 ∧ tblV 4 = 14 ∧ dv 5 = 112 ∧ tblV 5 = 17 ∧ dv 6 = 112 ∧ tblV 6 = 20 ∧ dv 7 = 112 ∧ tblV 7 = 24) :=
-  ⟨by decide +kernel⟩
-
-def closedK1 : PLift (dv 8 = 112 ∧ tblV 8 = 26 ∧ dv 9 = 112 ∧ tblV 9 = 28 ∧ dv 10 = 112 ∧ tblV 10 = 32 ∧ dv 11 = 112 ∧ tblV 11 = 34 ∧ dv 12 = 112 ∧ tblV 12 = 37 ∧ dv 13 = 112 ∧ tblV 13 = 41 ∧ dv 14 = 112 ∧ tblV 14 = 43 ∧ dv 15 = 112 ∧ tblV 15 = 46) :=
-  ⟨by decide +kernel⟩
-
-def closedK2 : PLift (dv 16 = 112 ∧ tblV 16 = 49 ∧ dv 17 = 112 ∧ tblV 17 = 51 ∧ dv 18 = 112 ∧ tblV 18 = 54 ∧ dv 19 = 112 ∧ tblV 19 = 58 ∧ dv 20 = 112 ∧ tblV 20 = 61 ∧ dv 21 = 112 ∧ tblV 21 = 63 ∧ dv 22 = 112 ∧ tblV 22 = 66 ∧ dv 23 = 112 ∧ tblV 23 = 69) :=
-  ⟨by decide +kernel⟩
-
-def closedK3 : PLift (dv 24 = 112 ∧ tblV 24 = 71 ∧ dv 25 = 112 ∧ tblV 25 = 75 ∧ dv 26 = 112 ∧ tblV 26 = 78 ∧ dv 27 = 112 ∧ tblV 27 = 80 ∧ dv 28 = 112 ∧ tblV 28 = 84 ∧ dv 29 = 112 ∧ tblV 29 = 86 ∧ dv 30 = 112 ∧ tblV 30 = 88 ∧ dv 31 = 112 ∧ tblV 31 = 92) :=
-  ⟨by decide +kernel⟩
-
-def closedK4 : PLift (dv 32 = 112 ∧ tblV 32 = 95 ∧ dv 33 = 112 ∧ tblV 33 = 98 ∧ dv 34 = 112 ∧ tblV 34 = 101 ∧ dv 35 = 112 ∧ tblV 35 = 103 ∧ dv 36 = 112 ∧ tblV 36 = 106 ∧ dv 37 = 112 ∧ tblV 37 = 109 ∧ dv 38 = 112 ∧ tblV 38 = 112) :=
-  ⟨by decide +kernel⟩
-
-theorem a_closed0 (k : ℕ) :
-    a (39 * k + 1) = 112 * k + 3 ∧
-    a (39 * k + 2) = 112 * k + 6 ∧
-    a (39 * k + 3) = 112 * k + 9 ∧
-    a (39 * k + 4) = 112 * k + 11 ∧
-    a (39 * k + 5) = 112 * k + 14 ∧
-    a (39 * k + 6) = 112 * k + 17 ∧
-    a (39 * k + 7) = 112 * k + 20 ∧
-    a (39 * k + 8) = 112 * k + 24 := by
-  obtain ⟨c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, c15⟩ := closedK0.down
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [show 39 * k + 1 = 39 * k + (1 + 0) from rfl, b_res k 0 (by decide), c0, c1]
-  · rw [show 39 * k + 2 = 39 * k + (1 + 1) from rfl, b_res k 1 (by decide), c2, c3]
-  · rw [show 39 * k + 3 = 39 * k + (1 + 2) from rfl, b_res k 2 (by decide), c4, c5]
-  · rw [show 39 * k + 4 = 39 * k + (1 + 3) from rfl, b_res k 3 (by decide), c6, c7]
-  · rw [show 39 * k + 5 = 39 * k + (1 + 4) from rfl, b_res k 4 (by decide), c8, c9]
-  · rw [show 39 * k + 6 = 39 * k + (1 + 5) from rfl, b_res k 5 (by decide), c10, c11]
-  · rw [show 39 * k + 7 = 39 * k + (1 + 6) from rfl, b_res k 6 (by decide), c12, c13]
-  · rw [show 39 * k + 8 = 39 * k + (1 + 7) from rfl, b_res k 7 (by decide), c14, c15]
-
-theorem a_closed1 (k : ℕ) :
-    a (39 * k + 9) = 112 * k + 26 ∧
-    a (39 * k + 10) = 112 * k + 28 ∧
-    a (39 * k + 11) = 112 * k + 32 ∧
-    a (39 * k + 12) = 112 * k + 34 ∧
-    a (39 * k + 13) = 112 * k + 37 ∧
-    a (39 * k + 14) = 112 * k + 41 ∧
-    a (39 * k + 15) = 112 * k + 43 ∧
-    a (39 * k + 16) = 112 * k + 46 := by
-  obtain ⟨c16, c17, c18, c19, c20, c21, c22, c23, c24, c25, c26, c27, c28, c29, c30, c31⟩ := closedK1.down
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [show 39 * k + 9 = 39 * k + (1 + 8) from rfl, b_res k 8 (by decide), c16, c17]
-  · rw [show 39 * k + 10 = 39 * k + (1 + 9) from rfl, b_res k 9 (by decide), c18, c19]
-  · rw [show 39 * k + 11 = 39 * k + (1 + 10) from rfl, b_res k 10 (by decide), c20, c21]
-  · rw [show 39 * k + 12 = 39 * k + (1 + 11) from rfl, b_res k 11 (by decide), c22, c23]
-  · rw [show 39 * k + 13 = 39 * k + (1 + 12) from rfl, b_res k 12 (by decide), c24, c25]
-  · rw [show 39 * k + 14 = 39 * k + (1 + 13) from rfl, b_res k 13 (by decide), c26, c27]
-  · rw [show 39 * k + 15 = 39 * k + (1 + 14) from rfl, b_res k 14 (by decide), c28, c29]
-  · rw [show 39 * k + 16 = 39 * k + (1 + 15) from rfl, b_res k 15 (by decide), c30, c31]
-
-theorem a_closed2 (k : ℕ) :
-    a (39 * k + 17) = 112 * k + 49 ∧
-    a (39 * k + 18) = 112 * k + 51 ∧
-    a (39 * k + 19) = 112 * k + 54 ∧
-    a (39 * k + 20) = 112 * k + 58 ∧
-    a (39 * k + 21) = 112 * k + 61 ∧
-    a (39 * k + 22) = 112 * k + 63 ∧
-    a (39 * k + 23) = 112 * k + 66 ∧
-    a (39 * k + 24) = 112 * k + 69 := by
-  obtain ⟨c32, c33, c34, c35, c36, c37, c38, c39, c40, c41, c42, c43, c44, c45, c46, c47⟩ := closedK2.down
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [show 39 * k + 17 = 39 * k + (1 + 16) from rfl, b_res k 16 (by decide), c32, c33]
-  · rw [show 39 * k + 18 = 39 * k + (1 + 17) from rfl, b_res k 17 (by decide), c34, c35]
-  · rw [show 39 * k + 19 = 39 * k + (1 + 18) from rfl, b_res k 18 (by decide), c36, c37]
-  · rw [show 39 * k + 20 = 39 * k + (1 + 19) from rfl, b_res k 19 (by decide), c38, c39]
-  · rw [show 39 * k + 21 = 39 * k + (1 + 20) from rfl, b_res k 20 (by decide), c40, c41]
-  · rw [show 39 * k + 22 = 39 * k + (1 + 21) from rfl, b_res k 21 (by decide), c42, c43]
-  · rw [show 39 * k + 23 = 39 * k + (1 + 22) from rfl, b_res k 22 (by decide), c44, c45]
-  · rw [show 39 * k + 24 = 39 * k + (1 + 23) from rfl, b_res k 23 (by decide), c46, c47]
-
-theorem a_closed3 (k : ℕ) :
-    a (39 * k + 25) = 112 * k + 71 ∧
-    a (39 * k + 26) = 112 * k + 75 ∧
-    a (39 * k + 27) = 112 * k + 78 ∧
-    a (39 * k + 28) = 112 * k + 80 ∧
-    a (39 * k + 29) = 112 * k + 84 ∧
-    a (39 * k + 30) = 112 * k + 86 ∧
-    a (39 * k + 31) = 112 * k + 88 ∧
-    a (39 * k + 32) = 112 * k + 92 := by
-  obtain ⟨c48, c49, c50, c51, c52, c53, c54, c55, c56, c57, c58, c59, c60, c61, c62, c63⟩ := closedK3.down
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [show 39 * k + 25 = 39 * k + (1 + 24) from rfl, b_res k 24 (by decide), c48, c49]
-  · rw [show 39 * k + 26 = 39 * k + (1 + 25) from rfl, b_res k 25 (by decide), c50, c51]
-  · rw [show 39 * k + 27 = 39 * k + (1 + 26) from rfl, b_res k 26 (by decide), c52, c53]
-  · rw [show 39 * k + 28 = 39 * k + (1 + 27) from rfl, b_res k 27 (by decide), c54, c55]
-  · rw [show 39 * k + 29 = 39 * k + (1 + 28) from rfl, b_res k 28 (by decide), c56, c57]
-  · rw [show 39 * k + 30 = 39 * k + (1 + 29) from rfl, b_res k 29 (by decide), c58, c59]
-  · rw [show 39 * k + 31 = 39 * k + (1 + 30) from rfl, b_res k 30 (by decide), c60, c61]
-  · rw [show 39 * k + 32 = 39 * k + (1 + 31) from rfl, b_res k 31 (by decide), c62, c63]
-
-theorem a_closed4 (k : ℕ) :
-    a (39 * k + 33) = 112 * k + 95 ∧
-    a (39 * k + 34) = 112 * k + 98 ∧
-    a (39 * k + 35) = 112 * k + 101 ∧
-    a (39 * k + 36) = 112 * k + 103 ∧
-    a (39 * k + 37) = 112 * k + 106 ∧
-    a (39 * k + 38) = 112 * k + 109 ∧
-    a (39 * k + 39) = 112 * k + 112 := by
-  obtain ⟨c64, c65, c66, c67, c68, c69, c70, c71, c72, c73, c74, c75, c76, c77⟩ := closedK4.down
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [show 39 * k + 33 = 39 * k + (1 + 32) from rfl, b_res k 32 (by decide), c64, c65]
-  · rw [show 39 * k + 34 = 39 * k + (1 + 33) from rfl, b_res k 33 (by decide), c66, c67]
-  · rw [show 39 * k + 35 = 39 * k + (1 + 34) from rfl, b_res k 34 (by decide), c68, c69]
-  · rw [show 39 * k + 36 = 39 * k + (1 + 35) from rfl, b_res k 35 (by decide), c70, c71]
-  · rw [show 39 * k + 37 = 39 * k + (1 + 36) from rfl, b_res k 36 (by decide), c72, c73]
-  · rw [show 39 * k + 38 = 39 * k + (1 + 37) from rfl, b_res k 37 (by decide), c74, c75]
-  · rw [show 39 * k + 39 = 39 * k + (1 + 38) from rfl, b_res k 38 (by decide), c76, c77]
-
-/-- The closed form per residue of n mod 39, for n ≥ 1. -/
-theorem a_closed (k : ℕ) :
-    a (39 * k + 1) = 112 * k + 3 ∧
-    a (39 * k + 2) = 112 * k + 6 ∧
-    a (39 * k + 3) = 112 * k + 9 ∧
-    a (39 * k + 4) = 112 * k + 11 ∧
-    a (39 * k + 5) = 112 * k + 14 ∧
-    a (39 * k + 6) = 112 * k + 17 ∧
-    a (39 * k + 7) = 112 * k + 20 ∧
-    a (39 * k + 8) = 112 * k + 24 ∧
-    a (39 * k + 9) = 112 * k + 26 ∧
-    a (39 * k + 10) = 112 * k + 28 ∧
-    a (39 * k + 11) = 112 * k + 32 ∧
-    a (39 * k + 12) = 112 * k + 34 ∧
-    a (39 * k + 13) = 112 * k + 37 ∧
-    a (39 * k + 14) = 112 * k + 41 ∧
-    a (39 * k + 15) = 112 * k + 43 ∧
-    a (39 * k + 16) = 112 * k + 46 ∧
-    a (39 * k + 17) = 112 * k + 49 ∧
-    a (39 * k + 18) = 112 * k + 51 ∧
-    a (39 * k + 19) = 112 * k + 54 ∧
-    a (39 * k + 20) = 112 * k + 58 ∧
-    a (39 * k + 21) = 112 * k + 61 ∧
-    a (39 * k + 22) = 112 * k + 63 ∧
-    a (39 * k + 23) = 112 * k + 66 ∧
-    a (39 * k + 24) = 112 * k + 69 ∧
-    a (39 * k + 25) = 112 * k + 71 ∧
-    a (39 * k + 26) = 112 * k + 75 ∧
-    a (39 * k + 27) = 112 * k + 78 ∧
-    a (39 * k + 28) = 112 * k + 80 ∧
-    a (39 * k + 29) = 112 * k + 84 ∧
-    a (39 * k + 30) = 112 * k + 86 ∧
-    a (39 * k + 31) = 112 * k + 88 ∧
-    a (39 * k + 32) = 112 * k + 92 ∧
-    a (39 * k + 33) = 112 * k + 95 ∧
-    a (39 * k + 34) = 112 * k + 98 ∧
-    a (39 * k + 35) = 112 * k + 101 ∧
-    a (39 * k + 36) = 112 * k + 103 ∧
-    a (39 * k + 37) = 112 * k + 106 ∧
-    a (39 * k + 38) = 112 * k + 109 ∧
-    a (39 * k + 39) = 112 * k + 112 := by
-  obtain ⟨x0, x1, x2, x3, x4, x5, x6, x7⟩ := a_closed0 k
-  obtain ⟨x8, x9, x10, x11, x12, x13, x14, x15⟩ := a_closed1 k
-  obtain ⟨x16, x17, x18, x19, x20, x21, x22, x23⟩ := a_closed2 k
-  obtain ⟨x24, x25, x26, x27, x28, x29, x30, x31⟩ := a_closed3 k
-  obtain ⟨x32, x33, x34, x35, x36, x37, x38⟩ := a_closed4 k
-  exact ⟨x0, x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11, x12, x13, x14, x15, x16, x17, x18, x19, x20, x21, x22, x23, x24, x25, x26, x27, x28, x29, x30, x31, x32, x33, x34, x35, x36, x37, x38⟩
-
-def controlsK : PLift ((List.range 50).map b = [1, 3, 6, 9, 11, 14, 17, 20, 24, 26, 28, 32, 34, 37, 41, 43, 46, 49, 51, 54, 58, 61, 63, 66, 69, 71, 75, 78, 80, 84, 86, 88, 92, 95, 98, 101, 103, 106, 109, 112, 115, 118, 121, 123, 126, 129, 132, 136, 138, 140]) :=
-  ⟨by decide +kernel⟩
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 3, 6, 9, 11, 14, 17, 20, 24, 26, 28, 32, 34, 37, 41, 43, 46, 49, 51, 54, 58, 61, 63, 66, 69, 71, 75, 78, 80, 84, 86, 88, 92, 95, 98, 101, 103, 106, 109, 112, 115, 118, 121, 123, 126, 129, 132, 136, 138, 140] := by
-  rw [show a = b from funext a_eq_b]
-  exact controlsK.down
 
 /-! The steps satisfy the recurrence, on one period of the residues (negative terms moved across). -/
 
@@ -2312,55 +2110,6 @@ theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) * (X ^ 16 - X ^ 13 - X ^ 3 + 
 
 /-- The recurrence. -/
 theorem recur : ∀ n : ℕ, 16 < n → (a n : ℤ) = a (n - 3) + a (n - 13) - a (n - 16) := Count.recur
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 3, 6, 9, 11, 14, 17, 20, 24, 26, 28, 32, 34, 37, 41, 43, 46, 49, 51, 54, 58, 61, 63, 66, 69, 71, 75, 78, 80, 84, 86, 88, 92, 95, 98, 101, 103, 106, 109, 112, 115, 118, 121, 123, 126, 129, 132, 136, 138, 140] := Count.controls
-
-/-- The step a(n + 39) = a(n) + 112 for n ≥ 1. -/
-theorem a_step (n : ℕ) (hn : 1 ≤ n) : a (n + 39) = a n + 112 := Count.a_step n hn
-
-/-- The closed form per residue of n mod 39, for n ≥ 1. -/
-theorem a_closed (k : ℕ) :
-    a (39 * k + 1) = 112 * k + 3 ∧
-    a (39 * k + 2) = 112 * k + 6 ∧
-    a (39 * k + 3) = 112 * k + 9 ∧
-    a (39 * k + 4) = 112 * k + 11 ∧
-    a (39 * k + 5) = 112 * k + 14 ∧
-    a (39 * k + 6) = 112 * k + 17 ∧
-    a (39 * k + 7) = 112 * k + 20 ∧
-    a (39 * k + 8) = 112 * k + 24 ∧
-    a (39 * k + 9) = 112 * k + 26 ∧
-    a (39 * k + 10) = 112 * k + 28 ∧
-    a (39 * k + 11) = 112 * k + 32 ∧
-    a (39 * k + 12) = 112 * k + 34 ∧
-    a (39 * k + 13) = 112 * k + 37 ∧
-    a (39 * k + 14) = 112 * k + 41 ∧
-    a (39 * k + 15) = 112 * k + 43 ∧
-    a (39 * k + 16) = 112 * k + 46 ∧
-    a (39 * k + 17) = 112 * k + 49 ∧
-    a (39 * k + 18) = 112 * k + 51 ∧
-    a (39 * k + 19) = 112 * k + 54 ∧
-    a (39 * k + 20) = 112 * k + 58 ∧
-    a (39 * k + 21) = 112 * k + 61 ∧
-    a (39 * k + 22) = 112 * k + 63 ∧
-    a (39 * k + 23) = 112 * k + 66 ∧
-    a (39 * k + 24) = 112 * k + 69 ∧
-    a (39 * k + 25) = 112 * k + 71 ∧
-    a (39 * k + 26) = 112 * k + 75 ∧
-    a (39 * k + 27) = 112 * k + 78 ∧
-    a (39 * k + 28) = 112 * k + 80 ∧
-    a (39 * k + 29) = 112 * k + 84 ∧
-    a (39 * k + 30) = 112 * k + 86 ∧
-    a (39 * k + 31) = 112 * k + 88 ∧
-    a (39 * k + 32) = 112 * k + 92 ∧
-    a (39 * k + 33) = 112 * k + 95 ∧
-    a (39 * k + 34) = 112 * k + 98 ∧
-    a (39 * k + 35) = 112 * k + 101 ∧
-    a (39 * k + 36) = 112 * k + 103 ∧
-    a (39 * k + 37) = 112 * k + 106 ∧
-    a (39 * k + 38) = 112 * k + 109 ∧
-    a (39 * k + 39) = 112 * k + 112 := Count.a_closed k
 
 open PowerSeries in
 /-- main of the statement, word for word. -/

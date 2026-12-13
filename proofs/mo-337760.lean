@@ -1,529 +1,430 @@
 import OMAStatements.S_mo_337760
 import Mathlib
 
-/-!
-MathOverflow 337760, following Ruzsa (arXiv 1601.04146) and Haight (1973).
-A set of the form A = {phi(x), x + phi(x)} has A - A = everything; phi is built over a
-product of primes so that every k-fold sum has a vanishing coordinate or lies in a small
-set from the previous level. The resulting small modulus is lifted to the integers and
-raised to powers in base 2n+1, which reaches every large cyclic group.
--/
+open scoped BigOperators
+open OMA.S_mo_337760
 
+namespace Mo337760
 
 open Finset
 
-namespace Ruzsa
+private theorem mem_difference {n : ℕ} (A : Finset (ZMod n)) (x : ZMod n) :
+    x ∈ differenceSet A ↔ ∃ a ∈ A, ∃ b ∈ A, a - b = x := by
+  simp [differenceSet, Finset.mem_image, Prod.exists, and_assoc]
 
-variable {G : Type*} [AddCommGroup G] [Fintype G] [DecidableEq G]
+private theorem mem_succ_sum {n : ℕ} (A : Finset (ZMod n)) (r : ℕ) (x : ZMod n) :
+    x ∈ sumPower A (r + 1) ↔ ∃ a ∈ sumPower A r, ∃ b ∈ A, a + b = x := by
+  simp [sumPower, Finset.mem_image, Prod.exists, and_assoc]
 
-def sumOf {H : Type*} [AddCommMonoid H] {k : ℕ} (φ : H → H) (x : Fin k → H) (b : Fin k → Bool) : H :=
-  ∑ l, (φ (x l) + if b l then x l else 0)
+private theorem sum_tuple {n : ℕ} (A : Finset (ZMod n)) (r : ℕ) (x : ZMod n) :
+    x ∈ sumPower A r ↔
+      ∃ a : Fin r → ZMod n, (∀ i, a i ∈ A) ∧ (∑ i, a i) = x := by
+  induction r generalizing x with
+  | zero => simp [sumPower, eq_comm]
+  | succ r ih =>
+    rw [mem_succ_sum]
+    constructor
+    · rintro ⟨y, hy, z, hz, rfl⟩
+      obtain ⟨a, ha, rfl⟩ := (ih y).mp hy
+      refine ⟨Fin.snoc a z, ?_, by simp [Fin.sum_univ_castSucc]⟩
+      exact Fin.lastCases (by simpa using hz) (fun i => by simpa using ha i)
+    · rintro ⟨a, ha, rfl⟩
+      exact ⟨_, (ih _).mpr ⟨fun i => a i.castSucc, fun i => ha _, rfl⟩,
+        a (Fin.last r), ha _, (Fin.sum_univ_castSucc a).symm⟩
 
-def T {H : Type*} [AddCommMonoid H] [Fintype H] [DecidableEq H] (k m : ℕ) (φ : H → H) : Finset H :=
-  ((univ : Finset ((Fin k → H) × (Fin k → Bool))).filter
-    (fun xb => (univ.image xb.1).card ≤ m)).image (fun xb => sumOf φ xb.1 xb.2)
+/-- Two periods of the representatives of `A`, each thickened to blocks of width `t`. -/
+private def blocks {n : ℕ} (A : Finset (ZMod n)) (t q : ℕ) : Finset (ZMod q) :=
+  ((A ×ˢ range 2) ×ˢ range t).image
+    (fun p => (t * (p.1.1.val + n * p.1.2) + p.2 : ℕ))
 
-/-- transport along an additive equivalence -/
-lemma card_T_transport {H : Type*} [AddCommGroup H] [Fintype H] [DecidableEq H]
-    (e : H ≃+ G) (ψ : G → G) (k m : ℕ) :
-    (T k m (fun h => e.symm (ψ (e h)))).card ≤ (T k m ψ).card := by
-  have : T k m (fun h => e.symm (ψ (e h))) ⊆ (T k m ψ).image e.symm := by
-    intro s hs
-    simp only [T, mem_image, mem_filter, mem_univ, true_and] at hs ⊢
-    obtain ⟨⟨x, b⟩, hl, rfl⟩ := hs
-    refine ⟨sumOf ψ (fun l => e (x l)) b, ⟨⟨fun l => e (x l), b⟩, ?_, rfl⟩, ?_⟩
-    · have : univ.image (fun l => e (x l)) = (univ.image x).image e := by
-        rw [image_image]; rfl
-      simp only at hl ⊢
-      rw [this, card_image_of_injective _ e.injective]; exact hl
-    · simp only [sumOf, map_sum, map_add]
-      congr 1; ext l
-      split_ifs <;> simp
-  exact (card_le_card this).trans card_image_le
+private theorem mem_blocks {n : ℕ} (A : Finset (ZMod n)) (t q : ℕ) (x : ZMod q) :
+    x ∈ blocks A t q ↔ ∃ a ∈ A, ∃ k < 2, ∃ b < t,
+      ((t * (a.val + n * k) + b : ℕ) : ZMod q) = x := by
+  simp [blocks, Prod.exists, and_assoc]
 
-
-section step
-variable (k : ℕ)
-
-def wcnt (t : Fin k → G × Bool) (y : G) : ℕ := (univ.filter (fun l => (t l).1 = y)).card
-def vcnt (t : Fin k → G × Bool) (y : G) : ℕ := (univ.filter (fun l => t l = (y, true))).card
-
-noncomputable def coef (p : ℕ) (t : Fin k → G × Bool) (y : G) : ZMod p :=
-  -(vcnt k t y : ZMod p) * (wcnt k t y : ZMod p)⁻¹
-
-noncomputable def psi (φ : G → G) (p : (Fin k → G × Bool) → ℕ) :
-    G × (∀ t : Fin k → G × Bool, ZMod (p t)) → G × (∀ t : Fin k → G × Bool, ZMod (p t)) :=
-  fun s => (φ s.1, fun t => coef k (p t) t s.1 * s.2 t)
-
-lemma vanish (φ : G → G) (p : (Fin k → G × Bool) → ℕ) (hp : ∀ t, (p t).Prime) (hpk : ∀ t, k < p t)
-    (x : Fin k → G × (∀ t : Fin k → G × Bool, ZMod (p t))) (b : Fin k → Bool)
-    (hinj : ∀ l l', (x l).1 = (x l').1 → x l = x l') :
-    (sumOf (psi k φ p) x b).2 (fun l => ((x l).1, b l)) = 0 := by
-  set t : Fin k → G × Bool := fun l => ((x l).1, b l) with ht
-  have := Fact.mk (hp t)
-  have h1 : (sumOf (psi k φ p) x b).2 t =
-      ∑ l, (coef k (p t) t (x l).1 + if b l then 1 else 0) * (x l).2 t := by
-    simp only [sumOf, Prod.snd_sum, Finset.sum_apply]
-    refine Finset.sum_congr rfl fun l _ => ?_
-    by_cases hb : b l <;> simp [hb, psi, add_mul]
-  rw [h1, ← Finset.sum_fiberwise_of_maps_to (g := fun l => (x l).1) (t := univ.image (fun l => (x l).1))
-    (fun l _ => mem_image_of_mem _ (mem_univ l))]
-  refine Finset.sum_eq_zero fun y hy => ?_
-  obtain ⟨l0, -, hl0⟩ := mem_image.mp hy
-  have hg : ∀ l ∈ univ.filter (fun l => (x l).1 = y),
-      (coef k (p t) t (x l).1 + if b l then 1 else 0) * (x l).2 t =
-      (coef k (p t) t y + if b l then 1 else 0) * (x l0).2 t := by
-    intro l hl
-    rw [mem_filter] at hl
-    rw [hl.2, hinj l l0 (hl.2.trans hl0.symm)]
-  rw [Finset.sum_congr rfl hg, ← Finset.sum_mul, Finset.sum_add_distrib, Finset.sum_const,
-    Finset.sum_boole]
-  have hw : (univ.filter (fun l => (x l).1 = y)).card = wcnt k t y := rfl
-  have hv : (univ.filter (fun l => (x l).1 = y)).filter (fun l => b l = true) =
-      univ.filter (fun l => t l = (y, true)) := by
-    ext l; simp [ht]
-  rw [hv, hw]
-  have hw0 : (wcnt k t y : ZMod (p t)) ≠ 0 := by
-    intro h0
-    rw [ZMod.natCast_eq_zero_iff] at h0
-    have hpos : 0 < wcnt k t y := by
-      apply Finset.card_pos.mpr
-      exact ⟨l0, by simp [ht, hl0]⟩
-    have hle : wcnt k t y ≤ k := (card_le_univ _).trans (by simp)
-    have := Nat.le_of_dvd hpos h0
-    have := hpk t
-    omega
-  simp only [coef, nsmul_eq_mul]
-  have : (vcnt k t y : ZMod (p t)) = ((univ.filter (fun l => t l = (y, true))).card : ZMod (p t)) := rfl
-  rw [← this]
-  field_simp
+private theorem blocks_difference {n q t : ℕ} [NeZero n] [NeZero q] (ht : 0 < t)
+    (hq : q ≤ t * n) {A : Finset (ZMod n)} (hA : ∀ x, x ∈ differenceSet A) :
+    ∀ x, x ∈ differenceSet (blocks A t q) := by
+  intro x
+  let d := x.val / t
+  let b := x.val % t
+  have hd : d < n := (Nat.div_lt_iff_lt_mul ht).2 (by
+    rw [Nat.mul_comm]
+    exact (ZMod.val_lt x).trans_le hq)
+  have hb : b < t := Nat.mod_lt _ ht
+  have hx : t * d + b = x.val := by
+    simpa [d, b, Nat.add_comm] using Nat.mod_add_div x.val t
+  obtain ⟨a, ha, c, hc, hac⟩ := (mem_difference A _).1 (hA (d : ZMod n))
+  have hm : (c.val + d) % n = a.val := by
+    have e : ((c.val + d : ℕ) : ZMod n) = (a.val : ZMod n) := by
+      push_cast
+      simpa only [ZMod.natCast_zmod_val] using (add_comm _ _).trans (sub_eq_iff_eq_add.mp hac).symm
+    rw [ZMod.natCast_eq_natCast_iff', Nat.mod_eq_of_lt (ZMod.val_lt a)] at e
+    exact e
+  let k := (c.val + d) / n
+  have hk : k < 2 := (Nat.div_lt_iff_lt_mul (NeZero.pos n)).2 (by
+    have := ZMod.val_lt c
+    omega)
+  have hval : a.val + n * k = c.val + d := by
+    rw [← hm]
+    exact Nat.mod_add_div _ _
+  apply (mem_difference _ _).2
+  refine ⟨_, (mem_blocks A t q _).2 ⟨a, ha, k, hk, b, hb, rfl⟩,
+    _, (mem_blocks A t q _).2 ⟨c, hc, 0, by decide, 0, ht, rfl⟩, ?_⟩
+  rw [hval]
+  simp only [Nat.mul_zero, Nat.add_zero, Nat.mul_add, Nat.cast_add]
+  apply sub_eq_iff_eq_add.mpr
+  rw [← ZMod.natCast_zmod_val x, ← hx]
+  push_cast
   ring
 
+private theorem blocks_sum_bound {n q t : ℕ} [NeZero n] (A : Finset (ZMod n)) (r : ℕ) :
+    (sumPower (blocks A t q) r).card ≤
+      (sumPower A r).card * (2 * r + 1) * (r * t + 1) := by
+  let B : Finset (ZMod q) :=
+    ((sumPower A r ×ˢ range (2 * r + 1)) ×ˢ range (r * t + 1)).image
+      (fun p => (t * (p.1.1.val + n * p.1.2) + p.2 : ℕ))
+  calc
+    _ ≤ B.card := card_le_card ?_
+    _ ≤ _ := (Finset.card_image_le (s := ((sumPower A r ×ˢ range (2 * r + 1)) ×ˢ
+      range (r * t + 1)))).trans_eq (by simp)
+  · intro x hx
+    obtain ⟨a, ha, rfl⟩ := (sum_tuple _ _ _).1 hx
+    have data := fun i => (mem_blocks A t q (a i)).1 (ha i)
+    choose c hc k hk b hb he using data
+    let s := ∑ i, ((c i).val + n * k i)
+    let z : ZMod n := (s : ZMod n)
+    have hz : z ∈ sumPower A r := by
+      apply (sum_tuple _ _ _).2
+      refine ⟨c, hc, ?_⟩
+      simp [z, s, Nat.cast_sum, Nat.cast_add, Nat.cast_mul]
+    have hval : z.val + n * (s / n) = s := by
+      rw [show z.val = s % n from ZMod.val_natCast _ _]
+      exact Nat.mod_add_div _ _
+    have hs : s ≤ 2 * r * n := by
+      calc
+        s ≤ ∑ _i : Fin r, 2 * n := sum_le_sum fun i _ => by
+          have hv := ZMod.val_lt (c i)
+          have hm := Nat.mul_le_mul_left n (show k i ≤ 1 by have := hk i; omega)
+          omega
+        _ = _ := by simp; ac_rfl
+    have hsn : s / n < 2 * r + 1 := (Nat.div_lt_iff_lt_mul (NeZero.pos n)).2 (by nlinarith [NeZero.pos n])
+    have hbt : (∑ i, b i) < r * t + 1 := by
+      have hh : (∑ i, b i) ≤ ∑ _i : Fin r, t := sum_le_sum fun i _ => (hb i).le
+      simpa using Nat.lt_succ_of_le hh
+    apply mem_image.mpr
+    refine ⟨((z, s / n), ∑ i, b i), by simp [hz, hsn, hbt], ?_⟩
+    dsimp only
+    rw [hval]
+    simp only [s, Finset.mul_sum, ← Finset.sum_add_distrib, Nat.cast_sum]
+    exact sum_congr rfl fun i _ => he i
 
-lemma fst_sumOf {P : Type*} [AddCommMonoid P] (φ : G → G) (χ : G × P → G × P)
-    (hχ : ∀ s, (χ s).1 = φ s.1) (x : Fin k → G × P) (b : Fin k → Bool) :
-    (sumOf χ x b).1 = sumOf φ (fun l => (x l).1) b := by
-  simp only [sumOf, Prod.fst_sum]
-  refine Finset.sum_congr rfl fun l _ => ?_
-  by_cases hb : b l <;> simp [hb, hχ]
+open scoped Classical
 
-lemma card_zero_coord (p : (Fin k → G × Bool) → ℕ) [∀ t, NeZero (p t)] (t : Fin k → G × Bool) :
-    (univ.filter (fun z : (∀ t, ZMod (p t)) => z t = 0)).card = ∏ t' ∈ univ.erase t, p t' := by
-  have := Fintype.card_filter_piFinset_eq_of_mem (fun t => (univ : Finset (ZMod (p t)))) t
-    (a := (0 : ZMod (p t))) (mem_univ _)
-  rw [Fintype.piFinset_univ] at this
-  rw [this]
-  simp [ZMod.card]
+noncomputable section
 
-lemma step_card (φ : G → G) (p : (Fin k → G × Bool) → ℕ) [∀ t, NeZero (p t)]
-    (hp : ∀ t, (p t).Prime) (hpk : ∀ t, k < p t) (m : ℕ) :
-    (T k (m+1) (psi k φ p)).card ≤
-      (T k m φ).card * (∏ t, p t) + Fintype.card G * ∑ t, ∏ t' ∈ univ.erase t, p t' := by
-  classical
-  set R := G × (∀ t : Fin k → G × Bool, ZMod (p t))
-  have hsub : T k (m+1) (psi k φ p) ⊆ (T k m φ ×ˢ (univ : Finset (∀ t : Fin k → G × Bool, ZMod (p t)))) ∪
-      univ.biUnion (fun t => (univ : Finset G) ×ˢ univ.filter (fun z : (∀ t, ZMod (p t)) => z t = 0)) := by
-    intro s hs
-    simp only [T, mem_image, mem_filter, mem_univ, true_and] at hs
-    obtain ⟨⟨x, b⟩, hl, rfl⟩ := hs
-    simp only at hl
-    by_cases hA : (univ.image (fun l => (x l).1)).card ≤ m
-    · apply mem_union_left
-      rw [mem_product]
-      refine ⟨?_, mem_univ _⟩
-      rw [fst_sumOf k φ _ (fun s => rfl)]
-      simp only [T, mem_image, mem_filter, mem_univ, true_and]
-      exact ⟨⟨fun l => (x l).1, b⟩, hA, rfl⟩
-    · apply mem_union_right
-      rw [mem_biUnion]
-      refine ⟨fun l => ((x l).1, b l), mem_univ _, ?_⟩
-      rw [mem_product]
-      refine ⟨mem_univ _, ?_⟩
-      rw [mem_filter]
-      refine ⟨mem_univ _, ?_⟩
-      apply vanish k φ p hp hpk x b
-      have himg : univ.image (fun l => (x l).1) = (univ.image x).image Prod.fst := by
-        rw [image_image]; rfl
-      have hcard : ((univ.image x).image Prod.fst).card = (univ.image x).card := by
-        apply le_antisymm card_image_le
-        rw [← himg]; omega
+private def flag {G : Type*} [Zero G] (x : G) (b : Bool) : G :=
+  if b then x else 0
+
+private abbrev Pattern (G : Type*) (r : ℕ) := Fin r → G × Bool
+
+/-- The level of a pattern counts the distinct arguments of `f` in its sum. -/
+private def support {G : Type*} [DecidableEq G] {r : ℕ} (a : Pattern G r) : Finset G :=
+  univ.image fun i => (a i).1
+
+private def patternSum {G : Type*} [AddCommMonoid G] {r : ℕ} (f : G → G)
+    (a : Pattern G r) : G :=
+  ∑ i, (f (a i).1 + flag (a i).1 (a i).2)
+
+private def levelSums {G : Type*} [Fintype G] [DecidableEq G] [AddCommMonoid G] {r : ℕ}
+    (f : G → G) (l : ℕ) : Finset G :=
+  (univ.filter fun a : Pattern G r => (support a).card ≤ l).image (patternSum f)
+
+private theorem mem_levels {G : Type*} [Fintype G] [DecidableEq G] [AddCommMonoid G] {r l : ℕ}
+    {f : G → G} {y : G} :
+    y ∈ levelSums (r := r) f l ↔ ∃ a : Pattern G r,
+      (support a).card ≤ l ∧ patternSum f a = y := by
+  simp [levelSums]
+
+private theorem large_primes (I : Type*) [Fintype I] (L : ℕ) :
+    ∃ p : I → ℕ, Function.Injective p ∧ ∀ i, L < p i ∧ (p i).Prime := by
+  let S : Set ℕ := {p | L < p ∧ p.Prime}
+  have hS : S.Infinite := Set.infinite_of_not_bddAbove (by
+    rintro ⟨b, hb⟩
+    obtain ⟨p, hp, hprime⟩ := Nat.exists_infinite_primes (max b L + 1)
+    have hbp := hb (show p ∈ S from ⟨by omega, hprime⟩)
+    exact (not_lt_of_ge hbp) ((le_max_left b L).trans_lt (by omega)))
+  let : Infinite S := hS.to_subtype
+  let e : I ↪ S :=
+    (Fintype.equivFin I).toEmbedding.trans (Fin.valEmbedding.trans (Infinite.natEmbedding S))
+  exact ⟨fun i => (e i).val, fun _ _ h => e.injective (Subtype.ext h), fun i => (e i).property⟩
+
+private noncomputable def crtFamily {I : Type*} [Fintype I] (p : I → ℕ)
+    (pp : ∀ i, (p i).Prime) (hp : Function.Injective p) :
+    ZMod (∏ i, p i) ≃+* (∀ i, ZMod (p i)) := by
+  letI (i : I) : NeZero (p i) := ⟨(pp i).ne_zero⟩
+  letI : CharP (∀ i, ZMod (p i)) (∏ i, p i) := ⟨fun k => by
+    simp only [funext_iff, Pi.natCast_apply, Pi.zero_apply, ZMod.natCast_eq_zero_iff]
+    refine ⟨fun h => Fintype.prod_dvd_of_isRelPrime ?_ h,
+      fun h i => (Finset.dvd_prod_of_mem p (mem_univ i)).trans h⟩
+    intro i j hij
+    exact Nat.coprime_iff_isRelPrime.mp ((pp i).coprime_iff_not_dvd.mpr
+      fun h => hij (hp ((Nat.prime_dvd_prime_iff_eq (pp i) (pp j)).mp h)))⟩
+  exact ZMod.ringEquiv _ (by simp [Fintype.card_pi, ZMod.card])
+
+private theorem support_map {G H : Type*} [DecidableEq G] [DecidableEq H] {r : ℕ} (g : G → H) (a : Pattern G r) :
+    support (fun i => (g (a i).1, (a i).2)) = (support a).image g := by
+  simp [support, image_image, Function.comp_def]
+
+private theorem levels_equiv {G H : Type*} [Fintype G] [Fintype H]
+    [DecidableEq G] [DecidableEq H] [AddCommMonoid G] [AddCommMonoid H] {r : ℕ} (l : ℕ)
+    (e : G ≃+ H) (f : H → H) :
+    (levelSums (r := r) (fun x => e.symm (f (e x))) l).card ≤
+      (levelSums (r := r) f l).card := by
+  refine card_le_card_of_injOn e ?_ e.injective.injOn
+  intro x hx
+  obtain ⟨a, ha, rfl⟩ := mem_levels.mp hx
+  refine mem_levels.mpr ⟨fun i => (e (a i).1, (a i).2), ?_, ?_⟩
+  · rw [support_map]
+    exact card_image_le.trans ha
+  · simp [patternSum, map_sum, flag, apply_ite]
+
+private def fiber {G : Type*} {r : ℕ} (a : Pattern G r) (x : G) : Finset (Fin r) :=
+  univ.filter fun i => (a i).1 = x
+
+/-- In its assigned coordinate, each argument contributes a correction that cancels its fiber. -/
+private noncomputable def correction {G : Type*} {r p : ℕ}
+    [Fact (Nat.Prime p)] (a : Pattern G r) (x : G) (z : ZMod p) : ZMod p :=
+  -(∑ i ∈ fiber a x, flag z (a i).2) / ((fiber a x).card : ZMod p)
+
+private theorem correction_sum {G : Type*} [Fintype G] {r p : ℕ}
+    [Fact (Nat.Prime p)] (hr : r < p) (a : Pattern G r) (z : Fin r → ZMod p)
+    (hz : ∀ i j, (a i).1 = (a j).1 → z i = z j) :
+    (∑ i, (correction a (a i).1 (z i) + flag (z i) (a i).2)) = 0 := by
+  rw [← Finset.sum_fiberwise univ (fun i => (a i).1)]
+  apply Finset.sum_eq_zero
+  intro x _
+  change (∑ i ∈ fiber a x, (correction a (a i).1 (z i) + flag (z i) (a i).2)) = 0
+  by_cases he : (fiber a x).Nonempty
+  · obtain ⟨j, hj⟩ := he
+    have hj' : (a j).1 = x := (mem_filter.mp hj).2
+    have hconst : ∀ i ∈ fiber a x, (a i).1 = x ∧ z i = z j := fun i hi =>
+      ⟨(mem_filter.mp hi).2, hz i j ((mem_filter.mp hi).2.trans hj'.symm)⟩
+    calc
+      _ = ∑ i ∈ fiber a x, (correction a x (z j) + flag (z j) (a i).2) := by
+        apply sum_congr rfl
+        intro i hi
+        rw [(hconst i hi).1, (hconst i hi).2]
+      _ = 0 := by
+        have hcard : (fiber a x).card < p :=
+          (card_le_univ _).trans_lt (by simpa using hr)
+        have hn : ((fiber a x).card : ZMod p) ≠ 0 := by
+          rw [Ne, ZMod.natCast_eq_zero_iff]
+          exact fun hd => (not_le_of_gt hcard) (Nat.le_of_dvd (card_pos.mpr ⟨j, hj⟩) hd)
+        rw [sum_add_distrib, sum_const, nsmul_eq_mul, correction, mul_comm,
+          div_mul_cancel₀ _ hn, neg_add_cancel]
+  · simp [not_nonempty_iff_eq_empty.mp he]
+
+private theorem slice_card {I : Type*} [Fintype I] [DecidableEq I] (p : I → ℕ)
+    [∀ i, NeZero (p i)] (i : I) :
+    (univ.filter fun x : (∀ j, ZMod (p j)) => x i = 0).card * p i =
+      Fintype.card (∀ j, ZMod (p j)) := by
+  have hh := Fintype.card_filter_piFinset_eq_of_mem
+    (fun j => (univ : Finset (ZMod (p j)))) i (mem_univ (0 : ZMod (p i)))
+  have he : (univ.filter fun x : (∀ j, ZMod (p j)) => x i = 0).card =
+      ∏ j ∈ univ.erase i, p j := by
+    rw [← Fintype.piFinset_univ]
+    simp only [card_univ, ZMod.card] at hh
+    convert hh using 2
+  rw [he, Fintype.card_pi]
+  simp only [ZMod.card]
+  exact prod_erase_mul _ _ (mem_univ i)
+
+private theorem zero_union_card {I : Type*} [Fintype I] [DecidableEq I] [Nonempty I] (p : I → ℕ)
+    [∀ i, NeZero (p i)] (K : ℕ) (hp : ∀ i, K * Fintype.card I ≤ p i) :
+    K * (univ.biUnion fun i => univ.filter fun y : (∀ j, ZMod (p j)) => y i = 0).card ≤
+      Fintype.card (∀ j, ZMod (p j)) := by
+  let C := Fintype.card I
+  let N := Fintype.card (∀ j, ZMod (p j))
+  let slice (i : I) := univ.filter fun y : (∀ j, ZMod (p j)) => y i = 0
+  have hs (i : I) : K * (slice i).card ≤ N / C := by
+    apply (Nat.le_div_iff_mul_le Fintype.card_pos).2
+    calc
+      K * (slice i).card * C = (slice i).card * (K * C) := by ac_rfl
+      _ ≤ (slice i).card * p i := Nat.mul_le_mul_left _ (hp i)
+      _ = N := slice_card p i
+  calc
+    _ ≤ K * (∑ i, (slice i).card) := Nat.mul_le_mul_left _ card_biUnion_le
+    _ = ∑ i, (K * (slice i).card) := Finset.mul_sum ..
+    _ ≤ ∑ _i : I, N / C := sum_le_sum fun i _ => hs i
+    _ = C * (N / C) := by simp [C]
+    _ ≤ N := Nat.mul_div_le _ _
+
+set_option maxHeartbeats 1500000 in
+/-- The extra coordinates handle patterns whose level is preserved under projection. -/
+private theorem extend_level {n r l K : ℕ} [NeZero n]
+    (f : ZMod n → ZMod n) (hf : 2 * K * (levelSums (r := r) f l).card < n) :
+    ∃ m : ℕ, ∃ _ : NeZero m, ∃ f' : ZMod m → ZMod m,
+      K * (levelSums (r := r) f' (l + 1)).card < m := by
+  let G := ZMod n
+  let I := Pattern G r
+  let C := Fintype.card I
+  let : Nonempty I := ⟨fun _ => (0, false)⟩
+  obtain ⟨p, hp, hprime⟩ := large_primes I (max n (max r (2 * K * C)))
+  have hpgt (i : I) := (hprime i).1
+  let (i : I) : Fact ((p i).Prime) := ⟨(hprime i).2⟩
+  let (i : I) : NeZero (p i) := ⟨(hprime i).2.ne_zero⟩
+  let H := ∀ i, ZMod (p i)
+  let N := ∏ i, p i
+  have hN : 0 < N := Finset.prod_pos fun i _ => (hprime i).2.pos
+  have hcardH : Fintype.card H = N := by simp [H, N, Fintype.card_pi, ZMod.card]
+  let e : ZMod (n * N) ≃+* G × H :=
+    (ZMod.chineseRemainder (show n.Coprime N from
+      Nat.Coprime.prod_right fun i _ =>
+        ((hprime i).2.coprime_iff_not_dvd.mpr fun h =>
+          (not_le_of_gt ((le_max_left _ _).trans_lt (hpgt i)))
+            (Nat.le_of_dvd (NeZero.pos n) h)).symm)).trans
+      (RingEquiv.prodCongr (RingEquiv.refl G) (crtFamily p (fun i => (hprime i).2) hp))
+  let F : G × H → G × H := fun x => (f x.1, fun i => correction i x.1 (x.2 i))
+  let slice (i : I) : Finset H := univ.filter fun y => y i = 0
+  let bad : Finset H := univ.biUnion slice
+  have hbad : 2 * K * bad.card ≤ N :=
+    (zero_union_card p (2 * K) (fun i =>
+      ((le_max_right r (2 * K * C)).trans (le_max_right n _)).trans (hpgt i).le)).trans_eq hcardH
+  let B : Finset (G × H) :=
+    (levelSums (r := r) f l ×ˢ univ) ∪ ((univ : Finset G) ×ˢ bad)
+  have hsub : levelSums (r := r) F (l + 1) ⊆ B := by
+    intro y hy
+    obtain ⟨a, ha, rfl⟩ := mem_levels.mp hy
+    let i : I := fun j => ((a j).1.1, (a j).2)
+    have hproj : support i = (support a).image Prod.fst := support_map _ _
+    have hfsts : (patternSum F a).1 = patternSum f i := by
+      change (AddMonoidHom.fst G H) (patternSum F a) = _
+      simp [patternSum, F, i, map_sum, flag, apply_ite]
+    apply mem_union.mpr
+    by_cases h : (support i).card ≤ l
+    · exact Or.inl (mem_product.mpr ⟨mem_levels.mpr ⟨i, h, hfsts.symm⟩, mem_univ _⟩)
+    · apply Or.inr
+      refine mem_product.mpr ⟨mem_univ _, mem_biUnion.mpr ⟨i, mem_univ _, ?_⟩⟩
+      have hcard : ((support a).image Prod.fst).card = (support a).card := by
+        rw [hproj] at h
+        have hle := card_image_le (s := support a) (f := Prod.fst)
+        omega
       have hinj := card_image_iff.mp hcard
-      intro l l' h
-      exact hinj (by simp) (by simp) h
-  refine (card_le_card hsub).trans ((card_union_le _ _).trans (add_le_add ?_ ?_))
-  · rw [card_product, card_univ, Fintype.card_pi]
-    simp [ZMod.card]
-  · refine card_biUnion_le.trans ?_
-    rw [mul_sum]
-    refine sum_le_sum fun t _ => ?_
-    rw [card_product, card_univ, card_zero_coord k p t]
+      have hz (j k : Fin r) (hj : (i j).1 = (i k).1) :
+          (a j).1.2 i = (a k).1.2 i := by
+        have hh : (a j).1 = (a k).1 := hinj
+          (mem_image_of_mem _ (mem_univ j)) (mem_image_of_mem _ (mem_univ k)) hj
+        rw [hh]
+      apply mem_filter.mpr
+      refine ⟨mem_univ _, ?_⟩
+      change (Pi.evalAddMonoidHom (fun j => ZMod (p j)) i).comp (AddMonoidHom.snd G H) (patternSum F a) = 0
+      rw [patternSum, map_sum]
+      convert correction_sum (p := p i) (r := r)
+        (((le_max_left r (2 * K * C)).trans (le_max_right n _)).trans_lt (hpgt i)) i
+        (fun j => (a j).1.2 i) hz using 1
+      apply sum_congr rfl
+      intro j _
+      cases (a j).2 <;> rfl
+  have hB : K * B.card < n * N := by
+    have hle : B.card ≤ (levelSums (r := r) f l).card * N + n * bad.card := by
+      simpa only [B, card_product, card_univ, hcardH, G, ZMod.card] using
+        (card_union_le (levelSums (r := r) f l ×ˢ (univ : Finset H))
+          ((univ : Finset G) ×ˢ bad))
+    have hlt : 2 * K * (levelSums (r := r) f l).card * N < n * N :=
+      Nat.mul_lt_mul_of_pos_right hf hN
+    have hb : n * (2 * K * bad.card) ≤ n * N := Nat.mul_le_mul_left n hbad
+    have hall := Nat.mul_le_mul_left (2 * K) hle
+    rw [Nat.mul_add, ← Nat.mul_assoc] at hall
+    rw [show 2 * K * (n * bad.card) = n * (2 * K * bad.card) by ac_rfl] at hall
+    have eq : 2 * K * B.card = 2 * (K * B.card) := by ac_rfl
+    omega
+  let : NeZero (n * N) := ⟨Nat.mul_ne_zero (NeZero.ne n) hN.ne'⟩
+  exact ⟨n * N, inferInstance, fun x => e.symm (F (e x)),
+    (Nat.mul_le_mul_left K ((levels_equiv (l + 1) e.toAddEquiv F).trans
+      (card_le_card hsub))).trans_lt hB⟩
 
-
-end step
-
-lemma T_zero (k : ℕ) (hk : 1 ≤ k) {H : Type*} [AddCommMonoid H] [Fintype H] [DecidableEq H]
-    (φ : H → H) : T k 0 φ = ∅ := by
-  ext s
-  simp only [T, mem_image, mem_filter, mem_univ, true_and, Finset.notMem_empty, iff_false]
-  rintro ⟨⟨x, b⟩, hl, -⟩
-  simp only [nonpos_iff_eq_zero, card_eq_zero, image_eq_empty] at hl
-  exact absurd hl (univ_nonempty_iff.mpr ⟨⟨0, hk⟩⟩).ne_empty
-
-theorem exists_small (k : ℕ) (hk : 1 ≤ k) (η : ℝ) (hη : 0 < η) :
-    ∀ m : ℕ, ∃ n : ℕ, ∃ _ : NeZero n, ∃ φ : ZMod n → ZMod n,
-      ((T k m φ).card : ℝ) ≤ m * η * n := by
-  intro m
-  induction m with
-  | zero => exact ⟨1, inferInstance, id, by simp [T_zero k hk]⟩
-  | succ m ih =>
-    obtain ⟨n, hn, φ, hφ⟩ := ih
-    set N := Fintype.card (Fin k → ZMod n × Bool)
-    set B : ℕ := ⌈(N : ℝ) / η⌉₊ + n + k
-    set S : Set ℕ := {q | q.Prime ∧ B < q}
-    have hS : S.Infinite := by
-      apply Set.infinite_of_forall_exists_gt
-      intro a
-      obtain ⟨q, hq1, hq2⟩ := Nat.exists_infinite_primes (a + B + 1)
-      exact ⟨q, ⟨hq2, by omega⟩, by omega⟩
-    let p : (Fin k → ZMod n × Bool) → ℕ := fun t => Nat.nth S (Fintype.equivFin _ t)
-    have hpS : ∀ t, S (p t) := fun t => Nat.nth_mem_of_infinite hS _
-    have hpp : ∀ t, (p t).Prime := fun t => (hpS t).1
-    have hpB : ∀ t, B < p t := fun t => (hpS t).2
-    have hpinj : Function.Injective p := fun t t' h =>
-      (Fintype.equivFin _).injective (Fin.ext (Nat.nth_injective hS h))
-    have : ∀ t, NeZero (p t) := fun t => ⟨(hpp t).ne_zero⟩
-    have hnpos : 0 < n := Nat.pos_of_ne_zero hn.out
-    have hpair : Pairwise (Function.onFun Nat.Coprime p) := fun t t' h =>
-      (Nat.coprime_primes (hpp t) (hpp t')).mpr (fun h' => h (hpinj h'))
-    have hcop : n.Coprime (∏ t, p t) := by
-      apply Nat.Coprime.prod_right
-      intro t _
-      apply Nat.Coprime.symm
-      apply (Nat.Prime.coprime_iff_not_dvd (hpp t)).mpr
-      intro hd
-      have := Nat.le_of_dvd hnpos hd
-      have := hpB t
-      omega
-    let e : ZMod (n * ∏ t, p t) ≃+* ZMod n × (∀ t, ZMod (p t)) :=
-      (ZMod.chineseRemainder hcop).trans (RingEquiv.prodCongr (RingEquiv.refl _) (ZMod.prodEquivPi p hpair))
-    have hn' : NeZero (n * ∏ t, p t) := ⟨by
-      apply Nat.mul_ne_zero hn.out
-      exact Finset.prod_ne_zero_iff.mpr fun t _ => (hpp t).ne_zero⟩
-    refine ⟨n * ∏ t, p t, hn', fun h => e.symm (psi k φ p (e h)), ?_⟩
-    have h1 := card_T_transport (G := ZMod n × (∀ t, ZMod (p t))) e.toAddEquiv (psi k φ p) k (m+1)
-    have h2 := step_card k φ p hpp (fun t => by have := hpB t; omega) m
-    have h1' : (T k (m + 1) fun h => e.symm (psi k φ p (e h))).card ≤ (T k (m + 1) (psi k φ p)).card := h1
-    have h3 : ((T k (m + 1) fun h => e.symm (psi k φ p (e h))).card : ℝ) ≤
-        (T k m φ).card * (∏ t, (p t : ℝ)) + n * ∑ t, ∏ t' ∈ univ.erase t, (p t' : ℝ) := by
-      have := h1'.trans h2
-      rw [ZMod.card] at this
-      exact_mod_cast this
-    refine h3.trans ?_
-    have hP : 0 < ∏ t, (p t : ℝ) := Finset.prod_pos fun t _ => by exact_mod_cast (hpp t).pos
-    have hterm : ∀ t, ∏ t' ∈ univ.erase t, (p t' : ℝ) ≤ (∏ t, (p t : ℝ)) * (η / N) := by
-      intro t
-      have hpt : (0 : ℝ) < p t := by exact_mod_cast (hpp t).pos
-      have hmul := Finset.mul_prod_erase univ (fun t => (p t : ℝ)) (mem_univ t)
-      have hNpos : (0 : ℝ) < N := by
-        have : 0 < N := Fintype.card_pos
-        exact_mod_cast this
-      have hBp : (N : ℝ) / η < p t := by
-        have h4 : (N : ℝ) / η ≤ ⌈(N : ℝ) / η⌉₊ := Nat.le_ceil _
-        have h5 : (⌈(N : ℝ) / η⌉₊ : ℝ) < p t := by
-          have := hpB t
-          exact_mod_cast (show ⌈(N : ℝ) / η⌉₊ < p t by omega)
-        linarith
-      have hE : 0 ≤ ∏ t' ∈ univ.erase t, (p t' : ℝ) := Finset.prod_nonneg fun _ _ => by positivity
-      rw [← hmul]
-      rw [div_lt_iff₀ hη] at hBp
-      have : (N : ℝ) ≤ p t * η := by linarith
-      calc ∏ t' ∈ univ.erase t, (p t' : ℝ)
-          = (∏ t' ∈ univ.erase t, (p t' : ℝ)) * N / N := by field_simp
-        _ ≤ (∏ t' ∈ univ.erase t, (p t' : ℝ)) * (p t * η) / N := by gcongr
-        _ = (p t * ∏ t' ∈ univ.erase t, (p t' : ℝ)) * (η / N) := by ring
-    have hsum : ∑ t, ∏ t' ∈ univ.erase t, (p t' : ℝ) ≤ (∏ t, (p t : ℝ)) * η := by
-      calc ∑ t, ∏ t' ∈ univ.erase t, (p t' : ℝ) ≤ ∑ _t : (Fin k → ZMod n × Bool), (∏ t, (p t : ℝ)) * (η / N) :=
-            sum_le_sum fun t _ => hterm t
-        _ = (∏ t, (p t : ℝ)) * η := by
-            rw [sum_const, card_univ, nsmul_eq_mul]
-            have hNpos : (0 : ℝ) < N := by
-              have : 0 < N := Fintype.card_pos
-              exact_mod_cast this
-            field_simp
-            rfl
-    push_cast
-    have hn0 : (0 : ℝ) ≤ n := by positivity
-    nlinarith [mul_le_mul_of_nonneg_left hsum hn0, mul_le_mul_of_nonneg_right hφ hP.le]
-
-end Ruzsa
-
-open Finset OMA.S_mo_337760
-
-namespace Ruzsa2
-
-noncomputable def Lset (n : ℕ) (Bs : Finset (ZMod n)) : Finset ℤ :=
-  (Icc (-(n:ℤ)) n).filter (fun z : ℤ => ((z : ZMod n) ∈ Bs))
-
-lemma digits_exist (M : ℕ) (hM : 0 < M) : ∀ N t, t < M ^ N →
-    ∃ c : Fin N → ℕ, (∀ i, c i < M) ∧ ∑ i, c i * M ^ (i : ℕ) = t := by
-  intro N
-  induction N with
+private theorem sparse_levels {r : ℕ} (hr : 0 < r) (l : ℕ) :
+    ∀ K : ℕ, 0 < K → ∃ n : ℕ, ∃ _ : NeZero n, ∃ f : ZMod n → ZMod n,
+      K * (levelSums (r := r) f l).card < n := by
+  induction l with
   | zero =>
-    intro t ht
-    refine ⟨Fin.elim0, fun i => i.elim0, ?_⟩
-    simp at ht ⊢; omega
-  | succ N ih =>
-    intro t ht
-    obtain ⟨c, hc, hsum⟩ := ih (t / M) (by
-      rw [Nat.div_lt_iff_lt_mul hM]; rw [pow_succ] at ht; linarith)
-    refine ⟨Fin.cons (t % M) c, ?_, ?_⟩
-    · intro i
-      refine Fin.cases ?_ (fun j => ?_) i
-      · simp [Nat.mod_lt _ hM]
-      · simp [hc j]
-    · rw [Fin.sum_univ_succ]
-      simp only [Fin.cons_zero, Fin.cons_succ, Fin.val_zero, pow_zero, mul_one, Fin.val_succ, pow_succ]
-      have : ∑ x : Fin N, c x * (M ^ (x : ℕ) * M) = M * ∑ x : Fin N, c x * M ^ (x : ℕ) := by
-        rw [mul_sum]; congr 1; ext x; ring
-      rw [this, hsum]; exact Nat.mod_add_div t M
+    intro K _
+    refine ⟨1, inferInstance, fun _ => 0, ?_⟩
+    have he : levelSums (r := r) (fun _ : ZMod 1 => 0) 0 = ∅ := by
+      apply eq_empty_iff_forall_notMem.mpr
+      intro y hy
+      obtain ⟨a, ha, _⟩ := mem_levels.mp hy
+      have hs : (support a).Nonempty := by
+        refine ⟨(a ⟨0, hr⟩).1, ?_⟩
+        simp only [support, mem_image, mem_univ, true_and]
+        exact ⟨⟨0, hr⟩, rfl⟩
+      have := hs.card_pos
+      omega
+    simp [he]
+  | succ l ih =>
+    intro K hK
+    obtain ⟨n, hn, f, hf⟩ := ih (2 * K) (by omega)
+    exact extend_level f hf
 
-lemma lift_diff (n : ℕ) [NeZero n] (Bs : Finset (ZMod n))
-    (hdiff : ∀ g : ZMod n, ∃ x ∈ Bs, ∃ y ∈ Bs, x - y = g)
-    (d : ℤ) (hd1 : -(n:ℤ) ≤ d) (hd2 : d ≤ n) :
-    ∃ a ∈ Lset n Bs,
-    ∃ a' ∈ Lset n Bs, a - a' = d := by
-  obtain ⟨x, hx, y, hy, hxy⟩ := hdiff (d : ZMod n)
-  have hxv : ((x.val : ℤ) : ZMod n) = x := by simp
-  have hyv : ((y.val : ℤ) : ZMod n) = y := by simp
-  have hxl : (x.val : ℤ) < n := by exact_mod_cast ZMod.val_lt x
-  have hyl : (y.val : ℤ) < n := by exact_mod_cast ZMod.val_lt y
-  have hx0 : (0 : ℤ) ≤ x.val := by positivity
-  have hy0 : (0 : ℤ) ≤ y.val := by positivity
-  have hdvd : (n : ℤ) ∣ (x.val : ℤ) - y.val - d := by
-    rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
-    push_cast
-    rw [ZMod.natCast_zmod_val, ZMod.natCast_zmod_val, hxy]; ring
-  obtain ⟨c, hc⟩ := hdvd
-  have hn : (0:ℤ) < n := by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne n)
-  have hc1 : -1 ≤ c := by nlinarith
-  have hc2 : c ≤ 1 := by nlinarith
-  have mem : ∀ z : ℤ, -(n:ℤ) ≤ z → z ≤ n → (z : ZMod n) ∈ Bs →
-      z ∈ Lset n Bs := by
-    intro z h1 h2 h3; simp [Lset, h1, h2, h3]
-  have hyn : (((y.val : ℤ) - n : ℤ) : ZMod n) = y := by simp
-  have hxn : (((x.val : ℤ) - n : ℤ) : ZMod n) = x := by simp
-  interval_cases c
-  · exact ⟨x.val, mem _ (by omega) (by omega) (by rw [hxv]; exact hx), (y.val : ℤ) - n,
-      mem _ (by omega) (by omega) (by rw [hyn]; exact hy), by linarith⟩
-  · exact ⟨x.val, mem _ (by omega) (by omega) (by rw [hxv]; exact hx), y.val,
-      mem _ (by omega) (by omega) (by rw [hyv]; exact hy), by linarith⟩
-  · exact ⟨(x.val : ℤ) - n, mem _ (by omega) (by omega) (by rw [hxn]; exact hx), y.val,
-      mem _ (by omega) (by omega) (by rw [hyv]; exact hy), by linarith⟩
+private theorem sparse_difference {r : ℕ} (hr : 0 < r) {K : ℕ} (hK : 0 < K) :
+    ∃ n : ℕ, ∃ _ : NeZero n, ∃ A : Finset (ZMod n),
+      (∀ x, x ∈ differenceSet A) ∧ K * (sumPower A r).card < n := by
+  obtain ⟨n, hn, f, hf⟩ := sparse_levels hr r K hK
+  let A : Finset (ZMod n) :=
+    univ.image fun x : ZMod n × Bool => f x.1 + flag x.1 x.2
+  refine ⟨n, hn, A, ?_, (Nat.mul_le_mul_left K (card_le_card ?_)).trans_lt hf⟩
+  · intro x
+    apply (mem_difference A x).2
+    exact ⟨_, mem_image_of_mem _ (mem_univ (x, true)), _,
+      mem_image_of_mem _ (mem_univ (x, false)), by simp [flag]⟩
+  · intro y hy
+    obtain ⟨a, ha, hy⟩ := (sum_tuple A r y).1 hy
+    simp only [A, mem_image, mem_univ, true_and] at ha
+    choose b hb using ha
+    apply mem_levels.mpr
+    refine ⟨b, ?_, by simpa [patternSum, hb] using hy⟩
+    unfold support
+    exact card_image_le.trans (by simp)
 
-lemma sumPower_sub {q : ℕ} (A : Finset (ZMod q)) : ∀ r,
-    sumPower A r ⊆ (Fintype.piFinset (fun _ : Fin r => A)).image (fun h => ∑ l, h l)
-  | 0 => by
-    intro s hs
-    simp only [sumPower, mem_singleton] at hs
-    subst hs
-    exact mem_image.mpr ⟨Fin.elim0, by rw [Fintype.mem_piFinset]; intro i; exact i.elim0, by simp⟩
-  | r + 1 => by
-    intro s hs
-    simp only [sumPower, mem_image, mem_product] at hs
-    obtain ⟨⟨s', a⟩, ⟨hs', ha⟩, rfl⟩ := hs
-    obtain ⟨h, hh, rfl⟩ := mem_image.mp (sumPower_sub A r hs')
-    refine mem_image.mpr ⟨Fin.snoc h a, ?_, ?_⟩
-    · rw [Fintype.mem_piFinset] at hh ⊢
-      intro i
-      refine Fin.lastCases ?_ (fun j => ?_) i
-      · simpa using ha
-      · simpa using hh j
-    · simp [Fin.sum_univ_castSucc]
+end
 
-lemma Lset_bound {n : ℕ} {Bs : Finset (ZMod n)} {z : ℤ} (hz : z ∈ Lset n Bs) : -(n:ℤ) ≤ z ∧ z ≤ n := by
-  simp only [Lset, mem_filter, mem_Icc] at hz; exact hz.1
+end Mo337760
 
-lemma kL_card (n k : ℕ) [NeZero n] (Bs Ks : Finset (ZMod n))
-    (hK : ∀ h : Fin k → ZMod n, (∀ l, h l ∈ Bs) → ∑ l, h l ∈ Ks) :
-    ((Fintype.piFinset (fun _ : Fin k => Lset n Bs)).image (fun f => ∑ l, f l)).card ≤
-      (2 * k + 1) * Ks.card := by
-  set S := (Fintype.piFinset (fun _ : Fin k => Lset n Bs)).image (fun f => ∑ l, f l)
-  have hn : (0:ℤ) < n := by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne n)
-  have hbd : ∀ z ∈ S, -(k * n : ℤ) ≤ z ∧ z ≤ k * n := by
-    intro z hz
-    obtain ⟨f, hf, rfl⟩ := mem_image.mp hz
-    rw [Fintype.mem_piFinset] at hf
-    constructor
-    · have := Finset.sum_le_sum (s := univ) (fun l _ => (Lset_bound (hf l)).1)
-      simp at this; linarith
-    · have := Finset.sum_le_sum (s := univ) (fun l _ => (Lset_bound (hf l)).2)
-      simp at this; linarith
-  apply Finset.card_le_mul_card_image_of_maps_to (f := fun z : ℤ => (z : ZMod n))
-  · intro z hz
-    obtain ⟨f, hf, rfl⟩ := mem_image.mp hz
-    rw [Fintype.mem_piFinset] at hf
-    push_cast
-    apply hK
-    intro l
-    have := hf l
-    simp only [Lset, mem_filter] at this
-    exact this.2
-  · intro a _
-    have hmaps : ∀ z ∈ S.filter (fun z : ℤ => (z : ZMod n) = a),
-        (z + k * n) / n ∈ Icc (0 : ℤ) (2 * k) := by
-      intro z hz
-      rw [mem_filter] at hz
-      obtain ⟨h1, h2⟩ := hbd z hz.1
-      rw [mem_Icc]
-      constructor
-      · apply Int.ediv_nonneg <;> linarith
-      · apply Int.ediv_le_of_le_mul hn; linarith
-    have hinj : Set.InjOn (fun z : ℤ => (z + k * n) / n) (S.filter (fun z : ℤ => (z : ZMod n) = a)) := by
-      intro z hz z' hz' heq
-      simp only [coe_filter, Set.mem_ofPred_eq] at hz hz'
-      have hmod : (z + k * n) % n = (z' + k * n) % n := by
-        have : (z : ZMod n) = (z' : ZMod n) := hz.2.trans hz'.2.symm
-        rw [ZMod.intCast_eq_intCast_iff] at this
-        exact Int.ModEq.add_right _ this
-      have e1 := Int.mul_ediv_add_emod (z + k * n) n
-      have e2 := Int.mul_ediv_add_emod (z' + k * n) n
-      simp only at heq
-      rw [heq, hmod] at e1
-      linarith
-    have := Finset.card_le_card_of_injOn _ hmaps hinj
-    simp only [Int.card_Icc] at this
-    omega
-
-theorem transfer (k : ℕ) (n : ℕ) [NeZero n] (Bs Ks : Finset (ZMod n))
-    (hdiff : ∀ g : ZMod n, ∃ x ∈ Bs, ∃ y ∈ Bs, x - y = g)
-    (hK : ∀ h : Fin k → ZMod n, (∀ l, h l ∈ Bs) → ∑ l, h l ∈ Ks)
-    (hsmall : (4 * k + 2) * Ks.card ≤ n) :
-    ∃ m : ℕ, 0 < m ∧ ∀ q : ℕ, m ≤ q → ∃ A : Finset (ZMod q), IsWitness k A := by
-  set M := 2 * n + 1 with hM
-  have hn : 0 < n := Nat.pos_of_ne_zero (NeZero.ne n)
-  have hM1 : 1 < M := by omega
-  refine ⟨M ^ M, by positivity, fun q hq => ?_⟩
-  have hq0 : q ≠ 0 := by have := Nat.one_le_pow M M (by omega); omega
-  have : NeZero q := ⟨hq0⟩
-  set N := Nat.log M q + 1 with hN
-  have hlog : M ≤ Nat.log M q := Nat.le_log_of_pow_le hM1 hq
-  have hqlt : q < M ^ N := Nat.lt_pow_succ_log_self hM1 q
-  have hMN : M ^ N ≤ M * q := by
-    rw [hN, pow_succ, mul_comm]; exact Nat.mul_le_mul_left _ (Nat.pow_log_le_self M hq0)
-  have h2N : M < 2 ^ N := by
-    have := Nat.lt_two_pow_self (n := N)
-    omega
-  set L := Lset n Bs
-  set f : (Fin N → ℤ) → ZMod q := fun a => ∑ i, (a i : ZMod q) * (M : ZMod q) ^ (i : ℕ) with hf
-  refine ⟨(Fintype.piFinset (fun _ : Fin N => L)).image f, ?_, ?_⟩
-  · have hall : differenceSet ((Fintype.piFinset (fun _ : Fin N => L)).image f) = univ := by
-      apply eq_univ_of_forall
-      intro g
-      set K : ZMod q := (n : ZMod q) * ∑ i : Fin N, (M : ZMod q) ^ (i : ℕ) with hK'
-      obtain ⟨c, hc, hsum⟩ := digits_exist M (by omega) N (g + K).val
-        (lt_trans (ZMod.val_lt _) hqlt)
-      have hd : ∀ i, ∃ a ∈ L, ∃ a' ∈ L, a - a' = (c i : ℤ) - n := fun i =>
-        lift_diff n Bs hdiff _ (by have := hc i; omega) (by have := hc i; omega)
-      choose a ha a' ha' haa' using hd
-      simp only [differenceSet, mem_image, mem_product]
-      have hA1 : a ∈ Fintype.piFinset (fun _ : Fin N => L) := by
-        rw [Fintype.mem_piFinset]; exact ha
-      have hA2 : a' ∈ Fintype.piFinset (fun _ : Fin N => L) := by
-        rw [Fintype.mem_piFinset]; exact ha'
-      refine ⟨(f a, f a'), ⟨⟨a, hA1, rfl⟩, ⟨a', hA2, rfl⟩⟩, ?_⟩
-      simp only [hf]
-      rw [← sum_sub_distrib]
-      have hterm : ∀ i, ((a i : ZMod q) * (M : ZMod q) ^ (i : ℕ) - (a' i : ZMod q) * (M : ZMod q) ^ (i : ℕ)) =
-          (c i : ZMod q) * (M : ZMod q) ^ (i : ℕ) - (n : ZMod q) * (M : ZMod q) ^ (i : ℕ) := by
-        intro i
-        rw [← sub_mul, ← sub_mul]
-        congr 1
-        have := congrArg (fun z : ℤ => (z : ZMod q)) (haa' i)
-        push_cast at this
-        exact this
-      rw [sum_congr rfl (fun i _ => hterm i), sum_sub_distrib, ← mul_sum]
-      have hcast : (∑ i, (c i : ZMod q) * (M : ZMod q) ^ (i : ℕ)) = g + K := by
-        have := congrArg (fun z : ℕ => (z : ZMod q)) hsum
-        push_cast at this
-        rw [this]
-        simp
-      rw [hcast, ← hK']
-      ring
-    rw [hall, card_univ, ZMod.card]
-  · set kL := (Fintype.piFinset (fun _ : Fin k => L)).image (fun g => ∑ l, g l) with hkL
-    have hsub : sumPower ((Fintype.piFinset (fun _ : Fin N => L)).image f) k ⊆
-        (Fintype.piFinset (fun _ : Fin N => kL)).image f := by
-      intro s hs
-      obtain ⟨h, hh, rfl⟩ := mem_image.mp (sumPower_sub _ k hs)
-      rw [Fintype.mem_piFinset] at hh
-      have hex : ∀ l, ∃ a, a ∈ Fintype.piFinset (fun _ : Fin N => L) ∧ f a = h l := fun l =>
-        mem_image.mp (hh l)
-      choose a ha hfa using hex
-      refine mem_image.mpr ⟨fun i => ∑ l, a l i, ?_, ?_⟩
-      · rw [Fintype.mem_piFinset]
-        intro i
-        refine mem_image.mpr ⟨fun l => a l i, ?_, rfl⟩
-        rw [Fintype.mem_piFinset]
-        intro l
-        have := ha l
-        rw [Fintype.mem_piFinset] at this
-        exact this i
-      · simp only [← hfa, hf]
-        rw [sum_comm]
-        refine sum_congr rfl fun i _ => ?_
-        push_cast
-        rw [sum_mul]
-    have hcard := (card_le_card hsub).trans card_image_le
-    rw [Fintype.card_piFinset, prod_const, card_univ, Fintype.card_fin] at hcard
-    have hkc : kL.card ≤ (2 * k + 1) * Ks.card := kL_card n k Bs Ks hK
-    have h2c : 2 * kL.card ≤ n := by nlinarith
-    have hpow : 2 ^ N * kL.card ^ N ≤ M * q := by
-      rw [← mul_pow]
-      calc (2 * kL.card) ^ N ≤ M ^ N := Nat.pow_le_pow_left (by omega) N
-        _ ≤ M * q := hMN
-    have hlt : M * q < 2 ^ N * q := Nat.mul_lt_mul_of_pos_right h2N (Nat.pos_of_ne_zero hq0)
-    have : kL.card ^ N < q := Nat.lt_of_mul_lt_mul_left (lt_of_le_of_lt hpow hlt)
-    omega
-
-end Ruzsa2
-
-
-open Finset in
 theorem OMA.solution : type_of% @OMA.S_mo_337760.main := by
   intro r
-  rcases Nat.eq_zero_or_pos r with rfl | hr
-  · refine ⟨2, by norm_num, fun q hq => ?_⟩
-    have : NeZero q := ⟨by omega⟩
-    refine ⟨univ, ?_, ?_⟩
-    · have hall : OMA.S_mo_337760.differenceSet (univ : Finset (ZMod q)) = univ :=
-        eq_univ_of_forall fun g => mem_image.mpr ⟨(g, 0), by simp, by simp⟩
-      rw [hall, card_univ, ZMod.card]
-    · simp only [OMA.S_mo_337760.sumPower, card_singleton]
+  by_cases hr : 0 < r
+  · let K := 2 * ((2 * r + 1) * (r + 1))
+    have hK : 0 < K := by positivity
+    obtain ⟨n, hn, A, hA, hs⟩ := Mo337760.sparse_difference hr hK
+    refine ⟨n, NeZero.pos n, fun q hq => ?_⟩
+    have : NeZero q := ⟨(lt_of_lt_of_le (NeZero.pos n) hq).ne'⟩
+    let t := q / n + 1
+    have ht : 0 < t := Nat.succ_pos _
+    have htlo : q ≤ t * n := by
+      have he := Nat.mod_add_div q n
+      have hm := Nat.mod_lt q (NeZero.pos n)
+      rw [show t * n = n * (q / n) + n by dsimp [t]; ring]
       omega
-  · obtain ⟨n, hn, φ, hφ⟩ := Ruzsa.exists_small r hr (1 / (r * (4 * r + 2))) (by positivity) r
-    let Bs : Finset (ZMod n) := univ.image φ ∪ univ.image (fun x => x + φ x)
-    apply Ruzsa2.transfer r n Bs (Ruzsa.T r r φ)
-    · intro g
-      exact ⟨g + φ g, mem_union_right _ (mem_image_of_mem _ (mem_univ g)), φ g,
-        mem_union_left _ (mem_image_of_mem _ (mem_univ g)), by abel⟩
-    · intro h hh
-      have hex : ∀ l, ∃ x : ZMod n, ∃ b : Bool, φ x + (if b then x else 0) = h l := by
-        intro l
-        rcases mem_union.mp (hh l) with h1 | h1
-        · obtain ⟨x, -, hx⟩ := mem_image.mp h1
-          exact ⟨x, false, by simp [hx]⟩
-        · obtain ⟨x, -, hx⟩ := mem_image.mp h1
-          exact ⟨x, true, by simp [← hx, add_comm]⟩
-      choose x b hxb using hex
-      simp only [Ruzsa.T, mem_image, mem_filter, mem_univ, true_and]
-      refine ⟨⟨x, b⟩, ?_, ?_⟩
-      · exact card_image_le.trans (by simp)
-      · simp only [Ruzsa.sumOf]
-        exact sum_congr rfl fun l _ => hxb l
-    · have hr' : (0 : ℝ) < r := by exact_mod_cast hr
-      have key : (r : ℝ) * (1 / (r * (4 * r + 2))) * n = n / (4 * r + 2) := by
-        field_simp
-      rw [key, le_div_iff₀ (by positivity)] at hφ
-      have : (((4 * r + 2) * (Ruzsa.T r r φ).card : ℕ) : ℝ) ≤ n := by
-        push_cast; linarith
-      exact_mod_cast this
+    have hthi : t * n ≤ 2 * q := by
+      have he := Nat.mod_add_div q n
+      rw [show t * n = n * (q / n) + n by dsimp [t]; ring]
+      omega
+    refine ⟨Mo337760.blocks A t q, ?_, ?_⟩
+    · rw [Finset.eq_univ_of_forall (Mo337760.blocks_difference ht htlo hA),
+        Finset.card_univ, ZMod.card]
+    · have hbound := Mo337760.blocks_sum_bound (q := q) (t := t) A r
+      have hrt : r * t + 1 ≤ (r + 1) * t := by rw [Nat.add_mul, one_mul]; omega
+      have hmul := Nat.mul_le_mul_left ((sumPower A r).card * (2 * r + 1)) hrt
+      have hlt := Nat.mul_lt_mul_of_pos_right hs ht
+      rw [show K * (sumPower A r).card * t =
+        2 * (((sumPower A r).card * (2 * r + 1)) * ((r + 1) * t)) by dsimp [K]; ring,
+        Nat.mul_comm n t] at hlt
+      omega
+  · have : r = 0 := by omega
+    subst r
+    refine ⟨2, by decide, fun q hq => ?_⟩
+    have : NeZero q := ⟨by omega⟩
+    refine ⟨Finset.univ, ?_, by simpa [sumPower] using (show 1 < q from hq)⟩
+    rw [Finset.eq_univ_of_forall (fun x => (Mo337760.mem_difference _ x).2
+      ⟨x, Finset.mem_univ _, 0, Finset.mem_univ _, sub_zero x⟩), Finset.card_univ, ZMod.card]

@@ -33,8 +33,8 @@ theorem window_cast (m k e : ℕ) (he : e < 16 ^ k) :
     congr 1
     omega
 
-theorem compositeByPower (m k : ℕ) (hk : m < 16 ^ k)
-    (hw : powerWindow m k m % m ≠ 2 % m) : ¬m.Prime := by
+theorem compositeByPower (m k : ℕ) (hk : m < 16 ^ k := by decide +kernel)
+    (hw : powerWindow m k m % m ≠ 2 % m := by decide +kernel) : ¬m.Prime := by
   intro hp
   letI : Fact m.Prime := ⟨hp⟩
   have H : ((powerWindow m k m : ℕ) : ZMod m) = ((2 : ℕ) : ZMod m) := by
@@ -82,68 +82,47 @@ theorem checked_composite {n : ℕ} (h : n ∈ factors.map Prod.fst) : ¬(a n).P
 /- For the remaining terms, base two violates Fermat's little theorem.
 The second argument is the number of hexadecimal digits of the term. -/
 
-theorem term73 : ¬(a 73).Prime :=
-  compositeByPower _ 228 (by decide +kernel) (by decide +kernel)
+theorem term73 : ¬(a 73).Prime := compositeByPower _ 228
 
-theorem term133 : ¬(a 133).Prime :=
-  compositeByPower _ 483 (by decide +kernel) (by decide +kernel)
+theorem term133 : ¬(a 133).Prime := compositeByPower _ 483
 
-theorem term163 : ¬(a 163).Prime :=
-  compositeByPower _ 633 (by decide +kernel) (by decide +kernel)
+theorem term163 : ¬(a 163).Prime := compositeByPower _ 633
 
-theorem term211 : ¬(a 211).Prime :=
-  compositeByPower _ 872 (by decide +kernel) (by decide +kernel)
+theorem term211 : ¬(a 211).Prime := compositeByPower _ 872
 
-theorem term301 : ¬(a 301).Prime :=
-  compositeByPower _ 1321 (by decide +kernel) (by decide +kernel)
+theorem term301 : ¬(a 301).Prime := compositeByPower _ 1321
 
-theorem term337 : ¬(a 337).Prime :=
-  compositeByPower _ 1500 (by decide +kernel) (by decide +kernel)
+theorem term337 : ¬(a 337).Prime := compositeByPower _ 1500
 
-theorem term397 : ¬(a 397).Prime :=
-  compositeByPower _ 1799 (by decide +kernel) (by decide +kernel)
+theorem term397 : ¬(a 397).Prime := compositeByPower _ 1799
 
-theorem term439 : ¬(a 439).Prime :=
-  compositeByPower _ 2008 (by decide +kernel) (by decide +kernel)
+theorem term439 : ¬(a 439).Prime := compositeByPower _ 2008
 
-theorem term451 : ¬(a 451).Prime :=
-  compositeByPower _ 2068 (by decide +kernel) (by decide +kernel)
+theorem term451 : ¬(a 451).Prime := compositeByPower _ 2068
 
-theorem term571 : ¬(a 571).Prime :=
-  compositeByPower _ 2666 (by decide +kernel) (by decide +kernel)
+theorem term571 : ¬(a 571).Prime := compositeByPower _ 2666
 
-theorem term577 : ¬(a 577).Prime :=
-  compositeByPower _ 2696 (by decide +kernel) (by decide +kernel)
+theorem term577 : ¬(a 577).Prime := compositeByPower _ 2696
 
-theorem term583 : ¬(a 583).Prime :=
-  compositeByPower _ 2726 (by decide +kernel) (by decide +kernel)
+theorem term583 : ¬(a 583).Prime := compositeByPower _ 2726
 
-theorem term601 : ¬(a 601).Prime :=
-  compositeByPower _ 2816 (by decide +kernel) (by decide +kernel)
+theorem term601 : ¬(a 601).Prime := compositeByPower _ 2816
 
-theorem term607 : ¬(a 607).Prime :=
-  compositeByPower _ 2846 (by decide +kernel) (by decide +kernel)
+theorem term607 : ¬(a 607).Prime := compositeByPower _ 2846
 
-theorem term613 : ¬(a 613).Prime :=
-  compositeByPower _ 2875 (by decide +kernel) (by decide +kernel)
+theorem term613 : ¬(a 613).Prime := compositeByPower _ 2875
 
-theorem term637 : ¬(a 637).Prime :=
-  compositeByPower _ 2995 (by decide +kernel) (by decide +kernel)
+theorem term637 : ¬(a 637).Prime := compositeByPower _ 2995
 
-theorem term643 : ¬(a 643).Prime :=
-  compositeByPower _ 3025 (by decide +kernel) (by decide +kernel)
+theorem term643 : ¬(a 643).Prime := compositeByPower _ 3025
 
-theorem term679 : ¬(a 679).Prime :=
-  compositeByPower _ 3204 (by decide +kernel) (by decide +kernel)
+theorem term679 : ¬(a 679).Prime := compositeByPower _ 3204
 
-theorem term697 : ¬(a 697).Prime :=
-  compositeByPower _ 3294 (by decide +kernel) (by decide +kernel)
+theorem term697 : ¬(a 697).Prime := compositeByPower _ 3294
 
-theorem term787 : ¬(a 787).Prime :=
-  compositeByPower _ 3743 (by decide +kernel) (by decide +kernel)
+theorem term787 : ¬(a 787).Prime := compositeByPower _ 3743
 
-theorem term871 : ¬(a 871).Prime :=
-  compositeByPower _ 4161 (by decide +kernel) (by decide +kernel)
+theorem term871 : ¬(a 871).Prime := compositeByPower _ 4161
 
 theorem cover : ∀ k : Fin 1000, 1 < k.val → k.val % 6 = 1 → k.val % 5 ≠ 0 →
     k.val ∈ factors.map Prod.fst ++ [73, 133, 163, 211, 301, 337, 397, 439, 451, 571, 577, 583,

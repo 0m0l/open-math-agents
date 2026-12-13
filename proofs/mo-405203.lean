@@ -1,563 +1,317 @@
 import OMAStatements.S_mo_405203
-import Mathlib
 
-namespace OMA.Aux405203
-open OMA.S_mo_405203
 
-noncomputable section
+open OMA.S_mo_405203 Set Filter
+open scoped Topology
+namespace OpticsODE
 
-theorem part1 : (∀ (J : Set ℝ), IsOpen J → ∀ (f u v u' v' a b : ℝ → ℝ) (W : ℝ), W ≠ 0 →
-      (∀ x ∈ J, HasDerivAt u (u' x) x ∧ HasDerivAt v (v' x) x ∧
-        HasDerivAt u' (-f x*u x) x ∧ HasDerivAt v' (-f x*v x) x ∧
-        u x*v' x-u' x*v x = W) →
-      let P := fun x ↦ a x*u x+b x*v x
-      (∀ x ∈ J, P x ≠ 0 ∧ HasDerivAt a (-v x/(W*P x)) x ∧
-        HasDerivAt b (u x/(W*P x)) x) →
-      ∀ x ∈ J, -(1/P x)*deriv (deriv P) x+(1/P x)^2 = f x) := by
-  intro J hJ f u v u' v' a b W hW h P hP x hx
-  have key : ∀ y ∈ J, HasDerivAt P (a y * u' y + b y * v' y) y := by
-    intro y hy
-    obtain ⟨hu, hv, hu', hv', hw⟩ := h y hy
-    obtain ⟨hne, ha, hb⟩ := hP y hy
-    have := (ha.mul hu).add (hb.mul hv)
-    have e : -v y / (W * P y) * u y + a y * u' y + (u y / (W * P y) * v y + b y * v' y)
-        = a y * u' y + b y * v' y := by
-      field_simp
-      ring
-    rw [e] at this
-    exact this
-  have hev : deriv P =ᶠ[nhds x] (fun y => a y * u' y + b y * v' y) := by
-    filter_upwards [hJ.mem_nhds hx] with y hy using (key y hy).deriv
-  obtain ⟨hu, hv, hu', hv', hw⟩ := h x hx
-  obtain ⟨hne, ha, hb⟩ := hP x hx
-  have h2 := ((ha.mul hu').add (hb.mul hv'))
-  have h3 : HasDerivAt (fun y => a y * u' y + b y * v' y)
-      (-v x / (W * P x) * u' x + a x * (-f x * u x) +
-        (u x / (W * P x) * v' x + b x * (-f x * v x))) x := by
-    have := (ha.mul hu').add (hb.mul hv')
-    exact this
-  have h4 : deriv (deriv P) x = 1 / P x - f x * P x := by
-    rw [hev.deriv_eq, h3.deriv]
-    have hP' : P x = a x * u x + b x * v x := rfl
-    have e : -v x / (W * P x) * u' x + a x * (-f x * u x) +
-        (u x / (W * P x) * v' x + b x * (-f x * v x))
-        = (u x * v' x - u' x * v x) / (W * P x) - f x * P x := by
-      have : f x * P x = f x * (a x * u x + b x * v x) := by rw [hP']
-      rw [this]
-      ring
-    rw [e, hw]
-    field_simp
-  rw [h4]
-  field_simp
-  ring
+theorem general {J : Set ℝ} (hJ : IsOpen J) (f u v u' v' a b : ℝ → ℝ)
+    (W : ℝ) (hw : W ≠ 0)
+    (base : ∀ x ∈ J, HasDerivAt u (u' x) x ∧ HasDerivAt v (v' x) x ∧
+      HasDerivAt u' (-f x*u x) x ∧ HasDerivAt v' (-f x*v x) x ∧ u x*v' x-u' x*v x = W)
+    : let P := fun x ↦ a x*u x+b x*v x
+      (∀ x ∈ J, P x ≠ 0 ∧ HasDerivAt a (-v x/(W*P x)) x ∧ HasDerivAt b (u x/(W*P x)) x) →
+    ∀ x ∈ J, -(1/P x)*deriv (deriv P) x+(1/P x)^2 = f x := by
+  dsimp only
+  intro cs x hx
+  let Q (s : ℝ) := a s*u' s + b s*v' s
+  have der (s : ℝ) (hs : s ∈ J) : HasDerivAt (fun t ↦ a t*u t+b t*v t) (Q s) s := by
+    obtain ⟨hu,hv,_,_,_⟩ := base s hs
+    obtain ⟨hp,ha,hb⟩ := cs s hs
+    apply ((ha.mul hu).add (hb.mul hv)).congr_deriv
+    dsimp [Q]; field_simp <;> ring
+  have eql : deriv (fun s ↦ a s*u s+b s*v s) =ᶠ[𝓝 x] Q := by
+    filter_upwards [hJ.mem_nhds hx] with s hs using (der s hs).deriv
+  obtain ⟨_,_,hu,hv,wr⟩ := base x hx
+  obtain ⟨hp,ha,hb⟩ := cs x hx
+  rw [eql.deriv_eq]
+  have dq := ((ha.mul hu).add (hb.mul hv)).deriv
+  change deriv Q x = _ at dq
+  rw [dq]
+  dsimp at hp ⊢
+  field_simp [hw,hp]
+  linear_combination -wr
 
-lemma h0_bound (x : ℝ) : |h₀ x| ≤ 1 + |x| := by
-  unfold h₀
-  have h1 := Real.abs_cos_le_one x
-  have h2 := Real.abs_sin_le_one x
-  calc |Real.cos x + x * Real.sin x| ≤ |Real.cos x| + |x * Real.sin x| := abs_add_le _ _
-    _ ≤ 1 + |x| := by
-      rw [abs_mul]
-      nlinarith [abs_nonneg x, abs_nonneg (Real.sin x)]
+theorem dh₀ (x : ℝ) : HasDerivAt h₀ (x*Real.cos x) x := by
+  apply ((Real.hasDerivAt_cos x).add ((hasDerivAt_id x).mul (Real.hasDerivAt_sin x))).congr_deriv
+  dsimp; ring
 
-lemma h1_bound (x : ℝ) : |h₁ x| ≤ 1 + |x| := by
-  unfold h₁
-  have h1 := Real.abs_cos_le_one x
-  have h2 := Real.abs_sin_le_one x
-  calc |Real.sin x - x * Real.cos x| ≤ |Real.sin x| + |x * Real.cos x| := abs_sub _ _
-    _ ≤ 1 + |x| := by
-      rw [abs_mul]
-      nlinarith [abs_nonneg x, abs_nonneg (Real.cos x)]
+theorem dh₁ (x : ℝ) : HasDerivAt h₁ (x*Real.sin x) x := by
+  apply ((Real.hasDerivAt_sin x).sub ((hasDerivAt_id x).mul (Real.hasDerivAt_cos x))).congr_deriv
+  dsimp; ring
 
-lemma hasDerivAt_h0 (x : ℝ) : HasDerivAt h₀ (x * Real.cos x) x := by
-  have h := (Real.hasDerivAt_cos x).add ((hasDerivAt_id x).mul (Real.hasDerivAt_sin x))
-  exact h.congr_deriv (by simp)
+theorem wr (x : ℝ) : h₀ x*Real.sin x-h₁ x*Real.cos x = x := by
+  dsimp [h₀,h₁]
+  linear_combination x*Real.sin_sq_add_cos_sq x
 
-lemma hasDerivAt_h1 (x : ℝ) : HasDerivAt h₁ (x * Real.sin x) x := by
-  have h := (Real.hasDerivAt_sin x).sub ((hasDerivAt_id x).mul (Real.hasDerivAt_cos x))
-  exact h.congr_deriv (by simp)
+theorem dh (x : ℝ) (z : ℝ → ℝ×ℝ) {ε : ℝ} (hz : HasDerivAt z (reg ε x (z x)) x) :
+    HasDerivAt (fun s ↦ den s (z s)) (x*(Real.cos x*(z x).1+Real.sin x*(z x).2)) x := by
+  apply (((dh₀ x).mul hz.fst).add ((dh₁ x).mul hz.snd)).congr_deriv
+  dsimp [reg]; ring
 
-lemma continuous_h0 : Continuous h₀ := continuous_iff_continuousAt.2 fun x => (hasDerivAt_h0 x).continuousAt
-lemma continuous_h1 : Continuous h₁ := continuous_iff_continuousAt.2 fun x => (hasDerivAt_h1 x).continuousAt
+theorem pde {ε R k : ℝ} (he : 0 < ε) (hr : 0 < R) (z : ℝ → ℝ×ℝ)
+    (z0 : z 0 = (1,k)) (hd : ∀ x, |x| < R → HasDerivAt z (reg ε x (z x)) x)
+    (pos : ∀ x, |x| < R → 0 < den x (z x)) : Solves ε R (branch ε z) := by
+  have h0 := hd 0 (by simpa using hr)
+  have dz : den 0 (z 0) = 1 := by simp [z0,den,h₀,h₁]
+  refine ⟨by simp [branch],?_,?_⟩
+  · apply (((hasDerivAt_id (0:ℝ)).const_mul ε).div (dh _ _ h0) (by rw [dz]; norm_num)).congr_deriv
+    simp [dz]
+  intro x hx hn
+  let D (s : ℝ) := den s (z s)
+  let H (s : ℝ) := Real.cos s*(z s).1+Real.sin s*(z s).2
+  let N (s : ℝ) := -Real.sin s*(z s).1+Real.cos s*(z s).2
+  have hdx (s : ℝ) (hs : |s| < R) : HasDerivAt D (s*H s) s := dh s z (hd s hs)
+  have dhx : HasDerivAt H (N x+ε^2*x/D x) x := by
+    have d := hd x hx
+    apply (((Real.hasDerivAt_cos x).mul d.fst).add ((Real.hasDerivAt_sin x).mul d.snd)).congr_deriv
+    dsimp [N,D,reg]
+    field_simp [(pos x hx).ne']
+    linear_combination ε^2 * wr x
+  have dx : D x ≠ 0 := (pos x hx).ne'
+  have yx : branch ε z x ≠ 0 := div_ne_zero (mul_ne_zero he.ne' hn) dx
+  refine ⟨yx,?_⟩
+  let Q (s : ℝ) := (s^2*H s-D s)/(ε*s^2)
+  have derivQ (s : ℝ) (hs : |s| < R) (ns : s ≠ 0) :
+      deriv (fun y ↦ 1/branch ε z y) s = Q s := by
+    have d := ((hdx s hs).div ((hasDerivAt_id s).const_mul ε) (mul_ne_zero he.ne' ns)).deriv
+    have eq : (fun y ↦ 1/branch ε z y) = (fun y ↦ D y/(ε*y)) := by
+      funext y; simp [branch,D,div_div_eq_mul_div,one_div,inv_div]
+    rw [eq]
+    change deriv (fun y ↦ D y/(ε*y)) s = _ at d
+    rw [d]
+    dsimp [Q]; field_simp <;> ring
+  have near : deriv (fun y ↦ 1/branch ε z y) =ᶠ[𝓝 x] Q := by
+    filter_upwards [(isOpen_lt continuous_abs continuous_const).mem_nhds hx,
+      isOpen_ne.mem_nhds hn] with s hs ns using derivQ s hs ns
+  rw [near.deriv_eq]
+  have dp := (hasDerivAt_id x).pow 2
+  have d2 := (((dp.mul dhx).sub (hdx x hx)).div (dp.const_mul ε) (mul_ne_zero he.ne' (pow_ne_zero 2 hn))).deriv
+  change deriv Q x = _ at d2
+  rw [d2]
+  have idn : D x = H x-x*N x := by dsimp [D,H,N,den,h₀,h₁]; ring
+  change -(ε*x/D x)*_+(ε*x/D x)^2 = _
+  simp only [Pi.pow_apply,Pi.mul_apply,Pi.sub_apply,id_eq]
+  rw [show H x = D x+x*N x by linarith [idn]]
+  field_simp [he.ne',hn,dx] <;> ring
 
-lemma h1_zero : h₁ 0 = 0 := by simp [h₁]
-lemma h0_zero : h₀ 0 = 1 := by simp [h₀]
+end OpticsODE
 
-def gM (ε m x : ℝ) (z : ℝ×ℝ) : ℝ×ℝ :=
-  (-ε^2*h₁ x / max (den x z) (m/2), ε^2*h₀ x / max (den x z) (m/2))
 
-lemma inv_max_lip (c p q : ℝ) (hc : 0 < c) : |1/max p c - 1/max q c| ≤ (1/c^2)*|p-q| := by
-  have hA : c ≤ max p c := le_max_right _ _
-  have hB : c ≤ max q c := le_max_right _ _
-  have hA0 : 0 < max p c := lt_of_lt_of_le hc hA
-  have hB0 : 0 < max q c := lt_of_lt_of_le hc hB
-  rw [div_sub_div _ _ hA0.ne' hB0.ne', abs_div, abs_of_pos (mul_pos hA0 hB0)]
-  rw [div_le_iff₀ (mul_pos hA0 hB0)]
-  have h1 : |max q c - max p c| ≤ |q - p| := abs_max_sub_max_le_abs q p c
-  have h3 : 1 ≤ 1/c^2*(max p c*max q c) := by
-    rw [one_div, inv_mul_eq_div, le_div_iff₀ (by positivity)]
-    nlinarith
-  have h4 : |1 * max q c - max p c * 1| ≤ |p - q| := by
-    rw [one_mul, mul_one, abs_sub_comm p q]; exact h1
-  calc |1 * max q c - max p c * 1| ≤ |p - q| := h4
-    _ = |p-q| * 1 := (mul_one _).symm
-    _ ≤ |p-q| * (1/c^2*(max p c*max q c)) := by gcongr
-    _ = 1/c^2*|p-q| * (max p c*max q c) := by ring
+open OMA.S_mo_405203 Set Metric
+open scoped NNReal Topology
+namespace OpticsODE
 
-lemma den_diff (R x : ℝ) (z w : ℝ×ℝ) (hx : |x| ≤ R) :
-    |den x z - den x w| ≤ 2*(1+R)*‖z - w‖ := by
-  have e : den x z - den x w = h₀ x * (z-w).1 + h₁ x * (z-w).2 := by
-    simp [den]; ring
-  have a1 : |(z-w).1| ≤ ‖z-w‖ := by
-    have := norm_fst_le (z-w); rwa [Real.norm_eq_abs] at this
-  have a2 : |(z-w).2| ≤ ‖z-w‖ := by
-    have := norm_snd_le (z-w); rwa [Real.norm_eq_abs] at this
-  have b0 := h0_bound x
-  have b1 := h1_bound x
-  have hR0 : 0 ≤ R := le_trans (abs_nonneg x) hx
-  rw [e]
-  calc |h₀ x * (z-w).1 + h₁ x * (z-w).2| ≤ |h₀ x * (z-w).1| + |h₁ x * (z-w).2| := abs_add_le _ _
-    _ = |h₀ x| * |(z-w).1| + |h₁ x| * |(z-w).2| := by rw [abs_mul, abs_mul]
-    _ ≤ (1+R) * ‖z-w‖ + (1+R) * ‖z-w‖ := by
-      gcongr <;> linarith
+theorem hbounds {R x : ℝ} (hx : |x| ≤ R) : |h₀ x| ≤ 1+R ∧ |h₁ x| ≤ 1+R := by
+  have hr := (abs_nonneg x).trans hx
+  constructor
+  · calc
+      _ ≤ |Real.cos x|+|x*Real.sin x| := abs_add_le .. 
+      _ ≤ 1+R*1 := by rw [abs_mul]; exact add_le_add (Real.abs_cos_le_one _) (mul_le_mul hx (Real.abs_sin_le_one _) (abs_nonneg _) hr)
+      _ = _ := by ring
+  · calc
+      _ ≤ |Real.sin x|+|x*Real.cos x| := abs_sub _ _
+      _ ≤ 1+R*1 := by rw [abs_mul]; exact add_le_add (Real.abs_sin_le_one _) (mul_le_mul hx (Real.abs_cos_le_one _) (abs_nonneg _) hr)
+      _ = _ := by ring
+
+theorem denDiff {R x : ℝ} (hx : |x| ≤ R) (z w : ℝ×ℝ) :
+    |den x z-den x w| ≤ 2*(1+R)*‖z-w‖ := by
+  have hr := (abs_nonneg x).trans hx
+  obtain ⟨hb0,hb1⟩ := hbounds hx
+  have a0 : |z.1-w.1| ≤ ‖z-w‖ := norm_fst_le (z-w)
+  have a1 : |z.2-w.2| ≤ ‖z-w‖ := norm_snd_le (z-w)
+  calc
+    _ = |h₀ x*(z.1-w.1)+h₁ x*(z.2-w.2)| := by congr 1; dsimp [den]; ring
+    _ ≤ _ := abs_add_le .. 
+    _ ≤ (1+R)*‖z-w‖+(1+R)*‖z-w‖ := by simp only [abs_mul]; gcongr
     _ = _ := by ring
 
-lemma gM_lip (ε m R x : ℝ) (hm : 0 < m) (hx : |x| ≤ R) (z w : ℝ×ℝ) :
-    ‖gM ε m x z - gM ε m x w‖ ≤ (8*ε^2*(1+R)^2/m^2) * ‖z - w‖ := by
-  have hc : (0:ℝ) < m/2 := by positivity
-  have il := inv_max_lip (m/2) (den x z) (den x w) hc
-  have dd := den_diff R x z w hx
-  have b0 := h0_bound x
-  have b1 := h1_bound x
-  have hR : 0 ≤ R := le_trans (abs_nonneg x) hx
-  have key : ∀ c : ℝ, |c| ≤ 1 + R → |ε^2 * c / max (den x z) (m/2) - ε^2 * c / max (den x w) (m/2)|
-      ≤ (8*ε^2*(1+R)^2/m^2) * ‖z - w‖ := by
-    intro c hcR
-    have e : ε^2 * c / max (den x z) (m/2) - ε^2 * c / max (den x w) (m/2)
-        = ε^2 * c * (1/max (den x z) (m/2) - 1/max (den x w) (m/2)) := by ring
-    rw [e, abs_mul, abs_mul, abs_of_nonneg (by positivity : 0 ≤ ε^2)]
-    have h1 : (1/(m/2)^2) * |den x z - den x w| ≤ (4/m^2) * (2*(1+R)*‖z-w‖) := by
-      have : 1/(m/2)^2 = 4/m^2 := by field_simp; norm_num
-      rw [this]; gcongr
-    calc ε^2 * |c| * |1 / max (den x z) (m/2) - 1 / max (den x w) (m/2)|
-        ≤ ε^2 * (1+R) * ((4/m^2) * (2*(1+R)*‖z-w‖)) := by
-          gcongr
-          exact le_trans il h1
+private noncomputable def truncated (ε m x : ℝ) (z : ℝ × ℝ) : ℝ × ℝ :=
+  (-ε^2*h₁ x /max (den x z) (m/2), ε^2*h₀ x/max (den x z) (m/2))
+
+private theorem scalarDif {c D E m b : ℝ} (hm : 0 < m) (hc : |c| ≤ b) :
+    |c/max D (m/2)-c/max E (m/2)| ≤ b*(4/m^2)*|D-E| := by
+  have hb := (abs_nonneg _).trans hc
+  let d := max D (m/2)
+  let e := max E (m/2)
+  have hd : m/2 ≤ d := le_max_right _ _
+  have he : m/2 ≤ e := le_max_right _ _
+  have dp : 0 < d := lt_of_lt_of_le (by positivity) hd
+  have ep : 0 < e := lt_of_lt_of_le (by positivity) he
+  have de : m^2/4 ≤ d*e := by nlinarith [mul_le_mul hd he (by positivity) dp.le]
+  have h : |e-d| ≤ |D-E| := by rw [abs_sub_comm e d]; exact abs_max_sub_max_le_abs _ _ _
+  change |c/d-c/e| ≤ _
+  rw [show c/d-c/e = c*(e-d)/(d*e) by field_simp <;> ring,abs_div,abs_mul,abs_of_pos (mul_pos dp ep)]
+  apply (div_le_iff₀ (mul_pos dp ep)).2
+  calc
+    _ ≤ b*|D-E| := mul_le_mul hc h (abs_nonneg _) ((abs_nonneg _).trans hc)
+    _ = (b*(4/m^2)*|D-E|)*(m^2/4) := by field_simp <;> ring
+    _ ≤ _ := by gcongr
+
+private theorem rhsBound {ε m R x : ℝ} (hm : 0 < m) (hx : |x| ≤ R) (z : ℝ×ℝ) :
+    ‖truncated ε m x z‖ ≤ 2*ε^2*(1+R)/m := by
+  have dm : m/2 ≤ max (den x z) (m/2) := le_max_right _ _
+  have hp : 0 < max (den x z) (m/2) := lt_of_lt_of_le (by positivity) dm
+  have hr : 0 ≤ R := (abs_nonneg x).trans hx
+  have one (u : ℝ) (hu : |u| ≤ 1+R) :
+      |ε^2*u/max (den x z) (m/2)| ≤ 2*ε^2*(1+R)/m := by
+    rw [abs_div,abs_mul,abs_of_nonneg (sq_nonneg _),abs_of_pos hp]
+    calc
+      _ ≤ ε^2*(1+R)/(m/2) := by gcongr
       _ = _ := by ring
-  have k1 := key (-h₁ x) (by rw [abs_neg]; linarith)
-  have k2 := key (h₀ x) (by linarith)
-  rw [Prod.norm_def]
-  apply max_le
-  · simp only [Prod.fst_sub, gM, Real.norm_eq_abs]
-    have : -ε^2*h₁ x = ε^2 * (-h₁ x) := by ring
-    rw [this]; exact k1
-  · simp only [Prod.snd_sub, gM, Real.norm_eq_abs]
-    exact k2
+  change max |(-ε^2)*h₁ x/max (den x z) (m/2)| |ε^2*h₀ x/max (den x z) (m/2)| ≤ _
+  rw [neg_mul,neg_div,abs_neg]
+  exact max_le (one _ (hbounds hx).2) (one _ (hbounds hx).1)
 
-lemma gM_norm (ε m R x : ℝ) (hm : 0 < m) (hx : |x| ≤ R) (z : ℝ×ℝ) :
-    ‖gM ε m x z‖ ≤ 2*ε^2*(1+R)/m := by
-  have hc : (0:ℝ) < m/2 := by positivity
-  have hA : m/2 ≤ max (den x z) (m/2) := le_max_right _ _
-  have hA0 : 0 < max (den x z) (m/2) := lt_of_lt_of_le hc hA
-  have b0 := h0_bound x
-  have b1 := h1_bound x
-  have hR0 : 0 ≤ R := le_trans (abs_nonneg x) hx
-  have hB0 : 0 ≤ 2*ε^2*(1+R)/m := by positivity
-  have key : ∀ c : ℝ, |c| ≤ 1 + R → |ε^2 * c / max (den x z) (m/2)| ≤ 2*ε^2*(1+R)/m := by
-    intro c hcR
-    rw [abs_div, abs_of_pos hA0, abs_mul, abs_of_nonneg (by positivity : 0 ≤ ε^2)]
-    rw [div_le_iff₀ hA0]
-    have : 2*ε^2*(1+R)/m * max (den x z) (m/2) ≥ 2*ε^2*(1+R)/m * (m/2) :=
-      mul_le_mul_of_nonneg_left hA hB0
-    have e : 2*ε^2*(1+R)/m * (m/2) = ε^2*(1+R) := by field_simp
-    have : ε^2 * |c| ≤ ε^2 * (1+R) := by gcongr
-    nlinarith
-  rw [Prod.norm_def]
-  apply max_le
-  · simp only [gM, Real.norm_eq_abs]
-    have : -ε^2*h₁ x = ε^2 * (-h₁ x) := by ring
-    rw [this]; exact key _ (by rw [abs_neg]; linarith)
-  · simp only [gM, Real.norm_eq_abs]
-    exact key _ (by linarith)
-
-lemma ode_exists (ε m R k : ℝ) (hε : 0 < ε) (hR : 0 < R) (hm : 0 < m) :
-    ∃ z : ℝ → ℝ×ℝ, z 0 = (1,k) ∧ ∀ x ∈ Set.Icc (-R) R,
-      HasDerivWithinAt z (gM ε m x (z x)) (Set.Icc (-R) R) x := by
-  have t0 : (0:ℝ) ∈ Set.Icc (-R) R := ⟨by linarith, by linarith⟩
-  have hB : (0:ℝ) ≤ 2*ε^2*(1+R)/m := by positivity
-  have hK : (0:ℝ) ≤ 8*ε^2*(1+R)^2/m^2 := by positivity
-  have hcont : ∀ z : ℝ×ℝ, Continuous (fun x => gM ε m x z) := by
-    intro z
-    have hc : ∀ x, 0 < max (den x z) (m/2) := fun x =>
-      lt_of_lt_of_le (by positivity) (le_max_right _ _)
-    have hd : Continuous (fun x => den x z) := by
-      unfold den
-      exact (continuous_h0.mul continuous_const).add (continuous_h1.mul continuous_const)
-    have hmx : Continuous (fun x => max (den x z) (m/2)) := hd.max continuous_const
-    unfold gM
-    refine Continuous.prodMk ?_ ?_
-    · exact (continuous_const.mul continuous_h1).div hmx (fun x => (hc x).ne')
-    · exact (continuous_const.mul continuous_h0).div hmx (fun x => (hc x).ne')
-  have hPL : IsPicardLindelof (fun t z => gM ε m t z) (tmin := -R) (tmax := R) ⟨0, t0⟩ (1,k)
-      (Real.toNNReal (2*ε^2*(1+R)/m * R)) 0 (Real.toNNReal (2*ε^2*(1+R)/m))
-      (Real.toNNReal (8*ε^2*(1+R)^2/m^2)) := by
-    refine ⟨?_, ?_, ?_, ?_⟩
-    · 
-      intro t ht
-      refine LipschitzOnWith.of_dist_le_mul fun z _ w _ => ?_
-      rw [dist_eq_norm, dist_eq_norm, Real.coe_toNNReal _ hK]
-      exact gM_lip ε m R t hm (abs_le.2 ht) z w
-    · exact fun z _ => (hcont z).continuousOn
-    · intro t ht z _
-      rw [Real.coe_toNNReal _ hB]
-      exact gM_norm ε m R t hm (abs_le.2 ht) z
-    · rw [Real.coe_toNNReal _ hB, Real.coe_toNNReal _ (by positivity)]
-      simp
-  obtain ⟨z, hz0, hz⟩ := hPL.exists_eq_forall_mem_Icc_hasDerivWithinAt₀
-  exact ⟨z, hz0, hz⟩
-
-
-
-
-
-theorem hh0 (x : ℝ) : HasDerivAt h₀ (x * Real.cos x) x := by
-  have := (Real.hasDerivAt_cos x).add ((hasDerivAt_id x).mul (Real.hasDerivAt_sin x))
-  refine (this.congr_deriv ?_)
-  simp
-
-theorem hh1 (x : ℝ) : HasDerivAt h₁ (x * Real.sin x) x := by
-  have := (Real.hasDerivAt_sin x).sub ((hasDerivAt_id x).mul (Real.hasDerivAt_cos x))
-  refine (this.congr_deriv ?_)
-  simp
-
-theorem hu (x : ℝ) (hx : x ≠ 0) : HasDerivAt (fun s => h₀ s / s) (Real.cos x - h₀ x / x^2) x := by
-  refine ((hh0 x).div (hasDerivAt_id x) hx).congr_deriv ?_
-  simp only [id, mul_one, sub_div]
-  congr 1
-  field_simp
-
-theorem hv (x : ℝ) (hx : x ≠ 0) : HasDerivAt (fun s => h₁ s / s) (Real.sin x - h₁ x / x^2) x := by
-  refine ((hh1 x).div (hasDerivAt_id x) hx).congr_deriv ?_
-  simp only [id, mul_one, sub_div]
-  congr 1
-  field_simp
-
-theorem hu' (x : ℝ) (hx : x ≠ 0) :
-    HasDerivAt (fun s => Real.cos s - h₀ s / s^2) (-(1 - 2/x^2) * (h₀ x / x)) x := by
-  have h2 := ((hh0 x).div (hasDerivAt_pow 2 x) (pow_ne_zero 2 hx))
-  refine ((Real.hasDerivAt_cos x).sub h2).congr_deriv ?_
-  simp only [h₀]
-  field_simp
-  ring
-
-theorem hv' (x : ℝ) (hx : x ≠ 0) :
-    HasDerivAt (fun s => Real.sin s - h₁ s / s^2) (-(1 - 2/x^2) * (h₁ x / x)) x := by
-  have h2 := ((hh1 x).div (hasDerivAt_pow 2 x) (pow_ne_zero 2 hx))
-  refine ((Real.hasDerivAt_sin x).sub h2).congr_deriv ?_
-  simp only [h₁]
-  field_simp
-  ring
-
-theorem solves_of_ode (ε k R m : ℝ) (hε : 0 < ε) (hR : 0 < R) (hm : 0 < m) (z : ℝ → ℝ×ℝ)
-    (hz0 : z 0 = (1,k)) (hz : ∀ x, |x| < R → HasDerivAt z (reg ε x (z x)) x)
-    (hden : ∀ x, |x| ≤ R → m/2 ≤ den x (z x)) : Solves ε R (branch ε z) := by
-  have hpos : ∀ x, |x| < R → 0 < den x (z x) := fun x hx => by
-    have := hden x hx.le; linarith
-  have hz1 : ∀ x, |x| < R → HasDerivAt (fun s => (z s).1) (reg ε x (z x)).1 x :=
-    fun x hx => by
-      simpa [Function.comp_def] using (hasFDerivAt_fst (𝕜 := ℝ) (E := ℝ) (F := ℝ) (p := z x)).comp_hasDerivAt x (hz x hx)
-  have hz2 : ∀ x, |x| < R → HasDerivAt (fun s => (z s).2) (reg ε x (z x)).2 x :=
-    fun x hx => by
-      simpa [Function.comp_def] using (hasFDerivAt_snd (𝕜 := ℝ) (E := ℝ) (F := ℝ) (p := z x)).comp_hasDerivAt x (hz x hx)
-  have hD0 : den 0 (z 0) = 1 := by
-    simp [den, hz0, h₀, h₁]
-  refine ⟨by simp [branch], ?_, ?_⟩
-  · have h0R : |(0:ℝ)| < R := by simpa using hR
-    have hN : HasDerivAt (fun x : ℝ => ε * x) ε 0 := by
-      simpa using (hasDerivAt_id (0:ℝ)).const_mul ε
-    have hD : HasDerivAt (fun x => den x (z x))
-        (0 * Real.cos 0 * (z 0).1 + h₀ 0 * (reg ε 0 (z 0)).1
-          + (0 * Real.sin 0 * (z 0).2 + h₁ 0 * (reg ε 0 (z 0)).2)) 0 :=
-      ((hh0 0).mul (hz1 0 h0R)).add ((hh1 0).mul (hz2 0 h0R))
-    have := hN.div hD (by rw [hD0]; norm_num)
-    refine this.congr_deriv ?_
-    simp [hD0]
-  · intro x hxR hx0
-    have hxR' : |x| < R := hxR
-    have hd := hpos x hxR
-    refine ⟨?_, ?_⟩
-    · simp only [branch]
-      exact div_ne_zero (mul_ne_zero hε.ne' hx0) hd.ne'
-    · set J : Set ℝ := {x | x ≠ 0 ∧ |x| < R} with hJdef
-      have hJ : IsOpen J := by
-        have h1 : IsOpen {x : ℝ | x ≠ 0} := isOpen_ne
-        have h2 : IsOpen {x : ℝ | |x| < R} := isOpen_lt continuous_abs continuous_const
-        exact h1.inter h2
-      have hxJ : x ∈ J := ⟨hx0, hxR⟩
-      have hP := part1 J hJ (fun x => 1 - 2/x^2) (fun s => h₀ s / s) (fun s => h₁ s / s)
-        (fun s => Real.cos s - h₀ s / s^2) (fun s => Real.sin s - h₁ s / s^2)
-        (fun s => (z s).1 / ε) (fun s => (z s).2 / ε) 1 one_ne_zero ?_ ?_ x hxJ
-      · have hev : (fun s => 1 / branch ε z s) =ᶠ[nhds x]
-            (fun s => (z s).1 / ε * (h₀ s / s) + (z s).2 / ε * (h₁ s / s)) := by
-          filter_upwards [hJ.mem_nhds hxJ] with s hs
-          obtain ⟨hs0, hsR⟩ := hs
-          have := (hpos s hsR).ne'
-          simp only [branch, den]
-          field_simp
-        have e2 : deriv (deriv (fun s => 1 / branch ε z s)) x =
-            deriv (deriv (fun s => (z s).1 / ε * (h₀ s / s) + (z s).2 / ε * (h₁ s / s))) x :=
-          (hev.deriv).deriv_eq
-        have e3 : 1 / ((z x).1 / ε * (h₀ x / x) + (z x).2 / ε * (h₁ x / x)) = branch ε z x := by
-          have := hd.ne'
-          simp only [branch, den] at this ⊢
-          field_simp
-        rw [e2]
-        simp only [] at hP
-        rw [e3] at hP
-        linarith
-      · intro s hs
-        obtain ⟨hs0, hsR⟩ := hs
-        have hdn := hpos s hsR
-        refine ⟨hu s hs0, hv s hs0, hu' s hs0, hv' s hs0, ?_⟩
-        simp only [h₀, h₁]
-        field_simp
-        ring_nf
-        linear_combination s^3 * Real.sin_sq_add_cos_sq s
-      · intro s hs
-        obtain ⟨hs0, hsR⟩ := hs
-        have hdn := hpos s hsR
-        have hdn' := hdn.ne'
-        have hPe : (z s).1 / ε * (h₀ s / s) + (z s).2 / ε * (h₁ s / s)
-            = den s (z s) / (ε * s) := by
-          simp only [den]; field_simp
-        refine ⟨?_, ?_, ?_⟩
-        · beta_reduce; rw [hPe]; exact div_ne_zero hdn.ne' (mul_ne_zero hε.ne' hs0)
-        · refine ((hz1 s hsR).div_const ε).congr_deriv ?_
-          simp only [reg]
-          rw [hPe]
-          simp only [den] at hdn'
-          field_simp
-        · refine ((hz2 s hsR).div_const ε).congr_deriv ?_
-          simp only [reg]
-          rw [hPe]
-          simp only [den] at hdn'
-          field_simp
-
-theorem part2 : ∀ (ε k R m : ℝ), 0 < ε → 0 < R → 0 < m →
-      (∀ x, |x| ≤ R → m ≤ den x (1,k)) →
-      8*ε^2*(1+R)^2*R ≤ m^2 →
-      ∃ z : ℝ → ℝ×ℝ, z 0 = (1,k) ∧
-        (∀ x, |x| < R → HasDerivAt z (reg ε x (z x)) x) ∧
-        Solves ε R (branch ε z) ∧
-        (∀ x, |x| ≤ R → m/2 ≤ den x (z x) ∧
-          |branch ε z x - approx ε k x| ≤
-            8*ε^3*(1+R)^2*|x|^2/m^3) := by
-  intro ε k R m hε hR hm hden hsm
-  obtain ⟨z, hz0, hz⟩ := ode_exists ε m R k hε hR hm
-  have t0 : (0:ℝ) ∈ Set.Icc (-R) R := ⟨by linarith, by linarith⟩
-  have hB0 : (0:ℝ) ≤ 2*ε^2*(1+R)/m := by positivity
-  have hlip : ∀ x, |x| ≤ R → ‖z x - (1,k)‖ ≤ 2*ε^2*(1+R)/m * |x| := by
-    intro x hx
-    have := (convex_Icc (-R) R).norm_image_sub_le_of_norm_hasDerivWithin_le hz
-      (fun y hy => gM_norm ε m R y hm (abs_le.2 hy) (z y)) t0 (abs_le.1 hx |> fun h => ⟨h.1, h.2⟩)
-    rw [hz0] at this
-    simpa using this
-  have hdd : ∀ x, |x| ≤ R → |den x (z x) - den x (1,k)| ≤ 4*ε^2*(1+R)^2*|x|/m := by
-    intro x hx
-    have h1 := den_diff R x (z x) (1,k) hx
-    have h2 := hlip x hx
-    calc |den x (z x) - den x (1,k)| ≤ 2*(1+R)*‖z x - (1,k)‖ := h1
-      _ ≤ 2*(1+R)*(2*ε^2*(1+R)/m * |x|) := by gcongr
-      _ = 4*ε^2*(1+R)^2*|x|/m := by ring
-  have hdz : ∀ x, |x| ≤ R → m/2 ≤ den x (z x) := by
-    intro x hx
-    have h1 := hdd x hx
-    have h2 : 4*ε^2*(1+R)^2*|x|/m ≤ m/2 := by
-      rw [div_le_iff₀ hm]
-      have : 4*ε^2*(1+R)^2*|x| ≤ 4*ε^2*(1+R)^2*R := by gcongr
-      nlinarith
-    have h3 := hden x hx
-    have h4 := (abs_le.1 (h1.trans h2)).1
-    linarith
-  have hgM : ∀ x, |x| ≤ R → gM ε m x (z x) = reg ε x (z x) := by
-    intro x hx
-    have := max_eq_left (hdz x hx)
-    unfold gM reg
-    rw [this]
-  have hder : ∀ x, |x| < R → HasDerivAt z (reg ε x (z x)) x := by
-    intro x hx
-    have h := (hz x ⟨by linarith [(abs_lt.1 hx).1], by linarith [(abs_lt.1 hx).2]⟩).hasDerivAt
-      (Icc_mem_nhds (abs_lt.1 hx).1 (abs_lt.1 hx).2)
-    rwa [hgM x hx.le] at h
-  refine ⟨z, hz0, hder, solves_of_ode ε k R m hε hR hm z hz0 hder hdz, fun x hx => ⟨hdz x hx, ?_⟩⟩
-  have hDz := hdz x hx
-  have hD0 := hden x hx
-  have hdx := hdd x hx
-  have hDzp : 0 < den x (z x) := by linarith
-  have hD0p : 0 < den x (1,k) := by linarith
-  unfold branch approx
-  rw [div_sub_div _ _ hDzp.ne' hD0p.ne', abs_div, abs_of_pos (mul_pos hDzp hD0p), div_le_iff₀ (mul_pos hDzp hD0p)]
-  have hT : 0 ≤ 8*ε^3*(1+R)^2*|x|^2/m^3 := by positivity
-  have e1 : |ε*x*den x (1,k) - den x (z x)*(ε*x)| = ε * |x| * |den x (z x) - den x (1,k)| := by
-    have : ε*x*den x (1,k) - den x (z x)*(ε*x) = -(ε*x)*(den x (z x) - den x (1,k)) := by ring
-    rw [this, abs_mul, abs_neg, abs_mul, abs_of_pos hε]
-  have e2 : 8*ε^3*(1+R)^2*|x|^2/m^3 * (m/2*m) = 4*ε^3*(1+R)^2*|x|^2/m := by
-    field_simp; ring
-  have e3 : ε * |x| * (4*ε^2*(1+R)^2*|x|/m) = 4*ε^3*(1+R)^2*|x|^2/m := by ring
-  have h5 : 8*ε^3*(1+R)^2*|x|^2/m^3 * (m/2*m) ≤ 8*ε^3*(1+R)^2*|x|^2/m^3 * (den x (z x)*den x (1,k)) :=
-    mul_le_mul_of_nonneg_left (mul_le_mul hDz hD0 hm.le hDzp.le) hT
-  rw [e1]
-  calc ε * |x| * |den x (z x) - den x (1,k)| ≤ ε * |x| * (4*ε^2*(1+R)^2*|x|/m) := by gcongr
-    _ = 8*ε^3*(1+R)^2*|x|^2/m^3 * (m/2*m) := by rw [e3, e2]
-    _ ≤ _ := h5
+theorem constructed {ε k R m : ℝ} (he : 0 < ε) (hr : 0 < R) (hm : 0 < m)
+    (base : ∀ x, |x| ≤ R → m ≤ den x (1,k)) (small : 8*ε^2*(1+R)^2*R ≤ m^2) :
+    ∃ z : ℝ → ℝ×ℝ, z 0 = (1,k) ∧ (∀ x, |x| < R → HasDerivAt z (reg ε x (z x)) x) ∧
+      ∀ x, |x| ≤ R → m/2 ≤ den x (z x) ∧
+      |branch ε z x-approx ε k x| ≤ 8*ε^3*(1+R)^2*|x|^2/m^3 := by
+  let L : ℝ≥0 := ⟨2*ε^2*(1+R)/m, by positivity⟩
+  let K : ℝ≥0 := ⟨ε^2*(1+R)*(4/m^2)*(2*(1+R)), by positivity⟩
+  let radius : ℝ≥0 := ⟨(L:ℝ)*R, by positivity⟩
+  let t0 : Icc (-R) R := ⟨0,by constructor <;> linarith⟩
+  have bound (x : ℝ) (hx : x ∈ Icc (-R) R) (z : ℝ×ℝ) :
+      ‖truncated ε m x z‖ ≤ L := rhsBound hm (abs_le.mpr hx) z
+  have pl : IsPicardLindelof (truncated ε m) t0 (1,k) radius 0 L K := by
+    constructor
+    · intro x hx
+      apply LipschitzOnWith.of_dist_le_mul
+      intro z _ w _
+      rw [dist_eq_norm,dist_eq_norm]
+      have h := hbounds (abs_le.mpr hx)
+      have each (c : ℝ) (hc : |c| ≤ ε^2*(1+R)) :
+          |c/max (den x z) (m/2)-c/max (den x w) (m/2)| ≤ (K:ℝ)*‖z-w‖ := by
+        calc
+          _ ≤ _ := scalarDif hm hc
+          _ ≤ ε^2*(1+R)*(4/m^2)*(2*(1+R)*‖z-w‖) := by gcongr; exact denDiff (abs_le.mpr hx) z w
+          _ = _ := by change _ = (ε^2*(1+R)*(4/m^2)*(2*(1+R)))*_; ring
+      apply max_le
+      · apply each
+        rw [abs_mul,abs_neg,abs_of_nonneg (sq_nonneg ε)]; gcongr; exact h.2
+      · apply each
+        rw [abs_mul,abs_of_nonneg (sq_nonneg ε)]; gcongr; exact h.1
+    · intro z hz
+      have nz (x : ℝ) : max (den x z) (m/2) ≠ 0 :=
+        (lt_of_lt_of_le (by positivity : 0 < m/2) (le_max_right _ _)).ne'
+      unfold truncated den h₀ h₁ at *
+      fun_prop (disch := solve | exact nz _)
+    · exact fun x hx z _ ↦ bound x hx z
+    · simp [t0,radius]; rfl
+  obtain ⟨z,z0,hd⟩ := pl.exists_eq_forall_mem_Icc_hasDerivWithinAt₀
+  change z 0 = (1,k) at z0
+  have near (x : ℝ) (hx : |x| ≤ R) : ‖z x - (1,k)‖ ≤ (L:ℝ)*|x| := by
+    simpa [t0,z0,Real.norm_eq_abs] using
+      (convex_Icc (-R) R).norm_image_sub_le_of_norm_hasDerivWithin_le hd
+        (fun s hs ↦ bound s hs _) t0.2 (abs_le.mp hx)
+  have gap (x : ℝ) (hx : |x| ≤ R) :
+      |den x (z x)-den x (1,k)| ≤ (2*(1+R))*(L:ℝ)*|x| := by
+    calc
+      _ ≤ _ := denDiff hx _ _
+      _ ≤ (2*(1+R))*((L:ℝ)*|x|) := by gcongr; exact near x hx
+      _ = _ := by ring
+  have pos (x : ℝ) (hx : |x| ≤ R) : m/2 ≤ den x (z x) := by
+    have low := (abs_le.mp (gap x hx)).1
+    have len : 2*(1+R)*(L:ℝ)*|x| ≤ m/2 := by
+      calc
+        _ ≤ 2*(1+R)*(L:ℝ)*R := by gcongr
+        _ = (4*ε^2*(1+R)^2*R)/m := by rw [show (L:ℝ) = 2*ε^2*(1+R)/m from rfl]; ring
+        _ ≤ _ := (div_le_iff₀ hm).2 (by nlinarith)
+    linarith [base x hx]
+  refine ⟨z,z0,?_,?_⟩
+  · intro x hx
+    have mem := abs_lt.mp hx
+    simpa only [truncated,max_eq_left (pos x hx.le),reg] using
+      (hd x ⟨mem.1.le,mem.2.le⟩).hasDerivAt (Icc_mem_nhds mem.1 mem.2)
+  · intro x hx
+    have du := pos x hx
+    have dv := base x hx
+    have up : 0 < den x (z x) := by linarith
+    have vp : 0 < den x (1,k) := by linarith
+    refine ⟨du,?_⟩
+    rw [branch,approx,show ε*x/den x (z x)-ε*x/den x (1,k) =
+      ε*x*(den x (1,k)-den x (z x))/(den x (z x)*den x (1,k)) by field_simp <;> ring,
+      abs_div,abs_mul,abs_mul,abs_of_pos he,abs_of_pos (mul_pos up vp),abs_sub_comm (den x (1,k))]
+    calc
+      _ ≤ (ε*|x| *(2*(1+R)*(L:ℝ)*|x|))/((m/2)*m) := by
+        gcongr
+        exact gap x hx
+      _ = _ := by rw [show (L:ℝ) = 2*ε^2*(1+R)/m from rfl]; ring
+end OpticsODE
 
 
-lemma den_ge_half (k x : ℝ) (hk0 : 0 ≤ k) (hk1 : k ≤ 1) (hx : |x| ≤ 1/10) :
-    1/2 ≤ den x (1,k) := by
-  have hs : |Real.sin x| ≤ |x| := Real.abs_sin_le_abs
-  have hc : |Real.cos x| ≤ 1 := Real.abs_cos_le_one x
-  have hc2 : 1 - x^2/2 ≤ Real.cos x := Real.one_sub_sq_div_two_le_cos
-  have ha : 0 ≤ |x| := abs_nonneg x
-  have h1 : |x * Real.sin x| ≤ |x| * |x| := by
-    rw [abs_mul]; exact mul_le_mul_of_nonneg_left hs ha
-  have h2 : |h₁ x| ≤ 2 * |x| := by
-    unfold h₁
-    calc |Real.sin x - x * Real.cos x| ≤ |Real.sin x| + |x * Real.cos x| := abs_sub _ _
-      _ ≤ |x| + |x| * 1 := by
-        rw [abs_mul]
-        exact add_le_add hs (mul_le_mul_of_nonneg_left hc ha)
-      _ = 2 * |x| := by ring
-  have h3 : |k * h₁ x| ≤ |h₁ x| := by
-    rw [abs_mul, abs_of_nonneg hk0]
-    exact mul_le_of_le_one_left (abs_nonneg _) hk1
-  have hxx : |x| * |x| = x^2 := by rw [← sq, sq_abs]
-  have e : den x (1,k) = (Real.cos x + x * Real.sin x) + k * h₁ x := by
-    simp [den, h₀]; ring
-  rw [e]
-  have := (abs_le.mp h1).1
-  have := (abs_le.mp h3).1
-  nlinarith [abs_le.mp h1, abs_le.mp h3]
+open OMA.S_mo_405203 Set Filter Metric
+open scoped Topology
+namespace OpticsODE
 
-lemma h1_pos (x : ℝ) (h0 : 0 < x) (h1 : x ≤ 1) : 0 < h₁ x := by
-  have hs : x - x^3/6 < Real.sin x := Real.sin_gt_sub_cube h0
-  have hb := Real.cos_bound (x := x) (by rw [abs_of_pos h0]; exact h1)
-  rw [abs_of_pos h0] at hb
-  have hc : Real.cos x ≤ 1 - x^2/2 + x^4 * (5/96) := by
-    have := (abs_le.mp hb).2; linarith
-  unfold h₁
-  have : x * Real.cos x ≤ x * (1 - x^2/2 + x^4 * (5/96)) :=
-    mul_le_mul_of_nonneg_left hc h0.le
-  have h3 : 0 < x^3 := by positivity
-  have h5 : x^5 ≤ x^3 := by
-    have : x^5 = x^3 * x^2 := by ring
-    have hx2 : x^2 ≤ 1 := by nlinarith
-    rw [this]; nlinarith [mul_le_mul_of_nonneg_left hx2 h3.le]
-  nlinarith
+theorem faithful {ε R k j : ℝ} (he : 0 < ε) (hr : 0 < R)
+    {z w : ℝ → ℝ×ℝ} (z0 : z 0 = (1,k)) (w0 : w 0 = (1,j))
+    (zd : ∀ x, |x| < R → HasDerivAt z (reg ε x (z x)) x)
+    (wd : ∀ x, |x| < R → HasDerivAt w (reg ε x (w x)) x)
+    (eq : branch ε z =ᶠ[𝓝 0] branch ε w) : k = j := by
+  let D (x : ℝ) := den x (z x)
+  let E (x : ℝ) := den x (w x)
+  have region : ∀ᶠ x in 𝓝 (0:ℝ), |x| < R :=
+    (isOpen_lt continuous_abs continuous_const).mem_nhds (by simpa using hr)
+  have same : D =ᶠ[𝓝 0] E := by
+    filter_upwards [eq] with x hx
+    by_cases zero : x=0
+    · simp [zero,D,E,z0,w0,den,h₀,h₁]
+    · have h : ε*x*(D x)⁻¹ = ε*x*(E x)⁻¹ := by simpa [branch,D,E,div_eq_mul_inv] using hx
+      exact inv_injective (mul_left_cancel₀ (mul_ne_zero he.ne' zero) h)
+  have dsame : deriv D =ᶠ[𝓝 0] deriv E := same.eventuallyEq_nhds.mono fun _ s ↦ s.deriv_eq
+  have nearby : ∀ᶠ x in 𝓝[≠] (0:ℝ), (z x).2 = (w x).2 := by
+    filter_upwards [same.filter_mono nhdsWithin_le_nhds, dsame.filter_mono nhdsWithin_le_nhds,
+      region.filter_mono nhdsWithin_le_nhds, self_mem_nhdsWithin] with x h q m xne
+    have ne : x ≠ 0 := xne
+    have dir := ((dh x z (zd x m)).deriv.symm.trans q).trans (dh x w (wd x m)).deriv
+    have dir' := mul_left_cancel₀ ne dir
+    change h₀ x*(z x).1+h₁ x*(z x).2 = h₀ x*(w x).1+h₁ x*(w x).2 at h
+    apply mul_left_cancel₀ ne
+    linear_combination h₀ x*dir' - Real.cos x*h -
+      ((z x).2-(w x).2)*wr x
+  have zc := (zd 0 (by simpa using hr)).continuousAt.snd.continuousWithinAt (s:=({0}ᶜ : Set ℝ))
+  have wc := (wd 0 (by simpa using hr)).continuousAt.snd.continuousWithinAt (s:=({0}ᶜ : Set ℝ))
+  simpa [z0,w0] using tendsto_nhds_unique_of_eventuallyEq zc wc nearby
 
-theorem part3 (hP2 : ∀ (ε k R m : ℝ), 0 < ε → 0 < R → 0 < m →
-      (∀ x, |x| ≤ R → m ≤ den x (1,k)) →
-      8*ε^2*(1+R)^2*R ≤ m^2 →
-      ∃ z : ℝ → ℝ×ℝ, z 0 = (1,k) ∧
-        (∀ x, |x| < R → HasDerivAt z (reg ε x (z x)) x) ∧
-        Solves ε R (branch ε z) ∧
-        (∀ x, |x| ≤ R → m/2 ≤ den x (z x) ∧
-          |branch ε z x - approx ε k x| ≤
-            8*ε^3*(1+R)^2*|x|^2/m^3)) :
-    (∀ (ε : ℝ), 0 < ε → ∃ (R : ℝ) (Y : ℝ → ℝ → ℝ), 0 < R ∧
-      (∀ k ∈ Set.Icc (0:ℝ) 1, Solves ε R (Y k)) ∧
-      (∀ k ∈ Set.Icc (0:ℝ) 1, ∀ j ∈ Set.Icc (0:ℝ) 1,
-        (∀ᶠ x in nhds 0, Y k x = Y j x) → k=j)) := by
-  intro ε hε
-  set R : ℝ := min (1/10) (1/(64*(ε^2+1))) with hR
-  have hRpos : 0 < R := lt_min (by norm_num) (by positivity)
-  have hR1 : R ≤ 1/10 := min_le_left _ _
-  have hR2 : R ≤ 1/(64*(ε^2+1)) := min_le_right _ _
-  have hden : ∀ k ∈ Set.Icc (0:ℝ) 1, ∀ x, |x| ≤ R → (1/2:ℝ) ≤ den x (1,k) :=
-    fun k hk x hx => den_ge_half k x hk.1 hk.2 (hx.trans hR1)
-  have hsmall : 8*ε^2*(1+R)^2*R ≤ (1/2:ℝ)^2 := by
-    have h1 : (1+R)^2 ≤ 2 := by nlinarith
-    have h2 : R * (64*(ε^2+1)) ≤ 1 := by
-      have := mul_le_mul_of_nonneg_right hR2 (by positivity : (0:ℝ) ≤ 64*(ε^2+1))
-      rwa [one_div, inv_mul_cancel₀ (by positivity)] at this
-    have h3 : 8*ε^2*(1+R)^2*R ≤ 8*ε^2*2*R := by
-      have : 0 ≤ 8*ε^2 := by positivity
-      have := mul_le_mul_of_nonneg_left h1 this
-      nlinarith
-    nlinarith [sq_nonneg ε]
-  have key : ∀ k : ℝ, k ∈ Set.Icc (0:ℝ) 1 → ∃ z : ℝ → ℝ×ℝ, z 0 = (1,k) ∧
-        (∀ x, |x| < R → HasDerivAt z (reg ε x (z x)) x) ∧
-        Solves ε R (branch ε z) ∧
-        (∀ x, |x| ≤ R → (1/2:ℝ)/2 ≤ den x (z x) ∧
-          |branch ε z x - approx ε k x| ≤
-            8*ε^3*(1+R)^2*|x|^2/(1/2)^3) :=
-    fun k hk => hP2 ε k R (1/2) hε hRpos (by norm_num) (hden k hk) hsmall
-  choose! z hz using key
-  refine ⟨R, fun k => branch ε (z k), hRpos, fun k hk => (hz k hk).2.2.1, ?_⟩
-  intro k hk j hj hev
-  obtain ⟨δ0, hδ0, hδ⟩ := Metric.eventually_nhds_iff.mp hev
-  set δ : ℝ := min δ0 R with hδdef
-  have hδpos : 0 < δ := lt_min hδ0 hRpos
-  have hδR : δ ≤ R := min_le_right _ _
-  have hδδ0 : δ ≤ δ0 := min_le_left _ _
-  obtain ⟨hk0, hk1, -, hk3⟩ := hz k hk
-  obtain ⟨hj0, hj1, -, hj3⟩ := hz j hj
-  -- den equality
-  have hdeneq : ∀ x, |x| < δ → den x (z k x) = den x (z j x) := by
-    intro x hx
-    have hxR : |x| ≤ R := by linarith
-    by_cases hx0 : x = 0
-    · subst hx0
-      rw [hk0, hj0]; simp [den, h0_zero, h1_zero]
-    · have e := hδ (y := x) (by rw [Real.dist_eq, sub_zero]; linarith)
-      have a1 := (hk3 x hxR).1
-      have a2 := (hj3 x hxR).1
-      unfold branch at e
-      have p1 : 0 < den x (z k x) := by linarith
-      have p2 : 0 < den x (z j x) := by linarith
-      rw [div_eq_div_iff p1.ne' p2.ne'] at e
-      have : ε * x ≠ 0 := mul_ne_zero hε.ne' hx0
-      have := mul_left_cancel₀ this e
-      linarith
-  have hball : Set.Ioo (-δ) δ = Metric.ball (0:ℝ) δ := by
-    ext x; simp [Real.dist_eq, abs_lt]
-  have hderiv : ∀ x ∈ Metric.ball (0:ℝ) δ,
-      HasDerivAt (fun s => z k s - z j s) 0 x := by
-    intro x hx
-    have hx' : |x| < δ := by simpa [Real.dist_eq] using hx
-    have h1 := hk1 x (by linarith)
-    have h2 := hj1 x (by linarith)
-    have := h1.sub h2
-    have e : reg ε x (z k x) - reg ε x (z j x) = 0 := by
-      unfold reg; rw [hdeneq x hx']; simp
-    rwa [e] at this
-  have hconst : ∀ x ∈ Metric.ball (0:ℝ) δ, z k x - z j x = z k 0 - z j 0 := by
-    intro x hx
-    refine IsOpen.is_const_of_deriv_eq_zero (f := fun s => z k s - z j s)
-      Metric.isOpen_ball (convex_ball (0:ℝ) δ).isPreconnected
-      (fun y hy => (hderiv y hy).differentiableAt.differentiableWithinAt)
-      (fun y hy => (hderiv y hy).deriv) hx (Metric.mem_ball_self hδpos)
-  set x0 : ℝ := δ/2 with hx0
-  have hx0pos : 0 < x0 := by positivity
-  have hx0ball : x0 ∈ Metric.ball (0:ℝ) δ := by
-    rw [Metric.mem_ball, Real.dist_eq, sub_zero, abs_of_pos hx0pos]; rw [hx0]; linarith
-  have hx0lt : |x0| < δ := by simpa [Real.dist_eq] using hx0ball
-  have hc := hconst x0 hx0ball
-  rw [hk0, hj0] at hc
-  have hc1 : (z k x0).1 = (z j x0).1 := by
-    have := congrArg Prod.fst hc; simp at this; linarith
-  have hc2 : (z k x0).2 - (z j x0).2 = k - j := by
-    have := congrArg Prod.snd hc; simpa using this
-  have hd := hdeneq x0 hx0lt
-  unfold den at hd
-  rw [hc1] at hd
-  have : h₁ x0 * (k - j) = 0 := by rw [← hc2]; linarith
-  have hpos : 0 < h₁ x0 := h1_pos x0 hx0pos (by linarith)
-  have := (mul_eq_zero.mp this).resolve_left hpos.ne'
-  linarith
+theorem family (ε : ℝ) (he : 0 < ε) :
+    ∃ (R : ℝ) (Y : ℝ → ℝ → ℝ), 0 < R ∧
+      (∀ k ∈ Icc (0:ℝ) 1, Solves ε R (Y k)) ∧
+      (∀ k ∈ Icc (0:ℝ) 1, ∀ j ∈ Icc (0:ℝ) 1,
+        (∀ᶠ x in 𝓝 0, Y k x = Y j x) → k=j) := by
+  have oc : Continuous (fun x ↦ h₀ x-|h₁ x|) := by unfold h₀ h₁; fun_prop
+  have first : ∀ᶠ x in 𝓝 (0:ℝ), 1/2 < h₀ x-|h₁ x| :=
+    (isOpen_lt continuous_const oc).mem_nhds (by norm_num [h₀,h₁])
+  have second : ∀ᶠ x in 𝓝 (0:ℝ), 8*ε^2*(1+x)^2*x < (1/2:ℝ)^2 :=
+    (isOpen_lt (by fun_prop) continuous_const).mem_nhds (by norm_num)
+  obtain ⟨δ,hδ,ball⟩ := Metric.eventually_nhds_iff.mp (first.and second)
+  let R := δ/2
+  have hr : 0 < R := by dsimp [R]; positivity
+  have inside (x : ℝ) (hx : |x| ≤ R) : dist x 0 < δ := by rw [Real.dist_0_eq_abs]; dsimp [R] at hx; linarith
+  have small := (ball (inside R (by rw [abs_of_pos hr]))).2.le
+  let f (k : ℝ) := max 0 (min 1 k)
+  have mem (k : ℝ) : f k ∈ Icc (0:ℝ) 1 := ⟨le_max_left .., max_le zero_le_one (min_le_left ..)⟩
+  have base (k x : ℝ) (hx : |x| ≤ R) : 1/2 ≤ den x (1,f k) := by
+    have h := (ball (inside x hx)).1.le
+    have hk : |f k| ≤ 1 := by rw [abs_of_nonneg (mem k).1]; exact (mem k).2
+    have prod : |h₁ x*f k| ≤ |h₁ x| := by rw [abs_mul]; simpa using mul_le_mul_of_nonneg_left hk (abs_nonneg (h₁ x))
+    have low := (abs_le.mp prod).1
+    dsimp [den]; linarith
+  choose z z0 zd zp using fun k ↦ constructed he hr (by norm_num : (0:ℝ) < 1/2) (base k) small
+  refine ⟨R,fun k ↦ branch ε (z k),hr,?_,?_⟩
+  · intro k _
+    exact pde he hr _ (z0 k) (zd k) (fun x hx ↦ lt_of_lt_of_le (by norm_num) (zp k x hx.le).1)
+  · intro k hk j hj eq
+    have h := faithful he hr (z0 k) (z0 j) (zd k) (zd j) eq
+    simpa [f,min_eq_right hk.2,min_eq_right hj.2,max_eq_right hk.1,max_eq_right hj.1] using h
 
-end
+end OpticsODE
 
-end OMA.Aux405203
+open OpticsODE
 
-theorem OMA.solution : type_of% @OMA.S_mo_405203.main :=
-  ⟨OMA.Aux405203.part1, OMA.Aux405203.part2, OMA.Aux405203.part3 OMA.Aux405203.part2⟩
+theorem OMA.solution : type_of% @OMA.S_mo_405203.main := by
+  refine ⟨fun _ hJ ↦ general hJ,?_,family⟩
+  intro ε k R m he hr hm base small
+  obtain ⟨z,z0,hd,bound⟩ := constructed he hr hm base small
+  exact ⟨z,z0,hd,pde he hr _ z0 hd (fun x hx ↦ lt_of_lt_of_le (by positivity) (bound x hx.le).1),bound⟩

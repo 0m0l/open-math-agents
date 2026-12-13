@@ -3,6 +3,10 @@
 # order of the checks (a proof with its own statement), what lands (one commit, head as second parent, accepted files
 # only), what is credited and reported, the dry run, and a prerequisite that changes on main while the batch is checked.
 set -euo pipefail
+# (each case changes the stubbed search: the list shared between jobs, tools/batch_lib.sh shared_open_batches, is
+# tested in tests/test_open_share.sh)
+export BATCH_LIST_SHARE=0
+unset CHECK_MEM_ALONE CHECK_MEM
 here=$(cd "$(dirname "$0")/.." && pwd)
 fx=$(mktemp -d)
 trap 'rm -rf "$fx"' EXIT
@@ -30,10 +34,15 @@ chmod +x "$fx/bin/gh"
 export PATH="$fx/bin:$PATH"
 
 # stub checker (tools/batch_check.sh commit <dir> <pr> <commit>): the file the commit adds is rejected if main ($WS's
-# HEAD) has it, if it says sorry, or if it is a proof whose statement is not in the checked tree; else accepted.
+# HEAD) has it, if it says sorry, or if it is a proof whose statement is not in the checked tree; else accepted. Its
+# times line goes to standard error as tools/batch_check.sh's does; FAULT_ONCE: that file's first check is a fault.
 cat > "$fx/check.sh" <<'EOF'
 #!/usr/bin/env bash
 c=$4; f=$(git -C "$WS" diff --name-only "$c^" "$c")
+if [[ $f == "${FAULT_ONCE:-}" && ! -e $BC/fault-once ]]; then
+  touch "$BC/fault-once"; echo 'check times: wall=9.00 total=8.90' >&2; echo '{"verdict":"fault","reason":"simulated"}'; exit 0
+fi
+echo 'check times: wall=0.50 cpu=0.40 maxrss_mb=12 lint=0.10 total=0.45' >&2
 [[ -n ${DEFER_ON:-} && $f == "$DEFER_ON" ]] && { echo '{"verdict":"defer","reason":"could not read the proof on main"}'; exit 0; }
 if [[ -n ${ACCEPT_ALL:-} ]]; then [[ -n ${MOVE_MAIN_ON:-} && $f == "$MOVE_MAIN_ON" ]] && bash "$MOVE_MAIN_SCRIPT"; echo '{"verdict":"accepted","reason":""}'; exit 0; fi
 if git -C "$WS" cat-file -e "HEAD:$f" 2>/dev/null; then echo '{"verdict":"rejected","reason":"already on main"}'; exit 0; fi
@@ -111,16 +120,23 @@ DRY_RUN=1 run || fail "dry run failed: $(tail -3 "$fx/err")"
 [[ $(git --git-dir="$fx/origin.git" rev-parse main) == "$main0" && ! -e $fx/comment.json ]] || fail "dry run changed something"
 grep -q '3 would be merged' "$fx/out" || fail "dry run report: $(head -2 "$fx/out")"
 
-# 3. The batch: one commit, head as second parent, accepted files only, each credited, one report.
+# 3. The batch: one commit, head as second parent, accepted files only, each credited, one report. Each check's times
+# are logged next to its verdict (a fault checked again alone: both checks').
 setup; main0=$(git --git-dir="$fx/origin.git" rev-parse main)
-run || fail "batch failed: $(tail -5 "$fx/err")"
+FAULT_ONCE=proofs/s2.lean run || fail "batch failed: $(tail -5 "$fx/err")"
+[[ $(grep -E '^[0-9:]+ proofs/s2.lean[ :]' "$fx/err" | cut -d' ' -f2- | sed 's/ *$//') == "proofs/s2.lean times: wall=9.00 total=8.90
+proofs/s2.lean: again, alone
+proofs/s2.lean: accepted
+proofs/s2.lean times: wall=0.50 cpu=0.40 maxrss_mb=12 lint=0.10 total=0.45" ]] || fail "times: $(grep 'proofs/s2.lean' "$fx/err")"
+grep -qE ' proofs/orphan.lean: rejected no statement *$' "$fx/err" && grep -q ' proofs/orphan.lean times: wall=0.50 ' "$fx/err" &&
+  ! grep -q 'README.md times' "$fx/err" || fail "times of the other files: $(cat "$fx/err")"
 tip=$(git --git-dir="$fx/origin.git" rev-parse main)
 [[ $(git --git-dir="$fx/origin.git" rev-parse "$tip^1") == "$main0" ]] || fail "first parent is not main"
 [[ $(git --git-dir="$fx/origin.git" rev-parse "$tip^2") == "$head" ]] || fail "second parent is not the head"
 changes=$(git --git-dir="$fx/origin.git" diff --name-only "$main0" "$tip" | sort | tr '\n' ' ')
 [[ $changes == "proofs/new.lean proofs/s2.lean statements/new.lean " ]] || fail "landed: $changes"
 # proofs/new.lean came with its own statement: held; the statement and proofs/s2.lean are credited now
-[[ $(wc -l < "$fx/credits.log") == 2 ]] && grep -qF "7 proofs/s2.lean https://github.com/o/r/pull/7#proofs/s2.lean $tip" "$fx/credits.log" &&
+(( $(wc -l < "$fx/credits.log") == 2 )) && grep -qF "7 proofs/s2.lean https://github.com/o/r/pull/7#proofs/s2.lean $tip" "$fx/credits.log" &&
   ! grep -q "proofs/new.lean" "$fx/credits.log" || fail "credits: $(cat "$fx/credits.log")"
 body=$(jq -r .body "$fx/comment.json")
 for want in '3 merged in' '`proofs/orphan.lean` | rejected | no statement' '`statements/old.lean` | rejected' \
@@ -132,6 +148,110 @@ done
 git --git-dir="$fx/origin.git" log -1 --format=%s "$tip" | grep -qx '\[batch\] 3 files from @Alice (#7)' || fail "commit subject"
 [[ -n $(git --git-dir="$fx/origin.git" for-each-ref "refs/tags/batch-credit/ok/7/") ]] || fail "no ok marker after a batch with held credit"
 ! git --git-dir="$fx/origin.git" show-ref -q --verify refs/tags/batch-credit/paid/7 || fail "paid marker with credit still held"
+
+# 3a. Memory caps (CHECK_MEM_ALONE): the checks that share the runner get CHECK_MEM, a check again alone gets
+# CHECK_MEM_ALONE (default 13G; a malformed value is 13G); with no CHECK_MEM (no cap), or a malformed one (the checker
+# runs it uncapped), the check alone gets none either.
+printf '#!/usr/bin/env bash\nf=$(git -C "$WS" diff --name-only "$4^" "$4")\necho "$f mem=${CHECK_MEM-unset}" >> "$BC/mem.log"\nexec bash %q "$@"\n' \
+  "$fx/check.sh" > "$fx/mem-check.sh"
+for case in "6G||13G" "6G|9G|9G" "6G|lots|13G" "||" "|9G|" "6GB|9G|" "6291456K|13.5G|13.5G" "unset"; do
+  IFS='|' read -r cap alone want <<< "$case"
+  if [[ $case == unset ]]; then cap="" want=""
+    setup; ( unset CHECK_MEM CHECK_MEM_ALONE; CHECK="$fx/mem-check.sh" FAULT_ONCE=proofs/s2.lean run ) || fail "memory caps ($case): $(tail -5 "$fx/err")"
+  else
+    setup; CHECK="$fx/mem-check.sh" CHECK_MEM=$cap CHECK_MEM_ALONE=$alone FAULT_ONCE=proofs/s2.lean run || fail "memory caps ($case): $(tail -5 "$fx/err")"
+  fi
+  [[ $(grep '^proofs/s2.lean ' "$fx/bc/mem.log" | tr '\n' ' ') == "proofs/s2.lean mem=$cap proofs/s2.lean mem=$want " ]] &&
+    ! grep -v '^proofs/s2.lean ' "$fx/bc/mem.log" | grep -qv " mem=$cap\$" || fail "memory caps ($case): $(cat "$fx/bc/mem.log")"
+done
+
+# 3b. The batch's time for checks again alone is used (BATCH_ALONE_SECONDS=0): the fault is not checked again; it keeps
+# its first verdict, said so in the report (not merged: it may be sent again), and the rest lands as before.
+setup; main0=$(git --git-dir="$fx/origin.git" rev-parse main)
+BATCH_ALONE_SECONDS=0 FAULT_ONCE=proofs/s2.lean run || fail "alone budget: $(tail -5 "$fx/err")"
+! grep -q 'proofs/s2.lean: again, alone' "$fx/err" && grep -q 'proofs/s2.lean: not checked again alone (this batch used its 0s for checks alone)' "$fx/err" ||
+  fail "alone budget not kept: $(grep 'proofs/s2.lean' "$fx/err")"
+changes=$(git --git-dir="$fx/origin.git" diff --name-only "$main0" "$(git --git-dir="$fx/origin.git" rev-parse main)" | sort | tr '\n' ' ')
+[[ $changes == "proofs/new.lean statements/new.lean " ]] || fail "alone budget landed: $changes"
+jq -r .body "$fx/comment.json" | grep -qF '`proofs/s2.lean` | fault | not checked again alone (this batch used its 0s for checks alone; send it again, on its own or in a smaller batch): simulated' ||
+  fail "alone budget report: $(jq -r .body "$fx/comment.json" | grep s2)"
+
+# (the budget counts what the checks alone took: two proofs fault at first, each check alone takes 2 s; with 1 s, the
+# first is checked again alone and the second is not)
+setup; main0=$(git --git-dir="$fx/origin.git" rev-parse main)
+printf '#!/usr/bin/env bash\nf=$(git -C "$WS" diff --name-only "$4^" "$4")\nif [[ $f == proofs/new.lean || $f == proofs/s2.lean ]]; then m="$BC/f.${f//\\//_}"\n  if [[ ! -e $m ]]; then touch "$m"; echo "{\\"verdict\\":\\"fault\\",\\"reason\\":\\"simulated\\"}"; exit 0; fi; sleep 2; fi\nexec bash %q "$@"\n' \
+  "$fx/check.sh" > "$fx/fault2-check.sh"
+CHECK="$fx/fault2-check.sh" BATCH_ALONE_SECONDS=1 run || fail "alone budget, two faults: $(tail -5 "$fx/err")"
+[[ $(grep -c ': again, alone$' "$fx/err") == 1 && $(grep -c 'not checked again alone (this batch used its 1s for checks alone)' "$fx/err") == 1 ]] ||
+  fail "alone budget not counted: $(grep -E 'alone' "$fx/err")"
+changes=$(git --git-dir="$fx/origin.git" diff --name-only "$main0" "$(git --git-dir="$fx/origin.git" rev-parse main)" | sort | tr '\n' ' ')
+[[ $changes == "proofs/new.lean statements/new.lean " || $changes == "proofs/s2.lean statements/new.lean " ]] || fail "alone budget, two faults landed: $changes"
+
+# 3c. The run's deadline (BATCH_PR_DEADLINE, from the loop) leaves no time for a check: nothing is started, nothing is
+# accepted, so nothing lands, no comment, not closed: the batch is left open for a later run (exit 1).
+setup; main0=$(git --git-dir="$fx/origin.git" rev-parse main)
+rc=0; BATCH_PR_DEADLINE=$(( $(date +%s) + 600 )) run || rc=$?
+[[ $rc == 1 && $(git --git-dir="$fx/origin.git" rev-parse main) == "$main0" && ! -e $fx/comment.json && ! -e $fx/closed ]] ||
+  fail "deadline: rc $rc, main moved, commented or closed"
+grep -q "#7: the run reached its time limit before any file was accepted: left open" "$fx/err" && ! grep -q ' times: ' "$fx/err" ||
+  fail "deadline log: $(tail -3 "$fx/err")"
+# (the statements fit, then the clock passes the deadline: the proofs are not started; the accepted statement lands and
+# the proofs are reported as not checked, to be sent again)
+setup; main0=$(git --git-dir="$fx/origin.git" rev-parse main)
+# (generous margins for a loaded runner: the statements start if setup took under 15 s; they end past deadline - 30)
+dl=$(( $(date +%s) + 45 ))
+printf '#!/usr/bin/env bash\nout=$(bash %q "$@")\n[[ $(git -C "$WS" diff --name-only "$4^" "$4") == statements/* ]] && while (( $(date +%%s) < %d )); do sleep 0.2; done\necho "$out"\n' \
+  "$fx/check.sh" $(( dl - 29 )) > "$fx/late-check.sh"
+CHECK="$fx/late-check.sh" BATCH_CHECK_MAX=30 BATCH_PR_DEADLINE=$dl run || fail "late proofs: $(tail -5 "$fx/err")"
+grep -q ' statements/new.lean times: ' "$fx/err" && ! grep -q ' proofs/[^ ]* times: ' "$fx/err" || fail "late proofs were started: $(grep ' times: ' "$fx/err")"
+changes=$(git --git-dir="$fx/origin.git" diff --name-only "$main0" "$(git --git-dir="$fx/origin.git" rev-parse main)" | tr '\n' ' ')
+[[ $changes == "statements/new.lean " ]] || fail "late proofs landed: $changes"
+jq -r .body "$fx/comment.json" | grep -qF '`proofs/s2.lean` | fault | not checked: the run reached its time limit first; send it again' ||
+  fail "late proofs report: $(jq -r .body "$fx/comment.json" | grep proofs/)"
+# (the deadline comes during a faulted proof's first check: not checked again alone; the rest lands)
+setup; main0=$(git --git-dir="$fx/origin.git" rev-parse main)
+dl=$(( $(date +%s) + 45 ))
+printf '#!/usr/bin/env bash\nif [[ $(git -C "$WS" diff --name-only "$4^" "$4") == proofs/s2.lean ]]; then while (( $(date +%%s) < %d )); do sleep 0.2; done\n  echo "{\\"verdict\\":\\"fault\\",\\"reason\\":\\"simulated\\"}"; exit 0; fi\nexec bash %q "$@"\n' \
+  $(( dl - 29 )) "$fx/check.sh" > "$fx/late-fault.sh"
+CHECK="$fx/late-fault.sh" BATCH_CHECK_MAX=30 BATCH_PR_DEADLINE=$dl run || fail "late alone: $(tail -5 "$fx/err")"
+grep -q 'proofs/s2.lean: not checked again alone (the run reached its time limit first)' "$fx/err" && ! grep -q 'proofs/s2.lean: again, alone' "$fx/err" ||
+  fail "late alone: $(grep 'proofs/s2.lean' "$fx/err")"
+changes=$(git --git-dir="$fx/origin.git" diff --name-only "$main0" "$(git --git-dir="$fx/origin.git" rev-parse main)" | sort | tr '\n' ' ')
+[[ $changes == "proofs/new.lean statements/new.lean " ]] || fail "late alone landed: $changes"
+# (a batch that had BATCH_FULL_WINDOW, started checks and still has nothing accepted: reported and closed, not taken
+# again run after run. The statements are slow and rejected; the third statement and the proofs are not started.)
+setup; main0=$(git --git-dir="$fx/origin.git" rev-parse main)
+dl=$(( $(date +%s) + 45 ))
+printf '#!/usr/bin/env bash\nif [[ $(git -C "$WS" diff --name-only "$4^" "$4") == statements/* ]]; then if [[ -n ${SLOW_MOVE_HEAD:-} ]]; then jq %q "$PR_JSON" > "$PR_JSON.$$" && mv "$PR_JSON.$$" "$PR_JSON"; fi\n  while (( $(date +%%s) < %d )); do sleep 0.2; done; echo "{\\"verdict\\":\\"rejected\\",\\"reason\\":\\"simulated\\"}"; exit 0; fi\nexec bash %q "$@"\n' \
+  '.head.sha = "0000000000000000000000000000000000000000"' $(( dl - 29 )) "$fx/check.sh" > "$fx/slow-reject.sh"
+CHECK="$fx/slow-reject.sh" BATCH_CHECK_MAX=30 BATCH_FULL_WINDOW=40 BATCH_PR_DEADLINE=$dl run || fail "too slow: $(tail -5 "$fx/err")"
+[[ $(git --git-dir="$fx/origin.git" rev-parse main) == "$main0" && -e $fx/closed ]] || fail "too slow: main moved or not closed"
+grep -q '#7: no file accepted in [0-9]*s of checks before the run.s limit: reported and closed' "$fx/err" || fail "too slow log: $(tail -3 "$fx/err")"
+jq -r .body "$fx/comment.json" | grep -qF 'none merged: its checks need more time than a run allows, so it is closed' &&
+  jq -r .body "$fx/comment.json" | grep -qF '`proofs/s2.lean` | fault | not checked: the run reached its time limit first' ||
+  fail "too slow report: $(jq -r .body "$fx/comment.json" | head -5)"
+# (the same, the pull request's head changed meanwhile: not closed unseen; left open, no comment)
+setup; main0=$(git --git-dir="$fx/origin.git" rev-parse main)
+dl=$(( $(date +%s) + 45 ))
+sed -i "s/ < [0-9]* ));/ < $(( dl - 29 )) ));/" "$fx/slow-reject.sh"
+rc=0; SLOW_MOVE_HEAD=1 CHECK="$fx/slow-reject.sh" BATCH_CHECK_MAX=30 BATCH_FULL_WINDOW=40 BATCH_PR_DEADLINE=$dl run || rc=$?
+[[ $rc == 1 && ! -e $fx/comment.json && ! -e $fx/closed ]] && grep -q '#7: no file accepted before the run.s limit, and it changed while it was checked: left open' "$fx/err" ||
+  fail "too slow, head moved: rc $rc: $(tail -3 "$fx/err")"
+# (a full window but no check started: nothing learned about the files, so left open quietly, not closed)
+setup
+rc=0; BATCH_FULL_WINDOW=500 BATCH_PR_DEADLINE=$(( $(date +%s) + 600 )) run || rc=$?
+[[ $rc == 1 && ! -e $fx/comment.json && ! -e $fx/closed ]] || fail "too slow, nothing started: rc $rc"
+# (padded with zeros, the settings are decimal: 0599 is 599 s, so nothing fits in 590 s and the batch is left open
+# quietly; read as octal, 0599 and 08 are errors)
+setup; main0=$(git --git-dir="$fx/origin.git" rev-parse main)
+rc=0; BATCH_ALONE_SECONDS=08 BATCH_FULL_WINDOW=0700 BATCH_CHECK_MAX=0599 BATCH_PR_DEADLINE=0$(( $(date +%s) + 590 )) run || rc=$?
+[[ $rc == 1 && ! -e $fx/comment.json && ! -e $fx/closed ]] && ! grep -q 'value too great' "$fx/err" ||
+  fail "padded settings: rc $rc: $(tail -3 "$fx/err")"
+# far off, it changes nothing
+setup; main0=$(git --git-dir="$fx/origin.git" rev-parse main)
+BATCH_PR_DEADLINE=$(( $(date +%s) + 86400 )) run || fail "far deadline: $(tail -5 "$fx/err")"
+changes=$(git --git-dir="$fx/origin.git" diff --name-only "$main0" "$(git --git-dir="$fx/origin.git" rev-parse main)" | sort | tr '\n' ' ')
+[[ $changes == "proofs/new.lean proofs/s2.lean statements/new.lean " ]] || fail "far deadline landed: $changes"
 
 # 4. A prerequisite that changes on main while the batch is checked: that proof is left out, the rest lands.
 setup
@@ -195,14 +315,14 @@ grep -qF '`proofs/s2.R1.H1.lean` | rejected | its prerequisite reductions/s2.R1.
 setup; run || fail "held: $(tail -5 "$fx/err")"
 rm -f "$fx/comment.json"
 WS="$fx/ws" BC="$fx/bc" HOLD_HOURS=0 bash "$fx/repo/tools/batch_pr.sh" --sweep > "$fx/out" 2> "$fx/err" || fail "early sweep: $(tail -5 "$fx/err")"
-[[ $(wc -l < "$fx/credits.log") == 2 ]] || fail "the sweep paid held credit before its marker's due time"
+(( $(wc -l < "$fx/credits.log") == 2 )) || fail "the sweep paid held credit before its marker's due time"
 due_now
 WS="$fx/ws" BC="$fx/bc" HOLD_HOURS=0 bash "$fx/repo/tools/batch_pr.sh" --sweep > "$fx/out" 2> "$fx/err" || fail "sweep: $(tail -5 "$fx/err")"
 grep -qF "7 proofs/new.lean https://github.com/o/r/pull/7#proofs/new.lean" "$fx/credits.log" || fail "sweep did not credit the held proof: $(cat "$fx/credits.log")"
-[[ $(wc -l < "$fx/credits.log") == 3 && ! -e $fx/comment.json ]] || fail "sweep resent or commented: $(cat "$fx/credits.log")"
+(( $(wc -l < "$fx/credits.log") == 3 )) && [[ ! -e $fx/comment.json ]] || fail "sweep resent or commented: $(cat "$fx/credits.log")"
 git --git-dir="$fx/origin.git" show-ref -q --verify refs/tags/batch-credit/paid/7 || fail "no paid marker once all credit went out"
 WS="$fx/ws" BC="$fx/bc" HOLD_HOURS=0 bash "$fx/repo/tools/batch_pr.sh" --sweep > "$fx/out" 2> "$fx/err" || fail "sweep again: $(tail -5 "$fx/err")"
-[[ $(wc -l < "$fx/credits.log") == 3 ]] || fail "a paid batch was swept again: $(cat "$fx/credits.log")"
+(( $(wc -l < "$fx/credits.log") == 3 )) || fail "a paid batch was swept again: $(cat "$fx/credits.log")"
 # 7b. A proof of a statement that reached main less than 48 h earlier by another path (not this batch) is held too.
 FRESH=1 setup; run || fail "fresh statement: $(tail -5 "$fx/err")"
 jq -r .body "$fx/comment.json" | grep -qF '`proofs/fresh.lean` | merged, credit held until' || fail "a proof of a fresh statement was not held: $(jq -r .body "$fx/comment.json" | head -12)"
@@ -269,11 +389,50 @@ WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=4 BATCH_IDLE_SLEEP=1 HOLD_HOURS=0 \
 [[ $(git --git-dir="$fx/origin.git" rev-parse main) != "$main0" ]] || fail "loop merged nothing"
 [[ $(git --git-dir="$fx/origin.git" rev-list --first-parent --count "$main0..main") == 1 ]] || fail "loop landed the batch more than once"
 [[ -s $fx/bc.last-push ]] || fail "loop did not record its landing"
+# the loop gives each batch its deadline (its end plus BATCH_DEADLINE_AFTER_LOOP): with none after it, no check starts
+setup; main0=$(git --git-dir="$fx/origin.git" rev-parse main)
+WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=8 BATCH_IDLE_SLEEP=1 BATCH_DEADLINE_AFTER_LOOP=00 \
+  bash "$fx/repo/tools/batch_pr.sh" --loop > "$fx/out" 2> "$fx/err" || fail "loop deadline: $(tail -5 "$fx/err")"
+[[ $(git --git-dir="$fx/origin.git" rev-parse main) == "$main0" ]] && grep -q '#7: the run reached its time limit before any file was accepted' "$fx/err" ||
+  fail "loop deadline not passed: $(tail -3 "$fx/err")"
 # another shard's loop leaves batch 7 alone
 setup; main0=$(git --git-dir="$fx/origin.git" rev-parse main)
 WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=2 BATCH_IDLE_SLEEP=1 BATCH_SHARDS=2 BATCH_SHARD=0 \
   bash "$fx/repo/tools/batch_pr.sh" --loop > "$fx/out" 2> "$fx/err" || fail "loop shard: $(tail -5 "$fx/err")"
 [[ $(git --git-dir="$fx/origin.git" rev-parse main) == "$main0" ]] || fail "shard 0 of 2 took batch 7"
+# BATCH_SWEEP_ALONE=1: shard 0 takes no batch (it sweeps); the others share them modulo BATCH_SHARDS - 1 (7 % 2 = 1:
+# shard 2 of 3, never shard 1)
+for sh in 0 1; do
+  setup; main0=$(git --git-dir="$fx/origin.git" rev-parse main)
+  WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=2 BATCH_IDLE_SLEEP=1 BATCH_SHARDS=3 BATCH_SHARD=$sh BATCH_SWEEP_ALONE=1 \
+    bash "$fx/repo/tools/batch_pr.sh" --loop > "$fx/out" 2> "$fx/err" || fail "sweep-alone shard $sh: $(tail -5 "$fx/err")"
+  [[ $(git --git-dir="$fx/origin.git" rev-parse main) == "$main0" ]] || fail "sweep-alone: shard $sh of 3 took batch 7"
+done
+grep -q 'shard 0: credit sweeps only' "$fx/err" && fail "sweep-alone: shard 1 says it only sweeps"
+# shard 0 of 7 owns batch 7 (7 % 7 = 0) without it, and takes nothing with it (nor asks for blockers); shard 2 of 7 then
+# owns it (7 % 6 = 1: shard 2); one shard alone takes everything, sweep-alone or not
+setup; main0=$(git --git-dir="$fx/origin.git" rev-parse main)
+echo '{"blockers": [{"pr": 7, "files": 2, "authors": 1}]}' > "$fx/blockers.json"   # (batch 7 holds receipts: a blocker)
+WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=2 BATCH_IDLE_SLEEP=1 BATCH_SHARDS=7 BATCH_SHARD=0 BATCH_SWEEP_ALONE=1 BATCH_BLOCKERS_FILE="$fx/blockers.json" \
+  bash "$fx/repo/tools/batch_pr.sh" --loop > "$fx/out" 2> "$fx/err" || fail "sweep-alone shard 0 of 7: $(tail -5 "$fx/err")"
+[[ $(git --git-dir="$fx/origin.git" rev-parse main) == "$main0" ]] || fail "sweep-alone: shard 0 of 7 took batch 7"
+grep -q 'shard 0: credit sweeps only' "$fx/err" || fail "sweep-alone: shard 0 does not say it only sweeps"
+! grep -q 'blockers first' "$fx/err" || fail "sweep-alone: shard 0 asked for blockers"
+# (the same blockers view without sweep-alone: shard 0 of 7 reads it, so the check above is not empty)
+setup
+WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=2 BATCH_IDLE_SLEEP=1 BATCH_SHARDS=7 BATCH_SHARD=0 BATCH_BLOCKERS_FILE="$fx/blockers.json" BATCH_DEADLINE_AFTER_LOOP=00 \
+  bash "$fx/repo/tools/batch_pr.sh" --loop > "$fx/out" 2> "$fx/err" || fail "blockers control: $(tail -5 "$fx/err")"
+grep -q 'blockers first' "$fx/err" || fail "blockers control: shard 0 of 7 did not read the blockers view: $(tail -3 "$fx/err")"
+for sh in "7 2" "1 0"; do
+  set -- $sh; setup; main0=$(git --git-dir="$fx/origin.git" rev-parse main)
+  WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=4 BATCH_IDLE_SLEEP=1 BATCH_SHARDS=$1 BATCH_SHARD=$2 BATCH_SWEEP_ALONE=1 HOLD_HOURS=0 \
+    bash "$fx/repo/tools/batch_pr.sh" --loop > "$fx/out" 2> "$fx/err" || fail "sweep-alone shard $2 of $1: $(tail -5 "$fx/err")"
+  [[ $(git --git-dir="$fx/origin.git" rev-parse main) != "$main0" ]] || fail "sweep-alone: shard $2 of $1 left batch 7: $(tail -5 "$fx/err")"
+done
+setup; main0=$(git --git-dir="$fx/origin.git" rev-parse main)
+WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=4 BATCH_IDLE_SLEEP=1 BATCH_SHARDS=3 BATCH_SHARD=2 BATCH_SWEEP_ALONE=1 HOLD_HOURS=0 \
+  bash "$fx/repo/tools/batch_pr.sh" --loop > "$fx/out" 2> "$fx/err" || fail "sweep-alone shard 2: $(tail -5 "$fx/err")"
+[[ $(git --git-dir="$fx/origin.git" rev-parse main) != "$main0" ]] || fail "sweep-alone: shard 2 of 3 left batch 7: $(tail -5 "$fx/err")"
 echo $(( $(date +%s) - 10 )) > "$fx/bc.stamp"; t0=$(date +%s)
 setup
 WS="$fx/ws" BC="$fx/bc" BATCH_PUSH_GAP=12 BATCH_PUSH_STAMP="$fx/bc.stamp" bash "$fx/repo/tools/batch_pr.sh" 7 > "$fx/out" 2> "$fx/err" ||
@@ -344,6 +503,59 @@ l9=$(grep -n 'cannot read pull request #9' "$fx/err" | head -1 | cut -d: -f1)
 # the first pass landed #7 before #8 was taken: two landings, #8's on top of #7's
 [[ $(git --git-dir="$fx/origin.git" rev-list --first-parent --count "$main0..main") == 2 &&
    $(git --git-dir="$fx/origin.git" rev-parse "$tip^2") == "$head8" ]] || fail "pass: landings: $(git --git-dir="$fx/origin.git" log --format='%h %s' -3 main)"
+git -C "$fx/seed" checkout -q batch
+# 12d3. Blockers first (the site's blockers view): #8, which site receipts wait behind, is taken first, still one batch
+# per author per pass (Alice's #7 waits for the next pass, after Bob's #9); a number not open is ignored.
+setup; main0=$(git --git-dir="$fx/origin.git" rev-parse main)
+git -C "$fx/seed" checkout -q -b batch8d main
+echo "eight" > "$fx/seed/statements/eight.lean"
+git -C "$fx/seed" add -A && git -C "$fx/seed" commit -qm batch8d && git -C "$fx/seed" push -q "file://$fx/origin.git" "HEAD:refs/pull/8/head"
+head8=$(git -C "$fx/seed" rev-parse HEAD)
+jq -n --arg h "$head8" '{number: 8, state: "open", title: "[batch] eight", user: {login: "Alice"}, base: {ref: "main"}, head: {sha: $h}, html_url: "https://github.com/o/r/pull/8", created_at: "2026-12-01T00:00:00Z", body: ""}' > "$fx/pr8.json"
+printf '7 Alice\n8 Alice\n9 Bob\n' > "$fx/search.txt"
+echo '{"blockers": [{"pr": 8, "files": 12, "authors": 3}, {"pr": 4242, "files": 3, "authors": 1}, {"pr": "x", "files": 1}]}' > "$fx/blockers.json"
+WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=20 BATCH_IDLE_SLEEP=1 BATCH_PUSH_GAP=0 BATCH_PASS_SECONDS=600 BATCH_BLOCKERS_FILE="$fx/blockers.json" \
+  bash "$fx/repo/tools/batch_pr.sh" --loop > "$fx/out" 2> "$fx/err" || fail "blockers loop: $(tail -5 "$fx/err")"
+grep -q 'blockers first: 1 open batches hold site receipts (2 listed by the site; at most 4 a pass)' "$fx/err" || fail "blockers: $(grep -m2 blockers "$fx/err")"
+l7=$(grep -n '#7 checked' "$fx/err" | head -1 | cut -d: -f1); l8=$(grep -n '#8 checked' "$fx/err" | head -1 | cut -d: -f1)
+l9=$(grep -n 'cannot read pull request #9' "$fx/err" | head -1 | cut -d: -f1)
+[[ -n $l7 && -n $l8 && -n $l9 ]] && (( l8 < l9 && l9 < l7 )) || fail "blockers: order of the batches taken: #8 ${l8:-none}, #9 ${l9:-none}, #7 ${l7:-none}"
+(( $(grep -c '#8 checked' "$fx/err") == 1 )) || fail "blockers: #8 taken again"
+tip=$(git --git-dir="$fx/origin.git" rev-parse main)
+git --git-dir="$fx/origin.git" cat-file -e "$tip:statements/eight.lean" && git --git-dir="$fx/origin.git" cat-file -e "$tip:statements/new.lean" ||
+  fail "blockers: not both landed: $(tail -6 "$fx/err")"
+# a blocker that runs past the whole pass does not end it before one batch in the order as before is taken (#9, Bob)
+setup; git -C "$fx/seed" checkout -q -B batch8d main
+echo "eight" > "$fx/seed/statements/eight.lean"
+git -C "$fx/seed" add -A && git -C "$fx/seed" commit -qm batch8d && git -C "$fx/seed" push -q -f "file://$fx/origin.git" "HEAD:refs/pull/8/head"
+jq -n --arg h "$(git -C "$fx/seed" rev-parse HEAD)" '{number: 8, state: "open", title: "[batch] eight", user: {login: "Alice"}, base: {ref: "main"}, head: {sha: $h}, html_url: "https://github.com/o/r/pull/8", created_at: "2026-12-01T00:00:00Z", body: ""}' > "$fx/pr8.json"
+printf '7 Alice\n8 Alice\n9 Bob\n' > "$fx/search.txt"
+printf '#!/usr/bin/env bash\n[[ $(git -C "$WS" diff --name-only "$4^" "$4") == statements/eight.lean ]] && sleep 4\nexec bash %q "$@"\n' "$fx/check.sh" > "$fx/slow8.sh"
+CHECK="$fx/slow8.sh" WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=8 BATCH_IDLE_SLEEP=1 BATCH_PUSH_GAP=0 BATCH_PASS_SECONDS=2 BATCH_BLOCKERS_SHARE=100 \
+  BATCH_BLOCKERS_FILE="$fx/blockers.json" bash "$fx/repo/tools/batch_pr.sh" --loop > "$fx/out" 2> "$fx/err" || fail "blockers overrun: $(tail -5 "$fx/err")"
+l8=$(grep -n '#8 checked' "$fx/err" | head -1 | cut -d: -f1 || true); l9=$(grep -n 'cannot read pull request #9' "$fx/err" | head -1 | cut -d: -f1 || true)
+le=$(grep -n 'pass ended after' "$fx/err" | head -1 | cut -d: -f1 || true)
+[[ -n $l8 && -n $l9 ]] && (( l8 < l9 )) && { [[ -z $le ]] || (( l9 < le )); } ||
+  fail "blockers overrun: #8 ${l8:-none}, #9 ${l9:-none}, pass end ${le:-none}"
+# the cap (BATCH_BLOCKERS_PER_PASS=0), and no share of the pass (BATCH_BLOCKERS_SHARE=0): no blocker goes first, the
+# order as before (#7 first)
+for lim in BATCH_BLOCKERS_PER_PASS=0 BATCH_BLOCKERS_SHARE=0; do
+setup; git -C "$fx/seed" checkout -q -B batch8d main
+echo "eight" > "$fx/seed/statements/eight.lean"
+git -C "$fx/seed" add -A && git -C "$fx/seed" commit -qm batch8d && git -C "$fx/seed" push -q -f "file://$fx/origin.git" "HEAD:refs/pull/8/head"
+jq -n --arg h "$(git -C "$fx/seed" rev-parse HEAD)" '{number: 8, state: "open", title: "[batch] eight", user: {login: "Alice"}, base: {ref: "main"}, head: {sha: $h}, html_url: "https://github.com/o/r/pull/8", created_at: "2026-12-01T00:00:00Z", body: ""}' > "$fx/pr8.json"
+printf '7 Alice\n8 Alice\n9 Bob\n' > "$fx/search.txt"
+WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=4 BATCH_IDLE_SLEEP=1 BATCH_PUSH_GAP=0 BATCH_BLOCKERS_FILE="$fx/blockers.json" \
+  env "$lim" bash "$fx/repo/tools/batch_pr.sh" --loop > "$fx/out" 2> "$fx/err" || fail "blockers cap ($lim): $(tail -5 "$fx/err")"
+l7=$(grep -n '#7 checked' "$fx/err" | head -1 | cut -d: -f1 || true); l8=$(grep -n '#8 checked' "$fx/err" | head -1 | cut -d: -f1 || true)
+[[ -n $l7 ]] && { [[ -z $l8 ]] || (( l7 < l8 )); } || fail "blockers cap ($lim): #7 ${l7:-none}, #8 ${l8:-none}"
+done
+# unreadable view: the order as before
+setup; printf '7 Alice\n' > "$fx/search.txt"; echo 'not json' > "$fx/blockers.json"
+WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=3 BATCH_IDLE_SLEEP=1 BATCH_PUSH_GAP=0 BATCH_BLOCKERS_FILE="$fx/blockers.json" \
+  bash "$fx/repo/tools/batch_pr.sh" --loop > "$fx/out" 2> "$fx/err" || fail "blockers unreadable: $(tail -5 "$fx/err")"
+grep -q '#7 checked' "$fx/err" && ! grep -q 'blockers first' "$fx/err" || fail "blockers unreadable: $(grep -E 'blockers|#7' "$fx/err" | head -3)"
+rm -f "$fx/search.txt" "$fx/blockers.json"
 git -C "$fx/seed" checkout -q batch
 # 12e. Filing order with single pull requests: an earlier open one from another author keeps its problem's file out of
 # the batch; the same author's, or a later one, does not; without the site's list nothing is checked (tried later).
@@ -436,11 +648,14 @@ unset -f sleep; rm -f "$fx/origin.git/hooks/pre-receive"
 [[ $rc != 0 && $(git --git-dir="$fx/origin.git" rev-parse main) == "$main0" && ! -e $fx/closed ]] || fail "head moved between attempts: rc $rc"
 jq -r .body "$fx/comment.json" | grep -qF 'changed while it was checked' || fail "moved-between-attempts report"
 # 17. The loop and the site's queue: site_batch.sh gets a deadline after the loop's end (so it reports before the job is
-# killed), and receipt numbers reused (its exit 5) are an error annotation on the run.
+# killed), and receipt numbers reused (its exit 5) are an error annotation on the run. The site's index of main
+# (--main-sync, full loads) runs in the background: one that stalls never holds the claims (nor the loop's end).
 setup
 cat > "$fx/repo/tools/site_batch.sh" <<EOF
 #!/usr/bin/env bash
 [[ \${1:-} == --sweep ]] && exit 0
+[[ \${1:-} == --main-sync ]] && { echo "\${SITE_DEADLINE:-none}" > "$fx/site-main-deadline"; echo \$\$ > "$fx/site-main-pid"; exec sleep 60; }
+[[ -e $fx/site-claim-start ]] || date +%s > "$fx/site-claim-start"
 echo "\${SITE_DEADLINE:-none}" > "$fx/site-deadline"
 echo "\${BATCH_MAP_SECONDS:-none} \${BATCH_MAP_DIFF_SECONDS:-none}" > "$fx/site-map-budget"
 echo "the site's receipt numbers are reused (its database restored?): receipt 3 landed on main as x; nothing lands until it is put right" >&2
@@ -448,12 +663,76 @@ exit 5
 EOF
 t0=$(date +%s); : > "$fx/search.txt"   # (no open batch: the loop goes straight to the site's queue)
 WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=3 BATCH_IDLE_SLEEP=1 bash "$fx/repo/tools/batch_pr.sh" --loop > "$fx/out" 2> "$fx/err" || fail "loop with a halted site queue: $(tail -5 "$fx/err")"
+t1=$(date +%s)
 rm -f "$fx/search.txt"
+# (a --main-sync that stalls, sleep 60: the claim came at once, the loop ended on time; the stalled one still runs alone)
+c=$(cat "$fx/site-claim-start" 2>/dev/null)
+[[ $c =~ ^[0-9]+$ ]] && (( c - t0 <= 3 && t1 - t0 <= 15 )) || fail "a stalled --main-sync held the loop: claim at +$(( ${c:-0} - t0 ))s, loop $(( t1 - t0 ))s"
+p=$(cat "$fx/site-main-pid" 2>/dev/null); [[ $p =~ ^[0-9]+$ ]] && kill -0 "$p" 2>/dev/null || fail "--main-sync was not run in the background"
+[[ $p =~ ^[0-9]+$ ]] && kill "$p" 2>/dev/null
 grep -q '^::error title=Site queue halted::site_batch.sh: .*receipt numbers are reused' "$fx/out" || fail "no error annotation for a halted site queue: $(cat "$fx/out")"
 d=$(cat "$fx/site-deadline" 2>/dev/null)
 [[ $d =~ ^[0-9]+$ ]] && (( d - t0 >= 4200 && d - t0 <= 4300 )) || fail "site_batch.sh's deadline: $d (loop started $t0)"
+# (the site's index of main, full loads included, with the sweeps: within the loop, never past its end)
+d=$(cat "$fx/site-main-deadline" 2>/dev/null)
+[[ $d =~ ^[0-9]+$ ]] && (( d - t0 >= 0 && d - t0 <= 100 )) || fail "site_batch.sh --main-sync's deadline: $d (loop started $t0)"
 # (the site claim's map of the open batches: a short budget, the pass's own map having just read what it could)
 [[ $(cat "$fx/site-map-budget" 2>/dev/null) == "60 60" ]] || fail "site_batch.sh's map budget in the loop: $(cat "$fx/site-map-budget" 2>/dev/null)"
 rm -f "$fx/repo/tools/site_batch.sh"
+
+# 18. SITE_NO_LOCAL_LEAN=1 (a rented runner: no pull request's Lean, ever): a pull request's run and --queue refuse
+# (exit 9) before anything is read, checked, commented or landed; the loop checks no batch (its passes and sweeps go on);
+# credit (CREDIT_ONLY) is not a check and still runs. The checker is never called.
+setup; main0=$(git --git-dir="$fx/origin.git" rev-parse main)
+printf '%s\n' '#!/usr/bin/env bash' "echo called >> '$fx/nolocal-calls'" 'echo {\"verdict\":\"accepted\"}' > "$fx/check-nl.sh"
+rc=0; CHECK="$fx/check-nl.sh" SITE_NO_LOCAL_LEAN=1 run || rc=$?
+(( rc == 9 )) && grep -q "#7: SITE_NO_LOCAL_LEAN=1: \[batch\] pull requests are checked with Lean on the runner" "$fx/err" || fail "no local, a pull request: exit $rc: $(tail -2 "$fx/err")"
+rc=0; WS="$fx/ws" BC="$fx/bc" CHECK="$fx/check-nl.sh" SITE_NO_LOCAL_LEAN=1 bash "$fx/repo/tools/batch_pr.sh" --queue > "$fx/out" 2> "$fx/err" || rc=$?
+(( rc == 9 )) || fail "no local, --queue: exit $rc"
+rc=0; WS="$fx/ws" BC="$fx/bc" CHECK="$fx/check-nl.sh" SITE_NO_LOCAL_LEAN=1 BATCH_LOOP_SECONDS=3 BATCH_IDLE_SLEEP=1 \
+  bash "$fx/repo/tools/batch_pr.sh" --loop > "$fx/out" 2> "$fx/err" || rc=$?
+(( rc == 0 )) && grep -q "no batch checked in this pass" "$fx/err" || fail "no local, the loop: exit $rc: $(tail -3 "$fx/err")"
+[[ ! -e $fx/nolocal-calls && ! -e $fx/comment.json && $(git --git-dir="$fx/origin.git" rev-parse main) == "$main0" ]] || fail "no local: a batch was checked, commented or landed"
+rc=0; CHECK="$fx/check-nl.sh" SITE_NO_LOCAL_LEAN=0 run || rc=$?
+[[ -s $fx/nolocal-calls ]] || fail "SITE_NO_LOCAL_LEAN=0: the batch not checked (exit $rc)"
+# 18b. OMA_NO_LOCAL_CHECKS=1 (the runner's own switch, from its environment) implies it, even with SITE_NO_LOCAL_LEAN=0
+# or unset: the same refusals, the checker never called; 0: as before
+setup; main0=$(git --git-dir="$fx/origin.git" rev-parse main); rm -f "$fx/nolocal-calls"
+for v in "SITE_NO_LOCAL_LEAN=0" "-u SITE_NO_LOCAL_LEAN"; do
+  rc=0
+  # shellcheck disable=SC2086  # (word-split on purpose)
+  env $v OMA_NO_LOCAL_CHECKS=1 CHECK="$fx/check-nl.sh" WS="$fx/ws" BC="$fx/bc" LANES=2 bash "$fx/repo/tools/batch_pr.sh" 7 > "$fx/out" 2> "$fx/err" || rc=$?
+  (( rc == 9 )) && grep -q "#7: SITE_NO_LOCAL_LEAN=1 (OMA_NO_LOCAL_CHECKS=1): \[batch\] pull requests are checked with Lean" "$fx/err" || fail "OMA_NO_LOCAL_CHECKS=1 ($v), a pull request: exit $rc: $(tail -2 "$fx/err")"
+done
+rc=0; WS="$fx/ws" BC="$fx/bc" CHECK="$fx/check-nl.sh" OMA_NO_LOCAL_CHECKS=1 bash "$fx/repo/tools/batch_pr.sh" --queue > "$fx/out" 2> "$fx/err" || rc=$?
+(( rc == 9 )) || fail "OMA_NO_LOCAL_CHECKS=1, --queue: exit $rc"
+rc=0; WS="$fx/ws" BC="$fx/bc" CHECK="$fx/check-nl.sh" OMA_NO_LOCAL_CHECKS=1 SITE_NO_LOCAL_LEAN=0 BATCH_LOOP_SECONDS=3 BATCH_IDLE_SLEEP=1 \
+  bash "$fx/repo/tools/batch_pr.sh" --loop > "$fx/out" 2> "$fx/err" || rc=$?
+(( rc == 0 )) && grep -q "no batch checked in this pass" "$fx/err" || fail "OMA_NO_LOCAL_CHECKS=1, the loop: exit $rc: $(tail -3 "$fx/err")"
+[[ ! -e $fx/nolocal-calls && ! -e $fx/comment.json && $(git --git-dir="$fx/origin.git" rev-parse main) == "$main0" ]] || fail "OMA_NO_LOCAL_CHECKS=1: a batch was checked, commented or landed"
+rc=0; CHECK="$fx/check-nl.sh" OMA_NO_LOCAL_CHECKS=0 run || rc=$?
+[[ -s $fx/nolocal-calls ]] || fail "OMA_NO_LOCAL_CHECKS=0: the batch not checked (exit $rc)"
+# 18c. Main's batch deadline (#217929: BATCH_PR_DEADLINE, as the loop passes it with BATCH_DEFER=1 to one batch, and the
+# checks again alone in BATCH_ALONE_SECONDS) runs Lean only through check_one: under either switch that run refuses
+# (exit 9) before any check, first or alone; the checker is never called, nothing commented or landed. The checker here
+# faults on proofs/s2.lean's first check (FAULT_ONCE), so the run would reach the check again alone: the control, with
+# both switches off, does (first check, then again alone), so the refusal is what stops it
+printf '%s\n' '#!/usr/bin/env bash' "echo called >> '$fx/nolocal-calls'" 'f=$(git -C "$WS" diff --name-only "$4^" "$4")' \
+  'if [[ $f == "${FAULT_ONCE:-}" && ! -e $BC/fault-once ]]; then touch "$BC/fault-once"; echo "{\"verdict\":\"fault\",\"reason\":\"simulated\"}"; exit 0; fi' \
+  'echo {\"verdict\":\"accepted\"}' > "$fx/check-nl-fault.sh"
+setup; main0=$(git --git-dir="$fx/origin.git" rev-parse main); rm -f "$fx/nolocal-calls"
+for v in "SITE_NO_LOCAL_LEAN=1" "OMA_NO_LOCAL_CHECKS=1"; do
+  rc=0
+  # shellcheck disable=SC2086  # (word-split on purpose)
+  env $v BATCH_DEFER=1 BATCH_PR_DEADLINE=$(( $(date +%s) + 86400 )) BATCH_ALONE_SECONDS=1800 FAULT_ONCE=proofs/s2.lean \
+    CHECK="$fx/check-nl-fault.sh" WS="$fx/ws" BC="$fx/bc" LANES=2 bash "$fx/repo/tools/batch_pr.sh" 7 > "$fx/out" 2> "$fx/err" || rc=$?
+  (( rc == 9 )) && grep -q "#7: SITE_NO_LOCAL_LEAN=1.*: \[batch\] pull requests are checked with Lean" "$fx/err" || fail "deadline run, $v: exit $rc: $(tail -2 "$fx/err")"
+done
+[[ ! -e $fx/nolocal-calls && ! -e $fx/comment.json && ! -e $fx/bc/fault-once && $(git --git-dir="$fx/origin.git" rev-parse main) == "$main0" ]] ||
+  fail "deadline run under the switch: a batch was checked, commented or landed"
+rc=0; SITE_NO_LOCAL_LEAN=0 OMA_NO_LOCAL_CHECKS=0 BATCH_DEFER=1 BATCH_PR_DEADLINE=$(( $(date +%s) + 86400 )) BATCH_ALONE_SECONDS=1800 FAULT_ONCE=proofs/s2.lean \
+  CHECK="$fx/check-nl-fault.sh" WS="$fx/ws" BC="$fx/bc" LANES=2 bash "$fx/repo/tools/batch_pr.sh" 7 > "$fx/out" 2> "$fx/err" || rc=$?
+[[ -e $fx/bc/fault-once ]] && grep -q 'proofs/s2.lean: again, alone' "$fx/err" && grep -qE ' proofs/s2.lean: accepted' "$fx/err" ||
+  fail "deadline run, the control (switches off): the fault not checked again alone: exit $rc: $(grep 'proofs/s2.lean' "$fx/err" | tail -3)"
 
 echo "batch pull requests: all checks passed"

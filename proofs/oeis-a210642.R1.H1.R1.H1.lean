@@ -1,138 +1,186 @@
 import OMAReductions.R_oeis_a210642_R1_H1_R1
 
-/-- Starting at k! modulo m, reject the target residue at each index before the
-last and require it at the last index. -/
-private def scanFactorials (m target : ℕ) : ℕ → ℕ → ℕ → Bool
-  | 0, _, residue => decide (residue = target)
-  | steps + 1, k, residue =>
-    decide (residue ≠ target) &&
-      scanFactorials m target steps (k + 1) (((k + 1) * residue) % m)
+-- Step oeis-a210642.R1.H1.R1.H1: hypothesis H1 of reduction oeis-a210642.R1.H1.R1
+-- Credit: @mkahugu
+-- H1 := ∀ n : ℕ, 7 ≤ n → n ≤ 1024 → Even n → ∃ m : ℕ, 1 < m ∧ m < 2*n ∧       ∀ k : ℕ, 0 < k → k < n → ¬ (k.factorial ≡ n.factorial [MOD m])
+--
+-- For each even n from 8 to 1024 a table supplies a modulus m with n < m < 2n (found by a search
+-- for the smallest working modulus). The kernel computes the residues k! mod m incrementally and
+-- checks that none of them for 0 < k < n equals n! mod m.
+-- The checks run in PLift blocks, a trick taken from @Genbox's proofs/OeisA111291.colton_conjecture.R1.H1.lean.
 
-private theorem scanFactorials_sound (m target steps k : ℕ)
-    (h : scanFactorials m target steps k (k.factorial % m) = true) :
-    (k + steps).factorial % m = target ∧
-      ∀ j, k ≤ j → j < k + steps → j.factorial % m ≠ target := by
-  induction steps generalizing k with
-  | zero =>
-    refine ⟨of_decide_eq_true h, ?_⟩
-    intro j hj hlt
-    omega
-  | succ steps ih =>
-    simp only [scanFactorials, Bool.and_eq_true, decide_eq_true_eq, Nat.mul_mod_mod,
-      ← Nat.factorial_succ] at h
-    obtain ⟨terminal, earlier⟩ := ih (k + 1) h.2
-    have he : k + 1 + steps = k + (steps + 1) := by omega
-    rw [he] at terminal earlier
-    refine ⟨terminal, ?_⟩
-    intro j hkj hj
-    rcases Nat.eq_or_lt_of_le hkj with rfl | hlt
-    · exact h.1
-    · exact earlier j hlt hj
+namespace OMA.A210642H1Table
 
-/-- The pairs (m, n! mod m) are indexed by the successive even n = 8, 10, …, 1024.
-The kernel checks each modulus and residue from the factorial recurrence below. -/
-private def factorialCertificates : Array (ℕ × ℕ) :=
-  #[(13, 7), (17, 14), (13, 12), (19, 15), (17, 16), (29, 28), (23, 11), (31, 17),
-   (41, 36), (29, 14), (37, 26), (31, 30), (37, 20), (41, 16), (37, 36), (59, 34),
-   (41, 40), (59, 48), (67, 57), (53, 41), (53, 11), (59, 41), (53, 52), (79, 56),
-   (59, 29), (73, 8), (67, 4), (89, 37), (71, 7), (97, 59), (71, 35), (79, 50),
-   (73, 72), (89, 5), (101, 28), (97, 82), (83, 41), (89, 11), (101, 97), (89, 44),
-   (89, 88), (97, 26), (103, 44), (107, 92), (97, 96), (103, 30), (101, 100), (127, 54),
-   (109, 59), (107, 106), (131, 13), (113, 56), (113, 112), (137, 7), (131, 102), (137, 30),
-   (139, 5), (127, 37), (137, 114), (137, 115), (163, 55), (139, 125), (157, 68), (149, 130),
-   (139, 69), (167, 79), (157, 75), (163, 114), (163, 125), (167, 40), (163, 3), (151, 150),
-   (167, 47), (179, 163), (157, 156), (163, 129), (167, 61), (173, 155), (173, 110), (167, 166),
-   (173, 36), (179, 175), (173, 172), (181, 136), (193, 155), (193, 144), (181, 180), (193, 124),
-   (199, 150), (191, 183), (227, 33), (223, 205), (197, 41), (211, 83), (197, 196), (223, 174),
-   (223, 158), (211, 111), (263, 229), (263, 160), (223, 133), (211, 210), (227, 41), (223, 83),
-   (223, 188), (233, 112), (223, 111), (223, 222), (229, 124), (251, 88), (229, 228), (233, 116),
-   (241, 33), (251, 231), (251, 220), (251, 131), (241, 240), (251, 80), (257, 123), (257, 45),
-   (257, 195), (263, 64), (257, 182), (257, 128), (263, 61), (263, 252), (269, 9), (269, 235),
-   (271, 102), (269, 134), (281, 35), (277, 5), (277, 150), (293, 163), (281, 199), (283, 224),
-   (281, 280), (283, 282), (307, 87), (337, 104), (313, 203), (311, 168), (307, 176), (307, 104),
-   (307, 220), (313, 78), (313, 111), (337, 333), (331, 26), (317, 204), (359, 315), (347, 149),
-   (313, 312), (349, 311), (347, 106), (331, 74), (349, 52), (331, 315), (331, 97), (337, 316),
-   (337, 132), (331, 330), (367, 33), (337, 168), (337, 336), (359, 271), (347, 40), (359, 296),
-   (379, 35), (367, 174), (349, 348), (353, 176), (353, 352), (367, 70), (383, 318), (367, 345),
-   (373, 42), (379, 267), (373, 259), (397, 333), (373, 202), (373, 186), (373, 372), (379, 300),
-   (409, 219), (409, 69), (389, 123), (389, 275), (389, 81), (389, 194), (401, 17), (401, 239),
-   (397, 215), (397, 198), (419, 188), (401, 200), (419, 231), (419, 294), (421, 318), (457, 325),
-   (409, 408), (419, 48), (421, 364), (449, 114), (443, 158), (431, 275), (421, 420), (433, 428),
-   (431, 258), (431, 413), (433, 18), (443, 418), (433, 432), (439, 128), (457, 55), (439, 438),
-   (463, 273), (449, 280), (461, 293), (457, 27), (457, 145), (457, 351), (457, 19), (499, 490),
-   (457, 456), (467, 133), (479, 357), (479, 30), (499, 265), (491, 204), (479, 152), (491, 9),
-   (479, 159), (479, 459), (491, 133), (499, 214), (487, 232), (487, 142), (499, 18), (487, 486),
-   (499, 298), (509, 27), (499, 429), (521, 484), (523, 256), (509, 249), (521, 462), (521, 504),
-   (523, 454), (563, 422), (509, 508), (521, 387), (547, 26), (547, 181), (557, 508), (521, 260),
-   (541, 273), (571, 297), (557, 305), (547, 81), (541, 165), (541, 140), (547, 230), (577, 37),
-   (563, 30), (541, 270), (541, 540), (557, 533), (577, 31), (547, 546), (569, 348), (577, 126),
-   (569, 436), (563, 159), (577, 340), (563, 258), (569, 533), (571, 540), (571, 548), (601, 423),
-   (593, 72), (577, 347), (593, 76), (617, 449), (593, 394), (587, 417), (587, 459), (607, 108),
-   (587, 293), (587, 586), (593, 420), (613, 423), (599, 99), (601, 101), (601, 25), (607, 567),
-   (607, 188), (607, 177), (613, 422), (643, 177), (613, 332), (643, 489), (641, 499), (617, 308),
-   (617, 616), (631, 18), (659, 567), (647, 142), (641, 392), (643, 41), (647, 280), (643, 125),
-   (641, 407), (659, 244), (641, 454), (653, 101), (643, 321), (643, 642), (647, 323), (653, 614),
-   (719, 416), (659, 354), (653, 652), (673, 57), (659, 329), (659, 658), (673, 275), (673, 631),
-   (683, 583), (673, 315), (673, 28), (673, 336), (683, 65), (677, 338), (677, 676), (701, 307),
-   (719, 477), (727, 148), (701, 377), (691, 547), (709, 446), (751, 468), (739, 393), (709, 633),
-   (709, 348), (719, 25), (701, 700), (719, 83), (709, 384), (719, 242), (719, 308), (733, 728),
-   (719, 718), (727, 709), (733, 317), (739, 78), (739, 80), (727, 212), (733, 293), (733, 282),
-   (733, 397), (761, 137), (743, 62), (743, 379), (743, 420), (751, 498), (757, 214), (761, 609),
-   (769, 528), (787, 95), (751, 375), (751, 750), (787, 103), (761, 297), (757, 756), (761, 380),
-   (761, 760), (787, 751), (797, 652), (773, 598), (769, 768), (773, 386), (773, 772), (787, 116),
-   (829, 16), (787, 43), (797, 210), (811, 86), (797, 127), (797, 27), (823, 125), (797, 590),
-   (797, 166), (829, 726), (809, 511), (809, 305), (821, 396), (809, 100), (811, 508), (809, 404),
-   (821, 603), (823, 89), (823, 226), (821, 252), (823, 8), (829, 385), (821, 820), (827, 379),
-   (827, 413), (827, 826), (853, 154), (877, 816), (839, 698), (853, 74), (853, 466), (883, 301),
-   (853, 594), (857, 416), (853, 704), (859, 368), (863, 709), (857, 563), (859, 309), (857, 428),
-   (887, 540), (859, 858), (883, 136), (877, 560), (881, 255), (877, 260), (877, 598), (877, 162),
-   (881, 680), (877, 438), (877, 876), (919, 287), (883, 441), (887, 850), (911, 448), (937, 109),
-   (907, 515), (929, 482), (907, 607), (919, 702), (919, 605), (907, 306), (919, 375), (971, 172),
-   (911, 849), (911, 873), (967, 569), (911, 910), (941, 17), (937, 907), (929, 320), (929, 435),
-   (929, 132), (941, 570), (947, 277), (953, 232), (929, 928), (967, 274), (937, 39), (953, 132),
-   (937, 936), (953, 164), (941, 940), (947, 434), (967, 845), (983, 649), (967, 730), (953, 476),
-   (991, 259), (967, 495), (971, 639), (977, 83), (971, 797), (967, 282), (967, 483), (977, 22),
-   (971, 485), (971, 970), (977, 692), (1009, 426), (977, 976), (983, 942), (991, 86), (1031, 150),
-   (1009, 71), (997, 381), (1093, 17), (997, 18), (997, 540), (997, 498), (997, 996), (1009, 928),
-   (1019, 464), (1021, 288), (1031, 100), (1009, 504), (1009, 1008), (1039, 738), (1013, 1012), (1019, 467),
-   (1049, 666), (1031, 133), (1031, 29), (1061, 301), (1033, 313)]
+/-- `factMod m k` is the residue of `k!` modulo `m`, computed one factor at a time. -/
+def factMod (m : ℕ) : ℕ → ℕ
+  | 0 => 1 % m
+  | k+1 => factMod m k * (k+1) % m
 
-private def checkFactorialRow (i : ℕ) : Bool :=
-  let n := 8 + 2 * i
-  let pair := factorialCertificates[i]?.getD (0, 0)
-  decide (1 < pair.1 ∧ pair.1 < 2 * n) &&
-    scanFactorials pair.1 pair.2 (n - 1) 1 (1 % pair.1)
+theorem factMod_eq (m k : ℕ) : factMod m k = k.factorial % m := by
+  induction k with
+  | zero => rfl
+  | succ k ih => rw [factMod, ih, Nat.factorial_succ, Nat.mul_mod, Nat.mod_mod, ← Nat.mul_mod, Nat.mul_comm]
 
-private def checkBlock (block : ℕ) : Bool :=
-  (List.range' (8 * block) (min 8 (509 - 8 * block))).all checkFactorialRow
+/-- `noHit m t r k fuel` checks, given `r = k! % m`, that `j! % m ≠ t` for `k ≤ j < k + fuel`. -/
+def noHit (m t : ℕ) : ℕ → ℕ → ℕ → Bool
+  | _, _, 0 => true
+  | r, k, fuel+1 => !(Nat.beq r t) && noHit m t (r * (k+1) % m) (k+1) fuel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
-private theorem checkBlocks (block : ℕ) (hb : block < 64) : checkBlock block = true := by
-  iterate 64
-    cases block
-    case zero => decide +kernel
-    rename_i block
-  omega
+theorem noHit_sound (m t : ℕ) : ∀ fuel r k, noHit m t r k fuel = true → r = k.factorial % m →
+    ∀ j, k ≤ j → j < k + fuel → j.factorial % m ≠ t := by
+  intro fuel
+  induction fuel with
+  | zero => intro r k _ _ j h1 h2; omega
+  | succ fuel ih =>
+    intro r k h hr j h1 h2
+    simp only [noHit, Bool.and_eq_true, Bool.not_eq_true'] at h
+    rcases Nat.eq_or_lt_of_le h1 with rfl | hlt
+    · intro e
+      have := Nat.beq_eq_true_eq r t
+      rw [hr, e] at h
+      simp at h
+    · refine ih _ _ h.2 ?_ j hlt (by omega)
+      rw [hr, Nat.factorial_succ, Nat.mul_mod, Nat.mod_mod, ← Nat.mul_mod, Nat.mul_comm]
 
-private theorem checkFactorialRows (i : ℕ) (hi : i < 509) : checkFactorialRow i = true := by
-  have pass := checkBlocks (i / 8) (by omega)
-  exact List.all_eq_true.mp pass i (List.mem_range'_1.mpr (by omega))
+/-- `good n m` checks that `m` is a valid modulus for the argument `n`. -/
+def good (n m : ℕ) : Bool :=
+  Nat.blt 1 m && Nat.blt m (2*n) && noHit m (factMod m n) (1 % m) 1 (n-1)
 
+/-- The property demanded by `H1` for one argument `n`. -/
+def Witnessed (n : ℕ) : Prop :=
+  ∃ m : ℕ, 1 < m ∧ m < 2*n ∧ ∀ k : ℕ, 0 < k → k < n → ¬ (k.factorial ≡ n.factorial [MOD m])
+
+theorem good_sound (n m : ℕ) (h : good n m = true) : Witnessed n := by
+  simp only [good, Bool.and_eq_true, Nat.blt_eq] at h
+  obtain ⟨⟨h1, h2⟩, h3⟩ := h
+  refine ⟨m, h1, h2, fun k k0 kn e => ?_⟩
+  exact noHit_sound m _ (n-1) _ 1 h3 rfl k k0 (by omega) (by rw [factMod_eq]; exact e)
+
+/-- `checkFrom n ms` checks that the `i`-th entry of `ms` is a valid modulus for `n + 2*i`. -/
+def checkFrom : ℕ → List ℕ → Bool
+  | _, [] => true
+  | n, m :: ms => good n m && checkFrom (n+2) ms
+
+theorem checkFrom_sound : ∀ (ms : List ℕ) (n : ℕ), checkFrom n ms = true →
+    ∀ i, i < ms.length → Witnessed (n + 2*i) := by
+  intro ms
+  induction ms with
+  | nil => intro n _ i hi; simp at hi
+  | cons m ms ih =>
+    intro n h i hi
+    simp only [checkFrom, Bool.and_eq_true] at h
+    cases i with
+    | zero => simpa using good_sound n m h.1
+    | succ i =>
+      have := ih (n+2) h.2 i (by simpa using hi)
+      rwa [show n + 2 + 2*i = n + 2*(i+1) by ring] at this
+
+/-- Moduli for the even arguments 8, 10, ..., 134. -/
+def table0 : List ℕ :=
+  [13, 17, 13, 19, 17, 29, 23, 31, 41, 29, 37, 31, 37, 41, 37, 59, 41, 59, 67, 53, 53, 
+  59, 53, 79, 59, 73, 67, 89, 71, 97, 71, 79, 73, 89, 101, 97, 83, 89, 101, 89, 89, 
+  97, 103, 107, 97, 103, 101, 127, 109, 107, 131, 113, 113, 137, 131, 137, 139, 127, 
+  137, 137, 163, 139, 157, 149]
+
+/-- Kernel check of the moduli for the even arguments from 8 to 134. -/
+def chunk0 : PLift (checkFrom 8 table0 = true) := ⟨by decide +kernel⟩
+
+/-- Moduli for the even arguments 136, 138, ..., 262. -/
+def table1 : List ℕ :=
+  [139, 167, 157, 163, 163, 167, 163, 151, 167, 179, 157, 163, 167, 173, 173, 167, 173, 
+  179, 173, 181, 193, 193, 181, 193, 199, 191, 227, 223, 197, 211, 197, 223, 223, 211, 
+  263, 263, 223, 211, 227, 223, 223, 233, 223, 223, 229, 251, 229, 233, 241, 251, 251, 
+  251, 241, 251, 257, 257, 257, 263, 257, 257, 263, 263, 269, 269]
+
+/-- Kernel check of the moduli for the even arguments from 136 to 262. -/
+def chunk1 : PLift (checkFrom 136 table1 = true) := ⟨by decide +kernel⟩
+
+/-- Moduli for the even arguments 264, 266, ..., 390. -/
+def table2 : List ℕ :=
+  [271, 269, 281, 277, 277, 293, 281, 283, 281, 283, 307, 337, 313, 311, 307, 307, 307, 
+  313, 313, 337, 331, 317, 359, 347, 313, 349, 347, 331, 349, 331, 331, 337, 337, 331, 
+  367, 337, 337, 359, 347, 359, 379, 367, 349, 353, 353, 367, 383, 367, 373, 379, 373, 
+  397, 373, 373, 373, 379, 409, 409, 389, 389, 389, 389, 401, 401]
+
+/-- Kernel check of the moduli for the even arguments from 264 to 390. -/
+def chunk2 : PLift (checkFrom 264 table2 = true) := ⟨by decide +kernel⟩
+
+/-- Moduli for the even arguments 392, 394, ..., 518. -/
+def table3 : List ℕ :=
+  [397, 397, 419, 401, 419, 419, 421, 457, 409, 419, 421, 449, 443, 431, 421, 433, 431, 
+  431, 433, 443, 433, 439, 457, 439, 463, 449, 461, 457, 457, 457, 457, 499, 457, 467, 
+  479, 479, 499, 491, 479, 491, 479, 479, 491, 499, 487, 487, 499, 487, 499, 509, 499, 
+  521, 523, 509, 521, 521, 523, 563, 509, 521, 547, 547, 557, 521]
+
+/-- Kernel check of the moduli for the even arguments from 392 to 518. -/
+def chunk3 : PLift (checkFrom 392 table3 = true) := ⟨by decide +kernel⟩
+
+/-- Moduli for the even arguments 520, 522, ..., 646. -/
+def table4 : List ℕ :=
+  [541, 571, 557, 547, 541, 541, 547, 577, 563, 541, 541, 557, 577, 547, 569, 577, 569, 
+  563, 577, 563, 569, 571, 571, 601, 593, 577, 593, 617, 593, 587, 587, 607, 587, 587, 
+  593, 613, 599, 601, 601, 607, 607, 607, 613, 643, 613, 643, 641, 617, 617, 631, 659, 
+  647, 641, 643, 647, 643, 641, 659, 641, 653, 643, 643, 647, 653]
+
+/-- Kernel check of the moduli for the even arguments from 520 to 646. -/
+def chunk4 : PLift (checkFrom 520 table4 = true) := ⟨by decide +kernel⟩
+
+/-- Moduli for the even arguments 648, 650, ..., 774. -/
+def table5 : List ℕ :=
+  [719, 659, 653, 673, 659, 659, 673, 673, 683, 673, 673, 673, 683, 677, 677, 701, 719, 
+  727, 701, 691, 709, 751, 739, 709, 709, 719, 701, 719, 709, 719, 719, 733, 719, 727, 
+  733, 739, 739, 727, 733, 733, 733, 761, 743, 743, 743, 751, 757, 761, 769, 787, 751, 
+  751, 787, 761, 757, 761, 761, 787, 797, 773, 769, 773, 773, 787]
+
+/-- Kernel check of the moduli for the even arguments from 648 to 774. -/
+def chunk5 : PLift (checkFrom 648 table5 = true) := ⟨by decide +kernel⟩
+
+/-- Moduli for the even arguments 776, 778, ..., 902. -/
+def table6 : List ℕ :=
+  [829, 787, 797, 811, 797, 797, 823, 797, 797, 829, 809, 809, 821, 809, 811, 809, 821, 
+  823, 823, 821, 823, 829, 821, 827, 827, 827, 853, 877, 839, 853, 853, 883, 853, 857, 
+  853, 859, 863, 857, 859, 857, 887, 859, 883, 877, 881, 877, 877, 877, 881, 877, 877, 
+  919, 883, 887, 911, 937, 907, 929, 907, 919, 919, 907, 919, 971]
+
+/-- Kernel check of the moduli for the even arguments from 776 to 902. -/
+def chunk6 : PLift (checkFrom 776 table6 = true) := ⟨by decide +kernel⟩
+
+/-- Moduli for the even arguments 904, 906, ..., 1024. -/
+def table7 : List ℕ :=
+  [911, 911, 967, 911, 941, 937, 929, 929, 929, 941, 947, 953, 929, 967, 937, 953, 937, 
+  953, 941, 947, 967, 983, 967, 953, 991, 967, 971, 977, 971, 967, 967, 977, 971, 971, 
+  977, 1009, 977, 983, 991, 1031, 1009, 997, 1093, 997, 997, 997, 997, 1009, 1019, 
+  1021, 1031, 1009, 1009, 1039, 1013, 1019, 1049, 1031, 1031, 1061, 1033]
+
+/-- Kernel check of the moduli for the even arguments from 904 to 1024. -/
+def chunk7 : PLift (checkFrom 904 table7 = true) := ⟨by decide +kernel⟩
+
+/-- A checked table covers every even argument in its range. -/
+theorem chunk_cover (n0 : ℕ) (ms : List ℕ) (h : checkFrom n0 ms = true) (h0 : Even n0) (n : ℕ)
+    (he : Even n) (lo : n0 ≤ n) (hi : n < n0 + 2*ms.length) : Witnessed n := by
+  obtain ⟨a, ha⟩ := he
+  obtain ⟨b, hb⟩ := h0
+  have := checkFrom_sound ms n0 h ((n - n0)/2) (by omega)
+  rwa [show n0 + 2*((n-n0)/2) = n by omega] at this
+
+end OMA.A210642H1Table
+
+open OMA.A210642H1Table in
 theorem OMA.solution : OMA.R_oeis_a210642_R1_H1_R1.H1 := by
-  intro n hn hN heven
-  obtain ⟨half, hhalf⟩ := heven
-  let i := half - 4
-  have hi : i < 509 := by dsimp [i]; omega
-  have hindex : 8 + 2 * i = n := by dsimp [i]; omega
-  let pair := factorialCertificates[i]?.getD (0, 0)
-  have row := checkFactorialRows i hi
-  change (decide (1 < pair.1 ∧ pair.1 < 2 * (8 + 2 * i)) &&
-    scanFactorials pair.1 pair.2 (8 + 2 * i - 1) 1 (1 % pair.1)) = true at row
-  rw [hindex] at row
-  simp only [Bool.and_eq_true, decide_eq_true_eq] at row
-  have hscan := scanFactorials_sound pair.1 pair.2 (n - 1) 1 (by simpa using row.2)
-  rw [show 1 + (n - 1) = n by omega] at hscan
-  refine ⟨pair.1, row.1.1, row.1.2, ?_⟩
-  intro k hk hkn hmod
-  exact hscan.2 k hk hkn ((show k.factorial % pair.1 = n.factorial % pair.1 from hmod).trans hscan.1)
+  intro n h7 h1024 he
+  have lo : 8 ≤ n := by obtain ⟨a, ha⟩ := he; omega
+  by_cases c0 : n < 136
+  · exact chunk_cover 8 table0 chunk0.down ⟨4, rfl⟩ n he (by omega) (by rw [show table0.length = 64 from rfl]; omega)
+  by_cases c1 : n < 264
+  · exact chunk_cover 136 table1 chunk1.down ⟨68, rfl⟩ n he (by omega) (by rw [show table1.length = 64 from rfl]; omega)
+  by_cases c2 : n < 392
+  · exact chunk_cover 264 table2 chunk2.down ⟨132, rfl⟩ n he (by omega) (by rw [show table2.length = 64 from rfl]; omega)
+  by_cases c3 : n < 520
+  · exact chunk_cover 392 table3 chunk3.down ⟨196, rfl⟩ n he (by omega) (by rw [show table3.length = 64 from rfl]; omega)
+  by_cases c4 : n < 648
+  · exact chunk_cover 520 table4 chunk4.down ⟨260, rfl⟩ n he (by omega) (by rw [show table4.length = 64 from rfl]; omega)
+  by_cases c5 : n < 776
+  · exact chunk_cover 648 table5 chunk5.down ⟨324, rfl⟩ n he (by omega) (by rw [show table5.length = 64 from rfl]; omega)
+  by_cases c6 : n < 904
+  · exact chunk_cover 776 table6 chunk6.down ⟨388, rfl⟩ n he (by omega) (by rw [show table6.length = 64 from rfl]; omega)
+  exact chunk_cover 904 table7 chunk7.down ⟨452, rfl⟩ n he (by omega) (by rw [show table7.length = 61 from rfl]; omega)

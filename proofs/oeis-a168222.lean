@@ -83,30 +83,10 @@ theorem main' : type_of% @OMA.S_oeis_a168222.main := by
     · interval_cases n <;> simp [a_eq, B]
     · obtain ⟨m, rfl⟩ : ∃ m, n = m + 18 := ⟨n - 18, by omega⟩
       have hr := rec18 m
-      simp only [show 0 ≤ m + 18 by omega, show 9 ≤ m + 18 by omega, show 18 ≤ m + 18 by omega,
-        show m + 18 - 0 = m + 18 by omega, show m + 18 - 9 = m + 9 by omega,
-        show m + 18 - 18 = m by omega,
-        show m + 18 ≠ 1 by omega,
-        show m + 18 ≠ 2 by omega,
-        show m + 18 ≠ 3 by omega,
-        show m + 18 ≠ 4 by omega,
-        show m + 18 ≠ 5 by omega,
-        show m + 18 ≠ 6 by omega,
-        show m + 18 ≠ 7 by omega,
-        show m + 18 ≠ 8 by omega,
-        show m + 18 ≠ 9 by omega,
-        show m + 18 ≠ 10 by omega,
-        show m + 18 ≠ 11 by omega,
-        show m + 18 ≠ 12 by omega,
-        show m + 18 ≠ 13 by omega,
-        show m + 18 ≠ 14 by omega,
-        show m + 18 ≠ 15 by omega,
-        show m + 18 ≠ 16 by omega,
-        show m + 18 ≠ 17 by omega,
-        if_true, if_false]
+      simp (disch := omega) only [if_pos, if_neg, Nat.add_sub_assoc, Nat.reduceSub, Nat.add_zero]
       linear_combination hr
   · obtain ⟨m, rfl⟩ : ∃ m, n = m + 18 := ⟨n - 18, by omega⟩
-    rw [show m + 18 - 9 = m + 9 by omega, show m + 18 - 18 = m by omega]
+    simp (disch := omega) only [Nat.add_sub_assoc, Nat.reduceSub, Nat.add_zero]
     exact rec18 m
 
 end OMA.P_oeis_a168222

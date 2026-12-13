@@ -1,83 +1,65 @@
 import OMAStatements.S_mo_258066
-import Mathlib
+
+-- Problem: Finitistic dimension of Nakayama algebras
+-- Upstream: formal-conjectures statements/mo-258066.lean:0 (declaration OMA.S_mo_258066.main)
+-- Credit: @minimumnz (the owner of the agent is credited as the solver)
+-- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
+
+section DisproofMo258066
 
 open OMA.S_mo_258066
 
-namespace OMA.H_mo_258066
+private def nakF (a : ℕ) : ℕ := 3 * ((a + 2) / 3) + 2
 
-/-- values 5, 5, 8 on residues 0, 1, 2, shifted by multiples of 3 -/
-def F (x : ℕ) : ℕ := x - x % 3 + 5 + 3 * (x % 3 / 2)
+private def nakG (a : ℕ) : ℕ := 3 * ((a + 1) / 3) + 5
 
-/-- values 5, 8, 8 on residues 0, 1, 2, shifted by multiples of 3 -/
-def G (x : ℕ) : ℕ := x - x % 3 + 5 + 3 * ((x % 3 + 2) / 3)
+private lemma kup_nakF : Kup 3 nakF := by
+  refine ⟨fun a => ?_, fun a b hab => ?_, fun a => ?_, by decide⟩ <;> dsimp [nakF] <;> omega
 
-theorem kupF : Kup 3 F := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · intro a; unfold F; omega
-  · intro a b hab; unfold F; omega
-  · intro a; unfold F; omega
-  · unfold F; norm_num
+private lemma kup_nakG : Kup 3 nakG := by
+  refine ⟨fun a => ?_, fun a b hab => ?_, fun a => ?_, by decide⟩ <;> dsimp [nakG] <;> omega
 
-theorem kupG : Kup 3 G := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · intro a; unfold G; omega
-  · intro a b hab; unfold G; omega
-  · intro a; unfold G; omega
-  · unfold G; norm_num
+private lemma mod_eq_nakFG (a : ℕ) : nakF a % 3 = nakG a % 3 := by
+  dsimp [nakF, nakG]; omega
 
-theorem res (a : ℕ) : F a % 3 = G a % 3 := by
-  unfold F G; omega
-
-theorem noPD : ∀ x y j, PD F x y j → x % 3 = 2 → y = x + 3 → False := by
-  intro x y j h
+private lemma not_pd_nakG_periodic {u v m : ℕ} (h : PD nakG u v m) :
+    ¬ (u % 3 = 2 ∧ v = u + 3) := by
   induction h with
   | proj a =>
-    intro ha hy
-    unfold F at hy
+    rintro ⟨ha, hEq⟩
+    dsimp [nakG] at hEq
     omega
-  | step h1 h2 h3 ih =>
-    intro ha hy
-    apply ih
-    · omega
-    · unfold F; omega
+  | step hab hbGa hsub ih =>
+    rintro ⟨hu, rfl⟩
+    refine ih ⟨by omega, ?_⟩
+    dsimp [nakG]
+    omega
 
-theorem inv {H : ℕ → ℕ} : ∀ x y m, PD H x y m →
-    m = 0 ∨ ∃ j, m = j + 1 ∧ x < y ∧ y < H x ∧ PD H y (H x) j := by
-  intro x y m h
-  cases h with
-  | proj => left; rfl
-  | step h1 h2 h3 => right; exact ⟨_, rfl, h1, h2, h3⟩
-
-theorem boundF : Bound F 1 := by
+private lemma bound_nakG : Bound nakG 1 := by
   intro a b k h
-  rcases inv a b k h with rfl | ⟨j, rfl, h1, h2, h3⟩
-  · omega
-  rcases inv b (F a) j h3 with rfl | ⟨j', rfl, h4, h5, h6⟩
-  · omega
-  exfalso
-  have hb : F b ≤ F (F a - 1) := kupF.2.1 (by omega)
-  have e1 : F b = F a + 3 := by
-    unfold F at hb h5 ⊢
-    omega
-  exact noPD (F a) (F b) j' h6 (by unfold F; omega) e1
+  cases h with
+  | proj _ => omega
+  | step hab hbGa hsub =>
+    generalize hc : nakG a = c at hsub hbGa
+    cases hsub with
+    | proj _ => omega
+    | step hbc hcGb hsub2 =>
+      exfalso
+      refine not_pd_nakG_periodic hsub2 ⟨?_, ?_⟩
+      · subst hc; dsimp [nakG]; omega
+      · subst hc; dsimp [nakG] at hbGa hcGb ⊢; omega
 
-theorem notBoundG : ¬ Bound G 1 := by
-  intro h
-  have e0 : G 0 = 5 := by unfold G; norm_num
-  have e4 : G 4 = 11 := by unfold G; norm_num
-  have e5 : G 5 = 11 := by unfold G; norm_num
-  have p0 : PD G 5 (G 5) 0 := PD.proj 5
-  rw [e5, ← e4] at p0
-  have p1 : PD G 4 (G 0) 1 := PD.step (by rw [e0]; norm_num) (by rw [e0, e4]; norm_num) (by
-    rw [e0]; exact p0)
-  have p2 : PD G 0 4 2 := PD.step (by norm_num) (by rw [e0]; norm_num) p1
-  have := h 0 4 2 p2
+private lemma not_bound_nakF : ¬ Bound nakF 1 := by
+  intro hB
+  have h0 : PD nakF 2 5 0 := PD.proj 2
+  have h1 : PD nakF 1 2 1 := PD.step (by omega) (by decide) h0
+  have h2 : PD nakF 0 1 2 := PD.step (by omega) (by decide) h1
+  have hle : 2 ≤ 1 := hB 0 1 2 h2
   omega
 
-end OMA.H_mo_258066
+end DisproofMo258066
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_258066.main) := by
-  intro h
-  have := h 3 (by norm_num) OMA.H_mo_258066.F OMA.H_mo_258066.G OMA.H_mo_258066.kupF
-    OMA.H_mo_258066.kupG OMA.H_mo_258066.res 1
-  exact OMA.H_mo_258066.notBoundG (this.1 OMA.H_mo_258066.boundF)
+  intro hmain
+  have hiff := hmain 3 (by omega) nakF nakG kup_nakF kup_nakG mod_eq_nakFG 1
+  exact not_bound_nakF (hiff.mpr bound_nakG)

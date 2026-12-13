@@ -77,9 +77,3 @@ end OMA.MaxwellSurfaceInterpolation
 
 theorem OMA.solution : OMA.R_Arxiv_2607_27197_maxwell_conjecture_variants_polynomial_bound_R4_H2_R1.H1 :=
   OMA.MaxwellSurfaceInterpolation.exists_vanishing_polynomial
-
-/-- The remaining single-surface estimate suffices for the original conjecture. -/
-theorem OMA.maxwell_polynomial_bound_of_single_surface :
-    OMA.R_Arxiv_2607_27197_maxwell_conjecture_variants_polynomial_bound_R4_H2_R1.H2 →
-    type_of% @Arxiv.«2607.27197».maxwell_conjecture.variants.polynomial_bound :=
-  OMA.R_Arxiv_2607_27197_maxwell_conjecture_variants_polynomial_bound_R4_H2_R1.polynomial_bound_of_surface OMA.MaxwellSurfaceInterpolation.exists_vanishing_polynomial

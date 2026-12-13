@@ -1,174 +1,134 @@
 import OMAStatements.S_mo_504020
 import Mathlib
 
-namespace OMA.Aux504020
+namespace OMA.W224
 
 open ComplexOrder
 
-theorem expr_re (a b c z : ℂ) : (a + b * z + c * star z).re =
-    a.re + (b.re * z.re - b.im * z.im) + (c.re * z.re + c.im * z.im) := by
-  simp only [Complex.add_re, Complex.mul_re, Complex.star_def, Complex.conj_re, Complex.conj_im]
-  ring
-
-theorem expr_im (a b c z : ℂ) : (a + b * z + c * star z).im =
-    a.im + (b.re * z.im + b.im * z.re) + (c.im * z.re - c.re * z.im) := by
-  simp only [Complex.add_im, Complex.mul_im, Complex.star_def, Complex.conj_re, Complex.conj_im]
-  ring
-
-theorem eval (a b c z : ℂ) : (0 ≤ a + b * z + c * star z) ↔
-    (0 ≤ a.re + (b.re * z.re - b.im * z.im) + (c.re * z.re + c.im * z.im) ∧
-      0 = a.im + (b.re * z.im + b.im * z.re) + (c.im * z.re - c.re * z.im)) := by
-  rw [Complex.nonneg_iff, expr_re, expr_im]
-
-theorem evalmk (a b c : ℂ) (x y : ℝ) :
-    (0 ≤ a + b * (⟨x, y⟩ : ℂ) + c * star (⟨x, y⟩ : ℂ)) ↔
-    (0 ≤ a.re + (b.re * x - b.im * y) + (c.re * x + c.im * y) ∧
-      0 = a.im + (b.re * y + b.im * x) + (c.im * x - c.re * y)) :=
-  eval a b c ⟨x, y⟩
-
-theorem norm_mk (x y : ℝ) (h : x ^ 2 + y ^ 2 = 1) : ‖(⟨x, y⟩ : ℂ)‖ = 1 := by
-  have h2 : ‖(⟨x, y⟩ : ℂ)‖ ^ 2 = 1 := by
-    rw [Complex.sq_norm, Complex.normSq_apply]
-    show x * x + y * y = 1
-    nlinarith [h]
-  exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).mp h2
-
-theorem norm_sq_b (b : ℂ) : ‖b‖ ^ 2 = b.re ^ 2 + b.im ^ 2 := by
-  rw [Complex.sq_norm, Complex.normSq_apply]
-  ring
-
-/-- the unit vector opposite to `b`, in real coordinates -/
-theorem unit_dir (b : ℂ) (hb : ‖b‖ ≠ 0) :
-    (-b.re * ‖b‖⁻¹) ^ 2 + (b.im * ‖b‖⁻¹) ^ 2 = 1 ∧
-      2 * ‖b‖⁻¹ * (b.re ^ 2 + b.im ^ 2) = 2 * ‖b‖ := by
-  have hs : ‖b‖⁻¹ * ‖b‖ = 1 := inv_mul_cancel₀ hb
-  have hn := norm_sq_b b
-  constructor
-  · have e : (-b.re * ‖b‖⁻¹) ^ 2 + (b.im * ‖b‖⁻¹) ^ 2 = (‖b‖⁻¹ * ‖b‖) ^ 2 := by
-      rw [mul_pow ‖b‖⁻¹ ‖b‖, hn]
-      ring
-    rw [e, hs, one_pow]
-  · rw [← hn]
-    calc 2 * ‖b‖⁻¹ * ‖b‖ ^ 2 = 2 * (‖b‖⁻¹ * ‖b‖) * ‖b‖ := by ring
-      _ = 2 * ‖b‖ := by rw [hs, mul_one]
-
-theorem cond_iff (a b c : ℂ) :
-    (c = star b ∧ ((2 * ‖b‖ : ℝ) : ℂ) ≤ a) ↔
-      (c.re = b.re ∧ c.im = -b.im ∧ 2 * ‖b‖ ≤ a.re ∧ a.im = 0) := by
+theorem rhs_iff (a b c : ℂ) : (c = star b ∧ ((2 * ‖b‖ : ℝ) : ℂ) ≤ a) ↔
+    (c.re = b.re ∧ c.im = -b.im ∧ 2 * ‖b‖ ≤ a.re ∧ a.im = 0) := by
   rw [Complex.le_def, Complex.ext_iff]
-  simp only [Complex.star_def, Complex.conj_re, Complex.conj_im, Complex.ofReal_re,
-    Complex.ofReal_im]
-  constructor
-  · rintro ⟨⟨h1, h2⟩, h3, h4⟩
-    exact ⟨h1, h2, h3, h4.symm⟩
-  · rintro ⟨h1, h2, h3, h4⟩
-    exact ⟨⟨h1, h2⟩, h3, h4.symm⟩
+  simp
+  tauto
 
-theorem part1 (a b c : ℂ) :
-    (∀ z : ℂ, ‖z‖ = 1 → 0 ≤ a + b * z + c * star z) ↔
-      (c.re = b.re ∧ c.im = -b.im ∧ 2 * ‖b‖ ≤ a.re ∧ a.im = 0) := by
-  have hn := norm_sq_b b
-  have hn0 : 0 ≤ ‖b‖ := norm_nonneg b
-  constructor
-  · intro H
-    obtain ⟨p1, q1⟩ := (evalmk a b c 1 0).mp (H _ (norm_mk 1 0 (by norm_num)))
-    obtain ⟨p2, q2⟩ := (evalmk a b c (-1) 0).mp (H _ (norm_mk (-1) 0 (by norm_num)))
-    obtain ⟨p3, q3⟩ := (evalmk a b c 0 1).mp (H _ (norm_mk 0 1 (by norm_num)))
-    have ha : a.im = 0 := by linarith
-    have h1 : c.re = b.re := by linarith
-    have h2 : c.im = -b.im := by linarith
-    refine ⟨h1, h2, ?_, ha⟩
-    by_cases hb : ‖b‖ = 0
-    · rw [hb]
-      linarith
-    · obtain ⟨hu, he⟩ := unit_dir b hb
-      obtain ⟨p4, _⟩ := (evalmk a b c (-b.re * ‖b‖⁻¹) (b.im * ‖b‖⁻¹)).mp (H _ (norm_mk _ _ hu))
-      rw [h1, h2] at p4
-      linarith [p4, he]
-  · rintro ⟨h1, h2, h3, h4⟩ z hz
-    rw [eval]
-    have hz2 : z.re ^ 2 + z.im ^ 2 = 1 := by
-      have h := Complex.sq_norm z
-      rw [hz, Complex.normSq_apply] at h
-      nlinarith [h]
+theorem nsq (b : ℂ) : ‖b‖ ^ 2 = b.re ^ 2 + b.im ^ 2 := by
+  rw [Complex.sq_norm, Complex.normSq_apply]; ring
+
+theorem cs (n b1 b2 w1 w2 A B : ℝ) (hn : n ^ 2 = b1 ^ 2 + b2 ^ 2) (hn0 : 0 ≤ n)
+    (hA : 0 ≤ A) (hB : 0 ≤ B) (hw : w1 ^ 2 + w2 ^ 2 = A * B) :
+    -(n * (A + B) / 2) ≤ b1 * w1 - b2 * w2 := by
+  have h1 : (b1 * w1 - b2 * w2) ^ 2 ≤ (n * (A + B) / 2) ^ 2 := by
+    have : (b1 * w1 - b2 * w2) ^ 2 ≤ n ^ 2 * (A * B) := by
+      rw [hn, ← hw]; nlinarith [sq_nonneg (b1 * w2 + b2 * w1)]
+    nlinarith [sq_nonneg (A - B), sq_nonneg n]
+  exact (abs_le_of_sq_le_sq' h1 (by positivity)).1
+
+theorem partA (a b c : ℂ) : (∀ z : ℂ, ‖z‖ = 1 → 0 ≤ a + b * z + c * star z) ↔
+    (c.re = b.re ∧ c.im = -b.im ∧ 2 * ‖b‖ ≤ a.re ∧ a.im = 0) := by
+  have key : ∀ z : ℂ, (0 ≤ a + b * z + c * star z) ↔
+      (0 ≤ a.re + (b.re + c.re) * z.re + (c.im - b.im) * z.im ∧
+        a.im + (b.im + c.im) * z.re + (b.re - c.re) * z.im = 0) := by
+    intro z
+    rw [Complex.nonneg_iff]
+    simp
     constructor
-    · rw [h1, h2]
-      have hprod : (b.re ^ 2 + b.im ^ 2) * (z.re ^ 2 + z.im ^ 2) = b.re ^ 2 + b.im ^ 2 := by
-        rw [hz2, mul_one]
-      have ht : (b.re * z.re - b.im * z.im) ^ 2 ≤ ‖b‖ ^ 2 := by
-        rw [hn]
-        nlinarith [sq_nonneg (b.re * z.im + b.im * z.re), hprod]
-      have hab := abs_le_of_sq_le_sq' ht hn0
-      linarith [hab.1]
-    · rw [h1, h2, h4]
-      ring
-
-theorem psd_re (a b c : ℂ)
-    (hx : ∀ v : Fin 2 → ℂ, 0 ≤ star v ⬝ᵥ ((!![a, 2 * b; 2 * c, a] : Matrix (Fin 2) (Fin 2) ℂ).mulVec v))
-    (x y : ℝ) :
-    0 ≤ a.re * (1 + (x ^ 2 + y ^ 2)) + 2 * (b.re * x - b.im * y) + 2 * (c.re * x + c.im * y) := by
-  have h := (Complex.nonneg_iff.mp (hx ![1, (⟨x, y⟩ : ℂ)])).1
-  simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two, Complex.star_def] at h
-  nlinarith [h]
-
-theorem part2 (a b c : ℂ) :
-    (!![a, 2 * b; 2 * c, a] : Matrix (Fin 2) (Fin 2) ℂ).PosSemidef ↔
-      (c.re = b.re ∧ c.im = -b.im ∧ 2 * ‖b‖ ≤ a.re ∧ a.im = 0) := by
-  have hn := norm_sq_b b
-  have hn0 : 0 ≤ ‖b‖ := norm_nonneg b
-  rw [Matrix.posSemidef_iff_dotProduct_mulVec]
+    · rintro ⟨h1, h2⟩; constructor <;> linarith
+    · rintro ⟨h1, h2⟩; constructor <;> linarith
   constructor
-  · rintro ⟨hH, hx⟩
-    have e01 : star (2 * c) = 2 * b := hH.apply 0 1
-    have e00 : star a = a := hH.apply 0 0
-    have r1 := congrArg Complex.re e01
-    have i1 := congrArg Complex.im e01
-    have i0 := congrArg Complex.im e00
-    simp only [Complex.star_def, Complex.conj_re, Complex.conj_im, Complex.mul_re,
-      Complex.mul_im, Complex.re_ofNat, Complex.im_ofNat] at r1 i1 i0
-    have h1 : c.re = b.re := by linarith
-    have h2 : c.im = -b.im := by linarith
+  · intro h
+    have h1 := (key 1).1 (h 1 (by simp))
+    have h2 := (key (-1)).1 (h (-1) (by simp))
+    have h3 := (key Complex.I).1 (h Complex.I (by simp))
+    simp at h1 h2 h3
     have ha : a.im = 0 := by linarith
-    refine ⟨h1, h2, ?_, ha⟩
-    by_cases hb : ‖b‖ = 0
-    · have p1 := psd_re a b c hx 1 0
-      have p2 := psd_re a b c hx (-1) 0
-      rw [hb]
-      nlinarith [p1, p2]
-    · obtain ⟨hu, he⟩ := unit_dir b hb
-      have p4 := psd_re a b c hx (-b.re * ‖b‖⁻¹) (b.im * ‖b‖⁻¹)
-      rw [hu, h1, h2] at p4
-      linarith [p4, he]
-  · rintro ⟨h1, h2, h3, h4⟩
-    refine ⟨?_, ?_⟩
-    · refine Matrix.IsHermitian.ext (fun i j => ?_)
-      fin_cases i <;> fin_cases j <;> apply Complex.ext <;>
-        simp [Complex.star_def, h1, h2, h4]
-    · intro v
-      rw [Complex.nonneg_iff]
-      have hS : 0 ≤ (v 0).re ^ 2 + (v 0).im ^ 2 + ((v 1).re ^ 2 + (v 1).im ^ 2) := by positivity
-      have hT : (2 * (b.re * ((v 0).re * (v 1).re + (v 0).im * (v 1).im) -
-            b.im * ((v 0).re * (v 1).im - (v 0).im * (v 1).re))) ^ 2 ≤
-          (‖b‖ * ((v 0).re ^ 2 + (v 0).im ^ 2 + ((v 1).re ^ 2 + (v 1).im ^ 2))) ^ 2 := by
-        rw [mul_pow ‖b‖, hn]
-        nlinarith [mul_nonneg (add_nonneg (sq_nonneg b.re) (sq_nonneg b.im))
-            (sq_nonneg ((v 0).re ^ 2 + (v 0).im ^ 2 - ((v 1).re ^ 2 + (v 1).im ^ 2))),
-          sq_nonneg (b.re * ((v 0).re * (v 1).im - (v 0).im * (v 1).re) +
-            b.im * ((v 0).re * (v 1).re + (v 0).im * (v 1).im))]
-      have hab := abs_le_of_sq_le_sq' hT (mul_nonneg hn0 hS)
-      have h5 : 2 * ‖b‖ * ((v 0).re ^ 2 + (v 0).im ^ 2 + ((v 1).re ^ 2 + (v 1).im ^ 2)) ≤
-          a.re * ((v 0).re ^ 2 + (v 0).im ^ 2 + ((v 1).re ^ 2 + (v 1).im ^ 2)) :=
-        mul_le_mul_of_nonneg_right h3 hS
-      constructor
-      · simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two, Complex.star_def, h1, h2, h4]
-        nlinarith [hab.1, h5]
-      · simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two, Complex.star_def, h1, h2, h4]
-        ring
+    have hc2 : c.im = -b.im := by linarith
+    have hc1 : c.re = b.re := by linarith
+    refine ⟨hc1, hc2, ?_, ha⟩
+    by_cases hb : b = 0
+    · subst hb; simp at hc1 ⊢; linarith
+    · have hn : 0 < ‖b‖ := norm_pos_iff.2 hb
+      have hz : ‖(-(star b) / (‖b‖ : ℂ))‖ = 1 := by
+        simp [hn.ne']
+      have h4 := (key _).1 (h _ hz)
+      have e1 : (-(star b) / (‖b‖ : ℂ)).re = -b.re / ‖b‖ := by
+        simp [Complex.div_re, Complex.normSq_apply]; field_simp
+      have e2 : (-(star b) / (‖b‖ : ℂ)).im = b.im / ‖b‖ := by
+        simp [Complex.div_im, Complex.normSq_apply]; field_simp
+      rw [e1, e2, hc1, hc2] at h4
+      have h5 := h4.1
+      have : a.re + (b.re + b.re) * (-b.re / ‖b‖) + (-b.im - b.im) * (b.im / ‖b‖)
+          = a.re - 2 * ‖b‖ := by
+        field_simp
+        nlinarith [nsq b]
+      linarith
+  · rintro ⟨hc1, hc2, ha1, ha2⟩ z hz
+    rw [key]
+    rw [hc1, hc2, ha2]
+    refine ⟨?_, by ring⟩
+    have hz2 : z.re ^ 2 + z.im ^ 2 = 1 := by rw [← nsq, hz]; norm_num
+    have := cs ‖b‖ b.re b.im z.re z.im 1 1 (nsq b) (norm_nonneg b) (by norm_num) (by norm_num)
+      (by rw [hz2]; norm_num)
+    nlinarith
 
-end OMA.Aux504020
+theorem valre (a b c X Y : ℂ) (hc1 : c.re = b.re) (hc2 : c.im = -b.im) (ha : a.im = 0) :
+    (star X * (a * X + 2 * b * Y) + star Y * (2 * c * X + a * Y)).re =
+      a.re * ((X.re ^ 2 + X.im ^ 2) + (Y.re ^ 2 + Y.im ^ 2)) +
+        4 * (b.re * (X.re * Y.re + X.im * Y.im) - b.im * (X.re * Y.im - X.im * Y.re)) := by
+  simp [hc1, hc2, ha]; ring
 
-open ComplexOrder in
+theorem valim (a b c X Y : ℂ) (hc1 : c.re = b.re) (hc2 : c.im = -b.im) (ha : a.im = 0) :
+    (star X * (a * X + 2 * b * Y) + star Y * (2 * c * X + a * Y)).im = 0 := by
+  simp [hc1, hc2, ha]; ring
+
+theorem val (a b c : ℂ) (x : Fin 2 → ℂ) :
+    dotProduct (star x) (Matrix.mulVec (!![a, 2 * b; 2 * c, a] : Matrix (Fin 2) (Fin 2) ℂ) x) =
+      star (x 0) * (a * x 0 + 2 * b * x 1) + star (x 1) * (2 * c * x 0 + a * x 1) := by
+  simp [dotProduct, Matrix.mulVec, Fin.sum_univ_two]
+
+theorem partB (a b c : ℂ) : (!![a, 2 * b; 2 * c, a] : Matrix (Fin 2) (Fin 2) ℂ).PosSemidef ↔
+    (c.re = b.re ∧ c.im = -b.im ∧ 2 * ‖b‖ ≤ a.re ∧ a.im = 0) := by
+  rw [Matrix.posSemidef_iff_dotProduct_mulVec]
+  have hH : (!![a, 2 * b; 2 * c, a] : Matrix (Fin 2) (Fin 2) ℂ).IsHermitian ↔
+      (c.re = b.re ∧ c.im = -b.im ∧ a.im = 0) := by
+    rw [Matrix.IsHermitian.ext_iff]
+    simp [Fin.forall_fin_two, Complex.ext_iff]
+    constructor
+    · rintro ⟨⟨h1, h2, h3⟩, _⟩
+      refine ⟨by linarith, by linarith, by linarith⟩
+    · rintro ⟨h1, h2, h3⟩
+      refine ⟨⟨by linarith, by linarith, by linarith⟩, ⟨by linarith, by linarith⟩, by linarith⟩
+  rw [hH]
+  constructor
+  · rintro ⟨⟨hc1, hc2, ha⟩, hq⟩
+    refine ⟨hc1, hc2, ?_, ha⟩
+    have h1 := hq ![(‖b‖ : ℂ), -star b]
+    rw [val, Complex.nonneg_iff, valre a b c _ _ hc1 hc2 ha] at h1
+    have h1' := h1.1
+    simp at h1'
+    have h2 := hq ![1, 0]
+    rw [val, Complex.nonneg_iff, valre a b c _ _ hc1 hc2 ha] at h2
+    have h2' := h2.1
+    simp at h2'
+    have hn := nsq b
+    have hn0 := norm_nonneg b
+    rcases hn0.eq_or_lt with h0 | hpos
+    · rw [← h0]; linarith
+    · have : 0 ≤ ‖b‖ ^ 2 * (a.re - 2 * ‖b‖) := by nlinarith
+      have := nonneg_of_mul_nonneg_right this (by positivity)
+      linarith
+  · rintro ⟨hc1, hc2, ha1, ha⟩
+    refine ⟨⟨hc1, hc2, ha⟩, fun x => ?_⟩
+    rw [val, Complex.nonneg_iff, valre a b c _ _ hc1 hc2 ha, valim a b c _ _ hc1 hc2 ha]
+    refine ⟨?_, rfl⟩
+    have hA : 0 ≤ (x 0).re ^ 2 + (x 0).im ^ 2 := by positivity
+    have hB : 0 ≤ (x 1).re ^ 2 + (x 1).im ^ 2 := by positivity
+    have := cs ‖b‖ b.re b.im ((x 0).re * (x 1).re + (x 0).im * (x 1).im)
+      ((x 0).re * (x 1).im - (x 0).im * (x 1).re) _ _ (nsq b) (norm_nonneg b) hA hB (by ring)
+    nlinarith [mul_nonneg (sub_nonneg.2 ha1) (add_nonneg hA hB)]
+
+end OMA.W224
+
 theorem OMA.solution : type_of% @OMA.S_mo_504020.main := by
   intro a b c
-  rw [OMA.Aux504020.cond_iff]
-  exact ⟨OMA.Aux504020.part1 a b c, OMA.Aux504020.part2 a b c⟩
+  rw [OMA.W224.rhs_iff]
+  exact ⟨OMA.W224.partA a b c, OMA.W224.partB a b c⟩

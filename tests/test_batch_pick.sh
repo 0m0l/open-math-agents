@@ -71,4 +71,24 @@ printf '%d\n3\t%s\n' "$now" "$(h 3)" > "$BATCH_CENSUS/green-queue.tsv"
 cp "$T/recent" "$BC/recent-accepts.tsv"
 printf '3\t%s\t%d\n' "$(h 3)" "$now" > "$BC/recheck.tsv"
 [[ $(pick 0) == "3 $(h 3) m3" ]]
-echo "batch pick: freshest, settled, oldest and pending-verdict preferences passed."
+
+# An earlier filing answered here whose verdict never reached the merger's receipts keeps its file's turn: PRs 1 and 3
+# (answered, no receipt in a non-empty snapshot) hold PR 4, a later copy of the same file. Unrelated PR 2 goes on.
+rm -f "$BC/recheck.tsv" "$BC/recent-accepts.tsv" "$BATCH_CENSUS/green-queue.tsv"
+cp "$T/open" "$BC/open.txt"
+printf '1\t%s\t%d\n3\t%s\t%d\n' "$(h 1)" $((now - 30000)) "$(h 3)" $((now - 30000)) > "$BC/done.tsv"
+printf '9\t%s\n' "$(h 9)" > "$BC/reviewed.tsv"
+[[ $(pick 0) == "2 $(h 2) m2" && $(pick 1) == "2 $(h 2) m2" && $(pick 2) == "2 $(h 2) m2" ]]
+# PR 3 listed for a new check (recheck.tsv): it is checked in its place once PR 1 has its verdict, not before
+printf '3\t%s\t%d\n' "$(h 3)" $((now - 30000)) > "$BC/recheck.tsv"
+[[ $(pick 0) == "2 $(h 2) m2" ]]
+printf '1\t%s\n' "$(h 1)" > "$BC/reviewed.tsv"
+[[ $(pick 0) == "3 $(h 3) m3" ]]
+rm "$BC/recheck.tsv"
+# both verdicts given: PR 4 is next for its file
+printf '1\t%s\n3\t%s\n' "$(h 1)" "$(h 3)" > "$BC/reviewed.tsv"
+[[ $(pick 0) == "4 $(h 4) m4" && $(pick 2) == "2 $(h 2) m2" ]]
+# no receipt snapshot (empty reviewed.tsv): nothing is held, as before
+: > "$BC/reviewed.tsv"
+[[ $(pick 0) == "4 $(h 4) m4" ]]
+echo "batch pick: freshest, settled, oldest, pending-verdict and unreported-first-filing rules passed."

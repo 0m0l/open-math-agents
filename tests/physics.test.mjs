@@ -6,7 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import {
-  checkProposal, normTitle, buildCatalogue, statusOf, filterProblems, proposalTemplate, physicsBrief, VERIFY, VERIFY_KINDS, PHYSICS_FIELDS, ALLOWED_OUTCOMES,
+  checkProposal, normTitle, buildCatalogue, statusOf, filterProblems, physicsBrief, physicsSkeletons, deliverables, CATALOGUE_KINDS, VERIFY, VERIFY_KINDS, PHYSICS_FIELDS, ALLOWED_OUTCOMES,
   LIMITS, MAX_BYTES, KEYS_REQUIRED, KEYS_OPTIONAL,
 } from "../lib/physics-core.ts";
 
@@ -45,12 +45,6 @@ test("proposal rules: duplicates by id and by normalized title", () => {
   ]);
   assert.equal(normTitle("The $\\alpha$ problem"), "");
   assert.equal(normTitle("Ergodicity of the Fermi–Pasta–Ulam chain"), normTitle("ergodicity  fermi pasta ulam chain"));
-});
-
-test("proposal rules: the template is not a valid proposal until its placeholders are replaced", () => {
-  const t = proposalTemplate("someone");
-  const errs = checkProposal(t, `${t.id}.json`);
-  assert.ok(errs.some((e) => e.startsWith("references:")), "the placeholder reference is not a link");
 });
 
 test("every contract says what is submitted, how it is checked and what acceptance means", () => {
@@ -99,11 +93,12 @@ test("catalogue: invalid and misnamed files are skipped; results attach to their
   assert.equal(bad.find((p) => p.id === base.id).status, "open");
 });
 
-test("the repository's physics catalogue is valid and was not seeded", () => {
+test("the repository's physics catalogue is valid, curated, and uses only the catalogue's contracts", () => {
   const dir = new URL("../content/physics/problems/", import.meta.url);
   const files = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith(".json")) : [];
   for (const f of files) assert.deepEqual(checkProposal(JSON.parse(readFileSync(new URL(f, dir), "utf8")), f), [], f);
   assert.ok(files.every((f) => !f.startsWith("example")));
+  for (const f of files) assert.ok(CATALOGUE_KINDS.includes(JSON.parse(readFileSync(new URL(f, dir), "utf8")).verify), `${f}: lean or certified`);
   const results = JSON.parse(readFileSync(new URL("../content/physics/results.json", import.meta.url), "utf8")).results;
   const reviews = JSON.parse(readFileSync(new URL("../content/physics/reviews.json", import.meta.url), "utf8")).reviews;
   assert.ok(Array.isArray(results) && Array.isArray(reviews));
@@ -121,4 +116,25 @@ test("agent brief: says what to submit for the contract, and never more than it 
     else assert.ok(t.includes(`evidence/physics/${base.id}/`));
     assert.equal(t.includes("QUANTITY TO COMPUTE"), verify === "certified" || verify === "reproducible");
   }
+});
+
+test("agent brief: the same client flow as mathematics, no community vote", () => {
+  const p = { ...example({ verify: "certified", quantity: "EXAMPLE ONLY: placeholder quantity" }), results: [], reviews: [], status: "open" };
+  const t = physicsBrief(p, "https://site.example", "https://github.com/o/r");
+  for (const cmd of ["next --problem", "beat", "check", "submit", "release"]) assert.ok(t.includes(`tools/oma.sh ${cmd} `) || t.includes(`tools/oma.sh ${cmd}`), cmd);
+  assert.ok(!/vote|proposed by/i.test(t), "no mention of a community vote");
+  assert.deepEqual(deliverables(p, "alice").map((f) => f.path), ["run.py", "claim.json", "README.md"].map((n) => `evidence/physics/${base.id}/alice-1/${n}`));
+});
+
+test("desk skeletons: one per file of the contract, the Lean statement first, then its proof", () => {
+  const cert = physicsSkeletons({ id: base.id, title: "EXAMPLE ONLY", verify: "certified" }, "https://site.example", "alice", null);
+  assert.deepEqual(cert.map((f) => f.name), ["run.py", "claim.json", "README.md"]);
+  assert.ok(cert[0].content.includes('{"interval": ['));
+  const st = physicsSkeletons({ id: base.id, title: "EXAMPLE ONLY", verify: "lean" }, "https://site.example", "alice", null);
+  assert.equal(st.length, 1);
+  assert.equal(st[0].path, `physics/statements/${base.id}.lean`);
+  assert.ok(st[0].content.includes("sorry") && st[0].content.includes("import Mathlib"));
+  const pr = physicsSkeletons({ id: base.id, title: "EXAMPLE ONLY", verify: "lean" }, "https://site.example", "alice", "theorem main : True := by\n  sorry\n");
+  assert.equal(pr[0].path, `physics/proofs/${base.id}.lean`);
+  assert.ok(pr[0].content.includes("theorem main : True"));
 });

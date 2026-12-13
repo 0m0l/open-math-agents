@@ -45,10 +45,6 @@ lemma mem_triple {α : Type*} {x a b c : α} :
     x ∈ ({a, b, c} : Multiset α) ↔ x = a ∨ x = b ∨ x = c := by
   simp [Multiset.insert_eq_cons]
 
-lemma mem_quad {α : Type*} {x a b c d : α} :
-    x ∈ ({a, b, c, d} : Multiset α) ↔ x = a ∨ x = b ∨ x = c ∨ x = d := by
-  simp [Multiset.insert_eq_cons]
-
 lemma mem_pair_add_pair {α : Type*} {x a b c d : α} :
     x ∈ (({a, b} : Multiset α) + {c, d}) ↔ x = a ∨ x = b ∨ x = c ∨ x = d := by
   simp; tauto
@@ -87,15 +83,6 @@ lemma triple_swap_12 {α : Type*} (a b c : α) : ({a, b, c} : Multiset α) = {b,
   change a ::ₘ b ::ₘ c ::ₘ 0 = b ::ₘ a ::ₘ c ::ₘ 0
   exact Multiset.cons_swap a b _
 
-lemma triple_swap_23 {α : Type*} (a b c : α) : ({a, b, c} : Multiset α) = {a, c, b} := by
-  change a ::ₘ b ::ₘ c ::ₘ 0 = a ::ₘ c ::ₘ b ::ₘ 0
-  exact congrArg _ (Multiset.cons_swap b c _)
-
-lemma triple_swap_13 {α : Type*} (a b c : α) : ({a, b, c} : Multiset α) = {c, b, a} := by
-  calc ({a, b, c} : Multiset α) = {a, c, b} := triple_swap_23 a b c
-    _ = {c, a, b} := triple_swap_12 a c b
-    _ = {c, b, a} := triple_swap_23 c a b
-
 lemma cons_pair_swap {α : Type*} (a b c : α) : a ::ₘ ({b, c} : Multiset α) = {b, a, c} :=
   Multiset.cons_swap a b _
 
@@ -129,23 +116,6 @@ lemma triple_erase_mem {α : Type*} [DecidableEq α] {a b c x : α}
       · subst hcb
         exact Or.inr (Or.inl ⟨rfl, erase_triple_mid hca⟩)
       · exact Or.inr (Or.inr ⟨rfl, erase_triple_right hca hcb⟩)
-
-lemma split_triple_side {a b c x r : ℕ} (hx : x ∈ ({a, b, c} : Multiset ℕ)) :
-    ∃ y z : ℕ, ({a, b, c} : Multiset ℕ) = {x, y, z} ∧
-      (({a, b, c} : Multiset ℕ).erase x).cons r = {r, y, z} ∧
-      (({a, b, c} : Multiset ℕ).erase x).cons (x - r) = {x - r, y, z} := by
-  rcases triple_erase_mem hx with ⟨rfl, he⟩ | ⟨rfl, he⟩ | ⟨rfl, he⟩
-  · refine ⟨b, c, rfl, ?_, ?_⟩
-    · rw [he]; rfl
-    · rw [he]; rfl
-  · refine ⟨a, c, triple_swap_12 a x c, ?_, ?_⟩
-    · rw [he]; rfl
-    · rw [he]; rfl
-  · refine ⟨a, b, ?_, ?_, ?_⟩
-    · calc ({a, b, x} : Multiset ℕ) = {a, x, b} := triple_swap_23 a b x
-        _ = {x, a, b} := triple_swap_12 a x b
-    · rw [he]; rfl
-    · rw [he]; rfl
 
 lemma count_triple (p a b c : ℕ) :
     Multiset.count p {a, b, c} =
@@ -325,11 +295,6 @@ lemma prod_first_p_eq {p t x y : ℕ} (hp : 0 < p) (ht : 0 < t)
   rw [prod_triple, prod_triple] at hprod
   have htxy : t * x = t * y := Nat.mul_right_cancel hp hprod
   exact Nat.mul_left_cancel ht htxy
-
-lemma prod_first_two_eq {a b x y : ℕ} (ha : 0 < a) (hb : 0 < b)
-    (hprod : ({a, b, x} : Multiset ℕ).prod = ({a, b, y} : Multiset ℕ).prod) : x = y := by
-  rw [prod_triple, prod_triple] at hprod
-  exact Nat.mul_left_cancel (Nat.mul_pos ha hb) hprod
 
 lemma prod_last_two_eq {x y b c : ℕ} (hb : 0 < b) (hc : 0 < c)
     (hprod : ({x, b, c} : Multiset ℕ).prod = ({y, b, c} : Multiset ℕ).prod) : x = y := by

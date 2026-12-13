@@ -1,25 +1,10 @@
 import OMAStatements.S_mo_77844
-import Mathlib
 
 open OMA.S_mo_77844
 
-theorem OMA.solution : type_of% @OMA.S_mo_77844.main := by
-  intro m
-  classical
+-- Trivial units: boundary m = 0, so the kernel is everything. Otherwise boundary m is a nonzero
+-- functional and Module.Dual.finrank_ker_add_one_of_ne_zero gives dimension 3 - 1.
+theorem OMA.solution : type_of% @OMA.S_mo_77844.main := fun m => by
   split_ifs with h
-  · have hb : boundary m = 0 := by
-      ext v
-      simp [boundary, h]
-    rw [hb, LinearMap.ker_zero, finrank_top]
-    norm_num
-  · have hn : boundary m ≠ 0 := by
-      intro hz
-      apply h
-      intro j
-      have hv := LinearMap.congr_fun hz (Pi.single j (1 : ℂ))
-      simp [boundary, LinearMap.sum_apply, Pi.single_apply, mul_ite] at hv
-      exact Units.ext (sub_eq_zero.mp hv)
-    have hr := (boundary m).finrank_range_add_finrank_ker
-    rw [Module.Dual.range_eq_top_of_ne_zero hn, finrank_top] at hr
-    simp at hr
-    omega
+  · rw [LinearMap.ker_eq_top.2 (by simp [boundary, h])]; simp
+  simpa using Module.Dual.finrank_ker_add_one_of_ne_zero (f := boundary m) fun hz => h fun j => by simpa [boundary, Pi.single_apply, sub_eq_zero] using congr($hz (Pi.single j 1))

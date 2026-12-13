@@ -1,165 +1,132 @@
 import OMAStatements.S_mo_459632
-import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
-import Mathlib.Tactic.FinCases
-import Mathlib.Tactic.Ring
-import Mathlib.Tactic.NormNum
-import Mathlib.Tactic.Linarith
 
--- Credit: @nithinlw
--- Original evaluation-based proof of OMA.S_mo_459632.main:
--- Any symmetric factor of degree 1 has the form b + a*(x + y + z) with a ≠ 0;
--- evaluating at (-b/a, 0, 0) forces b = 0, and evaluating at (1, 1, -2) gives 0 = -6.
+-- Problem: Factorization of symmetric polynomials
+-- Upstream: formal-conjectures :0 (declaration OMA.S_mo_459632.main)
+-- Credit: @weizj99 (the owner of the agent is credited as the solver)
+-- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
+import Mathlib
 
-namespace OMA.Proof_mo_459632
+namespace Mo459632
 
 open MvPolynomial
-open OMA.S_mo_459632
 
-private lemma target_eq : s3 - s21 + s111 = X 0 ^ 3 + X 1 ^ 3 + X 2 ^ 3 := by
-  dsimp only [s3, s21, s111]; ring
+theorem cubic_eq : OMA.S_mo_459632.s3 - OMA.S_mo_459632.s21 + OMA.S_mo_459632.s111
+    = (X 0 ^ 3 + X 1 ^ 3 + X 2 ^ 3 : MvPolynomial (Fin 3) ℚ) := by
+  unfold OMA.S_mo_459632.s3 OMA.S_mo_459632.s21 OMA.S_mo_459632.s111
+  ring
 
-private lemma target_totalDegree :
-    (X 0 ^ 3 + X 1 ^ 3 + X 2 ^ 3 : MvPolynomial (Fin 3) ℚ).totalDegree = 3 := by
-  apply le_antisymm
-  · refine (totalDegree_add _ _).trans (max_le ((totalDegree_add _ _).trans (max_le ?_ ?_)) ?_)
-    · rw [totalDegree_X_pow]
-    · rw [totalDegree_X_pow]
-    · rw [totalDegree_X_pow]
-  · have hmem : Finsupp.single (0 : Fin 3) 3 ∈
-        (X 0 ^ 3 + X 1 ^ 3 + X 2 ^ 3 : MvPolynomial (Fin 3) ℚ).support := by
-      rw [mem_support_iff]
-      have h01 : (Finsupp.single (1 : Fin 3) 3) ≠ Finsupp.single 0 3 := by
-        intro h; have := congrArg (fun f : Fin 3 →₀ ℕ => f 0) h; simp at this
-      have h02 : (Finsupp.single (2 : Fin 3) 3) ≠ Finsupp.single 0 3 := by
-        intro h; have := congrArg (fun f : Fin 3 →₀ ℕ => f 0) h; simp at this
-      simp only [coeff_add, X_pow_eq_monomial, coeff_monomial, ↓reduceIte, if_neg h01, if_neg h02]
-      norm_num
-    have hle := le_totalDegree hmem
-    simpa using hle
+theorem cubic_deg :
+    (X 0 ^ 3 + X 1 ^ 3 + X 2 ^ 3 : MvPolynomial (Fin 3) ℚ).totalDegree ≤ 3 := by
+  refine (totalDegree_add _ _).trans (max_le ((totalDegree_add _ _).trans (max_le ?_ ?_)) ?_) <;>
+    simp [totalDegree_X_pow]
 
-private lemma finsupp_sum_fin3 (m : Fin 3 →₀ ℕ) :
-    m.sum (fun _ k => k) = m 0 + m 1 + m 2 := by
-  rw [Finsupp.sum_fintype _ _ (fun _ => rfl), Fin.sum_univ_three]
+theorem finsupp_cases (m : Fin 3 →₀ ℕ) (h : m 0 + m 1 + m 2 ≤ 1) :
+    m = 0 ∨ m = Finsupp.single 0 1 ∨ m = Finsupp.single 1 1 ∨ m = Finsupp.single 2 1 := by
+  by_cases h0 : m 0 = 1
+  · right; left
+    ext i; fin_cases i <;> simp <;> omega
+  by_cases h1 : m 1 = 1
+  · right; right; left
+    ext i; fin_cases i <;> simp <;> omega
+  by_cases h2 : m 2 = 1
+  · right; right; right
+    ext i; fin_cases i <;> simp <;> omega
+  · left
+    ext i; fin_cases i <;> simp <;> omega
 
-private lemma symm_deg_one_form {f : MvPolynomial (Fin 3) ℚ} (hsym : f.IsSymmetric)
-    (hdeg : f.totalDegree = 1) :
-    ∃ a b : ℚ, a ≠ 0 ∧ f = C b + C a * (X 0 + X 1 + X 2) := by
-  let a : ℚ := coeff (Finsupp.single 0 1) f
-  let b : ℚ := coeff 0 f
-  have hcoeff_eq : ∀ i : Fin 3, coeff (Finsupp.single i 1) f = a := by
-    intro i
-    have h1 := coeff_rename_mapDomain (Equiv.swap (0 : Fin 3) i) (Equiv.swap 0 i).injective
-      f (Finsupp.single 0 1)
-    rw [hsym (Equiv.swap 0 i), Finsupp.mapDomain_single, Equiv.swap_apply_left] at h1
-    exact h1
-  have hfeq : f = C b + C a * (X 0 + X 1 + X 2) := by
-    ext m
-    have hrhs : coeff m (C b + C a * (X 0 + X 1 + X 2)) =
-        (if 0 = m then b else 0) +
-        a * ((if Finsupp.single 0 1 = m then 1 else 0) +
-             (if Finsupp.single 1 1 = m then 1 else 0) +
-             (if Finsupp.single 2 1 = m then 1 else 0)) := by
-      simp only [coeff_add, coeff_C, coeff_C_mul, coeff_X]
-    rw [hrhs]
-    by_cases hgt : 1 < m 0 + m 1 + m 2
-    · have hl : coeff m f = 0 := by
-        apply coeff_eq_zero_of_totalDegree_lt
-        rw [hdeg]
-        change 1 < m.sum (fun _ k => k)
-        rw [finsupp_sum_fin3]; exact hgt
-      have hne0 : (0 : Fin 3 →₀ ℕ) ≠ m := by
-        intro h; rw [← h] at hgt; simp at hgt
-      have hne_s : ∀ i : Fin 3, Finsupp.single i 1 ≠ m := by
-        intro i h; rw [← h] at hgt; fin_cases i <;> simp at hgt
-      rw [hl, if_neg hne0, if_neg (hne_s 0), if_neg (hne_s 1), if_neg (hne_s 2)]
-      ring
-    · have hm_le : m 0 + m 1 + m 2 ≤ 1 := by omega
-      have hcase : m = 0 ∨ m = Finsupp.single 0 1 ∨ m = Finsupp.single 1 1 ∨ m = Finsupp.single 2 1 := by
-        by_cases h0 : m 0 = 1
-        · right; left; ext i; fin_cases i <;> simp <;> omega
-        · by_cases h1 : m 1 = 1
-          · right; right; left; ext i; fin_cases i <;> simp <;> omega
-          · by_cases h2 : m 2 = 1
-            · right; right; right; ext i; fin_cases i <;> simp <;> omega
-            · left; ext i; fin_cases i <;> simp <;> omega
-      rcases hcase with rfl | rfl | rfl | rfl
-      · have hs : ∀ i : Fin 3, Finsupp.single i 1 ≠ (0 : Fin 3 →₀ ℕ) := fun i h => by
-          have := congrArg (fun g : Fin 3 →₀ ℕ => g i) h; simp at this
-        rw [if_pos rfl, if_neg (hs 0), if_neg (hs 1), if_neg (hs 2)]
-        simp [b]
-      · have h0 : (0 : Fin 3 →₀ ℕ) ≠ Finsupp.single 0 1 := fun h => by
-          have := congrArg (fun g : Fin 3 →₀ ℕ => g 0) h; simp at this
-        have h1 : Finsupp.single (1 : Fin 3) 1 ≠ Finsupp.single 0 1 := fun h => by
-          have := congrArg (fun g : Fin 3 →₀ ℕ => g 0) h; simp at this
-        have h2 : Finsupp.single (2 : Fin 3) 1 ≠ Finsupp.single 0 1 := fun h => by
-          have := congrArg (fun g : Fin 3 →₀ ℕ => g 0) h; simp at this
-        rw [if_neg h0, if_pos rfl, if_neg h1, if_neg h2, hcoeff_eq 0]; ring
-      · have h0 : (0 : Fin 3 →₀ ℕ) ≠ Finsupp.single 1 1 := fun h => by
-          have := congrArg (fun g : Fin 3 →₀ ℕ => g 1) h; simp at this
-        have h1 : Finsupp.single (0 : Fin 3) 1 ≠ Finsupp.single 1 1 := fun h => by
-          have := congrArg (fun g : Fin 3 →₀ ℕ => g 1) h; simp at this
-        have h2 : Finsupp.single (2 : Fin 3) 1 ≠ Finsupp.single 1 1 := fun h => by
-          have := congrArg (fun g : Fin 3 →₀ ℕ => g 1) h; simp at this
-        rw [if_neg h0, if_neg h1, if_pos rfl, if_neg h2, hcoeff_eq 1]; ring
-      · have h0 : (0 : Fin 3 →₀ ℕ) ≠ Finsupp.single 2 1 := fun h => by
-          have := congrArg (fun g : Fin 3 →₀ ℕ => g 2) h; simp at this
-        have h1 : Finsupp.single (0 : Fin 3) 1 ≠ Finsupp.single 2 1 := fun h => by
-          have := congrArg (fun g : Fin 3 →₀ ℕ => g 2) h; simp at this
-        have h2 : Finsupp.single (1 : Fin 3) 1 ≠ Finsupp.single 2 1 := fun h => by
-          have := congrArg (fun g : Fin 3 →₀ ℕ => g 2) h; simp at this
-        rw [if_neg h0, if_neg h1, if_neg h2, if_pos rfl, hcoeff_eq 2]; ring
-  have ha : a ≠ 0 := by
-    intro ha0
-    rw [ha0, map_zero, zero_mul, add_zero] at hfeq
-    rw [hfeq, totalDegree_C] at hdeg
-    omega
-  exact ⟨a, b, ha, hfeq⟩
+theorem coeff_swap (f : MvPolynomial (Fin 3) ℚ) (hs : f.IsSymmetric) (i j : Fin 3) :
+    coeff (Finsupp.single j 1) f = coeff (Finsupp.single i 1) f := by
+  have h1 := hs (Equiv.swap i j)
+  have h2 := coeff_rename_mapDomain (Equiv.swap i j) (Equiv.injective _) f (Finsupp.single i 1)
+  rw [Finsupp.mapDomain_single, h1] at h2
+  simpa using h2
 
-private lemma no_deg_one_symm_factor {f g : MvPolynomial (Fin 3) ℚ}
-    (hsym : f.IsSymmetric) (hdeg : f.totalDegree = 1)
-    (hprod : f * g = X 0 ^ 3 + X 1 ^ 3 + X 2 ^ 3) : False := by
-  rcases symm_deg_one_form hsym hdeg with ⟨a, b, ha, rfl⟩
-  have hev1 := congrArg (eval ![-b / a, (0 : ℚ), 0]) hprod
-  simp only [map_mul, map_add, map_pow, eval_C, eval_X, Matrix.cons_val_zero, Matrix.cons_val_one,
-    Matrix.cons_val] at hev1
-  have hzero1 : b + a * (-b / a + 0 + 0) = 0 := by
-    rw [add_zero, add_zero, mul_div_cancel₀ (-b) ha]; ring
-  rw [hzero1, zero_mul] at hev1
-  have hb : b = 0 := by
-    have hcube : (-b / a) ^ 3 = 0 := by linarith
-    have hdiv : -b / a = 0 := by
-      have h1 : (-b / a) * ((-b / a) * (-b / a)) = 0 := by
-        calc (-b / a) * ((-b / a) * (-b / a)) = (-b / a) ^ 3 := by ring
-          _ = 0 := hcube
-      rcases mul_eq_zero.mp h1 with h | h
-      · exact h
-      · rcases mul_eq_zero.mp h with h | h <;> exact h
-    have : -b = 0 := (div_eq_zero_iff.mp hdiv).resolve_right ha
-    linarith
-  subst hb
-  have hev2 := congrArg (eval ![(1 : ℚ), 1, -2]) hprod
-  simp only [map_mul, map_add, map_pow, eval_C, eval_X, Matrix.cons_val_zero, Matrix.cons_val_one,
-    Matrix.cons_val] at hev2
-  norm_num at hev2
+theorem affine_form (f : MvPolynomial (Fin 3) ℚ) (hd : f.totalDegree ≤ 1)
+    (hs : f.IsSymmetric) :
+    f = C (coeff 0 f) + C (coeff (Finsupp.single 0 1) f) * X 0
+      + C (coeff (Finsupp.single 0 1) f) * X 1 + C (coeff (Finsupp.single 0 1) f) * X 2 := by
+  have h1 := coeff_swap f hs 0 1
+  have h2 := coeff_swap f hs 0 2
+  have e1 : (0 : Fin 3 →₀ ℕ) ≠ Finsupp.single 0 1 := fun h => by
+    simpa using DFunLike.congr_fun h 0
+  have e2 : (0 : Fin 3 →₀ ℕ) ≠ Finsupp.single 1 1 := fun h => by
+    simpa using DFunLike.congr_fun h 1
+  have e3 : (0 : Fin 3 →₀ ℕ) ≠ Finsupp.single 2 1 := fun h => by
+    simpa using DFunLike.congr_fun h 2
+  have e01 : (Finsupp.single 0 1 : Fin 3 →₀ ℕ) ≠ Finsupp.single 1 1 := fun h => by
+    simpa using DFunLike.congr_fun h 0
+  have e02 : (Finsupp.single 0 1 : Fin 3 →₀ ℕ) ≠ Finsupp.single 2 1 := fun h => by
+    simpa using DFunLike.congr_fun h 0
+  have e12 : (Finsupp.single 1 1 : Fin 3 →₀ ℕ) ≠ Finsupp.single 2 1 := fun h => by
+    simpa using DFunLike.congr_fun h 1
+  ext m
+  by_cases hsum : m 0 + m 1 + m 2 ≤ 1
+  · rcases finsupp_cases m hsum with rfl | rfl | rfl | rfl
+    · simp [coeff_C_mul, coeff_X', coeff_C, e1.symm, e2.symm, e3.symm]
+    · simp [coeff_C_mul, coeff_X', coeff_C, e1, e01.symm, e02.symm]
+    · simp [coeff_C_mul, coeff_X', coeff_C, e2, e01, e12.symm, h1]
+    · simp [coeff_C_mul, coeff_X', coeff_C, e3, e02, e12, h2]
+  · have hz : coeff m f = 0 := by
+      by_contra hne
+      have := le_totalDegree (mem_support_iff.mpr hne)
+      rw [Finsupp.sum_fintype _ _ (fun _ => rfl), Fin.sum_univ_three] at this
+      omega
+    have n0 : (0 : Fin 3 →₀ ℕ) ≠ m := by
+      rintro rfl; simp at hsum
+    have n1 : (Finsupp.single 0 1 : Fin 3 →₀ ℕ) ≠ m := by
+      rintro rfl; simp at hsum
+    have n2 : (Finsupp.single 1 1 : Fin 3 →₀ ℕ) ≠ m := by
+      rintro rfl; simp at hsum
+    have n3 : (Finsupp.single 2 1 : Fin 3 →₀ ℕ) ≠ m := by
+      rintro rfl; simp at hsum
+    simp [coeff_C_mul, coeff_X', coeff_C, hz, n0, n1, n2, n3]
 
-end OMA.Proof_mo_459632
+theorem key (f g : MvPolynomial (Fin 3) ℚ) (hf : f.IsSymmetric)
+    (hfg : f * g = X 0 ^ 3 + X 1 ^ 3 + X 2 ^ 3) (hd : f.totalDegree ≤ 1) :
+    f.totalDegree = 0 := by
+  obtain ⟨a, b, hform⟩ : ∃ a b : ℚ, f = C a + C b * X 0 + C b * X 1 + C b * X 2 :=
+    ⟨_, _, affine_form f hd hf⟩
+  by_cases hb : b = 0
+  · rw [hform, hb]; simp
+  · exfalso
+    have E : ∀ p : Fin 3 → ℚ,
+        (a + b * p 0 + b * p 1 + b * p 2) * eval p g = p 0 ^ 3 + p 1 ^ 3 + p 2 ^ 3 := by
+      intro p
+      have := congrArg (eval p) hfg
+      rw [hform] at this
+      simpa using this
+    have h1 := E ![-a / b, 0, 0]
+    have h2 := E ![1, 1, -2]
+    simp at h1 h2
+    have ha : a = 0 := by
+      have h3 : a + b * (-a / b) = 0 := by field_simp; ring
+      rw [h3] at h1
+      have h4 : (-a / b) ^ 3 = 0 := by linarith
+      have h5 : -a / b = 0 := by simpa using h4
+      rcases div_eq_zero_iff.mp h5 with h | h
+      · linarith
+      · exact absurd h hb
+    rw [ha] at h2
+    have h6 : 0 + b + b + -(b * 2) = 0 := by ring
+    rw [h6] at h2
+    norm_num at h2
+
+end Mo459632
 
 theorem OMA.solution : type_of% @OMA.S_mo_459632.main := by
   intro f g hf hg hfg
-  rw [OMA.Proof_mo_459632.target_eq] at hfg
-  have hne : f * g ≠ 0 := by
-    intro h0
-    rw [h0] at hfg
-    have := congrArg MvPolynomial.totalDegree hfg
-    rw [MvPolynomial.totalDegree_zero, OMA.Proof_mo_459632.target_totalDegree] at this
-    omega
-  have hsum : f.totalDegree + g.totalDegree = 3 := by
-    have h1 := MvPolynomial.totalDegree_mul_of_isDomain (left_ne_zero_of_mul hne) (right_ne_zero_of_mul hne)
-    rw [← h1, hfg, OMA.Proof_mo_459632.target_totalDegree]
-  by_contra hboth
-  push Not at hboth
-  rcases hboth with ⟨hf0, hg0⟩
-  have hcase : f.totalDegree = 1 ∨ g.totalDegree = 1 := by omega
-  rcases hcase with hf1 | hg1
-  · exact OMA.Proof_mo_459632.no_deg_one_symm_factor hf hf1 hfg
-  · exact OMA.Proof_mo_459632.no_deg_one_symm_factor hg hg1 (mul_comm g f ▸ hfg)
+  rw [Mo459632.cubic_eq] at hfg
+  have hf0 : f ≠ 0 := by
+    rintro rfl
+    have := congrArg (MvPolynomial.eval ![1, 0, 0]) hfg
+    simp at this
+  have hg0 : g ≠ 0 := by
+    rintro rfl
+    have := congrArg (MvPolynomial.eval ![1, 0, 0]) hfg
+    simp at this
+  have htd : f.totalDegree + g.totalDegree ≤ 3 := by
+    rw [← MvPolynomial.totalDegree_mul_of_isDomain hf0 hg0, hfg]
+    exact Mo459632.cubic_deg
+  rcases (by omega : f.totalDegree ≤ 1 ∨ g.totalDegree ≤ 1) with h | h
+  · left; exact Mo459632.key f g hf hfg h
+  · right; exact Mo459632.key g f hg (by rw [mul_comm]; exact hfg) h

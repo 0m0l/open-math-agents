@@ -11,74 +11,38 @@ private theorem derivative_prime_mul {p q : ℕ} (hp : p.Prime) (hq : q.Prime) :
   simp [Nat.mul_div_cancel_left _ hp.pos, Nat.mul_div_cancel _ hq.pos, add_comm]
 
 private theorem gcd_gt_one_of_common_prime {p a n : ℕ} (hp : p.Prime)
-    (ha : p ∣ a) (hn : p ∣ n) (hnpos : 0 < n) : 1 < a.gcd n := by
-  exact lt_of_lt_of_le hp.one_lt
-    (Nat.le_of_dvd (Nat.gcd_pos_of_pos_right _ hnpos) (Nat.dvd_gcd ha hn))
-
-private theorem infinitely_many_multiples (hd : Dickson) {p : ℕ} (hp : p.Prime) :
-    {n ∈ terms | p ∣ n}.Infinite := by
-  let slope : Fin 2 → ℤ := ![1, p]
-  let intercept : Fin 2 → ℤ := ![1, -1]
-  have hslope (i : Fin 2) : 0 < slope i := by
-    fin_cases i <;> simp [slope, hp.pos]
-  have hlocal (l : ℕ) (hl : l.Prime) :
-      ∃ x : ℤ, ∀ i, ¬ ((l : ℤ) ∣ slope i * x + intercept i) := by
-    have hone : ¬ ((l : ℤ) ∣ (1 : ℤ)) := by exact_mod_cast hl.not_dvd_one
-    refine ⟨0, ?_⟩
-    intro i
-    fin_cases i <;> simpa [intercept, Int.dvd_neg] using hone
-  have hinf := hd 2 slope intercept (by decide) hslope hlocal
-  apply Set.infinite_of_forall_exists_gt
-  intro bound
-  obtain ⟨x, hx, hbound⟩ := hinf.exists_gt bound
-  change 0 < x ∧ ∀ i, (slope i * (x : ℤ) + intercept i).toNat.Prime at hx
-  let q := ((p : ℤ) * (x : ℤ) + (-1)).toNat
-  have hq : q.Prime := by simpa [q, slope, intercept] using hx.2 1
-  have ht : (x + 1).Prime := by simpa [slope, intercept] using hx.2 0
-  have hmul : (2 : ℤ) * x ≤ (p : ℤ) * x := by
-    gcongr
-    exact_mod_cast hp.two_le
-  have hxpos : (0 : ℤ) < x := by exact_mod_cast hx.1
-  have hqCast : (q : ℤ) = (p : ℤ) * x - 1 := by
-    calc
-      (q : ℤ) = (p : ℤ) * x + (-1) := Int.toNat_of_nonneg (by omega)
-      _ = (p : ℤ) * x - 1 := by ring
-  have hderiv : p + q + 1 = p * (x + 1) := by
-    have h : (p : ℤ) + (q : ℤ) + 1 = (p : ℤ) * ((x : ℤ) + 1) := by
-      rw [hqCast]
-      ring
-    exact_mod_cast h
-  have hxq : x ≤ q := by
-    have h : (x : ℤ) ≤ (q : ℤ) := by omega
-    exact_mod_cast h
-  have hpn : p ∣ p * q := ⟨q, rfl⟩
-  refine ⟨p * q, ⟨?_, hpn⟩, ?_⟩
-  · refine ⟨hp.mul_isAlmostPrime_two hq, p * (x + 1), hp.mul_isAlmostPrime_two ht, ?_, ?_⟩
-    · rw [derivative_prime_mul hp hq, hderiv]
-    · exact gcd_gt_one_of_common_prime hp ⟨x + 1, rfl⟩ hpn (Nat.mul_pos hp.pos hq.pos)
-  · have hqn : q ≤ p * q := by simpa using Nat.mul_le_mul_right q hp.one_lt.le
-    omega
+    (ha : p ∣ a) (hn : p ∣ n) (hnpos : 0 < n) : 1 < a.gcd n :=
+  hp.one_lt.trans_le (Nat.le_of_dvd (Nat.gcd_pos_of_pos_right _ hnpos) (Nat.dvd_gcd ha hn))
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a190272.main := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · intro hd
-    have hmultiples (p : ℕ) (hp : p.Prime) := infinitely_many_multiples hd hp
+  refine ⟨fun hd => ?_, fun p q r ⟨hp, _, hq, hr, _, heq⟩ hoverlap => ?_, fun n ⟨_, a, _, h⟩ => ⟨a, h⟩,
+    fun n ⟨hn, a, ha, heq, _⟩ => ⟨hn, a, ha, heq⟩, fun n hn => ⟨n - 2, by have := hn.2; have := hn.1; omega⟩⟩
+  · have hmultiples : ∀ p : ℕ, p.Prime → {n ∈ terms | p ∣ n}.Infinite := fun p hp => by
+      have hinf := hd 2 ![1, p] ![1, -1] (by decide) (fun i => by fin_cases i <;> simp [hp.pos])
+        fun l hl => ⟨0, fun i => by
+          fin_cases i <;> simpa [Int.dvd_neg] using (show ¬ ((l : ℤ) ∣ 1) by exact_mod_cast hl.not_dvd_one)⟩
+      apply Set.infinite_of_forall_exists_gt
+      intro bound
+      obtain ⟨x, hx, hbound⟩ := hinf.exists_gt bound
+      have hq : (((p : ℤ) * x + -1).toNat).Prime := by simpa using hx.2 1
+      have ht : (x + 1).Prime := by simpa using hx.2 0
+      have hmul : (2 : ℤ) * x ≤ p * x := by gcongr; exact_mod_cast hp.two_le
+      have hxpos : (0 : ℤ) < x := by exact_mod_cast hx.1
+      generalize hqd : ((p : ℤ) * x + -1).toNat = q at hq
+      have hqCast : (q : ℤ) = p * x + -1 := hqd ▸ Int.toNat_of_nonneg (by omega)
+      have hderiv : p + q + 1 = p * (x + 1) := by
+        have : (p + q + 1 : ℤ) = p * (x + 1) := by rw [hqCast]; ring
+        exact_mod_cast this
+      have hxq : (x : ℤ) ≤ q := by omega
+      refine ⟨p * q, ⟨⟨hp.mul_isAlmostPrime_two hq, p * (x + 1), hp.mul_isAlmostPrime_two ht, by
+        rw [derivative_prime_mul hp hq, hderiv],
+        gcd_gt_one_of_common_prime hp ⟨x + 1, rfl⟩ ⟨q, rfl⟩ (Nat.mul_pos hp.pos hq.pos)⟩, ⟨q, rfl⟩⟩, ?_⟩
+      have := hp.two_le
+      have : x ≤ q := by exact_mod_cast hxq
+      nlinarith
     exact ⟨(hmultiples 2 Nat.prime_two).mono (fun _ hn => hn.1), hmultiples⟩
-  · intro p q r hw hoverlap
-    obtain ⟨hp, _, hq, hr, _, heq⟩ := hw
-    have hpn : p ∣ q * r := by
-      rcases hoverlap with hpq | hpr
-      · rw [hpq]
-        exact ⟨r, rfl⟩
-      · rw [hpr]
-        exact ⟨q, Nat.mul_comm q r⟩
-    refine ⟨hq.mul_isAlmostPrime_two hr, p * q, hp.mul_isAlmostPrime_two hq, ?_, ?_⟩
-    · rw [derivative_prime_mul hq hr, heq]
-    · exact gcd_gt_one_of_common_prime hp ⟨q, rfl⟩ hpn (Nat.mul_pos hq.pos hr.pos)
-  · rintro n ⟨_, a, _, heq, hgcd⟩
-    exact ⟨a, heq, hgcd⟩
-  · rintro n ⟨hn, a, ha, heq, _⟩
-    exact ⟨hn, a, ha, heq⟩
-  · intro n hn
-    obtain ⟨hn, heq⟩ := hn
-    exact ⟨n - 2, by omega⟩
+  · refine ⟨hq.mul_isAlmostPrime_two hr, p * q, hp.mul_isAlmostPrime_two hq, by
+      rw [derivative_prime_mul hq hr, heq], gcd_gt_one_of_common_prime hp ⟨q, rfl⟩ ?_ (Nat.mul_pos hq.pos hr.pos)⟩
+    rcases hoverlap with rfl | rfl
+    · exact ⟨r, rfl⟩
+    · exact ⟨q, Nat.mul_comm q p⟩

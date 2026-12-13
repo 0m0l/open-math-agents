@@ -48,9 +48,8 @@ lemma window (L r : ℝ) (hL : 0 < L)
              apply Finset.sum_le_sum
              intro i _
              change |t i-x i|^2 ≤ L^2
-             rw [sq_abs]
-             nlinarith [(hc i).1, (hc i).2, mul_nonneg (sub_nonneg.mpr (hc i).1)
-               (show 0 ≤ L-(x i-t i) by linarith [(hc i).2])]
+             exact pow_le_pow_left₀ (abs_nonneg _) (abs_le.mpr
+               ⟨by linarith [(hc i).2], by linarith [(hc i).1]⟩) 2
            _ ≤ _ := by simp; nlinarith [sq_nonneg L]
     have hn := Metric.mem_closedBall.mp (hF hx)
     rw [dist_zero_right] at hn
@@ -67,7 +66,8 @@ lemma window (L r : ℝ) (hL : 0 < L)
       have hT : T ∈ choices := Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr (Finset.filter_subset _ _),
         t,fun x hx => (Finset.mem_filter.mp hx).2⟩
       have count : (T.card : ENNReal) = ∑ x ∈ F, f x t := by
-        simp only [T,Finset.card_filter, Nat.cast_sum, Nat.cast_ite, Nat.cast_one, Nat.cast_zero, f, indicator_apply]
+        simp only [T, Finset.card_filter, Nat.cast_sum, Nat.cast_ite, Nat.cast_one, Nat.cast_zero,
+          f, indicator_apply]
         apply Finset.sum_congr rfl
         intro x _
         by_cases hx : t ∈ Q x <;> simp [hx]
@@ -85,14 +85,10 @@ lemma window (L r : ℝ) (hL : 0 < L)
   have bound := ENNReal.toReal_mono (by finiteness : (G.card : ENNReal)*volume W ≠ ⊤) hi
   simpa [ENNReal.toReal_ofReal hL.le, mul_comm, W] using bound
 
-theorem average (L η : ℝ) (hL : 0 < L) (hη : 0 < η) :
-    ∀ᶠ r : ℝ in atTop, ∀ F : Finset (EuclideanSpace ℝ (Fin 5)),
-    (F : Set _) ⊆ Metric.closedBall (0 : EuclideanSpace ℝ (Fin 5)) (r + 1) →
-    ∃ G ⊆ F, ∃ a : EuclideanSpace ℝ (Fin 5),
-      (∀ x ∈ G, ∀ i, x i ∈ Set.Icc (a i) (a i + L)) ∧
-      (F.card : ℝ) * L ^ 5 ≤
-        ((volume (Metric.ball (0 : EuclideanSpace ℝ (Fin 5)) 1)).toReal + η) *
-          r ^ 5 * (G.card : ℝ) := by
+end PackingAverage
+
+theorem OMA.solution : OMA.R_oeis_a222069_R1.H2 := by
+  intro L η hL hη
   let V := (volume (Metric.ball (0 : EuclideanSpace ℝ (Fin 5)) 1)).toReal
   have ht : Tendsto (fun r : ℝ => 1+(2+5*L)/r) atTop (𝓝 (1+0)) :=
     tendsto_const_nhds.add (tendsto_const_nhds.div_atTop tendsto_id)
@@ -101,7 +97,7 @@ theorem average (L η : ℝ) (hL : 0 < L) (hη : 0 < η) :
   filter_upwards [limit.eventually_lt_const (show V < V+η by linarith), eventually_gt_atTop (0:ℝ)]
     with r hbound hr
   intro F hF
-  obtain ⟨G,hG,a,ha,hcount⟩ := window L r hL F hF
+  obtain ⟨G,hG,a,ha,hcount⟩ := PackingAverage.window L r hL F hF
   refine ⟨G,hG,a,ha,hcount.trans (mul_le_mul_of_nonneg_right ?_ (by positivity))⟩
   rw [Measure.addHaar_ball_of_pos volume 0 (by positivity), finrank_euclideanSpace_fin,
     ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity)]
@@ -109,7 +105,3 @@ theorem average (L η : ℝ) (hL : 0 < L) (hη : 0 < η) :
     field_simp
     ring
   exact he.le.trans (mul_le_mul_of_nonneg_right hbound.le (by positivity))
-
-end PackingAverage
-
-theorem OMA.solution : OMA.R_oeis_a222069_R1.H2 := PackingAverage.average

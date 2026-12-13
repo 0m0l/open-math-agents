@@ -29,14 +29,13 @@ private theorem minBits (L : List ℕ) (h : ∀ d ∈ L, d < 2) : 2^L.sum ≤ of
       simp [ofDigits_cons, pow_add] <;> omega
 
 private theorem witness (n : ℕ) : (digits 2 (2^n-1)).sum = n := by
-  have e : ofDigits 2 (List.replicate n 1) + 1 = 2^n := by
-    induction n with
-    | zero => simp
-    | succ n ih => simp [List.replicate_succ, ofDigits_cons, pow_succ]; omega
-  have h := sum_digits_ofDigits_eq_sum (by decide : 1 < 2)
-    (L := List.replicate n 1) (l := n) (by simp)
-  rw [show ofDigits 2 (List.replicate n 1) = 2^n-1 by omega] at h
-  simpa using h
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have hp : 0 < (2 : ℕ)^n := by positivity
+    rw [pow_succ' 2, show 2*2^n-1=1+2*(2^n-1) by omega,
+      digits_add 2 (by decide) 1 _ (by decide) (Or.inl (by decide)), List.sum_cons, ih]
+    omega
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a000918.main := by
   intro n hn

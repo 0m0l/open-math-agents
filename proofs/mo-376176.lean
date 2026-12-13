@@ -871,73 +871,80 @@ lemma cos_ge_seven_tenths_of_abs_le_half {δ : ℝ} (hδ : |δ| ≤ 1 / 2) :
   rw [Real.cos_pi_div_four] at h1
   exact hsqrt.trans h1
 
-lemma osc_sin_window_even (k : ℕ) (hk : 1 ≤ k) :
-    let U := Real.exp (8 * (2 * Real.pi * (k : ℝ) + Real.pi / 2))
-    ∀ t : ℝ, Real.exp (U / 8) ≤ t → t ≤ Real.exp (8 * U) →
-      (7 / 10 : ℝ) ≤ Real.sin (oscPsi t) := by
-  intro U t hta htb
-  have hθ : 2 * Real.pi * (k : ℝ) + Real.pi / 2 ≥ 5 * Real.pi / 2 := by
-    have hk1 : (1 : ℝ) ≤ (k : ℝ) := Nat.one_le_cast.mpr hk
-    nlinarith [Real.pi_pos]
-  have hU_gt_16 : 16 < U := by
+
+lemma osc_window {c : ℝ} (hc : 5 * Real.pi / 2 ≤ c) :
+    let W := Real.exp (8 * c)
+    ∀ t : ℝ, Real.exp (W / 8) ≤ t → t ≤ Real.exp (8 * W) →
+      |oscPsi t - c| ≤ 1 / 2 := by
+  intro W t hta htb
+  have hW_gt_16 : 16 < W := by
     have h2 : (16 : ℝ) < Real.exp 4 := by
       calc
         (16 : ℝ) = 2 ^ 4 := by norm_num
         _ < (Real.exp 1) ^ 4 := by gcongr; exact exp_one_gt_two
         _ = Real.exp (4 * 1) := (Real.exp_nat_mul 1 4).symm
         _ = Real.exp 4 := by ring_nf
-    have hU4 : Real.exp 4 < U := by
-      apply Real.exp_lt_exp.mpr
-      linarith [Real.pi_gt_three]
+    have hW4 : Real.exp 4 < W := Real.exp_lt_exp.mpr (by linarith [Real.pi_gt_three])
     linarith
   have ht1 : 1 ≤ t := by
-    have ha1 : 1 ≤ Real.exp (U / 8) := Real.one_le_exp (by linarith)
+    have ha1 : 1 ≤ Real.exp (W / 8) := Real.one_le_exp (by linarith)
     linarith
-  have hlogU : Real.log U = 8 * (2 * Real.pi * (k : ℝ) + Real.pi / 2) := by
-    simp only [U, Real.log_exp]
-  have h_low : (2 * Real.pi * (k : ℝ) + Real.pi / 2) - 1 / 2 ≤ oscPsi t := by
-    have h_inner : U / 8 ≤ Real.log (t + Real.exp 2) := by
+  have hlogW : Real.log W = 8 * c := by
+    simp only [W, Real.log_exp]
+  have h_low : c - 1 / 2 ≤ oscPsi t := by
+    have h_inner : W / 8 ≤ Real.log (t + Real.exp 2) := by
       calc
-        U / 8 = Real.log (Real.exp (U / 8)) := (Real.log_exp _).symm
+        W / 8 = Real.log (Real.exp (W / 8)) := (Real.log_exp _).symm
         _ ≤ Real.log (t + Real.exp 2) :=
           Real.log_le_log (Real.exp_pos _) (by linarith [Real.exp_pos (2 : ℝ)])
-    have h_outer : Real.log (U / 8) ≤ Real.log (Real.log (t + Real.exp 2)) :=
+    have h_outer : Real.log (W / 8) ≤ Real.log (Real.log (t + Real.exp 2)) :=
       Real.log_le_log (by linarith) h_inner
-    rw [Real.log_div (by linarith) (by norm_num), hlogU] at h_outer
+    rw [Real.log_div (by linarith) (by norm_num), hlogW] at h_outer
     have hpsi : oscPsi t = (1 / 8 : ℝ) * Real.log (Real.log (t + Real.exp 2)) := by
       simp [oscPsi, max_eq_left ht1]
     linarith [log_eight_lt_four]
-  have h_high : oscPsi t ≤ (2 * Real.pi * (k : ℝ) + Real.pi / 2) + 1 / 2 := by
-    have hsum : t + Real.exp 2 ≤ Real.exp (9 * U) := by
-      have h2exp : Real.exp 2 ≤ Real.exp (8 * U) :=
+  have h_high : oscPsi t ≤ c + 1 / 2 := by
+    have hsum : t + Real.exp 2 ≤ Real.exp (9 * W) := by
+      have h2exp : Real.exp 2 ≤ Real.exp (8 * W) :=
         Real.exp_le_exp.mpr (by linarith)
-      have h2le : (2 : ℝ) * Real.exp (8 * U) ≤ Real.exp 1 * Real.exp (8 * U) :=
+      have h2le : (2 : ℝ) * Real.exp (8 * W) ≤ Real.exp 1 * Real.exp (8 * W) :=
         mul_le_mul_of_nonneg_right exp_one_gt_two.le (Real.exp_pos _).le
       calc
-        t + Real.exp 2 ≤ Real.exp (8 * U) + Real.exp (8 * U) := by linarith
-        _ = 2 * Real.exp (8 * U) := by ring
-        _ ≤ Real.exp 1 * Real.exp (8 * U) := h2le
-        _ = Real.exp (1 + 8 * U) := (Real.exp_add 1 (8 * U)).symm
-        _ ≤ Real.exp (9 * U) := Real.exp_le_exp.mpr (by linarith)
-    have h_inner : Real.log (t + Real.exp 2) ≤ 9 * U := by
+        t + Real.exp 2 ≤ Real.exp (8 * W) + Real.exp (8 * W) := by linarith
+        _ = 2 * Real.exp (8 * W) := by ring
+        _ ≤ Real.exp 1 * Real.exp (8 * W) := h2le
+        _ = Real.exp (1 + 8 * W) := (Real.exp_add 1 (8 * W)).symm
+        _ ≤ Real.exp (9 * W) := Real.exp_le_exp.mpr (by linarith)
+    have h_inner : Real.log (t + Real.exp 2) ≤ 9 * W := by
       calc
-        Real.log (t + Real.exp 2) ≤ Real.log (Real.exp (9 * U)) :=
+        Real.log (t + Real.exp 2) ≤ Real.log (Real.exp (9 * W)) :=
           Real.log_le_log (by linarith [Real.exp_pos (2 : ℝ)]) hsum
-        _ = 9 * U := Real.log_exp _
-    have h_outer : Real.log (Real.log (t + Real.exp 2)) ≤ Real.log (9 * U) :=
+        _ = 9 * W := Real.log_exp _
+    have h_outer : Real.log (Real.log (t + Real.exp 2)) ≤ Real.log (9 * W) :=
       Real.log_le_log (by
         have h0 : 0 < Real.log (Real.exp 2) := by rw [Real.log_exp]; norm_num
         exact h0.trans_le (Real.log_le_log (Real.exp_pos 2) (by linarith))) h_inner
-    rw [Real.log_mul (by norm_num) (by linarith), hlogU] at h_outer
+    rw [Real.log_mul (by norm_num) (by linarith), hlogW] at h_outer
     have hpsi : oscPsi t = (1 / 8 : ℝ) * Real.log (Real.log (t + Real.exp 2)) := by
       simp [oscPsi, max_eq_left ht1]
     linarith [log_nine_lt_four]
-  let δ := oscPsi t - (2 * Real.pi * (k : ℝ) + Real.pi / 2)
-  have hδ : |δ| ≤ 1 / 2 := abs_le.mpr ⟨by dsimp only [δ]; linarith, by dsimp only [δ]; linarith⟩
-  have h_sin_eq : Real.sin (oscPsi t) = Real.cos δ := by
-    have h_split : oscPsi t = (δ + Real.pi / 2) + k * (2 * Real.pi) := by
-      dsimp only [δ]; ring
-    rw [h_split, Real.sin_add_nat_mul_two_pi, Real.sin_add, Real.sin_pi_div_two, Real.cos_pi_div_two]
+  exact abs_le.mpr ⟨by linarith, by linarith⟩
+
+lemma osc_sin_window_even (k : ℕ) (hk : 1 ≤ k) :
+    let U := Real.exp (8 * (2 * Real.pi * (k : ℝ) + Real.pi / 2))
+    ∀ t : ℝ, Real.exp (U / 8) ≤ t → t ≤ Real.exp (8 * U) →
+      (7 / 10 : ℝ) ≤ Real.sin (oscPsi t) := by
+  intro U t hta htb
+  have hδ : |oscPsi t - (2 * Real.pi * (k : ℝ) + Real.pi / 2)| ≤ 1 / 2 :=
+    osc_window (c := 2 * Real.pi * (k : ℝ) + Real.pi / 2)
+      (by nlinarith [Real.pi_pos, (show (1 : ℝ) ≤ (k : ℝ) by exact_mod_cast hk)]) t hta htb
+  have h_sin_eq : Real.sin (oscPsi t) =
+      Real.cos (oscPsi t - (2 * Real.pi * (k : ℝ) + Real.pi / 2)) := by
+    have h_split : oscPsi t =
+        ((oscPsi t - (2 * Real.pi * (k : ℝ) + Real.pi / 2)) + Real.pi / 2) +
+          k * (2 * Real.pi) := by ring
+    rw [h_split, Real.sin_add_nat_mul_two_pi, Real.sin_add, Real.sin_pi_div_two,
+      Real.cos_pi_div_two]
     ring
   rw [h_sin_eq]
   exact cos_ge_seven_tenths_of_abs_le_half hδ
@@ -947,67 +954,14 @@ lemma osc_sin_window_odd (k : ℕ) (hk : 1 ≤ k) :
     ∀ t : ℝ, Real.exp (V / 8) ≤ t → t ≤ Real.exp (8 * V) →
       Real.sin (oscPsi t) ≤ -(7 / 10 : ℝ) := by
   intro V t hta htb
-  have hθ : 2 * Real.pi * (k : ℝ) + 3 * Real.pi / 2 ≥ 7 * Real.pi / 2 := by
-    have hk1 : (1 : ℝ) ≤ (k : ℝ) := Nat.one_le_cast.mpr hk
-    nlinarith [Real.pi_pos]
-  have hV_gt_16 : 16 < V := by
-    have h2 : (16 : ℝ) < Real.exp 4 := by
-      calc
-        (16 : ℝ) = 2 ^ 4 := by norm_num
-        _ < (Real.exp 1) ^ 4 := by gcongr; exact exp_one_gt_two
-        _ = Real.exp (4 * 1) := (Real.exp_nat_mul 1 4).symm
-        _ = Real.exp 4 := by ring_nf
-    have hV4 : Real.exp 4 < V := by
-      apply Real.exp_lt_exp.mpr
-      linarith [Real.pi_gt_three]
-    linarith
-  have ht1 : 1 ≤ t := by
-    have ha1 : 1 ≤ Real.exp (V / 8) := Real.one_le_exp (by linarith)
-    linarith
-  have hlogV : Real.log V = 8 * (2 * Real.pi * (k : ℝ) + 3 * Real.pi / 2) := by
-    simp only [V, Real.log_exp]
-  have h_low : (2 * Real.pi * (k : ℝ) + 3 * Real.pi / 2) - 1 / 2 ≤ oscPsi t := by
-    have h_inner : V / 8 ≤ Real.log (t + Real.exp 2) := by
-      calc
-        V / 8 = Real.log (Real.exp (V / 8)) := (Real.log_exp _).symm
-        _ ≤ Real.log (t + Real.exp 2) :=
-          Real.log_le_log (Real.exp_pos _) (by linarith [Real.exp_pos (2 : ℝ)])
-    have h_outer : Real.log (V / 8) ≤ Real.log (Real.log (t + Real.exp 2)) :=
-      Real.log_le_log (by linarith) h_inner
-    rw [Real.log_div (by linarith) (by norm_num), hlogV] at h_outer
-    have hpsi : oscPsi t = (1 / 8 : ℝ) * Real.log (Real.log (t + Real.exp 2)) := by
-      simp [oscPsi, max_eq_left ht1]
-    linarith [log_eight_lt_four]
-  have h_high : oscPsi t ≤ (2 * Real.pi * (k : ℝ) + 3 * Real.pi / 2) + 1 / 2 := by
-    have hsum : t + Real.exp 2 ≤ Real.exp (9 * V) := by
-      have h2exp : Real.exp 2 ≤ Real.exp (8 * V) :=
-        Real.exp_le_exp.mpr (by linarith)
-      have h2le : (2 : ℝ) * Real.exp (8 * V) ≤ Real.exp 1 * Real.exp (8 * V) :=
-        mul_le_mul_of_nonneg_right exp_one_gt_two.le (Real.exp_pos _).le
-      calc
-        t + Real.exp 2 ≤ Real.exp (8 * V) + Real.exp (8 * V) := by linarith
-        _ = 2 * Real.exp (8 * V) := by ring
-        _ ≤ Real.exp 1 * Real.exp (8 * V) := h2le
-        _ = Real.exp (1 + 8 * V) := (Real.exp_add 1 (8 * V)).symm
-        _ ≤ Real.exp (9 * V) := Real.exp_le_exp.mpr (by linarith)
-    have h_inner : Real.log (t + Real.exp 2) ≤ 9 * V := by
-      calc
-        Real.log (t + Real.exp 2) ≤ Real.log (Real.exp (9 * V)) :=
-          Real.log_le_log (by linarith [Real.exp_pos (2 : ℝ)]) hsum
-        _ = 9 * V := Real.log_exp _
-    have h_outer : Real.log (Real.log (t + Real.exp 2)) ≤ Real.log (9 * V) :=
-      Real.log_le_log (by
-        have h0 : 0 < Real.log (Real.exp 2) := by rw [Real.log_exp]; norm_num
-        exact h0.trans_le (Real.log_le_log (Real.exp_pos 2) (by linarith))) h_inner
-    rw [Real.log_mul (by norm_num) (by linarith), hlogV] at h_outer
-    have hpsi : oscPsi t = (1 / 8 : ℝ) * Real.log (Real.log (t + Real.exp 2)) := by
-      simp [oscPsi, max_eq_left ht1]
-    linarith [log_nine_lt_four]
-  let δ := oscPsi t - (2 * Real.pi * (k : ℝ) + 3 * Real.pi / 2)
-  have hδ : |δ| ≤ 1 / 2 := abs_le.mpr ⟨by dsimp only [δ]; linarith, by dsimp only [δ]; linarith⟩
-  have h_sin_eq : Real.sin (oscPsi t) = -Real.cos δ := by
-    have h_split : oscPsi t = ((δ + Real.pi / 2) + Real.pi) + k * (2 * Real.pi) := by
-      dsimp only [δ]; ring
+  have hδ : |oscPsi t - (2 * Real.pi * (k : ℝ) + 3 * Real.pi / 2)| ≤ 1 / 2 :=
+    osc_window (c := 2 * Real.pi * (k : ℝ) + 3 * Real.pi / 2)
+      (by nlinarith [Real.pi_pos, (show (1 : ℝ) ≤ (k : ℝ) by exact_mod_cast hk)]) t hta htb
+  have h_sin_eq : Real.sin (oscPsi t) =
+      -Real.cos (oscPsi t - (2 * Real.pi * (k : ℝ) + 3 * Real.pi / 2)) := by
+    have h_split : oscPsi t =
+        (((oscPsi t - (2 * Real.pi * (k : ℝ) + 3 * Real.pi / 2)) + Real.pi / 2) +
+          Real.pi) + k * (2 * Real.pi) := by ring
     rw [h_split, Real.sin_add_nat_mul_two_pi, Real.sin_add_pi, Real.sin_add,
       Real.sin_pi_div_two, Real.cos_pi_div_two]
     ring
@@ -1173,6 +1127,49 @@ lemma osc_integral_Ioi_stieltjes {x : ℝ} (hx : 1 < x) :
   rw [hibp, hmeas1, ENNReal.toReal_zero, zero_add, h_diff_eq, h_s1_val]
   field_simp [hx0]
 
+private lemma oscStieltjes_progress (c₀ : ℝ) (hc₀ : Real.pi / 2 ≤ c₀) (M : ℝ) :
+    ∃ v : ℝ, M ≤ v ∧ 1 ≤ v ∧ oscStieltjes v / v = 2 + (1 / 4 : ℝ) * Real.sin c₀ := by
+  let k : ℕ := Nat.ceil (max M 1) + 2
+  let c : ℝ := c₀ + (k : ℝ) * (2 * Real.pi)
+  let v : ℝ := Real.exp (Real.exp (8 * c)) - Real.exp 2
+  have hkM : max M 1 + 1 ≤ (k : ℝ) := by
+    have : (Nat.ceil (max M 1) : ℝ) + 1 ≤ (k : ℝ) := by
+      exact_mod_cast (by omega : Nat.ceil (max M 1) + 1 ≤ k)
+    linarith [Nat.le_ceil (max M 1)]
+  have harg_ge : max M 1 + Real.exp 2 ≤ c := by
+    have h1 : (1 : ℝ) ≤ max M 1 := le_max_right M 1
+    have hpi : (3 : ℝ) < Real.pi := Real.pi_gt_three
+    have hexp2 : Real.exp 2 < 9 := by
+      have : Real.exp 1 < 3 := Real.exp_one_lt_d9.trans (by norm_num)
+      calc
+        Real.exp 2 = Real.exp (2 * 1) := by ring_nf
+        _ = (Real.exp 1) ^ 2 := Real.exp_nat_mul 1 2
+        _ < 3 ^ 2 := by gcongr
+        _ = 9 := by norm_num
+    dsimp only [c]
+    nlinarith [hkM, h1, hpi, hexp2, hc₀]
+  have hv_ge : max M 1 ≤ v := by
+    have harg_nn : 0 ≤ c := by
+      dsimp only [c]
+      nlinarith [Real.pi_pos, hc₀, (Nat.cast_nonneg k : (0 : ℝ) ≤ (k : ℝ))]
+    have h8 : Real.exp (Real.exp (8 * c)) ≥ 8 * c + 2 := by
+      have h_e : Real.exp (8 * c) ≥ 8 * c + 1 := by
+        linarith [Real.add_one_le_exp (8 * c)]
+      linarith [Real.add_one_le_exp (Real.exp (8 * c))]
+    dsimp only [v]
+    linarith
+  have hv1 : 1 ≤ v := (le_max_right M 1).trans hv_ge
+  have hpsi : oscPsi v = c := by
+    have hv_add : v + Real.exp 2 = Real.exp (Real.exp (8 * c)) := by
+      dsimp only [v]; ring
+    simp only [oscPsi, max_eq_left hv1, hv_add, Real.log_exp]
+    ring
+  have hs : Real.sin c = Real.sin c₀ := by
+    dsimp only [c]
+    rw [Real.sin_add_nat_mul_two_pi]
+  refine ⟨v, (le_max_left M 1).trans hv_ge, hv1, ?_⟩
+  rw [oscStieltjes_div_eq hv1, hpsi, hs]
+
 lemma oscillatory_counterexample :
     ∃ (s : StieltjesFunction ℝ) (c C : ℝ),
       0 < c ∧
@@ -1196,94 +1193,22 @@ lemma oscillatory_counterexample :
       refine liminf_le_of_le h_bounded_ge fun b hb => ?_
       rw [eventually_atTop] at hb
       obtain ⟨M, hM⟩ := hb
-      let k : ℕ := Nat.ceil (max M 1) + 2
-      let v : ℝ := Real.exp (Real.exp (8 * (2 * Real.pi * (k : ℝ) + 3 * Real.pi / 2))) - Real.exp 2
-      have harg_ge : max M 1 + Real.exp 2 ≤ 2 * Real.pi * (k : ℝ) + 3 * Real.pi / 2 := by
-        have hkM : max M 1 + 1 ≤ (k : ℝ) := by
-          have : (Nat.ceil (max M 1) : ℝ) + 1 ≤ (k : ℝ) := by exact_mod_cast (by omega : Nat.ceil (max M 1) + 1 ≤ k)
-          linarith [Nat.le_ceil (max M 1)]
-        have h1 : (1 : ℝ) ≤ max M 1 := le_max_right M 1
-        have hpi : (3 : ℝ) < Real.pi := Real.pi_gt_three
-        have hexp2 : Real.exp 2 < 9 := by
-          have : Real.exp 1 < 3 := Real.exp_one_lt_d9.trans (by norm_num)
-          calc
-            Real.exp 2 = Real.exp (2 * 1) := by ring_nf
-            _ = (Real.exp 1) ^ 2 := Real.exp_nat_mul 1 2
-            _ < 3 ^ 2 := by gcongr
-            _ = 9 := by norm_num
-        nlinarith
-      have hv_ge : max M 1 ≤ v := by
-        have harg_nn : 0 ≤ 2 * Real.pi * (k : ℝ) + 3 * Real.pi / 2 := by positivity
-        have h8 : Real.exp (Real.exp (8 * (2 * Real.pi * (k : ℝ) + 3 * Real.pi / 2))) ≥
-            8 * (2 * Real.pi * (k : ℝ) + 3 * Real.pi / 2) + 2 := by
-          have h_e : Real.exp (8 * (2 * Real.pi * (k : ℝ) + 3 * Real.pi / 2)) ≥
-              8 * (2 * Real.pi * (k : ℝ) + 3 * Real.pi / 2) + 1 := by
-            linarith [Real.add_one_le_exp (8 * (2 * Real.pi * (k : ℝ) + 3 * Real.pi / 2))]
-          linarith [Real.add_one_le_exp (Real.exp (8 * (2 * Real.pi * (k : ℝ) + 3 * Real.pi / 2)))]
-        dsimp only [v]
-        linarith
-      have hvM : M ≤ v := (le_max_left M 1).trans hv_ge
-      have hv1 : 1 ≤ v := (le_max_right M 1).trans hv_ge
-      have hpsi : oscPsi v = 2 * Real.pi * (k : ℝ) + 3 * Real.pi / 2 := by
-        have hv_add : v + Real.exp 2 = Real.exp (Real.exp (8 * (2 * Real.pi * (k : ℝ) + 3 * Real.pi / 2))) := by
-          dsimp only [v]; ring
-        simp only [oscPsi, max_eq_left hv1, hv_add, Real.log_exp]
-        ring
-      have hsin : Real.sin (oscPsi v) = -1 := by
-        rw [hpsi]
-        have h_split : 2 * Real.pi * (k : ℝ) + 3 * Real.pi / 2 =
-            ((Real.pi / 2) + Real.pi) + k * (2 * Real.pi) := by ring
-        rw [h_split, Real.sin_add_nat_mul_two_pi, Real.sin_add_pi, Real.sin_pi_div_two]
-      have hval : oscStieltjes v / v = 7 / 4 := by
-        rw [oscStieltjes_div_eq hv1, hsin]
-        norm_num
-      linarith [hM v hvM]
+      obtain ⟨v, hvM, hv1, hval⟩ :=
+        oscStieltjes_progress (3 * Real.pi / 2) (by linarith [Real.pi_pos]) M
+      have hs3 : Real.sin (3 * Real.pi / 2) = -1 := by
+        rw [show 3 * Real.pi / 2 = Real.pi / 2 + Real.pi by ring, Real.sin_add_pi,
+          Real.sin_pi_div_two]
+      have hv7 : oscStieltjes v / v = 7 / 4 := by rw [hval, hs3]; norm_num
+      linarith [hM v hvM, hv7]
     have h_limsup : 9 / 4 ≤ limsup (fun v : ℝ => oscStieltjes v / v) atTop := by
       refine le_limsup_of_le h_bounded_le fun b hb => ?_
       rw [eventually_atTop] at hb
       obtain ⟨M, hM⟩ := hb
-      let k : ℕ := Nat.ceil (max M 1) + 2
-      let v : ℝ := Real.exp (Real.exp (8 * (2 * Real.pi * (k : ℝ) + Real.pi / 2))) - Real.exp 2
-      have harg_ge : max M 1 + Real.exp 2 ≤ 2 * Real.pi * (k : ℝ) + Real.pi / 2 := by
-        have hkM : max M 1 + 1 ≤ (k : ℝ) := by
-          have : (Nat.ceil (max M 1) : ℝ) + 1 ≤ (k : ℝ) := by exact_mod_cast (by omega : Nat.ceil (max M 1) + 1 ≤ k)
-          linarith [Nat.le_ceil (max M 1)]
-        have h1 : (1 : ℝ) ≤ max M 1 := le_max_right M 1
-        have hpi : (3 : ℝ) < Real.pi := Real.pi_gt_three
-        have hexp2 : Real.exp 2 < 9 := by
-          have : Real.exp 1 < 3 := Real.exp_one_lt_d9.trans (by norm_num)
-          calc
-            Real.exp 2 = Real.exp (2 * 1) := by ring_nf
-            _ = (Real.exp 1) ^ 2 := Real.exp_nat_mul 1 2
-            _ < 3 ^ 2 := by gcongr
-            _ = 9 := by norm_num
-        nlinarith
-      have hv_ge : max M 1 ≤ v := by
-        have harg_nn : 0 ≤ 2 * Real.pi * (k : ℝ) + Real.pi / 2 := by positivity
-        have h8 : Real.exp (Real.exp (8 * (2 * Real.pi * (k : ℝ) + Real.pi / 2))) ≥
-            8 * (2 * Real.pi * (k : ℝ) + Real.pi / 2) + 2 := by
-          have h_e : Real.exp (8 * (2 * Real.pi * (k : ℝ) + Real.pi / 2)) ≥
-              8 * (2 * Real.pi * (k : ℝ) + Real.pi / 2) + 1 := by
-            linarith [Real.add_one_le_exp (8 * (2 * Real.pi * (k : ℝ) + Real.pi / 2))]
-          linarith [Real.add_one_le_exp (Real.exp (8 * (2 * Real.pi * (k : ℝ) + Real.pi / 2)))]
-        dsimp only [v]
-        linarith
-      have hvM : M ≤ v := (le_max_left M 1).trans hv_ge
-      have hv1 : 1 ≤ v := (le_max_right M 1).trans hv_ge
-      have hpsi : oscPsi v = 2 * Real.pi * (k : ℝ) + Real.pi / 2 := by
-        have hv_add : v + Real.exp 2 = Real.exp (Real.exp (8 * (2 * Real.pi * (k : ℝ) + Real.pi / 2))) := by
-          dsimp only [v]; ring
-        simp only [oscPsi, max_eq_left hv1, hv_add, Real.log_exp]
-        ring
-      have hsin : Real.sin (oscPsi v) = 1 := by
-        rw [hpsi]
-        have h_split : 2 * Real.pi * (k : ℝ) + Real.pi / 2 =
-            (Real.pi / 2) + k * (2 * Real.pi) := by ring
-        rw [h_split, Real.sin_add_nat_mul_two_pi, Real.sin_pi_div_two]
-      have hval : oscStieltjes v / v = 9 / 4 := by
-        rw [oscStieltjes_div_eq hv1, hsin]
-        norm_num
-      linarith [hM v hvM]
+      obtain ⟨v, hvM, hv1, hval⟩ :=
+        oscStieltjes_progress (Real.pi / 2) le_rfl M
+      have hv9 : oscStieltjes v / v = 9 / 4 := by
+        rw [hval, Real.sin_pi_div_two]; norm_num
+      linarith [hM v hvM, hv9]
     linarith
   · rintro ⟨L, hL⟩
     let F : ℝ → ℝ := fun x => (x - 1) * ∫ v in Set.Ici (1 : ℝ), v ^ (-x) ∂oscStieltjes.measure

@@ -1,15 +1,15 @@
 import OMAStatements.S_mo_328425
-import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_mo_328425.main := by
-  intro G H _ _ K _ L _ f h hs
+  intro G H _ _ K _ L _ f h hsur
   constructor
-  · rw [← MonoidHom.ker_eq_bot_iff, eq_bot_iff]
-    intro x hx
-    induction x using QuotientGroup.induction_on with
-    | H g =>
-      rw [MonoidHom.mem_ker, QuotientGroup.map_mk, QuotientGroup.eq_one_iff] at hx
-      rw [Subgroup.mem_bot, QuotientGroup.eq_one_iff, h]; exact hx
+  · apply (injective_iff_map_eq_one _).2
+    intro q
+    refine QuotientGroup.induction_on q ?_
+    intro g hg
+    apply (QuotientGroup.eq_one_iff g).2
+    rw [h]
+    exact (QuotientGroup.eq_one_iff (f g)).1 hg
   · intro y
-    obtain ⟨g, hg⟩ := hs y
-    exact ⟨g, by simpa using hg⟩
+    obtain ⟨g, hg⟩ := hsur y
+    exact ⟨QuotientGroup.mk g, hg⟩

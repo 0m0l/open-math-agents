@@ -3,50 +3,39 @@ import OMAStatements.S_mse_1955917
 open Real
 
 -- The normalization and cyclic reduction follow the Math Stack Exchange answer
--- at https://math.stackexchange.com/a/5141397. The scalar estimate below
--- supplies the required inequality when the normalized pair mean is below one.
+-- at https://math.stackexchange.com/a/5141397. The first Lean proof is by MMexicann in PR #35200.
+-- The scalar estimate follows by differentiating and using `u ≤ sinh u` for `u ≥ 0`.
 
 namespace OMA.Mse1955917
 
 private lemma scalarShape (L : ℝ) (hL : 0 < L) :
-    (L - (1 - exp (-L))) / ((1 - exp (-L)) * L) ≤
-      1 / (1 + exp (-L) * L) := by
-  let x := exp (-L)
-  change (L - (1 - x)) / ((1 - x) * L) ≤ 1 / (1 + x * L)
-  have hx : 0 < x := exp_pos _
-  have hxlt : x < 1 := by
-    simpa only [x, exp_zero] using
-      Real.exp_lt_exp.mpr (show -L < 0 by linarith)
-  have hxexp : x * exp L = 1 := by
-    simp [x, ← exp_add]
-  have hlinear : 1 + L ≤ exp L := by
-    have h := add_one_le_exp L
+    (L-(1-exp (-L)))*(1+exp (-L)*L) ≤ (1-exp (-L))*L := by
+  let F (u : ℝ) := exp u - u * exp (-u) - 1 - u^2
+  have hD (u : ℝ) : HasDerivAt F (2*(sinh u-u)+u*exp (-u)) u := by
+    have hneg : HasDerivAt (fun v : ℝ => -v) (-1) u := (hasDerivAt_id u).neg
+    have h := (((hasDerivAt_exp u).sub ((hasDerivAt_id u).mul
+      ((hasDerivAt_exp (-u)).comp u hneg))).sub_const 1).sub ((hasDerivAt_id u).pow 2)
+    let d := exp u - (1*exp (-u)+u*(exp (-u)*(-1))) - (2 : ℝ)*u^1*1
+    change HasDerivAt F d u at h
+    have hd : d = 2*(sinh u-u)+u*exp (-u) := by unfold d; rw [sinh_eq]; ring
+    exact hd ▸ h
+  have hm : MonotoneOn F (Set.Ici 0) := by
+    apply monotoneOn_of_deriv_nonneg (convex_Ici 0)
+      (fun u _ => (hD u).continuousAt.continuousWithinAt)
+      (fun u _ => (hD u).differentiableAt.differentiableWithinAt)
+    intro u hu
+    rw [interior_Ici] at hu
+    have hu' : 0 ≤ u := (show 0 < u from hu).le
+    rw [(hD u).deriv]
+    exact add_nonneg (mul_nonneg (by norm_num) (sub_nonneg.mpr (self_le_sinh_iff.mpr hu')))
+      (mul_nonneg hu' (exp_pos _).le)
+  have hF := hm (show (0 : ℝ) ∈ Set.Ici 0 by simp) hL.le hL.le
+  have hexp : 1+L^2+L*exp (-L) ≤ exp L := by
+    simp [F] at hF
     linarith
-  have hreciprocal : x * (1 + L) ≤ 1 := by
-    calc
-      x * (1 + L) ≤ x * exp L := mul_le_mul_of_nonneg_left hlinear hx.le
-      _ = 1 := hxexp
-  have hquadratic : 1 ≤ (1 + L) * (1 - L / 2 + L ^ 2 / 6) := by
-    have ht : 0 ≤ (L - 1) ^ 2 + 2 := by
-      linarith [sq_nonneg (L - 1)]
-    nlinarith only [mul_nonneg hL.le ht]
-  have hshape : x ≤ 1 - L / 2 + L ^ 2 / 6 := by
-    apply (mul_le_mul_iff_right₀ (show 0 < 1 + L by linarith)).mp
-    simpa only [mul_comm] using hreciprocal.trans hquadratic
-  have hTaylor : 1 + L + L ^ 2 / 2 + L ^ 3 / 6 ≤ exp L := by
-    simpa [Finset.sum_range_succ, Nat.factorial] using sum_le_exp_of_nonneg hL.le 4
-  have hexp : 1 + L ^ 2 + L * x ≤ exp L := by
-    have hmul := mul_le_mul_of_nonneg_left hshape hL.le
-    nlinarith only [hTaylor, hmul]
-  have hproduct : x * (1 + L ^ 2 + L * x) ≤ 1 := by
-    calc
-      x * (1 + L ^ 2 + L * x) ≤ x * exp L :=
-        mul_le_mul_of_nonneg_left hexp hx.le
-      _ = 1 := hxexp
-  have hden : 0 < 1 + x * L := by
-    linarith [mul_nonneg hx.le hL.le]
-  refine (div_le_div_iff₀ (mul_pos (sub_pos.mpr hxlt) hL) hden).mpr ?_
-  nlinarith only [hproduct]
+  have hp := mul_le_mul_of_nonneg_left hexp (exp_pos (-L)).le
+  rw [← exp_add, neg_add_cancel, exp_zero] at hp
+  nlinarith only [hp]
 
 private lemma twiceMulLogLeSqSubOne (c : ℝ) (hc : 1 ≤ c) :
     2 * (c * log c) ≤ c ^ 2 - 1 := by
@@ -86,28 +75,17 @@ private lemma pairBound
       c - 1 ≤ c * log c := self_sub_one_le_mul_log hc.le
       _ = t * L := htLc.symm
       _ ≤ 2 * x * L := mul_le_mul_of_nonneg_right htx hL.le
-    have htbound : t * L ≤ (c - 1) * (1 + x * L) := calc
-      t * L = c * log c := htLc
-      _ ≤ (c ^ 2 - 1) / 2 := by linarith only [twiceMulLogLeSqSubOne c hc1.le]
-      _ = (c - 1) * (1 + (c - 1) / 2) := by ring
-      _ ≤ (c - 1) * (1 + x * L) :=
-        mul_le_mul_of_nonneg_left (by linarith only [hclimit]) (sub_nonneg.mpr hc1.le)
+    have htbound : t * L ≤ (c - 1) * (1 + x * L) := by
+      have h := mul_le_mul_of_nonneg_left (show (c-1)/2 ≤ x*L by linarith only [hclimit])
+        (sub_nonneg.mpr hc1.le)
+      nlinarith only [htLc, twiceMulLogLeSqSubOne c hc1.le, h]
     have hden : 0 < 1 + x * L := by linarith [mul_nonneg hx.le hL.le]
-    have hm : (L - (1 - x)) * (1 + x * L) ≤ (1 - x) * L := by
-      have hshape := scalarShape L hL
-      rw [hxL] at hshape
-      simpa only [one_mul] using
-        (div_le_div_iff₀ (mul_pos (sub_pos.mpr hsmall) hL) hden).mp hshape
+    have hm := scalarShape L hL
+    rw [hxL] at hm
     have hgap : t * (L - (1 - x)) ≤ (1 - x) * (c - 1) := by
       apply (mul_le_mul_iff_of_pos_right hden).mp
-      calc
-        (t * (L - (1 - x))) * (1 + x * L) =
-            t * ((L - (1 - x)) * (1 + x * L)) := by ring
-        _ ≤ t * ((1 - x) * L) := mul_le_mul_of_nonneg_left hm ht.le
-        _ = (1 - x) * (t * L) := by ring
-        _ ≤ (1 - x) * ((c - 1) * (1 + x * L)) :=
-          mul_le_mul_of_nonneg_left htbound (sub_nonneg.mpr hsmall.le)
-        _ = ((1 - x) * (c - 1)) * (1 + x * L) := by ring
+      nlinarith only [mul_le_mul_of_nonneg_left hm ht.le,
+        mul_le_mul_of_nonneg_left htbound (sub_nonneg.mpr hsmall.le)]
     dsimp [L] at hgap
     nlinarith only [hgap]
 

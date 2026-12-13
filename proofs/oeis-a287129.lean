@@ -54,14 +54,6 @@ def caState (rule : Nat) : Nat → Cell → Bool
   | 0 => fun p => decide (p = (0, 0))
   | g + 1 => step rule (caState rule g)
 
-/-- The window [-g,g]^2 around the seed. -/
-noncomputable def window (g : Nat) : Finset Cell :=
-  Finset.Icc (-(g : Int)) g ×ˢ Finset.Icc (-(g : Int)) g
-
-/-- The OEIS count: number of ON cells of stage g inside the (2g+1) x (2g+1) square around the seed. -/
-noncomputable def onCount (rule g : Nat) : Nat :=
-  ((window g).filter (fun p => caState rule g p = true)).card
-
 end LT2D
 
 -- Component: A269708Basic
@@ -185,28 +177,6 @@ section
 open Finset
 
 -- from #mwmowkxn-5swdpn
-/-- S2: a sum over [-g, g] of a function of |x| -/
-theorem sum_Icc_natAbs (h : Nat → Int) (g : Nat) :
-    ∑ x ∈ Icc (-(g : Int)) g, h x.natAbs = 2 * ∑ a ∈ range (g + 1), h a - h 0 := by
-  induction g with
-  | zero => simp <;> ring
-  | succ g ih =>
-    have e : Icc (-((g + 1 : Nat) : Int)) ((g + 1 : Nat) : Int) =
-        insert (-((g : Int) + 1)) (insert ((g : Int) + 1) (Icc (-(g : Int)) g)) := by
-      ext x
-      simp only [Finset.mem_Icc, Finset.mem_insert]
-      push_cast
-      omega
-    have n1 : ((g : Int) + 1) ∉ Icc (-(g : Int)) g := by
-      simp only [Finset.mem_Icc]
-      omega
-    have n2 : -((g : Int) + 1) ∉ insert ((g : Int) + 1) (Icc (-(g : Int)) g) := by
-      simp only [Finset.mem_insert, Finset.mem_Icc]
-      omega
-    rw [e, Finset.sum_insert n2, Finset.sum_insert n1, ih, Finset.sum_range_succ h (g + 1)]
-    rw [show (-((g : Int) + 1)).natAbs = g + 1 by omega, show ((g : Int) + 1).natAbs = g + 1 by omega]
-    ring
-
 -- from #mwmowkxn-5swdpn
 end
 
@@ -236,7 +206,6 @@ theorem step_coFin_off {rule : Nat} (h9 : Nat.testBit rule 9 = false) (D : List 
 
 private def D1 : List Cell := [(0, 0)]
 def L2 : List Cell := [(-1, 0), (0, -1), (0, 1), (1, 0)]
-def L2' : List Cell := [(-1, 0), (0, -1), (0, 0), (0, 1), (1, 0)]
 private def D3 : List Cell := [(-1, 0), (0, -1), (0, 0), (0, 1), (1, 0)]
 def L4 : List Cell := [(-2, 0), (-1, -1), (-1, 0), (-1, 1), (0, -2), (0, -1), (0, 0), (0, 1), (0, 2),
   (1, -1), (1, 0), (1, 1), (2, 0)]
@@ -275,8 +244,6 @@ private theorem stages {r : Nat} (M : List Cell) (b0 : Nat.testBit r 0 = true) (
   rw [s5, step_coFin_off b9]; exact finOn_congr (sameSet_contains e6)
 
 theorem st245 : Stages 245 := stages L2 (by decide +kernel) (by decide +kernel) (by decide +kernel)
-theorem st501 : Stages 501 := stages L2' (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
 /-! ## Closed forms through coordinate features -/
 
 /-- Features of a coordinate z relative to h: z = 0, |z| ≤ 1, |z| = 1, |z| ≤ h-1, |z| = h, |z| = h+1. -/

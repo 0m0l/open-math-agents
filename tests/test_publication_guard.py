@@ -1,3 +1,4 @@
+import json
 from dataclasses import dataclass
 from pathlib import Path
 import subprocess
@@ -7,6 +8,7 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+from verify_writer_head import alternate_refs
 from publication_guard import eligible_chain, eligible_group, hold_list, planning_subset, validate_before_push
 
 
@@ -33,6 +35,36 @@ class PublicationGuardTest(unittest.TestCase):
             rows['p1'].update(changes)
         return dict(data=dict(repository=dict(nameWithOwner=self.repo,
                          ref=dict(name='main', target=dict(oid=main or self.main)), **rows)))
+
+    def test_missing_pull_ref_requires_current_source_and_test_merge_parent(self):
+        head, merge = "b" * 40, "c" * 40
+        ref = "refs/pull/1/head"
+        pr = dict(number=1, state="OPEN", isDraft=False, baseRefName="main", headRefOid=head,
+                  headRefName="submission", headRepository=dict(nameWithOwner="solver/fork"),
+                  headRef=dict(name="submission", repository=dict(nameWithOwner="solver/fork"), target=dict(oid=head)))
+        obj = dict(oid=merge, parents=dict(totalCount=2, nodes=[dict(oid=self.main), dict(oid=head)]))
+        for change, obj_change, valid in [
+            ({}, {}, True), ({"isDraft": True}, {}, False), ({"state": "CLOSED"}, {}, False),
+            ({"headRef": None}, {}, False), ({"headRefName": "other"}, {}, False),
+            ({"headRepository": {"nameWithOwner": "different/fork"}}, {}, False),
+            ({"baseRefName": "other"}, {}, False), ({"headRefOid": "d"*40}, {}, False),
+            ({"headRef": dict(pr["headRef"], target=dict(oid="d"*40))}, {}, False),
+            ({}, {"oid": self.main}, False),
+            ({}, {"parents": dict(totalCount=2, nodes=[dict(oid=self.main), dict(oid=self.main)])}, False),
+            ({}, {"parents": dict(totalCount=3, nodes=[dict(oid=self.main), dict(oid=head)])}, False),
+        ]:
+            with self.subTest(change=change, obj_change=obj_change):
+                repo = dict(nameWithOwner=self.repo, p1=dict(pr, **change), m1=dict(obj, **obj_change))
+                reply = subprocess.CompletedProcess([], 0, stdout=json.dumps(dict(data=dict(repository=repo))))
+                with patch("verify_writer_head.advertised_refs", return_value={"refs/pull/1/merge": merge}), \
+                     patch("verify_writer_head.subprocess.run", return_value=reply):
+                    self.assertEqual(alternate_refs("https://github.com/"+self.repo, self.repo, ["1"]),
+                                     {ref: head} if valid else {})
+        for live in ({}, {ref: "d"*40, "refs/pull/1/merge": merge}):
+            with patch("verify_writer_head.advertised_refs", return_value=live), \
+                 patch("verify_writer_head.subprocess.run") as read:
+                self.assertEqual(alternate_refs("https://github.com/"+self.repo, self.repo, ["1"]), {})
+                read.assert_not_called()
 
     def test_all_members_must_still_match(self):
         self.assertTrue(eligible_group(self.repo, self.main, self.members, self.response, set()))

@@ -86,12 +86,6 @@ theorem max_ex {v : V} {a b : ℤ} (ha : ∃ i, a = pot v i) (hb : ∃ i, b = po
 theorem exists_F (v : V) : ∃ i, F v = pot v i :=
   max_ex (max_ex (max_ex (max_ex (max_ex (⟨0, rfl⟩) ⟨1, rfl⟩) ⟨2, rfl⟩) ⟨3, rfl⟩) ⟨4, rfl⟩) ⟨5, rfl⟩
 
-/-- A statement about every vertex class follows from the statements about each class. -/
-theorem cls (P : Fin 14 → Prop) (h0 : P 0) (h1 : P 1) (h2 : P 2) (h3 : P 3) (h4 : P 4) (h5 : P 5) (h6 : P 6) (h7 : P 7) (h8 : P 8) (h9 : P 9) (h10 : P 10) (h11 : P 11) (h12 : P 12) (h13 : P 13) : ∀ s, P s := by
-  intro s
-  fin_cases s
-  exacts [h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13]
-
 /-- The change of the potential of facet j along the edge e. -/
 def dl (e : Fin 14 × Fin 14 × ℤ × ℤ) (j : Fin 6) : ℤ := Ac j * e.2.2.1 + Bc j * e.2.2.2 + Cc e.2.1 j - Cc e.1 j
 
@@ -1561,13 +1555,6 @@ theorem b_shift (n : ℕ) (hn : 1 ≤ n) : b (n + 15) = b n + 1 * dv (n - 1) := 
     Nat.add_mul_div_left _ _ (by norm_num : 0 < 15)]
   ring
 
-/-- b on the residue class of 1 + j mod 15. -/
-theorem b_res (k j : ℕ) (hj : j < 15) : b (15 * k + (1 + j)) = dv j * k + tblV j := by
-  rw [b, if_neg (show ¬ (15 * k + (1 + j) < 1) by omega),
-    show 15 * k + (1 + j) - 1 = j + 15 * k by omega, dv, dv, Nat.add_mul_mod_self_left,
-    Nat.add_mul_div_left _ _ (by norm_num : 0 < 15), Nat.mod_eq_of_lt hj, Nat.div_eq_of_lt hj]
-  ring
-
 /-- The window at n = 2 + r: every piece length is nonnegative, the closed form agrees with b, and
 the growth over 15 terms agrees with the steps. -/
 noncomputable def periodR (r : ℕ) : Bool :=
@@ -1814,89 +1801,8 @@ theorem a_eq_b (n : ℕ) : a n = b n := by
     rw [S_eq_b n h] at h1
     exact_mod_cast h1
 
-/-- The step a(n + 15) = a(n) + dv (n - 1) for n ≥ 1. -/
-theorem a_step (n : ℕ) (hn : 1 ≤ n) : a (n + 15) = a n + dv (n - 1) := by
-  rw [a_eq_b, a_eq_b]
-  exact b_step n hn
-
 /-! The steps and the values on one period, by the kernel in pieces of 8 residues, and the closed form
 per residue on each piece. -/
-
-def closedK0 : PLift (dv 0 = 71 ∧ tblV 0 = 5 ∧ dv 1 = 74 ∧ tblV 1 = 9 ∧ dv 2 = 74 ∧ tblV 2 = 15 ∧ dv 3 = 71 ∧ tblV 3 = 20 ∧ dv 4 = 74 ∧ tblV 4 = 24 ∧ dv 5 = 71 ∧ tblV 5 = 28 ∧ dv 6 = 74 ∧ tblV 6 = 35 ∧ dv 7 = 74 ∧ tblV 7 = 39) :=
-  ⟨by decide +kernel⟩
-
-def closedK1 : PLift (dv 8 = 71 ∧ tblV 8 = 43 ∧ dv 9 = 74 ∧ tblV 9 = 50 ∧ dv 10 = 71 ∧ tblV 10 = 51 ∧ dv 11 = 74 ∧ tblV 11 = 59 ∧ dv 12 = 74 ∧ tblV 12 = 65 ∧ dv 13 = 71 ∧ tblV 13 = 66 ∧ dv 14 = 74 ∧ tblV 14 = 74) :=
-  ⟨by decide +kernel⟩
-
-theorem a_closed0 (k : ℕ) :
-    a (15 * k + 1) = 71 * k + 5 ∧
-    a (15 * k + 2) = 74 * k + 9 ∧
-    a (15 * k + 3) = 74 * k + 15 ∧
-    a (15 * k + 4) = 71 * k + 20 ∧
-    a (15 * k + 5) = 74 * k + 24 ∧
-    a (15 * k + 6) = 71 * k + 28 ∧
-    a (15 * k + 7) = 74 * k + 35 ∧
-    a (15 * k + 8) = 74 * k + 39 := by
-  obtain ⟨c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, c15⟩ := closedK0.down
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [show 15 * k + 1 = 15 * k + (1 + 0) from rfl, b_res k 0 (by decide), c0, c1]
-  · rw [show 15 * k + 2 = 15 * k + (1 + 1) from rfl, b_res k 1 (by decide), c2, c3]
-  · rw [show 15 * k + 3 = 15 * k + (1 + 2) from rfl, b_res k 2 (by decide), c4, c5]
-  · rw [show 15 * k + 4 = 15 * k + (1 + 3) from rfl, b_res k 3 (by decide), c6, c7]
-  · rw [show 15 * k + 5 = 15 * k + (1 + 4) from rfl, b_res k 4 (by decide), c8, c9]
-  · rw [show 15 * k + 6 = 15 * k + (1 + 5) from rfl, b_res k 5 (by decide), c10, c11]
-  · rw [show 15 * k + 7 = 15 * k + (1 + 6) from rfl, b_res k 6 (by decide), c12, c13]
-  · rw [show 15 * k + 8 = 15 * k + (1 + 7) from rfl, b_res k 7 (by decide), c14, c15]
-
-theorem a_closed1 (k : ℕ) :
-    a (15 * k + 9) = 71 * k + 43 ∧
-    a (15 * k + 10) = 74 * k + 50 ∧
-    a (15 * k + 11) = 71 * k + 51 ∧
-    a (15 * k + 12) = 74 * k + 59 ∧
-    a (15 * k + 13) = 74 * k + 65 ∧
-    a (15 * k + 14) = 71 * k + 66 ∧
-    a (15 * k + 15) = 74 * k + 74 := by
-  obtain ⟨c16, c17, c18, c19, c20, c21, c22, c23, c24, c25, c26, c27, c28, c29⟩ := closedK1.down
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [show 15 * k + 9 = 15 * k + (1 + 8) from rfl, b_res k 8 (by decide), c16, c17]
-  · rw [show 15 * k + 10 = 15 * k + (1 + 9) from rfl, b_res k 9 (by decide), c18, c19]
-  · rw [show 15 * k + 11 = 15 * k + (1 + 10) from rfl, b_res k 10 (by decide), c20, c21]
-  · rw [show 15 * k + 12 = 15 * k + (1 + 11) from rfl, b_res k 11 (by decide), c22, c23]
-  · rw [show 15 * k + 13 = 15 * k + (1 + 12) from rfl, b_res k 12 (by decide), c24, c25]
-  · rw [show 15 * k + 14 = 15 * k + (1 + 13) from rfl, b_res k 13 (by decide), c26, c27]
-  · rw [show 15 * k + 15 = 15 * k + (1 + 14) from rfl, b_res k 14 (by decide), c28, c29]
-
-/-- The closed form per residue of n mod 15, for n ≥ 1. -/
-theorem a_closed (k : ℕ) :
-    a (15 * k + 1) = 71 * k + 5 ∧
-    a (15 * k + 2) = 74 * k + 9 ∧
-    a (15 * k + 3) = 74 * k + 15 ∧
-    a (15 * k + 4) = 71 * k + 20 ∧
-    a (15 * k + 5) = 74 * k + 24 ∧
-    a (15 * k + 6) = 71 * k + 28 ∧
-    a (15 * k + 7) = 74 * k + 35 ∧
-    a (15 * k + 8) = 74 * k + 39 ∧
-    a (15 * k + 9) = 71 * k + 43 ∧
-    a (15 * k + 10) = 74 * k + 50 ∧
-    a (15 * k + 11) = 71 * k + 51 ∧
-    a (15 * k + 12) = 74 * k + 59 ∧
-    a (15 * k + 13) = 74 * k + 65 ∧
-    a (15 * k + 14) = 71 * k + 66 ∧
-    a (15 * k + 15) = 74 * k + 74 := by
-  obtain ⟨x0, x1, x2, x3, x4, x5, x6, x7⟩ := a_closed0 k
-  obtain ⟨x8, x9, x10, x11, x12, x13, x14⟩ := a_closed1 k
-  exact ⟨x0, x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11, x12, x13, x14⟩
-
-def controlsK : PLift ((List.range 50).map b = [1, 5, 9, 15, 20, 24, 28, 35, 39, 43, 50, 51, 59, 65, 66, 74, 76, 83, 89, 91, 98, 99, 109, 113, 114, 124, 122, 133, 139, 137, 148, 147, 157, 163, 162, 172, 170, 183, 187, 185, 198, 193, 207, 213, 208, 222, 218, 231, 237, 233]) :=
-  ⟨by decide +kernel⟩
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 5, 9, 15, 20, 24, 28, 35, 39, 43, 50, 51, 59, 65, 66, 74, 76, 83, 89, 91, 98, 99, 109, 113, 114, 124, 122, 133, 139, 137, 148, 147, 157, 163, 162, 172, 170, 183, 187, 185, 198, 193, 207, 213, 208, 222, 218, 231, 237, 233] := by
-  rw [show a = b from funext a_eq_b]
-  exact controlsK.down
 
 /-! The steps satisfy the recurrence, on one period of the residues (negative terms moved across). -/
 
@@ -2075,31 +1981,6 @@ theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) * ((X - 1) ^ 2 * (X ^ 2 + X +
 
 /-- The recurrence. -/
 theorem recur : ∀ n : ℕ, 12 < n → (a n : ℤ) = -a (n - 1) - a (n - 2) + 2 * a (n - 5) + 2 * a (n - 6) + 2 * a (n - 7) - a (n - 10) - a (n - 11) - a (n - 12) := Count.recur
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 5, 9, 15, 20, 24, 28, 35, 39, 43, 50, 51, 59, 65, 66, 74, 76, 83, 89, 91, 98, 99, 109, 113, 114, 124, 122, 133, 139, 137, 148, 147, 157, 163, 162, 172, 170, 183, 187, 185, 198, 193, 207, 213, 208, 222, 218, 231, 237, 233] := Count.controls
-
-/-- The step a(n + 15) = a(n) + Count.dv (n - 1) for n ≥ 1. -/
-theorem a_step (n : ℕ) (hn : 1 ≤ n) : a (n + 15) = a n + Count.dv (n - 1) := Count.a_step n hn
-
-/-- The closed form per residue of n mod 15, for n ≥ 1. -/
-theorem a_closed (k : ℕ) :
-    a (15 * k + 1) = 71 * k + 5 ∧
-    a (15 * k + 2) = 74 * k + 9 ∧
-    a (15 * k + 3) = 74 * k + 15 ∧
-    a (15 * k + 4) = 71 * k + 20 ∧
-    a (15 * k + 5) = 74 * k + 24 ∧
-    a (15 * k + 6) = 71 * k + 28 ∧
-    a (15 * k + 7) = 74 * k + 35 ∧
-    a (15 * k + 8) = 74 * k + 39 ∧
-    a (15 * k + 9) = 71 * k + 43 ∧
-    a (15 * k + 10) = 74 * k + 50 ∧
-    a (15 * k + 11) = 71 * k + 51 ∧
-    a (15 * k + 12) = 74 * k + 59 ∧
-    a (15 * k + 13) = 74 * k + 65 ∧
-    a (15 * k + 14) = 71 * k + 66 ∧
-    a (15 * k + 15) = 74 * k + 74 := Count.a_closed k
 
 open PowerSeries in
 /-- main of the statement, word for word. -/

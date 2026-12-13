@@ -61,14 +61,7 @@ lemma length_le_ringKrullDim_quotient_of_isAssociatedPrime
   induction rs generalizing M p with
   | nil =>
     have := hp.isPrime
-    cases h : ringKrullDim (R ⧸ p) with
-    | bot =>
-      exfalso
-      rw [ringKrullDim, Order.krullDim_eq_bot_iff, isEmpty_iff] at h
-      have : Nontrivial (R ⧸ p) := Ideal.Quotient.nontrivial_iff.mpr Ideal.IsPrime.ne_top'
-      obtain ⟨m, hm⟩ := Ideal.exists_maximal (R ⧸ p)
-      exact h ⟨m, hm.isPrime⟩
-    | coe d => exact WithBot.coe_le_coe.mpr zero_le
+    simpa using ringKrullDim_nonneg_of_nontrivial (R := R ⧸ p)
   | cons x rs' ih =>
     rw [isRegular_cons_iff] at hreg
     obtain ⟨hxreg, hreg'⟩ := hreg
@@ -211,12 +204,7 @@ lemma supportDim_le_supportDim_quot_ofList_add_length
       supportDim_eq_of_equiv (Submodule.quotOfListConsSMulTopEquivQuotSMulTopInner M y ts')
     rw [h3]
     simp only [List.length_cons, Nat.cast_add, Nat.cast_one]
-    calc supportDim R M
-        ≤ supportDim R (QuotSMulTop y M) + 1 := h1
-      _ ≤ (supportDim R (QuotSMulTop y M ⧸ (Ideal.ofList ts' • (⊤ : Submodule R (QuotSMulTop y M))))
-            + ts'.length) + 1 := add_le_add h2 le_rfl
-      _ = supportDim R (QuotSMulTop y M ⧸ (Ideal.ofList ts' • (⊤ : Submodule R (QuotSMulTop y M))))
-            + (ts'.length + 1) := add_assoc _ _ _
+    exact h1.trans (by simpa [add_comm, add_left_comm, add_assoc] using add_le_add_right h2 1)
 
 lemma isRegular_of_supportDim_quot_add_length_le
     {R : Type*} [CommRing R] [IsNoetherianRing R] [IsLocalRing R]
@@ -340,23 +328,7 @@ lemma supportDim_quot_ofList_le_zero_of_isSystemOfParameters
     have hq_eq : q.1.asIdeal = maximalIdeal R :=
       le_antisymm (le_maximalIdeal q.1.isPrime.ne_top) hq_rad
     exact Subtype.ext (PrimeSpectrum.ext (hp_eq.trans hq_eq.symm))
-  rw [supportDim]
-  cases isEmpty_or_nonempty (support R (M ⧸ (Ideal.ofList ss • (⊤ : Submodule R M)))) with
-  | inl h =>
-    rw [Order.krullDim_eq_bot_iff.mpr h]
-    exact bot_le
-  | inr h =>
-    rw [@Order.krullDim_eq_iSup_length _ _ h, ← WithBot.coe_zero, WithBot.coe_le_coe]
-    refine iSup_le fun l => ?_
-    have h0 : l.length = 0 := by
-      by_contra hne
-      have hpos : 0 < l.length := Nat.pos_of_ne_zero hne
-      let i0 : Fin (l.length + 1) := ⟨0, Nat.zero_lt_succ l.length⟩
-      let i1 : Fin (l.length + 1) := ⟨1, Nat.succ_lt_succ hpos⟩
-      have hlt : l i0 < l i1 := l.strictMono (Fin.mk_lt_mk.mpr Nat.zero_lt_one)
-      rw [Subsingleton.elim (l i0) (l i1)] at hlt
-      exact lt_irrefl _ hlt
-    simp [h0]
+  exact Order.krullDim_nonpos_of_subsingleton
 
 end OMA.SmallCM
 

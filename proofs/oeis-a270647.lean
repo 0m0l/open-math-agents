@@ -21,7 +21,7 @@ lemma build_succ (w : List ℕ) (k : ℕ) :
 
 lemma length_build (w : List ℕ) (k : ℕ) : w.length ≤ (build w k).length := by
   induction k with
-  | zero => exact le_refl _
+  | zero => exact le_rfl
   | succ k ih =>
     rw [build_succ, List.length_append]
     omega
@@ -30,10 +30,10 @@ lemma key (k : ℕ) : (build [1, 2, 2, 1] (k + 1)).tail = build [2, 2, 1, 2] k :
   induction k with
   | zero => rfl
   | succ k ih =>
-    have hlen : 4 ≤ (build [2, 2, 1, 2] k).length := length_build [2, 2, 1, 2] k
+    have hlen := length_build [2, 2, 1, 2] k
     obtain ⟨y, s, hys⟩ : ∃ y s, build [2, 2, 1, 2] k = y :: s := by
       cases h : build [2, 2, 1, 2] k with
-      | nil => rw [h] at hlen; simp at hlen
+      | nil => simp [h] at hlen
       | cons y s => exact ⟨y, s, rfl⟩
     obtain ⟨x, t, hxt⟩ : ∃ x t, build [1, 2, 2, 1] (k + 1) = x :: t := by
       cases h : build [1, 2, 2, 1] (k + 1) with
@@ -46,7 +46,7 @@ lemma key (k : ℕ) : (build [1, 2, 2, 1] (k + 1)).tail = build [2, 2, 1, 2] k :
 theorem sol : type_of% @OMA.S_oeis_a270647.main := by
   intro n hn
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-  have hlen : 4 ≤ (build [2, 2, 1, 2] (m + 1)).length := length_build [2, 2, 1, 2] (m + 1)
+  have hlen := length_build [2, 2, 1, 2] (m + 1)
   obtain ⟨x, t, hxt⟩ : ∃ x t, build [1, 2, 2, 1] (m + 1 + 1) = x :: t := by
     cases h : build [1, 2, 2, 1] (m + 1 + 1) with
     | nil =>

@@ -34,17 +34,16 @@ lemma OMA.key {p : ℕ} (hp : p.Prime) {a b : ℕ} (ha : a ≠ 0) (hb : b ≠ 0)
   rw [← hi, ← hj] at hij ⊢
   rw [min_eq_left hij]
   by_contra hcon
-  have hle : i + (if p = 2 then 1 else 0) + 1 ≤ (a + b).factorization p := by omega
-  have hdvd : p ^ (i + (if p = 2 then 1 else 0) + 1) ∣ a + b :=
-    (Nat.Prime.pow_dvd_iff_le_factorization hp hab).2 hle
+  have hdvd : p ^ i * p ^ ((if p = 2 then 1 else 0) + 1) ∣ a + b := by
+    rw [← pow_add]
+    exact (Nat.Prime.pow_dvd_iff_le_factorization hp hab).2 (by omega)
   rcases Nat.lt_or_eq_of_le hij with hlt | heq
   · -- different valuations
     obtain ⟨d, hd⟩ : ∃ d, j = i + (d + 1) := ⟨j - i - 1, by omega⟩
     have hsum : a + b = p ^ i * (a' + p ^ (d + 1) * b') := by
       rw [← hae, ← hbe, hd, pow_add]
       ring
-    rw [hsum, show i + (if p = 2 then 1 else 0) + 1 = i + ((if p = 2 then 1 else 0) + 1) by ring,
-      pow_add] at hdvd
+    rw [hsum] at hdvd
     have h1 : p ^ ((if p = 2 then 1 else 0) + 1) ∣ a' + p ^ (d + 1) * b' :=
       (Nat.mul_dvd_mul_iff_left (by positivity)).1 hdvd
     have h2 : p ∣ a' + p ^ (d + 1) * b' := dvd_trans (dvd_pow_self p (by omega)) h1
@@ -54,8 +53,7 @@ lemma OMA.key {p : ℕ} (hp : p.Prime) {a b : ℕ} (ha : a ≠ 0) (hb : b ≠ 0)
     have hsum : a + b = p ^ i * (a' + b') := by
       rw [← hae, ← hbe, ← heq]
       ring
-    rw [hsum, show i + (if p = 2 then 1 else 0) + 1 = i + ((if p = 2 then 1 else 0) + 1) by ring,
-      pow_add] at hdvd
+    rw [hsum] at hdvd
     have h1 : p ^ ((if p = 2 then 1 else 0) + 1) ∣ a' + b' :=
       (Nat.mul_dvd_mul_iff_left (by positivity)).1 hdvd
     unfold OMA.colour at hc
@@ -65,14 +63,6 @@ lemma OMA.key {p : ℕ} (hp : p.Prime) {a b : ℕ} (ha : a ≠ 0) (hb : b ≠ 0)
       rw [← ha', ← hb'] at hc
       have hc' : (a' % 4 = 1) ↔ (b' % 4 = 1) := by simpa using hc
       have h4 : (4 : ℕ) ∣ a' + b' := by simpa using h1
-      have hoa : a' % 2 = 1 := by
-        rcases Nat.mod_two_eq_zero_or_one a' with h | h
-        · exact absurd (Nat.dvd_of_mod_eq_zero h) hpa
-        · exact h
-      have hob : b' % 2 = 1 := by
-        rcases Nat.mod_two_eq_zero_or_one b' with h | h
-        · exact absurd (Nat.dvd_of_mod_eq_zero h) hpb
-        · exact h
       omega
     · simp only [if_neg hp2'] at hc h1
       rw [← ha', ← hb'] at hc
@@ -86,20 +76,12 @@ lemma OMA.key {p : ℕ} (hp : p.Prime) {a b : ℕ} (ha : a ≠ 0) (hb : b ≠ 0)
         rw [← Nat.add_mod]
         exact Nat.mod_eq_zero_of_dvd hdp
       have hsum' : a' % p + b' % p = p := by
-        obtain ⟨q, hq⟩ := Nat.dvd_of_mod_eq_zero hmod
-        have hq1 : q = 1 := by
-          have h1' : 0 < p * q := by omega
-          have h2' : p * q < p * 2 := by omega
-          have h3' : q < 2 := Nat.lt_of_mul_lt_mul_left h2'
-          have h4' : q ≠ 0 := by
-            rintro rfl
-            simp at h1'
+        rcases lt_or_ge (a' % p + b' % p) p with h | h
+        · rw [Nat.mod_eq_of_lt h] at hmod
           omega
-        rw [hq, hq1, mul_one]
-      have hodd : p % 2 = 1 := by
-        rcases Nat.Prime.eq_two_or_odd hp with h | h
-        · exact absurd h hp2'
-        · exact h
+        · rw [Nat.mod_eq_sub_mod h, Nat.mod_eq_of_lt (by omega)] at hmod
+          omega
+      have hodd := hp.eq_two_or_odd.resolve_left hp2'
       omega
 
 /-- Two distinct positive integers cannot have the same colour at every prime dividing their
@@ -166,11 +148,7 @@ lemma OMA.card_le (A : Finset ℕ) :
     have hpP : p ∈ P := by
       rw [hP]
       exact Nat.primeFactors_mono hd hprod hp
-    have h1 : p ∈ P.filter (fun p => OMA.colour a p = true) ↔
-        p ∈ P.filter (fun p => OMA.colour b p = true) := by
-      have hab' : P.filter (fun p => OMA.colour a p = true) =
-          P.filter (fun p => OMA.colour b p = true) := hab
-      rw [hab']
+    have h1 := Finset.ext_iff.1 hab p
     simp only [Finset.mem_filter, hpP, true_and] at h1
     exact Bool.eq_iff_iff.2 h1
 
@@ -210,36 +188,23 @@ theorem OMA.solution : type_of% @Erdos126.erdos_126.variants.IsBigO := by
       exact le_trans (Nat.log_mono_right h3) (le_of_eq (Nat.log_pow (by norm_num) _))
     have hL : Nat.log 2 (n - 1) ≤ f n := (hf n).2 hmem
     have hpow : n - 1 < 2 ^ (Nat.log 2 (n - 1) + 1) := Nat.lt_pow_succ_log_self (by norm_num) _
-    have hL1 : 1 ≤ Nat.log 2 (n - 1) := by
-      have : Nat.log 2 2 ≤ Nat.log 2 (n - 1) := Nat.log_mono_right (by omega)
-      have h22 : Nat.log 2 2 = 1 := by
-        have := Nat.log_pow (b := 2) (by norm_num) 1
-        simpa using this
-      omega
+    have hL1 : 1 ≤ Nat.log 2 (n - 1) := Nat.log_pos (by norm_num) (by omega)
     have hn' : (n : ℝ) ≤ (2 : ℝ) ^ (Nat.log 2 (n - 1) + 1) := by
       have : n ≤ 2 ^ (Nat.log 2 (n - 1) + 1) := by omega
       exact_mod_cast this
-    have hnpos : (0 : ℝ) < n := by
-      have : (3 : ℝ) ≤ n := by exact_mod_cast hn
-      linarith
-    have hlog : Real.log n ≤ ((Nat.log 2 (n - 1) + 1 : ℕ) : ℝ) * Real.log 2 := by
-      have h := Real.log_le_log hnpos hn'
-      rw [Real.log_pow] at h
-      exact h
+    have h3 : (3 : ℝ) ≤ n := by exact_mod_cast hn
+    have hlog := Real.log_le_log (by linarith) hn'
+    rw [Real.log_pow] at hlog
     have hlog2 : Real.log 2 ≤ 1 := by
       have := Real.log_le_sub_one_of_pos (show (0 : ℝ) < 2 by norm_num)
       linarith
-    have hlogn : 0 ≤ Real.log n := Real.log_nonneg (by
-      have : (3 : ℝ) ≤ n := by exact_mod_cast hn
-      linarith)
+    have hlogn : 0 ≤ Real.log n := Real.log_nonneg (by linarith)
     have hcast : ((Nat.log 2 (n - 1) + 1 : ℕ) : ℝ) ≤ 2 * (f n : ℝ) := by
       have : Nat.log 2 (n - 1) + 1 ≤ 2 * f n := by omega
       exact_mod_cast this
     have hnonneg : (0 : ℝ) ≤ ((Nat.log 2 (n - 1) + 1 : ℕ) : ℝ) := Nat.cast_nonneg _
     rw [Real.norm_of_nonneg hlogn, Real.norm_of_nonneg (Nat.cast_nonneg _)]
-    calc Real.log n ≤ ((Nat.log 2 (n - 1) + 1 : ℕ) : ℝ) * Real.log 2 := hlog
-      _ ≤ ((Nat.log 2 (n - 1) + 1 : ℕ) : ℝ) * 1 := mul_le_mul_of_nonneg_left hlog2 hnonneg
-      _ ≤ 2 * (f n : ℝ) := by linarith
+    linarith [mul_le_mul_of_nonneg_left hlog2 hnonneg]
   · -- upper bound: `f n ≤ π (2 n) ≤ C * n / log n`
     have hlog4 : (0 : ℝ) < Real.log 4 := Real.log_pos (by norm_num)
     refine Asymptotics.IsBigO.of_bound (2 * (Real.log 4 + 1)) ?_
@@ -266,3 +231,4 @@ theorem OMA.solution : type_of% @Erdos126.erdos_126.variants.IsBigO := by
       _ ≤ (Real.log 4 + 1) * (2 * (n : ℝ)) / Real.log (2 * n) := hn
       _ ≤ (Real.log 4 + 1) * (2 * (n : ℝ)) / Real.log n := h1
       _ = 2 * (Real.log 4 + 1) * ((n : ℝ) / Real.log n) := by ring
+

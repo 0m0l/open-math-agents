@@ -1,78 +1,42 @@
 import OMAStatements.S_oeis_a303539
 
-/- Zhi-Wei Sun's conjecture, with the counterexample recorded by Gregoire Golfier
-in A303539. The Lean disproof in #43555 uses the witness and central-binomial
-recurrence from #35593 (A303540). Here all residuals are excluded by the
-same obstruction: a coprime factor congruent to three modulo four. -/
-namespace SunCertificate
+def cs : List ℕ := [3, 7, 11, 19, 23, 31, 43, 59, 67, 71, 107, 179, 191, 1019, 1511, 1831, 2011, 2447, 3907, 7699, 23027, 24223, 24379]
 
-def witness : ℕ := 210107364447
+def bad : List (ℕ × ℕ) := [(4, 3), (8, 6), (16, 12), (32, 24), (81, 27), (81, 54)]
 
-/-- An efficient evaluator for the central binomial coefficients. -/
-private def central : ℕ → ℕ
-  | 0 => 1
-  | k + 1 => 2 * (2 * k + 1) * central k / (k + 1)
+def g (c : ℕ) := (2 * c).descFactorial c / c.factorial
 
-private theorem central_correct (k : ℕ) : central k = Nat.centralBinom k := by
-  induction k with
-  | zero => rfl
-  | succ k ih =>
-    rw [central, ih, ← Nat.succ_mul_centralBinom_succ]
-    exact Nat.mul_div_cancel_left _ (Nat.succ_pos k)
+def f (c d : ℕ) := 210107364447 - g c - g d
 
-private theorem factor_mod {a b : ℕ} (hab : a*b ≠ 0) (hc : a.Coprime b)
-    (h : ∃ x y, a*b = x^2 + y^2) : a % 4 ≠ 3 := by
-  have ha : ∃ x y, a = x^2 + y^2 := by
-    apply Nat.eq_sq_add_sq_iff.mpr
-    intro p hp h4
-    obtain ⟨hpp, hpa, ha⟩ := Nat.mem_primeFactors.mp hp
-    have : Fact p.Prime := ⟨hpp⟩
-    have hpb : ¬ p ∣ b := fun hb => hpp.not_dvd_one (hc ▸ Nat.dvd_gcd hpa hb)
-    have he := Nat.eq_sq_add_sq_iff.mp h p
-      (Nat.mem_primeFactors.mpr ⟨hpp, dvd_mul_of_dvd_left hpa b, hab⟩) h4
-    simpa [padicValNat.mul ha (right_ne_zero_of_mul hab), padicValNat.eq_zero_of_not_dvd hpb] using he
-  obtain ⟨x,y,rfl⟩ := ha
-  have tab : ∀ u v : Fin 4, (u.val^2 + v.val^2) % 4 ≠ 3 := by decide
-  have e := ((Nat.mod_modEq x 4).pow 2).add ((Nat.mod_modEq y 4).pow 2)
-  rw [← e]
-  exact tab ⟨_, Nat.mod_lt _ (by decide)⟩ ⟨_, Nat.mod_lt _ (by decide)⟩
+theorem gc (c : ℕ) : c.centralBinom = g c := Nat.choose_eq_descFactorial_div_factorial _ _
 
-private def blocked (r : ℕ) : Bool :=
-  [1,3,23,11,7,19,27,8,43,59,71,179,4,31,67,107,191,1019,1511,1831,
-   2011,2447,3907,7699,23027,24223,24379].any fun d =>
-    decide (d ∣ r ∧ d.Coprime (r/d) ∧ (d % 4 = 3 ∨ r/d % 4 = 3))
+theorem pr : ∀ p ∈ cs, p.Prime ∧ jacobiSym (-1) p = -1 := fun p h => by
+  fin_cases h <;> norm_num
 
-private theorem exclude {r : ℕ} (hr : blocked r = true) (hne : r ≠ 0)
-    (h : ∃ x y, r = x^2 + y^2) : False := by
-  simp only [blocked, List.any_eq_true, decide_eq_true_eq] at hr
-  obtain ⟨d, _, hd, hc, hm⟩ := hr
-  have e := Nat.mul_div_cancel' hd
-  rcases hm with hm | hm
-  · exact factor_mod (by rwa [e]) hc (by rwa [e]) hm
-  · rw [mul_comm] at e
-    exact factor_mod (by rwa [e]) hc.symm (by rwa [e]) hm
+theorem rz : ∀ q ∈ bad, ∀ a b : ZMod q.1, (a ^ 2 + b ^ 2).val ≠ q.2 := fun q h => by
+  fin_cases h <;> dsimp only <;> decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
-private theorem table : ∀ i j : Fin 21,
-    let s := central i + central j
-    witness < s ∨ (s < witness ∧ blocked (witness-s) = true) := by decide
+theorem tb : ∀ c d : Fin 21, g c + g d ≤ 210107364447 →
+    (∃ q ∈ bad, f c d % q.1 = q.2) ∨ ∃ p ∈ cs, p ∣ f c d ∧ ¬ p ^ 2 ∣ f c d := by
+  decide +kernel
 
-private theorem bound (k : ℕ) (h : Nat.centralBinom k ≤ witness) : k < 21 := by
-  have ht : witness < central 21 := by decide
-  rw [central_correct] at ht
-  exact lt_of_not_ge fun hk => ht.not_ge ((Nat.centralBinom_strictMono.monotone hk).trans h)
+theorem bd (c : ℕ) (h : g c ≤ 210107364447) : c < 21 := by
+  by_contra! h'
+  have := Nat.centralBinom_strictMono.monotone h'
+  rw [gc, gc] at this
+  exact absurd (this.trans h) (by decide +kernel)
 
-end SunCertificate
-
-open SunCertificate OMA.S_oeis_a303539
-
-theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a303539.main) := by
-  intro hyp
-  obtain ⟨⟨i,j⟩, _, x, y, h⟩ := Set.nonempty_of_ncard_ne_zero (hyp witness (by decide)).ne'
-  change Nat.centralBinom i + Nat.centralBinom j + x^2 + y^2 = witness at h
-  have ht := table ⟨i, bound i (by omega)⟩ ⟨j, bound j (by omega)⟩
-  simp only [central_correct] at ht
-  rcases ht with hover | ⟨hpos,hblock⟩
-  · omega
-  · exact exclude hblock (by omega) ⟨x,y,by omega⟩
+theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a303539.main) := fun h => by
+  obtain ⟨⟨c, d⟩, -, x, y, e⟩ := Set.nonempty_of_ncard_ne_zero (h 210107364447 (by norm_num)).ne'
+  dsimp only at e
+  rw [gc, gc] at e
+  have hc : g c + g d ≤ 210107364447 := by omega
+  have hf : f c d = x ^ 2 + y ^ 2 := by unfold f; omega
+  obtain ⟨q, hq, hr⟩ | ⟨p, hp, h1, h2⟩ := tb ⟨c, bd c (by omega)⟩ ⟨d, bd d (by omega)⟩ hc
+  · exact rz q hq x y (by rw [← hr, hf, ← ZMod.val_natCast]; push_cast; rfl)
+  · rw [hf] at h1 h2
+    have := Fact.mk (pr p hp).1
+    obtain ⟨hx, hy⟩ := jacobiSym.prime_dvd_of_eq_neg_one (pr p hp).2 (x := x) (y := y)
+      (by simpa using Int.natCast_dvd_natCast.2 h1)
+    exact h2 (dvd_add (pow_dvd_pow_of_dvd (Int.natCast_dvd_natCast.1 hx) 2)
+      (pow_dvd_pow_of_dvd (Int.natCast_dvd_natCast.1 hy) 2))

@@ -1,5 +1,10 @@
 import FormalConjectures.Paper.CasasAlvero
 
+/-! Prime-power case of Casas-Alvero.
+Original Lean proof: @nitdaman, PR1106.
+Prior merged simplifications: @rodolfoquint (PR25811), @prestoncoleman96 (PR126814).
+-/
+
 open Polynomial CasasAlvero
 
 theorem OMA.solution : type_of% @CasasAlvero.casas_alvero.prime_power := by
@@ -63,9 +68,8 @@ theorem OMA.solution : type_of% @CasasAlvero.casas_alvero.prime_power := by
     let QV : V[X] := (rV.map fun x => X - C x).prod
     have hQVm : QV.Monic := monic_multiset_prod_of_monic _ _ fun x _ => monic_X_sub_C x
     have hQVd : QV.natDegree = PL.natDegree := by
-      rw [natDegree_multiset_prod_of_monic _ (by rintro _ h; obtain ⟨x, _, rfl⟩ := Multiset.mem_map.mp h; exact monic_X_sub_C x)]
-      simp only [Multiset.map_map, Function.comp_def, natDegree_X_sub_C, Multiset.map_const',
-        Multiset.sum_replicate, smul_eq_mul, mul_one, rV, Multiset.card_attach, hcard]
+      simpa [QV, rV] using (natDegree_multiset_prod_X_sub_C_eq_card rV).trans
+        (by simpa [rV] using hcard)
     have hQVr (x : V) (hx : x ∈ rV) : QV.IsRoot x := by
       rw [IsRoot, eval_multiset_prod]
       exact Multiset.prod_eq_zero (Multiset.mem_map.mpr ⟨X - C x, Multiset.mem_map.mpr ⟨x, hx, rfl⟩, by simp⟩)
@@ -88,8 +92,8 @@ theorem OMA.solution : type_of% @CasasAlvero.casas_alvero.prime_power := by
     let Q := QV.map π
     have hQm : Q.Monic := hQVm.map π
     have hQd : Q.natDegree = p ^ n := by rw [hQVm.natDegree_map π, hQVd, hPLd]
-    have hQ0 : Q.IsRoot 0 := by rw [IsRoot.def, ← map_zero π, eval_map_apply, IsRoot.def.mp hQV0, map_zero]
-    have hQ1 : Q.IsRoot 1 := by rw [IsRoot.def, ← map_one π, eval_map_apply, IsRoot.def.mp hQV1, map_zero]
+    have hQ0 : Q.IsRoot 0 := by simpa only [map_zero] using hQV0.map (f := π)
+    have hQ1 : Q.IsRoot 1 := by simpa only [map_one] using hQV1.map (f := π)
     have hQca : HasCasasAlveroPropᵣ Q := fun i hi => by
       rw [hQVm.natDegree_map π, hQVd] at hi
       obtain ⟨r, hrP, hrd⟩ := hPLca i hi
@@ -97,22 +101,20 @@ theorem OMA.solution : type_of% @CasasAlvero.casas_alvero.prime_power := by
       let x : V := ⟨(r - a) / c, hrmV r hrr⟩
       have hdm : (hasseDeriv i (QV.map V.subtype)).eval (x : L) = 0 := by
         have h1 := congrArg (fun g => (hasseDeriv i g).eval (x : L)) hQLeq
-        have hmd : hasseDeriv i (C (c ^ PL.natDegree) * QV.map V.subtype) =
-            C (c ^ PL.natDegree) * hasseDeriv i (QV.map V.subtype) := by
-          rw [← smul_eq_C_mul, ← smul_eq_C_mul, map_smul]
         have hev : (hasseDeriv i (PL.comp (C c * X + C a))).eval (x : L) =
             c ^ i * (hasseDeriv i PL).eval (c * (x : L) + a) := by
           have hlin : (C c * X + C a).comp (X + C (x : L)) = (X + C (c * (x : L) + a)).comp (C c * X) := by
             simp [add_comp, mul_comp, C_comp, X_comp, mul_add, add_assoc]
           rw [← taylor_coeff, taylor_apply, comp_assoc, hlin, ← comp_assoc,
             ← taylor_apply (c * (x : L) + a) PL, Polynomial.comp_C_mul_X_coeff, mul_comm, taylor_coeff]
-        rw [hmd, eval_mul, eval_C, hev, show c * (x : L) + a = r by dsimp [x]; rw [mul_div_cancel₀ _ hc0, sub_add_cancel],
+        rw [← smul_eq_C_mul, map_smul, smul_eq_C_mul, eval_mul, eval_C, hev, show c * (x : L) + a = r by dsimp [x]; rw [mul_div_cancel₀ _ hc0, sub_add_cancel],
           IsRoot.def.mp hrd, mul_zero] at h1
         exact (mul_eq_zero.mp h1).resolve_left (pow_ne_zero _ hc0)
       have hxi : (QV.hasseDeriv i).IsRoot x := by
         rw [IsRoot.def]; apply V.subtype_injective; rw [map_zero, ← eval_map_apply, ← hasseDeriv_map]; exact hdm
-      exact ⟨π x, by rw [IsRoot.def, eval_map_apply, IsRoot.def.mp (hQVr x (Multiset.mem_map.mpr ⟨⟨r, hrr⟩, Multiset.mem_attach _ _, rfl⟩)), map_zero],
-        by rw [IsRoot.def, hasseDeriv_map, eval_map_apply, IsRoot.def.mp hxi, map_zero]⟩
+      exact ⟨π x,
+        (hQVr x (Multiset.mem_map.mpr ⟨⟨r, hrr⟩, Multiset.mem_attach _ _, rfl⟩)).map,
+        by simpa only [Q, hasseDeriv_map] using hxi.map (f := π)⟩
     have hcz : ∀ d j, d = p ^ n - j → 1 ≤ j → j < p ^ n → Q.coeff j = 0 := fun d => by
       induction d using Nat.strong_induction_on with
       | _ d ih =>

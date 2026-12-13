@@ -1,123 +1,92 @@
 import OMAStatements.S_mo_137922
-import Mathlib
 
 open OMA.S_mo_137922
 
-theorem OMA.mo137922_rot2 (k : ℕ) (hk : 3 ≤ k + 1) (i : Fin (k + 1)) :
-    finRotate (k + 1) (finRotate (k + 1) i) ≠ i := by
-  rw [finRotate_apply, finRotate_apply]
-  intro h
-  have h2 : (1 + 1 : Fin (k + 1)) = 0 := by
-    have := congrArg (fun x => x - i) h
-    simp only [sub_self] at this
-    rw [← this]
-    abel
-  have := congrArg Fin.val h2
-  rw [Fin.val_add, Fin.val_one', Fin.val_zero] at this
-  rw [Nat.one_mod_eq_one.mpr (by omega)] at this
-  rw [Nat.mod_eq_of_lt (by omega)] at this
-  omega
-
-theorem OMA.mo137922_card (n : ℕ) (hn : 3 ≤ n) (p : Equiv.Perm (Fin n)) :
-    (cycleEdges n p).card = n := by
-  obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
+private theorem tour_card {n : ℕ} (hn : 4 ≤ n) (t : Tour n) : t.val.card = n := by
+  have : NeZero n := ⟨by omega⟩
+  have noTwo (i : Fin n) : finRotate n (finRotate n i) ≠ i := by
+    intro h
+    rw [finRotate_apply, finRotate_apply, add_assoc] at h
+    have htwo : (1 : Fin n) + 1 = 0 := add_left_cancel (h.trans (add_zero i).symm)
+    have hv : ((1 : Fin n) + 1).val = 0 :=
+      (congrArg Fin.val htwo).trans (Fin.val_zero n)
+    have hOne : (1 : Fin n).val = 1 := (Fin.val_one' n).trans (Nat.mod_eq_of_lt (by omega))
+    have hTwo : ((1 : Fin n) + 1).val = 2 :=
+      (Fin.val_add_eq_of_add_lt (by rw [hOne]; omega)).trans (by rw [hOne])
+    exact two_ne_zero (hTwo.symm.trans hv)
+  obtain ⟨p, hp⟩ := t.property
+  rw [← hp]
   unfold cycleEdges
-  rw [Finset.card_image_of_injective, Finset.card_univ, Fintype.card_fin]
-  intro i j hij
-  simp only at hij
-  rw [Sym2.eq_iff] at hij
-  rcases hij with ⟨h1, _⟩ | ⟨h1, h2⟩
-  · exact p.injective h1
-  · have e1 := p.injective h1
-    have e2 := p.injective h2
-    exfalso
-    apply OMA.mo137922_rot2 k hn i
-    rw [← e2] at e1
-    exact e1.symm
+  rw [Finset.card_image_of_injective]
+  · simp
+  · intro i j h
+    rcases (Sym2.mk_eq_mk_iff (p := (p i, p (finRotate n i)))
+      (q := (p j, p (finRotate n j)))).mp h with h | h
+    · exact p.injective (congrArg Prod.fst h)
+    · have h₁ : i = finRotate n j := p.injective (congrArg Prod.fst h)
+      have h₂ : finRotate n i = j := p.injective (congrArg Prod.snd h)
+      exact (noTwo j (h₁ ▸ h₂)).elim
 
-theorem OMA.mo137922_count (m : ℕ) (hm : 1 ≤ m) :
-    let earlier := Finset.univ.filter (fun π : Equiv.Perm (Fin (m + 1)) =>
-      π (Fin.last m) < Fin.last m)
-    0 < earlier.card ∧ (m + 1) * earlier.card = m * Fintype.card (Equiv.Perm (Fin (m + 1))) := by
-  intro earlier
+private theorem count_earlier (m : ℕ) :
+    (Finset.univ.filter (fun π : Equiv.Perm (Fin (m + 1)) =>
+      π (Fin.last m) < Fin.last m)).card = m * Fintype.card (Equiv.Perm (Fin m)) := by
   classical
-  let F := Finset.univ.filter (fun π : Equiv.Perm (Fin (m + 1)) => π (Fin.last m) = Fin.last m)
-  have hsplit : earlier.card + F.card = Fintype.card (Equiv.Perm (Fin (m + 1))) := by
-    have : earlier = Finset.univ.filter
-        (fun π : Equiv.Perm (Fin (m + 1)) => ¬ (π (Fin.last m) = Fin.last m)) := by
-      ext π
-      simp [earlier, Fin.lt_last_iff_ne_last]
-    rw [this, add_comm, Finset.card_filter_add_card_filter_not, Finset.card_univ]
-  have hF : F.card * (m + 1) = Fintype.card (Equiv.Perm (Fin (m + 1))) := by
-    have h := MulAction.card_orbit_mul_card_stabilizer_eq_card_group
-      (Equiv.Perm (Fin (m + 1))) (Fin.last m)
-    have ho : Fintype.card (MulAction.orbit (Equiv.Perm (Fin (m + 1))) (Fin.last m)) = m + 1 := by
-      rw [Fintype.card_congr (Equiv.setCongr (MulAction.orbit_eq_univ _ _)),
-        Fintype.card_setUniv, Fintype.card_fin]
-    have hs : Fintype.card (MulAction.stabilizer (Equiv.Perm (Fin (m + 1))) (Fin.last m)) =
-        F.card := by
-      rw [← Fintype.card_subtype]
-      apply Fintype.card_congr
-      exact Equiv.subtypeEquivRight (fun π => by simp [MulAction.mem_stabilizer_iff])
-    rw [ho, hs] at h
-    rw [← h, mul_comm]
-  have hpos : 0 < Fintype.card (Equiv.Perm (Fin (m + 1))) := Fintype.card_pos
-  have key : (m + 1) * earlier.card = m * Fintype.card (Equiv.Perm (Fin (m + 1))) := by
-    zify at hsplit hF ⊢
-    linear_combination (↑m + 1 : ℤ) * hsplit - hF
-  refine ⟨?_, key⟩
-  by_contra h0
-  push Not at h0
-  have : earlier.card = 0 := by omega
-  rw [this, mul_zero] at key
-  have : m * Fintype.card (Equiv.Perm (Fin (m + 1))) > 0 := Nat.mul_pos (by omega) hpos
-  omega
+  let swap := Equiv.swap (0 : Fin (m + 1)) (Fin.last m)
+  let move : Equiv.Perm (Fin (m + 1)) ≃ Equiv.Perm (Fin (m + 1)) :=
+    { toFun := fun p => swap.trans p
+      invFun := fun p => swap.symm.trans p
+      left_inv := by intro p; ext i; simp
+      right_inv := by intro p; ext i; simp }
+  let E := Equiv.Perm.decomposeFin.symm.trans move
+  have hEval (p : Fin (m + 1) × Equiv.Perm (Fin m)) : E p (Fin.last m) = p.1 := by
+    change Equiv.Perm.decomposeFin.symm p (swap (Fin.last m)) = p.1
+    rw [show swap (Fin.last m) = 0 by simp [swap]]
+    rcases p with ⟨i, p⟩
+    exact Equiv.Perm.decomposeFin_symm_apply_zero i p
+  have hU : Finset.univ.image E = Finset.univ := Finset.image_univ_of_surjective E.surjective
+  rw [← hU, Finset.filter_image, Finset.card_image_of_injective _ E.injective]
+  simp only [hEval]
+  rw [← Finset.univ_product_univ,
+    Finset.filter_product_left (fun i : Fin (m + 1) => i < Fin.last m), Finset.card_product]
+  have hi : (Finset.univ.filter (fun i : Fin (m + 1) => i < Fin.last m)) = Finset.Iio (Fin.last m) := by
+    ext i
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_Iio]
+  rw [hi, Fin.card_Iio, Fin.val_last, Finset.card_univ]
 
 theorem OMA.solution : type_of% @OMA.S_mo_137922.main := by
-  intro n m hn hm e
   classical
-  let T := (e (Fin.last m)).val
-  have hcardT : T.card = n := by
-    obtain ⟨p, hp⟩ := (e (Fin.last m)).property
-    show (e (Fin.last m)).val.card = n
-    rw [← hp]
-    exact OMA.mo137922_card n (by omega) p
-  refine ⟨fun a => if a ∈ T then 1 else 2, fun a => by by_cases h : a ∈ T <;> simp [h], fun i hi => ?_,
-    OMA.mo137922_count m hm⟩
-  let t := (e i).val
-  have hcardt : t.card = n := by
-    obtain ⟨p, hp⟩ := (e i).property
-    show (e i).val.card = n
-    rw [← hp]
-    exact OMA.mo137922_card n (by omega) p
-  have hne : t ≠ T := by
-    intro h
-    apply hi
-    apply e.injective
-    exact Subtype.ext h
-  have hcT : cost (fun a => if a ∈ T then 1 else 2) (e (Fin.last m)) = n := by
+  intro n m hn hm e
+  let best := e (Fin.last m)
+  let w : Sym2 (Fin n) → ℕ := fun a => if a ∈ best.val then 1 else 2
+  refine ⟨w, ?_, ?_, ?_⟩
+  · intro a
+    by_cases ha : a ∈ best.val <;> simp [w, ha]
+  · intro i hi
+    let other := e i
+    have hnBest : best.val.card = n := tour_card hn best
+    have hnOther : other.val.card = n := tour_card hn other
+    have hBest : cost w best = n := by
+      unfold cost
+      rw [Finset.sum_congr rfl (fun a ha => show w a = 1 by simp [w, ha])]
+      simpa using hnBest
+    obtain ⟨a, ha, hnot⟩ : ∃ a ∈ other.val, a ∉ best.val := by
+      by_contra! hc
+      have hcard : best.val.card ≤ other.val.card := by rw [hnBest, hnOther]
+      have heq : other.val = best.val := Finset.eq_of_subset_of_card_le hc hcard
+      exact hi (e.injective (Subtype.ext heq))
+    change cost w best < cost w other
+    rw [hBest]
     unfold cost
-    refine Eq.trans ?_ hcardT
-    rw [Finset.card_eq_sum_ones]
-    apply Finset.sum_congr rfl
-    intro a ha
-    simp [T, ha]
-  have hct : cost (fun a => if a ∈ T then 1 else 2) (e i) = n + (t.filter (· ∉ T)).card := by
-    unfold cost
-    have : ∀ a ∈ t, (if a ∈ T then 1 else 2) = 1 + (if a ∉ T then 1 else 0) := by
-      intro a _
-      split_ifs <;> simp_all
-    rw [Finset.sum_congr rfl this, Finset.sum_add_distrib, ← Finset.card_eq_sum_ones, hcardt,
-      ← Finset.card_filter]
-  rw [hcT, hct]
-  have : (t.filter (· ∉ T)).Nonempty := by
-    by_contra hemp
-    rw [Finset.not_nonempty_iff_eq_empty, Finset.filter_eq_empty_iff] at hemp
-    apply hne
-    apply Finset.eq_of_subset_of_card_le
-    · intro a ha
-      by_contra hn
-      exact hemp ha hn
-    · rw [hcardt, hcardT]
-  have := this.card_pos
-  omega
+    have hsum : (∑ b ∈ other.val, (1 : ℕ)) < ∑ b ∈ other.val, w b := by
+      apply Finset.sum_lt_sum
+      · intro b _
+        by_cases hb : b ∈ best.val <;> simp [w, hb]
+      · exact ⟨a, ha, by simp [w, hnot]⟩
+    simpa [hnOther] using hsum
+  · dsimp only
+    rw [count_earlier]
+    have ht : Fintype.card (Equiv.Perm (Fin (m + 1))) =
+        (m + 1) * Fintype.card (Equiv.Perm (Fin m)) := by
+      rw [Fintype.card_congr Equiv.Perm.decomposeFin, Fintype.card_prod, Fintype.card_fin]
+    rw [ht]
+    exact ⟨Nat.mul_pos (by omega) Fintype.card_pos, by ac_rfl⟩

@@ -1,94 +1,72 @@
 import OMAReductions.R_Erdos695_erdos_695_variants_upperBound_R1_H2_R1
+import Mathlib
 
-/-! A logarithmic increment bound gives growth of order n log n. -/
+-- Induction: y n <= K^2 (n+1) log(n+2) with K = 4C+2, using log x <= x - 1.
 
--- Step Erdos695.erdos_695.variants.upperBound.R1.H2.R1.H2
--- Credit: @DTitovAI
+namespace OMA.P_E695ubR1H2R1H2
 
-open Real
+open Filter Real
 
-theorem OMA.solution : OMA.R_Erdos695_erdos_695_variants_upperBound_R1_H2_R1.H2 := by
-  intro C hC y hy0 hy hstep
-  let B := C + 2
-  have hB2 : 2 ≤ B := by dsimp [B]; linarith
-  have hB0 : 0 < B := by linarith
-  have hCB : C ≤ B := by dsimp [B]; linarith
-  have hlog2 : 0 < log 2 := log_pos (by norm_num)
-  have hlogB : 0 ≤ log B := log_nonneg (by linarith)
-  have hconst : 0 ≤ 2 * C * log B := mul_nonneg (by positivity) hlogB
-  have hlog_sq (u : ℝ) : log (u ^ 2) = 2 * log u := by
-    norm_num [log_pow]
-  have hquad (n : ℕ) : y n ≤ (B * ((n : ℝ) + 1)) ^ 2 := by
-    induction n with
-    | zero =>
-        simp only [Nat.cast_zero, zero_add, mul_one]
-        have hlog2le := log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 2)
-        have hBsq : (2 : ℝ) ^ 2 ≤ B ^ 2 := by gcongr
-        linarith
-    | succ n ih =>
-        let u := B * ((n : ℝ) + 1)
-        have hu : 0 < u := by dsimp [u]; positivity
-        have hlog : log (y n) ≤ 2 * u := by
-          calc
-            log (y n) ≤ log (u ^ 2) := log_le_log (hy n) ih
-            _ = 2 * log u := hlog_sq u
-            _ ≤ 2 * u := by linarith [log_le_sub_one_of_pos hu]
-        calc
-          y (n + 1) ≤ y n + C * log (y n) := hstep n
-          _ ≤ u ^ 2 + C * (2 * u) := add_le_add ih (mul_le_mul_of_nonneg_left hlog hC)
-          _ ≤ u ^ 2 + B * (2 * u) := by gcongr
-          _ ≤ (B * (((n + 1 : ℕ) : ℝ) + 1)) ^ 2 := by
-            push_cast
-            dsimp [u]
-            nlinarith only [sq_nonneg B]
-  let K := 1 + log 2 + 2 * C * log B
-  have hK : 0 < K := by dsimp [K]; linarith
-  let D := K / log 2 + 2 * C
-  have hD : 0 < D := add_pos_of_pos_of_nonneg (div_pos hK hlog2) (by positivity)
-  have hKle (n : ℕ) : K ≤ K / log 2 * log ((n : ℝ) + 2) := by
-    calc
-      K = K / log 2 * log 2 := (div_mul_cancel₀ _ hlog2.ne').symm
-      _ ≤ K / log 2 * log ((n : ℝ) + 2) := by
-        have hn : 0 ≤ (n : ℝ) := by positivity
-        exact mul_le_mul_of_nonneg_left
-          (log_le_log (by norm_num) (by linarith)) (div_nonneg hK.le hlog2.le)
-  have hinc (n : ℕ) : C * log (y n) ≤ D * log ((n : ℝ) + 2) := by
-    have hn : 0 < (n : ℝ) + 1 := by positivity
-    have hlogs : log (y n) ≤ 2 * (log B + log ((n : ℝ) + 1)) := by
-      calc
-        log (y n) ≤ log ((B * ((n : ℝ) + 1)) ^ 2) := log_le_log (hy n) (hquad n)
-        _ = 2 * (log B + log ((n : ℝ) + 1)) := by rw [hlog_sq, log_mul hB0.ne' hn.ne']
-    have hmono : log ((n : ℝ) + 1) ≤ log ((n : ℝ) + 2) :=
-      log_le_log hn (by linarith)
-    calc
-      C * log (y n) ≤ C * (2 * (log B + log ((n : ℝ) + 1))) :=
-        mul_le_mul_of_nonneg_left hlogs hC
-      _ ≤ K + 2 * C * log ((n : ℝ) + 2) := by
-        dsimp [K]
-        nlinarith only [hlog2, mul_le_mul_of_nonneg_left hmono hC]
-      _ ≤ K / log 2 * log ((n : ℝ) + 2) + 2 * C * log ((n : ℝ) + 2) :=
-        add_le_add (hKle n) le_rfl
-      _ = D * log ((n : ℝ) + 2) := by dsimp [D]; ring
-  refine ⟨D, hD, ?_⟩
+theorem one_lt_log_three : 1 < log 3 := by
+  have he : exp 1 < 3 := lt_trans exp_one_lt_d9 (by norm_num)
+  have := log_lt_log (exp_pos 1) he
+  rwa [log_exp] at this
+
+theorem h2 : OMA.R_Erdos695_erdos_695_variants_upperBound_R1_H2_R1.H2 := by
+  intro C hC y hy0 hpos hrec
+  have hK2 : (2:ℝ) ≤ 4 * C + 2 := by linarith
+  refine ⟨(4 * C + 2) ^ 2, by positivity, ?_⟩
+  have hl2 := log_two_gt_d9
+  have hl3 := one_lt_log_three
+  have hKC : 2 * C * ((4 * C + 2) + 1) ≤ (4 * C + 2) ^ 2 := by nlinarith
   intro n
   induction n with
   | zero =>
-      simp only [Nat.cast_zero, zero_add, mul_one]
-      refine hy0.trans (show 1 + log 2 ≤ D * log 2 from ?_)
-      calc
-        1 + log 2 ≤ K := by dsimp [K]; linarith
-        _ ≤ K / log 2 * log 2 := by simpa using hKle 0
-        _ ≤ D * log 2 := by
-          dsimp [D]
-          rw [add_mul]
-          linarith [mul_nonneg (show 0 ≤ 2 * C by positivity) hlog2.le]
+    norm_num
+    have h4 : (4:ℝ) ≤ (4 * C + 2) ^ 2 := by nlinarith
+    have hl2' : (0:ℝ) ≤ log 2 := by linarith
+    nlinarith [mul_le_mul_of_nonneg_right h4 hl2']
   | succ n ih =>
-      calc
-        y (n + 1) ≤ y n + C * log (y n) := hstep n
-        _ ≤ D * ((n : ℝ) + 1) * log ((n : ℝ) + 2) + D * log ((n : ℝ) + 2) :=
-          add_le_add ih (hinc n)
-        _ = D * ((n : ℝ) + 2) * log ((n : ℝ) + 2) := by ring
-        _ ≤ D * (((n + 1 : ℕ) : ℝ) + 1) * log (((n + 1 : ℕ) : ℝ) + 2) := by
-          rw [show ((n + 1 : ℕ) : ℝ) + 1 = (n : ℝ) + 2 by push_cast; ring]
-          apply mul_le_mul_of_nonneg_left _ (by positivity)
-          exact log_le_log (by positivity) (by push_cast; linarith)
+    have hn0 : (0:ℝ) ≤ n := n.cast_nonneg
+    have c1 : ((n + 1 : ℕ) : ℝ) + 1 = (n:ℝ) + 2 := by push_cast; ring
+    have c2 : ((n + 1 : ℕ) : ℝ) + 2 = (n:ℝ) + 3 := by push_cast; ring
+    rw [c1, c2]
+    have hlog2 : 0 < log ((n:ℝ) + 2) := log_pos (by linarith)
+    have h1 : log (y n) ≤ log ((4 * C + 2) ^ 2 * ((n:ℝ) + 1) * log ((n:ℝ) + 2)) :=
+      log_le_log (hpos n) ih
+    have hA : (4 * C + 2) ^ 2 * ((n:ℝ) + 1) ≠ 0 := by positivity
+    have hB : (4 * C + 2) ^ 2 ≠ 0 := by positivity
+    have hN : (n:ℝ) + 1 ≠ 0 := by positivity
+    have h2 : log ((4 * C + 2) ^ 2 * ((n:ℝ) + 1) * log ((n:ℝ) + 2)) =
+        2 * log (4 * C + 2) + log ((n:ℝ) + 1) + log (log ((n:ℝ) + 2)) := by
+      rw [log_mul hA hlog2.ne', log_mul hB hN, log_pow]
+      push_cast
+      ring
+    have hK1 : log (4 * C + 2) ≤ (4 * C + 2) - 1 := log_le_sub_one_of_pos (by linarith)
+    have hL : 1 ≤ log ((n:ℝ) + 3) :=
+      le_trans hl3.le (log_le_log (by norm_num) (by linarith))
+    have hn1 : log ((n:ℝ) + 1) ≤ log ((n:ℝ) + 3) := log_le_log (by positivity) (by linarith)
+    have hll : log (log ((n:ℝ) + 2)) ≤ log ((n:ℝ) + 2) - 1 := log_le_sub_one_of_pos hlog2
+    have hn2 : log ((n:ℝ) + 2) ≤ log ((n:ℝ) + 3) := log_le_log (by positivity) (by linarith)
+    have hmono : ((n:ℝ) + 1) * log ((n:ℝ) + 2) ≤ ((n:ℝ) + 1) * log ((n:ℝ) + 3) :=
+      mul_le_mul_of_nonneg_left hn2 (by positivity)
+    have hr := hrec n
+    have hClog : C * log (y n) ≤ C * (2 * ((4 * C + 2) - 1) + 2 * log ((n:ℝ) + 3)) := by
+      refine mul_le_mul_of_nonneg_left ?_ hC
+      rw [h2] at h1
+      linarith
+    have hstep : (4 * C + 2) ^ 2 * ((n:ℝ) + 1) * log ((n:ℝ) + 2) +
+        (4 * C + 2) ^ 2 * log ((n:ℝ) + 3) ≤ (4 * C + 2) ^ 2 * ((n:ℝ) + 2) * log ((n:ℝ) + 3) := by
+      have := mul_le_mul_of_nonneg_left hmono (sq_nonneg (4 * C + 2))
+      nlinarith
+    have hfin : C * (2 * ((4 * C + 2) - 1) + 2 * log ((n:ℝ) + 3)) ≤
+        (4 * C + 2) ^ 2 * log ((n:ℝ) + 3) := by
+      nlinarith [mul_nonneg (mul_nonneg hC (by linarith : (0:ℝ) ≤ 4 * C + 2))
+          (by linarith : (0:ℝ) ≤ log ((n:ℝ) + 3) - 1),
+        mul_nonneg (by linarith : (0:ℝ) ≤ (4 * C + 2) ^ 2 - 2 * C * ((4 * C + 2) + 1))
+          (by linarith : (0:ℝ) ≤ log ((n:ℝ) + 3))]
+    linarith
+
+end OMA.P_E695ubR1H2R1H2
+
+theorem OMA.solution : OMA.R_Erdos695_erdos_695_variants_upperBound_R1_H2_R1.H2 := OMA.P_E695ubR1H2R1H2.h2

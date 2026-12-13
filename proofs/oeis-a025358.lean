@@ -19,70 +19,6 @@ import Mathlib
 
 namespace ThreeSquares
 
-/-- Squares of integers are 0, 1 or 4 modulo 8. -/
-theorem sq_mod_eight (x : ℤ) : x ^ 2 % 8 = 0 ∨ x ^ 2 % 8 = 1 ∨ x ^ 2 % 8 = 4 := by
-  have h : x % 8 = 0 ∨ x % 8 = 1 ∨ x % 8 = 2 ∨ x % 8 = 3 ∨ x % 8 = 4 ∨ x % 8 = 5 ∨
-      x % 8 = 6 ∨ x % 8 = 7 := by omega
-  rcases h with h | h | h | h | h | h | h | h <;> simp [pow_two, Int.mul_emod, h]
-
-/-- The square of an integer is 0 mod 4 if the integer is even and 1 mod 4 otherwise. -/
-theorem sq_mod_four (x : ℤ) : (x % 2 = 0 ∧ x ^ 2 % 4 = 0) ∨ (x % 2 = 1 ∧ x ^ 2 % 4 = 1) := by
-  have h : x % 4 = 0 ∨ x % 4 = 1 ∨ x % 4 = 2 ∨ x % 4 = 3 := by omega
-  rcases h with h | h | h | h
-  · left; refine ⟨by omega, ?_⟩; simp [pow_two, Int.mul_emod, h]
-  · right; refine ⟨by omega, ?_⟩; simp [pow_two, Int.mul_emod, h]
-  · left; refine ⟨by omega, ?_⟩; simp [pow_two, Int.mul_emod, h]
-  · right; refine ⟨by omega, ?_⟩; simp [pow_two, Int.mul_emod, h]
-
-/-- If a sum of three squares is divisible by 4 then all three numbers are even. -/
-theorem even_of_sum_three_sq_mod_four (x y z : ℤ) (h : (x ^ 2 + y ^ 2 + z ^ 2) % 4 = 0) :
-    x % 2 = 0 ∧ y % 2 = 0 ∧ z % 2 = 0 := by
-  rcases sq_mod_four x with ⟨hx, hx'⟩ | ⟨hx, hx'⟩ <;>
-  rcases sq_mod_four y with ⟨hy, hy'⟩ | ⟨hy, hy'⟩ <;>
-  rcases sq_mod_four z with ⟨hz, hz'⟩ | ⟨hz, hz'⟩ <;>
-  omega
-
-theorem not_sum_three_sq_of_form (a b : ℕ) (x y z : ℤ) :
-    x ^ 2 + y ^ 2 + z ^ 2 ≠ ((4 ^ a * (8 * b + 7) : ℕ) : ℤ) := by
-  induction a generalizing x y z with
-  | zero =>
-    intro h
-    push_cast at h
-    rcases sq_mod_eight x with hx | hx | hx <;>
-    rcases sq_mod_eight y with hy | hy | hy <;>
-    rcases sq_mod_eight z with hz | hz | hz <;>
-    omega
-  | succ a ih =>
-    intro h
-    have h4 : (x ^ 2 + y ^ 2 + z ^ 2) % 4 = 0 := by
-      rw [h]; push_cast
-      have : (4 : ℤ) ^ (a + 1) * (8 * (b : ℤ) + 7) = 4 * (4 ^ a * (8 * (b : ℤ) + 7)) := by ring
-      rw [this]; omega
-    obtain ⟨hx, hy, hz⟩ := even_of_sum_three_sq_mod_four x y z h4
-    obtain ⟨x', rfl⟩ : ∃ x', x = 2 * x' := ⟨x / 2, by omega⟩
-    obtain ⟨y', rfl⟩ : ∃ y', y = 2 * y' := ⟨y / 2, by omega⟩
-    obtain ⟨z', rfl⟩ : ∃ z', z = 2 * z' := ⟨z / 2, by omega⟩
-    apply ih x' y' z'
-    push_cast at h ⊢
-    have h' : (4 : ℤ) ^ (a + 1) * (8 * (b : ℤ) + 7) = 4 * (4 ^ a * (8 * (b : ℤ) + 7)) := by ring
-    rw [h'] at h
-    linarith
-
-theorem sum_three_sq_four_mul (n : ℤ) :
-    (∃ x y z : ℤ, x ^ 2 + y ^ 2 + z ^ 2 = n) → ∃ x y z : ℤ, x ^ 2 + y ^ 2 + z ^ 2 = 4 * n := by
-  rintro ⟨x, y, z, rfl⟩
-  exact ⟨2 * x, 2 * y, 2 * z, by ring⟩
-
-theorem exists_form_decomp (n : ℕ) (hn : 0 < n) : ∃ a m : ℕ, n = 4 ^ a * m ∧ m % 4 ≠ 0 := by
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    by_cases h : n % 4 = 0
-    · obtain ⟨a, m, hk, hm⟩ := ih (n / 4) (by omega) (by omega)
-      refine ⟨a + 1, m, ?_, hm⟩
-      rw [pow_succ, mul_assoc, mul_comm 4 m, ← mul_assoc, ← hk]
-      omega
-    · exact ⟨0, n, by simp, h⟩
-
 end ThreeSquares
 
 /-! ## B_Forms -/
@@ -570,8 +506,6 @@ def S (n : ℕ) : Finset ((ℕ × ℕ) × (ℕ × ℕ)) :=
         t.1.1 ^ 2 + t.1.2 ^ 2 + t.2.1 ^ 2 + t.2.2 ^ 2 = n)
     (((Finset.Icc 1 (Nat.sqrt n)).product (Finset.Icc 1 (Nat.sqrt n))).product
       ((Finset.Icc 1 (Nat.sqrt n)).product (Finset.Icc 1 (Nat.sqrt n))))
-
-lemma ways4_eq (n : ℕ) : ways4 n = (S n).card := rfl
 
 lemma mem_S {n a b c d : ℕ} : ((a, b), (c, d)) ∈ S n ↔
     1 ≤ a ∧ a ≤ b ∧ b ≤ c ∧ c ≤ d ∧ a ^ 2 + b ^ 2 + c ^ 2 + d ^ 2 = n := by

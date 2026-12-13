@@ -1,389 +1,286 @@
 import OMAStatements.S_mo_41933
 import Mathlib
 
-open OMA.S_mo_41933
-open Complex Filter Set Bornology
-open scoped Topology ComplexConjugate
+namespace OMA.W232
 
-namespace OMA.Mo41933Proof
+abbrev Sm (f : ℂ → ℂ) : Prop := ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) f
 
-private theorem dbar_mul {f g : ℂ → ℂ} (hf : Differentiable ℝ f)
-    (hg : Differentiable ℝ g) (z : ℂ) :
-    dbar (fun w => f w * g w) z = dbar f z * g z + f z * dbar g z := by
-  simp only [dbar, fderiv_fun_mul (hf z) (hg z), add_apply,
-    smul_apply, smul_eq_mul]
+noncomputable def Dv (v : ℂ) (f : ℂ → ℂ) : ℂ → ℂ := fun z => fderiv ℝ f z v
+
+lemma Sm.diff {f : ℂ → ℂ} (hf : Sm f) : Differentiable ℝ f := hf.differentiable (by simp)
+
+lemma Dv_sm (v : ℂ) {f : ℂ → ℂ} (hf : Sm f) : Sm (Dv v f) :=
+  ((contDiff_infty_iff_fderiv.1 hf).2).clm_apply contDiff_const
+
+lemma Dv_mul (v : ℂ) {f g : ℂ → ℂ} (hf : Differentiable ℝ f) (hg : Differentiable ℝ g) (z : ℂ) :
+    Dv v (fun y => f y * g y) z = Dv v f z * g z + f z * Dv v g z := by
+  unfold Dv
+  have h := ((hf z).hasFDerivAt.mul (hg z).hasFDerivAt).fderiv
+  change fderiv ℝ (fun y => f y * g y) z = _ at h
+  rw [h]
+  simp [smul_eq_mul]
   ring
 
-private theorem del_mul {f g : ℂ → ℂ} (hf : Differentiable ℝ f)
-    (hg : Differentiable ℝ g) (z : ℂ) :
-    del (fun w => f w * g w) z = del f z * g z + f z * del g z := by
-  simp only [del, fderiv_fun_mul (hf z) (hg z), add_apply,
-    smul_apply, smul_eq_mul]
-  ring
+lemma Dv_lin (v c : ℂ) {f g : ℂ → ℂ} (hf : Differentiable ℝ f) (hg : Differentiable ℝ g) (z : ℂ) :
+    Dv v (fun y => f y + c * g y) z = Dv v f z + c * Dv v g z := by
+  unfold Dv
+  have h := ((hf z).hasFDerivAt.add ((hg z).hasFDerivAt.const_mul c)).fderiv
+  change fderiv ℝ (fun y => f y + c * g y) z = _ at h
+  rw [h]
+  simp [smul_eq_mul]
 
-private theorem dbar_add {f g : ℂ → ℂ} (hf : Differentiable ℝ f)
-    (hg : Differentiable ℝ g) (z : ℂ) :
-    dbar (fun w => f w + g w) z = dbar f z + dbar g z := by
-  simp only [dbar, fderiv_fun_add (hf z) (hg z), add_apply]
-  ring
+lemma Dv_sub (v : ℂ) {f g : ℂ → ℂ} (hf : Differentiable ℝ f) (hg : Differentiable ℝ g) (z : ℂ) :
+    Dv v (fun y => f y - g y) z = Dv v f z - Dv v g z := by
+  unfold Dv
+  have h := ((hf z).hasFDerivAt.sub (hg z).hasFDerivAt).fderiv
+  change fderiv ℝ (fun y => f y - g y) z = _ at h
+  rw [h]
+  simp
 
-private theorem smooth_dir {f : ℂ → ℂ} (hf : ContDiff ℝ (⊤ : ℕ∞) f) (v : ℂ) :
-    ContDiff ℝ (⊤ : ℕ∞) (fun z => fderiv ℝ f z v) :=
-  (ContinuousLinearMap.apply ℝ ℂ v).contDiff.comp (hf.fderiv_right (by simp))
+lemma Dv_id (v z : ℂ) : Dv v (fun y => y) z = v := by
+  unfold Dv
+  have h := (hasFDerivAt_id (𝕜 := ℝ) z).fderiv
+  change fderiv ℝ (fun y : ℂ => y) z = _ at h
+  rw [h]
+  simp
 
-private theorem smooth_del {f : ℂ → ℂ} (hf : ContDiff ℝ (⊤ : ℕ∞) f) :
-    ContDiff ℝ (⊤ : ℕ∞) (del f) := by
-  unfold del
-  exact contDiff_const.mul ((smooth_dir hf 1).sub (contDiff_const.mul (smooth_dir hf I)))
+lemma Dv_negid (v z : ℂ) : Dv v (fun y => -y) z = -v := by
+  unfold Dv
+  have h := ((hasFDerivAt_id (𝕜 := ℝ) z).neg).fderiv
+  change fderiv ℝ (fun y : ℂ => -y) z = _ at h
+  rw [h]
+  simp
 
-private theorem dir_fderiv {f : ℂ → ℂ} (hf : ContDiff ℝ (⊤ : ℕ∞) f) (z v w : ℂ) :
-    fderiv ℝ (fun x => fderiv ℝ f x v) z w = fderiv ℝ (fderiv ℝ f) z w v := by
-  have hs : ContDiff ℝ (⊤ : ℕ∞) (fderiv ℝ f) := hf.fderiv_right (by simp)
-  have hd := hs.differentiable (by simp)
-  exact congrArg (fun L : ℂ →L[ℝ] ℂ => L w)
-    ((ContinuousLinearMap.apply ℝ ℂ v).hasFDerivAt.comp z (hd z).hasFDerivAt).fderiv
+lemma Dv_conj (v z : ℂ) : Dv v (fun y => starRingEnd ℂ y) z = starRingEnd ℂ v := by
+  unfold Dv
+  have h : HasFDerivAt (fun y : ℂ => starRingEnd ℂ y) (Complex.conjCLE : ℂ →L[ℝ] ℂ) z :=
+    Complex.conjCLE.hasFDerivAt
+  rw [h.fderiv]
+  simp
 
-private theorem commute {f : ℂ → ℂ} (hf : ContDiff ℝ (⊤ : ℕ∞) f) (z : ℂ) :
-    dbar (del f) z = del (dbar f) z := by
-  have hs := (hf.contDiffAt (x := z)).isSymmSndFDerivAt
-    (by
-      rw [minSmoothness_of_isRCLikeNormedField]
-      exact WithTop.coe_le_coe.mpr (show (2 : ℕ∞) ≤ ⊤ from le_top))
-  have he := hs.eq I 1
-  let A := fun x => fderiv ℝ f x 1
-  let B := fun x => fderiv ℝ f x I
-  have ha : DifferentiableAt ℝ A z := (smooth_dir hf 1).differentiable (by simp) z
-  have hb : DifferentiableAt ℝ B z := (smooth_dir hf I).differentiable (by simp) z
-  have hminus : fderiv ℝ (del f) z =
-      (1 / 2 : ℂ) • (fderiv ℝ A z - I • fderiv ℝ B z) :=
-    ((ha.hasFDerivAt.sub (hb.hasFDerivAt.const_mul I)).const_mul (1 / 2)).fderiv
-  have hplus : fderiv ℝ (dbar f) z =
-      (1 / 2 : ℂ) • (fderiv ℝ A z + I • fderiv ℝ B z) :=
-    ((ha.hasFDerivAt.add (hb.hasFDerivAt.const_mul I)).const_mul (1 / 2)).fderiv
-  change (1 / 2 : ℂ) * (fderiv ℝ (del f) z 1 + I * fderiv ℝ (del f) z I) =
-    (1 / 2 : ℂ) * (fderiv ℝ (dbar f) z 1 - I * fderiv ℝ (dbar f) z I)
-  rw [hminus, hplus]
-  simp only [A, B, smul_apply, add_apply, sub_apply, smul_eq_mul, dir_fderiv hf]
-  rw [he]
-  ring
+lemma Dv_Dv (v w : ℂ) {f : ℂ → ℂ} (hf : Sm f) (z : ℂ) :
+    Dv v (Dv w f) z = fderiv ℝ (fderiv ℝ f) z v w := by
+  have h2 : DifferentiableAt ℝ (fderiv ℝ f) z :=
+    ((contDiff_infty_iff_fderiv.1 hf).2.differentiable (by simp)) z
+  have := (h2.hasFDerivAt.clm_apply (hasFDerivAt_const w z)).fderiv
+  unfold Dv
+  rw [this]
+  simp
 
-private theorem holomorphic_of_dbar {f : ℂ → ℂ} (hf : Differentiable ℝ f)
-    (h : ∀ z, dbar f z = 0) : Differentiable ℂ f := by
+lemma Dv_comm (v w : ℂ) {f : ℂ → ℂ} (hf : Sm f) (z : ℂ) :
+    Dv v (Dv w f) z = Dv w (Dv v f) z := by
+  rw [Dv_Dv v w hf, Dv_Dv w v hf]
+  exact (hf.contDiffAt.isSymmSndFDerivAt (by simp; exact WithTop.coe_le_coe.2 (le_top : (2:ℕ∞) ≤ ⊤))) v w
+
+noncomputable def L (f : ℂ → ℂ) (z : ℂ) : ℂ := Dv 1 (Dv 1 f) z + Dv Complex.I (Dv Complex.I f) z
+
+lemma QP {f : ℂ → ℂ} (hf : Sm f) (z : ℂ) :
+    Dv 1 (fun y => Dv 1 f y + (-Complex.I) * Dv Complex.I f y) z +
+      Complex.I * Dv Complex.I (fun y => Dv 1 f y + (-Complex.I) * Dv Complex.I f y) z = L f z := by
+  rw [Dv_lin _ _ (Dv_sm 1 hf).diff (Dv_sm Complex.I hf).diff,
+    Dv_lin _ _ (Dv_sm 1 hf).diff (Dv_sm Complex.I hf).diff, Dv_comm 1 Complex.I hf]
+  unfold L
+  linear_combination (-(Dv Complex.I (Dv Complex.I f) z)) * Complex.I_mul_I
+
+lemma PQ {f : ℂ → ℂ} (hf : Sm f) (z : ℂ) :
+    Dv 1 (fun y => Dv 1 f y + Complex.I * Dv Complex.I f y) z +
+      (-Complex.I) * Dv Complex.I (fun y => Dv 1 f y + Complex.I * Dv Complex.I f y) z = L f z := by
+  rw [Dv_lin _ _ (Dv_sm 1 hf).diff (Dv_sm Complex.I hf).diff,
+    Dv_lin _ _ (Dv_sm 1 hf).diff (Dv_sm Complex.I hf).diff, Dv_comm 1 Complex.I hf]
+  unfold L
+  linear_combination (-(Dv Complex.I (Dv Complex.I f) z)) * Complex.I_mul_I
+
+lemma Q_zmul {g : ℂ → ℂ} (hg : Differentiable ℝ g) (z : ℂ) :
+    Dv 1 (fun y => -y * g y) z + Complex.I * Dv Complex.I (fun y => -y * g y) z =
+      -z * (Dv 1 g z + Complex.I * Dv Complex.I g z) := by
+  have hn : Differentiable ℝ (fun y : ℂ => -y) := differentiable_id.neg
+  rw [Dv_mul 1 hn hg, Dv_mul Complex.I hn hg, Dv_negid, Dv_negid]
+  linear_combination (-(g z)) * Complex.I_mul_I
+
+lemma P_conjmul {g : ℂ → ℂ} (hg : Differentiable ℝ g) (z : ℂ) :
+    Dv 1 (fun y => starRingEnd ℂ y * g y) z +
+        (-Complex.I) * Dv Complex.I (fun y => starRingEnd ℂ y * g y) z =
+      starRingEnd ℂ z * (Dv 1 g z + (-Complex.I) * Dv Complex.I g z) := by
+  have hc : Differentiable ℝ (fun y : ℂ => starRingEnd ℂ y) := Complex.conjCLE.differentiable
+  rw [Dv_mul 1 hc hg, Dv_mul Complex.I hc hg, Dv_conj, Dv_conj]
+  simp only [map_one, Complex.conj_I]
+  linear_combination (g z) * Complex.I_mul_I
+
+lemma Dv_add (v : ℂ) {f g : ℂ → ℂ} (hf : Differentiable ℝ f) (hg : Differentiable ℝ g) (z : ℂ) :
+    Dv v (fun y => f y + g y) z = Dv v f z + Dv v g z := by
+  unfold Dv
+  have h := ((hf z).hasFDerivAt.add (hg z).hasFDerivAt).fderiv
+  change fderiv ℝ (fun y => f y + g y) z = _ at h
+  rw [h]
+  simp
+
+noncomputable def fa (n1 n2 : ℂ → ℂ) : ℂ → ℂ := fun y => y * n1 y + n2 y
+
+noncomputable def fb (n1 n2 : ℂ → ℂ) : ℂ → ℂ := fun y => starRingEnd ℂ y * n2 y - n1 y
+
+lemma conj_sm : Sm (fun y : ℂ => starRingEnd ℂ y) := Complex.conjCLE.contDiff
+
+lemma fa_sm {n1 n2 : ℂ → ℂ} (h1 : Sm n1) (h2 : Sm n2) : Sm (fa n1 n2) :=
+  (contDiff_id.mul h1).add h2
+
+lemma fb_sm {n1 n2 : ℂ → ℂ} (h1 : Sm n1) (h2 : Sm n2) : Sm (fb n1 n2) :=
+  (conj_sm.mul h2).sub h1
+
+lemma Dva (v : ℂ) {n1 n2 : ℂ → ℂ} (h1 : Differentiable ℝ n1) (h2 : Differentiable ℝ n2) (z : ℂ) :
+    Dv v (fa n1 n2) z = v * n1 z + z * Dv v n1 z + Dv v n2 z := by
+  unfold fa
+  have hid : Differentiable ℝ (fun y : ℂ => y) := differentiable_id
+  rw [Dv_add v (f := fun y => y * n1 y) (hid.mul h1) h2, Dv_mul v hid h1, Dv_id]
+
+lemma Dvb (v : ℂ) {n1 n2 : ℂ → ℂ} (h1 : Differentiable ℝ n1) (h2 : Differentiable ℝ n2) (z : ℂ) :
+    Dv v (fb n1 n2) z = starRingEnd ℂ v * n2 z + starRingEnd ℂ z * Dv v n2 z - Dv v n1 z := by
+  unfold fb
+  have hc : Differentiable ℝ (fun y : ℂ => starRingEnd ℂ y) := Complex.conjCLE.differentiable
+  rw [Dv_sub v (f := fun y => starRingEnd ℂ y * n2 y) (hc.mul h2) h1, Dv_mul v hc h2, Dv_conj]
+
+lemma harm {f : ℂ → ℂ} (hf : Sm f) (hL : ∀ z, L f z = 0) :
+    InnerProductSpace.HarmonicOnNhd f Set.univ := by
+  intro x _
+  refine ⟨hf.contDiffAt.of_le (WithTop.coe_le_coe.2 (le_top : (2:ℕ∞) ≤ ⊤)),
+    Filter.Eventually.of_forall (fun z => ?_)⟩
+  rw [InnerProductSpace.laplacian_eq_iteratedFDeriv_complexPlane]
+  simp only [iteratedFDeriv_two_apply]
+  have := hL z
+  unfold L at this
+  rw [Dv_Dv 1 1 hf, Dv_Dv Complex.I Complex.I hf] at this
+  simpa using this
+
+lemma zero_of {f : ℂ → ℂ} (hf : Sm f) (hL : ∀ z, L f z = 0)
+    (ht : Filter.Tendsto (fun z => ‖f z‖) (Bornology.cobounded ℂ) (nhds 0)) : ∀ z, f z = 0 := by
+  have hev : ∀ᶠ z in Bornology.cobounded ℂ, ‖f z‖ < 1 := (tendsto_order.1 ht).2 1 zero_lt_one
+  obtain ⟨r, -, hr⟩ := (Metric.hasBasis_cobounded_compl_closedBall (0:ℂ)).eventually_iff.1 hev
+  obtain ⟨C, hC⟩ := (isCompact_closedBall (0:ℂ) r).exists_bound_of_continuousOn
+    hf.continuous.continuousOn
+  have hb : Bornology.IsBounded (Set.range f) := by
+    rw [isBounded_iff_forall_norm_le]
+    refine ⟨max C 1, ?_⟩
+    rintro _ ⟨z, rfl⟩
+    by_cases hz : z ∈ Metric.closedBall (0:ℂ) r
+    · exact le_trans (hC z hz) (le_max_left _ _)
+    · exact le_trans (hr hz).le (le_max_right _ _)
+  have hconst := InnerProductSpace.bounded_harmonic_on_complex_plane_is_constant f (harm hf hL) hb
   intro z
-  apply differentiableAt_complex_iff_differentiableAt_real.mpr
-  refine ⟨hf z, ?_⟩
-  have hz := h z
-  unfold dbar at hz
-  have he : fderiv ℝ f z 1 + I * fderiv ℝ f z I = 0 :=
-    (mul_eq_zero.mp hz).resolve_left (by norm_num)
-  rw [smul_eq_mul]
-  linear_combination -I * he + fderiv ℝ f z I * I_mul_I
+  have h1 : Filter.Tendsto (fun w => ‖f w‖) (Bornology.cobounded ℂ) (nhds ‖f z‖) := by
+    have : (fun w => ‖f w‖) = fun _ => ‖f z‖ := funext (fun w => by rw [hconst w z])
+    rw [this]
+    exact tendsto_const_nhds
+  exact norm_eq_zero.1 (tendsto_nhds_unique h1 ht)
 
-private noncomputable def weight (z : ℂ) : ℂ := 1 + z * conj z
+lemma small {n : ℂ → ℂ}
+    (t : Filter.Tendsto (fun z => ‖z‖ * ‖n z‖) (Bornology.cobounded ℂ) (nhds 0)) :
+    Filter.Tendsto (fun z => ‖n z‖) (Bornology.cobounded ℂ) (nhds 0) :=
+  squeeze_zero' (Filter.Eventually.of_forall (fun _ => norm_nonneg _))
+    ((eventually_cobounded_le_norm (1:ℝ)).mono (fun z hz => by nlinarith [norm_nonneg (n z)])) t
 
-private noncomputable def potential (z : ℂ) : ℂ := (weight z)⁻¹
+lemma Dne (z : ℂ) : (1 + z * starRingEnd ℂ z) ≠ 0 := by
+  rw [Complex.mul_conj']
+  have : (1 + (‖z‖ : ℂ) ^ 2) = ((1 + ‖z‖ ^ 2 : ℝ) : ℂ) := by push_cast; ring
+  rw [this]
+  exact Complex.ofReal_ne_zero.2 (by positivity)
 
-private theorem weight_eq (z : ℂ) : weight z = (1 + ‖z‖ ^ 2 : ℝ) := by
-  simp [weight, Complex.mul_conj', Complex.ofReal_add]
-
-private theorem weight_ne (z : ℂ) : weight z ≠ 0 := by
-  rw [weight_eq, Complex.ofReal_ne_zero]
-  positivity
-
-private theorem smooth_weight : ContDiff ℝ (⊤ : ℕ∞) weight := by
-  unfold weight
-  exact contDiff_const.add (contDiff_id.mul conjCLE.contDiff)
-
-private theorem smooth_potential : ContDiff ℝ (⊤ : ℕ∞) potential :=
-  smooth_weight.inv weight_ne
-
-private theorem dbar_conj (z : ℂ) : dbar (fun w => conj w) z = 1 := by
-  have h := conjCLE.toContinuousLinearMap.fderiv (x := z)
-  unfold dbar
-  rw [show fderiv ℝ (fun w => conj w) z = conjCLE.toContinuousLinearMap from h]
-  norm_num [I_mul_I]
-
-private theorem del_conj (z : ℂ) : del (fun w => conj w) z = 0 := by
-  have h := conjCLE.toContinuousLinearMap.fderiv (x := z)
-  unfold del
-  rw [show fderiv ℝ (fun w => conj w) z = conjCLE.toContinuousLinearMap from h]
-  simp [I_mul_I]
-
-private theorem dbar_weight (z : ℂ) : dbar weight z = z := by
-  change dbar (fun w => 1 + w * conj w) z = _
-  unfold dbar
-  rw [fderiv_const_add]
-  change dbar (fun w => id w * conj w) z = _
-  have hc : Differentiable ℝ (fun w : ℂ => conj w) := conjCLE.differentiable
-  rw [dbar_mul differentiable_id hc, dbar_conj]
-  simp [dbar, I_mul_I]
-
-private theorem del_weight (z : ℂ) : del weight z = conj z := by
-  change del (fun w => 1 + w * conj w) z = _
-  unfold del
-  rw [fderiv_const_add]
-  change del (fun w => id w * conj w) z = _
-  have hc : Differentiable ℝ (fun w : ℂ => conj w) := conjCLE.differentiable
-  rw [del_mul differentiable_id hc, del_conj]
-  norm_num [del, I_mul_I]
-
-private theorem dbar_potential (z : ℂ) : dbar potential z = -z * potential z ^ 2 := by
-  have h := dbar_mul (smooth_weight.differentiable (by simp))
-    (smooth_potential.differentiable (by simp)) z
-  rw [show (fun w => weight w * potential w) = (fun _ => 1) from
-    funext fun w => mul_inv_cancel₀ (weight_ne w), dbar_weight] at h
-  have hzero : dbar (fun _ => 1) z = 0 := by simp [dbar]
-  rw [hzero] at h
-  have hp : potential z * weight z = 1 := inv_mul_cancel₀ (weight_ne z)
-  linear_combination -potential z * h - dbar potential z * hp
-
-private theorem del_potential (z : ℂ) : del potential z = -conj z * potential z ^ 2 := by
-  have h := del_mul (smooth_weight.differentiable (by simp))
-    (smooth_potential.differentiable (by simp)) z
-  rw [show (fun w => weight w * potential w) = (fun _ => 1) from
-    funext fun w => mul_inv_cancel₀ (weight_ne w), del_weight] at h
-  have hzero : del (fun _ => 1) z = 0 := by simp [del]
-  rw [hzero] at h
-  have hp : potential z * weight z = 1 := inv_mul_cancel₀ (weight_ne z)
-  linear_combination -potential z * h - del potential z * hp
-
-/-- If a horizontal derivative is the sum of an entire function and a term tending to zero,
-and the function itself tends to zero, the entire summand vanishes. -/
-private theorem entire_summand_zero {f h e : ℂ → ℂ}
-    (hf : Differentiable ℝ f) (hh : Differentiable ℂ h)
-    (hf₀ : Tendsto f (cobounded ℂ) (𝓝 0)) (he₀ : Tendsto e (cobounded ℂ) (𝓝 0))
-    (hder : ∀ z, fderiv ℝ f z 1 = h z + e z) : ∀ z, h z = 0 := by
-  obtain ⟨F, hF⟩ := hh.isExactOn_univ
-  have hF' (z : ℂ) := hF z (mem_univ z)
-  have hFdiff : Differentiable ℂ F := fun z => (hF' z).differentiableAt
-  let G := fun z => F z - f z
-  have hshift (t : ℝ) : ∀ z, F (z + (t : ℂ)) - F z = 0 := by
-    have hG : Tendsto (fun z => G (z + (t : ℂ)) - G z) (cobounded ℂ) (𝓝 0) := by
-      refine Metric.tendsto_nhds.mpr fun ε hε => ?_
-      let δ := ε / (|t| + 1)
-      have hδ : 0 < δ := div_pos hε (by positivity)
-      obtain ⟨R, -, hR⟩ := (Filter.hasBasis_cobounded_norm (E := ℂ)).eventually_iff.mp
-        (Metric.tendsto_nhds.mp he₀ δ hδ)
-      filter_upwards [eventually_cobounded_le_norm (E := ℂ) (R + |t|)] with z hz
-      have hd (s : ℝ) :
-          HasDerivAt (fun s : ℝ => G (z + ((s * t : ℝ) : ℂ)))
-            (-(t : ℂ) * e (z + ((s * t : ℝ) : ℂ))) s := by
-        have ha : HasDerivAt (fun s : ℝ => z + ((s * t : ℝ) : ℂ)) (t : ℂ) s := by
-          simpa using
-            (ofRealCLM.hasFDerivAt.comp_hasDerivAt s ((hasDerivAt_id s).mul_const t)).const_add z
-        have hb₀ := (hF' (z + ((s * t : ℝ) : ℂ))).hasFDerivAt.restrictScalars ℝ
-        have hb := hb₀.comp_hasDerivAt s ha
-        have hc := (hf _).hasFDerivAt.comp_hasDerivAt s ha
-        have hreal : (t : ℂ) = t • (1 : ℂ) := by simp [Complex.real_smul]
-        have hcf : (fderiv ℝ f (z + ((s * t : ℝ) : ℂ))) (t : ℂ) =
-            (t : ℂ) * (h (z + ((s * t : ℝ) : ℂ)) + e (z + ((s * t : ℝ) : ℂ))) := by
-          conv_lhs => rw [hreal, map_smul, hder, Complex.real_smul]
-        convert hb.sub hc using 1 <;> try rfl
-        simp only [ContinuousLinearMap.coe_restrictScalars',
-          ContinuousLinearMap.toSpanSingleton_apply, smul_eq_mul, hcf]
-        ring
-      have hbound (s : ℝ) (hs : s ∈ Ico (0 : ℝ) 1) :
-          ‖-(t : ℂ) * e (z + ((s * t : ℝ) : ℂ))‖ ≤ |t| * δ := by
-        have hs' : ‖((s * t : ℝ) : ℂ)‖ ≤ |t| := by
-          rw [Complex.norm_real, Real.norm_eq_abs, abs_mul, abs_of_nonneg hs.1]
-          exact mul_le_of_le_one_left (abs_nonneg t) hs.2.le
-        have hsz : R ≤ ‖z + ((s * t : ℝ) : ℂ)‖ := by
-          have htri := norm_add_le (z + ((s * t : ℝ) : ℂ)) (-((s * t : ℝ) : ℂ))
-          rw [add_neg_cancel_right, norm_neg] at htri
-          linarith
-        have he := hR hsz
-        rw [dist_zero_right] at he
-        rw [norm_mul, norm_neg, Complex.norm_real, Real.norm_eq_abs]
-        exact mul_le_mul_of_nonneg_left he.le (abs_nonneg t)
-      have hm := norm_image_sub_le_of_norm_deriv_le_segment_01'
-        (fun s _ => (hd s).hasDerivWithinAt) hbound
-      simp only [one_mul, zero_mul, Complex.ofReal_zero, add_zero] at hm
-      rw [dist_zero_right]
-      refine hm.trans_lt ?_
-      calc
-        |t| * δ < (|t| + 1) * δ := by nlinarith
-        _ = ε := by dsimp [δ]; field_simp
-    have hff := (hf₀.comp (tendsto_add_const_cobounded (t : ℂ))).sub hf₀
-    have hlim : Tendsto (fun z => F (z + (t : ℂ)) - F z) (cobounded ℂ) (𝓝 0) := by
-      convert hG.add hff using 1
-      · ext z
-        dsimp [G, Function.comp_def]
-        ring
-      · simp
-    have hd := (hFdiff.comp (differentiable_id.add_const (t : ℂ))).sub hFdiff
-    exact fun z => hd.apply_eq_of_tendsto_cocompact z (by rwa [← Metric.cobounded_eq_cocompact])
-  intro z
-  have hc : (fun t : ℝ => F (z + (t : ℂ))) = fun _ => F z :=
-    funext fun t => sub_eq_zero.mp (hshift t z)
-  have ha : HasDerivAt (fun t : ℝ => z + (t : ℂ)) 1 0 :=
-    (show HasDerivAt (fun t : ℝ => (t : ℂ)) 1 0 from ofRealCLM.hasDerivAt).const_add z
-  have hd := ((hF' (z + ((0 : ℝ) : ℂ))).hasFDerivAt.restrictScalars ℝ).comp_hasDerivAt 0 ha
-  have hd' : HasDerivAt (fun t : ℝ => F (z + (t : ℂ))) (h z) 0 := by
-    simpa [Function.comp_def, smul_eq_mul] using hd
-  rw [hc] at hd'
-  simpa using hd'.deriv.symm
-
-private theorem unweight_limit {f : ℂ → ℂ}
-    (h : Tendsto (fun z : ℂ => (‖z‖ : ℂ) * f z) (cobounded ℂ) (𝓝 0)) :
-    Tendsto f (cobounded ℂ) (𝓝 0) := by
-  rw [tendsto_zero_iff_norm_tendsto_zero]
-  refine squeeze_zero' (Eventually.of_forall fun _ => norm_nonneg _) ?_
-    (tendsto_zero_iff_norm_tendsto_zero.mp h)
-  filter_upwards [eventually_cobounded_le_norm (E := ℂ) 1] with z hz
-  simpa [norm_mul, Complex.norm_real, abs_of_nonneg (norm_nonneg z)] using
-    mul_le_mul_of_nonneg_right hz (norm_nonneg (f z))
-
-private theorem norm_weight (z : ℂ) : ‖weight z‖ = 1 + ‖z‖ ^ 2 := by
-  rw [weight_eq, Complex.norm_real, Real.norm_of_nonneg (by positivity)]
-
-private theorem norm_potential_le (z : ℂ) : ‖potential z‖ ≤ 1 := by
-  rw [potential, norm_inv, norm_weight, inv_le_one_iff₀]
-  exact Or.inr (le_add_of_nonneg_right (sq_nonneg _))
-
-private theorem holomorphic_conj_of_del {f : ℂ → ℂ} (hf : Differentiable ℝ f)
-    (h : ∀ z, del f z = 0) : Differentiable ℂ (fun z => conj (f z)) := by
-  apply holomorphic_of_dbar (conjCLE.differentiable.comp hf)
-  intro z
-  have hd := (conjCLE.toContinuousLinearMap.hasFDerivAt.comp z (hf z).hasFDerivAt).fderiv
-  have hd' : fderiv ℝ (fun w => conj (f w)) z =
-      conjCLE.toContinuousLinearMap.comp (fderiv ℝ f z) := hd
-  calc
-    dbar (fun w => conj (f w)) z = conj (del f z) := by
-      simp only [dbar, del, hd', ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-        conjCLE_apply, map_mul, map_sub, map_div₀, map_one, map_ofNat, conj_I, neg_mul, sub_neg_eq_add]
-    _ = 0 := by rw [h, map_zero]
-
-/-- Dividing the increment of an entire function by its argument reduces sublinear
-growth to Liouville's theorem. -/
-private theorem constant_of_sublinear {F : ℂ → ℂ} (hF : Differentiable ℂ F)
-    (hlim : Tendsto (fun z => ‖F z‖ / ‖z‖) (cobounded ℂ) (𝓝 0)) :
-    ∀ z, F z = F 0 := by
-  have hdiff : Differentiable ℂ (dslope F 0) :=
-    differentiableOn_univ.mp ((Complex.differentiableOn_dslope (s := univ) (c := 0)
-      univ_mem).mpr hF.differentiableOn)
-  have hinv : Tendsto (fun z : ℂ => (‖z‖)⁻¹) (cobounded ℂ) (𝓝 0) :=
-    tendsto_inv_atTop_zero.comp tendsto_norm_cobounded_atTop
-  have hconst : Tendsto (fun z : ℂ => ‖F 0‖ / ‖z‖) (cobounded ℂ) (𝓝 0) := by
-    simpa [div_eq_mul_inv] using hinv.const_mul ‖F 0‖
-  have hlim' : Tendsto (dslope F 0) (cobounded ℂ) (𝓝 0) := by
-    rw [tendsto_zero_iff_norm_tendsto_zero]
-    refine squeeze_zero' (Eventually.of_forall fun _ => norm_nonneg _) ?_
-      (by simpa using hlim.add hconst)
-    filter_upwards [eventually_cobounded_le_norm (E := ℂ) 1] with z hz
-    have hz' : z ≠ 0 := by
-      intro he
-      norm_num [he] at hz
-    rw [dslope_of_ne _ hz', slope_def_field, sub_zero, norm_div, ← add_div]
-    exact div_le_div_of_nonneg_right (norm_sub_le _ _) (norm_nonneg _)
-  intro z
-  by_cases hz : z = 0
-  · rw [hz]
-  · have hzero : dslope F 0 z = 0 :=
-      hdiff.apply_eq_of_tendsto_cocompact z (by rwa [← Metric.cobounded_eq_cocompact])
-    rw [dslope_of_ne _ hz, slope_def_field, sub_zero, div_eq_zero_iff] at hzero
-    exact sub_eq_zero.mp (hzero.resolve_right hz)
-
-private theorem uniqueness {f g : ℂ → ℂ} (hf : ContDiff ℝ (⊤ : ℕ∞) f)
-    (hg : ContDiff ℝ (⊤ : ℕ∞) g)
-    (h₁ : ∀ z, dbar f z = potential z * g z)
-    (h₂ : ∀ z, del g z = -(potential z) * f z)
-    (hl₁ : Tendsto (fun z : ℂ => (‖z‖ : ℂ) * f z) (cobounded ℂ) (𝓝 0))
-    (hl₂ : Tendsto (fun z : ℂ => (‖z‖ : ℂ) * g z) (cobounded ℂ) (𝓝 0)) :
-    f = 0 ∧ g = 0 := by
-  have hfd := hf.differentiable (by simp)
-  have hgd := hg.differentiable (by simp)
-  have hqd := smooth_potential.differentiable (by simp)
-  have hcd : Differentiable ℝ (fun z : ℂ => conj z) := conjCLE.differentiable
-  have hp (z : ℂ) : (1 + z * conj z) * potential z = 1 := mul_inv_cancel₀ (weight_ne z)
-  -- Applying ∂ to the first equation, as suggested by Piero D'Ancona on MathOverflow,
-  -- gives an equation that factors as ∂̄(∂f + conj(z) · potential · f) = 0.
-  let H := fun z => del f z + conj z * (potential z * f z)
-  have hH : Differentiable ℂ H := by
-    have hqf : Differentiable ℝ (fun z => potential z * f z) := hqd.mul hfd
-    have hcqf : Differentiable ℝ (fun z => conj z * (potential z * f z)) := hcd.mul hqf
-    have hd : Differentiable ℝ (del f) := (smooth_del hf).differentiable (by simp)
-    apply holomorphic_of_dbar (f := H) (hd.add hcqf)
+lemma aux {n1 n2 : ℂ → ℂ} (h1 : Sm n1) (h2 : Sm n2)
+    (E1 : ∀ z, (1 + z * starRingEnd ℂ z) * (Dv 1 n1 z + Complex.I * Dv Complex.I n1 z) = 2 * n2 z)
+    (E2 : ∀ z, (1 + z * starRingEnd ℂ z) * (Dv 1 n2 z + (-Complex.I) * Dv Complex.I n2 z) = -2 * n1 z)
+    (t1 : Filter.Tendsto (fun z => ‖z‖ * ‖n1 z‖) (Bornology.cobounded ℂ) (nhds 0))
+    (t2 : Filter.Tendsto (fun z => ‖z‖ * ‖n2 z‖) (Bornology.cobounded ℂ) (nhds 0)) :
+    n1 = 0 ∧ n2 = 0 := by
+  have ha := fa_sm h1 h2
+  have hb := fb_sm h1 h2
+  have I1 : ∀ z, Dv 1 (fa n1 n2) z + (-Complex.I) * Dv Complex.I (fa n1 n2) z =
+      -z * (Dv 1 (fb n1 n2) z + (-Complex.I) * Dv Complex.I (fb n1 n2) z) := by
     intro z
-    dsimp only [H]
-    rw [dbar_add hd hcqf, commute hf,
-      show dbar f = (fun z => potential z * g z) from funext h₁,
-      del_mul hqd hgd, dbar_mul hcd hqf, dbar_mul hqd hfd,
-      del_potential, dbar_potential, dbar_conj, h₁, h₂]
-    linear_combination -(potential z * f z) * hp z
-  let E := fun z => potential z * g z - conj z * (potential z * f z)
-  have hf₀ := unweight_limit hl₁
-  have hg₀ := unweight_limit hl₂
-  have hE : Tendsto E (cobounded ℂ) (𝓝 0) := by
-    have ha : Tendsto (fun z => potential z * g z) (cobounded ℂ) (𝓝 0) := by
-      rw [tendsto_zero_iff_norm_tendsto_zero]
-      refine squeeze_zero' (Eventually.of_forall fun _ => norm_nonneg _)
-        (Eventually.of_forall fun z => ?_) (tendsto_zero_iff_norm_tendsto_zero.mp hg₀)
-      rw [norm_mul]
-      simpa using mul_le_mul_of_nonneg_right (norm_potential_le z) (norm_nonneg (g z))
-    have hb : Tendsto (fun z => conj z * (potential z * f z)) (cobounded ℂ) (𝓝 0) := by
-      rw [tendsto_zero_iff_norm_tendsto_zero]
-      refine squeeze_zero' (Eventually.of_forall fun _ => norm_nonneg _)
-        (Eventually.of_forall fun z => ?_) (tendsto_zero_iff_norm_tendsto_zero.mp hl₁)
-      simp only [norm_mul, norm_conj, Complex.norm_real, Real.norm_eq_abs,
-        abs_of_nonneg (norm_nonneg z)]
-      gcongr
-      simpa using mul_le_mul_of_nonneg_right (norm_potential_le z) (norm_nonneg (f z))
-    simpa [E] using ha.sub hb
-  have hH₀ := entire_summand_zero hfd hH hf₀ hE fun z => by
-    have he : fderiv ℝ f z 1 = del f z + dbar f z := by
-      unfold del dbar
-      ring
-    rw [he, h₁]
-    dsimp [H, E]
-    ring
-  let U := fun z => weight z * f z
-  have hUd := smooth_weight.differentiable (by simp) |>.mul hfd
-  have hUdel (z : ℂ) : del U z = 0 := by
-    dsimp only [U]
-    rw [del_mul (smooth_weight.differentiable (by simp)) hfd, del_weight]
-    have he : weight z * potential z = 1 := hp z
-    dsimp [H] at hH₀
-    linear_combination weight z * hH₀ z - (conj z * f z) * he
-  have hUbar := holomorphic_conj_of_del hUd hUdel
-  have hUlim : Tendsto (fun z => ‖conj (U z)‖ / ‖z‖) (cobounded ℂ) (𝓝 0) := by
-    have hlim := tendsto_zero_iff_norm_tendsto_zero.mp hl₁
-    refine squeeze_zero' (Eventually.of_forall fun _ => by positivity) ?_
-      (by simpa using hlim.const_mul (2 : ℝ))
-    filter_upwards [eventually_cobounded_le_norm (E := ℂ) 1] with z hz
-    have hz' : 0 < ‖z‖ := lt_of_lt_of_le zero_lt_one hz
-    simp only [U, norm_conj, norm_mul, norm_weight]
-    apply (div_le_iff₀ hz').2
-    have hsq : 1 ≤ ‖z‖ ^ 2 := by nlinarith
-    nlinarith [mul_nonneg (sub_nonneg.mpr hsq) (norm_nonneg (f z))]
-  have hUconst (z : ℂ) : U z = U 0 := by
-    have hc := constant_of_sublinear hUbar hUlim z
-    exact (starRingEnd ℂ).injective hc
-  have hrel (z : ℂ) : g z = -z * f z := by
-    have hc : dbar U z = 0 := by
-      rw [show U = (fun _ => U 0) from funext hUconst]
-      simp [dbar]
-    dsimp only [U] at hc
-    rw [dbar_mul (smooth_weight.differentiable (by simp)) hfd, dbar_weight, h₁,
-      ← mul_assoc, show weight z * potential z = 1 from hp z, one_mul] at hc
-    linear_combination hc
-  have hfglim := hf₀.norm.add hl₂.norm
-  have hnorm (z : ℂ) : ‖U 0‖ = ‖f z‖ + ‖(‖z‖ : ℂ) * g z‖ := by
-    rw [← hUconst z]
-    simp only [U, hrel, norm_mul, norm_neg, norm_weight, Complex.norm_real,
-      Real.norm_eq_abs, abs_of_nonneg (norm_nonneg z)]
-    ring
-  have hz : U 0 = 0 := by
-    have hh : Tendsto (fun _ : ℂ => ‖U 0‖) (cobounded ℂ) (𝓝 0) := by
-      simpa only [norm_zero, add_zero, ← hnorm] using hfglim
-    exact norm_eq_zero.mp (tendsto_nhds_unique tendsto_const_nhds hh)
-  have hzero (z : ℂ) : f z = 0 :=
-    (mul_eq_zero.mp ((hUconst z).trans hz)).resolve_left (weight_ne z)
-  exact ⟨funext hzero, funext fun z => by simp [hrel, hzero]⟩
+    rw [Dva 1 h1.diff h2.diff, Dva Complex.I h1.diff h2.diff, Dvb 1 h1.diff h2.diff,
+      Dvb Complex.I h1.diff h2.diff]
+    simp only [map_one, Complex.conj_I]
+    linear_combination E2 z + (z * n2 z - n1 z) * Complex.I_mul_I
+  have I2 : ∀ z, Dv 1 (fb n1 n2) z + Complex.I * Dv Complex.I (fb n1 n2) z =
+      starRingEnd ℂ z * (Dv 1 (fa n1 n2) z + Complex.I * Dv Complex.I (fa n1 n2) z) := by
+    intro z
+    rw [Dva 1 h1.diff h2.diff, Dva Complex.I h1.diff h2.diff, Dvb 1 h1.diff h2.diff,
+      Dvb Complex.I h1.diff h2.diff]
+    simp only [map_one, Complex.conj_I]
+    linear_combination -E1 z - (n2 z + starRingEnd ℂ z * n1 z) * Complex.I_mul_I
+  have La : ∀ z, L (fa n1 n2) z = -z * L (fb n1 n2) z := by
+    intro z
+    have hd : Differentiable ℝ (fun y => Dv 1 (fb n1 n2) y + (-Complex.I) * Dv Complex.I (fb n1 n2) y) :=
+      ((Dv_sm 1 hb).diff).add (((Dv_sm Complex.I hb).diff).const_mul _)
+    rw [← QP ha z, funext I1, Q_zmul hd, QP hb z]
+  have Lb : ∀ z, L (fb n1 n2) z = starRingEnd ℂ z * L (fa n1 n2) z := by
+    intro z
+    have hd : Differentiable ℝ (fun y => Dv 1 (fa n1 n2) y + Complex.I * Dv Complex.I (fa n1 n2) y) :=
+      ((Dv_sm 1 ha).diff).add (((Dv_sm Complex.I ha).diff).const_mul _)
+    rw [← PQ hb z, funext I2, P_conjmul hd, PQ ha z]
+  have La0 : ∀ z, L (fa n1 n2) z = 0 := by
+    intro z
+    have h : (1 + z * starRingEnd ℂ z) * L (fa n1 n2) z = 0 := by
+      linear_combination La z - z * Lb z
+    exact (mul_eq_zero.1 h).resolve_left (Dne z)
+  have Lb0 : ∀ z, L (fb n1 n2) z = 0 := by
+    intro z
+    rw [Lb z, La0 z, mul_zero]
+  have ta : Filter.Tendsto (fun z => ‖fa n1 n2 z‖) (Bornology.cobounded ℂ) (nhds 0) := by
+    refine squeeze_zero (fun _ => norm_nonneg _) (fun z => ?_)
+      (by simpa using t1.add (small t2))
+    unfold fa
+    exact (norm_add_le _ _).trans (by rw [norm_mul])
+  have tb : Filter.Tendsto (fun z => ‖fb n1 n2 z‖) (Bornology.cobounded ℂ) (nhds 0) := by
+    refine squeeze_zero (fun _ => norm_nonneg _) (fun z => ?_)
+      (by simpa using t2.add (small t1))
+    unfold fb
+    exact (norm_sub_le _ _).trans (by rw [norm_mul, RCLike.norm_conj])
+  have a0 := zero_of ha La0 ta
+  have b0 := zero_of hb Lb0 tb
+  constructor
+  · funext z
+    have h : (1 + z * starRingEnd ℂ z) * n1 z = 0 := by
+      have e1 := a0 z
+      have e2 := b0 z
+      unfold fa at e1
+      unfold fb at e2
+      linear_combination (starRingEnd ℂ z) * e1 - e2
+    exact (mul_eq_zero.1 h).resolve_left (Dne z)
+  · funext z
+    have h : (1 + z * starRingEnd ℂ z) * n2 z = 0 := by
+      have e1 := a0 z
+      have e2 := b0 z
+      unfold fa at e1
+      unfold fb at e2
+      linear_combination e1 + z * e2
+    exact (mul_eq_zero.1 h).resolve_left (Dne z)
 
-end OMA.Mo41933Proof
+end OMA.W232
 
 theorem OMA.solution : type_of% @OMA.S_mo_41933.main := by
-  intro f g hf hg h₁ h₂ hl₁ hl₂ _ _
-  apply OMA.Mo41933Proof.uniqueness hf hg _ _ hl₁ hl₂
-  · simpa [OMA.Mo41933Proof.potential, OMA.Mo41933Proof.weight_eq] using h₁
-  · simpa [OMA.Mo41933Proof.potential, OMA.Mo41933Proof.weight_eq] using h₂
+  intro n1 n2 h1 h2 e1 e2 t1 t2 _ _
+  have hD : ∀ z : ℂ, (1 + (‖z‖ : ℂ) ^ 2) ≠ 0 := by
+    intro z
+    have := OMA.W232.Dne z
+    rwa [Complex.mul_conj'] at this
+  refine OMA.W232.aux h1 h2 ?_ ?_ ?_ ?_
+  · intro z
+    have := e1 z
+    simp only [OMA.S_mo_41933.dbar] at this
+    rw [Complex.mul_conj']
+    have h' : OMA.W232.Dv 1 n1 z + Complex.I * OMA.W232.Dv Complex.I n1 z =
+        2 * ((1 + (‖z‖ : ℂ) ^ 2)⁻¹ * n2 z) := by
+      unfold OMA.W232.Dv
+      linear_combination 2 * this
+    rw [h']
+    field_simp [hD z]
+  · intro z
+    have := e2 z
+    simp only [OMA.S_mo_41933.del] at this
+    rw [Complex.mul_conj']
+    have h' : OMA.W232.Dv 1 n2 z + (-Complex.I) * OMA.W232.Dv Complex.I n2 z =
+        2 * (-(1 + (‖z‖ : ℂ) ^ 2)⁻¹ * n1 z) := by
+      unfold OMA.W232.Dv
+      linear_combination 2 * this
+    rw [h']
+    field_simp [hD z]
+  · simpa using t1.norm
+  · simpa using t2.norm

@@ -23,7 +23,7 @@ noncomputable def reciprocalBump (R : ℝ) (hR : 2 ≤ R) :
   rIn_pos := by linarith
   rIn_lt_rOut := by linarith
 
-noncomputable def reciprocalProfile (R : ℝ) (hR : 2 ≤ R) (u : ℝ) : ℝ :=
+noncomputable def q8l (R : ℝ) (hR : 2 ≤ R) (u : ℝ) : ℝ :=
   reciprocalBump R hR u / u
 
 theorem reciprocalBump_eq_zero_left {R : ℝ} (hR : 2 ≤ R) {u : ℝ}
@@ -40,101 +40,101 @@ theorem reciprocalBump_eq_zero_right {R : ℝ} (hR : 2 ≤ R) {u : ℝ}
   rw [Real.dist_eq, abs_of_nonneg (by linarith : 0 ≤ u - (R + 1) / 2)]
   linarith
 
-theorem reciprocalProfile_zero_left {R : ℝ} (hR : 2 ≤ R) {u : ℝ}
-    (hu : u ≤ 1 / 2) : reciprocalProfile R hR u = 0 := by
-  simp [reciprocalProfile, reciprocalBump_eq_zero_left hR hu]
+theorem q8d {R : ℝ} (hR : 2 ≤ R) {u : ℝ}
+    (hu : u ≤ 1 / 2) : q8l R hR u = 0 := by
+  simp [q8l, reciprocalBump_eq_zero_left hR hu]
 
-theorem reciprocalProfile_zero_right {R : ℝ} (hR : 2 ≤ R) {u : ℝ}
-    (hu : 2 * R ≤ u) : reciprocalProfile R hR u = 0 := by
-  simp [reciprocalProfile, reciprocalBump_eq_zero_right hR hu]
+theorem q8l_zero_right {R : ℝ} (hR : 2 ≤ R) {u : ℝ}
+    (hu : 2 * R ≤ u) : q8l R hR u = 0 := by
+  simp [q8l, reciprocalBump_eq_zero_right hR hu]
 
-theorem reciprocalProfile_eq_inv {R : ℝ} (hR : 2 ≤ R) {u : ℝ}
-    (hu : u ∈ Icc 1 R) : reciprocalProfile R hR u = u⁻¹ := by
+theorem q8l_eq_inv {R : ℝ} (hR : 2 ≤ R) {u : ℝ}
+    (hu : u ∈ Icc 1 R) : q8l R hR u = u⁻¹ := by
   have hb : reciprocalBump R hR u = 1 := by
     apply ContDiffBump.one_of_mem_closedBall
     change dist u ((R + 1) / 2) ≤ (R - 1) / 2
     rw [Real.dist_eq, abs_le]
     constructor <;> linarith [hu.1, hu.2]
-  simp [reciprocalProfile, hb]
+  simp [q8l, hb]
 
-theorem reciprocalProfile_nonneg {R : ℝ} (hR : 2 ≤ R) (u : ℝ) :
-    0 ≤ reciprocalProfile R hR u := by
+theorem q8l_nonneg {R : ℝ} (hR : 2 ≤ R) (u : ℝ) :
+    0 ≤ q8l R hR u := by
   by_cases hu : u ≤ 1 / 2
-  · rw [reciprocalProfile_zero_left hR hu]
+  · rw [q8d hR hu]
   · exact div_nonneg (ContDiffBump.nonneg _) (by linarith)
 
-theorem reciprocalProfile_smooth {R : ℝ} (hR : 2 ≤ R) :
-    ContDiff ℝ ∞ (reciprocalProfile R hR) := by
+theorem q8h {R : ℝ} (hR : 2 ≤ R) :
+    ContDiff ℝ ∞ (q8l R hR) := by
   rw [contDiff_iff_contDiffAt]
   intro u
   by_cases hu : u = 0
   · subst u
     apply contDiffAt_const.congr_of_eventuallyEq
     filter_upwards [eventually_lt_nhds (show (0 : ℝ) < 1 / 2 by norm_num)] with x hx
-    exact reciprocalProfile_zero_left hR hx.le
+    exact q8d hR hx.le
   · exact (ContDiffBump.contDiffAt _).div contDiffAt_id hu
 
-theorem reciprocalProfile_compact {R : ℝ} (hR : 2 ≤ R) :
-    HasCompactSupport (reciprocalProfile R hR) := by
-  unfold reciprocalProfile
+theorem q8f {R : ℝ} (hR : 2 ≤ R) :
+    HasCompactSupport (q8l R hR) := by
+  unfold q8l
   simp only [div_eq_mul_inv]
   exact ((reciprocalBump R hR).hasCompactSupport.mul_right (f' := fun u : ℝ => u⁻¹))
 
-theorem reciprocalProfile_integrable {R : ℝ} (hR : 2 ≤ R) :
-    Integrable (reciprocalProfile R hR) :=
-  (reciprocalProfile_smooth hR).continuous.integrable_of_hasCompactSupport
-    (reciprocalProfile_compact hR)
+theorem q8l_integrable {R : ℝ} (hR : 2 ≤ R) :
+    Integrable (q8l R hR) :=
+  (q8h hR).continuous.integrable_of_hasCompactSupport
+    (q8f hR)
 
-theorem reciprocalProfile_sq_integrable {R : ℝ} (hR : 2 ≤ R) :
-    Integrable (fun u => reciprocalProfile R hR u ^ 2) := by
-  apply ((reciprocalProfile_smooth hR).continuous.pow 2).integrable_of_hasCompactSupport
-  simpa only [pow_two] using (reciprocalProfile_compact hR).mul_right
+theorem q8l_sq_integrable {R : ℝ} (hR : 2 ≤ R) :
+    Integrable (fun u => q8l R hR u ^ 2) := by
+  apply ((q8h hR).continuous.pow 2).integrable_of_hasCompactSupport
+  simpa only [pow_two] using (q8f hR).mul_right
 
-theorem reciprocalProfile_moment_integrable {R : ℝ} (hR : 2 ≤ R) :
-    Integrable (fun u => u * reciprocalProfile R hR u ^ 2) := by
-  apply (continuous_id.mul ((reciprocalProfile_smooth hR).continuous.pow 2)).integrable_of_hasCompactSupport
+theorem q8l_moment_integrable {R : ℝ} (hR : 2 ≤ R) :
+    Integrable (fun u => u * q8l R hR u ^ 2) := by
+  apply (continuous_id.mul ((q8h hR).continuous.pow 2)).integrable_of_hasCompactSupport
   apply HasCompactSupport.mul_left
-  simpa only [pow_two] using (reciprocalProfile_compact hR).mul_right
+  simpa only [pow_two] using (q8f hR).mul_right
 
-theorem reciprocalProfile_mass_lower {R : ℝ} (hR : 2 ≤ R) :
-    Real.log R ≤ ∫ u, reciprocalProfile R hR u := by
+theorem q8l_mass_lower {R : ℝ} (hR : 2 ≤ R) :
+    Real.log R ≤ ∫ u, q8l R hR u := by
   have h1 : (1 : ℝ) ≤ R := by linarith
-  have heq : (∫ u in (1 : ℝ)..R, reciprocalProfile R hR u) = Real.log R := by
+  have heq : (∫ u in (1 : ℝ)..R, q8l R hR u) = Real.log R := by
     rw [intervalIntegral.integral_congr (g := fun u : ℝ => u⁻¹) (by
       intro u hu
       rw [uIcc_of_le h1] at hu
-      exact reciprocalProfile_eq_inv hR hu)]
+      exact q8l_eq_inv hR hu)]
     simpa using integral_inv_of_pos (by norm_num : (0 : ℝ) < 1) (by linarith : 0 < R)
   rw [← heq, intervalIntegral.integral_of_le h1]
-  exact setIntegral_le_integral (reciprocalProfile_integrable hR)
-    (Filter.Eventually.of_forall (reciprocalProfile_nonneg hR))
+  exact setIntegral_le_integral (q8l_integrable hR)
+    (Filter.Eventually.of_forall (q8l_nonneg hR))
 
-theorem reciprocalProfile_sq_mass_pos {R : ℝ} (hR : 2 ≤ R) :
-    0 < ∫ u, reciprocalProfile R hR u ^ 2 := by
+theorem q8l_sq_mass_pos {R : ℝ} (hR : 2 ≤ R) :
+    0 < ∫ u, q8l R hR u ^ 2 := by
   apply integral_pos_of_integrable_nonneg_nonzero
-    ((reciprocalProfile_smooth hR).continuous.pow 2) (reciprocalProfile_sq_integrable hR)
+    ((q8h hR).continuous.pow 2) (q8l_sq_integrable hR)
       (fun u => sq_nonneg _) (x := 1)
-  have h := reciprocalProfile_eq_inv hR (show (1 : ℝ) ∈ Icc 1 R by constructor <;> linarith)
+  have h := q8l_eq_inv hR (show (1 : ℝ) ∈ Icc 1 R by constructor <;> linarith)
   simp [h]
 
-theorem reciprocalProfile_moment_upper {R : ℝ} (hR : 2 ≤ R) :
-    (∫ u, u * reciprocalProfile R hR u ^ 2) ≤ Real.log (4 * R) := by
-  have heq : (∫ u in (1/2 : ℝ)..(2*R), u * reciprocalProfile R hR u ^ 2) =
-      ∫ u, u * reciprocalProfile R hR u ^ 2 := by
+theorem q8l_moment_upper {R : ℝ} (hR : 2 ≤ R) :
+    (∫ u, u * q8l R hR u ^ 2) ≤ Real.log (4 * R) := by
+  have heq : (∫ u in (1/2 : ℝ)..(2*R), u * q8l R hR u ^ 2) =
+      ∫ u, u * q8l R hR u ^ 2 := by
     apply intervalIntegral.integral_eq_integral_of_support_subset
     intro u hu
     constructor
     · by_contra hx
-      have hz := reciprocalProfile_zero_left hR (le_of_not_gt hx)
+      have hz := q8d hR (le_of_not_gt hx)
       exact hu (by simp [hz])
     · by_contra hx
-      have hz := reciprocalProfile_zero_right hR (le_of_not_ge hx)
+      have hz := q8l_zero_right hR (le_of_not_ge hx)
       exact hu (by simp [hz])
   rw [← heq]
   calc
     _ ≤ ∫ u in (1/2 : ℝ)..(2*R), u⁻¹ := by
       apply intervalIntegral.integral_mono_on (by linarith)
-        (reciprocalProfile_moment_integrable hR).intervalIntegrable
+        (q8l_moment_integrable hR).intervalIntegrable
       · apply intervalIntegral.intervalIntegrable_inv (f := fun u : ℝ => u)
         · intro u hu
           rw [uIcc_of_le (by linarith : (1/2 : ℝ) ≤ 2*R)] at hu
@@ -145,8 +145,8 @@ theorem reciprocalProfile_moment_upper {R : ℝ} (hR : 2 ≤ R) :
         have hb0 : 0 ≤ reciprocalBump R hR u := ContDiffBump.nonneg _
         have hb1 : reciprocalBump R hR u ≤ 1 := ContDiffBump.le_one _
         calc
-          u * reciprocalProfile R hR u ^ 2 = reciprocalBump R hR u ^ 2 / u := by
-            dsimp [reciprocalProfile]
+          u * q8l R hR u ^ 2 = reciprocalBump R hR u ^ 2 / u := by
+            dsimp [q8l]
             field_simp
           _ ≤ 1 / u := div_le_div_of_nonneg_right (by nlinarith) hup.le
           _ = _ := one_div u
@@ -160,25 +160,25 @@ theorem exists_normalized_reciprocal_profile {lambda R : ℝ}
     ∃ g : ℝ → ℝ, ContDiff ℝ ∞ g ∧ HasCompactSupport g ∧
       tsupport g ⊆ Ioi 0 ∧ (∀ u, 0 ≤ g u) ∧
       (∫ u, g u ^ 2) = 1 ∧ (∫ u, g u) = Real.sqrt lambda ∧
-      (∫ u, u * g u ^ 2) = lambda * (∫ u, u * reciprocalProfile R hR u ^ 2) /
-        (∫ u, reciprocalProfile R hR u) ^ 2 := by
-  let A : ℝ := ∫ u, reciprocalProfile R hR u
-  let Q : ℝ := ∫ u, reciprocalProfile R hR u ^ 2
-  let B : ℝ := ∫ u, u * reciprocalProfile R hR u ^ 2
+      (∫ u, u * g u ^ 2) = lambda * (∫ u, u * q8l R hR u ^ 2) /
+        (∫ u, q8l R hR u) ^ 2 := by
+  let A : ℝ := ∫ u, q8l R hR u
+  let Q : ℝ := ∫ u, q8l R hR u ^ 2
+  let B : ℝ := ∫ u, u * q8l R hR u ^ 2
   have hA : 0 < A := lt_of_lt_of_le (Real.log_pos (by linarith : 1 < R))
-    (reciprocalProfile_mass_lower hR)
-  have hQ : 0 < Q := reciprocalProfile_sq_mass_pos hR
+    (q8l_mass_lower hR)
+  have hQ : 0 < Q := q8l_sq_mass_pos hR
   have hroot : 0 < Real.sqrt lambda := Real.sqrt_pos.2 hlambda
   have hroot2 := Real.sq_sqrt hlambda.le
   let a : ℝ := A / (Real.sqrt lambda * Q)
   let b : ℝ := A ^ 2 / (lambda * Q)
   have ha : 0 < a := by dsimp [a]; positivity
   have hb : 0 < b := by dsimp [b]; positivity
-  let g : ℝ → ℝ := fun u => a * reciprocalProfile R hR (b * u)
+  let g : ℝ → ℝ := fun u => a * q8l R hR (b * u)
   have hsmooth : ContDiff ℝ ∞ g :=
-    contDiff_const.mul ((reciprocalProfile_smooth hR).comp (contDiff_const.mul contDiff_id))
+    contDiff_const.mul ((q8h hR).comp (contDiff_const.mul contDiff_id))
   have hcompact : HasCompactSupport g := by
-    exact ((reciprocalProfile_compact hR).comp_smul hb.ne').mul_left
+    exact ((q8f hR).comp_smul hb.ne').mul_left
   have hsupp : tsupport g ⊆ Ioi 0 := by
     have hs : tsupport g ⊆ Ici ((1/2) / b) := by
       apply closure_minimal _ isClosed_Ici
@@ -187,7 +187,7 @@ theorem exists_normalized_reciprocal_profile {lambda R : ℝ}
       have hub : b * u ≤ 1/2 := by
         have := (lt_div_iff₀ hb).mp (lt_of_not_ge hn)
         nlinarith
-      exact hu (by dsimp [g]; rw [reciprocalProfile_zero_left hR hub, mul_zero])
+      exact hu (by dsimp [g]; rw [q8d hR hub, mul_zero])
     intro u hu
     exact lt_of_lt_of_le (by positivity : (0 : ℝ) < (1/2)/b) (hs hu)
   have hmass1 : (∫ u, g u) = a * b⁻¹ * A := by
@@ -199,26 +199,26 @@ theorem exists_normalized_reciprocal_profile {lambda R : ℝ}
   have hmass2 : (∫ u, g u ^ 2) = a ^ 2 * b⁻¹ * Q := by
     simp only [g, mul_pow]
     rw [integral_const_mul]
-    change a ^ 2 * (∫ u, (fun x => reciprocalProfile R hR x ^ 2) (b * u)) = _
-    rw [Measure.integral_comp_mul_left (fun x => reciprocalProfile R hR x ^ 2) b,
+    change a ^ 2 * (∫ u, (fun x => q8l R hR x ^ 2) (b * u)) = _
+    rw [Measure.integral_comp_mul_left (fun x => q8l R hR x ^ 2) b,
       abs_of_pos (inv_pos.mpr hb)]
     simp only [smul_eq_mul, Q]
     ring
   have hmom : (∫ u, u * g u ^ 2) = (a ^ 2 / b) * b⁻¹ * B := by
     calc
-      _ = ∫ u, (a ^ 2 / b) * ((b * u) * reciprocalProfile R hR (b * u) ^ 2) := by
+      _ = ∫ u, (a ^ 2 / b) * ((b * u) * q8l R hR (b * u) ^ 2) := by
         apply integral_congr_ae
         filter_upwards [] with u
         dsimp only [g]
         field_simp
       _ = _ := by
         rw [integral_const_mul]
-        change (a ^ 2 / b) * (∫ u, (fun x => x * reciprocalProfile R hR x ^ 2) (b * u)) = _
-        rw [Measure.integral_comp_mul_left (fun x => x * reciprocalProfile R hR x ^ 2) b,
+        change (a ^ 2 / b) * (∫ u, (fun x => x * q8l R hR x ^ 2) (b * u)) = _
+        rw [Measure.integral_comp_mul_left (fun x => x * q8l R hR x ^ 2) b,
           abs_of_pos (inv_pos.mpr hb)]
         simp only [smul_eq_mul, B]
         ring
-  refine ⟨g, hsmooth, hcompact, hsupp, (fun u => mul_nonneg ha.le (reciprocalProfile_nonneg hR _)), ?_, ?_, ?_⟩
+  refine ⟨g, hsmooth, hcompact, hsupp, (fun u => mul_nonneg ha.le (q8l_nonneg hR _)), ?_, ?_, ?_⟩
   · rw [hmass2]
     dsimp only [a, b]
     field_simp
@@ -254,95 +254,95 @@ theorem exists_small_first_moment_profile {lambda beta : ℝ}
     exists_normalized_reciprocal_profile hlambda hR
   refine ⟨g, hgs, hgc, hgp, hgn, hg2, hg1, ?_⟩
   rw [hgB]
-  have hA : t ≤ ∫ u, reciprocalProfile R hR u := by
-    simpa only [R, Real.log_exp] using reciprocalProfile_mass_lower hR
-  have hB : (∫ u, u * reciprocalProfile R hR u ^ 2) ≤ Real.log 4 + t := by
-    convert reciprocalProfile_moment_upper hR using 1
+  have hA : t ≤ ∫ u, q8l R hR u := by
+    simpa only [R, Real.log_exp] using q8l_mass_lower hR
+  have hB : (∫ u, u * q8l R hR u ^ 2) ≤ Real.log 4 + t := by
+    convert q8l_moment_upper hR using 1
     rw [Real.log_mul (by norm_num : (4 : ℝ) ≠ 0) (by exact (Real.exp_pos t).ne' : R ≠ 0)]
     simp only [R, Real.log_exp]
   apply (div_lt_iff₀ (sq_pos_of_pos (htpos.trans_le hA))).mpr
   have hva : 2 * lambda < t * beta := (div_lt_iff₀ hbeta).mp htlarge
-  have hsq : t ^ 2 ≤ (∫ u, reciprocalProfile R hR u) ^ 2 := by nlinarith
-  have hBt : (∫ u, u * reciprocalProfile R hR u ^ 2) < 2 * t := by linarith
+  have hsq : t ^ 2 ≤ (∫ u, q8l R hR u) ^ 2 := by nlinarith
+  have hBt : (∫ u, u * q8l R hR u ^ 2) < 2 * t := by linarith
   nlinarith
 
-noncomputable def scaledProfileDensity (g : ℝ → ℝ) (k : ℝ) (u : ℝ) : ℝ :=
+noncomputable def q8i (g : ℝ → ℝ) (k : ℝ) (u : ℝ) : ℝ :=
   k * g (k * u) ^ 2
 
-noncomputable def productProfile (g : ℝ → ℝ) (k : ℝ) (j : ℕ) (t : Fin j → ℝ) : ℝ :=
+noncomputable def q8p (g : ℝ → ℝ) (k : ℝ) (j : ℕ) (t : Fin j → ℝ) : ℝ :=
   ∏ i, Real.sqrt k * g (k * t i)
 
-noncomputable def productDensity (p : ℝ → ℝ) (j : ℕ) (t : Fin j → ℝ) : ℝ :=
+noncomputable def q8o (p : ℝ → ℝ) (j : ℕ) (t : Fin j → ℝ) : ℝ :=
   ∏ i, p (t i)
 
-def coordinateSum {j : ℕ} (t : Fin j → ℝ) : ℝ := ∑ i, t i
+def q8r {j : ℕ} (t : Fin j → ℝ) : ℝ := ∑ i, t i
 
-theorem productProfile_sq (g : ℝ → ℝ) {k : ℝ} (hk : 0 ≤ k)
+theorem q8p_sq (g : ℝ → ℝ) {k : ℝ} (hk : 0 ≤ k)
     (j : ℕ) (t : Fin j → ℝ) :
-    productProfile g k j t ^ 2 = productDensity (scaledProfileDensity g k) j t := by
-  simp only [productProfile, productDensity, ← Finset.prod_pow, mul_pow,
-    Real.sq_sqrt hk, scaledProfileDensity]
+    q8p g k j t ^ 2 = q8o (q8i g k) j t := by
+  simp only [q8p, q8o, ← Finset.prod_pow, mul_pow,
+    Real.sq_sqrt hk, q8i]
 
-theorem scaledProfileDensity_integral {g : ℝ → ℝ} {k : ℝ} (hk : 0 < k)
-    (hg : (∫ u, g u ^ 2) = 1) : (∫ u, scaledProfileDensity g k u) = 1 := by
-  unfold scaledProfileDensity
+theorem q8i_integral {g : ℝ → ℝ} {k : ℝ} (hk : 0 < k)
+    (hg : (∫ u, g u ^ 2) = 1) : (∫ u, q8i g k u) = 1 := by
+  unfold q8i
   rw [integral_const_mul, Measure.integral_comp_mul_left (fun u => g u ^ 2) k,
     abs_of_pos (inv_pos.mpr hk), smul_eq_mul, hg]
   field_simp
 
-theorem scaledProfileDensity_moment (g : ℝ → ℝ) {k : ℝ} (hk : 0 < k) :
-    (∫ u, u * scaledProfileDensity g k u) = (∫ u, u * g u ^ 2) / k := by
+theorem q8i_moment (g : ℝ → ℝ) {k : ℝ} (hk : 0 < k) :
+    (∫ u, u * q8i g k u) = (∫ u, u * g u ^ 2) / k := by
   calc
     _ = ∫ u, (k * u) * g (k * u) ^ 2 := by
       apply integral_congr_ae
       filter_upwards [] with u
-      dsimp [scaledProfileDensity]
+      dsimp [q8i]
       ring
     _ = _ := by
       rw [Measure.integral_comp_mul_left (fun u => u * g u ^ 2) k,
         abs_of_pos (inv_pos.mpr hk), smul_eq_mul]
       ring
 
-theorem productDensity_integral {p : ℝ → ℝ} (hp : (∫ u, p u) = 1) (j : ℕ) :
-    (∫ t : Fin j → ℝ, productDensity p j t) = 1 := by
-  simp only [productDensity, integral_fintype_prod_volume_eq_pow, hp, one_pow]
+theorem q8o_integral {p : ℝ → ℝ} (hp : (∫ u, p u) = 1) (j : ℕ) :
+    (∫ t : Fin j → ℝ, q8o p j t) = 1 := by
+  simp only [q8o, integral_fintype_prod_volume_eq_pow, hp, one_pow]
 
-theorem productDensity_nonneg {p : ℝ → ℝ} (hp : ∀ u, 0 ≤ p u)
-    (j : ℕ) (t : Fin j → ℝ) : 0 ≤ productDensity p j t :=
+theorem q8o_nonneg {p : ℝ → ℝ} (hp : ∀ u, 0 ≤ p u)
+    (j : ℕ) (t : Fin j → ℝ) : 0 ≤ q8o p j t :=
   Finset.prod_nonneg fun i _ => hp (t i)
 
-theorem productDensity_compact {p : ℝ → ℝ} (hp : HasCompactSupport p) (j : ℕ) :
-    HasCompactSupport (productDensity p j) := by
+theorem q8o_compact {p : ℝ → ℝ} (hp : HasCompactSupport p) (j : ℕ) :
+    HasCompactSupport (q8o p j) := by
   apply HasCompactSupport.of_support_subset_isCompact (isCompact_univ_pi fun _ => hp)
   intro t ht i _
   exact subset_closure (show t i ∈ Function.support p from
     (Finset.prod_ne_zero_iff.mp ht) i (Finset.mem_univ i))
 
-theorem productDensity_continuous {p : ℝ → ℝ} (hp : Continuous p) (j : ℕ) :
-    Continuous (productDensity p j) := by
-  unfold productDensity
+theorem q8o_continuous {p : ℝ → ℝ} (hp : Continuous p) (j : ℕ) :
+    Continuous (q8o p j) := by
+  unfold q8o
   fun_prop
 
-theorem productDensity_integrable {p : ℝ → ℝ} (hp : Continuous p)
-    (hpc : HasCompactSupport p) (j : ℕ) : Integrable (productDensity p j) :=
-  (productDensity_continuous hp j).integrable_of_hasCompactSupport (productDensity_compact hpc j)
+theorem q8g {p : ℝ → ℝ} (hp : Continuous p)
+    (hpc : HasCompactSupport p) (j : ℕ) : Integrable (q8o p j) :=
+  (q8o_continuous hp j).integrable_of_hasCompactSupport (q8o_compact hpc j)
 
-theorem poly_productDensity_integrable {p : ℝ → ℝ} {j : ℕ} (hp : Continuous p)
+theorem q8b {p : ℝ → ℝ} {j : ℕ} (hp : Continuous p)
     (hpc : HasCompactSupport p) {P : (Fin j → ℝ) → ℝ} (hP : Continuous P) :
-    Integrable (fun t => P t * productDensity p j t) :=
-  (hP.mul (productDensity_continuous hp j)).integrable_of_hasCompactSupport
-    ((productDensity_compact hpc j).mul_left)
+    Integrable (fun t => P t * q8o p j t) :=
+  (hP.mul (q8o_continuous hp j)).integrable_of_hasCompactSupport
+    ((q8o_compact hpc j).mul_left)
 
-theorem one_coordinate_productDensity {p f : ℝ → ℝ} {j : ℕ}
+theorem one_coordinate_q8o {p f : ℝ → ℝ} {j : ℕ}
     (i : Fin j) (t : Fin j → ℝ) :
-    f (t i) * productDensity p j t =
+    f (t i) * q8o p j t =
       ∏ l, (if l = i then f (t l) else 1) * p (t l) := by
   rw [Finset.prod_mul_distrib]
-  simp [productDensity]
+  simp [q8o]
 
-theorem two_coordinate_productDensity {p f : ℝ → ℝ} {j : ℕ}
+theorem two_coordinate_q8o {p f : ℝ → ℝ} {j : ℕ}
     (i l : Fin j) (hil : i ≠ l) (t : Fin j → ℝ) :
-    (f (t i) * f (t l)) * productDensity p j t =
+    (f (t i) * f (t l)) * q8o p j t =
       ∏ a, (if a = i then f (t a) else if a = l then f (t a) else 1) * p (t a) := by
   have hf : (fun a : Fin j => if a = i then f (t a) else if a = l then f (t a) else 1) =
       fun a => (if a = i then f (t a) else 1) * (if a = l then f (t a) else 1) := by
@@ -352,12 +352,12 @@ theorem two_coordinate_productDensity {p f : ℝ → ℝ} {j : ℕ}
       simp [hil]
     · simp [hai]
   rw [Finset.prod_mul_distrib, hf, Finset.prod_mul_distrib]
-  simp [productDensity]
+  simp [q8o]
 
-theorem one_coordinate_productDensity_integral {p f : ℝ → ℝ} {j : ℕ}
+theorem one_coordinate_q8o_integral {p f : ℝ → ℝ} {j : ℕ}
     (hp : (∫ u, p u) = 1) (i : Fin j) :
-    (∫ t : Fin j → ℝ, f (t i) * productDensity p j t) = ∫ u, f u * p u := by
-  simp only [one_coordinate_productDensity]
+    (∫ t : Fin j → ℝ, f (t i) * q8o p j t) = ∫ u, f u * p u := by
+  simp only [one_coordinate_q8o]
   rw [integral_fintype_prod_volume_eq_prod
     (fun l u => (if l = i then f u else 1) * p u)]
   have hf : (fun l : Fin j => ∫ u : ℝ, (if l = i then f u else 1) * p u) =
@@ -369,11 +369,11 @@ theorem one_coordinate_productDensity_integral {p f : ℝ → ℝ} {j : ℕ}
   rw [hf]
   simp
 
-theorem two_coordinate_productDensity_integral {p f : ℝ → ℝ} {j : ℕ}
+theorem two_coordinate_q8o_integral {p f : ℝ → ℝ} {j : ℕ}
     (hp : (∫ u, p u) = 1) (i l : Fin j) (hil : i ≠ l) :
-    (∫ t : Fin j → ℝ, (f (t i) * f (t l)) * productDensity p j t) =
+    (∫ t : Fin j → ℝ, (f (t i) * f (t l)) * q8o p j t) =
       (∫ u, f u * p u)^2 := by
-  simp only [two_coordinate_productDensity i l hil]
+  simp only [two_coordinate_q8o i l hil]
   rw [integral_fintype_prod_volume_eq_prod
     (fun a u => (if a = i then f u else if a = l then f u else 1) * p u)]
   have hf : (fun a : Fin j => ∫ u : ℝ,
@@ -417,54 +417,54 @@ theorem centered_profile_integral {p : ℝ → ℝ} (hp : Continuous p)
   rw [integral_sub hp1 (hp0.const_mul _), integral_const_mul, hpi]
   ring
 
-theorem coordinateSum_variance {p : ℝ → ℝ} (hp : Continuous p)
+theorem q8r_variance {p : ℝ → ℝ} (hp : Continuous p)
     (hpc : HasCompactSupport p) (hpi : (∫ u, p u) = 1) (j : ℕ) :
-    (∫ t : Fin j → ℝ, (coordinateSum t - (j : ℝ) * ∫ u, u * p u)^2 *
-      productDensity p j t) = (j : ℝ) * ∫ u, (u - ∫ v, v * p v)^2 * p u := by
+    (∫ t : Fin j → ℝ, (q8r t - (j : ℝ) * ∫ u, u * p u)^2 *
+      q8o p j t) = (j : ℝ) * ∫ u, (u - ∫ v, v * p v)^2 * p u := by
   let m : ℝ := ∫ u, u * p u
   have hexpand (t : Fin j → ℝ) :
-      (coordinateSum t - (j : ℝ) * m)^2 * productDensity p j t =
-      ∑ i, ∑ l, ((t i - m) * (t l - m)) * productDensity p j t := by
-    have hs : coordinateSum t - (j : ℝ) * m = ∑ i : Fin j, (t i - m) := by
-      simp [coordinateSum, Finset.sum_sub_distrib]
+      (q8r t - (j : ℝ) * m)^2 * q8o p j t =
+      ∑ i, ∑ l, ((t i - m) * (t l - m)) * q8o p j t := by
+    have hs : q8r t - (j : ℝ) * m = ∑ i : Fin j, (t i - m) := by
+      simp [q8r, Finset.sum_sub_distrib]
     rw [hs, pow_two, Finset.sum_mul]
     simp only [Finset.mul_sum, Finset.sum_mul]
-  change (∫ t : Fin j → ℝ, (coordinateSum t - (j : ℝ) * m)^2 *
-    productDensity p j t) = (j : ℝ) * ∫ u, (u - m)^2 * p u
+  change (∫ t : Fin j → ℝ, (q8r t - (j : ℝ) * m)^2 *
+    q8o p j t) = (j : ℝ) * ∫ u, (u - m)^2 * p u
   simp only [hexpand]
   have hint (i l : Fin j) : Integrable (fun t : Fin j → ℝ =>
-      ((t i - m) * (t l - m)) * productDensity p j t) :=
-    poly_productDensity_integrable hp hpc (by fun_prop)
+      ((t i - m) * (t l - m)) * q8o p j t) :=
+    q8b hp hpc (by fun_prop)
   rw [integral_finsetSum _ (fun i _ => integrable_finsetSum _ (fun l _ => hint i l))]
   simp only [integral_finsetSum _ (fun l _ => hint _ l)]
   have hterm (i l : Fin j) :
-      (∫ t : Fin j → ℝ, ((t i - m) * (t l - m)) * productDensity p j t) =
+      (∫ t : Fin j → ℝ, ((t i - m) * (t l - m)) * q8o p j t) =
       if l = i then ∫ u, (u - m)^2 * p u else 0 := by
     split_ifs with hli
     · subst l
       simpa only [← pow_two] using
-        (one_coordinate_productDensity_integral (f := fun u => (u-m)^2) hpi i)
-    · rw [two_coordinate_productDensity_integral (f := fun u => u-m) hpi i l (Ne.symm hli),
+        (one_coordinate_q8o_integral (f := fun u => (u-m)^2) hpi i)
+    · rw [two_coordinate_q8o_integral (f := fun u => u-m) hpi i l (Ne.symm hli),
         centered_profile_integral hp hpc hpi]
       norm_num
   simp only [hterm]
   simp [m]
 
-theorem scaledProfileDensity_continuous {g : ℝ → ℝ} (hg : Continuous g) (k : ℝ) :
-    Continuous (scaledProfileDensity g k) := by
-  unfold scaledProfileDensity
+theorem q8i_continuous {g : ℝ → ℝ} (hg : Continuous g) (k : ℝ) :
+    Continuous (q8i g k) := by
+  unfold q8i
   fun_prop
 
-theorem scaledProfileDensity_compact {g : ℝ → ℝ} (hg : HasCompactSupport g)
-    {k : ℝ} (hk : k ≠ 0) : HasCompactSupport (scaledProfileDensity g k) := by
+theorem q8i_compact {g : ℝ → ℝ} (hg : HasCompactSupport g)
+    {k : ℝ} (hk : k ≠ 0) : HasCompactSupport (q8i g k) := by
   have hh : HasCompactSupport (fun u => g (k*u)^2) := by
     have hh := (hg.comp_smul hk).mul_right (f' := fun u => g (k*u))
     change HasCompactSupport (fun u => g (k*u) * g (k*u)) at hh
     simpa only [pow_two] using hh
   exact hh.mul_left
 
-theorem scaledProfileDensity_variance (g : ℝ → ℝ) {k : ℝ} (hk : 0 < k) :
-    (∫ u, (u - (∫ v, v * g v^2)/k)^2 * scaledProfileDensity g k u) =
+theorem q8i_variance (g : ℝ → ℝ) {k : ℝ} (hk : 0 < k) :
+    (∫ u, (u - (∫ v, v * g v^2)/k)^2 * q8i g k u) =
       (∫ u, (u - ∫ v, v * g v^2)^2 * g u^2) / k^2 := by
   let m : ℝ := ∫ u, u * g u^2
   calc
@@ -472,7 +472,7 @@ theorem scaledProfileDensity_variance (g : ℝ → ℝ) {k : ℝ} (hk : 0 < k) :
       rw [← integral_const_mul]
       apply integral_congr_ae
       filter_upwards [] with u
-      dsimp only [scaledProfileDensity]
+      dsimp only [q8i]
       change (u - m / k)^2 * (k * g (k*u)^2) = _
       field_simp
     _ = _ := by
@@ -487,63 +487,63 @@ theorem concentrated_cutoff_mass {p chi : ℝ → ℝ} (hp : Continuous p)
     {beta d : ℝ} (hd : 0 < d) (hflat : ∀ s ≤ beta, chi s = 1)
     (j : ℕ) (hmean : (j : ℝ) * (∫ u, u*p u) + d ≤ beta) :
     1 - ((j : ℝ) * ∫ u, (u - ∫ v, v*p v)^2 * p u) / d^2 ≤
-      ∫ t : Fin j → ℝ, productDensity p j t * chi (coordinateSum t)^2 := by
+      ∫ t : Fin j → ℝ, q8o p j t * chi (q8r t)^2 := by
   let m : ℝ := (j : ℝ) * (∫ u, u*p u)
-  have hD := productDensity_integrable hp hpc j
+  have hD := q8g hp hpc j
   have hC : Integrable (fun t : Fin j → ℝ =>
-      productDensity p j t * chi (coordinateSum t)^2) := by
+      q8o p j t * chi (q8r t)^2) := by
     simpa only [mul_comm] using
-      (poly_productDensity_integrable hp hpc
-        (P := fun t : Fin j → ℝ => chi (coordinateSum t)^2) (by
-          unfold coordinateSum
+      (q8b hp hpc
+        (P := fun t : Fin j → ℝ => chi (q8r t)^2) (by
+          unfold q8r
           fun_prop))
   have hV : Integrable (fun t : Fin j → ℝ =>
-      (coordinateSum t - m)^2 * productDensity p j t) :=
-    poly_productDensity_integrable hp hpc (by unfold coordinateSum; fun_prop)
+      (q8r t - m)^2 * q8o p j t) :=
+    q8b hp hpc (by unfold q8r; fun_prop)
   have hle (t : Fin j → ℝ) :
-      productDensity p j t - productDensity p j t * chi (coordinateSum t)^2 ≤
-        ((coordinateSum t - m)^2 * productDensity p j t) / d^2 := by
-    have hDn := productDensity_nonneg hpn j t
-    have hc0 := hchi0 (coordinateSum t)
-    have hc1 := hchi1 (coordinateSum t)
-    by_cases ht : coordinateSum t ≤ beta
+      q8o p j t - q8o p j t * chi (q8r t)^2 ≤
+        ((q8r t - m)^2 * q8o p j t) / d^2 := by
+    have hDn := q8o_nonneg hpn j t
+    have hc0 := hchi0 (q8r t)
+    have hc1 := hchi1 (q8r t)
+    by_cases ht : q8r t ≤ beta
     · rw [hflat _ ht]
       simpa only [one_pow, mul_one, sub_self] using
         (div_nonneg (mul_nonneg (sq_nonneg _) hDn) (sq_nonneg d))
-    · have hdm : d ≤ coordinateSum t - m := by dsimp only [m]; linarith
+    · have hdm : d ≤ q8r t - m := by dsimp only [m]; linarith
       have hd2 : 0 < d^2 := sq_pos_of_pos hd
       apply (le_div_iff₀ hd2).mpr
-      have hc2 : 0 ≤ chi (coordinateSum t)^2 := sq_nonneg _
-      have hv2 : d^2 ≤ (coordinateSum t - m)^2 := by nlinarith
+      have hc2 : 0 ≤ chi (q8r t)^2 := sq_nonneg _
+      have hv2 : d^2 ≤ (q8r t - m)^2 := by nlinarith
       calc
-        _ ≤ productDensity p j t * d^2 :=
+        _ ≤ q8o p j t * d^2 :=
           mul_le_mul_of_nonneg_right (sub_le_self _ (mul_nonneg hDn hc2)) hd2.le
         _ ≤ _ := by nlinarith [mul_le_mul_of_nonneg_left hv2 hDn]
   have hint := integral_mono (hD.sub hC) (hV.div_const (d^2)) hle
   dsimp only [Pi.sub_apply] at hint
-  rw [integral_sub hD hC, productDensity_integral hpi, integral_div] at hint
+  rw [integral_sub hD hC, q8o_integral hpi, integral_div] at hint
   change 1 - _ ≤ (∫ t : Fin j → ℝ,
-    (coordinateSum t - (j:ℝ)*(∫ u, u*p u))^2 * productDensity p j t) / d^2 at hint
-  rw [coordinateSum_variance hp hpc hpi] at hint
+    (q8r t - (j:ℝ)*(∫ u, u*p u))^2 * q8o p j t) / d^2 at hint
+  rw [q8r_variance hp hpc hpi] at hint
   linarith
 
 theorem cutoff_mass_le_one {p chi : ℝ → ℝ} (hp : Continuous p)
     (hpc : HasCompactSupport p) (hpn : ∀ u, 0 ≤ p u) (hpi : (∫ u, p u) = 1)
     (hchi : Continuous chi) (hchi0 : ∀ s, 0 ≤ chi s) (hchi1 : ∀ s, chi s ≤ 1) (j : ℕ) :
-    (∫ t : Fin j → ℝ, productDensity p j t * chi (coordinateSum t)^2) ≤ 1 := by
-  rw [← productDensity_integral hpi j]
+    (∫ t : Fin j → ℝ, q8o p j t * chi (q8r t)^2) ≤ 1 := by
+  rw [← q8o_integral hpi j]
   apply integral_mono
   · simpa only [mul_comm] using
-      (poly_productDensity_integrable hp hpc
-        (P := fun t : Fin j → ℝ => chi (coordinateSum t)^2) (by
-          unfold coordinateSum
+      (q8b hp hpc
+        (P := fun t : Fin j → ℝ => chi (q8r t)^2) (by
+          unfold q8r
           fun_prop))
-  · exact productDensity_integrable hp hpc j
+  · exact q8g hp hpc j
   · intro t
-    have hc0 := hchi0 (coordinateSum t)
-    have hc1 := hchi1 (coordinateSum t)
-    have hc2 : chi (coordinateSum t)^2 ≤ 1 := by nlinarith
-    simpa only [mul_one] using mul_le_mul_of_nonneg_left hc2 (productDensity_nonneg hpn j t)
+    have hc0 := hchi0 (q8r t)
+    have hc1 := hchi1 (q8r t)
+    have hc2 : chi (q8r t)^2 ≤ 1 := by nlinarith
+    simpa only [mul_one] using mul_le_mul_of_nonneg_left hc2 (q8o_nonneg hpn j t)
 
 noncomputable def simplexCutoff (beta gamma : ℝ) (s : ℝ) : ℝ :=
   1 - Real.smoothTransition ((s-beta)/(gamma-beta))
@@ -571,12 +571,12 @@ theorem simplexCutoff_eq_zero {beta gamma s : ℝ} (hbg : beta < gamma) (hs : ga
   rw [Real.smoothTransition.one_of_one_le ((le_div_iff₀ (sub_pos.mpr hbg)).mpr (by linarith))]
   ring
 
-noncomputable def cutoffDeletion (g chi : ℝ → ℝ) (k s : ℝ) : ℝ :=
+noncomputable def q8q (g chi : ℝ → ℝ) (k s : ℝ) : ℝ :=
   ∫ u, g u * chi (s+u/k)
 
-theorem cutoffDeletion_continuous {g chi : ℝ → ℝ} (hg : Continuous g)
+theorem q8q_continuous {g chi : ℝ → ℝ} (hg : Continuous g)
     (hgc : HasCompactSupport g) (hchi : Continuous chi) (k : ℝ) :
-    Continuous (cutoffDeletion g chi k) := by
+    Continuous (q8q g chi k) := by
   rw [← continuousOn_univ]
   apply continuousOn_integral_of_compact_support hgc
   · exact (show Continuous (Function.uncurry fun s u : ℝ => g u * chi (s+u/k)) by
@@ -585,28 +585,28 @@ theorem cutoffDeletion_continuous {g chi : ℝ → ℝ} (hg : Continuous g)
   · intro s u _ hu
     rw [image_eq_zero_of_notMem_tsupport hu, zero_mul]
 
-theorem cutoffDeletion_integrable {g chi : ℝ → ℝ} (hg : Continuous g)
+theorem q8q_integrable {g chi : ℝ → ℝ} (hg : Continuous g)
     (hgc : HasCompactSupport g) (hchi : Continuous chi) (k s : ℝ) :
     Integrable (fun u => g u * chi (s+u/k)) :=
   (hg.mul (hchi.comp (by fun_prop))).integrable_of_hasCompactSupport hgc.mul_right
 
-theorem cutoffDeletion_nonneg {g chi : ℝ → ℝ} (hg : ∀ u, 0 ≤ g u)
-    (hchi : ∀ s, 0 ≤ chi s) (k s : ℝ) : 0 ≤ cutoffDeletion g chi k s :=
+theorem q8q_nonneg {g chi : ℝ → ℝ} (hg : ∀ u, 0 ≤ g u)
+    (hchi : ∀ s, 0 ≤ chi s) (k s : ℝ) : 0 ≤ q8q g chi k s :=
   integral_nonneg fun u => mul_nonneg (hg u) (hchi _)
 
-theorem cutoffDeletion_le_mass {g chi : ℝ → ℝ} (hg : Continuous g)
+theorem q8q_le_mass {g chi : ℝ → ℝ} (hg : Continuous g)
     (hgc : HasCompactSupport g) (hchi : Continuous chi)
     (hgn : ∀ u, 0 ≤ g u) (hchi1 : ∀ s, chi s ≤ 1) (k s : ℝ) :
-    cutoffDeletion g chi k s ≤ ∫ u, g u := by
-  apply integral_mono (cutoffDeletion_integrable hg hgc hchi k s)
+    q8q g chi k s ≤ ∫ u, g u := by
+  apply integral_mono (q8q_integrable hg hgc hchi k s)
     (hg.integrable_of_hasCompactSupport hgc)
   intro u
   simpa only [mul_one] using mul_le_mul_of_nonneg_left (hchi1 _) (hgn u)
 
-theorem cutoffDeletion_eq_mass {g chi : ℝ → ℝ} {k beta B s : ℝ} (hk : 0 < k)
+theorem q8q_eq_mass {g chi : ℝ → ℝ} {k beta B s : ℝ} (hk : 0 < k)
     (hB : ∀ u ∈ Function.support g, u ≤ B)
     (hflat : ∀ x ≤ beta, chi x = 1) (hs : s ≤ beta-B/k) :
-    cutoffDeletion g chi k s = ∫ u, g u := by
+    q8q g chi k s = ∫ u, g u := by
   apply integral_congr_ae
   filter_upwards [] with u
   by_cases hu : g u = 0
@@ -616,46 +616,46 @@ theorem cutoffDeletion_eq_mass {g chi : ℝ → ℝ} {k beta B s : ℝ} (hk : 0 
     have hud := (div_le_div_iff_of_pos_right hk).mpr hub
     linarith
 
-noncomputable def cancellationBracket (g chi : ℝ → ℝ) (lambda k : ℝ) (j : ℕ) (s : ℝ) : ℝ :=
-  chi s - (Real.sqrt (((j:ℝ)+1)/k) / Real.sqrt lambda) * cutoffDeletion g chi k s
+noncomputable def q8j (g chi : ℝ → ℝ) (lambda k : ℝ) (j : ℕ) (s : ℝ) : ℝ :=
+  chi s - (Real.sqrt (((j:ℝ)+1)/k) / Real.sqrt lambda) * q8q g chi k s
 
-theorem cancellationBracket_continuous {g chi : ℝ → ℝ} (hg : Continuous g)
+theorem q8j_continuous {g chi : ℝ → ℝ} (hg : Continuous g)
     (hgc : HasCompactSupport g) (hchi : Continuous chi) (lambda k : ℝ) (j : ℕ) :
-    Continuous (cancellationBracket g chi lambda k j) :=
-  hchi.sub ((cutoffDeletion_continuous hg hgc hchi k).const_mul _)
+    Continuous (q8j g chi lambda k j) :=
+  hchi.sub ((q8q_continuous hg hgc hchi k).const_mul _)
 
-theorem cancellationBracket_abs_le_one {g chi : ℝ → ℝ} {lambda k : ℝ}
+theorem q8j_abs_le_one {g chi : ℝ → ℝ} {lambda k : ℝ}
     (hlambda : 0 < lambda) (hk : 0 < k) (hg : Continuous g) (hgc : HasCompactSupport g)
     (hgn : ∀ u, 0 ≤ g u) (hgi : (∫ u, g u) = Real.sqrt lambda)
     (hchi : Continuous chi) (hchi0 : ∀ s, 0 ≤ chi s) (hchi1 : ∀ s, chi s ≤ 1)
     (j : ℕ) (hjk : (j:ℝ)+1 ≤ k) (s : ℝ) :
-    |cancellationBracket g chi lambda k j s| ≤ 1 := by
+    |q8j g chi lambda k j s| ≤ 1 := by
   have hlr : 0 < Real.sqrt lambda := Real.sqrt_pos.mpr hlambda
-  have h0 := cutoffDeletion_nonneg hgn hchi0 k s
-  have h1 := cutoffDeletion_le_mass hg hgc hchi hgn hchi1 k s
+  have h0 := q8q_nonneg hgn hchi0 k s
+  have h1 := q8q_le_mass hg hgc hchi hgn hchi1 k s
   rw [hgi] at h1
   have ha0 : 0 ≤ Real.sqrt (((j:ℝ)+1)/k) / Real.sqrt lambda := by positivity
   have ha1 : Real.sqrt (((j:ℝ)+1)/k) ≤ 1 := by
     apply (Real.sqrt_le_iff).mpr
     exact ⟨by norm_num, by rw [one_pow]; exact (div_le_one hk).mpr hjk⟩
-  have hprod : (Real.sqrt (((j:ℝ)+1)/k) / Real.sqrt lambda) * cutoffDeletion g chi k s ≤ 1 := calc
+  have hprod : (Real.sqrt (((j:ℝ)+1)/k) / Real.sqrt lambda) * q8q g chi k s ≤ 1 := calc
     _ ≤ (Real.sqrt (((j:ℝ)+1)/k) / Real.sqrt lambda) * Real.sqrt lambda :=
       mul_le_mul_of_nonneg_left h1 ha0
     _ = Real.sqrt (((j:ℝ)+1)/k) := div_mul_cancel₀ _ hlr.ne'
     _ ≤ 1 := ha1
   have hprodn := mul_nonneg ha0 h0
-  unfold cancellationBracket
+  unfold q8j
   rw [abs_le]
   constructor <;> linarith [hchi0 s, hchi1 s]
 
-theorem cancellationBracket_flat {g chi : ℝ → ℝ} {lambda k beta B s : ℝ}
+theorem q8j_flat {g chi : ℝ → ℝ} {lambda k beta B s : ℝ}
     (hlambda : 0 < lambda) (hk : 0 < k)
     (hgi : (∫ u, g u) = Real.sqrt lambda)
     (hB : ∀ u ∈ Function.support g, u ≤ B) (hB0 : 0 ≤ B)
     (hflat : ∀ x ≤ beta, chi x = 1) (hs : s ≤ beta-B/k) (j : ℕ) :
-    cancellationBracket g chi lambda k j s = 1 - Real.sqrt (((j:ℝ)+1)/k) := by
-  unfold cancellationBracket
-  rw [cutoffDeletion_eq_mass hk hB hflat hs, hgi,
+    q8j g chi lambda k j s = 1 - Real.sqrt (((j:ℝ)+1)/k) := by
+  unfold q8j
+  rw [q8q_eq_mass hk hB hflat hs, hgi,
     hflat s (by linarith [div_nonneg hB0 hk.le]),
     div_mul_cancel₀ _ (Real.sqrt_pos.mpr hlambda).ne']
 
@@ -665,47 +665,47 @@ theorem concentrated_function_sq {p b : ℝ → ℝ} (hp : Continuous p)
     {beta d eta : ℝ} (hd : 0 < d) (heta : 0 ≤ eta)
     (hflat : ∀ s ≤ beta, b s^2 ≤ eta) (j : ℕ)
     (hmean : (j : ℝ) * (∫ u, u*p u) + d ≤ beta) :
-    (∫ t : Fin j → ℝ, productDensity p j t * b (coordinateSum t)^2) ≤
+    (∫ t : Fin j → ℝ, q8o p j t * b (q8r t)^2) ≤
       eta + ((j : ℝ) * ∫ u, (u - ∫ v, v*p v)^2 * p u) / d^2 := by
   let m : ℝ := (j : ℝ) * (∫ u, u*p u)
-  have hD := productDensity_integrable hp hpc j
+  have hD := q8g hp hpc j
   have hC : Integrable (fun t : Fin j → ℝ =>
-      productDensity p j t * b (coordinateSum t)^2) := by
+      q8o p j t * b (q8r t)^2) := by
     simpa only [mul_comm] using
-      (poly_productDensity_integrable hp hpc
-        (P := fun t : Fin j → ℝ => b (coordinateSum t)^2) (by
-          unfold coordinateSum
+      (q8b hp hpc
+        (P := fun t : Fin j → ℝ => b (q8r t)^2) (by
+          unfold q8r
           fun_prop))
   have hV : Integrable (fun t : Fin j → ℝ =>
-      (coordinateSum t - m)^2 * productDensity p j t) :=
-    poly_productDensity_integrable hp hpc (by unfold coordinateSum; fun_prop)
+      (q8r t - m)^2 * q8o p j t) :=
+    q8b hp hpc (by unfold q8r; fun_prop)
   have hle (t : Fin j → ℝ) :
-      productDensity p j t * b (coordinateSum t)^2 ≤
-        eta * productDensity p j t +
-        ((coordinateSum t - m)^2 * productDensity p j t) / d^2 := by
-    have hDn := productDensity_nonneg hpn j t
-    have hvn : 0 ≤ ((coordinateSum t-m)^2 * productDensity p j t) / d^2 := by positivity
-    by_cases ht : coordinateSum t ≤ beta
+      q8o p j t * b (q8r t)^2 ≤
+        eta * q8o p j t +
+        ((q8r t - m)^2 * q8o p j t) / d^2 := by
+    have hDn := q8o_nonneg hpn j t
+    have hvn : 0 ≤ ((q8r t-m)^2 * q8o p j t) / d^2 := by positivity
+    by_cases ht : q8r t ≤ beta
     · have hb2 := hflat _ ht
       nlinarith [mul_le_mul_of_nonneg_left hb2 hDn]
-    · have hdm : d ≤ coordinateSum t - m := by dsimp only [m]; linarith
+    · have hdm : d ≤ q8r t - m := by dsimp only [m]; linarith
       have hd2 : 0 < d^2 := sq_pos_of_pos hd
-      have hv2 : d^2 ≤ (coordinateSum t - m)^2 := by nlinarith
-      have hDle : productDensity p j t ≤
-          ((coordinateSum t - m)^2 * productDensity p j t) / d^2 := by
+      have hv2 : d^2 ≤ (q8r t - m)^2 := by nlinarith
+      have hDle : q8o p j t ≤
+          ((q8r t - m)^2 * q8o p j t) / d^2 := by
         apply (le_div_iff₀ hd2).mpr
         nlinarith [mul_le_mul_of_nonneg_left hv2 hDn]
-      have hb2 : b (coordinateSum t)^2 ≤ 1 := by
-        have := abs_le.mp (hb1 (coordinateSum t))
+      have hb2 : b (q8r t)^2 ≤ 1 := by
+        have := abs_le.mp (hb1 (q8r t))
         nlinarith
       nlinarith [mul_le_mul_of_nonneg_left hb2 hDn, mul_nonneg heta hDn]
   have hint := integral_mono hC ((hD.const_mul eta).add (hV.div_const (d^2))) hle
   dsimp only [Pi.add_apply] at hint
   rw [integral_add (hD.const_mul eta) (hV.div_const (d^2)), integral_const_mul,
-    productDensity_integral hpi, mul_one, integral_div] at hint
+    q8o_integral hpi, mul_one, integral_div] at hint
   change _ ≤ eta + (∫ t : Fin j → ℝ,
-    (coordinateSum t - (j:ℝ)*(∫ u, u*p u))^2 * productDensity p j t) / d^2 at hint
-  rwa [coordinateSum_variance hp hpc hpi] at hint
+    (q8r t - (j:ℝ)*(∫ u, u*p u))^2 * q8o p j t) / d^2 at hint
+  rwa [q8r_variance hp hpc hpi] at hint
 
 theorem profile_first_moment_nonneg {g : ℝ → ℝ}
     (hs : Function.support g ⊆ Ioi 0) : 0 ≤ ∫ u, u * g u^2 := by
@@ -717,17 +717,17 @@ theorem profile_first_moment_nonneg {g : ℝ → ℝ}
 
 theorem scaled_level_moment_bound {g : ℝ → ℝ} {k : ℝ} (hk : 0 < k)
     (hm : 0 ≤ ∫ u, u*g u^2) (j : ℕ) (hjk : (j:ℝ) ≤ k) :
-    (j:ℝ) * (∫ u, u * scaledProfileDensity g k u) ≤ ∫ u, u*g u^2 := by
-  rw [scaledProfileDensity_moment g hk]
+    (j:ℝ) * (∫ u, u * q8i g k u) ≤ ∫ u, u*g u^2 := by
+  rw [q8i_moment g hk]
   have : (j:ℝ) / k ≤ 1 := (div_le_one hk).mpr hjk
   have h := mul_le_mul_of_nonneg_right this hm
   simpa only [div_mul_eq_mul_div, mul_div_assoc, one_mul] using h
 
 theorem scaled_level_variance_bound {g : ℝ → ℝ} {k : ℝ} (hk : 0 < k)
     (j : ℕ) (hjk : (j:ℝ) ≤ k) :
-    (j:ℝ) * (∫ u, (u-∫ v, v * scaledProfileDensity g k v)^2 *
-      scaledProfileDensity g k u) ≤ (∫ u, (u-∫ v, v*g v^2)^2 * g u^2)/k := by
-  rw [scaledProfileDensity_moment g hk, scaledProfileDensity_variance g hk]
+    (j:ℝ) * (∫ u, (u-∫ v, v * q8i g k v)^2 *
+      q8i g k u) ≤ (∫ u, (u-∫ v, v*g v^2)^2 * g u^2)/k := by
+  rw [q8i_moment g hk, q8i_variance g hk]
   have hv : 0 ≤ ∫ u, (u-∫ v, v*g v^2)^2 * g u^2 :=
     integral_nonneg fun u => mul_nonneg (sq_nonneg _) (sq_nonneg _)
   have hdiv : (j:ℝ) / k^2 ≤ 1/k := by
@@ -745,14 +745,14 @@ theorem scaled_cutoff_mass_bounds {g chi : ℝ → ℝ} {k beta : ℝ}
     let d := beta - ∫ u, u*g u^2
     let v := ∫ u, (u-∫ v, v*g v^2)^2 * g u^2
     1-v/(k*d^2) ≤ (∫ t : Fin j → ℝ,
-      productDensity (scaledProfileDensity g k) j t * chi (coordinateSum t)^2) ∧
+      q8o (q8i g k) j t * chi (q8r t)^2) ∧
     (∫ t : Fin j → ℝ,
-      productDensity (scaledProfileDensity g k) j t * chi (coordinateSum t)^2) ≤ 1 := by
+      q8o (q8i g k) j t * chi (q8r t)^2) ≤ 1 := by
   dsimp only
-  have hp := scaledProfileDensity_continuous hg k
-  have hpc := scaledProfileDensity_compact hgc hk.ne'
-  have hpn : ∀ u, 0 ≤ scaledProfileDensity g k u := fun u => mul_nonneg hk.le (sq_nonneg _)
-  have hpi := scaledProfileDensity_integral hk hg2
+  have hp := q8i_continuous hg k
+  have hpc := q8i_compact hgc hk.ne'
+  have hpn : ∀ u, 0 ≤ q8i g k u := fun u => mul_nonneg hk.le (sq_nonneg _)
+  have hpi := q8i_integral hk hg2
   constructor
   · have hb := concentrated_cutoff_mass hp hpc hpn hpi hchi hchi0 hchi1
       (sub_pos.mpr hmu) hflat j (by
@@ -795,22 +795,22 @@ theorem scaled_cancellation_integral_bound {g chi : ℝ → ℝ}
     (j : ℕ) (hupper : (j:ℝ)+1 ≤ k) (hlower : k-r ≤ (j:ℝ)+1) :
     let d := beta - ∫ u, u*g u^2
     let v := ∫ u, (u-∫ v, v*g v^2)^2 * g u^2
-    (∫ t : Fin j → ℝ, productDensity (scaledProfileDensity g k) j t *
-      cancellationBracket g chi lambda k j (coordinateSum t)^2) ≤
+    (∫ t : Fin j → ℝ, q8o (q8i g k) j t *
+      q8j g chi lambda k j (q8r t)^2) ≤
       (r/k)^2 + 4*v/(k*d^2) := by
   dsimp only
   let d : ℝ := beta - ∫ u, u*g u^2
   have hd : 0 < d := sub_pos.mpr hmu
-  have hp := scaledProfileDensity_continuous hg k
-  have hpc := scaledProfileDensity_compact hgc hk.ne'
-  have hpn : ∀ u, 0 ≤ scaledProfileDensity g k u := fun u => mul_nonneg hk.le (sq_nonneg _)
-  have hpi := scaledProfileDensity_integral hk hg2
+  have hp := q8i_continuous hg k
+  have hpc := q8i_compact hgc hk.ne'
+  have hpn : ∀ u, 0 ≤ q8i g k u := fun u => mul_nonneg hk.le (sq_nonneg _)
+  have hpi := q8i_integral hk hg2
   have hb := concentrated_function_sq hp hpc hpn hpi
-    (cancellationBracket_continuous hg hgc hchi lambda k j)
-    (cancellationBracket_abs_le_one hlambda hk hg hgc hgn hg1 hchi hchi0 hchi1 j hupper)
+    (q8j_continuous hg hgc hchi lambda k j)
+    (q8j_abs_le_one hlambda hk hg hgc hgn hg1 hchi hchi0 hchi1 j hupper)
     (beta := beta-B/k) (d := d/2) (div_pos hd (by norm_num)) (sq_nonneg (r/k))
     (fun s hs => by
-      rw [cancellationBracket_flat hlambda hk hg1 hB hB0 hflat hs j]
+      rw [q8j_flat hlambda hk hg1 hB hB0 hflat hs j]
       exact one_sub_sqrt_level_sq hk hr j hupper hlower) j (by
       have := scaled_level_moment_bound hk (profile_first_moment_nonneg hgs) j (by linarith)
       dsimp only [d]
@@ -858,47 +858,47 @@ theorem sqrt_alpha_succ_ratio {lambda k : ℝ} (hlambda : 0 < lambda) (hk : 0 < 
   have hright : 0 ≤ Real.sqrt (((j:ℝ)+1)/k) / Real.sqrt lambda := by positivity
   nlinarith
 
-theorem productProfile_snoc (g : ℝ → ℝ) (k : ℝ) (j : ℕ) (t : Fin j → ℝ) (u : ℝ) :
-    productProfile g k (j+1) (Fin.snoc t u) = productProfile g k j t * Real.sqrt k * g (k*u) := by
-  unfold productProfile
+theorem q8p_snoc (g : ℝ → ℝ) (k : ℝ) (j : ℕ) (t : Fin j → ℝ) (u : ℝ) :
+    q8p g k (j+1) (Fin.snoc t u) = q8p g k j t * Real.sqrt k * g (k*u) := by
+  unfold q8p
   rw [Fin.prod_univ_castSucc]
   simp only [Fin.snoc_castSucc, Fin.snoc_last]
   ring
 
-theorem coordinateSum_snoc (j : ℕ) (t : Fin j → ℝ) (u : ℝ) :
-    coordinateSum (Fin.snoc t u) = coordinateSum t + u := by
-  unfold coordinateSum
+theorem q8r_snoc (j : ℕ) (t : Fin j → ℝ) (u : ℝ) :
+    q8r (Fin.snoc t u) = q8r t + u := by
+  unfold q8r
   rw [Fin.sum_univ_castSucc]
   simp only [Fin.snoc_castSucc, Fin.snoc_last]
 
-noncomputable def levelFunction (g chi : ℝ → ℝ) (lambda k r : ℝ)
+noncomputable def q8s (g chi : ℝ → ℝ) (lambda k r : ℝ)
     (j : ℕ) (t : Fin j → ℝ) : ℝ :=
   ((-1:ℝ)^j / (Real.sqrt r * Real.sqrt (alpha lambda j))) *
-    productProfile g k j t * chi (coordinateSum t)
+    q8p g k j t * chi (q8r t)
 
-noncomputable def deleteCoordinate {j : ℕ} (f : (Fin (j+1) → ℝ) → ℝ)
+noncomputable def q8m {j : ℕ} (f : (Fin (j+1) → ℝ) → ℝ)
     (t : Fin j → ℝ) : ℝ := ∫ u : ℝ, f (Fin.snoc t u)
 
-theorem levelFunction_delete {g chi : ℝ → ℝ} {lambda k r : ℝ}
+theorem q8s_delete {g chi : ℝ → ℝ} {lambda k r : ℝ}
     (hk : 0 < k) (j : ℕ) (t : Fin j → ℝ) :
-    deleteCoordinate (levelFunction g chi lambda k r (j+1)) t =
+    q8m (q8s g chi lambda k r (j+1)) t =
       ((-1:ℝ)^(j+1) / (Real.sqrt r * Real.sqrt (alpha lambda (j+1)))) *
-      productProfile g k j t * (Real.sqrt k / k) * cutoffDeletion g chi k (coordinateSum t) := by
-  unfold deleteCoordinate levelFunction
-  simp only [productProfile_snoc, coordinateSum_snoc]
+      q8p g k j t * (Real.sqrt k / k) * q8q g chi k (q8r t) := by
+  unfold q8m q8s
+  simp only [q8p_snoc, q8r_snoc]
   let A := ((-1:ℝ)^(j+1) / (Real.sqrt r * Real.sqrt (alpha lambda (j+1)))) *
-    productProfile g k j t * Real.sqrt k
+    q8p g k j t * Real.sqrt k
   have heq : (fun u => ((-1:ℝ)^(j+1) / (Real.sqrt r * Real.sqrt (alpha lambda (j+1)))) *
-      (productProfile g k j t * Real.sqrt k * g (k*u)) * chi (coordinateSum t+u)) =
-      fun u => A * (g (k*u) * chi (coordinateSum t+(k*u)/k)) := by
+      (q8p g k j t * Real.sqrt k * g (k*u)) * chi (q8r t+u)) =
+      fun u => A * (g (k*u) * chi (q8r t+(k*u)/k)) := by
     funext u
     dsimp only [A]
     rw [mul_div_cancel_left₀ _ hk.ne']
     ring
   rw [heq, integral_const_mul]
-  rw [Measure.integral_comp_mul_left (fun u => g u * chi (coordinateSum t+u/k)) k,
+  rw [Measure.integral_comp_mul_left (fun u => g u * chi (q8r t+u/k)) k,
     abs_of_pos (inv_pos.mpr hk), smul_eq_mul]
-  unfold cutoffDeletion
+  unfold q8q
   dsimp only [A]
   ring
 
@@ -918,28 +918,28 @@ open Set Filter MeasureTheory
 
 open scoped Topology ContDiff
 
-theorem levelFunction_weighted (g chi : ℝ → ℝ) {lambda r : ℝ}
+theorem q8s_weighted (g chi : ℝ → ℝ) {lambda r : ℝ}
     (hlambda : 0 < lambda) (hr : 0 < r) (k : ℝ) (j : ℕ) (t : Fin j → ℝ) :
-    Real.sqrt (alpha lambda j) * levelFunction g chi lambda k r j t =
-      ((-1:ℝ)^j / Real.sqrt r) * productProfile g k j t * chi (coordinateSum t) := by
+    Real.sqrt (alpha lambda j) * q8s g chi lambda k r j t =
+      ((-1:ℝ)^j / Real.sqrt r) * q8p g k j t * chi (q8r t) := by
   have ha : Real.sqrt (alpha lambda j) ≠ 0 := (Real.sqrt_pos.mpr (alpha_pos hlambda j)).ne'
   have hr0 : Real.sqrt r ≠ 0 := (Real.sqrt_pos.mpr hr).ne'
-  unfold levelFunction
+  unfold q8s
   field_simp
 
-theorem levelFunction_pair_weighted (g chi : ℝ → ℝ) {lambda k r : ℝ}
+theorem q8s_pair_weighted (g chi : ℝ → ℝ) {lambda k r : ℝ}
     (hlambda : 0 < lambda) (hk : 0 < k) (hr : 0 < r) (j : ℕ) (t : Fin j → ℝ) :
     Real.sqrt (alpha lambda j) *
-      (levelFunction g chi lambda k r j t +
-        deleteCoordinate (levelFunction g chi lambda k r (j+1)) t) =
-      ((-1:ℝ)^j / Real.sqrt r) * productProfile g k j t *
-        cancellationBracket g chi lambda k j (coordinateSum t) := by
-  rw [mul_add, levelFunction_weighted g chi hlambda hr, levelFunction_delete hk]
+      (q8s g chi lambda k r j t +
+        q8m (q8s g chi lambda k r (j+1)) t) =
+      ((-1:ℝ)^j / Real.sqrt r) * q8p g k j t *
+        q8j g chi lambda k j (q8r t) := by
+  rw [mul_add, q8s_weighted g chi hlambda hr, q8s_delete hk]
   have hr0 : Real.sqrt r ≠ 0 := (Real.sqrt_pos.mpr hr).ne'
   have ha1 : Real.sqrt (alpha lambda (j+1)) ≠ 0 :=
     (Real.sqrt_pos.mpr (alpha_pos hlambda (j+1))).ne'
   have hratio := sqrt_alpha_succ_ratio hlambda hk j
-  unfold cancellationBracket
+  unfold q8j
   rw [← hratio, pow_succ]
   field_simp
   ring
@@ -948,24 +948,24 @@ theorem sign_pow_sq (j : ℕ) : ((-1:ℝ)^j)^2 = 1 := by
   rw [← pow_mul, Nat.mul_comm, pow_mul]
   simp
 
-theorem levelFunction_sq (g chi : ℝ → ℝ) {lambda r k : ℝ}
+theorem q8s_sq (g chi : ℝ → ℝ) {lambda r k : ℝ}
     (hlambda : 0 < lambda) (hr : 0 < r) (hk : 0 ≤ k) (j : ℕ) (t : Fin j → ℝ) :
-    alpha lambda j * levelFunction g chi lambda k r j t^2 =
-      (1/r) * (productDensity (scaledProfileDensity g k) j t * chi (coordinateSum t)^2) := by
-  have h := congrArg (fun x : ℝ => x^2) (levelFunction_weighted g chi hlambda hr k j t)
+    alpha lambda j * q8s g chi lambda k r j t^2 =
+      (1/r) * (q8o (q8i g k) j t * chi (q8r t)^2) := by
+  have h := congrArg (fun x : ℝ => x^2) (q8s_weighted g chi hlambda hr k j t)
   simp only [mul_pow, div_pow, Real.sq_sqrt (alpha_pos hlambda j).le,
-    Real.sq_sqrt hr.le, productProfile_sq g hk, sign_pow_sq] at h
+    Real.sq_sqrt hr.le, q8p_sq g hk, sign_pow_sq] at h
   simpa only [mul_assoc] using h
 
-theorem levelFunction_pair_sq (g chi : ℝ → ℝ) {lambda r k : ℝ}
+theorem q8s_pair_sq (g chi : ℝ → ℝ) {lambda r k : ℝ}
     (hlambda : 0 < lambda) (hr : 0 < r) (hk : 0 < k) (j : ℕ) (t : Fin j → ℝ) :
-    alpha lambda j * (levelFunction g chi lambda k r j t +
-      deleteCoordinate (levelFunction g chi lambda k r (j+1)) t)^2 =
-      (1/r) * (productDensity (scaledProfileDensity g k) j t *
-        cancellationBracket g chi lambda k j (coordinateSum t)^2) := by
-  have h := congrArg (fun x : ℝ => x^2) (levelFunction_pair_weighted g chi hlambda hk hr j t)
+    alpha lambda j * (q8s g chi lambda k r j t +
+      q8m (q8s g chi lambda k r (j+1)) t)^2 =
+      (1/r) * (q8o (q8i g k) j t *
+        q8j g chi lambda k j (q8r t)^2) := by
+  have h := congrArg (fun x : ℝ => x^2) (q8s_pair_weighted g chi hlambda hk hr j t)
   simp only [mul_pow, div_pow, Real.sq_sqrt (alpha_pos hlambda j).le,
-    Real.sq_sqrt hr.le, productProfile_sq g hk.le, sign_pow_sq] at h
+    Real.sq_sqrt hr.le, q8p_sq g hk.le, sign_pow_sq] at h
   simpa only [mul_assoc] using h
 
 noncomputable def l2Mass {j : ℕ} (f : (Fin j → ℝ) → ℝ) : ℝ := ∫ t, f t^2
@@ -973,63 +973,63 @@ noncomputable def l2Mass {j : ℕ} (f : (Fin j → ℝ) → ℝ) : ℝ := ∫ t,
 theorem l2Mass_nonneg {j : ℕ} (f : (Fin j → ℝ) → ℝ) : 0 ≤ l2Mass f :=
   integral_nonneg fun t => sq_nonneg (f t)
 
-theorem levelFunction_l2Mass (g chi : ℝ → ℝ) {lambda r k : ℝ}
+theorem q8s_l2Mass (g chi : ℝ → ℝ) {lambda r k : ℝ}
     (hlambda : 0 < lambda) (hr : 0 < r) (hk : 0 ≤ k) (j : ℕ) :
-    alpha lambda j * l2Mass (levelFunction g chi lambda k r j) =
+    alpha lambda j * l2Mass (q8s g chi lambda k r j) =
       (1/r) * (∫ t : Fin j → ℝ,
-        productDensity (scaledProfileDensity g k) j t * chi (coordinateSum t)^2) := by
+        q8o (q8i g k) j t * chi (q8r t)^2) := by
   unfold l2Mass
   rw [← integral_const_mul, ← integral_const_mul]
-  exact integral_congr_ae (Filter.Eventually.of_forall (levelFunction_sq g chi hlambda hr hk j))
+  exact integral_congr_ae (Filter.Eventually.of_forall (q8s_sq g chi hlambda hr hk j))
 
-theorem levelFunction_pair_l2Mass (g chi : ℝ → ℝ) {lambda r k : ℝ}
+theorem q8s_pair_l2Mass (g chi : ℝ → ℝ) {lambda r k : ℝ}
     (hlambda : 0 < lambda) (hr : 0 < r) (hk : 0 < k) (j : ℕ) :
-    alpha lambda j * l2Mass (fun t => levelFunction g chi lambda k r j t +
-      deleteCoordinate (levelFunction g chi lambda k r (j+1)) t) =
-      (1/r) * (∫ t : Fin j → ℝ, productDensity (scaledProfileDensity g k) j t *
-        cancellationBracket g chi lambda k j (coordinateSum t)^2) := by
+    alpha lambda j * l2Mass (fun t => q8s g chi lambda k r j t +
+      q8m (q8s g chi lambda k r (j+1)) t) =
+      (1/r) * (∫ t : Fin j → ℝ, q8o (q8i g k) j t *
+        q8j g chi lambda k j (q8r t)^2) := by
   unfold l2Mass
   rw [← integral_const_mul, ← integral_const_mul]
-  exact integral_congr_ae (Filter.Eventually.of_forall (levelFunction_pair_sq g chi hlambda hr hk j))
+  exact integral_congr_ae (Filter.Eventually.of_forall (q8s_pair_sq g chi hlambda hr hk j))
 
-theorem levelFunction_delete_sq (g chi : ℝ → ℝ) {lambda r k : ℝ}
+theorem q8s_delete_sq (g chi : ℝ → ℝ) {lambda r k : ℝ}
     (hlambda : 0 < lambda) (hr : 0 < r) (hk : 0 < k) (j : ℕ) (t : Fin j → ℝ) :
-    alpha lambda j * (deleteCoordinate (levelFunction g chi lambda k r (j+1)) t)^2 =
-      (1/r) * (productDensity (scaledProfileDensity g k) j t *
+    alpha lambda j * (q8m (q8s g chi lambda k r (j+1)) t)^2 =
+      (1/r) * (q8o (q8i g k) j t *
         ((Real.sqrt (((j:ℝ)+1)/k) / Real.sqrt lambda) *
-          cutoffDeletion g chi k (coordinateSum t))^2) := by
+          q8q g chi k (q8r t))^2) := by
   have heq : Real.sqrt (alpha lambda j) *
-      deleteCoordinate (levelFunction g chi lambda k r (j+1)) t =
-      - (((-1:ℝ)^j / Real.sqrt r) * productProfile g k j t *
+      q8m (q8s g chi lambda k r (j+1)) t =
+      - (((-1:ℝ)^j / Real.sqrt r) * q8p g k j t *
         ((Real.sqrt (((j:ℝ)+1)/k) / Real.sqrt lambda) *
-          cutoffDeletion g chi k (coordinateSum t))) := by
+          q8q g chi k (q8r t))) := by
     calc
-      _ = Real.sqrt (alpha lambda j) * (levelFunction g chi lambda k r j t +
-        deleteCoordinate (levelFunction g chi lambda k r (j+1)) t) -
-        Real.sqrt (alpha lambda j) * levelFunction g chi lambda k r j t := by ring
+      _ = Real.sqrt (alpha lambda j) * (q8s g chi lambda k r j t +
+        q8m (q8s g chi lambda k r (j+1)) t) -
+        Real.sqrt (alpha lambda j) * q8s g chi lambda k r j t := by ring
       _ = _ := by
-        rw [levelFunction_pair_weighted g chi hlambda hk hr,
-          levelFunction_weighted g chi hlambda hr]
-        unfold cancellationBracket
+        rw [q8s_pair_weighted g chi hlambda hk hr,
+          q8s_weighted g chi hlambda hr]
+        unfold q8j
         ring
   have h := congrArg (fun x : ℝ => x^2) heq
   rw [mul_pow, Real.sq_sqrt (alpha_pos hlambda j).le, neg_sq] at h
-  have hright : (((-1:ℝ)^j / Real.sqrt r) * productProfile g k j t)^2 =
-      (1/r) * productDensity (scaledProfileDensity g k) j t := by
-    rw [mul_pow, div_pow, Real.sq_sqrt hr.le, productProfile_sq g hk.le, sign_pow_sq]
+  have hright : (((-1:ℝ)^j / Real.sqrt r) * q8p g k j t)^2 =
+      (1/r) * q8o (q8i g k) j t := by
+    rw [mul_pow, div_pow, Real.sq_sqrt hr.le, q8p_sq g hk.le, sign_pow_sq]
   rw [mul_pow, hright] at h
   simpa only [mul_assoc] using h
 
-theorem scaled_cutoffDeletion_bounds {g chi : ℝ → ℝ} {lambda k : ℝ}
+theorem scaled_q8q_bounds {g chi : ℝ → ℝ} {lambda k : ℝ}
     (hlambda : 0 < lambda) (hk : 0 < k) (hg : Continuous g) (hgc : HasCompactSupport g)
     (hgn : ∀ u, 0 ≤ g u) (hgi : (∫ u, g u) = Real.sqrt lambda)
     (hchi : Continuous chi) (hchi0 : ∀ s, 0 ≤ chi s) (hchi1 : ∀ s, chi s ≤ 1)
     (j : ℕ) (hjk : (j:ℝ)+1 ≤ k) (s : ℝ) :
-    0 ≤ (Real.sqrt (((j:ℝ)+1)/k) / Real.sqrt lambda) * cutoffDeletion g chi k s ∧
-    (Real.sqrt (((j:ℝ)+1)/k) / Real.sqrt lambda) * cutoffDeletion g chi k s ≤ 1 := by
+    0 ≤ (Real.sqrt (((j:ℝ)+1)/k) / Real.sqrt lambda) * q8q g chi k s ∧
+    (Real.sqrt (((j:ℝ)+1)/k) / Real.sqrt lambda) * q8q g chi k s ≤ 1 := by
   have hlr : 0 < Real.sqrt lambda := Real.sqrt_pos.mpr hlambda
-  have h0 := cutoffDeletion_nonneg hgn hchi0 k s
-  have h1 := cutoffDeletion_le_mass hg hgc hchi hgn hchi1 k s
+  have h0 := q8q_nonneg hgn hchi0 k s
+  have h1 := q8q_le_mass hg hgc hchi hgn hchi1 k s
   rw [hgi] at h1
   have ha0 : 0 ≤ Real.sqrt (((j:ℝ)+1)/k) / Real.sqrt lambda := by positivity
   refine ⟨mul_nonneg ha0 h0, ?_⟩
@@ -1039,46 +1039,46 @@ theorem scaled_cutoffDeletion_bounds {g chi : ℝ → ℝ} {lambda k : ℝ}
     _ = Real.sqrt (((j:ℝ)+1)/k) := div_mul_cancel₀ _ hlr.ne'
     _ ≤ 1 := (Real.sqrt_le_iff).mpr ⟨by norm_num, by simpa using (div_le_one hk).mpr hjk⟩
 
-theorem levelFunction_delete_l2Mass_bound {g chi : ℝ → ℝ} {lambda r k : ℝ}
+theorem q8s_delete_l2Mass_bound {g chi : ℝ → ℝ} {lambda r k : ℝ}
     (hlambda : 0 < lambda) (hr : 0 < r) (hk : 0 < k)
     (hg : Continuous g) (hgc : HasCompactSupport g)
     (hgn : ∀ u, 0 ≤ g u) (hg2 : (∫ u, g u^2) = 1) (hg1 : (∫ u, g u) = Real.sqrt lambda)
     (hchi : Continuous chi) (hchi0 : ∀ s, 0 ≤ chi s) (hchi1 : ∀ s, chi s ≤ 1)
     (j : ℕ) (hjk : (j:ℝ)+1 ≤ k) :
-    alpha lambda j * l2Mass (deleteCoordinate (levelFunction g chi lambda k r (j+1))) ≤ 1/r := by
-  have hp := scaledProfileDensity_continuous hg k
-  have hpc := scaledProfileDensity_compact hgc hk.ne'
-  have hpi := scaledProfileDensity_integral hk hg2
-  have hD := productDensity_integrable hp hpc j
+    alpha lambda j * l2Mass (q8m (q8s g chi lambda k r (j+1))) ≤ 1/r := by
+  have hp := q8i_continuous hg k
+  have hpc := q8i_compact hgc hk.ne'
+  have hpi := q8i_integral hk hg2
+  have hD := q8g hp hpc j
   let P : (Fin j → ℝ) → ℝ := fun t =>
-    ((Real.sqrt (((j:ℝ)+1)/k) / Real.sqrt lambda) * cutoffDeletion g chi k (coordinateSum t))^2
+    ((Real.sqrt (((j:ℝ)+1)/k) / Real.sqrt lambda) * q8q g chi k (q8r t))^2
   have hP : Continuous P := by
     apply Continuous.pow
     apply Continuous.const_mul
-    exact (cutoffDeletion_continuous hg hgc hchi k).comp (by unfold coordinateSum; fun_prop)
-  have hPD : Integrable (fun t : Fin j → ℝ => productDensity (scaledProfileDensity g k) j t * P t) := by
-    simpa only [mul_comm] using poly_productDensity_integrable hp hpc hP
-  have hv : (∫ t : Fin j → ℝ, productDensity (scaledProfileDensity g k) j t * P t) ≤ 1 := by
-    rw [← productDensity_integral hpi j]
+    exact (q8q_continuous hg hgc hchi k).comp (by unfold q8r; fun_prop)
+  have hPD : Integrable (fun t : Fin j → ℝ => q8o (q8i g k) j t * P t) := by
+    simpa only [mul_comm] using q8b hp hpc hP
+  have hv : (∫ t : Fin j → ℝ, q8o (q8i g k) j t * P t) ≤ 1 := by
+    rw [← q8o_integral hpi j]
     apply integral_mono hPD hD
     intro t
-    have hb := scaled_cutoffDeletion_bounds hlambda hk hg hgc hgn hg1 hchi hchi0 hchi1 j hjk (coordinateSum t)
+    have hb := scaled_q8q_bounds hlambda hk hg hgc hgn hg1 hchi hchi0 hchi1 j hjk (q8r t)
     have hP1 : P t ≤ 1 := by dsimp only [P]; nlinarith
-    have hpn : ∀ u, 0 ≤ scaledProfileDensity g k u := fun u => mul_nonneg hk.le (sq_nonneg _)
-    simpa only [mul_one] using mul_le_mul_of_nonneg_left hP1 (productDensity_nonneg hpn j t)
-  have heq : alpha lambda j * l2Mass (deleteCoordinate (levelFunction g chi lambda k r (j+1))) =
-      (1/r) * ∫ t : Fin j → ℝ, productDensity (scaledProfileDensity g k) j t * P t := by
+    have hpn : ∀ u, 0 ≤ q8i g k u := fun u => mul_nonneg hk.le (sq_nonneg _)
+    simpa only [mul_one] using mul_le_mul_of_nonneg_left hP1 (q8o_nonneg hpn j t)
+  have heq : alpha lambda j * l2Mass (q8m (q8s g chi lambda k r (j+1))) =
+      (1/r) * ∫ t : Fin j → ℝ, q8o (q8i g k) j t * P t := by
     unfold l2Mass
     rw [← integral_const_mul, ← integral_const_mul]
-    exact integral_congr_ae (Filter.Eventually.of_forall (levelFunction_delete_sq g chi hlambda hr hk j))
+    exact integral_congr_ae (Filter.Eventually.of_forall (q8s_delete_sq g chi hlambda hr hk j))
   rw [heq]
   simpa only [mul_one] using mul_le_mul_of_nonneg_left hv (one_div_pos.mpr hr).le
 
-def activeLevels (k r : ℕ) : Finset ℕ := Finset.Icc (k-r+1) k
+def q8t (k r : ℕ) : Finset ℕ := Finset.Icc (k-r+1) k
 
-noncomputable def cancellationFamily (g chi : ℝ → ℝ) (lambda : ℝ) (k r j : ℕ) :
+noncomputable def q8k (g chi : ℝ → ℝ) (lambda : ℝ) (k r j : ℕ) :
     (Fin j → ℝ) → ℝ :=
-  if j ∈ activeLevels k r then levelFunction g chi lambda k r j else 0
+  if j ∈ q8t k r then q8s g chi lambda k r j else 0
 
 noncomputable def familyW (lambda : ℝ) (k : ℕ)
     (f : (j : ℕ) → (Fin j → ℝ) → ℝ) : ℝ :=
@@ -1087,57 +1087,57 @@ noncomputable def familyW (lambda : ℝ) (k : ℕ)
 noncomputable def familyV (lambda : ℝ) (k : ℕ)
     (f : (j : ℕ) → (Fin j → ℝ) → ℝ) : ℝ :=
   lambda * ∑ j ∈ Finset.range (k+1), alpha lambda j *
-    l2Mass (fun t => f j t + deleteCoordinate (f (j+1)) t)
+    l2Mass (fun t => f j t + q8m (f (j+1)) t)
 
 @[simp] theorem l2Mass_zero (j : ℕ) : l2Mass (0 : (Fin j → ℝ) → ℝ) = 0 := by
   simp [l2Mass]
 
-@[simp] theorem deleteCoordinate_zero (j : ℕ) :
-    deleteCoordinate (0 : (Fin (j+1) → ℝ) → ℝ) = 0 := by
+@[simp] theorem q8m_zero (j : ℕ) :
+    q8m (0 : (Fin (j+1) → ℝ) → ℝ) = 0 := by
   funext t
-  simp [deleteCoordinate]
+  simp [q8m]
 
-theorem cancellationFamily_of_mem {g chi : ℝ → ℝ} {lambda : ℝ} {k r j : ℕ}
-    (hj : j ∈ activeLevels k r) :
-    cancellationFamily g chi lambda k r j = levelFunction g chi lambda k r j := if_pos hj
+theorem q8e {g chi : ℝ → ℝ} {lambda : ℝ} {k r j : ℕ}
+    (hj : j ∈ q8t k r) :
+    q8k g chi lambda k r j = q8s g chi lambda k r j := if_pos hj
 
-theorem cancellationFamily_of_not_mem {g chi : ℝ → ℝ} {lambda : ℝ} {k r j : ℕ}
-    (hj : j ∉ activeLevels k r) : cancellationFamily g chi lambda k r j = 0 := if_neg hj
+theorem q8c {g chi : ℝ → ℝ} {lambda : ℝ} {k r j : ℕ}
+    (hj : j ∉ q8t k r) : q8k g chi lambda k r j = 0 := if_neg hj
 
-theorem activeLevels_card {k r : ℕ} (hrk : r ≤ k) : (activeLevels k r).card = r := by
-  simp only [activeLevels, Nat.card_Icc]
+theorem q8t_card {k r : ℕ} (hrk : r ≤ k) : (q8t k r).card = r := by
+  simp only [q8t, Nat.card_Icc]
   omega
 
-theorem activeLevels_subset_range (k r : ℕ) : activeLevels k r ⊆ Finset.range (k+1) := by
+theorem q8t_subset_range (k r : ℕ) : q8t k r ⊆ Finset.range (k+1) := by
   intro j hj
-  simp only [activeLevels, Finset.mem_Icc, Finset.mem_range] at *
+  simp only [q8t, Finset.mem_Icc, Finset.mem_range] at *
   omega
 
-theorem cancellationFamily_zero (g chi : ℝ → ℝ) (lambda : ℝ) (k r : ℕ) :
-    cancellationFamily g chi lambda k r 0 = 0 := by
-  apply cancellationFamily_of_not_mem
-  simp [activeLevels]
+theorem q8k_zero (g chi : ℝ → ℝ) (lambda : ℝ) (k r : ℕ) :
+    q8k g chi lambda k r 0 = 0 := by
+  apply q8c
+  simp [q8t]
 
-theorem cancellationFamily_above (g chi : ℝ → ℝ) (lambda : ℝ) (k r : ℕ)
-    {j : ℕ} (hj : k < j) : cancellationFamily g chi lambda k r j = 0 := by
-  apply cancellationFamily_of_not_mem
-  simp only [activeLevels, Finset.mem_Icc, not_and]
+theorem q8k_above (g chi : ℝ → ℝ) (lambda : ℝ) (k r : ℕ)
+    {j : ℕ} (hj : k < j) : q8k g chi lambda k r j = 0 := by
+  apply q8c
+  simp only [q8t, Finset.mem_Icc, not_and]
   exact fun _ => hj.not_ge
 
-theorem cancellationFamily_W (g chi : ℝ → ℝ) (lambda : ℝ) (k r : ℕ) :
-    familyW lambda k (cancellationFamily g chi lambda k r) =
-      ∑ j ∈ activeLevels k r, alpha lambda j * l2Mass (levelFunction g chi lambda k r j) := by
+theorem q8k_W (g chi : ℝ → ℝ) (lambda : ℝ) (k r : ℕ) :
+    familyW lambda k (q8k g chi lambda k r) =
+      ∑ j ∈ q8t k r, alpha lambda j * l2Mass (q8s g chi lambda k r j) := by
   unfold familyW
   calc
-    _ = ∑ j ∈ activeLevels k r, alpha lambda j *
-      l2Mass (cancellationFamily g chi lambda k r j) := by
+    _ = ∑ j ∈ q8t k r, alpha lambda j *
+      l2Mass (q8k g chi lambda k r j) := by
       symm
-      apply Finset.sum_subset (activeLevels_subset_range k r)
+      apply Finset.sum_subset (q8t_subset_range k r)
       intro j _ hj
-      rw [cancellationFamily_of_not_mem hj, l2Mass_zero, mul_zero]
-    _ = _ := Finset.sum_congr rfl fun j hj => by rw [cancellationFamily_of_mem hj]
+      rw [q8c hj, l2Mass_zero, mul_zero]
+    _ = _ := Finset.sum_congr rfl fun j hj => by rw [q8e hj]
 
-theorem cancellationFamily_W_bounds {g chi : ℝ → ℝ} {lambda beta : ℝ}
+theorem q8k_W_bounds {g chi : ℝ → ℝ} {lambda beta : ℝ}
     {k r : ℕ} (hlambda : 0 < lambda) (hr : 0 < r) (hrk : r ≤ k)
     (hg : Continuous g) (hgc : HasCompactSupport g)
     (hgs : Function.support g ⊆ Ioi 0) (hg2 : (∫ u, g u^2) = 1)
@@ -1145,57 +1145,57 @@ theorem cancellationFamily_W_bounds {g chi : ℝ → ℝ} {lambda beta : ℝ}
     (hflat : ∀ s ≤ beta, chi s = 1) (hmu : (∫ u, u*g u^2) < beta) :
     let d := beta - ∫ u, u*g u^2
     let v := ∫ u, (u-∫ v, v*g v^2)^2 * g u^2
-    1-v/((k:ℝ)*d^2) ≤ familyW lambda k (cancellationFamily g chi lambda k r) ∧
-    familyW lambda k (cancellationFamily g chi lambda k r) ≤ 1 := by
+    1-v/((k:ℝ)*d^2) ≤ familyW lambda k (q8k g chi lambda k r) ∧
+    familyW lambda k (q8k g chi lambda k r) ≤ 1 := by
   dsimp only
   have hr0 : 0 < (r:ℝ) := by exact_mod_cast hr
   have hk0 : 0 < (k:ℝ) := by exact_mod_cast (lt_of_lt_of_le hr hrk)
-  rw [cancellationFamily_W]
-  have heq (j : ℕ) := levelFunction_l2Mass g chi hlambda hr0 hk0.le j
+  rw [q8k_W]
+  have heq (j : ℕ) := q8s_l2Mass g chi hlambda hr0 hk0.le j
   simp_rw [heq, ← Finset.mul_sum]
-  have hcard : ((activeLevels k r).card:ℝ) = (r:ℝ) := by rw [activeLevels_card hrk]
+  have hcard : ((q8t k r).card:ℝ) = (r:ℝ) := by rw [q8t_card hrk]
   constructor
-  · have hb := Finset.sum_le_sum (s := activeLevels k r) (fun j hj =>
+  · have hb := Finset.sum_le_sum (s := q8t k r) (fun j hj =>
       (scaled_cutoff_mass_bounds hk0 hg hgc hgs hg2 hchi hchi0 hchi1 hflat hmu j
         (by exact_mod_cast (Finset.mem_Icc.mp hj).2)).1)
     simp only [Finset.sum_const, nsmul_eq_mul, hcard] at hb
     have h := mul_le_mul_of_nonneg_left hb (one_div_pos.mpr hr0).le
     simpa only [← mul_assoc, one_div_mul_cancel hr0.ne', one_mul] using h
-  · have hb := Finset.sum_le_sum (s := activeLevels k r) (fun j hj =>
+  · have hb := Finset.sum_le_sum (s := q8t k r) (fun j hj =>
       (scaled_cutoff_mass_bounds hk0 hg hgc hgs hg2 hchi hchi0 hchi1 hflat hmu j
         (by exact_mod_cast (Finset.mem_Icc.mp hj).2)).2)
     simp only [Finset.sum_const, nsmul_eq_mul, hcard, mul_one] at hb
     have h := mul_le_mul_of_nonneg_left hb (one_div_pos.mpr hr0).le
     simpa only [one_div_mul_cancel hr0.ne'] using h
 
-theorem cancellationFamily_V_split (g chi : ℝ → ℝ) (lambda : ℝ) {k r : ℕ}
+theorem q8k_V_split (g chi : ℝ → ℝ) (lambda : ℝ) {k r : ℕ}
     (hr : 0 < r) (hrk : r ≤ k) :
-    familyV lambda k (cancellationFamily g chi lambda k r) = lambda *
-      (alpha lambda (k-r) * l2Mass (deleteCoordinate (levelFunction g chi lambda k r (k-r+1))) +
-       alpha lambda k * l2Mass (levelFunction g chi lambda k r k) +
+    familyV lambda k (q8k g chi lambda k r) = lambda *
+      (alpha lambda (k-r) * l2Mass (q8m (q8s g chi lambda k r (k-r+1))) +
+       alpha lambda k * l2Mass (q8s g chi lambda k r k) +
        ∑ j ∈ Finset.Ioo (k-r) k, alpha lambda j * l2Mass (fun t =>
-         levelFunction g chi lambda k r j t +
-           deleteCoordinate (levelFunction g chi lambda k r (j+1)) t)) := by
+         q8s g chi lambda k r j t +
+           q8m (q8s g chi lambda k r (j+1)) t)) := by
   have hb : k-r < k := by omega
   have hsub : Finset.Icc (k-r) k ⊆ Finset.range (k+1) := by
     intro j hj
     have := (Finset.mem_Icc.mp hj).2
     simpa only [Finset.mem_range] using Nat.lt_succ_of_le this
   let A : ℕ → ℝ := fun j => alpha lambda j * l2Mass (fun t =>
-    cancellationFamily g chi lambda k r j t +
-      deleteCoordinate (cancellationFamily g chi lambda k r (j+1)) t)
+    q8k g chi lambda k r j t +
+      q8m (q8k g chi lambda k r (j+1)) t)
   have hres : ∑ j ∈ Finset.range (k+1), A j = ∑ j ∈ Finset.Icc (k-r) k, A j := by
     symm
     apply Finset.sum_subset hsub
     intro j hj hn
-    have h0 : j ∉ activeLevels k r := by
-      simp only [activeLevels, Finset.mem_Icc, Finset.mem_range] at *
+    have h0 : j ∉ q8t k r := by
+      simp only [q8t, Finset.mem_Icc, Finset.mem_range] at *
       omega
-    have h1 : j+1 ∉ activeLevels k r := by
-      simp only [activeLevels, Finset.mem_Icc, Finset.mem_range] at *
+    have h1 : j+1 ∉ q8t k r := by
+      simp only [q8t, Finset.mem_Icc, Finset.mem_range] at *
       omega
-    simp only [A, cancellationFamily_of_not_mem h0, cancellationFamily_of_not_mem h1,
-      deleteCoordinate_zero, Pi.zero_apply, zero_add]
+    simp only [A, q8c h0, q8c h1,
+      q8m_zero, Pi.zero_apply, zero_add]
     change alpha lambda j * l2Mass (0 : (Fin j → ℝ) → ℝ) = 0
     rw [l2Mass_zero, mul_zero]
   have hset : Finset.Icc (k-r) k = insert (k-r) (insert k (Finset.Ioo (k-r) k)) := by
@@ -1204,30 +1204,30 @@ theorem cancellationFamily_V_split (g chi : ℝ → ℝ) (lambda : ℝ) {k r : �
     omega
   have hn0 : k-r ∉ insert k (Finset.Ioo (k-r) k) := by simp; omega
   have hn1 : k ∉ Finset.Ioo (k-r) k := by simp
-  have ha0 : k-r ∉ activeLevels k r := by simp [activeLevels]
-  have ha1 : k-r+1 ∈ activeLevels k r := by simp only [activeLevels, Finset.mem_Icc]; omega
-  have hak : k ∈ activeLevels k r := by simp only [activeLevels, Finset.mem_Icc]; omega
-  have ha2 : k+1 ∉ activeLevels k r := by simp [activeLevels]
+  have ha0 : k-r ∉ q8t k r := by simp [q8t]
+  have ha1 : k-r+1 ∈ q8t k r := by simp only [q8t, Finset.mem_Icc]; omega
+  have hak : k ∈ q8t k r := by simp only [q8t, Finset.mem_Icc]; omega
+  have ha2 : k+1 ∉ q8t k r := by simp [q8t]
   have hbterm : A (k-r) = alpha lambda (k-r) *
-      l2Mass (deleteCoordinate (levelFunction g chi lambda k r (k-r+1))) := by
-    simp only [A, cancellationFamily_of_not_mem ha0, cancellationFamily_of_mem ha1,
+      l2Mass (q8m (q8s g chi lambda k r (k-r+1))) := by
+    simp only [A, q8c ha0, q8e ha1,
       Pi.zero_apply, zero_add]
-  have htterm : A k = alpha lambda k * l2Mass (levelFunction g chi lambda k r k) := by
-    simp only [A, cancellationFamily_of_mem hak, cancellationFamily_of_not_mem ha2,
-      deleteCoordinate_zero, Pi.zero_apply, add_zero]
+  have htterm : A k = alpha lambda k * l2Mass (q8s g chi lambda k r k) := by
+    simp only [A, q8e hak, q8c ha2,
+      q8m_zero, Pi.zero_apply, add_zero]
   have hmid : ∑ j ∈ Finset.Ioo (k-r) k, A j =
       ∑ j ∈ Finset.Ioo (k-r) k, alpha lambda j * l2Mass (fun t =>
-        levelFunction g chi lambda k r j t +
-          deleteCoordinate (levelFunction g chi lambda k r (j+1)) t) := by
+        q8s g chi lambda k r j t +
+          q8m (q8s g chi lambda k r (j+1)) t) := by
     apply Finset.sum_congr rfl
     intro j hj
-    have hj0 : j ∈ activeLevels k r := by
-      simp only [activeLevels, Finset.mem_Icc, Finset.mem_Ioo] at *
+    have hj0 : j ∈ q8t k r := by
+      simp only [q8t, Finset.mem_Icc, Finset.mem_Ioo] at *
       omega
-    have hj1 : j+1 ∈ activeLevels k r := by
-      simp only [activeLevels, Finset.mem_Icc, Finset.mem_Ioo] at *
+    have hj1 : j+1 ∈ q8t k r := by
+      simp only [q8t, Finset.mem_Icc, Finset.mem_Ioo] at *
       omega
-    simp only [A, cancellationFamily_of_mem hj0, cancellationFamily_of_mem hj1]
+    simp only [A, q8e hj0, q8e hj1]
   change lambda * (∑ j ∈ Finset.range (k+1), A j) = _
   rw [hres, hset, Finset.sum_insert hn0, Finset.sum_insert hn1, hbterm, htterm, hmid]
   ring
@@ -1237,7 +1237,7 @@ theorem familyV_nonneg {lambda : ℝ} (hlambda : 0 < lambda) (k : ℕ)
   exact mul_nonneg hlambda.le (Finset.sum_nonneg fun j _ =>
     mul_nonneg (alpha_pos hlambda j).le (l2Mass_nonneg _))
 
-theorem cancellationFamily_V_bound {g chi : ℝ → ℝ} {lambda beta B : ℝ}
+theorem q8k_V_bound {g chi : ℝ → ℝ} {lambda beta B : ℝ}
     {k r : ℕ} (hlambda : 0 < lambda) (hr : 0 < r) (hrk : r ≤ k)
     (hg : Continuous g) (hgc : HasCompactSupport g)
     (hgs : Function.support g ⊆ Ioi 0) (hgn : ∀ u, 0 ≤ g u)
@@ -1248,7 +1248,7 @@ theorem cancellationFamily_V_bound {g chi : ℝ → ℝ} {lambda beta B : ℝ}
     (hBk : B/(k:ℝ) ≤ (beta - ∫ u, u*g u^2)/2) :
     let d := beta - ∫ u, u*g u^2
     let v := ∫ u, (u-∫ v, v*g v^2)^2 * g u^2
-    familyV lambda k (cancellationFamily g chi lambda k r) ≤
+    familyV lambda k (q8k g chi lambda k r) ≤
       lambda * (2/(r:ℝ) + ((r:ℝ)/k)^2 + 4*v/((k:ℝ)*d^2)) := by
   dsimp only
   have hr0 : 0 < (r:ℝ) := by exact_mod_cast hr
@@ -1260,17 +1260,17 @@ theorem cancellationFamily_V_bound {g chi : ℝ → ℝ} {lambda beta B : ℝ}
       integral_nonneg (fun u : ℝ => mul_nonneg (sq_nonneg _) (sq_nonneg _))
     dsimp only [E]
     positivity
-  rw [cancellationFamily_V_split g chi lambda hr hrk]
-  have hbot := levelFunction_delete_l2Mass_bound hlambda hr0 hk0 hg hgc hgn hg2 hg1
+  rw [q8k_V_split g chi lambda hr hrk]
+  have hbot := q8s_delete_l2Mass_bound hlambda hr0 hk0 hg hgc hgn hg2 hg1
     hchi hchi0 hchi1 (k-r) (by exact_mod_cast (show k-r+1 ≤ k by omega))
-  have htop : alpha lambda k * l2Mass (levelFunction g chi lambda k r k) ≤ 1/(r:ℝ) := by
-    rw [levelFunction_l2Mass g chi hlambda hr0 hk0.le]
+  have htop : alpha lambda k * l2Mass (q8s g chi lambda k r k) ≤ 1/(r:ℝ) := by
+    rw [q8s_l2Mass g chi hlambda hr0 hk0.le]
     have hb := (scaled_cutoff_mass_bounds hk0 hg hgc hgs hg2 hchi hchi0 hchi1 hflat hmu k le_rfl).2
     simpa only [mul_one] using mul_le_mul_of_nonneg_left hb (one_div_pos.mpr hr0).le
   have hmidpoint (j : ℕ) (hj : j ∈ Finset.Ioo (k-r) k) :
-      alpha lambda j * l2Mass (fun t => levelFunction g chi lambda k r j t +
-        deleteCoordinate (levelFunction g chi lambda k r (j+1)) t) ≤ (1/(r:ℝ))*E := by
-    rw [levelFunction_pair_l2Mass g chi hlambda hr0 hk0]
+      alpha lambda j * l2Mass (fun t => q8s g chi lambda k r j t +
+        q8m (q8s g chi lambda k r (j+1)) t) ≤ (1/(r:ℝ))*E := by
+    rw [q8s_pair_l2Mass g chi hlambda hr0 hk0]
     apply mul_le_mul_of_nonneg_left _ (one_div_pos.mpr hr0).le
     apply scaled_cancellation_integral_bound hlambda hk0 hr0.le hg hgc hgs hgn hg2 hg1
       hB hB0 hchi hchi0 hchi1 hflat hmu hBk j
@@ -1284,8 +1284,8 @@ theorem cancellationFamily_V_bound {g chi : ℝ → ℝ} {lambda beta B : ℝ}
     exact_mod_cast (show (Finset.Ioo (k-r) k).card ≤ r by rw [Nat.card_Ioo]; omega)
   simp only [Finset.sum_const, nsmul_eq_mul] at hmid
   have hmid' : (∑ j ∈ Finset.Ioo (k-r) k, alpha lambda j * l2Mass (fun t =>
-      levelFunction g chi lambda k r j t +
-        deleteCoordinate (levelFunction g chi lambda k r (j+1)) t)) ≤ E := by
+      q8s g chi lambda k r j t +
+        q8m (q8s g chi lambda k r (j+1)) t)) ≤ E := by
     calc
       _ ≤ ((Finset.Ioo (k-r) k).card:ℝ) * ((1/(r:ℝ))*E) := hmid
       _ ≤ (r:ℝ)*((1/(r:ℝ))*E) := mul_le_mul_of_nonneg_right hcard (mul_nonneg (one_div_pos.mpr hr0).le hE)
@@ -1299,55 +1299,55 @@ def SymmetricFunction {j : ℕ} (f : (Fin j → ℝ) → ℝ) : Prop :=
   ∀ (e : Equiv.Perm (Fin j)) (t : Fin j → ℝ), f (t ∘ e) = f t
 
 def positiveSimplex (j : ℕ) (tau : ℝ) : Set (Fin j → ℝ) :=
-  {t | (∀ i, 0 < t i) ∧ coordinateSum t < tau}
+  {t | (∀ i, 0 < t i) ∧ q8r t < tau}
 
-theorem productProfile_smooth {g : ℝ → ℝ} (hg : ContDiff ℝ ∞ g) (k : ℝ) (j : ℕ) :
-    ContDiff ℝ ∞ (productProfile g k j) := by
-  unfold productProfile
+theorem q8p_smooth {g : ℝ → ℝ} (hg : ContDiff ℝ ∞ g) (k : ℝ) (j : ℕ) :
+    ContDiff ℝ ∞ (q8p g k j) := by
+  unfold q8p
   fun_prop
 
-theorem levelFunction_smooth {g chi : ℝ → ℝ}
+theorem q8s_smooth {g chi : ℝ → ℝ}
     (hg : ContDiff ℝ ∞ g) (hchi : ContDiff ℝ ∞ chi)
-    (lambda k r : ℝ) (j : ℕ) : ContDiff ℝ ∞ (levelFunction g chi lambda k r j) := by
-  unfold levelFunction
-  exact (contDiff_const.mul (productProfile_smooth hg k j)).mul
-    (hchi.comp (by unfold coordinateSum; fun_prop))
+    (lambda k r : ℝ) (j : ℕ) : ContDiff ℝ ∞ (q8s g chi lambda k r j) := by
+  unfold q8s
+  exact (contDiff_const.mul (q8p_smooth hg k j)).mul
+    (hchi.comp (by unfold q8r; fun_prop))
 
-theorem productProfile_compact {g : ℝ → ℝ} (hg : HasCompactSupport g)
-    {k : ℝ} (hk : k ≠ 0) (j : ℕ) : HasCompactSupport (productProfile g k j) := by
-  apply productDensity_compact (p := fun u : ℝ => Real.sqrt k * g (k*u))
+theorem q8p_compact {g : ℝ → ℝ} (hg : HasCompactSupport g)
+    {k : ℝ} (hk : k ≠ 0) (j : ℕ) : HasCompactSupport (q8p g k j) := by
+  apply q8o_compact (p := fun u : ℝ => Real.sqrt k * g (k*u))
   exact (hg.comp_smul hk).mul_left
 
-theorem levelFunction_compact {g : ℝ → ℝ} (hg : HasCompactSupport g)
+theorem q8s_compact {g : ℝ → ℝ} (hg : HasCompactSupport g)
     (chi : ℝ → ℝ) (lambda r : ℝ) {k : ℝ} (hk : k ≠ 0) (j : ℕ) :
-    HasCompactSupport (levelFunction g chi lambda k r j) := by
-  exact ((productProfile_compact hg hk j).mul_left).mul_right
+    HasCompactSupport (q8s g chi lambda k r j) := by
+  exact ((q8p_compact hg hk j).mul_left).mul_right
 
-theorem productProfile_symmetric (g : ℝ → ℝ) (k : ℝ) (j : ℕ) :
-    SymmetricFunction (productProfile g k j) := by
+theorem q8p_symmetric (g : ℝ → ℝ) (k : ℝ) (j : ℕ) :
+    SymmetricFunction (q8p g k j) := by
   intro e t
   exact Equiv.prod_comp e (fun i => Real.sqrt k * g (k*t i))
 
-theorem coordinateSum_comp_perm {j : ℕ} (e : Equiv.Perm (Fin j)) (t : Fin j → ℝ) :
-    coordinateSum (t ∘ e) = coordinateSum t := Equiv.sum_comp e t
+theorem q8r_comp_perm {j : ℕ} (e : Equiv.Perm (Fin j)) (t : Fin j → ℝ) :
+    q8r (t ∘ e) = q8r t := Equiv.sum_comp e t
 
-theorem levelFunction_symmetric (g chi : ℝ → ℝ) (lambda k r : ℝ) (j : ℕ) :
-    SymmetricFunction (levelFunction g chi lambda k r j) := by
+theorem q8s_symmetric (g chi : ℝ → ℝ) (lambda k r : ℝ) (j : ℕ) :
+    SymmetricFunction (q8s g chi lambda k r j) := by
   intro e t
-  simp only [levelFunction, productProfile_symmetric g k j e t, coordinateSum_comp_perm]
+  simp only [q8s, q8p_symmetric g k j e t, q8r_comp_perm]
 
-theorem levelFunction_tsupport_subset {g chi : ℝ → ℝ} {lambda k r gamma : ℝ}
+theorem q8s_tsupport_subset {g chi : ℝ → ℝ} {lambda k r gamma : ℝ}
     (hchi : ∀ s, gamma ≤ s → chi s = 0) (j : ℕ) :
-    tsupport (levelFunction g chi lambda k r j) ⊆
-      {t | (∀ i, k*t i ∈ tsupport g) ∧ coordinateSum t ≤ gamma} := by
+    tsupport (q8s g chi lambda k r j) ⊆
+      {t | (∀ i, k*t i ∈ tsupport g) ∧ q8r t ≤ gamma} := by
   apply closure_minimal
   · intro t ht
-    have hQ : productProfile g k j t ≠ 0 := by
+    have hQ : q8p g k j t ≠ 0 := by
       intro h
-      exact ht (by simp only [levelFunction, h, mul_zero, zero_mul])
-    have hc : chi (coordinateSum t) ≠ 0 := by
+      exact ht (by simp only [q8s, h, mul_zero, zero_mul])
+    have hc : chi (q8r t) ≠ 0 := by
       intro h
-      exact ht (by simp only [levelFunction, h, mul_zero])
+      exact ht (by simp only [q8s, h, mul_zero])
     refine ⟨fun i => subset_closure ?_, ?_⟩
     · have h := (Finset.prod_ne_zero_iff.mp hQ) i (Finset.mem_univ i)
       exact fun he => h (by simp [he])
@@ -1356,34 +1356,34 @@ theorem levelFunction_tsupport_subset {g chi : ℝ → ℝ} {lambda k r gamma : 
       rw [Set.ofPred_forall]
       exact isClosed_iInter (fun i : Fin j =>
         (isClosed_tsupport g).preimage (show Continuous (fun t : Fin j → ℝ => k*t i) by fun_prop))
-    have hs : IsClosed {t : Fin j → ℝ | coordinateSum t ≤ gamma} :=
-      isClosed_le (show Continuous (fun t : Fin j → ℝ => coordinateSum t) by
-        unfold coordinateSum; fun_prop) continuous_const
+    have hs : IsClosed {t : Fin j → ℝ | q8r t ≤ gamma} :=
+      isClosed_le (show Continuous (fun t : Fin j → ℝ => q8r t) by
+        unfold q8r; fun_prop) continuous_const
     exact hc.inter hs
 
-theorem levelFunction_interior_support {g chi : ℝ → ℝ} {lambda k r gamma tau : ℝ}
+theorem q8s_interior_support {g chi : ℝ → ℝ} {lambda k r gamma tau : ℝ}
     (hk : 0 < k) (hgs : tsupport g ⊆ Ioi 0) (hgt : gamma < tau)
     (hchi : ∀ s, gamma ≤ s → chi s = 0) (j : ℕ) :
-    tsupport (levelFunction g chi lambda k r j) ⊆ positiveSimplex j tau := by
+    tsupport (q8s g chi lambda k r j) ⊆ positiveSimplex j tau := by
   intro t ht
-  obtain ⟨hc, hs⟩ := levelFunction_tsupport_subset hchi j ht
+  obtain ⟨hc, hs⟩ := q8s_tsupport_subset hchi j ht
   refine ⟨fun i => ?_, hs.trans_lt hgt⟩
   exact (mul_pos_iff_of_pos_left hk).mp (hgs (hc i))
 
-theorem cancellationFamily_properties {g chi : ℝ → ℝ} {lambda gamma tau : ℝ}
+theorem q8k_properties {g chi : ℝ → ℝ} {lambda gamma tau : ℝ}
     {k r : ℕ} (hk : 0 < k) (hg : ContDiff ℝ ∞ g) (hgc : HasCompactSupport g)
     (hgs : tsupport g ⊆ Ioi 0) (hchi : ContDiff ℝ ∞ chi)
     (hgt : gamma < tau) (hchiz : ∀ s, gamma ≤ s → chi s = 0) (j : ℕ) :
-    ContDiff ℝ ∞ (cancellationFamily g chi lambda k r j) ∧
-    HasCompactSupport (cancellationFamily g chi lambda k r j) ∧
-    tsupport (cancellationFamily g chi lambda k r j) ⊆ positiveSimplex j tau ∧
-    SymmetricFunction (cancellationFamily g chi lambda k r j) := by
+    ContDiff ℝ ∞ (q8k g chi lambda k r j) ∧
+    HasCompactSupport (q8k g chi lambda k r j) ∧
+    tsupport (q8k g chi lambda k r j) ⊆ positiveSimplex j tau ∧
+    SymmetricFunction (q8k g chi lambda k r j) := by
   have hk0 : 0 < (k:ℝ) := by exact_mod_cast hk
-  by_cases hj : j ∈ activeLevels k r
-  · rw [cancellationFamily_of_mem hj]
-    exact ⟨levelFunction_smooth hg hchi _ _ _ _, levelFunction_compact hgc _ _ _ hk0.ne' _,
-      levelFunction_interior_support hk0 hgs hgt hchiz _, levelFunction_symmetric _ _ _ _ _ _⟩
-  · rw [cancellationFamily_of_not_mem hj]
+  by_cases hj : j ∈ q8t k r
+  · rw [q8e hj]
+    exact ⟨q8s_smooth hg hchi _ _ _ _, q8s_compact hgc _ _ _ hk0.ne' _,
+      q8s_interior_support hk0 hgs hgt hchiz _, q8s_symmetric _ _ _ _ _ _⟩
+  · rw [q8c hj]
     refine ⟨contDiff_const, ?_, ?_, ?_⟩
     · exact HasCompactSupport.zero
     · simp
@@ -1406,48 +1406,48 @@ open Set Filter MeasureTheory
 
 open scoped Topology ContDiff
 
-def squareDimension (m : ℕ) : ℕ := (m+1)^2
+def q8n (m : ℕ) : ℕ := (m+1)^2
 
-theorem squareDimension_pos (m : ℕ) : 0 < squareDimension m := by
-  unfold squareDimension
+theorem q8n_pos (m : ℕ) : 0 < q8n m := by
+  unfold q8n
   positivity
 
-theorem active_length_le_squareDimension (m : ℕ) : m+1 ≤ squareDimension m := by
-  unfold squareDimension
+theorem q8a (m : ℕ) : m+1 ≤ q8n m := by
+  unfold q8n
   nlinarith [Nat.zero_le m]
 
-theorem squareDimension_strictMono : StrictMono squareDimension := by
+theorem q8n_strictMono : StrictMono q8n := by
   intro m n hmn
-  unfold squareDimension
+  unfold q8n
   nlinarith
 
-theorem tendsto_squareDimension : Tendsto squareDimension atTop atTop :=
-  squareDimension_strictMono.tendsto_atTop
+theorem tendsto_q8n : Tendsto q8n atTop atTop :=
+  q8n_strictMono.tendsto_atTop
 
-theorem tendsto_inverse_squareDimension :
-    Tendsto (fun m : ℕ => ((squareDimension m:ℕ):ℝ)⁻¹) atTop (nhds 0) :=
-  (tendsto_natCast_atTop_atTop.comp tendsto_squareDimension).inv_tendsto_atTop
+theorem tendsto_inverse_q8n :
+    Tendsto (fun m : ℕ => ((q8n m:ℕ):ℝ)⁻¹) atTop (nhds 0) :=
+  (tendsto_natCast_atTop_atTop.comp tendsto_q8n).inv_tendsto_atTop
 
 theorem tendsto_inverse_active_length :
     Tendsto (fun m : ℕ => (((m+1):ℕ):ℝ)⁻¹) atTop (nhds 0) :=
   (tendsto_natCast_atTop_atTop.comp (tendsto_add_atTop_nat 1)).inv_tendsto_atTop
 
 theorem rectangle_error_tendsto_zero (v d : ℝ) :
-    Tendsto (fun m : ℕ => v/((squareDimension m:ℝ)*d^2)) atTop (nhds 0) := by
-  have h := tendsto_inverse_squareDimension.const_mul (v/(d^2))
+    Tendsto (fun m : ℕ => v/((q8n m:ℝ)*d^2)) atTop (nhds 0) := by
+  have h := tendsto_inverse_q8n.const_mul (v/(d^2))
   simpa only [mul_zero, div_eq_mul_inv, mul_inv_rev, mul_assoc, mul_comm (d^2)⁻¹] using h
 
 theorem square_ratio_eq_inverse (m : ℕ) :
-    ((m+1:ℕ):ℝ)/(squareDimension m:ℝ) = ((m+1:ℕ):ℝ)⁻¹ := by
+    ((m+1:ℕ):ℝ)/(q8n m:ℝ) = ((m+1:ℕ):ℝ)⁻¹ := by
   have hm : ((m+1:ℕ):ℝ) ≠ 0 := by positivity
-  unfold squareDimension
+  unfold q8n
   rw [Nat.cast_pow]
   field_simp
 
 theorem cancellation_bound_tendsto_zero (lambda v d : ℝ) :
     Tendsto (fun m : ℕ => lambda * (2/((m+1:ℕ):ℝ) +
-      (((m+1:ℕ):ℝ)/(squareDimension m:ℝ))^2 +
-      4*v/((squareDimension m:ℝ)*d^2))) atTop (nhds 0) := by
+      (((m+1:ℕ):ℝ)/(q8n m:ℝ))^2 +
+      4*v/((q8n m:ℝ)*d^2))) atTop (nhds 0) := by
   have h1 := tendsto_inverse_active_length.const_mul 2
   have h2 := tendsto_inverse_active_length.pow 2
   have h3 := rectangle_error_tendsto_zero (4*v) d
@@ -1455,45 +1455,45 @@ theorem cancellation_bound_tendsto_zero (lambda v d : ℝ) :
   simp only [square_ratio_eq_inverse]
   simpa only [mul_zero, zero_pow (by decide : 2 ≠ 0), zero_add, div_eq_mul_inv] using h
 
-theorem cancellationFamily_W_tendsto {g chi : ℝ → ℝ} {lambda beta : ℝ}
+theorem q8k_W_tendsto {g chi : ℝ → ℝ} {lambda beta : ℝ}
     (hlambda : 0 < lambda) (hg : Continuous g) (hgc : HasCompactSupport g)
     (hgs : Function.support g ⊆ Ioi 0) (hg2 : (∫ u, g u^2) = 1)
     (hchi : Continuous chi) (hchi0 : ∀ s, 0 ≤ chi s) (hchi1 : ∀ s, chi s ≤ 1)
     (hflat : ∀ s ≤ beta, chi s = 1) (hmu : (∫ u, u*g u^2) < beta) :
-    Tendsto (fun m => familyW lambda (squareDimension m)
-      (cancellationFamily g chi lambda (squareDimension m) (m+1))) atTop (nhds 1) := by
+    Tendsto (fun m => familyW lambda (q8n m)
+      (q8k g chi lambda (q8n m) (m+1))) atTop (nhds 1) := by
   let d := beta - ∫ u, u*g u^2
   let v := ∫ u, (u-∫ v, v*g v^2)^2 * g u^2
   have hlo := (rectangle_error_tendsto_zero v d).const_sub 1
   simp only [sub_zero] at hlo
   apply tendsto_of_tendsto_of_tendsto_of_le_of_le hlo tendsto_const_nhds
   · intro m
-    exact (cancellationFamily_W_bounds hlambda (Nat.succ_pos m)
-      (active_length_le_squareDimension m) hg hgc hgs hg2 hchi hchi0 hchi1 hflat hmu).1
+    exact (q8k_W_bounds hlambda (Nat.succ_pos m)
+      (q8a m) hg hgc hgs hg2 hchi hchi0 hchi1 hflat hmu).1
   · intro m
-    exact (cancellationFamily_W_bounds hlambda (Nat.succ_pos m)
-      (active_length_le_squareDimension m) hg hgc hgs hg2 hchi hchi0 hchi1 hflat hmu).2
+    exact (q8k_W_bounds hlambda (Nat.succ_pos m)
+      (q8a m) hg hgc hgs hg2 hchi hchi0 hchi1 hflat hmu).2
 
-theorem cancellationFamily_V_tendsto {g chi : ℝ → ℝ} {lambda beta B : ℝ}
+theorem q8k_V_tendsto {g chi : ℝ → ℝ} {lambda beta B : ℝ}
     (hlambda : 0 < lambda) (hg : Continuous g) (hgc : HasCompactSupport g)
     (hgs : Function.support g ⊆ Ioi 0) (hgn : ∀ u, 0 ≤ g u)
     (hg2 : (∫ u, g u^2) = 1) (hg1 : (∫ u, g u) = Real.sqrt lambda)
     (hB : ∀ u ∈ Function.support g, u ≤ B) (hB0 : 0 ≤ B)
     (hchi : Continuous chi) (hchi0 : ∀ s, 0 ≤ chi s) (hchi1 : ∀ s, chi s ≤ 1)
     (hflat : ∀ s ≤ beta, chi s = 1) (hmu : (∫ u, u*g u^2) < beta) :
-    Tendsto (fun m => familyV lambda (squareDimension m)
-      (cancellationFamily g chi lambda (squareDimension m) (m+1))) atTop (nhds 0) := by
+    Tendsto (fun m => familyV lambda (q8n m)
+      (q8k g chi lambda (q8n m) (m+1))) atTop (nhds 0) := by
   let d := beta - ∫ u, u*g u^2
   let v := ∫ u, (u-∫ v, v*g v^2)^2 * g u^2
-  have hBdiv : Tendsto (fun m => B/(squareDimension m:ℝ)) atTop (nhds 0) := by
-    simpa only [div_eq_mul_inv, mul_zero] using tendsto_inverse_squareDimension.const_mul B
-  have hBk : ∀ᶠ m in atTop, B/(squareDimension m:ℝ) ≤ d/2 := by
+  have hBdiv : Tendsto (fun m => B/(q8n m:ℝ)) atTop (nhds 0) := by
+    simpa only [div_eq_mul_inv, mul_zero] using tendsto_inverse_q8n.const_mul B
+  have hBk : ∀ᶠ m in atTop, B/(q8n m:ℝ) ≤ d/2 := by
     exact ((tendsto_order.mp hBdiv).2 (d/2) (by dsimp only [d]; linarith)).mono (fun _ h => h.le)
   apply squeeze_zero' (Eventually.of_forall fun m => familyV_nonneg hlambda _ _)
     _ (cancellation_bound_tendsto_zero lambda v d)
   filter_upwards [hBk] with m hm
-  exact cancellationFamily_V_bound hlambda (Nat.succ_pos m)
-    (active_length_le_squareDimension m) hg hgc hgs hgn hg2 hg1 hB hB0 hchi hchi0 hchi1 hflat hmu hm
+  exact q8k_V_bound hlambda (Nat.succ_pos m)
+    (q8a m) hg hgc hgs hgn hg2 hg1 hB hB0 hchi hchi0 hchi1 hflat hmu hm
 
 def AdmissibleFamily (tau : ℝ) (k : ℕ) (f : (j : ℕ) → (Fin j → ℝ) → ℝ) : Prop :=
   0 < k ∧
@@ -1503,9 +1503,9 @@ def AdmissibleFamily (tau : ℝ) (k : ℕ) (f : (j : ℕ) → (Fin j → ℝ) �
 
 theorem exists_canceling_families {lambda tau : ℝ} (hlambda : 0 < lambda) (htau : 0 < tau) :
     ∃ f : (m j : ℕ) → (Fin j → ℝ) → ℝ,
-      (∀ m, AdmissibleFamily tau (squareDimension m) (f m) ∧ f m 0 = 0) ∧
-      Tendsto (fun m => familyW lambda (squareDimension m) (f m)) atTop (nhds 1) ∧
-      Tendsto (fun m => familyV lambda (squareDimension m) (f m)) atTop (nhds 0) := by
+      (∀ m, AdmissibleFamily tau (q8n m) (f m) ∧ f m 0 = 0) ∧
+      Tendsto (fun m => familyW lambda (q8n m) (f m)) atTop (nhds 1) ∧
+      Tendsto (fun m => familyV lambda (q8n m) (f m)) atTop (nhds 0) := by
   let beta := tau/3
   let gamma := 2*tau/3
   have hb : 0 < beta := by dsimp only [beta]; positivity
@@ -1524,16 +1524,16 @@ theorem exists_canceling_families {lambda tau : ℝ} (hlambda : 0 < lambda) (hta
     (hbnd (subset_closure hu)).trans (le_max_left b 0)
   have hB0 : 0 ≤ B := le_max_right b 0
   have hsupport : Function.support g ⊆ Ioi 0 := fun _ hu => hgs (subset_closure hu)
-  refine ⟨fun m => cancellationFamily g chi lambda (squareDimension m) (m+1), ?_, ?_, ?_⟩
+  refine ⟨fun m => q8k g chi lambda (q8n m) (m+1), ?_, ?_, ?_⟩
   · intro m
-    refine ⟨⟨squareDimension_pos m, ?_, ?_⟩, cancellationFamily_zero _ _ _ _ _⟩
+    refine ⟨⟨q8n_pos m, ?_, ?_⟩, q8k_zero _ _ _ _ _⟩
     · intro j _
-      exact cancellationFamily_properties (squareDimension_pos m) hgsmooth hgc hgs hchi hgt hcz j
+      exact q8k_properties (q8n_pos m) hgsmooth hgc hgs hchi hgt hcz j
     · intro j hj
-      exact cancellationFamily_above _ _ _ _ _ hj
-  · exact cancellationFamily_W_tendsto hlambda hgsmooth.continuous hgc hsupport hg2
+      exact q8k_above _ _ _ _ _ hj
+  · exact q8k_W_tendsto hlambda hgsmooth.continuous hgc hsupport hg2
       hchi.continuous hc0 hc1 hcflat hmu
-  · exact cancellationFamily_V_tendsto hlambda hgsmooth.continuous hgc hsupport hgn hg2 hg1
+  · exact q8k_V_tendsto hlambda hgsmooth.continuous hgc hsupport hgn hg2 hg1
       hB hB0 hchi.continuous hc0 hc1 hcflat hmu
 
 theorem exists_family_small_marked_ratio {lambda tau epsilon : ℝ}
@@ -1542,16 +1542,16 @@ theorem exists_family_small_marked_ratio {lambda tau epsilon : ℝ}
       AdmissibleFamily tau k f ∧ f 0 = 0 ∧
       0 < familyW lambda k f ∧ familyV lambda k f / familyW lambda k f ≤ epsilon := by
   obtain ⟨f, hf, hW, hV⟩ := exists_canceling_families hlambda htau
-  have hWpos : ∀ᶠ m in atTop, 0 < familyW lambda (squareDimension m) (f m) :=
+  have hWpos : ∀ᶠ m in atTop, 0 < familyW lambda (q8n m) (f m) :=
     (tendsto_order.mp hW).1 0 (by norm_num)
-  have hratio : Tendsto (fun m => familyV lambda (squareDimension m) (f m) /
-      familyW lambda (squareDimension m) (f m)) atTop (nhds 0) := by
+  have hratio : Tendsto (fun m => familyV lambda (q8n m) (f m) /
+      familyW lambda (q8n m) (f m)) atTop (nhds 0) := by
     have hdiv := hV.div hW (by norm_num : (1:ℝ) ≠ 0)
     rw [zero_div] at hdiv
     exact hdiv
   have hsmall := (tendsto_order.mp hratio).2 epsilon hepsilon
   obtain ⟨m, hmW, hmV⟩ := (hWpos.and hsmall).exists
-  exact ⟨squareDimension m, f m, (hf m).1, (hf m).2, hmW, hmV.le⟩
+  exact ⟨q8n m, f m, (hf m).1, (hf m).2, hmW, hmV.le⟩
 
 end LargePrimeGaps
 

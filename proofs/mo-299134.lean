@@ -1,62 +1,56 @@
 import OMAStatements.S_mo_299134
-import Mathlib
 
-namespace OMA.P299134
-open OMA.S_mo_299134 Set
+open Set Topology OMA.S_mo_299134
 
-lemma key {X : Type} [TopologicalSpace X] [DiscreteTopology X] (D : Set X) (y : X)
-    (hy : stoneCechUnit y ∈ closure (stoneCechUnit '' D)) : y ∈ D := by
-  classical
-  let g : X → Bool := fun s => decide (s ∈ D)
-  have hg : Continuous g := continuous_of_discreteTopology
-  have hext : ∀ s, stoneCechExtend hg (stoneCechUnit s) = g s := fun s =>
-    congrFun (stoneCechExtend_extends hg) s
-  have hmap : MapsTo (stoneCechExtend hg) (stoneCechUnit '' D) {true} := by
-    rintro _ ⟨d, hd, rfl⟩
-    rw [hext]; simp [g, hd]
-  have h := map_mem_closure (continuous_stoneCechExtend hg) hy hmap
-  rw [closure_singleton, mem_singleton_iff, hext] at h
-  simpa [g] using h
+private theorem principal_mem_closure_image {S : Type} [TopologicalSpace S]
+    [DiscreteTopology S] (s : Set S) (y : S) :
+    stoneCechUnit y ∈ closure (stoneCechUnit '' s) ↔ y ∈ s := by
+  change y ∈ stoneCechUnit ⁻¹' closure (stoneCechUnit '' s) ↔ y ∈ s
+  rw [← isEmbedding_stoneCechUnit.closure_eq_preimage_closure_image,
+    (isClosed_discrete s).closure_eq]
 
-def mulB : Bool → Bool → Option Bool := fun a b =>
-  if a = false then some b else if b = false then some a else none
-
-lemma assocB : associative mulB := by
-  intro a b c; cases a <;> cases b <;> cases c <;> rfl
-
-lemma adeqB (J : Set (Fin 1 → Bool)) (hJ : J = univ) :
-    adequate (productRelation mulB 1) J := by
-  intro F _
-  refine ⟨fun _ => false, by rw [hJ]; trivial, fun x _ => ⟨x, fun i => ?_⟩⟩
-  cases h : x i <;> simp [mulB, h]
-
-lemma cofB (J E : Set (Fin 1 → Bool)) (hJ : J = univ) :
-    cofinalDomains (productRelation mulB 1) J E := by
-  intro F _
-  exact ⟨F, by rw [hJ]; exact subset_univ _, fun y _ hy x hx => hy x hx⟩
-
-theorem sol : type_of% @OMA.S_mo_299134.main := by
-  refine ⟨?_, ?_⟩
-  · intro H
-    have h := H Bool 1 mulB assocB univ univ (fun _ _ _ _ _ _ => trivial)
-      (adeqB univ rfl) (cofB univ univ rfl) (fun _ => trivial)
-      ⟨subset_rfl, fun _ _ _ _ _ _ => trivial⟩ (adeqB univ rfl) (cofB univ univ rfl)
-      (mem_image_of_mem _ (mem_univ (fun _ => true)))
-    have h2 := key _ _ (h (fun _ => true) (mem_univ _))
-    obtain ⟨c, hc⟩ := h2
-    have := hc 0
-    simp [mulB] at this
+theorem OMA.solution : type_of% @OMA.S_mo_299134.main := by
+  constructor
+  · intro h
+    let : TopologicalSpace Bool := ⊥
+    have : DiscreteTopology Bool := ⟨rfl⟩
+    let mul (a b : Bool) : Option Bool := if b then some a else none
+    have hassoc : associative mul := by
+      intro a b c
+      cases b <;> cases c <;> rfl
+    let op := productRelation mul 1
+    have hclosed : closedUnder op univ := by
+      intro x hx y hy z hz
+      trivial
+    have had : adequate op univ := by
+      intro F hF
+      refine ⟨fun _ => true, mem_univ _, fun x hx => ⟨x, ?_⟩⟩
+      intro i
+      rfl
+    have hco : cofinalDomains op univ univ := by
+      intro F hF
+      exact ⟨F, hF, fun _ _ hF' => hF'⟩
+    have hid : twoSidedIdeal op univ univ :=
+      ⟨Subset.rfl, fun _ _ _ _ _ _ => mem_univ _⟩
+    have hincl := h Bool 1 mul hassoc univ univ hclosed had hco
+      (fun a => mem_univ _) hid had hco
+    let y : Fin 1 → Bool := fun _ => false
+    have hy : stoneCechUnit y ∈ betaDomains op univ :=
+      hincl ⟨y, mem_univ _, rfl⟩
+    have hy' := principal_mem_closure_image (rightDomain op y) y |>.mp (hy y (mem_univ _))
+    obtain ⟨z, hz⟩ := hy'
+    have hz0 := hz (0 : Fin 1)
+    change (none : Option Bool) = some (z 0) at hz0
+    simp at hz0
   · intro S _ _ mul _ y
     constructor
-    · intro h x
-      obtain ⟨c, hc⟩ := key _ _ (h x (mem_univ _))
-      rw [hc]; rfl
-    · intro h x _
-      apply subset_closure
-      refine mem_image_of_mem _ ?_
-      obtain ⟨c, hc⟩ := Option.isSome_iff_exists.1 (h x)
-      exact ⟨c, hc⟩
-
-end OMA.P299134
-
-theorem OMA.solution : type_of% @OMA.S_mo_299134.main := OMA.P299134.sol
+    · intro hy x
+      obtain ⟨z, hz⟩ := (principal_mem_closure_image _ _).mp (hy x (mem_univ _))
+      simp [hz]
+    · intro hy x _
+      apply (principal_mem_closure_image _ _).mpr
+      cases hxy : mul x y with
+      | none =>
+        have hnone := hy x
+        simp [hxy] at hnone
+      | some z => exact ⟨z, hxy⟩

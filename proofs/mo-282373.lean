@@ -1,69 +1,65 @@
 import OMAStatements.S_mo_282373
-import Mathlib
 
-/-!
-Every tower a n is transitive (ordinals are transitive, powersets of transitive
-sets are transitive), hence increasing in n; it is also monotone in a. The
-backward direction: every tower is in G (ord, then power), and G is closed
-under subsets. The forward direction is an induction on G: pairs go one level
-above a common bound, unions stay inside a transitive tower, subsets are
-immediate, and powersets go one level up.
--/
+open OMA.S_mo_282373 ZFSet
+
+universe u
+
+private lemma tower_isTransitive (a : Ordinal.{u}) (n : ℕ) : (tower a n).IsTransitive := by
+  induction n with
+  | zero => exact (ZFSet.isOrdinal_toZFSet a).isTransitive
+  | succ n ih => exact ih.powerset
+
+private lemma tower_mono_ordinal {a b : Ordinal.{u}} (hab : a ≤ b) (n : ℕ) :
+    tower a n ⊆ tower b n := by
+  induction n with
+  | zero => exact Ordinal.toZFSet_monotone hab
+  | succ n ih =>
+      intro z hz
+      exact mem_powerset.2 ((mem_powerset.1 hz).trans ih)
+
+private lemma tower_mono_height (a : Ordinal.{u}) : Monotone (tower a) :=
+  monotone_nat_of_le_succ fun n => (tower_isTransitive a n).subset_powerset
+
+private lemma tower_generated (a : Ordinal.{u}) (n : ℕ) : G (tower a n) := by
+  induction n with
+  | zero => exact G.ord a
+  | succ n ih => exact G.power ih
 
 theorem OMA.solution : type_of% @OMA.S_mo_282373.main := by
-  have htr : ∀ (a : Ordinal) (n : ℕ), (OMA.S_mo_282373.tower a n).IsTransitive := by
-    intro a n
-    induction n with
-    | zero => exact (ZFSet.isOrdinal_toZFSet a).isTransitive
-    | succ n ih => exact ih.powerset
-  have hstep : ∀ (a : Ordinal) (n : ℕ),
-      OMA.S_mo_282373.tower a n ⊆ OMA.S_mo_282373.tower a (n + 1) :=
-    fun a n => (htr a n).subset_powerset
-  have hmonoN : ∀ (a : Ordinal) (n m : ℕ), n ≤ m →
-      OMA.S_mo_282373.tower a n ⊆ OMA.S_mo_282373.tower a m := by
-    intro a n m hnm
-    induction m, hnm using Nat.le_induction with
-    | base => exact fun _ h => h
-    | succ m _ ih => exact fun _ h => hstep a m (ih h)
-  have hmonoA : ∀ (a b : Ordinal) (n : ℕ), a ≤ b →
-      OMA.S_mo_282373.tower a n ⊆ OMA.S_mo_282373.tower b n := by
-    intro a b n hab
-    induction n with
-    | zero => exact Ordinal.toZFSet_monotone hab
-    | succ n ih =>
-      exact fun z hz => ZFSet.mem_powerset.2 (fun w hw => ih (ZFSet.mem_powerset.1 hz hw))
   intro x
   constructor
-  · intro hG
-    induction hG with
-    | ord a => exact ⟨a, 0, fun _ h => h⟩
-    | pair _ _ ihx ihy =>
-      obtain ⟨a, n, hxa⟩ := ihx
-      obtain ⟨b, m, hyb⟩ := ihy
-      refine ⟨max a b, max n m + 1, ?_⟩
-      intro z hz
-      rw [ZFSet.mem_pair] at hz
-      rcases hz with rfl | rfl
-      · exact ZFSet.mem_powerset.2 (fun w hw =>
-          hmonoN _ _ _ (le_max_left n m) (hmonoA _ _ _ (le_max_left a b) (hxa hw)))
-      · exact ZFSet.mem_powerset.2 (fun w hw =>
-          hmonoN _ _ _ (le_max_right n m) (hmonoA _ _ _ (le_max_right a b) (hyb hw)))
+  · intro hx
+    induction hx with
+    | ord a => exact ⟨a, 0, le_rfl⟩
+    | @pair x y _ _ ihx ihy =>
+        obtain ⟨a, m, hx⟩ := ihx
+        obtain ⟨b, n, hy⟩ := ihy
+        let c := max a b
+        let k := max m n
+        have hx' : x ⊆ tower c k :=
+          hx.trans ((tower_mono_ordinal (le_max_left a b) m).trans
+            (tower_mono_height c (le_max_left m n)))
+        have hy' : y ⊆ tower c k :=
+          hy.trans ((tower_mono_ordinal (le_max_right a b) n).trans
+            (tower_mono_height c (le_max_right m n)))
+        refine ⟨c, k + 1, ?_⟩
+        intro z hz
+        rcases mem_pair.1 hz with rfl | rfl
+        · exact mem_powerset.2 hx'
+        · exact mem_powerset.2 hy'
     | union _ ih =>
-      obtain ⟨a, n, h⟩ := ih
-      refine ⟨a, n, fun z hz => ?_⟩
-      obtain ⟨w, hw, hzw⟩ := ZFSet.mem_sUnion.1 hz
-      exact (htr a n).mem_trans hzw (h hw)
+        obtain ⟨a, n, hx⟩ := ih
+        refine ⟨a, n, ?_⟩
+        intro z hz
+        obtain ⟨y, hy, hzy⟩ := mem_sUnion.1 hz
+        exact (tower_isTransitive a n).mem_trans hzy (hx hy)
     | sub _ hyx ih =>
-      obtain ⟨a, n, h⟩ := ih
-      exact ⟨a, n, fun z hz => h (hyx hz)⟩
+        obtain ⟨a, n, hx⟩ := ih
+        exact ⟨a, n, hyx.trans hx⟩
     | power _ ih =>
-      obtain ⟨a, n, h⟩ := ih
-      exact ⟨a, n + 1, fun z hz =>
-        ZFSet.mem_powerset.2 (fun w hw => h (ZFSet.mem_powerset.1 hz hw))⟩
+        obtain ⟨a, n, hx⟩ := ih
+        refine ⟨a, n + 1, ?_⟩
+        intro z hz
+        exact mem_powerset.2 ((mem_powerset.1 hz).trans hx)
   · rintro ⟨a, n, hx⟩
-    have hT : ∀ k : ℕ, OMA.S_mo_282373.G (OMA.S_mo_282373.tower a k) := by
-      intro k
-      induction k with
-      | zero => exact OMA.S_mo_282373.G.ord a
-      | succ k ih => exact OMA.S_mo_282373.G.power ih
-    exact OMA.S_mo_282373.G.sub (hT n) hx
+    exact G.sub (tower_generated a n) hx

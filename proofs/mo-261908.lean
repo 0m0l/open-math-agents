@@ -1,145 +1,159 @@
 import OMAStatements.S_mo_261908
+/- References:
+user24453, Does Top admit a simplicial structure, MathOverflow, 2017 (problem source).
+https://mathoverflow.net/questions/261908
+-/
 
-open CategoryTheory CategoryTheory.Limits Simplicial
+open CategoryTheory CategoryTheory.Limits Simplicial Filter Set
 open scoped Topology
 
-namespace OMA.P_mo_261908
+namespace MO261908
 
-private noncomputable def f₀ : (∐ fun _ : ℕ => (Δ[0] : SSet.{0})) ⟶ (∐ fun _ : ℕ => (Δ[1] : SSet.{0})) :=
-  Limits.Sigma.map fun _ => SSet.stdSimplex.δ 1
+abbrev vertexObj : SSet.{0} := SSet.stdSimplex.obj ⦋0⦌
+abbrev edgeObj : SSet.{0} := SSet.stdSimplex.obj ⦋1⦌
+abbrev endpoint : ⦋0⦌ ⟶ ⦋1⦌ := SimplexCategory.const _ _ 0
 
-private noncomputable def g₀ : (∐ fun _ : ℕ => (Δ[0] : SSet.{0})) ⟶ (Δ[0] : SSet.{0}) :=
-  Limits.Sigma.desc fun _ => 𝟙 _
+noncomputable def starDiagram : WidePushoutShape ℕ ⥤ SSet.{0} :=
+  WidePushoutShape.wideSpan vertexObj (fun _ => edgeObj)
+    (fun _ => SSet.stdSimplex.map endpoint)
 
-private noncomputable def K : SSet.{0} := pushout f₀ g₀
+noncomputable def star : SSet.{0} := colimit starDiagram
 
-private noncomputable def basePt : SSet.toTop.obj K :=
-  SSet.toTop.map (pushout.inr f₀ g₀) default
+noncomputable def vertex : SSet.toTop.obj vertexObj :=
+  (SimplexCategory.toTopHomeo ⦋0⦌).symm (stdSimplex.vertex 0)
 
-private noncomputable def ray (n : ℕ) : TopCat.I.{0} ⟶ SSet.toTop.obj K :=
-  SSet.stdSimplex.toTopObjIsoI.{0}.inv ≫
-    SSet.toTop.map (Sigma.ι (fun _ : ℕ => (Δ[1] : SSet.{0})) n ≫ pushout.inl f₀ g₀)
+noncomputable def edgeCoord (x : SSet.toTop.obj edgeObj) : ℝ :=
+  (SimplexCategory.toTopHomeo ⦋1⦌ x).1 1
 
-private lemma δ1_toTop_eq_zero (u : SSet.toTop.obj (Δ[0] : SSet.{0})) :
-    SSet.stdSimplex.toTopObjIsoI.{0}.hom (SSet.toTop.map (SSet.stdSimplex.δ 1) u) =
-      (0 : TopCat.I.{0}) := by
-  have h1 : ⦋1⦌.toTopHomeo (SSet.toTop.map (SSet.stdSimplex.δ 1) u) = stdSimplex.vertex 0 := by
-    refine (SimplexCategory.toTopHomeo_naturality_apply _ _).trans ?_
-    rw [Subsingleton.elim (⦋0⦌.toTopHomeo u) (stdSimplex.vertex 0), stdSimplex.map_vertex]
-    rfl
-  change TopCat.stdSimplexHomeomorphI.{0} (⦋1⦌.toTopHomeo _) = 0
-  rw [h1]
-  exact TopCat.stdSimplexHomeomorphI_vertex_zero
+lemma continuous_edgeCoord : Continuous edgeCoord :=
+  (continuous_apply 1).comp
+    (continuous_subtype_val.comp (SimplexCategory.toTopHomeo ⦋1⦌).continuous)
 
-private lemma ray_zero (n : ℕ) : ray n (0 : TopCat.I.{0}) = basePt := by
-  have hinv : SSet.stdSimplex.toTopObjIsoI.{0}.inv (0 : TopCat.I.{0}) =
-      SSet.toTop.map (SSet.stdSimplex.δ 1) default := by
-    rw [← δ1_toTop_eq_zero default]
-    exact ConcreteCategory.congr_hom SSet.stdSimplex.toTopObjIsoI.{0}.hom_inv_id _
-  have hfac : SSet.stdSimplex.δ 1 ≫ Sigma.ι (fun _ : ℕ => (Δ[1] : SSet.{0})) n ≫ pushout.inl f₀ g₀ =
-      pushout.inr f₀ g₀ := by
-    calc SSet.stdSimplex.δ 1 ≫ Sigma.ι (fun _ : ℕ => (Δ[1] : SSet.{0})) n ≫ pushout.inl f₀ g₀
-        = (Sigma.ι (fun _ : ℕ => (Δ[0] : SSet.{0})) n ≫ f₀) ≫ pushout.inl f₀ g₀ := by
-            simp [f₀]
-      _ = Sigma.ι (fun _ : ℕ => (Δ[0] : SSet.{0})) n ≫ g₀ ≫ pushout.inr f₀ g₀ := by
-            rw [Category.assoc, pushout.condition]
-      _ = pushout.inr f₀ g₀ := by
-            rw [← Category.assoc]; simp [g₀]
-  change SSet.toTop.map (Sigma.ι _ n ≫ pushout.inl f₀ g₀)
-    (SSet.stdSimplex.toTopObjIsoI.{0}.inv 0) = basePt
-  rw [hinv]
-  have hcomp := ConcreteCategory.congr_hom
-    (SSet.toTop.map_comp (SSet.stdSimplex.δ 1)
-      (Sigma.ι (fun _ : ℕ => (Δ[1] : SSet.{0})) n ≫ pushout.inl f₀ g₀))
-    (default : SSet.toTop.obj (Δ[0] : SSet.{0}))
-  rw [hfac] at hcomp
-  simpa [basePt] using hcomp.symm
+abbrev barycentricVertex : stdSimplex ℝ (Fin 2) := stdSimplex.vertex 0
 
-theorem main :
-    ∃ K' : SSet.{0},
-      ¬ LocallyCompactSpace (SSet.toTop.obj K') ∧
-      ¬ WeaklyLocallyCompactSpace (SSet.toTop.obj K') := by
-  have hnot : ¬ WeaklyLocallyCompactSpace (SSet.toTop.obj K) := by
-    intro hweak
-    obtain ⟨C, hCcpt, hCnhds⟩ := hweak.exists_compact_mem_nhds basePt
-    have hpt : ∀ n : ℕ, ∃ t : unitInterval, 0 < (t : ℝ) ∧ ray n (ULift.up t) ∈ C := by
+lemma vertex_unique (x : SSet.toTop.obj vertexObj) : x = vertex := by
+  apply (SimplexCategory.toTopHomeo ⦋0⦌).injective
+  unfold vertex
+  rw [Homeomorph.apply_symm_apply]
+  apply Subtype.ext
+  funext i
+  have hi : i = 0 := @Subsingleton.elim (Fin 1) inferInstance _ _
+  subst i
+  have h := stdSimplex.sum_eq_one (SimplexCategory.toTopHomeo ⦋0⦌ x)
+  change (∑ i : Fin 1, (SimplexCategory.toTopHomeo ⦋0⦌ x).1 i) = 1 at h
+  rw [Fin.sum_univ_one] at h
+  simpa using h
+
+lemma endpoint_vertex :
+    (SSet.toTop.map (SSet.stdSimplex.map endpoint)).hom vertex =
+      (SimplexCategory.toTopHomeo ⦋1⦌).symm barycentricVertex := by
+  have hv := SimplexCategory.toTopHomeo_symm_naturality_apply endpoint
+    (stdSimplex.vertex (0 : Fin 1))
+  rw [stdSimplex.map_vertex] at hv
+  exact hv.symm
+
+lemma endpoint_coord (x : SSet.toTop.obj vertexObj) :
+    edgeCoord ((SSet.toTop.map (SSet.stdSimplex.map endpoint)).hom x) = 0 := by
+  rw [vertex_unique x, endpoint_vertex]
+  unfold edgeCoord
+  rw [Homeomorph.apply_symm_apply]
+  change (Pi.single (0 : Fin 2) (1 : ℝ)) 1 = 0
+  norm_num
+
+lemma exists_nonzero_coord {U : Set (stdSimplex ℝ (Fin 2))}
+    (hU : U ∈ 𝓝 barycentricVertex) :
+    ∃ x ∈ U, x.1 1 ≠ 0 := by
+  classical
+  by_contra! h
+  have hsub : U ⊆ {barycentricVertex} := by
+    intro x hx
+    apply Set.mem_singleton_iff.mpr
+    have hsum := stdSimplex.sum_eq_one x
+    rw [Fin.sum_univ_two] at hsum
+    change x.1 0 + x.1 1 = 1 at hsum
+    rw [h x hx, add_zero] at hsum
+    apply Subtype.ext
+    funext i
+    fin_cases i
+    · simpa [barycentricVertex] using hsum
+    · simpa [barycentricVertex] using h x hx
+  have hnhds : ({barycentricVertex} : Set (stdSimplex ℝ (Fin 2))) ∈
+      𝓝 barycentricVertex := mem_of_superset hU hsub
+  have hopen : IsOpen ({barycentricVertex} : Set (stdSimplex ℝ (Fin 2))) := by
+    rw [isOpen_iff_mem_nhds]
+    rintro _ rfl
+    exact hnhds
+  let _ : PreconnectedSpace (stdSimplex ℝ (Fin 2)) :=
+    isPreconnected_iff_preconnectedSpace.mp (convex_stdSimplex ℝ (Fin 2)).isPreconnected
+  have hall := IsClopen.eq_univ ⟨isClosed_singleton, hopen⟩
+    (Set.singleton_nonempty barycentricVertex)
+  have hmem : (stdSimplex.vertex 1 : stdSimplex ℝ (Fin 2)) ∈
+      ({barycentricVertex} : Set (stdSimplex ℝ (Fin 2))) := by rw [hall]; trivial
+  have heq := congrArg (fun x : stdSimplex ℝ (Fin 2) => x.1 1)
+    (Set.mem_singleton_iff.mp hmem)
+  norm_num [barycentricVertex] at heq
+
+noncomputable def starCocone : Cocone (starDiagram ⋙ SSet.toTop) :=
+  SSet.toTop.mapCocone (colimit.cocone starDiagram)
+
+noncomputable def starColimit : IsColimit starCocone :=
+  isColimitOfPreserves SSet.toTop (colimit.isColimit starDiagram)
+
+noncomputable def center : SSet.toTop.obj star := (starCocone.ι.app none).hom vertex
+
+noncomputable def branch (n : ℕ) : SSet.toTop.obj edgeObj ⟶ SSet.toTop.obj star :=
+  starCocone.ι.app (some n)
+
+lemma branch_endpoint (n : ℕ) :
+    (branch n).hom ((SimplexCategory.toTopHomeo ⦋1⦌).symm barycentricVertex) = center := by
+  rw [← endpoint_vertex]
+  have h := starCocone.w (WidePushoutShape.Hom.init n)
+  exact ConcreteCategory.congr_hom h vertex
+
+noncomputable def scaledCocone (a : ℕ → ℝ) : Cocone (starDiagram ⋙ SSet.toTop) :=
+  WidePushoutShape.mkCocone
+    (TopCat.ofHom ⟨fun _ => 0, continuous_const⟩ : _ ⟶ TopCat.of ℝ)
+    (fun n => TopCat.ofHom ⟨fun x => a n * edgeCoord x,
+      continuous_const.mul continuous_edgeCoord⟩)
+    (by
       intro n
-      have hpre : (fun t : unitInterval => ray n (ULift.up t)) ⁻¹' C ∈ 𝓝 (0 : unitInterval) := by
-        have hcont : Continuous (fun t : unitInterval => ray n (ULift.up t)) :=
-          (ray n).hom.continuous.comp continuous_uliftUp
-        exact hcont.continuousAt.preimage_mem_nhds (by
-          change C ∈ 𝓝 (ray n (0 : TopCat.I.{0})); rw [ray_zero n]; exact hCnhds)
-      obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.mp hpre
-      let tval : ℝ := min (ε / 2) (1 / 2)
-      have ht0 : 0 < tval := lt_min (half_pos hε) (by norm_num)
-      refine ⟨⟨tval, ht0.le, le_trans (min_le_right _ _) (by norm_num)⟩, ht0, hball ?_⟩
-      change abs (tval - 0) < ε
-      rw [sub_zero, abs_of_pos ht0]
-      exact lt_of_le_of_lt (min_le_left _ _) (half_lt_self hε)
-    choose t ht0 htC using hpt
-    let hcP := isColimitOfHasPushoutOfPreservesColimit SSet.toTop.{0} f₀ g₀
-    let hc1 := isColimitOfHasCoproductOfPreservesColimit SSet.toTop.{0} (fun _ : ℕ => (Δ[1] : SSet.{0}))
-    let hc0 := isColimitOfHasCoproductOfPreservesColimit SSet.toTop.{0} (fun _ : ℕ => (Δ[0] : SSet.{0}))
-    let gn : ℕ → (TopCat.I.{0} ⟶ TopCat.of ℝ) := fun n =>
-      TopCat.ofHom ⟨fun s => (n : ℝ) * (s.down : ℝ) / (t n : ℝ), by fun_prop⟩
-    let fn : ℕ → (SSet.toTop.obj (Δ[1] : SSet.{0}) ⟶ TopCat.of ℝ) := fun n =>
-      SSet.stdSimplex.toTopObjIsoI.{0}.hom ≫ gn n
-    let ψ : SSet.toTop.obj (∐ fun _ : ℕ => (Δ[1] : SSet.{0})) ⟶ TopCat.of ℝ :=
-      hc1.desc (Cofan.mk (TopCat.of ℝ) fn)
-    have hψ : ∀ n, SSet.toTop.map (Sigma.ι (fun _ : ℕ => (Δ[1] : SSet.{0})) n) ≫ ψ = fn n :=
-      fun n => hc1.fac (Cofan.mk (TopCat.of ℝ) fn) ⟨n⟩
-    let ψ₀ : SSet.toTop.obj (Δ[0] : SSet.{0}) ⟶ TopCat.of ℝ :=
-      TopCat.ofHom ⟨fun _ => 0, continuous_const⟩
-    have hcompat : SSet.toTop.map f₀ ≫ ψ = SSet.toTop.map g₀ ≫ ψ₀ := by
-      refine hc0.hom_ext fun ⟨n⟩ => ?_
-      change SSet.toTop.map (Sigma.ι _ n) ≫ SSet.toTop.map f₀ ≫ ψ =
-        SSet.toTop.map (Sigma.ι _ n) ≫ SSet.toTop.map g₀ ≫ ψ₀
-      rw [← Category.assoc, ← Category.assoc, ← SSet.toTop.map_comp, ← SSet.toTop.map_comp]
-      have hf : Sigma.ι (fun _ : ℕ => (Δ[0] : SSet.{0})) n ≫ f₀ =
-          SSet.stdSimplex.δ 1 ≫ Sigma.ι (fun _ : ℕ => (Δ[1] : SSet.{0})) n := by simp [f₀]
-      have hg : Sigma.ι (fun _ : ℕ => (Δ[0] : SSet.{0})) n ≫ g₀ = 𝟙 _ := by simp [g₀]
-      rw [hf, hg, SSet.toTop.map_comp, Category.assoc, hψ n, SSet.toTop.map_id, Category.id_comp]
-      ext u
-      change (n : ℝ) * ((SSet.stdSimplex.toTopObjIsoI.{0}.hom
-        (SSet.toTop.map (SSet.stdSimplex.δ 1) u)).down : ℝ) / (t n : ℝ) = 0
-      rw [δ1_toTop_eq_zero]
-      change (n : ℝ) * (0 : ℝ) / (t n : ℝ) = 0
-      simp
-    let Φ : SSet.toTop.obj K ⟶ TopCat.of ℝ :=
-      hcP.desc (PushoutCocone.mk ψ ψ₀ hcompat)
-    have hΦ_inl : SSet.toTop.map (pushout.inl f₀ g₀) ≫ Φ = ψ :=
-      hcP.fac (PushoutCocone.mk ψ ψ₀ hcompat) WalkingSpan.left
-    have hΦ_ray : ∀ n, Φ (ray n (ULift.up (t n))) = (n : ℝ) := by
-      intro n
-      have hmap : SSet.toTop.map (Sigma.ι (fun _ : ℕ => (Δ[1] : SSet.{0})) n ≫ pushout.inl f₀ g₀) ≫ Φ = fn n := by
-        calc SSet.toTop.map (Sigma.ι (fun _ : ℕ => (Δ[1] : SSet.{0})) n ≫ pushout.inl f₀ g₀) ≫ Φ
-            = (SSet.toTop.map (Sigma.ι (fun _ : ℕ => (Δ[1] : SSet.{0})) n) ≫
-                SSet.toTop.map (pushout.inl f₀ g₀)) ≫ Φ :=
-              congrArg (· ≫ Φ) (SSet.toTop.map_comp _ _)
-          _ = SSet.toTop.map (Sigma.ι (fun _ : ℕ => (Δ[1] : SSet.{0})) n) ≫
-                (SSet.toTop.map (pushout.inl f₀ g₀) ≫ Φ) := Category.assoc _ _ _
-          _ = SSet.toTop.map (Sigma.ι (fun _ : ℕ => (Δ[1] : SSet.{0})) n) ≫ ψ := congrArg _ hΦ_inl
-          _ = fn n := hψ n
-      have hcomp : ray n ≫ Φ = gn n := by
-        calc ray n ≫ Φ
-            = SSet.stdSimplex.toTopObjIsoI.{0}.inv ≫
-                (SSet.toTop.map (Sigma.ι (fun _ : ℕ => (Δ[1] : SSet.{0})) n ≫ pushout.inl f₀ g₀) ≫ Φ) :=
-              Category.assoc _ _ _
-          _ = SSet.stdSimplex.toTopObjIsoI.{0}.inv ≫
-                (SSet.stdSimplex.toTopObjIsoI.{0}.hom ≫ gn n) := congrArg _ hmap
-          _ = (SSet.stdSimplex.toTopObjIsoI.{0}.inv ≫ SSet.stdSimplex.toTopObjIsoI.{0}.hom) ≫ gn n :=
-              (Category.assoc _ _ _).symm
-          _ = gn n := by rw [Iso.inv_hom_id, Category.id_comp]
-      have hv := ConcreteCategory.congr_hom hcomp (ULift.up (t n))
-      change Φ (ray n (ULift.up (t n))) = (n : ℝ) * (t n : ℝ) / (t n : ℝ) at hv
-      rw [hv, mul_div_cancel_right₀ _ (ht0 n).ne']
-    obtain ⟨M, hM⟩ := (hCcpt.image Φ.hom.continuous).bddAbove
-    obtain ⟨n, hn⟩ := exists_nat_gt M
-    have hmem : (n : ℝ) ∈ Φ '' C := ⟨ray n (ULift.up (t n)), htC n, hΦ_ray n⟩
-    linarith [hM hmem]
-  exact ⟨K, fun _ => hnot inferInstance, hnot⟩
+      apply TopCat.hom_ext
+      ext x
+      change a n * edgeCoord ((SSet.toTop.map (SSet.stdSimplex.map endpoint)).hom x) = 0
+      calc
+        _ = a n * 0 := congrArg (fun r : ℝ => a n * r) (endpoint_coord x)
+        _ = 0 := mul_zero _)
 
-end OMA.P_mo_261908
+lemma not_weakly_locally_compact : ¬ WeaklyLocallyCompactSpace (SSet.toTop.obj star) := by
+  classical
+  intro h
+  let _ := h
+  obtain ⟨K, hK, hn⟩ := exists_compact_mem_nhds center
+  have hbranch (n : ℕ) : ∃ x : SSet.toTop.obj edgeObj,
+      (branch n).hom x ∈ K ∧ edgeCoord x ≠ 0 := by
+    let e := (SimplexCategory.toTopHomeo ⦋1⦌).symm
+    have hc : Continuous (fun x => (branch n).hom (e x)) :=
+      (branch n).hom.continuous.comp e.continuous
+    have hpre : (fun x => (branch n).hom (e x)) ⁻¹' K ∈ 𝓝 barycentricVertex :=
+      hc.continuousAt.preimage_mem_nhds (by rwa [branch_endpoint])
+    obtain ⟨x, hx, hzero⟩ := exists_nonzero_coord hpre
+    refine ⟨e x, hx, ?_⟩
+    simpa [e, edgeCoord] using hzero
+  choose p hp hne using hbranch
+  let a (n : ℕ) : ℝ := (n : ℝ) / edgeCoord (p n)
+  let f : SSet.toTop.obj star ⟶ TopCat.of ℝ := starColimit.desc (scaledCocone a)
+  have hf (n : ℕ) : f.hom ((branch n).hom (p n)) = (n : ℝ) := by
+    have he := ConcreteCategory.congr_hom (starColimit.fac (scaledCocone a) (some n)) (p n)
+    change f.hom ((branch n).hom (p n)) = a n * edgeCoord (p n) at he
+    exact he.trans (div_mul_cancel₀ _ (hne n))
+  obtain ⟨b, hb⟩ := hK.bddAbove_image f.hom.continuous.continuousOn
+  obtain ⟨n, hn⟩ := exists_nat_gt b
+  exact (not_lt_of_ge (hb ⟨_, hp n, hf n⟩)) hn
 
-theorem OMA.solution : type_of% @OMA.S_mo_261908.main :=
-  OMA.P_mo_261908.main
+end MO261908
+
+theorem OMA.solution : type_of% @OMA.S_mo_261908.main := by
+  refine ⟨MO261908.star, ?_, MO261908.not_weakly_locally_compact⟩
+  intro h
+  let _ := h
+  exact MO261908.not_weakly_locally_compact inferInstance

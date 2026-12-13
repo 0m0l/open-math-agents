@@ -1,5 +1,4 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R50_H2_R1_H1_R1
-import Mathlib
 
 /-!
 # exp((2 + log q)^C) ≤ N for q ≤ (log N)^4
@@ -24,11 +23,8 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R50_H2_R1_H1_R1.H
     rw [Real.norm_eq_abs, Real.norm_eq_abs, id, abs_of_pos hy0,
       abs_of_nonneg (pow_nonneg (by linarith) C)] at hy1
     rw [mul_pow] at h6
-    have h6pos : (0 : ℝ) < 6 ^ C := by positivity
-    have h7 : (6 : ℝ) ^ C * Real.log y ^ C ≤ 6 ^ C * (1 / 6 ^ C * y) :=
-      mul_le_mul_of_nonneg_left hy1 h6pos.le
-    have h8 : (6 : ℝ) ^ C * (1 / 6 ^ C * y) = y := by field_simp
-    linarith
+    linarith [mul_le_mul_of_nonneg_left hy1 (by positivity : (0 : ℝ) ≤ 6 ^ C),
+      show (6 : ℝ) ^ C * (1 / 6 ^ C * y) = y by field_simp]
   have hlog : Filter.Tendsto (fun N : ℕ => Real.log (N : ℝ)) Filter.atTop Filter.atTop :=
     Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
   filter_upwards [hlog.eventually hy, hlog.eventually (Filter.eventually_gt_atTop 0),
