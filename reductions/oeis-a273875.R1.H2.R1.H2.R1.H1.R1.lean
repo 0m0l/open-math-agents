@@ -287,6 +287,8 @@ def H2 : Prop := ∀ m : ℕ, 512 < m → m%4=2 → ¬ elementaryFamily m → ¬
     sixthFree m → Even (padicValNat 3 m) →
     (∃ q ∈ m.primeFactors, q ≠ 3 ∧ q%4=3 ∧ Odd (padicValNat q m)) → EvenModel m ∨ OddModel m
 
+section
+
 private theorem by_descent (hOne : H1) (hTwo : H2) (m : ℕ) :
     m%4=2 → ¬ elementaryFamily m → Direct m := by
   induction m using Nat.strong_induction_on with
@@ -330,6 +332,8 @@ private theorem by_descent (hOne : H1) (hTwo : H2) (m : ℕ) :
       ring
     have hScaled := scale_direct (by omega : 0 < k) (ih u hlt hu hNo)
     exact hEq.symm ▸ hScaled
+
+end
 
 theorem main : H1 → H2 → OMA.R_oeis_a273875_R1_H2_R1_H2_R1.H1 := by
   intro hOne hTwo m _ hm hFam
