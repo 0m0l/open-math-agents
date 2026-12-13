@@ -44,7 +44,7 @@ private theorem horizontal_mean_eq (w h : ℕ) :
     simpa only [hedgeInv] using he
   have hmem (ω : Configuration w h) (u v : Vertex w h) :
       s(ρ u, ρ v) ∈ reflect ω ↔ s(u, v) ∈ ω :=
-    Finset.mem_map' edge
+    show edge s(u, v) ∈ ω.map edge ↔ s(u, v) ∈ ω from Finset.mem_map' edge
   have herase (ω : Configuration w h) (u v : Vertex w h) :
       reflect (ω.erase s(u, v)) = (reflect ω).erase s(ρ u, ρ v) :=
     Finset.map_erase edge ω s(u, v)
