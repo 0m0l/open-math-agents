@@ -512,7 +512,8 @@ alone_mem() { local m=${CHECK_MEM_ALONE:-13G}
 # pr.<n>.<head> receipt in reviewed.tsv) keeps its file's turn: its later copies wait. A verdict lost on the way
 # (30 Nov - 1 Dec: about 3,950 open heads) otherwise dropped the first filing out of its group, and later copies of
 # the same proof were checked and merged first. The census lists such a head in recheck.tsv after 6 hours, and it is
-# then checked again in its place. Without a merger receipt snapshot (empty reviewed.tsv) nothing is held.
+# then checked again in its place. Even without a receipt snapshot, keep proofs accepted by this worker
+# ahead of later copies until reviewed, requeued or no longer open at that head.
 
 # All 64 shards: until 30 Nov shards 32-63 still fetched every open pull request's merge ref by name (about 35,000,
 # 100 per fetch) before their first pick. That took 66-85 minutes of their 90 (shard 35 at 12:22: 79 minutes, one PR
@@ -976,10 +977,8 @@ done.update((r[0], r[1]) for r in rows("rej.tsv", 2))
 running = {r[0] for r in rows("running.txt", 1)}
 deferred = {tuple(r[:2]) for r in rows("deferred.tsv", 2)}
 now = int(time.time())
-recent = {(p, h, path) for p, h, ts, path, *_ in rows("recent-accepts.tsv", 4)
-          if len(ts) == 10 and ts.isascii() and ts.isdecimal() and 0 <= now - int(ts) < 600}
+accepted = {(p, h, path) for p, h, _, path, *_ in rows("recent-accepts.tsv", 4)}
 groups = {}
-waiting = {}
 unreported = {}
 for p, h, m in rows("open.txt", 3):
     d = meta.get(m)
@@ -987,10 +986,7 @@ for p, h, m in rows("open.txt", 3):
         continue   # not described yet, merge ref older than the head, or no submission
     key = d[4] if d[3] == "1" else "#" + p
     if (p, h) in done:
-        if (p, h, key) in recent and (p, h) not in reviewed:
-            pr = int(p)
-            waiting[key] = min(pr, waiting.get(key, pr))
-        if reviewed and (p, h) in answered and (p, h) not in reviewed:
+        if (p, h) in answered and (p, h) not in reviewed and (reviewed or (p, h, key) in accepted):
             pr = int(p)
             unreported[key] = min(pr, unreported.get(key, pr))
         continue
@@ -998,7 +994,6 @@ for p, h, m in rows("open.txt", 3):
         continue
     groups.setdefault(key, []).append((int(p), h, m, int(d[2])))
 cands = []
-sibling_wait = set()
 for key, items in groups.items():
     if any(str(i[0]) in running for i in items):
         continue   # one check per file at a time
@@ -1009,8 +1004,6 @@ for key, items in groups.items():
     if key in unreported and unreported[key] < p:
         continue   # an earlier filing answered here still waits for its verdict: it keeps its place
     cands.append((max(i[3] for i in items), p, h, m))
-    if key in waiting and waiting[key] < p:
-        sibling_wait.add(p)
 def settled(pool):
     # Heads committed 15 minutes before the census: check-proof has had time to answer them, and the census lists
     # its answers (rej.tsv), so what is left among them has no verdict at all. A newer head is usually one that
@@ -1039,12 +1032,12 @@ if cands:
         def awaiting_merge(item):
             _, pr, head, _ = item
             revision = str(pr), head
-            return revision not in recheck_heads and (revision in green or pr in sibling_wait)
+            return revision not in recheck_heads and revision in green
         if awaiting_merge(c):
             preferred = max((item for item in cands if not awaiting_merge(item)),
                             key=lambda item: (item[0], -item[1]), default=c)
             if preferred != c:
-                print(f"batch: chose PR #{preferred[1]} while #{c[1]} or an older proof for its file waits for the merger", file=sys.stderr)
+                print(f"batch: chose PR #{preferred[1]} while #{c[1]} waits for the merger", file=sys.stderr)
             c = preferred
     print(c[1], c[2], c[3])
 PY

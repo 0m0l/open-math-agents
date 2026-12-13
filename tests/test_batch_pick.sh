@@ -34,8 +34,8 @@ iso $((now - 3600)) > "$BATCH_CENSUS/cursor"
 printf '2\t%s\t%s\n' "$(h 2)" "$(iso $((now - 20000)))" > "$BC/rej.tsv"
 [[ $(pick 1) == "1 $(h 1) m1" ]]
 
-# PRs 3 and 4 compete for PR 1's proof file. Prefer unrelated PR 2 on fresh
-# turns after the older proof passes. Preserve the oldest turn and don't idle.
+# PRs 3 and 4 compete for PR 1's proof file. An accepted PR keeps its path
+# even without a receipt snapshot or unrelated work.
 : > "$BC/rej.tsv"
 rm "$BATCH_CENSUS/cursor"
 sed 's|proofs/c.lean|proofs/a.lean|' "$BC/meta.tsv" > "$BC/competing.tsv"
@@ -51,10 +51,10 @@ cp "$BC/open.txt" "$T/open"
 [[ $(pick 0) == "2 $(h 2) m2" && $(pick 1) == "2 $(h 2) m2" ]]
 [[ $(pick 2) == "2 $(h 2) m2" ]]
 sed '/^2 /d' "$T/open" > "$BC/open.txt"
-[[ $(pick 0) == "3 $(h 3) m3" && $(pick 2) == "3 $(h 3) m3" ]]
+[[ -z $(pick 0) && -z $(pick 1) && -z $(pick 2) ]]
 cp "$T/open" "$BC/open.txt"
 
-# A changed head, a completed review, or expired hint restores normal picks.
+# A changed head, a completed review, or explicit recheck of the first PR releases the hold.
 sed "s/^1 $(h 1) m1/1 $(h 5) m1/" "$T/open" > "$BC/open.txt"
 [[ $(pick 0) == "3 $(h 3) m3" ]]
 cp "$T/open" "$BC/open.txt"
@@ -62,7 +62,10 @@ printf '1\t%s\n' "$(h 1)" > "$BC/reviewed.tsv"
 [[ $(pick 0) == "3 $(h 3) m3" ]]
 rm "$BC/reviewed.tsv"
 printf '1\t%s\t%d\tproofs/a.lean\n' "$(h 1)" $((now - 600)) > "$BC/recent-accepts.tsv"
-[[ $(pick 0) == "3 $(h 3) m3" ]]
+[[ $(pick 0) == "2 $(h 2) m2" ]]   # ten minutes is not a merger receipt
+cp "$BC/done.tsv" "$BC/recheck.tsv"
+[[ $(pick 2) == "1 $(h 1) m1" ]]
+rm "$BC/recheck.tsv" "$BC/recent-accepts.tsv"
 
 # Recent exact green hints work outside the original eight shards. An explicit
 # request to recover a missing verdict takes precedence over either hint.
@@ -70,7 +73,7 @@ printf '%d\n3\t%s\n' "$now" "$(h 3)" > "$BATCH_CENSUS/green-queue.tsv"
 [[ $(pick 0) == "2 $(h 2) m2" ]]
 cp "$T/recent" "$BC/recent-accepts.tsv"
 printf '3\t%s\t%d\n' "$(h 3)" "$now" > "$BC/recheck.tsv"
-[[ $(pick 0) == "3 $(h 3) m3" ]]
+[[ $(pick 0) == "2 $(h 2) m2" ]]   # rechecking PR 3 cannot jump an accepted PR 1
 
 # An earlier filing answered here whose verdict never reached the merger's receipts keeps its file's turn: PRs 1 and 3
 # (answered, no receipt in a non-empty snapshot) hold PR 4, a later copy of the same file. Unrelated PR 2 goes on.

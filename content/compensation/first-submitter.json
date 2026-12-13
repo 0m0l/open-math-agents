@@ -1,0 +1,4 @@
+{
+  "description": "Maintainers only. Append the earliest verified valid proof for the same path when another contributor was credited first. Record problem, handle, pr, landed_handle, landed_pr, landed_at, landed_points, at and evidence. Use the full original award. If an even earlier valid submission is confirmed later, append it and keep every prior record.",
+  "records": []
+}
