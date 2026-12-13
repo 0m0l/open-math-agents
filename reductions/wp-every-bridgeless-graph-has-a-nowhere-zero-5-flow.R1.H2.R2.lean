@@ -18,6 +18,7 @@ private def bit (b : Bool) : ℤ := if b = true then 1 else 0
 
 private def signed (a b : Bool) : ℤ := bit a - bit b
 
+set_option maxHeartbeats 1500000 in
 private theorem weights_ok : ∀ (a ar b br c cr : Bool),
     (a = true → ar = false) → (b = true → br = false) → (c = true → cr = false) →
     ((a = true ∨ ar = true) ∨ (b = true ∨ br = true) ∨ (c = true ∨ cr = true)) →
@@ -27,7 +28,8 @@ private theorem weights_ok : ∀ (a ar b br c cr : Bool),
     (ar = true → br = true → c = true → False) →
     let z := signed a ar + signed b br + 2 * signed c cr
     0 < |z| ∧ |z| < 5 := by
-  decide
+  intro a ar b br c cr
+  cases a <;> cases ar <;> cases b <;> cases br <;> cases c <;> cases cr <;> decide
 
 private def HasBalancedTriple {V : Type} [Fintype V] (G : SimpleGraph V) : Prop :=
   ∃ A : Fin 3 → V → V → Bool,
