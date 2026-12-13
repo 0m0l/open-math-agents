@@ -1,6 +1,8 @@
 import OMAReductions.R_Erdos891_erdos_891_variants_case_k_2_R1_H4_R1_H2_R1
 import Mathlib
 
+-- Original submission by TheBeems in #232394. Source before individual review:
+-- https://github.com/lefttosolve2/open-math-agents/blob/7a20111d7d1ec179a8e35359191fdef3c27dbd13/reductions/Erdos891.erdos_891.variants.case_k_2.R1.H4.R1.H2.R1.H1.R1.lean
 /-!
 For `M = 2*3^b` with prime `b ≥ 5`, every window with offset `i ≤ 1`
 contains `M+4`. When `b ≡ 1 (mod 4)`, the odd cofactor `3^b+2` is
