@@ -27,12 +27,6 @@ private lemma det_complex_smul (c : ℂ) :
 private noncomputable def f2 (t : ℝ) (a b z : ℂ) : ℝ :=
   ‖1 / (z - a)‖ + t * ‖1 / (z - b)‖ - ‖1 / (z - a) + (t : ℂ) * (1 / (z - b))‖
 
-private lemma f2_nonneg {t : ℝ} (ht : 0 ≤ t) (a b z : ℂ) : 0 ≤ f2 t a b z := by
-  unfold f2
-  have htri := norm_add_le (1 / (z - a)) ((t : ℂ) * (1 / (z - b)))
-  rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg ht] at htri
-  linarith
-
 private lemma measurable_f2 (t : ℝ) (a b : ℂ) : Measurable (fun z : ℂ => f2 t a b z) := by
   unfold f2
   fun_prop
@@ -2550,40 +2544,6 @@ private theorem weightedRootEnergy_finset_sum {ι : Type*} {m : ℕ} (ξ : Fin m
         (hw j (Finset.mem_insert_self _ _))
         (fun i => Finset.sum_nonneg (fun k hk => hw k (Finset.mem_insert_of_mem hk) i)))
 
-private theorem weightedRootEnergy_smul {m : ℕ} (ξ : Fin m → ℂ) (w : Fin m → ℝ)
-    (c : ℝ) (hc : 0 ≤ c) :
-    weightedRootEnergy ξ (fun i => c * w i) = ENNReal.ofReal c * weightedRootEnergy ξ w := by
-  unfold weightedRootEnergy
-  have he : ∀ z : ℂ, ENNReal.ofReal (weightedRootDefect ξ (fun i => c * w i) z) =
-      ENNReal.ofReal c * ENNReal.ofReal (weightedRootDefect ξ w z) := by
-    intro z
-    rw [← ENNReal.ofReal_mul hc]
-    congr 1
-    unfold weightedRootDefect
-    have h1 : (∑ i, c * w i * ‖(z - ξ i)⁻¹‖) = c * ∑ i, w i * ‖(z - ξ i)⁻¹‖ := by
-      rw [mul_sum]; exact sum_congr rfl fun _ _ => by ring
-    have h2 : (∑ i, ((c * w i : ℝ) : ℂ) * (z - ξ i)⁻¹) = (c : ℂ) * ∑ i, (w i : ℂ) * (z - ξ i)⁻¹ := by
-      rw [mul_sum]; exact sum_congr rfl fun _ _ => by push_cast; ring
-    rw [h1, h2, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hc]
-    ring
-  rw [lintegral_congr he, lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-  ring
-
-
-private theorem weightedRootEnergy_translate {m : ℕ} (ξ : Fin m → ℂ) (w : Fin m → ℝ) (a : ℂ) :
-    weightedRootEnergy (fun i => ξ i + a) w = weightedRootEnergy ξ w := by
-  unfold weightedRootEnergy
-  congr 1
-  have hmp : MeasurePreserving (fun z : ℂ => z + a) volume volume :=
-    MeasureTheory.measurePreserving_add_right volume a
-  rw [← hmp.lintegral_comp_emb (Homeomorph.addRight a).measurableEmbedding]
-  apply lintegral_congr
-  intro z
-  congr 1
-  unfold weightedRootDefect
-  have hsub (i : Fin m) : z + a - (ξ i + a) = z - ξ i := by ring
-  simp only [hsub]
-
 private theorem weightedRootEnergy_ones {m : ℕ} (ξ : Fin m → ℂ) :
     weightedRootEnergy ξ (fun _ => 1) =
       ENNReal.ofReal (1 / Real.pi) *
@@ -2700,124 +2660,6 @@ private theorem centered_root_sharp_radius (hpair : PairBoundProp) {m : ℕ} (hm
       field_simp [hm_pos.ne']
     linarith
   exact hlow.trans ((sum_le_sum fun j _ => hpair_j j).trans hwhole)
-
-private theorem peeled_pair_budget (hpair : PairBoundProp) {m : ℕ} (hm : 0 < m)
-    (ξ : Fin (m + 1) → ℂ) (i : Fin (m + 1)) (b : ℝ) (hb : 0 ≤ b) (hb₁ : b ≤ 1) :
-    ENNReal.ofReal ((913 / 500) * (b / (1 + (m : ℝ) * b)) * ∑ j : Fin m, ‖ξ i - ξ (i.succAbove j)‖) +
-      ENNReal.ofReal (1 - b) * weightedRootEnergy (fun j => ξ (i.succAbove j)) (fun _ => 1) ≤
-      weightedRootEnergy ξ (fun _ => 1) := by
-  classical
-  have hm' : (0 : ℝ) < m := by exact_mod_cast hm
-  let a : ℝ := 1 / (m : ℝ)
-  have ha : 0 < a := by positivity
-  let f (j : Fin m) : Fin 2 → Fin (m + 1) := ![i, i.succAbove j]
-  let w : Fin 2 → ℝ := ![a, b]
-  let v (j : Fin m) : Fin (m + 1) → ℝ := indexWeights (f j) w
-  let rest : Fin (m + 1) → ℝ := indexWeights i.succAbove (fun _ => 1 - b)
-  have hv (j : Fin m) (k : Fin (m + 1)) : 0 ≤ v j k := by
-    apply sum_nonneg
-    intro r _
-    split_ifs <;> fin_cases r <;> simp [w, ha.le, hb]
-  have hrest (k : Fin (m + 1)) : 0 ≤ rest k := by
-    apply sum_nonneg
-    intro r _
-    split_ifs <;> linarith
-  have hsum (k : Fin (m + 1)) : (∑ j, v j k) + rest k = 1 := by
-    induction k using Fin.succAboveCases i with
-    | x =>
-      simpa [v, f, w, rest, indexWeights, Fin.sum_univ_two, Fin.ne_succAbove, a, hm'.ne']
-    | p j =>
-      simp [v, f, w, rest, indexWeights, Fin.sum_univ_two, Fin.succAbove_ne, Fin.succAbove_right_inj]
-  have hcomb : (fun k => (∑ j, v j k) + rest k) = fun _ => 1 := funext hsum
-  have hwhole := weightedRootEnergy_add ξ (fun k => ∑ j, v j k) rest
-    (fun k => sum_nonneg (fun j _ => hv j k)) hrest
-  rw [hcomb] at hwhole
-  have hpieces := weightedRootEnergy_finset_sum ξ univ v (fun j _ k => hv j k)
-  have hres : weightedRootEnergy ξ rest =
-      ENNReal.ofReal (1 - b) * weightedRootEnergy (fun j => ξ (i.succAbove j)) (fun _ => 1) := by
-    rw [show rest = indexWeights i.succAbove (fun _ => (1 - b) * 1) by simp [rest],
-      weightedRootEnergy_indexWeights, weightedRootEnergy_smul _ _ _ (sub_nonneg.mpr hb₁)]
-    rfl
-  let c := (913 / 500 : ℝ) * (b / (1 + (m : ℝ) * b))
-  have hc : 0 ≤ c := by dsimp [c]; positivity
-  have hpair_j (j : Fin m) :
-      ENNReal.ofReal (c * ‖ξ i - ξ (i.succAbove j)‖) ≤ weightedRootEnergy ξ (v j) := by
-    have hp := pair_weightedRootEnergy hpair a b ha.le hb (ξ i) (ξ (i.succAbove j))
-    have hcoef : a * b / (a + b) = b / (1 + (m : ℝ) * b) := by
-      dsimp only [a]
-      field_simp [hm'.ne', (add_pos_of_pos_of_nonneg ha hb).ne',
-        (add_pos_of_pos_of_nonneg (by norm_num : (0 : ℝ) < 1) (mul_nonneg hm'.le hb)).ne'] <;> ring
-    rw [hcoef] at hp
-    have hf : ξ ∘ f j = ![ξ i, ξ (i.succAbove j)] := by funext k; fin_cases k <;> rfl
-    simpa only [v, weightedRootEnergy_indexWeights, hf, w, c] using hp
-  rw [← hres]
-  apply le_trans _ ((add_le_add hpieces (le_refl (weightedRootEnergy ξ rest))).trans hwhole)
-  apply add_le_add _ (le_refl (weightedRootEnergy ξ rest))
-  rw [Finset.mul_sum, ENNReal.ofReal_sum_of_nonneg (fun j _ => mul_nonneg hc (norm_nonneg _))]
-  exact sum_le_sum (fun j _ => hpair_j j)
-
-private theorem centered_peeled_root_energy (hpair : PairBoundProp) {m : ℕ} (hm : 0 < m)
-    (ξ : Fin (m + 1) → ℂ) (hc : ∑ j, ξ j = 0) (i : Fin (m + 1)) (A l b s : ℝ)
-    (hA : 0 < A) (hx : l * A ≤ ‖ξ i‖) (hb : 0 ≤ b) (hb₁ : b < 1) (hs : 0 ≤ s)
-    (hnum : 1 ≤ ((m : ℝ) + 1) * (b / (1 + (m : ℝ) * b)) * l + (1 - b) * s)
-    (hU : weightedRootEnergy ξ (fun _ => 1) ≤ ENNReal.ofReal ((913 / 500) * A)) :
-    weightedRootEnergy (fun j => ξ (i.succAbove j) + ξ i / (m : ℂ)) (fun _ => 1) ≤
-      ENNReal.ofReal ((913 / 500) * (s * A)) := by
-  let y (j : Fin m) := ξ (i.succAbove j)
-  let U := weightedRootEnergy y (fun _ => 1)
-  let k := b / (1 + (m : ℝ) * b)
-  have hk : 0 ≤ k := by dsimp [k]; positivity
-  have hC : (0 : ℝ) < 913 / 500 := by norm_num
-  have hbpos := sub_pos.mpr hb₁
-  have hp := (peeled_pair_budget hpair hm ξ i b hb hb₁.le).trans hU
-  change ENNReal.ofReal ((913 / 500) * k * (∑ j, ‖ξ i - y j‖)) +
-    ENNReal.ofReal (1 - b) * U ≤ _ at hp
-  have hfin : U ≠ ⊤ := by
-    intro htop
-    rw [htop, ENNReal.mul_top (ne_of_gt (ENNReal.ofReal_pos.mpr hbpos)), add_top] at hp
-    exact ENNReal.ofReal_ne_top (top_unique hp)
-  have hp' := ENNReal.toReal_mono ENNReal.ofReal_ne_top hp
-  rw [ENNReal.toReal_add ENNReal.ofReal_ne_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hfin),
-    ENNReal.toReal_mul, ENNReal.toReal_ofReal hbpos.le, ENNReal.toReal_ofReal (mul_nonneg hC.le hA.le),
-    ENNReal.toReal_ofReal (mul_nonneg (mul_nonneg hC.le hk) (sum_nonneg (fun j _ => norm_nonneg _)))] at hp'
-  have hsum : (∑ j, y j) = -ξ i := by
-    rw [Fin.sum_univ_succAbove ξ i] at hc
-    exact eq_neg_of_add_eq_zero_right hc
-  have hid : (∑ j, (ξ i - y j)) = ((m : ℂ) + 1) * ξ i := by
-    simp only [sum_sub_distrib, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, hsum]
-    ring
-  have hdist := norm_sum_le univ (fun j => ξ i - y j)
-  rw [hid, norm_mul, show (m : ℂ) + 1 = (((m : ℝ) + 1 : ℝ) : ℂ) by push_cast; rfl,
-    Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (by positivity : 0 ≤ (m : ℝ) + 1)] at hdist
-  have hdist' := (mul_le_mul_of_nonneg_left hx (show 0 ≤ (m : ℝ) + 1 by positivity)).trans hdist
-  have hlow := mul_le_mul_of_nonneg_left hdist' (mul_nonneg hC.le hk)
-  have hnumeric := mul_le_mul_of_nonneg_right hnum (mul_nonneg hC.le hA.le)
-  have hU' : U.toReal ≤ (913 / 500) * (s * A) := by
-    apply (mul_le_mul_iff_right₀ hbpos).mp
-    dsimp only [k] at hlow hp' hnumeric ⊢
-    nlinarith only [hp', hlow, hnumeric]
-  rw [weightedRootEnergy_translate]
-  change U ≤ _
-  rw [← ENNReal.ofReal_toReal hfin]
-  exact ENNReal.ofReal_le_ofReal hU'
-
-private theorem peeled_total_radius (hcent : CentralAbsProp) {m : ℕ} (ξ : Fin m → ℂ) (A : ℝ) (hA : 0 < A)
-    (hc : ∑ i, ξ i = 0)
-    (hU : weightedRootEnergy ξ (fun _ => 1) ≤ ENNReal.ofReal ((913 / 500) * A)) :
-    (∑ i, ‖ξ i‖) ≤ (1000 / 433) * A := by
-  have h1 := hcent m ξ hc
-  have hpi : 0 < Real.pi := Real.pi_pos
-  have h2 := mul_le_mul' (le_refl (ENNReal.ofReal (1 / Real.pi))) h1
-  rw [← ENNReal.ofReal_mul (by positivity : 0 ≤ 1 / Real.pi)] at h2
-  rw [weightedRootEnergy_ones] at hU
-  have h3 := h2.trans hU
-  have h4 := (ENNReal.ofReal_le_ofReal_iff (by positivity : 0 ≤ (913 / 500 : ℝ) * A)).mp h3
-  have hsimp : (1 / Real.pi) * (Real.pi * (913 / 1000) * (433 / 500) * ∑ i, ‖ξ i‖) =
-      (913 / 500) * (433 / 1000) * ∑ i, ‖ξ i‖ := by
-    field_simp [hpi.ne'] <;> ring
-  rw [hsimp] at h4
-  linarith
-
 
 private theorem normEnergy {m : ℕ} (ξ : Fin m → ℂ) :
     weightedRootEnergy ξ (fun _ => 1) =
