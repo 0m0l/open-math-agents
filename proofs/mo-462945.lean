@@ -1,83 +1,87 @@
 import OMAStatements.S_mo_462945
 
-namespace OMA.S_mo_462945.Aux
 open OMA.S_mo_462945
 
 universe u v
 
-def homComp {S : Type v} {arity : S → ℕ} {n : ℕ} {X Y Z : Model.{u, v} arity n}
-    (ψ : Hom Y Z) (φ : Hom X Y) : Hom X Z where
-  map := fun x => ψ.map (φ.map x)
-  op := by intro s x; rw [φ.op, ψ.op]
-  input := by intro i x; rw [φ.input, ψ.input]
+section
 
-def homId {S : Type v} {arity : S → ℕ} {n : ℕ} (X : Model.{u, v} arity n) : Hom X X where
-  map := fun x => x
-  op := by intro s x; rfl
-  input := by intro i x; rfl
+variable {S : Type v} {arity : S → ℕ} {n : ℕ}
+  {valid : Model.{u, v} arity n → Prop}
 
-theorem eval_natural {S : Type v} {arity : S → ℕ} {n : ℕ} {valid : Model.{u, v} arity n → Prop}
-    (F : Free valid 1) (t : F.model.carrier) (X Y : Model arity n) (hX : valid X) (hY : valid Y)
+theorem mo462945_eval_natural (F : Free valid 1) (t : F.model.carrier)
+    {X Y : Model arity n} (hX : valid X) (hY : valid Y)
     (φ : Hom X Y) (x : X.carrier) :
     φ.map (eval F t X hX x) = eval F t Y hY (φ.map x) := by
-  unfold eval
-  have := F.lift_unique Y hY (fun _ => φ.map x) (homComp φ (F.lift X hX (fun _ => x)))
-    (by intro j; show φ.map _ = _; rw [F.lift_gen])
-  rw [← this]
+  let f := F.lift X hX (fun _ => x)
+  let g : Hom F.model Y :=
+    { map := fun y => φ.map (f.map y)
+      op := by
+        intro s a
+        rw [f.op, φ.op]
+      input := by
+        intro i y
+        rw [f.input, φ.input] }
+  -- The composite and the lift have the same value on the generator.
+  have hg := F.lift_unique Y hY (fun _ => φ.map x) g (by
+    intro j
+    change φ.map ((F.lift X hX (fun _ => x)).map (F.gen j)) = φ.map x
+    rw [F.lift_gen])
+  change g.map t = _
+  rw [hg]
   rfl
 
-theorem eval_gen {S : Type v} {arity : S → ℕ} {n : ℕ} {valid : Model.{u, v} arity n → Prop}
-    (F : Free valid 1) (t : F.model.carrier) :
+theorem mo462945_eval_gen (F : Free valid 1) (t : F.model.carrier) :
     eval F t F.model F.isValid (F.gen 0) = t := by
+  let ident : Hom F.model F.model := ⟨id, fun _ _ => rfl, fun _ _ => rfl⟩
+  have hi := F.lift_unique F.model F.isValid (fun _ => F.gen 0) ident (by
+    intro j
+    rw [Subsingleton.elim j (0 : Fin 1)]
+    rfl)
   unfold eval
-  have := F.lift_unique F.model F.isValid (fun _ => F.gen 0) (homId _)
-    (by intro j; show F.gen j = F.gen 0; congr 1; exact Subsingleton.elim _ _)
-  rw [← this]
+  rw [← hi]
   rfl
 
-theorem op_eq_eval {S : Type v} {arity : S → ℕ} {n : ℕ} {valid : Model.{u, v} arity n → Prop}
-    (F : Free valid 1) (η : Operation valid) (X : Model arity n) (h : valid X) (x : X.carrier) :
-    η.apply X h x = eval F (η.apply F.model F.isValid (F.gen 0)) X h x := by
-  unfold eval
-  rw [η.natural F.model X F.isValid h, F.lift_gen]
+theorem mo462945_operation_eval (F : Free valid 1) (t : F.model.carrier)
+    (η : Operation valid) (ht : η.apply F.model F.isValid (F.gen 0) = t)
+    (X : Model arity n) (hX : valid X) (x : X.carrier) :
+    η.apply X hX x = eval F t X hX x := by
+  have h := η.natural F.model X F.isValid hX (F.lift X hX (fun _ => x)) (F.gen 0)
+  rw [ht, F.lift_gen] at h
+  exact h.symm
 
-end OMA.S_mo_462945.Aux
+theorem mo462945_operation_ext (η θ : Operation valid) (h : η.apply = θ.apply) :
+    η = θ := by
+  cases η
+  cases θ
+  cases h
+  rfl
 
-open OMA.S_mo_462945 OMA.S_mo_462945.Aux in
+end
+
 theorem OMA.solution : type_of% @OMA.S_mo_462945.main := by
   intro S arity n valid F t
   constructor
-  · intro H
+  · intro h
     let η : Operation valid :=
-      { apply := fun X h x => eval (F 1) t X h x
+      { apply := eval (F 1) t
+        natural := fun _ _ hX hY φ x => mo462945_eval_natural (F 1) t hX hY φ x
         preserves := by
-          intro X h s x
+          intro X hX s x
           let A := F (arity s)
-          let ψ := A.lift X h x
-          have e1 : X.op s x = ψ.map (A.model.op s A.gen) := by
-            rw [ψ.op]; congr 1; funext j; exact (A.lift_gen X h x j).symm
-          show eval (F 1) t X h (X.op s x) = X.op s (fun j => eval (F 1) t X h (x j))
-          rw [e1, ← eval_natural (F 1) t _ _ A.isValid h ψ, H s, ψ.op]
-          congr 1; funext j
-          rw [eval_natural (F 1) t _ _ A.isValid h ψ]
-          show eval (F 1) t X h ((A.lift X h x).map (A.gen j)) = _
-          rw [A.lift_gen]
-        natural := by
-          intro X Y hX hY φ x
-          exact eval_natural (F 1) t X Y hX hY φ x }
-    refine ⟨η, eval_gen (F 1) t, ?_⟩
-    intro η' hη'
-    obtain ⟨a, p, q⟩ := η'
-    have : a = fun X h x => eval (F 1) t X h x := by
-      funext X h x
-      have := op_eq_eval (F 1) ⟨a, p, q⟩ X h x
-      simp only at hη' this
-      rw [this, hη']
-    subst this
-    rfl
-  · rintro ⟨η, hη, -⟩ s
-    intro A
-    have key : ∀ X h x, eval (F 1) t X h x = η.apply X h x := by
-      intro X h x; rw [op_eq_eval (F 1) η X h x, hη]
-    simp only [key]
-    exact η.preserves _ _ _ _
+          let f := A.lift X hX x
+          -- Transport the equation on free generators to this tuple.
+          have hs := congrArg f.map (h s)
+          change f.map (eval (F 1) t A.model A.isValid (A.model.op s A.gen)) =
+            f.map (A.model.op s (fun j => eval (F 1) t A.model A.isValid (A.gen j))) at hs
+          rw [mo462945_eval_natural (F 1) t A.isValid hX f, f.op, f.op] at hs
+          simpa only [mo462945_eval_natural (F 1) t A.isValid hX f, f, A, Free.lift_gen] using hs }
+    refine ⟨η, mo462945_eval_gen (F 1) t, ?_⟩
+    intro θ ht
+    apply mo462945_operation_ext
+    funext X hX x
+    exact mo462945_operation_eval (F 1) t θ ht X hX x
+  · rintro ⟨η, ht, _⟩ s
+    dsimp only
+    simpa only [mo462945_operation_eval (F 1) t η ht] using
+      η.preserves (F (arity s)).model (F (arity s)).isValid s (F (arity s)).gen
