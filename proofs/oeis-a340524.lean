@@ -15,14 +15,11 @@ private def residuals (n d : ℕ) :=
 
 private lemma erase_one {n d : ℕ} (hd : 0 < d) (hn : d ≤ n) :
     occurrences n d = occurrences (n-d) d + partitions (n-d) := by
-  classical
   let e := partitionWithPartEquiv (n := n) hd hn
   have split := Fintype.sum_subtype_add_sum_subtype
     (fun p : n.Partition => d ∈ p.parts) (fun p => p.parts.count d)
-  have empty : (∑ p : {p : n.Partition // d ∉ p.parts}, p.val.parts.count d) = 0 := by
-    apply sum_eq_zero
-    intro p _
-    exact Multiset.count_eq_zero.mpr p.property
+  have empty : (∑ p : {p : n.Partition // d ∉ p.parts}, p.val.parts.count d) = 0 :=
+    sum_eq_zero fun p _ => Multiset.count_eq_zero.mpr p.property
   rw [empty, add_zero] at split
   calc
     occurrences n d = ∑ p : {p : n.Partition // d ∈ p.parts}, p.val.parts.count d := split.symm
@@ -32,7 +29,6 @@ private lemma erase_one {n d : ℕ} (hd : 0 < d) (hn : d ≤ n) :
 
 private lemma residual_step (m d : ℕ) (hd : 0 < d) :
     residuals (m+d) d = residuals m d + partitions m := by
-  classical
   unfold residuals
   rw [sum_range_add]
   congr 1
@@ -54,31 +50,21 @@ private lemma count_parts (n d : ℕ) (hd : 0 < d) : occurrences n d = residuals
     by_cases hn : d ≤ n
     · rw [erase_one hd hn, ih (n-d) (by omega)]
       simpa [Nat.sub_add_cancel hn] using (residual_step (n-d) d hd).symm
-    · have no : occurrences n d = 0 := by
-        apply sum_eq_zero
-        intro p _
-        apply Multiset.count_eq_zero.mpr
-        exact fun h => hn (le_of_mem_parts h)
+    · have no : occurrences n d = 0 :=
+        sum_eq_zero fun p _ => Multiset.count_eq_zero.mpr fun h => hn (le_of_mem_parts h)
       rw [no, residuals]
       symm
-      apply sum_eq_zero
-      intro j hj
-      have h := mem_range.mp hj
-      simp [Nat.not_dvd_of_pos_of_lt (show 0 < n-j by omega) (show n-j < d by omega)]
-
-private lemma part_count {n : ℕ} (p : n.Partition) :
-    p.parts.card = ∑ d ∈ Icc 1 n, p.parts.count d := by
-  exact (Multiset.sum_count_eq_card
-    (fun d hd => mem_Icc.mpr ⟨p.parts_pos hd, le_of_mem_parts hd⟩)).symm
+      exact sum_eq_zero fun j hj => by
+        have h := mem_range.mp hj
+        simp [Nat.not_dvd_of_pos_of_lt (show 0 < n-j by omega) (show n-j < d by omega)]
 
 -- At residual size j, each divisor of n-j contributes one copy of each partition of j.
 private lemma convolution (n : ℕ) :
     A006128 n = ∑ j ∈ range n, (n-j).divisors.card * partitions j := by
-  classical
   calc
     A006128 n = ∑ p : n.Partition, ∑ d ∈ Icc 1 n, p.parts.count d := by
-      unfold A006128
-      exact sum_congr rfl (fun p _ => part_count p)
+      exact sum_congr rfl fun p _ => (Multiset.sum_count_eq_card
+        fun d hd => mem_Icc.mpr ⟨p.parts_pos hd, le_of_mem_parts hd⟩).symm
     _ = ∑ d ∈ Icc 1 n, occurrences n d := sum_comm
     _ = ∑ d ∈ Icc 1 n, ∑ j ∈ range n, if d ∣ n-j then partitions j else 0 := by
       exact sum_congr rfl (fun d hd => count_parts n d (mem_Icc.mp hd).1)
@@ -102,7 +88,6 @@ private lemma convolution (n : ℕ) :
 
 -- The partitions containing a one are counted by deleting that one.
 private lemma no_ones (j : ℕ) : partitions (j+1) = A002865 (j+1) + partitions j := by
-  classical
   let e := partitionWithPartEquiv (n := j+1) (a := 1) (by omega) (by omega)
   have hc : (univ.filter fun p : (j+1).Partition => 1 ∈ p.parts).card = partitions j := by
     rw [← Fintype.card_subtype]
@@ -135,8 +120,7 @@ open PartitionPartCount OMA.S_oeis_a340524
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a340524.main := by
   intro n hn
-  obtain ⟨m,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : n ≠ 0)
-  rw [row_indices, A138137, show m.succ-1 = m by omega]
-  simp only [Nat.succ_eq_add_one]
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+  rw [row_indices, A138137, Nat.add_sub_cancel]
   have h := adjacent m
   omega

@@ -1,133 +1,56 @@
 import OMAStatements.S_arxiv_2405_11725
-
-/-!
-Proof (Doğa Özden and Claude) of Proposition 3.4 of arXiv:2405.11725.
-
-The inclusion `K^(2n) ⊆ K^(n)` comes from the reduction homomorphism `η : D_{2n} → D_n`
-(`r i ↦ r i`, `sr i ↦ sr i` mod `n`), since `η³ ∘ ψ_{2n} = ψ_n` (the paper's Remark 3.3).
-For the converse (the paper counts indices instead) we use two `ℤ/2`-valued characters:
-`σ : D_n → ℤ/2` (rotations ↦ 0, reflections ↦ 1) and, on `D_{2n}`, `χ(r i) = χ(sr i) = i mod 2`.
-If `ψ_n(w) = 1`, then `σ` applied to its first two coordinates shows that the exponent sums of `x12`
-and `x23` in `w` are even, so `χ` kills every coordinate of `g = ψ_{2n}(w)`. Each coordinate of `g`
-also lies in `ker η = {1, r^n}`, and `χ(r^n) = n mod 2 = 1` because `n` is odd, so `g = 1`.
--/
-
-namespace OMA.P2405_11725
+import Mathlib
 
 open DihedralGroup OMA.S_arxiv_2405_11725
+private abbrev T (n : ℕ) := DihedralGroup n × DihedralGroup n × DihedralGroup n
+private def red (n : ℕ) : DihedralGroup 0 →* DihedralGroup n where
+ toFun := fun x => match x with | r i => r (Int.cast (R := ZMod n) i) | sr i => sr (Int.cast (R := ZMod n) i)
+ map_one' := by change r ((0 : ℤ) : ZMod n) = r 0; rw [Int.cast_zero]
+ map_mul' := by rintro (i|i) (j|j) <;> simp only [r_mul_r, sr_mul_sr, sr_mul_r, r_mul_sr] <;> congr 1 <;> first | apply Int.cast_add | apply Int.cast_sub
+private def R (n : ℕ) := (red n).prodMap ((red n).prodMap (red n))
+private lemma compat (n : ℕ) (w : FreeGroup (Fin 2)) : R n (ψF 0 w) = ψF n w := by
+ change ((R n).comp (ψF 0)) w = _
+ apply DFunLike.congr_fun
+ ext i <;> fin_cases i <;> simp [R, ψF, red] <;> first | exact Int.cast_one | exact Int.cast_zero | change ((-1 : ℤ) : ZMod n) = -1; norm_num
+private def sign (n : ℕ) : DihedralGroup n →* DihedralGroup 1 where
+ toFun := fun x => match x with | r _ => r 0 | sr _ => sr 0
+ map_one' := rfl
+ map_mul' := by rintro (i|i) (j|j) <;> simp
+private def enc : DihedralGroup 1 × DihedralGroup 1 →* T 2 where
+ toFun := fun (a,b) => (if a = 1 then 1 else ψF 2 (FreeGroup.of 1)) * (if b = 1 then 1 else ψF 2 (FreeGroup.of 0))
+ map_one' := by simp
+ map_mul' := by decide +revert
+private def E (n : ℕ) : T n →* T 2 := enc.comp (((sign n).comp (MonoidHom.fst _ _)).prod ((sign n).comp ((MonoidHom.fst _ _).comp (MonoidHom.snd _ _))))
+private lemma parity (n : ℕ) (w : FreeGroup (Fin 2)) : E n (ψF n w) = ψF 2 w := by
+ change ((E n).comp (ψF n)) w = _
+ apply DFunLike.congr_fun
+ have hr (i : ZMod n) : sign n (r i) = 1 := rfl
+ have hs (i : ZMod n) : sign n (sr i) = sr 0 := rfl
+ ext i <;> fin_cases i <;> simp [E, enc, ψF, hr, hs, one_def, -r_zero]
+private lemma coord (n : ℕ) (ho : Odd n) (x : DihedralGroup 0) (h2 : red 2 x = 1) : red n x = 1 ↔ red (2*n) x = 1 := by
+ cases x with
+ | sr i => simp [red, one_def, -r_zero]
+ | r i =>
+   simp [red,one_def,-r_zero] at h2 ⊢
+   rw [ZMod.intCast_zmod_eq_zero_iff_dvd (i : ℤ) 2] at h2
+   rw [ZMod.intCast_zmod_eq_zero_iff_dvd (i : ℤ) n, ZMod.intCast_zmod_eq_zero_iff_dvd (i : ℤ) (2*n)]
+   push_cast at *
+   obtain ⟨k,hk⟩ := ho
+   have hc : IsCoprime (2 : ℤ) (n : ℤ) := by
+     refine ⟨-(k : ℤ),1,?_⟩
+     rw [hk]; push_cast; ring
+   exact ⟨hc.mul_dvd h2, fun h => dvd_trans (dvd_mul_left _ _) h⟩
 
-/-- reduction `D_{2n} → D_n`. -/
-def η (n : ℕ) : DihedralGroup (2 * n) →* DihedralGroup n where
-  toFun g := match g with
-    | r i => r (ZMod.castHom (dvd_mul_left n 2) (ZMod n) i)
-    | sr i => sr (ZMod.castHom (dvd_mul_left n 2) (ZMod n) i)
-  map_one' := by show r _ = r 0; rw [map_zero]
-  map_mul' x y := by
-    rcases x with i | i <;> rcases y with j | j <;> simp [map_add, map_sub]
-
-def χ (n : ℕ) : DihedralGroup (2 * n) →* Multiplicative (ZMod 2) where
-  toFun g := match g with
-    | r i => Multiplicative.ofAdd (ZMod.castHom (dvd_mul_right 2 n) (ZMod 2) i)
-    | sr i => Multiplicative.ofAdd (ZMod.castHom (dvd_mul_right 2 n) (ZMod 2) i)
-  map_one' := by show Multiplicative.ofAdd _ = 1; rw [map_zero]; rfl
-  map_mul' x y := by
-    rcases x with i | i <;> rcases y with j | j <;>
-      simp [map_add, map_sub, ← ofAdd_add, sub_eq_add_neg, ZMod.neg_eq_self_mod_two, add_comm]
-
-def σ (n : ℕ) : DihedralGroup n →* Multiplicative (ZMod 2) where
-  toFun g := match g with
-    | r _ => 1
-    | sr _ => Multiplicative.ofAdd 1
-  map_one' := rfl
-  map_mul' x y := by
-    rcases x with i | i <;> rcases y with j | j <;>
-      simp only [r_mul_r, r_mul_sr, sr_mul_r, sr_mul_sr] <;> rfl
-
-def A : FreeGroup (Fin 2) →* Multiplicative (ZMod 2) :=
-  FreeGroup.lift fun i => if i = 0 then Multiplicative.ofAdd 1 else 1
-def B : FreeGroup (Fin 2) →* Multiplicative (ZMod 2) :=
-  FreeGroup.lift fun i => if i = 0 then 1 else Multiplicative.ofAdd 1
-
-theorem hcomp (n : ℕ) : ((η n).prodMap ((η n).prodMap (η n))).comp (ψF (2 * n)) = ψF n := by
-  refine FreeGroup.ext_hom _ _ fun i => ?_
-  fin_cases i <;> simp [ψF, η, map_one]
-
-theorem hσ1 (n : ℕ) : (σ n).comp ((MonoidHom.fst _ _).comp (ψF n)) = B := by
-  refine FreeGroup.ext_hom _ _ fun i => ?_
-  fin_cases i <;> simp [ψF, σ, B] <;> rfl
-
-theorem hσ2 (n : ℕ) : (σ n).comp (((MonoidHom.fst _ _).comp (MonoidHom.snd _ _)).comp (ψF n)) = A := by
-  refine FreeGroup.ext_hom _ _ fun i => ?_
-  fin_cases i <;> simp [ψF, σ, A] <;> rfl
-
-theorem hχ1 (n : ℕ) : (χ n).comp ((MonoidHom.fst _ _).comp (ψF (2 * n))) = A * B := by
-  refine FreeGroup.ext_hom _ _ fun i => ?_
-  fin_cases i <;> simp [ψF, χ, A, B, map_one]
-
-theorem hχ2 (n : ℕ) : (χ n).comp (((MonoidHom.fst _ _).comp (MonoidHom.snd _ _)).comp (ψF (2 * n))) = B := by
-  refine FreeGroup.ext_hom _ _ fun i => ?_
-  fin_cases i <;> simp [ψF, χ, B, map_one]
-
-theorem hχ3 (n : ℕ) : (χ n).comp (((MonoidHom.snd _ _).comp (MonoidHom.snd _ _)).comp (ψF (2 * n))) = B := by
-  refine FreeGroup.ext_hom _ _ fun i => ?_
-  fin_cases i <;> simp [ψF, χ, B, map_one]
-
-theorem key (n : ℕ) (h3 : 3 ≤ n) (hodd : Odd n) (x : DihedralGroup (2 * n)) (h1 : η n x = 1) (h2 : χ n x = 1) : x = 1 := by
-  haveI : NeZero n := ⟨by omega⟩
-  haveI : NeZero (2 * n) := ⟨by omega⟩
-  rcases x with i | i
-  · simp only [η, χ, MonoidHom.coe_mk, OneHom.coe_mk] at h1 h2
-    change r _ = r 0 at h1
-    change Multiplicative.ofAdd _ = Multiplicative.ofAdd 0 at h2
-    rw [r.injEq] at h1
-    replace h2 := Multiplicative.ofAdd.injective h2
-    rw [ZMod.castHom_apply, ZMod.cast_eq_val, CharP.cast_eq_zero_iff (ZMod n) n] at h1
-    rw [ZMod.castHom_apply, ZMod.cast_eq_val, CharP.cast_eq_zero_iff (ZMod 2) 2] at h2
-    have hc : Nat.Coprime 2 n := (Nat.coprime_two_left).mpr hodd
-    have hd := hc.mul_dvd_of_dvd_of_dvd h2 h1
-    have hlt := ZMod.val_lt i
-    have : i.val = 0 := by
-      rcases hd with ⟨k, hk⟩
-      rcases k with _ | k
-      · simpa using hk
-      · nlinarith
-    show r i = r 0
-    rw [(ZMod.val_eq_zero i).mp this]
-  · exfalso
-    change sr _ = r 0 at h1
-    cases h1
-theorem main_proof : ∀ n : ℕ, 3 ≤ n → Odd n → (ψ n).ker = (ψ (2 * n)).ker := by
-  intro n h3 hodd
-  ext ⟨v, c⟩
-  simp only [MonoidHom.mem_ker, ψ, MonoidHom.coe_comp, Function.comp_apply, MonoidHom.coe_fst]
-  have hc := DFunLike.congr_fun (hcomp n) v
-  simp only [MonoidHom.coe_comp, Function.comp_apply] at hc
-  constructor
-  · intro h
-    rw [h] at hc
-    have e1 : η n (ψF (2 * n) v).1 = 1 := congrArg Prod.fst hc
-    have e2 : η n (ψF (2 * n) v).2.1 = 1 := congrArg (fun p => p.2.1) hc
-    have e3 : η n (ψF (2 * n) v).2.2 = 1 := congrArg (fun p => p.2.2) hc
-    have hB : B v = 1 := by rw [← hσ1 n]; simp [h]
-    have hA : A v = 1 := by rw [← hσ2 n]; simp [h]
-    have f1 : χ n (ψF (2 * n) v).1 = 1 := by
-      have := DFunLike.congr_fun (hχ1 n) v
-      simp only [MonoidHom.coe_comp, Function.comp_apply, MonoidHom.coe_fst,
-        MonoidHom.mul_apply] at this
-      rw [this, hA, hB, one_mul]
-    have f2 : χ n (ψF (2 * n) v).2.1 = 1 := by
-      have := DFunLike.congr_fun (hχ2 n) v
-      simp only [MonoidHom.coe_comp, Function.comp_apply, MonoidHom.coe_fst,
-        MonoidHom.coe_snd] at this
-      rw [this, hB]
-    have f3 : χ n (ψF (2 * n) v).2.2 = 1 := by
-      have := DFunLike.congr_fun (hχ3 n) v
-      simp only [MonoidHom.coe_comp, Function.comp_apply, MonoidHom.coe_snd] at this
-      rw [this, hB]
-    exact Prod.ext (key n h3 hodd _ e1 f1) (Prod.ext (key n h3 hodd _ e2 f2) (key n h3 hodd _ e3 f3))
-  · intro h
-    rw [← hc, h, map_one]
-
-end OMA.P2405_11725
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_2405_11725.main := OMA.P2405_11725.main_proof
+theorem OMA.solution : type_of% @OMA.S_arxiv_2405_11725.main := by
+ intro n _ ho
+ ext ⟨w,c⟩
+ change ψF n w = 1 ↔ ψF (2*n) w = 1
+ have aux (m : ℕ) (h : ψF m w = 1) : R 2 (ψF 0 w) = 1 := by rw [compat, ← parity m, h, map_one]
+ rw [← compat n w, ← compat (2*n) w]
+ constructor <;> intro h
+ all_goals
+   have h2 := aux _ ((compat _ w).symm.trans h)
+   generalize ψF 0 w = t at h h2 ⊢
+   rcases t with ⟨a,b,c'⟩
+   simp [R, Prod.ext_iff] at h h2 ⊢
+   first | exact ⟨(coord n ho a h2.1).mp h.1,(coord n ho b h2.2.1).mp h.2.1,(coord n ho c' h2.2.2).mp h.2.2⟩ | exact ⟨(coord n ho a h2.1).mpr h.1,(coord n ho b h2.2.1).mpr h.2.1,(coord n ho c' h2.2.2).mpr h.2.2⟩

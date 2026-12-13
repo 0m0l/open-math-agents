@@ -194,10 +194,6 @@ lemma sum_N (c : Fin 20) (F : Fin 20 → ℕ) :
     ∑ y ∈ N c, F y = ∑ y : Fin 20, if adjB c y = true then F y else 0 :=
   Finset.sum_filter _ _
 
-lemma ite_and (b1 b2 : Bool) (X : ℕ) :
-    (if b1 = true then (if b2 = true then X else 0) else 0) = if (b1 && b2) = true then X else 0 := by
-  cases b1 <;> cases b2 <;> rfl
-
 /-- The sum of g over the valid rows allowed below r, enumerated entry by entry: each entry runs
 over the neighbors of the entry before it (the first over the neighbors of an entry of r), and
 the other conditions on it are tested. -/
@@ -206,18 +202,7 @@ def succSum (r : Fin 20 × Fin 20 × Fin 20 × Fin 20) (g : Fin 20 × Fin 20 × 
 
 lemma cond_split (r : Fin 20 × Fin 20 × Fin 20 × Fin 20) (x y z u : Fin 20) :
     (okB r (x, y, z, u) && hrowB (x, y, z, u)) = (adjB r.2.1 x && ((adjB x y && (adjB r.1 y && (adjB r.2.2.1 y))) && ((adjB y z && (adjB r.2.1 z && (adjB r.2.2.2 z))) && ((adjB z u && (adjB r.2.2.1 u)))))) := by
-  simp only [okB, hrowB]
-  generalize adjB r.1 y = b0
-  generalize adjB r.2.1 z = b1
-  generalize adjB r.2.2.1 u = b2
-  generalize adjB r.2.1 x = b3
-  generalize adjB r.2.2.1 y = b4
-  generalize adjB r.2.2.2 z = b5
-  generalize adjB x y = b6
-  generalize adjB y z = b7
-  generalize adjB z u = b8
-  revert b0 b1 b2 b3 b4 b5 b6 b7 b8
-  decide
+  simp [okB, hrowB, Bool.and_assoc, Bool.and_left_comm, Bool.and_comm]
 
 lemma succ_eq (r : Fin 20 × Fin 20 × Fin 20 × Fin 20) (hr : hrowB r = true) (g : Fin 20 × Fin 20 × Fin 20 × Fin 20 → ℕ)
     (hg : ∀ s, hrowB s = false → g s = 0) :
@@ -230,33 +215,8 @@ lemma succ_eq (r : Fin 20 × Fin 20 × Fin 20 × Fin 20) (hr : hrowB r = true) (
     · have h0 : g s = 0 := hg s (by simpa using hs)
       simp [h0]
   rw [Finset.sum_congr rfl (fun s _ => e1 s)]
-  simp only [Fintype.sum_prod_type]
-  unfold succSum
-  simp only [sum_N, ite_and]
-  refine Finset.sum_congr rfl (fun x _ => ?_)
-  by_cases h0 : adjB r.2.1 x = true
-  · rw [if_pos h0]
-    refine Finset.sum_congr rfl (fun y _ => ?_)
-    by_cases h1 : (adjB x y && (adjB r.1 y && (adjB r.2.2.1 y))) = true
-    · rw [if_pos h1]
-      refine Finset.sum_congr rfl (fun z _ => ?_)
-      by_cases h2 : (adjB y z && (adjB r.2.1 z && (adjB r.2.2.2 z))) = true
-      · rw [if_pos h2]
-        refine Finset.sum_congr rfl (fun u _ => ?_)
-        by_cases h3 : (adjB z u && (adjB r.2.2.1 u)) = true
-        · rw [if_pos h3]
-          simp [cond_split, h0, h1, h2, h3]
-        · rw [if_neg h3]
-          simp [cond_split, h0, h1, h2, h3]
-      · rw [if_neg h2]
-        refine Finset.sum_eq_zero (fun u _ => ?_)
-        simp [cond_split, h0, h1, h2]
-    · rw [if_neg h1]
-      refine Finset.sum_eq_zero (fun z _ => Finset.sum_eq_zero (fun u _ => ?_))
-      simp [cond_split, h0, h1]
-  · rw [if_neg h0]
-    refine Finset.sum_eq_zero (fun y _ => Finset.sum_eq_zero (fun z _ => Finset.sum_eq_zero (fun u _ => ?_)))
-    simp [cond_split, h0]
+  simp only [Fintype.sum_prod_type, cond_split, succSum, sum_N]
+  simp only [Bool.and_eq_true, ite_and, Finset.sum_ite_irrel, Finset.sum_const_zero]
 
 /-- The number of rows allowed below a row: 0 for an invalid row, otherwise 9, plus 6 for each j with x(i,j) = x(i,j+2). -/
 def dtab (r : Fin 20 × Fin 20 × Fin 20 × Fin 20) : ℕ :=
@@ -340,13 +300,10 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) 
     (1 - 17 * X + 36 * X ^ 2) = 27 * X * (1 - 4 * X) := by
   set A := PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) with hA
   have e1 : A * (1 - 17 * X + 36 * X ^ 2) = A - A * X ^ 1 * C 17 + A * X ^ 2 * C 36 := by
-    rw [show (17 : ℚ⟦X⟧) = C 17 from (map_ofNat C 17).symm,
-      show (36 : ℚ⟦X⟧) = C 36 from (map_ofNat C 36).symm]
+    simp only [map_ofNat]
     ring
   have e2 : (27 : ℚ⟦X⟧) * X * (1 - 4 * X) = X ^ 1 * C 27 - X ^ 2 * C 108 := by
-    rw [show (27 : ℚ⟦X⟧) = C 27 from (map_ofNat C 27).symm,
-      show (4 : ℚ⟦X⟧) = C 4 from (map_ofNat C 4).symm,
-      show (108 : ℚ) = 27 * 4 by norm_num, map_mul]
+    simp only [map_ofNat]
     ring
   rw [e1, e2]
   ext n
@@ -374,20 +331,20 @@ lemma Gf_rec (n : ℕ) : Gf (n + 2) = 34 * Gf (n + 1) - 144 * Gf n := by
     linear_combination 1 * s2
   have h2 : (17 + Real.sqrt 145) ^ 2 = 34 * (17 + Real.sqrt 145) - 144 := by
     linear_combination 1 * s2
-  rw [show (17 - Real.sqrt 145) ^ (n + 2) = (17 - Real.sqrt 145) ^ n * (17 - Real.sqrt 145) ^ 2 by ring,
-    show (17 + Real.sqrt 145) ^ (n + 2) = (17 + Real.sqrt 145) ^ n * (17 + Real.sqrt 145) ^ 2 by ring]
-  rw [h1, h2]
+  have step (v : ℝ) (hv : v ^ 2 = 34 * v - 144) :
+      v ^ (n + 2) = 34 * v ^ (n + 1) - 144 * v ^ n := by
+    rw [pow_add v n 2, pow_succ v n, hv]
+    ring
+  rw [step _ h1, step _ h2]
   ring
 
 lemma Gf_zero : Gf 0 = 2 * Real.sqrt 145 := by
-  have s2 : Real.sqrt 145 ^ 2 = 145 := Real.sq_sqrt (by norm_num)
-  unfold Gf
-  linear_combination (0) * s2
+  simp only [Gf, pow_zero]
+  ring
 
 lemma Gf_one : Gf 1 = 36 * Real.sqrt 145 := by
-  have s2 : Real.sqrt 145 ^ 2 = 145 := Real.sq_sqrt (by norm_num)
-  unfold Gf
-  linear_combination (0) * s2
+  simp only [Gf, pow_one]
+  ring
 
 lemma Gf_two : Gf 2 = 936 * Real.sqrt 145 := by
   rw [show Gf 2 = Gf (0 + 2) from rfl, Gf_rec, show Gf (0 + 1) = Gf 1 from rfl, Gf_one, Gf_zero]

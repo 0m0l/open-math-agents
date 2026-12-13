@@ -33,17 +33,6 @@ private lemma surjectionIndexLe {m n : ℕ} (a : Surjection m n) : n ≤ m := by
   have hc := Fintype.card_le_of_surjective a.val a.property
   simpa only [Fintype.card_fin, Nat.succ_le_succ_iff] using hc
 
-lemma onlyIdentity {n : ℕ} (a : Surjection n n) : a = identity n := by
-  have ha : StrictMono a.val :=
-    a.val.monotone.strictMono_of_injective (Finite.injective_iff_surjective.mpr a.property)
-  let e : Ordinal n ≃o Ordinal n :=
-    ha.orderIsoOfSurjective a.val a.property
-  have he : e = OrderIso.refl _ := Subsingleton.elim _ _
-  apply Subtype.ext
-  apply OrderHom.ext
-  funext x
-  exact congrArg (fun u : Ordinal n ≃o Ordinal n ↦ u x) he
-
 lemma normalizedZeroOffDiagonal {m n : ℕ} {M : Type*} [Zero M] {v : Surjection m n → M}
     (h : m ≠ n) (hv : normalized v) : v = 0 := by
   classical

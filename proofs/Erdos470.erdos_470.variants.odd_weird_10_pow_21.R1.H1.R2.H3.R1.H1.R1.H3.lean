@@ -459,6 +459,9 @@ def Box.ClosedBelow (b : Box) (B : ℕ) : Prop :=
     number (xs ++ ys) < B → (number (xs ++ ys)).Weird →
     (∀ d ∈ (number (xs ++ ys)).properDivisors, d.Deficient) → False
 
+theorem closedBelow_of_closed {b : Box} (h : b.Closed) (B : ℕ) : b.ClosedBelow B :=
+  fun xs ys hm hv _ hw hp => h xs ys hm hv hw hp
+
 end OddWeirdSubproblems
 
 namespace OddWeirdSubproblems
@@ -478,6 +481,7 @@ namespace OddWeirdSubproblems
 
 open Finset
 
+/-- A fresh divisor extends a covered interval whenever its two translates touch. -/
 theorem subsetSumIntervalInsert {D : Finset ℕ} {v a b : ℕ} (hv : v ∉ D)
     (hcover : ∀ x, a ≤ x → x ≤ b → ∃ t ⊆ D, ∑ d ∈ t, d = x)
     (htouch : a + v ≤ b + 1) :
@@ -506,10 +510,6 @@ theorem subsetSumIntervalReflect {D : Finset ℕ} {a b : ℕ}
 end OddWeirdSubproblems
 
 namespace OddWeirdSubproblems
-
-def HeadRangeClosed (ss : List Slot) (r lo hi : ℕ) : Prop :=
-  ∀ q, lo ≤ q → q < hi → q.Prime → Odd q →
-    (⟨ss ++ [⟨q, 1, false⟩], q + 2, r⟩ : Box).Closed
 
 end OddWeirdSubproblems
 
@@ -662,12 +662,6 @@ def IntervalSource.ok (n : ℕ) (c : CoreCoverage) (t : IntervalSource) : Bool :
       decide (t.low ≤ t.high ∧ t.high ≤ c.proper.sum)
   else false
 
-structure SweepInterval where
-  source : IntervalSource
-  multiple : ℕ
-  shift : ℕ
-  remainUntil : ℕ
-
 end OddWeirdSubproblems
 
 namespace OddWeirdSubproblems
@@ -692,22 +686,9 @@ def SweepAction.stop (first : ℕ) : SweepAction → ℕ
   | .nonprimitive _ stop | .interval stop _ | .composite stop => stop
   | .point _ => first + 1
 
-structure LiteralInputs where
-  point : Box → List ℕ
-  sweep : Box → List SweepAction
-
 end OddWeirdSubproblems
 
 namespace OddWeirdSubproblems
-
-structure PointReplay where
-  verify : Box → List ℕ → Option (List ℕ)
-  sound : ∀ {b data tail}, verify b data = some tail → b.Closed
-
-structure SweepVerifier where
-  run : Box → ℕ → ℕ → List ℕ → Option (ℕ × List ℕ)
-  sound : ∀ {b first top data stop tail}, run b first top data = some (stop, tail) →
-    HeadRangeClosed b.slots 0 first stop
 
 structure BranchPruning where
   verify : Box → List ℕ → Option (Bool × List ℕ)
@@ -718,19 +699,6 @@ def BranchPruning.none : BranchPruning where
   sound := by
     intro _ _ _ h
     simp at h
-
-inductive ClosedCuts : List Box → Prop
-  | nil : ClosedCuts []
-  | cons {b : Box} {bs : List Box} : b.Closed → ClosedCuts bs → ClosedCuts (b :: bs)
-
-theorem ClosedCuts.closedOfMem {cuts : List Box} (hcuts : ClosedCuts cuts)
-    {b : Box} (hb : b ∈ cuts) : b.Closed := by
-  induction hcuts with
-  | nil => simp at hb
-  | cons hd _ ih =>
-    rcases List.mem_cons.mp hb with rfl | hb
-    · exact hd
-    · exact ih hb
 
 end OddWeirdSubproblems
 
@@ -757,6 +725,10 @@ def OddSplitReplay.none : OddSplitReplay where
 structure BoundedBranchPruning (B : ℕ) where
   verify : Box → List ℕ → Option (Bool × List ℕ)
   sound : ∀ {b data tail}, verify b data = some (true, tail) → b.ClosedBelow B
+
+def BranchPruning.bounded (prune : BranchPruning) (B : ℕ) : BoundedBranchPruning B where
+  verify := prune.verify
+  sound h := closedBelow_of_closed (prune.sound h) B
 
 end OddWeirdSubproblems
 
@@ -1734,20 +1706,6 @@ end OddWeirdSubproblems
 
 namespace OddWeirdSubproblems
 
-inductive ClosedBelowCuts (B : ℕ) : List Box → Prop
-  | nil : ClosedBelowCuts B []
-  | cons {b : Box} {bs : List Box} :
-      b.ClosedBelow B → ClosedBelowCuts B bs → ClosedBelowCuts B (b :: bs)
-
-theorem ClosedBelowCuts.closedOfMem {B : ℕ} {cuts : List Box} (hcuts : ClosedBelowCuts B cuts)
-    {b : Box} (hb : b ∈ cuts) : b.ClosedBelow B := by
-  induction hcuts with
-  | nil => simp at hb
-  | cons hd _ ih =>
-    rcases List.mem_cons.mp hb with rfl | hb
-    · exact hd
-    · exact ih hb
-
 end OddWeirdSubproblems
 
 namespace OddWeirdSubproblems
@@ -1766,6 +1724,8 @@ def CoverInv (u C G : ℕ) (NS : List ℕ) : Prop :=
 def coverNS (seed : List ℕ) (C : ℕ) : List ℕ :=
   (List.range C).filter fun x => !(subsetBits seed).testBit x
 
+/-- Size-aware lift check along rem further primes. base is a lower bound for the current
+prefix, Tl a lower bound for its proper-divisor sum, P a lower bound for the next prime. -/
 def sizeLiftOk (B C G : ℕ) : ℕ → ℕ → ℕ → ℕ → Bool
   | _, _, _, 0 => true
   | base, Tl, P, rem + 1 =>
@@ -2284,6 +2244,8 @@ theorem x1_sound {B u s P C G : ℕ} {NS : List ℕ}
     · rw [← hqeq] at h
       exact zoneLoopOk_sound (by omega) 80 2 b h (by omega) hlt hE
 
+/-- Every abundant primitive member below B of the exact prefix fs with r further primes,
+all at least P, is pseudoperfect. -/
 def NodeClosed (B : ℕ) (fs : Coordinates) (P r : ℕ) : Prop :=
   ∀ ys : Coordinates, TailFits P ys → ys.length = r → PrimeCoordinates (fs ++ ys) →
     number (fs ++ ys) < B → (number (fs ++ ys)).Abundant →
@@ -2316,6 +2278,9 @@ noncomputable def force {α : Type} (v : ℕ) (k : ℕ → α) : α :=
 theorem force_eq {α : Type} (v : ℕ) (k : ℕ → α) : force v k = k v := by
   cases v <;> rfl
 
+/-! Sieve -/
+
+/-- Bits at the multiples of p below p * 2 ^ k. -/
 def multMask (p : ℕ) : ℕ → ℕ
   | 0 => 1
   | k + 1 => bitsStep (multMask p k) (p * 2 ^ k)
@@ -2344,12 +2309,17 @@ def coverCtxOk3 (u T : ℕ) (data : CentralCoverData) (G : ℕ) (NS : List ℕ) 
   data.ok u T && decide (0 < data.low ∧ 0 < G ∧ data.low ≤ u ∧ 2 * data.low ≤ T) &&
     denseBitsOk (subsetBits data.seed) data.low G && nsOk (subsetBits data.seed) data.low NS
 
+/-! Engine -/
+
+/-- The least odd number above s / (2 * u - s). -/
 def thr (u s : ℕ) : ℕ := 2 * ((s / (2 * u - s) + 1) / 2) + 1
 
 /-- The cover context of u survives multiplication by powers of the new prime q. -/
 def liftOk (u s q : ℕ) (c : CoverCtx) : Bool :=
   decide (q * c.G + 2 * c.C ≤ (s - u) + 1) && decide (u + 2 * c.C ≤ (q + 1) * (s - u) + 1)
 
+/-- The exponents a, a + 1, ... of the new prime q. Here u2 = u * q ^ a and
+s2 = s * powerSum q a, and tm = tailMinimum (q + 2) r1 for the children. -/
 noncomputable def expLoop (B : ℕ)
     (child : Coordinates → ℕ → ℕ → ℕ → Option CoverCtx → Bool)
     (fs : Coordinates) (s q tm : ℕ) (cc : Option CoverCtx) (fuel : ℕ) : ℕ → ℕ → ℕ → Bool :=
@@ -2389,6 +2359,7 @@ noncomputable def branchLoop (B r1 skip : ℕ)
            (takeOk B r1 child fs u s cc q && force (q + 2) ih)))
     fuel
 
+/-- What a node check must guarantee. -/
 def ChildSound (B r1 : ℕ) (child : Coordinates → ℕ → ℕ → ℕ → Option CoverCtx → Bool) : Prop :=
   ∀ (fs : Coordinates) (u s P : ℕ) (cc : Option CoverCtx), number fs = u → divisorSum fs = s →
     1 < P → Odd P → (PrimeCoordinates fs → CtxValid u cc) → child fs u s P cc = true →
@@ -2738,6 +2709,8 @@ theorem coverInv_of_coverCtxOk3 {fs : Coordinates} (hv : PrimeCoordinates fs) {u
   obtain ⟨t, ht, hs⟩ := testBit_subsetBits hnodup hbit
   exact ⟨t, ht.trans hsub, hs⟩
 
+/-! Group LEAF -/
+
 theorem leaf_number1 (q b : ℕ) : number [(q, b)] = q ^ b := by simp [number]
 
 theorem leaf_divisorSum1 (q b : ℕ) : divisorSum [(q, b)] = powerSum q b := by
@@ -2895,6 +2868,8 @@ theorem branchLoop_sound {B r1 skip : ℕ}
         · exact absurd h hstop
         · exact rangeClosed_step hodd (fun hp => absurd hp (hskip q0 hsk))
             (ih hodd2 (by omega) h)
+
+/-! Group DECODE -/
 
 theorem decode_head {l : List (ℕ × ℕ)} {q e : ℕ}
     (hp : l.Pairwise (fun x y => x.1 < y.1)) (hge : ∀ x ∈ l, q ≤ x.1)

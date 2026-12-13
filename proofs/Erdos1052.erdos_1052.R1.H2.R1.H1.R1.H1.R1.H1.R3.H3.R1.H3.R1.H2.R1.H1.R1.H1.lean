@@ -112,6 +112,7 @@ theorem firstDouble_eq {b N i f : ℕ} (hf : i ≤ f)
       rw [show 2^(i+1)*b = 2^i*(2*b) from by ring] at *
       exact ih (by omega) lo hi
 
+
 theorem mem_raw {N k j i z p : ℕ} {O : List ℕ}
     (hN : N ≤ p) (hhi : p < 2*N-1) (hj : j ≤ k) (hi : 0 < i)
     (hz : z ∈ products N O) (eq : p+1=2^i*(3^j*z)) : p ∈ raw N k O := by
@@ -244,10 +245,12 @@ theorem sound {Q : Finset ℕ} (R : Rules Q) (t : Cert) (X : List ℕ) (N : ℕ)
         exact ⟨hq,by omega⟩
 end Search243
 
+
 namespace Search243
 open Finset
 theorem avail_nodup {X : List ℕ} (hn : X.Nodup) : (avail X).Nodup :=
   hn.filter _
+
 
 end Search243
 
@@ -385,6 +388,7 @@ theorem ordinary_label {Q : Finset ℕ} {r : ℕ} (pr : r.Prime)
     have lq := positive dq
     split at ledger <;> omega
 
+
 end OMA.ShiftTreeTail
 
 end
@@ -394,6 +398,8 @@ section
 /- Search semantics for the residual ordinary-prime and ternary budgets. -/
 namespace Search243
 open Finset
+
+
 
 theorem ledger_avail {X : List ℕ} {c : ℕ} (cx : c ∈ X.toFinset)
     (unused : ∀ r ∈ X.toFinset, ¬ c ∣ r+1) : c ∈ (avail X).toFinset := by
@@ -450,6 +456,7 @@ theorem ledger_shape_factors {N p : ℕ} {Q : Finset ℕ} {X : List ℕ}
   have cap : (∑ q ∈ Q, (q+1).factorization c) ≤ 1 := by split at hbal <;> omega
   exact ⟨ch, le_antisymm (hs.trans cap) hv⟩
 
+
 end Search243
 
 end
@@ -460,6 +467,7 @@ section
 
 namespace Search243
 open Finset
+
 
 end Search243
 
@@ -648,6 +656,7 @@ theorem label_eq {F : Finset ℕ} (pos : ∀ r ∈ F, 0 < r) (j : ℕ) :
   · have he := Finset.not_nonempty_iff_eq_empty.mp h
     by_cases hj : j=0 <;> simp [he,hj,label]
 
+
 end Search243.RootFloor
 
 end
@@ -674,6 +683,9 @@ section
 namespace Search243
 open Finset
 
+
+
+
 end Search243
 
 end
@@ -690,6 +702,7 @@ def tailNumer (v : List ℕ) (u m k : ℕ) : ℕ :=
 
 def tailDenom (v : List ℕ) (u m k : ℕ) : ℕ :=
   (v.map (·-1)).prod * (u-1)^k * (m-3)
+
 
 private theorem tailFraction (O : List ℕ) (lo : ℕ → ℕ) (k : ℕ)
     (hn : O.Nodup) (lc : ∀ t, 4 ≤ lo t) :
@@ -727,6 +740,7 @@ private theorem prefixWeight {X : List ℕ} (hn : X.Nodup) (pos : ∀ p ∈ X.to
   simp only [Nat.cast_prod,Nat.cast_add,Nat.cast_one] at cn cd
   rw [cn,cd]
 
+
 end Search243
 
 end
@@ -742,6 +756,7 @@ namespace Search243
 /-- Any next prime must leave the new prefix below the strict abundance threshold. -/
 def metricFloor (X : List ℕ) (N : ℕ) : ℕ :=
   max N (128*num X/(243*X.prod-128*num X)+1)
+
 
 end Search243
 
@@ -798,6 +813,10 @@ theorem firstAllowed_le {reject : ℕ → Bool} {N stop p : ℕ} {ps : List ℕ}
     · simp only [firstAllowed]
       split <;> exact ih hq
 
+def nextAllowed (reject : ℕ → Bool) (X : List ℕ) (N : ℕ) : ℕ :=
+  firstAllowed reject N (2*N-1) (raw N (budget X) (avail X))
+
+
 theorem prefix_include {Q : Finset ℕ} {N : ℕ} {X : List ℕ}
     (h : Prefix Q X N) (hn : N ∈ Q) : Prefix Q (N::X) (N+1) := by
   refine ⟨List.nodup_cons.mpr ⟨fun hx => (Nat.lt_irrefl N) ((h.2 N).mp hx).2, h.1⟩, ?_⟩
@@ -823,6 +842,20 @@ theorem prefix_exclude {Q : Finset ℕ} {N : ℕ} {X : List ℕ}
   · rintro ⟨hq, lt⟩
     have : q ≠ N := fun e => hn (e ▸ hq)
     exact ⟨hq, by omega⟩
+
+def autoCheck (reject : ℕ → Bool) : ℕ → List ℕ → ℕ → Bool
+  | 0, _, _ => false
+  | f+1, X, N =>
+    if 243*X.prod ≤ 128*num X then true else
+    if goodUpper X N then true else
+    let M := nextAllowed reject X N
+    if M=N then autoCheck reject f (N::X) (N+1) && autoCheck reject f X (N+1)
+    else autoCheck reject f X M
+
+
+
+
+
 
 end Search243
 
@@ -1296,6 +1329,7 @@ theorem pending_eq {D : Finset ℕ} {Z X : List ℕ} (hn : Z.Nodup)
     tauto
   rw [dif, card_sdiff_of_subset (marks ▸ inter_subset_left), List.toFinset_card_of_nodup hn]
 
+
 end Search243.MarkedWeights
 
 end
@@ -1535,6 +1569,8 @@ from distinct donor primes, including donors assigned to the same root. -/
 
 namespace OMA.CompositeLocks
 
+
+
 end OMA.CompositeLocks
 
 end
@@ -1603,6 +1639,7 @@ section
 namespace OMA.CompositeLocks
 open Finset
 
+
 end OMA.CompositeLocks
 
 end
@@ -1628,6 +1665,7 @@ structure LockedResidual (H : ℕ) (Q D : Finset ℕ) : Prop where
     (∑ p ∈ Q, (p+1).factorization r) ≤ if r ∈ Q \ D then 1 else 0
   lower : (243/128 : ℚ)*((H:ℚ)/(H+1)) ≤ (∏ p ∈ Q, (((p:ℚ)+1)/p))
   upper : (∏ p ∈ Q, (((p:ℚ)+1)/p)) < (243/128 : ℚ)
+
 
 end OMA.CompositeLocks
 
@@ -1744,6 +1782,7 @@ theorem model_of_support {H : ℕ} {Q D : Finset ℕ} {reject : ℕ → Bool}
     have incl : X.toFinset ⊆ Q := fun r h => ((px.2 r).mp (List.mem_toFinset.mp h)).1
     exact MarkedShape.scan prime n4 px (ordinary_ledger res) res.unused (fun _ => free_mem pz)
       (MarkedWeights.suffix_le px.1 incl res.ternary) hp low hi
+
 
 end Search243.LockCheck.Family
 
@@ -1977,6 +2016,18 @@ structure Ops (A : Type) where
   mark : A → ℕ → Bool
   take : A → ℕ → Bool → A
 
+def run {A : Type} (ops : Ops A) : ℕ → A → ℕ → Bool
+  | 0, _, _ => false
+  | fuel+1, s, n =>
+    if ops.dead s then true else
+    let L := ops.floor s n
+    if ops.cut s L then true else
+    let M := ops.jump s L
+    if L<M then run ops fuel s M else
+    (!ops.mark s L || run ops fuel (ops.take s L true) (L+1)) &&
+      ((!ops.ordinary s L || run ops fuel (ops.take s L false) (L+1)) &&
+        run ops fuel s (L+1))
+
 structure Valid {A : Type} (ops : Ops A) (d : ℕ) (Q : Finset ℕ) (holds : A → ℕ → Prop) : Prop where
   dead : ∀ s n, holds s n → ops.dead s = false
   floor : ∀ s n, holds s n → holds s (ops.floor s n)
@@ -1985,6 +2036,7 @@ structure Valid {A : Type} (ops : Ops A) (d : ℕ) (Q : Finset ℕ) (holds : A �
   marked : ∀ s n, holds s n → n=d → ops.mark s n=true ∧ holds (ops.take s n true) (n+1)
   ordinary : ∀ s n, holds s n → n≠d → n∈Q → ops.ordinary s n=true ∧ holds (ops.take s n false) (n+1)
   absent : ∀ s n, holds s n → n∉Q → holds s (n+1)
+
 
 end Search243.OneLock
 
@@ -2019,6 +2071,7 @@ structure Agrees {A : Type} (ops : Ops A) (pack : List ℕ → List ℕ → A)
   take : ∀ {Q D : Finset ℕ} X Z p b, (∀ q∈Q,q.Prime) → 4 ≤ p →
     Prefix Q X p → Prefix D Z p → p∈Q →
     ops.take (pack X Z) p b = pack (p::X) (if b then p::Z else Z)
+
 
 def Represents {A : Type} (pack : List ℕ → List ℕ → A) (Q : Finset ℕ) (d : ℕ)
     (s : A) (N : ℕ) : Prop :=
@@ -2074,6 +2127,7 @@ theorem validOfAgrees {A : Type} {ops : Ops A} {pack} {Q : Finset ℕ} {H d j : 
     · exact List.pairwise_cons.mpr ⟨fun p hp => ((px.2 _).mp hp).2,sorted⟩
   · rintro _ N ⟨n4,X,Z,rfl,px,pz,sorted⟩ nq
     exact ⟨by omega,X,Z,rfl,prefix_exclude px nq,prefix_exclude pz (fun md => nq (res.marked md)),sorted⟩
+
 
 end Search243.OneLock
 
@@ -2183,6 +2237,7 @@ def excess (s : State) : Bool := decide (s.den ≤ s.num)
 
 def reservedCost (s : State) (j : ℕ) : ℕ := if s.pending then j else 0
 
+
 def under (reject : ℕ → Bool) (H j : ℕ) (s : State) (N : ℕ) : Bool :=
   let k := s.remaining-reservedCost s j
   let m := if s.pending then 1 else 0
@@ -2192,6 +2247,9 @@ def under (reject : ℕ → Bool) (H j : ℕ) (s : State) (N : ℕ) : Bool :=
     s.den*H*tailDenom (s.free.map lo) (lo 3) (lo 0) k*N^m)
 
 theorem metric_eq (X Z : List ℕ) (N : ℕ) : metric (fromPrefix X Z) N = metricFloor X N := rfl
+
+
+
 
 theorem under_eq (reject : ℕ → Bool) (H j : ℕ) (X Z : List ℕ) (N : ℕ) :
     under reject H j (fromPrefix X Z) N = OneLock.under reject H j X Z N := by
@@ -2308,6 +2366,7 @@ def fastRaw (N k : ℕ) (O : List ℕ) : List ℕ :=
 theorem raw_eq_fastRaw (N k : ℕ) (O : List ℕ) : raw N k O = fastRaw N k O := by
   simp only [raw, fastRaw, firstDouble_fast]
 
+
 end Search243
 
 end
@@ -2325,20 +2384,34 @@ structure Cache where
   num : ℕ
   den : ℕ
 
-def cacheFrom (X : List ℕ) : Cache := ⟨avail X, budget X, 128*num X, 243*X.prod⟩
+
+def cacheInsert (s : Cache) (p : ℕ) : Cache :=
+  ⟨p :: s.avail.filter (fun q => (p+1)%q != 0), s.budget - cost (p+1),
+   (p+1)*s.num, p*s.den⟩
+
+
 
 def upperTest (s : Cache) (N : ℕ) : Bool :=
   let m := s.avail.length+s.budget
   decide (s.num*(2^64+1)*(N+1)^(m+1) < s.den*2^64*(N-1)^m*(N-3))
 
 set_option maxRecDepth 4000 in
-theorem upperTest_eq (X : List ℕ) (N : ℕ) :
-    upperTest (cacheFrom X) N = true ↔ goodUpper X N := by
-  rw [upperTest, decide_eq_true_eq]
-  unfold goodUpper
-  change 128*num X*(2^64+1)*_ < 243*X.prod*2^64*_*(N-3) ↔ _
-  rw [Nat.mul_right_comm 128, Nat.mul_right_comm 243]
-  rfl
+
+def cacheNext (reject : ℕ → Bool) (s : Cache) (N : ℕ) : ℕ :=
+  firstAllowed reject N (2*N-1) (fastRaw N s.budget s.avail)
+
+
+def cacheCheck (reject : ℕ → Bool) : ℕ → Cache → ℕ → Bool
+  | 0, _, _ => false
+  | f+1, s, N =>
+    if s.den ≤ s.num then true else
+    if upperTest s N then true else
+    let M := cacheNext reject s N
+    if 2*N-1 ≤ M then cacheCheck reject f s M else
+    if N<M && upperTest s M then true else
+    cacheCheck reject f (cacheInsert s M) (M+1) && cacheCheck reject f s (M+1)
+
+
 
 end Search243
 
@@ -2351,6 +2424,21 @@ The context predicate can express additional information about the surviving sup
 
 namespace Search243
 
+def stateCheck (next floor : Cache → ℕ → ℕ) (upper : Cache → ℕ → Bool) :
+    ℕ → Cache → ℕ → Bool
+  | 0, _, _ => false
+  | fuel+1, s, N =>
+    if s.den ≤ s.num then true else
+    let L := floor s N
+    if upper s L then true else
+    let M := next s L
+    if 2*L-1 ≤ M then stateCheck next floor upper fuel s M else
+    if L<M && upper s M then true else
+    stateCheck next floor upper fuel (cacheInsert s M) (M+1) &&
+      stateCheck next floor upper fuel s (M+1)
+
+
+
 end Search243
 
 end
@@ -2362,6 +2450,8 @@ section
 namespace Search243
 open Finset OMA.HeteroTail
 
+
+
 end Search243
 
 end
@@ -2372,6 +2462,15 @@ section
 
 namespace Search243
 
+
+
+
+
+
+
+
+
+
 end Search243
 
 end
@@ -2381,6 +2480,14 @@ section
 /- A certificate may use a different cutoff for the label floors at each leaf. -/
 
 namespace Search243
+
+
+
+
+
+
+
+
 
 end Search243
 
@@ -2460,6 +2567,8 @@ theorem threes_fold_eq (reject : ℕ → Bool) (N k : ℕ) (zs : List ℕ) (stop
     rw [List.foldl_cons, List.flatMap_cons, firstAllowed_append_scan, ih, scanThrees_eq]
     simp only [Nat.mul_left_comm (3^_) 2]
 
+
+
 def subsetScan (f : ℕ → ℕ → ℕ) (N : ℕ) : List ℕ → ℕ → ℕ → ℕ
   | [], a, s => f a s
   | q :: qs, a, s =>
@@ -2527,6 +2636,8 @@ theorem subsetScan_eq (f : ℕ → ℕ → ℕ) {N : ℕ} (hn : 0<N) (O : List �
   apply scanFoldCong
   intro t z hz
   simp [(scanProdBounds hn hp z hz).2]
+
+
 
 end Search243
 
@@ -2827,6 +2938,10 @@ theorem floor_small_label (reject : ℕ → Bool) (N cap fuel k tag : ℕ) (hsma
     rw [RootFloor.lookup_cons_other reject N cap fuel r rs k hr hhead tag (by omega)]
     exact ih htail (fun q hq => hp q (List.mem_cons_of_mem r hq))
 
+
+
+
+
 end Search243
 
 end
@@ -2932,6 +3047,8 @@ theorem tightGroupedFloors_eq (reject : ℕ → Bool) (N cap fuel k : ℕ) (rs :
   | cons q qs ih =>
     have ht : ∀ y ∈ qs, 0<y := fun y hy => pos y (List.mem_cons_of_mem q hy)
     simp only [tightGroupedFloors, groupedFloors, ih ht, tightOrdinary_eq _ _ _ _ _ _ _ ht]
+
+
 
 end Search243
 
@@ -3123,6 +3240,8 @@ theorem reject_false {p t : ℕ} (hp : p.Prime) (out : p ≠ t)
 
 abbrev Missing (t : ℕ) := Block (fastOps (reject t) (2^90) 1) (OneCache.fromPrefix [] []) 5
 
+
+
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 1000000000 in
 private theorem skip {b : Bool} {P : Prop} (no : b=false) (yes : b=true) : P := by
@@ -3133,6 +3252,7 @@ set_option maxRecDepth 100000 in
 set_option maxHeartbeats 1000000000 in
 private structure Checked (t : ℕ) (state : OneCache.State) (cutoff : ℕ) : Type where
   exclusion : Block (fastOps (reject t) (2^90) 1) state cutoff
+
 
 namespace T5
 
@@ -4675,6 +4795,7 @@ theorem later_one_forces_37_or_43 {Q : Finset ℕ} {d : ℕ}
   exact tail_absent d Q _ rules (rules.absent s 43 at43 h43)
 
 end Search243.OneLock.CutFork
+
 
 namespace OMA.UnitRoute
 open Finset Search243 Search243.LockCheck Search243.OneLock

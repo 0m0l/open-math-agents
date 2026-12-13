@@ -16,11 +16,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_248910.main := by
   have hpos := Real.sqrt_pos.2 hη
   have hsu : Real.sqrt η < u := by
     by_contra! hh
-    nlinarith [sq_nonneg (Real.sqrt η - u), mul_nonneg hu.le (sub_nonneg.mpr hh)]
+    nlinarith
   have hhalf : D * η ≤ Real.sqrt η / 2 := by
     have huD : u * D = 1 / 2 := by dsimp [u]; field_simp
-    nlinarith [mul_nonneg hD.le (sub_nonneg.mpr hsu.le),
-      mul_nonneg hpos.le (mul_nonneg hD.le (sub_nonneg.mpr hsu.le))]
+    nlinarith
   have hsmall : ∀ᶠ N in atTop, |r η N| < η := by
     have he := (hr η hη).eventually (Ioo_mem_nhds (a := -η) (b := η) (x := 0)
       (neg_lt_zero.mpr hη) hη)

@@ -6,7 +6,6 @@ open Matrix
 
 theorem OMA.solution : type_of% @OMA.S_mo_503628.main := by
   intro X inst k p hd
-  classical
   let D : Matrix (Bool × Fin (k+1)) (Bool × Fin (k+1)) ℝ :=
     fun i j => dist (p i) (p j) ^ 2
   let S (v : Bool × Fin (k+1) → ℝ) (b : Bool) := ∑ j, v (b,j)
@@ -21,11 +20,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_503628.main := by
       cases b <;> norm_num [D, hd]
     change (∑ j, D (b,i) j * v j) = _
     rw [Fintype.sum_prod_type, Fintype.sum_bool]
-    have sw : (∑ j, D (b,i) (b,j) * v (b,j)) = S v b - v (b,i) := by
-      simp only [within, Finset.sum_sub_distrib, Finset.sum_ite_eq', Finset.mem_univ, if_true, S]
-    have sa : (∑ j, D (b,i) (!b,j) * v (!b,j)) = 4 * S v (!b) := by
-      simp only [across, Finset.mul_sum, S]
-    cases b <;> simp only [Bool.not_true, Bool.not_false] at * <;> rw [sw, sa] <;> ring
+    cases b <;> simp only [Bool.not_true, Bool.not_false] at * <;>
+      simp only [within, Finset.sum_sub_distrib, Finset.sum_ite_eq', Finset.mem_univ,
+        if_true, S] <;>
+      simp only [across, Finset.mul_sum, S] <;> ring
   let pos : Bool × Fin (k+1) → ℝ := fun _ => 1
   let neg : Bool × Fin (k+1) → ℝ := fun i => if i.1 then 1 else -1
   have vg : 5 * (k+1 : ℝ) - 1 ∈ eigenvalues p := by
@@ -61,10 +59,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_503628.main := by
     have h₁ := sums true
     have h₂ := sums false
     simp only [Bool.not_true, Bool.not_false] at h₁ h₂
+    have hk := Nat.cast_nonneg (α := ℝ) k
     by_cases hg : a = 5*(k+1 : ℝ)-1
-    · rw [hg]; constructor <;> linarith [Nat.cast_nonneg (α := ℝ) k]
+    · rw [hg]; constructor <;> linarith
     by_cases hl : a = -3*(k+1 : ℝ)-1
-    · rw [hl]; constructor <;> linarith [Nat.cast_nonneg (α := ℝ) k]
+    · rw [hl]; constructor <;> linarith
     have hplus : S v true + S v false = 0 := by
       apply (mul_eq_zero.mp (show (a-(5*(k+1 : ℝ)-1))*(S v true + S v false) = 0 by
         linarith only [h₁,h₂])).resolve_left (sub_ne_zero.mpr hg)
@@ -78,5 +77,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_503628.main := by
       funext ⟨b,i⟩
       have hz : (a+1)*v (b,i) = 0 := by simpa [zeroS] using eqn b i
       exact (mul_eq_zero.mp hz).resolve_left (by intro h; apply hc; linarith)
-    constructor <;> linarith [Nat.cast_nonneg (α := ℝ) k]
+    constructor <;> linarith
   exact ⟨⟨vg, fun _ h => (bounds _ h).2⟩, ⟨vl, fun _ h => (bounds _ h).1⟩⟩

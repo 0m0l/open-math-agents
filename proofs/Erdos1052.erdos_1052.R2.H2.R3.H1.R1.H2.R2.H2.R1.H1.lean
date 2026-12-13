@@ -1,18 +1,14 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R3_H1_R1_H2_R2_H2_R1
 import Mathlib
-
 open scoped Classical BigOperators
-
 -- Credit: @adammcarter (unitary divisor product helpers from R1)
 private lemma mem_udiv {n d : ℕ} :
     d ∈ Finset.filter (fun d => Nat.Coprime d (n / d)) n.divisors ↔ d ∣ n ∧ n ≠ 0 ∧ d.Coprime (n / d) := by
   simp [and_assoc]
-
 private lemma self_mem_udiv {n : ℕ} (hn : n ≠ 0) :
     n ∈ Finset.filter (fun d => Nat.Coprime d (n / d)) n.divisors := by
   rw [mem_udiv, Nat.div_self (Nat.pos_of_ne_zero hn)]
   exact ⟨dvd_rfl, hn, Nat.coprime_one_right n⟩
-
 private lemma factorization_of_mem_udiv {n d : ℕ}
     (h : d ∈ Finset.filter (fun d => Nat.Coprime d (n / d)) n.divisors) (p : ℕ) :
     d.factorization p = if p ∈ d.primeFactors then n.factorization p else 0 := by
@@ -34,12 +30,10 @@ private lemma factorization_of_mem_udiv {n d : ℕ}
       Nat.factorization_eq_zero_of_not_dvd hnd, add_zero]
   · by_contra h'
     exact hp (Nat.support_factorization d ▸ Finsupp.mem_support_iff.mpr h')
-
 private lemma ppart_ne_zero {n : ℕ} {S : Finset ℕ} (hS : S ⊆ n.primeFactors) :
     ∏ p ∈ S, p ^ n.factorization p ≠ 0 :=
   Finset.prod_ne_zero_iff.mpr fun _p hp =>
     pow_ne_zero _ (Nat.prime_of_mem_primeFactors (hS hp)).ne_zero
-
 private lemma factorization_ppart {n : ℕ} {S : Finset ℕ} (hS : S ⊆ n.primeFactors) (q : ℕ) :
     (∏ p ∈ S, p ^ n.factorization p).factorization q = if q ∈ S then n.factorization q else 0 := by
   rw [Nat.factorization_prod (fun p hp =>
@@ -47,7 +41,6 @@ private lemma factorization_ppart {n : ℕ} {S : Finset ℕ} (hS : S ⊆ n.prime
   rw [Finset.sum_congr rfl (fun p hp => by
     rw [(Nat.prime_of_mem_primeFactors (hS hp)).factorization_pow, Finsupp.single_apply])]
   exact Finset.sum_ite_eq' S q _
-
 private lemma eq_ppart_of_mem_udiv {n d : ℕ}
     (h : d ∈ Finset.filter (fun d => Nat.Coprime d (n / d)) n.divisors) :
     d = ∏ p ∈ d.primeFactors, p ^ n.factorization p := by
@@ -56,22 +49,18 @@ private lemma eq_ppart_of_mem_udiv {n d : ℕ}
   have hsub := Nat.primeFactors_mono hd hn
   exact Nat.eq_of_factorization_eq hd0 (ppart_ne_zero hsub) fun q => by
     rw [factorization_of_mem_udiv h, factorization_ppart hsub]
-
 private lemma prod_primeFactors_pow_self {n : ℕ} (hn : n ≠ 0) :
     ∏ p ∈ n.primeFactors, p ^ n.factorization p = n :=
   (eq_ppart_of_mem_udiv (self_mem_udiv hn)).symm
-
 private lemma pow_even_mod_three {p : ℕ} (hp3 : p % 3 = 2) : ∀ m : ℕ, p ^ (2 * m) % 3 = 1
   | 0 => by simp
   | m + 1 => by
     have hstep : 2 * (m + 1) = 2 * m + 1 + 1 := by omega
     rw [hstep, pow_succ, pow_succ, Nat.mul_mod, Nat.mul_mod (p ^ (2 * m)), pow_even_mod_three hp3 m, hp3]
-
 private lemma pow_mod_three_eq_one {p : ℕ} (hp3 : p % 3 = 1) : ∀ e : ℕ, p ^ e % 3 = 1
   | 0 => by simp
   | e + 1 => by
     rw [pow_succ, Nat.mul_mod, pow_mod_three_eq_one hp3 e, hp3]
-
 private lemma prod_mod_three_eq_one {s : Finset ℕ} {f : ℕ → ℕ}
     (hf : ∀ x ∈ s, f x % 3 = 1) : (∏ x ∈ s, f x) % 3 = 1 := by
   induction s using Finset.cons_induction with
@@ -79,7 +68,6 @@ private lemma prod_mod_three_eq_one {s : Finset ℕ} {f : ℕ → ℕ}
   | cons a s has ih =>
     rw [Finset.prod_cons, Nat.mul_mod, hf a (Finset.mem_cons_self a s),
       ih (fun x hx => hf x (Finset.mem_cons.mpr (Or.inr hx)))]
-
 private lemma exists_mod3_eq_two_prime_dvd {d : ℕ} (hd3 : d % 3 = 2) :
     ∃ r ∈ d.primeFactors, r % 3 = 2 := by
   have hd0 : d ≠ 0 := by
@@ -103,7 +91,6 @@ private lemma exists_mod3_eq_two_prime_dvd {d : ℕ} (hd3 : d % 3 = 2) :
     prod_mod_three_eq_one hall1
   rw [prod_primeFactors_pow_self hd0] at hprod1
   omega
-
 private lemma card_dvd_shift_le {a c w : ℕ} {S : Finset ℕ} (hc : Odd c) (hw : w.Prime) (hw2 : w ≠ 2)
     (hS : ∀ p ∈ S, p.Prime ∧ ¬ p ∣ 2 ^ a * c)
     (hbal : (∏ p ∈ (2 ^ a * c).primeFactors, (1 + p ^ (2 ^ a * c).factorization p)) *
@@ -150,7 +137,6 @@ private lemma card_dvd_shift_le {a c w : ℕ} {S : Finset ℕ} (hc : Odd c) (hw 
       simpa only [pow_two] using (hw.pow_dvd_iff_le_factorization hPS0).mpr hge2
     exact (Nat.squarefree_iff_prime_squarefree.mp hsq w hw) hw2_dvd
   omega
-
 private lemma unique_shift_parent_S {a c r x y : ℕ} {S : Finset ℕ}
     (hS : ∀ p ∈ S, p.Prime ∧ ¬ p ∣ 2 ^ a * c)
     (hbal : (∏ p ∈ (2 ^ a * c).primeFactors, (1 + p ^ (2 ^ a * c).factorization p)) *
@@ -177,7 +163,6 @@ private lemma unique_shift_parent_S {a c r x y : ℕ} {S : Finset ℕ}
         Nat.coprime_iff_isRelPrime.mp ((Nat.coprime_primes (hS u hu).1 (hS v hv).1).mpr huv))
       (fun u hu => (hS u hu).1.squarefree)
   exact (Nat.squarefree_iff_prime_squarefree.mp hsq r hr_prime) hr2_PS
-
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R3_H1_R1_H2_R2_H2_R1.H1 := by
   refine ⟨?_, ?_⟩
   · intro a c S hc hS hbal

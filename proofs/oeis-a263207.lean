@@ -171,22 +171,6 @@ theorem product_comparison (k : ℕ) (d g : ℕ → ℕ)
     (by exact_mod_cast den_pos' g hg)).mp hl
   exact_mod_cast h
 
-theorem comparison_rigid (k : ℕ) (d g : ℕ → ℕ)
-    (hd : ∀ i < k, 0 < d i) (hg : ∀ i < k, 0 < g i)
-    (hs : ∀ i, i+1 < k → d i ≤ d (i+1))
-    (hpre : ∀ j < k, num d j * den g j ≤ num g j * den d j)
-    (hfull : num g k * den d k ≤ num d k * den g k)
-    (he : den d k = den g k) : ∀ i < k, d i = g i := by
-  intro i hi
-  by_contra hne
-  have hw := weighted_crossing k d g hd hg hs hpre hfull
-  have ht := Finset.sum_lt_sum (s := Finset.range k) (fun j hj =>
-    tangent (d j) (g j) (hd j (Finset.mem_range.mp hj)) (hg j (Finset.mem_range.mp hj)))
-    ⟨i, Finset.mem_range.mpr hi, tangent_strict (d i) (g i) (hd i hi) (hg i hi) hne⟩
-  have hsum := lt_of_le_of_lt hw ht
-  rw [← Finset.mul_sum, Finset.sum_sub_distrib, ← log_den g hg, ← log_den d hd, he] at hsum
-  linarith
-
 theorem den_succ (d : ℕ → ℕ) (k : ℕ) : den d (k + 1) = den d k * d k :=
   Finset.prod_range_succ _ _
 

@@ -16,14 +16,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_157055.main) := by
     rcases isUnit_or_isUnit_one_sub_self x.fst with h | h
     · exact Or.inl ((isUnit_iff_isUnit_fst (x := x)).mpr h)
     · exact Or.inr ((isUnit_iff_isUnit_fst (x := 1 - x)).mpr h)
-  letI : Module.Finite A R :=
-    Module.Finite.equiv (show (A × k) ≃ₗ[A] R from
-      { toFun := fun x => x
-        invFun := fun x => x
-        left_inv := fun _ => rfl
-        right_inv := fun _ => rfl
-        map_add' := fun _ _ => rfl
-        map_smul' := fun _ _ => rfl })
+  letI : Module.Finite A R := inferInstanceAs (Module.Finite A (A × k))
   letI : IsNoetherianRing R := IsNoetherianRing.of_finite A R
   -- The projection identifies R/I with A, and every prime contains the square-zero ideal I.
   have surj : Function.Surjective (fstHom A A k).toRingHom :=
@@ -46,9 +39,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_157055.main) := by
     | zero => exact inferInstanceAs (IsNoetherian R ((maximalIdeal R).primaryComponent M))
     | succ n =>
       have lt := hi.trans_le ((Module.supportDim_le_ringKrullDim R M).trans dimR.le)
-      have ge : (1 : WithBot ℕ∞) ≤ (↑(n + 1) : WithBot ℕ∞) := by
-        exact_mod_cast Nat.succ_le_succ (Nat.zero_le n)
-      exact (not_lt_of_ge ge lt).elim
+      exact (not_lt_of_ge (by exact_mod_cast Nat.succ_le_succ (Nat.zero_le n)) lt).elim
   have maxQuot : MaximalGeneralizedCohenMacaulay R (ModuleCat.of R (R ⧸ I)) :=
     ⟨(Module.supportDim_quotient_eq_ringKrullDim I).trans dimEq, gcm _⟩
   have syz : IsSyzygy R 1 (ModuleCat.of R (R ⧸ I)) (ModuleCat.of R I) := by
@@ -66,14 +57,10 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_157055.main) := by
     intro x
     apply Subtype.ext
     change r * x.val = 0
-    rw [(mem_kerIdeal_iff_inr A k x.val).mp x.property]
-    apply TrivSqZeroExt.ext
-    · change r.fst * 0 = 0
-      exact mul_zero _
-    · change r.fst • x.val.snd + (0 : Aᵐᵒᵖ) • r.snd = 0
-      rw [zero_smul, add_zero]
-      change (Ideal.Quotient.mk _ r.fst : k) * _ = 0
-      rw [Ideal.Quotient.eq_zero_iff_mem.mpr hr', zero_mul]
+    rw [(mem_kerIdeal_iff_inr A k x.val).mp x.property,
+      ← inl_fst_add_inr_snd_eq r, add_mul, inl_mul_inr, inr_mul_inr, add_zero]
+    change inr ((Ideal.Quotient.mk _ r.fst : k) * _) = (0 : R)
+    rw [Ideal.Quotient.eq_zero_iff_mem.mpr hr', zero_mul, inr_zero]
   have dimI : Module.supportDim R I ≤ 0 := by
     rw [Module.supportDim_eq_ringKrullDim_quotient_annihilator]
     exact (ringKrullDim_le_of_surjective _ (Ideal.Quotient.factor_surjective ann)).trans

@@ -10,17 +10,12 @@ open scoped Classical
 
 
 theorem sq_step (T m : ℕ) (hm : 1 ≤ m) : T / (m+1)^2 + T / (m+1) ≤ T / m := by
-  rw [Nat.le_div_iff_mul_le hm]
-  have hb : T / (m+1) * (m+1) ≤ T := Nat.div_mul_le_self T (m+1)
-  have ha : T / (m+1)^2 * (m+1) ≤ T / (m+1) := by
-    rw [pow_two, ← Nat.div_div_eq_div_mul]
-    exact Nat.div_mul_le_self _ (m+1)
-  generalize T / (m+1)^2 = a at *
-  generalize T / (m+1) = b at *
-  have e1 : a * (m+1) = a*m + a := by ring
-  have e2 : b * (m+1) = b*m + b := by ring
-  have e3 : (a + b) * m = a*m + b*m := by ring
-  omega
+  rw [Nat.le_div_iff_mul_le hm, sq, ← Nat.div_div_eq_div_mul]
+  have := Nat.div_mul_le_self T (m+1)
+  have := Nat.div_mul_le_self (T/(m+1)) (m+1)
+  generalize T/(m+1)/(m+1) = x at *
+  generalize T/(m+1) = y at *
+  nlinarith
 
 theorem sq_tele (T B : ℕ) (hB : 1 ≤ B) :
     ∀ M, B ≤ M → (∑ m ∈ Ioc B M, T / m^2) + T / M ≤ T / B := by
@@ -56,14 +51,9 @@ theorem sq_card_res (T A p i : ℕ) (hp : p.Prime) (hcop : Nat.Coprime (p^2) A) 
           exact Nat.lt_succ_of_le (Nat.div_le_div_right hu.1.le)
         · intro u hu v hv huv
           simp only [coe_filter, Set.mem_setOf_eq, mem_range] at hu hv
-          simp only at huv
-          rcases le_total u v with huv' | huv'
-          · obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le huv'
-            have := sq_key A p i u d hp hcop hA hu.2 (by simpa [Nat.add_assoc] using hv.2) huv
-            simp [this]
-          · obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le huv'
-            have := sq_key A p i v d hp hcop hA hv.2 (by simpa [Nat.add_assoc] using hu.2) huv.symm
-            simp [this]
+          rcases le_total u v with h | h <;> obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le h
+          · simp [sq_key A p i u d hp hcop hA hu.2 (by simpa [Nat.add_assoc] using hv.2) huv]
+          · simp [sq_key A p i v d hp hcop hA hv.2 (by simpa [Nat.add_assoc] using hu.2) huv.symm]
     _ = T / p^2 + 1 := card_range _
 
 theorem sq_bound (k C B A T : ℕ) (hBA : B ≤ A) (hBk : 2*C*(k+1)+k+2 ≤ B)
@@ -87,18 +77,8 @@ theorem sq_bound (k C B A T : ℕ) (hBA : B ≤ A) (hBk : 2*C*(k+1)+k+2 ≤ B)
     omega
   have hsum : ∑ p ∈ Ioc B s, (T / p^2) + (s - B) ≤ T / B + s := by
     by_cases hBs : B ≤ s
-    · have h1 := sq_tele T B (by omega) s hBs
-      have h2 : s - B ≤ s := Nat.sub_le s B
-      generalize (∑ p ∈ Ioc B s, (T / p^2)) = X at *
-      generalize s - B = Y at *
-      generalize T / s = Z at *
-      generalize T / B = W at *
-      omega
-    · rw [Finset.Ioc_eq_empty_of_le (by omega)]
-      simp only [sum_empty]
-      have h3 : s - B = 0 := by omega
-      rw [h3]
-      exact Nat.zero_le _
+    · have := sq_tele T B (by omega) s hBs; have := Nat.sub_le s B; generalize T / s = Z at *; omega
+    · rw [Finset.Ioc_eq_empty_of_le (by omega), sum_empty]; generalize T / B = W; omega
   have hcard : ((range T).filter (fun u => ∃ i ≤ k, ∃ p : ℕ, p.Prime ∧ B < p ∧ p ^ 2 ∣ A*(u+1)-1-i)).card
       ≤ (k+1) * (T / B + s) := by
     calc _ ≤ _ := card_le_card hsub
@@ -132,7 +112,7 @@ theorem sq_bound (k C B A T : ℕ) (hBA : B ≤ A) (hBk : 2*C*(k+1)+k+2 ≤ B)
     _ ≤ T := by nlinarith [h1, h2]
 
 
-theorem f6 : ∀ k : ℕ, 1 ≤ k → ∀ C : ℕ, 2 ≤ C →
+theorem f6 : ∀ k : ℕ, 2 ≤ k → ∀ C : ℕ, 2 ≤ C →
     ∃ B₀ : ℕ, ∀ B ≥ max B₀ (k + 1), ∃ T₀ : ℕ, ∀ T ≥ T₀,
       C * ((range T).filter (fun u =>
         let n := B.factorial ^ (k + 1) * (u + 1) - 1
@@ -150,16 +130,9 @@ theorem f6 : ∀ k : ℕ, 1 ≤ k → ∀ C : ℕ, 2 ≤ C →
     omega
   exact sq_bound k C B (B.factorial ^ (k+1)) T hBA hB1 hcop hT
 
-theorem f7 : ∀ k : ℕ, 2 ≤ k → ∀ C : ℕ, 2 ≤ C →
-    ∃ B₀ : ℕ, ∀ B ≥ max B₀ (k + 1), ∃ T₀ : ℕ, ∀ T ≥ T₀,
-      C * ((range T).filter (fun u =>
-        let n := B.factorial ^ (k + 1) * (u + 1) - 1
-        ∃ i ≤ k, ∃ p : ℕ, p.Prime ∧ B < p ∧ p ^ 2 ∣ n - i)).card ≤ T :=
-  fun k hk => f6 k (by omega)
-
 end SqSieve
 
 
 end OMATplA6de
 
-theorem OMA.solution : OMA.R_Erdos396_erdos_396_R3_H2_R3_H2_R2_H3_R1_H2_R2_H2_R1.H2 := OMATplA6de.f7
+theorem OMA.solution : OMA.R_Erdos396_erdos_396_R3_H2_R3_H2_R2_H3_R1_H2_R2_H2_R1.H2 := OMATplA6de.f6

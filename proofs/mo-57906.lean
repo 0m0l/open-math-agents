@@ -6,7 +6,7 @@ open Matrix
 
 private theorem trace_sq {m k : Type*} [Fintype m] [Fintype k]
     (X : Matrix m k ℝ) : (∑ i, ∑ j, (X i j)^2) = (X * Xᵀ).trace := by
-  simp [Matrix.trace, Matrix.mul_apply, pow_two]
+  simp [Matrix.trace, Matrix.mul_apply, sq]
 
 private theorem perm_center (n : ℕ) (hn : 2 ≤ n) (σ : Equiv.Perm (Fin n)) :
     let J : Matrix (Fin n) (Fin n) ℝ := Matrix.of (fun _ _ => (1 : ℝ) / n)
@@ -15,16 +15,11 @@ private theorem perm_center (n : ℕ) (hn : 2 ≤ n) (σ : Equiv.Perm (Fin n)) :
   dsimp only
   set J : Matrix (Fin n) (Fin n) ℝ := Matrix.of (fun _ _ => (1 : ℝ) / n)
   set R : Matrix (Fin n) (Fin n) ℝ := Matrix.of (fun i j => if σ i = j then 1 else 0)
-  have hn' : (n : ℝ) ≠ 0 := by exact_mod_cast (show n ≠ 0 by omega)
   have hJR : J * R = J := by
     ext i j
-    have heq (k : Fin n) : σ k = j ↔ k = σ.symm j := by
-      constructor
-      · intro h
-        rw [← h, σ.symm_apply_apply]
-      · rintro rfl
-        exact σ.apply_symm_apply _
-    simp [J, R, Matrix.mul_apply, mul_ite, heq]
+    simp [J, R, Matrix.mul_apply, mul_ite,
+      show ∀ k : Fin n, σ k = j ↔ k = σ.symm j from fun k =>
+        ⟨fun h => by rw [← h, σ.symm_apply_apply], fun h => by rw [h, σ.apply_symm_apply]⟩]
   have hRJ : R * J = J := by
     ext i j
     simp [J, R, Matrix.mul_apply, ite_mul, Finset.sum_ite_eq]
@@ -36,7 +31,7 @@ private theorem perm_center (n : ℕ) (hn : 2 ≤ n) (σ : Equiv.Perm (Fin n)) :
     (1 - J) * R * (1 - J) = (R - J * R) * (1 - J) := by
       rw [sub_mul, one_mul]
     _ = (R - J) * (1 - J) := by rw [hJR]
-    _ = R - J := by simp only [sub_mul, mul_sub, mul_one, hRJ, hJJ, sub_self, sub_zero]
+    _ = R - J := by simp [sub_mul, mul_sub, hRJ, hJJ]
 
 theorem OMA.solution : type_of% @OMA.S_mo_57906.main := by
   intro n hn f c U P hU hP R B fourier
@@ -57,14 +52,14 @@ theorem OMA.solution : type_of% @OMA.S_mo_57906.main := by
   have hnorm : (∑ i, ∑ j, (B i j)^2) = ∑ a, ∑ b, (F a b)^2 := by
     rw [trace_sq, trace_sq, ← hB]
     simp only [Matrix.transpose_mul, Matrix.transpose_transpose]
-    have hprod : (U * F * Uᵀ) * (U * (Fᵀ * Uᵀ)) = U * (F * Fᵀ) * Uᵀ := by
+    rw [show (U * F * Uᵀ) * (U * (Fᵀ * Uᵀ)) = U * (F * Fᵀ) * Uᵀ by
       calc
         (U * F * Uᵀ) * (U * (Fᵀ * Uᵀ)) = U * F * (Uᵀ * U) * (Fᵀ * Uᵀ) := by
           simp only [Matrix.mul_assoc]
         _ = U * (F * Fᵀ) * Uᵀ := by
           rw [hU]
-          simp only [Matrix.one_mul, Matrix.mul_assoc]
-    rw [hprod, Matrix.trace_mul_comm, ← Matrix.mul_assoc, hU, one_mul]
+          simp only [Matrix.one_mul, Matrix.mul_assoc],
+      Matrix.trace_mul_comm, ← Matrix.mul_assoc, hU, one_mul]
   rw [hnorm]
   change (∑ a, ∑ b, ((c • ∑ σ, f σ • (Uᵀ * R σ * U)) a b)^2) = _
   rw [← hF]

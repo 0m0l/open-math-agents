@@ -22,7 +22,7 @@ lemma fourier_sq_le_sq_card (q : ℕ) [NeZero q] (g : ZMod q → ℝ) (hg : ∀ 
     calc ‖∑ x : ZMod q, (g x : ℂ) * eChar q (x * r)‖
         ≤ ∑ x : ZMod q, ‖(g x : ℂ) * eChar q (x * r)‖ := norm_sum_le _ _
       _ ≤ ∑ _x : ZMod q, (1 : ℝ) := by
-          refine Finset.sum_le_sum fun x _ => ?_
+          refine sum_le_sum fun x _ => ?_
           rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, eChar_norm, mul_one]
           exact hg x
       _ = (q : ℝ) := by simp [ZMod.card]
@@ -34,26 +34,25 @@ lemma popular_extract {ι : Type*} [Fintype ι] [DecidableEq ι] (F : ι → ℝ
     ∃ H : Finset ι,
       (Fintype.card ι : ℝ) * η / 2 ≤ (H.card : ℝ) ∧
       ∀ i ∈ H, M * η / 2 ≤ F i := by
-  classical
-  let H : Finset ι := Finset.univ.filter (fun i => M * η / 2 ≤ F i)
-  refine ⟨H, ?_, fun i hi => (Finset.mem_filter.mp hi).2⟩
-  have hsplit : ∑ i : ι, F i = ∑ i ∈ H, F i + ∑ i ∈ Finset.univ \ H, F i := by
-    rw [add_comm, Finset.sum_sdiff (Finset.subset_univ H)]
+  let H : Finset ι := univ.filter (fun i => M * η / 2 ≤ F i)
+  refine ⟨H, ?_, fun i hi => (mem_filter.1 hi).2⟩
+  have hsplit : ∑ i : ι, F i = ∑ i ∈ H, F i + ∑ i ∈ univ \ H, F i := by
+    rw [add_comm, sum_sdiff (subset_univ H)]
   have hH_le : ∑ i ∈ H, F i ≤ (H.card : ℝ) * M := by
-    calc ∑ i ∈ H, F i ≤ ∑ _i ∈ H, M := Finset.sum_le_sum fun i _ => hFM i
+    calc ∑ i ∈ H, F i ≤ ∑ _i ∈ H, M := sum_le_sum fun i _ => hFM i
       _ = (H.card : ℝ) * M := by simp
-  have hHc_le : ∑ i ∈ Finset.univ \ H, F i ≤ (Fintype.card ι : ℝ) * (M * η / 2) := by
-    calc ∑ i ∈ Finset.univ \ H, F i
-        ≤ ∑ _i ∈ Finset.univ \ H, (M * η / 2) := by
-          refine Finset.sum_le_sum fun i hi => ?_
+  have hHc_le : ∑ i ∈ univ \ H, F i ≤ (Fintype.card ι : ℝ) * (M * η / 2) := by
+    calc ∑ i ∈ univ \ H, F i
+        ≤ ∑ _i ∈ univ \ H, (M * η / 2) := by
+          refine sum_le_sum fun i hi => ?_
           have hnot : ¬ (M * η / 2 ≤ F i) := by
             intro hge
-            exact (Finset.mem_sdiff.mp hi).2 (Finset.mem_filter.mpr ⟨Finset.mem_univ i, hge⟩)
+            exact (mem_sdiff.1 hi).2 (mem_filter.2 ⟨mem_univ i, hge⟩)
           linarith
-      _ = ((Finset.univ \ H).card : ℝ) * (M * η / 2) := by simp
+      _ = ((univ \ H).card : ℝ) * (M * η / 2) := by simp
       _ ≤ (Fintype.card ι : ℝ) * (M * η / 2) := by
           refine mul_le_mul_of_nonneg_right ?_ (by positivity)
-          exact_mod_cast (Finset.card_le_card (Finset.subset_univ _)).trans_eq (Finset.card_univ)
+          exact_mod_cast (card_le_card (subset_univ _)).trans_eq (card_univ)
   have htot : (Fintype.card ι : ℝ) * M * η ≤ (H.card : ℝ) * M + (Fintype.card ι : ℝ) * (M * η / 2) := by
     linarith [hsum, hsplit, hH_le, hHc_le]
   have hmul : ((Fintype.card ι : ℝ) * η / 2) * M ≤ (H.card : ℝ) * M := by linarith
@@ -63,7 +62,7 @@ end GowersPop3
 
 theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R3_H1_R1_H1_R2_H2_R1_H1_R1_H1_R1.H2 := by
   intro q _ f ξ η hf hη hsum
-  have hqpos : (0 : ℝ) < (q : ℝ) := Nat.cast_pos.mpr (NeZero.pos q)
+  have hqpos : (0 : ℝ) < (q : ℝ) := Nat.cast_pos.2 (NeZero.pos q)
   have hM : (0 : ℝ) < (q : ℝ) ^ 2 := sq_pos_of_pos hqpos
   let F : ZMod q → ℝ := fun h =>
     ‖∑ x : ZMod q, ((f x * f (x + h) : ℝ) : ℂ) * GowersPop3.eChar q (x * ξ h)‖ ^ 2

@@ -1,33 +1,31 @@
 import OMAStatements.S_mo_146074
-import Mathlib
+import Mathlib.Algebra.Polynomial.Reverse
+
 open OMA.S_mo_146074 Polynomial
 
-private lemma scaled_eq : scaled = monomial 2 (y^2) - monomial 3 (x^3) := by
-  simp only [scaled, cusp, mul_pow, ← map_pow, ← C_mul_X_pow_eq_monomial]
-
-private lemma initial_eq : scaled.trailingCoeff = y^2 := by
-  have hc (i : ℕ) : scaled.coeff i = (if 2 = i then y^2 else 0) - (if 3 = i then x^3 else 0) := by rw [scaled_eq]; simp [coeff_monomial]
-  have h2 : scaled.coeff 2 ≠ 0 := by simp [hc,y]
-  have hl := natTrailingDegree_le_of_ne_zero h2
-  have hn : scaled ≠ 0 := by intro h; simpa [h] using h2
-  have hh := coeff_natTrailingDegree_ne_zero.mpr hn
-  have hd : scaled.natTrailingDegree = 2 := by
-    by_contra h
-    simp [hc, Ne.symm h, show 3 ≠ scaled.natTrailingDegree by omega] at hh
-  simp [trailingCoeff, hd,hc]
+private theorem initialCusp : scaled.trailingCoeff = y ^ 2 := by
+  let p : Space[X] := C (y ^ 2) - C (x ^ 3) * X
+  have hc : p.coeff 0 = y ^ 2 := by
+    simp [p, ← map_pow]
+  have hn : p.coeff 0 ≠ 0 := by simp [hc, y]
+  have hp : p ≠ 0 := by
+    rintro h
+    simp_all
+  have hs : scaled = p * X ^ 2 := by
+    simp only [scaled, cusp, p, mul_pow, map_pow]
+    ring
+  rw [hs, trailingCoeff, natTrailingDegree_mul_X_pow hp,
+    coeff_mul_X_pow, ← trailingCoeff, trailingCoeff_eq_coeff_zero hn, hc]
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_146074.main) := by
-  rintro ⟨e⟩
+  rintro ⟨equiv⟩
   let q := Ideal.Quotient.mk (Ideal.span {scaled.trailingCoeff})
-  have hz : q y ^ 2 = 0 := by
-    rw [← map_pow, Ideal.Quotient.eq_zero_iff_mem, initial_eq]
-    exact Ideal.subset_span (by simp)
-  have hn : q y ≠ 0 := by
-    intro h
-    rw [Ideal.Quotient.eq_zero_iff_mem, initial_eq, Ideal.mem_span_singleton] at h
-    have hh := Polynomial.X_pow_dvd_iff.mp h 1 (by decide)
-    simpa [y] using hh
-  apply hn
-  apply e.symm.injective
-  have h := congrArg e.symm hz
-  simpa [pow_two] using h
+  have squareZero : q y ^ 2 = 0 := by
+    rw [← map_pow, Ideal.Quotient.eq_zero_iff_mem, initialCusp]
+    exact Ideal.subset_span rfl
+  have eqZero : q y = 0 := by
+    apply equiv.symm.injective
+    simpa using congrArg equiv.symm squareZero
+  rw [Ideal.Quotient.eq_zero_iff_mem, initialCusp, Ideal.mem_span_singleton] at eqZero
+  simpa [y] using X_pow_dvd_iff.mp eqZero 1 (by decide)
+

@@ -161,7 +161,7 @@ esac
 
             # Historical run 42 also contains a row for PR 9. The frozen
             # checkpoint names 43, so only that run's bytes are eligible.
-            row9 = row(9).replace("runs/42", "runs/43")
+            row9 = row(9).replace("runs/42", "runs/43").replace("failure", "success")
             with (root / "restored-queue.tsv").open("a") as restored:
                 restored.write(row9)
             (root / "run43").write_text(json.dumps({**run, "id": 43}))
@@ -169,13 +169,18 @@ esac
                 {**artifact, "id": 25, "workflow_run": {"id": 43}}])))
             with ZipFile(root / "25.zip", "w") as archive:
                 archive.writestr("verdicts.jsonl", json.dumps(dict(pr=9, head=head, t=when,
-                    verdict="rejected", reason="from run 43")) + "\n")
+                    verdict="accepted", problem="mo-tested", reason="from run 43")) + "\n")
             gate.write_text(f"42 {start+600}\n43 {start+600}\n43 {start+600}\n")
             self.assertNotIn(row9, poll())
             gate.write_text(f"42 {start+600}\n43 {start+600}\n")
             self.assertIn(row9, poll())
             self.assertEqual(json.loads((root / "batch" / f"b9-{head[:12]}" / "verdict.json").read_text())["reason"],
                              "from run 43")
+            record = json.loads((root / "batch" / f"b9-{head[:12]}" / "order.json").read_text())
+            self.assertEqual(record['problem'], 'mo-tested')
+            self.assertEqual(record['batch'], dict(id=f'b9-{head[:12]}', pr=9, head=head,
+                                                   checked_at=row9.split('\t')[4]))
+            self.assertFalse((root / "batch" / f"b1-{head[:12]}" / "order.json").exists())
             self.assertEqual((root / "api-calls").read_text().count("artifacts/25/zip"), 1)
             self.assertFalse((root / "done" / f"pr.9.{head}").exists())
 

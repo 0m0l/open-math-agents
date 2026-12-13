@@ -1,5 +1,6 @@
 import OMAReductions.R_AlspachConjecture_alspach_conjecture_variants_long_cycles_R2
 
+
 /-!
 # Boundary profiles for long cycles in odd complete graphs
 
@@ -525,6 +526,8 @@ theorem select_from_list {V : Type*} [Fintype V] [DecidableEq V] (pairs : List (
   obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem h
   exact hp (⟨i, hi⟩, true)
 
+
+
 open Multiset
 
 variable {V : Type*} [DecidableEq V]
@@ -771,6 +774,9 @@ theorem pairSwitch_embed {V W : Type*} [DecidableEq V] [DecidableEq W] (f : V �
     simp only [Function.comp_apply, Sym2.map_mk, pairSwitch, Sym2.lift_mk,
       f.injective.eq_iff]
     split <;> simp [natural]
+
+abbrev flowerCore : Multiset (Sym2 (Fin 8)) :=
+  route 0 [1,2,3] 0 + route 0 [4,5,6] 7
 
 end OMA.AlspachSwitch
 end
@@ -2294,6 +2300,12 @@ variable {V : Type*} [Fintype V] [DecidableEq V]
 /-- Vertex occurrences counted at both ends of every edge of the leave. -/
 def leaveEnds (E : Multiset (Sym2 V)) : Multiset V := E.bind Sym2.toMultiset
 
+termination_by Fintype.card V - (leaveEnds E).toFinset.card
+decreasing_by
+  have := Finset.card_lt_card incl
+  have := Finset.card_le_univ (leaveEnds F).toFinset
+  omega
+
 end OMA.AlspachSwitch
 end
 
@@ -3152,6 +3164,8 @@ theorem equalise_cycles {n} (P : Family (Fin n)) (A B : KCycle n)
 end OMA.AlspachSwitch
 end
 
+
+
 section
 /- # Recording an ancestor list by multiplicities and its one optional intermediate length -/
 
@@ -3162,6 +3176,14 @@ abbrev rep (k d : ℕ) := Multiset.replicate k d
 def parts (x y z : ℕ) := rep x 3 + rep y 4 + rep z 5
 
 def middle (n : ℕ) (a : Multiset ℕ) := a.filter fun x => 6 ≤ x ∧ x < n
+
+def Ancestor (n : ℕ) (a : Multiset ℕ) : Prop :=
+  (middle n a).card ≤ 1 ∧
+  (3 ≤ a.count 5 → 2 * a.count 4 + 6 ≤ n) ∧
+  (2 ≤ a.count 5 → 3 * a.count 3 + 10 ≤ n) ∧
+  (1 ≤ a.count 4 → 1 ≤ a.count 5 → 3 * a.count 3 + 9 ≤ n) ∧
+  (1 ≤ a.count 4 → ∀ x : ℕ, n ≤ x + 2 → x < n → a.count x = 0) ∧
+  (1 ≤ a.count 5 → ∀ x : ℕ, n ≤ x + 4 → x < n → a.count x = 0)
 
 theorem choose_two_odd {n : ℕ} (hn : Odd n) : n.choose 2 = n * (n / 2) := by
   obtain ⟨k, rfl⟩ := hn
@@ -3977,6 +3999,12 @@ namespace TwoHams
 /-- At widths 5 and 6, skip one difference so the sum of the jump lengths is even. -/
 def jumps (w : ℕ) : Finset ℕ :=
   if w = 5 ∨ w = 6 then insert (w+1) (Finset.Icc 1 (w-1)) else Finset.Icc 1 w
+
+def SmallConstruction (n : ℕ) [NeZero n] : Prop :=
+  ∀ (w x y z : ℕ) (E : Multiset ℕ), 3 ≤ w → w ≤ 8 → 2*w+1 ≤ n →
+    E.card ≤ 1 → (∀ k ∈ E, 6 ≤ k ∧ k < n) → (w = 5 → 0 < y+z+E.sum) →
+    (smallList n x y z 0 E).sum = w*n →
+    Realizes (Circulant n (jumps w)) (smallList n x y z 0 E)
 
 end TwoHams
 end
@@ -4799,6 +4827,18 @@ open SimpleGraph Fin.NatCast
 
 namespace TwoHams
 
+private def triangle {V : Type*} {G : SimpleGraph V} {u v w : V}
+    (a : G.Adj u v) (b : G.Adj v w) (c : G.Adj w u) : Cycle G where
+  base := u
+  walk := .cons a (.cons b (.cons c .nil))
+  isCycle := by
+    have uv := a.ne
+    have vw := b.ne
+    have wu := c.ne
+    rw [Walk.isCycle_def, Walk.isTrail_def]
+    simp [Walk.edges_cons, Walk.support_cons, *]
+    tauto
+
 end TwoHams
 end
 
@@ -4828,6 +4868,8 @@ theorem complement_interval (w : ℕ) (_hw : w ≤ n/2) :
     have : v.val < u.val := h
     omega
 
+/-- The only nonunit input needed for a Hamilton tail is a two-Hamilton
+decomposition for a pair of consecutive jumps. -/
 def ConsecutivePairs (n : ℕ) [NeZero n] := ∀ d : ℕ, 0 < d → 2*(d+1) < n →
   Realizes (Circulant n {d,d+1}) (Multiset.replicate 2 n)
 
@@ -5054,6 +5096,8 @@ theorem distance_two_pair {n : ℕ} [NeZero n] (odd : Odd n) (pairs : Consecutiv
     constructor
     · rw [cast,← add_eq_zero_iff_eq_neg,← Nat.cast_add,u,Fin.natCast_self]
     · rw [cast,← add_eq_zero_iff_eq_neg,← Nat.cast_add,v,Fin.natCast_self]
+
+
 
 end TwoHams
 end

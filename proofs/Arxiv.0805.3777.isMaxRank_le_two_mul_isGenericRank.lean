@@ -14,7 +14,7 @@ theorem OMA.solution : type_of% @Arxiv.«0805.3777».isMaxRank_le_two_mul_isGene
   have hop : IsOpenMap (T - ·) := isOpenMap_sub_left (G := HolorIndex ds → ℂ) T
   obtain ⟨X, hx, hy⟩ := (hd.preimage hop).inter_open_nonempty U ho hd.nonempty
   have b (Y : Holor ℂ ds) (hY : Y ∈ U) : Holor.CPRankMax r Y :=
-    hr Y hY ▸ Nat.find_spec (p := (Holor.CPRankMax · Y)) ⟨_, Holor.cprankMax_upper_bound Y⟩
+    hr Y hY ▸ Nat.find_spec (p := (Holor.CPRankMax · Y)) _
   rw [two_mul]
   apply Nat.find_min'
   simpa using Holor.cprankMax_add (b (T - X) hy) (b X hx)

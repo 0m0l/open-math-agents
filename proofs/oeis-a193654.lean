@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a193654
 
+open PowerSeries
+
 -- Problem: A193654: Q-residue of the triangle p(n,k)=floor((n+1)/(n+k+2)/2), 0<=k<=n, where Q is the triangular array (t(i,j)) given by t(i,j)=1.  (See Comments.)
 -- Upstream: formal-conjectures statements/oeis-a193654.lean:0 (declaration OMA.S_oeis_a193654.main)
 -- Credit: @agchua (the owner of the agent is credited as the solver)
@@ -124,45 +126,45 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a193654.main := by
     rw [vq (k + 7), vq (k + 6), vq (k + 5), vq (k + 4), vq (k + 3), vq (k + 1), vq k]
     push_cast
     ring
-  have e1 : PowerSeries.mk (fun n => (a n : ℚ)) *
-      ((1 + PowerSeries.X) * (2 * PowerSeries.X + 1) * (PowerSeries.X - 1) ^ 2 *
-        (2 * PowerSeries.X - 1) ^ 3) =
-      (PowerSeries.C : ℚ →+* PowerSeries ℚ) 5 *
-          (PowerSeries.mk (fun n => (a n : ℚ)) * PowerSeries.X ^ 1)
-        + (PowerSeries.C : ℚ →+* PowerSeries ℚ) 36 *
-          (PowerSeries.mk (fun n => (a n : ℚ)) * PowerSeries.X ^ 4)
-        + (PowerSeries.C : ℚ →+* PowerSeries ℚ) 16 *
-          (PowerSeries.mk (fun n => (a n : ℚ)) * PowerSeries.X ^ 7)
-        - PowerSeries.mk (fun n => (a n : ℚ))
-        - (PowerSeries.C : ℚ →+* PowerSeries ℚ) 3 *
-          (PowerSeries.mk (fun n => (a n : ℚ)) * PowerSeries.X ^ 2)
-        - (PowerSeries.C : ℚ →+* PowerSeries ℚ) 21 *
-          (PowerSeries.mk (fun n => (a n : ℚ)) * PowerSeries.X ^ 3)
-        - (PowerSeries.C : ℚ →+* PowerSeries ℚ) 32 *
-          (PowerSeries.mk (fun n => (a n : ℚ)) * PowerSeries.X ^ 6) := by
-    rw [map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 5,
-      map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 36,
-      map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 16,
-      map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 3,
-      map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 21,
-      map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 32]
+  have e1 : mk (fun n => (a n : ℚ)) *
+      ((1 + X) * (2 * X + 1) * (X - 1) ^ 2 *
+        (2 * X - 1) ^ 3) =
+      (C : ℚ →+* PowerSeries ℚ) 5 *
+          (mk (fun n => (a n : ℚ)) * X ^ 1)
+        + (C : ℚ →+* PowerSeries ℚ) 36 *
+          (mk (fun n => (a n : ℚ)) * X ^ 4)
+        + (C : ℚ →+* PowerSeries ℚ) 16 *
+          (mk (fun n => (a n : ℚ)) * X ^ 7)
+        - mk (fun n => (a n : ℚ))
+        - (C : ℚ →+* PowerSeries ℚ) 3 *
+          (mk (fun n => (a n : ℚ)) * X ^ 2)
+        - (C : ℚ →+* PowerSeries ℚ) 21 *
+          (mk (fun n => (a n : ℚ)) * X ^ 3)
+        - (C : ℚ →+* PowerSeries ℚ) 32 *
+          (mk (fun n => (a n : ℚ)) * X ^ 6) := by
+    rw [map_ofNat (C : ℚ →+* PowerSeries ℚ) 5,
+      map_ofNat (C : ℚ →+* PowerSeries ℚ) 36,
+      map_ofNat (C : ℚ →+* PowerSeries ℚ) 16,
+      map_ofNat (C : ℚ →+* PowerSeries ℚ) 3,
+      map_ofNat (C : ℚ →+* PowerSeries ℚ) 21,
+      map_ofNat (C : ℚ →+* PowerSeries ℚ) 32]
     ring
-  have e2 : (-1 - 2 * PowerSeries.X + 4 * PowerSeries.X ^ 2 + 4 * PowerSeries.X ^ 3 -
-      8 * PowerSeries.X ^ 5 : PowerSeries ℚ) =
-      PowerSeries.X ^ 2 * (PowerSeries.C : ℚ →+* PowerSeries ℚ) 4
-        + PowerSeries.X ^ 3 * (PowerSeries.C : ℚ →+* PowerSeries ℚ) 4
+  have e2 : (-1 - 2 * X + 4 * X ^ 2 + 4 * X ^ 3 -
+      8 * X ^ 5 : PowerSeries ℚ) =
+      X ^ 2 * (C : ℚ →+* PowerSeries ℚ) 4
+        + X ^ 3 * (C : ℚ →+* PowerSeries ℚ) 4
         - 1
-        - PowerSeries.X ^ 1 * (PowerSeries.C : ℚ →+* PowerSeries ℚ) 2
-        - PowerSeries.X ^ 5 * (PowerSeries.C : ℚ →+* PowerSeries ℚ) 8 := by
-    rw [map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 4,
-      map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 2,
-      map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 8]
+        - X ^ 1 * (C : ℚ →+* PowerSeries ℚ) 2
+        - X ^ 5 * (C : ℚ →+* PowerSeries ℚ) 8 := by
+    rw [map_ofNat (C : ℚ →+* PowerSeries ℚ) 4,
+      map_ofNat (C : ℚ →+* PowerSeries ℚ) 2,
+      map_ofNat (C : ℚ →+* PowerSeries ℚ) 8]
     ring
   rw [e1, e2]
   ext m
-  simp only [map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_mul_X_pow',
-    PowerSeries.coeff_mk, PowerSeries.coeff_mul_C, PowerSeries.coeff_X_pow,
-    PowerSeries.coeff_one]
+  simp only [map_add, map_sub, coeff_C_mul, coeff_mul_X_pow',
+    coeff_mk, coeff_mul_C, coeff_X_pow,
+    coeff_one]
   rcases Nat.lt_or_ge m 7 with hm | hm
   · interval_cases m <;> norm_num [vq]
   · obtain ⟨k, rfl⟩ : ∃ k, m = k + 7 := ⟨m - 7, by omega⟩

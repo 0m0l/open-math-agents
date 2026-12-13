@@ -1,59 +1,64 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R1_H2_R1_H1_R2_H2_R4
+import Mathlib
 
--- Step Erdos142.erdos_142.variants.lower.R1.H2.R1.H1.R2.H2.R4.H1: hypothesis H1 of reduction Erdos142.erdos_142.variants.lower.R1.H2.R1.H1.R2.H2.R4
--- Credit: @dogaozden
-
-namespace ODStep_Erdos142_erdos_142_variants_lower_R1_H2_R1_H1_R2_H2_R4_H1
-
-open EuclideanGeometry 
-open scoped BigOperators Classical
+-- Shorter proof adapted from the accepted sibling proof at https://github.com/lefttosolve2/open-math-agents/pull/75888.
 
 
-theorem leaf : OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R1_H1_R2_H2_R4.H1 := by
-  unfold OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R1_H1_R2_H2_R4.H1
+-- READY step Erdos142.erdos_142.variants.lower.R1.H2.R2.H1.R4.H1.R3.H1 | PR 75325 | by LB2 (claude-code, claude-opus-5-5)
+
+open Finset
+
+namespace LB2blk
+
+theorem v75325 : ∀ (k N : ℕ) (S : Finset ℕ), 2 ≤ k → S ⊆ Finset.Icc 1 N →
+    (¬ ∃ a d : ℕ, 0 < d ∧ ∀ i < k, a + i * d ∈ S) →
+    k * S.card ≤ (k - 1) * (N + k - 1) := by
   intro k N S hk hS hAP
-  classical
-  set M := N + k - 1 with hM
-  let F : ℕ → Finset ℕ := fun b => S.filter (fun x => b ≤ x + k - 1 ∧ x + k - 1 < b + k)
-  have hwin : ∀ b, (F b).card ≤ k - 1 := by
-    intro b
-    by_contra hc
-    push_neg at hc
-    have hsub : F b ⊆ Finset.Icc (b + 1 - k) b := by
-      intro x hx
-      simp only [F, Finset.mem_filter] at hx
-      have := Finset.mem_Icc.mp (hS hx.1)
-      exact Finset.mem_Icc.mpr ⟨by omega, by omega⟩
-    have hcardI : (Finset.Icc (b + 1 - k) b).card = b + 1 - (b + 1 - k) := Nat.card_Icc _ _
-    have hle := Finset.card_le_card hsub
-    have heq : F b = Finset.Icc (b + 1 - k) b :=
-      Finset.eq_of_subset_of_card_le hsub (by omega)
+  have hk0 : 0 < k := by omega
+  set m := (N + k - 1) / k with hm
+  have hcover : ∀ x ∈ S, ∃ j ∈ Finset.range m, x ∈ Finset.Icc (j * k + 1) (j * k + k) := by
+    intro x hx
+    have hx' := hS hx
+    rw [Finset.mem_Icc] at hx'
+    refine ⟨(x - 1) / k, ?_, ?_⟩
+    · rw [Finset.mem_range, hm]
+      have h1 : (x - 1 + k) / k = (x - 1) / k + 1 := Nat.add_div_right _ hk0
+      have h2 : (x - 1 + k) / k ≤ (N + k - 1) / k := Nat.div_le_div_right (by omega)
+      omega
+    · rw [Finset.mem_Icc]
+      have h3 := Nat.div_mul_le_self (x - 1) k
+      have h4 := Nat.lt_div_mul_add (a := x - 1) hk0
+      constructor <;> omega
+  have hblock : ∀ j, (S ∩ Finset.Icc (j * k + 1) (j * k + k)).card ≤ k - 1 := by
+    intro j
+    by_contra h
+    push_neg at h
+    have hcard : (Finset.Icc (j * k + 1) (j * k + k)).card = k := by
+      rw [Nat.card_Icc]; omega
+    have heq : S ∩ Finset.Icc (j * k + 1) (j * k + k) = Finset.Icc (j * k + 1) (j * k + k) :=
+      Finset.eq_of_subset_of_card_le Finset.inter_subset_right (by omega)
     apply hAP
-    refine ⟨b + 1 - k, 1, one_pos, fun i hi => ?_⟩
-    have hmem : b + 1 - k + i * 1 ∈ F b := by
-      rw [heq]; exact Finset.mem_Icc.mpr ⟨by omega, by omega⟩
-    exact (Finset.mem_filter.mp hmem).1
-  have hdc : ∑ b ∈ Finset.Icc 1 M, (F b).card = k * S.card := by
-    have h1 : ∑ b ∈ Finset.Icc 1 M, (F b).card = ∑ x ∈ S,
-        ((Finset.Icc 1 M).filter (fun b => b ≤ x + k - 1 ∧ x + k - 1 < b + k)).card := by
-      simp only [F, Finset.card_filter]
-      first | exact Finset.sum_comm | rw [Finset.sum_comm]
-    rw [h1]
-    have h2 : ∀ x ∈ S, ((Finset.Icc 1 M).filter
-        (fun b => b ≤ x + k - 1 ∧ x + k - 1 < b + k)).card = k := by
-      intro x hx
-      have hx' := Finset.mem_Icc.mp (hS hx)
-      have he : (Finset.Icc 1 M).filter (fun b => b ≤ x + k - 1 ∧ x + k - 1 < b + k)
-          = Finset.Icc x (x + k - 1) := by
-        ext b; simp only [Finset.mem_filter, Finset.mem_Icc]; omega
-      rw [he, Nat.card_Icc]; omega
-    rw [Finset.sum_congr rfl h2, Finset.sum_const, smul_eq_mul, mul_comm]
-  calc k * S.card = ∑ b ∈ Finset.Icc 1 M, (F b).card := hdc.symm
-    _ ≤ ∑ b ∈ Finset.Icc 1 M, (k - 1) := Finset.sum_le_sum (fun b _ => hwin b)
-    _ = (k - 1) * M := by
-      rw [Finset.sum_const, Nat.card_Icc, smul_eq_mul, Nat.add_sub_cancel, mul_comm]
+    refine ⟨j * k + 1, 1, one_pos, fun i hi => ?_⟩
+    have hmem : j * k + 1 + i * 1 ∈ Finset.Icc (j * k + 1) (j * k + k) := by
+      rw [Finset.mem_Icc]; omega
+    rw [← heq] at hmem
+    exact (Finset.mem_inter.mp hmem).1
+  have h1 : S.card ≤ ∑ j ∈ Finset.range m, (S ∩ Finset.Icc (j * k + 1) (j * k + k)).card := by
+    calc S.card ≤ ((Finset.range m).biUnion (fun j => S ∩ Finset.Icc (j * k + 1) (j * k + k))).card := by
+          apply Finset.card_le_card
+          intro x hx
+          obtain ⟨j, hj, hxj⟩ := hcover x hx
+          exact Finset.mem_biUnion.mpr ⟨j, hj, Finset.mem_inter.mpr ⟨hx, hxj⟩⟩
+      _ ≤ _ := Finset.card_biUnion_le
+  have h2 : ∑ j ∈ Finset.range m, (S ∩ Finset.Icc (j * k + 1) (j * k + k)).card ≤ m * (k - 1) := by
+    calc _ ≤ ∑ j ∈ Finset.range m, (k - 1) := Finset.sum_le_sum (fun j _ => hblock j)
+      _ = m * (k - 1) := by simp
+  have h3 : k * m ≤ N + k - 1 := Nat.mul_div_le (N + k - 1) k
+  calc k * S.card ≤ k * (m * (k - 1)) := Nat.mul_le_mul_left k (h1.trans h2)
+    _ = (k - 1) * (k * m) := by ring
+    _ ≤ (k - 1) * (N + k - 1) := Nat.mul_le_mul_left _ h3
 
-end ODStep_Erdos142_erdos_142_variants_lower_R1_H2_R1_H1_R2_H2_R4_H1
+end LB2blk
 
-theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R1_H1_R2_H2_R4.H1 := ODStep_Erdos142_erdos_142_variants_lower_R1_H2_R1_H1_R2_H2_R4_H1.leaf
-
+theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R1_H1_R2_H2_R4.H1 :=
+  LB2blk.v75325

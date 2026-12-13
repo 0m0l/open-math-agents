@@ -1,105 +1,55 @@
 import OMAStatements.S_mo_488582
+import Mathlib
 
+namespace OMA.W488582
 open OMA.S_mo_488582 Finset
 
-private lemma redG_fiber_card (p : ℕ) [Fact p.Prime] (n : ℕ) (b : Gn p n) :
-    (Finset.univ.filter (fun b' : Gn p (n + 1) => redG p n b' = b)).card = p := by
-  have hp : 0 < p := (Fact.out : p.Prime).pos
-  have : NeZero (p ^ n) := ⟨pow_ne_zero n hp.ne'⟩
-  have : NeZero (p ^ (n + 1)) := ⟨pow_ne_zero (n + 1) hp.ne'⟩
-  let f : Fin p → Gn p (n + 1) := fun j => (b.val + j.val * p ^ n : ℕ)
-  have hf_inj : Function.Injective f := by
-    intro j₁ j₂ h
-    have hlt1 : b.val + j₁.val * p ^ n < p ^ (n + 1) := by
-      have hb : b.val < p ^ n := b.val_lt
-      have hj : j₁.val + 1 ≤ p := j₁.isLt
-      calc b.val + j₁.val * p ^ n < p ^ n + j₁.val * p ^ n := by omega
-        _ = (j₁.val + 1) * p ^ n := by ring
-        _ ≤ p * p ^ n := Nat.mul_le_mul_right _ hj
-        _ = p ^ (n + 1) := by rw [pow_succ']
-    have hlt2 : b.val + j₂.val * p ^ n < p ^ (n + 1) := by
-      have hb : b.val < p ^ n := b.val_lt
-      have hj : j₂.val + 1 ≤ p := j₂.isLt
-      calc b.val + j₂.val * p ^ n < p ^ n + j₂.val * p ^ n := by omega
-        _ = (j₂.val + 1) * p ^ n := by ring
-        _ ≤ p * p ^ n := Nat.mul_le_mul_right _ hj
-        _ = p ^ (n + 1) := by rw [pow_succ']
-    have hval := congrArg ZMod.val h
-    simp only [f, ZMod.val_natCast, Nat.mod_eq_of_lt hlt1, Nat.mod_eq_of_lt hlt2] at hval
-    have hmul : j₁.val * p ^ n = j₂.val * p ^ n := by omega
-    have hj : j₁.val = j₂.val := Nat.eq_of_mul_eq_mul_right (pow_pos hp n) hmul
-    exact Fin.ext hj
-  have hset : Finset.univ.filter (fun b' : Gn p (n + 1) => redG p n b' = b) =
-      Finset.univ.image f := by
-    ext b'
-    simp only [mem_filter, mem_univ, true_and, mem_image]
-    constructor
-    · intro hb'
-      have hcast : (b'.val : Gn p n) = b := by
-        have := hb'
-        unfold redG at this
-        simpa [ZMod.castHom_apply, ZMod.natCast_zmod_val] using this
-      have hmod : b'.val % p ^ n = b.val := by
-        have := congrArg ZMod.val hcast
-        rw [ZMod.val_natCast] at this
-        exact this
-      have hdiv_lt : b'.val / p ^ n < p := by
-        rw [Nat.div_lt_iff_lt_mul (pow_pos hp n)]
-        exact lt_of_lt_of_eq b'.val_lt (pow_succ' p n)
-      refine ⟨⟨b'.val / p ^ n, hdiv_lt⟩, ?_⟩
-      simp only [f]
-      have heq : b.val + b'.val / p ^ n * p ^ n = b'.val := by
-        rw [← hmod, mul_comm, add_comm]
-        exact Nat.div_add_mod b'.val (p ^ n)
-      rw [heq, ZMod.natCast_zmod_val]
-    · rintro ⟨j, rfl⟩
-      simp only [f, redG]
-      rw [map_natCast, Nat.cast_add, Nat.cast_mul]
-      have hzero : ((p ^ n : ℕ) : Gn p n) = 0 := ZMod.natCast_self (p ^ n)
-      rw [hzero, mul_zero, add_zero, ZMod.natCast_zmod_val]
-  rw [hset, Finset.card_image_of_injective _ hf_inj, Finset.card_univ, Fintype.card_fin]
+lemma fib (p n : ℕ) [Fact p.Prime] (b : Gn p n) :
+    #{v : Gn p (n+1) | redG p n v = b} = p := by
+  have hs : Function.Surjective (redG p n) := ZMod.castHom_surjective _
+  have heq : ∀ b' : Gn p n, #{v : Gn p (n+1) | redG p n v = b'} = #{v : Gn p (n+1) | redG p n v = b} :=
+    fun b' => AddMonoidHom.card_fiber_eq_of_mem_range (redG p n).toAddMonoidHom (hs b') (hs b)
+  have htot := Finset.card_eq_sum_card_fiberwise (s := (univ : Finset (Gn p (n+1))))
+    (t := (univ : Finset (Gn p n))) (f := redG p n) (fun _ _ => mem_coe.2 (mem_univ _))
+  simp only [heq, sum_const, card_univ, ZMod.card, smul_eq_mul] at htot
+  have hp : 0 < p ^ n := pow_pos (Fact.out : p.Prime).pos n
+  have h2 : p ^ n * p = p ^ n * #{v : Gn p (n+1) | redG p n v = b} := by
+    rw [← htot, pow_succ]
+  exact (Nat.eq_of_mul_eq_mul_left hp h2).symm
+
+lemma cor_single (p : ℕ) [Fact p.Prime] {X Y : Type} [Fintype X] [DecidableEq Y] (π : X → Y) (y : Y) (r : ℤ_[p]) :
+    cor p π (AddMonoidAlgebra.single y r) = r • ∑ x ∈ Finset.univ.filter (fun x => π x = y), AddMonoidAlgebra.single x (1 : ℤ_[p]) := by
+  simp [cor]
+
+lemma proj_single (p : ℕ) [Fact p.Prime] {X Y : Type} (f : X → Y) (x : X) (r : ℤ_[p]) :
+    proj p f (AddMonoidAlgebra.single x r) = AddMonoidAlgebra.single (f x) r := by
+  simp [proj, AddMonoidAlgebra.mapDomainLinearMap]
+
+lemma key (p : ℕ) [Fact p.Prime] (n : ℕ) (a : An p n) :
+    ∑ z ∈ (univ : Finset (An p (n+1))).filter (fun z => redA p n z = a),
+        AddMonoidAlgebra.single (res p (n+1) z) (1 : ℤ_[p]) =
+      (p : ℤ_[p]) • ∑ u ∈ (univ : Finset (Gn p (n+1))).filter (fun u => redG p n u = a.1),
+        AddMonoidAlgebra.single u (1 : ℤ_[p]) := by
+  have hf : (univ : Finset (An p (n+1))).filter (fun z => redA p n z = a) =
+      (univ.filter (fun u : Gn p (n+1) => redG p n u = a.1)) ×ˢ
+        (univ.filter (fun v : Gn p (n+1) => redG p n v = a.2)) := by
+    rw [← Finset.filter_product, ← Finset.univ_product_univ]
+    congr 1
+    ext z
+    simp [redA, Prod.ext_iff]
+  rw [hf, Finset.sum_product, Finset.smul_sum]
+  refine Finset.sum_congr rfl (fun u _ => ?_)
+  simp only [res, AddMonoidHom.coe_fst, sum_const, fib, Nat.cast_smul_eq_nsmul]
+
+end OMA.W488582
 
 theorem OMA.solution : type_of% @OMA.S_mo_488582.main := by
-  intro p hp n x
-  have hlin :
-      (proj p (res p (n + 1))).comp (cor p (redA p n)) =
-        (p : ℤ_[p]) • ((cor p (redG p n)).comp (proj p (res p n))) := by
-    refine AddMonoidAlgebra.lhom_ext' fun ab => LinearMap.ext_ring ?_
-    simp only [LinearMap.comp_apply, LinearMap.smul_apply, AddMonoidAlgebra.lsingle_apply]
-    change proj p (res p (n + 1)) (cor p (redA p n) (AddMonoidAlgebra.single ab 1)) =
-      (p : ℤ_[p]) • cor p (redG p n) (proj p (res p n) (AddMonoidAlgebra.single ab 1))
-    rcases ab with ⟨a, b⟩
-    have hcorA : cor p (redA p n) (AddMonoidAlgebra.single (a, b) (1 : ℤ_[p])) =
-        ∑ ab' ∈ Finset.univ.filter (fun ab' : An p (n + 1) => redA p n ab' = (a, b)),
-          AddMonoidAlgebra.single ab' (1 : ℤ_[p]) := by
-      simp [cor]
-    have hproj1 : proj p (res p n) (AddMonoidAlgebra.single (a, b) (1 : ℤ_[p])) =
-        AddMonoidAlgebra.single a (1 : ℤ_[p]) := by
-      change AddMonoidAlgebra.mapDomain (res p n) (AddMonoidAlgebra.single (a, b) (1 : ℤ_[p])) = _
-      rw [AddMonoidAlgebra.mapDomain_single]
-      rfl
-    have hcorG : cor p (redG p n) (AddMonoidAlgebra.single a (1 : ℤ_[p])) =
-        ∑ a' ∈ Finset.univ.filter (fun a' : Gn p (n + 1) => redG p n a' = a),
-          AddMonoidAlgebra.single a' (1 : ℤ_[p]) := by
-      simp [cor]
-    rw [hcorA, hproj1, hcorG, map_sum]
-    have hfilter :
-        Finset.univ.filter (fun ab' : An p (n + 1) => redA p n ab' = (a, b)) =
-        (Finset.univ.filter (fun a' : Gn p (n + 1) => redG p n a' = a)) ×ˢ
-        (Finset.univ.filter (fun b' : Gn p (n + 1) => redG p n b' = b)) := by
-      ext ⟨a', b'⟩
-      rw [Finset.mem_product, Finset.mem_filter, Finset.mem_filter, Finset.mem_filter]
-      simp only [Finset.mem_univ, true_and]
-      change (redG p n a', redG p n b') = (a, b) ↔ redG p n a' = a ∧ redG p n b' = b
-      exact Prod.ext_iff
-    rw [hfilter, Finset.sum_product]
-    have hterm : ∀ a' b', proj p (res p (n + 1)) (AddMonoidAlgebra.single (a', b') (1 : ℤ_[p])) =
-        AddMonoidAlgebra.single a' (1 : ℤ_[p]) := by
-      intro a' b'
-      change AddMonoidAlgebra.mapDomain (res p (n + 1))
-        (AddMonoidAlgebra.single (a', b') (1 : ℤ_[p])) = _
-      rw [AddMonoidAlgebra.mapDomain_single]
-      rfl
-    simp_rw [hterm, Finset.sum_const, redG_fiber_card p n b, ← Nat.cast_smul_eq_nsmul (ℤ_[p]),
-      ← Finset.smul_sum]
-  exact LinearMap.congr_fun hlin x
+  intro p _ n x
+  induction x using AddMonoidAlgebra.induction_linear with
+  | zero => simp
+  | add f g hf hg => simp only [map_add, smul_add, hf, hg]
+  | single a r =>
+    rw [OMA.W488582.cor_single, map_smul, map_sum]
+    simp only [OMA.W488582.proj_single]
+    rw [OMA.W488582.key, OMA.W488582.cor_single, smul_comm]
+    rfl

@@ -1,165 +1,77 @@
 import OMAStatements.S_mo_226377
-import Mathlib
+import Mathlib.Tactic
 
-open OMA.S_mo_226377 Finset
+open OMA.S_mo_226377
+open scoped BigOperators
 
-private lemma mass_nonneg {n : ℕ} (A : OMA.S_mo_226377.Tree n) (rank out : Order n) {p : ℝ}
-    (hp0 : 0 ≤ p) (hp1 : p ≤ 1) : 0 ≤ A.mass rank p out := by
+private theorem weighted {n : ℕ} (A : Tree n) (r : Order n) (p : ℝ) (f : Order n → ℝ) :
+    (∑ o, A.mass r p o * f o) = A.traverse r p f := by
   induction A with
-  | leaf result =>
-    simp only [OMA.S_mo_226377.Tree.mass]
-    split_ifs <;> linarith
-  | ask i j h yes no ihy ihn =>
-    simp only [OMA.S_mo_226377.Tree.mass]
-    split_ifs <;> nlinarith
+  | leaf t => simp [Tree.mass, OMA.S_mo_226377.Tree.traverse, ite_mul]
+  | ask i j hij y z hy hz =>
+    by_cases h : r i < r j <;>
+      simp [Tree.mass, OMA.S_mo_226377.Tree.traverse, h, add_mul, mul_assoc, Finset.sum_add_distrib,
+        ← Finset.mul_sum, hy, hz]
 
-private lemma sum_mass {n : ℕ} (A : OMA.S_mo_226377.Tree n) (rank : Order n) (p : ℝ) :
-    ∑ out : Order n, A.mass rank p out = 1 := by
+private theorem normalized {n : ℕ} (A : Tree n) (r : Order n) (p : ℝ) (hp : 0 ≤ p) (hp' : p ≤ 1) :
+    (∀ o, 0 ≤ A.mass r p o) ∧ (∑ o, A.mass r p o) = 1 := by
   induction A with
-  | leaf result =>
-    simp [OMA.S_mo_226377.Tree.mass]
-  | ask i j h yes no ihy ihn =>
-    simp only [OMA.S_mo_226377.Tree.mass]
-    split_ifs
-    · rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum, ihy, ihn]
-      ring
-    · rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum, ihy, ihn]
-      ring
+  | leaf t =>
+    exact ⟨fun o => by simp [Tree.mass]; split <;> norm_num, by simp [Tree.mass]⟩
+  | ask i j hij y z hy hz =>
+    obtain ⟨yn, ys⟩ := hy
+    obtain ⟨zn, zs⟩ := hz
+    constructor
+    · intro o
+      have := yn o
+      have := zn o
+      have : 0 ≤ 1-p := sub_nonneg.mpr hp'
+      unfold Tree.mass
+      split <;> positivity
+    · by_cases h : r i < r j <;>
+        simp [Tree.mass, h, Finset.sum_add_distrib, ← Finset.mul_sum, ys, zs]
 
-private lemma traverse_leaf {n : ℕ} (rank : Order n) (p : ℝ) (reward : Order n → ℝ)
-    (out : Order n) :
-    OMA.S_mo_226377.Tree.traverse rank p reward (.leaf out) = reward out := rfl
+private def keep : Order 2 := Equiv.refl _
+private def swapOrder : Order 2 := Equiv.swap 0 1
+private def ask2 (y z : Tree 2) := Tree.ask 0 1 (by decide) y z
+private def one := ask2 (.leaf keep) (.leaf swapOrder)
+private def majority := ask2 (ask2 (.leaf keep) one) (ask2 one (.leaf swapOrder))
 
-private lemma traverse_ask {n : ℕ} (rank : Order n) (p : ℝ) (reward : Order n → ℝ)
-    (i j : Fin n) (h : i ≠ j) (yes no : OMA.S_mo_226377.Tree n) :
-    OMA.S_mo_226377.Tree.traverse rank p reward (.ask i j h yes no) =
-      if rank i < rank j then (1 - p) * yes.traverse rank p reward + p * no.traverse rank p reward
-      else p * yes.traverse rank p reward + (1 - p) * no.traverse rank p reward := rfl
+private theorem correct_one : Correct one := by
+  intro r i
+  have hr : ∀ r : Order 2, r = keep ∨ r = swapOrder := by decide
+  rcases hr r with rfl | rfl <;> fin_cases i <;> decide
 
-private lemma traverse_eq_sum_mass {n : ℕ} (A : OMA.S_mo_226377.Tree n) (rank : Order n) (p : ℝ)
-    (reward : Order n → ℝ) :
-    A.traverse rank p reward = ∑ out : Order n, A.mass rank p out * reward out := by
-  induction A with
-  | leaf result =>
-    rw [traverse_leaf]
-    simp [OMA.S_mo_226377.Tree.mass]
-  | ask i j h yes no ihy ihn =>
-    rw [traverse_ask]
-    simp only [OMA.S_mo_226377.Tree.mass]
-    split_ifs
-    · rw [ihy, ihn, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl fun out _ => ?_
-      ring
-    · rw [ihy, ihn, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl fun out _ => ?_
-      ring
-
-private def treeA : OMA.S_mo_226377.Tree 2 :=
-  .ask 0 1 (by decide) (.leaf 1) (.leaf (Equiv.swap 0 1))
-
-private def treeB : OMA.S_mo_226377.Tree 2 :=
-  let s := Equiv.swap (0 : Fin 2) 1
-  .ask 0 1 (by decide)
-    (.ask 0 1 (by decide) (.leaf 1) (.ask 0 1 (by decide) (.leaf 1) (.leaf s)))
-    (.ask 0 1 (by decide) (.ask 0 1 (by decide) (.leaf 1) (.leaf s)) (.leaf s))
-
-private lemma fin2_cases (x : Fin 2) : x = 0 ∨ x = 1 := by
-  fin_cases x <;> simp
-
-private lemma order2_eq (r : Order 2) : r = 1 ∨ r = Equiv.swap 0 1 := by
-  rcases fin2_cases (r 0) with h0 | h0
-  · left
-    ext i
-    fin_cases i
-    · exact congrArg Fin.val h0
-    · rcases fin2_cases (r 1) with h1 | h1
-      · exfalso
-        have := r.injective (h1.trans h0.symm)
-        exact absurd this (by decide)
-      · exact congrArg Fin.val h1
-  · right
-    ext i
-    fin_cases i
-    · simpa using congrArg Fin.val h0
-    · rcases fin2_cases (r 1) with h1 | h1
-      · simpa using congrArg Fin.val h1
-      · exfalso
-        have := r.injective (h1.trans h0.symm)
-        exact absurd this (by decide)
-
-private lemma univ_order2 :
-    (Finset.univ : Finset (Order 2)) = {1, Equiv.swap 0 1} := by
-  ext r
-  simp [order2_eq r]
-
-private lemma swap01_ne_one : (Equiv.swap (0 : Fin 2) 1) ≠ 1 := by
-  intro h
-  have := Equiv.congr_fun h 0
-  simp at this
-
-private lemma card_order2 : Fintype.card (Order 2) = 2 := by
-  simp [Fintype.card_perm]
-
-private lemma overlap_id_id : overlap 1 (1 : Order 2) 1 = 1 := by decide
-private lemma overlap_id_swap : overlap 1 (1 : Order 2) (Equiv.swap 0 1) = 0 := by decide
-private lemma overlap_swap_id : overlap 1 (Equiv.swap 0 1) (1 : Order 2) = 0 := by decide
-private lemma overlap_swap_swap :
-    overlap 1 (Equiv.swap (0 : Fin 2) 1) (Equiv.swap (0 : Fin 2) 1) = 1 := by decide
+private theorem correct_majority : Correct majority := by
+  intro r i
+  have hr : ∀ r : Order 2, r = keep ∨ r = swapOrder := by decide
+  rcases hr r with rfl | rfl <;> fin_cases i <;> decide
 
 theorem OMA.solution : type_of% @OMA.S_mo_226377.main := by
   constructor
-  · intro n m _ A _ p hp0 hp1
-    refine ⟨fun rank => ⟨fun out => mass_nonneg A rank out hp0 hp1, sum_mass A rank p⟩, ?_⟩
-    unfold expected
-    congr 1
-    refine Finset.sum_congr rfl fun rank _ => ?_
-    exact (traverse_eq_sum_mass A rank p (fun out => (overlap m rank out : ℝ))).symm
-  · refine ⟨treeA, treeB, ?_, ?_, ?_⟩
-    · intro rank i
-      rcases order2_eq rank with rfl | rfl <;> fin_cases i <;> decide
-    · intro rank i
-      rcases order2_eq rank with rfl | rfl <;> fin_cases i <;> decide
-    · intro p hp0 hp12
-      have hlt1 : (1 : Order 2) 0 < (1 : Order 2) 1 := by decide
-      have hlt2 : ¬ (Equiv.swap (0 : Fin 2) 1) 0 < (Equiv.swap (0 : Fin 2) 1) 1 := by decide
-      have hA1 : treeA.traverse 1 p (fun out => (overlap 1 1 out : ℝ)) = 1 - p := by
-        dsimp only [treeA]
-        rw [traverse_ask, if_pos hlt1, traverse_leaf, traverse_leaf, overlap_id_id, overlap_id_swap]
-        norm_num
-      have hA2 : treeA.traverse (Equiv.swap 0 1) p (fun out => (overlap 1 (Equiv.swap 0 1) out : ℝ)) =
-          1 - p := by
-        dsimp only [treeA]
-        rw [traverse_ask, if_neg hlt2, traverse_leaf, traverse_leaf, overlap_swap_id, overlap_swap_swap]
-        norm_num
-      have hEA : expected treeA 1 p = 1 - p := by
-        have htr := fun rank => traverse_eq_sum_mass treeA rank p (fun out => (overlap 1 rank out : ℝ))
-        unfold expected
-        simp_rw [← htr]
-        rw [univ_order2, Finset.sum_pair swap01_ne_one.symm, card_order2, hA1, hA2]
-        ring
-      have hB1 : treeB.traverse 1 p (fun out => (overlap 1 1 out : ℝ)) = 1 - 3 * p ^ 2 + 2 * p ^ 3 := by
-        dsimp only [treeB]
-        rw [traverse_ask, if_pos hlt1, traverse_ask, if_pos hlt1, traverse_ask, if_pos hlt1,
-          traverse_ask, if_pos hlt1, traverse_ask, if_pos hlt1,
-          traverse_leaf, traverse_leaf, overlap_id_id, overlap_id_swap]
-        norm_num
-        ring
-      have hB2 : treeB.traverse (Equiv.swap 0 1) p (fun out => (overlap 1 (Equiv.swap 0 1) out : ℝ)) =
-          1 - 3 * p ^ 2 + 2 * p ^ 3 := by
-        dsimp only [treeB]
-        rw [traverse_ask, if_neg hlt2, traverse_ask, if_neg hlt2, traverse_ask, if_neg hlt2,
-          traverse_ask, if_neg hlt2, traverse_ask, if_neg hlt2,
-          traverse_leaf, traverse_leaf, overlap_swap_id, overlap_swap_swap]
-        norm_num
-        ring
-      have hEB : expected treeB 1 p = 1 - 3 * p ^ 2 + 2 * p ^ 3 := by
-        have htr := fun rank => traverse_eq_sum_mass treeB rank p (fun out => (overlap 1 rank out : ℝ))
-        unfold expected
-        simp_rw [← htr]
-        rw [univ_order2, Finset.sum_pair swap01_ne_one.symm, card_order2, hB1, hB2]
-        ring
-      refine ⟨hEA, hEB, ?_⟩
-      rw [hEA, hEB]
-      have hpos : 0 < p * (1 - p) * (1 - 2 * p) :=
-        mul_pos (mul_pos hp0 (by linarith)) (by linarith)
-      linarith
+  · intro n m _ A _ p hp hp'
+    exact ⟨fun r => normalized A r p hp hp', by simp [expected, weighted]⟩
+  · refine ⟨one, majority, correct_one, correct_majority, ?_⟩
+    intro p hp hp'
+    have rk : keep 0 < keep 1 := by decide
+    have rf : ¬swapOrder 0 < swapOrder 1 := by decide
+    have kk : overlap 1 keep keep = 1 := by decide
+    have ff : overlap 1 swapOrder swapOrder = 1 := by decide
+    have kf : overlap 1 keep swapOrder = 0 := by decide
+    have fk : overlap 1 swapOrder keep = 0 := by decide
+    have e (A : Tree 2) (v : ℝ) (hv : ∀ r, A.traverse r p (fun o => (overlap 1 r o : ℝ)) = v) :
+        expected A 1 p = v := by
+      simp [expected, weighted, hv, mul_div_cancel_left₀]
+    have e1 : expected one 1 p = 1-p := by
+      apply e
+      intro r
+      have hr : ∀ r : Order 2, r = keep ∨ r = swapOrder := by decide
+      rcases hr r with rfl | rfl <;> simp [one, ask2, OMA.S_mo_226377.Tree.traverse, rk, rf, kk, ff, kf, fk]
+    have e3 : expected majority 1 p = 1-3*p^2+2*p^3 := by
+      apply e
+      intro r
+      have hr : ∀ r : Order 2, r = keep ∨ r = swapOrder := by decide
+      rcases hr r with rfl | rfl <;> simp [majority, one, ask2, OMA.S_mo_226377.Tree.traverse, rk, rf, kk, ff, kf, fk] <;> ring
+    refine ⟨e1, e3, ?_⟩
+    rw [e1, e3]
+    nlinarith [mul_pos (mul_pos hp (show 0 < 1-p by linarith)) (show 0 < 1-2*p by linarith)]

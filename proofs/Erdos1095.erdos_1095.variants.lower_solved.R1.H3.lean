@@ -8,6 +8,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib
 
+
 /-! Erdős 1095 `lower_solved`, hypothesis H3: definitions.
 
 `H3stmt` is the reduction's `H3`, copied verbatim.
@@ -62,6 +63,7 @@ theorem iter_deriv_recip (n k : ℝ) (j : ℕ) (x : ℝ) :
   simp
 
 end OMA.E1095
+
 
 /-! Konyagin, algebraic step: moments against polynomials, binomial shift. -/
 
@@ -160,6 +162,7 @@ theorem exists_mom_ne {n : ℕ} (b : Fin n → ℝ) (y : Fin n → ℕ) (hy : Fu
 
 end OMA.E1095.Kon
 
+
 /-! Konyagin, step: Siegel's lemma by pigeonhole, for the binomial moments. -/
 
 open Finset
@@ -226,6 +229,7 @@ theorem siegel (n r : ℕ) (hr : 1 ≤ r) (hn : 2 * r ≤ n) (y w : Fin n → �
     simp only [sub_mul, sum_sub_distrib, h', sub_self]
 
 end OMA.E1095.Kon
+
 
 /-! Konyagin, step: Taylor expansion with Lagrange remainder in the `deriv^[p]` form. -/
 
@@ -313,6 +317,7 @@ theorem taylor_bound (f : ℝ → ℝ) (r : ℕ) (N : ℝ)
     gcongr
 
 end OMA.E1095.Kon
+
 
 /-! Konyagin, step: a block of length `r X` (in a progression of step `l`) cannot contain `2r`
 good points, under three smallness conditions. -/
@@ -495,6 +500,7 @@ theorem block_vec (r : ℕ) (hr : 2 ≤ r) (W X : ℝ) (hW : 1 ≤ W) (hX : 1 �
     exact congrArg (fun z => mom z y p) (funext fun i => (hb'a i).symm)
   · rw [← hb'r]
     exact congrArg (fun z => mom z y r) (funext fun i => (hb'a i).symm)
+
 
 theorem sum_card_const {n : ℕ} (q : ℝ) : ∑ _i : Fin n, q = n * q := by
   rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
@@ -708,6 +714,7 @@ theorem block_false (r : ℕ) (hr : 2 ≤ r) (f : ℝ → ℝ) (N D D1 W δ X : 
 
 end OMA.E1095.Kon
 
+
 /-! Konyagin, step: counting by residue classes mod `l` and blocks of length `L`. -/
 
 namespace OMA.E1095.Kon
@@ -765,6 +772,7 @@ theorem block_count (S : Finset ℤ) (N : ℝ) (hN : 0 ≤ N) (hS : ∀ u ∈ S,
     _ = B * (N / L + l) := by field_simp
 
 end OMA.E1095.Kon
+
 
 /-! Konyagin, final assembly: `konyagin : KonyaginThm`. -/
 
@@ -1049,6 +1057,7 @@ theorem konyagin : KonyaginThm := by
 
 end OMA.E1095
 
+
 /-! Erdős 1095 `lower_solved`, H3 in the elementary range `k^{1.03} ≤ n ≤ k^{1.9}`.
 
 For a fixed `w`, the numerator is forced to be `v = ⌊nw/u⌋ + 1`. There are at most
@@ -1061,6 +1070,7 @@ open Filter Real Finset
 namespace OMA.E1095
 
 end OMA.E1095
+
 
 /-! Erdős 1095 `lower_solved`: `KonyaginThm → H3` on the whole range `k^{1.9} ≤ n < exp(c log² k)`.
 
@@ -1424,6 +1434,7 @@ theorem H3kon (hKon : KonyaginThm) : ∀ d : ℝ, 0 < d → ∃ c : ℝ, 0 < c �
 
 end OMA.E1095
 
+
 /-! Erdős 1095 `lower_solved`: H3 assembly.
 
 * `H3_of_kon : KonyaginThm → H3stmt`, where `H3stmt` is the reduction's `H3` verbatim.
@@ -1450,6 +1461,7 @@ theorem H3_of_kon (hK : KonyaginThm) : H3stmt := by
 
 end OMA.E1095
 
+
 /-! Erdős 1095 `lower_solved`, hypothesis H3, proved unconditionally from `konyagin`. -/
 
 namespace OMA.E1095
@@ -1457,5 +1469,6 @@ namespace OMA.E1095
 theorem H3_proved : H3stmt := H3_of_kon konyagin
 
 end OMA.E1095
+
 
 theorem OMA.solution : OMA.R_Erdos1095_erdos_1095_variants_lower_solved_R1.H3 := OMA.E1095.H3_proved

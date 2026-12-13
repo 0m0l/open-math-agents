@@ -130,10 +130,11 @@ private lemma invKL_eq_truncHalf {α : Type*} {M : Matroid α} (hfin : M.Finite)
   rw [invKL]
   simp [hfin, hrk.ne', RPoly]
 
-private lemma invKL_coeff_ge {α : Type*} {M : Matroid α} (hfin : M.Finite) (hrk : 0 < rk M)
-    {i : ℕ} (hi : rk M ≤ 2 * i) : (invKL M).coeff i = 0 := by
-  rw [invKL_eq_truncHalf hfin hrk, coeff_truncHalf]
-  simp [show ¬ 2 * i < rk M by omega]
+private lemma invKL_coeff_ge {α : Type*} {M : Matroid α} (hfin : M.Finite)
+    {i : ℕ} (hi : rk M ≤ 2 * i) (h0 : 0 < i) : (invKL M).coeff i = 0 := by
+  rcases Nat.eq_zero_or_pos (rk M) with h | h
+  · rw [invKL_of_rk_zero hfin h, Polynomial.coeff_one, if_neg h0.ne']
+  · rw [invKL_eq_truncHalf hfin h, coeff_truncHalf, if_neg (by omega)]
 
 private lemma flatRk_le_rk {α : Type*} {M : Matroid α} (hfin : M.Finite) {F : Set α}
     (_hF : F ⊆ M.E) : flatRk M F ≤ rk M := by
@@ -172,16 +173,7 @@ private lemma RPoly_coeff_gt {α : Type*} {M : Matroid α} (hfin : M.Finite) :
   have hle : flatRk M F ≤ rk M := flatRk_le_rk hfin hflat.subset_ground
   rw [mul_assoc, Polynomial.coeff_C_mul, coeff_X_pow_mul_eq]
   split_ifs with hij
-  · by_cases hrk0 : rk (M.restrict F) = 0
-    · rw [invKL_of_rk_zero hFfin hrk0, Polynomial.coeff_one]
-      have h0 : flatRk M F = 0 := by rw [← rk_restrict_eq]; exact hrk0
-      split_ifs with hsub
-      · omega
-      · simp
-    · have hrk_pos : 0 < rk (M.restrict F) := Nat.pos_of_ne_zero hrk0
-      have h2 : rk (M.restrict F) ≤ 2 * (i - (rk M - flatRk M F)) := by
-        rw [rk_restrict_eq]; omega
-      rw [invKL_coeff_ge hFfin hrk_pos h2, mul_zero]
+  · rw [invKL_coeff_ge hFfin (by rw [rk_restrict_eq]; omega) (by omega), mul_zero]
   · simp
 
 private lemma invKL_unique {α : Type*} {M : Matroid α} (hfin : M.Finite) (hrk : 0 < rk M)
@@ -200,25 +192,19 @@ private lemma invKL_unique {α : Type*} {M : Matroid α} (hfin : M.Finite) (hrk 
     omega
   · rw [invKL_eq_truncHalf hfin hrk, coeff_truncHalf, if_neg hi, hq_deg i (by omega)]
 
-private lemma invKL_palindromic {α : Type*} {M : Matroid α} (hfin : M.Finite) (hrk : 0 < rk M) :
+private lemma invKL_palindromic {α : Type*} {M : Matroid α} (hfin : M.Finite) :
     ∀ i ≤ rk M, (invKL M + RPoly M).coeff i = (invKL M + RPoly M).coeff (rk M - i) := by
   intro i hi
-  by_cases h1 : 2 * i < rk M
-  · have h2 : rk M ≤ 2 * (rk M - i) := by omega
-    rw [Polynomial.coeff_add, Polynomial.coeff_add, invKL_coeff_ge hfin hrk h2, zero_add]
-    rw [invKL_eq_truncHalf hfin hrk, coeff_truncHalf, if_pos h1,
+  rcases lt_trichotomy (2 * i) (rk M) with h1 | h1 | h1
+  · rw [Polynomial.coeff_add, Polynomial.coeff_add, invKL_coeff_ge (i := rk M - i) hfin (by omega)
+      (by omega), zero_add, invKL_eq_truncHalf hfin (by omega), coeff_truncHalf, if_pos h1,
       Polynomial.coeff_sub, coeff_revPoly, if_pos hi]
     omega
-  · by_cases h2 : 2 * i = rk M
-    · have heq : rk M - i = i := by omega
-      rw [heq]
-    · have hlt : 2 * (rk M - i) < rk M := by omega
-      rw [Polynomial.coeff_add, Polynomial.coeff_add, invKL_coeff_ge hfin hrk (by omega), zero_add]
-      rw [invKL_eq_truncHalf hfin hrk, coeff_truncHalf, if_pos hlt,
-        Polynomial.coeff_sub, coeff_revPoly, if_pos (by omega)]
-      have hsub : rk M - (rk M - i) = i := by omega
-      rw [hsub]
-      omega
+  · rw [show rk M - i = i by omega]
+  · rw [Polynomial.coeff_add, Polynomial.coeff_add, invKL_coeff_ge hfin h1.le (by omega), zero_add,
+      invKL_eq_truncHalf hfin (by omega), coeff_truncHalf, if_pos (by omega : 2 * (rk M - i) < rk M),
+      Polynomial.coeff_sub, coeff_revPoly, if_pos (by omega), show rk M - (rk M - i) = i by omega]
+    omega
 
 private lemma isFlat_iff_eRk_lt {α : Type*} {M : Matroid α} (hfin : M.Finite) {F : Set α} :
     M.IsFlat F ↔ F ⊆ M.E ∧ ∀ e ∈ M.E \ F, M.eRk F < M.eRk (insert e F) := by
@@ -262,466 +248,35 @@ private lemma isFlat_iff_flatRk_lt {α : Type*} {M : Matroid α} (hfin : M.Finit
 -- Part 3: Combinatorial sum identities, freeOn, addColoop, circuitOn
 -- =========================================================================
 
-private lemma sum_powerset_neg_one_pow {α : Type*} (s : Finset α) :
-    ∑ t ∈ s.powerset, (-1 : ℤ) ^ t.card = if s = ∅ then 1 else 0 := by
-  induction s using Finset.induction_on with
-  | empty => simp
-  | @insert a s ha ih =>
-    rw [Finset.powerset_insert, Finset.sum_union]
-    · rw [Finset.sum_image]
-      · have heq : (∑ x ∈ s.powerset, (-1 : ℤ) ^ (insert a x).card) =
-            - ∑ x ∈ s.powerset, (-1 : ℤ) ^ x.card := by
-          rw [← Finset.sum_neg_distrib]
-          refine Finset.sum_congr rfl fun x hx => ?_
-          have hax : a ∉ x := fun h => ha (Finset.mem_powerset.mp hx h)
-          rw [Finset.card_insert_of_notMem hax, pow_succ]
-          ring
-        rw [heq, add_neg_cancel, if_neg (Finset.insert_ne_empty a s)]
-      · intro x hx y hy heq
-        have hax : a ∉ x := fun h => ha (Finset.mem_powerset.mp hx h)
-        have hay : a ∉ y := fun h => ha (Finset.mem_powerset.mp hy h)
-        ext z
-        by_cases hza : z = a
-        · subst hza; exact iff_of_false hax hay
-        · have hz := Finset.ext_iff.mp heq z
-          simpa [Finset.mem_insert, hza] using hz
-    · rw [Finset.disjoint_left]
-      intro t ht1 ht2
-      rw [Finset.mem_image] at ht2
-      obtain ⟨u, _, rfl⟩ := ht2
-      exact ha (Finset.mem_powerset.mp ht1 (Finset.mem_insert_self a u))
+open Finset in
+private lemma sumK {α ι R : Type*} [DecidableEq α] [CommRing R] (x : R) (s : Finset α)
+    (E : Finset ι) (f : ι → Finset α) :
+    ∑ t ∈ s.powerset, x ^ t.card * ((E.filter fun i => f i ⊆ t).card : R) =
+      ∑ i ∈ E, if f i ⊆ s then x ^ (f i).card * (1 + x) ^ (s.card - (f i).card) else 0 := by
+  simp_rw [card_filter, Nat.cast_sum, mul_sum]
+  rw [sum_comm]
+  refine sum_congr rfl fun i _ => ?_
+  split_ifs with h
+  · have := prod_add (fun _ => x) (fun j => if j ∉ f i then (1:R) else 0) s
+    rw [← prod_sdiff h, prod_congr rfl fun j hj => congrArg (x + ·) (if_pos (mem_sdiff.1 hj).2),
+      prod_congr rfl fun j hj => congrArg (x + ·) (if_neg (not_not.2 hj))] at this
+    simp only [prod_const, prod_boole, add_zero] at this
+    rw [← card_sdiff_of_subset h, mul_comm, add_comm 1, this]
+    refine sum_congr rfl fun t ht => ?_
+    simp only [Nat.cast_ite, Nat.cast_one, Nat.cast_zero]
+    exact congrArg _ (if_congr ⟨fun H j hj hjB => (mem_sdiff.1 hj).2 (H hjB), fun H j hj =>
+      by_contra fun hjt => H j (mem_sdiff.2 ⟨h hj, hjt⟩) hj⟩ rfl rfl)
+  · exact sum_eq_zero fun t ht => by simp [show ¬f i ⊆ t from fun h' => h (h'.trans (mem_powerset.1 ht))]
 
-private lemma sum_powerset_neg_one_pow_card {α : Type*} (s : Finset α) (hs : 2 ≤ s.card) :
-    ∑ t ∈ s.powerset, (-1 : ℤ) ^ t.card * (t.card : ℤ) = 0 := by
-  have h1 : ∀ t : Finset α, (-1 : ℤ) ^ t.card * (t.card : ℤ) =
-      ∑ a ∈ t, (-1 : ℤ) ^ t.card := by
-    intro t
-    simp [Finset.sum_const, mul_comm]
-  simp_rw [h1]
-  have hswap : (∑ t ∈ s.powerset, ∑ a ∈ t, (-1 : ℤ) ^ t.card) =
-      ∑ a ∈ s, ∑ t ∈ s.powerset.filter (fun t => a ∈ t), (-1 : ℤ) ^ t.card := by
-    simp only [Finset.sum_filter]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun t ht => ?_
-    rw [← Finset.sum_filter]
-    congr 1
-    ext a
-    simp only [Finset.mem_filter]
-    exact ⟨fun ha => ⟨Finset.mem_powerset.mp ht ha, ha⟩, fun h => h.2⟩
-  rw [hswap]
-  refine Finset.sum_eq_zero fun a ha => ?_
-  have hbij : s.powerset.filter (fun t => a ∈ t) = (s.erase a).powerset.image (insert a) := by
-    ext t
-    simp only [Finset.mem_filter, Finset.mem_powerset, Finset.mem_image]
-    constructor
-    · rintro ⟨ht, hat⟩
-      refine ⟨t.erase a, Finset.erase_subset_erase a ht, Finset.insert_erase hat⟩
-    · rintro ⟨u, hu, rfl⟩
-      refine ⟨Finset.insert_subset_iff.mpr ⟨ha, hu.trans (Finset.erase_subset a s)⟩,
-        Finset.mem_insert_self a u⟩
-  rw [hbij, Finset.sum_image]
-  · have hcard : (s.erase a).card = s.card - 1 := Finset.card_erase_of_mem ha
-    have hne : s.erase a ≠ ∅ := by
-      intro he
-      rw [he, Finset.card_empty] at hcard
-      omega
-    have heq : (∑ u ∈ (s.erase a).powerset, (-1 : ℤ) ^ (insert a u).card) =
-        - ∑ u ∈ (s.erase a).powerset, (-1 : ℤ) ^ u.card := by
-      rw [← Finset.sum_neg_distrib]
-      refine Finset.sum_congr rfl fun u hu => ?_
-      have hau : a ∉ u := fun h => (Finset.notMem_erase a s) (Finset.mem_powerset.mp hu h)
-      rw [Finset.card_insert_of_notMem hau, pow_succ]
-      ring
-    rw [heq, sum_powerset_neg_one_pow, if_neg hne, neg_zero]
-  · intro u hu v hv heq
-    have hau : a ∉ u := fun h => (Finset.notMem_erase a s) (Finset.mem_powerset.mp hu h)
-    have hav : a ∉ v := fun h => (Finset.notMem_erase a s) (Finset.mem_powerset.mp hv h)
-    ext x
-    by_cases hxa : x = a
-    · subst hxa; exact iff_of_false hau hav
-    · have hx := Finset.ext_iff.mp heq x
-      simpa [Finset.mem_insert, hxa] using hx
-
-private lemma sum_powerset_neg_one_pow_pairs {α : Type*} [LinearOrder α]
-    (s : Finset α) (P : α → α → Prop) [DecidableRel P] (hs : 3 ≤ s.card) :
-    ∑ t ∈ s.powerset, (-1 : ℤ) ^ t.card *
-      (((t ×ˢ t).filter (fun p => p.1 < p.2 ∧ P p.1 p.2)).card : ℤ) = 0 := by
-  have h1 : ∀ t : Finset α, (-1 : ℤ) ^ t.card *
-      (((t ×ˢ t).filter (fun p => p.1 < p.2 ∧ P p.1 p.2)).card : ℤ) =
-      ∑ p ∈ (t ×ˢ t).filter (fun p => p.1 < p.2 ∧ P p.1 p.2), (-1 : ℤ) ^ t.card := by
-    intro t
-    simp [Finset.sum_const, mul_comm]
-  simp_rw [h1]
-  let E := (s ×ˢ s).filter (fun p => p.1 < p.2 ∧ P p.1 p.2)
-  have hswap : (∑ t ∈ s.powerset, ∑ p ∈ (t ×ˢ t).filter (fun p => p.1 < p.2 ∧ P p.1 p.2),
-      (-1 : ℤ) ^ t.card) =
-      ∑ p ∈ E, ∑ t ∈ s.powerset.filter (fun t => p.1 ∈ t ∧ p.2 ∈ t), (-1 : ℤ) ^ t.card := by
-    have hsplit : ∀ t ∈ s.powerset,
-        (∑ p ∈ (t ×ˢ t).filter (fun p => p.1 < p.2 ∧ P p.1 p.2), (-1 : ℤ) ^ t.card) =
-        ∑ p ∈ E, if p.1 ∈ t ∧ p.2 ∈ t then (-1 : ℤ) ^ t.card else 0 := by
-      intro t ht
-      rw [← Finset.sum_filter]
-      congr 1
-      ext p
-      simp only [E, Finset.mem_filter, Finset.mem_product]
-      constructor
-      · rintro ⟨⟨hp1, hp2⟩, hlt, hP⟩
-        have ht' := Finset.mem_powerset.mp ht
-        exact ⟨⟨⟨ht' hp1, ht' hp2⟩, hlt, hP⟩, hp1, hp2⟩
-      · rintro ⟨⟨_, hlt, hP⟩, hp1, hp2⟩
-        exact ⟨⟨hp1, hp2⟩, hlt, hP⟩
-    rw [Finset.sum_congr rfl hsplit, Finset.sum_comm]
-    refine Finset.sum_congr rfl fun p _ => ?_
-    rw [Finset.sum_filter]
-  rw [hswap]
-  refine Finset.sum_eq_zero fun p hp => ?_
-  have hpE := Finset.mem_filter.mp hp
-  have hp1 : p.1 ∈ s := (Finset.mem_product.mp hpE.1).1
-  have hp2 : p.2 ∈ s := (Finset.mem_product.mp hpE.1).2
-  have hpne : p.1 ≠ p.2 := ne_of_lt hpE.2.1
-  let s' := (s.erase p.1).erase p.2
-  have hbij : s.powerset.filter (fun t => p.1 ∈ t ∧ p.2 ∈ t) =
-      s'.powerset.image (fun u => insert p.1 (insert p.2 u)) := by
-    ext t
-    simp only [Finset.mem_filter, Finset.mem_powerset, Finset.mem_image]
-    constructor
-    · rintro ⟨ht, h1, h2⟩
-      refine ⟨(t.erase p.1).erase p.2, ?_, ?_⟩
-      · intro x hx
-        simp only [s', Finset.mem_erase] at hx ⊢
-        exact ⟨hx.1, hx.2.1, ht hx.2.2⟩
-      · ext x
-        simp only [Finset.mem_insert, Finset.mem_erase]
-        by_cases hx1 : x = p.1
-        · subst hx1; simp [h1]
-        · by_cases hx2 : x = p.2
-          · subst hx2; simp [h2]
-          · simp [hx1, hx2]
-    · rintro ⟨u, hu, rfl⟩
-      refine ⟨?_, Finset.mem_insert_self p.1 _, Finset.mem_insert_of_mem (Finset.mem_insert_self p.2 _)⟩
-      intro x hx
-      simp only [Finset.mem_insert] at hx
-      rcases hx with rfl | rfl | hxu
-      · exact hp1
-      · exact hp2
-      · have hxs := hu hxu
-        simp only [s', Finset.mem_erase] at hxs
-        exact hxs.2.2
-  rw [hbij, Finset.sum_image]
-  · have hc1 : (s.erase p.1).card = s.card - 1 := Finset.card_erase_of_mem hp1
-    have hp2' : p.2 ∈ s.erase p.1 := Finset.mem_erase.mpr ⟨hpne.symm, hp2⟩
-    have hc2 : s'.card = (s.erase p.1).card - 1 := Finset.card_erase_of_mem hp2'
-    have hne : s' ≠ ∅ := by
-      intro he
-      rw [he, Finset.card_empty] at hc2
-      omega
-    have heq : (∑ u ∈ s'.powerset, (-1 : ℤ) ^ (insert p.1 (insert p.2 u)).card) =
-        ∑ u ∈ s'.powerset, (-1 : ℤ) ^ u.card := by
-      refine Finset.sum_congr rfl fun u hu => ?_
-      have hu' := Finset.mem_powerset.mp hu
-      have h2u : p.2 ∉ u := fun h => (Finset.notMem_erase p.2 _) (hu' h)
-      have h1u : p.1 ∉ insert p.2 u := by
-        rw [Finset.mem_insert]
-        rintro (h | h)
-        · exact hpne h
-        · exact (Finset.notMem_erase p.1 _) (Finset.mem_erase.mp (hu' h)).2
-      rw [Finset.card_insert_of_notMem h1u, Finset.card_insert_of_notMem h2u, pow_add]
-      rw [pow_succ]
-      ring
-    rw [heq, sum_powerset_neg_one_pow, if_neg hne]
-  · intro u hu v hv heq
-    have hu1 : p.1 ∉ insert p.2 u := by
-      rw [Finset.mem_insert]; rintro (h | h)
-      · exact hpne h
-      · exact (Finset.notMem_erase p.1 _) (Finset.mem_erase.mp (Finset.mem_powerset.mp hu h)).2
-    have hv1 : p.1 ∉ insert p.2 v := by
-      rw [Finset.mem_insert]; rintro (h | h)
-      · exact hpne h
-      · exact (Finset.notMem_erase p.1 _) (Finset.mem_erase.mp (Finset.mem_powerset.mp hv h)).2
-    have hu2 : p.2 ∉ u := fun h => (Finset.notMem_erase p.2 _) (Finset.mem_powerset.mp hu h)
-    have hv2 : p.2 ∉ v := fun h => (Finset.notMem_erase p.2 _) (Finset.mem_powerset.mp hv h)
-    ext x
-    by_cases hx1 : x = p.1
-    · subst hx1
-      have hpu : p.1 ∉ u := fun h => hu1 (Finset.mem_insert_of_mem h)
-      have hpv : p.1 ∉ v := fun h => hv1 (Finset.mem_insert_of_mem h)
-      exact iff_of_false hpu hpv
-    · by_cases hx2 : x = p.2
-      · subst hx2; exact iff_of_false hu2 hv2
-      · have hx := Finset.ext_iff.mp heq x
-        simpa [Finset.mem_insert, hx1, hx2] using hx
+open Finset in
+private lemma sum_card {α R : Type*} [DecidableEq α] [CommRing R] (x : R) (s : Finset α) :
+    ∑ t ∈ s.powerset, x ^ t.card * (t.card : R) = s.card * x * (1 + x) ^ (s.card - 1) := by
+  have := sumK x s s singleton
+  simp at this
+  rw [mul_assoc, ← this]
+  exact sum_congr rfl fun t ht => by rw [filter_mem_eq_inter, inter_eq_right.2 (mem_powerset.1 ht)]
 
 -- Free matroid formulas
-
-private lemma freeOn_isFlat {α : Type*} {E F : Set α} : (Matroid.freeOn E).IsFlat F ↔ F ⊆ E := by
-  constructor
-  · exact fun hF => hF.subset_ground
-  · intro hFE
-    rw [Matroid.isFlat_iff_closure_eq]
-    refine subset_antisymm ?_ ((Matroid.freeOn E).subset_closure F)
-    intro x hx
-    by_contra hxF
-    have hI : (Matroid.freeOn E).Indep F := Matroid.freeOn_indep hFE
-    have hbas : (Matroid.freeOn E).IsBasis F (insert x F) :=
-      (hI.insert_isBasis_iff_mem_closure).mpr hx
-    have hsub : insert x F ⊆ E := Set.insert_subset ((Matroid.freeOn E).closure_subset_ground F hx) hFE
-    have hi2 : (Matroid.freeOn E).Indep (insert x F) := Matroid.freeOn_indep hsub
-    have heq := hi2.eq_of_isBasis hbas
-    have : x ∈ F := by rw [heq]; exact Set.mem_insert x F
-    exact hxF this
-
-private lemma mobius_freeOn {α : Type*} {E : Set α} (hE : E.Finite) :
-    ∀ (n : ℕ) {F G : Set α}, F ⊆ G → G ⊆ E → (G \ F).ncard = n →
-      mobius (Matroid.freeOn E) F G = (-1 : ℤ) ^ n := by
-  intro n
-  induction n using Nat.strong_induction_on with
-  | h n ih =>
-    intro F G hFG hGE hcard
-    have hMfin : (Matroid.freeOn E).Finite := ⟨hE⟩
-    have hFflat : (Matroid.freeOn E).IsFlat F := freeOn_isFlat.mpr (hFG.trans hGE)
-    have hGflat : (Matroid.freeOn E).IsFlat G := freeOn_isFlat.mpr hGE
-    by_cases heq : F = G
-    · subst heq
-      have hn0 : n = 0 := by simpa using hcard.symm
-      subst hn0
-      rw [mobius]
-      simp [hMfin, hFflat]
-    · have hGfin : G.Finite := hE.subset hGE
-      have hGFfin : (G \ F).Finite := hGfin.sdiff
-      have hdiff_ne : (G \ F).Nonempty := Set.sdiff_nonempty.mpr fun hsub =>
-        heq (Set.Subset.antisymm hFG hsub)
-      let s := hGFfin.toFinset
-      have hs_card : s.card = n := by rw [← hcard, Set.ncard_eq_toFinset_card _ hGFfin]
-      have hs_ne : s ≠ ∅ := by
-        intro h
-        obtain ⟨x, hx⟩ := hdiff_ne
-        have : x ∈ s := hGFfin.mem_toFinset.mpr hx
-        rw [h] at this
-        exact Finset.notMem_empty x this
-      rw [mobius]
-      simp only [hMfin, hFflat, hGflat, hFG, and_self, ↓reduceDIte, heq, ↓reduceIte]
-      rw [Finset.sum_attach ((flats (Matroid.freeOn E)).filter (fun H => F ⊂ H ∧ H ⊆ G))
-        (fun H => mobius (Matroid.freeOn E) H G)]
-      have hfilt : (flats (Matroid.freeOn E)).filter (fun H => F ⊂ H ∧ H ⊆ G) =
-          (s.powerset.erase ∅).image (fun T : Finset α => F ∪ (T : Set α)) := by
-        ext H
-        simp only [Finset.mem_filter, mem_flats_iff hMfin, freeOn_isFlat, Finset.mem_image,
-          Finset.mem_erase, Finset.mem_powerset]
-        constructor
-        · rintro ⟨_, hFH, hHG⟩
-          have hHFfin : (H \ F).Finite := (hE.subset (hHG.trans hGE)).sdiff
-          refine ⟨hHFfin.toFinset, ⟨?_, ?_⟩, ?_⟩
-          · intro h0
-            obtain ⟨x, hxH, hxF⟩ := Set.exists_of_ssubset hFH
-            have : x ∈ hHFfin.toFinset := hHFfin.mem_toFinset.mpr ⟨hxH, hxF⟩
-            rw [h0] at this
-            exact Finset.notMem_empty x this
-          · intro x hx
-            rw [Set.Finite.mem_toFinset] at hx ⊢
-            exact ⟨hHG hx.1, hx.2⟩
-          · ext x
-            simp only [Set.mem_union, Finset.mem_coe, Set.Finite.mem_toFinset, Set.mem_sdiff]
-            have hFHsub := hFH.subset
-            exact ⟨fun h => h.elim (fun hx => hFHsub hx) (fun h => h.1),
-              fun hx => by by_cases hxF : x ∈ F; exact Or.inl hxF; exact Or.inr ⟨hx, hxF⟩⟩
-        · rintro ⟨T, ⟨hTne, hTs⟩, rfl⟩
-          have hTsub : (T : Set α) ⊆ G \ F := fun x hx =>
-            (hGFfin.mem_toFinset.mp (hTs hx))
-          refine ⟨Set.union_subset (hFG.trans hGE) (hTsub.trans Set.sdiff_subset |>.trans hGE), ?_,
-            Set.union_subset hFG (hTsub.trans Set.sdiff_subset)⟩
-          rw [Set.ssubset_iff_subset_ne]
-          refine ⟨Set.subset_union_left, ?_⟩
-          intro heq'
-          obtain ⟨x, hxT⟩ := Finset.nonempty_iff_ne_empty.mpr hTne
-          have hxGF := hTsub hxT
-          have hxF : x ∈ F := by rw [heq']; exact Set.mem_union_right F hxT
-          exact hxGF.2 hxF
-      rw [hfilt, Finset.sum_image]
-      · have hterm : ∀ T ∈ s.powerset.erase ∅,
-            mobius (Matroid.freeOn E) (F ∪ (T : Set α)) G =
-              (-1 : ℤ) ^ (n - T.card) := by
-          intro T hT
-          have hTmem := Finset.mem_erase.mp hT
-          have hTs := Finset.mem_powerset.mp hTmem.2
-          have hTsub : (T : Set α) ⊆ G \ F := fun x hx =>
-            hGFfin.mem_toFinset.mp (hTs hx)
-          have hFTG : F ∪ (T : Set α) ⊆ G := Set.union_subset hFG (hTsub.trans Set.sdiff_subset)
-          have hcard_diff : (G \ (F ∪ (T : Set α))).ncard = n - T.card := by
-            have hset : G \ (F ∪ (T : Set α)) = (s \ T : Finset α) := by
-              ext x
-              simp only [Set.mem_sdiff, Set.mem_union, Finset.mem_coe, Finset.mem_sdiff,
-                s, Set.Finite.mem_toFinset]
-              tauto
-            rw [hset, Set.ncard_coe_finset, Finset.card_sdiff_of_subset hTs, hs_card]
-          have hlt : n - T.card < n := by
-            have hpos : 0 < T.card := Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr hTmem.1)
-            have hle : T.card ≤ n := by rw [← hs_card]; exact Finset.card_le_card hTs
-            omega
-          exact ih (n - T.card) hlt hFTG hGE hcard_diff
-        rw [Finset.sum_congr rfl hterm]
-        have hfull : (∑ T ∈ s.powerset, (-1 : ℤ) ^ (n - T.card)) = 0 := by
-          have hsplit : ∀ T ∈ s.powerset,
-              (-1 : ℤ) ^ (n - T.card) = (-1 : ℤ) ^ n * (-1 : ℤ) ^ T.card := by
-            intro T hT
-            have hle : T.card ≤ n := by
-              rw [← hs_card]; exact Finset.card_le_card (Finset.mem_powerset.mp hT)
-            have hadd : T.card + (n - T.card) = n := Nat.add_sub_cancel' hle
-            calc (-1 : ℤ) ^ (n - T.card)
-                = (-1 : ℤ) ^ (n - T.card) * ((-1 : ℤ) ^ T.card * (-1 : ℤ) ^ T.card) := by
-                    rw [← pow_add, ← two_mul]; simp
-              _ = ((-1 : ℤ) ^ (T.card + (n - T.card))) * (-1 : ℤ) ^ T.card := by
-                    rw [pow_add]; ring
-              _ = (-1 : ℤ) ^ n * (-1 : ℤ) ^ T.card := by rw [hadd]
-          rw [Finset.sum_congr rfl hsplit, ← Finset.mul_sum, sum_powerset_neg_one_pow,
-            if_neg hs_ne, mul_zero]
-        have h0in : (∅ : Finset α) ∈ s.powerset := Finset.empty_mem_powerset s
-        have hsub := Finset.add_sum_erase s.powerset (fun T => (-1 : ℤ) ^ (n - T.card)) h0in
-        simp only [Finset.card_empty, Nat.sub_zero] at hsub
-        omega
-      · intro T1 hT1 T2 hT2 heq'
-        have hT1s := Finset.mem_powerset.mp (Finset.mem_erase.mp hT1).2
-        have hT2s := Finset.mem_powerset.mp (Finset.mem_erase.mp hT2).2
-        ext x
-        by_cases hxF : x ∈ F
-        · have hx1 : x ∉ T1 := fun h => (hGFfin.mem_toFinset.mp (hT1s h)).2 hxF
-          have hx2 : x ∉ T2 := fun h => (hGFfin.mem_toFinset.mp (hT2s h)).2 hxF
-          exact iff_of_false hx1 hx2
-        · have h := Set.ext_iff.mp heq' x
-          simpa [Set.mem_union, hxF] using h
-
-private lemma invKL_freeOn {α : Type*} :
-    ∀ (n : ℕ) {E : Set α}, E.Finite → E.ncard = n → invKL (Matroid.freeOn E) = 1 := by
-  intro n
-  induction n using Nat.strong_induction_on with
-  | h n ih =>
-    intro E hE hcard
-    have hMfin : (Matroid.freeOn E).Finite := ⟨hE⟩
-    have hrk : rk (Matroid.freeOn E) = n := by
-      unfold rk
-      rw [Matroid.eRank_freeOn, ← hcard, Set.ncard_def]
-    by_cases hn0 : n = 0
-    · rw [invKL_of_rk_zero hMfin (by omega)]
-    · have hrk_pos : 0 < rk (Matroid.freeOn E) := by omega
-      apply invKL_unique hMfin hrk_pos 1
-      · intro i hi
-        rw [Polynomial.coeff_one]
-        split_ifs with hi0
-        · omega
-        · rfl
-      · have hs_card : hE.toFinset.card = n := by rw [← hcard, Set.ncard_eq_toFinset_card _ hE]
-        have hR : 1 + RPoly (Matroid.freeOn E) =
-            ∑ S ∈ hE.toFinset.powerset, Polynomial.X ^ S.card := by
-          rw [RPoly_eq_sum]
-          have hfilt : (flats (Matroid.freeOn E)).filter (fun F => F ≠ (Matroid.freeOn E).E) =
-              (hE.toFinset.powerset.erase hE.toFinset).image (fun F : Finset α => (F : Set α)) := by
-            ext F
-            rw [Finset.mem_filter, mem_flats_iff hMfin, freeOn_isFlat, Matroid.freeOn_ground]
-            simp only [Finset.mem_image, Finset.mem_erase, Finset.mem_powerset]
-            constructor
-            · rintro ⟨hFE, hFne⟩
-              have hFfin : F.Finite := hE.subset hFE
-              refine ⟨hFfin.toFinset, ⟨?_, ?_⟩, ?_⟩
-              · intro heq
-                apply hFne
-                ext x
-                have := Finset.ext_iff.mp heq x
-                simpa [hE.mem_toFinset, hFfin.mem_toFinset] using this
-              · intro x hx
-                rw [hE.mem_toFinset]; rw [hFfin.mem_toFinset] at hx; exact hFE hx
-              · simp
-            · rintro ⟨S, ⟨hSne, hSE⟩, rfl⟩
-              refine ⟨fun x hx => hE.mem_toFinset.mp (hSE hx), ?_⟩
-              intro heq
-              apply hSne
-              ext x
-              have := Set.ext_iff.mp heq x
-              simpa [hE.mem_toFinset] using this
-          rw [hfilt, Finset.sum_image]
-          · have hterm : ∀ S ∈ hE.toFinset.powerset.erase hE.toFinset,
-                Polynomial.C ((-1 : ℤ) ^ (rk (Matroid.freeOn E) - flatRk (Matroid.freeOn E) S) *
-                  mobius (Matroid.freeOn E) S (Matroid.freeOn E).E) *
-                Polynomial.X ^ (rk (Matroid.freeOn E) - flatRk (Matroid.freeOn E) S) *
-                invKL ((Matroid.freeOn E).restrict S) =
-                Polynomial.X ^ (hE.toFinset \ S).card := by
-              intro S hS
-              have hSmem := Finset.mem_erase.mp hS
-              have hSE_fin : S ⊆ hE.toFinset := Finset.mem_powerset.mp hSmem.2
-              have hSE : (S : Set α) ⊆ E := fun x hx => hE.mem_toFinset.mp (hSE_fin hx)
-              have hflat : flatRk (Matroid.freeOn E) S = S.card := by
-                unfold flatRk
-                rw [Matroid.eRk_freeOn hSE, Set.encard_coe_eq_coe_finsetCard S]
-                simp
-              have hmob : mobius (Matroid.freeOn E) S E = (-1 : ℤ) ^ (n - S.card) := by
-                refine mobius_freeOn hE (n - S.card) hSE Set.Subset.rfl ?_
-                have hdiff : E \ S = (hE.toFinset \ S : Finset α) := by
-                  ext x; simp
-                rw [hdiff, Set.ncard_coe_finset, Finset.card_sdiff_of_subset hSE_fin, hs_card]
-              have hlt : (S : Set α).ncard < n := by
-                rw [Set.ncard_coe_finset, ← hs_card]
-                exact Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr ⟨hSE_fin, hSmem.1⟩)
-              have hinv : invKL ((Matroid.freeOn E).restrict S) = 1 := by
-                rw [Matroid.freeOn_restrict hSE]
-                exact ih (S : Set α).ncard hlt (Finset.finite_toSet S) rfl
-              rw [Matroid.freeOn_ground, hmob, hflat, hrk, hinv, mul_one,
-                Finset.card_sdiff_of_subset hSE_fin, hs_card]
-              have hsq : (-1 : ℤ) ^ (n - S.card) * (-1 : ℤ) ^ (n - S.card) = 1 := by
-                rw [← pow_add, ← two_mul]; simp
-              rw [hsq, Polynomial.C_1, one_mul]
-            rw [Finset.sum_congr rfl hterm]
-            have hbij : (hE.toFinset.powerset.erase hE.toFinset).image (fun S => hE.toFinset \ S) =
-                hE.toFinset.powerset.erase ∅ := by
-              ext T
-              simp only [Finset.mem_image, Finset.mem_erase, Finset.mem_powerset]
-              constructor
-              · rintro ⟨S, ⟨hSne, hSE⟩, rfl⟩
-                refine ⟨?_, Finset.sdiff_subset⟩
-                intro h0
-                apply hSne
-                exact Finset.Subset.antisymm hSE (Finset.sdiff_eq_empty_iff_subset.mp h0)
-              · rintro ⟨hTne, hTE⟩
-                refine ⟨hE.toFinset \ T, ⟨?_, Finset.sdiff_subset⟩, Finset.sdiff_sdiff_eq_self hTE⟩
-                intro heq
-                apply hTne
-                have hsub : hE.toFinset ⊆ hE.toFinset \ T := by rw [heq]
-                ext x
-                constructor
-                · intro hx
-                  have hx2 := hsub (hTE hx)
-                  exact absurd hx (Finset.mem_sdiff.mp hx2).2
-                · intro hx; exact absurd hx (Finset.notMem_empty x)
-            have hinj : ∀ S1 ∈ hE.toFinset.powerset.erase hE.toFinset,
-                ∀ S2 ∈ hE.toFinset.powerset.erase hE.toFinset,
-                hE.toFinset \ S1 = hE.toFinset \ S2 → S1 = S2 := by
-              intro S1 h1 S2 h2 heq
-              have hs1 := Finset.mem_powerset.mp (Finset.mem_erase.mp h1).2
-              have hs2 := Finset.mem_powerset.mp (Finset.mem_erase.mp h2).2
-              rw [← Finset.sdiff_sdiff_eq_self hs1, heq, Finset.sdiff_sdiff_eq_self hs2]
-            have hsum_eq : (∑ S ∈ hE.toFinset.powerset.erase hE.toFinset,
-                (Polynomial.X : Polynomial ℤ) ^ (hE.toFinset \ S).card) =
-                ∑ T ∈ hE.toFinset.powerset.erase ∅, (Polynomial.X : Polynomial ℤ) ^ T.card := by
-              rw [← hbij]
-              exact (Finset.sum_image (f := fun T : Finset α => (Polynomial.X : Polynomial ℤ) ^ T.card) hinj).symm
-            rw [hsum_eq]
-            have h0in : (∅ : Finset α) ∈ hE.toFinset.powerset := Finset.empty_mem_powerset _
-            have hadd := Finset.add_sum_erase hE.toFinset.powerset
-              (fun T : Finset α => (Polynomial.X : Polynomial ℤ) ^ T.card) h0in
-            rw [Finset.card_empty, pow_zero] at hadd
-            exact hadd
-          · intro S1 _ S2 _ heq; exact Finset.coe_injective heq
-        intro i hi
-        rw [hR, Polynomial.finsetSum_coeff, Polynomial.finsetSum_coeff]
-        simp only [Polynomial.coeff_X_pow]
-        have hcount : ∀ k : ℕ,
-            (∑ S ∈ hE.toFinset.powerset, (if k = S.card then (1 : ℤ) else 0)) =
-            (Nat.choose n k : ℤ) := by
-          intro k
-          rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, mul_one]
-          have heq_filt : hE.toFinset.powerset.filter (fun S => k = S.card) =
-              hE.toFinset.powersetCard k := by
-            ext S
-            simp [Finset.mem_powersetCard, eq_comm]
-          rw [heq_filt, Finset.card_powersetCard, hs_card]
-        rw [hcount i, hcount (rk (Matroid.freeOn E) - i), hrk, Nat.choose_symm (by omega)]
 
 -- Adding a coloop preserves invKL
 
@@ -782,18 +337,6 @@ private lemma addColoop_indep_iff {α : Type*} (N : Matroid α) (e : α) (hN : N
 private lemma addColoop_finite {α : Type*} (N : Matroid α) (e : α) (hN : N.Finite)
     (he : e ∉ N.E) : (addColoop N e hN he).Finite :=
   ⟨hN.ground_finite.insert e⟩
-
-private lemma addColoop_loopless {α : Type*} (N : Matroid α) (e : α) (hN : N.Finite)
-    (he : e ∉ N.E) [N.Loopless] : (addColoop N e hN he).Loopless := by
-  rw [Matroid.loopless_iff_forall_isNonloop]
-  intro x hx
-  rw [← Matroid.indep_singleton, addColoop_indep_iff]
-  refine ⟨Set.singleton_subset_iff.mpr hx, ?_⟩
-  by_cases hxe : x = e
-  · subst hxe; simp
-  · rw [Set.sdiff_singleton_eq_self (s := {x}) (a := e) (fun h => hxe (Set.mem_singleton_iff.mp h).symm)]
-    have hxN : x ∈ N.E := (Set.mem_insert_iff.mp hx).resolve_left hxe
-    exact Matroid.indep_singleton.mpr (N.isNonloop_of_loopless hxN)
 
 private lemma addColoop_eRk {α : Type*} (N : Matroid α) (e : α) (hN : N.Finite)
     (he : e ∉ N.E) {X : Set α} (hX : X ⊆ insert e N.E) :
@@ -1198,252 +741,242 @@ private lemma mobius_addColoop {α : Type*} (N : Matroid α) (e : α) (hN : N.Fi
 
 private lemma invKL_addColoop {α : Type*} :
     ∀ (n : ℕ) (N : Matroid α) (e : α) (hN : N.Finite) (he : e ∉ N.E),
-      N.Loopless → N.E.ncard = n → invKL (addColoop N e hN he) = invKL N := by
+      N.E.ncard = n → invKL (addColoop N e hN he) = invKL N := by
   intro n
   induction n using Nat.strong_induction_on with
   | h n ih =>
-    intro N e hN he hloop hcard
+    intro N e hN he hcard
     have hMfin := addColoop_finite N e hN he
     have hrk : rk (addColoop N e hN he) = rk N + 1 := addColoop_rk N e hN he
-    by_cases hrk0 : rk N = 0
-    · have hNE : N.E = ∅ := by
-        by_contra hne
-        obtain ⟨x, hx⟩ := Set.nonempty_iff_ne_empty.mpr hne
-        have h1 : N.eRank = 0 := by
-          rw [eRank_eq_coe_rk hN, hrk0]; rfl
-        have hloopy : N = Matroid.loopyOn N.E := Matroid.eRank_eq_zero_iff.mp h1
-        have hle : N.E = ∅ := Matroid.loopyOn_isLoopless_iff.mp (hloopy ▸ hloop)
-        exact hne hle
-      have hMfree : addColoop N e hN he = Matroid.freeOn {e} := by
-        apply Matroid.ext_indep
-        · rw [addColoop_ground, hNE, Matroid.freeOn_ground]; ext x; simp
-        · intro I _
-          have hpair : insert e (∅ : Set α) = ({e} : Set α) := by ext y; simp
-          rw [addColoop_indep_iff, Matroid.freeOn_indep_iff, hNE, hpair]
+    apply invKL_unique hMfin (by omega) (invKL N)
+    · intro i hi
+      exact invKL_coeff_ge hN (by omega) (by omega)
+    · -- Compute RPoly (addColoop N e hN he) = (1 + X) * RPoly N + X * invKL N
+      have hR : RPoly (addColoop N e hN he) =
+          (1 + Polynomial.X) * RPoly N + Polynomial.X * invKL N := by
+        rw [RPoly_eq_sum]
+        let S_in := (flats (addColoop N e hN he)).filter (fun F => F ≠ (addColoop N e hN he).E ∧ e ∈ F)
+        let S_out := (flats (addColoop N e hN he)).filter (fun F => F ≠ (addColoop N e hN he).E ∧ e ∉ F)
+        have hpart : (flats (addColoop N e hN he)).filter (fun F => F ≠ (addColoop N e hN he).E) =
+            S_in ∪ S_out := by
+          ext F; simp [S_in, S_out]; tauto
+        have hdisj : Disjoint S_in S_out := by
+          rw [Finset.disjoint_left]; intro F h1 h2
+          exact (Finset.mem_filter.mp h2).2.2 (Finset.mem_filter.mp h1).2.2
+        rw [hpart, Finset.sum_union hdisj]
+        -- Sum over S_in equals RPoly N
+        have hS_in : S_in = ((flats N).filter (fun F => F ≠ N.E)).image (insert e) := by
+          ext F
+          dsimp only [S_in]
+          rw [Finset.mem_filter, mem_flats_iff hMfin, addColoop_isFlat,
+            addColoop_ground, Finset.mem_image]
+          simp only [Finset.mem_filter, mem_flats_iff hN]
           constructor
-          · exact fun h => h.1
-          · intro hIe
-            refine ⟨hIe, ?_⟩
-            have hdiff : I \ {e} = ∅ := by
+          · rintro ⟨⟨_, hFflat⟩, hFne, heF⟩
+            refine ⟨F \ {e}, ⟨hFflat, ?_⟩, ?_⟩
+            · intro heq
+              apply hFne
               ext x
-              simp only [Set.mem_sdiff, Set.mem_singleton_iff]
-              exact ⟨fun hx => absurd (hIe hx.1) hx.2, fun h => False.elim h⟩
-            rw [hdiff]
-            exact N.empty_indep
-      rw [invKL_of_rk_zero hN hrk0, hMfree]
-      exact invKL_freeOn 1 (Set.finite_singleton e) (Set.ncard_singleton e)
-    · have hrk_pos : 0 < rk N := Nat.pos_of_ne_zero hrk0
-      have hrkM_pos : 0 < rk (addColoop N e hN he) := by omega
-      apply invKL_unique hMfin hrkM_pos (invKL N)
-      · intro i hi
-        exact invKL_coeff_ge hN hrk_pos (by omega)
-      · -- Compute RPoly (addColoop N e hN he) = (1 + X) * RPoly N + X * invKL N
-        have hR : RPoly (addColoop N e hN he) =
-            (1 + Polynomial.X) * RPoly N + Polynomial.X * invKL N := by
-          rw [RPoly_eq_sum]
-          let S_in := (flats (addColoop N e hN he)).filter (fun F => F ≠ (addColoop N e hN he).E ∧ e ∈ F)
-          let S_out := (flats (addColoop N e hN he)).filter (fun F => F ≠ (addColoop N e hN he).E ∧ e ∉ F)
-          have hpart : (flats (addColoop N e hN he)).filter (fun F => F ≠ (addColoop N e hN he).E) =
-              S_in ∪ S_out := by
-            ext F; simp [S_in, S_out]; tauto
-          have hdisj : Disjoint S_in S_out := by
-            rw [Finset.disjoint_left]; intro F h1 h2
-            exact (Finset.mem_filter.mp h2).2.2 (Finset.mem_filter.mp h1).2.2
-          rw [hpart, Finset.sum_union hdisj]
-          -- Sum over S_in equals RPoly N
-          have hS_in : S_in = ((flats N).filter (fun F => F ≠ N.E)).image (insert e) := by
-            ext F
-            dsimp only [S_in]
-            rw [Finset.mem_filter, mem_flats_iff hMfin, addColoop_isFlat,
-              addColoop_ground, Finset.mem_image]
-            simp only [Finset.mem_filter, mem_flats_iff hN]
-            constructor
-            · rintro ⟨⟨_, hFflat⟩, hFne, heF⟩
-              refine ⟨F \ {e}, ⟨hFflat, ?_⟩, ?_⟩
-              · intro heq
-                apply hFne
-                ext x
-                by_cases hxe : x = e
-                · subst hxe; simp [heF]
-                · have := Set.ext_iff.mp heq x; simpa [hxe] using this
-              · ext x; by_cases hxe : x = e <;> simp [hxe, heF]
-            · rintro ⟨F', ⟨hF'flat, hF'ne⟩, rfl⟩
-              have heF' : e ∉ F' := fun h => he (hF'flat.subset_ground h)
-              refine ⟨⟨Set.insert_subset (Set.mem_insert _ _)
-                (hF'flat.subset_ground.trans (Set.subset_insert _ _)),
-                by rwa [Set.insert_sdiff_self_of_notMem heF']⟩, ?_, Set.mem_insert _ _⟩
-              intro heq
-              apply hF'ne
-              have := congrArg (fun S => S \ {e}) heq
-              simpa [Set.insert_sdiff_self_of_notMem heF', Set.insert_sdiff_self_of_notMem he] using this
-          have hsum_in : (∑ F ∈ S_in,
-              Polynomial.C ((-1 : ℤ) ^ (rk (addColoop N e hN he) - flatRk (addColoop N e hN he) F) *
-                mobius (addColoop N e hN he) F (addColoop N e hN he).E) *
-              Polynomial.X ^ (rk (addColoop N e hN he) - flatRk (addColoop N e hN he) F) *
-              invKL ((addColoop N e hN he).restrict F)) = RPoly N := by
-            rw [hS_in, Finset.sum_image, RPoly_eq_sum]
-            · refine Finset.sum_congr rfl fun F hF => ?_
-              have hmem := Finset.mem_filter.mp hF
-              have hFflat := (mem_flats_iff hN F).mp hmem.1
-              have heF : e ∉ F := fun h => he (hFflat.subset_ground h)
-              have hFe_flat : (addColoop N e hN he).IsFlat (insert e F) := by
-                rw [addColoop_isFlat]
-                refine ⟨Set.insert_subset (Set.mem_insert _ _)
-                  (hFflat.subset_ground.trans (Set.subset_insert _ _)), ?_⟩
-                rwa [Set.insert_sdiff_self_of_notMem heF]
-              have hflat_rk : flatRk (addColoop N e hN he) (insert e F) = flatRk N F + 1 := by
-                unfold flatRk
-                rw [addColoop_eRk N e hN he (Set.insert_subset (Set.mem_insert _ _)
-                  (hFflat.subset_ground.trans (Set.subset_insert _ _))),
-                  Set.insert_sdiff_self_of_notMem heF, if_pos (Set.mem_insert _ _)]
-                have : N.Finite := hN
-                have htop : N.eRk F ≠ ⊤ := (Matroid.RankFinite.isRkFinite F).eRk_lt_top.ne
-                rw [← ENat.natCast_toNat htop]
-                rfl
-              have hmob := mobius_addColoop N e hN he _ hFe_flat rfl
-              rw [addColoop_ground, hmob, if_pos (Set.mem_insert _ _),
-                Set.insert_sdiff_self_of_notMem heF, hrk, hflat_rk]
-              have hsub_eq : rk N + 1 - (flatRk N F + 1) = rk N - flatRk N F := by omega
-              rw [hsub_eq]
-              have hrest : (addColoop N e hN he).restrict (insert e F) =
-                  addColoop (N.restrict F) e ⟨hN.ground_finite.subset hFflat.subset_ground⟩ heF := by
-                have := addColoop_restrict_mem N e hN he
-                  (Set.insert_subset (Set.mem_insert _ _)
-                    (hFflat.subset_ground.trans (Set.subset_insert _ _)))
-                  (Set.mem_insert _ _)
-                have hdiff : insert e F \ {e} = F := Set.insert_sdiff_self_of_notMem heF
-                convert this using 2; simp [hdiff]
-              have hlt : F.ncard < n := by
-                rw [← hcard]
-                exact Set.ncard_lt_ncard (Set.ssubset_iff_subset_ne.mpr
-                  ⟨hFflat.subset_ground, hmem.2⟩) hN.ground_finite
-              have hF_loop : (N.restrict F).Loopless :=
-                (Matroid.restrict_isRestriction N F hFflat.subset_ground).loopless
-              have hinv := ih F.ncard hlt (N.restrict F) e
-                ⟨hN.ground_finite.subset hFflat.subset_ground⟩ heF hF_loop rfl
-              rw [hrest, hinv]
-            · intro A hA B hB heq'
-              have hAN := (mem_flats_iff hN A).mp (Finset.mem_filter.mp hA).1 |>.subset_ground
-              have hBN := (mem_flats_iff hN B).mp (Finset.mem_filter.mp hB).1 |>.subset_ground
-              have := congrArg (fun S => S \ {e}) heq'
-              simpa [Set.insert_sdiff_self_of_notMem (fun h => he (hAN h)),
-                Set.insert_sdiff_self_of_notMem (fun h => he (hBN h))] using this
-          -- Split S_out into N.E and proper subflats of N
-          have hS_out2 : S_out = insert N.E ((flats N).filter (fun F => F ≠ N.E)) := by
-            ext F
-            rw [Finset.mem_insert, Finset.mem_filter, Finset.mem_filter,
-              mem_flats_iff hMfin, addColoop_isFlat, addColoop_ground, mem_flats_iff hN]
-            constructor
-            · rintro ⟨⟨_, hFflat⟩, _, heF⟩
-              rw [Set.sdiff_singleton_eq_self heF] at hFflat
-              tauto
-            · rintro (rfl | ⟨hFflat, _⟩)
-              · exact ⟨⟨Set.subset_insert _ _, by rw [Set.sdiff_singleton_eq_self he]; exact N.ground_isFlat⟩,
-                  fun heq => he (by rw [heq]; exact Set.mem_insert _ _), he⟩
-              · have heF : e ∉ F := fun h => he (hFflat.subset_ground h)
-                exact ⟨⟨hFflat.subset_ground.trans (Set.subset_insert _ _),
-                  by rwa [Set.sdiff_singleton_eq_self heF]⟩,
-                  fun heq => heF (by rw [heq]; exact Set.mem_insert _ _), heF⟩
-          have hnotmem_out : N.E ∉ (flats N).filter (fun F => F ≠ N.E) := by
+              by_cases hxe : x = e
+              · subst hxe; simp [heF]
+              · have := Set.ext_iff.mp heq x; simpa [hxe] using this
+            · ext x; by_cases hxe : x = e <;> simp [hxe, heF]
+          · rintro ⟨F', ⟨hF'flat, hF'ne⟩, rfl⟩
+            have heF' : e ∉ F' := fun h => he (hF'flat.subset_ground h)
+            refine ⟨⟨Set.insert_subset (Set.mem_insert _ _)
+              (hF'flat.subset_ground.trans (Set.subset_insert _ _)),
+              by rwa [Set.insert_sdiff_self_of_notMem heF']⟩, ?_, Set.mem_insert _ _⟩
+            intro heq
+            apply hF'ne
+            have := congrArg (fun S => S \ {e}) heq
+            simpa [Set.insert_sdiff_self_of_notMem heF', Set.insert_sdiff_self_of_notMem he] using this
+        have hsum_in : (∑ F ∈ S_in,
+            Polynomial.C ((-1 : ℤ) ^ (rk (addColoop N e hN he) - flatRk (addColoop N e hN he) F) *
+              mobius (addColoop N e hN he) F (addColoop N e hN he).E) *
+            Polynomial.X ^ (rk (addColoop N e hN he) - flatRk (addColoop N e hN he) F) *
+            invKL ((addColoop N e hN he).restrict F)) = RPoly N := by
+          rw [hS_in, Finset.sum_image, RPoly_eq_sum]
+          · refine Finset.sum_congr rfl fun F hF => ?_
+            have hmem := Finset.mem_filter.mp hF
+            have hFflat := (mem_flats_iff hN F).mp hmem.1
+            have heF : e ∉ F := fun h => he (hFflat.subset_ground h)
+            have hFe_flat : (addColoop N e hN he).IsFlat (insert e F) := by
+              rw [addColoop_isFlat]
+              refine ⟨Set.insert_subset (Set.mem_insert _ _)
+                (hFflat.subset_ground.trans (Set.subset_insert _ _)), ?_⟩
+              rwa [Set.insert_sdiff_self_of_notMem heF]
+            have hflat_rk : flatRk (addColoop N e hN he) (insert e F) = flatRk N F + 1 := by
+              unfold flatRk
+              rw [addColoop_eRk N e hN he (Set.insert_subset (Set.mem_insert _ _)
+                (hFflat.subset_ground.trans (Set.subset_insert _ _))),
+                Set.insert_sdiff_self_of_notMem heF, if_pos (Set.mem_insert _ _)]
+              have : N.Finite := hN
+              have htop : N.eRk F ≠ ⊤ := (Matroid.RankFinite.isRkFinite F).eRk_lt_top.ne
+              rw [← ENat.natCast_toNat htop]
+              rfl
+            have hmob := mobius_addColoop N e hN he _ hFe_flat rfl
+            rw [addColoop_ground, hmob, if_pos (Set.mem_insert _ _),
+              Set.insert_sdiff_self_of_notMem heF, hrk, hflat_rk]
+            have hsub_eq : rk N + 1 - (flatRk N F + 1) = rk N - flatRk N F := by omega
+            rw [hsub_eq]
+            have hrest : (addColoop N e hN he).restrict (insert e F) =
+                addColoop (N.restrict F) e ⟨hN.ground_finite.subset hFflat.subset_ground⟩ heF := by
+              have := addColoop_restrict_mem N e hN he
+                (Set.insert_subset (Set.mem_insert _ _)
+                  (hFflat.subset_ground.trans (Set.subset_insert _ _)))
+                (Set.mem_insert _ _)
+              have hdiff : insert e F \ {e} = F := Set.insert_sdiff_self_of_notMem heF
+              convert this using 2; simp [hdiff]
+            have hlt : F.ncard < n := by
+              rw [← hcard]
+              exact Set.ncard_lt_ncard (Set.ssubset_iff_subset_ne.mpr
+                ⟨hFflat.subset_ground, hmem.2⟩) hN.ground_finite
+            have hinv := ih F.ncard hlt (N.restrict F) e
+              ⟨hN.ground_finite.subset hFflat.subset_ground⟩ heF rfl
+            rw [hrest, hinv]
+          · intro A hA B hB heq'
+            have hAN := (mem_flats_iff hN A).mp (Finset.mem_filter.mp hA).1 |>.subset_ground
+            have hBN := (mem_flats_iff hN B).mp (Finset.mem_filter.mp hB).1 |>.subset_ground
+            have := congrArg (fun S => S \ {e}) heq'
+            simpa [Set.insert_sdiff_self_of_notMem (fun h => he (hAN h)),
+              Set.insert_sdiff_self_of_notMem (fun h => he (hBN h))] using this
+        -- Split S_out into N.E and proper subflats of N
+        have hS_out2 : S_out = insert N.E ((flats N).filter (fun F => F ≠ N.E)) := by
+          ext F
+          rw [Finset.mem_insert, Finset.mem_filter, Finset.mem_filter,
+            mem_flats_iff hMfin, addColoop_isFlat, addColoop_ground, mem_flats_iff hN]
+          constructor
+          · rintro ⟨⟨_, hFflat⟩, _, heF⟩
+            rw [Set.sdiff_singleton_eq_self heF] at hFflat
+            tauto
+          · rintro (rfl | ⟨hFflat, _⟩)
+            · exact ⟨⟨Set.subset_insert _ _, by rw [Set.sdiff_singleton_eq_self he]; exact N.ground_isFlat⟩,
+                fun heq => he (by rw [heq]; exact Set.mem_insert _ _), he⟩
+            · have heF : e ∉ F := fun h => he (hFflat.subset_ground h)
+              exact ⟨⟨hFflat.subset_ground.trans (Set.subset_insert _ _),
+                by rwa [Set.sdiff_singleton_eq_self heF]⟩,
+                fun heq => heF (by rw [heq]; exact Set.mem_insert _ _), heF⟩
+        have hnotmem_out : N.E ∉ (flats N).filter (fun F => F ≠ N.E) := by
+          simp
+        have hsum_out : (∑ F ∈ S_out,
+            Polynomial.C ((-1 : ℤ) ^ (rk (addColoop N e hN he) - flatRk (addColoop N e hN he) F) *
+              mobius (addColoop N e hN he) F (addColoop N e hN he).E) *
+            Polynomial.X ^ (rk (addColoop N e hN he) - flatRk (addColoop N e hN he) F) *
+            invKL ((addColoop N e hN he).restrict F)) =
+            Polynomial.X * invKL N + Polynomial.X * RPoly N := by
+          rw [hS_out2, Finset.sum_insert hnotmem_out]
+          have hNE_term :
+              Polynomial.C ((-1 : ℤ) ^ (rk (addColoop N e hN he) - flatRk (addColoop N e hN he) N.E) *
+                mobius (addColoop N e hN he) N.E (addColoop N e hN he).E) *
+              Polynomial.X ^ (rk (addColoop N e hN he) - flatRk (addColoop N e hN he) N.E) *
+              invKL ((addColoop N e hN he).restrict N.E) =
+              Polynomial.X * invKL N := by
+            have hNE_flat : (addColoop N e hN he).IsFlat N.E := by
+              rw [addColoop_isFlat]
+              exact ⟨Set.subset_insert _ _, by rw [Set.sdiff_singleton_eq_self he]; exact N.ground_isFlat⟩
+            have hflat_NE : flatRk (addColoop N e hN he) N.E = rk N := by
+              unfold flatRk rk
+              rw [addColoop_eRk N e hN he (Set.subset_insert _ _),
+                Set.sdiff_singleton_eq_self he, if_neg he, add_zero, Matroid.eRank_def]
+            have hmob_NE : mobius (addColoop N e hN he) N.E (insert e N.E) = -1 := by
+              rw [mobius_addColoop N e hN he _ hNE_flat rfl, if_neg he, mobius]
+              simp [hN, N.ground_isFlat]
+            have hrest_NE : (addColoop N e hN he).restrict N.E = N := by
+              rw [addColoop_restrict_notMem N e hN he Set.Subset.rfl, Matroid.restrict_ground_eq_self]
+            rw [addColoop_ground, hmob_NE, hflat_NE, hrk, hrest_NE]
             simp
-          have hsum_out : (∑ F ∈ S_out,
+          have hrest_out : (∑ F ∈ (flats N).filter (fun F => F ≠ N.E),
               Polynomial.C ((-1 : ℤ) ^ (rk (addColoop N e hN he) - flatRk (addColoop N e hN he) F) *
                 mobius (addColoop N e hN he) F (addColoop N e hN he).E) *
               Polynomial.X ^ (rk (addColoop N e hN he) - flatRk (addColoop N e hN he) F) *
               invKL ((addColoop N e hN he).restrict F)) =
-              Polynomial.X * invKL N + Polynomial.X * RPoly N := by
-            rw [hS_out2, Finset.sum_insert hnotmem_out]
-            have hNE_term :
-                Polynomial.C ((-1 : ℤ) ^ (rk (addColoop N e hN he) - flatRk (addColoop N e hN he) N.E) *
-                  mobius (addColoop N e hN he) N.E (addColoop N e hN he).E) *
-                Polynomial.X ^ (rk (addColoop N e hN he) - flatRk (addColoop N e hN he) N.E) *
-                invKL ((addColoop N e hN he).restrict N.E) =
-                Polynomial.X * invKL N := by
-              have hNE_flat : (addColoop N e hN he).IsFlat N.E := by
-                rw [addColoop_isFlat]
-                exact ⟨Set.subset_insert _ _, by rw [Set.sdiff_singleton_eq_self he]; exact N.ground_isFlat⟩
-              have hflat_NE : flatRk (addColoop N e hN he) N.E = rk N := by
-                unfold flatRk rk
-                rw [addColoop_eRk N e hN he (Set.subset_insert _ _),
-                  Set.sdiff_singleton_eq_self he, if_neg he, add_zero, Matroid.eRank_def]
-              have hmob_NE : mobius (addColoop N e hN he) N.E (insert e N.E) = -1 := by
-                rw [mobius_addColoop N e hN he _ hNE_flat rfl, if_neg he, mobius]
-                simp [hN, N.ground_isFlat]
-              have hrest_NE : (addColoop N e hN he).restrict N.E = N := by
-                rw [addColoop_restrict_notMem N e hN he Set.Subset.rfl, Matroid.restrict_ground_eq_self]
-              rw [addColoop_ground, hmob_NE, hflat_NE, hrk, hrest_NE]
-              simp
-            have hrest_out : (∑ F ∈ (flats N).filter (fun F => F ≠ N.E),
-                Polynomial.C ((-1 : ℤ) ^ (rk (addColoop N e hN he) - flatRk (addColoop N e hN he) F) *
-                  mobius (addColoop N e hN he) F (addColoop N e hN he).E) *
-                Polynomial.X ^ (rk (addColoop N e hN he) - flatRk (addColoop N e hN he) F) *
-                invKL ((addColoop N e hN he).restrict F)) =
-                Polynomial.X * RPoly N := by
-              rw [RPoly_eq_sum, Finset.mul_sum]
-              refine Finset.sum_congr rfl fun F hF => ?_
-              have hmem := Finset.mem_filter.mp hF
-              have hFflat := (mem_flats_iff hN F).mp hmem.1
-              have heF : e ∉ F := fun h => he (hFflat.subset_ground h)
-              have hFMflat : (addColoop N e hN he).IsFlat F := by
-                rw [addColoop_isFlat]
-                exact ⟨hFflat.subset_ground.trans (Set.subset_insert _ _),
-                  by rwa [Set.sdiff_singleton_eq_self heF]⟩
-              have hflat_F : flatRk (addColoop N e hN he) F = flatRk N F := by
-                unfold flatRk
-                rw [addColoop_eRk N e hN he (hFflat.subset_ground.trans (Set.subset_insert _ _)),
-                  Set.sdiff_singleton_eq_self heF, if_neg heF, add_zero]
-              have hmob_F : mobius (addColoop N e hN he) F (insert e N.E) = - mobius N F N.E := by
-                rw [mobius_addColoop N e hN he _ hFMflat rfl, if_neg heF]
-              have hle : flatRk N F ≤ rk N := flatRk_le_rk hN hFflat.subset_ground
-              have hsub_eq : rk N + 1 - flatRk N F = (rk N - flatRk N F) + 1 := by omega
-              rw [addColoop_ground, hmob_F, hflat_F, hrk, hsub_eq,
-                addColoop_restrict_notMem N e hN he hFflat.subset_ground]
-              have hsign : (-1 : ℤ) ^ ((rk N - flatRk N F) + 1) * (- mobius N F N.E) =
-                  (-1 : ℤ) ^ (rk N - flatRk N F) * mobius N F N.E := by
-                rw [pow_succ]; ring
-              rw [hsign, pow_succ]
-              ring
-            rw [hNE_term, hrest_out]
-          rw [hsum_in, hsum_out]
-          ring
-        rw [hR]
-        have hY : invKL N + ((1 + Polynomial.X) * RPoly N + Polynomial.X * invKL N) =
-            (1 + Polynomial.X) * (invKL N + RPoly N) := by ring
-        rw [hY]
-        intro i hi
-        have hmul : ∀ j : ℕ, ((1 + Polynomial.X) * (invKL N + RPoly N)).coeff j =
-            (invKL N + RPoly N).coeff j +
-              if j = 0 then 0 else (invKL N + RPoly N).coeff (j - 1) := by
-          intro j
-          have hex : (1 + Polynomial.X) * (invKL N + RPoly N) =
-              (invKL N + RPoly N) + Polynomial.X ^ 1 * (invKL N + RPoly N) := by ring
-          rw [hex, Polynomial.coeff_add, coeff_X_pow_mul_eq]
-          split_ifs <;> simp_all
-        rw [hrk] at hi ⊢
-        rw [hmul i, hmul (rk N + 1 - i)]
-        have htop0 : (invKL N + RPoly N).coeff (rk N + 1) = 0 := by
-          rw [Polynomial.coeff_add, invKL_coeff_ge hN hrk_pos (by omega),
-            RPoly_coeff_gt hN (rk N + 1) (by omega), add_zero]
-        have hpal := invKL_palindromic hN hrk_pos
-        by_cases hi0 : i = 0
-        · subst hi0
-          simp only [Nat.sub_zero, ↓reduceIte, add_zero]
-          have hsub : rk N + 1 ≠ 0 := by omega
-          rw [if_neg hsub, htop0, zero_add]
-          simpa using hpal 0 (Nat.zero_le _)
-        · by_cases hi_top : i = rk N + 1
-          · subst hi_top
-            simp only [Nat.sub_self, ↓reduceIte, add_zero]
-            have hne0 : rk N + 1 ≠ 0 := by omega
-            rw [if_neg hne0, htop0, zero_add]
-            simpa using (hpal 0 (Nat.zero_le _)).symm
-          · rw [if_neg hi0, if_neg (by omega)]
-            have h1 := hpal i (by omega)
-            have h2 := hpal (i - 1) (by omega)
-            have hsub : rk N + 1 - i - 1 = rk N - i := by omega
-            have hsub2 : rk N - (i - 1) = rk N + 1 - i := by omega
-            rw [hsub, ← hsub2]
-            omega
+              Polynomial.X * RPoly N := by
+            rw [RPoly_eq_sum, Finset.mul_sum]
+            refine Finset.sum_congr rfl fun F hF => ?_
+            have hmem := Finset.mem_filter.mp hF
+            have hFflat := (mem_flats_iff hN F).mp hmem.1
+            have heF : e ∉ F := fun h => he (hFflat.subset_ground h)
+            have hFMflat : (addColoop N e hN he).IsFlat F := by
+              rw [addColoop_isFlat]
+              exact ⟨hFflat.subset_ground.trans (Set.subset_insert _ _),
+                by rwa [Set.sdiff_singleton_eq_self heF]⟩
+            have hflat_F : flatRk (addColoop N e hN he) F = flatRk N F := by
+              unfold flatRk
+              rw [addColoop_eRk N e hN he (hFflat.subset_ground.trans (Set.subset_insert _ _)),
+                Set.sdiff_singleton_eq_self heF, if_neg heF, add_zero]
+            have hmob_F : mobius (addColoop N e hN he) F (insert e N.E) = - mobius N F N.E := by
+              rw [mobius_addColoop N e hN he _ hFMflat rfl, if_neg heF]
+            have hle : flatRk N F ≤ rk N := flatRk_le_rk hN hFflat.subset_ground
+            have hsub_eq : rk N + 1 - flatRk N F = (rk N - flatRk N F) + 1 := by omega
+            rw [addColoop_ground, hmob_F, hflat_F, hrk, hsub_eq,
+              addColoop_restrict_notMem N e hN he hFflat.subset_ground]
+            have hsign : (-1 : ℤ) ^ ((rk N - flatRk N F) + 1) * (- mobius N F N.E) =
+                (-1 : ℤ) ^ (rk N - flatRk N F) * mobius N F N.E := by
+              rw [pow_succ]; ring
+            rw [hsign, pow_succ]
+            ring
+          rw [hNE_term, hrest_out]
+        rw [hsum_in, hsum_out]
+        ring
+      rw [hR]
+      have hY : invKL N + ((1 + Polynomial.X) * RPoly N + Polynomial.X * invKL N) =
+          (1 + Polynomial.X) * (invKL N + RPoly N) := by ring
+      rw [hY]
+      intro i hi
+      have hmul : ∀ j : ℕ, ((1 + Polynomial.X) * (invKL N + RPoly N)).coeff j =
+          (invKL N + RPoly N).coeff j +
+            if j = 0 then 0 else (invKL N + RPoly N).coeff (j - 1) := by
+        intro j
+        have hex : (1 + Polynomial.X) * (invKL N + RPoly N) =
+            (invKL N + RPoly N) + Polynomial.X ^ 1 * (invKL N + RPoly N) := by ring
+        rw [hex, Polynomial.coeff_add, coeff_X_pow_mul_eq]
+        split_ifs <;> simp_all
+      rw [hrk] at hi ⊢
+      rw [hmul i, hmul (rk N + 1 - i)]
+      have htop0 : (invKL N + RPoly N).coeff (rk N + 1) = 0 := by
+        rw [Polynomial.coeff_add, invKL_coeff_ge hN (by omega) (by omega),
+          RPoly_coeff_gt hN (rk N + 1) (by omega), add_zero]
+      have hpal := invKL_palindromic hN
+      by_cases hi0 : i = 0
+      · subst hi0
+        simp only [Nat.sub_zero, ↓reduceIte, add_zero]
+        have hsub : rk N + 1 ≠ 0 := by omega
+        rw [if_neg hsub, htop0, zero_add]
+        simpa using hpal 0 (Nat.zero_le _)
+      · by_cases hi_top : i = rk N + 1
+        · subst hi_top
+          simp only [Nat.sub_self, ↓reduceIte, add_zero]
+          have hne0 : rk N + 1 ≠ 0 := by omega
+          rw [if_neg hne0, htop0, zero_add]
+          simpa using (hpal 0 (Nat.zero_le _)).symm
+        · rw [if_neg hi0, if_neg (by omega)]
+          have h1 := hpal i (by omega)
+          have h2 := hpal (i - 1) (by omega)
+          have hsub : rk N + 1 - i - 1 = rk N - i := by omega
+          have hsub2 : rk N - (i - 1) = rk N + 1 - i := by omega
+          rw [hsub, ← hsub2]
+          omega
+
+private lemma invKL_freeOn {α : Type*} :
+    ∀ (n : ℕ) {E : Set α}, E.Finite → E.ncard = n → invKL (Matroid.freeOn E) = 1 := by
+  intro n
+  induction n with
+  | zero =>
+    intro E hE h
+    rw [Set.ncard_eq_zero hE] at h
+    subst h
+    exact invKL_of_rk_zero ⟨Set.finite_empty⟩ (by simp [rk])
+  | succ n ih =>
+    intro E hE h
+    obtain ⟨e, he⟩ := Set.nonempty_of_ncard_ne_zero (by omega : E.ncard ≠ 0)
+    have hfin : (Matroid.freeOn (E \ {e})).Finite := ⟨hE.diff⟩
+    rw [show Matroid.freeOn E = addColoop _ e hfin (by simp) from Matroid.ext_indep
+      (by simp [addColoop_ground, he]) fun I _ => by
+        rw [addColoop_indep_iff, Matroid.freeOn_ground, Set.insert_diff_singleton,
+          Set.insert_eq_of_mem he, Matroid.freeOn_indep_iff, Matroid.freeOn_indep_iff]
+        exact ⟨fun h => ⟨h, Set.diff_subset_diff_left h⟩, And.left⟩,
+      invKL_addColoop _ _ e hfin _ rfl]
+    exact ih hE.diff (by rw [Set.ncard_diff_singleton_of_mem he, h]; rfl)
 
 -- Uniform circuit matroid U_{k-1, k}
 
@@ -1488,16 +1021,6 @@ private lemma circuitOn_indep_iff {α : Type*} (C : Set α) (hC : C.Finite) (hC2
 
 private lemma circuitOn_finite {α : Type*} (C : Set α) (hC : C.Finite) (hC2 : 2 ≤ C.ncard) :
     (circuitOn C hC hC2).Finite := ⟨hC⟩
-
-private lemma circuitOn_loopless {α : Type*} (C : Set α) (hC : C.Finite) (hC2 : 2 ≤ C.ncard) :
-    (circuitOn C hC hC2).Loopless := by
-  rw [Matroid.loopless_iff_forall_isNonloop]
-  intro e he
-  rw [← Matroid.indep_singleton, circuitOn_indep_iff]
-  refine ⟨Set.singleton_subset_iff.mpr he, ?_⟩
-  intro heq
-  rw [← heq, Set.ncard_singleton] at hC2
-  omega
 
 private lemma circuitOn_eRk {α : Type*} (C : Set α) (hC : C.Finite) (hC2 : 2 ≤ C.ncard)
     {X : Set α} (hXC : X ⊆ C) :
@@ -1742,10 +1265,8 @@ private lemma mobius_circuitOn {α : Type*} (C : Set α) (hC : C.Finite) (hC2 : 
           simp only [g, hpow]
           ring
         rw [Finset.sum_congr rfl hsplit, Finset.sum_sub_distrib,
-          ← Finset.mul_sum, ← Finset.mul_sum, sum_powerset_neg_one_pow,
-          sum_powerset_neg_one_pow_card s hs_ge2]
-        have hsne : s ≠ ∅ := by intro h; rw [h, Finset.card_empty] at hs_ge2; omega
-        rw [if_neg hsne, mul_zero, mul_zero, sub_zero]
+          ← Finset.mul_sum, ← Finset.mul_sum, Finset.sum_powerset_neg_one_pow_card, sum_card]
+        simp [zero_pow (by omega : s.card - 1 ≠ 0), Finset.nonempty_iff_ne_empty.1 (Finset.card_pos.1 (by omega : 0 < s.card))]
       have hsub_empty : (∑ T ∈ s.powerset.filter (fun T => T ≠ ∅ ∧ T.card ≠ n - 1), g T) =
           (∑ T ∈ s.powerset, g T) - g ∅ -
           ∑ T ∈ s.powerset.filter (fun T => T.card = n - 1), g T := by
@@ -1909,71 +1430,23 @@ private def unifQ17List : List ℤ :=
 private def unifQ18List : List ℤ :=
   [17, 135, 663, 2244, 5508, 9996, 13260, 11934, 4862]
 
-private noncomputable def unifCircR (k : ℕ) : Polynomial ℤ :=
-  ∑ a ∈ Finset.range (k - 1),
-    Polynomial.C ((Nat.choose k a : ℤ) * ((k : ℤ) - 1 - a)) * Polynomial.X ^ (k - 1 - a)
-
-private lemma coeff_unifCircR (k i : ℕ) :
-    (unifCircR k).coeff i =
-      ∑ a ∈ Finset.range (k - 1),
-        if i = k - 1 - a then (Nat.choose k a : ℤ) * ((k : ℤ) - 1 - a) else 0 := by
-  unfold unifCircR
-  simp only [Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul, Polynomial.coeff_X_pow,
-    mul_ite, mul_one, mul_zero]
-
-private lemma invKL_circuitOn_17 {α : Type*} (C : Set α) (hC : C.Finite) (hC17 : C.ncard = 17) :
-    invKL (circuitOn C hC (by omega)) = polyFromList unifQ17List := by
-  have hMfin := circuitOn_finite C hC (by omega)
-  have hrk : rk (circuitOn C hC (by omega)) = 16 := by
-    rw [circuitOn_rk, hC17]
-  have hR : RPoly (circuitOn C hC (by omega)) = unifCircR 17 := by
-    rw [RPoly_circuitOn]
-    change unifCircR C.ncard = unifCircR 17
-    rw [hC17]
-  apply invKL_unique hMfin (by omega) (polyFromList unifQ17List)
+private lemma invKL_circuitOn_list {α : Type*} (C : Set α) (hC : C.Finite) (hC2 : 2 ≤ C.ncard)
+    (L : List ℤ) (hL : 2 * L.length ≤ C.ncard)
+    (hpal : ∀ j ≤ C.ncard - 1, L.getD j 0 + (∑ a ∈ Finset.range (C.ncard - 1),
+        if j = C.ncard - 1 - a then (Nat.choose C.ncard a : ℤ) * (C.ncard - 1 - a) else 0) =
+      L.getD (C.ncard - 1 - j) 0 + (∑ a ∈ Finset.range (C.ncard - 1),
+        if C.ncard - 1 - j = C.ncard - 1 - a then (Nat.choose C.ncard a : ℤ) * (C.ncard - 1 - a)
+          else 0)) :
+    invKL (circuitOn C hC hC2) = polyFromList L := by
+  apply invKL_unique (circuitOn_finite C hC hC2) (by rw [circuitOn_rk]; omega)
   · intro i hi
     rw [coeff_polyFromList]
-    have h8 : 8 ≤ i := by omega
-    simp only [unifQ17List]
-    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_none (by simp; omega)]
-    rfl
+    exact List.getD_eq_default _ _ (by rw [circuitOn_rk] at hi; omega)
   · intro i hi
-    rw [hR, hrk]
-    simp only [Polynomial.coeff_add, coeff_polyFromList, coeff_unifCircR]
-    have hdec : ∀ j : ℕ, j ≤ 16 →
-        unifQ17List.getD j 0 + (∑ a ∈ Finset.range 16,
-          if j = 16 - a then (Nat.choose 17 a : ℤ) * (16 - a) else 0) =
-        unifQ17List.getD (16 - j) 0 + (∑ a ∈ Finset.range 16,
-          if 16 - j = 16 - a then (Nat.choose 17 a : ℤ) * (16 - a) else 0) := by
-      decide
-    exact hdec i (by omega)
-
-private lemma invKL_circuitOn_18 {α : Type*} (C : Set α) (hC : C.Finite) (hC18 : C.ncard = 18) :
-    invKL (circuitOn C hC (by omega)) = polyFromList unifQ18List := by
-  have hMfin := circuitOn_finite C hC (by omega)
-  have hrk : rk (circuitOn C hC (by omega)) = 17 := by
-    rw [circuitOn_rk, hC18]
-  have hR : RPoly (circuitOn C hC (by omega)) = unifCircR 18 := by
-    rw [RPoly_circuitOn]
-    change unifCircR C.ncard = unifCircR 18
-    rw [hC18]
-  apply invKL_unique hMfin (by omega) (polyFromList unifQ18List)
-  · intro i hi
-    rw [coeff_polyFromList]
-    have h9 : 9 ≤ i := by omega
-    simp only [unifQ18List]
-    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_none (by simp; omega)]
-    rfl
-  · intro i hi
-    rw [hR, hrk]
-    simp only [Polynomial.coeff_add, coeff_polyFromList, coeff_unifCircR]
-    have hdec : ∀ j : ℕ, j ≤ 17 →
-        unifQ18List.getD j 0 + (∑ a ∈ Finset.range 17,
-          if j = 17 - a then (Nat.choose 18 a : ℤ) * (17 - a) else 0) =
-        unifQ18List.getD (17 - j) 0 + (∑ a ∈ Finset.range 17,
-          if 17 - j = 17 - a then (Nat.choose 18 a : ℤ) * (17 - a) else 0) := by
-      decide
-    exact hdec i (by omega)
+    rw [circuitOn_rk] at hi ⊢
+    simp only [Polynomial.coeff_add, coeff_polyFromList, RPoly_circuitOn, Polynomial.finsetSum_coeff,
+      Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, mul_ite, mul_one, mul_zero]
+    exact hpal i hi
 
 private lemma invKL_circuitPlusFree {α : Type*} :
     ∀ (t : ℕ) (N : Matroid α) (C T : Set α) (hC : C.Finite) (hC2 : 2 ≤ C.ncard),
@@ -2049,17 +1522,7 @@ private lemma invKL_circuitPlusFree {α : Type*} :
             refine ⟨hCsub hxC, fun hxe => ?_⟩
             subst hxe
             exact Set.disjoint_left.mp hdisj hxC heT
-      have hN'loop : (N.restrict (C ∪ T')).Loopless := by
-        rw [Matroid.loopless_iff_forall_isNonloop]
-        intro x hx
-        rw [← Matroid.indep_singleton, Matroid.restrict_indep_iff, hInd]
-        rw [Matroid.restrict_ground_eq] at hx
-        refine ⟨⟨Set.singleton_subset_iff.mpr (by rcases hx with h | h; exact Or.inl h; exact Or.inr h.1),
-          fun hCsub => by
-            have := Set.ncard_le_ncard hCsub (Set.finite_singleton x)
-            rw [Set.ncard_singleton] at this
-            omega⟩, Set.singleton_subset_iff.mpr hx⟩
-      have hN'inv := invKL_addColoop (C ∪ T').ncard (N.restrict (C ∪ T')) e hN'fin heN' hN'loop rfl
+      have hN'inv := invKL_addColoop (C ∪ T').ncard (N.restrict (C ∪ T')) e hN'fin heN' rfl
       have hT'card : T'.ncard = t - 1 := by
         rw [Set.ncard_sdiff_singleton_of_mem heT, hTcard]
       have hih := ih (t - 1) (by omega) (N.restrict (C ∪ T')) C T' hC hC2 hN'fin
@@ -2615,13 +2078,8 @@ private lemma ceM_restrict_single_block (U : Finset (Fin 21)) (i : Fin 6)
   have hinv := invKL_circuitPlusFree T.ncard (ceM.restrict ((U : Set (Fin 21))ᶜ)) C T
     hCfin hC2 hRfin hRE hdisj rfl hInd
   rw [hinv]
-  by_cases hi3 : i.1 < 3
-  · rw [if_pos hi3]
-    rw [if_pos hi3] at hCcard
-    exact invKL_circuitOn_17 C hCfin hCcard
-  · rw [if_neg hi3]
-    rw [if_neg hi3] at hCcard
-    exact invKL_circuitOn_18 C hCfin hCcard
+  split_ifs at hCcard ⊢ <;> exact invKL_circuitOn_list _ _ _ _
+    (by simp [hCcard, unifQ17List, unifQ18List]) (by rw [hCcard]; decide +kernel)
 
 -- Mobius invariant for ceM
 
@@ -2701,70 +2159,37 @@ private lemma pAbs_nonflat_zero (U : Finset (Fin 21)) (_ : 2 ≤ (U.image blk).c
   rw [hcast]
   ring
 
+open Finset in
+private lemma sum_cross {R : Type*} [CommRing R] (x : R) (s : Finset (Fin 21)) :
+    ∑ t ∈ s.powerset, x ^ t.card * (crossPairs t : R) =
+      ∑ p ∈ (univ ×ˢ univ).filter (fun p : Fin 21 × Fin 21 => p.1 < p.2 ∧ blk p.1 ≠ blk p.2),
+        if {p.1, p.2} ⊆ s then x ^ 2 * (1 + x) ^ (s.card - 2) else 0 := by
+  convert sumK x s _ fun p : Fin 21 × Fin 21 => {p.1, p.2} using 3 with t _ p hp
+  · unfold crossPairs; congr 2; ext; simp [Finset.insert_subset_iff]; tauto
+  · simp at hp; rw [Finset.card_pair hp.1.ne]
+
 private lemma sum_powerset_pAbs (U : Finset (Fin 21)) (hflat : isFlatU U) (hUne : U.Nonempty) :
     ∑ V ∈ U.powerset, pAbs V = 0 := by
-  have hUpos : 1 ≤ U.card := Finset.card_pos.mpr hUne
-  have hsingle : ∀ himg : (U.image blk).card = 1,
-      ∑ V ∈ U.powerset, pAbs V = 0 := by
-    intro himg
-    obtain ⟨i, hi⟩ := Finset.card_eq_one.mp himg
-    have hUsub : ∀ x ∈ U, blk x = i := fun x hx => by
-      have : blk x ∈ U.image blk := Finset.mem_image_of_mem blk hx
-      rwa [hi, Finset.mem_singleton] at this
-    have hV : ∀ V ∈ U.powerset, pAbs V =
-        (-1 : ℤ) ^ V.card - (-1 : ℤ) ^ V.card * (V.card : ℤ) := by
-      intro V hV
-      have hVs := Finset.mem_powerset.mp hV
-      rw [pAbs_single_block V i (fun x hx => hUsub x (hVs hx))]
-      ring
-    rw [Finset.sum_congr rfl hV, Finset.sum_sub_distrib, sum_powerset_neg_one_pow,
-      if_neg (Finset.nonempty_iff_ne_empty.mp hUne), zero_sub]
-    rcases hflat with h0 | ⟨_, hU2⟩ | ⟨himg2, _⟩
-    · exact absurd h0 (Finset.nonempty_iff_ne_empty.mp hUne)
-    · rw [sum_powerset_neg_one_pow_card U hU2, neg_zero]
-    · omega
-  rcases hflat with h0 | ⟨himg, _⟩ | ⟨himg2, hno1⟩
-  · exact absurd h0 (Finset.nonempty_iff_ne_empty.mp hUne)
-  · exact hsingle himg
-  · have hU3 : 3 ≤ U.card := by
-      by_contra hlt
-      have hU2 : U.card = 2 := by
-        have := (Finset.card_image_le (f := blk) (s := U))
-        omega
-      have hc : (U.image blk).card ≤ 2 := Finset.card_image_le.trans (by omega)
-      have heq2 : (U.image blk).card = 2 := by omega
-      obtain ⟨b1, b2, hne, himg_eq⟩ := Finset.card_eq_two.mp heq2
-      obtain ⟨e1, he1, rfl⟩ := Finset.mem_image.mp (by rw [himg_eq]; simp : b1 ∈ U.image blk)
-      obtain ⟨e2, he2, rfl⟩ := Finset.mem_image.mp (by rw [himg_eq]; simp : b2 ∈ U.image blk)
-      have h12 : e1 ≠ e2 := fun h => hne (congrArg blk h)
-      have hUeq : U = {e1, e2} := (Finset.eq_of_subset_of_card_le (by
-        intro x hx
-        simp only [Finset.mem_insert, Finset.mem_singleton] at hx
-        rcases hx with rfl | rfl <;> assumption) (by rw [Finset.card_pair h12]; omega)).symm
-      have h1 : (U.filter (fun x => blk x ≠ blk e1)).card = 1 := by
-        rw [hUeq]
-        have hf : ({e1, e2} : Finset (Fin 21)).filter (fun x => blk x ≠ blk e1) = {e2} := by
-          ext x
-          simp only [Finset.mem_filter, Finset.mem_insert, Finset.mem_singleton]
-          constructor
-          · rintro ⟨rfl | rfl, hx⟩
-            · exact absurd rfl hx
-            · rfl
-          · rintro rfl
-            exact ⟨Or.inr rfl, hne.symm⟩
-        rw [hf, Finset.card_singleton]
-      exact hno1 (blk e1) h1
-    have hsplit : ∀ V ∈ U.powerset, pAbs V =
-        (-1 : ℤ) ^ V.card - (-1 : ℤ) ^ V.card * (V.card : ℤ) +
-        (-1 : ℤ) ^ V.card * ((V ×ˢ V).filter (fun p => p.1 < p.2 ∧ blk p.1 ≠ blk p.2)).card := by
-      intro V _
-      simp only [pAbs, crossPairs]
-      ring
-    rw [Finset.sum_congr rfl hsplit, Finset.sum_add_distrib, Finset.sum_sub_distrib,
-      sum_powerset_neg_one_pow, if_neg (Finset.nonempty_iff_ne_empty.mp hUne),
-      sum_powerset_neg_one_pow_card U (by omega),
-      sum_powerset_neg_one_pow_pairs U (fun a b => blk a ≠ blk b) hU3]
-    simp
+  have h2 : 2 ≤ U.card := by
+    rcases hflat with h0 | ⟨_, h⟩ | ⟨h, _⟩
+    · exact absurd h0 hUne.ne_empty
+    · exact h
+    · exact h.trans Finset.card_image_le
+  simp only [pAbs, mul_add, mul_sub, mul_one, Finset.sum_add_distrib, Finset.sum_sub_distrib,
+    Finset.sum_powerset_neg_one_pow_card, sum_card, sum_cross, if_neg hUne.ne_empty]
+  simp only [add_neg_cancel, zero_pow (by omega : U.card - 1 ≠ 0), mul_zero, sub_zero, zero_add]
+  refine Finset.sum_eq_zero fun p hp => ?_
+  refine ite_eq_right_iff.2 fun h => ?_
+  rw [zero_pow, mul_zero]
+  intro h2'
+  simp only [Finset.mem_filter] at hp
+  have hU := (Finset.eq_of_subset_of_card_le h (by rw [Finset.card_pair hp.2.1.ne]; omega)).symm
+  rcases hflat with h0 | ⟨h1, _⟩ | ⟨_, hno⟩
+  · exact hUne.ne_empty h0
+  · obtain ⟨b, hb⟩ := Finset.card_eq_one.1 h1
+    have := Finset.image_subset_iff.1 hb.le
+    simp_all
+  · exact hno (blk p.1) (by rw [hU]; simp [Finset.filter_insert, Finset.filter_singleton, hp.2.2.symm])
 
 private lemma ceM_mobius_eq_pAbs :
     ∀ (n : ℕ) (U : Finset (Fin 21)), isFlatU U → U.card = n →
@@ -2878,215 +2303,9 @@ private lemma ceM_mobius_eq_pAbs :
 
 -- Global algebraic collapse of X^2 * RPoly ceM
 
-private lemma sum_powerset_univ_X_pow (s : Finset (Fin 21)) :
-    (∑ U ∈ s.powerset, (Polynomial.X : Polynomial ℤ) ^ U.card) = (1 + Polynomial.X) ^ s.card := by
-  induction s using Finset.induction_on with
-  | empty => simp
-  | @insert a s ha ih =>
-    rw [Finset.powerset_insert, Finset.sum_union, Finset.sum_image]
-    · have heq : (∑ x ∈ s.powerset, (Polynomial.X : Polynomial ℤ) ^ (insert a x).card) =
-          Polynomial.X * ∑ x ∈ s.powerset, (Polynomial.X : Polynomial ℤ) ^ x.card := by
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun x hx => ?_
-        rw [Finset.card_insert_of_notMem (fun h => ha (Finset.mem_powerset.mp hx h)), pow_succ']
-      rw [heq, ih, Finset.card_insert_of_notMem ha, pow_succ']
-      ring
-    · intro x hx y hy heq
-      have hax : a ∉ x := fun h => ha (Finset.mem_powerset.mp hx h)
-      have hay : a ∉ y := fun h => ha (Finset.mem_powerset.mp hy h)
-      ext z; by_cases hza : z = a
-      · subst hza; exact iff_of_false hax hay
-      · simpa [hza] using Finset.ext_iff.mp heq z
-    · rw [Finset.disjoint_left]; intro t ht1 ht2
-      obtain ⟨u, _, rfl⟩ := Finset.mem_image.mp ht2
-      exact ha (Finset.mem_powerset.mp ht1 (Finset.mem_insert_self a u))
-
-private lemma sum_powerset_univ_card_X_pow :
-    (∑ U ∈ (Finset.univ : Finset (Fin 21)).powerset,
-      Polynomial.C (U.card : ℤ) * Polynomial.X ^ U.card) =
-    21 * Polynomial.X * (1 + Polynomial.X) ^ 20 := by
-  have h1 : ∀ U : Finset (Fin 21),
-      Polynomial.C (U.card : ℤ) * Polynomial.X ^ U.card =
-      ∑ a ∈ U, Polynomial.X ^ U.card := by
-    intro U
-    simp [Finset.sum_const, nsmul_eq_mul, map_natCast]
-  simp_rw [h1]
-  have hswap : (∑ U ∈ (Finset.univ : Finset (Fin 21)).powerset, ∑ a ∈ U, (Polynomial.X : Polynomial ℤ) ^ U.card) =
-      ∑ a ∈ (Finset.univ : Finset (Fin 21)),
-        ∑ U ∈ (Finset.univ : Finset (Fin 21)).powerset.filter (fun U => a ∈ U),
-          (Polynomial.X : Polynomial ℤ) ^ U.card := by
-    have hsplit : ∀ U ∈ (Finset.univ : Finset (Fin 21)).powerset,
-        (∑ a ∈ U, (Polynomial.X : Polynomial ℤ) ^ U.card) =
-        ∑ a ∈ (Finset.univ : Finset (Fin 21)),
-          if a ∈ U then (Polynomial.X : Polynomial ℤ) ^ U.card else 0 := by
-      intro U _
-      rw [← Finset.sum_filter]
-      congr 1; ext a; simp
-    rw [Finset.sum_congr rfl hsplit, Finset.sum_comm]
-    refine Finset.sum_congr rfl fun a _ => ?_
-    rw [Finset.sum_filter]
-  rw [hswap]
-  have hterm : ∀ a : Fin 21,
-      (∑ U ∈ (Finset.univ : Finset (Fin 21)).powerset.filter (fun U => a ∈ U),
-        (Polynomial.X : Polynomial ℤ) ^ U.card) =
-      Polynomial.X * (1 + Polynomial.X) ^ 20 := by
-    intro a
-    have hbij : (Finset.univ : Finset (Fin 21)).powerset.filter (fun U => a ∈ U) =
-        ((Finset.univ : Finset (Fin 21)).erase a).powerset.image (insert a) := by
-      ext U; simp only [Finset.mem_filter, Finset.mem_powerset, Finset.mem_image]
-      constructor
-      · rintro ⟨_, ha⟩; exact ⟨U.erase a, Finset.erase_subset_erase a (Finset.subset_univ _), Finset.insert_erase ha⟩
-      · rintro ⟨V, _, rfl⟩; exact ⟨Finset.subset_univ _, Finset.mem_insert_self a V⟩
-    rw [hbij, Finset.sum_image]
-    · have heq : (∑ V ∈ ((Finset.univ : Finset (Fin 21)).erase a).powerset,
-          (Polynomial.X : Polynomial ℤ) ^ (insert a V).card) =
-          Polynomial.X * ∑ V ∈ ((Finset.univ : Finset (Fin 21)).erase a).powerset,
-            (Polynomial.X : Polynomial ℤ) ^ V.card := by
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun V hV => ?_
-        have haV : a ∉ V := fun h => (Finset.notMem_erase a _) (Finset.mem_powerset.mp hV h)
-        rw [Finset.card_insert_of_notMem haV, pow_succ']
-      have hcard20 : ((Finset.univ : Finset (Fin 21)).erase a).card = 20 := by
-        rw [Finset.card_erase_of_mem (Finset.mem_univ a), Finset.card_univ, Fintype.card_fin]
-      rw [heq, sum_powerset_univ_X_pow, hcard20]
-    · intro u hu v hv heq
-      have hau : a ∉ u := fun h => (Finset.notMem_erase a _) (Finset.mem_powerset.mp hu h)
-      have hav : a ∉ v := fun h => (Finset.notMem_erase a _) (Finset.mem_powerset.mp hv h)
-      ext x; by_cases hxa : x = a
-      · subst hxa; exact iff_of_false hau hav
-      · simpa [hxa] using Finset.ext_iff.mp heq x
-  rw [Finset.sum_congr rfl (fun a _ => hterm a), Finset.sum_const, Finset.card_univ,
-    Fintype.card_fin, nsmul_eq_mul]
-  ring
-
-private lemma crossPairs_univ_eq :
-    crossPairs (Finset.univ : Finset (Fin 21)) = 183 := by
-  unfold crossPairs
-  have hpart : ((Finset.univ : Finset (Fin 21)) ×ˢ (Finset.univ : Finset (Fin 21))).filter
-      (fun p => p.1 < p.2 ∧ blk p.1 ≠ blk p.2) =
-      (Finset.univ : Finset (Fin 21)).biUnion (fun x =>
-        ((Finset.univ : Finset (Fin 21)).filter (fun y => x < y ∧ blk x ≠ blk y)).map
-          ⟨fun y => (x, y), fun _ _ h => (Prod.ext_iff.mp h).2⟩) := by
-    ext ⟨x, y⟩
-    simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_univ, true_and,
-      Finset.mem_biUnion, Finset.mem_map]
-    constructor
-    · intro h; exact ⟨x, y, h, rfl⟩
-    · rintro ⟨a, b, hb, h⟩; rcases Prod.ext_iff.mp h with ⟨rfl, rfl⟩; exact hb
-  rw [hpart, Finset.card_biUnion]
-  · simp only [Finset.card_map]
-    decide
-  · intro x _ y _ hxy
-    dsimp only [Function.onFun]
-    rw [Finset.disjoint_left]
-    rintro ⟨a, b⟩ ha hb
-    simp only [Finset.mem_map, Finset.mem_filter] at ha hb
-    obtain ⟨_, _, heqa⟩ := ha
-    obtain ⟨_, _, heqb⟩ := hb
-    have hxa : x = a := congrArg Prod.fst heqa
-    have hyb : y = a := congrArg Prod.fst heqb
-    exact hxy (hxa.trans hyb.symm)
-
-private lemma sum_powerset_univ_crossPairs_X_pow :
-    (∑ U ∈ (Finset.univ : Finset (Fin 21)).powerset,
-      Polynomial.C (crossPairs U : ℤ) * Polynomial.X ^ U.card) =
-    183 * Polynomial.X ^ 2 * (1 + Polynomial.X) ^ 19 := by
-  have h1 : ∀ U : Finset (Fin 21),
-      Polynomial.C (crossPairs U : ℤ) * Polynomial.X ^ U.card =
-      ∑ p ∈ (U ×ˢ U).filter (fun p => p.1 < p.2 ∧ blk p.1 ≠ blk p.2),
-        (Polynomial.X : Polynomial ℤ) ^ U.card := by
-    intro U
-    simp [crossPairs, Finset.sum_const, nsmul_eq_mul, map_natCast]
-  simp_rw [h1]
-  let E := ((Finset.univ : Finset (Fin 21)) ×ˢ (Finset.univ : Finset (Fin 21))).filter
-    (fun p => p.1 < p.2 ∧ blk p.1 ≠ blk p.2)
-  have hswap : (∑ U ∈ (Finset.univ : Finset (Fin 21)).powerset,
-      ∑ p ∈ (U ×ˢ U).filter (fun p => p.1 < p.2 ∧ blk p.1 ≠ blk p.2),
-        (Polynomial.X : Polynomial ℤ) ^ U.card) =
-      ∑ p ∈ E, ∑ U ∈ (Finset.univ : Finset (Fin 21)).powerset.filter (fun U => p.1 ∈ U ∧ p.2 ∈ U),
-        (Polynomial.X : Polynomial ℤ) ^ U.card := by
-    have hsplit : ∀ U ∈ (Finset.univ : Finset (Fin 21)).powerset,
-        (∑ p ∈ (U ×ˢ U).filter (fun p => p.1 < p.2 ∧ blk p.1 ≠ blk p.2),
-          (Polynomial.X : Polynomial ℤ) ^ U.card) =
-        ∑ p ∈ E, if p.1 ∈ U ∧ p.2 ∈ U then (Polynomial.X : Polynomial ℤ) ^ U.card else 0 := by
-      intro U _
-      rw [← Finset.sum_filter]
-      congr 1; ext p; simp only [E, Finset.mem_filter, Finset.mem_product, Finset.mem_univ, true_and]; tauto
-    rw [Finset.sum_congr rfl hsplit, Finset.sum_comm]
-    refine Finset.sum_congr rfl fun p _ => ?_
-    rw [Finset.sum_filter]
-  rw [hswap]
-  have hterm : ∀ p ∈ E,
-      (∑ U ∈ (Finset.univ : Finset (Fin 21)).powerset.filter (fun U => p.1 ∈ U ∧ p.2 ∈ U),
-        (Polynomial.X : Polynomial ℤ) ^ U.card) =
-      Polynomial.X ^ 2 * (1 + Polynomial.X) ^ 19 := by
-    intro p hp
-    have hpE := Finset.mem_filter.mp hp
-    have hpne : p.1 ≠ p.2 := ne_of_lt hpE.2.1
-    let s' := ((Finset.univ : Finset (Fin 21)).erase p.1).erase p.2
-    have hbij : (Finset.univ : Finset (Fin 21)).powerset.filter (fun U => p.1 ∈ U ∧ p.2 ∈ U) =
-        s'.powerset.image (fun V => insert p.1 (insert p.2 V)) := by
-      ext U; simp only [Finset.mem_filter, Finset.mem_powerset, Finset.mem_image]
-      constructor
-      · rintro ⟨_, h1, h2⟩
-        refine ⟨(U.erase p.1).erase p.2, fun x hx => by
-          simp only [s', Finset.mem_erase] at hx ⊢; exact ⟨hx.1, hx.2.1, Finset.mem_univ _⟩, ?_⟩
-        ext x; simp only [Finset.mem_insert, Finset.mem_erase]
-        by_cases hx1 : x = p.1
-        · subst hx1; simp [h1]
-        · by_cases hx2 : x = p.2
-          · subst hx2; simp [h2]
-          · simp [hx1, hx2]
-      · rintro ⟨V, _, rfl⟩
-        exact ⟨Finset.subset_univ _, Finset.mem_insert_self _ _,
-          Finset.mem_insert_of_mem (Finset.mem_insert_self _ _)⟩
-    rw [hbij, Finset.sum_image]
-    · have heq : (∑ V ∈ s'.powerset, (Polynomial.X : Polynomial ℤ) ^ (insert p.1 (insert p.2 V)).card) =
-          Polynomial.X ^ 2 * ∑ V ∈ s'.powerset, (Polynomial.X : Polynomial ℤ) ^ V.card := by
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun V hV => ?_
-        have h2V : p.2 ∉ V := fun h => (Finset.notMem_erase p.2 _) (Finset.mem_powerset.mp hV h)
-        have h1V : p.1 ∉ insert p.2 V := by
-          rw [Finset.mem_insert]; rintro (h | h)
-          · exact hpne h
-          · exact (Finset.notMem_erase p.1 _) (Finset.mem_erase.mp (Finset.mem_powerset.mp hV h)).2
-        rw [Finset.card_insert_of_notMem h1V, Finset.card_insert_of_notMem h2V]
-        ring
-      have hcard19 : s'.card = 19 := by
-        have h1 : ((Finset.univ : Finset (Fin 21)).erase p.1).card = 20 := by
-          rw [Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ, Fintype.card_fin]
-        have hp2' : p.2 ∈ (Finset.univ : Finset (Fin 21)).erase p.1 :=
-          Finset.mem_erase.mpr ⟨hpne.symm, Finset.mem_univ _⟩
-        rw [show s' = ((Finset.univ : Finset (Fin 21)).erase p.1).erase p.2 from rfl,
-          Finset.card_erase_of_mem hp2', h1]
-      rw [heq, sum_powerset_univ_X_pow, hcard19]
-    · intro u hu v hv heq
-      have hu2 : p.2 ∉ u := fun h => (Finset.notMem_erase p.2 _) (Finset.mem_powerset.mp hu h)
-      have hv2 : p.2 ∉ v := fun h => (Finset.notMem_erase p.2 _) (Finset.mem_powerset.mp hv h)
-      have hu1 : p.1 ∉ insert p.2 u := by
-        rw [Finset.mem_insert]; rintro (h | h); exact hpne h
-        exact (Finset.notMem_erase p.1 _) (Finset.mem_erase.mp (Finset.mem_powerset.mp hu h)).2
-      have hv1 : p.1 ∉ insert p.2 v := by
-        rw [Finset.mem_insert]; rintro (h | h); exact hpne h
-        exact (Finset.notMem_erase p.1 _) (Finset.mem_erase.mp (Finset.mem_powerset.mp hv h)).2
-      ext x; by_cases hx1 : x = p.1
-      · subst hx1
-        exact iff_of_false (fun h => hu1 (Finset.mem_insert_of_mem h))
-          (fun h => hv1 (Finset.mem_insert_of_mem h))
-      · by_cases hx2 : x = p.2
-        · subst hx2; exact iff_of_false hu2 hv2
-        · simpa [Finset.mem_insert, hx1, hx2] using Finset.ext_iff.mp heq x
-  rw [Finset.sum_congr rfl hterm, Finset.sum_const, nsmul_eq_mul]
-  have hEcard : E.card = 183 := crossPairs_univ_eq
-  rw [hEcard]
-  ring
-
-private noncomputable def ceCollapsedX2R : Polynomial ℤ :=
-  ((1 + Polynomial.X) ^ 19 * (1 - 19 * Polynomial.X + 163 * Polynomial.X ^ 2) - 1) +
-    3 * ((6 * Polynomial.X ^ 2 + 8 * Polynomial.X ^ 3 + 3 * Polynomial.X ^ 4) *
-      (1 + Polynomial.X * polyFromList unifQ17List)) +
-    3 * ((3 * Polynomial.X ^ 2 + 2 * Polynomial.X ^ 3) *
-      (1 + Polynomial.X * polyFromList unifQ18List))
+private def ceRList : List ℤ :=
+  [0, 1288, 17190, 115500, 506889, 1607520, 3881814, 7358960, 11156964, 13673712, 13744874,
+    11389626, 7709364, 4205460, 1822689, 613548, 154717, 27513, 3078, 163]
 
 private noncomputable def ceSAll : Finset (Finset (Fin 21)) :=
   (Finset.univ : Finset (Fin 21)).powerset.filter (fun U => U ≠ ∅ ∧ isFlatU U)
@@ -3116,33 +2335,26 @@ private lemma mem_ceSRem (U : Finset (Fin 21)) : U ∈ ceSRem ↔ U ≠ ∅ ∧ 
   rw [ceSRem, Finset.mem_filter, Finset.mem_powerset]
   exact ⟨fun h => h.2, fun h => ⟨Finset.subset_univ _, h⟩⟩
 
-private lemma ce_sum_decomp (P : Finset (Finset (Fin 21))) :
-    (∑ U ∈ P, Polynomial.C ((-1 : ℤ) ^ U.card * pAbs U) * Polynomial.X ^ U.card) =
-      (∑ U ∈ P, (Polynomial.X : Polynomial ℤ) ^ U.card) -
-      (∑ U ∈ P, Polynomial.C (U.card : ℤ) * Polynomial.X ^ U.card) +
-      (∑ U ∈ P, Polynomial.C (crossPairs U : ℤ) * Polynomial.X ^ U.card) := by
-  have hterm : ∀ U : Finset (Fin 21),
-      Polynomial.C ((-1 : ℤ) ^ U.card * pAbs U) * Polynomial.X ^ U.card =
-      Polynomial.X ^ U.card - Polynomial.C (U.card : ℤ) * Polynomial.X ^ U.card +
-        Polynomial.C (crossPairs U : ℤ) * Polynomial.X ^ U.card := by
-    intro U
-    have hsq : (-1 : ℤ) ^ U.card * pAbs U = 1 - (U.card : ℤ) + (crossPairs U : ℤ) := by
-      simp only [pAbs]
-      calc (-1 : ℤ) ^ U.card * ((-1 : ℤ) ^ U.card * (1 - (U.card : ℤ) + (crossPairs U : ℤ)))
-          = ((-1 : ℤ) ^ U.card * (-1 : ℤ) ^ U.card) * (1 - (U.card : ℤ) + (crossPairs U : ℤ)) := by ring
-        _ = 1 - (U.card : ℤ) + (crossPairs U : ℤ) := by
-          rw [← pow_add, ← two_mul]; simp
-    rw [hsq, map_add, map_sub, map_one, add_mul, sub_mul, one_mul]
-  rw [Finset.sum_congr rfl (fun U _ => hterm U), Finset.sum_add_distrib, Finset.sum_sub_distrib]
+private lemma crossPairs_univ : ((Finset.univ ×ˢ Finset.univ).filter fun p : Fin 21 × Fin 21 =>
+    p.1 < p.2 ∧ blk p.1 ≠ blk p.2).card = 183 := by decide +kernel
+
+private lemma ce_sum (s : Finset (Fin 21)) :
+    (∑ U ∈ s.powerset, Polynomial.C ((-1 : ℤ) ^ U.card * pAbs U) * Polynomial.X ^ U.card) =
+      (Polynomial.X + 1 : Polynomial ℤ) ^ s.card - (s.card : Polynomial ℤ) * Polynomial.X * (1 + Polynomial.X) ^ (s.card - 1) +
+      ∑ p ∈ (Finset.univ ×ˢ Finset.univ).filter (fun p : Fin 21 × Fin 21 => p.1 < p.2 ∧ blk p.1 ≠ blk p.2),
+        if {p.1, p.2} ⊆ s then Polynomial.X ^ 2 * (1 + Polynomial.X) ^ (s.card - 2) else 0 := by
+  rw [← sum_cross, ← sum_card, ← Finset.sum_pow_mul_eq_add_pow, ← Finset.sum_sub_distrib,
+    ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun U _ => ?_
+  simp [pAbs, ← mul_assoc, ← mul_pow]; ring
 
 private lemma ce_global_sum :
     (∑ U ∈ (Finset.univ : Finset (Fin 21)).powerset,
       Polynomial.C ((-1 : ℤ) ^ U.card * pAbs U) * Polynomial.X ^ U.card) =
       (1 + Polynomial.X) ^ 19 * (1 - 19 * Polynomial.X + 163 * Polynomial.X ^ 2) := by
-  rw [ce_sum_decomp, sum_powerset_univ_X_pow, sum_powerset_univ_card_X_pow,
-    sum_powerset_univ_crossPairs_X_pow]
-  have hc21 : (Finset.univ : Finset (Fin 21)).card = 21 := Fintype.card_fin 21
-  rw [hc21]
+  rw [ce_sum]
+  simp only [Finset.subset_univ, if_true, Finset.sum_const, crossPairs_univ]
+  simp
   ring
 
 private lemma ce_nonflat_term_zero (U : Finset (Fin 21)) (hU : U ∉ ceSAll) :
@@ -3400,8 +2612,8 @@ private lemma ceS1_sum_eq :
   simp only [hlt0, hlt1, hlt2, hge3, hge4, hge5, ↓reduceIte]
   ring
 
-private lemma ceM_X2_RPoly :
-    Polynomial.X ^ 2 * RPoly ceM = ceCollapsedX2R := by
+private lemma ceM_RPoly : RPoly ceM = polyFromList ceRList := by
+  apply mul_left_cancel₀ (pow_ne_zero 2 Polynomial.X_ne_zero)
   rw [RPoly_eq_sum, Finset.mul_sum]
   have hfilt : (flats ceM).filter (fun F => F ≠ ceM.E) =
       ceSAll.image (fun U : Finset (Fin 21) => ((U : Set (Fin 21))ᶜ)) := by
@@ -3488,76 +2700,8 @@ private lemma ceM_X2_RPoly :
     refine Finset.sum_congr rfl fun U _ => ?_
     ring
   rw [hS1_split, ceS1_sum_eq]
-  unfold ceCollapsedX2R
+  simp [polyFromList, ceRList, unifQ17List, unifQ18List, Finset.sum_range_succ]
   ring
-
-private def ceCollapsedCoeff (k : ℕ) : ℤ :=
-  let c19 (m : ℕ) : ℤ := if m ≤ 19 then (Nat.choose 19 m : ℤ) else 0
-  let t1 := c19 k - 19 * (if k ≥ 1 then c19 (k - 1) else 0) +
-    163 * (if k ≥ 2 then c19 (k - 2) else 0) - (if k = 0 then 1 else 0)
-  let q17 (m : ℕ) : ℤ := if m = 0 then 1 else unifQ17List.getD (m - 1) 0
-  let q18 (m : ℕ) : ℤ := if m = 0 then 1 else unifQ18List.getD (m - 1) 0
-  let s17 := 6 * (if k ≥ 2 then q17 (k - 2) else 0) +
-    8 * (if k ≥ 3 then q17 (k - 3) else 0) +
-    3 * (if k ≥ 4 then q17 (k - 4) else 0)
-  let s18 := 3 * (if k ≥ 2 then q18 (k - 2) else 0) +
-    2 * (if k ≥ 3 then q18 (k - 3) else 0)
-  t1 + 3 * s17 + 3 * s18
-
-private lemma coeff_one_add_X_pow (n k : ℕ) :
-    ((1 + Polynomial.X : Polynomial ℤ) ^ n).coeff k =
-      if k ≤ n then (Nat.choose n k : ℤ) else 0 := by
-  rw [add_comm, Polynomial.coeff_X_add_one_pow]
-  by_cases hk : k ≤ n
-  · simp [hk]
-  · simp [hk, Nat.choose_eq_zero_of_lt (by omega : n < k)]
-
-private lemma coeff_ceCollapsedX2R (k : ℕ) :
-    ceCollapsedX2R.coeff k = ceCollapsedCoeff k := by
-  unfold ceCollapsedX2R ceCollapsedCoeff
-  simp only [Polynomial.coeff_add, Polynomial.coeff_sub, Polynomial.coeff_one,
-    Polynomial.coeff_ofNat_mul]
-  have h19 : ((1 + Polynomial.X : Polynomial ℤ) ^ 19 * (1 - 19 * Polynomial.X + 163 * Polynomial.X ^ 2)).coeff k =
-      ((1 + Polynomial.X : Polynomial ℤ) ^ 19).coeff k -
-      19 * (if k ≥ 1 then ((1 + Polynomial.X : Polynomial ℤ) ^ 19).coeff (k - 1) else 0) +
-      163 * (if k ≥ 2 then ((1 + Polynomial.X : Polynomial ℤ) ^ 19).coeff (k - 2) else 0) := by
-    have hex : (1 + Polynomial.X : Polynomial ℤ) ^ 19 * (1 - 19 * Polynomial.X + 163 * Polynomial.X ^ 2) =
-        (1 + Polynomial.X) ^ 19 - 19 * (Polynomial.X ^ 1 * (1 + Polynomial.X) ^ 19) +
-        163 * (Polynomial.X ^ 2 * (1 + Polynomial.X) ^ 19) := by ring
-    rw [hex, Polynomial.coeff_add, Polynomial.coeff_sub,
-      Polynomial.coeff_ofNat_mul, Polynomial.coeff_ofNat_mul,
-      coeff_X_pow_mul_eq, coeff_X_pow_mul_eq]
-  have hq : ∀ (l : List ℤ) (m : ℕ), (1 + Polynomial.X * polyFromList l).coeff m =
-      if m = 0 then 1 else l.getD (m - 1) 0 := by
-    intro l m
-    have hex : 1 + Polynomial.X * polyFromList l = 1 + Polynomial.X ^ 1 * polyFromList l := by ring
-    rw [hex, Polynomial.coeff_add, Polynomial.coeff_one, coeff_X_pow_mul_eq, coeff_polyFromList]
-    split_ifs with h1 h2 <;> simp_all
-  have h17 : ((6 * Polynomial.X ^ 2 + 8 * Polynomial.X ^ 3 + 3 * Polynomial.X ^ 4) *
-      (1 + Polynomial.X * polyFromList unifQ17List)).coeff k =
-      6 * (if k ≥ 2 then if k - 2 = 0 then 1 else unifQ17List.getD (k - 2 - 1) 0 else 0) +
-      8 * (if k ≥ 3 then if k - 3 = 0 then 1 else unifQ17List.getD (k - 3 - 1) 0 else 0) +
-      3 * (if k ≥ 4 then if k - 4 = 0 then 1 else unifQ17List.getD (k - 4 - 1) 0 else 0) := by
-    have hex : (6 * Polynomial.X ^ 2 + 8 * Polynomial.X ^ 3 + 3 * Polynomial.X ^ 4) *
-        (1 + Polynomial.X * polyFromList unifQ17List) =
-        6 * (Polynomial.X ^ 2 * (1 + Polynomial.X * polyFromList unifQ17List)) +
-        8 * (Polynomial.X ^ 3 * (1 + Polynomial.X * polyFromList unifQ17List)) +
-        3 * (Polynomial.X ^ 4 * (1 + Polynomial.X * polyFromList unifQ17List)) := by ring
-    rw [hex, Polynomial.coeff_add, Polynomial.coeff_add,
-      Polynomial.coeff_ofNat_mul, Polynomial.coeff_ofNat_mul, Polynomial.coeff_ofNat_mul,
-      coeff_X_pow_mul_eq, coeff_X_pow_mul_eq, coeff_X_pow_mul_eq, hq, hq, hq]
-  have h18 : ((3 * Polynomial.X ^ 2 + 2 * Polynomial.X ^ 3) *
-      (1 + Polynomial.X * polyFromList unifQ18List)).coeff k =
-      3 * (if k ≥ 2 then if k - 2 = 0 then 1 else unifQ18List.getD (k - 2 - 1) 0 else 0) +
-      2 * (if k ≥ 3 then if k - 3 = 0 then 1 else unifQ18List.getD (k - 3 - 1) 0 else 0) := by
-    have hex : (3 * Polynomial.X ^ 2 + 2 * Polynomial.X ^ 3) *
-        (1 + Polynomial.X * polyFromList unifQ18List) =
-        3 * (Polynomial.X ^ 2 * (1 + Polynomial.X * polyFromList unifQ18List)) +
-        2 * (Polynomial.X ^ 3 * (1 + Polynomial.X * polyFromList unifQ18List)) := by ring
-    rw [hex, Polynomial.coeff_add,
-      Polynomial.coeff_ofNat_mul, Polynomial.coeff_ofNat_mul,
-      coeff_X_pow_mul_eq, coeff_X_pow_mul_eq, hq, hq]
-  rw [h19, h17, h18, coeff_one_add_X_pow, coeff_one_add_X_pow, coeff_one_add_X_pow]
 
 private def ceQList : List ℤ :=
   [163, 1790, 10323, 39217, 106659, 215169, 323646, 350404, 232662, 71162]
@@ -3569,35 +2713,20 @@ private lemma ceM_invKL : invKL ceM = polyFromList ceQList := by
   apply invKL_unique ceM_finite (by rw [ceM_rk]; omega) (polyFromList ceQList)
   · intro i hi
     rw [coeff_polyFromList, ceM_rk] at *
-    have h10 : 10 ≤ i := by omega
-    simp only [ceQList]
-    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_none (by simp; omega)]
-    rfl
+    exact List.getD_eq_default _ _ (by simp [ceQList]; omega)
   · intro i hi
     rw [ceM_rk] at hi ⊢
-    have hRcoeff : ∀ j : ℕ, (RPoly ceM).coeff j = ceCollapsedCoeff (j + 2) := by
-      intro j
-      have h1 : (RPoly ceM).coeff j = (Polynomial.X ^ 2 * RPoly ceM).coeff (j + 2) := by
-        rw [coeff_X_pow_mul_eq, if_pos (by omega)]
-        simp
-      rw [h1, ceM_X2_RPoly, coeff_ceCollapsedX2R]
-    simp only [Polynomial.coeff_add, coeff_polyFromList, hRcoeff]
-    have hdec : ∀ j : ℕ, j ≤ 19 →
-        ceQList.getD j 0 + ceCollapsedCoeff (j + 2) =
-        ceQList.getD (19 - j) 0 + ceCollapsedCoeff (19 - j + 2) := by
-      decide
-    exact hdec i hi
+    simp only [Polynomial.coeff_add, coeff_polyFromList, ceM_RPoly]
+    have : ∀ j ≤ 19, ceQList.getD j 0 + ceRList.getD j 0 =
+        ceQList.getD (19 - j) 0 + ceRList.getD (19 - j) 0 := by decide +kernel
+    exact this i hi
 
 private lemma ceQ_natDegree : (polyFromList ceQList).natDegree = 9 := by
   apply Polynomial.natDegree_eq_of_le_of_coeff_ne_zero
-  · rw [Polynomial.natDegree_le_iff_coeff_eq_zero]
-    intro N hN
-    rw [coeff_polyFromList]
-    simp only [ceQList]
-    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_none (by simp; omega)]
-    rfl
+  · exact Polynomial.natDegree_le_iff_coeff_eq_zero.2 fun N hN => by
+      rw [coeff_polyFromList]; exact List.getD_eq_default _ _ (by simp [ceQList]; omega)
   · rw [coeff_polyFromList]
-    decide
+    decide +kernel
 
 private lemma ceM_hadamardBinom : hadamardBinom (invKL ceM) = polyFromList ceBList := by
   rw [ceM_invKL]
@@ -3609,55 +2738,16 @@ private lemma ceM_hadamardBinom : hadamardBinom (invKL ceM) = polyFromList ceBLi
     Finset.sum_ite_eq, Finset.mem_range, coeff_polyFromList]
   have hdec : ∀ j : ℕ, j < 10 →
       (Nat.choose 9 j : ℤ) * ceQList.getD j 0 = ceBList.getD j 0 := by
-    decide
-  by_cases hi : i < 10
-  · rw [if_pos hi]
-    exact hdec i hi
-  · rw [if_neg hi]
-    symm
-    simp only [ceBList]
-    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_none (by simp; omega)]
-    rfl
+    decide +kernel
+  split_ifs with hi
+  · exact hdec i hi
+  · exact (List.getD_eq_default _ _ (by simp [ceBList]; omega)).symm
 
 end DisproofArxiv2504
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_2504_17567.main) := by
   intro hmain
-  have hsplits := hmain DisproofArxiv2504.ceM DisproofArxiv2504.ceM_finite
-    DisproofArxiv2504.ceM_isSimple
-  rw [DisproofArxiv2504.ceM_hadamardBinom] at hsplits
-  let p : Polynomial ℤ := DisproofArxiv2504.polyFromList DisproofArxiv2504.ceBList
-  have hlt := DisproofArxiv2504.laguerre_turan _ hsplits (-1 : ℝ)
-  have hp : p =
-      Polynomial.C 163 + Polynomial.C 16110 * Polynomial.X + Polynomial.C 371628 * Polynomial.X ^ 2 +
-      Polynomial.C 3294228 * Polynomial.X ^ 3 + Polynomial.C 13439034 * Polynomial.X ^ 4 +
-      Polynomial.C 27111294 * Polynomial.X ^ 5 + Polynomial.C 27186264 * Polynomial.X ^ 6 +
-      Polynomial.C 12614544 * Polynomial.X ^ 7 + Polynomial.C 2093958 * Polynomial.X ^ 8 +
-      Polynomial.C 71162 * Polynomial.X ^ 9 := by
-    dsimp only [p]
-    unfold DisproofArxiv2504.polyFromList DisproofArxiv2504.ceBList
-    rw [List.length_cons]
-    simp [Finset.sum_range_succ]
-  have hp0 : p.eval (-1 : ℤ) = -16291 := by
-    rw [hp]; simp
-  have hp1 : p.derivative.eval (-1 : ℤ) = 28890 := by
-    rw [hp]; simp [Polynomial.derivative_add]
-  have hp2 : p.derivative.derivative.eval (-1 : ℤ) = -2064528 := by
-    rw [hp]; simp [Polynomial.derivative_add]
-  have hev_map : ∀ q : Polynomial ℤ,
-      (q.map (Int.castRingHom ℝ)).eval (-1 : ℝ) = ((q.eval (-1 : ℤ) : ℤ) : ℝ) := by
-    intro q
-    rw [Polynomial.eval_map, show (-1 : ℝ) = (Int.castRingHom ℝ) (-1 : ℤ) by simp]
-    simpa [Polynomial.eval_eq_sum_range] using
-      (Polynomial.hom_eval₂ q (RingHom.id ℤ) (Int.castRingHom ℝ) (-1 : ℤ)).symm
-  have hd1 : (p.map (Int.castRingHom ℝ)).derivative = p.derivative.map (Int.castRingHom ℝ) :=
-    Polynomial.derivative_map p (Int.castRingHom ℝ)
-  have hd2 : (p.map (Int.castRingHom ℝ)).derivative.derivative =
-      p.derivative.derivative.map (Int.castRingHom ℝ) := by
-    rw [hd1, Polynomial.derivative_map]
-  change 0 ≤ ((p.map (Int.castRingHom ℝ)).derivative.eval (-1 : ℝ)) ^ 2 -
-    (p.map (Int.castRingHom ℝ)).eval (-1 : ℝ) *
-      (p.map (Int.castRingHom ℝ)).derivative.derivative.eval (-1 : ℝ) at hlt
-  rw [hd2, hd1, hev_map p, hev_map p.derivative, hev_map p.derivative.derivative,
-    hp0, hp1, hp2] at hlt
-  norm_num at hlt
+  have := DisproofArxiv2504.laguerre_turan _ (DisproofArxiv2504.ceM_hadamardBinom ▸
+    hmain DisproofArxiv2504.ceM DisproofArxiv2504.ceM_finite DisproofArxiv2504.ceM_isSimple) (-1)
+  simp [DisproofArxiv2504.polyFromList, DisproofArxiv2504.ceBList, Finset.sum_range_succ] at this
+  norm_num at this

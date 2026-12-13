@@ -1,37 +1,27 @@
 import OMAStatements.S_mo_24337
-
-/-! Exact real-root ordering and the two source vectors, by @thomasharvey94. -/
-
 section
 namespace VectorCert
 noncomputable section
-
 def value : List ℚ → ℝ → ℝ
   | [], _ => 0
   | c::p,x => c+x*value p x
-
 def plus : List ℚ → List ℚ → List ℚ
   | [],q => q
   | p,[] => p
   | c::p,d::q => (c+d)::plus p q
-
 def scale (c:ℚ) (p:List ℚ) := p.map (c*·)
-
 def affine (l d:ℚ) : List ℚ → List ℚ
   | [] => []
   | c::p => let q := affine l d p
             plus [c] (plus (scale l q) (0::scale d q))
-
 theorem value_plus (p q:List ℚ) (x:ℝ) : value (plus p q) x=value p x+value q x := by
   induction p generalizing q with
   | nil => simp [plus,value]
   | cons a p ih => cases q <;> simp [plus,value,ih] <;> ring
-
 theorem value_scale (c:ℚ) (p:List ℚ) (x:ℝ) : value (scale c p) x=c*value p x := by
   induction p with
   | nil => simp [scale,value]
   | cons a p ih => simp only [scale,List.map_cons,value,Rat.cast_mul] at *; rw [ih]; ring
-
 theorem value_affine (l d:ℚ) (p:List ℚ) (x:ℝ) :
     value (affine l d p) x=value p (l+d*x) := by
   induction p with
@@ -39,18 +29,15 @@ theorem value_affine (l d:ℚ) (p:List ℚ) (x:ℝ) :
   | cons c p ih =>
     simp only [affine,value_plus,value_scale,value,Rat.cast_zero,mul_zero,add_zero,zero_add,ih]
     ring
-
 structure Bounds where
   lo : ℚ
   hi : ℚ
 deriving DecidableEq, Repr
-
 def Bounds.contains (b:Bounds) (x:ℝ) : Prop := (b.lo:ℝ)≤x ∧ x≤(b.hi:ℝ)
 def Bounds.signed (b:Bounds) : Bool := decide (0<b.lo ∨ b.hi<0)
 def mulUnit (b:Bounds) : Bounds := ⟨min 0 b.lo,max 0 b.hi⟩
 def bplus (a b:Bounds) : Bounds := ⟨a.lo+b.lo,a.hi+b.hi⟩
 def point (c:ℚ) : Bounds := ⟨c,c⟩
-
 theorem unit_bound {x t:ℝ} {b:Bounds} (ht:0≤t ∧ t≤1) (hx:b.contains x) :
     (mulUnit b).contains (t*x) := by
   have l0 : ((min 0 b.lo : ℚ):ℝ) ≤ 0 := by exact_mod_cast min_le_left 0 b.lo
@@ -62,84 +49,66 @@ theorem unit_bound {x t:ℝ} {b:Bounds} (ht:0≤t ∧ t≤1) (hx:b.contains x) :
   · exact ⟨l0.trans (mul_nonneg ht.1 hp), (mul_le_of_le_one_left hp ht.2).trans (hu.trans u1)⟩
   · refine ⟨(l1.trans hl).trans ?_,(mul_nonpos_of_nonneg_of_nonpos ht.1 hn).trans u0⟩
     nlinarith [mul_nonneg (sub_nonneg.mpr ht.2) (neg_nonneg.mpr hn)]
-
 theorem add_bound (a b:Bounds) {x y:ℝ} (hx:a.contains x) (hy:b.contains y) :
     (bplus a b).contains (x+y) := by
   unfold Bounds.contains bplus at *
   push_cast
   exact ⟨add_le_add hx.1 hy.1,add_le_add hx.2 hy.2⟩
-
 theorem point_bound (c:ℚ) : (point c).contains (c:ℝ) := ⟨le_rfl,le_rfl⟩
-
 def vrange : List ℚ → Bounds
   | [] => point 0
   | c::p => bplus (point c) (mulUnit (vrange p))
-
 def secant : List ℚ → ℝ → ℝ → ℝ
   | [],_,_ => 0
   | _::p,x,y => value p x+y*secant p x y
-
 def srange : List ℚ → Bounds
   | [] => point 0
   | _::p => bplus (vrange p) (mulUnit (srange p))
-
 theorem value_mem (p:List ℚ) {x:ℝ} (hx:0≤x ∧ x≤1) : (vrange p).contains (value p x) := by
   induction p with
   | nil => simp [vrange,Bounds.contains,point,value]
   | cons c p ih => exact add_bound _ _ (point_bound c) (unit_bound hx ih)
-
 theorem secant_mem (p:List ℚ) {x y:ℝ} (hx:0≤x ∧ x≤1) (hy:0≤y ∧ y≤1) :
     (srange p).contains (secant p x y) := by
   induction p with
   | nil => simp [srange,Bounds.contains,point,secant]
   | cons c p ih => exact add_bound _ _ (value_mem p hx) (unit_bound hy ih)
-
 theorem secant_id (p:List ℚ) (x y:ℝ) :
     value p y-value p x=(y-x)*secant p x y := by
   induction p with
   | nil => simp [value,secant]
   | cons c p ih => simp only [value,secant]; linear_combination y*ih
-
 theorem signed_ne {b:Bounds} (hs:b.signed=true) {x:ℝ} (hx:b.contains x) : x≠0 := by
   have hn : 0<b.lo ∨ b.hi<0 := of_decide_eq_true hs
   rcases hn with h|h
   · exact ne_of_gt ((show (0:ℝ)<b.lo by exact_mod_cast h).trans_le hx.1)
   · exact ne_of_lt (hx.2.trans_lt (show (b.hi:ℝ)<0 by exact_mod_cast h))
-
 end
 end VectorCert
 end
-
 section
 namespace VectorCert
 noncomputable section
-
 theorem value_continuous (p:List ℚ) : Continuous (value p) := by
   induction p with
   | nil => exact continuous_const
   | cons c p ih => exact continuous_const.add (continuous_id.mul ih)
-
 def ratValue : List ℚ → ℚ → ℚ
   | [],_ => 0
   | c::p,x => c+x*ratValue p x
-
 theorem cast_ratValue (p:List ℚ) (x:ℚ) : (ratValue p x:ℝ)=value p x := by
   induction p <;> simp_all [ratValue,value]
-
 theorem unit_image {a b:ℚ} (hab:a<b) {x:ℝ} (hx:(a:ℝ)≤x ∧ x≤b) :
     ∃ t:ℝ,(0≤t ∧ t≤1) ∧ x=a+(b-a)*t := by
   have hd : (0:ℝ)<(b:ℝ)-a := sub_pos.mpr (by exact_mod_cast hab)
   refine ⟨(x-a)/(b-a),⟨div_nonneg (sub_nonneg.mpr hx.1) hd.le,(div_le_one hd).mpr (by linarith [hx.2])⟩,?_⟩
   field_simp; ring
-
 theorem affine_ne_of_box (p:List ℚ) (a d:ℚ) (h:(vrange (affine a d p)).signed=true)
     {t:ℝ} (ht:0≤t ∧ t≤1) : value p (a+d*t)≠0 := by
   rw [←value_affine]
   exact signed_ne h (value_mem _ ht)
-
 def gapCheck (p:List ℚ) (a b:ℚ) : Bool :=
   (vrange (affine a (b-a) p)).signed || (vrange (affine b (a-b) p)).signed
-
 theorem gap_sound (p:List ℚ) {a b:ℚ} (hab:a<b) (h:gapCheck p a b=true)
     {x:ℝ} (hx:(a:ℝ)≤x ∧ x≤b) : value p x≠0 := by
   obtain ⟨t,ht,he⟩ := unit_image hab hx
@@ -148,10 +117,8 @@ theorem gap_sound (p:List ℚ) {a b:ℚ} (hab:a<b) (h:gapCheck p a b=true)
   · convert affine_ne_of_box p a (b-a) h ht using 2 <;> push_cast <;> linarith [he]
   · have ht' : 0≤1-t ∧ 1-t≤1 := ⟨by linarith [ht.2],by linarith [ht.1]⟩
     convert affine_ne_of_box p b (a-b) h ht' using 2 <;> push_cast <;> linarith [he]
-
 def crossCheck (p:List ℚ) (a b:ℚ) : Bool :=
   decide (ratValue p a * ratValue p b < 0) && (srange (affine a (b-a) p)).signed
-
 theorem cross_sound (p:List ℚ) {a b:ℚ} (hab:a<b) (h:crossCheck p a b=true) :
     ∃ r:ℝ, ((a:ℝ)<r ∧ r<(b:ℝ)) ∧ value p r=0 ∧
       ∀ x:ℝ,(a:ℝ)≤x → x≤b → value p x=0 → x=r := by
@@ -178,23 +145,19 @@ theorem cross_sound (p:List ℚ) {a b:ℚ} (hab:a<b) (h:crossCheck p a b=true) :
   have : v=u := sub_eq_zero.mp huv
   rw [this] at ev
   exact eu.trans ev.symm
-
 def leftCheck (p:List ℚ) (a:ℚ) : Bool :=
   let q:=affine a (-1) p
   decide ((0 < q.headD 0 ∧ ∀ c∈q,0≤c) ∨ (q.headD 0<0 ∧ ∀ c∈q,c≤0))
-
 theorem val_nonneg (p:List ℚ) {t:ℝ} (ht:0≤t) (hp:∀ c∈p,0≤c) : 0≤value p t := by
   induction p with
   | nil => rfl
   | cons c p ih =>
     exact add_nonneg (by exact_mod_cast hp c (by simp)) (mul_nonneg ht (ih (fun v hv=>hp v (by simp [hv]))))
-
 theorem val_nonpos (p:List ℚ) {t:ℝ} (ht:0≤t) (hp:∀ c∈p,c≤0) : value p t≤0 := by
   induction p with
   | nil => rfl
   | cons c p ih =>
     exact add_nonpos (by exact_mod_cast hp c (by simp)) (mul_nonpos_of_nonneg_of_nonpos ht (ih (fun v hv=>hp v (by simp [hv]))))
-
 theorem left_sound (p:List ℚ) (a:ℚ) (h:leftCheck p a=true) {x:ℝ} (hx:x≤a) : value p x≠0 := by
   let q:=affine a (-1) p
   have ht : 0≤(a:ℝ)-x := sub_nonneg.mpr hx
@@ -211,74 +174,58 @@ theorem left_sound (p:List ℚ) (a:ℚ) (h:leftCheck p a=true) {x:ℝ} (hx:x≤a
     · change c<0 at hp
       exact ne_of_lt (add_neg_of_neg_of_nonpos (by exact_mod_cast hp)
         (mul_nonpos_of_nonneg_of_nonpos ht (val_nonpos s ht (fun v hv=>hm v (by simp [hv])))))
-
 end
 end VectorCert
 end
-
 section
 namespace AlgebraicVectors.ProductCert
 open VectorCert
 noncomputable section
 abbrev Row := List ℤ
 abbrev Table := List Row
-
 def ev : Row → ℝ → ℝ
   | [],_ => 0
   | n::s,x => n+x*ev s x
-
 def eval₂ : Table → ℝ → ℝ → ℝ
   | [],_,_ => 0
   | r::s,x,y => ev r x+y*eval₂ s x y
-
 def addR : Row → Row → Row
   | [],q => q
   | p,[] => p
   | a::p,b::q => (a+b)::addR p q
-
 def smulR (a:ℤ) (p:Row) : Row := p.map (a*·)
-
 def mulR : Row → Row → Row
   | [],_ => []
   | c::p,q => addR (smulR c q) (0::mulR p q)
-
 def addT : Table → Table → Table
   | [],q => q
   | p,[] => p
   | a::p,b::q => addR a b::addT p q
-
 def smulT (r:Row) (p:Table) : Table := p.map (mulR r ·)
-
 def mulT : Table → Table → Table
   | [],_ => []
   | r::p,q => addT (smulT r q) ([]::mulT p q)
-
 def diagonal : Row → Table
   | [] => []
   | a::p => [a]::(diagonal p).map (0::·)
-
 theorem ev_add (p q:Row) (x:ℝ) : ev (addR p q) x=ev p x+ev q x := by
   induction p generalizing q with
   | nil => simp [addR,ev]
   | cons a p ih => cases q <;> simp [addR,ev,ih] <;> ring
-
 theorem ev_smul (a:ℤ) (p:Row) (x:ℝ) : ev (smulR a p) x=a*ev p x := by
   induction p with
   | nil => simp [smulR,ev]
   | cons c p ih =>
     simp only [smulR,List.map_cons,ev,Int.cast_mul] at *
     rw [ih];ring
-
 theorem ev_mul (p q:Row) (x:ℝ) : ev (mulR p q) x=ev p x*ev q x := by
   induction p with
   | nil => simp [mulR,ev]
   | cons c p ih => simp only [mulR,ev_add,ev_smul,ev,ih,Int.cast_zero];ring
-
 theorem eval₂_add (p q:Table) (x y:ℝ) : eval₂ (addT p q) x y=eval₂ p x y+eval₂ q x y := by
   induction p generalizing q with
   | nil => simp [addT,eval₂]
   | cons a p ih => cases q <;> simp [addT,eval₂,ih,ev_add] <;> ring
-
 theorem eval₂_smul (r:Row) (p:Table) (x y:ℝ) :
     eval₂ (smulT r p) x y=ev r x*eval₂ p x y := by
   induction p with
@@ -286,47 +233,38 @@ theorem eval₂_smul (r:Row) (p:Table) (x y:ℝ) :
   | cons c p ih =>
     simp only [smulT,List.map_cons,eval₂,ev_mul] at *
     rw [ih];ring
-
 theorem eval₂_mul (p q:Table) (x y:ℝ) : eval₂ (mulT p q) x y=eval₂ p x y*eval₂ q x y := by
   induction p with
   | nil => simp [mulT,eval₂]
   | cons c p ih => simp only [mulT,eval₂_add,eval₂_smul,eval₂,ev,ih];ring
-
 theorem eval₂_shift (p:Table) (x y:ℝ) :
     eval₂ (p.map (0::·)) x y=x*eval₂ p x y := by
   induction p with
   | nil => simp [eval₂]
   | cons r s ih => simp only [List.map_cons,eval₂,ev,ih,Int.cast_zero];ring
-
 theorem eval₂_diagonal (p:Row) (x y:ℝ) : eval₂ (diagonal p) x y=ev p (x*y) := by
   induction p with
   | nil => simp [diagonal,eval₂,ev]
   | cons c p ih => simp only [diagonal,eval₂,ev,eval₂_shift,ih];ring
-
 theorem eval₂_const (p:Row) (x y:ℝ) : eval₂ (p.map ([·])) x y=ev p y := by
   induction p with
   | nil => simp [eval₂,ev]
   | cons c p ih => simp [eval₂,ev,ih]
-
 def zeroRows (p:Table) : Bool := p.all fun r => r.all (· == 0)
-
 theorem ev_zero (p:Row) (hp:p.all (· == 0)=true) (x:ℝ) : ev p x=0 := by
   induction p with
   | nil => rfl
   | cons a p ih =>
     simp only [List.all_cons,Bool.and_eq_true,beq_iff_eq] at hp
     simp [ev,hp.1,ih hp.2]
-
 theorem eval₂_zero (p:Table) (hp:zeroRows p=true) (x y:ℝ) : eval₂ p x y=0 := by
   induction p with
   | nil => rfl
   | cons r p ih =>
     simp only [zeroRows,List.all_cons,Bool.and_eq_true] at hp
     simp [eval₂,ev_zero _ hp.1,ih hp.2]
-
 def sbox (c:ℚ) (b:Bounds) : Bounds :=
   if 0≤c then ⟨c*b.lo,c*b.hi⟩ else ⟨c*b.hi,c*b.lo⟩
-
 theorem sbox_sound (c:ℚ) {b:Bounds} {x:ℝ} (h:b.contains x) :
     (sbox c b).contains ((c:ℝ)*x) := by
   unfold sbox
@@ -337,23 +275,18 @@ theorem sbox_sound (c:ℚ) {b:Bounds} {x:ℝ} (h:b.contains x) :
   · have hc' : (c:ℝ)≤0 := by exact_mod_cast (le_of_not_ge hc)
     exact ⟨by simpa using mul_le_mul_of_nonpos_left h.2 hc',
            by simpa using mul_le_mul_of_nonpos_left h.1 hc'⟩
-
 def factorBox (l d:ℚ) (b:Bounds) := bplus (sbox l b) (sbox d (mulUnit b))
-
 theorem factor_sound (l d:ℚ) {b:Bounds} {x t:ℝ} (ht:0≤t ∧ t≤1) (hx:b.contains x) :
     (factorBox l d b).contains (((l:ℝ)+d*t)*x) := by
   have h:=add_bound _ _ (sbox_sound l hx) (sbox_sound d (unit_bound ht hx))
   rw [show ((l:ℝ)+d*t)*x=l*x+d*(t*x) by ring]
   exact h
-
 def rowBox (l d:ℚ) : Row → Bounds
   | [] => point 0
   | c::p => bplus (point c) (factorBox l d (rowBox l d p))
-
 def tableBox (l d L D:ℚ) : Table → Bounds
   | [] => point 0
   | c::p => bplus (rowBox l d c) (factorBox L D (tableBox l d L D p))
-
 theorem row_sound (l d:ℚ) (p:Row) {t:ℝ} (ht:0≤t ∧ t≤1) :
     (rowBox l d p).contains (ev p (l+d*t)) := by
   induction p with
@@ -361,27 +294,22 @@ theorem row_sound (l d:ℚ) (p:Row) {t:ℝ} (ht:0≤t ∧ t≤1) :
   | cons c p ih =>
     simpa only [rowBox,ev,Rat.cast_intCast] using
       add_bound _ _ (point_bound (c:ℚ)) (factor_sound l d ht ih)
-
 theorem table_sound (l d L D:ℚ) (p:Table) {t u:ℝ} (ht:0≤t ∧ t≤1) (hu:0≤u ∧ u≤1) :
     (tableBox l d L D p).contains (eval₂ p (l+d*t) (L+D*u)) := by
   induction p with
   | nil => exact ⟨by norm_num [rowBox,tableBox,ev,eval₂,point], by norm_num [rowBox,tableBox,ev,eval₂,point]⟩
   | cons c p ih => exact add_bound _ _ (row_sound l d c ht) (factor_sound L D hu ih)
-
 end
 end AlgebraicVectors.ProductCert
 end
-
 section
 namespace AlgebraicVectors.ProductCert
 noncomputable section
-
 /-! For f=coordX and Q=prodPoly, the exact bivariate relation is
 H(a,b) Q(ab) + U(a,b) f(a) + V(a,b) f(b)=0. Rows are indexed by
 the degree in b and coefficients inside a row by the degree in a.
 The multiplier H comes from the degree-nine factor complementary to
 gcd(f(b),Q(ab)) over the field Q[a]/f(a). All denominators are cleared. -/
-
 def multiplier : Table := [
   [-54494695781085952359,1326310224425685089820,10359119733797539022430,-36777231611041719060558,-71436230620395961050378,111436129669907441780256,70142313785959303868016,9245141357306679555660,-5434407238832898985911,-1356774985662727703436,27252358252922825946,47814457768428723666],
   [1285667806199941934288,-10508272148507232308032,-68216045474627082808480,228106803574370811027872,457135742160645261802208,-690555880137175347148288,-437679350377632688884992,-58226743292472380099648,33848379631416912618448,8480433818125067692096,-166499381175879956960,-298742083233509430368],
@@ -394,7 +322,6 @@ def multiplier : Table := [
   [0,-1667479571100499968],
   [1667479571100499968]
 ]
-
 def leftWitness : Table := [
   [],
   [-27870564409613115836784570],
@@ -425,7 +352,6 @@ def leftWitness : Table := [
   [-99089066403760531926417408,9453126778801126474088448,23078000638009474582118400,-4140068303515454335549440,1561411195582797165035520,0,0,16014473800849201692672],
   [-269720238266632375348396032,-67912807825458364606709760,-9064028758282680309055488,-1561411195582797165035520,-459844176281527077175296,0,-16014473800849201692672]
 ]
-
 def rightWitness : Table := [
   [189696036013960200161679,-4616885891225809797663420,-36060095793349233337078830,128021543238036224049802398,248669518789598340416365818,-387909167380947804837071136,-244165394288924336764563696,-32182337064784551533252460,18917171598377321369956191,4722933725091955135660716,-94865459078424357118026,-166442127491900387081346],
   [31661400684568264990912393,-1326341429608127526395276708,-5494833861198760296528501890,25382453941466194721461854610,46637754393616240415374641814,-77025799913144751036079786976,-47903718504804858197558960272,-6217786662173805437906763892,3723269489890527427284022841,924211908230461529436495668,-19222532860617494254057414,-32598466829596689189718606],
@@ -444,144 +370,94 @@ def rightWitness : Table := [
   [59655662426753789629169664,-2605262491877730551477452800,-5923571709063739819054546944,66751898521503535501681852416,-1107525222525866768535453696,-297725188268183365988298620928,176750660648062168864893075456,185284602139785217003967348736,-33512482468857461620565016576,-32835398683276968204997509120,-4606515246177835838812274688,1469930653371735822307590144],
   [162382592425829695362809856,-7035141601242957076621737984,-18537401043533734113646411776,173987559937972753689713246208,54730103227590863489404796928,-758758918927564396908105596928,210785057697826525259185717248,442389846560552129835060756480,171097813284867659213053083648,4606515246177835838812274688,-9214754637885036885882961920,-1850978701155829651780534272]
 ]
-
 def coordCoeffs : Row := [59,-2571,-6090,64836,3780,-278778,146288,133140,25335,-9555,-2814,0,98]
-
 def productCoeffs : Row := [205379,57123210,-118507164,-399708345506,-686321579547,48834186405150,228018482057086,222618099273210,-5794674063903,-174929280314834,-62417542754208,7009827208866,8850508638259,117612302514,-84970588458,-6953962106,137462052,27025656,941192]
-
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 3000000 in
 theorem polynomial_certificate :
     zeroRows (addT (mulT multiplier (diagonal productCoeffs))
       (addT (mulT leftWitness [coordCoeffs]) (mulT rightWitness (coordCoeffs.map ([·]))))) = true := by
   decide +kernel
-
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 3000000 in
 theorem interval_certificate :
     (tableBox (-0.181678971005) 0.000000000002 0.603877176781 0.000000000003 multiplier).signed=true := by
   decide +kernel
-
 end
 end AlgebraicVectors.ProductCert
 end
-
 section
 namespace AlgebraicVectors
 open Polynomial
 noncomputable section
-
 /-! The four polynomials are transcribed from MathOverflow 24337. The field
 identities use their exact rational coefficients. The embedding intervals
 and equations remain explicit hypotheses throughout. -/
-
 def coordX : Polynomial ℚ :=
   98*X^12 - 2814*X^10 - 9555*X^9 + 25335*X^8 + 133140*X^7 + 146288*X^6 - 278778*X^5 + 3780*X^4 + 64836*X^3 - 6090*X^2 - 2571*X + 59
-
 theorem coordX_ne : coordX ≠ 0 := by
   intro h; have hh := congrArg (Polynomial.eval 0) h; norm_num [coordX] at hh
-
 def coordY : Polynomial ℚ :=
   9604*X^24 + 436296*X^22 + 7451136*X^20 + 104590437*X^18 + 1010241768*X^16 + 2770851456*X^14 + 38854511616*X^12 - 268919935488*X^10 + 614263209984*X^8 - 702584930304*X^6 + 438328295424*X^4 - 142973337600*X^2 + 19138609152
-
 theorem coordY_ne : coordY ≠ 0 := by
   intro h; have hh := congrArg (Polynomial.eval 0) h; norm_num [coordY] at hh
-
 def dotPoly : Polynomial ℚ :=
   14*X^9 + 42*X^8 + 804*X^7 + 935*X^6 + 9318*X^5 - 6627*X^4 - 13488*X^3 + 8217*X^2 + 4536*X - 2727
-
 theorem dotPoly_ne : dotPoly ≠ 0 := by
   intro h; have hh := congrArg (Polynomial.eval 0) h; norm_num [dotPoly] at hh
-
 def prodPoly : Polynomial ℚ :=
   941192*X^18 + 27025656*X^17 + 137462052*X^16 - 6953962106*X^15 - 84970588458*X^14 + 117612302514*X^13 + 8850508638259*X^12 + 7009827208866*X^11 - 62417542754208*X^10 - 174929280314834*X^9 - 5794674063903*X^8 + 222618099273210*X^7 + 228018482057086*X^6 + 48834186405150*X^5 - 686321579547*X^4 - 399708345506*X^3 - 118507164*X^2 + 57123210*X + 205379
-
-theorem prodPoly_ne : prodPoly ≠ 0 := by
-  intro h; have hh := congrArg (Polynomial.eval 0) h; norm_num [prodPoly] at hh
-
-
 /-- Coefficients are listed in ascending degree, including zero coefficients. -/
 def polyFromList : List ℚ → Polynomial ℚ
   | [] => 0
   | a::l => C a + X*polyFromList l
-
 def coordXCoeffs : List ℚ := [59,-2571,-6090,64836,3780,-278778,146288,133140,25335,-9555,-2814,0,98]
-
-def coordXDerivativeCoeffs : List ℚ := [-2571,-12180,194508,15120,-1393890,877728,931980,202680,-85995,-28140,0,1176]
-
 theorem coordX_from_list : coordX = polyFromList coordXCoeffs := by
   simp [coordX,coordXCoeffs,polyFromList,Polynomial.C_ofNat]; ring
-
-theorem coordX_derivative_from_list : coordX.derivative = polyFromList coordXDerivativeCoeffs := by
-  simp [coordX,coordXDerivativeCoeffs,polyFromList,Polynomial.derivative_pow,Polynomial.C_ofNat]; ring
-
 def coordYCoeffs : List ℚ := [19138609152,0,-142973337600,0,438328295424,0,-702584930304,0,614263209984,0,-268919935488,0,38854511616,0,2770851456,0,1010241768,0,104590437,0,7451136,0,436296,0,9604]
-
 def coordYDerivativeCoeffs : List ℚ := [0,-285946675200,0,1753313181696,0,-4215509581824,0,4914105679872,0,-2689199354880,0,466254139392,0,38791920384,0,16163868288,0,1882627866,0,149022720,0,9598512,0,230496]
-
 theorem coordY_from_list : coordY = polyFromList coordYCoeffs := by
   simp [coordY,coordYCoeffs,polyFromList,Polynomial.C_ofNat]; ring
-
 theorem coordY_derivative_from_list : coordY.derivative = polyFromList coordYDerivativeCoeffs := by
   simp [coordY,coordYDerivativeCoeffs,polyFromList,Polynomial.derivative_pow,Polynomial.C_ofNat]; ring
-
 def dotPolyCoeffs : List ℚ := [-2727,4536,8217,-13488,-6627,9318,935,804,42,14]
-
-def dotPolyDerivativeCoeffs : List ℚ := [4536,16434,-40464,-26508,46590,5610,5628,336,126]
-
 theorem dotPoly_from_list : dotPoly = polyFromList dotPolyCoeffs := by
   simp [dotPoly,dotPolyCoeffs,polyFromList,Polynomial.C_ofNat]; ring
-
-theorem dotPoly_derivative_from_list : dotPoly.derivative = polyFromList dotPolyDerivativeCoeffs := by
-  simp [dotPoly,dotPolyDerivativeCoeffs,polyFromList,Polynomial.derivative_pow,Polynomial.C_ofNat]; ring
-
 def prodPolyCoeffs : List ℚ := [205379,57123210,-118507164,-399708345506,-686321579547,48834186405150,228018482057086,222618099273210,-5794674063903,-174929280314834,-62417542754208,7009827208866,8850508638259,117612302514,-84970588458,-6953962106,137462052,27025656,941192]
-
 def prodPolyDerivativeCoeffs : List ℚ := [57123210,-237014328,-1199125036518,-2745286318188,244170932025750,1368110892342516,1558326694912470,-46357392511224,-1574363522833506,-624175427542080,77108099297526,106206103659108,1528959932682,-1189588238412,-104309431590,2199392832,459436152,16941456]
-
 theorem prodPoly_from_list : prodPoly = polyFromList prodPolyCoeffs := by
   simp [prodPoly,prodPolyCoeffs,polyFromList,Polynomial.C_ofNat]; ring
-
 theorem prodPoly_derivative_from_list : prodPoly.derivative = polyFromList prodPolyDerivativeCoeffs := by
   simp [prodPoly,prodPolyDerivativeCoeffs,polyFromList,Polynomial.derivative_pow,Polynomial.C_ofNat]; ring
-
 end
 end AlgebraicVectors
 end
-
 section
 namespace AlgebraicVectors
 open Polynomial Set
 noncomputable section
-
 def coeffMass : List ℚ → ℚ
   | [] => 0
   | t::p => |t|+coeffMass p
-
 def coeffLip : List ℚ → ℚ
   | [] => 0
   | _::p => coeffMass p + coeffLip p
-
 def ratHorner (q : ℚ) : List ℚ → ℚ
   | [] => 0
   | a::p => a+q*ratHorner q p
-
 private lemma mass_nonneg (p : List ℚ) : 0≤coeffMass p := by
   induction p with
   | nil => simp [coeffMass]
   | cons a p h => exact add_nonneg (abs_nonneg _) h
-
 private lemma lip_nonneg (p : List ℚ) : 0≤coeffLip p := by
   induction p with
   | nil => simp [coeffLip]
   | cons a p h => exact add_nonneg (mass_nonneg _) h
-
 private theorem horner_at_rat (q : ℚ) (p : List ℚ) :
     aeval (q:ℝ) (polyFromList p) = (ratHorner q p : ℝ) := by
   induction p with
   | nil => simp [polyFromList,ratHorner]
   | cons a p h => simp [polyFromList,ratHorner,h]
-
 private theorem horner_bound (p : List ℚ) {x : ℝ} (hx : |x|≤1) :
     |aeval x (polyFromList p)| ≤ (coeffMass p:ℝ) := by
   induction p with
@@ -590,7 +466,6 @@ private theorem horner_bound (p : List ℚ) {x : ℝ} (hx : |x|≤1) :
     simp only [polyFromList,map_add,aeval_C,map_mul,aeval_X,coeffMass,Rat.cast_add,Rat.cast_abs]
     apply (abs_add_le _ _).trans; apply add_le_add_right
     rw [abs_mul]; exact (mul_le_mul_of_nonneg_right hx (abs_nonneg _)).trans (by simpa using h)
-
 private theorem horner_lipschitz (p : List ℚ) {x y : ℝ} (hx : |x|≤1) (hy : |y|≤1) :
     |aeval x (polyFromList p)-aeval y (polyFromList p)| ≤ (coeffLip p:ℝ)*|x-y| := by
   induction p with
@@ -612,7 +487,6 @@ private theorem horner_lipschitz (p : List ℚ) {x y : ℝ} (hx : |x|≤1) (hy :
       _ ≤ _ := by
         simp only [coeffLip,Rat.cast_add,add_mul]
         exact add_le_add_right ih _
-
 /-- A sign change gives existence. A derivative separated from zero by a
 coefficient-based Lipschitz estimate excludes two distinct roots in the interval. -/
 theorem unique_root_certificate (P : Polynomial ℚ) (p dp : List ℚ) (l u : ℚ)
@@ -654,35 +528,27 @@ theorem unique_root_certificate (P : Polynomial ℚ) (p dp : List ℚ) (l u : �
   · exact False.elim (no_pair v x h hv hx (hfv.trans hfx.symm))
   · exact h
   · exact False.elim (no_pair x v h hx hv (hfx.trans hfv.symm))
-
 end
 end AlgebraicVectors
 end
-
 section
 /-! Recovering the two algebraic vectors in MathOverflow 24337, conditional on
 the isolating intervals for the specified real embeddings. Decimal literals in
 this file are exact rational elements of the reals. -/
-
 namespace AlgebraicVectors
 open Set Matrix
 noncomputable section
-
 abbrev V := Fin 3 → ℝ
-
 structure Ranges (a u b d : ℝ) : Prop where
   first : a ∈ Ioo (-0.181678971005) (-0.181678971003)
   second : u ∈ Ioo 0.983357895932 0.983357895935
   known : b ∈ Ioo 0.603877176781 0.603877176784
   dot : d ∈ Ioo 0.655701321942 0.655701321945
-
 def secondB (a u b d : ℝ) := (d-a*b)/u
 def radicand (a u b d : ℝ) := 1-b^2-(secondB a u b d)^2
 def thirdAbs (a u b d : ℝ) := Real.sqrt (radicand a u b d)
-
 def fits (a u b d : ℝ) (B : V) : Prop :=
   B 0=b ∧ dotProduct ![a,u,0] B = d ∧ dotProduct B B=1
-
 theorem product_bounds {a b : ℝ} (ha : a∈Ioo (-0.181678971005) (-0.181678971003))
     (hb : b∈Ioo 0.603877176781 0.603877176784) :
     a*b ∈ Ioo (-0.109711784092) (-0.109711784089) := by
@@ -695,7 +561,6 @@ theorem product_bounds {a b : ℝ} (ha : a∈Ioo (-0.181678971005) (-0.181678971
     (mul_lt_mul_of_pos_right (by linarith : -a<0.181678971005) hbpos).trans
       (mul_lt_mul_of_pos_left hb1 (by norm_num))
   exact ⟨by linarith only [hhi],by linarith only [hlo]⟩
-
 theorem second_bounds_of_product {u d q : ℝ} (hu : u∈Ioo 0.983357895932 0.983357895935)
     (hd : d∈Ioo 0.655701321942 0.655701321945)
     (hq : q∈Ioo (-0.109711784092) (-0.109711784089)) :
@@ -703,7 +568,6 @@ theorem second_bounds_of_product {u d q : ℝ} (hu : u∈Ioo 0.983357895932 0.98
   obtain ⟨hu0,hu1⟩ := hu; obtain ⟨hd0,hd1⟩ := hd; obtain ⟨hq0,hq1⟩ := hq
   have hup : 0<u := by linarith
   exact ⟨(lt_div_iff₀ hup).mpr (by linarith),(div_lt_iff₀ hup).mpr (by linarith)⟩
-
 theorem coordinate_bounds {a u b d : ℝ} (h : Ranges a u b d) :
     secondB a u b d ∈ Ioo 0.77836676676 0.77836676678 ∧
     0 < radicand a u b d ∧ thirdAbs a u b d ∈ Ioo 0.17169022025 0.17169022038 := by
@@ -725,7 +589,6 @@ theorem coordinate_bounds {a u b d : ℝ} (h : Ranges a u b d) :
       (Real.sqrt_lt_sqrt (sq_nonneg (0.17169022025:ℝ)) hlo)
   · simpa only [thirdAbs,Real.sqrt_sq (by norm_num : (0:ℝ)≤0.17169022038)] using
       (Real.sqrt_lt_sqrt hp.le hhi)
-
 theorem fits_iff {a u b d : ℝ} (hu : u≠0) (hr : 0 ≤ radicand a u b d) (B : V) :
     fits a u b d B ↔ B=![b,secondB a u b d,thirdAbs a u b d] ∨
       B=![b,secondB a u b d,-thirdAbs a u b d] := by
@@ -755,7 +618,6 @@ theorem fits_iff {a u b d : ℝ} (hu : u≠0) (hr : 0 ≤ radicand a u b d) (B :
       exact ⟨rfl,by linarith,by linarith⟩
     · change b=b ∧ a*b+u*secondB a u b d=d ∧ b^2+(secondB a u b d)^2+(-(thirdAbs a u b d))^2=1
       exact ⟨rfl,by linarith,by nlinarith⟩
-
 theorem exactly_two {a u b d : ℝ} (h : Ranges a u b d) :
     {B : V | fits a u b d B}.ncard = 2 := by
   have ⟨_,hp,hz⟩ := coordinate_bounds h
@@ -768,7 +630,6 @@ theorem exactly_two {a u b d : ℝ} (h : Ranges a u b d) :
   have hv := congrFun he 2
   simp at hv
   have := hz.1; linarith
-
 theorem algebraic_coordinates {a u b d : ℝ} (ha : IsAlgebraic ℚ a) (hu : IsAlgebraic ℚ u)
     (hb : IsAlgebraic ℚ b) (hd : IsAlgebraic ℚ d) (hr : 0≤radicand a u b d) :
     IsAlgebraic ℚ (secondB a u b d) ∧ IsAlgebraic ℚ (thirdAbs a u b d) ∧
@@ -786,22 +647,13 @@ theorem algebraic_coordinates {a u b d : ℝ} (ha : IsAlgebraic ℚ a) (hu : IsA
     exact mem_algebraicClosure_iff.mp hs
   exact ⟨mem_algebraicClosure_iff.mp hy,hz,
     mem_algebraicClosure_iff.mp (K.neg_mem (mem_algebraicClosure_iff.mpr hz))⟩
-
 end
 end AlgebraicVectors
 end
-
 section
 namespace AlgebraicVectors
 open Polynomial Set
 noncomputable section
-
-theorem original_algebraicity {a u b d q : ℝ} (ha : aeval a coordX=0)
-    (hu : aeval u coordY=0) (hb : aeval b coordX=0) (hd : aeval d dotPoly=0)
-    (hq : aeval q prodPoly=0) :
-    IsAlgebraic ℚ a ∧ IsAlgebraic ℚ u ∧ IsAlgebraic ℚ b ∧ IsAlgebraic ℚ d ∧ IsAlgebraic ℚ q :=
-  ⟨⟨_,coordX_ne,ha⟩,⟨_,coordY_ne,hu⟩,⟨_,coordX_ne,hb⟩,⟨_,dotPoly_ne,hd⟩,⟨_,prodPoly_ne,hq⟩⟩
-
 theorem source_root_solution {a u b d q : ℝ} (h : Ranges a u b d)
     (ha : aeval a coordX=0) (hu : aeval u coordY=0)
     (hb : aeval b coordX=0) (hd : aeval d dotPoly=0) (hab : a*b=q) :
@@ -818,42 +670,13 @@ theorem source_root_solution {a u b d q : ℝ} (h : Ranges a u b d)
     (show IsAlgebraic ℚ b from ⟨_,coordX_ne,hb⟩) (show IsAlgebraic ℚ d from ⟨_,dotPoly_ne,hd⟩) hr.le
   exact ⟨hab ▸ product_bounds h.first h.known,by rw [secondB,hab],hy,hz,hyalg,hzalg,hm,
     exactly_two h,fun B => fits_iff (by have := h.second.1; linarith) hr.le B⟩
-
-theorem coordinate_field {a u b d : ℝ} (K : IntermediateField ℚ ℝ)
-    (ha : a∈K) (hu : u∈K) (hb : b∈K) (hd : d∈K) (hr : 0≤radicand a u b d) :
-    secondB a u b d∈K ∧
-    Module.finrank K (IntermediateField.adjoin K ({thirdAbs a u b d} : Set ℝ)) ≤ 2 := by
-  have hy : secondB a u b d∈K := K.div_mem (K.sub_mem hd (K.mul_mem ha hb)) hu
-  let r : K := ⟨radicand a u b d,K.sub_mem (K.sub_mem K.one_mem (K.pow_mem hb 2)) (K.pow_mem hy 2)⟩
-  let f : Polynomial K := X^2 - C r
-  have hmon : f.Monic := Polynomial.monic_X_pow_sub_C r (by decide)
-  have heval : aeval (thirdAbs a u b d) f = 0 := by
-    simp only [f,map_sub,map_pow,aeval_X,aeval_C]
-    exact sub_eq_zero.mpr (Real.sq_sqrt hr)
-  have hint : IsIntegral K (thirdAbs a u b d) := ⟨f,hmon,heval⟩
-  refine ⟨hy,?_⟩
-  rw [IntermediateField.adjoin.finrank hint]
-  have hh := Polynomial.natDegree_le_of_dvd (minpoly.dvd K (thirdAbs a u b d) heval) hmon.ne_zero
-  simpa [f,Polynomial.natDegree_sub_C] using hh
-
 end
 end AlgebraicVectors
 end
-
 section
 namespace AlgebraicVectors
 open Polynomial Set
 noncomputable section
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 16000 in
-theorem ax_isolated : ∃! x : ℝ, x∈Ioo (-0.181678971005) (-0.181678971003) ∧ aeval x coordX=0 := by
-  convert unique_root_certificate coordX coordXCoeffs coordXDerivativeCoeffs
-    (-0.181678971005) (-0.181678971003) coordX_from_list coordX_derivative_from_list
-    (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num [ratHorner, coordXCoeffs])
-    (by norm_num [coeffLip, coeffMass, ratHorner, coordXDerivativeCoeffs]) using 1 <;> norm_num
-
 set_option maxHeartbeats 8000000 in
 set_option maxRecDepth 16000 in
 theorem ay_isolated : ∃! x : ℝ, x∈Ioo (0.983357895932) (0.983357895935) ∧ aeval x coordY=0 := by
@@ -862,25 +685,6 @@ theorem ay_isolated : ∃! x : ℝ, x∈Ioo (0.983357895932) (0.983357895935) �
     (by norm_num) (by norm_num) (by norm_num)
     (by norm_num [ratHorner, coordYCoeffs])
     (by norm_num [coeffLip, coeffMass, ratHorner, coordYDerivativeCoeffs]) using 1 <;> norm_num
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 16000 in
-theorem bx_isolated : ∃! x : ℝ, x∈Ioo (0.603877176781) (0.603877176784) ∧ aeval x coordX=0 := by
-  convert unique_root_certificate coordX coordXCoeffs coordXDerivativeCoeffs
-    (0.603877176781) (0.603877176784) coordX_from_list coordX_derivative_from_list
-    (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num [ratHorner, coordXCoeffs])
-    (by norm_num [coeffLip, coeffMass, ratHorner, coordXDerivativeCoeffs]) using 1 <;> norm_num
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 16000 in
-theorem dot_isolated : ∃! x : ℝ, x∈Ioo (0.655701321942) (0.655701321945) ∧ aeval x dotPoly=0 := by
-  convert unique_root_certificate dotPoly dotPolyCoeffs dotPolyDerivativeCoeffs
-    (0.655701321942) (0.655701321945) dotPoly_from_list dotPoly_derivative_from_list
-    (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num [ratHorner, dotPolyCoeffs])
-    (by norm_num [coeffLip, coeffMass, ratHorner, dotPolyDerivativeCoeffs]) using 1 <;> norm_num
-
 set_option maxHeartbeats 8000000 in
 set_option maxRecDepth 16000 in
 theorem product_isolated : ∃! x : ℝ, x∈Ioo (-0.109711784092) (-0.109711784089) ∧ aeval x prodPoly=0 := by
@@ -889,38 +693,20 @@ theorem product_isolated : ∃! x : ℝ, x∈Ioo (-0.109711784092) (-0.109711784
     (by norm_num) (by norm_num) (by norm_num)
     (by norm_num [ratHorner, prodPolyCoeffs])
     (by norm_num [coeffLip, coeffMass, ratHorner, prodPolyDerivativeCoeffs]) using 1 <;> norm_num
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 16000 in
-theorem source_intervals_realized : ∃ a u b d : ℝ, Ranges a u b d ∧
-    aeval a coordX=0 ∧ aeval u coordY=0 ∧ aeval b coordX=0 ∧ aeval d dotPoly=0 ∧
-    {B : V | fits a u b d B}.ncard=2 := by
-  obtain ⟨a,ha,hpa⟩ := ax_isolated.exists
-  obtain ⟨u,hu,hpu⟩ := ay_isolated.exists
-  obtain ⟨b,hb,hpb⟩ := bx_isolated.exists
-  obtain ⟨d,hd,hpd⟩ := dot_isolated.exists
-  let h : Ranges a u b d := ⟨ha,hu,hb,hd⟩
-  exact ⟨a,u,b,d,h,hpa,hpu,hpb,hpd,exactly_two h⟩
-
 end
 end AlgebraicVectors
 end
-
 section
 open Polynomial Set
 namespace AlgebraicVectors
 noncomputable section
 open ProductCert
-
 private theorem product_coord_eval (x:ℝ) : ev coordCoeffs x=aeval x coordX := by
   rw [coordX_from_list]; norm_num [coordCoeffs,coordXCoeffs,ev,polyFromList]; exact Or.inl (mul_comm _ _)
-
 private theorem product_target_eval (x:ℝ) : ev productCoeffs x=aeval x prodPoly := by
   rw [prodPoly_from_list]; norm_num [productCoeffs,prodPolyCoeffs,ev,polyFromList]; exact Or.inl (mul_comm _ _)
-
 private theorem eval_single_row (p:Row) (a b:ℝ) :
     eval₂ [p] a b=ev p a := by simp [ProductCert.eval₂]
-
 /-- Independent compatibility of the two specified abscissas with the
 degree-18 product polynomial from MO 24337. -/
 theorem selected_product_is_root {a b:ℝ}
@@ -939,7 +725,6 @@ theorem selected_product_is_root {a b:ℝ}
     have hmem:=table_sound (-0.181678971005) 0.000000000002 0.603877176781 0.000000000003 multiplier ht hu
     convert hmem using 2 <;> norm_num at hat hbu ⊢ <;> linarith only [hat,hbu]
   exact (mul_eq_zero.mp e).resolve_left nz
-
 /-- The separate source root defining the last scalar equals the product of
 the two source roots defining the abscissas. -/
 theorem selected_product_eq {a b q:ℝ}
@@ -951,23 +736,18 @@ theorem selected_product_eq {a b q:ℝ}
   obtain ⟨r,_,hr⟩:=product_isolated
   exact (hr _ ⟨product_bounds ha hb,selected_product_is_root ha hb hax hbx⟩).trans
     (hr _ ⟨hq,hqx⟩).symm
-
 end
 end AlgebraicVectors
 end
-
 section
 namespace VectorCert
 noncomputable section
 open Finset
-
 /-- Zero-based rank among distinct real roots, with an explicit finite predecessor set. -/
 def Indexed (p:List ℚ) (n:ℕ) (x:ℝ) : Prop :=
   value p x=0 ∧ ∃ s:Finset ℝ,s.card=n ∧ ∀y,y∈s ↔ value p y=0 ∧ y<x
-
 def CountAt (p:List ℚ) (a:ℚ) (n:ℕ) : Prop :=
   ∃ s:Finset ℝ,s.card=n ∧ ∀y,y∈s ↔ value p y=0 ∧ y≤(a:ℝ)
-
 theorem indexed_unique {p:List ℚ} {n:ℕ} {x y:ℝ} (hx:Indexed p n x) (hy:Indexed p n y) : x=y := by
   classical
   obtain ⟨hx0,s,hs,sm⟩ := hx
@@ -984,13 +764,11 @@ theorem indexed_unique {p:List ℚ} {n:ℕ} {x y:ℝ} (hx:Indexed p n x) (hy:Ind
   · exact False.elim (ltAbsurd hx0 h (hs.trans ht.symm) sm tm)
   · exact h
   · exact False.elim (ltAbsurd hy0 h (ht.trans hs.symm) tm sm)
-
 theorem count_start (p:List ℚ) (a:ℚ) (h:leftCheck p a=true) : CountAt p a 0 := by
   refine ⟨∅,rfl,fun y=>?_⟩
   simp only [Finset.notMem_empty,false_iff,not_and]
   intro hy hya
   exact left_sound p a h hya hy
-
 theorem count_gap {p:List ℚ} {a b:ℚ} {n:ℕ} (ha:CountAt p a n) (hab:a<b)
     (hg:gapCheck p a b=true) : CountAt p b n := by
   obtain ⟨s,hs,sm⟩:=ha
@@ -1002,7 +780,6 @@ theorem count_gap {p:List ℚ} {a b:ℚ} {n:ℕ} (ha:CountAt p a n) (hab:a<b)
     refine ⟨h,?_⟩
     by_contra! hn
     exact gap_sound p hab hg ⟨hn.le,hy⟩ h
-
 theorem count_cross {p:List ℚ} {a b:ℚ} {n:ℕ} (ha:CountAt p a n) (hab:a<b)
     (hg:crossCheck p a b=true) : CountAt p b (n+1) := by
   classical
@@ -1019,7 +796,6 @@ theorem count_cross {p:List ℚ} {a b:ℚ} {n:ℕ} (ha:CountAt p a n) (hab:a<b)
     by_cases h:y≤(a:ℝ)
     · exact Or.inr ⟨hy,h⟩
     · exact Or.inl (uniq y (le_of_not_ge h) le hy)
-
 theorem target_root {p:List ℚ} {a b:ℚ} {n:ℕ} (ha:CountAt p a n) (hab:a<b)
     (hg:crossCheck p a b=true) : ∃ r:ℝ, Indexed p n r ∧ ((a:ℝ)<r ∧ r<(b:ℝ)) := by
   obtain ⟨s,hs,sm⟩:=ha
@@ -1032,20 +808,16 @@ theorem target_root {p:List ℚ} {a b:ℚ} {n:ℕ} (ha:CountAt p a n) (hab:a<b)
     refine ⟨h,?_⟩
     by_contra! hn
     exact hy.ne (uniq y hn.le (hy.trans hrb).le h)
-
 abbrev Cells := List (ℚ × Bool)
 def valid (p:List ℚ) (a:ℚ) : Cells→Bool
   | [] => true
   | (b,root)::t => decide (a<b) && (if root then crossCheck p a b else gapCheck p a b) && valid p b t
-
 def lastCut (a:ℚ) : Cells→ℚ
   | []=>a
   | (b,_)::t=>lastCut b t
-
 def rootCount : Cells→ℕ
   | []=>0
   | (_,root)::t=> (if root then 1 else 0)+rootCount t
-
 theorem valid_count (p:List ℚ) (a:ℚ) (cells:Cells) (n:ℕ) (hv:valid p a cells=true)
     (hc:CountAt p a n) : CountAt p (lastCut a cells) (n+rootCount cells) := by
   induction cells generalizing a n with
@@ -1057,11 +829,9 @@ theorem valid_count (p:List ℚ) (a:ℚ) (cells:Cells) (n:ℕ) (hv:valid p a cel
       simpa [lastCut,rootCount] using ih b n hv.2 (count_gap hc hv.1.1 hv.1.2)
     · simp [valid] at hv
       simpa [lastCut,rootCount,Nat.add_assoc] using ih b (n+1) hv.2 (count_cross hc hv.1.1 hv.1.2)
-
 end
 end VectorCert
 end
-
 section
 open AlgebraicVectors
 namespace VectorCert
@@ -1074,7 +844,6 @@ theorem rootAx : ∃ r:ℝ, Indexed coordXCoeffs 1 r ∧ ((((-36335794201/200000
   exact target_root h (by decide +kernel) (by decide +kernel)
 end VectorCert
 end
-
 section
 open AlgebraicVectors
 namespace VectorCert
@@ -1087,7 +856,6 @@ theorem rootAy : ∃ r:ℝ, Indexed coordYCoeffs 10 r ∧ ((((245839473983/25000
   exact target_root h (by decide +kernel) (by decide +kernel)
 end VectorCert
 end
-
 section
 open AlgebraicVectors
 namespace VectorCert
@@ -1100,7 +868,6 @@ theorem rootBx : ∃ r:ℝ, Indexed coordXCoeffs 4 r ∧ ((((603877176781/100000
   exact target_root h (by decide +kernel) (by decide +kernel)
 end VectorCert
 end
-
 section
 open AlgebraicVectors
 namespace VectorCert
@@ -1113,7 +880,6 @@ theorem rootDot : ∃ r:ℝ, Indexed dotPolyCoeffs 2 r ∧ ((((327850660971/5000
   exact target_root h (by decide +kernel) (by decide +kernel)
 end VectorCert
 end
-
 section
 open AlgebraicVectors
 namespace VectorCert
@@ -1126,28 +892,22 @@ theorem rootProduct : ∃ r:ℝ, Indexed prodPolyCoeffs 1 r ∧ ((((-27427946023
   exact target_root h (by decide +kernel) (by decide +kernel)
 end VectorCert
 end
-
 section
 open Polynomial Set
 namespace AlgebraicVectors
 noncomputable section
-
 def rootNumber (p:Polynomial ℚ) (j:ℕ) (x:ℝ) : Prop :=
   aeval x p=0 ∧ ∃ s:Finset ℝ,s.card+1=j ∧ ∀ y:ℝ,y∈s ↔ aeval y p=0 ∧ y<x
-
 def source (a u b d q:ℝ) : Prop :=
   rootNumber coordX 2 a ∧ rootNumber coordY 11 u ∧ rootNumber coordX 5 b ∧
   rootNumber dotPoly 3 d ∧ rootNumber prodPoly 2 q
-
 theorem aeval_list (c:List ℚ) (x:ℝ) : aeval x (polyFromList c)=VectorCert.value c x := by
   induction c with
   | nil => simp [polyFromList,VectorCert.value]
   | cons v s ih => simp [polyFromList,VectorCert.value,ih]
-
 theorem rootNumber_iff {p:Polynomial ℚ} {c:List ℚ} (hc:p=polyFromList c) (n:ℕ) (x:ℝ) :
     rootNumber p (n+1) x ↔ VectorCert.Indexed c n x := by
   simp only [rootNumber,VectorCert.Indexed,hc,aeval_list,Nat.add_left_inj]
-
 theorem inputs_exist : ∃ a u b d q:ℝ,source a u b d q := by
   obtain ⟨a,ha,_⟩:=VectorCert.rootAx
   obtain ⟨u,hu,_⟩:=VectorCert.rootAy
@@ -1157,13 +917,11 @@ theorem inputs_exist : ∃ a u b d q:ℝ,source a u b d q := by
   exact ⟨a,u,b,d,q,(rootNumber_iff coordX_from_list 1 _).mpr ha,
     (rootNumber_iff coordY_from_list 10 _).mpr hu,(rootNumber_iff coordX_from_list 4 _).mpr hb,
     (rootNumber_iff dotPoly_from_list 2 _).mpr hd,(rootNumber_iff prodPoly_from_list 1 _).mpr hq⟩
-
 private theorem restrict {p:List ℚ} {n:ℕ} {l h x:ℝ}
     (hc:∃ r:ℝ,VectorCert.Indexed p n r ∧ (l<r ∧ r<h)) (hx:VectorCert.Indexed p n x) :
     x∈Ioo l h := by
   obtain ⟨r,hr,hi⟩:=hc
   exact VectorCert.indexed_unique hx hr ▸ hi
-
 theorem ranges_of_labels {a u b d q:ℝ} (h:source a u b d q) :
     Ranges a u b d ∧ q∈Ioo (-0.109711784092) (-0.109711784089) := by
   obtain ⟨ha,hu,hb,hd,hq⟩:=h
@@ -1173,29 +931,21 @@ theorem ranges_of_labels {a u b d q:ℝ} (h:source a u b d q) :
   · convert restrict VectorCert.rootBx ((rootNumber_iff coordX_from_list 4 _).mp hb) using 1 <;> norm_num
   · convert restrict VectorCert.rootDot ((rootNumber_iff dotPoly_from_list 2 _).mp hd) using 1 <;> norm_num
   · convert restrict VectorCert.rootProduct ((rootNumber_iff prodPoly_from_list 1 _).mp hq) using 1 <;> norm_num
-
 end
 end AlgebraicVectors
 end
-
 section
 namespace AlgebraicVectors
 open Polynomial Set Matrix
 noncomputable section
-
-private lemma aeval_num (x : ℝ) (n : ℕ) [n.AtLeastTwo] : aeval x (OfNat.ofNat n : Polynomial ℚ) = (OfNat.ofNat n : ℝ) := by
-  exact map_natCast (aeval x) n
-
 private def evenY (t : ℝ) : ℝ :=
   9604*t^12 + 436296*t^11 + 7451136*t^10 + 104590437*t^9 + 1010241768*t^8 + 2770851456*t^7 + 38854511616*t^6 - 268919935488*t^5 + 614263209984*t^4 - 702584930304*t^3 + 438328295424*t^2 - 142973337600*t + 19138609152
-
 theorem first_coord_identity (a u : ℝ) (h : u^2=1-a^2) :
     aeval u coordY = aeval a coordX * aeval (-a) coordX := by
   calc
     _ = evenY (u^2) := by rw [coordY_from_list]; norm_num [coordYCoeffs,polyFromList,evenY] <;> ring
     _ = evenY (1-a^2) := by rw [h]
     _ = _ := by rw [coordX_from_list]; norm_num [coordXCoeffs,polyFromList,evenY] <;> ring
-
 theorem first_vector_unit {a u : ℝ} (ha : a∈Ioo (-0.181678971005) (-0.181678971003))
     (hu : u∈Ioo 0.983357895932 0.983357895935) (hpa : aeval a coordX=0) (hpu : aeval u coordY=0) :
     a^2+u^2=1 := by
@@ -1215,24 +965,13 @@ theorem first_vector_unit {a u : ℝ} (ha : a∈Ioo (-0.181678971005) (-0.181678
   have hp : aeval v coordY=0 := by rw [first_coord_identity a v hv,hpa,zero_mul]
   have he : u=v := ay_isolated.unique ⟨hu,hpu⟩ ⟨hvr,hp⟩
   rw [he,hv]; ring
-
-theorem unit_vector_realization : ∃ a u b d : ℝ,Ranges a u b d ∧
-    aeval a coordX=0 ∧ aeval u coordY=0 ∧ aeval b coordX=0 ∧ aeval d dotPoly=0 ∧
-    dotProduct (![a,u,0] : V) ![a,u,0]=1 ∧ {B : V | fits a u b d B}.ncard=2 := by
-  obtain ⟨a,u,b,d,h,ha,hu,hb,hd,hc⟩ := source_intervals_realized
-  refine ⟨a,u,b,d,h,ha,hu,hb,hd,?_,hc⟩
-  have hunit := first_vector_unit h.first h.second ha hu
-  simpa [dotProduct,Fin.sum_univ_succ,sq] using hunit
-
 end
 end AlgebraicVectors
 end
-
 section
 open Polynomial Set
 namespace AlgebraicVectors
 noncomputable section
-
 theorem numbered_solution {a u b d q:ℝ} (hs:source a u b d q) :
     let y := (d-q)/u
     let z := Real.sqrt (1-b^2-y^2)
@@ -1249,11 +988,9 @@ theorem numbered_solution {a u b d q:ℝ} (hs:source a u b d q) :
   change a^2+u^2=1 ∧ a*b=q ∧ _
   rw [←hy]
   exact ⟨hunit,heq,hyb,hzb,hya,hza,hc,hall⟩
-
 end
 end AlgebraicVectors
 end
-
 theorem OMA.solution : type_of% @OMA.S_mo_24337.main := by
   refine ⟨AlgebraicVectors.inputs_exist,?_⟩
   intro a u b d q hs

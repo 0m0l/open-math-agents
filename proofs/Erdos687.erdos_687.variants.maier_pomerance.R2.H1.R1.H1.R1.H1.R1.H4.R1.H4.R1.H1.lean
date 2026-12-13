@@ -1,10 +1,12 @@
 import OMAReductions.R_Erdos687_erdos_687_variants_maier_pomerance_R2_H1_R1_H1_R1_H1_R1_H4_R1_H4_R1
 import Mathlib
 
+
 -- Step Erdos687.erdos_687.variants.maier_pomerance.R2.H1.R1.H1.R1.H1.R1.H4.R1.H1: hypothesis H1 of reduction Erdos687.erdos_687.variants.maier_pomerance.R2.H1.R1.H1.R1.H1.R1.H4.R1
 -- Credit: @carterleffen
 
 /-! # The standard boundary coefficient -/
+
 
 namespace OAI
 
@@ -210,6 +212,8 @@ end Erdos970
 
 end OAI
 
+
+
 namespace OAI
 
 namespace Erdos970
@@ -307,6 +311,7 @@ end Erdos970
 
 end OAI
 
+
 /-
 This file has been adapted from an external source.
 An attribution header has been generated because the source file did not contain a copyright header.
@@ -321,6 +326,7 @@ License: Apache License 2.0.
 
 This code has been modified.
 -/
+
 
 namespace OAI
 
@@ -583,6 +589,8 @@ end Erdos970
 
 end OAI
 
+
+
 namespace OAI
 
 namespace Erdos970
@@ -817,6 +825,8 @@ end Erdos970
 
 end OAI
 
+
+
 namespace OAI
 
 namespace Erdos970
@@ -889,6 +899,8 @@ end
 end Erdos970
 
 end OAI
+
+
 
 namespace OAI
 
@@ -1485,6 +1497,8 @@ end Erdos970
 
 end OAI
 
+
+
 namespace OAI
 
 namespace Erdos970
@@ -1621,6 +1635,8 @@ end
 end Erdos970
 
 end OAI
+
+
 
 namespace OAI
 
@@ -2632,6 +2648,8 @@ end Erdos970
 
 end OAI
 
+
+
 namespace OAI
 
 namespace Erdos970
@@ -2844,6 +2862,8 @@ end Erdos970
 
 end OAI
 
+
+
 namespace OAI
 
 namespace Erdos970
@@ -3023,6 +3043,8 @@ end Erdos970
 
 end OAI
 
+
+
 namespace OAI
 
 namespace Erdos970
@@ -3104,6 +3126,8 @@ end Erdos970
 
 end OAI
 
+
+
 namespace OAI
 
 namespace Erdos970
@@ -3139,6 +3163,7 @@ end Erdos970
 
 end OAI
 
+
 open OAI.Erdos970.NumberTheoryLean.DelayConstruction in
 private theorem delay_rec_form (c : ℝ) (n : ℕ) :
   Nat.rec (motive := fun _ => ℝ → ℝ)
@@ -3150,6 +3175,8 @@ private theorem delay_rec_form (c : ℝ) (n : ℕ) :
     change (fun v => 1 + c * ∫ t in (1 : ℝ)..max 1 v, _ / max 1 t) = _
     rw [ih]
     rfl
+
+
 
 -- Standalone test for Erdos687.erdos_687.variants.maier_pomerance.R2.H1.R1.H1.R1.H1.R1.H3
 -- Credit: @carterleffen
@@ -5427,6 +5454,7 @@ theorem finite_forcing_expansion {H F : Profile} (hH : JointContinuous H) (hF : 
     rw [Finset.sum_range_succ,add_assoc,← hs n]
     exact ih
 
+
 noncomputable def boundaryTerm (n : ℕ) : Profile := gateIterate n (fun _ _ _ => 1)
 theorem boundaryTerm_continuous (n : ℕ) : JointContinuous (boundaryTerm n) :=
   gateIterate_continuous (fun _ => continuous_const) n
@@ -5631,6 +5659,7 @@ theorem actual_omission_hasSum (i : Bool) (r b : ℝ) :
   apply omission_terms_vanish i r b n
   exact le_of_not_gt (by simpa only [Finset.mem_range] using hn)
 
+
 end ErdosOmissionH3
 
 namespace ErdosOmissionH3
@@ -5721,6 +5750,7 @@ theorem boundary_affine_integral (a : ℝ) (g : ℝ → ℝ) :
   have h := integral_image_eq_integral_abs_deriv_smul measurableSet_Ioi hd hinj g
   rw [him] at h
   simpa only [abs_of_pos (by norm_num : (0:ℝ)<2),smul_eq_mul] using! h
+
 
 theorem radial_omission (f F : ℝ → ℝ) (hs : Summable omissionLossTerm)
     (hb : IntegrableOn (fun y : ℝ => (y^2-1)*(1-f (y+1))) (Ioi 1) ∧

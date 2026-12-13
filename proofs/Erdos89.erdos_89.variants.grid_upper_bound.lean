@@ -10,7 +10,7 @@ import Mathlib.NumberTheory.Chebyshev
 
 /- Every pair of points in a square grid gives a sum of two squares. The count uses the two arithmetic estimates from the Erdős 604 reduction. -/
 
-namespace OMA.Grid89
+namespace G89
 
 open Filter
 open scoped BigOperators
@@ -33,7 +33,7 @@ def H2 : Prop :=
 open Asymptotics
 
 /-- Separate the integers at √N. Above the cutoff each term contributes at least log(N)/2. -/
-private lemma count_from_log_sum (S : Finset ℕ) {N : ℕ} (hN : 2 ≤ N) :
+lemma cfls (S : Finset ℕ) {N : ℕ} (hN : 2 ≤ N) :
     (S.card : ℝ) ≤ (Nat.sqrt N + 1 : ℕ) +
       2 * (∑ m ∈ S, Real.log m) / Real.log N := by
   let small := S.filter fun m => m ≤ Nat.sqrt N
@@ -66,7 +66,7 @@ private lemma count_from_log_sum (S : Finset ℕ) {N : ℕ} (hN : 2 ≤ N) :
   exact add_le_add (by exact_mod_cast hs) hl'
 
 /-- The two estimates for the multiplicative set imply the required counting bound. -/
-private lemma count_asymptotic (harmonic : H1) (weighted : H2) :
+lemma count_asymptotic (harmonic : H1) (weighted : H2) :
     (fun N : ℕ => (((Finset.range (N + 1)).filter fun m =>
       ∀ q ∈ m.primeFactors, q % 4 = 3 → Even (padicValNat q m)).card : ℝ)) =O[atTop]
       (fun N : ℕ => (N : ℝ) / (Real.log N).sqrt) := by
@@ -105,11 +105,11 @@ private lemma count_asymptotic (harmonic : H1) (weighted : H2) :
   rw [← mul_div_assoc, le_div_iff₀ hroot]
   calc
     (S.card : ℝ) * _ ≤ _ :=
-      mul_le_mul_of_nonneg_right (count_from_log_sum S hN) hroot.le
+      mul_le_mul_of_nonneg_right (cfls S hN) hroot.le
     _ ≤ _ := by rw [add_mul]; linarith
 
 /-- Passing from the number of points to the range of squared distances changes only the constant. -/
-private lemma gridAsymptoticTransfer (P count : ℕ → ℕ)
+lemma gat (P count : ℕ → ℕ)
     (hgrid : ∀ n : ℕ, P n ≤ count (2 * (n.sqrt + 1)^2))
     (hcount : (fun x : ℕ => (count x : ℝ)) =O[atTop]
       (fun x : ℕ => (x : ℝ) / (x : ℝ).log.sqrt)) :
@@ -152,14 +152,14 @@ private lemma gridAsymptoticTransfer (P count : ℕ → ℕ)
 
 open scoped EuclideanGeometry Classical
 
-private lemma nat_dist_cast_abs (a b : ℕ) : (Nat.dist a b : ℝ) = |(a : ℝ) - b| := by
+lemma ndca (a b : ℕ) : (Nat.dist a b : ℝ) = |(a : ℝ) - b| := by
   rcases le_total a b with h | h
   · rw [Nat.dist_eq_sub_of_le h, Nat.cast_sub h, abs_of_nonpos (sub_nonpos.mpr (by exact_mod_cast h))]
     ring
   · rw [Nat.dist_eq_sub_of_le_right h, Nat.cast_sub h, abs_of_nonneg (sub_nonneg.mpr (by exact_mod_cast h))]
 
 /-- Choose any n points of an m by m grid. Each squared distance is a sum of two squares. -/
-private lemma grid_le_square_count (n m : ℕ) (hn : n ≤ m * m) :
+lemma glsc (n m : ℕ) (hn : n ≤ m * m) :
     minimalDistinctDistances ℝ² n ≤
       ((Finset.range (2 * m ^ 2 + 1)).filter (fun t => ∃ a b : ℕ, t = a ^ 2 + b ^ 2)).card := by
   classical
@@ -178,7 +178,7 @@ private lemma grid_le_square_count (n m : ℕ) (hn : n ≤ m * m) :
   have hdist (i j : Fin m × Fin m) :
       dist (pt i) (pt j) = Real.sqrt ((Nat.dist i.1.val j.1.val ^ 2 + Nat.dist i.2.val j.2.val ^ 2 : ℕ) : ℝ) := by
     rw [EuclideanSpace.dist_eq, Fin.sum_univ_two]
-    simp [pt, Real.dist_eq, nat_dist_cast_abs]
+    simp [pt, Real.dist_eq, ndca]
   unfold minimalDistinctDistances
   apply le_trans (Nat.sInf_le (show distinctDistances A ∈
     {v : ℕ | ∃ a : Finset ℝ², a.card = n ∧ distinctDistances a = v} from
@@ -209,32 +209,32 @@ private lemma grid_le_square_count (n m : ℕ) (hn : n ≤ m * m) :
   rw [← hi, ← hj]
   exact (hdist i j).symm
 
-theorem main : H1 → H2 → type_of% @Erdos89.erdos_89.variants.grid_upper_bound := by
+lemma main : H1 → H2 → type_of% @Erdos89.erdos_89.variants.grid_upper_bound := by
   intro harmonic weighted
-  apply gridAsymptoticTransfer _ _ _ (count_asymptotic harmonic weighted)
+  apply gat _ _ _ (count_asymptotic harmonic weighted)
   intro n
   have hside : n ≤ (n.sqrt + 1) * (n.sqrt + 1) := (Nat.lt_succ_sqrt n).le
-  apply (grid_le_square_count n (n.sqrt + 1) hside).trans
+  apply (glsc n (n.sqrt + 1) hside).trans
   apply Finset.card_le_card
   intro t ht
   obtain ⟨hr, hsq⟩ := Finset.mem_filter.mp ht
   exact Finset.mem_filter.mpr ⟨hr, Nat.eq_sq_add_sq_iff.mp hsq⟩
 
-end OMA.Grid89
+end G89
 
 /- Rankin's bound for harmonic sums of integers selected by an arithmetic condition. -/
 
 open Filter
 open scoped Topology BigOperators
 
-namespace Grid604Harmonic
+namespace H6
 
-noncomputable def series (S : ℕ → Prop) [DecidablePred S] (s : ℝ) : ℝ :=
+noncomputable def sr (S : ℕ → Prop) [DecidablePred S] (s : ℝ) : ℝ :=
   ∑' m : ℕ, if S m then 1 / (m : ℝ) ^ s else 0
 
 lemma rankin (S : ℕ → Prop) [DecidablePred S] (N : ℕ) (hN : 2 ≤ N) :
     ∑ m ∈ ((Finset.range (N + 1)).filter S), (m : ℝ)⁻¹ ≤
-      Real.exp 1 * series S (1 + 1 / Real.log N) := by
+      Real.exp 1 * sr S (1 + 1 / Real.log N) := by
   let t := 1 / Real.log N
   have hn : (1 : ℝ) < N := by exact_mod_cast (show 1 < N by omega)
   have hlog : 0 < Real.log N := Real.log_pos hn
@@ -269,10 +269,10 @@ lemma rankin (S : ℕ → Prop) [DecidablePred S] (N : ℕ) (hN : 2 ≤ N) :
     _ = Real.exp 1 * ∑ m ∈ ((Finset.range (N + 1)).filter S), f m := (Finset.mul_sum ..).symm
     _ ≤ _ := mul_le_mul_of_nonneg_left (hsum.sum_le_tsum _ fun i _ => hf i) (Real.exp_pos _).le
 
-lemma harmonicOfEulerComparison (S : ℕ → Prop) [DecidablePred S]
+lemma hoec (S : ℕ → Prop) [DecidablePred S]
     {K : ℝ} (hK : 0 < K)
     (hEuler : ∀ᶠ s : ℝ in 𝓝[>] 1,
-      series S s ^ 2 ≤ K * ∑' m : ℕ, 1 / (m : ℝ) ^ s) :
+      sr S s ^ 2 ≤ K * ∑' m : ℕ, 1 / (m : ℝ) ^ s) :
     ∃ C : ℝ, 0 < C ∧ ∀ᶠ N : ℕ in atTop,
       ∑ m ∈ ((Finset.range (N + 1)).filter S), (m : ℝ)⁻¹ ≤ C * Real.sqrt (Real.log N) := by
   let s (N : ℕ) : ℝ := 1 + 1 / Real.log N
@@ -295,8 +295,8 @@ lemma harmonicOfEulerComparison (S : ℕ → Prop) [DecidablePred S]
     rw [add_sub_cancel_left, one_div, inv_mul_eq_div] at hzN
     simpa only [one_div] using ((div_lt_iff₀ hlog).mp hzN).le
   have hsq := he.trans (mul_le_mul_of_nonneg_left hz' hK.le)
-  have hroot : series S (s N) ≤ Real.sqrt (2*K) * Real.sqrt (Real.log N) := by
-    nlinarith [sq_nonneg (series S (s N) - Real.sqrt (2*K) * Real.sqrt (Real.log N)),
+  have hroot : sr S (s N) ≤ Real.sqrt (2*K) * Real.sqrt (Real.log N) := by
+    nlinarith [sq_nonneg (sr S (s N) - Real.sqrt (2*K) * Real.sqrt (Real.log N)),
       Real.sq_sqrt (show 0 ≤ 2*K by positivity), Real.sq_sqrt hlog.le,
       mul_nonneg (Real.sqrt_nonneg (2*K)) (Real.sqrt_nonneg (Real.log N)),
       mul_pow (Real.sqrt (2*K)) (Real.sqrt (Real.log N)) 2]
@@ -304,24 +304,24 @@ lemma harmonicOfEulerComparison (S : ℕ → Prop) [DecidablePred S]
     (mul_le_mul_of_nonneg_left hroot (Real.exp_pos _).le)
 
 
-noncomputable def chi4 : DirichletCharacter ℂ 4 := ZMod.χ₄.ringHomComp (Int.castRingHom ℂ)
+noncomputable def c4 : DirichletCharacter ℂ 4 := ZMod.χ₄.ringHomComp (Int.castRingHom ℂ)
 
-lemma chi4_ne_one : chi4 ≠ 1 := by
+lemma chi4_ne_one : c4 ≠ 1 := by
   intro h
   have hv := congrArg (fun χ : DirichletCharacter ℂ 4 => χ (-1)) h
   have hh : ZMod.χ₄ (-1) = -1 := by decide
-  simp [chi4, MulChar.ringHomComp_apply, hh, MulChar.one_apply isUnit_one.neg] at hv
+  simp [c4, MulChar.ringHomComp_apply, hh, MulChar.one_apply isUnit_one.neg] at hv
   norm_num at hv
 
-lemma eventually_bounded_chi4 :
-    ∀ᶠ s : ℝ in 𝓝[>] 1, ‖chi4.LFunction (s : ℂ)‖ ≤ ‖chi4.LFunction 1‖ + 1 := by
-  have hc : ContinuousAt (fun s : ℝ => ‖chi4.LFunction (s : ℂ)‖) 1 :=
-    ((chi4.differentiable_LFunction chi4_ne_one).continuous.comp Complex.continuous_ofReal).norm.continuousAt
+lemma ebc4 :
+    ∀ᶠ s : ℝ in 𝓝[>] 1, ‖c4.LFunction (s : ℂ)‖ ≤ ‖c4.LFunction 1‖ + 1 := by
+  have hc : ContinuousAt (fun s : ℝ => ‖c4.LFunction (s : ℂ)‖) 1 :=
+    ((c4.differentiable_LFunction chi4_ne_one).continuous.comp Complex.continuous_ofReal).norm.continuousAt
   have hh := hc.continuousWithinAt (s := Set.Ioi 1)
   apply (hh.tendsto.eventually_lt_const _).mono fun _ hs => hs.le
   simp
 
-lemma correction_le_zeta_two {s : ℝ} (hs : 1 < s) :
+lemma clz2 {s : ℝ} (hs : 1 < s) :
     (∑' m : ℕ, 1 / (m : ℝ) ^ (2 * s)) ≤ ∑' m : ℕ, 1 / (m : ℝ) ^ (2 : ℝ) := by
   apply Summable.tsum_le_tsum _ (Real.summable_one_div_nat_rpow.mpr (by linarith))
     (Real.summable_one_div_nat_rpow.mpr (by norm_num))
@@ -333,7 +333,7 @@ lemma correction_le_zeta_two {s : ℝ} (hs : 1 < s) :
     · exact_mod_cast (show 1 ≤ m+1 by omega)
     · linarith
 
-lemma localEulerMajorant (p : ℕ) (hp : p.Prime) {x : ℝ} (hx : 0 ≤ x) (hx1 : x < 1) :
+lemma lem_ (p : ℕ) (hp : p.Prime) {x : ℝ} (hx : 0 ≤ x) (hx1 : x < 1) :
     (if p % 4 = 3 then (1 - x^2)⁻¹ else (1 - x)⁻¹)^2 ≤
     (if p = 2 then 2 else 1) * (1-x)⁻¹ *
       (1 - (ZMod.χ₄ p : ℝ)*x)⁻¹ * (1-x^2)⁻¹ := by
@@ -358,26 +358,26 @@ lemma localEulerMajorant (p : ℕ) (hp : p.Prime) {x : ℝ} (hx : 0 ≤ x) (hx1 
       exact le_rfl
 
 
-lemma harmonicOfFourFactors (S : ℕ → Prop) [DecidablePred S]
+lemma hoff (S : ℕ → Prop) [DecidablePred S]
     (hprod : ∀ᶠ s : ℝ in 𝓝[>] 1,
-      series S s ^ 2 ≤ 2 * (∑' m : ℕ, 1 / (m : ℝ) ^ (2*s)) *
-        ‖chi4.LFunction (s : ℂ)‖ * ∑' m : ℕ, 1 / (m : ℝ) ^ s) :
+      sr S s ^ 2 ≤ 2 * (∑' m : ℕ, 1 / (m : ℝ) ^ (2*s)) *
+        ‖c4.LFunction (s : ℂ)‖ * ∑' m : ℕ, 1 / (m : ℝ) ^ s) :
     ∃ C : ℝ, 0 < C ∧ ∀ᶠ N : ℕ in atTop,
       ∑ m ∈ ((Finset.range (N + 1)).filter S), (m : ℝ)⁻¹ ≤ C * Real.sqrt (Real.log N) := by
   let M := (∑' m : ℕ, 1 / (m : ℝ) ^ (2 : ℝ)) + 1
   have hZ : 0 ≤ ∑' m : ℕ, 1 / (m : ℝ) ^ (2 : ℝ) := tsum_nonneg (fun _ => by positivity)
   have hM : 0 < M := by dsimp [M]; positivity
-  apply harmonicOfEulerComparison S (K := 2 * M * (‖chi4.LFunction 1‖ + 1)) (by positivity)
-  filter_upwards [hprod, eventually_bounded_chi4, self_mem_nhdsWithin] with s hp hL hs
+  apply hoec S (K := 2 * M * (‖c4.LFunction 1‖ + 1)) (by positivity)
+  filter_upwards [hprod, ebc4, self_mem_nhdsWithin] with s hp hL hs
   have hs' : 1 < s := hs
   have hcor : (∑' m : ℕ, 1 / (m : ℝ) ^ (2*s)) ≤ M :=
-    (correction_le_zeta_two hs').trans (by dsimp [M]; linarith)
+    (clz2 hs').trans (by dsimp [M]; linarith)
   exact hp.trans (by gcongr)
 
 
-abbrev admissible (n : ℕ) := ∀ q ∈ n.primeFactors, q % 4 = 3 → Even (padicValNat q n)
+abbrev adm (n : ℕ) := ∀ q ∈ n.primeFactors, q % 4 = 3 → Even (padicValNat q n)
 
-lemma admissible_iff (n : ℕ) : admissible n ↔ ∀ q, q % 4 = 3 → Even (n.factorization q) := by
+lemma admissible_iff (n : ℕ) : adm n ↔ ∀ q, q % 4 = 3 → Even (n.factorization q) := by
   constructor
   · intro h q hq
     by_cases hm : q ∈ n.primeFactors
@@ -390,7 +390,7 @@ lemma admissible_iff (n : ℕ) : admissible n ↔ ∀ q, q % 4 = 3 → Even (n.f
     exact h q hq
 
 lemma admissible_mul {a b : ℕ} (ha : a ≠ 0) (hb : b ≠ 0) (hab : a.Coprime b) :
-    admissible (a*b) ↔ admissible a ∧ admissible b := by
+    adm (a*b) ↔ adm a ∧ adm b := by
   simp only [admissible_iff, Nat.factorization_mul ha hb, Finsupp.add_apply]
   refine ⟨fun h => ⟨?_, ?_⟩, fun ⟨h₁,h₂⟩ q hq => (h₁ q hq).add (h₂ q hq)⟩
   · intro q hq
@@ -404,25 +404,25 @@ lemma admissible_mul {a b : ℕ} (ha : a ≠ 0) (hb : b ≠ 0) (hab : a.Coprime 
       simpa [Finsupp.notMem_support_iff.mp (show q ∉ a.factorization.support from hqa)] using h q hq
     · simp [Finsupp.notMem_support_iff.mp (show q ∉ b.factorization.support from hqb)]
 
-lemma admissible_prime_pow {p : ℕ} (hp : p.Prime) (k : ℕ) :
-    admissible (p^k) ↔ (p % 4 = 3 → Even k) := by
+lemma app {p : ℕ} (hp : p.Prime) (k : ℕ) :
+    adm (p^k) ↔ (p % 4 = 3 → Even k) := by
   rcases eq_or_ne k 0 with rfl | hk
-  · simp [admissible]
-  simp [admissible, Nat.primeFactors_prime_pow hk hp, ← Nat.factorization_def _ hp,
+  · simp [adm]
+  simp [adm, Nat.primeFactors_prime_pow hk hp, ← Nat.factorization_def _ hp,
     hp.factorization_self]
 
-noncomputable def weight (s : ℝ) (n : ℕ) : ℝ := 1 / (n : ℝ)^s
+noncomputable def wt (s : ℝ) (n : ℕ) : ℝ := 1 / (n : ℝ)^s
 
-lemma weight_mul (s : ℝ) (a b : ℕ) : weight s (a*b) = weight s a * weight s b := by
-  simp [weight, Real.mul_rpow, Nat.cast_nonneg, mul_comm]
+lemma wmul (s : ℝ) (a b : ℕ) : wt s (a*b) = wt s a * wt s b := by
+  simp [wt, Real.mul_rpow, Nat.cast_nonneg, mul_comm]
 
-lemma weight_pow (s : ℝ) (p k : ℕ) : weight s (p^k) = (weight s p)^k := by
+lemma weight_pow (s : ℝ) (p k : ℕ) : wt s (p^k) = (wt s p)^k := by
   induction k with
-  | zero => simp [weight]
-  | succ k ih => rw [pow_succ, weight_mul, ih, pow_succ]
+  | zero => simp [wt]
+  | succ k ih => rw [pow_succ, wmul, ih, pow_succ]
 
-lemma weight_lt_one {s : ℝ} (hs : 1 < s) {p : ℕ} (hp : p.Prime) :
-    weight s p < 1 := by
+lemma wl1 {s : ℝ} (hs : 1 < s) {p : ℕ} (hp : p.Prime) :
+    wt s p < 1 := by
   apply (div_lt_one (Real.rpow_pos_of_pos (by exact_mod_cast hp.pos) _)).mpr
   exact Real.one_lt_rpow (by exact_mod_cast hp.one_lt) (by linarith)
 
@@ -437,83 +437,83 @@ lemma evenGeom {x : ℝ} (hx : 0 ≤ x) (hx1 : x < 1) :
   simpa using (hsum.even_add_odd hod).tsum_eq
 
 lemma admissibleEuler {s : ℝ} (hs : 1 < s) :
-    HasProd (fun p : Nat.Primes => if p.val % 4 = 3 then (1-(weight s p)^2)⁻¹ else (1-weight s p)⁻¹)
-      (series admissible s) := by
-  let f (n : ℕ) := if admissible n then weight s n else 0
+    HasProd (fun p : Nat.Primes => if p.val % 4 = 3 then (1-(wt s p)^2)⁻¹ else (1-wt s p)⁻¹)
+      (sr adm s) := by
+  let f (n : ℕ) := if adm n then wt s n else 0
   have hsn : s ≠ 0 := by linarith
-  have hz : f 0 = 0 := by simp [f, weight, Real.zero_rpow hsn]
-  have h1 : f 1 = 1 := by simp [f, weight, admissible]
+  have hz : f 0 = 0 := by simp [f, wt, Real.zero_rpow hsn]
+  have h1 : f 1 = 1 := by simp [f, wt, adm]
   have hm {a b : ℕ} (hab : a.Coprime b) : f (a*b) = f a * f b := by
     rcases eq_or_ne a 0 with rfl | ha
     · simp [hz]
     rcases eq_or_ne b 0 with rfl | hb
     · simp [hz]
-    simp only [f, admissible_mul ha hb hab, weight_mul]
+    simp only [f, admissible_mul ha hb hab, wmul]
     split_ifs <;> simp_all
   have hsum : Summable (fun n : ℕ => ‖f n‖) := by
     apply Summable.of_nonneg_of_le (fun _ => norm_nonneg _) _ (Real.summable_one_div_nat_rpow.mpr hs)
     intro n
-    by_cases h : admissible n
-    · change ‖if admissible n then weight s n else 0‖ ≤ 1/(n:ℝ)^s
-      rw [if_pos h, weight, Real.norm_eq_abs, abs_of_nonneg (by positivity)]
-    · change ‖if admissible n then weight s n else 0‖ ≤ 1/(n:ℝ)^s
+    by_cases h : adm n
+    · change ‖if adm n then wt s n else 0‖ ≤ 1/(n:ℝ)^s
+      rw [if_pos h, wt, Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+    · change ‖if adm n then wt s n else 0‖ ≤ 1/(n:ℝ)^s
       rw [if_neg h, norm_zero]; positivity
   have hp := EulerProduct.eulerProduct_hasProd h1 @hm hsum hz
   apply hp.congr_fun
   intro p
-  have hnon : 0 ≤ weight s p := by dsimp [weight]; positivity
-  simp only [f, admissible_prime_pow p.prop, weight_pow]
+  have hnon : 0 ≤ wt s p := by dsimp [wt]; positivity
+  simp only [f, app p.prop, weight_pow]
   by_cases h : p.val % 4 = 3
-  · simp [h, evenGeom hnon (weight_lt_one hs p.prop)]
-  · simp [h, tsum_geometric_of_lt_one hnon (weight_lt_one hs p.prop)]
+  · simp [h, evenGeom hnon (wl1 hs p.prop)]
+  · simp [h, tsum_geometric_of_lt_one hnon (wl1 hs p.prop)]
 
 
-lemma zetaProdWeight {s : ℝ} (hs : 1 < s) :
-    HasProd (fun p : Nat.Primes => (1-weight s p)⁻¹) (∑' m : ℕ, 1/(m:ℝ)^s) := by
+lemma zpw {s : ℝ} (hs : 1 < s) :
+    HasProd (fun p : Nat.Primes => (1-wt s p)⁻¹) (∑' m : ℕ, 1/(m:ℝ)^s) := by
   have hsn : s ≠ 0 := by linarith
-  have hsum : Summable (fun n : ℕ => ‖weight s n‖) := by
-    simpa only [weight, Real.norm_eq_abs, abs_of_nonneg (div_nonneg zero_le_one (Real.rpow_nonneg (Nat.cast_nonneg _) _))] using
+  have hsum : Summable (fun n : ℕ => ‖wt s n‖) := by
+    simpa only [wt, Real.norm_eq_abs, abs_of_nonneg (div_nonneg zero_le_one (Real.rpow_nonneg (Nat.cast_nonneg _) _))] using
       (show Summable (fun n : ℕ => 1/(n:ℝ)^s) from Real.summable_one_div_nat_rpow.mpr hs)
-  apply (EulerProduct.eulerProduct_hasProd (f := weight s) (by simp [weight])
-    (fun {a b} _ => weight_mul s a b) hsum (by simp [weight, Real.zero_rpow hsn])).congr_fun
+  apply (EulerProduct.eulerProduct_hasProd (f := wt s) (by simp [wt])
+    (fun {a b} _ => wmul s a b) hsum (by simp [wt, Real.zero_rpow hsn])).congr_fun
   intro p
-  rw [show (fun k : ℕ => weight s (p.val ^ k)) = (fun k : ℕ => (weight s p)^k) by
+  rw [show (fun k : ℕ => wt s (p.val ^ k)) = (fun k : ℕ => (wt s p)^k) by
     funext k; exact weight_pow s p k]
-  exact (tsum_geometric_of_lt_one (by dsimp [weight]; positivity) (weight_lt_one hs p.prop)).symm
+  exact (tsum_geometric_of_lt_one (by dsimp [wt]; positivity) (wl1 hs p.prop)).symm
 
-lemma weight_double (s : ℝ) (p : Nat.Primes) : weight (2*s) p = (weight s p)^2 := by
+lemma weight_double (s : ℝ) (p : Nat.Primes) : wt (2*s) p = (wt s p)^2 := by
   have hpos : 0 < (p.val : ℝ) := by exact_mod_cast p.prop.pos
-  simp [weight, two_mul, Real.rpow_add hpos, sq]
+  simp [wt, two_mul, Real.rpow_add hpos, sq]
 
 lemma chi4ProdWeight {s : ℝ} (hs : 1 < s) :
-    HasProd (fun p : Nat.Primes => |(1 - (ZMod.χ₄ p : ℝ) * weight s p)⁻¹|)
-      ‖chi4.LFunction (s : ℂ)‖ := by
+    HasProd (fun p : Nat.Primes => |(1 - (ZMod.χ₄ p : ℝ) * wt s p)⁻¹|)
+      ‖c4.LFunction (s : ℂ)‖ := by
   have hre : 1 < (s : ℂ).re := hs
-  rw [DirichletCharacter.LFunction_eq_LSeries chi4 hre]
-  apply (chi4.LSeries_eulerProduct_hasProd hre).norm.congr_fun
+  rw [DirichletCharacter.LFunction_eq_LSeries c4 hre]
+  apply (c4.LSeries_eulerProduct_hasProd hre).norm.congr_fun
   intro p
-  have hx : ((weight s p : ℝ) : ℂ) = (p.val : ℂ) ^ (-(s : ℂ)) := by
+  have hx : ((wt s p : ℝ) : ℂ) = (p.val : ℂ) ^ (-(s : ℂ)) := by
     rw [← Complex.ofReal_neg, ← Complex.ofReal_natCast,
       ← Complex.ofReal_cpow (Nat.cast_nonneg _), Real.rpow_neg (Nat.cast_nonneg _)]
-    simp [weight]
-  have hχ : (((ZMod.χ₄ p : ℤ) : ℝ) : ℂ) = chi4 p := by simp [chi4, MulChar.ringHomComp_apply]
-  have hv : (((1 - (ZMod.χ₄ p : ℝ) * weight s p)⁻¹ : ℝ) : ℂ) =
-      (1 - chi4 p * (p.val : ℂ)^(-(s : ℂ)))⁻¹ := by
+    simp [wt]
+  have hχ : (((ZMod.χ₄ p : ℤ) : ℝ) : ℂ) = c4 p := by simp [c4, MulChar.ringHomComp_apply]
+  have hv : (((1 - (ZMod.χ₄ p : ℝ) * wt s p)⁻¹ : ℝ) : ℂ) =
+      (1 - c4 p * (p.val : ℂ)^(-(s : ℂ)))⁻¹ := by
     rw [Complex.ofReal_inv, Complex.ofReal_sub, Complex.ofReal_mul, Complex.ofReal_one, hχ, hx]
   rw [← hv, Complex.norm_real, Real.norm_eq_abs]
 
-lemma actualEulerComparison {s : ℝ} (hs : 1 < s) :
-    series admissible s ^ 2 ≤ 2 * (∑' m : ℕ, 1 / (m : ℝ) ^ (2*s)) *
-      ‖chi4.LFunction (s : ℂ)‖ * ∑' m : ℕ, 1 / (m : ℝ) ^ s := by
-  let l (p : Nat.Primes) := if p.val % 4 = 3 then (1-(weight s p)^2)⁻¹ else (1-weight s p)⁻¹
+lemma aec {s : ℝ} (hs : 1 < s) :
+    sr adm s ^ 2 ≤ 2 * (∑' m : ℕ, 1 / (m : ℝ) ^ (2*s)) *
+      ‖c4.LFunction (s : ℂ)‖ * ∑' m : ℕ, 1 / (m : ℝ) ^ s := by
+  let l (p : Nat.Primes) := if p.val % 4 = 3 then (1-(wt s p)^2)⁻¹ else (1-wt s p)⁻¹
   let b (p : Nat.Primes) : ℝ := if p.val = 2 then 2 else 1
   have htwo : HasProd b 2 := by
     apply (hasProd_ite_eq (⟨2, Nat.prime_two⟩ : Nat.Primes) (2:ℝ)).congr_fun
     intro p
     simp [b, Subtype.ext_iff]
-  have he : HasProd l (series admissible s) := admissibleEuler hs
-  have hright := ((htwo.mul (zetaProdWeight (s := 2*s) (by linarith))).mul
-    (chi4ProdWeight hs)).mul (zetaProdWeight hs)
+  have he : HasProd l (sr adm s) := admissibleEuler hs
+  have hright := ((htwo.mul (zpw (s := 2*s) (by linarith))).mul
+    (chi4ProdWeight hs)).mul (zpw hs)
   rw [sq]
   apply le_of_tendsto_of_tendsto' (he.mul he) hright
   intro d
@@ -521,37 +521,37 @@ lemma actualEulerComparison {s : ℝ} (hs : 1 < s) :
   · intro p _
     exact mul_self_nonneg (l p)
   · intro p _
-    let x := weight s p
-    have hx : 0 ≤ x := by dsimp [x,weight]; positivity
-    have hx1 : x < 1 := weight_lt_one hs p.prop
+    let x := wt s p
+    have hx : 0 ≤ x := by dsimp [x,wt]; positivity
+    have hx1 : x < 1 := wl1 hs p.prop
     have hb : 0 ≤ b p := by dsimp [b]; split <;> norm_num
     have hx2 : 0 < 1-x^2 := by nlinarith [mul_pos (show 0 < 1-x by linarith) (show 0 < 1+x by linarith)]
-    change l p * l p ≤ b p * (1-weight (2*s) p)⁻¹ * |(1-(ZMod.χ₄ p : ℝ)*x)⁻¹| * (1-x)⁻¹
+    change l p * l p ≤ b p * (1-wt (2*s) p)⁻¹ * |(1-(ZMod.χ₄ p : ℝ)*x)⁻¹| * (1-x)⁻¹
     rw [weight_double]
     calc
       _ ≤ b p * (1-x)⁻¹ * (1-(ZMod.χ₄ p : ℝ)*x)⁻¹ * (1-x^2)⁻¹ := by
-        simpa only [l, b, x, sq] using localEulerMajorant p.val p.prop hx hx1
+        simpa only [l, b, x, sq] using lem_ p.val p.prop hx hx1
       _ ≤ b p * (1-x)⁻¹ * |(1-(ZMod.χ₄ p : ℝ)*x)⁻¹| * (1-x^2)⁻¹ := by
         gcongr
         exact le_abs_self _
       _ = _ := by ring
 
-lemma harmonicActual :
+lemma hact :
     ∃ C : ℝ, 0 < C ∧ ∀ᶠ N : ℕ in atTop,
-      ∑ m ∈ ((Finset.range (N + 1)).filter admissible), (m : ℝ)⁻¹ ≤
+      ∑ m ∈ ((Finset.range (N + 1)).filter adm), (m : ℝ)⁻¹ ≤
         C * Real.sqrt (Real.log N) := by
-  apply harmonicOfFourFactors
-  filter_upwards [self_mem_nhdsWithin] with s hs using actualEulerComparison hs
+  apply hoff
+  filter_upwards [self_mem_nhdsWithin] with s hs using aec hs
 
-end Grid604Harmonic
+end H6
 
 /- The sum of the full logarithms of prime powers up to X is O(X). -/
 
 open Finset Chebyshev ArithmeticFunction
 
-namespace OMA.Grid604
+namespace G6
 
-theorem prime_power_log_sum_linear :
+lemma ppls :
     ∃ C : ℝ, 0 < C ∧ ∀ X : ℕ,
       (∑ d ∈ Ioc 0 X with IsPrimePow d, Real.log (d : ℝ)) ≤ C * X := by
   obtain ⟨B, hB⟩ := Chebyshev.psi_sub_theta_le_mul_sqrt
@@ -599,19 +599,19 @@ theorem prime_power_log_sum_linear :
       ring_nf
       rw [Real.sq_sqrt hx]
 
-end OMA.Grid604
+end G6
 
 /- Strip the entire prime-power component from a sum of two squares, then sum over its complement. -/
 
-namespace OMA.Grid604Weighted
+namespace W6
 
 open Finset Filter
 
-private abbrev admissible (n : ℕ) :=
+abbrev adm (n : ℕ) :=
   ∀ q ∈ n.primeFactors, q % 4 = 3 → Even (padicValNat q n)
 
-private theorem admissible_ordCompl {n : ℕ} (hn : admissible n) (p : ℕ) :
-    admissible (ordCompl[p] n) := by
+lemma aoc {n : ℕ} (hn : adm n) (p : ℕ) :
+    adm (ordCompl[p] n) := by
   intro q hq hmod
   have hpq := Nat.prime_of_mem_primeFactors hq
   rw [← Nat.factorization_def _ hpq, Nat.factorization_ordCompl]
@@ -625,16 +625,16 @@ private theorem admissible_ordCompl {n : ℕ} (hn : admissible n) (p : ℕ) :
     rw [Nat.factorization_def _ hpq]
     exact hn q hqn hmod
 
-private theorem component_sum (n : ℕ) :
+lemma component_sum (n : ℕ) :
     Real.log n = ∑ p ∈ n.primeFactors, Real.log (ordProj[p] n : ℕ) := by
   rw [Real.log_nat_eq_sum_factorization]
   simp [Finsupp.sum, Real.log_pow]
 
-private abbrev Index := Σ _ : ℕ, ℕ
+abbrev Index := Σ _ : ℕ, ℕ
 
-private def strip (x : Index) : Index := ⟨ordCompl[x.2] x.1, ordProj[x.2] x.1⟩
+def strip (x : Index) : Index := ⟨ordCompl[x.2] x.1, ordProj[x.2] x.1⟩
 
-private theorem strip_injective {S : Finset ℕ} :
+lemma strip_injective {S : Finset ℕ} :
     Set.InjOn strip (S.sigma Nat.primeFactors) := by
   intro ⟨m,p⟩ hmp ⟨n,q⟩ hnq he
   have hp := (mem_sigma.mp hmp).2
@@ -649,13 +649,13 @@ private theorem strip_injective {S : Finset ℕ} :
   subst n q
   rfl
 
-private noncomputable def admissibleSet (N : ℕ) := (range (N+1)).filter admissible
+private noncomputable def aset (N : ℕ) := (range (N+1)).filter adm
 
-private theorem component_bound (N : ℕ) :
-    ∑ n ∈ admissibleSet N, Real.log n ≤
-      ∑ m ∈ admissibleSet N, ∑ d ∈ (Ioc 0 (N/m)).filter IsPrimePow, Real.log d := by
+lemma component_bound (N : ℕ) :
+    ∑ n ∈ aset N, Real.log n ≤
+      ∑ m ∈ aset N, ∑ d ∈ (Ioc 0 (N/m)).filter IsPrimePow, Real.log d := by
   classical
-  let S := admissibleSet N
+  let S := aset N
   let A : Finset Index := S.sigma Nat.primeFactors
   let B : Finset Index := S.sigma (fun m => (Ioc 0 (N/m)).filter IsPrimePow)
   have hsub : A.image strip ⊆ B := by
@@ -668,7 +668,7 @@ private theorem component_bound (N : ℕ) :
     have hcp := Nat.ordCompl_pos p hn0
     apply mem_sigma.mpr
     refine ⟨mem_filter.mpr ⟨mem_range.mpr (Nat.lt_succ_of_le ((Nat.ordCompl_le n p).trans hle)),
-      admissible_ordCompl ha p⟩, mem_filter.mpr ⟨mem_Ioc.mpr ⟨Nat.ordProj_pos n p, ?_⟩, ?_⟩⟩
+      aoc ha p⟩, mem_filter.mpr ⟨mem_Ioc.mpr ⟨Nat.ordProj_pos n p, ?_⟩, ?_⟩⟩
     · exact (Nat.le_div_iff_mul_le hcp).mpr ((Nat.ordProj_mul_ordCompl_eq_self n p).le.trans hle)
     · exact ⟨p, n.factorization p, Nat.prime_iff.mp (Nat.prime_of_mem_primeFactors hp),
         Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hp), rfl⟩
@@ -682,7 +682,7 @@ private theorem component_bound (N : ℕ) :
       (fun y _ _ => Real.log_natCast_nonneg y.2)
     _ = _ := Finset.sum_sigma ..
 
-theorem weighted_of_primePowers
+lemma wopp
     (hprime : ∃ C : ℝ, 0 < C ∧ ∀ X : ℕ,
       (∑ d ∈ (Ioc 0 X).filter IsPrimePow, Real.log (d : ℝ)) ≤ C * X) :
     ∃ D : ℝ, 0 < D ∧ ∀ᶠ N : ℕ in atTop,
@@ -691,7 +691,7 @@ theorem weighted_of_primePowers
       (∑ m ∈ S, Real.log m) ≤ D * N * ∑ m ∈ S, (m : ℝ)⁻¹ := by
   obtain ⟨C, hC, h⟩ := hprime
   refine ⟨C, hC, Eventually.of_forall fun N => ?_⟩
-  change _ ≤ _ * ∑ m ∈ admissibleSet N, (m : ℝ)⁻¹
+  change _ ≤ _ * ∑ m ∈ aset N, (m : ℝ)⁻¹
   rw [Finset.mul_sum]
   apply (component_bound N).trans
   apply sum_le_sum
@@ -701,8 +701,8 @@ theorem weighted_of_primePowers
     _ ≤ C * ((N:ℝ)/m) := mul_le_mul_of_nonneg_left Nat.cast_div_le hC.le
     _ = _ := by ring
 
-end OMA.Grid604Weighted
+end W6
 
 theorem OMA.solution : type_of% @Erdos89.erdos_89.variants.grid_upper_bound :=
-  OMA.Grid89.main Grid604Harmonic.harmonicActual
-    (OMA.Grid604Weighted.weighted_of_primePowers OMA.Grid604.prime_power_log_sum_linear)
+  G89.main H6.hact
+    (W6.wopp G6.ppls)

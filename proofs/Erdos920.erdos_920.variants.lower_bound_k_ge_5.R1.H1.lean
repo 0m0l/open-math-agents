@@ -28,6 +28,7 @@ lemma mem_upClosureIn [DecidableEq α] {X : Finset α} {A : Finset (Finset α)} 
     T ∈ upClosureIn X A ↔ T ⊆ X ∧ ∃ S ∈ A, S ⊆ T := by
   simp [upClosureIn, mem_powerset]
 
+
 noncomputable def bernoulliMass (X S : Finset α) (p : ℝ) : ℝ :=
   p ^ S.card * (1 - p) ^ (X.card - S.card)
 
@@ -40,6 +41,7 @@ lemma bernoulliMass_nonneg {X S : Finset α} {p : ℝ}
   unfold bernoulliMass
   have : 0 ≤ 1 - p := by linarith
   positivity
+
 
 /-- Bernoulli weights sum to 1 over the powerset of any finite set `X`,
 for any `p ∈ ℝ`. This is the finite binomial identity. -/
@@ -76,6 +78,7 @@ lemma sum_bernoulliMass_eq_one (X : Finset α) {p : ℝ}
     intro k _
     ring
   rw [hreshape, ← hbinom]
+
 
 lemma upClosureIn_singleton [DecidableEq α] (X T₀ : Finset α) (hT₀ : T₀ ⊆ X) :
     upClosureIn X {T₀} =
@@ -200,7 +203,9 @@ theorem muP_upClosure_single [DecidableEq α] (X T₀ : Finset α) (hT₀ : T₀
     sum_bernoulliMass_eq_one (α := α) Y (p := p) (by ring)
   rw [this, mul_one]
 
+
 end Erdos202.ParkPham
+
 
 /- ## UtilRamsey -/
 
@@ -226,6 +231,17 @@ theorem IndepSetFree.comap {α β : Type*} {G : SimpleGraph α} {H : SimpleGraph
   rw [← cliqueFree_compl] at h ⊢
   exact CliqueFree.comap
     (((Embedding.complEquiv (G := H) (H := G)).toFun f).isContained) h
+
+def Iso.compl {α β : Type*} {G : SimpleGraph α} {H : SimpleGraph β}
+    (e : G ≃g H) : Gᶜ ≃g Hᶜ where
+  toEquiv := e.toEquiv
+  map_rel_iff' := by
+    intro v w
+    by_cases hvw : v = w
+    · subst hvw
+      simp
+    · simpa [compl_adj, hvw, e.injective.ne_iff] using
+        not_congr (e.map_adj_iff (v := v) (w := w))
 
 end SimpleGraph
 
@@ -372,6 +388,7 @@ lemma ramseyProperty_of_ramseyNumber_le {k l n : ℕ} (hn : ramseyNumber k l ≤
 end Ramsey
 end
 end
+
 
 /- ## Mixing -/
 
@@ -603,6 +620,8 @@ lemma sum_scaledCenteredDegree_sq
       push_cast
       ring
 
+/-- The degree and codegree parameters of a nonempty symmetric design satisfy
+the usual relation `d² = d + a (N - 1)`. -/
 lemma parameter_identity [Nonempty V]
     (R : V → V → Prop) [DecidableRel R] (d a : ℕ)
     (hsymm : ∀ ⦃x y⦄, R x y → R y x)
@@ -820,6 +839,7 @@ end
 end Erdos920.Mixing
 end
 
+
 /- ## Projective -/
 
 section
@@ -871,6 +891,7 @@ theorem geomSum_le_two_mul_pow_pred (q d : ℕ) (hq : 2 ≤ q) :
           simp only [Nat.add_sub_cancel]
           omega
 
+/-- Points of projective `(d - 1)`-space over `F`. -/
 abbrev Point (F : Type*) [Field F] (d : ℕ) := ℙ F (Fin d → F)
 
 /-- The dot-product polarity on finite projective space. -/
@@ -1105,6 +1126,7 @@ theorem natCard_neighbors_zmod (q : ℕ) [Fact q.Prime] {d : ℕ}
     Nat.card (Neighbors x) = ∑ i ∈ Finset.range (d - 1), q ^ i := by
   simpa [Nat.card_zmod] using natCard_neighbors x
 
+/-- The common vector hyperplane cut out by two projective points. -/
 def commonOrthSpace {F : Type*} [Field F] {d : ℕ} (x y : Point F d) :
     Submodule F (Fin d → F) :=
   orthSpace x ⊓ orthSpace y
@@ -1215,6 +1237,7 @@ end
 
 end Erdos920.Projective
 end
+
 
 /- ## DStar -/
 
@@ -1383,6 +1406,7 @@ end DStar
 end Erdos920
 end
 
+
 /- ## PrimeScale -/
 
 section
@@ -1526,6 +1550,7 @@ theorem eventually_exists_prime_scale (C : ℝ) (hC : 0 < C) :
 
 end Erdos920.PrimeScale
 end
+
 
 /- ## RamseyPackaging -/
 
@@ -1851,6 +1876,7 @@ end
 end Erdos920.RamseyPackaging
 end
 
+
 /- ## DStarProjective -/
 
 section
@@ -2075,6 +2101,7 @@ end
 end Erdos920.ProjectiveDStar
 end
 
+
 /- ## ConcreteWitness -/
 
 section
@@ -2144,6 +2171,7 @@ end
 
 end Erdos920.ConcreteWitness
 end
+
 
 /- ## DensitySide -/
 
@@ -2258,6 +2286,7 @@ theorem exists_threshold_sampling_density
 
 end Erdos920.DensitySide
 end
+
 
 /- ## MarkedTree -/
 
@@ -2532,6 +2561,7 @@ end Counting
 end Erdos920.MarkedTree
 end
 
+
 /- ## Container -/
 
 section
@@ -2680,6 +2710,9 @@ lemma extensionChildren_subset_relationPairs
     classical
     simp [extensionChildren]
 
+/- ## The poor/popular marking at one node -/
+
+/-- Points of `Z_ℓ` related to a prospective first coordinate. -/
 def neighborsInStratum (points : Finset P) (C : RankClosure P)
     (R : P → P → Prop) [DecidableRel R] (σ : List (P × P)) (ℓ : ℕ) (a : P) :
     Finset P :=
@@ -2732,6 +2765,18 @@ noncomputable def markedByPoorOrPopular {L : Type*}
   decide (Poor points C R σ (levelNat (level σ p)) (cut σ p) p.1 ∨
     Popular points C R σ (levelNat (level σ p)) (cut σ p) p.2)
 
+theorem markedByPoorOrPopular_eq_false_iff {L : Type*}
+    (points : Finset P) (C : RankClosure P) (R : P → P → Prop)
+    [DecidableRel R] (level : List (P × P) → (P × P) → L)
+    (levelNat : L → ℕ) (cut : List (P × P) → (P × P) → ℕ)
+    (σ : List (P × P)) (p : P × P) :
+    markedByPoorOrPopular points C R level levelNat cut σ p = false ↔
+      ¬ Poor points C R σ (levelNat (level σ p)) (cut σ p) p.1 ∧
+      ¬ Popular points C R σ (levelNat (level σ p)) (cut σ p) p.2 := by
+  classical
+  simp [markedByPoorOrPopular]
+
+/-- Poor and popular child estimates add to a marked-child estimate. -/
 theorem markedChildren_card_le {L : Type*}
     (points : Finset P) (C : RankClosure P) (R : P → P → Prop)
     [DecidableRel R] (level : List (P × P) → (P × P) → L)
@@ -2768,6 +2813,34 @@ theorem markedChildren_card_le {L : Type*}
       Finset.card_union_le poorChildren popularChildren
     _ ≤ hp + hq := Nat.add_le_add hpoor hpopular
 
+/-- The elementary subtraction behind the poor/popular dichotomy. -/
+lemma card_filter_and_not_ge {s : Finset P} {A B : P → Prop}
+    [DecidablePred A] [DecidablePred B] {cut : ℕ}
+    (hA : 2 * cut ≤ (s.filter A).card) (hB : (s.filter B).card ≤ cut) :
+    cut ≤ (s.filter fun x => A x ∧ ¬ B x).card := by
+  classical
+  let a := s.filter A
+  let b := s.filter B
+  have hdiff : a \ b = s.filter fun x => A x ∧ ¬ B x := by
+    ext x
+    by_cases hx : x ∈ s <;> simp [a, b, hx]
+  have hinter : (a ∩ b).card ≤ b.card :=
+    Finset.card_le_card (by intro x hx; exact Finset.mem_of_mem_inter_right hx)
+  have hsplit := Finset.card_sdiff_add_card_inter a b
+  rw [hdiff] at hsplit
+  dsimp [a, b] at hinter hsplit
+  omega
+
+lemma rankRaisingSet_card_ge_of_not_poor_not_popular
+    (points : Finset P) (C : RankClosure P) (R : P → P → Prop)
+    [DecidableRel R] (σ : List (P × P)) (ℓ cut : ℕ) (a b : P)
+    (ha : ¬ Poor points C R σ ℓ cut a)
+    (hb : ¬ Popular points C R σ ℓ cut b) :
+    cut ≤ (rankRaisingSet points C R σ ℓ a b).card := by
+  apply card_filter_and_not_ge
+  · simpa [Poor, neighborsInStratum] using (Nat.le_of_not_gt ha)
+  · simpa [Popular, closureInStratum] using (Nat.le_of_lt (Nat.lt_of_not_ge hb))
+
 lemma rankRaisingSet_subset_U_diff
     (points : Finset P) (C : RankClosure P) (R : P → P → Prop)
     [DecidableRel R] (σ : List (P × P)) (ℓ : ℕ) (a b : P) :
@@ -2788,6 +2861,59 @@ lemma rankRaisingSet_subset_U_diff
     rw [hyNew] at hle
     omega
 
+/-- An unmarked extension removes at least `cut` elements from its pivot
+potential `U_ℓ`.  This is the formal shrinkage assertion corresponding to
+(3.21), stated before division so that it works over natural cardinalities. -/
+theorem U_card_add_cut_le_of_not_poor_not_popular
+    (points : Finset P) (C : RankClosure P) (R : P → P → Prop)
+    [DecidableRel R] (σ : List (P × P)) (ℓ cut : ℕ) (a b : P)
+    (ha : ¬ Poor points C R σ ℓ cut a)
+    (hb : ¬ Popular points C R σ ℓ cut b) :
+    (U points C R ((a, b) :: σ) ℓ).card + cut ≤
+      (U points C R σ ℓ).card := by
+  have hmono := U_mono_cons points C R (a, b) σ ℓ
+  have hraise := rankRaisingSet_subset_U_diff points C R σ ℓ a b
+  have hcard := rankRaisingSet_card_ge_of_not_poor_not_popular
+    points C R σ ℓ cut a b ha hb
+  have hdisj : Disjoint (U points C R ((a, b) :: σ) ℓ)
+      (rankRaisingSet points C R σ ℓ a b) := by
+    apply Finset.disjoint_left.mpr
+    intro y hyNew hyRaise
+    exact (Finset.mem_sdiff.mp (hraise hyRaise)).2 hyNew
+  have hunion :
+      U points C R ((a, b) :: σ) ℓ ∪ rankRaisingSet points C R σ ℓ a b ⊆
+        U points C R σ ℓ := by
+    intro y hy
+    rcases Finset.mem_union.mp hy with hy | hy
+    · exact hmono hy
+    · exact (Finset.mem_sdiff.mp (hraise hy)).1
+  have hsum :
+      (U points C R ((a, b) :: σ) ℓ).card +
+          (rankRaisingSet points C R σ ℓ a b).card ≤
+        (U points C R σ ℓ).card := by
+    rw [← Finset.card_union_of_disjoint hdisj]
+    exact Finset.card_le_card hunion
+  omega
+
+/-- Cleared-denominator version of the multiplicative shrinkage estimate.
+If the popularity threshold is at least `|U_ℓ| / K`, then an unmarked step
+multiplies the potential by at most `(K-1)/K`. -/
+theorem U_card_multiplicative_shrink
+    (points : Finset P) (C : RankClosure P) (R : P → P → Prop)
+    [DecidableRel R] (σ : List (P × P)) (ℓ cut K : ℕ) (a b : P)
+    (hK : 1 ≤ K) (hcut : (U points C R σ ℓ).card ≤ K * cut)
+    (ha : ¬ Poor points C R σ ℓ cut a)
+    (hb : ¬ Popular points C R σ ℓ cut b) :
+    K * (U points C R ((a, b) :: σ) ℓ).card ≤
+      (K - 1) * (U points C R σ ℓ).card := by
+  have hshrink := U_card_add_cut_le_of_not_poor_not_popular
+    points C R σ ℓ cut a b ha hb
+  have hKm : K - 1 + 1 = K := Nat.sub_add_cancel hK
+  nlinarith
+
+/- ## Incidence bounds for popular points -/
+
+/-- Double-count the incidences `I x y` between two finite sets. -/
 lemma sum_card_filter_eq_sum_card_filter (s t : Finset P) (I : P → P → Prop)
     [DecidableRel I] :
     ∑ x ∈ s, (t.filter fun y => I x y).card =
@@ -2802,6 +2928,11 @@ lemma sum_card_filter_eq_sum_card_filter (s t : Finset P) (I : P → P → Prop)
           congr 1 with y
           exact (Finset.card_filter _ _).symm
 
+/- ## Iterating multiplicative shrinkage -/
+
+/-- Adding one to a potential makes it everywhere positive.  At a selected
+step whose old potential is nonzero, a `K`-contraction becomes a
+`2*K`-contraction of the shifted potential. -/
 lemma shifted_contraction {K A B : ℕ} (hK : 1 ≤ K) (hB : 1 ≤ B)
     (h : K * A ≤ (K - 1) * B) :
     (2 * K) * (A + 1) ≤ (2 * K - 1) * (B + 1) := by
@@ -2809,6 +2940,9 @@ lemma shifted_contraction {K A B : ℕ} (hK : 1 ≤ K) (hB : 1 ≤ B)
   have htwok : 2 * K - 1 + 1 = 2 * K := Nat.sub_add_cancel (by omega : 1 ≤ 2 * K)
   nlinarith
 
+/- ## A reusable certificate for the pathwise unmarked bound -/
+
+/-- Number of unmarked steps on a reversed history. -/
 def unmarkedCount {A : Type*} (marked : List A → A → Bool) : List A → ℕ
   | [] => 0
   | x :: xs => unmarkedCount marked xs + if marked xs x = false then 1 else 0
@@ -2856,6 +2990,36 @@ structure PathShrinkCertificate {A L : Type*} [DecidableEq A] [Fintype L]
     K * potential (level σ x) (x :: σ) ≤
       (K - 1) * potential (level σ x) σ
 
+/-- Build the path certificate directly from the rank strata and the
+poor/popular marking.  The two explicit geometric obligations are exactly
+the ones used in Bradač's proof: the chosen pivot stratum is nonempty, and
+its cutoff is at least `|U|/K` after clearing denominators. -/
+noncomputable def rankPathShrinkCertificate {L : Type*} [Fintype L] [DecidableEq L]
+    (points : Finset P) (C : RankClosure P) (R : P → P → Prop)
+    [DecidableRel R] (level : List (P × P) → (P × P) → L)
+    (levelNat : L → ℕ) (cut : List (P × P) → (P × P) → ℕ)
+    (K : ℕ) (hK : 1 ≤ K)
+    (hpivot : ∀ σ p, p ∈ extensionChildren points R σ →
+      (Z points C R σ (levelNat (level σ p))).Nonempty)
+    (hcut : ∀ σ p, p ∈ extensionChildren points R σ →
+      (U points C R σ (levelNat (level σ p))).card ≤ K * cut σ p) :
+    PathShrinkCertificate (L := L) (extensionChildren points R)
+      (markedByPoorOrPopular points C R level levelNat cut) K points.card where
+  potential ℓ σ := (U points C R σ (levelNat ℓ)).card
+  level := level
+  initial_le ℓ := Finset.card_filter_le _ _
+  mono ℓ σ p _ := Finset.card_le_card (U_mono_cons points C R p σ (levelNat ℓ))
+  positive σ p hp _ := by
+    obtain ⟨y, hy⟩ := hpivot σ p hp
+    exact (Finset.card_pos.mpr ⟨y, Z_subset_U points C R σ _ hy⟩)
+  contract σ p hp hmark := by
+    have hn := (markedByPoorOrPopular_eq_false_iff
+      points C R level levelNat cut σ p).mp hmark
+    exact U_card_multiplicative_shrink points C R σ
+      (levelNat (level σ p)) (cut σ p) K p.1 p.2 hK (hcut σ p hp) hn.1 hn.2
+
+/-- Iteration of one selected potential along a certified path.  We use the
+shifted potential, hence the denominator `2*K`; see `shifted_contraction`. -/
 theorem pow_selectedCount_mul_potential_le
     {A L : Type*} [DecidableEq A] [Fintype L] [DecidableEq L]
     {children : List A → Finset A} {marked : List A → A → Bool}
@@ -2987,6 +3151,7 @@ theorem card_allPaths_le {A : Type*} [DecidableEq A]
 end Erdos920.Container
 end
 
+
 /- ## TupleBound -/
 
 section
@@ -3036,6 +3201,8 @@ theorem tupleHistory_injective {alpha : Type*} {m : ℕ} :
 
 variable {alpha : Type*}
 
+/- ## Specialization to container consistency -/
+
 variable {P : Type*}
 
 /-- All available extensions of a reverse history by a vertex from `vertices`.
@@ -3076,6 +3243,7 @@ end
 
 end Erdos920.TupleBound
 end
+
 
 /- ## TupleHistory -/
 
@@ -3237,6 +3405,9 @@ theorem pairHistory_mem_incidentPairs (x : Fin m → V q t) :
   rcases List.mem_ofFn.mp hp' with ⟨i, rfl⟩
   exact (mem_incidentPairs_iff _).2 (ProjectiveDStar.incident (x i))
 
+/- ## Exact equality of the finite counts -/
+
+/-- The concrete finset counted by `forwardIndependentTupleCount`. -/
 def forwardIndependentTuples : Finset (Fin m → V q t) :=
   by
     classical
@@ -3336,6 +3507,7 @@ end
 end Erdos920.TupleHistory
 end
 
+
 /- ## DesignAdapter -/
 
 section
@@ -3377,6 +3549,7 @@ noncomputable local instance pointFintype (q t : ℕ) [Fact q.Prime] :
 local instance incidenceDecidable (q t : ℕ) [Fact q.Prime] :
     DecidableRel (Incidence q t) := Classical.decRel _
 
+/-- Exact row size of projective orthogonality. -/
 theorem card_filter_orthogonal_zmod (q t : ℕ) [Fact q.Prime]
     (x : P q t) :
     (Finset.univ.filter (Incidence q t x)).card = degree q t := by
@@ -3433,6 +3606,9 @@ theorem card_points_le_two_mul_q_mul_degree
       ring
     _ ≤ 2 * q * degree q t := Nat.mul_le_mul_left (2 * q) h.2.2.1
 
+/-- A set of points all having at most a `1/(8q)` fraction of their
+`Z`-neighbours has small product with `Z`.  The constant `512` deliberately
+absorbs all geometric-series estimates. -/
 theorem poor_product_le_real
     (q t : ℕ) [Fact q.Prime] (ht : 2 ≤ t)
     (A Z : Finset (P q t))
@@ -3474,6 +3650,7 @@ theorem poor_product_le_real
       rw [show t + 1 = 2 + (t - 1) by omega, pow_add]
       ring
 
+/-- The actual finite set of points which are poor with respect to `Z`. -/
 def poorSet (q t : ℕ) [Fact q.Prime] (Z : Finset (P q t)) : Finset (P q t) :=
   Finset.univ.filter fun a ↦
     8 * q * (Z.filter (Incidence q t a)).card ≤ Z.card
@@ -3484,6 +3661,9 @@ def poorSet (q t : ℕ) [Fact q.Prime] (Z : Finset (P q t)) : Finset (P q t) :=
       8 * q * (Z.filter (Incidence q t a)).card ≤ Z.card := by
   simp [poorSet]
 
+/-- A mixed-edge consequence of the poor product estimate.  It is important
+that only `|B| ≤ |Z|` is assumed: `B` need not be a subset of `Z`.  A second
+application of expander mixing costs only a constant factor. -/
 theorem poor_edges_le_real
     (q t : ℕ) [Fact q.Prime] (ht : 2 ≤ t)
     (A Z B : Finset (P q t))
@@ -3625,6 +3805,7 @@ end
 
 end Erdos920.DesignAdapter
 end
+
 
 /- ## ProjectiveContainer -/
 
@@ -3768,6 +3949,8 @@ theorem projectiveRankClosure_rank_le_dim (S : Finset (P q t)) :
   have h := Submodule.finrank_le (pointSpan S)
   simpa [Module.finrank_fin_fun] using h
 
+/-- Forget the incidence proof on a `D*` vertex and retain its ordered pair
+of projective points. -/
 def vertexPair (u : ProjectiveDStar.Vertex q t) : P q t × P q t :=
   (ProjectiveDStar.leftPoint u, ProjectiveDStar.rightPoint u)
 
@@ -3781,6 +3964,8 @@ def vertexPair (u : ProjectiveDStar.Vertex q t) : P q t × P q t :=
     Orthogonal (vertexPair u).1 (vertexPair u).2 :=
   ProjectiveDStar.incident u
 
+/-- The finite ambient pair set used by the container tree: precisely the
+incident ordered pairs of projective points. -/
 def incidentPairs (q t : ℕ) [Fact q.Prime] :
     Finset (P q t × P q t) := by
   classical
@@ -3802,6 +3987,7 @@ end
 
 end Erdos920.ProjectiveContainer
 end
+
 
 /- ## Pivot -/
 
@@ -3969,6 +4155,7 @@ end
 
 end Erdos920.Pivot
 end
+
 
 /- ## MarkedChildren -/
 
@@ -4149,6 +4336,17 @@ def chosenPivot (points : Finset P) (C : RankClosure P)
     (sigma : List (P × P)) (p : P × P) : ℕ :=
   pivotLevel points C R sigma (prefixRank C R sigma p.2)
 
+/-- A small pivot is marked wholesale.  This removes all zero and tiny
+strata from later cancellations. -/
+def SmallPivotQ (points : Finset P) (C : RankClosure P)
+    (R : P → P → Prop) [DecidableRel R] (q : ℕ)
+    (sigma : List (P × P)) (p : P × P) : Prop :=
+  (Z points C R sigma (chosenPivot points C R sigma p)).card < 16 * q
+
+/-- The Boolean poor/popular marking used by the marked tree.  No separate
+small-stratum exception is needed: the cleared predicates remain valid for
+every nonempty pivot, while an empty pivot makes every first coordinate
+poor automatically. -/
 def marked (points : Finset P) (C : RankClosure P)
     (R : P → P → Prop) [DecidableRel R] (q : ℕ)
     (sigma : List (P × P)) (p : P × P) : Bool :=
@@ -4363,6 +4561,7 @@ end
 end Erdos920.MarkedChildren
 end
 
+
 /- ## PoorChildren -/
 
 section
@@ -4560,6 +4759,8 @@ theorem orthogonal_generators_of_canExtend
   have hold' := Finset.mem_filter.mp hold
   exact hp.2 old (by simpa using hold'.1) hold'.2
 
+/-- All poor extension children, with the pivot chosen from the rank of the
+second coordinate. -/
 def poorChildren (q t : ℕ) [Fact q.Prime]
     (sigma : List (PointT q t × PointT q t)) :
     Finset (PointT q t × PointT q t) :=
@@ -4588,6 +4789,7 @@ end
 
 end Erdos920.PoorChildren
 end
+
 
 /- ## SpanCounts -/
 
@@ -4676,6 +4878,10 @@ theorem card_filter_rankClosure_cl_eq_zero_of_rank_eq_zero
         (rankClosure (F := ZMod q) (d := d)).Cl p S).card = 0 := by
   exact card_filter_inClosure_eq_zero_of_rank_eq_zero S hr
 
+/- ## Points orthogonal to a projective span -/
+
+/-- Vector orthogonal complement of the span of a finite set of projective
+points, with respect to the standard dot product. -/
 def spanOrthSpace (S : Finset (Point (ZMod q) d)) :
     Submodule (ZMod q) (Fin d → ZMod q) :=
   LinearMap.BilinForm.orthogonal
@@ -4760,6 +4966,8 @@ theorem card_filter_orthogonal_to_span_eq_geomSum
         (d - Module.finrank (ZMod q) (pointSpan S)), q ^ i := by
       rw [finrank_spanOrthSpace]
 
+/-- In ambient vector dimension `t+1`, the set of projective points
+orthogonal to a rank-`r` span has size at most `2 q^(t-r)`. -/
 theorem card_filter_orthogonal_to_span_le_two_mul_pow
     (S : Finset (Point (ZMod q) (t + 1)))
     (hr : Module.finrank (ZMod q) (pointSpan S) = r) :
@@ -4782,10 +4990,13 @@ theorem card_filter_orthogonal_to_rankClosure_le_two_mul_pow
       2 * q ^ (t - r) := by
   exact card_filter_orthogonal_to_span_le_two_mul_pow S hr
 
+/- ## Direct container-history consequences -/
+
 end
 
 end Erdos920.SpanCounts
 end
+
 
 /- ## PopularChildren -/
 
@@ -5234,6 +5445,7 @@ end
 end Erdos920.PopularChildren
 end
 
+
 /- ## MarkedChildrenBound -/
 
 section
@@ -5356,6 +5568,7 @@ end
 end Erdos920.MarkedChildrenBound
 end
 
+
 /- ## ContainerNumeric -/
 
 section
@@ -5383,6 +5596,13 @@ denominator is `2*K`. -/
 def contractionBudget (K t q : ℕ) : ℕ :=
   2 * K * stoppingBlocks t q
 
+/-- A deliberately generous coefficient which dominates all exceptional
+levels of the projective container. -/
+def projectiveBudgetConstant (t : ℕ) : ℕ :=
+  320 * t * t * (t + 1)
+
+/-- The two lowest nonzero terms in the binomial expansion already show that
+one block of `a+1` contractions halves the potential. -/
 theorem two_mul_pow_succ_le_succ_pow (a : ℕ) :
     2 * a ^ (a + 1) ≤ (a + 1) ^ (a + 1) := by
   rw [show a + 1 = a + 1 by rfl, show (a + 1 : ℕ) = a + 1 by rfl,
@@ -5496,6 +5716,7 @@ theorem projective_contraction_stopping {t q N : ℕ}
 end Erdos920.ContainerNumeric
 end
 
+
 /- ## NumericAbsorption -/
 
 section
@@ -5527,6 +5748,9 @@ def unmarkedBudget (A q : ℕ) : ℕ :=
 `m` and in the final exponential base. -/
 def absorptionConstant (t A : ℕ) : ℕ :=
   8 * t * A
+
+/-- An explicit lower threshold for `q`; no primality is used here. -/
+def absorptionThreshold : ℕ := 4
 
 theorem absorptionConstant_pos {t A : ℕ} (ht : 1 ≤ t) (hA : 1 ≤ A) :
     0 < absorptionConstant t A := by
@@ -5711,6 +5935,7 @@ end
 end Erdos920.NumericAbsorption
 end
 
+
 /- ## StoppingPower -/
 
 section
@@ -5827,6 +6052,9 @@ theorem contractionBudget_le_stoppingDepth {t q : ℕ}
 
 /- ## Projective specialization -/
 
+/-- **Stopping-power inequality.**  Once the exponent is larger than the
+explicit `q*ceil(log q)` depth, replacing `2*K` by `2*K-1` absorbs the whole
+terminal factor `2*q^t+1`. -/
 theorem projective_stopping_power {t q c : ℕ}
     (ht : 2 ≤ t) (hq : 4 ≤ q) (hc : stoppingDepth t q < c) :
     (2 * branchFactor t q - 1) ^ c * (terminalBound t q + 1) <
@@ -5840,6 +6068,7 @@ end
 
 end Erdos920.StoppingPower
 end
+
 
 /- ## ForwardBound -/
 
@@ -6101,6 +6330,7 @@ end
 end Erdos920.ForwardBound
 end
 
+
 /- ## Averaging -/
 
 section
@@ -6259,6 +6489,9 @@ lemma mem_survivingIndepSetFinset {G : SimpleGraph V} [DecidableRel G.Adj]
     T ∈ survivingIndepSetFinset G k A ↔ G.IsNIndepSet k T ∧ T ⊆ A := by
   simp [survivingIndepSetFinset, SimpleGraph.mem_indepSetFinset_iff]
 
+/-- Delete one chosen vertex from every independent `k`-set.  The remaining
+induced graph has no independent `k`-set and loses at most one vertex for each
+set in the original graph. -/
 lemma exists_induced_indepSetFree_subgraph (G : SimpleGraph V) [DecidableRel G.Adj]
     {k : ℕ} (hk : 1 ≤ k) :
     ∃ U : Finset V,
@@ -6415,6 +6648,7 @@ end Sampling
 
 end Erdos920
 end
+
 
 /- ## Ordering -/
 
@@ -6738,6 +6972,7 @@ end
 end Erdos920
 end
 
+
 /- ## Sampling -/
 
 section
@@ -6929,6 +7164,7 @@ end
 end Erdos920
 end
 
+
 /- ## SamplingAdapter -/
 
 section
@@ -7055,6 +7291,7 @@ end
 
 end Erdos920
 end
+
 
 /- ## Construction -/
 
@@ -7212,6 +7449,8 @@ end
 
 end Erdos920.Construction
 end
+
+
 
 /-- Counting cliques and independent sets gives exactly the project's Ramsey number,
 which is defined by containment of complete graphs in a graph or its complement. -/

@@ -3,12 +3,12 @@ import Mathlib
 
 open OMA.S_mo_30247
 
-private theorem discr : curve.Δ = -368 := by decide
+theorem discr : curve.Δ = -368 := by decide
 
-private theorem bad3 : ¬ (3 : ℤ) ∣ curve.Δ := by rw [discr]; decide
-private theorem bad5 : ¬ (5 : ℤ) ∣ curve.Δ := by rw [discr]; decide
+theorem bad3 : ¬ (3 : ℤ) ∣ curve.Δ := by decide
+theorem bad5 : ¬ (5 : ℤ) ∣ curve.Δ := by decide
 
-private theorem factors {d : ℕ} (hd : Squarefree d)
+theorem factors {d : ℕ} (hd : Squarefree d)
     (h : ∀ p : ℕ, p.Prime → p ∣ d → (p : ℤ) ∣ curve.Δ) : d ∣ 46 := by
   rw [← Nat.prod_primeFactors_of_squarefree hd]
   refine Finset.prod_primes_dvd 46 (fun p hp => (Nat.prime_of_mem_primeFactors hp).prime) fun p hp => ?_
@@ -27,8 +27,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_30247.main := by
   have hf := factors hs hr
   have hb := Nat.le_of_dvd (by decide : 0 < 46) hf
   have cases : d = 1 ∨ d = 2 ∨ d = 23 ∨ d = 46 := by interval_cases d <;> norm_num at *
+  have h3 : affineCount 3 ≠ 3 := by decide
+  have h5 : affineCount 5 ≠ 5 := by decide
   rcases cases with rfl | rfl | rfl | rfl
-  · exact (by decide : affineCount 3 ≠ 3) (hi 3 (by decide) (by decide) bad3 (by decide) (by decide))
-  · exact (by decide : affineCount 5 ≠ 5) (hi 5 (by decide) (by decide) bad5 (by decide) (by decide))
-  · exact (by decide : affineCount 5 ≠ 5) (hi 5 (by decide) (by decide) bad5 (by decide) (by decide))
-  · exact (by decide : affineCount 3 ≠ 3) (hi 3 (by decide) (by decide) bad3 (by decide) (by decide))
+  · exact h3 (hi 3 (by decide) (by decide) bad3 (by decide) (by decide))
+  · exact h5 (hi 5 (by decide) (by decide) bad5 (by decide) (by decide))
+  · exact h5 (hi 5 (by decide) (by decide) bad5 (by decide) (by decide))
+  · exact h3 (hi 3 (by decide) (by decide) bad3 (by decide) (by decide))
+

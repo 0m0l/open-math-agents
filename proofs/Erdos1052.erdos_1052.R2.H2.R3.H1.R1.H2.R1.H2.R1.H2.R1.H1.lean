@@ -2,21 +2,11 @@ import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R3_H1_R1_H2_R1_H2_R1_H2_R1
 
 -- Step Erdos1052.erdos_1052.R2.H2.R3.H1.R1.H2.R1.H2.R1.H2.R1.H1: each such terminal prime has a prime of c dividing 1 + p; q-adic valuations bound the count by the number of prime factors of c
 
-namespace OMA.P_Erdos1052_coreterminal
-
 open ArithmeticFunction
 open Finset
 open scoped BigOperators Classical
 
-theorem step : ∀ c : ℕ, Odd c → (∀ p ∈ c.primeFactors, 2 ≤ c.factorization p) →
-    ∀ a : ℕ, ∀ S : Finset ℕ,
-      let b := 2 ^ a * c
-      let u := ∏ p ∈ b.primeFactors, (1 + p ^ b.factorization p)
-      5 ≤ a → 4 ≤ S.card → S ⊆ Finset.Icc 3 u →
-      (∀ p ∈ S, p.Prime ∧ ¬ p ∣ b) →
-      u * (∏ p ∈ S, (1 + p)) = (2 * b) * (∏ p ∈ S, p) →
-      let d := fun p : ℕ => (S.filter (fun r => r ∣ 1 + p)).card
-      (S.filter (fun p => d p = 0 ∧ ordCompl[2] (1 + p) ≠ 1)).card ≤ cardFactors c := by
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R3_H1_R1_H2_R1_H2_R1_H2_R1.H1 := by
   intro c hc hsq a S b u ha hS4 hSu hS heq d
   have hb : b = 2 ^ a * c := rfl
   have hc0 : c ≠ 0 := by
@@ -92,8 +82,3 @@ theorem step : ∀ c : ℕ, Odd c → (∀ p ∈ c.primeFactors, 2 ≤ c.factori
     _ ≤ ∑ q ∈ c.primeFactors, c.factorization q := Finset.sum_le_sum hC
     _ = cardFactors c := by
         rw [cardFactors_eq_sum_factorization, Finsupp.sum, Nat.support_factorization]
-
-end OMA.P_Erdos1052_coreterminal
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R3_H1_R1_H2_R1_H2_R1_H2_R1.H1 :=
-  OMA.P_Erdos1052_coreterminal.step

@@ -278,55 +278,18 @@ theorem E_lip (y y' : ℝ) (hy' : 0 < y') (h : y' ≤ y) :
 
 /-! ### The hypothesis of the question holds for `G` -/
 
-theorem lt_of_sq_lt {x a : ℝ} (hx : 0 ≤ x) (ha : 0 ≤ a) (h : a ^ 2 < x ^ 2) : a < x := by
-  by_contra hc
-  have hc' : x ≤ a := not_lt.mp hc
-  nlinarith [mul_le_mul hc' hc' hx ha]
-
-theorem lt_of_sq_lt' {x a c : ℝ} (hx : 0 ≤ x) (ha : 0 ≤ a) (hac : a ^ 2 ≤ c) (h : c < x ^ 2) :
-    a < x :=
-  lt_of_sq_lt hx ha (lt_of_le_of_lt hac h)
-
 theorem near_factor (r : ℝ) (hr0 : 0 < r) (hr1 : r < 1) (hA : 1 / 10 < r ^ 64) :
     25 * (1 - r) ≤ 1 - r ^ 64 := by
-  have p32 : (316 / 1000 : ℝ) < r ^ 32 :=
-    lt_of_sq_lt' (c := 1 / 10) (by positivity) (by norm_num) (by norm_num) (by
-      have e : (r ^ 32) ^ 2 = r ^ 64 := by ring
-      rw [e]; exact hA)
-  have p16 : (562 / 1000 : ℝ) < r ^ 16 :=
-    lt_of_sq_lt' (c := 316 / 1000) (by positivity) (by norm_num) (by norm_num) (by
-      have e : (r ^ 16) ^ 2 = r ^ 32 := by ring
-      rw [e]; exact p32)
-  have p8 : (749 / 1000 : ℝ) < r ^ 8 :=
-    lt_of_sq_lt' (c := 562 / 1000) (by positivity) (by norm_num) (by norm_num) (by
-      have e : (r ^ 8) ^ 2 = r ^ 16 := by ring
-      rw [e]; exact p16)
-  have p4 : (865 / 1000 : ℝ) < r ^ 4 :=
-    lt_of_sq_lt' (c := 749 / 1000) (by positivity) (by norm_num) (by norm_num) (by
-      have e : (r ^ 4) ^ 2 = r ^ 8 := by ring
-      rw [e]; exact p8)
-  have p2 : (93 / 100 : ℝ) < r ^ 2 :=
-    lt_of_sq_lt' (c := 865 / 1000) (by positivity) (by norm_num) (by norm_num) (by
-      have e : (r ^ 2) ^ 2 = r ^ 4 := by ring
-      rw [e]; exact p4)
-  have p1 : (964 / 1000 : ℝ) < r :=
-    lt_of_sq_lt' hr0.le (by norm_num) (by norm_num) p2
-  have q32 := p32.le
-  have q16 := p16.le
-  have q8 := p8.le
-  have q4 := p4.le
-  have q2 := p2.le
-  have q1 := p1.le
-  have hP : (25 : ℝ) ≤ (1 + r) * (1 + r ^ 2) * (1 + r ^ 4) * (1 + r ^ 8) * (1 + r ^ 16)
-      * (1 + r ^ 32) := by
-    calc (25 : ℝ) ≤ (1 + 964 / 1000) * (1 + 93 / 100) * (1 + 865 / 1000)
-          * (1 + 749 / 1000) * (1 + 562 / 1000) * (1 + 316 / 1000) := by norm_num
-      _ ≤ _ := by gcongr
-  have hd : 0 ≤ 1 - r := by linarith
-  calc 25 * (1 - r) = (1 - r) * 25 := by ring
-    _ ≤ (1 - r) * ((1 + r) * (1 + r ^ 2) * (1 + r ^ 4) * (1 + r ^ 8) * (1 + r ^ 16)
-          * (1 + r ^ 32)) := mul_le_mul_of_nonneg_left hP hd
-    _ = 1 - r ^ 64 := by ring
+  have hlow : (964 / 1000 : ℝ) ≤ r := by
+    by_contra! h
+    exact (not_lt_of_ge ((pow_le_pow_left₀ hr0.le h.le 64).trans (by norm_num))) hA
+  let p (x : ℝ) := (1 + x) * (1 + x ^ 2) * (1 + x ^ 4) * (1 + x ^ 8) *
+    (1 + x ^ 16) * (1 + x ^ 32)
+  have hp : (25 : ℝ) ≤ p r := by
+    calc (25 : ℝ) ≤ p (964 / 1000) := by norm_num [p]
+      _ ≤ p r := by dsimp [p]; gcongr
+  calc 25 * (1 - r) ≤ p r * (1 - r) := mul_le_mul_of_nonneg_right hp (sub_nonneg.mpr hr1.le)
+    _ = 1 - r ^ 64 := by dsimp [p]; ring
 
 theorem near_abs (e e' A B δ : ℝ) (he : 18 / 25 ≤ e) (hdiff : e - e' ≤ 156 / 25 * δ)
     (hδ : 0 < δ) (hA : 25 * δ ≤ 1 - A) (hA0 : 0 < A) (hB0 : 0 < B)
@@ -505,19 +468,17 @@ theorem G_strictMono : StrictMonoOn G (Set.Icc (0 : ℝ) 1) := by
             apply mul_le_mul_of_nonneg_left _ hb0.le
             rw [abs_sub_comm]; exact le_abs_self _
         _ ≤ 156 / 25 * (b - a) := hlip
-    have q1 : a ≤ b := hab.le
-    have q2 : a ^ 2 ≤ b ^ 2 := pow_le_pow_left₀ h0.le q1 2
-    have q4 : a ^ 4 ≤ b ^ 4 := pow_le_pow_left₀ h0.le q1 4
-    have q8 : a ^ 8 ≤ b ^ 8 := pow_le_pow_left₀ h0.le q1 8
-    have hprod : (a + a) * (a ^ 2 + a ^ 2) * (a ^ 4 + a ^ 4) * (a ^ 8 + a ^ 8)
-        ≤ (b + a) * (b ^ 2 + a ^ 2) * (b ^ 4 + a ^ 4) * (b ^ 8 + a ^ 8) := by gcongr
     have h16 : 16 * a ^ 15 * (b - a) ≤ b ^ 16 - a ^ 16 := by
-      have e : b ^ 16 - a ^ 16
-          = (b - a) * ((b + a) * (b ^ 2 + a ^ 2) * (b ^ 4 + a ^ 4) * (b ^ 8 + a ^ 8)) := by ring
-      have e' : 16 * a ^ 15 * (b - a)
-          = (b - a) * ((a + a) * (a ^ 2 + a ^ 2) * (a ^ 4 + a ^ 4) * (a ^ 8 + a ^ 8)) := by ring
-      rw [e, e']
-      exact mul_le_mul_of_nonneg_left hprod (by linarith)
+      have hbern := one_add_mul_sub_le_pow (a := b / a)
+        (by linarith [div_nonneg hb0.le h0.le]) 16
+      have hmul := mul_le_mul_of_nonneg_right hbern (pow_nonneg h0.le 16)
+      rw [div_pow, div_mul_cancel₀ _ (pow_ne_zero _ h0.ne')] at hmul
+      have expand : (1 + (16 : ℝ) * (b / a - 1)) * a ^ 16 =
+          a ^ 16 + 16 * a ^ 15 * (b - a) := by
+        field_simp [h0.ne'] <;> ring
+      norm_num at hmul
+      rw [expand] at hmul
+      linarith
     have hEb := E_lb b
     have hEa := E_lb a
     have hX : b * (18 / 25) * (16 * a ^ 15 * (b - a)) ≤ b * E b * (b ^ 16 - a ^ 16) := by
@@ -536,7 +497,7 @@ theorem G_strictMono : StrictMonoOn G (Set.Icc (0 : ℝ) 1) := by
         rw [e]; linarith
       have h' := (mul_pos_iff_of_pos_left hb0).mp h
       linarith
-    have q64 : a ^ 64 ≤ b ^ 64 := pow_le_pow_left₀ h0.le q1 64
+    have q64 : a ^ 64 ≤ b ^ 64 := pow_le_pow_left₀ h0.le hab.le 64
     unfold G
     have hpa : 0 < a ^ 16 * E a := mul_pos (by positivity) (by linarith)
     calc a ^ 16 * ((1 + a ^ 64) / 2) * E a = a ^ 16 * E a * ((1 + a ^ 64) / 2) := by ring

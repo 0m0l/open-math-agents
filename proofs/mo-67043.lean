@@ -20,6 +20,10 @@ namespace OMA.P_mo_67043
 
 open OMA.S_mo_67043
 
+private noncomputable abbrev φ : ℝ → ℝ := stdNormalPDF
+
+private noncomputable abbrev Φ : ℝ → ℝ := stdNormalCDF
+
 private lemma eq_of_hasDerivAt_eq {f g f' : ℝ → ℝ}
     (hf : ∀ x, HasDerivAt f (f' x) x) (hg : ∀ x, HasDerivAt g (f' x) x)
     (h0 : f 0 = g 0) (x : ℝ) : f x = g x := by
@@ -29,36 +33,36 @@ private lemma eq_of_hasDerivAt_eq {f g f' : ℝ → ℝ}
   simpa [sub_eq_zero, h0] using is_const_of_deriv_eq_zero hd hz x 0
 
 private lemma pdf_eq (x : ℝ) :
-    stdNormalPDF x = (√(2 * π))⁻¹ * exp (-x ^ 2 / 2) := by
+    φ x = (√(2 * π))⁻¹ * exp (-x ^ 2 / 2) := by
   simp [stdNormalPDF, gaussianPDFReal]
 
-private lemma pdf_nonneg (x : ℝ) : 0 ≤ stdNormalPDF x :=
+private lemma pdf_nonneg (x : ℝ) : 0 ≤ φ x :=
   gaussianPDFReal_nonneg 0 1 x
 
-private lemma pdf_pos (x : ℝ) : 0 < stdNormalPDF x :=
+private lemma pdf_pos (x : ℝ) : 0 < φ x :=
   gaussianPDFReal_pos 0 1 x one_ne_zero
 
-private lemma pdf_le (x : ℝ) : stdNormalPDF x ≤ (√(2 * π))⁻¹ := by
+private lemma pdf_le (x : ℝ) : φ x ≤ (√(2 * π))⁻¹ := by
   rw [pdf_eq]
   refine mul_le_of_le_one_right (by positivity) (exp_le_one_iff.mpr ?_)
   exact div_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr (sq_nonneg x)) (by norm_num)
 
-private lemma pdf_neg (x : ℝ) : stdNormalPDF (-x) = stdNormalPDF x := by
+private lemma pdf_neg (x : ℝ) : φ (-x) = φ x := by
   simp [pdf_eq]
 
-private lemma continuous_pdf : Continuous stdNormalPDF := by
-  have : stdNormalPDF = fun x => (√(2 * π))⁻¹ * exp (-x ^ 2 / 2) := funext pdf_eq
+private lemma continuous_pdf : Continuous φ := by
+  have : φ = fun x => (√(2 * π))⁻¹ * exp (-x ^ 2 / 2) := funext pdf_eq
   rw [this]
   fun_prop
 
-private lemma integrable_pdf : Integrable stdNormalPDF :=
+private lemma integrable_pdf : Integrable φ :=
   integrable_gaussianPDFReal 0 1
 
-private lemma integral_pdf : ∫ x : ℝ, stdNormalPDF x = 1 :=
+private lemma integral_pdf : ∫ x : ℝ, φ x = 1 :=
   integral_gaussianPDFReal_eq_one 0 one_ne_zero
 
-private lemma integrable_abs_mul_pdf : Integrable (fun x : ℝ => |x| * stdNormalPDF x) := by
-  have hle : ∀ x : ℝ, ‖|x| * stdNormalPDF x‖ ≤ (√(2 * π))⁻¹ * exp (-(1 / 4 : ℝ) * x ^ 2) := by
+private lemma integrable_abs_mul_pdf : Integrable (fun x : ℝ => |x| * φ x) := by
+  have hle : ∀ x : ℝ, ‖|x| * φ x‖ ≤ (√(2 * π))⁻¹ * exp (-(1 / 4 : ℝ) * x ^ 2) := by
     intro x
     rw [Real.norm_of_nonneg (mul_nonneg (abs_nonneg x) (pdf_nonneg x)), pdf_eq]
     have h1 : |x| ≤ 1 + x ^ 2 / 4 := by
@@ -77,45 +81,46 @@ private lemma integrable_abs_mul_pdf : Integrable (fun x : ℝ => |x| * stdNorma
   exact (continuous_abs.mul continuous_pdf).aestronglyMeasurable
 
 private lemma hasDerivAt_pdf (x : ℝ) :
-    HasDerivAt stdNormalPDF (-x * stdNormalPDF x) x := by
-  have hf : stdNormalPDF = fun t => (√(2 * π))⁻¹ * exp (-t ^ 2 / 2) := funext pdf_eq
+    HasDerivAt φ (-x * φ x) x := by
+  have hf : φ = fun t => (√(2 * π))⁻¹ * exp (-t ^ 2 / 2) := funext pdf_eq
   rw [hf]
   have hd : HasDerivAt (fun t : ℝ => -t ^ 2 / 2) (-x) x :=
     ((hasDerivAt_pow 2 x).neg.div_const 2).congr_deriv (by norm_num; ring)
   simpa [pdf_eq, mul_assoc, mul_left_comm, mul_comm] using hd.exp.const_mul (√(2 * π))⁻¹
 
 private lemma cdf_eq_sub (a b : ℝ) :
-    stdNormalCDF b - stdNormalCDF a = ∫ x in a..b, stdNormalPDF x :=
+    Φ b - Φ a = ∫ x in a..b, φ x :=
   intervalIntegral.integral_Iic_sub_Iic integrable_pdf.integrableOn integrable_pdf.integrableOn
 
 private lemma hasDerivAt_cdf (t : ℝ) :
-    HasDerivAt stdNormalCDF (stdNormalPDF t) t := by
-  have hd : HasDerivAt (fun s => ∫ x in (0 : ℝ)..s, stdNormalPDF x) (stdNormalPDF t) t :=
+    HasDerivAt Φ (φ t) t := by
+  have hd : HasDerivAt (fun s => ∫ x in (0 : ℝ)..s, φ x) (φ t) t :=
     intervalIntegral.integral_hasDerivAt_right
       (continuous_pdf.intervalIntegrable _ _)
       (continuous_pdf.stronglyMeasurableAtFilter volume (𝓝 t))
       continuous_pdf.continuousAt
-  have heq : (fun s => ∫ x in (0 : ℝ)..s, stdNormalPDF x) =
-      fun s => stdNormalCDF s - stdNormalCDF 0 := by
+  have heq : (fun s => ∫ x in (0 : ℝ)..s, φ x) =
+      fun s => Φ s - Φ 0 := by
     ext s
     exact (cdf_eq_sub 0 s).symm
   rw [heq] at hd
-  simpa using hd.add_const (stdNormalCDF 0)
+  simpa using hd.add_const (Φ 0)
 
-private lemma continuous_cdf : Continuous stdNormalCDF :=
+private lemma continuous_cdf : Continuous Φ :=
   continuous_iff_continuousAt.mpr fun t => (hasDerivAt_cdf t).continuousAt
 
-private lemma cdf_nonneg (t : ℝ) : 0 ≤ stdNormalCDF t :=
+private lemma cdf_nonneg (t : ℝ) : 0 ≤ Φ t :=
   setIntegral_nonneg measurableSet_Iic fun _ _ => pdf_nonneg _
 
-private lemma cdf_le_one (t : ℝ) : stdNormalCDF t ≤ 1 := by
+private lemma cdf_le_one (t : ℝ) : Φ t ≤ 1 := by
   calc
-    stdNormalCDF t ≤ ∫ x : ℝ, stdNormalPDF x :=
+    Φ t ≤ ∫ x : ℝ, φ x :=
       setIntegral_le_integral integrable_pdf (ae_of_all _ pdf_nonneg)
     _ = 1 := integral_pdf
 
-private lemma cdf_neg_add (t : ℝ) : stdNormalCDF (-t) + stdNormalCDF t = 1 := by
-  have hneg : stdNormalCDF (-t) = ∫ u in Set.Ioi t, stdNormalPDF u := by
+private lemma cdf_neg_add (t : ℝ) : Φ (-t) + Φ t = 1 := by
+  have hneg : Φ (-t) = ∫ u in Set.Ioi t, φ u := by
+    change stdNormalCDF (-t) = ∫ u in Set.Ioi t, stdNormalPDF u
     rw [stdNormalCDF, integral_Iic_eq_integral_Iio, ← integral_indicator measurableSet_Iio,
       ← integral_indicator measurableSet_Ioi, ← integral_neg_eq_self]
     congr 1
@@ -133,7 +138,7 @@ private lemma cdf_neg_add (t : ℝ) : stdNormalCDF (-t) + stdNormalCDF t = 1 := 
   change 1 = stdNormalCDF t + ∫ x in Set.Ioi t, stdNormalPDF x at hadd
   linarith [hneg, hadd]
 
-private lemma cdf_zero : stdNormalCDF 0 = 1 / 2 := by
+private lemma cdf_zero : Φ 0 = 1 / 2 := by
   have h := cdf_neg_add 0
   rw [neg_zero] at h
   linarith
@@ -147,7 +152,7 @@ private lemma owenT_zero (c : ℝ) :
   rw [hint]
 
 private lemma hasDerivAt_owenT_left (h₀ c : ℝ) :
-    HasDerivAt (fun h => owenT h c) (-stdNormalPDF h₀ * (stdNormalCDF (c * h₀) - 1 / 2)) h₀ := by
+    HasDerivAt (fun h => owenT h c) (-φ h₀ * (Φ (c * h₀) - 1 / 2)) h₀ := by
   let F : ℝ → ℝ → ℝ := fun h t => exp (-(h ^ 2 * (1 + t ^ 2)) / 2) / (1 + t ^ 2)
   let F' : ℝ → ℝ → ℝ := fun h t => -h * exp (-(h ^ 2 * (1 + t ^ 2)) / 2)
   have hcont_F : ∀ h : ℝ, Continuous (F h) := fun h =>
@@ -186,7 +191,7 @@ private lemma hasDerivAt_owenT_left (h₀ c : ℝ) :
     h_bound intervalIntegrable_const h_diff).2
   have hsmul := hleib.const_mul (1 / (2 * π))
   have hval : (1 / (2 * π)) * ∫ t in (0 : ℝ)..c, F' h₀ t =
-      -stdNormalPDF h₀ * (stdNormalCDF (c * h₀) - 1 / 2) := by
+      -φ h₀ * (Φ (c * h₀) - 1 / 2) := by
     have hF'eq : (fun t => F' h₀ t) =
         fun t => (-h₀ * exp (-h₀ ^ 2 / 2)) * exp (-(h₀ * t) ^ 2 / 2) := by
       ext t
@@ -205,11 +210,11 @@ private lemma hasDerivAt_owenT_left (h₀ c : ℝ) :
         simp only [mul_zero, smul_eq_mul, mul_comm h₀ c] at hcomp
         rw [hcomp]
         field_simp [hh0]
-      have hexp_pdf : ∀ u : ℝ, exp (-u ^ 2 / 2) = √(2 * π) * stdNormalPDF u := by
+      have hexp_pdf : ∀ u : ℝ, exp (-u ^ 2 / 2) = √(2 * π) * φ u := by
         intro u
         rw [pdf_eq, ← mul_assoc, mul_inv_cancel₀ (by positivity), one_mul]
       have hint_u : ∫ u in (0 : ℝ)..(c * h₀), exp (-u ^ 2 / 2) =
-          √(2 * π) * (stdNormalCDF (c * h₀) - 1 / 2) := by
+          √(2 * π) * (Φ (c * h₀) - 1 / 2) := by
         simp_rw [hexp_pdf]
         rw [intervalIntegral.integral_const_mul, ← cdf_eq_sub 0 (c * h₀), cdf_zero]
       calc
@@ -217,28 +222,28 @@ private lemma hasDerivAt_owenT_left (h₀ c : ℝ) :
             = -(1 / (2 * π)) * exp (-h₀ ^ 2 / 2) *
                 (h₀ * ∫ t in (0 : ℝ)..c, exp (-(h₀ * t) ^ 2 / 2)) := by ring
         _ = -(1 / (2 * π)) * exp (-h₀ ^ 2 / 2) *
-              (√(2 * π) * (stdNormalCDF (c * h₀) - 1 / 2)) := by rw [hsub, hint_u]
-        _ = -((√(2 * π))⁻¹ * exp (-h₀ ^ 2 / 2)) * (stdNormalCDF (c * h₀) - 1 / 2) := by
+              (√(2 * π) * (Φ (c * h₀) - 1 / 2)) := by rw [hsub, hint_u]
+        _ = -((√(2 * π))⁻¹ * exp (-h₀ ^ 2 / 2)) * (Φ (c * h₀) - 1 / 2) := by
               have hpos : √(2 * π) ≠ 0 := by positivity
               field_simp [hpos]
               rw [Real.sq_sqrt (by positivity)]
-        _ = -stdNormalPDF h₀ * (stdNormalCDF (c * h₀) - 1 / 2) := by rw [pdf_eq]
+        _ = -φ h₀ * (Φ (c * h₀) - 1 / 2) := by rw [pdf_eq]
   exact hsmul.congr_deriv hval
 
 private lemma aux_integral (y c : ℝ) :
-    ∫ x in (0 : ℝ)..y, stdNormalPDF x * stdNormalCDF (c * x) =
-      (1 / 2) * stdNormalCDF y - 1 / 4 + (1 / (2 * π)) * arctan c - owenT y c := by
-  let L : ℝ → ℝ := fun z => ∫ x in (0 : ℝ)..z, stdNormalPDF x * stdNormalCDF (c * x)
+    ∫ x in (0 : ℝ)..y, φ x * Φ (c * x) =
+      (1 / 2) * Φ y - 1 / 4 + (1 / (2 * π)) * arctan c - owenT y c := by
+  let L : ℝ → ℝ := fun z => ∫ x in (0 : ℝ)..z, φ x * Φ (c * x)
   let R : ℝ → ℝ := fun z =>
-    (1 / 2) * stdNormalCDF z - 1 / 4 + (1 / (2 * π)) * arctan c - owenT z c
-  have hcont : Continuous (fun x : ℝ => stdNormalPDF x * stdNormalCDF (c * x)) :=
+    (1 / 2) * Φ z - 1 / 4 + (1 / (2 * π)) * arctan c - owenT z c
+  have hcont : Continuous (fun x : ℝ => φ x * Φ (c * x)) :=
     continuous_pdf.mul (continuous_cdf.comp (continuous_const.mul continuous_id))
-  have hL : ∀ z, HasDerivAt L (stdNormalPDF z * stdNormalCDF (c * z)) z := fun z =>
+  have hL : ∀ z, HasDerivAt L (φ z * Φ (c * z)) z := fun z =>
     intervalIntegral.integral_hasDerivAt_right
       (hcont.intervalIntegrable _ _)
       (hcont.stronglyMeasurableAtFilter volume (𝓝 z))
       hcont.continuousAt
-  have hR : ∀ z, HasDerivAt R (stdNormalPDF z * stdNormalCDF (c * z)) z := fun z => by
+  have hR : ∀ z, HasDerivAt R (φ z * Φ (c * z)) z := fun z => by
     have h1 := ((hasDerivAt_cdf z).const_mul (1 / 2 : ℝ)).sub_const (1 / 4 : ℝ)
     have h2 := (h1.add_const ((1 / (2 * π)) * arctan c)).sub (hasDerivAt_owenT_left z c)
     exact h2.congr_deriv (by ring)
@@ -249,7 +254,7 @@ private lemma aux_integral (y c : ℝ) :
 
 private lemma integrable_pdf_mul_bdd {f : ℝ → ℝ} (hf : Continuous f) (C : ℝ)
     (hC : ∀ x : ℝ, |f x| ≤ C) :
-    Integrable (fun x : ℝ => stdNormalPDF x * f x) := by
+    Integrable (fun x : ℝ => φ x * f x) := by
   refine (integrable_pdf.const_mul C).mono' ?_ (ae_of_all _ fun x => ?_)
   · exact (continuous_pdf.mul hf).aestronglyMeasurable
   · rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (pdf_nonneg x), mul_comm C]
@@ -257,22 +262,22 @@ private lemma integrable_pdf_mul_bdd {f : ℝ → ℝ} (hf : Continuous f) (C : 
 
 private lemma integrable_x_pdf_mul_bdd {f : ℝ → ℝ} (hf : Continuous f) (C : ℝ)
     (hC : ∀ x : ℝ, |f x| ≤ C) :
-    Integrable (fun x : ℝ => x * stdNormalPDF x * f x) := by
+    Integrable (fun x : ℝ => x * φ x * f x) := by
   refine (integrable_abs_mul_pdf.const_mul C).mono' ?_ (ae_of_all _ fun x => ?_)
   · exact ((continuous_id.mul continuous_pdf).mul hf).aestronglyMeasurable
   · rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_of_nonneg (pdf_nonneg x), mul_comm C]
     exact mul_le_mul_of_nonneg_left (hC x) (mul_nonneg (abs_nonneg x) (pdf_nonneg x))
 
 private lemma hasDerivAt_g (b₀ : ℝ) :
-    HasDerivAt (fun b => ∫ x : ℝ, stdNormalPDF x * (stdNormalCDF (b * x)) ^ 2)
-      (∫ x : ℝ, 2 * x * stdNormalPDF x * stdNormalCDF (b₀ * x) * stdNormalPDF (b₀ * x)) b₀ := by
-  let F : ℝ → ℝ → ℝ := fun b x => stdNormalPDF x * (stdNormalCDF (b * x)) ^ 2
+    HasDerivAt (fun b => ∫ x : ℝ, φ x * (Φ (b * x)) ^ 2)
+      (∫ x : ℝ, 2 * x * φ x * Φ (b₀ * x) * φ (b₀ * x)) b₀ := by
+  let F : ℝ → ℝ → ℝ := fun b x => φ x * (Φ (b * x)) ^ 2
   let F' : ℝ → ℝ → ℝ := fun b x =>
-    2 * x * stdNormalPDF x * stdNormalCDF (b * x) * stdNormalPDF (b * x)
+    2 * x * φ x * Φ (b * x) * φ (b * x)
   have hF_meas : ∀ᶠ b in 𝓝 b₀, AEStronglyMeasurable (F b) volume := by
     filter_upwards with b
     exact (show Continuous (F b) by
-      have : Continuous (fun x : ℝ => stdNormalCDF (b * x)) :=
+      have : Continuous (fun x : ℝ => Φ (b * x)) :=
         continuous_cdf.comp (continuous_const.mul continuous_id)
       exact continuous_pdf.mul (this.pow 2)).aestronglyMeasurable
   have hF_int : Integrable (F b₀) volume := by
@@ -282,35 +287,35 @@ private lemma hasDerivAt_g (b₀ : ℝ) :
     exact pow_le_one₀ (cdf_nonneg _) (cdf_le_one _)
   have hF'_meas : AEStronglyMeasurable (F' b₀) volume :=
     (show Continuous (F' b₀) by
-      have hc1 : Continuous (fun x : ℝ => stdNormalCDF (b₀ * x)) :=
+      have hc1 : Continuous (fun x : ℝ => Φ (b₀ * x)) :=
         continuous_cdf.comp (continuous_const.mul continuous_id)
-      have hc2 : Continuous (fun x : ℝ => stdNormalPDF (b₀ * x)) :=
+      have hc2 : Continuous (fun x : ℝ => φ (b₀ * x)) :=
         continuous_pdf.comp (continuous_const.mul continuous_id)
       exact (((continuous_const.mul continuous_id).mul continuous_pdf).mul hc1).mul hc2).aestronglyMeasurable
   have h_bound : ∀ᵐ x ∂volume, ∀ b ∈ Metric.ball b₀ 1,
-      ‖F' b x‖ ≤ 2 * (√(2 * π))⁻¹ * (|x| * stdNormalPDF x) := by
+      ‖F' b x‖ ≤ 2 * (√(2 * π))⁻¹ * (|x| * φ x) := by
     filter_upwards with x b _
-    rw [show F' b x = (x * stdNormalPDF x) * (2 * stdNormalCDF (b * x) * stdNormalPDF (b * x))
+    rw [show F' b x = (x * φ x) * (2 * Φ (b * x) * φ (b * x))
       by simp only [F']; ring, Real.norm_eq_abs, abs_mul, abs_mul, abs_of_nonneg (pdf_nonneg x)]
-    have h1 : |2 * stdNormalCDF (b * x) * stdNormalPDF (b * x)| ≤ 2 * (√(2 * π))⁻¹ := by
+    have h1 : |2 * Φ (b * x) * φ (b * x)| ≤ 2 * (√(2 * π))⁻¹ := by
       rw [abs_mul, abs_mul, abs_of_nonneg (by positivity), abs_of_nonneg (cdf_nonneg _),
         abs_of_nonneg (pdf_nonneg _)]
       have hc := cdf_le_one (b * x)
       have hp := pdf_le (b * x)
       nlinarith [cdf_nonneg (b * x), pdf_nonneg (b * x)]
     calc
-      |x| * stdNormalPDF x * |2 * stdNormalCDF (b * x) * stdNormalPDF (b * x)|
-          ≤ |x| * stdNormalPDF x * (2 * (√(2 * π))⁻¹) :=
+      |x| * φ x * |2 * Φ (b * x) * φ (b * x)|
+          ≤ |x| * φ x * (2 * (√(2 * π))⁻¹) :=
             mul_le_mul_of_nonneg_left h1 (mul_nonneg (abs_nonneg x) (pdf_nonneg x))
-      _ = 2 * (√(2 * π))⁻¹ * (|x| * stdNormalPDF x) := by ring
+      _ = 2 * (√(2 * π))⁻¹ * (|x| * φ x) := by ring
   have h_diff : ∀ᵐ x ∂volume, ∀ b ∈ Metric.ball b₀ 1,
       HasDerivAt (fun t => F t x) (F' b x) b := by
     filter_upwards with x b _
     have hlin : HasDerivAt (fun t : ℝ => t * x) x b := by
       simpa using (hasDerivAt_id b).mul_const x
     have hcdf := (hasDerivAt_cdf (b * x)).comp b hlin
-    have hsq := (hcdf.mul hcdf).const_mul (stdNormalPDF x)
-    have hFeq : (fun t => F t x) = fun t => stdNormalPDF x * (stdNormalCDF (t * x) * stdNormalCDF (t * x)) := by
+    have hsq := (hcdf.mul hcdf).const_mul (φ x)
+    have hFeq : (fun t => F t x) = fun t => φ x * (Φ (t * x) * Φ (t * x)) := by
       ext t; simp only [F, sq]
     rw [hFeq]
     exact hsq.congr_deriv (by simp only [F', Function.comp_apply]; ring)
@@ -318,8 +323,8 @@ private lemma hasDerivAt_g (b₀ : ℝ) :
     hF_meas hF_int hF'_meas h_bound (integrable_abs_mul_pdf.const_mul _) h_diff).2
 
 private lemma integral_pdf_mul_pdf_sq (b : ℝ) :
-    ∫ x : ℝ, stdNormalPDF x * (stdNormalPDF (b * x)) ^ 2 = 1 / (2 * π * √(1 + 2 * b ^ 2)) := by
-  have heq : (fun x : ℝ => stdNormalPDF x * (stdNormalPDF (b * x)) ^ 2) =
+    ∫ x : ℝ, φ x * (φ (b * x)) ^ 2 = 1 / (2 * π * √(1 + 2 * b ^ 2)) := by
+  have heq : (fun x : ℝ => φ x * (φ (b * x)) ^ 2) =
       fun x => (√(2 * π))⁻¹ ^ 3 * exp (-((1 + 2 * b ^ 2) / 2) * x ^ 2) := by
     ext x
     rw [pdf_eq x, pdf_eq (b * x)]
@@ -344,20 +349,20 @@ private lemma integral_pdf_mul_pdf_sq (b : ℝ) :
   nlinarith [hsq]
 
 private lemma ibp_g (b : ℝ) :
-    (1 + b ^ 2) * (∫ x : ℝ, 2 * x * stdNormalPDF x * stdNormalCDF (b * x) * stdNormalPDF (b * x)) =
-      2 * b * ∫ x : ℝ, stdNormalPDF x * (stdNormalPDF (b * x)) ^ 2 := by
-  let u : ℝ → ℝ := stdNormalPDF
-  let u' : ℝ → ℝ := fun x => -x * stdNormalPDF x
-  let v : ℝ → ℝ := fun x => 2 * stdNormalCDF (b * x) * stdNormalPDF (b * x)
+    (1 + b ^ 2) * (∫ x : ℝ, 2 * x * φ x * Φ (b * x) * φ (b * x)) =
+      2 * b * ∫ x : ℝ, φ x * (φ (b * x)) ^ 2 := by
+  let u : ℝ → ℝ := φ
+  let u' : ℝ → ℝ := fun x => -x * φ x
+  let v : ℝ → ℝ := fun x => 2 * Φ (b * x) * φ (b * x)
   let v' : ℝ → ℝ := fun x =>
-    2 * b * (stdNormalPDF (b * x)) ^ 2 - b ^ 2 * (2 * x * stdNormalCDF (b * x) * stdNormalPDF (b * x))
+    2 * b * (φ (b * x)) ^ 2 - b ^ 2 * (2 * x * Φ (b * x) * φ (b * x))
   have hu : ∀ x ∈ tsupport v, HasDerivAt u (u' x) x := fun x _ => hasDerivAt_pdf x
   have hv : ∀ x ∈ tsupport u, HasDerivAt v (v' x) x := fun x _ => by
     have hlin : HasDerivAt (fun t : ℝ => b * t) b x := by
       simpa using (hasDerivAt_id x).const_mul b
-    have h1 : HasDerivAt (fun t : ℝ => stdNormalCDF (b * t)) (stdNormalPDF (b * x) * b) x :=
+    have h1 : HasDerivAt (fun t : ℝ => Φ (b * t)) (φ (b * x) * b) x :=
       (hasDerivAt_cdf (b * x)).comp x hlin
-    have h2 : HasDerivAt (fun t : ℝ => stdNormalPDF (b * t)) (-(b * x) * stdNormalPDF (b * x) * b) x :=
+    have h2 : HasDerivAt (fun t : ℝ => φ (b * t)) (-(b * x) * φ (b * x) * b) x :=
       (hasDerivAt_pdf (b * x)).comp x hlin
     have h3 := (h1.const_mul 2).mul h2
     exact h3.congr_deriv (by simp only [v']; ring)
@@ -372,23 +377,23 @@ private lemma ibp_g (b : ℝ) :
     nlinarith [cdf_nonneg (b * x), pdf_nonneg (b * x)]
   have huv : Integrable (u * v) := integrable_pdf_mul_bdd hcv _ hv_bdd
   have hu'v : Integrable (u' * v) := by
-    have heq : u' * v = fun x => x * stdNormalPDF x * (-v x) := by
+    have heq : u' * v = fun x => x * φ x * (-v x) := by
       ext x; simp only [Pi.mul_apply, u']; ring
     rw [heq]
     exact integrable_x_pdf_mul_bdd hcv.neg (2 * (√(2 * π))⁻¹) fun x => by
       simpa [abs_neg] using hv_bdd x
   have huv' : Integrable (u * v') := by
-    have ht1 : Integrable (fun x : ℝ => stdNormalPDF x * (2 * b * (stdNormalPDF (b * x)) ^ 2)) := by
+    have ht1 : Integrable (fun x : ℝ => φ x * (2 * b * (φ (b * x)) ^ 2)) := by
       refine integrable_pdf_mul_bdd
         (continuous_const.mul ((continuous_pdf.comp (continuous_const.mul continuous_id)).pow 2))
         (2 * |b| * (√(2 * π))⁻¹ ^ 2) fun x => ?_
       rw [abs_mul, abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ 2),
-        abs_of_nonneg (sq_nonneg (stdNormalPDF (b * x)))]
+        abs_of_nonneg (sq_nonneg (φ (b * x)))]
       have hp := pdf_le (b * x)
-      have hp2 : (stdNormalPDF (b * x)) ^ 2 ≤ (√(2 * π))⁻¹ ^ 2 := by
+      have hp2 : (φ (b * x)) ^ 2 ≤ (√(2 * π))⁻¹ ^ 2 := by
         nlinarith [pdf_nonneg (b * x)]
       exact mul_le_mul_of_nonneg_left hp2 (by positivity)
-    have ht2 : Integrable (fun x : ℝ => x * stdNormalPDF x * (2 * b ^ 2 * stdNormalCDF (b * x) * stdNormalPDF (b * x))) := by
+    have ht2 : Integrable (fun x : ℝ => x * φ x * (2 * b ^ 2 * Φ (b * x) * φ (b * x))) := by
       refine integrable_x_pdf_mul_bdd
         (((continuous_const.mul (continuous_cdf.comp (continuous_const.mul continuous_id))).mul
           (continuous_pdf.comp (continuous_const.mul continuous_id))))
@@ -398,42 +403,42 @@ private lemma ibp_g (b : ℝ) :
       have hc := cdf_le_one (b * x)
       have hp := pdf_le (b * x)
       calc
-        2 * b ^ 2 * stdNormalCDF (b * x) * stdNormalPDF (b * x)
+        2 * b ^ 2 * Φ (b * x) * φ (b * x)
             ≤ 2 * b ^ 2 * 1 * (√(2 * π))⁻¹ := by gcongr; exact pdf_nonneg _
         _ = 2 * b ^ 2 * (√(2 * π))⁻¹ := by ring
     have heq : u * v' = fun x =>
-        stdNormalPDF x * (2 * b * (stdNormalPDF (b * x)) ^ 2) -
-          x * stdNormalPDF x * (2 * b ^ 2 * stdNormalCDF (b * x) * stdNormalPDF (b * x)) := by
+        φ x * (2 * b * (φ (b * x)) ^ 2) -
+          x * φ x * (2 * b ^ 2 * Φ (b * x) * φ (b * x)) := by
       ext x
       simp only [Pi.mul_apply, u, v']
       ring
     rw [heq]
     exact ht1.sub ht2
   have hibp := integral_mul_deriv_eq_deriv_mul_of_integrable hu hv huv' hu'v huv
-  have ht1 : Integrable (fun x : ℝ => 2 * b * (stdNormalPDF x * (stdNormalPDF (b * x)) ^ 2)) := by
+  have ht1 : Integrable (fun x : ℝ => 2 * b * (φ x * (φ (b * x)) ^ 2)) := by
     refine (integrable_pdf_mul_bdd ((continuous_pdf.comp (continuous_const.mul continuous_id)).pow 2)
       ((√(2 * π))⁻¹ ^ 2) fun x => ?_).const_mul _
     rw [abs_of_nonneg (sq_nonneg _)]
-    change stdNormalPDF (b * x) ^ 2 ≤ (√(2 * π))⁻¹ ^ 2
+    change φ (b * x) ^ 2 ≤ (√(2 * π))⁻¹ ^ 2
     exact pow_le_pow_left₀ (pdf_nonneg _) (pdf_le _) 2
   have ht2 : Integrable (fun x : ℝ =>
-      b ^ 2 * (2 * x * stdNormalPDF x * stdNormalCDF (b * x) * stdNormalPDF (b * x))) := by
+      b ^ 2 * (2 * x * φ x * Φ (b * x) * φ (b * x))) := by
     refine ((integrable_x_pdf_mul_bdd hcv _ hv_bdd).const_mul (b ^ 2)).congr
       (ae_of_all _ fun x => ?_)
     simp only [v]
     ring
   have hlhs : ∫ x : ℝ, u x * v' x =
-      (2 * b * ∫ x : ℝ, stdNormalPDF x * (stdNormalPDF (b * x)) ^ 2) -
-        b ^ 2 * ∫ x : ℝ, 2 * x * stdNormalPDF x * stdNormalCDF (b * x) * stdNormalPDF (b * x) := by
+      (2 * b * ∫ x : ℝ, φ x * (φ (b * x)) ^ 2) -
+        b ^ 2 * ∫ x : ℝ, 2 * x * φ x * Φ (b * x) * φ (b * x) := by
     have hsplit : (fun x : ℝ => u x * v' x) = fun x =>
-        2 * b * (stdNormalPDF x * (stdNormalPDF (b * x)) ^ 2) -
-          b ^ 2 * (2 * x * stdNormalPDF x * stdNormalCDF (b * x) * stdNormalPDF (b * x)) := by
+        2 * b * (φ x * (φ (b * x)) ^ 2) -
+          b ^ 2 * (2 * x * φ x * Φ (b * x) * φ (b * x)) := by
       ext x; simp only [u, v']; ring
     rw [hsplit, integral_sub ht1 ht2, integral_const_mul, integral_const_mul]
   have hrhs : -∫ x : ℝ, u' x * v x =
-      ∫ x : ℝ, 2 * x * stdNormalPDF x * stdNormalCDF (b * x) * stdNormalPDF (b * x) := by
+      ∫ x : ℝ, 2 * x * φ x * Φ (b * x) * φ (b * x) := by
     have heq : (fun x : ℝ => -(u' x * v x)) =
-        fun x => 2 * x * stdNormalPDF x * stdNormalCDF (b * x) * stdNormalPDF (b * x) := by
+        fun x => 2 * x * φ x * Φ (b * x) * φ (b * x) := by
       ext x; simp only [u', v]; ring
     rw [← integral_neg]
     congr 1
@@ -441,9 +446,9 @@ private lemma ibp_g (b : ℝ) :
   linarith
 
 private lemma centered_sq_integral (b : ℝ) :
-    ∫ x : ℝ, stdNormalPDF x * (stdNormalCDF (b * x)) ^ 2 =
+    ∫ x : ℝ, φ x * (Φ (b * x)) ^ 2 =
       1 / 4 + (1 / (2 * π)) * arcsin (b ^ 2 / (1 + b ^ 2)) := by
-  let L : ℝ → ℝ := fun t => ∫ x : ℝ, stdNormalPDF x * (stdNormalCDF (t * x)) ^ 2
+  let L : ℝ → ℝ := fun t => ∫ x : ℝ, φ x * (Φ (t * x)) ^ 2
   let R : ℝ → ℝ := fun t => 1 / 4 + (1 / (2 * π)) * arcsin (t ^ 2 / (1 + t ^ 2))
   let D : ℝ → ℝ := fun t => t / (π * (1 + t ^ 2) * √(1 + 2 * t ^ 2))
   have hL : ∀ t, HasDerivAt L (D t) t := fun t => by
@@ -451,7 +456,7 @@ private lemma centered_sq_integral (b : ℝ) :
     have hibp := ibp_g t
     rw [integral_pdf_mul_pdf_sq t] at hibp
     have hpos : 0 < 1 + t ^ 2 := by positivity
-    have hval : ∫ x : ℝ, 2 * x * stdNormalPDF x * stdNormalCDF (t * x) * stdNormalPDF (t * x) = D t := by
+    have hval : ∫ x : ℝ, 2 * x * φ x * Φ (t * x) * φ (t * x) = D t := by
       dsimp only [D]
       have hne1 : 1 + t ^ 2 ≠ 0 := hpos.ne'
       have hne2 : √(1 + 2 * t ^ 2) ≠ 0 := by positivity
@@ -493,9 +498,9 @@ private lemma centered_sq_integral (b : ℝ) :
   exact eq_of_hasDerivAt_eq hL hR h0 b
 
 private lemma pdf_mul_pdf_affine_eq (α β x : ℝ) :
-    stdNormalPDF x * stdNormalPDF (α + β * x) =
-      (1 / √(1 + β ^ 2)) * stdNormalPDF (α / √(1 + β ^ 2)) *
-        (√(1 + β ^ 2) * stdNormalPDF (√(1 + β ^ 2) * (x + α * β / (1 + β ^ 2)))) := by
+    φ x * φ (α + β * x) =
+      (1 / √(1 + β ^ 2)) * φ (α / √(1 + β ^ 2)) *
+        (√(1 + β ^ 2) * φ (√(1 + β ^ 2) * (x + α * β / (1 + β ^ 2)))) := by
   have hpos : 0 < 1 + β ^ 2 := by positivity
   have hne : √(1 + β ^ 2) ≠ 0 := by positivity
   rw [pdf_eq x, pdf_eq (α + β * x), pdf_eq (α / √(1 + β ^ 2)),
@@ -519,33 +524,33 @@ private lemma pdf_mul_pdf_affine_eq (α β x : ℝ) :
           field_simp [hne]
 
 private lemma integral_pdf_mul_pdf_affine (α β : ℝ) :
-    ∫ x : ℝ, stdNormalPDF x * stdNormalPDF (α + β * x) =
-      (1 / √(1 + β ^ 2)) * stdNormalPDF (α / √(1 + β ^ 2)) := by
-  have heq : (fun x : ℝ => stdNormalPDF x * stdNormalPDF (α + β * x)) = fun x =>
-      ((1 / √(1 + β ^ 2)) * stdNormalPDF (α / √(1 + β ^ 2)) * √(1 + β ^ 2)) *
-        stdNormalPDF (√(1 + β ^ 2) * (x + α * β / (1 + β ^ 2))) := by
+    ∫ x : ℝ, φ x * φ (α + β * x) =
+      (1 / √(1 + β ^ 2)) * φ (α / √(1 + β ^ 2)) := by
+  have heq : (fun x : ℝ => φ x * φ (α + β * x)) = fun x =>
+      ((1 / √(1 + β ^ 2)) * φ (α / √(1 + β ^ 2)) * √(1 + β ^ 2)) *
+        φ (√(1 + β ^ 2) * (x + α * β / (1 + β ^ 2))) := by
     ext x
     rw [pdf_mul_pdf_affine_eq α β x]
     ring
   rw [heq, integral_const_mul]
   have hpos : 0 < √(1 + β ^ 2) := by positivity
-  have h1 : ∫ x : ℝ, stdNormalPDF (√(1 + β ^ 2) * (x + α * β / (1 + β ^ 2))) =
-      ∫ x : ℝ, stdNormalPDF (√(1 + β ^ 2) * x) :=
-    integral_add_right_eq_self (fun x => stdNormalPDF (√(1 + β ^ 2) * x)) _
-  have h2 : ∫ x : ℝ, stdNormalPDF (√(1 + β ^ 2) * x) = (√(1 + β ^ 2))⁻¹ := by
-    rw [MeasureTheory.Measure.integral_comp_mul_left stdNormalPDF √(1 + β ^ 2),
+  have h1 : ∫ x : ℝ, φ (√(1 + β ^ 2) * (x + α * β / (1 + β ^ 2))) =
+      ∫ x : ℝ, φ (√(1 + β ^ 2) * x) :=
+    integral_add_right_eq_self (fun x => φ (√(1 + β ^ 2) * x)) _
+  have h2 : ∫ x : ℝ, φ (√(1 + β ^ 2) * x) = (√(1 + β ^ 2))⁻¹ := by
+    rw [MeasureTheory.Measure.integral_comp_mul_left φ √(1 + β ^ 2),
       smul_eq_mul, abs_inv, abs_of_pos hpos, integral_pdf, mul_one]
   rw [h1, h2]
   field_simp [hpos.ne']
 
 private lemma linear_normal_integral (α β : ℝ) :
-    ∫ x : ℝ, stdNormalPDF x * stdNormalCDF (α + β * x) = stdNormalCDF (α / √(1 + β ^ 2)) := by
-  let L : ℝ → ℝ := fun a => ∫ x : ℝ, stdNormalPDF x * stdNormalCDF (a + β * x)
-  let R : ℝ → ℝ := fun a => stdNormalCDF (a / √(1 + β ^ 2))
-  let D : ℝ → ℝ := fun a => (1 / √(1 + β ^ 2)) * stdNormalPDF (a / √(1 + β ^ 2))
+    ∫ x : ℝ, φ x * Φ (α + β * x) = Φ (α / √(1 + β ^ 2)) := by
+  let L : ℝ → ℝ := fun a => ∫ x : ℝ, φ x * Φ (a + β * x)
+  let R : ℝ → ℝ := fun a => Φ (a / √(1 + β ^ 2))
+  let D : ℝ → ℝ := fun a => (1 / √(1 + β ^ 2)) * φ (a / √(1 + β ^ 2))
   have hL : ∀ a₀, HasDerivAt L (D a₀) a₀ := fun a₀ => by
-    let F : ℝ → ℝ → ℝ := fun a x => stdNormalPDF x * stdNormalCDF (a + β * x)
-    let F' : ℝ → ℝ → ℝ := fun a x => stdNormalPDF x * stdNormalPDF (a + β * x)
+    let F : ℝ → ℝ → ℝ := fun a x => φ x * Φ (a + β * x)
+    let F' : ℝ → ℝ → ℝ := fun a x => φ x * φ (a + β * x)
     have hF_meas : ∀ᶠ a in 𝓝 a₀, AEStronglyMeasurable (F a) volume := by
       filter_upwards with a
       exact (continuous_pdf.mul (continuous_cdf.comp (continuous_const.add
@@ -558,16 +563,16 @@ private lemma linear_normal_integral (α β : ℝ) :
       (continuous_pdf.mul (continuous_pdf.comp (continuous_const.add
         (continuous_const.mul continuous_id)))).aestronglyMeasurable
     have h_bound : ∀ᵐ x ∂volume, ∀ a ∈ Metric.ball a₀ 1,
-        ‖F' a x‖ ≤ (√(2 * π))⁻¹ * stdNormalPDF x := by
+        ‖F' a x‖ ≤ (√(2 * π))⁻¹ * φ x := by
       filter_upwards with x a _
-      rw [show F' a x = stdNormalPDF x * stdNormalPDF (a + β * x) from rfl,
+      rw [show F' a x = φ x * φ (a + β * x) from rfl,
         Real.norm_of_nonneg (mul_nonneg (pdf_nonneg _) (pdf_nonneg _)), mul_comm (√(2 * π))⁻¹]
       exact mul_le_mul_of_nonneg_left (pdf_le _) (pdf_nonneg _)
     have h_diff : ∀ᵐ x ∂volume, ∀ a ∈ Metric.ball a₀ 1,
         HasDerivAt (fun t => F t x) (F' a x) a := by
       filter_upwards with x a _
       have hd := (hasDerivAt_cdf (a + β * x)).comp a ((hasDerivAt_id a).add_const (β * x))
-      simpa [F, F'] using hd.const_mul (stdNormalPDF x)
+      simpa [F, F'] using hd.const_mul (φ x)
     have hleib := (hasDerivAt_integral_of_dominated_loc_of_deriv_le (Metric.ball_mem_nhds a₀ zero_lt_one)
       hF_meas hF_int hF'_meas h_bound (integrable_pdf.const_mul _) h_diff).2
     simpa only [D, ← integral_pdf_mul_pdf_affine a₀ β] using hleib
@@ -576,28 +581,28 @@ private lemma linear_normal_integral (α β : ℝ) :
       ((hasDerivAt_id a₀).div_const √(1 + β ^ 2))
     exact hd.congr_deriv (by dsimp only [D]; ring)
   have h0 : L 0 = R 0 := by
-    have hneg : L 0 = ∫ x : ℝ, stdNormalPDF x * stdNormalCDF (-(β * x)) := by
+    have hneg : L 0 = ∫ x : ℝ, φ x * Φ (-(β * x)) := by
       simp only [L, zero_add]
       rw [← integral_neg_eq_self]
       congr 1
       ext x
       rw [pdf_neg, mul_neg]
-    have hi : Integrable (fun x : ℝ => stdNormalPDF x * stdNormalCDF (β * x)) :=
+    have hi : Integrable (fun x : ℝ => φ x * Φ (β * x)) :=
       integrable_pdf_mul_bdd (continuous_cdf.comp (continuous_const.mul continuous_id)) 1 fun x => by
         rw [abs_of_nonneg (cdf_nonneg _)]; exact cdf_le_one _
-    have hi' : Integrable (fun x : ℝ => stdNormalPDF x * stdNormalCDF (-(β * x))) :=
+    have hi' : Integrable (fun x : ℝ => φ x * Φ (-(β * x))) :=
       integrable_pdf_mul_bdd (continuous_cdf.comp (continuous_const.mul continuous_id).neg) 1 fun x => by
         rw [abs_of_nonneg (cdf_nonneg _)]; exact cdf_le_one _
-    have hsum : (∫ x : ℝ, stdNormalPDF x * stdNormalCDF (β * x)) +
-        (∫ x : ℝ, stdNormalPDF x * stdNormalCDF (-(β * x))) = 1 := by
+    have hsum : (∫ x : ℝ, φ x * Φ (β * x)) +
+        (∫ x : ℝ, φ x * Φ (-(β * x))) = 1 := by
       rw [← integral_add hi hi']
-      have heq : (fun x : ℝ => stdNormalPDF x * stdNormalCDF (β * x) +
-          stdNormalPDF x * stdNormalCDF (-(β * x))) = stdNormalPDF := by
+      have heq : (fun x : ℝ => φ x * Φ (β * x) +
+          φ x * Φ (-(β * x))) = φ := by
         ext x
-        rw [← mul_add, add_comm (stdNormalCDF (β * x)), cdf_neg_add (β * x), mul_one]
+        rw [← mul_add, add_comm (Φ (β * x)), cdf_neg_add (β * x), mul_one]
       rw [heq, integral_pdf]
     have hl0 : L 0 = 1 / 2 := by
-      have hL0 : L 0 = ∫ x : ℝ, stdNormalPDF x * stdNormalCDF (β * x) := by
+      have hL0 : L 0 = ∫ x : ℝ, φ x * Φ (β * x) := by
         simp [L]
       linarith
     simp only [R, zero_div, cdf_zero, hl0]
@@ -630,19 +635,19 @@ private lemma arcsin_sq_div_eq_pi_div_two_sub_two_arctan (b : ℝ) :
   exact injOn_sin (arcsin_mem_Icc _) hmem2 (hsin1.trans hsin2.symm)
 
 private lemma general_sq_integral (a b : ℝ) :
-    ∫ x : ℝ, stdNormalPDF x * (stdNormalCDF (a + b * x)) ^ 2 =
-      stdNormalCDF (a / √(1 + b ^ 2)) -
+    ∫ x : ℝ, φ x * (Φ (a + b * x)) ^ 2 =
+      Φ (a / √(1 + b ^ 2)) -
         2 * owenT (a / √(1 + b ^ 2)) (1 / √(1 + 2 * b ^ 2)) := by
-  let L : ℝ → ℝ := fun s => ∫ x : ℝ, stdNormalPDF x * (stdNormalCDF (s + b * x)) ^ 2
+  let L : ℝ → ℝ := fun s => ∫ x : ℝ, φ x * (Φ (s + b * x)) ^ 2
   let R : ℝ → ℝ := fun s =>
-    stdNormalCDF (s / √(1 + b ^ 2)) -
+    Φ (s / √(1 + b ^ 2)) -
       2 * owenT (s / √(1 + b ^ 2)) (1 / √(1 + 2 * b ^ 2))
   let D : ℝ → ℝ := fun s =>
-    (2 / √(1 + b ^ 2)) * stdNormalPDF (s / √(1 + b ^ 2)) *
-      stdNormalCDF (s / (√(1 + b ^ 2) * √(1 + 2 * b ^ 2)))
+    (2 / √(1 + b ^ 2)) * φ (s / √(1 + b ^ 2)) *
+      Φ (s / (√(1 + b ^ 2) * √(1 + 2 * b ^ 2)))
   have hL : ∀ s₀, HasDerivAt L (D s₀) s₀ := fun s₀ => by
-    let F : ℝ → ℝ → ℝ := fun s x => stdNormalPDF x * (stdNormalCDF (s + b * x)) ^ 2
-    let F' : ℝ → ℝ → ℝ := fun s x => 2 * stdNormalPDF x * stdNormalPDF (s + b * x) * stdNormalCDF (s + b * x)
+    let F : ℝ → ℝ → ℝ := fun s x => φ x * (Φ (s + b * x)) ^ 2
+    let F' : ℝ → ℝ → ℝ := fun s x => 2 * φ x * φ (s + b * x) * Φ (s + b * x)
     have hF_meas : ∀ᶠ s in 𝓝 s₀, AEStronglyMeasurable (F s) volume := by
       filter_upwards with s
       exact (continuous_pdf.mul ((continuous_cdf.comp (continuous_const.add
@@ -657,9 +662,9 @@ private lemma general_sq_integral (a b : ℝ) :
         (continuous_pdf.comp (continuous_const.add (continuous_const.mul continuous_id)))).mul
           (continuous_cdf.comp (continuous_const.add (continuous_const.mul continuous_id)))).aestronglyMeasurable
     have h_bound : ∀ᵐ x ∂volume, ∀ s ∈ Metric.ball s₀ 1,
-        ‖F' s x‖ ≤ (2 * (√(2 * π))⁻¹) * stdNormalPDF x := by
+        ‖F' s x‖ ≤ (2 * (√(2 * π))⁻¹) * φ x := by
       filter_upwards with x s _
-      rw [show F' s x = stdNormalPDF x * (2 * stdNormalPDF (s + b * x) * stdNormalCDF (s + b * x))
+      rw [show F' s x = φ x * (2 * φ (s + b * x) * Φ (s + b * x))
         by simp only [F']; ring, Real.norm_eq_abs, abs_mul, abs_of_nonneg (pdf_nonneg x),
         mul_comm (2 * (√(2 * π))⁻¹)]
       refine mul_le_mul_of_nonneg_left ?_ (pdf_nonneg x)
@@ -672,9 +677,9 @@ private lemma general_sq_integral (a b : ℝ) :
         HasDerivAt (fun t => F t x) (F' s x) s := by
       filter_upwards with x s _
       have hd := (hasDerivAt_cdf (s + b * x)).comp s ((hasDerivAt_id s).add_const (b * x))
-      have hsq := (hd.mul hd).const_mul (stdNormalPDF x)
+      have hsq := (hd.mul hd).const_mul (φ x)
       have hFeq : (fun t => F t x) =
-          fun t => stdNormalPDF x * (stdNormalCDF (t + b * x) * stdNormalCDF (t + b * x)) := by
+          fun t => φ x * (Φ (t + b * x) * Φ (t + b * x)) := by
         ext t; simp only [F, sq]
       rw [hFeq]
       exact hsq.congr_deriv (by simp only [F', Function.comp_apply, id_eq]; ring)
@@ -682,9 +687,9 @@ private lemma general_sq_integral (a b : ℝ) :
       hF_meas hF_int hF'_meas h_bound (integrable_pdf.const_mul _) h_diff).2
     have hval : ∫ x : ℝ, F' s₀ x = D s₀ := by
       have hrew : (fun x : ℝ => F' s₀ x) = fun x =>
-          (2 / √(1 + b ^ 2)) * stdNormalPDF (s₀ / √(1 + b ^ 2)) *
-            (√(1 + b ^ 2) * stdNormalPDF (√(1 + b ^ 2) * (x + s₀ * b / (1 + b ^ 2))) *
-              stdNormalCDF (s₀ / (1 + b ^ 2) + (b / √(1 + b ^ 2)) *
+          (2 / √(1 + b ^ 2)) * φ (s₀ / √(1 + b ^ 2)) *
+            (√(1 + b ^ 2) * φ (√(1 + b ^ 2) * (x + s₀ * b / (1 + b ^ 2))) *
+              Φ (s₀ / (1 + b ^ 2) + (b / √(1 + b ^ 2)) *
                 (√(1 + b ^ 2) * (x + s₀ * b / (1 + b ^ 2))))) := by
         ext x
         have harg : s₀ + b * x =
@@ -695,34 +700,34 @@ private lemma general_sq_integral (a b : ℝ) :
           field_simp [hpos.ne', hne]
           ring
         calc
-          F' s₀ x = 2 * (stdNormalPDF x * stdNormalPDF (s₀ + b * x)) * stdNormalCDF (s₀ + b * x) := by
+          F' s₀ x = 2 * (φ x * φ (s₀ + b * x)) * Φ (s₀ + b * x) := by
             simp only [F']; ring
-          _ = 2 * ((1 / √(1 + b ^ 2)) * stdNormalPDF (s₀ / √(1 + b ^ 2)) *
-                (√(1 + b ^ 2) * stdNormalPDF (√(1 + b ^ 2) * (x + s₀ * b / (1 + b ^ 2))))) *
-                stdNormalCDF (s₀ / (1 + b ^ 2) + (b / √(1 + b ^ 2)) *
+          _ = 2 * ((1 / √(1 + b ^ 2)) * φ (s₀ / √(1 + b ^ 2)) *
+                (√(1 + b ^ 2) * φ (√(1 + b ^ 2) * (x + s₀ * b / (1 + b ^ 2))))) *
+                Φ (s₀ / (1 + b ^ 2) + (b / √(1 + b ^ 2)) *
                   (√(1 + b ^ 2) * (x + s₀ * b / (1 + b ^ 2)))) := by
                 rw [pdf_mul_pdf_affine_eq s₀ b x, harg]
           _ = _ := by ring
       rw [hrew, integral_const_mul]
       have hpos : 0 < √(1 + b ^ 2) := by positivity
-      have hshift : ∫ x : ℝ, √(1 + b ^ 2) * stdNormalPDF (√(1 + b ^ 2) * (x + s₀ * b / (1 + b ^ 2))) *
-            stdNormalCDF (s₀ / (1 + b ^ 2) + (b / √(1 + b ^ 2)) *
+      have hshift : ∫ x : ℝ, √(1 + b ^ 2) * φ (√(1 + b ^ 2) * (x + s₀ * b / (1 + b ^ 2))) *
+            Φ (s₀ / (1 + b ^ 2) + (b / √(1 + b ^ 2)) *
               (√(1 + b ^ 2) * (x + s₀ * b / (1 + b ^ 2)))) =
-          ∫ x : ℝ, √(1 + b ^ 2) * stdNormalPDF (√(1 + b ^ 2) * x) *
-            stdNormalCDF (s₀ / (1 + b ^ 2) + (b / √(1 + b ^ 2)) * (√(1 + b ^ 2) * x)) :=
+          ∫ x : ℝ, √(1 + b ^ 2) * φ (√(1 + b ^ 2) * x) *
+            Φ (s₀ / (1 + b ^ 2) + (b / √(1 + b ^ 2)) * (√(1 + b ^ 2) * x)) :=
         integral_add_right_eq_self (fun x =>
-          √(1 + b ^ 2) * stdNormalPDF (√(1 + b ^ 2) * x) *
-            stdNormalCDF (s₀ / (1 + b ^ 2) + (b / √(1 + b ^ 2)) * (√(1 + b ^ 2) * x))) _
-      have hscale : ∫ x : ℝ, √(1 + b ^ 2) * stdNormalPDF (√(1 + b ^ 2) * x) *
-            stdNormalCDF (s₀ / (1 + b ^ 2) + (b / √(1 + b ^ 2)) * (√(1 + b ^ 2) * x)) =
-          ∫ u : ℝ, stdNormalPDF u * stdNormalCDF (s₀ / (1 + b ^ 2) + (b / √(1 + b ^ 2)) * u) := by
-        have hm : (fun x : ℝ => √(1 + b ^ 2) * stdNormalPDF (√(1 + b ^ 2) * x) *
-            stdNormalCDF (s₀ / (1 + b ^ 2) + (b / √(1 + b ^ 2)) * (√(1 + b ^ 2) * x))) =
-            fun x => √(1 + b ^ 2) * (stdNormalPDF (√(1 + b ^ 2) * x) *
-              stdNormalCDF (s₀ / (1 + b ^ 2) + (b / √(1 + b ^ 2)) * (√(1 + b ^ 2) * x))) := by
+          √(1 + b ^ 2) * φ (√(1 + b ^ 2) * x) *
+            Φ (s₀ / (1 + b ^ 2) + (b / √(1 + b ^ 2)) * (√(1 + b ^ 2) * x))) _
+      have hscale : ∫ x : ℝ, √(1 + b ^ 2) * φ (√(1 + b ^ 2) * x) *
+            Φ (s₀ / (1 + b ^ 2) + (b / √(1 + b ^ 2)) * (√(1 + b ^ 2) * x)) =
+          ∫ u : ℝ, φ u * Φ (s₀ / (1 + b ^ 2) + (b / √(1 + b ^ 2)) * u) := by
+        have hm : (fun x : ℝ => √(1 + b ^ 2) * φ (√(1 + b ^ 2) * x) *
+            Φ (s₀ / (1 + b ^ 2) + (b / √(1 + b ^ 2)) * (√(1 + b ^ 2) * x))) =
+            fun x => √(1 + b ^ 2) * (φ (√(1 + b ^ 2) * x) *
+              Φ (s₀ / (1 + b ^ 2) + (b / √(1 + b ^ 2)) * (√(1 + b ^ 2) * x))) := by
           ext x; ring
         rw [hm, integral_const_mul, MeasureTheory.Measure.integral_comp_mul_left
-          (fun u => stdNormalPDF u * stdNormalCDF (s₀ / (1 + b ^ 2) + (b / √(1 + b ^ 2)) * u))
+          (fun u => φ u * Φ (s₀ / (1 + b ^ 2) + (b / √(1 + b ^ 2)) * u))
           √(1 + b ^ 2), smul_eq_mul, abs_inv, abs_of_pos hpos]
         field_simp [hpos.ne']
       rw [hshift, hscale, linear_normal_integral]

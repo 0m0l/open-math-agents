@@ -52,6 +52,12 @@ lemma fwdDiff_iter_sum {ι : Type*} (s : Finset ι) (c : ι → ℤ) (v : ι →
     intro m
     simp only [Function.iterate_succ_apply', fwdDiff, ih, mul_sub, Finset.sum_sub_distrib]
 
+/-! ## Row automata -/
+
+/-- A deterministic automaton that reads the rows of an array from the top: the first row `s` is
+allowed when `startOk s` and leads to the state `start s`; in state `q` the next row `s` is allowed
+when `stepOk q s` and leads to `step q s`; an array is accepted when all its rows are allowed and
+the last state satisfies `acc`. -/
 structure RowAut (Row St : Type*) where
   startOk : Row → Bool
   start : Row → St
@@ -130,6 +136,12 @@ def Loop (q : St) : Prop := ∃ s, A.stepOk q s = true ∧ A.step q s = q
 instance decLoop [DecidableEq St] (q : St) : Decidable (A.Loop q) := by
   unfold Loop; infer_instance
 
+/-! ### Reading two rows at a time
+
+When the moves that keep the rank cycle with period 2 (for example column residues mod 3 that a
+repeated row permutes), the automaton that reads two rows at a time only moves one way. -/
+
+/-- The automaton that reads two rows at a time. -/
 def pair : RowAut (Row × Row) St where
   startOk p := A.startOk p.1 && A.stepOk (A.start p.1) p.2
   start p := A.step (A.start p.1) p.2

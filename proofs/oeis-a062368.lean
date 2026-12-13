@@ -22,29 +22,20 @@ lemma F_mult : F.IsMultiplicative := by
   unfold fourPowOmega
   rw [Nat.Coprime.primeFactors_mul hmn, Finset.card_union_of_disjoint hmn.disjoint_primeFactors, pow_add]
 
-lemma T_mult : (zeta * (zeta * (zeta * F))).IsMultiplicative :=
-  isMultiplicative_zeta.mul (isMultiplicative_zeta.mul (isMultiplicative_zeta.mul F_mult))
-
 lemma c1 (n : ℕ) : invMobius fourPowOmega n = (zeta * F) n := by
   rw [zeta_mul_apply]
   unfold invMobius
   apply Finset.sum_congr rfl
   intro d hd
-  rw [F_apply, if_neg (Nat.ne_of_gt (Nat.pos_of_mem_divisors hd))]
+  rw [F_apply, if_neg (Nat.pos_of_mem_divisors hd).ne']
 
 lemma c2 (n : ℕ) : invMobius (invMobius fourPowOmega) n = (zeta * (zeta * F)) n := by
   rw [zeta_mul_apply]
-  unfold invMobius
-  apply Finset.sum_congr rfl
-  intro d _
-  exact c1 d
+  exact Finset.sum_congr rfl fun d _ => c1 d
 
 lemma c3 (n : ℕ) : invMobius (invMobius (invMobius fourPowOmega)) n = (zeta * (zeta * (zeta * F))) n := by
   rw [zeta_mul_apply]
-  unfold invMobius
-  apply Finset.sum_congr rfl
-  intro d _
-  exact c2 d
+  exact Finset.sum_congr rfl fun d _ => c2 d
 
 lemma F_pp (p l : ℕ) (hp : p.Prime) : F (p ^ l) = if l = 0 then 1 else 4 := by
   rw [F_apply, if_neg (pow_ne_zero _ hp.ne_zero)]
@@ -81,12 +72,9 @@ lemma S3 (p k : ℕ) (hp : p.Prime) :
 
 theorem main_proof : ∀ n : ℕ, 0 < n → a n = invMobius (invMobius (invMobius fourPowOmega)) n := by
   intro n hn
-  rw [c3, IsMultiplicative.multiplicative_factorization _ T_mult (by omega)]
+  rw [c3, IsMultiplicative.multiplicative_factorization _ (isMultiplicative_zeta.mul (isMultiplicative_zeta.mul (isMultiplicative_zeta.mul F_mult))) (by omega)]
   unfold a
-  apply Finsupp.prod_congr
-  intro p hp
-  have hpp : p.Prime := Nat.prime_of_mem_primeFactors (by simpa [Nat.support_factorization] using hp)
-  exact Nat.div_eq_of_eq_mul_left (by norm_num) (S3 p _ hpp).symm
+  exact Finsupp.prod_congr fun p hp => Nat.div_eq_of_eq_mul_left (by norm_num) (S3 p _ (Nat.prime_of_mem_primeFactors (by simpa [Nat.support_factorization] using hp))).symm
 
 end OMA.P_oeis_a062368
 

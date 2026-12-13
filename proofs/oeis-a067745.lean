@@ -21,17 +21,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a067745.main := by
   have hodvd : o ∣ N := ⟨2 ^ v, by rw [mul_comm]; exact hNo.symm⟩
   -- the odd part is coprime to each factor of the denominator
   have hcop_n : Nat.Coprime o n := by
-    rw [Nat.Coprime]
-    set g := Nat.gcd o n
-    have hgN : g ∣ N := (Nat.gcd_dvd_left o n).trans hodvd
-    have hgn : g ∣ n := Nat.gcd_dvd_right o n
-    have hg2 : g ∣ 2 := by
-      have : 2 = 3 * n - N := by omega
-      rw [this]; exact Nat.dvd_sub (Dvd.dvd.mul_left hgn 3) hgN
-    have hgo : Nat.Coprime 2 g := Nat.Coprime.coprime_dvd_right (Nat.gcd_dvd_left o n) ho2
-    rcases (Nat.dvd_prime Nat.prime_two).mp hg2 with h | h
-    · exact h
-    · rw [h] at hgo; norm_num at hgo
+    have h : Nat.Coprime o (N + 2) := (Nat.coprime_add_iff_right hodvd).2 ho2.symm
+    rw [show N + 2 = 3 * n by omega] at h
+    exact Nat.Coprime.coprime_dvd_right (dvd_mul_left n 3) h
   have hcop_m : Nat.Coprime o (2 * n - 1) := by
     refine Nat.Coprime.coprime_dvd_left hodvd ?_
     rw [Nat.Coprime]

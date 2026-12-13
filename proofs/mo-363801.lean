@@ -19,13 +19,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_363801.main := by
   have hxdim := (fderiv ℝ X p).toLinearMap.finrank_range_add_finrank_ker
   rw [LinearMap.range_eq_top.mpr hsur, finrank_top, hgker] at hgdim
   rw [hker] at hxdim
-  have hxsur : Function.Surjective (fderiv ℝ X p) := LinearMap.range_eq_top.mp (Submodule.eq_top_of_finrank_eq (by omega))
+  have hxsur : (fderiv ℝ X p).range = ⊤ := Submodule.eq_top_of_finrank_eq (by omega)
   apply hne
   rw [← hran, heq]
-  ext y
-  constructor
-  · rintro ⟨z,rfl⟩
-    obtain ⟨v,rfl⟩ := hxsur z
-    exact ⟨v,rfl⟩
-  · rintro ⟨v,rfl⟩
-    exact ⟨_,rfl⟩
+  exact (LinearMap.range_comp_of_range_eq_top _ hxsur).symm

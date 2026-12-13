@@ -49,50 +49,34 @@ private def Returns (a : ℕ) : Prop :=
   ∀ b : Fin 64, 0 < a → 0 < b.val → a + b.val < 64 →
     advance 46 (a,b.val) = advance 40 (a,b.val)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 2500000 in
 private lemma rows0 : ∀ i : Fin 8, Returns (0+i.val) := by
   unfold Returns
   decide +kernel
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 2500000 in
 private lemma rows1 : ∀ i : Fin 8, Returns (8+i.val) := by
   unfold Returns
   decide +kernel
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 2500000 in
 private lemma rows2 : ∀ i : Fin 8, Returns (16+i.val) := by
   unfold Returns
   decide +kernel
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 2500000 in
 private lemma rows3 : ∀ i : Fin 8, Returns (24+i.val) := by
   unfold Returns
   decide +kernel
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 2500000 in
 private lemma rows4 : ∀ i : Fin 8, Returns (32+i.val) := by
   unfold Returns
   decide +kernel
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 2500000 in
 private lemma rows5 : ∀ i : Fin 8, Returns (40+i.val) := by
   unfold Returns
   decide +kernel
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 2500000 in
 private lemma rows6 : ∀ i : Fin 8, Returns (48+i.val) := by
   unfold Returns
   decide +kernel
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 2500000 in
 private lemma rows7 : ∀ i : Fin 8, Returns (56+i.val) := by
   unfold Returns
   decide +kernel

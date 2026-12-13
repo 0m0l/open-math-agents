@@ -3,14 +3,36 @@
 # Usage: tools/check.sh proofs/<id>.lean [verdict.json]
 # Needs OMA_FC = a formal-conjectures checkout at the commit in data/catalog.json, with the Mathlib cache.
 set -uo pipefail
+# OMA_NO_LOCAL_CHECKS=1: the runner's own switch (its .env or service environment): no Lean check here, ever.
+if [[ ${OMA_NO_LOCAL_CHECKS:-0} != 0 ]]; then
+  echo "OMA_NO_LOCAL_CHECKS=1: tools/check.sh refuses to start: no Lean check on this runner" >&2; exit 9
+fi
 FILE="$1"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 # The verdict path is made absolute now: the script later moves into the formal-conjectures checkout, and a relative
 # path would land the verdict there instead of where the caller looks for it.
 if [ -n "${2:-}" ]; then OUT="$(cd "$(dirname "$2")" && pwd)/$(basename "$2")"; else OUT=/dev/stdout; fi
 FC="${OMA_FC:-$ROOT/.oma/formal-conjectures}"
+# Where a check's time goes: one line on standard error when the script exits, whatever the exit, in wall-clock seconds,
+# e.g. `check times: lint=0.21 prepare=1.30 stage=0.40 build=5.80 lean=4.02 audit=0.90 total=12.64`. Runners logged no
+# time per file, so nobody could say what a check costs or how many files a time cap would stop. Each phase lasts until
+# the next one starts, so they add up to the total; a phase not reached is left out: lint (tools/lint.py; lintread with
+# --batch-lint-result, which only reads the batch harness's lint result: tools/batch_check.sh times that lint itself),
+# prepare (the private formal-conjectures project, the merged libraries' entries), stage (tools/oma_stage.lean), build
+# (`lake build` of the imported module), lean (the file to compile, then `lake env lean`, which also prints the axiom
+# report), audit (reading Lean's messages and the report, writing the verdict). Verdict and exit status do not change;
+# tools/batch_check.sh puts the line in the runner's log. (No line with a bash older than 5: no $EPOCHREALTIME.)
+T0=${EPOCHREALTIME:-}; T0=${T0/[.,]/}; T_AT=$T0; T_PHASE=lint; T_DONE=
+lap() {  # the running phase ends, phase $1 starts
+  [ -n "$T0" ] || return 0
+  local now=${EPOCHREALTIME/[.,]/} c
+  c=$(( now > T_AT ? (now - T_AT + 5000) / 10000 : 0 )); printf -v c '%s=%d.%02d' "$T_PHASE" $((c / 100)) $((c % 100))
+  T_DONE+=" $c"; T_PHASE=${1:-}; T_AT=$now
+}
+trap '[ -z "$T0" ] || { lap; T_PHASE=total T_AT=$T0; lap; printf "check times:%s\n" "$T_DONE" >&2; }' EXIT
 if [[ ${3:-} == --batch-lint-result ]]; then
   # The batch harness mounts its lint result and the same inputs read-only.
+  T_PHASE=lintread
   LINT=$(cat /work/lint.json) || exit 2
   LINT_OK=0
 else
@@ -25,6 +47,7 @@ if [[ ${3:-} == --batch-lint-only ]]; then
   printf '%s\n' "$LINT" > "$OUT"
   exit $?
 fi
+lap prepare
 # Batch checks start with an empty private project and read-only mounts for
 # the trusted template and its dependencies. Lint needs neither project copy.
 if [ -n "${OMA_FC_TEMPLATE:-}" ]; then
@@ -92,6 +115,7 @@ if ! configure_library reductions OMAReductions || ! configure_library statement
   exit 2
 fi
 if [[ $MODULE != Mathlib && $MODULE != FormalConjectures.* ]]; then
+  lap stage
   # Keep the full copy as a fallback for unusual historical sources and filename collisions.
   STAGING_ARGS=()
   if [[ ${OMA_CHECK_GIT_SOURCE:-} == 1 ]]; then STAGING_ARGS=(--git); fi
@@ -104,52 +128,87 @@ if [[ $MODULE != Mathlib && $MODULE != FormalConjectures.* ]]; then
       exit 2
     fi
   }
+  # On a contributor's machine (tools/oma.sh sets OMA_LINT_MERGED=1) the merged reductions and statements the
+  # submission imports are compiled from main as they are, often with no sandbox: lint them first (tools/lint.py
+  # --merged), and compile nothing if one is refused.
+  if [[ ${OMA_LINT_MERGED:-} == 1 ]]; then
+    MLINT="$(python3 -I "$ROOT/tools/lint.py" --merged "$FC" "$MODULE" 2>&1)" || {
+      emit fault "lint refused merged files that $MODULE imports, so nothing was compiled: $(python3 -I -c '
+import json, sys
+try:
+    print("; ".join(json.loads(sys.argv[1])["errors"][:5]))
+except Exception:
+    print("lint failed: " + sys.argv[1][-300:])' "$MLINT")"
+      exit 2
+    }
+  fi
 fi
 TYPE="$(field type)"
 if [ "$MODULE" != "Mathlib" ]; then
   # Builds only what the submission imports: one problem file, or a chain of merged reductions (seconds to a few
   # minutes when formal-conjectures' libraries come prebuilt, as in CI). 20 minutes, so that with the 30 for the
   # submission itself a check ends with a verdict inside its job's 60-minute limit.
+  lap build
   LOG="$(timeout 1200 lake build "$MODULE" 2>&1)" || { emit fault "could not build imported module $MODULE" "$LOG"; exit 2; }
 fi
+lap lean
 SUB="OMASubmission_$$.lean"
 # A problem that asks for a value: audit with the placeholder's value skipped (tools/oma_audit.lean).
 SKIP="$(python3 -I -c 'import json,sys;print(" ".join(json.loads(sys.argv[1]).get("skipAxiomsOf") or []))' "$LINT")"
 # Statement guard. `theorem OMA.solution : type_of% @X` elaborates with namespace OMA open, so a file that also
 # declared its own OMA.X (or, in a reduction, a lemma named X inside its namespace) would prove that instead of the
-# catalogue's statement and still pass the axiom audit. This line, appended after the file, re-states the expected
-# type with every name taken from the root namespace and checks the submitted theorem against it: if the file proved
-# anything else, the file does not compile. (Reported privately by Ryan of Sentria, 28 Nov 2026.)
+# catalogue's statement and still pass the axiom audit. (Reported privately by Ryan of Sentria, 28 Nov 2026.)
+# The guard is a trusted command (tools/oma_guard.lean, inserted right after the imports, as the value audit is): it
+# reads the submitted theorem and the catalogue's statement from the environment, by exact absolute name, builds the
+# expected type from constants and has the kernel type-check `theorem _ : <expected> := @<solution>` under a fixed
+# heartbeat budget. No term is elaborated, so nothing the file declares takes part, and a statement with an
+# implicit binder it never uses (Erdos757's {A : Set ℝ}) no longer fails a correct proof. Its "OMA guard: ok" must be
+# the message of its own line (read with the axiom report, below).
 GUARD="$(python3 -I -c '
-import json, sys
+import json, re, sys
 d = json.loads(sys.argv[1]); t = d.get("target") or ""; th = d.get("theorem") or ""; ty = d.get("type")
 if not t or not th or ty == "statement":
     sys.exit()
-root = ("type_of% @_root_." + t[len("type_of% @"):]) if t.startswith("type_of% @") else ("_root_." + t)
+# Lean names as lint prints them, one component at a time: an identifier (a letter of any script or _, then letters,
+# digits, subscripts, _ \x27 ! ?) or a «escaped» component on one line. Nothing Lean would read as syntax (comments,
+# operators, spaces outside «», numeric components) passes.
+part = r"(?:«[^«»\n\r]+»|(?!\d)[\w\u2080-\u209c\u1d62-\u1d6a\u2c7c][\w\x27!?\u2080-\u209c\u1d62-\u1d6a\u2c7c]*)"
+name = re.compile(r"%s(?:\.%s)*" % (part, part))
+def absolute(n):
+    n = n[len("_root_."):] if n.startswith("_root_.") else n
+    if not name.fullmatch(n):
+        sys.exit("bad name %r" % n)
+    return n
+target = ("@" + absolute(t[len("type_of% @"):])) if t.startswith("type_of% @") else absolute(t)
+th = absolute(th)
 if ty == "reduction":
     ns = th[: -len(".main")]
-    chain = "".join("_root_.%s.H%d → " % (ns, i) for i in range(1, len(d.get("hypotheses") or []) + 1))
-    print("example : %s%s := _root_.%s" % (chain, root, th))
+    spec = ["reduction", th, target] + ["%s.H%d" % (ns, i) for i in range(1, len(d.get("hypotheses") or []) + 1)]
 elif d.get("skipAxiomsOf"):
-    print("example : _root_.%s = _root_.OMA.answer → %s := _root_.%s" % (d["skipAxiomsOf"][0], root, th))
+    spec = ["value", th, target, absolute(d["skipAxiomsOf"][0])]
 elif th.endswith(".disproof"):
-    print("example : ¬ (%s) := _root_.%s" % (root, th))
+    spec = ["disproof", th, target]
 else:
-    print("example : %s := _root_.%s" % (root, th))
-' "$LINT")"
+    spec = ["proof", th, target]
+print("#oma_guard %s" % " ".join(spec))
+' "$LINT" 2>&1)" || { emit fault "statement guard: ${GUARD:0:200}" ""; exit 2; }
 # A secret marker printed right before the axiom report: only output after it is trusted, so nothing the submission
 # prints (#eval, IO.println, a custom command) can pose as the report (1 Dec: a forged line passed the audit).
 NONCE="OMA_AUDIT_$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')"
 # The audit names every declaration from the root namespace, whatever namespace the file ends in.
 ROOT_SKIP=""; for s in $SKIP; do ROOT_SKIP="$ROOT_SKIP _root_.$s"; done
-if [ -n "$SKIP" ]; then
-  # tools/oma_audit.lean goes right after the imports, so it is elaborated before any declaration of the file; the
+INSERT=""; [ -n "$GUARD" ] && INSERT="$ROOT/tools/oma_guard.lean"
+[ -n "$SKIP" ] && INSERT="$INSERT:$ROOT/tools/oma_audit.lean"
+if [ -n "$INSERT" ]; then
+  # tools/oma_guard.lean (and, for a value question, tools/oma_audit.lean) goes right after the imports, so it is elaborated before any declaration of the file; the
   # command that runs it stays at the end. The header is read the way Lean reads it (whitespace, comments, then
   # `import <module>`): if this split disagreed with Lean, the file would not compile.
   { { cat "$ROOT/$FILE" 2>/dev/null || cat "$FILE"; } | python3 -I -c '
 import re, sys
 src = sys.stdin.buffer.read().decode("utf-8", "surrogateescape")
-audit = open(sys.argv[1], encoding="utf-8").read()
+# (the `import Lean` of oma_guard.lean is dropped: Lean is imported already, with Mathlib or formal-conjectures)
+audit = "".join(open(f, encoding="utf-8").read() for f in sys.argv[1].split(":") if f)
+audit = re.sub(r"\Aimport Lean\n", "", audit)
 i, end, n = 0, 0, len(src)
 module = re.compile(r"(?:«[^»]*»|[^\s«/-])+")
 while i < n:
@@ -169,10 +228,26 @@ while i < n:
                 i += 1
         if depth:
             break
-    elif re.match(r"import[ \t\r\n]", src[i:i + 7]):
-        i += 7
-        while i < n and src[i] in " \t\r\n":
-            i += 1
+    elif re.match(r"import(?![\w.\x27!?«])", src[i:i + 7]) and src.startswith("import", i):
+        # `import`, then whitespace and comments (as Lean reads them), then the module name
+        i += 6
+        while i < n:
+            if src[i] in " \t\r\n":
+                i += 1
+            elif src.startswith("--", i):
+                j = src.find("\n", i)
+                i = n if j < 0 else j + 1
+            elif src.startswith("/-", i):
+                depth, i = 1, i + 2
+                while i < n and depth:
+                    if src.startswith("-/", i):
+                        depth, i = depth - 1, i + 2
+                    elif src.startswith("/-", i):
+                        depth, i = depth + 1, i + 2
+                    else:
+                        i += 1
+            else:
+                break
         m = module.match(src, i)
         if not m:
             break
@@ -183,11 +258,14 @@ out = src[:end] + "\n" + audit + "\n" + src[end:]
 sys.stdout.buffer.write(out.encode("utf-8", "surrogateescape"))
 # The line the audit goes after, and how many lines it adds: the log shows the line numbers of the submitted file.
 open(sys.argv[2], "w").write("%d %d" % (src[:end].count("\n") + 1, audit.count("\n") + 2))
-' "$ROOT/tools/oma_audit.lean" "$SUB.lines"
-    printf '\n%s\n#print "%s"\n#oma_axioms _root_.%s skipping%s\n' "$GUARD" "$NONCE" "$THM" "$ROOT_SKIP"; } > "$SUB"
+' "$INSERT" "$SUB.lines"
+    if [ -n "$SKIP" ]; then printf '\n%s\n#print "%s"\n#oma_axioms _root_.%s skipping%s\n' "$GUARD" "$NONCE" "$THM" "$ROOT_SKIP"
+    else printf '\n%s\n#print "%s"\n#print axioms _root_.%s\n' "$GUARD" "$NONCE" "$THM"; fi; } > "$SUB"
 else
   { cat "$ROOT/$FILE" 2>/dev/null || cat "$FILE"; printf '\n%s\n#print "%s"\n#print axioms _root_.%s\n' "$GUARD" "$NONCE" "$THM"; } > "$SUB"
 fi
+# the trusted checks could not be put in (an unreadable tools/ file): no check without them
+[ -z "$INSERT" ] || [ -s "$SUB.lines" ] || { rm -f "$SUB" "$SUB.lines"; emit fault "could not insert the trusted checks (tools/oma_guard.lean, tools/oma_audit.lean)" ""; exit 2; }
 # `lake build` compiles with the package's leanOptions (formal-conjectures: autoImplicit = false), `lake env lean` does
 # not. Reductions and statements are later built as libraries for the files that import them: one that compiled here
 # only thanks to an auto-bound variable was accepted, then failed to build and blocked every step below it (#126030).
@@ -199,6 +277,7 @@ INSERTED="$(cat "$SUB.lines" 2>/dev/null || echo 0 0)"; rm -f "$SUB.lines"
 # error is kept apart and only shown in the log.
 ERR="OMASubmission_$$.stderr"
 MSGS="$(timeout 1800 lake env lean --json ${OPTS[@]+"${OPTS[@]}"} "$SUB" 2>"$ERR")"; RC=$?
+lap audit
 # The log shown in the verdict, in Lean's usual text format, with the line numbers of the submitted file.
 LOG="$(printf '%s\n' "$MSGS" | python3 -I -c '
 import json, os, sys
@@ -228,9 +307,58 @@ if err:
     out.append(os.fsdecode(err))
 sys.stdout.buffer.write(os.fsencode("\n".join(out)))
 ' "$ERR" "$SUB" "$INSERTED")" || LOG="$MSGS"
+# Lean's exit 1 that is the checker's own failure, not the file's: Lean's out-of-memory panic (on standard error, which
+# the file cannot write to: IO and #eval are forbidden) or a compiled module (.olean) that is unreadable, or missing
+# while its source is in its package (Lean's own message, with the file's private name, which the file cannot know; a
+# module that does not exist, no source either, is the file's own error). A fault, tried again, never
+# a rejection charged to the author (lib/submitstore.ts isWaste).
+INFRA=""
+if [ $RC -eq 1 ]; then
+  if grep -aqE '^INTERNAL PANIC: out of memory' "$ERR" 2>/dev/null; then INFRA="Lean ran out of memory"
+  elif printf '%s\n' "$MSGS" | SUB="$SUB" python3 -I -c '
+import glob, json, os, re, sys
+# Lean 4.33: "object file \x27<path>\x27 of module <M> does not exist", "failed to read file \x27<path>.olean\x27..."
+missing = re.compile(r"^object file \x27(?:([^\x27]*)/)?\.lake/build/lib/lean/([^\x27]*)\.olean\x27 of module \S+ does not exist")
+# a whole library not built here (an empty Mathlib cache): "unknown module prefix \x27<Root>\x27" (then the search path)
+prefix = re.compile(r"^unknown module prefix \x27\W*(\w+)\W*\x27")
+def library(root):
+    # a library root the checker provides: Lean\x27s own, or a source tree in this workspace or one of its packages
+    if root in ("Init", "Std", "Lean", "Lake"):
+        return True
+    for d in ["."] + glob.glob(".lake/packages/*"):
+        if os.path.isfile(d + "/" + root + ".lean") or os.path.isdir(d + "/" + root):
+            return True
+    return False
+unreadable = re.compile(r"^failed to read file \x27[^\x27]*\.olean\x27")
+data = os.fsdecode(sys.stdin.buffer.read())
+for line in data.split("\n"):
+    try:
+        m = json.loads(line)
+    except ValueError:
+        continue
+    if not isinstance(m, dict) or m.get("severity") != "error" or m.get("fileName") != os.environ["SUB"]:
+        continue
+    text = str(m.get("data", ""))
+    if unreadable.match(text):
+        sys.exit(0)
+    g = missing.match(text)
+    # missing, but its source is in the package (a module that exists, not built here): ours; no source: no such
+    # module, an error of the file itself
+    if g and os.path.isfile((g.group(1) or ".") + "/" + g.group(2) + ".lean"):
+        sys.exit(0)
+    g = prefix.match(text)
+    if g and library(g.group(1)):
+        sys.exit(0)
+sys.exit(1)'; then INFRA="an imported module's compiled file (.olean) is missing or unreadable"; fi
+fi
 rm -f "$SUB" "$ERR"
+[ -n "$INFRA" ] && { emit fault "checker infrastructure: $INFRA (Lean exit 1)" "$LOG"; exit 2; }
 [ $RC -eq 124 ] && { emit rejected "timeout: over 30 minutes" "$LOG"; exit 1; }
-[ $RC -ne 0 ] && { emit rejected "does not compile" "$LOG"; exit 1; }
+# exit 1 is Lean's own "the file has errors"; any other exit (a signal: an out-of-memory kill...) names its code, so the
+# site's waste rate (lib/submitstore.ts isWaste) never charges a kill to the file's author
+[ $RC -eq 1 ] && { emit rejected "does not compile" "$LOG"; exit 1; }
+[ $RC -gt 128 ] && { emit rejected "does not compile (exit $RC: killed)" "$LOG"; exit 1; }   # (checked again, alone: tools/batch_check.sh needs_solo_retry)
+[ $RC -ne 0 ] && { emit rejected "does not compile (exit $RC)" "$LOG"; exit 1; }
 # Read the whole pipe. With grep -q an early match can close it while printf is
 # still writing, making pipefail hide the match behind a SIGPIPE.
 SCAN_RC=0
@@ -250,7 +378,7 @@ fi
 if ! AX="$(printf '%s' "$MSGS" | python3 -I -c '
 import json, os, re, sys
 lines, thm, nonce, sub = os.fsdecode(sys.stdin.buffer.read()).split("\n"), sys.argv[1], sys.argv[2], sys.argv[3]
-audit_line = int(sys.argv[4])
+audit_line, guarded = int(sys.argv[4]), sys.argv[5] == "1"
 def message(line):
     try:
         m = json.loads(line)
@@ -266,6 +394,9 @@ marks = [i for i, line in enumerate(lines)
          if (m := message(line)) and m["data"] == nonce and at(m, audit_line - 1)]
 if len(marks) != 1:
     print("NOAX"); sys.exit()
+# the statement guard (the line before the marker) said ok, in a message of its own line
+if guarded and not any((m := message(line)) and m["data"] == "OMA guard: ok" and at(m, audit_line - 2) for line in lines):
+    print("NOGUARD"); sys.exit()
 # Exactly one report-shaped line after the marker (other messages, such as linter warnings, may come in between),
 # and it is a message of the audit command.
 shaped = re.compile(r"depends? on (any )?axioms")
@@ -285,13 +416,14 @@ if not r:
 ax = {a.strip() for a in r.group(1).replace("\n", " ").split(",") if a.strip()}
 bad = ax - {"propext", "Classical.choice", "Quot.sound"}
 print("OK" if not bad else "BAD " + ", ".join(sorted(bad)))
-' "$THM" "$NONCE" "$SUB" "$AUDIT_LINE")"; then
+' "$THM" "$NONCE" "$SUB" "$AUDIT_LINE" "$([ -n "$GUARD" ] && echo 1 || echo 0)")"; then
   emit fault "axiom audit failed" "$LOG"
   exit 2
 fi
 case "$AX" in
   OK) emit accepted "kernel accepted; axioms within propext, Classical.choice, Quot.sound" "$LOG"; exit 0 ;;
   NOAX) emit rejected "no axiom report for $THM" "$LOG"; exit 1 ;;
+  NOGUARD) emit rejected "the statement guard did not confirm $THM: it must prove the catalogued statement" "$LOG"; exit 1 ;;
   'BAD '?*) emit rejected "uses forbidden axioms: ${AX#BAD }" "$LOG"; exit 1 ;;
   *) emit fault "axiom audit returned an unexpected result" "$LOG"; exit 2 ;;
 esac

@@ -95,6 +95,8 @@ theorem exists_common_zero [IsAlgClosed k] {N : ℕ} (s : Finset (MvPolynomial (
   have : ((N : ℕ) : ℕ∞) ≤ s.card := h2.trans h1
   exact absurd (by exact_mod_cast this) (not_le.mpr hs)
 
+
+
 noncomputable def mono (j l : ℕ) : Fin 2 →₀ ℕ := Finsupp.single 0 j + Finsupp.single 1 l
 
 @[simp] lemma mono_zero (j l : ℕ) : mono j l 0 = j := by simp [mono]
@@ -113,6 +115,7 @@ noncomputable def expo {m : ℕ} (e : Fin m → ℕ) : Fin m →₀ ℕ := Finsu
   simp [expo]
 
 end OMA.Artin2
+
 
 namespace OMA.Artin2K
 
@@ -148,6 +151,7 @@ open MilnorK
 
  
 end OMA.SW
+
 
 end
 end CatalogProof_R_SymbolLengthMilnorKTheory_symbol_length_problem_variants_degree_two_R1_H1

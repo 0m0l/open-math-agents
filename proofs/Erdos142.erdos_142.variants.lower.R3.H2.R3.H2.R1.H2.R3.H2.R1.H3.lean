@@ -1,5 +1,4 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R3_H2_R3_H2_R1_H2_R3_H2_R1
-import Mathlib
 
 /-!
 # A colouring with 3^k colours whose monochromatic three-term progressions have step divisible by 12^k
@@ -34,13 +33,11 @@ theorem col : ∀ k : ℕ, ∃ c : ℕ → Fin (3 ^ k), ∀ a t : ℕ,
   | succ k ih =>
     obtain ⟨c, hc⟩ := ih
     have hg : ∀ a : ℕ, gl (a % 12) < 3 := fun a => gl_lt _ (Nat.mod_lt _ (by norm_num))
-    have hlt : ∀ a : ℕ, gl (a % 12) + 3 * (c (a / 12)).val < 3 ^ (k + 1) := by
-      intro a
+    refine ⟨fun a => ⟨gl (a % 12) + 3 * (c (a / 12)).val, by
       have h1 := hg a
       have h2 := (c (a / 12)).isLt
       rw [pow_succ]
-      omega
-    refine ⟨fun a => ⟨gl (a % 12) + 3 * (c (a / 12)).val, hlt a⟩, ?_⟩
+      omega⟩, ?_⟩
     intro a t h1 h2
     have e1 : gl (a % 12) + 3 * (c (a / 12)).val
         = gl ((a + t) % 12) + 3 * (c ((a + t) / 12)).val := congrArg Fin.val h1
@@ -64,9 +61,7 @@ theorem col : ∀ k : ℕ, ∃ c : ℕ → Fin (3 ^ k), ∀ a t : ℕ,
     have q2 : (a + 2 * (12 * t')) / 12 = a / 12 + 2 * t' := by omega
     rw [q1] at v1 v2
     rw [q2] at v2
-    have hk := hc (a / 12) t' (Fin.ext v1) (Fin.ext v2)
-    rw [pow_succ, mul_comm]
-    exact Nat.mul_dvd_mul_left 12 hk
+    exact pow_succ' 12 k ▸ Nat.mul_dvd_mul_left 12 (hc _ _ (Fin.ext v1) (Fin.ext v2))
 
 end OMABase12
 

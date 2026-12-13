@@ -1,6 +1,9 @@
 import FormalConjectures.WrittenOnTheWallII.GraphConjecture25
 import Mathlib.Combinatorics.SimpleGraph.Prod
 
+/-! Counterexample from @Deldor14 (#100), simplified by @joshuadc11 (#13313) and @MMexicann.
+The coordinate-color injection and distinct-coordinate image are retained. -/
+
 open SimpleGraph Finset
 
 theorem OMA.solution : type_of% @WrittenOnTheWallII.GraphConjecture25.conjecture25 := by
@@ -19,9 +22,7 @@ theorem OMA.solution : type_of% @WrittenOnTheWallII.GraphConjecture25.conjecture
       by_cases hx : x.1 = ⟨0⟩ <;> simp [z, hx] <;> decide
     let U := (univ.erase x.2).image (fun j => (z, j))
     have hU : U.card = 6 := by
-      rw [card_image_of_injective _ (fun _ _ h => congrArg Prod.snd h),
-        card_erase_of_mem (mem_univ _)]
-      decide
+      simp [U, card_image_of_injective _ (Prod.mk_right_injective z)]
     rw [← hU]
     apply card_le_card
     intro y hy
@@ -35,13 +36,11 @@ theorem OMA.solution : type_of% @WrittenOnTheWallII.GraphConjecture25.conjecture
     let f : (↑s : Set (A × Fin 7)) → A × Fin 2 := fun x => (x.1.1, c x)
     have hf : Function.Injective f := by
       intro x y he
-      have h₁ : x.1.1 = y.1.1 := congrArg (Prod.fst : A × Fin 2 → A) he
+      obtain ⟨h₁, h₂⟩ := Prod.mk.inj he
       apply Subtype.ext
       apply Prod.ext h₁
-      by_contra h₂
-      apply c.valid _ (congrArg (Prod.snd : A × Fin 2 → Fin 2) he)
-      change G.Adj x.1 y.1
-      simp [G, h₁, h₂]
+      by_contra hn
+      exact c.valid (by change G.Adj x.1 y.1; simp [G, h₁, hn]) h₂
     simpa [A] using Fintype.card_le_of_injective f hf
   have hBR : (b G : ℝ) ≤ 4 := by unfold b; exact_mod_cast hB
   have hdR : (6 : ℝ) ≤ d := by exact_mod_cast hd

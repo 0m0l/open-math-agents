@@ -155,40 +155,6 @@ theorem noLabel (g : Node → ℝ) (hg : StrictMono g) : False := by
       · exact fun h => hj.not_ge h.1
   exact noReal (diagonal g) (fun {_ j} hj => hi j _ hj)
 
-/-- A countable family of upper sets separating comparable elements is a necessary
-and sufficient extra hypothesis for a real-valued strictly increasing map. -/
-theorem separating_criterion {T : Type*} [PartialOrder T] :
-    (∃ f : T → ℝ, StrictMono f) ↔
-      ∃ U : ℕ → Set T, (∀ n, IsUpperSet (U n)) ∧
-        ∀ x y : T, x < y → ∃ n, x ∉ U n ∧ y ∈ U n := by
-  classical
-  constructor
-  · rintro ⟨f,hf⟩
-    obtain ⟨q,hq⟩ := exists_surjective_nat ℚ
-    refine ⟨fun n => {x | (q n : ℝ) < f x}, fun n _ _ h h' => lt_of_lt_of_le h' (hf.monotone h), ?_⟩
-    intro x y h
-    obtain ⟨r,hxr,hry⟩ := exists_rat_btwn (hf h)
-    obtain ⟨n,rfl⟩ := hq r
-    exact ⟨n,hxr.not_gt,hry⟩
-  · rintro ⟨U,hU,hsep⟩
-    let w (x : T) (n : ℕ) : ℝ := if x ∈ U n then (1/2 : ℝ)^n else 0
-    have hnn (x : T) (n : ℕ) : 0 ≤ w x n := by unfold w; split <;> positivity
-    have hsum (x : T) : Summable (w x) := by
-      apply Summable.of_nonneg_of_le (hnn x) _ (summable_geometric_of_lt_one
-        (by norm_num : 0 ≤ (1/2 : ℝ)) (by norm_num))
-      intro n
-      unfold w
-      split <;> first | rfl | positivity
-    refine ⟨fun x => ∑' n, w x n, ?_⟩
-    intro x y hxy
-    obtain ⟨n,hn,hn'⟩ := hsep x y hxy
-    apply Summable.tsum_lt_tsum_of_nonneg (hnn x) _ (i := n) _ (hsum y)
-    · intro i
-      by_cases hi : x ∈ U i
-      · simp [w,hi,hU i hxy.le hi]
-      · simpa [w,hi] using hnn y i
-    · simp [w,hn,hn',pow_pos (by norm_num : 0 < (1/2 : ℝ))]
-
 end OMA.TreeExample
 
 end

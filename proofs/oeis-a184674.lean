@@ -1,23 +1,27 @@
 import OMAStatements.S_oeis_a184674
-import Mathlib
 
+-- Original proof: @hubertgabrys; statement: @Heart-galaxy.
+-- Compute both floors by division of the integral numerator by four.
+-- Independent extension of our earlier scaled-floor proof.
 open OMA.S_oeis_a184674 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a184674.main := by
   intro n hn
-  have s (x : ℚ) (hx : 2 ≤ x) : x^2/4 - 1/2 < (x/2 - 1/(2*x))^2 ∧ (x/2 - 1/(2*x))^2 < x^2/4 - 1/4 := by
-    have h0 : 0 < x := by linarith
-    have e : (x/2 - 1/(2*x))^2 = x^2/4 - 1/2 + 1/(4*x^2) := by
-      field_simp
-      ring
-    have : 1/(4*x^2) < 1/4 := by
-      rw [div_lt_div_iff₀ (by positivity) (by norm_num)]
-      nlinarith
-    rw [e]
-    constructor <;> linarith [show 0 < 1/(4*x^2) by positivity]
-  have k (y : ℚ) (v : ℤ) (h1 : (v:ℚ) ≤ y) (h2 : y < v + 1) : ⌊y⌋ = v := Int.floor_eq_iff.2 ⟨h1, h2⟩
-  have hj (j : ℕ) : (0:ℚ) ≤ j := j.cast_nonneg
-  obtain ⟨j, rfl | rfl⟩ : ∃ j, n = 2*j+2 ∨ n = 2*j+3 := ⟨(n-2)/2, by omega⟩
-  · obtain ⟨h1, h2⟩ := s (2*j+2) (by linarith [hj j])
-    rw [a, b, show 2*j+2-1 = 2*j+1 from rfl, k _ ((j:ℤ)^2+2*j) ?_ ?_, k _ ((j:ℤ)^2+4*j+2) ?_ ?_] <;> push_cast <;> linarith
-  · obtain ⟨h1, h2⟩ := s (2*j+3) (by linarith [hj j])
-    rw [a, b, show 2*j+3-1 = 2*j+2 from rfl, k _ ((j:ℤ)^2+3*j+1) ?_ ?_, k _ ((j:ℤ)^2+5*j+4) ?_ ?_] <;> push_cast <;> linarith
+  have hnq : (2 : ℚ) ≤ n := by exact_mod_cast hn
+  let x : ℚ := ((n : ℚ)/2 - 1/(2*n))^2
+  have hf : ⌊4*x⌋ = (n : ℤ)^2-2 := by
+    rw [show 4*x = (n : ℚ)^2-2+1/(n : ℚ)^2 by dsimp [x]; field_simp; ring,
+      Int.floor_eq_iff]
+    push_cast
+    have hu : 1/(n : ℚ)^2 < 1 := (div_lt_one (by positivity)).2 (by nlinarith)
+    constructor <;> linarith [show 0 ≤ 1/(n : ℚ)^2 by positivity]
+  have hr : (n : ℤ)^2 % 4 ≤ 1 := by
+    rcases Int.even_or_odd (n : ℤ) with ⟨k,h⟩ | ⟨k,h⟩ <;> rw [h] <;> ring_nf <;> omega
+  unfold a b
+  change (n : ℤ)+⌊x⌋ = _
+  rw [← Int.cast_mul_floor_div_cancel_of_pos (n:=4) (by decide) x]
+  norm_num only [Int.cast_ofNat]
+  rw [hf, show (((n-1 : ℕ) : ℚ)^2+6*((n-1 : ℕ) : ℚ)+1)/4 =
+    (((n : ℤ)^2+4*n-4 : ℤ) : ℚ)/(↑(4 : ℤ) : ℚ) by
+      push_cast [Nat.cast_sub (show 1 ≤ n by omega)]; ring,
+    Int.floor_div_cast_of_nonneg (n:=4) (by decide), Int.floor_intCast]
+  omega

@@ -9,7 +9,6 @@ import Mathlib
 -- product of its prime factors, all of which divide b^(n-1) - 1.
 
 theorem OMA.solution : OMA.R_Erdos1057_erdos_1057_variants_agp_infinite_R1.H3 := by
-  unfold OMA.R_Erdos1057_erdos_1057_variants_agp_infinite_R1.H3
   intro n hn hnp hsq hdvd b hb hcop
   refine ⟨?_, hnp, hn⟩
   unfold Nat.ProbablePrime

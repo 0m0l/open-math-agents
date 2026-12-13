@@ -1,13 +1,12 @@
 import OMAReductions.R_oeis_a348506_R1
 
-namespace USigmaNSF
 
 open OMA.S_oeis_a348506
 
 /-- For non-squarefree `k > 0`, some prime divisor `p` is not a unitary divisor, so
 `usigma k < σ k`. -/
-theorem usigma_lt (k : ℕ) (hk : 0 < k) (hsq : ¬ Squarefree k) :
-    usigma k < ArithmeticFunction.sigma 1 k := by
+theorem OMA.solution : OMA.R_oeis_a348506_R1.H1 := by
+  intro k hk hsq
   rw [Nat.squarefree_iff_prime_squarefree] at hsq
   push_neg at hsq
   obtain ⟨p, hp, hpp⟩ := hsq
@@ -25,6 +24,3 @@ theorem usigma_lt (k : ℕ) (hk : 0 < k) (hsq : ¬ Squarefree k) :
   exact Finset.sum_lt_sum_of_subset (Finset.filter_subset _ _) hpmem hnot hp.pos
     (fun _ _ _ => Nat.zero_le _)
 
-end USigmaNSF
-
-theorem OMA.solution : OMA.R_oeis_a348506_R1.H1 := USigmaNSF.usigma_lt

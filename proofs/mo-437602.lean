@@ -27,12 +27,8 @@ private lemma norm_sq_apply_eq_sum_eigenvalues
     rw [← hS (b k) x, hS.apply_eigenvectorBasis rfl k, inner_smul_left, RCLike.conj_ofReal]
   have hconj : @inner 𝕜 E _ x (b k) = starRingEnd 𝕜 (@inner 𝕜 E _ (b k) x) :=
     (inner_conj_symm x (b k)).symm
-  rw [heig, hconj]
-  have hcm : (starRingEnd 𝕜) (@inner 𝕜 E _ (b k) x) *
-      ((hS.eigenvalues rfl k : 𝕜) * @inner 𝕜 E _ (b k) x) =
-      (((hS.eigenvalues rfl k) * ‖@inner 𝕜 E _ (b k) x‖ ^ 2 : ℝ) : 𝕜) := by
-    rw [mul_left_comm, RCLike.conj_mul, ← RCLike.ofReal_pow, ← RCLike.ofReal_mul]
-  rw [hcm, RCLike.ofReal_re]
+  rw [heig, hconj, mul_left_comm, RCLike.conj_mul,
+    ← RCLike.ofReal_pow, ← RCLike.ofReal_mul, RCLike.ofReal_re]
 
 private lemma singularValues_comp_le
     {𝕜 : Type*} [RCLike 𝕜]
@@ -73,20 +69,10 @@ private lemma singularValues_comp_le
   have hx_ne : x ≠ 0 := by
     intro hx0
     apply hw_ne
-    ext j
-    have hinner : @inner 𝕜 D _ (bB ⟨j.1, by omega⟩) x = 0 := by simp [hx0]
-    have hcomp : @inner 𝕜 D _ (bB ⟨j.1, by omega⟩) x = w j := by
-      simp only [x, g, LinearMap.coe_mk, AddHom.coe_mk, inner_sum, inner_smul_right]
-      rw [Finset.sum_eq_single j]
-      · simp [bB.orthonormal.1]
-      · intro j' _ hj'
-        have hne : (⟨j.1, by omega⟩ : Fin d) ≠ ⟨j'.1, by omega⟩ := by
-          intro heq
-          apply hj'
-          exact Fin.ext (congrArg Fin.val heq).symm
-        simp [bB.orthonormal.2 hne]
-      · intro hj; exact absurd (Finset.mem_univ j) hj
-    exact hcomp.symm.trans hinner
+    exact funext (Fintype.linearIndependent_iff.mp
+      (bB.orthonormal.linearIndependent.comp
+        (fun j : Fin (i + 1) => ⟨j.1, by omega⟩)
+        (fun a b h => Fin.ext (congrArg (fun z : Fin d => z.val) h))) w hx0)
   have hx_norm_pos : 0 < ‖x‖ ^ 2 := by positivity
   have hB_lower : B.singularValues i ^ 2 * ‖x‖ ^ 2 ≤ ‖B x‖ ^ 2 := by
     rw [norm_sq_apply_eq_sum_eigenvalues B x, ← bB.sum_sq_norm_inner_right x, Finset.mul_sum]

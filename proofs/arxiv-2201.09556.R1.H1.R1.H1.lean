@@ -1,59 +1,69 @@
 import OMAReductions.R_arxiv_2201_09556_R1_H1_R1
 
--- Credit: @DTitovAI
-
-/-!
-Removing the first letter of a nonempty palindrome leaves a palindromic
-interior followed by the matching last letter. Omitting an empty interior
-gives at most two factors, so dropping a letter increases a uniform prefix
-bound by at most one.
--/
+-- Step arxiv-2201.09556.R1.H1.R1.H1: hypothesis H1 of reduction arxiv-2201.09556.R1.H1.R1
+-- Credit: @koolkao
+-- H1 := ∀ (α : Type) (u : ℕ → α), BoundedPrefixPalLength u →   BoundedPrefixPalLength (fun n => u (1 + n))
 
 open OMA.S_arxiv_2201_09556
 
-private theorem palindrome_tail {α : Type} (a : α) (s : List α)
-    (h : (a :: s).reverse = a :: s) : HasPalFactorization 2 s := by
-  rcases List.eq_nil_or_concat' s with rfl | ⟨middle, b, rfl⟩
-  · exact ⟨[], by simp, by simp, by simp⟩
-  · have hcons : b :: (middle.reverse ++ [a]) = a :: (middle ++ [b]) := by
-      simpa [List.reverse_cons, List.reverse_append, List.cons_append] using h
-    have heads : b = a := (List.cons.inj hcons).1
-    subst b
-    have hmiddle : middle.reverse = middle :=
-      List.append_cancel_right (List.cons.inj hcons).2
-    by_cases hempty : middle = []
-    · subst middle
-      exact ⟨[[a]], by simp, by simp, by simp⟩
-    · refine ⟨[middle, [a]], by simp, ?_, by simp⟩
-      intro w hw
-      simp only [List.mem_cons, List.mem_nil_iff, or_false] at hw
-      rcases hw with rfl | rfl
-      · exact ⟨hempty, hmiddle⟩
-      · simp
+namespace A220109556
+
+/-- Removing the first letter costs at most one extra palindrome. -/
+theorem tail_fact {α : Type} (C : ℕ) (a : α) (w : List α)
+    (h : HasPalFactorization C (a :: w)) : HasPalFactorization (C + 1) w := by
+  obtain ⟨L, hlen, hpal, hflat⟩ := h
+  cases L with
+  | nil => simp at hflat
+  | cons x xs =>
+    obtain ⟨hx0, hxp⟩ := hpal x (by simp)
+    have hxs : ∀ y ∈ xs, y ≠ [] ∧ y.reverse = y := fun y hy => hpal y (by simp [hy])
+    simp only [List.length_cons] at hlen
+    cases x with
+    | nil => exact absurd rfl hx0
+    | cons b x' =>
+      simp only [List.flatten_cons, List.cons_append, List.cons.injEq] at hflat
+      obtain ⟨rfl, hw⟩ := hflat
+      rcases List.eq_nil_or_concat x' with h0 | ⟨y, c, rfl⟩
+      · subst h0
+        exact ⟨xs, by omega, hxs, by simpa using hw⟩
+      · -- `b :: y ++ [c]` is a palindrome, so `c = b` and `y` is a palindrome
+        simp only [List.concat_eq_append] at hxp hw
+        have hr : (b :: (y ++ [c])).reverse = c :: (y.reverse ++ [b]) := by simp
+        rw [hr] at hxp
+        simp only [List.cons.injEq] at hxp
+        obtain ⟨hcb, hy⟩ := hxp
+        subst hcb
+        have hy' : y.reverse = y := by
+          have := congrArg List.dropLast hy
+          simpa using this
+        by_cases hye : y = []
+        · subst hye
+          refine ⟨[c] :: xs, by simp; omega, ?_, ?_⟩
+          · intro z hz
+            rcases List.mem_cons.mp hz with rfl | hz
+            · simp
+            · exact hxs z hz
+          · simpa using hw
+        · refine ⟨y :: [c] :: xs, by simp; omega, ?_, ?_⟩
+          · intro z hz
+            rcases List.mem_cons.mp hz with rfl | hz
+            · exact ⟨hye, hy'⟩
+            rcases List.mem_cons.mp hz with rfl | hz
+            · simp
+            · exact hxs z hz
+          · simpa using hw
+
+end A220109556
 
 theorem OMA.solution : OMA.R_arxiv_2201_09556_R1_H1_R1.H1 := by
-  intro α u hu
-  obtain ⟨C, hC⟩ := hu
+  intro α u ⟨C, hC⟩
   refine ⟨C + 1, fun n => ?_⟩
-  obtain ⟨blocks, hlen, hpal, hflat⟩ := hC (n + 1)
-  have hprefix : blocks.flatten = u 0 :: List.ofFn (fun i : Fin n => u (1 + i)) := by
-    simpa only [List.ofFn_succ, Fin.val_zero, Fin.val_succ, Nat.add_comm] using hflat
-  cases blocks with
-  | nil => simp at hprefix
-  | cons first rest =>
-      obtain ⟨hne, hrev⟩ := hpal first List.mem_cons_self
-      cases first with
-      | nil => exact (hne rfl).elim
-      | cons a s =>
-          obtain ⟨tailBlocks, htailLen, htailPal, htailFlat⟩ := palindrome_tail a s hrev
-          refine ⟨tailBlocks ++ rest, ?_, ?_, ?_⟩
-          · simp only [List.length_cons] at hlen
-            rw [List.length_append]
-            omega
-          · intro w hw
-            rcases List.mem_append.mp hw with hw | hw
-            · exact htailPal w hw
-            · exact hpal w (List.mem_cons_of_mem _ hw)
-          · simp only [List.flatten_cons, List.cons_append] at hprefix
-            rw [List.flatten_append, htailFlat]
-            exact (List.cons.inj hprefix).2
+  have h := hC (n + 1)
+  rw [List.ofFn_succ] at h
+  have e : (List.ofFn fun i : Fin n => u (↑(Fin.succ i) : ℕ)) =
+      List.ofFn fun i : Fin n => u (1 + (i : ℕ)) := by
+    congr 1
+    funext i
+    simp [Nat.add_comm]
+  rw [e] at h
+  exact A220109556.tail_fact C _ _ h

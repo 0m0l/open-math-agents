@@ -1,19 +1,23 @@
 import OMAStatements.S_mo_492157
 
+open Finset
+
 namespace OMA.Aux_mo_492157
 
 open Complex MeasureTheory Polynomial OMA.S_mo_492157
+
+private noncomputable abbrev E (t : ℝ) : ℂ := Complex.exp ((t : ℂ) * I)
 
 private noncomputable def oddPoly {n : ℕ} (a : Fin n → ℝ) : Polynomial ℂ :=
   ∑ k : Fin n, Polynomial.C (a k : ℂ) * Polynomial.X ^ (2 * k.val + 1)
 
 private lemma oddPoly_eval_exp {n : ℕ} (a : Fin n → ℝ) (θ : ℝ) :
-    (oddPoly a).eval (Complex.exp ((θ : ℂ) * I)) =
+    (oddPoly a).eval (E θ) =
       (oddCosSum a θ : ℂ) + (oddSinSum a θ : ℂ) * I := by
-  simp only [oddPoly, Polynomial.eval_finsetSum, Polynomial.eval_mul, Polynomial.eval_C,
-    Polynomial.eval_pow, Polynomial.eval_X, oddCosSum, oddSinSum]
+  simp only [oddPoly, eval_finsetSum, eval_mul, eval_C,
+    eval_pow, eval_X, oddCosSum, oddSinSum]
   have hterm : ∀ k : Fin n,
-      (a k : ℂ) * Complex.exp ((θ : ℂ) * I) ^ (2 * k.val + 1) =
+      (a k : ℂ) * E θ ^ (2 * k.val + 1) =
         ((a k * Real.cos (((2 * k.val + 1 : ℕ) : ℝ) * θ) : ℝ) : ℂ) +
           ((a k * Real.sin (((2 * k.val + 1 : ℕ) : ℝ) * θ) : ℝ) : ℂ) * I := by
     intro k
@@ -31,7 +35,7 @@ private lemma oddPoly_natDegree {n : ℕ} (hn : 1 ≤ n) (a : Fin n → ℝ)
     (htop : a ⟨n - 1, by omega⟩ ≠ 0) :
     (oddPoly a).natDegree = 2 * n - 1 ∧ oddPoly a ≠ 0 := by
   have hcoeff_top : (oddPoly a).coeff (2 * n - 1) = (a ⟨n - 1, by omega⟩ : ℂ) := by
-    simp only [oddPoly, Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul_X_pow]
+    simp only [oddPoly, Polynomial.finsetSum_coeff, coeff_C_mul_X_pow]
     rw [Finset.sum_eq_single ⟨n - 1, by omega⟩]
     · rw [if_pos (by simp; omega)]
     · intro k _ hkne
@@ -41,15 +45,15 @@ private lemma oddPoly_natDegree {n : ℕ} (hn : 1 ≤ n) (a : Fin n → ℝ)
       exact False.elim (h (Finset.mem_univ _))
   have hne : oddPoly a ≠ 0 := by
     intro h0
-    rw [h0, Polynomial.coeff_zero] at hcoeff_top
+    rw [h0, coeff_zero] at hcoeff_top
     exact htop (Complex.ofReal_eq_zero.mp hcoeff_top.symm)
   have hdeg_le : (oddPoly a).natDegree ≤ 2 * n - 1 := by
-    refine Polynomial.natDegree_le_iff_coeff_eq_zero.mpr fun d hd => ?_
-    simp only [oddPoly, Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul_X_pow]
+    refine natDegree_le_iff_coeff_eq_zero.mpr fun d hd => ?_
+    simp only [oddPoly, Polynomial.finsetSum_coeff, coeff_C_mul_X_pow]
     refine Finset.sum_eq_zero fun k _ => ?_
     rw [if_neg (by omega)]
   have hle_deg : 2 * n - 1 ≤ (oddPoly a).natDegree := by
-    refine Polynomial.le_natDegree_of_ne_zero ?_
+    refine le_natDegree_of_ne_zero ?_
     rw [hcoeff_top]
     exact Complex.ofReal_ne_zero.mpr htop
   exact ⟨le_antisymm hdeg_le hle_deg, hne⟩
@@ -57,20 +61,20 @@ private lemma oddPoly_natDegree {n : ℕ} (hn : 1 ≤ n) (a : Fin n → ℝ)
 private lemma oddPoly_eval_conj {n : ℕ} (a : Fin n → ℝ) (z : ℂ) :
     (oddPoly a).eval (star z) = star ((oddPoly a).eval z) := by
   rw [Complex.star_def]
-  simp only [oddPoly, Polynomial.eval_finsetSum, Polynomial.eval_mul, Polynomial.eval_C,
-    Polynomial.eval_pow, Polynomial.eval_X, map_sum, map_mul, map_pow, Complex.conj_ofReal]
+  simp only [oddPoly, eval_finsetSum, eval_mul, eval_C,
+    eval_pow, eval_X, map_sum, map_mul, map_pow, Complex.conj_ofReal]
 
 private lemma oddPoly_deriv_eval_conj {n : ℕ} (a : Fin n → ℝ) (z : ℂ) :
-    (Polynomial.derivative (oddPoly a)).eval (star z) =
-      star ((Polynomial.derivative (oddPoly a)).eval z) := by
+    (derivative (oddPoly a)).eval (star z) =
+      star ((derivative (oddPoly a)).eval z) := by
   rw [Complex.star_def, oddPoly, derivative_sum]
-  simp only [Polynomial.derivative_C_mul_X_pow, Polynomial.eval_finsetSum, Polynomial.eval_mul,
-    Polynomial.eval_C, Polynomial.eval_natCast, Polynomial.eval_pow, Polynomial.eval_X,
+  simp only [derivative_C_mul_X_pow, eval_finsetSum, eval_mul,
+    eval_C, eval_natCast, eval_pow, eval_X,
     map_sum, map_mul, map_pow, map_natCast, Complex.conj_ofReal]
 
 private lemma telescope_range (f : ℕ → ℝ) (z : ℂ) : ∀ m : ℕ,
-    (1 - z ^ 2) * (∑ k ∈ Finset.range m, (f k : ℂ) * z ^ (2 * k + 1)) =
-      (∑ k ∈ Finset.range m,
+    (1 - z ^ 2) * (∑ k ∈ range m, (f k : ℂ) * z ^ (2 * k + 1)) =
+      (∑ k ∈ range m,
         ((if k = 0 then f 0 else f k - f (k - 1) : ℝ) : ℂ) * z ^ (2 * k + 1)) -
         (if m = 0 then 0 else (f (m - 1) : ℂ) * z ^ (2 * m + 1))
   | 0 => by simp
@@ -84,7 +88,7 @@ private lemma telescope_range (f : ℕ → ℝ) (z : ℂ) : ∀ m : ℕ,
     | succ k =>
       simp only [Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte,
         Nat.add_sub_cancel, Complex.ofReal_sub]
-      generalize (∑ x ∈ Finset.range (k + 1),
+      generalize (∑ x ∈ range (k + 1),
         ((if x = 0 then f 0 else f x - f (x - 1) : ℝ) : ℂ) * z ^ (2 * x + 1)) = S
       ring
 
@@ -101,7 +105,7 @@ private lemma enestrom_kakeya {n : ℕ} (hn : 1 ≤ n) (a : Fin n → ℝ)
       exact hn1 rfl
   let f : ℕ → ℝ := fun k => if h : k < n then a ⟨k, h⟩ else 0
   let d : ℕ → ℝ := fun k => if k = 0 then f 0 else f k - f (k - 1)
-  have hd_nonneg : ∀ k ∈ Finset.range n, 0 ≤ d k := by
+  have hd_nonneg : ∀ k ∈ range n, 0 ≤ d k := by
     intro k hk
     have hkn : k < n := Finset.mem_range.mp hk
     by_cases h0 : k = 0
@@ -111,19 +115,19 @@ private lemma enestrom_kakeya {n : ℕ} (hn : 1 ≤ n) (a : Fin n → ℝ)
     · have hk1 : k - 1 < n := by omega
       simp only [d, f, h0, ↓reduceIte, hkn, hk1, ↓reduceDIte]
       exact sub_nonneg.mpr (hmono (Fin.mk_le_mk.mpr (by omega)))
-  have hd_sum : ∑ k ∈ Finset.range n, d k = a ⟨n - 1, by omega⟩ := by
+  have hd_sum : ∑ k ∈ range n, d k = a ⟨n - 1, by omega⟩ := by
     have htel := telescope_range f 1 n
     simp only [one_pow, sub_self, zero_mul, mul_one,
       show n ≠ 0 by omega, ↓reduceIte] at htel
-    have hsum_c : (∑ k ∈ Finset.range n, ((d k : ℝ) : ℂ)) = ((a ⟨n - 1, by omega⟩ : ℝ) : ℂ) := by
+    have hsum_c : (∑ k ∈ range n, ((d k : ℝ) : ℂ)) = ((a ⟨n - 1, by omega⟩ : ℝ) : ℂ) := by
       have h1 := sub_eq_zero.mp htel.symm
       simpa [d, f, show n - 1 < n by omega] using h1
     have hre := congrArg Complex.re hsum_c
     simpa [Complex.re_sum] using hre
-  have heval_f : ∀ z : ℂ, (oddPoly a).eval z = ∑ k ∈ Finset.range n, (f k : ℂ) * z ^ (2 * k + 1) := by
+  have heval_f : ∀ z : ℂ, (oddPoly a).eval z = ∑ k ∈ range n, (f k : ℂ) * z ^ (2 * k + 1) := by
     intro z
-    simp only [oddPoly, Polynomial.eval_finsetSum, Polynomial.eval_mul, Polynomial.eval_C,
-      Polynomial.eval_pow, Polynomial.eval_X]
+    simp only [oddPoly, eval_finsetSum, eval_mul, eval_C,
+      eval_pow, eval_X]
     refine Finset.sum_bij (fun k _ => k.val) ?_ ?_ ?_ ?_
     · intro k _; exact Finset.mem_range.mpr k.isLt
     · intro k₁ k₂ _ _ h; exact Fin.ext h
@@ -137,20 +141,20 @@ private lemma enestrom_kakeya {n : ℕ} (hn : 1 ≤ n) (a : Fin n → ℝ)
   have hid := telescope_range f z n
   rw [← heval_f z, hzero, mul_zero, if_neg (show n ≠ 0 by omega)] at hid
   have heq : (a ⟨n - 1, by omega⟩ : ℂ) * z ^ (2 * n + 1) =
-      ∑ k ∈ Finset.range n, (d k : ℂ) * z ^ (2 * k + 1) := by
+      ∑ k ∈ range n, (d k : ℂ) * z ^ (2 * k + 1) := by
     have hfa : f (n - 1) = a ⟨n - 1, by omega⟩ := by simp [f, show n - 1 < n by omega]
     rw [← hfa]
     exact (eq_of_sub_eq_zero (by simpa [d] using hid.symm)).symm
   rcases lt_or_eq_of_le hz with hz_gt | hz_eq
   · have hnorm := congrArg norm heq
     rw [norm_mul, norm_pow, Complex.norm_real, Real.norm_of_nonneg htop_pos.le] at hnorm
-    have hle1 : ‖∑ k ∈ Finset.range n, (d k : ℂ) * z ^ (2 * k + 1)‖ ≤
-        ∑ k ∈ Finset.range n, d k * ‖z‖ ^ (2 * k + 1) := by
+    have hle1 : ‖∑ k ∈ range n, (d k : ℂ) * z ^ (2 * k + 1)‖ ≤
+        ∑ k ∈ range n, d k * ‖z‖ ^ (2 * k + 1) := by
       refine (norm_sum_le _ _).trans_eq ?_
       refine Finset.sum_congr rfl fun k hk => ?_
       rw [norm_mul, norm_pow, Complex.norm_real, Real.norm_of_nonneg (hd_nonneg k hk)]
-    have hle2 : ∑ k ∈ Finset.range n, d k * ‖z‖ ^ (2 * k + 1) ≤
-        ∑ k ∈ Finset.range n, d k * ‖z‖ ^ (2 * n - 1) := by
+    have hle2 : ∑ k ∈ range n, d k * ‖z‖ ^ (2 * k + 1) ≤
+        ∑ k ∈ range n, d k * ‖z‖ ^ (2 * n - 1) := by
       refine Finset.sum_le_sum fun k hk => ?_
       have hkn : k < n := Finset.mem_range.mp hk
       refine mul_le_mul_of_nonneg_left ?_ (hd_nonneg k hk)
@@ -172,8 +176,8 @@ private lemma enestrom_kakeya {n : ℕ} (hn : 1 ≤ n) (a : Fin n → ℝ)
           lt_of_lt_of_le htop_pos
             (Finset.single_le_sum (fun k _ => ha0 k) (Finset.mem_univ (⟨n - 1, by omega⟩ : Fin n)))
         have hz_eval : (oddPoly a).eval z = (∑ k : Fin n, (a k : ℂ)) * z := by
-          simp only [oddPoly, Polynomial.eval_finsetSum, Polynomial.eval_mul, Polynomial.eval_C,
-            Polynomial.eval_pow, Polynomial.eval_X]
+          simp only [oddPoly, eval_finsetSum, eval_mul, eval_C,
+            eval_pow, eval_X]
           simp_rw [hodd, ← Finset.sum_mul]
         rw [hz_eval] at hzero
         rcases mul_eq_zero.mp hzero with hsum0 | hz0
@@ -195,7 +199,7 @@ private lemma enestrom_kakeya {n : ℕ} (hn : 1 ≤ n) (a : Fin n → ℝ)
         have hleft : ((a ⟨n - 1, by omega⟩ : ℂ) * z ^ (2 * n + 1)) * (z⁻¹) ^ (2 * n + 1) =
             (a ⟨n - 1, by omega⟩ : ℂ) := by
           rw [mul_assoc, ← mul_pow, mul_inv_cancel₀ hz_ne, one_pow, mul_one]
-        have hright : ∀ k ∈ Finset.range n,
+        have hright : ∀ k ∈ range n,
             ((d k : ℂ) * z ^ (2 * k + 1)) * (z⁻¹) ^ (2 * n + 1) = (d k : ℂ) * w ^ (n - k) := by
           intro k hk
           have hkn : k < n := Finset.mem_range.mp hk
@@ -209,14 +213,14 @@ private lemma enestrom_kakeya {n : ℕ} (hn : 1 ≤ n) (a : Fin n → ℝ)
         rw [hleft, Finset.sum_mul] at hdiv
         rw [Finset.sum_congr rfl hright] at hdiv
         have hre := congrArg Complex.re hdiv
-        have hre_sum : ∑ k ∈ Finset.range n, d k * (w ^ (n - k)).re = a ⟨n - 1, by omega⟩ := by
+        have hre_sum : ∑ k ∈ range n, d k * (w ^ (n - k)).re = a ⟨n - 1, by omega⟩ := by
           have h := hre.symm
           simpa [Complex.re_sum] using h
         have htop_d : 0 < d (n - 1) := by
           dsimp only [d, f]
           rw [if_neg (by omega), dif_pos (by omega), dif_pos (by omega)]
           exact sub_pos.mpr (hstrict h2)
-        have hterm_le : ∀ k ∈ Finset.range n, d k * (w ^ (n - k)).re ≤ d k := by
+        have hterm_le : ∀ k ∈ range n, d k * (w ^ (n - k)).re ≤ d k := by
           intro k hk
           refine mul_le_of_le_one_right (hd_nonneg k hk) ?_
           exact (Complex.re_le_norm _).trans (by simp [hw_norm])
@@ -232,7 +236,7 @@ private lemma enestrom_kakeya {n : ℕ} (hn : 1 ≤ n) (a : Fin n → ℝ)
           have h1 : n - (n - 1) = 1 := by omega
           rw [h1, pow_one]
           exact mul_lt_of_lt_one_right htop_d hw_re_lt
-        have hsum_lt : ∑ k ∈ Finset.range n, d k * (w ^ (n - k)).re < ∑ k ∈ Finset.range n, d k :=
+        have hsum_lt : ∑ k ∈ range n, d k * (w ^ (n - k)).re < ∑ k ∈ range n, d k :=
           Finset.sum_lt_sum hterm_le ⟨n - 1, Finset.mem_range.mpr (by omega), hstrict_term⟩
         linarith
     · have hn_eq : n = 1 := by omega
@@ -247,7 +251,7 @@ private lemma enestrom_kakeya {n : ℕ} (hn : 1 ≤ n) (a : Fin n → ℝ)
 
 private lemma poly_log_deriv_aux :
     ∀ (s : Multiset ℂ) (c : ℂ) (z : ℂ), c ≠ 0 → (∀ r ∈ s, z ≠ r) →
-      (Polynomial.derivative (Polynomial.C c * (s.map fun r => Polynomial.X - Polynomial.C r).prod)).eval z /
+      (derivative (Polynomial.C c * (s.map fun r => Polynomial.X - Polynomial.C r).prod)).eval z /
         (Polynomial.C c * (s.map fun r => Polynomial.X - Polynomial.C r).prod).eval z =
         (s.map fun r => (z - r)⁻¹).sum := by
   intro s
@@ -261,8 +265,8 @@ private lemma poly_log_deriv_aux :
     have hs : ∀ r ∈ s, z ≠ r := fun r hr => hne r (Multiset.mem_cons_of_mem hr)
     let Q : Polynomial ℂ := Polynomial.C c * (s.map fun r => Polynomial.X - Polynomial.C r).prod
     have hQne : Q.eval z ≠ 0 := by
-      simp only [Q, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_multiset_prod,
-        Multiset.map_map, Function.comp_def, Polynomial.eval_sub, Polynomial.eval_X]
+      simp only [Q, eval_mul, eval_C, eval_multiset_prod,
+        Multiset.map_map, Function.comp_def, eval_sub, eval_X]
       refine mul_ne_zero hc (Multiset.prod_ne_zero ?_)
       intro hx
       obtain ⟨r, hr, h0⟩ := Multiset.mem_map.mp hx
@@ -271,11 +275,11 @@ private lemma poly_log_deriv_aux :
         (Polynomial.X - Polynomial.C a) * Q := by
       simp only [Q, Multiset.map_cons, Multiset.prod_cons]
       ring
-    rw [hprod, Polynomial.derivative_mul, Polynomial.derivative_sub, Polynomial.derivative_X,
-      Polynomial.derivative_C, sub_zero, one_mul]
-    simp only [Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_sub, Polynomial.eval_X,
-      Polynomial.eval_C, Multiset.map_cons, Multiset.sum_cons]
-    have hih : (Polynomial.derivative Q).eval z / Q.eval z = (s.map fun r => (z - r)⁻¹).sum :=
+    rw [hprod, Polynomial.derivative_mul, derivative_sub, derivative_X,
+      derivative_C, sub_zero, one_mul]
+    simp only [eval_add, eval_mul, eval_sub, eval_X,
+      eval_C, Multiset.map_cons, Multiset.sum_cons]
+    have hih : (derivative Q).eval z / Q.eval z = (s.map fun r => (z - r)⁻¹).sum :=
       ih c z hc hs
     have hza : z - a ≠ 0 := sub_ne_zero.mpr ha
     rw [← hih]
@@ -285,7 +289,7 @@ private lemma oddPoly_log_deriv {n : ℕ} (hn : 1 ≤ n) (a : Fin n → ℝ)
     (ha0 : ∀ k : Fin n, 0 ≤ a k) (hmono : Monotone a)
     (hstrict : ∀ (h : 2 ≤ n), a ⟨n - 2, by omega⟩ < a ⟨n - 1, by omega⟩)
     (hn1 : n = 1 → 0 < a ⟨0, hn⟩) (z : ℂ) (hz : 1 ≤ ‖z‖) :
-    (Polynomial.derivative (oddPoly a)).eval z / (oddPoly a).eval z =
+    (derivative (oddPoly a)).eval z / (oddPoly a).eval z =
       ((oddPoly a).roots.map fun r => (z - r)⁻¹).sum := by
   have htop_ne : a ⟨n - 1, by omega⟩ ≠ 0 := by
     by_cases h2 : 2 ≤ n
@@ -299,19 +303,19 @@ private lemma oddPoly_log_deriv {n : ℕ} (hn : 1 ≤ n) (a : Fin n → ℝ)
   have hlead : (oddPoly a).leadingCoeff ≠ 0 := Polynomial.leadingCoeff_ne_zero.mpr hPne
   have hroots : ∀ r ∈ (oddPoly a).roots, z ≠ r := by
     intro r hr hzr
-    have hr0 : (oddPoly a).eval r = 0 := Polynomial.isRoot_of_mem_roots hr
+    have hr0 : (oddPoly a).eval r = 0 := isRoot_of_mem_roots hr
     exact enestrom_kakeya hn a ha0 hmono hstrict hn1 r (hzr ▸ hz) hr0
   conv_lhs => rw [hfac]
   exact poly_log_deriv_aux (oddPoly a).roots (oddPoly a).leadingCoeff z hlead hroots
 
 private lemma integral_circle_term {r : ℂ} (hr : ‖r‖ < 1) :
-    ∫ t in (-Real.pi)..Real.pi, Complex.exp ((t : ℂ) * I) / (Complex.exp ((t : ℂ) * I) - r) =
+    ∫ t in (-Real.pi)..Real.pi, E t / (E t - r) =
       (2 * Real.pi : ℂ) := by
   let f : ℕ → ℝ → ℂ := fun m t => r ^ m * Complex.exp (-(m : ℂ) * (t : ℂ) * I)
   have hsum_pt : ∀ t : ℝ,
-      HasSum (fun m => f m t) (Complex.exp ((t : ℂ) * I) / (Complex.exp ((t : ℂ) * I) - r)) := by
+      HasSum (fun m => f m t) (E t / (E t - r)) := by
     intro t
-    let e : ℂ := Complex.exp ((t : ℂ) * I)
+    let e : ℂ := E t
     have he_norm : ‖e‖ = 1 := by simp [e, Complex.norm_exp_ofReal_mul_I]
     have he_ne : e ≠ 0 := Complex.exp_ne_zero _
     have hr_norm : ‖r * e⁻¹‖ < 1 := by
@@ -333,7 +337,7 @@ private lemma integral_circle_term {r : ℂ} (hr : ‖r‖ < 1) :
       dsimp only [f]
       rw [mul_pow]
       congr 1
-      dsimp only [e]
+      dsimp only [e, E]
       rw [← Complex.exp_neg, ← Complex.exp_nat_mul]
       congr 1
       ring
@@ -365,11 +369,11 @@ private lemma integral_circle_term {r : ℂ} (hr : ‖r‖ < 1) :
     rw [ENNReal.tsum_geometric]
     exact ENNReal.inv_ne_top.mpr (tsub_pos_of_lt hlt1).ne'
   have htsum_eq : ∫ t in (-Real.pi)..Real.pi,
-      Complex.exp ((t : ℂ) * I) / (Complex.exp ((t : ℂ) * I) - r) =
+      E t / (E t - r) =
       ∑' m : ℕ, ∫ t in (-Real.pi)..Real.pi, f m t := by
     have hpi_le : -Real.pi ≤ Real.pi := by linarith [Real.pi_pos]
     simp_rw [intervalIntegral.integral_of_le hpi_le]
-    have hpt : (fun t : ℝ => Complex.exp ((t : ℂ) * I) / (Complex.exp ((t : ℂ) * I) - r)) =
+    have hpt : (fun t : ℝ => E t / (E t - r)) =
         fun t : ℝ => ∑' m : ℕ, f m t := funext fun t => (hsum_pt t).tsum_eq.symm
     rw [hpt]
     exact MeasureTheory.integral_tsum (fun m => (hcont m).aestronglyMeasurable) hnorm_sum
@@ -419,17 +423,17 @@ theorem OMA.solution : type_of% @OMA.S_mo_492157.main := by
     intro r hr
     by_contra hge
     push Not at hge
-    exact enestrom_kakeya hn a ha0 hmono hstrict hn1 r hge (Polynomial.isRoot_of_mem_roots hr)
+    exact enestrom_kakeya hn a ha0 hmono hstrict hn1 r hge (isRoot_of_mem_roots hr)
   let G : ℝ → ℂ := fun t =>
-    Complex.exp ((t : ℂ) * I) * (Polynomial.derivative (oddPoly a)).eval (Complex.exp ((t : ℂ) * I)) /
-      (oddPoly a).eval (Complex.exp ((t : ℂ) * I))
-  have hP_ne_circle : ∀ t : ℝ, (oddPoly a).eval (Complex.exp ((t : ℂ) * I)) ≠ 0 := fun t =>
+    E t * (derivative (oddPoly a)).eval (E t) /
+      (oddPoly a).eval (E t)
+  have hP_ne_circle : ∀ t : ℝ, (oddPoly a).eval (E t) ≠ 0 := fun t =>
     enestrom_kakeya hn a ha0 hmono hstrict hn1 _ (by simp [Complex.norm_exp_ofReal_mul_I])
   have hG_cont : Continuous G := by
     refine Continuous.div ?_ ?_ hP_ne_circle <;> fun_prop
   have hG_eq : ∀ t : ℝ,
       G t = ((oddPoly a).roots.map fun r =>
-        Complex.exp ((t : ℂ) * I) / (Complex.exp ((t : ℂ) * I) - r)).sum := by
+        E t / (E t - r)).sum := by
     intro t
     dsimp only [G]
     rw [mul_div_assoc, oddPoly_log_deriv hn a ha0 hmono hstrict hn1 _
@@ -439,19 +443,19 @@ theorem OMA.solution : type_of% @OMA.S_mo_492157.main := by
     intro t
     rw [hG_eq t, ← Complex.reCLM_apply]
     change 0 < (Complex.reCLM.toAddMonoidHom ((oddPoly a).roots.map fun r =>
-      Complex.exp ((t : ℂ) * I) / (Complex.exp ((t : ℂ) * I) - r)).sum)
+      E t / (E t - r)).sum)
     rw [AddMonoidHom.map_multiset_sum, Multiset.map_map]
     have hmap_rfl : ((oddPoly a).roots.map (⇑Complex.reCLM.toAddMonoidHom ∘ fun r =>
-        Complex.exp ((t : ℂ) * I) / (Complex.exp ((t : ℂ) * I) - r))) =
+        E t / (E t - r))) =
         (oddPoly a).roots.map (fun r =>
-          (Complex.exp ((t : ℂ) * I) / (Complex.exp ((t : ℂ) * I) - r)).re) := rfl
+          (E t / (E t - r)).re) := rfl
     rw [hmap_rfl]
     have hpos_term : ∀ x ∈ (oddPoly a).roots.map (fun r =>
-        (Complex.exp ((t : ℂ) * I) / (Complex.exp ((t : ℂ) * I) - r)).re), 0 < x := by
+        (E t / (E t - r)).re), 0 < x := by
       intro x hx
       obtain ⟨r, hr, rfl⟩ := Multiset.mem_map.mp hx
       have hlt1 : ‖r‖ < 1 := hroots_lt r hr
-      let e : ℂ := Complex.exp ((t : ℂ) * I)
+      let e : ℂ := E t
       have he1 : ‖e‖ = 1 := by simp [e, Complex.norm_exp_ofReal_mul_I]
       have hed0 : e - r ≠ 0 := by
         intro h0
@@ -476,7 +480,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_492157.main := by
         rw [norm_mul, he1, one_mul, norm_star]
       linarith
     have hmap_ne : ((oddPoly a).roots.map fun r =>
-        (Complex.exp ((t : ℂ) * I) / (Complex.exp ((t : ℂ) * I) - r)).re) ≠ 0 := by
+        (E t / (E t - r)).re) ≠ 0 := by
       intro h0
       have hcard0 := congrArg Multiset.card h0
       simp [hroots_card] at hcard0
@@ -506,27 +510,27 @@ theorem OMA.solution : type_of% @OMA.S_mo_492157.main := by
     (Complex.imCLM.hasFDerivAt.comp_hasDerivAt θ (hΦ_deriv θ)).congr_deriv
       (by simp [Complex.imCLM_apply])
   have hR_val : ∀ θ : ℝ,
-      (oddPoly a).eval (Complex.exp ((θ : ℂ) * I)) =
+      (oddPoly a).eval (E θ) =
         ((∑ k : Fin n, a k : ℝ) : ℂ) * Complex.exp (Φ θ) := by
     intro θ
-    let h : ℝ → ℂ := fun t => (oddPoly a).eval (Complex.exp ((t : ℂ) * I)) * Complex.exp (-Φ t)
+    let h : ℝ → ℂ := fun t => (oddPoly a).eval (E t) * Complex.exp (-Φ t)
     have hh_deriv : ∀ t : ℝ, HasDerivAt h 0 t := by
       intro t
-      have hexp_d : HasDerivAt (fun x : ℝ => Complex.exp ((x : ℂ) * I))
-          (Complex.exp ((t : ℂ) * I) * I) t :=
+      have hexp_d : HasDerivAt (fun x : ℝ => E x)
+          (E t * I) t :=
         (by simpa using (Complex.ofRealCLM.hasDerivAt (x := t)).mul_const I :
           HasDerivAt (fun x : ℝ => (x : ℂ) * I) I t).cexp
-      have hP_d : HasDerivAt (fun x : ℝ => (oddPoly a).eval (Complex.exp ((x : ℂ) * I)))
-          ((Polynomial.derivative (oddPoly a)).eval (Complex.exp ((t : ℂ) * I)) *
-            (Complex.exp ((t : ℂ) * I) * I)) t :=
+      have hP_d : HasDerivAt (fun x : ℝ => (oddPoly a).eval (E x))
+          ((derivative (oddPoly a)).eval (E t) *
+            (E t * I)) t :=
         (Polynomial.hasDerivAt (oddPoly a) _).comp t hexp_d
       have hE_d : HasDerivAt (fun x : ℝ => Complex.exp (-Φ x))
           (Complex.exp (-Φ t) * (-(I * G t))) t :=
         (hΦ_deriv t).neg.cexp
       refine (hP_d.mul hE_d).congr_deriv ?_
-      have hGt : G t = Complex.exp ((t : ℂ) * I) *
-          (Polynomial.derivative (oddPoly a)).eval (Complex.exp ((t : ℂ) * I)) /
-            (oddPoly a).eval (Complex.exp ((t : ℂ) * I)) := rfl
+      have hGt : G t = E t *
+          (derivative (oddPoly a)).eval (E t) /
+            (oddPoly a).eval (E t) := rfl
       rw [hGt]
       have hp0 := hP_ne_circle t
       field_simp [hp0]
@@ -534,9 +538,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_492157.main := by
     have hconst : h θ = h 0 := is_const_of_deriv_eq_zero (fun t => (hh_deriv t).differentiableAt)
       (fun t => (hh_deriv t).deriv) θ 0
     have h0_val : h 0 = ((∑ k : Fin n, a k : ℝ) : ℂ) := by
-      simp [h, Φ, oddPoly, Polynomial.eval_finsetSum]
+      simp [h, Φ, oddPoly, E, eval_finsetSum]
     rw [h0_val] at hconst
-    calc (oddPoly a).eval (Complex.exp ((θ : ℂ) * I))
+    calc (oddPoly a).eval (E θ)
         = h θ * Complex.exp (Φ θ) := by
           simp only [h, mul_assoc, ← Complex.exp_add, neg_add_cancel, Complex.exp_zero, mul_one]
       _ = ((∑ k : Fin n, a k : ℝ) : ℂ) * Complex.exp (Φ θ) := by rw [hconst]
@@ -570,11 +574,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_492157.main := by
   have hψ_pi : ψ Real.pi = ((2 * n - 1 : ℕ) : ℝ) * Real.pi := by
     have hG_even : ∀ t : ℝ, (G (-t)).re = (G t).re := by
       intro t
-      have hexp_neg : Complex.exp ((-t : ℝ) * I) = star (Complex.exp ((t : ℂ) * I)) := by
+      have hexp_neg : Complex.exp ((-t : ℝ) * I) = star (E t) := by
         rw [Complex.star_def, ← Complex.exp_conj]
         simp
       have hGc : G (-t) = star (G t) := by
-        dsimp only [G]
+        dsimp only [G, E]
         push_cast
         rw [show (-(t : ℂ)) * I = ((-t : ℝ) : ℂ) * I by push_cast; ring, hexp_neg,
           oddPoly_eval_conj, oddPoly_deriv_eval_conj]
@@ -601,11 +605,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_492157.main := by
         hhalf, hψ_val, two_mul]
     have hfull_c : ∫ t in (-Real.pi)..Real.pi, G t = ((2 * n - 1 : ℕ) : ℂ) * (2 * Real.pi) := by
       have hG_fun : G = fun t : ℝ => ((oddPoly a).roots.map fun r =>
-          Complex.exp ((t : ℂ) * I) / (Complex.exp ((t : ℂ) * I) - r)).sum := funext hG_eq
+          E t / (E t - r)).sum := funext hG_eq
       rw [hG_fun]
       have hli : ∀ r ∈ (oddPoly a).roots,
           IntervalIntegrable (fun t : ℝ =>
-            Complex.exp ((t : ℂ) * I) / (Complex.exp ((t : ℂ) * I) - r)) volume (-Real.pi) Real.pi := by
+            E t / (E t - r)) volume (-Real.pi) Real.pi := by
         intro r hr
         refine Continuous.intervalIntegrable ?_ _ _
         refine Continuous.div (by fun_prop) (by fun_prop) fun t h0 => ?_
@@ -614,9 +618,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_492157.main := by
         exact lt_irrefl 1 hlt1
       have hs_ii : ∀ (s : Multiset ℂ),
           (∀ r ∈ s, IntervalIntegrable (fun t : ℝ =>
-            Complex.exp ((t : ℂ) * I) / (Complex.exp ((t : ℂ) * I) - r)) volume (-Real.pi) Real.pi) →
+            E t / (E t - r)) volume (-Real.pi) Real.pi) →
           IntervalIntegrable (fun t : ℝ =>
-            (s.map fun r => Complex.exp ((t : ℂ) * I) / (Complex.exp ((t : ℂ) * I) - r)).sum)
+            (s.map fun r => E t / (E t - r)).sum)
             volume (-Real.pi) Real.pi := by
         intro s
         induction s using Multiset.induction with
@@ -628,25 +632,25 @@ theorem OMA.solution : type_of% @OMA.S_mo_492157.main := by
             (ihs fun r₂ hr₂ => hs r₂ (Multiset.mem_cons_of_mem hr₂))
       have hsum_int : ∀ (s : Multiset ℂ),
           (∀ r ∈ s, IntervalIntegrable (fun t : ℝ =>
-            Complex.exp ((t : ℂ) * I) / (Complex.exp ((t : ℂ) * I) - r)) volume (-Real.pi) Real.pi) →
+            E t / (E t - r)) volume (-Real.pi) Real.pi) →
           ∫ t in (-Real.pi)..Real.pi,
-            (s.map fun r => Complex.exp ((t : ℂ) * I) / (Complex.exp ((t : ℂ) * I) - r)).sum =
+            (s.map fun r => E t / (E t - r)).sum =
           (s.map fun r => ∫ t in (-Real.pi)..Real.pi,
-            Complex.exp ((t : ℂ) * I) / (Complex.exp ((t : ℂ) * I) - r)).sum := by
+            E t / (E t - r)).sum := by
         intro s
         induction s using Multiset.induction with
         | empty => intro _; simp
         | cons r s' ih =>
           intro hs
           have hs' : ∀ r' ∈ s', IntervalIntegrable (fun t : ℝ =>
-              Complex.exp ((t : ℂ) * I) / (Complex.exp ((t : ℂ) * I) - r')) volume (-Real.pi) Real.pi :=
+              E t / (E t - r')) volume (-Real.pi) Real.pi :=
             fun r' hr' => hs r' (Multiset.mem_cons_of_mem hr')
           have hsum_ii := hs_ii s' hs'
           simp only [Multiset.map_cons, Multiset.sum_cons]
           rw [intervalIntegral.integral_add (hs r (Multiset.mem_cons_self _ _)) hsum_ii, ih hs']
       rw [hsum_int (oddPoly a).roots hli]
       have hmap : ((oddPoly a).roots.map fun r => ∫ t in (-Real.pi)..Real.pi,
-            Complex.exp ((t : ℂ) * I) / (Complex.exp ((t : ℂ) * I) - r)) =
+            E t / (E t - r)) =
           Multiset.replicate (2 * n - 1) (2 * (Real.pi : ℂ)) := by
         refine Multiset.eq_replicate.mpr ⟨by simp [hroots_card], ?_⟩
         rintro x hx

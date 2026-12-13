@@ -9,10 +9,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_290585.main := by
   have symm_test (A : Matrix (Fin n) (Fin n) ℝ) :
       (A + Aᴴ).PosSemidef ↔ ∀ x : Fin n → ℝ, 0 ≤ x ⬝ᵥ (A *ᵥ x) := by
     rw [Matrix.posSemidef_iff_dotProduct_mulVec, and_iff_right (Matrix.isHermitian_add_transpose_self A)]
-    simp only [star_trivial,
-      Matrix.conjTranspose_eq_transpose_of_trivial, Matrix.add_mulVec, dotProduct_add,
-      Matrix.dotProduct_transpose_mulVec]
-    apply forall_congr'; intro x; constructor <;> intro h <;> linarith
+    simp [star_trivial, Matrix.add_mulVec, Matrix.dotProduct_transpose_mulVec]
   simp_rw [symm_test]
   constructor
   · intro h p x

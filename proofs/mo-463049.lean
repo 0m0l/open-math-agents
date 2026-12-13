@@ -2,114 +2,89 @@ import OMAStatements.S_mo_463049
 import Mathlib
 
 namespace OMA.S_mo_463049
+open OMA.S_mo_463049
 
-private lemma polya_orbit_count :
-    ∀ (G H X Y : Type*) [Group G] [Group H]
-      [Fintype X] [Fintype Y] [MulAction G X] [MulAction H Y]
-      (P : (X → Y) → Prop)
-      (hP : ∀ (g : G) (h : H) (f : X → Y), P f → P (relabel g h f)),
-      Nat.card (admissibleOrbits P hP) = orbitCountFormula G H P := by
+noncomputable section
+variable {G H X Y : Type*} [Group G] [Group H] [MulAction G X] [MulAction H Y]
+
+def kact (P : (X → Y) → Prop)
+    (hP : ∀ (g : G) (h : H) (f : X → Y), P f → P (relabel g h f)) :
+    MulAction (PermImage G X × PermImage H Y) {f : X → Y // P f} where
+  smul k f := ⟨fun x => k.2.val (f.val (k.1.val⁻¹ x)), by
+    obtain ⟨g, hg⟩ := k.1.property
+    obtain ⟨h, hh⟩ := k.2.property
+    have := hP g h f.val f.property
+    rw [← hg, ← hh]
+    exact this⟩
+  one_smul f := by
+    apply Subtype.ext
+    funext x
+    rfl
+  mul_smul a b f := by
+    apply Subtype.ext
+    funext x
+    rfl
+
+theorem burn (K S : Type*) [Group K] [Fintype K] [MulAction K S] [Finite S] :
+    Nat.card (MulAction.orbitRel.Quotient K S) * Nat.card K
+      = ∑ k : K, Nat.card (MulAction.fixedBy S k) := by
+  classical
+  haveI := Fintype.ofFinite S
+  have := MulAction.sum_card_fixedBy_eq_card_orbits_mul_card_group K S
+  simp only [← Nat.card_eq_fintype_card] at this
+  exact this.symm
+
+end
+
+theorem X_main : ∀ (G H X Y : Type*) [Group G] [Group H]
+    [Fintype X] [Fintype Y] [MulAction G X] [MulAction H Y]
+    (P : (X → Y) → Prop)
+    (hP : ∀ (g : G) (h : H) (f : X → Y), P f → P (relabel g h f)),
+    Nat.card (admissibleOrbits P hP) = orbitCountFormula G H P := by
   intro G H X Y _ _ _ _ _ _ P hP
   classical
-  let K := PermImage G X × PermImage H Y
-  let : Fintype K := Fintype.ofFinite K
-  let α := {f : X → Y // P f}
-  let : Fintype α := Fintype.ofFinite α
-  have hK_pres : ∀ (p : K) (f : X → Y), P f → P (fun x => p.2.val (f (p.1.val⁻¹ x))) := by
-    rintro ⟨⟨π, g, hg⟩, ⟨σ, h, hh⟩⟩ f hf
-    have heq : (fun x => σ (f (π⁻¹ x))) = relabel g h f := by
-      funext x
-      have h1 : π⁻¹ x = g⁻¹ • x := by
-        have hinv : π⁻¹ = MulAction.toPermHom G X g⁻¹ := by
-          rw [map_inv, hg]
-        rw [hinv]
-        rfl
-      have h2 : σ (f (g⁻¹ • x)) = h • f (g⁻¹ • x) := by
-        rw [← hh]
-        rfl
-      rw [h1, h2]
-      rfl
-    rw [heq]
-    exact hP g h f hf
-  let actK : MulAction K α := {
-    smul := fun p f => ⟨fun x => p.2.val (f.val (p.1.val⁻¹ x)), hK_pres p f.val f.property⟩
-    one_smul := fun f => by
-      apply Subtype.ext
-      funext x
-      rfl
-    mul_smul := fun p q f => by
-      apply Subtype.ext
-      funext x
-      change (p.2.val * q.2.val) (f.val ((p.1.val * q.1.val)⁻¹ x)) =
-        p.2.val (q.2.val (f.val (q.1.val⁻¹ (p.1.val⁻¹ x))))
-      rw [mul_inv_rev]
-      rfl
-  }
-  let actGH : MulAction (G × H) α := admissibleAction P hP
-  have horb_rel : ∀ a b : α,
-      (MulAction.orbitRel (G × H) α).r a b ↔
-        @Setoid.r α (@MulAction.orbitRel K α _ actK) a b := by
+  letI := kact P hP
+  letI : Fintype (PermImage G X × PermImage H Y) := Fintype.ofFinite _
+  have hS : Finite {f : X → Y // P f} := inferInstance
+  have hq : Nat.card (admissibleOrbits P hP) =
+      Nat.card (MulAction.orbitRel.Quotient (PermImage G X × PermImage H Y) {f : X → Y // P f}) := by
+    apply Nat.card_congr
+    refine Quotient.congr (Equiv.refl _) ?_
     intro a b
     constructor
-    · rintro ⟨⟨g, h⟩, hgh⟩
-      refine ⟨⟨⟨MulAction.toPermHom G X g, g, rfl⟩, ⟨MulAction.toPermHom H Y h, h, rfl⟩⟩, ?_⟩
-      apply Subtype.ext
+    · rintro ⟨⟨g, h⟩, e⟩
+      exact ⟨(⟨MulAction.toPermHom G X g, ⟨g, rfl⟩⟩, ⟨MulAction.toPermHom H Y h, ⟨h, rfl⟩⟩), e⟩
+    · rintro ⟨⟨p, q⟩, e⟩
+      obtain ⟨g, hg⟩ := p.property
+      obtain ⟨h, hh⟩ := q.property
+      refine ⟨(g, h), Subtype.ext ?_⟩
+      have e' : ((p, q) • b : {f : X → Y // P f}) = a := e
+      rw [← e']
       funext x
-      exact congrFun (congrArg Subtype.val hgh) x
-    · rintro ⟨⟨⟨π, g, hg⟩, ⟨σ, h, hh⟩⟩, hp⟩
-      refine ⟨(g, h), ?_⟩
-      apply Subtype.ext
-      funext x
-      have hx := congrFun (congrArg Subtype.val hp) x
-      have h1 : π⁻¹ x = g⁻¹ • x := by
-        have hinv : π⁻¹ = MulAction.toPermHom G X g⁻¹ := by rw [map_inv, hg]
-        rw [hinv]; rfl
-      have h2 : σ (b.val (g⁻¹ • x)) = h • b.val (g⁻¹ • x) := by rw [← hh]; rfl
-      change h • b.val (g⁻¹ • x) = a.val x
-      rw [← h2, ← h1]
-      exact hx
-  let eOrb : admissibleOrbits P hP ≃ @MulAction.orbitRel.Quotient K α _ actK :=
-    Quotient.congr (Equiv.refl α) (fun a b => horb_rel a b)
-  let : MulAction K α := actK
-  let : Fintype (MulAction.orbitRel.Quotient K α) := Fintype.ofFinite _
-  have hcard_orb : Nat.card (admissibleOrbits P hP) =
-      Fintype.card (MulAction.orbitRel.Quotient K α) := by
-    rw [Nat.card_congr eOrb, Nat.card_eq_fintype_card]
-  have hburn := MulAction.sum_card_fixedBy_eq_card_orbits_mul_card_group K α
-  have hfix_card : ∀ p : K,
-      Fintype.card (MulAction.fixedBy α p) =
+      change h • b.val (g⁻¹ • x) = q.val (b.val (p.val⁻¹ x))
+      rw [← hg, ← hh]
+      rfl
+  have hb := burn (PermImage G X × PermImage H Y) {f : X → Y // P f}
+  have hsum : ∑ k : PermImage G X × PermImage H Y, Nat.card (MulAction.fixedBy {f : X → Y // P f} k)
+      = ∑ p : PermImage G X × PermImage H Y,
         Nat.card {f : X → Y // P f ∧ ∀ x, f (p.1.val x) = p.2.val (f x)} := by
-    intro p
-    rw [← Nat.card_eq_fintype_card]
-    refine Nat.card_congr {
-      toFun := fun f => ⟨f.val.val, f.val.property, fun x => by
-        have hfx := congrFun (congrArg Subtype.val f.property) (p.1.val x)
-        change p.2.val (f.val.val (p.1.val⁻¹ (p.1.val x))) = f.val.val (p.1.val x) at hfx
-        have hinv : p.1.val⁻¹ (p.1.val x) = x := p.1.val.symm_apply_apply x
-        rw [hinv] at hfx
-        exact hfx.symm⟩
-      invFun := fun f => ⟨⟨f.val, f.property.1⟩, by
-        apply Subtype.ext
-        funext x
-        change p.2.val (f.val (p.1.val⁻¹ x)) = f.val x
-        have hfx := f.property.2 (p.1.val⁻¹ x)
-        have hinv : p.1.val (p.1.val⁻¹ x) = x := p.1.val.apply_symm_apply x
-        rw [hinv] at hfx
-        exact hfx.symm⟩
-      left_inv := fun ⟨⟨_, _⟩, _⟩ => rfl
-      right_inv := fun ⟨_, _, _⟩ => rfl
-    }
-  have hK_pos : 0 < Fintype.card K := Fintype.card_pos_iff.mpr ⟨(1, 1)⟩
-  rw [hcard_orb]
+    refine Fintype.sum_equiv (Equiv.inv _) _ _ (fun k => ?_)
+    apply Nat.card_congr
+    exact
+      { toFun := fun f => ⟨f.1.val, f.1.property, fun x => by
+          have h1 : k.2.val (f.1.val (k.1.val⁻¹ x)) = f.1.val x :=
+            congrFun (congrArg Subtype.val (MulAction.mem_fixedBy.mp f.2)) x
+          change f.1.val (k.1.val⁻¹ x) = k.2.val⁻¹ (f.1.val x)
+          rw [Equiv.Perm.eq_inv_iff_eq]
+          exact h1⟩
+        invFun := fun f => ⟨⟨f.1, f.2.1⟩, MulAction.mem_fixedBy.mpr (Subtype.ext (funext fun x => by
+          have h2 : f.1 (k.1.val⁻¹ x) = k.2.val⁻¹ (f.1 x) := f.2.2 x
+          exact Equiv.Perm.eq_inv_iff_eq.mp h2))⟩
+        left_inv := fun _ => rfl
+        right_inv := fun _ => rfl }
   unfold orbitCountFormula
-  have hsum_eq : (∑ p : K, Nat.card {f : X → Y // P f ∧ ∀ x, f (p.1.val x) = p.2.val (f x)}) =
-      Fintype.card (MulAction.orbitRel.Quotient K α) * Fintype.card K := by
-    rw [← hburn]
-    refine Finset.sum_congr rfl fun p _ => (hfix_card p).symm
-  rw [Nat.card_eq_fintype_card]
-  convert (Nat.mul_div_cancel (Fintype.card (MulAction.orbitRel.Quotient K α)) hK_pos).symm
+  rw [hq, ← hsum, ← hb, Nat.mul_div_cancel _ Nat.card_pos]
 
 end OMA.S_mo_463049
 
-theorem OMA.solution : type_of% @OMA.S_mo_463049.main :=
-  OMA.S_mo_463049.polya_orbit_count
+theorem OMA.solution : type_of% @OMA.S_mo_463049.main := OMA.S_mo_463049.X_main

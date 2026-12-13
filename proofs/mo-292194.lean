@@ -4,27 +4,29 @@ open CategoryTheory AlgebraicGeometry
 
 theorem OMA.solution : type_of% @OMA.S_mo_292194.main := by
   classical
-  intro X Y f hX _hY hproper _hproperf _hsurj hbirational hfinite htranslates
-  obtain ⟨U, i, j, _hi, _hj, hdense, _hdensej, hji⟩ := hbirational
-  have cancel {a b : X ⟶ X} (h : f ≫ a = f ≫ b) : a = b := by
-    apply Over.OverMorphism.ext
-    apply ext_of_isDominant_of_isSeparated X.hom ((Over.w a).trans (Over.w b).symm) i
-    simpa only [Over.comp_left, ← Category.assoc, hji] using
-      congrArg (fun m : Y ⟶ X => j ≫ m.left) h
-  obtain ⟨t, ht⟩ := htranslates
-  choose representative hmem hiso using ht
-  let chosen (a : Aut X) := (hiso a).some
-  let encode : Aut X → {b // b ∈ t} × Aut Y :=
-    fun a => (⟨representative a, hmem a⟩, (Over.forget X).mapIso (chosen a))
-  apply Finite.of_injective encode
-  intro a b hab
-  have hrep : representative a = representative b := congrArg (fun p => p.1.val) hab
-  have hsource : (chosen a).hom.left = (chosen b).hom.left :=
-    congrArg (fun p => p.2.hom) hab
+  intro X Y f hX _ hp _ _ hbir hfin ht
+  let : IsIntegral X.left := hX
+  let : IsProper X.hom := hp
+  let : Finite (Aut Y) := hfin
+  obtain ⟨U, i, j, _, _, hi, _, hji⟩ := hbir
+  let : IsDominant i := hi
+  obtain ⟨s, hs⟩ := ht
+  choose b hb e using hs
+  let g : Aut X → s × Aut Y := fun a =>
+    (⟨b a, hb a⟩, (Over.forget X).mapIso (e a).some)
+  have he (a : Aut X) : (g a).2.hom ≫ (f ≫ (b a).hom) = f ≫ a.hom :=
+    Over.w (e a).some.hom
+  apply Finite.of_injective g
+  intro a c h
+  have hbc : b a = b c := congrArg (fun p : s × Aut Y => p.1.val) h
+  have hgc := congrArg Prod.snd h
+  have hf : f ≫ a.hom = f ≫ c.hom := by
+    rw [← he a, ← he c, hbc, hgc]
+  have hleft := congrArg (fun k : Y ⟶ X => k.left) hf
+  have hcomp : i ≫ a.hom.left = i ≫ c.hom.left := by
+    simp only [Over.comp_left] at hleft
+    simpa only [← hji, Category.assoc] using congrArg (fun k => j ≫ k) hleft
+  have hbase : a.hom.left ≫ X.hom = c.hom.left ≫ X.hom := by simp
   apply Iso.ext
-  apply cancel
-  calc
-    f ≫ a.hom = (chosen a).hom.left ≫ (f ≫ (representative a).hom) :=
-      (Over.w (chosen a).hom).symm
-    _ = (chosen b).hom.left ≫ (f ≫ (representative b).hom) := by rw [hsource, hrep]
-    _ = f ≫ b.hom := Over.w (chosen b).hom
+  apply Over.OverMorphism.ext
+  exact ext_of_isDominant_of_isSeparated X.hom hbase i hcomp

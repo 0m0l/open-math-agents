@@ -8,20 +8,17 @@ noncomputable def uniformBox (a : ℝ) : ℝ → ℝ :=
 
 theorem integrableUniformBoxMoment (a : ℝ) (k : ℕ) :
     Integrable (fun x => x ^ k * uniformBox a x) := by
-  have hi : IntegrableOn (fun x : ℝ => x ^ k) (Icc a (a + 1)) :=
-    (continuous_id.pow k).integrableOn_Icc
   have heq : (fun x => x ^ k * uniformBox a x) =
       (Icc a (a + 1)).indicator (fun x => x ^ k) := by
     funext x
     by_cases hx : x ∈ Icc a (a + 1) <;> simp [uniformBox, hx]
   rw [heq]
-  exact hi.integrable_indicator measurableSet_Icc
+  exact (continuous_id.pow k).integrableOn_Icc.integrable_indicator measurableSet_Icc
 
 theorem uniformBoxDensity (a : ℝ) (ha : 0 ≤ a) : Density (uniformBox a) := by
   refine ⟨fun x => ?_, fun x hx => ?_, ?_, ?_, ?_, integrableUniformBoxMoment a 2⟩
   · by_cases hx : x ∈ Icc a (a + 1) <;> simp [uniformBox, hx]
-  · have hx' : x ∉ Icc a (a + 1) := fun h => (not_le_of_gt hx) (ha.trans h.1)
-    simp [uniformBox, hx']
+  · simp [uniformBox, show x ∉ Icc a (a + 1) from fun h => by linarith [h.1]]
   · simpa using integrableUniformBoxMoment a 0
   · rw [uniformBox, integral_indicator measurableSet_Icc, integral_Icc_eq_integral_Ioc,
       ← intervalIntegral.integral_of_le (by linarith : a ≤ a + 1)]
@@ -36,13 +33,8 @@ theorem uniformBoxTransformZero (a : ℝ) (ha : 1 < a) (t : ℝ) (ht : 0 ≤ t) 
   · intro x hx
     rw [uIcc_of_le ht] at hx
     by_cases h : x ∈ Icc a (a + 1)
-    · have h' : 2 * t - x ∉ Icc (0 : ℝ) (0 + 1) := fun h' => by
-        have h₁ := h.1
-        have h₂ := hx.2
-        have h₃ := h'.2
-        linarith
-      change uniformBox 0 (2 * t - x) * uniformBox a x = 0
-      rw [show uniformBox 0 (2 * t - x) = 0 from indicator_of_notMem h' _, zero_mul]
+    · change uniformBox 0 (2 * t - x) * uniformBox a x = 0
+      rw [show uniformBox 0 (2 * t - x) = 0 from indicator_of_notMem (fun h' => by linarith [h.1, hx.2, h'.2]) _, zero_mul]
     · simp [uniformBox, h]
 
 theorem exponentialRescale (g : ℝ → ℝ) (s : ℝ) (hs : 0 ≤ s) :
@@ -53,9 +45,7 @@ theorem exponentialRescale (g : ℝ → ℝ) (s : ℝ) (hs : 0 ≤ s) :
   rw [uIcc_of_le hs] at hx
   have hz : 0 ≤ 2 * s - x := by linarith [hx.2]
   change Real.exp (2 * s) * (exponentialKernel (2 * s - x) * g x) = Real.exp x * g x
-  rw [exponentialKernel, if_pos hz, ← mul_assoc, ← Real.exp_add]
-  have hx' : 2 * s + -(2 * s - x) = x := by ring
-  rw [hx']
+  rw [exponentialKernel, if_pos hz, ← mul_assoc, ← Real.exp_add, show 2 * s + -(2 * s - x) = x by ring]
 
 theorem OMA.solution : type_of% @OMA.S_mo_41792.main := by
   constructor
@@ -71,7 +61,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_41792.main := by
         uniformBoxTransformZero 4 (by norm_num) t ht⟩
   · intro g hg t ht
     have hc : Continuous (fun x => Real.exp x * g x) := Real.continuous_exp.mul hg
-    have hderiv := intervalIntegral.integral_hasDerivAt_right
-      (hc.intervalIntegrable 0 t) (hc.stronglyMeasurableAtFilter _ _) hc.continuousAt
-    exact hderiv.congr_of_eventuallyEq
+    exact (intervalIntegral.integral_hasDerivAt_right
+      (hc.intervalIntegrable 0 t) (hc.stronglyMeasurableAtFilter _ _) hc.continuousAt).congr_of_eventuallyEq
       ((eventually_gt_nhds ht).mono fun s hs => exponentialRescale g s hs.le)

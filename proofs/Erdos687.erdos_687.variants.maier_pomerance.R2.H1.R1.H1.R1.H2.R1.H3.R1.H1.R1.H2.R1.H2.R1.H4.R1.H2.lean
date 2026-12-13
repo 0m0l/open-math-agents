@@ -110,6 +110,7 @@ namespace ErdosMonotoneQuadrature
 
 variable {α : Type*} [MeasurableSpace α]
 
+
 end ErdosMonotoneQuadrature
 
 end
@@ -542,6 +543,7 @@ namespace ErdosContinuousBoundary
 open ErdosMonotoneQuadrature ErdosPrimeInputs.HarmonicPrimeMeasure ErdosPrimeInputs.PrimeEndpoints
 open NumberTheoryLean.HarmonicPrimeAtomicMeasure NumberTheoryLean.HarmonicReferenceMeasure
 
+
 end ErdosContinuousBoundary
 
 end
@@ -822,6 +824,7 @@ end Erdos970
 
 end OAI
 
+
 namespace OAI
 
 namespace Erdos970
@@ -838,6 +841,7 @@ def PairwiseCoprime (A : Finset ℕ) : Prop :=
 def Admissible (n : ℕ) (A : Finset ℕ) : Prop :=
   A ⊆ Finset.Ico 1 n ∧ PairwiseCoprime A
 
+
 noncomputable def admissibleSets (n : ℕ) : Finset (Finset ℕ) := by
   classical
   exact (Finset.Ico 1 n).powerset.filter (Admissible n)
@@ -851,12 +855,14 @@ theorem mem_admissibleSets {n : ℕ} {A : Finset ℕ} :
 theorem empty_admissible (n : ℕ) : Admissible n ∅ := by
   simp [Admissible, PairwiseCoprime]
 
+
 def IsRough (m y : ℕ) : Prop :=
   m = 1 ∨ ∀ p : ℕ, p.Prime → p ∣ m → y < p
 
 @[simp]
 theorem one_isRough (y : ℕ) : IsRough 1 y :=
   Or.inl rfl
+
 
 end ErdosAverageCertificates
 
@@ -879,6 +885,7 @@ theorem mem_roughSet {x y m : ℕ} :
     m ∈ roughSet x y ↔ 1 ≤ m ∧ m ≤ x ∧ IsRough m y := by
   classical
   simp [roughSet, and_assoc]
+
 
 noncomputable def roughLayer (x y z : ℕ) : Finset ℕ := by
   classical
@@ -909,6 +916,7 @@ theorem mem_layerPrimes {y z p : ℕ} :
     p ∈ layerPrimes y z ↔ y < p ∧ p ≤ z ∧ p.Prime := by
   simp [layerPrimes, and_assoc]
 
+
 end
 
 end ErdosAverageCertificates
@@ -918,6 +926,7 @@ end
 end Erdos970
 
 end OAI
+
 
 /-
 This file has been adapted from an external source.
@@ -934,6 +943,7 @@ License: Apache License 2.0.
 This code has been modified.
 -/
 
+
 namespace OAI
 
 namespace Erdos970
@@ -942,6 +952,7 @@ section
 
 open Real Set MeasureTheory Filter Topology Finset
 open scoped NNReal ENNReal
+
 
 lemma integrableOn_one_sub_exp_neg_div :
     IntegrableOn (fun t => (1 - exp (-t)) / t) (Ioc 0 1) := by
@@ -960,6 +971,7 @@ lemma integrableOn_exp_neg_div_Ioi :
   · exact ContinuousOn.aestronglyMeasurable ( fun t ht => ContinuousAt.continuousWithinAt ( by exact ContinuousAt.div ( ContinuousAt.rexp ( continuousAt_id.neg ) ) continuousAt_id ( by linarith [ ht.out ] ) ) ) measurableSet_Ioi;
   · filter_upwards [ MeasureTheory.ae_restrict_mem measurableSet_Ioi ] with x hx using by rw [ Real.norm_of_nonneg ( div_nonneg ( Real.exp_pos _ |> le_of_lt ) ( by linarith [ hx.out ] ) ) ] ; exact div_le_self ( Real.exp_pos _ |> le_of_lt ) ( by linarith [ hx.out ] ) ;
 
+
 lemma tendsto_integral_one_sub_exp_neg_div :
     Tendsto (fun ε => ∫ t in ε..1, (1 - exp (-t)) / t)
       (𝓝[>] (0 : ℝ)) (𝓝 (∫ t in (0:ℝ)..1, (1 - exp (-t)) / t)) := by
@@ -975,6 +987,7 @@ lemma tendsto_integral_one_sub_exp_neg_div :
   have := h_cont 0 ( by norm_num );
   convert this.tendsto.mono_left _ using 2 ; norm_num [ Set.Ioi_subset_Ici_self ];
   exact nhdsWithin_mono _ <| Set.Ioi_subset_Ici_self
+
 
 lemma eulerMascheroni_eq_integral :
     eulerMascheroniConstant =
@@ -1189,11 +1202,13 @@ lemma eulerMascheroni_eq_integral :
   rw [ intervalIntegral.integral_of_le zero_le_one ] ; rw [ MeasureTheory.setIntegral_congr_fun measurableSet_Ioc fun x hx => by rw [ ← intervalIntegral.integral_of_le hx.1.le ] ] ; norm_num [ intervalIntegral.integral_comp_neg ] ; ring_nf;
   rw [ intervalIntegral.integral_of_le zero_le_one ]
 
+
 end
 
 end Erdos970
 
 end OAI
+
 
 namespace OAI
 
@@ -1429,6 +1444,7 @@ end Erdos970
 
 end OAI
 
+
 namespace OAI
 
 namespace Erdos970
@@ -1502,6 +1518,7 @@ end Erdos970
 
 end OAI
 
+
 namespace OAI
 
 namespace Erdos970
@@ -1534,6 +1551,7 @@ theorem stepApprox_continuous (σ : ℝ) (n : ℕ) : Continuous (stepApprox σ n
       have hInt : Continuous (fun u : ℝ => ∫ t in (1 : ℝ)..u, kernel (stepApprox σ n) t) :=
         (intervalIntegral.differentiable_integral_of_continuous hk).continuous
       exact continuous_const.add (continuous_const.mul (hInt.comp (continuous_const.max continuous_id)))
+
 
 theorem stepApprox_succ_stable (σ : ℝ) (n : ℕ) {u : ℝ} (hu : u ≤ (n : ℝ) + 1) :
     stepApprox σ (n + 1) u = stepApprox σ n u := by
@@ -1687,6 +1705,7 @@ theorem rho_initial {u : ℝ} (hu : u ≤ 1) : rho u = 1 := DelayConstruction.de
 theorem rho_hasDerivAt {u : ℝ} (hu : 1 < u) :
     HasDerivAt rho (-rho (u - 1) / u) u := by
   simpa only [rho, neg_one_mul] using DelayConstruction.delay_hasDerivAt (-1) hu
+
 
 theorem rho_integral {u : ℝ} (hu : 1 ≤ u) :
     rho u = 1 - ∫ t in (1 : ℝ)..u, rho (t - 1) / t := by
@@ -1886,6 +1905,7 @@ theorem rho_upper_comparison {u : ℝ} (hu : 1 ≤ u) : u * rho u ≤ rho (u - 1
   rw [hconst, ← rho_unit_integral hu] at hInt
   exact hInt
 
+
 end NumberTheoryLean.Dickman
 
 end
@@ -2041,6 +2061,7 @@ theorem exists_hazard_tail (rate : ℝ) :
   rw [min_eq_left hreach] at h
   exact (le_max_right 1 rate).trans h
 
+
 theorem rho_exponential_majorant (rate : ℝ) :
     ∃ C : ℝ, 0 < C ∧ ∃ T : ℝ, 2 ≤ T ∧ ∀ u : ℝ, T ≤ u →
       rho u ≤ C * Real.exp (-rate * u) := by
@@ -2089,6 +2110,7 @@ namespace NumberTheoryLean.DickmanFiniteDecay
 
 open Dickman
 
+
 end NumberTheoryLean.DickmanFiniteDecay
 
 end
@@ -2096,6 +2118,7 @@ end
 end Erdos970
 
 end OAI
+
 
 namespace OAI
 
@@ -2224,6 +2247,7 @@ theorem F_continuousOn (A : ℝ) : ContinuousOn (F A) (Set.Ioi 0) := by
   intro s hs
   exact (F_continuousAt A (ne_of_gt hs)).continuousWithinAt
 
+
 theorem mass_f_integral (A : ℝ) {s : ℝ} (hs : 2 ≤ s) :
     s * f A s = ∫ t in (2 : ℝ)..s, F A (t - 1) := by
   have hInt : IntervalIntegrable (fun t : ℝ => F A (t - 1)) volume 2 s := by
@@ -2237,6 +2261,7 @@ theorem mass_f_integral (A : ℝ) {s : ℝ} (hs : 2 ≤ s) :
     (continuous_id.mul (f_continuous A)).continuousOn
     (fun t ht => mass_f_hasDerivAt A ht.1) hInt
   simpa only [Pi.mul_apply, id_eq, f_initial A (le_refl 2), mul_zero, sub_zero] using hFTC.symm
+
 
 theorem f_first_formula (A : ℝ) {s : ℝ} (hs2 : 2 ≤ s) (hs4 : s ≤ 4) :
     f A s = A * Real.log (s - 1) / s := by
@@ -2273,6 +2298,7 @@ end
 end Erdos970
 
 end OAI
+
 
 namespace OAI
 
@@ -2359,6 +2385,7 @@ theorem buchstabFunction_eq_aux_div {u : ℝ} (hu : 1 ≤ u) :
     buchstabFunction u = buchstabAux u / u := by
   rw [buchstabFunction, if_neg (not_lt_of_ge hu)]
 
+
 theorem buchstabAux_eq_one {u : ℝ} (hu1 : 1 ≤ u) (hu2 : u ≤ 2) :
     buchstabAux u = 1 := by
   simpa using buchstabAux_eq_stage (n := 0) hu1 (by simpa using hu2)
@@ -2396,6 +2423,7 @@ theorem buchstabAux_eq_one_add_integral {u : ℝ} (hu : 2 < u) :
   change buchstabStage n t / t = buchstabFunction t
   rw [← buchstabAux_eq_stage ht'.1 htn,
     ← buchstabFunction_eq_aux_div ht'.1]
+
 
 private noncomputable def buchstabStageIntegrand (n : ℕ) (t : ℝ) : ℝ :=
   buchstabStage n (max t 1) / max t 1
@@ -2574,6 +2602,7 @@ theorem buchstabFunction_nonneg {u : ℝ} (hu : 1 ≤ u) :
   rw [buchstabFunction_eq_aux_div hu]
   exact div_nonneg (buchstabAux_one_le hu |>.trans' zero_le_one) (by linarith)
 
+
 private theorem buchstabFunction_le_one_induction : ∀ n : ℕ,
     ∀ {u : ℝ}, 1 ≤ u → u ≤ n + 2 → buchstabFunction u ≤ 1
   | 0, u, hu1, hu2 => by
@@ -2619,6 +2648,7 @@ theorem abs_buchstabFunction_le_one {u : ℝ} (hu : 1 ≤ u) :
     |buchstabFunction u| ≤ 1 := by
   rw [abs_of_nonneg (buchstabFunction_nonneg hu)]
   exact buchstabFunction_le_one hu
+
 
 theorem abs_deriv_buchstabFunction_le_two_div {u : ℝ} (hu : 2 < u) :
     |deriv buchstabFunction u| ≤ 2 / u := by
@@ -2724,6 +2754,7 @@ theorem tendsto_buchstabFunction_atTop :
     (fun x hx ↦ ((hasDerivAt_buchstabFunction
       (by linarith [Set.mem_Ioi.mp hx])).differentiableAt).hasDerivAt)
     integrableOn_deriv_buchstabFunction
+
 
 noncomputable def buchstabLaplace (s : ℝ) : ℝ :=
   ∫ u in Set.Ioi (1 : ℝ), buchstabFunction u * Real.exp (-s * u)
@@ -3177,6 +3208,7 @@ theorem buchstabLimit_eq_exp_neg_eulerMascheroniConstant :
     rw [one_add_buchstabLaplace_eq_exponentialIntegral hs]
   exact tendsto_nhds_unique hleft hright
 
+
 end
 
 end ErdosAverageCertificates
@@ -3284,6 +3316,7 @@ end Erdos970
 
 end OAI
 
+
 namespace OAI
 
 namespace Erdos970
@@ -3360,6 +3393,7 @@ end
 end Erdos970
 end OAI
 
+
 namespace OAI.Erdos970.NumberTheoryLean.DeepBoundaryExp
 open LinearSieveFunctions BuchstabBridge NormalizedDeficits Dickman DickmanFiniteDecay
 noncomputable def benchmark : Bool → ℝ → ℝ
@@ -3368,6 +3402,7 @@ noncomputable def benchmark : Bool → ℝ → ℝ
 
 @[simp] theorem benchmark_even_below_two {s : ℝ} (hs : s ≤ 2) : benchmark false s=0 :=
   f_initial sieveA hs
+
 
 end OAI.Erdos970.NumberTheoryLean.DeepBoundaryExp
 
@@ -5329,6 +5364,7 @@ open Filter Real Finset
 open scoped Topology Classical
 namespace SourceResidualSum
 
+
 end SourceResidualSum
 end
 section
@@ -5448,6 +5484,7 @@ theorem band_transport (e : ℕ → ℝ) (k : ℕ) (r : ℝ) (H L : Finset ℕ)
     intro b hb
     have hsep := fun x hx y hy => sep x (mem_powerset.mp ha hx) y (mem_powerset.mp hb hy)
     simp [joint_gate _ _ _ hsep,hA]
+
 
 noncomputable def realGate (w Y : ℝ) (s : Finset ℕ) : Prop :=
   ∀ p ∈ s, let t : Finset ℝ := s.filter fun q => (p:ℝ) ≤ q
@@ -5573,6 +5610,7 @@ theorem root_residual_factor (w Y z B main : ℝ) (hw : w ≤ w^2) (hz : w^2 ≤
   rw [he,hP]
   linear_combination B^2 * hf
 
+
 open MeasureTheory
 noncomputable def m0 (i : Bool) (r : ℝ) : ℝ :=
   let d (c u : ℝ) := Nat.rec (motive := fun _ => ℝ → ℝ) (fun _ => 1)
@@ -5584,12 +5622,14 @@ noncomputable def m0 (i : Bool) (r : ℝ) : ℝ :=
 
 end SourceBandCancellation
 
+
 section
 open Filter Finset MeasureTheory Real
 open scoped Classical Topology ENNReal
 namespace SourceBandCancellation.Staged
 end SourceBandCancellation.Staged
 end
+
 
 namespace SourceBandCancellation
 
