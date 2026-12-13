@@ -1,0 +1,1207 @@
+import OMAReductions.R_oeis_a349661_R1_H2_R1
+
+-- Step oeis-a349661.R1.H2.R1.H1: hypothesis H1 of reduction oeis-a349661.R1.H2.R1
+-- Credit: @para1lel
+-- H1 := ∀ n : ℕ, 1000000 < n → n ≤ 1000000000 → n%16 ≠ 0 →   ∃ x y z w : ℕ, 2*x^4 + 2*y^2 + z^2 + 4^w = 2*n
+
+/-!
+# Sun's representation through a billion
+
+For each residue modulo 80 choose a progression of values of y² and one
+of 2z². Pack their quotients in base 4096. A digit of the product counts
+contributing pairs and cannot carry, since there are fewer than 4096
+choices for y. The remaining variables act by translations. The translation
+masks use positions 12q modulo 32000003 to avoid shifting the full product.
+The modulus is coprime to 12 and exceeds the bound for the final quotient,
+so no spurious representation can be introduced by wrapping a shift.
+
+The residue choices and sparse repairs are supplied as data. Lean checks
+both them and the coverage. Packed polynomial and digit arguments adapted
+from @QYshen-0521's A303389 proof in PR #203873 (inspired by #183715),
+https://github.com/lefttosolve2/open-math-agents/blob/c7d0d489bcd3585db84b149209bfa5715a814559/proofs/oeis-a303389.R1.H2.R1.H1.lean
+The quadratic split is from @teeverc's parent reduction #130934.
+-/
+
+namespace Quartic80
+
+structure Row where
+  step : ℕ
+  a : ℕ
+  b : ℕ
+  c : ℕ
+  d : ℕ
+  size : ℕ
+
+def ix (s : Row) (i : ℕ) :=
+  s.step * (i/4) + (if i%4=0 then s.a else if i%4=1 then s.b else if i%4=2 then s.c else s.d)
+
+def res (m : ℕ) (s : Row) := m*s.a^2%80
+
+def valid (m : ℕ) (s : Row) :=
+  decide (s.a < s.b ∧ s.b < s.c ∧ s.c < s.d ∧ s.d < s.step ∧
+    m*s.b^2%80 = res m s ∧ m*s.c^2%80 = res m s ∧ m*s.d^2%80 = res m s ∧
+    m*s.step%40 = 0 ∧ s.step%2 = 0)
+
+def off (m : ℕ) (s : Row) (i : ℕ) := m*(ix s i)^2/80
+
+def seq (m : ℕ) (s : Row) : ℕ → ℕ → ℕ
+  | 0, i => if i < s.size then 1 else 0
+  | d+1, i =>
+    let j := i + 2^d
+    if i < s.size then
+      seq m s d i + (seq m s d j <<< (12*(off m s j-off m s i)))
+    else 0
+
+def group (m : ℕ) (s : Row) := seq m s 13 0 <<< (12*off m s 0)
+
+def compress : Nat → Nat → Nat
+  | 0, x => x
+  | d+1,x => compress d (x ||| (x >>> (2^d : Nat)))
+
+def stripe (n : Nat) := ((1 <<< (12*n))-1)/4095
+
+def cap := 12500000
+
+def modulus := 32000003
+
+def slot (q : ℕ) := 12*q%modulus
+
+def fold : ℕ → ℕ → ℕ
+  | 0, _ => 0
+  | k+1, x => (x &&& ((1 <<< modulus)-1)) ||| fold k (x >>> modulus)
+
+def pairs (y z : Row) :=
+  let raw := (group 1 y * group 2 z) &&& ((1 <<< (12*cap))-1)
+  let bits := compress 3 (raw ||| (raw >>> 4)) &&& stripe cap
+  fold 5 bits
+
+def shifts (src : ℕ) (f : ℕ → ℕ) (a b lim : ℕ) : List ℕ → ℕ
+  | [] => 0
+  | i::is =>
+    let n := a + f i
+    if n%80 == b && n/80 ≤ lim then (src <<< slot (n/80)) ||| shifts src f a b lim is
+    else shifts src f a b lim is
+
+structure Batch where
+  mid : ℕ
+  xs : List ℕ
+  ks : List ℕ
+
+def withFourth (src a r : ℕ) (b : Batch) :=
+  let v := fold 2 (shifts src (fun x => x^4) a b.mid cap b.xs)
+  fold 2 (shifts v (fun k => 2*4^k) b.mid r 6800000 b.ks)
+
+def combine (src a r : ℕ) : List Batch → ℕ
+  | [] => 0
+  | b::bs => withFourth src a r b ||| combine src a r bs
+
+def twice (t : ℕ) :=
+  2*((t/16)%256)^4 + 2*((t/4096)%32768)^2 + (t/134217728)^2 + 4^(t%16)
+
+def merge (x y : ℕ × ℕ) : ℕ × ℕ :=
+  if x.2=0 then y else if y.2=0 then x else if x.1 ≤ y.1 then
+    (x.1, x.2 ||| (y.2 <<< (y.1 - x.1)))
+  else (y.1, y.2 ||| (x.2 <<< (x.1 - y.1)))
+
+def tree (r : ℕ) : ℕ → List ℕ → ℕ × ℕ
+  | _, [] => (0,0)
+  | 0, t::_ => if twice t % 160 == 2*r && twice t/160 < cap then (slot (twice t/160), 1) else (0,0)
+  | d+1, ts => merge (tree r d (ts.take (2^d))) (tree r d (ts.drop (2^d)))
+
+def repairs (r : ℕ) (ts : List ℕ) :=
+  let m := tree r 13 ts
+  m.2 <<< m.1
+
+def target := fold 5 (stripe cap ^^^ stripe 12500)
+
+def check (r : ℕ) (y z : Row) (bs : List Batch) (ts : List ℕ) :=
+  valid 1 y && valid 2 z && (y.size ≤ 4095) &&
+    (((repairs r ts ||| combine (pairs y z) (res 1 y + res 2 z) r bs) &&& target) == target)
+
+open Finset
+
+def B : ℕ := 2^12
+
+theorem base_pow (q : ℕ) : B^q = 2^(12*q) := by simp [B,pow_mul]
+
+def val (F : Finset ℕ) : ℕ := ∑ i ∈ F, B^i
+
+private theorem geom (q : ℕ) : 4095 * val (range q) + 1 = B^q := by
+  induction q with
+  | zero => simp [val]
+  | succ q ih =>
+    unfold val at *
+    rw [sum_range_succ,pow_succ]
+    have h : B = 4096 := by decide
+    simp only [h] at ih ⊢
+    omega
+
+private theorem low (q c : ℕ) (F : Finset ℕ) :
+    ∑ i ∈ F, (if i+c < q then B^(i+c) else 0) ≤ val (range q) := by
+  rw [← sum_filter]
+  let S := F.filter (fun i => i+c < q)
+  have e : ∑ j ∈ S.image (fun i => i+c), B^j = ∑ i ∈ S, B^(i+c) :=
+    sum_image (fun _ _ _ _ h => Nat.add_right_cancel h)
+  rw [← e]
+  apply sum_le_sum_of_subset_of_nonneg
+  · intro x hx
+    obtain ⟨i,hi,rfl⟩ := mem_image.mp hx
+    exact mem_range.mpr (mem_filter.mp hi).2
+  · intros; exact Nat.zero_le _
+
+theorem val_read (F G : Finset ℕ) (c q t : ℕ)
+    (hc : G.card ≤ 4095) (ht : t < 12)
+    (h : (val F * val G * B^c).testBit (12*q+t) = true) :
+    ∃ i ∈ F, ∃ j ∈ G, i+j+c = q := by
+  by_contra! bad
+  let L := ∑ j ∈ G, ∑ i ∈ F, if i+(j+c) < q then B^(i+(j+c)) else 0
+  let U := ∑ j ∈ G, ∑ i ∈ F, if i+(j+c) < q then 0 else B^(i+(j+c))
+  have hl : L < B^q := by
+    have e := geom q
+    have hh : L ≤ G.card * val (range q) := by
+      simpa using sum_le_sum (s := G) (fun j _ => low q (j+c) F)
+    exact lt_of_le_of_lt (hh.trans (Nat.mul_le_mul_right _ hc)) (by omega)
+  have hu : B^(q+1) ∣ U := by
+    apply dvd_sum
+    intro j hj
+    apply dvd_sum
+    intro i hi
+    split
+    · exact dvd_zero _
+    · apply pow_dvd_pow
+      have := bad i hi j hj
+      omega
+  have hs : val F * val G * B^c = L + U := by
+    unfold val L U
+    rw [mul_sum,sum_mul,←sum_add_distrib]
+    apply sum_congr rfl
+    intro j hj
+    rw [sum_mul,sum_mul,←sum_add_distrib]
+    apply sum_congr rfl
+    intro i hi
+    split <;> simp [pow_add,mul_assoc]
+  have small : L < B^(q+1) := by
+    rw [pow_succ,show B=4096 by decide] at *
+    omega
+  have e : (val F * val G * B^c) % B^(q+1) = L := by
+    rw [hs,Nat.add_mod,Nat.mod_eq_zero_of_dvd hu,Nat.add_zero,Nat.mod_mod,Nat.mod_eq_of_lt small]
+  rw [base_pow (q+1)] at e
+  have ee := congrArg (fun z : ℕ => z.testBit (12*q+t)) e
+  simp only [Nat.testBit_mod_two_pow,h,show 12*q+t < 12*(q+1) by omega,
+    decide_true,Bool.true_and] at ee
+  have sm : L < 2^(12*q+t) := by
+    rw [base_pow] at hl
+    exact hl.trans_le (Nat.pow_le_pow_right (by decide) (by omega))
+  rw [Nat.testBit_eq_false_of_lt sm] at ee
+  cases ee
+
+theorem scaled (x q : ℕ) : x <<< (12*q) = x*B^q := by
+  rw [Nat.shiftLeft_eq,base_pow]
+
+theorem ix_res (m : ℕ) (s : Row) (i : ℕ) (hs : valid m s = true) :
+    m * (ix s i)^2 % 80 = res m s := by
+  simp only [valid,decide_eq_true_eq] at hs
+  obtain ⟨_,_,_,_,hb,hc,hd,ht,he⟩ := hs
+  have periodic (k a : ℕ) : m * (s.step * k + a)^2 % 80 = m*a^2%80 := by
+    obtain ⟨u,hu⟩ := Nat.dvd_of_mod_eq_zero ht
+    obtain ⟨v,hv⟩ := Nat.dvd_of_mod_eq_zero he
+    rw [show m * (s.step * k + a)^2 = m*a^2 + m*s.step*k*(s.step*k+2*a) by ring,
+      hu,hv,show 40*u*k*(2*v*k+2*a) = 80*(u*k*(v*k+a)) by ring,Nat.add_mul_mod_self_left]
+  rw [ix,periodic]
+  split_ifs <;> first | exact hb | exact hc | exact hd | rfl
+
+theorem ix_mono (m : ℕ) (s : Row) (hs : valid m s = true) : StrictMono (ix s) := by
+  simp only [valid,decide_eq_true_eq] at hs
+  apply strictMono_nat_of_lt_succ
+  intro i
+  by_cases h : i % 4 = 3
+  · have h' : (i+1)%4 = 0 := by omega
+    simp only [ix,h,h',show (i+1)/4 = i/4+1 by omega,Nat.mul_add,Nat.mul_one]
+    norm_num
+    omega
+  · have hh : (i+1)/4 = i/4 := by omega
+    simp only [ix,hh]
+    split_ifs <;> omega
+
+theorem off_mono (m : ℕ) (s : Row) (hs : valid m s = true) (hm : 0 < m) :
+    StrictMono (off m s) := by
+  intro i j ij
+  have e := Nat.mul_lt_mul_of_pos_left (Nat.pow_lt_pow_left (ix_mono m s hs ij) (by decide : 2 ≠ 0)) hm
+  have := ix_res m s i hs
+  have := ix_res m s j hs
+  unfold off
+  omega
+
+theorem seq_spec (m : ℕ) (s : Row) (d i : ℕ) (hs : valid m s = true) (hm : 0 < m) :
+    ∃ F : Finset ℕ, seq m s d i * B^(off m s i) = val F ∧ F.card ≤ min (2^d) (s.size-i) ∧
+      ∀ t ∈ F, off m s i ≤ t ∧ t < off m s (i+2^d) ∧ ∃ a, m*a^2 = 80*t+res m s := by
+  induction d generalizing i with
+  | zero =>
+    rw [seq]
+    split
+    · rename_i h
+      have gt := off_mono m s hs hm (show i < i+1 by omega)
+      have eq := ix_res m s i hs
+      refine ⟨{off m s i},by simp [val],by simp; omega,?_⟩
+      intro t ht
+      have := mem_singleton.mp ht
+      refine ⟨by omega,by simp only [pow_zero]; omega,ix s i,?_⟩
+      unfold off at *
+      omega
+    · exact ⟨∅,by simp [val],by simp,by simp⟩
+  | succ d ih =>
+    let j := i+2^d
+    have endp : j+2^d = i+2^(d+1) := by dsimp [j]; ring
+    rw [seq]
+    split
+    · rename_i h
+      have h : off m s i ≤ off m s j ∧ off m s j ≤ off m s (i+2^(d+1)) := by
+        constructor <;> apply (off_mono m s hs hm).monotone
+        · exact Nat.le_add_right _ _
+        · rw [←endp]; exact Nat.le_add_right _ _
+      obtain ⟨F,he,hn,hf⟩ := ih i
+      obtain ⟨G,ge,gn,hg⟩ := ih j
+      rw [endp] at hg
+      have dis : Disjoint F G := disjoint_left.mpr fun t ht ht' =>
+        (not_lt_of_ge (hg t ht').1) (hf t ht).2.1
+      refine ⟨F ∪ G,?_,?_,?_⟩
+      · rw [scaled,add_mul,mul_assoc,←pow_add,Nat.sub_add_cancel h.1,he,ge]
+        exact (sum_union dis).symm
+      · rw [card_union_of_disjoint dis,pow_succ]
+        dsimp [j] at gn
+        omega
+      · intro t ht
+        rcases mem_union.mp ht with a | a
+        · exact ⟨(hf t a).1,lt_of_lt_of_le (hf t a).2.1 h.2,(hf t a).2.2⟩
+        · exact ⟨le_trans h.1 (hg t a).1,(hg t a).2⟩
+    · exact ⟨∅,by simp [val],by simp,by simp⟩
+
+theorem group_spec (m : ℕ) (s : Row) (hs : valid m s = true) (hm : 0 < m) :
+    ∃ F : Finset ℕ, group m s = val F ∧ F.card ≤ s.size ∧
+      ∀ t ∈ F, ∃ a, m*a^2 = 80*t+res m s := by
+  unfold group
+  rw [scaled]
+  obtain ⟨F,he,hn,hf⟩ := seq_spec m s 13 0 hs hm
+  exact ⟨F,he,by omega,fun t ht => (hf t ht).2.2⟩
+
+theorem stripe_eq (n : ℕ) : 4095 * stripe n + 1 = B^n := by
+  induction n with
+  | zero => decide
+  | succ n ih =>
+    have e : stripe (n+1) = (B^n * 4096 - 1)/4095 := by
+      simp only [stripe,Nat.shiftLeft_eq,one_mul,←base_pow,pow_succ]
+      rfl
+    rw [e,pow_succ]
+    change 4095*((B^n * 4096-1)/4095)+1 = B^n*4096
+    omega
+
+theorem stripe_bit (q n : ℕ) (h : q < n) : (stripe n).testBit (12*q) = true := by
+  induction n generalizing q with
+  | zero => omega
+  | succ n ih =>
+    have e := stripe_eq n
+    have f := stripe_eq (n+1)
+    rw [pow_succ] at f
+    change 4095 * stripe (n+1)+1 = B^n * 4096 at f
+    cases q with
+    | zero => simp; omega
+    | succ q =>
+      have hz : stripe (n+1) >>> 12 = stripe n := by
+        rw [Nat.shiftRight_eq_div_pow]
+        change stripe (n+1)/4096 = stripe n
+        omega
+      have he := ih q (by omega)
+      rw [←hz,Nat.testBit_shiftRight] at he
+      rwa [show 12*(q+1) = 12+12*q by omega]
+
+private theorem stripe_only (n k : ℕ) (h : (stripe n).testBit k = true) :
+    ∃ q < n, k = 12*q := by
+  induction n generalizing k with
+  | zero => simp [stripe] at h
+  | succ n ih =>
+    have e := stripe_eq n
+    have f := stripe_eq (n+1)
+    rw [pow_succ] at f
+    change 4095 * stripe (n+1)+1 = B^n * 4096 at f
+    by_cases small : k < 12
+    · have hz : stripe (n+1) % 2^12 = 1 := by omega
+      have hh := congrArg (fun x : ℕ => x.testBit k) hz
+      simp only [Nat.testBit_mod_two_pow,small,decide_true,Bool.true_and,h] at hh
+      exact ⟨0,by omega,Nat.testBit_one_eq_true_iff_self_eq_zero.mp hh.symm⟩
+    · have hz : stripe (n+1) >>> 12 = stripe n := by
+        rw [Nat.shiftRight_eq_div_pow]
+        change stripe (n+1)/4096 = stripe n
+        omega
+      obtain ⟨q,hq,he⟩ := ih (k-12) (by rw [← hz,Nat.testBit_shiftRight,show 12+(k-12)=k by omega]; exact h)
+      exact ⟨q+1,by omega,by omega⟩
+
+theorem compress_spec (d x k : ℕ) (h : (compress d x).testBit k = true) :
+    ∃ t < 2^d, x.testBit (k+t) = true := by
+  induction d generalizing x with
+  | zero => exact ⟨0,by decide,by simpa [compress] using h⟩
+  | succ d ih =>
+    rw [compress] at h
+    obtain ⟨t,ht,e⟩ := ih _ h
+    rw [Nat.testBit_or,Bool.or_eq_true,Nat.testBit_shiftRight] at e
+    rw [pow_succ]
+    rcases e with e | e
+    · exact ⟨t,by omega,e⟩
+    · exact ⟨2^d+t,by omega,by rw [show k+(2^d+t)=2^d+(k+t) by omega];exact e⟩
+
+
+theorem fold_out (d x k : ℕ) (h : (fold d x).testBit k = true) :
+    ∃ i, i ≡ k [MOD modulus] ∧ x.testBit i = true := by
+  induction d generalizing x with
+  | zero => simp [fold] at h
+  | succ d ih =>
+    rw [fold,Nat.testBit_or,Bool.or_eq_true] at h
+    rcases h with h|h
+    · rw [Nat.testBit_and,Bool.and_eq_true] at h
+      exact ⟨k,Nat.ModEq.refl _,h.1⟩
+    · obtain ⟨i,hi,hit⟩ := ih _ h
+      rw [Nat.testBit_shiftRight] at hit
+      exact ⟨modulus+i,by rw [Nat.ModEq,Nat.add_mod_left]; exact hi,hit⟩
+
+private theorem low_test (x i n : ℕ) (h : x.testBit i = true) (hi : i < n) :
+    (x &&& ((1 <<< n)-1)).testBit i = true := by
+  simp only [Nat.testBit_and,Nat.shiftLeft_eq,one_mul,Nat.testBit_two_pow_sub_one,
+    h,decide_eq_true hi,Bool.and_self]
+
+theorem fold_in (d x i : ℕ) (hi : i < d*modulus) (h : x.testBit i = true) :
+    (fold d x).testBit (i%modulus) = true := by
+  induction d generalizing x i with
+  | zero => simp at hi
+  | succ d ih =>
+    rw [fold,Nat.testBit_or,Bool.or_eq_true]
+    by_cases small : i < modulus
+    · left
+      rw [Nat.mod_eq_of_lt small]
+      exact low_test _ _ _ h small
+    · right
+      have hl : i-modulus < d*modulus := by rw [Nat.succ_mul] at hi; omega
+      have e : (i-modulus)%modulus = i%modulus := by
+        conv_rhs => rw [← show modulus + (i-modulus) = i by omega,Nat.add_mod_left]
+      rw [← e]
+      exact ih (x >>> modulus) (i-modulus) hl (by rw [Nat.testBit_shiftRight,show modulus+(i-modulus)=i by omega]; exact h)
+
+theorem target_hit (q : ℕ) (l : 12500 ≤ q) (u : q < cap) : target.testBit (slot q) = true := by
+  apply fold_in
+  · dsimp [modulus,cap] at *; omega
+  · have ht : (stripe 12500).testBit (12*q) = false := by
+      by_contra! h
+      obtain ⟨t,ht,eq⟩ := stripe_only 12500 (12*q) (by simpa using h)
+      omega
+    rw [Nat.testBit_xor,stripe_bit _ _ u,ht]
+    rfl
+
+theorem unpack_pair (y z : Row) (hy : valid 1 y = true) (hz : valid 2 z = true)
+    (count : y.size ≤ 4095) (i : ℕ) (h : (pairs y z).testBit i = true) :
+    ∃ q < cap, 12*q ≡ i [MOD modulus] ∧
+      ∃ a b : ℕ, a^2 + 2*b^2 = 80*q + (res 1 y + res 2 z) := by
+  obtain ⟨j,hj,hit⟩ := fold_out _ _ _ h
+  rw [Nat.testBit_and,Bool.and_eq_true] at hit
+  obtain ⟨q,hq,rfl⟩ := stripe_only _ _ hit.2
+  refine ⟨q,hq,hj,?_⟩
+  obtain ⟨F,hF,cF,f⟩ := group_spec 1 y hy (by decide)
+  obtain ⟨G,hG,_,g⟩ := group_spec 2 z hz (by decide)
+  have extract (t : ℕ) (ht : t < 12)
+      (hh : ((group 1 y * group 2 z) &&& ((1 <<< (12*cap))-1)).testBit (12*q+t) = true) :
+      ∃ a b : ℕ, a^2 + 2*b^2 = 80*q + (res 1 y + res 2 z) := by
+    rw [Nat.testBit_and,Bool.and_eq_true] at hh
+    have he := hh.1
+    rw [hF,hG,mul_comm] at he
+    obtain ⟨u,hu,v,hv,e⟩ := val_read G F 0 q t (cF.trans count) ht
+      (by rw [pow_zero,mul_one]; exact he)
+    obtain ⟨b,hb⟩ := g u hu
+    obtain ⟨a,ha⟩ := f v hv
+    exact ⟨a,b,by omega⟩
+  obtain ⟨t,ht,he⟩ := compress_spec _ _ _ hit.1
+  rw [Nat.testBit_or,Bool.or_eq_true,Nat.testBit_shiftRight] at he
+  rcases he with he|he
+  · exact extract t (by omega) he
+  · exact extract (t+4) (by omega) (by rw [show 12*q+(t+4) = 4+(12*q+t) by omega]; exact he)
+
+theorem extract_shift (src : ℕ) (f : ℕ → ℕ) (a b lim i : ℕ) (ks : List ℕ)
+    (h : (shifts src f a b lim ks).testBit i = true) :
+    ∃ j q, q ≤ lim ∧ src.testBit j = true ∧ j + 12*q ≡ i [MOD modulus] ∧ ∃ k, a+f k = 80*q+b := by
+  induction ks with
+  | nil => simp [shifts] at h
+  | cons k ks ih =>
+    rw [shifts] at h
+    split at h
+    · rename_i valid
+      simp only [Bool.and_eq_true,beq_iff_eq,decide_eq_true_eq] at valid
+      rw [Nat.testBit_or,Bool.or_eq_true,Nat.testBit_shiftLeft,Bool.and_eq_true,decide_eq_true_eq] at h
+      rcases h with ⟨hk,hit⟩|h
+      · let q := (a+f k)/80
+        refine ⟨i-slot q,q,valid.2,hit,?_,k,by unfold q;omega⟩
+        have hq : 12*q ≡ slot q [MOD modulus] := (Nat.mod_modEq _ _).symm
+        have hh := hq.add_left (i-slot q)
+        rw [Nat.sub_add_cancel (show slot q ≤ i from hk)] at hh
+        exact hh
+      · exact ih h
+    · exact ih h
+
+def Rep (n : ℕ) : Prop := ∃ x y z w : ℕ, 2*x^4 + 2*y^2 + z^2 + 4^w = 2*n
+
+theorem unique_slot (a b : ℕ) (ha : a < modulus) (hb : b < modulus)
+    (h : 12*a ≡ slot b [MOD modulus]) : a = b := by
+  have he := h.trans (Nat.mod_modEq (12*b) modulus)
+  exact (Nat.ModEq.cancel_left_of_coprime (by decide) he).eq_of_lt_of_lt ha hb
+
+theorem shifted (y z : Row) (hy : valid 1 y = true) (hz : valid 2 z = true)
+    (count : y.size ≤ 4095) (r q : ℕ) (hq : q < cap) (bs : List Batch)
+    (h : (combine (pairs y z) (res 1 y + res 2 z) r bs).testBit (slot q) = true) :
+    Rep (80*q+r) := by
+  induction bs with
+  | nil => simp [combine] at h
+  | cons b bs ih =>
+    rw [combine,Nat.testBit_or,Bool.or_eq_true] at h
+    rcases h with h|h
+    · obtain ⟨i,hi,ui⟩ := fold_out _ _ _ h
+      obtain ⟨j,a,ha,uj,e₁,k,hk⟩ := extract_shift _ _ _ _ _ _ _ ui
+      obtain ⟨l,hl,ul⟩ := fold_out _ _ _ uj
+      obtain ⟨p,t,ht,up,e₂,x,hx⟩ := extract_shift _ _ _ _ _ _ _ ul
+      obtain ⟨s,hs,ep,u,v,he⟩ := unpack_pair y z hy hz count _ up
+      have f : 12*(s+t+a) ≡ slot q [MOD modulus] := by
+        rw [Nat.mul_add,Nat.mul_add]
+        exact ((((ep.add_right _).trans e₂).trans hl).add_right _).trans (e₁.trans hi)
+      have hq' := unique_slot (s+t+a) q (by dsimp [cap,modulus] at *;omega)
+        (by dsimp [cap,modulus] at *;omega) f
+      refine ⟨x,u,2*v,k+1,?_⟩
+      rw [pow_succ]
+      linear_combination 2*he + 2*hx + 2*hk + 160*hq'
+    · exact ih h
+
+private def Correct (r : ℕ) (x : ℕ × ℕ) : Prop :=
+  ∀ k, x.2.testBit k = true → (x.1+k < modulus) ∧
+    ∀ q < cap, slot q = x.1+k → Rep (80*q+r)
+
+private theorem merge_correct {r : ℕ} {x y : ℕ × ℕ} (hx : Correct r x) (hy : Correct r y) :
+    Correct r (merge x y) := by
+  unfold merge
+  split
+  · exact hy
+  split
+  · exact hx
+  unfold Correct at *
+  split
+  · intro k h
+    simp only [Nat.testBit_or,Nat.testBit_shiftLeft,Bool.or_eq_true,Bool.and_eq_true,decide_eq_true_eq] at h
+    rcases h with h | ⟨hh,hit⟩
+    · exact hx _ h
+    · change x.1+k < modulus ∧ ∀ q < cap, slot q = x.1+k → _
+      rw [show x.1+k = y.1+(k-(y.1-x.1)) by omega]
+      exact hy _ hit
+  · intro k h
+    simp only [Nat.testBit_or,Nat.testBit_shiftLeft,Bool.or_eq_true,Bool.and_eq_true,decide_eq_true_eq] at h
+    rcases h with h | ⟨hh,hit⟩
+    · exact hy _ h
+    · change y.1+k < modulus ∧ ∀ q < cap, slot q = y.1+k → _
+      rw [show y.1+k = x.1+(k-(x.1-y.1)) by omega]
+      exact hx _ hit
+
+private theorem tree_correct (r d : ℕ) (ts : List ℕ) : Correct r (tree r d ts) := by
+  have empty : Correct r (0,0) := by simp [Correct]
+  induction d generalizing ts with
+  | zero =>
+    cases ts with
+    | nil => exact empty
+    | cons t ts =>
+      rw [tree]
+      split
+      · rename_i e
+        simp only [Bool.and_eq_true,beq_iff_eq,decide_eq_true_eq] at e
+        intro k hk
+        have hk' := Nat.testBit_one_eq_true_iff_self_eq_zero.mp hk
+        subst k
+        simp only [add_zero]
+        refine ⟨Nat.mod_lt _ (by decide : 0 < modulus),?_⟩
+        intro q hq slotEq
+        have bound : twice t/160 < modulus := by
+          -- The quotient bound is needed before undoing the cyclic compression.
+          unfold cap at e
+          unfold modulus
+          omega
+        have exactQ := unique_slot _ q bound (by unfold cap at hq; unfold modulus;omega)
+          (by rw [slotEq]; exact (Nat.mod_modEq _ _).symm)
+        refine ⟨(t/16)%256,(t/4096)%32768,t/134217728,t%16,?_⟩
+        change twice t = 2*(80*q+r)
+        omega
+      · exact empty
+  | succ d ih =>
+    cases ts with
+    | nil => exact empty
+    | cons t ts =>
+      rw [tree]
+      exact merge_correct (ih _) (ih _)
+      simp
+
+def Covered (r : ℕ) := ∀ q : ℕ, 12500 ≤ q → q < cap → Rep (80*q+r)
+
+theorem certified (r : ℕ) (y z : Row) (bs : List Batch) (ts : List ℕ)
+    (h : check r y z bs ts = true) : Covered r := by
+  simp only [check,Bool.and_eq_true,beq_iff_eq,decide_eq_true_eq] at h
+  obtain ⟨⟨⟨hy,hz⟩,count⟩,eq⟩ := h
+  intro q l u
+  have hq := target_hit q l u
+  have hit := congrArg (fun x : ℕ => x.testBit (slot q)) eq
+  simp only [Nat.testBit_and,Nat.testBit_or,hq,Bool.and_true,Bool.or_eq_true] at hit
+  rcases hit with hit|hit
+  · let t := tree r 13 ts
+    change (t.2 <<< t.1).testBit (slot q) = true at hit
+    rw [Nat.testBit_shiftLeft,Bool.and_eq_true,decide_eq_true_eq] at hit
+    exact (tree_correct r 13 ts _ hit.2).2 q u (Nat.add_sub_of_le hit.1).symm
+  · exact shifted y z hy hz count r q u bs hit
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof8 : PLift (Covered 8) :=
+  ⟨certified 8 ⟨40,8,12,28,32,3162⟩ ⟨40,6,14,26,34,2236⟩
+    [⟨56,[0,10,20,30,40,50,60,70,80,90,100,110,120,130,140,150,160,170],[2,4,6,8,10,12,14]⟩]
+    [879182864385,5541854765057,2775622860802,2463996649473,3889640898595,4804996005986,162405638145,147910566049,187637358593,179316457506,91271741442,183879622657,193542283265,2259993010177,40269430787,48403087522,196226637825,158111014913,185221939235,28995272770,196227047425,45906649089,197300756513,166700802049,198642761762,190053711906,2014649425953,201326608387,201058639873,187638030337,104693579779,183880146945,191932801025,1891171753985,200790442018,191932850177,201058967553,153011142659,195959209987,205353230337,162406178817,121336414242,73823903745,130194661377,195690913793,166432686082,205353885697,167774495009,163748429827,198912057345,208038010977,201327886339,176901414913,202669973505,136905539587,162406375425,198912303105,110330912769,209380605986,198643957762,213406654465,122141941793,169117204611,115431178275,206696677381,215017300129,201059950593,187907194882,51007307779,83487776769,217433129027,119457734657,162406621185,217432719368,169117368451,220385583105,190054744130,13426540547,153011666947,187638931457,221459783713,212064665891,5368471003297,13426589699,222533492737,157038223393,71140040705,225754783745,217970999330,212065828867,188176048129,217165832193,228170465379,50470682658,200792162370,147643334661,230586376193,185760350242,2653502529537,219850366977,233539207236,126168940547,234881294337,212066304035,147643514947,237565435905,224145350657,230855753858,157843914786,198913548289,228708548642,241591943202,2756303552610,228440367105,134222102594,244008001537,244008067073,233272041473,126168104970,233272057857,245618466817,150596460705,206966595585,72214224897,2385116389377,233540648995,248303017985,241861648385,225756504065,142275215395,244277411939,228172349571,229514485793,206696120330,233271648577,201329868835,252597936129,234883047425,190324334593,252061474817,252598247425,37854814209,145228079105,59329568769,232198905857,205356359745,230587703617,2303478390785,177439776769,217972441122,250182975554,245619974145,252330229762,151670480897,91273216002,212067106819,256355917825,2605992558658,188177014785,256356065345,220119908482,244009623553,34901917705,40270807171,254477729826,254746157057,252330557442,201061670913,254746304513,114090106913,168850169857,253672775713,260651081729,236494020609,243741458466,260383031299,78120116225,255015010307,254746632193,56376786953,145228324865,261725118625,190056251458,260651737089,241594236962,249915285505,252331048962,263335763969,265751101446,229515223105,87246954497,201330360419,267093303297,263067762722,55034945537,181198217217,254478712866,34902360071,241594499106,253673512993,255015649379,237568188417,263336566785,265752264707,260652474369,271656747042,209651851265,8058945539,206699151491,226831261697,228173430787,271657681026,262800121857,275951878178,265752756227,271121039427,273536704513,273805115426,252331835458,101742616577,273536786433,273805262978,272463241377,273537032193,260384604355,280515518465,244010868737,282125918209,56108982273,263337402369,222805213187,282126327809,73825673217,234884489217,226831671297,284541878306,91542315009,36244889633,263337549825,282126655489,286689132578,281858375715,241326841857,262800842753,286689624098,261727166625,97984815105,286689902658,234884685825,276221976577,18796724227,91274002498,61209411618,285079420968,2645450383393,198915252225,216094744577,130196824065,221463322785,242937569313,174488109059,291253084225,292594810979,246427172900,233005842466,153013633027,260653785089,291253428225,187641290753,284811665409,206699872259,285885456385,263338139649,280517156865,263069728866,226832113665,291253805057,296621793313,262801350657,4848271187969,296621809825,297963765891,119459700737,267096203265,100669399073,295548575745,297427370018,241864204289,281859506179,13965131810,136371011618,228174397539,301990076417,300648415266,16112648226,284812238849,274075394049,34903146499,234885226497,3750108365091,271659728930,299306983425,286959886337,265754460227,168851480577,2131470614626,297696813057,125633953826,99327508579,241596203042,254749188097,55035928577,2755499401377,286960279553,244280541187,314606944290,265486360577,191936782337,312728395777,314607190082,291255197697,248307081217,40003690497,194621136897,296623759393,319170420737,259044335617,267097186305,303334522915,3646727495969,37319483393,325075410945,3815025442850,299308294145,39735427106,217706389505,316755509282,4779505524737,318902812738,241328218113,281860784164,239449243682,256360259585,241596694562,318903025698,316487376897,185226346499,329907347457,190594990147,21750390945,71142400033,330176430115,316487622657,324808704099,330176905219,323466747905,335544958979,245623398593,334203150337,323466829825,7791927297,327493140482,297966878787,327224877057,325346000930,314071613795,337961541633,327761911809,323467288577,344939765889,5644607489,122145136673,2735369584739,318099005473,168852463617,280519499777,346550902785,233275990017,325346492450,329909641217,342256787457,234886651905,351382167553,318099251233,346551492609,338499248129,352992927745,338230886402,337962524673,201064472577,2638203584546,3228909634,347625594913,346820427842,301994008577,331520712705,131809009665,352994041857,357019992067,259045597185,187911454722,359704199202,4399730360419,274077687809,351652265987,362388144164,233007972386,281862160387,362388340739,291257163777,337963180033,155699691522,323468386305,318905188386,147646726147,359436640257,162410553345,357557895202,329642278946,273809489922,337963442177,241061085220,359436967937,363731542017,368025919489,370709438465,370441289762,368026001409,244013883393,346553114625,361047695393,372857020417,284546793570,158115782657,346284769347,2773214633985,190327693313,169121546275,104697610371,292868169729,132077846562,361048023073,377151840257,22825148417,252603834369,352995549185,91544428545,357558747170,104697708547,367758622851,259046252545,381446955009,176906264577,362122059777,80538714178,340916813827,323469172737,50474074178,383862849539,230861127682,3480359198977,335816843265,383595257857,357022351427,359974985729,370443419682,383864029187,327764205569,377153888257,389500100609,373127741475,325079998465,2257577918467,248309309505,340380319778,337964507137,297431990306,389232394339,177443381249,373127905315,357291106305,188180701185,387890683905,65775067137,381448921089,372859641857,394332184577,61211705378,185228001315,87249854465,391916994562,362391322627,319443255299,383328026658,397553311745,316759048226,110603665442,346822852674,125904412673,394601512997,92618629153,374470516737,391649124353,365344170145,398627528705,383328387106,60406538273,3889911881729,194623299585,402384822273,399969812579,323469910017,188180946945,325348917282,402922364929,402385657857,267099856897,402385805313,372591870082,340917796867,404801421346,116777836545,397017997473,338233622562,402923167745,409364209665,394334068737,299311570945,323470155777,351655018499,368028950529,261731409953,400239321089,411243544610,357292023809,406681231425,402655199298,413659111425,368297525314,185228509187,346555162625,389771460642,2831516401698,46179844194,330449526945,359439654913,327496859682,413660340225,377155723265,334207606785,57722593377,402387361793,306291073025,327228547073,415539626018,417418469377,421980717122,373129543779,413392486402,263342317569,411245264962,295017127937,420102692865,318097285729,394335051777,420102840385,3353340510242,389771984930,265758294019,340918583299,48595984385,355682115585,428155019265,426813276227,56380620835,175028371490,277837766657,200797929538,402388033537,99867017346,1322144669697,291259326465,100672348193,346555736065,426813865987,319176056833,413124960257,432718348322,59333500929,340381958178,187644829697,378498580515,361050890273,70070902785,327765843969,2317974298625,434597486593,3784695504897,415809314817,106041122817,433524203553,260658372609,432450822145,421714567169,435134783489,323471089665,430840602625,436208476193,428156575745,362393190531,402925379585,432451149825,425472532577,93693239297,2799249457186,401314881697,355682574337,348703465473,213414502529,4816005750785,287233163267,420104413185,426814849027,417420304385,357561696290,443187437569,3954382266369,415809888257,390578151425,234889158657,423862460417,383599108097,421983551522,88593121347,416078397539,413662650369,445603381282,110067875875,445871857665,254484742178,265221996578,432183689219,445604036642,445604085762,449629446145,1253379383297,446946123937,441578266625,273811898402,327229530113,423862935553,411247149154,434868142082,435136569345,334208737345,328840175617,433526169697,443457568866,95304196097,437284134913,456340471842,416079036419,445873496065,453925593089,169123512355,221467893793,434600108033,434600124417,370446745602,260927389730,428158034113,2756380688482,228715626530,295286620162,435137142785,460367241217,241600381058,454999777313,432453050369,316492685313,457683968033,207241117730,452315979777,4740321058817,3176984207425,429232136353,426547945473,394605445187,112752640002,288576004097,458757988353,389236981795,465736376353,79198412897,336088219778,233547612227,469225275426,273812389922,453658525699,443458715746,101746941953,438895616065,469494341633,166171058177,316492931073,460368994305,402390065153,464932077602,448022044673,244016586753,449632608257,191940714497,228447592449,271665135650,437285462017,421448482819,338235932738,424132739106,475400249345,419032735905,277839159297,327498874882,480232103937,452317405185,3739870232610,466811953153,93694222337,484526022657,344946958337,453659705347,210731294753,280523628545,421717434369,484527415297,4184423809090,489894993953,35444031522,367763603459,453660000259,414738472993,488553709602,488553758722,492579774465,333136257185,477817815042,348973662242,437286363137,308709130339,254754414593,495263948929,488286068737,496874283009,492580511745,370448089154,499021684737,484528594945,449634115585,3940907491489,464665862145,187914895362,501975285795,426549764097,499559948289,443460632706,423865556993,2797104906242,234890731585,73830588417,378769727489,507879981090,499023650817,1685554978977,402928328705,359442866177,480234725377,303609339905,510027612162,35176030209,510296547329,4127249244193,512443359233,370448580738,511370485793,448292618339,453661179907,4010215350273,512176062498,383333269602,331526332417,510029250562,74904559777,518080823459,464935223330,514055593985,442924417027,142281605155,488288034817,472182808577,467351216129,417423990785,491240898627,346558701569,265760948227,3288918655010,512982851745,506004135937,449635409985,453930262529,507614814209,531502661666,330184622179,479967576098,5545619398657,531503071298,531503153186,394607902787,501441429602,84568514817,518351740929,523451596899,125639032866,3931246960897,131276152993,454198951970,308710260739,538213359617,413398056962,385213014017,539555348611,539823775745,197310914593,510031216642,2724635951107,5529516630177,2793080037377,150066651297,234891567105,480773300385,531236134913,3960824897537,434872451170,541971931137,542240358402,5570038317059,421987926082,67120513027,57725296673,544656039937,535530971137,546266259457,507884240930,475405017089,385213259777,539825676289,491242110979,2080147628033,471110262785,507615944705,520768520226,472720892065,512716062851,548951515137,550829867074,510031872002,501979217955,550561931265,378502660099,437020196898,544926089219,5112242177,499563618305,555661705219,535531954177,3225329704993,552978546786,542242488322,119465549825,372865851393,166441533442,281867714595,467084443682,539558625475,555394850817,164025688065,463058083969,3943861682274,562373222433,284552101922,97990959105,454200098850,2239112617985,2649479413795,327501283362,550564225025,330185621507,563447898113,188184879105,169126117379,561300905985,552980234242,480506200067,563716702274,2698063273985,516743634945,571768668195,464937484322,252072042497,2696790019,575794667553,349244432385,563717111906,552980611106,563448815617,552980676706,571500978177,329917423617,2786420850722,516743880705,576600571938,522112409633,523454529539,543586181153,544659890177,319448662019,563985915905,2354749800482,374477005057,575795978273,565059706913,535533707265,2950188384259,393267240993,340386381858,542244290562,370719121409,516743962945,484533100545,1393233264675,584921751553,583043301442,518354837505,559691800577,314617069602,499028221953,456079859713,576601882658,306027266082,585190637602,338507505665,587606106113,499296698402,561570840610,265494044673,518086574147,224155426817,131814268929,514060263425,591900860417,584922996737,589217357825,561571168290,170468827137,441584951297,587875778595,2217655721985,287237242915,2069731753987,458764476417,578481741825,574724005889,524797583489,252341076034,7797579777,44304769025,595659923457,529092419585,594586378273,550834733090,5228896116897,582508134531,587607990273,576603111490,596197023745,595928711202,432458620929,591902826497,2590963990562,595660562433,327502266402,574724481025,596197531649,602639048705,550835028002,606664376322,593782030466,249925378049,576603553826,335555280899,609080287233,550835224610,610691014657,353003413505,535535149057,520771747842,77859405827,3076324425954,546272272385,606934786049,233551151107,613376352257,598077538338,548956626945,603981332867,130204246017,497150427170,118393151649,177180213282,591904153665,459033640995,621428350977,324818354179,514061492225,552714821633,541977829377,2301064708130,609082908673,319449743491,445612277762,598078062626,608009461793,417427185665,186575544353,259052527617,2842195329058,2772683333793,624113885185,351393243137,561573052546,539830657025,97992335553,389242077187,429238214817,599957299393,627871604737,595662790657,606667980802,630556106753,481850515457,632166703105,587878793379,95308128257,624114933825,634849878017,543588884513,634850861057,271132246019,572096094209,331529560065,456081498113,481850712065,497151164546,267105837057,582510690307,596200235009,359446552577,595663446017,641292967937,276501053507,620089655299,627873652737,2615927726113,642904039425,638609989633,645587329025,613379383297,636462850049,563989700609,2842466557953,639147204609,491246059555,636731752482,649614491682,286701666370,267106082817,35447504930,619553390626,348709543937,602642980865,652030287873,587611348993,362131152897,456618795009,557010968577,637537361953,652299321347,630290284578,642905677825,2844077285377,492588425217,656325058753,3975529250819,634853564417,642906005505,575800975393,660619812865,561574494274,435144613889,201071747073,645590343873,432191897699,589222354945,325087797249,662767804417,2428030935105,646664216737,643980107937,636464570369,625996300322,664378138625,647201153025,2054110773282,657937440769,469772222467,653643063297,16120496194,596201611265,1066327687298,136379318338,617675464705,550837731394,319182462977,663037689859,1356652545,670820704257,670820769793,603986002211,83229392899,377163833345,672431349793,2754432262145,485609808033,673504976897,660085809153,595933560866,415549571138,539564032195,572312158242,587880857635,206709211139,578486001665,383337889826,634854989825,191945383937,3701219590178,609086513153,621434036225,563722682402,572043911169,673506697217,555133026370,673238319138,286702403682,426555416577,603986657379,265764683779,617676365825,421455314947,297975808547,228720951426,684242886657,657671143427,296634572833,685853843457,385217191937,3602708799489,3486749597697,660624007169,684244017153,3728866976065,599960657985,649618915362,668676579329,233552920579,576607649826,690148941825,555670503587,617408626722,2818314248193,4399731490819,681829416962,319183200257,479168307233,642908954625,2348308578562,2779663671297,648277483553,377164619777,681561481217,684245655553,639151284225,587345231906,606940356609,190066982946,660625137665,563723714562,703302910018,584929533953,67660988482,67660988546,711622402049,705987362819,561039605859,703035072513,503327399937,690151497729,711355285507,595666788353,700888014849,233553428515,711087087777,668409774147,704645734433,299319566337,355690373313,2632034000897,718065131585,2863938379777,370185838593,395955298305,582514130947,659015393377,4666779361313,608819986498,673241792546,4855998054435,598351405057,45649608707,721824096417,230600876033,262812884993,724776009794,660626120705,695252402179,692568260642,670826274817,325089419265,649889374209,685858021377,645594669057,716725780515,237580329025,602646634497,718068146177,672437248033,509770391553,3116857827329,707332071425,3709809704962,660626956289,679416602625,713774374913,538224173057,153338503169,727463526435,737931272193,703306219522,594594242593,746250813442,746250862690,217716563969,413672480769,653648224257,2837372354691,748399181890,183893991425,692569735202,126180638787,735784853505,743837032449,416356917409,144971088002,467090440226,2743428792322,711896301602,756720115713,557014654977,751352963233,725048991745,700891291649,1991597350913,2678739951617,692570325026,351665045507,3988955414658,654722588833,703575793665,2827978809505,2451443204162,765310050305,766384005153,3861531484193,548962082817,767457370113,767457697793,2219732279297,684249522177,765311033345,59340775425,196242366465,342270091265,449642881025,770410004547,767995240449,16122757122,653649158145,771752648705,16122806306,736860446753,320795582465,770411577347,480512589827,770411626659,33571168257,776316092514,756991885346,460380348417,582516080675,37329313793,276235821057,779805122593,325359075362,653649534977,782490312705,613385609217,507624398849,552720719873,241608097826,788931813377,756992786562,765582082274,449643421697,445348519937,632175763457,3441118109697,716461531137,61757210627,174768185345,455012147233,183894974465,620096634947,189263667233,793228271617,797253632035,776050909185,627881172993,499571826689,65783865345,770414329859,484539736065,503329939457,797523632129,769877901346,463065358337,776051482625,707335806977,806649421825,802087288898,389783584802,430853709825,262814851073,807723688097,808528838754,763704795137,48335863874,742231138305,110344331265,799940739106,1425446502435,2829590765569,681835692066,61757702147,668682805249,813360988355,467092160578,653650927617,634860969985,475235369027,756994670690,732836642819,778199867393,744915722273,799941460002,61220913186,808262197249,552721702913,310059360257,787863101537,765315948545,791621001217,821145214977,808262590465,3244093218817,130208768129,692573175842,821414412354,734179205153,614460711073,1497969901698,825440444417,8070938627,818999271425,759679565827,2649214656513,544400637986,83232833539,362404003907,703310479362,621440016385,832418586625,593254989827,832150978562,834566561793,832420077569,619829583873,743842930689,2869583527939,757264211969,832152322114,2605998702626,2540771614753,746258890850,810948272129,813364019235,4873448382465,2717930643457,733106151425,2666125426786,763706515457,785180286977,512457711617,2893737525282,808532770850,5601985421313,779812003873,828127010817,744917032993,704653189153,521047629825,2970296377825,770148933633,619829927937,667073388545,735522242562,2908557778945,142288830467,842889347138,276574879747,703579578369,743575060515,587618476033,810680614946,849599242305,220134817922,821417328642,851209396225,840474435585,829469802499,703042871297,743575224355,2672299319297,2636062310402,1225464602625,649625796642,844232581217,840475025409,818733694979,770149507073,524806037505,840475418625,748675653633,2863948128257,80817577985,748407242946,2585122734115,522927112226,679690108962,255031525379,828128845825,866778259457,475414847489,757265588225,868388724737,866511224866,255031623747,2117998673955,856044019713,159737552897,284559327298,860338462785,738207481859,866511634498,3917834592257,845307994113,756728963073,821150523393,582787457025,4461440008226,443203231745,807998013571,864096854017,144973791330,852286972065,866512584770,548965277697,845308338177,832424419329,2446823120897,518095814659,759145152578,881810939905,1871340314625,710023110657,853361238017,817393229825,595940835426,763784028353,736865935393,885837365282,675127582785,855777296514,1849568804867,746260971522,2878979629057,771761496065,5474768134145,3549057572865,885839495202,349252296705,245637013505,864635592705,785182990337,832157040642,872687755585,394617487395,426560970753,883692896290,884498145313,894428643362,897916641313,125646979202,158127579137,305766244353,885840412706,821152096257,901675196577,893892706307,559703203969,904627634179,806657417217,891477680289,887988437058,903287005185,606678679586,889867362305,899050233857,680496865313,126184079427,866784075777,1981418512385,507966046274,892551798785,770151817217,874836729857,793236545537,198393044993,496622157827,810684203074,684255076353,274091450369,908656500897,915902332962,363748204545,864100376577,595673341953,626005966882,670833729537,625469112451,868395229185,684523667459,893894803459,597284003937,909730881537,895236956193,789210529826,220404850689,868395474945,531786932225,2880323108867,905973637153,641575141379,925834207393,2767589851139,770152456193,378780688385,711903674402,901679456417,791895064579,94015471619,864101097473,642917392385,929055514625,928787415042,2677669027873,276507689059,378512343075,1721018343425,1435942510593,5571394232385,728814854145,115447250947,930935898146,389518204929,658218090530,131553378307,907316887586,849606778945,4569077669889,917785157633,939256569857,2585063096355,846922735617,2526278017025,108736553025,771763609665,555677778211,910001586179,2152895201282,853633482882,893896785955,4235695988737,950261727362,939795652609,480049037346,630838706179,565878505538,868397244417,4026269229217,455016226977,799680536577,937112281089,911344623617,776327397410,596211294209,438910361665,1008034586625,1454706712577,956973932545,939796946945,417435836417,67398017025,939260321793,234901200897,918324158465,963684909059,518634930210,963148447778,368312762434,950265577506,1551610757122,883161350147,937382084642,967711924225,2202554884097,2101357084770,681572687873,714321092609,486154870785,158397710339,886114361345,840213790755,93705035777,956977012737,980327202850,853366808577,765322829825,984622088258,2518225854465,106053165057,986500440065,962345984033,705463353378,877525409793,103368908833,989185908737,990527815779,4890901577826,713784795137,576616824866,546284068865,993480613889,2945274576930,26596581377,514072305665,2571642683458,984892956673,954294247425,990529208387,995628244993,728816869697,3838386184193,960736387073,917789351937,829746028545,185241681987,383925764099,484544897025,866520481858,338291867714,941947559937,297447227426,788945313793,519441244193,969058041859,2950106497027,987578540193,961274077185,1002609172513,939532156962,241344684033,2946083102753,576885809153,1014418153473,980332036162,728817541185,821425405986,2938837696546,997242265665,885847900162,971743035426,132092100642,5621047902274,5528452096065,2928102539298,314627391522,743849877505,1025424179202,165151498273,939264581633,4025199861825,993485201409,1027571892290,700901269505,1004222046209,1843981377537,106054148097,969596469282,828136710145,40287600675,4641820573730,1007980109825,1034013605922,518099746819,640236150945,1012275093505,903296393217,675132235777,2702634287138,2638749532259,748682141697,1035894956033,910007173155,1032137547777,766398488737,995633815553,351403220993,340665884673,982481420418,1033748209665,818742149187,522931830818,259062112257,997244624897,808005124099,3770208395265,1087247974435,912423264417,1002613104673,620104171587,1027844022273,947586990115,196248608769,995634405377,1012544667682,1021402374145,2324959207425,543601254497,387910393857,2707111939,1044217118787,907055030273,18375409698,368046383105,3406493630467,1023013249025,1050927308865,78137483265,889875881985,2829060595713,1050927636545,1057905434625,896318185473,222286938146,737677082658,971528445953,1050927964353,1006640251011,1060321378307,3958905749570,205375627265,2872544026625,1027576807490,923160912033,1060053409793,2597144109057,1980832980993,1046634094593,943561302017,896586842146,1044218494979,2968629846017,479983173666,1006640742531,2273689600035,1345187258369,1038314012706,1066227859490,3732629725345,1070789943297,338560835585,774452289537,989193625665,1068106899457,789215936546,743582924835,518100729859,995904241667,1072401096705,1042877358145,1056297820193,1075084517377,1044219330851,2968631468033,1064349900993,1067033944225,2106995187873,2971314839553,619836465153,1826753929217,1070791663617,2958433869825,5543752450114,445355646977,733382770722,911350866113,1080452833313,480520355971,1033751748609,1080453898273,2563054403618,1029457371137,606683545602,732846080131,1061667168257,1072403439617,898735112226,911351177217,810422296577,866792267777,2579965272065,1052541411489,357309784065,935509581825,1072403767297,4064117473282,1066230693954,1057910022145,1068109668353,1046636650497,437571420195,1076161994913,496895074305,1049052545058,1087166464067,1060057686017,1358366228482,711640408065,303354822659,484547256385,1078846595073,614736855139,2982317998211,2648145387617,929067819009,2080450330627,1087167365219,1098439622690,463072747585,939268120577,1068379045922,1098171736065,3218058133570,757273780225,1091999055938,1046905929794,868403470337,2964877090817,639164325889,692582121506,700903481345,1080458076193,1012279926785,1087705235522,119477592065,3892071718913,422808002593,999932518529,2599829118977,2348581625857,634869538817,1036437807425,2949578965122,854982287393,903299342337,748952699011,608831750274,337983168513,1026775162913,1079116890146,479984451618,435156164609,886120259585,1118035779585,1098442899490,2107293679619,900615430145,582794092545,1122061484130,684529664067,789217525762,1124208607266,1087706710082,1079117447202,939269103617,829750468609,1530137608226,1023017771009,1104617037825,1057644298242,2992788774913,1130650861602,2938038558753,681644449793,853372379137,926116397059,642923044865,1222807527425,1132798853122,4081561575425,819013541889,997249490945,5382705545250,967722737665,1130653024290,3920524435457,1081802604547,499353731202,975775637505,1104618102785,518370811905,4066536759297,1068113453057,1093881634817,981144248417,391670505473,1109181350018,575815393313,1107302506497,2987692359715,2742133514465,797539508225,1146220036099,552730304513,1070529544226,1119918194786,28210503713,2683041406977,1076971749506,952422940802,802639855619,647486898210,1136828276737,1151857696769,1099250704545,1154541461505,958596947969,1036440363009,3984944029697,222289068066,1003692630017,1154274623522,1046640582657,723453091937,2324692140130,1135487074307,1119650832385,668424765475,1036172214402,1122335203329,982218776577,3288386781507,1147565858817,1115356585985,975776620545,706005254147,297987670179,1144882012193,2128739024899,437304713217,357311602689,3007820800129,978461040769,338293194850,707347554305,948128874594,675135840257,2958439129089,1007988056065,1047178092545,942223523939,1016040857697,1032146395137,1162329112579,739559366657,786803089729,1130657087522,4089617883137,1128778194945,1175479525377,4914796306433,1165013352482,426567606273,1119652143105,2955803926529,2923860820002,1178432487427,1165282238465,898738389026,2997088526337,1175481229313,647219191809,802147795298,834852306947,971750850562,3197147693059,1169040236545,767744819202,1169040318465,1055231320065,2672305070273,1183801360387,479180677153,979803815939,615275954210,514076975105,1186754125825,1046641958913,1093884518465,1098179289089,1003694006273,1059794911266,834584190977,1725556539522,1183803490307,1059794993218,875117084706,1119653208065,4040505327650,241885585409,1177899057218,1183803801699,370465472546,1196954345473,2945019813889,653661986817,1038589648897,1116969263265,1164747513857,1183804375107,986514989057,1126095609857,652319866947,1087442935809,707348340737,3911399579649,4416348356642,2477192904738,3782826623010,732849373347,1147569397825,602660085825,705469448226,1108648607747,372881580033,1193199312897,1003694596097,2614325682177,604270747649,961014694114,1184074047489,989199671297,1203935584257,780965666817,3830068854914,1198567956577,282419511362,1085832994817,519446241313,1194810646529,4021518000129,1176022130689,1107306962945,1193200410625,3018561184065,550852919330,1164748890113,1194810957825,1211988074497,4757011554465,1065969819649,4085327880193,1210378264577,4836961574913,1199910993987,1025706057729,2348314640450,559711313985,56397758627,1221113208833,3009433576065,1188638359586,4807744208899,822774210785,950278193186,2842754171011,3029296799745,260676706305,1113749856257,1007990349825,1220847878210,1174413189153,930951594018,1183807815747,1233462337537,887197737057,1225411403777,845322739713,956989333505,4096332726306,599976632385,3005144489985,1164750708737,1173608562722,1221386387459,613398388737,1188640292898,930146754785,2820744249378,1233465073665,2799270559778,2978304614497,1058992168993,1219025543169,979806371971,447775670306,4104653512705,853376294913,3552788193473,1108651360259,1207698890753,1044229161059,1254938353665,1261915496449,1210651623427,937126436865,5685465546786,1242324189314,314632749122,5511547027490,1261380100097,1033492234339,1265673445377,1210383491073,1096572542977,4963912155170,899009683457,955916689569,1221120434177,821433417794,646953042147,1522086068227,188238946305,1010676146177,3299661938786,2917375770658,1264334356547,1259503353890,1274531938338,1266749956257,1058993217697,1276410880065,510052630562,1220852547618,1259235467265,3052113264675,2990115823937,372614856738,3054527471617,888004493378,1276413566977,61767827459,4021183037442,540117303330,818749522115,2906639499298,1285538635777,196253769729,1562082615297,2967569801377,153304244225,961285873665,1194816610305,2928918175905,789222228002,1216073154691,900620886017,1197500964865,868409319425,40293171235,2399853903970,684265644033,1272120631297,3625263472673,3057482301539,3057482448899,2752029196386,2858901913731,872972812322,1296544251907,1297886191617,3021251731617,4109487333377,4047756009633,989202866177,3465550249987,673528569857,3041649860609,1264337633347,3899054465025,1197501620225,1165022461986,4031920013346,1280979255362,914041709185,1304596676642,900621328385,563779469346,420128251905,1296278839297,1304330756097,947596722339,1057697824866,1059799875650,1154017533953,924780273665,927464595617,56399790115,1076174053537,1291716755490,1239912882177,1193207619585,4014473732097,1194818183169,1058994790433,3288656912385,1307016093697,3711964905506,1126101704705,1294133223425,1289838977025,3857986715682,5587508551777,1323658092545,1146233978915,72237817857,1111384686626,2281745907810,787076006018,1322048528385,1154286911522,731510726657,1182471675905,544681910273,3078417874978,5533021536354,1317754740737,3852139577347,1336541945857,308766883907,1296550543427,1291796381794,16135094306,527502319617,3980385861698,1033495035907,201623707809,383353667650,3870602862593,3063392731170,1343521447937,1162877075490,3081372491937,778218135553,897938333857,1345401356322,838883680257,2606309466113,1280446627875,4115395207169,2826652057635,842682966017,1246894219265,2786657132545,947598147587,1340839731329,1236157423617,1358283653122,1480480006145,1285278482498,2645465784353,1264341893187,2736730382337,1362310569985,1285547302913,314098171907,190159962178,1313999708257,3087279546369,1275079081987,1362312536065,688562446337,4152428552193,1280715956225,4075135934465,1326346952705,1114024345635,1150262009857,561387347969,980078649345,759737073667,649908379649,351410692097,1300579508225,3021255598177,1377343234049,55058980865,1183815581699,757012840514,432477773825,22846775297,1379490373633,1381905793058,640244998305,2979651862594,1379491864577,660109008897,542535507969,1169052360705,1811725131777,679167754339,1790008623138,1377614217346,778487595042,1237501067267,213435817985,3089429553153,917803360257,1280448839875,982495035426,34695110817,3061517082945,1389155508385,1383788486657,1992110874625,793251536897,1390766546945,1392913948673,765066297347,3061517541377,244037558273,834590089217,1935740493825,545031274499,3105799356419,1394525020353,323554304065,1337086107649,4829182017539,1382447661059,4936008761378,3079232135329,2987973484545,1182474428737,3089699323907,271149547587,1401235505186,3089483948033,1401235669026,1280718168065,1046650167297,4137137799202,1092551475235,2676872511522,2891074600995,948136542242,1377348870145,4384945233953,5277757169665,1188917108737,209141374977,1274544717858,1194822508545,466838085633,1407947137025,1248239288355,323494486017,1360707936257,5533023174946,2605202923553,4017160708097,1401237962786,1388086140929,1410631721057,1415999266817,980079960385,3954082857219,4162902605890,1422440292353,1278034714785,1420294037505,1407948513409,2580294238242,1254950281217,1119663284225,1210391683073,1424856121442,263096975362,3116805726209,1336819302402,1420294873089,692590395458,486528155746,4121840459777,1104631455745,746276864002,1183817580867,3089969782945,807747756193,1426736766977,3426630017025,1433177808897,1433177890817,3115197669377,1054703870113,4199731732545,1416002461697,267123777537,1263808970786,1130669375522,514082922497,164313399394,3160886436065,703059648513,1380035780609,1027592814626,1425128906753,1259560910914,1386478002177,1251193315329,101768175617,1431302373410,555421786113,1446331367490,1162612563969,1205829369890,1193213321217,502003646467,1377352081409,3111174144035,1132817203202,367786901507,1531527372833,1414662078467,1452505800705,1429424726017,1097653215393,1431303651362,736920985953,770436448259,1214687911937,1006118928482,1017392988259,1403926134787,802379948033,593271209987,1455192121345,1405268500545,1413320974497,7816257537,2983680942145,1465926754305,1465658540066,1465927000065,571796684835,1454655987713,1124228071458,323495665665,1469684736193,1469685538817,1192140464289,531531808834,2842283966562,1328500760577,1472369238017,3634929410049,1229183492097,2696503320577,1414126927970,1448215207937,1473712128099,1465392914433,2520112513090,5000426094690,856374329347,1758308417539,808285872129,1478542721058,1472371400705,1699253469187,1379769745442,4200830820513,1272131919873,543611494433,875125342242,1360980377635,1220862574626,70129475585,1166371840033,1484448645187,671385657345,1484717236225,1196972695553,479993004066,2189168336897,700644884707,453686542339,1394533523457,1484987629602,904653045859,1358028251137,3123255025665,1156440277058,1489550073857,1442043527266,1221399855107,3149284868194,3100173049857,422816768033,1461637799937,1484988612642,3031996866785,1420033720355,845061455970,1420033736707,428185493505,1495455391745,2758207184897,1485794222369,1246900658177,821439561762,1497602973697,1484989464610,770437529731,1476669186049,1228110848033,879152390145,4962047369217,1343533981697,3046223151202,217464832099,2397172858915,1454660001793,1504581443585,4867030867969,1390508146722,1493847613505,1485795713185,861704519715,1337092087809,1187847004193,1231869157377,1394534703105,1111613415425,1231600894018,829761347585,534217179139,929080991745,1504585179137,1519076319233,3093732663297,724536123393,1441508802691,1487139258434,1452513992705,881837219905,642932678657,1495459995649,1189189566467,1017394806787,1518005248033,3119231434786,1521494392866,1397219778625,1389167108257,1627071029249,1405272498177,1489555709953,1380040843265,1162883792930,1446877773827,1475061555233,1450904084545,488351604737,2920872583329,1441777983489,1414399123457,1345145970689,2096532176899,40298414115,1230796349473,1135235833857,3109837905953,1205832613986,4049373798465,2251750866978,4150295994369,1218985631745,2058415112226,2129280729122,467377758209,1431310041122,3164590088193,3154392178849,3033115303937,1541089107969,1130672767106,1543235510273,1538406391809,1339286577153,1258981605379,1491167780865,578509398017,625521803267,967735894337,3022872731649,1529819144193,2670701469697,6744432673,1551827410945,3175326605313,1544850251777,1553707024578,3111181189155,1551291867137,1549469401346,1221133852673,1510763331618,1519084183553,1500026896418,1559612604419,48620560385,2979657777186,3183645540418,937135284225,357052088355,596226433025,1476674822145,1491169484865,3096464957473,1569006690305,969078685699,1184091086849,1424869752930,4595928752289,1571690864673,2865656406017,903313104897,477579026433,100697170145,159752888385,1575179681826,3024752525378,1231913787393,1575180255490,1563640897697,2863968182273,1566324957185,1570619138049,1575449829377,1551294963713,1484728229889,836205469697,3170767700002,4182237921282,1584038780929,5760630816802,273872846882,4695545266242,1368769748993,1452786516002,1500833849505,1559885078529,1358032838657,27146313729,978474328065,4171234041857,2386974015522,4791876395009,1594508378146,4233496879105,1356154175714,1300589879297,2810283876353,1409302528035,1521771339777,3183652126722,1175770857506,1602830311425,126199218179,1551297519617,121098969089,930962440226,1457619189827,3205119705122,4738461237282,3205388099585,979855278115,1146243825667,1607930986499,1606589194273,3172648804353,3207267663938,1596659105890,1541098348545,1516940713985,314429169665,1564450586658,1462988062915,1292537716897,2413041590273,5594494394529,776405352482,1228115107873,1334144204899,539646115907,4532581703745,1598539718657,2441516294625,2979698819138,3355525234818,1212009635969,512745144419,1559888764929,926131339267,1521773453313,1616255131649,1157250162849,1626990813185,1501910343745,5043377242146,4729872351330,4100375634177,1630748942337,1184093298689,1639873994753,1637727346689,3132658008387,5065115574273,1586514083971,1476679016449,1618672107587,16230940706,1175503757313,1583561383937,1839108497409,3921877565475,1639608123426,2789079433219,1611962834945,496639655939,821443493922,1652222255105,1644171403265,5606305488897,1656248320067,1658662838273,1441516109827,824127963139,1360988323907,1601227104257,1130715496578,80566485026,1532243574882,1639609892898,1183825608707,4576872202275,2672314261505,314641645602,415841345537,273839669314,965054832769,689911906307,1079138025506,920226824290,840770994242,1661350813697,1462990684291,1111349739522,3218011930754,5666429919233,1641489997825,1895479451649,1493859672385,1559671291907,1601228333057,1678258782338,1667257360385,679711768610,2777806209058,1186510520322,1684433494017,1684433903617,1186779029505,206999871489,4265442836579,3104519266305,1683092946947,1387563606177,1607671095297,5759296839713,1605255463010,1691412226049,1691412307969,1023036596225,302025810049,2969193095169,55065862145,4711084015619,576902275073,1250934046722,4965852143617,1381927092258,965055668225,1699198238755,1701880987682,1258987012099,1493860966593,1162352410627,1705908199425,1705908412417,3559264428033,1183826919427,1054980358147,1040216662017,26913833122,1654913884225,4839388954818,1317504794690,4211768541187,520531566593,1712351076353,1680681672705,4109772554339,400541679714,428190408705,1682560794690,3250490662913,1414139052066,1131483422753,3267231490369,3078978125827,34933817347,273840914498,1476682686465,1720942403585,1684440571905,3163529339105,93989617667,1658673078273,1711281152033,1693566820353,4100417183745,1709939605507,1730068504577,1948959506466,295584292865,2642788622337,1733825273857,1705914179585,1679073320993,1315089784833,1699741073442,1162353393667,1570631917569,3269278851073,3902854193153,1395618390177,1369044058146,1730071060609,1119673114625,1583784968258,2797402660865,821445705794,1636127170593,1684442341377,1065718595587,285920927905,1527416012867,1505941995587,1646058930210,1629148553217,810708549698,1433198600193,48087719937,1641496027137,1736782479459,1699205758979,1199665651713,2721975042082,1712894926849,1701621686273,437586509827,3258546528257,2956042059842,1715310936067,4289335730177,1731683835905,5732460519425,1736515182593,3173193785345,132108156962,4253373292545,1465410363393,1759597502465,1457399668737,3280554205185,1766574055425,2026475118593,499326533698,2430730854433,241629724706,1720948629505,1770332184577,220478234625,1461652742145,1768992456707,1627002544129,134042116097,3943354056707,1691423449089,941704118306,1637471272962,1763625943171,4300396003362,521069928449,3173194620929,1388372197410,72515993667,1779192348738,1776777306113,963178790946,1605260820482,1731686391809,1606602956833,1785095929859,1755843371009,1656529608705,3288339890179,1661629726755,1014986235905,1409578344449,1776778944513,1789928833058,3767536820225,4899516399682,1347571499074,1660287918305,1768459272226,3301757222946,1398841401345,1710482456610,5041506377729,2066740191233,1712738435106,1796103184385,187943403522,1798249193473,1787516133377,856074821633,1774633508865,3151453847650,1414142083138,3284316135425,997270134785,180158947489,1358040702977,1289859686529,3191716413731,1645793927169,3043878772737,1807109029922,2488175353857,3309810237507,1697867751425,1161013305345,1594256678913,4296318918657,1461654118465,1452796018722,1806573404259,1802547961857,4648035983489,3282706702337,1797180416033,334240587777,1242884669539,930967765058,1787518410753,829768818689,5753934913537,555698733059,3291027292162,3288343429251,1684447256577,1075115646977,1796107952129,2507263148066,1613852164162,1248790347810,5661871210594,2713386778658,1822141087778,1806307500193,443225104385,4017205682177,868423327745,1292544532513,4415819923459,325436850242,413697449985,1810602516513,1229463584802,1236211769665,291291422785,3315182157827,437588131875,3321889218849,755681812577,649919193089,4712428691457,1639621394466,1291739447362,2425412132865,1802551435265,1817581953025,791920328707,1709948256259,1828049059875,3089450213377,2146222612545,1766047768897,885871771682,2213303934977,2324702412802,1839320219714,1824024109057,1839052775425,845070106658,238947024899,1748869750785,4332818489345,5118588157986,5027819683875,1033509584899,1763633053699,4066484385,1532252045442,1764975288417,1800942968833,2906654408802,1465950527489,158148370433,1689012453442,1742428315649,1854623014913,1740817965057,1807116845122,5105656742146,3224465358914,1212016599105,1776786399233,1853550879009,555431370753,1258992025667,2850553782273,4131250683907,2432102924322,2097879326945,2998724501505,3342293377025,1871265849345,1777103912962,432252698627,1854895046659,5735148806145,1768466317346,190092591234,1873413578753,1055042355331,1265703133185,4147892781090,488624046082,1875829817378,3063474946082,899294412995,1358043062273,1810608168993,1648481705985,1445550940193,5013058330625,3078446415906,1849528008707,5148330565633,1133098590209,1873415790593,1328821944451,1742161756227,115467894787,1538467913729,1845502337025,5537327808546,770446966787,1869658726465,3540181418018,2056272805986,1484741746689,1605265571842,739577257985,1873685299202,1871538159650,262838788097,1637208399873,1682840723457,1871001862147,1618150293602,1355627708419,1811683106817,5365807194113,1897303212066,2016008274211,5791514419233,3320557895715,1905891934242,3044089004066,1803631173793,5770042679457,1852482985985,4246670295042,1755852464449,1678009769985,1036195512322,1852483231745,1710220795905,1732031971362,1221413126147,1747263266817,968819204257,2799317172290,3266877341699,1916897665025,1904554270753,1891134546113,2499182903299,1916362186753,3063415832610,752999587905,1815979335937,1570639765505,389540470785,1877715083265,2364968321027,1265704509505,1366365814787,1672373682179,1872347422817,4783562457122,1906166882305,1828595744962,3089721590051,3314655248450,1461658394625,1777327628289,3325659963393,255086428195,1775717114017,3380944592897,3347132112897,3172995432482,1809270259842,1893016322114,1530376413185,1476422320194,663075045379,1386498596865,595698262017,1877717180417,1325833510913,1585941102658,3966227456033,1860538687489,1661637509187,1944818130945,1875033333857,1791823421569,5835533787137,1951259697153,1794507759617,445643948066,5060032774147,1873764958274,1283421790209,1188934213633,1325833854977,163840147459,4375503634466,3074153955394,939561254946,4488028512417,1830476603393,1302212091905,1957166178305,947882696705,1914491076642,1775718686753,1884160581633,714077880322,422827335713,1892750123009,1971659038753,1940259242018,2099223068706,3288621768705,2987721850915,1970319605762,3131328471137,510068604994,1734113640514,1938112725058,1639627784226,3385516556386,1602584920067,2531423862787,1983203213410,3409132339202,1682844655617,1551583723522,1710492614690,1330129608705,1950997348386,1989644517410,1665665572865,1680160628737,1970054356993,4416359333922,1382205202433,1782248415393,1755588395042,1927377879202,1994746093729,3217287127265,415649972290,1989379514369,1805246996673,4255263195170,1979718082593,2002529894402,1813299961857,2743186087937,1697877385217,1955562250433,1124299620418,4394832314434,1972472348770,1183835521187,4085891784705,1822158454818,1904563855393,786824388609,3720834899969,4405298274305,1723378270242,5095196729345,1106258960545,1946705494114,1536821272577,3945806176257,5208992210945,1994214137857,60525338785,1381132328993,4392955109377,2026957267105,3325397008482,780650709090,317149503489,1371773157379,2277730361345,3654802186273,1939459154017,3708487540897,522149355553,1957443239970,1265707524097,3437317922817,3359485566977,1851954388993,3699119915042,2021860868130,3415849885697,1991531814913,3905780449315,1219000623105,330219044867,896646135874,1977038004225,1839070404609,4415767527427,626838692129,1987774603265,1401265160226,1995827060737,1412270809089,2374365454337,4568852365346,2045479534658,1993193922593,2041455042625,2842267746338,2032061956099,2037161336833,5129554092033,2290346917922,1873697423362,3439200698402,967748870145,4537983180833,2010859003905,1375764619265,2056484528129,1431329734690,1985091952897,1807128854562,559730729089,2048167591939,1989655298146,1957176991745,2002539233282,2056487723009,1276445630465,535571783745,185264865315,2292556513282,5210341474467,1154611257345,4143335284737,1476694728705,3411558670337,1961740632098,477590167553,1411770229057,1433746038785,3020472270914,627913220097,1972746248193,3288894734370,2037165596673,5751260078369,67153739779,2874985529347,3400823382017,176943767553,4356189110466,4448571916322,2786404646978,244320993379,1071096135715,1959326031873,2760904105985,3277621657635,2025357107233,5028096303105,1770356039745,587917066275,1990463201377,3319226736705,1852225912866,2799289434146,2110230765569,2098897739777,2099166134402,366459019265,1618157830178,1323690450945,1967916228609,2081723244545,2386982699042,2047904342017,1263830401058,2282026508289,3056173588513,757030338562,1968184803586,1742171668579,1403951349859,1103308472387,2664270340097,2574126211073,1894949036033,1785657081922,1961743335490,1607958020099,5827221143618,2077699162178,990567219267,3213470162945,3048176803905,1565277954209,5921426644993,2097829519393,1381940396066,1230813798433,2833380204545,1414688915459,3383647379457,733140164609,3225280798753,1802568196097,5200147152994,397061005473,2153180094465,1744856547362,1865111437346,3152806830113,2045490495522,2118227697665,1099282472993,3250781044739,5470764482562,1388114567169,2077432160257,2904245231617,589260038145,935570284545,1275138703395,1195918090273,520541003777,2133794250753,3164617793537,1972749787137,909800677377,771794919425,2107226046467,5215178227746,1970334187522,3497717776387,1873433485313,3312786612225,2477175898146,840782430274,1929534275618,2716346212513,4469718851585,1044340244771,5706973872226,2000398155810,2155328069633,2135410171905,3435721040033,2000129957889,4212321763394,2773253218305,5198270505217,4100422836225,2076360908897,5256241127425,2002814312449,3120597032993,335590375427,2736775929857,4246679519330,2134337757345,2155003789378,2161444028450,3245950713922,56447320067,2086292799554,1452807323682,4087774625858,2668566339585,276295770113,802128576578,2135412023297,3439211135042,4468115234817,4603186511906,3026648571905,2994508570625,1676409184257,4379544985729,1435896389633,1498172268545,2171645542595,2317997449217,3074160050306,1023048982529,1985099571329,3491013894145,1092089331842,786559778819,1386505478145,3966179139745,2131387645986,176995721217,2710978404353,1790530109507,2150444638209,2048178896899,3481888759809,2444205727905,4482877227042,3346959695906,3710100987905,2167622672385,1994226409473,1819750178817,1593196830753,2182652452865,1806636138499,2141856407553,1221152137217,4276512022529,1742443372545,1646077607970,1852498567169,5163379892225,1559643422819,1959868817409,2893778206722,1961747873826,3395730145315,144800669697,2044153651489,2127363383297,5268859584546,2161183186945,4050733219971,2204392194082,4443963990017,1929805504513,5028099596289,1139549265985,2128974061569,1323156463777,4279219380225,2142126522434,2198222626817,1413349335073,2006575063233,1662989148225,1026807930913,3867936219297,2187488059393,2193661362210,495310069889,1154581766145,1253096210562,2095154487297,1656815484962,2131122429953,176996114433,1555617652737,2219426496578,5290863738947,3507121561633,3101809156097,4152734351459,731531960385,2225599111169,2225868587074,3353360777346,1963628077057,2084418297857,2171922096129,3383652622337,1833441542147,2221307682817,4345459277858,743880040449,4571513470979,1092605394947,2214866837505,1972486275106,2195542351873,2034492301313,2215136116802,2236337086465,3422573527075,1199710478337,2142397554689,4293655322625,100711604385,2197958950946,2228287873025,2097909391393,2240900726818,2026214162466,5299186786305,896887267329,27188977665,1712381157377,1656279547907,3439215640610,4519111860225,3304469610499,3067988221953,1369327771649,3322990698497,2210575212545,2248149688353,2249759694849,3535306096675,2096767213569,2031809093793,1734124208162,5588872511618,3430626869314,2299233771585,2096767524865,2230438060033,198422388737,1530118012962,937152585729,4517506359297,3551142060033,3685969666049,1880417591297,4489644154945,2067241426945,692639285378,2730066558979,1935982002210,2251910864897,798641315937,2238491303937,802667872259,1958261514337,2837678465025,2217556041729,4257419886626,2270698545153,2228024246306,1755867602945,2277675032577,3497776267267,2150229999779,1991546576897,1472406052865,1980809633793,2949664243746,2281703309346,2245471543297,1852233515042,2754466029569,2252182077571,828169363777,2117974441987,2053284602017,714353680385,1390266474497,2581060935713,2047916204033,4085361975297,4485034901538,316802793506,2272312402017,3140732649506,512223035522,1884445032514,1573336178689,2161190395905,2191790104577,4588182274082,3331850272866,563762495522,4622783930369,1871023882371,467154731042,5287923245057,3587646562305,5296511606785,3080337137665,2292443168898,3269576572994,2531401744387,3584963895297,2279561658402,1285578760193,2281977356289,1888472145985,1989708578914,2302911946753,2981019689057,3175091666978,5242833608705,4302515585090,797568606209,4419813335073,469302444066,3441406885954,2185349603329,2021343477827,3280314007586,1418720976897,4533616173217,2305597857793,2258090623010,2135423737857,1841229340673,2247354318882,2558290903235,3363793444865,1497672507393,2259970072577,2315261009953,478198243329,2515610230785,3172676329473,2034496823297,2187766333475,2316603719715,2402600206339,2195819036706,2604146745345,2322240364545,1970611724289,3477603426305,1799891886113,2284127936513,2335658958849,2289764614147,2708861493249,1715371540515,1232161669155,5339721269346,1272426446914,1865120088098,2636089999362,2728698044417,3353094201345,1361079255107,3943394656259,2979678322722,2971655372835,2342101917697,1377383292929,2335661645825,2258092802178,3599998296065,1548910673987,1972759699457,2283860918306,3192271978626,2064292987011,2352837861377,3366270287938,2240155754657,1469723877377,3604562100290,2872039186433,4978177188513,2135425654785,1637492949026,646978453507,995404890178,2273393713153,4794308558946,1711311216673,941718372386,2185352536065,2264267792385,5039109357698,2178373673025,2187567357953,1844183613507,4050766561571,2186469744673,3579601756193,2359283818497,2359552393219,2359284211713,2307214499905,3379363602433,910043463811,2895929606178,2028056453185,2348280758338,3325947740195,898769322018,4270307213346,2928190767234,1801235333219,2808201764865,1422749007906,2034498854913,2375924015105,2156900491265,2370289172515,1414696140899,2376193458306,1487172534306,3599733063715,2281716088930,1611992784897,3797880389698,778271481857,2101337096226,4547578404865,3438953570305,1195149295650,3660117483585,3390637990049,2359019241506,2279569522786,319220948993,4508392611905,1626756825154,4589982703617,4699018649633,2389348982785,2873678995617,2560930906146,2709909299233,1852237692994,2451411501090,3571596271777,4598301491235,864439140386,2386934562850,2300577874019,614499049633,2238770987074,2135468564673,1880458485889,3054571200513,2382425104385,1957461917730,2346406846465,3385539002402,415616958498,963194355810,108795781185,4534429646882,2150460612609,2345870974977,3626577166499,2612469956642,2311782219842,466860695553,1272160280577,1076473217027,2477206372386,2708836179969,3645097172993,4163476848675,2161198014465,4515104981026,2030803656705,3063161397249,667112710465,480819519649,2220251521185,2095204376577,2428004130817,1798553190402,3508207968257,4575495987393,2391820697635,4923421958145,2249820889089,2402507489379,1420603506754,3372924411905,2303194431522,1998532714497,2453770067969,993528111105,2454845317153,3690994729059,2451356991554,2453504049218,5356643590145,2097045618754,4575497609217,3690995236867,989233340417,1473753251875,2451090038785,3712462438467,2453774655489,3314677153826,4178241150977,2095167021057,2505123823650,2406536044545,2285748248577,2128988790785,1778455306273,2463974039553,2423446257730,2045508288546,467130171458,2303195906082,2446797561857,660402798626,2011955077217,1483148877825,2382379933697,3952764657665,1742184448099,2412711215138,2451362103362,2422642483297,4300642377729,1598574469249,2445457735811,4025239822337,4631057154114,4615759650817,2101610356737,2472567103489,3733937340419,2421301379106,2367886843905,1710510276642,402438152193,2477130924098,2483304439809,853675737122,455051468833,104744075267,4494978130145,2453780619265,2477400498177,1430805708899,2378624507905,206749515779,4384927293473,3678923448353,1872407388193,1867005239297,2464298467362,4654677000290,2305882832899,1036479029249,3709521698817,2526517559330,4256116858913,4641527963649,1145731285026,2449535000577,2508536586785,947896459265,2455930314753,4514842058753,2498607890498,2058990534659,5335177191425,4673196695713,3022391812097,553057452066,5434479796225,2690048647169,1581664944194,2332726559011,2182945783874,1559684071427,2474988863522,3449697050625,1915357143137,2561142693889,1635113771009,2413253279747,5290353557538,3759446286337,2153150930945,2560877969474,2541554745410,2381043237027,4686883766338,4684471148545,4545173946402,2101881552899,2348564504577,2504515567619,2312595906593,2570273546273,3739318681699,1291251367939,2077991870465,1491204399105,2042827882499,2579935453185,3765890031617,2122819354690,1785404514305,1573344436225,4893630316547,1897608159233,1042922823745,2419965747233,2302933508097,2496733323265,2176773497153,2581012520993,491085750273,3514424393762,2436114636865,1465502621697,1182508048385,1176065695745,3707648393346,1995853520897,4485050220738,5023815819265,4609057423395,1493889409025,3792999710755,1071108767747,2536996610049,2090609016866,1908346068993,4705410015393,3206505881697,2322261008385,2547733602305,3804003835905,2614294208513,2541560184898,4452840669218,1699776217218,4493408362497,3784950005762,2288439762945,3784681742337,2440165376067,1811711762433,1820033155106,2584774664193,1913983533219,3731270238242,2607856902145,5365511143618,2324677394466,3411583229953,980110434305,2419162513442,5323371126945,198430400513,233640607747,2579944300545,2558251188227,2665648210051,2567597809665,4384963993633,1934116069377,5184868950017,2619668013217,5455961268225,2627451256930,2818359713793,1810638561377,2328704344065,2638452170753,3476273709059,1948879863874,2539683504129,2554177970177,2960654196737,2548809850913,3647834365953,2432047710242,2621280034817,3402457522177,2549883805697,2649190981633,928571826177,2022698147873,4686897430658,2367895035905,1731452109155,1593210347553,2618597826689,2066776563713,3836483895330,2605177692193,2410843152385,732884025347,3720804835329,3664500711425,926424752129,5017643810850,3451848237057,2189124100097,3445439422465,2593416306689,700940591105,1414703759491,2474996826210,2167650197505,2101348532258,2321727021217,2676839333954,241649451042,2582095962113,1691456610305,3849100746753,2638730706947,5082870702113,4735477162465,3454801362947,1828624695394,2386954551330,2665839714305,2687039062019,4712397889537,1151640518659,2322033295427,2097054138434,1529861414913,80588668962,4742725189826,147742081027,2504524120067,1923380699137,2653494534145,1992098668545,2515261112451,2625312161826,4394327883779,3866815570113,1450942767105,2324680671266,1935728697345,2622897250305,1237539405827,3325452058722,2968708145153,4759903010850,2710930235393,5510984482819,5269423145027,2710932054017,5366052290659,2421045846017,2520362295297,4482907258882,2713616556033,2704492650497,2058401349666,2601156526211,2462920008033,2457591455745,2717909868545,3805089341473,2649202860033,2634708623649,1293642145793,4710835920897,1111644872705,2716302712993,1575792803939,2550157590722,2711204298786,5492201963522,2131145875457,777238650913,1705953304577,3784690982913,5387525963779,2719256920067,4442376380417,2174631337985,1923381944385,802678390787,2314003873890,2702885380097,4775202758657,3765633941538,2658866995297,1286126362785,3613208821762,2966803152930,3527277641762,550912852002,3860113899522,3748724432897,1796146438145,2708792008705,647549370434,1540896931842,5058714558465,2621290192897,2669604904993,2729995878467,3305504802,538315792385,3946353369089,2648937152642,3219959832577,4963961307170,4675899744257,2743415963682,5484152750115,1066038370305,2745832103937,2745832431617,1709980696579,4416072163329,3864142094337,2634712146017,1806683668579,3857700511745,5184873078785,563817316386,2750128185345,2713894338627,3538015764482] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof39 : PLift (Covered 39) :=
+  ⟨certified 39 ⟨40,2,18,22,38,3163⟩ ⟨20,1,9,11,19,4472⟩
+    [⟨7,[1,3,7,9,11,13,17,19,21,23,27,29,31,33,37,39,41,43,47,49,51,53,57,59,61,63,67,69,71,73,77,79,81,83,87,89,91,93,97,99,101,103,107,109,111,113,117,119,121,123,127,129,131,133,137,139,141,143,147,149,151,153,157,159,161,163,167,169,171,173,177],[2,4,6,8,10,12,14]⟩,
+     ⟨71,[5,15,25,35,45,55,65,75,85,95,105,115,125,135,145,155,165,175],[3,5,7,9,11,13]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof1 : PLift (Covered 1) :=
+  ⟨certified 1 ⟨80,0,20,40,60,1582⟩ ⟨40,8,12,28,32,2236⟩
+    [⟨49,[1,3,7,9,11,13,17,19,21,23,27,29,31,33,37,39,41,43,47,49,51,53,57,59,61,63,67,69,71,73,77,79,81,83,87,89,91,93,97,99,101,103,107,109,111,113,117,119,121,123,127,129,131,133,137,139,141,143,147,149,151,153,157,159,161,163,167,169,171,173,177],[2,4,6,8,10,12,14]⟩,
+     ⟨33,[5,15,25,35,45,55,65,75,85,95,105,115,125,135,145,155,165,175],[3,5,7,9,11,13]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof2 : PLift (Covered 2) :=
+  ⟨certified 2 ⟨80,0,20,40,60,1582⟩ ⟨20,3,7,13,17,4472⟩
+    [⟨34,[2,4,6,8,12,14,16,18,22,24,26,28,32,34,36,38,42,44,46,48,52,54,56,58,62,64,66,68,72,74,76,78,82,84,86,88,92,94,96,98,102,104,106,108,112,114,116,118,122,124,126,128,132,134,136,138,142,144,146,148,152,154,156,158,162,164,166,168,172,174,176],[3,5,7,9,11,13]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof3 : PLift (Covered 3) :=
+  ⟨certified 3 ⟨40,1,9,31,39,3162⟩ ⟨20,3,7,13,17,4472⟩
+    [⟨35,[2,4,6,8,12,14,16,18,22,24,26,28,32,34,36,38,42,44,46,48,52,54,56,58,62,64,66,68,72,74,76,78,82,84,86,88,92,94,96,98,102,104,106,108,112,114,116,118,122,124,126,128,132,134,136,138,142,144,146,148,152,154,156,158,162,164,166,168,172,174,176],[3,5,7,9,11,13]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof4 : PLift (Covered 4) :=
+  ⟨certified 4 ⟨40,1,9,31,39,3162⟩ ⟨40,5,15,25,35,2236⟩
+    [⟨52,[1,3,7,9,11,13,17,19,21,23,27,29,31,33,37,39,41,43,47,49,51,53,57,59,61,63,67,69,71,73,77,79,81,83,87,89,91,93,97,99,101,103,107,109,111,113,117,119,121,123,127,129,131,133,137,139,141,143,147,149,151,153,157,159,161,163,167,169,171,173,177],[2,4,6,8,10,12,14]⟩,
+     ⟨36,[5,15,25,35,45,55,65,75,85,95,105,115,125,135,145,155,165,175],[3,5,7,9,11,13]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof5 : PLift (Covered 5) :=
+  ⟨certified 5 ⟨40,2,18,22,38,3163⟩ ⟨40,4,16,24,36,2236⟩
+    [⟨37,[1,3,7,9,11,13,17,19,21,23,27,29,31,33,37,39,41,43,47,49,51,53,57,59,61,63,67,69,71,73,77,79,81,83,87,89,91,93,97,99,101,103,107,109,111,113,117,119,121,123,127,129,131,133,137,139,141,143,147,149,151,153,157,159,161,163,167,169,171,173,177],[3,5,7,9,11,13]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof6 : PLift (Covered 6) :=
+  ⟨certified 6 ⟨40,2,18,22,38,3163⟩ ⟨20,3,7,13,17,4472⟩
+    [⟨38,[2,4,6,8,12,14,16,18,22,24,26,28,32,34,36,38,42,44,46,48,52,54,56,58,62,64,66,68,72,74,76,78,82,84,86,88,92,94,96,98,102,104,106,108,112,114,116,118,122,124,126,128,132,134,136,138,142,144,146,148,152,154,156,158,162,164,166,168,172,174,176],[3,5,7,9,11,13]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof7 : PLift (Covered 7) :=
+  ⟨certified 7 ⟨40,2,18,22,38,3163⟩ ⟨40,5,15,25,35,2236⟩
+    [⟨55,[1,3,7,9,11,13,17,19,21,23,27,29,31,33,37,39,41,43,47,49,51,53,57,59,61,63,67,69,71,73,77,79,81,83,87,89,91,93,97,99,101,103,107,109,111,113,117,119,121,123,127,129,131,133,137,139,141,143,147,149,151,153,157,159,161,163,167,169,171,173,177],[2,4,6,8,10,12,14]⟩,
+     ⟨39,[5,15,25,35,45,55,65,75,85,95,105,115,125,135,145,155,165,175],[3,5,7,9,11,13]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof9 : PLift (Covered 9) :=
+  ⟨certified 9 ⟨40,1,9,31,39,3162⟩ ⟨80,10,30,50,70,1118⟩
+    [⟨41,[0,10,20,30,40,50,60,70,80,90,100,110,120,130,140,150,160,170],[3,5,7,9,11,13]⟩,
+     ⟨57,[2,4,6,8,12,14,16,18,22,24,26,28,32,34,36,38,42,44,46,48,52,54,56,58,62,64,66,68,72,74,76,78,82,84,86,88,92,94,96,98,102,104,106,108,112,114,116,118,122,124,126,128,132,134,136,138,142,144,146,148,152,154,156,158,162,164,166,168,172,174,176],[2,4,6,8,10,12,14]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof10 : PLift (Covered 10) :=
+  ⟨certified 10 ⟨40,3,13,27,37,3162⟩ ⟨40,4,16,24,36,2236⟩
+    [⟨42,[1,3,7,9,11,13,17,19,21,23,27,29,31,33,37,39,41,43,47,49,51,53,57,59,61,63,67,69,71,73,77,79,81,83,87,89,91,93,97,99,101,103,107,109,111,113,117,119,121,123,127,129,131,133,137,139,141,143,147,149,151,153,157,159,161,163,167,169,171,173,177],[3,5,7,9,11,13]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof11 : PLift (Covered 11) :=
+  ⟨certified 11 ⟨40,3,13,27,37,3162⟩ ⟨20,3,7,13,17,4472⟩
+    [⟨43,[2,4,6,8,12,14,16,18,22,24,26,28,32,34,36,38,42,44,46,48,52,54,56,58,62,64,66,68,72,74,76,78,82,84,86,88,92,94,96,98,102,104,106,108,112,114,116,118,122,124,126,128,132,134,136,138,142,144,146,148,152,154,156,158,162,164,166,168,172,174,176],[3,5,7,9,11,13]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof12 : PLift (Covered 12) :=
+  ⟨certified 12 ⟨40,2,18,22,38,3163⟩ ⟨80,10,30,50,70,1118⟩
+    [⟨44,[0,10,20,30,40,50,60,70,80,90,100,110,120,130,140,150,160,170],[3,5,7,9,11,13]⟩,
+     ⟨60,[2,4,6,8,12,14,16,18,22,24,26,28,32,34,36,38,42,44,46,48,52,54,56,58,62,64,66,68,72,74,76,78,82,84,86,88,92,94,96,98,102,104,106,108,112,114,116,118,122,124,126,128,132,134,136,138,142,144,146,148,152,154,156,158,162,164,166,168,172,174,176],[2,4,6,8,10,12,14]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof13 : PLift (Covered 13) :=
+  ⟨certified 13 ⟨40,6,14,26,34,3162⟩ ⟨40,2,18,22,38,2236⟩
+    [⟨45,[1,3,7,9,11,13,17,19,21,23,27,29,31,33,37,39,41,43,47,49,51,53,57,59,61,63,67,69,71,73,77,79,81,83,87,89,91,93,97,99,101,103,107,109,111,113,117,119,121,123,127,129,131,133,137,139,141,143,147,149,151,153,157,159,161,163,167,169,171,173,177],[3,5,7,9,11,13]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof14 : PLift (Covered 14) :=
+  ⟨certified 14 ⟨40,3,13,27,37,3162⟩ ⟨20,1,9,11,19,4472⟩
+    [⟨12,[1,3,7,9,11,13,17,19,21,23,27,29,31,33,37,39,41,43,47,49,51,53,57,59,61,63,67,69,71,73,77,79,81,83,87,89,91,93,97,99,101,103,107,109,111,113,117,119,121,123,127,129,131,133,137,139,141,143,147,149,151,153,157,159,161,163,167,169,171,173,177],[0]⟩]
+    [46309253136,207636328448,233270730754,188579139584,259444559872,203612336128,284945248256,264680185857,316217057281,289510805504,73423990784,302262378497,562105163809,478224715776,607066918912,784243044352,1472381833265] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof15 : PLift (Covered 15) :=
+  ⟨certified 15 ⟨40,2,18,22,38,3163⟩ ⟨20,1,9,11,19,4472⟩
+    [⟨7,[1,3,7,9,11,13,17,19,21,23,27,29,31,33,37,39,41,43,47,49,51,53,57,59,61,63,67,69,71,73,77,79,81,83,87,89,91,93,97,99,101,103,107,109,111,113,117,119,121,123,127,129,131,133,137,139,141,143,147,149,151,153,157,159,161,163,167,169,171,173,177],[1]⟩]
+    [203340025872,235553714192,143214874736,118787600400,294744662065,243207151633,332189372432,348296851472,107918925841,246564737072,412988960784,20143284242,434470350864,696591097874,631771377680] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof17 : PLift (Covered 17) :=
+  ⟨certified 17 ⟨80,0,20,40,60,1582⟩ ⟨40,8,12,28,32,2236⟩
+    [⟨49,[1,3,7,9,11,13,17,19,21,23,27,29,31,33,37,39,41,43,47,49,51,53,57,59,61,63,67,69,71,73,77,79,81,83,87,89,91,93,97,99,101,103,107,109,111,113,117,119,121,123,127,129,131,133,137,139,141,143,147,149,151,153,157,159,161,163,167,169,171,173,177],[3,5,7,9,11,13]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof18 : PLift (Covered 18) :=
+  ⟨certified 18 ⟨40,1,9,31,39,3162⟩ ⟨40,8,12,28,32,2236⟩
+    [⟨50,[1,3,7,9,11,13,17,19,21,23,27,29,31,33,37,39,41,43,47,49,51,53,57,59,61,63,67,69,71,73,77,79,81,83,87,89,91,93,97,99,101,103,107,109,111,113,117,119,121,123,127,129,131,133,137,139,141,143,147,149,151,153,157,159,161,163,167,169,171,173,177],[3,5,7,9,11,13]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof19 : PLift (Covered 19) :=
+  ⟨certified 19 ⟨40,1,9,31,39,3162⟩ ⟨40,5,15,25,35,2236⟩
+    [⟨51,[0,10,20,30,40,50,60,70,80,90,100,110,120,130,140,150,160,170],[3,5,7,9,11,13]⟩,
+     ⟨67,[2,4,6,8,12,14,16,18,22,24,26,28,32,34,36,38,42,44,46,48,52,54,56,58,62,64,66,68,72,74,76,78,82,84,86,88,92,94,96,98,102,104,106,108,112,114,116,118,122,124,126,128,132,134,136,138,142,144,146,148,152,154,156,158,162,164,166,168,172,174,176],[2,4,6,8,10,12,14]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof20 : PLift (Covered 20) :=
+  ⟨certified 20 ⟨40,1,9,31,39,3162⟩ ⟨40,5,15,25,35,2236⟩
+    [⟨52,[1,3,7,9,11,13,17,19,21,23,27,29,31,33,37,39,41,43,47,49,51,53,57,59,61,63,67,69,71,73,77,79,81,83,87,89,91,93,97,99,101,103,107,109,111,113,117,119,121,123,127,129,131,133,137,139,141,143,147,149,151,153,157,159,161,163,167,169,171,173,177],[3,5,7,9,11,13]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof21 : PLift (Covered 21) :=
+  ⟨certified 21 ⟨40,2,18,22,38,3163⟩ ⟨40,8,12,28,32,2236⟩
+    [⟨53,[1,3,7,9,11,13,17,19,21,23,27,29,31,33,37,39,41,43,47,49,51,53,57,59,61,63,67,69,71,73,77,79,81,83,87,89,91,93,97,99,101,103,107,109,111,113,117,119,121,123,127,129,131,133,137,139,141,143,147,149,151,153,157,159,161,163,167,169,171,173,177],[3,5,7,9,11,13]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof22 : PLift (Covered 22) :=
+  ⟨certified 22 ⟨40,2,18,22,38,3163⟩ ⟨40,5,15,25,35,2236⟩
+    [⟨54,[0,10,20,30,40,50,60,70,80,90,100,110,120,130,140,150,160,170],[3,5,7,9,11,13]⟩,
+     ⟨70,[2,4,6,8,12,14,16,18,22,24,26,28,32,34,36,38,42,44,46,48,52,54,56,58,62,64,66,68,72,74,76,78,82,84,86,88,92,94,96,98,102,104,106,108,112,114,116,118,122,124,126,128,132,134,136,138,142,144,146,148,152,154,156,158,162,164,166,168,172,174,176],[2,4,6,8,10,12,14]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof23 : PLift (Covered 23) :=
+  ⟨certified 23 ⟨40,2,18,22,38,3163⟩ ⟨40,5,15,25,35,2236⟩
+    [⟨55,[1,3,7,9,11,13,17,19,21,23,27,29,31,33,37,39,41,43,47,49,51,53,57,59,61,63,67,69,71,73,77,79,81,83,87,89,91,93,97,99,101,103,107,109,111,113,117,119,121,123,127,129,131,133,137,139,141,143,147,149,151,153,157,159,161,163,167,169,171,173,177],[3,5,7,9,11,13]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof24 : PLift (Covered 24) :=
+  ⟨certified 24 ⟨40,8,12,28,32,3162⟩ ⟨40,6,14,26,34,2236⟩
+    [⟨56,[0,10,20,30,40,50,60,70,80,90,100,110,120,130,140,150,160,170],[3,5,7,9,11,13]⟩,
+     ⟨72,[2,4,6,8,12,14,16,18,22,24,26,28,32,34,36,38,42,44,46,48,52,54,56,58,62,64,66,68,72,74,76,78,82,84,86,88,92,94,96,98,102,104,106,108,112,114,116,118,122,124,126,128,132,134,136,138,142,144,146,148,152,154,156,158,162,164,166,168,172,174,176],[2,4,6,8,10,12,14]⟩]
+    [16379109377,23090118659,175291867137] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof25 : PLift (Covered 25) :=
+  ⟨certified 25 ⟨80,0,20,40,60,1582⟩ ⟨40,6,14,26,34,2236⟩
+    [⟨73,[1,3,7,9,11,13,17,19,21,23,27,29,31,33,37,39,41,43,47,49,51,53,57,59,61,63,67,69,71,73,77,79,81,83,87,89,91,93,97,99,101,103,107,109,111,113,117,119,121,123,127,129,131,133,137,139,141,143,147,149,151,153,157,159,161,163,167,169,171,173,177],[2,4,6,8,10,12,14]⟩,
+     ⟨57,[5,15,25,35,45,55,65,75,85,95,105,115,125,135,145,155,165,175],[3,5,7,9,11,13]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof26 : PLift (Covered 26) :=
+  ⟨certified 26 ⟨40,1,9,31,39,3162⟩ ⟨40,6,14,26,34,2236⟩
+    [⟨74,[1,3,7,9,11,13,17,19,21,23,27,29,31,33,37,39,41,43,47,49,51,53,57,59,61,63,67,69,71,73,77,79,81,83,87,89,91,93,97,99,101,103,107,109,111,113,117,119,121,123,127,129,131,133,137,139,141,143,147,149,151,153,157,159,161,163,167,169,171,173,177],[2,4,6,8,10,12,14]⟩,
+     ⟨58,[5,15,25,35,45,55,65,75,85,95,105,115,125,135,145,155,165,175],[3,5,7,9,11,13]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof27 : PLift (Covered 27) :=
+  ⟨certified 27 ⟨40,3,13,27,37,3162⟩ ⟨40,5,15,25,35,2236⟩
+    [⟨59,[0,10,20,30,40,50,60,70,80,90,100,110,120,130,140,150,160,170],[3,5,7,9,11,13]⟩,
+     ⟨75,[2,4,6,8,12,14,16,18,22,24,26,28,32,34,36,38,42,44,46,48,52,54,56,58,62,64,66,68,72,74,76,78,82,84,86,88,92,94,96,98,102,104,106,108,112,114,116,118,122,124,126,128,132,134,136,138,142,144,146,148,152,154,156,158,162,164,166,168,172,174,176],[2,4,6,8,10,12,14]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof28 : PLift (Covered 28) :=
+  ⟨certified 28 ⟨40,2,18,22,38,3163⟩ ⟨80,10,30,50,70,1118⟩
+    [⟨60,[2,4,6,8,12,14,16,18,22,24,26,28,32,34,36,38,42,44,46,48,52,54,56,58,62,64,66,68,72,74,76,78,82,84,86,88,92,94,96,98,102,104,106,108,112,114,116,118,122,124,126,128,132,134,136,138,142,144,146,148,152,154,156,158,162,164,166,168,172,174,176],[3,5,7,9,11,13]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof29 : PLift (Covered 29) :=
+  ⟨certified 29 ⟨40,2,18,22,38,3163⟩ ⟨40,6,14,26,34,2236⟩
+    [⟨77,[1,3,7,9,11,13,17,19,21,23,27,29,31,33,37,39,41,43,47,49,51,53,57,59,61,63,67,69,71,73,77,79,81,83,87,89,91,93,97,99,101,103,107,109,111,113,117,119,121,123,127,129,131,133,137,139,141,143,147,149,151,153,157,159,161,163,167,169,171,173,177],[2,4,6,8,10,12,14]⟩,
+     ⟨61,[5,15,25,35,45,55,65,75,85,95,105,115,125,135,145,155,165,175],[3,5,7,9,11,13]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof30 : PLift (Covered 30) :=
+  ⟨certified 30 ⟨40,2,18,22,38,3163⟩ ⟨20,1,9,11,19,4472⟩
+    [⟨22,[2,4,6,8,12,14,16,18,22,24,26,28,32,34,36,38,42,44,46,48,52,54,56,58,62,64,66,68,72,74,76,78,82,84,86,88,92,94,96,98,102,104,106,108,112,114,116,118,122,124,126,128,132,134,136,138,142,144,146,148,152,154,156,158,162,164,166,168,172,174,176],[1]⟩]
+    [198105817089,186295951361,234478678016,286153728001,348160958466,103757737984,334473502721,101208596482,677008023553,864785035264] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof31 : PLift (Covered 31) :=
+  ⟨certified 31 ⟨40,2,18,22,38,3163⟩ ⟨20,3,7,13,17,4472⟩
+    [⟨23,[1,3,7,9,11,13,17,19,21,23,27,29,31,33,37,39,41,43,47,49,51,53,57,59,61,63,67,69,71,73,77,79,81,83,87,89,91,93,97,99,101,103,107,109,111,113,117,119,121,123,127,129,131,133,137,139,141,143,147,149,151,153,157,159,161,163,167,169,171,173,177],[1]⟩]
+    [97043099728,190726844464,80133615632,83354890256,230321102897,350442803216,239992217617,915232378896] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof33 : PLift (Covered 33) :=
+  ⟨certified 33 ⟨40,1,9,31,39,3162⟩ ⟨40,8,12,28,32,2236⟩
+    [⟨65,[2,4,6,8,12,14,16,18,22,24,26,28,32,34,36,38,42,44,46,48,52,54,56,58,62,64,66,68,72,74,76,78,82,84,86,88,92,94,96,98,102,104,106,108,112,114,116,118,122,124,126,128,132,134,136,138,142,144,146,148,152,154,156,158,162,164,166,168,172,174,176],[3,5,7,9,11,13]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof34 : PLift (Covered 34) :=
+  ⟨certified 34 ⟨40,1,9,31,39,3162⟩ ⟨80,0,20,40,60,1119⟩
+    [⟨2,[1,3,7,9,11,13,17,19,21,23,27,29,31,33,37,39,41,43,47,49,51,53,57,59,61,63,67,69,71,73,77,79,81,83,87,89,91,93,97,99,101,103,107,109,111,113,117,119,121,123,127,129,131,133,137,139,141,143,147,149,151,153,157,159,161,163,167,169,171,173,177],[2,4,6,8,10,12,14]⟩,
+     ⟨66,[5,15,25,35,45,55,65,75,85,95,105,115,125,135,145,155,165,175],[3,5,7,9,11,13]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof35 : PLift (Covered 35) :=
+  ⟨certified 35 ⟨80,0,20,40,60,1582⟩ ⟨20,1,9,11,19,4472⟩
+    [⟨3,[1,3,7,9,11,13,17,19,21,23,27,29,31,33,37,39,41,43,47,49,51,53,57,59,61,63,67,69,71,73,77,79,81,83,87,89,91,93,97,99,101,103,107,109,111,113,117,119,121,123,127,129,131,133,137,139,141,143,147,149,151,153,157,159,161,163,167,169,171,173,177],[2,4,6,8,10,12,14]⟩,
+     ⟨67,[5,15,25,35,45,55,65,75,85,95,105,115,125,135,145,155,165,175],[3,5,7,9,11,13]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof36 : PLift (Covered 36) :=
+  ⟨certified 36 ⟨40,1,9,31,39,3162⟩ ⟨20,1,9,11,19,4472⟩
+    [⟨4,[1,3,7,9,11,13,17,19,21,23,27,29,31,33,37,39,41,43,47,49,51,53,57,59,61,63,67,69,71,73,77,79,81,83,87,89,91,93,97,99,101,103,107,109,111,113,117,119,121,123,127,129,131,133,137,139,141,143,147,149,151,153,157,159,161,163,167,169,171,173,177],[2,4,6,8,10,12,14]⟩,
+     ⟨68,[5,15,25,35,45,55,65,75,85,95,105,115,125,135,145,155,165,175],[3,5,7,9,11,13]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof37 : PLift (Covered 37) :=
+  ⟨certified 37 ⟨40,2,18,22,38,3163⟩ ⟨80,0,20,40,60,1119⟩
+    [⟨5,[1,3,7,9,11,13,17,19,21,23,27,29,31,33,37,39,41,43,47,49,51,53,57,59,61,63,67,69,71,73,77,79,81,83,87,89,91,93,97,99,101,103,107,109,111,113,117,119,121,123,127,129,131,133,137,139,141,143,147,149,151,153,157,159,161,163,167,169,171,173,177],[2,4,6,8,10,12,14]⟩,
+     ⟨69,[5,15,25,35,45,55,65,75,85,95,105,115,125,135,145,155,165,175],[3,5,7,9,11,13]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof38 : PLift (Covered 38) :=
+  ⟨certified 38 ⟨40,2,18,22,38,3163⟩ ⟨20,1,9,11,19,4472⟩
+    [⟨6,[0,10,20,30,40,50,60,70,80,90,100,110,120,130,140,150,160,170],[2,4,6,8,10,12,14]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof40 : PLift (Covered 40) :=
+  ⟨certified 40 ⟨40,8,12,28,32,3162⟩ ⟨40,2,18,22,38,2236⟩
+    [⟨72,[0,10,20,30,40,50,60,70,80,90,100,110,120,130,140,150,160,170],[3,5,7,9,11,13]⟩,
+     ⟨8,[2,4,6,8,12,14,16,18,22,24,26,28,32,34,36,38,42,44,46,48,52,54,56,58,62,64,66,68,72,74,76,78,82,84,86,88,92,94,96,98,102,104,106,108,112,114,116,118,122,124,126,128,132,134,136,138,142,144,146,148,152,154,156,158,162,164,166,168,172,174,176],[2,4,6,8,10,12,14]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof41 : PLift (Covered 41) :=
+  ⟨certified 41 ⟨80,0,20,40,60,1582⟩ ⟨40,2,18,22,38,2236⟩
+    [⟨9,[1,3,7,9,11,13,17,19,21,23,27,29,31,33,37,39,41,43,47,49,51,53,57,59,61,63,67,69,71,73,77,79,81,83,87,89,91,93,97,99,101,103,107,109,111,113,117,119,121,123,127,129,131,133,137,139,141,143,147,149,151,153,157,159,161,163,167,169,171,173,177],[2,4,6,8,10,12,14]⟩,
+     ⟨73,[5,15,25,35,45,55,65,75,85,95,105,115,125,135,145,155,165,175],[3,5,7,9,11,13]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof42 : PLift (Covered 42) :=
+  ⟨certified 42 ⟨40,1,9,31,39,3162⟩ ⟨40,2,18,22,38,2236⟩
+    [⟨10,[1,3,7,9,11,13,17,19,21,23,27,29,31,33,37,39,41,43,47,49,51,53,57,59,61,63,67,69,71,73,77,79,81,83,87,89,91,93,97,99,101,103,107,109,111,113,117,119,121,123,127,129,131,133,137,139,141,143,147,149,151,153,157,159,161,163,167,169,171,173,177],[2,4,6,8,10,12,14]⟩,
+     ⟨74,[5,15,25,35,45,55,65,75,85,95,105,115,125,135,145,155,165,175],[3,5,7,9,11,13]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof43 : PLift (Covered 43) :=
+  ⟨certified 43 ⟨40,3,13,27,37,3162⟩ ⟨40,5,15,25,35,2236⟩
+    [⟨75,[2,4,6,8,12,14,16,18,22,24,26,28,32,34,36,38,42,44,46,48,52,54,56,58,62,64,66,68,72,74,76,78,82,84,86,88,92,94,96,98,102,104,106,108,112,114,116,118,122,124,126,128,132,134,136,138,142,144,146,148,152,154,156,158,162,164,166,168,172,174,176],[3,5,7,9,11,13]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof44 : PLift (Covered 44) :=
+  ⟨certified 44 ⟨40,2,18,22,38,3163⟩ ⟨40,6,14,26,34,2236⟩
+    [⟨76,[0,10,20,30,40,50,60,70,80,90,100,110,120,130,140,150,160,170],[3,5,7,9,11,13]⟩,
+     ⟨12,[2,4,6,8,12,14,16,18,22,24,26,28,32,34,36,38,42,44,46,48,52,54,56,58,62,64,66,68,72,74,76,78,82,84,86,88,92,94,96,98,102,104,106,108,112,114,116,118,122,124,126,128,132,134,136,138,142,144,146,148,152,154,156,158,162,164,166,168,172,174,176],[2,4,6,8,10,12,14]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof45 : PLift (Covered 45) :=
+  ⟨certified 45 ⟨40,2,18,22,38,3163⟩ ⟨40,2,18,22,38,2236⟩
+    [⟨13,[1,3,7,9,11,13,17,19,21,23,27,29,31,33,37,39,41,43,47,49,51,53,57,59,61,63,67,69,71,73,77,79,81,83,87,89,91,93,97,99,101,103,107,109,111,113,117,119,121,123,127,129,131,133,137,139,141,143,147,149,151,153,157,159,161,163,167,169,171,173,177],[2,4,6,8,10,12,14]⟩,
+     ⟨77,[5,15,25,35,45,55,65,75,85,95,105,115,125,135,145,155,165,175],[3,5,7,9,11,13]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof46 : PLift (Covered 46) :=
+  ⟨certified 46 ⟨40,11,19,21,29,3163⟩ ⟨20,1,9,11,19,4472⟩
+    [⟨44,[1,3,7,9,11,13,17,19,21,23,27,29,31,33,37,39,41,43,47,49,51,53,57,59,61,63,67,69,71,73,77,79,81,83,87,89,91,93,97,99,101,103,107,109,111,113,117,119,121,123,127,129,131,133,137,139,141,143,147,149,151,153,157,159,161,163,167,169,171,173,177],[0]⟩]
+    [48859455489,168982515712,173277442048,216225611792,188041994256,186163433472,260652081154,279709802497,312190803970,287364272128,393393582112,394202669072,499030335490,247511965697,742370480128,1092267040770,1005705195520] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof47 : PLift (Covered 47) :=
+  ⟨certified 47 ⟨40,6,14,26,34,3162⟩ ⟨20,1,9,11,19,4472⟩
+    [⟨39,[1,3,7,9,11,13,17,19,21,23,27,29,31,33,37,39,41,43,47,49,51,53,57,59,61,63,67,69,71,73,77,79,81,83,87,89,91,93,97,99,101,103,107,109,111,113,117,119,121,123,127,129,131,133,137,139,141,143,147,149,151,153,157,159,161,163,167,169,171,173,177],[1]⟩]
+    [160526884913,51946434576,196898877456,193678192656,200389488688,277428776976,233542541329,295816175633,224953311281,278772887600,409769922576] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof49 : PLift (Covered 49) :=
+  ⟨certified 49 ⟨40,1,9,31,39,3162⟩ ⟨80,0,20,40,60,1119⟩
+    [⟨1,[0,10,20,30,40,50,60,70,80,90,100,110,120,130,140,150,160,170],[3,5,7,9,11,13]⟩,
+     ⟨17,[2,4,6,8,12,14,16,18,22,24,26,28,32,34,36,38,42,44,46,48,52,54,56,58,62,64,66,68,72,74,76,78,82,84,86,88,92,94,96,98,102,104,106,108,112,114,116,118,122,124,126,128,132,134,136,138,142,144,146,148,152,154,156,158,162,164,166,168,172,174,176],[2,4,6,8,10,12,14]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof50 : PLift (Covered 50) :=
+  ⟨certified 50 ⟨80,0,20,40,60,1582⟩ ⟨20,1,9,11,19,4472⟩
+    [⟨2,[0,10,20,30,40,50,60,70,80,90,100,110,120,130,140,150,160,170],[3,5,7,9,11,13]⟩,
+     ⟨18,[2,4,6,8,12,14,16,18,22,24,26,28,32,34,36,38,42,44,46,48,52,54,56,58,62,64,66,68,72,74,76,78,82,84,86,88,92,94,96,98,102,104,106,108,112,114,116,118,122,124,126,128,132,134,136,138,142,144,146,148,152,154,156,158,162,164,166,168,172,174,176],[2,4,6,8,10,12,14]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof51 : PLift (Covered 51) :=
+  ⟨certified 51 ⟨80,0,20,40,60,1582⟩ ⟨20,1,9,11,19,4472⟩
+    [⟨3,[1,3,7,9,11,13,17,19,21,23,27,29,31,33,37,39,41,43,47,49,51,53,57,59,61,63,67,69,71,73,77,79,81,83,87,89,91,93,97,99,101,103,107,109,111,113,117,119,121,123,127,129,131,133,137,139,141,143,147,149,151,153,157,159,161,163,167,169,171,173,177],[3,5,7,9,11,13]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof52 : PLift (Covered 52) :=
+  ⟨certified 52 ⟨40,1,9,31,39,3162⟩ ⟨20,1,9,11,19,4472⟩
+    [⟨4,[1,3,7,9,11,13,17,19,21,23,27,29,31,33,37,39,41,43,47,49,51,53,57,59,61,63,67,69,71,73,77,79,81,83,87,89,91,93,97,99,101,103,107,109,111,113,117,119,121,123,127,129,131,133,137,139,141,143,147,149,151,153,157,159,161,163,167,169,171,173,177],[3,5,7,9,11,13]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof53 : PLift (Covered 53) :=
+  ⟨certified 53 ⟨40,6,14,26,34,3162⟩ ⟨40,8,12,28,32,2236⟩
+    [⟨5,[1,3,7,9,11,13,17,19,21,23,27,29,31,33,37,39,41,43,47,49,51,53,57,59,61,63,67,69,71,73,77,79,81,83,87,89,91,93,97,99,101,103,107,109,111,113,117,119,121,123,127,129,131,133,137,139,141,143,147,149,151,153,157,159,161,163,167,169,171,173,177],[3,5,7,9,11,13]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof54 : PLift (Covered 54) :=
+  ⟨certified 54 ⟨40,2,18,22,38,3163⟩ ⟨20,1,9,11,19,4472⟩
+    [⟨6,[0,10,20,30,40,50,60,70,80,90,100,110,120,130,140,150,160,170],[3,5,7,9,11,13]⟩,
+     ⟨22,[2,4,6,8,12,14,16,18,22,24,26,28,32,34,36,38,42,44,46,48,52,54,56,58,62,64,66,68,72,74,76,78,82,84,86,88,92,94,96,98,102,104,106,108,112,114,116,118,122,124,126,128,132,134,136,138,142,144,146,148,152,154,156,158,162,164,166,168,172,174,176],[2,4,6,8,10,12,14]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof55 : PLift (Covered 55) :=
+  ⟨certified 55 ⟨40,2,18,22,38,3163⟩ ⟨20,1,9,11,19,4472⟩
+    [⟨7,[1,3,7,9,11,13,17,19,21,23,27,29,31,33,37,39,41,43,47,49,51,53,57,59,61,63,67,69,71,73,77,79,81,83,87,89,91,93,97,99,101,103,107,109,111,113,117,119,121,123,127,129,131,133,137,139,141,143,147,149,151,153,157,159,161,163,167,169,171,173,177],[3,5,7,9,11,13]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof56 : PLift (Covered 56) :=
+  ⟨certified 56 ⟨40,4,16,24,36,3162⟩ ⟨40,6,14,26,34,2236⟩
+    [⟨8,[0,10,20,30,40,50,60,70,80,90,100,110,120,130,140,150,160,170],[3,5,7,9,11,13]⟩,
+     ⟨24,[2,4,6,8,12,14,16,18,22,24,26,28,32,34,36,38,42,44,46,48,52,54,56,58,62,64,66,68,72,74,76,78,82,84,86,88,92,94,96,98,102,104,106,108,112,114,116,118,122,124,126,128,132,134,136,138,142,144,146,148,152,154,156,158,162,164,166,168,172,174,176],[2,4,6,8,10,12,14]⟩]
+    [151132086273,323464798209,196769193985,311926276099,924230918145] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof57 : PLift (Covered 57) :=
+  ⟨certified 57 ⟨40,1,9,31,39,3162⟩ ⟨40,2,18,22,38,2236⟩
+    [⟨9,[0,10,20,30,40,50,60,70,80,90,100,110,120,130,140,150,160,170],[3,5,7,9,11,13]⟩,
+     ⟨25,[2,4,6,8,12,14,16,18,22,24,26,28,32,34,36,38,42,44,46,48,52,54,56,58,62,64,66,68,72,74,76,78,82,84,86,88,92,94,96,98,102,104,106,108,112,114,116,118,122,124,126,128,132,134,136,138,142,144,146,148,152,154,156,158,162,164,166,168,172,174,176],[2,4,6,8,10,12,14]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof58 : PLift (Covered 58) :=
+  ⟨certified 58 ⟨40,1,9,31,39,3162⟩ ⟨40,2,18,22,38,2236⟩
+    [⟨10,[1,3,7,9,11,13,17,19,21,23,27,29,31,33,37,39,41,43,47,49,51,53,57,59,61,63,67,69,71,73,77,79,81,83,87,89,91,93,97,99,101,103,107,109,111,113,117,119,121,123,127,129,131,133,137,139,141,143,147,149,151,153,157,159,161,163,167,169,171,173,177],[3,5,7,9,11,13]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof59 : PLift (Covered 59) :=
+  ⟨certified 59 ⟨40,3,13,27,37,3162⟩ ⟨20,1,9,11,19,4472⟩
+    [⟨11,[0,10,20,30,40,50,60,70,80,90,100,110,120,130,140,150,160,170],[3,5,7,9,11,13]⟩,
+     ⟨27,[2,4,6,8,12,14,16,18,22,24,26,28,32,34,36,38,42,44,46,48,52,54,56,58,62,64,66,68,72,74,76,78,82,84,86,88,92,94,96,98,102,104,106,108,112,114,116,118,122,124,126,128,132,134,136,138,142,144,146,148,152,154,156,158,162,164,166,168,172,174,176],[2,4,6,8,10,12,14]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof60 : PLift (Covered 60) :=
+  ⟨certified 60 ⟨40,2,18,22,38,3163⟩ ⟨40,2,18,22,38,2236⟩
+    [⟨12,[0,10,20,30,40,50,60,70,80,90,100,110,120,130,140,150,160,170],[3,5,7,9,11,13]⟩,
+     ⟨28,[2,4,6,8,12,14,16,18,22,24,26,28,32,34,36,38,42,44,46,48,52,54,56,58,62,64,66,68,72,74,76,78,82,84,86,88,92,94,96,98,102,104,106,108,112,114,116,118,122,124,126,128,132,134,136,138,142,144,146,148,152,154,156,158,162,164,166,168,172,174,176],[2,4,6,8,10,12,14]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof61 : PLift (Covered 61) :=
+  ⟨certified 61 ⟨40,2,18,22,38,3163⟩ ⟨40,2,18,22,38,2236⟩
+    [⟨13,[1,3,7,9,11,13,17,19,21,23,27,29,31,33,37,39,41,43,47,49,51,53,57,59,61,63,67,69,71,73,77,79,81,83,87,89,91,93,97,99,101,103,107,109,111,113,117,119,121,123,127,129,131,133,137,139,141,143,147,149,151,153,157,159,161,163,167,169,171,173,177],[3,5,7,9,11,13]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof62 : PLift (Covered 62) :=
+  ⟨certified 62 ⟨40,6,14,26,34,3162⟩ ⟨20,1,9,11,19,4472⟩
+    [⟨54,[2,4,6,8,12,14,16,18,22,24,26,28,32,34,36,38,42,44,46,48,52,54,56,58,62,64,66,68,72,74,76,78,82,84,86,88,92,94,96,98,102,104,106,108,112,114,116,118,122,124,126,128,132,134,136,138,142,144,146,148,152,154,156,158,162,164,166,168,172,174,176],[1]⟩]
+    [185356193792,204683087872,211930247168,269106966528,73691512848,54499303426,426680946688,1077676691456] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof63 : PLift (Covered 63) :=
+  ⟨certified 63 ⟨40,6,14,26,34,3162⟩ ⟨20,3,7,13,17,4472⟩
+    [⟨55,[1,3,7,9,11,13,17,19,21,23,27,29,31,33,37,39,41,43,47,49,51,53,57,59,61,63,67,69,71,73,77,79,81,83,87,89,91,93,97,99,101,103,107,109,111,113,117,119,121,123,127,129,131,133,137,139,141,143,147,149,151,153,157,159,161,163,167,169,171,173,177],[1]⟩]
+    [196092915728,203339952144,206563782672,251658416144,262397022352,283871301648,320647786544,318232285200,135701082128,324811366449,428826882064,502111391920,664245047472,159733522482] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof65 : PLift (Covered 65) :=
+  ⟨certified 65 ⟨80,0,20,40,60,1582⟩ ⟨40,4,16,24,36,2236⟩
+    [⟨33,[1,3,7,9,11,13,17,19,21,23,27,29,31,33,37,39,41,43,47,49,51,53,57,59,61,63,67,69,71,73,77,79,81,83,87,89,91,93,97,99,101,103,107,109,111,113,117,119,121,123,127,129,131,133,137,139,141,143,147,149,151,153,157,159,161,163,167,169,171,173,177],[2,4,6,8,10,12,14]⟩,
+     ⟨17,[5,15,25,35,45,55,65,75,85,95,105,115,125,135,145,155,165,175],[3,5,7,9,11,13]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof66 : PLift (Covered 66) :=
+  ⟨certified 66 ⟨80,0,20,40,60,1582⟩ ⟨20,1,9,11,19,4472⟩
+    [⟨18,[2,4,6,8,12,14,16,18,22,24,26,28,32,34,36,38,42,44,46,48,52,54,56,58,62,64,66,68,72,74,76,78,82,84,86,88,92,94,96,98,102,104,106,108,112,114,116,118,122,124,126,128,132,134,136,138,142,144,146,148,152,154,156,158,162,164,166,168,172,174,176],[3,5,7,9,11,13]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof67 : PLift (Covered 67) :=
+  ⟨certified 67 ⟨80,0,20,40,60,1582⟩ ⟨20,3,7,13,17,4472⟩
+    [⟨19,[1,3,7,9,11,13,17,19,21,23,27,29,31,33,37,39,41,43,47,49,51,53,57,59,61,63,67,69,71,73,77,79,81,83,87,89,91,93,97,99,101,103,107,109,111,113,117,119,121,123,127,129,131,133,137,139,141,143,147,149,151,153,157,159,161,163,167,169,171,173,177],[3,5,7,9,11,13]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof68 : PLift (Covered 68) :=
+  ⟨certified 68 ⟨40,1,9,31,39,3162⟩ ⟨20,3,7,13,17,4472⟩
+    [⟨20,[1,3,7,9,11,13,17,19,21,23,27,29,31,33,37,39,41,43,47,49,51,53,57,59,61,63,67,69,71,73,77,79,81,83,87,89,91,93,97,99,101,103,107,109,111,113,117,119,121,123,127,129,131,133,137,139,141,143,147,149,151,153,157,159,161,163,167,169,171,173,177],[3,5,7,9,11,13]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof69 : PLift (Covered 69) :=
+  ⟨certified 69 ⟨40,2,18,22,38,3163⟩ ⟨40,4,16,24,36,2236⟩
+    [⟨37,[1,3,7,9,11,13,17,19,21,23,27,29,31,33,37,39,41,43,47,49,51,53,57,59,61,63,67,69,71,73,77,79,81,83,87,89,91,93,97,99,101,103,107,109,111,113,117,119,121,123,127,129,131,133,137,139,141,143,147,149,151,153,157,159,161,163,167,169,171,173,177],[2,4,6,8,10,12,14]⟩,
+     ⟨21,[5,15,25,35,45,55,65,75,85,95,105,115,125,135,145,155,165,175],[3,5,7,9,11,13]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof70 : PLift (Covered 70) :=
+  ⟨certified 70 ⟨40,2,18,22,38,3163⟩ ⟨20,1,9,11,19,4472⟩
+    [⟨22,[2,4,6,8,12,14,16,18,22,24,26,28,32,34,36,38,42,44,46,48,52,54,56,58,62,64,66,68,72,74,76,78,82,84,86,88,92,94,96,98,102,104,106,108,112,114,116,118,122,124,126,128,132,134,136,138,142,144,146,148,152,154,156,158,162,164,166,168,172,174,176],[3,5,7,9,11,13]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof71 : PLift (Covered 71) :=
+  ⟨certified 71 ⟨40,2,18,22,38,3163⟩ ⟨20,3,7,13,17,4472⟩
+    [⟨23,[1,3,7,9,11,13,17,19,21,23,27,29,31,33,37,39,41,43,47,49,51,53,57,59,61,63,67,69,71,73,77,79,81,83,87,89,91,93,97,99,101,103,107,109,111,113,117,119,121,123,127,129,131,133,137,139,141,143,147,149,151,153,157,159,161,163,167,169,171,173,177],[3,5,7,9,11,13]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof72 : PLift (Covered 72) :=
+  ⟨certified 72 ⟨40,4,16,24,36,3162⟩ ⟨40,2,18,22,38,2236⟩
+    [⟨24,[0,10,20,30,40,50,60,70,80,90,100,110,120,130,140,150,160,170],[3,5,7,9,11,13]⟩,
+     ⟨40,[2,4,6,8,12,14,16,18,22,24,26,28,32,34,36,38,42,44,46,48,52,54,56,58,62,64,66,68,72,74,76,78,82,84,86,88,92,94,96,98,102,104,106,108,112,114,116,118,122,124,126,128,132,134,136,138,142,144,146,148,152,154,156,158,162,164,166,168,172,174,176],[2,4,6,8,10,12,14]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof73 : PLift (Covered 73) :=
+  ⟨certified 73 ⟨40,1,9,31,39,3162⟩ ⟨40,2,18,22,38,2236⟩
+    [⟨25,[2,4,6,8,12,14,16,18,22,24,26,28,32,34,36,38,42,44,46,48,52,54,56,58,62,64,66,68,72,74,76,78,82,84,86,88,92,94,96,98,102,104,106,108,112,114,116,118,122,124,126,128,132,134,136,138,142,144,146,148,152,154,156,158,162,164,166,168,172,174,176],[3,5,7,9,11,13]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof74 : PLift (Covered 74) :=
+  ⟨certified 74 ⟨40,1,9,31,39,3162⟩ ⟨80,10,30,50,70,1118⟩
+    [⟨42,[1,3,7,9,11,13,17,19,21,23,27,29,31,33,37,39,41,43,47,49,51,53,57,59,61,63,67,69,71,73,77,79,81,83,87,89,91,93,97,99,101,103,107,109,111,113,117,119,121,123,127,129,131,133,137,139,141,143,147,149,151,153,157,159,161,163,167,169,171,173,177],[2,4,6,8,10,12,14]⟩,
+     ⟨26,[5,15,25,35,45,55,65,75,85,95,105,115,125,135,145,155,165,175],[3,5,7,9,11,13]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof75 : PLift (Covered 75) :=
+  ⟨certified 75 ⟨40,3,13,27,37,3162⟩ ⟨20,1,9,11,19,4472⟩
+    [⟨27,[2,4,6,8,12,14,16,18,22,24,26,28,32,34,36,38,42,44,46,48,52,54,56,58,62,64,66,68,72,74,76,78,82,84,86,88,92,94,96,98,102,104,106,108,112,114,116,118,122,124,126,128,132,134,136,138,142,144,146,148,152,154,156,158,162,164,166,168,172,174,176],[3,5,7,9,11,13]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof76 : PLift (Covered 76) :=
+  ⟨certified 76 ⟨40,2,18,22,38,3163⟩ ⟨40,2,18,22,38,2236⟩
+    [⟨28,[2,4,6,8,12,14,16,18,22,24,26,28,32,34,36,38,42,44,46,48,52,54,56,58,62,64,66,68,72,74,76,78,82,84,86,88,92,94,96,98,102,104,106,108,112,114,116,118,122,124,126,128,132,134,136,138,142,144,146,148,152,154,156,158,162,164,166,168,172,174,176],[3,5,7,9,11,13]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof77 : PLift (Covered 77) :=
+  ⟨certified 77 ⟨40,2,18,22,38,3163⟩ ⟨80,10,30,50,70,1118⟩
+    [⟨45,[1,3,7,9,11,13,17,19,21,23,27,29,31,33,37,39,41,43,47,49,51,53,57,59,61,63,67,69,71,73,77,79,81,83,87,89,91,93,97,99,101,103,107,109,111,113,117,119,121,123,127,129,131,133,137,139,141,143,147,149,151,153,157,159,161,163,167,169,171,173,177],[2,4,6,8,10,12,14]⟩,
+     ⟨29,[5,15,25,35,45,55,65,75,85,95,105,115,125,135,145,155,165,175],[3,5,7,9,11,13]⟩]
+    [] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof78 : PLift (Covered 78) :=
+  ⟨certified 78 ⟨40,6,14,26,34,3162⟩ ⟨20,3,7,13,17,4472⟩
+    [⟨70,[2,4,6,8,12,14,16,18,22,24,26,28,32,34,36,38,42,44,46,48,52,54,56,58,62,64,66,68,72,74,76,78,82,84,86,88,92,94,96,98,102,104,106,108,112,114,116,118,122,124,126,128,132,134,136,138,142,144,146,148,152,154,156,158,162,164,166,168,172,174,176],[1]⟩]
+    [189516242945,99460071440,256491446288,331652472848,319306428448,304007323664,365745213440,246295871504,414061998080,542373978128,534326063136,625596596240,810007244800,810026905600] (by decide +kernel)⟩
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 8000000 in
+private def proof79 : PLift (Covered 79) :=
+  ⟨certified 79 ⟨40,2,18,22,38,3163⟩ ⟨40,6,14,26,34,2236⟩
+    [⟨77,[1,3,7,9,11,13,17,19,21,23,27,29,31,33,37,39,41,43,47,49,51,53,57,59,61,63,67,69,71,73,77,79,81,83,87,89,91,93,97,99,101,103,107,109,111,113,117,119,121,123,127,129,131,133,137,139,141,143,147,149,151,153,157,159,161,163,167,169,171,173,177],[0]⟩]
+    [3238721577010,185221505041,112343584848,80802832466,27518750768,185221636113,192602894416,66173284432,54362214416,138918301776,181866598448,100666941458,144555372624,29532102673,199313346576,193677217872,192603582544,150997766224,187637866578,197971783728,201326780433,165761372208,198106194001,112075427888,171129958416,59596857425,203340181584,32887705616,88587690001,170458996818,54362501136,206695817233,205756485712,41209253968,199314657296,51007135793,190591115281,208977588304,107914993745,209783033936,118786494544,203341205584,150998118608,174485725233,193946644496,213406883858,158380089361,215420211248,132879294546,28190433298,208710086736,218775265458,407416912,219714883664,186565222450,83219439665,142274502705,95970037808,156367007984,215420825648,112344469584,138248167506,221460520978,6044733616,228439154770,44296724498,230183710736,221863284816,221460684818,205355458706,122813501456,1347215410,231526379568,233270976594,167104630864,2766233821266,228171341969,229513502738,81877606450,93957103665,131269206098,180928815185,53960532050,228171636753,187639570514,235553034256,232198021170,213408604178,129524494416,48726143056,208040140818,233540214801,190592393233,213408686098,205355950098,163749535793,208711307344,193947832368,233540264145,228172079121,234479956048,112076533808,239848296528,244008656978,246290059344,100265529424,247632031824,238909005873,201329729585,246290452528,236896030768,169118326801,247632752688,249645850673,251658850384,252866682961,122142924946,254074187856,245619859538,253001052208,75704049745,240251576370,194619269138,242264780816,225891070032,250585714768,245217480784,256356065458,254075072592,117445488688,217704177746,193948323888,61745586225,224951689297,259040419858,102279061586,195693142098,258101399632,2689982481,256356966450,185224454289,236896710736,259309674577,129525084176,252062621778,246291656784,56377040913,202269831248,175829524530,265751158897,225086189648,253673267218,139188711504,22151720976,136907104273,226160087088,145362743376,264410275858,3629748304,247499939921,253673676818,249647374353,274207051856,274475560976,261323812944,29533822993,267765837904,70470086736,150999961616,150999961648,275147120690,150999961776,167776952338,241192300624,153013264401,95300264018,250587189328,260384628785,212067966993,274208100432,138249543698,231394811985,267766272048,262666317904,120801468433,252063686738,246695206994,279845072976,110332633170,275550605392,278771585104,281858400273,284139122928,253003346064,284139884624,288568238098,290179063890,95971610704,289508446288,268035313744,283872047184,293534306384,289240518736,183883325490,78926209105,53022330928,165093171218,240253542546,230187520016,253003878416,291656609872,33829298257,299976888336,302392881232,276491198481,296622530706,1911035846738,235556270256,304674611314,305345409104,305748402258,249648848913,308701044753,46714363985,273136234576,308432986194,310714470448,222806122513,278504796176,304407322705,310849085521,264412569618,277431210064,238911954993,314069590033,283873423376,271123275921,316082958416,299978788944,164690980944,310044385298,130191647346,83221602321,283202560178,231530352656,232201461810,229517189138,290584391824,279847464976,231530475536,247636234256,190594850865,308434542674,275552735312,318097530898,299979444304,258373513296,238912446513,228175274001,289242648656,250589155408,253005049936,330176454673,332323332177,332189470736,333531115568,221867282512,334202347538,155027910736,333263712336,310045859858,338631397456,337558220848,334605504752,42285854768,67384500306,243207725137,285216788528,190595342385,131540230161,335546015793,342927216688,332190945328,305617277008,75840327728,346282369041,293538197584,341182947410,346282663985,229518008338,337828016208,349637652496,157041516626,109126234192,347625267410,347222831184,349370150992,337560023088,199319695376,105636712688,336620806225,306691625008,234886946898,201333088305,297967837201,356752203858,259045744658,276493656081,172476723248,283875553392,173147889746,177577029712,159726346258,371783966738,370710667346,155028869136,350311260178,369771401296,37052194897,308705468465,79196446738,376481607696,281594273874,356082470992,374468878418,276225728594,338903576656,378495164465,145365471312,365611704401,364672299088,268038811728,205360209938,346285482001,385876521136,332193198096,33965428816,200394305616,356083183696,181201510418,86176129106,312061521936,395540516944,397687304272,306424549456,394601291793,393661935696,253007114256,350715154512,147647586353,398628085778,392588963856,392589004848,391246950448,392589062224,131810091090,22154670288,403057078352,332194017296,403325767696,407351726128,167109185616,387892224018,229117063248,94229536850,410975756370,208045219890,374471336018,403058036816,408426238032,380510883888,407621218384,412720967696,411781587025,188583981136,308706893841,112348991568,199321333776,423591649361,358366289938,328168222896,370982395985,420505669872,407353692208,338905452624,242270679088,425874354256,297970131057,433120743504,433120800848,131810730066,389235564593,219454099536,414064619568,247371026512,428827381776,387222507568,435134783570,113423110224,437550260273,414064783408,369774940208,341187436626,423727919184,433256505425,398630690898,312062931024,440503230546,56380923921,353937895504,283877847056,434330624081,418091601936,412723204176,397960048688,440907198544,438894141458,413931315281,450569064528,146306539538,294615306288,366420156498,428828815376,195966705713,294615371856,63092039730,449630822418,444262752338,317297746001,239989694545,418360741968,446276423728,408697671696,218783719506,461039374416,467480416336,38262132816,201604194386,439700873297,275154575410,457013800976,431245709392,303339905201,454598365264,277436346448,118792646736,460369469458,402256031984,463053758546,403061542992,384137437266,450438701137,487210885234,359173775441,72488001553,439567708176,489894748306,355013201968,487882731568,453660074033,459028504689,177579978832,283879198736,489225048144,475133845521,487212523570,174493147153,499961712656,101344989264,477147443216,171137822768,495668088912,493655253074,465739816978,386956767312,301327585424,299985465424,503989104688,497950203986,477148000336,322802257968,397962604624,459969179728,498890272848,484932595792,467753717808,79870668944,499964784688,28197134418,255023784081,530832633936,422793175058,534188793873,494597181648,526539206736,528820772913,504260808784,549220212817,516071428176,387226660944,129263292496,521439948816,555661942801,557676400656,421451751441,548282429456,400245956690,440778711281,351391670514,197311651858,514059345938,554725011536,544927932561,531775479890,551638589458,1862317035536,389240725521,566401736753,524796764306,335554666545,509765165138,494599147568,555665678353,589888122896,219726352464,372061577297,365753471056,596598337616,595525070928,201338773521,157449875536,505202581585,204291596370,110339743826,486815371344,457019863088,1895736746065,346292494449,602907631697,600626401328,273413238864,348305772624,386959855696,591232307248,523455914001,597271633970,559022182448,597271797906,56384610321,567746109458,136915050513,512987783250,591904399378,573786075216,537548886096,589891563536,619819851858,579289194577,525470068816,632166768658,607339458608,119467417618,637536296978,404006215698,471113768978,546944716816,629484380338,133694529617,47929684048,2846088990768,300123299921,568419020848,655520129105,437560385585,466416619536,655654850576,643845664848,309652901968,66854690898,276501569585,266837991505,513794596945,622104350736,527484559378,493394190417,557011705938,173154918418,101751464018,665185771601,317437915216,74505482256,605060358225,546946150448,447358922832,516076933136,686523805776,680083288144,277844320338,553657020496,648276746258,569762672688,589894676496,691893350448,352602861648,688941617232,499971543056,129534914576,317438382096,684245164114,677132267664,583855513618,638211665936,567347335248,518090727473,446285721744,459036286993,649217470544,690822443088,693103960145,622509531218,696593752146,471115980818,129535406128,424811745296,564261232881,723435397298,188456919121,138930851856,734842695696,138259865618,736855466066,697534828624,599962624018,725316116561,380521099344,504938979410,739542016050,297978159121,110342955090,251673497648,741555572816,703575072850,747997229136,580502057008,451387273296,391258624048,728806645874,675793694736,565067571474,349517553745,650293432368,624121880658,140944793618,614995451986,553659576336,507355488369,637543505970,760614596688,761017262098,480512516209,736860381266,752965492818,773498556496,2878301204496,774841184336,557686657104,414747238578,670426517584,744914002034,317440569424,751356256338,573121617938,206711988273,104706973713,783164149808,801682952272,801282007058,698612019216,805978599504,661032448048,673782800433,520375636048,816715960368,283887087696,816716615696,801686392912,663985573968,579430535248,535139569744,541581922384,740218572976,823158730832,815644684368,668414992401,826112348208,420622416,826113126448,328179077136,799272325136,843558440976,702774173777,255031156785,625735671890,844501016817,3917878190098,762902093905,854029668432,76925284432,817391902738,826249748561,757668106256,777800069168,863693066256,428841963568,570842239056,831484702736,181212471378,843161083986,426828947473,881006305361,2792014864466,874431303728,863024209938,836182712434,525880451154,890669244497,895903584336,2468332544018,320395792464,779009368145,603994218609,882217234512,599967801426,440922312784,907580678226,492595650610,886512865328,906643394608,622113689648,858597797968,873763758098,929458892816,875777699856,933485342768,917650673744,877791125521,140277616656,527895187536,946235269138,440923320336,933488103504,950665343056,769079828498,956302069776,956302626896,928121016336,949594501168,951607582770,962746126416,961672826928,661708922898,960332288016,615673335888,285233131568,183228207184,932552106065,607083728976,714724266064,621042151664,823840448594,983148482608,895912816688,264429690930,586951561296,2878044516432,791897890961,449380327505,117462077456,319458861105,857394520145,280938827856,980064231506,829478526993,2818994139216,681305743441,990532870257,912422445138,583865589810,757674496048,473137516624,386970669136,959263182928,622520098898,734858424336,116792074354,507363057681,882225754192,457032028176,1037508075570,852967510096,858336194608,1046500610128,537293606992,803979534418,1025833234512,1058982666290,873771458578,1014023598128,1035631616081,704929570897,1092802699346,1091595046992,1091596251216,841560596498,795122442321,1114947801168,468844408912,1088108597328,707077709905,425895202896,809349652594,1122731970608,831495295056,680100696144,413816000752,1122601164881,479179612178,1112938766417,1122601508945,1061671280690,940075049041,432203964465,660774219856,96259027024,1157226487890,757678059536,1121396305968,1169710510128,1034830929938,1127839158352,1085160452176,1042883846226,901288693808,1148239482896,1069055651856,738217877553,875788390416,966785749072,1106635427888,1204336996432,1208630825008,1145959309394,1211986780178,1210915709010,1219370700848,753385066576,801300537426,143237115984,378251288658,20159651858,1065703039025,1044228939921,1255876153424,1257623576658,1160055304272,672857157712,1080467824690,1170122039378,1073086501104,1001013764178,2522659819536,1064765935696,1116035584048,940886548498,902366867536,1326744948816,1266353238096,1269708775473,1187169259536,951624622098,683193917650,1230790123570,1387813789841,335610896433,1148249804848,2662243102768,403084767312,1310646931536,16673398865,1598590754898,1327826661456,199343656976,1421366517938,63113519346,502943141968,1238846054418,1459886706928,1358966149296,653668573266,1445530296338,881030570065,1409563844690,1160331857968,1486596300881,1326488686672,1498275639376,1103292194833,727220412498,696216506448,1524042526896,1526057984178,1509954887698,13454975121,432213008529,1308238065744,644678168656,5105297297488,843586785296,1438156189776,1334410747986,1566325006418,499725234256,857277681744,1307300798641,4086953943058,1509290455088,761716240464,1599208591408,833522180178,1325421015056,3086399811664,1171075297328,1101283512336,1559623295025,1428766822448,877815750769,1702422667345,4216197615696,378530258961,1072160334065,1459772072017,1713027018992,1755300339794,738231885841,1701622833234,1468095144018,1662569197648,2355571122258,1783760281618,1790471643185,1674650374224,1089208733776,1685119569936,1353613086768,1761620193456,1789133250610,712733204498,199353774096,4282949754930,967073689616,445374079058,1899854008368,1873015951408,1886841167954,1522054946929,1817591455826,1800278413392,1562991185968,831517306896,1218059284496,1339524112433,1304225542224,1525411450928,1127061311568,1905501016144,1505950867473,1768070312016,3261514031121,1933151850576,744949391378,2033404026898,2031127310416,1126124707986,1929129168976,2055554519056,2111246377010,2113929650258,1813304975378,1810620866610,608080633938,1207595307088,2644407492690,2113537593424,3477191143504,3491013713938,1862698360914,2194193178865,2114747637841,804008550546,1708622438514,2230700220433,2230700793873,494639575088,2083748515856,1803244769328,3134021328978,1409324589073,2274589585488,2275662786608,2125624127568,2157567119408,1345841598544,2319687831632,386999201872,694356217936,1418753269810,1905249955888,1526093848658,2271513190641,2215549472848,1026811617298,1944844099666,3631939723281,2339425362130,2033426145298,4103080878258,1031510487088,3307831193616,2161870041168,2483972968528,556653523184,2296084287568,3353734058064,2380100472912,4391001559088,3130672885776,407538933841,1739099091024,3752196530257,378548248593,1681789788210,2442108522576,2585037185041,1917069561936,2198553370737,2271394328656,2572963389458,1511606345810,2609870770256,3989677199504,539611734033,2601152978961,2570956943376,2469226098928,3852994367568,3183423758418,2549619532177] (by decide +kernel)⟩
+
+set_option maxHeartbeats 1800000 in
+private theorem all (r : ℕ) (lt : r < 80) (hr : r%16 ≠ 0) : Covered r := by
+  interval_cases r
+  · omega
+  · exact proof1.down
+  · exact proof2.down
+  · exact proof3.down
+  · exact proof4.down
+  · exact proof5.down
+  · exact proof6.down
+  · exact proof7.down
+  · exact proof8.down
+  · exact proof9.down
+  · exact proof10.down
+  · exact proof11.down
+  · exact proof12.down
+  · exact proof13.down
+  · exact proof14.down
+  · exact proof15.down
+  · omega
+  · exact proof17.down
+  · exact proof18.down
+  · exact proof19.down
+  · exact proof20.down
+  · exact proof21.down
+  · exact proof22.down
+  · exact proof23.down
+  · exact proof24.down
+  · exact proof25.down
+  · exact proof26.down
+  · exact proof27.down
+  · exact proof28.down
+  · exact proof29.down
+  · exact proof30.down
+  · exact proof31.down
+  · omega
+  · exact proof33.down
+  · exact proof34.down
+  · exact proof35.down
+  · exact proof36.down
+  · exact proof37.down
+  · exact proof38.down
+  · exact proof39.down
+  · exact proof40.down
+  · exact proof41.down
+  · exact proof42.down
+  · exact proof43.down
+  · exact proof44.down
+  · exact proof45.down
+  · exact proof46.down
+  · exact proof47.down
+  · omega
+  · exact proof49.down
+  · exact proof50.down
+  · exact proof51.down
+  · exact proof52.down
+  · exact proof53.down
+  · exact proof54.down
+  · exact proof55.down
+  · exact proof56.down
+  · exact proof57.down
+  · exact proof58.down
+  · exact proof59.down
+  · exact proof60.down
+  · exact proof61.down
+  · exact proof62.down
+  · exact proof63.down
+  · omega
+  · exact proof65.down
+  · exact proof66.down
+  · exact proof67.down
+  · exact proof68.down
+  · exact proof69.down
+  · exact proof70.down
+  · exact proof71.down
+  · exact proof72.down
+  · exact proof73.down
+  · exact proof74.down
+  · exact proof75.down
+  · exact proof76.down
+  · exact proof77.down
+  · exact proof78.down
+  · exact proof79.down
+
+end Quartic80
+
+open Quartic80 in
+theorem OMA.solution : OMA.R_oeis_a349661_R1_H2_R1.H1 := by
+  intro n lo hi hr
+  have h := Quartic80.all (n%80) (by omega) (by rwa [Nat.mod_mod_of_dvd n (by decide : 16 ∣ 80)]) (n/80) (by omega) (by unfold cap; omega)
+  rw [Nat.div_add_mod] at h
+  exact h
