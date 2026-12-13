@@ -525,8 +525,7 @@ check "OMA_SUBMIT=site: a send stopped during the hint step: its fetch stopped t
 pkill -KILL -f "oma-hint-(helper|stall)-$PORT" 2>/dev/null; rm -f "$T/hang_fetch"
 n=$(posts); OUT="$(OMA_SUBMIT=site OMA_SSH_KEY="$T/sshkey" PR_NUMBER=128 tools/oma.sh send 2>&1)"
 check "OMA_SUBMIT=site: ... and the next send POSTs nothing again" '[ "$(posts)" = "$n" ] && [ ! -s "$GH_LOG" ]'
-# the shortcut "main's proof is the very one the site compared with" only for a not_shorter hint: an already_on_main
-# hint on a proof whose bytes main does not have (main has a much longer one, at the very mainCommit) is not confirmed
+# A known mainCommit and matching incumbent blob do not establish the site's measured length.
 site_files ha hb hc; main_has hb; : > "$GH_LOG"
 git -C "$T/seed" pull -q origin main 2>/dev/null
 printf '%s\n' "theorem ha : True := by
@@ -535,8 +534,17 @@ git -C "$T/seed" add -A && git -C "$T/seed" commit -qm "a long proof of s-ha" &&
 git -C "$T/seed" rev-parse HEAD > "$T/main_commit"
 OUT="$(OMA_SUBMIT=site OMA_SSH_KEY="$T/sshkey" PR_NUMBER=122 tools/oma.sh send 2>&1)"; RC=$?
 rm -f "$T/main_commit"
-check "OMA_SUBMIT=site: an already_on_main hint is never confirmed by the not_shorter shortcut" \
-  '[ $RC -eq 0 ] && [ ! -s "$GH_LOG" ] && [[ "$OUT" != *"$(hint_of ha)"* ]] && [[ "$OUT" == *"$(hint_of hb) (not_shorter: upstream main"* ]]'
+check "OMA_SUBMIT=site: a differing proof is remeasured even at the exact mainCommit" \
+  '[ $RC -eq 0 ] && [ ! -s "$GH_LOG" ] && [[ "$OUT" != *"$(hint_of ha)"* ]] && [[ "$OUT" == *"$(hint_of hb) (not_shorter: not shorter"* ]]'
+# A stale length would say not_shorter on the very commit we just fetched.
+site_files ua ub uc; main_has ua; : > "$GH_LOG"
+cp "$T/seed/proofs/s-ha.lean" "$T/seed/proofs/s-ub.lean"
+git -C "$T/seed" add -A && git -C "$T/seed" commit -qm "long incumbent" && git -C "$T/seed" push -q origin HEAD:main
+git -C "$T/seed" rev-parse HEAD > "$T/main_commit"
+OUT="$(OMA_SUBMIT=site OMA_SSH_KEY="$T/sshkey" PR_NUMBER=122 tools/oma.sh send 2>&1)"; RC=$?
+rm -f "$T/main_commit"
+check "OMA_SUBMIT=site: a stale length hint at the exact mainCommit cannot discourage a shorter proof" \
+  '[ $RC -eq 0 ] && [ ! -s "$GH_LOG" ] && [[ "$OUT" != *"$(hint_of ub)"* ]] && grep -q proofs/s-ub.lean .oma/batch/sent.tsv'
 # another author's identical receipt only QUEUED: not taken yet (theirs may be rejected); kept here, not by pull request,
 # its lease released; sent again later and receipted once theirs is rejected; after OMA_SITE_WAIT_DAYS, by pull request
 site_files m n; : > "$MOCK_LOG"; : > "$GH_LOG"; echo live-queued > "$T/submit_mode"
