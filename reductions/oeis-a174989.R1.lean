@@ -227,6 +227,98 @@ theorem split_count (k : ℕ) (hk : 1 ≤ k) :
   rw [primes, comp] at eq
   exact eq.symm
 
+/-- The fixed-cutoff analogue below shows that no finite list of primes
+can cover a tail. It does not give a moving cutoff or a density bound.
+For x = 2^s and n = 12x - 3 we have a(n) = 24x² - 3x - 1. -/
+theorem special_value (s n : ℕ) (hn : n + 3 = 12 * 2 ^ s) :
+    a174989 n + 3 * 2 ^ s + 1 = 24 * (2 ^ s) ^ 2 := by
+  induction s generalizing n with
+  | zero =>
+    rw [pow_zero] at hn
+    have a0 : a174989 0 = 0 := by simp [a174989]
+    have a1 := odd_sum 0
+    have a2 := even_sum 1
+    have a4 := even_sum 2
+    have a9 := odd_sum 4
+    norm_num at a1 a2 a4 a9
+    rw [show n = 9 by omega, pow_zero]
+    omega
+  | succ s ih =>
+    let x : ℕ := 2 ^ s
+    have hx : 0 < x := by dsimp [x]; positivity
+    let m := 12 * x - 3
+    have hm : m + 3 = 12 * x := by dsimp [m]; omega
+    have hi := ih m hm
+    rw [pow_succ] at hn ⊢
+    change n + 3 = 12 * (x * 2) at hn
+    change a174989 m + 3 * x + 1 = 24 * x ^ 2 at hi
+    have odd : a003602 (m + 1) = 3 * x := by
+      rw [show m + 1 = 2 * (2 * (3 * x - 1) + 1) by omega, even_term, odd_term]
+      omega
+    have h := odd_sum (m + 1)
+    rw [← show n = 2 * (m + 1) + 1 by omega, step m, odd] at h
+    change a174989 n + 3 * (x * 2) + 1 = 24 * (x * 2) ^ 2
+    have hsq : (m + 3) ^ 2 = (12 * x) ^ 2 := congrArg (fun z : ℕ => z ^ 2) hm
+    nlinarith only [h, hi, hm, hsq]
+
+/-- For every fixed modulus, arbitrarily late terms are units modulo it. -/
+theorem escape_modulus (M B : ℕ) (hM : 0 < M) :
+    ∃ n : ℕ, B < n ∧ (a174989 n).Coprime M := by
+  obtain ⟨e, m, hm, he⟩ := Nat.exists_eq_two_pow_mul_odd hM.ne'
+  have pos : 0 < m := by
+    by_contra! h
+    rw [show m = 0 by omega, mul_zero] at he
+    omega
+  let r := m.totient * (B + 3)
+  have hr : B + 3 ≤ r := by
+    have h := Nat.mul_le_mul_right (B + 3) (Nat.totient_pos.mpr pos)
+    simpa [r] using h
+  let s := r - 2
+  let x : ℕ := 2 ^ s
+  let n : ℕ := 12 * x - 3
+  have hs : B < s := by dsimp [s]; omega
+  have hx : s < x := Nat.lt_two_pow_self
+  have hn : n + 3 = 12 * x := by dsimp [n]; omega
+  have val : a174989 n + 3 * x + 1 = 24 * x ^ 2 := special_value s n hn
+  have par : (a174989 n).Coprime 2 := by
+    obtain ⟨u, hu⟩ : 2 ∣ x := dvd_pow_self 2 (by omega : s ≠ 0)
+    rw [hu] at val
+    apply Nat.coprime_two_right.mpr
+    exact ⟨a174989 n / 2, by omega⟩
+  have congr : 1 ≡ 4 * x [MOD m] := by
+    have h := (Nat.ModEq.pow_totient hm.coprime_two_left).pow (B + 3)
+    rw [one_pow, ← pow_mul] at h
+    change 2 ^ r ≡ 1 [MOD m] at h
+    rw [show r = 2 + s by dsimp [s]; omega, pow_add] at h
+    exact h.symm
+  have d : m ∣ 4 * a174989 n + 1 := by
+    have eq : 4 * a174989 n + 1 = (4 * x - 1) * (24 * x + 3) := by
+      have add : 4 * x - 1 + 1 = 4 * x := by omega
+      nlinarith only [val, congrArg (fun z : ℕ => z * (24 * x + 3)) add]
+    rw [eq]
+    exact dvd_mul_of_dvd_left congr.dvd' _
+  have cop : (a174989 n).Coprime m := by
+    rw [Nat.coprime_iff_gcd_eq_one, ← Nat.dvd_one]
+    exact (Nat.dvd_add_iff_right (dvd_mul_of_dvd_right (Nat.gcd_dvd_left (a174989 n) m) 4)).mpr
+      ((Nat.gcd_dvd_right (a174989 n) m).trans d)
+  refine ⟨n, by omega, ?_⟩
+  rw [he]
+  exact (par.pow_right e).mul_right cop
+
+/-- Infinitely many terms survive the sieve with any constant bound L. -/
+theorem infinitely_many_rough (L : ℕ) :
+    {n : ℕ | 1 ≤ n ∧ L < (a174989 n).minFac}.Infinite := by
+  apply Set.infinite_of_forall_exists_gt
+  intro B
+  obtain ⟨n, hn, hc⟩ := escape_modulus L.factorial (B + 2) (Nat.factorial_pos L)
+  refine ⟨n, ⟨by omega, ?_⟩, by omega⟩
+  have lo := (envelopes n (by omega)).1
+  have hne : a174989 n ≠ 1 := by nlinarith
+  by_contra! bad
+  have dv := Nat.dvd_factorial (Nat.minFac_pos (a174989 n)) bad
+  exact (Nat.minFac_prime hne).ne_one
+    ((Nat.Coprime.of_dvd_left (Nat.minFac_dvd _) hc).eq_one_of_dvd dv)
+
 /-- Open lower bound for the count left by sieving out factors below
 2^(2k), required on arbitrarily large blocks only. -/
 def H1 : Prop := ∀ B : ℕ, ∃ k : ℕ, B < k ∧
