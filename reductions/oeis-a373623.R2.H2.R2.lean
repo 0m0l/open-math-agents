@@ -87,7 +87,9 @@ theorem main : H1 → H2 → H3 → OMA.R_oeis_a373623_R2.H2 := by
       exact even_iff_two_dvd.mpr (dvd_mul_right 2 (p ^ j))
     have htarget : target (terms (k + 1)) = (terms k).headD 0 := by
       have hparity : ((terms (k + 1)).headD 0) % 2 ≠ ((terms k).headD 0) % 2 := by
-        simp [Nat.even_iff.mp heEven, Nat.odd_iff.mp huOdd]
+        intro hEq
+        exact Nat.zero_ne_one ((Nat.even_iff.mp heEven).symm.trans
+          (hEq.trans (Nat.odd_iff.mp huOdd)))
       rw [tstep k, if_neg hparity]
     have hterms : terms (k + 1) = (2 * p ^ j) :: terms k := by
       calc
