@@ -774,6 +774,277 @@ theorem min_excursion_false (hR : 4 ≤ R) (hu : 0 < u) (hT : 0 < T)
     omega
   omega
 
+/-- **A prime dividing the last divisor before a reset cannot divide the divisor at the same
+distance.**  Let the trailing run of division lanes before a reset have length `t`, and let
+the divisor of the lane immediately before the reset be divisible by the prime `p`.  If
+`t ≥ p`, then the divisor of the lane at distance `p` has a prime factor different from
+`p`.  Indeed the scaled value of the excursion is constant on the trailing run, so the
+divisor at distance `j` divides `S1 * j`, where `S1` is the sum of the products of the
+divisors before the addition lanes; at `j = 1` this gives `p ∣ S1`, and at `j = p` the
+moduli rule out `p` again. -/
+theorem trailing_prime_shift (hT : 0 < T)
+    (hper : ∀ n, d (n+T) = d n)
+    (haff : ∀ n, sequence R u (N+n+T) = sequence R u (N+n) + (d n).val)
+    {x0 n t p : ℕ} (hx0 : (d x0).val = 0)
+    (hadd0 : ∀ k, (sequence R u (N+x0+k*T)).gcd (N+x0+k*T+2) = 1)
+    (hlanes : ∀ j, 1 ≤ j → j < n → ∃ g, ∀ k,
+      (sequence R u (N+(x0+j)+k*T)).gcd (N+(x0+j)+k*T+2) = g)
+    (hres : 0 < (d (x0+n)).val ∧ (d (x0+n+1)).val = 0 ∧
+      T * sequence R u (N+(x0+n)) = (d (x0+n)).val * (N+(x0+n)+2))
+    (ht : 1 ≤ t) (htn : t ≤ n) (hp : p.Prime) (hpt : p ≤ t)
+    (htrail : ∀ i, 1 ≤ i → i ≤ t → ∃ g, 2 ≤ g ∧
+      ∀ k, (sequence R u (N+(x0+n-i)+k*T)).gcd (N+(x0+n-i)+k*T+2) = g)
+    (hlast : p ∣ (sequence R u (N+(x0+n-1))).gcd (N+(x0+n-1)+2)) :
+    ∃ q, q.Prime ∧ q ≠ p ∧ q ∣ (sequence R u (N+(x0+n-p))).gcd (N+(x0+n-p)+2) := by
+  have hp2 : 2 ≤ p := hp.two_le
+  let A : ℕ → ℕ := fun j => sequence R u (N + (x0 + j))
+  let B : ℕ → ℕ := fun j => (d (x0 + j)).val
+  let M : ℕ → ℕ := fun j => N + (x0 + j) + 2
+  let g : ℕ → ℕ := fun j => (A j).gcd (M j)
+  let P : ℕ → ℕ := fun j => (Finset.range j).prod (fun i => g i)
+  let S1 : ℕ → ℕ := fun j => (Finset.range j).sum (fun i => if g i = 1 then P i else 0)
+  let S2 : ℕ → ℕ := fun j => (Finset.range j).sum (fun i => if g i = 1 then i * P i else 0)
+  have hMj : ∀ j, M j = M 0 + j := fun j => by dsimp [M]; ring
+  have hP : ∀ j, P (j+1) = P j * g j := fun j => by simp [P, Finset.prod_range_succ]
+  have hS1 : ∀ j, S1 (j+1) = S1 j + (if g j = 1 then P j else 0) :=
+    fun j => by simp [S1, Finset.sum_range_succ]
+  have hS2 : ∀ j, S2 (j+1) = S2 j + (if g j = 1 then j * P j else 0) :=
+    fun j => by simp [S2, Finset.sum_range_succ]
+  have hg0 : g 0 = 1 := by
+    have h := hadd0 0
+    simpa [g, A, M] using h
+  have hconst : ∀ j, j < n → ∀ k,
+      (sequence R u (N+(x0+j)+k*T)).gcd (N+(x0+j)+k*T+2) = g j := by
+    intro j hj k
+    by_cases hj0 : j = 0
+    · subst hj0; rw [hg0]; exact hadd0 k
+    · obtain ⟨gg, hgg⟩ := hlanes j (by omega) hj
+      have hk0 := hgg 0
+      simp only [zero_mul, add_zero] at hk0
+      have hgg' : gg = g j := hk0.symm
+      rw [← hgg']; exact hgg k
+  have hstep : ∀ j, j < n →
+      (g j = 1 → A (j+1) = A j + M j + R ∧ B (j+1) = B j + T) ∧
+      (g j ≠ 1 → A (j+1) = A j / g j ∧ B (j+1) = B j / g j ∧ g j ∣ A j ∧ g j ∣ B j) := by
+    intro j hj
+    refine ⟨fun h1 => ?_, fun hne => ?_⟩
+    · obtain ⟨hB, hA⟩ := lane_add (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hper haff
+        (x := x0+j) (fun k => (hconst j hj k).trans h1)
+      refine ⟨?_, ?_⟩
+      · have e : N + (x0 + (j+1)) = N + (x0+j) + 1 := by ring
+        dsimp [A, M]; rw [e]; exact hA
+      · exact hB
+    · have hgpos : 0 < g j := Nat.gcd_pos_of_pos_right _ (by
+        have : 0 < M j := by dsimp [M]; omega
+        exact this)
+      have hg2' : 2 ≤ g j := by omega
+      obtain ⟨hdB, hB⟩ := lane_div_step (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hper haff
+        (x := x0+j) hg2' (hconst j hj)
+      have hA := lane_div_value (d := d) (R:=R) (u:=u) (T:=T) (N:=N) hne (hconst j hj)
+      have hdA : g j ∣ A j := Nat.gcd_dvd_left _ _
+      refine ⟨?_, ?_, hdA, hdB⟩
+      · have e : N + (x0 + (j+1)) = N + (x0+j) + 1 := by ring
+        dsimp [A]; rw [e]; exact hA
+      · exact hB
+  have hU : ∀ j, j ≤ n → A j * P j = A 0 + (M 0 + R) * S1 j + S2 j := by
+    intro j
+    induction j with
+    | zero => intro _; simp [P, S1, S2]
+    | succ j ih =>
+      intro hj
+      have hrec := ih (by omega)
+      rcases hstep j (by omega) with ⟨hadd, hdiv'⟩
+      by_cases hg1' : g j = 1
+      · obtain ⟨hA, _⟩ := hadd hg1'
+        have h1 : A (j+1) * P (j+1) = (A j + M j + R) * P j := by
+          rw [hP, hA, hg1', mul_one]
+        have h2 : A 0 + (M 0 + R) * S1 (j+1) + S2 (j+1)
+            = A 0 + (M 0 + R) * S1 j + S2 j + (M 0 + j + R) * P j := by
+          rw [hS1, hS2, if_pos hg1', if_pos hg1']; ring
+        rw [h1, h2, ← hrec, hMj j]; ring
+      · obtain ⟨hA, _, hdA, _⟩ := hdiv' hg1'
+        have h1 : A (j+1) * P (j+1) = A j * P j := by
+          rw [hP, hA]
+          calc (A j / g j) * (P j * g j) = (A j / g j * g j) * P j := by ring
+            _ = A j * P j := by rw [Nat.div_mul_cancel hdA]
+        have h2 : A 0 + (M 0 + R) * S1 (j+1) + S2 (j+1)
+            = A 0 + (M 0 + R) * S1 j + S2 j := by
+          rw [hS1, hS2, if_neg hg1', if_neg hg1']; ring
+        rw [h1, h2]; exact hrec
+  have hG : ∀ j, j ≤ n → B j * P j = T * S1 j := by
+    intro j
+    induction j with
+    | zero => intro _; simp [P, S1, B, hx0]
+    | succ j ih =>
+      intro hj
+      have hrec := ih (by omega)
+      rcases hstep j (by omega) with ⟨hadd, hdiv'⟩
+      by_cases hg1' : g j = 1
+      · obtain ⟨_, hB⟩ := hadd hg1'
+        have h1 : B (j+1) * P (j+1) = (B j + T) * P j := by
+          rw [hP, hB, hg1', mul_one]
+        have h2 : T * S1 (j+1) = T * S1 j + T * P j := by
+          rw [hS1, if_pos hg1']; ring
+        rw [h1, h2, ← hrec]; ring
+      · obtain ⟨_, hB, _, hdB⟩ := hdiv' hg1'
+        have h1 : B (j+1) * P (j+1) = B j * P j := by
+          rw [hP, hB]
+          calc (B j / g j) * (P j * g j) = (B j / g j * g j) * P j := by ring
+            _ = B j * P j := by rw [Nat.div_mul_cancel hdB]
+        have h2 : T * S1 (j+1) = T * S1 j := by rw [hS1, if_neg hg1']; ring
+        rw [h1, h2]; exact hrec
+  have hreset : T * A n = B n * M n := hres.2.2
+  have hAnP : A n * P n = S1 n * M n := by
+    have h : T * (A n * P n) = (B n * P n) * M n := by
+      have h1 : T * (A n * P n) = (T * A n) * P n := by ring
+      have h2 : (B n * P n) * M n = (B n * M n) * P n := by ring
+      rw [h1, h2, hreset]
+    rw [hG n le_rfl] at h
+    have h3 : T * (A n * P n) = T * (S1 n * M n) := by
+      have h4 : T * S1 n * M n = T * (S1 n * M n) := by ring
+      rw [h4] at h; exact h
+    exact Nat.eq_of_mul_eq_mul_left hT h3
+  -- on the trailing run `S1` and `S2` are constant
+  have hS1tr : ∀ j, n - t ≤ j → j ≤ n → S1 j = S1 n := by
+    intro j hj1 hj2
+    have hgen : ∀ b a, a ≤ b → (∀ i, a ≤ i → i < b → g i ≠ 1) → S1 b = S1 a := by
+      intro b
+      induction b with
+      | zero =>
+        intro a hab h
+        have ha : a = 0 := by omega
+        rw [ha]
+      | succ b ih =>
+        intro a hab h
+        by_cases hab' : a ≤ b
+        · have hb : g b ≠ 1 := h b hab' (by omega)
+          have ih' : S1 b = S1 a := ih a hab' (fun i hi1 hi2 => h i hi1 (by omega))
+          rw [hS1, if_neg hb, ih']; omega
+        · have ha : a = b + 1 := by omega
+          rw [ha]
+    have hgen' : ∀ j', n - t ≤ j' → j' ≤ n → S1 j' = S1 (n - t) := by
+      intro j' hj1 hj2
+      refine hgen j' (n - t) hj1 (fun i hi1 hi2 => ?_)
+      obtain ⟨gg, hgg1, hgg2⟩ := htrail (n - i) (by omega) (by omega)
+      have hk0 := hgg2 0
+      simp only [zero_mul, add_zero] at hk0
+      have he : x0 + n - (n - i) = x0 + i := by omega
+      rw [he] at hk0
+      have hgj : gg = g i := hk0.symm
+      omega
+    rw [hgen' j hj1 hj2, hgen' n (by omega) le_rfl]
+  have hS2tr : ∀ j, n - t ≤ j → j ≤ n → S2 j = S2 n := by
+    intro j hj1 hj2
+    have hgen : ∀ b a, a ≤ b → (∀ i, a ≤ i → i < b → g i ≠ 1) → S2 b = S2 a := by
+      intro b
+      induction b with
+      | zero =>
+        intro a hab h
+        have ha : a = 0 := by omega
+        rw [ha]
+      | succ b ih =>
+        intro a hab h
+        by_cases hab' : a ≤ b
+        · have hb : g b ≠ 1 := h b hab' (by omega)
+          have ih' : S2 b = S2 a := ih a hab' (fun i hi1 hi2 => h i hi1 (by omega))
+          rw [hS2, if_neg hb, ih']; omega
+        · have ha : a = b + 1 := by omega
+          rw [ha]
+    have hgen' : ∀ j', n - t ≤ j' → j' ≤ n → S2 j' = S2 (n - t) := by
+      intro j' hj1 hj2
+      refine hgen j' (n - t) hj1 (fun i hi1 hi2 => ?_)
+      obtain ⟨gg, hgg1, hgg2⟩ := htrail (n - i) (by omega) (by omega)
+      have hk0 := hgg2 0
+      simp only [zero_mul, add_zero] at hk0
+      have he : x0 + n - (n - i) = x0 + i := by omega
+      rw [he] at hk0
+      have hgj : gg = g i := hk0.symm
+      omega
+    rw [hgen' j hj1 hj2, hgen' n (by omega) le_rfl]
+  -- the divisor at distance `i` divides `S1 n * i`
+  have hgdvd : ∀ i, 1 ≤ i → i ≤ t → g (n - i) ∣ S1 n * i := by
+    intro i hi1 hi2
+    have hj : n - i < n := by omega
+    have hdA : g (n-i) ∣ A (n-i) := Nat.gcd_dvd_left _ _
+    have hdM : g (n-i) ∣ M (n-i) := Nat.gcd_dvd_right _ _
+    have hAP : A (n-i) * P (n-i) = S1 n * M n := by
+      have h6 : A (n-i) * P (n-i) = A 0 + (M 0 + R) * S1 n + S2 n := by
+        rw [hU (n-i) (by omega), hS1tr (n-i) (by omega) (by omega),
+          hS2tr (n-i) (by omega) (by omega)]
+      have h7 : A n * P n = A 0 + (M 0 + R) * S1 n + S2 n := by
+        rw [hU n le_rfl, hS1tr n (by omega) le_rfl, hS2tr n (by omega) le_rfl]
+      rw [h6, ← h7, hAnP]
+    have h1 : g (n-i) ∣ S1 n * M n := by
+      rw [← hAP]; exact dvd_mul_of_dvd_left hdA (P (n-i))
+    have h2 : g (n-i) ∣ S1 n * M (n-i) := dvd_mul_of_dvd_right hdM (S1 n)
+    have h3 : g (n-i) ∣ S1 n * M n - S1 n * M (n-i) := Nat.dvd_sub h1 h2
+    have h4 : S1 n * M n - S1 n * M (n-i) = S1 n * i := by
+      have h5 : M n = M (n-i) + i := by
+        calc M n = M 0 + n := hMj n
+          _ = M 0 + ((n - i) + i) := by
+            have h6 : n = (n - i) + i := by omega
+            exact congrArg (fun z => M 0 + z) h6
+          _ = M (n-i) + i := by rw [hMj (n-i)]; ring
+      rw [h5, mul_add]; omega
+    rwa [h4] at h3
+  -- `p ∣ S1 n` from the last divisor, and `p ∤ g (n-p)` from the moduli
+  have hlast' : p ∣ g (n-1) := by
+    have e : N + (x0 + n - 1) = N + (x0 + (n-1)) := by omega
+    rw [e] at hlast
+    exact hlast
+  have hpS1 : p ∣ S1 n := by
+    have h1 : p ∣ g (n-1) := hlast'
+    have h2 : g (n-1) ∣ S1 n := by simpa using hgdvd 1 (by omega) ht
+    exact h1.trans h2
+  have hpM1 : p ∣ M (n-1) := by
+    have h : g (n-1) ∣ M (n-1) := Nat.gcd_dvd_right _ _
+    exact hlast'.trans h
+  have hpgp : ¬ p ∣ g (n-p) := by
+    intro hpd
+    have hM2 : p ∣ M (n-p) := hpd.trans (Nat.gcd_dvd_right _ _)
+    have h3 : p ∣ M (n-1) - M (n-p) := Nat.dvd_sub hpM1 hM2
+    have h4 : M (n-1) - M (n-p) = p - 1 := by
+      have h6 : M (n-1) = M (n-p) + (p-1) := by
+        have h7 : n - 1 = (n - p) + (p - 1) := by omega
+        rw [hMj (n-1), hMj (n-p), h7]; ring
+      omega
+    rw [h4] at h3
+    have h5 : p ≤ p - 1 := Nat.le_of_dvd (by omega) h3
+    omega
+  have hgp : 2 ≤ g (n-p) := by
+    obtain ⟨gg, hgg1, hgg2⟩ := htrail p (by omega) hpt
+    have hk0 := hgg2 0
+    simp only [zero_mul, add_zero] at hk0
+    have he : x0 + n - p = x0 + (n - p) := by omega
+    rw [he] at hk0
+    have hgj : gg = g (n - p) := hk0.symm
+    omega
+  have hcop : (g (n-p)).Coprime p := by
+    rw [Nat.coprime_iff_gcd_eq_one]
+    by_contra hne
+    have h2 : 1 < (g (n-p)).gcd p := by
+      have : 0 < (g (n-p)).gcd p := Nat.gcd_pos_of_pos_right _ (by omega)
+      omega
+    obtain ⟨q, hq, hq'⟩ := Nat.exists_prime_and_dvd h2.ne'
+    have hq1 : q ∣ g (n-p) := hq'.trans (Nat.gcd_dvd_left _ _)
+    have hq2 : q ∣ p := hq'.trans (Nat.gcd_dvd_right _ _)
+    have hq3 : q = p := by
+      rcases hp.eq_one_or_self_of_dvd q hq2 with h | h
+      · exact absurd h hq.ne_one
+      · exact h
+    exact hpgp (hq3 ▸ hq1)
+  have hgpS1 : g (n-p) ∣ S1 n := by
+    have h1 : g (n-p) ∣ S1 n * p := hgdvd p (by omega) hpt
+    rw [mul_comm] at h1
+    exact hcop.dvd_of_dvd_mul_left h1
+  obtain ⟨q, hq, hqd⟩ := Nat.exists_prime_and_dvd (by omega : g (n-p) ≠ 1)
+  refine ⟨q, hq, ?_, ?_⟩
+  · intro hqp
+    exact hpgp (hqp ▸ hqd)
+  · have e : N + (x0 + n - p) = N + (x0 + (n-p)) := by omega
+    rw [e]
+    exact hqd
+
 end A262922.ResetLag
 
 namespace OMA.R_oeis_a262922_R1_H2_R1_H2_R2
