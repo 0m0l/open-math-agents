@@ -6,7 +6,7 @@ namespace OMA.S_mo_371756.Proof
 
 /-! ### Basic `PolySpace` and `toMvPoly` API -/
 
-private lemma mem_monomialIndex_iff {n d : ℕ} {α : Fin n → ℕ} :
+private lemma q1 {n d : ℕ} {α : Fin n → ℕ} :
     α ∈ monomialIndex n d ↔ (∑ i : Fin n, α i) ≤ d := by
   simp only [monomialIndex, Finset.mem_filter, Fintype.mem_piFinset, Finset.mem_range]
   constructor
@@ -17,17 +17,17 @@ private lemma mem_monomialIndex_iff {n d : ℕ} {α : Fin n → ℕ} :
       Finset.single_le_sum (fun j _ => Nat.zero_le (α j)) (Finset.mem_univ i)
     omega
 
-private lemma degree_equivFunOnFinite_symm {n : ℕ} (α : Fin n → ℕ) :
+private lemma q2 {n : ℕ} (α : Fin n → ℕ) :
     (Finsupp.equivFunOnFinite.symm α).degree = ∑ i : Fin n, α i := by
   rw [Finsupp.degree_apply]
   exact Finset.sum_subset (Finset.subset_univ _) fun i _ hi => by
     simpa [Finsupp.mem_support_iff] using hi
 
-private noncomputable def ofMvPoly {n d : ℕ} (p : MvPolynomial (Fin n) ℝ) : PolySpace n d :=
+private noncomputable def q3 {n d : ℕ} (p : MvPolynomial (Fin n) ℝ) : PolySpace n d :=
   WithLp.toLp 2 (fun α : monomialIndex n d =>
     MvPolynomial.coeff (Finsupp.equivFunOnFinite.symm α.1) p)
 
-private lemma coeff_toMvPoly {n d : ℕ} (c : PolySpace n d) (α : monomialIndex n d) :
+private lemma q4 {n d : ℕ} (c : PolySpace n d) (α : monomialIndex n d) :
     MvPolynomial.coeff (Finsupp.equivFunOnFinite.symm α.1) (toMvPoly c) = c.ofLp α := by
   dsimp [toMvPoly]
   rw [MvPolynomial.coeff_sum]
@@ -43,12 +43,12 @@ private lemma coeff_toMvPoly {n d : ℕ} (c : PolySpace n d) (α : monomialIndex
     simp [hne]
   · intro h; exact absurd (Finset.mem_univ α) h
 
-private lemma toMvPoly_ofMvPoly {n d : ℕ} {p : MvPolynomial (Fin n) ℝ}
-    (hp : p.totalDegree ≤ d) : toMvPoly (ofMvPoly (d := d) p) = p := by
+private lemma q5 {n d : ℕ} {p : MvPolynomial (Fin n) ℝ}
+    (hp : p.totalDegree ≤ d) : toMvPoly (q3 (d := d) p) = p := by
   ext s
   by_cases hs : s.degree ≤ d
   · have hmem : (s : Fin n → ℕ) ∈ monomialIndex n d := by
-      rw [mem_monomialIndex_iff]
+      rw [q1]
       have hdeg : ∑ i : Fin n, s i = s.degree := by
         rw [Finsupp.degree_apply]
         exact (Finset.sum_subset (Finset.subset_univ _) fun i _ hi => by
@@ -58,8 +58,8 @@ private lemma toMvPoly_ofMvPoly {n d : ℕ} {p : MvPolynomial (Fin n) ℝ}
     let α : monomialIndex n d := ⟨s, hmem⟩
     have hsymm : Finsupp.equivFunOnFinite.symm α.1 = s := by
       ext i; rfl
-    rw [← hsymm, coeff_toMvPoly]
-    simp [ofMvPoly, hsymm]
+    rw [← hsymm, q4]
+    simp [q3, hsymm]
   · have hp0 : MvPolynomial.coeff s p = 0 := by
       by_contra hne
       have hmem : s ∈ p.support := MvPolynomial.mem_support_iff.mpr hne
@@ -75,11 +75,11 @@ private lemma toMvPoly_ofMvPoly {n d : ℕ} {p : MvPolynomial (Fin n) ℝ}
     have hne : Finsupp.equivFunOnFinite.symm α.1 ≠ s := by
       intro heq
       apply hs
-      rw [← heq, degree_equivFunOnFinite_symm]
-      exact mem_monomialIndex_iff.mp α.2
+      rw [← heq, q2]
+      exact q1.mp α.2
     simp [hne]
 
-private lemma totalDegree_toMvPoly_le {n d : ℕ} (c : PolySpace n d) :
+private lemma q6 {n d : ℕ} (c : PolySpace n d) :
     (toMvPoly c).totalDegree ≤ d := by
   dsimp [toMvPoly]
   refine le_trans (MvPolynomial.totalDegree_finsetSum _ _) ?_
@@ -89,9 +89,9 @@ private lemma totalDegree_toMvPoly_le {n d : ℕ} (c : PolySpace n d) :
     rw [Finsupp.sum_fintype _ _ (fun _ => rfl)]
     rfl
   rw [hdeg]
-  exact mem_monomialIndex_iff.mp α.2
+  exact q1.mp α.2
 
-private lemma eval_toMvPoly {n d : ℕ} (c : PolySpace n d) (x : Fin n → ℝ) :
+private lemma q7 {n d : ℕ} (c : PolySpace n d) (x : Fin n → ℝ) :
     MvPolynomial.eval x (toMvPoly c) =
       ∑ α : monomialIndex n d, c.ofLp α * ∏ i : Fin n, (x i) ^ (α.1 i) := by
   dsimp [toMvPoly]
@@ -101,11 +101,11 @@ private lemma eval_toMvPoly {n d : ℕ} (c : PolySpace n d) (x : Fin n → ℝ) 
   · simp
   · intro _; simp
 
-private lemma eval_toMvPoly_sub_bound {n d : ℕ} (c c₀ : PolySpace n d)
+private lemma q8 {n d : ℕ} (c c₀ : PolySpace n d)
     {x : Fin n → ℝ} {R : ℝ} (hR : 1 ≤ R) (hx : ∀ i : Fin n, |x i| ≤ R) :
     |MvPolynomial.eval x (toMvPoly c) - MvPolynomial.eval x (toMvPoly c₀)| ≤
       ((monomialIndex n d).card : ℝ) * R ^ d * ‖c - c₀‖ := by
-  rw [eval_toMvPoly, eval_toMvPoly, ← Finset.sum_sub_distrib]
+  rw [q7, q7, ← Finset.sum_sub_distrib]
   calc |∑ α : monomialIndex n d,
           (c.ofLp α * ∏ i : Fin n, (x i) ^ (α.1 i) -
             c₀.ofLp α * ∏ i : Fin n, (x i) ^ (α.1 i))|
@@ -126,23 +126,23 @@ private lemma eval_toMvPoly_sub_bound {n d : ℕ} (c c₀ : PolySpace n d)
                 refine Finset.prod_le_prod (fun i _ => pow_nonneg (abs_nonneg _) _) fun i _ => ?_
                 exact pow_le_pow_left₀ (abs_nonneg _) (hx i) _
             _ = R ^ (∑ i : Fin n, α.1 i) := by rw [Finset.prod_pow_eq_pow_sum]
-            _ ≤ R ^ d := pow_le_pow_right₀ hR (mem_monomialIndex_iff.mp α.2)
-        have hprod_nn : 0 ≤ |∏ i : Fin n, (x i) ^ (α.1 i)| := abs_nonneg _
+            _ ≤ R ^ d := pow_le_pow_right₀ hR (q1.mp α.2)
+        have z25 : 0 ≤ |∏ i : Fin n, (x i) ^ (α.1 i)| := abs_nonneg _
         calc |c.ofLp α - c₀.ofLp α| * |∏ i : Fin n, (x i) ^ (α.1 i)|
-            ≤ ‖c - c₀‖ * R ^ d := mul_le_mul hcoord hmon hprod_nn (norm_nonneg _)
+            ≤ ‖c - c₀‖ * R ^ d := mul_le_mul hcoord hmon z25 (norm_nonneg _)
           _ = R ^ d * ‖c - c₀‖ := mul_comm _ _
     _ = ((monomialIndex n d).card : ℝ) * R ^ d * ‖c - c₀‖ := by
         simp [mul_assoc]
 
 /-! ### Univariate line restriction and root counting via IVT -/
 
-private noncomputable def linePoly {n : ℕ} (p : MvPolynomial (Fin n) ℝ) (u : Fin n → ℝ) :
+private noncomputable def q9 {n : ℕ} (p : MvPolynomial (Fin n) ℝ) (u : Fin n → ℝ) :
     Polynomial ℝ :=
   MvPolynomial.aeval (fun i : Fin n => Polynomial.C (u i) * Polynomial.X) p
 
-private lemma eval_linePoly {n : ℕ} (p : MvPolynomial (Fin n) ℝ) (u : Fin n → ℝ) (t : ℝ) :
-    (linePoly p u).eval t = MvPolynomial.eval (fun i : Fin n => t * u i) p := by
-  dsimp [linePoly]
+private lemma q10 {n : ℕ} (p : MvPolynomial (Fin n) ℝ) (u : Fin n → ℝ) (t : ℝ) :
+    (q9 p u).eval t = MvPolynomial.eval (fun i : Fin n => t * u i) p := by
+  dsimp [q9]
   induction p using MvPolynomial.induction_on with
   | C a => simp
   | add p q hp hq => simp only [map_add, Polynomial.eval_add, hp, hq]
@@ -151,10 +151,10 @@ private lemma eval_linePoly {n : ℕ} (p : MvPolynomial (Fin n) ℝ) (u : Fin n 
       Polynomial.eval_X, MvPolynomial.eval_X, hp]
     ring
 
-private lemma aeval_complex_linePoly {n : ℕ} (p : MvPolynomial (Fin n) ℝ) (u : Fin n → ℝ) (z : ℂ) :
-    Polynomial.aeval z (linePoly p u) =
+private lemma q11 {n : ℕ} (p : MvPolynomial (Fin n) ℝ) (u : Fin n → ℝ) (z : ℂ) :
+    Polynomial.aeval z (q9 p u) =
       MvPolynomial.aeval (fun i : Fin n => z * (u i : ℂ)) p := by
-  dsimp [linePoly]
+  dsimp [q9]
   induction p using MvPolynomial.induction_on with
   | C a => simp
   | add p q hp hq => simp only [map_add, hp, hq]
@@ -164,9 +164,9 @@ private lemma aeval_complex_linePoly {n : ℕ} (p : MvPolynomial (Fin n) ℝ) (u
     rw [hcoe]
     ring
 
-private lemma natDegree_linePoly_toMvPoly_le {n d : ℕ} (c : PolySpace n d) (u : Fin n → ℝ) :
-    (linePoly (toMvPoly c) u).natDegree ≤ d := by
-  dsimp [linePoly, toMvPoly]
+private lemma q12 {n d : ℕ} (c : PolySpace n d) (u : Fin n → ℝ) :
+    (q9 (toMvPoly c) u).natDegree ≤ d := by
+  dsimp [q9, toMvPoly]
   rw [map_sum]
   refine le_trans (Polynomial.natDegree_sum_le _ _) ?_
   refine Finset.sup_le fun α _ => ?_
@@ -178,19 +178,19 @@ private lemma natDegree_linePoly_toMvPoly_le {n d : ℕ} (c : PolySpace n d) (u 
       simp only [mul_pow, Finset.prod_mul_distrib, map_prod, map_pow, Finset.prod_pow_eq_pow_sum]
       rfl
     rw [hprod, Polynomial.algebraMap_eq, ← mul_assoc, ← Polynomial.C_mul]
-    exact le_trans (Polynomial.natDegree_C_mul_X_pow_le _ _) (mem_monomialIndex_iff.mp α.2)
+    exact le_trans (Polynomial.natDegree_C_mul_X_pow_le _ _) (q1.mp α.2)
   · intro _; simp
 
 /-- If a nonzero real polynomial `q` of degree at most `m` changes sign strictly across `m`
 adjacent intervals defined by `t : Fin (m + 1) → ℝ` (`StrictMono t`), then every complex root
 of `q` is real and every real root lies strictly in `(t 0, t m)`. -/
-private lemma all_complex_roots_real_and_bounded_of_sign_changes
+private lemma q13
     {q : Polynomial ℝ} {m : ℕ} (hm : q.natDegree ≤ m) (hq0 : q ≠ 0)
     {t : Fin (m + 1) → ℝ} (ht : StrictMono t)
     (hsign : ∀ j : Fin m, q.eval (t j.castSucc) * q.eval (t j.succ) < 0) :
     (∀ z : ℂ, Polynomial.aeval z q = 0 → z.im = 0) ∧
     (∀ x : ℝ, q.eval x = 0 → t 0 < x ∧ x < t ⟨m, Nat.lt_succ_self m⟩) := by
-  have hex_root : ∀ j : Fin m, ∃ r : ℝ, t j.castSucc < r ∧ r < t j.succ ∧ q.eval r = 0 := by
+  have z26 : ∀ j : Fin m, ∃ r : ℝ, t j.castSucc < r ∧ r < t j.succ ∧ q.eval r = 0 := by
     intro j
     have hlt : t j.castSucc < t j.succ := ht Fin.castSucc_lt_succ
     have hcont : ContinuousOn (fun x : ℝ => q.eval x) (Set.Icc (t j.castSucc) (t j.succ)) :=
@@ -213,8 +213,8 @@ private lemma all_complex_roots_real_and_bounded_of_sign_changes
     have hne2 : r ≠ t j.succ := by
       intro heq; rw [heq] at hr0; rw [hr0, mul_zero] at hprod; exact lt_irrefl 0 hprod
     exact ⟨r, lt_of_le_of_ne hrIcc.1 hne1.symm, lt_of_le_of_ne hrIcc.2 hne2, hr0⟩
-  choose r hr_gt hr_lt hr_zero using hex_root
-  have hr_strict : StrictMono r := by
+  choose r hr_gt hr_lt hr_zero using z26
+  have z21 : StrictMono r := by
     intro i j hij
     have hle : t i.succ ≤ t j.castSucc := by
       apply ht.monotone
@@ -222,7 +222,7 @@ private lemma all_complex_roots_real_and_bounded_of_sign_changes
       exact hij
     exact lt_trans (hr_lt i) (lt_of_le_of_lt hle (hr_gt j))
   let qC : Polynomial ℂ := q.map (algebraMap ℝ ℂ)
-  have hqC_ne : qC ≠ 0 := by
+  have z24 : qC ≠ 0 := by
     intro h0
     apply hq0
     exact Polynomial.map_injective (algebraMap ℝ ℂ) Complex.ofReal_injective
@@ -232,41 +232,41 @@ private lemma all_complex_roots_real_and_bounded_of_sign_changes
     rw [Finset.card_image_of_injective]
     · simp
     · intro i j hij
-      exact hr_strict.injective (Complex.ofReal_injective hij)
+      exact z21.injective (Complex.ofReal_injective hij)
   have hS_sub : S ⊆ qC.roots.toFinset := by
     intro z hz
     rcases Finset.mem_image.mp hz with ⟨j, -, rfl⟩
-    rw [Multiset.mem_toFinset, Polynomial.mem_roots hqC_ne, Polynomial.IsRoot.def]
+    rw [Multiset.mem_toFinset, Polynomial.mem_roots z24, Polynomial.IsRoot.def]
     have h1 : qC.eval (r j : ℂ) = ((q.eval (r j) : ℝ) : ℂ) := by
       have h := Polynomial.aeval_algebraMap_apply ℂ (r j) q
       simpa [qC, Polynomial.aeval_def, Polynomial.eval_map] using h
     rw [h1, hr_zero j, Complex.ofReal_zero]
-  have hcard_le : qC.roots.toFinset.card ≤ S.card := by
+  have z29 : qC.roots.toFinset.card ≤ S.card := by
     calc qC.roots.toFinset.card
         ≤ qC.roots.card := Multiset.toFinset_card_le _
       _ ≤ qC.natDegree := Polynomial.card_roots' qC
       _ ≤ q.natDegree := Polynomial.natDegree_map_le
       _ ≤ m := hm
       _ = S.card := hS_card.symm
-  have hS_eq : S = qC.roots.toFinset := Finset.eq_of_subset_of_card_le hS_sub hcard_le
-  have hroot_mem : ∀ z : ℂ, Polynomial.aeval z q = 0 → ∃ j : Fin m, z = (r j : ℂ) := by
+  have hS_eq : S = qC.roots.toFinset := Finset.eq_of_subset_of_card_le hS_sub z29
+  have z10 : ∀ z : ℂ, Polynomial.aeval z q = 0 → ∃ j : Fin m, z = (r j : ℂ) := by
     intro z hz
-    have hz_root : z ∈ qC.roots.toFinset := by
-      rw [Multiset.mem_toFinset, Polynomial.mem_roots hqC_ne, Polynomial.IsRoot.def]
+    have z18 : z ∈ qC.roots.toFinset := by
+      rw [Multiset.mem_toFinset, Polynomial.mem_roots z24, Polynomial.IsRoot.def]
       simpa [qC, Polynomial.aeval_def, Polynomial.eval_map] using hz
-    rw [← hS_eq] at hz_root
-    rcases Finset.mem_image.mp hz_root with ⟨j, -, rfl⟩
+    rw [← hS_eq] at z18
+    rcases Finset.mem_image.mp z18 with ⟨j, -, rfl⟩
     exact ⟨j, rfl⟩
   constructor
   · intro z hz
-    rcases hroot_mem z hz with ⟨j, rfl⟩
+    rcases z10 z hz with ⟨j, rfl⟩
     simp
   · intro x hx
     have hxz : Polynomial.aeval (x : ℂ) q = 0 := by
       have h : Polynomial.aeval (x : ℂ) q = ((q.eval x : ℝ) : ℂ) := by
         simpa using Polynomial.aeval_algebraMap_apply ℂ x q
       rw [h, hx, Complex.ofReal_zero]
-    rcases hroot_mem (x : ℂ) hxz with ⟨j, hj⟩
+    rcases z10 (x : ℂ) hxz with ⟨j, hj⟩
     have hxr : x = r j := Complex.ofReal_injective hj
     rw [hxr]
     constructor
@@ -275,18 +275,18 @@ private lemma all_complex_roots_real_and_bounded_of_sign_changes
 
 /-! ### Part 1a: `Even d` implies nonempty interior -/
 
-private lemma nonempty_interior_of_zero {n : ℕ} :
+private lemma q14 {n : ℕ} :
     (interior (boundedRealZeroSet n 0)).Nonempty := by
-  let c₀ : PolySpace n 0 := ofMvPoly (MvPolynomial.C (1 : ℝ))
+  let c₀ : PolySpace n 0 := q3 (MvPolynomial.C (1 : ℝ))
   have hc₀_poly : toMvPoly c₀ = MvPolynomial.C (1 : ℝ) :=
-    toMvPoly_ofMvPoly (by simp)
+    q5 (by simp)
   let δ : ℝ := 1 / (2 * (((monomialIndex n 0).card : ℝ) + 1))
   have hδ_pos : 0 < δ := by positivity
   refine ⟨c₀, mem_interior.mpr ⟨Metric.ball c₀ δ, ?_, Metric.isOpen_ball, Metric.mem_ball_self hδ_pos⟩⟩
   intro c hc
   have hdist : ‖c - c₀‖ < δ := by simpa [Metric.mem_ball, dist_eq_norm] using hc
-  have hbound := eval_toMvPoly_sub_bound c c₀ (x := 0) (R := 1) le_rfl (fun _ => by simp)
-  rw [hc₀_poly, MvPolynomial.eval_C, one_pow, mul_one] at hbound
+  have z31 := q8 c c₀ (x := 0) (R := 1) le_rfl (fun _ => by simp)
+  rw [hc₀_poly, MvPolynomial.eval_C, one_pow, mul_one] at z31
   have hsmall : ((monomialIndex n 0).card : ℝ) * ‖c - c₀‖ < 1 / 2 := by
     have h1 : ((monomialIndex n 0).card : ℝ) * ‖c - c₀‖ <
         (((monomialIndex n 0).card : ℝ) + 1) * δ := by
@@ -299,39 +299,39 @@ private lemma nonempty_interior_of_zero {n : ℕ} :
     have h2 : (((monomialIndex n 0).card : ℝ) + 1) * δ = 1 / 2 := by
       dsimp [δ]; field_simp
     linarith
-  have heval0 : 0 < MvPolynomial.eval (0 : Fin n → ℝ) (toMvPoly c) := by
-    linarith [(abs_lt.mp (lt_of_le_of_lt hbound hsmall)).1]
-  have hdeg0 : (toMvPoly c).totalDegree = 0 := Nat.eq_zero_of_le_zero (totalDegree_toMvPoly_le c)
-  have hconst : toMvPoly c = MvPolynomial.C (MvPolynomial.eval (0 : Fin n → ℝ) (toMvPoly c)) := by
+  have z15 : 0 < MvPolynomial.eval (0 : Fin n → ℝ) (toMvPoly c) := by
+    linarith [(abs_lt.mp (lt_of_le_of_lt z31 hsmall)).1]
+  have hdeg0 : (toMvPoly c).totalDegree = 0 := Nat.eq_zero_of_le_zero (q6 c)
+  have z28 : toMvPoly c = MvPolynomial.C (MvPolynomial.eval (0 : Fin n → ℝ) (toMvPoly c)) := by
     rw [MvPolynomial.totalDegree_eq_zero_iff_eq_C.mp hdeg0]
     simp
-  refine ⟨⟨ne_of_gt heval0, ?_⟩, ?_⟩
+  refine ⟨⟨ne_of_gt z15, ?_⟩, ?_⟩
   · intro u z hz
-    rw [hconst, MvPolynomial.aeval_C] at hz
-    exact absurd (Complex.ofReal_eq_zero.mp hz) (ne_of_gt heval0)
+    rw [z28, MvPolynomial.aeval_C] at hz
+    exact absurd (Complex.ofReal_eq_zero.mp hz) (ne_of_gt z15)
   · have hempty : {x : EuclideanSpace ℝ (Fin n) | MvPolynomial.eval x.ofLp (toMvPoly c) = 0} = ∅ := by
       ext x
       simp only [Set.mem_empty_iff_false, iff_false]
       change MvPolynomial.eval x.ofLp (toMvPoly c) ≠ 0
-      rw [hconst, MvPolynomial.eval_C]
-      exact ne_of_gt heval0
+      rw [z28, MvPolynomial.eval_C]
+      exact ne_of_gt z15
     rw [hempty]
     exact Bornology.isBounded_empty
 
-private lemma aeval_zero_complex {n : ℕ} (p : MvPolynomial (Fin n) ℝ) :
+private lemma q15 {n : ℕ} (p : MvPolynomial (Fin n) ℝ) :
     MvPolynomial.aeval (0 : Fin n → ℂ) p = (MvPolynomial.eval (0 : Fin n → ℝ) p : ℂ) := by
   induction p using MvPolynomial.induction_on with
   | C a => simp
   | add p q hp hq => simp only [map_add, hp, hq, Complex.ofReal_add]
   | mul_X p i hp => simp
 
-private lemma nonempty_interior_of_even {n d : ℕ} (hn : 1 ≤ n) (hd : Even d) :
+private lemma q16 {n d : ℕ} (hn : 1 ≤ n) (hd : Even d) :
     (interior (boundedRealZeroSet n d)).Nonempty := by
   rcases hd with ⟨k, rfl⟩
   have heq_2k : k + k = 2 * k := by omega
   rw [heq_2k]
   cases k with
-  | zero => exact nonempty_interior_of_zero
+  | zero => exact q14
   | succ k' =>
     set k : ℕ := k' + 1
     let p₀ : MvPolynomial (Fin n) ℝ :=
@@ -348,8 +348,8 @@ private lemma nonempty_interior_of_even {n d : ℕ} (hn : 1 ≤ n) (hd : Even d)
         rw [MvPolynomial.totalDegree_X]
       exact le_trans (MvPolynomial.totalDegree_finsetProd _ _) <|
         le_trans (Finset.sum_le_sum hfac) (by simp [Nat.mul_comm])
-    let c₀ : PolySpace n (2 * k) := ofMvPoly p₀
-    have hc₀_poly : toMvPoly c₀ = p₀ := toMvPoly_ofMvPoly hp₀_deg
+    let c₀ : PolySpace n (2 * k) := q3 p₀
+    have hc₀_poly : toMvPoly c₀ = p₀ := q5 hp₀_deg
     let t : Fin (2 * k + 1) → ℝ := fun m =>
       if (m : ℕ) < k then -(((k - (m : ℕ) : ℕ) : ℝ) + 1 / 2)
       else if (m : ℕ) = k then 0
@@ -376,27 +376,27 @@ private lemma nonempty_interior_of_even {n d : ℕ} (hn : 1 ≤ n) (hd : Even d)
       · have hcast : (((a : ℕ) - k : ℕ) : ℝ) < (((b : ℕ) - k : ℕ) : ℝ) := by
           exact_mod_cast Nat.sub_lt_sub_right (by omega) hab'
         linarith
-    let distK : Fin (2 * k + 1) → ℕ := fun m =>
+    let z1 : Fin (2 * k + 1) → ℕ := fun m =>
       if (m : ℕ) ≤ k then k - (m : ℕ) else (m : ℕ) - k
     let val : Fin (2 * k + 1) → ℝ := fun m =>
       ∏ j ∈ Finset.Icc 1 k, ((j : ℝ) ^ 2 - (t m) ^ 2)
-    have hval_sign : ∀ m : Fin (2 * k + 1), 0 < (-1 : ℝ) ^ (distK m) * val m := by
+    have hval_sign : ∀ m : Fin (2 * k + 1), 0 < (-1 : ℝ) ^ (z1 m) * val m := by
       intro m
-      let s : ℕ := distK m
-      have hs_le : s ≤ k := by dsimp [s, distK]; split_ifs <;> omega
+      let s : ℕ := z1 m
+      have hs_le : s ≤ k := by dsimp [s, z1]; split_ifs <;> omega
       have htsq : (t m) ^ 2 = if s = 0 then 0 else ((s : ℝ) + 1 / 2) ^ 2 := by
         by_cases hlt : (m : ℕ) < k
-        · have hs_eq : s = k - (m : ℕ) := by dsimp [s, distK]; rw [if_pos (le_of_lt hlt)]
+        · have hs_eq : s = k - (m : ℕ) := by dsimp [s, z1]; rw [if_pos (le_of_lt hlt)]
           have hs_ne : s ≠ 0 := by omega
           have htm : t m = -(((s : ℝ) + 1 / 2)) := by dsimp [t]; rw [if_pos hlt, hs_eq]
           rw [htm, if_neg hs_ne]; ring
         · by_cases heq : (m : ℕ) = k
-          · have hs_eq : s = 0 := by dsimp [s, distK]; rw [if_pos (le_of_eq heq)]; omega
+          · have hs_eq : s = 0 := by dsimp [s, z1]; rw [if_pos (le_of_eq heq)]; omega
             have htm : t m = 0 := by dsimp [t]; rw [if_neg hlt, if_pos heq]
             rw [htm, if_pos hs_eq]; ring
           · have hgt : k < (m : ℕ) := by omega
             have hs_eq : s = (m : ℕ) - k := by
-              dsimp [s, distK]; rw [if_neg (not_le.mpr hgt)]
+              dsimp [s, z1]; rw [if_neg (not_le.mpr hgt)]
             have hs_ne : s ≠ 0 := by omega
             have htm : t m = (s : ℝ) + 1 / 2 := by
               dsimp [t]; rw [if_neg hlt, if_neg heq, hs_eq]
@@ -465,7 +465,7 @@ private lemma nonempty_interior_of_even {n d : ℕ} (hn : 1 ≤ n) (hd : Even d)
       ⟨Metric.ball c₀ δ, ?_, Metric.isOpen_ball, Metric.mem_ball_self hδ_pos⟩⟩
     intro c hc
     have hdist : ‖c - c₀‖ < δ := by simpa [Metric.mem_ball, dist_eq_norm] using hc
-    have heval_p₀ : ∀ (u : EuclideanSpace ℝ (Fin n)), ‖u‖ = 1 →
+    have z27 : ∀ (u : EuclideanSpace ℝ (Fin n)), ‖u‖ = 1 →
         ∀ m : Fin (2 * k + 1), MvPolynomial.eval (fun i => t m * u.ofLp i) p₀ = val m := by
       intro u hu m
       dsimp [p₀, val]
@@ -484,7 +484,7 @@ private lemma nonempty_interior_of_even {n d : ℕ} (hn : 1 ≤ n) (hd : Even d)
       rw [hsum_sq]
     have hsign_c : ∀ (u : EuclideanSpace ℝ (Fin n)), ‖u‖ = 1 →
         ∀ m : Fin (2 * k + 1),
-          0 < (-1 : ℝ) ^ (distK m) * MvPolynomial.eval (fun i => t m * u.ofLp i) (toMvPoly c) := by
+          0 < (-1 : ℝ) ^ (z1 m) * MvPolynomial.eval (fun i => t m * u.ofLp i) (toMvPoly c) := by
       intro u hu m
       have hcoord : ∀ i : Fin n, |t m * u.ofLp i| ≤ R := by
         intro i
@@ -495,8 +495,8 @@ private lemma nonempty_interior_of_even {n d : ℕ} (hn : 1 ≤ n) (hd : Even d)
         calc |t m| * |u.ofLp i| ≤ |t m| * 1 := mul_le_mul_of_nonneg_left hui (abs_nonneg _)
           _ = |t m| := mul_one _
           _ ≤ R := ht_bound m
-      have hbd := eval_toMvPoly_sub_bound c c₀ hR_ge1 hcoord
-      rw [hc₀_poly, heval_p₀ u hu m] at hbd
+      have hbd := q8 c c₀ hR_ge1 hcoord
+      rw [hc₀_poly, z27 u hu m] at hbd
       have hsmall : ((monomialIndex n (2 * k)).card : ℝ) * R ^ (2 * k) * ‖c - c₀‖ < η := by
         have h1 : ((monomialIndex n (2 * k)).card : ℝ) * R ^ (2 * k) * ‖c - c₀‖ <
             (((monomialIndex n (2 * k)).card : ℝ) + 1) * R ^ (2 * k) * δ := by
@@ -512,44 +512,44 @@ private lemma nonempty_interior_of_even {n d : ℕ} (hn : 1 ≤ n) (hd : Even d)
       have hlt_abs : |MvPolynomial.eval (fun i => t m * u.ofLp i) (toMvPoly c) - val m| < |val m| :=
         lt_of_le_of_lt hbd (lt_of_lt_of_le hsmall (hη_le m))
       have hsig := hval_sign m
-      have hpow_abs : |(-1 : ℝ) ^ (distK m)| = 1 := by simp
-      have hdiff_mul : |(-1 : ℝ) ^ (distK m) *
+      have hpow_abs : |(-1 : ℝ) ^ (z1 m)| = 1 := by simp
+      have hdiff_mul : |(-1 : ℝ) ^ (z1 m) *
             MvPolynomial.eval (fun i => t m * u.ofLp i) (toMvPoly c) -
-            (-1 : ℝ) ^ (distK m) * val m| < (-1 : ℝ) ^ (distK m) * val m := by
+            (-1 : ℝ) ^ (z1 m) * val m| < (-1 : ℝ) ^ (z1 m) * val m := by
         rw [← mul_sub, abs_mul, hpow_abs, one_mul]
-        have habs_eq : |val m| = (-1 : ℝ) ^ (distK m) * val m := by
+        have habs_eq : |val m| = (-1 : ℝ) ^ (z1 m) * val m := by
           rw [← abs_of_pos hsig, abs_mul, hpow_abs, one_mul]
         rwa [← habs_eq]
       linarith [(abs_lt.mp hdiff_mul).1]
-    have hunit_roots : ∀ (u : EuclideanSpace ℝ (Fin n)), ‖u‖ = 1 →
-        (∀ z : ℂ, Polynomial.aeval z (linePoly (toMvPoly c) u.ofLp) = 0 → z.im = 0) ∧
-        (∀ x : ℝ, (linePoly (toMvPoly c) u.ofLp).eval x = 0 →
+    have z5 : ∀ (u : EuclideanSpace ℝ (Fin n)), ‖u‖ = 1 →
+        (∀ z : ℂ, Polynomial.aeval z (q9 (toMvPoly c) u.ofLp) = 0 → z.im = 0) ∧
+        (∀ x : ℝ, (q9 (toMvPoly c) u.ofLp).eval x = 0 →
           t 0 < x ∧ x < t ⟨2 * k, Nat.lt_succ_self (2 * k)⟩) := by
       intro u hu
-      have hq_ne : linePoly (toMvPoly c) u.ofLp ≠ 0 := by
+      have hq_ne : q9 (toMvPoly c) u.ofLp ≠ 0 := by
         intro h0
         have hpos := hsign_c u hu ⟨k, by omega⟩
-        have hev : (linePoly (toMvPoly c) u.ofLp).eval (t ⟨k, by omega⟩) =
+        have hev : (q9 (toMvPoly c) u.ofLp).eval (t ⟨k, by omega⟩) =
             MvPolynomial.eval (fun i => t ⟨k, by omega⟩ * u.ofLp i) (toMvPoly c) :=
-          eval_linePoly (toMvPoly c) u.ofLp _
+          q10 (toMvPoly c) u.ofLp _
         rw [h0, Polynomial.eval_zero] at hev
         rw [← hev, mul_zero] at hpos
         exact lt_irrefl 0 hpos
-      refine all_complex_roots_real_and_bounded_of_sign_changes
-        (natDegree_linePoly_toMvPoly_le c u.ofLp) hq_ne ht_strict ?_
+      refine q13
+        (q12 c u.ofLp) hq_ne ht_strict ?_
       intro j
-      rw [eval_linePoly, eval_linePoly]
+      rw [q10, q10]
       have h1 := hsign_c u hu j.castSucc
       have h2 := hsign_c u hu j.succ
-      have hprod_pos : 0 < ((-1 : ℝ) ^ (distK j.castSucc) * (-1 : ℝ) ^ (distK j.succ)) *
+      have hprod_pos : 0 < ((-1 : ℝ) ^ (z1 j.castSucc) * (-1 : ℝ) ^ (z1 j.succ)) *
           (MvPolynomial.eval (fun i => t j.castSucc * u.ofLp i) (toMvPoly c) *
            MvPolynomial.eval (fun i => t j.succ * u.ofLp i) (toMvPoly c)) := by
         have := mul_pos h1 h2
         linarith
-      have hparity : (-1 : ℝ) ^ (distK j.castSucc) * (-1 : ℝ) ^ (distK j.succ) = -1 := by
+      have hparity : (-1 : ℝ) ^ (z1 j.castSucc) * (-1 : ℝ) ^ (z1 j.succ) = -1 := by
         rw [← pow_add]
-        have hodd : Odd (distK j.castSucc + distK j.succ) := by
-          dsimp [distK]
+        have hodd : Odd (z1 j.castSucc + z1 j.succ) := by
+          dsimp [z1]
           split_ifs with ha hb
           · refine ⟨k - (j : ℕ) - 1, ?_⟩; omega
           · refine ⟨0, ?_⟩; omega
@@ -558,16 +558,16 @@ private lemma nonempty_interior_of_even {n d : ℕ} (hn : 1 ≤ n) (hd : Even d)
         exact hodd.neg_one_pow
       rw [hparity] at hprod_pos
       linarith
-    have heval0_pos : 0 < MvPolynomial.eval (0 : Fin n → ℝ) (toMvPoly c) := by
+    have z9 : 0 < MvPolynomial.eval (0 : Fin n → ℝ) (toMvPoly c) := by
       have hn_pos : 0 < n := by omega
       let e₀ : EuclideanSpace ℝ (Fin n) := EuclideanSpace.single ⟨0, hn_pos⟩ 1
       have he₀_norm : ‖e₀‖ = 1 := by simp [e₀, PiLp.norm_single]
       have h := hsign_c e₀ he₀_norm ⟨k, by omega⟩
       have htk : t ⟨k, by omega⟩ = 0 := by simp [t]
-      have hdk : distK ⟨k, by omega⟩ = 0 := by simp [distK]
+      have hdk : z1 ⟨k, by omega⟩ = 0 := by simp [z1]
       rw [hdk, pow_zero, one_mul, htk] at h
       simpa [Pi.zero_def] using h
-    refine ⟨⟨ne_of_gt heval0_pos, ?_⟩, ?_⟩
+    refine ⟨⟨ne_of_gt z9, ?_⟩, ?_⟩
     · intro u z hz
       let uE : EuclideanSpace ℝ (Fin n) := WithLp.toLp 2 u
       by_cases hu0 : uE = 0
@@ -578,15 +578,15 @@ private lemma nonempty_interior_of_even {n d : ℕ} (hn : 1 ≤ n) (hd : Even d)
         rw [hu_zero] at hz
         have hzero : (fun i : Fin n => z * ((0 : Fin n → ℝ) i : ℂ)) = 0 := by
           ext i; simp
-        rw [hzero, aeval_zero_complex] at hz
-        exact absurd (Complex.ofReal_eq_zero.mp hz) (ne_of_gt heval0_pos)
+        rw [hzero, q15] at hz
+        exact absurd (Complex.ofReal_eq_zero.mp hz) (ne_of_gt z9)
       · have hnorm_pos : 0 < ‖uE‖ := norm_pos_iff.mpr hu0
         let vE : EuclideanSpace ℝ (Fin n) := (‖uE‖⁻¹) • uE
         have hvE_norm : ‖vE‖ = 1 := by
           rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hnorm_pos.le),
             inv_mul_cancel₀ (ne_of_gt hnorm_pos)]
-        have hz' : Polynomial.aeval (z * (‖uE‖ : ℂ)) (linePoly (toMvPoly c) vE.ofLp) = 0 := by
-          rw [aeval_complex_linePoly]
+        have hz' : Polynomial.aeval (z * (‖uE‖ : ℂ)) (q9 (toMvPoly c) vE.ofLp) = 0 := by
+          rw [q11]
           have hfun : (fun i : Fin n => z * (‖uE‖ : ℂ) * (vE.ofLp i : ℂ)) =
               (fun i : Fin n => z * (u i : ℂ)) := by
             ext i
@@ -599,7 +599,7 @@ private lemma nonempty_interior_of_even {n d : ℕ} (hn : 1 ≤ n) (hd : Even d)
             field_simp
           rw [hfun]
           exact hz
-        have him : (z * (‖uE‖ : ℂ)).im = 0 := (hunit_roots vE hvE_norm).1 _ hz'
+        have him : (z * (‖uE‖ : ℂ)).im = 0 := (z5 vE hvE_norm).1 _ hz'
         simp only [Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, mul_zero, zero_add] at him
         exact (mul_eq_zero.mp him).resolve_right (ne_of_gt hnorm_pos)
     · rw [Metric.isBounded_iff_subset_closedBall (0 : EuclideanSpace ℝ (Fin n))]
@@ -612,25 +612,25 @@ private lemma nonempty_interior_of_even {n d : ℕ} (hn : 1 ≤ n) (hd : Even d)
         have hvE_norm : ‖vE‖ = 1 := by
           rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hnorm_pos.le),
             inv_mul_cancel₀ (ne_of_gt hnorm_pos)]
-        have hroot : (linePoly (toMvPoly c) vE.ofLp).eval ‖x‖ = 0 := by
-          rw [eval_linePoly]
+        have hroot : (q9 (toMvPoly c) vE.ofLp).eval ‖x‖ = 0 := by
+          rw [q10]
           have heq : (fun i : Fin n => ‖x‖ * vE.ofLp i) = x.ofLp := by
             ext i
             simp only [vE, WithLp.ofLp_smul, Pi.smul_apply, smul_eq_mul]
             field_simp [ne_of_gt hnorm_pos]
           rw [heq]
           exact hx
-        have hlt := ((hunit_roots vE hvE_norm).2 ‖x‖ hroot).2
+        have hlt := ((z5 vE hvE_norm).2 ‖x‖ hroot).2
         have ht_end : t ⟨2 * k, Nat.lt_succ_self (2 * k)⟩ ≤ R :=
           le_trans (le_abs_self _) (ht_bound _)
         exact le_of_lt (lt_of_lt_of_le hlt ht_end)
 
 /-! ### Part 1b: `n = 1` implies nonempty interior (for any `d`) -/
 
-private lemma nonempty_interior_of_n_eq_one {d : ℕ} :
+private lemma q17 {d : ℕ} :
     (interior (boundedRealZeroSet 1 d)).Nonempty := by
   cases d with
-  | zero => exact nonempty_interior_of_zero
+  | zero => exact q14
   | succ d' =>
     set d : ℕ := d' + 1
     let p₀ : MvPolynomial (Fin 1) ℝ :=
@@ -644,8 +644,8 @@ private lemma nonempty_interior_of_n_eq_one {d : ℕ} :
         rw [MvPolynomial.totalDegree_X]
       exact le_trans (MvPolynomial.totalDegree_finsetProd _ _) <|
         le_trans (Finset.sum_le_sum hfac) (by simp)
-    let c₀ : PolySpace 1 d := ofMvPoly p₀
-    have hc₀_poly : toMvPoly c₀ = p₀ := toMvPoly_ofMvPoly hp₀_deg
+    let c₀ : PolySpace 1 d := q3 p₀
+    have hc₀_poly : toMvPoly c₀ = p₀ := q5 hp₀_deg
     let t : Fin (d + 1) → ℝ := fun m =>
       if (m : ℕ) = 0 then 0 else ((m : ℕ) : ℝ) + 1 / 2
     have ht_strict : StrictMono t := by
@@ -666,7 +666,7 @@ private lemma nonempty_interior_of_n_eq_one {d : ℕ} :
         ext j; simp only [Finset.mem_Icc, Finset.mem_union]; omega
       have hdisj : Disjoint (Finset.Icc 1 (m : ℕ)) (Finset.Icc ((m : ℕ) + 1) d) := by
         rw [Finset.disjoint_left]; intro j hj1 hj2; simp only [Finset.mem_Icc] at hj1 hj2; omega
-      have hcard_hi : (Finset.Icc ((m : ℕ) + 1) d).card = d - (m : ℕ) := by
+      have z30 : (Finset.Icc ((m : ℕ) + 1) d).card = d - (m : ℕ) := by
         simp [Nat.card_Icc]
       have hval_eq : (-1 : ℝ) ^ (d - (m : ℕ)) * val m =
           (∏ j ∈ Finset.Icc 1 (m : ℕ), (t m - (j : ℝ))) *
@@ -677,7 +677,7 @@ private lemma nonempty_interior_of_n_eq_one {d : ℕ} :
         have hneg : ∏ j ∈ Finset.Icc ((m : ℕ) + 1) d, ((j : ℝ) - t m) =
             ∏ j ∈ Finset.Icc ((m : ℕ) + 1) d, (-1 : ℝ) * (t m - (j : ℝ)) := by
           refine Finset.prod_congr rfl fun j _ => by ring
-        rw [hneg, Finset.prod_mul_distrib, Finset.prod_const, hcard_hi]
+        rw [hneg, Finset.prod_mul_distrib, Finset.prod_const, z30]
       rw [hval_eq]
       refine mul_pos (Finset.prod_pos fun j hj => ?_) (Finset.prod_pos fun j hj => ?_)
       · simp only [Finset.mem_Icc] at hj
@@ -720,7 +720,7 @@ private lemma nonempty_interior_of_n_eq_one {d : ℕ} :
     have hsign_c : ∀ m : Fin (d + 1),
         0 < (-1 : ℝ) ^ (d - (m : ℕ)) * MvPolynomial.eval (fun _ : Fin 1 => t m) (toMvPoly c) := by
       intro m
-      have hbd := eval_toMvPoly_sub_bound c c₀ (x := fun _ : Fin 1 => t m) hR_ge1
+      have hbd := q8 c c₀ (x := fun _ : Fin 1 => t m) hR_ge1
         (fun _ => ht_bound m)
       have hp₀_val : MvPolynomial.eval (fun _ : Fin 1 => t m) p₀ = val m := by
         dsimp [p₀, val]; rw [map_prod]; simp
@@ -750,10 +750,10 @@ private lemma nonempty_interior_of_n_eq_one {d : ℕ} :
         rwa [← habs_eq]
       linarith [(abs_lt.mp hdiff_mul).1]
     let u₁ : Fin 1 → ℝ := fun _ => 1
-    let q : Polynomial ℝ := linePoly (toMvPoly c) u₁
-    have hq_eval : ∀ x : ℝ, q.eval x = MvPolynomial.eval (fun _ : Fin 1 => x) (toMvPoly c) := by
-      intro x; simp [q, u₁, eval_linePoly]
-    have heval0_ne : MvPolynomial.eval (0 : Fin 1 → ℝ) (toMvPoly c) ≠ 0 := by
+    let q : Polynomial ℝ := q9 (toMvPoly c) u₁
+    have z8 : ∀ x : ℝ, q.eval x = MvPolynomial.eval (fun _ : Fin 1 => x) (toMvPoly c) := by
+      intro x; simp [q, u₁, q10]
+    have z4 : MvPolynomial.eval (0 : Fin 1 → ℝ) (toMvPoly c) ≠ 0 := by
       have h := hsign_c 0
       have ht0 : t 0 = 0 := by simp [t]
       rw [ht0] at h
@@ -763,13 +763,13 @@ private lemma nonempty_interior_of_n_eq_one {d : ℕ} :
       exact lt_irrefl 0 h
     have hq_ne : q ≠ 0 := by
       intro h0
-      have h := hq_eval 0
+      have h := z8 0
       rw [h0, Polynomial.eval_zero] at h
-      exact heval0_ne h.symm
-    have hq_roots := all_complex_roots_real_and_bounded_of_sign_changes
-      (natDegree_linePoly_toMvPoly_le c u₁) hq_ne ht_strict (by
+      exact z4 h.symm
+    have z12 := q13
+      (q12 c u₁) hq_ne ht_strict (by
         intro j
-        rw [hq_eval, hq_eval]
+        rw [z8, z8]
         have h1 := hsign_c j.castSucc
         have h2 := hsign_c j.succ
         simp only [Fin.val_castSucc, Fin.val_succ] at h1 h2
@@ -786,35 +786,35 @@ private lemma nonempty_interior_of_n_eq_one {d : ℕ} :
           exact hodd.neg_one_pow
         rw [hparity] at hprod_pos
         linarith)
-    refine ⟨⟨heval0_ne, ?_⟩, ?_⟩
+    refine ⟨⟨z4, ?_⟩, ?_⟩
     · intro u z hz
       by_cases hu0 : u 0 = 0
       · have huz : (fun i : Fin 1 => z * (u i : ℂ)) = 0 := by
           ext i
           fin_cases i
           simp [hu0]
-        rw [huz, aeval_zero_complex] at hz
-        exact absurd (Complex.ofReal_eq_zero.mp hz) heval0_ne
+        rw [huz, q15] at hz
+        exact absurd (Complex.ofReal_eq_zero.mp hz) z4
       · have hz' : Polynomial.aeval (z * (u 0 : ℂ)) q = 0 := by
           dsimp [q, u₁]
-          rw [aeval_complex_linePoly]
+          rw [q11]
           convert hz using 2
           ext i
           fin_cases i
           simp
-        have him := hq_roots.1 _ hz'
+        have him := z12.1 _ hz'
         simp only [Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, mul_zero, zero_add] at him
         exact (mul_eq_zero.mp him).resolve_right hu0
     · rw [Metric.isBounded_iff_subset_closedBall (0 : EuclideanSpace ℝ (Fin 1))]
       refine ⟨R, fun x hx => ?_⟩
       rw [Metric.mem_closedBall, dist_zero_right]
       have hx_root : q.eval (x.ofLp 0) = 0 := by
-        rw [hq_eval]
+        rw [z8]
         have heq : (fun _ : Fin 1 => x.ofLp 0) = x.ofLp := by
           ext i; fin_cases i; rfl
         rw [heq]
         exact hx
-      have hbounds := hq_roots.2 (x.ofLp 0) hx_root
+      have z20 := z12.2 (x.ofLp 0) hx_root
       have ht0 : t 0 = 0 := by simp [t]
       have htd : t ⟨d, Nat.lt_succ_self d⟩ ≤ R := le_trans (le_abs_self _) (ht_bound _)
       have hx_norm : ‖x‖ = |x.ofLp 0| := by
@@ -822,12 +822,12 @@ private lemma nonempty_interior_of_n_eq_one {d : ℕ} :
         rw [Fin.sum_univ_one] at hsq
         simp only [Real.norm_eq_abs, sq_abs] at hsq
         nlinarith [norm_nonneg x, abs_nonneg (x.ofLp 0), sq_abs (x.ofLp 0)]
-      rw [hx_norm, abs_of_pos (by linarith [hbounds.1])]
-      linarith [hbounds.2]
+      rw [hx_norm, abs_of_pos (by linarith [z20.1])]
+      linarith [z20.2]
 
 /-! ### Part 2: `n ≥ 2` and `Odd d` implies empty interior -/
 
-private lemma eval_smul_homogeneous {n k : ℕ} {p : MvPolynomial (Fin n) ℝ}
+private lemma q18 {n k : ℕ} {p : MvPolynomial (Fin n) ℝ}
     (hp : p.IsHomogeneous k) (r : ℝ) (u : Fin n → ℝ) :
     MvPolynomial.eval (fun i : Fin n => r * u i) p = r ^ k * MvPolynomial.eval u p := by
   have hsum : p = ∑ s ∈ p.support, MvPolynomial.monomial s (MvPolynomial.coeff s p) :=
@@ -847,25 +847,25 @@ private lemma eval_smul_homogeneous {n k : ℕ} {p : MvPolynomial (Fin n) ℝ}
   rw [hprod]
   ring
 
-private lemma unbounded_of_homogeneousComponent_ne_zero {n d : ℕ} (hn : 2 ≤ n) (hd : Odd d)
+private lemma q19 {n d : ℕ} (hn : 2 ≤ n) (hd : Odd d)
     {p : MvPolynomial (Fin n) ℝ} (hp_deg : p.totalDegree ≤ d)
     (hpd_ne : MvPolynomial.homogeneousComponent d p ≠ 0) :
     ¬ Bornology.IsBounded
       {x : EuclideanSpace ℝ (Fin n) | MvPolynomial.eval x.ofLp p = 0} := by
   let pd := MvPolynomial.homogeneousComponent d p
-  have hpd_hom : pd.IsHomogeneous d := MvPolynomial.homogeneousComponent_isHomogeneous d p
+  have z3 : pd.IsHomogeneous d := MvPolynomial.homogeneousComponent_isHomogeneous d p
   have hex_v : ∃ v : Fin n → ℝ, MvPolynomial.eval v pd ≠ 0 := by
     by_contra hall
     push Not at hall
-    exact hpd_ne (hpd_hom.eq_zero_of_forall_eval_eq_zero hall)
+    exact hpd_ne (z3.eq_zero_of_forall_eval_eq_zero hall)
   rcases hex_v with ⟨v, hv⟩
-  have hd_pos : 0 < d := by rcases hd with ⟨k, rfl⟩; omega
+  have z16 : 0 < d := by rcases hd with ⟨k, rfl⟩; omega
   have hv_ne : v ≠ 0 := by
     intro h0
     rw [h0] at hv
     have hzero : MvPolynomial.eval (0 : Fin n → ℝ) pd = 0 := by
-      have h := eval_smul_homogeneous hpd_hom 0 (0 : Fin n → ℝ)
-      have h0p : (0 : ℝ) ^ d = 0 := zero_pow (Nat.ne_of_gt hd_pos)
+      have h := q18 z3 0 (0 : Fin n → ℝ)
+      have h0p : (0 : ℝ) ^ d = 0 := zero_pow (Nat.ne_of_gt z16)
       simpa [h0p] using h
     exact hv hzero
   let vE : EuclideanSpace ℝ (Fin n) := WithLp.toLp 2 v
@@ -875,35 +875,35 @@ private lemma unbounded_of_homogeneousComponent_ne_zero {n d : ℕ} (hn : 2 ≤ 
     ext i
     have := congrFun (congrArg WithLp.ofLp h0) i
     simpa [vE] using this
-  have hvE_norm_pos : 0 < ‖vE‖ := norm_pos_iff.mpr hvE_ne
+  have z2 : 0 < ‖vE‖ := norm_pos_iff.mpr hvE_ne
   let w : EuclideanSpace ℝ (Fin n) := (‖vE‖⁻¹) • vE
   have hw_norm : ‖w‖ = 1 := by
-    rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hvE_norm_pos.le),
-      inv_mul_cancel₀ (ne_of_gt hvE_norm_pos)]
+    rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr z2.le),
+      inv_mul_cancel₀ (ne_of_gt z2)]
   have hw_eval : MvPolynomial.eval w.ofLp pd ≠ 0 := by
-    have h := eval_smul_homogeneous hpd_hom (‖vE‖⁻¹) v
+    have h := q18 z3 (‖vE‖⁻¹) v
     have hweq : w.ofLp = fun i => ‖vE‖⁻¹ * v i := by ext i; simp [w, vE]
     rw [hweq, h]
-    exact mul_ne_zero (pow_ne_zero d (inv_ne_zero (ne_of_gt hvE_norm_pos))) hv
+    exact mul_ne_zero (pow_ne_zero d (inv_ne_zero (ne_of_gt z2))) hv
   let u : EuclideanSpace ℝ (Fin n) := if 0 < MvPolynomial.eval w.ofLp pd then w else -w
-  have hu_norm : ‖u‖ = 1 := by
+  have z19 : ‖u‖ = 1 := by
     dsimp [u]; split_ifs <;> simp [hw_norm]
-  have hu_pos : 0 < MvPolynomial.eval u.ofLp pd := by
+  have z23 : 0 < MvPolynomial.eval u.ofLp pd := by
     dsimp [u]
     split_ifs with hpos
     · exact hpos
     · push Not at hpos
       have hneg : MvPolynomial.eval w.ofLp pd < 0 := lt_of_le_of_ne hpos hw_eval
-      have h := eval_smul_homogeneous hpd_hom (-1) w.ofLp
+      have h := q18 z3 (-1) w.ofLp
       have heq : (-w).ofLp = fun i => (-1 : ℝ) * w.ofLp i := by ext i; simp
       rw [heq, h, hd.neg_one_pow]
       linarith
   have hneg_u_neg : MvPolynomial.eval (-u).ofLp pd < 0 := by
-    have h := eval_smul_homogeneous hpd_hom (-1) u.ofLp
+    have h := q18 z3 (-1) u.ofLp
     have heq : (-u).ofLp = fun i => (-1 : ℝ) * u.ofLp i := by ext i; simp
     rw [heq, h, hd.neg_one_pow]
     linarith
-  have hp_decomp : p = ∑ j ∈ Finset.range (d + 1), MvPolynomial.homogeneousComponent j p := by
+  have z22 : p = ∑ j ∈ Finset.range (d + 1), MvPolynomial.homogeneousComponent j p := by
     conv_lhs => rw [← MvPolynomial.sum_homogeneousComponent p]
     refine Finset.sum_subset (Finset.range_mono (Nat.succ_le_succ hp_deg)) fun j hj1 hj2 => ?_
     simp only [Finset.mem_range] at hj1 hj2
@@ -918,19 +918,19 @@ private lemma unbounded_of_homogeneousComponent_ne_zero {n d : ℕ} (hn : 2 ≤ 
         exact Finset.le_sup (f := fun m : Fin n →₀ ℕ => m.sum fun _ e => e) hmem
       omega
     · rfl
-  have heval_scale : ∀ (v₀ : EuclideanSpace ℝ (Fin n)) (R : ℝ),
+  have z6 : ∀ (v₀ : EuclideanSpace ℝ (Fin n)) (R : ℝ),
       MvPolynomial.eval (R • v₀).ofLp p =
         R ^ d * MvPolynomial.eval v₀.ofLp pd +
         ∑ j ∈ Finset.range d, R ^ j * MvPolynomial.eval v₀.ofLp (MvPolynomial.homogeneousComponent j p) := by
     intro v₀ R
-    conv_lhs => rw [hp_decomp]
+    conv_lhs => rw [z22]
     rw [map_sum, Finset.sum_range_succ, add_comm]
     congr 1
-    · have h := eval_smul_homogeneous hpd_hom R v₀.ofLp
+    · have h := q18 z3 R v₀.ofLp
       have heq : (R • v₀).ofLp = fun i => R * v₀.ofLp i := by ext i; rfl
       rw [heq]; exact h
     · refine Finset.sum_congr rfl fun j _ => ?_
-      have h := eval_smul_homogeneous (MvPolynomial.homogeneousComponent_isHomogeneous j p) R v₀.ofLp
+      have h := q18 (MvPolynomial.homogeneousComponent_isHomogeneous j p) R v₀.ofLp
       have heq : (R • v₀).ofLp = fun i => R * v₀.ofLp i := by ext i; rfl
       rw [heq]; exact h
   let B : ℝ := ∑ j ∈ Finset.range d,
@@ -940,16 +940,16 @@ private lemma unbounded_of_homogeneousComponent_ne_zero {n d : ℕ} (hn : 2 ≤ 
       |MvPolynomial.eval (-u).ofLp (MvPolynomial.homogeneousComponent j p)| =
       |MvPolynomial.eval u.ofLp (MvPolynomial.homogeneousComponent j p)| := by
     intro j _
-    have h := eval_smul_homogeneous (MvPolynomial.homogeneousComponent_isHomogeneous j p) (-1) u.ofLp
+    have h := q18 (MvPolynomial.homogeneousComponent_isHomogeneous j p) (-1) u.ofLp
     have heq : (-u).ofLp = fun i => (-1 : ℝ) * u.ofLp i := by ext i; simp
     rw [heq, h, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul]
   let R₀ : ℝ := max 1 (2 * B / MvPolynomial.eval u.ofLp pd + 1)
-  have hR₀_ge1 : 1 ≤ R₀ := le_max_left _ _
-  have hpos_large : ∀ R : ℝ, R₀ ≤ R → 0 < MvPolynomial.eval (R • u).ofLp p := by
+  have z11 : 1 ≤ R₀ := le_max_left _ _
+  have z13 : ∀ R : ℝ, R₀ ≤ R → 0 < MvPolynomial.eval (R • u).ofLp p := by
     intro R hR
-    have hR1 : 1 ≤ R := le_trans hR₀_ge1 hR
+    have hR1 : 1 ≤ R := le_trans z11 hR
     have hR2 : 2 * B / MvPolynomial.eval u.ofLp pd + 1 ≤ R := le_trans (le_max_right _ _) hR
-    rw [heval_scale u R]
+    rw [z6 u R]
     have hsum_bd : |∑ j ∈ Finset.range d,
         R ^ j * MvPolynomial.eval u.ofLp (MvPolynomial.homogeneousComponent j p)| ≤
         B * R ^ (d - 1) := by
@@ -966,21 +966,21 @@ private lemma unbounded_of_homogeneousComponent_ne_zero {n d : ℕ} (hn : 2 ≤ 
             exact mul_le_mul_of_nonneg_right (pow_le_pow_right₀ hR1 hjle) (abs_nonneg _)
         _ = B * R ^ (d - 1) := by rw [← Finset.mul_sum, mul_comm]
     have hRd_eq : R ^ d = R ^ (d - 1) * R := by
-      rw [← pow_succ, Nat.sub_add_cancel hd_pos]
+      rw [← pow_succ, Nat.sub_add_cancel z16]
     have hRd1_pos : 0 < R ^ (d - 1) := by positivity
     have hB_lt : B < R * MvPolynomial.eval u.ofLp pd := by
       have h1 : 2 * B / MvPolynomial.eval u.ofLp pd < R := by linarith
-      have h2 : 2 * B < R * MvPolynomial.eval u.ofLp pd := (div_lt_iff₀ hu_pos).mp h1
+      have h2 : 2 * B < R * MvPolynomial.eval u.ofLp pd := (div_lt_iff₀ z23).mp h1
       linarith
     have hdom : B * R ^ (d - 1) < R ^ d * MvPolynomial.eval u.ofLp pd := by
       rw [hRd_eq]
       nlinarith
     linarith [(abs_le.mp hsum_bd).1]
-  have hneg_large : ∀ R : ℝ, R₀ ≤ R → MvPolynomial.eval (R • (-u)).ofLp p < 0 := by
+  have z14 : ∀ R : ℝ, R₀ ≤ R → MvPolynomial.eval (R • (-u)).ofLp p < 0 := by
     intro R hR
-    have hR1 : 1 ≤ R := le_trans hR₀_ge1 hR
+    have hR1 : 1 ≤ R := le_trans z11 hR
     have hR2 : 2 * B / MvPolynomial.eval u.ofLp pd + 1 ≤ R := le_trans (le_max_right _ _) hR
-    rw [heval_scale (-u) R]
+    rw [z6 (-u) R]
     have hsum_bd : |∑ j ∈ Finset.range d,
         R ^ j * MvPolynomial.eval (-u).ofLp (MvPolynomial.homogeneousComponent j p)| ≤
         B * R ^ (d - 1) := by
@@ -997,17 +997,17 @@ private lemma unbounded_of_homogeneousComponent_ne_zero {n d : ℕ} (hn : 2 ≤ 
             exact mul_le_mul_of_nonneg_right (pow_le_pow_right₀ hR1 hjle) (abs_nonneg _)
         _ = B * R ^ (d - 1) := by rw [← Finset.mul_sum, mul_comm]
     have hRd_eq : R ^ d = R ^ (d - 1) * R := by
-      rw [← pow_succ, Nat.sub_add_cancel hd_pos]
+      rw [← pow_succ, Nat.sub_add_cancel z16]
     have hRd1_pos : 0 < R ^ (d - 1) := by positivity
     have hB_lt : B < R * MvPolynomial.eval u.ofLp pd := by
       have h1 : 2 * B / MvPolynomial.eval u.ofLp pd < R := by linarith
-      have h2 : 2 * B < R * MvPolynomial.eval u.ofLp pd := (div_lt_iff₀ hu_pos).mp h1
+      have h2 : 2 * B < R * MvPolynomial.eval u.ofLp pd := (div_lt_iff₀ z23).mp h1
       linarith
     have hdom : B * R ^ (d - 1) < R ^ d * MvPolynomial.eval u.ofLp pd := by
       rw [hRd_eq]
       nlinarith
     have hneg_eq : MvPolynomial.eval (-u).ofLp pd = -MvPolynomial.eval u.ofLp pd := by
-      have h := eval_smul_homogeneous hpd_hom (-1) u.ofLp
+      have h := q18 z3 (-1) u.ofLp
       have heq : (-u).ofLp = fun i => (-1 : ℝ) * u.ofLp i := by ext i; simp
       rw [heq, h, hd.neg_one_pow]
       ring
@@ -1017,8 +1017,8 @@ private lemma unbounded_of_homogeneousComponent_ne_zero {n d : ℕ} (hn : 2 ≤ 
   rw [Metric.isBounded_iff_subset_closedBall (0 : EuclideanSpace ℝ (Fin n))] at hbdd
   rcases hbdd with ⟨C, hC⟩
   let R : ℝ := max R₀ (max C 0 + 1)
-  have hR_ge : R₀ ≤ R := le_max_left _ _
-  have hR_pos : 0 < R := lt_of_lt_of_le (by linarith) (le_trans hR₀_ge1 hR_ge)
+  have z33 : R₀ ≤ R := le_max_left _ _
+  have z32 : 0 < R := lt_of_lt_of_le (by linarith) (le_trans z11 z33)
   have hR_gt_C : C < R := by
     have : max C 0 + 1 ≤ R := le_max_right _ _
     linarith [le_max_left C 0]
@@ -1045,43 +1045,43 @@ private lemma unbounded_of_homogeneousComponent_ne_zero {n d : ℕ} (hn : 2 ≤ 
     refine continuous_finsetProd _ fun i _ => ?_
     exact (PiLp.continuous_apply 2 _ i).pow (s i)
   have ha_mem : R • (-u) ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) R := by
-    rw [Metric.mem_sphere, dist_zero_right, norm_smul, Real.norm_of_nonneg hR_pos.le, norm_neg,
-      hu_norm, mul_one]
+    rw [Metric.mem_sphere, dist_zero_right, norm_smul, Real.norm_of_nonneg z32.le, norm_neg,
+      z19, mul_one]
   have hb_mem : R • u ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) R := by
-    rw [Metric.mem_sphere, dist_zero_right, norm_smul, Real.norm_of_nonneg hR_pos.le, hu_norm,
+    rw [Metric.mem_sphere, dist_zero_right, norm_smul, Real.norm_of_nonneg z32.le, z19,
       mul_one]
   have h0_mem : (0 : ℝ) ∈ Set.Icc (f (R • (-u))) (f (R • u)) :=
-    ⟨(hneg_large R hR_ge).le, (hpos_large R hR_ge).le⟩
+    ⟨(z14 R z33).le, (z13 R z33).le⟩
   rcases hconn.intermediate_value ha_mem hb_mem hf_cont.continuousOn h0_mem with ⟨x, hx_sph, hx_zero⟩
   have hx_bd := hC hx_zero
   rw [Metric.mem_closedBall, dist_zero_right] at hx_bd
   rw [Metric.mem_sphere, dist_zero_right] at hx_sph
   linarith
 
-private lemma empty_interior_of_ge_two_and_odd {n d : ℕ} (hn : 2 ≤ n) (hd : Odd d) :
+private lemma q20 {n d : ℕ} (hn : 2 ≤ n) (hd : Odd d) :
     ¬ (interior (boundedRealZeroSet n d)).Nonempty := by
   rintro ⟨c, hc⟩
   rcases Metric.mem_nhds_iff.mp (mem_interior_iff_mem_nhds.mp hc) with ⟨δ, hδ_pos, hball⟩
   have hn0 : 0 < n := by omega
   let α_fun : Fin n → ℕ := fun i => if i = ⟨0, hn0⟩ then d else 0
   have hα_mem : α_fun ∈ monomialIndex n d := by
-    rw [mem_monomialIndex_iff]
+    rw [q1]
     simp [α_fun]
   let α₀ : monomialIndex n d := ⟨α_fun, hα_mem⟩
   let e₀ : PolySpace n d := EuclideanSpace.single α₀ 1
   have he₀_norm : ‖e₀‖ = 1 := by simp [e₀, PiLp.norm_single]
-  have hcoeff_zero : ∀ c' ∈ boundedRealZeroSet n d, c'.ofLp α₀ = 0 := by
+  have z7 : ∀ c' ∈ boundedRealZeroSet n d, c'.ofLp α₀ = 0 := by
     intro c' hc'
     have hhom0 : MvPolynomial.homogeneousComponent d (toMvPoly c') = 0 := by
       by_contra hne
-      exact unbounded_of_homogeneousComponent_ne_zero hn hd (totalDegree_toMvPoly_le c') hne hc'.2
-    have hcoeff := congrArg (MvPolynomial.coeff (Finsupp.equivFunOnFinite.symm α₀.1)) hhom0
-    rw [MvPolynomial.coeff_homogeneousComponent, MvPolynomial.coeff_zero] at hcoeff
+      exact q19 hn hd (q6 c') hne hc'.2
+    have z17 := congrArg (MvPolynomial.coeff (Finsupp.equivFunOnFinite.symm α₀.1)) hhom0
+    rw [MvPolynomial.coeff_homogeneousComponent, MvPolynomial.coeff_zero] at z17
     have hdeg : (Finsupp.equivFunOnFinite.symm α₀.1).degree = d := by
-      rw [degree_equivFunOnFinite_symm]
+      rw [q2]
       simp [α₀, α_fun]
-    rw [if_pos hdeg, coeff_toMvPoly] at hcoeff
-    exact hcoeff
+    rw [if_pos hdeg, q4] at z17
+    exact z17
   let c₁ : PolySpace n d := c + (δ / 4) • e₀
   let c₂ : PolySpace n d := c + (δ / 2) • e₀
   have hc₁_mem : c₁ ∈ boundedRealZeroSet n d := by
@@ -1096,8 +1096,8 @@ private lemma empty_interior_of_ge_two_and_odd {n d : ℕ} (hn : 2 ≤ n) (hd : 
     have : c₂ - c = (δ / 2) • e₀ := by simp [c₂]
     rw [this, norm_smul, he₀_norm, mul_one, Real.norm_of_nonneg (by positivity)]
     linarith
-  have h1 := hcoeff_zero c₁ hc₁_mem
-  have h2 := hcoeff_zero c₂ hc₂_mem
+  have h1 := z7 c₁ hc₁_mem
+  have h2 := z7 c₂ hc₂_mem
   have h1' : c.ofLp α₀ + δ / 4 = 0 := by
     simpa [c₁, e₀, EuclideanSpace.single, PiLp.single_apply] using h1
   have h2' : c.ofLp α₀ + δ / 2 = 0 := by
@@ -1115,7 +1115,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_371756.main := by
     rcases hnot with ⟨hn1, hneven⟩
     have hn2 : 2 ≤ n := by omega
     have hodd : Odd d := Nat.not_even_iff_odd.mp hneven
-    exact OMA.S_mo_371756.Proof.empty_interior_of_ge_two_and_odd hn2 hodd hne
+    exact OMA.S_mo_371756.Proof.q20 hn2 hodd hne
   · rintro (rfl | hd)
-    · exact OMA.S_mo_371756.Proof.nonempty_interior_of_n_eq_one
-    · exact OMA.S_mo_371756.Proof.nonempty_interior_of_even hn hd
+    · exact OMA.S_mo_371756.Proof.q17
+    · exact OMA.S_mo_371756.Proof.q16 hn hd
