@@ -300,6 +300,7 @@ private theorem base_mod_25 {p u m : ℕ} (hp : p.Prime) (hu : 0 < u) (hu5 : 5 �
   have hM := (ZMod.natCast_eq_natCast_iff' (3*p) 1 25).mp hz
   omega
 
+set_option maxRecDepth 8192 in
 private theorem layer_conditions {p u : ℕ} (hp : p.Prime) (hp8 : p%8=3) (hp11 : 11 ≤ p)
     (hu : 0 < u) (hu5 : 5 ∣ u) (hp5 : p%5=2) (hs : Squarefree ((p^(8*u)+1)/2))
     (ht : IsTerm (p^(8*u))) :
@@ -383,7 +384,8 @@ private theorem layer_conditions {p u : ℕ} (hp : p.Prime) (hp8 : p%8=3) (hp11 
     have hr3 : (q%240)%3=2 := by simpa only [Nat.mod_mod_of_dvd q (by decide : 3 ∣ 240)] using h3
     have hr16 : (q%240)%16=1 := by simpa only [Nat.mod_mod_of_dvd q (by decide : 16 ∣ 240)] using h16
     have hr5 : (q%240)%5=1 := by simpa only [Nat.mod_mod_of_dvd q (by decide : 5 ∣ 240)] using h5
-    have hCRT : ∀ t : Fin 240, t.val%3=2 → t.val%16=1 → t.val%5=1 → t.val=161 := by decide
+    have hCRT : ∀ t : Fin 240, t.val%3=2 → t.val%16=1 → t.val%5=1 → t.val=161 := by
+      decide +kernel
     exact ⟨hqLarge,hCRT ⟨q%240,Nat.mod_lt _ (by decide)⟩ hr3 hr16 hr5⟩
   have hx3 : x%3=1 := by
     have hxMod : x ≡ 1 [MOD 3] := by
@@ -435,7 +437,9 @@ def H2 : Prop := ∀ p u : ℕ, p.Prime → p%8=3 → 11 ≤ p → 0 < u → ¬ 
   Even b.primeFactors.card → 4 ≤ b.primeFactors.card → ¬ IsTerm (p^(8*u))
 
 theorem main : H1 → H2 → OMA.R_oeis_a376337_R1_H2_R1_H2_R1_H2_R1.H1 := by
-  intro hOne hTwo p u hp hp8 hp11 hu hu3 hu5 hp5 hs hCop hDiv hMod ht
+  intro hOne hTwo p u hp hp8 hp11 hu hu3 hu5 hp5
+  dsimp only
+  intro hs hCop hDiv hMod ht
   obtain ⟨hb,he,hCount,hP25,hEach⟩ := layer_conditions hp hp8 hp11 hu hu5 hp5 hs ht
   by_cases hTwoPrimes : (fiveLayer p u).primeFactors.card=2
   · exact hOne p u hp hp8 hp11 hu hu3 hu5 hp5 hs hCop hDiv hMod hP25 hb hEach hTwoPrimes ht
