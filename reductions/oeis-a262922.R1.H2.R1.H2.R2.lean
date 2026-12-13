@@ -506,6 +506,274 @@ theorem all_lag_false (hR : 4 ≤ R) (hu : 0 < u) (hT : 0 < T)
   have hle1 : g (n-1) ≤ 1 := Nat.le_of_dvd (by omega) hdvd1
   omega
 
+/-- **The minimal excursion is impossible.**  If the flat adding lane `x0` is followed by an
+addition lane and then by `R` division lanes, and the next reset is at `x0+R+1`, then the
+excursion identity forces the flat value to be `1`; the last two divisors must then divide
+`2` and `4`, so two consecutive moduli are both even. -/
+theorem min_excursion_false (hR : 4 ≤ R) (hu : 0 < u) (hT : 0 < T)
+    (hper : ∀ n, d (n+T) = d n)
+    (haff : ∀ n, sequence R u (N+n+T) = sequence R u (N+n) + (d n).val)
+    {x0 : ℕ} (hx0 : (d x0).val = 0)
+    (hadd0 : ∀ k, (sequence R u (N+x0+k*T)).gcd (N+x0+k*T+2) = 1)
+    (hadd1 : ∀ k, (sequence R u (N+(x0+1)+k*T)).gcd (N+(x0+1)+k*T+2) = 1)
+    (hdiv : ∀ j, 2 ≤ j → j ≤ R → ∃ g, 2 ≤ g ∧
+      ∀ k, (sequence R u (N+(x0+j)+k*T)).gcd (N+(x0+j)+k*T+2) = g)
+    (hres : 0 < (d (x0+R+1)).val ∧ (d (x0+R+2)).val = 0 ∧
+      T * sequence R u (N+(x0+R+1)) = (d (x0+R+1)).val * (N+(x0+R+1)+2)) : False := by
+  let A : ℕ → ℕ := fun j => sequence R u (N + (x0 + j))
+  let B : ℕ → ℕ := fun j => (d (x0 + j)).val
+  let M : ℕ → ℕ := fun j => N + (x0 + j) + 2
+  let g : ℕ → ℕ := fun j => (A j).gcd (M j)
+  let P : ℕ → ℕ := fun j => (Finset.range j).prod (fun i => g i)
+  let S1 : ℕ → ℕ := fun j => (Finset.range j).sum (fun i => if g i = 1 then P i else 0)
+  let S2 : ℕ → ℕ := fun j => (Finset.range j).sum (fun i => if g i = 1 then i * P i else 0)
+  have hMj : ∀ j, M j = M 0 + j := fun j => by dsimp [M]; ring
+  have hP : ∀ j, P (j+1) = P j * g j := fun j => by simp [P, Finset.prod_range_succ]
+  have hS1 : ∀ j, S1 (j+1) = S1 j + (if g j = 1 then P j else 0) :=
+    fun j => by simp [S1, Finset.sum_range_succ]
+  have hS2 : ∀ j, S2 (j+1) = S2 j + (if g j = 1 then j * P j else 0) :=
+    fun j => by simp [S2, Finset.sum_range_succ]
+  have hg0 : g 0 = 1 := by
+    have h := hadd0 0
+    simpa [g, A, M] using h
+  have hg1 : g 1 = 1 := by
+    have h := hadd1 0
+    simpa [g, A, M] using h
+  have hg2 : ∀ j, 2 ≤ j → j ≤ R → 2 ≤ g j := by
+    intro j hj1 hj2
+    obtain ⟨gg, hgg1, hgg2⟩ := hdiv j hj1 hj2
+    have hk0 := hgg2 0
+    simp only [zero_mul, add_zero] at hk0
+    have : gg = g j := hk0.symm
+    omega
+  -- every lane `j ≤ R` has the constant gcd `g j`
+  have hconst : ∀ j, j ≤ R → ∀ k,
+      (sequence R u (N+(x0+j)+k*T)).gcd (N+(x0+j)+k*T+2) = g j := by
+    intro j hj k
+    by_cases hj0 : j = 0
+    · subst hj0; rw [hg0]; exact hadd0 k
+    · by_cases hj1 : j = 1
+      · subst hj1; rw [hg1]; exact hadd1 k
+      · obtain ⟨gg, _, hgg2⟩ := hdiv j (by omega) hj
+        have hk0 := hgg2 0
+        simp only [zero_mul, add_zero] at hk0
+        have hgg' : gg = g j := hk0.symm
+        rw [← hgg']; exact hgg2 k
+  -- the step rules
+  have hstep : ∀ j, j ≤ R →
+      (g j = 1 → A (j+1) = A j + M j + R ∧ B (j+1) = B j + T) ∧
+      (g j ≠ 1 → A (j+1) = A j / g j ∧ B (j+1) = B j / g j ∧ g j ∣ A j ∧ g j ∣ B j) := by
+    intro j hj
+    refine ⟨fun h1 => ?_, fun hne => ?_⟩
+    · obtain ⟨hB, hA⟩ := lane_add (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hper haff
+        (x := x0+j) (fun k => (hconst j hj k).trans h1)
+      refine ⟨?_, ?_⟩
+      · have e : N + (x0 + (j+1)) = N + (x0+j) + 1 := by ring
+        dsimp [A, M]; rw [e]; exact hA
+      · exact hB
+    · have hgpos : 0 < g j := Nat.gcd_pos_of_pos_right _ (by
+        have : 0 < M j := by dsimp [M]; omega
+        exact this)
+      have hg2' : 2 ≤ g j := by omega
+      obtain ⟨hdB, hB⟩ := lane_div_step (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hper haff
+        (x := x0+j) hg2' (hconst j hj)
+      have hA := lane_div_value (d := d) (R:=R) (u:=u) (T:=T) (N:=N) hne (hconst j hj)
+      have hdA : g j ∣ A j := Nat.gcd_dvd_left _ _
+      refine ⟨?_, ?_, hdA, hdB⟩
+      · have e : N + (x0 + (j+1)) = N + (x0+j) + 1 := by ring
+        dsimp [A]; rw [e]; exact hA
+      · exact hB
+  -- the scaled value and slope identities
+  have hU : ∀ j, j ≤ R + 1 → A j * P j = A 0 + (M 0 + R) * S1 j + S2 j := by
+    intro j
+    induction j with
+    | zero => intro _; simp [P, S1, S2]
+    | succ j ih =>
+      intro hj
+      have hrec := ih (by omega)
+      rcases hstep j (by omega) with ⟨hadd, hdiv'⟩
+      by_cases hg1' : g j = 1
+      · obtain ⟨hA, _⟩ := hadd hg1'
+        have h1 : A (j+1) * P (j+1) = (A j + M j + R) * P j := by
+          rw [hP, hA, hg1', mul_one]
+        have h2 : A 0 + (M 0 + R) * S1 (j+1) + S2 (j+1)
+            = A 0 + (M 0 + R) * S1 j + S2 j + (M 0 + j + R) * P j := by
+          rw [hS1, hS2, if_pos hg1', if_pos hg1']; ring
+        rw [h1, h2, ← hrec, hMj j]; ring
+      · obtain ⟨hA, _, hdA, _⟩ := hdiv' hg1'
+        have h1 : A (j+1) * P (j+1) = A j * P j := by
+          rw [hP, hA]
+          calc (A j / g j) * (P j * g j) = (A j / g j * g j) * P j := by ring
+            _ = A j * P j := by rw [Nat.div_mul_cancel hdA]
+        have h2 : A 0 + (M 0 + R) * S1 (j+1) + S2 (j+1)
+            = A 0 + (M 0 + R) * S1 j + S2 j := by
+          rw [hS1, hS2, if_neg hg1', if_neg hg1']; ring
+        rw [h1, h2]; exact hrec
+  have hG : ∀ j, j ≤ R + 1 → B j * P j = T * S1 j := by
+    intro j
+    induction j with
+    | zero => intro _; simp [P, S1, B, hx0]
+    | succ j ih =>
+      intro hj
+      have hrec := ih (by omega)
+      rcases hstep j (by omega) with ⟨hadd, hdiv'⟩
+      by_cases hg1' : g j = 1
+      · obtain ⟨_, hB⟩ := hadd hg1'
+        have h1 : B (j+1) * P (j+1) = (B j + T) * P j := by
+          rw [hP, hB, hg1', mul_one]
+        have h2 : T * S1 (j+1) = T * S1 j + T * P j := by
+          rw [hS1, if_pos hg1']; ring
+        rw [h1, h2, ← hrec]; ring
+      · obtain ⟨_, hB, _, hdB⟩ := hdiv' hg1'
+        have h1 : B (j+1) * P (j+1) = B j * P j := by
+          rw [hP, hB]
+          calc (B j / g j) * (P j * g j) = (B j / g j * g j) * P j := by ring
+            _ = B j * P j := by rw [Nat.div_mul_cancel hdB]
+        have h2 : T * S1 (j+1) = T * S1 j := by rw [hS1, if_neg hg1']; ring
+        rw [h1, h2]; exact hrec
+  -- the two addition lanes are the only ones, so `S1 j = 2` and `S2 j = 1` for `j ≥ 2`
+  have hS1two : ∀ j, 2 ≤ j → j ≤ R + 1 → S1 j = 2 := by
+    intro j hj1 hj2
+    have hgen : ∀ b a, a ≤ b → (∀ i, a ≤ i → i < b → g i ≠ 1) → S1 b = S1 a := by
+      intro b
+      induction b with
+      | zero =>
+        intro a hab h
+        have ha : a = 0 := by omega
+        rw [ha]
+      | succ b ih =>
+        intro a hab h
+        by_cases hab' : a ≤ b
+        · have hb : g b ≠ 1 := h b hab' (by omega)
+          have ih' : S1 b = S1 a := ih a hab' (fun i hi1 hi2 => h i hi1 (by omega))
+          rw [hS1, if_neg hb, ih']; omega
+        · have ha : a = b + 1 := by omega
+          rw [ha]
+    have hbase : S1 2 = 2 := by
+      have e1 : S1 2 = S1 1 + (if g 1 = 1 then P 1 else 0) := hS1 1
+      have e0 : S1 1 = S1 0 + (if g 0 = 1 then P 0 else 0) := hS1 0
+      have hP0 : P 0 = 1 := by simp [P]
+      have hP1 : P 1 = 1 := by rw [hP 0, hP0, hg0, mul_one]
+      have hS10 : S1 0 = 0 := by simp [S1]
+      rw [e1, e0, if_pos hg1, if_pos hg0, hP1, hP0, hS10]
+    rw [hgen j 2 hj1 (fun i hi1 hi2 => by
+      have : g i ≠ 1 := by
+        have h2 := hg2 i (by omega) (by omega)
+        omega
+      exact this)]
+    exact hbase
+  have hS2one : ∀ j, 2 ≤ j → j ≤ R + 1 → S2 j = 1 := by
+    intro j hj1 hj2
+    have hgen : ∀ b a, a ≤ b → (∀ i, a ≤ i → i < b → g i ≠ 1) → S2 b = S2 a := by
+      intro b
+      induction b with
+      | zero =>
+        intro a hab h
+        have ha : a = 0 := by omega
+        rw [ha]
+      | succ b ih =>
+        intro a hab h
+        by_cases hab' : a ≤ b
+        · have hb : g b ≠ 1 := h b hab' (by omega)
+          have ih' : S2 b = S2 a := ih a hab' (fun i hi1 hi2 => h i hi1 (by omega))
+          rw [hS2, if_neg hb, ih']; omega
+        · have ha : a = b + 1 := by omega
+          rw [ha]
+    have hbase : S2 2 = 1 := by
+      have e1 : S2 2 = S2 1 + (if g 1 = 1 then 1 * P 1 else 0) := hS2 1
+      have e0 : S2 1 = S2 0 + (if g 0 = 1 then 0 * P 0 else 0) := hS2 0
+      have hP0 : P 0 = 1 := by simp [P]
+      have hP1 : P 1 = 1 := by rw [hP 0, hP0, hg0, mul_one]
+      have hS20 : S2 0 = 0 := by simp [S2]
+      rw [e1, e0, if_pos hg1, if_pos hg0, hP1, hP0, hS20]
+    rw [hgen j 2 hj1 (fun i hi1 hi2 => by
+      have : g i ≠ 1 := by
+        have h2 := hg2 i (by omega) (by omega)
+        omega
+      exact this)]
+    exact hbase
+  -- the excursion identity at the reset lane `R+1`
+  have hreset : T * A (R+1) = B (R+1) * M (R+1) := hres.2.2
+  have hkey : A 0 + R * S1 (R+1) + S2 (R+1) = (R+1) * S1 (R+1) := by
+    have h : T * (A (R+1) * P (R+1)) = (B (R+1) * P (R+1)) * M (R+1) := by
+      have h1 : T * (A (R+1) * P (R+1)) = (T * A (R+1)) * P (R+1) := by ring
+      have h2 : (B (R+1) * P (R+1)) * M (R+1) = (B (R+1) * M (R+1)) * P (R+1) := by ring
+      rw [h1, h2, hreset]
+    rw [hU (R+1) le_rfl, hG (R+1) le_rfl] at h
+    have h' : T * (A 0 + (M 0 + R) * S1 (R+1) + S2 (R+1)) = T * (S1 (R+1) * (M 0 + (R+1))) := by
+      have h3 : T * S1 (R+1) * M (R+1) = T * (S1 (R+1) * (M 0 + (R+1))) := by
+        rw [hMj (R+1)]; ring
+      rw [h3] at h; exact h
+    have h'' := Nat.eq_of_mul_eq_mul_left hT h'
+    have e1 : A 0 + (M 0 + R) * S1 (R+1) + S2 (R+1)
+        = (A 0 + R * S1 (R+1) + S2 (R+1)) + M 0 * S1 (R+1) := by ring
+    have e2 : S1 (R+1) * (M 0 + (R+1)) = (R+1) * S1 (R+1) + M 0 * S1 (R+1) := by ring
+    rw [e1, e2] at h''
+    exact Nat.add_right_cancel h''
+  have hc1 : A 0 = 1 := by
+    have h := hkey
+    rw [hS1two (R+1) (by omega) le_rfl, hS2one (R+1) (by omega) le_rfl] at h
+    omega
+  -- the value at the second addition lane
+  have hA2 : A 2 = 2 * (M 0 + R + 1) := by
+    have hA1 : A 1 = A 0 + M 0 + R := by
+      obtain ⟨hA, _⟩ := (hstep 0 (by omega)).1 hg0
+      exact hA
+    have hA2' : A 2 = A 1 + M 1 + R := by
+      obtain ⟨hA, _⟩ := (hstep 1 (by omega)).1 hg1
+      exact hA
+    have hM1 : M 1 = M 0 + 1 := hMj 1
+    rw [hA2', hA1, hM1, hc1]; ring
+  -- every divisor `g j` (`2 ≤ j ≤ R`) divides `2 * (R + 1 - j)`
+  have hgdvd : ∀ j, 2 ≤ j → j ≤ R → g j ∣ 2 * (R + 1 - j) := by
+    intro j hj1 hj2
+    have hdA : g j ∣ A j := Nat.gcd_dvd_left _ _
+    have hdM : g j ∣ M j := Nat.gcd_dvd_right _ _
+    have hAP : A j * P j = 2 * (M 0 + R + 1) := by
+      rw [hU j (by omega), hS1two j (by omega) (by omega), hS2one j (by omega) (by omega), hc1]
+      ring
+    have h1 : g j ∣ 2 * (M 0 + R + 1) := by
+      rw [← hAP]; exact dvd_mul_of_dvd_left hdA (P j)
+    have h2 : g j ∣ 2 * (M 0 + j) := by
+      rw [hMj j] at hdM
+      exact dvd_mul_of_dvd_right hdM 2
+    have h3 : g j ∣ 2 * (M 0 + R + 1) - 2 * (M 0 + j) := Nat.dvd_sub h1 h2
+    have h4 : 2 * (M 0 + R + 1) - 2 * (M 0 + j) = 2 * (R + 1 - j) := by omega
+    rwa [h4] at h3
+  -- the last divisor is `2` and the previous one is even
+  have hR2 : g R = 2 := by
+    have h1 : g R ∣ 2 := by
+      have h := hgdvd R (by omega) le_rfl
+      have e : 2 * (R + 1 - R) = 2 := by omega
+      rwa [e] at h
+    have h2 : 2 ≤ g R := hg2 R (by omega) le_rfl
+    have h3 : g R ≤ 2 := Nat.le_of_dvd (by omega) h1
+    omega
+  have hR1even : 2 ∣ g (R-1) := by
+    have h1 : g (R-1) ∣ 4 := by
+      have h := hgdvd (R-1) (by omega) (by omega)
+      have e : 2 * (R + 1 - (R-1)) = 4 := by omega
+      rwa [e] at h
+    have h2 : 2 ≤ g (R-1) := hg2 (R-1) (by omega) (by omega)
+    have h3 : g (R-1) ≤ 4 := Nat.le_of_dvd (by omega) h1
+    have h4 : g (R-1) = 2 ∨ g (R-1) = 3 ∨ g (R-1) = 4 := by omega
+    rcases h4 with h | h | h
+    · simp [h]
+    · exfalso; rw [h] at h1; exact absurd h1 (by decide)
+    · simp [h]
+  have hMR : 2 ∣ M R := by
+    have h : g R ∣ M R := Nat.gcd_dvd_right (A R) (M R)
+    rw [hR2] at h
+    exact h
+  have hMR1 : 2 ∣ M (R-1) := by
+    have h : g (R-1) ∣ M (R-1) := Nat.gcd_dvd_right (A (R-1)) (M (R-1))
+    exact hR1even.trans h
+  have hMeq : M R = M (R-1) + 1 := by
+    have h := hMj R
+    have h' := hMj (R-1)
+    omega
+  omega
+
 end A262922.ResetLag
 
 namespace OMA.R_oeis_a262922_R1_H2_R1_H2_R2
@@ -525,9 +793,9 @@ def H1 : Prop :=
         (sequence R u (N+x)).gcd (N+x+2) = 1) →
     Even T → False
 
-/-- **H2 — every reset divides at its first representative, and every reset is preceded by
-`R` consecutive division lanes.**  Proved below (`h2_holds`): this is the case `t ≥ R`
-of the reset lag, where the excursion identity gives the descent `c ≥ S1 ≥ p`. -/
+/-- **H2 — every reset divides at its first representative, and every reset is preceded
+either by `R` division lanes or by the minimal excursion** (a flat adding lane, then an
+addition lane, then `R-1` division lanes).  Proved below (`h2_holds`). -/
 def H2 : Prop :=
   ∀ (R u T N : ℕ) (d : ℕ → Fin (6*T+1)), 4 ≤ R → 0 < u → 0 < T →
     (∀ n, d (n+T) = d n) →
@@ -541,13 +809,17 @@ def H2 : Prop :=
       2 ≤ (sequence R u (N+x)).gcd (N+x+2)) →
     (∀ x, 0 < (d x).val → (d (x+1)).val = 0 →
         T * sequence R u (N+x) = (d x).val * (N+x+2) → R ≤ x →
-      ∀ i, 1 ≤ i → i ≤ R → ∃ g, 2 ≤ g ∧
-        ∀ k, (sequence R u (N+(x-i)+k*T)).gcd (N+(x-i)+k*T+2) = g) →
+      (∀ i, 1 ≤ i → i ≤ R → ∃ g, 2 ≤ g ∧
+        ∀ k, (sequence R u (N+(x-i)+k*T)).gcd (N+(x-i)+k*T+2) = g) ∨
+      (R + 1 ≤ x ∧ (d (x-R-1)).val = 0 ∧
+        (∀ k, (sequence R u (N+(x-R-1)+k*T)).gcd (N+(x-R-1)+k*T+2) = 1) ∧
+        (∀ k, (sequence R u (N+(x-R)+k*T)).gcd (N+(x-R)+k*T+2) = 1) ∧
+        (∀ j, 2 ≤ j → j ≤ R → ∃ g, 2 ≤ g ∧
+          ∀ k, (sequence R u (N+(x-R-1+j)+k*T)).gcd (N+(x-R-1+j)+k*T+2) = g))) →
     Even T → False
 
-/-- **H3 — every reset divides at its first representative, and some reset has a
-non-division lane among the `R` lanes immediately before it.**  This is the case
-`t ≤ R-1` of the reset lag, the remaining open leaf. -/
+/-- **H3 — every reset divides at its first representative, and some reset is preceded
+neither by `R` division lanes nor by the minimal excursion.**  The remaining open leaf. -/
 def H3 : Prop :=
   ∀ (R u T N : ℕ) (d : ℕ → Fin (6*T+1)), 4 ≤ R → 0 < u → 0 < T →
     (∀ n, d (n+T) = d n) →
@@ -559,8 +831,13 @@ def H3 : Prop :=
       2 ≤ (sequence R u (N+x)).gcd (N+x+2)) ∧
     (∃ x, 0 < (d x).val ∧ (d (x+1)).val = 0 ∧
         T * sequence R u (N+x) = (d x).val * (N+x+2) ∧ R ≤ x ∧
-      ∃ i, 1 ≤ i ∧ i ≤ R ∧ ∀ g, 2 ≤ g →
-        ¬ (∀ k, (sequence R u (N+(x-i)+k*T)).gcd (N+(x-i)+k*T+2) = g)) →
+      ¬ (∀ i, 1 ≤ i → i ≤ R → ∃ g, 2 ≤ g ∧
+          ∀ k, (sequence R u (N+(x-i)+k*T)).gcd (N+(x-i)+k*T+2) = g) ∧
+      ¬ (R + 1 ≤ x ∧ (d (x-R-1)).val = 0 ∧
+          (∀ k, (sequence R u (N+(x-R-1)+k*T)).gcd (N+(x-R-1)+k*T+2) = 1) ∧
+          (∀ k, (sequence R u (N+(x-R)+k*T)).gcd (N+(x-R)+k*T+2) = 1) ∧
+          (∀ j, 2 ≤ j → j ≤ R → ∃ g, 2 ≤ g ∧
+            ∀ k, (sequence R u (N+(x-R-1+j)+k*T)).gcd (N+(x-R-1+j)+k*T+2) = g))) →
     Even T → False
 
 /-- The first hypothesis holds: no reset lane is coprime to its modulus. -/
@@ -570,11 +847,42 @@ theorem h1_holds : H1 := by
     hT haff hx2 hx3
   omega
 
-/-- The second hypothesis holds: no reset is preceded by `R` division lanes. -/
+/-- The second hypothesis holds: no reset is preceded by `R` division lanes, and the
+minimal excursion cannot occur. -/
 theorem h2_holds : H2 := by
   intro R u T N d hR hu hT hper haff hdp hres hdiv hlag hEven
-  exact A262922.ResetLag.all_lag_false (R:=R) (u:=u) (T:=T) (N:=N) (d:=d)
-    hR hu hT hper haff hres hdiv hlag
+  by_cases hA : ∀ y, 0 < (d y).val → (d (y+1)).val = 0 →
+      T * sequence R u (N+y) = (d y).val * (N+y+2) → R ≤ y →
+      ∀ i, 1 ≤ i → i ≤ R → ∃ g, 2 ≤ g ∧
+        ∀ k, (sequence R u (N+(y-i)+k*T)).gcd (N+(y-i)+k*T+2) = g
+  · exact A262922.ResetLag.all_lag_false (R:=R) (u:=u) (T:=T) (N:=N) (d:=d)
+      hR hu hT hper haff hres hdiv hA
+  · obtain ⟨y, hy1, hy2, hy3, hyR, hnotA⟩ : ∃ y, 0 < (d y).val ∧ (d (y+1)).val = 0 ∧
+        T * sequence R u (N+y) = (d y).val * (N+y+2) ∧ R ≤ y ∧
+        ¬ (∀ i, 1 ≤ i → i ≤ R → ∃ g, 2 ≤ g ∧
+            ∀ k, (sequence R u (N+(y-i)+k*T)).gcd (N+(y-i)+k*T+2) = g) := by
+      by_contra hall
+      apply hA
+      intro y hy1 hy2 hy3 hyR
+      by_contra hnot
+      exact hall ⟨y, hy1, hy2, hy3, hyR, hnot⟩
+    rcases hlag y hy1 hy2 hy3 hyR with hAy | ⟨hyR1, hflat, hadd0, hadd1, hdivs⟩
+    · exact absurd hAy hnotA
+    · have hadd0' : ∀ k, (sequence R u (N+(y-R-1)+k*T)).gcd (N+(y-R-1)+k*T+2) = 1 :=
+        hadd0
+      have hadd1' : ∀ k, (sequence R u (N+(y-R-1+1)+k*T)).gcd (N+(y-R-1+1)+k*T+2) = 1 := by
+        have e : y - R - 1 + 1 = y - R := by omega
+        intro k; rw [e]; exact hadd1 k
+      exact A262922.ResetLag.min_excursion_false (R:=R) (u:=u) (T:=T) (N:=N) (d:=d)
+        hR hu hT hper haff (x0 := y-R-1) hflat hadd0' hadd1' hdivs
+        ⟨by have e : y - R - 1 + R + 1 = y := by omega
+            rw [e]; exact hy1,
+         by have e : y - R - 1 + R + 2 = y + 1 := by omega
+            rw [e]; exact hy2,
+         by have e1 : y - R - 1 + R + 1 = y := by omega
+            have e2 : N + (y - R - 1 + R + 1) = N + y := by omega
+            have e3 : N + (y - R - 1 + R + 1) + 2 = N + y + 2 := by omega
+            rw [e3, e2, e1]; exact hy3⟩
 
 theorem main : H1 → H2 → H3 → OMA.R_oeis_a262922_R1_H2_R1.H2 := by
   intro h1 h2 h3 R u T N d hR hu hT hper haff hdp hres hEven
@@ -596,14 +904,30 @@ theorem main : H1 → H2 → H3 → OMA.R_oeis_a262922_R1_H2_R1.H2 := by
         T * sequence R u (N+x) = (d x).val * (N+x+2) := ⟨xr, hr1, hr2, hr3⟩
     by_cases hlag : ∀ y, 0 < (d y).val → (d (y+1)).val = 0 →
         T * sequence R u (N+y) = (d y).val * (N+y+2) → R ≤ y →
-        ∀ i, 1 ≤ i → i ≤ R → ∃ g, 2 ≤ g ∧
-          ∀ k, (sequence R u (N+(y-i)+k*T)).gcd (N+(y-i)+k*T+2) = g
+        (∀ i, 1 ≤ i → i ≤ R → ∃ g, 2 ≤ g ∧
+          ∀ k, (sequence R u (N+(y-i)+k*T)).gcd (N+(y-i)+k*T+2) = g) ∨
+        (R + 1 ≤ y ∧ (d (y-R-1)).val = 0 ∧
+          (∀ k, (sequence R u (N+(y-R-1)+k*T)).gcd (N+(y-R-1)+k*T+2) = 1) ∧
+          (∀ k, (sequence R u (N+(y-R)+k*T)).gcd (N+(y-R)+k*T+2) = 1) ∧
+          (∀ j, 2 ≤ j → j ≤ R → ∃ g, 2 ≤ g ∧
+            ∀ k, (sequence R u (N+(y-R-1+j)+k*T)).gcd (N+(y-R-1+j)+k*T+2) = g))
     · exact h2 R u T N d hR hu hT hper haff hdp hres' hdiv hlag hEven
-    · push Not at hlag
-      obtain ⟨y, hy1, hy2, hy3, hyR, i, hi1, hi2, hno⟩ := hlag
-      refine h3 R u T N d hR hu hT hper haff hdp ⟨hdiv, ?_⟩ hEven
-      exact ⟨y, hy1, hy2, hy3, hyR, i, hi1, hi2, fun g hg hk => by
-        obtain ⟨k, hk'⟩ := hno g hg
-        exact hk' (hk k)⟩
+    · refine h3 R u T N d hR hu hT hper haff hdp ⟨hdiv, ?_⟩ hEven
+      obtain ⟨y, hy1, hy2, hy3, hyR, hnot⟩ : ∃ y, 0 < (d y).val ∧ (d (y+1)).val = 0 ∧
+          T * sequence R u (N+y) = (d y).val * (N+y+2) ∧ R ≤ y ∧
+          ¬ ((∀ i, 1 ≤ i → i ≤ R → ∃ g, 2 ≤ g ∧
+                ∀ k, (sequence R u (N+(y-i)+k*T)).gcd (N+(y-i)+k*T+2) = g) ∨
+            (R + 1 ≤ y ∧ (d (y-R-1)).val = 0 ∧
+              (∀ k, (sequence R u (N+(y-R-1)+k*T)).gcd (N+(y-R-1)+k*T+2) = 1) ∧
+              (∀ k, (sequence R u (N+(y-R)+k*T)).gcd (N+(y-R)+k*T+2) = 1) ∧
+              (∀ j, 2 ≤ j → j ≤ R → ∃ g, 2 ≤ g ∧
+                ∀ k, (sequence R u (N+(y-R-1+j)+k*T)).gcd
+                  (N+(y-R-1+j)+k*T+2) = g))) := by
+        by_contra hall
+        apply hlag
+        intro y hy1 hy2 hy3 hyR
+        by_contra hnot
+        exact hall ⟨y, hy1, hy2, hy3, hyR, hnot⟩
+      exact ⟨y, hy1, hy2, hy3, hyR, (not_or.mp hnot).1, (not_or.mp hnot).2⟩
 
 end OMA.R_oeis_a262922_R1_H2_R1_H2_R2
