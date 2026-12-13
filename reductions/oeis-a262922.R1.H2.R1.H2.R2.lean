@@ -1245,6 +1245,155 @@ theorem coprime_modulus_adds (hT : 0 < T) (hu : 0 < u)
     rw [hg k, hg0]
   · exact absurd hres hnres
 
+/-- **The reset-lane structure.**  At a reset lane `x` write `g = gcd (a(N+x)) (N+x+2)`,
+`p = a(N+x) / g` and `m' = (N+x+2) / g`.  Then `p` is the reset value (the value of the next
+flat lane), and
+
+* `p` and `m'` are coprime;
+* `p` divides the slope `(d x).val`;
+* `m'` divides `T`, and the slope is `(T / m') * p`.
+
+So the reset value is the numerator and the reduced modulus the denominator of the reduced
+excursion slope, the denominator divides the period, and the value divides the slope. -/
+theorem reset_structure (hT : 0 < T) (hu : 0 < u)
+    {x : ℕ} (hpos : 0 < (d x).val)
+    (hres : T * sequence R u (N+x) = (d x).val * (N+x+2)) :
+    let g := (sequence R u (N+x)).gcd (N+x+2)
+    let p := sequence R u (N+x) / g
+    let m := (N+x+2) / g
+    p.gcd m = 1 ∧ p ∣ (d x).val ∧ m ∣ T ∧ (d x).val = (T / m) * p := by
+  intro g p m
+  have hgp : 0 < g := Nat.gcd_pos_of_pos_right _ (by omega)
+  have hcop : p.gcd m = 1 := by
+    have h := Nat.coprime_div_gcd_div_gcd (m := sequence R u (N+x)) (n := N+x+2) hgp
+    simpa [g, p, m] using h
+  have hA : sequence R u (N+x) = g * p :=
+    (Nat.div_mul_cancel (Nat.gcd_dvd_left _ _)).symm.trans (mul_comm _ _)
+  have hM : N+x+2 = g * m :=
+    (Nat.div_mul_cancel (Nat.gcd_dvd_right _ _)).symm.trans (mul_comm _ _)
+  have heq : T * p = (d x).val * m := by
+    have h1 : T * (g * p) = (d x).val * (g * m) := by rw [← hA, ← hM]; exact hres
+    have h2 : g * (T * p) = g * ((d x).val * m) := by
+      calc g * (T * p) = T * (g * p) := by ring
+        _ = (d x).val * (g * m) := h1
+        _ = g * ((d x).val * m) := by ring
+    exact Nat.eq_of_mul_eq_mul_left hgp h2
+  have hcop' : p.Coprime m := hcop
+  have hpB : p ∣ (d x).val := by
+    have h1 : p ∣ m * (d x).val := ⟨T, by
+      calc m * (d x).val = (d x).val * m := by ring
+        _ = T * p := heq.symm
+        _ = p * T := by ring⟩
+    exact hcop'.dvd_of_dvd_mul_left h1
+  have hpB_copy : p ∣ (d x).val := hpB
+  obtain ⟨b, hb⟩ := hpB
+  have hmT : m ∣ T := by
+    have hppos : 0 < p := by
+      have : 0 < sequence R u (N+x) := positive hu R (N+x)
+      exact Nat.div_pos (Nat.le_of_dvd (by omega) (Nat.gcd_dvd_left _ _)) hgp
+    have h2 : T * p = (b * m) * p := by
+      calc T * p = (d x).val * m := heq
+        _ = (p * b) * m := by rw [hb]
+        _ = p * (b * m) := by ring
+        _ = (b * m) * p := by ring
+    have h2' : p * T = p * (b * m) := by
+      calc p * T = T * p := by ring
+        _ = (b * m) * p := h2
+        _ = p * (b * m) := by ring
+    have h3 : T = b * m := Nat.eq_of_mul_eq_mul_left hppos h2'
+    exact ⟨b, by rw [mul_comm]; exact h3⟩
+  refine ⟨hcop, hpB_copy, hmT, ?_⟩
+  have hmpos : 0 < m := by
+    by_contra h0
+    have h0' : m = 0 := Nat.eq_zero_of_not_pos h0
+    rw [h0'] at hM
+    simp only [mul_zero] at hM
+    omega
+  obtain ⟨b, hb'⟩ := hmT
+  have h2 : m * (b * p) = m * (d x).val := by
+    calc m * (b * p) = (m * b) * p := by ring
+      _ = T * p := by rw [← hb']
+      _ = (d x).val * m := heq
+      _ = m * (d x).val := by ring
+  have h3 : b * p = (d x).val := Nat.eq_of_mul_eq_mul_left hmpos h2
+  have h4 : T / m = b := by
+    rw [hb']
+    exact Nat.mul_div_right b hmpos
+  rw [h4, h3]
+
+/-- **A flat lane whose value is a prime power adds within two steps.**  If the value of a
+flat lane is `q ^ e` with `q` prime and `e ≥ 1`, then the lane is an addition lane or the next
+lane is.  Indeed a division at the flat lane needs `q` to divide its modulus; the next lane
+then has a modulus `≡ 1 (mod q)` and a value that is again a power of `q`, so it cannot
+divide.  Along a chain this says that a reset value which is a prime power forces the next
+excursion to start at the next class or the one after it. -/
+theorem prime_power_flat_run (hu : 0 < u)
+    (hper : ∀ n, d (n+T) = d n)
+    (haff : ∀ n, sequence R u (N+n+T) = sequence R u (N+n) + (d n).val)
+    {y q e : ℕ} (hq : q.Prime) (he : 1 ≤ e)
+    (hval : sequence R u (N+y) = q ^ e) (hflat : (d y).val = 0) :
+    (∀ k, (sequence R u (N+y+k*T)).gcd (N+y+k*T+2) = 1) ∨
+    (∀ k, (sequence R u (N+(y+1)+k*T)).gcd (N+(y+1)+k*T+2) = 1) := by
+  have hq_of_dvd_pow : ∀ {a : ℕ}, 2 ≤ a → a ∣ q ^ e → q ∣ a := by
+    intro a ha hd
+    obtain ⟨k, _, hk⟩ := (Nat.dvd_prime_pow hq).mp hd
+    rw [hk]
+    have hkpos : 0 < k := by
+      by_contra hk0
+      have hk0' : k = 0 := Nat.eq_zero_of_not_pos hk0
+      rw [hk0'] at hk
+      simp only [pow_zero] at hk
+      omega
+    exact dvd_pow_self q (by omega : k ≠ 0)
+  have hconst : ∀ {x' g' : ℕ}, (∀ k, (sequence R u (N+x'+k*T)).gcd (N+x'+k*T+2) = g') →
+      0 < g' ∧ g' ∣ sequence R u (N+x') ∧ g' ∣ N+x'+2 := by
+    intro x' g' h
+    have h0 := h 0
+    simp only [zero_mul, add_zero] at h0
+    refine ⟨?_, ?_, ?_⟩
+    · rw [← h0]; exact Nat.gcd_pos_of_pos_right _ (by omega)
+    · rw [← h0]; exact Nat.gcd_dvd_left _ _
+    · rw [← h0]; exact Nat.gcd_dvd_right _ _
+  rcases lane_trichotomy hper haff hu y with ⟨g, hg⟩ | ⟨hpos, _⟩
+  · by_cases hg1 : g = 1
+    · left; intro k; rw [hg k, hg1]
+    · right
+      obtain ⟨hgp, hgdA, hgdM⟩ := hconst hg
+      have hg2 : 2 ≤ g := by omega
+      have hgdA' : g ∣ q ^ e := by rw [← hval]; exact hgdA
+      have hqg : q ∣ g := hq_of_dvd_pow hg2 hgdA'
+      have hqM : q ∣ N+y+2 := hqg.trans hgdM
+      have hB0 : (d (y+1)).val = 0 := lane_div_zero hper haff hg2 hg hflat
+      have hval1 : sequence R u (N+(y+1)) = q ^ e / g := by
+        have h := lane_div_value (d := d) (R:=R) (u:=u) (T:=T) (N:=N) (by omega : g ≠ 1) hg
+        rw [hval] at h
+        have e1 : N+(y+1) = N+y+1 := by ring
+        rw [e1]; exact h
+      rcases lane_trichotomy hper haff hu (y+1) with ⟨g', hg'⟩ | ⟨hpos', _⟩
+      · by_cases hg'1 : g' = 1
+        · intro k; rw [hg' k, hg'1]
+        · exfalso
+          obtain ⟨hg'p, hg'dA, hg'dM⟩ := hconst hg'
+          have hg'2 : 2 ≤ g' := by omega
+          have hg'dq : g' ∣ q ^ e := by
+            rw [hval1] at hg'dA
+            exact hg'dA.trans (Nat.div_dvd_of_dvd hgdA')
+          have hqg' : q ∣ g' := hq_of_dvd_pow hg'2 hg'dq
+          have hqM' : q ∣ N+y+1+2 := hqg'.trans hg'dM
+          have hq1 : q ∣ 1 := by
+            have h := Nat.dvd_sub hqM' hqM
+            have e0 : (N+y+1+2) - (N+y+2) = 1 := by omega
+            rwa [e0] at h
+          have : q ≤ 1 := Nat.le_of_dvd (by omega) hq1
+          have : 2 ≤ q := hq.two_le
+          omega
+      · exfalso
+        have : 0 < (d (y+1)).val := hpos'
+        omega
+  · exfalso
+    have : 0 < (d y).val := hpos
+    omega
+
 end A262922.ResetLag
 
 namespace OMA.R_oeis_a262922_R1_H2_R1_H2_R2
