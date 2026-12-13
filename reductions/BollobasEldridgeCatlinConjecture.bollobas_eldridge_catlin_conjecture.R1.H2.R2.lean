@@ -43,21 +43,23 @@ private theorem actual_link_count {x y : V} (hr : R.Adj x y) (hb : B.Adj x y)
   have cover (w : V) : 1 + (if w = x then 1 else 0) ≤ rb w + br w + (if w = y then 1 else 0) := by
     by_cases hwx : w = x
     · subst w
-      simpa only [if_pos rfl, if_neg hr.ne, Nat.add_zero] using root
+      rw [if_pos (rfl : x = x), if_neg hr.ne, Nat.add_zero]
+      exact root
     by_cases hwy : w = y
-    · simp [hwx, hwy]
+    · rw [if_neg hwx, if_pos hwy]
+      omega
     · simpa only [if_neg hwx, if_neg hwy, Nat.add_zero] using other hwx hwy
   have total := Finset.sum_le_sum (s := Finset.univ) (fun w _ => cover w)
   simp only [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
-    mul_one, Finset.sum_ite_eq', Finset.mem_univ, if_true] at total
+    Nat.cast_id, mul_one, Finset.sum_ite_eq', Finset.mem_univ, if_true] at total
   have hRB : (∑ w, rb w) = ∑ z ∈ R.neighborFinset x, B.degree z := by
     dsimp only [rb]
     rw [Finset.sum_comm]
-    simp only [sum_adj]
+    simp only [OMA.R_BollobasEldridgeCatlinConjecture_bollobas_eldridge_catlin_conjecture_R1.sum_adj]
   have hBR : (∑ w, br w) = ∑ z ∈ B.neighborFinset x, R.degree z := by
     dsimp only [br]
     rw [Finset.sum_comm]
-    simp only [sum_adj]
+    simp only [OMA.R_BollobasEldridgeCatlinConjecture_bollobas_eldridge_catlin_conjecture_R1.sum_adj]
   rw [hRB, hBR] at total
   omega
 
@@ -86,7 +88,7 @@ private theorem many_high_blue_neighbors {x y : V} (hr : R.Adj x y) (hb : B.Adj 
         Finset.sum_le_sum (fun z _ => hbLocal z)
       _ = N.card * 2 + (N.filter (fun z => 3 ≤ R.degree z)).card * (R.maxDegree - 2) := by
         rw [Finset.sum_add_distrib, ← Finset.sum_filter]
-        simp only [Finset.sum_const, nsmul_eq_mul]
+        simp only [Finset.sum_const, nsmul_eq_mul, Nat.cast_id]
       _ ≤ _ := by
         rw [Nat.mul_comm N.card 2]
         apply Nat.add_le_add
