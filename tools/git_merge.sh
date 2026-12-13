@@ -464,12 +464,22 @@ fetch_missing_from_slots() {
   done
 }
 
-# The final live check may leave a whole wave of heads that arrived after
-# prefetch. Serve these together from the waiting slots, with a single pack
-# negotiation against the leader. No slot config, hooks or persistent
-# alternates are installed. Any uncertainty leaves the original fetch intact.
+# Only a pinned, private slot can supply objects. If one slot has gone
+# away or changed, its head stays in the ordinary fetch from origin.
+slot_pin_matches() {
+  local pr=$1 head=$2 src=$3 slot=${3#"$GITHUB_WORKSPACE/base_"} pinned
+  [[ $pr =~ ^[1-9][0-9]*$ && $head =~ ^[0-9a-f]{40}$ && $slot != "$src" &&
+      $slot =~ ^[1-9][0-9]*/\.git$ && $src != *$'\n'* && $src != *$'\t'* &&
+      $(cd "$src/objects" && pwd -P) == "$src/objects" && ! -e $src/objects/info/alternates &&
+      -f $src/refs/oma/req/$pr && ! -L $src/refs/oma/req/$pr ]] || return 1
+  IFS= read -r pinned < "$src/refs/oma/req/$pr" && [[ $pinned == "$head" ]]
+}
+
+# Serve the matching pins together with a single pack negotiation against
+# the leader. No slot config, hooks or persistent alternates are installed.
+# Failure leaves the original full fetch intact.
 fetch_slot_batch() (
-  local stage r pr head path mode pid msg src slot pinned actual
+  local stage record pr head src actual
   local -a refs=() pins=()
   [[ $MYREPO == /* && $MYREPO != *$'\n'* && -d $MYREPO/objects ]] || return 1
   stage=$(mktemp -d "$PWD/gm-objects.XXXXXXXX") || return 1
@@ -477,14 +487,8 @@ fetch_slot_batch() (
   git init -q --bare --template= "$stage" || return 1
   # Include the leader first so upload-pack can exclude objects it already has.
   printf '%s\n' "$MYREPO/objects" > "$stage/objects/info/alternates" || return 1
-  for r in "$@"; do
-    IFS=$'\t' read -r pr head path mode pid msg src < "$Q/req/$r" || return 1
-    slot=${src#"$GITHUB_WORKSPACE/base_"}
-    [[ $pr =~ ^[1-9][0-9]*$ && $head =~ ^[0-9a-f]{40}$ && $slot != "$src" &&
-        $slot =~ ^[1-9][0-9]*/\.git$ && $src != *$'\n'* &&
-        $(cd "$src/objects" && pwd -P) == "$src/objects" && ! -e $src/objects/info/alternates &&
-        -f $src/refs/oma/req/$pr && ! -L $src/refs/oma/req/$pr ]] || return 1
-    IFS= read -r pinned < "$src/refs/oma/req/$pr" && [[ $pinned == "$head" ]] || return 1
+  for record in "$@"; do
+    IFS=$'\t' read -r pr head src <<< "$record" || return 1
     printf '%s\n' "$src/objects" >> "$stage/objects/info/alternates" &&
       printf '%s\n' "$head" > "$stage/refs/heads/$pr" &&
       printf '%s\n' "$head" >> "$stage/shallow" || return 1
@@ -498,26 +502,49 @@ fetch_slot_batch() (
 )
 
 fetch_group() {
-  local verified_main=${1:-} source_ref
-  local -a wants=() missing=()
+  local verified_main=${1:-} source_ref batch=0 checked=0 objects oid kind
+  local -A present=()
+  local -a wants=() ready=() remote=()
   if [[ -z $verified_main ]] || ! $G --no-lazy-fetch cat-file -e "$verified_main^{commit}" 2>/dev/null; then
     wants+=("+refs/heads/main:refs/oma/main")
+  fi
+  if [[ -n $verified_main ]] && group_builder_enabled 4; then
+    batch=1
+    # One object lookup for the wave. Only exact commit IDs can suppress
+    # a transfer. Unreadable requests or an unsupported Git keep the old probe.
+    if objects=$(awk -F '\t' 'length($2)==40 && $2 ~ /^[0-9a-f]+$/ {print $2}' "${REQS[@]/#/$Q/req/}" |
+        $G --no-lazy-fetch cat-file --batch-check='%(objectname) %(objecttype)' 2>/dev/null); then
+      while read -r oid kind; do
+        if [[ $oid =~ ^[0-9a-f]{40}$ && $kind == commit ]]; then present[$oid]=1; fi
+      done <<< "$objects"
+      checked=1
+    fi
   fi
   HEADS=(); LOCAL=()
   for R in "${REQS[@]}"; do
     IFS=$'\t' read -r P H F M PID B64 SRC < "$Q/req/$R"
-    $G cat-file -e "$H^{commit}" 2>/dev/null && continue
+    if (( checked )) && [[ $H =~ ^[0-9a-f]{40}$ ]]; then
+      [[ -z ${present[$H]:-} ]] || continue
+    else
+      $G cat-file -e "$H^{commit}" 2>/dev/null && continue
+    fi
     source_ref="refs/pull/$P/head"; [[ $R != *.alt ]] || source_ref=$H
-    HEADS+=("$source_ref"); LOCAL+=("$P"$'\t'"${SRC:--}"); missing+=("$R")
+    HEADS+=("$source_ref"); LOCAL+=("$P"$'\t'"${SRC:--}")
+    if (( batch )) && slot_pin_matches "$P" "$H" "$SRC" 2>/dev/null; then
+      ready+=("$P"$'\t'"$H"$'\t'"$SRC")
+    else
+      remote+=("$source_ref")
+    fi
   done
   if [[ -n $verified_main && -z $transfer_note ]]; then
     if (( ${#wants[@]} + ${#HEADS[@]} == 0 )); then transfer_note=" prefetched"
     else transfer_note=" prefetch-delta"; fi
   fi
-  if [[ -n $verified_main ]] && (( ${#missing[@]} >= 3 )) && group_builder_enabled 4 &&
-      fetch_slot_batch "${missing[@]}" 2>/dev/null; then
-    transfer_note+=" slot-batch=${#missing[@]}"
-    HEADS=(); LOCAL=()
+  if (( ${#ready[@]} >= 3 )) && fetch_slot_batch "${ready[@]}" 2>/dev/null; then
+    transfer_note+=" slot-batch=${#ready[@]}"
+    # Keep LOCAL at its original size (>=3) so the small-group branch
+    # cannot retry a stale slot or replace an alternate head's exact SHA.
+    HEADS=("${remote[@]}")
   fi
   if (( ${#wants[@]} == 0 )) || ! fetch_small_group; then
     # One or two missing heads: take them from the requesting slots' repositories (local, under a second each). More:
