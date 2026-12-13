@@ -28,7 +28,7 @@
  * and only receipts received by the time main was observed; a confirmation only of receipts received by the job's own
  * observation of main. FAIL OPEN everywhere: a call that fails leaves the queue as it was.
  */
-import type { PurgeConfirmItem, QueueStore, RestoreGuard, SeqMark, SubmitStore } from "@/lib/submitcore";
+import type { gitBlobId, PurgeConfirmItem, QueueStore, RestoreGuard, SeqMark, SubmitStore } from "@/lib/submitcore";
 
 /** At most this many candidates offered (and confirmations taken) a call, this many receipts examined (paths and window
  * together), this many bytes of proof bodies a call and this many a read (D1; the Worker's memory). */
@@ -91,7 +91,7 @@ export function parseConfirmed(v: unknown, isShorter: Rule["isShorter"]): PurgeC
 /** purge_confirm {commit?, observedAt?, confirmed, cursor?, tail?}: {ok, rejected, already_on_main, not_shorter}; the
  * gate closed: skipped (nothing rejected, no cursor moved). commit and observedAt are required with any confirmation. */
 export async function purgeConfirmAction(
-  store: QueueStore, b: Record<string, unknown>, now: Date, rule: Pick<Rule, "isShorter">, gate: () => Promise<boolean> = async () => false,
+  store: QueueStore, b: Record<string, unknown>, now: Date, rule: Rule & { gitBlobId: typeof gitBlobId }, gate: () => Promise<boolean> = async () => false,
 ): Promise<Answer> {
   const items = parseConfirmed(b.confirmed, rule.isShorter);
   const observed = typeof b.observedAt === "string" ? Date.parse(b.observedAt) : NaN;
@@ -104,8 +104,29 @@ export async function purgeConfirmAction(
   if (!store.purgeConfirm) return none("unsupported");
   try { if (!(await gate())) return none("closed"); } catch { return none("closed"); }
   try {
+    // A prior offer may have been measured by older code. Reread the immutable receipts with
+    // today's scanner and the same bounded budget. A miss (including budget exhaustion) is
+    // left to the ordinary claim. Never take the guard from the request.
+    const paths = items.filter(x => x.reason === "not_shorter").map(x => x.path);
+    if (paths.length && store.purgeCandidates) {
+      const offer = await store.purgeCandidates(now, {
+        normLen: rule.normLen, shorter: rule.isShorter, paths, verifyBlob: rule.gitBlobId, limit: PURGE_LIMIT, scan: PURGE_SCAN,
+        maxBytes: PURGE_MAX_BYTES, batchBytes: PURGE_BATCH_BYTES, maxAgeMs: purgeMaxAgeMs(rule.maxAgeMs),
+      });
+      const gen = offer.gen;
+      if (offer.commit === b.commit && gen !== undefined && Number.isSafeInteger(gen) && gen > 0) {
+        const fresh = new Map(offer.candidates.map(c => [c.seq, c]));
+        for (const x of items) {
+          const c = fresh.get(x.seq);
+          if (x.reason === "not_shorter" && c?.reason === "not_shorter" && c.path === x.path && c.normLen === x.len) {
+            x.guard = { gen, gitBlob: c.gitBlob };
+          }
+        }
+      }
+    }
     const r = await store.purgeConfirm(now, {
-      ...(stamped ? { commit: b.commit as string, observedAt: new Date(observed).toISOString() } : {}), items,
+      ...(stamped ? { commit: b.commit as string, observedAt: new Date(observed).toISOString() } : {}),
+      items: items.filter(x => x.reason === "already_on_main" || x.guard),
       ...(b.cursor !== undefined ? { cursor: b.cursor as number } : {}), ...(b.tail !== undefined ? { tail: b.tail as number } : {}),
     });
     return { status: 200, body: { ok: true, ...r } };

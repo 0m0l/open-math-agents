@@ -2,7 +2,7 @@ import { guarded, json } from "@/lib/desk";
 import { verifyWorkflowToken } from "@/lib/ghoidc";
 import { getPrList } from "@/lib/submissions";
 import { cachedJSON } from "@/lib/edgecache";
-import { BLOCKERS_MAX, BLOCKERS_TTL, EARLIEST_TTL, PATH_SHAPE_RE, HANDLE_RE, QUEUE_BODY_MAX, earliestCacheKey, earliestView, openPrSet, parseCredits, parseResults, readLimited, restoreGate } from "@/lib/submitcore";
+import { BLOCKERS_MAX, BLOCKERS_TTL, EARLIEST_TTL, PATH_SHAPE_RE, HANDLE_RE, QUEUE_BODY_MAX, earliestCacheKey, earliestView, gitBlobId, openPrSet, parseCredits, parseResults, readLimited, restoreGate } from "@/lib/submitcore";
 import { mainIndexMaxAgeMs, submitLive, submitLiveStrict, submitRestoreGuard, submitRestoreGuardStrict, submitSeqMark, submitStore } from "@/lib/submitenv";
 import { isShorter, mainInvalidateAction, mainStateAction, mainSyncAction, normLen } from "@/lib/mainindex";
 import { purgeCandidatesAction, purgeConfirmAction, purgeGate } from "@/lib/mainpurge";
@@ -152,7 +152,7 @@ async function post(req: Request) {
       const whole = purgeGate({ store, live: submitLiveStrict, guard: submitRestoreGuardStrict, seqMark: submitSeqMark, restoreGate });
       const r = b.action === "purge_candidates"
         ? await purgeCandidatesAction(store, b, now, { normLen, isShorter, maxAgeMs: mainIndexMaxAgeMs() }, whole)
-        : await purgeConfirmAction(store, b, now, { isShorter }, whole);
+        : await purgeConfirmAction(store, b, now, { normLen, isShorter, gitBlobId, maxAgeMs: mainIndexMaxAgeMs() }, whole);
       return json(r.body, r.status);
     }
     case "blockers": {
