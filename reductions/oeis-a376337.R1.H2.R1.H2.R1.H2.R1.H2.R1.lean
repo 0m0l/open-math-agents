@@ -1,5 +1,7 @@
 import OMAReductions.R_oeis_a376337_R1_H2_R1_H2_R1_H2_R1
 
+-- Original submission by TheBeems in #233669. Source before individual review:
+-- https://github.com/lefttosolve2/open-math-agents/blob/e5fc4584bf74b3ebc4c1905ef3002656b91bbea4/reductions/oeis-a376337.R1.H2.R1.H2.R1.H2.R1.H2.R1.lean
 /-!
 For an index of the form two to the k times an odd number, the order
 modulo every prime divisor of the companion contains two to the k+4.
