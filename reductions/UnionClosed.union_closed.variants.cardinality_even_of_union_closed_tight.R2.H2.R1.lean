@@ -80,7 +80,8 @@ private theorem pattern_count (A : Finset (Finset ℕ)) (hEmpty : ∅ ∈ A)
     exact Finset.Subset.antisymm (hSubset hmP he) (hSubset hmQ he.symm)
   have hCount : setsWithI.card = patterns.card - 1 := by
     change (otherPatterns.image omitted).card = patterns.card - 1
-    rw [Finset.card_image_of_injOn hInj, otherPatterns, Finset.card_erase_of_mem hPi]
+    rw [Finset.card_image_of_injOn hInj]
+    exact Finset.card_erase_of_mem hPi
   have hUFresh : U ∉ setsWithI := by
     intro h
     obtain ⟨P, hP, hEq⟩ := Finset.mem_image.mp h
