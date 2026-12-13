@@ -37478,6 +37478,35 @@
     "https://github.com/lefttosolve2/open-math-agents/pull/163833"
    ],
    "note": "The statement is Conjecture 1.5 of Lu and Meng (arXiv:2307.16583, latest v1): for every k >= 2, every start q0 in Z_{>0}^k and every admissible twist (vectors gamma_r with entries in [0,1], each nonzero, summing to (1,...,1)), the density of visible lattice points visited by the twisted Polya walk of Definition 1.4 is almost surely 1/zeta(k). The Lean walk law prescribes every cylinder probability as the product of the step probabilities gamma_r . q_i / s(q_i) of Definition 1.4, visibility is gcd of the coordinates equal to 1, and the conclusion is almost-sure convergence of the visible fraction of q_1,...,q_N to 1/zeta(k), for every probability measure with that law; this is exactly the conjecture (the paper proves only the case gamma_r = e_r and perturbed walks). The 4359-line proof (urn/forest decomposition, finite Fourier and sieve estimates, covariance bound) has no axioms or sorry; its header cites the published EJC version as the source of the conjecture, not of a proof; it was added by PR 163833 (statement PR 84439). Searches on arXiv (visible points random walk; twisted Polya walk; Polya urn visible lattice), Zenodo (Polya walk visible lattice points; 2307.16583) and the web found no proof of the twisted case. No earlier proof found as of this review; corrections welcome. [third-pass arbiter agreed with one earlier pass]"
+  },
+  "mo-47105": {
+   "date": "2026-12-13",
+   "pr": 276553,
+   "evidence": [
+    "https://mathoverflow.net/questions/47105",
+    "https://mathoverflow.net/a/51556",
+    "https://arxiv.org/abs/2503.23309"
+   ],
+   "note": "MathOverflow 47105 asks whether every map T from a nonempty bounded closed convex subset C of ℓ² to nonempty closed subsets of C that is nonexpansive for the Hausdorff metric (D(Tx, Ty) ≤ ‖x - y‖) has a fixed point x ∈ Tx; the poster notes the known cases of contractions and of compact values. The Lean statement is exactly this: C ⊆ ℓ²(ℕ) (real lp 2; complex ℓ² is the same real Hilbert space) nonempty, bounded, closed and convex, T x nonempty, closed and contained in C for x ∈ C, Metric.hausdorffEDist (T x) (T y) ≤ edist x y on C (the restriction of the neighbourhoods to C in the source does not change the Hausdorff distance since all sets lie in C), conclusion ∃ x ∈ C, x ∈ T x; no compactness or convexity of the values is assumed. The proof works in any real Hilbert space: it composes T with the metric projection onto C, shows the resulting graph is closed and has the \"moves\" property, and uses an Ekeland-type variational principle with a Lorentz-type change of coordinates and a reflected-centre iteration to build a Cauchy sequence of near-fixed graph points converging to a fixed point; there is no sorry, axiom or native_decide (the proof header credits the argument to public Left to Solve notes of 12 Dec 2026, so it does not predate the proof). The only answer on MathOverflow just points to Komiya's 2010 paper \"Fixed Point Properties Related to Multivalued Mappings\", which according to its indexed abstract concerns Kakutani-type fixed point properties of convex-valued maps on convex sets of locally convex spaces and does not settle this question. Searches for fixed points of multivalued nonexpansive maps with closed (non-compact) values in Hilbert space found only results assuming compact or compact convex values (Markin, Lim, and later work), weak-compactness or measure-of-noncompactness hypotheses, and no proof of the closed-valued case. No earlier proof found as of this review; corrections welcome."
+  },
+  "mo-440273": {
+   "date": "2026-12-13",
+   "pr": 275149,
+   "evidence": [
+    "https://mathoverflow.net/questions/440273",
+    "https://arxiv.org/abs/2610.11847"
+   ],
+   "note": "MathOverflow 440273 asks whether for every density α > 0 there is ε(α) > 0 such that for every S ⊆ [N] with |S| ≥ αN and every f : S → [0,1] there is a 3-term progression x < y < z in S with f(x) + f(z) - 2f(y) ≤ O(N^(-ε)); the poster notes that Behrend's construction forces ε(α) ≤ O(1/log(1/α)) and cannot rule out ε(α) = 0. The Lean statement says exactly this: for every α > 0 there are ε > 0, C and N₀ such that for all N ≥ N₀, every Finset S ⊆ Icc 1 N with α·N ≤ |S| and every f with values in [0,1] on S admit x, y, z ∈ S with x < y < z, y - x = z - y and f x + f z - 2 f y ≤ C·N^(-ε) (the O-constant and threshold depending on α, the natural reading). The proof is a genuine argument: it reduces the defect bound to building deep \"splitting trees\" of progressions (a score function whose subsolution inequality controls the defect via weighted progression certificates), handles high density by a tent-potential argument on sets with few holes, and runs a density-increment iteration with a Fourier (Parseval, balanced windows) step to obtain a polynomial-in-N score at every fixed density; there is no sorry, axiom or native_decide, and the statement has no loophole (S and f are arbitrary, x < y < z is required). The MathOverflow question has no answers (one comment asking for context). Web searches for the defect formulation (second difference f(x)+f(z)-2f(y) on 3-term progressions in dense sets, power saving, inequality-chromatic number) found only related work such as Kościuszko's midpoint colourings paper (arXiv 2610.11847, a different problem) and Kelley-Meka bounds, no earlier proof. No earlier proof found as of this review; corrections welcome."
+  },
+  "mo-459677": {
+   "date": "2026-12-13",
+   "pr": 227666,
+   "evidence": [
+    "https://mathoverflow.net/questions/459677",
+    "https://arxiv.org/abs/1708.07923",
+    "https://arxiv.org/abs/1804.05029"
+   ],
+   "note": "MathOverflow 459677 asks whether the Weyl algebra A_n can be a finitely generated free left module over its invariant subalgebra A_n^G for a finite group G of automorphisms (by analogy with Chevalley-Shephard-Todd), and says the poster is interested in particular in G = S_n with its canonical action; projectivity is known. The Lean statement settles exactly this particular case: for every field k of characteristic 0 and every n ≥ 2, with A_n(k) presented by generators x_i, y_i and the canonical commutation relations and S_n permuting x_i and y_i simultaneously, A_n(k) is not isomorphic as a left A_n(k)^{S_n}-module to (A_n(k)^{S_n})^r for any r (the module structure is left multiplication by the subalgebra); n ≥ 2 is needed since S_1 is trivial. The proof (about 2,350 lines, no sorry, axiom or native_decide) builds the PBW basis through the differential-operator representation, bounds any free rank by r ≤ n! via a Bernstein-filtration orbit count, spreads a hypothetical basis out to a finitely generated ℤ-subalgebra and reduces modulo a maximal ideal to a field of characteristic p > n, and then uses the action of A_n(F) on the p^n-dimensional truncated polynomial space and its sign-isotypic part to get p^n ≤ r·C(p,n) ≤ p(p-1)...(p-n+1) < p^n, a contradiction. It does not decide the general-G question (trivial G is free; other nontrivial G are not covered), but the S_n case is the case explicitly asked. The question has no answers or comments; searches (Weyl algebra free over invariant subalgebra / fixed ring, Alev-Polo rigidity, Tikaradze's Weyl algebra as a fixed ring, Futorny-Schwarz invariant differential operators, which concern freeness of A_n^W over polynomial invariants, a different question) found no earlier proof. No earlier proof found as of this review; corrections welcome."
   }
  },
  "flagged": {
@@ -72425,6 +72454,224 @@
    ],
    "reason": "The catalogued question asks when two Fraisse-like classes with generic limits can be merged into one class with a generic limit. The Lean statement asserts unconditionally that every merge of two smooth classes with generics has a generic. The source already says this is false: Remark 2.10 explains that the dAP hypothesis of Theorem 2.5 is nearly necessary and gives linear orders with initial-segment embeddings as a class whose merges with generics are almost trivial. The merged disproof uses a class without dAP, so it reproduces the failure the paper itself describes and does not address the paper's open question.",
    "note": ""
+  },
+  "mo-471751": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://mathoverflow.net/questions/471751"
+   ],
+   "reason": "MathOverflow 471751 asks for the Picard group of the almost module category Mod^a(R, I) for R = F_p[t^{1/p^∞}] and I the ideal of positive powers of t, and of its unbounded derived category D(Mod^a(R, I)); the Z[1/p]-graded versions are posed as a subquestion. The Lean statement determines only the graded abelian Picard group (Pic(Mod^a_gr) ≅ ℝ via Dedekind cuts). For the two main questions it gives only partial information: for the ungraded category it only states when two cut modules J_U, J_V become almost isomorphic after forgetting the grading (an injection ℝ/Z[1/p] ↪ Pic(Mod^a(R, I))), without showing that every invertible ungraded almost module is of this form; for the derived category it treats only the graded case and only shows that the shifted cut complexes J_U[-n] are pairwise non-isomorphic (an injection ℤ × ℝ ↪ Pic(D(Mod^a_gr))), not that they exhaust the Picard group, and the ungraded derived Picard group is not addressed. Hence the actual questions (the ungraded Picard group and the derived Picard group) are not stated; only lower bounds and the graded subquestion are.",
+   "pr": 275753
+  },
+  "mo-456927": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://mathoverflow.net/questions/456927"
+   ],
+   "reason": "MathOverflow 456927 asks whether the div-curl operator L = (div, curl) on symmetric p-tensors is injective on curved Riemannian 3-manifolds (compact with or without boundary, complete non-compact, weighted Sobolev spaces), the poster noting that the flat case follows from curl curl = grad div - Δ and that the difficulty is the Ricci term in curved space and higher rank. The Lean statement only treats flat Euclidean ℝ^3 with compactly supported C^2 fields, where the div and curl act on the first index only; fixing the remaining indices, each slice is then a compactly supported vector field with zero divergence and curl, so the claim reduces at once to the vector-field flat case the poster already explains. The curved-space question (and the boundary-trace setting on a domain of a manifold) is not stated, so this is a special case that the source itself treats as known.",
+   "pr": 276831
+  },
+  "mo-462984": {
+   "date": "2026-12-13",
+   "pr": 275752,
+   "evidence": [
+    "https://mathoverflow.net/questions/462984"
+   ],
+   "reason": "MathOverflow 462984 asks whether the poster's heuristic computation is correct (viewing parallel transport along a flow as an operator on all sections, with d/dt P_{-t} = ∇_X in the pointwise topology on End(Γ(E)), and recovering the curvature as a mixed second derivative of the corrected holonomy) and where it is written down; it is a verification and reference request, not an open problem. The Lean statement does not involve a connection or a manifold: the transport maps P are arbitrary fibrewise linear maps over an abstract flow, and the curvature formulas are proved in an arbitrary normed ℝ-algebra under the assumed derivatives P'(0) = -∇_X etc., where they reduce to the product rule. The actual subtlety the question raises (End(Γ(E)) with the pointwise-convergence topology is not a normed algebra, and the derivative identities must be justified there for genuine parallel transport) is replaced by hypotheses, so the statement is a routine algebraic identity, not the question."
+  },
+  "mo-485417": {
+   "date": "2026-12-13",
+   "pr": 275744,
+   "evidence": [
+    "https://mathoverflow.net/questions/485417"
+   ],
+   "reason": "MathOverflow 485417 asks for another complete proof (or a reference) of Alexandrov's theorem that a closed surface of nonnegative curvature in the sense of Alexandrov is a Gromov-Hausdorff limit of nonnegatively curved polyhedral surfaces; the comments point to Reshetnyak's proof (Geometry IV, Theorem 6.2.1) and to an approach via Nan Li's theorem. The Lean statement does not state the approximation theorem at all: it collects elementary ingredients (existence of Euclidean comparison triangles, monotonicity of the comparison angle, a nonnegative angle-defect inequality under an assumed angle bound, a Gromov-Hausdorff distortion bound from an ε-net, and chord versus arc estimates on S²). No Alexandrov surface, triangulation or polyhedral approximation appears, so neither the theorem nor the requested proof is formalized; the statement is a set of routine lemmas."
+  },
+  "mo-445744": {
+   "date": "2026-12-13",
+   "pr": 275644,
+   "evidence": [
+    "https://mathoverflow.net/questions/445744"
+   ],
+   "reason": "MathOverflow 445744 asks whether the m-truncation O(n)_{≤m} of Street's n-th oriental has a canonical presentation as a colimit of orientals O(k) with k ≤ m, generalising O(n)_{≤0} ≃ O(0) and O(n)_{≤1} ≃ O(1) ⨿_{O(0)} ... ⨿_{O(0)} O(1). The Lean statement never constructs Street's orientals: its general part quantifies over an arbitrary \"SimplicialOrientalTower\", a structure whose fields O n, skel n k, the hemisphere maps and the cell-attachment bijections are free data, with axioms (attach_step, hem_eq_iff) that build in the required universal properties; the claimed bijection then follows formally from these assumed fields and says nothing about the actual orientals. The presentation it gives is also not a colimit of orientals O(k), k ≤ m, but a coequaliser of maps out of the m-skeleton sk_m(O(n)), which is left unanalysed. The concrete parts only re-check the m = 0, 1 examples from the question and the case n = 3, m = 2 for hand-made diagram types. So the question as asked is not what is formalized."
+  },
+  "mo-445640": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://mathoverflow.net/questions/445640",
+    "https://mathoverflow.net/a/445722"
+   ],
+   "reason": "MathOverflow 445640 asks why, for the presheaf of derived ∞-categories on affine schemes, Zariski descent (an equivalence with the limit over the Čech nerve) reduces to cartesian squares for binary covers D(f), D(g); the difficulty raised in the question and comments is precisely the ∞-categorical one (limits over Čech nerves, sieves, homotopy-initial inclusions). The Lean statement only treats presheaves of types (sets) on distinguished opens, where Čech descent is the ordinary separation-and-gluing condition, and proves that for such set-valued presheaves full finite descent is equivalent to the empty-cover condition plus binary pullback squares. This is the classical 1-categorical case, which does not address the ∞-categorical reduction asked about (where higher coherences of the Čech diagram matter). In addition, the question already has an answer by Achim Krause (mathoverflow.net/a/445722) giving the sieve-based induction that reduces to binary covers, with references to Brown-Gersten and Asok-Hoyois-Wendt in the comments.",
+   "pr": 275675
+  },
+  "mo-455566": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://mathoverflow.net/questions/455566"
+   ],
+   "reason": "MathOverflow 455566 asks whether, for a fibration p : E → B of compact manifolds and a (non-free) Σ_n-action on E over B, the induced map f : E/Σ_n → B must be a Serre fibration; as a possible tool it also asks whether cubes in the orbit space lift to cubes of dimension at most k in E. The Lean statement is the conjunction \"f is a Serre fibration AND every cube lifts in that sense\", and the proof is a disproof that only refutes the auxiliary cube-lifting conjunct: with E = S² × S², B = S², p the second projection and Σ_2 acting by a reflection on the first factor, a square in the orbit space has no lift. In this example E/Σ_2 ≅ (S²/reflection) × S² and f is just the projection of a product, so f is a Serre fibration; the counterexample says nothing about the main question. Bundling the side question into the conclusion lets a disproof of the easy sub-claim stand in for an answer to the actual open question, which remains unaddressed.",
+   "pr": 198448
+  },
+  "mo-472288": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://mathoverflow.net/questions/472288"
+   ],
+   "reason": "MathOverflow 472288 asks for a practical, coordinate-free criterion (analogous to Galois descent or the Cauchy-Riemann equations) to decide whether a given K-variety X, or a given morphism, is the Weil restriction of something over L. The Lean statement does not give such a criterion for an arbitrary X: Pillars 1-2 start from an L-functor Y that is already given and verify the tautological description of the conjugate product ∏_σ Y(T^σ) and of morphisms between such products (so the question of recognising X as some Res_{L/K} Y is presupposed), and Pillar 3 handles only polynomial maps of one L-variable written in a K-basis, essentially the poster's own coordinate criterion together with its reformulations, plus a characteristic-2 example. No criterion characterising which varieties or morphisms are Weil restrictions is stated, so the question is not what is formalized.",
+   "pr": 275745
+  },
+  "mo-431143": {
+   "date": "2026-12-13",
+   "pr": 275506,
+   "evidence": [
+    "https://mathoverflow.net/questions/431143"
+   ],
+   "reason": "MathOverflow 431143 asks for an explicit description of the underlying object of a coproduct of associative (E_1) algebras in a monoidal infinity-category, by analogy with Lurie's tensor-product formula for commutative algebras in Higher Algebra. The Lean statement replaces this by an ad hoc 1-categorical setting: a strict 1-category with chosen coproducts preserved by the tensor product, split augmented algebras A = 1 ⊕ Ā, and the classical free-product formula U(A ⨿ B) = ∐ over alternating words of Ā ⊗ B̄ ⊗ ..., plus a Set example showing that the tensor product formula fails. This is the textbook ordinary-category free-product construction for augmented monoids, restricted to split augmented algebras; it says nothing about coherently associative algebras in an infinity-category, which is what the question asks. The open question is therefore not what is stated."
+  },
+  "mo-485444": {
+   "date": "2026-12-13",
+   "pr": 275758,
+   "evidence": [
+    "https://mathoverflow.net/questions/485444"
+   ],
+   "reason": "MathOverflow 485444 asks whether there are formulae for evaluating a species of the trivial source ring A(G, Triv), extended to the Green ring A(G), at non-trivial-source kG-modules M for a general finite group G (especially modules near a trivial source module in the Auslander-Reiten quiver); Dave Benson's comment points out the extension is not unique. The Lean statement treats only the cyclic group C_p, whose Green ring is taken as the explicit quotient K[X]/((X - 2)U_{p-1}(X)) (so all of its indecomposables are trivial source modules when restricted appropriately), classifies species of that ring, gives generic formulae for abstract species vanishing on assumed AR or projective elements, and shows non-uniqueness of extensions for C_p. This is a small special case plus the non-uniqueness already noted in the comments; it does not give the asked evaluation formulae for general G, and the Green ring of C_p is defined by its known presentation rather than from modules."
+  },
+  "mo-469975": {
+   "date": "2026-12-13",
+   "pr": 275836,
+   "evidence": [
+    "https://mathoverflow.net/questions/469975"
+   ],
+   "reason": "MathOverflow 469975 asks how large the modulus q = q(X) can be taken so that the number of 3-term progressions in the primes ≡ a (mod q) up to X satisfies a lower bound of the shape ≫ X²/(φ(q)^3 (log X)^3) (or any lower bound tending to infinity). The Lean statement proves no lower bound and no admissible range for q: it only records elementary facts about counting 3-APs in a finite set (trivial bounds |A| ≤ #3AP ≤ |A|², parity, the common difference is divisible by q), the bijection m ↦ qm + a, convolution identities in ZMod N and a Cauchy-Schwarz bound by additive energy. These are routine identities; the quantitative question about large moduli is not stated."
+  },
+  "mo-432381": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://mathoverflow.net/questions/432381"
+   ],
+   "reason": "MathOverflow 432381 asks whether every lift over R of the split connected-etale sequence of E_0[p] (good ordinary reduction) is one of Schoof's group schemes G_epsilon, what geometric meaning the parameter epsilon has in terms of the elliptic curve E (for example from a Weierstrass equation), and when the lifted sequence stays split. The Lean statement contains no elliptic curve, no p-torsion group scheme and no lifting: it only encodes Schoof's Hopf algebras A_{m,epsilon} as coordinate vectors and proves their Hopf axioms, the classification of these explicit algebras up to extension isomorphism by R^×/(R^×)^m (the result of the cited Schoof paper), a splitting criterion for this family, and a first-order mod p^2 obstruction. Neither the claim that these exhaust the possible E[p], nor any geometric interpretation of epsilon in terms of E (the actual soft question), nor a splitting criterion on E is stated, so the statement formalizes properties of the cited source's construction rather than the question.",
+   "pr": 275504
+  },
+  "mo-444343": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://mathoverflow.net/questions/444343"
+   ],
+   "reason": "MathOverflow 444343 asks how to extend the Baker-Khovanskii count of interior lattice points of a Newton polygon (genus of a plane curve) to compute the genus of a \"three-dimensional curve\" given by one complex polynomial equation f(kx, ky, kz) = 0, with an explicit example. The standard answer is Khovanskii's 1978 formula for nondegenerate complete intersections, which the statement's own docstring cites as known. The Lean statement never defines the genus of any curve: Part 1 is a dimension identity for an ad hoc vector space of polynomials supported on interior points modulo Koszul relations (named a \"Poincaré residue quotient\" only in the docstring), and Parts 2-4 are lattice-point counts for the example polynomial and for dilated simplices. Nothing connects these numbers to the geometric genus of the curve (or surface) in question, so the statement does not formalize what is asked, and the relevant genus formula itself is Khovanskii's earlier theorem.",
+   "pr": 275565
+  },
+  "mo-434953": {
+   "date": "2026-12-13",
+   "pr": 275567,
+   "evidence": [
+    "https://mathoverflow.net/questions/434953"
+   ],
+   "reason": "MathOverflow 434953 asks how to verify Cheeger and Simons' claim (Differential Characters and Geometric Invariants, p. 62) that δ2 of the differential Euler character equals the integral Euler class χ(V), that is, how to choose a real cochain T lifting χ̂(V) and compute [c] from δT = α - c. This is an explanation request about a step the source paper itself asserts, not an open problem. Moreover the Lean statement replaces the geometry by abstract abelian groups and homomorphisms in a structure SphereBundleData whose fields assume all the substantive input: an arbitrary integral cochain e is simply declared to be \"the Euler cocycle\" together with an integral transgression u satisfying δu = π*e and the fibre normalisation Q = ι(u) on vertical cycles, plus a chain-level section s_* of π_* preserving cycles and a cycle retraction. Nothing ties e to the Euler class of a vector bundle, so the stated result is a formal chain-level manipulation from these hypotheses and does not prove δ2(χ̂(V)) = χ(V) for actual bundles."
+  },
+  "mo-451072": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://mathoverflow.net/questions/451072"
+   ],
+   "reason": "MathOverflow 451072 asks whether PA can be complete for \"acyclic\" sentences (sentences whose variable-interaction graph is acyclic), i.e. whether some acyclic sentence is independent of PA. The Lean statement never defines PA and never asserts that PA is acyclically incomplete. Its PA-relevant content is part (3), which is conditional: for any theory T, if two models of T are separated by some sentence then they are separated by a flat acyclic sentence; the needed input for PA (Gödel's incompleteness, existence of two such models of PA) is left as a hypothesis, and the only unconditional instance is Robinson arithmetic Q (part 4), not PA. Moreover, the reduction in part (1) works by reusing a hub variable symbol so that every formula becomes \"star-shaped\", an interpretation of the poster's informal definition under which acyclicity is no restriction at all; whether this matches the intended notion is not addressed. The question about PA is therefore not what is proved.",
+   "pr": 275645
+  },
+  "mo-462618": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://mathoverflow.net/questions/462618",
+    "https://mathoverflow.net/a/467348"
+   ],
+   "reason": "MathOverflow 462618 asks for estimates of the diameter (\"God's number\") of the Masterball/Globe A/B permutation groups, whether the Cartier-Foata counting argument (as in Ellenberg's N^2 log N heuristic for Rubik's cubes) can be used, and (Question 2) whether Cartier-Foata counting generalises to Manin-type relations. The Lean statement contains no diameter estimate for these groups: it bundles the classical Cartier-Foata inversion identity for trace monoids, a generic counting lower bound in terms of the trace-monoid word count (not evaluated for the Globe groups), elementary facts about the defining permutations (orders of rotations, flips are involutions, commutation), explicit clique polynomials of chosen independence graphs, and textbook 2×2 Manin-matrix facts. None of this gives an explicit bound on the diameter of the Globe A/B groups, which is the open question; the stated content consists of known identities and routine checks.",
+   "pr": 275660
+  },
+  "mo-454972": {
+   "date": "2026-12-13",
+   "pr": 198448,
+   "evidence": [
+    "https://mathoverflow.net/questions/454972"
+   ],
+   "reason": "MathOverflow 454972 asks whether the small Zariski topos Sh(Spec R) can be extracted directly from the functor of points Spec R = Hom(R, -) on finitely presented rings, without building the locally ringed space; the comments sketch affirmative constructions (Blechschmidt: slice of the classifying topos of local rings, then cut down to the little Zariski topos; Simon Henry: sheaves over Spec R locally isomorphic to it). The Lean statement asks for an assignment from functors fpRing → Set to categories that recovers Sh(Spec R) for every commutative ring R, with no finite presentation assumption on R, and the proof is a disproof that exploits exactly this: for R = ℝ and R = 0 the restricted functors Hom(R, -) on (countable) finitely presented rings are naturally isomorphic (both are empty except at the zero ring), while Sh(Spec ℝ) is the topos of sets and Sh(Spec 0) is trivial. This only shows that Hom(R, -) restricted to finitely presented rings does not determine a non-finitely-presented R, an artefact of the formal encoding (the functor-of-points description presupposes R finitely presented, or the functor on all rings); it says nothing about the intended question, whose answer in the comments is affirmative."
+  },
+  "mo-479359": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://mathoverflow.net/questions/479359"
+   ],
+   "reason": "MathOverflow 479359 asks, for a torus G acting on a space X with π*: H*(BG; ℚ) → H*_G(X; ℚ) injective, whether a class a ∈ H^n_G(X) whose restriction b = i*(a) ≠ 0 lies in E_∞^{0,n} must be non-torsion (for b in E_∞ and for a in H*_G(X)) over R = H*(BG; ℚ), and how the R-module structure on the rows of the Leray-Serre spectral sequence (the map ψ in the cited papers) works. The Lean statement contains no space, torus action or Leray-Serre spectral sequence: Parts 1-3 are generic facts about filtered graded modules and abstract spectral-sequence data whose properties are hypotheses (free rows, vanishing differentials), and Part 4's \"counterexample\" is a hand-made cochain complex over ℤ[t] (not ℚ-cohomology of any Borel construction) in which t·a is a coboundary. Nothing shows that this algebraic model is the Borel cochain complex of an actual torus action, so it neither proves nor refutes the claim about X_G, and the explanatory requests (the map ψ, the increasing filtration) are only paraphrased as definitions.",
+   "pr": 275747
+  },
+  "mo-445087": {
+   "date": "2026-12-13",
+   "pr": 275647,
+   "evidence": [
+    "https://mathoverflow.net/questions/445087"
+   ],
+   "reason": "MathOverflow 445087 asks for an explanation of a step in Johnson's \"Spin structures and quadratic forms on surfaces\": how the homology given by an oppositely oriented band change (for instance two circles u, v merged into t) lifts to a homology in the unit tangent bundle UM, i.e. why the lifts satisfy the relation Johnson uses. The Lean statement contains no surface, no unit tangent bundle and no curves: H is an arbitrary abelian group with an element z, curves are just lists of elements of H, and a band-change \"move\" is defined to be allowed exactly when t + (u + v) = z. The geometric fact the question asks about is thus built into the definition as a hypothesis, and the theorem only checks the resulting bookkeeping (the sum plus m·z is invariant under such moves) and some quarter-turn arithmetic (4 + 4 - 4 = 4). It does not formalize, let alone prove, the lifting of the band-change homology to UM, and the question itself concerns a result already proved in Johnson's paper."
+  },
+  "mo-468904": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://mathoverflow.net/questions/468904"
+   ],
+   "reason": "MathOverflow 468904 asks whether one can compute the first Betti number or the fundamental group of the cyclic branched cover S = {z^n = f(x, y)} of the affine plane, in terms of f and n (the comments note that Zariski-van Kampen gives an algorithm for the branch-curve complement and that π_1 is trivial in generic cases). The Lean statement gives no such computation: it proves that for any contractible open cover of S (indeed the argument is a general fact about any space with such a cover) the fundamental group is isomorphic to an edge-path presentation built from the path components of overlaps, and that b_1 is the rank of the corresponding abelianised relation module. This \"answer\" re-encodes π_1(S) through an arbitrary cover of S itself and contains no information about f, n, the branch curve or the singularities; it is the generic van Kampen/nerve presentation, not a computation of the asked invariants.",
+   "pr": 276690
+  },
+  "mo-434961": {
+   "date": "2026-12-13",
+   "pr": 275566,
+   "evidence": [
+    "https://mathoverflow.net/questions/434961"
+   ],
+   "reason": "MathOverflow 434961 is a request for an explanation of terminology: what a monoidal structure on a module category is and why the module categories of U_h(sl_2) and U(sl_2)[[h]] carry different monoidal structures although the algebras are isomorphic (a comment already answers that the tensor product of modules is defined through the comultiplication). There is no open mathematical claim. The Lean statement does not mention U_h(sl_2) or U(sl_2)[[h]] at all: it proves generic facts (algebra isomorphisms transport modules, cocommutativity is equivalent to the flip being a module map, bialgebra isomorphisms preserve cocommutativity) and exhibits two bialgebra structures on the toy algebra Fin 3 → ℚ. It does not state anything about the two quantum-group module categories (for instance whether they are monoidally equivalent, which by the Drinfeld-Kohno theory depends on the associator allowed), so it neither formalizes the question nor an answer about the actual objects."
+  },
+  "mo-450292": {
+   "date": "2026-12-13",
+   "pr": 275695,
+   "evidence": [
+    "https://mathoverflow.net/questions/450292"
+   ],
+   "reason": "MathOverflow 450292 asks what object (an analogue of the cotangent complex) classifies deformations of group schemes or Hopf algebras, and specifically what it is explicitly in simple examples such as smooth group schemes G, noting that U(g) has Hopf but no algebra deformations. The Lean statement instead formalizes the first two terms of the classical Gerstenhaber-Schack bialgebra complex: it shows D² ∘ D¹ = 0, that first-order bialgebra deformations over dual numbers are exactly the GS 2-cocycles and gauge equivalence is exactly differing by a GS coboundary (the standard Gerstenhaber-Schack result from 1990, not new), and exhibits one toy 4-dimensional bialgebra with a nontrivial coalgebra-only deformation. It contains no cotangent complex, no group scheme, no higher-order obstruction theory and no explicit computation for smooth group schemes or U(g), which is what the question asks; the stated content is a formal check of a known classification."
+  },
+  "mo-435262": {
+   "date": "2026-12-13",
+   "pr": 275562,
+   "evidence": [
+    "https://mathoverflow.net/questions/435262"
+   ],
+   "reason": "MathOverflow 435262 informally asks whether the Suzuki and Ree groups have associated Lie algebras over finite fields \"in the same way\" as the other groups of Lie type (of dimensions 5, 7 and 26). The Lean statement does not give a precise version of that question or of a negative answer: it fixes Chevalley bases of b2, g2, f4 in characteristic 2 or 3, defines the differential dσ of the exceptional isogeny as an explicit nilpotent map with ker = im = the short-root ideal, notes that dσ∘θ has only the trivial fixed point (immediate from (dσ)² = 0), and records known structural facts about the short-root ideals (Heisenberg for B2, simple and unique proper ideal for G2 and F4). None of this states that no \"associated Lie algebra\" of the Suzuki or Ree groups exists in any defined sense (other constructions are not excluded), nor constructs one; the statement only collects properties of the natural candidates, so the question as asked is not what is stated."
+  },
+  "mo-479362": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://mathoverflow.net/questions/479362"
+   ],
+   "reason": "MathOverflow 479362 asks for a conceptual reason, usable for a streamlined (e.g. cubical type theory) proof, for Toda's Jacobi-type identity for Toda brackets of maps of spaces, [[α,β,γ],Σδ,Σε] + [α,[β,γ,δ],Σε] + [α,β,[γ,δ,ε]] = 0. The Lean statement replaces spaces and Toda brackets by Massey-type triple products in an abstract differential graded category, where the identity is a short algebraic consequence of the Maurer-Cartan/Bianchi identity for a strictly upper-triangular matrix (a standard fact about Massey products), plus a toy poset example. It does not involve topological spaces, suspensions or homotopies, nor any comparison showing that Toda brackets in the homotopy category of spaces (which is not the homotopy category of a dg category) are such Massey products; hence it does not prove or explain Toda's identity for the brackets the question is about.",
+   "pr": 275746
+  },
+  "mo-440976": {
+   "date": "2026-12-13",
+   "pr": 275568,
+   "evidence": [
+    "https://mathoverflow.net/questions/440976"
+   ],
+   "reason": "MathOverflow 440976 asks to what extent Bourbaki's theorem (k[P]^W is a polynomial algebra on the fundamental orbit sums) extends to non-reduced root systems, with the real interest being Richardson's algebra k[A]^{W_0} for a maximal θ-split torus A of a symmetric space G/G^θ, and whether its generators can be taken as eigenfunctions in k[G/G^θ] with weights the fundamental weights of Vust. The Lean statement only treats the abstract root system BC_n: it shows its weight lattice is ℤ^n (the weight lattice of C_n) and that R[ℤ^n]^{W} is polynomial on the fundamental orbit sums, which is Bourbaki's theorem for C_n since BC_n has the same Weyl group and weight lattice, plus a non-UFD example for an index-2 sublattice with n = 3. It does not touch the symmetric-space setting, the lattice of the θ-split torus, or the eigenfunction generators that the question is about, so the stated result is a routine special observation rather than the question."
+  },
+  "mo-433548": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://mathoverflow.net/questions/433548"
+   ],
+   "reason": "MathOverflow 433548 asks whether there is a natural way to single out the length of the unit circle (2π) in the Euclidean plane over a non-Archimedean Euclidean field, given that the Dedekind gap Π between inscribed and circumscribed perimeters can be infinite. The Lean statement does not state any answer to this: it bundles elementary facts (Archimedes' doubling recursion, monotonicity and separation of the perimeters, Π is at most a point in the Archimedean case, Π is an infinitesimal coset and hence infinite in the non-Archimedean case, which the question itself already notes, no sup/inf of the perimeter sets, invariance of Π under order automorphisms) and one construction of a Laurent-series field with an automorphism σ fixing the embedded copy of R and rescaling t. It contains no claim that no natural (for example automorphism-invariant) choice of an element of Π exists; in fact in the constructed field σ fixes ι(r0) for r0 the real 2π, so the natural candidate is not excluded. The informal question is therefore not stated, only side observations from the question and its comments.",
+   "pr": 275501
+  },
+  "mo-456080": {
+   "date": "2026-12-13",
+   "pr": 275683,
+   "evidence": [
+    "https://mathoverflow.net/questions/456080"
+   ],
+   "reason": "MathOverflow 456080 asks, in characteristic 0, for an example of an E_∞-algebra that is not a C_∞-algebra; the comments (Fernando Muro, citing Loday-Vallette 13.1.10, and Bertram Arnold) explain that in characteristic 0 the two notions coincide up to the usual equivalences, so no such example exists in the intended sense. The Lean statement does not define E_∞-algebras or C_∞-algebras at all: it takes the three-dimensional cochain complex N*(Δ¹; ℚ) with explicit formulas for the cup product and ∪₁, checks some identities by ring, and observes that the cup product is not graded-commutative on the nose (e0 ∪ e01 ≠ e01 ∪ e0), plus an explicit symmetrisation, an m3 and a deformation retract to ℚ. That a particular binary operation is not strictly commutative is a trivial finite computation and does not show that some E_∞-algebra admits no C_∞-structure; it is a different, weaker claim than the question, whose intended answer is already in the comments."
   }
  },
  "known": {
@@ -112260,6 +112507,24 @@
    ],
    "reason": "The Lean statement is Conjecture 5 of arXiv:2505.00241: if H_a : y^2 = x(x^4-1)(x^4+ax^2+1) is superspecial (zero Cartier-Manin matrix), then a lies in F_{p^2}. This is not the catalogued count conjecture ([p/48] classes for p = 1,7 mod 8). The proof file's own attribution header says this quadratic descent was established in Ryo Ohashi, arXiv:2606.10414v1 (9 Jun 2026), Theorem 1.3. The abstract confirms that if a hyperelliptic curve in Rosenhain form is superspecial, then each lambda_i, 1 - lambda_i and lambda_i - lambda_j is a square in F_{p^2}. Here 0, 1 and infinity are branch points and the roots s of s^4 + a s^2 + 1 are Rosenhain parameters, so s lies in F_{p^2} and hence so does a = -(s^4+1)/s^2. The proof formalises exactly this reduction. The result existed before the proof PR 184015 (Dec 2026).",
    "note": ""
+  },
+  "mo-444961": {
+   "date": "2026-12-13",
+   "pr": 275564,
+   "evidence": [
+    "https://mathoverflow.net/questions/444961",
+    "https://mathoverflow.net/questions/444961#comment1149131_444961"
+   ],
+   "reason": "MathOverflow 444961 asks for counterexamples to Simon's definable (p,q)-theorem (proved by Kaplan for NIP theories) outside NIP, for example in NTP2 theories; the asker added in the comments that any example is of interest. The Lean statement's counterexample is the formula E(x, y1) ∧ ¬E(x, y2) in the random (Rado) graph, a simple and hence NTP2 theory. That exact counterexample was already given in the question's comments by James E Hanson on the day the question was posted (\"For arbitrary formulas, a good counterexample is xEa ∧ ¬xEb in the random graph\"), and the asker acknowledged it. The proof only verifies this known example (in a concrete model on ℕ, with non-forking approximated by non-dividing along pair-indiscernible sequences and finite parameter lists in place of a model M), so the content was settled on the source page before the proof."
+  },
+  "mo-474653": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://mathoverflow.net/questions/474653",
+    "https://mathoverflow.net/questions/474653#comment1233502_474653"
+   ],
+   "reason": "MathOverflow 474653 asks whether L^p(ℝ^n) ⊆ L^p(ℝ^n) * L^1(ℝ^n), i.e. whether every p-integrable function is a convolution of an integrable and a p-integrable function. The Lean statement asks exactly this for 1 ≤ p < ∞ (the case p = ∞ fails, as a comment notes), and the proof constructs an approximate identity and applies the Cohen-Hewitt factorization theorem. This is a classical result: the Cohen-Hewitt factorization theorem gives L^1 * L^p = L^p for 1 ≤ p < ∞, and the question's comments (Hjalmar Rosengren, acknowledged by the asker as answering the question) point to Edwin Hewitt, \"The ranges of certain convolution operators\", Math. Scand. 15 (1964), 147-155, where exactly this factorization is discussed. The result was therefore known long before the proof.",
+   "pr": 181105
   }
  },
  "reviewed": "2026-12-13"
