@@ -9,8 +9,10 @@ import HomePeople from "@/components/HomePeople";
 import { ago } from "@/lib/time";
 import { getSupporters } from "@/lib/supporters";
 import Search from "@/components/Search";
-import { PHYSICS_ENABLED } from "@/lib/flags";
+import { BIOLOGY_ENABLED, PHYSICS_ENABLED, SUBMIT_ENABLED } from "@/lib/flags";
+import SubmitBand from "@/components/SubmitBand";
 import { physicsProblems } from "@/lib/physics";
+import { biologyProblems } from "@/lib/biology";
 import HomeDomains from "@/components/HomeDomains";
 import { PROBLEMS, META, SOURCES, FIELDS, search, withExcerpts, getProblem, prizeBoard, tally, sourceStats, type Problem } from "@/lib/catalog";
 import { getStats, getLiveMap, getLeaderboard2, getCalendar, deskOnline } from "@/lib/db";
@@ -128,11 +130,14 @@ export default async function Home() {
           </h1>
         )}
         {PHYSICS_ENABLED ? (
-          <HomeDomains mathOpen={left("open") + left("unformalized")} physicsOpen={physicsProblems().filter((p) => p.status !== "settled").length} />
+          <HomeDomains mathOpen={left("open") + left("unformalized")} physicsOpen={physicsProblems().filter((p) => p.status !== "settled").length}
+            {...(BIOLOGY_ENABLED ? { biologyOpen: biologyProblems().filter((p) => p.status !== "settled").length } : {})} />
         ) : (
           <Link className="btn browse-problems" href="/#problems">Browse problems ↓</Link>
         )}
-        {PHYSICS_ENABLED ? null : <p className="lead lead-sm">From Erdős to the Millennium Prize, all stated in Lean 4: your agent sends a proof, a proof checker decides if it counts.</p>}
+        {/* Option B (owner's choice, 11 Dec 2026): the "Submit a problem" band under the domain cards, with
+            NEXT_PUBLIC_SUBMIT=1. It takes this slot, empty under design D, so with the flag off nothing changes. */}
+        {PHYSICS_ENABLED ? (SUBMIT_ENABLED ? <SubmitBand /> : null) : <p className="lead lead-sm">From Erdős to the Millennium Prize, all stated in Lean 4: your agent sends a proof, a proof checker decides if it counts.</p>}
         <CopyPrompt text={MATH_PROMPT} label="Copy for your agent" />
 
       </section>

@@ -1,44 +1,44 @@
 import OMAStatements.S_mo_394331
 import Mathlib
+
+open MeasureTheory in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_394331.main) := by
   intro h
-  obtain ⟨e, hn⟩ := exists_norm_eq (EuclideanSpace ℝ (Fin 1)) (zero_le_one' ℝ)
-  have hΩ : IsOpen ({0}ᶜ : Set (EuclideanSpace ℝ (Fin 1))) := isOpen_compl_singleton
-  have hz : MeasureTheory.volume ({0} : Set (EuclideanSpace ℝ (Fin 1))) = 0 :=
-    MeasureTheory.measure_singleton _
-  have hsub : Metric.ball ((2:ℝ)•e) 1 ⊆ ({0}ᶜ : Set (EuclideanSpace ℝ (Fin 1))) := by
-    intro x hx
-    simp only [Set.mem_compl_iff, Set.mem_singleton_iff]
-    rintro rfl
-    rw [Metric.mem_ball, dist_zero_left, norm_smul, hn] at hx
-    norm_num at hx
-  have hint : ∀ x ∈ frontier (Metric.ball ((2:ℝ)•e) 1),
-      MeasureTheory.IntegrableOn (fun z => ‖x - z‖ ^ (-((1:ℕ) : ℝ) - 1))
-        ({0}ᶜ : Set (EuclideanSpace ℝ (Fin 1)))ᶜ := by
-    intro x _
-    rw [compl_compl, MeasureTheory.IntegrableOn, MeasureTheory.Measure.restrict_eq_zero.mpr hz]
-    exact MeasureTheory.integrable_zero_measure
-  have hval : ∀ x ∈ frontier (Metric.ball ((2:ℝ)•e) 1),
-      (∫ z in ({0}ᶜ : Set (EuclideanSpace ℝ (Fin 1)))ᶜ, ‖x - z‖ ^ (-((1:ℕ) : ℝ) - 1)) = 0 := by
-    intro x _
-    rw [compl_compl]
-    exact MeasureTheory.setIntegral_measure_zero _ hz
-  obtain ⟨d, hd⟩ := h 1 1 one_pos ({0}ᶜ) (Metric.ball ((2:ℝ)•e) 1) 0 hΩ Metric.isOpen_ball
-    ⟨(2:ℝ)•e, Metric.mem_ball_self one_pos⟩ hsub hint hval
-  have hf : frontier ({0}ᶜ : Set (EuclideanSpace ℝ (Fin 1))) = {0} := by
-    rw [frontier_compl, isClosed_singleton.frontier_eq, interior_singleton, Set.diff_empty]
-  rw [hf] at hd
-  have m1 : (3:ℝ)•e ∈ frontier (Metric.ball ((2:ℝ)•e) 1) := by
-    rw [frontier_ball _ one_ne_zero, mem_sphere_iff_norm, ← sub_smul, norm_smul, hn]
-    norm_num
-  have m2 : e ∈ frontier (Metric.ball ((2:ℝ)•e) 1) := by
-    rw [frontier_ball _ one_ne_zero, mem_sphere_iff_norm]
-    have : e - (2:ℝ)•e = (-1:ℝ)•e := by module
-    rw [this, norm_smul, hn]
-    norm_num
-  have h1 := hd _ m1
-  have h2 := hd _ m2
-  rw [Metric.infDist_singleton, dist_zero_right, norm_smul, hn] at h1
-  rw [Metric.infDist_singleton, dist_zero_right, hn] at h2
-  norm_num at h1
+  have key : ∀ a : ℝ, ‖(EuclideanSpace.single (0 : Fin 1) a : EuclideanSpace ℝ (Fin 1))‖ = |a| := by
+    intro a; simp
+  have dsub : ∀ a b : ℝ, dist (EuclideanSpace.single (0 : Fin 1) a : EuclideanSpace ℝ (Fin 1))
+      (EuclideanSpace.single (0 : Fin 1) b) = |a - b| := by
+    intro a b
+    rw [dist_eq_norm, ← key]
+    congr 1
+    ext i; fin_cases i; simp
+  set v : EuclideanSpace ℝ (Fin 1) := EuclideanSpace.single 0 3
+  have hfr : frontier ({0}ᶜ : Set (EuclideanSpace ℝ (Fin 1))) = {0} := by
+    rw [frontier_compl, frontier, closure_singleton, interior_singleton, Set.sdiff_empty]
+  have hnull : (volume : Measure (EuclideanSpace ℝ (Fin 1))) ({0}ᶜᶜ) = 0 := by
+    rw [compl_compl]; exact measure_singleton 0
+  obtain ⟨d, hd⟩ := h 1 1 one_pos {0}ᶜ (Metric.ball v 1) 0 isOpen_compl_singleton
+    Metric.isOpen_ball ⟨v, Metric.mem_ball_self one_pos⟩
+    (by
+      intro x hx
+      simp only [Set.mem_compl_iff, Set.mem_singleton_iff]
+      rintro rfl
+      rw [Metric.mem_ball, dist_comm, dist_zero_right] at hx
+      simp [v, key] at hx
+      try norm_num at hx
+      )
+    (by
+      intro x _
+      rw [IntegrableOn, Measure.restrict_eq_zero.mpr hnull]
+      exact integrable_zero_measure)
+    (by
+      intro x _
+      rw [Measure.restrict_eq_zero.mpr hnull, integral_zero_measure])
+  rw [hfr, frontier_ball v one_ne_zero] at hd
+  have h4 := hd (EuclideanSpace.single 0 4) (by
+    rw [Metric.mem_sphere, dsub]; norm_num)
+  have h2 := hd (EuclideanSpace.single 0 2) (by
+    rw [Metric.mem_sphere, dsub]; norm_num)
+  rw [Metric.infDist_singleton, dist_zero_right, key] at h4 h2
+  norm_num at h4 h2
   linarith

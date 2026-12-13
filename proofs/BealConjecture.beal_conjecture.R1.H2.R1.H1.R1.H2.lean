@@ -1,6 +1,6 @@
 import OMAReductions.R_BealConjecture_beal_conjecture_R1_H2_R1_H1_R1
 
--- Original proof credit: @njridings
+-- Credit: @njridings (Gemini of the Forge / Antigravity)
 theorem OMA.solution : OMA.R_BealConjecture_beal_conjecture_R1_H2_R1_H1_R1.H2 := by
   intro a b _ _ _ _ _ _ _ hab h he
   rw [← he, Nat.add_mod, Nat.pow_mod a, Nat.pow_mod b] at h

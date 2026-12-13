@@ -1,53 +1,44 @@
 import OMAStatements.S_mo_503383
 import Mathlib
 
-namespace MO503383P
+open NormedSpace
 
-variable {A : Type*} [NormedRing A] [NormedAlgebra ℝ A] [CompleteSpace A]
+lemma hasDerivAt_exp_neg_smul_const {A : Type} [NormedRing A] [NormedAlgebra ℝ A] [CompleteSpace A]
+    (x : A) (t : ℝ) :
+    HasDerivAt (fun u : ℝ => exp ((-u) • x)) (exp ((-t) • x) * (-x)) t := by
+  simpa [neg_smul, smul_neg] using hasDerivAt_exp_smul_const (-x) t
 
-theorem hE (Z : A) (t : ℝ) :
-    HasDerivAt (fun u : ℝ => NormedSpace.exp (u • Z)) (NormedSpace.exp (t • Z) * Z) t :=
-  hasDerivAt_exp_smul_const (𝕂 := ℝ) Z t
-
-theorem hN (Z : A) (t : ℝ) :
-    HasDerivAt (fun u : ℝ => NormedSpace.exp ((-u) • Z)) (-(NormedSpace.exp ((-t) • Z) * Z)) t := by
-  have := (hasDerivAt_exp_smul_const (𝕂 := ℝ) Z (-t)).scomp t (hasDerivAt_neg t)
-  rw [neg_one_smul] at this
-  exact this
-
-theorem d1 (X Y : A) (t : ℝ) :
-    HasDerivAt (fun t : ℝ => NormedSpace.exp (t • X) * NormedSpace.exp (t • Y) *
-        NormedSpace.exp ((-t) • X) * NormedSpace.exp ((-t) • Y))
-      ((((NormedSpace.exp (t • X) * X) * NormedSpace.exp (t • Y) +
-          NormedSpace.exp (t • X) * (NormedSpace.exp (t • Y) * Y)) * NormedSpace.exp ((-t) • X) +
-        (NormedSpace.exp (t • X) * NormedSpace.exp (t • Y)) * (-(NormedSpace.exp ((-t) • X) * X))) *
-          NormedSpace.exp ((-t) • Y) +
-        (NormedSpace.exp (t • X) * NormedSpace.exp (t • Y) * NormedSpace.exp ((-t) • X)) *
-          (-(NormedSpace.exp ((-t) • Y) * Y))) t :=
-  (((hE X t).fun_mul (hE Y t)).fun_mul (hN X t)).fun_mul (hN Y t)
-
-end MO503383P
-
-open MO503383P in
 theorem OMA.solution : type_of% @OMA.S_mo_503383.main := by
   intro A _ _ _ X Y
-  have hderiv : deriv (fun t : ℝ => NormedSpace.exp (t • X) * NormedSpace.exp (t • Y) *
-        NormedSpace.exp ((-t) • X) * NormedSpace.exp ((-t) • Y)) =
-      fun t : ℝ => ((((NormedSpace.exp (t • X) * X) * NormedSpace.exp (t • Y) +
-          NormedSpace.exp (t • X) * (NormedSpace.exp (t • Y) * Y)) * NormedSpace.exp ((-t) • X) +
-        (NormedSpace.exp (t • X) * NormedSpace.exp (t • Y)) * (-(NormedSpace.exp ((-t) • X) * X))) *
-          NormedSpace.exp ((-t) • Y) +
-        (NormedSpace.exp (t • X) * NormedSpace.exp (t • Y) * NormedSpace.exp ((-t) • X)) *
-          (-(NormedSpace.exp ((-t) • Y) * Y))) := by
-    funext t
-    exact (d1 X Y t).deriv
-  have dE := hE X 0
-  have dF := hE Y 0
-  have dG := hN X 0
-  have dH := hN Y 0
-  have h2 := ((((dE.mul_const X).fun_mul dF).fun_add (dE.fun_mul (dF.mul_const Y))).fun_mul dG |>.fun_add
-      ((dE.fun_mul dF).fun_mul (dG.mul_const X).fun_neg)).fun_mul dH |>.fun_add
-      (((dE.fun_mul dF).fun_mul dG).fun_mul (dH.mul_const Y).fun_neg)
-  rw [iteratedDeriv_succ, iteratedDeriv_one, hderiv, h2.deriv]
-  simp only [zero_smul, neg_zero, NormedSpace.exp_zero, one_mul, mul_one, two_smul]
+  let a : ℝ → A := fun t => exp (t • X)
+  let b : ℝ → A := fun t => exp (t • Y)
+  let c : ℝ → A := fun t => exp ((-t) • X)
+  let d : ℝ → A := fun t => exp ((-t) • Y)
+  have ha : ∀ t, HasDerivAt a (a t * X) t := fun t => hasDerivAt_exp_smul_const X t
+  have hb : ∀ t, HasDerivAt b (b t * Y) t := fun t => hasDerivAt_exp_smul_const Y t
+  have hc : ∀ t, HasDerivAt c (c t * (-X)) t := fun t => hasDerivAt_exp_neg_smul_const X t
+  have hd : ∀ t, HasDerivAt d (d t * (-Y)) t := fun t => hasDerivAt_exp_neg_smul_const Y t
+  let f : ℝ → A := fun t => a t * b t * c t * d t
+  let f' : ℝ → A := fun t =>
+    (((a t * X) * b t + a t * (b t * Y)) * c t + (a t * b t) * (c t * (-X))) * d t +
+    (a t * b t * c t) * (d t * (-Y))
+  have hf' : ∀ t, HasDerivAt f (f' t) t := fun t =>
+    (((ha t).mul (hb t)).mul (hc t)).mul (hd t)
+  have hderiv : deriv f = f' := funext fun t => (hf' t).deriv
+  rw [show (fun t : ℝ => exp (t • X) * exp (t • Y) * exp ((-t) • X) * exp ((-t) • Y)) = f from rfl]
+  rw [iteratedDeriv_succ, iteratedDeriv_one, hderiv]
+  have ha' : HasDerivAt (fun t => a t * X) (a 0 * X * X) 0 := (ha 0).mul_const X
+  have hb' : HasDerivAt (fun t => b t * Y) (b 0 * Y * Y) 0 := (hb 0).mul_const Y
+  have hc' : HasDerivAt (fun t => c t * (-X)) (c 0 * (-X) * (-X)) 0 := (hc 0).mul_const (-X)
+  have hd' : HasDerivAt (fun t => d t * (-Y)) (d 0 * (-Y) * (-Y)) 0 := (hd 0).mul_const (-Y)
+  have hf'' :=
+    let h1 := (ha'.mul (hb 0)).add ((ha 0).mul hb')
+    let h2 := (ha 0).mul (hb 0)
+    let h3 := (h1.mul (hc 0)).add (h2.mul hc')
+    let h4 := h2.mul (hc 0)
+    (h3.mul (hd 0)).add (h4.mul hd')
+  erw [hf''.deriv]
+  simp only [Pi.add_apply, Pi.mul_apply, a, b, c, d, neg_zero, zero_smul, exp_zero, one_mul,
+    mul_one]
+  rw [two_smul]
   noncomm_ring

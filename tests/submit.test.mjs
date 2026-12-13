@@ -827,6 +827,9 @@ test("the queue: claims never overlap, whole submissions, leases, reports, credi
   assert.equal(db.prepare("SELECT credit FROM sub_queue WHERE seq = 1").get().credit, "ok");
   const rec = await s.receiptForCredit(2);
   assert.equal(rec.landedSha, sha);
+  // when the landing was recorded: the verdict route scores the credit at that time (lib/points.ts pointsAtMerge)
+  assert.equal(rec.landedAt, db.prepare("SELECT landed_at FROM sub_queue WHERE seq = 2").get().landed_at);
+  assert.ok(Number.isFinite(Date.parse(rec.landedAt)));
   const pr = receiptAsPr(rec, "https://lefttosolve.com/", "added");
   assert.equal(pr.url, "https://lefttosolve.com/r/2#statements/q1.lean");   // (manifest order: by path)
   assert.equal(pr.handle, "alice");

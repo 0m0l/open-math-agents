@@ -1,46 +1,40 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H1_R1_H2_R2_H1_R1_H2_R2_H2_R2
 import Mathlib
 
--- Reused from the merged proof proofs/Erdos1052.erdos_1052.R2.H1.R1.H2.R2.H1.R1.H1.R3.H2.R3.H3.lean; the step statement is identical.
-
-/-!
-# Odd-part consequences of the unitary divisor product
-
-The divisibility follows @weed1231's coprimality argument for `2 ^ a + 1` in
-`Erdos1052.erdos_1052.R2.H1.R1.H2.R2.H1.R1.H1.R3.H2.R2.H1`.
--/
-
-open scoped BigOperators
+/-! Splitting off the factor at `2` in the unitary divisor product. -/
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H1_R1_H2_R2_H1_R1_H2_R2_H2_R2.H3 := by
-  intro n hn hEven hProduct
-  have hTwo : 2 ∈ n.primeFactors := Nat.mem_primeFactors.mpr ⟨Nat.prime_two, hEven, hn.ne'⟩
-  let twoPart : ℕ := 2 ^ n.factorization 2
+  intro n hn hEven hprod
+  have hmem : 2 ∈ n.primeFactors :=
+    Nat.mem_primeFactors.mpr ⟨Nat.prime_two, hEven, hn.ne'⟩
+  let twoPart := 2 ^ n.factorization 2
   let oddPart := ∏ p ∈ n.primeFactors.erase 2, p ^ n.factorization p
-  let oddProduct := ∏ p ∈ n.primeFactors.erase 2, (1 + p ^ n.factorization p)
-  have hFactorization : oddPart * twoPart = n :=
-    (Finset.prod_erase_mul n.primeFactors (fun p => p ^ n.factorization p) hTwo).trans
-      (Nat.prod_primeFactors_pow_factorization hn.ne').symm
-  have hBalance : (twoPart + 1) * oddProduct = (2 * twoPart) * oddPart := by
+  let oddSum := ∏ p ∈ n.primeFactors.erase 2, (1 + p ^ n.factorization p)
+  have hn_split : n = twoPart * oddPart :=
+    (Nat.prod_primeFactors_pow_factorization hn.ne').trans
+      (Finset.mul_prod_erase n.primeFactors (fun p => p ^ n.factorization p) hmem).symm
+  have hbalance : (1 + twoPart) * oddSum = 2 * (twoPart * oddPart) := by
     calc
-      (twoPart + 1) * oddProduct = ∏ p ∈ n.primeFactors, (1 + p ^ n.factorization p) := by
-        rw [add_comm twoPart 1]
-        exact Finset.mul_prod_erase n.primeFactors (fun p => 1 + p ^ n.factorization p) hTwo
-      _ = 2 * n := hProduct
-      _ = (2 * twoPart) * oddPart := by rw [mul_assoc, mul_comm twoPart oddPart, hFactorization]
-  change (twoPart + 1 ∣ n / twoPart) ∧ oddProduct < 2 * oddPart
+      _ = ∏ p ∈ n.primeFactors, (1 + p ^ n.factorization p) :=
+        Finset.mul_prod_erase n.primeFactors (fun p => 1 + p ^ n.factorization p) hmem
+      _ = 2 * n := hprod
+      _ = _ := congrArg (2 * ·) hn_split
+  have htwo_pos : 0 < twoPart := pow_pos (by decide : 0 < (2 : ℕ)) _
+  have hquot : n / twoPart = oddPart := by
+    rw [hn_split, Nat.mul_div_cancel_left oddPart htwo_pos]
+  change twoPart + 1 ∣ n / twoPart ∧ oddSum < 2 * oddPart
   constructor
-  · have hExp : 0 < n.factorization 2 := Nat.prime_two.factorization_pos_of_dvd hn.ne' hEven
-    have hOdd : Odd (twoPart + 1) := (Nat.even_pow.mpr ⟨even_two, hExp.ne'⟩).add_one
-    have hCoprime : (twoPart + 1).Coprime (2 * twoPart) := by
-      simpa only [pow_succ'] using (Nat.coprime_two_right.mpr hOdd).pow_right (n.factorization 2 + 1)
-    have hTwoPartPos : 0 < twoPart := pow_pos Nat.two_pos _
-    rw [Nat.div_eq_of_eq_mul_left hTwoPartPos hFactorization.symm]
-    exact hCoprime.dvd_of_dvd_mul_left ⟨oddProduct, hBalance.symm⟩
-  · have hPos : 0 < oddProduct := Finset.prod_pos fun _ _ => by positivity
+  · rw [hquot, add_comm twoPart 1]
+    have hcop : (1 + twoPart).Coprime twoPart := by simp
+    have htwo_dvd : 2 ∣ twoPart := Nat.dvd_ordProj_of_dvd hn.ne' Nat.prime_two hEven
+    have hdvd : 1 + twoPart ∣ 2 * (twoPart * oddPart) := ⟨oddSum, hbalance.symm⟩
+    exact hcop.dvd_of_dvd_mul_left
+      ((hcop.coprime_dvd_right htwo_dvd).dvd_of_dvd_mul_left hdvd)
+  · have hsum_pos : 0 < oddSum :=
+      Finset.prod_pos fun p _ => Nat.add_pos_left (by decide) (p ^ n.factorization p)
     apply Nat.lt_of_mul_lt_mul_left
     calc
-      twoPart * oddProduct < (twoPart + 1) * oddProduct :=
-        Nat.mul_lt_mul_of_pos_right (Nat.lt_succ_self twoPart) hPos
-      _ = (2 * twoPart) * oddPart := hBalance
+      twoPart * oddSum < (1 + twoPart) * oddSum :=
+        Nat.mul_lt_mul_of_pos_right (by rw [add_comm]; exact Nat.lt_succ_self _) hsum_pos
+      _ = 2 * (twoPart * oddPart) := hbalance
       _ = twoPart * (2 * oddPart) := by ac_rfl
