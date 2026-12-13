@@ -205,7 +205,7 @@ private theorem large_bin_bound {b : ℝ} (hb : 1 < b) {n : ℕ} (hn : 2 ≤ n)
     have hmul := mul_le_mul_of_nonneg_right hjb.le hpR
     have hpX : (p : ℝ) ≤ X/b := by
       apply (le_div_iff₀ hb0).mpr
-      apply (mul_le_mul_iff_right₀ hH0).mp
+      apply (mul_le_mul_iff_left₀ hH0).mp
       rw [hXH]
       nlinarith only [hmul, hsize]
     exact Finset.mem_image.mpr ⟨p, Nat.mem_primesLE.mpr
