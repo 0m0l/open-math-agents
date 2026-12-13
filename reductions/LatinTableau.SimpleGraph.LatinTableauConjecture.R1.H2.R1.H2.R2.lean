@@ -77,7 +77,8 @@ private theorem cdsOfCliques {R V : Type} [Fintype R] [Fintype V] (G : SimpleGra
     · intro hx
       obtain ⟨r, i, rfl⟩ := hcover x
       change C (e r i) < k at hx
-      exact Set.mem_iUnion.mpr ⟨r, i, by simpa only [hColor] using hx, rfl⟩
+      rw [hColor] at hx
+      exact Set.mem_iUnion.mpr ⟨r, i, hx, rfl⟩
     · intro hx
       obtain ⟨r, i, hi, rfl⟩ := Set.mem_iUnion.mp hx
       change C (e r i) < k
