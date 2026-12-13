@@ -20,11 +20,7 @@ lemma q18 (y : ℝ) (m : ℤ) :
 lemma psi_add_one (y : ℝ) : psi (y + 1) = psi y + 3 / 4 := by
   simpa using q18 y 1
 
-lemma q43 (m : ℤ) : psi (m : ℝ) = (3 / 4 : ℝ) * (m : ℝ) := by
-  unfold psi
-  rw [Int.floor_intCast]
-  have : max (0 : ℝ) ((m : ℝ) - (m : ℝ) - 1 / 4) = 0 := max_eq_left (by linarith)
-  rw [this, add_zero]
+lemma q43 (m : ℤ) : psi (m : ℝ) = (3 / 4 : ℝ) * (m : ℝ) := by simp [psi]
 
 lemma q15 (m : ℤ) {y : ℝ} (hlo : (m : ℝ) ≤ y) (hhi : y ≤ (m : ℝ) + 1 / 4) :
     psi y = (3 / 4 : ℝ) * (m : ℝ) := by
@@ -41,10 +37,10 @@ lemma q16 {y₁ y₂ : ℝ} (hle : y₁ ≤ y₂)
   rw [← hfl]
   rcases le_total (y₁ - (Int.floor y₁ : ℝ) - 1 / 4) 0 with h1 | h1 <;>
   rcases le_total (y₂ - (Int.floor y₁ : ℝ) - 1 / 4) 0 with h2 | h2
-  · rw [max_eq_left h1, max_eq_left h2]; constructor <;> linarith
-  · rw [max_eq_left h1, max_eq_right h2]; constructor <;> linarith
-  · rw [max_eq_right h1, max_eq_left h2]; constructor <;> linarith
-  · rw [max_eq_right h1, max_eq_right h2]; constructor <;> linarith
+  · grind
+  · grind
+  · grind
+  · grind
 
 lemma q34 (y : ℝ) :
     0 ≤ psi ((Int.floor y : ℝ) + 1) - psi y ∧
@@ -53,13 +49,12 @@ lemma q34 (y : ℝ) :
   have hhi : y < (Int.floor y : ℝ) + 1 := Int.lt_floor_add_one y
   have hceil : psi ((Int.floor y : ℝ) + 1) = (3 / 4 : ℝ) * ((Int.floor y : ℝ) + 1) := by
     have := q43 (Int.floor y + 1)
-    push_cast at this
-    exact this
+    grind
   rw [hceil]
   unfold psi
   rcases le_total (y - (Int.floor y : ℝ) - 1 / 4) 0 with h | h
-  · rw [max_eq_left h]; constructor <;> linarith
-  · rw [max_eq_right h]; constructor <;> linarith
+  · grind
+  · grind
 
 lemma q9 {y₁ y₂ : ℝ} (hle : y₁ ≤ y₂) :
     0 ≤ psi y₂ - psi y₁ ∧ psi y₂ - psi y₁ ≤ y₂ - y₁ := by
@@ -97,8 +92,8 @@ lemma q13 (y : ℝ) :
   have hhi : y < (Int.floor y : ℝ) + 1 := Int.lt_floor_add_one y
   unfold psi
   rcases le_total (y - (Int.floor y : ℝ) - 1 / 4) 0 with h | h
-  · rw [max_eq_left h]; constructor <;> linarith
-  · rw [max_eq_right h]; constructor <;> linarith
+  · grind
+  · grind
 
 lemma q45 (y₀ : ℝ) {z : ℝ} (hz2 : z ≤ 2) :
     z - (psi (y₀ + z) - psi y₀) ≤ 1 / 2 := by
@@ -127,8 +122,7 @@ noncomputable def eta (j : ℕ) : ℝ := ((2 : ℝ) ^ (3 * j + 6))⁻¹ * q1 j
 noncomputable def q3 (k : ℕ) (s x : ℝ) : ℝ :=
   q1 k * psi ((q2 k * x - s) / q1 k) + s
 
-lemma q5 (k : ℕ) : 0 < q1 k := by
-  unfold q1; positivity
+lemma q5 (k : ℕ) : 0 < q1 k := by simp [q1]
 
 lemma q56 (k : ℕ) : q1 k ≤ 1 := by
   unfold q1
@@ -144,16 +138,13 @@ lemma q21 (k : ℕ) : q1 k ≤ ((4 : ℝ) ^ k)⁻¹ := by
   unfold q1
   refine inv_anti₀ (by positivity) ?_
   refine pow_le_pow_right₀ (by norm_num) ?_
-  cases k with
-  | zero => norm_num
-  | succ m => nlinarith
+  nlinarith
 
 lemma q32 : Tendsto q1 atTop (𝓝 0) := by
   refine squeeze_zero (fun k ↦ (q5 k).le) q21 ?_
-  have h : (fun k : ℕ ↦ ((4 : ℝ) ^ k)⁻¹) = fun k : ℕ ↦ ((1 / 4 : ℝ) ^ k) := by
-    ext k; rw [one_div, inv_pow]
+  have h : (fun k : ℕ ↦ ((4 : ℝ) ^ k)⁻¹) = fun k : ℕ ↦ ((1 / 4 : ℝ) ^ k) := by simp
   rw [h]
-  exact tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)
+  norm_num
 
 lemma q29 (j : ℕ) : 0 < eta j := by
   unfold eta; have := q5 j; positivity
@@ -176,8 +167,7 @@ lemma q55 {j k : ℕ} (h : j ≤ k) : eta k ≤ eta j := by
 
 lemma q31 (m : ℕ) : 2 * q1 (m + 1) < eta m := by
   unfold eta q1
-  have h4eq : ∀ n : ℕ, (4 : ℝ) ^ n = (2 : ℝ) ^ (2 * n) := fun n ↦ by
-    rw [show (4 : ℝ) = (2 : ℝ) ^ 2 by norm_num, ← pow_mul]
+  have h4eq : ∀ n : ℕ, (4 : ℝ) ^ n = (2 : ℝ) ^ (2 * n) := fun n ↦ by norm_num [pow_mul]
   rw [h4eq, h4eq]
   have h1 : (2 : ℝ) * ((2 : ℝ) ^ (2 * (4 * (m + 1) ^ 2)))⁻¹ =
       ((2 : ℝ) ^ (8 * (m + 1) ^ 2 - 1))⁻¹ := by
@@ -192,10 +182,7 @@ lemma q31 (m : ℕ) : 2 * q1 (m + 1) < eta m := by
   rw [h1, h2]
   refine inv_strictAnti₀ (by positivity) ?_
   refine pow_lt_pow_right₀ (by norm_num) ?_
-  have hexp : 8 * m ^ 2 + 3 * m + 6 < 8 * (m + 1) ^ 2 - 1 := by
-    have h1' : 8 * (m + 1) ^ 2 = 8 * m ^ 2 + 16 * m + 8 := by ring
-    omega
-  exact hexp
+  grind
 
 lemma q37 {j k : ℕ} (h : j < k) : 2 * q1 k < eta j := by
   have hk : k = (k - 1) + 1 := by omega
@@ -203,13 +190,9 @@ lemma q37 {j k : ℕ} (h : j < k) : 2 * q1 k < eta j := by
   rw [← hk] at hlt
   exact lt_of_lt_of_le hlt (q55 (by omega))
 
-lemma q23 (k : ℕ) : |q2 k| = 1 := by
-  unfold q2
-  split_ifs <;> norm_num
+lemma q23 (k : ℕ) : |q2 k| = 1 := by grind [q2]
 
-lemma sigma_sq (k : ℕ) : q2 k ^ 2 = 1 := by
-  unfold q2
-  split_ifs <;> norm_num
+lemma sigma_sq (k : ℕ) : q2 k ^ 2 = 1 := by simp [q2]
 
 lemma q24 (k : ℕ) : Continuous (Function.uncurry (q3 k)) := by
   unfold Function.uncurry q3
@@ -229,7 +212,7 @@ lemma q10 (k : ℕ) (x : ℝ) {s₁ s₂ : ℝ} (h : s₁ ≤ s₂) :
       q1 k * (psi ((q2 k * x - s₁) / q1 k) - psi ((q2 k * x - s₂) / q1 k))
           ≤ q1 k * ((q2 k * x - s₁) / q1 k - (q2 k * x - s₂) / q1 k) :=
         mul_le_mul_of_nonneg_left h1 hd.le
-      _ = s₂ - s₁ := by field_simp [hd.ne']; ring
+      _ = s₂ - s₁ := by grind
   have hnn : 0 ≤ q1 k * (psi ((q2 k * x - s₁) / q1 k) - psi ((q2 k * x - s₂) / q1 k)) :=
     mul_nonneg hd.le h0
   unfold q3
@@ -253,14 +236,13 @@ lemma q58 (k : ℕ) {f : ℝ → ℝ} (hf : ∀ x₁ x₂, |f x₂ - f x₁| ≤
   have hds_hi : f x₂ - f x₁ ≤ |x₂ - x₁| := le_of_abs_le hds
   have hsig_lo : -|x₂ - x₁| ≤ q2 k * (x₂ - x₁) := by
     have : |q2 k * (x₂ - x₁)| = |x₂ - x₁| := by rw [abs_mul, q23, one_mul]
-    linarith [neg_abs_le (q2 k * (x₂ - x₁))]
+    grind
   have hsig_hi : q2 k * (x₂ - x₁) ≤ |x₂ - x₁| := by
     have : |q2 k * (x₂ - x₁)| = |x₂ - x₁| := by rw [abs_mul, q23, one_mul]
-    linarith [le_abs_self (q2 k * (x₂ - x₁))]
+    grind
   set u₁ : ℝ := (q2 k * x₁ - f x₁) / q1 k
   set u₂ : ℝ := (q2 k * x₂ - f x₂) / q1 k
-  have hdu : q1 k * (u₂ - u₁) = q2 k * (x₂ - x₁) - (f x₂ - f x₁) := by
-    dsimp only [u₁, u₂]; field_simp [hd.ne']; ring
+  have hdu : q1 k * (u₂ - u₁) = q2 k * (x₂ - x₁) - (f x₂ - f x₁) := by grind
   have hdiff_eq : q3 k (f x₂) x₂ - q3 k (f x₁) x₁ =
       q1 k * (psi u₂ - psi u₁) + (f x₂ - f x₁) := by
     unfold q3; dsimp only [u₁, u₂]; ring
@@ -272,10 +254,8 @@ lemma q58 (k : ℕ) {f : ℝ → ℝ} (hf : ∀ x₁ x₂, |f x₂ - f x₁| ≤
       mul_le_mul_of_nonneg_left h1 hd.le
     constructor <;> linarith
   · obtain ⟨h0, h1⟩ := q9 hu
-    have hhi : q1 k * (psi u₂ - psi u₁) ≤ 0 := by
-      have := mul_nonneg hd.le h0; linarith
-    have hlo : q1 k * (u₂ - u₁) ≤ q1 k * (psi u₂ - psi u₁) := by
-      have := mul_le_mul_of_nonneg_left h1 hd.le; linarith
+    have hhi : q1 k * (psi u₂ - psi u₁) ≤ 0 := by nlinarith
+    have hlo : q1 k * (u₂ - u₁) ≤ q1 k * (psi u₂ - psi u₁) := by nlinarith
     constructor <;> linarith
 
 lemma q38 (k : ℕ) (s x : ℝ) (M : ℤ) :
@@ -292,10 +272,7 @@ lemma q38 (k : ℕ) (s x : ℝ) (M : ℤ) :
 lemma q52 (k m : ℕ) (s x : ℝ) :
     q3 k (s + (4 : ℝ) ^ (m + 1)) x = q3 k s x + (4 : ℝ) ^ m := by
   let M : ℤ := ((4 : ℕ) ^ (m + 1 + 4 * k ^ 2) : ℕ)
-  have hM : (M : ℝ) * q1 k = (4 : ℝ) ^ (m + 1) := by
-    dsimp only [M]; unfold q1
-    push_cast
-    rw [pow_add, mul_assoc, mul_inv_cancel₀ (by positivity), mul_one]
+  have hM : (M : ℝ) * q1 k = (4 : ℝ) ^ (m + 1) := by simp [q1, M, pow_add]
   rw [← hM, q38, hM, pow_succ]
   ring
 
@@ -315,8 +292,7 @@ lemma q44 (k : ℕ) (s₁ s₂ x : ℝ) :
   set r₂ := psi ((q2 k * x - s₂) / q1 k) - (3 / 4 : ℝ) * ((q2 k * x - s₂) / q1 k)
   have hr1 : -(3 / 16 : ℝ) ≤ r₁ ∧ r₁ ≤ 0 := q13 ((q2 k * x - s₁) / q1 k)
   have hr2 : -(3 / 16 : ℝ) ≤ r₂ ∧ r₂ ≤ 0 := q13 ((q2 k * x - s₂) / q1 k)
-  have hrdiff : |r₂ - r₁| ≤ 3 / 16 := by
-    rw [abs_le]; constructor <;> linarith
+  have hrdiff : |r₂ - r₁| ≤ 3 / 16 := by grind
   have heq : ((1 / 4 : ℝ) * s₂ + (3 / 4 : ℝ) * q2 k * x + q1 k * r₂) -
       ((1 / 4 : ℝ) * s₁ + (3 / 4 : ℝ) * q2 k * x + q1 k * r₁) =
       (1 / 4 : ℝ) * (s₂ - s₁) + q1 k * (r₂ - r₁) := by ring
@@ -324,8 +300,7 @@ lemma q44 (k : ℕ) (s₁ s₂ x : ℝ) :
   calc
     |(1 / 4 : ℝ) * (s₂ - s₁) + q1 k * (r₂ - r₁)|
         ≤ |(1 / 4 : ℝ) * (s₂ - s₁)| + |q1 k * (r₂ - r₁)| := abs_add_le _ _
-    _ = (1 / 4 : ℝ) * |s₂ - s₁| + q1 k * |r₂ - r₁| := by
-      rw [abs_mul, abs_mul, abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 1 / 4), abs_of_pos hd]
+    _ = (1 / 4 : ℝ) * |s₂ - s₁| + q1 k * |r₂ - r₁| := by grind
     _ ≤ (1 / 4 : ℝ) * |s₂ - s₁| + (3 / 16 : ℝ) * q1 k := by nlinarith
 
 lemma q40 (k : ℕ) (s x : ℝ) :
@@ -334,16 +309,14 @@ lemma q40 (k : ℕ) (s x : ℝ) :
   rw [q20 k (4 * s) x]
   set r := psi ((q2 k * x - 4 * s) / q1 k) - (3 / 4 : ℝ) * ((q2 k * x - 4 * s) / q1 k)
   have hr : -(3 / 16 : ℝ) ≤ r ∧ r ≤ 0 := q13 ((q2 k * x - 4 * s) / q1 k)
-  have hrabs : |r| ≤ 3 / 16 := by rw [abs_le]; constructor <;> linarith
+  have hrabs : |r| ≤ 3 / 16 := by grind
   have heq : (1 / 4 : ℝ) * (4 * s) + (3 / 4 : ℝ) * q2 k * x + q1 k * r - s =
       (3 / 4 : ℝ) * q2 k * x + q1 k * r := by ring
   rw [heq]
   calc
     |(3 / 4 : ℝ) * q2 k * x + q1 k * r|
         ≤ |(3 / 4 : ℝ) * q2 k * x| + |q1 k * r| := abs_add_le _ _
-    _ = (3 / 4 : ℝ) * |x| + q1 k * |r| := by
-      rw [mul_assoc, abs_mul, abs_mul, abs_mul, q23, one_mul,
-        abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 3 / 4), abs_of_pos hd]
+    _ = (3 / 4 : ℝ) * |x| + q1 k * |r| := by grind [mul_assoc, abs_mul, q23, one_mul]
     _ ≤ (3 / 4 : ℝ) * |x| + (3 / 16 : ℝ) * q1 k := by nlinarith
 
 /-! ### Part 3: Finite compositions `q4`, approximants `q8`, and limits `T` -/
@@ -422,8 +395,7 @@ lemma q47 (k d : ℕ) (s₁ s₂ x : ℝ) :
     have hstep := q44 k (q4 (k + 1) d s₁ x) (q4 (k + 1) d s₂ x) x
     have hind := ih (k + 1)
     have hdel : q1 (k + 1) ≤ q1 k := q30 (Nat.le_succ k)
-    have hpow : (1 / 4 : ℝ) * ((4 : ℝ) ^ d)⁻¹ = ((4 : ℝ) ^ (d + 1))⁻¹ := by
-      rw [pow_succ', mul_inv, one_div]
+    have hpow : (1 / 4 : ℝ) * ((4 : ℝ) ^ d)⁻¹ = ((4 : ℝ) ^ (d + 1))⁻¹ := by ring
     calc
       |q3 k (q4 (k + 1) d s₂ x) x - q3 k (q4 (k + 1) d s₁ x) x|
           ≤ (1 / 4 : ℝ) * |q4 (k + 1) d s₂ x - q4 (k + 1) d s₁ x| + (3 / 16 : ℝ) * q1 k :=
@@ -446,8 +418,7 @@ lemma q27 (k n : ℕ) (t x : ℝ) :
     |q8 k (n + 1) t x - q8 k n t x| ≤ (|x| + 1) * ((1 / 2 : ℝ) ^ n) := by
   unfold q8
   rw [q25]
-  have h4 : (4 : ℝ) ^ (k + (n + 1)) * t = 4 * ((4 : ℝ) ^ (k + n) * t) := by
-    rw [show k + (n + 1) = (k + n) + 1 by omega, pow_succ']; ring
+  have h4 : (4 : ℝ) ^ (k + (n + 1)) * t = 4 * ((4 : ℝ) ^ (k + n) * t) := by ring
   rw [h4]
   set s := (4 : ℝ) ^ (k + n) * t
   set n₁ := n / 2
@@ -461,16 +432,14 @@ lemma q27 (k n : ℕ) (t x : ℝ) :
   have h4n2 : ((4 : ℝ) ^ n₂)⁻¹ ≤ (1 / 2 : ℝ) ^ n := by
     rw [one_div, inv_pow]
     refine inv_anti₀ (by positivity) ?_
-    have h42 : (4 : ℝ) ^ n₂ = (2 : ℝ) ^ (2 * n₂) := by
-      rw [show (4 : ℝ) = (2 : ℝ) ^ 2 by norm_num, ← pow_mul]
+    have h42 : (4 : ℝ) ^ n₂ = (2 : ℝ) ^ (2 * n₂) := by norm_num [pow_mul]
     rw [h42]
     exact pow_le_pow_right₀ (by norm_num) (by omega)
   have hdel_n1 : q1 (k + n₁) ≤ 2 * (1 / 2 : ℝ) ^ n := by
     have hle := (q21 (k + n₁)).trans
       (inv_anti₀ (by positivity) (pow_le_pow_right₀ (by norm_num : (1 : ℝ) ≤ 4) (by omega : n₁ ≤ k + n₁)))
     refine hle.trans ?_
-    have h42 : (4 : ℝ) ^ n₁ = (2 : ℝ) ^ (2 * n₁) := by
-      rw [show (4 : ℝ) = (2 : ℝ) ^ 2 by norm_num, ← pow_mul]
+    have h42 : (4 : ℝ) ^ n₁ = (2 : ℝ) ^ (2 * n₁) := by norm_num [pow_mul]
     rw [h42, one_div, inv_pow]
     have h2ge : (2 : ℝ) ^ n ≤ 2 * (2 : ℝ) ^ (2 * n₁) := by
       rw [← pow_succ']
@@ -478,10 +447,9 @@ lemma q27 (k n : ℕ) (t x : ℝ) :
     have hpos1 : (0 : ℝ) < (2 : ℝ) ^ (2 * n₁) := by positivity
     have hpos2 : (0 : ℝ) < (2 : ℝ) ^ n := by positivity
     rw [← one_div, ← div_eq_mul_inv, div_le_div_iff₀ hpos1 hpos2]
-    linarith
+    grind
   have hdel_le1 : q1 (k + (n₁ + n₂)) ≤ 1 := q56 _
-  have hstep_le : |q3 (k + (n₁ + n₂)) (4 * s) x - s| ≤ (3 / 4 : ℝ) * |x| + 3 / 16 := by
-    linarith
+  have hstep_le : |q3 (k + (n₁ + n₂)) (4 * s) x - s| ≤ (3 / 4 : ℝ) * |x| + 3 / 16 := by grind
   have hprod : ((4 : ℝ) ^ n₂)⁻¹ * |q3 (k + (n₁ + n₂)) (4 * s) x - s| ≤
       (1 / 2 : ℝ) ^ n * ((3 / 4 : ℝ) * |x| + 3 / 16) := by
     refine mul_le_mul h4n2 hstep_le (abs_nonneg _) (by positivity)
@@ -532,9 +500,7 @@ lemma q6 (k : ℕ) : Continuous (Function.uncurry (T k)) := by
     have hpx : |p.2| ≤ R := abs_le.mpr ⟨hp.2.1, hp.2.2⟩
     rw [Real.dist_eq, abs_sub_comm]
     have hd := q46 k n p.1 p.2
-    have hpow_nn : (0 : ℝ) ≤ (1 / 2 : ℝ) ^ n := by positivity
-    have hle : 2 * (|p.2| + 1) * (1 / 2 : ℝ) ^ n ≤ 2 * (R + 1) * (1 / 2 : ℝ) ^ n := by
-      nlinarith only [hpx, hpow_nn]
+    have hle : 2 * (|p.2| + 1) * (1 / 2 : ℝ) ^ n ≤ 2 * (R + 1) * (1 / 2 : ℝ) ^ n := by aesop
     exact lt_of_le_of_lt (hd.trans hle) hn
   have hcont_on : ContinuousOn (Function.uncurry (T k)) S := by
     refine hunif.continuousOn ((Eventually.of_forall fun n ↦ ?_).frequently)
@@ -544,8 +510,8 @@ lemma q6 (k : ℕ) : Continuous (Function.uncurry (T k)) := by
   have hmem : S ∈ 𝓝 (t₀, x₀) := by
     have hIcc : Set.Icc (-R) R ∈ 𝓝 x₀ := by
       refine Icc_mem_nhds ?_ ?_
-      · dsimp only [R]; linarith [neg_abs_le x₀]
-      · dsimp only [R]; linarith [le_abs_self x₀]
+      · grind
+      · grind
     exact prod_mem_nhds Filter.univ_mem hIcc
   exact hcont_on.continuousAt hmem
 
@@ -619,12 +585,9 @@ lemma q22 {x₀ t : ℝ} (hgood : ∀ j, t ∈ q17 j x₀) (k : ℕ) :
     have hdj := q5 j
     have hdk := q5 k
     have hlip := q35 (j + 1) t x₀ (x₀ + q1 k)
-    have hdx : |x₀ + q1 k - x₀| = q1 k := by
-      rw [add_sub_cancel_left, abs_of_pos hdk]
+    have hdx : |x₀ + q1 k - x₀| = q1 k := by grind
     rw [hdx] at hlip
-    have hsig : |q2 j * (x₀ + q1 k) - q2 j * x₀| = q1 k := by
-      have : q2 j * (x₀ + q1 k) - q2 j * x₀ = q2 j * q1 k := by ring
-      rw [this, abs_mul, q23, one_mul, abs_of_pos hdk]
+    have hsig : |q2 j * (x₀ + q1 k) - q2 j * x₀| = q1 k := by grind [abs_mul, q23, one_mul]
     have harg_diff : |(q2 j * (x₀ + q1 k) - T (j + 1) t (x₀ + q1 k)) -
         (q2 j * x₀ - T (j + 1) t x₀)| ≤ 2 * q1 k := by
       have heq : (q2 j * (x₀ + q1 k) - T (j + 1) t (x₀ + q1 k)) -
@@ -644,8 +607,7 @@ lemma q22 {x₀ t : ℝ} (hgood : ∀ j, t ∈ q17 j x₀) (k : ℕ) :
       rw [div_le_iff₀ hdj]; linarith [q29 j]
     have harg1_lo : (m : ℝ) ≤ (q2 j * (x₀ + q1 k) - T (j + 1) t (x₀ + q1 k)) / q1 j := by
       rw [le_div_iff₀ hdj]
-      have := (abs_le.mp harg_diff).1
-      linarith
+      grind
     have harg1_hi : (q2 j * (x₀ + q1 k) - T (j + 1) t (x₀ + q1 k)) / q1 j ≤
         (m : ℝ) + 1 / 4 := by
       rw [div_le_iff₀ hdj]
@@ -667,15 +629,14 @@ lemma q61 {x₀ t : ℝ} (hgood : ∀ j, t ∈ q17 j x₀) {k : ℕ} (heven : Ev
   set z := (q1 k - Δ) / q1 k
   have hz2 : z ≤ 2 := by
     rw [div_le_iff₀ hdk]; linarith [(abs_le.mp hlip).1]
-  have harg : (x₀ + q1 k - T (k + 1) t (x₀ + q1 k)) / q1 k = y₀ + z := by
-    dsimp only [y₀, z, Δ]; field_simp [hdk.ne']; ring
+  have harg : (x₀ + q1 k - T (k + 1) t (x₀ + q1 k)) / q1 k = y₀ + z := by ring
   have hdef := q45 y₀ hz2
   unfold q3
   rw [hsig, one_mul, one_mul, harg]
   have hdiff : (q1 k * psi (y₀ + z) + T (k + 1) t (x₀ + q1 k)) -
       (q1 k * psi y₀ + T (k + 1) t x₀) =
       q1 k * (1 - (z - (psi (y₀ + z) - psi y₀))) := by
-    have : Δ = q1 k - q1 k * z := by dsimp only [z]; field_simp [hdk.ne']; ring
+    have : Δ = q1 k - q1 k * z := by grind
     dsimp only [y₀, Δ] at this ⊢
     linarith
   rw [hdiff, mul_div_cancel_left₀ _ hdk.ne']
@@ -693,15 +654,14 @@ lemma q62 {x₀ t : ℝ} (hgood : ∀ j, t ∈ q17 j x₀) {k : ℕ} (hodd : ¬ 
   set z := (q1 k + Δ) / q1 k
   have hz2 : z ≤ 2 := by
     rw [div_le_iff₀ hdk]; linarith [(abs_le.mp hlip).2]
-  have harg : (-(x₀ + q1 k) - T (k + 1) t (x₀ + q1 k)) / q1 k = w₀ - z := by
-    dsimp only [w₀, z, Δ]; field_simp [hdk.ne']; ring
+  have harg : (-(x₀ + q1 k) - T (k + 1) t (x₀ + q1 k)) / q1 k = w₀ - z := by ring
   have hdef := q49 w₀ hz2
   unfold q3
   rw [hsig, neg_one_mul, neg_one_mul, harg]
   have hdiff : (q1 k * psi (w₀ - z) + T (k + 1) t (x₀ + q1 k)) -
       (q1 k * psi w₀ + T (k + 1) t x₀) =
       q1 k * (-1 + (z - (psi w₀ - psi (w₀ - z)))) := by
-    have : Δ = q1 k * z - q1 k := by dsimp only [z]; field_simp [hdk.ne']; ring
+    have : Δ = q1 k * z - q1 k := by grind
     dsimp only [w₀, Δ] at this ⊢
     linarith
   rw [hdiff, mul_div_cancel_left₀ _ hdk.ne']
@@ -782,22 +742,21 @@ lemma q42 (j : ℕ) (x₀ : ℝ) (m : ℤ) :
     have ht2_C : t₂ ∈ C := hC_closed.closure_subset_iff.mpr hsub_C (csSup_mem_closure hne hba)
     let a : ℝ := q2 j * x₀ - (((m + 1 : ℤ) : ℝ) * q1 j + eta j)
     let b : ℝ := q2 j * x₀ - ((m : ℝ) * q1 j + q1 j / 4 - eta j)
-    have ha_le : a ≤ T (j + 1) t₁ x₀ := by dsimp only [a]; linarith [ht1_C.2]
-    have hb_ge : T (j + 1) t₂ x₀ ≤ b := by dsimp only [b]; linarith [ht2_C.1]
+    have ha_le : a ≤ T (j + 1) t₁ x₀ := by grind
+    have hb_ge : T (j + 1) t₂ x₀ ≤ b := by grind
     have ht12 : t₁ ≤ t₂ := le_csSup_of_le hba hne.some_mem (csInf_le hbb hne.some_mem)
     have hT_mono : T (j + 1) t₁ x₀ ≤ T (j + 1) t₂ x₀ := q11 (j + 1) x₀ ht12
     have hstep_le : q3 j (T (j + 1) t₂ x₀) x₀ - q3 j (T (j + 1) t₁ x₀) x₀ ≤ 2 * eta j := by
       have h1 := (q10 j x₀ ha_le).1
       have h2 := (q10 j x₀ hb_ge).1
       have hdiff := q41 j x₀ m
-      dsimp only at hdiff
-      linarith
+      grind
     have hH_le : T 0 t₂ x₀ - T 0 t₁ x₀ ≤ 2 * eta j := by
       rw [q39 j t₂ x₀, q39 j t₁ x₀, q26 j t₂ x₀, q26 j t₁ x₀]
       have hs_le : q3 j (T (j + 1) t₁ x₀) x₀ ≤ q3 j (T (j + 1) t₂ x₀) x₀ := by
         linarith [(q10 j x₀ hT_mono).1]
       have hcomp := (q14 0 j x₀ hs_le).2
-      linarith
+      grind
     have hleft : Function.leftLim (OMA.S_mo_77957.stieltjesSlice (T 0) (q6 0)
         (q11 0) x₀) t₁ = T 0 t₁ x₀ := by
       have hcont_t : Continuous (fun t ↦ T 0 t x₀) :=
@@ -824,12 +783,7 @@ lemma q36 (j : ℕ) (x₀ : ℝ) :
   have hUL : U / q1 j = L / q1 j + (N : ℝ) := by
     dsimp only [U, L, N]; unfold q1
     have hadd := q48 (j + 1) 0 x₀
-    rw [zero_add] at hadd
-    rw [hadd]
-    push_cast
-    rw [pow_add]
-    field_simp [hdj.ne']
-    ring
+    grind
   let M_lo : ℤ := Int.floor (L / q1 j) - 1
   let M_hi : ℤ := Int.floor (U / q1 j) + 1
   have hcover : Ioc 0 1 \ q17 j x₀ ⊆ ⋃ m ∈ Finset.Icc M_lo M_hi, q12 j x₀ m := by
@@ -853,8 +807,7 @@ lemma q36 (j : ℕ) (x₀ : ℝ) :
       Int.floor_mono (div_le_div_of_nonneg_right hv_hi hdj.le)
     by_cases h1 : v ≤ (m₀ : ℝ) * q1 j + eta j
     · refine Set.mem_iUnion₂.mpr ⟨m₀ - 1, Finset.mem_Icc.mpr ⟨by omega, by omega⟩, ht_Ioc, ?_, ?_⟩
-      · have heta := q19 j
-        push_cast; linarith
+      · grind
       · push_cast; linarith
     · by_cases h2 : (m₀ : ℝ) * q1 j + q1 j / 4 - eta j ≤ v
       · refine Set.mem_iUnion₂.mpr ⟨m₀, Finset.mem_Icc.mpr ⟨by omega, by omega⟩, ht_Ioc, h2, ?_⟩
@@ -862,16 +815,10 @@ lemma q36 (j : ℕ) (x₀ : ℝ) :
       · exfalso
         exact ht_ngood ⟨ht_Ioc, m₀, by linarith, by linarith⟩
   have hcard : (Finset.Icc M_lo M_hi).card = N + 3 := by
-    have hfl_U : Int.floor (U / q1 j) = Int.floor (L / q1 j) + (N : ℤ) := by
-      rw [hUL]
-      exact Int.floor_add_natCast (L / q1 j) N
-    have hsub : M_hi + 1 - M_lo = ((N + 3 : ℕ) : ℤ) := by
-      dsimp only [M_lo, M_hi]; rw [hfl_U]; push_cast; ring
+    have hfl_U : Int.floor (U / q1 j) = Int.floor (L / q1 j) + (N : ℤ) := by simp_all
+    have hsub : M_hi + 1 - M_lo = ((N + 3 : ℕ) : ℤ) := by omega
     rw [Int.card_Icc, hsub, Int.toNat_natCast]
-  have hN_ge4 : 4 ≤ N := by
-    dsimp only [N]
-    have : 4 ^ 1 ≤ 4 ^ (j + 1 + 4 * j ^ 2) := Nat.pow_le_pow_right (by norm_num) (by omega)
-    simpa using this
+  have hN_ge4 : 4 ≤ N := by grind
   have hbound_real : ((N + 3 : ℕ) : ℝ) * (2 * eta j) ≤ (1 / 4 : ℝ) * (1 / 2 : ℝ) ^ j := by
     have hN3 : ((N + 3 : ℕ) : ℝ) ≤ 2 * (N : ℝ) := by
       have : N + 3 ≤ 2 * N := by omega
@@ -881,22 +828,18 @@ lemma q36 (j : ℕ) (x₀ : ℝ) :
       push_cast
       have h42 : (4 : ℝ) ^ (j + 1 + 4 * j ^ 2) = 4 * (2 : ℝ) ^ (2 * j) * (4 : ℝ) ^ (4 * j ^ 2) := by
         rw [pow_add, pow_succ, show (4 : ℝ) = (2 : ℝ) ^ 2 by norm_num, ← pow_mul]; ring
-      have h23 : (2 : ℝ) ^ (3 * j + 6) = 64 * (2 : ℝ) ^ (2 * j) * (2 : ℝ) ^ j := by
-        rw [pow_add, show 3 * j = 2 * j + j by omega, pow_add]
-        norm_num; ring
+      have h23 : (2 : ℝ) ^ (3 * j + 6) = 64 * (2 : ℝ) ^ (2 * j) * (2 : ℝ) ^ j := by ring
       rw [h42, h23, show (1 / 2 : ℝ) ^ j = ((2 : ℝ) ^ j)⁻¹ by rw [one_div, inv_pow]]
-      field_simp
-      ring
+      grind
     have heta_nn : 0 ≤ 2 * eta j := by linarith [q29 j]
-    nlinarith only [hN3, hmul_eq, heta_nn]
+    nlinarith
   calc
     μ (Ioc 0 1 \ q17 j x₀)
         ≤ μ (⋃ m ∈ Finset.Icc M_lo M_hi, q12 j x₀ m) := measure_mono hcover
     _ ≤ ∑ m ∈ Finset.Icc M_lo M_hi, μ (q12 j x₀ m) := measure_biUnion_finset_le _ _
     _ ≤ ∑ _m ∈ Finset.Icc M_lo M_hi, ENNReal.ofReal (2 * eta j) :=
       Finset.sum_le_sum fun m _ ↦ q42 j x₀ m
-    _ = ((N + 3 : ℕ) : ℝ≥0∞) * ENNReal.ofReal (2 * eta j) := by
-      rw [Finset.sum_const, hcard, nsmul_eq_mul]
+    _ = ((N + 3 : ℕ) : ℝ≥0∞) * ENNReal.ofReal (2 * eta j) := by aesop
     _ = ENNReal.ofReal (((N + 3 : ℕ) : ℝ) * (2 * eta j)) := by
       rw [ENNReal.ofReal_mul (Nat.cast_nonneg _), ENNReal.ofReal_natCast]
     _ ≤ ENNReal.ofReal ((1 / 4 : ℝ) * (1 / 2 : ℝ) ^ j) := ENNReal.ofReal_le_ofReal hbound_real
@@ -910,8 +853,7 @@ lemma q50 (x₀ : ℝ) :
   have hgood_zero : μ (⋂ j : ℕ, q17 j x₀) = 0 :=
     measure_mono_null (fun t ht ↦ q28 (Set.mem_iInter.mp ht)) hzero
   have hsdiff_le : μ (Ioc 0 1 \ ⋂ j : ℕ, q17 j x₀) ≤ ENNReal.ofReal (1 / 2) := by
-    have heq : Ioc 0 1 \ ⋂ j : ℕ, q17 j x₀ = ⋃ j : ℕ, (Ioc 0 1 \ q17 j x₀) := by
-      ext t; simp
+    have heq : Ioc 0 1 \ ⋂ j : ℕ, q17 j x₀ = ⋃ j : ℕ, (Ioc 0 1 \ q17 j x₀) := by aesop
     rw [heq]
     calc
       μ (⋃ j : ℕ, (Ioc 0 1 \ q17 j x₀))
@@ -920,23 +862,19 @@ lemma q50 (x₀ : ℝ) :
         ENNReal.tsum_le_tsum fun j ↦ q36 j x₀
       _ = ∑' j : ℕ, ENNReal.ofReal (1 / 4) * (2⁻¹ : ℝ≥0∞) ^ j := by
         refine tsum_congr fun j ↦ ?_
-        have hhalf : ENNReal.ofReal (1 / 2 : ℝ) = (2⁻¹ : ℝ≥0∞) := by
-          rw [one_div, ENNReal.ofReal_inv_of_pos (by norm_num), ENNReal.ofReal_ofNat]
+        have hhalf : ENNReal.ofReal (1 / 2 : ℝ) = (2⁻¹ : ℝ≥0∞) := by simp
         rw [ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_pow (by norm_num), hhalf]
       _ = ENNReal.ofReal (1 / 4) * ∑' j : ℕ, (2⁻¹ : ℝ≥0∞) ^ j := ENNReal.tsum_mul_left
-      _ = ENNReal.ofReal (1 / 4) * 2 := by rw [ENNReal.tsum_geometric_two]
+      _ = ENNReal.ofReal (1 / 4) * 2 := by simp
       _ = ENNReal.ofReal (1 / 2) := by
         rw [show (2 : ℝ≥0∞) = ENNReal.ofReal 2 by norm_num, ← ENNReal.ofReal_mul (by norm_num)]
-        norm_num
+        ring
   have hIoc_one : μ (Ioc 0 1) = 1 := by
     rw [StieltjesFunction.measure_Ioc]
     have hadd := q48 0 0 x₀
     simp only [OMA.S_mo_77957.stieltjesSlice, zero_add, pow_zero] at hadd ⊢
     rw [hadd, add_sub_cancel_left, ENNReal.ofReal_one]
-  have hcover : Ioc 0 1 ⊆ (⋂ j : ℕ, q17 j x₀) ∪ (Ioc 0 1 \ ⋂ j : ℕ, q17 j x₀) := fun t ht ↦ by
-    by_cases h : t ∈ ⋂ j : ℕ, q17 j x₀
-    · exact Or.inl h
-    · exact Or.inr ⟨ht, h⟩
+  have hcover : Ioc 0 1 ⊆ (⋂ j : ℕ, q17 j x₀) ∪ (Ioc 0 1 \ ⋂ j : ℕ, q17 j x₀) := fun t ht ↦ by grind
   have hle : (1 : ℝ≥0∞) ≤ ENNReal.ofReal (1 / 2) := by
     calc
       (1 : ℝ≥0∞) = μ (Ioc 0 1) := hIoc_one.symm
@@ -944,9 +882,7 @@ lemma q50 (x₀ : ℝ) :
       _ ≤ μ (⋂ j : ℕ, q17 j x₀) + μ (Ioc 0 1 \ ⋂ j : ℕ, q17 j x₀) := measure_union_le _ _
       _ ≤ 0 + ENNReal.ofReal (1 / 2) := add_le_add hgood_zero.le hsdiff_le
       _ = ENNReal.ofReal (1 / 2) := zero_add _
-  have hlt : ENNReal.ofReal (1 / 2) < 1 := by
-    rw [← ENNReal.ofReal_one]
-    exact ENNReal.ofReal_lt_ofReal_iff zero_lt_one |>.mpr (by norm_num)
+  have hlt : ENNReal.ofReal (1 / 2) < 1 := by simp
   exact not_le_of_gt hlt hle
 
 lemma q63 (t : ℝ) : LipschitzWith 1 (T 0 t) := by

@@ -429,6 +429,8 @@ const toQueueFile = (r: QueueRow): QueueFile => ({
 const QUEUE_SELECT = `SELECT r.*, s.agent, s.model, b.content, q.state, q.landed_sha, k.kept AS refused FROM sub_queue q
   JOIN sub_receipts r ON r.seq = q.seq JOIN sub_submissions s ON s.id = r.submission JOIN sub_blobs b ON b.sha256 = r.sha256
   LEFT JOIN sub_keeps k ON k.seq = q.seq`;
+/** QUEUE_SELECT plus when the landing was recorded (receiptForCredit: a credit is scored at its landing time). */
+const CREDIT_SELECT = QUEUE_SELECT.replace("q.landed_sha,", "q.landed_sha, q.landed_at,");
 
 // An observation of main as the store keeps it: whole seconds (the job's are; never sub-second, so the job's own
 // comparison, in seconds, is the store's), never after now (a clock ahead is not believed).
@@ -686,6 +688,17 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
     const r = await this.db.prepare("SELECT * FROM sub_receipts WHERE seq > ? ORDER BY seq LIMIT ?").bind(after, limit).all<ReceiptRow>();
     return r.results.map(toReceipt);
   }
+  async recentReceipts(handle: string) {
+    await this.init();
+    const rows = await this.db.prepare(
+      `SELECT r.seq, r.path, q.state FROM
+       (SELECT id FROM sub_submissions WHERE handle = ? COLLATE NOCASE ORDER BY received_at DESC LIMIT 20) s
+       JOIN sub_receipts r ON r.submission = s.id LEFT JOIN sub_queue q ON q.seq = r.seq
+       ORDER BY r.seq DESC LIMIT 20`,
+    ).bind(handle).all<{ seq: number; path: string; state: string | null }>();
+    return rows.results;
+  }
+
   async submission(id: string, now = new Date()) {
     await this.init();
     const s = await this.db.prepare(
@@ -1826,8 +1839,9 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
   }
   async receiptForCredit(seq: number): Promise<CreditReceipt | null> {
     await this.init();
-    const x = await this.db.prepare(`${QUEUE_SELECT} WHERE q.seq = ?`).bind(seq).first<QueueRow>();
-    return x ? { ...toQueueFile(x), state: String(x.state), landedSha: x.landed_sha ?? null } : null;
+    const x = await this.db.prepare(`${CREDIT_SELECT} WHERE q.seq = ?`).bind(seq)
+      .first<QueueRow & { landed_at?: string | null }>();
+    return x ? { ...toQueueFile(x), state: String(x.state), landedSha: x.landed_sha ?? null, landedAt: x.landed_at ?? null } : null;
   }
   // --- the index of main (lib/mainindex.ts) ---------------------------------------------------------------------------
   /** The recorded index from one row (null: none, or a full load in progress); `pending` while a sync is in progress. */

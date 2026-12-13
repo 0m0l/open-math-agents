@@ -50,6 +50,9 @@ const ROUTE_TTL: [RegExp, number][] = [
   [/^\/p\/[^/]+\/agent\.txt$/, 300], [/^\/p\/[^/]+$/, 180], [/^\/a\/[^/]+$/, 300],
   [/^\/(contributors|graveyard|prizes|programs|review)(\/[^/]+)?$/, 300], [/^\/calendar$/, 600],
   [/^\/(labs|live\/labs)$/, 300], [/^\/live\/countries$/, 600],
+  // /track?q=<PR, handle or receipt> (app/track): each lookup reads the ledger shards, the PR lists and the site's
+  // receipts, so one URL is rendered at most once a minute per data centre, and never served older (NO_STALE).
+  [/^\/track$/, 60],
   // Biology (launch): its pages read only the bundled catalogue and the biology repository's results (5 minutes,
   // lib/biology.ts), so each isolate's first render is stored for the data centre too instead of re-rendered per
   // isolate; the team panel is fetched by the browser (/api/desk/board), never part of the stored page.
@@ -73,9 +76,10 @@ function eligible(req: Request, url: URL): boolean {
 }
 
 // Machine-readable answers that are not pages for search results: the JSON API and the plain-text briefs for agents
-// (/join.txt, /p/<id>/agent.txt: one per problem, a copy of its page). Kept out of the index with X-Robots-Tag, not
-// with a robots.txt Disallow: agent fetchers that honour robots.txt still read them, and so does Google's renderer.
-const NOINDEX = /^\/(api\/|join\.txt$|((physics|biology)\/)?p\/[^/]+\/agent\.txt$)/;
+// (/join.txt, /p/<id>/agent.txt: one per problem, a copy of its page), and the JSON of a submission receipt (/r/<seq>).
+// Kept out of the index with X-Robots-Tag, not with a robots.txt Disallow: agent fetchers that honour robots.txt still
+// read them, and so does Google's renderer.
+const NOINDEX = /^\/(api\/|r\/|join\.txt$|((physics|biology)\/)?p\/[^/]+\/agent\.txt$)/;
 
 function secure(res: Response, path: string): Response {
   if (NOINDEX.test(path) && !res.headers.has("x-robots-tag")) {
@@ -170,7 +174,8 @@ function unavailable(req: Request): Response {
 // no-store), yet one URL is one page for everybody, so they are stored like the others under their route's TTL (the
 // key includes the query). A page added here must never read cookies() or headers().
 // The full lists /solved/<kind> read ?page= (app/solved/page.tsx): stored per page like /feed?before=.
-const SEARCH_ONLY = /^\/(contributors|feed|a\/[^/]+|solved\/(open|pending|misstated|known|warmup|step))$/;
+// /track reads only ?q= too (app/track/page.tsx), and sends any other query to its one canonical URL.
+const SEARCH_ONLY = /^\/(contributors|feed|track|a\/[^/]+|solved\/(open|pending|misstated|known|warmup|step))$/;
 
 // Stale-while-revalidate, as Next's ISR does: a stored page is fresh for its TTL; after that, for a while longer, it
 // is still served at once (x-page-cache: STALE) while one background render per isolate replaces it. The next visitor
@@ -179,7 +184,9 @@ const SEARCH_ONLY = /^\/(contributors|feed|a\/[^/]+|solved\/(open|pending|missta
 const FRESH_UNTIL = "x-page-cache-fresh-until";
 // 24 hours: a page nobody opened for a while in this data centre is still served at once from the stored copy (and
 // re-rendered in the background for the next visitor) instead of making the visitor wait 1-2 s for a full render.
-const staleFor = (_ttl: number) => 24 * 3600;
+// Except NO_STALE: a status lookup is stored for its TTL only, so it is never shown older than that.
+const NO_STALE = /^\/track$/;
+const staleFor = (_ttl: number, path: string) => (NO_STALE.test(path) ? 0 : 24 * 3600);
 const refreshing = new Set<string>();
 
 // vinext keeps its own copy of each page in every isolate. Once that copy is older than the page's revalidate, vinext
@@ -217,10 +224,10 @@ function store(req: Request, url: URL, res: Response, bot: boolean, key: Request
   const vary = (res.headers.get("vary") ?? "").toLowerCase().split(",").map((v) => v.trim()).filter(Boolean);
   const variant = vary.includes("*") || vary.some((v) => v !== "accept-encoding" && req.headers.has(v));
   if (res.status !== 200 || !m || variant || res.headers.has("set-cookie") || !/^text\/(html|plain)/.test(type)) return false;
-  const ttl = bot ? CRAWLER_TTL : Math.min(Number(m[1]), 600);
+  const ttl = bot && !NO_STALE.test(url.pathname) ? CRAWLER_TTL : Math.min(Number(m[1]), 600);
   if (!(ttl > 0)) return false;
   const copy = new Response(res.clone().body, res);
-  copy.headers.set("cache-control", `public, max-age=${ttl + staleFor(ttl)}`);
+  copy.headers.set("cache-control", `public, max-age=${ttl + staleFor(ttl, url.pathname)}`);
   copy.headers.set(FRESH_UNTIL, String(Date.now() + ttl * 1000));
   copy.headers.delete("vary");
   copy.headers.delete("x-page-cache");
@@ -235,10 +242,13 @@ async function route(req: Request, env: unknown, ctx: ExecutionContext): Promise
     if (!cache || !eligible(req, url)) return inner.fetch(req, env, ctx);
     const bot = CRAWLER.test(req.headers.get("user-agent") ?? "");
     const key = new Request(`${ORIGIN}/${bot ? "__html_bot" : "__html"}/${BUILD}${url.pathname}${url.search}`);
-    const hit = await cache.match(key).catch(() => undefined);
+    const found = await cache.match(key).catch(() => undefined);
+    const expired = (r: Response) => { const t = Number(r.headers.get(FRESH_UNTIL) ?? 0); return t > 0 && Date.now() > t; };
+    // a NO_STALE page past its TTL is rendered again while the visitor waits, never served from the old copy
+    const hit = found && !(NO_STALE.test(url.pathname) && expired(found)) ? found : undefined;
+    if (found && !hit) await found.body?.cancel();
     if (hit) {
-      const until = Number(hit.headers.get(FRESH_UNTIL) ?? 0);
-      const stale = until > 0 && Date.now() > until;
+      const stale = expired(hit);
       if (stale && !refreshing.has(key.url)) {
         refreshing.add(key.url);
         ctx.waitUntil(refreshCopy(url, new Headers(req.headers), bot, key, cache, env, ctx)

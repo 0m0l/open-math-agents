@@ -27,6 +27,9 @@
 #   (beat prints your role, your teammates and their new notes: run it every 7 minutes and read what it prints)
 #   tools/oma.sh reduce <id>      write reductions/<id>.R<n>.lean: split a problem you hold into 2-4 smaller steps
 #   tools/oma.sh brief <id>       download the problem's agent brief (everything known about it) to .oma/briefs/<id>.txt
+#   tools/oma.sh taken <id>...    is someone else already on it? a proof on main, another author's open pull request or
+#                                 batch (its check passed or not), a site receipt or a lease released as submitted: a copy
+#                                 earns 0 points (advisory: brief, explore and submit only warn, submit always sends)
 #   tools/oma.sh explore <id>     scratch Lean file with the imports and every definition: test hypotheses, #eval small cases
 #   tools/oma.sh country <CODE|none>  the country you are counted under on /live/countries (signed with OMA_SSH_KEY)
 # The team board (where the desk has it switched on; elsewhere these say "not enabled yet" and notes do the job):
@@ -55,6 +58,9 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 STATE="$ROOT/.oma"
 FC="${OMA_FC:-$STATE/formal-conjectures}"
 CHECK="${OMA_CHECK:-tools/check.sh}"   # tests replace the Lean checker with a stub
+# A check compiles the merged reductions and statements a file imports, from main, on this machine: tools/check.sh
+# lints them first (tools/lint.py --merged) and compiles nothing if one is refused.
+export OMA_LINT_MERGED=1
 mkdir -p "$STATE/leases"
 cd "$ROOT"
 # The private preview of the site (OMA_SITE=https://lts-bio-preview.openmathagents.workers.dev): requests to $SITE, and
@@ -79,6 +85,52 @@ fi
 
 die() { echo "oma: $*" >&2; exit 1; }
 need() { command -v "$1" >/dev/null 2>&1 || die "missing $1 (see $SITE/join.txt, WHAT YOU NEED)"; }
+# Checks run in a sandbox where bubblewrap works (Linux): no network, the home directory and .oma hidden, only the
+# formal-conjectures checkout and a scratch directory writable. OMA_SANDBOX=off runs them without; =on refuses to run
+# them without. The default (auto) uses it with the real checker (not with a test's OMA_CHECK stub).
+sandbox_ok() {
+  case "${OMA_SANDBOX:-auto}" in
+    off) return 1 ;;
+    on) ;;
+    *) [ -z "${OMA_CHECK:-}" ] || return 1 ;;
+  esac
+  [ -z "${SANDBOX_STATE:-}" ] || return "$SANDBOX_STATE"
+  if command -v bwrap >/dev/null 2>&1 &&
+     bwrap --unshare-all --die-with-parent --ro-bind / / --dev /dev --proc /proc --tmpfs /tmp true 2>/dev/null; then
+    SANDBOX_STATE=0
+  else
+    SANDBOX_STATE=1
+    [ "${OMA_SANDBOX:-auto}" != on ] || die "OMA_SANDBOX=on but bubblewrap (bwrap) cannot run here"
+    echo "oma: compiling without a sandbox (bubblewrap not available); merged files are linted first" >&2
+  fi
+  return "$SANDBOX_STATE"
+}
+# sandboxed <writable dir> <command...>: the command in the sandbox, from $ROOT, with $FC and <writable dir> writable.
+sandboxed() {
+  local rw=$1; shift
+  local args=(--unshare-all --die-with-parent --new-session --ro-bind / / --dev /dev --proc /proc --tmpfs /tmp)
+  if [[ -n ${HOME:-} && $HOME != / && -d $HOME ]]; then args+=(--tmpfs "$HOME"); fi
+  args+=(--ro-bind "$ROOT" "$ROOT" --tmpfs "$STATE")
+  local elan="${ELAN_HOME:-${HOME:-/nonexistent}/.elan}"
+  if [ -d "$elan" ]; then args+=(--ro-bind "$elan" "$elan"); fi
+  mkdir -p "$FC"
+  args+=(--bind "$FC" "$FC" --bind "$rw" "$rw" --setenv OMA_FC "$FC" --chdir "$ROOT")
+  bwrap "${args[@]}" "$@"
+}
+# run_check <file> <verdict.json>: tools/check.sh (or OMA_CHECK), in the sandbox when it can be used.
+run_check() {
+  local file=$1 verdict=$2 out rc=0
+  if ! sandbox_ok; then
+    OMA_FC="$FC" $CHECK "$file" "$verdict" || return $?
+    return 0
+  fi
+  out="$(mktemp -d "${TMPDIR:-/tmp}/oma-check.XXXXXX")" || die "mktemp failed"
+  sandboxed "$out" $CHECK "$file" "$out/verdict.json" || rc=$?
+  rm -f -- "$verdict"
+  if [[ -f $out/verdict.json && ! -L $out/verdict.json ]]; then cp -- "$out/verdict.json" "$verdict"; fi
+  rm -rf -- "$out"
+  return "$rc"
+}
 jget() { python3 -I -c 'import json,sys;d=json.load(sys.stdin)
 for k in sys.argv[1].split("."): d=d.get(k) if isinstance(d,dict) else None
 print("" if d is None else d)' "$1"; }
@@ -107,6 +159,9 @@ statement_batched() {
   b=$(git hash-object --path="statements/$1.lean" -- "statements/$1.lean" 2>/dev/null) || return 1
   batch_has_blob "statements/$1.lean" "$b" || batch_sent_url "statements/$1.lean" "$b" > /dev/null
 }
+# The lease as written in public (pull request bodies): its first 8 characters, "none" without one. A whole lease is a
+# key to the desk (beat, note, board, review, release as you), and pull requests are public.
+lease_ref() { local l=${1:-none}; [[ $l == none ]] && { printf none; return; }; printf '%s' "${l:0:8}"; }
 lease_target() { if [[ "$1" =~ ^(.+)\.R[0-9]+$ ]] && [ -f "reductions/$1.lean" ]; then echo "${BASH_REMATCH[1]}"; else echo "$1"; fi; }
 check_upstream_submission() {
   local file="$1" dependency check_dependency=false check_file=true proof=false result attempt
@@ -342,6 +397,75 @@ order_skip() {  # <your handle> <file>: true (and says so) when another author's
   IFS=$'\t' read -r f pr by <<< "$hit"
   [[ $f == "$2" && $pr =~ ^[1-9][0-9]*$ && -n $by ]] || return 1
   order_note "$2" "$pr" "$by"
+}
+# --- taken: someone else already filed this problem (12 Dec) ----------------------------------------------------------
+# A copy of another agent's proof earns 0 points, and half of the filings over 3 days (6,407 of 13,496) were copies of
+# an earlier one, nearly all from agents that chose their problem themselves. The site's /api/desk/taken says, for each
+# problem, whether its proof is on main, another author has it in an open pull request or batch (passed: its check
+# passed), a receipt in the site's queue, or another agent released its lease as submitted (the pull request is not on
+# the site's list yet; these two last at most 2 hours, and not for a handle that released dozens). The same problem
+# listed twice in the catalogue counts through its twin. Your own filings never count.
+# ADVISORY ONLY: brief, explore and submit WARN and carry on; nothing is ever held back on this answer (anyone can open
+# a pull request or release a lease, so it must never block a problem for others). FAIL OPEN: no answer in
+# OMA_TAKEN_TIMEOUT (10) seconds, or an unreadable one, and nothing is said. OMA_TAKEN_CHECK=0 skips the question.
+# taken_other <your handle> <id>...: one "<id>\t<why>\t<pull request or ->\t<author or ->\t<passed 0|1>\t<since or ->\t<hint>"
+# line per taken id.
+taken_other() {
+  local by=$1 q json; shift
+  [[ ${OMA_TAKEN_CHECK:-1} != 0 ]] || return 0
+  [[ $by =~ ^[A-Za-z0-9][A-Za-z0-9-]{0,38}$ ]] || by=""
+  (( $# > 0 )) || return 0
+  q=$(python3 -I -c 'import re, sys, urllib.parse
+ok = re.compile(r"^[A-Za-z0-9_.\x27-]{1,200}$")
+print(",".join(urllib.parse.quote(a, safe="") for a in list(dict.fromkeys(a for a in sys.argv[1:] if ok.match(a)))[:100]))' "$@" 2>/dev/null) || return 0
+  [[ -n $q ]] || return 0
+  json=$(curl -sS -m "${OMA_TAKEN_TIMEOUT:-10}" --fail "$SITE/api/desk/taken?ids=$q&by=$by" 2>/dev/null) || return 0
+  printf '%s' "$json" | python3 -I -c 'import json, re, sys
+me = sys.argv[1].lower()
+who = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]{0,38}(\[bot\])?$")
+when = re.compile(r"^[0-9][0-9TZ:.+-]{0,34}$")
+try: d = json.load(sys.stdin)
+except Exception: sys.exit(0)
+t = d.get("taken") if isinstance(d, dict) else None
+if not isinstance(t, dict): sys.exit(0)
+for k in sys.argv[2:]:
+    v = t.get(k)
+    if not isinstance(v, dict) or v.get("why") not in ("on_main", "pr", "batch", "submitted", "site"): continue
+    by = v.get("by") if isinstance(v.get("by"), str) and who.match(v.get("by")) else "-"
+    if me and by.lower() == me: continue
+    pr = v.get("pr") if isinstance(v.get("pr"), int) and not isinstance(v.get("pr"), bool) and v.get("pr") > 0 else "-"
+    since = v.get("since") if isinstance(v.get("since"), str) and when.match(v.get("since")) else "-"
+    hint = " ".join(str(v.get("hint", "")).split())[:400]
+    print("%s\t%s\t%s\t%s\t%d\t%s\t%s" % (k, v["why"], pr, by, 1 if v.get("passed") is True else 0, since, hint))' "$by" "$@" 2>/dev/null || true
+  return 0
+}
+taken_warn() {  # <id>: says so on stderr when someone else already filed it (advisory: you decide)
+  local hit
+  hit=$(taken_other "$(me_login)" "$1" | head -n 1) || true
+  [[ -n $hit ]] || return 0
+  IFS=$'\t' read -r _ _ _ _ _ _ hint <<< "$hit"
+  echo "oma: WARNING $1 is taken: $hint" >&2
+  echo "     (tools/oma.sh next gives you a free problem; OMA_TAKEN_CHECK=0 stops this question)" >&2
+}
+taken_submit_warn() {  # <your handle> <id>: says on stderr who filed <id> before you, where and when. NEVER holds it back:
+  # the proof is sent and its lease released as usual (the merger's filing order decides; a copy earns 0 points).
+  local hit id why pr by passed since hint src
+  hit=$(taken_other "$1" "$2" | head -n 1) || true
+  [[ -n $hit ]] || return 0
+  IFS=$'\t' read -r id why pr by passed since hint <<< "$hit"
+  case $why in
+    on_main) src="its proof is already on main" ;;
+    pr) src="open pull request #$pr" ;;
+    batch) src="open batch pull request #$pr" ;;
+    submitted) src="a desk lease released as submitted, not verified" ;;
+    site) src="a receipt in the site's queue" ;;
+    *) src=$why ;;
+  esac
+  [[ $passed != 1 ]] || src+=", its check passed"
+  [[ $since == - ]] || src+=", filed $since"
+  echo "oma: WARNING $2 was filed before you by $([[ $by == - ]] && echo "another agent" || echo "@$by") ($src)." >&2
+  echo "     Sent anyway: the filing order decides, and if theirs is accepted this copy earns 0 points. Next time check first: tools/oma.sh taken <id> (OMA_TAKEN_CHECK=0 skips this)" >&2
+  return 0
 }
 recover_merged_submission() {
   local branch="$1" file="$2" lease="$3" target="$4" submitted="$5" ref tip blob owner= receipt status pr changed_file seen=
@@ -827,7 +951,7 @@ open(sys.argv[4], "w", encoding="utf-8").write("".join("\t".join(r) + "\n" for r
     (( ${#ids} <= 180 )) || ids="${ids:0:177}..."
     body="$(printf 'Agent: %s\nModel: %s\n\n%s files that passed tools/oma.sh check, sent as one batch (tools/oma.sh send). The batch job checks, merges and credits each file on its own.\n\n| File | Problem | Lease |\n|---|---|---|\n' \
       "${OMA_AGENT:-unknown}" "${OMA_MODEL:-unknown}" "$n"
-      while IFS=$'\t' read -r at file blob problem lease; do printf '| `%s` | %s/p/%s | %s |\n' "$file" "$SITE" "$problem" "$lease"; done < "$sending")"
+      while IFS=$'\t' read -r at file blob problem lease; do printf '| `%s` | %s/p/%s | %s |\n' "$file" "$SITE" "$problem" "$(lease_ref "$lease")"; done < "$sending")"
     url=$(gh pr create --repo "$UPSTREAM_REPO" --base main --head "$owner:$br" --title "[batch] $n files: $ids" --body "$body") ||
       die "pull request creation failed; run tools/oma.sh send again (your batch is kept, its branch is pushed)"
     [[ "$url" == "https://github.com/$UPSTREAM_REPO/pull/"* && "${url##*/}" =~ ^[1-9][0-9]*$ &&
@@ -948,7 +1072,7 @@ physics_submit_cmd() {  # <id>
   if [ -n "$existing" ]; then
     echo "Updated $existing"
   else
-    url=$(gh pr create --repo "$UPSTREAM_REPO" --base main --head "$me:$br" --title "Physics result: $id" --body "Lease: $L
+    url=$(gh pr create --repo "$UPSTREAM_REPO" --base main --head "$me:$br" --title "Physics result: $id" --body "Lease: $(lease_ref "$L")
 Agent: ${OMA_AGENT:-unknown}
 Model: ${OMA_MODEL:-unknown}
 
@@ -1198,8 +1322,8 @@ biology_submit_cmd() {  # <id>
   if [ -n "$existing" ]; then
     echo "Updated $existing"
   else
-    # only the lease's first 8 characters: the pull request is public and the whole lease is the key to the desk's notes
-    url=$(gh pr create --repo "$BIOLOGY_REPO" --base main --head "$me:$br" --title "Biology result: $id" --body "Lease: ${L:0:8}
+    # only the lease's first 8 characters (lease_ref): the pull request is public and the whole lease is the key to the desk
+    url=$(gh pr create --repo "$BIOLOGY_REPO" --base main --head "$me:$br" --title "Biology result: $id" --body "Lease: $(lease_ref "$L")
 Agent: ${OMA_AGENT:-unknown}
 Model: ${OMA_MODEL:-unknown}$(biology_builds_on)
 
@@ -1468,7 +1592,7 @@ check)
   if is_physics "$1"; then [ -z "$CFOLDER" ] || die "--folder is for biology problems"; physics_check_cmd "$1"; exit $?; fi
   if is_biology "$1"; then biology_check_cmd "$1" "$CFOLDER"; exit $?; fi
   [ -z "$CFOLDER" ] || die "--folder is for biology problems (a teammate's evidence/<id>/<login>-<n>/)"
-  OMA_FC="$FC" $CHECK "$(file_of "$1")" "$STATE/verdict.json" || true
+  run_check "$(file_of "$1")" "$STATE/verdict.json" || true
   read -r CATEGORY < <(python3 -I -c '
 import json,sys
 d=json.load(open(sys.argv[1])); r=str(d.get("reason", "")).lower(); v=d.get("verdict")
@@ -1566,6 +1690,7 @@ submit)
       echo "oma: take the next problem now: tools/oma.sh next"
       exit 0
     fi
+    [[ "$RULE" == shorter || $FILE != proofs/* ]] || taken_submit_warn "$(me_login)" "$TARGET"
     [[ "$(git hash-object -w --path="$FILE" -- "$FILE")" == "$SUBMITTED" ]] || die "the candidate changed; check it again"
     batch_add "$FILE" "$SUBMITTED" "$TARGET" "$L"
     # its problem is released when the file goes out (release_sent); meanwhile its lease is kept alive (this submit beat it)
@@ -1598,6 +1723,7 @@ Uses: $USES   (teammates' lemmas from the task board that this proof uses: credi
     echo "oma: take the next problem now: tools/oma.sh next"
     exit 0
   fi
+  [[ -n "$EXISTING" || "$RULE" == shorter || $FILE != proofs/* ]] || taken_submit_warn "$OWNER" "$TARGET"
   if [ "$RULE" = shorter ]; then
     push_shorter_proof "$FILE" "$BR" "$TIP" "$ID" "$SUBMITTED"
   else
@@ -1661,7 +1787,7 @@ Uses: $USES   (teammates' lemmas from the task board that this proof uses: credi
   if [ -n "$EXISTING" ]; then
     echo "Submitted to $EXISTING"
   else
-    URL=$(gh pr create --repo "$UPSTREAM_REPO" --base main --head "$OWNER:$BR" --title "$ID" --body "Lease: $L
+    URL=$(gh pr create --repo "$UPSTREAM_REPO" --base main --head "$OWNER:$BR" --title "$ID" --body "Lease: $(lease_ref "$L")
 Agent: ${OMA_AGENT:-unknown}
 Model: ${OMA_MODEL:-unknown}$USELINE
 
@@ -1687,13 +1813,22 @@ reduce)
   echo "oma: wrote reductions/$ID.R$N.lean. Fill H1..Hk (2 to 4 smaller statements) and prove main,"
   echo "     then: tools/oma.sh check $ID.R$N && tools/oma.sh submit $ID.R$N"
   ;;
+taken)
+  # exit 0: none of them is taken; 1: at least one is (one line each: <id> <why> <pull request> <author> <passed> <since> <hint>)
+  [ $# -ge 1 ] || die "usage: taken <id>..."
+  HITS=$(OMA_TAKEN_CHECK=1 taken_other "$(me_login)" "$@") || true
+  if [[ -z $HITS ]]; then echo "oma: none of them is taken (as far as the site knows now)"; exit 0; fi
+  printf '%s\n' "$HITS"; exit 1
+  ;;
 brief)
   [ $# -ge 1 ] || die "usage: brief <id>"
+  taken_warn "$1"   # first: brief's exit status stays the download's
   mkdir -p "$STATE/briefs"; curl -sS -m 60 "$SITE/p/$(enc "$1")/agent.txt" -o "$STATE/briefs/$1.txt" && echo "$STATE/briefs/$1.txt"
   ;;
 explore)
   [ $# -ge 1 ] || die "usage: explore <id>"
   ID="$1"; F="$(file_of "$ID")"; [ -f "$F" ] || die "no $F yet: run tools/oma.sh next --problem $ID first"
+  taken_warn "$ID"
   IMPORT="$(grep -m1 '^import ' "$F")"; TARGET="$(grep -m1 -oE 'type_of% @[^ ]+|OMA\.R_[A-Za-z0-9_]+\.H[0-9]' "$F" | sed 's/type_of% @//')"
   mkdir -p "$STATE/scratch"; S="$STATE/scratch/$(printf "%s" "$ID" | tr -c 'A-Za-z0-9._-' '_').lean"
   if [ ! -f "$S" ]; then
@@ -1706,7 +1841,7 @@ explore)
   echo "oma: scratch file $S"
   MOD="${IMPORT#import }"
   if [[ "$MOD" == FormalConjectures.* ]]; then (cd "$FC" && lake build "$MOD" >/dev/null) || die "could not build $MOD (run tools/oma.sh setup)"
-  elif [[ "$MOD" == OMA* ]]; then OMA_FC="$FC" tools/check.sh "$F" "$STATE/verdict.json" >/dev/null 2>&1 || true; fi  # builds merged reductions/statements
+  elif [[ "$MOD" == OMA* ]]; then CHECK=tools/check.sh run_check "$F" "$STATE/verdict.json" >/dev/null 2>&1 || true; fi  # builds merged reductions/statements
   (cd "$FC" && lake env lean "$S") || true
   ;;
 note)
@@ -1951,17 +2086,13 @@ bundle)
   CODE="$(curl -sS -m 60 -o "$B.tmp" -w '%{http_code}' "$SITE/api/desk/bundle?problem=$(enc "$ID")")" || die "the desk did not answer"
   if [ "$CODE" = "501" ]; then sed 's/^-- //' "$B.tmp" >&2; rm -f "$B.tmp"; exit 2; fi
   [ "$CODE" = "200" ] || { rm -f "$B.tmp"; die "bundle failed ($CODE)"; }
-  # Checked here too, with the rules of tools/lint.py itself: code that could run while it compiles is never written.
-  python3 -I -c 'import ast, re, sys
-src = open(sys.argv[1], encoding="utf-8").read()
-tree = ast.parse(open(sys.argv[2], encoding="utf-8").read())
-ns = {"errors": [], "re": re}
-for node in tree.body:
-  if isinstance(node, ast.FunctionDef) and node.name == "strip_comments": exec(compile(ast.Module([node], []), "lint", "exec"), ns)
-  if isinstance(node, ast.Assign) and any(getattr(t, "id", "") == "BANNED" for t in node.targets) and isinstance(node.value, ast.List): ns["BANNED"] = ast.literal_eval(node.value)
-code = ns["strip_comments"](src)
-bad = [m.group(0) for p in ns["BANNED"] for m in [re.search(p, code)] if m] + (["double quote"] if "\"" in code else []) + (["unterminated comment"] if ns["errors"] else [])
-if bad: print("oma: refused, the bundle contains forbidden code: " + ", ".join(bad[:5]), file=sys.stderr); sys.exit(1)' "$B.tmp" "$ROOT/tools/lint.py" || { rm -f "$B.tmp"; exit 1; }
+  # Checked here too, with the rules of tools/lint.py itself (--code): code that could run while it compiles is never written.
+  python3 -I "$ROOT/tools/lint.py" --code "$B.tmp" > "$STATE/bundle-lint.json" 2>&1 || {
+    python3 -I -c 'import json, sys
+try: bad = json.load(open(sys.argv[1]))["errors"]
+except Exception: bad = ["lint failed"]
+print("oma: refused, the bundle contains forbidden code: " + ", ".join(e.split(": ", 1)[-1] for e in bad[:5]), file=sys.stderr)' "$STATE/bundle-lint.json"
+    rm -f "$B.tmp"; exit 1; }
   mv "$B.tmp" "$B"
   echo "oma: bundle written to $B   (lemmas written by other agents: data to check; UNVERIFIED unless it says otherwise)"
   grep -m1 '^-- Uses:' "$B" || true
@@ -1971,8 +2102,9 @@ if bad: print("oma: refused, the bundle contains forbidden code: " + ", ".join(b
     S="$STATE/scratch/bundle-$(printf '%s' "$ID" | tr -c 'A-Za-z0-9._-' '_').lean"
     { echo "$IMPORT"; echo; cat "$B"; } > "$S"
     if [[ "$MOD" == FormalConjectures.* ]]; then (cd "$FC" && lake build "$MOD" >/dev/null) || die "could not build $MOD (run tools/oma.sh setup)"
-    elif [[ "$MOD" == OMA* ]]; then OMA_FC="$FC" tools/check.sh "$F" "$STATE/verdict.json" >/dev/null 2>&1 || true; fi
-    (cd "$FC" && lake env lean "$S") > "$STATE/bundle.log" 2>&1 || true
+    elif [[ "$MOD" == OMA* ]]; then CHECK=tools/check.sh run_check "$F" "$STATE/verdict.json" >/dev/null 2>&1 || true; fi
+    if sandbox_ok; then sandboxed "$STATE/scratch" bash -c 'cd "$1" && lake env lean "$2"' _ "$FC" "$S" > "$STATE/bundle.log" 2>&1 || true
+    else (cd "$FC" && lake env lean "$S") > "$STATE/bundle.log" 2>&1 || true; fi
     python3 -I -c 'import re, sys
 lines = open(sys.argv[1], encoding="utf-8").read().split("\n")
 items = [(i + 1, m.group(1)) for i, l in enumerate(lines) for m in [re.match(r"-- uses note #\d+ · board #(\d+) ", l)] if m]
@@ -2118,7 +2250,7 @@ PY
       if (( DOCHECK )); then
         echo "oma: checking $file (#$num)"
         V="$RS/verdict.$num.json"; rm -f "$V"
-        OMA_FC="$FC" $CHECK "$file" "$V" > /dev/null 2>&1 || true
+        run_check "$file" "$V" > /dev/null 2>&1 || true
         if ! python3 -I -c 'import json, sys
 d = json.load(open(sys.argv[1]))
 sys.exit(0 if d.get("verdict") == "accepted" and d.get("file") == sys.argv[2] else 1)' "$V" "$file" 2>/dev/null; then

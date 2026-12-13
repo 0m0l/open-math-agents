@@ -1,109 +1,110 @@
 import OMAReductions.R_oeis_a308641_R1
 
--- Credit: @Cameron-Lyons
-/-! Certifies the finite part of Sun's first A308641 conjecture (https://oeis.org/A308641).
-A set bit records a represented integer. Shifting once for each pentagonal
-summand combines both signs of the pentagonal indices with the permitted squares. -/
+-- Credit: @connoranderson
+-- Finite verification of Zhi-Wei Sun's first A308641 conjecture.
+namespace PentagonalCoverage
 
-namespace PentagonalRepresentations
 open OMA.S_oeis_a308641
 
 private def pent (z : ℤ) : ℤ := z * (3*z+1) / 2
 
 private theorem pent_bounds (z : ℤ) : z ≤ pent z ∧ -z ≤ pent z := by
-  dsimp [pent]
-  have hh : 0 ≤ z*(z+1) := by
-    by_cases h : 0 ≤ z
-    · exact mul_nonneg h (by omega)
+  have h : 0 ≤ z*(z+1) := by
+    by_cases hz : 0 ≤ z
+    · exact mul_nonneg hz (by omega)
     · exact mul_nonneg_of_nonpos_of_nonpos (by omega) (by omega)
-  have ht : 0 ≤ z*(z-1) := by
-    by_cases h : 1 ≤ z
+  have k : 0 ≤ z*(z-1) := by
+    by_cases hz : 0 < z
     · exact mul_nonneg (by omega) (by omega)
     · exact mul_nonneg_of_nonpos_of_nonpos (by omega) (by omega)
-  have hu : 2*z ≤ z*(3*z+1) := by nlinarith [sq_nonneg z]
-  have hv : 2*(-z) ≤ z*(3*z+1) := by nlinarith
+  have h₁ : 2*z ≤ z*(3*z+1) := by nlinarith [sq_nonneg z]
+  have h₂ : 2*(-z) ≤ z*(3*z+1) := by nlinarith
+  unfold pent
   omega
 
-private theorem count_pos {n A B : ℕ} {C D : ℤ} (h : P n A B C D) : 0 < a n := by
-  unfold a
-  apply (Set.ncard_pos ?_).mpr ⟨(A,B,C,D),h⟩
-  apply (Set.Finite.prod (Set.finite_Iic n) ((Set.finite_Iic n).prod
-    ((Set.finite_Icc (-(n:ℤ)) (n:ℤ)).prod (Set.finite_Icc (-(n:ℤ)) (n:ℤ))))).subset
-  rintro ⟨i,j,c,d⟩ ⟨he,_⟩
-  change (((2 ^ i * 5 ^ j : ℕ) : ℤ)^2 + pent c + pent d) = n at he
+private theorem representation_finite (n : ℕ) :
+    {t : ℕ × ℕ × ℤ × ℤ | P n t.1 t.2.1 t.2.2.1 t.2.2.2}.Finite := by
+  refine ((Set.finite_Icc 0 n).prod ((Set.finite_Icc 0 n).prod
+    ((Set.finite_Icc (-(n:ℤ)) n).prod (Set.finite_Icc (-(n:ℤ)) n)))).subset ?_
+  rintro ⟨a,b,c,d⟩ ⟨h,_⟩
+  change ((2^a*5^b : ℕ) : ℤ)^2 + pent c + pent d = n at h
   obtain ⟨hc,hc'⟩ := pent_bounds c
   obtain ⟨hd,hd'⟩ := pent_bounds d
-  have hc0 : 0 ≤ pent c := by omega
-  have hd0 : 0 ≤ pent d := by omega
-  have hs : (2^i * 5^j : ℕ)^2 ≤ n := by exact_mod_cast (show ((2^i*5^j : ℕ):ℤ)^2 ≤ n by omega)
-  have hpow : 2^i * 5^j ≤ n := by nlinarith [Nat.le_self_pow (by decide : 2 ≠ 0) (2^i*5^j)]
-  have hi := Nat.le_mul_of_pos_right (2^i) (pow_pos (by decide : 0 < (5:ℕ)) j)
-  have hj := Nat.le_mul_of_pos_left (5^j) (pow_pos (by decide : 0 < (2:ℕ)) i)
-  have hii := i.lt_two_pow_self
-  have hjj := j.lt_pow_self (by decide : 1 < 5)
-  change i ≤ n ∧ j ≤ n ∧ (-(n:ℤ) ≤ c ∧ c ≤ n) ∧ (-(n:ℤ) ≤ d ∧ d ≤ n)
-  have hz := sq_nonneg ((2^i*5^j : ℕ):ℤ)
-  omega
+  have H := sq_nonneg ((2^a*5^b : ℕ) : ℤ)
+  have hbase : 2^a*5^b ≤ n := by
+    have : ((2^a*5^b : ℕ) : ℤ) ≤ n := by
+      have hp : (0:ℤ) < ((2^a*5^b : ℕ) : ℤ) := by positivity
+      have hpos : (1:ℤ) ≤ ((2^a*5^b : ℕ) : ℤ) := by omega
+      nlinarith [mul_nonneg (sub_nonneg.mpr hpos) hp.le]
+    exact_mod_cast this
+  have ha : a < 2^a := Nat.lt_pow_self (by decide : 1<2)
+  have hb : b < 5^b := Nat.lt_pow_self (by decide : 1<5)
+  have hsa : 2^a ≤ 2^a*5^b := Nat.le_mul_of_pos_right _ (by positivity)
+  have hsb : 5^b ≤ 2^a*5^b := Nat.le_mul_of_pos_left _ (by positivity)
+  change (0 ≤ a ∧ a ≤ n) ∧ (0 ≤ b ∧ b ≤ n) ∧
+    (-(n:ℤ) ≤ c ∧ c ≤ n) ∧ (-(n:ℤ) ≤ d ∧ d ≤ n)
+  exact ⟨⟨Nat.zero_le _,by omega⟩, ⟨Nat.zero_le _,by omega⟩, ⟨by omega,by omega⟩,
+    ⟨by omega,by omega⟩⟩
 
-private def shifts {α : Type} (value : α → ℕ) (word : ℕ) : List α → ℕ
+private def shifts (value : α → ℕ) (mask : ℕ) : List α → ℕ
   | [] => 0
-  | x :: xs => (word <<< value x) ||| shifts value word xs
+  | x :: xs => (mask <<< value x) ||| shifts value mask xs
 
-private theorem shifts_sound {α : Type} {value : α → ℕ} {word n : ℕ} {xs : List α}
-    (h : (shifts value word xs).testBit n = true) :
-    ∃ x : α, ∃ m : ℕ, n = value x + m ∧ word.testBit m = true := by
+private theorem shifts_sound {value : α → ℕ} {mask : ℕ} {n : ℕ} {xs : List α}
+    (h : (shifts value mask xs).testBit n = true) :
+    ∃ x ∈ xs, ∃ j, mask.testBit j = true ∧ n = value x+j := by
   induction xs with
   | nil => simp [shifts] at h
   | cons x xs ih =>
-    simp only [shifts, Nat.testBit_or, Bool.or_eq_true, Nat.testBit_shiftLeft] at h
-    rcases h with h | h
-    · have ⟨hle,hbit⟩ : value x ≤ n ∧ word.testBit (n-value x) = true := by simpa using h
-      exact ⟨x,n-value x,by omega,hbit⟩
-    · exact ih h
+    simp only [shifts, Nat.testBit_or, Bool.or_eq_true, Nat.testBit_shiftLeft,
+      Bool.and_eq_true, decide_eq_true_eq] at h
+    rcases h with ⟨hx, hbit⟩ | h
+    · exact ⟨x, List.mem_cons_self, n-value x, hbit, by omega⟩
+    · obtain ⟨y, hy, j, hj, eq⟩ := ih h
+      exact ⟨y, List.mem_cons_of_mem x hy, j, hj, eq⟩
 
-private def square (e : ℕ × ℕ) : ℕ := (2^e.1 * 5^e.2)^2
-private def exponents : List (ℕ × ℕ) :=
-  ((List.range 7).flatMap fun i => (List.range 3).map fun j => (i,j)).filter
-    fun e => square e ≤ 10000
-private def signedIndex (k : ℕ) : ℤ := (k:ℤ)-82
-private def offset (k : ℕ) : ℕ := (pent (signedIndex k)).toNat
-private def seeds := shifts square 1 exponents
-private def onePent := shifts offset seeds (List.range 165)
-private def covered := shifts offset onePent (List.range 165)
+private def zRange : List ℤ := (List.range 165).map (fun i => (i : ℤ)-82)
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem certificate : (covered >>> 1) % 2^10000 = 2^10000-1 := by decide +kernel
+private def powers : List (ℕ × ℕ) :=
+  [(0,0),(1,0),(2,0),(3,0),(4,0),(5,0),(6,0),
+   (0,1),(1,1),(2,1),(3,1),(4,1),(0,2),(1,2),(2,2)]
 
-private theorem exists_rep {n : ℕ} (hn : 0 < n) (hb : n ≤ 10000) :
-    ∃ i j : ℕ, ∃ c d : ℤ, P n i j c d := by
-  have i0 : n-1 < 10000 := by omega
-  have hh := congrArg (fun x : ℕ => x.testBit (n-1)) certificate
-  have hbit : covered.testBit n = true := by
-    simpa only [Nat.testBit_mod_two_pow, Nat.testBit_shiftRight, Nat.testBit_two_pow_sub_one,
-      i0, decide_true, Bool.true_and, show n-1+1=n by omega, show 1+(n-1)=n by omega] using hh
-  obtain ⟨c,v,hc,hv⟩ := shifts_sound (value:=offset) (word:=onePent) (xs:=List.range 165) hbit
-  obtain ⟨d,t,hd,ht⟩ := shifts_sound (value:=offset) (word:=seeds) (xs:=List.range 165) hv
-  obtain ⟨⟨i,j⟩,u,hs,hu⟩ := shifts_sound (value:=square) (word:=1) (xs:=exponents) ht
-  have hz := Nat.testBit_one_eq_true_iff_self_eq_zero.mp hu
-  have cast_offset (k : ℕ) : (offset k : ℤ) = pent (signedIndex k) := by
-    obtain ⟨h1,h2⟩ := pent_bounds (signedIndex k)
-    exact Int.toNat_of_nonneg (by omega)
-  have eqn : ((2^i * 5^j : ℕ):ℤ)^2 + pent (signedIndex c) + pent (signedIndex d) = n := by
-    have hn' : n = offset c + (offset d + (2^i * 5^j)^2) := by
-      subst u
-      simp [hc, hd, hs, square]
-    rw [hn', Nat.cast_add, Nat.cast_add, Nat.cast_pow, cast_offset, cast_offset]
-    ring
-  by_cases ord : pent (signedIndex c) ≤ pent (signedIndex d)
-  · exact ⟨i,j,signedIndex c,signedIndex d,eqn,ord⟩
-  · refine ⟨i,j,signedIndex d,signedIndex c,?_,le_of_not_ge ord⟩
-    change _ + pent (signedIndex d) + pent (signedIndex c) = n
-    linarith
+private def square (ab : ℕ × ℕ) : ℕ := (2^ab.1 * 5^ab.2)^2
 
-end PentagonalRepresentations
+private def first : ℕ := shifts (fun z => (pent z).toNat) 1 zRange
+private def second : ℕ := shifts (fun z => (pent z).toNat) first zRange
+private def total : ℕ := shifts square second powers
 
-theorem OMA.solution : OMA.R_oeis_a308641_R1.H1 := by
-  intro n hn hb
-  obtain ⟨i,j,c,d,h⟩ := PentagonalRepresentations.exists_rep hn hb
-  exact PentagonalRepresentations.count_pos h
+private theorem all_bits : ((total >>> 1) &&& (2^10000-1)) = 2^10000-1 := by
+  decide +kernel
+
+private theorem witnesses (n : ℕ) (hn : 0 < n) (hn' : n ≤ 10000) :
+    ∃ a b c d, P n a b c d := by
+  have h := congrArg (fun m : ℕ => m.testBit (n-1)) all_bits
+  have hi : n-1 < 10000 := by omega
+  have e : 1 + (n-1) = n := by omega
+  simp only [Nat.testBit_and, Nat.testBit_two_pow_sub_one, decide_eq_true hi,
+    Bool.and_true, Nat.testBit_shiftRight, e] at h
+  obtain ⟨⟨a,b⟩, _, j, hj, hn₁⟩ := shifts_sound (xs := powers) h
+  obtain ⟨c, _, j', hj', hj₁⟩ := shifts_sound (xs := zRange) hj
+  obtain ⟨d, _, k, hk, hj₂⟩ := shifts_sound (xs := zRange) hj'
+  have hk₀ : k = 0 := Nat.testBit_one_eq_true_iff_self_eq_zero.mp hk
+  obtain ⟨hc,hc'⟩ := pent_bounds c
+  obtain ⟨hd,hd'⟩ := pent_bounds d
+  have H : ((2^a*5^b : ℕ):ℤ)^2 + pent c + pent d = n := by
+    rw [hn₁,hj₁,hj₂,hk₀]
+    simp [square, Int.toNat_of_nonneg (by omega : 0 ≤ pent c),
+      Int.toNat_of_nonneg (by omega : 0 ≤ pent d),add_assoc]
+  by_cases hcd : pent c ≤ pent d
+  · exact ⟨a,b,c,d,H,hcd⟩
+  · exact ⟨a,b,d,c,by change _ + pent d + pent c = _; linarith, by exact le_of_not_ge hcd⟩
+
+theorem solution : OMA.R_oeis_a308641_R1.H1 := by
+  intro n hn hn'
+  obtain ⟨a,b,c,d,h⟩ := witnesses n hn hn'
+  exact (Set.ncard_pos (representation_finite n)).mpr ⟨⟨a,b,c,d⟩,h⟩
+
+end PentagonalCoverage
+
+theorem OMA.solution : OMA.R_oeis_a308641_R1.H1 := PentagonalCoverage.solution
+

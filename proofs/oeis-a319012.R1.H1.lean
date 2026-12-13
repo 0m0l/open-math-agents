@@ -1,267 +1,291 @@
 import OMAReductions.R_oeis_a319012_R1
-import Mathlib
 
-namespace OMA.P_oeis_a319012_R1_H1
+open OMA.S_oeis_a319012
 
-private def noDivFrom (m d : ℕ) : ℕ → Bool
-  | 0 => true
-  | fuel + 1 => if d * d > m then true else if m % d == 0 then false else noDivFrom m (d + 1) fuel
+private def smallPrime (n : ℕ) : Bool :=
+  if n < 2 then false
+  else if n == 2 || n == 3 || n == 5 || n == 7 || n == 11 || n == 13 || n == 17 ||
+          n == 19 || n == 23 || n == 29 || n == 31 || n == 37 || n == 41 then true
+  else
+    n % 2 != 0 && n % 3 != 0 && n % 5 != 0 && n % 7 != 0 &&
+    n % 11 != 0 && n % 13 != 0 && n % 17 != 0 && n % 19 != 0 &&
+    n % 23 != 0 && n % 29 != 0 && n % 31 != 0 && n % 37 != 0 && n % 41 != 0
 
-private def isPrimeB (m : ℕ) : Bool :=
-  if m < 2 then false else noDivFrom m 2 42
-
-private lemma noDivFrom_true_iff (m d fuel : ℕ) (hf : ∀ k, d ≤ k → k * k ≤ m → k < d + fuel) :
-    noDivFrom m d fuel = true ↔ ∀ k, d ≤ k → k * k ≤ m → ¬ k ∣ m := by
-  induction fuel generalizing d with
-  | zero =>
-    simp only [noDivFrom, true_iff]
-    intro k hdk hk
-    have := hf k hdk hk
-    omega
-  | succ fuel ih =>
-    unfold noDivFrom
-    by_cases hgt : d * d > m
-    · simp only [hgt, ite_true, true_iff]
-      intro k hdk hk
-      have : d * d ≤ k * k := Nat.mul_le_mul hdk hdk
-      omega
-    · simp only [hgt, ite_false]
-      by_cases hmod : m % d = 0
-      · simp only [hmod, beq_self_eq_true, ite_true, Bool.false_eq_true, false_iff, not_forall]
-        exact ⟨d, le_rfl, by omega, not_not.mpr (Nat.dvd_of_mod_eq_zero hmod)⟩
-      · have hbeq : (m % d == 0) = false := beq_false_of_ne hmod
-        simp only [hbeq, Bool.false_eq_true, ite_false]
-        rw [ih (d + 1) (fun k hk1 hk2 => by have := hf k (by omega) hk2; omega)]
+private lemma smallPrime_iff {n : ℕ} (hn : n < 1681) : smallPrime n = true ↔ n.Prime := by
+  have hiff : smallPrime n = true ↔
+      (2 ≤ n ∧ ∀ d ∈ ({2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41} : Finset ℕ), d ∣ n → d = n) := by
+    unfold smallPrime
+    by_cases hlt : n < 2
+    · simp only [hlt, ↓reduceIte, Bool.false_eq_true, false_iff, not_and]; omega
+    · simp only [hlt, ↓reduceIte]
+      by_cases hmem : n ∈ ({2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41} : Finset ℕ)
+      · fin_cases hmem <;> decide
+      · have hcond : (n == 2 || n == 3 || n == 5 || n == 7 || n == 11 || n == 13 || n == 17 ||
+            n == 19 || n == 23 || n == 29 || n == 31 || n == 37 || n == 41) = false := by
+          simp only [Finset.mem_insert, Finset.mem_singleton] at hmem
+          simp only [Bool.or_eq_false_iff, beq_eq_false_iff_ne]
+          tauto
+        rw [hcond]
+        simp only [Bool.false_eq_true, ↓reduceIte, Bool.and_eq_true, bne_iff_ne, ne_eq,
+          Finset.mem_insert, Finset.mem_singleton]
         constructor
-        · intro hall k hdk hk
-          rcases eq_or_lt_of_le hdk with rfl | hlt
-          · intro hdvd; exact hmod (Nat.mod_eq_zero_of_dvd hdvd)
-          · exact hall k (by omega) hk
-        · intro hall k hdk hk
-          exact hall k (by omega) hk
+        · intro h
+          refine ⟨by omega, fun d hd hdvd => ?_⟩
+          rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+            omega
+        · rintro ⟨_, hall⟩
+          have hnd : ∀ d ∈ ({2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41} : Finset ℕ), ¬ d ∣ n := by
+            intro d hd hdvd
+            have hd' : d = 2 ∨ d = 3 ∨ d = 5 ∨ d = 7 ∨ d = 11 ∨ d = 13 ∨ d = 17 ∨
+                d = 19 ∨ d = 23 ∨ d = 29 ∨ d = 31 ∨ d = 37 ∨ d = 41 := by
+              simpa only [Finset.mem_insert, Finset.mem_singleton] using hd
+            exact hmem (hall d hd' hdvd ▸ hd)
+          refine ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨?_, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩ <;>
+            · intro hm
+              exact hnd _ (by decide) (Nat.dvd_of_mod_eq_zero hm)
+  rw [hiff]
+  constructor
+  · rintro ⟨h2, hall⟩
+    rw [Nat.prime_def_lt']
+    refine ⟨h2, fun m hm2 hmlt hdvd => ?_⟩
+    set p := m.minFac
+    have hp : p.Prime := Nat.minFac_prime (by omega)
+    have hpdvd : p ∣ n := (Nat.minFac_dvd m).trans hdvd
+    have hplt : p < n := lt_of_le_of_lt (Nat.minFac_le (by omega)) hmlt
+    have hp41 : p ≤ 41 := by
+      have hsq : p * p ≤ n := by
+        by_contra hgt
+        have hq := Nat.div_lt_of_lt_mul (show n < p * p by omega)
+        have hq_pos : 0 < n / p := Nat.div_pos (Nat.le_of_dvd (by omega) hpdvd) hp.pos
+        have hq2 : 2 ≤ n / p := by
+          have : n / p ≠ 1 := by
+            intro h1
+            have := Nat.mul_div_cancel' hpdvd
+            rw [h1, mul_one] at this
+            omega
+          omega
+        have hq_min := Nat.minFac_prime (by omega : n / p ≠ 1)
+        have hq_le : (n / p).minFac ≤ 41 := by
+          have h1 : (n / p).minFac ≤ n / p := Nat.minFac_le (by omega)
+          have h2' : n / p < p := hq
+          have hmul : (n / p) * p = n := Nat.div_mul_cancel hpdvd
+          have : (n / p).minFac * (n / p).minFac < 1681 := by nlinarith
+          have : (n / p).minFac < 41 := by nlinarith
+          omega
+        have hq_mem : (n / p).minFac ∈ ({2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41} : Finset ℕ) := by
+          have hpr := hq_min
+          interval_cases h : (n / p).minFac <;> first | decide | (exfalso; revert hpr; decide)
+        have hq_dvd_n : (n / p).minFac ∣ n := (Nat.minFac_dvd _).trans (Nat.div_dvd_of_dvd hpdvd)
+        have heq := hall _ hq_mem hq_dvd_n
+        have : (n / p).minFac ≤ n / p := Nat.minFac_le (by omega)
+        have : n / p < n := Nat.div_lt_self (by omega) hp.one_lt
+        omega
+      have : p < 41 := by nlinarith
+      omega
+    have hpmem : p ∈ ({2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41} : Finset ℕ) := by
+      interval_cases p <;> first | decide | (exfalso; revert hp; decide)
+    exact hplt.ne (hall p hpmem hpdvd)
+  · intro hp
+    refine ⟨hp.two_le, fun d hd hdvd => ?_⟩
+    have hd1 : d ≠ 1 := by
+      simp only [Finset.mem_insert, Finset.mem_singleton] at hd
+      omega
+    exact (hp.eq_one_or_self_of_dvd d hdvd).resolve_left hd1
 
-private lemma isPrimeB_iff {m : ℕ} (hm : m ≤ 1620) : isPrimeB m = true ↔ m.Prime := by
-  unfold isPrimeB
-  by_cases hm2 : m < 2
-  · simp only [hm2, ite_true, Bool.false_eq_true, false_iff]
-    intro hp; have := hp.two_le; omega
-  · simp only [hm2, ite_false]
-    rw [noDivFrom_true_iff m 2 42 (fun k _ hk => by nlinarith)]
-    constructor
-    · intro hall
-      by_contra hnp
-      have hm1 : m ≠ 1 := by omega
-      have hmf := Nat.minFac_prime hm1
-      have hsq : m.minFac ^ 2 ≤ m := Nat.minFac_sq_le_self (by omega) hnp
-      exact hall m.minFac hmf.two_le (by nlinarith) (Nat.minFac_dvd m)
-    · intro hp k hk2 hk hdvd
-      rcases (Nat.dvd_prime hp).mp hdvd with h1 | h2
-      · omega
-      · nlinarith
+private def pCountTree : ℕ → ℕ → ℕ
+  | lo, 0 => if smallPrime lo then 1 else 0
+  | lo, d + 1 => pCountTree lo d + pCountTree (lo + 2 ^ d) d
 
-private def noPrimeStep (lo : ℕ) : ℕ → Bool
-  | 0 => true
-  | k + 1 => !isPrimeB lo && noPrimeStep (lo + 1) k
-
-private lemma noPrimeStep_spec (lo k : ℕ) (h : noPrimeStep lo k = true) (hb : lo + k ≤ 1621) :
-    ∀ m, lo ≤ m → m < lo + k → ¬ m.Prime := by
-  induction k generalizing lo with
-  | zero => intro m h1 h2; omega
+private lemma pCountTree_eq (lo d : ℕ) (hhi : lo + 2 ^ d ≤ 1681) :
+    pCountTree lo d + Nat.count Nat.Prime lo = Nat.count Nat.Prime (lo + 2 ^ d) := by
+  induction d generalizing lo with
+  | zero =>
+    simp only [pCountTree, pow_zero, Nat.count_succ]
+    by_cases h : smallPrime lo = true
+    · rw [if_pos h, if_pos ((smallPrime_iff (by omega)).mp h)]; omega
+    · rw [if_neg h, if_neg (fun hp => h ((smallPrime_iff (by omega)).mpr hp))]; omega
   | succ k ih =>
-    simp only [noPrimeStep, Bool.and_eq_true, Bool.not_eq_true'] at h
-    intro m h1 h2
-    rcases eq_or_lt_of_le h1 with rfl | hlt
-    · intro hp
-      have := (isPrimeB_iff (by omega)).mpr hp
-      rw [h.1] at this; cases this
-    · exact ih (lo + 1) h.2 (by omega) m (by omega) (by omega)
+    simp only [pCountTree]
+    have h1 := ih lo (by rw [pow_succ] at hhi; omega)
+    have h2 := ih (lo + 2 ^ k) (by rw [pow_succ] at hhi; omega)
+    rw [show lo + 2 ^ (k + 1) = lo + 2 ^ k + 2 ^ k by rw [pow_succ]; omega]
+    omega
 
-private lemma count_eq_of_no_prime {a b : ℕ} (hab : a ≤ b)
-    (hno : ∀ m, a ≤ m → m < b → ¬ m.Prime) : Nat.count Nat.Prime b = Nat.count Nat.Prime a := by
-  induction b, hab using Nat.le_induction with
-  | base => rfl
-  | succ n han ih =>
-    rw [Nat.count_succ, if_neg (hno n han (Nat.lt_succ_self n)), Nat.add_zero]
-    exact ih (fun m h1 h2 => hno m h1 (Nat.lt_succ_of_lt h2))
+private def pCountPrefix (lo : ℕ) : ℕ → ℕ → ℕ
+  | 0, n => if lo < n && smallPrime lo then 1 else 0
+  | d + 1, n =>
+    if lo + 2 ^ d ≤ n then
+      pCountTree lo d + pCountPrefix (lo + 2 ^ d) d n
+    else
+      pCountPrefix lo d n
 
-private def checkChunk (lo : ℕ) : List ℕ → Bool
-  | [] => true
-  | p :: rest => decide (lo ≤ p) && noPrimeStep lo (p - lo) && isPrimeB p && checkChunk (p + 1) rest
+private lemma pCountPrefix_eq (lo d n : ℕ) (hlo : lo ≤ n) (hhi : n ≤ lo + 2 ^ d) (hbd : n ≤ 1681) :
+    pCountPrefix lo d n + Nat.count Nat.Prime lo = Nat.count Nat.Prime n := by
+  induction d generalizing lo with
+  | zero =>
+    simp only [pCountPrefix, pow_zero] at *
+    by_cases hlt : lo < n
+    · have hne : n = lo + 1 := by omega
+      subst hne
+      simp only [hlt, decide_true, Bool.true_and, Nat.count_succ]
+      by_cases h : smallPrime lo = true
+      · rw [if_pos h, if_pos ((smallPrime_iff (by omega)).mp h)]; omega
+      · rw [if_neg h, if_neg (fun hp => h ((smallPrime_iff (by omega)).mpr hp))]; omega
+    · have heq : lo = n := by omega
+      subst heq
+      simp only [lt_self_iff_false, decide_false, Bool.false_and, Bool.false_eq_true, ↓reduceIte, zero_add]
+  | succ k ih =>
+    simp only [pCountPrefix]
+    split_ifs with hmid
+    · have h1 := pCountTree_eq lo k (by omega)
+      have h2 := ih (lo + 2 ^ k) hmid (by rw [pow_succ] at hhi; omega)
+      omega
+    · exact ih lo hlo (by omega)
 
-private def endLo (lo : ℕ) : List ℕ → ℕ
-  | [] => lo
-  | p :: rest => endLo (p + 1) rest
+private def pCount (n : ℕ) : ℕ := pCountPrefix 0 11 n
 
-private lemma checkChunk_spec (lo k : ℕ) (ps : List ℕ)
-    (hchk : checkChunk lo ps = true)
-    (hb : ∀ p ∈ ps, p ≤ 1620)
-    (hcnt : Nat.count Nat.Prime lo = k) :
-    Nat.count Nat.Prime (endLo lo ps) = k + ps.length ∧
-    ∀ i (hi : i < ps.length), Nat.nth Nat.Prime (k + i) = ps[i] := by
-  induction ps generalizing lo k with
-  | nil =>
-    exact ⟨by simpa [endLo] using hcnt, fun i hi => by cases hi⟩
-  | cons p rest ih =>
-    simp only [checkChunk, Bool.and_eq_true, decide_eq_true_eq] at hchk
-    have hle : lo ≤ p := hchk.1.1.1
-    have hno := noPrimeStep_spec lo (p - lo) hchk.1.1.2 (by have := hb p (List.mem_cons_self ..); omega)
-    have hp : p.Prime := (isPrimeB_iff (hb p (List.mem_cons_self ..))).mp hchk.1.2
-    have hcnt_p : Nat.count Nat.Prime p = k := by
-      rw [count_eq_of_no_prime hle (fun m h1 h2 => hno m h1 (by omega)), hcnt]
-    have hcnt_succ : Nat.count Nat.Prime (p + 1) = k + 1 := by
-      rw [Nat.count_succ, if_pos hp, hcnt_p]
-    have hnth_k : Nat.nth Nat.Prime k = p := by
-      rw [← hcnt_p]; exact Nat.nth_count hp
-    have ⟨hcnt_end, hnth_rest⟩ := ih (p + 1) (k + 1) hchk.2
-      (fun q hq => hb q (List.mem_cons_of_mem p hq)) hcnt_succ
-    refine ⟨by simpa [endLo, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using hcnt_end, ?_⟩
-    intro i hi
-    cases i with
-    | zero => simpa using hnth_k
-    | succ j =>
-      have hj : j < rest.length := by simpa using hi
-      simpa [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using hnth_rest j hj
+private lemma pCount_eq {n : ℕ} (hn : n ≤ 1681) : pCount n = Nat.count Nat.Prime n := by
+  have h := pCountPrefix_eq 0 11 n (Nat.zero_le n) (by omega) hn
+  simp only [Nat.count_zero, add_zero] at h
+  exact h
 
-private def c0 : List ℕ := [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131]
-private def c1 : List ℕ := [137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199, 211, 223, 227, 229, 233, 239, 241, 251, 257, 263, 269, 271, 277, 281, 283, 293, 307, 311]
-private def c2 : List ℕ := [313, 317, 331, 337, 347, 349, 353, 359, 367, 373, 379, 383, 389, 397, 401, 409, 419, 421, 431, 433, 439, 443, 449, 457, 461, 463, 467, 479, 487, 491, 499, 503]
-private def c3 : List ℕ := [509, 521, 523, 541, 547, 557, 563, 569, 571, 577, 587, 593, 599, 601, 607, 613, 617, 619, 631, 641, 643, 647, 653, 659, 661, 673, 677, 683, 691, 701, 709, 719]
-private def c4 : List ℕ := [727, 733, 739, 743, 751, 757, 761, 769, 773, 787, 797, 809, 811, 821, 823, 827, 829, 839, 853, 857, 859, 863, 877, 881, 883, 887, 907, 911, 919, 929, 937, 941]
-private def c5 : List ℕ := [947, 953, 967, 971, 977, 983, 991, 997, 1009, 1013, 1019, 1021, 1031, 1033, 1039, 1049, 1051, 1061, 1063, 1069, 1087, 1091, 1093, 1097, 1103, 1109, 1117, 1123, 1129, 1151, 1153, 1163]
-private def c6 : List ℕ := [1171, 1181, 1187, 1193, 1201, 1213, 1217, 1223, 1229, 1231, 1237, 1249, 1259, 1277, 1279, 1283, 1289, 1291, 1297, 1301, 1303, 1307, 1319, 1321, 1327, 1361, 1367, 1373, 1381, 1399, 1409, 1423]
-private def c7 : List ℕ := [1427, 1429, 1433, 1439, 1447, 1451, 1453, 1459, 1471, 1481, 1483, 1487, 1489, 1493, 1499, 1511, 1523, 1531, 1543, 1549, 1553, 1559, 1567, 1571, 1579, 1583, 1597, 1601, 1607, 1609, 1613, 1619]
+private lemma nth_prime_of_check {k p : ℕ} (hp : p < 1681)
+    (hc : (smallPrime p && (pCount p == k)) = true) : Nat.nth Nat.Prime k = p := by
+  simp only [Bool.and_eq_true, beq_iff_eq] at hc
+  have hpr : p.Prime := (smallPrime_iff hp).mp hc.1
+  have hcnt : Nat.count Nat.Prime p = k := by rw [← pCount_eq (by omega)]; exact hc.2
+  rw [← hcnt]
+  exact Nat.nth_count hpr
 
-private lemma hc0 : checkChunk 0 c0 = true := rfl
-private lemma hb0 : ∀ p ∈ c0, p ≤ 1620 := by decide
-private lemma hc1 : checkChunk 132 c1 = true := rfl
-private lemma hb1 : ∀ p ∈ c1, p ≤ 1620 := by decide
-private lemma hc2 : checkChunk 312 c2 = true := rfl
-private lemma hb2 : ∀ p ∈ c2, p ≤ 1620 := by decide
-private lemma hc3 : checkChunk 504 c3 = true := rfl
-private lemma hb3 : ∀ p ∈ c3, p ≤ 1620 := by decide
-private lemma hc4 : checkChunk 720 c4 = true := rfl
-private lemma hb4 : ∀ p ∈ c4, p ≤ 1620 := by decide
-private lemma hc5 : checkChunk 942 c5 = true := rfl
-private lemma hb5 : ∀ p ∈ c5, p ≤ 1620 := by decide
-private lemma hc6 : checkChunk 1164 c6 = true := rfl
-private lemma hb6 : ∀ p ∈ c6, p ≤ 1620 := by decide
-private lemma hc7 : checkChunk 1424 c7 = true := rfl
-private lemma hb7 : ∀ p ∈ c7, p ≤ 1620 := by decide
+private def checkPair (kp : ℕ × ℕ) : Bool :=
+  decide (kp.2 < 1681) && smallPrime kp.2 && (pCount kp.2 == kp.1)
 
-private def primeAt (i : ℕ) : ℕ :=
-  match i / 32 with
-  | 0 => c0.getD (i % 32) 0
-  | 1 => c1.getD (i % 32) 0
-  | 2 => c2.getD (i % 32) 0
-  | 3 => c3.getD (i % 32) 0
-  | 4 => c4.getD (i % 32) 0
-  | 5 => c5.getD (i % 32) 0
-  | 6 => c6.getD (i % 32) 0
-  | _ => c7.getD (i % 32) 0
+private def pairs : List (ℕ × ℕ) :=
+  [(0, 2), (3, 7), (4, 11), (5, 13), (6, 17), (7, 19), (8, 23), (9, 29), (10, 31), (11, 37), (12, 41), (13, 43), (14, 47), (15, 53), (16, 59), (17, 61), (18, 67), (20, 73), (21, 79), (22, 83), (24, 97), (26, 103), (27, 107), (28, 109), (30, 127), (32, 137), (33, 139), (34, 149), (35, 151), (36, 157), (39, 173), (40, 179), (42, 191), (44, 197), (45, 199), (48, 227), (50, 233), (51, 239), (52, 241), (54, 257), (55, 263), (56, 269), (60, 283), (63, 311), (64, 313), (65, 317), (66, 331), (68, 347), (70, 353), (72, 367), (75, 383), (77, 397), (78, 401), (80, 419), (84, 439), (85, 443), (88, 461), (90, 467), (91, 479), (96, 509), (98, 523), (99, 541), (102, 563), (104, 571), (105, 577), (108, 599), (112, 617), (117, 647), (119, 659), (120, 661), (126, 709), (128, 727), (130, 739), (135, 769), (136, 773), (140, 811), (143, 827), (144, 829), (150, 877), (153, 887), (154, 907), (160, 947), (165, 983), (168, 1009), (170, 1019), (176, 1051), (180, 1087), (187, 1123), (192, 1171), (195, 1193), (204, 1259), (208, 1289), (221, 1399), (224, 1427), (238, 1499), (255, 1619)]
 
-private lemma nth_prime_eq (i : ℕ) (hi : i < 256) :
-    Nat.nth Nat.Prime i = primeAt i := by
-  have h0 := checkChunk_spec 0 0 c0 hc0 hb0 (by decide)
-  have h1 := checkChunk_spec 132 32 c1 hc1 hb1 (by have h := h0.1; rw [show endLo 0 c0 = 132 from rfl] at h; exact h)
-  have h2 := checkChunk_spec 312 64 c2 hc2 hb2 (by have h := h1.1; rw [show endLo 132 c1 = 312 from rfl] at h; exact h)
-  have h3 := checkChunk_spec 504 96 c3 hc3 hb3 (by have h := h2.1; rw [show endLo 312 c2 = 504 from rfl] at h; exact h)
-  have h4 := checkChunk_spec 720 128 c4 hc4 hb4 (by have h := h3.1; rw [show endLo 504 c3 = 720 from rfl] at h; exact h)
-  have h5 := checkChunk_spec 942 160 c5 hc5 hb5 (by have h := h4.1; rw [show endLo 720 c4 = 942 from rfl] at h; exact h)
-  have h6 := checkChunk_spec 1164 192 c6 hc6 hb6 (by have h := h5.1; rw [show endLo 942 c5 = 1164 from rfl] at h; exact h)
-  have h7 := checkChunk_spec 1424 224 c7 hc7 hb7 (by have h := h6.1; rw [show endLo 1164 c6 = 1424 from rfl] at h; exact h)
-  have hq : i / 32 < 8 := by omega
-  have hr : i % 32 < 32 := Nat.mod_lt i (by decide)
-  have heq : i = 32 * (i / 32) + i % 32 := (Nat.div_add_mod i 32).symm
-  interval_cases h : i / 32
-  · have hi' : i = 0 + i % 32 := by omega
-    have hlen : i % 32 < c0.length := by simpa [c0] using hr
-    conv_lhs => rw [hi']
-    rw [h0.2 (i % 32) hlen]
-    simp only [primeAt, h]
-    exact (List.getD_eq_getElem c0 0 hlen).symm
-  · have hi' : i = 32 + i % 32 := by omega
-    have hlen : i % 32 < c1.length := by simpa [c1] using hr
-    conv_lhs => rw [hi']
-    rw [h1.2 (i % 32) hlen]
-    simp only [primeAt, h]
-    exact (List.getD_eq_getElem c1 0 hlen).symm
-  · have hi' : i = 64 + i % 32 := by omega
-    have hlen : i % 32 < c2.length := by simpa [c2] using hr
-    conv_lhs => rw [hi']
-    rw [h2.2 (i % 32) hlen]
-    simp only [primeAt, h]
-    exact (List.getD_eq_getElem c2 0 hlen).symm
-  · have hi' : i = 96 + i % 32 := by omega
-    have hlen : i % 32 < c3.length := by simpa [c3] using hr
-    conv_lhs => rw [hi']
-    rw [h3.2 (i % 32) hlen]
-    simp only [primeAt, h]
-    exact (List.getD_eq_getElem c3 0 hlen).symm
-  · have hi' : i = 128 + i % 32 := by omega
-    have hlen : i % 32 < c4.length := by simpa [c4] using hr
-    conv_lhs => rw [hi']
-    rw [h4.2 (i % 32) hlen]
-    simp only [primeAt, h]
-    exact (List.getD_eq_getElem c4 0 hlen).symm
-  · have hi' : i = 160 + i % 32 := by omega
-    have hlen : i % 32 < c5.length := by simpa [c5] using hr
-    conv_lhs => rw [hi']
-    rw [h5.2 (i % 32) hlen]
-    simp only [primeAt, h]
-    exact (List.getD_eq_getElem c5 0 hlen).symm
-  · have hi' : i = 192 + i % 32 := by omega
-    have hlen : i % 32 < c6.length := by simpa [c6] using hr
-    conv_lhs => rw [hi']
-    rw [h6.2 (i % 32) hlen]
-    simp only [primeAt, h]
-    exact (List.getD_eq_getElem c6 0 hlen).symm
-  · have hi' : i = 224 + i % 32 := by omega
-    have hlen : i % 32 < c7.length := by simpa [c7] using hr
-    conv_lhs => rw [hi']
-    rw [h7.2 (i % 32) hlen]
-    simp only [primeAt, h]
-    exact (List.getD_eq_getElem c7 0 hlen).symm
+private lemma pairs_ok : pairs.all checkPair = true := by decide
 
-private def aComp (n : ℕ) : ℕ :=
-  ∑ i ∈ Finset.Icc 1 n, primeAt (n * (i - 1) + i - 1)
+private lemma nth_eq_of_mem {k p : ℕ} (hmem : (k, p) ∈ pairs) : Nat.nth Nat.Prime k = p := by
+  have hc := List.all_eq_true.mp pairs_ok (k, p) hmem
+  simp only [checkPair, Bool.and_eq_true, decide_eq_true_eq] at hc
+  exact nth_prime_of_check hc.1.1 (Bool.and_eq_true_iff.mpr ⟨hc.1.2, hc.2⟩)
 
-private lemma a_eq_aComp {n : ℕ} (hn1 : 1 ≤ n) (hn16 : n ≤ 16) :
-    OMA.S_oeis_a319012.a n = aComp n := by
-  unfold OMA.S_oeis_a319012.a aComp
-  apply Finset.sum_congr rfl
-  intro i hi
-  have hi1 := (Finset.mem_Icc.mp hi).1
-  have hin := (Finset.mem_Icc.mp hi).2
-  apply nth_prime_eq
-  have h1 : n * (i - 1) ≤ 16 * 15 := Nat.mul_le_mul hn16 (by omega)
+private def primeVal (k : ℕ) : ℕ :=
+  match pairs.find? (fun x => x.1 == k) with
+  | some (_, p) => p
+  | none => 0
+
+private lemma primeVal_eq {k : ℕ} (h : (pairs.find? (fun x => x.1 == k)).isSome = true) :
+    Nat.nth Nat.Prime k = primeVal k := by
+  unfold primeVal
+  cases hf : pairs.find? (fun x => x.1 == k) with
+  | none => rw [hf] at h; simp at h
+  | some kp =>
+    have hmem := List.mem_of_find?_eq_some hf
+    have hpred := List.find?_some hf
+    simp only [beq_iff_eq] at hpred
+    rcases kp with ⟨k', p⟩
+    dsimp only at hpred
+    subst hpred
+    exact nth_eq_of_mem hmem
+
+private def checkRow (n : ℕ) : Bool :=
+  (List.range n).all fun j =>
+    (pairs.find? (fun x => x.1 == n * j + j)).isSome
+
+private def rowSum (n : ℕ) : ℕ :=
+  ((List.range n).map fun j => primeVal (n * j + j)).sum
+
+private lemma a_eq_rowSum {n : ℕ} (hn : 1 ≤ n) (hc : checkRow n = true) :
+    OMA.S_oeis_a319012.a n = rowSum n := by
+  unfold OMA.S_oeis_a319012.a rowSum
+  have hbij : ∑ i ∈ Finset.Icc 1 n, Nat.nth Nat.Prime (n * (i - 1) + i - 1) =
+      ∑ j ∈ Finset.range n, Nat.nth Nat.Prime (n * j + j) := by
+    refine Finset.sum_bij (fun i _ => i - 1) ?_ ?_ ?_ ?_
+    · intro i hi; simp only [Finset.mem_Icc] at hi; exact Finset.mem_range.mpr (by omega)
+    · intro i₁ hi₁ i₂ hi₂ heq; simp only [Finset.mem_Icc] at hi₁ hi₂; omega
+    · intro j hj; simp only [Finset.mem_range] at hj
+      exact ⟨j + 1, Finset.mem_Icc.mpr ⟨by omega, by omega⟩, by omega⟩
+    · intro i hi; simp only [Finset.mem_Icc] at hi
+      congr 1; omega
+  rw [hbij]
+  have hcongr : ∑ j ∈ Finset.range n, Nat.nth Nat.Prime (n * j + j) =
+      ∑ j ∈ Finset.range n, primeVal (n * j + j) := by
+    apply Finset.sum_congr rfl
+    intro j hj
+    have hj' : j ∈ List.range n := List.mem_range.mpr (Finset.mem_range.mp hj)
+    exact primeVal_eq (List.all_eq_true.mp hc j hj')
+  rw [hcongr]
+  have hlist : ∀ m (f : ℕ → ℕ), ∑ j ∈ Finset.range m, f j = ((List.range m).map f).sum := by
+    intro m f
+    induction m with
+    | zero => simp
+    | succ k ih =>
+      rw [Finset.sum_range_succ, List.range_succ, List.map_append, List.sum_append, ih]
+      simp
+  exact hlist n _
+
+private lemma not_sq_of_between {v r : ℕ} (h1 : r * r < v) (h2 : v < (r + 1) * (r + 1)) :
+    ¬ IsSquare v := by
+  rintro ⟨k, hk⟩
+  have hlo : r < k := by nlinarith
+  have hhi : k < r + 1 := by nlinarith
   omega
 
-private lemma not_isSquare_between {v k : ℕ} (h1 : k * k < v) (h2 : v < (k + 1) * (k + 1)) :
-    ¬ IsSquare v := by
-  rintro ⟨r, rfl⟩
-  by_cases hr : r ≤ k
-  · have : r * r ≤ k * k := Nat.mul_le_mul hr hr; omega
-  · have : (k + 1) * (k + 1) ≤ r * r := Nat.mul_le_mul (by omega) (by omega); omega
+private def rowRoots : List (ℕ × ℕ) :=
+  [(1, 1), (2, 3), (3, 6), (4, 9), (5, 14), (6, 20), (7, 26), (8, 33),
+   (9, 41), (10, 49), (11, 58), (12, 67), (13, 77), (14, 87), (15, 98), (16, 109)]
 
-end OMA.P_oeis_a319012_R1_H1
+private def checkAllRows : Bool :=
+  rowRoots.all fun nr =>
+    let n := nr.1
+    let r := nr.2
+    checkRow n &&
+    if n == 2 || n == 3 then
+      r * r == rowSum n
+    else
+      let s := rowSum n
+      decide (r * r < s) && decide (s < (r + 1) * (r + 1))
+
+private lemma checkAllRows_ok : checkAllRows = true := by decide
+
+private lemma mem_rowRoots {n : ℕ} (hn1 : 1 ≤ n) (hn16 : n ≤ 16) :
+    ∃ r, (n, r) ∈ rowRoots := by
+  interval_cases n
+  · exact ⟨1, by decide⟩
+  · exact ⟨3, by decide⟩
+  · exact ⟨6, by decide⟩
+  · exact ⟨9, by decide⟩
+  · exact ⟨14, by decide⟩
+  · exact ⟨20, by decide⟩
+  · exact ⟨26, by decide⟩
+  · exact ⟨33, by decide⟩
+  · exact ⟨41, by decide⟩
+  · exact ⟨49, by decide⟩
+  · exact ⟨58, by decide⟩
+  · exact ⟨67, by decide⟩
+  · exact ⟨77, by decide⟩
+  · exact ⟨87, by decide⟩
+  · exact ⟨98, by decide⟩
+  · exact ⟨109, by decide⟩
 
 theorem OMA.solution : OMA.R_oeis_a319012_R1.H1 := by
   intro n hn1 hn16
-  rw [OMA.P_oeis_a319012_R1_H1.a_eq_aComp hn1 hn16]
-  interval_cases n
-  · exact ⟨fun h => (OMA.P_oeis_a319012_R1_H1.not_isSquare_between (k := 1) (by decide) (by decide) h).elim, by omega⟩
-  · exact ⟨fun _ => Or.inl rfl, fun _ => ⟨3, by decide⟩⟩
-  · exact ⟨fun _ => Or.inr rfl, fun _ => ⟨6, by decide⟩⟩
-  · exact ⟨fun h => (OMA.P_oeis_a319012_R1_H1.not_isSquare_between (k := 9) (by decide) (by decide) h).elim, by omega⟩
-  · exact ⟨fun h => (OMA.P_oeis_a319012_R1_H1.not_isSquare_between (k := 14) (by decide) (by decide) h).elim, by omega⟩
-  · exact ⟨fun h => (OMA.P_oeis_a319012_R1_H1.not_isSquare_between (k := 20) (by decide) (by decide) h).elim, by omega⟩
-  · exact ⟨fun h => (OMA.P_oeis_a319012_R1_H1.not_isSquare_between (k := 26) (by decide) (by decide) h).elim, by omega⟩
-  · exact ⟨fun h => (OMA.P_oeis_a319012_R1_H1.not_isSquare_between (k := 33) (by decide) (by decide) h).elim, by omega⟩
-  · exact ⟨fun h => (OMA.P_oeis_a319012_R1_H1.not_isSquare_between (k := 41) (by decide) (by decide) h).elim, by omega⟩
-  · exact ⟨fun h => (OMA.P_oeis_a319012_R1_H1.not_isSquare_between (k := 49) (by decide) (by decide) h).elim, by omega⟩
-  · exact ⟨fun h => (OMA.P_oeis_a319012_R1_H1.not_isSquare_between (k := 58) (by decide) (by decide) h).elim, by omega⟩
-  · exact ⟨fun h => (OMA.P_oeis_a319012_R1_H1.not_isSquare_between (k := 67) (by decide) (by decide) h).elim, by omega⟩
-  · exact ⟨fun h => (OMA.P_oeis_a319012_R1_H1.not_isSquare_between (k := 77) (by decide) (by decide) h).elim, by omega⟩
-  · exact ⟨fun h => (OMA.P_oeis_a319012_R1_H1.not_isSquare_between (k := 87) (by decide) (by decide) h).elim, by omega⟩
-  · exact ⟨fun h => (OMA.P_oeis_a319012_R1_H1.not_isSquare_between (k := 98) (by decide) (by decide) h).elim, by omega⟩
-  · exact ⟨fun h => (OMA.P_oeis_a319012_R1_H1.not_isSquare_between (k := 109) (by decide) (by decide) h).elim, by omega⟩
+  obtain ⟨r, hmem⟩ := mem_rowRoots hn1 hn16
+  have hc := List.all_eq_true.mp checkAllRows_ok (n, r) hmem
+  dsimp only at hc
+  simp only [Bool.and_eq_true] at hc
+  rw [a_eq_rowSum hn1 hc.1]
+  have h2 := hc.2
+  by_cases h23 : n = 2 ∨ n = 3
+  · have hcond : (n == 2 || n == 3) = true := by
+      rcases h23 with rfl | rfl <;> decide
+    rw [hcond] at h2
+    simp only [↓reduceIte, beq_iff_eq] at h2
+    exact ⟨fun _ => h23, fun _ => ⟨r, h2.symm⟩⟩
+  · have hcond : (n == 2 || n == 3) = false := by
+      simp only [Bool.or_eq_false_iff, beq_eq_false_iff_ne]
+      exact ⟨fun h => h23 (Or.inl h), fun h => h23 (Or.inr h)⟩
+    rw [hcond] at h2
+    simp only [Bool.false_eq_true, ↓reduceIte, Bool.and_eq_true, decide_eq_true_eq] at h2
+    exact ⟨fun hsq => (not_sq_of_between h2.1 h2.2 hsq).elim, fun h => (h23 h).elim⟩

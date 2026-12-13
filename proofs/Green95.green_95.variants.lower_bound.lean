@@ -16,12 +16,12 @@ def q1 (g : ℕ) : ℕ → ℕ → List ℕ
 
 lemma q11 (g B x : ℕ) : (q1 g B x).length = B := by
   induction B generalizing x with
-  | zero => simp [q1, Nat.mod_one]
+  | zero => simp [q1]
   | succ B ih => simp [q1, ih]
 
 lemma q18 (g B x : ℕ) (hg : 0 < g) : ∀ d ∈ q1 g B x, d < g := by
   induction B generalizing x with
-  | zero => simp [q1, Nat.mod_one]
+  | zero => simp [q1]
   | succ B ih =>
     intro d hd
     simp only [q1, List.mem_cons] at hd
@@ -109,17 +109,12 @@ lemma q37 (g B : ℕ) (hg : 1 < g) {x y : ℕ} (hx : x < g ^ B) (hy : y < g ^ B)
 
 lemma q51 (g B : ℕ) : q1 g B 0 = List.replicate B 0 := by
   induction B with
-  | zero => simp [q1, Nat.mod_one]
+  | zero => simp [q1]
   | succ B ih => simp [q1, ih, List.replicate_succ]
 
-lemma q23 (g k : ℕ) : Nat.ofDigits g (List.replicate k 0) = 0 := by
-  induction k with
-  | zero => simp
-  | succ k ih => simp [List.replicate_succ, Nat.ofDigits, ih]
+lemma q23 (g k : ℕ) : Nat.ofDigits g (List.replicate k 0) = 0 := by simp
 
-lemma q58 (g B : ℕ) : q8 g B 0 = 0 := by
-  unfold q8
-  rw [q51, List.reverse_replicate, q23]
+lemma q58 (g B : ℕ) : q8 g B 0 = 0 := by simp [q8, q51]
 
 lemma q44 (g : ℕ) (hg : 0 < g) :
     ∀ k B x : ℕ, k ≤ B →
@@ -165,7 +160,7 @@ lemma q34 (g : ℕ) (hg : 0 < g) :
     intro x hx
     have hdiv : x / g < g ^ m := by
       rw [Nat.div_lt_iff_lt_mul hg]
-      simpa [pow_succ] using hx
+      grind
     change (x % g) :: q1 g (m + 1) (x / g) = (x % g) :: (q1 g m (x / g) ++ [0])
     rw [ih (x / g) hdiv]
 
@@ -204,17 +199,12 @@ lemma q41 (g B v : ℕ) (hg : 1 < g) (hB : 4 ≤ B) (hv : v < g ^ (B - 4)) :
           rw [List.mem_reverse] at hd
           exact q18 g m v hg0 d hd
       _ = g ^ m := by rw [hlen]
-  have htail : Nat.ofDigits g [0, 0, 1] = g ^ 2 := by
-    simp [Nat.ofDigits]
-    ring
+  have htail : Nat.ofDigits g [0, 0, 1] = g ^ 2 := by grind [Nat.ofDigits]
   have hzero : Nat.ofDigits g [0] = 0 := by simp [Nat.ofDigits]
   rw [hzero, zero_add, List.length_singleton, pow_one, List.length_append,
     List.length_singleton, hlen, htail]
-  have hpow1 : g ^ (1 + m) * g ^ 2 = g ^ (m + 4 - 1) := by
-    rw [show m + 4 - 1 = m + 3 by omega, pow_add, pow_add]
-    ring
-  have hpow2 : g * g ^ m = g ^ (m + 4 - 3) := by
-    rw [show m + 4 - 3 = m + 1 by omega, pow_succ']
+  have hpow1 : g ^ (1 + m) * g ^ 2 = g ^ (m + 4 - 1) := by grind
+  have hpow2 : g * g ^ m = g ^ (m + 4 - 3) := by grind
   rw [hpow1, ← hpow2]
   have hgmul : g * Nat.ofDigits g (q1 g m v).reverse < g * g ^ m :=
     Nat.mul_lt_mul_of_pos_left hr hg0
@@ -265,18 +255,8 @@ lemma q20 (g B : ℕ) (hg : 1 < g) (hB : 0 < B)
     · intro hne
       obtain ⟨x, xs, rfl, hxmod⟩ := hL_head
       obtain ⟨B', rfl⟩ : ∃ B', B = B' + 1 := ⟨B - 1, by omega⟩
-      have hds_eq : ds = (x % g) :: (q1 g B' (x / g) ++ xs.flatMap (q1 g (B' + 1))) := by
-        simp [ds, q1]
-      have hds_ne : ds ≠ [] := by
-        rw [hds_eq]
-        simp
-      have hlast : ds.getLast hne = x % g := by
-        have h1 : ds.getLast hne = ds.reverse.head (by rw [hrev_ds]; exact hds_ne) := by
-          rw [List.getLast_eq_head_reverse]
-        rw [h1]
-        simp only [hrev_ds]
-        rw [List.head_eq_iff_head?_eq_some]
-        simp [hds_eq]
+      have hds_eq : ds = (x % g) :: (q1 g B' (x / g) ++ xs.flatMap (q1 g (B' + 1))) := by tauto
+      have hlast : ds.getLast hne = x % g := by grind
       rw [hlast]
       exact hxmod
   rw [hdig, hrev_ds]
@@ -405,8 +385,7 @@ lemma q40 {g B k : ℕ} (hg : 2 ≤ g) (hB : 6 ≤ B) (p : q4 g B k) :
   · have hu : (p.2.1 i).1 < g ^ (B - 6) := (p.2.1 i).2
     have hpow1 : g ^ (B - 3) = g ^ 3 * g ^ (B - 6) := by
       rw [← pow_add]
-      congr 1
-      omega
+      grind
     have hlt : g ^ 3 * (p.2.1 i).1 < g ^ (B - 3) := by
       rw [hpow1]
       exact Nat.mul_lt_mul_of_pos_left hu (pow_pos (by omega) 3)
@@ -441,8 +420,7 @@ lemma q38 {g B k : ℕ} (hg : 2 ≤ g) (hB : 6 ≤ B) (p : q4 g B k) :
   · have hv : (p.2.2.2 i).1 < g ^ (B - 2) := (p.2.2.2 i).2
     have hpow : g ^ (B - 1) = g * g ^ (B - 2) := by
       rw [← pow_succ']
-      congr 1
-      omega
+      grind
     rw [hpow]
     exact Nat.mul_lt_mul_of_pos_left hv (by omega)
 
@@ -470,11 +448,7 @@ lemma q47 {g B k : ℕ} (hg : 2 ≤ g) (hB : 6 ≤ B) (p : q4 g B k) :
   · exact q39 hg hB p
   · exact q45 g B (by omega) (q13 p) fun x hx =>
       lt_of_lt_of_le (q40 hg hB p x hx) (Nat.pow_le_pow_right (by omega) (by omega))
-  · refine ⟨1 + g * p.1.1,
-      (List.ofFn fun i : Fin (k - 1) => g ^ 3 * (p.2.1 i).1) ++ (q13 p).reverse.map (q8 g B),
-      by simp [q2, q13], ?_⟩
-    rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (by omega)]
-    omega
+  · aesop
 
 lemma q46 {g B k : ℕ} (hg : 2 ≤ g) (hB : 6 ≤ B) (p : q4 g B k) :
     IsPalindrome g (q56 p) := by
@@ -528,7 +502,6 @@ lemma q24 {g B k : ℕ} (hk : 2 ≤ k) (p : q4 g B k) :
 lemma q6 {g B k : ℕ} (hk : 2 ≤ k) (p : q4 g B k) (j : ℕ) (hj : j < k) :
     (q2 p).getD (2 * k - 1 - j) 0 = q8 g B ((q2 p).getD j 0) := by
   have hlen : (q13 p).length = k := q15 (by omega) p
-  have hpos : k ≤ 2 * k - 1 - j := by omega
   rw [q2, List.getD_eq_getElem?_getD, List.getElem?_append_right (by omega)]
   have hidx : 2 * k - 1 - j - (q13 p).length = k - 1 - j := by omega
   rw [hidx]
@@ -543,7 +516,6 @@ lemma q7 {g B k : ℕ} (hk : 2 ≤ k) (p : q4 g B k) (j : ℕ) (hj : j < k - 1) 
     (q3 p).getD (2 * k - 2 - j) 0 = q8 g B ((q3 p).getD j 0) := by
   have hlen : (q12 p).length = k - 1 := q9 hk p
   rw [q3, List.append_assoc, List.getD_eq_getElem?_getD, List.getElem?_append_right (by omega)]
-  have hlen2 : ([0] ++ (q12 p).reverse.map (q8 g B)).length = k := by simp [hlen]; omega
   have hidx1 : 2 * k - 2 - j - (q12 p).length = (k - 2 - j) + 1 := by omega
   rw [hidx1]
   have hge : 1 ≤ k - 2 - j + 1 := by omega
@@ -563,9 +535,7 @@ lemma q25 {g B k : ℕ} (hg : 2 ≤ g) (hB : 6 ≤ B) (hk : 2 ≤ k) (p : q4 g B
   obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hx
   have hlen_p : (q2 p).length = 2 * k := q10 (by omega) p
   have hlen_q : (q3 p).length = 2 * k - 1 := q14 hk p
-  have hlen : (q5 (q2 p) (q3 p)).length = 2 * k := by
-    rw [q19, hlen_p, hlen_q]
-    omega
+  have hlen : (q5 (q2 p) (q3 p)).length = 2 * k := by simp [q19, hlen_p, hlen_q]
   rw [hlen] at hi
   have hget : (q5 (q2 p) (q3 p))[i] = (q2 p).getD i 0 + (q3 p).getD i 0 := by
     rw [← q28 (q2 p) (q3 p) i, List.getD_eq_getElem?_getD,
@@ -574,8 +544,7 @@ lemma q25 {g B k : ℕ} (hg : 2 ≤ g) (hB : 6 ≤ B) (hk : 2 ≤ k) (p : q4 g B
   have hp_pow : 2 * g ^ (B - 1) ≤ g ^ B := by
     have hpow : g ^ B = g * g ^ (B - 1) := by
       rw [← pow_succ']
-      congr 1
-      omega
+      grind
     rw [hpow]
     exact Nat.mul_le_mul_right _ hg
   have hp_mem : ∀ j < k, (q2 p).getD j 0 < g ^ (B - 1) := by
@@ -583,16 +552,7 @@ lemma q25 {g B k : ℕ} (hg : 2 ≤ g) (hB : 6 ≤ B) (hk : 2 ≤ k) (p : q4 g B
     rw [q2, List.getD_eq_getElem?_getD, List.getElem?_append_left (by rw [q15 (by omega) p]; exact hj)]
     have hmem : (q13 p)[j]'(by rw [q15 (by omega) p]; exact hj) ∈ q13 p := List.getElem_mem _
     have hge := q40 hg hB p _ hmem
-    rwa [List.getElem?_eq_getElem (by rw [q15 (by omega) p]; exact hj), Option.getD_some]
-  have hp_inner_lt : ∀ j, 1 ≤ j → j < k → (q2 p).getD j 0 < g ^ (B - 3) := by
-    intro j hj1 hj2
-    rw [q17 hk p j hj1 hj2]
-    have hpow : g ^ (B - 3) = g ^ 3 * g ^ (B - 6) := by
-      rw [← pow_add]
-      congr 1
-      omega
-    rw [hpow]
-    exact Nat.mul_lt_mul_of_pos_left (p.2.1 ⟨j - 1, by omega⟩).2 (pow_pos (by omega) 3)
+    grind
   have hp_mirror_lt : ∀ j, 1 ≤ j → j < k → (q2 p).getD (2 * k - 1 - j) 0 < g ^ (B - 3) := by
     intro j hj1 hj2
     rw [q6 hk p j hj2, q17 hk p j hj1 hj2]
@@ -603,7 +563,7 @@ lemma q25 {g B k : ℕ} (hg : 2 ≤ g) (hB : 6 ≤ B) (hk : 2 ≤ k) (p : q4 g B
       List.getElem?_append_left (by rw [q9 hk p]; exact hj)]
     have hmem : (q12 p)[j]'(by rw [q9 hk p]; exact hj) ∈ q12 p := List.getElem_mem _
     have hge := q38 hg hB p _ hmem
-    rwa [List.getElem?_eq_getElem (by rw [q9 hk p]; exact hj), Option.getD_some]
+    grind
   have hq_mirror_lt : ∀ j, 1 ≤ j → j < k - 1 → (q3 p).getD (2 * k - 2 - j) 0 < g ^ (B - 1) := by
     intro j hj1 hj2
     rw [q7 hk p j hj2, q21 hk p j hj1 hj2]
@@ -614,10 +574,7 @@ lemma q25 {g B k : ℕ} (hg : 2 ≤ g) (hB : 6 ≤ B) (hk : 2 ≤ k) (p : q4 g B
     have h2 := hq_mem 0 (by omega)
     omega
   · by_cases hik1 : i < k - 1
-    · have h1 := hp_inner_lt i (by omega) (by omega)
-      have h2 := hq_mem i hik1
-      have hle : g ^ (B - 3) ≤ g ^ (B - 1) := Nat.pow_le_pow_right (by omega) (by omega)
-      omega
+    · grind
     · by_cases himid : i = k - 1
       · subst himid
         rw [q50 hk p, add_zero]
@@ -649,11 +606,8 @@ lemma q25 {g B k : ℕ} (hg : 2 ≤ g) (hB : 6 ≤ B) (hk : 2 ≤ k) (p : q4 g B
                 rw [← pow_add]
                 congr 1
                 omega
-              have hg2 : 2 ≤ g ^ 2 := by
-                have : 2 ^ 2 ≤ g ^ 2 := Nat.pow_le_pow_left hg 2
-                omega
-              rw [hpow]
-              exact Nat.mul_le_mul_right _ hg2
+              have hg2 : 2 ≤ g ^ 2 := by nlinarith
+              nlinarith
             omega
           · have hitop : i = 2 * k - 1 := by omega
             subst hitop
@@ -670,8 +624,7 @@ def q33 {g B k : ℕ} (p : q4 g B k) : ℕ :=
 lemma q57 {g B k : ℕ} (_hg : 2 ≤ g) (_hB : 6 ≤ B) (_hk : 2 ≤ k) (p : q4 g B k) :
     0 < q33 p := by
   unfold q33 q53
-  have h0 : q2 p = (1 + g * p.1.1) :: ((List.ofFn fun i : Fin (k - 1) => g ^ 3 * (p.2.1 i).1) ++ (q13 p).reverse.map (q8 g B)) := by
-    simp [q2, q13]
+  have h0 : q2 p = (1 + g * p.1.1) :: ((List.ofFn fun i : Fin (k - 1) => g ^ 3 * (p.2.1 i).1) ++ (q13 p).reverse.map (q8 g B)) := by tauto
   rw [h0, Nat.ofDigits]
   exact Nat.add_pos_left (Nat.add_pos_left (Nat.add_pos_left Nat.zero_lt_one _) _) _
 
@@ -681,11 +634,8 @@ lemma q59 {g B k : ℕ} (hg : 2 ≤ g) (hB : 6 ≤ B) (hk : 2 ≤ k) (p : q4 g B
   rw [← q22 (g ^ B) (q2 p) (q3 p)]
   have hlen : (q5 (q2 p) (q3 p)).length = 2 * k := by
     rw [q19, q10 (by omega) p, q14 hk p]
-    omega
-  have hpow : g ^ (2 * k * B) = (g ^ B) ^ (2 * k) := by
-    rw [← pow_mul]
-    congr 1
-    ring
+    simp
+  have hpow : g ^ (2 * k * B) = (g ^ B) ^ (2 * k) := by ring
   rw [hpow, ← hlen]
   apply Nat.ofDigits_lt_base_pow_length (one_lt_pow₀ (by omega) (by omega))
   exact q25 hg hB hk p
@@ -712,11 +662,6 @@ lemma q48 (g B k : ℕ) (hg : 2 ≤ g) (hB : 6 ≤ B) (hk : 2 ≤ k) :
     have hlt : j < (q2 q).length := by rw [q10 (by omega) q]; omega
     rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hlt, Option.getD_some]
     exact q39 hg hB q _ (List.getElem_mem _)
-  have hq_mem_lt : ∀ q : q4 g B k, ∀ j < k - 1, (q3 q).getD j 0 < g ^ B := by
-    intro q j hj
-    have hlt : j < (q3 q).length := by rw [q14 hk q]; omega
-    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hlt, Option.getD_some]
-    exact q49 hg hB q _ (List.getElem_mem _)
   -- 1. P_0 from index 2*k - 1
   have hP0 : (q2 p).getD 0 0 = (q2 p').getD 0 0 := by
     have htop := hadd (2 * k - 1)
@@ -727,10 +672,7 @@ lemma q48 (g B k : ℕ) (hg : 2 ≤ g) (hB : 6 ≤ B) (hk : 2 ≤ k) :
     rw [hm1, hm2] at htop
     exact q37 g B (by omega) (hp_mem_lt p 0 (by omega)) (hp_mem_lt p' 0 (by omega)) htop
   -- 2. Q_0 from index 0
-  have hQ0 : (q3 p).getD 0 0 = (q3 p').getD 0 0 := by
-    have h0 := hadd 0
-    rw [hP0] at h0
-    omega
+  have hQ0 : (q3 p).getD 0 0 = (q3 p').getD 0 0 := by grind
   -- 3. Induction on j < k - 1 for P_j and Q_j
   have hPQ : ∀ j, j < k - 1 →
       (q2 p).getD j 0 = (q2 p').getD j 0 ∧
@@ -757,50 +699,34 @@ lemma q48 (g B k : ℕ) (hg : 2 ≤ g) (hB : 6 ≤ B) (hk : 2 ≤ k) :
           q6 hk p' (j + 1) (by omega)] at hp_eq
         exact q37 g B (by omega) (hp_mem_lt p (j + 1) (by omega))
           (hp_mem_lt p' (j + 1) (by omega)) hp_eq
-      have hqj : (q3 p).getD (j + 1) 0 = (q3 p').getD (j + 1) 0 := by
-        have hsumj := hadd (j + 1)
-        rw [hpj] at hsumj
-        omega
+      have hqj : (q3 p).getD (j + 1) 0 = (q3 p').getD (j + 1) 0 := by grind
       exact ⟨hpj, hqj⟩
   -- 4. P_{k-1} from index k
   have hPk1 : (q2 p).getD (k - 1) 0 = (q2 p').getD (k - 1) 0 := by
     have hmir := hadd k
-    have hidx1 : (q3 p).getD k 0 = (q3 p).getD (2 * k - 2 - (k - 2)) 0 := by
-      congr 1; omega
-    have hidx2 : (q3 p').getD k 0 = (q3 p').getD (2 * k - 2 - (k - 2)) 0 := by
-      congr 1; omega
+    have hidx1 : (q3 p).getD k 0 = (q3 p).getD (2 * k - 2 - (k - 2)) 0 := by grind
+    have hidx2 : (q3 p').getD k 0 = (q3 p').getD (2 * k - 2 - (k - 2)) 0 := by grind
     rw [hidx1, hidx2, q7 hk p (k - 2) (by omega),
       q7 hk p' (k - 2) (by omega), (hPQ (k - 2) (by omega)).2] at hmir
     have hp_eq : (q2 p).getD k 0 = (q2 p').getD k 0 := by omega
-    have hidp1 : (q2 p).getD k 0 = (q2 p).getD (2 * k - 1 - (k - 1)) 0 := by
-      congr 1; omega
-    have hidp2 : (q2 p').getD k 0 = (q2 p').getD (2 * k - 1 - (k - 1)) 0 := by
-      congr 1; omega
+    have hidp1 : (q2 p).getD k 0 = (q2 p).getD (2 * k - 1 - (k - 1)) 0 := by grind
+    have hidp2 : (q2 p').getD k 0 = (q2 p').getD (2 * k - 1 - (k - 1)) 0 := by grind
     rw [hidp1, hidp2, q6 hk p (k - 1) (by omega),
       q6 hk p' (k - 1) (by omega)] at hp_eq
     exact q37 g B (by omega) (hp_mem_lt p (k - 1) (by omega))
       (hp_mem_lt p' (k - 1) (by omega)) hp_eq
   -- 5. Reconstruct equality of all 4 fields
-  have hu0 : p.1 = p'.1 := by
-    ext
-    rw [q35, q35] at hP0
-    have h1 : g * p.1.1 = g * p'.1.1 := by omega
-    exact Nat.eq_of_mul_eq_mul_left (by omega) h1
+  have hu0 : p.1 = p'.1 := by grind [q35, Nat.eq_of_mul_eq_mul_left]
   have hv0 : p.2.2.1 = p'.2.2.1 := by
     ext
     rw [q27, q27] at hQ0
     have hpow : 0 < g ^ 3 := pow_pos (by omega) 3
-    have h1 : g ^ 3 * p.2.2.1.1 = g ^ 3 * p'.2.2.1.1 := by omega
-    exact Nat.eq_of_mul_eq_mul_left hpow h1
+    nlinarith
   have hu : p.2.1 = p'.2.1 := by
     funext i
     ext
     have hj : i.1 + 1 < k := by omega
-    have heq : (q2 p).getD (i.1 + 1) 0 = (q2 p').getD (i.1 + 1) 0 := by
-      by_cases hlt : i.1 + 1 < k - 1
-      · exact (hPQ (i.1 + 1) hlt).1
-      · have heqk : i.1 + 1 = k - 1 := by omega
-        rwa [heqk]
+    have heq : (q2 p).getD (i.1 + 1) 0 = (q2 p').getD (i.1 + 1) 0 := by grind
     rw [q17 hk p (i.1 + 1) (by omega) hj,
       q17 hk p' (i.1 + 1) (by omega) hj] at heq
     have hpow : 0 < g ^ 3 := pow_pos (by omega) 3
@@ -858,8 +784,7 @@ end Green95LowerBound
 theorem OMA.solution : type_of% @Green95.green_95.variants.lower_bound := by
   intro g hg
   refine ⟨20 * (Real.log (g : ℝ) + 1), ?_, ?_⟩
-  · have hlog : 0 < Real.log (g : ℝ) := Real.log_pos (by exact_mod_cast hg)
-    linarith
+  · positivity
   intro x hx
   set c₁ : ℝ := 20 * (Real.log (g : ℝ) + 1)
   have hx_pos : (0 : ℝ) < x := by linarith
@@ -893,13 +818,13 @@ theorem OMA.solution : type_of% @Green95.green_95.variants.lower_bound := by
       rw [Nat.digits_of_lt g 1 (by norm_num) (by omega)]
       rfl
     have hncard_pos : 1 ≤ S.ncard := Set.ncard_pos hS_fin |>.mpr ⟨1, h1_mem⟩
-    have hncard_real : (1 : ℝ) ≤ (S.ncard : ℝ) := by exact_mod_cast hncard_pos
+    have hncard_real : (1 : ℝ) ≤ (S.ncard : ℝ) := by simp_all
     linarith
   · push Not at hx_small
     set N : ℕ := ⌊x⌋₊
     have hN_ge : g ^ 240 ≤ N := by
       have h1 : (g ^ 240 : ℕ) ≤ ⌊x⌋₊ := Nat.le_floor (by push_cast; exact hx_small)
-      exact h1
+      omega
     set L : ℕ := Nat.log g N
     have hL_ge : 240 ≤ L := Nat.le_log_of_pow_le (by omega) hN_ge
     have hN_pos : N ≠ 0 := by
@@ -916,8 +841,7 @@ theorem OMA.solution : type_of% @Green95.green_95.variants.lower_bound := by
       have h2 : x < (N : ℝ) + 1 := Nat.lt_floor_add_one x
       have h3 : N + 1 ≤ g ^ (L + 1) := h1
       have h4 : ((N + 1 : ℕ) : ℝ) ≤ ((g ^ (L + 1) : ℕ) : ℝ) := by exact_mod_cast h3
-      push_cast at h4
-      linarith
+      grind
     set B : ℕ := Nat.sqrt (L / 2)
     have hB_ge : 10 ≤ B := by
       rw [Nat.le_sqrt]
@@ -943,27 +867,24 @@ theorem OMA.solution : type_of% @Green95.green_95.variants.lower_bound := by
     have hL_lt_2k1B : L < 2 * (k + 1) * B := by
       have hmod : L % (2 * B) < 2 * B := Nat.mod_lt L (by omega)
       have hdm : 2 * B * k + L % (2 * B) = L := Nat.div_add_mod L (2 * B)
-      linarith
+      grind
     have hsub_set : {n : ℕ | 0 < n ∧ n ≤ g ^ (2 * k * B) ∧ n ∈ Green95.sumsOfTwo g} ⊆ S := by
       intro n hn
       refine ⟨hn.1, ?_, hn.2.2⟩
       have hpow : (n : ℝ) ≤ (g : ℝ) ^ (2 * k * B) := by exact_mod_cast hn.2.1
       have hpow2 : (g : ℝ) ^ (2 * k * B) ≤ (g : ℝ) ^ L :=
         pow_le_pow_right₀ (by exact_mod_cast (by omega : 1 ≤ g)) h2kB_le
-      linarith
+      grind
     have hcard_core := Green95LowerBound.q55 g B k hg (by omega) hk_ge
     have hcard_S : g ^ ((2 * k - 1) * B - 8 * k + 4) ≤ S.ncard :=
       hcard_core.trans (Set.ncard_le_ncard hsub_set hS_fin)
     have h19B_le_L : 19 * B ≤ L := by nlinarith
     have h8k_le : 8 * k ≤ (2 * k - 1) * B := by
       have h1 : k ≤ 2 * k - 1 := by omega
-      have h2 : 8 * k ≤ k * B := by nlinarith
-      exact h2.trans (Nat.mul_le_mul_right B h1)
+      nlinarith
     have hexp_ge : L - 19 * B ≤ (2 * k - 1) * B - 8 * k + 4 := by
       zify [show 1 ≤ 2 * k by omega, h19B_le_L, h8k_le]
-      have : (L : ℤ) < (2 * (k : ℤ) + 2) * (B : ℤ) := by exact_mod_cast hL_lt_2k1B
-      have : (k : ℤ) ≤ 2 * (B : ℤ) := by exact_mod_cast hk_le
-      nlinarith
+      grind
     have hcard_pow : (g : ℝ) ^ (L - 19 * B) ≤ (S.ncard : ℝ) := by
       have h1 : g ^ (L - 19 * B) ≤ g ^ ((2 * k - 1) * B - 8 * k + 4) :=
         Nat.pow_le_pow_right (by omega) hexp_ge
@@ -981,8 +902,8 @@ theorem OMA.solution : type_of% @Green95.green_95.variants.lower_bound := by
       nlinarith
     have h_loss : (19 * (B : ℝ) + 1) * Real.log (g : ℝ) ≤ c₁ * Real.sqrt (Real.log x) := by
       have hB1 : (19 * (B : ℝ) + 1) ≤ 20 * (B : ℝ) := by
-        have : (10 : ℝ) ≤ B := by exact_mod_cast hB_ge
-        linarith
+        have : (10 : ℝ) ≤ B := by simp_all
+        grind
       have hmul1 : (19 * (B : ℝ) + 1) * Real.log (g : ℝ) ≤ 20 * Real.sqrt (L : ℝ) * Real.log (g : ℝ) := by
         calc (19 * (B : ℝ) + 1) * Real.log (g : ℝ)
             ≤ 20 * (B : ℝ) * Real.log (g : ℝ) := by nlinarith
@@ -997,11 +918,9 @@ theorem OMA.solution : type_of% @Green95.green_95.variants.lower_bound := by
         have : 0 ≤ Real.sqrt ((L : ℝ) * Real.log (g : ℝ)) := Real.sqrt_nonneg _
         have : 0 ≤ Real.sqrt (Real.log (g : ℝ)) := Real.sqrt_nonneg _
         nlinarith
-      dsimp [c₁]
-      linarith [hmul1, hsq_eq, hmul3]
+      grind
     have h_exp_ineq : Real.log x * (1 - c₁ / Real.sqrt (Real.log x)) ≤
         ((L - 19 * B : ℕ) : ℝ) * Real.log (g : ℝ) := by
-      have hs : Real.sqrt (Real.log x) ≠ 0 := (Real.sqrt_pos.mpr hlogx_pos).ne'
       have hlhs : Real.log x * (1 - c₁ / Real.sqrt (Real.log x)) =
           Real.log x - c₁ * Real.sqrt (Real.log x) := by
         calc Real.log x * (1 - c₁ / Real.sqrt (Real.log x))
@@ -1010,7 +929,7 @@ theorem OMA.solution : type_of% @Green95.green_95.variants.lower_bound := by
             rw [Real.div_sqrt]
       have hrhs_cast : ((L - 19 * B : ℕ) : ℝ) = (L : ℝ) - 19 * (B : ℝ) := by
         rw [Nat.cast_sub h19B_le_L, Nat.cast_mul]
-        norm_num
+        ring
       rw [hlhs, hrhs_cast]
       linarith
     have hrpow_le : x ^ (1 - c₁ / Real.sqrt (Real.log x)) ≤ (g : ℝ) ^ (L - 19 * B) := by

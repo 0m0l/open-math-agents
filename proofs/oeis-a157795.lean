@@ -5,36 +5,36 @@ namespace OMA.S_oeis_a157795.Proof
 
 open Finset Filter Real
 
-def grid (n : ℕ) : Finset (ℕ × ℕ) :=
+def q0 (n : ℕ) : Finset (ℕ × ℕ) :=
   (range (n + 1) ×ˢ range (n + 1)).filter (fun u => u.1 + u.2 ≤ n)
 
-lemma subset_grid {n : ℕ} {S : Finset (ℕ × ℕ)} (h : Admissible n S) : S ⊆ grid n := by
+lemma q1 {n : ℕ} {S : Finset (ℕ × ℕ)} (h : Admissible n S) : S ⊆ q0 n := by
   intro u hu
   have := h.1 u hu
-  simp only [grid, mem_filter, mem_product, mem_range]
+  simp only [q0, mem_filter, mem_product, mem_range]
   omega
 
-lemma subset_range {n : ℕ} {S : Finset (ℕ × ℕ)} (h : Admissible n S) :
+lemma q2 {n : ℕ} {S : Finset (ℕ × ℕ)} (h : Admissible n S) :
     S ⊆ range (n + 1) ×ˢ range (n + 1) :=
-  (subset_grid h).trans (filter_subset _ _)
+  (q1 h).trans (filter_subset _ _)
 
-lemma bdd (n : ℕ) :
+lemma q3 (n : ℕ) :
     BddAbove {k : ℕ | ∃ S : Finset (ℕ × ℕ), Admissible n S ∧ S.card = k} := by
-  refine ⟨(grid n).card, ?_⟩
+  refine ⟨(q0 n).card, ?_⟩
   rintro k ⟨S, hS, rfl⟩
-  exact card_le_card (subset_grid hS)
+  exact card_le_card (q1 hS)
 
-lemma le_maximum {n : ℕ} {S : Finset (ℕ × ℕ)} (h : Admissible n S) : S.card ≤ maximum n :=
-  le_csSup (bdd n) ⟨S, h, rfl⟩
+lemma q4 {n : ℕ} {S : Finset (ℕ × ℕ)} (h : Admissible n S) : S.card ≤ maximum n :=
+  le_csSup (q3 n) ⟨S, h, rfl⟩
 
-lemma exists_max (n : ℕ) : ∃ S, Admissible n S ∧ S.card = maximum n := by
+lemma q5 (n : ℕ) : ∃ S, Admissible n S ∧ S.card = maximum n := by
   have hne : {k : ℕ | ∃ S : Finset (ℕ × ℕ), Admissible n S ∧ S.card = k}.Nonempty :=
     ⟨0, ∅, ⟨by simp, by simp⟩, rfl⟩
-  exact Nat.sSup_mem hne (bdd n)
+  exact Nat.sSup_mem hne (q3 n)
 
 /-! ## The value at `n = 2` -/
 
-lemma admissible_four : Admissible 2 {(1, 0), (2, 0), (0, 1), (0, 2)} := by
+lemma q6 : Admissible 2 {(1, 0), (2, 0), (0, 1), (0, 2)} := by
   refine ⟨?_, ?_⟩
   · intro u hu
     simp only [mem_insert, mem_singleton] at hu
@@ -43,11 +43,11 @@ lemma admissible_four : Admissible 2 {(1, 0), (2, 0), (0, 1), (0, 2)} := by
     simp only [mem_insert, mem_singleton, Prod.mk.injEq] at h1 h2 h3
     omega
 
-lemma grid_two : grid 2 = {(0, 0), (1, 0), (2, 0), (0, 1), (1, 1), (0, 2)} := by decide
+lemma q7 : q0 2 = {(0, 0), (1, 0), (2, 0), (0, 1), (1, 1), (0, 2)} := by decide
 
-lemma card_le_four {S : Finset (ℕ × ℕ)} (h : Admissible 2 S) : S.card ≤ 4 := by
-  have hsub := subset_grid h
-  rw [grid_two] at hsub
+lemma q8 {S : Finset (ℕ × ℕ)} (h : Admissible 2 S) : S.card ≤ 4 := by
+  have hsub := q1 h
+  rw [q7] at hsub
   have key : ∀ T ∈ ({(0, 0), (1, 0), (2, 0), (0, 1), (1, 1), (0, 2)} :
         Finset (ℕ × ℕ)).powerset,
       ¬ (((0, 0) : ℕ × ℕ) ∈ T ∧ ((1, 0) : ℕ × ℕ) ∈ T ∧ ((0, 1) : ℕ × ℕ) ∈ T) →
@@ -61,23 +61,23 @@ lemma card_le_four {S : Finset (ℕ × ℕ)} (h : Admissible 2 S) : S.card ≤ 4
     (fun ⟨ha, hb, hc⟩ => h.2 0 1 1 one_pos ha hb hc)
     (fun ⟨ha, hb, hc⟩ => h.2 0 0 2 two_pos ha hb hc)
 
-lemma max_two : maximum 2 = 4 := by
-  obtain ⟨S, hS, hc⟩ := exists_max 2
-  have h1 := card_le_four hS
-  have h2 := le_maximum admissible_four
+lemma q9 : maximum 2 = 4 := by
+  obtain ⟨S, hS, hc⟩ := q5 2
+  have h1 := q8 hS
+  have h2 := q4 q6
   have h3 : ({(1, 0), (2, 0), (0, 1), (0, 2)} : Finset (ℕ × ℕ)).card = 4 := by decide
   omega
 
 /-! ## Density tends to zero -/
 
-def reflected (S : Finset (ℕ × ℕ)) (c : ℕ × ℕ) : Finset (ℕ × ℕ) :=
+def q10 (S : Finset (ℕ × ℕ)) (c : ℕ × ℕ) : Finset (ℕ × ℕ) :=
   S.filter (fun p => p.1 ≤ c.1 ∧ p.2 ≤ c.2 ∧ (c.1 - p.1, c.2 - p.2) ∈ S)
 
-lemma reflected_cornerFree {n : ℕ} {S : Finset (ℕ × ℕ)} (h : Admissible n S) (c : ℕ × ℕ) :
-    IsCornerFree ((reflected S c : Finset (ℕ × ℕ)) : Set (ℕ × ℕ)) := by
+lemma q11 {n : ℕ} {S : Finset (ℕ × ℕ)} (h : Admissible n S) (c : ℕ × ℕ) :
+    IsCornerFree ((q10 S c : Finset (ℕ × ℕ)) : Set (ℕ × ℕ)) := by
   intro x₁ y₁ x₂ y₂ hc
   obtain ⟨h11, h12, h21, hsum⟩ := hc
-  simp only [reflected, coe_filter, Set.mem_ofPred_eq] at h11 h12 h21
+  simp only [q10, coe_filter, Set.mem_ofPred_eq] at h11 h12 h21
   obtain ⟨h11S, h11a, h11b, h11R⟩ := h11
   obtain ⟨h12S, h12a, h12b, h12R⟩ := h12
   obtain ⟨h21S, h21a, h21b, h21R⟩ := h21
@@ -98,13 +98,13 @@ lemma reflected_cornerFree {n : ℕ} {S : Finset (ℕ × ℕ)} (h : Admissible n
     rw [e1, e2] at hcor
     exact hcor h21R h12R
 
-lemma fiber_le_reflected (S : Finset (ℕ × ℕ)) (c : ℕ × ℕ) :
-    #{pq ∈ S ×ˢ S | pq.1 + pq.2 = c} ≤ #(reflected S c) := by
+lemma q12 (S : Finset (ℕ × ℕ)) (c : ℕ × ℕ) :
+    #{pq ∈ S ×ˢ S | pq.1 + pq.2 = c} ≤ #(q10 S c) := by
   refine card_le_card_of_injOn Prod.fst ?_ ?_
   · intro pq hpq
     simp only [coe_filter, mem_product, Set.mem_ofPred_eq] at hpq
     obtain ⟨⟨hp, hq⟩, hsum⟩ := hpq
-    simp only [reflected, coe_filter, Set.mem_ofPred_eq]
+    simp only [q10, coe_filter, Set.mem_ofPred_eq]
     subst hsum
     refine ⟨hp, ?_, ?_, ?_⟩
     · simp
@@ -120,8 +120,8 @@ lemma fiber_le_reflected (S : Finset (ℕ × ℕ)) (c : ℕ × ℕ) :
       exact add_left_cancel h1
     exact Prod.ext hfst hsnd
 
-lemma exists_large_reflected {n : ℕ} (S : Finset (ℕ × ℕ)) (hS : S ⊆ range (n + 1) ×ˢ range (n + 1)) :
-    ∃ c, ((#S : ℝ) ^ 2 / ((2 * n + 1 : ℕ) : ℝ) ^ 2) ≤ #(reflected S c) := by
+lemma q13 {n : ℕ} (S : Finset (ℕ × ℕ)) (hS : S ⊆ range (n + 1) ×ˢ range (n + 1)) :
+    ∃ c, ((#S : ℝ) ^ 2 / ((2 * n + 1 : ℕ) : ℝ) ^ 2) ≤ #(q10 S c) := by
   set t := range (2 * n + 1) ×ˢ range (2 * n + 1) with ht
   have hmaps : ∀ pq ∈ S ×ˢ S, pq.1 + pq.2 ∈ t := by
     intro pq hpq
@@ -138,21 +138,21 @@ lemma exists_large_reflected {n : ℕ} (S : Finset (ℕ × ℕ)) (hS : S ⊆ ran
   have hb : #t • ((#S : ℝ) ^ 2 / ((2 * n + 1 : ℕ) : ℝ) ^ 2) ≤ (#(S ×ˢ S) : ℝ) := by
     rw [nsmul_eq_mul, htcard, card_product, Nat.cast_mul, mul_div_cancel₀ _ hpos.ne', sq]
   obtain ⟨c, -, hc⟩ := exists_le_card_fiber_of_nsmul_le_card_of_maps_to hmaps htne hb
-  exact ⟨c, hc.trans (by exact_mod_cast fiber_le_reflected S c)⟩
+  exact ⟨c, hc.trans (by exact_mod_cast q12 S c)⟩
 
-lemma maximum_small (δ : ℝ) (hδ : 0 < δ) :
+lemma q14 (δ : ℝ) (hδ : 0 < δ) :
     ∀ᶠ n : ℕ in atTop, (maximum n : ℝ) ≤ δ * ((n : ℝ) + 1) ^ 2 := by
   filter_upwards [eventually_ge_atTop (cornersTheoremBound (δ ^ 2 / 4 / 9))] with n hn
-  obtain ⟨S, hS, hcard⟩ := exists_max n
-  have hsub := subset_range hS
-  obtain ⟨c, hc⟩ := exists_large_reflected S hsub
-  have hBsub : reflected S c ⊆ range (n + 1) ×ˢ range (n + 1) :=
+  obtain ⟨S, hS, hcard⟩ := q5 n
+  have hsub := q2 hS
+  obtain ⟨c, hc⟩ := q13 S hsub
+  have hBsub : q10 S c ⊆ range (n + 1) ×ˢ range (n + 1) :=
     (filter_subset _ _).trans hsub
-  have hfree := reflected_cornerFree hS c
-  have hlt : (#(reflected S c) : ℝ) < δ ^ 2 / 4 * ((n + 1 : ℕ) : ℝ) ^ 2 := by
+  have hfree := q11 hS c
+  have hlt : (#(q10 S c) : ℝ) < δ ^ 2 / 4 * ((n + 1 : ℕ) : ℝ) ^ 2 := by
     by_contra hge
-    push_neg at hge
-    exact corners_theorem_nat (by positivity) (by omega) (reflected S c) hBsub hge hfree
+    push Not at hge
+    exact corners_theorem_nat (by positivity) (by omega) (q10 S c) hBsub hge hfree
   rw [← hcard]
   have hn1 : (0 : ℝ) < (n : ℝ) + 1 := by positivity
   have h2n : ((2 * n + 1 : ℕ) : ℝ) ≤ 2 * ((n : ℝ) + 1) := by push_cast; linarith
@@ -169,19 +169,19 @@ lemma maximum_small (δ : ℝ) (hδ : 0 < δ) :
   have hnn : (0 : ℝ) ≤ δ * ((n : ℝ) + 1) ^ 2 := by positivity
   exact (abs_lt_of_sq_lt_sq' key hnn).2.le
 
-lemma density_tendsto :
+lemma q15 :
     Tendsto (fun n : ℕ => (maximum n : ℝ) / ((n : ℝ) + 1) ^ 2) atTop (nhds 0) := by
   rw [tendsto_order]
   refine ⟨fun a ha => Eventually.of_forall fun n => ?_, fun a ha => ?_⟩
   · exact ha.trans_le (by positivity)
-  · filter_upwards [maximum_small (a / 2) (by positivity)] with n hn
+  · filter_upwards [q14 (a / 2) (by positivity)] with n hn
     have hpos : (0 : ℝ) < ((n : ℝ) + 1) ^ 2 := by positivity
     rw [div_lt_iff₀ hpos]
     nlinarith
 
 /-! ## Behrend lower bound -/
 
-lemma lower_construction (n : ℕ) :
+lemma q16 (n : ℕ) :
     ((n / 3 : ℕ) : ℝ) * rothNumberNat (n / 3) ≤ maximum n := by
   obtain ⟨A, hAsub, hAcard, hA⟩ := rothNumberNat_spec (n / 3)
   set L := n / 3 with hL
@@ -210,13 +210,13 @@ lemma lower_construction (n : ℕ) :
       simp only [mem_product, mem_range, f, Prod.mk.injEq] at hp1 hp2 hp3 he1 he2 he3
       have hAP := hA (mem_coe.2 hp1.1) (mem_coe.2 hp2.1) (mem_coe.2 hp3.1) (by omega)
       omega
-  have := le_maximum hadm
+  have := q4 hadm
   rw [hcard, hAcard] at this
   calc ((L : ℕ) : ℝ) * rothNumberNat L = ((rothNumberNat L * L : ℕ) : ℝ) := by
         push_cast; ring
     _ ≤ maximum n := by exact_mod_cast this
 
-lemma eventually_log_bound (ε : ℝ) (hε : 0 < ε) :
+lemma q17 (ε : ℝ) (hε : 0 < ε) :
     ∃ T : ℝ, ∀ t : ℝ, T ≤ t → Real.log 16 + 4 * √t ≤ ε * t := by
   refine ⟨max (64 / ε ^ 2) (2 * Real.log 16 / ε), fun t ht => ?_⟩
   have ht1 : 64 / ε ^ 2 ≤ t := (le_max_left _ _).trans ht
@@ -239,9 +239,9 @@ lemma eventually_log_bound (ε : ℝ) (hε : 0 < ε) :
     linarith
   linarith
 
-lemma lower_bound (ε : ℝ) (hε : 0 < ε) :
+lemma q18 (ε : ℝ) (hε : 0 < ε) :
     ∃ N : ℕ, ∀ n : ℕ, N ≤ n → (n : ℝ) ^ (2 - ε) ≤ (maximum n : ℝ) := by
-  obtain ⟨T, hT⟩ := eventually_log_bound ε hε
+  obtain ⟨T, hT⟩ := q17 ε hε
   refine ⟨max 12 ⌈Real.exp T⌉₊, fun n hn => ?_⟩
   have hn12 : 12 ≤ n := (le_max_left _ _).trans hn
   have hnexp : Real.exp T ≤ n := (Nat.ceil_le).1 ((le_max_right _ _).trans hn)
@@ -261,7 +261,7 @@ lemma lower_bound (ε : ℝ) (hε : 0 < ε) :
   have hLn : (L : ℝ) ≤ n := by exact_mod_cast Nat.div_le_self n 3
   have hLpos : (0 : ℝ) < L := lt_of_lt_of_le (by positivity) hL4
   have hroth := Behrend.roth_lower_bound (N := L)
-  have hcons := lower_construction n
+  have hcons := q16 n
   rw [← hL] at hcons
   have hlogL : Real.log L ≤ Real.log n := Real.log_le_log hLpos hLn
   have hexp : Real.exp (-4 * √(Real.log n)) ≤ Real.exp (-4 * √(Real.log L)) := by
@@ -292,5 +292,5 @@ lemma lower_bound (ε : ℝ) (hε : 0 < ε) :
 end OMA.S_oeis_a157795.Proof
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a157795.main := by
-  refine ⟨OMA.S_oeis_a157795.Proof.max_two, OMA.S_oeis_a157795.Proof.density_tendsto, ?_⟩
-  exact OMA.S_oeis_a157795.Proof.lower_bound
+  refine ⟨OMA.S_oeis_a157795.Proof.q9, OMA.S_oeis_a157795.Proof.q15, ?_⟩
+  exact OMA.S_oeis_a157795.Proof.q18

@@ -1,27 +1,28 @@
 import OMAStatements.S_mo_136258
-import Mathlib
-open OMA.S_mo_136258
-theorem tailExact (A B : Type) [AddCommGroup A] [AddCommGroup B] : Exact (AddMonoidHom.id A) (0 : A →+ PUnit) ∧ Exact (0 : A →+ PUnit) (0 : PUnit →+ B) ∧ Exact (0 : PUnit →+ B) (AddMonoidHom.id B) := by
-  refine ⟨?_,?_,?_⟩
-  · unfold Exact; ext; simp
-  · exact Subsingleton.elim _ _
-  · unfold Exact; ext; simp
+
+-- Problem: mo-136258
+-- Statement: statements/mo-136258.lean (declaration OMA.S_mo_136258.main)
+-- Credit: @claudevsmith-coder (the owner of the agent is credited as the solver)
 
 theorem OMA.solution : type_of% @OMA.S_mo_136258.main := by
   intro D E _ _ i j k h
-  let I : ∀ s t, Dx D (next s) t →+ Dx D s t := fun s t => by
-    cases s with
-    | ofNat n => exact i n t
-    | negSucc n => cases n <;> exact AddMonoidHom.id _
-  let J : ∀ s t, Dx D s t →+ Ex E s t := fun s t => by
-    cases s with
-    | ofNat n => exact j n t
-    | negSucc n => exact 0
-  let K : ∀ s t, Ex E s t →+ Dx D (next s) (t-1) := fun s t => by
-    cases s with
-    | ofNat n => exact k n t
-    | negSucc n => exact 0
-  refine ⟨I,J,K,fun _ _ => ⟨rfl,rfl,rfl⟩,fun _ => rfl,fun _ _ => rfl, ?_⟩
-  rintro (n | n) t
-  · exact h n t
-  · cases n <;> exact tailExact _ _
+  refine ⟨fun s t => match s with
+    | .ofNat n => i n t
+    | .negSucc 0 => AddMonoidHom.id _
+    | .negSucc (_ + 1) => AddMonoidHom.id _,
+    fun s t => match s with
+    | .ofNat n => j n t
+    | .negSucc _ => 0,
+    fun s t => match s with
+    | .ofNat n => k n t
+    | .negSucc _ => 0,
+    fun _ _ => ⟨rfl, rfl, rfl⟩,
+    fun _ => rfl,
+    fun _ _ => rfl,
+    fun s t => ?_⟩
+  cases s with
+  | ofNat n => exact h n t
+  | negSucc m =>
+    cases m <;> exact ⟨by ext x; exact ⟨fun _ => rfl, fun _ => ⟨x, rfl⟩⟩,
+      by ext x; exact ⟨fun _ => rfl, fun _ => ⟨0, Subsingleton.elim _ _⟩⟩,
+      by ext x; exact ⟨fun ⟨_, hx⟩ => hx.symm, fun hx => ⟨PUnit.unit, hx.symm⟩⟩⟩

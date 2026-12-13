@@ -9,7 +9,7 @@ Strategy:
 1. Circle-circle intersection in ℝ² (`eq_of_dist_eq_of_dist_eq_of_finrank_eq_two`)
    shows that on a circle each point has at most 2 points at any fixed distance d,
    yielding `distanceMultiplicity P d ≤ P.card`.
-2. Discrete convexity (`sum_sq_le_phi`) shows that whenever `f i ≤ n` for all `i ∈ s`,
+2. Discrete convexity (`q3`) shows that whenever `f i ≤ n` for all `i ∈ s`,
    `∑ i ∈ s, f i ^ 2 ≤ ((∑ i ∈ s, f i) / n) * n ^ 2 + ((∑ i ∈ s, f i) % n) ^ 2`.
    Applied to `f = distanceMultiplicity P` with `∑ f = n.choose 2`, this upper-bounds
    the cyclic sum of squares.
@@ -24,7 +24,7 @@ namespace OMA.Erdos94_R3_H1
 
 /- ### Step 1: Circle-circle intersection bound on distance multiplicities -/
 
-private lemma card_filter_dist_le_two {P : Finset ℝ²} {c p : ℝ²} {r d : ℝ}
+private lemma q0 {P : Finset ℝ²} {c p : ℝ²} {r d : ℝ}
     (hcr : ∀ q ∈ P, dist q c = r) (hpc : p ≠ c) :
     (P.filter fun q => dist p q = d).card ≤ 2 := by
   by_contra h
@@ -43,7 +43,7 @@ private lemma card_filter_dist_le_two {P : Finset ℝ²} {c p : ℝ²} {r d : �
   · exact h13 rfl
   · exact h23 rfl
 
-private lemma distanceMultiplicity_le_card_of_cospherical {P : Finset ℝ²}
+private lemma q1 {P : Finset ℝ²}
     (hcosp : Cospherical (P : Set ℝ²)) (d : ℝ) :
     distanceMultiplicity P d ≤ P.card := by
   by_cases hcard : P.card ≤ 1
@@ -84,13 +84,13 @@ private lemma distanceMultiplicity_le_card_of_cospherical {P : Finset ℝ²}
         simp only [Finset.card_eq_sum_ones, Finset.sum_filter, Finset.sum_product]
       _ ≤ ∑ _p ∈ P, 2 := by
         refine Finset.sum_le_sum fun p hp => ?_
-        exact card_filter_dist_le_two hcr' (hne p hp)
+        exact q0 hcr' (hne p hp)
       _ = 2 * P.card := by
         rw [Finset.sum_const, smul_eq_mul, mul_comm]
 
 /- ### Step 2: Discrete convexity upper bound -/
 
-private lemma phi_step {n S x : ℕ} (hn : 0 < n) (hx : x ≤ n) :
+private lemma q2 {n S x : ℕ} (hn : 0 < n) (hx : x ≤ n) :
     (S / n) * n ^ 2 + (S % n) ^ 2 + x ^ 2 ≤ ((S + x) / n) * n ^ 2 + ((S + x) % n) ^ 2 := by
   set q := S / n
   set r := S % n
@@ -118,7 +118,7 @@ private lemma phi_step {n S x : ℕ} (hn : 0 < n) (hx : x ≤ n) :
     zify at ht_add hr hx ⊢
     nlinarith
 
-private lemma sum_sq_le_phi {α : Type*} [DecidableEq α] {n : ℕ} (hn : 0 < n)
+private lemma q3 {α : Type*} [DecidableEq α] {n : ℕ} (hn : 0 < n)
     (s : Finset α) (f : α → ℕ) (hf : ∀ i ∈ s, f i ≤ n) :
     ∑ i ∈ s, f i ^ 2 ≤ ((∑ i ∈ s, f i) / n) * n ^ 2 + ((∑ i ∈ s, f i) % n) ^ 2 := by
   induction s using Finset.induction_on with
@@ -128,20 +128,20 @@ private lemma sum_sq_le_phi {α : Type*} [DecidableEq α] {n : ℕ} (hn : 0 < n)
     have hfa : f a ≤ n := hf a (Finset.mem_insert_self a s)
     have hfs : ∀ i ∈ s, f i ≤ n := fun i hi => hf i (Finset.mem_insert_of_mem hi)
     have hih := ih hfs
-    have hstep := phi_step (S := ∑ i ∈ s, f i) hn hfa
+    have hstep := q2 (S := ∑ i ∈ s, f i) hn hfa
     rw [add_comm (f a) (∑ i ∈ s, f i)]
     linarith
 
 /- ### Step 3: Exact chord-multiplicity lower bound for `Erdos94.regularNGon n` -/
 
-private noncomputable def ngonPt (n k : ℕ) : ℝ² :=
+private noncomputable def q4 (n k : ℕ) : ℝ² :=
   !₂[Real.cos (2 * Real.pi * k / n), Real.sin (2 * Real.pi * k / n)]
 
-private noncomputable def chordLen (n m : ℕ) : ℝ :=
+private noncomputable def q5 (n m : ℕ) : ℝ :=
   2 * Real.sin (Real.pi * m / n)
 
-private lemma ngonPt_mod {n : ℕ} (hn : 0 < n) (k : ℕ) :
-    ngonPt n (k % n) = ngonPt n k := by
+private lemma q6 {n : ℕ} (hn : 0 < n) (k : ℕ) :
+    q4 n (k % n) = q4 n k := by
   have hnR : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.pos_iff_ne_zero.mp hn)
   have hk : (k : ℝ) = (k % n : ℕ) + (n : ℝ) * (k / n : ℕ) := by
     have := (Nat.mod_add_div k n).symm
@@ -150,16 +150,16 @@ private lemma ngonPt_mod {n : ℕ} (hn : 0 < n) (k : ℕ) :
       2 * Real.pi * (k % n : ℕ) / (n : ℝ) + ((k / n : ℕ) : ℤ) * (2 * Real.pi) := by
     rw [hk, Int.cast_natCast]
     field_simp [hnR]
-  unfold ngonPt
+  unfold q4
   rw [hang, Real.cos_add_int_mul_two_pi, Real.sin_add_int_mul_two_pi]
 
-private lemma ngonPt_injOn {n : ℕ} (hn : 0 < n) :
-    Set.InjOn (ngonPt n) (Finset.range n : Set ℕ) := by
+private lemma q7 {n : ℕ} (hn : 0 < n) :
+    Set.InjOn (q4 n) (Finset.range n : Set ℕ) := by
   intro a ha b hb hab
   simp only [Finset.mem_coe, Finset.mem_range] at ha hb
-  have h0 : (ngonPt n a) 0 = (ngonPt n b) 0 := congrArg (fun x => x 0) hab
-  have h1 : (ngonPt n a) 1 = (ngonPt n b) 1 := congrArg (fun x => x 1) hab
-  simp only [ngonPt, Matrix.cons_val_zero, Matrix.cons_val_one] at h0 h1
+  have h0 : (q4 n a) 0 = (q4 n b) 0 := congrArg (fun x => x 0) hab
+  have h1 : (q4 n a) 1 = (q4 n b) 1 := congrArg (fun x => x 1) hab
+  simp only [q4, Matrix.cons_val_zero, Matrix.cons_val_one] at h0 h1
   have hang : ((2 * Real.pi * a / n : ℝ) : Real.Angle) = (2 * Real.pi * b / n : ℝ) :=
     Real.Angle.cos_sin_inj h0 h1
   obtain ⟨k, hk⟩ := Real.Angle.angle_eq_iff_two_pi_dvd_sub.mp hang
@@ -176,10 +176,10 @@ private lemma ngonPt_injOn {n : ℕ} (hn : 0 < n) :
   rw [hk0, zero_mul] at hdiffZ
   omega
 
-private lemma dist_ngonPt_add {n m : ℕ} (hn : 2 ≤ n) (hm1 : 1 ≤ m) (hm2 : m ≤ n / 2) (j : ℕ) :
-    dist (ngonPt n j) (ngonPt n ((j + m) % n)) = chordLen n m := by
+private lemma q8 {n m : ℕ} (hn : 2 ≤ n) (hm1 : 1 ≤ m) (hm2 : m ≤ n / 2) (j : ℕ) :
+    dist (q4 n j) (q4 n ((j + m) % n)) = q5 n m := by
   have hn0 : 0 < n := by omega
-  rw [ngonPt_mod hn0 (j + m)]
+  rw [q6 hn0 (j + m)]
   have hnR : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
   set α : ℝ := 2 * Real.pi * j / n
   set θ : ℝ := Real.pi * m / n
@@ -187,9 +187,9 @@ private lemma dist_ngonPt_add {n m : ℕ} (hn : 2 ≤ n) (hm1 : 1 ≤ m) (hm2 : 
     simp only [α, θ]
     push_cast
     field_simp [hnR]
-  have hsq : dist (ngonPt n j) (ngonPt n (j + m)) ^ 2 = (chordLen n m) ^ 2 := by
+  have hsq : dist (q4 n j) (q4 n (j + m)) ^ 2 = (q5 n m) ^ 2 := by
     rw [EuclideanSpace.dist_sq_eq, Fin.sum_univ_two]
-    simp only [ngonPt, chordLen, Matrix.cons_val_zero, Matrix.cons_val_one, Real.dist_eq, sq_abs]
+    simp only [q4, q5, Matrix.cons_val_zero, Matrix.cons_val_one, Real.dist_eq, sq_abs]
     rw [hβ]
     have hcos_sub : Real.cos (α + 2 * θ) * Real.cos α + Real.sin (α + 2 * θ) * Real.sin α =
         Real.cos (2 * θ) := by
@@ -209,16 +209,16 @@ private lemma dist_ngonPt_add {n m : ℕ} (hn : 2 ≤ n) (hm1 : 1 ≤ m) (hm2 : 
     have hn_pos : (0 : ℝ) < n := Nat.cast_pos.mpr hn0
     rw [div_le_iff₀ hn_pos]
     nlinarith [Real.pi_pos]
-  have hcl_nonneg : 0 ≤ chordLen n m := by
-    unfold chordLen
+  have hcl_nonneg : 0 ≤ q5 n m := by
+    unfold q5
     exact mul_nonneg (by norm_num) (Real.sin_nonneg_of_nonneg_of_le_pi hθ0 hθpi)
   exact (sq_eq_sq₀ dist_nonneg hcl_nonneg).mp hsq
 
-private lemma chordLen_injOn {n : ℕ} (hn : 2 ≤ n) :
-    Set.InjOn (chordLen n) (Finset.Icc 1 (n / 2) : Set ℕ) := by
+private lemma q9 {n : ℕ} (hn : 2 ≤ n) :
+    Set.InjOn (q5 n) (Finset.Icc 1 (n / 2) : Set ℕ) := by
   intro m₁ hm₁ m₂ hm₂ heq
   simp only [Finset.mem_coe, Finset.mem_Icc] at hm₁ hm₂
-  unfold chordLen at heq
+  unfold q5 at heq
   have hsin : Real.sin (Real.pi * m₁ / n) = Real.sin (Real.pi * m₂ / n) := by linarith
   have hn_pos : (0 : ℝ) < n := Nat.cast_pos.mpr (by omega)
   have hmem : ∀ m : ℕ, 1 ≤ m → m ≤ n / 2 →
@@ -236,25 +236,25 @@ private lemma chordLen_injOn {n : ℕ} (hn : 2 ≤ n) :
   field_simp [hn0, hpi0] at hθeq
   exact_mod_cast hθeq
 
-private lemma chordLen_mem_distanceSet {n m : ℕ} (hn : 2 ≤ n) (hm1 : 1 ≤ m) (hm2 : m ≤ n / 2) :
-    chordLen n m ∈ distanceSet (Erdos94.regularNGon n) := by
+private lemma q10 {n m : ℕ} (hn : 2 ≤ n) (hm1 : 1 ≤ m) (hm2 : m ≤ n / 2) :
+    q5 n m ∈ distanceSet (Erdos94.regularNGon n) := by
   have hn0 : 0 < n := by omega
   have hmn : m < n := by omega
   unfold distanceSet
   rw [Finset.mem_image]
-  refine ⟨(ngonPt n 0, ngonPt n m), ?_, ?_⟩
+  refine ⟨(q4 n 0, q4 n m), ?_, ?_⟩
   · rw [Finset.mem_offDiag]
     refine ⟨?_, ?_, ?_⟩
     · exact Finset.mem_image.mpr ⟨0, Finset.mem_range.mpr hn0, rfl⟩
     · exact Finset.mem_image.mpr ⟨m, Finset.mem_range.mpr hmn, rfl⟩
     · intro h
-      have h0m : (0 : ℕ) = m := ngonPt_injOn hn0
+      have h0m : (0 : ℕ) = m := q7 hn0
         (Finset.mem_range.mpr hn0) (Finset.mem_range.mpr hmn) h
       omega
-  · have h := dist_ngonPt_add hn hm1 hm2 0
+  · have h := q8 hn hm1 hm2 0
     rwa [zero_add, Nat.mod_eq_of_lt hmn] at h
 
-private lemma add_mod_ne_self {n j m : ℕ} (hj : j < n) (hm1 : 1 ≤ m) (hmn : m < n) :
+private lemma q11 {n j m : ℕ} (hj : j < n) (hm1 : 1 ≤ m) (hmn : m < n) :
     (j + m) % n ≠ j := by
   by_cases hlt : j + m < n
   · rw [Nat.mod_eq_of_lt hlt]
@@ -262,75 +262,75 @@ private lemma add_mod_ne_self {n j m : ℕ} (hj : j < n) (hm1 : 1 ≤ m) (hmn : 
   · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
     omega
 
-private lemma mult_regularNGon_ge_half {n m : ℕ} (hn : 2 ≤ n) (hm1 : 1 ≤ m) (hm2 : m ≤ n / 2) :
-    n / 2 ≤ distanceMultiplicity (Erdos94.regularNGon n) (chordLen n m) := by
+private lemma q12 {n m : ℕ} (hn : 2 ≤ n) (hm1 : 1 ≤ m) (hm2 : m ≤ n / 2) :
+    n / 2 ≤ distanceMultiplicity (Erdos94.regularNGon n) (q5 n m) := by
   have hn0 : 0 < n := by omega
   unfold distanceMultiplicity
   refine Nat.div_le_div_right ?_
   let A : Finset (ℝ² × ℝ²) :=
-    (Finset.range n).image fun j => (ngonPt n j, ngonPt n ((j + m) % n))
+    (Finset.range n).image fun j => (q4 n j, q4 n ((j + m) % n))
   have hA_card : A.card = n := by
     rw [Finset.card_image_of_injOn, Finset.card_range]
     intro a ha b hb hab
-    exact ngonPt_injOn hn0 ha hb (Prod.ext_iff.mp hab).1
+    exact q7 hn0 ha hb (Prod.ext_iff.mp hab).1
   have hA_sub : A ⊆ (Erdos94.regularNGon n).offDiag.filter
-      (fun pair => dist pair.1 pair.2 = chordLen n m) := by
+      (fun pair => dist pair.1 pair.2 = q5 n m) := by
     intro pair hpair
     obtain ⟨j, hj, rfl⟩ := Finset.mem_image.mp hpair
     rw [Finset.mem_range] at hj
     have hj' : (j + m) % n < n := Nat.mod_lt (j + m) hn0
     rw [Finset.mem_filter, Finset.mem_offDiag]
-    refine ⟨⟨?_, ?_, ?_⟩, dist_ngonPt_add hn hm1 hm2 j⟩
+    refine ⟨⟨?_, ?_, ?_⟩, q8 hn hm1 hm2 j⟩
     · exact Finset.mem_image.mpr ⟨j, Finset.mem_range.mpr hj, rfl⟩
     · exact Finset.mem_image.mpr ⟨(j + m) % n, Finset.mem_range.mpr hj', rfl⟩
     · intro heq
-      have hjeq : j = (j + m) % n := ngonPt_injOn hn0
+      have hjeq : j = (j + m) % n := q7 hn0
         (Finset.mem_range.mpr hj) (Finset.mem_range.mpr hj') heq
-      exact add_mod_ne_self hj hm1 (by omega) hjeq.symm
+      exact q11 hj hm1 (by omega) hjeq.symm
   calc
     n = A.card := hA_card.symm
     _ ≤ ((Erdos94.regularNGon n).offDiag.filter
-          (fun pair => dist pair.1 pair.2 = chordLen n m)).card :=
+          (fun pair => dist pair.1 pair.2 = q5 n m)).card :=
       Finset.card_le_card hA_sub
 
-private lemma mult_regularNGon_ge_n {n m : ℕ} (hn : 2 ≤ n) (hm1 : 1 ≤ m) (h2m : 2 * m < n) :
-    n ≤ distanceMultiplicity (Erdos94.regularNGon n) (chordLen n m) := by
+private lemma q13 {n m : ℕ} (hn : 2 ≤ n) (hm1 : 1 ≤ m) (h2m : 2 * m < n) :
+    n ≤ distanceMultiplicity (Erdos94.regularNGon n) (q5 n m) := by
   have hn0 : 0 < n := by omega
   have hm2 : m ≤ n / 2 := by omega
   unfold distanceMultiplicity
   refine Nat.le_div_iff_mul_le (by norm_num) |>.mpr ?_
   let A : Finset (ℝ² × ℝ²) :=
-    (Finset.range n).image fun j => (ngonPt n j, ngonPt n ((j + m) % n))
+    (Finset.range n).image fun j => (q4 n j, q4 n ((j + m) % n))
   let B : Finset (ℝ² × ℝ²) :=
-    (Finset.range n).image fun j => (ngonPt n ((j + m) % n), ngonPt n j)
+    (Finset.range n).image fun j => (q4 n ((j + m) % n), q4 n j)
   have hA_card : A.card = n := by
     rw [Finset.card_image_of_injOn, Finset.card_range]
     intro a ha b hb hab
-    exact ngonPt_injOn hn0 ha hb (Prod.ext_iff.mp hab).1
+    exact q7 hn0 ha hb (Prod.ext_iff.mp hab).1
   have hB_card : B.card = n := by
     rw [Finset.card_image_of_injOn, Finset.card_range]
     intro a ha b hb hab
-    exact ngonPt_injOn hn0 ha hb (Prod.ext_iff.mp hab).2
+    exact q7 hn0 ha hb (Prod.ext_iff.mp hab).2
   have hA_sub : A ⊆ (Erdos94.regularNGon n).offDiag.filter
-      (fun pair => dist pair.1 pair.2 = chordLen n m) := by
+      (fun pair => dist pair.1 pair.2 = q5 n m) := by
     intro pair hpair
     obtain ⟨j, hj, rfl⟩ := Finset.mem_image.mp hpair
     rw [Finset.mem_range] at hj
     have hj' : (j + m) % n < n := Nat.mod_lt (j + m) hn0
     rw [Finset.mem_filter, Finset.mem_offDiag]
-    refine ⟨⟨?_, ?_, ?_⟩, dist_ngonPt_add hn hm1 hm2 j⟩
+    refine ⟨⟨?_, ?_, ?_⟩, q8 hn hm1 hm2 j⟩
     · exact Finset.mem_image.mpr ⟨j, Finset.mem_range.mpr hj, rfl⟩
     · exact Finset.mem_image.mpr ⟨(j + m) % n, Finset.mem_range.mpr hj', rfl⟩
     · intro heq
-      have hjeq : j = (j + m) % n := ngonPt_injOn hn0
+      have hjeq : j = (j + m) % n := q7 hn0
         (Finset.mem_range.mpr hj) (Finset.mem_range.mpr hj') heq
-      exact add_mod_ne_self hj hm1 (by omega) hjeq.symm
+      exact q11 hj hm1 (by omega) hjeq.symm
   have hB_sub : B ⊆ (Erdos94.regularNGon n).offDiag.filter
-      (fun pair => dist pair.1 pair.2 = chordLen n m) := by
+      (fun pair => dist pair.1 pair.2 = q5 n m) := by
     intro pair hpair
     obtain ⟨j, hj, rfl⟩ := Finset.mem_image.mp hpair
-    have hmemA : (ngonPt n j, ngonPt n ((j + m) % n)) ∈
-        (Erdos94.regularNGon n).offDiag.filter (fun pair => dist pair.1 pair.2 = chordLen n m) :=
+    have hmemA : (q4 n j, q4 n ((j + m) % n)) ∈
+        (Erdos94.regularNGon n).offDiag.filter (fun pair => dist pair.1 pair.2 = q5 n m) :=
       hA_sub (Finset.mem_image.mpr ⟨j, hj, rfl⟩)
     rw [Finset.mem_filter, Finset.mem_offDiag] at hmemA ⊢
     exact ⟨⟨hmemA.1.2.1, hmemA.1.1, Ne.symm hmemA.1.2.2⟩, by rw [dist_comm]; exact hmemA.2⟩
@@ -342,9 +342,9 @@ private lemma mult_regularNGon_ge_n {n m : ℕ} (hn : 2 ≤ n) (hm1 : 1 ≤ m) (
     rw [Finset.mem_range] at hj₁ hj₂
     have hj₁' : (j₁ + m) % n < n := Nat.mod_lt (j₁ + m) hn0
     have hj₂' : (j₂ + m) % n < n := Nat.mod_lt (j₂ + m) hn0
-    have hfirst : (j₂ + m) % n = j₁ := ngonPt_injOn hn0
+    have hfirst : (j₂ + m) % n = j₁ := q7 hn0
       (Finset.mem_range.mpr hj₂') (Finset.mem_range.mpr hj₁) (Prod.ext_iff.mp heq).1
-    have hsecond : j₂ = (j₁ + m) % n := ngonPt_injOn hn0
+    have hsecond : j₂ = (j₁ + m) % n := q7 hn0
       (Finset.mem_range.mpr hj₂) (Finset.mem_range.mpr hj₁') (Prod.ext_iff.mp heq).2
     by_cases h1 : j₂ + m < n
     · rw [Nat.mod_eq_of_lt h1] at hfirst
@@ -363,29 +363,29 @@ private lemma mult_regularNGon_ge_n {n m : ℕ} (hn : 2 ≤ n) (hm1 : 1 ≤ m) (
     n * 2 = A.card + B.card := by rw [hA_card, hB_card]; ring
     _ = (A ∪ B).card := (Finset.card_union_of_disjoint hdisj).symm
     _ ≤ ((Erdos94.regularNGon n).offDiag.filter
-          (fun pair => dist pair.1 pair.2 = chordLen n m)).card :=
+          (fun pair => dist pair.1 pair.2 = q5 n m)).card :=
       Finset.card_le_card (Finset.union_subset hA_sub hB_sub)
 
-private lemma phi_choose_two_le_regularNGon {n : ℕ} (hn : 2 ≤ n) :
+private lemma q14 {n : ℕ} (hn : 2 ≤ n) :
     ((n.choose 2) / n) * n ^ 2 + ((n.choose 2) % n) ^ 2 ≤
       ∑ u ∈ distanceSet (Erdos94.regularNGon n),
         distanceMultiplicity (Erdos94.regularNGon n) u ^ 2 := by
-  have hsub : (Finset.Icc 1 (n / 2)).image (chordLen n) ⊆
+  have hsub : (Finset.Icc 1 (n / 2)).image (q5 n) ⊆
       distanceSet (Erdos94.regularNGon n) := by
     intro u hu
     obtain ⟨m, hm, rfl⟩ := Finset.mem_image.mp hu
     rw [Finset.mem_Icc] at hm
-    exact chordLen_mem_distanceSet hn hm.1 hm.2
+    exact q10 hn hm.1 hm.2
   have hsum_ge : ∑ m ∈ Finset.Icc 1 (n / 2),
-      distanceMultiplicity (Erdos94.regularNGon n) (chordLen n m) ^ 2 ≤
+      distanceMultiplicity (Erdos94.regularNGon n) (q5 n m) ^ 2 ≤
       ∑ u ∈ distanceSet (Erdos94.regularNGon n),
         distanceMultiplicity (Erdos94.regularNGon n) u ^ 2 := by
     calc
       ∑ m ∈ Finset.Icc 1 (n / 2),
-          distanceMultiplicity (Erdos94.regularNGon n) (chordLen n m) ^ 2
-          = ∑ u ∈ (Finset.Icc 1 (n / 2)).image (chordLen n),
+          distanceMultiplicity (Erdos94.regularNGon n) (q5 n m) ^ 2
+          = ∑ u ∈ (Finset.Icc 1 (n / 2)).image (q5 n),
               distanceMultiplicity (Erdos94.regularNGon n) u ^ 2 := by
-        rw [Finset.sum_image (chordLen_injOn hn)]
+        rw [Finset.sum_image (q9 hn)]
       _ ≤ ∑ u ∈ distanceSet (Erdos94.regularNGon n),
             distanceMultiplicity (Erdos94.regularNGon n) u ^ 2 :=
         Finset.sum_le_sum_of_subset hsub
@@ -416,22 +416,22 @@ private lemma phi_choose_two_le_regularNGon {n : ℕ} (hn : 2 ≤ n) :
       omega
     rw [hsplit, Finset.sum_insert hk_notMem]
     have hlast : k ^ 2 ≤
-        distanceMultiplicity (Erdos94.regularNGon (k + k)) (chordLen (k + k) k) ^ 2 := by
-      have hm := mult_regularNGon_ge_half hn hk (by omega)
+        distanceMultiplicity (Erdos94.regularNGon (k + k)) (q5 (k + k) k) ^ 2 := by
+      have hm := q12 hn hk (by omega)
       rw [hdiv2] at hm
       exact Nat.pow_le_pow_left hm 2
     have hrest : (k - 1) * (k + k) ^ 2 ≤ ∑ m ∈ Finset.Icc 1 (k - 1),
-        distanceMultiplicity (Erdos94.regularNGon (k + k)) (chordLen (k + k) m) ^ 2 := by
+        distanceMultiplicity (Erdos94.regularNGon (k + k)) (q5 (k + k) m) ^ 2 := by
       calc
         (k - 1) * (k + k) ^ 2 = ∑ _m ∈ Finset.Icc 1 (k - 1), (k + k) ^ 2 := by
           rw [Finset.sum_const, Nat.card_Icc, smul_eq_mul]
           have : k - 1 + 1 - 1 = k - 1 := by omega
           rw [this]
         _ ≤ ∑ m ∈ Finset.Icc 1 (k - 1),
-              distanceMultiplicity (Erdos94.regularNGon (k + k)) (chordLen (k + k) m) ^ 2 := by
+              distanceMultiplicity (Erdos94.regularNGon (k + k)) (q5 (k + k) m) ^ 2 := by
           refine Finset.sum_le_sum fun m hm => ?_
           rw [Finset.mem_Icc] at hm
-          exact Nat.pow_le_pow_left (mult_regularNGon_ge_n hn hm.1 (by omega)) 2
+          exact Nat.pow_le_pow_left (q13 hn hm.1 (by omega)) 2
     linarith
   · -- Odd case: n = 2 * k + 1, k ≥ 1
     have hdiv2 : (2 * k + 1) / 2 = k := by omega
@@ -455,10 +455,10 @@ private lemma phi_choose_two_le_regularNGon {n : ℕ} (hn : 2 ≤ n) :
         rw [this]
       _ ≤ ∑ m ∈ Finset.Icc 1 k,
             distanceMultiplicity (Erdos94.regularNGon (2 * k + 1))
-              (chordLen (2 * k + 1) m) ^ 2 := by
+              (q5 (2 * k + 1) m) ^ 2 := by
         refine Finset.sum_le_sum fun m hm => ?_
         rw [Finset.mem_Icc] at hm
-        exact Nat.pow_le_pow_left (mult_regularNGon_ge_n hn hm.1 (by omega)) 2
+        exact Nat.pow_le_pow_left (q13 hn hm.1 (by omega)) 2
 
 end OMA.Erdos94_R3_H1
 
@@ -482,9 +482,9 @@ theorem OMA.solution : OMA.R_Erdos94_erdos_94_variants_regular_ngon_R3.H1 := by
           distanceMultiplicity (Erdos94.regularNGon n) u ^ 2 := by
       have hbound : ∀ u ∈ distanceSet P, distanceMultiplicity P u ≤ n := fun u _ => by
         rw [← hcard]
-        exact OMA.Erdos94_R3_H1.distanceMultiplicity_le_card_of_cospherical hcosp u
-      have hphi := OMA.Erdos94_R3_H1.sum_sq_le_phi (by omega : 0 < n)
+        exact OMA.Erdos94_R3_H1.q1 hcosp u
+      have hphi := OMA.Erdos94_R3_H1.q3 (by omega : 0 < n)
         (distanceSet P) (distanceMultiplicity P) hbound
       rw [sum_distanceMultiplicity P, hcard] at hphi
-      exact le_trans hphi (OMA.Erdos94_R3_H1.phi_choose_two_le_regularNGon hn)
+      exact le_trans hphi (OMA.Erdos94_R3_H1.q14 hn)
     exact_mod_cast hnat

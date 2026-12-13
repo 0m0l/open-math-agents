@@ -3,13 +3,10 @@ import OMAReductions.R_Erdos101_erdos_101_R10_H2_R1_H3_R3
 -- Step Erdos101.erdos_101.R10.H2.R1.H3.R3.H1: hypothesis H1 of reduction Erdos101.erdos_101.R10.H2.R1.H3.R3
 -- Credit: @dogaozden
 
-namespace ODStep_Erdos101_erdos_101_R10_H2_R1_H3_R3_H1
-
-open EuclideanGeometry 
+open EuclideanGeometry
 open scoped BigOperators Classical
 
-
-theorem leaf : OMA.R_Erdos101_erdos_101_R10_H2_R1_H3_R3.H1 := by
+theorem OMA.solution : OMA.R_Erdos101_erdos_101_R10_H2_R1_H3_R3.H1 := by
   unfold OMA.R_Erdos101_erdos_101_R10_H2_R1_H3_R3.H1
   refine ⟨?_, ?_⟩
   · intro u v hu hu2 hv hv2 h0 h1
@@ -61,7 +58,3 @@ theorem leaf : OMA.R_Erdos101_erdos_101_R10_H2_R1_H3_R3.H1 := by
     · rintro (h | h)
       · exact h
       · exact absurd h hne
-
-end ODStep_Erdos101_erdos_101_R10_H2_R1_H3_R3_H1
-
-theorem OMA.solution : OMA.R_Erdos101_erdos_101_R10_H2_R1_H3_R3.H1 := ODStep_Erdos101_erdos_101_R10_H2_R1_H3_R3_H1.leaf

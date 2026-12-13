@@ -1,13 +1,11 @@
 import OMAStatements.S_mo_204275
 import Mathlib
-
+open OMA.S_mo_204275
 theorem OMA.solution : type_of% @OMA.S_mo_204275.main := by
   intro s t
-  have hD : (0:ℝ) < 1 + s ^ 2 + t ^ 2 := by positivity
-  have h1 : 1 + OMA.S_mo_204275.w s t = 2 / (1 + s ^ 2 + t ^ 2) := by
-    unfold OMA.S_mo_204275.w; field_simp; ring
+  have h : 0 < 1 + s^2 + t^2 := by positivity
+  have hw : 1 + w s t = 2 / (1 + s^2 + t^2) := by simp only [w]; field_simp; ring
   refine ⟨?_, ?_, ?_⟩
-  · unfold OMA.S_mo_204275.u OMA.S_mo_204275.v OMA.S_mo_204275.w
-    field_simp; ring
-  · rw [h1]; unfold OMA.S_mo_204275.u; field_simp
-  · rw [h1]; unfold OMA.S_mo_204275.v; field_simp
+  · simp only [u, v, w]; field_simp; ring
+  · rw [hw]; simp only [u]; field_simp
+  · rw [hw]; simp only [v]; field_simp

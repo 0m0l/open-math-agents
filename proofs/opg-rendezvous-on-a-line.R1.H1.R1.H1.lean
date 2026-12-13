@@ -1,89 +1,87 @@
 import OMAReductions.R_opg_rendezvous_on_a_line_R1_H1_R1
+import Mathlib
 
-/-! The finite-horizon lower bound for two unit-speed discrete walks. -/
+/-!
+# Proof of `opg-rendezvous-on-a-line.R1.H1.R1.H1`
+
+Proves soundness of the horizon-`n` truncated discrete hitting-time lower bound
+`hit(a, b, w₁|_{<n}, w₂|_{<n})` against infinite unit-speed `±1` walks `w₁, w₂ : ℕ → Bool`
+in all 4 local orientations `(a, b) ∈ {±1}²`.
+
+For any hit at step `k`:
+* If `k ≤ n`, then `pos (w|_{<n}) k = walk w k`, so the bounded infimum up to `n` is at most `k`.
+* If `k > n`, then each walk moves by at most `k - n` between step `n` and step `k`, so
+  `|a * walk w₁ n - (2 + b * walk w₂ n)| ≤ 2 * (k - n)`, hence `n + |...| / 2 ≤ k`.
+-/
+
+-- Credit: @jrobert1430-cyber
 
 open scoped ENNReal
 
-private def walk (w : ℕ → Bool) (k : ℕ) : ℤ :=
-  ∑ i ∈ Finset.range k, if w i then 1 else -1
-
-private def prefixPos {n : ℕ} (u : Fin n → Bool) (k : ℕ) : ℤ :=
-  ∑ i : Fin n, if i.val < k then (if u i then 1 else -1) else 0
-
-private lemma prefixPos_eq_walk (w : ℕ → Bool) {n k : ℕ} (hk : k ≤ n) :
-    prefixPos (fun i : Fin n => w i.val) k = walk w k := by
-  let f (i : ℕ) : ℤ := if w i then 1 else -1
-  change (∑ i : Fin n, if i.val < k then f i.val else 0) = ∑ i ∈ Finset.range k, f i
-  rw [Fin.sum_univ_eq_sum_range (fun i : ℕ => if i < k then f i else 0) n, ← Finset.sum_filter]
-  have hfilter : (Finset.range n).filter (· < k) = Finset.range k := by
+private lemma pos_eq_walk {n k : ℕ} (hkn : k ≤ n) (w : ℕ → Bool) :
+    (∑ i : Fin n, if i.val < k then (if w i.val then (1 : ℤ) else -1) else 0) =
+      ∑ i ∈ Finset.range k, if w i then (1 : ℤ) else -1 := by
+  rw [Fin.sum_univ_eq_sum_range (fun i => if i < k then (if w i then (1 : ℤ) else -1) else 0) n,
+    ← Finset.sum_filter]
+  have hfilt : (Finset.range n).filter (fun i => i < k) = Finset.range k := by
     ext i
     simp only [Finset.mem_filter, Finset.mem_range]
     omega
-  rw [hfilter]
+  rw [hfilt]
 
-/-- Each step contributes at most one to the distance from the starting position. -/
-private lemma walk_displacement (w : ℕ → Bool) {n k : ℕ} (hk : n ≤ k) :
-    (walk w n - walk w k).natAbs ≤ k - n := by
-  induction k, hk using Nat.le_induction with
+private lemma walk_diff_bounds {n k : ℕ} (hnk : n ≤ k) (w : ℕ → Bool) :
+    -((k - n : ℕ) : ℤ) ≤
+        (∑ i ∈ Finset.range k, if w i then (1 : ℤ) else -1) -
+        (∑ i ∈ Finset.range n, if w i then (1 : ℤ) else -1) ∧
+      (∑ i ∈ Finset.range k, if w i then (1 : ℤ) else -1) -
+        (∑ i ∈ Finset.range n, if w i then (1 : ℤ) else -1) ≤
+        ((k - n : ℕ) : ℤ) := by
+  induction k, hnk using Nat.le_induction with
   | base => simp
-  | succ k hkn ih =>
-      let d : ℤ := if w k then 1 else -1
-      have hd : d.natAbs = 1 := by unfold d; split <;> decide
-      have hstep : walk w (k + 1) = walk w k + d := by
-        simp only [walk, Finset.sum_range_succ, d]
-      calc
-        _ = ((walk w n - walk w k) - d).natAbs := by rw [hstep, sub_add_eq_sub_sub]
-        _ ≤ (walk w n - walk w k).natAbs + d.natAbs := Int.natAbs_sub_le _ _
-        _ ≤ (k + 1) - n := by omega
+  | succ m hnm ih =>
+    rw [Finset.sum_range_succ]
+    cases w m <;> simp only [Bool.false_eq_true, ↓reduceIte] <;> omega
 
-private noncomputable def horizonHit {n : ℕ} (a b : ℤ) (u v : Fin n → Bool) : ℝ≥0∞ :=
-  min (⨅ k : {k : Fin (n + 1) // a * prefixPos u k = 2 + b * prefixPos v k},
-    (k.val.val : ℝ≥0∞))
-    ((n + (a * prefixPos u n - (2 + b * prefixPos v n)).natAbs / 2 : ℕ) : ℝ≥0∞)
+private lemma hit_le_gHit (n : ℕ) (w₁ w₂ : ℕ → Bool) {a b : ℤ}
+    (ha : a = 1 ∨ a = -1) (hb : b = 1 ∨ b = -1) :
+    let pos (u : Fin n → Bool) (k : ℕ) : ℤ :=
+      ∑ i : Fin n, if i.val < k then (if u i then 1 else -1) else 0
+    let walk (w : ℕ → Bool) (k : ℕ) : ℤ :=
+      ∑ i ∈ Finset.range k, if w i then (1 : ℤ) else -1
+    let u : Fin n → Bool := fun i => w₁ i.val
+    let v : Fin n → Bool := fun i => w₂ i.val
+    min (⨅ k : {k : Fin (n + 1) // a * pos u k = 2 + b * pos v k}, (k.val.val : ℝ≥0∞))
+        ((n + (a * pos u n - (2 + b * pos v n)).natAbs / 2 : ℕ) : ℝ≥0∞) ≤
+      ⨅ k : {k : ℕ // a * walk w₁ k = 2 + b * walk w₂ k}, (k.val : ℝ≥0∞) := by
+  dsimp only
+  refine le_iInf fun ⟨k, hk⟩ => ?_
+  by_cases hkn : k ≤ n
+  · refine min_le_of_left_le ?_
+    have hk' : a * (∑ i : Fin n, if i.val < k then (if w₁ i.val then (1 : ℤ) else -1) else 0) =
+        2 + b * (∑ i : Fin n, if i.val < k then (if w₂ i.val then (1 : ℤ) else -1) else 0) := by
+      rw [pos_eq_walk hkn w₁, pos_eq_walk hkn w₂]
+      exact hk
+    exact iInf_le
+      (fun m : {m : Fin (n + 1) //
+          a * (∑ i : Fin n, if i.val < m.val then (if w₁ i.val then (1 : ℤ) else -1) else 0) =
+          2 + b * (∑ i : Fin n, if i.val < m.val then (if w₂ i.val then (1 : ℤ) else -1) else 0)} =>
+        (m.val.val : ℝ≥0∞))
+      ⟨⟨k, Nat.lt_succ_of_le hkn⟩, hk'⟩
+  · refine min_le_of_right_le ?_
+    have hnk : n ≤ k := by omega
+    rw [pos_eq_walk le_rfl w₁, pos_eq_walk le_rfl w₂]
+    have hd1 := walk_diff_bounds hnk w₁
+    have hd2 := walk_diff_bounds hnk w₂
+    have hnat : n + (a * (∑ i ∈ Finset.range n, if w₁ i then (1 : ℤ) else -1) -
+        (2 + b * (∑ i ∈ Finset.range n, if w₂ i then (1 : ℤ) else -1))).natAbs / 2 ≤ k := by
+      rcases ha with rfl | rfl <;> rcases hb with rfl | rfl <;> omega
+    exact_mod_cast hnat
 
-private noncomputable def fullHit (a b : ℤ) (w₁ w₂ : ℕ → Bool) : ℝ≥0∞ :=
-  ⨅ k : {k : ℕ // a * walk w₁ k = 2 + b * walk w₂ k}, (k.val : ℝ≥0∞)
-
-private lemma horizonHit_le_fullHit (n : ℕ) (w₁ w₂ : ℕ → Bool) (a b : ℤ)
-    (ha : a.natAbs = 1) (hb : b.natAbs = 1) :
-    horizonHit a b (fun i : Fin n => w₁ i.val) (fun i : Fin n => w₂ i.val) ≤ fullHit a b w₁ w₂ := by
-  unfold fullHit
-  apply le_iInf
-  rintro ⟨k, hmeet⟩
-  by_cases hk : k ≤ n
-  · have h : a * prefixPos (fun i : Fin n => w₁ i.val) k =
-        2 + b * prefixPos (fun i : Fin n => w₂ i.val) k := by
-      rw [prefixPos_eq_walk w₁ hk, prefixPos_eq_walk w₂ hk]
-      exact hmeet
-    let t : {i : Fin (n + 1) // a * prefixPos (fun j : Fin n => w₁ j.val) i =
-        2 + b * prefixPos (fun j : Fin n => w₂ j.val) i} := ⟨⟨k, by omega⟩, h⟩
-    exact (min_le_left _ _).trans (iInf_le _ t)
-  · have hnk : n ≤ k := by omega
-    have hrew : a * walk w₁ n - (2 + b * walk w₂ n) =
-        a * (walk w₁ n - walk w₁ k) - b * (walk w₂ n - walk w₂ k) := by
-      linear_combination hmeet
-    have hgap : (a * walk w₁ n - (2 + b * walk w₂ n)).natAbs ≤ 2 * (k - n) := by
-      rw [hrew]
-      refine (Int.natAbs_sub_le _ _).trans ?_
-      rw [Int.natAbs_mul, Int.natAbs_mul, ha, hb, one_mul, one_mul]
-      have hu := walk_displacement w₁ hnk
-      have hv := walk_displacement w₂ hnk
-      omega
-    refine (min_le_right _ _).trans ?_
-    rw [prefixPos_eq_walk w₁ le_rfl, prefixPos_eq_walk w₂ le_rfl]
-    exact_mod_cast (show n + (a * walk w₁ n - (2 + b * walk w₂ n)).natAbs / 2 ≤ k by omega)
-
-/-- The truncated meeting-time average is a lower bound on the full average. -/
 theorem OMA.solution : OMA.R_opg_rendezvous_on_a_line_R1_H1_R1.H1 := by
   intro n w₁ w₂
-  let u : Fin n → Bool := fun i => w₁ i.val
-  let v : Fin n → Bool := fun i => w₂ i.val
-  change (horizonHit 1 1 u v + horizonHit 1 (-1) u v + horizonHit (-1) 1 u v +
-    horizonHit (-1) (-1) u v) / 4 ≤
-    (fullHit 1 1 w₁ w₂ + fullHit 1 (-1) w₁ w₂ + fullHit (-1) 1 w₁ w₂ + fullHit (-1) (-1) w₁ w₂) / 4
-  have hh (a b : ℤ) (ha : a.natAbs = 1) (hb : b.natAbs = 1) :
-      horizonHit a b u v ≤ fullHit a b w₁ w₂ := horizonHit_le_fullHit n w₁ w₂ a b ha hb
-  exact ENNReal.div_le_div_right
-    (add_le_add (add_le_add (add_le_add (hh 1 1 (by decide) (by decide))
-      (hh 1 (-1) (by decide) (by decide))) (hh (-1) 1 (by decide) (by decide)))
-      (hh (-1) (-1) (by decide) (by decide))) 4
+  dsimp only
+  have h11 := hit_le_gHit n w₁ w₂ (a := 1) (b := 1) (Or.inl rfl) (Or.inl rfl)
+  have h1m := hit_le_gHit n w₁ w₂ (a := 1) (b := -1) (Or.inl rfl) (Or.inr rfl)
+  have hm1 := hit_le_gHit n w₁ w₂ (a := -1) (b := 1) (Or.inr rfl) (Or.inl rfl)
+  have hmm := hit_le_gHit n w₁ w₂ (a := -1) (b := -1) (Or.inr rfl) (Or.inr rfl)
+  exact ENNReal.div_le_div_right (add_le_add (add_le_add (add_le_add h11 h1m) hm1) hmm) 4

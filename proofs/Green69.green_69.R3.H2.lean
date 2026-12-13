@@ -1,152 +1,128 @@
 import OMAReductions.R_Green69_green_69_R3
-import Mathlib
 
-/-!
-Greedy deletion. While some point p of the current set B has fewer than c = (δ/6)|A|
-partners q (pairs pq with a third point of B on line pq), delete it. Deleting p destroys
-at most 3·deg(p) ordered triple pairs: the pairs (p, q), the pairs (q, p), and the pairs
-(x, y) whose only third point was p; the last ones are injective in x, since x, p, y are
-collinear and two choices of y would give a second third point. Each deletion costs less
-than 3c, so at most 3c|A| = (δ/2)|A|² pairs are lost in total, and every remaining point
-has degree at least c.
--/
+/-! Core pruning for Ben Green's problem 69, reduction PR #179123.
+Deleting p can also destroy pairs with two surviving endpoints. Such a pair
+lies on an exact three-point line, so its first endpoint determines it. -/
+namespace GreenPruning
 
-namespace OMA.P_Green69_green_69_R3_H2
-open scoped Classical
+abbrev Point := ℝ × ℝ
 
-noncomputable def nb (B : Finset (ℝ × ℝ)) (p : ℝ × ℝ) : Finset (ℝ × ℝ) :=
-  B.filter (fun q => p ≠ q ∧ ∃ z ∈ B, z ≠ p ∧ z ≠ q ∧ z ∈ line[ℝ, p, q])
+private def Good (B : Finset Point) (x y : Point) : Prop :=
+  x ≠ y ∧ ∃ z ∈ B, z ≠ x ∧ z ≠ y ∧ z ∈ line[ℝ, x, y]
 
-noncomputable def S (B : Finset (ℝ × ℝ)) : Finset ((ℝ × ℝ) × (ℝ × ℝ)) :=
-  (B ×ˢ B).filter (fun pq => pq.1 ≠ pq.2 ∧ ∃ z ∈ B, z ≠ pq.1 ∧ z ≠ pq.2 ∧ z ∈ line[ℝ, pq.1, pq.2])
+noncomputable def edges (B : Finset Point) : Finset (Point × Point) := by
+  classical exact (B ×ˢ B).filter fun e => Good B e.1 e.2
 
-lemma pairs_eq (B : Finset (ℝ × ℝ)) : Green69.numPairsWithThird B = (S B).card := by
-  unfold Green69.numPairsWithThird S
-  congr 1
+noncomputable def neighbors (B : Finset Point) (p : Point) : Finset Point := by
+  classical exact B.filter (Good B p)
 
-lemma del (B : Finset (ℝ × ℝ)) (p : ℝ × ℝ) (hp : p ∈ B) :
-    (S B).card ≤ (S (B.erase p)).card + 3 * (nb B p).card := by
-  let X1 := (nb B p).image (fun q => (p, q))
-  let X2 := (nb B p).image (fun q => (q, p))
-  let X3 := (S B).filter (fun pq => pq.1 ≠ p ∧ pq.2 ≠ p ∧ pq ∉ S (B.erase p))
-  have hsub : S B ⊆ S (B.erase p) ∪ X1 ∪ X2 ∪ X3 := by
-    intro pq hpq
-    have hpq' := hpq
-    simp only [S, Finset.mem_filter, Finset.mem_product] at hpq'
-    obtain ⟨⟨h1, h2⟩, hne, z, hz, hz1, hz2, hzl⟩ := hpq'
-    by_cases ha : pq.1 = p
-    · apply Finset.mem_union_left; apply Finset.mem_union_left; apply Finset.mem_union_right
-      refine Finset.mem_image.mpr ⟨pq.2, ?_, ?_⟩
-      · simp only [nb, Finset.mem_filter]
-        refine ⟨h2, ha ▸ hne, z, hz, ha ▸ hz1, hz2, ha ▸ hzl⟩
-      · exact Prod.ext ha.symm rfl
-    by_cases hb : pq.2 = p
-    · apply Finset.mem_union_left; apply Finset.mem_union_right
-      refine Finset.mem_image.mpr ⟨pq.1, ?_, ?_⟩
-      · simp only [nb, Finset.mem_filter]
-        refine ⟨h1, fun h => hne (h ▸ hb).symm, z, hz, hb ▸ hz2, hz1, ?_⟩
-        rw [AffineSubspace.affineSpan_pair_comm, ← hb]
-        exact hzl
-      · exact Prod.ext rfl hb.symm
-    by_cases hc : pq ∈ S (B.erase p)
-    · exact Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_union_left _ hc))
-    · exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hpq, ha, hb, hc⟩)
-  have hX3 : X3.card ≤ (nb B p).card := by
+private lemma edge_iff {B : Finset Point} {x y : Point} :
+    (x,y) ∈ edges B ↔ (x ∈ B ∧ y ∈ B) ∧ Good B x y := by
+  classical simp [edges]
+
+private lemma counted (B : Finset Point) : Green69.numPairsWithThird B = (edges B).card := by
+  classical
+  unfold Green69.numPairsWithThird edges
+  apply congrArg Finset.card
+  ext e
+  simp [Good]
+
+private lemma reverse {B : Finset Point} {x y : Point} (h : Good B x y) : Good B y x := by
+  obtain ⟨hne,z,hz,hzx,hzy,hl⟩ := h
+  exact ⟨hne.symm,z,hz,hzy,hzx,(AffineSubspace.affineSpan_pair_comm (k := ℝ) (p₁ := x) (p₂ := y)) ▸ hl⟩
+
+private lemma deletion (B : Finset Point) (p : Point) :
+    (edges B).card ≤ (edges (B.erase p)).card + 3 * (neighbors B p).card := by
+  classical
+  let D := B.erase p
+  let U := ((edges B) \ (edges D)).filter fun e => e.1 ≠ p ∧ e.2 ≠ p
+  have uniqueThird {x y : Point} (h : (x,y) ∈ U) :
+      x ∈ D ∧ y ∈ D ∧ x ≠ y ∧ p ∈ line[ℝ,x,y] ∧
+      ∀ z ∈ D, z ≠ x → z ≠ y → z ∉ line[ℝ,x,y] := by
+    obtain ⟨h,hx,hy⟩ := Finset.mem_filter.mp h
+    obtain ⟨hold,hnew⟩ := Finset.mem_sdiff.mp h
+    obtain ⟨⟨hxB,hyB⟩,hxy,z,hz,hzx,hzy,hl⟩ := edge_iff.mp hold
+    have hxD : x ∈ D := Finset.mem_erase.mpr ⟨hx,hxB⟩
+    have hyD : y ∈ D := Finset.mem_erase.mpr ⟨hy,hyB⟩
+    have noOther : ∀ w ∈ D, w ≠ x → w ≠ y → w ∉ line[ℝ,x,y] :=
+      fun w hw hwx hwy hwL => hnew (edge_iff.mpr ⟨⟨hxD,hyD⟩,hxy,w,hw,hwx,hwy,hwL⟩)
+    have he : z = p := by
+      by_contra hn
+      exact noOther z (Finset.mem_erase.mpr ⟨hn,hz⟩) hzx hzy hl
+    exact ⟨hxD,hyD,hxy,he ▸ hl,noOther⟩
+  have hu : U.card ≤ (neighbors B p).card := by
     apply Finset.card_le_card_of_injOn Prod.fst
-    · intro pq hpq
-      simp only [X3, Finset.coe_filter, Set.mem_ofPred_eq] at hpq
-      obtain ⟨hS, ha, hb, hc⟩ := hpq
-      simp only [S, Finset.mem_filter, Finset.mem_product] at hS
-      obtain ⟨⟨h1, h2⟩, hne, z, hz, hz1, hz2, hzl⟩ := hS
-      have hzp : z = p := by
-        by_contra hzp
-        apply hc
-        simp only [S, Finset.mem_filter, Finset.mem_product, Finset.mem_erase]
-        exact ⟨⟨⟨ha, h1⟩, ⟨hb, h2⟩⟩, hne, z, ⟨hzp, hz⟩, hz1, hz2, hzl⟩
-      subst hzp
-      simp only [Finset.coe_filter, nb, Set.mem_ofPred_eq]
-      refine ⟨h1, fun h => ha h.symm, pq.2, h2, hb, fun h => hne h.symm, ?_⟩
-      have hcol := collinear_insert_of_mem_affineSpan_pair hzl
-      exact hcol.mem_affineSpan_of_mem_of_ne (by simp) (by simp) (by simp) (fun h => ha h.symm)
-    · intro a ha b hb hab
-      simp only [X3, Finset.coe_filter, Set.mem_ofPred_eq] at ha hb
-      obtain ⟨haS, haa, hab', hac⟩ := ha
-      obtain ⟨hbS, hba, hbb, hbc⟩ := hb
-      simp only [S, Finset.mem_filter, Finset.mem_product] at haS hbS
-      obtain ⟨⟨ha1, ha2⟩, hane, za, hza, hza1, hza2, hzal⟩ := haS
-      obtain ⟨⟨hb1, hb2⟩, hbne, zb, hzb, hzb1, hzb2, hzbl⟩ := hbS
-      -- the only third point is p
-      have only : ∀ (x y : ℝ × ℝ), x ∈ B → y ∈ B → x ≠ p → y ≠ p → x ≠ y →
-          (x, y) ∉ S (B.erase p) → ∀ z ∈ B, z ≠ x → z ≠ y → z ∈ line[ℝ, x, y] → z = p := by
-        intro x y hx hy hxp hyp hxy hS z hz hzx hzy hzl
-        by_contra hzp
-        apply hS
-        simp only [S, Finset.mem_filter, Finset.mem_product, Finset.mem_erase]
-        exact ⟨⟨⟨hxp, hx⟩, ⟨hyp, hy⟩⟩, hxy, z, ⟨hzp, hz⟩, hzx, hzy, hzl⟩
-      have hpa : p ∈ line[ℝ, a.1, a.2] := by
-        have := only a.1 a.2 ha1 ha2 haa hab' hane hac za hza hza1 hza2 hzal
-        rw [← this]; exact hzal
-      have hpb : p ∈ line[ℝ, b.1, b.2] := by
-        have := only b.1 b.2 hb1 hb2 hba hbb hbne hbc zb hzb hzb1 hzb2 hzbl
-        rw [← this]; exact hzbl
-      rw [hab] at hpa
-      -- b.2 ∈ line[a.1, p] ⊆ line[a.1, a.2]
-      have hb2l : b.2 ∈ line[ℝ, b.1, p] :=
-        (collinear_insert_of_mem_affineSpan_pair hpb).mem_affineSpan_of_mem_of_ne
-          (by simp) (by simp) (by simp) (fun h => hba h)
-      have hle : line[ℝ, b.1, p] ≤ line[ℝ, b.1, a.2] :=
-        affineSpan_pair_le_of_mem_of_mem (left_mem_affineSpan_pair _ _ _) hpa
-      have hb2in : b.2 ∈ line[ℝ, b.1, a.2] := hle hb2l
-      by_contra hne'
-      have h2ne : b.2 ≠ a.2 := by
-        intro h; apply hne'; exact Prod.ext hab (h.symm)
-      have := only a.1 a.2 ha1 ha2 haa hab' hane hac b.2 hb2 (by rw [hab]; exact fun h => hbne h.symm) h2ne
-        (by rw [hab]; exact hb2in)
-      exact hbb this
-  calc (S B).card ≤ (S (B.erase p) ∪ X1 ∪ X2 ∪ X3).card := Finset.card_le_card hsub
-    _ ≤ (S (B.erase p) ∪ X1 ∪ X2).card + X3.card := Finset.card_union_le _ _
-    _ ≤ (S (B.erase p) ∪ X1).card + X2.card + X3.card := by
-        gcongr; exact Finset.card_union_le _ _
-    _ ≤ (S (B.erase p)).card + X1.card + X2.card + X3.card := by
-        gcongr; exact Finset.card_union_le _ _
-    _ ≤ (S (B.erase p)).card + (nb B p).card + (nb B p).card + (nb B p).card := by
-        gcongr
-        · exact Finset.card_image_le
-        · exact Finset.card_image_le
-    _ = (S (B.erase p)).card + 3 * (nb B p).card := by ring
+    · rintro ⟨x,y⟩ h
+      obtain ⟨hx,hy,hxy,hp,-⟩ := uniqueThird h
+      obtain ⟨hxp,hxB⟩ := Finset.mem_erase.mp hx
+      obtain ⟨hyp,hyB⟩ := Finset.mem_erase.mp hy
+      have hl : line[ℝ,p,x] = line[ℝ,x,y] :=
+        affineSpan_pair_eq_of_mem_of_mem_of_ne hp (left_mem_affineSpan_pair _ _ _) hxp.symm
+      apply Finset.mem_filter.mpr
+      exact ⟨hxB,hxp.symm,y,hyB,hyp,hxy.symm,hl.symm ▸ right_mem_affineSpan_pair ℝ x y⟩
+    · rintro ⟨x,y⟩ h ⟨x',w⟩ h' he
+      change x = x' at he
+      subst x'
+      suffices y = w by rw [this]
+      by_contra hne
+      obtain ⟨hx,_,_,hp,noOther⟩ := uniqueThird h
+      obtain ⟨_,hw,hxw,hp',_⟩ := uniqueThird h'
+      have hpx := (Finset.mem_erase.mp hx).1.symm
+      have hl := (affineSpan_pair_eq_of_right_mem_of_ne hp hpx).symm.trans
+        (affineSpan_pair_eq_of_right_mem_of_ne hp' hpx)
+      exact noOther w hw hxw.symm (Ne.symm hne) (hl.symm ▸ right_mem_affineSpan_pair ℝ x w)
+  let N := neighbors B p
+  have cover : edges B ⊆ ((edges D ∪ ({p} ×ˢ N)) ∪ (N ×ˢ {p})) ∪ U := by
+    rintro ⟨x,y⟩ h
+    obtain ⟨⟨hx,hy⟩,hg⟩ := edge_iff.mp h
+    by_cases ex : x = p
+    · subst x
+      exact Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_union_right _
+        (Finset.mem_product.mpr ⟨Finset.mem_singleton_self _,Finset.mem_filter.mpr ⟨hy,hg⟩⟩)))
+    by_cases ey : y = p
+    · subst y
+      exact Finset.mem_union_left _ (Finset.mem_union_right _ (Finset.mem_product.mpr
+        ⟨Finset.mem_filter.mpr ⟨hx,reverse hg⟩,Finset.mem_singleton_self _⟩))
+    by_cases hD : (x,y) ∈ edges D
+    · exact Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_union_left _ hD))
+    · exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨Finset.mem_sdiff.mpr ⟨h,hD⟩,ex,ey⟩)
+  have hcard := (Finset.card_le_card cover).trans (Finset.card_union_le _ _)
+  have h2 := Finset.card_union_le (edges D ∪ ({p} ×ˢ N)) (N ×ˢ {p})
+  have h1 := Finset.card_union_le (edges D) ({p} ×ˢ N)
+  simp only [Finset.card_product, Finset.card_singleton, one_mul, mul_one] at h1 h2
+  change (edges B).card ≤ (edges D).card + 3 * N.card
+  change U.card ≤ N.card at hu
+  omega
 
-lemma core (c : ℝ) : ∀ n : ℕ, ∀ B : Finset (ℝ × ℝ), B.card = n →
-    ∃ C ⊆ B, ((S B).card : ℝ) - 3 * c * ((B.card : ℝ) - C.card) ≤ (S C).card ∧
-      ∀ p ∈ C, c ≤ ((nb C p).card : ℝ) := by
-  intro n
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    intro B hB
-    by_cases hall : ∀ p ∈ B, c ≤ ((nb B p).card : ℝ)
-    · exact ⟨B, subset_rfl, by simp, hall⟩
-    push Not at hall
-    obtain ⟨p, hp, hlt⟩ := hall
-    have hcard := Finset.card_erase_add_one hp
-    obtain ⟨C, hCsub, hC, hCdeg⟩ := ih (B.erase p).card (by omega) (B.erase p) rfl
-    refine ⟨C, hCsub.trans (Finset.erase_subset _ _), ?_, hCdeg⟩
-    have hdel := del B p hp
-    have hdel' : ((S B).card : ℝ) ≤ (S (B.erase p)).card + 3 * (nb B p).card := by
-      exact_mod_cast hdel
-    have hcard' : ((B.card : ℕ) : ℝ) = (B.erase p).card + 1 := by
-      rw [← hcard]; push_cast; ring
-    rw [hcard']
-    linarith
-
-theorem extract : OMA.R_Green69_green_69_R3.H2 := by
+theorem core : OMA.R_Green69_green_69_R3.H2 := by
+  classical
   intro δ hδ A hA
-  obtain ⟨C, hCA, hC, hCdeg⟩ := core ((δ / 6) * A.card) A.card A rfl
-  refine ⟨C, hCA, ?_, ?_⟩
-  · rw [pairs_eq] at hA ⊢
-    have h3 : 0 ≤ δ * (A.card : ℝ) * C.card := by positivity
-    linarith
+  let cost := δ * (A.card : ℝ) / 2
+  let score := fun B : Finset Point => ((edges B).card : ℝ) - cost * B.card
+  obtain ⟨B,hB,hbest⟩ := A.powerset.exists_max_image score ⟨A,Finset.mem_powerset_self _⟩
+  have hsub := Finset.mem_powerset.mp hB
+  have hfull := hbest A (Finset.mem_powerset_self _)
+  change ((edges A).card : ℝ) - cost * A.card ≤ (edges B).card - cost * B.card at hfull
+  rw [counted] at hA
+  refine ⟨B,hsub,?_,?_⟩
+  · rw [counted]
+    have hpos : 0 ≤ cost * B.card := by dsimp [cost]; positivity
+    dsimp [cost] at hfull hpos
+    nlinarith
   · intro p hp
-    exact hCdeg p hp
-end OMA.P_Green69_green_69_R3_H2
+    have h := hbest (B.erase p) (Finset.mem_powerset.mpr ((Finset.erase_subset _ _).trans hsub))
+    change ((edges (B.erase p)).card : ℝ) - cost * (B.erase p).card ≤
+      (edges B).card - cost * B.card at h
+    have hcard : ((B.erase p).card : ℝ) + 1 = B.card := by
+      exact_mod_cast Finset.card_erase_add_one hp
+    have loss : ((edges B).card : ℝ) ≤ (edges (B.erase p)).card + 3 * (neighbors B p).card := by
+      exact_mod_cast deletion B p
+    convert_to δ / 6 * A.card ≤ ((neighbors B p).card : ℝ)
+    · congr 2
+      ext
+      simp [neighbors, Good]
+    nlinarith [congrArg (fun t : ℝ => cost * t) hcard, show cost = δ * A.card / 2 from rfl]
 
-theorem OMA.solution : OMA.R_Green69_green_69_R3.H2 :=
-  OMA.P_Green69_green_69_R3_H2.extract
+end GreenPruning
+
+theorem OMA.solution : OMA.R_Green69_green_69_R3.H2 := GreenPruning.core

@@ -14,52 +14,52 @@ namespace OMA.Proof_oeis_a361825
 
 open OMA.S_oeis_a361825
 
-lemma exists_nonDivPrime {s : ℕ} (hs : 0 < s) : ∃ p, p.«Prime» ∧ ¬ p ∣ s := by
+lemma q0 {s : ℕ} (hs : 0 < s) : ∃ p, p.«Prime» ∧ ¬ p ∣ s := by
   obtain ⟨p, hp_le, hp_prime⟩ := Nat.exists_infinite_primes (s + 1)
   refine ⟨p, hp_prime, fun hdvd => ?_⟩
   have := Nat.le_of_dvd hs hdvd
   omega
 
-lemma leastNonDivPrime_mem {s : ℕ} (hs : 0 < s) :
+lemma q1 {s : ℕ} (hs : 0 < s) :
     (leastNonDivPrime s).«Prime» ∧ ¬ (leastNonDivPrime s) ∣ s :=
-  Nat.sInf_mem (exists_nonDivPrime hs)
+  Nat.sInf_mem (q0 hs)
 
-lemma leastNonDivPrime_le {s p : ℕ} (hp : p.«Prime») (hnd : ¬ p ∣ s) :
+lemma q2 {s p : ℕ} (hp : p.«Prime») (hnd : ¬ p ∣ s) :
     leastNonDivPrime s ≤ p :=
   Nat.sInf_le ⟨hp, hnd⟩
 
-lemma dvd_of_lt_leastNonDivPrime {s q : ℕ} (hq : q.«Prime») (hlt : q < leastNonDivPrime s) :
+lemma q3 {s q : ℕ} (hq : q.«Prime») (hlt : q < leastNonDivPrime s) :
     q ∣ s := by
   by_contra hnd
-  exact not_le_of_gt hlt (leastNonDivPrime_le hq hnd)
+  exact not_le_of_gt hlt (q2 hq hnd)
 
-lemma leastNonDivPrime_eq_two {s : ℕ} (hs : s % 2 = 1) : leastNonDivPrime s = 2 := by
+lemma q4 {s : ℕ} (hs : s % 2 = 1) : leastNonDivPrime s = 2 := by
   have hs0 : 0 < s := by omega
-  have hle : leastNonDivPrime s ≤ 2 := leastNonDivPrime_le Nat.«prime_two» (by omega)
-  have hge : 2 ≤ leastNonDivPrime s := (leastNonDivPrime_mem hs0).1.two_le
+  have hle : leastNonDivPrime s ≤ 2 := q2 Nat.«prime_two» (by omega)
+  have hge : 2 ≤ leastNonDivPrime s := (q1 hs0).1.two_le
   omega
 
-lemma leastNonDivPrime_eq_three {s : ℕ} (hs : 0 < s) (h2 : 2 ∣ s) (h3 : ¬ 3 ∣ s) :
+lemma q5 {s : ℕ} (hs : 0 < s) (h2 : 2 ∣ s) (h3 : ¬ 3 ∣ s) :
     leastNonDivPrime s = 3 := by
-  have hle : leastNonDivPrime s ≤ 3 := leastNonDivPrime_le Nat.«prime_three» h3
-  obtain ⟨hpr, hnd⟩ := leastNonDivPrime_mem hs
+  have hle : leastNonDivPrime s ≤ 3 := q2 Nat.«prime_three» h3
+  obtain ⟨hpr, hnd⟩ := q1 hs
   have hge : 2 ≤ leastNonDivPrime s := hpr.two_le
   have hne2 : leastNonDivPrime s ≠ 2 := fun h => hnd (h ▸ h2)
   omega
 
-lemma leastNonDivPrime_eq_five {s : ℕ} (hs : 0 < s) (h2 : 2 ∣ s) (h3 : 3 ∣ s) (h5 : ¬ 5 ∣ s) :
+lemma q6 {s : ℕ} (hs : 0 < s) (h2 : 2 ∣ s) (h3 : 3 ∣ s) (h5 : ¬ 5 ∣ s) :
     leastNonDivPrime s = 5 := by
-  have hle : leastNonDivPrime s ≤ 5 := leastNonDivPrime_le (by decide) h5
-  obtain ⟨hpr, hnd⟩ := leastNonDivPrime_mem hs
+  have hle : leastNonDivPrime s ≤ 5 := q2 (by decide) h5
+  obtain ⟨hpr, hnd⟩ := q1 hs
   have hge : 2 ≤ leastNonDivPrime s := hpr.two_le
   have hne2 : leastNonDivPrime s ≠ 2 := fun h => hnd (h ▸ h2)
   have hne3 : leastNonDivPrime s ≠ 3 := fun h => hnd (h ▸ h3)
   have hne4 : leastNonDivPrime s ≠ 4 := fun h => absurd (h ▸ hpr) (by decide)
   omega
 
-lemma leastNonDivPrime_ge_seven {s : ℕ} (hs : 0 < s) (h30 : 30 ∣ s) :
+lemma q7 {s : ℕ} (hs : 0 < s) (h30 : 30 ∣ s) :
     7 ≤ leastNonDivPrime s := by
-  obtain ⟨hpr, hnd⟩ := leastNonDivPrime_mem hs
+  obtain ⟨hpr, hnd⟩ := q1 hs
   by_contra hlt
   have hcases : leastNonDivPrime s = 0 ∨ leastNonDivPrime s = 1 ∨ leastNonDivPrime s = 2 ∨
       leastNonDivPrime s = 3 ∨ leastNonDivPrime s = 4 ∨ leastNonDivPrime s = 5 ∨
@@ -73,7 +73,7 @@ lemma leastNonDivPrime_ge_seven {s : ℕ} (hs : 0 < s) (h30 : 30 ∣ s) :
   · exact hnd (h ▸ dvd_trans (by decide : 5 ∣ 30) h30)
   · exact absurd (h ▸ hpr) (by decide)
 
-lemma leastNonDivPrime_30_le {r : ℕ} (hr : 1 ≤ r) :
+lemma q8 {r : ℕ} (hr : 1 ≤ r) :
     leastNonDivPrime (30 * (4 * r + 1)) ≤ 60 * r + 1 := by
   obtain ⟨q, hq_pr, hq_gt, hq_le⟩ :=
     Nat.exists_prime_lt_and_le_two_mul (30 * r + 1) (by omega)
@@ -87,9 +87,9 @@ lemma leastNonDivPrime_30_le {r : ℕ} (hr : 1 ≤ r) :
     rcases hq_pr.dvd_mul.1 hdvd with h1 | h2
     · have := Nat.le_of_dvd (by decide) h1; omega
     · have := Nat.le_of_dvd (by omega) h2; omega
-  exact (leastNonDivPrime_le hq_pr hq_nd).trans hq_le1
+  exact (q2 hq_pr hq_nd).trans hq_le1
 
-lemma primorial_dvd_of_le_leastNonDivPrime {s p : ℕ} (hp : p ≤ leastNonDivPrime s) :
+lemma q9 {s p : ℕ} (hp : p ≤ leastNonDivPrime s) :
     primorial (p - 1) ∣ s := by
   unfold primorial
   apply Finset.«prod_primes_dvd» s (fun _ hq => (Finset.mem_filter.1 hq).2.«prime»)
@@ -99,73 +99,73 @@ lemma primorial_dvd_of_le_leastNonDivPrime {s p : ℕ} (hp : p ≤ leastNonDivPr
   have hqp : q < p := by
     have := hq_pr.two_le
     omega
-  exact dvd_of_lt_leastNonDivPrime hq_pr (lt_of_lt_of_le hqp hp)
+  exact q3 hq_pr (lt_of_lt_of_le hqp hp)
 
-lemma next_spec_set_nonempty {l : List ℕ} (hl : 0 < l.getD 0 0 + l.getD 1 0) :
+lemma q10 {l : List ℕ} (hl : 0 < l.getD 0 0 + l.getD 1 0) :
     ({m | 0 < m ∧ m ∉ l ∧ leastNonDivPrime (l.getD 0 0 + l.getD 1 0) ∣ m} : Set ℕ).Nonempty := by
   set p := leastNonDivPrime (l.getD 0 0 + l.getD 1 0)
-  have hp : 0 < p := (leastNonDivPrime_mem hl).1.pos
+  have hp : 0 < p := (q1 hl).1.pos
   refine ⟨(l.sum + 1) * p, Nat.mul_pos (Nat.succ_pos _) hp, ?_, dvd_mul_left p _⟩
   intro hmem
   have hle : (l.sum + 1) * p ≤ l.sum := List.le_sum_of_mem hmem
   have hge : l.sum + 1 ≤ (l.sum + 1) * p := Nat.le_mul_of_pos_right _ hp
   omega
 
-lemma next_mem {l : List ℕ} (hl : 0 < l.getD 0 0 + l.getD 1 0) :
+lemma q11 {l : List ℕ} (hl : 0 < l.getD 0 0 + l.getD 1 0) :
     0 < next l ∧ next l ∉ l ∧ leastNonDivPrime (l.getD 0 0 + l.getD 1 0) ∣ next l :=
-  Nat.sInf_mem (next_spec_set_nonempty hl)
+  Nat.sInf_mem (q10 hl)
 
-lemma next_le {l : List ℕ} {m : ℕ} (hm0 : 0 < m) (hml : m ∉ l)
+lemma q12 {l : List ℕ} {m : ℕ} (hm0 : 0 < m) (hml : m ∉ l)
     (hdvd : leastNonDivPrime (l.getD 0 0 + l.getD 1 0) ∣ m) : next l ≤ m :=
   Nat.sInf_le ⟨hm0, hml, hdvd⟩
 
-noncomputable def b : ℕ → ℕ
+noncomputable def q13 : ℕ → ℕ
   | 0 => 1
   | 1 => 2
   | m + 2 => next (terms m)
 
-lemma terms_reverse (m : ℕ) : (terms m).reverse = (List.range (m + 2)).«map» b := by
+lemma q14 (m : ℕ) : (terms m).reverse = (List.range (m + 2)).«map» q13 := by
   induction m with
   | zero => rfl
-  | succ m ih => simp [terms, ih, List.range_succ, b]
+  | succ m ih => simp [terms, ih, List.range_succ, q13]
 
-lemma mem_terms_iff (m x : ℕ) : x ∈ terms m ↔ ∃ i < m + 2, b i = x := by
-  rw [← List.mem_reverse, terms_reverse, List.mem_map]
+lemma q15 (m x : ℕ) : x ∈ terms m ↔ ∃ i < m + 2, q13 i = x := by
+  rw [← List.mem_reverse, q14, List.mem_map]
   simp
 
-lemma terms_getD_zero (m : ℕ) : (terms m).getD 0 0 = b (m + 1) := by cases m <;> rfl
+lemma q16 (m : ℕ) : (terms m).getD 0 0 = q13 (m + 1) := by cases m <;> rfl
 
-lemma terms_getD_one (m : ℕ) : (terms m).getD 1 0 = b m := by
+lemma q17 (m : ℕ) : (terms m).getD 1 0 = q13 m := by
   cases m with
   | zero => rfl
   | succ m => cases m <;> rfl
 
-lemma b_pos : ∀ m, 0 < b m
+lemma q18 : ∀ m, 0 < q13 m
   | 0 => by decide
   | 1 => by decide
   | m + 2 => by
     have hsum : 0 < (terms m).getD 0 0 + (terms m).getD 1 0 := by
-      rw [terms_getD_zero, terms_getD_one]; have := b_pos m; omega
-    exact (next_mem hsum).1
+      rw [q16, q17]; have := q18 m; omega
+    exact (q11 hsum).1
 
-lemma b_spec (m : ℕ) :
-    0 < b (m + 2) ∧ (∀ i < m + 2, b i ≠ b (m + 2)) ∧
-      leastNonDivPrime (b (m + 1) + b m) ∣ b (m + 2) := by
+lemma q19 (m : ℕ) :
+    0 < q13 (m + 2) ∧ (∀ i < m + 2, q13 i ≠ q13 (m + 2)) ∧
+      leastNonDivPrime (q13 (m + 1) + q13 m) ∣ q13 (m + 2) := by
   have hsum : 0 < (terms m).getD 0 0 + (terms m).getD 1 0 := by
-    rw [terms_getD_zero, terms_getD_one]; have := b_pos m; omega
-  obtain ⟨hpos, hnotmem, hdvd⟩ := next_mem hsum
-  rw [terms_getD_zero, terms_getD_one] at hdvd
-  rw [mem_terms_iff] at hnotmem
+    rw [q16, q17]; have := q18 m; omega
+  obtain ⟨hpos, hnotmem, hdvd⟩ := q11 hsum
+  rw [q16, q17] at hdvd
+  rw [q15] at hnotmem
   exact ⟨hpos, fun i hi h => hnotmem ⟨i, hi, h⟩, hdvd⟩
 
-lemma b_le_of_cand {m x : ℕ} (hx0 : 0 < x) (hunused : ∀ i < m + 2, b i ≠ x)
-    (hdvd : leastNonDivPrime (b (m + 1) + b m) ∣ x) : b (m + 2) ≤ x := by
-  apply next_le hx0
-  · rw [mem_terms_iff]; rintro ⟨i, hi, rfl⟩; exact hunused i hi rfl
-  · rwa [terms_getD_zero, terms_getD_one]
+lemma q20 {m x : ℕ} (hx0 : 0 < x) (hunused : ∀ i < m + 2, q13 i ≠ x)
+    (hdvd : leastNonDivPrime (q13 (m + 1) + q13 m) ∣ x) : q13 (m + 2) ≤ x := by
+  apply q12 hx0
+  · rw [q15]; rintro ⟨i, hi, rfl⟩; exact hunused i hi rfl
+  · rwa [q16, q17]
 
-lemma b_injective : Function.Injective b := by
-  suffices ∀ i j, i < j → b i ≠ b j by
+lemma q21 : Function.Injective q13 := by
+  suffices ∀ i j, i < j → q13 i ≠ q13 j by
     intro i j hij
     rcases lt_trichotomy i j with hlt | rfl | hgt
     · exact absurd hij (this i j hlt)
@@ -176,16 +176,16 @@ lemma b_injective : Function.Injective b := by
   · omega
   · have : i = 0 := by omega
     subst this; decide
-  · exact (b_spec m).2.1 i hij
+  · exact (q19 m).2.1 i hij
 
-lemma a_eq_b {n : ℕ} (hn : 1 ≤ n) : a n = b (n - 1) := by
+lemma q22 {n : ℕ} (hn : 1 ≤ n) : a n = q13 (n - 1) := by
   unfold a
-  rw [terms_reverse]
-  have hlt : n - 1 < ((List.range (n + 2)).«map» b).length := by rw [List.length_map, List.length_range]; omega
+  rw [q14]
+  have hlt : n - 1 < ((List.range (n + 2)).«map» q13).length := by rw [List.length_map, List.length_range]; omega
   rw [List.getD_eq_getElem _ _ hlt, List.getElem_map, List.getElem_range]
 
 -- Import candidate construction inline
-lemma coprime_add_mul_self {N j x : ℕ} (hcop : Nat.Coprime N x) :
+lemma q23 {N j x : ℕ} (hcop : Nat.Coprime N x) :
     Nat.Coprime N (j * N + x) := by
   rw [Nat.coprime_iff_gcd_eq_one] at hcop ⊢
   by_contra hne
@@ -198,7 +198,7 @@ lemma coprime_add_mul_self {N j x : ℕ} (hcop : Nat.Coprime N x) :
   have := hq_pr.two_le
   omega
 
-lemma shift_coprime_finset {N p T : ℕ} (hN : 0 < N) (G : Finset ℕ)
+lemma q24 {N p T : ℕ} (hN : 0 < N) (G : Finset ℕ)
     (hcard : p ≤ G.card)
     (hG : ∀ x ∈ G, 0 < x ∧ Nat.Coprime N x ∧ x * p ≤ 2 * N)
     (hp2 : 2 < p) (hT : 1 ≤ T) :
@@ -241,7 +241,7 @@ lemma shift_coprime_finset {N p T : ℕ} (hN : 0 < N) (G : Finset ℕ)
       obtain ⟨hj, hx⟩ := hjx
       obtain ⟨hx0, hcop, _⟩ := hG x hx
       have hxN : x < N := hG_lt x hx
-      refine ⟨by dsimp [f]; omega, coprime_add_mul_self hcop, ?_⟩
+      refine ⟨by dsimp [f]; omega, q23 hcop, ?_⟩
       dsimp [f]
       have hu_le : j * N + x ≤ (q + 1) * N := by nlinarith
       have hqp : q * G.card ≤ T := Nat.div_mul_le_self T G.card
@@ -252,7 +252,7 @@ lemma shift_coprime_finset {N p T : ℕ} (hN : 0 < N) (G : Finset ℕ)
         _ = 2 * N * (q * G.card) := by ring
         _ ≤ 2 * N * T := Nat.mul_le_mul_left (2 * N) hqp
 
-lemma divisors_card_primorial_ge {p : ℕ} (hp : p.«Prime») (hp37 : 37 ≤ p) :
+lemma q25 {p : ℕ} (hp : p.«Prime») (hp37 : 37 ≤ p) :
     32 * p ≤ (primorial (p - 1)).divisors.card := by
   set N := primorial (p - 1)
   have hN0 : N ≠ 0 := primorial_ne_zero (p - 1)
@@ -349,7 +349,7 @@ lemma divisors_card_primorial_ge {p : ℕ} (hp : p.«Prime») (hp37 : 37 ≤ p) 
   have hpow32 : 2 ^ (L + 6) = 32 * 2 ^ (L + 1) := by ring
   nlinarith
 
-lemma exists_base_finset_ge_37 {p : ℕ} (hp : p.«Prime») (hp37 : 37 ≤ p) :
+lemma q26 {p : ℕ} (hp : p.«Prime») (hp37 : 37 ≤ p) :
     let N := primorial (p - 1)
     ∃ G : Finset ℕ, p ≤ G.card ∧ ∀ x ∈ G, 0 < x ∧ Nat.Coprime N x ∧ x * p ≤ 2 * N := by
   intro N
@@ -376,7 +376,7 @@ lemma exists_base_finset_ge_37 {p : ℕ} (hp : p.«Prime») (hp37 : 37 ≤ p) :
           have := Finset.card_image_le (f := fun e => N / e) (s := Finset.range p)
           rw [Finset.card_range] at this ⊢; omega
       _ = 2 * p := by ring
-  have hdiv_card : 32 * p ≤ N.divisors.card := divisors_card_primorial_ge hp hp37
+  have hdiv_card : 32 * p ≤ N.divisors.card := q25 hp hp37
   have hDgood_card : 30 * p ≤ Dgood.card := by
     have hu : N.divisors.card ≤ Dgood.card + Dbad.card :=
       (Finset.card_le_card hsub).trans (Finset.card_union_le _ _)
@@ -445,7 +445,7 @@ lemma exists_base_finset_ge_37 {p : ℕ} (hp : p.«Prime») (hp37 : 37 ≤ p) :
     have hgoalZ : ((d : ℤ) + (N / d : ℤ)) * p ≤ 2 * (N : ℤ) := by nlinarith
     exact_mod_cast hgoalZ
 
-lemma exists_base_finset_13_to_31 {p : ℕ} (hp : p.«Prime») (hp13 : 13 ≤ p) (hp31 : p ≤ 31) :
+lemma q27 {p : ℕ} (hp : p.«Prime») (hp13 : 13 ≤ p) (hp31 : p ≤ 31) :
     let N := primorial (p - 1)
     ∃ G : Finset ℕ, p ≤ G.card ∧ ∀ x ∈ G, 0 < x ∧ Nat.Coprime N x ∧ x * p ≤ 2 * N := by
   intro N
@@ -482,31 +482,31 @@ lemma exists_base_finset_13_to_31 {p : ℕ} (hp : p.«Prime») (hp13 : 13 ≤ p)
       have h16 : primorial 16 = 30030 := by decide
       nlinarith
 
-def res8Aux (r : ℕ) : ℕ :=
+def q28 (r : ℕ) : ℕ :=
   if r = 0 then 1 else if r = 1 then 7 else if r = 2 then 11 else if r = 3 then 13
   else if r = 4 then 17 else if r = 5 then 19 else if r = 6 then 23 else 29
 
-def res8 (s : ℕ) : ℕ := res8Aux (s % 8)
+def q29 (s : ℕ) : ℕ := q28 (s % 8)
 
-lemma res8Aux_spec {r : ℕ} (hr : r < 8) :
-    0 < res8Aux r ∧ res8Aux r < 30 ∧ Nat.Coprime 30 (res8Aux r) ∧ res8Aux r ≤ 4 * r + 3 := by
+lemma q30 {r : ℕ} (hr : r < 8) :
+    0 < q28 r ∧ q28 r < 30 ∧ Nat.Coprime 30 (q28 r) ∧ q28 r ≤ 4 * r + 3 := by
   have hcases : r = 0 ∨ r = 1 ∨ r = 2 ∨ r = 3 ∨ r = 4 ∨ r = 5 ∨ r = 6 ∨ r = 7 := by omega
   rcases hcases with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
 
-lemma res8_spec (s : ℕ) :
-    0 < res8 s ∧ res8 s < 30 ∧ Nat.Coprime 30 (res8 s) ∧ res8 s ≤ 4 * (s % 8) + 3 :=
-  res8Aux_spec (Nat.mod_lt s (by decide))
+lemma q31 (s : ℕ) :
+    0 < q29 s ∧ q29 s < 30 ∧ Nat.Coprime 30 (q29 s) ∧ q29 s ≤ 4 * (s % 8) + 3 :=
+  q30 (Nat.mod_lt s (by decide))
 
-lemma res8Aux_strictMono {a b : ℕ} (ha : a < 8) (hb : b < 8) (hab : a < b) :
-    res8Aux a < res8Aux b := by
+lemma q32 {a q13 : ℕ} (ha : a < 8) (hb : q13 < 8) (hab : a < q13) :
+    q28 a < q28 q13 := by
   have h1 : a = 0 ∨ a = 1 ∨ a = 2 ∨ a = 3 ∨ a = 4 ∨ a = 5 ∨ a = 6 ∨ a = 7 := by omega
-  have h2 : b = 0 ∨ b = 1 ∨ b = 2 ∨ b = 3 ∨ b = 4 ∨ b = 5 ∨ b = 6 ∨ b = 7 := by omega
+  have h2 : q13 = 0 ∨ q13 = 1 ∨ q13 = 2 ∨ q13 = 3 ∨ q13 = 4 ∨ q13 = 5 ∨ q13 = 6 ∨ q13 = 7 := by omega
   revert hab
   rcases h1 with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
     rcases h2 with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
     decide
 
-lemma exists_coprime_candidates {r p : ℕ} (hr : 1 ≤ r) (hp : p.«Prime»)
+lemma q33 {r p : ℕ} (hr : 1 ≤ r) (hp : p.«Prime»)
     (hp7 : 7 ≤ p) (hp_le : p ≤ 60 * r + 1) :
     let N := primorial (p - 1)
     let M := N / 30
@@ -532,7 +532,7 @@ lemma exists_coprime_candidates {r p : ℕ} (hr : 1 ≤ r) (hp : p.«Prime»)
       have hN7 : N = 30 := by decide
       have hM7 : M = 1 := by omega
       have hT7 : T = r := by dsimp [T]; rw [hM7, Nat.div_one]
-      let f7 : ℕ → ℕ := fun i => 30 * (i / 8) + res8 i
+      let f7 : ℕ → ℕ := fun i => 30 * (i / 8) + q29 i
       have hf7_inj : Function.Injective f7 := by
         suffices ∀ i1 i2, i1 < i2 → f7 i1 < f7 i2 by
           intro i1 i2 heq
@@ -541,9 +541,9 @@ lemma exists_coprime_candidates {r p : ℕ} (hr : 1 ≤ r) (hp : p.«Prime»)
           · rfl
           · exact absurd heq (ne_of_gt (this i2 i1 h))
         intro i1 i2 hlt
-        dsimp [f7, res8]
-        have hr1 := (res8Aux_spec (Nat.mod_lt i1 (by decide))).2.1
-        have hr2 := (res8Aux_spec (Nat.mod_lt i2 (by decide))).1
+        dsimp [f7, q29]
+        have hr1 := (q30 (Nat.mod_lt i1 (by decide))).2.1
+        have hr2 := (q30 (Nat.mod_lt i2 (by decide))).1
         by_cases hq : i1 / 8 < i2 / 8
         · omega
         · have hqeq : i1 / 8 = i2 / 8 := Nat.le_antisymm (Nat.div_le_div_right hlt.le) (by omega)
@@ -551,16 +551,16 @@ lemma exists_coprime_candidates {r p : ℕ} (hr : 1 ≤ r) (hp : p.«Prime»)
             have hd1 := Nat.div_add_mod i1 8
             have hd2 := Nat.div_add_mod i2 8
             omega
-          have hres_lt := res8Aux_strictMono (Nat.mod_lt i1 (by decide)) (Nat.mod_lt i2 (by decide)) hmod_lt
+          have hres_lt := q32 (Nat.mod_lt i1 (by decide)) (Nat.mod_lt i2 (by decide)) hmod_lt
           omega
       refine ⟨(Finset.range (r + 1)).image f7, ?_, ?_⟩
       · rw [Finset.card_image_of_injective _ hf7_inj, Finset.card_range, hT7]
       · intro u hu
         rcases Finset.mem_image.1 hu with ⟨i, hi, rfl⟩
         rw [Finset.mem_range] at hi
-        obtain ⟨hpos, _, hcop, hle_res⟩ := res8_spec i
+        obtain ⟨hpos, _, hcop, hle_res⟩ := q31 i
         refine ⟨by dsimp [f7]; omega, ?_, ?_⟩
-        · dsimp [f7]; rw [hN7, mul_comm]; exact coprime_add_mul_self hcop
+        · dsimp [f7]; rw [hN7, mul_comm]; exact q23 hcop
         · dsimp [f7]; have hd := Nat.div_add_mod i 8; omega
     · by_cases hp_eq11 : p = 11
       · subst hp_eq11
@@ -601,7 +601,7 @@ lemma exists_coprime_candidates {r p : ℕ} (hr : 1 ≤ r) (hp : p.«Prime»)
             obtain ⟨hj, hx⟩ := hjx
             obtain ⟨hx0, hcop, hxlt⟩ := hL11_prop x (List.mem_toFinset.1 hx)
             rw [hN11] at h2NT ⊢
-            refine ⟨by dsimp [f]; omega, coprime_add_mul_self hcop, ?_⟩
+            refine ⟨by dsimp [f]; omega, q23 hcop, ?_⟩
             dsimp [f]; omega
       · have hp13 : 13 ≤ p := by
           by_contra hlt
@@ -609,20 +609,20 @@ lemma exists_coprime_candidates {r p : ℕ} (hr : 1 ≤ r) (hp : p.«Prime»)
           rcases hcases with rfl | rfl | rfl | rfl <;> exact absurd hp (by decide)
         have hG_ex : ∃ G : Finset ℕ, p ≤ G.card ∧ ∀ x ∈ G, 0 < x ∧ Nat.Coprime N x ∧ x * p ≤ 2 * N := by
           by_cases hp31 : p ≤ 31
-          · exact exists_base_finset_13_to_31 hp hp13 hp31
+          · exact q27 hp hp13 hp31
           · have hp37 : 37 ≤ p := by
               by_contra hlt
               have hcases : p = 32 ∨ p = 33 ∨ p = 34 ∨ p = 35 ∨ p = 36 := by omega
               rcases hcases with rfl | rfl | rfl | rfl | rfl <;> exact absurd hp (by decide)
-            exact exists_base_finset_ge_37 hp hp37
+            exact q26 hp hp37
         obtain ⟨G, hG_card, hG_spec⟩ := hG_ex
         obtain ⟨U, hU_card, hU_spec⟩ :=
-          shift_coprime_finset (primorial_pos (p - 1)) G hG_card hG_spec (by omega) hT1
+          q24 (primorial_pos (p - 1)) G hG_card hG_spec (by omega) hT1
         refine ⟨U, hU_card, fun u hu => ?_⟩
         obtain ⟨hu0, hcop, hule⟩ := hU_spec u hu
         exact ⟨hu0, hcop, le_trans hule (h2NT.trans (by omega))⟩
 
-lemma prime_dvd_30 {q : ℕ} (hq : q.«Prime») (hd : q ∣ 30) : q = 2 ∨ q = 3 ∨ q = 5 := by
+lemma q34 {q : ℕ} (hq : q.«Prime») (hd : q ∣ 30) : q = 2 ∨ q = 3 ∨ q = 5 := by
   have h30 : (30 : ℕ) = 2 * (3 * 5) := rfl
   rw [h30] at hd
   rcases hq.dvd_mul.1 hd with h2 | h15
@@ -632,7 +632,7 @@ lemma prime_dvd_30 {q : ℕ} (hq : q.«Prime») (hd : q ∣ 30) : q = 2 ∨ q = 
     · left; exact ((Nat.dvd_prime Nat.«prime_three»).1 h3).resolve_left hq.«ne_one»
     · right; exact ((Nat.dvd_prime (by decide : Nat.«Prime» 5)).1 h5).resolve_left hq.«ne_one»
 
-lemma earlier_p_count_le {r p : ℕ} (hp7 : 7 ≤ p)
+lemma q35 {r p : ℕ} (hp7 : 7 ≤ p)
     (hdiv_r : (primorial (p - 1) / 30) ∣ 4 * r + 1) :
     ((Finset.range r).filter (fun r' => (primorial (p - 1) / 30) ∣ 4 * r' + 1)).card ≤
       r / (primorial (p - 1) / 30) := by
@@ -697,8 +697,8 @@ lemma earlier_p_count_le {r p : ℕ} (hp7 : 7 ≤ p)
         exact (hg_spec r' hr').1)
     _ = r / M := Finset.card_range _
 
--- Part 3: BlockInv and clockwork structure!
-def oddTarget (k : ℕ) : ℕ :=
+-- Part 3: q44 and clockwork structure!
+def q36 (k : ℕ) : ℕ :=
   if k % 3 = 1 then 12 * (k / 3) + 3
   else if k % 3 = 2 then 12 * (k / 3) + 9
   else if k % 15 = 0 then 60 * (k / 15) + 5
@@ -707,31 +707,31 @@ def oddTarget (k : ℕ) : ℕ :=
   else if k % 15 = 12 then 60 * (k / 15) + 55
   else 0
 
-lemma oddTarget_3_1 (m : ℕ) : oddTarget (3 * m + 1) = 12 * m + 3 := by
-  unfold oddTarget; rw [if_pos (by omega)]; omega
+lemma q37 (m : ℕ) : q36 (3 * m + 1) = 12 * m + 3 := by
+  unfold q36; rw [if_pos (by omega)]; omega
 
-lemma oddTarget_3_2 (m : ℕ) : oddTarget (3 * m + 2) = 12 * m + 9 := by
-  unfold oddTarget; rw [if_neg (by omega), if_pos (by omega)]; omega
+lemma q38 (m : ℕ) : q36 (3 * m + 2) = 12 * m + 9 := by
+  unfold q36; rw [if_neg (by omega), if_pos (by omega)]; omega
 
-lemma oddTarget_15_0 (r : ℕ) : oddTarget (15 * r) = 60 * r + 5 := by
-  unfold oddTarget
+lemma q39 (r : ℕ) : q36 (15 * r) = 60 * r + 5 := by
+  unfold q36
   rw [if_neg (by omega), if_neg (by omega), if_pos (by omega)]; omega
 
-lemma oddTarget_15_6 (r : ℕ) : oddTarget (15 * r + 6) = 60 * r + 25 := by
-  unfold oddTarget
+lemma q40 (r : ℕ) : q36 (15 * r + 6) = 60 * r + 25 := by
+  unfold q36
   rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos (by omega)]; omega
 
-lemma oddTarget_15_9 (r : ℕ) : oddTarget (15 * r + 9) = 60 * r + 35 := by
-  unfold oddTarget
+lemma q41 (r : ℕ) : q36 (15 * r + 9) = 60 * r + 35 := by
+  unfold q36
   rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos (by omega)]; omega
 
-lemma oddTarget_15_12 (r : ℕ) : oddTarget (15 * r + 12) = 60 * r + 55 := by
-  unfold oddTarget
+lemma q42 (r : ℕ) : q36 (15 * r + 12) = 60 * r + 55 := by
+  unfold q36
   rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos (by omega)]; omega
 
-lemma oddTarget_props {k : ℕ} (hk : k % 15 ≠ 3) :
-    oddTarget k % 2 = 1 ∧ 1 < oddTarget k ∧ ¬ Nat.Coprime (oddTarget k) 30 := by
-  unfold oddTarget
+lemma q43 {k : ℕ} (hk : k % 15 ≠ 3) :
+    q36 k % 2 = 1 ∧ 1 < q36 k ∧ ¬ Nat.Coprime (q36 k) 30 := by
+  unfold q36
   split_ifs with h1 h2 h3 h4 h5 h6
   · refine ⟨by omega, by omega, ?_⟩
     intro hcop
@@ -759,77 +759,77 @@ lemma oddTarget_props {k : ℕ} (hk : k % 15 ≠ 3) :
     rw [Nat.coprime_iff_gcd_eq_one.1 hcop] at h5; omega
   · exfalso; omega
 
-def BlockInv (k : ℕ) : Prop :=
-  b (3 * k + 1) = 4 * k + 2 ∧
-  b (3 * k + 2) = 4 * k + 4 ∧
-  (k % 15 ≠ 3 → b (3 * k + 3) = oddTarget k) ∧
-  (k % 15 = 3 → leastNonDivPrime (8 * k + 6) ∣ b (3 * k + 3) ∧
-    Nat.Coprime (b (3 * k + 3)) 30 ∧ 1 < b (3 * k + 3))
+def q44 (k : ℕ) : Prop :=
+  q13 (3 * k + 1) = 4 * k + 2 ∧
+  q13 (3 * k + 2) = 4 * k + 4 ∧
+  (k % 15 ≠ 3 → q13 (3 * k + 3) = q36 k) ∧
+  (k % 15 = 3 → leastNonDivPrime (8 * k + 6) ∣ q13 (3 * k + 3) ∧
+    Nat.Coprime (q13 (3 * k + 3)) 30 ∧ 1 < q13 (3 * k + 3))
 
-lemma BlockInv_odd_b3 {k : ℕ} (h : BlockInv k) : b (3 * k + 3) % 2 = 1 := by
+lemma q45 {k : ℕ} (h : q44 k) : q13 (3 * k + 3) % 2 = 1 := by
   by_cases hk : k % 15 = 3
   · obtain ⟨_, hcop, _⟩ := h.2.2.2 hk
     by_contra heven
-    have h2 : 2 ∣ b (3 * k + 3) := by omega
-    have h2g : 2 ∣ Nat.gcd (b (3 * k + 3)) 30 := Nat.dvd_gcd h2 (by decide)
+    have h2 : 2 ∣ q13 (3 * k + 3) := by omega
+    have h2g : 2 ∣ Nat.gcd (q13 (3 * k + 3)) 30 := Nat.dvd_gcd h2 (by decide)
     rw [Nat.coprime_iff_gcd_eq_one.1 hcop] at h2g; omega
   · rw [h.2.2.1 hk]
-    exact (oddTarget_props hk).1
+    exact (q43 hk).1
 
-lemma step_even1 (k : ℕ) (ih : ∀ k' < k, BlockInv k') : b (3 * k + 1) = 4 * k + 2 := by
+lemma q46 (k : ℕ) (ih : ∀ k' < k, q44 k') : q13 (3 * k + 1) = 4 * k + 2 := by
   rcases k with _ | k0
   · rfl
   · have hidx : 3 * (k0 + 1) + 1 = (3 * k0 + 2) + 2 := by omega
     rw [hidx]
     have hk0 := ih k0 (by omega)
-    have hodd : b (3 * k0 + 3) % 2 = 1 := BlockInv_odd_b3 hk0
-    have heven : b (3 * k0 + 2) = 4 * k0 + 4 := hk0.2.1
-    have hp2 : leastNonDivPrime (b (3 * k0 + 2 + 1) + b (3 * k0 + 2)) = 2 := by
-      apply leastNonDivPrime_eq_two
+    have hodd : q13 (3 * k0 + 3) % 2 = 1 := q45 hk0
+    have heven : q13 (3 * k0 + 2) = 4 * k0 + 4 := hk0.2.1
+    have hp2 : leastNonDivPrime (q13 (3 * k0 + 2 + 1) + q13 (3 * k0 + 2)) = 2 := by
+      apply q4
       have : 3 * k0 + 2 + 1 = 3 * k0 + 3 := by omega
       rw [this, heven]; omega
-    have hunused : ∀ i < (3 * k0 + 2) + 2, b i ≠ 4 * (k0 + 1) + 2 := by
+    have hunused : ∀ i < (3 * k0 + 2) + 2, q13 i ≠ 4 * (k0 + 1) + 2 := by
       intro i hi
       rcases eq_or_ne i 0 with rfl | hi0
       · change 1 ≠ _; omega
       · let j := (i - 1) / 3
         have hj_le : j ≤ k0 := by omega
-        have hj_inv : BlockInv j := ih j (by omega)
+        have hj_inv : q44 j := ih j (by omega)
         have hrem : i = 3 * j + 1 ∨ i = 3 * j + 2 ∨ i = 3 * j + 3 := by omega
         rcases hrem with hi1 | hi2 | hi3
         · rw [hi1, hj_inv.1]; omega
         · rw [hi2, hj_inv.2.1]; omega
-        · rw [hi3]; have := BlockInv_odd_b3 hj_inv; omega
-    have hle : b ((3 * k0 + 2) + 2) ≤ 4 * (k0 + 1) + 2 := by
-      apply b_le_of_cand (by omega) hunused
+        · rw [hi3]; have := q45 hj_inv; omega
+    have hle : q13 ((3 * k0 + 2) + 2) ≤ 4 * (k0 + 1) + 2 := by
+      apply q20 (by omega) hunused
       rw [hp2]; exact ⟨2 * k0 + 3, by omega⟩
-    obtain ⟨hpos, hneq, hdvd⟩ := b_spec (3 * k0 + 2)
+    obtain ⟨hpos, hneq, hdvd⟩ := q19 (3 * k0 + 2)
     rw [hp2] at hdvd
     by_contra hne
-    have hlt : b ((3 * k0 + 2) + 2) ≤ 4 * k0 + 4 := by omega
-    set x := b ((3 * k0 + 2) + 2)
+    have hlt : q13 ((3 * k0 + 2) + 2) ≤ 4 * k0 + 4 := by omega
+    set x := q13 ((3 * k0 + 2) + 2)
     by_cases hx4 : x % 4 = 2
     · let j := (x - 2) / 4
       have hj : j ≤ k0 := by omega
-      have hbj : b (3 * j + 1) = x := by rw [(ih j (by omega)).1]; omega
+      have hbj : q13 (3 * j + 1) = x := by rw [(ih j (by omega)).1]; omega
       exact hneq (3 * j + 1) (by omega) hbj
     · let j := (x - 4) / 4
       have hj : j ≤ k0 := by omega
-      have hbj : b (3 * j + 2) = x := by rw [(ih j (by omega)).2.1]; omega
+      have hbj : q13 (3 * j + 2) = x := by rw [(ih j (by omega)).2.1]; omega
       exact hneq (3 * j + 2) (by omega) hbj
 
-lemma step_even2 (k : ℕ) (ih : ∀ k' < k, BlockInv k') (hb1 : b (3 * k + 1) = 4 * k + 2) :
-    b (3 * k + 2) = 4 * k + 4 := by
+lemma q47 (k : ℕ) (ih : ∀ k' < k, q44 k') (hb1 : q13 (3 * k + 1) = 4 * k + 2) :
+    q13 (3 * k + 2) = 4 * k + 4 := by
   have hidx : 3 * k + 2 = (3 * k) + 2 := by omega
   rw [hidx]
-  have hb0_odd : b (3 * k) % 2 = 1 := by
+  have hb0_odd : q13 (3 * k) % 2 = 1 := by
     rcases k with _ | k0
     · rfl
     · have : 3 * (k0 + 1) = 3 * k0 + 3 := by omega
-      rw [this]; exact BlockInv_odd_b3 (ih k0 (by omega))
-  have hp2 : leastNonDivPrime (b (3 * k + 1) + b (3 * k)) = 2 := by
-    apply leastNonDivPrime_eq_two; rw [hb1]; omega
-  have hunused : ∀ i < 3 * k + 2, b i ≠ 4 * k + 4 := by
+      rw [this]; exact q45 (ih k0 (by omega))
+  have hp2 : leastNonDivPrime (q13 (3 * k + 1) + q13 (3 * k)) = 2 := by
+    apply q4; rw [hb1]; omega
+  have hunused : ∀ i < 3 * k + 2, q13 i ≠ 4 * k + 4 := by
     intro i hi
     rcases eq_or_ne i 0 with rfl | hi0
     · change 1 ≠ _; omega
@@ -841,34 +841,34 @@ lemma step_even2 (k : ℕ) (ih : ∀ k' < k, BlockInv k') (hb1 : b (3 * k + 1) =
         · rw [hjk, hb1]; omega
         · rw [(ih j hlt).1]; omega
       · rw [hi2, (ih j hj).2.1]; omega
-      · rw [hi3]; have := BlockInv_odd_b3 (ih j hj); omega
-  have hle : b (3 * k + 2) ≤ 4 * k + 4 := by
-    apply b_le_of_cand (by omega) hunused
+      · rw [hi3]; have := q45 (ih j hj); omega
+  have hle : q13 (3 * k + 2) ≤ 4 * k + 4 := by
+    apply q20 (by omega) hunused
     rw [hp2]; exact ⟨2 * k + 2, by omega⟩
-  obtain ⟨hpos, hneq, hdvd⟩ := b_spec (3 * k)
+  obtain ⟨hpos, hneq, hdvd⟩ := q19 (3 * k)
   rw [hp2] at hdvd
-  change 0 < b (3 * k + 2) at hpos
-  change 2 ∣ b (3 * k + 2) at hdvd
+  change 0 < q13 (3 * k + 2) at hpos
+  change 2 ∣ q13 (3 * k + 2) at hdvd
   by_contra hne
-  have hlt : b (3 * k + 2) ≤ 4 * k + 2 := by omega
-  set x := b (3 * k + 2)
+  have hlt : q13 (3 * k + 2) ≤ 4 * k + 2 := by omega
+  set x := q13 (3 * k + 2)
   by_cases hx4 : x % 4 = 2
   · let j := (x - 2) / 4
     have hj : j ≤ k := by omega
-    have hbj : b (3 * j + 1) = x := by
+    have hbj : q13 (3 * j + 1) = x := by
       rcases eq_or_lt_of_le hj with hjk | hltj
       · rw [hjk, hb1]; omega
       · rw [(ih j hltj).1]; omega
     exact hneq (3 * j + 1) (by omega) hbj
   · let j := (x - 4) / 4
     have hj : j < k := by omega
-    have hbj : b (3 * j + 2) = x := by rw [(ih j hj).2.1]; omega
+    have hbj : q13 (3 * j + 2) = x := by rw [(ih j hj).2.1]; omega
     exact hneq (3 * j + 2) (by omega) hbj
 
-lemma prefix_even_used {k : ℕ} (ih : ∀ k' < k, BlockInv k')
-    (hb1 : b (3 * k + 1) = 4 * k + 2) (hb2 : b (3 * k + 2) = 4 * k + 4)
+lemma q48 {k : ℕ} (ih : ∀ k' < k, q44 k')
+    (hb1 : q13 (3 * k + 1) = 4 * k + 2) (hb2 : q13 (3 * k + 2) = 4 * k + 4)
     {x : ℕ} (hx0 : 0 < x) (hxe : x % 2 = 0) (hxle : x ≤ 4 * k + 4) :
-    ∃ i < 3 * k + 3, b i = x := by
+    ∃ i < 3 * k + 3, q13 i = x := by
   by_cases hx4 : x % 4 = 2
   · let j := (x - 2) / 4
     have hj : j ≤ k := by omega
@@ -883,12 +883,12 @@ lemma prefix_even_used {k : ℕ} (ih : ∀ k' < k, BlockInv k')
     · rw [hjk, hb2]; omega
     · rw [(ih j hlt).2.1]; omega
 
-lemma prefix_classify {k : ℕ} (ih : ∀ k' < k, BlockInv k')
-    (hb1 : b (3 * k + 1) = 4 * k + 2) (hb2 : b (3 * k + 2) = 4 * k + 4)
+lemma q49 {k : ℕ} (ih : ∀ k' < k, q44 k')
+    (hb1 : q13 (3 * k + 1) = 4 * k + 2) (hb2 : q13 (3 * k + 2) = 4 * k + 4)
     {i : ℕ} (hi : i < 3 * k + 3) :
-    (i = 0 ∧ b i = 1) ∨
-    (∃ j ≤ k, (i = 3 * j + 1 ∧ b i = 4 * j + 2) ∨ (i = 3 * j + 2 ∧ b i = 4 * j + 4)) ∨
-    (∃ j < k, i = 3 * j + 3 ∧ BlockInv j) := by
+    (i = 0 ∧ q13 i = 1) ∨
+    (∃ j ≤ k, (i = 3 * j + 1 ∧ q13 i = 4 * j + 2) ∨ (i = 3 * j + 2 ∧ q13 i = 4 * j + 4)) ∨
+    (∃ j < k, i = 3 * j + 3 ∧ q44 j) := by
   rcases eq_or_ne i 0 with rfl | hi0
   · left; exact ⟨rfl, rfl⟩
   · right
@@ -907,20 +907,20 @@ lemma prefix_classify {k : ℕ} (ih : ∀ k' < k, BlockInv k')
       · exact (ih j hlt).2.1
     · right; exact ⟨j, hj, hi3, ih j hj⟩
 
-lemma prefix_odd_mul3_used {k : ℕ} (ih : ∀ k' < k, BlockInv k')
+lemma q50 {k : ℕ} (ih : ∀ k' < k, q44 k')
     {x : ℕ} (hx_odd : x % 2 = 1) (hx3 : 3 ∣ x)
     (hbound : (k % 3 = 1 ∧ x < 12 * (k / 3) + 3) ∨
               (k % 3 = 2 ∧ x < 12 * (k / 3) + 9) ∨
               (k % 3 = 0 ∧ x < 12 * (k / 3) - 3) ∨
               (k % 15 = 3 ∧ 1 ≤ k / 15 ∧ x ≤ 60 * (k / 15) + 9)) :
-    ∃ i < 3 * k + 3, b i = x := by
+    ∃ i < 3 * k + 3, q13 i = x := by
   by_cases hx12 : x % 12 = 3
   · let j0 := x / 12
     let j := 3 * j0 + 1
     have hj_lt : j < k := by omega
     refine ⟨3 * j + 3, by omega, ?_⟩
     rw [(ih j hj_lt).2.2.1 (by omega)]
-    unfold oddTarget
+    unfold q36
     rw [if_pos (by omega)]
     omega
   · have hx12_9 : x % 12 = 9 := by omega
@@ -929,56 +929,56 @@ lemma prefix_odd_mul3_used {k : ℕ} (ih : ∀ k' < k, BlockInv k')
     have hj_lt : j < k := by omega
     refine ⟨3 * j + 3, by omega, ?_⟩
     rw [(ih j hj_lt).2.2.1 (by omega)]
-    unfold oddTarget
+    unfold q36
     rw [if_neg (by omega), if_pos (by omega)]
     omega
 
-lemma prefix_odd_mul5_used {k : ℕ} (ih : ∀ k' < k, BlockInv k')
+lemma q51 {k : ℕ} (ih : ∀ k' < k, q44 k')
     {x : ℕ} (hx_odd : x % 2 = 1) (hx5 : 5 ∣ x)
     (hbound : (k % 15 = 0 ∧ x < 60 * (k / 15) + 5) ∨
               (k % 15 = 6 ∧ x < 60 * (k / 15) + 25) ∨
               (k % 15 = 9 ∧ x < 60 * (k / 15) + 35) ∨
               (k % 15 = 12 ∧ x < 60 * (k / 15) + 55) ∨
               (k % 15 = 3 ∧ 1 ≤ k / 15 ∧ x ≤ 60 * (k / 15) + 5)) :
-    ∃ i < 3 * k + 3, b i = x := by
+    ∃ i < 3 * k + 3, q13 i = x := by
   by_cases hx3 : 3 ∣ x
   · -- handled by mul3!
     by_cases hx12 : x % 12 = 3
     · let j := 3 * (x / 12) + 1
       have hj_lt : j < k := by omega
       refine ⟨3 * j + 3, by omega, ?_⟩
-      rw [(ih j hj_lt).2.2.1 (by omega)]; unfold oddTarget; rw [if_pos (by omega)]; omega
+      rw [(ih j hj_lt).2.2.1 (by omega)]; unfold q36; rw [if_pos (by omega)]; omega
     · let j := 3 * (x / 12) + 2
       have hj_lt : j < k := by omega
       refine ⟨3 * j + 3, by omega, ?_⟩
-      rw [(ih j hj_lt).2.2.1 (by omega)]; unfold oddTarget; rw [if_neg (by omega), if_pos (by omega)]; omega
+      rw [(ih j hj_lt).2.2.1 (by omega)]; unfold q36; rw [if_neg (by omega), if_pos (by omega)]; omega
   · let r0 := x / 60
     have hrem : x % 60 = 5 ∨ x % 60 = 25 ∨ x % 60 = 35 ∨ x % 60 = 55 := by omega
     rcases hrem with hr5 | hr25 | hr35 | hr55
     · let j := 15 * r0
       have hj_lt : j < k := by omega
       refine ⟨3 * j + 3, by omega, ?_⟩
-      rw [(ih j hj_lt).2.2.1 (by omega), oddTarget_15_0]; omega
+      rw [(ih j hj_lt).2.2.1 (by omega), q39]; omega
     · let j := 15 * r0 + 6
       have hj_lt : j < k := by omega
       refine ⟨3 * j + 3, by omega, ?_⟩
-      rw [(ih j hj_lt).2.2.1 (by omega), oddTarget_15_6]; omega
+      rw [(ih j hj_lt).2.2.1 (by omega), q40]; omega
     · let j := 15 * r0 + 9
       have hj_lt : j < k := by omega
       refine ⟨3 * j + 3, by omega, ?_⟩
-      rw [(ih j hj_lt).2.2.1 (by omega), oddTarget_15_9]; omega
+      rw [(ih j hj_lt).2.2.1 (by omega), q41]; omega
     · let j := 15 * r0 + 12
       have hj_lt : j < k := by omega
       refine ⟨3 * j + 3, by omega, ?_⟩
-      rw [(ih j hj_lt).2.2.1 (by omega), oddTarget_15_12]; omega
+      rw [(ih j hj_lt).2.2.1 (by omega), q42]; omega
 
-lemma prefix_unused_oddTarget {k : ℕ} (ih : ∀ k' < k, BlockInv k')
-    (hb1 : b (3 * k + 1) = 4 * k + 2) (hb2 : b (3 * k + 2) = 4 * k + 4)
+lemma q52 {k : ℕ} (ih : ∀ k' < k, q44 k')
+    (hb1 : q13 (3 * k + 1) = 4 * k + 2) (hb2 : q13 (3 * k + 2) = 4 * k + 4)
     (hk : k % 15 ≠ 3) :
-    ∀ i < 3 * k + 3, b i ≠ oddTarget k := by
-  obtain ⟨hoddt_odd, hoddt_gt1, hoddt_ncop⟩ := oddTarget_props hk
+    ∀ i < 3 * k + 3, q13 i ≠ q36 k := by
+  obtain ⟨hoddt_odd, hoddt_gt1, hoddt_ncop⟩ := q43 hk
   intro i hi heq
-  rcases prefix_classify ih hb1 hb2 hi with ⟨_, hb0⟩ | ⟨j, _, h1 | h2⟩ | ⟨j, hj, hi3, hj_inv⟩
+  rcases q49 ih hb1 hb2 hi with ⟨_, hb0⟩ | ⟨j, _, h1 | h2⟩ | ⟨j, hj, hi3, hj_inv⟩
   · omega
   · omega
   · omega
@@ -988,26 +988,26 @@ lemma prefix_unused_oddTarget {k : ℕ} (ih : ∀ k' < k, BlockInv k')
       exact hoddt_ncop hcop
     · rw [hi3, hj_inv.2.2.1 hj3] at heq
       have hval : ∀ m, m % 15 ≠ 3 →
-          (m % 3 = 1 ∧ oddTarget m = 12 * (m / 3) + 3) ∨
-          (m % 3 = 2 ∧ oddTarget m = 12 * (m / 3) + 9) ∨
-          (m % 15 = 0 ∧ oddTarget m = 60 * (m / 15) + 5) ∨
-          (m % 15 = 6 ∧ oddTarget m = 60 * (m / 15) + 25) ∨
-          (m % 15 = 9 ∧ oddTarget m = 60 * (m / 15) + 35) ∨
-          (m % 15 = 12 ∧ oddTarget m = 60 * (m / 15) + 55) := by
-        intro m hm; unfold oddTarget; split_ifs <;> omega
+          (m % 3 = 1 ∧ q36 m = 12 * (m / 3) + 3) ∨
+          (m % 3 = 2 ∧ q36 m = 12 * (m / 3) + 9) ∨
+          (m % 15 = 0 ∧ q36 m = 60 * (m / 15) + 5) ∨
+          (m % 15 = 6 ∧ q36 m = 60 * (m / 15) + 25) ∨
+          (m % 15 = 9 ∧ q36 m = 60 * (m / 15) + 35) ∨
+          (m % 15 = 12 ∧ q36 m = 60 * (m / 15) + 55) := by
+        intro m hm; unfold q36; split_ifs <;> omega
       have h1 := hval j hj3
       have h2 := hval k hk
       omega
 
-lemma prefix_coprime30_index {k : ℕ} (ih : ∀ k' < k, BlockInv k')
-    (hb1 : b (3 * k + 1) = 4 * k + 2) (hb2 : b (3 * k + 2) = 4 * k + 4)
-    {i : ℕ} (hi : i < 3 * k + 3) (hgt1 : 1 < b i) (hcop : Nat.Coprime (b i) 30) :
+lemma q53 {k : ℕ} (ih : ∀ k' < k, q44 k')
+    (hb1 : q13 (3 * k + 1) = 4 * k + 2) (hb2 : q13 (3 * k + 2) = 4 * k + 4)
+    {i : ℕ} (hi : i < 3 * k + 3) (hgt1 : 1 < q13 i) (hcop : Nat.Coprime (q13 i) 30) :
     ∃ r', 15 * r' + 3 < k ∧ i = 3 * (15 * r' + 3) + 3 := by
-  have hodd : b i % 2 = 1 := by
+  have hodd : q13 i % 2 = 1 := by
     by_contra he
-    have h2 : 2 ∣ Nat.gcd (b i) 30 := Nat.dvd_gcd (by omega) (by decide)
+    have h2 : 2 ∣ Nat.gcd (q13 i) 30 := Nat.dvd_gcd (by omega) (by decide)
     rw [Nat.coprime_iff_gcd_eq_one.1 hcop] at h2; omega
-  rcases prefix_classify ih hb1 hb2 hi with ⟨_, hb0⟩ | ⟨j, _, h1 | h2⟩ | ⟨j, hj, hi3, hj_inv⟩
+  rcases q49 ih hb1 hb2 hi with ⟨_, hb0⟩ | ⟨j, _, h1 | h2⟩ | ⟨j, hj, hi3, hj_inv⟩
   · omega
   · omega
   · omega
@@ -1015,14 +1015,14 @@ lemma prefix_coprime30_index {k : ℕ} (ih : ∀ k' < k, BlockInv k')
     · refine ⟨j / 15, by omega, by omega⟩
     · exfalso
       rw [hi3, hj_inv.2.2.1 hj3] at hcop
-      exact (oddTarget_props hj3).2.2 hcop
+      exact (q43 hj3).2.2 hcop
 
-theorem blockInv_all (k : ℕ) : BlockInv k := by
+theorem q54 (k : ℕ) : q44 k := by
   induction k using Nat.strong_induction_on with
   | h k ih =>
-    have hb1 : b (3 * k + 1) = 4 * k + 2 := step_even1 k ih
-    have hb2 : b (3 * k + 2) = 4 * k + 4 := step_even2 k ih hb1
-    have hsum : b (3 * k + 1 + 1) + b (3 * k + 1) = 8 * k + 6 := by
+    have hb1 : q13 (3 * k + 1) = 4 * k + 2 := q46 k ih
+    have hb2 : q13 (3 * k + 2) = 4 * k + 4 := q47 k ih hb1
+    have hsum : q13 (3 * k + 1 + 1) + q13 (3 * k + 1) = 8 * k + 6 := by
       have : 3 * k + 1 + 1 = 3 * k + 2 := by omega
       rw [this, hb2, hb1]; omega
     have hidx : 3 * k + 3 = (3 * k + 1) + 2 := by omega
@@ -1031,63 +1031,63 @@ theorem blockInv_all (k : ℕ) : BlockInv k := by
       by_cases hk3 : k % 3 = 1 ∨ k % 3 = 2
       · -- Case p = 3
         have hp3 : leastNonDivPrime (8 * k + 6) = 3 :=
-          leastNonDivPrime_eq_three (by omega) ⟨4 * k + 3, by omega⟩ (by omega)
-        have hdvd_t : 3 ∣ oddTarget k := by unfold oddTarget; split_ifs <;> omega
-        have hpos_t : 0 < oddTarget k := by have := (oddTarget_props hk_ne3).2.1; omega
-        have hle : b (3 * k + 3) ≤ oddTarget k := by
+          q5 (by omega) ⟨4 * k + 3, by omega⟩ (by omega)
+        have hdvd_t : 3 ∣ q36 k := by unfold q36; split_ifs <;> omega
+        have hpos_t : 0 < q36 k := by have := (q43 hk_ne3).2.1; omega
+        have hle : q13 (3 * k + 3) ≤ q36 k := by
           rw [hidx]
-          apply b_le_of_cand hpos_t (prefix_unused_oddTarget ih hb1 hb2 hk_ne3)
+          apply q20 hpos_t (q52 ih hb1 hb2 hk_ne3)
           rw [hsum, hp3]; exact hdvd_t
-        obtain ⟨hpos, hneq, hdvd⟩ := b_spec (3 * k + 1)
+        obtain ⟨hpos, hneq, hdvd⟩ := q19 (3 * k + 1)
         rw [← hidx] at hpos hneq hdvd
         rw [hsum, hp3] at hdvd
         by_contra hne
-        have hlt : b (3 * k + 3) < oddTarget k := by omega
-        by_cases he : b (3 * k + 3) % 2 = 0
-        · have hle_even : b (3 * k + 3) ≤ 4 * k + 4 := by
-            unfold oddTarget at hlt; split_ifs at hlt <;> omega
-          obtain ⟨i, hi, hbi⟩ := prefix_even_used ih hb1 hb2 hpos he hle_even
+        have hlt : q13 (3 * k + 3) < q36 k := by omega
+        by_cases he : q13 (3 * k + 3) % 2 = 0
+        · have hle_even : q13 (3 * k + 3) ≤ 4 * k + 4 := by
+            unfold q36 at hlt; split_ifs at hlt <;> omega
+          obtain ⟨i, hi, hbi⟩ := q48 ih hb1 hb2 hpos he hle_even
           exact hneq i hi hbi
-        · have hodd : b (3 * k + 3) % 2 = 1 := by omega
-          have hb_bound : (k % 3 = 1 ∧ b (3 * k + 3) < 12 * (k / 3) + 3) ∨
-              (k % 3 = 2 ∧ b (3 * k + 3) < 12 * (k / 3) + 9) ∨
-              (k % 3 = 0 ∧ b (3 * k + 3) < 12 * (k / 3) - 3) ∨
-              (k % 15 = 3 ∧ 1 ≤ k / 15 ∧ b (3 * k + 3) ≤ 60 * (k / 15) + 9) := by
+        · have hodd : q13 (3 * k + 3) % 2 = 1 := by omega
+          have hb_bound : (k % 3 = 1 ∧ q13 (3 * k + 3) < 12 * (k / 3) + 3) ∨
+              (k % 3 = 2 ∧ q13 (3 * k + 3) < 12 * (k / 3) + 9) ∨
+              (k % 3 = 0 ∧ q13 (3 * k + 3) < 12 * (k / 3) - 3) ∨
+              (k % 15 = 3 ∧ 1 ≤ k / 15 ∧ q13 (3 * k + 3) ≤ 60 * (k / 15) + 9) := by
             rcases hk3 with h1 | h2
-            · left; unfold oddTarget at hlt; rw [if_pos h1] at hlt; exact ⟨h1, hlt⟩
-            · right; left; unfold oddTarget at hlt; rw [if_neg (by omega), if_pos h2] at hlt; exact ⟨h2, hlt⟩
-          obtain ⟨i, hi, hbi⟩ := prefix_odd_mul3_used ih hodd hdvd hb_bound
+            · left; unfold q36 at hlt; rw [if_pos h1] at hlt; exact ⟨h1, hlt⟩
+            · right; left; unfold q36 at hlt; rw [if_neg (by omega), if_pos h2] at hlt; exact ⟨h2, hlt⟩
+          obtain ⟨i, hi, hbi⟩ := q50 ih hodd hdvd hb_bound
           exact hneq i hi hbi
       · -- Case p = 5 (k % 15 in {0, 6, 9, 12})
         have hk15 : k % 15 = 0 ∨ k % 15 = 6 ∨ k % 15 = 9 ∨ k % 15 = 12 := by omega
         have hp5 : leastNonDivPrime (8 * k + 6) = 5 :=
-          leastNonDivPrime_eq_five (by omega) ⟨4 * k + 3, by omega⟩ (by omega) (by omega)
-        have hdvd_t : 5 ∣ oddTarget k := by unfold oddTarget; split_ifs <;> omega
-        have hpos_t : 0 < oddTarget k := by have := (oddTarget_props hk_ne3).2.1; omega
-        have hle : b (3 * k + 3) ≤ oddTarget k := by
+          q6 (by omega) ⟨4 * k + 3, by omega⟩ (by omega) (by omega)
+        have hdvd_t : 5 ∣ q36 k := by unfold q36; split_ifs <;> omega
+        have hpos_t : 0 < q36 k := by have := (q43 hk_ne3).2.1; omega
+        have hle : q13 (3 * k + 3) ≤ q36 k := by
           rw [hidx]
-          apply b_le_of_cand hpos_t (prefix_unused_oddTarget ih hb1 hb2 hk_ne3)
+          apply q20 hpos_t (q52 ih hb1 hb2 hk_ne3)
           rw [hsum, hp5]; exact hdvd_t
-        obtain ⟨hpos, hneq, hdvd⟩ := b_spec (3 * k + 1)
+        obtain ⟨hpos, hneq, hdvd⟩ := q19 (3 * k + 1)
         rw [← hidx] at hpos hneq hdvd
         rw [hsum, hp5] at hdvd
         by_contra hne
-        have hlt : b (3 * k + 3) < oddTarget k := by omega
-        by_cases he : b (3 * k + 3) % 2 = 0
-        · have hle_even : b (3 * k + 3) ≤ 4 * k + 4 := by
+        have hlt : q13 (3 * k + 3) < q36 k := by omega
+        by_cases he : q13 (3 * k + 3) % 2 = 0
+        · have hle_even : q13 (3 * k + 3) ≤ 4 * k + 4 := by
             rcases hdvd with ⟨t, ht⟩
-            unfold oddTarget at hlt; split_ifs at hlt <;> omega
-          obtain ⟨i, hi, hbi⟩ := prefix_even_used ih hb1 hb2 hpos he hle_even
+            unfold q36 at hlt; split_ifs at hlt <;> omega
+          obtain ⟨i, hi, hbi⟩ := q48 ih hb1 hb2 hpos he hle_even
           exact hneq i hi hbi
-        · have hodd : b (3 * k + 3) % 2 = 1 := by omega
-          have hb_bound : (k % 15 = 0 ∧ b (3 * k + 3) < 60 * (k / 15) + 5) ∨
-              (k % 15 = 6 ∧ b (3 * k + 3) < 60 * (k / 15) + 25) ∨
-              (k % 15 = 9 ∧ b (3 * k + 3) < 60 * (k / 15) + 35) ∨
-              (k % 15 = 12 ∧ b (3 * k + 3) < 60 * (k / 15) + 55) ∨
-              (k % 15 = 3 ∧ 1 ≤ k / 15 ∧ b (3 * k + 3) ≤ 60 * (k / 15) + 5) := by
-            unfold oddTarget at hlt
+        · have hodd : q13 (3 * k + 3) % 2 = 1 := by omega
+          have hb_bound : (k % 15 = 0 ∧ q13 (3 * k + 3) < 60 * (k / 15) + 5) ∨
+              (k % 15 = 6 ∧ q13 (3 * k + 3) < 60 * (k / 15) + 25) ∨
+              (k % 15 = 9 ∧ q13 (3 * k + 3) < 60 * (k / 15) + 35) ∨
+              (k % 15 = 12 ∧ q13 (3 * k + 3) < 60 * (k / 15) + 55) ∨
+              (k % 15 = 3 ∧ 1 ≤ k / 15 ∧ q13 (3 * k + 3) ≤ 60 * (k / 15) + 5) := by
+            unfold q36 at hlt
             rcases hk15 with h0 | h6 | h9 | h12 <;> split_ifs at hlt <;> omega
-          obtain ⟨i, hi, hbi⟩ := prefix_odd_mul5_used ih hodd hdvd hb_bound
+          obtain ⟨i, hi, hbi⟩ := q51 ih hodd hdvd hb_bound
           exact hneq i hi hbi
     · -- Case k % 15 = 3 (p >= 7)
       intro hk3
@@ -1095,15 +1095,15 @@ theorem blockInv_all (k : ℕ) : BlockInv k := by
       have hk_eq : k = 15 * r + 3 := by omega
       have h8k6 : 8 * k + 6 = 30 * (4 * r + 1) := by omega
       set p := leastNonDivPrime (8 * k + 6)
-      obtain ⟨hpos, hneq, hdvd⟩ := b_spec (3 * k + 1)
+      obtain ⟨hpos, hneq, hdvd⟩ := q19 (3 * k + 1)
       rw [← hidx] at hpos hneq hdvd
       rw [hsum] at hdvd
-      have hp_pr : p.«Prime» := (leastNonDivPrime_mem (by omega)).1
+      have hp_pr : p.«Prime» := (q1 (by omega)).1
       have hp7 : 7 ≤ p := by
         dsimp [p]; rw [h8k6]
-        exact leastNonDivPrime_ge_seven (by omega) ⟨4 * r + 1, rfl⟩
-      have hgt1 : 1 < b (3 * k + 3) := by
-        have hge : p ≤ b (3 * k + 3) := Nat.le_of_dvd hpos hdvd
+        exact q7 (by omega) ⟨4 * r + 1, rfl⟩
+      have hgt1 : 1 < q13 (3 * k + 3) := by
+        have hge : p ≤ q13 (3 * k + 3) := Nat.le_of_dvd hpos hdvd
         omega
       refine ⟨hdvd, ?_, hgt1⟩
       rcases eq_or_ne r 0 with hr0 | hr_ne0
@@ -1111,25 +1111,25 @@ theorem blockInv_all (k : ℕ) : BlockInv k := by
         have hk3_val : k = 3 := by omega
         have hp_eq7 : p = 7 := by
           have hle7 : p ≤ 7 := by
-            dsimp [p]; rw [hk3_val]; exact leastNonDivPrime_le (by decide) (by decide)
+            dsimp [p]; rw [hk3_val]; exact q2 (by decide) (by decide)
           omega
-        have h7_unused : ∀ i < 3 * k + 3, b i ≠ 7 := by
+        have h7_unused : ∀ i < 3 * k + 3, q13 i ≠ 7 := by
           intro i hi hbi
-          obtain ⟨r', hr'_lt, _⟩ := prefix_coprime30_index ih hb1 hb2 hi
+          obtain ⟨r', hr'_lt, _⟩ := q53 ih hb1 hb2 hi
             (by rw [hbi]; decide) (by rw [hbi]; decide)
           omega
-        have hle7 : b (3 * k + 3) ≤ 7 := by
+        have hle7 : q13 (3 * k + 3) ≤ 7 := by
           rw [hidx]
-          apply b_le_of_cand (by decide) h7_unused
+          apply q20 (by decide) h7_unused
           rw [hsum]; change p ∣ 7; rw [hp_eq7]
-        have hge7 : 7 ≤ b (3 * k + 3) := by
+        have hge7 : 7 ≤ q13 (3 * k + 3) := by
           have := Nat.le_of_dvd hpos hdvd; omega
-        have hb_eq7 : b (3 * k + 3) = 7 := by omega
+        have hb_eq7 : q13 (3 * k + 3) = 7 := by omega
         rw [hb_eq7]; decide
       · -- Inductive case r >= 1
         have hr1 : 1 ≤ r := Nat.pos_of_ne_zero hr_ne0
         have hp_le : p ≤ 60 * r + 1 := by
-          dsimp [p]; rw [h8k6]; exact leastNonDivPrime_30_le hr1
+          dsimp [p]; rw [h8k6]; exact q8 hr1
         set N := primorial (p - 1)
         set M := N / 30
         have h30_dvd : 30 ∣ N := by
@@ -1137,11 +1137,11 @@ theorem blockInv_all (k : ℕ) : BlockInv k := by
           rw [← h5]; exact primorial_dvd_primorial (by omega)
         have h30M : 30 * M = N := Nat.mul_div_cancel' h30_dvd
         have hN_dvd : N ∣ 30 * (4 * r + 1) := by
-          rw [← h8k6]; exact primorial_dvd_of_le_leastNonDivPrime le_rfl
+          rw [← h8k6]; exact q9 le_rfl
         have hM_dvd : M ∣ 4 * r + 1 := by
           rw [← h30M] at hN_dvd
           exact (Nat.mul_dvd_mul_iff_left (by decide : 0 < 30)).1 hN_dvd
-        obtain ⟨U, hU_card, hU_spec⟩ := exists_coprime_candidates hr1 hp_pr hp7 hp_le
+        obtain ⟨U, hU_card, hU_spec⟩ := q33 hr1 hp_pr hp7 hp_le
         let C := U.image (fun u => u * p)
         have hC_card : r / M + 1 ≤ C.card := by
           have hinj_mul : Function.Injective (fun u => u * p) :=
@@ -1149,9 +1149,9 @@ theorem blockInv_all (k : ℕ) : BlockInv k := by
           rw [Finset.card_image_of_injective _ hinj_mul]
           exact hU_card
         let B := (Finset.range r).filter (fun r' => M ∣ 4 * r' + 1)
-        have hB_card : B.card ≤ r / M := earlier_p_count_le hp7 hM_dvd
-        -- Show C is not contained in B.image (fun r' => b (3 * (15 * r' + 3) + 3))
-        let usedB := B.image (fun r' => b (3 * (15 * r' + 3) + 3))
+        have hB_card : B.card ≤ r / M := q35 hp7 hM_dvd
+        -- Show C is not contained in B.image (fun r' => q13 (3 * (15 * r' + 3) + 3))
+        let usedB := B.image (fun r' => q13 (3 * (15 * r' + 3) + 3))
         have husedB_card : usedB.card ≤ r / M :=
           (Finset.card_image_le).trans hB_card
         have hex_unused_C : ∃ x ∈ C, x ∉ usedB := by
@@ -1170,18 +1170,18 @@ theorem blockInv_all (k : ℕ) : BlockInv k := by
             rw [← h30M] at hucop
             exact (Nat.coprime_mul_iff_left.1 hucop).1
           · refine hp_pr.coprime_iff_not_dvd.2 (fun hd => ?_)
-            rcases prime_dvd_30 hp_pr hd with h | h | h <;> omega
-        have hx_unused : ∀ i < 3 * k + 3, b i ≠ u * p := by
+            rcases q34 hp_pr hd with h | h | h <;> omega
+        have hx_unused : ∀ i < 3 * k + 3, q13 i ≠ u * p := by
           intro i hi hbi
           have hxgt1 : 1 < u * p := by nlinarith
           obtain ⟨r', hr'_lt, rfl⟩ :=
-            prefix_coprime30_index ih hb1 hb2 hi (by rw [hbi]; exact hxgt1) (by rw [hbi]; exact hx_cop30)
+            q53 ih hb1 hb2 hi (by rw [hbi]; exact hxgt1) (by rw [hbi]; exact hx_cop30)
           have hr'_lt_r : r' < r := by omega
           have hr'_inv := ih (15 * r' + 3) hr'_lt
           obtain ⟨hdvd_r', _, _⟩ := hr'_inv.2.2.2 (by omega)
           rw [hbi] at hdvd_r'
           set pr' := leastNonDivPrime (8 * (15 * r' + 3) + 6)
-          have hpr'_pr : pr'.Prime := (leastNonDivPrime_mem (by omega)).1
+          have hpr'_pr : pr'.Prime := (q1 (by omega)).1
           have hp_le_pr' : p ≤ pr' := by
             by_contra hlt_p
             have hle_p1 : pr' ≤ p - 1 := by omega
@@ -1197,48 +1197,48 @@ theorem blockInv_all (k : ℕ) : BlockInv k := by
           have hN_dvd_r' : N ∣ 30 * (4 * r' + 1) := by
             have hsum_r' : 8 * (15 * r' + 3) + 6 = 30 * (4 * r' + 1) := by omega
             rw [← hsum_r']
-            exact primorial_dvd_of_le_leastNonDivPrime hp_le_pr'
+            exact q9 hp_le_pr'
           have hM_dvd_r' : M ∣ 4 * r' + 1 := by
             rw [← h30M] at hN_dvd_r'
             exact (Nat.mul_dvd_mul_iff_left (by decide : 0 < 30)).1 hN_dvd_r'
           have hr'_in_B : r' ∈ B :=
             Finset.mem_filter.2 ⟨Finset.mem_range.2 hr'_lt_r, hM_dvd_r'⟩
           exact hx_not_B (Finset.mem_image.2 ⟨r', hr'_in_B, hbi⟩)
-        have hle_b : b (3 * k + 3) ≤ 60 * r + 1 := by
-          have hle_up : b (3 * k + 3) ≤ u * p := by
+        have hle_b : q13 (3 * k + 3) ≤ 60 * r + 1 := by
+          have hle_up : q13 (3 * k + 3) ≤ u * p := by
             rw [hidx]
-            apply b_le_of_cand (Nat.mul_pos hu0 hp_pr.pos) hx_unused
+            apply q20 (Nat.mul_pos hu0 hp_pr.pos) hx_unused
             rw [hsum]; exact dvd_mul_left p u
           exact hle_up.trans hule
-        -- Now prove Coprime (b (3 * k + 3)) 30!
+        -- Now prove Coprime (q13 (3 * k + 3)) 30!
         rw [Nat.coprime_iff_gcd_eq_one]
         by_contra hg_ne1
         obtain ⟨q, hq_pr, hq_dvd⟩ := Nat.exists_prime_and_dvd hg_ne1
-        have hqb : q ∣ b (3 * k + 3) := dvd_trans hq_dvd (Nat.gcd_dvd_left _ _)
+        have hqb : q ∣ q13 (3 * k + 3) := dvd_trans hq_dvd (Nat.gcd_dvd_left _ _)
         have hq30 : q ∣ 30 := dvd_trans hq_dvd (Nat.gcd_dvd_right _ _)
-        have hq235 : q = 2 ∨ q = 3 ∨ q = 5 := prime_dvd_30 hq_pr hq30
-        by_cases he : b (3 * k + 3) % 2 = 0
-        · obtain ⟨i, hi, hbi⟩ := prefix_even_used ih hb1 hb2 hpos he (by omega)
+        have hq235 : q = 2 ∨ q = 3 ∨ q = 5 := q34 hq_pr hq30
+        by_cases he : q13 (3 * k + 3) % 2 = 0
+        · obtain ⟨i, hi, hbi⟩ := q48 ih hb1 hb2 hpos he (by omega)
           exact hneq i hi hbi
-        · have hodd : b (3 * k + 3) % 2 = 1 := by omega
+        · have hodd : q13 (3 * k + 3) % 2 = 1 := by omega
           rcases hq235 with rfl | rfl | rfl
           · omega
-          · obtain ⟨i, hi, hbi⟩ := prefix_odd_mul3_used ih hodd hqb
+          · obtain ⟨i, hi, hbi⟩ := q50 ih hodd hqb
               (Or.inr (Or.inr (Or.inr ⟨hk3, by omega, by omega⟩)))
             exact hneq i hi hbi
-          · obtain ⟨i, hi, hbi⟩ := prefix_odd_mul5_used ih hodd hqb
+          · obtain ⟨i, hi, hbi⟩ := q51 ih hodd hqb
               (Or.inr (Or.inr (Or.inr (Or.inr ⟨hk3, by omega, by omega⟩))))
             exact hneq i hi hbi
 
-lemma b_surjective {m : ℕ} (hm : 1 ≤ m) : ∃ i, b i = m := by
+lemma q55 {m : ℕ} (hm : 1 ≤ m) : ∃ i, q13 i = m := by
   rcases eq_or_lt_of_le hm with rfl | hm2
   · exact ⟨0, rfl⟩
   · by_cases heven : m % 2 = 0
     · by_cases hm4 : m % 4 = 2
       · let k := (m - 2) / 4
-        exact ⟨3 * k + 1, by rw [(blockInv_all k).1]; omega⟩
+        exact ⟨3 * k + 1, by rw [(q54 k).1]; omega⟩
       · let k := (m - 4) / 4
-        exact ⟨3 * k + 2, by rw [(blockInv_all k).2.1]; omega⟩
+        exact ⟨3 * k + 2, by rw [(q54 k).2.1]; omega⟩
     · set p := m.minFac
       have hp_pr : p.«Prime» := Nat.minFac_prime (by omega)
       have hp_dvd : p ∣ m := Nat.minFac_dvd m
@@ -1308,40 +1308,40 @@ lemma b_surjective {m : ℕ} (hm : 1 ≤ m) : ∃ i, b i = m := by
           rcases hp_pr.dvd_mul.1 hd with hp2 | hp4
           · have := Nat.le_of_dvd (by decide) hp2; omega
           · exact hp_nd_4 hp4
-        apply le_antisymm (leastNonDivPrime_le hp_pr hp_nd)
+        apply le_antisymm (q2 hp_pr hp_nd)
         by_contra hlt_p
         set q := leastNonDivPrime (8 * ks s + 6)
         have h8pos : 0 < 8 * ks s + 6 := by omega
-        obtain ⟨hq_pr, hq_nd⟩ := leastNonDivPrime_mem h8pos
+        obtain ⟨hq_pr, hq_nd⟩ := q1 h8pos
         have hqp1 : q ≤ p - 1 := by omega
         have hq_N : q ∣ N := hq_pr.dvd_primorial_iff.2 hqp1
         exact hq_nd (dvd_trans hq_N hN_dvd_s)
       by_contra hno
-      have hall_ne : ∀ i, b i ≠ m := fun i h => hno ⟨i, h⟩
+      have hall_ne : ∀ i, q13 i ≠ m := fun i h => hno ⟨i, h⟩
       let idx : ℕ → ℕ := fun s => 3 * ks s + 3
-      have hidx_inj : Function.Injective (fun s => b (idx s)) := by
+      have hidx_inj : Function.Injective (fun s => q13 (idx s)) := by
         intro s1 s2 heq
-        have hi_eq : idx s1 = idx s2 := b_injective heq
+        have hi_eq : idx s1 = idx s2 := q21 heq
         dsimp [idx] at hi_eq
         rcases lt_trichotomy s1 s2 with h | rfl | h
         · have := hks_strict s1 s2 h; omega
         · rfl
         · have := hks_strict s2 s1 h; omega
-      have hmem_Ico : ∀ s, b (idx s) ∈ Finset.Ico 1 m := by
+      have hmem_Ico : ∀ s, q13 (idx s) ∈ Finset.Ico 1 m := by
         intro s
-        have hk_inv := blockInv_all (ks s)
-        have hsum_s : b (3 * ks s + 1 + 1) + b (3 * ks s + 1) = 8 * ks s + 6 := by
+        have hk_inv := q54 (ks s)
+        have hsum_s : q13 (3 * ks s + 1 + 1) + q13 (3 * ks s + 1) = 8 * ks s + 6 := by
           have : 3 * ks s + 1 + 1 = 3 * ks s + 2 := by omega
           rw [this, hk_inv.2.1, hk_inv.1]; omega
-        have hle_m : b (idx s) ≤ m := by
+        have hle_m : q13 (idx s) ≤ m := by
           have : idx s = (3 * ks s + 1) + 2 := rfl
           rw [this]
-          apply b_le_of_cand (by omega) (fun i _ => hall_ne i)
+          apply q20 (by omega) (fun i _ => hall_ne i)
           rw [hsum_s, hks_prime s]; exact hp_dvd
-        have hpos_s : 0 < b (idx s) := b_pos (idx s)
-        have hne_m : b (idx s) ≠ m := hall_ne (idx s)
+        have hpos_s : 0 < q13 (idx s) := q18 (idx s)
+        have hne_m : q13 (idx s) ≠ m := hall_ne (idx s)
         exact Finset.mem_Ico.2 ⟨hpos_s, by omega⟩
-      have hcard_le : ((Finset.range (m + 1)).image (fun s => b (idx s))).card ≤ (Finset.Ico 1 m).card :=
+      have hcard_le : ((Finset.range (m + 1)).image (fun s => q13 (idx s))).card ≤ (Finset.Ico 1 m).card :=
         Finset.card_le_card (by
           intro y hy
           rcases Finset.mem_image.1 hy with ⟨s, _, rfl⟩
@@ -1349,27 +1349,27 @@ lemma b_surjective {m : ℕ} (hm : 1 ≤ m) : ∃ i, b i = m := by
       rw [Finset.card_image_of_injective _ hidx_inj, Finset.card_range, Nat.card_Ico] at hcard_le
       omega
 
-theorem main_proof : Set.BijOn a {n | 1 ≤ n} {m | 1 ≤ m} := by
+theorem q56 : Set.BijOn a {n | 1 ≤ n} {m | 1 ≤ m} := by
   refine ⟨?_, ?_, ?_⟩
   · intro n hn
     change 1 ≤ n at hn
     change 1 ≤ a n
-    rw [a_eq_b hn]
-    exact b_pos (n - 1)
+    rw [q22 hn]
+    exact q18 (n - 1)
   · intro n1 hn1 n2 hn2 heq
     change 1 ≤ n1 at hn1
     change 1 ≤ n2 at hn2
-    rw [a_eq_b hn1, a_eq_b hn2] at heq
-    have := b_injective heq
+    rw [q22 hn1, q22 hn2] at heq
+    have := q21 heq
     omega
   · intro m hm
     change 1 ≤ m at hm
-    obtain ⟨i, rfl⟩ := b_surjective hm
+    obtain ⟨i, rfl⟩ := q55 hm
     refine ⟨i + 1, ?_, ?_⟩
     · change 1 ≤ i + 1; omega
-    · rw [a_eq_b (by omega), Nat.add_sub_cancel]
+    · rw [q22 (by omega), Nat.add_sub_cancel]
 
 end OMA.Proof_oeis_a361825
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a361825.main :=
-  OMA.Proof_oeis_a361825.main_proof
+  OMA.Proof_oeis_a361825.q56

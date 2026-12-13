@@ -5,7 +5,9 @@ import ProfileView from "@/components/ProfileView";
 import type { ProfileQuery } from "@/lib/profileHistory";
 import { getProfile, getLeaderboard2, getSolved } from "@/lib/db";
 import { socialLinks } from "@/lib/auth";
-import { profileRedirect } from "@/lib/handle";
+import { hasActivity, profileIndexable, profileRedirect } from "@/lib/handle";
+import { jsonLd, profilePageLd } from "@/lib/seocore";
+import { SITE } from "@/lib/site";
 import { segment } from "@/lib/params";
 import { submissionsOf, type Submission } from "@/lib/submissions";
 import { othersOf } from "@/lib/otherprs";
@@ -21,11 +23,15 @@ const HANDLE = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const h = segment((await params).handle);
   if (!HANDLE.test(h)) return {};
-  // Further pages of a profile's lists (?proofs=, ?activity=) are not indexed; canonical: the profile itself.
-  const q = await searchParams;
+  // Further pages of a profile's lists (?proofs=, ?activity=) are not indexed; canonical: the profile itself. Nor is a
+  // handle with nothing on record (any handle answers 200: lib/handle.ts profileIndexable). getProfile is the page's own
+  // read, cached per handle (lib/db.ts): no second request to the desk. The board (the page's own cached read too) keeps
+  // every handle the profiles sitemap lists indexable, whatever the profile read says.
+  const [q, p, board] = await Promise.all([searchParams, getProfile(h).catch(() => null), getLeaderboard2().catch(() => [])]);
+  const onBoard = board.some((r) => r.handle === h && (r.points > 0 || r.solved > 0 || r.disproofs > 0 || r.claims > 0));
   return {
     title: `@${h}`, description: `@${h} on Left to Solve: rank, points, every problem taken and every proof checked by Lean.`,
-    ...(q.proofs !== undefined || q.activity !== undefined ? { robots: { index: false, follow: true } } : {}),
+    ...(q.proofs !== undefined || q.activity !== undefined || !profileIndexable(p, onBoard) ? { robots: { index: false, follow: true } } : {}),
   };
 }
 
@@ -53,8 +59,13 @@ export default async function Person({ params, searchParams }: Props) {
     submissionsOf(h, p, "profile").catch(() => ({ items: [] as Submission[], list: null, now: null, ledgerAvailable: false })),
     othersOf(h).catch(() => null),
   ]);
+  // Structured data for search engines (invisible): a ProfilePage, only for a profile with something on record.
+  const ld = hasActivity(p) ? jsonLd(profilePageLd(SITE, h, p!)) : null;
   return (
+    <>
+    {ld && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ld }} />}
     <ProfileView h={h} p={p} board={board} records={records}
       supporter={supporters.get(h.toLowerCase())} subs={subs} others={others} pages={pages} social={social} />
+    </>
   );
 }

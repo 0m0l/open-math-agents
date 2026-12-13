@@ -10,64 +10,64 @@ noncomputable section
 
 variable {G : Type} [Group G]
 
-private def line (f : G →* ℂ) : FDRep ℂ G :=
+private def q0 (f : G →* ℂ) : FDRep ℂ G :=
   FDRep.of ((algebraMap ℂ (Module.End ℂ ℂ)).toMonoidHom.comp f)
 
-private lemma char_line (f : G →* ℂ) (g : G) : (line f).character g = f g := by
+private lemma q1 (f : G →* ℂ) (g : G) : (q0 f).character g = f g := by
   change LinearMap.trace ℂ ℂ (algebraMap ℂ (Module.End ℂ ℂ) (f g)) = f g
   change LinearMap.trace ℂ ℂ (f g • LinearMap.id) = f g
   simp
 
-private lemma rank_line (f : G →* ℂ) : Module.finrank ℂ (line f) = 1 :=
+private lemma q2 (f : G →* ℂ) : Module.finrank ℂ (q0 f) = 1 :=
   Module.finrank_self ℂ
 
-private lemma simple_line [Fintype G] (f : G →* ℂ) : Simple (line f) := by
+private lemma q3 [Fintype G] (f : G →* ℂ) : Simple (q0 f) := by
   apply (FDRep.simple_iff_char_is_norm_one _).mpr
-  simp only [char_line, ← map_mul, mul_inv_cancel, map_one]
+  simp only [q1, ← map_mul, mul_inv_cancel, map_one]
   simp [Nat.card_eq_fintype_card]
 
-private abbrev mult (V : FDRep ℂ G) (f : G →* ℂ) := Module.finrank ℂ (V ⟶ line f)
+private abbrev q4 (V : FDRep ℂ G) (f : G →* ℂ) := Module.finrank ℂ (V ⟶ q0 f)
 
-private lemma mult_formula [Fintype G] (V : FDRep ℂ G) (f : G →* ℂ) :
-    (mult V f : ℂ) = (Nat.card G : ℂ)⁻¹ * ∑ g, f g * V.character g⁻¹ := by
+private lemma q5 [Fintype G] (V : FDRep ℂ G) (f : G →* ℂ) :
+    (q4 V f : ℂ) = (Nat.card G : ℂ)⁻¹ * ∑ g, f g * V.character g⁻¹ := by
   letI := invertibleOfNonzero (NeZero.ne (Nat.card G : ℂ))
-  simpa only [char_line] using (FDRep.scalar_product_char_eq_finrank_equivariant V (line f)).symm
+  simpa only [q1] using (FDRep.scalar_product_char_eq_finrank_equivariant V (q0 f)).symm
 
-private lemma char_of_mult [Fintype G] (V : FDRep ℂ G) [Simple V] (f : G →* ℂ)
-    (h : mult V f ≠ 0) : V.character = f := by
-  haveI := simple_line f
-  obtain ⟨i⟩ : Nonempty (V ≅ line f) := by
+private lemma q6 [Fintype G] (V : FDRep ℂ G) [Simple V] (f : G →* ℂ)
+    (h : q4 V f ≠ 0) : V.character = f := by
+  haveI := q3 f
+  obtain ⟨i⟩ : Nonempty (V ≅ q0 f) := by
     by_contra hn
-    exact h (by simp [mult, FDRep.finrank_hom_simple_simple, hn])
-  exact (FDRep.char_iso i).trans (funext (char_line f))
+    exact h (by simp [q4, FDRep.finrank_hom_simple_simple, hn])
+  exact (FDRep.char_iso i).trans (funext (q1 f))
 
-private def dualEquiv (A : Type) [CommGroup A] : AddChar (Additive A) ℂ ≃ (A →* ℂ) :=
+private def q7 (A : Type) [CommGroup A] : AddChar (Additive A) ℂ ≃ (A →* ℂ) :=
   AddChar.toMonoidHomEquiv
 
-private lemma finiteDual (A : Type) [CommGroup A] [Finite A] : Finite (A →* ℂ) :=
-  Finite.of_equiv _ (dualEquiv A)
+private lemma q8 (A : Type) [CommGroup A] [Finite A] : Finite (A →* ℂ) :=
+  Finite.of_equiv _ (q7 A)
 
-private lemma dualSum {A : Type} [CommGroup A] [Fintype A] [Fintype (A →* ℂ)]
+private lemma q9 {A : Type} [CommGroup A] [Fintype A] [Fintype (A →* ℂ)]
     [DecidableEq A] (a : A) : ∑ f : A →* ℂ, f a = if a = 1 then (Nat.card A : ℂ) else 0 := by
   classical
   calc
     _ = ∑ f : AddChar (Additive A) ℂ, f (Additive.ofMul a) :=
-      ((dualEquiv A).sum_comp (fun f => f a)).symm
+      ((q7 A).sum_comp (fun f => f a)).symm
     _ = _ := by
       rw [AddChar.sum_apply_eq_ite]
       split_ifs <;> simp_all [Nat.card_eq_fintype_card]
 
-private lemma sum_mult {A : Type} [CommGroup A] [Fintype A] [Fintype (A →* ℂ)]
-    (V : FDRep ℂ A) : ∑ f : A →* ℂ, mult V f = Module.finrank ℂ V := by
+private lemma q10 {A : Type} [CommGroup A] [Fintype A] [Fintype (A →* ℂ)]
+    (V : FDRep ℂ A) : ∑ f : A →* ℂ, q4 V f = Module.finrank ℂ V := by
   classical
   apply Nat.cast_injective (R := ℂ)
   push_cast
-  simp_rw [mult_formula]
+  simp_rw [q5]
   rw [← Finset.mul_sum, Finset.sum_comm]
-  simp_rw [← Finset.sum_mul, dualSum]
+  simp_rw [← Finset.sum_mul, q9]
   simp [ite_mul, FDRep.char_one, Nat.card_pos.ne']
 
-private lemma count_linear [Fintype G] (p : ℕ) [hp : Fact p.Prime]
+private lemma q11 [Fintype G] (p : ℕ) [hp : Fact p.Prime]
     (h : ∀ (V : FDRep ℂ G), Simple V → ¬ p ∣ Module.finrank ℂ V → ∃ f : G →* ℂ, V.character = f) :
     p'Count G p = Nat.card (G →* ℂ) := by
   classical
@@ -79,62 +79,62 @@ private lemma count_linear [Fintype G] (p : ℕ) [hp : Fact p.Prime]
       obtain ⟨f, hf⟩ := h V hv hd
       exact ⟨f, hf.symm⟩
     · rintro ⟨f, rfl⟩
-      exact ⟨line f, simple_line f, funext (char_line f), by rw [rank_line]; exact hp.out.not_dvd_one⟩
+      exact ⟨q0 f, q3 f, funext (q1 f), by rw [q2]; exact hp.out.not_dvd_one⟩
   rw [eqs, Set.ncard_range_of_injective DFunLike.coe_injective]
 
-private lemma count_comm (A : Type) [CommGroup A] [Finite A] (p : ℕ) [Fact p.Prime] :
+private lemma q12 (A : Type) [CommGroup A] [Finite A] (p : ℕ) [Fact p.Prime] :
     p'Count A p = Nat.card (A →* ℂ) := by
   classical
   letI := Fintype.ofFinite A
-  letI := finiteDual A
+  letI := q8 A
   letI := Fintype.ofFinite (A →* ℂ)
-  apply count_linear
+  apply q11
   intro V hV hd
-  obtain ⟨f, hf⟩ : ∃ f : A →* ℂ, mult V f ≠ 0 := by
+  obtain ⟨f, hf⟩ : ∃ f : A →* ℂ, q4 V f ≠ 0 := by
     by_contra! hz
-    exact hd (by rw [← sum_mult V]; simp [hz])
-  exact ⟨f, char_of_mult V f hf⟩
+    exact hd (by rw [← q10 V]; simp [hz])
+  exact ⟨f, q6 V f hf⟩
 
 section split
 open SemidirectProduct
 variable {A B : Type} [CommGroup A] [CommGroup B] (φ : B →* MulAut A)
 
-private def FixedChar (f : A →* ℂ) := ∀ b : B, ∀ a : A, f (φ b a) = f a
+private def q13 (f : A →* ℂ) := ∀ b : B, ∀ a : A, f (φ b a) = f a
 
-private def extend (f : A →* ℂ) (hf : FixedChar φ f) (t : B →* ℂ) :
+private def q14 (f : A →* ℂ) (hf : q13 φ f) (t : B →* ℂ) :
     (A ⋊[φ] B) →* ℂ where
   toFun x := f x.left * t x.right
   map_one' := by simp
   map_mul' x y := by simp [hf x.right y.left]; ring
 
-private def turn (b : B) (f : A →* ℂ) := f.comp (φ b⁻¹).toMonoidHom
+private def q15 (b : B) (f : A →* ℂ) := f.comp (φ b⁻¹).toMonoidHom
 
-private def restr (V : FDRep ℂ (A ⋊[φ] B)) : FDRep ℂ A :=
+private def q16 (V : FDRep ℂ (A ⋊[φ] B)) : FDRep ℂ A :=
   (Action.res (FGModuleCat ℂ) inl).obj V
 
-private lemma restr_char (V : FDRep ℂ (A ⋊[φ] B)) (a : A) :
-    (restr φ V).character a = V.character (inl a) := congrFun (character_res_comp inl V) a
+private lemma q17 (V : FDRep ℂ (A ⋊[φ] B)) (a : A) :
+    (q16 φ V).character a = V.character (inl a) := congrFun (character_res_comp inl V) a
 
-private lemma mult_turn [Fintype A] (V : FDRep ℂ (A ⋊[φ] B)) (b : B) (f : A →* ℂ) :
-    mult (restr φ V) (turn φ b f) = mult (restr φ V) f := by
+private lemma q18 [Fintype A] (V : FDRep ℂ (A ⋊[φ] B)) (b : B) (f : A →* ℂ) :
+    q4 (q16 φ V) (q15 φ b f) = q4 (q16 φ V) f := by
   classical
   apply Nat.cast_injective (R := ℂ)
-  rw [mult_formula, mult_formula]
+  rw [q5, q5]
   congr 1
   apply Fintype.sum_equiv (φ b⁻¹).toEquiv
   intro a
-  unfold turn
-  simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, restr_char]
+  unfold q15
+  simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, q17]
   change f ((φ b⁻¹) a) * _ = f ((φ b⁻¹) a) * V.character (inl ((φ b⁻¹ a)⁻¹))
   rw [← map_inv, inl_aut, map_inv SemidirectProduct.inr b⁻¹, V.char_conj]
 
-private lemma invariant_weight [Fintype (A →* ℂ)]
+private lemma q19 [Fintype (A →* ℂ)]
     (p : ℕ) [Fact p.Prime] (hB : IsPGroup p B) (m : (A →* ℂ) → ℕ)
-    (hm : ∀ b f, m (turn φ b f) = m f) (hd : ¬ p ∣ ∑ f, m f) :
-    ∃ f : A →* ℂ, FixedChar φ f ∧ m f ≠ 0 := by
+    (hm : ∀ b f, m (q15 φ b f) = m f) (hd : ¬ p ∣ ∑ f, m f) :
+    ∃ f : A →* ℂ, q13 φ f ∧ m f ≠ 0 := by
   classical
   let X := Σ f : A →* ℂ, Fin (m f)
-  let act (b : B) (x : X) : X := ⟨turn φ b x.1, ⟨x.2.val, by rw [hm]; exact x.2.isLt⟩⟩
+  let act (b : B) (x : X) : X := ⟨q15 φ b x.1, ⟨x.2.val, by rw [hm]; exact x.2.isLt⟩⟩
   have eqX (x y : X) (h : x.1 = y.1) (h' : x.2.val = y.2.val) : x = y := by
     obtain ⟨x,i⟩ := x
     obtain ⟨y,j⟩ := y
@@ -154,71 +154,71 @@ private lemma invariant_weight [Fintype (A →* ℂ)]
   change x.1 (φ (b⁻¹)⁻¹ a) = x.1 a at eq
   simpa using eq
 
-private lemma count_split [Finite A] [Finite B] (p : ℕ) [Fact p.Prime] (hB : IsPGroup p B) :
+private lemma q20 [Finite A] [Finite B] (p : ℕ) [Fact p.Prime] (hB : IsPGroup p B) :
     p'Count (A ⋊[φ] B) p = Nat.card ((A ⋊[φ] B) →* ℂ) := by
   classical
   letI := Fintype.ofFinite A
   letI := Fintype.ofFinite B
-  letI := finiteDual A
-  letI := finiteDual B
+  letI := q8 A
+  letI := q8 B
   letI := Fintype.ofFinite (A →* ℂ)
   letI := Fintype.ofFinite (B →* ℂ)
   let e : (A ⋊[φ] B) ≃ A × B := equivProd
   letI := Fintype.ofEquiv _ e.symm
-  apply count_linear
+  apply q11
   intro V hv hd
-  have hd' : ¬ p ∣ ∑ f, mult (restr φ V) f := by rw [sum_mult]; exact hd
-  obtain ⟨f,hf,hm⟩ := invariant_weight φ p hB _ (mult_turn φ V) hd'
+  have hd' : ¬ p ∣ ∑ f, q4 (q16 φ V) f := by rw [q10]; exact hd
+  obtain ⟨f,hf,hm⟩ := q19 φ p hB _ (q18 φ V) hd'
   by_contra! hn
-  have hz (t : B →* ℂ) : (∑ x : A ⋊[φ] B, extend φ f hf t x * V.character x⁻¹) = 0 := by
-    have h : mult V (extend φ f hf t) = 0 := by
+  have hz (t : B →* ℂ) : (∑ x : A ⋊[φ] B, q14 φ f hf t x * V.character x⁻¹) = 0 := by
+    have h : q4 V (q14 φ f hf t) = 0 := by
       by_contra h
-      exact hn _ (char_of_mult V _ h)
-    have hh := mult_formula V (extend φ f hf t)
+      exact hn _ (q6 V _ h)
+    have hh := q5 V (q14 φ f hf t)
     rw [h, Nat.cast_zero, eq_comm, mul_eq_zero] at hh
     exact hh.resolve_left (inv_ne_zero (NeZero.ne _))
   have hs : (∑ x : A ⋊[φ] B, (∑ t : B →* ℂ, t x.right) * (f x.left * V.character x⁻¹)) = 0 := by
     simp_rw [Finset.sum_mul]
     rw [Finset.sum_comm]
-    simpa only [extend, MonoidHom.coe_mk, OneHom.coe_mk, mul_left_comm, mul_assoc] using
-      (show (∑ t : B →* ℂ, ∑ x : A ⋊[φ] B, extend φ f hf t x * V.character x⁻¹) = 0 by simp [hz])
+    simpa only [q14, MonoidHom.coe_mk, OneHom.coe_mk, mul_left_comm, mul_assoc] using
+      (show (∑ t : B →* ℂ, ∑ x : A ⋊[φ] B, q14 φ f hf t x * V.character x⁻¹) = 0 by simp [hz])
   rw [← e.symm.sum_comp] at hs
   simp only [Fintype.sum_prod_type, e, equivProd, Equiv.coe_fn_symm_mk] at hs
-  simp_rw [dualSum, ite_mul, zero_mul] at hs
+  simp_rw [q9, ite_mul, zero_mul] at hs
   simp only [Finset.sum_ite_eq', Finset.mem_univ, if_true] at hs
-  have he : (∑ a : A, f a * (restr φ V).character a⁻¹) = 0 := by
+  have he : (∑ a : A, f a * (q16 φ V).character a⁻¹) = 0 := by
     change (∑ a : A, (Nat.card B : ℂ) * (f a * V.character ((inl a)⁻¹))) = 0 at hs
     rw [← Finset.mul_sum, mul_eq_zero] at hs
-    simpa only [restr_char, map_inv] using hs.resolve_left (NeZero.ne _)
-  have hm' := mult_formula (restr φ V) f
+    simpa only [q17, map_inv] using hs.resolve_left (NeZero.ne _)
+  have hm' := q5 (q16 φ V) f
   simp [he, hm] at hm'
 
-private def fixedA : Subgroup A where
+private def q21 : Subgroup A where
   carrier := {a | ∀ b, φ b a = a}
   one_mem' := fun b => map_one _
   mul_mem' := fun {x y} hx hy b => by rw [map_mul, hx b, hy b]
   inv_mem' := fun {x} hx b => by rw [map_inv, hx b]
 
-private def embed : (fixedA φ × B) →* (A ⋊[φ] B) where
+private def q22 : (q21 φ × B) →* (A ⋊[φ] B) where
   toFun x := ⟨x.1.val, x.2⟩
   map_one' := rfl
   map_mul' x y := by ext <;> simp [y.1.property x.2]
 
-private def normMap [Fintype B] : A →* fixedA φ where
+private def q23 [Fintype B] : A →* q21 φ where
   toFun a := ⟨∏ b : B, φ b a, fun c => by
     simp_rw [map_prod, ← MulAut.mul_apply, ← map_mul]
     exact Equiv.prod_comp (Equiv.mulLeft c) (fun b => φ b a)⟩
   map_one' := Subtype.ext (by simp)
   map_mul' a a' := Subtype.ext (by simp [Finset.prod_mul_distrib])
 
-private lemma norm_aut [Fintype B] (c : B) (a : A) : normMap φ (φ c a) = normMap φ a := by
+private lemma q24 [Fintype B] (c : B) (a : A) : q23 φ (φ c a) = q23 φ a := by
   apply Subtype.ext
   change ∏ b : B, φ b (φ c a) = ∏ b : B, φ b a
   simp_rw [← MulAut.mul_apply, ← map_mul]
   exact Equiv.prod_comp (Equiv.mulRight c) (fun b => φ b a)
 
-private lemma on_norm [Fintype B] (f : (A ⋊[φ] B) →* ℂ) (a : A) :
-    f (inl (normMap φ a : A)) = f (inl (a ^ Nat.card B)) := by
+private lemma q25 [Fintype B] (f : (A ⋊[φ] B) →* ℂ) (a : A) :
+    f (inl (q23 φ a : A)) = f (inl (a ^ Nat.card B)) := by
   have hinv (b : B) : f (inl (φ b a)) = f (inl a) := by
     rw [inl_aut, map_mul, map_mul, mul_comm (f (inr b)), mul_assoc, ← map_mul, ← map_mul]
     simp
@@ -226,33 +226,33 @@ private lemma on_norm [Fintype B] (f : (A ⋊[φ] B) →* ℂ) (a : A) :
   rw [map_prod]
   simpa only [MonoidHom.comp_apply, hinv, Finset.prod_const, Finset.card_univ, Fintype.card_eq_nat_card, map_pow]
 
-private def normPair [Fintype B] : (A ⋊[φ] B) →* fixedA φ × B where
-  toFun x := (normMap φ x.left, x.right)
+private def q26 [Fintype B] : (A ⋊[φ] B) →* q21 φ × B where
+  toFun x := (q23 φ x.left, x.right)
   map_one' := by simp
-  map_mul' x y := by simp [norm_aut]
+  map_mul' x y := by simp [q24]
 
-private lemma restriction_bijective [Finite A] [Fintype B] (hc : (Nat.card A).Coprime (Nat.card B)) :
-    Function.Bijective (fun f : (A ⋊[φ] B) →* ℂ => f.comp (embed φ)) := by
+private lemma q27 [Finite A] [Fintype B] (hc : (Nat.card A).Coprime (Nat.card B)) :
+    Function.Bijective (fun f : (A ⋊[φ] B) →* ℂ => f.comp (q22 φ)) := by
   classical
   constructor
   · intro f g h
-    have val (a : fixedA φ) (b : B) := DFunLike.congr_fun h (a,b)
+    have val (a : q21 φ) (b : B) := DFunLike.congr_fun h (a,b)
     have hA (a : A) : f (inl a) = g (inl a) := by
       obtain ⟨x,hx⟩ := (powCoprime hc).surjective a
       change x ^ Nat.card B = a at hx
-      rw [← hx, ← on_norm φ, ← on_norm φ]
-      exact val (normMap φ x) 1
+      rw [← hx, ← q25 φ, ← q25 φ]
+      exact val (q23 φ x) 1
     have hB (b : B) : f (inr b) = g (inr b) := val 1 b
     ext s
     rw [← inl_left_mul_inr_right s, map_mul, map_mul, hA, hB]
   · intro f
-    have hcop := hc.coprime_dvd_left (fixedA φ).card_subgroup_dvd_card
-    let e : fixedA φ ≃* fixedA φ := MulEquiv.ofBijective (powMonoidHom (Nat.card B)) (powCoprime hcop).bijective
-    let q := (e.symm.prodCongr (MulEquiv.refl B)).toMonoidHom.comp (normPair φ)
+    have hcop := hc.coprime_dvd_left (q21 φ).card_subgroup_dvd_card
+    let e : q21 φ ≃* q21 φ := MulEquiv.ofBijective (powMonoidHom (Nat.card B)) (powCoprime hcop).bijective
+    let q := (e.symm.prodCongr (MulEquiv.refl B)).toMonoidHom.comp (q26 φ)
     refine ⟨f.comp q, ?_⟩
     apply MonoidHom.ext
     rintro ⟨a,b⟩
-    change f (e.symm (normMap φ (a : A)), b) = f (a,b)
+    change f (e.symm (q23 φ (a : A)), b) = f (a,b)
     congr 2
     apply e.symm_apply_eq.mpr
     apply Subtype.ext
@@ -260,8 +260,8 @@ private lemma restriction_bijective [Finite A] [Fintype B] (hc : (Nat.card A).Co
     have ha : ∀ c, φ c (a : A) = a := a.property
     simp [ha, Nat.card_eq_fintype_card]
 
-private lemma normalizer_range :
-    Subgroup.normalizer ((inr : B →* A ⋊[φ] B).range : Set (A ⋊[φ] B)) = (embed φ).range := by
+private lemma q28 :
+    Subgroup.normalizer ((inr : B →* A ⋊[φ] B).range : Set (A ⋊[φ] B)) = (q22 φ).range := by
   ext s
   constructor
   · intro hs
@@ -276,22 +276,22 @@ private lemma normalizer_range :
   · rintro ⟨⟨a,b⟩,rfl⟩
     apply Subgroup.centralizer_le_normalizer
     rintro _ ⟨c,rfl⟩
-    ext <;> simp [embed, a.property c, mul_comm]
+    ext <;> simp [q22, a.property c, mul_comm]
 
-private def normalEquiv : fixedA φ × B ≃* (embed φ).range :=
-  MulEquiv.ofBijective (embed φ).rangeRestrict ⟨by
+private def q29 : q21 φ × B ≃* (q22 φ).range :=
+  MulEquiv.ofBijective (q22 φ).rangeRestrict ⟨by
     intro x y h
     have he := congrArg Subtype.val h
-    exact Prod.ext (Subtype.ext (congrArg SemidirectProduct.left he)) (congrArg SemidirectProduct.right he), (embed φ).rangeRestrict_surjective⟩
+    exact Prod.ext (Subtype.ext (congrArg SemidirectProduct.left he)) (congrArg SemidirectProduct.right he), (q22 φ).rangeRestrict_surjective⟩
 
-private theorem model [Finite A] [Finite B] (p : ℕ) [Fact p.Prime]
+private theorem q30 [Finite A] [Finite B] (p : ℕ) [Fact p.Prime]
     (hB : IsPGroup p B) (hc : (Nat.card A).Coprime (Nat.card B)) :
     p'Count (A ⋊[φ] B) p = p'Count (Subgroup.normalizer ((inr : B →* A ⋊[φ] B).range : Set (A ⋊[φ] B))) p := by
   classical
   let _ := Fintype.ofFinite B
   let _ : Finite (A ⋊[φ] B) := Finite.of_equiv (A × B) equivProd.symm
-  rw [normalizer_range, ← p'Count_congr p (normalEquiv φ), count_comm, count_split φ p hB]
-  exact Nat.card_congr (Equiv.ofBijective _ (restriction_bijective φ hc))
+  rw [q28, ← p'Count_congr p (q29 φ), q12, q20 φ p hB]
+  exact Nat.card_congr (Equiv.ofBijective _ (q27 φ hc))
 
 end split
 end
@@ -325,5 +325,5 @@ theorem OMA.solution : OMA.R_wp_mckay_conjecture_R2.H1 := by
   let t : N.map e.toMonoidHom ≃* Subgroup.normalizer (P : Set G) := MulEquiv.subgroupCongr hN
   calc
     p'Count G p = p'Count (K ⋊[φ] (P : Subgroup G)) p := (p'Count_congr p e).symm
-    _ = p'Count N p := McKaySplit.model φ p P.isPGroup' hcop
+    _ = p'Count N p := McKaySplit.q30 φ p P.isPGroup' hcop
     _ = _ := p'Count_congr p ((e.subgroupMap N).trans t)

@@ -381,7 +381,7 @@ state_save() {
    done; exit 0) > "$D/flaghold.tsv" || : > "$D/flaghold.tsv" || return 1
   date -u +%s > "$D/saved" || return 1
   tail -n 400 "$ROOT/vlog.txt" > "$D/vlog.txt" 2>/dev/null || : > "$D/vlog.txt"
-  { tail -n 40 "$ROOT/merger_out.txt" 2>/dev/null; } > "$D/status.txt"
+  { tail -n 12 "$ROOT/disk-diag.txt" 2>/dev/null || :; tail -n 40 "$ROOT/merger_out.txt" 2>/dev/null; } > "$D/status.txt"
   if [[ -f "$ROOT/writer-decisions.log" ]]; then
     tail -n 2048 "$ROOT/writer-decisions.log" > "$D/writer-decisions.log" || return 1
   else : > "$D/writer-decisions.log" || return 1; fi
@@ -456,10 +456,47 @@ state_load() {  # a new merger (not a restart in place): what the previous one l
 LAST_STATE=0
 JQ_RUN='[.id, .head_sha, .run_attempt, .html_url, .updated_at, (.conclusion // ""), (.display_title // "")] | @tsv'
 remaining() { gh api rate_limit --jq '"\(.resources.core.remaining) \(.resources.core.reset)"' 2>/dev/null || echo "999 0"; }
+# Where the review disk goes (11-12 Dec: free space fell 200-300 MB/min for hours on a runner, then recovered at slot
+# refreshes): every MERGER_DISK_DIAG_SECONDS (600; 0: off), in the background (one at a time, 240 s at most, idle IO),
+# one line in disk-diag.txt (the last 12 lead status.txt on merger-state): the base repository, all slot repositories
+# together (hard links once), their pack files by inode (older shared generations vs private fetched packs) and loose
+# objects, the work directories, the largest other entries.
+disk_diag() {
+  local now last=0 every=${MERGER_DISK_DIAG_SECONDS:-600}
+  [[ $every =~ ^[0-9]{1,5}$ ]] && (( 10#$every > 0 )) || return 0
+  now=$(date -u +%s); { read -r last < "$ROOT/disk-diag.at"; } 2>/dev/null || last=0
+  [[ $last =~ ^[0-9]+$ ]] || last=0
+  (( now - last >= 10#$every )) || return 0
+  echo "$now" > "$ROOT/disk-diag.at" || return 0
+  # (one at a time, 240 s at most in all, idle IO priority; a part that fails says "?", a killed sample says so)
+  ( flock -n 9 || exit 0
+    { timeout -k 5 240 ionice -t -c 3 nice -n 19 bash -c '
+      R=$1; shopt -s nullglob
+      # an empty glob must not turn into "du ." or "find ." over the whole workspace (fresh runner: no slots yet)
+      sm() { if (( $# )); then du -smc "$@" 2>/dev/null | awk "\$2==\"total\"{t=\$1} END{print (t==\"\"?\"?\":t)}"; else echo 0; fi; }
+      b=$(du -sm "$R/base/.git" 2>/dev/null | cut -f1); b=${b:-?}
+      sd=("$R"/base_*/.git); wd=("$R"/work_*)
+      s=$(sm "${sd[@]}"); w=$(sm "${wd[@]}")
+      # slot pack files by device:inode, allocated bytes: shared with the base now, older generations (links > 1), private (1 link)
+      bp=("$R"/base/.git/objects/pack/*.pack); sp=("$R"/base_*/.git/objects/pack/*.pack)
+      pk=$( { if (( ${#bp[@]} )); then stat -c "b %d:%i" "${bp[@]}"; fi
+              if (( ${#sp[@]} )); then stat -c "s %d:%i %h %b %B" "${sp[@]}"; fi; } 2>/dev/null |
+           awk "\$1==\"b\"{base[\$2]=1; nb++; next} !(\$2 in seen){seen[\$2]=1; if(\$2 in base) next; m=\$4*\$5; if(\$3>1){o+=m; on++} else {p+=m; pn++}}
+                END{printf \"base %d, old %d=%dMB private %d=%dMB\", nb, on, o/1048576, pn, p/1048576}")
+      # loose objects only (two-hex fanout dirs), allocated KiB
+      lf=("$R"/base_*/.git/objects/[0-9a-f][0-9a-f])
+      lo=$( if (( ${#lf[@]} )); then find "${lf[@]}" -maxdepth 1 -type f -printf "%k\n" 2>/dev/null; fi |
+           awk "{n++; t+=\$1} END{printf \"%d=%dMB\", n, t/1024}")
+      top=$(for d in "$R"/*; do case ${d##*/} in base_*|work_*|done) ;; *) printf "%s\0" "$d" ;; esac; done |
+            xargs -0 -r du -sm 2>/dev/null | sort -n | tail -n 3 | awk "{printf \"%s=%s \", \$2, \$1}")
+      echo "$(date -u +%H:%M:%S) disk use: free $(df -m --output=avail "$R" | tail -n1 | tr -d " ")MB; base/.git ${b}MB; slots .git ${s}MB (packs $pk; loose $lo); work ${w}MB; largest other: $top"
+    ' _ "$ROOT" || { rc=$?; echo "$(date -u +%H:%M:%S) disk use: sample failed or timed out (rc $rc)"; }; } >> "$ROOT/disk-diag.txt" 2>/dev/null ) 9> "$ROOT/disk-diag.lock" </dev/null >/dev/null 2>&1 &
+}
 budget() {  # never let the repository run dry: other jobs (checks, deploys) need the API too; GraphQL is checked too
   local rem reset grem greset limit glimit gused; read -r rem reset grem greset limit glimit gused < <(gh api rate_limit --jq '"\(.resources.core.remaining) \(.resources.core.reset) \(.resources.graphql.remaining) \(.resources.graphql.reset) \(.resources.core.limit) \(.resources.graphql.limit) \(.resources.graphql.used)"' 2>/dev/null || echo "999 0 999 0 0")
   local NOWB TARGET_SLOTS CAP=$SLOTS disk_ok=0 free
   NOWB=$(date -u +%s); review_worker_target "$NOWB"
+  if declare -F disk_diag >/dev/null; then disk_diag; fi
   if [[ -r "$ROOT/base/.github/merger-step-reads" ]]; then
     step_read_budget "$NOWB" "${grem:-}" "${glimit:-}" "${greset:-}" "${gused:-}"
   fi
@@ -785,11 +822,34 @@ publish_pending() {  # the open pull requests, by problem id (their title), to t
     fi
   fi
   python3 -I "$ROOT/base/tools/pending_states.py" "$ROOT" open_all.jsonl || return 1
-  jq -c --arg cut "$CUT" --slurpfile rej st_rejected.json "$PID"' select(.created_at > $cut and ($rej[0][.number|tostring] | not)) | {id: pid, pr: .number, since: .created_at}' \
-    open_all.jsonl | jq -s '.' > open_prs.json || return 1
+  # The desk's list of taken problems (tools/pending_items.py, 12 Dec): open and not rejected, opened in the last 36 hours
+  # OR its check passed (any age: the merge backlog is days long), "[batch]" pull requests file by file (the batch job's
+  # shared list, tools/taken_batches.sh: git only, fetched into a temporary repository of its own, never into base;
+  # unreadable, failing or timed out, published without them as before), "Physics result:"
+  # titles by their id. Each row names its author (by), so nobody is kept from a problem by their own pull request.
+  local BATCHES_AT=""
+  if [[ -f "$ROOT/base/tools/taken_batches.sh" ]] &&
+     timeout 300 bash "$ROOT/base/tools/taken_batches.sh" "$ROOT/base" open_batches 2>> "$ROOT/merger_out.txt"; then
+    BATCHES_AT=$(cat open_batches.at 2>/dev/null)
+  else
+    : > open_batches; : > open_batches.paths
+  fi
+  python3 -I "$ROOT/base/tools/pending_items.py" open_all.jsonl "$CUT" open_batches > open_prs.json || return 1
   local QUEUED RUNNING PERHOUR
   jq -c --slurpfile rej st_rejected.json --slurpfile chk st_checking.json --slurpfile ver st_verdict.json --slurpfile why st_reasons.json "$PID"'
+    def kind:
+      if (.kind | type) == "string" and ((.kind == "proof") or (.kind == "disproof") or (.kind == "statement") or (.kind == "reduction") or (.kind == "step")) then .kind
+      else
+        (.title | ascii_downcase) as $t
+        | if ($t | test("^(statement|formalize)[[:space:]]*:")) then "statement"
+          elif ($t | test("^(reduction|reduce)[[:space:]]*:")) then "reduction"
+          elif ($t | test("^step[[:space:]]*:")) then "step"
+          elif ($t | test("^disproof[[:space:]]*:")) then "disproof"
+          elif ($t | test("^proof[[:space:]]*:")) then "proof"
+          else null end
+      end;
     (.number|tostring) as $key | {pr: .number, id: pid, by: .by, since: .created_at} +
+    (if kind == null then {} else {kind: kind} end) +
     (if $chk[0][$key] then {st: "checking"} elif $ver[0][$key] then {st: "verdict"}
      elif $rej[0][$key] then {st: "rejected"} + ($why[0][$key] // {})
      elif .review then {st: "review"} else {} end)' open_all.jsonl | jq -s '.' > open_states.json || return 1
@@ -798,8 +858,11 @@ publish_pending() {  # the open pull requests, by problem id (their title), to t
   RUNNING=$(awk 'END { print NR }' "$ROOT/prev_inprog.tsv" 2>/dev/null); [[ "$RUNNING" =~ ^[0-9]+$ ]] || RUNNING=0
   # verdicts given in the last hour (one done/pr.<n>.<head> per verdict): the pace that the site's wait estimates use
   PERHOUR=$(awk -v t=$(( $(date -u +%s) - 3600 )) '$1 >= t' "$ROOT/verdicts.log" 2>/dev/null | wc -l); [[ "$PERHOUR" =~ ^[0-9]+$ ]] || PERHOUR=0
+  [[ $BATCHES_AT =~ ^[1-9][0-9]{8,10}$ ]] || BATCHES_AT=""
   jq -n --slurpfile items open_prs.json --slurpfile prs open_states.json --arg oidc "$OIDC" --argjson running "$RUNNING" --argjson queued "$QUEUED" --argjson perhour "$PERHOUR" \
-    '{oidc: $oidc, items: $items[0], prs: ($prs[0] // []), queue: {running: $running, queued: $queued, perHour: $perhour}}' > pending_post.json || return 1
+    --arg bat "$BATCHES_AT" \
+    '{oidc: $oidc, items: $items[0], prs: ($prs[0] // []), queue: {running: $running, queued: $queued, perHour: $perhour}} +
+     (if $bat == "" then {} else {batchesAt: ($bat | tonumber | todate)} end)' > pending_post.json || return 1
   reply=$(curl -fsS -m 60 -X POST "${OMA_SITE:-https://lefttosolve.com}/api/pending" \
     -H 'Content-Type: application/json' --data-binary @pending_post.json) || return 1
   jq -e '.ok == true' <<< "$reply" >/dev/null || return 1

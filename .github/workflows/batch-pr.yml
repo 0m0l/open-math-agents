@@ -284,15 +284,27 @@ jobs:
           # bigger [site] pushes leave the shared push gap's slots to the batch groups (9 Dec: the lanes took 19-21 of 24)
           BATCH_WAVE_SECONDS: ${{ vars.SITE_WAVE_SECONDS || '150' }}
           SITE_WAVE_MIN_SECONDS: ${{ vars.SITE_WAVE_MIN_SECONDS || '0' }}
+          # a landing's wait for the merger's turn, at most (tools/site_batch.sh yield_capped; variable, 0: the 90 waits' cap alone, as before)
+          SITE_LAND_YIELD_CAP: ${{ vars.SITE_LAND_YIELD_CAP || '600' }}
           # the open-batch list shared between the jobs (tools/batch_lib.sh shared_open_batches): the repository variable
           # BATCH_LIST_SHARE=0 turns it off (each job lists by itself, as before) if its tags stay unreadable
           BATCH_LIST_SHARE: ${{ vars.BATCH_LIST_SHARE || '1' }}
           BATCH_BLOCKERS_FIRST: ${{ vars.BATCH_BLOCKERS_FIRST || '1' }}   # (0: blockers first off, tools/batch_pr.sh)
+          # a batch landing's wait for the merger's turn, at most (tools/batch_lib.sh land_yield_capped; variable, 0: the 90 waits' cap alone, as before)
+          BATCH_LAND_YIELD_CAP: ${{ vars.BATCH_LAND_YIELD_CAP || '600' }}
+          # checked batches land together (tools/batch_pr.sh): up to BATCH_GROUP_MAX per push, at the latest BATCH_GROUP_WAIT
+          # seconds after the first (variables; defaults 8 and 300: as before. 12 Dec: groups averaged 2.6, flushed by the wait)
+          BATCH_GROUP_MAX: ${{ vars.BATCH_GROUP_MAX || '8' }}
+          BATCH_GROUP_WAIT: ${{ vars.BATCH_GROUP_WAIT || '300' }}
           BATCH_BLOCKERS_PER_PASS: ${{ vars.BATCH_BLOCKERS_PER_PASS || '4' }}
           BATCH_BLOCKERS_SHARE: ${{ vars.BATCH_BLOCKERS_SHARE || '50' }}   # (percent of a pass blockers may start in)
           SHARD_SITE_CLAIMS: ${{ vars.SITE_CLAIMS_PER_PASS || '1' }}   # (the loop's shards: site claims per pass, below)
           SHARD_SITE_MAX: ${{ vars.SHARD_SITE_BATCH_MAX || '10' }}   # (the loop's shards: files per site claim, below)
           BATCH_SWEEP_ALONE: ${{ vars.BATCH_SWEEP_ALONE || '1' }}   # (shard 0 sweeps credit only; 0: it also checks its share, tools/batch_pr.sh)
+          # the loop's shards that take site claims (tools/batch_pr.sh SITE_CLAIM_SHARDS; variable, default "0,1": shard 0
+          # and shard 1, which sweeps no credit, so needsLocal files never wait only behind shard 0's sweeps; the lanes take
+          # the rest of the site's queue; "all": every shard, as before)
+          SITE_CLAIM_SHARDS: ${{ vars.SHARD_SITE_SHARDS || '0,1' }}
         run: |
           set -o pipefail
           date +%s > "$RUNNER_TEMP/work-start"
@@ -733,6 +745,7 @@ jobs:
           LEANFAST_KEY_ID: ${{ secrets.LEANFAST_KEY_ID }}
           LEANFAST_SECRET: ${{ secrets.LEANFAST_SECRET }}
           SITE_REMOTE_WAVES: ${{ vars.SITE_REMOTE_WAVES || '0' }}
+          SITE_LAND_YIELD_CAP: ${{ vars.SITE_LAND_YIELD_CAP || '600' }}   # (a landing's wait for the merger's turn, at most; 0: no cap of its own)
         run: |
           D=$RUNNER_TEMP/split; rc=0
           # (the deadline: this job's time limit less 10 minutes, from the job's start; the wait for the work run, then

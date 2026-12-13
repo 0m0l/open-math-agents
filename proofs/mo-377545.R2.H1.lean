@@ -23,7 +23,7 @@ open scoped Topology unitInterval
 
 /-! ### Part 1: Homotopy groups of `S⁰` -/
 
-private lemma sphereZero_val_zero_eq_one_or_neg_one (y : Sphere 0) :
+private lemma q0 (y : Sphere 0) :
     y.1 0 = 1 ∨ y.1 0 = -1 := by
   have hnorm : ‖y.1‖ = 1 := by
     have := y.2
@@ -34,12 +34,12 @@ private lemma sphereZero_val_zero_eq_one_or_neg_one (y : Sphere 0) :
     simpa [Real.sqrt_sq_eq_abs] using hnorm
   exact (abs_eq (by positivity)).mp hsq
 
-private lemma sphereZero_finite : Finite (Sphere 0) := by
+private lemma q1 : Finite (Sphere 0) := by
   refine Finite.of_injective (fun y : Sphere 0 => y.1 0 = 1) ?_
   intro u v huv
   dsimp only at huv
-  have hu := sphereZero_val_zero_eq_one_or_neg_one u
-  have hv := sphereZero_val_zero_eq_one_or_neg_one v
+  have hu := q0 u
+  have hv := q0 v
   have h0 : u.1 0 = v.1 0 := by
     rcases hu with hu | hu <;> rcases hv with hv | hv
     · exact hu.trans hv.symm
@@ -54,9 +54,9 @@ private lemma sphereZero_finite : Finite (Sphere 0) := by
   fin_cases i
   exact h0
 
-private lemma sphereZero_pi_subsingleton (k : ℕ) (x : Sphere 0) :
+private lemma q2 (k : ℕ) (x : Sphere 0) :
     Subsingleton (HomotopyGroup.Pi (k + 1) (Sphere 0) x) := by
-  have : Finite (Sphere 0) := sphereZero_finite
+  have : Finite (Sphere 0) := q1
   have : DiscreteTopology (Sphere 0) := Finite.instDiscreteTopology
   have hsub : Subsingleton (GenLoop (Fin (k + 1)) (Sphere 0) x) := by
     refine ⟨fun f g => GenLoop.ext f g fun t => ?_⟩
@@ -78,7 +78,7 @@ private lemma sphereZero_pi_subsingleton (k : ℕ) (x : Sphere 0) :
 
 /-! ### Homeomorphism `Sphere 1 ≃ₜ Circle` -/
 
-private noncomputable def sphereOneToCircle (v : Sphere 1) : Circle :=
+private noncomputable def q3 (v : Sphere 1) : Circle :=
   ⟨⟨v.1 0, v.1 1⟩, by
     have hnorm : ‖v.1‖ = 1 := by
       have := v.2
@@ -100,7 +100,7 @@ private noncomputable def sphereOneToCircle (v : Sphere 1) : Circle :=
       simpa [sq] using hsum
     simp [this]⟩
 
-private noncomputable def circleToSphereOne (z : Circle) : Sphere 1 :=
+private noncomputable def q4 (z : Circle) : Sphere 1 :=
   ⟨WithLp.toLp 2 ![z.1.re, z.1.im], by
     have hz : ‖(z : ℂ)‖ = 1 := by
       have hz' : (z : ℂ) ∈ Metric.sphere (0 : ℂ) 1 := z.2
@@ -121,9 +121,9 @@ private noncomputable def circleToSphereOne (z : Circle) : Sphere 1 :=
       simpa [Fin.sum_univ_two, Real.norm_eq_abs, sq_abs] using hsq
     rw [hsum, Real.sqrt_one]⟩
 
-private noncomputable def sphereOneHomeoCircle : Sphere 1 ≃ₜ Circle where
-  toFun := sphereOneToCircle
-  invFun := circleToSphereOne
+private noncomputable def q5 : Sphere 1 ≃ₜ Circle where
+  toFun := q3
+  invFun := q4
   left_inv v := by
     ext i
     fin_cases i <;> rfl
@@ -151,7 +151,7 @@ private noncomputable def sphereOneHomeoCircle : Sphere 1 ≃ₜ Circle where
 
 /-! ### Part 2: `π₁(S¹, x) ≃* Multiplicative ℤ` -/
 
-private noncomputable def fundamentalGroupHomeoEquiv {X Y : Type*}
+private noncomputable def q6 {X Y : Type*}
     [TopologicalSpace X] [TopologicalSpace Y] (e : X ≃ₜ Y) (x : X) :
     FundamentalGroup X x ≃* FundamentalGroup Y (e x) where
   toFun := FundamentalGroup.map ⟨e, e.continuous⟩ x
@@ -176,14 +176,14 @@ private noncomputable def fundamentalGroupHomeoEquiv {X Y : Type*}
       exact e.apply_symm_apply (γ t)
   map_mul' := (FundamentalGroup.map ⟨e, e.continuous⟩ x).map_mul
 
-private def mulOppositeCommEquiv (M : Type*) [CommMonoid M] : Mᵐᵒᵖ ≃* M where
+private def q7 (M : Type*) [CommMonoid M] : Mᵐᵒᵖ ≃* M where
   toFun := MulOpposite.unop
   invFun := MulOpposite.op
   left_inv := MulOpposite.op_unop
   right_inv := MulOpposite.unop_op
   map_mul' x y := by simp [mul_comm]
 
-private noncomputable def zmultiplesTwoPiEquivInt :
+private noncomputable def q8 :
     AddSubgroup.zmultiples (2 * Real.pi) ≃+ ℤ :=
   let f : ℤ →+ AddSubgroup.zmultiples (2 * Real.pi) :=
     { toFun := fun n => ⟨n • (2 * Real.pi), AddSubgroup.zsmul_mem_zmultiples _ n⟩
@@ -198,27 +198,27 @@ private noncomputable def zmultiplesTwoPiEquivInt :
       rcases AddSubgroup.mem_zmultiples_iff.mp hx with ⟨n, rfl⟩
       exact ⟨n, rfl⟩⟩).symm
 
-private lemma sphereOne_pi1_equiv_int (x : Sphere 1) :
+private lemma q9 (x : Sphere 1) :
     Nonempty (HomotopyGroup.Pi 1 (Sphere 1) x ≃* Multiplicative ℤ) := by
-  let y : Circle := sphereOneHomeoCircle x
+  let y : Circle := q5 x
   let e1 : HomotopyGroup.Pi 1 (Sphere 1) x ≃* FundamentalGroup (Sphere 1) x :=
     HomotopyGroup.pi1MulEquivFundamentalGroup
   let e2 : FundamentalGroup (Sphere 1) x ≃* FundamentalGroup Circle y :=
-    fundamentalGroupHomeoEquiv sphereOneHomeoCircle x
+    q6 q5 x
   let e3 : FundamentalGroup Circle y ≃*
       (Multiplicative (AddSubgroup.zmultiples (2 * Real.pi)))ᵐᵒᵖ :=
     Circle.isAddQuotientCoveringMap_exp.fundamentalGroupEquiv
       ⟨Complex.arg y, Circle.exp_arg y⟩
   let e4 : (Multiplicative (AddSubgroup.zmultiples (2 * Real.pi)))ᵐᵒᵖ ≃*
       Multiplicative (AddSubgroup.zmultiples (2 * Real.pi)) :=
-    mulOppositeCommEquiv _
+    q7 _
   let e5 : Multiplicative (AddSubgroup.zmultiples (2 * Real.pi)) ≃* Multiplicative ℤ :=
-    AddEquiv.toMultiplicative zmultiplesTwoPiEquivInt
+    AddEquiv.toMultiplicative q8
   exact ⟨(((e1.trans e2).trans e3).trans e4).trans e5⟩
 
 /-! ### Part 3: `π_{k+1}(S¹, x)` is trivial for `k ≥ 1` -/
 
-private lemma cube_contractibleSpace (N : Type*) : ContractibleSpace (N → I) := by
+private lemma q10 (N : Type*) : ContractibleSpace (N → I) := by
   rw [contractible_iff_id_nullhomotopic]
   refine ⟨fun _ => 0, ⟨{
     toFun := fun p i => unitInterval.symm p.1 * p.2 i
@@ -233,7 +233,7 @@ private lemma cube_contractibleSpace (N : Type*) : ContractibleSpace (N → I) :
       simp
   }⟩⟩
 
-private lemma lift_const_on_unitInterval (φ : C(I, ℝ)) {y : Circle}
+private lemma q11 (φ : C(I, ℝ)) {y : Circle}
     (hφ : ∀ s : I, Circle.exp (φ s) = y) :
     φ 1 = φ 0 := by
   have h0 : (ContinuousMap.const I y) 0 = Circle.exp (φ 0) := (hφ 0).symm
@@ -251,11 +251,11 @@ private lemma lift_const_on_unitInterval (φ : C(I, ℝ)) {y : Circle}
   have heq : φ = ContinuousMap.const I (φ 0) := h1.trans h2.symm
   exact congrArg (fun f : C(I, ℝ) => f 1) heq
 
-private lemma circle_genLoop_homotopic_const {k : ℕ} (hk : 1 ≤ k) {y : Circle}
+private lemma q12 {k : ℕ} (hk : 1 ≤ k) {y : Circle}
     (g : GenLoop (Fin (k + 1)) Circle y) :
     GenLoop.Homotopic g GenLoop.const := by
   let N := Fin (k + 1)
-  have : ContractibleSpace (N → I) := cube_contractibleSpace N
+  have : ContractibleSpace (N → I) := q10 N
   have : SimplyConnectedSpace (N → I) := SimplyConnectedSpace.ofContractible (N → I)
   have : LocallyPathConnectedSpace I := (convex_Icc (0 : ℝ) 1).locallyPathConnectedSpace
   have : LocallyPathConnectedSpace (N → I) := inferInstance
@@ -294,7 +294,7 @@ private lemma circle_genLoop_homotopic_const {k : ℕ} (hk : 1 ≤ k) {y : Circl
     have hγ1_bdry : ∀ s : I, γ1 s ∈ Cube.boundary N := fun s =>
       ⟨i, by simpa [γ1] using hi⟩
     have h1 : F (γ1 1) = F (γ1 0) :=
-      lift_const_on_unitInterval (F.comp γ1) fun s => by
+      q11 (F.comp γ1) fun s => by
         dsimp
         rw [hFcomp_apply, GenLoop.boundary g _ (hγ1_bdry s)]
     have hγ1_1 : γ1 1 = z := by
@@ -314,7 +314,7 @@ private lemma circle_genLoop_homotopic_const {k : ℕ} (hk : 1 ≤ k) {y : Circl
     have hγ2_bdry : ∀ s : I, γ2 s ∈ Cube.boundary N := fun s =>
       ⟨j, Or.inl (by simp [γ2, hji])⟩
     have h2 : F (γ2 1) = F (γ2 0) :=
-      lift_const_on_unitInterval (F.comp γ2) fun s => by
+      q11 (F.comp γ2) fun s => by
         dsimp
         rw [hFcomp_apply, GenLoop.boundary g _ (hγ2_bdry s)]
     have hγ2_1 : γ2 1 = w := by
@@ -353,16 +353,16 @@ private lemma circle_genLoop_homotopic_const {k : ℕ} (hk : 1 ≤ k) {y : Circl
       simpa [t0, Circle.exp_arg] using (GenLoop.boundary g z hz).symm
   }⟩
 
-private lemma sphereOne_pi_high_subsingleton (k : ℕ) (x : Sphere 1) (hk : 1 ≤ k) :
+private lemma q13 (k : ℕ) (x : Sphere 1) (hk : 1 ≤ k) :
     Subsingleton (HomotopyGroup.Pi (k + 1) (Sphere 1) x) := by
-  let e := sphereOneHomeoCircle
+  let e := q5
   have hall : ∀ f : GenLoop (Fin (k + 1)) (Sphere 1) x, GenLoop.Homotopic f GenLoop.const := by
     intro f
     let g : GenLoop (Fin (k + 1)) Circle (e x) :=
       ⟨(⟨e, e.continuous⟩ : C(Sphere 1, Circle)).comp f.1, fun z hz => by
         change e (f z) = e x
         rw [GenLoop.boundary f z hz]⟩
-    obtain ⟨H⟩ := circle_genLoop_homotopic_const hk g
+    obtain ⟨H⟩ := q12 hk g
     refine ⟨{
       toFun := fun p => e.symm (H p)
       continuous_toFun := e.symm.continuous.comp H.continuous
@@ -386,6 +386,6 @@ private lemma sphereOne_pi_high_subsingleton (k : ℕ) (x : Sphere 1) (hk : 1 �
 end OMA.P_mo_377545_R2_H1
 
 theorem OMA.solution : OMA.R_mo_377545_R2.H1 :=
-  ⟨OMA.P_mo_377545_R2_H1.sphereZero_pi_subsingleton,
-   OMA.P_mo_377545_R2_H1.sphereOne_pi1_equiv_int,
-   OMA.P_mo_377545_R2_H1.sphereOne_pi_high_subsingleton⟩
+  ⟨OMA.P_mo_377545_R2_H1.q2,
+   OMA.P_mo_377545_R2_H1.q9,
+   OMA.P_mo_377545_R2_H1.q13⟩

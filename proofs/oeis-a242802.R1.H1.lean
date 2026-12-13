@@ -1,198 +1,137 @@
 import OMAReductions.R_oeis_a242802_R1
 
-/-!
-Finite prime plus prime inverse coverage.
-Reduction by @goldjoshua81-dev.
-Independent certificates; Apache-2.0.
--/
+-- Step oeis-a242802.R1.H1: hypothesis H1 of reduction oeis-a242802.R1
+-- Credit: @mkahugu
+-- H1 := ∀ n : ℕ, 3 < n → n ≤ 3000 → ∃ p : ℕ, Nat.Prime p ∧ p < n ∧ InA242754 (n - p)
+-- The `def x : PLift (P) := ⟨by decide +kernel⟩` chunking of kernel checks is @Genbox's trick
+-- (proofs/OeisA111291.colton_conjecture.R1.H1.lean).
+
+namespace OMA.A242802H1
 
 open OMA.S_oeis_a242802
 
-namespace A242802Finite
+/-- Trial division: `td n fuel d` is `true` when no `k` with `d ≤ k < d + fuel` and `k * k ≤ n` divides `n`. -/
+def td (n : ℕ) : ℕ → ℕ → Bool
+  | 0, _ => true
+  | fuel + 1, d => n < d * d || (n % d != 0 && td n fuel (d + 1))
 
-private def rows : List (ℕ × ℕ × ℕ) :=
-  [(2,3,2), (3,5,2), (4,7,2), (6,13,11), (7,17,5), (21,73,7),
-   (31,127,41), (41,179,131), (48,223,79), (49,227,139), (53,241,191), (58,271,257),
-   (64,311,277), (66,317,293), (81,419,269), (96,503,131), (102,557,71), (109,599,11),
-   (117,643,11), (137,773,79), (140,809,757), (145,829,263), (146,839,431), (149,859,761),
-   (160,941,347), (162,953,853), (189,1129,227), (194,1181,347)]
+/-- Primality by trial division up to the square root. -/
+def isPr (n : ℕ) : Bool := 2 ≤ n && td n n 2
 
--- Up to 3000 every composite has a divisor between 2 and 54.
-private def primeTest (n : ℕ) : Bool :=
-  if 54 < n ∧ n ≤ 3000 then Nat.gcd n (Nat.factorial 54) == 1 else decide n.Prime
+theorem td_sound (n : ℕ) : ∀ fuel d, td n fuel d = true →
+    ∀ k, d ≤ k → k * k ≤ n → k < d + fuel → n % k ≠ 0 := by
+  intro fuel
+  induction fuel with
+  | zero => intro d _ k _ _ h3; omega
+  | succ f ih =>
+    intro d h k hk hkk hkf
+    simp only [td, Bool.or_eq_true, decide_eq_true_eq, Bool.and_eq_true, bne_iff_ne, ne_eq] at h
+    rcases h with h | ⟨h1, h2⟩
+    · exact absurd (le_trans (Nat.mul_le_mul hk hk) hkk) (by omega)
+    · rcases Nat.eq_or_lt_of_le hk with rfl | hlt
+      · exact h1
+      · exact ih (d + 1) h2 k hlt hkk (by omega)
 
-private theorem primeTest_spec (n : ℕ) : primeTest n = true ↔ n.Prime := by
-  unfold primeTest
-  split
-  · rename_i h
-    simp only [beq_iff_eq]
-    change n.Coprime (Nat.factorial 54) ↔ n.Prime
-    refine ⟨fun hc ↦ Nat.prime_def_le_sqrt.mpr ⟨by omega, ?_⟩,
-      fun hp ↦ hp.coprime_factorial_of_lt h.1⟩
-    intro d hd hs hdvd
-    have hb : n.sqrt < 55 := Nat.sqrt_lt.mpr (by omega)
-    have hd' := Nat.dvd_factorial (m := d) (n := 54) (by omega) (by omega)
-    have hg := Nat.dvd_gcd hdvd hd'
-    rw [hc.gcd_eq_one] at hg
-    have := Nat.dvd_one.mp hg
-    omega
-  · exact decide_eq_true_iff
+/-- Soundness of trial division, via `Nat.minFac_sq_le_self`. -/
+theorem isPr_sound {n : ℕ} (h : isPr n = true) : n.Prime := by
+  simp only [isPr, Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨h2, ht⟩ := h
+  by_contra hnp
+  have hsq := Nat.minFac_sq_le_self (by omega) hnp
+  have hm : 2 ≤ n.minFac := (Nat.minFac_prime (by omega)).two_le
+  have hkk : n.minFac * n.minFac ≤ n := by nlinarith [hsq]
+  exact td_sound n n 2 ht n.minFac hm hkk (by nlinarith) (Nat.mod_eq_zero_of_dvd (Nat.minFac_dvd n))
 
-private def verify (b c : ℕ) :
-    List (ℕ × ℕ × ℕ) → Bool
-  | [] => true
-  | (m,q,r) :: rs =>
-    decide (
-      b ≤ q ∧
-      c + Nat.count (fun i : ℕ => primeTest (b+i) = true)
-        (q-b) = m-1 ∧
-      0 < m ∧ primeTest q = true ∧ primeTest r = true ∧
-      r < q ∧ (m*r) % q = 1) &&
-    verify q (m-1) rs
+theorem td_complete {n : ℕ} (hp : n.Prime) : ∀ fuel d, 2 ≤ d → td n fuel d = true := by
+  intro fuel
+  induction fuel with
+  | zero => intro d _; rfl
+  | succ f ih =>
+    intro d hd
+    simp only [td, Bool.or_eq_true, decide_eq_true_eq, Bool.and_eq_true, bne_iff_ne, ne_eq]
+    by_cases hlt : n < d * d
+    · exact Or.inl hlt
+    · refine Or.inr ⟨fun h0 => ?_, ih (d + 1) (by omega)⟩
+      rcases hp.eq_one_or_self_of_dvd d (Nat.dvd_of_mod_eq_zero h0) with h | h
+      · omega
+      · subst h; nlinarith
 
-private theorem rowGood
-    {m q r : ℕ}
-    (hm : 0 < m)
-    (hq : Nat.Prime q)
-    (hr : Nat.Prime r)
-    (hrq : r < q)
-    (hc : Nat.count Nat.Prime q = m-1)
-    (hmod : (m*r) % q = 1) :
-    InA242754 m := by
-  have hnth : Nat.nth Nat.Prime (m-1) = q := by
-    simpa only [hc] using (Nat.nth_count hq)
-  refine ⟨hm, r, hr, ?_, ?_⟩
-  · simpa only [nthPrime, hnth] using hrq
-  · simpa only [nthPrime, hnth] using hmod
+theorem isPr_iff (n : ℕ) : isPr n = true ↔ n.Prime :=
+  ⟨isPr_sound, fun hp => by simp [isPr, hp.two_le, td_complete hp n 2 le_rfl]⟩
 
-private theorem verify_sound
-    (rs : List (ℕ × ℕ × ℕ))
-    (b c : ℕ)
-    (hc : Nat.count Nat.Prime b = c)
-    (hv : verify b c rs = true) :
-    ∀ x ∈ rs, 0 < x.1 ∧ InA242754 x.1 := by
-  induction rs generalizing b c with
-  | nil => simp
-  | cons row rs ih =>
-    rcases row with ⟨m,q,r⟩
-    simp only [verify, Bool.and_eq_true,
-      decide_eq_true_eq] at hv
-    rcases hv with
-      ⟨⟨hb,hcount,hm,hq,hr,hrq,hmod⟩,htail⟩
-    have hcq : Nat.count Nat.Prime q = m-1 := by
-      have heq : b+(q-b) = q := by omega
-      calc
-        Nat.count Nat.Prime q =
-            Nat.count Nat.Prime (b+(q-b)) :=
-          congrArg (Nat.count Nat.Prime) heq.symm
-        _ = c + Nat.count
-            (fun i : ℕ => Nat.Prime (b+i)) (q-b) := by
-          rw [Nat.count_add, hc]
-        _ = m-1 := by
-          simpa only [primeTest_spec] using hcount
-    intro x hx
-    rcases List.mem_cons.mp hx with rfl | hx
-    · exact ⟨hm, rowGood hm ((primeTest_spec _).mp hq) ((primeTest_spec _).mp hr) hrq hcq hmod⟩
-    · exact ih q (m-1) hcq htail x hx
+/-- `cnt k` counts the `j < k` with `isPr j`. -/
+def cnt : ℕ → ℕ
+  | 0 => 0
+  | k + 1 => cnt k + if isPr k then 1 else 0
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
-private theorem rows_checked : verify 0 0 rows = true := by
-  decide +kernel
+theorem cnt_eq : ∀ k, cnt k = Nat.count Nat.Prime k
+  | 0 => by simp [cnt]
+  | k + 1 => by
+    rw [Nat.count_succ, cnt, cnt_eq k]
+    by_cases h : k.Prime <;> simp [h, isPr_iff]
 
-private def vals : List ℕ :=
-  rows.map Prod.fst
+/-- Certificates `(m, P, q)`: `P` is the `m`-th prime, `q` is prime, `q < P` and `m * q ≡ 1 (mod P)`. -/
+def certs : List (ℕ × ℕ × ℕ) := [
+  (2, 3, 2), (21, 73, 7), (4, 7, 2), (53, 241, 191), (37, 157, 17), (6, 13, 11), (18, 61, 17), (85, 439, 31),
+  (100, 541, 211), (117, 643, 11), (149, 859, 761), (194, 1181, 347), (52, 239, 23), (13, 41, 19), (3, 5, 2), (72, 359, 5),
+  (41, 179, 131), (146, 839, 431), (40, 173, 13), (119, 653, 439), (73, 367, 181), (102, 557, 71), (64, 311, 277), (17, 59, 7),
+  (140, 809, 757), (48, 223, 79), (75, 379, 283), (7, 17, 5), (96, 503, 131)]
 
-private theorem vals_good {m : ℕ} (hm : m ∈ vals) :
-    0 < m ∧ InA242754 m := by
-  unfold vals at hm
-  obtain ⟨r,hr,he⟩ := List.mem_map.mp hm
-  have hh :=
-    verify_sound rows 0 0 (by simp) rows_checked r hr
-  simpa only [he] using hh
+/-- Checks one certificate; the count `cnt P = m - 1` pins `P = Nat.nth Nat.Prime (m - 1)`. -/
+def certOK (c : ℕ × ℕ × ℕ) : Bool :=
+  isPr c.2.1 && cnt c.2.1 == c.1 - 1 && 1 ≤ c.1 && isPr c.2.2 && c.2.2 < c.2.1 && c.1 * c.2.2 % c.2.1 == 1
 
-private def primes : List ℕ :=
-  (List.range 3001).filter primeTest
+theorem cert_sound (m P q : ℕ) (h : certOK (m, P, q) = true) : InA242754 m := by
+  simp only [certOK, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at h
+  obtain ⟨⟨⟨⟨⟨hP, hc⟩, h1⟩, hq⟩, hqP⟩, hmod⟩ := h
+  have hn : nthPrime m = P := by
+    unfold nthPrime
+    rw [← hc, cnt_eq]
+    exact Nat.nth_count (isPr_sound hP)
+  exact ⟨h1, q, isPr_sound hq, hn ▸ hqP, hn ▸ hmod⟩
 
-private theorem primes_sound {p : ℕ} (hp : p ∈ primes) : Nat.Prime p :=
-  (primeTest_spec p).mp (List.mem_filter.mp hp).2
+private def allCerts : PLift (certs.all certOK = true) := ⟨by decide +kernel⟩
 
-private def mask : List ℕ → ℕ
-  | [] => 0
-  | x :: xs => 2^x ||| mask xs
+/-- Some certified `m < n` has `n - m` prime. -/
+def rowOK (n : ℕ) : Bool := certs.any (fun c => c.1 < n && isPr (n - c.1))
 
-private theorem mask_sound (xs : List ℕ) (n : ℕ) :
-    (mask xs).testBit n = true → n ∈ xs := by
-  induction xs with
-  | nil => simp [mask]
-  | cons x xs ih =>
-    simp only [mask, Nat.testBit_or, Nat.testBit_two_pow,
-      Bool.or_eq_true, decide_eq_true_eq, List.mem_cons]
-    intro h
-    rcases h with he | ht
-    · exact Or.inl he.symm
-    · exact Or.inr (ih ht)
+/-- `rowOK` holds for every `n` with `lo ≤ n < lo + len`. -/
+def rangeOK (lo len : ℕ) : Bool := (List.range' lo len).all rowOK
 
-private def sumsMask : List ℕ → ℕ → ℕ
-  | [], _ => 0
-  | x :: xs, b => (b <<< x) ||| sumsMask xs b
+private def range0 : PLift (rangeOK 4 500 = true) := ⟨by decide +kernel⟩
+private def range1 : PLift (rangeOK 504 500 = true) := ⟨by decide +kernel⟩
+private def range2 : PLift (rangeOK 1004 500 = true) := ⟨by decide +kernel⟩
+private def range3 : PLift (rangeOK 1504 500 = true) := ⟨by decide +kernel⟩
+private def range4 : PLift (rangeOK 2004 500 = true) := ⟨by decide +kernel⟩
+private def range5 : PLift (rangeOK 2504 497 = true) := ⟨by decide +kernel⟩
 
-private theorem sumsMask_sound
-    (xs : List ℕ) (b n : ℕ) :
-    (sumsMask xs b).testBit n = true →
-      ∃ x ∈ xs, x ≤ n ∧ b.testBit (n-x) = true := by
-  induction xs with
-  | nil => simp [sumsMask]
-  | cons x xs ih =>
-    intro h
-    simp only [sumsMask, Nat.testBit_or,
-      Nat.testBit_shiftLeft, Bool.or_eq_true,
-      Bool.and_eq_true, decide_eq_true_eq] at h
-    rcases h with ⟨hx,hbit⟩ | ht
-    · exact ⟨x, by simp, hx, hbit⟩
-    · obtain ⟨y,hy,hyn,hybit⟩ := ih ht
-      exact ⟨y, List.mem_cons_of_mem _ hy, hyn, hybit⟩
+theorem rangeOK_row {lo len n : ℕ} (h : rangeOK lo len = true) (h1 : lo ≤ n) (h2 : n < lo + len) :
+    rowOK n = true :=
+  List.all_eq_true.1 h n (List.mem_range'_1.2 ⟨h1, h2⟩)
 
-private def band : ℕ :=
-  (2^2997-1) <<< 4
+theorem rowOK_all (n : ℕ) (h3 : 3 < n) (hn : n ≤ 3000) : rowOK n = true := by
+  by_cases h0 : n < 504
+  · exact rangeOK_row range0.down (by omega) h0
+  by_cases h1 : n < 1004
+  · exact rangeOK_row range1.down (by omega) h1
+  by_cases h2 : n < 1504
+  · exact rangeOK_row range2.down (by omega) h2
+  by_cases h3 : n < 2004
+  · exact rangeOK_row range3.down (by omega) h3
+  by_cases h4 : n < 2504
+  · exact rangeOK_row range4.down (by omega) h4
+  exact rangeOK_row range5.down (by omega) (by omega)
 
-private theorem band_bit {n : ℕ}
-    (hn₁ : 3 < n) (hn₂ : n ≤ 3000) :
-    band.testBit n = true := by
-  unfold band
-  rw [Nat.testBit_shiftLeft, Nat.testBit_two_pow_sub_one]
-  have h1 : 4 ≤ n := by omega
-  have h2 : n-4 < 2997 := by omega
-  simp [h1,h2]
+end OMA.A242802H1
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
-private theorem cover_checked :
-    (sumsMask vals (mask primes) &&& band) = band := by
-  decide +kernel
-
-private theorem finite_cover
-    (n : ℕ) (hn₁ : 3 < n) (hn₂ : n ≤ 3000) :
-    ∃ p : ℕ, Nat.Prime p ∧ p < n ∧ InA242754 (n-p) := by
-  have hb := band_bit hn₁ hn₂
-  have hh :=
-    congrArg (fun z : ℕ => z.testBit n) cover_checked
-  have hcover :
-      (sumsMask vals (mask primes)).testBit n = true := by
-    change (_ &&& band).testBit n = band.testBit n at hh
-    simpa only [Nat.testBit_and, hb, Bool.and_true] using hh
-  obtain ⟨k,hkm,hkn,hbit⟩ :=
-    sumsMask_sound vals (mask primes) n hcover
-  have hk := vals_good hkm
-  have hp : Nat.Prime (n-k) :=
-    primes_sound (mask_sound primes (n-k) hbit)
-  refine ⟨n-k, hp, by omega, ?_⟩
-  have he : n-(n-k) = k := by omega
-  rw [he]
-  exact hk.2
-
-end A242802Finite
-
+open OMA.A242802H1 in
 theorem OMA.solution : OMA.R_oeis_a242802_R1.H1 := by
-  intro n hn₁ hn₂
-  exact A242802Finite.finite_cover n hn₁ hn₂
+  intro n h3 hn
+  have hrow := rowOK_all n h3 hn
+  unfold rowOK at hrow
+  obtain ⟨⟨m, P, q⟩, hmem, h⟩ := List.any_eq_true.1 hrow
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+  have hA := cert_sound m P q (List.all_eq_true.1 allCerts.down _ hmem)
+  refine ⟨n - m, isPr_sound h.2, ?_, ?_⟩
+  · have := hA.1; omega
+  · rw [show n - (n - m) = m by omega]; exact hA

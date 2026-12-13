@@ -143,7 +143,7 @@ request() {
   printf '%s\t%s\tproofs/p%s.lean\tnew\t%s\t%s\t%s\n' "$1" "${heads[$1]}" "$1" "$$" \
     "$(printf 'proof %s' "$1" | base64 -w0)" "${2:-$fixture/seed/.git}"
 }
-for CASE in steady late late-unavailable changed cold read-fallback unreadable push-race shared shared-race growth shared-growth growth-fallback shared-prefix shared-prefix-late shared-prefix-moved shared-prefix-row shared-alt shared-alt-moved shared-outgrows-filter shared-live-retry shared-live-blocked shared-clean-turn shared-salvage-oldest shared-salvage-stale shared-salvage-missing shared-salvage-reserved; do
+for CASE in steady late late-unavailable changed cold read-fallback unreadable push-race shared shared-race growth shared-growth growth-fallback shared-prefix shared-prefix-late shared-prefix-moved shared-prefix-row shared-alt shared-alt-moved shared-outgrows-filter shared-live-retry shared-live-blocked shared-clean-turn shared-small-turn shared-salvage-oldest shared-salvage-stale shared-salvage-missing shared-salvage-reserved; do
   export CASE STATE="$fixture/$CASE"
   work="$STATE/work_1"; q="$STATE/oma-merge-spool"
   mkdir -p "$work" "$q/req" "$q/res"
@@ -232,9 +232,11 @@ PYTHON
   (cd "$work" || exit 1
    if [[ $CASE == shared* ]]; then
      export OMA_WRITER_SPACING=1 GITHUB_WORKSPACE="$work" OMA_WRITER_CLOCK="$STATE/oma-last-group-push"
-     if [[ $CASE == shared-clean-turn ]]; then
+     if [[ $CASE == shared-clean-turn || $CASE == shared-small-turn ]]; then
        # The preceding 50-second ordinary push ended at 1900000000.
        echo '1899999950 1900000000' > "$OMA_WRITER_CLOCK.ordinary"
+       # The early turn needs a full wave (MERGER_EARLY_MIN_GROUP, default 36); this fixture's group is small.
+       [[ $CASE == shared-small-turn ]] || export MERGER_EARLY_MIN_GROUP=1
      elif [[ $CASE != shared-salvage-* || $CASE == shared-salvage-reserved ]]; then
        echo "$((DUE + 14))" > "$work/writer-next-push"
      fi
@@ -269,6 +271,14 @@ PYTHON
     [[ $started == "$push_at" && $ended == "$((push_at + 50))" && $(cat "$STATE/oma-last-group-push") == "$ended" ]]
   else
     (( push_at >= DUE ))
+    if [[ $CASE == shared-small-turn ]]; then
+      # no early turn for a small group, but its one prefetch is kept, and its heads are read live again
+      # at the plain turn before the push (a head prefetched ~140 s earlier may have moved)
+      if grep -Eq 'ordinary-early=[1-9]' "$STATE/log"; then exit 1; fi
+      [[ $(grep -c '^fetch ' "$STATE/events") == 1 ]] && grep -q prefetched "$STATE/log"
+      (( push_at <= DUE + 10 ))
+      [[ $(awk -v d="$DUE" '$1 == "read" && $2 >= d' "$STATE/events" | wc -l) -ge 1 ]]
+    fi
   fi
   if [[ $CASE == shared-prefix* ]]; then
     base=$first; accepted=(1 2 3 4 5)
@@ -335,7 +345,7 @@ PYTHON
   done
   if [[ $CASE == shared* ]]; then
     [[ -f $STATE/prefetched-off-lock ]]
-    [[ $CASE == shared-clean-turn || $CASE == shared-salvage-oldest ]] || (( push_at >= DUE + 14 ))
+    [[ $CASE == shared-clean-turn || $CASE == shared-small-turn || $CASE == shared-salvage-oldest ]] || (( push_at >= DUE + 14 ))
   fi
   [[ $(git --git-dir="$REMOTE" rev-parse "main~${#accepted[@]}") == "$base" ]]
   case "$CASE" in

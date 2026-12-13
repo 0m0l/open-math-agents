@@ -316,12 +316,14 @@ ready_review_slot() {
 # A slot's copy must be refreshed when a tools/ file its review reads changes. These files are read only from the
 # merger's own checkout (base/) or by other jobs, never from a slot (30 Nov: each push of merger_priority.txt, the
 # batch checker or the physics tools re-copied all 54 slots, 10-12 minutes of reduced capacity per push). Anything
-# not listed, including a new file, still refreshes every slot. .github/merger-full-tools-refresh (any content) turns
+# not listed, including a new file, still refreshes every slot. (The batch and site lanes' own scripts too: no review
+# reads them; 12 Dec 13:05Z, a batch_lib.sh push dropped busy slots to 21/46 for ~10 min.) .github/merger-full-tools-refresh (any content) turns
 # this off: the whole tools/ tree decides again.
 REVIEW_TOOLS_EXEMPT="merger_priority.txt merger_batch_dispatch.sh requeue.tsv batch_census.sh batch_check.sh
   batch_check_yml.py batch_pr.sh batch_routes.py batch_handover.py physics_check.py physics_claim.py physics_evidence_check.py
-  physics_record.py physics_requirements.txt physics_run.sh proposal_check.py proposal_vote.py
-  review_vote.py writeup_check.py ledger_backfill.mjs fleet.sh audit_solved.txt"
+  physics_merge.py physics_record.py physics_requirements.txt physics_run.sh proposal_check.py proposal_vote.py
+  review_vote.py writeup_check.py ledger_backfill.mjs fleet.sh audit_solved.txt
+  batch_lib.sh site_batch.sh site_batch_remote.sh site_lane.sh site_split.sh"
 review_tools_rev() {  # $1 a checkout of main: a digest of tools/ without the exempt files
   local repo=$1 list
   [[ ! -e "$repo/.github/merger-full-tools-refresh" ]] || return 1

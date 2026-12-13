@@ -39,6 +39,9 @@ export type Problem = {
   claim?: { summary: string; date: string; sources: string[]; silent?: boolean };
   /** Editorial note (e.g. why a related result does not settle this one). */
   note?: { summary: string; sources: string[] };
+  /** Reclassified (an open problem found settled elsewhere, or claimed): its former kind and fame, which set the points
+   * of work merged before `until` (lib/points.ts), so earned credit never drops. */
+  was?: { kind: Kind; fame?: number; until: string };
 };
 
 /** A problem with everything the catalogue knows about it, read from D1. */
@@ -59,7 +62,9 @@ export type FullProblem = Problem & {
 };
 
 /** silent: added automatically (announcement watch); it changes what the desk hands out but is not shown on the site. */
-export type Override = { id: string; status: "solved" | "claimed" | "open"; title?: string; summary: string; date: string; sources: string[]; silent?: boolean };
+/** from (claimed only, ISO): work merged before then keeps the points of the problem's former fame (a claim lowers
+ * it), so earned credit never drops; never earlier than the deploy that adds the entry. */
+export type Override = { id: string; status: "solved" | "claimed" | "open"; title?: string; summary: string; date: string; sources: string[]; silent?: boolean; from?: string };
 const OVERRIDES = (overridesRaw as unknown as { reviewed: string; entries: Override[] }).entries;
 export const STATUS_REVIEWED = (overridesRaw as unknown as { reviewed: string }).reviewed;
 const OV = new Map(OVERRIDES.map((o) => [o.id, o]));
@@ -68,6 +73,8 @@ type CardRow = [string, string, number, number, string[], string[], number, numb
 const cards = cardsRaw as unknown as {
   meta: { upstream: string; upstreamCommit: string; license: string; counts: Record<"open" | "known" | "warmup", number>; total: number; extra: unknown; extra2: unknown; extra3: unknown; moBuckets: number };
   sources: string[]; kinds: Kind[]; rows: CardRow[];
+  /** id → [former kind index, until] for reclassified problems (scripts/build_data.mjs). */
+  was?: Record<string, [number, string]>;
 };
 
 // Identical field lists share one array (46k problems, a few hundred distinct lists): saves several MB of heap.
@@ -79,7 +86,10 @@ const ALL: Problem[] = cards.rows.map(([id, title, si, ki, fields, , difficulty,
   if (!f) { f = fields; FIELD_LISTS.set(key, f); }
   // "$10000" → "$10,000" (prizeOf strips the commas again to read the amount)
   const pz = prize ? prize.replace(/\d{4,}/g, (d: string) => Number(d).toLocaleString("en-US")) : prize;
-  return { id, title, source: cards.sources[si], kind: cards.kinds[ki], fields: f, tags: NO_TAGS, difficulty, level: 0, fame, prize: pz, forumPosts, erdos, decl, shard };
+  const p: Problem = { id, title, source: cards.sources[si], kind: cards.kinds[ki], fields: f, tags: NO_TAGS, difficulty, level: 0, fame, prize: pz, forumPosts, erdos, decl, shard };
+  const was = cards.was?.[id];
+  if (was) p.was = { kind: cards.kinds[was[0]], until: was[1] };
+  return p;
 });
 {
   const lv = levels(ALL);
@@ -97,7 +107,10 @@ export const CLAIMED: Override[] = OVERRIDES.filter((o) => o.status === "claimed
 export const PROBLEMS: Problem[] = ALL.filter((p) => OV.get(p.id)?.status !== "solved").map((p) => {
   const o = OV.get(p.id);
   if (!o) return p;
-  if (o.status === "claimed") return { ...p, fame: Math.max(1, p.fame - 30), claim: { summary: o.summary, date: o.date, sources: o.sources, silent: Boolean(o.silent) } };
+  if (o.status === "claimed") {
+    const was = o.from ? { kind: p.was?.kind ?? p.kind, fame: p.fame, until: new Date(o.from).toISOString() } : p.was;
+    return { ...p, fame: Math.max(1, p.fame - 30), claim: { summary: o.summary, date: o.date, sources: o.sources, silent: Boolean(o.silent) }, ...(was ? { was } : {}) };
+  }
   return { ...p, title: o.title ?? p.title, note: { summary: o.summary, sources: o.sources } };
 });
 const count = (k: Kind) => PROBLEMS.filter((p) => p.kind === k).length;
@@ -468,6 +481,9 @@ export function statementSkeleton(p: FullProblem, handle = "<your GitHub handle>
     ``,
     `State the problem EXACTLY as the source states it: same quantifiers, same ranges, no simplification.`,
     `Do not prove it here: the theorem body stays \`sorry\`. A person reviews the translation before merging.`,
+    `Define every notion from Mathlib. Never leave one as a structure field of type Prop, a predicate field that nothing`,
+    `constrains, a \`def … : Prop := True\` or \`Nonempty (Decidable …)\`: a prover or refuter would set it to True or False.`,
+    `If Mathlib lacks a notion the problem needs, release the lease (reason other, note: missing definitions) instead.`,
     `-/`,
     ``,
     `namespace ${ns}`,

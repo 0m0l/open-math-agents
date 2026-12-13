@@ -5,38 +5,31 @@ import Mathlib
 -- Resolution checker: Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/RamseyNumbers.ramsey_number_four_five.R1.H1.R1.H3.R1.H4.R1.H2.R1.H1.R1.H1.lean (via LTS Wiki)
 -- Clause families, unit clauses and the checker wrapper: adapted by r45-a1 (Pampasgras fleet); the gluing part by r45-a4.
 namespace OMA.R45
-def g16Mask : Nat := 0xcb94e332f53ae143a3b6933356490b
-def edgeBit (mask i j : Nat) : Bool :=
-  mask.testBit (j * (j - 1) / 2 + i)
-def symEdge (mask i j : Nat) : Bool :=
-  if i < j then edgeBit mask i j else edgeBit mask j i
-def bit (v : Nat) : Nat := Nat.shiftLeft 1 v
-def sat (a : Nat → Bool) (p n : Nat) : Prop :=
+def ε1 (v : Nat) : Nat := Nat.shiftLeft 1 v
+def Ξ0 (a : Nat → Bool) (p n : Nat) : Prop :=
   ∃ v, (p.testBit v = true ∧ a v = true) ∨ (n.testBit v = true ∧ a v = false)
-def validCl (a : Nat → Bool) (c : Nat × Nat) : Prop :=
-  (c.1 &&& c.2 = 0) ∧ sat a c.1 c.2
-def allBitsBelow (nv : Nat) (c : Nat × Nat) : Prop :=
-  ∀ v, (c.1.testBit v = true ∨ c.2.testBit v = true) → v < nv
-private lemma testBit_bit (v w : Nat) : (bit v).testBit w = decide (v = w) := by
+def γ (a : Nat → Bool) (c : Nat × Nat) : Prop :=
+  (c.1 &&& c.2 = 0) ∧ Ξ0 a c.1 c.2
+private lemma ε6 (v w : Nat) : (ε1 v).testBit w = decide (v = w) := by
   change (1 <<< v).testBit w = decide (v = w)
   rw [Nat.shiftLeft_eq, one_mul, Nat.testBit_two_pow]
-private lemma testBit_lor (x y w : Nat) :
+private lemma ο7 (x y w : Nat) :
     (Nat.lor x y).testBit w = (x.testBit w || y.testBit w) :=
   Nat.testBit_or x y w
-private lemma land_comm_local (x y : Nat) : x &&& y = y &&& x := by
+private lemma ε2 (x y : Nat) : x &&& y = y &&& x := by
   apply Nat.eq_of_testBit_eq
   intro i
   rw [Nat.testBit_and, Nat.testBit_and, Bool.and_comm]
-private lemma lor_comm_local (x y : Nat) : x ||| y = y ||| x := by
+private lemma ε8 (x y : Nat) : x ||| y = y ||| x := by
   apply Nat.eq_of_testBit_eq
   intro i
   rw [Nat.testBit_or, Nat.testBit_or, Bool.or_comm]
-private lemma testBit_eq_false_of_land_zero {x y : Nat} (h : x &&& y = 0) {v : Nat}
+private lemma γ8 {x y : Nat} (h : x &&& y = 0) {v : Nat}
     (hx : x.testBit v = true) : y.testBit v = false := by
   have h0 : (x &&& y).testBit v = false := by rw [h]; simp
   rw [Nat.testBit_and, hx, Bool.true_and] at h0
   exact h0
-private lemma exists_pow_two_of_land_pred_zero :
+private lemma γ5 :
     ∀ d : Nat, d ≠ 0 → d &&& (d - 1) = 0 → ∃ v : Nat, d = 2 ^ v := by
   intro d
   induction d using Nat.strong_induction_on with
@@ -80,7 +73,7 @@ private lemma exists_pow_two_of_land_pred_zero :
     obtain ⟨v, hv⟩ := ih k (by omega) hknz hkland
     refine ⟨v + 1, ?_⟩
     rw [hdk, hv, pow_succ']
-def resStep : Nat × Nat → Nat × Nat → Option (Nat × Nat)
+def θ2 : Nat × Nat → Nat × Nat → Option (Nat × Nat)
   | (p1, n1), (p2, n2) =>
     let d1 := Nat.land p1 n2
     let d2 := Nat.land n1 p2
@@ -99,13 +92,13 @@ def resStep : Nat × Nat → Nat × Nat → Option (Nat × Nat)
         | true => some (Nat.xor (Nat.lor p1 p2) d2, Nat.xor (Nat.lor n1 n2) d2)
         | false => none
       | false => none
-private lemma resDir_sound {a : Nat → Bool} {c1 c2 : Nat × Nat}
-    (h1 : validCl a c1) (h2 : validCl a c2)
+private lemma η7 {a : Nat → Bool} {c1 c2 : Nat × Nat}
+    (h1 : γ a c1) (h2 : γ a c2)
     (hd2 : c1.2 &&& c2.1 = 0) (hd1ne : c1.1 &&& c2.2 ≠ 0)
     (hpow : (c1.1 &&& c2.2) &&& ((c1.1 &&& c2.2) - 1) = 0) :
-    validCl a ((c1.1 ||| c2.1) ^^^ (c1.1 &&& c2.2), (c1.2 ||| c2.2) ^^^ (c1.1 &&& c2.2)) := by
+    γ a ((c1.1 ||| c2.1) ^^^ (c1.1 &&& c2.2), (c1.2 ||| c2.2) ^^^ (c1.1 &&& c2.2)) := by
   set d1 := c1.1 &&& c2.2 with hd1def
-  obtain ⟨v, hv⟩ := exists_pow_two_of_land_pred_zero d1 hd1ne hpow
+  obtain ⟨v, hv⟩ := γ5 d1 hd1ne hpow
   have hdv : ∀ w, d1.testBit w = decide (v = w) := by
     intro w; rw [hv, Nat.testBit_two_pow]
   have hp1v : c1.1.testBit v = true := by
@@ -116,7 +109,7 @@ private lemma resDir_sound {a : Nat → Bool} {c1 c2 : Nat × Nat}
     have h : d1.testBit v = true := by rw [hdv]; simp
     rw [hd1def, Nat.testBit_and, Bool.and_eq_true] at h
     exact h.2
-  have hn1v : c1.2.testBit v = false := testBit_eq_false_of_land_zero h1.1 hp1v
+  have hn1v : c1.2.testBit v = false := γ8 h1.1 hp1v
   have hp2v : c2.1.testBit v = false := by
     have h0 : (c2.1 &&& c2.2).testBit v = false := by rw [h2.1]; simp
     rw [Nat.testBit_and, hn2v, Bool.and_true] at h0; exact h0
@@ -162,12 +155,12 @@ private lemma resDir_sound {a : Nat → Bool} {c1 c2 : Nat × Nat}
         rw [Nat.testBit_xor, Nat.testBit_or, hdv, decide_eq_false hne, hp]; simp
       · right; refine ⟨?_, ha⟩
         rw [Nat.testBit_xor, Nat.testBit_or, hdv, decide_eq_false hne, hn]; simp
-theorem resStep_sound {a : Nat → Bool} {c1 c2 c3 : Nat × Nat}
-    (h1 : validCl a c1) (h2 : validCl a c2) (hres : resStep c1 c2 = some c3) :
-    validCl a c3 := by
+theorem ξ2 {a : Nat → Bool} {c1 c2 c3 : Nat × Nat}
+    (h1 : γ a c1) (h2 : γ a c2) (hres : θ2 c1 c2 = some c3) :
+    γ a c3 := by
   rcases c1 with ⟨p1, n1⟩
   rcases c2 with ⟨p2, n2⟩
-  unfold resStep at hres
+  unfold θ2 at hres
   dsimp only at hres
   cases he1 : Nat.beq (Nat.land n1 p2) 0 with
   | true =>
@@ -181,7 +174,7 @@ theorem resStep_sound {a : Nat → Bool} {c1 c2 c3 : Nat × Nat}
       | true =>
         rw [he3] at hres; dsimp only at hres
         injection hres with h3; subst h3
-        exact resDir_sound h1 h2 (Nat.eq_of_beq_eq_true he1)
+        exact η7 h1 h2 (Nat.eq_of_beq_eq_true he1)
           (Nat.ne_of_beq_eq_false he2) (Nat.eq_of_beq_eq_true he3)
   | false =>
     rw [he1] at hres; dsimp only at hres
@@ -194,12 +187,12 @@ theorem resStep_sound {a : Nat → Bool} {c1 c2 c3 : Nat × Nat}
       | true =>
         rw [he3] at hres; dsimp only at hres
         injection hres with h3; subst h3
-        have hcomm : p2 &&& n1 = n1 &&& p2 := land_comm_local _ _
-        have hsym := resDir_sound h2 h1
-          (by rw [land_comm_local]; exact Nat.eq_of_beq_eq_true he2)
+        have hcomm : p2 &&& n1 = n1 &&& p2 := ε2 _ _
+        have hsym := η7 h2 h1
+          (by rw [ε2]; exact Nat.eq_of_beq_eq_true he2)
           (by rw [hcomm]; exact Nat.ne_of_beq_eq_false he1)
           (by rw [hcomm]; exact Nat.eq_of_beq_eq_true he3)
-        rw [lor_comm_local p2 p1, lor_comm_local n2 n1, hcomm] at hsym
+        rw [ε8 p2 p1, ε8 n2 n1, hcomm] at hsym
         exact hsym
 inductive BTree (α : Type) where
   | leaf (v : α)
@@ -242,62 +235,62 @@ private lemma BTree.set_all {α : Type} {P : α → Prop} :
     cases Nat.beq (Nat.land k 1) 0
     · exact ⟨hl, r.set_all hr _ _ hx⟩
     · exact ⟨l.set_all hl _ _ hx, hr⟩
-def filterMaskAux {α : Type} : Nat → List α → List α → List α
+def α3 {α : Type} : Nat → List α → List α → List α
   | _, [], acc => acc.reverse
   | m, c :: cs, acc =>
     match Nat.beq (Nat.land m 1) 0 with
-    | true => filterMaskAux (Nat.shiftRight m 1) cs acc
-    | false => filterMaskAux (Nat.shiftRight m 1) cs (c :: acc)
-def filterMask {α : Type} (m : Nat) (cs : List α) : List α :=
-  filterMaskAux m cs []
-private lemma mem_filterMaskAux {α : Type} :
+    | true => α3 (Nat.shiftRight m 1) cs acc
+    | false => α3 (Nat.shiftRight m 1) cs (c :: acc)
+def η2 {α : Type} (m : Nat) (cs : List α) : List α :=
+  α3 m cs []
+private lemma γ2 {α : Type} :
     ∀ (cs acc : List α) (m : Nat) (x : α),
-      x ∈ filterMaskAux m cs acc → x ∈ cs ∨ x ∈ acc
+      x ∈ α3 m cs acc → x ∈ cs ∨ x ∈ acc
   | [], acc, _, x, hx => by
-    simp [filterMaskAux] at hx
+    simp [α3] at hx
     exact Or.inr hx
   | c :: cs, acc, m, x, hx => by
-    unfold filterMaskAux at hx
+    unfold α3 at hx
     cases h : Nat.beq (Nat.land m 1) 0
     · rw [h] at hx
-      rcases mem_filterMaskAux cs (c :: acc) _ x hx with h1 | h2
+      rcases γ2 cs (c :: acc) _ x hx with h1 | h2
       · exact Or.inl (List.mem_cons_of_mem c h1)
       · rcases List.mem_cons.mp h2 with rfl | h3
         · exact Or.inl List.mem_cons_self
         · exact Or.inr h3
     · rw [h] at hx
-      rcases mem_filterMaskAux cs acc _ x hx with h1 | h2
+      rcases γ2 cs acc _ x hx with h1 | h2
       · exact Or.inl (List.mem_cons_of_mem c h1)
       · exact Or.inr h2
-private lemma mem_filterMask {α : Type} {m : Nat} {cs : List α} {x : α}
-    (hx : x ∈ filterMask m cs) : x ∈ cs := by
-  rcases mem_filterMaskAux cs [] m x hx with h | h
+private lemma ν3 {α : Type} {m : Nat} {cs : List α} {x : α}
+    (hx : x ∈ η2 m cs) : x ∈ cs := by
+  rcases γ2 cs [] m x hx with h | h
   · exact h
   · cases h
-def loadTreeAux {α : Type} : BTree α → Nat → List α → BTree α
+def ε7 {α : Type} : BTree α → Nat → List α → BTree α
   | t, _, [] => t
-  | t, idx, c :: cs => loadTreeAux (t.set idx c) (idx + 1) cs
-private lemma loadTreeAux_all {α : Type} {P : α → Prop} :
+  | t, idx, c :: cs => ε7 (t.set idx c) (idx + 1) cs
+private lemma ε3 {α : Type} {P : α → Prop} :
     ∀ (cs : List α) (t : BTree α) (idx : Nat),
-      t.All P → (∀ c ∈ cs, P c) → (loadTreeAux t idx cs).All P
+      t.All P → (∀ c ∈ cs, P c) → (ε7 t idx cs).All P
   | [], _t, _, ht, _ => ht
   | c :: cs, t, idx, ht, hcs =>
-    loadTreeAux_all cs (t.set idx c) (idx + 1)
+    ε3 cs (t.set idx c) (idx + 1)
       (t.set_all ht idx c (hcs c List.mem_cons_self))
       (fun x hx => hcs x (List.mem_cons_of_mem c hx))
-def loadTree (depth : Nat) (cs : List (Nat × Nat)) : Option (BTree (Nat × Nat)) :=
+def δ8 (depth : Nat) (cs : List (Nat × Nat)) : Option (BTree (Nat × Nat)) :=
   match cs with
   | [] => none
-  | c0 :: _ => some (loadTreeAux (BTree.mkD c0 depth) 0 cs)
-private lemma loadTree_all {P : (Nat × Nat) → Prop} {depth : Nat} {cs : List (Nat × Nat)}
-    {t : BTree (Nat × Nat)} (hcs : ∀ c ∈ cs, P c) (hload : loadTree depth cs = some t) :
+  | c0 :: _ => some (ε7 (BTree.mkD c0 depth) 0 cs)
+private lemma ξ5 {P : (Nat × Nat) → Prop} {depth : Nat} {cs : List (Nat × Nat)}
+    {t : BTree (Nat × Nat)} (hcs : ∀ c ∈ cs, P c) (hload : δ8 depth cs = some t) :
     t.All P := by
   cases cs with
-  | nil => simp [loadTree] at hload
+  | nil => simp [δ8] at hload
   | cons c0 rest =>
-    simp only [loadTree, Option.some.injEq] at hload
+    simp only [δ8, Option.some.injEq] at hload
     subst hload
-    exact loadTreeAux_all (c0 :: rest) (BTree.mkD c0 depth) 0
+    exact ε3 (c0 :: rest) (BTree.mkD c0 depth) 0
       (BTree.all_mkD (hcs c0 List.mem_cons_self) depth) hcs
 inductive BitStream where
   | mk (cur rem : Nat) (chunks : List Nat)
@@ -310,7 +303,7 @@ def BitStream.next (bits mask perChunkM1 : Nat) : BitStream → Option (Nat × B
       | w :: ws => some (Nat.land w mask, .mk (Nat.shiftRight w bits) perChunkM1 ws)
     | r + 1 =>
       some (Nat.land cur mask, .mk (Nat.shiftRight cur bits) r chunks)
-def runChain (bits mask perChunkM1 : Nat) (t : BTree (Nat × Nat)) (st : BitStream)
+def γ9 (bits mask perChunkM1 : Nat) (t : BTree (Nat × Nat)) (st : BitStream)
     (acc : Nat × Nat) (fuel : Nat) : Option ((Nat × Nat) × BitStream) :=
   match fuel with
   | 0 => none
@@ -321,16 +314,16 @@ def runChain (bits mask perChunkM1 : Nat) (t : BTree (Nat × Nat)) (st : BitStre
       match tok with
       | 0 => some (acc, st1)
       | sl + 1 =>
-        match resStep acc (t.get sl) with
+        match θ2 acc (t.get sl) with
         | none => none
-        | some acc' => runChain bits mask perChunkM1 t st1 acc' f
-private lemma runChain_sound {a : Nat → Bool} {bits mask perChunkM1 : Nat}
-    {t : BTree (Nat × Nat)} (ht : t.All (validCl a)) :
-    ∀ fuel st acc res st', validCl a acc →
-      runChain bits mask perChunkM1 t st acc fuel = some (res, st') → validCl a res
-  | 0, _, _, _, _, _, h => by simp [runChain] at h
+        | some acc' => γ9 bits mask perChunkM1 t st1 acc' f
+private lemma ε9 {a : Nat → Bool} {bits mask perChunkM1 : Nat}
+    {t : BTree (Nat × Nat)} (ht : t.All (γ a)) :
+    ∀ fuel st acc res st', γ a acc →
+      γ9 bits mask perChunkM1 t st acc fuel = some (res, st') → γ a res
+  | 0, _, _, _, _, _, h => by simp [γ9] at h
   | f + 1, st, acc, res, st', hacc, h => by
-    unfold runChain at h
+    unfold γ9 at h
     cases hnext : st.next bits mask perChunkM1 with
     | none => rw [hnext] at h; cases h
     | some p =>
@@ -344,13 +337,13 @@ private lemma runChain_sound {a : Nat → Bool} {bits mask perChunkM1 : Nat}
         exact this ▸ hacc
       | succ sl =>
         dsimp only at h
-        cases hres : resStep acc (t.get sl) with
+        cases hres : θ2 acc (t.get sl) with
         | none => rw [hres] at h; cases h
         | some acc' =>
           rw [hres] at h
-          have hacc' : validCl a acc' := resStep_sound hacc (t.get_all ht sl) hres
-          exact runChain_sound ht f st1 acc' res st' hacc' h
-def runSteps (bits mask perChunkM1 : Nat) (t : BTree (Nat × Nat)) (st : BitStream)
+          have hacc' : γ a acc' := ξ2 hacc (t.get_all ht sl) hres
+          exact ε9 ht f st1 acc' res st' hacc' h
+def δ9 (bits mask perChunkM1 : Nat) (t : BTree (Nat × Nat)) (st : BitStream)
     (steps : Nat) (chainFuel : Nat) : Bool :=
   match steps with
   | 0 => false
@@ -367,18 +360,18 @@ def runSteps (bits mask perChunkM1 : Nat) (t : BTree (Nat × Nat)) (st : BitStre
           match firstTok with
           | 0 => false
           | h0 + 1 =>
-            match runChain bits mask perChunkM1 t st2 (t.get h0) chainFuel with
+            match γ9 bits mask perChunkM1 t st2 (t.get h0) chainFuel with
             | none => false
             | some ((p, n), st3) =>
               match Nat.beq p 0, Nat.beq n 0 with
               | true, true => true
-              | _, _ => runSteps bits mask perChunkM1 (t.set dst (p, n)) st3 s chainFuel
-theorem runSteps_sound {a : Nat → Bool} {bits mask perChunkM1 : Nat} :
-    ∀ steps t st cf, t.All (validCl a) →
-      runSteps bits mask perChunkM1 t st steps cf = true → False
-  | 0, _, _, _, _, h => by simp [runSteps] at h
+              | _, _ => δ9 bits mask perChunkM1 (t.set dst (p, n)) st3 s chainFuel
+theorem β8 {a : Nat → Bool} {bits mask perChunkM1 : Nat} :
+    ∀ steps t st cf, t.All (γ a) →
+      δ9 bits mask perChunkM1 t st steps cf = true → False
+  | 0, _, _, _, _, h => by simp [δ9] at h
   | s + 1, t, st, cf, ht, h => by
-    unfold runSteps at h
+    unfold δ9 at h
     cases h1 : st.next bits mask perChunkM1 with
     | none => rw [h1] at h; cases h
     | some p1 =>
@@ -397,169 +390,46 @@ theorem runSteps_sound {a : Nat → Bool} {bits mask perChunkM1 : Nat} :
           | zero => cases h
           | succ h0 =>
             dsimp only at h
-            cases h3 : runChain bits mask perChunkM1 t st2 (t.get h0) cf with
+            cases h3 : γ9 bits mask perChunkM1 t st2 (t.get h0) cf with
             | none => rw [h3] at h; cases h
             | some p3 =>
               rcases p3 with ⟨⟨p, n⟩, st3⟩
               rw [h3] at h
               dsimp only at h
-              have hcl : validCl a (p, n) := runChain_sound ht cf st2 (t.get h0) (p, n) st3 (t.get_all ht h0) h3
+              have hcl : γ a (p, n) := ε9 ht cf st2 (t.get h0) (p, n) st3 (t.get_all ht h0) h3
               cases hb1 : Nat.beq p 0 <;> cases hb2 : Nat.beq n 0
-              · rw [hb1, hb2] at h; exact runSteps_sound s _ st3 cf (t.set_all ht dst (p, n) hcl) h
-              · rw [hb1, hb2] at h; exact runSteps_sound s _ st3 cf (t.set_all ht dst (p, n) hcl) h
-              · rw [hb1, hb2] at h; exact runSteps_sound s _ st3 cf (t.set_all ht dst (p, n) hcl) h
+              · rw [hb1, hb2] at h; exact β8 s _ st3 cf (t.set_all ht dst (p, n) hcl) h
+              · rw [hb1, hb2] at h; exact β8 s _ st3 cf (t.set_all ht dst (p, n) hcl) h
+              · rw [hb1, hb2] at h; exact β8 s _ st3 cf (t.set_all ht dst (p, n) hcl) h
               · have hc1 : p = 0 := Nat.eq_of_beq_eq_true hb1
                 have hc2 : n = 0 := Nat.eq_of_beq_eq_true hb2
                 obtain ⟨v, hv⟩ := hcl.2
                 rw [hc1, hc2] at hv
                 simp at hv
 
-def eqCl : List (Nat × Nat) → List (Nat × Nat) → Bool
-  | [], [] => true
-  | (p1, n1) :: r1, (p2, n2) :: r2 =>
-    match Nat.beq p1 p2 with
-    | false => false
-    | true =>
-      match Nat.beq n1 n2 with
-      | false => false
-      | true => eqCl r1 r2
-  | _, _ => false
-theorem eqCl_sound : ∀ (l1 l2 : List (Nat × Nat)), eqCl l1 l2 = true → l1 = l2
-  | [], [], _ => rfl
-  | [], _ :: _, h => by simp [eqCl] at h
-  | _ :: _, [], h => by simp [eqCl] at h
-  | (p1, n1) :: r1, (p2, n2) :: r2, h => by
-    unfold eqCl at h
-    cases hp : Nat.beq p1 p2 with
-    | false => rw [hp] at h; cases h
-    | true =>
-      rw [hp] at h
-      dsimp only at h
-      cases hn : Nat.beq n1 n2 with
-      | false => rw [hn] at h; cases h
-      | true =>
-        rw [hn] at h
-        dsimp only at h
-        have e1 : p1 = p2 := Nat.eq_of_beq_eq_true hp
-        have e2 : n1 = n2 := Nat.eq_of_beq_eq_true hn
-        rw [e1, e2, eqCl_sound r1 r2 h]
-def runSeg (bits mask perChunkM1 : Nat) (t : BTree (Nat × Nat)) (st : BitStream)
-    (steps : Nat) (chainFuel : Nat) : Option (BTree (Nat × Nat)) :=
-  match steps with
-  | 0 => some t
-  | s + 1 =>
-    match st.next bits mask perChunkM1 with
-    | none => none
-    | some (dstTok, st1) =>
-      match dstTok with
-      | 0 => none
-      | dst + 1 =>
-        match st1.next bits mask perChunkM1 with
-        | none => none
-        | some (firstTok, st2) =>
-          match firstTok with
-          | 0 => none
-          | h0 + 1 =>
-            match runChain bits mask perChunkM1 t st2 (t.get h0) chainFuel with
-            | none => none
-            | some (cl, st3) => runSeg bits mask perChunkM1 (t.set dst cl) st3 s chainFuel
-theorem runSeg_sound {a : Nat → Bool} {bits mask perChunkM1 : Nat} :
-    ∀ steps t st cf t', t.All (validCl a) →
-      runSeg bits mask perChunkM1 t st steps cf = some t' → t'.All (validCl a)
-  | 0, t, _, _, t', ht, h => by
-    simp only [runSeg, Option.some.injEq] at h
-    exact h ▸ ht
-  | s + 1, t, st, cf, t', ht, h => by
-    unfold runSeg at h
-    cases h1 : st.next bits mask perChunkM1 with
-    | none => rw [h1] at h; cases h
-    | some p1 =>
-      rcases p1 with ⟨dstTok, st1⟩
-      rw [h1] at h
-      cases dstTok with
-      | zero => cases h
-      | succ dst =>
-        dsimp only at h
-        cases h2 : st1.next bits mask perChunkM1 with
-        | none => rw [h2] at h; cases h
-        | some p2 =>
-          rcases p2 with ⟨firstTok, st2⟩
-          rw [h2] at h
-          cases firstTok with
-          | zero => cases h
-          | succ h0 =>
-            dsimp only at h
-            cases h3 : runChain bits mask perChunkM1 t st2 (t.get h0) cf with
-            | none => rw [h3] at h; cases h
-            | some p3 =>
-              rcases p3 with ⟨cl, st3⟩
-              rw [h3] at h
-              dsimp only at h
-              have hcl : validCl a cl :=
-                runChain_sound ht cf st2 (t.get h0) cl st3 (t.get_all ht h0) h3
-              exact runSeg_sound s _ st3 cf t' (t.set_all ht dst cl hcl) h
-def checkSeg (depth tokBits tokMask perChunkM1 steps chainFuel fMask : Nat)
-    (F Lin Lout : List (Nat × Nat)) (outSlots : List Nat) (chunks : List Nat) : Bool :=
-  match loadTree depth (filterMask fMask F ++ Lin) with
-  | none => false
-  | some t =>
-    match runSeg tokBits tokMask perChunkM1 t (.mk 0 0 chunks) steps chainFuel with
-    | none => false
-    | some t' => eqCl (outSlots.map t'.get) Lout
-theorem seg_sound (depth tokBits tokMask perChunkM1 steps chainFuel fMask : Nat)
-    (F Lin Lout : List (Nat × Nat)) (outSlots : List Nat) (chunks : List Nat)
-    (h : checkSeg depth tokBits tokMask perChunkM1 steps chainFuel fMask F Lin Lout outSlots chunks = true)
-    (a : Nat → Bool)
-    (hF : ∀ cl ∈ F, cl.1 &&& cl.2 = 0 ∧ ∃ v, (cl.1.testBit v = true ∧ a v = true) ∨ (cl.2.testBit v = true ∧ a v = false))
-    (hL : ∀ cl ∈ Lin, cl.1 &&& cl.2 = 0 ∧ ∃ v, (cl.1.testBit v = true ∧ a v = true) ∨ (cl.2.testBit v = true ∧ a v = false)) :
-    ∀ cl ∈ Lout, cl.1 &&& cl.2 = 0 ∧ ∃ v, (cl.1.testBit v = true ∧ a v = true) ∨ (cl.2.testBit v = true ∧ a v = false) := by
-  unfold checkSeg at h
-  have hAll : ∀ cl ∈ filterMask fMask F ++ Lin, validCl a cl := by
-    intro cl hcl
-    rw [List.mem_append] at hcl
-    rcases hcl with h' | h'
-    · exact hF cl (mem_filterMask h')
-    · exact hL cl h'
-  cases hload : loadTree depth (filterMask fMask F ++ Lin) with
-  | none => rw [hload] at h; cases h
-  | some t =>
-    rw [hload] at h
-    dsimp only at h
-    cases hrun : runSeg tokBits tokMask perChunkM1 t (.mk 0 0 chunks) steps chainFuel with
-    | none => rw [hrun] at h; cases h
-    | some t' =>
-      rw [hrun] at h
-      dsimp only at h
-      have ht' := runSeg_sound steps t _ chainFuel t' (loadTree_all hAll hload) hrun
-      have heq := eqCl_sound _ _ h
-      intro cl hcl
-      rw [← heq] at hcl
-      rcases List.mem_map.mp hcl with ⟨s, _, rfl⟩
-      exact t'.get_all ht' s
-
-def checkRef (depth tokBits tokMask perChunkM1 steps chainFuel fMask : Nat)
+def α9 (depth tokBits tokMask perChunkM1 steps chainFuel fMask : Nat)
     (F : List (Nat × Nat)) (chunks : List Nat) : Bool :=
-  match loadTree depth (filterMask fMask F) with
+  match δ8 depth (η2 fMask F) with
   | none => false
-  | some t => runSteps tokBits tokMask perChunkM1 t (.mk 0 0 chunks) steps chainFuel
+  | some t => δ9 tokBits tokMask perChunkM1 t (.mk 0 0 chunks) steps chainFuel
 
 end OMA.R45
 
 namespace OMA.R45
 
-theorem checkRef_sound {depth tokBits tokMask perChunkM1 steps chainFuel fMask : Nat}
+theorem ν4 {depth tokBits tokMask perChunkM1 steps chainFuel fMask : Nat}
     {F : List (Nat × Nat)} {chunks : List Nat}
-    (h : checkRef depth tokBits tokMask perChunkM1 steps chainFuel fMask F chunks = true)
-    (a : Nat → Bool) (hF : ∀ cl ∈ F, validCl a cl) : False := by
-  unfold checkRef at h
-  cases hload : loadTree depth (filterMask fMask F) with
+    (h : α9 depth tokBits tokMask perChunkM1 steps chainFuel fMask F chunks = true)
+    (a : Nat → Bool) (hF : ∀ cl ∈ F, γ a cl) : False := by
+  unfold α9 at h
+  cases hload : δ8 depth (η2 fMask F) with
   | none => rw [hload] at h; cases h
   | some t =>
     rw [hload] at h
-    exact runSteps_sound steps t _ chainFuel
-      (loadTree_all (fun cl hcl => hF cl (mem_filterMask hcl)) hload) h
+    exact β8 steps t _ chainFuel
+      (ξ5 (fun cl hcl => hF cl (ν3 hcl)) hload) h
 
-private lemma list_to_finset_fin {n : Nat} {L : List Nat}
+private lemma η8 {n : Nat} {L : List Nat}
     (hpw : L.Pairwise (· < ·)) (hlt : ∀ x ∈ L, x < n) :
     ∃ s : Finset (Fin n), s.card = L.length ∧ ∀ x : Fin n, x ∈ s ↔ x.val ∈ L := by
   let Lf : List (Fin n) := L.pmap (fun x hx => ⟨x, hx⟩) hlt
@@ -581,8 +451,8 @@ end OMA.R45
 
 namespace P17Glue
 -- Column lemmas: Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/RamseyNumbers.ramsey_number_four_five.R1.H1.R1.H1.R1.H1.lean (via LTS Wiki)
-def column (j : Nat) : Nat := j*(j-1)/2
-theorem column_succ (j : Nat) : column (j+1) = column j + j := by
+def κ4 (j : Nat) : Nat := j*(j-1)/2
+theorem θ6 (j : Nat) : κ4 (j+1) = κ4 j + j := by
   cases j with
   | zero => decide
   | succ j =>
@@ -590,10 +460,10 @@ theorem column_succ (j : Nat) : column (j+1) = column j + j := by
     have h : (j+1+1)*(j+1) = (j+1)*j+2*(j+1) := by ring
     rw [h]
     omega
-theorem column_mono : Monotone column := by
+theorem ο8 : Monotone κ4 := by
   apply monotone_nat_of_le_succ
   intro j
-  rw [column_succ]
+  rw [θ6]
   omega
 end P17Glue
 
@@ -601,256 +471,135 @@ namespace P17Glue
 
 open Finset SimpleGraph OMA.R45
 
-/-- All `k`-subsets of `[start, start + rem)` made of allowed vertices (bitmask), as increasing lists. -/
-def subs (allowed : Nat) : Nat → Nat → Nat → List Nat → List (List Nat)
-  | 0, _, _, acc => [acc.reverse]
-  | _ + 1, 0, _, _ => []
-  | k + 1, rem + 1, start, acc =>
-    (if allowed.testBit start then subs allowed k rem (start + 1) (start :: acc) else []) ++
-    subs allowed (k + 1) rem (start + 1) acc
-
-theorem subs_spec (allowed : Nat) :
-    ∀ (rem k start : Nat) (acc : List Nat),
-      (∀ x ∈ acc, x < start) → acc.Pairwise (· > ·) → (∀ x ∈ acc, allowed.testBit x = true) →
-      ∀ L ∈ subs allowed k rem start acc,
-        L.length = acc.length + k ∧ L.Pairwise (· < ·) ∧ (∀ x ∈ L, x < start + rem) ∧
-        (∀ x ∈ L, allowed.testBit x = true)
-  | rem, 0, start, acc, hlt, hpw, hal, L, hL => by
-    simp only [subs, List.mem_singleton] at hL
-    subst hL
-    refine ⟨by simp, List.pairwise_reverse.mpr (hpw.imp (fun h => h)), ?_, ?_⟩
-    · intro x hx
-      rw [List.mem_reverse] at hx
-      exact Nat.lt_of_lt_of_le (hlt x hx) (Nat.le_add_right _ _)
-    · intro x hx
-      rw [List.mem_reverse] at hx
-      exact hal x hx
-  | 0, k + 1, start, acc, _, _, _, L, hL => by
-    simp [subs] at hL
-  | rem + 1, k + 1, start, acc, hlt, hpw, hal, L, hL => by
-    unfold subs at hL
-    rw [List.mem_append] at hL
-    rcases hL with hL1 | hL2
-    · split at hL1
-      · rename_i hst
-        have hlt' : ∀ x ∈ start :: acc, x < start + 1 := by
-          intro x hx
-          rcases List.mem_cons.mp hx with rfl | hx'
-          · omega
-          · exact Nat.lt_trans (hlt x hx') (Nat.lt_succ_self _)
-        have hpw' : (start :: acc).Pairwise (· > ·) :=
-          List.pairwise_cons.mpr ⟨fun x hx => hlt x hx, hpw⟩
-        have hal' : ∀ x ∈ start :: acc, allowed.testBit x = true := by
-          intro x hx
-          rcases List.mem_cons.mp hx with rfl | hx'
-          · exact hst
-          · exact hal x hx'
-        have hres := subs_spec allowed rem k (start + 1) (start :: acc) hlt' hpw' hal' L hL1
-        refine ⟨by simpa [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using hres.1,
-                hres.2.1, ?_, hres.2.2.2⟩
-        intro x hx
-        have := hres.2.2.1 x hx
-        omega
-      · cases hL1
-    · have hlt' : ∀ x ∈ acc, x < start + 1 := fun x hx => Nat.lt_trans (hlt x hx) (Nat.lt_succ_self _)
-      have hres := subs_spec allowed rem (k + 1) (start + 1) acc hlt' hpw hal L hL2
-      refine ⟨hres.1, hres.2.1, ?_, hres.2.2.2⟩
-      intro x hx
-      have := hres.2.2.1 x hx
-      omega
-
 /-- Variable of the edge `{i, j}` with `i < j` (graph6 column order). -/
-def ev (i j : Nat) : Nat := j * (j - 1) / 2 + i
+def Ψ (i j : Nat) : Nat := j * (j - 1) / 2 + i
 
-def pairBitsAux (x : Nat) : List Nat → Nat
+def γ3 (x : Nat) : List Nat → Nat
   | [] => 0
-  | y :: ys => Nat.lor (bit (ev x y)) (pairBitsAux x ys)
+  | y :: ys => Nat.lor (ε1 (Ψ x y)) (γ3 x ys)
 
 /-- Bits of all pairs of an increasing list. -/
-def pairBits : List Nat → Nat
+def β7 : List Nat → Nat
   | [] => 0
-  | x :: xs => Nat.lor (pairBitsAux x xs) (pairBits xs)
+  | x :: xs => Nat.lor (γ3 x xs) (β7 xs)
 
-theorem testBit_pairBitsAux (x : Nat) (ys : List Nat) (w : Nat) :
-    (pairBitsAux x ys).testBit w = true ↔ ∃ y ∈ ys, ev x y = w := by
+theorem η6 (x : Nat) (ys : List Nat) (w : Nat) :
+    (γ3 x ys).testBit w = true ↔ ∃ y ∈ ys, Ψ x y = w := by
   induction ys with
-  | nil => simp [pairBitsAux]
-  | cons y ys ih => simp [pairBitsAux, Nat.testBit_or, testBit_bit, ih]
+  | nil => simp [γ3]
+  | cons y ys ih => simp [γ3, Nat.testBit_or, ε6, ih]
 
 
-theorem pairBits_of_mem : ∀ (L : List Nat), L.Pairwise (· < ·) →
-    ∀ x ∈ L, ∀ y ∈ L, x < y → (pairBits L).testBit (ev x y) = true
+theorem ε4 : ∀ (L : List Nat), L.Pairwise (· < ·) →
+    ∀ x ∈ L, ∀ y ∈ L, x < y → (β7 L).testBit (Ψ x y) = true
   | [], _, x, hx, _, _, _ => absurd hx List.not_mem_nil
   | z :: zs, hpw, x, hx, y, hy, hxy => by
     rw [List.pairwise_cons] at hpw
-    unfold pairBits
-    rw [testBit_lor]
+    unfold β7
+    rw [ο7]
     rcases List.mem_cons.mp hx with rfl | hx'
     · rcases List.mem_cons.mp hy with rfl | hy'
       · omega
-      · simp [(testBit_pairBitsAux x zs _).mpr ⟨y, hy', rfl⟩]
+      · simp [(η6 x zs _).mpr ⟨y, hy', rfl⟩]
     · have hzx := hpw.1 x hx'
       rcases List.mem_cons.mp hy with rfl | hy'
       · omega
-      · simp [pairBits_of_mem zs hpw.2 x hx' y hy' hxy]
+      · simp [ε4 zs hpw.2 x hx' y hy' hxy]
 
-theorem ev_lt_of_lt {i j j' : Nat} (hij : i < j) (hjj : j < j') (i' : Nat) : ev i j < ev i' j' := by
-  unfold ev
+theorem θ7 {i j j' : Nat} (hij : i < j) (hjj : j < j') (i' : Nat) : Ψ i j < Ψ i' j' := by
+  unfold Ψ
   have h1 : j * (j - 1) / 2 + j ≤ j' * (j' - 1) / 2 := by
-    have hm := P17Glue.column_mono (show j + 1 ≤ j' by omega)
-    have hs := P17Glue.column_succ j
-    unfold P17Glue.column at hm hs
+    have hm := P17Glue.ο8 (show j + 1 ≤ j' by omega)
+    have hs := P17Glue.θ6 j
+    unfold P17Glue.κ4 at hm hs
     simp only [Nat.add_sub_cancel] at hm hs
     omega
   omega
 
-theorem ev_inj {i j i' j' : Nat} (hij : i < j) (hij' : i' < j') (h : ev i j = ev i' j') : i = i' ∧ j = j' := by
+theorem Γ2 {i j i' j' : Nat} (hij : i < j) (hij' : i' < j') (h : Ψ i j = Ψ i' j') : i = i' ∧ j = j' := by
   rcases lt_trichotomy j j' with hj | rfl | hj
-  · exact absurd h (ne_of_lt (ev_lt_of_lt hij hj i'))
-  · unfold ev at h; exact ⟨by omega, rfl⟩
-  · exact absurd h.symm (ne_of_lt (ev_lt_of_lt hij' hj i))
+  · exact absurd h (ne_of_lt (θ7 hij hj i'))
+  · unfold Ψ at h; exact ⟨by omega, rfl⟩
+  · exact absurd h.symm (ne_of_lt (θ7 hij' hj i))
 
 /-- The edge assignment of a graph on `Fin 24`. -/
-noncomputable def asg (G : SimpleGraph (Fin 24)) (k : Nat) : Bool := by
+noncomputable def γ1 (G : SimpleGraph (Fin 24)) (k : Nat) : Bool := by
   classical
-  exact decide (∃ i j : Fin 24, i < j ∧ ev i.val j.val = k ∧ G.Adj i j)
+  exact decide (∃ i j : Fin 24, i < j ∧ Ψ i.val j.val = k ∧ G.Adj i j)
 
-theorem asg_ev (G : SimpleGraph (Fin 24)) {i j : Fin 24} (hij : i < j) :
-    asg G (ev i.val j.val) = true ↔ G.Adj i j := by
-  unfold asg
+theorem κ5 (G : SimpleGraph (Fin 24)) {i j : Fin 24} (hij : i < j) :
+    γ1 G (Ψ i.val j.val) = true ↔ G.Adj i j := by
+  unfold γ1
   simp only [decide_eq_true_eq]
   constructor
   · rintro ⟨i', j', hlt, he, hadj⟩
-    obtain ⟨e1, e2⟩ := ev_inj (Fin.lt_def.mp hlt) (Fin.lt_def.mp hij) he
+    obtain ⟨e1, e2⟩ := Γ2 (Fin.lt_def.mp hlt) (Fin.lt_def.mp hij) he
     have : i' = i := Fin.ext e1
     have : j' = j := Fin.ext e2
     subst_vars
     exact hadj
   · intro h; exact ⟨i, j, hij, rfl, h⟩
 
-/-- Clause family: for every allowed `k`-set given by `subs`, the clause saying that its pairs are not all
-of colour `c` (`true` = adjacent). -/
-def family (allowed k : Nat) (c : Bool) : List (Nat × Nat) :=
-  (subs allowed k 24 0 []).map (fun L => if c then (0, pairBits L) else (pairBits L, 0))
-
-theorem family_sound (G : SimpleGraph (Fin 24)) (allowed k : Nat) (c : Bool)
-    (hP : ∀ S : Finset (Fin 24), S.card = k → (∀ v ∈ S, allowed.testBit v.val = true) →
-      (∀ x ∈ S, ∀ y ∈ S, x < y → (G.Adj x y ↔ c = true)) → False) :
-    ∀ cl ∈ family allowed k c, validCl (asg G) cl := by
-  intro cl hcl
-  unfold family at hcl
-  obtain ⟨L, hL, rfl⟩ := List.mem_map.mp hcl
-  have hspec := subs_spec allowed 24 k 0 [] (by simp) (by simp) (by simp) L hL
-  have hlt : ∀ x ∈ L, x < 24 := by simpa using hspec.2.2.1
-  obtain ⟨S, hScard, hSmem⟩ := list_to_finset_fin hspec.2.1 hlt
-  have hcard : S.card = k := by rw [hScard, hspec.1]; simp
-  have hall : ∀ v ∈ S, allowed.testBit v.val = true := fun v hv => hspec.2.2.2 v.val ((hSmem v).mp hv)
-  have hnot : ¬ (∀ x ∈ S, ∀ y ∈ S, x < y → (G.Adj x y ↔ c = true)) := fun h => hP S hcard hall h
-  push Not at hnot
-  obtain ⟨x, hx, y, hy, hxy, hne⟩ := hnot
-  have hbit : (pairBits L).testBit (ev x.val y.val) = true :=
-    pairBits_of_mem L hspec.2.1 x.val ((hSmem x).mp hx) y.val ((hSmem y).mp hy) (Fin.lt_def.mp hxy)
-  have ha := asg_ev G hxy
-  cases c
-  · -- clause (bits, 0): some pair adjacent
-    have hadj : G.Adj x y := by
-      rcases hne with ⟨h, _⟩ | ⟨_, h⟩
-      · exact h
-      · cases h
-    show validCl (asg G) (pairBits L, 0)
-    refine ⟨by simp, ⟨ev x.val y.val, Or.inl ⟨hbit, ha.mpr hadj⟩⟩⟩
-  · have hnadj : ¬ G.Adj x y := by
-      rcases hne with ⟨_, h⟩ | ⟨h, _⟩
-      · exact absurd rfl h
-      · exact h
-    show validCl (asg G) (0, pairBits L)
-    refine ⟨by simp, ⟨ev x.val y.val, Or.inr ⟨hbit, ?_⟩⟩⟩
-    cases hv : asg G (ev x.val y.val)
-    · rfl
-    · exact absurd (ha.mp hv) hnadj
-
 end P17Glue
 
 namespace P17Glue
 
 open Finset SimpleGraph OMA.R45
 
-def p17w : Nat := 0xd18bd18ba3168c74634668da3d1d1a6b77
+def η9 : Nat := 0xd18bd18ba3168c74634668da3d1d1a6b77
 
-def blockUnits : List (Nat × Nat) :=
+def η3 : List (Nat × Nat) :=
   (List.range 17).flatMap (fun j => (List.range j).map (fun i =>
-    if p17w.testBit (ev i j) then (bit (ev (7 + i) (7 + j)), 0) else (0, bit (ev (7 + i) (7 + j)))))
+    if η9.testBit (Ψ i j) then (ε1 (Ψ (7 + i) (7 + j)), 0) else (0, ε1 (Ψ (7 + i) (7 + j)))))
 
 /-- Units for the pivot `0`: adjacent to `1..6`, non-adjacent to the Paley block `7..23`. -/
-def pUnits4 : List (Nat × Nat) :=
-  (List.range 6).map (fun k => (bit (ev 0 (1 + k)), 0)) ++
-    (List.range 17).map (fun k => (0, bit (ev 0 (7 + k))))
+def ν5 : List (Nat × Nat) :=
+  (List.range 6).map (fun k => (ε1 (Ψ 0 (1 + k)), 0)) ++
+    (List.range 17).map (fun k => (0, ε1 (Ψ 0 (7 + k))))
 
 /-- `L = {0,1,2,3} ∪ M` and `R = {4,5,6} ∪ (block \ M)` as vertex masks (`m` = mask of `M` in the block). -/
 def Tm (m : Nat) : Nat := 15 ||| (m <<< 7)
 def Rm (m : Nat) : Nat := 112 ||| ((m ^^^ (2 ^ 17 - 1)) <<< 7)
 
 /-- Lex clause for the pair `(u, w)`, depth `t`, agreement pattern `n` on the block columns `7..6+t`. -/
-def lexP (u w n : Nat) : Nat → Nat
+def υ5 (u w n : Nat) : Nat → Nat
   | 0 => 0
-  | s + 1 => if n.testBit s then lexP u w n s else lexP u w n s ||| bit (ev u (7 + s)) ||| bit (ev w (7 + s))
-def lexN (u w n : Nat) : Nat → Nat
+  | s + 1 => if n.testBit s then υ5 u w n s else υ5 u w n s ||| ε1 (Ψ u (7 + s)) ||| ε1 (Ψ w (7 + s))
+def υ6 (u w n : Nat) : Nat → Nat
   | 0 => 0
-  | s + 1 => if n.testBit s then lexN u w n s ||| bit (ev u (7 + s)) ||| bit (ev w (7 + s)) else lexN u w n s
-def lexCl (u w t n : Nat) : Nat × Nat :=
-  (lexP u w n t ||| bit (ev u (7 + t)), lexN u w n t ||| bit (ev w (7 + t)))
+  | s + 1 => if n.testBit s then υ6 u w n s ||| ε1 (Ψ u (7 + s)) ||| ε1 (Ψ w (7 + s)) else υ6 u w n s
+def β6 (u w t n : Nat) : Nat × Nat :=
+  (υ5 u w n t ||| ε1 (Ψ u (7 + t)), υ6 u w n t ||| ε1 (Ψ w (7 + t)))
 
 /-- Rows of `1, 2, 3` and of `4, 5, 6` in lexicographic order on the block columns `7..14`. -/
-def symCl : List (Nat × Nat) :=
+def ρ2 : List (Nat × Nat) :=
   [(1, 2), (2, 3), (4, 5), (5, 6)].flatMap (fun p =>
-    (List.range 8).flatMap (fun t => (List.range (2 ^ t)).map (fun n => lexCl p.1 p.2 t n)))
+    (List.range 8).flatMap (fun t => (List.range (2 ^ t)).map (fun n => β6 p.1 p.2 t n)))
 
-def F4 (m : Nat) : List (Nat × Nat) :=
-  blockUnits ++ pUnits4 ++ family (Tm m) 3 true ++ family (Rm m) 4 false ++
-    family (2 ^ 24 - 1) 4 true ++ family (2 ^ 24 - 1) 5 false ++ symCl
+theorem ξ6 (G : SimpleGraph (Fin 24)) {i j : Fin 24} (hij : i < j) (h : G.Adj i j) :
+    γ (γ1 G) (ε1 (Ψ i.val j.val), 0) :=
+  ⟨by simp, ⟨Ψ i.val j.val, Or.inl ⟨by rw [ε6]; simp, (κ5 G hij).mpr h⟩⟩⟩
 
-theorem unit_pos (G : SimpleGraph (Fin 24)) {i j : Fin 24} (hij : i < j) (h : G.Adj i j) :
-    validCl (asg G) (bit (ev i.val j.val), 0) :=
-  ⟨by simp, ⟨ev i.val j.val, Or.inl ⟨by rw [testBit_bit]; simp, (asg_ev G hij).mpr h⟩⟩⟩
-
-theorem unit_neg (G : SimpleGraph (Fin 24)) {i j : Fin 24} (hij : i < j) (h : ¬ G.Adj i j) :
-    validCl (asg G) (0, bit (ev i.val j.val)) := by
-  refine ⟨by simp, ⟨ev i.val j.val, Or.inr ⟨by rw [testBit_bit]; simp, ?_⟩⟩⟩
-  cases hv : asg G (ev i.val j.val)
+theorem ξ7 (G : SimpleGraph (Fin 24)) {i j : Fin 24} (hij : i < j) (h : ¬ G.Adj i j) :
+    γ (γ1 G) (0, ε1 (Ψ i.val j.val)) := by
+  refine ⟨by simp, ⟨Ψ i.val j.val, Or.inr ⟨by rw [ε6]; simp, ?_⟩⟩⟩
+  cases hv : γ1 G (Ψ i.val j.val)
   · rfl
-  · exact absurd ((asg_ev G hij).mp hv) h
+  · exact absurd ((κ5 G hij).mp hv) h
 
-theorem isClique_of_pairs {G : SimpleGraph (Fin 24)} {S : Finset (Fin 24)}
+theorem δ6 {G : SimpleGraph (Fin 24)} {S : Finset (Fin 24)}
     (h : ∀ x ∈ S, ∀ y ∈ S, x < y → G.Adj x y) : G.IsClique (S : Set (Fin 24)) := by
   intro x hx y hy hxy
   rcases lt_or_gt_of_ne hxy with hlt | hgt
   · exact h x hx y hy hlt
   · exact (h y hy x hx hgt).symm
 
-theorem fam_true {G : SimpleGraph (Fin 24)} {k : Nat} {allowed : Nat}
-    (hno : ∀ S : Finset (Fin 24), (∀ v ∈ S, allowed.testBit v.val = true) → ¬ G.IsNClique k S) :
-    ∀ cl ∈ family allowed k true, validCl (asg G) cl := by
-  apply family_sound G allowed k true
-  intro S hcard hall hpairs
-  exact hno S hall ⟨isClique_of_pairs (fun x hx y hy hxy => (hpairs x hx y hy hxy).mpr rfl), hcard⟩
-
-theorem fam_false {G : SimpleGraph (Fin 24)} {k : Nat} {allowed : Nat}
-    (hno : ∀ S : Finset (Fin 24), (∀ v ∈ S, allowed.testBit v.val = true) → ¬ Gᶜ.IsNClique k S) :
-    ∀ cl ∈ family allowed k false, validCl (asg G) cl := by
-  apply family_sound G allowed k false
-  intro S hcard hall hpairs
-  refine hno S hall ⟨isClique_of_pairs (fun x hx y hy hxy => ?_), hcard⟩
-  rw [SimpleGraph.compl_adj]
-  refine ⟨ne_of_lt hxy, fun h => ?_⟩
-  have := (hpairs x hx y hy hxy).mp h
-  cases this
-
-theorem blockUnits_sound (G : SimpleGraph (Fin 24))
+theorem κ0 (G : SimpleGraph (Fin 24))
     (hblock : ∀ i j : Fin 24, 7 ≤ i.val → i < j →
-      (G.Adj i j ↔ p17w.testBit ((j.val - 7) * (j.val - 7 - 1) / 2 + (i.val - 7)) = true)) :
-    ∀ cl ∈ blockUnits, validCl (asg G) cl := by
+      (G.Adj i j ↔ η9.testBit ((j.val - 7) * (j.val - 7 - 1) / 2 + (i.val - 7)) = true)) :
+    ∀ cl ∈ η3, γ (γ1 G) cl := by
   intro cl hcl
-  unfold blockUnits at hcl
+  unfold η3 at hcl
   obtain ⟨j, hj, hcl⟩ := List.mem_flatMap.mp hcl
   obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hcl
   rw [List.mem_range] at hj hi
@@ -858,12 +607,12 @@ theorem blockUnits_sound (G : SimpleGraph (Fin 24))
   let b : Fin 24 := ⟨7 + j, by omega⟩
   have hab : a < b := by rw [Fin.lt_def]; simp [a, b]; omega
   have hb := hblock a b (by simp [a]) hab
-  have e1 : (b.val - 7) * (b.val - 7 - 1) / 2 + (a.val - 7) = ev i j := by
-    simp [a, b, ev]
+  have e1 : (b.val - 7) * (b.val - 7 - 1) / 2 + (a.val - 7) = Ψ i j := by
+    simp [a, b, Ψ]
   rw [e1] at hb
   split_ifs with ht
-  · exact unit_pos G hab (hb.mpr ht)
-  · exact unit_neg G hab (fun h => ht (hb.mp h))
+  · exact ξ6 G hab (hb.mpr ht)
+  · exact ξ7 G hab (fun h => ht (hb.mp h))
 
 end P17Glue
 
@@ -874,70 +623,70 @@ open Finset SimpleGraph OMA.R45
 /-! Explicit input clauses (r45-a4): a clause of a family is given by the vertex mask of its vertex set. -/
 
 /-- The vertices of a vertex mask, increasing. -/
-def vlist (V : Nat) : List Nat := (List.range 24).filter (fun x => V.testBit x)
+def γ4 (V : Nat) : List Nat := (List.range 24).filter (fun x => V.testBit x)
 
-theorem vlist_spec (V : Nat) :
-    (vlist V).Pairwise (· < ·) ∧ ∀ x ∈ vlist V, x < 24 ∧ V.testBit x = true := by
+theorem ρ3 (V : Nat) :
+    (γ4 V).Pairwise (· < ·) ∧ ∀ x ∈ γ4 V, x < 24 ∧ V.testBit x = true := by
   refine ⟨List.Pairwise.filter _ List.pairwise_lt_range, ?_⟩
   intro x hx
-  simp only [vlist, List.mem_filter, List.mem_range] at hx
+  simp only [γ4, List.mem_filter, List.mem_range] at hx
   exact hx
 
 /-- The clause of the vertex set `V`: not all pairs of colour `c`. -/
-def dcl (c : Bool) (V : Nat) : Nat × Nat :=
-  if c then (0, pairBits (vlist V)) else (pairBits (vlist V), 0)
+def ξ8 (c : Bool) (V : Nat) : Nat × Nat :=
+  if c then (0, β7 (γ4 V)) else (β7 (γ4 V), 0)
 
 /-- `V` has `k` vertices, all allowed. -/
-def dOK (allowed k : Nat) (V : Nat) : Bool :=
-  ((vlist V).length == k) && (vlist V).all (fun x => allowed.testBit x)
+def ν8 (allowed k : Nat) (V : Nat) : Bool :=
+  ((γ4 V).length == k) && (γ4 V).all (fun x => allowed.testBit x)
 
-theorem desc_sound (G : SimpleGraph (Fin 24)) (allowed k : Nat) (c : Bool)
+theorem κ6 (G : SimpleGraph (Fin 24)) (allowed k : Nat) (c : Bool)
     (hP : ∀ S : Finset (Fin 24), S.card = k → (∀ v ∈ S, allowed.testBit v.val = true) →
       (∀ x ∈ S, ∀ y ∈ S, x < y → (G.Adj x y ↔ c = true)) → False)
-    (V : Nat) (hV : dOK allowed k V = true) : validCl (asg G) (dcl c V) := by
-  simp only [dOK, Bool.and_eq_true, beq_iff_eq, List.all_eq_true] at hV
+    (V : Nat) (hV : ν8 allowed k V = true) : γ (γ1 G) (ξ8 c V) := by
+  simp only [ν8, Bool.and_eq_true, beq_iff_eq, List.all_eq_true] at hV
   obtain ⟨hlen, hal⟩ := hV
-  obtain ⟨hpw, hmem⟩ := vlist_spec V
-  have hlt : ∀ x ∈ vlist V, x < 24 := fun x hx => (hmem x hx).1
-  obtain ⟨S, hScard, hSmem⟩ := list_to_finset_fin hpw hlt
+  obtain ⟨hpw, hmem⟩ := ρ3 V
+  have hlt : ∀ x ∈ γ4 V, x < 24 := fun x hx => (hmem x hx).1
+  obtain ⟨S, hScard, hSmem⟩ := η8 hpw hlt
   have hcard : S.card = k := by rw [hScard, hlen]
   have hall : ∀ v ∈ S, allowed.testBit v.val = true := fun v hv => hal v.val ((hSmem v).mp hv)
   have hnot : ¬ (∀ x ∈ S, ∀ y ∈ S, x < y → (G.Adj x y ↔ c = true)) := fun h => hP S hcard hall h
   push Not at hnot
   obtain ⟨x, hx, y, hy, hxy, hne⟩ := hnot
-  have hbit : (pairBits (vlist V)).testBit (ev x.val y.val) = true :=
-    pairBits_of_mem (vlist V) hpw x.val ((hSmem x).mp hx) y.val ((hSmem y).mp hy) (Fin.lt_def.mp hxy)
-  have ha := asg_ev G hxy
+  have hbit : (β7 (γ4 V)).testBit (Ψ x.val y.val) = true :=
+    ε4 (γ4 V) hpw x.val ((hSmem x).mp hx) y.val ((hSmem y).mp hy) (Fin.lt_def.mp hxy)
+  have ha := κ5 G hxy
   cases c
   · have hadj : G.Adj x y := by
       rcases hne with ⟨h, _⟩ | ⟨_, h⟩
       · exact h
       · cases h
-    show validCl (asg G) (pairBits (vlist V), 0)
-    exact ⟨by simp, ⟨ev x.val y.val, Or.inl ⟨hbit, ha.mpr hadj⟩⟩⟩
+    show γ (γ1 G) (β7 (γ4 V), 0)
+    exact ⟨by simp, ⟨Ψ x.val y.val, Or.inl ⟨hbit, ha.mpr hadj⟩⟩⟩
   · have hnadj : ¬ G.Adj x y := by
       rcases hne with ⟨_, h⟩ | ⟨h, _⟩
       · exact absurd rfl h
       · exact h
-    show validCl (asg G) (0, pairBits (vlist V))
-    refine ⟨by simp, ⟨ev x.val y.val, Or.inr ⟨hbit, ?_⟩⟩⟩
-    cases hv : asg G (ev x.val y.val)
+    show γ (γ1 G) (0, β7 (γ4 V))
+    refine ⟨by simp, ⟨Ψ x.val y.val, Or.inr ⟨hbit, ?_⟩⟩⟩
+    cases hv : γ1 G (Ψ x.val y.val)
     · rfl
     · exact absurd (ha.mp hv) hnadj
 
-theorem desc_true {G : SimpleGraph (Fin 24)} {k allowed : Nat}
+theorem ν9 {G : SimpleGraph (Fin 24)} {k allowed : Nat}
     (hno : ∀ S : Finset (Fin 24), (∀ v ∈ S, allowed.testBit v.val = true) → ¬ G.IsNClique k S)
-    (V : Nat) (hV : dOK allowed k V = true) : validCl (asg G) (dcl true V) := by
-  apply desc_sound G allowed k true _ V hV
+    (V : Nat) (hV : ν8 allowed k V = true) : γ (γ1 G) (ξ8 true V) := by
+  apply κ6 G allowed k true _ V hV
   intro S hcard hall hpairs
-  exact hno S hall ⟨isClique_of_pairs (fun x hx y hy hxy => (hpairs x hx y hy hxy).mpr rfl), hcard⟩
+  exact hno S hall ⟨δ6 (fun x hx y hy hxy => (hpairs x hx y hy hxy).mpr rfl), hcard⟩
 
-theorem desc_false {G : SimpleGraph (Fin 24)} {k allowed : Nat}
+theorem κ7 {G : SimpleGraph (Fin 24)} {k allowed : Nat}
     (hno : ∀ S : Finset (Fin 24), (∀ v ∈ S, allowed.testBit v.val = true) → ¬ Gᶜ.IsNClique k S)
-    (V : Nat) (hV : dOK allowed k V = true) : validCl (asg G) (dcl false V) := by
-  apply desc_sound G allowed k false _ V hV
+    (V : Nat) (hV : ν8 allowed k V = true) : γ (γ1 G) (ξ8 false V) := by
+  apply κ6 G allowed k false _ V hV
   intro S hcard hall hpairs
-  refine hno S hall ⟨isClique_of_pairs (fun x hx y hy hxy => ?_), hcard⟩
+  refine hno S hall ⟨δ6 (fun x hx y hy hxy => ?_), hcard⟩
   rw [SimpleGraph.compl_adj]
   refine ⟨ne_of_lt hxy, fun h => ?_⟩
   have := (hpairs x hx y hy hxy).mp h
@@ -946,142 +695,142 @@ theorem desc_false {G : SimpleGraph (Fin 24)} {k allowed : Nat}
 /-! Symmetry clauses. -/
 
 /-- Row `u` is lexicographically at least row `w` on the block columns `7..14`. -/
-def LexOK (G : SimpleGraph (Fin 24)) (u w : Fin 24) : Prop :=
+def α2 (G : SimpleGraph (Fin 24)) (u w : Fin 24) : Prop :=
   ∀ t : Nat, (ht : t < 8) →
     (∀ s : Nat, (hs : s < t) → (G.Adj u ⟨7 + s, by omega⟩ ↔ G.Adj w ⟨7 + s, by omega⟩)) →
     G.Adj w ⟨7 + t, by omega⟩ → G.Adj u ⟨7 + t, by omega⟩
 
-def symPairs : List (Nat × Nat) := [(1, 2), (2, 3), (4, 5), (5, 6)]
+def ξ9 : List (Nat × Nat) := [(1, 2), (2, 3), (4, 5), (5, 6)]
 
 /-- Bit facts about one lex clause, checked by evaluation. -/
-def lexFact (u w t n : Nat) : Bool :=
-  ((lexCl u w t n).1 &&& (lexCl u w t n).2 == 0) && (lexCl u w t n).1.testBit (ev u (7 + t)) &&
-    (lexCl u w t n).2.testBit (ev w (7 + t)) &&
+def ν6 (u w t n : Nat) : Bool :=
+  ((β6 u w t n).1 &&& (β6 u w t n).2 == 0) && (β6 u w t n).1.testBit (Ψ u (7 + t)) &&
+    (β6 u w t n).2.testBit (Ψ w (7 + t)) &&
     (List.range t).all (fun s =>
-      if n.testBit s then (lexCl u w t n).2.testBit (ev u (7 + s)) && (lexCl u w t n).2.testBit (ev w (7 + s))
-      else (lexCl u w t n).1.testBit (ev u (7 + s)) && (lexCl u w t n).1.testBit (ev w (7 + s)))
+      if n.testBit s then (β6 u w t n).2.testBit (Ψ u (7 + s)) && (β6 u w t n).2.testBit (Ψ w (7 + s))
+      else (β6 u w t n).1.testBit (Ψ u (7 + s)) && (β6 u w t n).1.testBit (Ψ w (7 + s)))
 
-def symFacts : Bool :=
-  symPairs.all (fun p => (List.range 8).all (fun t => (List.range (2 ^ t)).all (fun n => lexFact p.1 p.2 t n)))
+def ο0 : Bool :=
+  ξ9.all (fun p => (List.range 8).all (fun t => (List.range (2 ^ t)).all (fun n => ν6 p.1 p.2 t n)))
 
-def symFacts_ok : symFacts = true := by decide +kernel
+def ο9 : ο0 = true := by decide +kernel
 
-theorem asg_col (G : SimpleGraph (Fin 24)) (u : Nat) (hu : u < 7) (s : Nat) (hs : s < 17) :
-    asg G (ev u (7 + s)) = true ↔ G.Adj ⟨u, by omega⟩ ⟨7 + s, by omega⟩ :=
-  asg_ev G (i := ⟨u, by omega⟩) (j := ⟨7 + s, by omega⟩) (by rw [Fin.lt_def]; simp; omega)
+theorem θ3 (G : SimpleGraph (Fin 24)) (u : Nat) (hu : u < 7) (s : Nat) (hs : s < 17) :
+    γ1 G (Ψ u (7 + s)) = true ↔ G.Adj ⟨u, by omega⟩ ⟨7 + s, by omega⟩ :=
+  κ5 G (i := ⟨u, by omega⟩) (j := ⟨7 + s, by omega⟩) (by rw [Fin.lt_def]; simp; omega)
 
-theorem lexCl_valid (G : SimpleGraph (Fin 24)) (u w : Nat) (hu : u < 7) (hw : w < 7)
-    (hlex : LexOK G ⟨u, by omega⟩ ⟨w, by omega⟩) (t n : Nat) (ht : t < 8)
-    (hfacts : lexFact u w t n = true) :
-    validCl (asg G) (lexCl u w t n) := by
-  simp only [lexFact, Bool.and_eq_true, beq_iff_eq, List.all_eq_true, List.mem_range] at hfacts
+theorem δ2 (G : SimpleGraph (Fin 24)) (u w : Nat) (hu : u < 7) (hw : w < 7)
+    (hlex : α2 G ⟨u, by omega⟩ ⟨w, by omega⟩) (t n : Nat) (ht : t < 8)
+    (hfacts : ν6 u w t n = true) :
+    γ (γ1 G) (β6 u w t n) := by
+  simp only [ν6, Bool.and_eq_true, beq_iff_eq, List.all_eq_true, List.mem_range] at hfacts
   obtain ⟨⟨⟨hdis, hut⟩, hwt⟩, hs⟩ := hfacts
   refine ⟨hdis, ?_⟩
   have pos (s : Nat) (hst : s < t) (hb : n.testBit s = false) :
-      (lexCl u w t n).1.testBit (ev u (7 + s)) = true ∧ (lexCl u w t n).1.testBit (ev w (7 + s)) = true := by
+      (β6 u w t n).1.testBit (Ψ u (7 + s)) = true ∧ (β6 u w t n).1.testBit (Ψ w (7 + s)) = true := by
     have := hs s hst; rw [hb] at this; simpa using this
   have neg (s : Nat) (hst : s < t) (hb : n.testBit s = true) :
-      (lexCl u w t n).2.testBit (ev u (7 + s)) = true ∧ (lexCl u w t n).2.testBit (ev w (7 + s)) = true := by
+      (β6 u w t n).2.testBit (Ψ u (7 + s)) = true ∧ (β6 u w t n).2.testBit (Ψ w (7 + s)) = true := by
     have := hs s hst; rw [hb] at this; simpa using this
-  by_cases hA : ∃ s, s < t ∧ asg G (ev u (7 + s)) ≠ n.testBit s
+  by_cases hA : ∃ s, s < t ∧ γ1 G (Ψ u (7 + s)) ≠ n.testBit s
   · obtain ⟨s, hst, hne⟩ := hA
     cases hb : n.testBit s
     · rw [hb] at hne
-      exact ⟨ev u (7 + s), Or.inl ⟨(pos s hst hb).1, by simpa using hne⟩⟩
+      exact ⟨Ψ u (7 + s), Or.inl ⟨(pos s hst hb).1, by simpa using hne⟩⟩
     · rw [hb] at hne
-      exact ⟨ev u (7 + s), Or.inr ⟨(neg s hst hb).1, by simpa using hne⟩⟩
-  by_cases hB : ∃ s, s < t ∧ asg G (ev w (7 + s)) ≠ n.testBit s
+      exact ⟨Ψ u (7 + s), Or.inr ⟨(neg s hst hb).1, by simpa using hne⟩⟩
+  by_cases hB : ∃ s, s < t ∧ γ1 G (Ψ w (7 + s)) ≠ n.testBit s
   · obtain ⟨s, hst, hne⟩ := hB
     cases hb : n.testBit s
     · rw [hb] at hne
-      exact ⟨ev w (7 + s), Or.inl ⟨(pos s hst hb).2, by simpa using hne⟩⟩
+      exact ⟨Ψ w (7 + s), Or.inl ⟨(pos s hst hb).2, by simpa using hne⟩⟩
     · rw [hb] at hne
-      exact ⟨ev w (7 + s), Or.inr ⟨(neg s hst hb).2, by simpa using hne⟩⟩
+      exact ⟨Ψ w (7 + s), Or.inr ⟨(neg s hst hb).2, by simpa using hne⟩⟩
   push Not at hA hB
   have agree : ∀ s : Nat, (hs' : s < t) →
       (G.Adj ⟨u, by omega⟩ ⟨7 + s, by omega⟩ ↔ G.Adj ⟨w, by omega⟩ ⟨7 + s, by omega⟩) := by
     intro s hs'
-    rw [← asg_col G u hu s (by omega), ← asg_col G w hw s (by omega), hA s hs', hB s hs']
-  cases hua : asg G (ev u (7 + t))
+    rw [← θ3 G u hu s (by omega), ← θ3 G w hw s (by omega), hA s hs', hB s hs']
+  cases hua : γ1 G (Ψ u (7 + t))
   · have hnu : ¬ G.Adj ⟨u, by omega⟩ ⟨7 + t, by omega⟩ := by
-      rw [← asg_col G u hu t (by omega), hua]; simp
+      rw [← θ3 G u hu t (by omega), hua]; simp
     have hnw : ¬ G.Adj ⟨w, by omega⟩ ⟨7 + t, by omega⟩ := fun h => hnu (hlex t ht agree h)
-    have hwa : asg G (ev w (7 + t)) = false := by
-      cases hh : asg G (ev w (7 + t))
+    have hwa : γ1 G (Ψ w (7 + t)) = false := by
+      cases hh : γ1 G (Ψ w (7 + t))
       · rfl
-      · exact absurd ((asg_col G w hw t (by omega)).mp hh) hnw
-    exact ⟨ev w (7 + t), Or.inr ⟨hwt, hwa⟩⟩
-  · exact ⟨ev u (7 + t), Or.inl ⟨hut, hua⟩⟩
+      · exact absurd ((θ3 G w hw t (by omega)).mp hh) hnw
+    exact ⟨Ψ w (7 + t), Or.inr ⟨hwt, hwa⟩⟩
+  · exact ⟨Ψ u (7 + t), Or.inl ⟨hut, hua⟩⟩
 
-theorem symCl_sound (G : SimpleGraph (Fin 24))
-    (hs : LexOK G 1 2 ∧ LexOK G 2 3 ∧ LexOK G 4 5 ∧ LexOK G 5 6) :
-    ∀ cl ∈ symCl, validCl (asg G) cl := by
-  have hf := symFacts_ok
-  simp only [symFacts, List.all_eq_true, List.mem_range] at hf
+theorem ρ0 (G : SimpleGraph (Fin 24))
+    (hs : α2 G 1 2 ∧ α2 G 2 3 ∧ α2 G 4 5 ∧ α2 G 5 6) :
+    ∀ cl ∈ ρ2, γ (γ1 G) cl := by
+  have hf := ο9
+  simp only [ο0, List.all_eq_true, List.mem_range] at hf
   intro cl hcl
-  simp only [symCl, List.mem_flatMap, List.mem_map, List.mem_range] at hcl
+  simp only [ρ2, List.mem_flatMap, List.mem_map, List.mem_range] at hcl
   obtain ⟨p, hp, t, ht, n, hn, rfl⟩ := hcl
   have hpt := hf p hp t ht n hn
-  simp only [symPairs, List.mem_cons, List.not_mem_nil, or_false] at hp
+  simp only [ξ9, List.mem_cons, List.not_mem_nil, or_false] at hp
   rcases hp with rfl | rfl | rfl | rfl
-  · exact lexCl_valid G 1 2 (by omega) (by omega) hs.1 t n ht hpt
-  · exact lexCl_valid G 2 3 (by omega) (by omega) hs.2.1 t n ht hpt
-  · exact lexCl_valid G 4 5 (by omega) (by omega) hs.2.2.1 t n ht hpt
-  · exact lexCl_valid G 5 6 (by omega) (by omega) hs.2.2.2 t n ht hpt
+  · exact δ2 G 1 2 (by omega) (by omega) hs.1 t n ht hpt
+  · exact δ2 G 2 3 (by omega) (by omega) hs.2.1 t n ht hpt
+  · exact δ2 G 4 5 (by omega) (by omega) hs.2.2.1 t n ht hpt
+  · exact δ2 G 5 6 (by omega) (by omega) hs.2.2.2 t n ht hpt
 
 
 /-! The core: a fixed position `m` of `M`, sorted rows, a certificate. -/
 
-def inputs4 (d3 d4r d4k d5 : List Nat) : List (Nat × Nat) :=
-  blockUnits ++ pUnits4 ++ symCl ++ d3.map (dcl true) ++ d4r.map (dcl false) ++
-    d4k.map (dcl true) ++ d5.map (dcl false)
+def γ7 (d3 d4r d4k d5 : List Nat) : List (Nat × Nat) :=
+  η3 ++ ν5 ++ ρ2 ++ d3.map (ξ8 true) ++ d4r.map (ξ8 false) ++
+    d4k.map (ξ8 true) ++ d5.map (ξ8 false)
 
-def fullMask (fm : Nat) (d3 d4r d4k d5 : List Nat) : Nat :=
+def γ6 (fm : Nat) (d3 d4r d4k d5 : List Nat) : Nat :=
   fm ||| ((2 ^ (d3.length + d4r.length + d4k.length + d5.length) - 1) <<< 1179)
 
-def descOK (m : Nat) (d3 d4r d4k d5 : List Nat) : Bool :=
-  d3.all (dOK (Tm m) 3) && d4r.all (dOK (Rm m) 4) && d4k.all (dOK (2 ^ 24 - 1) 4) &&
-    d5.all (dOK (2 ^ 24 - 1) 5)
+def δ3 (m : Nat) (d3 d4r d4k d5 : List Nat) : Bool :=
+  d3.all (ν8 (Tm m) 3) && d4r.all (ν8 (Rm m) 4) && d4k.all (ν8 (2 ^ 24 - 1) 4) &&
+    d5.all (ν8 (2 ^ 24 - 1) 5)
 
-theorem pUnits4_sound (G : SimpleGraph (Fin 24))
+theorem ξ3 (G : SimpleGraph (Fin 24))
     (h0 : ∀ v : Fin 24, G.Adj 0 v ↔ 1 ≤ v.val ∧ v.val ≤ 6) :
-    ∀ cl ∈ pUnits4, validCl (asg G) cl := by
+    ∀ cl ∈ ν5, γ (γ1 G) cl := by
   intro cl hcl
-  unfold pUnits4 at hcl
+  unfold ν5 at hcl
   rcases List.mem_append.mp hcl with hcl | hcl
   · obtain ⟨k, hk, rfl⟩ := List.mem_map.mp hcl
     rw [List.mem_range] at hk
-    exact unit_pos G (i := 0) (j := ⟨1 + k, by omega⟩) (by rw [Fin.lt_def]; simp)
+    exact ξ6 G (i := 0) (j := ⟨1 + k, by omega⟩) (by rw [Fin.lt_def]; simp)
       ((h0 _).mpr (by simp; omega))
   · obtain ⟨k, hk, rfl⟩ := List.mem_map.mp hcl
     rw [List.mem_range] at hk
-    exact unit_neg G (i := 0) (j := ⟨7 + k, by omega⟩) (by rw [Fin.lt_def]; simp)
+    exact ξ7 G (i := 0) (j := ⟨7 + k, by omega⟩) (by rw [Fin.lt_def]; simp)
       (fun h => by have := (h0 _).mp h; simp at this; omega)
 
-theorem core (m : Nat) (d3 d4r d4k d5 : List Nat) (G : SimpleGraph (Fin 24))
+theorem Θ8 (m : Nat) (d3 d4r d4k d5 : List Nat) (G : SimpleGraph (Fin 24))
     (hK : G.CliqueFree 4) (hI : Gᶜ.CliqueFree 5)
     (h0 : ∀ v : Fin 24, G.Adj 0 v ↔ 1 ≤ v.val ∧ v.val ≤ 6)
     (hblock : ∀ i j : Fin 24, 7 ≤ i.val → i < j →
-      (G.Adj i j ↔ p17w.testBit ((j.val - 7) * (j.val - 7 - 1) / 2 + (i.val - 7)) = true))
+      (G.Adj i j ↔ η9.testBit ((j.val - 7) * (j.val - 7 - 1) / 2 + (i.val - 7)) = true))
     (htri : ∀ S : Finset (Fin 24), (∀ v ∈ S, (Tm m).testBit v.val = true) → ¬ G.IsNClique 3 S)
     (hind : ∀ S : Finset (Fin 24), (∀ v ∈ S, (Rm m).testBit v.val = true) → ¬ Gᶜ.IsNClique 4 S)
-    (hs : LexOK G 1 2 ∧ LexOK G 2 3 ∧ LexOK G 4 5 ∧ LexOK G 5 6)
-    (hd : descOK m d3 d4r d4k d5 = true) {steps fuel fm : Nat} {chunks : List Nat}
-    (cert : checkRef 12 12 4095 255 steps fuel (fullMask fm d3 d4r d4k d5) (inputs4 d3 d4r d4k d5) chunks
+    (hs : α2 G 1 2 ∧ α2 G 2 3 ∧ α2 G 4 5 ∧ α2 G 5 6)
+    (hd : δ3 m d3 d4r d4k d5 = true) {steps fuel fm : Nat} {chunks : List Nat}
+    (cert : α9 12 12 4095 255 steps fuel (γ6 fm d3 d4r d4k d5) (γ7 d3 d4r d4k d5) chunks
       = true) : False := by
-  simp only [descOK, Bool.and_eq_true, List.all_eq_true] at hd
+  simp only [δ3, Bool.and_eq_true, List.all_eq_true] at hd
   obtain ⟨⟨⟨h3, h4r⟩, h4k⟩, h5⟩ := hd
-  apply checkRef_sound cert (asg G)
+  apply ν4 cert (γ1 G)
   intro cl hcl
-  simp only [inputs4, List.mem_append, List.mem_map] at hcl
+  simp only [γ7, List.mem_append, List.mem_map] at hcl
   rcases hcl with ((((((hc | hc) | hc) | ⟨V, hV, rfl⟩) | ⟨V, hV, rfl⟩) | ⟨V, hV, rfl⟩) | ⟨V, hV, rfl⟩)
-  · exact blockUnits_sound G hblock cl hc
-  · exact pUnits4_sound G h0 cl hc
-  · exact symCl_sound G hs cl hc
-  · exact desc_true htri V (h3 V hV)
-  · exact desc_false hind V (h4r V hV)
-  · exact desc_true (fun S _ => hK S) V (h4k V hV)
-  · exact desc_false (fun S _ => hI S) V (h5 V hV)
+  · exact κ0 G hblock cl hc
+  · exact ξ3 G h0 cl hc
+  · exact ρ0 G hs cl hc
+  · exact ν9 htri V (h3 V hV)
+  · exact κ7 hind V (h4r V hV)
+  · exact ν9 (fun S _ => hK S) V (h4k V hV)
+  · exact κ7 (fun S _ => hI S) V (h5 V hV)
 
 end P17Glue
 
@@ -1092,10 +841,10 @@ open Finset SimpleGraph OMA.R45
 /-! Relabelling (r45-a4). -/
 
 /-- Paley adjacency of block positions, symmetric. -/
-def pal (x y : Nat) : Bool :=
-  if x < y then p17w.testBit (ev x y) else if y < x then p17w.testBit (ev y x) else false
+def α1 (x y : Nat) : Bool :=
+  if x < y then η9.testBit (Ψ x y) else if y < x then η9.testBit (Ψ y x) else false
 
-theorem mapClique {G H : SimpleGraph (Fin 24)} (e : G ↪g H) {S : Finset (Fin 24)} {k : Nat}
+theorem ξ0 {G H : SimpleGraph (Fin 24)} (e : G ↪g H) {S : Finset (Fin 24)} {k : Nat}
     (hs : G.IsNClique k S) : H.IsNClique k (S.map e.toEmbedding) := by
   refine ⟨?_, (Finset.card_map _).trans hs.card_eq⟩
   intro x hx y hy hxy
@@ -1109,18 +858,18 @@ structure Hyp (G : SimpleGraph (Fin 24)) (M : Finset (Fin 24)) : Prop where
   hK : G.CliqueFree 4
   hI : Gᶜ.CliqueFree 5
   h0 : ∀ v : Fin 24, G.Adj 0 v ↔ 1 ≤ v.val ∧ v.val ≤ 6
-  hb : ∀ v w : Fin 24, 7 ≤ v.val → 7 ≤ w.val → (G.Adj v w ↔ pal (v.val - 7) (w.val - 7) = true)
+  hb : ∀ v w : Fin 24, 7 ≤ v.val → 7 ≤ w.val → (G.Adj v w ↔ α1 (v.val - 7) (w.val - 7) = true)
   hM : ∀ v ∈ M, 7 ≤ v.val
   hc : M.card = 6
   tri : ∀ S : Finset (Fin 24), (∀ v ∈ S, v.val < 4 ∨ v ∈ M) → ¬ G.IsNClique 3 S
   ind : ∀ S : Finset (Fin 24), (∀ v ∈ S, 4 ≤ v.val ∧ v ∉ M) → ¬ Gᶜ.IsNClique 4 S
 
-theorem hb_of (G : SimpleGraph (Fin 24))
+theorem Θ4 (G : SimpleGraph (Fin 24))
     (h : ∀ i j : Fin 17, i < j → (G.Adj (Fin.natAdd 7 i) (Fin.natAdd 7 j) ↔
-      p17w.testBit (j.val * (j.val - 1) / 2 + i.val) = true)) :
-    ∀ v w : Fin 24, 7 ≤ v.val → 7 ≤ w.val → (G.Adj v w ↔ pal (v.val - 7) (w.val - 7) = true) := by
-  have key : ∀ v w : Fin 24, 7 ≤ v.val → v.val < w.val →
-      (G.Adj v w ↔ p17w.testBit (ev (v.val - 7) (w.val - 7)) = true) := by
+      η9.testBit (j.val * (j.val - 1) / 2 + i.val) = true)) :
+    ∀ v w : Fin 24, 7 ≤ v.val → 7 ≤ w.val → (G.Adj v w ↔ α1 (v.val - 7) (w.val - 7) = true) := by
+  have α0 : ∀ v w : Fin 24, 7 ≤ v.val → v.val < w.val →
+      (G.Adj v w ↔ η9.testBit (Ψ (v.val - 7) (w.val - 7)) = true) := by
     intro v w hv hvw
     have hh := h ⟨v.val - 7, by omega⟩ ⟨w.val - 7, by omega⟩ (by rw [Fin.lt_def]; simp; omega)
     have e1 : (Fin.natAdd 7 (⟨v.val - 7, by omega⟩ : Fin 17) : Fin 24) = v := Fin.ext (by simp; omega)
@@ -1129,32 +878,32 @@ theorem hb_of (G : SimpleGraph (Fin 24))
     exact hh
   intro v w hv hw
   rcases lt_trichotomy v.val w.val with hlt | heq | hgt
-  · rw [key v w hv hlt]
-    simp [pal, hlt, show v.val - 7 < w.val - 7 by omega]
+  · rw [α0 v w hv hlt]
+    simp [α1, hlt, show v.val - 7 < w.val - 7 by omega]
   · have : v = w := Fin.ext heq
     subst this
-    simp [pal]
-  · rw [G.adj_comm, key w v hw hgt]
-    simp [pal, show ¬ v.val - 7 < w.val - 7 by omega, show w.val - 7 < v.val - 7 by omega]
+    simp [α1]
+  · rw [G.adj_comm, α0 w v hw hgt]
+    simp [α1, show ¬ v.val - 7 < w.val - 7 by omega, show w.val - 7 < v.val - 7 by omega]
 
-theorem hblock_of {G : SimpleGraph (Fin 24)}
-    (hb : ∀ v w : Fin 24, 7 ≤ v.val → 7 ≤ w.val → (G.Adj v w ↔ pal (v.val - 7) (w.val - 7) = true)) :
+theorem τ1 {G : SimpleGraph (Fin 24)}
+    (hb : ∀ v w : Fin 24, 7 ≤ v.val → 7 ≤ w.val → (G.Adj v w ↔ α1 (v.val - 7) (w.val - 7) = true)) :
     ∀ i j : Fin 24, 7 ≤ i.val → i < j →
-      (G.Adj i j ↔ p17w.testBit ((j.val - 7) * (j.val - 7 - 1) / 2 + (i.val - 7)) = true) := by
+      (G.Adj i j ↔ η9.testBit ((j.val - 7) * (j.val - 7 - 1) / 2 + (i.val - 7)) = true) := by
   intro i j hi hij
   have hlt := Fin.lt_def.mp hij
   rw [hb i j hi (by omega)]
-  simp [pal, show i.val - 7 < j.val - 7 by omega, ev]
+  simp [α1, show i.val - 7 < j.val - 7 by omega, Ψ]
 
 
 /-- Relabelling by a permutation that fixes `0` and respects the vertex classes and the block. -/
-theorem transport {G : SimpleGraph (Fin 24)} {M : Finset (Fin 24)} (H : Hyp G M)
+theorem ξ1 {G : SimpleGraph (Fin 24)} {M : Finset (Fin 24)} (H : Hyp G M)
     (π : Equiv.Perm (Fin 24)) (p0 : π 0 = 0)
     (p16 : ∀ v : Fin 24, (1 ≤ (π v).val ∧ (π v).val ≤ 6) ↔ (1 ≤ v.val ∧ v.val ≤ 6))
     (p4 : ∀ v : Fin 24, (π v).val < 4 ↔ v.val < 4)
     (p7 : ∀ v : Fin 24, 7 ≤ (π v).val ↔ 7 ≤ v.val)
     (ppal : ∀ v w : Fin 24, 7 ≤ v.val → 7 ≤ w.val →
-      pal ((π v).val - 7) ((π w).val - 7) = pal (v.val - 7) (w.val - 7)) :
+      α1 ((π v).val - 7) ((π w).val - 7) = α1 (v.val - 7) (w.val - 7)) :
     Hyp (G.comap π) (M.map π.symm.toEmbedding) := by
   let iso : G.comap π ≃g G := SimpleGraph.Iso.comap π G
   have hiso : ∀ v, iso v = π v := fun v => rfl
@@ -1180,13 +929,13 @@ theorem transport {G : SimpleGraph (Fin 24)} {M : Finset (Fin 24)} (H : Hyp G M)
   · rw [Finset.card_map]
     exact H.hc
   · intro S hS hcl
-    apply H.tri (S.map iso.toEmbedding.toEmbedding) _ (mapClique iso.toEmbedding hcl)
+    apply H.tri (S.map iso.toEmbedding.toEmbedding) _ (ξ0 iso.toEmbedding hcl)
     intro x hx
     obtain ⟨v, hv, rfl⟩ := Finset.mem_map.mp hx
     exact memL v (hS v hv)
   · intro S hS hcl
     apply H.ind (S.map iso.toEmbedding.toEmbedding) _
-      (mapClique (SimpleGraph.Embedding.complEquiv iso.toEmbedding) hcl)
+      (ξ0 (SimpleGraph.Embedding.complEquiv iso.toEmbedding) hcl)
     intro x hx
     obtain ⟨v, hv, rfl⟩ := Finset.mem_map.mp hx
     change 4 ≤ (π v).val ∧ π v ∉ M
@@ -1205,7 +954,7 @@ open Finset SimpleGraph OMA.R45
 
 open Classical in
 /-- The row of `u` on the block columns `7..14`, column `7` most significant. -/
-noncomputable def key (G : SimpleGraph (Fin 24)) (u : Fin 24) : Nat :=
+noncomputable def α0 (G : SimpleGraph (Fin 24)) (u : Fin 24) : Nat :=
   (if G.Adj u ⟨7 + 0, by decide⟩ then 128 else 0) +
     (if G.Adj u ⟨7 + 1, by decide⟩ then 64 else 0) +
     (if G.Adj u ⟨7 + 2, by decide⟩ then 32 else 0) +
@@ -1215,114 +964,114 @@ noncomputable def key (G : SimpleGraph (Fin 24)) (u : Fin 24) : Nat :=
     (if G.Adj u ⟨7 + 6, by decide⟩ then 2 else 0) +
     (if G.Adj u ⟨7 + 7, by decide⟩ then 1 else 0)
 
-theorem ite_le (p : Prop) [Decidable p] (c : Nat) : (if p then c else 0) ≤ c := by
+theorem δ (p : Prop) [Decidable p] (c : Nat) : (if p then c else 0) ≤ c := by
   split <;> omega
 
-theorem ite_eq_of_iff {p q : Prop} [Decidable p] [Decidable q] (h : p ↔ q) (c : Nat) :
+theorem β {p q : Prop} [Decidable p] [Decidable q] (h : p ↔ q) (c : Nat) :
     (if p then c else 0) = (if q then c else 0) := by
   by_cases hp : p
   · rw [if_pos hp, if_pos (h.mp hp)]
   · rw [if_neg hp, if_neg (fun hq => hp (h.mpr hq))]
 
-theorem lex_of_key (G : SimpleGraph (Fin 24)) (u w : Fin 24) (h : key G w ≤ key G u) : LexOK G u w := by
+theorem δ7 (G : SimpleGraph (Fin 24)) (u w : Fin 24) (h : α0 G w ≤ α0 G u) : α2 G u w := by
   classical
   intro t ht hag hw
   interval_cases t
   · by_contra hu
     have hX : (if G.Adj u ⟨7 + 0, by decide⟩ then 128 else 0) = 0 := if_neg hu
     have hY : (if G.Adj w ⟨7 + 0, by decide⟩ then 128 else 0) = 128 := if_pos hw
-    have B1 := ite_le (G.Adj u ⟨7 + 1, by decide⟩) 64
-    have B2 := ite_le (G.Adj u ⟨7 + 2, by decide⟩) 32
-    have B3 := ite_le (G.Adj u ⟨7 + 3, by decide⟩) 16
-    have B4 := ite_le (G.Adj u ⟨7 + 4, by decide⟩) 8
-    have B5 := ite_le (G.Adj u ⟨7 + 5, by decide⟩) 4
-    have B6 := ite_le (G.Adj u ⟨7 + 6, by decide⟩) 2
-    have B7 := ite_le (G.Adj u ⟨7 + 7, by decide⟩) 1
-    unfold key at h
+    have B1 := δ (G.Adj u ⟨7 + 1, by decide⟩) 64
+    have B2 := δ (G.Adj u ⟨7 + 2, by decide⟩) 32
+    have B3 := δ (G.Adj u ⟨7 + 3, by decide⟩) 16
+    have B4 := δ (G.Adj u ⟨7 + 4, by decide⟩) 8
+    have B5 := δ (G.Adj u ⟨7 + 5, by decide⟩) 4
+    have B6 := δ (G.Adj u ⟨7 + 6, by decide⟩) 2
+    have B7 := δ (G.Adj u ⟨7 + 7, by decide⟩) 1
+    unfold α0 at h
     omega
   · by_contra hu
     have hX : (if G.Adj u ⟨7 + 1, by decide⟩ then 64 else 0) = 0 := if_neg hu
     have hY : (if G.Adj w ⟨7 + 1, by decide⟩ then 64 else 0) = 64 := if_pos hw
-    have E0 := ite_eq_of_iff (hag 0 (by omega)) 128
-    have B2 := ite_le (G.Adj u ⟨7 + 2, by decide⟩) 32
-    have B3 := ite_le (G.Adj u ⟨7 + 3, by decide⟩) 16
-    have B4 := ite_le (G.Adj u ⟨7 + 4, by decide⟩) 8
-    have B5 := ite_le (G.Adj u ⟨7 + 5, by decide⟩) 4
-    have B6 := ite_le (G.Adj u ⟨7 + 6, by decide⟩) 2
-    have B7 := ite_le (G.Adj u ⟨7 + 7, by decide⟩) 1
-    unfold key at h
+    have E0 := β (hag 0 (by omega)) 128
+    have B2 := δ (G.Adj u ⟨7 + 2, by decide⟩) 32
+    have B3 := δ (G.Adj u ⟨7 + 3, by decide⟩) 16
+    have B4 := δ (G.Adj u ⟨7 + 4, by decide⟩) 8
+    have B5 := δ (G.Adj u ⟨7 + 5, by decide⟩) 4
+    have B6 := δ (G.Adj u ⟨7 + 6, by decide⟩) 2
+    have B7 := δ (G.Adj u ⟨7 + 7, by decide⟩) 1
+    unfold α0 at h
     omega
   · by_contra hu
     have hX : (if G.Adj u ⟨7 + 2, by decide⟩ then 32 else 0) = 0 := if_neg hu
     have hY : (if G.Adj w ⟨7 + 2, by decide⟩ then 32 else 0) = 32 := if_pos hw
-    have E0 := ite_eq_of_iff (hag 0 (by omega)) 128
-    have E1 := ite_eq_of_iff (hag 1 (by omega)) 64
-    have B3 := ite_le (G.Adj u ⟨7 + 3, by decide⟩) 16
-    have B4 := ite_le (G.Adj u ⟨7 + 4, by decide⟩) 8
-    have B5 := ite_le (G.Adj u ⟨7 + 5, by decide⟩) 4
-    have B6 := ite_le (G.Adj u ⟨7 + 6, by decide⟩) 2
-    have B7 := ite_le (G.Adj u ⟨7 + 7, by decide⟩) 1
-    unfold key at h
+    have E0 := β (hag 0 (by omega)) 128
+    have E1 := β (hag 1 (by omega)) 64
+    have B3 := δ (G.Adj u ⟨7 + 3, by decide⟩) 16
+    have B4 := δ (G.Adj u ⟨7 + 4, by decide⟩) 8
+    have B5 := δ (G.Adj u ⟨7 + 5, by decide⟩) 4
+    have B6 := δ (G.Adj u ⟨7 + 6, by decide⟩) 2
+    have B7 := δ (G.Adj u ⟨7 + 7, by decide⟩) 1
+    unfold α0 at h
     omega
   · by_contra hu
     have hX : (if G.Adj u ⟨7 + 3, by decide⟩ then 16 else 0) = 0 := if_neg hu
     have hY : (if G.Adj w ⟨7 + 3, by decide⟩ then 16 else 0) = 16 := if_pos hw
-    have E0 := ite_eq_of_iff (hag 0 (by omega)) 128
-    have E1 := ite_eq_of_iff (hag 1 (by omega)) 64
-    have E2 := ite_eq_of_iff (hag 2 (by omega)) 32
-    have B4 := ite_le (G.Adj u ⟨7 + 4, by decide⟩) 8
-    have B5 := ite_le (G.Adj u ⟨7 + 5, by decide⟩) 4
-    have B6 := ite_le (G.Adj u ⟨7 + 6, by decide⟩) 2
-    have B7 := ite_le (G.Adj u ⟨7 + 7, by decide⟩) 1
-    unfold key at h
+    have E0 := β (hag 0 (by omega)) 128
+    have E1 := β (hag 1 (by omega)) 64
+    have E2 := β (hag 2 (by omega)) 32
+    have B4 := δ (G.Adj u ⟨7 + 4, by decide⟩) 8
+    have B5 := δ (G.Adj u ⟨7 + 5, by decide⟩) 4
+    have B6 := δ (G.Adj u ⟨7 + 6, by decide⟩) 2
+    have B7 := δ (G.Adj u ⟨7 + 7, by decide⟩) 1
+    unfold α0 at h
     omega
   · by_contra hu
     have hX : (if G.Adj u ⟨7 + 4, by decide⟩ then 8 else 0) = 0 := if_neg hu
     have hY : (if G.Adj w ⟨7 + 4, by decide⟩ then 8 else 0) = 8 := if_pos hw
-    have E0 := ite_eq_of_iff (hag 0 (by omega)) 128
-    have E1 := ite_eq_of_iff (hag 1 (by omega)) 64
-    have E2 := ite_eq_of_iff (hag 2 (by omega)) 32
-    have E3 := ite_eq_of_iff (hag 3 (by omega)) 16
-    have B5 := ite_le (G.Adj u ⟨7 + 5, by decide⟩) 4
-    have B6 := ite_le (G.Adj u ⟨7 + 6, by decide⟩) 2
-    have B7 := ite_le (G.Adj u ⟨7 + 7, by decide⟩) 1
-    unfold key at h
+    have E0 := β (hag 0 (by omega)) 128
+    have E1 := β (hag 1 (by omega)) 64
+    have E2 := β (hag 2 (by omega)) 32
+    have E3 := β (hag 3 (by omega)) 16
+    have B5 := δ (G.Adj u ⟨7 + 5, by decide⟩) 4
+    have B6 := δ (G.Adj u ⟨7 + 6, by decide⟩) 2
+    have B7 := δ (G.Adj u ⟨7 + 7, by decide⟩) 1
+    unfold α0 at h
     omega
   · by_contra hu
     have hX : (if G.Adj u ⟨7 + 5, by decide⟩ then 4 else 0) = 0 := if_neg hu
     have hY : (if G.Adj w ⟨7 + 5, by decide⟩ then 4 else 0) = 4 := if_pos hw
-    have E0 := ite_eq_of_iff (hag 0 (by omega)) 128
-    have E1 := ite_eq_of_iff (hag 1 (by omega)) 64
-    have E2 := ite_eq_of_iff (hag 2 (by omega)) 32
-    have E3 := ite_eq_of_iff (hag 3 (by omega)) 16
-    have E4 := ite_eq_of_iff (hag 4 (by omega)) 8
-    have B6 := ite_le (G.Adj u ⟨7 + 6, by decide⟩) 2
-    have B7 := ite_le (G.Adj u ⟨7 + 7, by decide⟩) 1
-    unfold key at h
+    have E0 := β (hag 0 (by omega)) 128
+    have E1 := β (hag 1 (by omega)) 64
+    have E2 := β (hag 2 (by omega)) 32
+    have E3 := β (hag 3 (by omega)) 16
+    have E4 := β (hag 4 (by omega)) 8
+    have B6 := δ (G.Adj u ⟨7 + 6, by decide⟩) 2
+    have B7 := δ (G.Adj u ⟨7 + 7, by decide⟩) 1
+    unfold α0 at h
     omega
   · by_contra hu
     have hX : (if G.Adj u ⟨7 + 6, by decide⟩ then 2 else 0) = 0 := if_neg hu
     have hY : (if G.Adj w ⟨7 + 6, by decide⟩ then 2 else 0) = 2 := if_pos hw
-    have E0 := ite_eq_of_iff (hag 0 (by omega)) 128
-    have E1 := ite_eq_of_iff (hag 1 (by omega)) 64
-    have E2 := ite_eq_of_iff (hag 2 (by omega)) 32
-    have E3 := ite_eq_of_iff (hag 3 (by omega)) 16
-    have E4 := ite_eq_of_iff (hag 4 (by omega)) 8
-    have E5 := ite_eq_of_iff (hag 5 (by omega)) 4
-    have B7 := ite_le (G.Adj u ⟨7 + 7, by decide⟩) 1
-    unfold key at h
+    have E0 := β (hag 0 (by omega)) 128
+    have E1 := β (hag 1 (by omega)) 64
+    have E2 := β (hag 2 (by omega)) 32
+    have E3 := β (hag 3 (by omega)) 16
+    have E4 := β (hag 4 (by omega)) 8
+    have E5 := β (hag 5 (by omega)) 4
+    have B7 := δ (G.Adj u ⟨7 + 7, by decide⟩) 1
+    unfold α0 at h
     omega
   · by_contra hu
     have hX : (if G.Adj u ⟨7 + 7, by decide⟩ then 1 else 0) = 0 := if_neg hu
     have hY : (if G.Adj w ⟨7 + 7, by decide⟩ then 1 else 0) = 1 := if_pos hw
-    have E0 := ite_eq_of_iff (hag 0 (by omega)) 128
-    have E1 := ite_eq_of_iff (hag 1 (by omega)) 64
-    have E2 := ite_eq_of_iff (hag 2 (by omega)) 32
-    have E3 := ite_eq_of_iff (hag 3 (by omega)) 16
-    have E4 := ite_eq_of_iff (hag 4 (by omega)) 8
-    have E5 := ite_eq_of_iff (hag 5 (by omega)) 4
-    have E6 := ite_eq_of_iff (hag 6 (by omega)) 2
-    unfold key at h
+    have E0 := β (hag 0 (by omega)) 128
+    have E1 := β (hag 1 (by omega)) 64
+    have E2 := β (hag 2 (by omega)) 32
+    have E3 := β (hag 3 (by omega)) 16
+    have E4 := β (hag 4 (by omega)) 8
+    have E5 := β (hag 5 (by omega)) 4
+    have E6 := β (hag 6 (by omega)) 2
+    unfold α0 at h
     omega
 
 
@@ -1334,14 +1083,14 @@ structure SwapOK (π : Equiv.Perm (Fin 24)) : Prop where
   pblk : ∀ v : Fin 24, 7 ≤ v.val → π v = v
   p7 : ∀ v : Fin 24, 7 ≤ (π v).val ↔ 7 ≤ v.val
 
-theorem key_comap (G : SimpleGraph (Fin 24)) (π : Equiv.Perm (Fin 24)) (hπ : SwapOK π) (u : Fin 24) :
-    key (G.comap π) u = key G (π u) := by
-  unfold key
+theorem ε5 (G : SimpleGraph (Fin 24)) (π : Equiv.Perm (Fin 24)) (hπ : SwapOK π) (u : Fin 24) :
+    α0 (G.comap π) u = α0 G (π u) := by
+  unfold α0
   have e : ∀ c : Fin 24, 7 ≤ c.val → ∀ k : Nat,
       @ite ℕ ((G.comap π).Adj u c) (Classical.propDecidable _) k 0 =
         @ite ℕ (G.Adj (π u) c) (Classical.propDecidable _) k 0 := by
     intro c hc k
-    exact @ite_eq_of_iff _ _ (Classical.propDecidable _) (Classical.propDecidable _)
+    exact @β _ _ (Classical.propDecidable _) (Classical.propDecidable _)
       (by rw [SimpleGraph.comap_adj, hπ.pblk c hc]) k
   have e0 := e ⟨7 + 0, by decide⟩ (by decide) 128
   have e1 := e ⟨7 + 1, by decide⟩ (by decide) 64
@@ -1354,11 +1103,11 @@ theorem key_comap (G : SimpleGraph (Fin 24)) (π : Equiv.Perm (Fin 24)) (hπ : S
   rw [e0, e1, e2, e3, e4, e5, e6, e7]
 
 
-theorem transport_swap {G : SimpleGraph (Fin 24)} {M : Finset (Fin 24)} (H : Hyp G M)
+theorem ν7 {G : SimpleGraph (Fin 24)} {M : Finset (Fin 24)} (H : Hyp G M)
     (π : Equiv.Perm (Fin 24)) (hπ : SwapOK π) :
     Hyp (G.comap π) (M.map π.symm.toEmbedding) ∧
       (∀ v, v ∈ M.map π.symm.toEmbedding ↔ v ∈ M) := by
-  refine ⟨transport H π hπ.p0 hπ.p16 hπ.p4 hπ.p7 ?_, ?_⟩
+  refine ⟨ξ1 H π hπ.p0 hπ.p16 hπ.p4 hπ.p7 ?_, ?_⟩
   · intro v w hv hw
     rw [hπ.pblk v hv, hπ.pblk w hw]
   · intro v
@@ -1371,55 +1120,55 @@ theorem transport_swap {G : SimpleGraph (Fin 24)} {M : Finset (Fin 24)} (H : Hyp
       · intro h; exact absurd (H.hM _ h) hv
 
 open Classical in
-noncomputable def cswap (G : SimpleGraph (Fin 24)) (a b : Fin 24) : Equiv.Perm (Fin 24) :=
-  if key G a < key G b then Equiv.swap a b else Equiv.refl _
+noncomputable def η4 (G : SimpleGraph (Fin 24)) (a b : Fin 24) : Equiv.Perm (Fin 24) :=
+  if α0 G a < α0 G b then Equiv.swap a b else Equiv.refl _
 
-theorem cswap_ok (G : SimpleGraph (Fin 24)) (a b : Fin 24) (h : SwapOK (Equiv.swap a b)) :
-    SwapOK (cswap G a b) := by
-  unfold cswap
+theorem κ1 (G : SimpleGraph (Fin 24)) (a b : Fin 24) (h : SwapOK (Equiv.swap a b)) :
+    SwapOK (η4 G a b) := by
+  unfold η4
   split_ifs
   · exact h
   · exact ⟨rfl, fun v => Iff.rfl, fun v => Iff.rfl, fun v _ => rfl, fun v => Iff.rfl⟩
 
-theorem cswap_keys (G : SimpleGraph (Fin 24)) (a b : Fin 24) (hab : a ≠ b) (h : SwapOK (Equiv.swap a b)) :
-    key (G.comap (cswap G a b)) a = max (key G a) (key G b) ∧
-    key (G.comap (cswap G a b)) b = min (key G a) (key G b) ∧
-    ∀ c : Fin 24, c ≠ a → c ≠ b → key (G.comap (cswap G a b)) c = key G c := by
-  rw [key_comap G _ (cswap_ok G a b h), key_comap G _ (cswap_ok G a b h)]
-  unfold cswap
+theorem ρ4 (G : SimpleGraph (Fin 24)) (a b : Fin 24) (hab : a ≠ b) (h : SwapOK (Equiv.swap a b)) :
+    α0 (G.comap (η4 G a b)) a = max (α0 G a) (α0 G b) ∧
+    α0 (G.comap (η4 G a b)) b = min (α0 G a) (α0 G b) ∧
+    ∀ c : Fin 24, c ≠ a → c ≠ b → α0 (G.comap (η4 G a b)) c = α0 G c := by
+  rw [ε5 G _ (κ1 G a b h), ε5 G _ (κ1 G a b h)]
+  unfold η4
   split_ifs with hlt
   · refine ⟨by rw [Equiv.swap_apply_left]; omega, by rw [Equiv.swap_apply_right]; omega, ?_⟩
     intro c hca hcb
-    rw [key_comap G _ h, Equiv.swap_apply_of_ne_of_ne hca hcb]
+    rw [ε5 G _ h, Equiv.swap_apply_of_ne_of_ne hca hcb]
   · refine ⟨by simp only [Equiv.refl_apply]; omega, by simp only [Equiv.refl_apply]; omega, ?_⟩
     intro c _ _
-    rw [key_comap G _ ⟨rfl, fun v => Iff.rfl, fun v => Iff.rfl, fun v _ => rfl, fun v => Iff.rfl⟩]
+    rw [ε5 G _ ⟨rfl, fun v => Iff.rfl, fun v => Iff.rfl, fun v _ => rfl, fun v => Iff.rfl⟩]
     rfl
 
-theorem swapOK12 : SwapOK (Equiv.swap (1 : Fin 24) 2) := ⟨by decide, by decide, by decide, by decide, by decide⟩
-theorem swapOK23 : SwapOK (Equiv.swap (2 : Fin 24) 3) := ⟨by decide, by decide, by decide, by decide, by decide⟩
-theorem swapOK45 : SwapOK (Equiv.swap (4 : Fin 24) 5) := ⟨by decide, by decide, by decide, by decide, by decide⟩
-theorem swapOK56 : SwapOK (Equiv.swap (5 : Fin 24) 6) := ⟨by decide, by decide, by decide, by decide, by decide⟩
+theorem ο1 : SwapOK (Equiv.swap (1 : Fin 24) 2) := ⟨by decide, by decide, by decide, by decide, by decide⟩
+theorem υ7 : SwapOK (Equiv.swap (2 : Fin 24) 3) := ⟨by decide, by decide, by decide, by decide, by decide⟩
+theorem ο2 : SwapOK (Equiv.swap (4 : Fin 24) 5) := ⟨by decide, by decide, by decide, by decide, by decide⟩
+theorem υ8 : SwapOK (Equiv.swap (5 : Fin 24) 6) := ⟨by decide, by decide, by decide, by decide, by decide⟩
 
 /-- One comparator: a relabelled graph with the same block set and keys `max`/`min` at `a`/`b`. -/
-theorem comparator {G : SimpleGraph (Fin 24)} {M : Finset (Fin 24)} (H : Hyp G M) (a b : Fin 24)
+theorem β9 {G : SimpleGraph (Fin 24)} {M : Finset (Fin 24)} (H : Hyp G M) (a b : Fin 24)
     (hab : a ≠ b) (h : SwapOK (Equiv.swap a b)) :
     ∃ G' M', Hyp G' M' ∧ (∀ v, v ∈ M' ↔ v ∈ M) ∧
-      key G' a = max (key G a) (key G b) ∧ key G' b = min (key G a) (key G b) ∧
-      ∀ c : Fin 24, c ≠ a → c ≠ b → key G' c = key G c := by
-  obtain ⟨H', hM'⟩ := transport_swap H (cswap G a b) (cswap_ok G a b h)
-  exact ⟨_, _, H', hM', cswap_keys G a b hab h⟩
+      α0 G' a = max (α0 G a) (α0 G b) ∧ α0 G' b = min (α0 G a) (α0 G b) ∧
+      ∀ c : Fin 24, c ≠ a → c ≠ b → α0 G' c = α0 G c := by
+  obtain ⟨H', hM'⟩ := ν7 H (η4 G a b) (κ1 G a b h)
+  exact ⟨_, _, H', hM', ρ4 G a b hab h⟩
 
 
-theorem sort_step {G : SimpleGraph (Fin 24)} {M : Finset (Fin 24)} (H : Hyp G M) :
+theorem τ2 {G : SimpleGraph (Fin 24)} {M : Finset (Fin 24)} (H : Hyp G M) :
     ∃ G' M', Hyp G' M' ∧ (∀ v, v ∈ M' ↔ v ∈ M) ∧
-      LexOK G' 1 2 ∧ LexOK G' 2 3 ∧ LexOK G' 4 5 ∧ LexOK G' 5 6 := by
-  obtain ⟨G1, M1, H1, m1, a1, b1, c1⟩ := comparator H 1 2 (by decide) swapOK12
-  obtain ⟨G2, M2, H2, m2, a2, b2, c2⟩ := comparator H1 2 3 (by decide) swapOK23
-  obtain ⟨G3, M3, H3, m3, a3, b3, c3⟩ := comparator H2 1 2 (by decide) swapOK12
-  obtain ⟨G4, M4, H4, m4, a4, b4, c4⟩ := comparator H3 4 5 (by decide) swapOK45
-  obtain ⟨G5, M5, H5, m5, a5, b5, c5⟩ := comparator H4 5 6 (by decide) swapOK56
-  obtain ⟨G6, M6, H6, m6, a6, b6, c6⟩ := comparator H5 4 5 (by decide) swapOK45
+      α2 G' 1 2 ∧ α2 G' 2 3 ∧ α2 G' 4 5 ∧ α2 G' 5 6 := by
+  obtain ⟨G1, M1, H1, m1, a1, b1, c1⟩ := β9 H 1 2 (by decide) ο1
+  obtain ⟨G2, M2, H2, m2, a2, b2, c2⟩ := β9 H1 2 3 (by decide) υ7
+  obtain ⟨G3, M3, H3, m3, a3, b3, c3⟩ := β9 H2 1 2 (by decide) ο1
+  obtain ⟨G4, M4, H4, m4, a4, b4, c4⟩ := β9 H3 4 5 (by decide) ο2
+  obtain ⟨G5, M5, H5, m5, a5, b5, c5⟩ := β9 H4 5 6 (by decide) υ8
+  obtain ⟨G6, M6, H6, m6, a6, b6, c6⟩ := β9 H5 4 5 (by decide) ο2
   have c1_3 := c1 3 (by decide) (by decide)
   have c1_4 := c1 4 (by decide) (by decide)
   have c1_5 := c1 5 (by decide) (by decide)
@@ -1445,30 +1194,26 @@ theorem sort_step {G : SimpleGraph (Fin 24)} {M : Finset (Fin 24)} (H : Hyp G M)
   have c6_3 := c6 3 (by decide) (by decide)
   have c6_6 := c6 6 (by decide) (by decide)
   refine ⟨G6, M6, H6, fun v => by rw [m6, m5, m4, m3, m2, m1], ?_, ?_, ?_, ?_⟩
-  · exact lex_of_key G6 1 2 (by omega)
-  · exact lex_of_key G6 2 3 (by omega)
-  · exact lex_of_key G6 4 5 (by omega)
-  · exact lex_of_key G6 5 6 (by omega)
+  · exact δ7 G6 1 2 (by omega)
+  · exact δ7 G6 2 3 (by omega)
+  · exact δ7 G6 4 5 (by omega)
+  · exact δ7 G6 5 6 (by omega)
 
 end P17Glue
 
 namespace P17Glue
 
-/-- The 68 triangles of the Paley graph on `ZMod 17`. -/
-def p17tris : List (Nat × Nat × Nat) := [(0,1,2),(0,1,9),(0,1,16),(0,2,4),(0,2,15),(0,4,8),(0,4,13),(0,8,9),(0,8,16),(0,9,13),(0,13,15),(0,15,16),(1,2,3),(1,2,10),(1,3,5),(1,3,16),(1,5,9),(1,5,14),(1,9,10),(1,10,14),(1,14,16),(2,3,4),(2,3,11),(2,4,6),(2,6,10),(2,6,15),(2,10,11),(2,11,15),(3,4,5),(3,4,12),(3,5,7),(3,7,11),(3,7,16),(3,11,12),(3,12,16),(4,5,6),(4,5,13),(4,6,8),(4,8,12),(4,12,13),(5,6,7),(5,6,14),(5,7,9),(5,9,13),(5,13,14),(6,7,8),(6,7,15),(6,8,10),(6,10,14),(6,14,15),(7,8,9),(7,8,16),(7,9,11),(7,11,15),(7,15,16),(8,9,10),(8,10,12),(8,12,16),(9,10,11),(9,11,13),(10,11,12),(10,12,14),(11,12,13),(11,13,15),(12,13,14),(12,14,16),(13,14,15),(14,15,16)]
-
-
 /-- The orbit representatives of this part (triangle-free 6-subsets of the block, split value g3). -/
-def repsK : List Nat := [0x91a1,0xc289,0x9452,0x52d,0xc189]
+def ξ4 : List Nat := [0x91a1,0xc289,0x9452,0x52d,0xc189]
 
 /-- Orbit table in 2 chunks by `mask % 2`; `(mask, k, j)`: the mask is the image of representative `j` under `x ↦ aff k x`. -/
-def orbT0 : List (Nat × Nat × Nat) := [(74562,1,0),(36106,3,0),(72212,4,0),(26706,6,0),(53412,7,0),(106824,8,0),(68166,11,0),(10522,13,0),(21044,14,0),(42088,15,0),(84176,16,0),(102918,19,0),(36918,22,0),(73836,23,0),(33202,25,0),(66404,26,0),(3474,28,0),(6948,29,0),(13896,30,0),(27792,31,0),(55584,32,0),(111168,33,0),(103442,35,0),(41110,38,0),(82220,39,0),(66738,41,0),(4810,43,0),(9620,44,0),(19240,45,0),(38480,46,0),(76960,47,0),(45698,49,0),(91396,50,0),(20678,52,0),(41356,53,0),(82712,54,0),(68706,56,0),(12682,58,0),(25364,59,0),(50728,60,0),(101456,61,0),(25222,64,0),(50444,65,0),(100888,66,0),(24902,70,0),(49804,71,0),(99608,72,0),(10438,75,0),(20876,76,0),(41752,77,0),(83504,78,0),(71874,80,0),(25354,82,0),(50708,83,0),(101416,84,0),(33434,86,0),(66868,87,0),(5330,89,0),(10660,90,0),(21320,91,0),(42640,92,0),(85280,93,0),(78978,95,0),(53770,97,0),(107540,98,0),(73894,101,0),(2358,103,0),(4716,104,0),(9432,105,0),(18864,106,0),(37728,107,0),(75456,108,0),(39682,110,0),(79364,111,0),(55314,113,0),(110628,114,0),(98598,117,0),(11338,120,0),(22676,121,0),(45352,122,0),(90704,123,0),(100674,125,0),(18966,128,0),(37932,129,0),(75864,130,0),(41314,132,0),(82628,133,0),(68370,135,0),(99602,1,1),(10390,4,1),(20780,5,1),(41560,6,1),(83120,7,1),(70338,9,1),(19210,11,1),(38420,12,1),(76840,13,1),(45218,15,1),(90436,16,1),(53382,18,1),(106764,19,1),(67686,22,1),(8602,24,1),(17204,25,1),(34408,26,1),(68816,27,1),(13122,29,1),(26244,30,1),(52488,31,1),(104976,32,1),(13386,35,1),(26772,36,1),(53544,37,1),(107088,38,1),(70278,41,1),(18970,43,1),(37940,44,1),(75880,45,1),(41378,47,1),(82756,48,1),(68882,50,1),(2406,52,1),(4812,53,1),(9624,54,1),(19248,55,1),(38496,56,1),(76992,57,1),(45826,59,1),(91652,60,1),(104466,62,1),(49302,65,1),(98604,66,1),(53766,70,1),(107532,71,1),(73830,74,1),(33178,76,1),(66356,77,1),(3282,79,1),(6564,80,1),(13128,81,1),(26256,82,1),(52512,83,1),(105024,84,1),(74434,86,1),(35594,88,1),(71188,89,1),(22610,91,1),(45220,92,1),(90440,93,1),(99618,95,1),(10518,98,1),(21036,99,1),(42072,100,1),(84144,101,1),(8550,104,1),(17100,105,1),(34200,106,1),(68400,107,1),(11458,109,1),(22916,110,1),(45832,111,1),(91664,112,1),(104514,114,1),(49686,117,1),(99372,118,1),(35354,120,1),(70708,121,1),(20690,123,1),(41380,124,1),(82760,125,1),(68898,127,1),(13450,129,1),(26900,130,1),(53800,131,1),(107600,132,1),(74374,135,1),(37970,0,2),(75940,1,2),(41618,3,2),(83236,4,2),(70802,6,2),(21066,8,2),(42132,9,2),(84264,10,2),(74914,12,2),(37514,14,2),(75028,15,2),(12684,17,2),(25368,18,2),(50736,19,2),(101472,20,2),(25350,23,2),(50700,24,2),(101400,25,2),(24774,28,2),(49548,29,2),(99096,30,2),(6342,33,2),(82640,34,2),(68418,36,2),(11530,38,2),(23060,39,2),(46120,40,2),(92240,41,2),(106818,43,2),(68118,46,2),(10330,48,2),(20660,49,2),(41320,50,2),(55554,51,2),(111108,52,2),(102438,55,2),(33078,58,2),(66156,59,2),(2482,61,2),(4964,62,2),(9928,63,2),(19856,64,2),(39712,65,2),(79424,66,2),(2650,1,3),(5300,2,3),(10600,3,3),(21200,4,3),(42400,5,3),(84800,6,3),(77058,8,3),(46090,10,3),(92180,11,3),(106578,13,3),(66198,16,3),(4454,19,3),(8908,20,3),(17816,21,3),(35632,22,3),(71264,23,3),(22914,25,3),(45828,26,3),(91656,27,3),(104482,29,3),(49430,32,3),(98860,33,3),(74386,35,3),(35402,37,3),(70804,38,3),(21074,40,3),(42148,41,3),(84296,42,3),(75042,44,3),(38026,46,3),(76052,47,3),(42066,49,3),(84132,50,3),(49926,53,3),(99852,54,3),(12390,57,3),(24780,58,3),(49560,59,3),(99120,60,3),(6534,63,3),(13068,64,3),(26136,65,3),(52272,66,3),(104544,67,3),(6246,69,3),(12492,70,3),(24984,71,3),(49968,72,3),(99936,73,3),(13062,76,3),(26124,77,3),(52248,78,3),(104496,79,3),(49542,82,3),(99084,83,3),(37962,86,3),(75924,87,3),(41554,89,3),(83108,90,3),(70290,92,3),(19018,94,3),(38036,95,3),(76072,96,3),(42146,98,3),(84292,99,3),(75026,101,3),(53510,103,3),(107020,104,3),(69734,107,3),(16794,109,3),(33588,110,3),(67176,111,3),(6562,113,3),(13124,114,3),(26248,115,3),(52496,116,3),(104992,117,3),(107778,120,3),(75798,123,3),(41050,125,3),(82100,126,3),(66258,128,3),(2890,130,3),(5780,131,3),(11560,132,3),(23120,133,3),(46240,134,3),(92480,135,3),(99090,1,4),(6294,4,4),(12588,5,4),(25176,6,4),(50352,7,4),(100704,8,4),(19206,11,4),(38412,12,4),(76824,13,4),(45154,15,4),(90308,16,4),(106758,19,4),(67638,22,4),(8410,24,4),(16820,25,4),(33640,26,4),(67280,27,4),(6978,29,4),(13956,30,4),(27912,31,4),(55824,32,4),(111648,33,4),(78914,35,4),(53514,37,4),(107028,38,4),(69798,41,4),(17050,43,4),(34100,44,4),(68200,45,4),(10658,47,4),(21316,48,4),(42632,49,4),(85264,50,4),(18758,52,4),(37516,53,4),(75032,54,4),(37986,56,4),(75972,57,4),(41746,59,4),(83492,60,4),(71826,62,4),(25162,64,4),(50324,65,4),(100648,66,4),(21062,70,4),(42124,71,4),(84248,72,4),(74850,74,4),(37258,76,4),(74516,77,4),(35922,79,4),(71844,80,4),(25234,82,4),(50468,83,4),(100936,84,4),(8906,86,4),(17812,87,4),(35624,88,4),(71248,89,4),(22850,91,4),(45700,92,4),(91400,93,4),(103458,95,4),(41238,98,4),(82476,99,4),(67762,101,4),(4278,103,4),(8556,104,4),(17112,105,4),(34224,106,4),(68448,107,4),(11650,109,4),(23300,110,4),(46600,111,4),(93200,112,4),(110658,114,4),(98838,117,4),(35866,120,4),(71732,121,4),(24786,123,4),(49572,124,4),(99144,125,4),(6726,128,4),(13452,129,4),(26904,130,4),(53808,131,4),(107616,132,4),(74502,135,4)]
-def orbT1 : List (Nat × Nat × Nat) := [(37281,0,0),(18053,2,0),(13353,5,0),(82577,9,0),(34083,10,0),(5261,12,0),(91265,17,0),(51459,18,0),(74765,20,0),(18459,21,0),(16601,24,0),(1737,27,0),(51721,34,0),(75813,36,0),(20555,37,0),(33369,40,0),(2405,42,0),(22849,48,0),(10339,51,0),(34353,55,0),(6341,57,0),(71841,62,0),(12611,63,0),(70705,67,0),(71761,68,0),(12451,69,0),(68145,73,0),(5219,74,0),(35937,79,0),(12677,81,0),(16717,85,0),(2665,88,0),(39489,94,0),(26885,96,0),(84009,99,0),(36947,100,0),(1179,102,0),(19841,109,0),(27657,112,0),(90185,115,0),(49299,116,0),(66125,118,0),(5669,119,0),(50337,124,0),(70277,126,0),(9483,127,0),(20657,131,0),(34185,134,0),(49801,0,1),(68133,2,1),(5195,3,1),(35169,8,1),(9605,10,1),(22609,14,1),(26691,17,1),(82457,20,1),(33843,21,1),(4301,23,1),(6561,28,1),(78881,33,1),(6693,34,1),(83105,39,1),(35139,40,1),(9485,42,1),(20689,46,1),(34441,49,1),(1203,51,1),(22913,58,1),(52233,61,1),(77861,63,1),(24651,64,1),(66137,67,1),(78977,68,1),(26883,69,1),(83993,72,1),(36915,73,1),(16589,75,1),(1641,78,1),(37217,85,1),(17797,87,1),(11305,90,1),(49809,94,1),(68165,96,1),(5259,97,1),(67673,102,1),(4275,103,1),(5729,108,1),(52257,113,1),(77957,115,1),(24843,116,1),(17677,119,1),(10345,122,1),(34449,126,1),(6725,128,1),(84129,133,1),(37187,134,1),(20809,2,2),(35401,5,2),(10533,7,2),(37457,11,2),(18757,13,2),(18985,16,2),(71873,21,2),(12675,22,2),(71729,26,2),(12387,27,2),(67121,31,2),(3171,32,2),(34209,35,2),(5765,37,2),(53409,42,2),(82565,44,2),(34059,45,2),(5165,47,2),(91145,53,2),(51219,54,2),(73805,56,2),(16539,57,2),(1241,60,2),(27777,67,2),(1325,0,3),(38529,7,3),(23045,9,3),(53289,12,3),(82085,14,3),(33099,15,3),(66649,17,3),(2227,18,3),(11457,24,3),(52241,28,3),(77893,30,3),(24715,31,3),(37193,34,3),(17701,36,3),(10537,39,3),(37521,43,3),(19013,45,3),(21033,48,3),(78017,51,3),(24963,52,3),(68633,55,3),(6195,56,3),(67169,61,3),(3267,62,3),(3123,68,3),(68801,74,3),(6531,75,3),(77921,80,3),(24771,81,3),(67097,84,3),(18981,85,3),(20777,88,3),(35145,91,3),(9509,93,3),(21073,97,3),(37513,100,3),(26755,102,3),(82969,105,3),(34867,106,3),(8397,108,3),(3281,112,3),(78913,118,3),(53889,119,3),(84485,121,3),(37899,122,3),(20525,124,3),(33129,127,3),(1445,129,3),(49545,0,4),(67109,2,4),(3147,3,4),(70337,9,4),(9603,10,4),(22577,14,4),(92225,17,4),(53379,18,4),(82445,20,4),(33819,21,4),(4205,23,4),(3489,28,4),(39457,34,4),(26757,36,4),(82985,39,4),(34899,40,4),(8525,42,4),(5329,46,4),(9379,51,4),(18993,55,4),(20873,58,4),(35913,61,4),(12581,63,4),(70225,67,4),(70801,68,4),(10531,69,4),(37425,73,4),(18629,75,4),(17961,78,4),(12617,81,4),(4453,85,4),(11425,90,4),(51729,94,4),(75845,96,4),(20619,97,4),(33881,100,4),(2139,102,4),(5825,108,4),(55329,113,4),(90245,115,4),(49419,116,4),(66605,118,4),(17933,119,4),(12393,122,4),(67217,126,4),(3363,127,4),(84161,133,4),(37251,134,4)]
+def Θ5 : List (Nat × Nat × Nat) := [(74562,1,0),(36106,3,0),(72212,4,0),(26706,6,0),(53412,7,0),(106824,8,0),(68166,11,0),(10522,13,0),(21044,14,0),(42088,15,0),(84176,16,0),(102918,19,0),(36918,22,0),(73836,23,0),(33202,25,0),(66404,26,0),(3474,28,0),(6948,29,0),(13896,30,0),(27792,31,0),(55584,32,0),(111168,33,0),(103442,35,0),(41110,38,0),(82220,39,0),(66738,41,0),(4810,43,0),(9620,44,0),(19240,45,0),(38480,46,0),(76960,47,0),(45698,49,0),(91396,50,0),(20678,52,0),(41356,53,0),(82712,54,0),(68706,56,0),(12682,58,0),(25364,59,0),(50728,60,0),(101456,61,0),(25222,64,0),(50444,65,0),(100888,66,0),(24902,70,0),(49804,71,0),(99608,72,0),(10438,75,0),(20876,76,0),(41752,77,0),(83504,78,0),(71874,80,0),(25354,82,0),(50708,83,0),(101416,84,0),(33434,86,0),(66868,87,0),(5330,89,0),(10660,90,0),(21320,91,0),(42640,92,0),(85280,93,0),(78978,95,0),(53770,97,0),(107540,98,0),(73894,101,0),(2358,103,0),(4716,104,0),(9432,105,0),(18864,106,0),(37728,107,0),(75456,108,0),(39682,110,0),(79364,111,0),(55314,113,0),(110628,114,0),(98598,117,0),(11338,120,0),(22676,121,0),(45352,122,0),(90704,123,0),(100674,125,0),(18966,128,0),(37932,129,0),(75864,130,0),(41314,132,0),(82628,133,0),(68370,135,0),(99602,1,1),(10390,4,1),(20780,5,1),(41560,6,1),(83120,7,1),(70338,9,1),(19210,11,1),(38420,12,1),(76840,13,1),(45218,15,1),(90436,16,1),(53382,18,1),(106764,19,1),(67686,22,1),(8602,24,1),(17204,25,1),(34408,26,1),(68816,27,1),(13122,29,1),(26244,30,1),(52488,31,1),(104976,32,1),(13386,35,1),(26772,36,1),(53544,37,1),(107088,38,1),(70278,41,1),(18970,43,1),(37940,44,1),(75880,45,1),(41378,47,1),(82756,48,1),(68882,50,1),(2406,52,1),(4812,53,1),(9624,54,1),(19248,55,1),(38496,56,1),(76992,57,1),(45826,59,1),(91652,60,1),(104466,62,1),(49302,65,1),(98604,66,1),(53766,70,1),(107532,71,1),(73830,74,1),(33178,76,1),(66356,77,1),(3282,79,1),(6564,80,1),(13128,81,1),(26256,82,1),(52512,83,1),(105024,84,1),(74434,86,1),(35594,88,1),(71188,89,1),(22610,91,1),(45220,92,1),(90440,93,1),(99618,95,1),(10518,98,1),(21036,99,1),(42072,100,1),(84144,101,1),(8550,104,1),(17100,105,1),(34200,106,1),(68400,107,1),(11458,109,1),(22916,110,1),(45832,111,1),(91664,112,1),(104514,114,1),(49686,117,1),(99372,118,1),(35354,120,1),(70708,121,1),(20690,123,1),(41380,124,1),(82760,125,1),(68898,127,1),(13450,129,1),(26900,130,1),(53800,131,1),(107600,132,1),(74374,135,1),(37970,0,2),(75940,1,2),(41618,3,2),(83236,4,2),(70802,6,2),(21066,8,2),(42132,9,2),(84264,10,2),(74914,12,2),(37514,14,2),(75028,15,2),(12684,17,2),(25368,18,2),(50736,19,2),(101472,20,2),(25350,23,2),(50700,24,2),(101400,25,2),(24774,28,2),(49548,29,2),(99096,30,2),(6342,33,2),(82640,34,2),(68418,36,2),(11530,38,2),(23060,39,2),(46120,40,2),(92240,41,2),(106818,43,2),(68118,46,2),(10330,48,2),(20660,49,2),(41320,50,2),(55554,51,2),(111108,52,2),(102438,55,2),(33078,58,2),(66156,59,2),(2482,61,2),(4964,62,2),(9928,63,2),(19856,64,2),(39712,65,2),(79424,66,2),(2650,1,3),(5300,2,3),(10600,3,3),(21200,4,3),(42400,5,3),(84800,6,3),(77058,8,3),(46090,10,3),(92180,11,3),(106578,13,3),(66198,16,3),(4454,19,3),(8908,20,3),(17816,21,3),(35632,22,3),(71264,23,3),(22914,25,3),(45828,26,3),(91656,27,3),(104482,29,3),(49430,32,3),(98860,33,3),(74386,35,3),(35402,37,3),(70804,38,3),(21074,40,3),(42148,41,3),(84296,42,3),(75042,44,3),(38026,46,3),(76052,47,3),(42066,49,3),(84132,50,3),(49926,53,3),(99852,54,3),(12390,57,3),(24780,58,3),(49560,59,3),(99120,60,3),(6534,63,3),(13068,64,3),(26136,65,3),(52272,66,3),(104544,67,3),(6246,69,3),(12492,70,3),(24984,71,3),(49968,72,3),(99936,73,3),(13062,76,3),(26124,77,3),(52248,78,3),(104496,79,3),(49542,82,3),(99084,83,3),(37962,86,3),(75924,87,3),(41554,89,3),(83108,90,3),(70290,92,3),(19018,94,3),(38036,95,3),(76072,96,3),(42146,98,3),(84292,99,3),(75026,101,3),(53510,103,3),(107020,104,3),(69734,107,3),(16794,109,3),(33588,110,3),(67176,111,3),(6562,113,3),(13124,114,3),(26248,115,3),(52496,116,3),(104992,117,3),(107778,120,3),(75798,123,3),(41050,125,3),(82100,126,3),(66258,128,3),(2890,130,3),(5780,131,3),(11560,132,3),(23120,133,3),(46240,134,3),(92480,135,3),(99090,1,4),(6294,4,4),(12588,5,4),(25176,6,4),(50352,7,4),(100704,8,4),(19206,11,4),(38412,12,4),(76824,13,4),(45154,15,4),(90308,16,4),(106758,19,4),(67638,22,4),(8410,24,4),(16820,25,4),(33640,26,4),(67280,27,4),(6978,29,4),(13956,30,4),(27912,31,4),(55824,32,4),(111648,33,4),(78914,35,4),(53514,37,4),(107028,38,4),(69798,41,4),(17050,43,4),(34100,44,4),(68200,45,4),(10658,47,4),(21316,48,4),(42632,49,4),(85264,50,4),(18758,52,4),(37516,53,4),(75032,54,4),(37986,56,4),(75972,57,4),(41746,59,4),(83492,60,4),(71826,62,4),(25162,64,4),(50324,65,4),(100648,66,4),(21062,70,4),(42124,71,4),(84248,72,4),(74850,74,4),(37258,76,4),(74516,77,4),(35922,79,4),(71844,80,4),(25234,82,4),(50468,83,4),(100936,84,4),(8906,86,4),(17812,87,4),(35624,88,4),(71248,89,4),(22850,91,4),(45700,92,4),(91400,93,4),(103458,95,4),(41238,98,4),(82476,99,4),(67762,101,4),(4278,103,4),(8556,104,4),(17112,105,4),(34224,106,4),(68448,107,4),(11650,109,4),(23300,110,4),(46600,111,4),(93200,112,4),(110658,114,4),(98838,117,4),(35866,120,4),(71732,121,4),(24786,123,4),(49572,124,4),(99144,125,4),(6726,128,4),(13452,129,4),(26904,130,4),(53808,131,4),(107616,132,4),(74502,135,4)]
+def Θ6 : List (Nat × Nat × Nat) := [(37281,0,0),(18053,2,0),(13353,5,0),(82577,9,0),(34083,10,0),(5261,12,0),(91265,17,0),(51459,18,0),(74765,20,0),(18459,21,0),(16601,24,0),(1737,27,0),(51721,34,0),(75813,36,0),(20555,37,0),(33369,40,0),(2405,42,0),(22849,48,0),(10339,51,0),(34353,55,0),(6341,57,0),(71841,62,0),(12611,63,0),(70705,67,0),(71761,68,0),(12451,69,0),(68145,73,0),(5219,74,0),(35937,79,0),(12677,81,0),(16717,85,0),(2665,88,0),(39489,94,0),(26885,96,0),(84009,99,0),(36947,100,0),(1179,102,0),(19841,109,0),(27657,112,0),(90185,115,0),(49299,116,0),(66125,118,0),(5669,119,0),(50337,124,0),(70277,126,0),(9483,127,0),(20657,131,0),(34185,134,0),(49801,0,1),(68133,2,1),(5195,3,1),(35169,8,1),(9605,10,1),(22609,14,1),(26691,17,1),(82457,20,1),(33843,21,1),(4301,23,1),(6561,28,1),(78881,33,1),(6693,34,1),(83105,39,1),(35139,40,1),(9485,42,1),(20689,46,1),(34441,49,1),(1203,51,1),(22913,58,1),(52233,61,1),(77861,63,1),(24651,64,1),(66137,67,1),(78977,68,1),(26883,69,1),(83993,72,1),(36915,73,1),(16589,75,1),(1641,78,1),(37217,85,1),(17797,87,1),(11305,90,1),(49809,94,1),(68165,96,1),(5259,97,1),(67673,102,1),(4275,103,1),(5729,108,1),(52257,113,1),(77957,115,1),(24843,116,1),(17677,119,1),(10345,122,1),(34449,126,1),(6725,128,1),(84129,133,1),(37187,134,1),(20809,2,2),(35401,5,2),(10533,7,2),(37457,11,2),(18757,13,2),(18985,16,2),(71873,21,2),(12675,22,2),(71729,26,2),(12387,27,2),(67121,31,2),(3171,32,2),(34209,35,2),(5765,37,2),(53409,42,2),(82565,44,2),(34059,45,2),(5165,47,2),(91145,53,2),(51219,54,2),(73805,56,2),(16539,57,2),(1241,60,2),(27777,67,2),(1325,0,3),(38529,7,3),(23045,9,3),(53289,12,3),(82085,14,3),(33099,15,3),(66649,17,3),(2227,18,3),(11457,24,3),(52241,28,3),(77893,30,3),(24715,31,3),(37193,34,3),(17701,36,3),(10537,39,3),(37521,43,3),(19013,45,3),(21033,48,3),(78017,51,3),(24963,52,3),(68633,55,3),(6195,56,3),(67169,61,3),(3267,62,3),(3123,68,3),(68801,74,3),(6531,75,3),(77921,80,3),(24771,81,3),(67097,84,3),(18981,85,3),(20777,88,3),(35145,91,3),(9509,93,3),(21073,97,3),(37513,100,3),(26755,102,3),(82969,105,3),(34867,106,3),(8397,108,3),(3281,112,3),(78913,118,3),(53889,119,3),(84485,121,3),(37899,122,3),(20525,124,3),(33129,127,3),(1445,129,3),(49545,0,4),(67109,2,4),(3147,3,4),(70337,9,4),(9603,10,4),(22577,14,4),(92225,17,4),(53379,18,4),(82445,20,4),(33819,21,4),(4205,23,4),(3489,28,4),(39457,34,4),(26757,36,4),(82985,39,4),(34899,40,4),(8525,42,4),(5329,46,4),(9379,51,4),(18993,55,4),(20873,58,4),(35913,61,4),(12581,63,4),(70225,67,4),(70801,68,4),(10531,69,4),(37425,73,4),(18629,75,4),(17961,78,4),(12617,81,4),(4453,85,4),(11425,90,4),(51729,94,4),(75845,96,4),(20619,97,4),(33881,100,4),(2139,102,4),(5825,108,4),(55329,113,4),(90245,115,4),(49419,116,4),(66605,118,4),(17933,119,4),(12393,122,4),(67217,126,4),(3363,127,4),(84161,133,4),(37251,134,4)]
 
-def orbTab (r : Nat) : List (Nat × Nat × Nat) :=
+def Γ3 (r : Nat) : List (Nat × Nat × Nat) :=
   match r with
-  | 0 => orbT0
-  | 1 => orbT1
+  | 0 => Θ5
+  | 1 => Θ6
   | _ => []
 
 end P17Glue
@@ -1481,82 +1226,82 @@ open Finset SimpleGraph OMA.R45
 
 def fA (k : Nat) : Nat := [1, 2, 4, 8, 9, 13, 15, 16].getD (k / 17) 1
 def fI (k : Nat) : Nat := [1, 9, 13, 15, 2, 4, 8, 16].getD (k / 17) 1
-def aff (k x : Nat) : Nat := (fA k * x + k % 17) % 17
-def fwd (k v : Nat) : Nat := if v < 7 then v else 7 + aff k (v - 7)
-def bwd (k v : Nat) : Nat := if v < 7 then v else 7 + (fI k * (v - 7 + 17 - k % 17)) % 17
+def θ8 (k x : Nat) : Nat := (fA k * x + k % 17) % 17
+def η5 (k v : Nat) : Nat := if v < 7 then v else 7 + θ8 k (v - 7)
+def ο3 (k v : Nat) : Nat := if v < 7 then v else 7 + (fI k * (v - 7 + 17 - k % 17)) % 17
 
-def affFacts : Bool :=
+def κ2 : Bool :=
   (List.range 136).all (fun k =>
     (List.range 24).all (fun v =>
-      decide (fwd k v < 24) && decide (bwd k v < 24) && (bwd k (fwd k v) == v) && (fwd k (bwd k v) == v)) &&
-    (List.range 17).all (fun x => decide (aff k x < 17) &&
-      (List.range 17).all (fun y => pal (aff k x) (aff k y) == pal x y)))
+      decide (η5 k v < 24) && decide (ο3 k v < 24) && (ο3 k (η5 k v) == v) && (η5 k (ο3 k v) == v)) &&
+    (List.range 17).all (fun x => decide (θ8 k x < 17) &&
+      (List.range 17).all (fun y => α1 (θ8 k x) (θ8 k y) == α1 x y)))
 
-def affFacts_ok : affFacts = true := by decide +kernel
+def θ9 : κ2 = true := by decide +kernel
 
-theorem affV (k : Nat) (hk : k < 136) (v : Nat) (hv : v < 24) :
-    fwd k v < 24 ∧ bwd k v < 24 ∧ bwd k (fwd k v) = v ∧ fwd k (bwd k v) = v := by
-  have h := affFacts_ok
-  simp only [affFacts, List.all_eq_true, List.mem_range, Bool.and_eq_true, beq_iff_eq,
+theorem ρ5 (k : Nat) (hk : k < 136) (v : Nat) (hv : v < 24) :
+    η5 k v < 24 ∧ ο3 k v < 24 ∧ ο3 k (η5 k v) = v ∧ η5 k (ο3 k v) = v := by
+  have h := θ9
+  simp only [κ2, List.all_eq_true, List.mem_range, Bool.and_eq_true, beq_iff_eq,
     decide_eq_true_eq] at h
   obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := (h k hk).1 v hv
   exact ⟨h1, h2, h3, h4⟩
 
-theorem affX (k : Nat) (hk : k < 136) (x : Nat) (hx : x < 17) :
-    aff k x < 17 ∧ ∀ y, y < 17 → pal (aff k x) (aff k y) = pal x y := by
-  have h := affFacts_ok
-  simp only [affFacts, List.all_eq_true, List.mem_range, Bool.and_eq_true, beq_iff_eq,
+theorem Θ9 (k : Nat) (hk : k < 136) (x : Nat) (hx : x < 17) :
+    θ8 k x < 17 ∧ ∀ y, y < 17 → α1 (θ8 k x) (θ8 k y) = α1 x y := by
+  have h := θ9
+  simp only [κ2, List.all_eq_true, List.mem_range, Bool.and_eq_true, beq_iff_eq,
     decide_eq_true_eq] at h
   exact (h k hk).2 x hx
 
-def alpha (k : Nat) (hk : k < 136) : Equiv.Perm (Fin 24) where
-  toFun v := ⟨fwd k v.val, (affV k hk v.val v.isLt).1⟩
-  invFun v := ⟨bwd k v.val, (affV k hk v.val v.isLt).2.1⟩
-  left_inv v := Fin.ext (affV k hk v.val v.isLt).2.2.1
-  right_inv v := Fin.ext (affV k hk v.val v.isLt).2.2.2
+def θ4 (k : Nat) (hk : k < 136) : Equiv.Perm (Fin 24) where
+  toFun v := ⟨η5 k v.val, (ρ5 k hk v.val v.isLt).1⟩
+  invFun v := ⟨ο3 k v.val, (ρ5 k hk v.val v.isLt).2.1⟩
+  left_inv v := Fin.ext (ρ5 k hk v.val v.isLt).2.2.1
+  right_inv v := Fin.ext (ρ5 k hk v.val v.isLt).2.2.2
 
-theorem alpha_val (k : Nat) (hk : k < 136) (v : Fin 24) : (alpha k hk v).val = fwd k v.val := rfl
+theorem α4 (k : Nat) (hk : k < 136) (v : Fin 24) : (θ4 k hk v).val = η5 k v.val := rfl
 
-theorem fwd_lo (k v : Nat) (hv : v < 7) : fwd k v = v := by simp [fwd, hv]
-theorem fwd_hi (k v : Nat) (hv : 7 ≤ v) : fwd k v = 7 + aff k (v - 7) := by
-  simp [fwd, show ¬ v < 7 by omega]
+theorem κ8 (k v : Nat) (hv : v < 7) : η5 k v = v := by simp [η5, hv]
+theorem ε0 (k v : Nat) (hv : 7 ≤ v) : η5 k v = 7 + θ8 k (v - 7) := by
+  simp [η5, show ¬ v < 7 by omega]
 
-theorem transport_alpha {G : SimpleGraph (Fin 24)} {M : Finset (Fin 24)} (H : Hyp G M)
+theorem κ9 {G : SimpleGraph (Fin 24)} {M : Finset (Fin 24)} (H : Hyp G M)
     (k : Nat) (hk : k < 136) :
-    Hyp (G.comap (alpha k hk)) (M.map (alpha k hk).symm.toEmbedding) := by
-  apply transport H (alpha k hk)
-  · exact Fin.ext (by rw [alpha_val]; rfl)
+    Hyp (G.comap (θ4 k hk)) (M.map (θ4 k hk).symm.toEmbedding) := by
+  apply ξ1 H (θ4 k hk)
+  · exact Fin.ext (by rw [α4]; rfl)
   · intro v
-    rw [alpha_val]
+    rw [α4]
     by_cases hv : v.val < 7
-    · rw [fwd_lo k _ hv]
-    · rw [fwd_hi k _ (by omega)]; omega
+    · rw [κ8 k _ hv]
+    · rw [ε0 k _ (by omega)]; omega
   · intro v
-    rw [alpha_val]
+    rw [α4]
     by_cases hv : v.val < 7
-    · rw [fwd_lo k _ hv]
-    · rw [fwd_hi k _ (by omega)]; omega
+    · rw [κ8 k _ hv]
+    · rw [ε0 k _ (by omega)]; omega
   · intro v
-    rw [alpha_val]
+    rw [α4]
     by_cases hv : v.val < 7
-    · rw [fwd_lo k _ hv]
-    · rw [fwd_hi k _ (by omega)]; omega
+    · rw [κ8 k _ hv]
+    · rw [ε0 k _ (by omega)]; omega
   · intro v w hv hw
-    rw [alpha_val, alpha_val, fwd_hi k _ hv, fwd_hi k _ hw]
+    rw [α4, α4, ε0 k _ hv, ε0 k _ hw]
     simp only [Nat.add_sub_cancel_left]
-    exact (affX k hk (v.val - 7) (by omega)).2 (w.val - 7) (by omega)
+    exact (Θ9 k hk (v.val - 7) (by omega)).2 (w.val - 7) (by omega)
 
 /-! The mask of `M`. -/
 
-noncomputable def maskOf (M : Finset (Fin 24)) : Nat := ∑ i ∈ M.image (fun v => v.val - 7), 2 ^ i
+noncomputable def Ω (M : Finset (Fin 24)) : Nat := ∑ i ∈ M.image (fun v => v.val - 7), 2 ^ i
 
-theorem testBit_maskOf (M : Finset (Fin 24)) (i : Nat) :
-    (maskOf M).testBit i = true ↔ i ∈ M.image (fun v => v.val - 7) := by
-  rw [← Nat.mem_bitIndices, ← List.mem_toFinset, maskOf, Finset.toFinset_bitIndices_sum_two_pow]
+theorem γ0 (M : Finset (Fin 24)) (i : Nat) :
+    (Ω M).testBit i = true ↔ i ∈ M.image (fun v => v.val - 7) := by
+  rw [← Nat.mem_bitIndices, ← List.mem_toFinset, Ω, Finset.toFinset_bitIndices_sum_two_pow]
 
-theorem mem_iff_bit {M : Finset (Fin 24)} (hM : ∀ v ∈ M, 7 ≤ v.val) (v : Fin 24) (hv : 7 ≤ v.val) :
-    v ∈ M ↔ (maskOf M).testBit (v.val - 7) = true := by
-  rw [testBit_maskOf]
+theorem β5 {M : Finset (Fin 24)} (hM : ∀ v ∈ M, 7 ≤ v.val) (v : Fin 24) (hv : 7 ≤ v.val) :
+    v ∈ M ↔ (Ω M).testBit (v.val - 7) = true := by
+  rw [γ0]
   constructor
   · intro h; exact Finset.mem_image.mpr ⟨v, h, rfl⟩
   · intro h
@@ -1565,8 +1310,8 @@ theorem mem_iff_bit {M : Finset (Fin 24)} (hM : ∀ v ∈ M, 7 ≤ v.val) (v : F
     have : w = v := Fin.ext (by omega)
     exact this ▸ hw
 
-theorem bit_lt {M : Finset (Fin 24)} (i : Nat) (h : (maskOf M).testBit i = true) : i < 17 := by
-  rw [testBit_maskOf] at h
+theorem ν0 {M : Finset (Fin 24)} (i : Nat) (h : (Ω M).testBit i = true) : i < 17 := by
+  rw [γ0] at h
   obtain ⟨w, _, rfl⟩ := Finset.mem_image.mp h
   have := w.isLt
   omega
@@ -1574,114 +1319,109 @@ theorem bit_lt {M : Finset (Fin 24)} (i : Nat) (h : (maskOf M).testBit i = true)
 /-! The decided case split over all masks. -/
 
 
-def orbChk (m : Nat) : Bool :=
-  match (orbTab (m % 2)).find? (fun e => e.1 == m) with
+def ο4 (m : Nat) : Bool :=
+  match (Γ3 (m % 2)).find? (fun e => e.1 == m) with
   | some e => decide (e.2.1 < 136) && decide (e.2.2 < 5) &&
-      (List.range 17).all (fun x => m.testBit (aff e.2.1 x) == (repsK.getD e.2.2 0).testBit x)
+      (List.range 17).all (fun x => m.testBit (θ8 e.2.1 x) == (ξ4.getD e.2.2 0).testBit x)
   | none => false
 
-def mk6 (a0 a1 a2 a3 a4 a5 : Nat) : Nat := 2 ^ a0 + 2 ^ a1 + 2 ^ a2 + 2 ^ a3 + 2 ^ a4 + 2 ^ a5
+def τ3 (a0 a1 a2 a3 a4 a5 : Nat) : Nat := 2 ^ a0 + 2 ^ a1 + 2 ^ a2 + 2 ^ a3 + 2 ^ a4 + 2 ^ a5
 
 /-- `x` closes a Paley triangle with two elements of `l`. -/
-def triAny (l : List Nat) (x : Nat) : Bool := l.any (fun y => l.any (fun z => pal y z && pal y x && pal z x))
+def η0 (l : List Nat) (x : Nat) : Bool := l.any (fun y => l.any (fun z => α1 y z && α1 y x && α1 z x))
 
-theorem triAny_sound {l : List Nat} {x : Nat} (h : triAny l x = true) :
-    ∃ y ∈ l, ∃ z ∈ l, pal y z = true ∧ pal y x = true ∧ pal z x = true := by
+theorem ο5 {l : List Nat} {x : Nat} (h : η0 l x = true) :
+    ∃ y ∈ l, ∃ z ∈ l, α1 y z = true ∧ α1 y x = true ∧ α1 z x = true := by
   obtain ⟨y, hy, h1⟩ := List.any_eq_true.mp h
   obtain ⟨z, hz, h2⟩ := List.any_eq_true.mp h1
   simp only [Bool.and_eq_true] at h2
   exact ⟨y, hy, z, hz, h2.1.1, h2.1.2, h2.2⟩
 
 /-- `x` has two neighbours `y < z` in `l`. -/
-def nb2 (l : List Nat) (x : Nat) : Bool := l.any (fun y => l.any (fun z => decide (y < z) && pal x y && pal x z))
+def Θ7 (l : List Nat) (x : Nat) : Bool := l.any (fun y => l.any (fun z => decide (y < z) && α1 x y && α1 x z))
 
 /-- Every element of `l` has two neighbours in `l`. -/
-def splitP (l : List Nat) : Bool := l.all (nb2 l)
-
-/-- `l` contains a closed walk of length five (a 5-cycle, since `l` has no Paley triangle). -/
-def c5P (l : List Nat) : Bool :=
-  l.any fun a => l.any fun b => pal a b && (l.any fun c => pal b c && (l.any fun d => pal c d &&
-    (l.any fun e => pal d e && pal e a)))
+def ν1 (l : List Nat) : Bool := l.all (Θ7 l)
 
 /-- `l` contains a 4-cycle `a b c d` (`a ≠ c`, `b ≠ d`). -/
-def c4P (l : List Nat) : Bool :=
-  l.any fun a => l.any fun b => pal a b && (l.any fun c => !(a == c) && (pal b c &&
-    (l.any fun d => !(b == d) && (pal c d && pal d a))))
+def Γ4 (l : List Nat) : Bool :=
+  l.any fun a => l.any fun b => α1 a b && (l.any fun c => !(a == c) && (α1 b c &&
+    (l.any fun d => !(b == d) && (α1 c d && α1 d a))))
 
 /-- The group of this part. -/
-def grpB (l : List Nat) : Bool := !(splitP l) && c4P l
+def υ9 (l : List Nat) : Bool := !(ν1 l) && Γ4 l
 
-def sideOK (l : List Nat) (m : Nat) : Bool := !(grpB l) || orbChk m
+def ο6 (l : List Nat) (m : Nat) : Bool := !(υ9 l) || ο4 m
 
-theorem vtx_of {G : SimpleGraph (Fin 24)} {M : Finset (Fin 24)} (H : Hyp G M) {l : List Nat}
-    (hbits : ∀ x ∈ l, (maskOf M).testBit x = true) {x : Nat} (hx : x ∈ l) :
+theorem τ4 {G : SimpleGraph (Fin 24)} {M : Finset (Fin 24)} (H : Hyp G M) {l : List Nat}
+    (hbits : ∀ x ∈ l, (Ω M).testBit x = true) {x : Nat} (hx : x ∈ l) :
     ∃ X : Fin 24, X ∈ M ∧ X.val = 7 + x := by
-  have lx : x < 17 := bit_lt x (hbits x hx)
-  refine ⟨⟨7 + x, by omega⟩, (mem_iff_bit H.hM _ (by simp)).mpr (by simpa using hbits x hx), rfl⟩
+  have lx : x < 17 := ν0 x (hbits x hx)
+  refine ⟨⟨7 + x, by omega⟩, (β5 H.hM _ (by simp)).mpr (by simpa using hbits x hx), rfl⟩
 
-theorem idx_of {G : SimpleGraph (Fin 24)} {M : Finset (Fin 24)} (H : Hyp G M) {l : List Nat}
-    (hconv : ∀ i, (maskOf M).testBit i = true → i ∈ l) {v : Fin 24} (hv : v ∈ M) : v.val - 7 ∈ l :=
-  hconv _ ((mem_iff_bit H.hM v (H.hM v hv)).mp hv)
+theorem θ0 {G : SimpleGraph (Fin 24)} {M : Finset (Fin 24)} (H : Hyp G M) {l : List Nat}
+    (hconv : ∀ i, (Ω M).testBit i = true → i ∈ l) {v : Fin 24} (hv : v ∈ M) : v.val - 7 ∈ l :=
+  hconv _ ((β5 H.hM v (H.hM v hv)).mp hv)
 
-theorem adj_pal {G : SimpleGraph (Fin 24)} {M : Finset (Fin 24)} (H : Hyp G M) {v w : Fin 24}
-    (hv : v ∈ M) (hw : w ∈ M) : G.Adj v w ↔ pal (v.val - 7) (w.val - 7) = true :=
+theorem η1 {G : SimpleGraph (Fin 24)} {M : Finset (Fin 24)} (H : Hyp G M) {v w : Fin 24}
+    (hv : v ∈ M) (hw : w ∈ M) : G.Adj v w ↔ α1 (v.val - 7) (w.val - 7) = true :=
   H.hb v w (H.hM v hv) (H.hM w hw)
 
-theorem adj_of_pal {G : SimpleGraph (Fin 24)} {M : Finset (Fin 24)} (H : Hyp G M) {v w : Fin 24}
-    {x y : Nat} (hv : v ∈ M) (hw : w ∈ M) (ev : v.val = 7 + x) (ew : w.val = 7 + y)
-    (h : pal x y = true) : G.Adj v w := by
-  rw [adj_pal H hv hw, ev, ew]; simpa using h
+theorem ν2 {G : SimpleGraph (Fin 24)} {M : Finset (Fin 24)} (H : Hyp G M) {v w : Fin 24}
+    {x y : Nat} (hv : v ∈ M) (hw : w ∈ M) (Ψ : v.val = 7 + x) (ew : w.val = 7 + y)
+    (h : α1 x y = true) : G.Adj v w := by
+  rw [η1 H hv hw, Ψ, ew]; simpa using h
 
-theorem ne_of_idx {v w : Fin 24} {x y : Nat} (ev : v.val = 7 + x) (ew : w.val = 7 + y) (h : x ≠ y) :
+theorem τ5 {v w : Fin 24} {x y : Nat} (Ψ : v.val = 7 + x) (ew : w.val = 7 + y) (h : x ≠ y) :
     v ≠ w := fun hvw => h (by have := congrArg Fin.val hvw; omega)
 
-theorem idx_ne {G : SimpleGraph (Fin 24)} {M : Finset (Fin 24)} (H : Hyp G M) {v w : Fin 24}
+theorem τ6 {G : SimpleGraph (Fin 24)} {M : Finset (Fin 24)} (H : Hyp G M) {v w : Fin 24}
     (hv : v ∈ M) (hw : w ∈ M) (h : v ≠ w) : v.val - 7 ≠ w.val - 7 := by
   intro e; apply h; have := H.hM v hv; have := H.hM w hw; exact Fin.ext (by omega)
 
 /-- Increasing 6-tuples with smallest element `a0`, pruned at the first Paley triangle. -/
-def chkA (a0 : Nat) : Bool :=
+def β0 (a0 : Nat) : Bool :=
   (List.range' (a0 + 1) (16 - a0)).all fun a1 =>
-  (List.range' (a1 + 1) (16 - a1)).all fun a2 => triAny [a0, a1] a2 ||
-  (List.range' (a2 + 1) (16 - a2)).all fun a3 => triAny [a0, a1, a2] a3 ||
-  (List.range' (a3 + 1) (16 - a3)).all fun a4 => triAny [a0, a1, a2, a3] a4 ||
-  (List.range' (a4 + 1) (16 - a4)).all fun a5 => triAny [a0, a1, a2, a3, a4] a5 ||
-    sideOK [a0, a1, a2, a3, a4, a5] (mk6 a0 a1 a2 a3 a4 a5)
+  (List.range' (a1 + 1) (16 - a1)).all fun a2 => η0 [a0, a1] a2 ||
+  (List.range' (a2 + 1) (16 - a2)).all fun a3 => η0 [a0, a1, a2] a3 ||
+  (List.range' (a3 + 1) (16 - a3)).all fun a4 => η0 [a0, a1, a2, a3] a4 ||
+  (List.range' (a4 + 1) (16 - a4)).all fun a5 => η0 [a0, a1, a2, a3, a4] a5 ||
+    ο6 [a0, a1, a2, a3, a4, a5] (τ3 a0 a1 a2 a3 a4 a5)
 
-def chkA00 : chkA 0 = true := by decide +kernel
-def chkA01 : chkA 1 = true := by decide +kernel
-def chkA02 : chkA 2 = true := by decide +kernel
-def chkA03 : chkA 3 = true := by decide +kernel
-def chkA04 : chkA 4 = true := by decide +kernel
-def chkA05 : chkA 5 = true := by decide +kernel
-def chkA06 : chkA 6 = true := by decide +kernel
-def chkA07 : chkA 7 = true := by decide +kernel
-def chkA08 : chkA 8 = true := by decide +kernel
-def chkA09 : chkA 9 = true := by decide +kernel
-def chkA10 : chkA 10 = true := by decide +kernel
-def chkA11 : chkA 11 = true := by decide +kernel
-def chkA12 : chkA 12 = true := by decide +kernel
-def chkA13 : chkA 13 = true := by decide +kernel
-def chkA14 : chkA 14 = true := by decide +kernel
-def chkA15 : chkA 15 = true := by decide +kernel
-def chkA16 : chkA 16 = true := by decide +kernel
+def Γ5 : β0 0 = true := by decide +kernel
+def Γ6 : β0 1 = true := by decide +kernel
+def Γ7 : β0 2 = true := by decide +kernel
+def Γ8 : β0 3 = true := by decide +kernel
+def Γ9 : β0 4 = true := by decide +kernel
+def Δ0 : β0 5 = true := by decide +kernel
+def Δ1 : β0 6 = true := by decide +kernel
+def Δ2 : β0 7 = true := by decide +kernel
+def Δ3 : β0 8 = true := by decide +kernel
+def Δ4 : β0 9 = true := by decide +kernel
+def Δ5 : β0 10 = true := by decide +kernel
+def Δ6 : β0 11 = true := by decide +kernel
+def Δ7 : β0 12 = true := by decide +kernel
+def Δ8 : β0 13 = true := by decide +kernel
+def Δ9 : β0 14 = true := by decide +kernel
+def Θ0 : β0 15 = true := by decide +kernel
+def Θ1 : β0 16 = true := by decide +kernel
 
-theorem chkA_all (a0 : Nat) (h : a0 < 17) : chkA a0 = true := by
+theorem ψ0 (a0 : Nat) (h : a0 < 17) : β0 a0 = true := by
   interval_cases a0
-  exacts [chkA00, chkA01, chkA02, chkA03, chkA04, chkA05, chkA06, chkA07, chkA08, chkA09, chkA10, chkA11, chkA12, chkA13, chkA14, chkA15, chkA16]
+  exacts [Γ5, Γ6, Γ7, Γ8, Γ9, Δ0, Δ1, Δ2, Δ3, Δ4, Δ5, Δ6, Δ7, Δ8, Δ9, Θ0, Θ1]
 
-theorem tuple_case (P : Nat → Prop)
-    (hP : ∀ x y z, P x → P y → P z → pal x y = true → pal x z = true → pal y z = true → False)
+theorem ρ6 (P : Nat → Prop)
+    (hP : ∀ x y z, P x → P y → P z → α1 x y = true → α1 x z = true → α1 y z = true → False)
     (a0 a1 a2 a3 a4 a5 : Nat) (h1 : a0 < a1) (h2 : a1 < a2) (h3 : a2 < a3)
     (h4 : a3 < a4) (h5 : a4 < a5) (h6 : a5 < 17)
     (p0 : P a0) (p1 : P a1) (p2 : P a2) (p3 : P a3) (p4 : P a4) (p5 : P a5) :
-    sideOK [a0, a1, a2, a3, a4, a5] (mk6 a0 a1 a2 a3 a4 a5) = true := by
-  have tri : ∀ (l : List Nat) (x : Nat), (∀ y ∈ l, P y) → P x → triAny l x = true → False := by
+    ο6 [a0, a1, a2, a3, a4, a5] (τ3 a0 a1 a2 a3 a4 a5) = true := by
+  have tri : ∀ (l : List Nat) (x : Nat), (∀ y ∈ l, P y) → P x → η0 l x = true → False := by
     intro l x hl hx ht
-    obtain ⟨y, hy, z, hz, hyz, hyx, hzx⟩ := triAny_sound ht
+    obtain ⟨y, hy, z, hz, hyz, hyx, hzx⟩ := ο5 ht
     exact hP y z x (hl y hy) (hl z hz) hx hyz hyx hzx
-  have h := chkA_all a0 (by omega)
-  simp only [chkA, List.all_eq_true, List.mem_range'_1, Bool.or_eq_true] at h
+  have h := ψ0 a0 (by omega)
+  simp only [β0, List.all_eq_true, List.mem_range'_1, Bool.or_eq_true] at h
   have g1 := h a1 ⟨by omega, by omega⟩
   rcases g1 a2 ⟨by omega, by omega⟩ with t | g2
   · exact (tri _ _ (by simp [p0, p1]) p2 t).elim
@@ -1693,11 +1433,11 @@ theorem tuple_case (P : Nat → Prop)
   · exact (tri _ _ (by simp [p0, p1, p2, p3, p4]) p5 t).elim
   exact g5
 
-theorem mask_tuple {M : Finset (Fin 24)} (hM : ∀ v ∈ M, 7 ≤ v.val) (hc : M.card = 6) :
+theorem ρ7 {M : Finset (Fin 24)} (hM : ∀ v ∈ M, 7 ≤ v.val) (hc : M.card = 6) :
     ∃ a0 a1 a2 a3 a4 a5 : Nat, a0 < a1 ∧ a1 < a2 ∧ a2 < a3 ∧ a3 < a4 ∧ a4 < a5 ∧
-      a5 < 17 ∧ maskOf M = mk6 a0 a1 a2 a3 a4 a5 ∧
-      (∀ x ∈ [a0, a1, a2, a3, a4, a5], (maskOf M).testBit x = true) ∧
-      (∀ i, (maskOf M).testBit i = true → i ∈ [a0, a1, a2, a3, a4, a5]) := by
+      a5 < 17 ∧ Ω M = τ3 a0 a1 a2 a3 a4 a5 ∧
+      (∀ x ∈ [a0, a1, a2, a3, a4, a5], (Ω M).testBit x = true) ∧
+      (∀ i, (Ω M).testBit i = true → i ∈ [a0, a1, a2, a3, a4, a5]) := by
   set N := M.image (fun v : Fin 24 => v.val - 7) with hNdef
   have hN : N.card = 6 := by
     rw [hNdef, Finset.card_image_of_injOn, hc]
@@ -1711,14 +1451,14 @@ theorem mask_tuple {M : Finset (Fin 24)} (hM : ∀ v ∈ M, 7 ≤ v.val) (hc : M
   have hlen : (N.sort).length = 6 := by rw [Finset.length_sort, hN]
   have hpw := (Finset.sortedLT_sort N).pairwise
   have ht : (N.sort).toFinset = N := by rw [Finset.sort_toFinset]
-  have hmask : maskOf M = ((N.sort).map (fun i => 2 ^ i)).sum := by
+  have hmask : Ω M = ((N.sort).map (fun i => 2 ^ i)).sum := by
     rw [← List.sum_toFinset _ hpw.nodup, ht]
     rfl
   have hmem : ∀ i ∈ N.sort, i < 17 := fun i hi => hlt i ((Finset.mem_sort _).mp hi)
-  have hbit : ∀ i ∈ N.sort, (maskOf M).testBit i = true :=
-    fun i hi => (testBit_maskOf M i).mpr ((Finset.mem_sort _).mp hi)
-  have hconv : ∀ i, (maskOf M).testBit i = true → i ∈ N.sort :=
-    fun i h => (Finset.mem_sort _).mpr ((testBit_maskOf M i).mp h)
+  have hbit : ∀ i ∈ N.sort, (Ω M).testBit i = true :=
+    fun i hi => (γ0 M i).mpr ((Finset.mem_sort _).mp hi)
+  have hconv : ∀ i, (Ω M).testBit i = true → i ∈ N.sort :=
+    fun i h => (Finset.mem_sort _).mpr ((γ0 M i).mp h)
   generalize N.sort = l at hlen hpw hmask hmem hbit hconv
   rcases l with _ | ⟨a0, _ | ⟨a1, _ | ⟨a2, _ | ⟨a3, _ | ⟨a4, _ | ⟨a5, _ | ⟨a6, l⟩⟩⟩⟩⟩⟩⟩ <;>
     simp only [List.length_cons, List.length_nil] at hlen <;> try omega
@@ -1729,25 +1469,25 @@ theorem mask_tuple {M : Finset (Fin 24)} (hM : ∀ v ∈ M, 7 ≤ v.val) (hc : M
   · exact List.rel_of_pairwise_cons hpw.of_cons.of_cons.of_cons (by simp)
   · exact List.rel_of_pairwise_cons hpw.of_cons.of_cons.of_cons.of_cons (by simp)
   · rw [hmask]
-    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, mk6]
+    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, τ3]
     ring
 
 /-- Some affine automorphism maps `M` to a representative. -/
-theorem orbit_pick {G : SimpleGraph (Fin 24)} {M : Finset (Fin 24)} (H : Hyp G M)
+theorem ρ8 {G : SimpleGraph (Fin 24)} {M : Finset (Fin 24)} (H : Hyp G M)
     (hsplit : ¬ (∀ x ∈ M, ∃ y ∈ M, ∃ z ∈ M, y ≠ z ∧ G.Adj x y ∧ G.Adj x z)) (hsplit2 : (∃ a ∈ M, ∃ b ∈ M, ∃ c ∈ M, ∃ d ∈ M, a ≠ c ∧ b ≠ d ∧ G.Adj a b ∧ G.Adj b c ∧ G.Adj c d ∧ G.Adj d a)) :
     ∃ k, ∃ hk : k < 136, ∃ j, j < 5 ∧
-      ∀ x, x < 17 → (maskOf M).testBit (aff k x) = (repsK.getD j 0).testBit x := by
-  obtain ⟨a0, a1, a2, a3, a4, a5, h1, h2, h3, h4, h5, h6, hm, hbits, hconv⟩ := mask_tuple H.hM H.hc
-  have hP : ∀ x y z, (maskOf M).testBit x = true → (maskOf M).testBit y = true →
-      (maskOf M).testBit z = true → pal x y = true → pal x z = true → pal y z = true → False := by
+      ∀ x, x < 17 → (Ω M).testBit (θ8 k x) = (ξ4.getD j 0).testBit x := by
+  obtain ⟨a0, a1, a2, a3, a4, a5, h1, h2, h3, h4, h5, h6, hm, hbits, hconv⟩ := ρ7 H.hM H.hc
+  have hP : ∀ x y z, (Ω M).testBit x = true → (Ω M).testBit y = true →
+      (Ω M).testBit z = true → α1 x y = true → α1 x z = true → α1 y z = true → False := by
     intro x y z hx hy hz pxy pxz pyz
-    have lx := bit_lt x hx; have ly := bit_lt y hy; have lz := bit_lt z hz
+    have lx := ν0 x hx; have ly := ν0 y hy; have lz := ν0 z hz
     let X : Fin 24 := ⟨7 + x, by omega⟩
     let Y : Fin 24 := ⟨7 + y, by omega⟩
     let Z : Fin 24 := ⟨7 + z, by omega⟩
-    have mX : X ∈ M := (mem_iff_bit H.hM X (by simp [X])).mpr (by simpa [X] using hx)
-    have mY : Y ∈ M := (mem_iff_bit H.hM Y (by simp [Y])).mpr (by simpa [Y] using hy)
-    have mZ : Z ∈ M := (mem_iff_bit H.hM Z (by simp [Z])).mpr (by simpa [Z] using hz)
+    have mX : X ∈ M := (β5 H.hM X (by simp [X])).mpr (by simpa [X] using hx)
+    have mY : Y ∈ M := (β5 H.hM Y (by simp [Y])).mpr (by simpa [Y] using hy)
+    have mZ : Z ∈ M := (β5 H.hM Z (by simp [Z])).mpr (by simpa [Z] using hz)
     have aXY : G.Adj X Y := (H.hb X Y (by simp [X]) (by simp [Y])).mpr (by simpa [X, Y] using pxy)
     have aXZ : G.Adj X Z := (H.hb X Z (by simp [X]) (by simp [Z])).mpr (by simpa [X, Z] using pxz)
     have aYZ : G.Adj Y Z := (H.hb Y Z (by simp [Y]) (by simp [Z])).mpr (by simpa [Y, Z] using pyz)
@@ -1758,44 +1498,44 @@ theorem orbit_pick {G : SimpleGraph (Fin 24)} {M : Finset (Fin 24)} (H : Hyp G M
     · exact Or.inr mX
     · exact Or.inr mY
     · exact Or.inr mZ
-  have ho := tuple_case (fun x => (maskOf M).testBit x = true) hP a0 a1 a2 a3 a4 a5
+  have ho := ρ6 (fun x => (Ω M).testBit x = true) hP a0 a1 a2 a3 a4 a5
     h1 h2 h3 h4 h5 h6 (hbits a0 (by simp)) (hbits a1 (by simp)) (hbits a2 (by simp))
     (hbits a3 (by simp)) (hbits a4 (by simp)) (hbits a5 (by simp))
-  have hg1 : splitP [a0, a1, a2, a3, a4, a5] = false := by
-    rcases hsp : splitP [a0, a1, a2, a3, a4, a5] with _ | _
+  have hg1 : ν1 [a0, a1, a2, a3, a4, a5] = false := by
+    rcases hsp : ν1 [a0, a1, a2, a3, a4, a5] with _ | _
     · rfl
     · exfalso
       apply hsplit
       intro x hx
-      have xl := idx_of H hconv hx
-      unfold splitP at hsp
+      have xl := θ0 H hconv hx
+      unfold ν1 at hsp
       have hnb := (List.all_eq_true.mp hsp) (x.val - 7) xl
-      unfold nb2 at hnb
+      unfold Θ7 at hnb
       obtain ⟨y, hy, h1⟩ := List.any_eq_true.mp hnb
       obtain ⟨z, hz, h2⟩ := List.any_eq_true.mp h1
       simp only [Bool.and_eq_true, decide_eq_true_eq] at h2
       obtain ⟨⟨hyz, pxy⟩, pxz⟩ := h2
-      obtain ⟨Y, mY, eY⟩ := vtx_of H hbits hy
-      obtain ⟨Z, mZ, eZ⟩ := vtx_of H hbits hz
+      obtain ⟨Y, mY, eY⟩ := τ4 H hbits hy
+      obtain ⟨Z, mZ, eZ⟩ := τ4 H hbits hz
       have ex : x.val = 7 + (x.val - 7) := by have := H.hM x hx; omega
-      exact ⟨Y, mY, Z, mZ, ne_of_idx eY eZ (by omega), adj_of_pal H hx mY ex eY pxy,
-        adj_of_pal H hx mZ ex eZ pxz⟩
-  have hg2 : c4P [a0, a1, a2, a3, a4, a5] = true := by
+      exact ⟨Y, mY, Z, mZ, τ5 eY eZ (by omega), ν2 H hx mY ex eY pxy,
+        ν2 H hx mZ ex eZ pxz⟩
+  have hg2 : Γ4 [a0, a1, a2, a3, a4, a5] = true := by
     obtain ⟨A, mA, B, mB, C, mC, D, mD, hAC, hBD, aAB, aBC, aCD, aDA⟩ := hsplit2
-    simp only [c4P, List.any_eq_true, Bool.and_eq_true, Bool.not_eq_true', beq_eq_false_iff_ne]
-    exact ⟨_, idx_of H hconv mA, _, idx_of H hconv mB, (adj_pal H mA mB).mp aAB,
-      _, idx_of H hconv mC, idx_ne H mA mC hAC, (adj_pal H mB mC).mp aBC,
-      _, idx_of H hconv mD, idx_ne H mB mD hBD, (adj_pal H mC mD).mp aCD, (adj_pal H mD mA).mp aDA⟩
-  have hgrp : grpB [a0, a1, a2, a3, a4, a5] = true := by
-    simp [grpB, hg1, hg2]
-  have hside : orbChk (mk6 a0 a1 a2 a3 a4 a5) = true := by
-    unfold sideOK at ho
+    simp only [Γ4, List.any_eq_true, Bool.and_eq_true, Bool.not_eq_true', beq_eq_false_iff_ne]
+    exact ⟨_, θ0 H hconv mA, _, θ0 H hconv mB, (η1 H mA mB).mp aAB,
+      _, θ0 H hconv mC, τ6 H mA mC hAC, (η1 H mB mC).mp aBC,
+      _, θ0 H hconv mD, τ6 H mB mD hBD, (η1 H mC mD).mp aCD, (η1 H mD mA).mp aDA⟩
+  have hgrp : υ9 [a0, a1, a2, a3, a4, a5] = true := by
+    simp [υ9, hg1, hg2]
+  have hside : ο4 (τ3 a0 a1 a2 a3 a4 a5) = true := by
+    unfold ο6 at ho
     simp only [Bool.or_eq_true] at ho
     rcases ho with hs | hs
     · simp [hgrp] at hs
     · exact hs
   rw [← hm] at hside
-  unfold orbChk at hside
+  unfold ο4 at hside
   split at hside
   · rename_i e _
     simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.mem_range, beq_iff_eq] at hside
@@ -1803,20 +1543,20 @@ theorem orbit_pick {G : SimpleGraph (Fin 24)} {M : Finset (Fin 24)} (H : Hyp G M
   · cases hside
 
 /-- After the orbit step `M` is exactly the representative `r`. -/
-theorem orbit_step {G : SimpleGraph (Fin 24)} {M : Finset (Fin 24)} (H : Hyp G M)
+theorem ρ9 {G : SimpleGraph (Fin 24)} {M : Finset (Fin 24)} (H : Hyp G M)
     (hsplit : ¬ (∀ x ∈ M, ∃ y ∈ M, ∃ z ∈ M, y ≠ z ∧ G.Adj x y ∧ G.Adj x z)) (hsplit2 : (∃ a ∈ M, ∃ b ∈ M, ∃ c ∈ M, ∃ d ∈ M, a ≠ c ∧ b ≠ d ∧ G.Adj a b ∧ G.Adj b c ∧ G.Adj c d ∧ G.Adj d a)) :
     ∃ j, j < 5 ∧ ∃ G' M', Hyp G' M' ∧
-      ∀ v : Fin 24, v ∈ M' ↔ 7 ≤ v.val ∧ (repsK.getD j 0).testBit (v.val - 7) = true := by
-  obtain ⟨k, hk, j, hj, hfix⟩ := orbit_pick H hsplit hsplit2
-  refine ⟨j, hj, _, _, transport_alpha H k hk, ?_⟩
+      ∀ v : Fin 24, v ∈ M' ↔ 7 ≤ v.val ∧ (ξ4.getD j 0).testBit (v.val - 7) = true := by
+  obtain ⟨k, hk, j, hj, hfix⟩ := ρ8 H hsplit hsplit2
+  refine ⟨j, hj, _, _, κ9 H k hk, ?_⟩
   intro v
   rw [Finset.mem_map_equiv, Equiv.symm_symm]
   by_cases hv : 7 ≤ v.val
-  · have h7 : 7 ≤ (alpha k hk v).val := by rw [alpha_val, fwd_hi k _ hv]; omega
-    rw [mem_iff_bit H.hM _ h7, alpha_val, fwd_hi k _ hv, Nat.add_sub_cancel_left,
+  · have h7 : 7 ≤ (θ4 k hk v).val := by rw [α4, ε0 k _ hv]; omega
+    rw [β5 H.hM _ h7, α4, ε0 k _ hv, Nat.add_sub_cancel_left,
       hfix (v.val - 7) (by omega)]
     simp [hv]
-  · have hlo : alpha k hk v = v := Fin.ext (by rw [alpha_val, fwd_lo k _ (by omega)])
+  · have hlo : θ4 k hk v = v := Fin.ext (by rw [α4, κ8 k _ (by omega)])
     rw [hlo]
     constructor
     · intro h; exact absurd (H.hM _ h) hv
@@ -1829,22 +1569,22 @@ namespace P17Glue
 
 open Finset SimpleGraph OMA.R45
 
-theorem finish (m : Nat)
+theorem θ1 (m : Nat)
     (htm : ∀ v, v < 24 → (Tm m).testBit v = true → v < 4 ∨ (7 ≤ v ∧ m.testBit (v - 7) = true))
     (hrm : ∀ v, v < 24 → (Rm m).testBit v = true → 4 ≤ v ∧ ¬ (7 ≤ v ∧ m.testBit (v - 7) = true))
     {G : SimpleGraph (Fin 24)} {M : Finset (Fin 24)} (H : Hyp G M)
     (hrep : ∀ v : Fin 24, v ∈ M ↔ 7 ≤ v.val ∧ m.testBit (v.val - 7) = true)
-    (hs : LexOK G 1 2 ∧ LexOK G 2 3 ∧ LexOK G 4 5 ∧ LexOK G 5 6)
-    (d3 d4r d4k d5 : List Nat) (hd : descOK m d3 d4r d4k d5 = true) {steps fuel fm : Nat}
+    (hs : α2 G 1 2 ∧ α2 G 2 3 ∧ α2 G 4 5 ∧ α2 G 5 6)
+    (d3 d4r d4k d5 : List Nat) (hd : δ3 m d3 d4r d4k d5 = true) {steps fuel fm : Nat}
     {chunks : List Nat}
-    (cert : checkRef 12 12 4095 255 steps fuel (fullMask fm d3 d4r d4k d5) (inputs4 d3 d4r d4k d5)
+    (cert : α9 12 12 4095 255 steps fuel (γ6 fm d3 d4r d4k d5) (γ7 d3 d4r d4k d5)
       chunks = true) : False := by
   have memT : ∀ v : Fin 24, (Tm m).testBit v.val = true → v.val < 4 ∨ v ∈ M := by
     intro v hv
     rcases htm v.val v.isLt hv with h | h
     · exact Or.inl h
     · exact Or.inr ((hrep v).mpr h)
-  apply core m d3 d4r d4k d5 G H.hK H.hI H.h0 (hblock_of H.hb) _ _ hs hd cert
+  apply Θ8 m d3 d4r d4k d5 G H.hK H.hI H.h0 (τ1 H.hb) _ _ hs hd cert
   · intro S hS
     apply H.tri S
     intro v hv
@@ -1857,12 +1597,12 @@ theorem finish (m : Nat)
 
 
 -- params: depth 12 tokBits 12 tokMask 4095 perChunkM1 255 steps 1469 chainFuel 72 nfixed 1179
-def e_0x91a1_x__minimize_0___shrink_0__fmask : Nat := 0x8088ab00000000000000000000000000000000000000000000000000000000000003360000000000000000000000000000000000000000000000000000000002000abc00000000000000000000000000000000000000000000000000000000000001380003fffffffffffffffffffffffffffffffffff
-def e_0x91a1_x__minimize_0___shrink_0__d3 : List Nat := [0x7,0xb,0xd,0x8082,0x400082,0x5002,0xc002,0x404002,0x8084,0x400084,0x5004,0xc004,0x404004,0x88004,0x8088,0x400088,0x5008,0xc008,0x404008,0x88008]
-def e_0x91a1_x__minimize_0___shrink_0__d4r : List Nat := [0x170,0x930,0x40130,0x100230,0x200230,0x10430,0x20430,0x200430,0x20830,0x240030,0x840030,0x950,0x40150,0x100150,0x100250,0x200250,0x10450,0x20450,0x200450,0x200850,0x820050,0x240050,0x40910,0x42110,0x102110,0x210210,0x810210,0x900210,0x12410,0x102410,0x210410,0x120410,0x210810,0x810810,0x820810,0x240810,0x840810,0x812010,0x842010,0x902010,0x920010,0x960,0x40160,0x100160,0x10260,0x100260,0x200260,0x20460,0x200460,0x240060,0x40920,0x42120,0x102120,0x210220,0x810220,0x900220,0x12420,0x102420,0x210420,0x120420,0x210820,0x810820,0x820820,0x240820,0x840820,0x812020,0x842020,0x902020,0x920020,0x40940,0x42140,0x102140,0x210240,0x810240,0x900240,0x12440,0x102440,0x210440,0x120440,0x210840,0x810840,0x820840,0x240840,0x840840,0x812040,0x842040,0x902040,0x920040]
-def e_0x91a1_x__minimize_0___shrink_0__d4k : List Nat := [0x33,0x53,0x35,0x55,0x65,0x39,0x59,0x69,0x71,0x892,0x10092,0x100092,0x800092,0x1442,0x30042,0xa0042,0x382,0x10182,0x800182,0xa82,0x100882,0x702,0x20302,0x1502,0x800502,0x1c02,0x80c02,0x40034,0x40054,0x294,0x894,0x10094,0x100094,0x800094,0x314,0x40214,0x1414,0x40414,0x800414,0x80814,0x22014,0x202014,0x14014,0x804014,0xa0014,0x324,0x10124,0x800124,0xa24,0x40224,0x1424,0x40424,0x800424,0x100824,0x3024,0x50024,0x110024,0x300024,0x500024,0x40444,0x3044,0xa044,0x22044,0x202044,0x402044,0x30044,0x60044,0xa0044,0x140044,0x384,0x10184,0x800184,0xa84,0x100884,0x110084,0x704,0x20304,0x1504,0x800504,0x201104,0x30104,0x220104,0xa00104,0x40604,0x402204,0x60204,0x440204,0x1c04,0x80c04,0x44404,0x804404,0xc0404,0x880404,0x101804,0xa804,0x180804,0x203004,0x301004,0x2a004,0x222004,0x602004,0xe0004,0x2a0004,0x1c0004,0x540004,0x380004,0x700004,0x318,0xa18,0x2218,0x40218,0x1418,0x40418,0x80818,0x11018,0x6018,0x14018,0x44018,0x804018,0xa0018,0x140018,0x300018,0x328,0x10128,0x800128,0xa28,0x40228,0x400228,0x40428,0x100828,0x22028,0x202028,0x402028,0x110028,0xa0028,0x140028,0x300028,0x500028,0x1448,0x80848,0x3048,0x11048,0xa048,0x22048,0x202048,0x804048,0x50048,0xa0048,0x140048,0x440048,0x300048,0x708,0x20308,0x1508,0x800508,0x201108,0x30108,0x220108,0xa00108,0x40608,0x440208,0x1c08,0x80c08,0x44408,0xc0408,0x3808,0x101808,0xa808,0x180808,0x203008,0x301008,0x602008,0x38008,0xe0008,0x2a0008,0x1c0008,0x380008,0xa80008,0x700008,0xe00008,0x800070,0x100b0,0x8000b0,0x800130,0xa30,0x2230,0x40230,0xc30,0x4430,0x800430,0x2830,0x100830,0x202030,0x14030,0x804030,0x808030,0x30030,0x50030,0x110030,0x140030,0x880030,0x300030,0xa00030,0xc00030,0x40250,0x40450,0x800450,0x2850,0x80850,0x100850,0x3050,0x11050,0x22050,0x202050,0x14050,0x44050,0x804050,0x808050,0x30050,0x50050,0x110050,0x140050,0x880050,0x300050,0xa00050,0x10190,0x800190,0xa90,0x8890,0x100890,0x18090,0x808090,0x110090,0xc00090,0x20310,0x800510,0x11110,0x201110,0x30110,0xa00110,0xe10,0x40610,0x2a10,0x22210,0x402210,0x60210,0x440210,0x1c10,0x80c10,0x5410,0x44410,0x804410,0xc0410,0x880410,0x3810,0x101810,0xa810,0x88810,0x180810,0x203010,0x15010,0x111010,0x301010,0xe010,0x406010,0x2a010,0x222010,0x602010,0x1c010,0x80c010,0x54010,0xc04010,0x38010,0x888010,0x70010,0x150010,0xe0010,0x2a0010,0x1c0010,0x380010,0xa80010,0x700010,0xe00010,0x360,0x10160,0xa60,0x2260,0x40260,0x400260,0xc60,0x800460,0x2860,0x100860,0x6060,0x202060,0x402060,0x14060,0x804060,0x808060,0x30060,0x110060,0x140060,0x300060,0x500060,0xa00060,0xc00060,0x3a0,0x8001a0,0xaa0,0x1008a0,0x180a0,0x8080a0,0x1100a0,0xc000a0,0x720,0x20320,0x800520,0x201120,0x30120,0xa00120,0xe20,0x40620,0x2a20,0x22220,0x1c20,0x804420,0xc0420,0x880420,0x3820,0xa820,0x180820,0x203020,0x111020,0x301020,0x406020,0x2a020,0x222020,0x602020,0x1c020,0x80c020,0x54020,0xc04020,0x888020,0x70020,0x150020,0x1c0020,0x540020,0x380020,0xa80020,0x700020,0xe00020,0x101c0,0x1008c0,0x8080c0,0xc000c0,0x800540,0x11140,0x201140,0x30140,0x220140,0xa00140,0x40640,0x2a40,0x22240,0x402240,0x60240,0x440240,0x1c40,0x80c40,0x44440,0x804440,0x880440,0x3840,0x101840,0xa840,0x180840,0x7040,0x203040,0x301040,0xe040,0x406040,0x2a040,0x222040,0x602040,0x80c040,0x54040,0x444040,0xc04040,0x38040,0x888040,0x70040,0x150040,0x2a0040,0x1c0040,0x540040,0x380040,0xa80040,0x700040,0xe00040]
-def e_0x91a1_x__minimize_0___shrink_0__d5 : List Nat := [0x408e,0x820e,0x40800e,0x408026,0x4c6,0x40c6,0x20486,0x24086,0x84086,0x408106,0x801206,0x108206,0x810206,0x408406,0x410406,0x410806,0x810806,0x409006,0x490006,0x408112,0x108212,0x408412,0x410812,0x409012,0x4942,0x108242,0x411c,0x421c,0x841c,0x1041c,0x901c,0x40ac,0x200ac,0x800ac,0x2000ac,0x812c,0x10012c,0x40012c,0x4cc,0x10cc,0x40cc,0x800cc,0x94c,0x814c,0x1084c,0x248c,0x2048c,0x20048c,0x2108c,0x4108c,0x4208c,0x8208c,0x2408c,0x8408c,0x20408c,0x24008c,0x490c,0x4210c,0x10410c,0x4810c,0x10810c,0x40810c,0x80120c,0x10420c,0x20420c,0x81020c,0x90020c,0x4900c,0x40900c,0x84100c,0x9200c,0x81200c,0x24800c,0x200b4,0x800b4,0x2000b4,0x8134,0x9034,0x420034,0x10d4,0x200d4,0x800d4,0x2000d4,0x4154,0x8154,0x8454,0x9054,0x208054,0x20494,0x21094,0x24094,0x84094,0x204094,0x4914,0x84114,0x104114,0x48114,0x108114,0x408114,0x480114,0x9214,0x84214,0x204214,0x208214,0x208414,0x408414,0x410414,0x24814,0x49014,0x409014,0x421014,0x490014,0x4e4,0x10e4,0x200e4,0x800e4,0x2000e4,0x24a4,0x204a4,0x2004a4,0x210a4,0x410a4,0x810a4,0x420a4,0x820a4,0x240a4,0x840a4,0x2040a4,0x2400a4,0x4924,0x400924,0x84124,0x104124,0x108124,0x408124,0x480124,0x9224,0x208224,0x410424,0x420424,0x410824,0x409024,0x421024,0x481024,0x204c4,0x2004c4,0x210c4,0x410c4,0x810c4,0x240c4,0x840c4,0x2040c4,0x2400c4,0x4944,0x400944,0x104144,0x48144,0x108144,0x408144,0x480144,0x9244,0x104244,0x108244,0x208244,0x90244,0x208444,0x410444,0x420444,0x410844,0x420844,0x124044,0x490044,0x8138,0x9038,0x480038,0x4d8,0x10d8,0x40d8,0x200d8,0x800d8,0x2000d8,0x8158,0x9058,0x20498,0x200498,0x21098,0x41098,0x81098,0x42098,0x82098,0x24098,0x84098,0x204098,0x240098,0x4918,0x84118,0x104118,0x108118,0x408118,0x480118,0x84218,0x108218,0x208218,0x420418,0x24818,0x204818,0x420818,0x409018,0x421018,0x481018,0x124018,0x248018,0x4e8,0x10e8,0x40e8,0x200e8,0x800e8,0x2000e8,0x24a8,0x204a8,0x2004a8,0x210a8,0x810a8,0x240a8,0x840a8,0x2040a8,0x2400a8,0x400928,0x104128,0x48128,0x108128,0x480128,0x104228,0x208228,0x420828,0x409028,0x204c8,0x2004c8,0x210c8,0x410c8,0x810c8,0x240c8,0x840c8,0x2040c8,0x2400c8,0x4948,0x400948,0x104148,0x48148,0x108148,0x408148,0x480148,0x9248,0x104248,0x204248,0x108248,0x208248,0x108448,0x408448,0x410448,0x410848,0x409048,0x481048,0x124048,0x248048,0x10f0,0x24b0,0x210b0,0x410b0,0x810b0,0x240b0,0x840b0,0x2040b0,0x84130,0x108130,0x408130,0x480130,0x9230,0x81230,0x408430,0x49030,0x409030,0x421030,0x481030,0x210d0,0x410d0,0x810d0,0x2040d0,0x400950,0x84150,0x108150,0x408150,0x480150,0x9250,0x81250,0x208450,0x408450,0x409050,0x481050,0x204e0,0x210e0,0x410e0,0x810e0,0x820e0,0x840e0,0x2040e0,0x2400e0,0x84160,0x480160,0x9260,0x81260,0x84260,0x409060,0x481060]
-def e_0x91a1_x__minimize_0___shrink_0__chunks : List Nat := [
+def β1 : Nat := 0x8088ab00000000000000000000000000000000000000000000000000000000000003360000000000000000000000000000000000000000000000000000000002000abc00000000000000000000000000000000000000000000000000000000000001380003fffffffffffffffffffffffffffffffffff
+def τ : List Nat := [0x7,0xb,0xd,0x8082,0x400082,0x5002,0xc002,0x404002,0x8084,0x400084,0x5004,0xc004,0x404004,0x88004,0x8088,0x400088,0x5008,0xc008,0x404008,0x88008]
+def ε : List Nat := [0x170,0x930,0x40130,0x100230,0x200230,0x10430,0x20430,0x200430,0x20830,0x240030,0x840030,0x950,0x40150,0x100150,0x100250,0x200250,0x10450,0x20450,0x200450,0x200850,0x820050,0x240050,0x40910,0x42110,0x102110,0x210210,0x810210,0x900210,0x12410,0x102410,0x210410,0x120410,0x210810,0x810810,0x820810,0x240810,0x840810,0x812010,0x842010,0x902010,0x920010,0x960,0x40160,0x100160,0x10260,0x100260,0x200260,0x20460,0x200460,0x240060,0x40920,0x42120,0x102120,0x210220,0x810220,0x900220,0x12420,0x102420,0x210420,0x120420,0x210820,0x810820,0x820820,0x240820,0x840820,0x812020,0x842020,0x902020,0x920020,0x40940,0x42140,0x102140,0x210240,0x810240,0x900240,0x12440,0x102440,0x210440,0x120440,0x210840,0x810840,0x820840,0x240840,0x840840,0x812040,0x842040,0x902040,0x920040]
+def η : List Nat := [0x33,0x53,0x35,0x55,0x65,0x39,0x59,0x69,0x71,0x892,0x10092,0x100092,0x800092,0x1442,0x30042,0xa0042,0x382,0x10182,0x800182,0xa82,0x100882,0x702,0x20302,0x1502,0x800502,0x1c02,0x80c02,0x40034,0x40054,0x294,0x894,0x10094,0x100094,0x800094,0x314,0x40214,0x1414,0x40414,0x800414,0x80814,0x22014,0x202014,0x14014,0x804014,0xa0014,0x324,0x10124,0x800124,0xa24,0x40224,0x1424,0x40424,0x800424,0x100824,0x3024,0x50024,0x110024,0x300024,0x500024,0x40444,0x3044,0xa044,0x22044,0x202044,0x402044,0x30044,0x60044,0xa0044,0x140044,0x384,0x10184,0x800184,0xa84,0x100884,0x110084,0x704,0x20304,0x1504,0x800504,0x201104,0x30104,0x220104,0xa00104,0x40604,0x402204,0x60204,0x440204,0x1c04,0x80c04,0x44404,0x804404,0xc0404,0x880404,0x101804,0xa804,0x180804,0x203004,0x301004,0x2a004,0x222004,0x602004,0xe0004,0x2a0004,0x1c0004,0x540004,0x380004,0x700004,0x318,0xa18,0x2218,0x40218,0x1418,0x40418,0x80818,0x11018,0x6018,0x14018,0x44018,0x804018,0xa0018,0x140018,0x300018,0x328,0x10128,0x800128,0xa28,0x40228,0x400228,0x40428,0x100828,0x22028,0x202028,0x402028,0x110028,0xa0028,0x140028,0x300028,0x500028,0x1448,0x80848,0x3048,0x11048,0xa048,0x22048,0x202048,0x804048,0x50048,0xa0048,0x140048,0x440048,0x300048,0x708,0x20308,0x1508,0x800508,0x201108,0x30108,0x220108,0xa00108,0x40608,0x440208,0x1c08,0x80c08,0x44408,0xc0408,0x3808,0x101808,0xa808,0x180808,0x203008,0x301008,0x602008,0x38008,0xe0008,0x2a0008,0x1c0008,0x380008,0xa80008,0x700008,0xe00008,0x800070,0x100b0,0x8000b0,0x800130,0xa30,0x2230,0x40230,0xc30,0x4430,0x800430,0x2830,0x100830,0x202030,0x14030,0x804030,0x808030,0x30030,0x50030,0x110030,0x140030,0x880030,0x300030,0xa00030,0xc00030,0x40250,0x40450,0x800450,0x2850,0x80850,0x100850,0x3050,0x11050,0x22050,0x202050,0x14050,0x44050,0x804050,0x808050,0x30050,0x50050,0x110050,0x140050,0x880050,0x300050,0xa00050,0x10190,0x800190,0xa90,0x8890,0x100890,0x18090,0x808090,0x110090,0xc00090,0x20310,0x800510,0x11110,0x201110,0x30110,0xa00110,0xe10,0x40610,0x2a10,0x22210,0x402210,0x60210,0x440210,0x1c10,0x80c10,0x5410,0x44410,0x804410,0xc0410,0x880410,0x3810,0x101810,0xa810,0x88810,0x180810,0x203010,0x15010,0x111010,0x301010,0xe010,0x406010,0x2a010,0x222010,0x602010,0x1c010,0x80c010,0x54010,0xc04010,0x38010,0x888010,0x70010,0x150010,0xe0010,0x2a0010,0x1c0010,0x380010,0xa80010,0x700010,0xe00010,0x360,0x10160,0xa60,0x2260,0x40260,0x400260,0xc60,0x800460,0x2860,0x100860,0x6060,0x202060,0x402060,0x14060,0x804060,0x808060,0x30060,0x110060,0x140060,0x300060,0x500060,0xa00060,0xc00060,0x3a0,0x8001a0,0xaa0,0x1008a0,0x180a0,0x8080a0,0x1100a0,0xc000a0,0x720,0x20320,0x800520,0x201120,0x30120,0xa00120,0xe20,0x40620,0x2a20,0x22220,0x1c20,0x804420,0xc0420,0x880420,0x3820,0xa820,0x180820,0x203020,0x111020,0x301020,0x406020,0x2a020,0x222020,0x602020,0x1c020,0x80c020,0x54020,0xc04020,0x888020,0x70020,0x150020,0x1c0020,0x540020,0x380020,0xa80020,0x700020,0xe00020,0x101c0,0x1008c0,0x8080c0,0xc000c0,0x800540,0x11140,0x201140,0x30140,0x220140,0xa00140,0x40640,0x2a40,0x22240,0x402240,0x60240,0x440240,0x1c40,0x80c40,0x44440,0x804440,0x880440,0x3840,0x101840,0xa840,0x180840,0x7040,0x203040,0x301040,0xe040,0x406040,0x2a040,0x222040,0x602040,0x80c040,0x54040,0x444040,0xc04040,0x38040,0x888040,0x70040,0x150040,0x2a0040,0x1c0040,0x540040,0x380040,0xa80040,0x700040,0xe00040]
+def υ : List Nat := [0x408e,0x820e,0x40800e,0x408026,0x4c6,0x40c6,0x20486,0x24086,0x84086,0x408106,0x801206,0x108206,0x810206,0x408406,0x410406,0x410806,0x810806,0x409006,0x490006,0x408112,0x108212,0x408412,0x410812,0x409012,0x4942,0x108242,0x411c,0x421c,0x841c,0x1041c,0x901c,0x40ac,0x200ac,0x800ac,0x2000ac,0x812c,0x10012c,0x40012c,0x4cc,0x10cc,0x40cc,0x800cc,0x94c,0x814c,0x1084c,0x248c,0x2048c,0x20048c,0x2108c,0x4108c,0x4208c,0x8208c,0x2408c,0x8408c,0x20408c,0x24008c,0x490c,0x4210c,0x10410c,0x4810c,0x10810c,0x40810c,0x80120c,0x10420c,0x20420c,0x81020c,0x90020c,0x4900c,0x40900c,0x84100c,0x9200c,0x81200c,0x24800c,0x200b4,0x800b4,0x2000b4,0x8134,0x9034,0x420034,0x10d4,0x200d4,0x800d4,0x2000d4,0x4154,0x8154,0x8454,0x9054,0x208054,0x20494,0x21094,0x24094,0x84094,0x204094,0x4914,0x84114,0x104114,0x48114,0x108114,0x408114,0x480114,0x9214,0x84214,0x204214,0x208214,0x208414,0x408414,0x410414,0x24814,0x49014,0x409014,0x421014,0x490014,0x4e4,0x10e4,0x200e4,0x800e4,0x2000e4,0x24a4,0x204a4,0x2004a4,0x210a4,0x410a4,0x810a4,0x420a4,0x820a4,0x240a4,0x840a4,0x2040a4,0x2400a4,0x4924,0x400924,0x84124,0x104124,0x108124,0x408124,0x480124,0x9224,0x208224,0x410424,0x420424,0x410824,0x409024,0x421024,0x481024,0x204c4,0x2004c4,0x210c4,0x410c4,0x810c4,0x240c4,0x840c4,0x2040c4,0x2400c4,0x4944,0x400944,0x104144,0x48144,0x108144,0x408144,0x480144,0x9244,0x104244,0x108244,0x208244,0x90244,0x208444,0x410444,0x420444,0x410844,0x420844,0x124044,0x490044,0x8138,0x9038,0x480038,0x4d8,0x10d8,0x40d8,0x200d8,0x800d8,0x2000d8,0x8158,0x9058,0x20498,0x200498,0x21098,0x41098,0x81098,0x42098,0x82098,0x24098,0x84098,0x204098,0x240098,0x4918,0x84118,0x104118,0x108118,0x408118,0x480118,0x84218,0x108218,0x208218,0x420418,0x24818,0x204818,0x420818,0x409018,0x421018,0x481018,0x124018,0x248018,0x4e8,0x10e8,0x40e8,0x200e8,0x800e8,0x2000e8,0x24a8,0x204a8,0x2004a8,0x210a8,0x810a8,0x240a8,0x840a8,0x2040a8,0x2400a8,0x400928,0x104128,0x48128,0x108128,0x480128,0x104228,0x208228,0x420828,0x409028,0x204c8,0x2004c8,0x210c8,0x410c8,0x810c8,0x240c8,0x840c8,0x2040c8,0x2400c8,0x4948,0x400948,0x104148,0x48148,0x108148,0x408148,0x480148,0x9248,0x104248,0x204248,0x108248,0x208248,0x108448,0x408448,0x410448,0x410848,0x409048,0x481048,0x124048,0x248048,0x10f0,0x24b0,0x210b0,0x410b0,0x810b0,0x240b0,0x840b0,0x2040b0,0x84130,0x108130,0x408130,0x480130,0x9230,0x81230,0x408430,0x49030,0x409030,0x421030,0x481030,0x210d0,0x410d0,0x810d0,0x2040d0,0x400950,0x84150,0x108150,0x408150,0x480150,0x9250,0x81250,0x208450,0x408450,0x409050,0x481050,0x204e0,0x210e0,0x410e0,0x810e0,0x820e0,0x840e0,0x2040e0,0x2400e0,0x84160,0x480160,0x9260,0x81260,0x84260,0x409060,0x481060]
+def α5 : List Nat := [
 0x3c07d0840e10e100003c0600670e00e000003207d0830df0df00002907d0820de0de0000290600650dd0dd0000310520590dc0dc00002805f0650db0db0000130520550da0da00001302802b0d90d900005107b0860d80d800002707b0820d70d700002705e0650d60d60000110500550d50d500001103903e0d40d400000803903c0d30d30000670d20d20000830d10d10000600d00d000005f0cf0cf0000310ce0ce0000280cd0cd00005e0cc0cc0000510cb0cb0000500ca0ca0000390c90c90000080c80c80000840c70c70000670c60c60000320c50c500005f0c40c40000310c30c30000280c20c200005e0c10c10000510c00c00000390bf0bf0000080be0be00004b0bc0bc0000710bb0bb0000240ba0ba00001b0b90b900006a0b80b800001d0b70b700004b0b60b60000710b50b50000240b40b400001b0b30b300006a0b20b200001d0b10b10000710b00b00000240af0af00001b0ae0ae00006a0ad0ad00001d0ac0ac00008a08b0ab0ab00008908b0aa0aa00008908a0a90a9,
 0x6710f10f00003207d08310e10e00002907d08210d10d00002906006510c06500003105205910b10b00002805f06510a10a00001305205510910900001302802b10810800005107b08610710700002707b08210610600002705e06510510500001105005510410400001103903e10310300000803903c10210200005908308610110100005507f08610010000003e07f0840ff0ff00002b07f0820fe0fe00003c07d0840fd0fd00003c0600670fc0fc00003207d0830fb0fb00002907d0820fa0fa0000290600650f90f90000310520590f80f800002805f0650f70f70000130520550f60f600001302802b0f50f500005107b0860f40f400002707b0820f30f300002705e0650f20f20000110500550f10f100001103903e0f00f000000803903c0ef0ef0000670ee0ee00005f0ed0ed0000310ec0ec00005e0eb0eb0000510ea0ea0000270e90e90000500e80e80000390e70e70000080e60e60000590830860e50e500005507f0860e40e400003e07f0840e30e300002b07f0820e20e2000,
 0x7a14414400002614314300000314214200004d14114100008014014000002c13f13f00006213e13e00003413d13d00004713c13c00007c13b13b00003b13a13a00000e13913900003a13813800000313713700007913613600004f13513500002513413400000713313300000213213200000a04604712f12f00000a00e00f12e12e00000507a07c12d12d00000500c00e12c12c00000302f03012b12b00000300500612a12a00000704f05312912900000200700912812800000107907a12712700000102502612612600000100200312512500004d12412400003712312300000e12212200007912112100004f12012000002511f11f00000711e11e00008c08d08e11d08e00008b08d08e11c11c00008b08c08e11b11b00008b08c08d11a11a00008a08d08e11911900008a08c08e11811800008a08c08d11711700008908c08e11611600008908c08d11511500005908308611408300005507f08611305500003e07f08411211200002b07f08211111100003c07d08411003c00003c060,
@@ -1908,19 +1648,19 @@ def e_0x91a1_x__minimize_0___shrink_0__chunks : List Nat := [
 0x932472102232190dc0d31fd1d335e0d40b93651c239619e3611a91a51a335c3851ae1b419719936e1660b30b53112e111713732c35c0000c009e2470931021f10e608729c3b90dd1081f52952920c11d91dd2361ee1fe1d721022322421937f0dc0d32261fd1d335e3651c239619e3611a91a51ba1a335c3851ae1973312e02da0870000b30b531133111733100009303e3651be3650000931b91c235b1c200009e23623723600009e0c00931ee21a0dc2000d51d30d320635d1fe15d1ab37611a11b3793783961ae1850bc3891fe00036c0bc1c536d3693761ad3760001c51bd3711c500009336736c09416136c0000930b90ba0bb37936a09416136e36d1b21ab3921ab00009335d3630b92e83553792ff35f1393002fe17b35d0000930bc2283793640bb2e835538f19b35d2ff1393002fe17b35d0000c01171183143151391390002ff33a1182ff0000c009311a11b3793790000c00930b936411a11b3781ae1853892280000c00932281fd21a35e0b93630bc36411a11b3781ae1b9,
 0x25b0f225200f25b0000ef25d25b25b0000f22470f40f20002590ef0ef0000f20a72610f200025d0a72592590002522470f20f200025225d25d0000a72522622520002470a709e0c025d0f225925a2512610e60ef0e804f04700f3d70d800f0000770d70e20e30e12072130380d81fd1e63c20d80002470c009e3541d20a30a80eb0770441031f111228b2931c91e40d30be1da0db0d91ea0770002473b40be2040be00009e2472951f50dd10806b1032933cc1c93b410300024709e0c01082933cc3b40bd0cd1080001e01da0d31e40ce3cc2253cc0001e41e60da1e40000a70f72610f60f825d26c0ef25d0000a72710a700024704e0f20f327127100009e0c024725f0f427d27125c26b0e80f10f826c0e729c1f10ef3b935404e20004e0000c024709e0a13d80a30a505401f0770dd10829029228b2360871f51ee26a0c137f1e01d91dd35c21a0dc2000d51d30d320635537636315d3642000003551ab35500009e36337615d363]
 
-theorem tm_91a1 : ∀ v, v < 24 → (Tm 0x91a1).testBit v = true → v < 4 ∨ (7 ≤ v ∧ (0x91a1 : Nat).testBit (v - 7) = true) := by decide
-theorem rm_91a1 : ∀ v, v < 24 → (Rm 0x91a1).testBit v = true → 4 ≤ v ∧ ¬ (7 ≤ v ∧ (0x91a1 : Nat).testBit (v - 7) = true) := by decide
-def desc_91a1 : descOK 0x91a1 e_0x91a1_x__minimize_0___shrink_0__d3 e_0x91a1_x__minimize_0___shrink_0__d4r e_0x91a1_x__minimize_0___shrink_0__d4k e_0x91a1_x__minimize_0___shrink_0__d5 = true := by decide +kernel
-def cert_91a1 : checkRef 12 12 4095 255 1469 72 (fullMask e_0x91a1_x__minimize_0___shrink_0__fmask e_0x91a1_x__minimize_0___shrink_0__d3 e_0x91a1_x__minimize_0___shrink_0__d4r e_0x91a1_x__minimize_0___shrink_0__d4k e_0x91a1_x__minimize_0___shrink_0__d5) (inputs4 e_0x91a1_x__minimize_0___shrink_0__d3 e_0x91a1_x__minimize_0___shrink_0__d4r e_0x91a1_x__minimize_0___shrink_0__d4k e_0x91a1_x__minimize_0___shrink_0__d5) e_0x91a1_x__minimize_0___shrink_0__chunks = true := by
+theorem ψ3 : ∀ v, v < 24 → (Tm 0x91a1).testBit v = true → v < 4 ∨ (7 ≤ v ∧ (0x91a1 : Nat).testBit (v - 7) = true) := by decide
+theorem ψ4 : ∀ v, v < 24 → (Rm 0x91a1).testBit v = true → 4 ≤ v ∧ ¬ (7 ≤ v ∧ (0x91a1 : Nat).testBit (v - 7) = true) := by decide
+def τ7 : δ3 0x91a1 τ ε η υ = true := by decide +kernel
+def τ8 : α9 12 12 4095 255 1469 72 (γ6 β1 τ ε η υ) (γ7 τ ε η υ) α5 = true := by
   decide +kernel
 
 -- params: depth 12 tokBits 12 tokMask 4095 perChunkM1 255 steps 1022 chainFuel 59 nfixed 1179
-def e_0xc289_x__minimize_0___shrink_0__fmask : Nat := 0x202ab00000000000000000000000000000000000000000000000000000000000004ce0000000000000000000000000000000000000000000000000000000000000aac00000000000000000000000000000000000000000000000000000000000011380003fffffffffffffffffffffffffffffffffff
-def e_0xc289_x__minimize_0___shrink_0__d3 : List Nat := [0x7,0xb,0xd,0x10082,0x400082,0x4402,0x14002,0x404002,0x600002,0x10084,0x400084,0x4404,0x14004,0x404004,0x600004,0x10088,0x400088,0x4408,0x14008,0x404008,0x600008]
-def e_0xc289_x__minimize_0___shrink_0__d4r : List Nat := [0x8130,0x80130,0x8230,0x800230,0x20830,0x9030,0x81030,0x82030,0x950,0x8150,0x80150,0x8250,0x80250,0x800250,0x20850,0x800850,0x21050,0x802050,0x120050,0x40910,0x82110,0x48110,0x108110,0x9210,0x81210,0x801210,0x108210,0x900210,0x820810,0x840810,0x49010,0x821010,0x841010,0x842010,0x920010,0x960,0x80160,0x100160,0x8260,0x80260,0x20860,0x120060,0x40920,0x42120,0x82120,0x102120,0x48120,0x108120,0x9220,0x81220,0x801220,0x108220,0x900220,0x820820,0x840820,0x49020,0x821020,0x841020,0x842020,0x902020,0x920020,0x40940,0x42140,0x82140,0x102140,0x48140,0x108140,0x9240,0x81240,0x801240,0x108240,0x900240,0x820840,0x840840,0x821040,0x920040]
-def e_0xc289_x__minimize_0___shrink_0__d4k : List Nat := [0x33,0x53,0x63,0x35,0x55,0x65,0x39,0x59,0x69,0x71,0x192,0x292,0x8092,0x100092,0x800092,0x1412,0x40412,0x1812,0x3012,0x5012,0x804012,0x322,0x1122,0x800122,0x2222,0x1822,0x80822,0x202022,0x50022,0x1442,0x40442,0xa042,0x382,0x800182,0xa82,0x8882,0x100882,0x808082,0x702,0x20302,0x1502,0x800502,0x11102,0x201102,0x30102,0x220102,0x60202,0x1c02,0x80c02,0xc0402,0x880402,0x3802,0x88802,0x222002,0xa8002,0x2a0002,0xa80002,0x194,0x294,0x8094,0x100094,0x800094,0x314,0x1114,0x20114,0x800114,0x1814,0x80814,0x5014,0x804014,0x28014,0xa0014,0x880014,0x324,0x1124,0x20124,0x800124,0xa24,0x1824,0x80824,0x5024,0x6024,0xa024,0x202024,0x44024,0x804024,0xa0024,0x880024,0xa00024,0x1444,0x11044,0x202044,0x18044,0x50044,0x384,0x800184,0xa84,0x8884,0x100884,0x808084,0x704,0x20304,0x800504,0x201104,0x30104,0x220104,0xa00104,0xe04,0x440204,0x80c04,0xc0404,0x880404,0x88804,0x180804,0x2a004,0x38004,0xa8004,0xe0004,0x2a0004,0x20118,0x5018,0x28018,0x328,0x1128,0x800128,0x80828,0x18048,0x220108,0x80c08,0x38008,0xa8008,0xe0008,0x2a0008,0x800070,0x1b0,0x1000b0,0x330,0x1130,0x10130,0x20130,0x800130,0x2230,0x40230,0x101030,0x804030,0x808030,0x140030,0x1150,0x20150,0x40250,0x40450,0x800450,0x3050,0x101050,0x202050,0x808050,0x50050,0x60050,0x140050,0xc00050,0x390,0x10190,0x800190,0xa90,0x400290,0x8890,0x100890,0x808090,0x110090,0x500090,0xc00090,0x710,0x20310,0x1510,0x800510,0x11110,0x30110,0x220110,0xa00110,0x40610,0x2a10,0x60210,0xc0410,0x880410,0x3810,0x101810,0x7010,0x301010,0x2a010,0x222010,0x80c010,0x54010,0xc04010,0xa8010,0x888010,0x70010,0xe0010,0x1c0010,0x540010,0xe00010,0x360,0x1160,0x10160,0x20160,0x800160,0x2260,0x40260,0x800460,0x3060,0x101060,0xa060,0x22060,0x18060,0x808060,0x50060,0x60060,0x140060,0xc00060,0x8001a0,0x88a0,0x1008a0,0x8080a0,0x1100a0,0x5000a0,0x20320,0x1520,0x800520,0x11120,0x201120,0x30120,0xa00120,0x40620,0x2a20,0x22220,0x402220,0x60220,0x440220,0x80c20,0xc0420,0x3820,0x101820,0xa820,0x180820,0x7020,0x203020,0xe020,0x2a020,0x1c020,0x80c020,0x54020,0x444020,0xc04020,0xa8020,0x888020,0x150020,0xe0020,0x1c0020,0x540020,0xa80020,0x740,0x20340,0x1540,0x800540,0x201140,0x30140,0x220140,0xa00140,0x40640,0x2a40,0x22240,0x402240,0x60240,0x440240,0x1c40,0x5440,0x44440,0xc0440,0x3840,0x101840,0xa840,0x88840,0x7040,0x203040,0x111040,0x301040,0xe040,0x2a040,0x222040,0x80c040,0x54040,0xa8040,0x888040,0x70040,0x150040,0xe0040,0x1c0040,0x540040]
-def e_0xc289_x__minimize_0___shrink_0__d5 : List Nat := [0x48e,0x108e,0x408e,0x40010e,0x40800e,0x41000e,0x10a6,0x40a6,0x4826,0x401026,0x4c6,0x40c6,0x400146,0x401046,0x420046,0x200486,0x41086,0x42086,0x204086,0x240086,0x108106,0x408106,0x9206,0x801206,0x210206,0x810206,0x210406,0x410406,0x210806,0x410806,0x810806,0x409006,0x841006,0x812006,0x490006,0x4ca,0x40044a,0x20048a,0x80120a,0x41040a,0x4b2,0x40b2,0x10832,0x408032,0x210032,0x410032,0x410052,0x2492,0x204092,0x400912,0x408112,0x480112,0x84212,0x204212,0x810212,0x12412,0x410412,0x410812,0x409012,0x421012,0x490012,0x204a2,0x420a2,0x240a2,0x2040a2,0x2400a2,0x204222,0x12422,0x210422,0x410422,0x420422,0x204822,0x410822,0x409022,0x421022,0x490022,0x210c2,0x810c2,0x240c2,0x840c2,0x2040c2,0x4942,0x400942,0x84142,0x104142,0x480142,0x104242,0x204242,0x410442,0x204842,0x410842,0x420842,0x490042,0x40011c,0x40ac,0x40cc,0x20048c,0x2408c,0x8408c,0x20408c,0x40810c,0x48010c,0x40840c,0x41040c,0x42040c,0x24800c,0x4b4,0x8434,0x10434,0x400434,0x408034,0x90034,0x410034,0x408054,0x410054,0x2494,0x200494,0x42094,0x204094,0x240094,0x4914,0x400914,0x84114,0x408114,0x480114,0x204214,0x810214,0x12414,0x208414,0x410414,0x420414,0x410814,0x409014,0x421014,0x248014,0x490014,0x24a4,0x2004a4,0x240a4,0x840a4,0x2040a4,0x2400a4,0x4924,0x400924,0x84124,0x480124,0x210224,0x12424,0x108424,0x210424,0x410424,0x420424,0x410824,0x420824,0x409024,0x481024,0x490024,0x204c4,0x2004c4,0x240c4,0x840c4,0x2040c4,0x4944,0x400944,0x104144,0x480144,0x84244,0x104244,0x210244,0x210444,0x410444,0x420444,0x410844,0x481044,0x490044,0x208038,0x210038,0x410038,0x408118,0x480118,0x410418,0x240a8,0x840a8,0x2040a8,0x410428,0x204c8,0x240c8,0x840c8,0x2040c8,0x4948,0x400948,0x480148,0x410448,0x204b0,0x2004b0,0x840b0,0x210230,0x208430,0x408430,0x210430,0x410430,0x210830,0x410830,0x490030,0x204d0,0x240d0,0x840d0,0x2040d0,0x208250,0x90250,0x210250,0x208450,0x408450,0x410450,0x210850,0x410850,0x490050,0x204e0,0x2004e0,0x210e0,0x240e0,0x840e0,0x2040e0,0x210260,0x410460,0x210860]
-def e_0xc289_x__minimize_0___shrink_0__chunks : List Nat := [
+def β2 : Nat := 0x202ab00000000000000000000000000000000000000000000000000000000000004ce0000000000000000000000000000000000000000000000000000000000000aac00000000000000000000000000000000000000000000000000000000000011380003fffffffffffffffffffffffffffffffffff
+def ψ : List Nat := [0x7,0xb,0xd,0x10082,0x400082,0x4402,0x14002,0x404002,0x600002,0x10084,0x400084,0x4404,0x14004,0x404004,0x600004,0x10088,0x400088,0x4408,0x14008,0x404008,0x600008]
+def θ : List Nat := [0x8130,0x80130,0x8230,0x800230,0x20830,0x9030,0x81030,0x82030,0x950,0x8150,0x80150,0x8250,0x80250,0x800250,0x20850,0x800850,0x21050,0x802050,0x120050,0x40910,0x82110,0x48110,0x108110,0x9210,0x81210,0x801210,0x108210,0x900210,0x820810,0x840810,0x49010,0x821010,0x841010,0x842010,0x920010,0x960,0x80160,0x100160,0x8260,0x80260,0x20860,0x120060,0x40920,0x42120,0x82120,0x102120,0x48120,0x108120,0x9220,0x81220,0x801220,0x108220,0x900220,0x820820,0x840820,0x49020,0x821020,0x841020,0x842020,0x902020,0x920020,0x40940,0x42140,0x82140,0x102140,0x48140,0x108140,0x9240,0x81240,0x801240,0x108240,0x900240,0x820840,0x840840,0x821040,0x920040]
+def κ : List Nat := [0x33,0x53,0x63,0x35,0x55,0x65,0x39,0x59,0x69,0x71,0x192,0x292,0x8092,0x100092,0x800092,0x1412,0x40412,0x1812,0x3012,0x5012,0x804012,0x322,0x1122,0x800122,0x2222,0x1822,0x80822,0x202022,0x50022,0x1442,0x40442,0xa042,0x382,0x800182,0xa82,0x8882,0x100882,0x808082,0x702,0x20302,0x1502,0x800502,0x11102,0x201102,0x30102,0x220102,0x60202,0x1c02,0x80c02,0xc0402,0x880402,0x3802,0x88802,0x222002,0xa8002,0x2a0002,0xa80002,0x194,0x294,0x8094,0x100094,0x800094,0x314,0x1114,0x20114,0x800114,0x1814,0x80814,0x5014,0x804014,0x28014,0xa0014,0x880014,0x324,0x1124,0x20124,0x800124,0xa24,0x1824,0x80824,0x5024,0x6024,0xa024,0x202024,0x44024,0x804024,0xa0024,0x880024,0xa00024,0x1444,0x11044,0x202044,0x18044,0x50044,0x384,0x800184,0xa84,0x8884,0x100884,0x808084,0x704,0x20304,0x800504,0x201104,0x30104,0x220104,0xa00104,0xe04,0x440204,0x80c04,0xc0404,0x880404,0x88804,0x180804,0x2a004,0x38004,0xa8004,0xe0004,0x2a0004,0x20118,0x5018,0x28018,0x328,0x1128,0x800128,0x80828,0x18048,0x220108,0x80c08,0x38008,0xa8008,0xe0008,0x2a0008,0x800070,0x1b0,0x1000b0,0x330,0x1130,0x10130,0x20130,0x800130,0x2230,0x40230,0x101030,0x804030,0x808030,0x140030,0x1150,0x20150,0x40250,0x40450,0x800450,0x3050,0x101050,0x202050,0x808050,0x50050,0x60050,0x140050,0xc00050,0x390,0x10190,0x800190,0xa90,0x400290,0x8890,0x100890,0x808090,0x110090,0x500090,0xc00090,0x710,0x20310,0x1510,0x800510,0x11110,0x30110,0x220110,0xa00110,0x40610,0x2a10,0x60210,0xc0410,0x880410,0x3810,0x101810,0x7010,0x301010,0x2a010,0x222010,0x80c010,0x54010,0xc04010,0xa8010,0x888010,0x70010,0xe0010,0x1c0010,0x540010,0xe00010,0x360,0x1160,0x10160,0x20160,0x800160,0x2260,0x40260,0x800460,0x3060,0x101060,0xa060,0x22060,0x18060,0x808060,0x50060,0x60060,0x140060,0xc00060,0x8001a0,0x88a0,0x1008a0,0x8080a0,0x1100a0,0x5000a0,0x20320,0x1520,0x800520,0x11120,0x201120,0x30120,0xa00120,0x40620,0x2a20,0x22220,0x402220,0x60220,0x440220,0x80c20,0xc0420,0x3820,0x101820,0xa820,0x180820,0x7020,0x203020,0xe020,0x2a020,0x1c020,0x80c020,0x54020,0x444020,0xc04020,0xa8020,0x888020,0x150020,0xe0020,0x1c0020,0x540020,0xa80020,0x740,0x20340,0x1540,0x800540,0x201140,0x30140,0x220140,0xa00140,0x40640,0x2a40,0x22240,0x402240,0x60240,0x440240,0x1c40,0x5440,0x44440,0xc0440,0x3840,0x101840,0xa840,0x88840,0x7040,0x203040,0x111040,0x301040,0xe040,0x2a040,0x222040,0x80c040,0x54040,0xa8040,0x888040,0x70040,0x150040,0xe0040,0x1c0040,0x540040]
+def Γ : List Nat := [0x48e,0x108e,0x408e,0x40010e,0x40800e,0x41000e,0x10a6,0x40a6,0x4826,0x401026,0x4c6,0x40c6,0x400146,0x401046,0x420046,0x200486,0x41086,0x42086,0x204086,0x240086,0x108106,0x408106,0x9206,0x801206,0x210206,0x810206,0x210406,0x410406,0x210806,0x410806,0x810806,0x409006,0x841006,0x812006,0x490006,0x4ca,0x40044a,0x20048a,0x80120a,0x41040a,0x4b2,0x40b2,0x10832,0x408032,0x210032,0x410032,0x410052,0x2492,0x204092,0x400912,0x408112,0x480112,0x84212,0x204212,0x810212,0x12412,0x410412,0x410812,0x409012,0x421012,0x490012,0x204a2,0x420a2,0x240a2,0x2040a2,0x2400a2,0x204222,0x12422,0x210422,0x410422,0x420422,0x204822,0x410822,0x409022,0x421022,0x490022,0x210c2,0x810c2,0x240c2,0x840c2,0x2040c2,0x4942,0x400942,0x84142,0x104142,0x480142,0x104242,0x204242,0x410442,0x204842,0x410842,0x420842,0x490042,0x40011c,0x40ac,0x40cc,0x20048c,0x2408c,0x8408c,0x20408c,0x40810c,0x48010c,0x40840c,0x41040c,0x42040c,0x24800c,0x4b4,0x8434,0x10434,0x400434,0x408034,0x90034,0x410034,0x408054,0x410054,0x2494,0x200494,0x42094,0x204094,0x240094,0x4914,0x400914,0x84114,0x408114,0x480114,0x204214,0x810214,0x12414,0x208414,0x410414,0x420414,0x410814,0x409014,0x421014,0x248014,0x490014,0x24a4,0x2004a4,0x240a4,0x840a4,0x2040a4,0x2400a4,0x4924,0x400924,0x84124,0x480124,0x210224,0x12424,0x108424,0x210424,0x410424,0x420424,0x410824,0x420824,0x409024,0x481024,0x490024,0x204c4,0x2004c4,0x240c4,0x840c4,0x2040c4,0x4944,0x400944,0x104144,0x480144,0x84244,0x104244,0x210244,0x210444,0x410444,0x420444,0x410844,0x481044,0x490044,0x208038,0x210038,0x410038,0x408118,0x480118,0x410418,0x240a8,0x840a8,0x2040a8,0x410428,0x204c8,0x240c8,0x840c8,0x2040c8,0x4948,0x400948,0x480148,0x410448,0x204b0,0x2004b0,0x840b0,0x210230,0x208430,0x408430,0x210430,0x410430,0x210830,0x410830,0x490030,0x204d0,0x240d0,0x840d0,0x2040d0,0x208250,0x90250,0x210250,0x208450,0x408450,0x410450,0x210850,0x410850,0x490050,0x204e0,0x2004e0,0x210e0,0x240e0,0x840e0,0x2040e0,0x210260,0x410460,0x210860]
+def α6 : List Nat := [
 0x860de0de00003e07f0840dd0dd00003d07e0840dc0dc00003307e0830db0db00002203d0400da0da00003c07d0840d90d900003207d0830d80d800005107b0860d70d700001f0510570d60d600000d07b07e0d50d500000d0450480d40d400000d01f0220d30d300001e0500570d20d200001e0390400d10d10000110440490d00d000000803903c0cf0cf0000590ce0ce00007f0cd0cd0000330cc0cc00007d0cb0cb0000320ca0ca00007b0c90c90000450c80c800001f0c70c70000440c60c600001e0c50c50000080c40c40000490c30c30000480c20c20000220c10c10000320c00c000007b0bf0bf00001f0be0be0000440bd0bd00001e0bc0bc0000780bb0bb0000710ba0ba00002c0b90b90000190b80b800006a0b70b70000250b60b60000780b50b50000710b40b400002c0b30b30000190b20b200006a0b10b10000250b00b00000780af0af0000710ae0ae00002c0ad0ad0000190ac0ac00006a0ab0ab0000250aa0aa00008a08b0a90a900008908b0a80a800008908a0a70a7,
 0x8d10b10b00008908d08e10a10a00008908c08e10910900008908c08d10810800005908308610708600003307e08310610600003c07d08410503c00003207d08310410400005107b08610310300001f05105710210200000d07b07e10110100000d04504810010000000d01f0220ff0ff00001e0500570fe0fe00001e0390400fd0390000110500550fc0fc0000110440490fb0fb00001103903e0fa0fa00000803903c0f90f90000590830860f80f800005507f0860f70f700003e07f0840f60f600003d07e0840f50f500003307e0830f40f400002203d0400f30f300003c07d0840f20f200003207d0830f10f100005107b0860f00f000001f0510570ef0ef00000d07b07e0ee0ee00000d0450480ed0ed00000d01f0220ec0ec00001e0500570eb0eb00001e0390400ea0ea0000110500550e90e90000110440490e80e800001103903e0e70e700000803903c0e60e60000590e50e50000320e40e40000450e30e300001f0e20e20000500e10e10000440e00e00000080df0df000059083,
 0x6613d13d00002104704b13c13c00000f01401513b13b00004607c08513a13a00003b04604e13913900000a04604713813800000a00e00f13713700003003a04213613600002f05d06613513500002602f03713413400000c05d06113313300000c02602a13213200000507a07c13113100000500c00e13013000000302f03012f12f00000300500612e12e00001d07908112d12d00000704f05312c12c00000701d02112b12b00000200700912a12a00000107907a12912900000100200312812800002312712700003b12612600000e12512500004112412400006212312300004712212200000f12112100001212012000007a11f11f00000c11e11e00000311d11d00008011c11c00001b11b11b00001511a11a00000f11911900003b11811800000e11711700007911611600004f11511500001d11411400000211311300000111211200008c08d08e11108e00008b08d08e11011000008b08c08e10f10f00008b08c08d10e10e00008a08d08e10d10d00008a08c08e10c10c00008a08c,
@@ -1951,19 +1691,19 @@ def e_0xc289_x__minimize_0___shrink_0__chunks : List Nat := [
 0xe30000e31ec0e30001e00a009a22c1ec0e70a11fc0390ee04d0f50e01ec0000a009a1e020b03920a22c21704d0660362210160270e01fb22c0001e01ea1b42010270270001e009a0a00020f320b0390861f31ea1b41b71a321b1be1fa0ed0e321330a1931ba1941ca2f31021912fd0d30da19d0e30001b71b80db1b61ba22d1b70001e009a0a00a120b1ea20b00009a1e00020a00390860fb1f31ea1b41942f30ee0f01df1920f10f22072090e321821321406d2fd1041a403f22d0da0fe02822d0001e01f30e01f61fb1f300009a0a01e01ec0e70a11fc0390ee0860f50e00f300021b1a31a30000a009a1e01a30a120b1ea1a30000390860fb1a31a30001a31fb1ea1fa1a30000e71fb0ee0f51fb00000209a1b41fa1932072041940f30f21df1fa0000a009a1e01fd30a0ef2131fa1000e42191fa00000209a09d1e81b31b41902f21b40001e00e01ea2011a31a300009a0021a309d1e81b31b41902f21a300009a0a00021e00ed0e31fb21821321430a1041931941b61ba1020f62f32fd,
 0x1fc1fb0a10390860860001fb0a11fc0e31f31fc0000390a10e31fc0a01e009a20a21704d0660360e02211fb0161fb0000e70390a11e00e30f31fc04d0ee0e00f51fc0000a10390390000e30a009a0a10a10000e30e70e70000e309a00209b]
 
-theorem tm_c289 : ∀ v, v < 24 → (Tm 0xc289).testBit v = true → v < 4 ∨ (7 ≤ v ∧ (0xc289 : Nat).testBit (v - 7) = true) := by decide
-theorem rm_c289 : ∀ v, v < 24 → (Rm 0xc289).testBit v = true → 4 ≤ v ∧ ¬ (7 ≤ v ∧ (0xc289 : Nat).testBit (v - 7) = true) := by decide
-def desc_c289 : descOK 0xc289 e_0xc289_x__minimize_0___shrink_0__d3 e_0xc289_x__minimize_0___shrink_0__d4r e_0xc289_x__minimize_0___shrink_0__d4k e_0xc289_x__minimize_0___shrink_0__d5 = true := by decide +kernel
-def cert_c289 : checkRef 12 12 4095 255 1022 59 (fullMask e_0xc289_x__minimize_0___shrink_0__fmask e_0xc289_x__minimize_0___shrink_0__d3 e_0xc289_x__minimize_0___shrink_0__d4r e_0xc289_x__minimize_0___shrink_0__d4k e_0xc289_x__minimize_0___shrink_0__d5) (inputs4 e_0xc289_x__minimize_0___shrink_0__d3 e_0xc289_x__minimize_0___shrink_0__d4r e_0xc289_x__minimize_0___shrink_0__d4k e_0xc289_x__minimize_0___shrink_0__d5) e_0xc289_x__minimize_0___shrink_0__chunks = true := by
+theorem ψ5 : ∀ v, v < 24 → (Tm 0xc289).testBit v = true → v < 4 ∨ (7 ≤ v ∧ (0xc289 : Nat).testBit (v - 7) = true) := by decide
+theorem ψ6 : ∀ v, v < 24 → (Rm 0xc289).testBit v = true → 4 ≤ v ∧ ¬ (7 ≤ v ∧ (0xc289 : Nat).testBit (v - 7) = true) := by decide
+def τ9 : δ3 0xc289 ψ θ κ Γ = true := by decide +kernel
+def υ0 : α9 12 12 4095 255 1022 59 (γ6 β2 ψ θ κ Γ) (γ7 ψ θ κ Γ) α6 = true := by
   decide +kernel
 
 -- params: depth 12 tokBits 12 tokMask 4095 perChunkM1 255 steps 1577 chainFuel 69 nfixed 1179
-def e_0x9452_x__minimize_0___shrink_0__fmask : Nat := 0x800000008088b000000000000000000000000000000000000000000000000000000100010103e000000000000000000000000000000000000000000000000000000000000045c00000000000000000000000000000000000000000000000000000000000000280003fffffffffffffffffffffffffffffffffff
-def e_0x9452_x__minimize_0___shrink_0__d3 : List Nat := [0x7,0xd,0x20104,0x2804,0x80804,0x22004,0x402004,0xa0004,0x20108,0x2808,0x80808,0x22008,0x402008,0xa0008]
-def e_0x9452_x__minimize_0___shrink_0__d4r : List Nat := [0xf0,0x800070,0x4b0,0x10b0,0x40b0,0x400b0,0x100430,0x801030,0x104030,0x810030,0x840030,0x900030,0x4d0,0x10d0,0x40d0,0x400d0,0x10450,0x801050,0x104050,0x810050,0x900050,0x200490,0x41090,0x204090,0x240090,0x9210,0x801210,0x104210,0x204210,0x108210,0x210210,0x810210,0x900210,0x108410,0x208410,0x210410,0x49010,0x841010,0x248010,0x4e0,0x10e0,0x40e0,0x400e0,0x4260,0x801060,0x2004a0,0x410a0,0x2040a0,0x2400a0,0x9220,0x801220,0x104220,0x108220,0x208220,0x210220,0x810220,0x900220,0x108420,0x208420,0x841020,0x248020,0x2004c0,0x410c0,0x2040c0,0x2400c0,0x9240,0x801240,0x104240,0x204240,0x810240,0x900240,0x108440,0x208440,0x841040]
-def e_0x9452_x__minimize_0___shrink_0__d4k : List Nat := [0x35,0x55,0x65,0x39,0x59,0x69,0x71,0x382,0x10182,0x800182,0x294,0x8094,0x100094,0x20214,0x1414,0x80414,0x8814,0x3014,0x201014,0xc014,0x44014,0x404014,0x180014,0x280014,0x10124,0x200124,0xa24,0x1824,0x5024,0x44024,0x404024,0x50024,0x140024,0x280024,0x600024,0x20244,0xc44,0x40444,0x800444,0x8844,0x100844,0xa044,0x202044,0x28044,0x60044,0x220044,0x140044,0x300044,0xa00044,0x384,0x10184,0x800184,0xa84,0x400284,0x8884,0x100884,0x808084,0x500084,0xc00084,0x1504,0x800504,0x11104,0x201104,0xe04,0x1c04,0x5404,0x44404,0x804404,0xc0404,0x880404,0x101804,0x7004,0x203004,0x15004,0x54004,0x444004,0xc04004,0x70004,0x150004,0x1c0004,0x540004,0xa80004,0x100098,0x318,0x618,0xa18,0x2218,0x20218,0x1418,0x80418,0x3018,0x101018,0xa018,0xc0018,0x180018,0x328,0x10128,0x200128,0xa28,0x400228,0x1428,0x8828,0x5028,0xc028,0x404028,0x88028,0x50028,0xc0028,0x280028,0x20248,0xc48,0x40448,0x800448,0x100848,0x5048,0xc048,0x808048,0x140048,0x300048,0xa00048,0x10188,0x800188,0x400288,0x8888,0x100888,0x808088,0x500088,0xc00088,0x708,0x1508,0x800508,0x11108,0xa00108,0x1c08,0x5408,0x44408,0x804408,0xc0408,0x880408,0x101808,0x7008,0x15008,0x301008,0xe008,0x1c008,0x80c008,0x54008,0x444008,0xc04008,0x888008,0x70008,0x150008,0x1c0008,0x540008,0x700008,0x2b0,0x200130,0x630,0xa30,0x2230,0x20230,0x40230,0x1430,0x80430,0x201030,0xc030,0x44030,0x88030,0x280030,0x650,0xa50,0x2250,0x20250,0x40250,0x800450,0x8850,0x201050,0xa050,0x44050,0x28050,0x88050,0x808050,0x220050,0x140050,0x280050,0x300050,0xa00050,0x390,0x10190,0x800190,0xa90,0x400290,0x8890,0x100890,0x18090,0x808090,0x110090,0x500090,0xc00090,0x710,0x201110,0x220110,0xa00110,0xe10,0x40610,0x2a10,0x22210,0x60210,0x440210,0x80c10,0x5410,0x44410,0x804410,0xc0410,0x880410,0x101810,0x88810,0x180810,0x7010,0x203010,0x15010,0x111010,0x301010,0xe010,0x222010,0x602010,0x1c010,0x80c010,0x54010,0x444010,0x38010,0xa8010,0x150010,0x2a0010,0x380010,0xa80010,0x700010,0xe00010,0x8000e0,0x200160,0x660,0xa60,0x40260,0x40460,0x8860,0x201060,0xa060,0x202060,0x44060,0x18060,0x220060,0x140060,0x280060,0x300060,0xa00060,0x3a0,0x8001a0,0xaa0,0x4002a0,0x88a0,0x180a0,0x8080a0,0xc000a0,0x720,0x201120,0x220120,0xa00120,0xe20,0x40620,0x2a20,0x60220,0x440220,0x5420,0x44420,0x804420,0xa820,0x88820,0x180820,0x203020,0x15020,0x111020,0x301020,0xe020,0x222020,0x602020,0x1c020,0x80c020,0x54020,0xc04020,0x70020,0x150020,0x2a0020,0x380020,0xa80020,0x700020,0xe00020,0x3c0,0x8080c0,0xc000c0,0x201140,0xa00140,0xe40,0x40640,0x2a40,0x60240,0x440240,0x1c40,0x80c40,0x5440,0x44440,0x804440,0xc0440,0x101840,0xa840,0x88840,0x180840,0x7040,0x203040,0x15040,0x301040,0xe040,0x2a040,0x222040,0x602040,0x80c040,0x54040,0x444040,0xc04040,0x38040,0x150040,0x2a0040,0x380040,0xa80040,0x700040,0xe00040]
-def e_0x9452_x__minimize_0___shrink_0__d5 : List Nat := [0x810206,0x209c,0x211c,0x8011c,0x241c,0x2081c,0x1201c,0x80201c,0x2401c,0x20401c,0x42001c,0x82001c,0x200ac,0x2082c,0x12002c,0x10cc,0x20cc,0x40cc,0x200cc,0x400cc,0x800cc,0x94c,0x214c,0x8014c,0x10014c,0x1024c,0x1084c,0x2084c,0x1204c,0x2404c,0x12004c,0x42004c,0x248c,0x2048c,0x2108c,0x4208c,0x8208c,0x2408c,0x8408c,0x490c,0x4090c,0x40090c,0x4210c,0x8210c,0x10210c,0x8410c,0x10410c,0x10810c,0x40810c,0x920c,0x8120c,0x80120c,0x8420c,0x10420c,0x20420c,0x10820c,0x20820c,0x10240c,0x20840c,0x40840c,0x12040c,0x2480c,0x21080c,0x42080c,0x82080c,0x24080c,0x42100c,0x48100c,0x90200c,0x24800c,0x92000c,0x2134,0x4134,0x4834,0x24034,0x420034,0x820034,0x480034,0x20d4,0x200d4,0x800d4,0x954,0x2154,0x4154,0x80154,0x400154,0x10854,0x20494,0x21094,0x24094,0x4914,0x40914,0x400914,0x42114,0x82114,0x102114,0x84114,0x480114,0x12414,0x102414,0x410414,0x120414,0x24814,0x204814,0x210814,0x410814,0x420814,0x820814,0x240814,0x840814,0x421014,0x821014,0x481014,0x92014,0x812014,0x842014,0x902014,0x124014,0x490014,0x20e4,0x2164,0x400164,0x420064,0x24a4,0x204a4,0x210a4,0x810a4,0x420a4,0x820a4,0x240a4,0x4924,0x40924,0x400924,0x42124,0x82124,0x102124,0x84124,0x104124,0x480124,0x12424,0x102424,0x120424,0x420424,0x24824,0x420824,0x820824,0x421024,0x481024,0x902024,0x124024,0x24c4,0x204c4,0x210c4,0x810c4,0x420c4,0x820c4,0x240c4,0x840c4,0x4944,0x40944,0x400944,0x42144,0x82144,0x102144,0x84144,0x104144,0x480144,0x81244,0x90244,0x120444,0x420444,0x24844,0x410844,0x420844,0x820844,0x840844,0x421044,0x821044,0x812044,0x842044,0x124044,0x490044,0x802038,0x24038,0x420038,0x820038,0x20d8,0x958,0x2158,0x4158,0x80158,0x12058,0x20498,0x21098,0x81098,0x24098,0x84098,0x4918,0x40918,0x400918,0x42118,0x82118,0x102118,0x84118,0x480118,0x102418,0x120418,0x420418,0x24818,0x204818,0x210818,0x410818,0x420818,0x820818,0x240818,0x840818,0x421018,0x821018,0x481018,0x842018,0x902018,0x124018,0x20e8,0x968,0x2168,0x10868,0x24a8,0x204a8,0x210a8,0x810a8,0x420a8,0x820a8,0x240a8,0x840a8,0x40928,0x42128,0x82128,0x102128,0x102428,0x120428,0x420428,0x420828,0x820828,0x840828,0x821028,0x481028,0x812028,0x842028,0x902028,0x124028,0x920028,0x24c8,0x204c8,0x210c8,0x810c8,0x420c8,0x820c8,0x240c8,0x4948,0x40948,0x400948,0x42148,0x82148,0x102148,0x84148,0x480148,0x81248,0x84248,0x90248,0x12448,0x24848,0x410848,0x810848,0x420848,0x820848,0x421048,0x92048,0x812048,0x842048,0x920048,0x800f0,0x4930,0x40930,0x400930,0x42130,0x102130,0x84130,0x480130,0x120430,0x420430,0x410830,0x810830,0x420830,0x820830,0x421030,0x210d0,0x820d0,0x4950,0x40950,0x400950,0x42150,0x82150,0x102150,0x84150,0x104150,0x408150,0x480150,0x90250,0x420850,0x421050,0x902050,0x820e0,0x400960,0x82160,0x102160,0x408160,0x480160,0x420460,0x410860,0x92060,0x490060]
-def e_0x9452_x__minimize_0___shrink_0__chunks : List Nat := [
+def β3 : Nat := 0x800000008088b000000000000000000000000000000000000000000000000000000100010103e000000000000000000000000000000000000000000000000000000000000045c00000000000000000000000000000000000000000000000000000000000000280003fffffffffffffffffffffffffffffffffff
+def Δ : List Nat := [0x7,0xd,0x20104,0x2804,0x80804,0x22004,0x402004,0xa0004,0x20108,0x2808,0x80808,0x22008,0x402008,0xa0008]
+def ν : List Nat := [0xf0,0x800070,0x4b0,0x10b0,0x40b0,0x400b0,0x100430,0x801030,0x104030,0x810030,0x840030,0x900030,0x4d0,0x10d0,0x40d0,0x400d0,0x10450,0x801050,0x104050,0x810050,0x900050,0x200490,0x41090,0x204090,0x240090,0x9210,0x801210,0x104210,0x204210,0x108210,0x210210,0x810210,0x900210,0x108410,0x208410,0x210410,0x49010,0x841010,0x248010,0x4e0,0x10e0,0x40e0,0x400e0,0x4260,0x801060,0x2004a0,0x410a0,0x2040a0,0x2400a0,0x9220,0x801220,0x104220,0x108220,0x208220,0x210220,0x810220,0x900220,0x108420,0x208420,0x841020,0x248020,0x2004c0,0x410c0,0x2040c0,0x2400c0,0x9240,0x801240,0x104240,0x204240,0x810240,0x900240,0x108440,0x208440,0x841040]
+def ξ : List Nat := [0x35,0x55,0x65,0x39,0x59,0x69,0x71,0x382,0x10182,0x800182,0x294,0x8094,0x100094,0x20214,0x1414,0x80414,0x8814,0x3014,0x201014,0xc014,0x44014,0x404014,0x180014,0x280014,0x10124,0x200124,0xa24,0x1824,0x5024,0x44024,0x404024,0x50024,0x140024,0x280024,0x600024,0x20244,0xc44,0x40444,0x800444,0x8844,0x100844,0xa044,0x202044,0x28044,0x60044,0x220044,0x140044,0x300044,0xa00044,0x384,0x10184,0x800184,0xa84,0x400284,0x8884,0x100884,0x808084,0x500084,0xc00084,0x1504,0x800504,0x11104,0x201104,0xe04,0x1c04,0x5404,0x44404,0x804404,0xc0404,0x880404,0x101804,0x7004,0x203004,0x15004,0x54004,0x444004,0xc04004,0x70004,0x150004,0x1c0004,0x540004,0xa80004,0x100098,0x318,0x618,0xa18,0x2218,0x20218,0x1418,0x80418,0x3018,0x101018,0xa018,0xc0018,0x180018,0x328,0x10128,0x200128,0xa28,0x400228,0x1428,0x8828,0x5028,0xc028,0x404028,0x88028,0x50028,0xc0028,0x280028,0x20248,0xc48,0x40448,0x800448,0x100848,0x5048,0xc048,0x808048,0x140048,0x300048,0xa00048,0x10188,0x800188,0x400288,0x8888,0x100888,0x808088,0x500088,0xc00088,0x708,0x1508,0x800508,0x11108,0xa00108,0x1c08,0x5408,0x44408,0x804408,0xc0408,0x880408,0x101808,0x7008,0x15008,0x301008,0xe008,0x1c008,0x80c008,0x54008,0x444008,0xc04008,0x888008,0x70008,0x150008,0x1c0008,0x540008,0x700008,0x2b0,0x200130,0x630,0xa30,0x2230,0x20230,0x40230,0x1430,0x80430,0x201030,0xc030,0x44030,0x88030,0x280030,0x650,0xa50,0x2250,0x20250,0x40250,0x800450,0x8850,0x201050,0xa050,0x44050,0x28050,0x88050,0x808050,0x220050,0x140050,0x280050,0x300050,0xa00050,0x390,0x10190,0x800190,0xa90,0x400290,0x8890,0x100890,0x18090,0x808090,0x110090,0x500090,0xc00090,0x710,0x201110,0x220110,0xa00110,0xe10,0x40610,0x2a10,0x22210,0x60210,0x440210,0x80c10,0x5410,0x44410,0x804410,0xc0410,0x880410,0x101810,0x88810,0x180810,0x7010,0x203010,0x15010,0x111010,0x301010,0xe010,0x222010,0x602010,0x1c010,0x80c010,0x54010,0x444010,0x38010,0xa8010,0x150010,0x2a0010,0x380010,0xa80010,0x700010,0xe00010,0x8000e0,0x200160,0x660,0xa60,0x40260,0x40460,0x8860,0x201060,0xa060,0x202060,0x44060,0x18060,0x220060,0x140060,0x280060,0x300060,0xa00060,0x3a0,0x8001a0,0xaa0,0x4002a0,0x88a0,0x180a0,0x8080a0,0xc000a0,0x720,0x201120,0x220120,0xa00120,0xe20,0x40620,0x2a20,0x60220,0x440220,0x5420,0x44420,0x804420,0xa820,0x88820,0x180820,0x203020,0x15020,0x111020,0x301020,0xe020,0x222020,0x602020,0x1c020,0x80c020,0x54020,0xc04020,0x70020,0x150020,0x2a0020,0x380020,0xa80020,0x700020,0xe00020,0x3c0,0x8080c0,0xc000c0,0x201140,0xa00140,0xe40,0x40640,0x2a40,0x60240,0x440240,0x1c40,0x80c40,0x5440,0x44440,0x804440,0xc0440,0x101840,0xa840,0x88840,0x180840,0x7040,0x203040,0x15040,0x301040,0xe040,0x2a040,0x222040,0x602040,0x80c040,0x54040,0x444040,0xc04040,0x38040,0x150040,0x2a0040,0x380040,0xa80040,0x700040,0xe00040]
+def Θ : List Nat := [0x810206,0x209c,0x211c,0x8011c,0x241c,0x2081c,0x1201c,0x80201c,0x2401c,0x20401c,0x42001c,0x82001c,0x200ac,0x2082c,0x12002c,0x10cc,0x20cc,0x40cc,0x200cc,0x400cc,0x800cc,0x94c,0x214c,0x8014c,0x10014c,0x1024c,0x1084c,0x2084c,0x1204c,0x2404c,0x12004c,0x42004c,0x248c,0x2048c,0x2108c,0x4208c,0x8208c,0x2408c,0x8408c,0x490c,0x4090c,0x40090c,0x4210c,0x8210c,0x10210c,0x8410c,0x10410c,0x10810c,0x40810c,0x920c,0x8120c,0x80120c,0x8420c,0x10420c,0x20420c,0x10820c,0x20820c,0x10240c,0x20840c,0x40840c,0x12040c,0x2480c,0x21080c,0x42080c,0x82080c,0x24080c,0x42100c,0x48100c,0x90200c,0x24800c,0x92000c,0x2134,0x4134,0x4834,0x24034,0x420034,0x820034,0x480034,0x20d4,0x200d4,0x800d4,0x954,0x2154,0x4154,0x80154,0x400154,0x10854,0x20494,0x21094,0x24094,0x4914,0x40914,0x400914,0x42114,0x82114,0x102114,0x84114,0x480114,0x12414,0x102414,0x410414,0x120414,0x24814,0x204814,0x210814,0x410814,0x420814,0x820814,0x240814,0x840814,0x421014,0x821014,0x481014,0x92014,0x812014,0x842014,0x902014,0x124014,0x490014,0x20e4,0x2164,0x400164,0x420064,0x24a4,0x204a4,0x210a4,0x810a4,0x420a4,0x820a4,0x240a4,0x4924,0x40924,0x400924,0x42124,0x82124,0x102124,0x84124,0x104124,0x480124,0x12424,0x102424,0x120424,0x420424,0x24824,0x420824,0x820824,0x421024,0x481024,0x902024,0x124024,0x24c4,0x204c4,0x210c4,0x810c4,0x420c4,0x820c4,0x240c4,0x840c4,0x4944,0x40944,0x400944,0x42144,0x82144,0x102144,0x84144,0x104144,0x480144,0x81244,0x90244,0x120444,0x420444,0x24844,0x410844,0x420844,0x820844,0x840844,0x421044,0x821044,0x812044,0x842044,0x124044,0x490044,0x802038,0x24038,0x420038,0x820038,0x20d8,0x958,0x2158,0x4158,0x80158,0x12058,0x20498,0x21098,0x81098,0x24098,0x84098,0x4918,0x40918,0x400918,0x42118,0x82118,0x102118,0x84118,0x480118,0x102418,0x120418,0x420418,0x24818,0x204818,0x210818,0x410818,0x420818,0x820818,0x240818,0x840818,0x421018,0x821018,0x481018,0x842018,0x902018,0x124018,0x20e8,0x968,0x2168,0x10868,0x24a8,0x204a8,0x210a8,0x810a8,0x420a8,0x820a8,0x240a8,0x840a8,0x40928,0x42128,0x82128,0x102128,0x102428,0x120428,0x420428,0x420828,0x820828,0x840828,0x821028,0x481028,0x812028,0x842028,0x902028,0x124028,0x920028,0x24c8,0x204c8,0x210c8,0x810c8,0x420c8,0x820c8,0x240c8,0x4948,0x40948,0x400948,0x42148,0x82148,0x102148,0x84148,0x480148,0x81248,0x84248,0x90248,0x12448,0x24848,0x410848,0x810848,0x420848,0x820848,0x421048,0x92048,0x812048,0x842048,0x920048,0x800f0,0x4930,0x40930,0x400930,0x42130,0x102130,0x84130,0x480130,0x120430,0x420430,0x410830,0x810830,0x420830,0x820830,0x421030,0x210d0,0x820d0,0x4950,0x40950,0x400950,0x42150,0x82150,0x102150,0x84150,0x104150,0x408150,0x480150,0x90250,0x420850,0x421050,0x902050,0x820e0,0x400960,0x82160,0x102160,0x408160,0x480160,0x420460,0x410860,0x92060,0x490060]
+def α7 : List Nat := [
 0xdd0dd0000160dc0dc00000b0db0db0000040da0da0000400640670d90d900003d07e0840d80d800002203d0400d70d700002805f0650d60d600002005f0640d50d50000200520570d40d400005107b0860d30d300002707b0820d20d200002705e0650d10d100001f0510570d00d000001805e0630cf0cf0000180510560ce0ce00000d07b07e0cd0cd00000d01f0220cc0cc00003805c0670cb0cb00001605c0630ca0ca00000b03803d0c90c900000405c05f0c80c80000860c70c70000820c60c60000560c50c500007e0c40c40000280c30c30000380c20c20000160c10c100000b0c00c00000040bf0bf0000860be0be0000840bd0bd0000820bc0bc0000560bb0bb00007e0ba0ba0000520b90b90000380b80b80000160b70b700000b0b60b60000040b50b500004d0b20b20000700b10b10000340b00b00000470af0af0000140ae0ae00002f0ad0ad00004d0ac0ac0000700ab0ab0000340aa0aa0000470a90a90000140a80a800002f0a70a700008a08b0a60a600008908a0a5089,
 0x4f10910900001d10810800000210710700000107907a10610600000102502610510500000100200310410400008c08d08e10308e00008b08d08e10210200008b08c08e10110100008b08c08d10010000008a08d08e0ff0ff00008a08c08e0fe0fe00008a08c08d0fd0fd00003d07e0840fc03d00002005f0640fb0fb0000200520570fa0fa00005107b0860f90f900002707b0820f80f800001805e0630f70f70000180510560f60f600000d07b07e0f50f500000d01f0220f40f400003805c0670f305c00001605c0630f20f200000b03803d0f10f100000405c05f0f00f00000400640670ef0ef00003d07e0840ee0ee00002005f0640ed0ed0000200520570ec0ec00005107b0860eb0eb00002707b0820ea0ea00002705e0650e90e900001f05e0640e80e800001f0510570e70e70000180510560e60e600000d07b07e0e50e500000d01f0220e40e400003805c0670e30e300001605c0630e20e200000b03803d0e10e100000405c05f0e00e000007e0df0df0000180de0de000038,
 0x7c08014014000001903b03f13f13f00000e01901b13e13e00000a00e00f13d13d00000600900a13c13c00000c05d06113b13b00000c02602a13a13a00000507a07c13913900000500c00e13813800006a07908813713700004f06a07713613600001d07908113513500000704f05313413400000701d02113313300000206a06c13213200000200700913113100000107907a13013000000102502612f12f00000100200312e12e00008712d12d00006912c12c00005a12b12b00006612a12a00004212912900003612812800006212712700002312612600005312512500002112412400007c12312300003b12212200000a12112100003012012000007811f11f00006811e11e00005a11d11d00004111c11c00007111b11b00003f11a11a00001b11911900000f11811800000911711700005d11611600002611511500006811411400005b11311300007111211200003f11111100002411011000006110f10f00001510e10e00002110d10d00004610c10c00000e10b10b00003010a10a,
@@ -2013,19 +1753,19 @@ def e_0x9452_x__minimize_0___shrink_0__chunks : List Nat := [
 0xda1250bf37422f1e223223f07027f0f10db22b0e01f01f40f60f50f420c20b09b19b1bf2460fb2e90ec2ec2c91412dc2d42d32aa3012d02f010d13412c0912cd09210010230a1691681662913740001ec08f0ff0fd2a00a92ec0ab2a90ac2f71482ec0001d00c90cc1cd1d60d41d51251aa08e0cb0cb0000f00c81ec1d61e912508e20d1b60f60a00d81a61d60000a708f36408f0001d02430c83641c51c60c90cc1cd1e11ca1460d41e90fd2a32a41383640001d51251aa0fd1461460000973643640000f01ec2431d01dc0fd1e90d41e01d50d209b0e50a022224102c3640e03640000c81e91d41d61251aa1e90001d01dc0d41d41060cc1cc2a32a41381dc0002431d01ec0f01df1e01dc1d50d214609b0b50a020f2410de0e01dc00014608e0cb1460002430c80f00cb0e10db1ad0c920d1a30dc0cb0002160cb2e920d0dc0cb0000f01d01250bf37415923201523f0db0ff2e42e81461381442ae1460001ec0f01d00c82431b31bc1e21ea1e91de0c90d20d41c51d90973690e10da0bf,
 0xd40d72431e00d70001db0d72480850c70d70001db1d00d40d40001c50f90c80a019e0f00d70d700019e0c81db1db00019e0c81c51c500006600a0b50f00f92480a00c90cc1cd1cc0dd38007022e0f12050e120c20b19e37219e0001d00f90a00d01d40c90cc1cd1cc02e0b51aa0b30bf1ed0b50000a00660f024819e0e10d802e01520502e0000a00f91cf0d80d80000f00a00c80f91d00852482431c51d40d70d40c71e01d40000f91ec0a00a00000852480f90f90002e10f00850850002e10f00660660002e10f02482480002e100a00a0002e10d03742e10001ec0f02431d00c80cb1c51d41d73690970d40e11e01d50d2]
 
-theorem tm_9452 : ∀ v, v < 24 → (Tm 0x9452).testBit v = true → v < 4 ∨ (7 ≤ v ∧ (0x9452 : Nat).testBit (v - 7) = true) := by decide
-theorem rm_9452 : ∀ v, v < 24 → (Rm 0x9452).testBit v = true → 4 ≤ v ∧ ¬ (7 ≤ v ∧ (0x9452 : Nat).testBit (v - 7) = true) := by decide
-def desc_9452 : descOK 0x9452 e_0x9452_x__minimize_0___shrink_0__d3 e_0x9452_x__minimize_0___shrink_0__d4r e_0x9452_x__minimize_0___shrink_0__d4k e_0x9452_x__minimize_0___shrink_0__d5 = true := by decide +kernel
-def cert_9452 : checkRef 12 12 4095 255 1577 69 (fullMask e_0x9452_x__minimize_0___shrink_0__fmask e_0x9452_x__minimize_0___shrink_0__d3 e_0x9452_x__minimize_0___shrink_0__d4r e_0x9452_x__minimize_0___shrink_0__d4k e_0x9452_x__minimize_0___shrink_0__d5) (inputs4 e_0x9452_x__minimize_0___shrink_0__d3 e_0x9452_x__minimize_0___shrink_0__d4r e_0x9452_x__minimize_0___shrink_0__d4k e_0x9452_x__minimize_0___shrink_0__d5) e_0x9452_x__minimize_0___shrink_0__chunks = true := by
+theorem ψ7 : ∀ v, v < 24 → (Tm 0x9452).testBit v = true → v < 4 ∨ (7 ≤ v ∧ (0x9452 : Nat).testBit (v - 7) = true) := by decide
+theorem ψ8 : ∀ v, v < 24 → (Rm 0x9452).testBit v = true → 4 ≤ v ∧ ¬ (7 ≤ v ∧ (0x9452 : Nat).testBit (v - 7) = true) := by decide
+def υ1 : δ3 0x9452 Δ ν ξ Θ = true := by decide +kernel
+def υ2 : α9 12 12 4095 255 1577 69 (γ6 β3 Δ ν ξ Θ) (γ7 Δ ν ξ Θ) α7 = true := by
   decide +kernel
 
 -- params: depth 12 tokBits 12 tokMask 4095 perChunkM1 255 steps 1287 chainFuel 68 nfixed 1179
-def eL_3_0x52d_fmask : Nat := 0x20000000200000002222b000000000000000000000000000000000000000000040000000400000404044e000000000000000000000000000000000000000000000000000000000000022c0000000000000000000000000000000000000000000000000000000000000c280003fffffffffffffffffffffffffffffffffff
-def eL_3_0x52d_d3 : List Nat := [0x7,0xb,0xd,0x282,0x8082,0x602,0x20202,0x1402,0x28002,0x284,0x8084,0x604,0x20204,0x1404,0x28004,0x288,0x608,0x20208,0x1408,0x28008]
-def eL_3_0x52d_d4r : List Nat := [0x40070,0x100070,0x400070,0x100130,0x400130,0x12030,0x104030,0x210030,0x810030,0x240030,0x840030,0x900030,0x100150,0x400150,0x800850,0x12050,0x84050,0x104050,0x204050,0x210050,0x810050,0x840050,0x480050,0x900050,0x4910,0x400910,0x42110,0x82110,0x102110,0x104110,0x480110,0x204810,0x210810,0x410810,0x810810,0x240810,0x840810,0x92010,0x812010,0x842010,0x902010,0x490010,0x100160,0x400160,0x400860,0x800860,0x84060,0x104060,0x204060,0x210060,0x240060,0x900060,0x4920,0x40920,0x400920,0x42120,0x102120,0x84120,0x104120,0x480120,0x204820,0x210820,0x410820,0x810820,0x240820,0x840820,0x92020,0x812020,0x842020,0x902020,0x490020,0x4940,0x400940,0x42140,0x82140,0x102140,0x84140,0x104140,0x480140,0x204840,0x210840,0x810840,0x240840,0x840840,0x92040,0x812040,0x842040,0x902040,0x490040]
-def eL_3_0x52d_d4k : List Nat := [0x33,0x53,0x63,0x35,0x55,0x65,0x39,0x59,0x69,0x71,0x400092,0x1112,0x10112,0xa012,0x18012,0x500012,0x1122,0x1822,0x5022,0x880022,0x500022,0x1142,0x1842,0x5042,0xa042,0x804042,0x88042,0x880042,0x500042,0x110082,0x500082,0xc00082,0x402202,0x440202,0x880402,0xa802,0x203002,0x15002,0x111002,0x301002,0x1c002,0x70002,0xe0002,0x2a0002,0x380002,0x894,0x400094,0x514,0x1114,0x2214,0x40214,0xc14,0x40414,0x5014,0xa014,0x202014,0x402014,0x50014,0xa0014,0x280014,0x880014,0x324,0x524,0x1124,0x10124,0x200124,0x2224,0x40224,0xc24,0x40424,0x1824,0x2824,0x100824,0x5024,0xa024,0x202024,0x804024,0x18024,0x88024,0xa0024,0x280024,0x20144,0x1844,0x100844,0x5044,0xa044,0x22044,0x202044,0x402044,0x804044,0x18044,0x88044,0xa0044,0x280044,0x880044,0x110084,0x500084,0x800504,0x201104,0x30104,0x220104,0x44404,0x804404,0xc0404,0x880404,0x7004,0x203004,0x15004,0x301004,0xe004,0x222004,0x602004,0x1c004,0x80c004,0x888004,0x70004,0x150004,0xe0004,0x2a0004,0x1c0004,0x380004,0xa80004,0x700004,0x40418,0xa018,0x328,0x528,0x200128,0x5028,0x202028,0x18028,0xa0028,0x22048,0x202048,0x804048,0x18048,0x220108,0x804408,0x880408,0xa808,0x203008,0x301008,0xe008,0x2a008,0x222008,0x602008,0x1c008,0x2a0008,0x380008,0x700008,0x1b0,0x8b0,0x8000b0,0x330,0x530,0x1130,0x10130,0x20130,0x200130,0x800130,0x2830,0x80830,0x6030,0x202030,0x402030,0x804030,0xa0030,0xc0030,0x880030,0x550,0x1150,0x10150,0x20150,0x200150,0x800150,0xc50,0x2850,0x80850,0xa050,0x202050,0x50050,0xc0050,0x880050,0xc00050,0x390,0x10190,0x800190,0xa90,0x8890,0x100890,0x808090,0x110090,0x500090,0xc00090,0x710,0x20310,0x1510,0x800510,0x11110,0x201110,0x30110,0x220110,0xa00110,0xe10,0x40610,0x2a10,0x22210,0x402210,0x80c10,0x44410,0x804410,0xc0410,0x880410,0x3810,0x101810,0xa810,0x88810,0x180810,0x7010,0x203010,0xe010,0x406010,0x2a010,0x222010,0x602010,0x54010,0xc04010,0x150010,0xe0010,0x1c0010,0x540010,0x380010,0xa80010,0xe00010,0x360,0x560,0x1160,0x10160,0x20160,0x200160,0x800160,0xc60,0x1860,0x2860,0x80860,0x100860,0x22060,0x202060,0x402060,0x804060,0x50060,0xc0060,0x880060,0xc00060,0x3a0,0x101a0,0x8001a0,0xaa0,0x1008a0,0x180a0,0x8080a0,0x1100a0,0x5000a0,0xc000a0,0x720,0x20320,0x1520,0x800520,0x11120,0x201120,0x30120,0x220120,0xa00120,0x40620,0x2a20,0x402220,0x60220,0x440220,0x1c20,0x80c20,0x5420,0x44420,0x804420,0xc0420,0x880420,0x3820,0x101820,0xa820,0x88820,0x180820,0x203020,0x406020,0x2a020,0x602020,0x1c020,0x80c020,0x54020,0x444020,0xc04020,0xa8020,0x888020,0x70020,0x150020,0xe0020,0x1c0020,0x540020,0xa80020,0xe00020,0x8001c0,0xc000c0,0x740,0x20340,0x1540,0x800540,0x11140,0x201140,0x30140,0x220140,0xa00140,0xe40,0x40640,0x2a40,0x402240,0x1c40,0x80c40,0x44440,0x804440,0xc0440,0x880440,0x3840,0x101840,0xa840,0x88840,0x180840,0x7040,0x203040,0x15040,0xe040,0x406040,0x2a040,0x222040,0x602040,0x1c040,0x80c040,0x54040,0x444040,0xc04040,0xa8040,0x888040,0x70040,0x150040,0xe0040,0x2a0040,0x540040,0x380040,0xa80040,0x700040,0xe00040]
-def eL_3_0x52d_d5 : List Nat := [0xae,0x48e,0x90e,0x210e,0x820e,0x840e,0x1096,0x8216,0xe6,0x20a6,0x8226,0x408026,0x810026,0x820026,0x840026,0x20c6,0x200c6,0x8246,0x10246,0x20486,0x81086,0x82086,0x4906,0x408106,0x9206,0x81206,0x108206,0x108406,0x409006,0x4d2,0x401052,0x20492,0x21092,0x9212,0x108212,0x208212,0x108412,0x208412,0x408412,0x120412,0x49012,0x821012,0x481012,0x24a2,0x204a2,0x210a2,0x840a2,0x9222,0x801222,0x84222,0x108222,0x208222,0x210222,0x108422,0x208422,0x481022,0x204c2,0x210c2,0x9242,0x801242,0x84242,0x108242,0x208242,0x90242,0x810242,0x108442,0x208442,0x408442,0x49042,0x481042,0x248042,0xbc,0x821c,0x1021c,0xec,0x20ac,0x200ac,0x822c,0x4cc,0x10cc,0x40cc,0x248c,0x2048c,0x20048c,0x2108c,0x8108c,0x8208c,0x2408c,0x8408c,0x490c,0x8210c,0x4810c,0x48010c,0x920c,0x8120c,0x40840c,0x42040c,0x40900c,0x42100c,0x49000c,0x4b4,0x10b4,0x40b4,0x200b4,0x4d4,0x10d4,0x100254,0x400454,0x2494,0x20494,0x200494,0x21094,0x42094,0x24094,0x9214,0x81214,0x801214,0x84214,0x104214,0x108214,0x208214,0x90214,0x210214,0x810214,0x108414,0x208414,0x408414,0x210414,0x120414,0x420814,0x409014,0x421014,0x821014,0x124014,0x248014,0x920014,0x4e4,0x200e4,0x1264,0x8264,0x100264,0x400464,0x408064,0x24a4,0x204a4,0x2004a4,0x210a4,0x410a4,0x810a4,0x420a4,0x240a4,0x840a4,0x2400a4,0x9224,0x81224,0x801224,0x84224,0x108224,0x208224,0x90224,0x210224,0x810224,0x208424,0x408424,0x24824,0x49024,0x421024,0x24c4,0x204c4,0x2004c4,0x210c4,0x410c4,0x810c4,0x420c4,0x240c4,0x840c4,0x2400c4,0x9244,0x81244,0x801244,0x84244,0x104244,0x108244,0x208244,0x90244,0x210244,0x12444,0x108444,0x208444,0x408444,0x248044,0x4d8,0x10d8,0x81098,0x9218,0x81218,0x801218,0x204218,0x108218,0x208218,0x210218,0x208418,0x821018,0x124018,0x920018,0x4e8,0x10e8,0x24a8,0x204a8,0x2004a8,0x210a8,0x810a8,0x420a8,0x9228,0x801228,0x108228,0x208228,0x208428,0x24c8,0x2004c8,0x210c8,0x810c8,0x240c8,0x81248,0x801248,0x208248,0x420848,0x10f0,0x200f0,0x1270,0x24b0,0x204b0,0x2004b0,0x210b0,0x410b0,0x810b0,0x240b0,0x2040b0,0x9230,0x801230,0x204230,0x108230,0x208230,0x210230,0x108430,0x408430,0x120430,0x420430,0x409030,0x821030,0x24d0,0x204d0,0x2004d0,0x210d0,0x410d0,0x810d0,0x240d0,0x840d0,0x9250,0x81250,0x801250,0x104250,0x108250,0x208250,0x108450,0x208450,0x408450,0x120450,0x420450,0x409050,0x421050,0x24e0,0x204e0,0x2004e0,0x210e0,0x410e0,0x810e0,0x240e0,0x2400e0,0x9260,0x801260,0x104260,0x108260,0x208260,0x108460,0x408460,0x410460,0x120460,0x821060]
-def eL_3_0x52d_chunks : List Nat := [
+def κ3 : Nat := 0x20000000200000002222b000000000000000000000000000000000000000000040000000400000404044e000000000000000000000000000000000000000000000000000000000000022c0000000000000000000000000000000000000000000000000000000000000c280003fffffffffffffffffffffffffffffffffff
+def δ4 : List Nat := [0x7,0xb,0xd,0x282,0x8082,0x602,0x20202,0x1402,0x28002,0x284,0x8084,0x604,0x20204,0x1404,0x28004,0x288,0x608,0x20208,0x1408,0x28008]
+def δ0 : List Nat := [0x40070,0x100070,0x400070,0x100130,0x400130,0x12030,0x104030,0x210030,0x810030,0x240030,0x840030,0x900030,0x100150,0x400150,0x800850,0x12050,0x84050,0x104050,0x204050,0x210050,0x810050,0x840050,0x480050,0x900050,0x4910,0x400910,0x42110,0x82110,0x102110,0x104110,0x480110,0x204810,0x210810,0x410810,0x810810,0x240810,0x840810,0x92010,0x812010,0x842010,0x902010,0x490010,0x100160,0x400160,0x400860,0x800860,0x84060,0x104060,0x204060,0x210060,0x240060,0x900060,0x4920,0x40920,0x400920,0x42120,0x102120,0x84120,0x104120,0x480120,0x204820,0x210820,0x410820,0x810820,0x240820,0x840820,0x92020,0x812020,0x842020,0x902020,0x490020,0x4940,0x400940,0x42140,0x82140,0x102140,0x84140,0x104140,0x480140,0x204840,0x210840,0x810840,0x240840,0x840840,0x92040,0x812040,0x842040,0x902040,0x490040]
+def δ1 : List Nat := [0x33,0x53,0x63,0x35,0x55,0x65,0x39,0x59,0x69,0x71,0x400092,0x1112,0x10112,0xa012,0x18012,0x500012,0x1122,0x1822,0x5022,0x880022,0x500022,0x1142,0x1842,0x5042,0xa042,0x804042,0x88042,0x880042,0x500042,0x110082,0x500082,0xc00082,0x402202,0x440202,0x880402,0xa802,0x203002,0x15002,0x111002,0x301002,0x1c002,0x70002,0xe0002,0x2a0002,0x380002,0x894,0x400094,0x514,0x1114,0x2214,0x40214,0xc14,0x40414,0x5014,0xa014,0x202014,0x402014,0x50014,0xa0014,0x280014,0x880014,0x324,0x524,0x1124,0x10124,0x200124,0x2224,0x40224,0xc24,0x40424,0x1824,0x2824,0x100824,0x5024,0xa024,0x202024,0x804024,0x18024,0x88024,0xa0024,0x280024,0x20144,0x1844,0x100844,0x5044,0xa044,0x22044,0x202044,0x402044,0x804044,0x18044,0x88044,0xa0044,0x280044,0x880044,0x110084,0x500084,0x800504,0x201104,0x30104,0x220104,0x44404,0x804404,0xc0404,0x880404,0x7004,0x203004,0x15004,0x301004,0xe004,0x222004,0x602004,0x1c004,0x80c004,0x888004,0x70004,0x150004,0xe0004,0x2a0004,0x1c0004,0x380004,0xa80004,0x700004,0x40418,0xa018,0x328,0x528,0x200128,0x5028,0x202028,0x18028,0xa0028,0x22048,0x202048,0x804048,0x18048,0x220108,0x804408,0x880408,0xa808,0x203008,0x301008,0xe008,0x2a008,0x222008,0x602008,0x1c008,0x2a0008,0x380008,0x700008,0x1b0,0x8b0,0x8000b0,0x330,0x530,0x1130,0x10130,0x20130,0x200130,0x800130,0x2830,0x80830,0x6030,0x202030,0x402030,0x804030,0xa0030,0xc0030,0x880030,0x550,0x1150,0x10150,0x20150,0x200150,0x800150,0xc50,0x2850,0x80850,0xa050,0x202050,0x50050,0xc0050,0x880050,0xc00050,0x390,0x10190,0x800190,0xa90,0x8890,0x100890,0x808090,0x110090,0x500090,0xc00090,0x710,0x20310,0x1510,0x800510,0x11110,0x201110,0x30110,0x220110,0xa00110,0xe10,0x40610,0x2a10,0x22210,0x402210,0x80c10,0x44410,0x804410,0xc0410,0x880410,0x3810,0x101810,0xa810,0x88810,0x180810,0x7010,0x203010,0xe010,0x406010,0x2a010,0x222010,0x602010,0x54010,0xc04010,0x150010,0xe0010,0x1c0010,0x540010,0x380010,0xa80010,0xe00010,0x360,0x560,0x1160,0x10160,0x20160,0x200160,0x800160,0xc60,0x1860,0x2860,0x80860,0x100860,0x22060,0x202060,0x402060,0x804060,0x50060,0xc0060,0x880060,0xc00060,0x3a0,0x101a0,0x8001a0,0xaa0,0x1008a0,0x180a0,0x8080a0,0x1100a0,0x5000a0,0xc000a0,0x720,0x20320,0x1520,0x800520,0x11120,0x201120,0x30120,0x220120,0xa00120,0x40620,0x2a20,0x402220,0x60220,0x440220,0x1c20,0x80c20,0x5420,0x44420,0x804420,0xc0420,0x880420,0x3820,0x101820,0xa820,0x88820,0x180820,0x203020,0x406020,0x2a020,0x602020,0x1c020,0x80c020,0x54020,0x444020,0xc04020,0xa8020,0x888020,0x70020,0x150020,0xe0020,0x1c0020,0x540020,0xa80020,0xe00020,0x8001c0,0xc000c0,0x740,0x20340,0x1540,0x800540,0x11140,0x201140,0x30140,0x220140,0xa00140,0xe40,0x40640,0x2a40,0x402240,0x1c40,0x80c40,0x44440,0x804440,0xc0440,0x880440,0x3840,0x101840,0xa840,0x88840,0x180840,0x7040,0x203040,0x15040,0xe040,0x406040,0x2a040,0x222040,0x602040,0x1c040,0x80c040,0x54040,0x444040,0xc04040,0xa8040,0x888040,0x70040,0x150040,0xe0040,0x2a0040,0x540040,0x380040,0xa80040,0x700040,0xe00040]
+def δ5 : List Nat := [0xae,0x48e,0x90e,0x210e,0x820e,0x840e,0x1096,0x8216,0xe6,0x20a6,0x8226,0x408026,0x810026,0x820026,0x840026,0x20c6,0x200c6,0x8246,0x10246,0x20486,0x81086,0x82086,0x4906,0x408106,0x9206,0x81206,0x108206,0x108406,0x409006,0x4d2,0x401052,0x20492,0x21092,0x9212,0x108212,0x208212,0x108412,0x208412,0x408412,0x120412,0x49012,0x821012,0x481012,0x24a2,0x204a2,0x210a2,0x840a2,0x9222,0x801222,0x84222,0x108222,0x208222,0x210222,0x108422,0x208422,0x481022,0x204c2,0x210c2,0x9242,0x801242,0x84242,0x108242,0x208242,0x90242,0x810242,0x108442,0x208442,0x408442,0x49042,0x481042,0x248042,0xbc,0x821c,0x1021c,0xec,0x20ac,0x200ac,0x822c,0x4cc,0x10cc,0x40cc,0x248c,0x2048c,0x20048c,0x2108c,0x8108c,0x8208c,0x2408c,0x8408c,0x490c,0x8210c,0x4810c,0x48010c,0x920c,0x8120c,0x40840c,0x42040c,0x40900c,0x42100c,0x49000c,0x4b4,0x10b4,0x40b4,0x200b4,0x4d4,0x10d4,0x100254,0x400454,0x2494,0x20494,0x200494,0x21094,0x42094,0x24094,0x9214,0x81214,0x801214,0x84214,0x104214,0x108214,0x208214,0x90214,0x210214,0x810214,0x108414,0x208414,0x408414,0x210414,0x120414,0x420814,0x409014,0x421014,0x821014,0x124014,0x248014,0x920014,0x4e4,0x200e4,0x1264,0x8264,0x100264,0x400464,0x408064,0x24a4,0x204a4,0x2004a4,0x210a4,0x410a4,0x810a4,0x420a4,0x240a4,0x840a4,0x2400a4,0x9224,0x81224,0x801224,0x84224,0x108224,0x208224,0x90224,0x210224,0x810224,0x208424,0x408424,0x24824,0x49024,0x421024,0x24c4,0x204c4,0x2004c4,0x210c4,0x410c4,0x810c4,0x420c4,0x240c4,0x840c4,0x2400c4,0x9244,0x81244,0x801244,0x84244,0x104244,0x108244,0x208244,0x90244,0x210244,0x12444,0x108444,0x208444,0x408444,0x248044,0x4d8,0x10d8,0x81098,0x9218,0x81218,0x801218,0x204218,0x108218,0x208218,0x210218,0x208418,0x821018,0x124018,0x920018,0x4e8,0x10e8,0x24a8,0x204a8,0x2004a8,0x210a8,0x810a8,0x420a8,0x9228,0x801228,0x108228,0x208228,0x208428,0x24c8,0x2004c8,0x210c8,0x810c8,0x240c8,0x81248,0x801248,0x208248,0x420848,0x10f0,0x200f0,0x1270,0x24b0,0x204b0,0x2004b0,0x210b0,0x410b0,0x810b0,0x240b0,0x2040b0,0x9230,0x801230,0x204230,0x108230,0x208230,0x210230,0x108430,0x408430,0x120430,0x420430,0x409030,0x821030,0x24d0,0x204d0,0x2004d0,0x210d0,0x410d0,0x810d0,0x240d0,0x840d0,0x9250,0x81250,0x801250,0x104250,0x108250,0x208250,0x108450,0x208450,0x408450,0x120450,0x420450,0x409050,0x421050,0x24e0,0x204e0,0x2004e0,0x210e0,0x410e0,0x810e0,0x240e0,0x2400e0,0x9260,0x801260,0x104260,0x108260,0x208260,0x108460,0x408460,0x410460,0x120460,0x821060]
+def θ5 : List Nat := [
 0x2b07f0820e30e300002b04904c0e20e200003c07d0840e10e100003c0600670e00e000002907d0820df0df00002906e0730de0de0000290600650dd0dd00001a0600630dc0dc00004406b0760db0db0000170500560da0da0000110500550d90d90000110440490d80d800001103903e0d70d700000806b06e0d60d600000801701a0d50d50000860d40d40000760d30d30000840d20d20000820d10d10000650d00d00000630cf0cf0000560ce0ce00004a0cd0cd00002b0cc0cc00007d0cb0cb00006b0ca0ca0000500c90c90000860c80c80000840c70c70000670c60c60000820c50c50000650c40c40000560c30c300002b0c20c200006b0c10c10000500c00c00000360bc0bc00000e0bb0bb0000300ba0ba0000060b90b90000020b80b80000360b70b700000e0b60b60000300b50b50000060b40b400001d0b30b30000020b20b20000360b10b100000e0b00b00000300af0af0000060ae0ae00001d0ad0ad0000020ac0ac00008a08b0ab0ab00008908b0aa0aa00008908a0a90a9,
 0x2b04904c11111100003c07d08411003c00003c06006710f10f00002907d08210e10e00002906006510d10d00001a06006310c10c00004406b07610b10b00001705005610a10a00001704404a10910900001105005510810800001104404910710700001103903e10610600000806b06e10510500000801701a10410400004c07307610310300005507f08610210200003e07f08410110100002b07f08210010000002b04904c0ff0ff00003c07d0840fe0fe00003c0600670fd0fd00002907d0820fc0fc00002906e0730fb0fb0000290600650fa0fa00001a0600630f90f900004406b0760f80f80000170500560f70f700001704404a0f60f60000110500550f50f500001103903e0f40f400000806b06e0f30f300000803903c0f20f200000801701a0f10f10000860f00f00000670ef0ef0000650ee0ee0000630ed0ed0000560ec0ec00004a0eb0eb00007d0ea0ea00006e0e90e900006b0e80e80000500e70e700004c0730760e60e600005507f0860e50e500003e07f0840e40e4000,
 0x5b06806914214200004d06606814114100004204d04e14014000003704104213f13f00002402c02d13e13e00005406106913d13d00002a05405813c13c00001b02a02c13b13b00001506106213a13a00001402102313913900004607c08513813800003a06c07513713700001206c07013613600006a07908813513500004f06a07713413400002504f05813313300007713213200008513113100004b13013000008012f12f00002312e12e00001b12d12d00000f12c12c00000c12b12b00007712a12a00008512912900001b12812800000f12712700000c12612600007712512500002d12412400002312312300002612212200000c12112100006a12012000008c08d08e11f08e00008b08d08e11e11e00008b08c08e11d11d00008b08c08d11c11c00008a08d08e11b11b00008a08c08e11a11a00008a08c08d11911900008908d08e11811800008908c08e11711700008908c08d11611600004c07307611511500005507f08611407f00003e07f08411311300002b07f082112112000,
@@ -2080,19 +1820,19 @@ def eL_3_0x52d_chunks : List Nat := [
 0x4a01f0001ff0e12490a01031bd04b26c08e0a10e80e80000e81040800e80002491032311ff0df0e11f71fb0ca0e01f61d607f0a004a2780d40ce04621701904b08039910d1de04b0000d304a08004a0001ff0df0e11f71fb0ca0e01f11f61f507f2490c80c32320f821723f0fa1032453731e61e21a00d40cb27800f2570453730001ff0e11fb1d80c80df1f70c323d0ca0e01f52321f624923f2453731e236d1d61f13652330f51e62170f80d607f0a01c81c910d10725725f20a2c40a41c11152b216e1a027c18e0b730c2e332e11a1a00002490ca22a22b1020fb1032282460f52740e01ff1d61f51f10983352583631d81d800024922b1021032460fb2280f524220d2170f822a22707f0ca0a01eb1ed1e31ac33510d10e03c1d301526a0702741053700db0cd1cf0d40e61c92440c438c0a503b17915711911a30532e0b731f30b14e2740001e61b737037000024922b1021032460fb2280f50ca1e33351d31ed07f1ac10d24220d0f822708e1c90c43701cf1e60db24400020d217249,
 0x1c90f51d100701d1d21d336d1c90000fa1c90971d61ad1c90000fa0f52280f50002150fa0fa0001b81c901d01d00034a0070f50f500034a1c90070070001d62152150001d61c90971b81b80001d60971d11d10001d60971d21d20001d61c934a34a0000971ff1d61d60000971c91d321b2150f50f723e0f22282191d21d11ad36d2150000971d31d30001c90970970000a00ca24907f1c924323e3681ed0561ac10d10e03c26a21002c0161c90001d807f2490ca0a00fa24224601f1eb1ed1e30561ac09910d03c2320f801526a0701050a10a30a41c936e1b60ff24538c2111b71c900007f0ca1ed1ac10d07026a0151eb1f51f61c906f1c90001b708e0451b70002472461032460000fc0fa0f80fa0003730ca0e01f60d61ff0df0e11f71f11f51d61d807f2490a02420e823f0f726c2e61b425726136101f2090ff1bd20a]
 
-theorem tm_52d : ∀ v, v < 24 → (Tm 0x52d).testBit v = true → v < 4 ∨ (7 ≤ v ∧ (0x52d : Nat).testBit (v - 7) = true) := by decide
-theorem rm_52d : ∀ v, v < 24 → (Rm 0x52d).testBit v = true → 4 ≤ v ∧ ¬ (7 ≤ v ∧ (0x52d : Nat).testBit (v - 7) = true) := by decide
-def desc_52d : descOK 0x52d eL_3_0x52d_d3 eL_3_0x52d_d4r eL_3_0x52d_d4k eL_3_0x52d_d5 = true := by decide +kernel
-def cert_52d : checkRef 12 12 4095 255 1287 68 (fullMask eL_3_0x52d_fmask eL_3_0x52d_d3 eL_3_0x52d_d4r eL_3_0x52d_d4k eL_3_0x52d_d5) (inputs4 eL_3_0x52d_d3 eL_3_0x52d_d4r eL_3_0x52d_d4k eL_3_0x52d_d5) eL_3_0x52d_chunks = true := by
+theorem Θ2 : ∀ v, v < 24 → (Tm 0x52d).testBit v = true → v < 4 ∨ (7 ≤ v ∧ (0x52d : Nat).testBit (v - 7) = true) := by decide
+theorem Θ3 : ∀ v, v < 24 → (Rm 0x52d).testBit v = true → 4 ≤ v ∧ ¬ (7 ≤ v ∧ (0x52d : Nat).testBit (v - 7) = true) := by decide
+def ψ1 : δ3 0x52d δ4 δ0 δ1 δ5 = true := by decide +kernel
+def ψ2 : α9 12 12 4095 255 1287 68 (γ6 κ3 δ4 δ0 δ1 δ5) (γ7 δ4 δ0 δ1 δ5) θ5 = true := by
   decide +kernel
 
 -- params: depth 12 tokBits 12 tokMask 4095 perChunkM1 255 steps 1464 chainFuel 65 nfixed 1179
-def e_0xc189_x__minimize_0___shrink_0__fmask : Nat := 0x8000808b0000000000000000000000000000000000000000000000000000000000000016000000000000000000000000000000000000000000000000000000000000008c00000000000000000000000000000000000000000000000000000000000020380003fffffbfffffffffffffffffffffffffffff
-def e_0xc189_x__minimize_0___shrink_0__d3 : List Nat := [0x7,0xb,0xd,0x8082,0x400082,0x4402,0xc002,0x404002,0x600002,0x8084,0x400084,0x4404,0xc004,0x404004,0x600004,0x8088,0x400088,0x4408,0xc008,0x404008,0x600008]
-def e_0xc189_x__minimize_0___shrink_0__d4r : List Nat := [0x170,0x930,0x80130,0x100130,0x10830,0x20830,0x21030,0x41030,0x81030,0x120030,0x950,0x80150,0x100150,0x1250,0x21050,0x40910,0x42110,0x82110,0x102110,0x81210,0x90210,0x810210,0x900210,0x810810,0x821010,0x841010,0x92010,0x812010,0x920010,0x960,0x80160,0x100160,0x10860,0x20860,0x21060,0x40920,0x42120,0x82120,0x102120,0x81220,0x801220,0x90220,0x810220,0x900220,0x820820,0x821020,0x92020,0x920020,0x40940,0x42140,0x82140,0x102140,0x81240,0x801240,0x90240,0x820840,0x840840,0x821040,0x841040,0x92040,0x842040,0x920040]
-def e_0xc189_x__minimize_0___shrink_0__d4k : List Nat := [0x33,0x53,0x63,0x35,0x55,0x65,0x39,0x59,0x69,0x71,0x292,0x10092,0x100092,0x20112,0x1412,0x40412,0x80812,0x11012,0x50012,0x300012,0x322,0x20122,0xa22,0x2222,0x1422,0x40422,0x800422,0x2822,0x8822,0x80822,0x100822,0x3022,0x11022,0x202022,0x402022,0x14022,0x18022,0xa0022,0x140022,0x300022,0xa00022,0x40242,0x1442,0x2842,0x80842,0x11042,0x6042,0xa042,0x44042,0x804042,0x18042,0x50042,0xa0042,0x300042,0x382,0x10182,0x800182,0xa82,0x100882,0x110082,0x702,0x20302,0x1502,0x201102,0x30102,0x220102,0xe02,0x40602,0x402202,0x60202,0x440202,0x1c02,0x80c02,0xc0402,0x101802,0x180802,0x7002,0x15002,0x111002,0x301002,0x2a002,0x38002,0xa8002,0x2a0002,0x380002,0x800124,0x1424,0x40424,0x800424,0x3024,0x11024,0x22024,0xa0024,0x6044,0x402044,0x44044,0x100884,0x110084,0x704,0x20304,0x1504,0x800504,0x30104,0x220104,0xa00104,0x22204,0x80c04,0xc0404,0x7004,0x15004,0x54004,0x2a0004,0x380004,0x1418,0x22018,0x202018,0xa0018,0x328,0x10128,0x20128,0x40228,0x1428,0x40428,0x800428,0x2828,0x80828,0x3028,0x11028,0x202028,0x14028,0xa0028,0xc0028,0x140028,0x300028,0xa00028,0x1448,0x80848,0x6048,0xa048,0x14048,0x44048,0xa0048,0xa88,0x708,0x1508,0x201108,0x220108,0xa00108,0xe08,0x40608,0x2a08,0x60208,0x1c08,0x80c08,0xc0408,0x101808,0x88808,0x180808,0x301008,0x222008,0x38008,0xa8008,0xe0008,0x2a0008,0x380008,0xa80008,0x2070,0x800070,0x8000b0,0x800130,0x2230,0x40230,0x3030,0x22030,0x804030,0x50030,0x880030,0xa00030,0x2250,0x800450,0x2850,0x3050,0x11050,0x22050,0x202050,0x804050,0x808050,0x50050,0x880050,0xa00050,0xc00050,0x390,0x10190,0x800190,0xa90,0x100890,0x18090,0x808090,0x110090,0xc00090,0x20310,0x800510,0x11110,0x30110,0xa00110,0xe10,0x40610,0x2a10,0x22210,0x402210,0x60210,0x1c10,0x80c10,0x804410,0x880410,0x3810,0x88810,0x180810,0x7010,0x203010,0x15010,0x222010,0x80c010,0xc04010,0x888010,0x70010,0xe0010,0x2a0010,0x1c0010,0x380010,0xa80010,0xe00010,0x800160,0x2260,0x40260,0x800460,0x3060,0x804060,0x808060,0x50060,0x880060,0xc00060,0x8001a0,0x8080a0,0xc000a0,0x720,0x20320,0x800520,0x11120,0x30120,0xa00120,0xe20,0x40620,0x2a20,0x22220,0x402220,0x60220,0x440220,0x1c20,0x80c20,0x804420,0x880420,0x3820,0x101820,0x180820,0x7020,0x203020,0x15020,0x111020,0x2a020,0x222020,0x80c020,0x54020,0xc04020,0x38020,0x888020,0x70020,0x150020,0xe0020,0x1c0020,0xa80020,0xe00020,0x800540,0x220140,0xa00140,0xe40,0x40640,0x2a40,0x22240,0x402240,0x60240,0x1c40,0x5440,0x44440,0x804440,0x880440,0x3840,0x101840,0xa840,0x180840,0x7040,0x203040,0x406040,0x2a040,0x222040,0x80c040,0x54040,0xc04040,0x38040,0xa8040,0x888040,0x70040,0x150040,0xe0040,0x2a0040,0x1c0040,0xa80040,0xe00040]
-def e_0xc189_x__minimize_0___shrink_0__d5 : List Nat := [0x9e,0x40001e,0x40002e,0xce,0x14e,0x404e,0x48e,0x408e,0x40010e,0x2400e,0x40800e,0x41000e,0x400416,0x4a6,0x40a6,0x10c6,0x40c6,0x4146,0x400446,0x2486,0x41086,0x24086,0x84086,0x204086,0x42106,0x48106,0x408106,0x408406,0x410406,0x420406,0x410806,0x409006,0x841006,0x812006,0x490006,0x42001a,0x48001a,0x4aa,0x10aa,0x40aa,0x40802a,0x4ca,0x10ca,0x40ca,0x414a,0x40044a,0x904a,0x248a,0x2048a,0x20048a,0x8108a,0x8208a,0x2408a,0x8408a,0x20408a,0x490a,0x40090a,0x10410a,0x4810a,0x40810a,0x48010a,0x10420a,0x20420a,0x1240a,0x40840a,0x41040a,0x42040a,0x20480a,0x40900a,0x42100a,0x84100a,0x90200a,0x24800a,0x4b2,0x10b2,0x40b2,0x4132,0x9032,0x401032,0x24032,0x84032,0x204032,0x408032,0x420032,0x480032,0x8152,0x400152,0x204092,0x4912,0x84112,0x104112,0x408112,0x480112,0x84212,0x104212,0x204212,0x108212,0x208212,0x108412,0x408412,0x210412,0x410412,0x420412,0x204812,0x410812,0x420812,0x409012,0x421012,0x481012,0x124012,0x248012,0x490012,0x4e2,0x10e2,0x10462,0x204a2,0x2004a2,0x210a2,0x240a2,0x840a2,0x2040a2,0x2400a2,0x4922,0x400922,0x84122,0x104122,0x408122,0x480122,0x9222,0x84222,0x104222,0x204222,0x108422,0x208422,0x408422,0x410422,0x420422,0x410822,0x49022,0x409022,0x421022,0x481022,0x490022,0x204c2,0x2004c2,0x210c2,0x410c2,0x240c2,0x840c2,0x2040c2,0x2400c2,0x4942,0x400942,0x48142,0x108142,0x408142,0x480142,0x9242,0x84242,0x104242,0x204242,0x108242,0x208242,0x108442,0x208442,0x408442,0x410442,0x420442,0x410842,0x420842,0x49042,0x409042,0x481042,0x490042,0x409c,0x40ac,0x4cc,0x10cc,0x40cc,0x414c,0x2404c,0x20404c,0x248c,0x2408c,0x8408c,0x20408c,0x80120c,0x81020c,0x40840c,0x41040c,0x408414,0x4e4,0x40e4,0x24a4,0x2004a4,0x820a4,0x240a4,0x840a4,0x2040a4,0x2400a4,0x4924,0x84124,0x408124,0x408424,0x204c4,0x2004c4,0x410c4,0x240c4,0x840c4,0x2040c4,0x4944,0x400944,0x108144,0x408144,0x480144,0x9244,0x408444,0x410444,0x49044,0x4b8,0x10b8,0x408038,0x420038,0x480038,0x4158,0x2498,0x20498,0x200498,0x81098,0x42098,0x24098,0x84098,0x204098,0x240098,0x4918,0x400918,0x84118,0x104118,0x408118,0x480118,0x204218,0x208218,0x408418,0x204818,0x421018,0x248018,0x4e8,0x10e8,0x40e8,0x24a8,0x204a8,0x2004a8,0x210a8,0x810a8,0x820a8,0x240a8,0x840a8,0x2040a8,0x2400a8,0x4928,0x480128,0x408428,0x420428,0x481028,0x2004c8,0x410c8,0x810c8,0x240c8,0x840c8,0x2040c8,0x400948,0x104148,0x480148,0x9248,0x204248,0x108448,0x408448,0x410448,0x204848,0x421048,0x204b0,0x2004b0,0x408130,0x208230,0x108430,0x208430,0x408430,0x410430,0x420430,0x204830,0x420830,0x409030,0x124030,0x204d0,0x2004d0,0x2040d0,0x84150,0x108150,0x408150,0x208250,0x208450,0x410450,0x420450,0x204e0,0x2004e0,0x410e0,0x240e0,0x840e0,0x2040e0,0x208260,0x108460,0x208460,0x408460,0x410460,0x409060]
-def e_0xc189_x__minimize_0___shrink_0__chunks : List Nat := [
+def β4 : Nat := 0x8000808b0000000000000000000000000000000000000000000000000000000000000016000000000000000000000000000000000000000000000000000000000000008c00000000000000000000000000000000000000000000000000000000000020380003fffffbfffffffffffffffffffffffffffff
+def Ξ : List Nat := [0x7,0xb,0xd,0x8082,0x400082,0x4402,0xc002,0x404002,0x600002,0x8084,0x400084,0x4404,0xc004,0x404004,0x600004,0x8088,0x400088,0x4408,0xc008,0x404008,0x600008]
+def ο : List Nat := [0x170,0x930,0x80130,0x100130,0x10830,0x20830,0x21030,0x41030,0x81030,0x120030,0x950,0x80150,0x100150,0x1250,0x21050,0x40910,0x42110,0x82110,0x102110,0x81210,0x90210,0x810210,0x900210,0x810810,0x821010,0x841010,0x92010,0x812010,0x920010,0x960,0x80160,0x100160,0x10860,0x20860,0x21060,0x40920,0x42120,0x82120,0x102120,0x81220,0x801220,0x90220,0x810220,0x900220,0x820820,0x821020,0x92020,0x920020,0x40940,0x42140,0x82140,0x102140,0x81240,0x801240,0x90240,0x820840,0x840840,0x821040,0x841040,0x92040,0x842040,0x920040]
+def ρ : List Nat := [0x33,0x53,0x63,0x35,0x55,0x65,0x39,0x59,0x69,0x71,0x292,0x10092,0x100092,0x20112,0x1412,0x40412,0x80812,0x11012,0x50012,0x300012,0x322,0x20122,0xa22,0x2222,0x1422,0x40422,0x800422,0x2822,0x8822,0x80822,0x100822,0x3022,0x11022,0x202022,0x402022,0x14022,0x18022,0xa0022,0x140022,0x300022,0xa00022,0x40242,0x1442,0x2842,0x80842,0x11042,0x6042,0xa042,0x44042,0x804042,0x18042,0x50042,0xa0042,0x300042,0x382,0x10182,0x800182,0xa82,0x100882,0x110082,0x702,0x20302,0x1502,0x201102,0x30102,0x220102,0xe02,0x40602,0x402202,0x60202,0x440202,0x1c02,0x80c02,0xc0402,0x101802,0x180802,0x7002,0x15002,0x111002,0x301002,0x2a002,0x38002,0xa8002,0x2a0002,0x380002,0x800124,0x1424,0x40424,0x800424,0x3024,0x11024,0x22024,0xa0024,0x6044,0x402044,0x44044,0x100884,0x110084,0x704,0x20304,0x1504,0x800504,0x30104,0x220104,0xa00104,0x22204,0x80c04,0xc0404,0x7004,0x15004,0x54004,0x2a0004,0x380004,0x1418,0x22018,0x202018,0xa0018,0x328,0x10128,0x20128,0x40228,0x1428,0x40428,0x800428,0x2828,0x80828,0x3028,0x11028,0x202028,0x14028,0xa0028,0xc0028,0x140028,0x300028,0xa00028,0x1448,0x80848,0x6048,0xa048,0x14048,0x44048,0xa0048,0xa88,0x708,0x1508,0x201108,0x220108,0xa00108,0xe08,0x40608,0x2a08,0x60208,0x1c08,0x80c08,0xc0408,0x101808,0x88808,0x180808,0x301008,0x222008,0x38008,0xa8008,0xe0008,0x2a0008,0x380008,0xa80008,0x2070,0x800070,0x8000b0,0x800130,0x2230,0x40230,0x3030,0x22030,0x804030,0x50030,0x880030,0xa00030,0x2250,0x800450,0x2850,0x3050,0x11050,0x22050,0x202050,0x804050,0x808050,0x50050,0x880050,0xa00050,0xc00050,0x390,0x10190,0x800190,0xa90,0x100890,0x18090,0x808090,0x110090,0xc00090,0x20310,0x800510,0x11110,0x30110,0xa00110,0xe10,0x40610,0x2a10,0x22210,0x402210,0x60210,0x1c10,0x80c10,0x804410,0x880410,0x3810,0x88810,0x180810,0x7010,0x203010,0x15010,0x222010,0x80c010,0xc04010,0x888010,0x70010,0xe0010,0x2a0010,0x1c0010,0x380010,0xa80010,0xe00010,0x800160,0x2260,0x40260,0x800460,0x3060,0x804060,0x808060,0x50060,0x880060,0xc00060,0x8001a0,0x8080a0,0xc000a0,0x720,0x20320,0x800520,0x11120,0x30120,0xa00120,0xe20,0x40620,0x2a20,0x22220,0x402220,0x60220,0x440220,0x1c20,0x80c20,0x804420,0x880420,0x3820,0x101820,0x180820,0x7020,0x203020,0x15020,0x111020,0x2a020,0x222020,0x80c020,0x54020,0xc04020,0x38020,0x888020,0x70020,0x150020,0xe0020,0x1c0020,0xa80020,0xe00020,0x800540,0x220140,0xa00140,0xe40,0x40640,0x2a40,0x22240,0x402240,0x60240,0x1c40,0x5440,0x44440,0x804440,0x880440,0x3840,0x101840,0xa840,0x180840,0x7040,0x203040,0x406040,0x2a040,0x222040,0x80c040,0x54040,0xc04040,0x38040,0xa8040,0x888040,0x70040,0x150040,0xe0040,0x2a0040,0x1c0040,0xa80040,0xe00040]
+def Φ : List Nat := [0x9e,0x40001e,0x40002e,0xce,0x14e,0x404e,0x48e,0x408e,0x40010e,0x2400e,0x40800e,0x41000e,0x400416,0x4a6,0x40a6,0x10c6,0x40c6,0x4146,0x400446,0x2486,0x41086,0x24086,0x84086,0x204086,0x42106,0x48106,0x408106,0x408406,0x410406,0x420406,0x410806,0x409006,0x841006,0x812006,0x490006,0x42001a,0x48001a,0x4aa,0x10aa,0x40aa,0x40802a,0x4ca,0x10ca,0x40ca,0x414a,0x40044a,0x904a,0x248a,0x2048a,0x20048a,0x8108a,0x8208a,0x2408a,0x8408a,0x20408a,0x490a,0x40090a,0x10410a,0x4810a,0x40810a,0x48010a,0x10420a,0x20420a,0x1240a,0x40840a,0x41040a,0x42040a,0x20480a,0x40900a,0x42100a,0x84100a,0x90200a,0x24800a,0x4b2,0x10b2,0x40b2,0x4132,0x9032,0x401032,0x24032,0x84032,0x204032,0x408032,0x420032,0x480032,0x8152,0x400152,0x204092,0x4912,0x84112,0x104112,0x408112,0x480112,0x84212,0x104212,0x204212,0x108212,0x208212,0x108412,0x408412,0x210412,0x410412,0x420412,0x204812,0x410812,0x420812,0x409012,0x421012,0x481012,0x124012,0x248012,0x490012,0x4e2,0x10e2,0x10462,0x204a2,0x2004a2,0x210a2,0x240a2,0x840a2,0x2040a2,0x2400a2,0x4922,0x400922,0x84122,0x104122,0x408122,0x480122,0x9222,0x84222,0x104222,0x204222,0x108422,0x208422,0x408422,0x410422,0x420422,0x410822,0x49022,0x409022,0x421022,0x481022,0x490022,0x204c2,0x2004c2,0x210c2,0x410c2,0x240c2,0x840c2,0x2040c2,0x2400c2,0x4942,0x400942,0x48142,0x108142,0x408142,0x480142,0x9242,0x84242,0x104242,0x204242,0x108242,0x208242,0x108442,0x208442,0x408442,0x410442,0x420442,0x410842,0x420842,0x49042,0x409042,0x481042,0x490042,0x409c,0x40ac,0x4cc,0x10cc,0x40cc,0x414c,0x2404c,0x20404c,0x248c,0x2408c,0x8408c,0x20408c,0x80120c,0x81020c,0x40840c,0x41040c,0x408414,0x4e4,0x40e4,0x24a4,0x2004a4,0x820a4,0x240a4,0x840a4,0x2040a4,0x2400a4,0x4924,0x84124,0x408124,0x408424,0x204c4,0x2004c4,0x410c4,0x240c4,0x840c4,0x2040c4,0x4944,0x400944,0x108144,0x408144,0x480144,0x9244,0x408444,0x410444,0x49044,0x4b8,0x10b8,0x408038,0x420038,0x480038,0x4158,0x2498,0x20498,0x200498,0x81098,0x42098,0x24098,0x84098,0x204098,0x240098,0x4918,0x400918,0x84118,0x104118,0x408118,0x480118,0x204218,0x208218,0x408418,0x204818,0x421018,0x248018,0x4e8,0x10e8,0x40e8,0x24a8,0x204a8,0x2004a8,0x210a8,0x810a8,0x820a8,0x240a8,0x840a8,0x2040a8,0x2400a8,0x4928,0x480128,0x408428,0x420428,0x481028,0x2004c8,0x410c8,0x810c8,0x240c8,0x840c8,0x2040c8,0x400948,0x104148,0x480148,0x9248,0x204248,0x108448,0x408448,0x410448,0x204848,0x421048,0x204b0,0x2004b0,0x408130,0x208230,0x108430,0x208430,0x408430,0x410430,0x420430,0x204830,0x420830,0x409030,0x124030,0x204d0,0x2004d0,0x2040d0,0x84150,0x108150,0x408150,0x208250,0x208450,0x410450,0x420450,0x204e0,0x2004e0,0x410e0,0x240e0,0x840e0,0x2040e0,0x208260,0x108460,0x208460,0x408460,0x410460,0x409060]
+def α8 : List Nat := [
 0x803903c0d60d60000330d50d50000320d40d40000290d30d30000500d20d20000440d10d10000080d00d00000590820850cf0cf00002b07e0810ce0ce00002b04904c0cd0cd00003d07d0830cc0cc00003307d0820cb0cb00002907c0810ca0ca00005107a0850c90c900002707a0810c80c800002704504c0c70c700000d0450480c60c60000110500550c50c50000110440490c40c400001103903e0c30c300000803903c0c20c20000330c10c100000d0c00c00000500bf0bf0000440be0be0000080bd0bd0000590bc0bc0000480bb0bb00003d0ba0ba0000330b90b90000320b80b80000290b70b70000500b60b60000440b50b50000080b40b40000770b20b20000710b10b10000240b00b00000190af0af00006a0ae0ae00001d0ad0ad0000770ac0ac0000710ab0ab0000240aa0aa0000190a90a900006a0a80a800001d0a70a70000770a60a60000710a50a50000240a40a40000190a30a300006a0a20a200001d0a10a100008908a0a00a000008808a09f09f00008808909e09e,
 0x6910410400004110310300002a10210200004710110100003b10010000000e0ff0ff00002f0fe0fe00004f0fd0fd0000250fc0fc0000020fb0fb00008b08c08d0fa08d00008a08c08d0f90f900008a08b08d0f80f800008a08b08c0f70f700008908c08d0f60f600008908b08d0f50f500008908b08c0f40f400008808c08d0f30f300008808b08d0f20f200008808b08c0f10f10000590820850f008200003e07e0830ef0ef00002b04904c0ee0ee00003d07d0830ed0ed00003307d0820ec0ec00003c07c0830eb03c00003207c0820ea0ea00002704504c0e90e900000d07a07d0e80e800000d0450480e70e70000110500550e60e60000110440490e50e500001103903e0e40e400000803903c0e30e30000590820850e20e200002b04904c0e10e100003307d0820e00e000003207c0820df0df00005107a0850de0de00002707a0810dd0dd00002704504c0dc0dc00000d07a07d0db0db00000d0450480da0da0000110500550d90d90000110440490d80d800001103903e0d70d7000,
 0x3b04604e13a13a00000a04604713913900000a00e00f13813800003a06c07513713700003003a04213613600001206c07013513500000603a03b13413400000600900a13313300002f05d06613213200002602f03713113100000c05d06113013000000500c00e12f12f00000302f03012e12e00000300500612d12d00002504f05812c12c00000704f05312b12b00000200700912a12a00000107807912912900000102502612812800000100200312712700006912612600004d12512500004112412400002d12312300007f12212200003f12112100002312012000001c11f11f00002a11e11e00004711d11d00001411c11c00000e11b11b00003a11a11a00008611911900006911811800005a11711700004d11611600002d11511500002c11411400007011311300006211211200002a11111100001511011000005310f10f00004710e10e00002110d10d00001410c10c00007b10b10b00003b10a10a00000e10910900001210810800000910710700002f106106000003105105000,
@@ -2136,15 +1876,15 @@ def e_0xc189_x__minimize_0___shrink_0__chunks : List Nat := [
 0x5f0e70e70000c61bf1bf0000c60961b30960000c60be0c41a31a30001cc34b0c60c60001ef0c41cc1cc0001ef0c41ce1ce0001ef0c90be1ae1ae0001ef1a934f34a1ef00034c34802634c00034c1ef1ef0001c820234c34c0001ba34b1b80ae0be35f05f2281eb2101b60e10e41a90960c40c91e834f06034c1ae1ce1cc0c61a31b30e70e90c20b821d2291ac1f92de0a10a22992c60a326f1af33c0b20f90f832e32319431e34c00035f0be1e834f1b81b61ba0f30f212c29928a12f2990001b81e81b634f0c40e10961a91ba34b34d1f31bf1f90c70c604f1c80bc0c21441c80000c90960c41ba1eb34b0e11a91bf1c60c70c604f1c81cc0c20601441f90bc06000034b1ba05f0be0be00034b1ba0c40c40001a934f34b34b0000e422822800005f35f0e11a91a900005f21021000005f0e40e40000e105f05f0002bd34835f0720e11ef00c0bb2021de2011d90e100035f1b81ba09634f0c92a835a19f0171c71d71f00f424635b0ee04b21b0e41ca0bd02a21220f0071b322935d0c535c,
 0x9631d1cc18d1cc0001cc33c0b21ba34b1b831e1cc0001cc1ba33c0b21b61b831d31d0001cc33c0b21ba0961b831a09600033c0ae0b21ce1cc1b83231cc00033c0be0f833c0000ae0b20b20000a105f2281ae21d33c33c0000a11ae21d0ae34f1eb35f1af0ae0000a30a10a226f0a10001a30a30a30001bf21d2292de05f2101a32c61a30000a20a12de34c0c21cc1bf2991bf00034c0e11f934c0002de0a20a20002de0a10a10000c21a934c0960b734c00021d1a31b81b634f1ae1bf21022805f0be35f2de2de00034f20234f0000c20e40be0e91ac0c20000e90e42292290000e721d21d0001bf1a934f1b61e81b834d34f0000961ba0c20c20001a305f0e90e90001a3]
 
-theorem tm_c189 : ∀ v, v < 24 → (Tm 0xc189).testBit v = true → v < 4 ∨ (7 ≤ v ∧ (0xc189 : Nat).testBit (v - 7) = true) := by decide
-theorem rm_c189 : ∀ v, v < 24 → (Rm 0xc189).testBit v = true → 4 ≤ v ∧ ¬ (7 ≤ v ∧ (0xc189 : Nat).testBit (v - 7) = true) := by decide
-def desc_c189 : descOK 0xc189 e_0xc189_x__minimize_0___shrink_0__d3 e_0xc189_x__minimize_0___shrink_0__d4r e_0xc189_x__minimize_0___shrink_0__d4k e_0xc189_x__minimize_0___shrink_0__d5 = true := by decide +kernel
-def cert_c189 : checkRef 12 12 4095 255 1464 65 (fullMask e_0xc189_x__minimize_0___shrink_0__fmask e_0xc189_x__minimize_0___shrink_0__d3 e_0xc189_x__minimize_0___shrink_0__d4r e_0xc189_x__minimize_0___shrink_0__d4k e_0xc189_x__minimize_0___shrink_0__d5) (inputs4 e_0xc189_x__minimize_0___shrink_0__d3 e_0xc189_x__minimize_0___shrink_0__d4r e_0xc189_x__minimize_0___shrink_0__d4k e_0xc189_x__minimize_0___shrink_0__d5) e_0xc189_x__minimize_0___shrink_0__chunks = true := by
+theorem ψ9 : ∀ v, v < 24 → (Tm 0xc189).testBit v = true → v < 4 ∨ (7 ≤ v ∧ (0xc189 : Nat).testBit (v - 7) = true) := by decide
+theorem Γ0 : ∀ v, v < 24 → (Rm 0xc189).testBit v = true → 4 ≤ v ∧ ¬ (7 ≤ v ∧ (0xc189 : Nat).testBit (v - 7) = true) := by decide
+def υ3 : δ3 0xc189 Ξ ο ρ Φ = true := by decide +kernel
+def υ4 : α9 12 12 4095 255 1464 65 (γ6 β4 Ξ ο ρ Φ) (γ7 Ξ ο ρ Φ) α8 = true := by
   decide +kernel
 
 
 /-- The labelled Paley-17 gluing with three neighbours of the pivot inside `L` (part g3). -/
-theorem k3_main : ∀ G : SimpleGraph (Fin 24), G.CliqueFree 4 → Gᶜ.CliqueFree 5 →
+theorem Γ1 : ∀ G : SimpleGraph (Fin 24), G.CliqueFree 4 → Gᶜ.CliqueFree 5 →
     (∀ v : Fin 24, G.Adj 0 v ↔ 1 ≤ v.val ∧ v.val ≤ 6) →
     (∀ i j : Fin 17, i < j →
       (G.Adj (Fin.natAdd 7 i) (Fin.natAdd 7 j) ↔
@@ -2155,18 +1895,18 @@ theorem k3_main : ∀ G : SimpleGraph (Fin 24), G.CliqueFree 4 → Gᶜ.CliqueFr
     ¬ (∀ x ∈ M, ∃ y ∈ M, ∃ z ∈ M, y ≠ z ∧ G.Adj x y ∧ G.Adj x z) → (∃ a ∈ M, ∃ b ∈ M, ∃ c ∈ M, ∃ d ∈ M, a ≠ c ∧ b ≠ d ∧ G.Adj a b ∧ G.Adj b c ∧ G.Adj c d ∧ G.Adj d a) →
     False := by
   intro G hK hI h0 hblk M hM hc tri ind hsplit hsplit2
-  have H : Hyp G M := ⟨hK, hI, h0, hb_of G hblk, hM, hc, tri, ind⟩
-  obtain ⟨j, hj, G1, M1, H1, hrep1⟩ := orbit_step H hsplit hsplit2
-  obtain ⟨G2, M2, H2, hm2, s1, s2, s3, s4⟩ := sort_step H1
-  have hrep : ∀ v : Fin 24, v ∈ M2 ↔ 7 ≤ v.val ∧ (repsK.getD j 0).testBit (v.val - 7) = true :=
+  have H : Hyp G M := ⟨hK, hI, h0, Θ4 G hblk, hM, hc, tri, ind⟩
+  obtain ⟨j, hj, G1, M1, H1, hrep1⟩ := ρ9 H hsplit hsplit2
+  obtain ⟨G2, M2, H2, hm2, s1, s2, s3, s4⟩ := τ2 H1
+  have hrep : ∀ v : Fin 24, v ∈ M2 ↔ 7 ≤ v.val ∧ (ξ4.getD j 0).testBit (v.val - 7) = true :=
     fun v => (hm2 v).trans (hrep1 v)
   interval_cases j
-  · exact finish 0x91a1 tm_91a1 rm_91a1 H2 hrep ⟨s1, s2, s3, s4⟩ _ _ _ _ desc_91a1 cert_91a1
-  · exact finish 0xc289 tm_c289 rm_c289 H2 hrep ⟨s1, s2, s3, s4⟩ _ _ _ _ desc_c289 cert_c289
-  · exact finish 0x9452 tm_9452 rm_9452 H2 hrep ⟨s1, s2, s3, s4⟩ _ _ _ _ desc_9452 cert_9452
-  · exact finish 0x52d tm_52d rm_52d H2 hrep ⟨s1, s2, s3, s4⟩ _ _ _ _ desc_52d cert_52d
-  · exact finish 0xc189 tm_c189 rm_c189 H2 hrep ⟨s1, s2, s3, s4⟩ _ _ _ _ desc_c189 cert_c189
+  · exact θ1 0x91a1 ψ3 ψ4 H2 hrep ⟨s1, s2, s3, s4⟩ _ _ _ _ τ7 τ8
+  · exact θ1 0xc289 ψ5 ψ6 H2 hrep ⟨s1, s2, s3, s4⟩ _ _ _ _ τ9 υ0
+  · exact θ1 0x9452 ψ7 ψ8 H2 hrep ⟨s1, s2, s3, s4⟩ _ _ _ _ υ1 υ2
+  · exact θ1 0x52d Θ2 Θ3 H2 hrep ⟨s1, s2, s3, s4⟩ _ _ _ _ ψ1 ψ2
+  · exact θ1 0xc189 ψ9 Γ0 H2 hrep ⟨s1, s2, s3, s4⟩ _ _ _ _ υ3 υ4
 
 end P17Glue
 
-theorem OMA.solution : OMA.R_RamseyNumbers_ramsey_number_four_five_R1_H2_R1_H1_R1_H4_R1_H3_R1_H2_R1_H2_R1.H3 := P17Glue.k3_main
+theorem OMA.solution : OMA.R_RamseyNumbers_ramsey_number_four_five_R1_H2_R1_H1_R1_H4_R1_H3_R1_H2_R1_H2_R1.H3 := P17Glue.Γ1

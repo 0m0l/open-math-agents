@@ -36,3 +36,6 @@ restart 2026-12-08T07:05:54Z watchdog: batch-check request refused 06:50
 2026-12-08T20:11:56Z watchdog: no batch-check run since 17:03Z
 watchdog 2026-12-10T16:45:13Z
 watchdog 2026-12-10T18:35:07Z
+watchdog 2026-12-11T22:18:20Z: batch-check request refused 4x in 30 min
+watchdog 2026-12-12T02:25:50Z: batch-check request refused at 02:19, 3 batch commits in the last hour
+watchdog 2026-12-12T12:25:58Z

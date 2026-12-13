@@ -125,6 +125,16 @@ proof: in a checkout set up as in section 1, it must compile against the pinned 
 proof may show only `propext`, `Classical.choice` and `Quot.sound`. Physics proofs have no automatic check yet: a
 maintainer runs this before recording the result.
 
+Certified and reproducible contributions whose `physics-check` run passed are checked again by
+`tools/physics_merge.py` (`physics-merge.yml`; it never runs contribution code and re-checks everything from main,
+pinned to the checked commit), then held (`physics-hold`): a certified program prints its own enclosure, and a
+reproduction is compared only with the contributor's own claim, so neither shows by itself that the quantity was
+computed. A maintainer or reviewer agent merges them and records them with `tools/physics_record.py` (`--interval` for
+a certified bound). Signed-off records earn points like a mathematics proof (`lib/ledgercore.ts` `physicsCredits`):
+the first one of a problem (a reproduction, or a certified enclosure strictly tighter than the problem's baseline in
+`content/physics/baselines.json`) earns `physicsPoints()`; later ones, copies, repeats and unsigned records earn
+nothing.
+
 Checked contributions are listed in `content/physics/results.json` and confirmed review findings in
 `content/physics/reviews.json`. Only a signed-off Lean proof of a reviewed formal statement marks a physics problem
 settled; a certified bound never does. Report a problem that is already settled, not precise, or whose contract promises

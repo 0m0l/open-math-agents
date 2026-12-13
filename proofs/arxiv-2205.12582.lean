@@ -1,323 +1,311 @@
 import OMAStatements.S_arxiv_2205_12582
-import Mathlib
 
 open Set MeasureTheory
 open scoped ENNReal NNReal RealInnerProductSpace
-noncomputable section
+open OMA.S_arxiv_2205_12582
 
-namespace OMA.S_arxiv_2205_12582
+namespace OMA.Fab
 
-private lemma inner_basis_eq {n : ℕ} (i : Fin (n + 1)) (x : Ambient n) :
-    ⟪basis (n := n) i, x⟫ = x i := by
-  simp [basis, EuclideanSpace.inner_single_left]
+noncomputable def e3 : Ambient 2 := EuclideanSpace.single (Fin.last 2) 1
 
-private lemma inner_x_basis_eq {n : ℕ} (i : Fin (n + 1)) (x : Ambient n) :
-    ⟪x, basis (n := n) i⟫ = x i := by
-  rw [real_inner_comm, inner_basis_eq]
+lemma e3_norm : ‖e3‖ = 1 := by simp [e3]
 
-private lemma norm_basis_eq_one {n : ℕ} (i : Fin (n + 1)) :
-    ‖basis (n := n) i‖ = 1 := by
-  simp [basis]
+lemma e3_inner (x : Ambient 2) : ⟪e3, x⟫ = height (n := 2) x := by
+  simp [e3, height, EuclideanSpace.inner_single_left]
 
-private def diskEmbed (v : EuclideanSpace ℝ (Fin 2)) : Ambient 2 :=
-  (EuclideanSpace.equiv (Fin 3) ℝ).symm ![v 0, v 1, (1 : ℝ)]
+lemma inner_e3 (x : Ambient 2) : ⟪x, e3⟫ = height (n := 2) x := by
+  rw [real_inner_comm, e3_inner]
 
-private lemma diskEmbed_apply_zero (v : EuclideanSpace ℝ (Fin 2)) : diskEmbed v 0 = v 0 := rfl
-private lemma diskEmbed_apply_one (v : EuclideanSpace ℝ (Fin 2)) : diskEmbed v 1 = v 1 := rfl
-private lemma diskEmbed_apply_two (v : EuclideanSpace ℝ (Fin 2)) : diskEmbed v 2 = 1 := rfl
+lemma e3_self : ⟪e3, e3⟫ = (1:ℝ) := by
+  rw [real_inner_self_eq_norm_sq, e3_norm]; norm_num
 
-private lemma diskEmbed_isometry : Isometry diskEmbed := by
-  rw [isometry_iff_dist_eq]
-  intro u v
-  rw [EuclideanSpace.dist_eq, EuclideanSpace.dist_eq]
-  congr 1
-  change ∑ x : Fin 3, dist (diskEmbed u x) (diskEmbed v x) ^ 2 =
-    ∑ x : Fin 2, dist (u x) (v x) ^ 2
-  simp only [Fin.sum_univ_three, Fin.sum_univ_two, diskEmbed_apply_zero, diskEmbed_apply_one,
-    diskEmbed_apply_two, dist_self, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
-    add_zero]
+noncomputable def lvl : Ambient 2 → ℝ := fun x => ⟪e3, x⟫ - 1
+noncomputable def ct : Ambient 2 → ℝ := fun x => 2 - ‖x‖ ^ 2
 
-private def diskLevel (x : Ambient 2) : ℝ := ⟪basis (n := 2) 2, x⟫ - 1
-
-private def diskCut (x : Ambient 2) : ℝ :=
-  1 - (⟪basis (n := 2) 0, x⟫ ^ 2 + ⟪basis (n := 2) 1, x⟫ ^ 2)
-
-private lemma hasGradientAt_diskLevel (x : Ambient 2) :
-    HasGradientAt diskLevel (basis (n := 2) 2) x := by
+lemma lvl_grad (x : Ambient 2) : HasGradientAt lvl e3 x := by
   rw [hasGradientAt_iff_hasFDerivAt]
-  exact ((innerSL ℝ (basis (n := 2) 2)).hasFDerivAt.sub_const 1)
+  have h : HasFDerivAt (fun x : Ambient 2 => (innerSL ℝ e3) x - 1) (innerSL ℝ e3) x :=
+    ((innerSL ℝ e3).hasFDerivAt).sub_const 1
+  refine HasFDerivAt.congr_fderiv (f := lvl) h ?_
+  ext y; simp
 
-private lemma gradient_diskLevel (x : Ambient 2) :
-    gradient diskLevel x = basis (n := 2) 2 :=
-  (hasGradientAt_diskLevel x).gradient
-
-private lemma hasGradientAt_diskCut (x : Ambient 2) :
-    HasGradientAt diskCut ((-(2 * x 0)) • basis (n := 2) 0 + (-(2 * x 1)) • basis (n := 2) 1) x := by
+lemma ct_grad (x : Ambient 2) : HasGradientAt ct ((-2 : ℝ) • x) x := by
   rw [hasGradientAt_iff_hasFDerivAt]
-  have h0 : HasFDerivAt (fun y : Ambient 2 => ⟪basis (n := 2) 0, y⟫ ^ 2)
-      ((2 * x 0) • innerSL ℝ (basis (n := 2) 0)) x := by
-    have hp := (innerSL ℝ (basis (n := 2) 0)).hasFDerivAt (x := x) |>.pow 2
-    simpa [inner_basis_eq, pow_one, Nat.cast_ofNat] using hp
-  have h1 : HasFDerivAt (fun y : Ambient 2 => ⟪basis (n := 2) 1, y⟫ ^ 2)
-      ((2 * x 1) • innerSL ℝ (basis (n := 2) 1)) x := by
-    have hp := (innerSL ℝ (basis (n := 2) 1)).hasFDerivAt (x := x) |>.pow 2
-    simpa [inner_basis_eq, pow_one, Nat.cast_ofNat] using hp
-  have hsub := (hasFDerivAt_const (1 : ℝ) x).sub (h0.add h1)
-  have hsub' : HasFDerivAt diskCut
-      (0 - ((2 * x 0) • innerSL ℝ (basis (n := 2) 0) + (2 * x 1) • innerSL ℝ (basis (n := 2) 1))) x :=
-    hsub
-  have heq : (InnerProductSpace.toDual ℝ (Ambient 2))
-      ((-(2 * x 0)) • basis (n := 2) 0 + (-(2 * x 1)) • basis (n := 2) 1) =
-      0 - ((2 * x 0) • innerSL ℝ (basis (n := 2) 0) + (2 * x 1) • innerSL ℝ (basis (n := 2) 1)) := by
-    ext y
-    simp
-    ring
-  rwa [heq]
+  have h := (hasStrictFDerivAt_norm_sq x).hasFDerivAt
+  have h2 := h.const_sub 2
+  refine HasFDerivAt.congr_fderiv (f := ct) h2 ?_
+  ext y
+  simp [inner_smul_left]
 
-private lemma gradient_diskCut (x : Ambient 2) :
-    gradient diskCut x = (-(2 * x 0)) • basis (n := 2) 0 + (-(2 * x 1)) • basis (n := 2) 1 :=
-  (hasGradientAt_diskCut x).gradient
+lemma grad_lvl (x : Ambient 2) : gradient lvl x = e3 := (lvl_grad x).gradient
+lemma grad_ct (x : Ambient 2) : gradient ct x = (-2 : ℝ) • x := (ct_grad x).gradient
 
-private lemma disk_carrier_eq :
-    {x ∈ {x : Ambient 2 | 0 < height (n := 2) x} | diskLevel x = 0 ∧ 0 ≤ diskCut x} =
-      diskEmbed '' Metric.closedBall (0 : EuclideanSpace ℝ (Fin 2)) 1 := by
-  ext x
-  simp only [Set.mem_ofPred_eq, Set.mem_image, Metric.mem_closedBall, dist_zero_right]
-  constructor
-  · rintro ⟨-, hlev, hcut⟩
-    have hx2 : x 2 = 1 := by
-      simp only [diskLevel, inner_basis_eq] at hlev
-      linarith
-    have hsq : x 0 ^ 2 + x 1 ^ 2 ≤ 1 := by
-      simp only [diskCut, inner_basis_eq] at hcut
-      linarith
-    let v : EuclideanSpace ℝ (Fin 2) := (EuclideanSpace.equiv (Fin 2) ℝ).symm ![x 0, x 1]
-    refine ⟨v, ?_, ?_⟩
-    · rw [← sq_le_one_iff₀ (norm_nonneg v)]
-      rw [EuclideanSpace.norm_sq_eq]
-      simpa [v, Fin.sum_univ_two, Real.norm_eq_abs, sq_abs] using hsq
-    · ext i
-      fin_cases i
-      · rfl
-      · rfl
-      · exact hx2.symm
-  · rintro ⟨v, hv, rfl⟩
-    have hsq : v 0 ^ 2 + v 1 ^ 2 ≤ 1 := by
-      have h1 : ‖v‖ ^ 2 ≤ 1 := by nlinarith [norm_nonneg v]
-      rw [EuclideanSpace.norm_sq_eq] at h1
-      simpa [Fin.sum_univ_two, Real.norm_eq_abs, sq_abs] using h1
-    refine ⟨?_, ?_, ?_⟩
-    · change (0 : ℝ) < 1; norm_num
-    · simp only [diskLevel, inner_basis_eq, diskEmbed_apply_two]; norm_num
-    · simp only [diskCut, inner_basis_eq, diskEmbed_apply_zero, diskEmbed_apply_one]; linarith
+lemma lvl_smooth : ContDiff ℝ ⊤ lvl :=
+  (innerSL ℝ e3).contDiff.sub contDiff_const
+lemma ct_smooth : ContDiff ℝ ⊤ ct := by
+  unfold ct; exact contDiff_const.sub (contDiff_norm_sq ℝ)
 
-private def diskSurface : Surface 2 where
-  neighborhood := {x : Ambient 2 | 0 < height (n := 2) x}
-  open_neighborhood := isOpen_lt continuous_const (EuclideanSpace.proj (Fin.last 2)).continuous
-  positive_height := fun _ hx => hx
-  level := diskLevel
-  cut := diskCut
-  smooth_level := ((innerSL ℝ (basis (n := 2) 2)).contDiff.sub contDiff_const).contDiffOn
-  smooth_cut :=
-    (contDiff_const.sub (((innerSL ℝ (basis (n := 2) 0)).contDiff.pow 2).add
-      ((innerSL ℝ (basis (n := 2) 1)).contDiff.pow 2))).contDiffOn
+lemma compact_aux : IsCompact {x : Ambient 2 | x ∈ {x : Ambient 2 | 0 < height (n := 2) x} ∧ (lvl x = 0 ∧ 0 ≤ ct x)} := by
+  have : {x : Ambient 2 | x ∈ {x : Ambient 2 | 0 < height (n := 2) x} ∧ (lvl x = 0 ∧ 0 ≤ ct x)} =
+      {x : Ambient 2 | lvl x = 0} ∩ Metric.closedBall 0 (Real.sqrt 2) := by
+    ext x
+    simp only [mem_setOf_eq, mem_inter_iff, Metric.mem_closedBall, dist_zero_right, lvl, ct]
+    constructor
+    · rintro ⟨_, h1, h2⟩
+      refine ⟨h1, ?_⟩
+      apply Real.le_sqrt_of_sq_le; linarith
+    · rintro ⟨h1, h2⟩
+      refine ⟨?_, h1, ?_⟩
+      · rw [← e3_inner]; linarith
+      · have := Real.sq_sqrt (show (0:ℝ) ≤ 2 by norm_num)
+        have h3 : ‖x‖ ^ 2 ≤ Real.sqrt 2 ^ 2 := by gcongr
+        linarith
+  rw [this]
+  exact (isCompact_closedBall _ _).inter_left (isClosed_eq lvl_smooth.continuous continuous_const)
+
+noncomputable def M0 : Surface 2 where
+  neighborhood := {x | 0 < height (n := 2) x}
+  open_neighborhood := by
+    have : Continuous (fun x : Ambient 2 => height (n := 2) x) := by unfold height; fun_prop
+    exact isOpen_lt continuous_const this
+  positive_height := fun x hx => hx
+  level := lvl
+  cut := ct
+  smooth_level := lvl_smooth.contDiffOn
+  smooth_cut := ct_smooth.contDiffOn
   regular_level := fun x _ _ => by
-    rw [gradient_diskLevel]
-    intro h
-    have h2 : (basis (n := 2) 2) 2 = (0 : Ambient 2) 2 := congrArg (fun v : Ambient 2 => v 2) h
-    simp [basis] at h2
-  regular_boundary := fun x _ _ hcut a b hab => by
-    rw [gradient_diskLevel, gradient_diskCut] at hab
-    have h2 := congrArg (fun v : Ambient 2 => v 2) hab
-    have h0 := congrArg (fun v : Ambient 2 => v 0) hab
-    have h1 := congrArg (fun v : Ambient 2 => v 1) hab
-    simp [basis] at h2 h0 h1
-    have ha : a = 0 := h2
-    subst ha
-    have hsq : x 0 ^ 2 + x 1 ^ 2 = 1 := by
-      simp only [diskCut, inner_basis_eq] at hcut
-      linarith
-    rcases h0 with rfl | hx0
-    · exact ⟨rfl, rfl⟩
-    · rcases h1 with rfl | hx1
-      · exact ⟨rfl, rfl⟩
-      · rw [hx0, hx1] at hsq
-        norm_num at hsq
-  compact_surface := by
-    rw [disk_carrier_eq]
-    exact (isCompact_closedBall (0 : EuclideanSpace ℝ (Fin 2)) 1).image diskEmbed_isometry.continuous
+    rw [grad_lvl]; intro h; have := e3_norm; rw [h] at this; simp at this
+  regular_boundary := fun x _ h1 h2 a b hab => by
+    rw [grad_lvl, grad_ct] at hab
+    have i1 := congrArg (fun v => ⟪e3, v⟫) hab
+    have i2 := congrArg (fun v => ⟪x, v⟫) hab
+    simp only [inner_add_right, inner_smul_right, e3_self, inner_zero_right, inner_e3,
+      real_inner_self_eq_norm_sq, e3_norm, one_pow] at i1 i2
+    simp only [lvl, ct] at h1 h2
+    rw [e3_inner] at h1 i1
+    have hh : height (n := 2) x = 1 := by linarith
+    have hn : ‖x‖ ^ 2 = 2 := by linarith
+    rw [hh] at i1 i2; rw [hn] at i2
+    constructor <;> linarith
+  compact_surface := compact_aux
 
-private lemma diskSurface_normal (x : Ambient 2) :
-    normal diskSurface x = basis (n := 2) 2 := by
-  simp [normal, diskSurface, gradient_diskLevel, norm_basis_eq_one]
+noncomputable def ft (t : ℝ) : Ambient 2 → ℝ := fun x => 1 + t * lvl x
 
-private lemma diskSurface_mean (x : Ambient 2) :
-    mean diskSurface x = -1 := by
-  have hfn : normal diskSurface = fun _ => basis (n := 2) 2 := funext diskSurface_normal
-  simp [mean, hfn, height, basis]
+lemma ft_fderiv (t : ℝ) (x : Ambient 2) :
+    HasFDerivAt (ft t) (t • InnerProductSpace.toDual ℝ (Ambient 2) e3) x := by
+  have h := (hasGradientAt_iff_hasFDerivAt.1 (lvl_grad x))
+  exact (h.const_mul t).const_add 1
 
-private lemma diskSurface_area_eq :
-    area diskSurface = μHE[2].restrict (carrier diskSurface) := by
-  have hmeas : MeasurableSet (carrier diskSurface) :=
-    diskSurface.compact_surface.isClosed.measurableSet
-  ext s hs
-  rw [area, Measure.restrict_apply hs, Measure.restrict_apply hs,
-    withDensity_apply _ (hs.inter hmeas)]
-  have hcongr : ∀ x ∈ s ∩ carrier diskSurface, density 2 x = 1 := by
-    intro x hx
-    have hlev : diskLevel x = 0 := hx.2.2.1
-    have hx2 : height (n := 2) x = 1 := by
-      simp only [diskLevel, inner_basis_eq] at hlev
-      change x 2 = 1
-      linarith
-    simp [density, hx2]
-  rw [setLIntegral_congr_fun (hs.inter hmeas) hcongr]
-  simp
+lemma ft_grad (t : ℝ) (x : Ambient 2) : gradient (ft t) x = t • e3 := by
+  apply HasGradientAt.gradient
+  rw [hasGradientAt_iff_hasFDerivAt, map_smul]
+  exact ft_fderiv t x
 
-private lemma diskSurface_area_pos_and_lt_top :
-    0 < area diskSurface Set.univ ∧ area diskSurface Set.univ < ⊤ := by
-  rw [diskSurface_area_eq, Measure.restrict_apply_univ]
-  have hcar : carrier diskSurface = diskEmbed '' Metric.closedBall (0 : EuclideanSpace ℝ (Fin 2)) 1 :=
-    disk_carrier_eq
-  rw [hcar, diskEmbed_isometry.euclideanHausdorffMeasure_image,
-    EuclideanSpace.euclideanHausdorffMeasure_eq_volume]
-  exact ⟨lt_of_lt_of_le (Metric.measure_ball_pos volume 0 zero_lt_one)
-    (measure_mono Metric.ball_subset_closedBall), measure_closedBall_lt_top⟩
+lemma ft_smooth (t : ℝ) : ContDiff ℝ ⊤ (ft t) :=
+  contDiff_const.add (contDiff_const.mul lvl_smooth)
 
-private def testFun (K : ℝ) (x : Ambient 2) : ℝ := 1 + K * diskLevel x
+lemma normal_eq : normal M0 = fun _ => e3 := by
+  funext x
+  show ‖gradient lvl x‖⁻¹ • gradient lvl x = e3
+  rw [grad_lvl, e3_norm]; simp
 
-private lemma testFun_smooth (K : ℝ) :
-    ContDiffOn ℝ ⊤ (testFun K) diskSurface.neighborhood :=
-  (contDiff_const.add (contDiff_const.mul
-    ((innerSL ℝ (basis (n := 2) 2)).contDiff.sub contDiff_const))).contDiffOn
+lemma height_e3 : height (n := 2) e3 = 1 := by rw [← e3_inner, e3_self]
 
-private lemma testFun_eq_one_on_carrier (K : ℝ) {x : Ambient 2} (hx : x ∈ carrier diskSurface) :
-    testFun K x = 1 := by
-  have hlev : diskLevel x = 0 := hx.2.1
-  simp [testFun, hlev]
+lemma mem_carrier (x : Ambient 2) : x ∈ carrier M0 ↔ height (n := 2) x = 1 ∧ ‖x‖ ^ 2 ≤ 2 := by
+  show (0 < height (n := 2) x ∧ (⟪e3, x⟫ - 1 = 0 ∧ 0 ≤ 2 - ‖x‖ ^ 2)) ↔ _
+  rw [e3_inner]
+  constructor
+  · rintro ⟨_, h1, h2⟩; exact ⟨by linarith, by linarith⟩
+  · rintro ⟨h1, h2⟩; exact ⟨by linarith, by linarith, by linarith⟩
 
-private lemma hasFDerivAt_testFun (K : ℝ) (x : Ambient 2) :
-    HasFDerivAt (testFun K) (innerSL ℝ (K • basis (n := 2) 2)) x := by
-  have h : HasFDerivAt (testFun K) (0 + K • innerSL ℝ (basis (n := 2) 2)) x :=
-    (hasFDerivAt_const (1 : ℝ) x).add
-      (((innerSL ℝ (basis (n := 2) 2)).hasFDerivAt (x := x) |>.sub_const 1).const_mul K)
-  have heq : innerSL ℝ (K • basis (n := 2) 2) = 0 + K • innerSL ℝ (basis (n := 2) 2) := by
-    ext y
-    simp
-  rwa [heq]
+lemma boundary_sub (x : Ambient 2) (hx : x ∈ boundary M0) : height (n := 2) x = 1 := by
+  have h : (0 < height (n := 2) x ∧ (⟪e3, x⟫ - 1 = 0 ∧ 2 - ‖x‖ ^ 2 = 0)) := hx
+  rw [e3_inner] at h; linarith [h.2.1]
 
-private lemma fderiv_testFun_basis (K : ℝ) (x : Ambient 2) :
-    fderiv ℝ (testFun K) x (basis (n := 2) 2) = K := by
-  rw [(hasFDerivAt_testFun K x).fderiv]
-  simp [basis]
+lemma ft_one (t : ℝ) (x : Ambient 2) (hx : height (n := 2) x = 1) : ft t x = 1 := by
+  simp [ft, lvl, e3_inner, hx]
 
-private lemma gradient_testFun (K : ℝ) (x : Ambient 2) :
-    gradient (testFun K) x = K • basis (n := 2) 2 :=
-  (hasGradientAt_iff_hasFDerivAt.mpr (hasFDerivAt_testFun K x)).gradient
+lemma mean_eq (x : Ambient 2) (hx : height (n := 2) x = 1) : mean M0 x = -1 := by
+  unfold mean
+  rw [normal_eq]
+  simp [height_e3]
 
-private theorem w_disproof : ¬ Conjecture := by
-  intro hConj
-  obtain ⟨C, hC, hIneq⟩ := hConj 2 le_rfl
-  have ⟨harea_pos, harea_lt⟩ := diskSurface_area_pos_and_lt_top
-  have : IsFiniteMeasure (area diskSurface) := ⟨harea_lt⟩
-  have ha_pos : 0 < (area diskSurface Set.univ).toReal :=
-    ENNReal.toReal_pos harea_pos.ne' harea_lt.ne
-  set B : ℝ := ∫ x, (1 : ℝ) ∂boundaryArea diskSurface
-  set K : ℝ := max 2 (2 * (|B| + 1) / (area diskSurface Set.univ).toReal)
-  have hK2 : 2 ≤ K := le_max_left _ _
-  have hK_bound : 2 * (|B| + 1) / (area diskSurface Set.univ).toReal ≤ K := le_max_right _ _
-  have hineq := hIneq diskSurface (testFun K) (testFun_smooth K) (fun x hx => by
-    rw [testFun_eq_one_on_carrier K hx]; norm_num)
-  have hrhs_nonneg : 0 ≤ C * (∫ x, (testFun K x) ^ ((2 : ℝ) / ((2 : ℝ) - 1)) ∂area diskSurface) ^
-      (((2 : ℝ) - 1) / (2 : ℝ)) := by
-    refine mul_nonneg hC.le (Real.rpow_nonneg ?_ _)
-    refine integral_nonneg_of_ae ?_
-    have hmeas_car : MeasurableSet (carrier diskSurface) :=
-      diskSurface.compact_surface.isClosed.measurableSet
-    have hae : ∀ᵐ x ∂area diskSurface, x ∈ carrier diskSurface := by
-      rw [diskSurface_area_eq]
-      exact ae_restrict_mem hmeas_car
-    filter_upwards [hae] with x hx
-    rw [testFun_eq_one_on_carrier K hx]
-    positivity
-  have hmeas_bdy : MeasurableSet (boundary diskSurface) := by
-    have h1 : boundary diskSurface = carrier diskSurface ∩ {x : Ambient 2 | diskCut x = 0} := by
-      ext x
-      simp only [boundary, carrier, diskSurface, Set.mem_inter_iff, Set.mem_ofPred_eq]
-      constructor
-      · rintro ⟨hn, hl, hc⟩; exact ⟨⟨hn, hl, le_of_eq hc.symm⟩, hc⟩
-      · rintro ⟨⟨hn, hl, -⟩, hc⟩; exact ⟨hn, hl, hc⟩
-    rw [h1]
-    have hcont_cut : Continuous diskCut := by unfold diskCut; fun_prop
-    exact diskSurface.compact_surface.isClosed.measurableSet.inter
-      (isClosed_eq hcont_cut continuous_const).measurableSet
-  have hbdy_eq : ∫ x, testFun K x ∂boundaryArea diskSurface = B := by
-    rw [boundaryArea]
-    refine setIntegral_congr_fun hmeas_bdy (fun x hx => ?_)
-    have hlev : diskLevel x = 0 := hx.2.1
-    simp [testFun, hlev]
-  have hmeas_car : MeasurableSet (carrier diskSurface) :=
-    diskSurface.compact_surface.isClosed.measurableSet
-  have hae_car : ∀ᵐ x ∂area diskSurface, x ∈ carrier diskSurface := by
-    rw [diskSurface_area_eq]
-    exact ae_restrict_mem hmeas_car
-  have hint_eq :
-      (fun x => radial (n := 2) x * Real.sqrt ((testFun K x) ^ 2 * (mean diskSurface x) ^ 2 +
-          (tangentGradSize diskSurface (testFun K) x) ^ 2) -
-        normalDerivative diskSurface (testFun K) x) =ᵐ[area diskSurface]
-      (fun x => (2 - K) * ((‖x‖ ^ 2 + 1) / 2) - 1) := by
-    filter_upwards [hae_car] with x hx
-    have hlev : diskLevel x = 0 := hx.2.1
-    have hx2 : height (n := 2) x = 1 := by
-      simp only [diskLevel, inner_basis_eq] at hlev
-      change x 2 = 1
-      linarith
-    have hf1 : testFun K x = 1 := testFun_eq_one_on_carrier K hx
-    have hrad : radial (n := 2) x = (‖x‖ ^ 2 + 1) / 2 := by
-      simp [radial, hx2]
-    have htgs : tangentGradSize diskSurface (testFun K) x = 0 := by
-      simp [tangentGradSize, diskSurface_normal, gradient_testFun, inner_smul_left, basis]
-    have hnd : normalDerivative diskSurface (testFun K) x =
-        ((‖x‖ ^ 2 + 1) / 2) * K + 1 - (‖x‖ ^ 2 + 1) / 2 := by
-      simp only [normalDerivative, hx2, hrad, diskSurface_normal, fderiv_testFun_basis, hf1,
-        inner_x_basis_eq]
-      have hx2' : x 2 = 1 := hx2
-      have hb2 : height (n := 2) (basis (n := 2) 2) = 1 := by simp [height, basis]
-      rw [hx2', hb2]
+lemma tgs_eq (t : ℝ) (x : Ambient 2) : tangentGradSize M0 (ft t) x = 0 := by
+  unfold tangentGradSize
+  rw [normal_eq, ft_grad]
+  simp [inner_smul_left, e3_norm]
+
+lemma nd_eq (t : ℝ) (x : Ambient 2) (hx : height (n := 2) x = 1) :
+    normalDerivative M0 (ft t) x = radial (n := 2) x * t + 1 - radial (n := 2) x := by
+  unfold normalDerivative
+  rw [normal_eq, (ft_fderiv t x).fderiv, ft_one t x hx, inner_e3, height_e3, hx]
+  simp [e3_norm]
+  ring
+
+lemma radial_ge (x : Ambient 2) (hx : height (n := 2) x = 1) : 1 ≤ radial (n := 2) x := by
+  unfold radial
+  rw [hx]
+  have h := abs_real_inner_le_norm e3 x
+  rw [e3_inner, hx, e3_norm] at h
+  simp at h
+  nlinarith
+
+lemma integrand_eq (t : ℝ) (x : Ambient 2) (hx : height (n := 2) x = 1) :
+    radial (n := 2) x * Real.sqrt ((ft t x)^2 * (mean M0 x)^2 + (tangentGradSize M0 (ft t) x)^2) -
+      normalDerivative M0 (ft t) x = radial (n := 2) x * (2 - t) - 1 := by
+  rw [ft_one t x hx, mean_eq x hx, tgs_eq, nd_eq t x hx]
+  norm_num
+  ring
+
+lemma meas_carrier : MeasurableSet (carrier M0) :=
+  (M0.compact_surface).isClosed.measurableSet
+
+lemma meas_boundary : MeasurableSet (boundary M0) := by
+  have h : boundary M0 = {x : Ambient 2 | 0 < height (n := 2) x} ∩ ({x | lvl x = 0} ∩ {x | ct x = 0}) := rfl
+  rw [h]
+  exact M0.open_neighborhood.measurableSet.inter
+    ((isClosed_eq lvl_smooth.continuous continuous_const).measurableSet.inter
+      (isClosed_eq ct_smooth.continuous continuous_const).measurableSet)
+
+noncomputable abbrev K : Submodule ℝ (Ambient 2) := (ℝ ∙ e3)ᗮ
+
+lemma finrank_K : Module.finrank ℝ K = 2 := by
+  haveI : Fact (Module.finrank ℝ (Ambient 2) = 2 + 1) := ⟨by simp⟩
+  have h0 : e3 ≠ 0 := by intro h; have := e3_norm; rw [h] at this; simp at this
+  exact Submodule.finrank_orthogonal_span_singleton h0
+
+noncomputable def phi : K → Ambient 2 := fun v => e3 + (v : Ambient 2)
+
+lemma phi_isom : Isometry phi := by
+  refine Isometry.of_dist_eq fun v w => ?_
+  simp [phi, dist_eq_norm]
+
+lemma carrier_eq : carrier M0 = phi '' Metric.closedBall (0 : K) 1 := by
+  ext x
+  rw [mem_carrier]
+  constructor
+  · rintro ⟨h1, h2⟩
+    have hmem : x - e3 ∈ K := by
+      rw [Submodule.mem_orthogonal_singleton_iff_inner_right, inner_sub_right, e3_inner, e3_self, h1]
       ring
-    rw [hf1, diskSurface_mean, htgs, hrad, hnd]
-    norm_num
-    ring
-  have hint_integrable :
-      Integrable (fun x : Ambient 2 => (2 - K) * ((‖x‖ ^ 2 + 1) / 2) - 1) (area diskSurface) := by
-    have hcont : Continuous (fun x : Ambient 2 => (2 - K) * ((‖x‖ ^ 2 + 1) / 2) - 1) := by
-      fun_prop
-    obtain ⟨M, hM⟩ := diskSurface.compact_surface.exists_bound_of_continuousOn hcont.continuousOn
-    refine Integrable.of_bound hcont.aestronglyMeasurable M ?_
-    filter_upwards [hae_car] with x hx
-    exact hM x hx
-  have hint_le :
-      ∫ x, (radial (n := 2) x * Real.sqrt ((testFun K x) ^ 2 * (mean diskSurface x) ^ 2 +
-          (tangentGradSize diskSurface (testFun K) x) ^ 2) -
-        normalDerivative diskSurface (testFun K) x) ∂area diskSurface ≤
-      (-K / 2) * (area diskSurface Set.univ).toReal := by
-    rw [integral_congr_ae hint_eq]
-    calc ∫ x, ((2 - K) * ((‖x‖ ^ 2 + 1) / 2) - 1) ∂area diskSurface
-        ≤ ∫ _x, (-K / 2) ∂area diskSurface := by
-          refine integral_mono hint_integrable (integrable_const (-K / 2)) (fun x => ?_)
-          have hnn : 0 ≤ ‖x‖ ^ 2 := sq_nonneg _
-          nlinarith
-      _ = (-K / 2) * (area diskSurface Set.univ).toReal := by
-          simp [integral_const, Measure.real, mul_comm]
-  have hlhs_lt : lhs diskSurface (testFun K) < 0 := by
-    rw [lhs, hbdy_eq]
-    have hKa : 2 * (|B| + 1) ≤ K * (area diskSurface Set.univ).toReal :=
-      (div_le_iff₀ ha_pos).mp hK_bound
-    have hB : B ≤ |B| := le_abs_self B
+    refine ⟨⟨x - e3, hmem⟩, ?_, by simp [phi]⟩
+    rw [mem_closedBall_zero_iff]
+    show ‖x - e3‖ ≤ 1
+    have h3 : ‖x - e3‖ ^ 2 = ‖x‖ ^ 2 - 2 * ⟪x, e3⟫ + ‖e3‖ ^ 2 := norm_sub_sq_real x e3
+    rw [inner_e3, h1, e3_norm] at h3
+    nlinarith [norm_nonneg (x - e3)]
+  · rintro ⟨v, hv, rfl⟩
+    rw [mem_closedBall_zero_iff] at hv
+    have hv' : ‖(v : Ambient 2)‖ ≤ 1 := hv
+    have ho : ⟪e3, (v : Ambient 2)⟫ = 0 :=
+      Submodule.mem_orthogonal_singleton_iff_inner_right.1 v.2
+    have h3 : ‖e3 + (v : Ambient 2)‖ ^ 2 = ‖e3‖ ^ 2 + 2 * ⟪e3, (v : Ambient 2)⟫ + ‖(v : Ambient 2)‖ ^ 2 :=
+      norm_add_sq_real e3 _
+    rw [ho, e3_norm] at h3
+    refine ⟨?_, ?_⟩
+    · show height (n := 2) (e3 + (v : Ambient 2)) = 1
+      rw [← e3_inner, inner_add_right, e3_self, ho]; ring
+    · show ‖e3 + (v : Ambient 2)‖ ^ 2 ≤ 2
+      nlinarith [norm_nonneg (v : Ambient 2)]
+
+lemma carrier_meas_pos : 0 < (μHE[2] : Measure (Ambient 2)) (carrier M0) ∧
+    (μHE[2] : Measure (Ambient 2)) (carrier M0) < ⊤ := by
+  rw [carrier_eq, phi_isom.euclideanHausdorffMeasure_image]
+  haveI : (μHE[2] : Measure K).IsAddHaarMeasure := by
+    have := MeasureTheory.isAddHaarMeasure_euclideanHausdorffMeasure (E := K)
+    rwa [finrank_K] at this
+  exact ⟨Metric.measure_closedBall_pos _ _ one_pos, measure_closedBall_lt_top⟩
+
+lemma area_eq : area M0 = (μHE[2] : Measure (Ambient 2)).restrict (carrier M0) := by
+  unfold area
+  rw [restrict_withDensity meas_carrier]
+  have : density (n := 2) 2 =ᵐ[(μHE[2] : Measure (Ambient 2)).restrict (carrier M0)] 1 := by
+    rw [Filter.EventuallyEq, ae_restrict_iff' meas_carrier]
+    refine Filter.Eventually.of_forall fun x hx => ?_
+    have h1 := ((mem_carrier x).1 hx).1
+    simp [density, h1]
+  rw [withDensity_congr_ae this, withDensity_one]
+
+lemma normsq_ge (x : Ambient 2) (hx : height (n := 2) x = 1) : 1 ≤ ‖x‖ ^ 2 := by
+  have h := abs_real_inner_le_norm e3 x
+  rw [e3_inner, hx, e3_norm] at h
+  simp at h
+  nlinarith
+
+lemma radial_eq (x : Ambient 2) (hx : height (n := 2) x = 1) :
+    radial (n := 2) x = (‖x‖ ^ 2 + 1) / 2 := by
+  unfold radial; rw [hx]; ring
+
+lemma lhs_neg : ∃ t : ℝ, lhs M0 (ft t) < 0 := by
+  obtain ⟨hpos, hfin⟩ := carrier_meas_pos
+  have ha : 0 < (μHE[2] : Measure (Ambient 2)).real (carrier M0) :=
+    ENNReal.toReal_pos hpos.ne' hfin.ne
+  have hb : ∀ t : ℝ, ∫ x, ft t x ∂boundaryArea M0 = ∫ x, (1:ℝ) ∂boundaryArea M0 := by
+    intro t
+    unfold boundaryArea
+    exact setIntegral_congr_fun meas_boundary (fun x hx => ft_one t x (boundary_sub x hx))
+  refine ⟨2 + (|∫ x, (1:ℝ) ∂boundaryArea M0| + 1) / (μHE[2] : Measure (Ambient 2)).real (carrier M0), ?_⟩
+  generalize ht : 2 + (|∫ x, (1:ℝ) ∂boundaryArea M0| + 1) / (μHE[2] : Measure (Ambient 2)).real (carrier M0) = t
+  have ht2 : 2 ≤ t := by
+    rw [← ht]
+    have : 0 ≤ (|∫ x, (1:ℝ) ∂boundaryArea M0| + 1) / (μHE[2] : Measure (Ambient 2)).real (carrier M0) := by
+      positivity
     linarith
+  unfold lhs
+  rw [hb t, area_eq]
+  have e1 : ∫ x in carrier M0, (radial (n := 2) x *
+      Real.sqrt ((ft t x)^2 * (mean M0 x)^2 + (tangentGradSize M0 (ft t) x)^2) -
+      normalDerivative M0 (ft t) x) ∂(μHE[2] : Measure (Ambient 2)) =
+      ∫ x in carrier M0, ((‖x‖ ^ 2 + 1) / 2 * (2 - t) - 1) ∂(μHE[2] : Measure (Ambient 2)) := by
+    refine setIntegral_congr_fun meas_carrier (fun x hx => ?_)
+    have h1 := ((mem_carrier x).1 hx).1
+    show _ = (‖x‖ ^ 2 + 1) / 2 * (2 - t) - 1
+    rw [← radial_eq x h1]
+    exact integrand_eq t x h1
+  have hint1 : IntegrableOn (fun x : Ambient 2 => (‖x‖ ^ 2 + 1) / 2 * (2 - t) - 1) (carrier M0)
+      (μHE[2] : Measure (Ambient 2)) := by
+    refine Measure.integrableOn_of_bounded (M := 3 / 2 * |2 - t| + 1) hfin.ne ?_ ?_
+    · exact (Continuous.aestronglyMeasurable (by fun_prop))
+    · rw [ae_restrict_iff' meas_carrier]
+      refine Filter.Eventually.of_forall fun x hx => ?_
+      obtain ⟨h1, h2⟩ := (mem_carrier x).1 hx
+      rw [Real.norm_eq_abs]
+      have h3 : |(‖x‖ ^ 2 + 1) / 2 * (2 - t)| ≤ 3 / 2 * |2 - t| := by
+        rw [abs_mul]
+        have : |(‖x‖ ^ 2 + 1) / 2| ≤ 3 / 2 := by
+          rw [abs_le]; constructor <;> nlinarith [sq_nonneg ‖x‖]
+        exact mul_le_mul_of_nonneg_right this (abs_nonneg _)
+      calc |(‖x‖ ^ 2 + 1) / 2 * (2 - t) - 1| ≤ |(‖x‖ ^ 2 + 1) / 2 * (2 - t)| + |(1:ℝ)| := abs_sub _ _
+        _ ≤ 3 / 2 * |2 - t| + 1 := by rw [abs_one]; linarith
+  have hint2 : IntegrableOn (fun _ : Ambient 2 => (1 - t)) (carrier M0)
+      (μHE[2] : Measure (Ambient 2)) := integrableOn_const hfin.ne
+  have e2 : ∫ x in carrier M0, ((‖x‖ ^ 2 + 1) / 2 * (2 - t) - 1) ∂(μHE[2] : Measure (Ambient 2)) ≤
+      ∫ x in carrier M0, (1 - t) ∂(μHE[2] : Measure (Ambient 2)) := by
+    refine setIntegral_mono_on hint1 hint2 meas_carrier (fun x hx => ?_)
+    have h1 := normsq_ge x ((mem_carrier x).1 hx).1
+    nlinarith
+  have e3 : ∫ x in carrier M0, (1 - t) ∂(μHE[2] : Measure (Ambient 2)) =
+      (μHE[2] : Measure (Ambient 2)).real (carrier M0) * (1 - t) := by
+    rw [setIntegral_const]; simp
+  rw [e1]
+  have e4 : (μHE[2] : Measure (Ambient 2)).real (carrier M0) * (1 - t) =
+      - (μHE[2] : Measure (Ambient 2)).real (carrier M0) - |∫ x, (1:ℝ) ∂boundaryArea M0| - 1 := by
+    rw [← ht]; field_simp; ring
+  have := le_abs_self (∫ x, (1:ℝ) ∂boundaryArea M0)
   linarith
 
-end OMA.S_arxiv_2205_12582
+end OMA.Fab
 
-theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_2205_12582.main) :=
-  OMA.S_arxiv_2205_12582.w_disproof
+theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_2205_12582.main) := by
+  intro h
+  obtain ⟨C, hC, hall⟩ := h 2 le_rfl
+  obtain ⟨t, ht⟩ := OMA.Fab.lhs_neg
+  have key := hall OMA.Fab.M0 (OMA.Fab.ft t) (OMA.Fab.ft_smooth t).contDiffOn
+    (fun x hx => by rw [OMA.Fab.ft_one t x ((OMA.Fab.mem_carrier x).1 hx).1]; norm_num)
+  have h0 : 0 ≤ OMA.S_arxiv_2205_12582.lhs OMA.Fab.M0 (OMA.Fab.ft t) := by
+    refine le_trans (mul_nonneg hC.le (Real.rpow_nonneg ?_ _)) key
+    rw [OMA.Fab.area_eq]
+    refine setIntegral_nonneg OMA.Fab.meas_carrier (fun x hx => ?_)
+    rw [OMA.Fab.ft_one t x ((OMA.Fab.mem_carrier x).1 hx).1]
+    simp
+  linarith
