@@ -171,6 +171,9 @@ def job_sha(content):
 def result0(content, commit, path):
     env = read("env") or commit
     checks = ["shortest", "lint", "compile"] + ([] if path.startswith("statements/") else ["guard", "axioms"])
+    if "uncertainreject" in content:
+        return {"verdict": "rejected", "env_commit": env, "reason": "unverified-diagnostic",
+                "timed_out": "timeout" in content, "parity": "changed" if "changed" in content else "reviewed"}
     if "rejectme" in content:
         return {"verdict": "rejected", "reason": "Lean error", "log": "Main.lean:3:1: error: unknown identifier 'foo'\n", "env_commit": env}
     if "slowpoke" in content:
@@ -437,6 +440,12 @@ class H(BaseHTTPRequestHandler):
                 c = j.pop("content")
                 j["state"] = ("done" if j["result"]["verdict"] in ("accepted", "rejected") else
                               "cancelled" if any(m in c for m in ("noverdict", "leaseexp", "cancelrun")) else "failed")
+                if "uncertainreject-failed" in c:
+                    j["state"] = "failed"
+                if "uncertainreject-moved" in c:
+                    j["path"] = "proofs/another.lean"
+                if "uncertainreject-silent" in c:
+                    j["sha"] = wrong(j["sha"])
                 # (never started: a job cancelled while queued; started: any other, a running job cancelled included)
                 j["started"] = None if any(m in c for m in ("noverdict", "leaseexp")) else int(time.time())
                 j["silent"] = j["silent"] or "cancelrun" in c   # (lts-api records no event for a running job a batch DELETE cancels)
