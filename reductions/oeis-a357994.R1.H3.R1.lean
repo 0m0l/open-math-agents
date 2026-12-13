@@ -109,7 +109,8 @@ private theorem selector_origin {x y : ℕ} (hx : 1 < x) (l : List ℕ) :
     have hdx : d ∣ x := Nat.prod_primeFactors_dvd x
     have hd : 1 < d := by
       have hrad : 1 < UniqueFactorizationMonoid.radical x := Nat.one_lt_radical_iff.mpr hx
-      simpa only [d, Nat.radical_eq_prod_primeFactors] using hrad
+      rw [Nat.radical_eq_prod_primeFactors] at hrad
+      exact hrad
     refine ⟨d, hd, hdx, Or.inr rfl, ?_⟩
     change (if c.isEmpty then _ else _) = _
     simp [hc, d]
