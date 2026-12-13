@@ -65,14 +65,24 @@ private lemma collision_lower_bound (s t : Finset ℕ) (f : ℕ → ℕ)
     exact hf x.1 (Finset.mem_product.mp (Finset.mem_filter.mp hc).1).1
   have hfiber (r : ℕ) : (c.filter fun x => f x.1 = r).card = d r ^ 2 := by
     have heq : c.filter (fun x => f x.1 = r) =
-        (s.filter fun i => f i = r).product (s.filter fun j => f j = r) := by
+        (s.filter fun i => f i = r) ×ˢ (s.filter fun j => f j = r) := by
       ext x
-      simp only [c, Finset.mem_filter, Finset.mem_product]
       constructor
-      · rintro ⟨⟨⟨hi, hj⟩, hij⟩, hir⟩
-        exact ⟨⟨hi, hir⟩, ⟨hj, hij.symm.trans hir⟩⟩
-      · rintro ⟨⟨hi, hir⟩, ⟨hj, hjr⟩⟩
-        exact ⟨⟨⟨hi, hj⟩, hir.trans hjr.symm⟩, hir⟩
+      · intro hx
+        obtain ⟨hc, hir⟩ := Finset.mem_filter.mp hx
+        change x ∈ (s.product s).filter (fun y => f y.1 = f y.2) at hc
+        obtain ⟨hs, hij⟩ := Finset.mem_filter.mp hc
+        obtain ⟨hi, hj⟩ := Finset.mem_product.mp hs
+        exact Finset.mem_product.mpr
+          ⟨Finset.mem_filter.mpr ⟨hi, hir⟩, Finset.mem_filter.mpr ⟨hj, hij.symm.trans hir⟩⟩
+      · intro hx
+        obtain ⟨hxi, hxj⟩ := Finset.mem_product.mp hx
+        obtain ⟨hi, hir⟩ := Finset.mem_filter.mp hxi
+        obtain ⟨hj, hjr⟩ := Finset.mem_filter.mp hxj
+        apply Finset.mem_filter.mpr
+        refine ⟨?_, hir⟩
+        change x ∈ (s.product s).filter (fun y => f y.1 = f y.2)
+        exact Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨hi, hj⟩, hir.trans hjr.symm⟩
     rw [heq, Finset.card_product, pow_two]
   simp_rw [hfiber] at hpair
   change s.card ^ 2 ≤ t.card * c.card
@@ -219,8 +229,8 @@ theorem main : H1 → H2 → OMA.R_oeis_a357595_R1.H2 := by
   have hgcdpos : 0 < Nat.gcd m (J i) := Nat.gcd_pos_of_pos_left _ (by omega)
   have hpgcd : p ∣ Nat.gcd m (J i) := Nat.dvd_gcd hpm hpi
   have hle : p ≤ Nat.gcd m (J i) := Nat.le_of_dvd hgcdpos hpgcd
-  have hp2 : 2 ≤ p := hp.two_le
-  have hnext : a (i + 1) ≤ m := next_le_of_candidate (by omega) hm' hne (by omega)
+  have hnext : a (i + 1) ≤ m :=
+    next_le_of_candidate (by omega) hm' hne (hp.one_lt.trans_le hle)
   have habove : m < a (i + 1) := hM₂ (i + 1) (by omega)
   omega
 
