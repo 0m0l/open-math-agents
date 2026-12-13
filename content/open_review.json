@@ -37507,6 +37507,63 @@
     "https://arxiv.org/abs/1804.05029"
    ],
    "note": "MathOverflow 459677 asks whether the Weyl algebra A_n can be a finitely generated free left module over its invariant subalgebra A_n^G for a finite group G of automorphisms (by analogy with Chevalley-Shephard-Todd), and says the poster is interested in particular in G = S_n with its canonical action; projectivity is known. The Lean statement settles exactly this particular case: for every field k of characteristic 0 and every n ≥ 2, with A_n(k) presented by generators x_i, y_i and the canonical commutation relations and S_n permuting x_i and y_i simultaneously, A_n(k) is not isomorphic as a left A_n(k)^{S_n}-module to (A_n(k)^{S_n})^r for any r (the module structure is left multiplication by the subalgebra); n ≥ 2 is needed since S_1 is trivial. The proof (about 2,350 lines, no sorry, axiom or native_decide) builds the PBW basis through the differential-operator representation, bounds any free rank by r ≤ n! via a Bernstein-filtration orbit count, spreads a hypothetical basis out to a finitely generated ℤ-subalgebra and reduces modulo a maximal ideal to a field of characteristic p > n, and then uses the action of A_n(F) on the p^n-dimensional truncated polynomial space and its sign-isotypic part to get p^n ≤ r·C(p,n) ≤ p(p-1)...(p-n+1) < p^n, a contradiction. It does not decide the general-G question (trivial G is free; other nontrivial G are not covered), but the S_n case is the case explicitly asked. The question has no answers or comments; searches (Weyl algebra free over invariant subalgebra / fixed ring, Alev-Polo rigidity, Tikaradze's Weyl algebra as a fixed ring, Futorny-Schwarz invariant differential operators, which concern freeness of A_n^W over polynomial invariants, a different question) found no earlier proof. No earlier proof found as of this review; corrections welcome."
+  },
+  "mo-88900": {
+   "date": "2026-12-13",
+   "pr": 276736,
+   "routine": true,
+   "evidence": [
+    "https://mathoverflow.net/questions/88900"
+   ],
+   "note": "Stated: there is an ℕ-indexed inverse system of finite oriented graphs whose graph-theoretic projective limit X is locally finite, such that neither H_c^1(X,ℂ) (compactly supported cochains modulo coboundaries of compactly supported 0-cochains) nor the ordinary cellular H^1(X,ℂ) is linearly isomorphic to the direct limit of the corresponding groups of the X_k along the pullback maps. Match: MO 88900 asks whether H_c^1(X,ℂ) = lim→ H_c^1(X_k,ℂ) for a locally finite oriented graph X = lim← X_k. A counterexample answers it negatively, and the statement even rules out any abstract isomorphism. Proof (5 KB, no sorry/axiom/native_decide): X_k is 2^k vertices, each carrying one loop, with restriction maps. All coboundaries vanish, so H^1(X_k) = ℂ^(2^k), and the direct limit has countable dimension. The limit X has continuum many loops, so H_c^1(X) has dimension continuum and H^1(X) has dimension 2^continuum. The cardinalities differ, so there is no isomorphism. This is a short cardinality argument; the docstring's description (cycles of length 2^(k+2)) differs from the construction actually used, but the statement is what matters. Searched: the MO thread (no answers; one comment says cohomology does not commute with limits in general and suggests continuous cohomology, without a graph counterexample). No earlier proof found as of this review; corrections welcome."
+  },
+  "mo-512565": {
+   "date": "2026-12-13",
+   "pr": 275326,
+   "evidence": [
+    "https://mathoverflow.net/questions/512565"
+   ],
+   "note": "Stated: there is a set of group laws (a variety V of groups, given by words in FreeGroup ℕ) and a function f such that, for every n, f(n) is the least order of a finite group in V into which every finite group in V of order ≤ n embeds, and n!/f(n) → 0. Match: this is exactly the main question of MathOverflow 512565 (Noah Schweber), which asks whether some variety V has f_V growing faster than factorial in the sense lim n!/f_V(n) = 0. The definitions (Satisfies, UniversalUpTo, admissibleSizes, IsLeast) follow the question, with the universal group required to lie in V and to be finite. Groups are quantified over Type, so there is no small-universe restriction on which groups count. The question has no answers; its comments only discuss bounds and exponent-e varieties. Proof: a self-contained, roughly 7000-line construction. It builds a sequence of finite monolithic wreath-product groups K_t (from truncated-polynomial 5-groups, a four-element ring F4, tag groups and A5), and takes V to be the variety they generate. This V has exponent dividing 36000 and is locally finite. It proves a Kovács–Newman-style index lower bound giving f(n) ≥ 2^(n^3) for large n, and hence n!^d/f(n) → 0 for every d. It also proves that a least admissible size exists for every n. No sorry, axiom or native_decide. Searched: the MO thread and comments, arXiv (export API: universal group / variety / minimal universal), and a web search (found only results on minimal groups embedding all groups of order ≤ n, e.g. arXiv 1706.09286, with no varieties and no superfactorial result). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a363170": {
+   "date": "2026-12-13",
+   "pr": 161300,
+   "evidence": [
+    "https://oeis.org/A363170"
+   ],
+   "note": "Stated: the ratio of the count of powerful abundant numbers (powerful k > 1 with σ(k) > 2k) up to x to the count of powerful numbers k > 1 up to x converges as x → ∞, and its limit d satisfies 0.507 ≤ d < 0.508. Match: this is the OEIS A363170 conjecture \"the asymptotic relative density of the abundant numbers within the powerful numbers exists and equals 0.507...\". Reading \"0.507...\" as a truncated decimal is the natural interpretation and is stated explicitly. Excluding 1 from the powerful count does not affect the limit. Proof (513 KB, no sorry/axiom/native_decide): it proves existence of the limit through a structural argument. Powerful numbers are factored as a^2 b^3 with b squarefree, and the density is obtained as a limit over prime cutoffs, with tail bounds, Chernoff-type estimates and sieve products. It then gives a rigorous enclosure, with kernel-checked interval arithmetic at scale 2^40, of [557458159572, 558430413482]/2^40 ≈ [0.50701, 0.50790]. That lies inside [0.507, 0.508). Searched: the OEIS entry (data and the conjecture only, no references or links) and the related A363169/A118896 context. I found no earlier rigorous value of this relative density. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a160766": {
+   "date": "2026-12-13",
+   "pr": 275551,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A160766",
+    "https://oeis.org/A094004",
+    "https://oeis.org/A094004/b094004.txt"
+   ],
+   "note": "Stated (and disproved): with A094004(n) the maximum length reachable from a length-n {2,3}-word by repeatedly appending the curling number (stopping before a 1), the indices 49 ≤ n ≤ 77 with A094004(n) > A094004(n-1)+1 are exactly 68, 76, 77. Match: this is the OEIS A160766 comment \"The next three terms are conjectured to be 68, 76 and 77\". The definitions of curling number, step and reachable lengths agree with A094004's rule. Proof (OMA.disproof : ¬ main, 400 KB, no sorry/axiom/native_decide; kernel decide certificates): (a) an explicit 73-letter start word whose extension reaches length 206. I re-ran this start with my own short Python and also got final length 206, while A094004 lists 205 (conjecturally) for n = 73. (b) An exhaustive certified bound that every 72-letter start reaches length ≤ 204. Together these give a jump at n = 73, so the conjectured list (and the conjectural A094004(73) = 205) is wrong. This is a finite, if large, computation. Searched: the OEIS entries A160766 and A094004 (A094004 says terms for n ≥ 49 are only conjectural, based on unjustified search-pruning assumptions; no correction mentioning 73 is present). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a391907": {
+   "date": "2026-12-13",
+   "pr": 275247,
+   "evidence": [
+    "https://oeis.org/A391907",
+    "https://arxiv.org/abs/1502.07616"
+   ],
+   "note": "Stated: with c the concatenated continued-fraction partial quotients of prime(i)/prime(j) (i < j, leading 0 omitted, canonical Euclidean expansion; this is A390946) and q_n the convergent denominators (q_n = A391907(n)), q_n^(1/n) → exp(π²/(12 log 2)). Match: this is the OEIS A391907 conjecture (limit equals Lévy's constant A086702). I checked the indexing against the data (q_1 = 1, q_2 = 3, q_3 = 7). Proof (83 KB, no sorry/axiom/native_decide): it bounds the sixth centered moment of Euclidean-algorithm length over coprime pairs, following an estimate suggested in I. D. Morris (arXiv 1502.07616) but proved in the file. The method uses a Lipschitz corrector for the digit transition, with its mean from the invariant (Gauss-measure) integral, and a recursion on denominator weights. Hölder then restricts to prime pairs, and adjacent rows of the triangle squeeze every index. Heuristically, log q_n is about Σ log p_j over completed blocks and block lengths average (12 log 2/π²) log p_j, which gives Lévy's constant, so the target is the right one. Searched: the OEIS entry (conjecture only, \"corrected\" Jun 2026, no proof referenced) and the arXiv abstract of 1502.07616 (general Euclidean-algorithm length statistics, not this sequence). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a271670": {
+   "date": "2026-12-13",
+   "pr": 239292,
+   "evidence": [
+    "https://oeis.org/A271670",
+    "https://arxiv.org/abs/1409.8615",
+    "https://oeis.org/A271670/b271670.txt",
+    "https://arxiv.org/abs/1108.2164",
+    "https://arxiv.org/abs/1601.05657"
+   ],
+   "note": "Stated: a(n), defined directly as the number of closed n-step walks in Z^7 with the 84 fcc steps (two nonzero ±1 entries), satisfies the explicit order-15, degree-56 polynomial recurrence. Its probability generating function P(X) = Σ a(n) X^n/84^n, as a formal power series over ℚ, is annihilated by the explicit order-11 operator (coefficient degrees 57–68). Match: OEIS A271670 says both are conjectural (\"conjecturally satisfies a linear recurrence of order 15 ... degree 56\"; \"conjecturally satisfies an eleventh-order linear ODE ... degree 68\"). The coefficient lists have exactly these shapes and are stated to be Koutschan's linked files. a(n) is the true walk count for all n, not a table. Proof (480 KB, no sorry/axiom/native_decide): a Gaussian-moment representation leads to a rank-17 first-order (Birkhoff–Okubo) system for the moments, reduced to a rank-13 Schlesinger system at the 12 rational Landau singularities. Both operators are then certified over ℚ[n] and ℚ[X] with explicit height bounds and integer evaluation. Searched: the OEIS entry and its links. Zenine–Hassani–Maillard (arXiv 1409.8615, abstract read) obtained the order-11 operator from a long series, i.e. by guessing, and the entry still calls both conjectural. arXiv searches found no rigorous proof for d = 7 (Koutschan's creative-telescoping proofs cover lower dimensions). I could not open Koutschan's coefficient files (host not on the reachable list), so the transcription was not compared digit by digit. No earlier proof found as of this review; corrections welcome."
   }
  },
  "flagged": {
@@ -72672,6 +72729,151 @@
     "https://mathoverflow.net/questions/456080"
    ],
    "reason": "MathOverflow 456080 asks, in characteristic 0, for an example of an E_∞-algebra that is not a C_∞-algebra; the comments (Fernando Muro, citing Loday-Vallette 13.1.10, and Bertram Arnold) explain that in characteristic 0 the two notions coincide up to the usual equivalences, so no such example exists in the intended sense. The Lean statement does not define E_∞-algebras or C_∞-algebras at all: it takes the three-dimensional cochain complex N*(Δ¹; ℚ) with explicit formulas for the cup product and ∪₁, checks some identities by ring, and observes that the cup product is not graded-commutative on the nose (e0 ∪ e01 ≠ e01 ∪ e0), plus an explicit symmetrisation, an m3 and a deformation retract to ℚ. That a particular binary operation is not strictly commutative is a trivial finite computation and does not show that some E_∞-algebra admits no C_∞-structure; it is a different, weaker claim than the question, whose intended answer is already in the comments."
+  },
+  "mo-89075": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://mathoverflow.net/questions/89075"
+   ],
+   "reason": "MathOverflow 89075 asks, in Vogan's Sp(4) example, how the flat limit Z'_0 = Spec A/J' of the semisimple orbits X'_{tα'} relates to Y'_0 (closure of a double cover of the (2,2) orbit) and Y_0, e.g. whether the G-module structures of their coordinate rings agree. The Lean statement does not compute the limit ideal J' or compare coordinate rings as G-modules. It proves explicit 4×4 matrix identities: the splitting sl_4 = sp_4 ⊕ m_5, Levi invariants in m_5 of dimension 1 vs 0, rank-one matrices v(Jw)^T squaring to zero, and orbit equations X^3 = t^2 X, tr X^2 = 2t^2 for conjugates of tα'. It then exhibits one nonzero dual-number solution of the candidate limit equations. Showing that some elements satisfy some equations does not identify J' (the actual flat limit ideal) or Z'_0, and nothing about the module structure of the function rings is stated. These are finite computations around the question, not an answer.",
+   "pr": 276302
+  },
+  "mo-57764": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://mathoverflow.net/questions/57764"
+   ],
+   "reason": "MathOverflow 57764 asks for a geometric description of the functor sending a monoid G to the graded Lie algebra g with gr_I(kG) = U(g) (and of the completion of kG at its augmentation ideal). It is an open-ended, interpretive question. The Lean statement gives no geometric description. It proves routine algebraic facts: powers of an ideal form a multiplicative filtration; g-1 is primitive modulo higher terms; g ↦ [g-1] is a homomorphism G → I/I^2; the commutator identity behind γ_n ⊆ D_n; involutions lie in every I^m when 2 is invertible (the D_∞ example the asker already states); and a Heisenberg group computation. These are standard textbook facts and examples taken from the question itself, so the question is not formalized.",
+   "pr": 276204
+  },
+  "mo-488075": {
+   "date": "2026-12-13",
+   "pr": 275743,
+   "evidence": [
+    "https://mathoverflow.net/questions/488075"
+   ],
+   "reason": "MathOverflow 488075 asks whether the polynomial algebra H*_G(pt) (generators in distinct even degrees 2d_i) satisfies some weaker version of Koszul duality with its Ext algebra, and for references on polynomial algebras with generators in distinct degrees from a Koszul point of view; it is a soft question, and a comment already answers that bar-cobar duality always applies. The Lean statement proves textbook facts: the Koszul complex of a weighted polynomial ring over ℤ is a resolution, Ext is the exterior algebra with the induced bigrading (total rank 2^r, diagonal only for weights 1), the Hilbert series identity H_A(t)·P_E(-1,t) = 1, and a numeric check for GL_2. These are classical and do not formalize any \"weak Koszul duality\" statement asked about (for instance an equivalence of derived categories in a regraded sense); the question as posed is not stated."
+  },
+  "mo-492706": {
+   "date": "2026-12-13",
+   "pr": 276783,
+   "evidence": [
+    "https://mathoverflow.net/questions/492706"
+   ],
+   "reason": "MathOverflow 492706 asks, for an arbitrary (not necessarily commutative) ring R, which rings have the property that every s-pure exact sequence is pure, and which have the property that every s-flat module is flat, asking for characterizations or references. The Lean statement restricts to commutative rings and gives only partial answers: a characterization of the first property for commutative local rings only (m principal with m² = 0), the implication from the first property to the second, the example ℤ, a sufficient condition for the second property for local rings with nilpotent maximal ideal, and a necessary condition (dimension ≤ 1) for domains. No characterization of either class of rings is stated (not even for commutative rings in general, and nothing for noncommutative rings), so the statement covers special cases and side results rather than the question asked."
+  },
+  "mo-510071": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://mathoverflow.net/questions/510071"
+   ],
+   "reason": "MathOverflow 510071 asks whether, for a compact totally disconnected group G acting on a paracompact X, the Serre spectral sequence term H^p(B_G; H^q(X;ℚ)) with local coefficients vanishes for p ≥ 1. The Lean statement never mentions B_G, X, the Borel fibration or singular cohomology with local coefficients. It proves (1) the textbook fact that inhomogeneous cohomology of a finite group with coefficients in a module where |H| is invertible vanishes in positive degrees; (2) the same for cocycles on G that are assumed to factor through a finite quotient; (3) an abstract lemma that a spectral sequence with E_2^{p,q}=0 for p ≥ 1 degenerates; and (4) homomorphisms through a finite group into a torsion-free group are zero. The real content of the question is the comparison between H^p(B_G; local system) and these finite-quotient cocycles, and whether the action of π_1(B_G) on H^q(X;ℚ) factors through a finite quotient. Both are assumed by the modeling choice rather than proved. So this is a special case / reformulation that leaves out the actual question.",
+   "pr": 276205
+  },
+  "mo-68839": {
+   "date": "2026-12-13",
+   "pr": 276208,
+   "evidence": [
+    "https://mathoverflow.net/questions/68839"
+   ],
+   "reason": "MathOverflow 68839 asks whether RΓ(X,F) for a G-equivariant l-adic sheaf F on a scheme X with G-action is well defined in the derived category of G-equivariant objects. Torsten Ekedahl's comment on the question already answers yes: derive Γ as a functor from G-sheaves to G-modules and compare via the Grothendieck spectral sequence. The Lean statement has no schemes, sheaves, étale cohomology or derived categories. It proves elementary homological algebra about ℕ-indexed cochain complexes of abelian groups with a G-action: the action descends to cohomology, equivariant maps and homotopies behave as expected, fixed cocycles give invariant classes, and an inverse limit of equivariant complexes is equivariant. These are routine facts that do not model the question, so it is not formalized (and it is answered in the comments anyway)."
+  },
+  "mo-77855": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://mathoverflow.net/questions/77855"
+   ],
+   "reason": "MathOverflow 77855 (Mike Shulman) asks whether the class-collection axiom (every surjection of classes factors through a surjection with set fibers) has been studied, and whether it is provable in some intuitionistic set theory (e.g. IZF/CZF-type contexts). The Lean statement works only inside the hereditarily finite sets coded on ℕ, where every \"class\" is a predicate on ℕ and \"small\" means bounded. It proves rank facts, a replacement-style equivalence, and that the specific Scott's-trick subclass witnesses class collection iff LEM holds. It also gives a two-world Kripke example where the Scott's-trick subclass is empty, and the trivial fact (part 5) that ℤ has no least element. None of this decides whether class collection itself is provable or consistent-but-unprovable in an intuitionistic set theory. Showing that one particular witness needs LEM does not show that the axiom fails, and HF is not a model of the theories in question. So the question is not formalized; the statement is a restricted reformulation.",
+   "pr": 276303
+  },
+  "mo-501818": {
+   "date": "2026-12-13",
+   "pr": 276078,
+   "evidence": [
+    "https://mathoverflow.net/questions/501818"
+   ],
+   "reason": "MathOverflow 501818 asks for a cohomological description or exact sequences computing the Picard group of invertible bimodules over a coherent sheaf of noncommutative algebras A on a smooth projective variety X (a comment by Jason Starr suggests H^1(X, (A ⊗ A^op)^×)). The Lean statement contains no variety or sheaf: it proves classical ring-level facts (twisted bimodules A_α are isomorphic iff α differs by an inner automorphism, inner automorphisms form a normal subgroup acting trivially on the centre, the centre of M_n(R) is the scalars, and the Morita equivalence between M_n(R)-bimodules and R-modules). These are textbook Fröhlich-Bass/Morita facts for a single ring; no description of Pic(A) for a sheaf of algebras, cohomological or via an exact sequence, is stated."
+  },
+  "mo-489896": {
+   "date": "2026-12-13",
+   "pr": 275835,
+   "evidence": [
+    "https://mathoverflow.net/questions/489896"
+   ],
+   "reason": "MathOverflow 489896 asks for Connes' homology H^λ_n(ℤ[t]/(t^r); ℤ) for all n (e.g. r = 2) and H^λ_n(ℤ[t]; ℤ). The Lean statement computes only small pieces: the weight-0 part (Connes homology of ℤ), the weight-1 summand (one-dimensional chain groups in each degree), and for ℤ[t]/(t^2) only degrees 0 and 1 (H^λ_0 ≅ ℤ², H^λ_1 ≅ ℤ/2) from explicit hand-written matrices. The higher weights, which carry all the interesting torsion, and all degrees n ≥ 2 for ℤ[t]/(t^2), as well as the general r and the full computation for ℤ[t], are not stated. This is a finite partial check, not the requested calculation."
+  },
+  "mo-71029": {
+   "date": "2026-12-13",
+   "pr": 276301,
+   "evidence": [
+    "https://mathoverflow.net/questions/71029"
+   ],
+   "reason": "MathOverflow 71029 is a literature question: has the characterization in Lemma 3.6 of arXiv 1107.1115 (F is a member of a Jacobian pair iff (-1,-1) ∉ supp((F-c)^a) for all c and all rational a) appeared before? A Lean theorem cannot answer a priority question. Mathematically, the statement also formalizes only pieces of the source's own lemma, and in a weaker setting: finite Puiseux polynomials (AddMonoidAlgebra K (ℚ×ℚ)) rather than the iterated Puiseux series ring R. It proves the Leibniz/divergence identities, the easy direction (a Jacobian pair forces the residue of polynomial powers (F-c)^n to vanish, with the fractional powers only hypothesized via chain-rule data), and the full equivalence only for monomials F. This is a formalization of (part of) a lemma the source itself proves, plus the trivial monomial case, so it is flagged."
+  },
+  "mo-65360": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://mathoverflow.net/questions/65360",
+    "https://mathoverflow.net/a/74043"
+   ],
+   "reason": "MathOverflow 65360 asks, as a classification question, which maximal closed subgroups of Lie groups are maximal abstract subgroups. Answer 74043 points to Golubitsky's 1972 J. Diff. Geom. paper on primitive actions and maximal subgroups. The Lean statement does not characterize this class for Lie groups. It proves elementary general facts: a maximal closed H is maximal iff no proper dense subgroup contains it, so open ones are maximal; maximality is equivalent to primitivity, and stabilizers of 2-transitive actions are maximal; and the Borel subgroup of SL_2(F) is maximal (a textbook Bruhat argument). Its separation example is {0}⋊ℤ in ℚ⋊_2ℤ with the subspace topology on ℚ, which is not a Lie group. These are routine facts and an example outside the class in question, so this is not a formalization of the open question.",
+   "pr": 276207
+  },
+  "mo-94657": {
+   "date": "2026-12-13",
+   "pr": 276375,
+   "evidence": [
+    "https://mathoverflow.net/questions/94657"
+   ],
+   "reason": "MathOverflow 94657 is an expository request: the asker wants to understand a step in the proof of Brylinski's Theorem 2.2.15 (Weil–Kostant integrality), namely why integrality of [K] makes its image in H^2(M, C*) vanish. This is a textbook theorem (Brylinski's book proves it), not an open problem. The Lean statement re-encodes Čech/de Rham data abstractly through a \"WeilKostantSetup\" of abstract groups and maps with assumed exactness properties on a combinatorial cover. It proves the formal diagram chase and a finite ℤ/2 example on ∂Δ^3. This formalizes a known result that the source itself proves, in an abstract model whose hypotheses carry the analytic content. Flagged."
+  },
+  "mo-501971": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://mathoverflow.net/questions/501971"
+   ],
+   "reason": "MathOverflow 501971 asks two expository questions: why the pairing ⟨μ(g·p), ξ⟩ is called the weight of the action in the Kempf-Ness setting, and how the Futaki invariant defined via Z = (∂̄f)^♯ on a Fano manifold relates to the one defined via the Hamiltonian H_v of an S^1-action on a polarized manifold. These are requests for explanation of standard theory, not open problems. The Lean statement reduces everything to integer arithmetic: cleared-denominator weighted sums Σ a_j s^{2r_j} for a diagonal one-parameter subgroup (positivity, a Cauchy-Schwarz variance inequality, monotonicity, the limit as s → 0 giving the minimal weight), and, for an abstract linear \"integral\" I on integer-valued functions, the trivial facts that the Futaki expression is unchanged by adding constants to H and vanishes for constant scalar curvature. No manifold, Kähler form, moment map or Futaki invariant appears, and the relation between the two definitions (which involves identifying f with H_v and the normalisation) is not stated.",
+   "pr": 276079
+  },
+  "mo-83863": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://mathoverflow.net/questions/83863"
+   ],
+   "reason": "MathOverflow 83863 asks for explicit examples of (or references for) maximal orders over k[[u,v]] of infinite representation type, e.g. ramified along E_8: v^3=u^5 or u^4=v^4. A comment points to Reiten–Van den Bergh. The Lean statement only proves ring identities for explicit quaternion-algebra multiplication tables Λ(f,g) over an arbitrary commutative ring, splitting maps into 2×2 matrices, and closure properties of fixed points of twisted conjugation. These are routine polynomial identities. It never shows that any of these orders is a maximal order over k[[u,v]], that it ramifies exactly along the given curve, or that it has infinite representation type. So it does not answer the question.",
+   "pr": 276300
+  },
+  "mo-509263": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://mathoverflow.net/questions/509263"
+   ],
+   "reason": "MathOverflow 509263 asks how three properties of a Riemannian manifold are related (constant curvature / locally maximal Killing fields; isometry group of dimension m(m+1)/2; homogeneous and isotropic), what they are called in the literature, and for textbook recommendations. This is a request for exposition of classical results (e.g. the classification of spaces with maximal isometry group as simply connected space forms or RP^m), not an open problem. The Lean statement only proves elementary pieces: the count m + C(m,2) = m(m+1)/2, an algebraic index identity for abstract tensors (the Kostant/Killing second-derivative identity with the needed symmetries assumed), symmetries of the constant-curvature tensor formula, and that an affine Killing field a + Bx on ℝ^m is ℤ^m-periodic iff B = 0 (so the flat torus shows (1) does not imply (2)). It does not state the precise relationships among 1), 2), 3) asked for, so the question is not formalized.",
+   "pr": 276145
+  },
+  "mo-513914": {
+   "date": "2026-12-13",
+   "pr": 276206,
+   "evidence": [
+    "https://mathoverflow.net/questions/513914"
+   ],
+   "reason": "MathOverflow 513914 asks about terminology and references: whether there is a standard or useful notion of Aschbacher classes C_1–C_8 for the non-quasisimple group Ω_4^+(q), and whether there is a systematic dictionary between its geometric subgroups and subgroups of SL_2(q)∘SL_2(q) / PSL_2(q)×PSL_2(q). The Lean statement does not address that. It only verifies routine matrix identities on M_2(F) with the det form. It shows that (A,B)·X = A X B^T preserves det, is an action, and has kernel ±(I,I). It shows that transpose swaps the factors. It computes stabilizers of a few specific subspaces (E_11, the two rulings, ⟨I⟩, the diagonal ⊥ antidiagonal decomposition) as particular subsets. It proves Goursat's lemma for subdirect products. These are finite, illustrative computations. They do not settle whether the Aschbacher classes are well defined or useful, or give a classification, so the question is not formalized."
+  },
+  "mo-58682": {
+   "date": "2026-12-13",
+   "pr": 276821,
+   "evidence": [
+    "https://mathoverflow.net/questions/58682"
+   ],
+   "reason": "MathOverflow 58682 asks, for a complete Heyting algebra H, whether there is \"any interesting adjunction\" between the H-valued logical system ⟨Mod_H(Σ), ⊨, Log_H(Σ)⟩ and the classical one for 2 (really between the institutions). \"Interesting\" is not a formal condition, so the question has no precise target. The Lean statement constructs a morphism L for every nontrivial H. It gives an adjunction L ⊣ R (with R using x ↦ x ≠ ⊥ and double negation) only under the extra hypothesis that ⊥ is completely meet-prime, which excludes e.g. every Boolean algebra other than 2 and typical opens-of-a-space algebras. It also checks a three-element chain example and two small obstructions (2×2 and the top-model functor). So this is a special-case construction for a narrow class of H. It is not a resolution of the question for general H or for institutions, and the notion of morphism of models is the asker's comment's choice. Not a faithful formalization of an open question."
+  },
+  "mse-1558028": {
+   "date": "2026-12-13",
+   "pr": 276374,
+   "evidence": [
+    "https://math.stackexchange.com/questions/1558028"
+   ],
+   "reason": "Math.SE 1558028 asks whether a continuous map f: H → G of topological groups that is a homomorphism only up to homotopy induces a map BH → BG (well defined up to homotopy, for some model of B). The Lean statement has no topology, homotopies or classifying spaces. It proves: a strict homomorphism commutes with bar-construction face and degeneracy maps; a function that is multiplicative on the nose is a homomorphism (the \"discrete\" case); there are two non-cohomologous 2-cocycles on ℤ/2; and a 3-cocycle on ℤ/2 that is not a coboundary (H^3(ℤ/2;ℤ/2) ≠ 0). These are finite checks and trivialities. The informal link from them to \"Bf need not exist / need not be unique\" (via 2-group models) is only in the docstring and is not part of the theorem. The question is not formalized."
   }
  },
  "known": {
@@ -112525,6 +112727,32 @@
    ],
    "reason": "MathOverflow 474653 asks whether L^p(ℝ^n) ⊆ L^p(ℝ^n) * L^1(ℝ^n), i.e. whether every p-integrable function is a convolution of an integrable and a p-integrable function. The Lean statement asks exactly this for 1 ≤ p < ∞ (the case p = ∞ fails, as a comment notes), and the proof constructs an approximate identity and applies the Cohen-Hewitt factorization theorem. This is a classical result: the Cohen-Hewitt factorization theorem gives L^1 * L^p = L^p for 1 ≤ p < ∞, and the question's comments (Hjalmar Rosengren, acknowledged by the asker as answering the question) point to Edwin Hewitt, \"The ranges of certain convolution operators\", Math. Scand. 15 (1964), 147-155, where exactly this factorization is discussed. The result was therefore known long before the proof.",
    "pr": 181105
+  },
+  "wp-do-the-henson-graphs-have-the-finite-model-property": {
+   "date": "2026-12-13",
+   "pr": 276368,
+   "evidence": [
+    "https://arxiv.org/abs/2611.38718"
+   ],
+   "reason": "The statement (for n ≥ 3, every first-order graph sentence true in the Henson graph H_n has a finite nonempty model) is faithful. However, it already follows from Daniel Carter, \"Finite k-existentially complete triangle-free graphs for all k\", arXiv 2611.38718 (posted 2026-11-28). Its abstract states a construction of finite k-ECTF graphs for every k, answering Cherlin's question, and a generalization forbidding K_t instead of triangles. By compactness, any sentence true in H_n follows from K_n-freeness plus finitely many extension axioms, so a finite K_n-free graph satisfying the k-extension property for large k is a finite model. That is the standard reduction of the finite model property to finite k-e.c. K_n-free graphs. The proof file itself says its combinatorial input is Carter's Theorem 1.2 and Section 2, and calls itself \"an independent implementation, not a priority claim\". So this is a formalization of a known (recent) result."
+  },
+  "oeis-a337300": {
+   "date": "2026-12-13",
+   "pr": 277168,
+   "evidence": [
+    "https://oeis.org/A337300",
+    "https://oeis.org/A062714"
+   ],
+   "reason": "The statement says Newey's formula a(n) = n^2 - k(n+1) + 2(2^k - 1) equals the minimal length A062714(n) of a supersequence of all permutations for n ≤ 7, but not for n = 8. This is the comment on OEIS A337300, including the bracketed \"[But not for n=8. - Pontus von Brömssen, Aug 18 2025]\". The underlying values are already established and listed in A062714 (data 1,3,7,12,19,28,39,52,66,83; Newey 1973 for small n; a(8) = 52, against the formula's 51). The A062714 formula section records that Hillier's conjecture is false at n = 8. The proof file itself says \"The numerical values are known; see Newey, STAN-CS-73-340 (1973), OEIS A062714, and the eight-letter computation in github.com/vsg/A136094\" and re-verifies the bounds by kernel-checked search. So this is an independent formal re-verification of previously computed values, not a new result."
+  },
+  "mo-500353": {
+   "date": "2026-12-13",
+   "pr": 275900,
+   "evidence": [
+    "https://mathoverflow.net/questions/500353",
+    "https://mathoverflow.net/questions/500353#comment1304628_500353"
+   ],
+   "reason": "MathOverflow 500353 asks whether the Ind-completion functor (on ∞-categories, the question mentions presentable stable ∞-categories) is a left adjoint. This was answered in the comments before the proof: R. van Dobben de Bruyn points out that Ind from ∞-categories to ∞-categories with filtered colimits is left adjoint to the inclusion (Lurie, Higher Topos Theory, Prop. 5.3.5.10, with Prop. 5.4.2.17 for the accessible version), and the asker confirmed this answered the question. The Lean statement is only the ordinary 1-categorical shadow of that known result (Ind of a small 1-category as a filtered-cocomplete category, the Kan-extension universal property, compactness of representables, and a chain example), i.e. a special case of the cited HTT propositions, so the content is known and nothing new is proved about the question."
   }
  },
  "reviewed": "2026-12-13"
