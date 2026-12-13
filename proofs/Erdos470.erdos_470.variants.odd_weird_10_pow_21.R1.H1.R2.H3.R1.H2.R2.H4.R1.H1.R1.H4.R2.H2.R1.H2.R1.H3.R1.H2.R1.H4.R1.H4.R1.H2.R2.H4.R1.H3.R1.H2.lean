@@ -10,8 +10,10 @@ the quotient by p. The units cannot overlap this scaled set. The bound
 on n ensures that each new radix is small enough for the preceding interval.
 
 The excess is at most 10000 times the product of the four large prime
-powers by the geometric sum bound. The exponent of 509 is 1, 2 or 3, so
-the excess is divisible by 50 or 6. Use 1+5 for the single small exception.
+powers by the geometric sum bound. Deficiency of 26325 * 509 * p forces
+p ≥ 1000. The size bound then limits the exponent of 509 to at most two.
+If it is two, each remaining prime has exponent one. Reduction modulo 3
+excludes excess 2, and divisor pairs represent 4, 6, 8 and 10.
 -/
 
 namespace DoubleTail
