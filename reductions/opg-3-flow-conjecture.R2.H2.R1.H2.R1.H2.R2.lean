@@ -58,7 +58,7 @@ private theorem bisection_of_regular_bipartite_factor {n m : ℕ}
     · have hne : target e ≠ v := fun h => htarget e he (h.symm ▸ hv)
       simp [point, hv, hne]
     · have hne : source e ≠ v := fun h => hv (h ▸ hsource e he)
-      simp [point, hv, hne]
+      by_cases ht : target e = v <;> simp [point, hv, hne, ht]
   have hpoints (v : Fin n) :
       (∑ e ∈ F, point e v) = (if v ∈ X then (1 : ℤ) else -1) * (d : ℤ) := by
     have hdegrees :
