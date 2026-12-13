@@ -71,7 +71,7 @@ private theorem primitive_five (a b : ℕ) (hab : Nat.Coprime a b) :
       exact one_ne_zero (hunit.symm.trans ((ZMod.natCast_eq_zero_iff _ _).mpr hf))
     refine ⟨?_, ?_⟩
     · rw [if_neg hb, Nat.factorization_eq_zero_of_not_dvd hf]
-    · rw [(Nat.ordCompl_eq_self_iff_zero_or_not_dvd _ 5 five_prime).mpr (Or.inr hf), hunit]
+    · rw [(Nat.ordCompl_eq_self_iff_zero_or_not_dvd (fifthFactor a b) five_prime).mpr (Or.inr hf), hunit]
 
 private theorem fifth_difference (x h : ℕ) (hh : 0 < h) :
     let a := h.factorization 5
@@ -128,11 +128,11 @@ private theorem fifth_difference (x h : ℕ) (hh : 0 < h) :
       rw [show d^5 = d*d*d*d*d by ring]
       simp only [Nat.ordCompl_mul]
       ring
-    have hdc : (ordCompl[5] d : ZMod 5)^5 = (ordCompl[5] d : ZMod 5) := ZMod.pow_card _
+    have hdc : ((ordCompl[5] d : ℕ) : ZMod 5)^5 = ((ordCompl[5] d : ℕ) : ZMod 5) := ZMod.pow_card _
     calc
-      _ = (ordCompl[5] (d^5) : ZMod 5) * ((ordCompl[5] b : ZMod 5) * (ordCompl[5] f : ZMod 5)) := by
+      _ = ((ordCompl[5] (d^5) : ℕ) : ZMod 5) * (((ordCompl[5] b : ℕ) : ZMod 5) * ((ordCompl[5] f : ℕ) : ZMod 5)) := by
         rw [hscaled, Nat.ordCompl_mul, Nat.ordCompl_mul b f 5, Nat.cast_mul, Nat.cast_mul]
-      _ = (ordCompl[5] d : ZMod 5) * (ordCompl[5] b : ZMod 5) := by
+      _ = ((ordCompl[5] d : ℕ) : ZMod 5) * ((ordCompl[5] b : ℕ) : ZMod 5) := by
         rw [hdpow, Nat.cast_pow, hdc, hfu, mul_one]
       _ = _ := by rw [hhb, Nat.ordCompl_mul, Nat.cast_mul]
 
