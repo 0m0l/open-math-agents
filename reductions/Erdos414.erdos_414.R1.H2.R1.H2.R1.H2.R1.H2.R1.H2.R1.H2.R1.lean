@@ -59,9 +59,11 @@ private theorem uniform_certificate {B : ℕ} (C : Finset ℕ)
   refine ⟨I+J,h^[J] B,?_⟩
   intro v hv
   have hi : i v hv ≤ I :=
-    Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_attach C ⟨v,hv⟩)
+    Finset.single_le_sum (f := fun u : ↥C => i u u.property)
+      (fun _ _ => Nat.zero_le _) (Finset.mem_attach C ⟨v,hv⟩)
   have hj : j v hv ≤ J :=
-    Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_attach C ⟨v,hv⟩)
+    Finset.single_le_sum (f := fun u : ↥C => j u u.property)
+      (fun _ _ => Nat.zero_le _) (Finset.mem_attach C ⟨v,hv⟩)
   refine ⟨J-j v hv+i v hv, Finset.mem_Iic.mpr (by omega), ?_⟩
   rw [Function.iterate_add_apply, hjoin v hv, ← Function.iterate_add_apply,
     show J-j v hv+j v hv = J by omega]
