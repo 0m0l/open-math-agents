@@ -200,7 +200,7 @@ theorem main : H1 → H2 → OMA.R_Erdos1073_erdos_1073_R1_H1_R1.H2 := by
       field_simp [hlogpos.ne']
     rw [hm, Real.exp_log (by norm_num)]
   calc
-    _ ≤ (nearValues x).ncard + (farValues x).ncard := hc
+    (before.ncard : ℝ) ≤ ((nearValues x).ncard : ℝ) + ((farValues x).ncard : ℝ) := hc
     _ ≤ (x : ℝ) ^ (o1 x) + (x : ℝ) ^ (o2 x) := add_le_add (hb1 x) (hb2 x)
     _ ≤ 2 * (x : ℝ) ^ (max (o1 x) (o2 x)) := by linarith
     _ = _ := by rw [Real.rpow_add hxpos, hx2log, mul_comm]
