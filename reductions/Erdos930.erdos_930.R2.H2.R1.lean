@@ -44,6 +44,7 @@ private theorem sum_endpoint_increments {r : ℕ} {a b : Fin r → ℕ} (f : ℕ
   let S : Fin r → Finset ℕ := fun i => Ioc (f (a i - 1)) (f (b i))
   have hpair : (↑(univ : Finset (Fin r)) : Set (Fin r)).PairwiseDisjoint S := by
     intro i _ j _ hij
+    change Disjoint (S i) (S j)
     rw [Finset.disjoint_left]
     intro x hxi hxj
     have hxi' := Finset.mem_Ioc.mp (show x ∈ Ioc (f (a i - 1)) (f (b i)) from hxi)
