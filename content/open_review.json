@@ -37378,6 +37378,106 @@
    ],
    "note": "Conjecture 1.19 of Yip (attributed there to Conlon, who proved it for t <= 7 in unpublished work) says u_{K_t}(n) = n^{o(1)}: for every t >= 2 there are edge-colourings of K_n with n^{o(1)} colours in which every copy of K_t has a colour that appears on exactly one of its edges. The Lean statement asks, for every t >= 2 and epsilon > 0, for N such that every n >= N has such a colouring (UniqueOnCliques: every t-set of vertices contains an edge whose colour appears on no other edge of that t-set) with at most n^epsilon colours, which is n^{o(1)}. The proof (about 18 KB, no axioms or sorry) builds the colouring by repeated refinement: vertices are coded by low-degree polynomials over a prime field, each old colour gets its own evaluation point, the new colour records the old colour together with the endpoint evaluations and membership flags, and after enough rounds every t-set has a unique colour, with the number of colours kept below n^epsilon by choosing the degree and prime. Searches (arXiv and web for K_t-unique colourings, Erdos-Gyarfas variants, graph codes) found the K_4 and K_5 cases and the November 2026 paper arXiv 2611.30718 on K_9 and K_12 oddness, which still treats only small cliques; nothing proves the conjecture for all t. No earlier proof found as of this review; corrections welcome. [third-pass arbiter agreed with one earlier pass]",
    "date": "2026-12-13"
+  },
+  "arxiv-1805.00575": {
+   "date": "2026-12-13",
+   "pr": 177893,
+   "routine": true,
+   "evidence": [
+    "https://arxiv.org/abs/1805.00575",
+    "https://github.com/lefttosolve2/open-math-agents/pull/177893"
+   ],
+   "note": "McPhail-Snyder and Miller (arXiv 1805.00575 v2, Conjecture 6.27) conjecture that the S-polynomial of virtual graphs has additional local linear relations at Q = n^2, i.e. that the pairing on the skein module Sc^Q([m],[0]) is degenerate there. The catalogue lists exactly this existence assertion; the 'exactly at Q = 1, 4, ..., (m-1)^2' refinement is not part of the statement. The Lean statement uses the paper's basis of Sc([n+1],[0]), fixed-point-free permutations whose cycles are the interior vertices (Lemma after Theorem 5.x), and the paper's functor Phi realized on R^n: loop value n = Q^{1/2}, each edge the projector BrI - Q^{-1/2} BrE = E_ab - delta_ab I/n, each vertex a trace around its cyclic order. It then asks for a nonzero vector in the kernel of the Gram matrix. Closed-diagram evaluations agree with the abstract pairing up to the factor n^{d - cyc(sigma) - cyc(tau)}, which rescales rows and columns, and the possible convention sigma vs sigma^{-1} only permutes columns, so degeneracy is faithful. The proof takes c_sigma = sign(sigma) n^{cyc(sigma)}: the full antisymmetrizer over n+1 strands vanishes, since a determinant with two equal index columns is zero, and terms with fixed points vanish because the edge matrices are traceless. This is a short, standard argument, and it settles existence for every n. The paper only computed tables up to n = 8. The proof was added by PR 177893 (PR 124198 is the statement), with no external provenance note. Searches (arXiv: 'S-polynomial virtual graphs', 'McPhail-Snyder Miller', 'Penrose polynomial'; and a web search) found no later proof. No earlier proof found as of this review; corrections welcome. [third-pass arbiter agreed with one earlier pass]"
+  },
+  "arxiv-1802.05904": {
+   "date": "2026-12-13",
+   "pr": 224229,
+   "routine": true,
+   "evidence": [
+    "https://arxiv.org/abs/1802.05904",
+    "https://github.com/lefttosolve2/open-math-agents/pull/224229"
+   ],
+   "note": "Conjecture A of Seyednazari, Tatari and Mirzaei (arXiv 1802.05904 v4, eq. (1_231)): for all quasi-uniform X in Omega with small fill distance h, ||u||_{3/2,dOmega} <= C h^{-3/2} ||u||_{0,dOmega} for every u in U_{Phi,X} = span{Phi(.-x_j)}, with C depending only on Omega and Phi. The kernel Phi is any kernel whose native space is a Sobolev space (their (1_12)). The Lean statement is the squared inequality for one admissible instance: the disk of radius 2, the Wendland kernel phi_{3,3} with support radius 1 (native space H^{9/2}), angular H^{3/2} norm with the periodic Slobodeckij term, and mesh ratio at most 2. A counterexample to an instance refutes the conjecture. The disproof takes, for any A and h0, a separated net with fill distance <= h0 that contains a center z whose kernel support only grazes the boundary circle. The trace of Phi(.-z) is then a C^1 bump of arbitrarily small width w, so its H^{3/2} seminorm squared is at least f(0)^2/w (fundamental theorem of calculus) while its L^2 norm squared is at most 2w f(0)^2. The ratio is unbounded at fixed h. This argument uses only lower bounds on genuine integrals, so it does not rely on junk values. The proof file entered main as commit 0f142ca880 ('proof: arxiv-1802.05904'), the sole commit of PR 224229, which GitHub shows as closed; PR 133209 is the statement. The file has no provenance note. arXiv searches ('inverse inequality boundary kernel', 'boundary inverse inequality', 'least-squares kernel-based', 'Mirzaei least-squares') found no earlier counterexample. No earlier proof found as of this review; corrections welcome. [third-pass arbiter agreed with one earlier pass]"
+  },
+  "arxiv-2407.16093": {
+   "date": "2026-12-13",
+   "pr": 55738,
+   "evidence": [
+    "https://arxiv.org/abs/2407.16093",
+    "https://arxiv.org/abs/2502.04298",
+    "https://github.com/lefttosolve2/open-math-agents/pull/55738"
+   ],
+   "note": "The statement formalizes the conjecture of Polettini, Harunari, Dal Cengio and Lecomte (arXiv:2407.16093, v1) that pinning n reversible edges of a Markov jump network makes the rooted spanning-tree vectors span an affine space of dimension n+1. The counterexample is K4 with unit rates and the three pinned edges (0,1),(1,2),(2,0) forming a triangle, where the span has dimension 3 because of the relation tau0+tau1+tau2-3 tau3=0. I checked this independently in my own Python by computing the spanning-tree vectors: the rank is 3 for the stated rates, it stays 3 for random rates and for N=5 with triangle pins, and it is 4 for pins that contain no cycle. So the failure is structural (pinned edges that close a cycle), not a symmetry accident. PR 55738 added the proof file; the catalogue PR 51690 added only the statement. I searched arXiv for spanning-tree coplanarity and pinned-edge conjectures and found only arXiv:2502.04298, which cites the conjecture but does not address the span dimension. I also searched Zenodo and the web. No earlier proof found as of this review; corrections welcome. [third-pass arbiter agreed with one earlier pass]",
+   "routine": true
+  },
+  "arxiv-2411.10276": {
+   "date": "2026-12-13",
+   "pr": 212496,
+   "evidence": [
+    "https://arxiv.org/abs/2411.10276",
+    "https://github.com/lefttosolve2/open-math-agents/pull/212496"
+   ],
+   "note": "The statement disproves Conjecture 5.4 of Spacek-Wang (arXiv:2411.10276, v1). The conjecture says that for every reduced word s of w^P, the Chevalley polytope is the Minkowski sum of the fundamental Chevalley polytopes re-embedded along subwords. The Lean definitions follow Definition 3.2: u_- is a product of exp(a_b F_i) in acting order, the polytope is the convex hull of degrevlex-lowest exponents of all degree-one functions, and the degree-one functions on Fl(a,b;n) are spans of products of Plucker coordinates. The counterexample is Fl(1,3;5) with s=[2,1,0,1,2,3,2,1]. I recomputed it independently in my own sympy from 5x5 matrices, not from the Lean code. The word is reduced for w^P=[4,2,3,0,1]; each fundamental weight has exactly one reduced subword (positions 2-5 and 0,1,2,5,6,7); and under the functional g=(-1,-2,-2,2,-2,2,1,-2), every monomial of every Plucker coordinate in those subcharts has g <= 0 (Gr(1,5)) or g <= 1 (Gr(3,5)). Meanwhile p_1 p_034 - p_0 p_134 = a0 a2 a3 a5 a6, with g=2, so the flag polytope is not the Minkowski sum. The argument does not depend on the term order. I searched arXiv ('Chevalley polytopes', Spacek-Wang Newton-Okounkov), Zenodo and the web and found no follow-up. No earlier proof found as of this review; corrections welcome. [third-pass arbiter agreed with one earlier pass]",
+   "routine": true
+  },
+  "arxiv-2301.01816": {
+   "date": "2026-12-13",
+   "pr": 179251,
+   "evidence": [
+    "https://arxiv.org/abs/2301.01816",
+    "https://github.com/lefttosolve2/open-math-agents/pull/179251"
+   ],
+   "note": "The statement asks whether the four exceptional combinatorial two-faced universal products of Gerhold-Varšo (arXiv:2301.01816v3, Def. 6.9 and Thm 7.8, with positivity left open) are positive, and disproves positivity of the pure-crossing product pC. The counterexample uses one generator per face, the vector state <e1, M_w e1> with M_white=[[0,1],[1,0]] and M_black=[[0,1],[1,1]], the words [a2], [a1,a2,a1], [b1,b2,a1] and coefficients (2,-2,-1). I implemented the pC moment-cumulant rule independently in my own Python from the paper's definitions (inner legs, connected through crossings). It gives the Gram matrix [[1,1,1],[1,1,0],[1,0,2]], whose quadratic form at c is -2 and whose least eigenvalue is -0.247, so the product is not positive. This settles pC only; the other three exceptional products remain open. PR 179251 (merged 2026-12-04) added the proof file, which has no provenance header. I searched arXiv, Zenodo and the web and found no earlier answer. No earlier proof found as of this review; corrections welcome. [third-pass arbiter agreed with one earlier pass]",
+   "routine": true
+  },
+  "arxiv-2303.04079": {
+   "date": "2026-12-13",
+   "pr": 175954,
+   "evidence": [
+    "https://arxiv.org/abs/2303.04079",
+    "https://arxiv.org/html/2303.04079",
+    "https://github.com/lefttosolve2/open-math-agents/pull/175954"
+   ],
+   "note": "The statement is Conjecture 1.4 of Bergold, Felsner and Scheucher (arXiv:2303.04079, latest version v1): for every even rank r >= 4 there is an r-signotope that is not 2-extendable. IsSignotope encodes the packet condition (along each (r+1)-set, the deletion signs change at most once, written as: no a<b<c with equal end signs and a different middle sign), IsFliple is the paper's fliple (both values give a signotope), and ExtendsAt is exactly the paper's definition of extension for two pairwise disjoint (r-1)-sets (an element k inserted at any position, the restriction to the old elements equals the old signotope, and both I with k and J with k are fliples). The proof constructs, for m = r-1 odd, a trigonometric/divided-difference signotope on 4m elements with two explicit disjoint (r-1)-sets and refutes every insertion position by a case reduction; the file has no axioms, sorry or native_decide and no provenance header, and it was added by PR 175954 (the catalogue PR 91009 only added the statement). The paper only has SAT examples for r = 4,...,12. Searches on arXiv (signotopes; signotope extendable; Levi extension lemma higher; pseudohyperplane extension prescribed; Bergold Scheucher), Zenodo (signotopes; 2303.04079) and the web found no general proof; the 2025 journal version reportedly keeps the conjecture open. No earlier proof found as of this review; corrections welcome. [third-pass arbiter agreed with one earlier pass]"
+  },
+  "arxiv-2304.01145": {
+   "date": "2026-12-13",
+   "pr": 172158,
+   "evidence": [
+    "https://arxiv.org/abs/2304.01145",
+    "https://arxiv.org/html/2304.01145",
+    "https://github.com/lefttosolve2/open-math-agents/pull/172158"
+   ],
+   "note": "The statement is Conjecture 2.4 of Athreya, Mukherjee and Mukherjee (arXiv:2304.01145v2): for the Markovian model, where H_{t+1} is obtained from H_t by replacing a uniform coupon of H_t with a uniform coupon outside it, the expected time to collect all s-subsets is (r/s) C(n,s) log C(n,s) / C(r,s) (1+o(1)) as n tends to infinity, for fixed 1 <= s <= r. The Lean expectation is 1 + sum over t of P(T > t+1), where P(T > t+1) is the number of valid walks of length t+1 that miss some s-set divided by C(n,r)(r(n-r))^t, which is the right uniform measure because every r-set has exactly r(n-r) neighbours; the theorem asserts the ratio tends to 1 for all 1 <= s <= r, exactly the conjecture (the case s = r is the paper's Theorem 2.5). The 2074-line proof (survival function, flux and cover-time bounds) has no axioms, sorry or native_decide and no provenance header; it was added by batch PR 172158 (catalogue PR 88431 only added the statement). Searches on arXiv (super-coupons; coupon collector Markovian subsets; Athreya Mukherjee coupon; coupon collector Johnson graph cover), Zenodo (2304.01145; uniform-neighbor coupon; Markovian coupon collector) and the web found no earlier proof; the Zenodo uniform-neighbor coupon records are dated after the proof PR. No earlier proof found as of this review; corrections welcome. [third-pass arbiter agreed with one earlier pass]"
+  },
+  "arxiv-2303.09504": {
+   "date": "2026-12-13",
+   "pr": 250890,
+   "evidence": [
+    "https://arxiv.org/abs/2303.09504",
+    "https://github.com/lefttosolve2/open-math-agents/pull/250890"
+   ],
+   "note": "The statement is the conjecture of Boyd, Charney, Morris-Wright and Rees (arXiv:2303.09504v2, final version): for every Artin group of infinite type, the Cayley graph with respect to the Artin monoid has infinite diameter. The Lean statement takes an arbitrary Coxeter matrix on Fin n (label 0 meaning infinity, contributing no relation), the Artin group as the presented group on the braid relations, infinite type as Infinite M.Group, and the Cayley graph with respect to the submonoid generated by the standard generators (the image of the Artin monoid, which embeds by Paris's theorem cited in the paper), and asserts that distances from 1 are unbounded; this is exactly the conjecture, which the paper proves only for groups containing a large-type or 3-free 3-generator special subgroup. The 609-line proof lets the Artin group act on W x Z x Z by a lift of the Coxeter action through the infinitely many reflections of an infinite Coxeter group, defines a coordinate that each positive element can only decrease (and a companion that can only increase), so each Cayley edge changes it by at most 1, and exhibits an element d whose powers move it linearly. No axioms, sorry, native_decide or provenance header; the current file was added by PR 250890 (an earlier 671-line version arrived in batch PR 185601; statement PR 110202). Searches on arXiv (Artin monoid Cayley graph; monoid Cayley graph infinite diameter; Artin monoid diameter; Morris-Wright Artin; Charney Artin monoid; Artin positive monoid word length), Zenodo (Artin monoid Cayley graph; 2303.09504) and the web found only partial results (rank-3 rewriting papers) and no general proof. No earlier proof found as of this review; corrections welcome. [third-pass arbiter agreed with one earlier pass]"
+  },
+  "arxiv-2307.06517": {
+   "date": "2026-12-13",
+   "pr": 163468,
+   "evidence": [
+    "https://arxiv.org/abs/2307.06517",
+    "https://arxiv.org/html/2307.06517",
+    "https://github.com/lefttosolve2/open-math-agents/pull/163468"
+   ],
+   "note": "The statement is Conjecture 3.4.1 (equivalently 5.2.2) of Blasiak, Haiman, Morse, Pun and Seelinger (arXiv:2307.06517, latest v1): for every partition mu, the Macdonald series H_mu(z;q,t) of Definition 3.1.1, formula (13), is a positive sum of irreducible GL_l characters with coefficients in N[q,t]. The Lean coefficient function is a faithful coefficient extraction from (13): boxes in reading order, R_mu and R-hat_mu as in (11)-(12), the arm-leg numerator q^{arm+1} t^{-leg} for south(mu[i]) = mu[j] and q t otherwise, geometric expansion of the 1/(1-q z_i/z_j) factors over all positive roots and of 1/(1-t z_i/z_j) over R_mu, and Weyl symmetrization with the staircase rho and the sign of the permutation; the theorem asserts nonnegativity and no negative t-powers for every dominant weight. The disproof exhibits mu = (3,2,1), nu = (3,1,1,1,-3,-3) with coefficient -1 at q^5 t^5. I recomputed this independently from the paper's formula with my own Python (after checking my implementation against the paper's Example 3.1.3 factors, Example 5.2.4 for n = 2 and |mu| <= 3, and K-tilde_{1^6,(321)} = q^4 t^4) and got -1, so Conjecture 3.4.1 fails (and Conjecture 5.2.2 fails for H-tilde^{1,3}_{321} at s_{(6,4,4,4)} before omega). The proof is a computational certificate; it copies the statement definitions with attribution and has no axioms or sorry; added by PR 163468 (statement PR 96938). Searches on arXiv (1,n-Macdonald; raising operator Macdonald; Macdonald series positivity; Seelinger Macdonald), Zenodo (2307.06517; Macdonald raising operator counterexample) and the web found no earlier counterexample; the nearby 2611.16899 concerns a different atom-positivity conjecture. No earlier proof found as of this review; corrections welcome. [third-pass arbiter agreed with one earlier pass]"
+  },
+  "arxiv-2307.16583": {
+   "date": "2026-12-13",
+   "pr": 163833,
+   "evidence": [
+    "https://arxiv.org/abs/2307.16583",
+    "https://arxiv.org/html/2307.16583",
+    "https://github.com/lefttosolve2/open-math-agents/pull/163833"
+   ],
+   "note": "The statement is Conjecture 1.5 of Lu and Meng (arXiv:2307.16583, latest v1): for every k >= 2, every start q0 in Z_{>0}^k and every admissible twist (vectors gamma_r with entries in [0,1], each nonzero, summing to (1,...,1)), the density of visible lattice points visited by the twisted Polya walk of Definition 1.4 is almost surely 1/zeta(k). The Lean walk law prescribes every cylinder probability as the product of the step probabilities gamma_r . q_i / s(q_i) of Definition 1.4, visibility is gcd of the coordinates equal to 1, and the conclusion is almost-sure convergence of the visible fraction of q_1,...,q_N to 1/zeta(k), for every probability measure with that law; this is exactly the conjecture (the paper proves only the case gamma_r = e_r and perturbed walks). The 4359-line proof (urn/forest decomposition, finite Fourier and sieve estimates, covariance bound) has no axioms or sorry; its header cites the published EJC version as the source of the conjecture, not of a proof; it was added by PR 163833 (statement PR 84439). Searches on arXiv (visible points random walk; twisted Polya walk; Polya urn visible lattice), Zenodo (Polya walk visible lattice points; 2307.16583) and the web found no proof of the twisted case. No earlier proof found as of this review; corrections welcome. [third-pass arbiter agreed with one earlier pass]"
   }
  },
  "flagged": {
@@ -72118,6 +72218,212 @@
     "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/arxiv-2611.19371.lean"
    ],
    "reason": "The catalogued open problem of Marberg, Morales and Yu is their conjectured bumpless pipe dream formula for involution Grothendieck polynomials. The Lean statement instead formalizes Lemma 2.14 of the paper (per its header): the lexicographically greatest cell (q,p) of the Rothe diagram corresponds to the lexicographically greatest inversion (q, w^{-1}(p)). This is an elementary proved lemma about permutations. The conjecture is not stated.",
+   "note": ""
+  },
+  "arxiv-2504.04778": {
+   "date": "2026-12-13",
+   "pr": 179251,
+   "evidence": [
+    "https://arxiv.org/abs/2504.04778",
+    "https://arxiv.org/html/2504.04778"
+   ],
+   "reason": "The statement asks for a counterexample to Conjecture 1 (jj) of arXiv:2504.04778v2 and reads its exception ('different from the fixed point O and from related local invariant sets of O when it is nonhyperbolic') only as 'O is a hyperbolic sink of T near O'. The witness is T = (1/2) id on the ball of radius 1/2 and T = (rotation by 1 radian, -1) outside it; the omega-limit set is an invariant circle of the outer linear piece, on which O is a nonhyperbolic (modulus-one eigenvalue) fixed point, and the circle never meets a discontinuity. In the paper such invariant sets come from a nonhyperbolic fixed point of the defining linear functions and are excluded: the same construction in 2D would contradict the paper's proved Theorem 3 (jj), whose proof of sensitivity relies on orbits in A crossing a discontinuity. The disproof therefore exploits a narrow reading of the exception and says nothing about sensitivity of the omega-limit sets the conjecture concerns (sets meeting the discontinuities, in particular weird quasiperiodic attractors). Admissible also allows arbitrary, even non-measurable, partitions, unlike the paper's partitions separated by discontinuity sets.",
+   "note": ""
+  },
+  "arxiv-2601.00727": {
+   "date": "2026-12-13",
+   "pr": 172165,
+   "evidence": [
+    "https://arxiv.org/abs/2601.00727"
+   ],
+   "reason": "The catalogued open question is the conjecture of arXiv:2601.00727 that the threshold for the unfolding angle can be lowered to 96.241 degrees. The Lean statement instead asserts no self-intersections for 98.195 degrees <= alpha <= 108 degrees, which is the paper's own proved Theorem 1 (its docstring says 'Theorem 1 for every finite paperfolding polygon in the stated angle range'). It formalizes a result the source already proves, not the open conjecture, and says nothing about angles between 96.241 and 98.195 degrees.",
+   "note": ""
+  },
+  "arxiv-2602.07220": {
+   "date": "2026-12-13",
+   "pr": 172952,
+   "evidence": [
+    "https://arxiv.org/abs/2602.07220",
+    "https://arxiv.org/html/2602.07220"
+   ],
+   "reason": "Conjecture 3.8 of Ahn and Kerman (arXiv:2602.07220v1) characterizes convex bodies whose mean width is minimal among their symplectic images as those with QK toric for a unitary Q; since mean width and the symplectic group are translation invariant, this is only meaningful up to translation (the paper's examples are centred bodies). The Lean statement requires Q '' K to be invariant under the torus action about the origin, with no translation allowed. The disproof just takes a closed ball and its translate by a nonzero vector: the translate is still width-minimal (pre-composing with a translation keeps maps symplectic and widths unchanged) but is not toric about the origin after any unitary map. The counterexample only exploits the missing translation, not the conjectured characterization. (The formal IsSymplectic also uses ContDiff R top, i.e. analytic maps in current Mathlib, a narrower class than the paper's symplectomorphisms.)",
+   "note": ""
+  },
+  "aist-border-rank-3x3-matrix-multiplication": {
+   "date": "2026-12-13",
+   "pr": 217860,
+   "evidence": [
+    "https://arxiv.org/abs/1911.07981"
+   ],
+   "reason": "The open question is to determine the border rank of the 3x3 matrix multiplication tensor, known to lie between 17 and 20. The Lean statement only asserts HasBorderRankLE 20 and not HasBorderRankLE 16, i.e. exactly the two known bounds (Smirnov 2013 upper bound, Conner-Harper-Landsberg arXiv:1911.07981 lower bound); its docstring says determining the value is not expressed. Proving it re-proves known results and leaves the actual question (whether the value is 17, 18, 19 or 20) untouched.",
+   "note": ""
+  },
+  "arxiv-2601.06715": {
+   "date": "2026-12-13",
+   "pr": 208765,
+   "evidence": [
+    "https://arxiv.org/abs/2601.06715"
+   ],
+   "reason": "The catalogued open question is whether the paper's sampling rate for diffusion models with heavy-tailed targets is minimax optimal. The Lean statement is instead the elementary variance bound for the Gaussian kernel density estimator at a point (E(estimate - p)^2 <= p / (n (2 pi t)^{d/2})), which its docstring identifies as Proposition 12 of the paper with its proof in Appendix A.1; the 68-line proof is the standard variance computation. It formalizes a lemma the source proves, not the open question.",
+   "note": ""
+  },
+  "arxiv-2602.02642": {
+   "date": "2026-12-13",
+   "pr": 88434,
+   "evidence": [
+    "https://arxiv.org/abs/2602.02642"
+   ],
+   "reason": "The catalogued open question is whether every fibered knot admits a grid diagram with a unique grid state of maximal Alexander grading. The Lean statement is an elementary combinatorial lemma about integer matrices: if a permutation selection admits a 'loop' (an injective reassignment on a subset with equal entries), there is a second permutation with the same selected sum. The 50-line proof just swaps the permutation along the loop. This is a finite auxiliary fact of the paper's method, not the question about fibered knots.",
+   "note": ""
+  },
+  "arxiv-2602.00984": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://arxiv.org/abs/2602.00984"
+   ],
+   "reason": "The catalogued open question is the conjectured description of the origami moduli space via 2-dimensional framed sheaves on P1 x P1 x P1 x P1. The Lean statement is instead the paper's combinatorial Lemma lem:comb on dimensions of T-fixed parts of t_i Z_lambda Z_lambda^* for a partition lambda (|lambda| - l(lambda), 0, |lambda| - h(0,0), 0); its docstring says 'Not stated: the abstract's conjecture on framed sheaves'. It formalizes a lemma the source proves, not the open conjecture.",
+   "note": ""
+  },
+  "arxiv-2109.13383": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://arxiv.org/abs/2109.13383"
+   ],
+   "reason": "The catalogued open problem is the paper's conjecture on the terminal Fano variety and the canonical Calabi-Yau variety of minimal volume in each dimension. The Lean statement is instead the elementary arithmetic inside the paper's Proposition cyex2 (Sylvester-sequence weights): s_j divides d, the weights sum to d, and c > 2^(2^(n-1)). Its docstring says the paper's conjectures (optimality of these examples) are not stated. It formalizes a step of a proposition the source proves, not the open conjecture.",
+   "note": ""
+  },
+  "arxiv-2112.05094": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://arxiv.org/abs/2112.05094"
+   ],
+   "reason": "The open question is weak convergence of consecutive projections onto general closed convex sets. The Lean statement is Corollary 2.1 of the paper (weak limits are {0} when 0 is a weak internal point of each set, hence the Amemiya-Ando theorem for subspaces), which the paper proves. It states a result of the source, not the open question.",
+   "note": ""
+  },
+  "arxiv-2111.01213": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://arxiv.org/abs/2111.01213"
+   ],
+   "reason": "The catalogued open problem is the conjectured classification: the FRP fails for a reduct iff it contains composition together with negation or meet. The Lean statement is only the complement-and-composition direction, which its docstring identifies as Theorem 12 of the paper (proved there via the point algebra, as the merged proof also does). It states a theorem of the source, not the conjecture.",
+   "note": ""
+  },
+  "arxiv-2001.09892": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://arxiv.org/abs/2001.09892"
+   ],
+   "reason": "The open problem is a nonlocal nonlinear mean value formula for the fractional p-Laplacian. The Lean statement is a closed-form evaluation of one explicit integral, int_1^{1/r} t((t^2-1)^(-s) - t^(-2s)) dt, from the proof of an auxiliary proposition of the paper. Its docstring says the other items and the asymptotic expansion are not stated. It is a calculus step the source already carries out.",
+   "note": ""
+  },
+  "arxiv-2112.13202": {
+   "date": "2026-12-13",
+   "pr": 57171,
+   "evidence": [
+    "https://arxiv.org/abs/2112.13202",
+    "https://github.com/lefttosolve2/open-math-agents/issues/144062"
+   ],
+   "reason": "Problem 3.3 asks whether, for shift-monotone J, the extremal graph for ex(n,J,F) is G_F(n) for any linear forest F. The disproof takes J = K3 and F = 2P2 (two disjoint edges), for which G_F(n) is a star and contains no triangle at all, while a single triangle is 2P2-free. This is a degenerate case where the candidate graph cannot contain J. The question generalizes cases (stars, cliques, K*_{1,r} against longer forests) where G_F(n) contains many copies of J, and the disproof says nothing about them. The answer 'no' is correct only for the literal wording, and the community review (issue 144062) records the same objection. A faithful statement would require G_F(n) to contain a copy of J.",
+   "note": ""
+  },
+  "arxiv-1904.10491": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://arxiv.org/abs/1904.10491"
+   ],
+   "reason": "The catalogued open problem is the conjectured nondegenerate pairing between coinvariants of oscillatory W-algebra representations and the mapping class group representation. The Lean statement is the elementary root-system identity m*Lambda_1 = sum_k k*alpha_{m-k} in type A_{m-1}, from an Example in the paper's appendix. Its docstring says the abstract's results are not stated. It formalizes a worked example of the source, not the conjecture.",
+   "note": ""
+  },
+  "arxiv-1902.10749": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://arxiv.org/abs/1902.10749"
+   ],
+   "reason": "The open problem is the energy-dissipation balance in the time-continuous limit (brittle case). The Lean statement is the 'elementary algebra' of the paper's smoothed-square example in Section 5 (P = a*area iff s = (2+sqrt(pi))/a), with the perimeter and area formulas given as definitions. It is a computation the paper itself performs, not the open problem.",
+   "note": ""
+  },
+  "arxiv-1907.05253": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://arxiv.org/abs/1907.05253"
+   ],
+   "reason": "The open problem is the L^infinity bound for stable solutions in dimensions 5 <= n <= 9 for all C^1 nonlinearities. The Lean statement is only the elementary exponent conditions (choice)/(choiceead) inside Cabre's proof (alpha exists iff n <= 9, resp. n in {3,4}), and its docstring says 'an elementary step inside the paper's proof, not its main theorem'. It formalizes a step the source proves.",
+   "note": ""
+  },
+  "arxiv-1907.03194": {
+   "date": "2026-12-13",
+   "pr": 185601,
+   "evidence": [
+    "https://arxiv.org/abs/1907.03194"
+   ],
+   "reason": "Conjecture 10.2 of arXiv:1907.03194v2 is presented as the specialization of Conjecture 9.2 to Singer difference sets, and Conjecture 9.2 is for 'any connected and regular graph'. The introduction also says 'We conjecture that the answer is always affirmative if Gamma is regular and connected.' The Lean statement drops connectedness. The merged disproof uses exactly that gap: its graph is the disconnected C3 + C4 on [3]_2 = 7 vertices (q = 2, i = 1). So it does not address the conjecture for connected regular graphs.",
+   "note": ""
+  },
+  "arxiv-1906.11352": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://arxiv.org/abs/1906.11352"
+   ],
+   "reason": "The catalogued open problem is the conjectured stability statement for the spacetime positive mass theorem. The Lean statement is the explicit computation of the paper's Schwarzschild blow-up solution of the reduced Jang equation (v = (2m/r)^2, the metric coefficient and its limit 1/4), and its docstring says the stability theorem is not stated. It is a worked example the source computes.",
+   "note": ""
+  },
+  "arxiv-1906.09863": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://arxiv.org/abs/1906.09863"
+   ],
+   "reason": "The open problem is uniqueness of p-harmonic Green functions beyond unweighted R^n. The Lean statement is only the first-order condition for the minimum of t -> t^p I1 + (1-t)^p I2, a calculus step inside the proof of a lemma of the paper, with the capacities abstracted to real numbers (as its docstring says). It formalizes a step the source proves.",
+   "note": ""
+  },
+  "arxiv-1909.10020": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://arxiv.org/abs/1909.10020"
+   ],
+   "reason": "The Lean docstring labels the statement 'Theorem 3.2 of arXiv:1909.10020': residual-set genericity of propagation speeds producing a critical logarithmic derivative loss. The open cases mentioned in the abstract are exactly the ones the paper settles ('we show that they fall into the pathological regime'), so this formalizes a theorem the source proves, not an open problem. The proof header also says it was copied from @xor2k's PR #167309 with attribution.",
+   "note": ""
+  },
+  "arxiv-1911.07193": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://arxiv.org/abs/1911.07193"
+   ],
+   "reason": "The open problem is the conjectured exchangeability property of the compatibility degree. The Lean statement is the table of seeds for type A2 with principal coefficients (Example ex:prinA2 and Table prinA2 in the preliminaries), a standard computation that the paper lists. Its docstring says the paper's results on compatibility degrees are not stated.",
+   "note": ""
+  },
+  "arxiv-1912.12365": {
+   "date": "2026-12-13",
+   "pr": 245457,
+   "evidence": [
+    "https://arxiv.org/abs/1912.12365"
+   ],
+   "reason": "Conjecture 2.1 of arXiv:1912.12365v2 is titled 'Existence of extensions with low energy gain' and quantifies over omega > 0, so an approximate conclusion is evidently intended (energies preserved up to a factor depending on omega). The printed formula drops omega. The Lean statement keeps only a dummy hypothesis 0 < omega that is never used and demands exact equality of relative energies. It also replaces the paper's energy (transport over B_{r/2} for C in NSPD(2r,d), Definition 2.5) with domination on all sets of diameter <= r. The merged disproof (r = 1, d = 1, two kernels) exploits exact equality on a 3-point path. Under the paper's literal definitions, exact equality already fails trivially for any two distinct kernels when r = 1, which confirms the conjecture is misprinted. The refuted statement is not the intended low-energy-gain conjecture.",
+   "note": ""
+  },
+  "arxiv-1912.08983": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://arxiv.org/abs/1912.08983"
+   ],
+   "reason": "The open problem is the full uniqueness of solutions. The Lean statement is the weak-supersolution half of the paper's own Example in Section 4 (v = r^(1-alpha)/(1-alpha) has a weak derivative in the weighted space and annihilates test functions), and its docstring says the paper's theorems are not stated. It formalizes a worked example of the source.",
+   "note": ""
+  },
+  "mo-320744": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://mathoverflow.net/questions/320744"
+   ],
+   "reason": "The question is whether two maximal tori of a reductive group scheme are conjugate Zariski-locally on S. The Lean statement is only that no g in SL2(R) conjugates the diagonal subgroup onto SO2(R) on real points. Its own docstring says 'Not stated here: that these two subgroups are maximal tori (this needs group schemes, which Mathlib does not have), and the general question.' The part of the question that carries the content (that these are maximal tori of a reductive group scheme over S = Spec R) is not formalized, and the docstring credits the answer to an existing MO comment.",
+   "note": ""
+  },
+  "arxiv-2411.10689": {
+   "date": "2026-12-13",
+   "pr": 112789,
+   "evidence": [
+    "https://arxiv.org/abs/2411.10689",
+    "https://arxiv.org/html/2411.10689"
+   ],
+   "reason": "The catalogued question asks when two Fraisse-like classes with generic limits can be merged into one class with a generic limit. The Lean statement asserts unconditionally that every merge of two smooth classes with generics has a generic. The source already says this is false: Remark 2.10 explains that the dAP hypothesis of Theorem 2.5 is nearly necessary and gives linear orders with initial-segment embeddings as a class whose merges with generics are almost trivial. The merged disproof uses a class without dAP, so it reproduces the failure the paper itself describes and does not address the paper's open question.",
    "note": ""
   }
  },
@@ -111826,6 +112132,133 @@
     "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/opg-a-homomorphism-problem-for-flows.lean"
    ],
    "reason": "The statement faithfully formalizes DeVos's conjecture: if Cay(M,B) maps homomorphically to Cay(M',B') (B = -B, B' = -B', loopless), then every graph with a B-flow has a B'-flow. The merged disproof (PR #34529, 28 Nov 2026) uses the Petersen graph with M = F_2^6 and M' a subgroup of F_2^64. It was already refuted earlier. Nicolas Arnold, 'Counterexample to Flow-Transfer Conjectures', arXiv:2611.16055 (v1, 11 Nov 2026), proves the conjectures of Samal and DeVos equivalent and gives a counterexample using the Petersen graph. The Lean proof follows the same construction.",
+   "note": ""
+  },
+  "arxiv-1803.09804": {
+   "date": "2026-12-13",
+   "pr": 241814,
+   "evidence": [
+    "https://arxiv.org/abs/2608.08441",
+    "https://arxiv.org/abs/1803.09804"
+   ],
+   "reason": "Already disproved, by the same argument. Jin-Cheng Guu, 'A Disproof of Santharoubane's Conjecture on Presentations of Generic Skein Algebras' (arXiv 2608.08441v1, August 2026), shows that every algebra A(Gamma(Sigma)) from Santharoubane's construction admits an augmentation character, while for genus >= 3 with at most one boundary component the generic skein algebra admits no unital Q(A)-character, using the intersection-one Dehn-twist identity and a 4-holed-sphere skein relation. So Conjecture 1.3 of arXiv 1803.09804v2 fails. The merged disproof (PR 241814, added proofs/arxiv-1803.09804.lean; PR 146956 is the statement) formalizes the same idea for the closed genus-3 surface. eps sends every generator to 0, and the skein identities [[y,x]_A,y]_A = (A^2-A^-2)^2 x together with the handle relations z'z = A^2 xx' + A^-2 yy' + delta_j + delta_{j-1}, with delta_0 = delta_3 = -(A^2+A^-2), leave no character. I checked these against the paper's Lemma 2.1, Lemma 3.3 and Proposition 4.2, and the twist maps against (1)-(2). The Lean statement and proof are faithful and valid, but the result was published four months before the PR.",
+   "note": ""
+  },
+  "arxiv-2304.10243": {
+   "date": "2026-12-13",
+   "pr": 148561,
+   "evidence": [
+    "https://arxiv.org/abs/2304.10243",
+    "https://arxiv.org/abs/2612.03547",
+    "https://github.com/lefttosolve2/open-math-agents/pull/148561"
+   ],
+   "reason": "The statement is Conjecture 1.9 of Cappello-Naserasr-Steffen-Wang (arXiv:2304.10243), finiteness of irreducible non-decomposable critically k-frustrated signed graphs, and the Lean disproof builds an infinite family at k=13. I checked the family independently in my own Python for n=1,2,3: frustration index 13, criticality, at least three distinct neighbours at every vertex (hence irreducible), and no nontrivial 0/1 edge split compatible with all minimum switchings (hence non-decomposable). However, Zhiqian Wang, 'Resolutions of three conjectures on critically frustrated signed graphs' (arXiv:2612.03547, 2 Dec 2026), already refutes this conjecture for every k>=4 by an infinite family. That predates the merge of proof PR 148561 on 2026-12-04.",
+   "note": ""
+  },
+  "arxiv-2305.07403": {
+   "date": "2026-12-13",
+   "pr": 168922,
+   "evidence": [
+    "https://arxiv.org/abs/2305.07403",
+    "https://arxiv.org/abs/2402.01272"
+   ],
+   "reason": "The Lean statement is the conjunction of Conjecture 7.6 (weak real zero amalgamation: two real zero polynomials agreeing on two shared variables have a real zero amalgam) and Conjecture 7.7 (strong: with the degree bound d preserved) of Schweighofer and Sawall (arXiv:2305.07403v2). Its negation is equivalent to the failure of the strong Conjecture 7.7, and the disproof gives a degree-3 counterexample to the degree-preserving part only, citing Kummer and Sawall, Three results on the half-plane property, section 3.1. Kummer and Sawall (arXiv:2402.01272, February 2024) already disproved the weak Conjecture 7.6 by a polymatroid non-amalgamation argument (F7^-4 and F7^-5 relaxations), which implies the failure of Conjecture 7.7 and hence of the formal statement. The result was settled before the proof PR 168922 (statement PR 85470).",
+   "note": ""
+  },
+  "arxiv-2502.00777": {
+   "date": "2026-12-13",
+   "pr": 164394,
+   "evidence": [
+    "https://arxiv.org/abs/2502.00777",
+    "https://arxiv.org/abs/2610.22857",
+    "https://doi.org/10.5281/zenodo.24581942"
+   ],
+   "reason": "The statement faithfully formalizes the Hart-Rowley conjecture (arXiv:2502.00777v1): every non-identity element of a finite Coxeter group has a unique involution prefix of maximal length. It was already resolved by Gaetz and Gao, Separable elements and Bruhat orders (arXiv:2610.22857, 16 Oct 2026), who prove that the intersection of a principal left and a principal right weak order ideal has a unique Bruhat-maximal element and apply it to resolve the Hart-Rowley conjecture. The Lean proof (PR 164394, 4 Dec 2026) follows exactly that route: its sections are labelled 'Gaetz-Gao Lemma 3.1 (left-weak intersect Bruhat ideal has a unique Bruhat max)' and 'Theorem 1.1', and it reduces the ancestor property to the unique maximum of {u : u and u^-1 are prefixes of w}. The Zenodo record 10.5281/zenodo.24581942 also cites the Gaetz-Gao resolution.",
+   "note": ""
+  },
+  "arxiv-2504.04478": {
+   "date": "2026-12-13",
+   "pr": 89643,
+   "evidence": [
+    "https://arxiv.org/abs/2504.04478",
+    "https://arxiv.org/abs/2608.26591"
+   ],
+   "reason": "The statement faithfully formalizes Conjecture 1 of Yang, Hu and Chu (arXiv:2504.04478, published as Some results on v-number of monomial ideals, Czech Math J 75 (2025)): v(I(L_n)^k) = v(I(L_n)^[k]) for 1 <= k <= match(L_n). This was already resolved in arXiv:2608.26591 (August 2026), whose introduction says its results for paths resolve [YHC, Conjecture 4.2]; its Theorem 3.5 gives v(I(P_n)^t) = 2t-1 + max{0, ceil((n-2t-3)/4)}, which equals both the paper's computed square-free value and the common value Ubd n k = (k-1) + floor((k + n/2)/2) used in the Lean proof (I checked the two formulas agree for all n < 30 and 1 <= k <= n/2). The proof PR 89643 (29 Nov 2026) comes after.",
+   "note": ""
+  },
+  "arxiv-2211.06876": {
+   "date": "2026-12-13",
+   "pr": 161394,
+   "evidence": [
+    "https://arxiv.org/abs/2211.06876",
+    "https://arxiv.org/abs/2609.01521",
+    "https://arxiv.org/abs/2609.26285"
+   ],
+   "reason": "The statement encodes Conjecture 1.4 of Breiding, Lindberg, Ong and Sommer (arXiv:2211.06876v1, the only version): on a dense open set of arrangements of three smooth conics, at most 136 real circles are tangent to all three, and 136 is attained. The merged disproof certifies, by interval boxes checked with decide, an open neighbourhood of an arrangement with at least 137 tritangent circles, so every dense open set contains a counterexample. The conjectured maximum had already been disproved before the merge (11 Dec 2026). arXiv:2609.01521 (1 Sep 2026), '144 real circles tangent to three conics', exhibits three conics with 144 tritangent circles, 'disproving the conjectured maximum of 136'. arXiv:2609.26285 (Aug 2026) gives an explicit strongly general triple with 160 real circles.",
+   "note": ""
+  },
+  "arxiv-2411.12917": {
+   "date": "2026-12-13",
+   "pr": 118074,
+   "evidence": [
+    "https://arxiv.org/abs/2411.12917",
+    "https://arxiv.org/abs/2611.09111",
+    "https://arxiv.org/html/2611.09111"
+   ],
+   "reason": "The statement is Conjecture 1.1 of Barrett, Fallat, Furst, Nasserasr, Rooney and Tait (arXiv:2411.12917): if G has n vertices and its complement has at most n-3 edges, then q(G) = 2. The hypothesis e + 3 <= n forces n >= 3, matching the source. Before the proof PR 118074 was merged (30 Nov 2026), Thanh Binh Nguyen posted arXiv:2611.09111v1 (6 Nov 2026), 'The Sparse-Complement Conjecture for Two Distinct Eigenvalues'. Its Theorem 1.1 states: for a simple graph G of order n >= 3 whose complement has at most n-3 edges, q(G) = 2. That is exactly the formal statement.",
+   "note": ""
+  },
+  "arxiv-2302.05295": {
+   "date": "2026-12-13",
+   "pr": 240708,
+   "evidence": [
+    "https://arxiv.org/abs/2302.05295",
+    "https://arxiv.org/html/2302.05295",
+    "https://arxiv.org/abs/2410.08158",
+    "https://arxiv.org/html/2410.08158"
+   ],
+   "reason": "The statement encodes Conjecture 8.4 of Galgano (arXiv:2302.05295v2): for N >= 7, the singular locus of the secant variety of lines to the spinor variety is the closure of the distance-2 orbit. The Lean version works with affine cones: a nonzero point of the secant cone has tangent dimension above n(n-1)+2 exactly when it lies in the closure of the sums of two pure spinors at distance two. Galgano's later paper arXiv:2410.08158 (v1 10 Oct 2024, v2 Jan 2025), 'Secant varieties of generalised Grassmannians', settles it. Its Main Theorem (Theorem 3.7) gives the singular locus for every cominuscule variety, and the section on higher spinor varieties says that, combining [Gal23, Cor. 8.3] with Theorem 3.3, 'for N >= 7 the singular locus of sigma_2(S_N) is the closure of Sigma_2'. That is the conjecture, proved long before the proof PR 240708 (merged 10 Dec 2026).",
+   "note": ""
+  },
+  "arxiv-2302.11668": {
+   "date": "2026-12-13",
+   "pr": 171302,
+   "evidence": [
+    "https://arxiv.org/abs/2302.11668",
+    "https://arxiv.org/abs/2508.19617",
+    "https://arxiv.org/html/2508.19617"
+   ],
+   "reason": "The statement is the conjecture of Gadouleau, Harms, Mertzios and Zamaraev (arXiv:2302.11668): if the fractional domatic number of a finite graph exceeds 2, then it is at least 7/3. The definition of fdn is the standard LP supremum. The scope note only concerns the characterisation of fdn = 2, which the paper proves. Chuet, Demaret, La and Pirot, arXiv:2508.19617 (v1 27 Aug 2025), 'Fractional domatic number and minimum degree', prove that apart from 8 exceptional graphs every connected graph of minimum degree at least 2 has fdn >= 5/2. They state that this implies fdn >= 7/3 for every connected graph other than C4 with minimum degree at least 2, and that no graph has fdn in (2, 7/3). Together with the paper's characterisation of fdn = 2, and since fdn of a disjoint union is the minimum over its components, this gives the conjecture before the proof PR 171302 (Dec 2026).",
+   "note": ""
+  },
+  "arxiv-2307.05266": {
+   "date": "2026-12-13",
+   "pr": 182992,
+   "evidence": [
+    "https://arxiv.org/abs/2307.05266",
+    "https://arxiv.org/abs/2309.01255"
+   ],
+   "reason": "The statement concerns the structure of the Schur complement of the discrete Stokes system that the source studies. arXiv:2309.01255, 'On the structure of the Schur complement matrix for the Stokes equation', already proves it. Theorem 4.1 and Corollary 4.1.2 show that S_N is the identity up to the constant mode when there are no no-slip nodes, and Theorem 4.2 shows that S_D is a perturbation of rank r, where r is the number of affected velocity nodes. The Lean docstring itself cites that paper.",
+   "note": ""
+  },
+  "arxiv-2611.19589": {
+   "date": "2026-12-13",
+   "pr": 170320,
+   "evidence": [
+    "https://arxiv.org/abs/2611.19589"
+   ],
+   "reason": "The statement is the question of Lyu (arXiv:2611.19589v1, 14 Nov 2026): after optimising over correlation matrices, is the global null least favourable for the Benjamini-Hochberg FDR with one-sided Gaussian p-values, i.e. is every mixed-null FDR at most the global-null supremum of the Simes probability? The source answers it in its own abstract: 'In dimension eight, an explicit mixed-null construction has FDR 21q/20 for 0 < q < 1/2. It exceeds the global-null maximum for all sufficiently small q.' The merged disproof (PR 170320, 1 Dec 2026) formalises exactly this. It uses K = 8, a rank-one mixed-null configuration with six nulls (U,U,U,1-U,1-U,1-U), and a uniform small-level Simes bound below 21q/20 at q = Phi(-160). The negative answer was therefore published before the PR.",
+   "note": ""
+  },
+  "arxiv-2505.00241": {
+   "date": "2026-12-13",
+   "pr": 184015,
+   "evidence": [
+    "https://arxiv.org/abs/2505.00241",
+    "https://arxiv.org/html/2505.00241",
+    "https://arxiv.org/abs/2606.10414"
+   ],
+   "reason": "The Lean statement is Conjecture 5 of arXiv:2505.00241: if H_a : y^2 = x(x^4-1)(x^4+ax^2+1) is superspecial (zero Cartier-Manin matrix), then a lies in F_{p^2}. This is not the catalogued count conjecture ([p/48] classes for p = 1,7 mod 8). The proof file's own attribution header says this quadratic descent was established in Ryo Ohashi, arXiv:2606.10414v1 (9 Jun 2026), Theorem 1.3. The abstract confirms that if a hyperelliptic curve in Rosenhain form is superspecial, then each lambda_i, 1 - lambda_i and lambda_i - lambda_j is a square in F_{p^2}. Here 0, 1 and infinity are branch points and the roots s of s^4 + a s^2 + 1 are Rosenhain parameters, so s lies in F_{p^2} and hence so does a = -(s^4+1)/s^2. The proof formalises exactly this reduction. The result existed before the proof PR 184015 (Dec 2026).",
    "note": ""
   }
  },
