@@ -128,6 +128,11 @@ queue_api() {  # $1: a JSON object (the action and its fields); prints the answe
       # (401: the site refused a valid token while it had no GitHub keys (lib/ghoidc.ts, up to 60 s before its fix):
       # tried again 30 s, then 60 s later, never at once)
       [[ $code == 401 ]] && m=$(( 30 * t ))
+      # The desk returns Retry-After: 60 on this response. Back off acquisition only.
+      # Never delay a lease renewal, give-back or report behind the claim cooldown.
+      if [[ $code == 503 && -n ${QA_MARK:-} ]] && jq -e '.error == "desk_unavailable"' "$ao" >/dev/null 2>&1; then
+        m=$(( 60 + RANDOM % 6 ))
+      fi
     else m=5; code="000 (no OIDC token)"; rm -f "$ao"; fi
     (( t == 3 )) && break   # (the tries spent: no pause after the last one)
     # (its pause would reach land_until: cut there)
@@ -1114,6 +1119,9 @@ ans=$(QA_MARK="$BC/claim.retried" queue_api "$(jq -nc --arg c "$CLAIM" --argjson
   '{action: "claim", claim: $c, n: $n} + (if ($m | test("^[0-9a-f]{40}$")) then {main: $m} else {} end) + (if $nl == 1 then {noLocal: true} else {} end)
    + (if $lo == 1 then {needsLocalOnly: true} else {} end)')") || die "cannot claim from the site's queue"
 SPLIT_AT=$(date +%s)
+# Bounded diagnostic from the server. Keep source files and credentials out of Actions logs.
+claim_diag=$(jq -r 'select((.claimState | IN("assigned","empty","unconfirmed")) and (.claimMs | type == "number")) | "state=\(.claimState) elapsed_ms=\(.claimMs | floor)"' <<< "$ans" 2>/dev/null) || claim_diag=""
+[[ -z $claim_diag ]] || log "queue claim: $claim_diag"
 # (its receipts, and those the site stores needsLocal for: a give-back keeps that mark)
 split_acquired "$(jq -r '[.files[]?.seq | numbers | floor | tostring] | join(" ")' <<< "$ans" 2>/dev/null)" \
   "$(jq -r '[.files[]? | select(.needsLocal == true) | .seq | numbers | floor | tostring] | join(" ")' <<< "$ans" 2>/dev/null)"

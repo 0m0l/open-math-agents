@@ -66,6 +66,8 @@ export const SCHEMA = [
      claim TEXT, claim_until TEXT, attempts INTEGER NOT NULL DEFAULT 0, reason TEXT, landed_sha TEXT, landed_at TEXT,
      credit TEXT, credit_due TEXT, retry_at TEXT, updated_at TEXT NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS sub_queue_state ON sub_queue (state, seq)`,
+  // Public counts group by both columns. Avoid visiting each receipt row and sorting a temporary tree.
+  `CREATE INDEX IF NOT EXISTS sub_queue_state_credit ON sub_queue (state, credit)`,
   // second tries (tools/site_batch.sh): n = the times a file's check ran over its time limit and it went back to the
   // queue for one more check; f = the times its check ended with no verdict at all (a runner failure, not the file's)
   // and it went back without spending an attempt; at = the latest. Its own table, so no later deferral's reason erases
@@ -384,7 +386,7 @@ export const isWaste = (reason: string | null | undefined) => {
 };
 /** Columns added to sub_keeps after it was first created (init adds those missing, e.g. on staging). */
 const KEEP_COLUMNS: [string, string][] = [["kept", "INTEGER NOT NULL DEFAULT 0"], ["lone_since", "TEXT"], ["lone_at", "TEXT"], ["first_at", "TEXT"]];
-const COUNTS_TTL_MS = 60_000;
+const COUNTS_TTL_MS = 30_000; // the public route shares a copy for another 30 s at most
 /** The purge's candidates (purgeCandidates): the newest receipts of each path named that it reads (older ones: the sweep). */
 const PURGE_PER_PATH = 16;
 /** The oldest index the purge acts on by default (lib/mainpurge.ts PURGE_MAX_AGE_MS, which the route passes). */
@@ -721,7 +723,7 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
   }
 
   // --- the queue (phase 2) -------------------------------------------------------------------------------------------
-  async claim(n: number, maxBytes: number, claim: string, leaseSeconds: number, now: Date, receivedBefore: string, opts: { main?: string; noLocal?: boolean; needsLocalOnly?: boolean; openPrs?: ReadonlySet<number> } = {}): Promise<QueueFile[]> {
+  async claim(n: number, maxBytes: number, claim: string, leaseSeconds: number, now: Date, receivedBefore: string, opts: { main?: string; noLocal?: boolean; needsLocalOnly?: boolean; openPrs?: ReadonlySet<number>; onReplay?: () => void } = {}): Promise<QueueFile[]> {
     await this.init();
     const nowIso = now.toISOString(), until = new Date(now.getTime() + leaseSeconds * 1000).toISOString();
     // (with every claim that has held each file, this one included: tools/site_batch.sh "landed earlier")
@@ -740,9 +742,12 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
     // filed early (prereqHold): a claim already recorded only reads what it holds (nothing of the rule's maintenance runs
     // for it); otherwise before this claim is recorded, so a retry after any failure claims as the first try would; null
     // (nothing held) unless the index is fresh and a prerequisite waits at the site. Never throws.
-    if ((this.prereqDeps || opts.openPrs?.size) && await this.db.prepare("SELECT 1 AS x FROM sub_claim_ids WHERE claim = ?").bind(claim).first()) {
-      await record(); return this.withGroups((await held()).results.map(toQueueFile));
-    }
+    const replay = async () => {
+      opts.onReplay?.();
+      await record();
+      return this.withGroups((await held()).results.map(toQueueFile));
+    };
+    if (await this.db.prepare("SELECT 1 AS x FROM sub_claim_ids WHERE claim = ?").bind(claim).first()) return replay();
     let hold = await this.prereqHold(now, opts.main);
     // (filing-order deferrals still behind an open pull request or batch: kept waiting, not claimed to be deferred again;
     // before the claim id is registered; fail open: a failed hold leaves the claim as it was)
@@ -760,8 +765,6 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
       });
       if (st) console.log(`claim ${claim}: filing-order hold: ${st.held} held, ${opts.openPrs.size} open pull requests (due ${st.due}, behind an open one ${st.open}, freed by a sibling ${st.freed})`);
     } else console.log(`claim ${claim}: filing-order hold off: no open pull requests on the list`);
-    const fresh = changes(await this.db.prepare("INSERT OR IGNORE INTO sub_claim_ids (claim, at) VALUES (?, ?)").bind(claim, nowIso).run());
-    if (!fresh) { await record(); return this.withGroups((await held()).results.map(toQueueFile)); }
     // Claimable: queued (and not deferred), or claimed under a lease that ran out; received before the cut-off; and no
     // earlier receipt of the same path from another submission still outstanding (receipt order holds across jobs).
     // A submission is claimed whole or not at all: none of its files deferred, held by a live claim, or behind an earlier
@@ -847,6 +850,13 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
       ).bind(nowIso, receivedBefore, starve, recent, new Date(overdue).toISOString(),
         got > 0 ? 1 : 0, n - got, maxBytes - bytes, LAPSES_ALONE, JSON.stringify(Object.fromEntries(per)), cap, n, refusedTaken, new Date(waited).toISOString(),
         ...(hd ? [hd.since, hd.gen] : [])).all<{ others: number; na: number; cw: number; over: number; submission: string; first: number; files: number; size: number; seqs: string; handle: string; received: string; failed: number; ever: number; starved: number; last_keep: string; first_keep: string | null; lapses: number; penalized: number; guard_only: number; turn: number }>());
+      // The first candidate scan may time out. Only register after it succeeds (even for
+      // an empty window), before touching any share slot or acquiring any file. Racing
+      // requests must still win this single insert, and each UPDATE rechecks eligibility.
+      if (round === 0) {
+        const fresh = changes(await this.db.prepare("INSERT OR IGNORE INTO sub_claim_ids (claim, at) VALUES (?, ?)").bind(claim, nowIso).run());
+        if (!fresh) return replay();
+      }
       const win = rows.results.filter((g) => !Number(g.guard_only));
       const extra = rows.results.filter((g) => Number(g.guard_only) === 1 && !win.some((x) => x.submission === g.submission));
       // A penalized handle (waste rate) is at the back: while any other handle's submission is a candidate, its
@@ -2018,7 +2028,7 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
       .bind(r.main, observed).first<{ d: number }>();
     return dup ? "ok" : "base_mismatch";
   }
-  /** How many receipts stand where: a scan of the queue, so computed at most once a minute per isolate (the public,
+  /** How many receipts stand where: a scan of the queue, so computed at most once every 30 seconds per isolate (the public,
    * unauthenticated GET /api/queue serves it). One scan at a time: requests that find the counts missing or stale while
    * a scan runs wait for that scan instead of starting their own (a burst on a cold isolate costs one scan, not one
    * each); a failed scan is shared by its waiters and the next request starts a new one. */

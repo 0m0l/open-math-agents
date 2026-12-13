@@ -55,6 +55,12 @@ export function deskScopeOf(args: Record<string, unknown>, explicit?: DeskScope)
   if (typeof args.problem === "string" && biologyProblem(args.problem)) return "bio";
   return "main";
 }
+/** Optional Postgres routes. Missing flags retain auto-detection for other deployments. */
+export function postgresRouteOff(scope: DeskScope, feature: "SWARM" | "TELEMETRY"): boolean {
+  if (scope !== "main" || !SUPABASE) return false;
+  const settings = cfEnv as unknown as { OMA_SUPABASE_SWARM?: string; OMA_SUPABASE_TELEMETRY?: string };
+  return (feature === "SWARM" ? settings?.OMA_SUPABASE_SWARM : settings?.OMA_SUPABASE_TELEMETRY) === "0";
+}
 /** Whether a desk is configured: biology's is the main one unless it has its own. */
 export const deskOnlineFor = (scope: DeskScope) => (scope === "bio" && bioDeskBound) || deskOnline;
 
