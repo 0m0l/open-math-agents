@@ -104,7 +104,7 @@ private theorem lists_on_even_cycle {m : ℕ} [NeZero m] (hm : 4 ≤ m) (heven :
       have hj : j = i := add_right_cancel same
       have hnext : c (j + 1) = x := by
         change u (j + 1 - a).val = x
-        rw [step]
+        simp only [step, u, consecutiveColors]
       intro he
       have hmem := color_mem j
       rw [congrArg P hj] at hmem
@@ -172,7 +172,7 @@ private theorem color_of_even_cycle {V : Type} [Fintype V] [DecidableEq V]
   let color (v : V) := if hv : v ∈ Set.range e then c (Classical.choose hv) else old v
   have cycle_color (i : ZMod m) : color (e i) = c i := by
     have hi : e i ∈ Set.range e := ⟨i, rfl⟩
-    rw [color, dif_pos hi]
+    simp only [color, dif_pos hi]
     exact congrArg c (e.injective (Classical.choose_spec hi))
   have outside_color (v : V) (hv : v ∉ Set.range e) : color v = old v := by
     simp only [color, dif_neg hv]
@@ -198,7 +198,7 @@ private theorem color_of_even_cycle {V : Type} [Fintype V] [DecidableEq V]
   · by_cases hw : w ∈ Set.range e
     · obtain ⟨j, rfl⟩ := hw
       rw [outside_color v hv, cycle_color j]
-      exact (mixed j v hv (G.symm hvw)).symm
+      exact (mixed j v hv hvw.symm).symm
     · rw [outside_color v hv, outside_color w hw]
       exact old_valid hv hw hvw
 
