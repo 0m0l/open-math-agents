@@ -14,6 +14,7 @@ This is a read-only reconciliation aid. It has no production binding, cannot sto
 | previous, current | SHA-256 of initial and current sealed exports, no WAL or journal |
 | policy, restore_policy | Distinct SHA-256 of trusted expanded and ordinary manifests covering exact tools, effective caps, exceptions and route configuration |
 | expected_workers, workers | Sorted exhaustive IDs and observed ID to policy digest map for every enabled checker including remote |
+| initial_claims, current_claims | SHA-256 from the independent append-only claim journal at each checkpoint. Include every attempt and empty claim. Sort by binary claim ID then numerical sequence. Hash compact UTF-8 JSON arrays [claim ID, original registration time, receipt sequence or null for empty] each followed by LF. Reconcile this journal continuously to the authoritative claim stream. Never derive the expected digest from the export under review. Missing journal coverage blocks restoration |
 | checkpoint | Pair of independent last receipt sequence and entry hash |
 | inventory, current_inventory | SHA-256 of immutable claims across other routes including PR number, author, timestamps, exact heads and blobs, base, target, policy and rivals. Any change requires review |
 | priority_evidence, other_pending | SHA-256 of reconciled external order, eligibility, outcomes and credits. Zero outstanding elsewhere |

@@ -93,6 +93,13 @@ def snapshot(path):
             for row in db.execute(f"SELECT * FROM {table} ORDER BY {order}"):
                 h.update(json.dumps(dict(row), sort_keys=True).encode()+b"\n")
             yield h.digest()
+        # Match an independent, append-only observation of every claim, including
+        # short-lived and empty ones. No intermediate attempt may silently vanish.
+        h = hashlib.sha256()
+        for row in db.execute("""SELECT i.claim, i.at, f.seq FROM sub_claim_ids i
+                LEFT JOIN sub_claim_files f USING(claim) ORDER BY i.claim, f.seq"""):
+            h.update((json.dumps(list(row), separators=(",", ":"), ensure_ascii=False)+"\n").encode())
+        yield h.hexdigest()
         yield from receipts(db)
 
 
@@ -119,6 +126,7 @@ def check(before, current, record, pin):
     first, second = snapshot(before), snapshot(current)
     for _ in range(2):
         require(next(first) == next(second))
+    require(next(first) == a["initial_claims"] and next(second) == a["current_claims"])
     for old, new in zip(first, second, strict=True):
         head = [old["seq"], old["entry_hash"]]
         for k in ("entry_hash", "mode", "manifest_hash"):
