@@ -210,7 +210,7 @@ theorem main : H1 → H2 → H3 → OMA.R_oeis_a271620_R1.H3 := by
         2 ^ (2 * k + 3) * (2 * j + 1) =
             2 ^ (12 + (2 * k + 3 - 12)) * (2 * j + 1) :=
           congrArg (fun e : ℕ => 2 ^ e * (2 * j + 1)) hexp
-        _ = _ := by rw [pow_add, Nat.mul_assoc]
+        _ = _ := by rw [pow_add, Nat.mul_assoc, show (2 : ℕ) ^ 12 = 4096 by decide]
     rw [hn]
     exact (h1 g hg _).trans (by omega)
 
