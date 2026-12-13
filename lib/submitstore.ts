@@ -816,10 +816,18 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
       // starvation guard may take (guard_only): the oldest overdue starved submission (first keep
       // CLAIM_STARVE_OVERDUE_HOURS old; a non-penalized handle's first), so the guard reaches it however many others wait
       // (Metavert's P1 on #202397) without it, or its handle, counting in the window's turns or shares.
+      // While empty, byte size never affects the window or either starvation guard.
+      // Keep the blob existence join (covering sha256 index), then read sizes ONLY for
+      // the selected receipts in this same statement. Later windows must filter by bytes
+      // before ranking, so retain their full size calculation. Repeated hashes count twice.
+      const sizeExpr = got ? "SUM(b.size)" : "0";
+      const windowSize = got ? "budget_size" : `(SELECT SUM(blob.size)
+        FROM json_each(picked.seqs) item JOIN sub_receipts receipt ON receipt.seq = item.value
+        JOIN sub_blobs blob ON blob.sha256 = receipt.sha256)`;
       const rows = await holding((hd) => this.db.prepare(
         `WITH c AS MATERIALIZED (SELECT g.*, CASE WHEN g.ever = 1 AND g.last_keep < ?3 THEN 1 ELSE 0 END AS starved,
            CASE WHEN w.handle IS NULL THEN 0 ELSE 1 END AS penalized
-         FROM (SELECT q.submission, MIN(q.seq) AS first, COUNT(*) AS files, SUM(b.size) AS size, '[' || GROUP_CONCAT(q.seq) || ']' AS seqs, MIN(r.handle) AS handle,
+         FROM (SELECT q.submission, MIN(q.seq) AS first, COUNT(*) AS files, ${sizeExpr} AS budget_size, '[' || GROUP_CONCAT(q.seq) || ']' AS seqs, MIN(r.handle) AS handle,
            MIN(r.received_at) AS received, MAX(CASE WHEN k.last_at >= ?4 THEN 1 ELSE 0 END) AS failed,
            MAX(CASE WHEN k.seq IS NOT NULL THEN 1 ELSE 0 END) AS ever, MAX(k.last_at) AS last_keep, MIN(COALESCE(k.first_at, k.since)) AS first_keep, MAX(COALESCE(l.n, 0)) AS lapses
          FROM sub_queue q JOIN sub_receipts r ON r.seq = q.seq JOIN sub_blobs b ON b.sha256 = r.sha256
@@ -828,7 +836,7 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
          LEFT JOIN sub_waste w ON w.handle = lower(g.handle) AND w.until > ?1),
          o AS (SELECT EXISTS (SELECT 1 FROM c WHERE penalized = 0) AS others),
          t AS (SELECT c.*, o.others FROM c CROSS JOIN o WHERE c.penalized = 0 OR o.others = 0),
-         f AS MATERIALIZED (SELECT * FROM t WHERE ?6 = 0 OR (files <= ?7 AND size <= ?8 AND lapses < ?9)),
+         f AS MATERIALIZED (SELECT * FROM t WHERE ?6 = 0 OR (files <= ?7 AND budget_size <= ?8 AND lapses < ?9)),
          p AS MATERIALIZED (SELECT key AS h, value AS taken FROM json_each(?10)),
          cw AS (SELECT EXISTS (SELECT 1 FROM t WHERE failed = 0) AS cw),
          na AS (SELECT MAX(COUNT(DISTINCT lower(handle)), 1) AS na FROM f CROSS JOIN cw WHERE NOT (f.failed = 1 AND cw.cw = 1 AND ?13 + f.files > ?11)),
@@ -839,14 +847,17 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
              WHEN (f.failed = 1 AND cw.cw = 1 AND ?13 + f.files > ?11) OR (na.na > 1 AND COALESCE(p.taken, 0) + f.files > MAX(?11, (?12 + na.na - 1) / na.na)) THEN 1
              ELSE 0 END AS over
            FROM f CROSS JOIN na CROSS JOIN cw LEFT JOIN p ON p.h = lower(f.handle)
-           WHERE NOT (?6 = 1 AND f.failed = 1 AND cw.cw = 1 AND ?13 + f.files > ?11))
+           WHERE NOT (?6 = 1 AND f.failed = 1 AND cw.cw = 1 AND ?13 + f.files > ?11)),
+         picked AS MATERIALIZED (
          SELECT * FROM (SELECT *, 0 AS guard_only, ROW_NUMBER() OVER (PARTITION BY penalized, over, failed, lower(handle) ORDER BY first) AS turn FROM e
            ORDER BY penalized, over, failed, turn, first LIMIT 200)
          UNION ALL
          SELECT * FROM (SELECT t.*, 1 AS na, 0 AS cw, 0 AS over, 1 AS guard_only, 0 AS turn FROM t WHERE ?6 = 0 AND starved = 1
            AND (NOT EXISTS (SELECT 1 FROM t WHERE ever = 0) OR last_keep <= (SELECT MIN(received) FROM t WHERE ever = 0)) ORDER BY first LIMIT 1)
          UNION ALL
-         SELECT * FROM (SELECT c.*, o.others, 1 AS na, 0 AS cw, 0 AS over, 1 AS guard_only, 0 AS turn FROM c CROSS JOIN o WHERE ?6 = 0 AND starved = 1 AND first_keep <= ?5 ORDER BY penalized, first LIMIT 1)`,
+         SELECT * FROM (SELECT c.*, o.others, 1 AS na, 0 AS cw, 0 AS over, 1 AS guard_only, 0 AS turn FROM c CROSS JOIN o WHERE ?6 = 0 AND starved = 1 AND first_keep <= ?5 ORDER BY penalized, first LIMIT 1))
+         SELECT picked.*, ${windowSize} AS size FROM picked
+         ORDER BY guard_only, penalized, over, failed, turn, first`,
       ).bind(nowIso, receivedBefore, starve, recent, new Date(overdue).toISOString(),
         got > 0 ? 1 : 0, n - got, maxBytes - bytes, LAPSES_ALONE, JSON.stringify(Object.fromEntries(per)), cap, n, refusedTaken, new Date(waited).toISOString(),
         ...(hd ? [hd.since, hd.gen] : [])).all<{ others: number; na: number; cw: number; over: number; submission: string; first: number; files: number; size: number; seqs: string; handle: string; received: string; failed: number; ever: number; starved: number; last_keep: string; first_keep: string | null; lapses: number; penalized: number; guard_only: number; turn: number }>());

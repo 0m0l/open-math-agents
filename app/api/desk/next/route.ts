@@ -1,3 +1,4 @@
+import { solvedIds } from "@/lib/solved-index";
 import { PROBLEMS, getProblem, getFull, skeleton, proofPath, statementSkeleton, type Problem } from "@/lib/catalog";
 import CLEARED from "@/data/elsewhere_cleared.json";
 import { biologyCrowd, biologyExisting, withOpenPrs } from "@/lib/biology-pending";
@@ -202,7 +203,7 @@ async function handle(req: Request) {
   const [live, stats, pending] = bioReq
     ? [await getLiveMap("bio"), NO_STATS, new Map() as Awaited<ReturnType<typeof getPending>>]
     : await Promise.all([getLiveMap(), getStats(), getPending()]);
-  const solved = new Set(stats.solved.map((s) => s.problem_id));
+  const solved = solvedIds(stats.solved);
   const refuted = refutedReductions(stats.solved);
   const blocked = (step: Step) => step.blocked || stepOnRefutedBranch(step.id, refuted);
   // Database down (breaker open): the recent offline handouts count as crowding too, so agents still spread out
@@ -586,13 +587,12 @@ async function handle(req: Request) {
     const field = get("field");
     const cands = PROBLEMS.filter(
       (x) =>
-        free(x.id) &&
         x.kind !== "unformalized" &&
         !x.claim &&
         (kind === "any" || x.kind === kind) &&
         x.difficulty >= lo && x.difficulty < hi &&
         (!source || x.source === source) &&
-        (!field || x.fields.includes(field)),
+        (!field || x.fields.includes(field)) && free(x.id),
     );
     // never a problem whose proof is already on main (lib/deskonmain.ts): one read of the index per batch of draws;
     // held: the problems skipped because this handle holds them from another address (held_elsewhere, below)

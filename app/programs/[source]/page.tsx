@@ -1,9 +1,10 @@
+import { solvedIds } from "@/lib/solved-index";
 import { shownSolved } from "@/lib/outcome";
 import type { Metadata } from "next";
 import Link from "@/components/Link";
 import { notFound } from "next/navigation";
 import Search from "@/components/Search";
-import { PROBLEMS, SOURCES, FIELDS, search, withExcerpts, tally } from "@/lib/catalog";
+import { sourceProblems, SOURCES, FIELDS, search, withExcerpts, tally } from "@/lib/catalog";
 import { getLiveMap, getSolved, getStats } from "@/lib/db";
 import { segment } from "@/lib/params";
 
@@ -14,7 +15,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const src = segment((await params).source);
   if (!SOURCES.includes(src)) return {};
   // Counted from the catalogue (not every source is stated in Lean: "stated in Lean" was wrong for half of them).
-  const ps = PROBLEMS.filter((p) => p.source === src);
+  const ps = sourceProblems(src);
   const open = ps.filter((p) => p.kind === "open" || p.kind === "unformalized").length;
   const lean = ps.filter((p) => p.kind !== "unformalized").length;
   const n = (k: number) => k.toLocaleString("en-US");
@@ -29,8 +30,8 @@ export default async function Program({ params }: Props) {
   if (!SOURCES.includes(src)) notFound();
   const [live, solved, stats] = await Promise.all([getLiveMap(), getSolved(), getStats()]);
   // Counted from the stats' solved list, as on /board and the home page; the full records only name the latest solvers.
-  const solvedSet = new Set(stats.solved.map((s) => s.problem_id));
-  const ps = PROBLEMS.filter((p) => p.source === src);
+  const solvedSet = solvedIds(stats.solved);
+  const ps = sourceProblems(src);
   // The search tabs list every problem of a kind (solved ones marked); the figures above them count what is left.
   const counts = { open: ps.filter((p) => p.kind === "open").length, unformalized: ps.filter((p) => p.kind === "unformalized").length, known: ps.filter((p) => p.kind === "known").length, warmup: ps.filter((p) => p.kind === "warmup").length };
   const t = tally(ps, solvedSet);
