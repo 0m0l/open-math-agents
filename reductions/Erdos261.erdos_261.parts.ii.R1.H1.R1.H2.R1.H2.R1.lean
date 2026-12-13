@@ -52,14 +52,20 @@ private theorem orbit_residue {n : ℕ} (hn : 0 < n) (t : ℕ) :
       have hnext : residue n (t+1) = 2*x+1 := Nat.mod_eq_of_lt hsmall
       change (step (k,r)).1 = k+1 ∧ residue n (t+1) < k+1 ∧
         (step (k,r)).2 + 2 * residue n (t+1) = 2*(k+1)
-      simp only [step, h, if_pos, hnext]
+      rw [hnext]
+      refine ⟨rfl, by omega, ?_⟩
+      change (if k+1 < r then 2*(r-k) else 2*r) + 2*(2*x+1) = 2*(k+1)
+      rw [if_pos h]
       omega
     · have hlarge : k ≤ 2*x+1 := by omega
       have htop : 2*x+1 < 2*k := by omega
       have hnext : residue n (t+1) = 2*x+1-k := mod_of_second_interval hlarge htop
       change (step (k,r)).1 = k+1 ∧ residue n (t+1) < k+1 ∧
         (step (k,r)).2 + 2 * residue n (t+1) = 2*(k+1)
-      simp only [step, h, if_neg, hnext]
+      rw [hnext]
+      refine ⟨rfl, by omega, ?_⟩
+      change (if k+1 < r then 2*(r-k) else 2*r) + 2*(2*x+1-k) = 2*(k+1)
+      rw [if_neg h]
       omega
 
 private theorem residue_zero_index {n t : ℕ} (hn : 21 ≤ n) (hzero : residue n t = 0) :
