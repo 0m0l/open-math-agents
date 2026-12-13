@@ -10,16 +10,16 @@ noncomputable section
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
 
 /-- Complex polarization with the inner product linear in its second argument. -/
-private def polarize (q : E → ℂ) (x y : E) : ℂ :=
+private def q0 (q : E → ℂ) (x y : E) : ℂ :=
   (q (x + y) - q (x - y) - Complex.I * q (x + Complex.I • y) +
     Complex.I * q (x - Complex.I • y)) / 4
 
-private lemma polarize_bound {q : E → ℂ} {M : ℝ} (hq : ∀ x, ‖q x‖ ≤ M * ‖x‖ ^ 2)
-    (x y : E) : ‖polarize q x y‖ ≤ M * (‖x‖ ^ 2 + ‖y‖ ^ 2) := by
+private lemma q1 {q : E → ℂ} {M : ℝ} (hq : ∀ x, ‖q x‖ ≤ M * ‖x‖ ^ 2)
+    (x y : E) : ‖q0 q x y‖ ≤ M * (‖x‖ ^ 2 + ‖y‖ ^ 2) := by
   have pair (z : E) : ‖q (x + z)‖ + ‖q (x - z)‖ ≤ M * (2 * (‖x‖ ^ 2 + ‖z‖ ^ 2)) := by
     rw [← parallelogram_law_with_norm ℂ, mul_add]
     exact add_le_add (hq _) (hq _)
-  unfold polarize
+  unfold q0
   rw [norm_div, RCLike.norm_ofNat, div_le_iff₀ (by norm_num : (0 : ℝ) < 4)]
   refine (norm_add_le _ _).trans ?_
   refine (add_le_add_left (norm_sub_le _ _) _).trans ?_
@@ -29,7 +29,7 @@ private lemma polarize_bound {q : E → ℂ} {M : ℝ} (hq : ∀ x, ‖q x‖ �
   rw [norm_smul, Complex.norm_I, one_mul] at hi
   linarith only [pair y, hi]
 
-private lemma form_bound (B : E →ₗ⋆[ℂ] E →ₗ[ℂ] ℂ) {M : ℝ}
+private lemma q2 (B : E →ₗ⋆[ℂ] E →ₗ[ℂ] ℂ) {M : ℝ}
     (h : ∀ x y, ‖B x y‖ ≤ M * (‖x‖ ^ 2 + ‖y‖ ^ 2)) (x y : E) :
     ‖B x y‖ ≤ 2 * M * ‖x‖ * ‖y‖ := by
   by_cases hx : x = 0
@@ -46,41 +46,41 @@ private lemma form_bound (B : E →ₗ⋆[ℂ] E →ₗ[ℂ] ℂ) {M : ℝ}
 
 variable [CompleteSpace E]
 
-private lemma polarize_tendsto (A : ℕ → E →L[ℂ] E) (q : E → ℂ)
+private lemma q3 (A : ℕ → E →L[ℂ] E) (q : E → ℂ)
     (h : ∀ x, Tendsto (fun n => inner ℂ x (A n x)) atTop (𝓝 (q x))) (x y : E) :
-    Tendsto (fun n => inner ℂ x (A n y)) atTop (𝓝 (polarize q x y)) := by
-  have hp (n : ℕ) : inner ℂ x (A n y) = polarize (fun z => inner ℂ z (A n z)) x y := by
-    simpa only [ContinuousLinearMap.coe_coe, ContinuousLinearMap.adjoint_inner_left, polarize]
+    Tendsto (fun n => inner ℂ x (A n y)) atTop (𝓝 (q0 q x y)) := by
+  have hp (n : ℕ) : inner ℂ x (A n y) = q0 (fun z => inner ℂ z (A n z)) x y := by
+    simpa only [ContinuousLinearMap.coe_coe, ContinuousLinearMap.adjoint_inner_left, q0]
       using inner_map_polarization' (ContinuousLinearMap.adjoint (A n)).toLinearMap x y
   simp only [hp]
   exact ((((h _).sub (h _)).sub ((h _).const_mul Complex.I)).add
     ((h _).const_mul Complex.I)).div_const 4
 
 /-- A pointwise limit of operator quadratic forms with a quadratic bound is representable. -/
-private lemma represent_limit (A : ℕ → E →L[ℂ] E) (q : E → ℂ) {M : ℝ}
+private lemma q4 (A : ℕ → E →L[ℂ] E) (q : E → ℂ) {M : ℝ}
     (hq : ∀ x, ‖q x‖ ≤ M * ‖x‖ ^ 2)
     (h : ∀ x, Tendsto (fun n => inner ℂ x (A n x)) atTop (𝓝 (q x))) :
     ∃ T : E →L[ℂ] E, ∀ x, inner ℂ x (T x) = q x := by
-  have hp := polarize_tendsto A q h
-  have hadd (x y z : E) : polarize q (x + y) z = polarize q x z + polarize q y z := by
+  have hp := q3 A q h
+  have hadd (x y z : E) : q0 q (x + y) z = q0 q x z + q0 q y z := by
     apply tendsto_nhds_unique (hp _ _)
     simp only [inner_add_left]
     exact (hp x z).add (hp y z)
   have hsmul (c : ℂ) (x y : E) :
-      polarize q (c • x) y = starRingEnd ℂ c • polarize q x y := by
+      q0 q (c • x) y = starRingEnd ℂ c • q0 q x y := by
     apply tendsto_nhds_unique (hp _ _)
     simp only [inner_smul_left, smul_eq_mul]
     exact (hp x y).const_mul _
-  have hadd' (x y z : E) : polarize q x (y + z) = polarize q x y + polarize q x z := by
+  have hadd' (x y z : E) : q0 q x (y + z) = q0 q x y + q0 q x z := by
     apply tendsto_nhds_unique (hp _ _)
     simp only [map_add, inner_add_right]
     exact (hp x y).add (hp x z)
-  have hsmul' (c : ℂ) (x y : E) : polarize q x (c • y) = c • polarize q x y := by
+  have hsmul' (c : ℂ) (x y : E) : q0 q x (c • y) = c • q0 q x y := by
     apply tendsto_nhds_unique (hp _ _)
     simp only [map_smul, inner_smul_right, smul_eq_mul]
     exact (hp x y).const_mul _
-  let B := LinearMap.mk₂'ₛₗ (starRingEnd ℂ) (RingHom.id ℂ) (polarize q) hadd hsmul hadd' hsmul'
-  let C := B.mkContinuous₂ (2 * M) (form_bound B (polarize_bound hq))
+  let B := LinearMap.mk₂'ₛₗ (starRingEnd ℂ) (RingHom.id ℂ) (q0 q) hadd hsmul hadd' hsmul'
+  let C := B.mkContinuous₂ (2 * M) (q2 B (q1 hq))
   -- Riesz places the representing operator in the first slot.
   refine ⟨ContinuousLinearMap.adjoint (continuousLinearMapOfBilin C), fun x => ?_⟩
   rw [ContinuousLinearMap.adjoint_inner_right, continuousLinearMapOfBilin_apply]
@@ -88,17 +88,17 @@ private lemma represent_limit (A : ℕ → E →L[ℂ] E) (q : E → ℂ) {M : �
 
 variable {R : SpectralResolution}
 
-private lemma total_mass (hR : IsEngelResolution R) (u : L2) :
+private lemma q5 (hR : IsEngelResolution R) (u : L2) :
     R.scalarMeasure u univ = ENNReal.ofReal (‖u‖ ^ 2) := by
   rw [hR.2.2.2.1 u univ MeasurableSet.univ, hR.1, ContinuousLinearMap.id_apply]
 
-private lemma finite_spectral (hR : IsEngelResolution R) (u : L2) :
+private lemma q6 (hR : IsEngelResolution R) (u : L2) :
     IsFiniteMeasure (R.scalarMeasure u) := by
   constructor
-  rw [total_mass hR]
+  rw [q5 hR]
   exact ENNReal.ofReal_lt_top
 
-private lemma projection_inner (hR : IsEngelResolution R) (u : L2)
+private lemma q7 (hR : IsEngelResolution R) (u : L2)
     {s : Set ℝ} (hs : MeasurableSet s) :
     inner ℂ u (R.projection s u) = ((R.scalarMeasure u).real s : ℂ) := by
   have hid := hR.2.1 s s hs hs
@@ -110,19 +110,19 @@ private lemma projection_inner (hR : IsEngelResolution R) (u : L2)
     hR.2.2.1 s hs, he]
 
 /-- Each value of a simple function weights the projection onto its fiber. -/
-private def simpleOp (R : SpectralResolution) (f : SimpleFunc ℝ ℂ) : L2 →L[ℂ] L2 :=
+private def q8 (R : SpectralResolution) (f : SimpleFunc ℝ ℂ) : L2 →L[ℂ] L2 :=
   ∑ c ∈ f.range, c • R.projection (f ⁻¹' {c})
 
-private lemma simpleOp_inner (hR : IsEngelResolution R) (f : SimpleFunc ℝ ℂ) (u : L2) :
-    inner ℂ u (simpleOp R f u) = ∫ r, f r ∂(R.scalarMeasure u) := by
-  let := finite_spectral hR u
-  rw [simpleOp, sum_apply, inner_sum,
+private lemma q9 (hR : IsEngelResolution R) (f : SimpleFunc ℝ ℂ) (u : L2) :
+    inner ℂ u (q8 R f u) = ∫ r, f r ∂(R.scalarMeasure u) := by
+  let := q6 hR u
+  rw [q8, sum_apply, inner_sum,
     f.integral_eq_sum f.integrable_of_isFiniteMeasure]
   refine Finset.sum_congr rfl fun c _ => ?_
   rw [smul_apply, inner_smul_right,
-    projection_inner hR u (f.measurableSet_fiber c), Complex.real_smul, mul_comm]
+    q7 hR u (f.measurableSet_fiber c), Complex.real_smul, mul_comm]
 
-private lemma measurable_extension {F : Ici (0 : ℝ) → ℂ} (hF : Measurable F) :
+private lemma q10 {F : Ici (0 : ℝ) → ℂ} (hF : Measurable F) :
     Measurable (extendMultiplier F) := by
   have he : extendMultiplier F =
       (Ici (0 : ℝ)).indicator (fun r => F ⟨max 0 r, mem_Ici.mpr (le_max_left 0 r)⟩) := by
@@ -135,7 +135,7 @@ theorem OMA.solution : OMA.R_arxiv_2610_08976_R1.H1 := by
   rintro R hR F hF ⟨M, hM⟩
   have h0 : 0 ≤ M := (norm_nonneg _).trans (hM ⟨0, self_mem_Ici⟩)
   let g := extendMultiplier F
-  have hg : Measurable g := measurable_extension hF
+  have hg : Measurable g := q10 hF
   have hb (r : ℝ) : ‖g r‖ ≤ M := by
     unfold g extendMultiplier
     split
@@ -145,15 +145,15 @@ theorem OMA.solution : OMA.R_arxiv_2610_08976_R1.H1 := by
   let s := {z : ℂ | ‖z‖ ≤ M}
   have hs : (0 : ℂ) ∈ s := norm_zero.le.trans h0
   let f := SimpleFunc.approxOn g hg s 0 hs
-  apply represent_limit (fun n => simpleOp R (f n))
+  apply q4 (fun n => q8 R (f n))
     (fun u => ∫ r, g r ∂(R.scalarMeasure u)) (M := M)
   · intro u
-    let := finite_spectral hR u
+    let := q6 hR u
     refine (norm_integral_le_of_norm_le_const (ae_of_all _ hb)).trans_eq ?_
-    rw [Measure.real, total_mass hR, ENNReal.toReal_ofReal (sq_nonneg _)]
+    rw [Measure.real, q5 hR, ENNReal.toReal_ofReal (sq_nonneg _)]
   · intro u
-    let := finite_spectral hR u
-    simp only [simpleOp_inner hR]
+    let := q6 hR u
+    simp only [q9 hR]
     refine tendsto_integral_of_dominated_convergence (fun _ => M)
       (fun n => (f n).measurable.aestronglyMeasurable) (integrable_const M) ?_ ?_
     · exact fun n => ae_of_all _ fun r => SimpleFunc.approxOn_mem hg hs n r
