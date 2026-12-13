@@ -263,9 +263,8 @@ lemma rotate {u v : ℝ} (huv : u^2 + v^2 = 1) :
   have h : (μ.prod μ).map ((fun z : ℝ × ℝ => u * z.1) + (fun z => v * z.2)) =
       gaussianReal (u * 0 + v * 0)
         (NNReal.mk (u^2) (sq_nonneg _) * 1 + NNReal.mk (v^2) (sq_nonneg _) * 1) := by
-    first
-    | exact gaussianReal_add_gaussianReal_of_indepFun hind huLaw.map_eq hvLaw.map_eq
-    | exact gaussianReal_add_gaussianReal_of_indepFun hind huLaw hvLaw
+    rw [hind.map_add_eq_map_conv_map₀ huLaw.aemeasurable hvLaw.aemeasurable,
+      huLaw.map_eq, hvLaw.map_eq, gaussianReal_conv_gaussianReal]
   have hv : NNReal.mk (u^2) (sq_nonneg _) + NNReal.mk (v^2) (sq_nonneg _) = 1 :=
     NNReal.eq huv
   simp only [mul_zero, zero_add, mul_one, hv] at h
