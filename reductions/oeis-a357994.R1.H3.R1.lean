@@ -42,6 +42,8 @@ def H2 : Prop :=
           ∃ L : ℕ, L.Prime ∧ L ≤ p * (n * n) ∧
             ∀ t ∈ seqList (k + 1), ¬ L ∣ t
 
+section
+
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/e0dfb0cc794637d33127087327143083939f1fb4/proofs/oeis-a357994.R1.H2.lean#L33-L42 (via LTS Wiki)
 private theorem fold_constant (l : List ℕ) (v : ℕ)
     (h : ∀ x ∈ l, x = v) :
@@ -223,6 +225,8 @@ private theorem eventually_above (b : ℕ) : ∃ N : ℕ, ∀ i ≥ N, b < a (i 
       have hNi := hN i hi
       have hne : a (i + 3) ≠ b + 1 := fun h => hex ⟨i, h⟩
       omega
+
+end
 
 theorem main : H1 → H2 → OMA.R_oeis_a357994_R1.H3 := by
   intro hExceptional hPartners p hp hp2 B
