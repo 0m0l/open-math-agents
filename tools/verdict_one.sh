@@ -755,6 +755,17 @@ local_lint_main() (
 )
 WRITER_ADMISSION=""
 if [ "$VERDICT" = "accepted" ]; then
+  # The files API can supply the diff even when we already fetched the head.
+  # Read only this immutable blob, never a worktree copy. On a failed read
+  # retry the review without first fetching a moving main or installing bytes.
+  if git --no-lazy-fetch -C base cat-file blob "$HEAD_SHA:$FPATH" > checked.lean 2>/dev/null; then
+    tick bloblocal
+  else
+    tick blobapi
+    gh api "repos/$REPO/contents/$FPATH?ref=$HEAD_SHA" --jq .content > checked.b64
+    base64 -d < checked.b64 > checked.lean
+    tick blobready
+  fi
   WRITER_ADMISSION=$(writer_admission_mode) || WRITER_ADMISSION=""
   # main moves every few seconds (merges): lint against its latest statements, reductions and catalogue, so a proof of a
   # problem whose statement was merged minutes ago is not refused for a missing statement
@@ -787,11 +798,7 @@ if [ "$VERDICT" = "accepted" ]; then
       gh api "repos/$REPO/contents/$FPATH?ref=main" --jq .content | base64 -d > old.lean
     fi
   fi
-  if [ "$GITREF" = 1 ] && git -C base show "$HEAD_SHA:$FPATH" > checked.lean 2>/dev/null; then
-    cp checked.lean "base/$FPATH"
-  else
-    gh api "repos/$REPO/contents/$FPATH?ref=$HEAD_SHA" --jq .content | base64 -d > "base/$FPATH"
-  fi
+  cp checked.lean "base/$FPATH"
   if [ "$MODE" = replace ]; then
     read -r RES NEWLEN OLDLEN < <(python3 -I base/tools/prooflen.py old.lean "base/$FPATH")
     if [ "$RES" != shorter ]; then
