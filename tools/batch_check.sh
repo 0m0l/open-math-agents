@@ -1005,15 +1005,18 @@ deferred = {tuple(r[:2]) for r in rows("deferred.tsv", 2)}
 now = int(time.time())
 groups = {}
 unreported = {}
+resolved = []
 for p, h, m in opened:
     d = meta.get(m)
     known = d and d[1] == h and d[5] == "1"
     if not known or (p, h) in done:
         if (p, h) in answered and (p, h) not in reviewed:
-            _, mark = answered[p, h]
+            stamp, mark = answered[p, h]
             # Prefer the verified current diff. The stored path protects a
             # pending proof even while a refreshed merge ref is undescribed.
             key = d[4] if known and d[3] == "1" else mark
+            if mark in ("green", "fault") and key.startswith("proofs/"):
+                resolved.append(f"{p}\t{h}\t{stamp}\t{key}\n")
             if (reviewed and not mark and known) or (mark and mark != "failed" and key.startswith("proofs/")):
                 pr = int(p)
                 unreported[key] = min(pr, unreported.get(key, pr))
@@ -1022,6 +1025,11 @@ for p, h, m in opened:
     if zlib.crc32(key.encode()) % shards != shard:
         continue
     groups.setdefault(key, []).append((int(p), h, m, int(d[2])))
+# Once an individual check's path is verified, keep it across merge-ref
+# refreshes and publication. Preserve the original recovery clock.
+if resolved:
+    with open(os.path.join(bc, "done.tsv"), "a") as sink:
+        sink.writelines(resolved)
 cands = []
 for key, items in groups.items():
     if any(str(i[0]) in running for i in items):

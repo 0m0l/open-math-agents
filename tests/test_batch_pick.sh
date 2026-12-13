@@ -137,6 +137,10 @@ cmp "$T/accepted" "$BC/pub/done.tsv"
 printf '1\t%s\t1\tgreen\n' "$(h 1)" > "$BC/done.tsv"
 cp "$BC/done.tsv" "$BC/rej.tsv"
 [[ $(pick 0) == "2 $(h 2) m2" ]]
+# Retain the verified path if GitHub refreshes the merge ref at the same head.
+sed 's/ m1$/ refreshed/' "$T/open" > "$BC/open.txt"
+[[ $(pick 0) == "2 $(h 2) m2" ]]
+cp "$T/open" "$BC/open.txt"
 cut -f1-3 "$BC/done.tsv" > "$BC/recheck.tsv"
 [[ $(pick 2) == "1 $(h 1) m1" ]]
 # A rejected recheck releases the file even with unrelated receipts.
