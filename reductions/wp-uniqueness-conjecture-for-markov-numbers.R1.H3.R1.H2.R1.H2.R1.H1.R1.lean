@@ -20,6 +20,8 @@ private structure Row where
   childMiddle : ℕ
   deriving Inhabited
 
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 8000000 in
 /-- Entries are sorted by maximum. The last two fields identify upward rows.
 They equal the row count when the corresponding child lies beyond the bound. -/
 private def blocks : List (List Row) :=
