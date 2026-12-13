@@ -295,7 +295,7 @@ private theorem reflectOneThreeNegTen {n u v w : ℕ}
   let a := u+t
   let b := v+3*t
   let c := 10*t-w
-  have ha : a=u+t := by dsimp [a]; omega
+  have ha : a=u+t := rfl
   have hb : b=v+3*t := rfl
   have hc : c+w=10*t := by dsimp [c]; omega
   have hao : a%2=1 := by omega
@@ -332,7 +332,7 @@ private theorem reflectOneThreeNegTen {n u v w : ℕ}
 /- Private A287616 W7 helper, no Lean check. Uses signed first coordinate
 before taking its absolute value; denominator 18 can be handled directly
 using gcd(18,b)=1 in either sign case. -/
-set_option maxHeartbeats 1500000 in
+set_option maxHeartbeats 3000000 in
 private theorem reflectTwoNegThreeNegOne {n u v w : ℕ}
     (hQ : 15*u^2+5*v^2+3*w^2=120*n+23)
     (hg : u.gcd (v.gcd w)=1)
@@ -395,8 +395,12 @@ private theorem reflectTwoNegThreeNegOne {n u v w : ℕ}
       · exact OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.lin (-30) 3 (-3) (by push_cast; omega) da db dc
       · exact OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.lin (-10) (-5) 17 (by push_cast; omega) da db dc
   · apply OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.rank_lt hQ'
-    rw [OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.wt_odd hao (show b%2=1 by omega) hco,
-      OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.wt_odd hu (show v%2=1 by omega) hwo]
+    have hbo : b%2=1 := by
+      simpa only [hb6] using (Nat.mod_mod_of_dvd b (by decide : 2 ∣ 6)).symm
+    have hvo : v%2=1 := by
+      simpa only [hv] using (Nat.mod_mod_of_dvd v (by decide : 2 ∣ 6)).symm
+    rw [OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.wt_odd hao hbo hco,
+      OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1.wt_odd hu hvo hwo]
     simp [hb6,hc10,hv,hw,hr]
 
 
@@ -501,7 +505,8 @@ private theorem reflectOneNegThreeOne {n u v w : ℕ}
         decide +kernel
       rcases hh ⟨d,Nat.lt_succ_of_le (Nat.le_of_dvd (by decide) hd)⟩ hd with h|h|h
       · exact h
-      · subst d
+      · change d = 7 at h
+        subst d
         exact False.elim (h7 ⟨da,db,dc⟩)
       · have hb3 := h.trans db
         omega
