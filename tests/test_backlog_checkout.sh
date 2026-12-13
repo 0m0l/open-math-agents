@@ -26,9 +26,18 @@ case "$*" in
     mkdir -p art
     echo '{"verdict":"accepted"}' > art/verdict.json
     ;;
-  'api repos/test/backlog/contents/proofs/example.lean?ref=main')
+  'api repos/test/backlog/pulls/'[12]' --jq '*) echo "head-${2##*/}" ;;
+  'api -H Accept: application/vnd.github.object+json repos/test/backlog/contents/proofs/example.lean?ref=main')
+    if [[ -n ${BACKLOG_TEST_SHA:-} ]]; then
+      printf '{"type":"file","path":"proofs/example.lean","sha":"%s","encoding":"none","content":""}\n' "$BACKLOG_TEST_SHA"
+      exit 0
+    fi
     echo 'gh: Not Found (HTTP 404)' >&2
     exit 1
+    ;;
+  'api -H Accept: application/vnd.github.raw+json repos/test/backlog/contents/proofs/example.lean?ref=main')
+    echo raw >> "$BACKLOG_TEST_MERGES.reads"
+    cat "$BACKLOG_TEST_INCUMBENT"
     ;;
   'api -H Accept: application/vnd.github.raw+json repos/test/backlog/contents/proofs/example.lean?ref=head-'*)
     printf 'theorem example : True := trivial\n'
@@ -37,7 +46,7 @@ case "$*" in
   'pr merge 2 --repo test/backlog --squash --match-head-commit head-2')
     echo "$3" >> "$BACKLOG_TEST_MERGES"
     ;;
-  'pr comment '*|'pr edit '*) : ;;
+  'pr close '*|'pr comment '*|'pr edit '*) echo "$2 $3" >> "$BACKLOG_TEST_MERGES.actions" ;;
   *) echo "unexpected GitHub call: $*" >&2; exit 1 ;;
 esac
 SH
@@ -46,7 +55,7 @@ chmod +x "$scratch/bin/gh"
 make_pass() {
   local pass=$1
   mkdir -p "$pass/base/tools"
-  cp "$repo"/tools/{backlog_pass.sh,flagged_hold.sh,merger_spacing.sh,gh_get.sh} "$pass/base/tools/"
+  cp "$repo"/tools/{backlog_pass.sh,flagged_hold.sh,merger_spacing.sh,gh_get.sh,prooflen.py} "$pass/base/tools/"
   cat > "$pass/base/tools/lint.py" <<'PY'
 import os
 import sys
@@ -86,6 +95,28 @@ for lane in lane_0 lane_1; do
 done
 [[ ! -e "$parallel/base/proofs" ]]
 printf '1\n2\n' | cmp - <(sort "$BACKLOG_TEST_MERGES")
+
+# Above 1 MiB the API metadata has no inline bytes. The incumbent's raw bytes
+# normalize to the same proof. A moved blob must leave both reviews untouched.
+inc="$scratch/incumbent"
+python3 -I -c 'print("theorem example : True := trivial\n--" + "x" * 1048576)' > "$inc"
+for variant in exact changed; do
+  pass="$scratch/$variant"
+  make_pass "$pass"
+  sha=$(git hash-object --no-filters "$inc")
+  if [[ $variant == changed ]]; then sha=$(printf 'another blob' | git hash-object --stdin); fi
+  : > "$BACKLOG_TEST_MERGES"
+  : > "$BACKLOG_TEST_MERGES.actions"
+  : > "$BACKLOG_TEST_MERGES.reads"
+  run_pass "$pass" env LANES=1 BACKLOG_REUSE_BASE=1 BACKLOG_TEST_SHA="$sha" BACKLOG_TEST_INCUMBENT="$inc" > "$pass/log"
+  printf 'raw\nraw\n' | cmp - "$BACKLOG_TEST_MERGES.reads"
+  [[ ! -s "$BACKLOG_TEST_MERGES" ]]
+  if [[ $variant == exact ]]; then
+    printf 'close 1\nclose 2\n' | cmp - <(grep '^close ' "$BACKLOG_TEST_MERGES.actions")
+  else
+    [[ ! -s "$BACKLOG_TEST_MERGES.actions" ]]
+  fi
+done
 
 broken="$scratch/broken"
 make_pass "$broken"

@@ -66,7 +66,8 @@ lane() {  # $1 = lane number; works in lane_$1/ with its own base/ checkout and 
   fi
   [ "$V" = accepted ] || { echo "#$PR: check verdict is $V"; continue; }
   BLOB=$(jq -er '.[0].sha' files.json) || continue
-  if gh api "repos/$REPO/contents/$FPATH?ref=main" > incumbent.json 2> incumbent.err; then
+  # Above 1 MB the Contents API supports only object metadata or raw bytes.
+  if gh api -H 'Accept: application/vnd.github.object+json' "repos/$REPO/contents/$FPATH?ref=main" > incumbent.json 2> incumbent.err; then
     OLD_BLOB=$(jq -er --arg p "$FPATH" 'select(.type == "file" and .path == $p) | .sha' incumbent.json) || continue
     if [[ "$FPATH" == proofs/* ]]; then
       # A proof filed as an addition can qualify as a replacement after another proof lands.
