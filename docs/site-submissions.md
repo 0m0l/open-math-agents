@@ -359,15 +359,24 @@ after two more.
 
 The batch loop claims from the site once per pass in each of its six shards (`tools/batch_pr.sh` `site_pass`), after
 that pass's batches; a pass can take the whole run, so the queue got about two claims an hour (4 Dec: ~12,000 receipts
-queued, ~480 received and ~56 landed an hour). batch-pr.yml's loop therefore also runs the jobs `site-0` and `site-1`
-(`tools/site_lane.sh`): each claims again as soon as a claim ends, for the loop's 200 minutes, while the public count
+queued, ~480 received and ~56 landed an hour). batch-pr.yml therefore also runs two site lanes, `site-0` and `site-1`
+(`tools/site_lane.sh`): each claims again as soon as a claim ends, for 200 minutes, while the public count
 `counts.queued` is at least `SITE_LANE_MIN_QUEUED` (500); under it, the lane looks again every
 `SITE_LANE_IDLE_SECONDS` (300) and stops after `SITE_LANE_IDLE_EXIT_MINUTES` (30). Every claim is `tools/site_batch.sh`
 itself: the same claim order on the site, the same filing order against pull requests and batches, the same checks,
 landing gap, report and credit; the lane only claims more often. It lists the open batches itself at most every
-`SITE_LANE_LIST_MINUTES` (45) and hands the list to its claims as the loop does (`SITE_OPEN_QUEUE`). The lanes never
-start the next run (the shards do). To run fewer or more lanes, edit the `"site-<n>"` entries of the matrix; with none,
-the loop is as before.
+`SITE_LANE_LIST_MINUTES` (45) and hands the list to its claims as the loop does (`SITE_OPEN_QUEUE`).
+
+Each lane is a run of batch-pr.yml of its own (`gh workflow run batch-pr.yml -f lane=site-0`, named
+"batch-pr site lane site-0") in its own concurrency group (`batch-pr-site-0`), not a job of the loop's run: a run ends
+with its slowest job, so as jobs of the loop the lanes waited for the slowest shard and the next loop for the lanes
+(4-5 Dec: runs waited a median 54 minutes for the previous one, the lanes idle 10% of the time). They stay in
+batch-pr.yml because the site takes the queue's OIDC token from that workflow on main only (`lib/ghoidc.ts`). The
+loop's shard 0 starts each lane that has no run queued or running when the loop starts; a lane whose 200 minutes ran
+out starts its own next run; a lane stopped by a short queue is started again by the next loop run, and one stopped by
+reused receipt numbers too (it stops again at once until the log is put right). The loop's restart does not count
+the lanes' runs. To stop a lane, cancel its run (the next loop run starts it again); to run fewer or more lanes, edit
+`SITE_LANES` in batch-pr.yml; with none, the loop is as before.
 
 `SITE_ORDER_RETRY_SECONDS` (7200, at least 900): how soon a receipt deferred behind an earlier open pull request or
 batch from another author is claimed again. The rule is unchanged (that one goes first, and the receipt is rejected

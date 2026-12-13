@@ -7,18 +7,7 @@ open Finset
 theorem OMA.expand {ι : Type*} [Fintype ι] [DecidableEq ι] (a b : ι → ℤ) :
     ∏ i, (b i - a i) = ∑ t ∈ (univ : Finset ι).powerset,
       (-1 : ℤ) ^ t.card * ∏ i, (if i ∈ t then a i else b i) := by
-  have : ∀ i, b i - a i = (-a i) + b i := fun i => by ring
-  simp only [this]
-  rw [prod_add]
-  apply sum_congr rfl
-  intro t _
-  rw [prod_ite]
-  have h1 : (univ : Finset ι).filter (fun i => i ∈ t) = t := by ext; simp
-  have h2 : (univ : Finset ι).filter (fun i => ¬ i ∈ t) = univ \ t := by ext; simp
-  rw [h1, h2]
-  have h3 : ∏ i ∈ t, (-a i) = (-1) ^ t.card * ∏ i ∈ t, a i := by
-    rw [← prod_const, ← prod_mul_distrib]; apply prod_congr rfl; intro i _; ring
-  rw [h3]; ring
+  simp [prod_sub, prod_ite, sdiff_eq_filter, mul_comm, mul_left_comm]
 
 theorem OMA.boole {ι : Type*} [Fintype ι] (P : ι → Prop) [DecidablePred P] [Decidable (∀ i, P i)] :
     (if ∀ i, P i then (1:ℤ) else 0) = ∏ i, (if P i then (1:ℤ) else 0) := by

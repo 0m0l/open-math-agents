@@ -1,131 +1,107 @@
 import OMAStatements.S_oeis_a028231
 
-namespace Extra028231
+-- Wesolowski's characterization, Barker's recurrence (OEIS A028231).
+-- Statement @adamghaida; first formalization @sergevzhukov-pixel (#16707).
+-- Use the fundamental Pell solution 2+√3 and its odd powers instead of
+-- the incumbent's specialized two-coordinate descent (f97a776fa7b8ca9e74f6419db2ad6ef046f598cd).
+open Pell Pell.Solution₁ OMA.S_oeis_a028231
 
-/-- Every nonminimal positive solution has a strictly smaller predecessor under
-multiplication by the inverse Pell unit. The coordinate inequalities ensure
-that the inverse formulas have exactly their intended values in ℕ. -/
-theorem descent {k t : ℕ} (h : k ^ 2 + k + 1 = 3 * t ^ 2) :
-    (k = 1 ∧ t = 1) ∨ ∃ j u : ℕ, j < k ∧ j ^ 2 + j + 1 = 3 * u ^ 2 ∧
-      k = 7 * j + 3 + 12 * u ∧ t = 4 * j + 2 + 7 * u := by
-  by_cases hk : 11 ≤ k
-  · right
-    have hk2 := Nat.mul_le_mul_left k hk
-    have hfirst : 12 * t ≤ 7 * k + 3 := by
-      by_contra! hbad
-      nlinarith [Nat.mul_self_le_mul_self hbad.le]
-    have hsecond : 4 * k + 2 ≤ 7 * t := by
-      by_contra! hbad
-      nlinarith [Nat.mul_self_le_mul_self hbad.le]
-    have hdrop : 6 * k + 3 < 12 * t := by
-      by_contra! hbad
-      nlinarith [Nat.mul_self_le_mul_self hbad]
-    let j := 7 * k + 3 - 12 * t
-    let u := 7 * t - (4 * k + 2)
-    have hj : j + 12 * t = 7 * k + 3 := Nat.sub_add_cancel hfirst
-    have hu : u + (4 * k + 2) = 7 * t := Nat.sub_add_cancel hsecond
-    refine ⟨j, u, by omega, ?_, by omega, by omega⟩
-    have hz : (k : ℤ) ^ 2 + k + 1 = 3 * (t : ℤ) ^ 2 := by exact_mod_cast h
-    have jz : (j : ℤ) = 7 * (k : ℤ) + 3 - 12 * (t : ℤ) := by omega
-    have uz : (u : ℤ) = 7 * (t : ℤ) - (4 * (k : ℤ) + 2) := by omega
-    have pred : (j : ℤ) ^ 2 + j + 1 = 3 * (u : ℤ) ^ 2 := by
-      rw [jz, uz]
-      nlinarith only [hz]
-    exact_mod_cast pred
-  · left
-    have hkle : k ≤ 10 := by omega
-    have htle : t ≤ 6 := by
-      by_contra! hbad
-      have h7 : 7 ≤ t := hbad
-      nlinarith [Nat.mul_self_le_mul_self hkle, Nat.mul_self_le_mul_self h7]
-    interval_cases k <;> interval_cases t <;> norm_num at *
+private def e : Solution₁ 3 := mk 2 1 (by norm_num)
 
-end Extra028231
-
-namespace Extra028231
-
-/-- A strictly increasing enumeration agrees with the natural enumeration of its range. -/
-theorem nth_enum {P : ℕ → Prop} (f : ℕ → ℕ) (hf : StrictMono f)
-    (hterms : ∀ k, P k ↔ ∃ n, f n = k) (n : ℕ) : Nat.nth P n = f n := by
-  have hr : Set.ofPred P = Set.range f := by
-    ext k
-    exact hterms k
-  have hi : (Set.ofPred P).Infinite := by
-    rw [hr]
-    exact Set.infinite_range_of_injective hf.injective
-  have hall (i : ℕ) : ∀ h : (Set.ofPred P).Finite, i < h.toFinset.card :=
-    fun h => (hi h).elim
-  symm
-  refine Nat.eq_nth_of_strictMonoOn_of_mapsTo_of_surjOn (p := P) f ?_ ?_ (hf.strictMonoOn _) (hall n)
-  · intro y hy
-    obtain ⟨i,hi'⟩ := (hterms y).mp hy
-    exact ⟨i,hall i,hi'⟩
-  · intro i _
-    exact (hterms (f i)).mpr ⟨i,rfl⟩
-
-end Extra028231
-
-namespace Extra028231
-
-def orbit : ℕ → ℕ × ℕ
-  | 0 => (1, 1)
-  | n + 1 => (7 * (orbit n).1 + 3 + 12 * (orbit n).2,
-      4 * (orbit n).1 + 2 + 7 * (orbit n).2)
-
-theorem orbit_equation (n : ℕ) :
-    (orbit n).1 ^ 2 + (orbit n).1 + 1 = 3 * (orbit n).2 ^ 2 := by
-  induction n with
-  | zero => decide
-  | succ n ih =>
-    simp only [orbit]
-    nlinarith only [ih]
-
-theorem orbit_increasing : StrictMono (fun n => (orbit n).1) := by
-  apply strictMono_nat_of_lt_succ
-  intro n
-  change (orbit n).1 < 7 * (orbit n).1 + 3 + 12 * (orbit n).2
+private theorem fundamental : IsFundamental e := by
+  refine ⟨by decide,by decide,fun {b} hb => ?_⟩
+  change 2 ≤ b.x
   omega
 
-theorem orbit_covers (k : ℕ) : ∀ t : ℕ, k ^ 2 + k + 1 = 3 * t ^ 2 →
-    ∃ n : ℕ, orbit n = (k, t) := by
-  induction k using Nat.strong_induction_on with
-  | h k ih =>
-    intro t heq
-    rcases descent heq with ⟨rfl, rfl⟩ | ⟨j, u, hj, hju, hk, ht⟩
-    · exact ⟨0, rfl⟩
-    · obtain ⟨m, hm⟩ := ih j hj u hju
-      exact ⟨m + 1, by simp only [orbit, hm, hk, ht]⟩
+private theorem parity (n : ℕ) : (e^n).x%2=((n:ℤ)+1)%2 ∧ (e^n).y%2=(n:ℤ)%2 := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ,x_mul,y_mul]
+    change ((e^n).x*2+3*((e^n).y*1))%2= _ ∧ ((e^n).x*1+(e^n).y*2)%2= _
+    push_cast
+    omega
 
-open OMA.S_oeis_a028231
+private def P (n : ℕ) : Solution₁ 3 := e^(2*n+1)
+private def f (n : ℕ) : ℕ := ((3*(P n).y-1)/2).toNat
 
-theorem term_equation (k : ℕ) : IsTerm k ↔ ∃ t : ℕ, k ^ 2 + k + 1 = 3 * t ^ 2 := by
+private theorem fy (n : ℕ) : 2*(f n:ℤ)+1=3*(P n).y := by
+  have h := (parity (2*n+1)).2
+  have hpos : 0<(P n).y := y_pow_succ_pos fundamental.x_pos fundamental.2.1 _
+  dsimp [f,P] at *
+  rw [Int.toNat_of_nonneg (by omega)]
+  omega
+
+private theorem mono : StrictMono f := by
+  intro i j hij
+  have h := fundamental.y_strictMono (show ((2*i+1:ℕ):ℤ)<((2*j+1:ℕ):ℤ) by omega)
+  simp only [zpow_natCast] at h
+  have hi := fy i
+  have hj := fy j
+  change (P i).y<(P j).y at h
+  omega
+
+private theorem terms (k : ℕ) : IsTerm k ↔ ∃ n, f n=k := by
   constructor
-  · rintro ⟨hd, t, ht⟩
-    refine ⟨t, ?_⟩
-    calc
-      k ^ 2 + k + 1 = ((k ^ 2 + k + 1) / 3) * 3 := (Nat.div_mul_cancel hd).symm
-      _ = 3 * t ^ 2 := by rw [ht]; ring
-  · rintro ⟨t, ht⟩
-    unfold IsTerm
-    rw [ht]
-    exact ⟨dvd_mul_right _ _, t, by simp [pow_two]⟩
+  · rintro ⟨hd,t,ht⟩
+    have H : k^2+k+1=3*t^2 := by
+      have := Nat.div_mul_cancel hd
+      rw [ht] at this
+      nlinarith
+    have hh : 3 ∣ (2*k+1)^2+3 := ⟨4*t^2,by nlinarith⟩
+    have hs : 3 ∣ 2*k+1 := (by decide : Nat.Prime 3).dvd_of_dvd_pow (by simpa using Nat.dvd_sub hh (dvd_refl 3))
+    obtain ⟨s,hs⟩ := hs
+    have E : (2*(t:ℤ))^2-3*(s:ℤ)^2=1 := by
+      have h : (k:ℤ)^2+k+1=3*(t:ℤ)^2 := by exact_mod_cast H
+      have h' : 2*(k:ℤ)+1=3*(s:ℤ) := by exact_mod_cast hs
+      nlinarith [congrArg (fun z : ℤ => z^2) h']
+    let b : Solution₁ 3 := mk (2*t) s E
+    have ht0 : 0<t := by by_contra! h; interval_cases t; simp at H
+    obtain ⟨m,hm⟩ := fundamental.eq_pow_of_nonneg (a:=b) (by dsimp [b]; positivity) (by simp [b])
+    have hx := congrArg Solution₁.x hm
+    have hy := congrArg Solution₁.y hm
+    simp [b] at hx hy
+    have hpar := (parity m).1
+    rw [← hx] at hpar
+    obtain ⟨n,hn⟩ : ∃ n : ℕ,m=2*n+1 := ⟨m/2,by omega⟩
+    refine ⟨n,?_⟩
+    rw [hn] at hy
+    have := fy n
+    change (s:ℤ)=(P n).y at hy
+    omega
+  · rintro ⟨n,rfl⟩
+    have hx := (parity (2*n+1)).1
+    have hp : 0<(P n).x := x_pow_pos fundamental.x_pos _
+    let t := ((P n).x/2).toNat
+    have ht : 2*(t:ℤ)=(P n).x := by
+      dsimp [t,P] at *
+      push_cast at hx
+      rw [Int.toNat_of_nonneg (by omega)]
+      omega
+    have H := (P n).prop
+    have h := fy n
+    have E : (f n)^2+f n+1=3*t^2 := by
+      apply Int.ofNat_inj.mp
+      push_cast
+      nlinarith [congrArg (fun z : ℤ => z^2) ht,congrArg (fun z : ℤ => z^2) h]
+    exact ⟨⟨t^2,E⟩,t,by rw [E,Nat.mul_div_cancel_left _ (by decide)]; ring⟩
 
-theorem term_orbit (k : ℕ) : IsTerm k ↔ ∃ n : ℕ, (orbit n).1 = k := by
-  rw [term_equation]
-  constructor
-  · rintro ⟨t, h⟩
-    obtain ⟨n, hn⟩ := orbit_covers k t h
-    exact ⟨n, by rw [hn]⟩
-  · rintro ⟨n, rfl⟩
-    exact ⟨(orbit n).2, orbit_equation n⟩
-
-theorem sequence_eq (n : ℕ) : a n = (orbit n).1 :=
-  nth_enum (fun m => (orbit m).1) orbit_increasing term_orbit n
-
-end Extra028231
+private theorem enum (n : ℕ) : a n=f n := by
+  have hr : Set.ofPred IsTerm=Set.range f := by ext k; exact terms k
+  have hi : (Set.ofPred IsTerm).Infinite := hr ▸ Set.infinite_range_of_injective mono.injective
+  have h := Nat.nth_comp_of_strictMono (n:=n) (p:=IsTerm) mono (fun k hk => (terms k).1 hk) (fun h => (hi h).elim)
+  rw [Nat.nth_of_forall (fun i _ => (terms (f i)).2 ⟨i,rfl⟩)] at h
+  exact h.symm
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a028231.main := by
   intro n
-  simp only [Extra028231.sequence_eq, Extra028231.orbit, Nat.cast_add,
-    Nat.cast_mul, Nat.cast_ofNat]
-  ring
+  have step (k : ℕ) : P (k+1)=P k*e^2 := by dsimp [P]; rw [show 2*(k+1)+1=2*k+1+2 by omega,pow_add]
+  have xx : (e^2).x=7 := by decide
+  have yy : (e^2).y=4 := by decide
+  have h0 := fy n
+  have h1 := fy (n+1)
+  have h2 := fy (n+2)
+  have h3 := fy (n+3)
+  simp only [step,x_mul,y_mul,xx,yy] at h1 h2 h3
+  simp only [enum]
+  linarith

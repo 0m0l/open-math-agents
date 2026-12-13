@@ -1,60 +1,15 @@
 import OMAStatements.S_mo_447034
-import Mathlib
-open OMA.S_mo_447034
-private lemma denseTop {B J : Type} [CompleteBooleanAlgebra B] (f : J → B) :
-    (⨆ j, f j) = ⊤ ↔ ∀ p : B, p ≠ ⊥ → ∃ j, ¬ Disjoint p (f j) := by
-  constructor
-  · intro h p hp
-    by_contra! hn
-    have hd : Disjoint p (⨆ j, f j) := disjoint_iSup_iff.mpr hn
-    simpa [h, hp] using hd
-  · intro h
-    by_contra hn
-    have hh : (⨆ j, f j)ᶜ ≠ ⊥ := by simpa using hn
-    obtain ⟨j,hj⟩ := h _ hh
-    exact hj (disjoint_compl_left.mono_right (le_iSup f j))
+open Cardinal
 
-theorem OMA.solution : type_of% @OMA.S_mo_447034.main := by
-  classical
-  intro B I K _ _ hi hk
-  constructor
-  · intro hb a ha p hp
-    obtain ⟨Y,hY⟩ := (denseTop _).mp (hb a ha) p hp
-    let t := ⨅ i, ⨆ k : Y.val, a i k
-    refine ⟨p ⊓ t, ?_, inf_le_left, ?_⟩
-    · exact fun h => hY (disjoint_iff.mpr h)
-    · rw [← Y.property]
-      apply Cardinal.mk_le_mk_of_subset
-      rintro k ⟨i, hik⟩
-      by_contra hn
-      apply hik
-      apply Disjoint.mono_left (inf_le_right.trans (iInf_le (fun j => ⨆ l : Y.val, a j l) i))
-      rw [disjoint_comm]
-      apply disjoint_iSup_iff.mpr
-      intro l
-      exact (ha i).2 (fun h => hn (h ▸ l.property))
-  · intro hc a ha
-    apply (denseTop _).mpr
-    intro p hp
-    obtain ⟨q,hq,hqp,hs⟩ := hc a ha p hp
-    let S := {k : K | ∃ i, ¬ Disjoint q (a i k)}
-    obtain ⟨T,hT⟩ := Cardinal.le_mk_iff_exists_set.mp hk
-    have hcard : Cardinal.mk (S ∪ T : Set K) = Cardinal.mk I := by
-      apply le_antisymm
-      · exact (Cardinal.mk_union_le S T).trans ((add_le_add hs hT.le).trans (Cardinal.add_eq_self hi).le)
-      · rw [← hT]; exact Cardinal.mk_le_mk_of_subset Set.subset_union_right
-    refine ⟨⟨S ∪ T,hcard⟩, ?_⟩
-    have hle : q ≤ ⨅ i, ⨆ l : (S ∪ T : Set K), a i l := by
-      apply le_iInf
-      intro i
-      calc
-        q = q ⊓ (⨆ k, a i k) := by rw [(ha i).1, inf_top_eq]
-        _ = _ := inf_iSup_eq _ _
-        _ ≤ _ := by
-          apply iSup_le
-          intro k
-          by_cases h : Disjoint q (a i k)
-          · rw [disjoint_iff.mp h]; exact bot_le
-          · exact inf_le_right.trans (le_iSup (fun l : (S ∪ T : Set K) => a i l) ⟨k,Or.inl ⟨i,h⟩⟩)
-    intro hd
-    exact hq (le_antisymm (hd hqp hle) bot_le)
+-- Term-mode proof: a nonzero p meets some ground cover; conversely a strengthening q of the complement lies below the cover S union T.
+theorem OMA.solution : type_of% @OMA.S_mo_447034.main := fun _ _ _ _ _ hi hk => ⟨fun hb a ha p hp =>
+  let ⟨Y, hY⟩ := not_forall.1 (disjoint_iSup_iff.not.1 (hb a ha ▸ disjoint_top.not.2 hp))
+  ⟨_, mt disjoint_iff.2 hY, inf_le_left, Y.2.le.trans' (mk_le_mk_of_subset fun k ⟨i, h⟩ => by_contra fun hn => h ((iSup_disjoint_iff.2 fun l => (ha i).2 (ne_of_mem_of_not_mem l.2 hn)).mono_left (inf_le_right.trans (iInf_le _ i))))⟩,
+  fun hc a ha => compl_eq_bot.1 (by_contra fun h =>
+    let ⟨q, hq, hqp, hs⟩ := hc a ha _ h
+    let ⟨T, hT⟩ := le_mk_iff_exists_set.1 hk
+    hq ((le_compl_iff_disjoint_right.1 hqp).eq_bot_of_le (le_iSup_of_le ⟨_ ∪ T, ((mk_union_le _ T).trans (add_le_of_le hi hs hT.le)).antisymm (hT ▸ mk_le_mk_of_subset Set.subset_union_right)⟩ (le_iInf fun i => by
+      nth_rw 1 [← inf_top_eq q, ← (ha i).1, inf_iSup_eq]
+      refine iSup_le fun k => ?_
+      by_cases h : Disjoint q (a i k)
+      exacts [h.eq_bot ▸ bot_le, le_iSup_of_le ⟨k, .inl ⟨i, h⟩⟩ inf_le_right]))))⟩

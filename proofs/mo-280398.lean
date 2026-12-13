@@ -1,34 +1,9 @@
 import OMAStatements.S_mo_280398
-import Mathlib
 
-open OMA.S_mo_280398
-
-theorem OMA.solution : type_of% @OMA.S_mo_280398.main := by
-  intro C m V tc hV he hs hO ac ht
-  obtain ⟨e, ev, empty⟩ := he
-  obtain ⟨s, sv, sdef⟩ := hs e ev
-  obtain ⟨a, av, adef⟩ := hs s sv
-  have es := (sdef e).2 rfl
-  have sa := (adef s).2 rfl
-  have na : ¬ Tr m a := by
-    intro h
-    have eqs := (adef e).1 (h s sa e es)
-    exact empty e (eqs ▸ es : m e e)
-  obtain ⟨O, ho⟩ := hO
-  have oo : OrdLike m O := by
-    constructor
-    · intro t h u hu
-      obtain ⟨tv, tt, tm⟩ := (ho t).1 h
-      exact (ho u).2 ⟨hV t tv u hu, tm u hu, fun v hv => tm v (tt u hu v hv)⟩
-    · intro t h
-      exact ((ho t).1 h).2.1
-  refine ⟨a, av, ?_, ?_⟩
-  · rintro ⟨x,z,hx,hz,hsub⟩
-    have ha := hsub a ((hx a).2 ⟨av, Or.inr rfl⟩)
-    rcases hz with hz | hz
-    · exact na (hz.2 a ((ht z).2.2 z (fun _ h => h) hz.1 a ha))
-    · subst z
-      exact ac a av ha
-  · intro h
-    have ov := h O (Or.inl oo)
-    exact ac O ov ((ht O).1 O ((ho O).2 ⟨ov, oo⟩))
+-- Same argument (a = {{e}}, O = ordinals of V) written as a single term: pattern-matching binders,
+-- Or.elim instead of rcases, and the e = s contradiction closed by one rewrite.
+theorem OMA.solution : type_of% @OMA.S_mo_280398.main := fun _ m _ _ hV ⟨e, ev, E⟩ hs ⟨O, ho⟩ ac ht =>
+  have ⟨s, sv, S⟩ := hs e ev
+  have ⟨a, av, A⟩ := hs s sv
+  have o : OMA.S_mo_280398.OrdLike m O := ⟨fun t h u hu => have ⟨tv, tt, tm⟩ := (ho t).1 h; (ho u).2 ⟨hV t tv u hu, tm u hu, fun v hv => tm v (tt u hu v hv)⟩, fun t h => ((ho t).1 h).2.1⟩
+  ⟨a, av, fun ⟨_, z, hx, hz, hs⟩ => have j := hs a ((hx a).2 ⟨av, Or.inr rfl⟩); hz.elim (fun hz => E e ((A e).1 (hz.2 a ((ht z).2.2 z (fun _ => id) hz.1 a j) s ((A s).2 rfl) e ((S e).2 rfl)) ▸ (S e).2 rfl)) fun h => ac _ av (h ▸ j), fun h => have v := h O (Or.inl o); ac O v ((ht O).1 O ((ho O).2 ⟨v, o⟩))⟩

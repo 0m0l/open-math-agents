@@ -1,4 +1,5 @@
 import OMAStatements.S_oeis_a386650
+open Finset
 
 /-!
 # Proof of OEIS A386650 Conjecture
@@ -21,7 +22,7 @@ open Finset OMA.S_oeis_a386650
 
 private lemma card_row_sum_eq_coeff :
     ∀ k s : ℕ,
-      (Finset.univ.filter fun row : Fin k → Fin 4 =>
+      (univ.filter fun row : Fin k → Fin 4 =>
         ∑ j : Fin k, (row j).1 = s).card =
       ((1 + Polynomial.X + Polynomial.X ^ 2 + Polynomial.X ^ 3 : Polynomial ℕ) ^ k).coeff s := by
   intro k
@@ -49,72 +50,72 @@ private lemma card_row_sum_eq_coeff :
         left_inv := fun f => by ext i; cases i using Fin.cases <;> simp
         right_inv := fun ⟨a, g⟩ => by ext <;> simp }
     let T (d : Fin 4) : Finset (Fin 4 × (Fin k → Fin 4)) :=
-      (Finset.univ.filter fun g : Fin k → Fin 4 =>
+      (univ.filter fun g : Fin k → Fin 4 =>
         d.1 + ∑ j : Fin k, (g j).1 = s).image (fun g => (d, g))
     have hTcard : ∀ d : Fin 4, (T d).card =
-        (Finset.univ.filter fun g : Fin k → Fin 4 =>
+        (univ.filter fun g : Fin k → Fin 4 =>
           d.1 + ∑ j : Fin k, (g j).1 = s).card := fun d =>
-      Finset.card_image_of_injective _ (fun _ _ h => (Prod.mk.inj h).2)
-    have hcard : (Finset.univ.filter fun row : Fin (k + 1) → Fin 4 =>
+      card_image_of_injective _ (fun _ _ h => (Prod.mk.inj h).2)
+    have hcard : (univ.filter fun row : Fin (k + 1) → Fin 4 =>
           ∑ j : Fin (k + 1), (row j).1 = s).card =
-        ∑ d : Fin 4, (Finset.univ.filter fun g : Fin k → Fin 4 =>
+        ∑ d : Fin 4, (univ.filter fun g : Fin k → Fin 4 =>
           d.1 + ∑ j : Fin k, (g j).1 = s).card := by
       simp_rw [← hTcard]
-      rw [← Finset.card_biUnion]
-      · refine Finset.card_bij (fun f _ => e f) ?_ ?_ ?_
+      rw [← card_biUnion]
+      · refine card_bij (fun f _ => e f) ?_ ?_ ?_
         · intro f hf
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hf
-          simp only [Finset.mem_biUnion, Finset.mem_univ, true_and, T, Finset.mem_image,
-            Finset.mem_filter, e]
+          simp only [mem_filter, mem_univ, true_and] at hf
+          simp only [mem_biUnion, mem_univ, true_and, T, mem_image,
+            mem_filter, e]
           refine ⟨f 0, fun j => f j.succ, ?_, rfl⟩
           simpa [Fin.sum_univ_succ] using hf
         · intro f1 _ f2 _ h; exact e.injective h
         · intro p hp
-          simp only [Finset.mem_biUnion, Finset.mem_univ, true_and, T, Finset.mem_image,
-            Finset.mem_filter] at hp
+          simp only [mem_biUnion, mem_univ, true_and, T, mem_image,
+            mem_filter] at hp
           rcases hp with ⟨d, g, hg, rfl⟩
           refine ⟨e.symm (d, g), ?_, e.apply_symm_apply _⟩
           simpa [e, Fin.sum_univ_succ] using hg
       · intro d1 _ d2 _ hne
         show Disjoint (T d1) (T d2)
-        rw [Finset.disjoint_left]
+        rw [disjoint_left]
         intro p hp1 hp2
-        simp only [T, Finset.mem_image] at hp1 hp2
+        simp only [T, mem_image] at hp1 hp2
         rcases hp1 with ⟨_, _, rfl⟩
         rcases hp2 with ⟨_, _, h⟩
         exact hne (congrArg Prod.fst h).symm
-    have hd : ∀ d, (Finset.univ.filter fun g : Fin k → Fin 4 => d + ∑ j : Fin k, (g j).1 = s).card =
+    have hd : ∀ d, (univ.filter fun g : Fin k → Fin 4 => d + ∑ j : Fin k, (g j).1 = s).card =
         if d ≤ s then (P ^ k).coeff (s - d) else 0 := by
       intro d
       split_ifs with hs
       · rw [← ih (s - d)]
-        congr 1; ext g; simp only [Finset.mem_filter, Finset.mem_univ, true_and]; omega
-      · rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+        congr 1; ext g; simp only [mem_filter, mem_univ, true_and]; omega
+      · rw [card_eq_zero, filter_eq_empty_iff]
         intro g _; omega
     rw [hcard, Fin.sum_univ_four]
     simp only [Fin.val_zero, Fin.val_one, Fin.val_two, show ((3 : Fin 4) : ℕ) = 3 from rfl, hd]
     simp
 
 private lemma card_row_sum_zero (k : ℕ) :
-    (Finset.univ.filter fun row : Fin k → Fin 4 => ∑ j : Fin k, (row j).1 = 0).card = 1 := by
-  have heq : (Finset.univ.filter fun row : Fin k → Fin 4 => ∑ j : Fin k, (row j).1 = 0) =
+    (univ.filter fun row : Fin k → Fin 4 => ∑ j : Fin k, (row j).1 = 0).card = 1 := by
+  have heq : (univ.filter fun row : Fin k → Fin 4 => ∑ j : Fin k, (row j).1 = 0) =
       {fun _ => (0 : Fin 4)} := by
     ext row
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
+    simp only [mem_filter, mem_univ, true_and, mem_singleton]
     constructor
     · intro h
       funext j
-      have hj := Finset.sum_eq_zero_iff.mp h j (Finset.mem_univ j)
+      have hj := sum_eq_zero_iff.mp h j (mem_univ j)
       exact Fin.ext hj
     · rintro rfl; simp
-  rw [heq, Finset.card_singleton]
+  rw [heq, card_singleton]
 
 private lemma card_row_sum_max (k : ℕ) :
-    (Finset.univ.filter fun row : Fin k → Fin 4 => ∑ j : Fin k, (row j).1 = k * 3).card = 1 := by
-  have heq : (Finset.univ.filter fun row : Fin k → Fin 4 => ∑ j : Fin k, (row j).1 = k * 3) =
+    (univ.filter fun row : Fin k → Fin 4 => ∑ j : Fin k, (row j).1 = k * 3).card = 1 := by
+  have heq : (univ.filter fun row : Fin k → Fin 4 => ∑ j : Fin k, (row j).1 = k * 3) =
       {fun _ => (3 : Fin 4)} := by
     ext row
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
+    simp only [mem_filter, mem_univ, true_and, mem_singleton]
     constructor
     · intro h
       funext j
@@ -124,30 +125,30 @@ private lemma card_row_sum_max (k : ℕ) :
         have hne3 : (row j).1 ≠ 3 := fun heq3 => hne (Fin.ext heq3)
         omega
       have hsum_lt : ∑ i : Fin k, (row i).1 < ∑ _i : Fin k, 3 := by
-        apply Finset.sum_lt_sum
+        apply sum_lt_sum
         · intro i _; have := (row i).2; omega
-        · exact ⟨j, Finset.mem_univ j, hlt⟩
+        · exact ⟨j, mem_univ j, hlt⟩
       simp at hsum_lt
       omega
     · rintro rfl; simp
-  rw [heq, Finset.card_singleton]
+  rw [heq, card_singleton]
 
 private lemma card_row_sum_two_eq_one (k : ℕ) :
-    (Finset.univ.filter fun row : Fin k → Fin 4 => ∑ j : Fin k, (row j).1 = k * 2).card =
-    (Finset.univ.filter fun row : Fin k → Fin 4 => ∑ j : Fin k, (row j).1 = k).card := by
+    (univ.filter fun row : Fin k → Fin 4 => ∑ j : Fin k, (row j).1 = k * 2).card =
+    (univ.filter fun row : Fin k → Fin 4 => ∑ j : Fin k, (row j).1 = k).card := by
   let flip : (Fin k → Fin 4) → (Fin k → Fin 4) := fun row j => ⟨3 - (row j).1, by omega⟩
   have hflip_sum : ∀ row : Fin k → Fin 4,
       (∑ j : Fin k, (flip row j).1) + (∑ j : Fin k, (row j).1) = k * 3 := by
     intro row
-    rw [← Finset.sum_add_distrib]
+    rw [← sum_add_distrib]
     have hpt : ∀ j : Fin k, (flip row j).1 + (row j).1 = 3 := by
       intro j; dsimp [flip]; have := (row j).2; omega
     simp [hpt]
   have hflip_inv : ∀ row : Fin k → Fin 4, flip (flip row) = row := by
     intro row; funext j; apply Fin.ext; dsimp [flip]; have := (row j).2; omega
-  refine Finset.card_bij (fun row _ => flip row) ?_ ?_ ?_
+  refine card_bij (fun row _ => flip row) ?_ ?_ ?_
   · intro row hrow
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hrow ⊢
+    simp only [mem_filter, mem_univ, true_and] at hrow ⊢
     have hs := hflip_sum row
     omega
   · intro r1 _ r2 _ h
@@ -155,9 +156,9 @@ private lemma card_row_sum_two_eq_one (k : ℕ) :
       _ = flip (flip r2) := congrArg flip h
       _ = r2 := hflip_inv r2
   · intro row hrow
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hrow
+    simp only [mem_filter, mem_univ, true_and] at hrow
     refine ⟨flip row, ?_, hflip_inv row⟩
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [mem_filter, mem_univ, true_and]
     have hs := hflip_sum row
     omega
 
@@ -186,71 +187,71 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a386650.main := by
     · rintro ⟨v, hv⟩ k1 k2
       rw [hv k1, hv k2]; ring
   let S (v : Fin 4) : Finset ((k : Fin n) → Fin (k.1 + 1) → Fin 4) :=
-    Finset.univ.filter (fun T => ∀ k : Fin n, ∑ j : Fin (k.1 + 1), (T k j).1 = (k.1 + 1) * v.1)
+    univ.filter (fun T => ∀ k : Fin n, ∑ j : Fin (k.1 + 1), (T k j).1 = (k.1 + 1) * v.1)
   have hpart :
-      (Finset.univ.filter fun T : (k : Fin n) → Fin (k.1 + 1) → Fin 4 =>
+      (univ.filter fun T : (k : Fin n) → Fin (k.1 + 1) → Fin 4 =>
         ∀ k1 k2 : Fin n,
           (k2.1 + 1) * (∑ j : Fin (k1.1 + 1), (T k1 j).1) =
             (k1.1 + 1) * (∑ j : Fin (k2.1 + 1), (T k2 j).1)) =
       Finset.biUnion Finset.univ S := by
     ext T
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_biUnion, S]
+    simp only [mem_filter, mem_univ, true_and, mem_biUnion, S]
     exact hiff T
-  have hdisj : Set.PairwiseDisjoint (Finset.univ : Finset (Fin 4)) S := by
+  have hdisj : Set.PairwiseDisjoint (univ : Finset (Fin 4)) S := by
     intro v1 _ v2 _ hne
     show Disjoint (S v1) (S v2)
-    rw [Finset.disjoint_left]
+    rw [disjoint_left]
     intro T h1 h2
-    simp only [S, Finset.mem_filter, Finset.mem_univ, true_and] at h1 h2
+    simp only [S, mem_filter, mem_univ, true_and] at h1 h2
     have e1 := h1 k0
     have e2 := h2 k0
     simp only [k0, zero_add, one_mul] at e1 e2
     exact hne (Fin.ext (e1.symm.trans e2))
-  rw [hpart, Finset.card_biUnion hdisj]
+  rw [hpart, card_biUnion hdisj]
   have hcard_S : ∀ v : Fin 4,
       (S v).card = ∏ k : Fin n,
-        (Finset.univ.filter fun row : Fin (k.1 + 1) → Fin 4 =>
+        (univ.filter fun row : Fin (k.1 + 1) → Fin 4 =>
           ∑ j : Fin (k.1 + 1), (row j).1 = (k.1 + 1) * v.1).card := by
     intro v
     have heq : S v = Fintype.piFinset (fun k : Fin n =>
-        Finset.univ.filter fun row : Fin (k.1 + 1) → Fin 4 =>
+        univ.filter fun row : Fin (k.1 + 1) → Fin 4 =>
           ∑ j : Fin (k.1 + 1), (row j).1 = (k.1 + 1) * v.1) := by
       ext T
-      simp only [S, Finset.mem_filter, Finset.mem_univ, true_and, Fintype.mem_piFinset]
+      simp only [S, mem_filter, mem_univ, true_and, Fintype.mem_piFinset]
     rw [heq, Fintype.card_piFinset]
   simp_rw [hcard_S]
   rw [Fin.sum_univ_four]
   have hc0 : (∏ k : Fin n,
-      (Finset.univ.filter fun row : Fin (k.1 + 1) → Fin 4 =>
+      (univ.filter fun row : Fin (k.1 + 1) → Fin 4 =>
         ∑ j : Fin (k.1 + 1), (row j).1 = (k.1 + 1) * (0 : Fin 4).1).card) = 1 := by
-    apply Finset.prod_eq_one
+    apply prod_eq_one
     intro k _
     simpa using OeisA386650Proof.card_row_sum_zero (k.1 + 1)
   have hc3 : (∏ k : Fin n,
-      (Finset.univ.filter fun row : Fin (k.1 + 1) → Fin 4 =>
+      (univ.filter fun row : Fin (k.1 + 1) → Fin 4 =>
         ∑ j : Fin (k.1 + 1), (row j).1 = (k.1 + 1) * (3 : Fin 4).1).card) = 1 := by
-    apply Finset.prod_eq_one
+    apply prod_eq_one
     intro k _
     simpa using OeisA386650Proof.card_row_sum_max (k.1 + 1)
   have hc1 : (∏ k : Fin n,
-      (Finset.univ.filter fun row : Fin (k.1 + 1) → Fin 4 =>
+      (univ.filter fun row : Fin (k.1 + 1) → Fin 4 =>
         ∑ j : Fin (k.1 + 1), (row j).1 = (k.1 + 1) * (1 : Fin 4).1).card) =
       OMA.S_oeis_a386650.a n := by
     unfold OMA.S_oeis_a386650.a
-    rw [Finset.prod_range_succ']
+    rw [prod_range_succ']
     have h0 : OMA.S_oeis_a386650.quadrinomial 0 = 1 := by
       simp [OMA.S_oeis_a386650.quadrinomial]
     rw [h0, mul_one, ← Fin.prod_univ_eq_prod_range (fun k => OMA.S_oeis_a386650.quadrinomial (k + 1)) n]
-    apply Finset.prod_congr rfl
+    apply prod_congr rfl
     intro k _
     simpa [OMA.S_oeis_a386650.quadrinomial] using
       OeisA386650Proof.card_row_sum_eq_coeff (k.1 + 1) (k.1 + 1)
   have hc2 : (∏ k : Fin n,
-      (Finset.univ.filter fun row : Fin (k.1 + 1) → Fin 4 =>
+      (univ.filter fun row : Fin (k.1 + 1) → Fin 4 =>
         ∑ j : Fin (k.1 + 1), (row j).1 = (k.1 + 1) * (2 : Fin 4).1).card) =
       OMA.S_oeis_a386650.a n := by
     rw [← hc1]
-    apply Finset.prod_congr rfl
+    apply prod_congr rfl
     intro k _
     simpa using OeisA386650Proof.card_row_sum_two_eq_one (k.1 + 1)
   rw [hc0, hc1, hc2, hc3]

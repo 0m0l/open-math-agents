@@ -1,24 +1,23 @@
 import OMAStatements.S_oeis_a286051
 
-open OMA.S_oeis_a286051
+open OMA.S_oeis_a286051 Nat
 
 theorem scanPair (k : ℕ) (h : 2 ∣ pos (2*k)) :
     ((w (2*k) = 0 ∧ w (2*k+1) = 1) ∨ (w (2*k) = 1 ∧ w (2*k+1) = 0)) ∧ 2 ∣ pos (2*k+2) := by
   obtain ⟨j, hj⟩ := h
   have : (tm (2*j) = 0 ∧ tm (2*j+1) = 1) ∨ (tm (2*j) = 1 ∧ tm (2*j+1) = 0) := by
-    rcases j with _ | j <;> simp [tm, Nat.mul_add_div] <;> omega
+    cases j <;> simp [tm, mul_add_div] <;> omega
   rcases this with h | h <;> simp [w, pos, hj, h] <;> split <;> omega
 
-theorem pairsCount (k : ℕ) : 2 ∣ pos (2*k) ∧ Nat.count (w · = 1) (2*k) = k := by
+theorem pairsCount (k : ℕ) : 2 ∣ pos (2*k) ∧ count (w · = 1) (2*k) = k := by
   induction k with
   | zero => simp [pos]
   | succ k ih =>
-    rcases scanPair k ih.1 with ⟨h | h, p⟩ <;> simp [mul_add_one, Nat.count_succ, ih, h, p]
+    rcases scanPair k ih.1 with ⟨h | h, p⟩ <;> simp [mul_add_one, count_succ, ih, h, p]
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a286051.main := by
   rintro (_ | k) h
   · omega
-  have := Nat.nth_count (p := (w · = 1)) (n := 2*k)
-  have := Nat.nth_count (p := (w · = 1)) (n := 2*k+1)
-  obtain ⟨d, c⟩ := pairsCount k
-  rcases (scanPair k d).1 with h | h <;> simp_all [a, Nat.count_succ] <;> omega
+  obtain ⟨d,c⟩ := pairsCount k
+  rcases (scanPair k d).1 with ⟨hz,ho⟩ | ⟨ho,hz⟩ <;>
+    have := nth_count (p := (w · = 1)) ho <;> simp_all [a, count_succ] <;> omega

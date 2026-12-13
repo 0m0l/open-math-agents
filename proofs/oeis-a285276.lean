@@ -154,144 +154,64 @@ theorem s_hi : Real.sqrt 2 < (1767766953 / 1250000000 : ℝ) := by
 theorem E_nil : E [] = 0 := by simp [E]
 
 theorem E_0_1 : E [0] = Real.sqrt 2 * (0 : ℝ) - (1 : ℝ) := by
-  unfold E
-  rw [show ([0] : List ℕ).count 1 = 0 by decide,
-    show ([0] : List ℕ).length = 1 by rfl]
-  push_cast
-  ring
+  simp [E]
 
 theorem E_0_2 : E [0, 1] = Real.sqrt 2 * (1 : ℝ) - (2 : ℝ) := by
-  unfold E
-  rw [show ([0, 1] : List ℕ).count 1 = 1 by decide,
-    show ([0, 1] : List ℕ).length = 2 by rfl]
-  push_cast
-  ring
+  simp [E]
 
 theorem E_0_3 : E [0, 1, 1] = Real.sqrt 2 * (2 : ℝ) - (3 : ℝ) := by
-  unfold E
-  rw [show ([0, 1, 1] : List ℕ).count 1 = 2 by decide,
-    show ([0, 1, 1] : List ℕ).length = 3 by rfl]
-  push_cast
-  ring
+  simp [E]
 
 theorem E_0_4 : E [0, 1, 1, 1] = Real.sqrt 2 * (3 : ℝ) - (4 : ℝ) := by
-  unfold E
-  rw [show ([0, 1, 1, 1] : List ℕ).count 1 = 3 by decide,
-    show ([0, 1, 1, 1] : List ℕ).length = 4 by rfl]
-  push_cast
-  ring
+  simp [E]
 
 theorem E_0_5 : E [0, 1, 1, 1, 1] = Real.sqrt 2 * (4 : ℝ) - (5 : ℝ) := by
-  unfold E
-  rw [show ([0, 1, 1, 1, 1] : List ℕ).count 1 = 4 by decide,
-    show ([0, 1, 1, 1, 1] : List ℕ).length = 5 by rfl]
-  push_cast
-  ring
+  simp [E]
 
 theorem E_1_1 : E [1] = Real.sqrt 2 * (1 : ℝ) - (1 : ℝ) := by
-  unfold E
-  rw [show ([1] : List ℕ).count 1 = 1 by decide,
-    show ([1] : List ℕ).length = 1 by rfl]
-  push_cast
-  ring
+  simp [E]
 
 theorem E_1_2 : E [1, 0] = Real.sqrt 2 * (1 : ℝ) - (2 : ℝ) := by
-  unfold E
-  rw [show ([1, 0] : List ℕ).count 1 = 1 by decide,
-    show ([1, 0] : List ℕ).length = 2 by rfl]
-  push_cast
-  ring
+  simp [E]
 
 theorem E_1_3 : E [1, 0, 0] = Real.sqrt 2 * (1 : ℝ) - (3 : ℝ) := by
-  unfold E
-  rw [show ([1, 0, 0] : List ℕ).count 1 = 1 by decide,
-    show ([1, 0, 0] : List ℕ).length = 3 by rfl]
-  push_cast
-  ring
+  simp [E]
 
 theorem E_1_4 : E [1, 0, 0, 1] = Real.sqrt 2 * (2 : ℝ) - (4 : ℝ) := by
-  unfold E
-  rw [show ([1, 0, 0, 1] : List ℕ).count 1 = 2 by decide,
-    show ([1, 0, 0, 1] : List ℕ).length = 4 by rfl]
-  push_cast
-  ring
+  simp [E]
 
 theorem E_1_5 : E [1, 0, 0, 1, 1] = Real.sqrt 2 * (3 : ℝ) - (5 : ℝ) := by
-  unfold E
-  rw [show ([1, 0, 0, 1, 1] : List ℕ).count 1 = 3 by decide,
-    show ([1, 0, 0, 1, 1] : List ℕ).length = 5 by rfl]
-  push_cast
-  ring
+  simp [E]
 
 theorem E_1_6 : E [1, 0, 0, 1, 1, 1] = Real.sqrt 2 * (4 : ℝ) - (6 : ℝ) := by
-  unfold E
-  rw [show ([1, 0, 0, 1, 1, 1] : List ℕ).count 1 = 4 by decide,
-    show ([1, 0, 0, 1, 1, 1] : List ℕ).length = 6 by rfl]
-  push_cast
-  ring
+  simp [E]
 
 theorem E_1_7 : E [1, 0, 0, 1, 1, 1, 0] = Real.sqrt 2 * (4 : ℝ) - (7 : ℝ) := by
-  unfold E
-  rw [show ([1, 0, 0, 1, 1, 1, 0] : List ℕ).count 1 = 4 by decide,
-    show ([1, 0, 0, 1, 1, 1, 0] : List ℕ).length = 7 by rfl]
-  push_cast
-  ring
+  simp [E]
 
 theorem E_1_8 : E [1, 0, 0, 1, 1, 1, 0, 1] = Real.sqrt 2 * (5 : ℝ) - (8 : ℝ) := by
-  unfold E
-  rw [show ([1, 0, 0, 1, 1, 1, 0, 1] : List ℕ).count 1 = 5 by decide,
-    show ([1, 0, 0, 1, 1, 1, 0, 1] : List ℕ).length = 8 by rfl]
-  push_cast
-  ring
+  simp [E]
 
 theorem E_1_9 : E [1, 0, 0, 1, 1, 1, 0, 1, 1] = Real.sqrt 2 * (6 : ℝ) - (9 : ℝ) := by
-  unfold E
-  rw [show ([1, 0, 0, 1, 1, 1, 0, 1, 1] : List ℕ).count 1 = 6 by decide,
-    show ([1, 0, 0, 1, 1, 1, 0, 1, 1] : List ℕ).length = 9 by rfl]
-  push_cast
-  ring
+  simp [E]
 
 theorem E_1_10 : E [1, 0, 0, 1, 1, 1, 0, 1, 1, 1] = Real.sqrt 2 * (7 : ℝ) - (10 : ℝ) := by
-  unfold E
-  rw [show ([1, 0, 0, 1, 1, 1, 0, 1, 1, 1] : List ℕ).count 1 = 7 by decide,
-    show ([1, 0, 0, 1, 1, 1, 0, 1, 1, 1] : List ℕ).length = 10 by rfl]
-  push_cast
-  ring
+  simp [E]
 
 theorem E_1_11 : E [1, 0, 0, 1, 1, 1, 0, 1, 1, 1, 0] = Real.sqrt 2 * (7 : ℝ) - (11 : ℝ) := by
-  unfold E
-  rw [show ([1, 0, 0, 1, 1, 1, 0, 1, 1, 1, 0] : List ℕ).count 1 = 7 by decide,
-    show ([1, 0, 0, 1, 1, 1, 0, 1, 1, 1, 0] : List ℕ).length = 11 by rfl]
-  push_cast
-  ring
+  simp [E]
 
 theorem E_1_12 : E [1, 0, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1] = Real.sqrt 2 * (8 : ℝ) - (12 : ℝ) := by
-  unfold E
-  rw [show ([1, 0, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1] : List ℕ).count 1 = 8 by decide,
-    show ([1, 0, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1] : List ℕ).length = 12 by rfl]
-  push_cast
-  ring
+  simp [E]
 
 theorem E_1_13 : E [1, 0, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1] = Real.sqrt 2 * (9 : ℝ) - (13 : ℝ) := by
-  unfold E
-  rw [show ([1, 0, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1] : List ℕ).count 1 = 9 by decide,
-    show ([1, 0, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1] : List ℕ).length = 13 by rfl]
-  push_cast
-  ring
+  simp [E]
 
 theorem E_l0 : E [0] = Real.sqrt 2 * (0 : ℝ) - (1 : ℝ) := by
-  unfold E
-  rw [show ([0] : List ℕ).count 1 = 0 by decide,
-    show ([0] : List ℕ).length = 1 by rfl]
-  push_cast
-  ring
+  simp [E]
 
 theorem E_l1 : E [1] = Real.sqrt 2 * (1 : ℝ) - (1 : ℝ) := by
-  unfold E
-  rw [show ([1] : List ℕ).count 1 = 1 by decide,
-    show ([1] : List ℕ).length = 1 by rfl]
-  push_cast
-  ring
+  simp [E]
 
 theorem Etau0 : E (tau 0) = ((6 : ℝ) + (-4 : ℝ) * Real.sqrt 2) * E [0] := by
   rw [show tau 0 = [0, 1, 1, 1, 1, 0] from rfl, E_l0]

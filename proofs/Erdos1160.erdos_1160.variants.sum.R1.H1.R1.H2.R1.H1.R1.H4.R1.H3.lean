@@ -1958,210 +1958,11 @@ private theorem prod_dvd_of_pairwise_coprime {α : Type*} [DecidableEq α]
          (fun x hx => hdvd x (Finset.mem_insert_of_mem hx))
     exact hcop_rest.mul_dvd_of_dvd_of_dvd (hdvd a (Finset.mem_insert_self a s)) hdvd_rest
 
-/- ### Section B: Ordered products, internal direct products, and socle decomposition -/
-
-def prodOfFn {H : Type*} [Monoid H] : ∀ {k : ℕ}, (Fin k → H) → H
-  | 0, _ => 1
-  | _ + 1, x => prodOfFn (Fin.init x) * x (Fin.last _)
-
-private theorem prodOfFn_one {H : Type*} [Monoid H] (k : ℕ) :
-    prodOfFn (fun _ : Fin k => (1 : H)) = 1 := by
-  induction k with
-  | zero => rfl
-  | succ k ih =>
-    change prodOfFn (fun _ : Fin k => (1 : H)) * 1 = 1
-    rw [ih, mul_one]
-
-private theorem commute_prodOfFn_left {H : Type*} [Monoid H] {k : ℕ} {x : Fin k → H} {a : H}
-    (h : ∀ i, Commute (x i) a) : Commute (prodOfFn x) a := by
-  induction k with
-  | zero => exact Commute.one_left a
-  | succ k ih =>
-    exact (ih (fun i => h (Fin.castSucc i))).mul_left (h (Fin.last k))
-
-private theorem prodOfFn_mul {H : Type*} [Monoid H] {k : ℕ} (x y : Fin k → H)
-    (hcomm : ∀ i j : Fin k, i ≠ j → Commute (x i) (y j)) :
-    prodOfFn (fun i => x i * y i) = prodOfFn x * prodOfFn y := by
-  induction k with
-  | zero => simp [prodOfFn]
-  | succ k ih =>
-    change prodOfFn (fun i : Fin k => Fin.init x i * Fin.init y i) *
-        (x (Fin.last k) * y (Fin.last k)) =
-      (prodOfFn (Fin.init x) * x (Fin.last k)) * (prodOfFn (Fin.init y) * y (Fin.last k))
-    rw [ih (Fin.init x) (Fin.init y) (fun i j hij =>
-      hcomm (Fin.castSucc i) (Fin.castSucc j) (fun h => hij (Fin.castSucc_injective k h)))]
-    have hc : Commute (prodOfFn (Fin.init y)) (x (Fin.last k)) :=
-      commute_prodOfFn_left (fun i => (hcomm (Fin.last k) (Fin.castSucc i)
-        (Fin.castSucc_lt_last i).ne').symm)
-    calc
-      (prodOfFn (Fin.init x) * prodOfFn (Fin.init y)) * (x (Fin.last k) * y (Fin.last k))
-          = prodOfFn (Fin.init x) * (prodOfFn (Fin.init y) * x (Fin.last k)) * y (Fin.last k) := by
-            simp [mul_assoc]
-      _ = prodOfFn (Fin.init x) * (x (Fin.last k) * prodOfFn (Fin.init y)) * y (Fin.last k) := by
-            rw [hc.eq]
-      _ = (prodOfFn (Fin.init x) * x (Fin.last k)) * (prodOfFn (Fin.init y) * y (Fin.last k)) := by
-            simp [mul_assoc]
-
-private theorem prodOfFn_mulSingle {H : Type*} [Monoid H] {k : ℕ} (i : Fin k) (a : H) :
-    prodOfFn (Pi.mulSingle (M := fun _ : Fin k => H) i a) = a := by
-  induction k with
-  | zero => exact Fin.elim0 i
-  | succ k ih =>
-    refine Fin.lastCases ?_ ?_ i
-    · change prodOfFn (Fin.init (Pi.mulSingle (M := fun _ => H) (Fin.last k) a)) *
-          Pi.mulSingle (M := fun _ => H) (Fin.last k) a (Fin.last k) = a
-      have hinit : Fin.init (Pi.mulSingle (M := fun _ => H) (Fin.last k) a) = fun _ : Fin k => (1 : H) := by
-        funext j
-        change Pi.mulSingle (M := fun _ => H) (Fin.last k) a (Fin.castSucc j) = 1
-        exact Pi.mulSingle_eq_of_ne (M := fun _ => H) (Fin.castSucc_lt_last j).ne a
-      rw [hinit, prodOfFn_one, one_mul, Pi.mulSingle_eq_same]
-    · intro j
-      change prodOfFn (Fin.init (Pi.mulSingle (M := fun _ => H) (Fin.castSucc j) a)) *
-          Pi.mulSingle (M := fun _ => H) (Fin.castSucc j) a (Fin.last k) = a
-      have hlast : Pi.mulSingle (M := fun _ => H) (Fin.castSucc j) a (Fin.last k) = 1 :=
-        Pi.mulSingle_eq_of_ne (M := fun _ => H) (Fin.castSucc_lt_last j).ne' a
-      have hinit : Fin.init (Pi.mulSingle (M := fun _ => H) (Fin.castSucc j) a) =
-          Pi.mulSingle (M := fun _ => H) j a := by
-        funext l
-        change Pi.mulSingle (M := fun _ => H) (Fin.castSucc j) a (Fin.castSucc l) =
-          Pi.mulSingle (M := fun _ => H) j a l
-        by_cases hlj : l = j
-        · subst hlj; simp
-        · have hne : Fin.castSucc l ≠ Fin.castSucc j := fun h => hlj (Fin.castSucc_injective k h)
-          rw [Pi.mulSingle_eq_of_ne (M := fun _ => H) hne, Pi.mulSingle_eq_of_ne (M := fun _ => H) hlj]
-      rw [hlast, mul_one, hinit, ih j]
-
-private theorem prodOfFn_map {G H : Type*} [Monoid G] [Monoid H] (f : G →* H) :
-    ∀ {k : ℕ} (x : Fin k → G), f (prodOfFn x) = prodOfFn (fun i => f (x i))
-  | 0, _ => f.map_one
-  | _ + 1, x => by
-    change f (prodOfFn (Fin.init x) * x (Fin.last _)) = _
-    rw [f.map_mul, prodOfFn_map f (Fin.init x)]
-    rfl
-
-private theorem prodOfFn_pi_mulSingle {k : ℕ} {T : Fin k → Type*} [∀ i, Group (T i)]
-    (x : (i : Fin k) → T i) :
-    prodOfFn (fun i : Fin k => Pi.mulSingle i (x i)) = x := by
-  funext j
-  induction k with
-  | zero => exact Fin.elim0 j
-  | succ k _ =>
-    change (prodOfFn (Fin.init (fun i : Fin (k + 1) => Pi.mulSingle i (x i))) *
-      Pi.mulSingle (Fin.last k) (x (Fin.last k))) j = x j
-    rw [Pi.mul_apply]
-    have hinit : ∀ l : Fin (k + 1),
-        (prodOfFn (Fin.init (fun i : Fin (k + 1) => Pi.mulSingle i (x i)))) l =
-        Fin.lastCases 1 (fun m => x (Fin.castSucc m)) l := by
-      intro l
-      refine Fin.lastCases ?_ ?_ l
-      · simp only [Fin.lastCases_last]
-        have heval := prodOfFn_map (Pi.evalMonoidHom T (Fin.last k))
-            (Fin.init (fun i : Fin (k + 1) => Pi.mulSingle i (x i)))
-        change (Pi.evalMonoidHom T (Fin.last k))
-            (prodOfFn (Fin.init (fun i : Fin (k + 1) => Pi.mulSingle i (x i)))) = 1
-        rw [heval]
-        change prodOfFn (fun i : Fin k => Pi.evalMonoidHom T (Fin.last k)
-            (Pi.mulSingle (Fin.castSucc i) (x (Fin.castSucc i)))) = 1
-        have h1 : (fun i : Fin k => Pi.evalMonoidHom T (Fin.last k)
-            (Pi.mulSingle (Fin.castSucc i) (x (Fin.castSucc i)))) = fun _ => 1 := by
-          funext i
-          exact Pi.mulSingle_eq_of_ne (Fin.castSucc_lt_last i).ne' _
-        rw [h1, prodOfFn_one]
-      · intro m
-        simp only [Fin.lastCases_castSucc]
-        have heval := prodOfFn_map (Pi.evalMonoidHom T (Fin.castSucc m))
-            (Fin.init (fun i : Fin (k + 1) => Pi.mulSingle i (x i)))
-        change (Pi.evalMonoidHom T (Fin.castSucc m))
-            (prodOfFn (Fin.init (fun i : Fin (k + 1) => Pi.mulSingle i (x i)))) = x (Fin.castSucc m)
-        rw [heval]
-        change prodOfFn (fun i : Fin k => Pi.evalMonoidHom T (Fin.castSucc m)
-            (Pi.mulSingle (Fin.castSucc i) (x (Fin.castSucc i)))) = x (Fin.castSucc m)
-        have h2 : (fun i : Fin k => Pi.evalMonoidHom T (Fin.castSucc m)
-            (Pi.mulSingle (Fin.castSucc i) (x (Fin.castSucc i)))) =
-            Pi.mulSingle (M := fun _ : Fin k => T (Fin.castSucc m)) m (x (Fin.castSucc m)) := by
-          funext i
-          change Pi.mulSingle (Fin.castSucc i) (x (Fin.castSucc i)) (Fin.castSucc m) = _
-          by_cases him : i = m
-          · subst him; simp
-          · have hne : Fin.castSucc m ≠ Fin.castSucc i :=
-              fun h => him (Fin.castSucc_injective k h).symm
-            rw [Pi.mulSingle_eq_of_ne hne,
-              Pi.mulSingle_eq_of_ne (M := fun _ : Fin k => T (Fin.castSucc m)) him]
-        rw [h2, prodOfFn_mulSingle]
-    rw [hinit j]
-    refine Fin.lastCases ?_ ?_ j
-    · simp
-    · intro m
-      simp
-
-private def prodHom {H : Type*} [Group H] {k : ℕ} (f : Fin k → Subgroup H)
-    (hcomm : ∀ i j : Fin k, i ≠ j → ∀ a ∈ f i, ∀ b ∈ f j, Commute a b) :
-    ((i : Fin k) → f i) →* H where
-  toFun x := prodOfFn (fun i => (x i : H))
-  map_one' := prodOfFn_one k
-  map_mul' x y := prodOfFn_mul (fun i => (x i : H)) (fun i => (y i : H))
-    (fun i j hij => hcomm i j hij _ (x i).property _ (y j).property)
-
-private theorem prodHom_range {H : Type*} [Group H] {k : ℕ} (f : Fin k → Subgroup H)
-    (hcomm : ∀ i j : Fin k, i ≠ j → ∀ a ∈ f i, ∀ b ∈ f j, Commute a b) :
-    (prodHom f hcomm).range = ⨆ i : Fin k, f i := by
-  apply le_antisymm
-  · rintro _ ⟨x, rfl⟩
-    change prodOfFn (fun i => (x i : H)) ∈ ⨆ i : Fin k, f i
-    clear hcomm
-    induction k with
-    | zero => exact Subgroup.one_mem _
-    | succ k ih =>
-      apply Subgroup.mul_mem
-      · have hmem := ih (fun i => f (Fin.castSucc i)) (Fin.init x)
-        have hle : (⨆ i : Fin k, f (Fin.castSucc i)) ≤ ⨆ i : Fin (k + 1), f i :=
-          iSup_le (fun i => le_iSup f (Fin.castSucc i))
-        exact hle hmem
-      · exact le_iSup f (Fin.last k) (x (Fin.last k)).property
-  · apply iSup_le
-    intro i a ha
-    refine ⟨Pi.mulSingle (M := fun j => f j) i ⟨a, ha⟩, ?_⟩
-    change prodOfFn (fun j => ((Pi.mulSingle (M := fun j => f j) i ⟨a, ha⟩ j : f j) : H)) = a
-    have hcoe : (fun j : Fin k => ((Pi.mulSingle (M := fun j => f j) i ⟨a, ha⟩ j : f j) : H)) =
-        Pi.mulSingle (M := fun _ => H) i a := by
-      funext j
-      by_cases hji : j = i
-      · subst hji; simp
-      · simp [Pi.mulSingle_eq_of_ne hji]
-    rw [hcoe, prodOfFn_mulSingle]
-
-private theorem normal_commute_of_inf_eq_bot {H : Type*} [Group H] (U V : Subgroup H)
-    [hU : U.Normal] [hV : V.Normal] (hinf : U ⊓ V = ⊥) {u v : H} (hu : u ∈ U) (hv : v ∈ V) :
-    Commute u v := by
-  have h1 : u * v * u⁻¹ * v⁻¹ ∈ U := by
-    have h := hU.conj_mem u⁻¹ (U.inv_mem hu) v
-    have h2 : u * (v * u⁻¹ * v⁻¹) ∈ U := U.mul_mem hu h
-    simpa [mul_assoc] using h2
-  have h2 : u * v * u⁻¹ * v⁻¹ ∈ V := by
-    have h := hV.conj_mem v hv u
-    exact V.mul_mem h (V.inv_mem hv)
-  have hbot : u * v * u⁻¹ * v⁻¹ = 1 :=
-    Subgroup.mem_bot.mp (hinf ▸ (⟨h1, h2⟩ : u * v * u⁻¹ * v⁻¹ ∈ U ⊓ V))
-  have heq : u * v = v * u := by
-    have h3 := congrArg (· * (v * u)) hbot
-    simpa [mul_assoc] using h3
-  exact heq
-
-private theorem normal_sSup {H : Type*} [Group H] (S : Set (Subgroup H))
-    (hS : ∀ N ∈ S, N.Normal) : (sSup S).Normal := by
-  constructor
-  intro x hx g
-  have hle : sSup S ≤ (sSup S).comap (MulAut.conj g).toMonoidHom := by
-    apply sSup_le
-    intro N hN y hy
-    change g * y * g⁻¹ ∈ sSup S
-    exact le_sSup hN ((hS N hN).conj_mem y hy g)
-  exact hle hx
-
-private theorem normal_iSup {ι H : Type*} [Group H] (f : ι → Subgroup H)
-    (hf : ∀ i, (f i).Normal) : (⨆ i, f i).Normal := by
-  rw [← sSup_range]
-  exact normal_sSup _ (by rintro _ ⟨i, rfl⟩; exact hf i)
+/- ### Section B: Internal direct products and socle decomposition -/
+-- Shortened version: the hand-built ordered products (prodOfFn, prodHom and their lemmas), normal_commute_of_inf_eq_bot,
+-- normal_sSup, normal_iSup and conjNormalEquiv were removed in favour of Mathlib's Subgroup.noncommPiCoprod, iSupIndep,
+-- Subgroup.commute_of_normal_of_disjoint, Subgroup.sSup_normal, MulAut.conjNormal and MulAut.congr; the unused
+-- g_one and split_sylow_product (Section D) were also removed.
 
 theorem exists_minimal_normal_le {H : Type*} [Group H] [Finite H]
     (C : Subgroup H) [C.Normal] (hC : C ≠ ⊥) :
@@ -2183,136 +1984,46 @@ theorem exists_minimal_normal_le {H : Type*} [Group H] [Finite H]
 
 theorem socle_direct_product {H : Type*} [Group H] [Finite H] (F : Set (Subgroup H))
     (hF : ∀ U ∈ F, U.Normal ∧ U ≠ ⊥ ∧ ∀ B : Subgroup H, B.Normal → B ≤ U → B = ⊥ ∨ B = U) :
-    ∃ (k : ℕ) (f : Fin k → Subgroup H)
-      (hf : ∀ i, f i ∈ F)
-      (hcomm : ∀ i j : Fin k, i ≠ j → ∀ a ∈ f i, ∀ b ∈ f j, Commute a b),
-      Function.Injective (prodHom f hcomm) ∧ (prodHom f hcomm).range = sSup F := by
+    ∃ (k : ℕ) (f : Fin k → Subgroup H), (∀ i, f i ∈ F) ∧ iSupIndep f ∧ ⨆ i, f i = sSup F := by
   classical
-  let good (k : ℕ) : Prop :=
-    ∃ (f : Fin k → Subgroup H) (_ : ∀ i, f i ∈ F)
-      (hcomm : ∀ i j : Fin k, i ≠ j → ∀ a ∈ f i, ∀ b ∈ f j, Commute a b),
-      Function.Injective (prodHom f hcomm)
-  have h0 : good 0 := ⟨Fin.elim0, fun i => Fin.elim0 i, fun i => Fin.elim0 i,
-    fun x y _ => funext (fun i => Fin.elim0 i)⟩
-  have hbound : ∀ k, good k → k ≤ Nat.card H := by
-    intro k ⟨f, hf, hcomm, hinj⟩
-    have h2 : 2 ^ k ≤ Nat.card H := calc
-      2 ^ k = ∏ _i : Fin k, 2 := by simp
-      _ ≤ ∏ i : Fin k, Nat.card (f i) := by
-        apply Finset.prod_le_prod'
-        intro i _
-        have hnt : 1 < Nat.card (f i) := (Subgroup.one_lt_card_iff_ne_bot (f i)).mpr (hF (f i) (hf i)).2.1
-        omega
-      _ = Nat.card ((i : Fin k) → f i) := (Nat.card_pi).symm
-      _ ≤ Nat.card H := Nat.card_le_card_of_injective _ hinj
-    exact Nat.lt_two_pow_self.le.trans h2
-  let S : Finset ℕ := (Finset.range (Nat.card H + 1)).filter good
-  have h0S : 0 ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (Nat.succ_pos _), h0⟩
-  obtain ⟨k, hkS, hkmax⟩ := S.exists_max_image id ⟨0, h0S⟩
-  obtain ⟨f, hf, hcomm, hinj⟩ := (Finset.mem_filter.mp hkS).2
-  refine ⟨k, f, hf, hcomm, hinj, ?_⟩
-  rw [prodHom_range]
-  let W : Subgroup H := ⨆ i : Fin k, f i
-  have hWnorm : W.Normal := normal_iSup f (fun i => (hF (f i) (hf i)).1)
-  apply le_antisymm
-  · exact iSup_le (fun i => le_sSup (hf i))
-  · apply sSup_le
+  let _ : Finite (Subgroup H) :=
+    Finite.of_injective (fun A : Subgroup H => (A : Set H)) SetLike.coe_injective
+  obtain ⟨s, hs, hmin⟩ := ((Set.toFinite F).toFinset.powerset.filter
+    fun s : Finset _ => sSup (s : Set (Subgroup H)) = sSup F).exists_min_image Finset.card
+    ⟨(Set.toFinite F).toFinset, by simp⟩
+  simp only [Finset.mem_filter, Finset.mem_powerset, Set.Finite.subset_toFinset] at hs hmin
+  have ind : sSupIndep (s : Set (Subgroup H)) := by
     intro U hU
-    obtain ⟨hUnorm, hUne, hUmin⟩ := hF U hU
-    have hinf_norm : (U ⊓ W).Normal := Subgroup.normal_inf_normal U W
-    rcases hUmin (U ⊓ W) hinf_norm inf_le_left with hbot | htop
-    · exfalso
-      have hUW : ∀ u ∈ U, ∀ w ∈ W, Commute u w :=
-        fun u hu w hw => normal_commute_of_inf_eq_bot U W hbot hu hw
-      let f' : Fin (k + 1) → Subgroup H := Fin.snoc f U
-      have hf' : ∀ i, f' i ∈ F := fun i =>
-        Fin.lastCases (by simp [f', hU]) (fun j => by simp [f', hf j]) i
-      have hcomm' : ∀ i j : Fin (k + 1), i ≠ j → ∀ a ∈ f' i, ∀ b ∈ f' j, Commute a b := by
-        intro i j hij a ha b hb
-        refine Fin.lastCases (motive := fun i => i ≠ j → ∀ a ∈ f' i, Commute a b) ?_ ?_ i hij a ha
-        · intro hne a ha
-          refine Fin.lastCases (motive := fun j => Fin.last k ≠ j → ∀ b ∈ f' j, Commute a b) ?_ ?_ j hne b hb
-          · intro h; exact False.elim (h rfl)
-          · intro j _ b hb
-            simp only [f', Fin.snoc_last] at ha
-            simp only [f', Fin.snoc_castSucc] at hb
-            exact hUW a ha b (le_iSup f j hb)
-        · intro i hne a ha
-          refine Fin.lastCases (motive := fun j => Fin.castSucc i ≠ j → ∀ b ∈ f' j, Commute a b) ?_ ?_ j hne b hb
-          · intro _ b hb
-            simp only [f', Fin.snoc_castSucc] at ha
-            simp only [f', Fin.snoc_last] at hb
-            exact (hUW b hb a (le_iSup f i ha)).symm
-          · intro j hne' b hb
-            simp only [f', Fin.snoc_castSucc] at ha hb
-            exact hcomm i j (fun h => hne' (congrArg Fin.castSucc h)) a ha b hb
-      have hinj' : Function.Injective (prodHom f' hcomm') := by
-        rw [← MonoidHom.ker_eq_bot_iff, eq_bot_iff]
-        intro x hx
-        rw [Subgroup.mem_bot]
-        have hprod1 : prodHom f' hcomm' x = 1 := hx
-        let y : (i : Fin k) → f i := fun i => ⟨(x (Fin.castSucc i) : H), by
-          have h := (x (Fin.castSucc i)).property
-          simpa [f'] using h⟩
-        let u : H := (x (Fin.last k) : H)
-        have huU : u ∈ U := by
-          have h := (x (Fin.last k)).property
-          simpa [f'] using h
-        have hmul1 : prodHom f hcomm y * u = 1 := hprod1
-        have hw : prodHom f hcomm y ∈ W := by
-          dsimp only [W]
-          rw [← prodHom_range f hcomm]
-          exact ⟨y, rfl⟩
-        have huW : u ∈ W := by
-          have hu_eq : u = (prodHom f hcomm y)⁻¹ := eq_inv_of_mul_eq_one_right hmul1
-          rw [hu_eq]
-          exact W.inv_mem hw
-        have hu1 : u = 1 := Subgroup.mem_bot.mp (hbot ▸ (⟨huU, huW⟩ : u ∈ U ⊓ W))
-        have hy1 : prodHom f hcomm y = 1 := by
-          rw [hu1, mul_one] at hmul1
-          exact hmul1
-        have hy_eq : y = 1 := hinj (hy1.trans (prodHom f hcomm).map_one.symm)
-        funext i
-        refine Fin.lastCases ?_ ?_ i
-        · exact Subtype.ext hu1
-        · intro j
-          exact Subtype.ext (congrArg (fun z : (i : Fin k) → f i => (z j : H)) hy_eq)
-      have hgood' : good (k + 1) := ⟨f', hf', hcomm', hinj'⟩
-      have hk1S : k + 1 ∈ S :=
-        Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (Nat.lt_succ_of_le (hbound (k + 1) hgood')), hgood'⟩
-      have hle := hkmax (k + 1) hk1S
-      simp only [id_eq] at hle
+    obtain ⟨_, -, hm⟩ := hF U (hs.1 hU)
+    have := Subgroup.sSup_normal ((s : Set (Subgroup H)) \ {U}) fun V hV => (hF V (hs.1 hV.1)).1
+    refine disjoint_iff.2 ((hm _ inferInstance inf_le_left).resolve_right fun h => ?_)
+    have hsub := Finset.coe_subset.2 (s.erase_subset U)
+    have := hmin (s.erase U) ⟨hsub.trans hs.1, le_antisymm (sSup_le_sSup hsub |>.trans_eq hs.2) (hs.2 ▸ sSup_le fun V hV => ?_)⟩
+    · have := Finset.card_erase_lt_of_mem hU
       omega
-    · exact htop ▸ inf_le_right
+    rw [Finset.coe_erase]
+    by_cases hVU : V = U
+    · exact hVU.symm ▸ inf_eq_left.1 h
+    · exact le_sSup ⟨hV, hVU⟩
+  let e := s.equivFin
+  refine ⟨s.card, fun i => e.symm i, fun i => hs.1 (e.symm i).2,
+    ((sSupIndep_iff _).1 ind).comp e.symm.injective, ?_⟩
+  rw [← hs.2, sSup_eq_iSup']
+  exact e.symm.iSup_comp (g := fun x : s => (x : Subgroup H))
 
 theorem radicalFree_of_mulEquiv {G H : Type*} [Group G] [Group H] (e : G ≃* H)
     (hG : RadicalFree G) : RadicalFree H := by
-  intro A hA hcomm
-  let B : Subgroup G := A.comap e.toMonoidHom
-  have hBnorm : B.Normal := hA.comap e.toMonoidHom
-  have hBcomm : IsMulCommutative B := by
-    refine ⟨⟨fun x y => Subtype.ext (e.injective ?_)⟩⟩
-    change e (x.1 * y.1) = e (y.1 * x.1)
-    rw [map_mul, map_mul]
-    exact congrArg Subtype.val (hcomm.is_comm.comm ⟨e x.1, x.2⟩ ⟨e y.1, y.2⟩)
-  have hBbot : B = ⊥ := hG B hBnorm hBcomm
-  rw [eq_bot_iff]
-  intro y hy
-  have hmem : e.symm y ∈ B := by change e (e.symm y) ∈ A; simpa using hy
-  rw [hBbot, Subgroup.mem_bot] at hmem
-  have hy1 : y = 1 := by
-    calc y = e (e.symm y) := (e.apply_symm_apply y).symm
-      _ = e 1 := congrArg e hmem
-      _ = 1 := e.map_one
-  exact Subgroup.mem_bot.mpr hy1
+  intro A hA _
+  rw [← Subgroup.map_comap_eq_self_of_surjective (f := e.toMonoidHom) e.surjective A, hG _ (hA.comap _)
+    (A.comap_injective_isMulCommutative (f := e.toMonoidHom) e.injective), Subgroup.map_bot]
 
-private def conjNormalEquiv {G : Type*} [Group G] (N : Subgroup G) [hN : N.Normal] (g : G) :
-    N ≃* N where
-  toFun x := ⟨g * x.1 * g⁻¹, hN.conj_mem x.1 x.2 g⟩
-  invFun x := ⟨g⁻¹ * x.1 * g, by simpa using hN.conj_mem x.1 x.2 g⁻¹⟩
-  left_inv x := Subtype.ext (by group)
-  right_inv x := Subtype.ext (by group)
-  map_mul' x y := Subtype.ext (by simp [Subgroup.coe_mul])
+private theorem isMulCommutative_congr {G H : Type*} [Group G] [Group H] (e : G ≃* H) :
+    IsMulCommutative G ↔ IsMulCommutative H := by
+  constructor
+  · intro h; refine ⟨⟨fun a b => e.symm.injective ?_⟩⟩
+    rw [map_mul, map_mul]; exact h.is_comm.comm _ _
+  · intro h; refine ⟨⟨fun a b => e.injective ?_⟩⟩
+    rw [map_mul, map_mul]; exact h.is_comm.comm _ _
 
 private theorem minimal_normal_decomp_simple {G : Type*} [Group G] [Finite G]
     (hRF : RadicalFree G) (N : Subgroup G) [hNnorm : N.Normal] (hNne : N ≠ ⊥)
@@ -2322,50 +2033,20 @@ private theorem minimal_normal_decomp_simple {G : Type*} [Group G] [Finite G]
       Nonempty (((i : Fin t) → S i) ≃* N) := by
   classical
   have hNnt : Nontrivial N := (Subgroup.nontrivial_iff_ne_bot N).mpr hNne
-  have htop_ne : (⊤ : Subgroup N) ≠ ⊥ := by
-    intro h
-    obtain ⟨x, y, hxy⟩ := hNnt
-    have hx : x = 1 := Subgroup.mem_bot.mp (h ▸ Subgroup.mem_top x)
-    have hy : y = 1 := Subgroup.mem_bot.mp (h ▸ Subgroup.mem_top y)
-    exact hxy (hx.trans hy.symm)
   obtain ⟨S0, hS0norm, hS0ne, _, hS0min⟩ :=
-    exists_minimal_normal_le (⊤ : Subgroup N) htop_ne
-  let C : Set (Subgroup N) := {U | ∃ g : G, U = S0.map (conjNormalEquiv N g).toMonoidHom}
+    exists_minimal_normal_le (⊤ : Subgroup N) top_ne_bot
+  let C : Set (Subgroup N) := {U | ∃ g : G, U = S0.map (MulAut.conjNormal g).toMonoidHom}
   have hC : ∀ U ∈ C, U.Normal ∧ U ≠ ⊥ ∧ ∀ B : Subgroup N, B.Normal → B ≤ U → B = ⊥ ∨ B = U := by
     rintro _ ⟨g, rfl⟩
-    let φ := conjNormalEquiv N g
-    refine ⟨hS0norm.map φ.toMonoidHom φ.surjective, ?_, ?_⟩
-    · intro hbot
-      apply hS0ne
-      rw [eq_bot_iff]
-      intro x hx
-      have hmx : φ x ∈ S0.map φ.toMonoidHom := ⟨x, hx, rfl⟩
-      rw [hbot, Subgroup.mem_bot] at hmx
-      exact Subgroup.mem_bot.mpr (φ.injective (hmx.trans φ.map_one.symm))
-    · intro B hB hBU
-      let B' := B.comap φ.toMonoidHom
-      have hB'le : B' ≤ S0 := by
-        intro x hx
-        obtain ⟨y, hy, hyx⟩ := hBU hx
-        have := φ.injective hyx
-        rwa [← this]
-      rcases hS0min B' (hB.comap φ.toMonoidHom) hB'le with h1 | h2
-      · left
-        rw [eq_bot_iff]
-        intro y hy
-        have : φ.symm y ∈ B' := by change φ (φ.symm y) ∈ B; simpa using hy
-        rw [h1, Subgroup.mem_bot] at this
-        have hy1 : y = 1 := by
-          calc y = φ (φ.symm y) := (φ.apply_symm_apply y).symm
-            _ = φ 1 := congrArg φ this
-            _ = 1 := φ.map_one
-        exact Subgroup.mem_bot.mpr hy1
-      · right
-        apply le_antisymm hBU
-        rintro _ ⟨x, hx, rfl⟩
-        have : x ∈ B' := h2.symm ▸ hx
-        exact this
-  obtain ⟨t, f, hf, hcomm, hinj, hrange⟩ := socle_direct_product C hC
+    let φ := MulAut.conjNormal (H := N) g
+    refine ⟨hS0norm.map φ.toMonoidHom φ.surjective,
+      fun h => hS0ne ((Subgroup.map_eq_bot_iff_of_injective _ φ.injective).mp h), fun B hB hBU => ?_⟩
+    rw [← Subgroup.map_comap_eq_self_of_surjective φ.surjective B]
+    refine (hS0min _ (hB.comap _) fun x hx => ?_).imp (fun h => by rw [h, Subgroup.map_bot])
+      (congrArg _)
+    obtain ⟨y, hy, hyx⟩ := hBU hx
+    rwa [← φ.injective hyx]
+  obtain ⟨t, f, hf, ind, hsup⟩ := socle_direct_product C hC
   have hsSupTop : sSup C = ⊤ := by
     let W := (sSup C).map N.subtype
     have hWle : W ≤ N := by rintro _ ⟨x, _, rfl⟩; exact x.2
@@ -2374,24 +2055,21 @@ private theorem minimal_normal_decomp_simple {G : Type*} [Group G] [Finite G]
       apply hS0ne
       rw [eq_bot_iff]
       intro x hx
-      have hS0mem : S0 ∈ C := ⟨1, by ext y; simp [conjNormalEquiv]⟩
+      have hS0mem : S0 ∈ C := ⟨1, by ext y; simp⟩
       have hxW : (x : G) ∈ W := ⟨x, le_sSup hS0mem hx, rfl⟩
       rw [hbot, Subgroup.mem_bot] at hxW
       exact Subgroup.mem_bot.mpr (Subtype.ext hxW)
     have hWnorm : W.Normal := by
       constructor
       rintro _ ⟨x, hx, rfl⟩ g
-      refine ⟨conjNormalEquiv N g x, ?_, rfl⟩
-      have hle : sSup C ≤ (sSup C).comap (conjNormalEquiv N g).toMonoidHom := by
+      refine ⟨MulAut.conjNormal g x, ?_, by simp⟩
+      have hle : sSup C ≤ (sSup C).comap (MulAut.conjNormal (H := N) g).toMonoidHom := by
         apply sSup_le
         rintro _ ⟨h, rfl⟩ y hy
         obtain ⟨z, hz, rfl⟩ := hy
-        have hmem : S0.map (conjNormalEquiv N (g * h)).toMonoidHom ∈ C := ⟨g * h, rfl⟩
+        have hmem : S0.map (MulAut.conjNormal (H := N) (g * h)).toMonoidHom ∈ C := ⟨g * h, rfl⟩
         apply le_sSup hmem
-        refine ⟨z, hz, ?_⟩
-        apply Subtype.ext
-        change g * h * z.1 * (g * h)⁻¹ = g * (h * z.1 * h⁻¹) * g⁻¹
-        group
+        exact ⟨z, hz, by simp⟩
       exact hle hx
     have hWN : W = N := (hNmin W hWnorm hWle).resolve_left hWne
     rw [eq_top_iff]
@@ -2399,114 +2077,36 @@ private theorem minimal_normal_decomp_simple {G : Type*} [Group G] [Finite G]
     have hxW : (x : G) ∈ W := hWN.symm ▸ x.2
     obtain ⟨y, hy, hyx⟩ := hxW
     exact Subtype.ext hyx ▸ hy
-  have hsurj : Function.Surjective (prodHom f hcomm) := by
-    rw [← MonoidHom.range_eq_top, hrange, hsSupTop]
-  let e : ((i : Fin t) → f i) ≃* N := MulEquiv.ofBijective (prodHom f hcomm) ⟨hinj, hsurj⟩
+  have hcomm : Pairwise fun i j => ∀ x y, x ∈ f i → y ∈ f j → Commute x y := fun i j h =>
+    Subgroup.commute_of_normal_of_disjoint _ _ (hC _ (hf i)).1 (hC _ (hf j)).1 (ind.pairwiseDisjoint h)
+  let e : ((i : Fin t) → f i) ≃* N := MulEquiv.ofBijective _
+    ⟨Subgroup.injective_noncommPiCoprod_of_iSupIndep (hcomm := hcomm) ind, by
+      rw [← MonoidHom.range_eq_top, Subgroup.noncommPiCoprod_range, hsup, hsSupTop]⟩
   have hsimple : ∀ i, IsSimpleGroup (f i) := by
     intro i
     obtain ⟨_, hne, hmin⟩ := hC (f i) (hf i)
     have _ : Nontrivial (f i) := (Subgroup.nontrivial_iff_ne_bot (f i)).mpr hne
     refine ⟨fun B hB => ?_⟩
-    let B' : Subgroup N := B.map (f i).subtype
-    have hB'le : B' ≤ f i := by rintro _ ⟨a, _, rfl⟩; exact a.2
-    have hB'norm : B'.Normal := by
-      constructor
-      rintro _ ⟨a, ha, rfl⟩ n
-      obtain ⟨x, rfl⟩ := e.surjective n
-      have hconj : e x * (a : N) * (e x)⁻¹ = (x i : N) * (a : N) * (x i : N)⁻¹ := by
-        have hprod_eq : e x = prodOfFn (fun j => if j = i then (1 : N) else (x j : N)) * (x i : N) := by
-          have hdecomp : x = (fun j => if j = i then 1 else x j) *
-              Pi.mulSingle (M := fun j => f j) i (x i) := by
-            funext j
-            by_cases hji : j = i
-            · subst hji; simp
-            · simp [hji]
-          calc
-            e x = e ((fun j => if j = i then 1 else x j) *
-                Pi.mulSingle (M := fun j => f j) i (x i)) := congrArg e hdecomp
-            _ = e (fun j => if j = i then 1 else x j) *
-                e (Pi.mulSingle (M := fun j => f j) i (x i)) := map_mul e _ _
-            _ = _ := by
-              congr 1
-              · change prodOfFn (fun j => ((if j = i then (1 : f j) else x j : f j) : N)) = _
-                congr 1; funext j; split <;> rfl
-              · change prodOfFn (fun j => ((Pi.mulSingle (M := fun j => f j) i (x i) j : f j) : N)) = (x i : N)
-                have hcoe : (fun j : Fin t => ((Pi.mulSingle (M := fun j => f j) i (x i) j : f j) : N)) =
-                    Pi.mulSingle (M := fun _ => N) i (x i : N) := by
-                  funext j
-                  by_cases hji : j = i
-                  · subst hji; simp
-                  · simp [Pi.mulSingle_eq_of_ne hji]
-                rw [hcoe, prodOfFn_mulSingle]
-        have hc2 : Commute (prodOfFn (fun j => if j = i then (1 : N) else (x j : N)))
-            ((x i : N) * (a : N) * (x i : N)⁻¹) := by
-          apply commute_prodOfFn_left
-          intro j
-          by_cases hji : j = i
-          · simp [hji]
-          · simp only [hji, ↓reduceIte]
-            exact hcomm j i hji _ (x j).2 _ ((f i).mul_mem ((f i).mul_mem (x i).2 a.2) ((f i).inv_mem (x i).2))
-        rw [hprod_eq, mul_inv_rev]
-        calc
-          prodOfFn (fun j => if j = i then (1 : N) else (x j : N)) * (x i : N) * (a : N) *
-              ((x i : N)⁻¹ * (prodOfFn (fun j => if j = i then (1 : N) else (x j : N)))⁻¹)
-              = prodOfFn (fun j => if j = i then (1 : N) else (x j : N)) *
-                ((x i : N) * (a : N) * (x i : N)⁻¹) *
-                (prodOfFn (fun j => if j = i then (1 : N) else (x j : N)))⁻¹ := by group
-          _ = ((x i : N) * (a : N) * (x i : N)⁻¹) *
-                prodOfFn (fun j => if j = i then (1 : N) else (x j : N)) *
-                (prodOfFn (fun j => if j = i then (1 : N) else (x j : N)))⁻¹ := by rw [hc2.eq]
-          _ = (x i : N) * (a : N) * (x i : N)⁻¹ := by group
-      change e x * (a : N) * (e x)⁻¹ ∈ B'
-      rw [hconj]
-      exact ⟨x i * a * (x i)⁻¹, hB.conj_mem a ha (x i), rfl⟩
-    rcases hmin B' hB'norm hB'le with hbot | htop
-    · left
-      rw [eq_bot_iff]
-      intro a ha
-      have ha' : (a : N) ∈ B' := ⟨a, ha, rfl⟩
-      rw [hbot, Subgroup.mem_bot] at ha'
-      exact Subgroup.mem_bot.mpr (Subtype.ext ha')
+    have hB'le : B.map (f i).subtype ≤ f i := Subgroup.map_subtype_le B
+    have hBB : (B.map (f i).subtype).subgroupOf (f i) = B :=
+      Subgroup.comap_map_eq_self_of_injective (f i).subtype_injective B
+    have hB'norm : (B.map (f i).subtype).Normal := by
+      rw [← Subgroup.normalizer_eq_top_iff, eq_top_iff, ← hsSupTop, ← hsup]
+      refine iSup_le fun j => ?_
+      rcases eq_or_ne j i with rfl | h
+      · exact (Subgroup.normal_subgroupOf_iff_le_normalizer hB'le).1 (by rw [hBB]; exact hB)
+      · exact le_trans (fun x hx => Subgroup.mem_centralizer_iff.2 fun y hy =>
+          (hcomm h.symm y x (hB'le hy) hx).eq) (Subgroup.centralizer_le_normalizer _)
+    rcases hmin _ hB'norm hB'le with h | h
+    · exact .inl ((Subgroup.map_eq_bot_iff_of_injective _ (f i).subtype_injective).1 h)
     · right
-      rw [eq_top_iff]
-      intro a _
-      have ha' : (a : N) ∈ B' := htop.symm ▸ a.2
-      obtain ⟨b, hb, hba⟩ := ha'
-      exact Subtype.ext hba ▸ hb
-  have hnc : ∀ i, ¬ IsMulCommutative (f i) := by
-    intro i hcomm_i
+      rw [← hBB, h, Subgroup.subgroupOf_self]
+  have hS0 : ∀ i, IsMulCommutative (f i) ↔ IsMulCommutative S0 := fun i => by
     obtain ⟨g, hg⟩ := hf i
-    let φ1 : S0 →* N := (conjNormalEquiv N g).toMonoidHom.comp S0.subtype
-    have eq1 : S0 ≃* f i :=
-      (MonoidHom.ofInjective (f := φ1) ((conjNormalEquiv N g).injective.comp Subtype.val_injective)).trans
-        (MulEquiv.subgroupCongr (by
-          rw [hg]
-          ext y
-          simp [φ1, Subgroup.map]))
-    have hS0comm : IsMulCommutative S0 := by
-      refine ⟨⟨fun a b => eq1.injective ?_⟩⟩
-      rw [map_mul, map_mul]
-      exact hcomm_i.is_comm.comm _ _
-    have hall : ∀ j, IsMulCommutative (f j) := by
-      intro j
-      obtain ⟨gj, hgj⟩ := hf j
-      let φj : S0 →* N := (conjNormalEquiv N gj).toMonoidHom.comp S0.subtype
-      have eqj : S0 ≃* f j :=
-        (MonoidHom.ofInjective (f := φj) ((conjNormalEquiv N gj).injective.comp Subtype.val_injective)).trans
-          (MulEquiv.subgroupCongr (by
-            rw [hgj]
-            ext y
-            simp [φj, Subgroup.map]))
-      refine ⟨⟨fun a b => eqj.symm.injective ?_⟩⟩
-      rw [map_mul, map_mul]
-      exact hS0comm.is_comm.comm _ _
-    have hNcomm : IsMulCommutative N := by
-      refine ⟨⟨fun a b => e.symm.injective ?_⟩⟩
-      rw [map_mul, map_mul]
-      funext j
-      exact (hall j).is_comm.comm _ _
-    exact hNne (hRF N hNnorm hNcomm)
-  exact ⟨t, f, fun i => ⟨hsimple i, hnc i⟩, ⟨e⟩⟩
+    rw [hg]
+    exact (isMulCommutative_congr (S0.equivMapOfInjective _ (MulAut.conjNormal g).injective)).symm
+  refine ⟨t, f, fun i => ⟨hsimple i, fun hi => hNne (hRF N hNnorm ((isMulCommutative_congr e).1
+    ⟨⟨fun a b => funext fun j => ((hS0 j).2 ((hS0 i).1 hi)).is_comm.comm _ _⟩⟩))⟩, ⟨e⟩⟩
 
 theorem radicalFree_embeds_aut_simple_prod (G : Type) [Group G] [Finite G]
     (hRF : RadicalFree G) :
@@ -2517,9 +2117,9 @@ theorem radicalFree_embeds_aut_simple_prod (G : Type) [Group G] [Finite G]
   classical
   let F : Set (Subgroup G) :=
     {N | N.Normal ∧ N ≠ ⊥ ∧ ∀ B : Subgroup G, B.Normal → B ≤ N → B = ⊥ ∨ B = N}
-  obtain ⟨m, N, hNF, hcommN, hinjN, hrangeN⟩ := socle_direct_product F (fun _ h => h)
+  obtain ⟨m, N, hNF, ind, hsup⟩ := socle_direct_product F (fun _ h => h)
   let M : Subgroup G := sSup F
-  have hMnorm : M.Normal := normal_sSup F (fun U hU => hU.1)
+  have hMnorm : M.Normal := Subgroup.sSup_normal F (fun U hU => hU.1)
   have hMcent : Subgroup.centralizer (M : Set G) = ⊥ := by
     by_contra hne
     have hCnorm : (Subgroup.centralizer (M : Set G)).Normal := by
@@ -2541,12 +2141,13 @@ theorem radicalFree_embeds_aut_simple_prod (G : Type) [Group G] [Finite G]
       refine ⟨⟨fun a b => Subtype.ext ?_⟩⟩
       exact (Subgroup.mem_centralizer_iff.mp (hAleC b.2) a.1 (hAleM a.2))
     exact hAne (hRF A hAnorm hAcomm)
-  have hsurjN : Function.Surjective (prodHom N hcommN).rangeRestrict :=
-    MonoidHom.rangeRestrict_surjective _
+  have hcommN : Pairwise fun i j => ∀ x y, x ∈ N i → y ∈ N j → Commute x y := fun i j h =>
+    Subgroup.commute_of_normal_of_disjoint _ _ (hNF i).1 (hNF j).1 (ind.pairwiseDisjoint h)
   let eMN : ((a : Fin m) → N a) ≃* M :=
-    (MulEquiv.ofBijective (prodHom N hcommN).rangeRestrict
-      ⟨fun x y h => hinjN (congrArg Subtype.val h), hsurjN⟩).trans
-      (MulEquiv.subgroupCongr hrangeN)
+    (MulEquiv.ofBijective (Subgroup.noncommPiCoprod hcommN).rangeRestrict
+      ⟨fun x y h => Subgroup.injective_noncommPiCoprod_of_iSupIndep ind (congrArg Subtype.val h),
+        MonoidHom.rangeRestrict_surjective _⟩).trans
+      (MulEquiv.subgroupCongr (Subgroup.noncommPiCoprod_range.trans hsup))
   have hdecomp (a : Fin m) :=
     minimal_normal_decomp_simple hRF (N a) (hNnorm := (hNF a).1) (hNF a).2.1 (hNF a).2.2
   choose t S hS heS using hdecomp
@@ -2574,10 +2175,7 @@ theorem radicalFree_embeds_aut_simple_prod (G : Type) [Group G] [Finite G]
       (∏ i : Fin k, Nat.card (T i)) = Nat.card ((i : Fin k) → T i) := Nat.card_pi.symm
       _ = Nat.card M := Nat.card_congr eTotal.toEquiv
       _ ≤ Nat.card G := M.card_le_card_group
-  let conjM : G →* MulAut M :=
-    { toFun := fun g => conjNormalEquiv M g
-      map_one' := MulEquiv.ext (fun x => Subtype.ext (by simp [conjNormalEquiv]))
-      map_mul' := fun g h => MulEquiv.ext (fun x => Subtype.ext (by simp [conjNormalEquiv]; group)) }
+  let conjM : G →* MulAut M := MulAut.conjNormal
   have hconjInj : Function.Injective conjM := by
     rw [← MonoidHom.ker_eq_bot_iff, eq_bot_iff]
     intro g hg
@@ -2585,16 +2183,11 @@ theorem radicalFree_embeds_aut_simple_prod (G : Type) [Group G] [Finite G]
       rw [Subgroup.mem_centralizer_iff]
       intro x hx
       have h1 : g * x * g⁻¹ = x := by
-        simpa [conjM, conjNormalEquiv] using congrArg Subtype.val (DFunLike.congr_fun hg ⟨x, hx⟩)
+        simpa [conjM] using congrArg Subtype.val (DFunLike.congr_fun hg ⟨x, hx⟩)
       have h2 := congrArg (· * g) h1
       simpa [mul_assoc] using h2.symm
     rwa [hMcent] at hgC
-  let transport : MulAut M ≃* MulAut ((i : Fin k) → T i) :=
-    { toFun := fun α => (eTotal.trans α).trans eTotal.symm
-      invFun := fun β => (eTotal.symm.trans β).trans eTotal
-      left_inv := fun α => MulEquiv.ext (fun x => by simp)
-      right_inv := fun β => MulEquiv.ext (fun x => by simp)
-      map_mul' := fun α β => MulEquiv.ext (fun x => by simp) }
+  let transport : MulAut M ≃* MulAut ((i : Fin k) → T i) := MulAut.congr eTotal.symm
   exact ⟨k, T, hT, hprodCard, transport.toMonoidHom.comp conjM,
     transport.injective.comp hconjInj⟩
 
@@ -2681,7 +2274,8 @@ private theorem aut_maps_factor_unique (hnc : ∀ i, ¬ IsMulCommutative (T i))
         rw [Subgroup.mem_center_iff]
         intro t
         have _ := factorSubgroup_normal T j
-        have hc := normal_commute_of_inf_eq_bot A (factorSubgroup T j) (hinf_bot j) hy ⟨t, rfl⟩
+        have hc := Subgroup.commute_of_normal_of_disjoint _ _ hAnorm (factorSubgroup_normal T j)
+          (disjoint_iff.2 (hinf_bot j)) _ _ hy ⟨t, rfl⟩
         have hce := congrFun hc.eq j
         simpa [Pi.mul_apply] using hce.symm
       rw [center_eq_bot_of_simple_noncomm (hnc j), Subgroup.mem_bot] at hj
@@ -2765,19 +2359,11 @@ theorem card_autPermHom_ker_le (hnc : ∀ i, ¬ IsMulCommutative (T i)) :
   have hinj : Function.Injective restrict := by
     intro α β heq
     apply Subtype.ext
-    apply MulEquiv.ext
-    intro x
-    have hsingle (i : Fin k) : α.val (Pi.mulSingle i (x i)) = β.val (Pi.mulSingle i (x i)) := by
-      rw [hmem α i (x i), hmem β i (x i)]
-      have hri : restrict α i (x i) = restrict β i (x i) :=
-        congrArg (fun f : (i : Fin k) → MulAut (T i) => f i (x i)) heq
-      exact congrArg (Pi.mulSingle i) hri
-    calc
-      α.val x = α.val (prodOfFn (fun i => Pi.mulSingle i (x i))) := by rw [prodOfFn_pi_mulSingle]
-      _ = prodOfFn (fun i => α.val (Pi.mulSingle i (x i))) := prodOfFn_map α.val.toMonoidHom _
-      _ = prodOfFn (fun i => β.val (Pi.mulSingle i (x i))) := by simp only [hsingle]
-      _ = β.val (prodOfFn (fun i => Pi.mulSingle i (x i))) := (prodOfFn_map β.val.toMonoidHom _).symm
-      _ = β.val x := by rw [prodOfFn_pi_mulSingle]
+    apply MulEquiv.toMonoidHom_injective
+    refine MonoidHom.pi_ext fun i a => ?_
+    change α.val _ = β.val _
+    rw [hmem α i a, hmem β i a]
+    exact congrArg (Pi.mulSingle i) (congrArg (fun f : (i : Fin k) → MulAut (T i) => f i a) heq)
   exact (Nat.card_le_card_of_injective restrict hinj).trans_eq Nat.card_pi
 
 theorem card_aut_simple_prod_dvd (hnc : ∀ i, ¬ IsMulCommutative (T i)) :
@@ -3097,14 +2683,6 @@ theorem card_ambient_tuples_le
 def isRadicalFreeClass {n : ℕ} {J : Type} {P : J → FiniteGrp.{0}} : MarkedClass n P → Prop :=
   Quotient.lift (fun M => RadicalFree M.group)
     (fun _ _ ⟨e, _⟩ => propext ⟨radicalFree_of_mulEquiv e, radicalFree_of_mulEquiv e.symm⟩)
-
-private theorem isMulCommutative_congr {G H : Type*} [Group G] [Group H] (e : G ≃* H) :
-    IsMulCommutative G ↔ IsMulCommutative H := by
-  constructor
-  · intro h; refine ⟨⟨fun a b => e.symm.injective ?_⟩⟩
-    rw [map_mul, map_mul]; exact h.is_comm.comm _ _
-  · intro h; refine ⟨⟨fun a b => e.injective ?_⟩⟩
-    rw [map_mul, map_mul]; exact h.is_comm.comm _ _
 
 private theorem marked_equiv_of_code_eq {r n : ℕ} {J : Type} {P : J → FiniteGrp.{0}}
     {τ1 τ2 : SocleSig r} {Mx My : Marked n P}
@@ -3642,42 +3220,6 @@ private theorem prime_indices_bound {q r : ℕ} (hq : 0 < q) (hqr : q < 2^r) :
       _ = q := Nat.prod_factorization_pow_eq_self hq.ne'
   simpa only [Fintype.card_coe] using
     (Nat.pow_le_pow_iff_right (by decide : 1 < 2)).mp (h.trans hqr.le)
-
-private theorem g_one : g 1 = 1 := by
-  let G0 : FiniteGrp.{0} := FiniteGrp.of PUnit.{1}
-  have hmem : cls G0 ∈ orderClasses 1 := ⟨G0, by change Nat.card PUnit.{1} = 1; simp, rfl⟩
-  have hsub : (orderClasses 1).Subsingleton := by
-    rintro _ ⟨A, hA, rfl⟩ _ ⟨B, hB, rfl⟩
-    let _ : Subsingleton A := (Nat.card_eq_one_iff_unique.mp hA).1
-    let _ : Subsingleton B := (Nat.card_eq_one_iff_unique.mp hB).1
-    let e : A ≃* B := MulEquiv.ofBijective (1 : A →* B)
-      ⟨fun _ _ _ => Subsingleton.elim _ _, fun z => ⟨1, Subsingleton.elim _ z⟩⟩
-    exact cls_eq_of_mulEquiv e
-  have heq : orderClasses 1 = {cls G0} := Set.Subsingleton.eq_singleton_of_mem hsub hmem
-  change (orderClasses 1).ncard = 1
-  rw [heq, Set.ncard_singleton]
-
-private theorem split_sylow_product (f : ℕ → ℕ) (f1 : f 1 = 1) {a q : ℕ} (hq : Odd q) :
-    (∏ p ∈ (2 ^ a * q).primeFactors, f (p ^ (2 ^ a * q).factorization p)) =
-      f (2 ^ a) * (∏ p ∈ q.primeFactors, f (p ^ q.factorization p)) := by
-  by_cases ha : a = 0
-  · simp [ha, f1]
-  have hqodd : q % 2 = 1 := Nat.odd_iff.mp hq
-  have hq0 : q ≠ 0 := by omega
-  have h2q : ¬ 2 ∣ q := by omega
-  have hpow : (2 : ℕ) ^ a ≠ 0 := pow_ne_zero _ (by decide)
-  have h2qMem : 2 ∉ q.primeFactors := fun h => h2q (Nat.dvd_of_mem_primeFactors h)
-  have h2 : (2 ^ a * q).factorization 2 = a := by
-    simp [Nat.factorization_mul hpow hq0,
-      Nat.prime_two.factorization_self, Nat.factorization_eq_zero_of_not_dvd h2q]
-  have hp (p : ℕ) (hpq : p ∈ q.primeFactors) :
-      (2 ^ a * q).factorization p = q.factorization p := by
-    have hp2 : p ≠ 2 := by rintro rfl; exact h2qMem hpq
-    simp [Nat.factorization_mul hpow hq0, Nat.prime_two.factorization_pow, hp2]
-  rw [Nat.primeFactors_mul hpow hq0, Nat.primeFactors_prime_pow ha Nat.prime_two,
-    Finset.singleton_union, Finset.prod_insert h2qMem, h2]
-  congr 1
-  exact Finset.prod_congr rfl fun p hpq => by rw [hp p hpq]
 
 end Erdos1160ChiefSeries
 

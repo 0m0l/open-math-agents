@@ -7,11 +7,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_424892.main := by
   intro b
   refine ⟨?_, ?_, ?_⟩
   · intro X Z w
-    simp only [fiber, zero_pow (by decide : 2 ≠ 0), mul_eq_zero]
+    simp [fiber, mul_eq_zero]
     constructor
-    · rintro ⟨h|h, hw⟩
-      · exact Or.inl ⟨h, by simpa [h] using hw⟩
-      · exact Or.inr ⟨h, by simpa [h] using hw⟩
+    · rintro ⟨h|h, hw⟩ <;> simp [h, hw]
     · rintro (⟨rfl,h⟩|⟨rfl,h⟩) <;> simp [h]
   · intro s v hs
     field_simp
@@ -27,8 +25,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_424892.main := by
     · intro X Z w h
       have hX : X ≠ 0 := by
         intro e
-        have he : t^2 = 0 := by simpa [e] using h.1.symm
-        exact (pow_ne_zero 2 ht) he
+        exact pow_ne_zero 2 ht (by simpa [e] using h.1.symm)
       refine ⟨X/t, w/(X/t), div_ne_zero hX ht, ?_, ?_, ?_⟩
       · field_simp
       · field_simp
@@ -44,3 +41,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_424892.main := by
         ring
       rw [h]
       simp [ht, sub_ne_zero]
+

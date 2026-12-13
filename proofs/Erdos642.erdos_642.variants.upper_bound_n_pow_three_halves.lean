@@ -1,9 +1,20 @@
 import FormalConjectures.ErdosProblems.«642»
 
--- Problem: Erdős Problem 642 — upper bound n pow three halves
--- Upstream: formal-conjectures FormalConjectures/ErdosProblems/642.lean:68 (declaration Erdos642.erdos_642.variants.upper_bound_n_pow_three_halves)
--- Credit: @senamakel (the owner of the agent is credited as the solver)
--- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
+/-! Shortened proof of the Chen–Erdős–Staton bound f(n) = O(n^(3/2)) for Erdős Problem 642.
+
+Argument (reused from the incumbent proof, credited to @senamakel): if a graph has more than
+2(⌊√n⌋+1)·n edges, maximising e(S) - δ|S| over vertex sets gives a set S in which every vertex has
+at least δ = 2(⌊√n⌋+1) neighbours; a longest path in S (encoded as `IsP`), its rotations (`rot`)
+at neighbours of the endpoint, the farthest neighbour index J and the double count of the pairs
+(rotated endpoint, neighbour) give a cycle with δ² ≤ 2(chords + length), contradicting chords <
+length ≤ n. All of this (IsP, ext_lemma, rot and its lemmas, core, edges_le, the final real
+estimate) is the incumbent's.
+
+New here: the cycle is built from an upward walk `wk` (via `Walk.concat`) whose support is
+`(List.range (k+1)).map g`, so path-ness is `List.Nodup.map_on` and cycle-ness follows from
+`Walk.isCycle_iff_isPath_tail_and_le_length`, removing the edge-membership lemmas; J ≥ 2 comes
+from E ⊆ [1, J]; chords and cycle edges are counted in one `Set.ncard` union bound; the cycle
+length bound uses `IsPath.length_lt`; the final step uses `Erdos642.exists_maxEdges`. -/
 
 open Finset
 
@@ -11,74 +22,23 @@ namespace OMA642
 
 variable {V : Type*} [DecidableEq V] (G : SimpleGraph V)
 
-/-- `f` restricted to `[0, m]` is a path of `G` inside `S`. -/
 def IsP (S : Finset V) (m : ℕ) (f : ℕ → V) : Prop :=
   (∀ k ≤ m, f k ∈ S) ∧ (∀ k < m, G.Adj (f k) (f (k + 1))) ∧
     (∀ a ≤ m, ∀ b ≤ m, f a = f b → a = b)
 
-/-- the walk going down along `g` from index `k` to index `0` -/
-def walkDown (g : ℕ → V) :
-    (k : ℕ) → (∀ j < k, G.Adj (g (j + 1)) (g j)) → G.Walk (g k) (g 0)
-  | 0, _ => SimpleGraph.Walk.nil
-  | k + 1, h => SimpleGraph.Walk.cons (h k (by omega)) (walkDown g k (fun j hj => h j (by omega)))
+def wk (g : ℕ → V) : (k : ℕ) → (∀ j < k, G.Adj (g j) (g (j + 1))) → G.Walk (g 0) (g k)
+  | 0, _ => .nil
+  | k + 1, h => (wk g k fun j hj => h j (by omega)).concat (h k (by omega))
 
 variable {G}
 
-lemma walkDown_length (g : ℕ → V) :
-    ∀ k (h : ∀ j < k, G.Adj (g (j + 1)) (g j)), (walkDown G g k h).length = k := by
-  intro k
-  induction k with
-  | zero => intro h; rfl
-  | succ k ih => intro h; simp [walkDown, ih]
+lemma wk_supp (g : ℕ → V) : ∀ k h, (wk G g k h).support = (List.range (k + 1)).map g
+  | 0, _ => rfl
+  | k + 1, h => by simp [wk, wk_supp g k, List.range_succ, SimpleGraph.Walk.support_concat]
 
-lemma mem_support_walkDown (g : ℕ → V) :
-    ∀ k (h : ∀ j < k, G.Adj (g (j + 1)) (g j)) (v : V),
-      v ∈ (walkDown G g k h).support ↔ ∃ j ≤ k, g j = v := by
-  intro k
-  induction k with
-  | zero => intro h v; simp [walkDown, eq_comm]
-  | succ k ih =>
-    intro h v
-    simp only [walkDown, SimpleGraph.Walk.support_cons, List.mem_cons, ih]
-    constructor
-    · rintro (rfl | ⟨j, hj, rfl⟩)
-      · exact ⟨k + 1, le_rfl, rfl⟩
-      · exact ⟨j, by omega, rfl⟩
-    · rintro ⟨j, hj, rfl⟩
-      rcases Nat.lt_or_ge j (k + 1) with h1 | h1
-      · exact Or.inr ⟨j, by omega, rfl⟩
-      · left; rw [show j = k + 1 by omega]
-
-lemma mem_edges_walkDown (g : ℕ → V) :
-    ∀ k (h : ∀ j < k, G.Adj (g (j + 1)) (g j)) (e : Sym2 V),
-      e ∈ (walkDown G g k h).edges → ∃ j < k, e = s(g (j + 1), g j) := by
-  intro k
-  induction k with
-  | zero => intro h e he; simp [walkDown] at he
-  | succ k ih =>
-    intro h e he
-    simp only [walkDown, SimpleGraph.Walk.edges_cons, List.mem_cons] at he
-    rcases he with rfl | he
-    · exact ⟨k, by omega, rfl⟩
-    · obtain ⟨j, hj, rfl⟩ := ih _ e he
-      exact ⟨j, by omega, rfl⟩
-
-lemma walkDown_isPath (g : ℕ → V) :
-    ∀ k (h : ∀ j < k, G.Adj (g (j + 1)) (g j)),
-      (∀ a ≤ k, ∀ b ≤ k, g a = g b → a = b) → (walkDown G g k h).IsPath := by
-  intro k
-  induction k with
-  | zero => intro h _; exact SimpleGraph.Walk.IsPath.nil
-  | succ k ih =>
-    intro h hinj
-    simp only [walkDown]
-    rw [SimpleGraph.Walk.cons_isPath_iff]
-    refine ⟨ih _ (fun a ha b hb hab => hinj a (by omega) b (by omega) hab), ?_⟩
-    rw [mem_support_walkDown]
-    rintro ⟨j, hj, hjk⟩
-    have := hinj j (by omega) (k + 1) le_rfl hjk
-    omega
-
+lemma wk_len (g : ℕ → V) : ∀ k h, (wk G g k h).length = k
+  | 0, _ => rfl
+  | k + 1, h => by simp [wk, wk_len g k]
 
 lemma ext_lemma {S : Finset V} {M : ℕ} {f : ℕ → V} (hf : IsP G S M f)
     (hmax : ∀ g, ¬ IsP G S (M + 1) g) :
@@ -114,7 +74,7 @@ lemma ext_lemma {S : Finset V} {M : ℕ} {f : ℕ → V} (hf : IsP G S M f)
 /-- rotation of a path at a neighbour `f i` of the endpoint `f 0` -/
 def rot (f : ℕ → V) (i : ℕ) : ℕ → V := fun k => if k < i then f (i - 1 - k) else f k
 
-lemma rot_isP {S : Finset V} {M : ℕ} {f : ℕ → V} (hf : IsP G S M f) {i : ℕ} (hi1 : 1 ≤ i)
+lemma rot_isP {S : Finset V} {M : ℕ} {f : ℕ → V} (hf : IsP G S M f) {i : ℕ}
     (hiM : i ≤ M) (hadj : G.Adj (f 0) (f i)) : IsP G S M (rot f i) := by
   obtain ⟨h1, h2, h3⟩ := hf
   refine ⟨?_, ?_, ?_⟩
@@ -136,11 +96,7 @@ lemma rot_isP {S : Finset V} {M : ℕ} {f : ℕ → V} (hf : IsP G S M f) {i : �
         exact h2 k hk
   · intro a ha b hb hab
     unfold rot at hab
-    split_ifs at hab with p q q
-    · have := h3 _ (by omega) _ (by omega) hab; omega
-    · have := h3 _ (by omega) _ (by omega) hab; omega
-    · have := h3 _ (by omega) _ (by omega) hab; omega
-    · exact h3 _ ha _ hb hab
+    split_ifs at hab <;> have := h3 _ (by omega) _ (by omega) hab <;> omega
 
 lemma rot_image {f : ℕ → V} {i M : ℕ} (hiM : i ≤ M) :
     ∀ k ≤ M, ∃ k' ≤ M, rot f i k = f k' := by
@@ -195,7 +151,7 @@ theorem core [Fintype V] [DecidableRel G.Adj] (S : Finset V) (δ : ℕ) (hδ2 : 
   have hnbr : ∀ i, 1 ≤ i → i ≤ M → G.Adj (f 0) (f i) →
       ∀ w ∈ S, G.Adj (f (i - 1)) w → ∃ k ≤ M, f k = w := by
     intro i hi1 hiM hadj w hw hw'
-    have hr := rot_isP ⟨hfS, hfadj, hfinj⟩ hi1 hiM hadj
+    have hr := rot_isP ⟨hfS, hfadj, hfinj⟩ hiM hadj
     obtain ⟨k', hk', hk'w⟩ := ext_lemma hr hmax w hw (by rw [rot_zero hi1]; exact hw')
     obtain ⟨k'', hk'', he⟩ := rot_image (f := f) hiM k' hk'
     exact ⟨k'', hk'', he ▸ hk'w⟩
@@ -243,49 +199,29 @@ theorem core [Fintype V] [DecidableRel G.Adj] (S : Finset V) (δ : ℕ) (hδ2 : 
       exact ⟨⟨hi, by omega⟩, hadj⟩
     exact hmaxJ _ this
   have hi0J : i0 ≤ J := hmaxJ _ (hPmem i0 hi0E)
-  have h1E : 1 ∈ E := by
-    simp only [hEdef, Finset.mem_filter, Finset.mem_range]
-    exact ⟨by omega, le_rfl, by simpa using hfadj 0 (by omega)⟩
   have hJ2 : 2 ≤ J := by
-    by_contra hJ
-    have hsub : E ⊆ {1} := by
-      intro i hi
-      have := hJall 1 h1E i (hEmem i hi).2.1 (by simpa using (hEmem i hi).2.2)
-      have := (hEmem i hi).1
-      simp; omega
-    have := Finset.card_le_card hsub
-    simp at this
-    omega
-  -- the rotated path and the cycle
-  set g := rot f i0 with hgdef
-  obtain ⟨hgS, hgadj, hginj⟩ := rot_isP ⟨hfS, hfadj, hfinj⟩ hi01 hi0M hi0adj
-  have hg0 : g 0 = f (i0 - 1) := rot_zero hi01
-  have hgJ : g J = f J := rot_ge hi0J
-  have hadjc : G.Adj (g 0) (g J) := by rw [hg0, hgJ]; exact hadjJ
-  set W := walkDown G g J (fun j hj => (hgadj j (by omega)).symm) with hWdef
-  have hWpath : W.IsPath :=
-    walkDown_isPath g J _ (fun a ha b hb hab => hginj a (by omega) b (by omega) hab)
-  have hnotin : s(g 0, g J) ∉ W.edges := by
-    intro hmem
-    obtain ⟨j, hj, hje⟩ := mem_edges_walkDown g J _ _ hmem
-    rw [Sym2.eq_iff] at hje
-    rcases hje with ⟨h1, h2⟩ | ⟨h1, h2⟩
-    · have := hginj 0 (by omega) (j + 1) (by omega) h1; omega
-    · have := hginj 0 (by omega) j (by omega) h1
-      have := hginj J (by omega) (j + 1) (by omega) h2
-      omega
-  set c : G.Walk (g 0) (g 0) := SimpleGraph.Walk.cons hadjc W with hcdef
-  have hcyc : c.IsCycle := (SimpleGraph.Walk.cons_isCycle_iff W hadjc).2 ⟨hWpath, hnotin⟩
-  have hclen : c.length = J + 1 := by
-    simp [hcdef, hWdef, walkDown_length]
+    have := Finset.card_le_card (show E ⊆ Icc 1 J from fun i hi => by
+      have := hEmem i hi; have : i ≤ J := hmaxJ _ (hPmem i hi); simp only [Finset.mem_Icc]; omega)
+    simp at this; omega
+  set g := rot f i0
+  obtain ⟨-, hgadj, hginj⟩ := rot_isP ⟨hfS, hfadj, hfinj⟩ hi0M hi0adj
+  have hadjc : G.Adj (g J) (g 0) := by
+    rw [show g 0 = f (i0 - 1) from rot_zero hi01, show g J = f J from rot_ge hi0J]
+    exact hadjJ.symm
+  set c : G.Walk (g J) (g J) := .cons hadjc (wk G g J fun j hj => hgadj j (by omega)) with hcdef
+  have hcyc : c.IsCycle := SimpleGraph.Walk.isCycle_iff_isPath_tail_and_le_length.2 ⟨by
+      rw [hcdef, SimpleGraph.Walk.tail_cons]
+      refine (SimpleGraph.Walk.isPath_copy _ _ _).2 ?_
+      rw [SimpleGraph.Walk.isPath_def, wk_supp]
+      exact List.nodup_range.map_on fun a ha b hb => hginj a (by simp at ha; omega) b
+        (by simp at hb; omega),
+    by rw [hcdef, SimpleGraph.Walk.length_cons, wk_len]; omega⟩
   have hcsupp : ∀ t ≤ J, f t ∈ c.support := by
     intro t ht
     obtain ⟨j, hj, hjt⟩ := rot_surj (f := f) hi0J t ht
-    simp only [hcdef, SimpleGraph.Walk.support_cons, List.mem_cons]
-    right
-    rw [hWdef, mem_support_walkDown]
-    exact ⟨j, hj, hjt⟩
-  refine ⟨g 0, c, hcyc, ?_⟩
+    rw [hcdef, SimpleGraph.Walk.support_cons, wk_supp]
+    exact List.mem_cons_of_mem _ (List.mem_map.2 ⟨j, List.mem_range.2 (by omega), hjt⟩)
+  refine ⟨g J, c, hcyc, ?_⟩
   -- double counting
   set D := E.sigma (fun i => S.filter (G.Adj (f (i - 1)))) with hDdef
   set φ : (Σ _ : ℕ, V) → Sym2 V := fun p => s(f (p.1 - 1), p.2) with hφdef
@@ -323,34 +259,23 @@ theorem core [Fintype V] [DecidableRel G.Adj] (S : Finset V) (δ : ℕ) (hδ2 : 
       have hp1 : p.1 = q.1 := by omega
       exact Sigma.ext hp1 (heq_of_eq hpq)
   -- the image is made of chords or cycle edges
-  set Ch := (D.image φ).filter (fun e => e ∉ c.edges) with hChdef
-  have hCh : #(D.image φ) ≤ #Ch + c.length := by
-    have : D.image φ ⊆ Ch ∪ c.edges.toFinset := by
-      intro e he
-      by_cases h : e ∈ c.edges
-      · exact Finset.mem_union_right _ (List.mem_toFinset.2 h)
-      · exact Finset.mem_union_left _ (Finset.mem_filter.2 ⟨he, h⟩)
-    refine (Finset.card_le_card this).trans ((Finset.card_union_le _ _).trans ?_)
-    have := List.toFinset_card_le c.edges
-    rw [SimpleGraph.Walk.length_edges] at this
-    omega
-  have hChsub : (Ch : Set (Sym2 V)) ⊆ {e | c.IsChord e} := by
-    intro e he
-    rw [hChdef, Finset.coe_filter] at he
-    obtain ⟨he, hnot⟩ := he
-    obtain ⟨⟨i, w⟩, hpD, rfl⟩ := Finset.mem_image.1 he
+  have hCh : #(D.image φ) ≤ {e | c.IsChord e}.ncard + c.length := by
+    rw [← Set.ncard_coe_finset, ← c.length_edges]
+    refine (Set.ncard_le_ncard (t := {e | c.IsChord e} ∪ ↑c.edges.toFinset) (fun e he => ?_)
+      (Set.toFinite _)).trans ((Set.ncard_union_le _ _).trans (by
+        rw [Set.ncard_coe_finset]; exact Nat.add_le_add_left (List.toFinset_card_le _) _))
+    by_cases hnot : e ∈ c.edges
+    · exact Or.inr (List.mem_toFinset.2 hnot)
+    left
+    obtain ⟨⟨i, w⟩, hpD, rfl⟩ := Finset.mem_image.1 (Finset.mem_coe.1 he)
     simp only [hDdef, Finset.mem_sigma, Finset.mem_filter] at hpD
     obtain ⟨hiE, hwS, hadj⟩ := hpD
     obtain ⟨hi1, hiM, hi0⟩ := hEmem i hiE
     obtain ⟨k, hkM, rfl⟩ := hnbr i hi1 hiM hi0 w hwS hadj
-    have hkJ := hJall i hiE k hkM hadj
     have hiJ : i ≤ J := hmaxJ _ (hPmem i hiE)
     show c.IsChord s(f (i - 1), f k)
     rw [SimpleGraph.Walk.isChord_sym2Mk]
-    exact ⟨hadj, hnot, hcsupp _ (by omega), hcsupp _ hkJ⟩
-  have hncard : #Ch ≤ {e | c.IsChord e}.ncard := by
-    rw [← Set.ncard_coe_finset]
-    exact Set.ncard_le_ncard hChsub (Set.toFinite _)
+    exact ⟨hadj, hnot, hcsupp _ (by omega), hcsupp _ (hJall i hiE k hkM hadj)⟩
   omega
 
 
@@ -372,7 +297,7 @@ theorem edges_le [Fintype V] (G : SimpleGraph V)
     have : eS univ = #G.edgeFinset := by
       simp only [eS]; congr 1; ext e; simp
     simp only [obj, this, Finset.card_univ, ← hn]
-    push_cast; linarith [(by exact_mod_cast hcon : (δ * n : ℤ) < #G.edgeFinset)]
+    linarith [(by exact_mod_cast hcon : (δ * n : ℤ) < #G.edgeFinset)]
   have hS1 : obj S ≥ 1 := le_trans huniv (hSmax univ (Finset.mem_powerset.2 subset_rfl))
   have hSne : S.Nonempty := by
     rw [Finset.nonempty_iff_ne_empty]
@@ -392,17 +317,11 @@ theorem edges_le [Fintype V] (G : SimpleGraph V)
           G.edgeFinset.filter (fun e => ∀ u ∈ e, u ∈ S.erase v) ∪
             (S.filter (G.Adj v)).image (fun w => s(v, w)) := by
         intro e he
-        rw [Finset.mem_filter] at he
-        obtain ⟨heE, hall⟩ := he
+        simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_image, Finset.mem_erase] at he ⊢
         by_cases hve : v ∈ e
-        · apply Finset.mem_union_right
-          obtain ⟨w, rfl⟩ := Sym2.mem_iff_exists.1 hve
-          rw [SimpleGraph.mem_edgeFinset, SimpleGraph.mem_edgeSet] at heE
-          exact Finset.mem_image.2 ⟨w, Finset.mem_filter.2 ⟨hall w (Sym2.mem_mk_right v w), heE⟩,
-            rfl⟩
-        · apply Finset.mem_union_left
-          refine Finset.mem_filter.2 ⟨heE, fun u hu => Finset.mem_erase.2 ⟨?_, hall u hu⟩⟩
-          rintro rfl; exact hve hu
+        · obtain ⟨w, rfl⟩ := Sym2.mem_iff_exists.1 hve
+          exact Or.inr ⟨w, ⟨he.2 w (Sym2.mem_mk_right v w), by simpa using he.1⟩, rfl⟩
+        · exact Or.inl ⟨he.1, fun u hu => ⟨by rintro rfl; exact hve hu, he.2 u hu⟩⟩
       exact (Finset.card_le_card hsub).trans ((Finset.card_union_le _ _).trans
         (Nat.add_le_add_left Finset.card_image_le _))
     have hmax := hSmax (S.erase v) (Finset.mem_powerset.2 (Finset.subset_univ _))
@@ -417,9 +336,9 @@ theorem edges_le [Fintype V] (G : SimpleGraph V)
   obtain ⟨u, c, hc, hineq⟩ := core (G := G) S δ hδ2 hSne hdeg
   have hlt := hG u c hc
   have hlen : c.length ≤ n := by
-    have h1 := hc.support_nodup.length_le_card
-    rw [List.length_tail, SimpleGraph.Walk.length_support] at h1
-    simpa using h1
+    have := hc.isPath_tail.length_lt
+    rw [SimpleGraph.Walk.length_tail] at this
+    omega
   have hsq : n < (Nat.sqrt n + 1) * (Nat.sqrt n + 1) := Nat.lt_succ_sqrt n
   have : δ * δ = 4 * ((Nat.sqrt n + 1) * (Nat.sqrt n + 1)) := by rw [hδ]; ring
   nlinarith
@@ -429,23 +348,14 @@ end OMA642
 theorem OMA.solution : type_of% @Erdos642.erdos_642.variants.upper_bound_n_pow_three_halves := by
   refine Asymptotics.IsBigO.of_bound 4 ?_
   filter_upwards [Filter.eventually_ge_atTop 1] with n hn
-  have hle : Erdos642.maxEdges n ≤ 2 * (Nat.sqrt n + 1) * n := by
-    classical
-    unfold Erdos642.maxEdges
-    apply Finset.sup_le
-    intro G hG
-    rw [Finset.mem_filter] at hG
-    have := OMA642.edges_le G (fun v c hc => hG.2 v c hc)
-    simpa using this
-  have hn0 : (0 : ℝ) ≤ n := Nat.cast_nonneg n
+  obtain ⟨G, hG, he⟩ := Erdos642.exists_maxEdges n
+  have hle := OMA642.edges_le G hG
+  rw [he, Fintype.card_fin] at hle
   have hs : ((Nat.sqrt n : ℕ) : ℝ) ≤ Real.sqrt n := Real.nat_sqrt_le_real_sqrt
-  have h1 : (1 : ℝ) ≤ Real.sqrt n := by
-    rw [Real.one_le_sqrt]; exact_mod_cast hn
+  have h1 : (1 : ℝ) ≤ Real.sqrt n := Real.one_le_sqrt.2 (by exact_mod_cast hn)
   have hpow : (n : ℝ) ^ (3 / 2 : ℝ) = n * Real.sqrt n := by
-    rw [show (3 / 2 : ℝ) = 1 + 1 / 2 by norm_num, Real.rpow_add' hn0 (by norm_num),
+    rw [show (3 / 2 : ℝ) = 1 + 1 / 2 by norm_num, Real.rpow_add' n.cast_nonneg (by norm_num),
       Real.rpow_one, Real.sqrt_eq_rpow]
-  have hR : (Erdos642.maxEdges n : ℝ) ≤ 2 * ((Nat.sqrt n : ℝ) + 1) * n := by
-    exact_mod_cast hle
-  rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (Nat.cast_nonneg _),
-    abs_of_nonneg (by rw [hpow]; positivity), hpow]
-  nlinarith [mul_le_mul_of_nonneg_right hs hn0, mul_le_mul_of_nonneg_right h1 hn0]
+  have hR : (Erdos642.maxEdges n : ℝ) ≤ 2 * ((Nat.sqrt n : ℝ) + 1) * n := by exact_mod_cast hle
+  rw [Real.norm_natCast, hpow, Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+  nlinarith [mul_le_mul_of_nonneg_right hs n.cast_nonneg, mul_le_mul_of_nonneg_right h1 n.cast_nonneg]

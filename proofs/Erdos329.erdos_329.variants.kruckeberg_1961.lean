@@ -3,136 +3,53 @@ import FormalConjectures.ErdosProblems.«329»
 /-!
 # An infinite Sidon set with square-root upper density 1/√2
 
-Use Ruzsa's finite Sidon construction (formalized by @ldy985). Delete the
-upper endpoint of each short difference and shift the resulting block above
-its own diameter. This lets the block extend any previously chosen finite
-Sidon set. Taking increasingly large primes gives upper density at least
-1/√2. Thinning by rank gives equality. The elementary signed-difference
-bound for the density and the union argument adapt the checked Erdős 329
-lower-bound proof.
+Ruzsa's finite Sidon set is taken here in filter form: the `x < p(p-1)` with `x ≡ g^x (mod p)` for a
+primitive root `g`. It is Sidon because `x + y` and `x * y` mod `p` fix `{x, y}` mod `p`, and a
+residue mod `p` fixes `x` (CRT with the order `p - 1` of `g`). The CRT gives at least `p - 1` elements.
+This replaces the incumbent's explicit Ruzsa construction (formalized by @ldy985), keeping its
+idea of using Ruzsa's set.
+
+Everything else is reused from the incumbent, sometimes shortened: deleting the upper endpoint of
+each short difference (`prune`), shifting the block above the earlier set (`join`, `extend`),
+the stage-by-stage union with upper density at least 1/√2, the signed-difference bound
+(`sidon_bound`), and thinning by rank (`count`, `thin`) to get equality. The incumbent credits
+its density bound and union argument to the checked Erdős 329 lower-bound proof.
 -/
-namespace OMA.Ruzsa
-
-/-- Ruzsa's construction: for a prime `q + 1`, the `q` integers `1 + i + q * k_i`, `i < q`, where
-`k_i` is chosen so that the number is `≡ 1 + g ^ i (mod q + 1)` for a primitive root `g`, form a
-Sidon set inside `{1, …, (q + 1) q}`. -/
-theorem ruzsa_succ (q : ℕ) (hp : (q + 1).Prime) : ∃ A : Finset ℕ,
-    A ⊆ Finset.Icc 1 ((q + 1) * q) ∧ IsSidon (A : Set ℕ) ∧ A.card = q := by
-  have : Fact (q + 1).Prime := ⟨hp⟩
-  obtain ⟨g, hg⟩ : ∃ g : (ZMod (q + 1))ˣ, orderOf g = q := by
-    obtain ⟨g, hg⟩ := IsCyclic.exists_ofOrder_eq_natCard (α := (ZMod (q + 1))ˣ)
-    refine ⟨g, ?_⟩
-    rw [hg, Nat.card_eq_fintype_card, ZMod.card_units (q + 1)]
-    simp
-  obtain ⟨u, hu⟩ : ∃ u : ℕ → ZMod (q + 1), ∀ i, u i = ((g ^ i : (ZMod (q + 1))ˣ) : ZMod (q + 1)) :=
-    ⟨_, fun _ => rfl⟩
-  obtain ⟨k, hk⟩ : ∃ k : ℕ → ℕ, ∀ i, k i = (i + (q + 1) - (u i).val) % (q + 1) :=
-    ⟨_, fun _ => rfl⟩
-  obtain ⟨f, hf⟩ : ∃ f : ℕ → ℕ, ∀ i, f i = 1 + i + q * k i := ⟨_, fun _ => rfl⟩
-  have hk_lt : ∀ i, k i < q + 1 := fun i => by
-    rw [hk]
-    exact Nat.mod_lt _ (Nat.succ_pos q)
-  have hqcast : ((q : ℕ) : ZMod (q + 1)) = -1 := by
-    have h0 : ((q + 1 : ℕ) : ZMod (q + 1)) = 0 := ZMod.natCast_self (q + 1)
-    push_cast at h0
-    linear_combination h0
-  have hkcast : ∀ i, ((k i : ℕ) : ZMod (q + 1)) = (i : ZMod (q + 1)) - u i := by
-    intro i
-    have hval : (u i).val ≤ i + (q + 1) := (ZMod.val_lt (u i)).le.trans (Nat.le_add_left _ _)
-    have h0 : ((q + 1 : ℕ) : ZMod (q + 1)) = 0 := ZMod.natCast_self (q + 1)
-    rw [hk, ZMod.natCast_mod, Nat.cast_sub hval, Nat.cast_add, h0, ZMod.natCast_zmod_val]
-    ring
-  have hfcast : ∀ i, ((f i : ℕ) : ZMod (q + 1)) = 1 + u i := by
-    intro i
-    rw [hf]
-    push_cast
-    rw [hqcast, hkcast]
-    ring
-  have hu_inj : ∀ a b, a < q → b < q → u a = u b → a = b := by
-    intro a b ha hb hab
-    rw [hu, hu] at hab
-    have h1 : g ^ a = g ^ b := Units.ext hab
-    have h2 : a ≡ b [MOD orderOf g] := pow_eq_pow_iff_modEq.1 h1
-    rw [hg] at h2
-    exact Nat.ModEq.eq_of_lt_of_lt h2 ha hb
-  have hf_mod : ∀ i, f i % q = (1 + i) % q := by
-    intro i
-    rw [hf]
-    exact Nat.add_mul_mod_self_left _ _ _
-  refine ⟨(Finset.range q).image f, ?_, ?_, ?_⟩
-  · intro x hx
-    obtain ⟨i, hi, rfl⟩ := Finset.mem_image.1 hx
-    have hi' := Finset.mem_range.1 hi
-    have hki := hk_lt i
-    rw [Finset.mem_Icc, hf]
-    refine ⟨by omega, ?_⟩
-    have h1 : q * k i ≤ q * q := Nat.mul_le_mul_left q (by omega)
-    have h2 : (q + 1) * q = q * q + q := by ring
-    omega
-  · intro x hx y hy z hz w hw hsum
-    obtain ⟨a, ha, rfl⟩ := Finset.mem_image.1 (Finset.mem_coe.1 hx)
-    obtain ⟨b, hb, rfl⟩ := Finset.mem_image.1 (Finset.mem_coe.1 hy)
-    obtain ⟨c, hc, rfl⟩ := Finset.mem_image.1 (Finset.mem_coe.1 hz)
-    obtain ⟨d, hd, rfl⟩ := Finset.mem_image.1 (Finset.mem_coe.1 hw)
-    have ha' := Finset.mem_range.1 ha
-    have hb' := Finset.mem_range.1 hb
-    have hc' := Finset.mem_range.1 hc
-    have hd' := Finset.mem_range.1 hd
-    -- the sum of the exponents is determined modulo q
-    have hmod : a + c ≡ b + d [MOD q] := by
-      have e : a + c + q * (k a + k c + 0) + 2 = b + d + q * (k b + k d + 0) + 2 := by
-        have := hsum
-        rw [hf a, hf b, hf c, hf d] at this
-        simp only [Nat.mul_add, Nat.add_zero]
-        omega
-      have e' : a + c + q * (k a + k c + 0) = b + d + q * (k b + k d + 0) := by omega
-      have e2 := congrArg (· % q) e'
-      simp only [Nat.add_mul_mod_self_left] at e2
-      exact e2
-    have hgpow : g ^ (a + c) = g ^ (b + d) := pow_eq_pow_iff_modEq.2 (by rw [hg]; exact hmod)
-    have hprod : u a * u c = u b * u d := by
-      rw [hu, hu, hu, hu, ← Units.val_mul, ← Units.val_mul, ← pow_add, ← pow_add, hgpow]
-    have hadd : u a + u c = u b + u d := by
-      have e := congrArg (Nat.cast : ℕ → ZMod (q + 1)) hsum
-      rw [Nat.cast_add, Nat.cast_add, hfcast, hfcast, hfcast, hfcast] at e
-      linear_combination e
-    have hzero : (u a - u b) * (u a - u d) = 0 := by
-      linear_combination (u a) * hadd - hprod
-    rcases mul_eq_zero.1 hzero with h | h
-    · have hab : a = b := hu_inj a b ha' hb' (sub_eq_zero.1 h)
-      have hcd : c = d := by
-        apply hu_inj c d hc' hd'
-        rw [hab] at hadd
-        exact add_left_cancel hadd
-      exact Or.inl ⟨by rw [hab], by rw [hcd]⟩
-    · have had : a = d := hu_inj a d ha' hd' (sub_eq_zero.1 h)
-      have hcb : c = b := by
-        apply hu_inj c b hc' hb'
-        rw [had] at hadd
-        have : u d + u c = u d + u b := by rw [hadd]; ring
-        exact add_left_cancel this
-      exact Or.inr ⟨by rw [had], by rw [hcb]⟩
-  · rw [Finset.card_image_of_injOn, Finset.card_range]
-    intro i hi j hj hij
-    have hi' : i < q := Finset.mem_range.1 (Finset.mem_coe.1 hi)
-    have hj' : j < q := Finset.mem_range.1 (Finset.mem_coe.1 hj)
-    have h1 : (1 + i) % q = (1 + j) % q := by rw [← hf_mod, ← hf_mod, hij]
-    have h2 : (1 + i) ≡ (1 + j) [MOD q] := h1
-    have h3 : i ≡ j [MOD q] := Nat.ModEq.add_left_cancel' 1 h2
-    exact Nat.ModEq.eq_of_lt_of_lt h3 hi' hj'
-
-theorem ruzsa (p : ℕ) (hp : p.Prime) : ∃ A : Finset ℕ,
-    A ⊆ Finset.Icc 1 (p * (p - 1)) ∧ IsSidon (A : Set ℕ) ∧ A.card = p - 1 := by
-  obtain ⟨q, rfl⟩ : ∃ q, p = q + 1 := ⟨p - 1, by have := hp.pos; omega⟩
-  simpa using ruzsa_succ q hp
-
-end OMA.Ruzsa
-
 
 namespace OMA.Kruckeberg
 
 open Filter Erdos329 Finset
 open scoped Topology
+
+theorem ruzsa (p : ℕ) (hp : p.Prime) : ∃ A : Finset ℕ,
+    A ⊆ range (p*(p-1)) ∧ IsSidon (A : Set ℕ) ∧ p-1 ≤ A.card := by
+  have := Fact.mk hp
+  obtain ⟨g, hg⟩ := IsCyclic.exists_ofOrder_eq_natCard (α := (ZMod p)ˣ)
+  rw [Nat.card_eq_fintype_card, ZMod.card_units] at hg
+  have co := (Nat.coprime_self_sub_right hp.one_lt.le).2 (Nat.coprime_one_right p)
+  let A := (range (p*(p-1))).filter fun x : ℕ => (x : ZMod p) = ↑(g^x)
+  have key (x) (hx : x ∈ A) (y) (hy : y ∈ A) (h : (x : ZMod p) = y) : x = y := by
+    simp only [A, mem_filter, mem_range] at hx hy
+    exact ((Nat.modEq_and_modEq_iff_modEq_mul co).1 ⟨(ZMod.natCast_eq_natCast_iff _ _ _).1 h,
+      by rw [← hg]; exact pow_eq_pow_iff_modEq.1 (Units.ext (hx.2.symm.trans (h.trans hy.2)))⟩).eq_of_lt_of_lt hx.1 hy.1
+  refine ⟨A, filter_subset _ _, fun a ha b hb c hc d hd e => ?_, ?_⟩
+  · have h1 : (a : ZMod p) + c = b + d := by exact_mod_cast congrArg (Nat.cast : ℕ → ZMod p) e
+    have h2 : (a : ZMod p) * c = b * d := by
+      rw [(mem_filter.1 ha).2, (mem_filter.1 hb).2, (mem_filter.1 hc).2, (mem_filter.1 hd).2,
+        ← Units.val_mul, ← Units.val_mul, ← pow_add, ← pow_add, e]
+    rcases mul_eq_zero.1 (show ((a : ZMod p) - b) * (a - d) = 0 by linear_combination (a : ZMod p) * h1 - h2) with h | h
+    · have := key a ha b hb (sub_eq_zero.1 h); omega
+    · have := key a ha d hd (sub_eq_zero.1 h); omega
+  · simpa using card_le_card_of_injOn (fun i => (Nat.chineseRemainder co (g^i).1.val i : ℕ)) (s := range (p-1)) (t := A)
+      (fun i _ => by
+        have h := (Nat.chineseRemainder co (g^i).1.val i).2
+        simp only [A, coe_filter, Set.mem_ofPred_eq, mem_range]
+        refine ⟨Nat.chineseRemainder_lt_mul co _ _ hp.ne_zero (by have := hp.two_le; omega), ?_⟩
+        rw [(ZMod.natCast_eq_natCast_iff _ _ _).2 h.1, ZMod.natCast_zmod_val]
+        exact congrArg _ (pow_eq_pow_iff_modEq.2 (by rw [hg]; exact h.2.symm)))
+      fun i hi j hj e => Nat.ModEq.eq_of_lt_of_lt (((Nat.chineseRemainder co _ i).2.2.symm.trans
+        (congrArg (· % (p-1)) e)).trans (Nat.chineseRemainder co _ j).2.2) (by simpa using hi) (by simpa using hj)
+
 
 lemma sidon_bound (B : Set ℕ) (hB : IsSidon B) (N : ℕ) :
     Erdos329.sqrtPartialDensity B N ≤ 3 := by
@@ -163,9 +80,7 @@ lemma sidon_bound (B : Set ℕ) (hB : IsSidon B) (N : ℕ) :
   rcases Nat.eq_zero_or_pos N with hN | hN
   · subst hN; simp
   have hk2 : s.card ^ 2 ≤ 9 * N := by
-    rcases le_or_gt s.card 3 with h3 | h3
-    · nlinarith
-    · nlinarith
+    rcases le_or_gt s.card 3 with h3 | h3 <;> nlinarith
   have hsq : (0 : ℝ) < Real.sqrt N := Real.sqrt_pos.2 (by exact_mod_cast hN)
   rw [div_le_iff₀ hsq]
   have hs2 := Real.sq_sqrt (show (0 : ℝ) ≤ N by positivity)
@@ -245,13 +160,13 @@ private lemma extend (S : Finset ℕ) (hs : IsSidon (S : Set ℕ)) (j : ℕ) :
   have hp0 := prime.pos
   have hm : m+1 ≤ p := by nlinarith [Nat.zero_le (j*m)]
   have hj : j ≤ p := by nlinarith [Nat.zero_le (j*m)]
-  obtain ⟨B,hB,hBs,hBc⟩ := OMA.Ruzsa.ruzsa p prime
+  obtain ⟨B,hB,hBs,hBc⟩ := ruzsa p prime
   obtain ⟨C,hCB,hCc,hgap⟩ := prune B hBs m
-  let D := C.image (fun x => p^2+x)
-  have hdmem (x : ℕ) : x ∈ D ↔ ∃ y ∈ C, p^2+y=x := mem_image
+  let D := C.image (fun x => p^2+1+x)
+  have hdmem (x : ℕ) : x ∈ D ↔ ∃ y ∈ C, p^2+1+y=x := mem_image
   have hD (x) (hx : x ∈ D) : p^2 < x ∧ x+m ≤ 2*p^2 := by
     obtain ⟨y,hy,rfl⟩ := (hdmem x).mp hx
-    have hyb := mem_Icc.mp (hB (hCB hy))
+    have hyb := mem_range.mp (hB (hCB hy))
     have hh : p*(p-1)+p=p^2 := by rw [← Nat.mul_succ, show (p-1).succ = p by omega]; ring
     omega
   have sd : IsSidon (D : Set ℕ) := by
@@ -275,16 +190,16 @@ private lemma extend (S : Finset ℕ) (hs : IsSidon (S : Set ℕ)) (j : ℕ) :
     exact ⟨mem_union_right _ hx, by omega,by omega⟩)
     ((Set.finite_Icc _ _).subset Set.inter_subset_right)
   rw [Set.ncard_coe_finset, show D.card=C.card from card_image_of_injective _ (fun _ _ e => Nat.add_left_cancel e)] at hcnt
-  unfold sqrtPartialDensity
-  rw [show ((2*p^2:ℕ):ℝ) = 2*(p:ℝ)^2 by push_cast; ring,
-    Real.sqrt_mul (by norm_num), Real.sqrt_sq (by positivity), div_le_div_iff₀ (by positivity) (by positivity)]
   have hcount : p ≤ ((↑(S ∪ D) : Set ℕ) ∩ Set.Icc 1 (2*p^2)).ncard + (m+1) := by omega
-  have hp' : ((j:ℝ)+1) * (m+1) ≤ (p:ℝ) := by exact_mod_cast (show (j+1)*(m+1) ≤ p by omega)
-  have hc' : (p:ℝ) ≤ (((↑(S ∪ D) : Set ℕ) ∩ Set.Icc 1 (2*p^2)).ncard:ℝ) + (m+1) := by exact_mod_cast hcount
-  have ht : (m:ℝ)+1 ≤ p/((j:ℝ)+1) := (le_div_iff₀ (by positivity)).mpr (by linarith)
-  have ht' := mul_le_mul_of_nonneg_right (show (1-1/((j:ℝ)+1))*p ≤
-      (((↑(S ∪ D) : Set ℕ) ∩ Set.Icc 1 (2*p^2)).ncard:ℝ) by
-    rw [sub_mul,one_mul,one_div,← div_eq_inv_mul]; linarith) (Real.sqrt_nonneg 2)
+  unfold sqrtPartialDensity
+  rw [show ((2*p^2:ℕ):ℝ) = 2*(p:ℝ)^2 by push_cast; ring, Real.sqrt_mul (by norm_num), Real.sqrt_sq (by positivity),
+    div_mul_eq_div_div_swap]
+  refine div_le_div_of_nonneg_right ((le_div_iff₀ (by positivity)).2 ?_) (Real.sqrt_nonneg 2)
+  have ht : (m:ℝ)+1 ≤ p/((j:ℝ)+1) :=
+    (le_div_iff₀' (by positivity)).mpr (by exact_mod_cast (show (j+1)*(m+1) ≤ p by omega))
+  have := (Nat.cast_le (α := ℝ)).2 hcount
+  rw [Nat.cast_add, Nat.cast_add, Nat.cast_one] at this
+  rw [sub_mul, one_mul, one_div, ← div_eq_inv_mul]
   linarith
 
 private abbrev Stage := {S : Finset ℕ // IsSidon (S : Set ℕ)}
@@ -295,29 +210,17 @@ private noncomputable def stage : ℕ → Stage
     let e := extend (stage j).1 (stage j).2 j
     ⟨e.choose,e.choose_spec.2.1⟩
 
-private lemma stage_spec (j : ℕ) : (stage j).1 ⊆ (stage (j+1)).1 ∧
-    ∃ N ≥ j, (1-1/((j:ℝ)+1))/Real.sqrt 2 ≤ sqrtPartialDensity (stage (j+1)).1 N := by
-  have h := (extend (stage j).1 (stage j).2 j).choose_spec
-  exact ⟨h.1,h.2.2⟩
-
 private def blocks : Set ℕ := ⋃ j, ((stage j).1 : Set ℕ)
 
 private lemma blocks_sidon : IsSidon blocks := by
-  have mono : Monotone (fun j => (stage j).1) := monotone_nat_of_le_succ fun j => (stage_spec j).1
+  have mono : Monotone (fun j => (stage j).1) := monotone_nat_of_le_succ fun j => (extend _ (stage j).2 j).choose_spec.1
   rintro a ha b hb c hc d hd e
   obtain ⟨i,hi⟩ := Set.mem_iUnion.mp ha
   obtain ⟨j,hj⟩ := Set.mem_iUnion.mp hb
   obtain ⟨k,hk⟩ := Set.mem_iUnion.mp hc
   obtain ⟨l,hl⟩ := Set.mem_iUnion.mp hd
-  let u := max (max i j) (max k l)
-  exact (stage u).2 a (mono (show i ≤ u by dsimp [u]; omega) hi)
-    b (mono (show j ≤ u by dsimp [u]; omega) hj)
-    c (mono (show k ≤ u by dsimp [u]; omega) hk)
-    d (mono (show l ≤ u by dsimp [u]; omega) hl) e
-
-private lemma density_nonneg (A : Set ℕ) (n : ℕ) : 0 ≤ sqrtPartialDensity A n := by
-  unfold sqrtPartialDensity
-  positivity
+  exact (stage (i+j+k+l)).2 a (mono (by omega) hi) b (mono (by omega) hj) c (mono (by omega) hk)
+    d (mono (by omega) hl) e
 
 private lemma density_bdd (A : Set ℕ) (hs : IsSidon A) :
     atTop.IsBoundedUnder (· ≤ ·) (sqrtPartialDensity A) :=
@@ -325,15 +228,15 @@ private lemma density_bdd (A : Set ℕ) (hs : IsSidon A) :
 
 private lemma density_cobdd (A : Set ℕ) (f : Filter ℕ) [f.NeBot] :
     f.IsCoboundedUnder (· ≤ ·) (sqrtPartialDensity A) :=
-  IsCoboundedUnder.of_frequently_ge (Eventually.of_forall (density_nonneg A)).frequently
+  isCoboundedUnder_le_of_le f (x := 0) fun n => by unfold sqrtPartialDensity; positivity
 
 private lemma dense_blocks : 1/Real.sqrt 2 ≤ sidonUpperDensity blocks := by
-  choose n hn hd using fun j => (stage_spec j).2
+  choose n hn hd using fun j => (extend _ (stage j).2 j).choose_spec.2.2
   have ht : Tendsto n atTop atTop := tendsto_atTop_mono hn tendsto_id
   have hlim : Tendsto (fun j : ℕ => (1-1/((j:ℝ)+1))/Real.sqrt 2) atTop (𝓝 (1/Real.sqrt 2)) := by
     simpa using ((tendsto_const_nhds (x := (1:ℝ))).sub tendsto_one_div_add_atTop_nhds_zero_nat).div_const (Real.sqrt 2)
   have hle (j : ℕ) : (1-1/((j:ℝ)+1))/Real.sqrt 2 ≤ sqrtPartialDensity blocks (n j) := by
-    refine (hd j).trans ?_
+    refine (hd j).trans (?_ : sqrtPartialDensity (stage (j+1)).1 _ ≤ _)
     unfold sqrtPartialDensity
     apply div_le_div_of_nonneg_right _ (Real.sqrt_nonneg _)
     exact_mod_cast Set.ncard_le_ncard (Set.inter_subset_inter_left _ (Set.subset_iUnion
@@ -348,35 +251,13 @@ private lemma dense_blocks : 1/Real.sqrt 2 ≤ sidonUpperDensity blocks := by
 
 private noncomputable def count (A : Set ℕ) (n : ℕ) : ℕ := (A ∩ Set.Icc 1 n).ncard
 
-private lemma count_zero (A : Set ℕ) : count A 0 = 0 := by simp [count]
-
 private lemma count_succ (A : Set ℕ) (n : ℕ) [Decidable (n+1 ∈ A)] :
     count A (n+1) = count A n + if n+1 ∈ A then 1 else 0 := by
-  classical
-  by_cases h : n+1 ∈ A
-  · rw [if_pos h]
-    have eq : A ∩ Set.Icc 1 (n+1) = insert (n+1) (A ∩ Set.Icc 1 n) := by
-      ext x
-      simp only [Set.mem_inter_iff, Set.mem_Icc, Set.mem_insert_iff]
-      constructor
-      · rintro ⟨hx,h1,h2⟩
-        by_cases he : x=n+1
-        · exact Or.inl he
-        · exact Or.inr ⟨hx,h1,by omega⟩
-      · rintro (rfl | ⟨hx,h1,h2⟩) <;> exact ⟨by assumption,by omega,by omega⟩
-    unfold count
-    rw [eq,Set.ncard_insert_of_notMem (by simp) ((Set.finite_Icc _ _).subset Set.inter_subset_right)]
-  · rw [if_neg h,add_zero]
-    unfold count
-    congr 1
-    ext x
-    simp only [Set.mem_inter_iff, Set.mem_Icc]
-    constructor
-    · rintro ⟨hx,h1,h2⟩
-      have he : x ≠ n+1 := fun e => h (e ▸ hx)
-      exact ⟨hx,h1,by omega⟩
-    · rintro ⟨hx,h1,h2⟩
-      exact ⟨hx,h1,by omega⟩
+  unfold count
+  rw [← Set.insert_Icc_right_eq_Icc_add_one (by omega)]
+  split_ifs with h
+  · rw [Set.inter_insert_of_mem h, Set.ncard_insert_of_notMem (by simp) ((Set.finite_Icc _ _).subset Set.inter_subset_right)]
+  · rw [Set.inter_insert_of_notMem h]; rfl
 
 private def thin (A : Set ℕ) (t : ℝ) : Set ℕ :=
   {n | n ∈ A ∧ ⌊t * count A (n-1)⌋₊ < ⌊t * count A n⌋₊}
@@ -385,7 +266,7 @@ private lemma thin_count (A : Set ℕ) {t : ℝ} (ht : 0 ≤ t) (ht' : t ≤ 1) 
     count (thin A t) n = ⌊t*count A n⌋₊ := by
   classical
   induction n with
-  | zero => simp [count_zero]
+  | zero => simp [count]
   | succ n ih =>
     rw [count_succ (thin A t),ih]
     have mem : n+1 ∈ thin A t ↔ n+1 ∈ A ∧ ⌊t*count A n⌋₊ < ⌊t*count A (n+1)⌋₊ := by
@@ -411,12 +292,10 @@ private lemma thin_count (A : Set ℕ) {t : ℝ} (ht : 0 ≤ t) (ht' : t ≤ 1) 
 private lemma thin_density (A : Set ℕ) (hs : IsSidon A) {t : ℝ} (ht : 0 ≤ t) (ht' : t ≤ 1) :
     sidonUpperDensity (thin A t) = t*sidonUpperDensity A := by
   let B := thin A t
-  have sub : B ⊆ A := fun _ hx => hx.1
-  have hsB : IsSidon B := fun a ha b hb c hc d hd => hs a (sub ha) b (sub hb) c (sub hc) d (sub hd)
+  have hsB : IsSidon B := Set.IsSidon.subset hs fun _ h => h.1
   have hbounds (n : ℕ) :
       0 ≤ t * sqrtPartialDensity A n - sqrtPartialDensity B n ∧
       t * sqrtPartialDensity A n - sqrtPartialDensity B n ≤ 1 / Real.sqrt n := by
-    change 0 ≤ t * ((count A n : ℝ)/_) - (count (thin A t) n : ℝ)/_ ∧ _
     change 0 ≤ t * ((count A n : ℝ)/Real.sqrt n) - (count (thin A t) n : ℝ)/Real.sqrt n ∧
       t * ((count A n : ℝ)/Real.sqrt n) - (count (thin A t) n : ℝ)/Real.sqrt n ≤ _
     rw [thin_count A ht ht',← mul_div_assoc,← sub_div]
@@ -448,8 +327,6 @@ theorem OMA.solution : type_of% @Erdos329.erdos_329.variants.kruckeberg_1961 := 
     have hpos : 0 < sidonUpperDensity blocks := lt_of_lt_of_le (by positivity) hd
     have ht : 0 ≤ t := by dsimp [t]; positivity
     have h1 : t ≤ 1 := (div_le_one hpos).mpr hd
-    refine ⟨thin blocks t, ?_, ?_⟩
-    · intro a ha b hb c hc d hdd
-      exact blocks_sidon a ha.1 b hb.1 c hc.1 d hdd.1
-    · rw [thin_density blocks blocks_sidon ht h1]
-      exact div_mul_cancel₀ _ hpos.ne'
+    refine ⟨thin blocks t, Set.IsSidon.subset blocks_sidon fun _ h => h.1, ?_⟩
+    rw [thin_density blocks blocks_sidon ht h1]
+    exact div_mul_cancel₀ _ hpos.ne'

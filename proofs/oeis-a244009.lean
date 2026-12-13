@@ -39,10 +39,8 @@ theorem qp_all (n : ℕ) : QP n ∧ QP (n + 1) := by
     · rw [show n + 1 + 1 + 1 = n + 3 from rfl, hp3]
       push_cast
       rw [hpa, hpb, show n + 2 = n + 1 + 1 from rfl, h4, h2]
-      have e1 : s (n + 1 + 1) = s n + c (1 + n) + c (1 + (n + 1)) := by
-        simp only [s, Finset.sum_range_succ]
-      have e2 : s (n + 1) = s n + c (1 + n) := by simp only [s, Finset.sum_range_succ]
-      rw [e1, e2, Nat.factorial_succ (n + 1 + 1), Nat.factorial_succ (n + 1)]
+      simp only [s, Finset.sum_range_succ]
+      rw [Nat.factorial_succ (n + 1 + 1), Nat.factorial_succ (n + 1)]
       unfold c
       push_cast
       have hf : (0 : ℝ) < (n.factorial : ℝ) := by exact_mod_cast Nat.factorial_pos n
@@ -76,9 +74,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a244009.main := by
   intro N
   obtain ⟨⟨h1, h2⟩, -⟩ := OMA.P_oeis_a244009.qp_all N
   rw [h1, h2]
-  have : (0 : ℝ) < 2 ^ N * ((N + 1).factorial : ℝ) := by
-    have := Nat.factorial_pos (N + 1); positivity
-  field_simp
+  field_simp [Nat.factorial_pos (N + 1)]
   rfl
 
 -- The statement statements/oeis-a244009.lean is now merged upstream; this proof was re-checked against it (tools/check.sh: accepted).

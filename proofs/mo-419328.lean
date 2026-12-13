@@ -1,288 +1,227 @@
 import OMAStatements.S_mo_419328
-import Mathlib.Analysis.InnerProductSpace.Orthonormal
-import Mathlib.Analysis.Normed.Group.Tannery
-import Mathlib.Analysis.SpecialFunctions.Pow.Real
-import Mathlib.MeasureTheory.Integral.Bochner.Set
+import Mathlib.Analysis.InnerProductSpace.l2Space
+import Mathlib.MeasureTheory.Function.LpSpace.Complete
 
-open MeasureTheory Filter Topology
+-- Problem: mo-419328 (statement written in this run, statements/mo-419328.lean)
+-- Credit: @julianibarz
 
-namespace MO419328
+open MeasureTheory
+open scoped BigOperators RealInnerProductSpace ENNReal
 
-lemma ico_measure_ne_top (a b : ℝ) : (volume : Measure ℝ) (Set.Ico a b) ≠ ⊤ := by
-  rw [Real.volume_Ico]
-  exact ENNReal.ofReal_ne_top
+namespace OMA.ShiftDifference
 
-noncomputable def e (k : ℤ) : Lp ℝ 2 (volume : Measure ℝ) :=
-  indicatorConstLp 2 measurableSet_Ico (ico_measure_ne_top (k : ℝ) ((k : ℝ) + 1)) (1 : ℝ)
+open S_mo_419328
 
-lemma shift_e (k m : ℤ) : OMA.S_mo_419328.shift k (e m) = e (m + k) := by
-  have hset : (fun x : ℝ => x - (k : ℝ)) ⁻¹' Set.Ico (m : ℝ) ((m : ℝ) + 1) =
-      Set.Ico ((m + k : ℤ) : ℝ) (((m + k : ℤ) : ℝ) + 1) := by
+noncomputable abbrev H := Lp ℝ 2 (volume : Measure ℝ)
+abbrev Coeff := lp (fun _ : ℤ => ℝ) 2
+
+def cell (k : ℤ) : Set ℝ := Set.Ico (k : ℝ) ((k : ℝ) + 1)
+
+noncomputable def pulse (k : ℤ) : H :=
+  indicatorConstLp 2 (measurableSet_Ico : MeasurableSet (cell k))
+    (by simp [Real.volume_Ico]) 1
+
+theorem pulse_orthonormal : Orthonormal ℝ pulse := by
+  rw [orthonormal_iff_ite]
+  intro i j
+  unfold pulse
+  rw [L2.real_inner_indicatorConstLp_one_indicatorConstLp_one _ _
+    (by simp [Real.volume_Ico]) (by simp [Real.volume_Ico])]
+  change volume.real (cell i ∩ cell j) = _
+  by_cases h : i = j
+  · subst j
+    simp [cell, measureReal_def, Real.volume_Ico]
+  · have hd : Disjoint (cell i) (cell j) := by
+      rw [Set.disjoint_left]
+      intro x hx hy
+      change (i : ℝ) ≤ x ∧ x < (i : ℝ) + 1 at hx
+      change (j : ℝ) ≤ x ∧ x < (j : ℝ) + 1 at hy
+      rcases lt_or_gt_of_ne h with hij | hij
+      · have hle : (i : ℝ) + 1 ≤ j := by exact_mod_cast (show i + 1 ≤ j by omega)
+        linarith [hx.2, hy.1]
+      · have hle : (j : ℝ) + 1 ≤ i := by exact_mod_cast (show j + 1 ≤ i by omega)
+        linarith [hy.2, hx.1]
+    simp [h, hd.inter_eq]
+
+theorem shift_pulse (k j : ℤ) : shift k (pulse j) = pulse (j + k) := by
+  have hcell : (fun x : ℝ => x - (k : ℝ)) ⁻¹' cell j = cell (j + k) := by
     ext x
-    simp only [Set.mem_preimage, Set.mem_Ico, Int.cast_add]
-    constructor <;> rintro ⟨h1, h2⟩ <;> exact ⟨by linarith, by linarith⟩
-  rw [OMA.S_mo_419328.shift, e, Lp.indicatorConstLp_compMeasurePreserving]
-  ext1
+    simp only [cell, Set.mem_preimage, Set.mem_Ico, Int.cast_add]
+    constructor <;> intro h <;> constructor <;> linarith [h.1, h.2]
+  unfold shift pulse
+  rw [Lp.indicatorConstLp_compMeasurePreserving]
+  apply Lp.ext
   refine indicatorConstLp_coeFn.trans ?_
-  rw [hset]
+  change (cell j).preimage (fun x : ℝ => x - (k : ℝ)) |>.indicator (fun _ => (1 : ℝ)) =ᵐ[volume] _
+  rw [hcell]
   exact indicatorConstLp_coeFn.symm
 
-lemma inner_e (i j : ℤ) :
-    @inner ℝ (Lp ℝ 2 (volume : Measure ℝ)) _ (e i) (e j) = if i = j then 1 else 0 := by
-  rw [e, e, L2.inner_indicatorConstLp_one,
-    setIntegral_indicatorConstLp measurableSet_Ico measurableSet_Ico]
-  simp only [smul_eq_mul, mul_one]
-  by_cases hij : i = j
-  · subst hij
-    rw [if_pos rfl, Set.inter_self, measureReal_def, Real.volume_Ico]
-    simp
-  · rw [if_neg hij]
-    have hdisj : Set.Ico (j : ℝ) ((j : ℝ) + 1) ∩ Set.Ico (i : ℝ) ((i : ℝ) + 1) = ∅ := by
-      ext x
-      simp only [Set.mem_inter_iff, Set.mem_Ico, Set.mem_empty_iff_false, iff_false, not_and]
-      intro h1 h2
-      rcases lt_or_gt_of_ne hij with hlt | hgt
-      · have : (j : ℝ) ≥ (i : ℝ) + 1 := by exact_mod_cast Int.add_one_le_of_lt hlt
-        linarith
-      · have : (i : ℝ) ≥ (j : ℝ) + 1 := by exact_mod_cast Int.add_one_le_of_lt hgt
-        linarith
-    rw [hdisj, measureReal_empty]
+noncomputable def generator : H := pulse 0 - pulse 1
 
-lemma orthonormal_e : Orthonormal ℝ e :=
-  orthonormal_iff_ite.mpr inner_e
+theorem shift_generator (k : ℤ) : shift k generator = pulse k - pulse (k + 1) := by
+  change Lp.compMeasurePreserving (fun x : ℝ => x - (k : ℝ))
+    (measurePreserving_sub_right volume (k : ℝ)) (pulse 0 - pulse 1) = _
+  rw [map_sub]
+  change shift k (pulse 0) - shift k (pulse 1) = _
+  simp [shift_pulse, add_comm]
 
-lemma orthonormal_e_succ : Orthonormal ℝ (fun k : ℤ => e (k + 1)) :=
-  orthonormal_iff_ite.mpr fun i j => by
-    rw [inner_e]
-    by_cases h : i = j
-    · simp [h]
-    · simp [h, show i + 1 ≠ j + 1 by omega]
+theorem mem_coeff (c : ℤ → ℝ) : Memℓp c 2 ↔ Summable (fun k => (c k) ^ 2) := by
+  rw [memℓp_gen_iff (by norm_num : 0 < (2 : ℝ≥0∞).toReal)]
+  norm_num [Real.norm_eq_abs, sq_abs]
 
-lemma summable_smul_of_orthonormal {v : ℤ → Lp ℝ 2 (volume : Measure ℝ)}
-    (hv : Orthonormal ℝ v) {c : ℤ → ℝ} (hc : Summable (fun k => c k ^ 2)) :
-    Summable (fun k => c k • v k) := by
-  rw [summable_iff_vanishing_norm]
-  intro ε hε
-  have hε2 : 0 < ε ^ 2 := sq_pos_of_pos hε
-  obtain ⟨s, hs⟩ := (summable_iff_vanishing_norm.mp hc) (ε ^ 2) hε2
-  refine ⟨s, fun t ht => ?_⟩
-  have hnorm2 : ‖∑ k ∈ t, c k • v k‖ ^ 2 = ∑ k ∈ t, c k ^ 2 := by
-    rw [← real_inner_self_eq_norm_sq, hv.inner_sum]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    simp [sq]
-  have hsum_nonneg : 0 ≤ ∑ k ∈ t, c k ^ 2 := Finset.sum_nonneg fun _ _ => sq_nonneg _
-  have hlt : ∑ k ∈ t, c k ^ 2 < ε ^ 2 := by
-    have := hs t ht
-    rwa [Real.norm_of_nonneg hsum_nonneg] at this
-  nlinarith [norm_nonneg (∑ k ∈ t, c k • v k)]
+noncomputable def synthesis : Coeff →ₗᵢ[ℝ] H :=
+  pulse_orthonormal.orthogonalFamily.linearIsometry
 
-lemma shift_phi (k : ℤ) : OMA.S_mo_419328.shift k (e 0 - e 1) = e k - e (k + 1) := by
-  rw [OMA.S_mo_419328.shift, map_sub]
-  change OMA.S_mo_419328.shift k (e 0) - OMA.S_mo_419328.shift k (e 1) = e k - e (k + 1)
-  rw [shift_e, shift_e, zero_add, add_comm 1 k]
+theorem synthesis_hasSum (c : Coeff) : HasSum (fun k => c k • pulse k) (synthesis c) :=
+  pulse_orthonormal.orthogonalFamily.hasSum_linearIsometry c
 
-lemma tendsto_approx (φ : Lp ℝ 2 (volume : Measure ℝ)) (hφ : φ = e 0 - e 1) :
-    Tendsto
-      (fun n : ℕ => ∑ k ∈ Finset.range (n + 1),
-        (1 - (k : ℝ) / ((n + 1 : ℕ) : ℝ)) • OMA.S_mo_419328.shift (k : ℤ) φ)
-      atTop (nhds (e 0)) := by
-  have hshift (k : ℤ) : OMA.S_mo_419328.shift k φ = e k - e (k + 1) := by
-    rw [hφ]; exact shift_phi k
-  have heq (n : ℕ) :
-      (∑ k ∈ Finset.range (n + 1),
-        (1 - (k : ℝ) / ((n + 1 : ℕ) : ℝ)) • OMA.S_mo_419328.shift (k : ℤ) φ) - e 0 =
-      - ∑ k ∈ Finset.range (n + 1), (1 / ((n + 1 : ℕ) : ℝ)) • e ((k : ℤ) + 1) := by
-    simp_rw [hshift, smul_sub, Finset.sum_sub_distrib]
-    rw [Finset.sum_range_succ' (fun k => (1 - (k : ℝ) / ((n + 1 : ℕ) : ℝ)) • e (k : ℤ)) n]
-    rw [Finset.sum_range_succ (fun k => (1 - (k : ℝ) / ((n + 1 : ℕ) : ℝ)) • e ((k : ℤ) + 1)) n]
-    rw [Nat.cast_zero, zero_div, sub_zero, one_smul, Int.ofNat_zero]
-    rw [Finset.sum_range_succ (fun k => (1 / ((n + 1 : ℕ) : ℝ)) • e ((k : ℤ) + 1)) n]
-    have hsum_diff :
-        (∑ k ∈ Finset.range n, (1 - ((k + 1 : ℕ) : ℝ) / ((n + 1 : ℕ) : ℝ)) • e ((k + 1 : ℕ) : ℤ)) -
-          (∑ k ∈ Finset.range n, (1 - (k : ℝ) / ((n + 1 : ℕ) : ℝ)) • e ((k : ℤ) + 1)) =
-        - ∑ k ∈ Finset.range n, (1 / ((n + 1 : ℕ) : ℝ)) • e ((k : ℤ) + 1) := by
-      rw [← Finset.sum_neg_distrib, ← Finset.sum_sub_distrib]
-      refine Finset.sum_congr rfl fun k _ => ?_
-      push_cast
-      rw [← sub_smul, ← neg_smul]
-      congr 1
-      ring
-    have hlast : (1 - (n : ℝ) / ((n + 1 : ℕ) : ℝ)) = 1 / ((n + 1 : ℕ) : ℝ) := by
-      have hn : ((n + 1 : ℕ) : ℝ) ≠ 0 := by positivity
-      field_simp
-      push_cast
-      ring
-    rw [hlast]
-    push_cast at hsum_diff ⊢
-    calc
-      (∑ k ∈ Finset.range n, (1 - ((k : ℝ) + 1) / ((n : ℝ) + 1)) • e ((k : ℤ) + 1) + e 0) -
-          (∑ k ∈ Finset.range n, (1 - (k : ℝ) / ((n : ℝ) + 1)) • e ((k : ℤ) + 1) +
-            (1 / ((n : ℝ) + 1)) • e ((n : ℤ) + 1)) - e 0
-        = ((∑ k ∈ Finset.range n, (1 - ((k : ℝ) + 1) / ((n : ℝ) + 1)) • e ((k : ℤ) + 1)) -
-            (∑ k ∈ Finset.range n, (1 - (k : ℝ) / ((n : ℝ) + 1)) • e ((k : ℤ) + 1))) -
-            (1 / ((n : ℝ) + 1)) • e ((n : ℤ) + 1) := by abel
-      _ = (- ∑ k ∈ Finset.range n, (1 / ((n : ℝ) + 1)) • e ((k : ℤ) + 1)) -
-            (1 / ((n : ℝ) + 1)) • e ((n : ℤ) + 1) := by
-          rw [hsum_diff]
-      _ = - (∑ k ∈ Finset.range n, (1 / ((n : ℝ) + 1)) • e ((k : ℤ) + 1) +
-            (1 / ((n : ℝ) + 1)) • e ((n : ℤ) + 1)) := by abel
-  rw [tendsto_iff_norm_sub_tendsto_zero]
-  have hnorm (n : ℕ) :
-      ‖(∑ k ∈ Finset.range (n + 1),
-          (1 - (k : ℝ) / ((n + 1 : ℕ) : ℝ)) • OMA.S_mo_419328.shift (k : ℤ) φ) - e 0‖ =
-        Real.sqrt (1 / ((n + 1 : ℕ) : ℝ)) := by
-    rw [heq n, norm_neg]
-    have horth_nat : Orthonormal ℝ (fun k : ℕ => e ((k : ℤ) + 1)) :=
-      orthonormal_iff_ite.mpr fun i j => by
-        rw [inner_e]
-        by_cases h : i = j
-        · simp [h]
-        · simp [h, show (i : ℤ) + 1 ≠ (j : ℤ) + 1 by omega]
-    have hsq : ‖∑ k ∈ Finset.range (n + 1),
-        (1 / ((n + 1 : ℕ) : ℝ)) • e ((k : ℤ) + 1)‖ ^ 2 = 1 / ((n + 1 : ℕ) : ℝ) := by
-      rw [← real_inner_self_eq_norm_sq, horth_nat.inner_sum]
-      simp only [conj_trivial, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
-      have hn : ((n + 1 : ℕ) : ℝ) ≠ 0 := by positivity
-      field_simp
-    rw [← Real.sqrt_sq (norm_nonneg _), hsq]
-  simp_rw [hnorm]
-  have hinv : Tendsto (fun n : ℕ => (1 : ℝ) / ((n + 1 : ℕ) : ℝ)) atTop (nhds 0) := by
-    simpa only [Nat.cast_add, Nat.cast_one] using tendsto_one_div_add_atTop_nhds_zero_nat
-  simpa only [Real.sqrt_zero, Function.comp_def] using (Real.continuous_sqrt.tendsto 0).comp hinv
 
-lemma e0_not_mem (φ : Lp ℝ 2 (volume : Measure ℝ)) (hφ : φ = e 0 - e 1) :
-    e 0 ∉ OMA.S_mo_419328.shiftSeriesSpace φ := by
-  rintro ⟨c, hc, hsum⟩
-  have hshift (k : ℤ) : OMA.S_mo_419328.shift k φ = e k - e (k + 1) := by
-    rw [hφ]; exact shift_phi k
-  have hrel (m : ℤ) : c m - c (m - 1) = if m = 0 then 1 else 0 := by
-    have hinner := hsum.mapL (innerSL ℝ (e m))
-    have hfun : (fun k : ℤ => innerSL ℝ (e m) (c k • OMA.S_mo_419328.shift k φ)) =
-        fun k : ℤ => if k = m then c m else if k = m - 1 then -c (m - 1) else 0 := by
-      ext k
-      rw [innerSL_apply_apply, hshift k, inner_smul_right, inner_sub_right, inner_e, inner_e]
-      by_cases hkm : k = m
-      · subst hkm
-        rw [if_pos rfl, if_neg (show k ≠ k + 1 by omega), if_pos rfl, sub_zero, mul_one]
-      · by_cases hkm1 : k = m - 1
-        · subst hkm1
-          rw [if_neg (show m ≠ m - 1 by omega), if_pos (show m = m - 1 + 1 by omega),
-            if_neg hkm, if_pos rfl]
-          ring
-        · rw [if_neg (Ne.symm hkm), if_neg (show m ≠ k + 1 by omega), if_neg hkm, if_neg hkm1]
-          ring
-    rw [hfun] at hinner
-    have hs : HasSum (fun k : ℤ => if k = m then c m else if k = m - 1 then -c (m - 1) else 0)
-        (c m - c (m - 1)) := by
-      have hfin : (∑ k ∈ ({m, m - 1} : Finset ℤ),
-          (if k = m then c m else if k = m - 1 then -c (m - 1) else 0)) = c m - c (m - 1) := by
-        rw [Finset.sum_pair (show m ≠ m - 1 by omega), if_pos rfl,
-          if_neg (show m - 1 ≠ m by omega), if_pos rfl]
-        ring
-      rw [← hfin]
-      refine hasSum_sum_of_ne_finset_zero (fun k hk => ?_)
-      simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hk
-      rw [if_neg hk.1, if_neg hk.2]
-    have heq := hinner.unique hs
-    rw [innerSL_apply_apply, inner_e] at heq
-    exact heq.symm
-  have hneg : ∀ n : ℕ, c (-1 - (n : ℤ)) = c (-1) := by
-    intro n
+/-- Reindex a coefficient sequence by one step to the right. -/
+def previous : ℤ ≃ ℤ where
+  toFun k := k - 1
+  invFun k := k + 1
+  left_inv k := by simp
+  right_inv k := by simp
+
+noncomputable def translate (c : Coeff) : Coeff :=
+  ⟨fun k => c (previous k),
+    (mem_coeff _).2 (previous.summable_iff.2 ((mem_coeff _).1 (lp.memℓp c)))⟩
+
+noncomputable def difference : Coeff →ₗ[ℝ] Coeff where
+  toFun c := c - translate c
+  map_add' c d := by
+    ext k
+    change (c k + d k) - (c (k - 1) + d (k - 1)) =
+      c k - c (k - 1) + (d k - d (k - 1))
+    ring
+  map_smul' a c := by
+    ext k
+    change a * c k - a * c (k - 1) = a * (c k - c (k - 1))
+    ring
+
+theorem difference_apply (c : Coeff) (k : ℤ) : difference c k = c k - c (k - 1) := rfl
+
+theorem series_hasSum (c : Coeff) :
+    HasSum (fun k => c k • shift k generator) (synthesis (difference c)) := by
+  have h := previous.symm.hasSum_iff.2 (synthesis_hasSum (translate c))
+  have h' : HasSum (fun k : ℤ => c k • pulse (k + 1)) (synthesis (translate c)) := by
+    simpa only [Function.comp_def, show ∀ k : ℤ, previous.symm k = k + 1 from fun _ => rfl,
+      show ∀ k : ℤ, translate c (k + 1) = c k from fun k => congrArg c (by change k + 1 - 1 = k; omega)] using h
+  simpa only [shift_generator, smul_sub, difference, LinearMap.coe_mk, AddHom.coe_mk, map_sub]
+    using (synthesis_hasSum c).sub h'
+
+theorem series_eq_range :
+    shiftSeriesSpace generator = Set.range (synthesis.toLinearMap.comp difference) := by
+  ext f
+  constructor
+  · rintro ⟨c, hc, hs⟩
+    let a : Coeff := ⟨c, (mem_coeff c).2 hc⟩
+    exact ⟨a, (series_hasSum a).unique hs⟩
+  · rintro ⟨c, rfl⟩
+    exact ⟨c, (mem_coeff _).1 (lp.memℓp c), series_hasSum c⟩
+
+-- A preimage of the zeroth pulse would have two constant half-lines and a unit jump.
+theorem pulse_zero_not_mem : pulse 0 ∉ shiftSeriesSpace generator := by
+  rw [series_eq_range]
+  rintro ⟨c, hc⟩
+  have hs : synthesis (lp.single 2 0 (1 : ℝ)) = pulse 0 := by
+    simp [synthesis, OrthogonalFamily.linearIsometry_apply_single]
+  have he : difference c = lp.single 2 0 (1 : ℝ) :=
+    synthesis.injective (hc.trans hs.symm)
+  have hstep (k : ℤ) : c k - c (k - 1) = if k = 0 then 1 else 0 := by
+    simpa [difference_apply, lp.single_apply, Pi.single_apply] using congrArg (fun a : Coeff => a k) he
+  have hpos (n : ℕ) : c (n : ℤ) = c 0 := by
+    induction n with
+    | zero => rfl
+    | succ n ih =>
+      have h := hstep ((n : ℤ) + 1)
+      simp only [if_neg (show (n : ℤ) + 1 ≠ 0 by omega), add_sub_cancel_right] at h
+      rw [Nat.cast_succ, sub_eq_zero.mp h, ih]
+  have hneg (n : ℕ) : c (-(n : ℤ) - 1) = c (-1) := by
+    induction n with
+    | zero => rfl
+    | succ n ih =>
+      have h := hstep (-(n : ℤ) - 1)
+      rw [if_neg (by omega), sub_eq_zero] at h
+      rw [show -(↑(n + 1) : ℤ) - 1 = -(n : ℤ) - 1 - 1 by omega, ← h, ih]
+  have hsum := (mem_coeff _).1 (lp.memℓp c)
+  have hp := hsum.comp_injective (i := fun n : ℕ => (n : ℤ)) (by intro a b h; change (a : ℤ) = (b : ℤ) at h; exact_mod_cast h)
+  have hn := hsum.comp_injective (i := fun n : ℕ => -(n : ℤ) - 1) (by intro a b h; change -(a : ℤ) - 1 = -(b : ℤ) - 1 at h; omega)
+  have hp0 : c 0 = 0 := by
+    simp only [Function.comp_def, hpos, summable_const_iff] at hp
+    exact eq_zero_of_pow_eq_zero hp
+  have hn0 : c (-1) = 0 := by
+    simp only [Function.comp_def, hneg, summable_const_iff] at hn
+    exact eq_zero_of_pow_eq_zero hn
+  have h := hstep 0
+  simp [hp0, hn0] at h
+
+theorem shift_mem (k : ℤ) : shift k generator ∈ shiftSeriesSpace generator := by
+  let c : Coeff := lp.single 2 k 1
+  refine ⟨c, (mem_coeff _).1 (lp.memℓp c), ?_⟩
+  convert (hasSum_ite_eq k (shift k generator)) using 1
+  funext i
+  by_cases hi : i = k <;> simp [c, lp.single_apply, hi]
+
+theorem pulse_sum_norm_sq (n : ℕ) :
+    ‖∑ j ∈ Finset.range n, pulse ((j : ℤ) + 1)‖ ^ 2 = (n : ℝ) := by
+  have h : Orthonormal ℝ (fun j : ℕ => pulse ((j : ℤ) + 1)) :=
+    pulse_orthonormal.comp _ (by intro i j hij; change (i : ℤ) + 1 = (j : ℤ) + 1 at hij; omega)
+  rw [← real_inner_self_eq_norm_sq]
+  simpa using h.inner_sum (fun _ => 1) (fun _ => 1) (Finset.range n)
+
+-- Telescoping puts each pulse difference in the range. Averaging makes the error small.
+theorem pulse_zero_mem_closure : pulse 0 ∈ closure (shiftSeriesSpace generator) := by
+  let R := (synthesis.toLinearMap.comp difference).range
+  have hR : shiftSeriesSpace generator = (R : Set H) := series_eq_range
+  have hdiff (n : ℕ) : pulse 0 - pulse (n : ℤ) ∈ R := by
     induction n with
     | zero => simp
     | succ n ih =>
-      have hsub : c (-1 - (n : ℤ)) - c (-1 - ((n + 1 : ℕ) : ℤ)) = 0 := by
-        have h := hrel (-1 - (n : ℤ))
-        rw [if_neg (show (-1 - (n : ℤ)) ≠ 0 by omega)] at h
-        have hid : (-1 - (n : ℤ)) - 1 = -1 - ((n + 1 : ℕ) : ℤ) := by
-          push_cast
-          omega
-        rwa [hid] at h
-      linarith
-  have hc_neg : Summable (fun n : ℕ => c (-1 - (n : ℤ)) ^ 2) :=
-    hc.comp_injective (fun a b hab => by omega)
-  have htend_neg : Tendsto (fun n : ℕ => c (-1 - (n : ℤ)) ^ 2) atTop (nhds 0) := by
-    simpa only [Nat.cofinite_eq_atTop] using hc_neg.tendsto_cofinite_zero
-  have hcm1_sq : c (-1) ^ 2 = 0 := by
-    have hconst : Tendsto (fun _ : ℕ => c (-1) ^ 2) atTop (nhds 0) := by
-      simpa only [hneg] using htend_neg
-    exact tendsto_nhds_unique tendsto_const_nhds hconst
-  have hcm1 : c (-1) = 0 := sq_eq_zero_iff.mp hcm1_sq
-  have hc0 : c 0 = 1 := by
-    have h0 := hrel 0
-    rw [zero_sub, if_pos rfl] at h0
-    linarith
-  have hpos : ∀ n : ℕ, c (n : ℤ) = 1 := by
-    intro n
-    induction n with
-    | zero => simpa using hc0
-    | succ n ih =>
-      have h := hrel ((n : ℤ) + 1)
-      have hne : (n : ℤ) + 1 ≠ 0 := by omega
-      rw [if_neg hne] at h
-      have hsub : ((n : ℤ) + 1) - 1 = (n : ℤ) := by omega
-      rw [hsub, ih] at h
-      push_cast
-      linarith
-  have hc_pos : Summable (fun n : ℕ => c (n : ℤ) ^ 2) :=
-    hc.comp_injective (fun a b hab => by omega)
-  have htend_pos : Tendsto (fun n : ℕ => c (n : ℤ) ^ 2) atTop (nhds 0) := by
-    simpa only [Nat.cofinite_eq_atTop] using hc_pos.tendsto_cofinite_zero
-  have h10 : (1 : ℝ) = 0 := by
-    have hconst : Tendsto (fun _ : ℕ => (1 : ℝ)) atTop (nhds 0) := by
-      simpa only [hpos, one_pow] using htend_pos
-    exact tendsto_nhds_unique tendsto_const_nhds hconst
-  norm_num at h10
+      have h := shift_mem (n : ℤ)
+      rw [hR, shift_generator] at h
+      rw [Nat.cast_succ, ← sub_add_sub_cancel (pulse 0) (pulse (n : ℤ))]
+      exact R.add_mem ih h
+  rw [Metric.mem_closure_iff]
+  intro ε hε
+  obtain ⟨n, hn⟩ := exists_nat_gt (1 / ε ^ 2)
+  have hεsq : 0 < ε ^ 2 := by positivity
+  have hn' : (0 : ℝ) < n := (by positivity : 0 < 1 / ε ^ 2).trans hn
+  have hinv : (n : ℝ)⁻¹ < ε ^ 2 := by
+    rw [← one_div, div_lt_iff₀ hn']
+    have hh := (div_lt_iff₀ hεsq).mp hn
+    simpa [mul_comm] using hh
+  let u : H := ∑ j ∈ Finset.range n, pulse ((j : ℤ) + 1)
+  let v : H := (n : ℝ)⁻¹ • ∑ j ∈ Finset.range n, (pulse 0 - pulse ((j : ℤ) + 1))
+  have hv : v ∈ R := by
+    apply R.smul_mem
+    apply Submodule.sum_mem
+    intro j hj
+    simpa [Nat.cast_succ] using hdiff (j + 1)
+  have hsplit : v = pulse 0 - (n : ℝ)⁻¹ • u := by
+    simp only [v, u, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_range,
+      smul_sub, ← Nat.cast_smul_eq_nsmul ℝ, smul_smul, inv_mul_cancel₀ hn'.ne', one_smul]
+  refine ⟨v, hR.symm ▸ hv, ?_⟩
+  rw [dist_eq_norm, hsplit, sub_sub_cancel]
+  have hs : ‖(n : ℝ)⁻¹ • u‖ ^ 2 = (n : ℝ)⁻¹ := by
+    rw [norm_smul, mul_pow, Real.norm_eq_abs, sq_abs, pulse_sum_norm_sq]
+    field_simp
+  apply (sq_lt_sq₀ (norm_nonneg _) hε.le).mp
+  rw [hs]
+  exact hinv
 
-end MO419328
+end OMA.ShiftDifference
+
+open OMA.ShiftDifference OMA.S_mo_419328
 
 theorem OMA.solution : type_of% @OMA.S_mo_419328.main := by
-  let φ : Lp ℝ 2 (volume : Measure ℝ) := MO419328.e 0 - MO419328.e 1
-  have hnot : MO419328.e 0 ∉ OMA.S_mo_419328.shiftSeriesSpace φ :=
-    MO419328.e0_not_mem φ rfl
-  have he0_mem_span : MO419328.e 0 ∈ (OMA.S_mo_419328.shiftClosedSpan φ : Set _) := by
-    rw [OMA.S_mo_419328.shiftClosedSpan]
-    refine (Submodule.isClosed_topologicalClosure _).mem_of_tendsto
-      (MO419328.tendsto_approx φ rfl) ?_
-    filter_upwards with n
-    refine Submodule.le_topologicalClosure _ ?_
-    exact Submodule.sum_mem _ fun k _ =>
-      Submodule.smul_mem _ _ (Submodule.subset_span ⟨(k : ℤ), rfl⟩)
-  have he0_mem_cl : MO419328.e 0 ∈ closure (OMA.S_mo_419328.shiftSeriesSpace φ) := by
-    refine mem_closure_of_tendsto (MO419328.tendsto_approx φ rfl) ?_
-    filter_upwards with n
-    let s : Finset ℤ := (Finset.range (n + 1)).image Int.ofNat
-    let c : ℤ → ℝ := fun k =>
-      if k ∈ s then 1 - (k : ℝ) / ((n + 1 : ℕ) : ℝ) else 0
-    refine ⟨c, ?_, ?_⟩
-    · refine summable_of_ne_finset_zero (s := s) fun k hk => ?_
-      simp [c, hk]
-    · have hsum_eq :
-          (∑ k ∈ s, c k • OMA.S_mo_419328.shift k φ) =
-          ∑ k ∈ Finset.range (n + 1),
-            (1 - (k : ℝ) / ((n + 1 : ℕ) : ℝ)) • OMA.S_mo_419328.shift (k : ℤ) φ := by
-        rw [Finset.sum_image (fun a _ b _ hab => Int.ofNat.inj hab)]
-        refine Finset.sum_congr rfl fun k hk => ?_
-        have hmem : (k : ℤ) ∈ s := Finset.mem_image_of_mem Int.ofNat hk
-        simp [c, hmem]
-      rw [← hsum_eq]
-      refine hasSum_sum_of_ne_finset_zero fun k hk => ?_
-      simp [c, hk]
-  refine ⟨φ, ?_, ?_, ?_⟩
+  refine ⟨generator, ?_, ?_, ?_⟩
   · intro c hc
-    have h1 := MO419328.summable_smul_of_orthonormal MO419328.orthonormal_e hc
-    have h2 := MO419328.summable_smul_of_orthonormal MO419328.orthonormal_e_succ hc
-    have hfun : (fun k : ℤ => c k • OMA.S_mo_419328.shift k φ) =
-        (fun k : ℤ => c k • MO419328.e k - c k • MO419328.e (k + 1)) := by
-      ext1 k
-      have hk : OMA.S_mo_419328.shift k φ = MO419328.e k - MO419328.e (k + 1) :=
-        MO419328.shift_phi k
-      rw [hk, smul_sub]
-    rw [hfun]
-    exact h1.sub h2
-  · intro hclosed
-    rw [hclosed.closure_eq] at he0_mem_cl
-    exact hnot he0_mem_cl
-  · intro heq
-    rw [heq] at hnot
-    exact hnot he0_mem_span
+    exact (series_hasSum (⟨c, (mem_coeff c).2 hc⟩ : Coeff)).summable
+  · intro h
+    exact pulse_zero_not_mem (h.closure_eq ▸ pulse_zero_mem_closure)
+  · intro h
+    have hspan : IsClosed (shiftClosedSpan generator : Set H) :=
+      Submodule.isClosed_topologicalClosure _
+    have hc : IsClosed (shiftSeriesSpace generator) := h.symm ▸ hspan
+    exact pulse_zero_not_mem (hc.closure_eq ▸ pulse_zero_mem_closure)

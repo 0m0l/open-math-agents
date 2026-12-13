@@ -20,16 +20,9 @@ private theorem closed (r : ℕ) : v (r+1)+1 = 2*(1+2*X)^r := by
 
 private theorem coefficients (r k : ℕ) :
     ((1+2*X : ℤ[X])^r).coeff k = 2^k*(r.choose k : ℤ) := by
-  induction r generalizing k with
-  | zero => cases k <;> simp [Polynomial.coeff_one]
-  | succ r ih =>
-    rw [pow_succ, mul_add, mul_one, ← mul_assoc, coeff_add]
-    cases k with
-    | zero => simp [ih]
-    | succ k =>
-      simp only [coeff_mul_X, coeff_mul_ofNat, ih, Nat.choose_succ_succ, Nat.cast_add,
-        pow_succ (2 : ℤ) k]
-      ring
+  have h := comp_C_mul_X_coeff (p := (1 + X : ℤ[X]) ^ r) (r := 2) (n := k)
+  rw [pow_comp, Polynomial.add_comp, one_comp, X_comp, coeff_one_add_X_pow] at h
+  simpa [mul_comm] using h
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a210196.main := by
   rintro (_ | r) hn

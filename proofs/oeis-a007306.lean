@@ -20,36 +20,32 @@ private theorem stern_pos (n : ℕ) (hn : 0 < n) : 0 < stern n := by
     by_cases h : n=1
     · subst n
       simp [stern]
-    by_cases he : n%2=0
-    · obtain ⟨m,rfl⟩ : ∃ m,n=2*m := ⟨n/2, by omega⟩
-      rw [stern_even]
+    obtain ⟨m, rfl | rfl⟩ := Nat.even_or_odd' n
+    · rw [stern_even]
       exact ih m (by omega) (by omega)
-    · obtain ⟨m,rfl⟩ : ∃ m,n=2*m+1 := ⟨n/2, by omega⟩
-      rw [stern_odd]
+    · rw [stern_odd]
       have hp := ih (m+1) (by omega) (by omega)
       omega
 
 private def f (n : ℕ) : ℤ := stern n
 
 private theorem f_even (m : ℕ) : f (2*m) = f m := by
-  simp only [f, stern_even]
+  simp [f, stern_even]
 
 private theorem f_odd (m : ℕ) : f (2*m+1) = f m+f (m+1) := by
-  simp only [f, stern_odd, Nat.cast_add]
+  simp [f, stern_odd]
 
 /-- The middle Stern value controls the remainder between its two neighbors. -/
 private theorem advance (n : ℕ) (hn : 0 < n) :
     f (n+1) = f (n-1)+f n-2*(f (n-1)%f n) := by
   induction n using Nat.strong_induction_on with
   | h n ih =>
-    by_cases he : n%2=0
-    · obtain ⟨m,rfl⟩ : ∃ m,n=2*m := ⟨n/2, by omega⟩
-      have hh := ih m (by omega) (by omega)
+    obtain ⟨m, rfl | rfl⟩ := Nat.even_or_odd' n
+    · have hh := ih m (by omega) (by omega)
       rw [show 2*m-1=2*(m-1)+1 by omega, f_odd (m-1),
         show m-1+1=m by omega, f_odd m, f_even m, Int.add_emod_right]
       linarith
-    · obtain ⟨m,rfl⟩ : ∃ m,n=2*m+1 := ⟨n/2, by omega⟩
-      rw [show 2*m+1+1=2*(m+1) by omega, show 2*m+1-1=2*m by omega,
+    · rw [show 2*m+1+1=2*(m+1) by omega, show 2*m+1-1=2*m by omega,
         f_even (m+1), f_even m, f_odd m]
       have hnonneg : 0 ≤ f m := by dsimp [f]; positivity
       have hpos : 0 < f (m+1) := by

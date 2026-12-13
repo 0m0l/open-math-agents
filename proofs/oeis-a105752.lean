@@ -14,7 +14,7 @@ private theorem evenStep (n : ℕ) :
     unfold parity
     simp only [add_zero]
     rw [sum_range_succ' (fun k => stirlingFirst n (2*k)) n, sum_range_succ _ n,
-      stirlingFirst_eq_zero_of_lt (show n < 2*(n+1) by omega), add_zero]
+      stirlingFirst_eq_zero_of_lt (by omega), add_zero]
   have h0 : n * stirlingFirst n 0 = 0 := by cases n <;> simp
   rw [← h, mul_add, h0, add_zero]
   unfold parity
@@ -22,12 +22,12 @@ private theorem evenStep (n : ℕ) :
   simp only [add_zero, mul_zero, stirlingFirst_succ_zero]
   apply sum_congr rfl
   intro k _
-  rw [show 2*(k+1)=2*k+1+1 by omega, stirlingFirst_succ_succ]
+  rw [mul_succ, stirlingFirst_succ_succ]
 
 private theorem oddStep (n : ℕ) :
     parity (n+1) 1 = n * parity n 1 + parity n 0 := by
   unfold parity
-  rw [sum_range_succ _ (n+1), stirlingFirst_eq_zero_of_lt (show n+1 < 2*(n+1)+1 by omega), add_zero,
+  rw [sum_range_succ _ (n+1), stirlingFirst_eq_zero_of_lt (by omega), add_zero,
     mul_sum, ← sum_add_distrib]
   exact sum_congr rfl fun k _ => stirlingFirst_succ_succ n (2*k)
 
@@ -36,8 +36,6 @@ private theorem both (n : ℕ) :
   induction n with
   | zero => decide
   | succ n ih =>
-    change 2 * parity (n+2+1) 0 = (n+2+1).factorial ∧
-      parity (n+2+1) 1 = parity (n+2+1) 0
     rw [evenStep (n+2), oddStep (n+2), ih.2, factorial_succ]
     constructor
     · rw [← ih.1]; ring
@@ -60,9 +58,8 @@ theorem result : type_of% @main := by
   rcases n with _ | _ | n
   · decide
   · decide
-  · rw [sign, a, if_neg (by omega : ¬ n+1+1 ≤ 1), zero_add]
+  · rw [sign, a, if_neg (by omega), zero_add]
     have e : 2 * (parity (n+2) 0 : ℤ) = ((n+2).factorial : ℤ) := by exact_mod_cast (both n).1
-    change ((n+2).factorial : ℤ) * (-1)^(n+2) / 2 = _
     rw [← e]
     rw [show 2 * (parity (n+2) 0 : ℤ) * (-1)^(n+2) =
       ((-1)^ (n+2) * (parity (n+2) 0 : ℤ)) * 2 by ring]
@@ -71,3 +68,4 @@ theorem result : type_of% @main := by
 end OMA.S_oeis_a105752
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a105752.main := OMA.S_oeis_a105752.result
+

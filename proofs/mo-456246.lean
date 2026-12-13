@@ -10,78 +10,39 @@ universe u v
 
 /-! ### Basic `castV`, `ChainMap`, and `ChainIso` helpers -/
 
-@[simp]
-private lemma castV_refl {k : Type u} [Field k] (C : ChainComplexData.{u, v} k) {a : ℤ}
-    (x : C.V a) : castV C (rfl : a = a) x = x :=
-  rfl
-
-private lemma castV_trans {k : Type u} [Field k] (C : ChainComplexData.{u, v} k) {a b c : ℤ}
-    (hab : a = b) (hbc : b = c) (x : C.V a) :
-    castV C hbc (castV C hab x) = castV C (hab.trans hbc) x := by
-  subst hab hbc
-  rfl
-
-private lemma castV_eq_of_eq {k : Type u} [Field k] (C : ChainComplexData.{u, v} k) {a b : ℤ}
-    (h₁ h₂ : a = b) (x : C.V a) : castV C h₁ x = castV C h₂ x :=
-  rfl
-
-private lemma castV_chainMap {k : Type u} [Field k] {C₁ C₂ : ChainComplexData.{u, v} k}
+lemma castV_chainMap {k : Type u} [Field k] {C₁ C₂ : ChainComplexData.{u, v} k}
     (φ : ChainMap C₁ C₂) {a b : ℤ} (hab : a = b) (x : C₁.V a) :
     castV C₂ hab (φ.f a x) = φ.f b (castV C₁ hab x) := by
   subst hab
   rfl
 
-private lemma castV_d {k : Type u} [Field k] (C : ChainComplexData.{u, v} k)
+lemma castV_d {k : Type u} [Field k] (C : ChainComplexData.{u, v} k)
     {a b : ℤ} (hab : a = b) (x : C.V a) :
     C.d b (castV C hab x) = castV C (congrArg (· - 1) hab) (C.d a x) := by
   subst hab
   rfl
 
-private lemma castV_linear {k : Type u} [Field k] {C₁ C₂ : ChainComplexData.{u, v} k}
+lemma castV_linear {k : Type u} [Field k] {C₁ C₂ : ChainComplexData.{u, v} k}
     {g : ℤ → ℤ} (L : ∀ n : ℤ, C₁.V n →ₗ[k] C₂.V (g n))
     {a b : ℤ} (hab : a = b) (x : C₁.V a) :
     castV C₂ (congrArg g hab) (L a x) = L b (castV C₁ hab x) := by
   subst hab
   rfl
 
-private def ChainMap.zero {k : Type u} [Field k] (C₁ C₂ : ChainComplexData.{u, v} k) :
-    ChainMap C₁ C₂ where
-  f _ := 0
-  comm _ _ := by simp
-
-private def ChainMap.add {k : Type u} [Field k] {C₁ C₂ : ChainComplexData.{u, v} k}
-    (φ ψ : ChainMap C₁ C₂) : ChainMap C₁ C₂ where
-  f n := φ.f n + ψ.f n
-  comm n x := by
-    simp only [LinearMap.add_apply, map_add, φ.comm, ψ.comm]
-
-private def ChainMap.neg {k : Type u} [Field k] {C₁ C₂ : ChainComplexData.{u, v} k}
-    (φ : ChainMap C₁ C₂) : ChainMap C₁ C₂ where
-  f n := -φ.f n
-  comm n x := by
-    simp only [LinearMap.neg_apply, map_neg, φ.comm]
-
-private def ChainMap.sub {k : Type u} [Field k] {C₁ C₂ : ChainComplexData.{u, v} k}
+def ChainMap.sub {k : Type u} [Field k] {C₁ C₂ : ChainComplexData.{u, v} k}
     (φ ψ : ChainMap C₁ C₂) : ChainMap C₁ C₂ where
   f n := φ.f n - ψ.f n
   comm n x := by
     simp only [LinearMap.sub_apply, map_sub, φ.comm, ψ.comm]
 
-private def ChainIso.refl {k : Type u} [Field k] (C : ChainComplexData.{u, v} k) :
-    ChainIso C C where
-  toMap := ChainMap.id C
-  invMap := ChainMap.id C
-  left_inv _ _ := rfl
-  right_inv _ _ := rfl
-
-private def ChainIso.symm {k : Type u} [Field k] {C₁ C₂ : ChainComplexData.{u, v} k}
+def isoSymm {k : Type u} [Field k] {C₁ C₂ : ChainComplexData.{u, v} k}
     (e : ChainIso C₁ C₂) : ChainIso C₂ C₁ where
   toMap := e.invMap
   invMap := e.toMap
   left_inv := e.right_inv
   right_inv := e.left_inv
 
-private def ChainIso.trans {k : Type u} [Field k] {C₁ C₂ C₃ : ChainComplexData.{u, v} k}
+def ChainIso.trans {k : Type u} [Field k] {C₁ C₂ C₃ : ChainComplexData.{u, v} k}
     (e₁ : ChainIso C₁ C₂) (e₂ : ChainIso C₂ C₃) : ChainIso C₁ C₃ where
   toMap := e₂.toMap.comp e₁.toMap
   invMap := e₁.invMap.comp e₂.invMap
@@ -93,7 +54,7 @@ private def ChainIso.trans {k : Type u} [Field k] {C₁ C₂ C₃ : ChainComplex
     rw [e₁.right_inv, e₂.right_inv]
 
 /-- Chain map `d ∘ h + h ∘ d` induced by a homotopy `h`. -/
-private def htpyDiff {k : Type u} [Field k] (C₁ C₂ : ChainComplexData.{u, v} k)
+def htp {k : Type u} [Field k] (C₁ C₂ : ChainComplexData.{u, v} k)
     (h : ∀ n : ℤ, C₁.V n →ₗ[k] C₂.V (n + 1)) : ChainMap C₁ C₂ where
   f n :=
     (castV C₂ (by omega : n + 1 - 1 = n)).toLinearMap.comp (C₂.d (n + 1) |>.comp (h n)) +
@@ -110,33 +71,27 @@ private def htpyDiff {k : Type u} [Field k] (C₁ C₂ : ChainComplexData.{u, v}
     rw [map_add, hd1, zero_add, hd2, add_zero]
     rw [castV_d]
 
-private lemma htpyDiff_def {k : Type u} [Field k] {C₁ C₂ : ChainComplexData.{u, v} k}
+lemma htpyDiff_def {k : Type u} [Field k] {C₁ C₂ : ChainComplexData.{u, v} k}
     (h : ∀ n : ℤ, C₁.V n →ₗ[k] C₂.V (n + 1)) (n : ℤ) (x : C₁.V n) :
-    (htpyDiff C₁ C₂ h).f n x =
+    (htp C₁ C₂ h).f n x =
       castV C₂ (by omega : n + 1 - 1 = n) (C₂.d (n + 1) (h n x)) +
         castV C₂ (by omega : n - 1 + 1 = n) (h (n - 1) (C₁.d n x)) :=
   rfl
 
-private lemma isChainHomotopy_iff_htpyDiff {k : Type u} [Field k]
-    {C₁ C₂ : ChainComplexData.{u, v} k} (f g : ChainMap C₁ C₂)
-    (h : ∀ n : ℤ, C₁.V n →ₗ[k] C₂.V (n + 1)) :
-    IsChainHomotopy f g h ↔ ∀ n x, f.f n x - g.f n x = (htpyDiff C₁ C₂ h).f n x :=
-  Iff.rfl
-
-private lemma comp_htpyDiff_left {k : Type u} [Field k] {C₁ C₂ C₃ : ChainComplexData.{u, v} k}
+lemma comp_htpyDiff_left {k : Type u} [Field k] {C₁ C₂ C₃ : ChainComplexData.{u, v} k}
     (φ : ChainMap C₂ C₃) (h : ∀ n : ℤ, C₁.V n →ₗ[k] C₂.V (n + 1)) (n : ℤ) (x : C₁.V n) :
-    φ.f n ((htpyDiff C₁ C₂ h).f n x) =
-      (htpyDiff C₁ C₃ (fun m => (φ.f (m + 1)).comp (h m))).f n x := by
+    φ.f n ((htp C₁ C₂ h).f n x) =
+      (htp C₁ C₃ (fun m => (φ.f (m + 1)).comp (h m))).f n x := by
   simp only [htpyDiff_def, map_add, LinearMap.coe_comp, Function.comp_apply]
   rw [← castV_chainMap φ, ← castV_chainMap φ, φ.comm]
 
-private lemma comp_htpyDiff_right {k : Type u} [Field k] {C₁ C₂ C₃ : ChainComplexData.{u, v} k}
+lemma comp_htpyDiff_right {k : Type u} [Field k] {C₁ C₂ C₃ : ChainComplexData.{u, v} k}
     (h : ∀ n : ℤ, C₂.V n →ₗ[k] C₃.V (n + 1)) (ψ : ChainMap C₁ C₂) (n : ℤ) (x : C₁.V n) :
-    (htpyDiff C₂ C₃ h).f n (ψ.f n x) =
-      (htpyDiff C₁ C₃ (fun m => (h m).comp (ψ.f m))).f n x := by
+    (htp C₂ C₃ h).f n (ψ.f n x) =
+      (htp C₁ C₃ (fun m => (h m).comp (ψ.f m))).f n x := by
   simp only [htpyDiff_def, LinearMap.coe_comp, Function.comp_apply, ψ.comm]
 
-private lemma transport_homotopy {k : Type u} [Field k]
+lemma transport_homotopy {k : Type u} [Field k]
     {A₁ A₂ B₁ B₂ : ChainComplexData.{u, v} k}
     (eA : ChainIso A₁ A₂) (eB : ChainIso B₁ B₂)
     {f g : ChainMap A₁ B₁} {h : ∀ n : ℤ, A₁.V n →ₗ[k] B₁.V (n + 1)}
@@ -148,28 +103,12 @@ private lemma transport_homotopy {k : Type u} [Field k]
   intro n y
   simp only [ChainMap.comp, LinearMap.coe_comp, Function.comp_apply]
   have hh' : f.f n (eA.invMap.f n y) - g.f n (eA.invMap.f n y) =
-      (htpyDiff A₁ B₁ h).f n (eA.invMap.f n y) := hh n (eA.invMap.f n y)
+      (htp A₁ B₁ h).f n (eA.invMap.f n y) := hh n (eA.invMap.f n y)
   rw [← map_sub, hh']
   rw [comp_htpyDiff_left eB.toMap h n (eA.invMap.f n y)]
   exact comp_htpyDiff_right (fun m => (eB.toMap.f (m + 1)).comp (h m)) eA.invMap n y
 
-private lemma isChainHomotopy_of_iso_id {k : Type u} [Field k]
-    {A B : ChainComplexData.{u, v} k} (e : ChainIso A B)
-    {f : ChainMap A A} {h : ∀ n : ℤ, A.V n →ₗ[k] A.V (n + 1)}
-    (hh : IsChainHomotopy f (ChainMap.id A) h) :
-    IsChainHomotopy ((e.toMap.comp f).comp e.invMap) (ChainMap.id B)
-      (fun n => ((e.toMap.f (n + 1)).comp (h n)).comp (e.invMap.f n)) := by
-  have ht := transport_homotopy e e hh
-  intro n y
-  have h1 := ht n y
-  have hid : ((e.toMap.comp (ChainMap.id A)).comp e.invMap).f n y = y := by
-    simp [ChainMap.comp, ChainMap.id, e.right_inv]
-  rwa [hid] at h1
-
-/-! ### Product / block-triangular chain complexes -/
-
-/-- Block-triangular chain complex on `S.V n × Q.V n` with twist `τ`. -/
-private def prodComplex {k : Type u} [Field k]
+def pc {k : Type u} [Field k]
     (S Q : ChainComplexData.{u, v} k)
     (τ : ∀ n : ℤ, Q.V n →ₗ[k] S.V (n - 1))
     (hτ : ∀ (n : ℤ) (q : Q.V n), S.d (n - 1) (τ n q) + τ (n - 1) (Q.d n q) = 0) :
@@ -189,19 +128,19 @@ private def prodComplex {k : Type u} [Field k]
       rw [map_add, S.d_sq n p.1, zero_add, hτ n p.2]
     · exact Q.d_sq n p.2
 
-/-- Canonical subcomplex `S × {0}` inside `prodComplex S Q τ hτ`. -/
-private def prodSub {k : Type u} [Field k]
+/-- Canonical subcomplex `S × {0}` inside `pc S Q τ hτ`. -/
+def prodSub {k : Type u} [Field k]
     (S Q : ChainComplexData.{u, v} k)
     (τ : ∀ n : ℤ, Q.V n →ₗ[k] S.V (n - 1))
     (hτ : ∀ (n : ℤ) (q : Q.V n), S.d (n - 1) (τ n q) + τ (n - 1) (Q.d n q) = 0) :
-    Subcomplex (prodComplex S Q τ hτ) where
+    Subcomplex (pc S Q τ hτ) where
   S n := LinearMap.ker (LinearMap.snd k (S.V n) (Q.V n))
   closed n x hx := by
     change Q.d n x.2 = 0
     have hx0 : x.2 = 0 := hx
     rw [hx0, map_zero]
 
-private def prodSubIso {k : Type u} [Field k]
+def prodSubIso {k : Type u} [Field k]
     (S Q : ChainComplexData.{u, v} k)
     (τ : ∀ n : ℤ, Q.V n →ₗ[k] S.V (n - 1))
     (hτ : ∀ (n : ℤ) (q : Q.V n), S.d (n - 1) (τ n q) + τ (n - 1) (Q.d n q) = 0) :
@@ -231,7 +170,7 @@ private def prodSubIso {k : Type u} [Field k]
   left_inv _ _ := rfl
   right_inv _ x := Subtype.ext (Prod.ext rfl x.2.symm)
 
-private def prodQuotIso {k : Type u} [Field k]
+def prodQuotIso {k : Type u} [Field k]
     (S Q : ChainComplexData.{u, v} k)
     (τ : ∀ n : ℤ, Q.V n →ₗ[k] S.V (n - 1))
     (hτ : ∀ (n : ℤ) (q : Q.V n), S.d (n - 1) (τ n q) + τ (n - 1) (Q.d n q) = 0) :
@@ -262,7 +201,7 @@ private def prodQuotIso {k : Type u} [Field k]
 
 /-! ### Splitting a subcomplex over a field -/
 
-private structure SubcomplexSplit {k : Type u} [Field k]
+structure SubcomplexSplit {k : Type u} [Field k]
     (C : ChainComplexData.{u, v} k) (S : Subcomplex C) where
   π : ∀ n : ℤ, C.V n →ₗ[k] S.toComplex.V n
   π_incl : ∀ (n : ℤ) (s : S.toComplex.V n), π n s.1 = s
@@ -275,7 +214,7 @@ private structure SubcomplexSplit {k : Type u} [Field k]
   hτ : ∀ (n : ℤ) (q : S.quot.V n),
     S.toComplex.d (n - 1) (τ n q) + τ (n - 1) (S.quot.d n q) = 0
 
-private def makeSplit {k : Type u} [Field k]
+def makeSplit {k : Type u} [Field k]
     (C : ChainComplexData.{u, v} k) (S : Subcomplex C) : SubcomplexSplit C S := by
   let π : ∀ n : ℤ, C.V n →ₗ[k] S.toComplex.V n :=
     fun n => (S.S n).subtype.leftInverse
@@ -322,9 +261,9 @@ private def makeSplit {k : Type u} [Field k]
     rwa [hπ (n - 1 - 1)] at h3
   exact ⟨π, hπ, σ, hproj_σ, hπ_σ, hdecomp, τ, fun _ _ => rfl, hhτ⟩
 
-private def splitIso {k : Type u} [Field k]
+def splitIso {k : Type u} [Field k]
     {C : ChainComplexData.{u, v} k} {S : Subcomplex C} (sp : SubcomplexSplit C S) :
-    ChainIso C (prodComplex S.toComplex S.quot sp.τ sp.hτ) where
+    ChainIso C (pc S.toComplex S.quot sp.τ sp.hτ) where
   toMap :=
     { f := fun n => (sp.π n).prod (S.proj.f n)
       comm := fun n x => by
@@ -374,7 +313,7 @@ private def splitIso {k : Type u} [Field k]
 
 /-! ### Part 1 on product complexes -/
 
-private lemma part1_on_prod {k : Type u} [Field k]
+lemma part1_on_prod {k : Type u} [Field k]
     (S₁ Q₁ S₂ Q₂ : ChainComplexData.{u, v} k)
     (τ₁ : ∀ n : ℤ, Q₁.V n →ₗ[k] S₁.V (n - 1))
     (hτ₁ : ∀ (n : ℤ) (q : Q₁.V n), S₁.d (n - 1) (τ₁ n q) + τ₁ (n - 1) (Q₁.d n q) = 0)
@@ -390,12 +329,12 @@ private lemma part1_on_prod {k : Type u} [Field k]
     (hk₂ : IsChainHomotopy (f₂.comp g₂) (ChainMap.id Q₂) k₂) :
     ∃ (τ₂ : ∀ n : ℤ, Q₂.V n →ₗ[k] S₂.V (n - 1))
       (hτ₂ : ∀ (n : ℤ) (q : Q₂.V n), S₂.d (n - 1) (τ₂ n q) + τ₂ (n - 1) (Q₂.d n q) = 0)
-      (f : ChainMap (prodComplex S₁ Q₁ τ₁ hτ₁) (prodComplex S₂ Q₂ τ₂ hτ₂))
-      (g : ChainMap (prodComplex S₂ Q₂ τ₂ hτ₂) (prodComplex S₁ Q₁ τ₁ hτ₁))
+      (f : ChainMap (pc S₁ Q₁ τ₁ hτ₁) (pc S₂ Q₂ τ₂ hτ₂))
+      (g : ChainMap (pc S₂ Q₂ τ₂ hτ₂) (pc S₁ Q₁ τ₁ hτ₁))
       (H : ∀ n : ℤ, (S₁.V n × Q₁.V n) →ₗ[k] (S₁.V (n + 1) × Q₁.V (n + 1)))
       (K : ∀ n : ℤ, (S₂.V n × Q₂.V n) →ₗ[k] (S₂.V (n + 1) × Q₂.V (n + 1))),
-      IsChainHomotopy (g.comp f) (ChainMap.id (prodComplex S₁ Q₁ τ₁ hτ₁)) H ∧
-      IsChainHomotopy (f.comp g) (ChainMap.id (prodComplex S₂ Q₂ τ₂ hτ₂)) K ∧
+      IsChainHomotopy (g.comp f) (ChainMap.id (pc S₁ Q₁ τ₁ hτ₁)) H ∧
+      IsChainHomotopy (f.comp g) (ChainMap.id (pc S₂ Q₂ τ₂ hτ₂)) K ∧
       (∀ (n : ℤ) (s : S₁.V n), f.f n (s, 0) = (f₁.f n s, 0)) ∧
       (∀ (n : ℤ) (s : S₁.V n) (q : Q₁.V n), (f.f n (s, q)).2 = f₂.f n q) ∧
       (∀ (n : ℤ) (s' : S₂.V n), g.f n (s', 0) = (g₁.f n s', 0)) ∧
@@ -406,14 +345,14 @@ private lemma part1_on_prod {k : Type u} [Field k]
       (∀ (n : ℤ) (s' : S₂.V n),
         (K n (s', 0)).1 =
           f₁.f (n + 1) (-g₁.f (n + 1) (k₁ n s') + h₁ n (g₁.f n s')) + k₁ n s') := by
-  let P₁ := prodComplex S₁ Q₁ τ₁ hτ₁
+  let P₁ := pc S₁ Q₁ τ₁ hτ₁
   let τ₂ : ∀ n : ℤ, Q₂.V n →ₗ[k] S₂.V (n - 1) :=
     fun n => (f₁.f (n - 1)).comp ((τ₁ n).comp (g₂.f n))
   have hτ₂ : ∀ (n : ℤ) (q' : Q₂.V n),
       S₂.d (n - 1) (τ₂ n q') + τ₂ (n - 1) (Q₂.d n q') = 0 := fun n q' => by
     simp only [τ₂, LinearMap.coe_comp, Function.comp_apply]
     rw [f₁.comm, ← g₂.comm, ← map_add, hτ₁ n (g₂.f n q'), map_zero]
-  let P₂ := prodComplex S₂ Q₂ τ₂ hτ₂
+  let P₂ := pc S₂ Q₂ τ₂ hτ₂
   -- Correction terms `δ` for `f` and `ε` for `g₀`
   let δ : ∀ n : ℤ, Q₁.V n →ₗ[k] S₂.V n :=
     fun n => (f₁.f n).comp ((castV S₁ (by omega : n + 1 - 1 = n)).toLinearMap.comp
@@ -543,7 +482,7 @@ private lemma part1_on_prod {k : Type u} [Field k]
       castV P₂ hab p = (castV S₂ hab p.1, castV Q₂ hab p.2) := by
     intro a b hab p; subst hab; rfl
   -- `u := g₀ ∘ f - (d H₀ + H₀ d)` has form `(s, q) ↦ (s + α q, q)`
-  let u : ChainMap P₁ P₁ := ChainMap.sub (g₀.comp f) (htpyDiff P₁ P₁ H₀)
+  let u : ChainMap P₁ P₁ := ChainMap.sub (g₀.comp f) (htp P₁ P₁ H₀)
   let α : ∀ n : ℤ, Q₁.V n →ₗ[k] S₁.V n :=
     fun n =>
       { toFun := fun q => (u.f n (0, q)).1 - 0
@@ -657,7 +596,7 @@ private lemma part1_on_prod {k : Type u} [Field k]
         apply hinj
         rw [hu_inv_right, ← u.comm, hu_inv_right] }
   -- `v := f ∘ g₀ - (d K₀ + K₀ d)` has form `(s', q') ↦ (s' + β q', q')`
-  let v : ChainMap P₂ P₂ := ChainMap.sub (f.comp g₀) (htpyDiff P₂ P₂ K₀)
+  let v : ChainMap P₂ P₂ := ChainMap.sub (f.comp g₀) (htp P₂ P₂ K₀)
   let β : ∀ n : ℤ, Q₂.V n →ₗ[k] S₂.V n :=
     fun n =>
       { toFun := fun q' => (v.f n (0, q')).1
@@ -769,39 +708,39 @@ private lemma part1_on_prod {k : Type u} [Field k]
     fun n => (f.f (n + 1)).comp (-(g.f (n + 1)).comp (KR n) + (H n).comp (gR.f n)) + KR n
   have hHL : IsChainHomotopy (g.comp f) (ChainMap.id P₁) H := by
     intro n x
-    change u_inv.f n (g₀.f n (f.f n x)) - x = (htpyDiff P₁ P₁ H).f n x
-    have hu1 : g₀.f n (f.f n x) = u.f n x + (htpyDiff P₁ P₁ H₀).f n x := by
-      change g₀.f n (f.f n x) = (g₀.f n (f.f n x) - (htpyDiff P₁ P₁ H₀).f n x) + (htpyDiff P₁ P₁ H₀).f n x
+    change u_inv.f n (g₀.f n (f.f n x)) - x = (htp P₁ P₁ H).f n x
+    have hu1 : g₀.f n (f.f n x) = u.f n x + (htp P₁ P₁ H₀).f n x := by
+      change g₀.f n (f.f n x) = (g₀.f n (f.f n x) - (htp P₁ P₁ H₀).f n x) + (htp P₁ P₁ H₀).f n x
       abel
     rw [hu1, map_add, hu_inv_left, comp_htpyDiff_left u_inv H₀ n x]
     abel
   have hKR : IsChainHomotopy (f.comp gR) (ChainMap.id P₂) KR := by
     intro n y
-    change f.f n (g₀.f n (v_inv.f n y)) - y = (htpyDiff P₂ P₂ KR).f n y
+    change f.f n (g₀.f n (v_inv.f n y)) - y = (htp P₂ P₂ KR).f n y
     have hv1 : f.f n (g₀.f n (v_inv.f n y)) =
-        v.f n (v_inv.f n y) + (htpyDiff P₂ P₂ K₀).f n (v_inv.f n y) := by
+        v.f n (v_inv.f n y) + (htp P₂ P₂ K₀).f n (v_inv.f n y) := by
       change f.f n (g₀.f n (v_inv.f n y)) =
-        (f.f n (g₀.f n (v_inv.f n y)) - (htpyDiff P₂ P₂ K₀).f n (v_inv.f n y)) +
-          (htpyDiff P₂ P₂ K₀).f n (v_inv.f n y)
+        (f.f n (g₀.f n (v_inv.f n y)) - (htp P₂ P₂ K₀).f n (v_inv.f n y)) +
+          (htp P₂ P₂ K₀).f n (v_inv.f n y)
       abel
     rw [hv1, hv_inv_right, comp_htpyDiff_right K₀ v_inv n y]
     abel
   have hKL : IsChainHomotopy (f.comp g) (ChainMap.id P₂) K := by
     intro n y
     have hgdiff : g.f n y - gR.f n y =
-        (htpyDiff P₂ P₁ (fun m => -(g.f (m + 1)).comp (KR m) + (H m).comp (gR.f m))).f n y := by
+        (htp P₂ P₁ (fun m => -(g.f (m + 1)).comp (KR m) + (H m).comp (gR.f m))).f n y := by
       have h1 : g.f n y - g.f n (f.f n (gR.f n y)) =
-          -(htpyDiff P₂ P₁ (fun m => (g.f (m + 1)).comp (KR m))).f n y := by
-        have hKRy : f.f n (gR.f n y) - y = (htpyDiff P₂ P₂ KR).f n y := hKR n y
+          -(htp P₂ P₁ (fun m => (g.f (m + 1)).comp (KR m))).f n y := by
+        have hKRy : f.f n (gR.f n y) - y = (htp P₂ P₂ KR).f n y := hKR n y
         rw [← comp_htpyDiff_left g KR n y, ← hKRy, map_sub]
         abel
       have h2 : g.f n (f.f n (gR.f n y)) - gR.f n y =
-          (htpyDiff P₂ P₁ (fun m => (H m).comp (gR.f m))).f n y := by
+          (htp P₂ P₁ (fun m => (H m).comp (gR.f m))).f n y := by
         rw [← comp_htpyDiff_right H gR n y]
         exact hHL n (gR.f n y)
       have hsum : g.f n y - gR.f n y =
-          -(htpyDiff P₂ P₁ (fun m => (g.f (m + 1)).comp (KR m))).f n y +
-            (htpyDiff P₂ P₁ (fun m => (H m).comp (gR.f m))).f n y := by
+          -(htp P₂ P₁ (fun m => (g.f (m + 1)).comp (KR m))).f n y +
+            (htp P₂ P₁ (fun m => (H m).comp (gR.f m))).f n y := by
         rw [← sub_add_sub_cancel (g.f n y) (g.f n (f.f n (gR.f n y))) (gR.f n y), h1, h2]
       rw [hsum]
       simp only [htpyDiff_def, LinearMap.add_apply, LinearMap.neg_apply,
@@ -809,12 +748,12 @@ private lemma part1_on_prod {k : Type u} [Field k]
       abel
     have hfdiff : f.f n (g.f n y) - y =
         (f.f n (g.f n y) - f.f n (gR.f n y)) + (f.f n (gR.f n y) - y) := by abel
-    have hKR' : f.f n (gR.f n y) - y = (htpyDiff P₂ P₂ KR).f n y := hKR n y
+    have hKR' : f.f n (gR.f n y) - y = (htp P₂ P₂ KR).f n y := hKR n y
     rw [show (f.comp g).f n y - (ChainMap.id P₂).f n y = f.f n (g.f n y) - y from rfl]
     rw [hfdiff, ← map_sub, hgdiff, comp_htpyDiff_left f _ n y, hKR']
-    change (htpyDiff P₂ P₂ (fun m => (f.f (m + 1)).comp (-(g.f (m + 1)).comp (KR m) +
-        (H m).comp (gR.f m)))).f n y + (htpyDiff P₂ P₂ KR).f n y =
-      (htpyDiff P₂ P₂ K).f n y
+    change (htp P₂ P₂ (fun m => (f.f (m + 1)).comp (-(g.f (m + 1)).comp (KR m) +
+        (H m).comp (gR.f m)))).f n y + (htp P₂ P₂ KR).f n y =
+      (htp P₂ P₂ K).f n y
     simp only [K, htpyDiff_def, LinearMap.add_apply, LinearMap.coe_comp, Function.comp_apply,
       map_add]
     abel
@@ -900,7 +839,7 @@ private lemma part1_on_prod {k : Type u} [Field k]
 
 /-! ### Part 1 of `main` -/
 
-private lemma part1 {k : Type u} [Field k]
+lemma part1 {k : Type u} [Field k]
     (C₁ : ChainComplexData.{u, v} k) (S₁ : Subcomplex C₁)
     (S₂ Q₂ : ChainComplexData.{u, v} k)
     (f₁ : ChainMap S₁.toComplex S₂) (g₁ : ChainMap S₂ S₁.toComplex)
@@ -932,7 +871,7 @@ private lemma part1 {k : Type u} [Field k]
   let e₁ := splitIso sp
   obtain ⟨τ₂, hτ₂, fp, gp, Hp, Kp, hHp, hKp, hfp_sub, hfp_quot, hgp_sub, hgp_quot, _⟩ :=
     part1_on_prod S₁.toComplex S₁.quot S₂ Q₂ sp.τ sp.hτ f₁ g₁ h₁ k₁ f₂ g₂ h₂ k₂ hf₁ hk₁ hf₂ hk₂
-  let C₂ := prodComplex S₂ Q₂ τ₂ hτ₂
+  let C₂ := pc S₂ Q₂ τ₂ hτ₂
   let S₂_sub := prodSub S₂ Q₂ τ₂ hτ₂
   let eS := prodSubIso S₂ Q₂ τ₂ hτ₂
   let eQ := prodQuotIso S₂ Q₂ τ₂ hτ₂
@@ -941,14 +880,14 @@ private lemma part1 {k : Type u} [Field k]
   let H : ∀ n : ℤ, C₁.V n →ₗ[k] C₁.V (n + 1) :=
     fun n => ((e₁.invMap.f (n + 1)).comp (Hp n)).comp (e₁.toMap.f n)
   have hH : IsChainHomotopy (g.comp f) (ChainMap.id C₁) H := by
-    have ht := transport_homotopy (ChainIso.symm e₁) (ChainIso.symm e₁) hHp
+    have ht := transport_homotopy (isoSymm e₁) (isoSymm e₁) hHp
     intro n x
     have h1 := ht n x
-    have hcomp1 : (((ChainIso.symm e₁).toMap.comp (gp.comp fp)).comp
-        (ChainIso.symm e₁).invMap).f n x = (g.comp f).f n x := rfl
-    have hcomp2 : (((ChainIso.symm e₁).toMap.comp (ChainMap.id _)).comp
-        (ChainIso.symm e₁).invMap).f n x = x := by
-      simp [ChainMap.comp, ChainMap.id, ChainIso.symm, e₁.left_inv]
+    have hcomp1 : (((isoSymm e₁).toMap.comp (gp.comp fp)).comp
+        (isoSymm e₁).invMap).f n x = (g.comp f).f n x := rfl
+    have hcomp2 : (((isoSymm e₁).toMap.comp (ChainMap.id _)).comp
+        (isoSymm e₁).invMap).f n x = x := by
+      simp [ChainMap.comp, ChainMap.id, isoSymm, e₁.left_inv]
     rw [hcomp1, hcomp2] at h1
     exact h1
   have hK : IsChainHomotopy (f.comp g) (ChainMap.id C₂) Kp := by
@@ -984,7 +923,7 @@ private lemma part1 {k : Type u} [Field k]
     have heQ_eq : eQ.toMap.f n (S₂_sub.proj.f n y) = y.2 := rfl
     rw [heQ_eq]
     have hy : g.f n y = e₁.invMap.f n (gp.f n y) := rfl
-    have he1_snd : ∀ z : (prodComplex S₁.toComplex S₁.quot sp.τ sp.hτ).V n,
+    have he1_snd : ∀ z : (pc S₁.toComplex S₁.quot sp.τ sp.hτ).V n,
         S₁.proj.f n (e₁.invMap.f n z) = z.2 := fun z => by
       change S₁.proj.f n z.1.1 + S₁.proj.f n (sp.σ n z.2) = z.2
       rw [sp.proj_σ]
@@ -996,7 +935,7 @@ private lemma part1 {k : Type u} [Field k]
 /-! ### Filtration restriction and graded comparison helpers for Part 2 -/
 
 /-- Restrict a filtration `fil` of length `m + 1` to the subcomplex `F_m`. -/
-private lemma fil_mono_le {k : Type u} [Field k] {C : ChainComplexData.{u, v} k} {m : ℕ}
+lemma fil_mono_le {k : Type u} [Field k] {C : ChainComplexData.{u, v} k} {m : ℕ}
     (fil : FiniteFiltration C m) {a b : Fin (m + 1)} (hab : a ≤ b) (n : ℤ) :
     (fil.F a).S n ≤ (fil.F b).S n := by
   induction b using Fin.inductionOn with
@@ -1010,7 +949,7 @@ private lemma fil_mono_le {k : Type u} [Field k] {C : ChainComplexData.{u, v} k}
     · exact le_trans (ih (Nat.le_of_lt_succ hlt)) (fil.mono b n)
 
 /-- Restrict a filtration `fil` of length `m + 1` to the subcomplex `F_m`. -/
-private def restrictFil {k : Type u} [Field k] {C : ChainComplexData.{u, v} k} {m : ℕ}
+def restrictFil {k : Type u} [Field k] {C : ChainComplexData.{u, v} k} {m : ℕ}
     (fil : FiniteFiltration C (m + 1)) :
     FiniteFiltration (fil.F (Fin.castSucc ⟨m, Nat.lt_succ_self m⟩)).toComplex m where
   F j :=
@@ -1027,7 +966,7 @@ private def restrictFil {k : Type u} [Field k] {C : ChainComplexData.{u, v} k} {
     exact ⟨fun _ => trivial, fun _ => x.2⟩
   mono j n x hx := fil.mono j.castSucc n hx
 
-private def restrictGrIso {k : Type u} [Field k] {C : ChainComplexData.{u, v} k} {m : ℕ}
+def rgi {k : Type u} [Field k] {C : ChainComplexData.{u, v} k} {m : ℕ}
     (fil : FiniteFiltration C (m + 1)) (j : Fin m) :
     ChainIso ((restrictFil fil).gr j) (fil.gr j.castSucc) := by
   have hj_idx : j.succ.castSucc = j.castSucc.succ := (Fin.castSucc_succ j).symm
@@ -1063,7 +1002,7 @@ private def restrictGrIso {k : Type u} [Field k] {C : ChainComplexData.{u, v} k}
         obtain ⟨x, rfl⟩ := Submodule.mkQ_surjective _ q
         rfl }
 
-private def topGrIso {k : Type u} [Field k] {C : ChainComplexData.{u, v} k} {m : ℕ}
+def topGrIso {k : Type u} [Field k] {C : ChainComplexData.{u, v} k} {m : ℕ}
     (fil : FiniteFiltration C (m + 1)) :
     ChainIso (fil.F (Fin.castSucc ⟨m, Nat.lt_succ_self m⟩)).quot
       (fil.gr ⟨m, Nat.lt_succ_self m⟩) where
@@ -1092,15 +1031,15 @@ private def topGrIso {k : Type u} [Field k] {C : ChainComplexData.{u, v} k} {m :
     obtain ⟨x, rfl⟩ := Submodule.mkQ_surjective _ q
     rfl
 
-private def extendFil {k : Type u} [Field k]
+def ef {k : Type u} [Field k]
     {S₂ : ChainComplexData.{u, v} k} (Q₂ : ChainComplexData.{u, v} k)
     (τ₂ : ∀ n : ℤ, Q₂.V n →ₗ[k] S₂.V (n - 1))
     (hτ₂ : ∀ (n : ℤ) (q : Q₂.V n), S₂.d (n - 1) (τ₂ n q) + τ₂ (n - 1) (Q₂.d n q) = 0)
     {m : ℕ} (filS₂ : FiniteFiltration S₂ m) :
-    FiniteFiltration (prodComplex S₂ Q₂ τ₂ hτ₂) (m + 1) where
+    FiniteFiltration (pc S₂ Q₂ τ₂ hτ₂) (m + 1) where
   F j :=
     { S := fun n =>
-        { carrier := {p : (prodComplex S₂ Q₂ τ₂ hτ₂).V n |
+        { carrier := {p : (pc S₂ Q₂ τ₂ hτ₂).V n |
             ∀ h : j.1 < m + 1, p.1 ∈ (filS₂.F ⟨j.1, h⟩).S n ∧ p.2 = 0}
           add_mem' := fun {a b} ha hb h =>
             ⟨(filS₂.F ⟨j.1, h⟩).S n |>.add_mem (ha h).1 (hb h).1, by
@@ -1137,40 +1076,40 @@ private def extendFil {k : Type u} [Field k]
   mono j n x hx h :=
     ⟨filS₂.mono ⟨j.1, Nat.lt_of_succ_lt_succ h⟩ n (hx j.isLt).1, (hx j.isLt).2⟩
 
-private lemma mem_extendFil_lt {k : Type u} [Field k]
+lemma melt {k : Type u} [Field k]
     {S₂ : ChainComplexData.{u, v} k} (Q₂ : ChainComplexData.{u, v} k)
     (τ₂ : ∀ n : ℤ, Q₂.V n →ₗ[k] S₂.V (n - 1))
     (hτ₂ : ∀ (n : ℤ) (q : Q₂.V n), S₂.d (n - 1) (τ₂ n q) + τ₂ (n - 1) (Q₂.d n q) = 0)
     {m : ℕ} (filS₂ : FiniteFiltration S₂ m) {j : Fin (m + 2)} (hj : j.1 < m + 1)
-    (n : ℤ) (p : (prodComplex S₂ Q₂ τ₂ hτ₂).V n) :
-    p ∈ ((extendFil Q₂ τ₂ hτ₂ filS₂).F j).S n ↔ p.1 ∈ (filS₂.F ⟨j.1, hj⟩).S n ∧ p.2 = 0 :=
+    (n : ℤ) (p : (pc S₂ Q₂ τ₂ hτ₂).V n) :
+    p ∈ ((ef Q₂ τ₂ hτ₂ filS₂).F j).S n ↔ p.1 ∈ (filS₂.F ⟨j.1, hj⟩).S n ∧ p.2 = 0 :=
   ⟨fun h => h hj, fun h _ => h⟩
 
-private lemma mem_extendFil_last {k : Type u} [Field k]
+lemma mem_extendFil_last {k : Type u} [Field k]
     {S₂ : ChainComplexData.{u, v} k} (Q₂ : ChainComplexData.{u, v} k)
     (τ₂ : ∀ n : ℤ, Q₂.V n →ₗ[k] S₂.V (n - 1))
     (hτ₂ : ∀ (n : ℤ) (q : Q₂.V n), S₂.d (n - 1) (τ₂ n q) + τ₂ (n - 1) (Q₂.d n q) = 0)
     {m : ℕ} (filS₂ : FiniteFiltration S₂ m)
-    (n : ℤ) (p : (prodComplex S₂ Q₂ τ₂ hτ₂).V n) :
-    p ∈ ((extendFil Q₂ τ₂ hτ₂ filS₂).F ⟨m + 1, Nat.lt_succ_self (m + 1)⟩).S n :=
+    (n : ℤ) (p : (pc S₂ Q₂ τ₂ hτ₂).V n) :
+    p ∈ ((ef Q₂ τ₂ hτ₂ filS₂).F ⟨m + 1, Nat.lt_succ_self (m + 1)⟩).S n :=
   fun h => absurd h (Nat.lt_irrefl (m + 1))
 
-private def extendGrCastIso {k : Type u} [Field k]
+def egc {k : Type u} [Field k]
     {S₂ : ChainComplexData.{u, v} k} (Q₂ : ChainComplexData.{u, v} k)
     (τ₂ : ∀ n : ℤ, Q₂.V n →ₗ[k] S₂.V (n - 1))
     (hτ₂ : ∀ (n : ℤ) (q : Q₂.V n), S₂.d (n - 1) (τ₂ n q) + τ₂ (n - 1) (Q₂.d n q) = 0)
     {m : ℕ} (filS₂ : FiniteFiltration S₂ m) (j : Fin m) :
-    ChainIso (filS₂.gr j) ((extendFil Q₂ τ₂ hτ₂ filS₂).gr j.castSucc) where
+    ChainIso (filS₂.gr j) ((ef Q₂ τ₂ hτ₂ filS₂).gr j.castSucc) where
   toMap :=
     { f := fun n =>
         Submodule.mapQ _ _
           { toFun := fun s =>
-              ⟨(s.1, 0), (mem_extendFil_lt Q₂ τ₂ hτ₂ filS₂ (Nat.succ_lt_succ j.isLt) n (s.1, 0)).2
+              ⟨(s.1, 0), (melt Q₂ τ₂ hτ₂ filS₂ (Nat.succ_lt_succ j.isLt) n (s.1, 0)).2
                 ⟨s.2, rfl⟩⟩
             map_add' := fun _ _ => Subtype.ext (Prod.ext rfl (add_zero 0).symm)
             map_smul' := fun _ _ => Subtype.ext (Prod.ext rfl (smul_zero _).symm) }
           (fun s hs =>
-            (mem_extendFil_lt Q₂ τ₂ hτ₂ filS₂ (Nat.lt_succ_of_lt j.isLt) _ (s.1, 0)).2 ⟨hs, rfl⟩)
+            (melt Q₂ τ₂ hτ₂ filS₂ (Nat.lt_succ_of_lt j.isLt) _ (s.1, 0)).2 ⟨hs, rfl⟩)
       comm := fun _ q => by
         obtain ⟨s, rfl⟩ := Submodule.mkQ_surjective _ q
         refine congrArg (Submodule.mkQ _) (Subtype.ext (Prod.ext ?_ ?_))
@@ -1182,15 +1121,15 @@ private def extendGrCastIso {k : Type u} [Field k]
     { f := fun n =>
         Submodule.mapQ _ _
           { toFun := fun p =>
-              ⟨p.1.1, ((mem_extendFil_lt Q₂ τ₂ hτ₂ filS₂ (Nat.succ_lt_succ j.isLt) n p.1).1 p.2).1⟩
+              ⟨p.1.1, ((melt Q₂ τ₂ hτ₂ filS₂ (Nat.succ_lt_succ j.isLt) n p.1).1 p.2).1⟩
             map_add' := fun _ _ => rfl
             map_smul' := fun _ _ => rfl }
           (fun p hp =>
-            ((mem_extendFil_lt Q₂ τ₂ hτ₂ filS₂ (Nat.lt_succ_of_lt j.isLt) _ p.1).1 hp).1)
+            ((melt Q₂ τ₂ hτ₂ filS₂ (Nat.lt_succ_of_lt j.isLt) _ p.1).1 hp).1)
       comm := fun _ q => by
         obtain ⟨p, rfl⟩ := Submodule.mkQ_surjective _ q
         have hp2 : p.1.2 = 0 :=
-          ((mem_extendFil_lt Q₂ τ₂ hτ₂ filS₂ (Nat.succ_lt_succ j.isLt) _ p.1).1 p.2).2
+          ((melt Q₂ τ₂ hτ₂ filS₂ (Nat.succ_lt_succ j.isLt) _ p.1).1 p.2).2
         refine congrArg (Submodule.mkQ _) (Subtype.ext ?_)
         change S₂.d _ p.1.1 = S₂.d _ p.1.1 + τ₂ _ p.1.2
         rw [hp2, map_zero, add_zero] }
@@ -1200,16 +1139,16 @@ private def extendGrCastIso {k : Type u} [Field k]
   right_inv n q := by
     obtain ⟨p, rfl⟩ := Submodule.mkQ_surjective _ q
     have hp2 : p.1.2 = 0 :=
-      ((mem_extendFil_lt Q₂ τ₂ hτ₂ filS₂ (Nat.succ_lt_succ j.isLt) n p.1).1 p.2).2
+      ((melt Q₂ τ₂ hτ₂ filS₂ (Nat.succ_lt_succ j.isLt) n p.1).1 p.2).2
     refine congrArg (Submodule.mkQ _) (Subtype.ext (Prod.ext rfl hp2.symm))
 
-private def extendLastIncl {k : Type u} [Field k]
+def extendLastIncl {k : Type u} [Field k]
     {S₂ : ChainComplexData.{u, v} k} (Q₂ : ChainComplexData.{u, v} k)
     (τ₂ : ∀ n : ℤ, Q₂.V n →ₗ[k] S₂.V (n - 1))
     (hτ₂ : ∀ (n : ℤ) (q : Q₂.V n), S₂.d (n - 1) (τ₂ n q) + τ₂ (n - 1) (Q₂.d n q) = 0)
     {m : ℕ} (filS₂ : FiniteFiltration S₂ m) (n : ℤ) :
     Q₂.V n →ₗ[k]
-      ((extendFil Q₂ τ₂ hτ₂ filS₂).F (⟨m, Nat.lt_succ_self m⟩ : Fin (m + 1)).succ).toComplex.V n where
+      ((ef Q₂ τ₂ hτ₂ filS₂).F (⟨m, Nat.lt_succ_self m⟩ : Fin (m + 1)).succ).toComplex.V n where
   toFun q' := ⟨(0, q'), mem_extendFil_last Q₂ τ₂ hτ₂ filS₂ n (0, q')⟩
   map_add' a b := Subtype.ext <| by
     change ((0 : S₂.V n), a + b) = ((0 : S₂.V n) + 0, a + b)
@@ -1218,31 +1157,31 @@ private def extendLastIncl {k : Type u} [Field k]
     change ((0 : S₂.V n), r • a) = (r • (0 : S₂.V n), r • a)
     rw [smul_zero]
 
-private lemma proj_eq_iff {k : Type u} [Field k] {C : ChainComplexData.{u, v} k}
+lemma proj_eq_iff {k : Type u} [Field k] {C : ChainComplexData.{u, v} k}
     (S : Subcomplex C) (n : ℤ) (x y : C.V n) :
     S.proj.f n x = S.proj.f n y ↔ x - y ∈ S.S n :=
   Submodule.Quotient.eq (p := S.S n)
 
-private def extendGrLastIso {k : Type u} [Field k]
+def egl {k : Type u} [Field k]
     {S₂ : ChainComplexData.{u, v} k} (Q₂ : ChainComplexData.{u, v} k)
     (τ₂ : ∀ n : ℤ, Q₂.V n →ₗ[k] S₂.V (n - 1))
     (hτ₂ : ∀ (n : ℤ) (q : Q₂.V n), S₂.d (n - 1) (τ₂ n q) + τ₂ (n - 1) (Q₂.d n q) = 0)
     {m : ℕ} (filS₂ : FiniteFiltration S₂ m) :
-    ChainIso Q₂ ((extendFil Q₂ τ₂ hτ₂ filS₂).gr ⟨m, Nat.lt_succ_self m⟩) where
+    ChainIso Q₂ ((ef Q₂ τ₂ hτ₂ filS₂).gr ⟨m, Nat.lt_succ_self m⟩) where
   toMap :=
     { f := fun n =>
-        ((extendFil Q₂ τ₂ hτ₂ filS₂).stepSub ⟨m, Nat.lt_succ_self m⟩).proj.f n |>.comp
+        ((ef Q₂ τ₂ hτ₂ filS₂).stepSub ⟨m, Nat.lt_succ_self m⟩).proj.f n |>.comp
           (extendLastIncl Q₂ τ₂ hτ₂ filS₂ n)
       comm := fun n q' => by
-        change ((extendFil Q₂ τ₂ hτ₂ filS₂).stepSub ⟨m, Nat.lt_succ_self m⟩).quot.d n
-            (((extendFil Q₂ τ₂ hτ₂ filS₂).stepSub ⟨m, Nat.lt_succ_self m⟩).proj.f n
+        change ((ef Q₂ τ₂ hτ₂ filS₂).stepSub ⟨m, Nat.lt_succ_self m⟩).quot.d n
+            (((ef Q₂ τ₂ hτ₂ filS₂).stepSub ⟨m, Nat.lt_succ_self m⟩).proj.f n
               (extendLastIncl Q₂ τ₂ hτ₂ filS₂ n q')) =
-          ((extendFil Q₂ τ₂ hτ₂ filS₂).stepSub ⟨m, Nat.lt_succ_self m⟩).proj.f (n - 1)
+          ((ef Q₂ τ₂ hτ₂ filS₂).stepSub ⟨m, Nat.lt_succ_self m⟩).proj.f (n - 1)
             (extendLastIncl Q₂ τ₂ hτ₂ filS₂ (n - 1) (Q₂.d n q'))
-        rw [((extendFil Q₂ τ₂ hτ₂ filS₂).stepSub ⟨m, Nat.lt_succ_self m⟩).proj.comm]
+        rw [((ef Q₂ τ₂ hτ₂ filS₂).stepSub ⟨m, Nat.lt_succ_self m⟩).proj.comm]
         refine (proj_eq_iff _ (n - 1) _ _).mpr ?_
-        change _ ∈ ((extendFil Q₂ τ₂ hτ₂ filS₂).F (⟨m, Nat.lt_succ_self m⟩ : Fin (m + 1)).castSucc).S (n - 1)
-        refine (mem_extendFil_lt Q₂ τ₂ hτ₂ filS₂ (Nat.lt_succ_self m) (n - 1) _).2 ⟨?_, ?_⟩
+        change _ ∈ ((ef Q₂ τ₂ hτ₂ filS₂).F (⟨m, Nat.lt_succ_self m⟩ : Fin (m + 1)).castSucc).S (n - 1)
+        refine (melt Q₂ τ₂ hτ₂ filS₂ (Nat.lt_succ_self m) (n - 1) _).2 ⟨?_, ?_⟩
         · change _ ∈ (filS₂.F ⟨m, Nat.lt_succ_self m⟩).S (n - 1)
           rw [filS₂.top_eq (n - 1)]; exact trivial
         · change Q₂.d n q' - Q₂.d n q' = 0
@@ -1250,12 +1189,12 @@ private def extendGrLastIso {k : Type u} [Field k]
   invMap :=
     { f := fun n =>
         Submodule.liftQ
-          (((extendFil Q₂ τ₂ hτ₂ filS₂).stepSub ⟨m, Nat.lt_succ_self m⟩).S n)
+          (((ef Q₂ τ₂ hτ₂ filS₂).stepSub ⟨m, Nat.lt_succ_self m⟩).S n)
           { toFun := fun p => p.1.2
             map_add' := fun _ _ => rfl
             map_smul' := fun _ _ => rfl }
           (fun p hp =>
-            ((mem_extendFil_lt Q₂ τ₂ hτ₂ filS₂ (Nat.lt_succ_self m) n p.1).1 hp).2)
+            ((melt Q₂ τ₂ hτ₂ filS₂ (Nat.lt_succ_self m) n p.1).1 hp).2)
       comm := fun _ q => by
         obtain ⟨p, rfl⟩ := Submodule.mkQ_surjective _ q
         rfl }
@@ -1269,54 +1208,54 @@ private def extendGrLastIso {k : Type u} [Field k]
     erw [LinearMap.comp_apply, Submodule.liftQ_apply]
     dsimp only [extendLastIncl, LinearMap.coe_mk, AddHom.coe_mk]
     refine (proj_eq_iff _ n _ p).mpr ?_
-    change _ ∈ ((extendFil Q₂ τ₂ hτ₂ filS₂).F (⟨m, Nat.lt_succ_self m⟩ : Fin (m + 1)).castSucc).S n
-    refine (mem_extendFil_lt Q₂ τ₂ hτ₂ filS₂ (Nat.lt_succ_self m) n _).2 ⟨?_, ?_⟩
+    change _ ∈ ((ef Q₂ τ₂ hτ₂ filS₂).F (⟨m, Nat.lt_succ_self m⟩ : Fin (m + 1)).castSucc).S n
+    refine (melt Q₂ τ₂ hτ₂ filS₂ (Nat.lt_succ_self m) n _).2 ⟨?_, ?_⟩
     · change _ ∈ (filS₂.F ⟨m, Nat.lt_succ_self m⟩).S n
       rw [filS₂.top_eq n]; exact trivial
     · change p.1.2 - p.1.2 = 0
       exact sub_self _
 
-private lemma extendGrLastIso_toMap_apply {k : Type u} [Field k]
+lemma extendGrLastIso_toMap_apply {k : Type u} [Field k]
     {S₂ : ChainComplexData.{u, v} k} (Q₂ : ChainComplexData.{u, v} k)
     (τ₂ : ∀ n : ℤ, Q₂.V n →ₗ[k] S₂.V (n - 1))
     (hτ₂ : ∀ (n : ℤ) (q : Q₂.V n), S₂.d (n - 1) (τ₂ n q) + τ₂ (n - 1) (Q₂.d n q) = 0)
     {m : ℕ} (filS₂ : FiniteFiltration S₂ m) (n : ℤ) (q' : Q₂.V n) :
-    (extendGrLastIso Q₂ τ₂ hτ₂ filS₂).toMap.f n q' =
-      ((extendFil Q₂ τ₂ hτ₂ filS₂).stepSub ⟨m, Nat.lt_succ_self m⟩).proj.f n
+    (egl Q₂ τ₂ hτ₂ filS₂).toMap.f n q' =
+      ((ef Q₂ τ₂ hτ₂ filS₂).stepSub ⟨m, Nat.lt_succ_self m⟩).proj.f n
         ⟨(0, q'), mem_extendFil_last Q₂ τ₂ hτ₂ filS₂ n (0, q')⟩ :=
   rfl
 
-private lemma extendGrLastIso_toMap_eq {k : Type u} [Field k]
+lemma extendGrLastIso_toMap_eq {k : Type u} [Field k]
     {S₂ : ChainComplexData.{u, v} k} (Q₂ : ChainComplexData.{u, v} k)
     (τ₂ : ∀ n : ℤ, Q₂.V n →ₗ[k] S₂.V (n - 1))
     (hτ₂ : ∀ (n : ℤ) (q : Q₂.V n), S₂.d (n - 1) (τ₂ n q) + τ₂ (n - 1) (Q₂.d n q) = 0)
     {m : ℕ} (filS₂ : FiniteFiltration S₂ m) (n : ℤ)
-    (y : ((extendFil Q₂ τ₂ hτ₂ filS₂).F (⟨m, Nat.lt_succ_self m⟩ : Fin (m + 1)).succ).toComplex.V n)
+    (y : ((ef Q₂ τ₂ hτ₂ filS₂).F (⟨m, Nat.lt_succ_self m⟩ : Fin (m + 1)).succ).toComplex.V n)
     (q' : Q₂.V n) (hq' : y.1.2 = q') :
-    ((extendFil Q₂ τ₂ hτ₂ filS₂).stepSub ⟨m, Nat.lt_succ_self m⟩).proj.f n y =
-      (extendGrLastIso Q₂ τ₂ hτ₂ filS₂).toMap.f n q' := by
+    ((ef Q₂ τ₂ hτ₂ filS₂).stepSub ⟨m, Nat.lt_succ_self m⟩).proj.f n y =
+      (egl Q₂ τ₂ hτ₂ filS₂).toMap.f n q' := by
   rw [extendGrLastIso_toMap_apply]
   refine (proj_eq_iff _ n y _).mpr ?_
-  change _ ∈ ((extendFil Q₂ τ₂ hτ₂ filS₂).F (⟨m, Nat.lt_succ_self m⟩ : Fin (m + 1)).castSucc).S n
-  refine (mem_extendFil_lt Q₂ τ₂ hτ₂ filS₂ (Nat.lt_succ_self m) n _).2 ⟨?_, ?_⟩
+  change _ ∈ ((ef Q₂ τ₂ hτ₂ filS₂).F (⟨m, Nat.lt_succ_self m⟩ : Fin (m + 1)).castSucc).S n
+  refine (melt Q₂ τ₂ hτ₂ filS₂ (Nat.lt_succ_self m) n _).2 ⟨?_, ?_⟩
   · change _ ∈ (filS₂.F ⟨m, Nat.lt_succ_self m⟩).S n
     rw [filS₂.top_eq n]; exact trivial
   · change y.1.2 - q' = 0
     rw [hq', sub_self]
 
-private lemma extendGrLastIso_invMap_apply {k : Type u} [Field k]
+lemma extendGrLastIso_invMap_apply {k : Type u} [Field k]
     {S₂ : ChainComplexData.{u, v} k} (Q₂ : ChainComplexData.{u, v} k)
     (τ₂ : ∀ n : ℤ, Q₂.V n →ₗ[k] S₂.V (n - 1))
     (hτ₂ : ∀ (n : ℤ) (q : Q₂.V n), S₂.d (n - 1) (τ₂ n q) + τ₂ (n - 1) (Q₂.d n q) = 0)
     {m : ℕ} (filS₂ : FiniteFiltration S₂ m) (n : ℤ)
-    (y : ((extendFil Q₂ τ₂ hτ₂ filS₂).F (⟨m, Nat.lt_succ_self m⟩ : Fin (m + 1)).succ).toComplex.V n) :
-    (extendGrLastIso Q₂ τ₂ hτ₂ filS₂).invMap.f n
-      (((extendFil Q₂ τ₂ hτ₂ filS₂).stepSub ⟨m, Nat.lt_succ_self m⟩).proj.f n y) = y.1.2 :=
+    (y : ((ef Q₂ τ₂ hτ₂ filS₂).F (⟨m, Nat.lt_succ_self m⟩ : Fin (m + 1)).succ).toComplex.V n) :
+    (egl Q₂ τ₂ hτ₂ filS₂).invMap.f n
+      (((ef Q₂ τ₂ hτ₂ filS₂).stepSub ⟨m, Nat.lt_succ_self m⟩).proj.f n y) = y.1.2 :=
   Submodule.liftQ_apply _ _ _
 
 /-! ### Part 2 of `main` (induction on filtration length `m`) -/
 
-private lemma part2 {k : Type u} [Field k] {m : ℕ}
+lemma part2 {k : Type u} [Field k] {m : ℕ}
     (C₁ : ChainComplexData.{u, v} k) (fil₁ : FiniteFiltration C₁ m)
     (G : Fin m → ChainComplexData.{u, v} k)
     (f_gr : ∀ j : Fin m, ChainMap (fil₁.gr j) (G j))
@@ -1371,35 +1310,35 @@ private lemma part2 {k : Type u} [Field k] {m : ℕ}
     let filS₁ := restrictFil fil₁
     let GS : Fin m → ChainComplexData.{u, v} k := fun j => G j.castSucc
     let f_S : ∀ j : Fin m, ChainMap (filS₁.gr j) (GS j) :=
-      fun j => (f_gr j.castSucc).comp (restrictGrIso fil₁ j).toMap
+      fun j => (f_gr j.castSucc).comp (rgi fil₁ j).toMap
     let g_S : ∀ j : Fin m, ChainMap (GS j) (filS₁.gr j) :=
-      fun j => (restrictGrIso fil₁ j).invMap.comp (g_gr j.castSucc)
+      fun j => (rgi fil₁ j).invMap.comp (g_gr j.castSucc)
     let h_S : ∀ (j : Fin m) (n : ℤ), (filS₁.gr j).V n →ₗ[k] (filS₁.gr j).V (n + 1) :=
       fun j n =>
-        (((restrictGrIso fil₁ j).invMap.f (n + 1)).comp (h_gr j.castSucc n)).comp
-          ((restrictGrIso fil₁ j).toMap.f n)
+        (((rgi fil₁ j).invMap.f (n + 1)).comp (h_gr j.castSucc n)).comp
+          ((rgi fil₁ j).toMap.f n)
     let k_S : ∀ (j : Fin m) (n : ℤ), (GS j).V n →ₗ[k] (GS j).V (n + 1) :=
       fun j n => k_gr j.castSucc n
     have hf_S : ∀ j : Fin m, IsChainHomotopy ((g_S j).comp (f_S j)) (ChainMap.id (filS₁.gr j)) (h_S j) := by
       intro j
-      have ht := transport_homotopy (ChainIso.symm (restrictGrIso fil₁ j))
-        (ChainIso.symm (restrictGrIso fil₁ j)) (hf_gr j.castSucc)
+      have ht := transport_homotopy (isoSymm (rgi fil₁ j))
+        (isoSymm (rgi fil₁ j)) (hf_gr j.castSucc)
       intro n q
       have h1 := ht n q
-      have hc1 : (((ChainIso.symm (restrictGrIso fil₁ j)).toMap.comp
+      have hc1 : (((isoSymm (rgi fil₁ j)).toMap.comp
           ((g_gr j.castSucc).comp (f_gr j.castSucc))).comp
-          (ChainIso.symm (restrictGrIso fil₁ j)).invMap).f n q =
+          (isoSymm (rgi fil₁ j)).invMap).f n q =
           ((g_S j).comp (f_S j)).f n q := rfl
-      have hc2 : (((ChainIso.symm (restrictGrIso fil₁ j)).toMap.comp
+      have hc2 : (((isoSymm (rgi fil₁ j)).toMap.comp
           (ChainMap.id (fil₁.gr j.castSucc))).comp
-          (ChainIso.symm (restrictGrIso fil₁ j)).invMap).f n q = q := by
-        simp [ChainMap.comp, ChainMap.id, ChainIso.symm, (restrictGrIso fil₁ j).left_inv]
+          (isoSymm (rgi fil₁ j)).invMap).f n q = q := by
+        simp [ChainMap.comp, ChainMap.id, isoSymm, (rgi fil₁ j).left_inv]
       rwa [hc1, hc2] at h1
     have hk_S : ∀ j : Fin m, IsChainHomotopy ((f_S j).comp (g_S j)) (ChainMap.id (GS j)) (k_S j) := by
       intro j n q
       have h1 := hk_gr j.castSucc n q
       have hc : ((f_S j).comp (g_S j)).f n q = ((f_gr j.castSucc).comp (g_gr j.castSucc)).f n q := by
-        simp [f_S, g_S, ChainMap.comp, (restrictGrIso fil₁ j).right_inv]
+        simp [f_S, g_S, ChainMap.comp, (rgi fil₁ j).right_inv]
       rwa [hc]
     obtain ⟨S₂, filS₂, eGrS, f₁, g₁, h₁, k₁, hf₁, hk₁,
         hfS_mem, hgS_mem, hhS_mem, hkS_mem, hgrS_f, hgrS_g⟩ :=
@@ -1414,16 +1353,16 @@ private lemma part2 {k : Type u} [Field k] {m : ℕ}
     let k₂ : ∀ n : ℤ, Q₂.V n →ₗ[k] Q₂.V (n + 1) :=
       k_gr ⟨m, Nat.lt_succ_self m⟩
     have hf₂ : IsChainHomotopy (g₂.comp f₂) (ChainMap.id S₁.quot) h₂ := by
-      have ht := transport_homotopy (ChainIso.symm topIso) (ChainIso.symm topIso)
+      have ht := transport_homotopy (isoSymm topIso) (isoSymm topIso)
         (hf_gr ⟨m, Nat.lt_succ_self m⟩)
       intro n q
       have h1 := ht n q
-      have hc1 : (((ChainIso.symm topIso).toMap.comp ((g_gr ⟨m, Nat.lt_succ_self m⟩).comp
-          (f_gr ⟨m, Nat.lt_succ_self m⟩))).comp (ChainIso.symm topIso).invMap).f n q =
+      have hc1 : (((isoSymm topIso).toMap.comp ((g_gr ⟨m, Nat.lt_succ_self m⟩).comp
+          (f_gr ⟨m, Nat.lt_succ_self m⟩))).comp (isoSymm topIso).invMap).f n q =
           (g₂.comp f₂).f n q := rfl
-      have hc2 : (((ChainIso.symm topIso).toMap.comp (ChainMap.id _)).comp
-          (ChainIso.symm topIso).invMap).f n q = q := by
-        simp [ChainMap.comp, ChainMap.id, ChainIso.symm, topIso.left_inv]
+      have hc2 : (((isoSymm topIso).toMap.comp (ChainMap.id _)).comp
+          (isoSymm topIso).invMap).f n q = q := by
+        simp [ChainMap.comp, ChainMap.id, isoSymm, topIso.left_inv]
       rwa [hc1, hc2] at h1
     have hk₂ : IsChainHomotopy (f₂.comp g₂) (ChainMap.id Q₂) k₂ := by
       intro n q'
@@ -1438,30 +1377,30 @@ private lemma part2 {k : Type u} [Field k] {m : ℕ}
     obtain ⟨τ₂, hτ₂, fp, gp, Hp, Kp, hHp, hKp,
         hfp_sub, hfp_quot, hgp_sub, hgp_quot, hHp_sub, hKp_sub, hHp_fst, hKp_fst⟩ :=
       part1_on_prod S₁.toComplex S₁.quot S₂ Q₂ sp.τ sp.hτ f₁ g₁ h₁ k₁ f₂ g₂ h₂ k₂ hf₁ hk₁ hf₂ hk₂
-    let C₂ := prodComplex S₂ Q₂ τ₂ hτ₂
-    let fil₂ := extendFil Q₂ τ₂ hτ₂ filS₂
+    let C₂ := pc S₂ Q₂ τ₂ hτ₂
+    let fil₂ := ef Q₂ τ₂ hτ₂ filS₂
     let eGr : ∀ j : Fin (m + 1), ChainIso (G j) (fil₂.gr j) := fun j =>
       if hj : j.1 < m then
         let j' : Fin m := ⟨j.1, hj⟩
         have hj_eq : j'.castSucc = j := Fin.ext rfl
-        hj_eq ▸ ChainIso.trans (eGrS j') (extendGrCastIso Q₂ τ₂ hτ₂ filS₂ j')
+        hj_eq ▸ ChainIso.trans (eGrS j') (egc Q₂ τ₂ hτ₂ filS₂ j')
       else
         have hjm : j = ⟨m, Nat.lt_succ_self m⟩ :=
           Fin.ext (Nat.le_antisymm (Nat.le_of_lt_succ j.isLt) (Nat.le_of_not_lt hj))
-        hjm ▸ extendGrLastIso Q₂ τ₂ hτ₂ filS₂
+        hjm ▸ egl Q₂ τ₂ hτ₂ filS₂
     let f := fp.comp e₁.toMap
     let g := e₁.invMap.comp gp
     let H : ∀ n : ℤ, C₁.V n →ₗ[k] C₁.V (n + 1) :=
       fun n => ((e₁.invMap.f (n + 1)).comp (Hp n)).comp (e₁.toMap.f n)
     have hH : IsChainHomotopy (g.comp f) (ChainMap.id C₁) H := by
-      have ht := transport_homotopy (ChainIso.symm e₁) (ChainIso.symm e₁) hHp
+      have ht := transport_homotopy (isoSymm e₁) (isoSymm e₁) hHp
       intro n x
       have h1 := ht n x
-      have hc1 : (((ChainIso.symm e₁).toMap.comp (gp.comp fp)).comp
-          (ChainIso.symm e₁).invMap).f n x = (g.comp f).f n x := rfl
-      have hc2 : (((ChainIso.symm e₁).toMap.comp (ChainMap.id _)).comp
-          (ChainIso.symm e₁).invMap).f n x = x := by
-        simp [ChainMap.comp, ChainMap.id, ChainIso.symm, e₁.left_inv]
+      have hc1 : (((isoSymm e₁).toMap.comp (gp.comp fp)).comp
+          (isoSymm e₁).invMap).f n x = (g.comp f).f n x := rfl
+      have hc2 : (((isoSymm e₁).toMap.comp (ChainMap.id _)).comp
+          (isoSymm e₁).invMap).f n x = x := by
+        simp [ChainMap.comp, ChainMap.id, isoSymm, e₁.left_inv]
       rwa [hc1, hc2] at h1
     have hK : IsChainHomotopy (f.comp g) (ChainMap.id C₂) Kp := by
       intro n y
@@ -1491,7 +1430,7 @@ private lemma part2 {k : Type u} [Field k] {m : ℕ}
         have hf_eq : f.f n x = (f₁.f n ⟨x, hxS1⟩, 0) := by
           change fp.f n (e₁.toMap.f n x) = (f₁.f n ⟨x, hxS1⟩, 0)
           rw [he1_sub n x hxS1, hfp_sub n ⟨x, hxS1⟩]
-        refine (mem_extendFil_lt Q₂ τ₂ hτ₂ filS₂ hj n (f.f n x)).2 ?_
+        refine (melt Q₂ τ₂ hτ₂ filS₂ hj n (f.f n x)).2 ?_
         rw [hf_eq]
         exact ⟨hfS_mem ⟨j.1, hj⟩ n ⟨x, hxS1⟩ hxS, rfl⟩
       · have hjm : j = ⟨m + 1, Nat.lt_succ_self (m + 1)⟩ :=
@@ -1501,7 +1440,7 @@ private lemma part2 {k : Type u} [Field k] {m : ℕ}
     · -- `g` preserves filtration
       intro j n y hy
       by_cases hj : j.1 < m + 1
-      · obtain ⟨hy1, hy2⟩ := (mem_extendFil_lt Q₂ τ₂ hτ₂ filS₂ hj n y).1 hy
+      · obtain ⟨hy1, hy2⟩ := (melt Q₂ τ₂ hτ₂ filS₂ hj n y).1 hy
         have hy_eq : y = (y.1, 0) := Prod.ext rfl hy2
         have hg_eq : g.f n y = (g₁.f n y.1).1 := by
           change e₁.invMap.f n (gp.f n y) = (g₁.f n y.1).1
@@ -1534,7 +1473,7 @@ private lemma part2 {k : Type u} [Field k] {m : ℕ}
     · -- `K` preserves filtration
       intro j n y hy
       by_cases hj : j.1 < m + 1
-      · obtain ⟨hy1, hy2⟩ := (mem_extendFil_lt Q₂ τ₂ hτ₂ filS₂ hj n y).1 hy
+      · obtain ⟨hy1, hy2⟩ := (melt Q₂ τ₂ hτ₂ filS₂ hj n y).1 hy
         have hy_eq : y = (y.1, 0) := Prod.ext rfl hy2
         have hkp2 := hKp_sub n y.1
         have hkp1 := hKp_fst n y.1
@@ -1549,7 +1488,7 @@ private lemma part2 {k : Type u} [Field k] {m : ℕ}
             Submodule.add_mem _ (Submodule.neg_mem _ hg1k) hhgs
           have hfcomb := hfS_mem ⟨j.1, hj⟩ (n + 1) _ hcomb
           exact Submodule.add_mem _ hfcomb hk1m
-        refine (mem_extendFil_lt Q₂ τ₂ hτ₂ filS₂ hj (n + 1) (Kp n y)).2 ?_
+        refine (melt Q₂ τ₂ hτ₂ filS₂ hj (n + 1) (Kp n y)).2 ?_
         rw [hy_eq, hkp1, hkp2]
         exact ⟨hkmem, rfl⟩
       · have hjm : j = ⟨m + 1, Nat.lt_succ_self (m + 1)⟩ :=
@@ -1566,18 +1505,18 @@ private lemma part2 {k : Type u} [Field k] {m : ℕ}
           change fp.f n (e₁.toMap.f n x.1) = (f₁.f n ⟨x.1, hxS1⟩, 0)
           rw [he1_sub n x.1 hxS1, hfp_sub n ⟨x.1, hxS1⟩]
         have hxS_mem : f₁.f n ⟨x.1, hxS1⟩ ∈ (filS₂.F j'.succ).S n := by
-          have hx' := (mem_extendFil_lt Q₂ τ₂ hτ₂ filS₂ (Nat.succ_lt_succ hj) n (f.f n x.1)).1 hx
+          have hx' := (melt Q₂ τ₂ hτ₂ filS₂ (Nat.succ_lt_succ hj) n (f.f n x.1)).1 hx
           rw [hf_eq] at hx'
           exact hx'.1
         have hstepS := hgrS_f j' n ⟨⟨x.1, hxS1⟩, x.2⟩ hxS_mem
         have heGr_eq : eGr j'.castSucc =
-            ChainIso.trans (eGrS j') (extendGrCastIso Q₂ τ₂ hτ₂ filS₂ j') := dif_pos hj
+            ChainIso.trans (eGrS j') (egc Q₂ τ₂ hτ₂ filS₂ j') := dif_pos hj
         rw [heGr_eq]
         change (fil₂.stepSub j'.castSucc).proj.f n ⟨f.f n x.1, hx⟩ =
-          (extendGrCastIso Q₂ τ₂ hτ₂ filS₂ j').toMap.f n
+          (egc Q₂ τ₂ hτ₂ filS₂ j').toMap.f n
             ((eGrS j').toMap.f n ((f_S j').f n ((filS₁.stepSub j').proj.f n ⟨⟨x.1, hxS1⟩, x.2⟩)))
         have hleft_gr : (fil₂.stepSub j'.castSucc).proj.f n ⟨f.f n x.1, hx⟩ =
-            (extendGrCastIso Q₂ τ₂ hτ₂ filS₂ j').toMap.f n
+            (egc Q₂ τ₂ hτ₂ filS₂ j').toMap.f n
               ((filS₂.stepSub j').proj.f n ⟨f₁.f n ⟨x.1, hxS1⟩, hxS_mem⟩) :=
           congrArg (Submodule.mkQ _) (Subtype.ext hf_eq)
         rw [hleft_gr, hstepS]
@@ -1585,7 +1524,7 @@ private lemma part2 {k : Type u} [Field k] {m : ℕ}
           Fin.ext (Nat.le_antisymm (Nat.le_of_lt_succ j.isLt) (Nat.le_of_not_lt hj))
         subst hjm
         have heGr_eq : eGr ⟨m, Nat.lt_succ_self m⟩ =
-            extendGrLastIso Q₂ τ₂ hτ₂ filS₂ := by
+            egl Q₂ τ₂ hτ₂ filS₂ := by
           have hnot : ¬ (⟨m, Nat.lt_succ_self m⟩ : Fin (m + 1)).1 < m := Nat.lt_irrefl m
           exact dif_neg hnot
         rw [heGr_eq]
@@ -1596,7 +1535,7 @@ private lemma part2 {k : Type u} [Field k] {m : ℕ}
       by_cases hj : j.1 < m
       · obtain ⟨j', rfl⟩ : ∃ j' : Fin m, j = j'.castSucc := ⟨⟨j.1, hj⟩, Fin.ext rfl⟩
         obtain ⟨hyS2, hy2⟩ :=
-          (mem_extendFil_lt Q₂ τ₂ hτ₂ filS₂ (Nat.succ_lt_succ hj) n y.1).1 y.2
+          (melt Q₂ τ₂ hτ₂ filS₂ (Nat.succ_lt_succ hj) n y.1).1 y.2
         have hy_eq : y.1 = (y.1.1, 0) := Prod.ext rfl hy2
         have hg_eq : g.f n y.1 = (g₁.f n y.1.1).1 := by
           change e₁.invMap.f n (gp.f n y.1) = (g₁.f n y.1.1).1
@@ -1610,35 +1549,35 @@ private lemma part2 {k : Type u} [Field k] {m : ℕ}
           exact Eq.mp (congrArg (· ∈ (fil₁.F j'.succ.castSucc).S n) hg_eq) hy'
         have hstepS := hgrS_g j' n ⟨y.1.1, hyS2⟩ hyS1
         have heGr_eq : eGr j'.castSucc =
-            ChainIso.trans (eGrS j') (extendGrCastIso Q₂ τ₂ hτ₂ filS₂ j') := dif_pos hj
+            ChainIso.trans (eGrS j') (egc Q₂ τ₂ hτ₂ filS₂ j') := dif_pos hj
         rw [heGr_eq]
         change (fil₁.stepSub j'.castSucc).proj.f n ⟨g.f n y.1, hy⟩ =
           (g_gr j'.castSucc).f n ((eGrS j').invMap.f n
-            ((extendGrCastIso Q₂ τ₂ hτ₂ filS₂ j').invMap.f n ((fil₂.stepSub j'.castSucc).proj.f n y)))
-        have hinv_eq : (extendGrCastIso Q₂ τ₂ hτ₂ filS₂ j').invMap.f n ((fil₂.stepSub j'.castSucc).proj.f n y) =
+            ((egc Q₂ τ₂ hτ₂ filS₂ j').invMap.f n ((fil₂.stepSub j'.castSucc).proj.f n y)))
+        have hinv_eq : (egc Q₂ τ₂ hτ₂ filS₂ j').invMap.f n ((fil₂.stepSub j'.castSucc).proj.f n y) =
             (filS₂.stepSub j').proj.f n ⟨y.1.1, hyS2⟩ := rfl
         rw [hinv_eq]
         have hleft_gr : (fil₁.stepSub j'.castSucc).proj.f n ⟨g.f n y.1, hy⟩ =
-            (restrictGrIso fil₁ j').toMap.f n ((filS₁.stepSub j').proj.f n ⟨g₁.f n y.1.1, hyS1⟩) :=
+            (rgi fil₁ j').toMap.f n ((filS₁.stepSub j').proj.f n ⟨g₁.f n y.1.1, hyS1⟩) :=
           congrArg (Submodule.mkQ _) (Subtype.ext hg_eq)
         rw [hleft_gr, hstepS]
-        change (restrictGrIso fil₁ j').toMap.f n ((restrictGrIso fil₁ j').invMap.f n _) = _
-        rw [(restrictGrIso fil₁ j').right_inv]
+        change (rgi fil₁ j').toMap.f n ((rgi fil₁ j').invMap.f n _) = _
+        rw [(rgi fil₁ j').right_inv]
       · have hjm : j = ⟨m, Nat.lt_succ_self m⟩ :=
           Fin.ext (Nat.le_antisymm (Nat.le_of_lt_succ j.isLt) (Nat.le_of_not_lt hj))
         subst hjm
         have heGr_eq : eGr ⟨m, Nat.lt_succ_self m⟩ =
-            extendGrLastIso Q₂ τ₂ hτ₂ filS₂ := by
+            egl Q₂ τ₂ hτ₂ filS₂ := by
           have hnot : ¬ (⟨m, Nat.lt_succ_self m⟩ : Fin (m + 1)).1 < m := Nat.lt_irrefl m
           exact dif_neg hnot
         rw [heGr_eq]
-        have hsnd : (extendGrLastIso Q₂ τ₂ hτ₂ filS₂).invMap.f n
+        have hsnd : (egl Q₂ τ₂ hτ₂ filS₂).invMap.f n
             ((fil₂.stepSub ⟨m, Nat.lt_succ_self m⟩).proj.f n y) = y.1.2 :=
           extendGrLastIso_invMap_apply Q₂ τ₂ hτ₂ filS₂ n y
         rw [hsnd]
         have hproj : S₁.proj.f n (g.f n y.1) = g₂.f n y.1.2 := by
           change S₁.proj.f n (e₁.invMap.f n (gp.f n y.1)) = g₂.f n y.1.2
-          have he1_snd : ∀ z : (prodComplex S₁.toComplex S₁.quot sp.τ sp.hτ).V n,
+          have he1_snd : ∀ z : (pc S₁.toComplex S₁.quot sp.τ sp.hτ).V n,
               S₁.proj.f n (e₁.invMap.f n z) = z.2 := fun z => by
             change S₁.proj.f n z.1.1 + S₁.proj.f n (sp.σ n z.2) = z.2
             rw [sp.proj_σ]

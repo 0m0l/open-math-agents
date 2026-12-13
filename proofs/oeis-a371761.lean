@@ -14,26 +14,17 @@ private lemma logpred (n : ℕ) : Nat.log2 (2^(n+1)-1) = n := by
 theorem OMA.solution : type_of% @OMA.S_oeis_a371761.main := by
   intro n
   induction n with
-  | zero =>
-    intro k
-    cases k with
-    | zero => simp [A, B]
-    | succ k => simp [A, B]
+  | zero => intro k; cases k <;> simp [A, B]
   | succ n ih =>
+    have hp : 1 < 2 ^ (n + 1) := one_lt_pow₀ (by decide) (Nat.succ_ne_zero _)
     intro k
+    rw [B]
+    simp only [hp.not_ge, if_false, logpred]
     cases k with
-    | zero =>
-      simp only [azero]
-      rw [B]
-      have hp : 1 < 2 ^ (n+1) := by have := pow_pos (show 0 < 2 by decide) n; rw [pow_succ]; omega
-      simp [logpred]
+    | zero => simp [azero]
     | succ k =>
-      have hp : 1 < 2 ^ (n+1) := by have := pow_pos (show 0 < 2 by decide) n; rw [pow_succ]; omega
-      have hsub : 2^(n+1)-2^n=2^n := by rw [pow_succ]; omega
-      rw [B]
-      simp only [if_neg (by omega : ¬ 2^(n+1) ≤ 1), logpred, if_neg (by omega : ¬ n+1+(k+1) ≤ n+1)]
-      simp only [hsub, show n + 1 + (k + 1) - n - 1 = k + 1 by omega]
+      have hsub : 2 ^ (n + 1) - 2 ^ n = 2 ^ n := by simp [pow_succ, Nat.mul_two]
+      simp only [if_neg (by omega : ¬ n + 1 + (k + 1) ≤ n + 1), hsub,
+        show n + 1 + (k + 1) - n - 1 = k + 1 by omega]
       rw [A]
-      apply Finset.sum_congr rfl
-      intro j hj
-      rw [ih j]
+      exact Finset.sum_congr rfl fun j _ => by rw [ih j]

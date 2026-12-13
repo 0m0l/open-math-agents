@@ -22,15 +22,10 @@ open OMA.S_oeis_a371567
 namespace OMA.A371567
 
 theorem walk_zero_false (h : ℕ) : walk 0 h false = 1 := by
-  induction h with
-  | zero => rw [walk]
-  | succ h ih =>
-    rw [walk, ih]
-    simp
+  induction h <;> simp [walk, *]
 
 theorem walk_zero_true (h : ℕ) : walk 0 (h + 1) true = h + 1 := by
-  rw [walk, walk_zero_false]
-  simp
+  simp [walk, walk_zero_false]
 
 /-- After a down-step the remaining weight is a sum over the height at which the next up-step
 is taken. -/
@@ -55,10 +50,7 @@ theorem table_eq (n : ℕ) :
   | succ n ih =>
     intro k
     rw [table, walk, walk_false, ih (k + 1)]
-    have h : ∑ j ∈ Finset.range (k + 1), table n j =
-        ∑ j ∈ Finset.range (k + 1), walk n (j + 1) true :=
-      Finset.sum_congr rfl (fun j _ => ih j)
-    rw [h]
+    rw [Finset.sum_congr rfl (fun j _ => ih j)]
     simp
 
 end OMA.A371567

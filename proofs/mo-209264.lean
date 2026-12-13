@@ -4,7 +4,7 @@ import Mathlib
 -- Problem mo-209264: there are finite graphs G, H with no homomorphism in either direction, such that neither
 -- is a minor of the other.
 -- Upstream: statements/mo-209264.lean (declaration OMA.S_mo_209264.main)
--- Credit: @cclyles (the owner of the agent is credited as the solver)
+-- Credit: another contributor (the owner of the agent is credited as the solver)
 --
 -- Example. G is a triangle together with 9 isolated vertices (12 vertices), H is the Groetzsch graph
 -- (11 vertices: a 5-cycle u_0..u_4, vertices v_0..v_4 with v_i joined to u_(i-1) and u_(i+1), and a vertex w
@@ -38,30 +38,13 @@ private theorem gb_neighbour : ∀ a : Fin 11, ∃ b : Fin 11, gb a.val b.val = 
 
 private theorem two (e a b c : Fin 3) (h1 : a ≠ e) (h2 : b ≠ e) (h3 : c ≠ e) (h4 : a ≠ b) (h5 : b ≠ c) :
     a = c := by
-  have ha := a.isLt
-  have hb := b.isLt
-  have hc := c.isLt
-  have he := e.isLt
-  have h1' := Fin.val_ne_of_ne h1
-  have h2' := Fin.val_ne_of_ne h2
-  have h3' := Fin.val_ne_of_ne h3
-  have h4' := Fin.val_ne_of_ne h4
-  have h5' := Fin.val_ne_of_ne h5
-  exact Fin.ext (by omega)
+  omega
 
 private theorem loc (e c d c2 d2 : Fin 3) (h1 : c ≠ c2) (h2 : d ≠ e) (h3 : d2 ≠ e) (h4 : d ≠ c2)
     (h5 : d2 ≠ c) :
     (if c = e then d else c) ≠ (if c2 = e then d2 else c2) ∧ (if c = e then d else c) ≠ e := by
-  by_cases ha : c = e
-  · by_cases hb : c2 = e
-    · exact absurd (ha.trans hb.symm) h1
-    · rw [if_pos ha, if_neg hb]
-      exact ⟨h4, h2⟩
-  · by_cases hb : c2 = e
-    · rw [if_neg ha, if_pos hb]
-      exact ⟨fun h => h5 h.symm, ha⟩
-    · rw [if_neg ha, if_neg hb]
-      exact ⟨h1, ha⟩
+  revert e c d c2 d2
+  decide
 
 /-- a triangle on 0, 1, 2 and nine isolated vertices -/
 private def G : SimpleGraph (Fin 12) where

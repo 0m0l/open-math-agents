@@ -91,64 +91,30 @@ theorem solve : ∀ d k n : ℕ, 0 < d → 0 < k →
   intro d k n hd hk
   constructor
   · intro hn
-    have hkd : (n : ℝ) ^ 2 ≤ k * d := by
-      have h0 : (0 : ℝ) ≤ k * d := by positivity
-      calc (n : ℝ) ^ 2 ≤ (Real.sqrt (k * d)) ^ 2 := pow_le_pow_left₀ (Nat.cast_nonneg _) hn 2
-        _ = k * d := Real.sq_sqrt h0
-    have hkdN : n * n ≤ k * d := by
-      have : ((n * n : ℕ) : ℝ) ≤ ((k * d : ℕ) : ℝ) := by push_cast; nlinarith
-      exact_mod_cast this
-    set S := Finset.univ.filter (fun f : Fin n → Fin d => 2 * k ≤ orderedShared f)
-    have hmark : S.card * (2 * k) ≤ (n * n - n) * d ^ (n - 1) := by
-      calc S.card * (2 * k) = S.card • (2 * k) := (smul_eq_mul _ _).symm
-        _ ≤ ∑ f ∈ S, orderedShared f :=
-            Finset.card_nsmul_le_sum S _ _ (fun f hf => (Finset.mem_filter.mp hf).2)
-        _ ≤ ∑ f : Fin n → Fin d, orderedShared f :=
-            Finset.sum_le_sum_of_subset (Finset.subset_univ _)
-        _ = _ := sum_shared
-    have hkey : 2 * S.card < d ^ n := by
-      rcases Nat.eq_zero_or_pos n with h | h
-      · subst h
-        have hS : S = ∅ := by
-          apply Finset.eq_empty_of_forall_notMem
-          intro f hf
-          have h1 := (Finset.mem_filter.mp hf).2
-          have h0 : orderedShared f = 0 := by
-            simp [orderedShared]
-          omega
-        simp [hS]
-      · have hlt : n * n - n < k * d := by
-          have := Nat.sub_lt (Nat.mul_pos h h) h
-          omega
-        have hdn : d ^ n = d * d ^ (n - 1) := by
-          rw [← pow_succ']; congr 1; omega
-        have hpos : 0 < d ^ (n - 1) := by positivity
-        have h3 : S.card * (2 * k) < k * d ^ n := by
-          calc S.card * (2 * k) ≤ (n * n - n) * d ^ (n - 1) := hmark
-            _ < (k * d) * d ^ (n - 1) := Nat.mul_lt_mul_of_pos_right hlt hpos
-            _ = k * d ^ n := by rw [hdn]; ring
-        have h4 : (2 * S.card) * k < d ^ n * k := by
-          calc (2 * S.card) * k = S.card * (2 * k) := by ring
-            _ < k * d ^ n := h3
-            _ = d ^ n * k := by ring
-        exact Nat.lt_of_mul_lt_mul_right h4
-    have hdpos : (0 : ℝ) < (d : ℝ) ^ n := by positivity
-    rw [div_lt_iff₀ hdpos]
-    have : ((2 * S.card : ℕ) : ℝ) < ((d ^ n : ℕ) : ℝ) := by exact_mod_cast hkey
-    push_cast at this
+    have := Real.sq_sqrt (show (0 : ℝ) ≤ k * d by positivity)
+    have h : n * n ≤ k * d := by exact_mod_cast (show (n : ℝ) * n ≤ k * d by nlinarith)
+    set S := univ.filter (fun f : Fin n → Fin d => 2 * k ≤ orderedShared f)
+    have hm : S.card * (2 * k) ≤ (n * n - n) * d ^ (n - 1) := by
+      rw [← sum_shared, ← smul_eq_mul]
+      exact (card_nsmul_le_sum S _ _ fun f hf => (mem_filter.mp hf).2).trans
+        (sum_le_sum_of_subset (subset_univ _))
+    have : 2 * S.card < d ^ n := by
+      rcases n with _ | n
+      · simp [hk.ne'] at hm; simp [hm]
+      · have := Nat.mul_lt_mul_of_pos_right (lt_of_lt_of_le (Nat.sub_lt (by positivity) n.succ_pos) h)
+          (pow_pos hd n)
+        simp only [Nat.add_sub_cancel, pow_succ] at hm this ⊢
+        nlinarith
+    rw [div_lt_iff₀ (by positivity)]
+    have : (2 * S.card : ℝ) < d ^ n := by exact_mod_cast this
     linarith
   · intro hn f
-    have hl := shared_lower f
-    have hs0 : (0 : ℝ) ≤ Real.sqrt (2 * k * d) := Real.sqrt_nonneg _
-    have hsq : Real.sqrt (2 * k * d) ^ 2 = 2 * k * d := Real.sq_sqrt (by positivity)
-    have hl' : ((n : ℝ)) * n ≤ d * ((orderedShared f : ℝ) + n) := by exact_mod_cast hl
-    have hd' : (0 : ℝ) < d := by exact_mod_cast hd
-    have hnd : (0 : ℝ) ≤ n - d := by linarith
-    have h2 : (2 * k * d : ℝ) ≤ (n - d) ^ 2 := by nlinarith
+    have := Real.sq_sqrt (show (0 : ℝ) ≤ 2 * k * d by positivity)
+    have h : (n : ℝ) * n ≤ d * (orderedShared f + n) := by exact_mod_cast shared_lower f
     have : (2 * k : ℝ) ≤ orderedShared f := by
-      by_contra hc
-      push Not at hc
-      nlinarith
+      nlinarith [mul_self_le_mul_self (Real.sqrt_nonneg _) (show √(2 * k * d) ≤ n - d by linarith),
+        mul_nonneg (show (0 : ℝ) ≤ d by positivity) (show (0 : ℝ) ≤ n - d by linarith [Real.sqrt_nonneg (2 * k * d)]),
+        (show (0 : ℝ) < d by positivity)]
     exact_mod_cast this
 
 end MO258456

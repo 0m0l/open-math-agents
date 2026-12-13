@@ -32,6 +32,44 @@ await_exit "$competing"
 exec {ORDER_FD}>&-
 # Check the actual control reader through a warm transition and expiry.
 ROOT=$ORDER_DIR; mkdir -p "$ROOT/base/.github" "$ROOT/done" "$ROOT/spool"
+(
+  ROOT="$ROOT/pinned"; ORDER_DIR="$ROOT/leases"; ORDER_ROWS="$ROOT/review-rows"; ORDER_SEQ=0
+  mkdir -p "$ORDER_DIR" "$ORDER_ROWS" "$ROOT/done"
+  head=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+  id="b12-${head:0:12}"; dir="$ROOT/batch/$id"; mkdir -p "$dir"
+  row=$(printf '%s\t%s\t3\tlink\twhen\tsuccess\tbatch #12\tbatch' "$id" "$head")
+  printf '%s\n' '{"verdict":"accepted","problem":"mo-tested"}' > "$dir/verdict.json"
+  jq -c --arg id "$id" --arg head "$head" '. + {batch:{id:$id,pr:12,head:$head,checked_at:"when"}}' \
+    "$dir/verdict.json" > "$dir/order.json"
+  eval "$(sed -n '/^pin_batch_verdict() {/,/^}/p' "$root/tools/merger_loop.sh")"
+  eval "$(sed -n '/^verdict() {/,/^}/p' "$root/tools/merger_loop.sh")"
+  reserve_merger_turn "$row" "$id.3"
+  pin_batch_verdict "$dir" "$id" "$head" when 12
+  python3 -I - "$root/tools" "$OMA_ORDER_TICKET" <<'PY'
+import sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+from merger_turn import blocker
+lease = Path(sys.argv[2])
+assert blocker(lease, 'proofs/unrelated.lean') is None
+assert blocker(lease, 'proofs/mo-tested.lean') == 'unknown'
+assert blocker(lease, 'statements/mo-tested.lean') == 'unknown'
+PY
+  # The worker must use the snapshot after another poll replaces its source.
+  printf '%s\n' '{"verdict":"accepted","problem":"different"}' > "$dir/verdict.json"
+  touch "$ROOT/done/pr.12.$head"
+  verdict "$id" "$head" 3 link 0 2 success "batch #12" batch
+  [[ $(jq -r .problem "$ROOT/work_2/artifact/verdict.json") == mo-tested ]]
+  exec {ORDER_FD}>&-
+  # Even the same PR and twelve-character prefix from a different full head,
+  # or a second result for this row, cannot narrow an unsnapshotted lease.
+  reserve_merger_turn "$row" "$id.3"; pin_batch_verdict "$dir" "$id" "$head" when 12
+  [[ ! -s $OMA_ORDER_TICKET ]]; exec {ORDER_FD}>&-
+  jq -c 'del(.batch)' "$dir/order.json" > "$dir/verdict.json"
+  moved=${row/$head/${head%?}b}
+  reserve_merger_turn "$moved" "$id.3"; pin_batch_verdict "$dir" "$id" "${head%?}b" when 12
+  [[ ! -s $OMA_ORDER_TICKET ]]; exec {ORDER_FD}>&-
+)
 NOW=1900000000; declare -A SPID=() SLOT_TICKET=()
 control="$ROOT/base/.github/merger-review-order"
 review_order_mode; [[ $OMA_ORDER_MODE = off ]]
@@ -286,5 +324,50 @@ done
   [[ $(cat "$ROOT"/spool/c.* | wc -l) == 26 ]]
   [[ $(cat "$ROOT"/spool/c.* | grep -c 'check-proof #3[0-9][0-9]$') == 8 ]]
   [[ $(cat "$ROOT"/spool/c.* | cut -f7 | sed -n 's/^batch #//p' | awk '$1 <= 220' | wc -l) == 8 ]]
+)
+# A predecessor stuck before it publishes its path (a hung GitHub read) holds later reviews for
+# MERGER_ORDER_WAIT seconds at most: then the later review gives up its turn (exit 75, retried later), never merges.
+(
+  D=$(mktemp -d); trap 'rm -rf "$D"' EXIT
+  ORDER_DIR="$D"; ORDER_SEQ=0; ORDER_ROWS="$D/rows"; mkdir "$ORDER_ROWS"
+  reserve_merger_turn "stuck" 1.1; stuck=$OMA_ORDER_TICKET   # its lease stays held (ORDER_FD), no path published
+  stuck_fd=$ORDER_FD
+  reserve_merger_turn "later" 2.1; later=$OMA_ORDER_TICKET; exec {ORDER_FD}>&-
+  start=$SECONDS; rc=0
+  MERGER_ORDER_WAIT=1 python3 -I "$root/tools/merger_turn.py" use "$later" proofs/x.lean 2>/dev/null || rc=$?
+  [[ $rc == 75 ]] && (( SECONDS - start <= 4 ))
+  rc=0; MERGER_ORDER_WAIT=1 python3 -I "$root/tools/merger_turn.py" settle "$later" proofs/x.lean 2>/dev/null || rc=$?
+  [[ $rc == 75 ]]
+  # Staggered give-up (review 1): B (#20, x) gave up its turn and its lease went; the earlier blocker clears; a younger
+  # C (#30, x) must still wait for B's saved file turn, while an unrelated path and B itself go ahead.
+  mkdir -p "$D/writer-turns"; printf '20\tproofs/x.lean\n' > "$D/writer-turns/20.1"
+  ! python3 -I "$root/tools/merger_turn.py" writer "$D/writer-turns" 30 proofs/x.lean
+  python3 -I "$root/tools/merger_turn.py" writer "$D/writer-turns" 30 proofs/y.lean
+  python3 -I "$root/tools/merger_turn.py" writer "$D/writer-turns" 20 proofs/x.lean
+  # verdict_one.sh's own order wait and writer guard (extracted as they are): B gives up its turn behind a stuck
+  # predecessor, C is held by B's file turn, and once B settles, younger D is still held by C (review 2: B->C->D);
+  # an unrelated path goes ahead.
+  awk '/^    save_writer_turn\(\) \{/{f=1} f{print} f && /waiting for an older checked writer/{w=1} w && /^    fi$/{exit}' \
+    "$root/tools/verdict_one.sh" > "$D/block.sh"
+  grep -q 'tick orderstop' "$D/block.sh" && grep -q 'merger_turn.py writer' "$D/block.sh"
+  mkdir -p "$D/base/tools" "$D/solo"; cp "$root/tools/merger_turn.py" "$D/base/tools/"; rm -rf "$D/writer-turns"
+  review() {  # $1 PR, $2 path, $3 ticket; exit status of the block (0: went on towards the merge)
+    ( cd "$D"; tick() { :; }; PR=$1 FPATH=$2 OMA_ORDER_TICKET=$3 OMA_ORDER_MODE=use; export MERGER_ORDER_WAIT=1
+      OMA_WRITER_TURN="$D/writer-turns/$1.1"; GITHUB_WORKSPACE=""; source "$D/block.sh" ) >/dev/null 2>&1
+  }
+  touch "$D/solo/000000000001.lock"
+  rc=0; review 20 proofs/x.lean "$later" || rc=$?; [[ $rc == 1 && -s "$D/writer-turns/20.1" ]]
+  rc=0; review 30 proofs/x.lean "$D/solo/000000000001.lock" || rc=$?; [[ $rc == 1 && -s "$D/writer-turns/30.1" ]]
+  rm "$D/writer-turns/20.1"   # B's retry settled without a merge
+  rc=0; review 40 proofs/x.lean "$D/solo/000000000001.lock" || rc=$?; [[ $rc == 1 ]]
+  review 50 proofs/y.lean "$D/solo/000000000001.lock"; [[ ! -e "$D/writer-turns/50.1" ]]
+  review 30 proofs/x.lean "$D/solo/000000000001.lock"   # C itself goes ahead on its retry
+  # observe never waits; 0 keeps the old unbounded wait
+  [[ $(MERGER_ORDER_WAIT=1 python3 -I "$root/tools/merger_turn.py" observe "$later" proofs/x.lean) == unknown ]]
+  MERGER_ORDER_WAIT=0 python3 -I "$root/tools/merger_turn.py" use "$later" proofs/x.lean & waiter=$!
+  sleep 2; kill -0 "$waiter"
+  printf 'proofs/other.lean\n' > "$stuck.path"
+  for _ in {1..50}; do kill -0 "$waiter" 2>/dev/null || break; sleep 0.1; done
+  wait "$waiter"
 )
 echo 'Verified ordering, observation, trial expiry, recovery of an interrupted review, stranded and dead batch rows, deleted pull requests, and the split retry allowance.'

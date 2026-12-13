@@ -26,8 +26,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_306031.main) := by
     have := hnat Bool Bool not ({true, false} : Multiset Bool)
     rw [← this]
     congr 1
-    simp only [Multiset.insert_eq_cons, Multiset.map_cons, Multiset.map_singleton,
-      Bool.not_true, Bool.not_false]
+    simp
     exact Multiset.cons_swap _ _ _
   let f : Bool → Multiset Bool := fun b => if b then {true} else 0
   have h2 : θ (Multiset Bool) (({true, false} : Multiset Bool).map f) = [] := by

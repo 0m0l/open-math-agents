@@ -1,6 +1,12 @@
 import OMAStatements.S_mse_199784
 
-namespace g
+/-!
+We use the seven-strategy game in Cameron-Lyons's proof. After bounding the
+value by the fully mixed strategy, the seven pure-strategy inequalities and
+the normalization already force each probability. The same calculation shows
+that a symmetry preserves the vector of seven distinct probabilities.
+-/
+namespace Game199784
 
 open Finset Matrix OMA.S_mse_199784
 
@@ -33,19 +39,6 @@ lemma d : w ∈ stdSimplex ℝ (Fin 7) := by
   refine ⟨fun i => (wpos i).le, ?_⟩
   norm_num [w, Fin.sum_univ_succ]
 
-lemma o : Function.Injective A.mulVec := by
-  intro x y h
-  have h0 := congrFun h 0
-  have h1 := congrFun h 1
-  have h2 := congrFun h 2
-  have h3 := congrFun h 3
-  have h4 := congrFun h 4
-  have h5 := congrFun h 5
-  have h6 := congrFun h 6
-  simp [A, mulVec, dotProduct, Fin.sum_univ_succ] at h0 h1 h2 h3 h4 h5 h6
-  funext i
-  fin_cases i <;> linarith!
-
 lemma f (x y : V) : payoff A x y = ∑ i, x i * (A *ᵥ y) i := by
   simp only [payoff, mulVec, dotProduct, mul_sum, mul_assoc]
 
@@ -67,27 +60,22 @@ lemma k (i : Fin 7) (y : V) : payoff A (Pi.single i 1) y = (A *ᵥ y) i := by
   rw [f]
   simp [Pi.single_apply, ite_mul, eq_comm]
 
-lemma p (x : V) (hx : x ∈ stdSimplex ℝ (Fin 7)) (s : ℝ) (hs : s ≠ 0)
-    (h : ∀ i, 0 ≤ s * ((A *ᵥ x) i - v)) : x = w := by
-  have q : (∑ i, s * (w i * ((A *ᵥ x) i - v))) = 0 := by
-    rw [← mul_sum]
-    simp_rw [mul_sub]
-    rw [sum_sub_distrib, ← f, c, b x hx,
-      ← sum_mul, d.2, one_mul, sub_self, mul_zero]
-  apply o
-  funext i
-  rw [aw]
-  have hi := (sum_eq_zero_iff_of_nonneg (fun j _ => by
-    rw [mul_left_comm]
-    exact mul_nonneg (wpos j).le (h j))).mp q i (mem_univ i)
-  simpa only [mul_eq_zero, hs, (wpos i).ne', false_or, sub_eq_zero] using hi
+lemma recover (x : V) (hx : x ∈ stdSimplex ℝ (Fin 7))
+    (h : (∀ i, (A *ᵥ x) i ≤ v) ∨ ∀ i, v ≤ (A *ᵥ x) i) : x = w := by
+  have total := hx.2
+  rcases h with h | h <;>
+    norm_num [Fin.forall_fin_succ, A, v, mulVec, dotProduct, Fin.sum_univ_succ] at h total <;>
+    funext i <;> fin_cases i <;> norm_num [w] <;> linarith!
 
 lemma l (σ τ : Equiv.Perm (Fin 7)) (h : ∀ i j, A (σ i) (τ j) = A i j) :
     τ = 1 := by
   have e : (fun j => w (τ j)) = w := by
-    apply o
-    funext i
-    rw [aw, ← aw (σ i)]
+    apply recover
+    · exact ⟨fun j => (wpos _).le, (Equiv.sum_comp τ w).trans d.2⟩
+    left
+    intro i
+    rw [← aw (σ i)]
+    apply le_of_eq
     change (∑ j, A i j * w (τ j)) = ∑ j, A (σ i) j * w j
     simp_rw [← h i]
     exact Equiv.sum_comp τ (fun j => A (σ i) j * w j)
@@ -102,20 +90,22 @@ lemma unique (x y : V) (h : IsNashEquilibrium A x y) : x = w ∧ y = w := by
     (by simpa only [b x hx] using hcol w d)
     (by simpa only [c w y, b y hy] using hrow w d)
   constructor
-  · apply p x hx 1 (by norm_num)
+  · apply recover x hx
+    right
     intro i
     have hi := hcol (Pi.single i 1) (single_mem_stdSimplex ℝ i)
     rw [hu, c x, k] at hi
-    linarith
-  · apply p y hy (-1) (by norm_num)
+    exact hi
+  · apply recover y hy
+    left
     intro i
     have hi := hrow (Pi.single i 1) (single_mem_stdSimplex ℝ i)
     rw [hu, k] at hi
-    linarith
+    exact hi
 
-end g
+end Game199784
 
-open g in
+open Game199784 in
 theorem OMA.solution : type_of% @OMA.S_mse_199784.main := by
   refine ⟨7, 7, A, by decide, by decide, ?_, ?_, w, w, ⟨d, d, ?_, ?_⟩, wpos, wpos, unique⟩
   · intro i j

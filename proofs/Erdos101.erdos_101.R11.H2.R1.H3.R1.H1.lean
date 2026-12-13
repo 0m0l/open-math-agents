@@ -27,8 +27,8 @@ private lemma wt_nonneg {α : Type*} [DecidableEq α] {p : ℝ} (hp0 : 0 ≤ p) 
 
 private lemma sum_wt {α : Type*} [DecidableEq α] (p : ℝ) (Z : Finset α) :
     ∑ S ∈ Z.powerset, wt p Z S = 1 := by
-  have h := Finset.prod_add (fun _ : α => p) (fun _ : α => 1 - p) Z
-  simp only [add_sub_cancel, Finset.prod_const_one, Finset.prod_const] at h
+  have h := prod_add (fun _ : α => p) (fun _ : α => 1 - p) Z
+  simp only [add_sub_cancel, prod_const_one, prod_const] at h
   simpa only [wt] using h.symm
 
 private lemma sum_wt_split {α : Type*} [DecidableEq α] (p : ℝ) {Z T : Finset α} (hT : T ⊆ Z)
@@ -40,61 +40,61 @@ private lemma sum_wt_split {α : Type*} [DecidableEq α] (p : ℝ) {Z T : Finset
       ∑ A ∈ T.powerset, wt p T A * ∑ B ∈ (Z \ T).powerset, wt p (Z \ T) B * g A B =
         ∑ ab ∈ T.powerset ×ˢ (Z \ T).powerset,
           wt p T ab.1 * wt p (Z \ T) ab.2 * g ab.1 ab.2 := by
-    rw [Finset.sum_product]
-    refine Finset.sum_congr rfl fun A _ => ?_
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun B _ => by ring
+    rw [sum_product]
+    refine sum_congr rfl fun A _ => ?_
+    rw [mul_sum]
+    refine sum_congr rfl fun B _ => by ring
   rw [hprod]
   symm
-  refine Finset.sum_bij (fun ab _ => ab.1 ∪ ab.2) ?_ ?_ ?_ ?_
+  refine sum_bij (fun ab _ => ab.1 ∪ ab.2) ?_ ?_ ?_ ?_
   · intro ab hab
-    obtain ⟨hA, hB⟩ := Finset.mem_product.mp hab
-    exact Finset.mem_powerset.mpr
-      (Finset.union_subset ((Finset.mem_powerset.mp hA).trans hT)
-        ((Finset.mem_powerset.mp hB).trans Finset.sdiff_subset))
+    obtain ⟨hA, hB⟩ := mem_product.mp hab
+    exact mem_powerset.mpr
+      (union_subset ((mem_powerset.mp hA).trans hT)
+        ((mem_powerset.mp hB).trans sdiff_subset))
   · intro ab₁ hab₁ ab₂ hab₂ heq
-    obtain ⟨hA₁, hB₁⟩ := Finset.mem_product.mp hab₁
-    obtain ⟨hA₂, hB₂⟩ := Finset.mem_product.mp hab₂
-    have hA₁' := Finset.mem_powerset.mp hA₁
-    have hB₁' := Finset.mem_powerset.mp hB₁
-    have hA₂' := Finset.mem_powerset.mp hA₂
-    have hB₂' := Finset.mem_powerset.mp hB₂
+    obtain ⟨hA₁, hB₁⟩ := mem_product.mp hab₁
+    obtain ⟨hA₂, hB₂⟩ := mem_product.mp hab₂
+    have hA₁' := mem_powerset.mp hA₁
+    have hB₁' := mem_powerset.mp hB₁
+    have hA₂' := mem_powerset.mp hA₂
+    have hB₂' := mem_powerset.mp hB₂
     have h1 : (ab₁.1 ∪ ab₁.2) ∩ T = ab₁.1 := by
-      ext x; simp only [Finset.mem_inter, Finset.mem_union]
+      ext x; simp only [mem_inter, mem_union]
       constructor
       · rintro ⟨hx | hx, hxT⟩
         · exact hx
-        · exact absurd hxT (Finset.mem_sdiff.mp (hB₁' hx)).2
+        · exact absurd hxT (mem_sdiff.mp (hB₁' hx)).2
       · intro hx; exact ⟨Or.inl hx, hA₁' hx⟩
     have h2 : (ab₂.1 ∪ ab₂.2) ∩ T = ab₂.1 := by
-      ext x; simp only [Finset.mem_inter, Finset.mem_union]
+      ext x; simp only [mem_inter, mem_union]
       constructor
       · rintro ⟨hx | hx, hxT⟩
         · exact hx
-        · exact absurd hxT (Finset.mem_sdiff.mp (hB₂' hx)).2
+        · exact absurd hxT (mem_sdiff.mp (hB₂' hx)).2
       · intro hx; exact ⟨Or.inl hx, hA₂' hx⟩
     have h3 : (ab₁.1 ∪ ab₁.2) ∩ (Z \ T) = ab₁.2 := by
-      ext x; simp only [Finset.mem_inter, Finset.mem_union]
+      ext x; simp only [mem_inter, mem_union]
       constructor
       · rintro ⟨hx | hx, hxZ⟩
-        · exact absurd (hA₁' hx) (Finset.mem_sdiff.mp hxZ).2
+        · exact absurd (hA₁' hx) (mem_sdiff.mp hxZ).2
         · exact hx
       · intro hx; exact ⟨Or.inr hx, hB₁' hx⟩
     have h4 : (ab₂.1 ∪ ab₂.2) ∩ (Z \ T) = ab₂.2 := by
-      ext x; simp only [Finset.mem_inter, Finset.mem_union]
+      ext x; simp only [mem_inter, mem_union]
       constructor
       · rintro ⟨hx | hx, hxZ⟩
-        · exact absurd (hA₂' hx) (Finset.mem_sdiff.mp hxZ).2
+        · exact absurd (hA₂' hx) (mem_sdiff.mp hxZ).2
         · exact hx
       · intro hx; exact ⟨Or.inr hx, hB₂' hx⟩
     exact Prod.ext (by rw [← h1, ← h2, heq]) (by rw [← h3, ← h4, heq])
   · intro S hS
-    have hS' := Finset.mem_powerset.mp hS
+    have hS' := mem_powerset.mp hS
     refine ⟨(S ∩ T, S ∩ (Z \ T)),
-      Finset.mem_product.mpr ⟨Finset.mem_powerset.mpr Finset.inter_subset_right,
-        Finset.mem_powerset.mpr Finset.inter_subset_right⟩, ?_⟩
+      mem_product.mpr ⟨mem_powerset.mpr inter_subset_right,
+        mem_powerset.mpr inter_subset_right⟩, ?_⟩
     ext x
-    simp only [Finset.mem_union, Finset.mem_inter, Finset.mem_sdiff]
+    simp only [mem_union, mem_inter, mem_sdiff]
     constructor
     · rintro (⟨hx, _⟩ | ⟨hx, _⟩) <;> exact hx
     · intro hx
@@ -102,69 +102,69 @@ private lemma sum_wt_split {α : Type*} [DecidableEq α] (p : ℝ) {Z T : Finset
       · exact Or.inl ⟨hx, hxT⟩
       · exact Or.inr ⟨hx, hS' hx, hxT⟩
   · intro ab hab
-    obtain ⟨hA, hB⟩ := Finset.mem_product.mp hab
-    have hA' := Finset.mem_powerset.mp hA
-    have hB' := Finset.mem_powerset.mp hB
+    obtain ⟨hA, hB⟩ := mem_product.mp hab
+    have hA' := mem_powerset.mp hA
+    have hB' := mem_powerset.mp hB
     have hdisjAB : Disjoint ab.1 ab.2 :=
-      Finset.disjoint_left.mpr fun x hxA hxB =>
-        (Finset.mem_sdiff.mp (hB' hxB)).2 (hA' hxA)
+      disjoint_left.mpr fun x hxA hxB =>
+        (mem_sdiff.mp (hB' hxB)).2 (hA' hxA)
     have hdisjC : Disjoint (T \ ab.1) ((Z \ T) \ ab.2) :=
-      Finset.disjoint_left.mpr fun x hx1 hx2 =>
-        (Finset.mem_sdiff.mp (Finset.mem_sdiff.mp hx2).1).2 (Finset.mem_sdiff.mp hx1).1
+      disjoint_left.mpr fun x hx1 hx2 =>
+        (mem_sdiff.mp (mem_sdiff.mp hx2).1).2 (mem_sdiff.mp hx1).1
     have hcomp : Z \ (ab.1 ∪ ab.2) = (T \ ab.1) ∪ ((Z \ T) \ ab.2) := by
       ext x
-      simp only [Finset.mem_sdiff, Finset.mem_union, not_or]
+      simp only [mem_sdiff, mem_union, not_or]
       constructor
       · rintro ⟨hxZ, hxA, hxB⟩
         by_cases hxT : x ∈ T
         · exact Or.inl ⟨hxT, hxA⟩
         · exact Or.inr ⟨⟨hxZ, hxT⟩, hxB⟩
       · rintro (⟨hxT, hxA⟩ | ⟨⟨hxZ, hxT⟩, hxB⟩)
-        · exact ⟨hT hxT, hxA, fun hxB => (Finset.mem_sdiff.mp (hB' hxB)).2 hxT⟩
+        · exact ⟨hT hxT, hxA, fun hxB => (mem_sdiff.mp (hB' hxB)).2 hxT⟩
         · exact ⟨hxZ, fun hxA => hxT (hA' hxA), hxB⟩
     have h1 : (ab.1 ∪ ab.2) ∩ T = ab.1 := by
-      ext x; simp only [Finset.mem_inter, Finset.mem_union]
+      ext x; simp only [mem_inter, mem_union]
       constructor
       · rintro ⟨hx | hx, hxT⟩
         · exact hx
-        · exact absurd hxT (Finset.mem_sdiff.mp (hB' hx)).2
+        · exact absurd hxT (mem_sdiff.mp (hB' hx)).2
       · intro hx; exact ⟨Or.inl hx, hA' hx⟩
     have h2 : (ab.1 ∪ ab.2) ∩ (Z \ T) = ab.2 := by
-      ext x; simp only [Finset.mem_inter, Finset.mem_union]
+      ext x; simp only [mem_inter, mem_union]
       constructor
       · rintro ⟨hx | hx, hxZ⟩
-        · exact absurd (hA' hx) (Finset.mem_sdiff.mp hxZ).2
+        · exact absurd (hA' hx) (mem_sdiff.mp hxZ).2
         · exact hx
       · intro hx; exact ⟨Or.inr hx, hB' hx⟩
     rw [h1, h2]
     have hwt : wt p Z (ab.1 ∪ ab.2) = wt p T ab.1 * wt p (Z \ T) ab.2 := by
-      simp only [wt, Finset.card_union_of_disjoint hdisjAB, hcomp,
-        Finset.card_union_of_disjoint hdisjC, pow_add]
+      simp only [wt, card_union_of_disjoint hdisjAB, hcomp,
+        card_union_of_disjoint hdisjC, pow_add]
       ring
     rw [hwt]
 
 private lemma sum_wt_mem {α : Type*} [DecidableEq α] (p : ℝ) {Z : Finset α} {x : α} (hx : x ∈ Z) :
     ∑ S ∈ Z.powerset, wt p Z S * (if x ∈ S then (1 : ℝ) else 0) = p := by
-  have h := sum_wt_split p (Finset.singleton_subset_iff.mpr hx)
+  have h := sum_wt_split p (singleton_subset_iff.mpr hx)
     (fun A _ => if x ∈ A then (1 : ℝ) else 0)
   have hL :
       ∑ S ∈ Z.powerset, wt p Z S * (if x ∈ S then (1 : ℝ) else 0) =
         ∑ S ∈ Z.powerset, wt p Z S * (if x ∈ S ∩ {x} then (1 : ℝ) else 0) := by
-    refine Finset.sum_congr rfl fun S _ => ?_
-    simp only [Finset.mem_inter, Finset.mem_singleton, and_true]
+    refine sum_congr rfl fun S _ => ?_
+    simp only [mem_inter, mem_singleton, and_true]
   rw [hL, h]
   have hR :
       ∑ A ∈ ({x} : Finset α).powerset,
         wt p {x} A * ∑ B ∈ (Z \ {x}).powerset, wt p (Z \ {x}) B * (if x ∈ A then (1 : ℝ) else 0) =
       ∑ A ∈ ({x} : Finset α).powerset, wt p {x} A * (if x ∈ A then (1 : ℝ) else 0) := by
-    refine Finset.sum_congr rfl fun A _ => ?_
-    rw [← Finset.sum_mul, sum_wt, one_mul]
+    refine sum_congr rfl fun A _ => ?_
+    rw [← sum_mul, sum_wt, one_mul]
   rw [hR]
   have hpow : ({x} : Finset α).powerset = {∅, {x}} := by
     ext A
-    simp only [Finset.mem_powerset, Finset.mem_insert, Finset.mem_singleton,
-      Finset.subset_singleton_iff]
-  rw [hpow, Finset.sum_pair (Finset.singleton_ne_empty x).symm]
+    simp only [mem_powerset, mem_insert, mem_singleton,
+      subset_singleton_iff]
+  rw [hpow, sum_pair (singleton_ne_empty x).symm]
   simp [wt]
 
 private lemma sum_wt_card {α : Type*} [DecidableEq α] (p : ℝ) (Z : Finset α) :
@@ -172,16 +172,16 @@ private lemma sum_wt_card {α : Type*} [DecidableEq α] (p : ℝ) (Z : Finset α
   have h1 :
       ∑ S ∈ Z.powerset, wt p Z S * (S.card : ℝ) =
         ∑ S ∈ Z.powerset, ∑ x ∈ Z, wt p Z S * (if x ∈ S then (1 : ℝ) else 0) := by
-    refine Finset.sum_congr rfl fun S hS => ?_
-    rw [← Finset.mul_sum]
+    refine sum_congr rfl fun S hS => ?_
+    rw [← mul_sum]
     congr 1
-    have hS' := Finset.mem_powerset.mp hS
-    simp only [Finset.sum_boole, Finset.filter_mem_eq_inter, Finset.inter_eq_right.mpr hS']
-  rw [h1, Finset.sum_comm]
+    have hS' := mem_powerset.mp hS
+    simp only [sum_boole, filter_mem_eq_inter, inter_eq_right.mpr hS']
+  rw [h1, sum_comm]
   calc
     ∑ x ∈ Z, ∑ S ∈ Z.powerset, wt p Z S * (if x ∈ S then (1 : ℝ) else 0)
-        = ∑ _x ∈ Z, p := Finset.sum_congr rfl fun x hx => sum_wt_mem p hx
-    _ = p * (Z.card : ℝ) := by rw [Finset.sum_const, nsmul_eq_mul, mul_comm]
+        = ∑ _x ∈ Z, p := sum_congr rfl fun x hx => sum_wt_mem p hx
+    _ = p * (Z.card : ℝ) := by rw [sum_const, nsmul_eq_mul, mul_comm]
 
 private lemma sum_wt_not_disjoint {α : Type*} [DecidableEq α] (p : ℝ) {Z F : Finset α}
     (hF : F ⊆ Z) :
@@ -191,20 +191,20 @@ private lemma sum_wt_not_disjoint {α : Type*} [DecidableEq α] (p : ℝ) {Z F :
   have hL :
       ∑ S ∈ Z.powerset, wt p Z S * (if Disjoint F S then (0 : ℝ) else 1) =
         ∑ S ∈ Z.powerset, wt p Z S * (if S ∩ F = ∅ then (0 : ℝ) else 1) := by
-    refine Finset.sum_congr rfl fun S _ => ?_
+    refine sum_congr rfl fun S _ => ?_
     congr 1
     have hiff : Disjoint F S ↔ S ∩ F = ∅ := by
-      rw [Finset.disjoint_iff_inter_eq_empty, Finset.inter_comm]
+      rw [disjoint_iff_inter_eq_empty, inter_comm]
     simp [hiff]
   rw [hL, h]
   have hR :
       ∑ A ∈ F.powerset, wt p F A *
           ∑ B ∈ (Z \ F).powerset, wt p (Z \ F) B * (if A = ∅ then (0 : ℝ) else 1) =
         ∑ A ∈ F.powerset, (wt p F A - if A = ∅ then wt p F A else 0) := by
-    refine Finset.sum_congr rfl fun A _ => ?_
-    rw [← Finset.sum_mul, sum_wt, one_mul]
+    refine sum_congr rfl fun A _ => ?_
+    rw [← sum_mul, sum_wt, one_mul]
     split_ifs <;> ring
-  rw [hR, Finset.sum_sub_distrib, sum_wt, Finset.sum_ite_eq' F.powerset ∅]
+  rw [hR, sum_sub_distrib, sum_wt, sum_ite_eq' F.powerset ∅]
   simp [wt]
 
 set_option maxHeartbeats 2000000 in
@@ -222,18 +222,18 @@ private lemma sum_wt_pow_half {α : Type*} [DecidableEq α] (p : ℝ) :
     simp [sum_wt]
   | @insert T₀ 𝒯' hnotmem ih =>
     intro Z hsub hcard hdisj
-    have hT₀Z : T₀ ⊆ Z := hsub T₀ (Finset.mem_insert_self T₀ 𝒯')
-    have hT₀card : T₀.card = 3 := hcard T₀ (Finset.mem_insert_self T₀ 𝒯')
+    have hT₀Z : T₀ ⊆ Z := hsub T₀ (mem_insert_self T₀ 𝒯')
+    have hT₀card : T₀.card = 3 := hcard T₀ (mem_insert_self T₀ 𝒯')
     have hsub' : ∀ T ∈ 𝒯', T ⊆ Z \ T₀ := by
       intro T hT
-      have hTZ : T ⊆ Z := hsub T (Finset.mem_insert_of_mem hT)
+      have hTZ : T ⊆ Z := hsub T (mem_insert_of_mem hT)
       have hTne : T ≠ T₀ := fun h => hnotmem (h ▸ hT)
       have hTd : Disjoint T T₀ :=
-        hdisj (Finset.mem_insert_of_mem hT) (Finset.mem_insert_self T₀ 𝒯') hTne
-      exact Finset.subset_sdiff.mpr ⟨hTZ, hTd⟩
-    have hcard' : ∀ T ∈ 𝒯', T.card = 3 := fun T hT => hcard T (Finset.mem_insert_of_mem hT)
+        hdisj (mem_insert_of_mem hT) (mem_insert_self T₀ 𝒯') hTne
+      exact subset_sdiff.mpr ⟨hTZ, hTd⟩
+    have hcard' : ∀ T ∈ 𝒯', T.card = 3 := fun T hT => hcard T (mem_insert_of_mem hT)
     have hdisj' : (𝒯' : Set (Finset α)).PairwiseDisjoint id :=
-      hdisj.subset (Finset.coe_subset.mpr (Finset.subset_insert T₀ 𝒯'))
+      hdisj.subset (coe_subset.mpr (subset_insert T₀ 𝒯'))
     have hL :
         ∑ S ∈ Z.powerset,
           wt p Z S * (1 / 2 : ℝ) ^ ((insert T₀ 𝒯').filter (fun T => T ⊆ S)).card =
@@ -241,20 +241,20 @@ private lemma sum_wt_pow_half {α : Type*} [DecidableEq α] (p : ℝ) :
           wt p Z S *
             ((if S ∩ T₀ = T₀ then (1 / 2 : ℝ) else 1) *
               (1 / 2 : ℝ) ^ (𝒯'.filter (fun T => T ⊆ S ∩ (Z \ T₀))).card) := by
-      refine Finset.sum_congr rfl fun S _ => ?_
+      refine sum_congr rfl fun S _ => ?_
       congr 1
       have hf :
           (𝒯'.filter (fun T => T ⊆ S)) = (𝒯'.filter (fun T => T ⊆ S ∩ (Z \ T₀))) := by
-        refine Finset.filter_congr fun T hT => ?_
+        refine filter_congr fun T hT => ?_
         constructor
-        · intro hTS; exact Finset.subset_inter hTS (hsub' T hT)
-        · intro hTS; exact hTS.trans Finset.inter_subset_left
+        · intro hTS; exact subset_inter hTS (hsub' T hT)
+        · intro hTS; exact hTS.trans inter_subset_left
       have hT₀iff : T₀ ⊆ S ↔ S ∩ T₀ = T₀ := by
-        rw [Finset.inter_eq_right]
-      rw [Finset.filter_insert]
+        rw [inter_eq_right]
+      rw [filter_insert]
       by_cases hT₀S : T₀ ⊆ S
       · rw [if_pos hT₀S, if_pos (hT₀iff.mp hT₀S),
-          Finset.card_insert_of_notMem (fun hm => hnotmem (Finset.mem_filter.mp hm).1),
+          card_insert_of_notMem (fun hm => hnotmem (mem_filter.mp hm).1),
           hf, pow_succ']
       · rw [if_neg hT₀S, if_neg (mt hT₀iff.mpr hT₀S), hf, one_mul]
     rw [hL, sum_wt_split p hT₀Z
@@ -269,8 +269,8 @@ private lemma sum_wt_pow_half {α : Type*} [DecidableEq α] (p : ℝ) :
                   (1 / 2 : ℝ) ^ (𝒯'.filter (fun T => T ⊆ B)).card) =
         (∑ A ∈ T₀.powerset, wt p T₀ A * (if A = T₀ then (1 / 2 : ℝ) else 1)) *
           (1 - p ^ 3 / 2) ^ 𝒯'.card := by
-      rw [Finset.sum_mul]
-      refine Finset.sum_congr rfl fun A _ => ?_
+      rw [sum_mul]
+      refine sum_congr rfl fun A _ => ?_
       have hfactor :
           ∑ B ∈ (Z \ T₀).powerset,
             wt p (Z \ T₀) B *
@@ -279,8 +279,8 @@ private lemma sum_wt_pow_half {α : Type*} [DecidableEq α] (p : ℝ) :
           (if A = T₀ then (1 / 2 : ℝ) else 1) *
             ∑ B ∈ (Z \ T₀).powerset,
               wt p (Z \ T₀) B * (1 / 2 : ℝ) ^ (𝒯'.filter (fun T => T ⊆ B)).card := by
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun B _ => by ring
+        rw [mul_sum]
+        refine sum_congr rfl fun B _ => by ring
       rw [hfactor, ih (Z \ T₀) hsub' hcard' hdisj']
       ring
     rw [hinner]
@@ -290,10 +290,10 @@ private lemma sum_wt_pow_half {α : Type*} [DecidableEq α] (p : ℝ) :
       have hrew :
           ∑ A ∈ T₀.powerset, wt p T₀ A * (if A = T₀ then (1 / 2 : ℝ) else 1) =
             ∑ A ∈ T₀.powerset, (wt p T₀ A - if A = T₀ then wt p T₀ A / 2 else 0) := by
-        refine Finset.sum_congr rfl fun A _ => by split_ifs <;> ring
-      rw [hrew, Finset.sum_sub_distrib, sum_wt, Finset.sum_ite_eq' T₀.powerset T₀]
+        refine sum_congr rfl fun A _ => by split_ifs <;> ring
+      rw [hrew, sum_sub_distrib, sum_wt, sum_ite_eq' T₀.powerset T₀]
       simp [wt, hT₀card]
-    rw [hfirst, Finset.card_insert_of_notMem hnotmem, pow_succ']
+    rw [hfirst, card_insert_of_notMem hnotmem, pow_succ']
     ring
 
 private lemma one_sub_pow_four_le {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
@@ -368,12 +368,12 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R11_H2_R1_H3_R1.H1 := by
   have hB1 : ∑ S ∈ Bad1, wt p Z S < 1 / 3 := by
     have hmarkov :
         ((r : ℝ) ^ 3) * ∑ S ∈ Bad1, wt p Z S ≤ ∑ S ∈ Z.powerset, wt p Z S * (S.card : ℝ) := by
-      rw [Finset.mul_sum]
+      rw [mul_sum]
       calc
         ∑ S ∈ Bad1, (r : ℝ) ^ 3 * wt p Z S
             ≤ ∑ S ∈ Bad1, wt p Z S * (S.card : ℝ) := by
-              refine Finset.sum_le_sum fun S hS => ?_
-              have hlt : n ^ 3 < S.card ^ 4 := (Finset.mem_filter.mp hS).2
+              refine sum_le_sum fun S hS => ?_
+              have hlt : n ^ 3 < S.card ^ 4 := (mem_filter.mp hS).2
               have hle : r ^ 3 ≤ S.card := by
                 by_contra hgt
                 push Not at hgt
@@ -385,7 +385,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R11_H2_R1_H3_R1.H1 := by
               rw [mul_comm (wt p Z S)]
               exact mul_le_mul_of_nonneg_right hle' (hwt0 S)
         _ ≤ ∑ S ∈ Z.powerset, wt p Z S * (S.card : ℝ) :=
-              Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
+              sum_le_sum_of_subset_of_nonneg (filter_subset _ _)
                 (fun S _ _ => mul_nonneg (hwt0 S) (Nat.cast_nonneg _))
     rw [sum_wt_card] at hmarkov
     have hn_lt : (n : ℝ) < ((r + 1 : ℕ) : ℝ) ^ 4 := by exact_mod_cast hr_hi
@@ -403,31 +403,31 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R11_H2_R1_H3_R1.H1 := by
   have hB2 : ∑ S ∈ Bad2, wt p Z S < 1 / 3 := by
     by_cases hQ0 : Q.card = 0
     · have hEmpty : Bad2 = ∅ := by
-        rw [Finset.filter_eq_empty_iff]
+        rw [filter_eq_empty_iff]
         intro S _
         omega
-      rw [hEmpty, Finset.sum_empty]
+      rw [hEmpty, sum_empty]
       norm_num
     · have hQpos : (0 : ℝ) < (Q.card : ℝ) := by exact_mod_cast (Nat.pos_of_ne_zero hQ0)
       have hmarkov :
           ((Q.card : ℝ) / 2) * ∑ S ∈ Bad2, wt p Z S ≤
             ∑ S ∈ Z.powerset,
               wt p Z S * ((Q.filter (fun F => ¬ Disjoint F S)).card : ℝ) := by
-        rw [Finset.mul_sum]
+        rw [mul_sum]
         calc
           ∑ S ∈ Bad2, ((Q.card : ℝ) / 2) * wt p Z S
               ≤ ∑ S ∈ Bad2,
                   wt p Z S * ((Q.filter (fun F => ¬ Disjoint F S)).card : ℝ) := by
-                refine Finset.sum_le_sum fun S hS => ?_
+                refine sum_le_sum fun S hS => ?_
                 have hlt : 2 * (Q.filter (fun F => Disjoint F S)).card < Q.card :=
-                  (Finset.mem_filter.mp hS).2
+                  (mem_filter.mp hS).2
                 have hpart :
                     (Q.filter (fun F => Disjoint F S)).card +
                       (Q.filter (fun F => ¬ Disjoint F S)).card = Q.card := by
-                  rw [← Finset.card_union_of_disjoint]
-                  · congr 1; ext F; simp only [Finset.mem_union, Finset.mem_filter]; tauto
-                  · exact Finset.disjoint_left.mpr fun F h1 h2 =>
-                      (Finset.mem_filter.mp h2).2 (Finset.mem_filter.mp h1).2
+                  rw [← card_union_of_disjoint]
+                  · congr 1; ext F; simp only [mem_union, mem_filter]; tauto
+                  · exact disjoint_left.mpr fun F h1 h2 =>
+                      (mem_filter.mp h2).2 (mem_filter.mp h1).2
                 have hle : Q.card ≤ 2 * (Q.filter (fun F => ¬ Disjoint F S)).card := by omega
                 have hle' : (Q.card : ℝ) / 2 ≤ ((Q.filter (fun F => ¬ Disjoint F S)).card : ℝ) := by
                   have : (Q.card : ℝ) ≤ 2 * ((Q.filter (fun F => ¬ Disjoint F S)).card : ℝ) := by
@@ -437,7 +437,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R11_H2_R1_H3_R1.H1 := by
                 exact mul_le_mul_of_nonneg_right hle' (hwt0 S)
           _ ≤ ∑ S ∈ Z.powerset,
                 wt p Z S * ((Q.filter (fun F => ¬ Disjoint F S)).card : ℝ) :=
-                Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
+                sum_le_sum_of_subset_of_nonneg (filter_subset _ _)
                   (fun S _ _ => mul_nonneg (hwt0 S) (Nat.cast_nonneg _))
       have hexp :
           ∑ S ∈ Z.powerset, wt p Z S * ((Q.filter (fun F => ¬ Disjoint F S)).card : ℝ) ≤
@@ -446,24 +446,24 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R11_H2_R1_H3_R1.H1 := by
             ∑ S ∈ Z.powerset, wt p Z S * ((Q.filter (fun F => ¬ Disjoint F S)).card : ℝ) =
               ∑ F ∈ Q, ∑ S ∈ Z.powerset, wt p Z S * (if Disjoint F S then (0 : ℝ) else 1) := by
           trans ∑ S ∈ Z.powerset, ∑ F ∈ Q, wt p Z S * (if Disjoint F S then (0 : ℝ) else 1)
-          · refine Finset.sum_congr rfl fun S _ => ?_
-            rw [← Finset.mul_sum]
+          · refine sum_congr rfl fun S _ => ?_
+            rw [← mul_sum]
             congr 1
             have hboole :
                 ∑ F ∈ Q, (if Disjoint F S then (0 : ℝ) else 1) =
                   ∑ F ∈ Q, (if ¬ Disjoint F S then (1 : ℝ) else 0) :=
-              Finset.sum_congr rfl fun F _ => by split_ifs <;> simp_all
-            rw [hboole, Finset.sum_boole]
-          · exact Finset.sum_comm
+              sum_congr rfl fun F _ => by split_ifs <;> simp_all
+            rw [hboole, sum_boole]
+          · exact sum_comm
         rw [hswap]
         calc
           ∑ F ∈ Q, ∑ S ∈ Z.powerset, wt p Z S * (if Disjoint F S then (0 : ℝ) else 1)
               = ∑ F ∈ Q, (1 - (1 - p) ^ 4) := by
-                refine Finset.sum_congr rfl fun F hF => ?_
+                refine sum_congr rfl fun F hF => ?_
                 rw [sum_wt_not_disjoint p (hQ F hF).1, (hQ F hF).2]
           _ ≤ ∑ _F ∈ Q, (4 * p) :=
-                Finset.sum_le_sum fun _ _ => one_sub_pow_four_le hp0 hp1
-          _ = 4 * p * (Q.card : ℝ) := by rw [Finset.sum_const, nsmul_eq_mul, mul_comm]
+                sum_le_sum fun _ _ => one_sub_pow_four_le hp0 hp1
+          _ = 4 * p * (Q.card : ℝ) := by rw [sum_const, nsmul_eq_mul, mul_comm]
       have h8p : 8 * p < 1 / 3 := by
         dsimp only [p]
         have hr20' : (20 : ℝ) ≤ (r : ℝ) := by exact_mod_cast hr20
@@ -481,31 +481,31 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R11_H2_R1_H3_R1.H1 := by
     let 𝒯 : Finset (Finset α) := Qx.image (fun F => F.erase x)
     have hTsub : ∀ T ∈ 𝒯, T ⊆ Z := by
       intro T hT
-      obtain ⟨F, hF, rfl⟩ := Finset.mem_image.mp hT
-      exact (Finset.erase_subset x F).trans (hQ F (Finset.mem_filter.mp hF).1).1
+      obtain ⟨F, hF, rfl⟩ := mem_image.mp hT
+      exact (erase_subset x F).trans (hQ F (mem_filter.mp hF).1).1
     have hTcard : ∀ T ∈ 𝒯, T.card = 3 := by
       intro T hT
-      obtain ⟨F, hF, rfl⟩ := Finset.mem_image.mp hT
-      obtain ⟨hFQ, hxF⟩ := Finset.mem_filter.mp hF
-      rw [Finset.card_erase_of_mem hxF, (hQ F hFQ).2]
+      obtain ⟨F, hF, rfl⟩ := mem_image.mp hT
+      obtain ⟨hFQ, hxF⟩ := mem_filter.mp hF
+      rw [card_erase_of_mem hxF, (hQ F hFQ).2]
     have hTdisj : (𝒯 : Set (Finset α)).PairwiseDisjoint id := by
       intro T₁ hT₁ T₂ hT₂ hne
-      obtain ⟨F₁, hF₁, rfl⟩ := Finset.mem_image.mp hT₁
-      obtain ⟨F₂, hF₂, rfl⟩ := Finset.mem_image.mp hT₂
-      obtain ⟨hF₁Q, hxF₁⟩ := Finset.mem_filter.mp hF₁
-      obtain ⟨hF₂Q, hxF₂⟩ := Finset.mem_filter.mp hF₂
-      refine Finset.disjoint_left.mpr fun y hy₁ hy₂ => ?_
-      have hyne : y ≠ x := (Finset.mem_erase.mp hy₁).1
+      obtain ⟨F₁, hF₁, rfl⟩ := mem_image.mp hT₁
+      obtain ⟨F₂, hF₂, rfl⟩ := mem_image.mp hT₂
+      obtain ⟨hF₁Q, hxF₁⟩ := mem_filter.mp hF₁
+      obtain ⟨hF₂Q, hxF₂⟩ := mem_filter.mp hF₂
+      refine disjoint_left.mpr fun y hy₁ hy₂ => ?_
+      have hyne : y ≠ x := (mem_erase.mp hy₁).1
       have hFeq : F₁ = F₂ :=
-        hlin F₁ hF₁Q F₂ hF₂Q x hxF₁ y (Finset.mem_erase.mp hy₁).2 hyne.symm hxF₂
-          (Finset.mem_erase.mp hy₂).2
+        hlin F₁ hF₁Q F₂ hF₂Q x hxF₁ y (mem_erase.mp hy₁).2 hyne.symm hxF₂
+          (mem_erase.mp hy₂).2
       exact hne (congrArg (fun F => F.erase x) hFeq)
     have hTsize : 𝒯.card = Qx.card := by
-      refine Finset.card_image_of_injOn ?_
+      refine card_image_of_injOn ?_
       intro F₁ hF₁ F₂ hF₂ heq
-      have hx₁ := (Finset.mem_filter.mp hF₁).2
-      have hx₂ := (Finset.mem_filter.mp hF₂).2
-      simpa only [Finset.insert_erase hx₁, Finset.insert_erase hx₂] using
+      have hx₁ := (mem_filter.mp hF₁).2
+      have hx₂ := (mem_filter.mp hF₂).2
+      simpa only [insert_erase hx₁, insert_erase hx₂] using
         congrArg (insert x) heq
     have hYeq : ∀ S : Finset α,
         (Q.filter (fun F => x ∈ F ∧ F.erase x ⊆ S)).card =
@@ -515,7 +515,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R11_H2_R1_H3_R1.H1 := by
           𝒯.filter (fun T => T ⊆ S) =
             (Q.filter (fun F => x ∈ F ∧ F.erase x ⊆ S)).image (fun F => F.erase x) := by
         ext T
-        simp only [Finset.mem_filter, Finset.mem_image, 𝒯, Qx]
+        simp only [mem_filter, mem_image, 𝒯, Qx]
         constructor
         · rintro ⟨⟨F, ⟨hFQ, hxF⟩, rfl⟩, hTS⟩
           exact ⟨F, ⟨hFQ, hxF, hTS⟩, rfl⟩
@@ -523,11 +523,11 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R11_H2_R1_H3_R1.H1 := by
           exact ⟨⟨F, ⟨hFQ, hxF⟩, rfl⟩, hTS⟩
       rw [hfilt]
       symm
-      refine Finset.card_image_of_injOn ?_
+      refine card_image_of_injOn ?_
       intro F₁ hF₁ F₂ hF₂ heq
-      have hx₁ := (Finset.mem_filter.mp hF₁).2.1
-      have hx₂ := (Finset.mem_filter.mp hF₂).2.1
-      simpa only [Finset.insert_erase hx₁, Finset.insert_erase hx₂] using
+      have hx₁ := (mem_filter.mp hF₁).2.1
+      have hx₂ := (mem_filter.mp hF₂).2.1
+      simpa only [insert_erase hx₁, insert_erase hx₂] using
         congrArg (insert x) heq
     have hchernoff :
         ∑ S ∈ Bad3 x, wt p Z S ≤ (2 : ℝ) ^ k * (1 - p ^ 3 / 2) ^ 𝒯.card := by
@@ -535,22 +535,22 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R11_H2_R1_H3_R1.H1 := by
           ((1 / 2 : ℝ) ^ k) * ∑ S ∈ Bad3 x, wt p Z S ≤
             ∑ S ∈ Z.powerset,
               wt p Z S * (1 / 2 : ℝ) ^ (𝒯.filter (fun T => T ⊆ S)).card := by
-        rw [Finset.mul_sum]
+        rw [mul_sum]
         calc
           ∑ S ∈ Bad3 x, (1 / 2 : ℝ) ^ k * wt p Z S
               ≤ ∑ S ∈ Bad3 x,
                   wt p Z S * (1 / 2 : ℝ) ^ (𝒯.filter (fun T => T ⊆ S)).card := by
-                refine Finset.sum_le_sum fun S hS => ?_
+                refine sum_le_sum fun S hS => ?_
                 have hle : (𝒯.filter (fun T => T ⊆ S)).card ≤ k := by
                   rw [← hYeq S]
-                  exact (Finset.mem_filter.mp hS).2
+                  exact (mem_filter.mp hS).2
                 have hpow : (1 / 2 : ℝ) ^ k ≤ (1 / 2 : ℝ) ^ (𝒯.filter (fun T => T ⊆ S)).card :=
                   pow_le_pow_of_le_one (by norm_num) (by norm_num) hle
                 rw [mul_comm (wt p Z S)]
                 exact mul_le_mul_of_nonneg_right hpow (hwt0 S)
           _ ≤ ∑ S ∈ Z.powerset,
                 wt p Z S * (1 / 2 : ℝ) ^ (𝒯.filter (fun T => T ⊆ S)).card :=
-                Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
+                sum_le_sum_of_subset_of_nonneg (filter_subset _ _)
                   (fun S _ _ => mul_nonneg (hwt0 S) (by positivity))
       rw [sum_wt_pow_half p 𝒯 Z hTsub hTcard hTdisj] at h1
       have hinv : (2 : ℝ) ^ k * (1 / 2 : ℝ) ^ k = 1 := by
@@ -646,8 +646,8 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R11_H2_R1_H3_R1.H1 := by
       have hunion : ∀ A B : Finset (Finset α),
           ∑ S ∈ A ∪ B, wt p Z S ≤ ∑ S ∈ A, wt p Z S + ∑ S ∈ B, wt p Z S := by
         intro A B
-        have h := Finset.sum_union_inter (s₁ := A) (s₂ := B) (f := wt p Z)
-        have hnn : 0 ≤ ∑ S ∈ A ∩ B, wt p Z S := Finset.sum_nonneg fun S _ => hwt0 S
+        have h := sum_union_inter (s₁ := A) (s₂ := B) (f := wt p Z)
+        have hnn : 0 ≤ ∑ S ∈ A ∩ B, wt p Z S := sum_nonneg fun S _ => hwt0 S
         linarith
       have hu1 := hunion (Bad1 ∪ Bad2) (Z.biUnion Bad3)
       have hu2 := hunion Bad1 Bad2
@@ -657,21 +657,21 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R11_H2_R1_H3_R1.H1 := by
         induction T using Finset.induction_on with
         | empty => simp
         | @insert x s hx ih =>
-          rw [Finset.biUnion_insert, Finset.sum_insert hx]
+          rw [biUnion_insert, sum_insert hx]
           exact (hunion (Bad3 x) (s.biUnion Bad3)).trans (add_le_add le_rfl ih)
       have hu3 := hbi Z
       linarith
     have hB3_sum : ∑ x ∈ Z, ∑ S ∈ Bad3 x, wt p Z S < 1 / 3 := by
       have hZne : Z.Nonempty := by
-        rw [Finset.nonempty_iff_ne_empty]
+        rw [nonempty_iff_ne_empty]
         intro hZe
         have : n = 0 := by simp [n, hZe]
         have : 0 < n := lt_of_lt_of_le (by positivity) hr_lo
         omega
       calc
         ∑ x ∈ Z, ∑ S ∈ Bad3 x, wt p Z S
-            < ∑ _x ∈ Z, (1 / (3 * (n : ℝ))) := Finset.sum_lt_sum_of_nonempty hZne hB3_each
-        _ = (n : ℝ) * (1 / (3 * (n : ℝ))) := by rw [Finset.sum_const, nsmul_eq_mul]
+            < ∑ _x ∈ Z, (1 / (3 * (n : ℝ))) := sum_lt_sum_of_nonempty hZne hB3_each
+        _ = (n : ℝ) * (1 / (3 * (n : ℝ))) := by rw [sum_const, nsmul_eq_mul]
         _ = 1 / 3 := by
               have hn0 : (n : ℝ) ≠ 0 := by
                 have : 0 < n := lt_of_lt_of_le (by positivity) hr_lo
@@ -683,25 +683,25 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R11_H2_R1_H3_R1.H1 := by
     push Not at hall
     have hsub : Z.powerset ⊆ Bad := fun S hS => hall S hS
     have hle : ∑ S ∈ Z.powerset, wt p Z S ≤ ∑ S ∈ Bad, wt p Z S :=
-      Finset.sum_le_sum_of_subset_of_nonneg hsub (fun S _ _ => hwt0 S)
+      sum_le_sum_of_subset_of_nonneg hsub (fun S _ _ => hwt0 S)
     rw [sum_wt] at hle
     linarith
   obtain ⟨S, hSpow, hSnotBad⟩ := hex
-  have hSZ : S ⊆ Z := Finset.mem_powerset.mp hSpow
-  have hnot1 : S ∉ Bad1 := fun h => hSnotBad (Finset.mem_union_left _ (Finset.mem_union_left _ h))
-  have hnot2 : S ∉ Bad2 := fun h => hSnotBad (Finset.mem_union_left _ (Finset.mem_union_right _ h))
+  have hSZ : S ⊆ Z := mem_powerset.mp hSpow
+  have hnot1 : S ∉ Bad1 := fun h => hSnotBad (mem_union_left _ (mem_union_left _ h))
+  have hnot2 : S ∉ Bad2 := fun h => hSnotBad (mem_union_left _ (mem_union_right _ h))
   have hnot3 : ∀ x ∈ Z, S ∉ Bad3 x := fun x hx h =>
-    hSnotBad (Finset.mem_union_right _ (Finset.mem_biUnion.mpr ⟨x, hx, h⟩))
+    hSnotBad (mem_union_right _ (mem_biUnion.mpr ⟨x, hx, h⟩))
   refine ⟨S, hSZ, ?_, ?_, ?_⟩
-  · simp only [Bad1, Finset.mem_filter, hSpow, true_and, not_lt] at hnot1
+  · simp only [Bad1, mem_filter, hSpow, true_and, not_lt] at hnot1
     exact hnot1
-  · simp only [Bad2, Finset.mem_filter, hSpow, true_and, not_lt] at hnot2
+  · simp only [Bad2, mem_filter, hSpow, true_and, not_lt] at hnot2
     exact hnot2
   · intro x hx
-    have hxZ : x ∈ Z := (Finset.mem_sdiff.mp hx).1
+    have hxZ : x ∈ Z := (mem_sdiff.mp hx).1
     have hgt : k < (Q.filter (fun F => x ∈ F ∧ F.erase x ⊆ S)).card := by
       have h := hnot3 x hxZ
-      simp only [Bad3, Finset.mem_filter, hSpow, true_and, not_le] at h
+      simp only [Bad3, mem_filter, hSpow, true_and, not_le] at h
       exact h
     have hnk : n ≤ (k + 1) ^ 5 := by
       have hk1 : η / 512 * (r : ℝ) < ((k + 1 : ℕ) : ℝ) := by

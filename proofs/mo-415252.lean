@@ -10,7 +10,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_415252.main := by
   have hset :
       {u : ℝ | u ∈ Set.Icc (0 : ℝ) 1 ∧ t ≤ min u (1 - u)} = Set.Icc t (1 - t) := by
     ext u
-    simp only [Set.mem_ofPred_eq, Set.mem_Icc, le_min_iff]
+    simp
     constructor
     · rintro ⟨_, htu, htu1⟩
       exact ⟨htu, by linarith⟩

@@ -150,14 +150,6 @@ theorem dig_code (r : Fin 4 → Fin 3) : dig (code r) = r := by
   have h3 := (r 3).isLt
   fin_cases j <;> simp [dig, code] <;> omega
 
-theorem code_lt (r : Fin 4 → Fin 3) : code r < 81 := by
-  have h0 := (r 0).isLt
-  have h1 := (r 1).isLt
-  have h2 := (r 2).isLt
-  have h3 := (r 3).isLt
-  unfold code
-  omega
-
 theorem code_dig (c : ℕ) (h : c < 81) : code (dig c) = c := by
   simp [code, dig]
   omega
@@ -521,38 +513,6 @@ theorem closed (n : ℕ) (hn : 1 ≤ n) : (a n : ℚ) = (105 * 2 ^ n + 196 * 5 ^
       rw [hR, ih (k + 3) (by omega) (by omega), ih (k + 2) (by omega) (by omega), ih (k + 1) (by omega) (by omega)]
       push_cast
       ring
-
-/-- Controls: the entry's data a(1..10). -/
-theorem controls : a 1 = 1 ∧ a 2 = 8 ∧ a 3 = 86 ∧ a 4 = 1082 ∧ a 5 = 14554 ∧ a 6 = 200818 ∧ a 7 = 2796826 ∧ a 8 = 39082562 ∧ a 9 = 546791114 ∧ a 10 = 7653252338 := by
-  have v4 : a 4 = 1082 := by
-    have h : (a 4 : ℤ) = (21 : ℤ) * (a 3 : ℤ) + (-108 : ℤ) * (a 2 : ℤ) + (140 : ℤ) * (a 1 : ℤ) := a_rec 0
-    rw [v3, v2, v1] at h
-    omega
-  have v5 : a 5 = 14554 := by
-    have h : (a 5 : ℤ) = (21 : ℤ) * (a 4 : ℤ) + (-108 : ℤ) * (a 3 : ℤ) + (140 : ℤ) * (a 2 : ℤ) := a_rec 1
-    rw [v4, v3, v2] at h
-    omega
-  have v6 : a 6 = 200818 := by
-    have h : (a 6 : ℤ) = (21 : ℤ) * (a 5 : ℤ) + (-108 : ℤ) * (a 4 : ℤ) + (140 : ℤ) * (a 3 : ℤ) := a_rec 2
-    rw [v5, v4, v3] at h
-    omega
-  have v7 : a 7 = 2796826 := by
-    have h : (a 7 : ℤ) = (21 : ℤ) * (a 6 : ℤ) + (-108 : ℤ) * (a 5 : ℤ) + (140 : ℤ) * (a 4 : ℤ) := a_rec 3
-    rw [v6, v5, v4] at h
-    omega
-  have v8 : a 8 = 39082562 := by
-    have h : (a 8 : ℤ) = (21 : ℤ) * (a 7 : ℤ) + (-108 : ℤ) * (a 6 : ℤ) + (140 : ℤ) * (a 5 : ℤ) := a_rec 4
-    rw [v7, v6, v5] at h
-    omega
-  have v9 : a 9 = 546791114 := by
-    have h : (a 9 : ℤ) = (21 : ℤ) * (a 8 : ℤ) + (-108 : ℤ) * (a 7 : ℤ) + (140 : ℤ) * (a 6 : ℤ) := a_rec 5
-    rw [v8, v7, v6] at h
-    omega
-  have v10 : a 10 = 7653252338 := by
-    have h : (a 10 : ℤ) = (21 : ℤ) * (a 9 : ℤ) + (-108 : ℤ) * (a 8 : ℤ) + (140 : ℤ) * (a 7 : ℤ) := a_rec 6
-    rw [v9, v8, v7] at h
-    omega
-  exact ⟨v1, v2, v3, v4, v5, v6, v7, v8, v9, v10⟩
 
 /-- Both of Barker's conjectures. -/
 theorem conjecture :

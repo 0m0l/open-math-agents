@@ -547,43 +547,22 @@ private def constHomR (S : Type*) : Poly S →+* ℤ where
   map_one' := by simp [MonoidAlgebra.one_def]
   map_mul' x y := by
     classical
-    rw [MonoidAlgebra.coeff_mul]
-    have h1 : ∀ u : FreeMonoid S,
-        (∑ v ∈ y.coeff.support, if u * v = 1 then x.coeff u * y.coeff v else 0) =
-          if u = 1 then x.coeff 1 * y.coeff 1 else 0 := by
-      intro u
-      by_cases hu : u = 1
-      · subst hu
-        simp only [one_mul, ↓reduceIte]
-        by_cases hy : (1 : FreeMonoid S) ∈ y.coeff.support
-        · rw [Finset.sum_eq_single 1]
-          · simp
-          · intro v _ hv; simp [hv]
-          · intro h; exact absurd hy h
-        · simp only [Finsupp.notMem_support_iff.mp hy, mul_zero]
-          refine Finset.sum_eq_zero fun v hv => ?_
-          have hv1 : v ≠ 1 := fun h => hy (h ▸ hv)
-          simp [hv1]
-      · simp only [hu, ↓reduceIte]
-        refine Finset.sum_eq_zero fun v _ => ?_
-        split_ifs with huv
-        · have hlen := congrArg FreeMonoid.length huv
-          simp only [FreeMonoid.length_mul, FreeMonoid.length_one, Nat.add_eq_zero_iff] at hlen
-          exact absurd (FreeMonoid.length_eq_zero.mp hlen.1) hu
-        · rfl
-    rw [show (x.coeff.sum fun a₁ b₁ => y.coeff.sum fun a₂ b₂ => if a₁ * a₂ = 1 then b₁ * b₂ else 0) =
-        ∑ u ∈ x.coeff.support, ∑ v ∈ y.coeff.support,
-          if u * v = 1 then x.coeff u * y.coeff v else 0 from rfl]
-    simp_rw [h1]
-    by_cases hx : (1 : FreeMonoid S) ∈ x.coeff.support
-    · rw [Finset.sum_eq_single 1]
-      · simp
-      · intro u _ hu; simp [hu]
-      · intro h; exact absurd hx h
-    · simp only [Finsupp.notMem_support_iff.mp hx, zero_mul]
-      refine Finset.sum_eq_zero fun u hu => ?_
-      have hu1 : u ≠ 1 := fun h => hx (h ▸ hu)
-      simp [hu1]
+    rw [MonoidAlgebra.coeff_mul_antidiag x y 1 {(1, 1)} (by
+      intro p
+      obtain ⟨u, v⟩ := p
+      constructor
+      · intro hp
+        simp only [Finset.mem_singleton] at hp
+        rw [Prod.mk.injEq] at hp
+        obtain ⟨rfl, rfl⟩ := hp
+        simp
+      · intro h
+        dsimp only at h ⊢
+        have hlen := congrArg FreeMonoid.length h
+        rw [FreeMonoid.length_mul, FreeMonoid.length_one, Nat.add_eq_zero_iff] at hlen
+        rw [FreeMonoid.length_eq_zero.mp hlen.1, FreeMonoid.length_eq_zero.mp hlen.2]
+        simp)]
+    simp
   map_zero' := by simp
   map_add' _ _ := by simp
 
@@ -1147,102 +1126,32 @@ private lemma mul_coeff_of {S : Type*} {s : S} {f g : Poly S}
     (f * g).coeff (FreeMonoid.of s) =
       f.coeff 1 * g.coeff (FreeMonoid.of s) + f.coeff (FreeMonoid.of s) * g.coeff 1 := by
   classical
-  have hdecomp : ∀ m₁ m₂ : ℕ,
-      FreeMonoid.of s ^ m₁ * FreeMonoid.of s ^ m₂ = FreeMonoid.of s ↔
-        (m₁ = 0 ∧ m₂ = 1) ∨ (m₁ = 1 ∧ m₂ = 0) := by
-    intro m₁ m₂
-    rw [← pow_add]
-    constructor
-    · intro h
-      have hlen := congrArg FreeMonoid.length h
-      rw [length_of_pow, FreeMonoid.length_of] at hlen
-      omega
-    · rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> simp
-  rw [MonoidAlgebra.coeff_mul]
-  change (∑ u ∈ f.coeff.support, ∑ v ∈ g.coeff.support,
-      if u * v = FreeMonoid.of s then f.coeff u * g.coeff v else 0) = _
-  have hsplit : (∑ u ∈ f.coeff.support, ∑ v ∈ g.coeff.support,
-      if u * v = FreeMonoid.of s then f.coeff u * g.coeff v else 0) =
-      (∑ u ∈ f.coeff.support, if u = 1 then f.coeff 1 * g.coeff (FreeMonoid.of s) else 0) +
-      (∑ u ∈ f.coeff.support, if u = FreeMonoid.of s then f.coeff (FreeMonoid.of s) * g.coeff 1 else 0) := by
-    rw [← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun u hu => ?_
-    obtain ⟨m₁, rfl⟩ := hf u hu
-    by_cases hm₁0 : m₁ = 0
-    · subst hm₁0
-      simp only [pow_zero, one_mul]
-      have hne : (1 : FreeMonoid S) ≠ FreeMonoid.of s := by
-        intro h; have := congrArg FreeMonoid.length h; simp at this
-      simp only [↓reduceIte, hne, add_zero]
-      by_cases hgs : FreeMonoid.of s ∈ g.coeff.support
-      · rw [Finset.sum_eq_single (FreeMonoid.of s)]
-        · simp
-        · intro v _ hv; simp [hv]
-        · intro h; exact absurd hgs h
-      · simp only [Finsupp.notMem_support_iff.mp hgs, mul_zero]
-        refine Finset.sum_eq_zero fun v hv => ?_
-        have hvs : v ≠ FreeMonoid.of s := fun h => hgs (h ▸ hv)
-        simp [hvs]
-    · by_cases hm₁1 : m₁ = 1
-      · subst hm₁1
-        simp only [pow_one]
-        have hne : FreeMonoid.of s ≠ (1 : FreeMonoid S) := by
-          intro h; have := congrArg FreeMonoid.length h; simp at this
-        simp only [hne, ↓reduceIte, zero_add]
-        have heq : ∀ v ∈ g.coeff.support,
-            (if FreeMonoid.of s * v = FreeMonoid.of s then f.coeff (FreeMonoid.of s) * g.coeff v else 0) =
-              if v = 1 then f.coeff (FreeMonoid.of s) * g.coeff 1 else 0 := by
-          intro v _
-          simp only [mul_eq_left]
-          split_ifs with hv1
-          · subst hv1; rfl
-          · rfl
-        rw [Finset.sum_congr rfl heq]
-        by_cases hg1 : (1 : FreeMonoid S) ∈ g.coeff.support
-        · rw [Finset.sum_eq_single 1]
-          · simp
-          · intro v _ hv; simp [hv]
-          · intro h; exact absurd hg1 h
-        · simp only [Finsupp.notMem_support_iff.mp hg1, mul_zero]
-          refine Finset.sum_eq_zero fun v hv => ?_
-          have hv1 : v ≠ 1 := fun h => hg1 (h ▸ hv)
-          simp [hv1]
-      · have hne1 : FreeMonoid.of s ^ m₁ ≠ 1 := by
-          intro h; have := congrArg FreeMonoid.length h; rw [length_of_pow] at this; simp at this; omega
-        have hnes : FreeMonoid.of s ^ m₁ ≠ FreeMonoid.of s := by
-          intro h; have := congrArg FreeMonoid.length h; rw [length_of_pow] at this; simp at this; omega
-        simp only [hne1, hnes, ↓reduceIte, add_zero]
-        refine Finset.sum_eq_zero fun v hv => ?_
-        obtain ⟨m₂, rfl⟩ := hg v hv
-        have hne : FreeMonoid.of s ^ m₁ * FreeMonoid.of s ^ m₂ ≠ FreeMonoid.of s := by
-          intro h
-          have := (hdecomp m₁ m₂).mp h
-          omega
-        simp [hne]
-  rw [hsplit]
-  have hs1 : (∑ u ∈ f.coeff.support, if u = 1 then f.coeff 1 * g.coeff (FreeMonoid.of s) else 0) =
-      f.coeff 1 * g.coeff (FreeMonoid.of s) := by
-    by_cases hf1 : (1 : FreeMonoid S) ∈ f.coeff.support
-    · rw [Finset.sum_eq_single 1]
-      · simp
-      · intro u _ hu; simp [hu]
-      · intro h; exact absurd hf1 h
-    · simp only [Finsupp.notMem_support_iff.mp hf1, zero_mul]
-      refine Finset.sum_eq_zero fun u hu => ?_
-      have hu1 : u ≠ 1 := fun h => hf1 (h ▸ hu)
-      simp [hu1]
-  have hs2 : (∑ u ∈ f.coeff.support, if u = FreeMonoid.of s then f.coeff (FreeMonoid.of s) * g.coeff 1 else 0) =
-      f.coeff (FreeMonoid.of s) * g.coeff 1 := by
-    by_cases hfs : FreeMonoid.of s ∈ f.coeff.support
-    · rw [Finset.sum_eq_single (FreeMonoid.of s)]
-      · simp
-      · intro u _ hu; simp [hu]
-      · intro h; exact absurd hfs h
-    · simp only [Finsupp.notMem_support_iff.mp hfs, zero_mul]
-      refine Finset.sum_eq_zero fun u hu => ?_
-      have hus : u ≠ FreeMonoid.of s := fun h => hfs (h ▸ hu)
-      simp [hus]
-  rw [hs1, hs2]
+  rw [MonoidAlgebra.coeff_mul_antidiag f g (FreeMonoid.of s)
+    {(1, FreeMonoid.of s), (FreeMonoid.of s, 1)} (by
+      intro p
+      obtain ⟨u, v⟩ := p
+      constructor
+      · intro hp
+        simp only [Finset.mem_insert, Finset.mem_singleton] at hp
+        rcases hp with hp | hp
+        · rw [Prod.mk.injEq] at hp; obtain ⟨rfl, rfl⟩ := hp; simp
+        · rw [Prod.mk.injEq] at hp; obtain ⟨rfl, rfl⟩ := hp; simp
+      · intro h
+        dsimp only at h ⊢
+        have hlen := congrArg FreeMonoid.length h
+        rw [FreeMonoid.length_mul, FreeMonoid.length_of] at hlen
+        rcases Nat.eq_zero_or_pos u.length with h0 | h0
+        · have hu : u = 1 := FreeMonoid.length_eq_zero.mp h0
+          have hv : v = FreeMonoid.of s := by rw [hu, one_mul] at h; exact h
+          subst hu; subst hv; simp
+        · have hu1 : u.length = 1 := by omega
+          obtain ⟨a, ha⟩ := FreeMonoid.length_eq_one.mp hu1
+          have hv : v = 1 := FreeMonoid.length_eq_zero.mp (by omega)
+          subst ha; subst hv
+          rw [mul_one] at h
+          rw [FreeMonoid.of_injective h]
+          simp)]
+  simp
 
 private lemma runPoly_coeff_of {S : Type*} (k : ℕ) (hk : 1 ≤ k) (p : S × Bool × ℕ) :
     (runPoly k p).coeff (FreeMonoid.of p.1) = if p.2.1 then (p.2.2 : ℤ) else -(p.2.2 : ℤ) := by

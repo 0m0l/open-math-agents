@@ -181,5 +181,12 @@
   "logo": "/sponsor-logos/kausable.svg",
   "tier": "backer",
   "since": "2026-12-03"
+ },
+ {
+  "name": "QED",
+  "url": "https://qedsquare.com",
+  "logo": "/sponsor-logos/qed.svg",
+  "tier": "supporter",
+  "since": "2026-12-05"
  }
 ]

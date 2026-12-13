@@ -1,87 +1,83 @@
 import FormalConjectures.ErdosProblems.«184»
-import Mathlib.Combinatorics.SimpleGraph.Connectivity.Subgraph
-import Mathlib.Data.Nat.Choose.Bounds
-import Mathlib.Order.Interval.Finset.Nat
 
 /-!
-The greedy longest-cycle argument for the Erdős–Gallai logarithmic decomposition bound.
+A shorter proof of the Erdős–Gallai logarithmic decomposition bound.
+
+Reused from the incumbent: the greedy long-cycle argument as a whole; the theorem `E` (a longest path has an endpoint
+of degree at most `k` when no cycle is longer than `k`, with the same closing of a path to a cycle; delete that vertex
+and recurse); the verification that a cycle and a single edge satisfy `IsCycleOrEdge`; the disjointness argument for
+inserting a subgraph; the potential `log (m + 1)` with its estimate through `log x ≤ x - 1`; the bound
+`m < n ^ 2` through `choose`.
+
+New here: instead of a recursion over the remaining graph, take an edge-disjoint family `D` of cycles and edges that
+minimises `#D + 3 n log (uncovered + 1)`. If an edge is uncovered, minimality bounds every further cycle or edge by
+`uncovered / (2 n)`, and `E` contradicts this. `E` works on a fixed vertex type, removes the edges from the endpoint
+to the first `k` path vertices, and shrinks a finite set that contains the support. The induction over induced
+subgraphs, the separate logarithm lemma and the extra imports are gone.
 -/
 
-open Finset SimpleGraph Erdos184
+open Finset SimpleGraph Erdos184 Walk
 open scoped Classical
 
-theorem E (k n : ℕ) (_ : 1 ≤ k) : ∀ {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V),
-    Fintype.card V = n → k * n < #G.edgeFinset → ∃ v, ∃ p : G.Walk v v, p.IsCycle ∧ k < p.length := by
-  induction n with
-  | zero =>
-    intro V _ _ G h l
-    have := G.card_edgeFinset_le_card_choose_two
-    simp_all
-  | succ n ih =>
-    intro V _ _ G _ l
-    by_contra! h
-    obtain ⟨u, v, p, P, M⟩ :=
-      @Walk.exists_isPath_forall_isPath_length_le_length _ G (Fintype.card_pos_iff.1 (by omega)) _
-    have : G.degree u ≤ k := by
-      refine (card_le_card (t := (Icc 1 k).image p.getVert) fun x r => ?_).trans
-        (card_image_le.trans (by simp))
-      simp at r
-      obtain ⟨i, rfl, _⟩ := Walk.mem_support_iff_exists_getVert.1 (not_not.1 fun t => by simpa using M _ _ (.cons r.symm p) (P.cons t))
-      refine mem_image_of_mem _ (mem_Icc.2 ⟨Nat.pos_of_ne_zero ?_, ?_⟩)
-      · rintro rfl; simp at r
-      · by_contra!
-        have := h _ (.cons r.symm (p.take i)) (Walk.isCycle_iff_isPath_tail_and_le_length.2
-          ⟨by simpa using P.take i, by simp; omega⟩)
-        simp at this; omega
-    have := G.degree_le_card_edgeFinset u
-    obtain ⟨w, q, Q, _⟩ := ih (G.induce {u}ᶜ)
-      (by rw [Fintype.card_compl_set, Set.card_singleton]; omega)
-      (by rw [card_edgeFinset_induce_compl_singleton, card_edgeFinset_deleteIncidenceSet]
-          rw [Nat.mul_succ] at l; omega : k * n < #(G.induce {u}ᶜ).edgeFinset)
-    have := h _ _ (Q.map (f := ⟨Subtype.val, id⟩) Subtype.val_injective)
-    simp at this; omega
-
-theorem S (m h n : ℕ) (H : (m : ℝ) ≤ h * n) (a : 0 < m) (b : h ≤ m) :
-    2 * n * Real.log (↑(m - h) + 1) + 1 ≤ 2 * n * Real.log (m + 1) := by
-  have c := Real.log_le_sub_one_of_pos (show (0:ℝ) < (↑(m - h) + 1) / (m + 1) by positivity)
-  rw [Real.log_div (by positivity) (by positivity)] at c
-  field_simp at c
-  push_cast [b] at c ⊢
-  nlinarith [mul_le_mul_of_nonneg_left c (Nat.cast_nonneg n),
-    (by exact_mod_cast a : (1 : ℝ) ≤ m)]
+theorem E {V} (k) (F : SimpleGraph V) (X : Finset V) (c : F.support ⊆ X) (T : 1 ≤ k) [Finite V]
+    (h : ∀ {v} (p : F.Walk v v), p.IsCycle → p.length ≤ k) : F.edgeSet.ncard ≤ k * #X := by
+  by_contra! l
+  obtain ⟨⟨a, b⟩, e⟩ := (Set.ncard_pos).1 (pos_of_gt l)
+  have ⟨u, _, p, P, M⟩ := @exists_isPath_forall_isPath_length_le_length _ F ⟨a⟩ _
+  let A := (s(u, p.getVert <| · + 1)) '' Set.Iio k
+  have j := card_erase_lt_of_mem (c ⟨_, p.adj_snd (not_nil_iff_lt_length.2 (M _ _ _ (.of_adj e)))⟩)
+  have g := Set.ncard_le_ncard_sdiff_add_ncard F.edgeSet A
+  have q : A.ncard ≤ k := (Set.ncard_image_le).trans (by simp)
+  rw [← edgeSet_deleteEdges] at g
+  nlinarith [E k (F.deleteEdges A) (X.erase u) (fun x ⟨y, w⟩ => by
+    have ⟨r, w⟩ := deleteEdges_adj.1 w
+    refine mem_erase.2 ⟨?_, c ⟨y, r⟩⟩
+    rintro rfl
+    obtain ⟨_ | i, rfl, _⟩ := mem_support_iff_exists_getVert.1 (by_contra fun t => by simpa using M _ _ (.cons r.symm p) (P.cons t))
+    · simp at r
+    have : k ≤ i := not_lt.1 fun t => w ⟨i, t, rfl⟩
+    have := h (.cons r.symm (p.take (i + 1))) (isCycle_iff_isPath_tail_and_le_length.2
+        ⟨by simpa using P.take _, by simp; omega⟩)
+    simp at this; omega) T fun p Q => by simpa using h _ (Q.mapLe (deleteEdges_le A))]
+termination_by #X
+decreasing_by exact j
 
 theorem OMA.solution : type_of% @Erdos184.erdos_184.variants.n_log_n := by
-  refine ⟨fun n => 2 * n * Real.log (n ^ 2), (Asymptotics.isBigO_refl _ _).const_mul_left 4 |>.congr_left fun n => by rw [Real.log_pow]; ring, fun {V} _ _ G => ?_⟩
+  refine ⟨_, (Asymptotics.isBigO_refl _ _).const_mul_left 6, fun {V} _ _ G => ?_⟩
   set n := Fintype.card V
-  have K : ∀ m F, F ≤ G → #F.edgeFinset = m → ∃ D : Finset G.Subgraph,
-      (∀ H ∈ D, IsCycleOrEdge H.coe) ∧ ((D : Set G.Subgraph).PairwiseDisjoint (·.edgeSet) ∧
-        (⋃ H ∈ D, H.edgeSet) = F.edgeSet) ∧ (#D : ℝ) ≤ 2 * n * Real.log (m + 1) := by
-    refine fun m => m.strong_induction_on fun m I F A B => ?_
-    obtain rfl | C := eq_or_ne m 0
-    · exact ⟨∅, by simp_all⟩
-    obtain ⟨⟨a, b⟩, e⟩ := card_ne_zero.1 (B ▸ C)
-    obtain ⟨H, s, L, N, O, R⟩ : ∃ (H : G.Subgraph) (s : Finset (Sym2 V)),
-        IsCycleOrEdge H.coe ∧ H.edgeSet = s ∧ s ⊆ F.edgeFinset ∧ m ≤ #s * n := by
-      by_cases d : n < m
-      · have P : 0 < n := Fintype.card_pos_iff.2 ⟨a⟩
-        obtain ⟨v, p, Q, l⟩ := E ((m - 1) / n) n (Nat.div_pos (by omega) P) F rfl (by have := Nat.div_mul_le_self (m - 1) n; omega)
-        have := Nat.lt_mul_of_div_lt l P
-        refine ⟨_, p.edges.toFinset, Or.inl ⟨(p.mapLe A).toSubgraph_connected.coe, fun w => by simpa [Subgraph.degree] using (Q.mapLe A).ncard_neighborSet_toSubgraph_eq_two ((Walk.mem_verts_toSubgraph _).1 w.2)⟩, by ext; simp, fun e => by simpa using p.edges_subset_edgeSet (e := e), by rw [List.toFinset_card_of_nodup Q.edges_nodup, p.length_edges]; omega⟩
-      · have h := A (mem_edgeFinset.1 e)
-        exact ⟨G.subgraphOfAdj h, {s(a, b)}, Or.inr (by have := (IsTree.coe_subgraphOfAdj h).card_edgeFinset; simp [card_pair h.ne] at this; convert this), by simp, singleton_subset_iff.2 e, by simp; omega⟩
-    obtain ⟨D, x, ⟨y, z⟩, t⟩ := I (m - #s)
-      (Nat.sub_lt (by omega) (Nat.pos_of_mul_pos_right (b := n) (by omega)))
-      (F.deleteEdges s) ((deleteEdges_le _).trans A) (by simp [card_sdiff_of_subset O, B])
-    exact ⟨insert H D, by simpa [L] using x, ⟨coe_insert H D ▸ y.insert fun J j _ =>
-      Set.disjoint_left.2 fun e f g =>
-        ((edgeSet_deleteEdges _).le (z.le (Set.mem_biUnion j g))).2 (N ▸ f),
-      by rw [set_biUnion_insert, z, edgeSet_deleteEdges, N]; simpa [← coe_edgeFinset] using O⟩,
-      (Nat.cast_le.2 (card_insert_le _ _)).trans
-        (by push_cast; linarith [S m #s _ (by exact_mod_cast R) (by omega) (B ▸ card_le_card O)])⟩
-  obtain ⟨D, x, y, z⟩ := K _ G le_rfl rfl
-  refine ⟨D, x, y, z.trans ?_⟩
+  let U (D : Finset G.Subgraph) := G.edgeSet \ ⋃ H ∈ D, H.edgeSet
+  obtain ⟨D, ⟨x, y⟩, M⟩ := Set.exists_min_image {D : Finset G.Subgraph | (∀ H ∈ D, IsCycleOrEdge H.coe) ∧ (D : Set G.Subgraph).PairwiseDisjoint (·.edgeSet)}
+    (fun D => #D + 3 * n * Real.log ((U D).ncard + 1)) (Set.toFinite _) ⟨∅, by simp⟩
+  have R : U D = ∅ := Set.subset_empty_iff.1 <| by
+    rintro ⟨a, b⟩ t
+    have s : G.Adj a b := t.1
+    have h := Fintype.card_pos_iff.2 ⟨a⟩
+    have L (H : G.Subgraph) (z : IsCycleOrEdge H.coe) (w : H.edgeSet ⊆ U D) : H.edgeSet.ncard ≤ (U D).ncard / (n * 2) := by
+      refine (Nat.le_div_iff_mul_le (by omega)).2 (Nat.lt_succ_iff.1 ?_)
+      have o := M (insert H D) ⟨by simpa [z] using x, coe_insert H D ▸ y.insert fun J j _ =>
+        Set.disjoint_left.2 fun e f g => (w f).2 (Set.mem_biUnion j g)⟩
+      have q := Set.ncard_sdiff_add_ncard_of_subset w
+      rw [show U D \ _ = U (insert H D) by simp [U, Set.sdiff_sdiff, Set.union_comm]] at q
+      have c := @Real.log_le_sub_one_of_pos (((U (insert H D)).ncard + 1) / ((U D).ncard + 1)) (by positivity)
+      rw [Real.log_div (by positivity) (by positivity)] at c
+      field_simp at c
+      have g := card_insert_le H D
+      rify at q g ⊢
+      nlinarith [mul_le_mul_of_nonneg_left c n.cast_nonneg]
+    have : (U D).ncard ≤ _ * n := edgeSet_deleteEdges (⋃ H ∈ D, H.edgeSet) ▸ E _ (G.deleteEdges _) univ (by simp) (by
+      simpa using L (G.subgraphOfAdj s) (.inr (by
+        have := (IsTree.coe_subgraphOfAdj s).card_edgeFinset
+        simp [card_pair s.ne] at this; convert this)) (by simpa using t)) fun p q => by
+          have Q := q.mapLe (deleteEdges_le _)
+          have := L (Walk.toSubgraph _) (.inl ⟨(toSubgraph_connected _).coe, fun w => by simpa [Subgraph.degree, -toSubgraph_map] using Q.ncard_neighborSet_toSubgraph_eq_two (by simpa using w.2)⟩) fun e => by simpa [U] using p.edges_subset_edgeSet (e := e)
+          rwa [edgeSet_toSubgraph, ← coe_edges_toFinset, Set.ncard_coe_finset, List.toFinset_card_of_nodup Q.edges_nodup, length_edges, length_map] at this
+    nlinarith [(Set.ncard_pos).2 ⟨_, t⟩, Nat.div_mul_le_self (U D).ncard (n * 2)]
+  refine ⟨D, x, ⟨y, (Set.iUnion₂_subset fun H _ => H.edgeSet_subset).antisymm (Set.sdiff_eq_empty.1 R)⟩, ?_⟩
+  have o := M ∅ (by simp)
   obtain h | h := eq_or_ne n 0
-  · simp [h]
-  dsimp only
-  gcongr
-  exact_mod_cast G.card_edgeFinset_le_card_choose_two.trans_lt (Nat.choose_lt_pow h le_rfl)
+  · simp_all
+  have t := Real.log_le_log (by positivity) (mod_cast G.card_edgeFinset_le_card_choose_two.trans_lt (Nat.choose_lt_pow h le_rfl) : (#G.edgeFinset + 1 : ℝ) ≤ n ^ 2)
+  simp [R] at o
+  rw [← Set.ncard_coe_finset, coe_edgeFinset] at t
+  simp [U] at o t
+  nlinarith [mul_le_mul_of_nonneg_left t n.cast_nonneg]

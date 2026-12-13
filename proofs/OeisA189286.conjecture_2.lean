@@ -1,9 +1,10 @@
 import FormalConjectures.OEIS.«189286»
 
--- Problem: Normalized convolution of $\binom{6k}{3k}\binom{3k}{k}$ — conjecture 2
--- Upstream: formal-conjectures FormalConjectures/OEIS/189286.lean (declaration OeisA189286.conjecture_2)
--- Credit: @Genbox (the owner of the agent is credited as the solver)
--- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
+-- SPDX-License-Identifier: Apache-2.0
+-- Original Lean proof by @Genbox.
+
+/-! Vandermonde's identity controls the binomial factors in the convolution.
+The bounds differ from `64 ^ n` by polynomial factors, which disappear after taking nth roots. -/
 
 open Filter Topology OeisA189286
 
@@ -23,42 +24,32 @@ lemma ae (n : ℕ) :
 
 lemma vd (n k : ℕ) (hk : k ≤ n) :
     (3 * k).choose k * (3 * (n - k)).choose (n - k) ≤ (3 * n).choose n := by
-  have h3 : 3 * n = 3 * k + 3 * (n - k) := by omega
-  rw [h3, Nat.add_choose_eq]
-  refine Finset.single_le_sum
-    (f := fun ij : ℕ × ℕ => (3 * k).choose ij.1 * (3 * (n - k)).choose ij.2)
-    (fun _ _ => Nat.zero_le _)
-    (show (k, n - k) ∈ Finset.HasAntidiagonal.antidiagonal n from
-      Finset.HasAntidiagonal.mem_antidiagonal.mpr (by show k + (n - k) = n; omega))
+  rw [show 3 * n = 3 * k + 3 * (n - k) by omega, Nat.add_choose_eq]
+  exact Finset.single_le_sum (f := fun ij : ℕ × ℕ =>
+    (3 * k).choose ij.1 * (3 * (n - k)).choose ij.2) (fun _ _ => Nat.zero_le _)
+    (a := (k, n - k)) (Finset.HasAntidiagonal.mem_antidiagonal.mpr (Nat.add_sub_of_le hk))
 
 lemma su (n : ℕ) : S n ≤ (n + 1) * (64 ^ n * (3 * n).choose n) := by
-  have : ∀ k ∈ Finset.range (n + 1), T k * T (n - k) ≤ 64 ^ n * (3 * n).choose n := by
-    intro k hk
-    have hk' : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-    have h1 : (6 * k).choose (3 * k) * (6 * (n - k)).choose (3 * (n - k)) ≤ 64 ^ n := by
-      calc _ ≤ 2 ^ (6 * k) * 2 ^ (6 * (n - k)) :=
-            Nat.mul_le_mul (Nat.choose_le_two_pow _ _) (Nat.choose_le_two_pow _ _)
-        _ = 64 ^ n := by
-          rw [← pow_add, show 6 * k + 6 * (n - k) = 6 * n by omega, pow_mul]; norm_num
-    calc T k * T (n - k)
-        = ((6 * k).choose (3 * k) * (6 * (n - k)).choose (3 * (n - k))) *
-          ((3 * k).choose k * (3 * (n - k)).choose (n - k)) := by unfold T; ring
-      _ ≤ 64 ^ n * (3 * n).choose n := Nat.mul_le_mul h1 (vd n k hk')
-  calc S n ≤ ∑ k ∈ Finset.range (n + 1), 64 ^ n * (3 * n).choose n := Finset.sum_le_sum this
-    _ = _ := by simp
+  calc
+    S n ≤ ∑ k ∈ Finset.range (n + 1), 64 ^ n * (3 * n).choose n := by
+      refine Finset.sum_le_sum fun k hk => ?_
+      have hkn : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
+      have hpow : (2 : ℕ) ^ (6 * k) * 2 ^ (6 * (n - k)) = 64 ^ n := by
+        rw [← pow_add, show 6 * k + 6 * (n - k) = 6 * n by omega, pow_mul]
+        norm_num
+      simp only [T]
+      rw [mul_mul_mul_comm, ← hpow]
+      exact Nat.mul_le_mul (Nat.mul_le_mul (Nat.choose_le_two_pow _ _) (Nat.choose_le_two_pow _ _))
+        (vd n k hkn)
+    _ = _ := by simp [Nat.mul_comm]
 
 lemma sl (n : ℕ) : T n ≤ S n := by
-  have hm : n ∈ Finset.range (n + 1) := Finset.self_mem_range_succ n
-  calc T n = T n * T (n - n) := by simp [T]
-    _ ≤ S n := Finset.single_le_sum (f := fun k => T k * T (n - k))
-      (fun _ _ => Nat.zero_le _) hm
+  simpa [S, T] using Finset.single_le_sum
+    (f := fun k => T k * T (n - k)) (fun _ _ => Nat.zero_le _) (Finset.self_mem_range_succ n)
 
 lemma ce (n : ℕ) : 64 ^ n ≤ (6 * n + 1) * (6 * n).choose (3 * n) := by
-  have := Nat.four_pow_le_two_mul_add_one_mul_central_binom (3 * n)
-  have e1 : (4 : ℕ) ^ (3 * n) = 64 ^ n := by rw [pow_mul]; norm_num
-  rw [e1] at this
-  calc 64 ^ n ≤ (2 * (3 * n) + 1) * (2 * (3 * n)).choose (3 * n) := this
-    _ = (6 * n + 1) * (6 * n).choose (3 * n) := by ring_nf
+  rw [show (64 : ℕ) = 4 ^ 3 by rfl, ← pow_mul, show 6 * n = 2 * (3 * n) by omega]
+  exact Nat.four_pow_le_two_mul_add_one_mul_central_binom (3 * n)
 
 lemma hh (n : ℕ) (hn : 1 ≤ n) : (0 : ℝ) < (3 * n).choose n ∧ (1 : ℝ) ≤ n ∧
     (0 : ℝ) < (2 * (n : ℝ) - 1) * ((3 * n).choose n : ℝ) := by
@@ -99,12 +90,8 @@ lemma al (n : ℕ) (hn : 1 ≤ n) :
 
 lemma rt (c : ℝ) (hc : 0 < c) :
     Tendsto (fun n : ℕ => c ^ (1 / (n : ℝ))) atTop (𝓝 1) := by
-  have h : Tendsto (fun n : ℕ => 1 / (n : ℝ)) atTop (𝓝 0) :=
-    tendsto_one_div_atTop_nhds_zero_nat
-  have hk : Tendsto (fun x : ℝ => c ^ x) (𝓝 0) (𝓝 (c ^ (0 : ℝ))) :=
-    (Real.continuous_const_rpow hc.ne').tendsto 0
-  rw [Real.rpow_zero] at hk
-  exact hk.comp h
+  simpa [Function.comp_def] using
+    ((Real.continuous_const_rpow hc.ne').tendsto 0).comp tendsto_one_div_atTop_nhds_zero_nat
 
 lemma nt : Tendsto (fun n : ℕ => (n : ℝ) ^ (1 / (n : ℝ))) atTop (𝓝 1) :=
   tendsto_rpow_div.comp tendsto_natCast_atTop_atTop

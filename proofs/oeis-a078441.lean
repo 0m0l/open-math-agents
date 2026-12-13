@@ -198,25 +198,6 @@ def promedio {S : Type} (paso : S → Bool → S) (f : S → ℝ) : ℕ → S �
 
 /- Lista con multiplicidades: dos palabras que llegan al mismo estado
 siguen contando dos veces. -/
-def hojas {S : Type} (paso : S → Bool → S) : ℕ → S → List S
-  | 0, z => [z]
-  | n+1, z => hojas paso n (paso z false) ++ hojas paso n (paso z true)
-
-theorem numero_hojas {S : Type} (paso : S → Bool → S) (n : ℕ) (z : S) :
-    (hojas paso n z).length = 2^n := by
-  induction n generalizing z with
-  | zero => simp [hojas]
-  | succ n ih => simp [hojas, ih, pow_succ]; omega
-
-theorem promedio_hojas {S : Type} (paso : S → Bool → S) (f : S → ℝ)
-    (n : ℕ) (z : S) :
-    promedio paso f n z = ((hojas paso n z).map f).sum / (2:ℝ)^n := by
-  induction n generalizing z with
-  | zero => simp [promedio, hojas]
-  | succ n ih =>
-    simp only [promedio, hojas, List.map_append, List.sum_append, ih, pow_succ]
-    ring
-
 theorem promedio_mono {S : Type} (paso : S → Bool → S)
     (f g : S → ℝ) (h : ∀ z, f z ≤ g z) (n : ℕ) (z : S) :
     promedio paso f n z ≤ promedio paso g n z := by
@@ -384,40 +365,6 @@ noncomputable def alcanza (U : ℝ) : ℕ → Estado → ℝ
   | n+1, z => if U < tamano z then 1 else
       (alcanza U n (paso z false)+alcanza U n (paso z true))/2
 
-def paso_marcado (U : ℝ) (w : Estado × Bool) (b : Bool) : Estado × Bool :=
-  (paso w.1 b, w.2 || decide (U < tamano (paso w.1 b)))
-
-def peso_marcado (w : Estado × Bool) : ℝ := if w.2 then 1 else 0
-
-theorem marcado_persiste (U : ℝ) (n : ℕ) (z : Estado) :
-    promedio (paso_marcado U) peso_marcado n (z,true) = 1 := by
-  induction n generalizing z with
-  | zero => simp [promedio, peso_marcado]
-  | succ n ih => simp [promedio, paso_marcado, ih]
-
-theorem alcanza_promedio (U : ℝ) (n : ℕ) (z : Estado) :
-    alcanza U n z = promedio (paso_marcado U) peso_marcado n
-      (z, decide (U < tamano z)) := by
-  induction n generalizing z with
-  | zero => simp [alcanza, promedio, peso_marcado, indicador]
-  | succ n ih =>
-    by_cases hz : U < tamano z
-    · simp [alcanza, hz, marcado_persiste]
-    · simp [alcanza, hz, promedio, paso_marcado, ← ih]
-
-theorem suma_marcados (l : List (Estado × Bool)) :
-    (l.map peso_marcado).sum = ((l.filter (fun w => w.2)).length : ℝ) := by
-  induction l with
-  | nil => simp
-  | cons w l ih =>
-    cases hb : w.2 <;> simp [peso_marcado, hb, ih, Nat.cast_add, add_comm]
-
-theorem alcanza_conteo (U : ℝ) (n : ℕ) (z : Estado) :
-    alcanza U n z =
-      (((hojas (paso_marcado U) n (z, decide (U < tamano z))).filter
-        (fun w => w.2)).length : ℝ) / (2:ℝ)^n := by
-  rw [alcanza_promedio, promedio_hojas, suma_marcados]
-
 theorem union_finita (U : ℝ) (n : ℕ) (z : Estado) :
     alcanza U n z ≤ acumulado paso (indicador U) n z := by
   induction n generalizing z with
@@ -539,42 +486,6 @@ theorem cola_maximo (paso : S → Bool → S) (u : S → ℝ) (U B : ℝ)
         exact cola_nivel paso u U B t s (hm t)
       _ = _ := by simp; ring
   exact hu.trans hs
-
-def paso_marcado (paso : S → Bool → S) (u : S → ℝ) (U : ℝ)
-    (s : S × Bool) (b : Bool) : S × Bool :=
-  (paso s.1 b, s.2 || decide (U < u (paso s.1 b)))
-
-def peso_marcado (s : S × Bool) : ℝ := if s.2 then 1 else 0
-
-theorem marcado_persiste (paso : S → Bool → S) (u : S → ℝ) (U : ℝ)
-    (n : ℕ) (s : S) :
-    promedio (paso_marcado paso u U) peso_marcado n (s,true) = 1 := by
-  induction n generalizing s with
-  | zero => simp [promedio, peso_marcado]
-  | succ n ih => simp [promedio, paso_marcado, ih]
-
-theorem cruce_promedio (paso : S → Bool → S) (u : S → ℝ) (U : ℝ)
-    (n : ℕ) (s : S) : cruce paso u U n s =
-      promedio (paso_marcado paso u U) peso_marcado n (s,decide (U < u s)) := by
-  induction n generalizing s with
-  | zero => simp [cruce, indicador, promedio, peso_marcado]
-  | succ n ih =>
-    by_cases hs : U < u s
-    · simp [cruce, hs, marcado_persiste]
-    · simp [cruce, hs, promedio, paso_marcado, ← ih]
-
-theorem suma_marcados (l : List (S × Bool)) :
-    (l.map peso_marcado).sum = ((l.filter (fun w => w.2)).length : ℝ) := by
-  induction l with
-  | nil => simp
-  | cons w l ih =>
-    cases hb : w.2 <;> simp [peso_marcado, hb, ih, Nat.cast_add, add_comm]
-
-theorem cruce_conteo (paso : S → Bool → S) (u : S → ℝ) (U : ℝ)
-    (n : ℕ) (s : S) : cruce paso u U n s =
-      (((hojas (paso_marcado paso u U) n (s, decide (U < u s))).filter
-        (fun w => w.2)).length : ℝ) / (2:ℝ)^n := by
-  rw [cruce_promedio, promedio_hojas, suma_marcados]
 
 theorem cruce_dominado (paso : S → Bool → S) (u v : S → ℝ) (U : ℝ)
     (hi : ∀ s, indicador u U s ≤ v s)
@@ -790,19 +701,6 @@ theorem producto_recorre (bs : List Bool) (s : EstadoW) :
   | nil => simp [recorre]
   | cons b bs ih => simp only [recorre, ih, List.map_cons, List.prod_cons, paso_w]; ring
 
-theorem salida_persiste (s : EstadoW) (b : Bool) (hs : s.salio=true) :
-    (paso_w s b).salio=true := by simp [paso_w, hs]
-
-theorem resto_continuacion (bs : List Bool) (s : EstadoW) (hs : s.salio=true) :
-    (recorre paso_w bs s).resto = (bs.map factor).prod*s.resto := by
-  induction bs generalizing s with
-  | nil => simp [recorre]
-  | cons b bs ih =>
-    simp only [recorre, List.map_cons, List.prod_cons]
-    rw [ih (paso_w s b) (salida_persiste s b hs)]
-    simp [paso_w, hs]
-    ring
-
 theorem identidad_paso (s : EstadoW) (b : Bool) (u0 : ℝ)
     (hs : s.salio=false) (hi : interior s.base=true)
     (hu : coordenada s.base=s.producto*u0+s.resto) :
@@ -953,19 +851,6 @@ theorem supervivencia_armonica (n : ℕ) (c : ℤ) :
   apply (div_le_iff₀ (show (0:ℝ) < n+1 by positivity)).2
   unfold supervivencia
   nlinarith
-
-theorem suma_vivos (l : List Estado) :
-    (l.map vivo).sum = ((l.filter RestoGao.interior).length : ℝ) := by
-  induction l with
-  | nil => simp
-  | cons z l ih => cases hb : RestoGao.interior z <;> simp [vivo, hb, ih, Nat.cast_add, add_comm]
-
-theorem supervivencia_conteo (n : ℕ) (c : ℤ) :
-    supervivencia n c =
-      (((hojas paso_excursion n (.vivo 2 c)).filter RestoGao.interior).length : ℝ)/(2:ℝ)^n := by
-  unfold supervivencia
-  rw [promedio_hojas, suma_vivos]
-
 
 end SupervivenciaGao
 
@@ -1214,23 +1099,6 @@ theorem cola_mixtos_original (L h n : ℕ) (c : ℤ) (hL : 1 ≤ L) (hn : 1 ≤ 
     (.vivo 2 c,0) (.vivo 2 c,0) (Or.inr rfl)
   exact hprom.trans (coste_banda L h n c hL hn)
 
-theorem cola_mixtos_cuadrada (L h : ℕ) (c : ℤ) (hL : 1 ≤ L) :
-    promedio paso_original (supera_cuenta (L^2)) h (.vivo 2 c,0) ≤ 2/(L:ℝ) := by
-  have hn : 1 ≤ L^2 := by nlinarith
-  have hprom := cola_mixtos_original L h (L^2) c hL hn
-  have hp : (0:ℝ) < L := by exact_mod_cast (show 0<L by omega)
-  have hid : (1/(L:ℝ))*(L:ℝ)^2 = (L:ℝ) := by field_simp
-  have hc : ((L:ℝ)-1)/(L:ℝ)^2 ≤ 1/(L:ℝ) := by
-    apply (div_le_iff₀ (show (0:ℝ) < (L:ℝ)^2 by positivity)).2
-    rw [hid]
-    linarith
-  rw [Nat.cast_pow] at hprom
-  calc
-    _ ≤ 1/(L:ℝ)+((L:ℝ)-1)/(L:ℝ)^2 := hprom
-    _ ≤ 1/(L:ℝ)+1/(L:ℝ) := by linarith
-    _ = 2/(L:ℝ) := by ring
-
-
 end BandaGao
 
 end
@@ -1254,13 +1122,6 @@ theorem hijos_altos (p u d : Int) :
   rw [h, h0]
   omega
 
-theorem paridades_altas (u d : Int) (hd : d % 2 = 1) :
-    (u % 2 = 0 /\ (3*u-d) % 2 = 1) \/
-    (u % 2 = 1 /\ (3*u-d) % 2 = 0) := by omega
-
-theorem factor_par (z : Int) (h : z % 2 = 0) :
-    exists w, z = 2*w := by exact ⟨z/2, by omega⟩
-
 theorem factor_impar (z : Int) (h : z % 2 = 1) :
     exists w, z = 2*w+1 := by exact ⟨z/2, by omega⟩
 
@@ -1272,66 +1133,10 @@ theorem hijos_bajos (p u d : Int) :
   rw [h, h0]
   omega
 
-theorem paridades_bajas (u d : Int) (hu : u % 2 = 1) :
-    u % 2 = 1 /\ (3*u-2*d) % 2 = 1 := by omega
-
 -- Cuenta palabras de n bits cuyo estado aun es par DESPUES de n pasos.
 -- r=0: impar (racha terminada); r=A: divisible por 2^A, incluido c=0.
-def vivos (A r : Nat) : Nat -> Nat
-  | 0 => if r = 0 then 0 else 1
-  | n+1 => if r = 0 then 0 else
-      if r < A then 2*vivos A (r-1) n
-      else vivos A A n + vivos A (A-1) n
-
-theorem conteo_bajo (A n r : Nat) (hr : r < A) :
-    vivos A r n = if n < r then 2^n else 0 := by
-  induction n generalizing r with
-  | zero =>
-    by_cases h : r = 0
-    · simp [vivos, h]
-    · have hp : 0 < r := by omega
-      simp [vivos, h, hp]
-  | succ n ih =>
-    by_cases hz : r = 0
-    · simp [vivos, hz]
-    · rw [vivos, if_neg hz, if_pos hr, ih (r-1) (by omega)]
-      by_cases hn : n+1 < r
-      · have hnr : n < r-1 := by omega
-        simp [hn, hnr, Nat.pow_succ, Nat.mul_comm]
-      · have hnr : ¬ n < r-1 := by omega
-        simp [hn, hnr]
-
-theorem conteo_alto (A n : Nat) (ha : 0 < A) :
-    vivos A A n = if n < A then 2^n else 2^(A-1) := by
-  induction n with
-  | zero => simp [vivos, Nat.ne_of_gt ha, ha]
-  | succ n ih =>
-    rw [vivos, if_neg (by omega : A ≠ 0), if_neg (by omega : ¬ A < A)]
-    rw [ih, conteo_bajo A n (A-1) (by omega)]
-    by_cases h : n+1 < A
-    · have h1 : n < A := by omega
-      have h2 : n < A-1 := by omega
-      simp [h, h1, h2, Nat.pow_succ]
-      omega
-    · by_cases h1 : n < A
-      · have he : n = A-1 := by omega
-        have h2 : ¬ n < A-1 := by omega
-        rw [if_pos h1, if_neg h2, if_neg h]
-        simp [he]
-      · have h2 : ¬ n < A-1 := by omega
-        simp [h, h1, h2]
-
 -- Adv: tras (2,1398101), bit 0 entra en (3,2^21).
 -- Un bit compartido 1 YA produce c impar: no hay 21 pasos forzados.
-theorem adversarial_entrada :
-    (3*(1398101 : Int)+1)/2 = 2097152 := by decide
-
-theorem adversarial_salida_rapida :
-    ((3*(2097152 : Int)+1-3^3)/2) % 2 = 1 := by decide
-
-theorem adversarial_cuenta : vivos 1 1 20 = 1 := by decide
-
-
 end Mangostas
 
 -- RachasEnteras.lean
@@ -1468,14 +1273,6 @@ theorem probabilidad_sucesor (D : ℤ) (n : ℕ) (c : ℤ) :
     ring
   · simp [probabilidad, cuenta, hc]
 
-theorem cola_uniforme (A s : ℕ) (d c : ℤ) (hA : 1 ≤ A) (hd : d%2=1) :
-    probabilidad ((2:ℤ)^A*d) (A+s) c ≤ 1/(2:ℝ)^s := by
-  have hc : (cuenta ((2:ℤ)^A*d) (A+s) c:ℝ) ≤ (2:ℝ)^A := by
-    exact_mod_cast cuenta_uniforme A s d c hA hd
-  calc
-    _ ≤ (2:ℝ)^A/(2:ℝ)^(A+s) := div_le_div_of_nonneg_right hc (by positivity)
-    _ = 1/(2:ℝ)^s := by rw [pow_add]; field_simp
-
 def racha_cadena : ℕ → Estado → ℝ
   | 0, _ => 1
   | n+1, .vivo (k+2) c => if c%2=0 then
@@ -1496,13 +1293,6 @@ theorem racha_original (k n : ℕ) (c : ℤ) :
         omega
       rw [he]
     · simp [racha_cadena, hc]
-
-theorem cola_racha_original (k A s : ℕ) (c d : ℤ) (hA : 1 ≤ A)
-    (hd : d%2=1) (hD : coef (k+2)-1=(2:ℤ)^A*d) :
-    racha_cadena (A+s) (.vivo (k+2) c) ≤ 1/(2:ℝ)^s := by
-  rw [racha_original, hD]
-  exact cola_uniforme A s d c hA hd
-
 
 end RachasEnterasGao
 
@@ -1596,11 +1386,6 @@ theorem factor_impar (k : ℕ) (hk : 1 ≤ k) :
   have hge : 1 ≤ 3^k := by omega
   simpa only [Nat.cast_sub hge, Nat.cast_pow, Nat.cast_mul, Nat.cast_one,
     Nat.cast_ofNat] using he
-
-theorem cola_con_orden (k s : ℕ) (c : ℤ) :
-    racha_cadena (orden (k+2)+s) (.vivo (k+2) c) ≤ 1/(2:ℝ)^s := by
-  obtain ⟨d,hd,hD⟩ := factor_impar (k+2) (by omega)
-  exact cola_racha_original k (orden (k+2)) s c d (orden_positivo _ (by omega)) hd hD
 
 theorem cola_umbral (k a s : ℕ) (c : ℤ) (ha : orden (k+2) ≤ a) :
     racha_cadena (a+s) (.vivo (k+2) c) ≤ 1/(2:ℝ)^s := by
@@ -2387,11 +2172,6 @@ theorem ventana_contraccion (T : ℕ) (c : ℤ) (hT : 1024≤T)
   · exact hc
   · exact coste_reloj _
   · exact producto_cuarto _ hT
-
-theorem ventana_explicita (c : ℤ) :
-    1/(4*((tiempo c:ℝ)+1)) ≤ probabilidad_salida (tiempo c) (horizonte (tiempo c)) c
-      (radio (horizonte (tiempo c)) ((tiempo c:ℝ)+1)) :=
-  ventana_contraccion _ c (tiempo_minimo c) (contraccion_inicial c)
 
 /- Los ensayos pueden fijar sus parámetros con una cota C conocida al inicio. -/
 theorem ventana_uniforme (C c : ℤ) (hc : |(c:ℝ)| ≤ |(C:ℝ)|) :
@@ -3501,14 +3281,6 @@ theorem vivo_recorre_inicio (bs : List Bool) (z : EstadoEnsayo)
   induction bs generalizing z with
   | nil => exact h
   | cons b bs ih => exact vivo_hijo_ensayo z b (ih (paso_ensayo z b) h)
-
-theorem recorre_aumentado_z (bs : List Bool) (σ : Aumentado) :
-    (recorre (paso_aumentado C U) bs σ).z=recorre paso_ensayo bs σ.z := by
-  induction bs generalizing σ with
-  | nil => rfl
-  | cons b bs ih =>
-    simp only [recorre]
-    rw [ih,aumentado_z]
 
 theorem cuenta_aumentado (bs : List Bool) (σ : Aumentado) :
     ConteoEnsayosGao.cuenta paso_ensayo (guardia C) bs σ.z+σ.i=
@@ -5364,178 +5136,7 @@ theorem Tm_collatz (n : ℕ) :
       exact this
     · trivial
 
-/-- Tras t pasos del atajo, cada miembro es un iterado clásico con t+(impares) pasos. -/
-theorem iter_collatz (t : ℕ) : ∀ n m : ℕ, ∃ p q : ℕ,
-    iter t ⟨n,m,0,0⟩=⟨((collatz^[t+p] n : ℕ):ℤ),((collatz^[t+q] m : ℕ):ℤ),p,q⟩ ∧ p≤t ∧ q≤t := by
-  induction t with
-  | zero =>
-    intro n m
-    exact ⟨0,0,by simp [iter],le_refl _,le_refl _⟩
-  | succ t ih =>
-    intro n m
-    obtain ⟨p,q,h,hp,hq⟩ := ih n m
-    obtain ⟨hx1,hx2⟩ := Tm_collatz (collatz^[t+p] n)
-    obtain ⟨hy1,hy2⟩ := Tm_collatz (collatz^[t+q] m)
-    have hs : iter (t+1) ⟨n,m,0,0⟩=paso_par (iter t ⟨n,m,0,0⟩) := by
-      simp only [iter,Function.iterate_succ_apply']
-    rw [hs,h]
-    simp only [paso_par,hx1,hx2,hy1,hy2]
-    refine ⟨p+(if collatz^[t+p] n%2=0 then 0 else 1),q+(if collatz^[t+q] m%2=0 then 0 else 1),?_,?_,?_⟩
-    · congr 1
-      · split
-        · rw [show t+1+(p+0)=(t+p)+1 by ring,Function.iterate_succ_apply']
-        · rw [show t+1+(p+1)=(t+p)+1+1 by ring,Function.iterate_succ_apply',
-            Function.iterate_succ_apply']
-      · split
-        · rw [show t+1+(q+0)=(t+q)+1 by ring,Function.iterate_succ_apply']
-        · rw [show t+1+(q+1)=(t+q)+1+1 by ring,Function.iterate_succ_apply',
-            Function.iterate_succ_apply']
-    · split <;> omega
-    · split <;> omega
-
-theorem fusion_clasica (t n : ℕ) (h : canon (iter t ⟨n,n+1,0,0⟩)=.fusion) :
-    ∃ k, k≤2*t ∧ collatz^[k] n=collatz^[k] (n+1) := by
-  obtain ⟨p,q,e,hp,hq⟩ := iter_collatz t n (n+1)
-  have hf : (iter t ⟨n,n+1,0,0⟩).p=(iter t ⟨n,n+1,0,0⟩).q ∧
-      (iter t ⟨n,n+1,0,0⟩).x=(iter t ⟨n,n+1,0,0⟩).y := by
-    by_contra hne
-    unfold canon at h
-    rw [if_neg hne] at h
-    split at h <;> simp at h
-  have e' : ((n:ℤ))=(n:ℤ) := rfl
-  rw [show ((n+1:ℕ):ℤ)=(n:ℤ)+1 by push_cast; rfl] at e
-  rw [e] at hf
-  obtain ⟨hpq,hxy⟩ := hf
-  dsimp only at hpq hxy
-  subst hpq
-  exact ⟨t+p,by omega,by exact_mod_cast hxy⟩
-
 /-! ## Conteo por bloques y densidad -/
-
-open Classical in
-theorem conteo_bloques (N M : ℕ) (hM : 0<M) (S : Finset ℕ) (hS : S ⊆ Finset.range M) :
-    (N/M)*S.card≤((Finset.range N).filter (fun n => n%M ∈ S)).card := by
-  have hinj : Set.InjOn (fun jr : ℕ × ℕ => jr.1*M+jr.2) ↑(Finset.range (N/M) ×ˢ S) := by
-    rintro ⟨j1,r1⟩ h1 ⟨j2,r2⟩ h2 heq
-    simp only [Finset.coe_product,Set.mem_prod,Finset.mem_coe,Finset.mem_range] at h1 h2
-    have hr1 := Finset.mem_range.mp (hS h1.2)
-    have hr2 := Finset.mem_range.mp (hS h2.2)
-    simp only at heq
-    have hm1 : (j1*M+r1)%M=r1 := by rw [Nat.mul_comm,Nat.mul_add_mod]; exact Nat.mod_eq_of_lt hr1
-    have hm2 : (j2*M+r2)%M=r2 := by rw [Nat.mul_comm,Nat.mul_add_mod]; exact Nat.mod_eq_of_lt hr2
-    have hr : r1=r2 := by rw [← hm1,← hm2,heq]
-    subst hr
-    have hj : j1*M=j2*M := by omega
-    have := Nat.eq_of_mul_eq_mul_right hM hj
-    subst this
-    rfl
-  have hsub : (Finset.range (N/M) ×ˢ S).image (fun jr : ℕ × ℕ => jr.1*M+jr.2) ⊆
-      (Finset.range N).filter (fun n => n%M ∈ S) := by
-    intro n hn
-    simp only [Finset.mem_image,Finset.mem_product,Finset.mem_range] at hn
-    obtain ⟨⟨j,r⟩,⟨hj,hr⟩,rfl⟩ := hn
-    have hrM := Finset.mem_range.mp (hS hr)
-    simp only [Finset.mem_filter,Finset.mem_range]
-    constructor
-    · have h1 : (j+1)*M≤(N/M)*M := Nat.mul_le_mul_right _ hj
-      have h2 := Nat.div_mul_le_self N M
-      rw [Nat.succ_mul] at h1
-      omega
-    · rw [Nat.mul_comm,Nat.mul_add_mod,Nat.mod_eq_of_lt hrM]; exact hr
-  have hc := Finset.card_le_card hsub
-  rw [Finset.card_image_of_injOn hinj,Finset.card_product,Finset.card_range] at hc
-  exact hc
-
-/-- El conjunto de Gao: n y n+1 se encuentran en a lo sumo log2 n pasos clásicos. -/
-def gao_encuentro (n : ℕ) : Prop := ∃ k, k≤Nat.log 2 n ∧ collatz^[k] n=collatz^[k] (n+1)
-
-open Classical in
-/-- Conjetura de Gao (1993), según Lagarias: densidad natural uno. -/
-theorem gao (ε : ℝ) (hε : 0<ε) : ∃ N0 : ℕ, ∀ N, N0≤N →
-    (1-ε)*(N:ℝ)≤(((Finset.range N).filter gao_encuentro).card:ℝ) := by
-  obtain ⟨t,ht⟩ := MartasGao.martas (ε/2) (by linarith)
-  have hPt := ht t le_rfl
-  set S := (Finset.range (2^t)).filter
-    (fun r : ℕ => canon (iter t ⟨(r:ℤ),(r:ℤ)+1,0,0⟩)=.fusion) with hSdef
-  -- |S| = 2^t * P(fusión hasta t)
-  have hS : (S.card:ℝ)=(2:ℝ)^t*EnsayoGao.probabilidad_fusion t (.vivo 0 1) := by
-    have h := transporte EnsayoGao.fusion t
-    unfold EnsayoGao.probabilidad_fusion
-    rw [← h,hSdef,Finset.card_filter]
-    push_cast
-    apply Finset.sum_congr rfl
-    intro n _
-    unfold EnsayoGao.fusion
-    split <;> simp_all
-  have hS2 : (2:ℝ)^t*(1-ε/2)≤S.card := by
-    rw [hS]
-    have : 0<(2:ℝ)^t := by positivity
-    nlinarith
-  refine ⟨Nat.ceil (2*((2:ℝ)^t+(4:ℝ)^t)/ε),fun N hN => ?_⟩
-  have hNr : 2*((2:ℝ)^t+(4:ℝ)^t)/ε≤N := le_trans (Nat.le_ceil _) (by exact_mod_cast hN)
-  -- inclusión: clase fusionada y n>=4^t implica encuentro de Gao
-  have hsub : ((Finset.range N).filter (fun n => n%2^t ∈ S)).filter (fun n => 4^t≤n) ⊆
-      (Finset.range N).filter gao_encuentro := by
-    intro n hn
-    simp only [Finset.mem_filter,Finset.mem_range] at hn ⊢
-    obtain ⟨⟨hnN,hmod⟩,h4⟩ := hn
-    refine ⟨hnN,?_⟩
-    have hc : canon (iter t ⟨n,n+1,0,0⟩)=.fusion := by
-      rw [canon_modulo]
-      simp only [hSdef,Finset.mem_filter] at hmod
-      push_cast at hmod ⊢
-      exact hmod.2
-    obtain ⟨k,hk,hkeq⟩ := fusion_clasica t n hc
-    refine ⟨k,?_,hkeq⟩
-    have hlog : 2*t≤Nat.log 2 n := by
-      apply Nat.le_log_of_pow_le (by norm_num)
-      rw [pow_mul]
-      norm_num
-      exact h4
-    omega
-  have hcb := conteo_bloques N (2^t) (by positivity) S (Finset.filter_subset _ _)
-  -- los n<4^t son a lo sumo 4^t
-  have hpeq : ((Finset.range N).filter (fun n => n%2^t ∈ S)).card≤
-      (((Finset.range N).filter (fun n => n%2^t ∈ S)).filter (fun n => 4^t≤n)).card+4^t := by
-    have hsplit := Finset.card_filter_add_card_filter_not
-      (s:=(Finset.range N).filter (fun n => n%2^t ∈ S)) (fun n => 4^t≤n)
-    have hsmall : (((Finset.range N).filter (fun n => n%2^t ∈ S)).filter (fun n => ¬4^t≤n)).card≤4^t := by
-      calc _ ≤ (Finset.range (4^t)).card := by
-            apply Finset.card_le_card
-            intro n hn
-            simp only [Finset.mem_filter,Finset.mem_range] at hn ⊢
-            omega
-        _ = 4^t := Finset.card_range _
-    omega
-  have hmain : ((N/2^t)*S.card:ℕ)≤(((Finset.range N).filter gao_encuentro).card)+4^t := by
-    have := Finset.card_le_card hsub
-    omega
-  -- aritmética real
-  have hdiv : ((N:ℝ)/(2:ℝ)^t-1)≤((N/2^t:ℕ):ℝ) := by
-    have h := Nat.lt_div_mul_add (a:=N) (b:=2^t) (by positivity)
-    have h' : (N:ℝ)<((N/2^t:ℕ):ℝ)*(2:ℝ)^t+(2:ℝ)^t := by exact_mod_cast h
-    have hp : (0:ℝ)<2^t := by positivity
-    rw [div_sub_one (ne_of_gt hp),div_le_iff₀ hp]
-    linarith
-  have hmainr : (((N/2^t:ℕ):ℝ))*(S.card:ℝ)≤(((Finset.range N).filter gao_encuentro).card:ℝ)+(4:ℝ)^t := by
-    exact_mod_cast hmain
-  have hp : (0:ℝ)<2^t := by positivity
-  have hcard0 : (0:ℝ)≤S.card := Nat.cast_nonneg _
-  have hSle : (S.card:ℝ)≤(2:ℝ)^t := by
-    have : S.card≤2^t := by
-      calc S.card ≤ (Finset.range (2^t)).card := Finset.card_le_card (Finset.filter_subset _ _)
-        _ = 2^t := Finset.card_range _
-    exact_mod_cast this
-  have hlow : ((N:ℝ)/(2:ℝ)^t-1)*(S.card:ℝ)≤(((Finset.range N).filter gao_encuentro).card:ℝ)+(4:ℝ)^t :=
-    le_trans (mul_le_mul_of_nonneg_right hdiv hcard0) hmainr
-  have hexp : ((N:ℝ)/(2:ℝ)^t-1)*(S.card:ℝ)=(N:ℝ)*((S.card:ℝ)/(2:ℝ)^t)-S.card := by
-    field_simp
-  have hfrac : 1-ε/2≤(S.card:ℝ)/(2:ℝ)^t := by
-    rw [le_div_iff₀ hp]; linarith
-  have hNpos : (0:ℝ)≤N := Nat.cast_nonneg _
-  have hNε : 2*((2:ℝ)^t+(4:ℝ)^t)≤ε*N := by
-    rw [div_le_iff₀ hε] at hNr; linarith
-  nlinarith
 
 end TejonasGao
 

@@ -59,18 +59,18 @@ lemma mem_partitions (n : ℕ) (p : ℕ × ℕ × ℕ) :
     unfold K at hK
     rcases hK with ⟨rfl, hy2 | rfl⟩ | ⟨hx12, rfl⟩
     · rcases (show y = 0 ∨ y = 1 ∨ y = 2 by omega) with rfl | rfl | rfl
-      · exact ⟨0, by simp only [cond, decide_eq_true_eq]; omega, by simp only [gen, Prod.mk.injEq, true_and, and_true]; omega⟩
-      · exact ⟨1, by simp only [cond, decide_eq_true_eq]; omega, by simp only [gen, Prod.mk.injEq, true_and, and_true]; omega⟩
-      · exact ⟨3, by simp only [cond, decide_eq_true_eq]; omega, by simp only [gen, Prod.mk.injEq, true_and, and_true]; omega⟩
+      · exact ⟨0, by simp [cond]; omega, by simp [gen]; omega⟩
+      · exact ⟨1, by simp [cond]; omega, by simp [gen]; omega⟩
+      · exact ⟨3, by simp [cond]; omega, by simp [gen]; omega⟩
     · rcases (show y ≤ 2 ∨ 3 ≤ y by omega) with hy2 | hy3
       · rcases (show y = 0 ∨ y = 1 ∨ y = 2 by omega) with rfl | rfl | rfl
-        · exact ⟨0, by simp only [cond, decide_eq_true_eq]; omega, by simp only [gen, Prod.mk.injEq, true_and, and_true]; omega⟩
-        · exact ⟨1, by simp only [cond, decide_eq_true_eq]; omega, by simp only [gen, Prod.mk.injEq, true_and, and_true]; omega⟩
-        · exact ⟨3, by simp only [cond, decide_eq_true_eq]; omega, by simp only [gen, Prod.mk.injEq, true_and, and_true]; omega⟩
-      · exact ⟨5, by simp only [cond, decide_eq_true_eq]; omega, by simp only [gen, Prod.mk.injEq, true_and, and_true]; omega⟩
+        · exact ⟨0, by simp [cond]; omega, by simp [gen]; omega⟩
+        · exact ⟨1, by simp [cond]; omega, by simp [gen]; omega⟩
+        · exact ⟨3, by simp [cond]; omega, by simp [gen]; omega⟩
+      · exact ⟨5, by simp [cond]; omega, by simp [gen]; omega⟩
     · rcases hx12 with rfl | rfl
-      · exact ⟨4, by simp only [cond, decide_eq_true_eq]; omega, by simp only [gen, Prod.mk.injEq, true_and, and_true]; omega⟩
-      · exact ⟨2, by simp only [cond, decide_eq_true_eq]; omega, by simp only [gen, Prod.mk.injEq, true_and, and_true]; omega⟩
+      · exact ⟨4, by simp [cond]; omega, by simp [gen]; omega⟩
+      · exact ⟨2, by simp [cond]; omega, by simp [gen]; omega⟩
   · rintro ⟨i, hc, hg⟩
     fin_cases i <;> simp only [cond, gen, Prod.mk.injEq, decide_eq_true_eq] at hc hg <;>
       obtain ⟨rfl, rfl, rfl⟩ := hg <;>

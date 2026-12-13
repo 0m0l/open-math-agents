@@ -1,5 +1,7 @@
 import OMAReductions.R_oeis_a007691_R1
 
+open ArithmeticFunction
+
 /-!
 # Proof of `oeis-a007691.R1.H1`
 
@@ -8,8 +10,8 @@ is a perfect number.
 -/
 
 private lemma sigma_one_two_pow (k : ℕ) :
-    ArithmeticFunction.sigma 1 (2 ^ k) = 2 ^ (k + 1) - 1 := by
-  rw [ArithmeticFunction.sigma_one_apply_prime_pow Nat.prime_two]
+    sigma 1 (2 ^ k) = 2 ^ (k + 1) - 1 := by
+  rw [sigma_one_apply_prime_pow Nat.prime_two]
   induction k with
   | zero => decide
   | succ k ih =>
@@ -36,13 +38,14 @@ theorem OMA.solution : OMA.R_oeis_a007691_R1.H1 := by
     (Nat.prime_two.coprime_iff_not_dvd.mpr hnot2).pow_left k
   have hpos : 0 < 2 ^ k * p := Nat.mul_pos (Nat.pos_of_ne_zero (by positivity)) hp.pos
   rw [Nat.perfect_iff_sum_divisors_eq_two_mul hpos]
-  have hsum : ∑ i ∈ (2 ^ k * p).divisors, i = ArithmeticFunction.sigma 1 (2 ^ k * p) := by
-    simp [ArithmeticFunction.sigma_apply]
-  rw [hsum, ArithmeticFunction.isMultiplicative_sigma.map_mul_of_coprime hcop,
+  have hsum : ∑ i ∈ (2 ^ k * p).divisors, i = sigma 1 (2 ^ k * p) := by
+    simp [sigma_apply]
+  rw [hsum, isMultiplicative_sigma.map_mul_of_coprime hcop,
     sigma_one_two_pow k]
-  have hsigp : ArithmeticFunction.sigma 1 p = p + 1 := by
-    have h := ArithmeticFunction.sigma_one_apply_prime_pow hp (i := 1)
+  have hsigp : sigma 1 p = p + 1 := by
+    have h := sigma_one_apply_prime_pow hp (i := 1)
     simp [Finset.sum_range_succ] at h
     omega
   rw [hsigp, hp_add, show 2 ^ (k + 1) - 1 = p from rfl, pow_succ']
   ring
+

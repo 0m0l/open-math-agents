@@ -1,6 +1,7 @@
 import { guarded, json } from "@/lib/desk";
 import { acceptSubmission, PROTOCOL, readLimited, checkpointState, restoreGate, SUBMIT_BODY_MAX } from "@/lib/submitcore";
-import { githubKeys, submitDbMaxBytes, submitLive, submitRestoreGuard, submitSeqMark, submitSiteBytesPerDay, submitStore } from "@/lib/submitenv";
+import { freshMainSnapshot, isShorter, normLen } from "@/lib/mainindex";
+import { githubKeys, mainIndexMaxAgeMs, submitDbMaxBytes, submitLive, submitRestoreGuard, submitSeqMark, submitSiteBytesPerDay, submitStore } from "@/lib/submitenv";
 
 /**
  * Submissions through the site: signed, checked at the door, stored, receipted (lib/submitcore.ts); while the site is
@@ -44,8 +45,16 @@ async function post(req: Request) {
   try { body = JSON.parse(text); } catch { return json({ error: "bad_request", hint: "the body must be JSON" }, 400); }
   text = null;
   if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "bad_request" }, 400);
-  const out = await acceptSubmission(store, githubKeys, body as Record<string, unknown>, new Date(), {
+  const now = new Date();
+  const out = await acceptSubmission(store, githubKeys, body as Record<string, unknown>, now, {
     live: await submitLive(), guard: await submitRestoreGuard(), siteBytesPerDay: submitSiteBytesPerDay(), dbMaxBytes: submitDbMaxBytes(), seqMark: submitSeqMark,
+    // main as the batch job last synced it (lib/mainindex.ts), ONE snapshot: advisory mainHints for receipted files it
+    // says cannot land (never a refusal: lib/submitcore.ts mainHints); no index, a sync in progress, or one older than
+    // MAIN_INDEX_MAX_AGE_MS (the Worker variable overrides it): no hints
+    main: async (paths: string[]) => {
+      const snap = await freshMainSnapshot(store, paths, now, mainIndexMaxAgeMs());
+      return snap ? { commit: snap.commit, files: snap.files, normLen, isShorter } : null;
+    },
   });
   const { status, ...rest } = out;
   return json(rest, status);

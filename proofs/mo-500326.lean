@@ -1,5 +1,14 @@
 import OMAStatements.S_mo_500326
 
+/-!
+Adapted from MJ Kang's merged global-sheet proof (Git blob ffaa573c7ce4b38dfe940453d48ab2313864fb58).
+Credit for this revision: @syominnikita.
+This version derives convergence at zero for any bounded root germ before constructing its sheet.
+The same compactness argument then supplies both the left endpoint and the disk bound.
+At the right endpoint, convergence to the set of cluster points excludes an intermediate
+distance before applying the intermediate value theorem.
+-/
+
 noncomputable section
 
 namespace AlgebraicSheet
@@ -31,6 +40,9 @@ lemma eval_ne {e : ℕ} {P : ℂ[X]} (hP : P.eval 0 ≠ 0) {z u : ℂ} (eq : Equ
   have hu : u^e = 0 := by simpa [Equation,h] using eq
   have := eq_zero_of_pow_eq_zero hu
   exact hP (this ▸ h)
+
+lemma ratio_root {e : ℕ} {P : ℂ[X]} (hP : P.eval 0 ≠ 0) {z u : ℂ}
+    (eqn : Equation e P z u) : ratio e P u = z := (div_eq_iff (eval_ne hP eqn)).mpr eqn
 
 lemma unit_lt {e : ℕ} {P : ℂ[X]} (bd : ∀ u, ‖u‖ ≤ 1 → ‖P.eval u‖ ≤ 1)
     {z u : ℂ} (hz : ‖z‖ < 1) (hu : ‖u‖ ≤ 1) (h : Equation e P z u) : ‖u‖ < 1 := by
@@ -149,39 +161,40 @@ lemma cluster_eq {l : Filter ℝ} {c : ℂ} {e : ℕ} {P : ℂ[X]} {b : ℝ → 
   have rhs := zz.mul (P.continuous.continuousAt.tendsto.comp bb)
   exact tendsto_nhds_unique_of_eventuallyEq lhs rhs ((show L ≤ l from inf_le_right) eqn)
 
+lemma bounded_germ_limit {e : ℕ} {P : ℂ[X]} {f : ℝ → ℂ}
+    (bounded : ∃ M : ℝ, ∀ᶠ t in 𝓝[>] (0:ℝ), ‖f t‖ ≤ M)
+    (roots : ∀ᶠ t : ℝ in 𝓝[>] 0, Equation e P t (f t)) :
+    Tendsto f (𝓝[>] (0:ℝ)) (𝓝 0) := by
+  obtain ⟨M,hM⟩ := bounded
+  apply (isCompact_closedBall (0:ℂ) M).tendsto_nhds_of_unique_mapClusterPt
+    (hM.mono fun _ h => mem_closedBall_zero_iff.mpr h)
+  intro w _ hw
+  have eqn := cluster_eq (Complex.continuous_ofReal.continuousAt.tendsto.mono_left
+    (nhdsWithin_le_nhds : 𝓝[>] (0:ℝ) ≤ 𝓝 0)) roots hw
+  exact eq_zero_of_pow_eq_zero (by simpa [Equation] using eqn : w^e = 0)
+
 lemma endpoint_limit {b : ℝ → ℂ} {s : Set ℂ} (fin : s.Finite)
     (cont : ContinuousOn b (Ioo (0:ℝ) 1))
     (bounded : ∀ᶠ t in 𝓝[<] (1:ℝ), b t ∈ closedDisk)
     (roots : ∀ w, MapClusterPt w (𝓝[<] (1:ℝ)) b → w ∈ s) :
     ∃ w, Tendsto b (𝓝[<] (1:ℝ)) (𝓝 w) := by
-  have compact : IsCompact closedDisk := isCompact_closedBall _ _
-  obtain ⟨x,_,hx⟩ := compact.exists_mapClusterPt_of_frequently bounded.frequently
-  refine ⟨x,compact.tendsto_nhds_of_unique_mapClusterPt bounded ?_⟩
-  intro y _ hy
+  have K : IsCompact closedDisk := isCompact_closedBall _ _
+  obtain ⟨x, _, hx⟩ := K.exists_mapClusterPt_of_frequently bounded.frequently
+  refine ⟨x, K.tendsto_nhds_of_unique_mapClusterPt bounded fun y _ hy => ?_⟩
   by_contra ne
   let d := fun u : ℂ => dist u x
-  have dpos : 0 < d y := dist_pos.mpr ne
-  obtain ⟨r,hr,notin⟩ := ((Ioo_infinite dpos).sdiff (fin.image d)).nonempty
-  have nearX : ∃ᶠ t in 𝓝[<] (1:ℝ), d (b t) < r := hx.frequently
-    (show ∀ᶠ u in 𝓝 x, d u < r from (continuous_id.dist continuous_const).continuousAt.eventually_lt_const (by simpa [d] using hr.1))
-  have nearY : ∃ᶠ t in 𝓝[<] (1:ℝ), r < d (b t) := hy.frequently
-    ((continuous_id.dist continuous_const).continuousAt.eventually_const_lt hr.2)
-  have hit : ∃ᶠ t in 𝓝[<] (1:ℝ), d (b t) = r := by
-    apply (nhdsLT_basis (1:ℝ)).frequently_iff.mpr
-    intro a ha
-    let I := Ioo (max a 0) 1
-    have memI : I ∈ 𝓝[<] (1:ℝ) := (nhdsLT_basis (1:ℝ)).mem_of_mem (max_lt ha zero_lt_one)
-    obtain ⟨t,hx,ht⟩ := (nearX.and_eventually (show ∀ᶠ z in 𝓝[<] (1:ℝ), z ∈ I from memI)).exists
-    obtain ⟨u,hy,hu⟩ := (nearY.and_eventually (show ∀ᶠ z in 𝓝[<] (1:ℝ), z ∈ I from memI)).exists
-    have sub : I ⊆ Ioo (0:ℝ) 1 := fun _ hv => ⟨(le_max_right _ _).trans_lt hv.1,hv.2⟩
-    have cI : ContinuousOn (fun t => d (b t)) I := (continuous_id.dist (continuous_const (y := x))).comp_continuousOn (cont.mono sub)
-    obtain ⟨v,hv,hvr⟩ := isPreconnected_Ioo.intermediate_value ht hu cI ⟨hx.le,hy.le⟩
-    exact ⟨v,⟨(le_max_left _ _).trans_lt hv.1,hv.2⟩,hvr⟩
-  have compactR : IsCompact (closedDisk ∩ {u | d u = r}) :=
-    compact.inter_right (isClosed_eq (continuous_id.dist continuous_const) continuous_const)
-  obtain ⟨w,hw,hc⟩ := compactR.exists_mapClusterPt_of_frequently
-    ((hit.and_eventually bounded).mono fun _ h => ⟨h.2,h.1⟩)
-  exact notin ⟨w,roots w hc,hw.2⟩
+  have D : Continuous d := continuous_id.dist continuous_const
+  obtain ⟨r, hr, h⟩ := ((Ioo_infinite (dist_pos.mpr ne)).sdiff (fin.image d)).nonempty
+  have T := K.tendsto_nhdsSet_of_mapClusterPt bounded fun w _ hw => roots w hw
+  have avoid : ∀ᶠ t in 𝓝[<] (1:ℝ), d (b t) ≠ r :=
+    T ((isOpen_ne_fun D continuous_const).mem_nhdsSet.mpr fun w hw he => h ⟨w, hw, he⟩)
+  obtain ⟨a, ha, H⟩ := (nhdsLT_basis (1:ℝ)).mem_iff.mp (avoid.and (Ioo_mem_nhdsLT zero_lt_one))
+  have I := (nhdsLT_basis (1:ℝ)).mem_of_mem ha
+  obtain ⟨t, ht, h₁⟩ := ((hx.frequently (D.continuousAt.eventually_lt_const (by simpa [d] using hr.1))).and_eventually I).exists
+  obtain ⟨u, hu, h₂⟩ := ((hy.frequently (D.continuousAt.eventually_const_lt hr.2)).and_eventually I).exists
+  obtain ⟨v,hv,eq⟩ := isPreconnected_Ioo.intermediate_value h₁ h₂
+    (D.comp_continuousOn (cont.mono fun _ hw => (H hw).2)) ⟨ht.le,hu.le⟩
+  exact (H hv).1 eq
 
 lemma local_sheet {e : ℕ} {P : ℂ[X]} {t : ℝ} {b : ℝ → ℂ}
     (ct : ContinuousAt b t) (hp : P.eval (b t) ≠ 0)
@@ -217,7 +230,7 @@ lemma seed {e : ℕ} {P : ℂ[X]} (hP : P.eval 0 ≠ 0)
     rw [Nat.eq_zero_of_le_zero he,pow_zero,norm_one,norm_mul] at hh
     nlinarith [mul_le_mul_of_nonneg_left (bd u hu.le) (norm_nonneg (t:ℂ))]
   have pn := eval_ne hP eqn
-  have rr : ratio e P u = (t:ℂ) := (div_eq_iff pn).mpr eqn
+  have rr := ratio_root hP eqn
   let t0 : Time := ⟨t,ht⟩
   let u0 : good e P := ⟨u,hu,pn,rr ▸ ht'⟩
   letI : ContractibleSpace Time := (convex_Ioo (0:ℝ) 1).contractibleSpace ⟨t,ht⟩
@@ -243,11 +256,7 @@ lemma seed {e : ℕ} {P : ℂ[X]} (hP : P.eval 0 ≠ 0)
       (eval_ne hP (rt r hr)) ?_ (reg r hr _ (inside r hr) (rt r hr))⟩
     exact (show ∀ᶠ z in 𝓝 r, z ∈ Ioo (0:ℝ) 1 from Ioo_mem_nhds hr.1 hr.2).mono (fun z hz => rt z hz)
   · have I0 : ∀ᶠ z in 𝓝[>] (0:ℝ), z ∈ Ioo (0:ℝ) 1 := Ioo_mem_nhdsGT zero_lt_one
-    apply (isCompact_closedBall (0:ℂ) 1).tendsto_nhds_of_unique_mapClusterPt (I0.mono disk)
-    intro w _ hw
-    have ew := cluster_eq (Complex.continuous_ofReal.continuousAt.tendsto.mono_left
-      (nhdsWithin_le_nhds : 𝓝[>] (0:ℝ) ≤ 𝓝 0)) (I0.mono rt) hw
-    exact eq_zero_of_pow_eq_zero (by simpa [Equation] using ew : w^e = 0)
+    exact bounded_germ_limit ⟨1,I0.mono fun z hz => (inside z hz).le⟩ (I0.mono rt)
   · have I1 : ∀ᶠ z in 𝓝[<] (1:ℝ), z ∈ Ioo (0:ℝ) 1 := Ioo_mem_nhdsLT zero_lt_one
     apply endpoint_limit (finite_roots he hP (z := 1) one_ne_zero) bc (I1.mono disk)
     intro w hw
@@ -279,20 +288,11 @@ lemma germ {e : ℕ} {P : ℂ[X]} (hP : P.eval 0 ≠ 0)
     (ef : ∀ t ∈ Ioo 0 δ, Equation e P t (f t))
     (bounded : ∃ M : ℝ, ∀ᶠ t in 𝓝[>] (0:ℝ), ‖f t‖ ≤ M) :
     ∃ b, Sheet e P b ∧ f =ᶠ[𝓝[>] (0:ℝ)] b := by
-  obtain ⟨M,hM⟩ := bounded
-  obtain ⟨C,hC⟩ := (isCompact_closedBall (0:ℂ) M).bddAbove_image P.continuous.norm.continuousOn
-  have small : ∀ᶠ (t : ℝ) in 𝓝[>] (0:ℝ), ‖f t‖ < 1 ∧ t ∈ Ioo 0 δ ∧ t ∈ Ioo (0:ℝ) 1 := by
-    have lim : Tendsto (fun t : ℝ => t*C) (𝓝[>] (0:ℝ)) (𝓝 0) := by
-      simpa using (tendsto_id.mono_left (nhdsWithin_le_nhds : 𝓝[>] (0:ℝ) ≤ 𝓝 0)).mul_const C
-    filter_upwards [hM,lim.eventually_lt_const zero_lt_one,Ioo_mem_nhdsGT hδ,
-      Ioo_mem_nhdsGT (zero_lt_one : (0:ℝ)<1)] with t hMt hCt ht ht'
-    refine ⟨?_,ht,ht'⟩
-    by_contra! hf
-    have hu := congrArg norm (ef t ht)
-    rw [norm_pow,norm_mul,Complex.norm_real,Real.norm_eq_abs,abs_of_pos ht.1] at hu
-    have hPt : ‖P.eval (f t)‖ ≤ C := hC ⟨f t,mem_closedBall_zero_iff.mpr hMt,rfl⟩
-    linarith [one_le_pow₀ hf (n := e),mul_le_mul_of_nonneg_left hPt ht.1.le]
-  obtain ⟨a,ha,H⟩ := (nhdsGT_basis (0:ℝ)).mem_iff.mp small
+  have Iδ : ∀ᶠ t : ℝ in 𝓝[>] 0, t ∈ Ioo 0 δ := Ioo_mem_nhdsGT hδ
+  have lim := bounded_germ_limit bounded (Iδ.mono ef)
+  have inside := lim.norm.eventually_lt_const (by simp : ‖(0:ℂ)‖ < 1)
+  obtain ⟨a,ha,H⟩ := (nhdsGT_basis (0:ℝ)).mem_iff.mp
+    (inside.and (Iδ.and (Ioo_mem_nhdsGT (zero_lt_one : (0:ℝ) < 1))))
   let T := Ioo (0:ℝ) a
   have hT (r : T) := H r.2
   let s : T := ⟨a/2,by constructor <;> linarith⟩
@@ -304,27 +304,20 @@ lemma germ {e : ℕ} {P : ℂ[X]} (hP : P.eval 0 ≠ 0)
     exact ((hg.continuousAt.comp Complex.continuous_ofReal.continuousAt).congr_of_eventuallyEq agree).continuousWithinAt
   have B : Continuous (fun r : T => b r) := continuousOn_iff_continuous_domRestrict.mp (bc.mono (fun _ hr => (H hr).2.2))
   let S : Set T := {r | f r = b r}
-  have closedS : IsClosed S := isClosed_eq A B
   have openS : IsOpen S := by
     apply isOpen_iff_mem_nhds.mpr
     intro r hr
     change f r = b r at hr
     have eqn := ef r (hT r).2.1
-    have pn := eval_ne hP eqn
-    obtain ⟨an,dr⟩ := ordinary pn eqn (reg r (hT r).2.2 _ (hT r).1 eqn)
+    obtain ⟨an,dr⟩ := ordinary (eval_ne hP eqn) eqn (reg r (hT r).2.2 _ (hT r).1 eqn)
     let inv := an.hasStrictDerivAt.localInverse _ _ _ dr
     have iv : ∀ᶠ w in 𝓝 (f r), inv (ratio e P w) = w := an.hasStrictDerivAt.eventually_left_inverse dr
-    have iv2 : ∀ᶠ w in 𝓝 (b r), inv (ratio e P w) = w := hr ▸ iv
-    filter_upwards [A.continuousAt.tendsto iv,B.continuousAt.tendsto iv2] with q h1 h2
-    change inv (ratio e P (f q)) = f q at h1
-    change inv (ratio e P (b q)) = b q at h2
-    have eqf := ef q (hT q).2.1
-    have eqb := (hb.1 q (hT q).2.2).2.1
-    have Rf : ratio e P (f q) = (q.val:ℂ) := (div_eq_iff (eval_ne hP eqf)).mpr eqf
-    have Rb : ratio e P (b q) = (q.val:ℂ) := (div_eq_iff (eval_ne hP eqb)).mpr eqb
-    exact h1.symm.trans ((congrArg inv (Rf.trans Rb.symm)).trans h2)
+    filter_upwards [A.continuousAt.tendsto iv,B.continuousAt.tendsto (hr ▸ iv)] with q h₁ h₂
+    have same := (ratio_root hP (ef q (hT q).2.1)).trans
+      (ratio_root hP (hb.1 q (hT q).2.2).2.1).symm
+    exact h₁.symm.trans ((congrArg inv same).trans h₂)
   letI : PreconnectedSpace T := isPreconnected_iff_preconnectedSpace.mp isPreconnected_Ioo
-  have all : S = univ := (show IsClopen S from ⟨closedS,openS⟩).eq_univ ⟨s,hseed.symm⟩
+  have all : S = univ := (show IsClopen S from ⟨isClosed_eq A B,openS⟩).eq_univ ⟨s,hseed.symm⟩
   refine ⟨b,hb,(nhdsGT_basis (0:ℝ)).mem_iff.mpr ⟨a,ha,?_⟩⟩
   intro r hr
   exact (show (⟨r,hr⟩ : T) ∈ S from all ▸ mem_univ _)

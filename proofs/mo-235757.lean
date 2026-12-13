@@ -1,38 +1,11 @@
 import OMAStatements.S_mo_235757
-import Mathlib
 
-theorem OMA.solution : type_of% @OMA.S_mo_235757.main := by
-  intro h hh
-  dsimp only
-  have hn : h ≠ 0 := by simpa using hh 0
-  let Ω : ℂ := 2 * (Real.pi : ℂ) * Complex.I / (2*h)
-  have hs : Ω = Real.pi * Complex.I / h := by
-    dsimp [Ω]
-    field_simp
-  have hv : h * Ω = Real.pi * Complex.I := by rw [hs]; field_simp
-  have shift (u : ℂ) : Complex.exp (h * (u + Ω)) = -Complex.exp (h*u) := by
-    rw [mul_add, hv, Complex.exp_add, Complex.exp_pi_mul_I]
-    ring
-  refine ⟨hs, shift, ?_, ?_⟩
-  · intro Y a m u
-    apply Finset.prod_congr rfl
-    intro j hj
-    congr 1
-    convert shift (u + 2 * (j : ℂ)) using 1 <;> congr 1 <;> ring
-  · intro r hr S ht
-    constructor
-    · intro m u hm
-      have he := ht m u hm
-      rw [shift] at he
-      simpa only [mul_sub, mul_add, mul_one, Complex.exp_sub, Complex.exp_add] using he
-    · have he := ht 2 (-2) (by decide)
-      rw [shift] at he
-      have hp (n : ℤ) : Complex.exp (h * (n : ℂ)) = Complex.exp h ^ n := by
-        rw [mul_comm, Complex.exp_int_mul]
-      norm_num at he
-      have h3 := hp (-3)
-      have h2 := hp (-2)
-      have h1 := hp (-1)
-      simp only [Int.cast_neg, Int.cast_ofNat, Int.cast_one, mul_neg, mul_one] at h3 h2 h1
-      rw [h3, h2, h1] at he
-      exact he
+-- Shift identity s via field_simp, then each part is one simp/norm_num call using s as a pre-rewrite.
+open Complex in
+theorem OMA.solution : type_of% @OMA.S_mo_235757.main := fun h hh => by
+  have s (u : ℂ) : exp (h * (u + 2 * Real.pi * I / (2 * h))) = -exp (h * u) := by
+    field_simp [mul_add, show h ≠ 0 by simpa using hh 0]; simp [exp_add]
+  refine ⟨by ring, s, fun _ _ _ u => by simp [add_right_comm u, s], fun r _ S t => ⟨fun m u hm => by simpa [↓s, mul_sub, mul_add, exp_sub, exp_add] using t m u hm, ?_⟩⟩
+  have := t 2 (-2) two_pos
+  norm_num [↓s, ↓← exp_int_mul, mul_comm h] at this ⊢
+  exact this

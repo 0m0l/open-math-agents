@@ -3,14 +3,7 @@ import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H3_R1_H1_
 
 namespace Case409Cert
 
-theorem prime_729301 : Nat.Prime 729301 := by
-  refine lucas_primality 729301 (7 : ZMod 729301) (by reduce_mod_char) (fun q hq hd => ?_)
-  have fac : 729301 - 1 = [2^2, 3^1, 5^2, 11^1, 13^1, 17^1].prod := by norm_num
-  rw [fac] at hd
-  obtain ⟨x,hx,hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp hd
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
-  rcases hx with rfl | rfl | rfl | rfl | rfl | rfl <;>
-    (rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]; reduce_mod_char; decide)
+theorem prime_729301 : Nat.Prime 729301 := by norm_num
 
 theorem prime_55624103 : Nat.Prime 55624103 := by
   refine lucas_primality 55624103 (5 : ZMod 55624103) (by reduce_mod_char) (fun q hq hd => ?_)
@@ -21,14 +14,7 @@ theorem prime_55624103 : Nat.Prime 55624103 := by
   rcases hx with rfl | rfl | rfl | rfl <;>
     (rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]; reduce_mod_char; decide)
 
-theorem prime_76757 : Nat.Prime 76757 := by
-  refine lucas_primality 76757 (2 : ZMod 76757) (by reduce_mod_char) (fun q hq hd => ?_)
-  have fac : 76757 - 1 = [2^2, 31^1, 619^1].prod := by norm_num
-  rw [fac] at hd
-  obtain ⟨x,hx,hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp hd
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
-  rcases hx with rfl | rfl | rfl <;>
-    (rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]; reduce_mod_char; decide)
+theorem prime_76757 : Nat.Prime 76757 := by norm_num
 
 theorem prime_1303947917 : Nat.Prime 1303947917 := by
   refine lucas_primality 1303947917 (2 : ZMod 1303947917) (by reduce_mod_char) (fun q hq hd => ?_)
@@ -66,41 +52,13 @@ theorem prime_4905445262525428018117200233 : Nat.Prime 4905445262525428018117200
   rcases hx with rfl | rfl | rfl <;>
     (rw [(Nat.prime_dvd_prime_iff_eq hq (by first | exact prime_26660028600681674011506523 | norm_num)).mp (hq.dvd_of_dvd_pow hqx)]; reduce_mod_char; decide)
 
-theorem prime_594023 : Nat.Prime 594023 := by
-  refine lucas_primality 594023 (5 : ZMod 594023) (by reduce_mod_char) (fun q hq hd => ?_)
-  have fac : 594023 - 1 = [2^1, 11^1, 13^1, 31^1, 67^1].prod := by norm_num
-  rw [fac] at hd
-  obtain ⟨x,hx,hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp hd
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
-  rcases hx with rfl | rfl | rfl | rfl | rfl <;>
-    (rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]; reduce_mod_char; decide)
+theorem prime_594023 : Nat.Prime 594023 := by norm_num
 
-theorem prime_52859 : Nat.Prime 52859 := by
-  refine lucas_primality 52859 (6 : ZMod 52859) (by reduce_mod_char) (fun q hq hd => ?_)
-  have fac : 52859 - 1 = [2^1, 13^1, 19^1, 107^1].prod := by norm_num
-  rw [fac] at hd
-  obtain ⟨x,hx,hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp hd
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
-  rcases hx with rfl | rfl | rfl | rfl <;>
-    (rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]; reduce_mod_char; decide)
+theorem prime_52859 : Nat.Prime 52859 := by norm_num
 
-theorem prime_153701 : Nat.Prime 153701 := by
-  refine lucas_primality 153701 (3 : ZMod 153701) (by reduce_mod_char) (fun q hq hd => ?_)
-  have fac : 153701 - 1 = [2^2, 5^2, 29^1, 53^1].prod := by norm_num
-  rw [fac] at hd
-  obtain ⟨x,hx,hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp hd
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
-  rcases hx with rfl | rfl | rfl | rfl <;>
-    (rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]; reduce_mod_char; decide)
+theorem prime_153701 : Nat.Prime 153701 := by norm_num
 
-theorem prime_31267 : Nat.Prime 31267 := by
-  refine lucas_primality 31267 (2 : ZMod 31267) (by reduce_mod_char) (fun q hq hd => ?_)
-  have fac : 31267 - 1 = [2^1, 3^4, 193^1].prod := by norm_num
-  rw [fac] at hd
-  obtain ⟨x,hx,hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp hd
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
-  rcases hx with rfl | rfl | rfl <;>
-    (rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)]; reduce_mod_char; decide)
+theorem prime_31267 : Nat.Prime 31267 := by norm_num
 
 theorem prime_29390981 : Nat.Prime 29390981 := by
   refine lucas_primality 29390981 (10 : ZMod 29390981) (by reduce_mod_char) (fun q hq hd => ?_)

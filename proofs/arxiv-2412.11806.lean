@@ -8,10 +8,8 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2412_11806.main := by
   let e := fun k : ℕ => x k - (α * k + β * Real.log k + C)
   let b := fun k : ℕ => β * Real.log k + C + e k
   have hk : Tendsto (fun k : ℕ => (k : ℝ)) atTop atTop := tendsto_natCast_atTop_atTop
-  have hs : Tendsto (fun k : ℕ => Real.sqrt k) atTop atTop :=
-    Real.tendsto_sqrt_atTop.comp hk
   have hsi : Tendsto (fun k : ℕ => (Real.sqrt k)⁻¹) atTop (𝓝 0) :=
-    tendsto_inv_atTop_zero.comp hs
+    tendsto_inv_atTop_zero.comp (Real.tendsto_sqrt_atTop.comp hk)
   have hlog : Tendsto (fun k : ℕ => Real.log k / Real.sqrt k) atTop (𝓝 0) := by
     have h := ((isLittleO_log_rpow_atTop (r := (1 / 2 : ℝ)) (by norm_num)).comp_tendsto
       hk).tendsto_div_nhds_zero
@@ -34,7 +32,7 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2412_11806.main := by
     simp only [add_zero] at h
     refine h.congr' ?_
     filter_upwards [eventually_gt_atTop (0 : ℕ)] with k h
-    have hn : (k : ℝ) ≠ 0 := by exact_mod_cast (ne_of_gt h)
+    have hn : (k : ℝ) ≠ 0 := by exact_mod_cast h.ne'
     dsimp [b, e]
     field_simp
     <;> ring
@@ -46,10 +44,9 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2412_11806.main := by
   simp only [sub_zero, zero_div] at hlim
   refine hlim.congr' ?_
   filter_upwards [eventually_gt_atTop (0 : ℕ)] with k h
-  have hn : (k : ℝ) ≠ 0 := by exact_mod_cast (ne_of_gt h)
-  have hs0 : Real.sqrt k ≠ 0 := by positivity
-  have hb : b k = x k - α * k := by dsimp [b, e]; ring
+  have hn : (k : ℝ) ≠ 0 := by exact_mod_cast h.ne'
   simp only [Pi.div_apply]
-  rw [div_pow, Real.sq_sqrt (by positivity), hb]
-  field_simp [hα, hn, ne_of_gt (hx k)]
+  rw [div_pow, Real.sq_sqrt (by positivity),
+    show b k = x k - α * k by dsimp [b, e]; ring]
+  field_simp [hα, hn, (hx k).ne']
   <;> ring

@@ -2,14 +2,13 @@ import OMAStatements.S_oeis_a243610
 import Mathlib
 
 /-!
-Disproof of Kimberling's conjecture on OEIS A243610: row 43 contains no Fibonacci number and no
-negative of one. This is the counterexample of D. Cox and K. McLellan, Fibonacci Quart. 55
-(2017), 105-113 (linked from the entry), whose generations `G_i` agree with the rows for `i ≥ 3`.
+Cox and McLellan found the first counterexample to Kimberling's conjecture in row 43
+(Fibonacci Quarterly 55 (2017), 105–113). Their generations agree with the OEIS rows
+from row 3 onward. Building on ishaanko's disproof in #62231, we certify minimality.
 
-Membership in a row is decided by descent: `2x` is even and `1 - 2x` is odd, so for `n ≥ 5`,
-`z ∈ row n` iff `z` is even and `z/2 ∈ row (n-1)`, or `z` is odd and `(1-z)/2 ∈ row (n-2)`.
-This gives a fast Boolean test `memB`. Elements of row `n` satisfy `|z| ≤ 2^n`, and
-`F(64) > 2^43`, so only `F(0), ..., F(63)` and their negatives need testing in row 43.
+Beyond the four initial rows, parity determines the unique candidate parent of each integer.
+Since every entry of row n has magnitude at most 2^n and F(64) > 2^43, testing the two signs
+of F(0) through F(63) decides whether each of the first 43 rows has a witness.
 -/
 
 namespace OMA.A243610Proof
@@ -25,86 +24,69 @@ def memB : ℕ → ℤ → Bool
   | 4, z => z = -3 || z = -2 || z = 8
   | n + 5, z => if z % 2 = 0 then memB (n + 4) (z / 2) else memB (n + 3) ((1 - z) / 2)
 
-theorem mem_row_succ (n : ℕ) (z : ℤ) :
-    z ∈ row (n + 5) ↔
-      (z % 2 = 0 ∧ z / 2 ∈ row (n + 4)) ∨ (z % 2 ≠ 0 ∧ (1 - z) / 2 ∈ row (n + 3)) := by
-  simp only [row, Finset.mem_union, Finset.mem_image]
+theorem mem_iff : ∀ n (z : ℤ), z ∈ row n ↔ memB n z = true
+  | 0, z | 1, z | 2, z | 3, z | 4, z => by simp [row, memB] <;> tauto
+  | n + 5, z => by
+    simp only [row, Finset.mem_union, Finset.mem_image, memB]
+    split_ifs with hz
+    · rw [← mem_iff (n + 4)]
+      constructor
+      · rintro (⟨x, hx, rfl⟩ | ⟨x, hx, rfl⟩)
+        · simpa using hx
+        · omega
+      · exact fun hx => Or.inl ⟨_, hx, by omega⟩
+    · rw [← mem_iff (n + 3)]
+      constructor
+      · rintro (⟨x, hx, rfl⟩ | ⟨x, hx, rfl⟩)
+        · omega
+        · simpa using hx
+      · exact fun hx => Or.inr ⟨_, hx, by omega⟩
+
+theorem bound (n : ℕ) : ∀ z ∈ row n, -(2 : ℤ) ^ n ≤ z ∧ z ≤ 2 ^ n := by
+  induction n using row.induct <;> intro z hz
+  case case6 n ih₁ ih₂ =>
+    simp only [row, Finset.mem_union, Finset.mem_image] at hz
+    rcases hz with ⟨x, hx, rfl⟩ | ⟨x, hx, rfl⟩
+    · have := ih₁ x hx
+      rw [pow_succ]
+      omega
+    · have := ih₂ x hx
+      have := (show (0 : ℤ) < 2 ^ (n + 3) by positivity)
+      rw [pow_succ (2 : ℤ) (n + 4), pow_succ (2 : ℤ) (n + 3)]
+      omega
+  all_goals simp [row] at hz <;> norm_num <;> omega
+
+/-- The finite test scans both signs of the first 64 Fibonacci numbers. -/
+def scan (n : ℕ) : Bool :=
+  (List.range 64).any fun k => memB n (Nat.fib k) || memB n (-(Nat.fib k : ℤ))
+
+def Hit (n : ℕ) : Prop :=
+  ∃ k, (Nat.fib k : ℤ) ∈ row n ∨ -(Nat.fib k : ℤ) ∈ row n
+
+theorem scan_correct {n : ℕ} (hn : n ≤ 43) : Hit n ↔ scan n := by
+  simp only [Hit, scan, List.any_eq_true, List.mem_range, Bool.or_eq_true, ← mem_iff]
   constructor
-  · rintro (⟨x, hx, rfl⟩ | ⟨x, hx, rfl⟩)
-    · left
-      refine ⟨by omega, ?_⟩
-      rwa [show 2 * x / 2 = x by omega]
-    · right
-      refine ⟨by omega, ?_⟩
-      rwa [show (1 - (1 - 2 * x)) / 2 = x by omega]
-  · rintro (⟨h, hx⟩ | ⟨h, hx⟩)
-    · exact Or.inl ⟨z / 2, hx, by omega⟩
-    · exact Or.inr ⟨(1 - z) / 2, hx, by omega⟩
+  · rintro ⟨k, hk⟩
+    refine ⟨k, ?_, hk⟩
+    by_contra! h
+    have cutoff := lt_of_lt_of_le (by decide +kernel : 2 ^ 43 < Nat.fib 64) (Nat.fib_mono h)
+    have large : (2 : ℤ) ^ n < Nat.fib k :=
+      (pow_le_pow_right₀ (by norm_num : (1 : ℤ) ≤ 2) hn).trans_lt (by exact_mod_cast cutoff)
+    rcases hk with h | h <;> have := bound n _ h <;> omega
+  · rintro ⟨k, _, hk⟩
+    exact ⟨k, hk⟩
 
-theorem mem_iff : ∀ n (z : ℤ), z ∈ row n ↔ memB n z = true := by
-  intro n
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    intro z
-    match n, ih with
-    | 0, _ => simp [row, memB]
-    | 1, _ => simp [row, memB]
-    | 2, _ => simp [row, memB]
-    | 3, _ => simp [row, memB]
-    | 4, _ => simp [row, memB]; tauto
-    | n + 5, ih =>
-      rw [mem_row_succ, ih (n + 4) (by omega), ih (n + 3) (by omega)]
-      simp only [memB]
-      split_ifs with h <;> simp [h]
-
-theorem bound : ∀ n (z : ℤ), z ∈ row n → -2 ^ n ≤ z ∧ z ≤ 2 ^ n := by
-  intro n
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    intro z hz
-    match n, ih, hz with
-    | 0, _, hz => simp [row] at hz
-    | 1, _, hz => simp [row] at hz; subst hz; norm_num
-    | 2, _, hz => simp [row] at hz; rcases hz with rfl | rfl <;> norm_num
-    | 3, _, hz => simp [row] at hz; rcases hz with rfl | rfl <;> norm_num
-    | 4, _, hz => simp [row] at hz; rcases hz with rfl | rfl | rfl <;> norm_num
-    | n + 5, ih, hz =>
-      simp only [row, Finset.mem_union, Finset.mem_image] at hz
-      have e4 : (2 : ℤ) ^ (n + 5) = 2 * 2 ^ (n + 4) := by ring
-      have e3 : (2 : ℤ) ^ (n + 4) = 2 * 2 ^ (n + 3) := by ring
-      have hp : (1 : ℤ) ≤ 2 ^ (n + 3) := one_le_pow₀ (by norm_num)
-      rcases hz with ⟨x, hx, rfl⟩ | ⟨x, hx, rfl⟩
-      · have := ih (n + 4) (by omega) x hx
-        constructor <;> nlinarith
-      · have := ih (n + 3) (by omega) x hx
-        constructor <;> nlinarith
-
-theorem check : ∀ k < 64, memB 43 (Nat.fib k : ℤ) = false ∧ memB 43 (-(Nat.fib k : ℤ)) = false := by
-  decide +kernel
-
-theorem fib_64 : Nat.fib 64 = 10610209857723 := by decide +kernel
+theorem first_failure : IsLeast {n : ℕ | 0 < n ∧ ¬ Hit n} 43 := by
+  have earlier : ∀ n < 43, 0 < n → scan n = true := by decide +kernel
+  refine ⟨⟨by decide, fun h => ?_⟩, ?_⟩
+  · have hz : scan 43 = false := by decide +kernel
+    simpa [hz] using (scan_correct le_rfl).mp h
+  · rintro n ⟨hn, miss⟩
+    by_contra! lt
+    exact miss ((scan_correct lt.le).mpr (earlier n lt hn))
 
 end OMA.A243610Proof
 
-open OMA.S_oeis_a243610 OMA.A243610Proof
-
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a243610.main) := by
   intro h
-  -- `row 43` is kept behind a variable `n = 43` so that it is never unfolded during elaboration
-  have key : ∀ n, n = 43 → ¬ ∃ k, (Nat.fib k : ℤ) ∈ row n ∨ -(Nat.fib k : ℤ) ∈ row n := by
-    rintro n hn ⟨k, hk⟩
-    rcases Nat.lt_or_ge k 64 with hlt | hge
-    · obtain ⟨c1, c2⟩ := check k hlt
-      rw [mem_iff, mem_iff, hn, c1, c2] at hk
-      simp at hk
-    · have hf : ((Nat.fib 64 : ℕ) : ℤ) ≤ (Nat.fib k : ℤ) := by exact_mod_cast Nat.fib_mono hge
-      rw [fib_64] at hf
-      have h43 : (2 : ℤ) ^ n = 8796093022208 := by rw [hn]; norm_num
-      rcases hk with hk | hk
-      · have b := bound n _ hk
-        rw [h43] at b
-        omega
-      · have b := bound n _ hk
-        rw [h43] at b
-        omega
-  exact key 43 rfl (h 43 (by norm_num))
+  exact OMA.A243610Proof.first_failure.1.2 (h 43 (by decide))

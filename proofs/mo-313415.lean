@@ -12,14 +12,14 @@ import OMAStatements.S_mo_313415
 --
 -- Proof. Write t = n/3 (integer division) and compare both row sums with the threshold 2^t.
 --
--- Lower bound for m = 1/2 (OMA.half_low). An agent with at least n - t wins has bankroll
+-- Lower bound for m = 1/2 (half_low). An agent with at least n - t wins has bankroll
 -- 2^k (1/2)^(n-k) >= 2^t. One agent has exactly n - t wins with probability
 -- p = binom(n, t) / 2^n >= (27/32)^t / (4 (n + 1)), by (27/4)^t <= (3t + 1) binom(3t, t)
--- (OMA.choose_lower, by induction). By independence no agent has n - t wins with probability at
+-- (choose_lower, by induction). By independence no agent has n - t wins with probability at
 -- most (1 - p)^f(n) <= 1 / (1 + f(n) p) <= 4 / (n + 1).
 --
--- Upper bound for m' != 1/2 (OMA.upper_all), by a first moment bound for the row sum restricted
--- to the agents with at most L wins (OMA.RowLaw.sum_ge_le), where the binomial sums are
+-- Upper bound for m' != 1/2 (upper_all), by a first moment bound for the row sum restricted
+-- to the agents with at most L wins (RowLaw.sum_ge_le), where the binomial sums are
 -- estimated with sum_k binom(n, k) 2^k = 3^n.
 -- * m' <= 1/4: L = n; the expected row sum is f(n) (1 + m'/2)^n <= f(n) (9/8)^n, and
 --   (32/27) (9/8)^3 / 2 = 27/32 < 1.
@@ -28,46 +28,47 @@ import OMAStatements.S_mo_313415
 --   at most a constant times (n + 1)^3 / 2^j, and the restricted first moment divided by 2^t is at
 --   most a constant times (n + 1)^3 rho^t R^j, where rho = (1 + 2m')^2 (1 - m') / 2 and
 --   R = (1 + 2m') / (2 (1 - m')). Since 2 - (1 + 2m')^2 (1 - m') = (2m' - 1)^2 (m' + 1), rho < 1
---   for m' != 1/2, and q is chosen with R rho^q < 1 (OMA.exists_q).
--- All the bounds are of the form polynomial times geometric along n/d (OMA.tendsto_poly_geom).
+--   for m' != 1/2, and q is chosen with R rho^q < 1 (exists_q).
+-- All the bounds are of the form polynomial times geometric along n/d (tendsto_poly_geom).
 
-open MeasureTheory ProbabilityTheory Filter Topology
+open MeasureTheory ProbabilityTheory Filter Topology Finset
+open OMA.S_mo_313415 ENNReal
 open scoped ENNReal
 
 namespace OMA
 
 /-- The number of agents on day `n`. -/
-noncomputable def ff (n : ℕ) : ℕ := (n + 1) ^ 3 * ⌈((32 : ℝ) / 27) ^ (n / 3 + 1)⌉₊
+noncomputable def ff (n : ℕ) : ℕ := (n + 1) ^ 3 * ⌈(32 / 27 : ℝ) ^ (n / 3 + 1)⌉₊
 
 lemma ff_strictMono : StrictMono ff := by
   refine strictMono_nat_of_lt_succ fun n => ?_
   unfold ff
   have h1 : (n + 1) ^ 3 < (n + 1 + 1) ^ 3 := Nat.pow_lt_pow_left (by omega) (by norm_num)
-  have h2 : ⌈((32 : ℝ) / 27) ^ (n / 3 + 1)⌉₊ ≤ ⌈((32 : ℝ) / 27) ^ ((n + 1) / 3 + 1)⌉₊ := by
+  have h2 : ⌈(32 / 27 : ℝ) ^ (n / 3 + 1)⌉₊ ≤ ⌈(32 / 27 : ℝ) ^ ((n + 1) / 3 + 1)⌉₊ := by
     apply Nat.ceil_mono
     apply pow_le_pow_right₀ (by norm_num)
     have := Nat.div_le_div_right (c := 3) (Nat.le_succ n)
     omega
-  have h3 : 0 < ⌈((32 : ℝ) / 27) ^ (n / 3 + 1)⌉₊ := Nat.ceil_pos.2 (by positivity)
+  have h3 : 0 < ⌈(32 / 27 : ℝ) ^ (n / 3 + 1)⌉₊ := Nat.ceil_pos.2 (by positivity)
   exact Nat.mul_lt_mul_of_lt_of_le' h1 h2 h3
 
-lemma ff_ge (n : ℕ) : ((n : ℝ) + 1) ^ 3 * ((32 : ℝ) / 27) ^ (n / 3 + 1) ≤ (ff n : ℝ) := by
+lemma ff_ge (n : ℕ) : ((n : ℝ) + 1) ^ 3 * (32 / 27 : ℝ) ^ (n / 3 + 1) ≤ (ff n : ℝ) := by
   unfold ff
   push_cast
-  have h := Nat.le_ceil (((32 : ℝ) / 27) ^ (n / 3 + 1))
+  have h := Nat.le_ceil ((32 / 27 : ℝ) ^ (n / 3 + 1))
   have hn : (0 : ℝ) ≤ ((n : ℝ) + 1) ^ 3 := by positivity
   exact mul_le_mul_of_nonneg_left h hn
 
-lemma ff_le (n : ℕ) : (ff n : ℝ) ≤ 2 * ((n : ℝ) + 1) ^ 3 * ((32 : ℝ) / 27) ^ (n / 3 + 1) := by
+lemma ff_le (n : ℕ) : (ff n : ℝ) ≤ 2 * ((n : ℝ) + 1) ^ 3 * (32 / 27 : ℝ) ^ (n / 3 + 1) := by
   unfold ff
   push_cast
-  have hx : (1 : ℝ) ≤ ((32 : ℝ) / 27) ^ (n / 3 + 1) := one_le_pow₀ (by norm_num)
+  have hx : (1 : ℝ) ≤ (32 / 27 : ℝ) ^ (n / 3 + 1) := one_le_pow₀ (by norm_num)
   have h := Nat.ceil_lt_add_one (le_trans zero_le_one hx)
   have hn : (0 : ℝ) ≤ ((n : ℝ) + 1) ^ 3 := by positivity
-  have h2 : (⌈((32 : ℝ) / 27) ^ (n / 3 + 1)⌉₊ : ℝ) ≤ 2 * ((32 : ℝ) / 27) ^ (n / 3 + 1) := by linarith
-  calc ((n : ℝ) + 1) ^ 3 * (⌈((32 : ℝ) / 27) ^ (n / 3 + 1)⌉₊ : ℝ)
-      ≤ ((n : ℝ) + 1) ^ 3 * (2 * ((32 : ℝ) / 27) ^ (n / 3 + 1)) := mul_le_mul_of_nonneg_left h2 hn
-    _ = 2 * ((n : ℝ) + 1) ^ 3 * ((32 : ℝ) / 27) ^ (n / 3 + 1) := by ring
+  have h2 : (⌈(32 / 27 : ℝ) ^ (n / 3 + 1)⌉₊ : ℝ) ≤ 2 * (32 / 27 : ℝ) ^ (n / 3 + 1) := by linarith
+  calc ((n : ℝ) + 1) ^ 3 * (⌈(32 / 27 : ℝ) ^ (n / 3 + 1)⌉₊ : ℝ)
+      ≤ ((n : ℝ) + 1) ^ 3 * (2 * (32 / 27 : ℝ) ^ (n / 3 + 1)) := mul_le_mul_of_nonneg_left h2 hn
+    _ = 2 * ((n : ℝ) + 1) ^ 3 * (32 / 27 : ℝ) ^ (n / 3 + 1) := by ring
 
 /-- `binom(3t+3, t+1) (t+1)(2t+1)(2t+2) = binom(3t, t) (3t+1)(3t+2)(3t+3)`. -/
 lemma choose_step (t : ℕ) :
@@ -99,7 +100,7 @@ lemma choose_step (t : ℕ) :
     - ((3 * (t : ℝ) + 2) * (3 * (t : ℝ) + 3)) * h1'
 
 /-- `(27/4)^t ≤ (3t+1) binom(3t, t)`. -/
-lemma choose_lower (t : ℕ) : ((27 : ℝ) / 4) ^ t ≤ (3 * (t : ℝ) + 1) * ((3 * t).choose t : ℝ) := by
+lemma choose_lower (t : ℕ) : (27 / 4 : ℝ) ^ t ≤ (3 * (t : ℝ) + 1) * ((3 * t).choose t : ℝ) := by
   induction t with
   | zero => simp
   | succ t ih =>
@@ -107,14 +108,14 @@ lemma choose_lower (t : ℕ) : ((27 : ℝ) / 4) ^ t ≤ (3 * (t : ℝ) + 1) * ((
     have ht : (0 : ℝ) ≤ (t : ℝ) := Nat.cast_nonneg t
     have hc : (0 : ℝ) ≤ ((3 * t).choose t : ℝ) := Nat.cast_nonneg _
     have hD : (0 : ℝ) < ((t : ℝ) + 1) * (2 * t + 1) * (2 * t + 2) := by positivity
-    have hpoly : ((27 : ℝ) / 4) * (((t : ℝ) + 1) * (2 * t + 1) * (2 * t + 2))
+    have hpoly : (27 / 4 : ℝ) * (((t : ℝ) + 1) * (2 * t + 1) * (2 * t + 2))
         ≤ (3 * (t : ℝ) + 4) * (3 * t + 2) * (3 * t + 3) := by
       nlinarith [mul_nonneg ht ht, mul_nonneg (mul_nonneg ht ht) ht]
-    have hpow : ((27 : ℝ) / 4) ^ (t + 1) = ((27 : ℝ) / 4) ^ t * (27 / 4) := pow_succ _ _
+    have hpow : (27 / 4 : ℝ) ^ (t + 1) = (27 / 4 : ℝ) ^ t * (27 / 4) := pow_succ _ _
     refine le_of_mul_le_mul_right ?_ hD
     push_cast
-    calc ((27 : ℝ) / 4) ^ (t + 1) * (((t : ℝ) + 1) * (2 * t + 1) * (2 * t + 2))
-        = ((27 : ℝ) / 4) ^ t * ((27 / 4) * (((t : ℝ) + 1) * (2 * t + 1) * (2 * t + 2))) := by
+    calc (27 / 4 : ℝ) ^ (t + 1) * (((t : ℝ) + 1) * (2 * t + 1) * (2 * t + 2))
+        = (27 / 4 : ℝ) ^ t * ((27 / 4) * (((t : ℝ) + 1) * (2 * t + 1) * (2 * t + 2))) := by
           rw [hpow]; ring
       _ ≤ ((3 * (t : ℝ) + 1) * ((3 * t).choose t : ℝ)) * ((3 * (t : ℝ) + 4) * (3 * t + 2) * (3 * t + 3)) := by
           apply mul_le_mul ih hpoly (by positivity) (by positivity)
@@ -153,9 +154,9 @@ lemma tendsto_poly_geom (c d : ℕ) (hd : 0 < d) (σ : ℝ) (h0 : 0 ≤ σ) (h1 
 
 
 /-- `∑_k binom(n, k) / 2^n = 1`. -/
-lemma sum_pmf (n : ℕ) : ∑ k ∈ Finset.range (n + 1), (n.choose k : ℝ) / 2 ^ n = 1 := by
-  rw [← Finset.sum_div]
-  have h : (∑ k ∈ Finset.range (n + 1), (n.choose k : ℝ)) = 2 ^ n := by
+lemma sum_pmf (n : ℕ) : ∑ k ∈ range (n + 1), (n.choose k : ℝ) / 2 ^ n = 1 := by
+  rw [← sum_div]
+  have h : (∑ k ∈ range (n + 1), (n.choose k : ℝ)) = 2 ^ n := by
     exact_mod_cast Nat.sum_range_choose n
   rw [h]
   exact div_self (by positivity)
@@ -178,17 +179,17 @@ lemma RowLaw.real_eq {Ω : Type} [MeasurableSpace Ω] {P : Measure Ω} {n N : �
 
 lemma RowLaw.real_le {Ω : Type} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
     {n N : ℕ} {X : Fin N → Ω → ℕ} (h : RowLaw P n N X) (i : Fin N) (L : ℕ) :
-    P.real {ω | X i ω ≤ L} = ∑ k ∈ Finset.range (L + 1), (n.choose k : ℝ) / 2 ^ n := by
-  have hset : {ω | X i ω ≤ L} = X i ⁻¹' (Finset.range (L + 1) : Set ℕ) := by
+    P.real {ω | X i ω ≤ L} = ∑ k ∈ range (L + 1), (n.choose k : ℝ) / 2 ^ n := by
+  have hset : {ω | X i ω ≤ L} = X i ⁻¹' (range (L + 1) : Set ℕ) := by
     ext ω
     simp
-  rw [hset, ← sum_measureReal_preimage_singleton (Finset.range (L + 1))
+  rw [hset, ← sum_measureReal_preimage_singleton (range (L + 1))
     (fun k _ => h.meas_eq i k)]
-  exact Finset.sum_congr rfl fun k _ => h.real_eq i k
+  exact sum_congr rfl fun k _ => h.real_eq i k
 
 lemma RowLaw.real_gt {Ω : Type} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
     {n N : ℕ} {X : Fin N → Ω → ℕ} (h : RowLaw P n N X) (i : Fin N) (L : ℕ) :
-    P.real {ω | L < X i ω} = 1 - ∑ k ∈ Finset.range (L + 1), (n.choose k : ℝ) / 2 ^ n := by
+    P.real {ω | L < X i ω} = 1 - ∑ k ∈ range (L + 1), (n.choose k : ℝ) / 2 ^ n := by
   have hset : {ω | L < X i ω} = {ω | X i ω ≤ L}ᶜ := by
     ext ω
     simp
@@ -215,29 +216,29 @@ lemma RowLaw.all_lt_le {Ω : Type} [MeasurableSpace Ω] {P : Measure Ω} [IsProb
   calc P.real {ω | ∀ i, X i ω < k0} ≤ P.real (⋂ i, (X i ⁻¹' {k0}ᶜ)) := measureReal_mono hsub
     _ = ∏ i : Fin N, P.real (X i ⁻¹' {k0}ᶜ) := hreal
     _ = (1 - (n.choose k0 : ℝ) / 2 ^ n) ^ N := by
-        simp only [hone, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+        simp only [hone, prod_const, card_univ, Fintype.card_fin]
 
 /-- First moment bound for the row sum of `W (X i)`, truncated at `L` wins. -/
 lemma RowLaw.sum_ge_le {Ω : Type} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
     {n N : ℕ} {X : Fin N → Ω → ℕ} (h : RowLaw P n N X) (W : ℕ → ℝ) (hW : ∀ k, 0 ≤ W k) (L : ℕ) (a : ℝ)
     (ha : 0 < a) :
     P.real {ω | a ≤ ∑ i, W (X i ω)} ≤
-      N * (1 - ∑ k ∈ Finset.range (L + 1), (n.choose k : ℝ) / 2 ^ n)
-        + N * (∑ k ∈ Finset.range (L + 1), (n.choose k : ℝ) / 2 ^ n * W k) / a := by
+      N * (1 - ∑ k ∈ range (L + 1), (n.choose k : ℝ) / 2 ^ n)
+        + N * (∑ k ∈ range (L + 1), (n.choose k : ℝ) / 2 ^ n * W k) / a := by
   classical
-  obtain ⟨T, hT⟩ : ∃ T : Ω → ℝ, T = fun ω => ∑ i, ∑ k ∈ Finset.range (L + 1),
+  obtain ⟨T, hT⟩ : ∃ T : Ω → ℝ, T = fun ω => ∑ i, ∑ k ∈ range (L + 1),
       ({ω | X i ω = k}).indicator (fun _ => W k) ω := ⟨_, rfl⟩
   have hTeq : ∀ ω, (∀ i, X i ω ≤ L) → ∑ i, W (X i ω) = T ω := by
     intro ω hω
     rw [hT]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [Finset.sum_eq_single (X i ω)]
+    refine sum_congr rfl fun i _ => ?_
+    rw [sum_eq_single (X i ω)]
     · simp
     · intro k _ hk
       have : ω ∉ {ω | X i ω = k} := fun hmem => hk hmem.symm
       simp [Set.indicator_of_notMem this]
     · intro hnot
-      exact absurd (Finset.mem_range.2 (Nat.lt_succ_of_le (hω i))) hnot
+      exact absurd (mem_range.2 (Nat.lt_succ_of_le (hω i))) hnot
   have hsub : {ω | a ≤ ∑ i, W (X i ω)} ⊆ (⋃ i, {ω | L < X i ω}) ∪ {ω | a ≤ T ω} := by
     intro ω hω
     by_cases hall : ∀ i, X i ω ≤ L
@@ -249,13 +250,13 @@ lemma RowLaw.sum_ge_le {Ω : Type} [MeasurableSpace Ω] {P : Measure Ω} [IsProb
       obtain ⟨i, hi⟩ := not_forall.1 hall
       exact Set.mem_iUnion.2 ⟨i, not_le.1 hi⟩
   have hunion : P.real (⋃ i, {ω | L < X i ω})
-      ≤ N * (1 - ∑ k ∈ Finset.range (L + 1), (n.choose k : ℝ) / 2 ^ n) := by
+      ≤ N * (1 - ∑ k ∈ range (L + 1), (n.choose k : ℝ) / 2 ^ n) := by
     calc P.real (⋃ i, {ω | L < X i ω}) ≤ ∑ i : Fin N, P.real {ω | L < X i ω} :=
           measureReal_iUnion_fintype_le _
-      _ = ∑ _i : Fin N, (1 - ∑ k ∈ Finset.range (L + 1), (n.choose k : ℝ) / 2 ^ n) :=
-          Finset.sum_congr rfl fun i _ => h.real_gt i L
-      _ = N * (1 - ∑ k ∈ Finset.range (L + 1), (n.choose k : ℝ) / 2 ^ n) := by
-          rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+      _ = ∑ _i : Fin N, (1 - ∑ k ∈ range (L + 1), (n.choose k : ℝ) / 2 ^ n) :=
+          sum_congr rfl fun i _ => h.real_gt i L
+      _ = N * (1 - ∑ k ∈ range (L + 1), (n.choose k : ℝ) / 2 ^ n) := by
+          rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
   have hint_term : ∀ (i : Fin N) (k : ℕ),
       Integrable (({ω | X i ω = k}).indicator (fun _ => W k)) P :=
     fun i k => (integrable_const _).indicator (h.meas_eq i k)
@@ -264,24 +265,24 @@ lemma RowLaw.sum_ge_le {Ω : Type} [MeasurableSpace Ω] {P : Measure Ω} [IsProb
     exact integrable_finsetSum _ fun i _ => integrable_finsetSum _ fun k _ => hint_term i k
   have hTnn : 0 ≤ᵐ[P] T := by
     rw [hT]
-    exact Eventually.of_forall fun ω => Finset.sum_nonneg fun i _ =>
-      Finset.sum_nonneg fun k _ => Set.indicator_nonneg (fun _ _ => hW k) ω
-  have hinner : ∀ i : Fin N, ∫ ω, ∑ k ∈ Finset.range (L + 1),
+    exact Eventually.of_forall fun ω => sum_nonneg fun i _ =>
+      sum_nonneg fun k _ => Set.indicator_nonneg (fun _ _ => hW k) ω
+  have hinner : ∀ i : Fin N, ∫ ω, ∑ k ∈ range (L + 1),
       ({ω | X i ω = k}).indicator (fun _ => W k) ω ∂P
-        = ∑ k ∈ Finset.range (L + 1), (n.choose k : ℝ) / 2 ^ n * W k := by
+        = ∑ k ∈ range (L + 1), (n.choose k : ℝ) / 2 ^ n * W k := by
     intro i
     rw [integral_finsetSum _ fun k _ => hint_term i k]
-    refine Finset.sum_congr rfl fun k _ => ?_
+    refine sum_congr rfl fun k _ => ?_
     rw [integral_indicator_const _ (h.meas_eq i k), h.real_eq i k, smul_eq_mul]
   have hTintegral : ∫ ω, T ω ∂P
-      = N * ∑ k ∈ Finset.range (L + 1), (n.choose k : ℝ) / 2 ^ n * W k := by
+      = N * ∑ k ∈ range (L + 1), (n.choose k : ℝ) / 2 ^ n * W k := by
     rw [hT]
     rw [integral_finsetSum _ fun i _ => integrable_finsetSum _ fun k _ => hint_term i k]
     simp [hinner]
   have hmarkov : a * P.real {ω | a ≤ T ω} ≤ ∫ ω, T ω ∂P :=
     mul_meas_ge_le_integral_of_nonneg hTnn hTint a
   have hT' : P.real {ω | a ≤ T ω}
-      ≤ N * (∑ k ∈ Finset.range (L + 1), (n.choose k : ℝ) / 2 ^ n * W k) / a := by
+      ≤ N * (∑ k ∈ range (L + 1), (n.choose k : ℝ) / 2 ^ n * W k) / a := by
     rw [le_div_iff₀ ha, mul_comm]
     rw [hTintegral] at hmarkov
     exact hmarkov
@@ -293,42 +294,42 @@ lemma RowLaw.sum_ge_le {Ω : Type} [MeasurableSpace Ω] {P : Measure Ω} [IsProb
 
 /-- `∑_k binom(n, k) 2^k = 3^n`. -/
 lemma sum_choose_two (n : ℕ) :
-    (∑ k ∈ Finset.range (n + 1), (n.choose k : ℝ) * 2 ^ k) = 3 ^ n := by
+    (∑ k ∈ range (n + 1), (n.choose k : ℝ) * 2 ^ k) = 3 ^ n := by
   have h := add_pow (2 : ℝ) 1 n
   simp only [one_pow, mul_one] at h
   have h3 : (2 : ℝ) + 1 = 3 := by norm_num
   rw [h3] at h
   rw [h]
-  exact Finset.sum_congr rfl fun k _ => mul_comm _ _
+  exact sum_congr rfl fun k _ => mul_comm _ _
 
 /-- Upper tail of the law `Bin(n, 1/2)`. -/
 lemma tail_le (n L : ℕ) (hL : L ≤ n) :
-    1 - ∑ k ∈ Finset.range (L + 1), (n.choose k : ℝ) / 2 ^ n
-      ≤ ((3 : ℝ) / 2) ^ n / 2 ^ (L + 1) := by
-  have hsplit := Finset.sum_range_add_sum_Ico (fun k => (n.choose k : ℝ) / 2 ^ n)
+    1 - ∑ k ∈ range (L + 1), (n.choose k : ℝ) / 2 ^ n
+      ≤ (3 / 2 : ℝ) ^ n / 2 ^ (L + 1) := by
+  have hsplit := sum_range_add_sum_Ico (fun k => (n.choose k : ℝ) / 2 ^ n)
     (Nat.succ_le_succ hL)
   rw [sum_pmf n] at hsplit
-  have h1 : 1 - ∑ k ∈ Finset.range (L + 1), (n.choose k : ℝ) / 2 ^ n
-      = ∑ k ∈ Finset.Ico (L + 1) (n + 1), (n.choose k : ℝ) / 2 ^ n := by linarith
+  have h1 : 1 - ∑ k ∈ range (L + 1), (n.choose k : ℝ) / 2 ^ n
+      = ∑ k ∈ Ico (L + 1) (n + 1), (n.choose k : ℝ) / 2 ^ n := by linarith
   rw [h1]
-  calc ∑ k ∈ Finset.Ico (L + 1) (n + 1), (n.choose k : ℝ) / 2 ^ n
-      ≤ ∑ k ∈ Finset.Ico (L + 1) (n + 1), (n.choose k : ℝ) * 2 ^ k / (2 ^ n * 2 ^ (L + 1)) := by
-        refine Finset.sum_le_sum fun k hk => ?_
-        have hk' : L + 1 ≤ k := (Finset.mem_Ico.1 hk).1
+  calc ∑ k ∈ Ico (L + 1) (n + 1), (n.choose k : ℝ) / 2 ^ n
+      ≤ ∑ k ∈ Ico (L + 1) (n + 1), (n.choose k : ℝ) * 2 ^ k / (2 ^ n * 2 ^ (L + 1)) := by
+        refine sum_le_sum fun k hk => ?_
+        have hk' : L + 1 ≤ k := (mem_Ico.1 hk).1
         have hpow : (2 : ℝ) ^ (L + 1) ≤ 2 ^ k := pow_le_pow_right₀ (by norm_num) hk'
         have hc : (0 : ℝ) ≤ (n.choose k : ℝ) := Nat.cast_nonneg _
         have h2n : (0 : ℝ) < 2 ^ n := by positivity
         rw [div_le_div_iff₀ h2n (by positivity)]
         have := mul_le_mul_of_nonneg_left hpow (mul_nonneg hc h2n.le)
         linarith
-    _ ≤ ∑ k ∈ Finset.range (n + 1), (n.choose k : ℝ) * 2 ^ k / (2 ^ n * 2 ^ (L + 1)) := by
-        apply Finset.sum_le_sum_of_subset_of_nonneg
+    _ ≤ ∑ k ∈ range (n + 1), (n.choose k : ℝ) * 2 ^ k / (2 ^ n * 2 ^ (L + 1)) := by
+        apply sum_le_sum_of_subset_of_nonneg
         · intro k hk
-          exact Finset.mem_range.2 (Finset.mem_Ico.1 hk).2
+          exact mem_range.2 (mem_Ico.1 hk).2
         · intro k _ _
           positivity
-    _ = 3 ^ n / (2 ^ n * 2 ^ (L + 1)) := by rw [← Finset.sum_div, sum_choose_two]
-    _ = ((3 : ℝ) / 2) ^ n / 2 ^ (L + 1) := by rw [div_pow, div_div]
+    _ = 3 ^ n / (2 ^ n * 2 ^ (L + 1)) := by rw [← sum_div, sum_choose_two]
+    _ = (3 / 2 : ℝ) ^ n / 2 ^ (L + 1) := by rw [div_pow, div_div]
 
 lemma pow_shift (n k d : ℕ) (h : k + d ≤ n) (u v : ℝ) (hv : 0 ≤ v) (huv : 2 * v ≤ u) :
     u ^ k * v ^ (n - k) * 2 ^ (k + d) ≤ u ^ (k + d) * v ^ (n - (k + d)) * 2 ^ k := by
@@ -347,15 +348,15 @@ lemma pow_shift (n k d : ℕ) (h : k + d ≤ n) (u v : ℝ) (hv : 0 ≤ v) (huv 
 
 /-- First moment of the bankroll over the outcomes with at most `L` wins, for `u ≥ 2 v`. -/
 lemma moment_le (n L : ℕ) (hL : L ≤ n) (u v : ℝ) (hv : 0 ≤ v) (huv : 2 * v ≤ u) :
-    ∑ k ∈ Finset.range (L + 1), (n.choose k : ℝ) / 2 ^ n * (u ^ k * v ^ (n - k))
-      ≤ u ^ L * v ^ (n - L) * ((3 : ℝ) / 2) ^ n / 2 ^ L := by
+    ∑ k ∈ range (L + 1), (n.choose k : ℝ) / 2 ^ n * (u ^ k * v ^ (n - k))
+      ≤ u ^ L * v ^ (n - L) * (3 / 2 : ℝ) ^ n / 2 ^ L := by
   have hu : 0 ≤ u := by linarith
   have hconst : 0 ≤ u ^ L * v ^ (n - L) / (2 ^ n * 2 ^ L) := by positivity
-  calc ∑ k ∈ Finset.range (L + 1), (n.choose k : ℝ) / 2 ^ n * (u ^ k * v ^ (n - k))
-      ≤ ∑ k ∈ Finset.range (L + 1),
+  calc ∑ k ∈ range (L + 1), (n.choose k : ℝ) / 2 ^ n * (u ^ k * v ^ (n - k))
+      ≤ ∑ k ∈ range (L + 1),
           (n.choose k : ℝ) * 2 ^ k * (u ^ L * v ^ (n - L) / (2 ^ n * 2 ^ L)) := by
-        refine Finset.sum_le_sum fun k hk => ?_
-        have hkL : k ≤ L := Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)
+        refine sum_le_sum fun k hk => ?_
+        have hkL : k ≤ L := Nat.lt_succ_iff.1 (mem_range.1 hk)
         obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hkL
         have key := pow_shift n k d hL u v hv huv
         have hc : (0 : ℝ) ≤ (n.choose k : ℝ) := Nat.cast_nonneg _
@@ -368,53 +369,53 @@ lemma moment_le (n L : ℕ) (hL : L ≤ n) (u v : ℝ) (hv : 0 ≤ v) (huv : 2 *
               div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left key hc) hden.le
           _ = (n.choose k : ℝ) * 2 ^ k
                 * (u ^ (k + d) * v ^ (n - (k + d)) / (2 ^ n * 2 ^ (k + d))) := by ring
-    _ ≤ ∑ k ∈ Finset.range (n + 1),
+    _ ≤ ∑ k ∈ range (n + 1),
           (n.choose k : ℝ) * 2 ^ k * (u ^ L * v ^ (n - L) / (2 ^ n * 2 ^ L)) := by
-        apply Finset.sum_le_sum_of_subset_of_nonneg
+        apply sum_le_sum_of_subset_of_nonneg
         · intro k hk
-          exact Finset.mem_range.2 (lt_of_lt_of_le (Finset.mem_range.1 hk) (Nat.succ_le_succ hL))
+          exact mem_range.2 (lt_of_lt_of_le (mem_range.1 hk) (Nat.succ_le_succ hL))
         · intro k _ _
           have hc : (0 : ℝ) ≤ (n.choose k : ℝ) := Nat.cast_nonneg _
           positivity
     _ = 3 ^ n * (u ^ L * v ^ (n - L) / (2 ^ n * 2 ^ L)) := by
-        rw [← Finset.sum_mul, sum_choose_two]
-    _ = u ^ L * v ^ (n - L) * ((3 : ℝ) / 2) ^ n / 2 ^ L := by
+        rw [← sum_mul, sum_choose_two]
+    _ = u ^ L * v ^ (n - L) * (3 / 2 : ℝ) ^ n / 2 ^ L := by
         rw [div_pow]
         field_simp
 
 /-- First moment of the bankroll over all outcomes. -/
 lemma moment_all (n : ℕ) (u v : ℝ) :
-    ∑ k ∈ Finset.range (n + 1), (n.choose k : ℝ) / 2 ^ n * (u ^ k * v ^ (n - k))
+    ∑ k ∈ range (n + 1), (n.choose k : ℝ) / 2 ^ n * (u ^ k * v ^ (n - k))
       = ((u + v) / 2) ^ n := by
-  rw [div_pow, add_pow, Finset.sum_div]
-  exact Finset.sum_congr rfl fun k _ => by ring
+  rw [div_pow, add_pow, sum_div]
+  exact sum_congr rfl fun k _ => by ring
 
 lemma Q_le (n j : ℕ) :
-    ((3 : ℝ) / 2) ^ n / 2 ^ (n - n / 3 + j) ≤ ((27 : ℝ) / 32) ^ (n / 3) * (1 / 2) ^ j := by
+    (3 / 2 : ℝ) ^ n / 2 ^ (n - n / 3 + j) ≤ (27 / 32 : ℝ) ^ (n / 3) * (1 / 2) ^ j := by
   have ht : 3 * (n / 3) ≤ n := Nat.mul_div_le n 3
   generalize n / 3 = t at *
   have h1 : (2 : ℝ) ^ (n - t + j) * 2 ^ t = 2 ^ n * 2 ^ j := by
     rw [← pow_add, ← pow_add]
     congr 1
     omega
-  have h2 : ((3 : ℝ) / 4) ^ n ≤ ((27 : ℝ) / 64) ^ t := by
-    calc ((3 : ℝ) / 4) ^ n ≤ ((3 : ℝ) / 4) ^ (3 * t) :=
+  have h2 : (3 / 4 : ℝ) ^ n ≤ (27 / 64 : ℝ) ^ t := by
+    calc (3 / 4 : ℝ) ^ n ≤ (3 / 4 : ℝ) ^ (3 * t) :=
           pow_le_pow_of_le_one (by norm_num) (by norm_num) ht
-      _ = ((27 : ℝ) / 64) ^ t := by
+      _ = (27 / 64 : ℝ) ^ t := by
           rw [pow_mul]
           norm_num
-  have e2 : ((1 : ℝ) / 2) ^ j * 2 ^ j = 1 := by
+  have e2 : (1 / 2 : ℝ) ^ j * 2 ^ j = 1 := by
     rw [← mul_pow]
     norm_num
-  have e3 : ((27 : ℝ) / 64) ^ t * 2 ^ t = (27 / 32) ^ t := by
+  have e3 : (27 / 64 : ℝ) ^ t * 2 ^ t = (27 / 32) ^ t := by
     rw [← mul_pow]
     norm_num
-  have e4 : ((3 : ℝ) / 2) ^ n = (3 / 4) ^ n * 2 ^ n := by
+  have e4 : (3 / 2 : ℝ) ^ n = (3 / 4) ^ n * 2 ^ n := by
     rw [← mul_pow]
     norm_num
   rw [div_le_iff₀ (by positivity)]
   refine le_of_mul_le_mul_right ?_ (by positivity : (0 : ℝ) < 2 ^ t)
-  calc ((3 : ℝ) / 2) ^ n * 2 ^ t = (3 / 4) ^ n * 2 ^ t * 2 ^ n := by
+  calc (3 / 2 : ℝ) ^ n * 2 ^ t = (3 / 4) ^ n * 2 ^ t * 2 ^ n := by
         rw [e4]
         ring
     _ ≤ (27 / 64) ^ t * 2 ^ t * 2 ^ n := by
@@ -428,21 +429,21 @@ lemma Q_le (n j : ℕ) :
     _ = (27 / 32) ^ t * (1 / 2) ^ j * 2 ^ (n - t + j) * 2 ^ t := by ring
 
 lemma bankroll_nonneg (m : ℝ) (hm : m ∈ Set.Icc (0 : ℝ) 1) (n k : ℕ) :
-    0 ≤ OMA.S_mo_313415.bankroll m n k := by
-  unfold OMA.S_mo_313415.bankroll
+    0 ≤ bankroll m n k := by
+  unfold bankroll
   have h1 : 0 ≤ 1 + 2 * m := by linarith [hm.1]
   have h2 : 0 ≤ 1 - m := by linarith [hm.2]
   positivity
 
 lemma half_bankroll_ge (n k : ℕ) (hk : n - n / 3 ≤ k) :
-    (2 : ℝ) ^ (n / 3) ≤ OMA.S_mo_313415.bankroll (1 / 2) n k := by
+    (2 : ℝ) ^ (n / 3) ≤ bankroll (1 / 2) n k := by
   have ht3 : 3 * (n / 3) ≤ n := Nat.mul_div_le n 3
-  unfold OMA.S_mo_313415.bankroll
+  unfold bankroll
   have e1 : (1 : ℝ) + 2 * (1 / 2) = 2 := by norm_num
   have e2 : (1 : ℝ) - 1 / 2 = 1 / 2 := by norm_num
   rw [e1, e2]
   have h1 : (2 : ℝ) ^ (2 * (n / 3)) ≤ 2 ^ k := pow_le_pow_right₀ (by norm_num) (by omega)
-  have h2 : ((1 : ℝ) / 2) ^ (n / 3) ≤ (1 / 2) ^ (n - k) :=
+  have h2 : (1 / 2 : ℝ) ^ (n / 3) ≤ (1 / 2) ^ (n - k) :=
     pow_le_pow_of_le_one (by norm_num) (by norm_num) (by omega)
   calc (2 : ℝ) ^ (n / 3) = 2 ^ (2 * (n / 3)) * (1 / 2) ^ (n / 3) := by
         rw [two_mul, pow_add, mul_assoc, ← mul_pow]
@@ -477,7 +478,7 @@ lemma Np_lower (n : ℕ) :
           rw [pow_add, pow_mul]
           norm_num
           ring
-  have hab : ((32 : ℝ) / 27) ^ t * (27 / 4) ^ t = 8 ^ t := by
+  have hab : (32 / 27 : ℝ) ^ t * (27 / 4) ^ t = 8 ^ t := by
     rw [← mul_pow]
     norm_num
   rw [hsymm]
@@ -489,21 +490,21 @@ lemma Np_lower (n : ℕ) :
     push_cast at this
     linarith
   have h8 : (0 : ℝ) < 8 ^ t := by positivity
-  have ha : (0 : ℝ) ≤ ((32 : ℝ) / 27) ^ t := by positivity
+  have ha : (0 : ℝ) ≤ (32 / 27 : ℝ) ^ t := by positivity
   have hsq : (n : ℝ) + 1 ≤ ((n : ℝ) + 1) ^ 2 * (32 / 27) := by nlinarith
   have key : ((n : ℝ) + 1) * 8 ^ t
-      ≤ ((n : ℝ) + 1) ^ 3 * ((32 : ℝ) / 27) ^ (t + 1) * ((3 * t).choose t : ℝ) := by
+      ≤ ((n : ℝ) + 1) ^ 3 * (32 / 27 : ℝ) ^ (t + 1) * ((3 * t).choose t : ℝ) := by
     calc ((n : ℝ) + 1) * 8 ^ t ≤ ((n : ℝ) + 1) ^ 2 * (32 / 27) * 8 ^ t :=
           mul_le_mul_of_nonneg_right hsq h8.le
-      _ = ((n : ℝ) + 1) ^ 2 * (32 / 27) * (((32 : ℝ) / 27) ^ t * (27 / 4) ^ t) := by rw [hab]
+      _ = ((n : ℝ) + 1) ^ 2 * (32 / 27) * ((32 / 27 : ℝ) ^ t * (27 / 4) ^ t) := by rw [hab]
       _ ≤ ((n : ℝ) + 1) ^ 2 * (32 / 27)
-            * (((32 : ℝ) / 27) ^ t * ((3 * (t : ℝ) + 1) * ((3 * t).choose t : ℝ))) :=
+            * ((32 / 27 : ℝ) ^ t * ((3 * (t : ℝ) + 1) * ((3 * t).choose t : ℝ))) :=
           mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hlow ha) (by positivity)
       _ ≤ ((n : ℝ) + 1) ^ 2 * (32 / 27)
-            * (((32 : ℝ) / 27) ^ t * (((n : ℝ) + 1) * ((3 * t).choose t : ℝ))) :=
+            * ((32 / 27 : ℝ) ^ t * (((n : ℝ) + 1) * ((3 * t).choose t : ℝ))) :=
           mul_le_mul_of_nonneg_left
             (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hn1 hc0) ha) (by positivity)
-      _ = ((n : ℝ) + 1) ^ 3 * ((32 : ℝ) / 27) ^ (t + 1) * ((3 * t).choose t : ℝ) := by
+      _ = ((n : ℝ) + 1) ^ 3 * (32 / 27 : ℝ) ^ (t + 1) * ((3 * t).choose t : ℝ) := by
           rw [pow_succ]
           ring
   have hpos2 : (0 : ℝ) < 2 ^ n := by positivity
@@ -511,25 +512,25 @@ lemma Np_lower (n : ℕ) :
   calc ((n : ℝ) + 1) / 4 * 2 ^ n ≤ ((n : ℝ) + 1) / 4 * (4 * 8 ^ t) :=
         mul_le_mul_of_nonneg_left h2n (by positivity)
     _ = ((n : ℝ) + 1) * 8 ^ t := by ring
-    _ ≤ ((n : ℝ) + 1) ^ 3 * ((32 : ℝ) / 27) ^ (t + 1) * ((3 * t).choose t : ℝ) := key
+    _ ≤ ((n : ℝ) + 1) ^ 3 * (32 / 27 : ℝ) ^ (t + 1) * ((3 * t).choose t : ℝ) := key
     _ ≤ (ff n : ℝ) * (n.choose t : ℝ) := mul_le_mul hff hC hc0 (Nat.cast_nonneg _)
 
 /-- With the proportion `1/2`, the row sum is at least `2^(n/3)` with high probability. -/
 lemma half_low {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P] (n : ℕ)
     (X : Fin (ff n) → Ω → ℕ) (h : RowLaw P n (ff n) X) :
-    P.real {ω | ∑ i, OMA.S_mo_313415.bankroll (1 / 2) n (X i ω) < (2 : ℝ) ^ (n / 3)}
+    P.real {ω | ∑ i, bankroll (1 / 2) n (X i ω) < (2 : ℝ) ^ (n / 3)}
       ≤ 4 * (1 / ((n : ℝ) + 1)) := by
-  have hsub : {ω | ∑ i, OMA.S_mo_313415.bankroll (1 / 2) n (X i ω) < (2 : ℝ) ^ (n / 3)}
+  have hsub : {ω | ∑ i, bankroll (1 / 2) n (X i ω) < (2 : ℝ) ^ (n / 3)}
       ⊆ {ω | ∀ i, X i ω < n - n / 3} := by
     intro ω hω i
     by_contra hcon
     have hk : n - n / 3 ≤ X i ω := not_lt.1 hcon
     have h1 := half_bankroll_ge n (X i ω) hk
-    have h2 : OMA.S_mo_313415.bankroll (1 / 2) n (X i ω)
-        ≤ ∑ i, OMA.S_mo_313415.bankroll (1 / 2) n (X i ω) :=
-      Finset.single_le_sum (f := fun i => OMA.S_mo_313415.bankroll (1 / 2) n (X i ω))
+    have h2 : bankroll (1 / 2) n (X i ω)
+        ≤ ∑ i, bankroll (1 / 2) n (X i ω) :=
+      single_le_sum (f := fun i => bankroll (1 / 2) n (X i ω))
         (fun j _ => bankroll_nonneg (1 / 2) ⟨by norm_num, by norm_num⟩ n (X j ω))
-        (Finset.mem_univ i)
+        (mem_univ i)
     exact absurd hω (not_lt.2 (le_trans h1 h2))
   have hp0 : 0 ≤ (n.choose (n - n / 3) : ℝ) / 2 ^ n := by positivity
   have hp1 : (n.choose (n - n / 3) : ℝ) / 2 ^ n ≤ 1 := by
@@ -537,7 +538,7 @@ lemma half_low {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityM
     exact_mod_cast Nat.choose_le_two_pow n (n - n / 3)
   have hNp := Np_lower n
   have hn : (0 : ℝ) < (n : ℝ) + 1 := by positivity
-  calc P.real {ω | ∑ i, OMA.S_mo_313415.bankroll (1 / 2) n (X i ω) < (2 : ℝ) ^ (n / 3)}
+  calc P.real {ω | ∑ i, bankroll (1 / 2) n (X i ω) < (2 : ℝ) ^ (n / 3)}
       ≤ P.real {ω | ∀ i, X i ω < n - n / 3} := measureReal_mono hsub
     _ ≤ (1 - (n.choose (n - n / 3) : ℝ) / 2 ^ n) ^ (ff n) := h.all_lt_le _
     _ ≤ 1 / (1 + (ff n : ℝ) * ((n.choose (n - n / 3) : ℝ) / 2 ^ n)) :=
@@ -549,14 +550,14 @@ lemma half_low {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityM
 /-- Proportions `m ≤ 1/4`: the expected row sum is already too small. -/
 lemma upper_A {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P] (n : ℕ)
     (X : Fin (ff n) → Ω → ℕ) (h : RowLaw P n (ff n) X) (m : ℝ) (hm0 : 0 ≤ m) (hm : m ≤ 1 / 4) :
-    P.real {ω | (2 : ℝ) ^ (n / 3) ≤ ∑ i, OMA.S_mo_313415.bankroll m n (X i ω)}
-      ≤ 3 * (((n : ℝ) + 1) ^ 3 * ((27 : ℝ) / 32) ^ (n / 3)) := by
-  have hW : ∀ k, 0 ≤ OMA.S_mo_313415.bankroll m n k :=
+    P.real {ω | (2 : ℝ) ^ (n / 3) ≤ ∑ i, bankroll m n (X i ω)}
+      ≤ 3 * (((n : ℝ) + 1) ^ 3 * (27 / 32 : ℝ) ^ (n / 3)) := by
+  have hW : ∀ k, 0 ≤ bankroll m n k :=
     fun k => bankroll_nonneg m ⟨hm0, by linarith⟩ n k
-  have hmain := h.sum_ge_le (OMA.S_mo_313415.bankroll m n) hW n ((2 : ℝ) ^ (n / 3))
+  have hmain := h.sum_ge_le (bankroll m n) hW n ((2 : ℝ) ^ (n / 3))
     (by positivity)
-  have hmom : ∑ k ∈ Finset.range (n + 1), (n.choose k : ℝ) / 2 ^ n
-      * OMA.S_mo_313415.bankroll m n k = ((1 + 2 * m + (1 - m)) / 2) ^ n :=
+  have hmom : ∑ k ∈ range (n + 1), (n.choose k : ℝ) / 2 ^ n
+      * bankroll m n k = ((1 + 2 * m + (1 - m)) / 2) ^ n :=
     moment_all n (1 + 2 * m) (1 - m)
   rw [sum_pmf n, sub_self, mul_zero, zero_add, hmom] at hmain
   refine hmain.trans ?_
@@ -565,45 +566,45 @@ lemma upper_A {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMe
   generalize n / 3 = t at *
   have hbase0 : (0 : ℝ) ≤ (1 + 2 * m + (1 - m)) / 2 := by linarith
   have hbase : (1 + 2 * m + (1 - m)) / 2 ≤ (9 : ℝ) / 8 := by linarith
-  have hBn : ((1 + 2 * m + (1 - m)) / 2) ^ n ≤ ((9 : ℝ) / 8) ^ (3 * t + 2) :=
-    calc ((1 + 2 * m + (1 - m)) / 2) ^ n ≤ ((9 : ℝ) / 8) ^ n := pow_le_pow_left₀ hbase0 hbase n
-      _ ≤ ((9 : ℝ) / 8) ^ (3 * t + 2) := pow_le_pow_right₀ (by norm_num) ht3'
-  have e1 : ((32 : ℝ) / 27) ^ t * (729 / 512) ^ t = (27 / 32) ^ t * 2 ^ t := by
+  have hBn : ((1 + 2 * m + (1 - m)) / 2) ^ n ≤ (9 / 8 : ℝ) ^ (3 * t + 2) :=
+    calc ((1 + 2 * m + (1 - m)) / 2) ^ n ≤ (9 / 8 : ℝ) ^ n := pow_le_pow_left₀ hbase0 hbase n
+      _ ≤ (9 / 8 : ℝ) ^ (3 * t + 2) := pow_le_pow_right₀ (by norm_num) ht3'
+  have e1 : (32 / 27 : ℝ) ^ t * (729 / 512) ^ t = (27 / 32) ^ t * 2 ^ t := by
     rw [← mul_pow, ← mul_pow]
     norm_num
-  have e9 : ((9 : ℝ) / 8) ^ (3 * t + 2) = (729 / 512) ^ t * (81 / 64) := by
+  have e9 : (9 / 8 : ℝ) ^ (3 * t + 2) = (729 / 512) ^ t * (81 / 64) := by
     rw [pow_add, pow_mul]
     norm_num
-  have e32 : ((32 : ℝ) / 27) ^ (t + 1) = (32 / 27) ^ t * (32 / 27) := pow_succ _ _
+  have e32 : (32 / 27 : ℝ) ^ (t + 1) = (32 / 27) ^ t * (32 / 27) := pow_succ _ _
   rw [div_le_iff₀ (by positivity)]
   calc (ff n : ℝ) * ((1 + 2 * m + (1 - m)) / 2) ^ n
-      ≤ (2 * ((n : ℝ) + 1) ^ 3 * ((32 : ℝ) / 27) ^ (t + 1)) * ((9 : ℝ) / 8) ^ (3 * t + 2) :=
+      ≤ (2 * ((n : ℝ) + 1) ^ 3 * (32 / 27 : ℝ) ^ (t + 1)) * (9 / 8 : ℝ) ^ (3 * t + 2) :=
         mul_le_mul hN hBn (pow_nonneg hbase0 n) (by positivity)
-    _ = 3 * (((n : ℝ) + 1) ^ 3 * (((32 : ℝ) / 27) ^ t * (729 / 512) ^ t)) := by
+    _ = 3 * (((n : ℝ) + 1) ^ 3 * ((32 / 27 : ℝ) ^ t * (729 / 512) ^ t)) := by
         rw [e9, e32]
         ring
-    _ = 3 * (((n : ℝ) + 1) ^ 3 * ((27 : ℝ) / 32) ^ t) * 2 ^ t := by
+    _ = 3 * (((n : ℝ) + 1) ^ 3 * (27 / 32 : ℝ) ^ t) * 2 ^ t := by
         rw [e1]
         ring
 
 /-- The proportion `1`: the row sum vanishes unless some agent wins every bet. -/
 lemma upper_one {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P] (n : ℕ)
     (hn : 1 ≤ n) (X : Fin (ff n) → Ω → ℕ) (h : RowLaw P n (ff n) X) :
-    P.real {ω | (2 : ℝ) ^ (n / 3) ≤ ∑ i, OMA.S_mo_313415.bankroll 1 n (X i ω)}
-      ≤ 3 * (((n : ℝ) + 1) ^ 3 * ((1 : ℝ) / 2) ^ (n / 3)) := by
-  have hW : ∀ k, 0 ≤ OMA.S_mo_313415.bankroll 1 n k :=
+    P.real {ω | (2 : ℝ) ^ (n / 3) ≤ ∑ i, bankroll 1 n (X i ω)}
+      ≤ 3 * (((n : ℝ) + 1) ^ 3 * (1 / 2 : ℝ) ^ (n / 3)) := by
+  have hW : ∀ k, 0 ≤ bankroll 1 n k :=
     fun k => bankroll_nonneg 1 ⟨by norm_num, le_refl _⟩ n k
-  have hmain := h.sum_ge_le (OMA.S_mo_313415.bankroll 1 n) hW (n - 1) ((2 : ℝ) ^ (n / 3))
+  have hmain := h.sum_ge_le (bankroll 1 n) hW (n - 1) ((2 : ℝ) ^ (n / 3))
     (by positivity)
   have e : n - 1 + 1 = n := Nat.sub_add_cancel hn
-  have hzero : ∑ k ∈ Finset.range (n - 1 + 1), (n.choose k : ℝ) / 2 ^ n
-      * OMA.S_mo_313415.bankroll 1 n k = 0 := by
-    refine Finset.sum_eq_zero fun k hk => ?_
+  have hzero : ∑ k ∈ range (n - 1 + 1), (n.choose k : ℝ) / 2 ^ n
+      * bankroll 1 n k = 0 := by
+    refine sum_eq_zero fun k hk => ?_
     have hkn : k < n := by
-      have := Finset.mem_range.1 hk
+      have := mem_range.1 hk
       omega
-    have hb : OMA.S_mo_313415.bankroll 1 n k = 0 := by
-      unfold OMA.S_mo_313415.bankroll
+    have hb : bankroll 1 n k = 0 := by
+      unfold bankroll
       rw [sub_self, zero_pow (by omega), mul_zero]
     rw [hb, mul_zero]
   rw [hzero, mul_zero, zero_div, add_zero] at hmain
@@ -613,36 +614,36 @@ lemma upper_one {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω) [IsProbability
   have ht3 : 3 * (n / 3) ≤ n := Nat.mul_div_le n 3
   have hN := ff_le n
   generalize n / 3 = t at *
-  have h34 : ((3 : ℝ) / 2) ^ n / 2 ^ n ≤ ((27 : ℝ) / 64) ^ t := by
-    calc ((3 : ℝ) / 2) ^ n / 2 ^ n = ((3 : ℝ) / 4) ^ n := by
+  have h34 : (3 / 2 : ℝ) ^ n / 2 ^ n ≤ (27 / 64 : ℝ) ^ t := by
+    calc (3 / 2 : ℝ) ^ n / 2 ^ n = (3 / 4 : ℝ) ^ n := by
           rw [← div_pow]
           norm_num
-      _ ≤ ((3 : ℝ) / 4) ^ (3 * t) := pow_le_pow_of_le_one (by norm_num) (by norm_num) ht3
-      _ = ((27 : ℝ) / 64) ^ t := by
+      _ ≤ (3 / 4 : ℝ) ^ (3 * t) := pow_le_pow_of_le_one (by norm_num) (by norm_num) ht3
+      _ = (27 / 64 : ℝ) ^ t := by
           rw [pow_mul]
           norm_num
-  have e1 : ((32 : ℝ) / 27) ^ t * (27 / 64) ^ t = (1 / 2) ^ t := by
+  have e1 : (32 / 27 : ℝ) ^ t * (27 / 64) ^ t = (1 / 2) ^ t := by
     rw [← mul_pow]
     norm_num
   have hNnn : (0 : ℝ) ≤ (ff n : ℝ) := Nat.cast_nonneg _
-  calc (ff n : ℝ) * (1 - ∑ k ∈ Finset.range n, (n.choose k : ℝ) / 2 ^ n)
-      ≤ (ff n : ℝ) * ((27 : ℝ) / 64) ^ t :=
+  calc (ff n : ℝ) * (1 - ∑ k ∈ range n, (n.choose k : ℝ) / 2 ^ n)
+      ≤ (ff n : ℝ) * (27 / 64 : ℝ) ^ t :=
         mul_le_mul_of_nonneg_left (htail.trans h34) hNnn
-    _ ≤ (2 * ((n : ℝ) + 1) ^ 3 * ((32 : ℝ) / 27) ^ (t + 1)) * ((27 : ℝ) / 64) ^ t :=
+    _ ≤ (2 * ((n : ℝ) + 1) ^ 3 * (32 / 27 : ℝ) ^ (t + 1)) * (27 / 64 : ℝ) ^ t :=
         mul_le_mul_of_nonneg_right hN (by positivity)
-    _ = (64 / 27) * (((n : ℝ) + 1) ^ 3 * (((32 : ℝ) / 27) ^ t * (27 / 64) ^ t)) := by
+    _ = (64 / 27) * (((n : ℝ) + 1) ^ 3 * ((32 / 27 : ℝ) ^ t * (27 / 64) ^ t)) := by
         rw [pow_succ]
         ring
-    _ = (64 / 27) * (((n : ℝ) + 1) ^ 3 * ((1 : ℝ) / 2) ^ t) := by rw [e1]
-    _ ≤ 3 * (((n : ℝ) + 1) ^ 3 * ((1 : ℝ) / 2) ^ t) :=
+    _ = (64 / 27) * (((n : ℝ) + 1) ^ 3 * (1 / 2 : ℝ) ^ t) := by rw [e1]
+    _ ≤ 3 * (((n : ℝ) + 1) ^ 3 * (1 / 2 : ℝ) ^ t) :=
         mul_le_mul_of_nonneg_right (by norm_num) (by positivity)
 
 /-- Proportions `1/4 ≤ m < 1`: truncation at `n - n/3 + j` wins and a first moment bound. -/
 lemma upper_B {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P] (n : ℕ)
     (X : Fin (ff n) → Ω → ℕ) (h : RowLaw P n (ff n) X) (m : ℝ) (hm1 : 1 / 4 ≤ m) (hm2 : m < 1)
     (q : ℕ) :
-    P.real {ω | (2 : ℝ) ^ (n / 3) ≤ ∑ i, OMA.S_mo_313415.bankroll m n (X i ω)} ≤
-      3 * (((n : ℝ) + 1) ^ 3 * ((1 : ℝ) / 2) ^ (n / (3 * q)))
+    P.real {ω | (2 : ℝ) ^ (n / 3) ≤ ∑ i, bankroll m n (X i ω)} ≤
+      3 * (((n : ℝ) + 1) ^ 3 * (1 / 2 : ℝ) ^ (n / (3 * q)))
         + 22 * (((n : ℝ) + 1) ^ 3 *
             ((1 + 2 * m) / (2 * (1 - m)) * ((1 + 2 * m) ^ 2 * (1 - m) / 2) ^ q)
               ^ (n / (3 * q))) := by
@@ -669,43 +670,43 @@ lemma upper_B {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMe
   generalize t / q = j at *
   have htn : t ≤ n := by omega
   have hL : n - t + j ≤ n := by omega
-  have hW : ∀ k, 0 ≤ OMA.S_mo_313415.bankroll m n k :=
+  have hW : ∀ k, 0 ≤ bankroll m n k :=
     fun k => bankroll_nonneg m ⟨by linarith, hm2.le⟩ n k
-  have hmain := h.sum_ge_le (OMA.S_mo_313415.bankroll m n) hW (n - t + j) ((2 : ℝ) ^ t)
+  have hmain := h.sum_ge_le (bankroll m n) hW (n - t + j) ((2 : ℝ) ^ t)
     (by positivity)
   have htail := tail_le n (n - t + j) hL
-  have hmom : ∑ k ∈ Finset.range (n - t + j + 1), (n.choose k : ℝ) / 2 ^ n
-      * OMA.S_mo_313415.bankroll m n k
-      ≤ (1 + 2 * m) ^ (n - t + j) * (1 - m) ^ (n - (n - t + j)) * ((3 : ℝ) / 2) ^ n
+  have hmom : ∑ k ∈ range (n - t + j + 1), (n.choose k : ℝ) / 2 ^ n
+      * bankroll m n k
+      ≤ (1 + 2 * m) ^ (n - t + j) * (1 - m) ^ (n - (n - t + j)) * (3 / 2 : ℝ) ^ n
           / 2 ^ (n - t + j) :=
     moment_le n (n - t + j) hL (1 + 2 * m) (1 - m) hv.le huv
   have hNnn : (0 : ℝ) ≤ (ff n : ℝ) := Nat.cast_nonneg _
-  have hcancel : ((32 : ℝ) / 27) ^ (t + 1) * (27 / 32) ^ t = 32 / 27 := by
-    rw [pow_succ, mul_comm (((32 : ℝ) / 27) ^ t) (32 / 27), mul_assoc, ← mul_pow]
+  have hcancel : (32 / 27 : ℝ) ^ (t + 1) * (27 / 32) ^ t = 32 / 27 := by
+    rw [pow_succ, mul_comm ((32 / 27 : ℝ) ^ t) (32 / 27), mul_assoc, ← mul_pow]
     norm_num
   -- the truncation event
-  have hfirst : (ff n : ℝ) * (1 - ∑ k ∈ Finset.range (n - t + j + 1), (n.choose k : ℝ) / 2 ^ n)
-      ≤ 3 * (((n : ℝ) + 1) ^ 3 * ((1 : ℝ) / 2) ^ j) := by
-    have h1 : 1 - ∑ k ∈ Finset.range (n - t + j + 1), (n.choose k : ℝ) / 2 ^ n
-        ≤ ((27 : ℝ) / 32) ^ t * (1 / 2) ^ j := by
-      calc 1 - ∑ k ∈ Finset.range (n - t + j + 1), (n.choose k : ℝ) / 2 ^ n
-          ≤ ((3 : ℝ) / 2) ^ n / 2 ^ (n - t + j + 1) := htail
-        _ ≤ ((3 : ℝ) / 2) ^ n / 2 ^ (n - t + j) :=
+  have hfirst : (ff n : ℝ) * (1 - ∑ k ∈ range (n - t + j + 1), (n.choose k : ℝ) / 2 ^ n)
+      ≤ 3 * (((n : ℝ) + 1) ^ 3 * (1 / 2 : ℝ) ^ j) := by
+    have h1 : 1 - ∑ k ∈ range (n - t + j + 1), (n.choose k : ℝ) / 2 ^ n
+        ≤ (27 / 32 : ℝ) ^ t * (1 / 2) ^ j := by
+      calc 1 - ∑ k ∈ range (n - t + j + 1), (n.choose k : ℝ) / 2 ^ n
+          ≤ (3 / 2 : ℝ) ^ n / 2 ^ (n - t + j + 1) := htail
+        _ ≤ (3 / 2 : ℝ) ^ n / 2 ^ (n - t + j) :=
             div_le_div_of_nonneg_left (by positivity) (by positivity)
               (pow_le_pow_right₀ (by norm_num) (Nat.le_succ _))
-        _ ≤ ((27 : ℝ) / 32) ^ t * (1 / 2) ^ j := hQ
-    calc (ff n : ℝ) * (1 - ∑ k ∈ Finset.range (n - t + j + 1), (n.choose k : ℝ) / 2 ^ n)
-        ≤ (ff n : ℝ) * (((27 : ℝ) / 32) ^ t * (1 / 2) ^ j) :=
+        _ ≤ (27 / 32 : ℝ) ^ t * (1 / 2) ^ j := hQ
+    calc (ff n : ℝ) * (1 - ∑ k ∈ range (n - t + j + 1), (n.choose k : ℝ) / 2 ^ n)
+        ≤ (ff n : ℝ) * ((27 / 32 : ℝ) ^ t * (1 / 2) ^ j) :=
           mul_le_mul_of_nonneg_left h1 hNnn
-      _ ≤ (2 * ((n : ℝ) + 1) ^ 3 * ((32 : ℝ) / 27) ^ (t + 1))
-            * (((27 : ℝ) / 32) ^ t * (1 / 2) ^ j) :=
+      _ ≤ (2 * ((n : ℝ) + 1) ^ 3 * (32 / 27 : ℝ) ^ (t + 1))
+            * ((27 / 32 : ℝ) ^ t * (1 / 2) ^ j) :=
           mul_le_mul_of_nonneg_right hN (by positivity)
-      _ = 2 * (((32 : ℝ) / 27) ^ (t + 1) * (27 / 32) ^ t)
-            * (((n : ℝ) + 1) ^ 3 * ((1 : ℝ) / 2) ^ j) := by ring
-      _ = (64 / 27) * (((n : ℝ) + 1) ^ 3 * ((1 : ℝ) / 2) ^ j) := by
+      _ = 2 * ((32 / 27 : ℝ) ^ (t + 1) * (27 / 32) ^ t)
+            * (((n : ℝ) + 1) ^ 3 * (1 / 2 : ℝ) ^ j) := by ring
+      _ = (64 / 27) * (((n : ℝ) + 1) ^ 3 * (1 / 2 : ℝ) ^ j) := by
           rw [hcancel]
           ring
-      _ ≤ 3 * (((n : ℝ) + 1) ^ 3 * ((1 : ℝ) / 2) ^ j) :=
+      _ ≤ 3 * (((n : ℝ) + 1) ^ 3 * (1 / 2 : ℝ) ^ j) :=
           mul_le_mul_of_nonneg_right (by norm_num) (by positivity)
   -- the truncated first moment
   have he : n - (n - t + j) = t - j := by omega
@@ -742,31 +743,31 @@ lemma upper_B {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMe
     calc ((1 + 2 * m) ^ 2 * (1 - m) / 2) ^ t ≤ ((1 + 2 * m) ^ 2 * (1 - m) / 2) ^ (q * j) :=
           pow_le_pow_of_le_one hρ0 hρ1 hqj
       _ = (((1 + 2 * m) ^ 2 * (1 - m) / 2) ^ q) ^ j := pow_mul _ q j
-  have hsecond : (ff n : ℝ) * (∑ k ∈ Finset.range (n - t + j + 1), (n.choose k : ℝ) / 2 ^ n
-      * OMA.S_mo_313415.bankroll m n k) / 2 ^ t
+  have hsecond : (ff n : ℝ) * (∑ k ∈ range (n - t + j + 1), (n.choose k : ℝ) / 2 ^ n
+      * bankroll m n k) / 2 ^ t
       ≤ 22 * (((n : ℝ) + 1) ^ 3 *
           ((1 + 2 * m) / (2 * (1 - m)) * ((1 + 2 * m) ^ 2 * (1 - m) / 2) ^ q) ^ j) := by
-    have hm1' : ∑ k ∈ Finset.range (n - t + j + 1), (n.choose k : ℝ) / 2 ^ n
-        * OMA.S_mo_313415.bankroll m n k
+    have hm1' : ∑ k ∈ range (n - t + j + 1), (n.choose k : ℝ) / 2 ^ n
+        * bankroll m n k
         ≤ 9 * ((1 + 2 * m) ^ (2 * t) * (1 - m) ^ (t - j) * (1 + 2 * m) ^ j * (1 / 2) ^ j)
-            * ((27 : ℝ) / 32) ^ t := by
-      calc ∑ k ∈ Finset.range (n - t + j + 1), (n.choose k : ℝ) / 2 ^ n
-            * OMA.S_mo_313415.bankroll m n k
-          ≤ (1 + 2 * m) ^ (n - t + j) * (1 - m) ^ (n - (n - t + j)) * ((3 : ℝ) / 2) ^ n
+            * (27 / 32 : ℝ) ^ t := by
+      calc ∑ k ∈ range (n - t + j + 1), (n.choose k : ℝ) / 2 ^ n
+            * bankroll m n k
+          ≤ (1 + 2 * m) ^ (n - t + j) * (1 - m) ^ (n - (n - t + j)) * (3 / 2 : ℝ) ^ n
               / 2 ^ (n - t + j) := hmom
         _ = (1 + 2 * m) ^ (n - t + j) * (1 - m) ^ (t - j)
-              * (((3 : ℝ) / 2) ^ n / 2 ^ (n - t + j)) := by
+              * ((3 / 2 : ℝ) ^ n / 2 ^ (n - t + j)) := by
             rw [he]
             ring
         _ ≤ (1 + 2 * m) ^ (n - t + j) * (1 - m) ^ (t - j)
-              * (((27 : ℝ) / 32) ^ t * (1 / 2) ^ j) :=
+              * ((27 / 32 : ℝ) ^ t * (1 / 2) ^ j) :=
             mul_le_mul_of_nonneg_left hQ (by positivity)
         _ = (1 + 2 * m) ^ (n - 3 * t) * ((1 + 2 * m) ^ (2 * t) * (1 - m) ^ (t - j)
-              * (1 + 2 * m) ^ j * (1 / 2) ^ j) * ((27 : ℝ) / 32) ^ t := by
+              * (1 + 2 * m) ^ j * (1 / 2) ^ j) * (27 / 32 : ℝ) ^ t := by
             rw [hsplit, pow_add, pow_add]
             ring
         _ ≤ 9 * ((1 + 2 * m) ^ (2 * t) * (1 - m) ^ (t - j) * (1 + 2 * m) ^ j * (1 / 2) ^ j)
-              * ((27 : ℝ) / 32) ^ t :=
+              * (27 / 32 : ℝ) ^ t :=
             mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hsmall (by positivity))
               (by positivity)
     have hσ : ((1 + 2 * m) ^ 2 * (1 - m) / 2) ^ t * ((1 + 2 * m) / (2 * (1 - m))) ^ j
@@ -774,14 +775,14 @@ lemma upper_B {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMe
       rw [mul_pow, mul_comm]
       exact mul_le_mul_of_nonneg_left hρt (pow_nonneg hR0 j)
     rw [div_le_iff₀ (by positivity)]
-    calc (ff n : ℝ) * (∑ k ∈ Finset.range (n - t + j + 1), (n.choose k : ℝ) / 2 ^ n
-          * OMA.S_mo_313415.bankroll m n k)
-        ≤ (2 * ((n : ℝ) + 1) ^ 3 * ((32 : ℝ) / 27) ^ (t + 1))
+    calc (ff n : ℝ) * (∑ k ∈ range (n - t + j + 1), (n.choose k : ℝ) / 2 ^ n
+          * bankroll m n k)
+        ≤ (2 * ((n : ℝ) + 1) ^ 3 * (32 / 27 : ℝ) ^ (t + 1))
             * (9 * ((1 + 2 * m) ^ (2 * t) * (1 - m) ^ (t - j) * (1 + 2 * m) ^ j * (1 / 2) ^ j)
-              * ((27 : ℝ) / 32) ^ t) :=
-          mul_le_mul hN hm1' (Finset.sum_nonneg fun k _ => mul_nonneg (by positivity) (hW k))
+              * (27 / 32 : ℝ) ^ t) :=
+          mul_le_mul hN hm1' (sum_nonneg fun k _ => mul_nonneg (by positivity) (hW k))
             (by positivity)
-      _ = 18 * (((32 : ℝ) / 27) ^ (t + 1) * (27 / 32) ^ t) * ((n : ℝ) + 1) ^ 3
+      _ = 18 * ((32 / 27 : ℝ) ^ (t + 1) * (27 / 32) ^ t) * ((n : ℝ) + 1) ^ 3
             * ((1 + 2 * m) ^ (2 * t) * (1 - m) ^ (t - j) * (1 + 2 * m) ^ j * (1 / 2) ^ j) := by
           ring
       _ = (64 / 3) * ((n : ℝ) + 1) ^ 3
@@ -833,15 +834,15 @@ lemma upper_all {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω) [IsProbability
     (K : (n : ℕ) → Fin (ff n) → Ω → ℕ) (hK : ∀ n : ℕ, 1 ≤ n → RowLaw P n (ff n) (K n))
     (m : ℝ) (hm : m ∈ Set.Icc (0 : ℝ) 1) (hne : m ≠ 1 / 2) :
     ∃ B : ℕ → ℝ, Tendsto B atTop (𝓝 0) ∧ ∀ n : ℕ, 1 ≤ n →
-      P.real {ω | (2 : ℝ) ^ (n / 3) ≤ ∑ i, OMA.S_mo_313415.bankroll m n (K n i ω)} ≤ B n := by
+      P.real {ω | (2 : ℝ) ^ (n / 3) ≤ ∑ i, bankroll m n (K n i ω)} ≤ B n := by
   rcases le_or_gt m (1 / 4) with hA | hA
-  · refine ⟨fun n => 3 * (((n : ℝ) + 1) ^ 3 * ((27 : ℝ) / 32) ^ (n / 3)), ?_,
+  · refine ⟨fun n => 3 * (((n : ℝ) + 1) ^ 3 * (27 / 32 : ℝ) ^ (n / 3)), ?_,
       fun n hn => upper_A P n (K n) (hK n hn) m hm.1 hA⟩
     simpa using (tendsto_poly_geom 3 3 (by norm_num) (27 / 32) (by norm_num)
       (by norm_num)).const_mul 3
   · rcases eq_or_lt_of_le hm.2 with h1 | h1
     · subst h1
-      refine ⟨fun n => 3 * (((n : ℝ) + 1) ^ 3 * ((1 : ℝ) / 2) ^ (n / 3)), ?_,
+      refine ⟨fun n => 3 * (((n : ℝ) + 1) ^ 3 * (1 / 2 : ℝ) ^ (n / 3)), ?_,
         fun n hn => upper_one P n hn (K n) (hK n hn)⟩
       simpa using (tendsto_poly_geom 3 3 (by norm_num) (1 / 2) (by norm_num)
         (by norm_num)).const_mul 3
@@ -850,7 +851,7 @@ lemma upper_all {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω) [IsProbability
       have hσ0 : 0 ≤ (1 + 2 * m) / (2 * (1 - m)) * ((1 + 2 * m) ^ 2 * (1 - m) / 2) ^ q := by
         have : 0 ≤ 1 + 2 * m := by linarith
         positivity
-      refine ⟨fun n => 3 * (((n : ℝ) + 1) ^ 3 * ((1 : ℝ) / 2) ^ (n / (3 * q)))
+      refine ⟨fun n => 3 * (((n : ℝ) + 1) ^ 3 * (1 / 2 : ℝ) ^ (n / (3 * q)))
         + 22 * (((n : ℝ) + 1) ^ 3 *
             ((1 + 2 * m) / (2 * (1 - m)) * ((1 + 2 * m) ^ 2 * (1 - m) / 2) ^ q)
               ^ (n / (3 * q))), ?_, fun n hn => upper_B P n (K n) (hK n hn) m hA.le h1 q⟩
@@ -862,17 +863,17 @@ lemma upper_all {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω) [IsProbability
 end OMA
 
 theorem OMA.solution : type_of% @OMA.S_mo_313415.main := by
-  refine ⟨OMA.ff, OMA.ff_strictMono, 1 / 2, ⟨by norm_num, by norm_num⟩, by norm_num,
+  refine ⟨ff, ff_strictMono, 1 / 2, ⟨by norm_num, by norm_num⟩, by norm_num,
     by norm_num, ?_⟩
   intro Ω _ P _ K hK m' hm' hne
-  obtain ⟨B, hB0, hB⟩ := OMA.upper_all P (K m') (fun n hn => hK m' hm' n hn) m' hm' hne
+  obtain ⟨B, hB0, hB⟩ := upper_all P (K m') (fun n hn => hK m' hm' n hn) m' hm' hne
   have hlow : ∀ n : ℕ, 1 ≤ n →
-      P.real {ω | OMA.S_mo_313415.rowSum OMA.ff K (1 / 2) n ω < (2 : ℝ) ^ (n / 3)}
+      P.real {ω | rowSum ff K (1 / 2) n ω < (2 : ℝ) ^ (n / 3)}
         ≤ 4 * (1 / ((n : ℝ) + 1)) :=
-    fun n hn => OMA.half_low P n (K (1 / 2) n)
+    fun n hn => half_low P n (K (1 / 2) n)
       (hK (1 / 2) ⟨by norm_num, by norm_num⟩ n hn)
-  have hreal : Tendsto (fun n : ℕ => P.real {ω | OMA.S_mo_313415.rowSum OMA.ff K m' n ω
-      < OMA.S_mo_313415.rowSum OMA.ff K (1 / 2) n ω}) atTop (𝓝 1) := by
+  have hreal : Tendsto (fun n : ℕ => P.real {ω | rowSum ff K m' n ω
+      < rowSum ff K (1 / 2) n ω}) atTop (𝓝 1) := by
     have hg : Tendsto (fun n : ℕ => 1 - 4 * (1 / ((n : ℝ) + 1)) - B n) atTop (𝓝 1) := by
       have h1 := (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).const_mul 4
       have h2 := ((tendsto_const_nhds (x := (1 : ℝ))).sub h1).sub hB0
@@ -880,31 +881,31 @@ theorem OMA.solution : type_of% @OMA.S_mo_313415.main := by
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hg tendsto_const_nhds ?_
       (Eventually.of_forall fun n => measureReal_le_one)
     filter_upwards [eventually_ge_atTop 1] with n hn
-    have hE : 1 ≤ P.real {ω | OMA.S_mo_313415.rowSum OMA.ff K m' n ω
-          < OMA.S_mo_313415.rowSum OMA.ff K (1 / 2) n ω}
-        + P.real {ω | OMA.S_mo_313415.rowSum OMA.ff K m' n ω
-          < OMA.S_mo_313415.rowSum OMA.ff K (1 / 2) n ω}ᶜ := by
+    have hE : 1 ≤ P.real {ω | rowSum ff K m' n ω
+          < rowSum ff K (1 / 2) n ω}
+        + P.real {ω | rowSum ff K m' n ω
+          < rowSum ff K (1 / 2) n ω}ᶜ := by
       have h := measureReal_union_le (μ := P)
-        {ω | OMA.S_mo_313415.rowSum OMA.ff K m' n ω
-          < OMA.S_mo_313415.rowSum OMA.ff K (1 / 2) n ω}
-        {ω | OMA.S_mo_313415.rowSum OMA.ff K m' n ω
-          < OMA.S_mo_313415.rowSum OMA.ff K (1 / 2) n ω}ᶜ
+        {ω | rowSum ff K m' n ω
+          < rowSum ff K (1 / 2) n ω}
+        {ω | rowSum ff K m' n ω
+          < rowSum ff K (1 / 2) n ω}ᶜ
       rw [Set.union_compl_self, probReal_univ] at h
       exact h
-    have hsub : {ω | OMA.S_mo_313415.rowSum OMA.ff K m' n ω
-          < OMA.S_mo_313415.rowSum OMA.ff K (1 / 2) n ω}ᶜ
-        ⊆ {ω | OMA.S_mo_313415.rowSum OMA.ff K (1 / 2) n ω < (2 : ℝ) ^ (n / 3)}
-          ∪ {ω | (2 : ℝ) ^ (n / 3) ≤ OMA.S_mo_313415.rowSum OMA.ff K m' n ω} := by
+    have hsub : {ω | rowSum ff K m' n ω
+          < rowSum ff K (1 / 2) n ω}ᶜ
+        ⊆ {ω | rowSum ff K (1 / 2) n ω < (2 : ℝ) ^ (n / 3)}
+          ∪ {ω | (2 : ℝ) ^ (n / 3) ≤ rowSum ff K m' n ω} := by
       intro ω hω
-      have hle : OMA.S_mo_313415.rowSum OMA.ff K (1 / 2) n ω
-          ≤ OMA.S_mo_313415.rowSum OMA.ff K m' n ω := not_lt.1 hω
-      by_cases hc : OMA.S_mo_313415.rowSum OMA.ff K (1 / 2) n ω < (2 : ℝ) ^ (n / 3)
+      have hle : rowSum ff K (1 / 2) n ω
+          ≤ rowSum ff K m' n ω := not_lt.1 hω
+      by_cases hc : rowSum ff K (1 / 2) n ω < (2 : ℝ) ^ (n / 3)
       · exact Or.inl hc
       · exact Or.inr (le_trans (not_lt.1 hc) hle)
     have hEc := (measureReal_mono (μ := P) hsub).trans
       ((measureReal_union_le _ _).trans (add_le_add (hlow n hn) (hB n hn)))
     linarith
-  unfold OMA.S_mo_313415.DoesBetter
+  unfold DoesBetter
   have h := ENNReal.tendsto_ofReal hreal
   rw [ENNReal.ofReal_one] at h
   exact h.congr fun n => ofReal_measureReal

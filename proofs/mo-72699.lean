@@ -19,17 +19,17 @@ open Finset
 
 /-- The cross-edge profile is indexed by the gap just before column `c`. The outer gaps
 `0` and `n` are absent. A defect is a vertex whose left and right edge bits agree. -/
-def defects (e : ℕ → Bool) (n : ℕ) : ℕ :=
+def q9 (e : ℕ → Bool) (n : ℕ) : ℕ :=
   ∑ c ∈ range n, if e c = e (c + 1) then 1 else 0
 
 private theorem defects_mod_two (e : ℕ → Bool) (n : ℕ) :
-    (defects e n + if e 0 = e n then 0 else 1) % 2 = n % 2 := by
+    (q9 e n + if e 0 = e n then 0 else 1) % 2 = n % 2 := by
   induction n with
-  | zero => simp [defects]
+  | zero => simp [q9]
   | succ n ih =>
-    have hrec : defects e (n + 1) =
-        defects e n + (if e n = e (n + 1) then 1 else 0) := by
-      simp only [defects, sum_range_succ]
+    have hrec : q9 e (n + 1) =
+        q9 e n + (if e n = e (n + 1) then 1 else 0) := by
+      simp only [q9, sum_range_succ]
     rw [hrec]
     generalize e 0 = a at ih ⊢
     generalize e n = b at ih ⊢
@@ -37,11 +37,11 @@ private theorem defects_mod_two (e : ℕ → Bool) (n : ℕ) :
     cases a <;> cases b <;> cases c <;> simp at ih ⊢ <;> omega
 
 private theorem defects_boundary (e : ℕ → Bool) (n : ℕ)
-    (h : e 0 = e n) : defects e n % 2 = n % 2 := by
+    (h : e 0 = e n) : q9 e n % 2 = n % 2 := by
   simpa only [h, if_true, add_zero] using defects_mod_two e n
 
-private theorem clean_alternates (e : ℕ → Bool) (n : ℕ) (hzero : e 0 = false)
-    (hclean : defects e n = 0) (c : ℕ) (hc : c ≤ n) :
+private theorem q18 (e : ℕ → Bool) (n : ℕ) (hzero : e 0 = false)
+    (hclean : q9 e n = 0) (c : ℕ) (hc : c ≤ n) :
     e c = decide (c % 2 = 1) := by
   induction c with
   | zero => simpa using hzero
@@ -49,7 +49,7 @@ private theorem clean_alternates (e : ℕ → Bool) (n : ℕ) (hzero : e 0 = fal
     have bnd : c < n := by omega
     have hflip : e c ≠ e (c + 1) := by
       intro he
-      have hle : (if e c = e (c + 1) then 1 else 0) ≤ defects e n :=
+      have hle : (if e c = e (c + 1) then 1 else 0) ≤ q9 e n :=
         single_le_sum (f := fun x => if e x = e (x+1) then 1 else 0)
           (fun _ _ => Nat.zero_le _) (mem_range.mpr bnd)
       simp [he, hclean] at hle
@@ -78,16 +78,16 @@ private theorem sum_range_pairs (f : ℕ → ℕ) (m : ℕ) :
 
 private theorem exists_clean_pair (e : ℕ → ℕ → Bool) (n : ℕ) (heven : Even n)
     (hboundary : ∀ r < n, e r 0 = e r n)
-    (hbound : (∑ r ∈ range n, defects (e r) n) < n) :
-    ∃ j : ℕ, 2 * j + 1 < n ∧ defects (e (2 * j)) n = 0 ∧
-      defects (e (2 * j + 1)) n = 0 := by
+    (hbound : (∑ r ∈ range n, q9 (e r) n) < n) :
+    ∃ j : ℕ, 2 * j + 1 < n ∧ q9 (e (2 * j)) n = 0 ∧
+      q9 (e (2 * j + 1)) n = 0 := by
   obtain ⟨m, hm⟩ := heven
   have heq : n = 2 * m := by omega
   clear hm
   subst n
   by_contra! hn
   have hh : ∀ j ∈ range m,
-      2 ≤ defects (e (2 * j)) (2 * m) + defects (e (2 * j + 1)) (2 * m) := by
+      2 ≤ q9 (e (2 * j)) (2 * m) + q9 (e (2 * j + 1)) (2 * m) := by
     intro j hj
     have hj' := mem_range.mp hj
     have h₁ : 2 * j < 2 * m := by omega
@@ -96,8 +96,8 @@ private theorem exists_clean_pair (e : ℕ → ℕ → Bool) (n : ℕ) (heven : 
     have hb := defects_boundary (e (2 * j + 1)) (2 * m) (hboundary _ h₂)
     have hc := hn j h₂
     omega
-  have hs : 2 * m ≤ ∑ j ∈ range m, (defects (e (2 * j)) (2 * m) +
-      defects (e (2 * j + 1)) (2 * m)) := by
+  have hs : 2 * m ≤ ∑ j ∈ range m, (q9 (e (2 * j)) (2 * m) +
+      q9 (e (2 * j + 1)) (2 * m)) := by
     calc
       2 * m = ∑ _j ∈ range m, (2 : ℕ) := by simp [Nat.mul_comm]
       _ ≤ _ := sum_le_sum hh
@@ -106,7 +106,7 @@ private theorem exists_clean_pair (e : ℕ → ℕ → Bool) (n : ℕ) (heven : 
 
 /-- The horizontal and vertical edges of a vertex-linear path in the grid. The two directions
 use the same gap indexing, so the row lemmas also apply to columns. -/
-structure EdgeProfiles (n : ℕ) where
+structure q19 (n : ℕ) where
   horiz : ℕ → ℕ → Bool
   vert : ℕ → ℕ → Bool
   horiz_zero : ∀ r < n, horiz r 0 = false
@@ -117,17 +117,17 @@ structure EdgeProfiles (n : ℕ) where
     horiz y (x + 1) = true → horiz (y + 1) (x + 1) = true →
     vert x (y + 1) = true → vert (x + 1) (y + 1) = true → False
 
-def horizontalDefects {n : ℕ} (P : EdgeProfiles n) : ℕ :=
-  ∑ r ∈ range n, defects (P.horiz r) n
+def q7 {n : ℕ} (P : q19 n) : ℕ :=
+  ∑ r ∈ range n, q9 (P.horiz r) n
 
-def verticalDefects {n : ℕ} (P : EdgeProfiles n) : ℕ :=
-  ∑ c ∈ range n, defects (P.vert c) n
+def q11 {n : ℕ} (P : q19 n) : ℕ :=
+  ∑ c ∈ range n, q9 (P.vert c) n
 
-theorem odd_defect_count {n : ℕ} (P : EdgeProfiles n) (hodd : n % 2 = 1) :
-    n ≤ horizontalDefects P ∧ n ≤ verticalDefects P := by
+theorem odd_defect_count {n : ℕ} (P : q19 n) (hodd : n % 2 = 1) :
+    n ≤ q7 P ∧ n ≤ q11 P := by
   have single (e : ℕ → ℕ → Bool) (h : ∀ r < n, e r 0 = e r n) :
-      n ≤ ∑ r ∈ range n, defects (e r) n := by
-    have hs : ∀ r ∈ range n, 1 ≤ defects (e r) n := by
+      n ≤ ∑ r ∈ range n, q9 (e r) n := by
+    have hs : ∀ r ∈ range n, 1 ≤ q9 (e r) n := by
       intro r hr
       have h' := defects_boundary (e r) n (h _ (mem_range.mp hr))
       omega
@@ -137,25 +137,25 @@ theorem odd_defect_count {n : ℕ} (P : EdgeProfiles n) (hodd : n % 2 = 1) :
   exact ⟨single P.horiz (fun r hr => (P.horiz_zero r hr).trans (P.horiz_end r hr).symm),
     single P.vert (fun c hc => (P.vert_zero c hc).trans (P.vert_end c hc).symm)⟩
 
-theorem even_defect_count {n : ℕ} (P : EdgeProfiles n) (heven : Even n) :
-    n ≤ horizontalDefects P ∨ n ≤ verticalDefects P := by
+theorem even_defect_count {n : ℕ} (P : q19 n) (heven : Even n) :
+    n ≤ q7 P ∨ n ≤ q11 P := by
   by_contra! hn
   obtain ⟨r, hr, hr₁, hr₂⟩ := exists_clean_pair P.horiz n heven
     (fun r hr => (P.horiz_zero r hr).trans (P.horiz_end r hr).symm) hn.1
   obtain ⟨c, hc, hc₁, hc₂⟩ := exists_clean_pair P.vert n heven
     (fun c hc => (P.vert_zero c hc).trans (P.vert_end c hc).symm) hn.2
-  have h₁ := clean_alternates (P.horiz (2 * r)) n (P.horiz_zero _ (by omega)) hr₁ (2 * c + 1) hc.le
-  have h₂ := clean_alternates (P.horiz (2 * r + 1)) n (P.horiz_zero _ hr) hr₂ (2 * c + 1) hc.le
-  have h₃ := clean_alternates (P.vert (2 * c)) n (P.vert_zero _ (by omega)) hc₁ (2 * r + 1) hr.le
-  have h₄ := clean_alternates (P.vert (2 * c + 1)) n (P.vert_zero _ hc) hc₂ (2 * r + 1) hr.le
+  have h₁ := q18 (P.horiz (2 * r)) n (P.horiz_zero _ (by omega)) hr₁ (2 * c + 1) hc.le
+  have h₂ := q18 (P.horiz (2 * r + 1)) n (P.horiz_zero _ hr) hr₂ (2 * c + 1) hc.le
+  have h₃ := q18 (P.vert (2 * c)) n (P.vert_zero _ (by omega)) hc₁ (2 * r + 1) hr.le
+  have h₄ := q18 (P.vert (2 * c + 1)) n (P.vert_zero _ hc) hc₂ (2 * r + 1) hr.le
   have hr' : (2 * r + 1) % 2 = 1 := by omega
   have hc' : (2 * c + 1) % 2 = 1 := by omega
   simp only [hr', hc', decide_true] at h₁ h₂ h₃ h₄
   exact P.no_square (2 * c) (2 * r) hc hr h₁ h₂ h₃ h₄
 
-theorem turn_upper_bound {n : ℕ} (P : EdgeProfiles n) (t : ℕ)
-    (htotal : horizontalDefects P + verticalDefects P + 2 * t + 2 = 2 * n ^ 2)
-    (hH : horizontalDefects P + t ≤ n ^ 2) (hV : verticalDefects P + t ≤ n ^ 2) :
+theorem turn_upper_bound {n : ℕ} (P : q19 n) (t : ℕ)
+    (htotal : q7 P + q11 P + 2 * t + 2 = 2 * n ^ 2)
+    (hH : q7 P + t ≤ n ^ 2) (hV : q11 P + t ≤ n ^ 2) :
     t ≤ if Even n then n ^ 2 - n else n ^ 2 - n - 1 := by
   by_cases h : Even n
   · simp only [h, if_true]
@@ -248,21 +248,21 @@ theorem used_rank {l : List Point} (hnd : l.Nodup) {i j : ℕ}
     exact Or.inr (by omega)
   · exact Or.inl (point_inj hnd hplus hj he)
 
-noncomputable def hProfile (l : List Point) (r c : ℕ) : Bool :=
+noncomputable def q26 (l : List Point) (r c : ℕ) : Bool :=
   haveI := Classical.propDecidable
   decide (used l ((c : ℤ) - 1, r) (c, r))
 
-noncomputable def vProfile (l : List Point) (c r : ℕ) : Bool :=
+noncomputable def q24 (l : List Point) (c r : ℕ) : Bool :=
   haveI := Classical.propDecidable
   decide (used l (c, (r : ℤ) - 1) (c, r))
 
 theorem horiz_true {l : List Point} {r c : ℕ} :
-    hProfile l r c = true ↔ used l ((c : ℤ) - 1, r) (c, r) := by
-  simp [hProfile]
+    q26 l r c = true ↔ used l ((c : ℤ) - 1, r) (c, r) := by
+  simp [q26]
 
 theorem vert_true {l : List Point} {c r : ℕ} :
-    vProfile l c r = true ↔ used l (c, (r : ℤ) - 1) (c, r) := by
-  simp [vProfile]
+    q24 l c r = true ↔ used l (c, (r : ℤ) - 1) (c, r) := by
+  simp [q24]
 
 private theorem no_four_cycle {l : List Point} (hnd : l.Nodup) {a b c d : Point}
     (hac : a ≠ c) (hbd : b ≠ d) (ab : used l a b) (bc : used l b c)
@@ -287,33 +287,33 @@ private theorem no_four_cycle {l : List Point} (hnd : l.Nodup) {a b c d : Point}
     exact hbd (hb.symm.trans ((congrArg (point l) hh).trans hd))
   omega
 
-noncomputable def profiles {n : ℕ} {l : List Point} (hl : IsHamPath n l) : EdgeProfiles n where
-  horiz := hProfile l
-  vert := vProfile l
+noncomputable def profiles {n : ℕ} {l : List Point} (hl : IsHamPath n l) : q19 n where
+  horiz := q26 l
+  vert := q24 l
   horiz_zero := by
     intro r _
-    cases h : hProfile l r 0
+    cases h : q26 l r 0
     · rfl
     · have hg := hl.2.2.1 _ (used_mem (horiz_true.mp h)).1
       unfold InGrid at hg
       norm_num at hg
   horiz_end := by
     intro r _
-    cases h : hProfile l r n
+    cases h : q26 l r n
     · rfl
     · have hg := hl.2.2.1 _ (used_mem (horiz_true.mp h)).2
       unfold InGrid at hg
       omega
   vert_zero := by
     intro c _
-    cases h : vProfile l c 0
+    cases h : q24 l c 0
     · rfl
     · have hg := hl.2.2.1 _ (used_mem (vert_true.mp h)).1
       unfold InGrid at hg
       norm_num at hg
   vert_end := by
     intro c _
-    cases h : vProfile l c n
+    cases h : q24 l c n
     · rfl
     · have hg := hl.2.2.1 _ (used_mem (vert_true.mp h)).2
       unfold InGrid at hg
@@ -336,7 +336,7 @@ namespace OMA.MO72699
 
 open Finset OMA.S_mo_72699
 
-private noncomputable def incidence (l : List Point) (p q : Point) : Bool :=
+private noncomputable def q15 (l : List Point) (p q : Point) : Bool :=
   haveI := Classical.propDecidable
   decide (used l p q)
 
@@ -346,33 +346,33 @@ private def hFault (e : Point → Bool) (p : Point) : ℕ :=
 private def vFault (e : Point → Bool) (p : Point) : ℕ :=
   if e (p.1, p.2 - 1) = e (p.1, p.2 + 1) then 1 else 0
 
-noncomputable def hFaultAt (l : List Point) (p : Point) : ℕ :=
-  hFault (incidence l p) p
+noncomputable def q27 (l : List Point) (p : Point) : ℕ :=
+  hFault (q15 l p) p
 
-noncomputable def vFaultAt (l : List Point) (p : Point) : ℕ :=
-  vFault (incidence l p) p
+noncomputable def q25 (l : List Point) (p : Point) : ℕ :=
+  vFault (q15 l p) p
 
 private theorem hFault_eq_profile (l : List Point) (x y : ℕ) :
-    hFaultAt l (x, y) = if hProfile l y x = hProfile l y (x + 1) then 1 else 0 := by
-  have hc₁ : incidence l (x, y) ((x : ℤ) - 1, y) = hProfile l y x :=
+    q27 l (x, y) = if q26 l y x = q26 l y (x + 1) then 1 else 0 := by
+  have hc₁ : q15 l (x, y) ((x : ℤ) - 1, y) = q26 l y x :=
     decide_eq_decide.mpr used_symm
-  have hc₂ : incidence l (x, y) ((x : ℤ) + 1, y) = hProfile l y (x + 1) := by
+  have hc₂ : q15 l (x, y) ((x : ℤ) + 1, y) = q26 l y (x + 1) := by
     have hx : ((x + 1 : ℕ) : ℤ) = (x : ℤ) + 1 := by omega
     have hx' : ((x + 1 : ℕ) : ℤ) - 1 = (x : ℤ) := by omega
-    unfold incidence hProfile
+    unfold q15 q26
     exact decide_eq_decide.mpr (by rw [hx', hx])
-  simp [hFaultAt, hFault, hc₁, hc₂]
+  simp [q27, hFault, hc₁, hc₂]
 
 private theorem vFault_eq_profile (l : List Point) (x y : ℕ) :
-    vFaultAt l (x, y) = if vProfile l x y = vProfile l x (y + 1) then 1 else 0 := by
-  have hc₁ : incidence l (x, y) (x, (y : ℤ) - 1) = vProfile l x y :=
+    q25 l (x, y) = if q24 l x y = q24 l x (y + 1) then 1 else 0 := by
+  have hc₁ : q15 l (x, y) (x, (y : ℤ) - 1) = q24 l x y :=
     decide_eq_decide.mpr used_symm
-  have hc₂ : incidence l (x, y) (x, (y : ℤ) + 1) = vProfile l x (y + 1) := by
+  have hc₂ : q15 l (x, y) (x, (y : ℤ) + 1) = q24 l x (y + 1) := by
     have hy : ((y + 1 : ℕ) : ℤ) = (y : ℤ) + 1 := by omega
     have hy' : ((y + 1 : ℕ) : ℤ) - 1 = (y : ℤ) := by omega
-    unfold incidence vProfile
+    unfold q15 q24
     exact decide_eq_decide.mpr (by rw [hy', hy])
-  simp [vFaultAt, vFault, hc₁, hc₂]
+  simp [q25, vFault, hc₁, hc₂]
 
 private theorem four_neighbors {a b : Point}
     (h : |a.1 - b.1| + |a.2 - b.2| = 1) :
@@ -380,19 +380,19 @@ private theorem four_neighbors {a b : Point}
       b = (a.1, a.2 - 1) ∨ b = (a.1, a.2 + 1) := by
   simpa only [Prod.ext_iff] using manhattan_one h
 
-def indicator (P : Prop) [Decidable P] : ℕ := if P then 1 else 0
+def q6 (P : Prop) [Decidable P] : ℕ := if P then 1 else 0
 
 private theorem two_neighbors_classify (u a b : Point)
     (ha : |u.1 - a.1| + |u.2 - a.2| = 1) (hb : |u.1 - b.1| + |u.2 - b.2| = 1)
     (hab : a ≠ b) (e : Point → Bool) (he : ∀ q, e q = decide (a = q ∨ b = q)) :
-    hFault e u + vFault e u + 2 * indicator (b - u ≠ u - a) = 2 ∧
-      hFault e u + indicator (b - u ≠ u - a) ≤ 1 ∧
-      vFault e u + indicator (b - u ≠ u - a) ≤ 1 := by
+    hFault e u + vFault e u + 2 * q6 (b - u ≠ u - a) = 2 ∧
+      hFault e u + q6 (b - u ≠ u - a) ≤ 1 ∧
+      vFault e u + q6 (b - u ≠ u - a) ≤ 1 := by
   rcases four_neighbors ha with h | h | h | h <;>
     rcases four_neighbors hb with h' | h' | h' | h' <;>
     subst a <;> subst b <;> try contradiction
   all_goals
-    simp only [hFault, vFault, he, indicator, Prod.sub_def, Prod.mk.injEq]
+    simp only [hFault, vFault, he, q6, Prod.sub_def, Prod.mk.injEq]
     norm_num <;> simp_all <;> omega
 
 private theorem one_neighbor_classify (u a : Point) (ha : |u.1 - a.1| + |u.2 - a.2| = 1)
@@ -403,15 +403,15 @@ private theorem one_neighbor_classify (u a : Point) (ha : |u.1 - a.1| + |u.2 - a
     split_ifs <;> simp_all <;> omega
 
 def turnAt (l : List Point) (i : ℕ) : ℕ :=
-  indicator (0 < i ∧ i + 1 < l.length ∧ point l (i + 1) - point l i ≠ point l i - point l (i - 1))
+  q6 (0 < i ∧ i + 1 < l.length ∧ point l (i + 1) - point l i ≠ point l i - point l (i - 1))
 
 def endAt (l : List Point) (i : ℕ) : ℕ :=
-  indicator (i = 0 ∨ i + 1 = l.length)
+  q6 (i = 0 ∨ i + 1 = l.length)
 
 theorem classify_at {n : ℕ} {l : List Point} (hl : IsHamPath n l)
     (hln : 2 ≤ l.length) {i : ℕ} (hi : i < l.length) :
-    hFaultAt l (point l i) + vFaultAt l (point l i) + 2 * turnAt l i + endAt l i = 2 ∧
-      hFaultAt l (point l i) + turnAt l i ≤ 1 ∧ vFaultAt l (point l i) + turnAt l i ≤ 1 := by
+    q27 l (point l i) + q25 l (point l i) + 2 * turnAt l i + endAt l i = 2 ∧
+      q27 l (point l i) + turnAt l i ≤ 1 ∧ q25 l (point l i) + turnAt l i ≤ 1 := by
   by_cases hp : 0 < i
   · have hprev : i - 1 + 1 = i := by omega
     have ha := point_step hl (i := i - 1) (by omega)
@@ -421,29 +421,29 @@ theorem classify_at {n : ℕ} {l : List Point} (hl : IsHamPath n l)
         intro he
         have ht := point_inj hl.1 (by omega) hn he
         omega
-      have he (q : Point) : incidence l (point l i) q =
+      have he (q : Point) : q15 l (point l i) q =
           decide (point l (i - 1) = q ∨ point l (i + 1) = q) :=
         decide_eq_decide.mpr (by rw [used_at hl.1 hi]; simp [hp, hn])
       have hnonend : ¬ (i = 0 ∨ i + 1 = l.length) := by omega
-      simpa only [hFaultAt, vFaultAt, turnAt, endAt, hp, hn, true_and,
-        indicator, hnonend, if_false, add_zero] using
+      simpa only [q27, q25, turnAt, endAt, hp, hn, true_and,
+        q6, hnonend, if_false, add_zero] using
         two_neighbors_classify _ _ _ ha (point_step hl hn) hab _ he
-    · have he (q : Point) : incidence l (point l i) q = decide (point l (i - 1) = q) :=
+    · have he (q : Point) : q15 l (point l i) q = decide (point l (i - 1) = q) :=
         decide_eq_decide.mpr (by rw [used_at hl.1 hi]; simp [hp, hn])
       have hend : i + 1 = l.length := by omega
       obtain ⟨h₁, h₂, h₃⟩ := one_neighbor_classify _ _ ha _ he
-      have ht : turnAt l i = 0 := by simp [turnAt, indicator, hn]
-      have he' : endAt l i = 1 := by simp [endAt, indicator, hend]
-      simp only [hFaultAt, vFaultAt, ht, he', mul_zero, add_zero]
+      have ht : turnAt l i = 0 := by simp [turnAt, q6, hn]
+      have he' : endAt l i = 1 := by simp [endAt, q6, hend]
+      simp only [q27, q25, ht, he', mul_zero, add_zero]
       exact ⟨by omega, h₂, h₃⟩
   · have hz : i = 0 := by omega
     have hn : i + 1 < l.length := by omega
-    have he (q : Point) : incidence l (point l i) q = decide (point l (i + 1) = q) :=
+    have he (q : Point) : q15 l (point l i) q = decide (point l (i + 1) = q) :=
       decide_eq_decide.mpr (by rw [used_at hl.1 hi]; simp [hp, hn])
     obtain ⟨h₁, h₂, h₃⟩ := one_neighbor_classify _ _ (point_step hl hn) _ he
-    have ht : turnAt l i = 0 := by simp [turnAt, indicator, hp]
-    have he' : endAt l i = 1 := by simp [endAt, indicator, hz]
-    simp only [hFaultAt, vFaultAt, ht, he', mul_zero, add_zero]
+    have ht : turnAt l i = 0 := by simp [turnAt, q6, hp]
+    have he' : endAt l i = 1 := by simp [endAt, q6, hz]
+    simp only [q27, q25, ht, he', mul_zero, add_zero]
     exact ⟨by omega, h₂, h₃⟩
 
 private def toPoint : ℕ × ℕ ↪ Point where
@@ -498,15 +498,15 @@ theorem grid_sum_eq_path_sum {n : ℕ} {l : List Point} (hl : IsHamPath n l) (f 
   exact point_inj hl.1 (mem_range.mp ha) (mem_range.mp hb) hab
 
 private theorem horizontal_sum {n : ℕ} {l : List Point} (hl : IsHamPath n l) :
-    horizontalDefects (profiles hl) = ∑ i ∈ range l.length, hFaultAt l (point l i) := by
+    q7 (profiles hl) = ∑ i ∈ range l.length, q27 l (point l i) := by
   rw [← grid_sum_eq_path_sum hl, sum_comm]
-  simp only [hFault_eq_profile, horizontalDefects, profiles, defects]
+  simp only [hFault_eq_profile, q7, profiles, q9]
   rfl
 
 private theorem vertical_sum {n : ℕ} {l : List Point} (hl : IsHamPath n l) :
-    verticalDefects (profiles hl) = ∑ i ∈ range l.length, vFaultAt l (point l i) := by
+    q11 (profiles hl) = ∑ i ∈ range l.length, q25 l (point l i) := by
   rw [← grid_sum_eq_path_sum hl]
-  simp only [vFault_eq_profile, verticalDefects, profiles, defects]
+  simp only [vFault_eq_profile, q11, profiles, q9]
   rfl
 
 private theorem stair_sum_decompose (f : ℕ → ℕ) (m : ℕ) :
@@ -525,11 +525,11 @@ private theorem sum_endAt (l : List Point) (hl : 2 ≤ l.length) :
     intro i hi
     have hi' := mem_range.mp hi
     have hs : ¬ (i + 1 = 0 ∨ (i + 1) + 1 = l.length) := by omega
-    simp only [endAt, indicator, hs, if_false]
+    simp only [endAt, q6, hs, if_false]
   have hf : endAt l (m + 1) = 1 := by
-    simp [endAt, indicator, hm]
+    simp [endAt, q6, hm]
   rw [hz, hf]
-  simp [endAt, indicator]
+  simp [endAt, q6]
 
 private theorem sum_turnAt (l : List Point) (hl : 2 ≤ l.length) :
     (∑ i ∈ range l.length, turnAt l i) = turns l := by
@@ -538,8 +538,8 @@ private theorem sum_turnAt (l : List Point) (hl : 2 ≤ l.length) :
   conv_lhs => rw [hm]
   rw [stair_sum_decompose]
   have hf : turnAt l (m + 1) = 0 := by
-    simp [turnAt, indicator, hm]
-  have hzero : turnAt l 0 = 0 := by simp [turnAt, indicator]
+    simp [turnAt, q6, hm]
+  have hzero : turnAt l 0 = 0 := by simp [turnAt, q6]
   rw [hzero, hf, zero_add, add_zero]
   unfold turns
   rw [card_filter]
@@ -551,7 +551,7 @@ private theorem sum_turnAt (l : List Point) (hl : 2 ≤ l.length) :
   have hi' := mem_range.mp hi
   have hp : 0 < i + 1 := by omega
   have hn : i + 1 + 1 < l.length := by omega
-  simp only [turnAt, indicator, point, hp, hn, true_and, Nat.add_sub_cancel, Nat.add_assoc]
+  simp only [turnAt, q6, point, hp, hn, true_and, Nat.add_sub_cancel, Nat.add_assoc]
 
 theorem registered_upper_bound {n : ℕ} (hn : 2 ≤ n) {l : List Point} (hl : IsHamPath n l) :
     turns l ≤ f n := by
@@ -561,7 +561,7 @@ theorem registered_upper_bound {n : ℕ} (hn : 2 ≤ n) {l : List Point} (hl : I
   have hv (i : ℕ) (hi : i ∈ range l.length) := classify_at hl hln (mem_range.mp hi)
   have hsum :
       (∑ i ∈ range l.length,
-        (hFaultAt l (point l i) + vFaultAt l (point l i) + 2 * turnAt l i + endAt l i)) =
+        (q27 l (point l i) + q25 l (point l i) + 2 * turnAt l i + endAt l i)) =
         2 * l.length := by
     calc
       _ = ∑ _ ∈ range l.length, 2 := sum_congr rfl fun i hi => (hv i hi).1
@@ -573,8 +573,8 @@ theorem registered_upper_bound {n : ℕ} (hn : 2 ≤ n) {l : List Point} (hl : I
     calc
       _ ≤ ∑ _i ∈ range l.length, (1 : ℕ) := sum_le_sum he
       _ = _ := by simp
-  have hH := hle (hFaultAt l) (fun i hi => (hv i hi).2.1)
-  have hV := hle (vFaultAt l) (fun i hi => (hv i hi).2.2)
+  have hH := hle (q27 l) (fun i hi => (hv i hi).2.1)
+  have hV := hle (q25 l) (fun i hi => (hv i hi).2.2)
   have len := hl.2.1
   rw [← horizontal_sum hl, ← vertical_sum hl, len] at hsum
   rw [← horizontal_sum hl, len] at hH
@@ -587,14 +587,14 @@ namespace OMA.MO72699
 
 open Finset OMA.S_mo_72699
 
-private def rightPoint (m k : ℕ) : Point :=
+private def q4 (m k : ℕ) : Point :=
   ((m + (k + k / 2) % 2 : ℕ), (k / 2 : ℕ))
 
-private def bottomPoint (m k : ℕ) : Point :=
+private def q2 (m k : ℕ) : Point :=
   let x := m - 1 - k / 2
   (x, (m + (k + x) % 2 : ℕ))
 
-private def cornerPoint (m k : ℕ) : Point :=
+private def q8 (m k : ℕ) : Point :=
   if m % 2 = 0 then
     if k = 0 then (m, m)
     else if k = 1 then ((m : ℤ) + 1, m)
@@ -607,118 +607,118 @@ private def cornerPoint (m k : ℕ) : Point :=
     else (m, m)
 
 /-- The old path's last two vertices followed by the new L-shaped border. -/
-def borderPoint (m k : ℕ) : Point :=
+def q1 (m k : ℕ) : Point :=
   if k = 0 then ((m : ℤ) - 1, 1)
   else if k = 1 then ((m : ℤ) - 1, 0)
-  else if k < 2 * m + 2 then rightPoint m (k - 2)
-  else if k < 2 * m + 6 then cornerPoint m (k - (2 * m + 2))
-  else bottomPoint m (k - (2 * m + 6))
+  else if k < 2 * m + 2 then q4 m (k - 2)
+  else if k < 2 * m + 6 then q8 m (k - (2 * m + 2))
+  else q2 m (k - (2 * m + 6))
 
-def borderTail (m : ℕ) : List Point :=
-  List.ofFn fun i : Fin (4 * m + 4) => borderPoint m (i.val + 2)
+def q5 (m : ℕ) : List Point :=
+  List.ofFn fun i : Fin (4 * m + 4) => q1 m (i.val + 2)
 
-def fullBorder (m : ℕ) : List Point :=
-  List.ofFn fun i : Fin (4 * m + 6) => borderPoint m i.val
+def q3 (m : ℕ) : List Point :=
+  List.ofFn fun i : Fin (4 * m + 6) => q1 m i.val
 
-theorem fullBorder_pair_append (m : ℕ) :
-    fullBorder m = [((m : ℤ) - 1, 1), ((m : ℤ) - 1, 0)] ++ borderTail m := by
-  unfold fullBorder
+theorem q23 (m : ℕ) :
+    q3 m = [((m : ℤ) - 1, 1), ((m : ℤ) - 1, 0)] ++ q5 m := by
+  unfold q3
   rw [List.ofFn_succ, List.ofFn_succ]
-  simp [borderPoint, borderTail, Fin.val_succ, List.cons_append, Nat.add_assoc]
+  simp [q1, q5, Fin.val_succ, List.cons_append, Nat.add_assoc]
 
-private theorem right_region {m k : ℕ} (hk : k < 2 * m) :
-    (m : ℤ) ≤ (rightPoint m k).1 ∧ (rightPoint m k).1 < (m : ℤ) + 2 ∧
-      0 ≤ (rightPoint m k).2 ∧ (rightPoint m k).2 < m := by
-  unfold rightPoint
+private theorem q28 {m k : ℕ} (hk : k < 2 * m) :
+    (m : ℤ) ≤ (q4 m k).1 ∧ (q4 m k).1 < (m : ℤ) + 2 ∧
+      0 ≤ (q4 m k).2 ∧ (q4 m k).2 < m := by
+  unfold q4
   push_cast
   omega
 
-private theorem bottom_region {m k : ℕ} (hk : k < 2 * m) :
-    0 ≤ (bottomPoint m k).1 ∧ (bottomPoint m k).1 < m ∧
-      (m : ℤ) ≤ (bottomPoint m k).2 ∧ (bottomPoint m k).2 < (m : ℤ) + 2 := by
-  unfold bottomPoint
+private theorem q21 {m k : ℕ} (hk : k < 2 * m) :
+    0 ≤ (q2 m k).1 ∧ (q2 m k).1 < m ∧
+      (m : ℤ) ≤ (q2 m k).2 ∧ (q2 m k).2 < (m : ℤ) + 2 := by
+  unfold q2
   dsimp
   omega
 
-private theorem corner_region {m k : ℕ} :
-    (m : ℤ) ≤ (cornerPoint m k).1 ∧ (cornerPoint m k).1 < (m : ℤ) + 2 ∧
-      (m : ℤ) ≤ (cornerPoint m k).2 ∧ (cornerPoint m k).2 < (m : ℤ) + 2 := by
-  unfold cornerPoint
+private theorem q20 {m k : ℕ} :
+    (m : ℤ) ≤ (q8 m k).1 ∧ (q8 m k).1 < (m : ℤ) + 2 ∧
+      (m : ℤ) ≤ (q8 m k).2 ∧ (q8 m k).2 < (m : ℤ) + 2 := by
+  unfold q8
   split_ifs <;> simp
 
 theorem border_outer {m k : ℕ} (hlo : 2 ≤ k) (hhi : k < 4 * m + 6) :
-    InGrid (m + 2) (borderPoint m k) ∧ ¬ InGrid m (borderPoint m k) := by
-  unfold borderPoint
+    InGrid (m + 2) (q1 m k) ∧ ¬ InGrid m (q1 m k) := by
+  unfold q1
   rw [if_neg (by omega), if_neg (by omega)]
   split_ifs with h₁ h₂
-  · have h := right_region (m := m) (k := k - 2) (by omega)
+  · have h := q28 (m := m) (k := k - 2) (by omega)
     simp only [InGrid, Nat.cast_add, Nat.cast_ofNat]
     omega
-  · have h := corner_region (m := m) (k := k - (2 * m + 2))
+  · have h := q20 (m := m) (k := k - (2 * m + 2))
     simp only [InGrid, Nat.cast_add, Nat.cast_ofNat]
     omega
-  · have h := bottom_region (m := m) (k := k - (2 * m + 6)) (by omega)
+  · have h := q21 (m := m) (k := k - (2 * m + 6)) (by omega)
     simp only [InGrid, Nat.cast_add, Nat.cast_ofNat]
     omega
 
-private theorem right_inj {m i j : ℕ} (h : rightPoint m i = rightPoint m j) : i = j := by
-  simp only [rightPoint, Prod.mk.injEq, Nat.cast_inj] at h
+private theorem right_inj {m i j : ℕ} (h : q4 m i = q4 m j) : i = j := by
+  simp only [q4, Prod.mk.injEq, Nat.cast_inj] at h
   omega
 
 private theorem bottom_inj {m i j : ℕ} (hi : i < 2 * m) (hj : j < 2 * m)
-    (h : bottomPoint m i = bottomPoint m j) : i = j := by
-  simp only [bottomPoint, Prod.mk.injEq, Nat.cast_inj] at h
+    (h : q2 m i = q2 m j) : i = j := by
+  simp only [q2, Prod.mk.injEq, Nat.cast_inj] at h
   omega
 
 private theorem corner_inj {m i j : ℕ} (hi : i < 4) (hj : j < 4)
-    (h : cornerPoint m i = cornerPoint m j) : i = j := by
+    (h : q8 m i = q8 m j) : i = j := by
   interval_cases i <;> interval_cases j <;> by_cases hp : m % 2 = 0 <;>
-    simp [cornerPoint, hp] at h ⊢
+    simp [q8, hp] at h ⊢
 
 theorem border_outer_inj {m i j : ℕ} (hi₀ : 2 ≤ i) (hj₀ : 2 ≤ j)
     (hi₁ : i < 4 * m + 6) (hj₁ : j < 4 * m + 6)
-    (h : borderPoint m i = borderPoint m j) : i = j := by
-  unfold borderPoint at h
+    (h : q1 m i = q1 m j) : i = j := by
+  unfold q1 at h
   rw [if_neg (by omega : i ≠ 0), if_neg (by omega : i ≠ 1),
     if_neg (by omega : j ≠ 0), if_neg (by omega : j ≠ 1)] at h
   split_ifs at h with hi hq hj hr
   · have h' := right_inj h
     omega
-  · have ha := right_region (m := m) (k := i - 2) (by omega)
-    have hb := corner_region (m := m) (k := j - (2 * m + 2))
+  · have ha := q28 (m := m) (k := i - 2) (by omega)
+    have hb := q20 (m := m) (k := j - (2 * m + 2))
     rw [h] at ha
     omega
-  · have ha := right_region (m := m) (k := i - 2) (by omega)
-    have hb := bottom_region (m := m) (k := j - (2 * m + 6)) (by omega)
+  · have ha := q28 (m := m) (k := i - 2) (by omega)
+    have hb := q21 (m := m) (k := j - (2 * m + 6)) (by omega)
     rw [h] at ha
     omega
-  · have ha := corner_region (m := m) (k := i - (2 * m + 2))
-    have hb := right_region (m := m) (k := j - 2) (by omega)
+  · have ha := q20 (m := m) (k := i - (2 * m + 2))
+    have hb := q28 (m := m) (k := j - 2) (by omega)
     rw [h] at ha
     omega
   · have h' := corner_inj (by omega) (by omega) h
     omega
-  · have ha := corner_region (m := m) (k := i - (2 * m + 2))
-    have hb := bottom_region (m := m) (k := j - (2 * m + 6)) (by omega)
+  · have ha := q20 (m := m) (k := i - (2 * m + 2))
+    have hb := q21 (m := m) (k := j - (2 * m + 6)) (by omega)
     rw [h] at ha
     omega
-  · have ha := bottom_region (m := m) (k := i - (2 * m + 6)) (by omega)
-    have hb := right_region (m := m) (k := j - 2) (by omega)
+  · have ha := q21 (m := m) (k := i - (2 * m + 6)) (by omega)
+    have hb := q28 (m := m) (k := j - 2) (by omega)
     rw [h] at ha
     omega
-  · have ha := bottom_region (m := m) (k := i - (2 * m + 6)) (by omega)
-    have hb := corner_region (m := m) (k := j - (2 * m + 2))
+  · have ha := q21 (m := m) (k := i - (2 * m + 6)) (by omega)
+    have hb := q20 (m := m) (k := j - (2 * m + 2))
     rw [h] at ha
     omega
   · have h' := bottom_inj (by omega) (by omega) h
     omega
 
-theorem borderTail_nodup (m : ℕ) : (borderTail m).Nodup := by
+theorem borderTail_nodup (m : ℕ) : (q5 m).Nodup := by
   apply List.nodup_iff_injective_getElem.mpr
   intro i j h
   apply Fin.ext
-  simp only [borderTail, List.getElem_ofFn] at h
-  have hlen : (borderTail m).length = 4 * m + 4 := List.length_ofFn
+  simp only [q5, List.getElem_ofFn] at h
+  have hlen : (q5 m).length = 4 * m + 4 := List.length_ofFn
   have hi : i.val < 4 * m + 4 := by simpa only [hlen] using i.isLt
   have hj : j.val < 4 * m + 4 := by simpa only [hlen] using j.isLt
   have he := border_outer_inj (by omega) (by omega)
@@ -726,14 +726,14 @@ theorem borderTail_nodup (m : ℕ) : (borderTail m).Nodup := by
     (show j.val + 2 < 4 * m + 6 by omega) h
   omega
 
-theorem borderTail_outer {m : ℕ} {p : Point} (hp : p ∈ borderTail m) :
+theorem borderTail_outer {m : ℕ} {p : Point} (hp : p ∈ q5 m) :
     InGrid (m + 2) p ∧ ¬ InGrid m p := by
   obtain ⟨i, hi, h⟩ := List.mem_iff_getElem.mp hp
-  simp only [borderTail, List.getElem_ofFn, List.length_ofFn] at hi h
+  simp only [q5, List.getElem_ofFn, List.length_ofFn] at hi h
   rw [← h]
   exact border_outer (by omega) (by omega)
 
-private theorem grid_step_from_coords {a b : Point}
+private theorem q16 {a b : Point}
     (h : (b.1 = a.1 - 1 ∧ b.2 = a.2) ∨
       (b.1 = a.1 + 1 ∧ b.2 = a.2) ∨
       (b.1 = a.1 ∧ b.2 = a.2 - 1) ∨
@@ -741,86 +741,86 @@ private theorem grid_step_from_coords {a b : Point}
     |a.1 - b.1| + |a.2 - b.2| = 1 := by
   rcases h with h | h | h | h <;> rw [h.1, h.2] <;> ring_nf <;> norm_num
 
-private theorem border_right {m k : ℕ} (hk : 2 ≤ k) (hk' : k < 2 * m + 2) :
-    borderPoint m k = rightPoint m (k - 2) := by
-  unfold borderPoint
+private theorem q29 {m k : ℕ} (hk : 2 ≤ k) (hk' : k < 2 * m + 2) :
+    q1 m k = q4 m (k - 2) := by
+  unfold q1
   rw [if_neg (by omega), if_neg (by omega), if_pos hk']
 
-private theorem border_bottom {m k : ℕ} (hk : 2 * m + 6 ≤ k) :
-    borderPoint m k = bottomPoint m (k - (2 * m + 6)) := by
-  unfold borderPoint
+private theorem q14 {m k : ℕ} (hk : 2 * m + 6 ≤ k) :
+    q1 m k = q2 m (k - (2 * m + 6)) := by
+  unfold q1
   rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega)]
 
 private theorem right_step (m k : ℕ) :
-    |(rightPoint m k).1 - (rightPoint m (k + 1)).1| +
-      |(rightPoint m k).2 - (rightPoint m (k + 1)).2| = 1 := by
-  apply grid_step_from_coords
-  simp only [rightPoint]
+    |(q4 m k).1 - (q4 m (k + 1)).1| +
+      |(q4 m k).2 - (q4 m (k + 1)).2| = 1 := by
+  apply q16
+  simp only [q4]
   push_cast
   omega
 
 private theorem bottom_step {m k : ℕ} (hk : k + 1 < 2 * m) :
-    |(bottomPoint m k).1 - (bottomPoint m (k + 1)).1| +
-      |(bottomPoint m k).2 - (bottomPoint m (k + 1)).2| = 1 := by
-  apply grid_step_from_coords
-  simp only [bottomPoint]
+    |(q2 m k).1 - (q2 m (k + 1)).1| +
+      |(q2 m k).2 - (q2 m (k + 1)).2| = 1 := by
+  apply q16
+  simp only [q2]
   push_cast
   omega
 
 set_option maxHeartbeats 1000000 in
 theorem border_step {m k : ℕ} (hm : 2 ≤ m) (hk : k + 1 < 4 * m + 6) :
-    |(borderPoint m k).1 - (borderPoint m (k + 1)).1| +
-      |(borderPoint m k).2 - (borderPoint m (k + 1)).2| = 1 := by
+    |(q1 m k).1 - (q1 m (k + 1)).1| +
+      |(q1 m k).2 - (q1 m (k + 1)).2| = 1 := by
   by_cases hr : 2 ≤ k ∧ k + 1 < 2 * m + 2
-  · rw [border_right hr.1 (by omega), border_right (k := k + 1) (by omega) hr.2,
+  · rw [q29 hr.1 (by omega), q29 (k := k + 1) (by omega) hr.2,
       show k + 1 - 2 = k - 2 + 1 by omega]
     exact right_step _ _
   by_cases hb : 2 * m + 6 ≤ k
-  · rw [border_bottom hb, border_bottom (k := k + 1) (by omega),
+  · rw [q14 hb, q14 (k := k + 1) (by omega),
       show k + 1 - (2 * m + 6) = k - (2 * m + 6) + 1 by omega]
     exact bottom_step (by omega)
   have hseams : k = 0 ∨ k = 1 ∨ k = 2*m+1 ∨ k = 2*m+2 ∨
       k = 2*m+3 ∨ k = 2*m+4 ∨ k = 2*m+5 := by omega
   rcases hseams with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-    apply grid_step_from_coords <;>
-    simp (disch := omega) only [borderPoint, if_pos, if_neg] <;>
-    simp only [rightPoint, bottomPoint, cornerPoint] <;>
+    apply q16 <;>
+    simp (disch := omega) only [q1, if_pos, if_neg] <;>
+    simp only [q4, q2, q8] <;>
     (try split_ifs) <;> dsimp <;> push_cast <;> norm_num <;> omega
 
 theorem fullBorder_chain (m : ℕ) (hm : 2 ≤ m) :
-    (fullBorder m).IsChain (fun a b : Point => |a.1 - b.1| + |a.2 - b.2| = 1) := by
+    (q3 m).IsChain (fun a b : Point => |a.1 - b.1| + |a.2 - b.2| = 1) := by
   rw [List.isChain_iff_getElem]
   intro i hi
-  simp only [fullBorder, List.length_ofFn, List.getElem_ofFn] at hi ⊢
+  simp only [q3, List.length_ofFn, List.getElem_ofFn] at hi ⊢
   exact border_step hm hi
 
 private theorem right_turn (m k : ℕ) :
-    rightPoint m (k + 2) - rightPoint m (k + 1) ≠ rightPoint m (k + 1) - rightPoint m k := by
+    q4 m (k + 2) - q4 m (k + 1) ≠ q4 m (k + 1) - q4 m k := by
   intro h
   have hc := congrArg Prod.snd h
-  simp only [Prod.sub_def, rightPoint] at hc
+  simp only [Prod.sub_def, q4] at hc
   omega
 
 private theorem bottom_turn {m k : ℕ} (hk : k + 2 < 2 * m) :
-    bottomPoint m (k + 2) - bottomPoint m (k + 1) ≠ bottomPoint m (k + 1) - bottomPoint m k := by
+    q2 m (k + 2) - q2 m (k + 1) ≠ q2 m (k + 1) - q2 m k := by
   intro h
   have hc := congrArg Prod.fst h
-  simp only [Prod.sub_def, bottomPoint] at hc
+  simp only [Prod.sub_def, q2] at hc
   omega
 
 set_option maxHeartbeats 1800000 in
 theorem border_straight {m k : ℕ} (hm : 2 ≤ m) (hk : k + 2 < 4 * m + 6) :
-    borderPoint m (k + 2) - borderPoint m (k + 1) =
-      borderPoint m (k + 1) - borderPoint m k ↔
+    q1 m (k + 2) - q1 m (k + 1) =
+      q1 m (k + 1) - q1 m k ↔
     k = 1 ∨ k = (if m % 2 = 0 then 2 * m + 4 else 2 * m + 1) := by
   by_cases hr : 2 ≤ k ∧ k + 2 < 2 * m + 2
-  · rw [border_right hr.1 (by omega), border_right (k := k + 1) (by omega) (by omega),
-      border_right (k := k + 2) (by omega) hr.2, show k + 1 - 2 = k - 2 + 1 by omega,
+  · rw [q29 hr.1 (by omega), q29 (k := k + 1) (by omega) (by omega),
+      q29 (k := k + 2) (by omega) hr.2, show k + 1 - 2 = k - 2 + 1 by omega,
       show k + 2 - 2 = k - 2 + 2 by omega]
     simp only [right_turn, false_iff]
     split <;> omega
   by_cases hb : 2 * m + 6 ≤ k
-  · rw [border_bottom hb, border_bottom (k := k + 1) (by omega), border_bottom (k := k + 2) (by omega),
+  · rw [q14 hb, q14 (k := k + 1) (by omega), q14 (k := k + 2) (by omega),
       show k + 1 - (2 * m + 6) = k - (2 * m + 6) + 1 by omega,
       show k + 2 - (2 * m + 6) = k - (2 * m + 6) + 2 by omega]
     have hturn := bottom_turn (m := m) (k := k - (2 * m + 6)) (by omega)
@@ -829,27 +829,27 @@ theorem border_straight {m k : ℕ} (hm : 2 ≤ m) (hk : k + 2 < 4 * m + 6) :
   have hseams : k = 0 ∨ k = 1 ∨ k = 2*m ∨ k = 2*m+1 ∨ k = 2*m+2 ∨
       k = 2*m+3 ∨ k = 2*m+4 ∨ k = 2*m+5 := by omega
   rcases hseams with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-    simp (disch := omega) only [borderPoint, if_pos, if_neg] <;>
-    simp only [rightPoint, bottomPoint, cornerPoint, Prod.sub_def, Prod.mk.injEq] <;>
+    simp (disch := omega) only [q1, if_pos, if_neg] <;>
+    simp only [q4, q2, q8, Prod.sub_def, Prod.mk.injEq] <;>
     (try split_ifs) <;> dsimp <;> push_cast <;> norm_num <;> omega
 
-theorem fullBorder_turns (m : ℕ) (hm : 2 ≤ m) : turns (fullBorder m) = 4 * m + 2 := by
+theorem fullBorder_turns (m : ℕ) (hm : 2 ≤ m) : turns (q3 m) = 4 * m + 2 := by
   unfold turns
-  have hlen : (fullBorder m).length - 2 = 4 * m + 4 := by simp [fullBorder]
+  have hlen : (q3 m).length - 2 = 4 * m + 4 := by simp [q3]
   rw [hlen]
   have hx : 1 < 4 * m + 4 := by omega
   let c := if m % 2 = 0 then 2 * m + 4 else 2 * m + 1
   have hc : c < 4 * m + 4 := by dsimp [c]; split <;> omega
   have hne : 1 ≠ c := by dsimp [c]; split <;> omega
   have get (j : ℕ) (hj : j < 4 * m + 6) :
-      (fullBorder m).getD j 0 = borderPoint m j := by
-    have hlen' : j < (fullBorder m).length := by simpa only [fullBorder, List.length_ofFn] using hj
+      (q3 m).getD j 0 = q1 m j := by
+    have hlen' : j < (q3 m).length := by simpa only [q3, List.length_ofFn] using hj
     rw [List.getD_eq_getElem _ _ hlen']
-    simp only [fullBorder, List.getElem_ofFn]
+    simp only [q3, List.getElem_ofFn]
   have hcomp :
       ((range (4 * m + 4)).filter fun i =>
-        (fullBorder m).getD (i + 2) 0 - (fullBorder m).getD (i + 1) 0 =
-          (fullBorder m).getD (i + 1) 0 - (fullBorder m).getD i 0) = {1, c} := by
+        (q3 m).getD (i + 2) 0 - (q3 m).getD (i + 1) 0 =
+          (q3 m).getD (i + 1) 0 - (q3 m).getD i 0) = {1, c} := by
     ext i
     simp only [mem_filter, mem_range, mem_insert, mem_singleton]
     by_cases hi : i < 4 * m + 4
@@ -862,19 +862,19 @@ theorem fullBorder_turns (m : ℕ) (hm : 2 ≤ m) : turns (fullBorder m) = 4 * m
       · exact hi hc
   have hc' : ({1,c} : Finset ℕ).card = 2 := by simp [hne]
   have hsum := card_filter_add_card_filter_not (s := range (4 * m + 4)) fun i =>
-    (fullBorder m).getD (i + 2) 0 - (fullBorder m).getD (i + 1) 0 =
-      (fullBorder m).getD (i + 1) 0 - (fullBorder m).getD i 0
+    (q3 m).getD (i + 2) 0 - (q3 m).getD (i + 1) 0 =
+      (q3 m).getD (i + 1) 0 - (q3 m).getD i 0
   rw [hcomp, hc', card_range] at hsum
   have hs : 2 + ((range (4 * m + 4)).filter fun i =>
-      (fullBorder m).getD (i + 2) 0 - (fullBorder m).getD (i + 1) 0 ≠
-        (fullBorder m).getD (i + 1) 0 - (fullBorder m).getD i 0).card = 4 * m + 4 := hsum
+      (q3 m).getD (i + 2) 0 - (q3 m).getD (i + 1) 0 ≠
+        (q3 m).getD (i + 1) 0 - (q3 m).getD i 0).card = 4 * m + 4 := hsum
   exact Nat.add_left_cancel (hs.trans (by omega : 4 * m + 4 = 2 + (4 * m + 2)))
 
 theorem border_last_two {m : ℕ} (hm : 2 ≤ m) :
-    borderPoint m (4 * m + 4) = (0, (m : ℤ)) ∧
-      borderPoint m (4 * m + 5) = (0, (m : ℤ) + 1) := by
-  rw [border_bottom (k := 4 * m + 4) (by omega), border_bottom (k := 4 * m + 5) (by omega)]
-  simp only [bottomPoint, Prod.mk.injEq]
+    q1 m (4 * m + 4) = (0, (m : ℤ)) ∧
+      q1 m (4 * m + 5) = (0, (m : ℤ) + 1) := by
+  rw [q14 (k := 4 * m + 4) (by omega), q14 (k := 4 * m + 5) (by omega)]
+  simp only [q2, Prod.mk.injEq]
   push_cast
   omega
 
@@ -884,15 +884,15 @@ namespace OMA.MO72699
 
 open Finset OMA.S_mo_72699
 
-private theorem point_append_left (a b : List Point) (i : ℕ) (hi : i < a.length) :
+private theorem q12 (a b : List Point) (i : ℕ) (hi : i < a.length) :
     point (a ++ b) i = point a i := List.getD_append a b 0 i hi
 
-private theorem point_append_right (a b : List Point) (i : ℕ) (hi : a.length ≤ i) :
+private theorem q22 (a b : List Point) (i : ℕ) (hi : a.length ≤ i) :
     point (a ++ b) i = point b (i - a.length) := List.getD_append_right a b 0 i hi
 
 private theorem point_append_shift (a b : List Point) (i : ℕ) :
     point (a ++ b) (a.length + i) = point b i := by
-  rw [point_append_right _ _ _ (by omega), show a.length + i - a.length = i by omega]
+  rw [q22 _ _ _ (by omega), show a.length + i - a.length = i by omega]
 
 private def turnTerm (l : List Point) (i : ℕ) : ℕ :=
   if point l (i + 2) - point l (i + 1) ≠ point l (i + 1) - point l i then 1 else 0
@@ -914,9 +914,9 @@ private theorem append_turns (pre tail : List Point) (a b : Point) :
     intro i hi
     have hi' := mem_range.mp hi
     unfold turnTerm
-    rw [point_append_left _ tail (i + 2) (by simp; omega),
-      point_append_left _ tail (i + 1) (by simp; omega),
-      point_append_left _ tail i (by simp; omega)]
+    rw [q12 _ tail (i + 2) (by simp; omega),
+      q12 _ tail (i + 1) (by simp; omega),
+      q12 _ tail i (by simp; omega)]
   · apply sum_congr rfl
     intro i _
     unfold turnTerm
@@ -924,10 +924,10 @@ private theorem append_turns (pre tail : List Point) (a b : Point) :
       show pre.length + i + 1 = pre.length + (i + 1) by omega]
     simp only [point_append_shift]
 
-private def adjacent (a b : Point) : Prop := |a.1 - b.1| + |a.2 - b.2| = 1
+private def q17 (a b : Point) : Prop := |a.1 - b.1| + |a.2 - b.2| = 1
 
 private theorem chain_iff_points (l : List Point) :
-    l.IsChain adjacent ↔ ∀ i, i + 1 < l.length → adjacent (point l i) (point l (i + 1)) := by
+    l.IsChain q17 ↔ ∀ i, i + 1 < l.length → q17 (point l i) (point l (i + 1)) := by
   rw [List.isChain_iff_getElem]
   apply forall_congr'
   intro i
@@ -937,58 +937,58 @@ private theorem chain_iff_points (l : List Point) :
     List.getD_eq_getElem _ _ (show i < l.length by omega)]
 
 private theorem append_chain (pre tail : List Point) (a b : Point)
-    (ha : (pre ++ [a,b]).IsChain adjacent) (hb : ([a,b] ++ tail).IsChain adjacent) :
-    ((pre ++ [a,b]) ++ tail).IsChain adjacent := by
+    (ha : (pre ++ [a,b]).IsChain q17) (hb : ([a,b] ++ tail).IsChain q17) :
+    ((pre ++ [a,b]) ++ tail).IsChain q17 := by
   rw [chain_iff_points] at ha hb ⊢
   intro i hi
   by_cases h : i + 1 < (pre ++ [a,b]).length
-  · rw [point_append_left _ tail _ h, point_append_left _ tail i (by omega)]
+  · rw [q12 _ tail _ h, q12 _ tail i (by omega)]
     exact ha i h
   · have hpre : pre.length ≤ i := by simp at h; omega
-    rw [List.append_assoc, point_append_right _ _ i hpre,
-      point_append_right _ _ (i + 1) (by omega),
+    rw [List.append_assoc, q22 _ _ i hpre,
+      q22 _ _ (i + 1) (by omega),
       show i + 1 - pre.length = i - pre.length + 1 by omega]
     apply hb
     simp only [List.length_append] at hi ⊢
     omega
 
-private def halfTurn (n : ℕ) (p : Point) : Point :=
+private def q10 (n : ℕ) (p : Point) : Point :=
   ((n : ℤ) - 1 - p.1, (n : ℤ) - 1 - p.2)
 
-private theorem halfTurn_injective (n : ℕ) : Function.Injective (halfTurn n) := by
+private theorem halfTurn_injective (n : ℕ) : Function.Injective (q10 n) := by
   intro p q h
   apply Prod.ext
   · have h' := congrArg Prod.fst h
-    simp [halfTurn] at h'
+    simp [q10] at h'
     exact h'
   · have h' := congrArg Prod.snd h
-    simp [halfTurn] at h'
+    simp [q10] at h'
     exact h'
 
 private theorem halfTurn_inGrid {n : ℕ} {p : Point} (h : InGrid n p) :
-    InGrid n (halfTurn n p) := by
+    InGrid n (q10 n p) := by
   unfold InGrid at h ⊢
-  unfold halfTurn
+  unfold q10
   dsimp
   omega
 
-private theorem halfTurn_adjacent (n : ℕ) {a b : Point} (h : adjacent a b) :
-    adjacent (halfTurn n a) (halfTurn n b) := by
+private theorem halfTurn_adjacent (n : ℕ) {a b : Point} (h : q17 a b) :
+    q17 (q10 n a) (q10 n b) := by
   have h₁ : ((n : ℤ) - 1 - a.1) - ((n : ℤ) - 1 - b.1) = b.1 - a.1 := by omega
   have h₂ : ((n : ℤ) - 1 - a.2) - ((n : ℤ) - 1 - b.2) = b.2 - a.2 := by omega
-  unfold adjacent halfTurn
+  unfold q17 q10
   dsimp
   rw [h₁, h₂, abs_sub_comm b.1 a.1, abs_sub_comm b.2 a.2]
   exact h
 
 private theorem halfTurn_path {n : ℕ} {l : List Point} (h : IsHamPath n l) :
-    IsHamPath n (l.map (halfTurn n)) := by
+    IsHamPath n (l.map (q10 n)) := by
   refine ⟨h.1.map (halfTurn_injective n), by simpa using h.2.1, ?_, ?_⟩
   · intro p hp
     obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hp
     exact halfTurn_inGrid (h.2.2.1 _ hq)
   · exact List.isChain_map_of_isChain _ (fun a b h' => halfTurn_adjacent n h')
-      (show l.IsChain adjacent from h.2.2.2)
+      (show l.IsChain q17 from h.2.2.2)
 
 private theorem point_map (g : Point → Point) (l : List Point) (i : ℕ) (hi : i < l.length) :
     point (l.map g) i = g (point l i) := by
@@ -997,7 +997,7 @@ private theorem point_map (g : Point → Point) (l : List Point) (i : ℕ) (hi :
     List.getD_eq_getElem _ _ hi, List.getElem_map]
 
 private theorem halfTurn_sub (n : ℕ) (a b : Point) :
-    halfTurn n a - halfTurn n b = -(a - b) := by
+    q10 n a - q10 n b = -(a - b) := by
   apply Prod.ext
   · change ((n : ℤ) - 1 - a.1) - ((n : ℤ) - 1 - b.1) = -(a.1 - b.1)
     omega
@@ -1005,7 +1005,7 @@ private theorem halfTurn_sub (n : ℕ) (a b : Point) :
     omega
 
 private theorem halfTurn_turns (n : ℕ) (l : List Point) :
-    turns (l.map (halfTurn n)) = turns l := by
+    turns (l.map (q10 n)) = turns l := by
   unfold turns
   rw [List.length_map]
   congr 1
@@ -1028,29 +1028,29 @@ private theorem split_last_two (l : List Point) (m : ℕ) (h : l.length = m + 2)
   rw [List.drop_eq_getElem_cons hm, List.drop_eq_getElem_cons hm', hd]
   simp only [point, List.getD_eq_getElem _ _ hm, List.getD_eq_getElem _ _ hm']
 
-private def endPair (m : ℕ) : List Point := [((m : ℤ) - 1, 1), ((m : ℤ) - 1, 0)]
+private def q13 (m : ℕ) : List Point := [((m : ℤ) - 1, 1), ((m : ℤ) - 1, 0)]
 
 private theorem borderTail_end (m : ℕ) (hm : 2 ≤ m) :
-    borderTail m = (borderTail m).take (4 * m + 2) ++ ([(0, (m : ℤ)), (0, (m : ℤ) + 1)] : List Point) := by
-  have hl : (borderTail m).length = (4 * m + 2) + 2 := by simp [borderTail, Nat.add_assoc]
-  have hg (i : ℕ) (hi : i < (borderTail m).length) : point (borderTail m) i =
-      borderPoint m (i + 2) := by
+    q5 m = (q5 m).take (4 * m + 2) ++ ([(0, (m : ℤ)), (0, (m : ℤ) + 1)] : List Point) := by
+  have hl : (q5 m).length = (4 * m + 2) + 2 := by simp [q5, Nat.add_assoc]
+  have hg (i : ℕ) (hi : i < (q5 m).length) : point (q5 m) i =
+      q1 m (i + 2) := by
     rw [point, List.getD_eq_getElem _ _ hi]
-    simp only [borderTail, List.getElem_ofFn]
-  conv_lhs => rw [split_last_two (borderTail m) (4 * m + 2) hl]
+    simp only [q5, List.getElem_ofFn]
+  conv_lhs => rw [split_last_two (q5 m) (4 * m + 2) hl]
   rw [hg _ (by omega), hg _ (by omega)]
   have hb := border_last_two hm
   simp only [Nat.add_assoc, hb.1, hb.2]
 
 private theorem append_path {m : ℕ} (hm : 2 ≤ m) {pre : List Point}
-    (h : IsHamPath m (pre ++ endPair m)) :
-    IsHamPath (m + 2) ((pre ++ endPair m) ++ borderTail m) := by
+    (h : IsHamPath m (pre ++ q13 m)) :
+    IsHamPath (m + 2) ((pre ++ q13 m) ++ q5 m) := by
   refine ⟨List.nodup_append.mpr ⟨h.1, borderTail_nodup m, ?_⟩, ?_, ?_, ?_⟩
   · intro a ha b hb heq
     subst b
     exact (borderTail_outer hb).2 (h.2.2.1 _ ha)
   · rw [List.length_append, h.2.1]
-    simp only [borderTail, List.length_ofFn]
+    simp only [q5, List.length_ofFn]
     ring
   · intro a ha
     rcases List.mem_append.mp ha with ha | ha
@@ -1058,8 +1058,8 @@ private theorem append_path {m : ℕ} (hm : 2 ≤ m) {pre : List Point}
       unfold InGrid at ha' ⊢
       omega
     · exact (borderTail_outer ha).1
-  · exact append_chain pre (borderTail m) _ _ h.2.2.2
-      ((fullBorder_pair_append m) ▸ fullBorder_chain m hm)
+  · exact append_chain pre (q5 m) _ _ h.2.2.2
+      ((q23 m) ▸ fullBorder_chain m hm)
 
 private theorem target_step (m : ℕ) (hm : 2 ≤ m) : f (m + 2) = f m + (4 * m + 2) := by
   have hs : (m + 2)^2 = m^2 + 4*m + 4 := by ring
@@ -1069,27 +1069,27 @@ private theorem target_step (m : ℕ) (hm : 2 ≤ m) : f (m + 2) = f m + (4 * m 
   by_cases hmpar : Even m <;> simp [hs, he, hmpar] <;> omega
 
 private theorem base_two :
-    IsHamPath 2 ([(0,0),(0,1)] ++ endPair 2) ∧
-      turns ([(0,0),(0,1)] ++ endPair 2) = f 2 := by
+    IsHamPath 2 ([(0,0),(0,1)] ++ q13 2) ∧
+      turns ([(0,0),(0,1)] ++ q13 2) = f 2 := by
   constructor
   · refine ⟨by decide, by decide, ?_, ?_⟩
-    · norm_num [endPair, InGrid]
-    · change List.IsChain adjacent _
-      norm_num [endPair, adjacent, List.isChain_cons_cons]
+    · norm_num [q13, InGrid]
+    · change List.IsChain q17 _
+      norm_num [q13, q17, List.isChain_cons_cons]
   · decide
 
 private theorem base_three :
-    IsHamPath 3 ([(0,0),(1,0),(1,1),(0,1),(0,2),(1,2),(2,2)] ++ endPair 3) ∧
-      turns ([(0,0),(1,0),(1,1),(0,1),(0,2),(1,2),(2,2)] ++ endPair 3) = f 3 := by
+    IsHamPath 3 ([(0,0),(1,0),(1,1),(0,1),(0,2),(1,2),(2,2)] ++ q13 3) ∧
+      turns ([(0,0),(1,0),(1,1),(0,1),(0,2),(1,2),(2,2)] ++ q13 3) = f 3 := by
   constructor
   · refine ⟨by decide, by decide, ?_, ?_⟩
-    · norm_num [endPair, InGrid]
-    · change List.IsChain adjacent _
-      norm_num [endPair, adjacent, List.isChain_cons_cons]
+    · norm_num [q13, InGrid]
+    · change List.IsChain q17 _
+      norm_num [q13, q17, List.isChain_cons_cons]
   · decide
 
 theorem registered_lower_bound (n : ℕ) (hn : 2 ≤ n) :
-    ∃ pre : List Point, IsHamPath n (pre ++ endPair n) ∧ turns (pre ++ endPair n) = f n := by
+    ∃ pre : List Point, IsHamPath n (pre ++ q13 n) ∧ turns (pre ++ q13 n) = f n := by
   induction n using Nat.strong_induction_on with
   | h n ih =>
     rcases eq_or_lt_of_le hn with rfl | h
@@ -1101,20 +1101,20 @@ theorem registered_lower_bound (n : ℕ) (hn : 2 ≤ n) :
     have hm : 2 ≤ m := by omega
     have hn' : m + 2 = n := by omega
     obtain ⟨pre, hpre, hturn⟩ := ih m (by omega) hm
-    let grown := (pre ++ endPair m) ++ borderTail m
+    let grown := (pre ++ q13 m) ++ q5 m
     have hg : IsHamPath (m + 2) grown := append_path hm hpre
     have ht : turns grown = f (m + 2) := by
-      unfold grown endPair
-      rw [append_turns, ← fullBorder_pair_append, fullBorder_turns m hm, ← endPair,
+      unfold grown q13
+      rw [append_turns, ← q23, fullBorder_turns m hm, ← q13,
         hturn, target_step m hm]
-    have he : grown.map (halfTurn (m + 2)) =
-        (((pre ++ endPair m) ++ (borderTail m).take (4 * m + 2)).map (halfTurn (m + 2))) ++
-          endPair (m + 2) := by
+    have he : grown.map (q10 (m + 2)) =
+        (((pre ++ q13 m) ++ (q5 m).take (4 * m + 2)).map (q10 (m + 2))) ++
+          q13 (m + 2) := by
       unfold grown
       conv_lhs => rw [borderTail_end m hm, ← List.append_assoc, List.map_append]
       congr 1
-      simp [halfTurn, endPair]; omega
-    refine ⟨(((pre ++ endPair m) ++ (borderTail m).take (4 * m + 2)).map (halfTurn (m + 2))), ?_, ?_⟩
+      simp [q10, q13]; omega
+    refine ⟨(((pre ++ q13 m) ++ (q5 m).take (4 * m + 2)).map (q10 (m + 2))), ?_, ?_⟩
     · rw [← hn', ← he]
       exact halfTurn_path hg
     · rw [← hn', ← he, halfTurn_turns, ht]

@@ -13,12 +13,12 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_262656.main) := by
     apply mem_iUnion.mpr
     refine ⟨n, ?_⟩
     dsimp [I]
-    constructor <;> linarith [show (0:ℝ) < (1/2 : ℝ)^n by positivity]
+    constructor <;> linarith [pow_pos (by norm_num : (0:ℝ) < 1/2) n]
   have hfin : volume U ≠ ⊤ := by
     apply ne_top_of_le_ne_top _ (measure_iUnion_le I)
     have hvol (n : ℕ) : volume (I n) = (1/2 : ℝ≥0∞)^n := by
       dsimp [I]
-      rw [Real.volume_Ioo, add_sub_cancel_left, ENNReal.ofReal_pow (by norm_num : (0:ℝ) ≤ 1/2)]
+      rw [Real.volume_Ioo, add_sub_cancel_left]
       norm_num [ENNReal.ofReal_div_of_pos]
     simp_rw [hvol]
     rw [ENNReal.tsum_geometric, ENNReal.inv_ne_top]
@@ -29,7 +29,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_262656.main) := by
     · intro ε he
       refine ⟨fun _ => 1, ?_, ?_, ?_⟩
       · refine ⟨contDiffOn_const, integrableOn_const hfin, ?_, ⟨1, by simp⟩⟩
-        simpa using (integrableOn_const hfin : IntegrableOn (fun _ : ℝ => (0:ℝ)) U)
+        simpa using (integrableOn_const (C := (0:ℝ)) hfin)
       · intro x hx
         simp [he.le]
       · simp [he.le]
@@ -39,3 +39,4 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_262656.main) := by
   obtain ⟨n, hn⟩ := exists_nat_gt b
   have hle := hb (hpoint n)
   linarith [show (0:ℝ) < (1/2 : ℝ)^n by positivity]
+

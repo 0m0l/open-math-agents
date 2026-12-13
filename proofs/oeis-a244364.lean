@@ -38,6 +38,8 @@ private lemma repunit_mod_of_dvd_ten_pow (n M0 r0 : ℕ) (hdvd : M0 ∣ 10 ^ n)
   exact heq
 
 /-! ### Elementary 2-adic and 5-adic Lifting Lemmas -/
+-- Note: `odd_pow_sub_one_factor` and `two_pow_dvd_pow_sub_one_iff` were removed from this section
+-- (the first was used only by the second, whose only users were the removed `case_d3` and `case_d7`).
 
 private lemma odd_pow_add_one_factor (m k : ℕ) (hk : Odd k) :
     ∃ S : ℤ, Odd S ∧ (m : ℤ) ^ k + 1 = ((m : ℤ) + 1) * S := by
@@ -66,31 +68,6 @@ private lemma odd_pow_add_one_factor (m k : ℕ) (hk : Odd k) :
       rw [hpow]
       rw [hpow2]; linear_combination hS
 
-private lemma odd_pow_sub_one_factor (m k : ℕ) (hk : Odd k) (hm : Odd m) :
-    ∃ S : ℕ, Odd S ∧ m ^ k - 1 = (m - 1) * S := by
-  have hm1 : 1 ≤ m := by rcases hm with ⟨v, rfl⟩; omega
-  have hmk1 : 1 ≤ m ^ k := Nat.one_le_pow k m (by omega)
-  have hsum : (m - 1) * (∑ i ∈ Finset.range k, m ^ i) = m ^ k - 1 := by
-    zify [hm1, hmk1]
-    rw [mul_comm]
-    exact geom_sum_mul (m : ℤ) k
-  refine ⟨∑ i ∈ Finset.range k, m ^ i, ?_, hsum.symm⟩
-  have hmod : ∀ t : ℕ, (∑ i ∈ Finset.range t, m ^ i) % 2 = t % 2 := by
-    intro t
-    induction t with
-    | zero => simp
-    | succ j ih =>
-      rw [Finset.sum_range_succ, Nat.add_mod, ih]
-      have hpow_odd : m ^ j % 2 = 1 := by
-        rcases hm with ⟨v, rfl⟩
-        have : (2 * v + 1) ≡ 1 [MOD 2] := by
-          show (2 * v + 1) % 2 = 1 % 2; omega
-        simpa [Nat.ModEq] using this.pow j
-      omega
-  have hmodk := hmod k
-  rw [Nat.odd_iff] at hk ⊢
-  omega
-
 private lemma two_pow_dvd_pow_add_one_iff (m k e : ℕ) (hk : Odd k) :
     2 ^ e ∣ m ^ k + 1 ↔ 2 ^ e ∣ m + 1 := by
   obtain ⟨S, hSodd, hfac⟩ := odd_pow_add_one_factor m k hk
@@ -110,16 +87,6 @@ private lemma two_pow_dvd_pow_add_one_iff (m k e : ℕ) (hk : Odd k) :
     have hd : ((2 : ℤ) ^ e) ∣ (m : ℤ) ^ k + 1 := by
       rw [hfac]; exact dvd_mul_of_dvd_left hz S
     exact_mod_cast hd
-
-private lemma two_pow_dvd_pow_sub_one_iff (m k e : ℕ) (hk : Odd k) (hm : Odd m) :
-    2 ^ e ∣ m ^ k - 1 ↔ 2 ^ e ∣ m - 1 := by
-  obtain ⟨S, hSodd, hfac⟩ := odd_pow_sub_one_factor m k hk hm
-  have hcop : Nat.Coprime (2 ^ e) S := by
-    apply Nat.Coprime.pow_left
-    rw [Nat.coprime_two_left]
-    exact hSodd
-  rw [hfac]
-  exact ⟨fun h => hcop.dvd_of_dvd_mul_right h, fun h => dvd_mul_of_dvd_left h S⟩
 
 /-- If `5 ∣ m + 1`, then `5 ^ (d + 1) ∣ m ^ (5 ^ d) + 1`. -/
 private lemma five_pow_dvd_pow_five_pow_add_one (m d : ℕ) (h5 : 5 ∣ m + 1) :
@@ -855,6 +822,12 @@ private lemma cube_eight_lower_bound (n u : ℕ) (hn : 5 < n) (hu_odd : Odd u)
   exact cube_case_ge32 n u (by omega) h10_8 hmod_u
 
 /-! ### Separated digit cases for `minimal_bound` (keeps each proof compact and fast) -/
+-- Note: the digits 1, 3 and 7 are no longer separate cases; the header is outdated for them.
+-- Removed: `pow9_mod16_cases`, `dvd_sub_one_of_mod_eq_one`, `not_dvd_sub_one_of_mod_ne_one`,
+-- `mod_eq_one_of_dvd_sub_one`, `case_d1`, `mod5_23_and_odd`, `case_d3`, `mod32_17_pow4`,
+-- `mod5_23_pow4_not25`, `case_d7`. Added: `repunit_mod1600` and `case_odd` (one lemma for the
+-- digits 1, 3, 7, applying `lift_mod_ten_pow` to the base `m ^ k`). Rewritten: `minimal_bound`
+-- (residues now come from `repunit_mod1600` and one `mod 1600` fact; digits 1, 3, 7 call `case_odd`).
 
 private lemma pow4_mod5_cases (j : ℕ) : 4 ^ j % 5 = 1 ∨ 4 ^ j % 5 = 4 := by
   rcases Nat.even_or_odd j with ⟨u, rfl⟩ | ⟨u, rfl⟩
@@ -870,20 +843,6 @@ private lemma pow4_mod5_cases (j : ℕ) : 4 ^ j % 5 = 1 ∨ 4 ^ j % 5 = 4 := by
     have hp : 16 ^ u % 5 = 1 := by simpa [Nat.ModEq] using this.pow u
     rw [hp]
 
-private lemma pow9_mod16_cases (j : ℕ) : 9 ^ j % 16 = 1 ∨ 9 ^ j % 16 = 9 := by
-  rcases Nat.even_or_odd j with ⟨u, rfl⟩ | ⟨u, rfl⟩
-  · left
-    have : 9 ^ (u + u) = 81 ^ u := by rw [← two_mul, pow_mul]; norm_num
-    rw [this]
-    have : (81 : ℕ) ≡ 1 [MOD 16] := by decide
-    simpa [Nat.ModEq] using this.pow u
-  · right
-    have : 9 ^ (2 * u + 1) = 81 ^ u * 9 := by rw [pow_succ, pow_mul]; norm_num
-    rw [this, Nat.mul_mod]
-    have : (81 : ℕ) ≡ 1 [MOD 16] := by decide
-    have hp : 81 ^ u % 16 = 1 := by simpa [Nat.ModEq] using this.pow u
-    rw [hp]
-
 private lemma odd_pow_mod_decomp (m t M : ℕ) :
     m ^ (2 * t + 1) % M = (m % M * ((m % M * (m % M)) % M) ^ t) % M := by
   have h1 : m ^ (2 * t + 1) = m * (m * m) ^ t := by rw [pow_succ', pow_mul, sq]
@@ -893,297 +852,44 @@ private lemma odd_pow_mod_decomp (m t M : ℕ) :
     (hm'.mul hm').trans (Nat.mod_modEq _ M).symm
   exact hm'.mul (hsq'.pow t)
 
-private lemma dvd_sub_one_of_mod_eq_one (x M : ℕ) (_hM : 1 < M) (hx : x % M = 1) : M ∣ x - 1 := by
-  have hdiv := Nat.div_add_mod x M
-  refine ⟨x / M, ?_⟩
-  omega
+private lemma repunit_mod1600 (n : ℕ) (hn : 5 < n) : repunit n % 1600 = 711 :=
+  repunit_mod_of_dvd_ten_pow n 1600 711 (dvd_trans (by norm_num) (Nat.pow_dvd_pow 10 hn))
+    (by norm_num) (by norm_num) (by norm_num)
 
-private lemma not_dvd_sub_one_of_mod_ne_one (x M : ℕ) (hx1 : 1 ≤ x) (hM : 1 < M) (hx : x % M ≠ 1) :
-    ¬ M ∣ x - 1 := by
-  rintro ⟨q, hq⟩
-  have hx' : x = M * q + 1 := by omega
-  rw [hx', Nat.mul_add_mod, Nat.mod_eq_of_lt hM] at hx
-  exact hx rfl
-
-private lemma mod_eq_one_of_dvd_sub_one (x M : ℕ) (hx1 : 1 ≤ x) (hM : 1 < M) (hdvd : M ∣ x - 1) :
-    x % M = 1 := by
-  obtain ⟨q, hq⟩ := hdvd
-  have hx' : x = M * q + 1 := by omega
-  rw [hx', Nat.mul_add_mod, Nat.mod_eq_of_lt hM]
-
-private lemma case_d1 (n m k : ℕ) (hn : 5 < n) (hm1 : 1 < m) (hk1 : 1 ≤ k)
-    (hmk16 : m ^ k % 16 = 7) (hmk25 : m ^ k % 25 = 11)
-    (hr_succ16 : repunit (n + 1) % 16 = 7) (hr_succ5 : repunit (n + 1) % 5 = 1) :
+/-- Digits `d ∈ {1, 3, 7}`: from `m ^ k % 1600 = d % 1600 * 711 % 1600` (that is, `m ^ k ≡ d * repunit n`
+modulo 1600), `10 ^ (n - 1) ≤ m ^ k` and a decidable certificate on `d` and `r`, the lifting theorem
+applied to the base `m ^ k` gives some `K ≥ 1` with `n + 1` trailing digits `d` in `m ^ K`. -/
+private lemma case_odd (n m k d r : ℕ) (hn : 5 < n) (hk1 : 1 ≤ k) (hge : 10 ^ (n - 1) ≤ m ^ k)
+    (hb : m ^ k % 1600 = d % 1600 * 711 % 1600)
+    (c : (d * 7 % 64) ^ r % 128 = 65 ∧ (d * 7 % 64 + 64) ^ r % 128 = 65 ∧
+      (d * 11 % 25) ^ r % 25 ≠ 1 ∧ (d * 11 % 25) ^ r % 5 = 1 ∧ Nat.Coprime d 10 ∧ d < 10 ∧ 0 < r) :
     ∃ K : ℕ, 1 ≤ K ∧ endsWithIdenticalDigits (m ^ K) (n + 1) := by
-  have hm_odd : Odd m := by
-    rw [Nat.odd_iff]
-    by_contra hev
-    have : 2 ∣ m ^ k := dvd_pow (show 2 ∣ m by omega) (by omega)
-    omega
-  have hk_odd : Odd k := by
-    rw [Nat.odd_iff]
-    by_contra hev
-    obtain ⟨j, rfl⟩ : ∃ j, k = 2 * j := ⟨k / 2, by omega⟩
-    have hmj : Odd (m ^ j) := hm_odd.pow
-    rw [Nat.odd_iff] at hmj
-    have hsq : (m ^ j) ^ 2 % 4 = 1 := by
-      have : m ^ j % 4 = 1 ∨ m ^ j % 4 = 3 := by omega
-      rw [sq, Nat.mul_mod]; rcases this with h | h <;> rw [h]
-    rw [mul_comm 2 j, pow_mul] at hmk16; omega
-  have hm16 : m % 16 = 7 := by
-    rcases hk_odd with ⟨t, rfl⟩
-    rw [odd_pow_mod_decomp m t 16] at hmk16
-    have hodd16 : m % 16 = 1 ∨ m % 16 = 3 ∨ m % 16 = 5 ∨ m % 16 = 7 ∨
-        m % 16 = 9 ∨ m % 16 = 11 ∨ m % 16 = 13 ∨ m % 16 = 15 := by
-      rw [Nat.odd_iff] at hm_odd; omega
-    rcases hodd16 with h | h | h | h | h | h | h | h
-    · rw [h] at hmk16; norm_num at hmk16
-    · rw [h] at hmk16; norm_num at hmk16
-      rw [Nat.mul_mod] at hmk16; rcases pow9_mod16_cases t with ht | ht <;> (rw [ht] at hmk16; omega)
-    · rw [h] at hmk16; norm_num at hmk16
-      rw [Nat.mul_mod] at hmk16; rcases pow9_mod16_cases t with ht | ht <;> (rw [ht] at hmk16; omega)
-    · exact h
-    · rw [h] at hmk16; norm_num at hmk16
-    · rw [h] at hmk16; norm_num at hmk16
-      rw [Nat.mul_mod] at hmk16; rcases pow9_mod16_cases t with ht | ht <;> (rw [ht] at hmk16; omega)
-    · rw [h] at hmk16; norm_num at hmk16
-      rw [Nat.mul_mod] at hmk16; rcases pow9_mod16_cases t with ht | ht <;> (rw [ht] at hmk16; omega)
-    · rw [h] at hmk16; norm_num at hmk16
-  have hm5 : m % 5 = 1 := by
-    have hmk5 : m ^ k % 5 = 1 := by omega
-    rcases hk_odd with ⟨t, rfl⟩
-    rw [odd_pow_mod_decomp m t 5] at hmk5
-    have hm5c : m % 5 = 0 ∨ m % 5 = 1 ∨ m % 5 = 2 ∨ m % 5 = 3 ∨ m % 5 = 4 := by omega
-    rcases hm5c with h | h | h | h | h
-    · rw [h] at hmk5; norm_num at hmk5
-    · exact h
-    · rw [h] at hmk5; norm_num at hmk5
-      rw [Nat.mul_mod] at hmk5; rcases pow4_mod5_cases t with ht | ht <;> (rw [ht] at hmk5; omega)
-    · rw [h] at hmk5; norm_num at hmk5
-      rw [Nat.mul_mod] at hmk5; rcases pow4_mod5_cases t with ht | ht <;> (rw [ht] at hmk5; omega)
-    · rw [h] at hmk5; norm_num at hmk5
-  have hm25 : m % 25 ≠ 1 := by
-    intro h1
-    have h : m ≡ 1 [MOD 25] := by show m % 25 = 1 % 25; omega
-    have hp := h.pow k; rw [Nat.ModEq, one_pow] at hp; omega
-  have hcop10 : Nat.Coprime m 10 := by
-    show Nat.Coprime m (2 * 5)
-    rw [Nat.coprime_mul_iff_right]
-    exact ⟨Nat.coprime_two_right.mpr hm_odd,
-      ((Nat.Prime.coprime_iff_not_dvd (by decide)).mpr (by omega)).symm⟩
-  have h2a : 2 ^ 4 ∣ m ^ 2 - 1 := by
-    have hm' : m ≡ 7 [MOD 16] := by rw [Nat.ModEq]; omega
-    exact dvd_sub_one_of_mod_eq_one (m ^ 2) 16 (by omega) (Eq.trans (hm'.pow 2) (by norm_num))
-  have h2a' : ¬ 2 ^ 5 ∣ m ^ 2 - 1 := by
-    have hm32 : m ≡ 7 [MOD 32] ∨ m ≡ 23 [MOD 32] := by simp only [Nat.ModEq]; omega
-    have h32 : m ^ 2 % 32 = 17 := by
-      rcases hm32 with h | h
-      · exact Eq.trans (h.pow 2) (by norm_num)
-      · exact Eq.trans (h.pow 2) (by norm_num)
-    exact not_dvd_sub_one_of_mod_ne_one (m ^ 2) 32 (Nat.one_le_pow 2 m (by omega)) (by omega) (by omega)
-  have h5a : 5 ∣ m ^ 2 - 1 := by
-    have hm' : m ≡ 1 [MOD 5] := by rw [Nat.ModEq]; omega
-    exact dvd_sub_one_of_mod_eq_one (m ^ 2) 5 (by omega) (Eq.trans (hm'.pow 2) (by norm_num))
-  have h5a' : ¬ 25 ∣ m ^ 2 - 1 := by
-    have hm25c : m ≡ 6 [MOD 25] ∨ m ≡ 11 [MOD 25] ∨ m ≡ 16 [MOD 25] ∨ m ≡ 21 [MOD 25] := by
-      simp only [Nat.ModEq]; omega
-    have hne : m ^ 2 % 25 ≠ 1 := by
-      rcases hm25c with h | h | h | h
-      · have : m ^ 2 % 25 = 11 := Eq.trans (h.pow 2) (by norm_num); omega
-      · have : m ^ 2 % 25 = 21 := Eq.trans (h.pow 2) (by norm_num); omega
-      · have : m ^ 2 % 25 = 6 := Eq.trans (h.pow 2) (by norm_num); omega
-      · have : m ^ 2 % 25 = 16 := Eq.trans (h.pow 2) (by norm_num); omega
-    exact not_dvd_sub_one_of_mod_ne_one (m ^ 2) 25 (Nat.one_le_pow 2 m (by omega)) (by omega) hne
-  have hinit2 : m ^ 1 ≡ repunit (n + 1) [MOD 2 ^ 4] := by rw [pow_one, Nat.ModEq]; omega
-  have hinit5 : m ^ 1 ≡ repunit (n + 1) [MOD 5] := by rw [pow_one, Nat.ModEq]; omega
-  obtain ⟨K, hK1, hKge, hKmod⟩ := lift_mod_ten_pow m 2 1 4 (n + 1) (repunit (n + 1))
-    hm1 hcop10 (by omega) (by omega) (by omega) h2a h2a' h5a h5a' hinit2 hinit5
-  refine ⟨K, hK1, 1, by omega, hKge, ?_⟩
-  rw [one_mul]; rw [Nat.ModEq] at hKmod
-  have hrlt : repunit (n + 1) < 10 ^ (n + 1) := by have := nine_mul_repunit (n + 1); omega
-  rwa [Nat.mod_eq_of_lt hrlt] at hKmod
-
-private lemma mod5_23_and_odd (m k r : ℕ) (hk1 : 1 ≤ k) (hr : r = 2 ∨ r = 3)
-    (hmk5 : m ^ k % 5 = r) : (m % 5 = 2 ∨ m % 5 = 3) ∧ Odd k := by
-  have hm5_23 : m % 5 = 2 ∨ m % 5 = 3 := by
-    have h1 : m % 5 = 0 ∨ m % 5 = 1 ∨ m % 5 = 2 ∨ m % 5 = 3 ∨ m % 5 = 4 := by omega
-    rcases h1 with h | h | h | h | h
-    · have : 5 ∣ m ^ k := dvd_pow (show 5 ∣ m by omega) (by omega)
-      omega
-    · have hm1' : m ≡ 1 [MOD 5] := by show m % 5 = 1 % 5; omega
-      have hp := hm1'.pow k; rw [Nat.ModEq, one_pow] at hp; omega
-    · exact Or.inl h
-    · exact Or.inr h
-    · have hm4' : m ≡ 4 [MOD 5] := by show m % 5 = 4 % 5; omega
-      have hp := hm4'.pow k; rw [Nat.ModEq] at hp; rw [hp] at hmk5
-      rcases pow4_mod5_cases k with h4 | h4 <;> omega
-  refine ⟨hm5_23, ?_⟩
-  rw [Nat.odd_iff]
-  by_contra hev
-  obtain ⟨j, rfl⟩ : ∃ j, k = 2 * j := ⟨k / 2, by omega⟩
-  have hm25' : m ^ 2 % 5 = 4 := by
-    rw [sq, Nat.mul_mod]; rcases hm5_23 with h | h <;> rw [h]
-  have h1 : m ^ 2 ≡ 4 [MOD 5] := by show m ^ 2 % 5 = 4 % 5; omega
-  have hp := h1.pow j; rw [Nat.ModEq] at hp
-  rw [pow_mul] at hmk5
-  rcases pow4_mod5_cases j with h4 | h4 <;> omega
-
-private lemma case_d3 (n m k : ℕ) (hn : 5 < n) (hm1 : 1 < m) (hk1 : 1 ≤ k)
-    (hmk16 : m ^ k % 16 = 5) (hmk25 : m ^ k % 25 = 8)
-    (hr_succ16 : repunit (n + 1) % 16 = 7) (hr_succ5 : repunit (n + 1) % 5 = 1) :
-    ∃ K : ℕ, 1 ≤ K ∧ endsWithIdenticalDigits (m ^ K) (n + 1) := by
-  have hm_odd : Odd m := by
-    rw [Nat.odd_iff]
-    by_contra hev
-    have : 2 ∣ m ^ k := dvd_pow (show 2 ∣ m by omega) (by omega)
-    omega
-  obtain ⟨hm5_23, hk_odd⟩ := mod5_23_and_odd m k 3 hk1 (Or.inr rfl) (by omega)
-  have hm8 : m % 8 = 5 := by
-    have h4d : 2 ^ 2 ∣ m ^ k - 1 := by omega
-    have h8nd : ¬ 2 ^ 3 ∣ m ^ k - 1 := by omega
-    rw [two_pow_dvd_pow_sub_one_iff m k 2 hk_odd hm_odd] at h4d
-    rw [two_pow_dvd_pow_sub_one_iff m k 3 hk_odd hm_odd] at h8nd
-    omega
-  have hcop10 : Nat.Coprime m 10 := by
-    show Nat.Coprime m (2 * 5)
-    rw [Nat.coprime_mul_iff_right]
-    exact ⟨Nat.coprime_two_right.mpr hm_odd,
-      ((Nat.Prime.coprime_iff_not_dvd (by decide)).mpr (by omega)).symm⟩
-  have h2a_mod : m ^ 4 % 16 = 1 := by
-    have hm16' : m ≡ 5 [MOD 16] ∨ m ≡ 13 [MOD 16] := by simp only [Nat.ModEq]; omega
-    rcases hm16' with h | h
-    · exact Eq.trans (h.pow 4) (by norm_num)
-    · exact Eq.trans (h.pow 4) (by norm_num)
-  have h2a : 2 ^ 4 ∣ m ^ 4 - 1 := dvd_sub_one_of_mod_eq_one (m ^ 4) 16 (by omega) h2a_mod
-  have h2a' : ¬ 2 ^ 5 ∣ m ^ 4 - 1 := by
-    have hm32' : m ≡ 5 [MOD 32] ∨ m ≡ 13 [MOD 32] ∨ m ≡ 21 [MOD 32] ∨ m ≡ 29 [MOD 32] := by
-      simp only [Nat.ModEq]; omega
-    have h32 : m ^ 4 % 32 = 17 := by
-      rcases hm32' with h | h | h | h
-      · exact Eq.trans (h.pow 4) (by norm_num)
-      · exact Eq.trans (h.pow 4) (by norm_num)
-      · exact Eq.trans (h.pow 4) (by norm_num)
-      · exact Eq.trans (h.pow 4) (by norm_num)
-    exact not_dvd_sub_one_of_mod_ne_one (m ^ 4) 32 (Nat.one_le_pow 4 m (by omega)) (by omega) (by omega)
-  have h5a_mod : m ^ 4 % 5 = 1 := by
-    have hm5' : m ≡ 2 [MOD 5] ∨ m ≡ 3 [MOD 5] := by simp only [Nat.ModEq]; omega
-    rcases hm5' with h | h
-    · exact Eq.trans (h.pow 4) (by norm_num)
-    · exact Eq.trans (h.pow 4) (by norm_num)
-  have h5a : 5 ∣ m ^ 4 - 1 := dvd_sub_one_of_mod_eq_one (m ^ 4) 5 (by omega) h5a_mod
-  have h5a' : ¬ 25 ∣ m ^ 4 - 1 := by
-    intro h25
-    have hm4 : m ^ 4 ≡ 1 [MOD 25] := by
-      rw [Nat.ModEq, mod_eq_one_of_dvd_sub_one (m ^ 4) 25 (Nat.one_le_pow 4 m (by omega)) (by omega) h25]
-    have hmk4 : (m ^ k) ^ 4 ≡ 1 [MOD 25] := by
-      rw [← pow_mul, mul_comm k 4, pow_mul]; simpa using hm4.pow k
-    have hmk_mod : m ^ k ≡ 8 [MOD 25] := by rw [Nat.ModEq]; omega
-    have h8 : (m ^ k) ^ 4 % 25 = 21 := Eq.trans (hmk_mod.pow 4) (by norm_num)
-    rw [Nat.ModEq] at hmk4; omega
-  have hmk_k0_16 : m ^ (k % 4) ≡ m ^ k [MOD 16] := by
-    have hdiv : k = k % 4 + 4 * (k / 4) := by omega
-    have hm4_16 : m ^ 4 ≡ 1 [MOD 16] := by rw [Nat.ModEq, h2a_mod]
-    conv_rhs => rw [hdiv, pow_add, pow_mul]
-    simpa using (hm4_16.pow (k / 4)).mul_left (m ^ (k % 4)) |>.symm
-  have hmk_k0_5 : m ^ (k % 4) ≡ m ^ k [MOD 5] := by
-    have hdiv : k = k % 4 + 4 * (k / 4) := by omega
-    have hm4_5 : m ^ 4 ≡ 1 [MOD 5] := by rw [Nat.ModEq, h5a_mod]
-    conv_rhs => rw [hdiv, pow_add, pow_mul]
-    simpa using (hm4_5.pow (k / 4)).mul_left (m ^ (k % 4)) |>.symm
-  have hinit2 : m ^ (k % 4) ≡ 3 * repunit (n + 1) [MOD 2 ^ 4] := by
-    refine hmk_k0_16.trans ?_
-    rw [Nat.ModEq, hmk16, Nat.mul_mod, hr_succ16]
-  have hinit5 : m ^ (k % 4) ≡ 3 * repunit (n + 1) [MOD 5] := by
-    refine hmk_k0_5.trans ?_
-    rw [Nat.ModEq, Nat.mul_mod, hr_succ5]; omega
-  obtain ⟨K, hK1, hKge, hKmod⟩ := lift_mod_ten_pow m 4 (k % 4) 4 (n + 1) (3 * repunit (n + 1))
-    hm1 hcop10 (by omega) (by omega) (by omega) h2a h2a' h5a h5a' hinit2 hinit5
-  refine ⟨K, hK1, 3, by omega, hKge, ?_⟩
-  rw [Nat.ModEq] at hKmod
-  have hrlt : 3 * repunit (n + 1) < 10 ^ (n + 1) := by have := nine_mul_repunit (n + 1); omega
-  rwa [Nat.mod_eq_of_lt hrlt] at hKmod
-
-private lemma mod32_17_pow4 (m : ℕ) (hm1 : 1 < m) (hm32 : m % 32 = 17) :
-    m ^ 4 % 64 = 1 ∧ 2 ^ 6 ∣ m ^ 4 - 1 ∧ ¬ 2 ^ 7 ∣ m ^ 4 - 1 := by
-  have h128 : m ^ 4 % 128 = 65 := by
-    have hm_eq : m = 17 + 32 * (m / 32) := by
-      have hdm := Nat.div_add_mod m 32; omega
-    set q := m / 32
-    have hexp : m ^ 4 = 128 * (652 + 4913 * q + 13872 * q ^ 2 + 17408 * q ^ 3 + 8192 * q ^ 4) + 65 := by
-      rw [hm_eq]; ring
-    rw [hexp, Nat.mul_add_mod]
-  have h2a_mod : m ^ 4 % 64 = 1 := by
-    have h64 : (m ^ 4 % 128) % 64 = m ^ 4 % 64 := Nat.mod_mod_of_dvd (m ^ 4) (by decide)
-    rw [h128] at h64
-    exact h64.symm
-  refine ⟨h2a_mod, dvd_sub_one_of_mod_eq_one (m ^ 4) 64 (by decide) h2a_mod,
-    not_dvd_sub_one_of_mod_ne_one (m ^ 4) 128 (Nat.one_le_pow 4 m (Nat.zero_lt_of_lt hm1)) (by decide)
-      (by rw [h128]; decide)⟩
-
-private lemma mod5_23_pow4_not25 (m k : ℕ) (hm1 : 1 < m) (hm5_23 : m % 5 = 2 ∨ m % 5 = 3)
-    (hmk25 : m ^ k % 25 = 2) :
-    m ^ 4 % 5 = 1 ∧ 5 ∣ m ^ 4 - 1 ∧ ¬ 25 ∣ m ^ 4 - 1 := by
-  have h5a_mod : m ^ 4 % 5 = 1 := by
-    rcases hm5_23 with h | h
-    · exact Eq.trans ((show m ≡ 2 [MOD 5] from h).pow 4) (by norm_num)
-    · exact Eq.trans ((show m ≡ 3 [MOD 5] from h).pow 4) (by norm_num)
-  refine ⟨h5a_mod, dvd_sub_one_of_mod_eq_one (m ^ 4) 5 (by decide) h5a_mod, ?_⟩
-  intro h25
-  have hm4 : m ^ 4 ≡ 1 [MOD 25] := by
-    rw [Nat.ModEq, mod_eq_one_of_dvd_sub_one (m ^ 4) 25
-      (Nat.one_le_pow 4 m (Nat.zero_lt_of_lt hm1)) (by decide) h25]
-  have hmk4 : (m ^ k) ^ 4 ≡ 1 [MOD 25] := by
-    rw [← pow_mul, mul_comm k 4, pow_mul]; simpa using hm4.pow k
-  have hmk_mod : m ^ k ≡ 2 [MOD 25] := hmk25
-  have h16 : (m ^ k) ^ 4 % 25 = 16 := Eq.trans (hmk_mod.pow 4) (by norm_num)
-  rw [Nat.ModEq, h16] at hmk4
-  exact absurd hmk4 (by decide)
-
-private lemma case_d7 (n m k : ℕ) (hn : 5 < n) (hm1 : 1 < m) (hk1 : 1 ≤ k)
-    (hmk64 : m ^ k % 64 = 49) (hmk25 : m ^ k % 25 = 2)
-    (hr_succ64 : repunit (n + 1) % 64 = 7) (hr_succ5 : repunit (n + 1) % 5 = 1) :
-    ∃ K : ℕ, 1 ≤ K ∧ endsWithIdenticalDigits (m ^ K) (n + 1) := by
-  have hm_odd : Odd m := by
-    rw [Nat.odd_iff]
-    by_contra hev
-    have : 2 ∣ m ^ k := dvd_pow (show 2 ∣ m by omega) (by omega)
-    omega
-  obtain ⟨hm5_23, hk_odd⟩ := mod5_23_and_odd m k 2 hk1 (Or.inl rfl) (by omega)
-  have hm32 : m % 32 = 17 := by
-    have h16d : 2 ^ 4 ∣ m ^ k - 1 := by omega
-    have h32nd : ¬ 2 ^ 5 ∣ m ^ k - 1 := by omega
-    rw [two_pow_dvd_pow_sub_one_iff m k 4 hk_odd hm_odd] at h16d
-    rw [two_pow_dvd_pow_sub_one_iff m k 5 hk_odd hm_odd] at h32nd
-    omega
-  have hcop10 : Nat.Coprime m 10 := by
-    show Nat.Coprime m (2 * 5)
-    rw [Nat.coprime_mul_iff_right]
-    exact ⟨Nat.coprime_two_right.mpr hm_odd,
-      ((Nat.Prime.coprime_iff_not_dvd (by decide)).mpr (by omega)).symm⟩
-  obtain ⟨h2a_mod, h2a, h2a'⟩ := mod32_17_pow4 m hm1 hm32
-  obtain ⟨h5a_mod, h5a, h5a'⟩ := mod5_23_pow4_not25 m k hm1 hm5_23 hmk25
-  have hmk_k0_64 : m ^ (k % 4) ≡ m ^ k [MOD 64] := by
-    have hdiv : k = k % 4 + 4 * (k / 4) := by omega
-    have hm4_64 : m ^ 4 ≡ 1 [MOD 64] := by rw [Nat.ModEq, h2a_mod]
-    conv_rhs => rw [hdiv, pow_add, pow_mul]
-    simpa using (hm4_64.pow (k / 4)).mul_left (m ^ (k % 4)) |>.symm
-  have hmk_k0_5 : m ^ (k % 4) ≡ m ^ k [MOD 5] := by
-    have hdiv : k = k % 4 + 4 * (k / 4) := by omega
-    have hm4_5 : m ^ 4 ≡ 1 [MOD 5] := by rw [Nat.ModEq, h5a_mod]
-    conv_rhs => rw [hdiv, pow_add, pow_mul]
-    simpa using (hm4_5.pow (k / 4)).mul_left (m ^ (k % 4)) |>.symm
-  have hinit2 : m ^ (k % 4) ≡ 7 * repunit (n + 1) [MOD 2 ^ 6] := by
-    refine hmk_k0_64.trans ?_
-    rw [Nat.ModEq, hmk64, Nat.mul_mod, hr_succ64]
-  have hinit5 : m ^ (k % 4) ≡ 7 * repunit (n + 1) [MOD 5] := by
-    refine hmk_k0_5.trans ?_
-    rw [Nat.ModEq, Nat.mul_mod, hr_succ5]; omega
-  obtain ⟨K, hK1, hKge, hKmod⟩ := lift_mod_ten_pow m 4 (k % 4) 6 (n + 1) (7 * repunit (n + 1))
-    hm1 hcop10 (by omega) (by omega) (by omega) h2a h2a' h5a h5a' hinit2 hinit5
-  refine ⟨K, hK1, 7, by omega, hKge, ?_⟩
-  rw [Nat.ModEq] at hKmod
-  have hrlt : 7 * repunit (n + 1) < 10 ^ (n + 1) := by have := nine_mul_repunit (n + 1); omega
-  rwa [Nat.mod_eq_of_lt hrlt] at hKmod
+  obtain ⟨c1, c2, c3, c4, c5, c6, c7⟩ := c
+  have h2 : (m ^ k) ^ r % 128 = 65 := by
+    rcases (by omega : m ^ k % 128 = d * 7 % 64 ∨ m ^ k % 128 = d * 7 % 64 + 64) with h | h <;>
+      rw [Nat.pow_mod, h] <;> assumption
+  have h5 := Nat.pow_mod (m ^ k) r 25
+  rw [show m ^ k % 25 = d * 11 % 25 by omega] at h5
+  generalize (d * 11 % 25) ^ r = y at c3 c4 h5
+  clear c1 c2
+  have e : m ^ k ≡ d * repunit (n + 1) [MOD 1600] := by
+    rw [Nat.ModEq, Nat.mul_mod, repunit_mod1600 (n + 1) (by omega)]; omega
+  have x1 : 1 < m ^ k := (Nat.one_lt_pow (by omega) (by norm_num)).trans_le hge
+  have x2 : Nat.Coprime (m ^ k) 10 := by
+    rw [Nat.Coprime, Nat.gcd_comm, Nat.gcd_rec, show m ^ k % 10 = d by omega]; exact c5
+  have x3 : 2 ^ 6 ∣ (m ^ k) ^ r - 1 := by omega
+  have x4 : ¬ 2 ^ (6 + 1) ∣ (m ^ k) ^ r - 1 := by omega
+  have x5 : 5 ∣ (m ^ k) ^ r - 1 := by omega
+  have x6 : ¬ 25 ∣ (m ^ k) ^ r - 1 := fun h =>
+    c3 (by rw [← h5]; exact ((Nat.modEq_iff_dvd' (pow_pos (zero_lt_one.trans x1) r)).2 h).symm)
+  have x7 : (m ^ k) ^ 1 ≡ d * repunit (n + 1) [MOD 2 ^ 6] := by rw [pow_one]; exact e.of_dvd (by norm_num)
+  have x8 : (m ^ k) ^ 1 ≡ d * repunit (n + 1) [MOD 5] := by rw [pow_one]; exact e.of_dvd (by norm_num)
+  obtain ⟨K, hK, hKge, hKmod⟩ := lift_mod_ten_pow (m ^ k) r 1 6 (n + 1) (d * repunit (n + 1))
+    x1 x2 c7 (by norm_num) (by omega) x3 x4 x5 x6 x7 x8
+  have h9 := nine_mul_repunit (n + 1)
+  have := Nat.mul_le_mul_right (repunit (n + 1)) (show d ≤ 9 by omega)
+  rw [← pow_mul, Nat.ModEq, Nat.mod_eq_of_lt (show d * repunit (n + 1) < 10 ^ (n + 1) by omega)] at hKmod
+  exact ⟨k * K, Nat.mul_pos hk1 hK, d, c6, by rwa [pow_mul], hKmod⟩
 
 private lemma case_d9 (n m k : ℕ) (hn : 5 < n) (hk1 : 1 ≤ k)
     (hmod : m ^ k % 10 ^ n = 9 * repunit n) :
@@ -1244,37 +950,16 @@ private lemma minimal_bound (n m : ℕ) (hn : 5 < n) (hm1 : 1 < m)
       cases n with | zero => omega | succ k => simp [pow_succ']
     omega
   rw [hm_eq]
-  obtain ⟨⟨k, hk1, d, hd10, _, hmod⟩, hupper⟩ := hmax
+  obtain ⟨⟨k, hk1, d, hd10, hge, hmod⟩, hupper⟩ := hmax
   change m ^ k % 10 ^ n = d * repunit n at hmod
   have hno_succ : ¬ ∃ K : ℕ, 1 ≤ K ∧ endsWithIdenticalDigits (m ^ K) (n + 1) := fun h => by
     have := hupper (n + 1) h; omega
-  have h10_dvd : 10 ∣ 10 ^ n := dvd_pow_self 10 (by omega)
-  have h25_dvd : 25 ∣ 10 ^ n := dvd_trans (by norm_num : 25 ∣ 10 ^ 2) (Nat.pow_dvd_pow 10 (by omega))
-  have h64_dvd : 64 ∣ 10 ^ n := dvd_trans (by norm_num : 64 ∣ 10 ^ 6) (Nat.pow_dvd_pow 10 (by omega))
-  have h16_dvd : 16 ∣ 10 ^ n := dvd_trans (by decide : 16 ∣ 64) h64_dvd
-  have h4_dvd : 4 ∣ 10 ^ n := dvd_trans (by decide : 4 ∣ 64) h64_dvd
-  have hr64 : repunit n % 64 = 7 :=
-    repunit_mod_of_dvd_ten_pow n 64 7 h64_dvd (by decide) (by omega) (by norm_num)
-  have hr16 : repunit n % 16 = 7 :=
-    repunit_mod_of_dvd_ten_pow n 16 7 h16_dvd (by decide) (by omega) (by norm_num)
-  have hr4 : repunit n % 4 = 3 :=
-    repunit_mod_of_dvd_ten_pow n 4 3 h4_dvd (by decide) (by omega) (by norm_num)
-  have hr25 : repunit n % 25 = 11 :=
-    repunit_mod_of_dvd_ten_pow n 25 11 h25_dvd (by decide) (by omega) (by norm_num)
-  have hr_succ64 : repunit (n + 1) % 64 = 7 :=
-    repunit_mod_of_dvd_ten_pow (n + 1) 64 7
-      (dvd_trans h64_dvd (Nat.pow_dvd_pow 10 (by omega))) (by decide) (by omega) (by norm_num)
-  have hr_succ16 : repunit (n + 1) % 16 = 7 :=
-    repunit_mod_of_dvd_ten_pow (n + 1) 16 7
-      (dvd_trans h16_dvd (Nat.pow_dvd_pow 10 (by omega))) (by decide) (by omega) (by norm_num)
-  have hr_succ5 : repunit (n + 1) % 5 = 1 :=
-    repunit_mod_of_dvd_ten_pow (n + 1) 5 1
-      (dvd_trans (dvd_trans (by decide : 5 ∣ 10) h10_dvd) (Nat.pow_dvd_pow 10 (by omega)))
-      (by decide) (by omega) (by norm_num)
+  have hb := mod_of_mod_ten_pow (dvd_trans (by norm_num : 1600 ∣ 10 ^ 6) (Nat.pow_dvd_pow 10 hn)) hmod
+  rw [Nat.ModEq, Nat.mul_mod, repunit_mod1600 n hn] at hb
   interval_cases d
   · simp only [zero_mul] at hmod
     have h10m : 10 ∣ m := by
-      have h10mk : 10 ∣ m ^ k := dvd_trans h10_dvd (Nat.dvd_of_mod_eq_zero hmod)
+      have h10mk : 10 ∣ m ^ k := Nat.dvd_of_mod_eq_zero (by omega)
       have h2m : 2 ∣ m := (Nat.Prime.dvd_of_dvd_pow (by decide)) (dvd_trans (by decide : 2 ∣ 10) h10mk)
       have h5m : 5 ∣ m := (Nat.Prime.dvd_of_dvd_pow (by decide)) (dvd_trans (by decide : 5 ∣ 10) h10mk)
       exact (by decide : Nat.Coprime 2 5).mul_dvd_of_dvd_of_dvd h2m h5m
@@ -1285,17 +970,8 @@ private lemma minimal_bound (n m : ℕ) (hn : 5 < n) (hm1 : 1 < m)
         _ ≤ m ^ (n + 1) := Nat.pow_le_pow_left (Nat.le_of_dvd (by omega) h10m) (n + 1)
     · simp only [zero_mul]
       exact Nat.mod_eq_zero_of_dvd (pow_dvd_pow_of_dvd h10m (n + 1))
-  · exfalso; apply hno_succ
-    have hmk16 : m ^ k % 16 = 7 := by
-      have h := mod_of_mod_ten_pow h16_dvd hmod
-      rw [Nat.ModEq, one_mul, hr16] at h; exact h
-    have hmk25 : m ^ k % 25 = 11 := by
-      have h := mod_of_mod_ten_pow h25_dvd hmod
-      rw [Nat.ModEq, one_mul, hr25] at h; exact h
-    exact case_d1 n m k hn hm1 hk1 hmk16 hmk25 hr_succ16 hr_succ5
-  · have hmk4 : m ^ k % 4 = 2 := by
-      have h := mod_of_mod_ten_pow h4_dvd hmod
-      rw [Nat.ModEq, Nat.mul_mod, hr4] at h; omega
+  · exact absurd (case_odd n m k 1 8 hn hk1 hge hb (by decide)) hno_succ
+  · have hmk4 : m ^ k % 4 = 2 := by omega
     have h2m : 2 ∣ m := (Nat.Prime.dvd_of_dvd_pow (by decide)) (show 2 ∣ m ^ k by omega)
     have hk_eq : k = 1 := by
       by_contra hne
@@ -1305,17 +981,8 @@ private lemma minimal_bound (n m : ℕ) (hn : 5 < n) (hm1 : 1 < m)
     subst hk_eq; rw [pow_one] at hmod
     have hle : m % 10 ^ n ≤ m := Nat.mod_le m (10 ^ n)
     have hb := ten_pow_ge_bound n hn; omega
-  · exfalso; apply hno_succ
-    have hmk16 : m ^ k % 16 = 5 := by
-      have h := mod_of_mod_ten_pow h16_dvd hmod
-      rw [Nat.ModEq, Nat.mul_mod, hr16] at h; omega
-    have hmk25 : m ^ k % 25 = 8 := by
-      have h := mod_of_mod_ten_pow h25_dvd hmod
-      rw [Nat.ModEq, Nat.mul_mod, hr25] at h; omega
-    exact case_d3 n m k hn hm1 hk1 hmk16 hmk25 hr_succ16 hr_succ5
-  · have hmk16 : m ^ k % 16 = 12 := by
-      have h := mod_of_mod_ten_pow h16_dvd hmod
-      rw [Nat.ModEq, Nat.mul_mod, hr16] at h; omega
+  · exact absurd (case_odd n m k 3 16 hn hk1 hge hb (by decide)) hno_succ
+  · have hmk16 : m ^ k % 16 = 12 := by omega
     have h2m : 2 ∣ m := (Nat.Prime.dvd_of_dvd_pow (by decide)) (show 2 ∣ m ^ k by omega)
     have hk_lt3 : k < 3 := by
       by_contra hge3
@@ -1332,9 +999,7 @@ private lemma minimal_bound (n m : ℕ) (hn : 5 < n) (hm1 : 1 < m)
         rw [this] at hmk16; omega
       · have : (2 * (2 * v + 1)) ^ 2 = 16 * (v ^ 2 + v) + 4 := by ring
         rw [this] at hmk16; omega
-  · have hmk25 : m ^ k % 25 = 5 := by
-      have h := mod_of_mod_ten_pow h25_dvd hmod
-      rw [Nat.ModEq, Nat.mul_mod, hr25] at h; omega
+  · have hmk25 : m ^ k % 25 = 5 := by omega
     have h5m : 5 ∣ m := (Nat.Prime.dvd_of_dvd_pow (by decide)) (show 5 ∣ m ^ k by omega)
     have hk_eq : k = 1 := by
       by_contra hne
@@ -1344,9 +1009,7 @@ private lemma minimal_bound (n m : ℕ) (hn : 5 < n) (hm1 : 1 < m)
     subst hk_eq; rw [pow_one] at hmod
     have hle : m % 10 ^ n ≤ m := Nat.mod_le m (10 ^ n)
     have hb := ten_pow_ge_bound n hn; omega
-  · have hmk4 : m ^ k % 4 = 2 := by
-      have h := mod_of_mod_ten_pow h4_dvd hmod
-      rw [Nat.ModEq, Nat.mul_mod, hr4] at h; omega
+  · have hmk4 : m ^ k % 4 = 2 := by omega
     have h2m : 2 ∣ m := (Nat.Prime.dvd_of_dvd_pow (by decide)) (show 2 ∣ m ^ k by omega)
     have hk_eq : k = 1 := by
       by_contra hne
@@ -1356,17 +1019,8 @@ private lemma minimal_bound (n m : ℕ) (hn : 5 < n) (hm1 : 1 < m)
     subst hk_eq; rw [pow_one] at hmod
     have hle : m % 10 ^ n ≤ m := Nat.mod_le m (10 ^ n)
     have hb := ten_pow_ge_bound n hn; omega
-  · exfalso; apply hno_succ
-    have hmk64 : m ^ k % 64 = 49 := by
-      have h := mod_of_mod_ten_pow h64_dvd hmod
-      rw [Nat.ModEq, Nat.mul_mod, hr64] at h; omega
-    have hmk25 : m ^ k % 25 = 2 := by
-      have h := mod_of_mod_ten_pow h25_dvd hmod
-      rw [Nat.ModEq, Nat.mul_mod, hr25] at h; omega
-    exact case_d7 n m k hn hm1 hk1 hmk64 hmk25 hr_succ64 hr_succ5
-  · have hmk16 : m ^ k % 16 = 8 := by
-      have h := mod_of_mod_ten_pow h16_dvd hmod
-      rw [Nat.ModEq, Nat.mul_mod, hr16] at h; omega
+  · exact absurd (case_odd n m k 7 4 hn hk1 hge hb (by decide)) hno_succ
+  · have hmk16 : m ^ k % 16 = 8 := by omega
     have h2m : 2 ∣ m := (Nat.Prime.dvd_of_dvd_pow (by decide)) (show 2 ∣ m ^ k by omega)
     have hk_lt4 : k < 4 := by
       by_contra hge4

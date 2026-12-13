@@ -16,27 +16,27 @@ The ramified case, the prime shapes and the counting are new. -/
 section
 namespace CN1.Foundations
 open NumberField Module Polynomial
-def disc (m : ℕ) : ℕ := if m % 4 = 3 then m else 4 * m
+def q17 (m : ℕ) : ℕ := if m % 4 = 3 then m else 4 * m
 variable {K : Type*} [Field K] [NumberField K]
 noncomputable def omega (m : ℕ) (α : K) : K := if m % 4 = 3 then (1 + α) / 2 else α
-lemma disc_of_three_mod_four {m : ℕ} (h : m % 4 = 3) : disc m = m := by simp [disc, h]
-lemma disc_of_not_three_mod_four {m : ℕ} (h : m % 4 ≠ 3) : disc m = 4 * m := by simp [disc, h]
-lemma squarefree_not_four_dvd {m : ℕ} (hm : Squarefree m) : ¬ 4 ∣ m := fun h ↦ by
+lemma q9 {m : ℕ} (h : m % 4 = 3) : q17 m = m := by simp [q17, h]
+lemma q2 {m : ℕ} (h : m % 4 ≠ 3) : q17 m = 4 * m := by simp [q17, h]
+lemma q55 {m : ℕ} (hm : Squarefree m) : ¬ 4 ∣ m := fun h ↦ by
   have := Nat.isUnit_iff.mp (hm 2 (by simpa using h))
   omega
-lemma squarefree_mod_four_ne_zero {m : ℕ} (hm : Squarefree m) : m % 4 ≠ 0 :=
-  fun h ↦ squarefree_not_four_dvd hm (Nat.dvd_of_mod_eq_zero h)
+lemma q15 {m : ℕ} (hm : Squarefree m) : m % 4 ≠ 0 :=
+  fun h ↦ q55 hm (Nat.dvd_of_mod_eq_zero h)
 section FieldModel
 variable {m : ℕ} {α : K} (hα : α ^ 2 = -(m : K))
 include hα in
-lemma alpha_ne_zero (hm : m ≠ 0) : α ≠ 0 := by
+lemma q72 (hm : m ≠ 0) : α ≠ 0 := by
   rintro rfl
   have h : (m : K) = 0 := by rw [← neg_eq_zero, ← hα]; simp
   exact hm (by exact_mod_cast h)
 include hα in
-lemma linearIndependent_one_alpha (hm : m ≠ 0) : LinearIndependent ℚ ![(1 : K), α] := by
+lemma q38 (hm : m ≠ 0) : LinearIndependent ℚ ![(1 : K), α] := by
   rw [linearIndependent_fin2]
-  refine ⟨by simpa using alpha_ne_zero hα hm, fun a ha ↦ ?_⟩
+  refine ⟨by simpa using q72 hα hm, fun a ha ↦ ?_⟩
   change a • α = 1 at ha
   have h2 : ((a : K)) ^ 2 * α ^ 2 = 1 := by rw [← mul_pow, ← Rat.smul_def, ha, one_pow]
   rw [hα] at h2
@@ -47,49 +47,49 @@ lemma linearIndependent_one_alpha (hm : m ≠ 0) : LinearIndependent ℚ ![(1 : 
   nlinarith
 variable (hK : finrank ℚ K = 2) (hm : m ≠ 0)
 include hα hK hm
-noncomputable def qBasis : Basis (Fin 2) ℚ K :=
-  basisOfLinearIndependentOfCardEqFinrank (linearIndependent_one_alpha hα hm) (by simp [hK])
-lemma qBasis_zero : qBasis hα hK hm 0 = 1 := by simp [qBasis]
-lemma qBasis_one : qBasis hα hK hm 1 = α := by simp [qBasis]
-lemma qBasis_repr (x : K) (c : Fin 2 → ℚ) (h : x = (c 0 : K) + (c 1 : K) * α) :
-    (qBasis hα hK hm).repr x = c := by
-  conv_rhs => rw [← (qBasis hα hK hm).repr_sum_self c]
+noncomputable def q21 : Basis (Fin 2) ℚ K :=
+  basisOfLinearIndependentOfCardEqFinrank (q38 hα hm) (by simp [hK])
+lemma q39 : q21 hα hK hm 0 = 1 := by simp [q21]
+lemma q52 : q21 hα hK hm 1 = α := by simp [q21]
+lemma q61 (x : K) (c : Fin 2 → ℚ) (h : x = (c 0 : K) + (c 1 : K) * α) :
+    (q21 hα hK hm).repr x = c := by
+  conv_rhs => rw [← (q21 hα hK hm).repr_sum_self c]
   congr 1
-  rw [h, Fin.sum_univ_two, qBasis_zero, qBasis_one, Rat.smul_def, Rat.smul_def, mul_one]
-theorem exists_rat_add_rat_mul_alpha (x : K) : ∃ a b : ℚ, x = (a : K) + (b : K) * α := by
-  refine ⟨(qBasis hα hK hm).repr x 0, (qBasis hα hK hm).repr x 1, ?_⟩
-  conv_lhs => rw [← (qBasis hα hK hm).sum_repr x]
-  rw [Fin.sum_univ_two, qBasis_zero, qBasis_one, Rat.smul_def, Rat.smul_def, mul_one]
+  rw [h, Fin.sum_univ_two, q39, q52, Rat.smul_def, Rat.smul_def, mul_one]
+theorem q36 (x : K) : ∃ a b : ℚ, x = (a : K) + (b : K) * α := by
+  refine ⟨(q21 hα hK hm).repr x 0, (q21 hα hK hm).repr x 1, ?_⟩
+  conv_lhs => rw [← (q21 hα hK hm).sum_repr x]
+  rw [Fin.sum_univ_two, q39, q52, Rat.smul_def, Rat.smul_def, mul_one]
 lemma leftMulMatrix_rat_add_rat_mul_alpha (a b : ℚ) :
-    Algebra.leftMulMatrix (qBasis hα hK hm) ((a : K) + (b : K) * α) =
+    Algebra.leftMulMatrix (q21 hα hK hm) ((a : K) + (b : K) * α) =
       !![a, -(m : ℚ) * b; b, a] := by
-  set B := qBasis hα hK hm with hB
+  set B := q21 hα hK hm with hB
   have h0 : B.repr (((a : K) + (b : K) * α) * B 0) = ![a, b] := by
-    rw [hB, qBasis_zero, mul_one]
-    exact qBasis_repr hα hK hm _ _ (by simp)
+    rw [hB, q39, mul_one]
+    exact q61 hα hK hm _ _ (by simp)
   have h1 : B.repr (((a : K) + (b : K) * α) * B 1) = ![-(m : ℚ) * b, a] := by
-    rw [hB, qBasis_one]
-    refine qBasis_repr hα hK hm _ _ ?_
+    rw [hB, q52]
+    refine q61 hα hK hm _ _ ?_
     simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
     push_cast
     linear_combination (b : K) * hα
   ext i j
   fin_cases i <;> fin_cases j <;> simp [Algebra.leftMulMatrix_eq_repr_mul, h0, h1]
-theorem trace_rat_add_rat_mul_alpha (a b : ℚ) :
+theorem q40 (a b : ℚ) :
     Algebra.trace ℚ K ((a : K) + (b : K) * α) = 2 * a := by
-  rw [Algebra.trace_eq_matrix_trace (qBasis hα hK hm),
+  rw [Algebra.trace_eq_matrix_trace (q21 hα hK hm),
     leftMulMatrix_rat_add_rat_mul_alpha hα hK hm, Matrix.trace_fin_two_of]
   ring
-theorem norm_rat_add_rat_mul_alpha (a b : ℚ) :
+theorem q44 (a b : ℚ) :
     Algebra.norm ℚ ((a : K) + (b : K) * α) = a ^ 2 + m * b ^ 2 := by
-  rw [Algebra.norm_eq_matrix_det (qBasis hα hK hm),
+  rw [Algebra.norm_eq_matrix_det (q21 hα hK hm),
     leftMulMatrix_rat_add_rat_mul_alpha hα hK hm, Matrix.det_fin_two_of]
   ring
 end FieldModel
 section RingOfIntegers
 variable {m : ℕ} {α : K} (hα : α ^ 2 = -(m : K))
 include hα in
-theorem omega_isIntegral : IsIntegral ℤ (omega m α) := by
+theorem q34 : IsIntegral ℤ (omega m α) := by
   unfold omega
   split_ifs with h3
   · obtain ⟨c, hc⟩ : (4 : ℤ) ∣ (m : ℤ) + 1 := by omega
@@ -99,7 +99,7 @@ theorem omega_isIntegral : IsIntegral ℤ (omega m α) := by
       Int.coe_castRingHom]
     linear_combination (1 / 4 : K) * hα + (1 / 4 : K) * hcK
   · exact IsIntegral.of_pow two_pos (hα ▸ (isIntegral_natCast m).neg)
-lemma exists_int_eq_two_mul_of_sq {m : ℕ} (hm : Squarefree m) {b : ℚ} {k : ℤ}
+lemma q41 {m : ℕ} (hm : Squarefree m) {b : ℚ} {k : ℤ}
     (h : (m : ℚ) * (2 * b) ^ 2 = k) : ∃ v : ℤ, (v : ℚ) = 2 * b := by
   have hm0 : (m : ℚ) ≠ 0 := by exact_mod_cast hm.ne_zero
   have hint : IsIntegral ℤ ((m : ℚ) * (2 * b)) := by
@@ -118,24 +118,24 @@ lemma exists_int_eq_two_mul_of_sq {m : ℕ} (hm : Squarefree m) {b : ℚ} {k : �
   obtain ⟨v, hv⟩ := hdvd
   refine ⟨v, mul_left_cancel₀ hm0 ?_⟩
   rw [← hw, hv]; push_cast; ring
-lemma zmod_four_three (t v : ZMod 4) (h : t ^ 2 + 3 * v ^ 2 = 0) : 2 * (t - v) = 0 := by
+lemma q68 (t v : ZMod 4) (h : t ^ 2 + 3 * v ^ 2 = 0) : 2 * (t - v) = 0 := by
   revert t v; decide
-lemma zmod_four_one (t v : ZMod 4) (h : t ^ 2 + v ^ 2 = 0) : 2 * t = 0 ∧ 2 * v = 0 := by
+lemma q73 (t v : ZMod 4) (h : t ^ 2 + v ^ 2 = 0) : 2 * t = 0 ∧ 2 * v = 0 := by
   revert t v; decide
-lemma zmod_four_two (t v : ZMod 4) (h : t ^ 2 + 2 * v ^ 2 = 0) : 2 * t = 0 ∧ 2 * v = 0 := by
+lemma q74 (t v : ZMod 4) (h : t ^ 2 + 2 * v ^ 2 = 0) : 2 * t = 0 ∧ 2 * v = 0 := by
   revert t v; decide
 variable (hK : finrank ℚ K = 2) (hm : Squarefree m)
 include hα hK hm in
-theorem exists_int_add_int_mul_omega_of_isIntegral {x : K} (hx : IsIntegral ℤ x) :
+theorem q22 {x : K} (hx : IsIntegral ℤ x) :
     ∃ u v : ℤ, x = (u : K) + (v : K) * omega m α := by
   have hm0 := hm.ne_zero
-  obtain ⟨a, b, rfl⟩ := exists_rat_add_rat_mul_alpha hα hK hm0 x
+  obtain ⟨a, b, rfl⟩ := q36 hα hK hm0 x
   obtain ⟨t, ht⟩ := IsIntegrallyClosed.isIntegral_iff.mp (Algebra.isIntegral_trace (L := ℚ) hx)
   obtain ⟨n, hn⟩ := IsIntegrallyClosed.isIntegral_iff.mp (Algebra.isIntegral_norm (K := ℚ) hx)
-  rw [trace_rat_add_rat_mul_alpha hα hK hm0] at ht
-  rw [norm_rat_add_rat_mul_alpha hα hK hm0] at hn
+  rw [q40 hα hK hm0] at ht
+  rw [q44 hα hK hm0] at hn
   simp only [algebraMap_int_eq, Int.coe_castRingHom] at ht hn
-  obtain ⟨v, hv⟩ := exists_int_eq_two_mul_of_sq hm (b := b) (k := 4 * n - t ^ 2)
+  obtain ⟨v, hv⟩ := q41 hm (b := b) (k := 4 * n - t ^ 2)
     (by push_cast; rw [hn, ht]; ring)
   have h4 : (4 : ℤ) ∣ t ^ 2 + m * v ^ 2 := by
     refine ⟨n, ?_⟩
@@ -151,7 +151,7 @@ theorem exists_int_add_int_mul_omega_of_isIntegral {x : K} (hx : IsIntegral ℤ 
   · have hm4 : ((m : ℕ) : ZMod 4) = 3 := by
       rw [← ZMod.natCast_mod, h3]; rfl
     rw [hm4] at h4'
-    have key := zmod_four_three _ _ h4'
+    have key := q68 _ _ h4'
     have h2 : (2 : ℤ) ∣ t - v := by
       have : ((2 * (t - v) : ℤ) : ZMod 4) = 0 := by push_cast; exact key
       have := (ZMod.intCast_zmod_eq_zero_iff_dvd _ 4).mp this
@@ -160,16 +160,16 @@ theorem exists_int_add_int_mul_omega_of_isIntegral {x : K} (hx : IsIntegral ℤ 
     refine ⟨u, v, ?_⟩
     have hu' : (t : K) - (v : K) = 2 * (u : K) := by exact_mod_cast hu
     linear_combination (-1 / 2 : K) * ht' + (-α / 2) * hv' + (1 / 2 : K) * hu'
-  · have h12 : m % 4 = 1 ∨ m % 4 = 2 := by have := squarefree_mod_four_ne_zero hm; omega
+  · have h12 : m % 4 = 1 ∨ m % 4 = 2 := by have := q15 hm; omega
     have h2 : (2 : ℤ) ∣ t ∧ (2 : ℤ) ∣ v := by
       have key : 2 * (t : ZMod 4) = 0 ∧ 2 * (v : ZMod 4) = 0 := by
         rcases h12 with h1 | h1
         · have hm4 : ((m : ℕ) : ZMod 4) = 1 := by rw [← ZMod.natCast_mod, h1]; rfl
           rw [hm4, one_mul] at h4'
-          exact zmod_four_one _ _ h4'
+          exact q73 _ _ h4'
         · have hm4 : ((m : ℕ) : ZMod 4) = 2 := by rw [← ZMod.natCast_mod, h1]; rfl
           rw [hm4] at h4'
-          exact zmod_four_two _ _ h4'
+          exact q74 _ _ h4'
       constructor
       · have : ((2 * t : ℤ) : ZMod 4) = 0 := by push_cast; exact key.1
         have := (ZMod.intCast_zmod_eq_zero_iff_dvd _ 4).mp this
@@ -182,16 +182,16 @@ theorem exists_int_add_int_mul_omega_of_isIntegral {x : K} (hx : IsIntegral ℤ 
     have hu' : (t : K) = 2 * (u : K) := by exact_mod_cast hu
     have hw' : (v : K) = 2 * (w : K) := by exact_mod_cast hw
     linear_combination (-1 / 2 : K) * ht' + (-α / 2) * hv' + (1 / 2 : K) * hu' + (α / 2) * hw'
-noncomputable def omegaInt : 𝓞 K := ⟨omega m α, omega_isIntegral hα⟩
-lemma coe_omegaInt : (omegaInt hα : K) = omega m α := rfl
-lemma coe_int_add_int_mul_omegaInt (u v : ℤ) :
-    (((u : 𝓞 K) + (v : 𝓞 K) * omegaInt hα : 𝓞 K) : K) = (u : K) + (v : K) * omega m α := by
-  rw [RingOfIntegers.coe_eq_algebraMap]; simp [coe_omegaInt]
+noncomputable def q7 : 𝓞 K := ⟨omega m α, q34 hα⟩
+lemma q58 : (q7 hα : K) = omega m α := rfl
+lemma q37 (u v : ℤ) :
+    (((u : 𝓞 K) + (v : 𝓞 K) * q7 hα : 𝓞 K) : K) = (u : K) + (v : K) * omega m α := by
+  rw [RingOfIntegers.coe_eq_algebraMap]; simp [q58]
 include hα hK hm in
-theorem exists_int_add_int_mul_omegaInt (z : 𝓞 K) :
-    ∃ u v : ℤ, z = (u : 𝓞 K) + (v : 𝓞 K) * omegaInt hα := by
-  obtain ⟨u, v, h⟩ := exists_int_add_int_mul_omega_of_isIntegral hα hK hm z.isIntegral_coe
-  exact ⟨u, v, RingOfIntegers.ext (by rw [coe_int_add_int_mul_omegaInt]; exact h)⟩
+theorem q32 (z : 𝓞 K) :
+    ∃ u v : ℤ, z = (u : 𝓞 K) + (v : 𝓞 K) * q7 hα := by
+  obtain ⟨u, v, h⟩ := q22 hα hK hm z.isIntegral_coe
+  exact ⟨u, v, RingOfIntegers.ext (by rw [q37]; exact h)⟩
 end RingOfIntegers
 section NormForm
 variable {m : ℕ} {α : K} (hα : α ^ 2 = -(m : K)) (hK : finrank ℚ K = 2) (hm0 : m ≠ 0)
@@ -207,7 +207,7 @@ namespace CN1.Foundations
 open ZMod
 open DirichletCharacter (changeLevel changeLevel_eq_cast_of_dvd changeLevel_eq_cast_of_dvd')
 section JacobiChar
-lemma jacobiSym_val_eq (n : ℕ) [NeZero n] (a : ZMod n) (k : ℤ) (hk : (k : ZMod n) = a) :
+lemma q23 (n : ℕ) [NeZero n] (a : ZMod n) (k : ℤ) (hk : (k : ZMod n) = a) :
     jacobiSym a.val n = jacobiSym k n := by
   apply jacobiSym.mod_left'
   rw [← ZMod.intCast_eq_intCast_iff']
@@ -216,10 +216,10 @@ noncomputable def jacobiChar (n : ℕ) [NeZero n] : DirichletCharacter ℂ n whe
   toFun a := (jacobiSym a.val n : ℂ)
   map_one' := by
     show (jacobiSym (1 : ZMod n).val n : ℂ) = 1
-    rw [jacobiSym_val_eq n 1 1 (by simp), jacobiSym.one_left]; simp
+    rw [q23 n 1 1 (by simp), jacobiSym.one_left]; simp
   map_mul' a b := by
     show (jacobiSym (a * b).val n : ℂ) = (jacobiSym a.val n : ℂ) * (jacobiSym b.val n : ℂ)
-    rw [jacobiSym_val_eq n (a * b) (a.val * b.val) (by simp), jacobiSym.mul_left]
+    rw [q23 n (a * b) (a.val * b.val) (by simp), jacobiSym.mul_left]
     push_cast; rfl
   map_nonunit' a ha := by
     show (jacobiSym a.val n : ℂ) = 0
@@ -229,26 +229,26 @@ noncomputable def jacobiChar (n : ℕ) [NeZero n] : DirichletCharacter ℂ n whe
       rw [jacobiSym.eq_zero_iff_not_coprime, Int.gcd_natCast_natCast]
       exact hc
     rw [this]; simp
-lemma jacobiChar_apply (n : ℕ) [NeZero n] (a : ZMod n) :
+lemma q35 (n : ℕ) [NeZero n] (a : ZMod n) :
     jacobiChar n a = (jacobiSym a.val n : ℂ) := rfl
-theorem jacobiChar_intCast (n : ℕ) [NeZero n] (k : ℤ) :
+theorem q18 (n : ℕ) [NeZero n] (k : ℤ) :
     jacobiChar n (k : ZMod n) = (jacobiSym k n : ℂ) := by
-  rw [jacobiChar_apply, jacobiSym_val_eq n _ k rfl]
-theorem jacobiChar_isQuadratic (n : ℕ) [NeZero n] : (jacobiChar n).IsQuadratic := by
+  rw [q35, q23 n _ k rfl]
+theorem q10 (n : ℕ) [NeZero n] : (jacobiChar n).IsQuadratic := by
   intro a
-  rw [jacobiChar_apply]
+  rw [q35]
   rcases jacobiSym.trichotomy a.val n with h | h | h <;> rw [h] <;> norm_num
 end JacobiChar
 noncomputable def chi4 : DirichletCharacter ℂ 4 := χ₄.ringHomComp (Int.castRingHom ℂ)
 noncomputable def chi8 : DirichletCharacter ℂ 8 := χ₈.ringHomComp (Int.castRingHom ℂ)
 noncomputable def chi8' : DirichletCharacter ℂ 8 := χ₈'.ringHomComp (Int.castRingHom ℂ)
-lemma chi4_apply (a : ZMod 4) : chi4 a = (χ₄ a : ℂ) := rfl
-lemma chi4_isQuadratic : chi4.IsQuadratic := isQuadratic_χ₄.comp _
-lemma chi8_isQuadratic : chi8.IsQuadratic := isQuadratic_χ₈.comp _
-lemma chi8'_isQuadratic : chi8'.IsQuadratic := isQuadratic_χ₈'.comp _
+lemma q82 (a : ZMod 4) : chi4 a = (χ₄ a : ℂ) := rfl
+lemma q66 : chi4.IsQuadratic := isQuadratic_χ₄.comp _
+lemma q67 : chi8.IsQuadratic := isQuadratic_χ₈.comp _
+lemma q65 : chi8'.IsQuadratic := isQuadratic_χ₈'.comp _
 section Quadratic
 variable {R : Type*} [CommRing R]
-lemma isQuadratic_changeLevel {n N : ℕ} (h : n ∣ N) {ψ : DirichletCharacter R n}
+lemma q5 {n N : ℕ} (h : n ∣ N) {ψ : DirichletCharacter R n}
     (hψ : ψ.IsQuadratic) : (changeLevel h ψ).IsQuadratic := by
   intro a
   by_cases ha : IsUnit a
@@ -256,12 +256,12 @@ lemma isQuadratic_changeLevel {n N : ℕ} (h : n ∣ N) {ψ : DirichletCharacter
     rw [changeLevel_eq_cast_of_dvd]
     exact hψ _
   · left; exact MulChar.map_nonunit _ ha
-lemma isQuadratic_mul {M : Type*} [CommMonoid M] {χ ψ : MulChar M R}
+lemma q42 {M : Type*} [CommMonoid M] {χ ψ : MulChar M R}
     (hχ : χ.IsQuadratic) (hψ : ψ.IsQuadratic) : (χ * ψ).IsQuadratic := by
   intro a
   rw [MulChar.mul_apply]
   rcases hχ a with h | h | h <;> rcases hψ a with h' | h' | h' <;> simp [h, h']
-lemma isQuadratic_one {M : Type*} [CommMonoid M] [Nontrivial R] :
+lemma q69 {M : Type*} [CommMonoid M] [Nontrivial R] :
     (1 : MulChar M R).IsQuadratic := by
   intro a
   by_cases ha : IsUnit a
@@ -270,72 +270,72 @@ lemma isQuadratic_one {M : Type*} [CommMonoid M] [Nontrivial R] :
 end Quadratic
 section Kronecker
 variable {m : ℕ}
-lemma four_dvd_disc (h3 : m % 4 ≠ 3) : 4 ∣ disc m := by
-  rw [disc_of_not_three_mod_four h3]; exact dvd_mul_right 4 m
-lemma dvd_disc (h3 : m % 4 ≠ 3) : m ∣ disc m := by
-  rw [disc_of_not_three_mod_four h3]; exact dvd_mul_left m 4
-lemma eight_dvd_disc (h3 : m % 4 ≠ 3) (h2 : m % 2 = 0) : 8 ∣ disc m := by
-  rw [disc_of_not_three_mod_four h3]; exact ⟨m / 2, by omega⟩
-lemma half_dvd_disc (h3 : m % 4 ≠ 3) (h2 : m % 2 = 0) : m / 2 ∣ disc m := by
-  rw [disc_of_not_three_mod_four h3]; exact ⟨8, by omega⟩
-noncomputable def kroneckerChar (m : ℕ) : DirichletCharacter ℂ (disc m) :=
+lemma q75 (h3 : m % 4 ≠ 3) : 4 ∣ q17 m := by
+  rw [q2 h3]; exact dvd_mul_right 4 m
+lemma q85 (h3 : m % 4 ≠ 3) : m ∣ q17 m := by
+  rw [q2 h3]; exact dvd_mul_left m 4
+lemma q71 (h3 : m % 4 ≠ 3) (h2 : m % 2 = 0) : 8 ∣ q17 m := by
+  rw [q2 h3]; exact ⟨m / 2, by omega⟩
+lemma q76 (h3 : m % 4 ≠ 3) (h2 : m % 2 = 0) : m / 2 ∣ q17 m := by
+  rw [q2 h3]; exact ⟨8, by omega⟩
+noncomputable def kroneckerChar (m : ℕ) : DirichletCharacter ℂ (q17 m) :=
   if h0 : m = 0 then 1
   else if h3 : m % 4 = 3 then
-    changeLevel (dvd_of_eq (disc_of_three_mod_four h3).symm) (@jacobiChar m ⟨h0⟩)
+    changeLevel (dvd_of_eq (q9 h3).symm) (@jacobiChar m ⟨h0⟩)
   else if h2 : m % 2 = 1 then
-    changeLevel (four_dvd_disc h3) chi4 * changeLevel (dvd_disc h3) (@jacobiChar m ⟨h0⟩)
+    changeLevel (q75 h3) chi4 * changeLevel (q85 h3) (@jacobiChar m ⟨h0⟩)
   else
-    changeLevel (eight_dvd_disc h3 (by omega)) (if m / 2 % 4 = 1 then chi8' else chi8) *
-      changeLevel (half_dvd_disc h3 (by omega)) (@jacobiChar (m / 2) ⟨by omega⟩)
-theorem kroneckerChar_apply_of_three_mod_four (h3 : m % 4 = 3) {a : ℤ}
-    (ha : IsCoprime a (disc m)) : kroneckerChar m (a : ZMod (disc m)) = (jacobiSym a m : ℂ) := by
+    changeLevel (q71 h3 (by omega)) (if m / 2 % 4 = 1 then chi8' else chi8) *
+      changeLevel (q76 h3 (by omega)) (@jacobiChar (m / 2) ⟨by omega⟩)
+theorem q4 (h3 : m % 4 = 3) {a : ℤ}
+    (ha : IsCoprime a (q17 m)) : kroneckerChar m (a : ZMod (q17 m)) = (jacobiSym a m : ℂ) := by
   have h0 : m ≠ 0 := by omega
   simp only [kroneckerChar, h0, h3, ↓reduceDIte]
-  rw [changeLevel_eq_cast_of_dvd' _ _ ha, jacobiChar_intCast]
-theorem kroneckerChar_apply_of_one_mod_four (h1 : m % 4 = 1) {a : ℤ}
-    (ha : IsCoprime a (disc m)) :
-    kroneckerChar m (a : ZMod (disc m)) = (χ₄ a : ℂ) * (jacobiSym a m : ℂ) := by
+  rw [changeLevel_eq_cast_of_dvd' _ _ ha, q18]
+theorem q26 (h1 : m % 4 = 1) {a : ℤ}
+    (ha : IsCoprime a (q17 m)) :
+    kroneckerChar m (a : ZMod (q17 m)) = (χ₄ a : ℂ) * (jacobiSym a m : ℂ) := by
   have h0 : m ≠ 0 := by omega
   have h3 : m % 4 ≠ 3 := by omega
   have h2 : m % 2 = 1 := by omega
   simp only [kroneckerChar, h0, h3, h2, ↓reduceDIte]
   rw [MulChar.mul_apply, changeLevel_eq_cast_of_dvd' _ _ ha, changeLevel_eq_cast_of_dvd' _ _ ha,
-    jacobiChar_intCast, chi4_apply]
-theorem kroneckerChar_apply_of_two_mod_four (h2 : m % 4 = 2) {a : ℤ}
-    (ha : IsCoprime a (disc m)) :
-    kroneckerChar m (a : ZMod (disc m)) =
+    q18, q82]
+theorem q27 (h2 : m % 4 = 2) {a : ℤ}
+    (ha : IsCoprime a (q17 m)) :
+    kroneckerChar m (a : ZMod (q17 m)) =
       (if m / 2 % 4 = 1 then (χ₈' a : ℂ) else (χ₈ a : ℂ)) * (jacobiSym a (m / 2) : ℂ) := by
   have h0 : m ≠ 0 := by omega
   have h3 : m % 4 ≠ 3 := by omega
   have h2' : ¬ m % 2 = 1 := by omega
   simp only [kroneckerChar, h0, h3, h2', ↓reduceDIte]
   rw [MulChar.mul_apply, changeLevel_eq_cast_of_dvd' _ _ ha, changeLevel_eq_cast_of_dvd' _ _ ha,
-    jacobiChar_intCast]
+    q18]
   split_ifs <;> rfl
-theorem kroneckerChar_isQuadratic (m : ℕ) : (kroneckerChar m).IsQuadratic := by
+theorem q47 (m : ℕ) : (kroneckerChar m).IsQuadratic := by
   by_cases h0 : m = 0
   · simp only [kroneckerChar, h0, ↓reduceDIte]
-    exact isQuadratic_one
+    exact q69
   have : NeZero m := ⟨h0⟩
   by_cases h3 : m % 4 = 3
   · simp only [kroneckerChar, h0, h3, ↓reduceDIte]
-    exact isQuadratic_changeLevel _ (jacobiChar_isQuadratic m)
+    exact q5 _ (q10 m)
   by_cases h2 : m % 2 = 1
   · simp only [kroneckerChar, h0, h3, h2, ↓reduceDIte]
-    exact isQuadratic_mul (isQuadratic_changeLevel _ chi4_isQuadratic)
-      (isQuadratic_changeLevel _ (jacobiChar_isQuadratic m))
+    exact q42 (q5 _ q66)
+      (q5 _ (q10 m))
   · have : NeZero (m / 2) := ⟨by omega⟩
     simp only [kroneckerChar, h0, h3, h2, ↓reduceDIte]
-    refine isQuadratic_mul (isQuadratic_changeLevel _ ?_)
-      (isQuadratic_changeLevel _ (jacobiChar_isQuadratic (m / 2)))
+    refine q42 (q5 _ ?_)
+      (q5 _ (q10 (m / 2)))
     split_ifs
-    · exact chi8'_isQuadratic
-    · exact chi8_isQuadratic
-lemma squarefree_mod_four_cases (hm : Squarefree m) : m % 4 = 1 ∨ m % 4 = 2 ∨ m % 4 = 3 := by
-  have := squarefree_mod_four_ne_zero hm; omega
+    · exact q65
+    · exact q67
+lemma q48 (hm : Squarefree m) : m % 4 = 1 ∨ m % 4 = 2 ∨ m % 4 = 3 := by
+  have := q15 hm; omega
 section Values
 variable {p : ℕ} [hp : Fact p.Prime]
-lemma jacobiSym_eq_legendreSym_neg_of_three_mod_four (h3 : m % 4 = 3) (hp2 : p ≠ 2) :
+lemma q20 (h3 : m % 4 = 3) (hp2 : p ≠ 2) :
     jacobiSym p m = legendreSym p (-(m : ℤ)) := by
   have hpodd : p % 2 = 1 := Nat.odd_iff.mp (hp.out.odd_of_ne_two hp2)
   rw [legendreSym.at_neg hp2, jacobiSym.legendreSym.to_jacobiSym]
@@ -344,12 +344,12 @@ lemma jacobiSym_eq_legendreSym_neg_of_three_mod_four (h3 : m % 4 = 3) (hp2 : p �
       χ₄_nat_one_mod_four h1, one_mul]
   · rw [jacobiSym.quadratic_reciprocity_three_mod_four h1 h3, χ₄_nat_three_mod_four h1,
       neg_one_mul]
-lemma chi4_mul_jacobiSym_eq_legendreSym_neg_of_one_mod_four (h1 : m % 4 = 1) (hp2 : p ≠ 2) :
+lemma q13 (h1 : m % 4 = 1) (hp2 : p ≠ 2) :
     χ₄ p * jacobiSym p m = legendreSym p (-(m : ℤ)) := by
   have hpodd : _root_.Odd p := hp.out.odd_of_ne_two hp2
   rw [legendreSym.at_neg hp2, jacobiSym.legendreSym.to_jacobiSym,
     jacobiSym.quadratic_reciprocity_one_mod_four' hpodd h1]
-lemma chi8_mul_jacobiSym_eq_legendreSym_neg_of_two_mod_four (h2 : m % 4 = 2) (hp2 : p ≠ 2) :
+lemma q14 (h2 : m % 4 = 2) (hp2 : p ≠ 2) :
     (if m / 2 % 4 = 1 then χ₈' p else χ₈ p) * jacobiSym p (m / 2) = legendreSym p (-(m : ℤ)) := by
   have hpodd : p % 2 = 1 := Nat.odd_iff.mp (hp.out.odd_of_ne_two hp2)
   have hm : (m : ℤ) = 2 * ((m / 2 : ℕ) : ℤ) := by push_cast; omega
@@ -368,45 +368,45 @@ lemma chi8_mul_jacobiSym_eq_legendreSym_neg_of_two_mod_four (h2 : m % 4 = 2) (hp
     · rw [jacobiSym.quadratic_reciprocity_one_mod_four h1 hm'odd, χ₄_nat_one_mod_four h1, one_mul]
     · rw [jacobiSym.quadratic_reciprocity_three_mod_four h1 h, χ₄_nat_three_mod_four h1]
       ring
-theorem kroneckerChar_apply_prime_of_ne_two (hm : Squarefree m) (hp2 : p ≠ 2)
-    (hpd : ¬ p ∣ disc m) :
-    kroneckerChar m (p : ZMod (disc m)) = (legendreSym p (-(m : ℤ)) : ℂ) := by
-  have hcop : IsCoprime (p : ℤ) (disc m : ℤ) :=
+theorem q28 (hm : Squarefree m) (hp2 : p ≠ 2)
+    (hpd : ¬ p ∣ q17 m) :
+    kroneckerChar m (p : ZMod (q17 m)) = (legendreSym p (-(m : ℤ)) : ℂ) := by
+  have hcop : IsCoprime (p : ℤ) (q17 m : ℤ) :=
     Nat.isCoprime_iff_coprime.mpr ((Nat.Prime.coprime_iff_not_dvd hp.out).mpr hpd)
-  rw [← Int.cast_natCast (R := ZMod (disc m))]
-  rcases squarefree_mod_four_cases hm with h1 | h2 | h3
-  · rw [kroneckerChar_apply_of_one_mod_four h1 hcop,
-      ← chi4_mul_jacobiSym_eq_legendreSym_neg_of_one_mod_four h1 hp2]
+  rw [← Int.cast_natCast (R := ZMod (q17 m))]
+  rcases q48 hm with h1 | h2 | h3
+  · rw [q26 h1 hcop,
+      ← q13 h1 hp2]
     push_cast
     try rfl
-  · rw [kroneckerChar_apply_of_two_mod_four h2 hcop,
-      ← chi8_mul_jacobiSym_eq_legendreSym_neg_of_two_mod_four h2 hp2]
+  · rw [q27 h2 hcop,
+      ← q14 h2 hp2]
     split_ifs <;> push_cast <;> try rfl
-  · rw [kroneckerChar_apply_of_three_mod_four h3 hcop,
-      ← jacobiSym_eq_legendreSym_neg_of_three_mod_four h3 hp2]
+  · rw [q4 h3 hcop,
+      ← q20 h3 hp2]
 theorem kroneckerChar_apply_two (h3 : m % 4 = 3) :
-    kroneckerChar m (2 : ZMod (disc m)) = (χ₈ (m : ZMod 8) : ℂ) := by
+    kroneckerChar m (2 : ZMod (q17 m)) = (χ₈ (m : ZMod 8) : ℂ) := by
   have hodd : _root_.Odd m := Nat.odd_iff.mpr (by omega)
-  have hcop : IsCoprime (2 : ℤ) (disc m : ℤ) := by
-    rw [disc_of_three_mod_four h3]
+  have hcop : IsCoprime (2 : ℤ) (q17 m : ℤ) := by
+    rw [q9 h3]
     have : IsCoprime ((2 : ℕ) : ℤ) (m : ℤ) :=
       Nat.isCoprime_iff_coprime.mpr (Nat.coprime_two_left.mpr hodd)
     exact_mod_cast this
-  have hcast : (2 : ZMod (disc m)) = ((2 : ℤ) : ZMod (disc m)) := by simp
-  rw [hcast, kroneckerChar_apply_of_three_mod_four h3 hcop, jacobiSym.at_two hodd]
-lemma neg_natCast_ne_zero_of_not_dvd_disc (hpd : ¬ p ∣ disc m) : (-(m : ZMod p)) ≠ 0 := by
+  have hcast : (2 : ZMod (q17 m)) = ((2 : ℤ) : ZMod (q17 m)) := by simp
+  rw [hcast, q4 h3 hcop, jacobiSym.at_two hodd]
+lemma q29 (hpd : ¬ p ∣ q17 m) : (-(m : ZMod p)) ≠ 0 := by
   rw [neg_ne_zero, Ne, ZMod.natCast_eq_zero_iff]
   intro h
   refine hpd (h.trans ?_)
-  unfold disc; split_ifs
+  unfold q17; split_ifs
   · exact dvd_rfl
   · exact dvd_mul_left m 4
-theorem kroneckerChar_apply_prime_eq_one_iff (hm : Squarefree m) (hp2 : p ≠ 2)
-    (hpd : ¬ p ∣ disc m) :
-    kroneckerChar m (p : ZMod (disc m)) = 1 ↔ IsSquare (-(m : ZMod p)) := by
-  rw [kroneckerChar_apply_prime_of_ne_two hm hp2 hpd]
+theorem q25 (hm : Squarefree m) (hp2 : p ≠ 2)
+    (hpd : ¬ p ∣ q17 m) :
+    kroneckerChar m (p : ZMod (q17 m)) = 1 ↔ IsSquare (-(m : ZMod p)) := by
+  rw [q28 hm hp2 hpd]
   have hne : ((-(m : ℤ) : ℤ) : ZMod p) ≠ 0 := by
-    push_cast; exact neg_natCast_ne_zero_of_not_dvd_disc hpd
+    push_cast; exact q29 hpd
   have := legendreSym.eq_one_iff p hne
   push_cast at this
   rw [← this]
@@ -419,10 +419,10 @@ end
 section
 namespace CN1.Foundations
 open NumberField Polynomial Ideal
-def bInt (m : ℕ) : ℤ := if m % 4 = 3 then -1 else 0
-def cInt (m : ℕ) : ℤ := if m % 4 = 3 then ((m + 1) / 4 : ℕ) else m
-theorem bInt_sq_sub_four_mul_cInt (m : ℕ) : bInt m ^ 2 - 4 * cInt m = -(disc m : ℤ) := by
-  unfold bInt cInt disc
+def q31 (m : ℕ) : ℤ := if m % 4 = 3 then -1 else 0
+def q45 (m : ℕ) : ℤ := if m % 4 = 3 then ((m + 1) / 4 : ℕ) else m
+theorem q49 (m : ℕ) : q31 m ^ 2 - 4 * q45 m = -(q17 m : ℤ) := by
+  unfold q31 q45 q17
   split_ifs with h3
   · obtain ⟨c, hc⟩ : (4 : ℕ) ∣ m + 1 := by omega
     have hc' : ((m + 1) / 4 : ℕ) = c := by omega
@@ -434,32 +434,32 @@ section Setup
 variable {K : Type*} [Field K] [NumberField K] {m : ℕ} {α : K} (hα : α ^ 2 = -(m : K))
   (hK : Module.finrank ℚ K = 2) (hm : Squarefree m)
 include hα hK hm in
-theorem adjoin_omegaInt_eq_top : Algebra.adjoin ℤ {omegaInt hα} = ⊤ := by
+theorem q57 : Algebra.adjoin ℤ {q7 hα} = ⊤ := by
   rw [eq_top_iff]
   rintro z -
-  obtain ⟨u, v, rfl⟩ := exists_int_add_int_mul_omegaInt hα hK hm z
+  obtain ⟨u, v, rfl⟩ := q32 hα hK hm z
   exact Subalgebra.add_mem _ (Subalgebra.intCast_mem _ u)
     (Subalgebra.mul_mem _ (Subalgebra.intCast_mem _ v) (Algebra.self_mem_adjoin_singleton ℤ _))
 include hα hK hm in
-theorem exponent_omegaInt_eq_one : RingOfIntegers.exponent (omegaInt hα) = 1 :=
-  RingOfIntegers.exponent_eq_one_iff.mpr (adjoin_omegaInt_eq_top hα hK hm)
+theorem q53 : RingOfIntegers.exponent (q7 hα) = 1 :=
+  RingOfIntegers.exponent_eq_one_iff.mpr (q57 hα hK hm)
 include hα hK hm in
-theorem not_dvd_exponent_omegaInt (p : ℕ) [hp : Fact p.Prime] :
-    ¬ p ∣ RingOfIntegers.exponent (omegaInt hα) := by
-  rw [exponent_omegaInt_eq_one hα hK hm]; exact hp.out.not_dvd_one
+theorem q1 (p : ℕ) [hp : Fact p.Prime] :
+    ¬ p ∣ RingOfIntegers.exponent (q7 hα) := by
+  rw [q53 hα hK hm]; exact hp.out.not_dvd_one
 include hα in
 theorem minpoly_rat_omega (hm0 : m ≠ 0) :
-    minpoly ℚ (omega m α) = X ^ 2 + C (bInt m : ℚ) * X + C (cInt m : ℚ) := by
+    minpoly ℚ (omega m α) = X ^ 2 + C (q31 m : ℚ) * X + C (q45 m : ℚ) := by
   have hmpos : (0 : ℚ) < m := by exact_mod_cast Nat.pos_of_ne_zero hm0
   symm
   apply minpoly.eq_of_irreducible_of_monic
   · apply irreducible_of_degree_le_three_of_not_isRoot
-    · have hdeg : (X ^ 2 + C (bInt m : ℚ) * X + C (cInt m : ℚ)).natDegree = 2 := by
+    · have hdeg : (X ^ 2 + C (q31 m : ℚ) * X + C (q45 m : ℚ)).natDegree = 2 := by
         compute_degree!
       rw [hdeg]; decide
     · intro x hx
       rw [IsRoot.def, eval_add, eval_add, eval_mul, eval_pow, eval_X, eval_C, eval_C] at hx
-      unfold bInt cInt at hx
+      unfold q31 q45 at hx
       split_ifs at hx with h3
       · obtain ⟨c, hc⟩ : (4 : ℕ) ∣ m + 1 := by omega
         have hc' : ((m + 1) / 4 : ℕ) = c := by omega
@@ -470,7 +470,7 @@ theorem minpoly_rat_omega (hm0 : m ≠ 0) :
       · push_cast at hx
         nlinarith [sq_nonneg x]
   · rw [map_add, map_add, map_mul, map_pow, aeval_X, aeval_C, aeval_C, eq_ratCast, eq_ratCast]
-    unfold omega bInt cInt
+    unfold omega q31 q45
     split_ifs with h3
     · obtain ⟨c, hc⟩ : (4 : ℕ) ∣ m + 1 := by omega
       have hc' : ((m + 1) / 4 : ℕ) = c := by omega
@@ -482,92 +482,92 @@ theorem minpoly_rat_omega (hm0 : m ≠ 0) :
       linear_combination hα
   · monicity!
 include hα in
-theorem minpoly_int_omegaInt (hm0 : m ≠ 0) :
-    minpoly ℤ (omegaInt hα) = X ^ 2 + C (bInt m) * X + C (cInt m) := by
-  rw [← RingOfIntegers.minpoly_coe, coe_omegaInt]
+theorem q60 (hm0 : m ≠ 0) :
+    minpoly ℤ (q7 hα) = X ^ 2 + C (q31 m) * X + C (q45 m) := by
+  rw [← RingOfIntegers.minpoly_coe, q58]
   apply Polynomial.map_injective (Int.castRingHom ℚ) Int.cast_injective
-  rw [← algebraMap_int_eq, ← minpoly.isIntegrallyClosed_eq_field_fractions' ℚ (omega_isIntegral hα),
+  rw [← algebraMap_int_eq, ← minpoly.isIntegrallyClosed_eq_field_fractions' ℚ (q34 hα),
     minpoly_rat_omega hα hm0]
   simp [Polynomial.map_add, Polynomial.map_mul, Polynomial.map_pow]
 section Prime
 variable (p : ℕ) [hp : Fact p.Prime]
 include hα in
-theorem minpoly_omegaInt_map (hm0 : m ≠ 0) :
-    (minpoly ℤ (omegaInt hα)).map (Int.castRingHom (ZMod p)) =
-      X ^ 2 + C (bInt m : ZMod p) * X + C (cInt m : ZMod p) := by
-  rw [minpoly_int_omegaInt hα hm0]
+theorem q12 (hm0 : m ≠ 0) :
+    (minpoly ℤ (q7 hα)).map (Int.castRingHom (ZMod p)) =
+      X ^ 2 + C (q31 m : ZMod p) * X + C (q45 m : ZMod p) := by
+  rw [q60 hα hm0]
   simp [Polynomial.map_add, Polynomial.map_mul, Polynomial.map_pow]
-lemma quad_eq_mul_of_root (b c r : ZMod p) (hr : r ^ 2 + b * r + c = 0) :
+lemma q30 (b c r : ZMod p) (hr : r ^ 2 + b * r + c = 0) :
     X ^ 2 + C b * X + C c = (X - C r) * (X - C (-b - r)) := by
   have hc : c = -(r ^ 2) - b * r := by linear_combination hr
   rw [hc]
   simp only [map_sub, map_neg, map_mul, map_pow]
   ring
-lemma natDegree_quad (b c : ZMod p) : (X ^ 2 + C b * X + C c).natDegree = 2 := by
+lemma q50 (b c : ZMod p) : (X ^ 2 + C b * X + C c).natDegree = 2 := by
   compute_degree!
-lemma monic_quad (b c : ZMod p) : (X ^ 2 + C b * X + C c).Monic := by
+lemma q83 (b c : ZMod p) : (X ^ 2 + C b * X + C c).Monic := by
   monicity!
-lemma irreducible_quad_of_no_root (b c : ZMod p) (h : ∀ x : ZMod p, x ^ 2 + b * x + c ≠ 0) :
+lemma q43 (b c : ZMod p) (h : ∀ x : ZMod p, x ^ 2 + b * x + c ≠ 0) :
     Irreducible (X ^ 2 + C b * X + C c) := by
   apply irreducible_of_degree_le_three_of_not_isRoot
-  · rw [natDegree_quad]; decide
+  · rw [q50]; decide
   · intro x hx
     apply h x
     rw [IsRoot.def, eval_add, eval_add, eval_mul, eval_pow, eval_X, eval_C, eval_C] at hx
     exact hx
 include hα hK hm in
-theorem monicFactorsMod_of_root {r : ZMod p} (hr : r ^ 2 + (bInt m : ZMod p) * r + cInt m = 0) :
-    RingOfIntegers.monicFactorsMod (omegaInt hα) p =
-      {X - C r, X - C (-(bInt m : ZMod p) - r)} := by
+theorem q56 {r : ZMod p} (hr : r ^ 2 + (q31 m : ZMod p) * r + q45 m = 0) :
+    RingOfIntegers.monicFactorsMod (q7 hα) p =
+      {X - C r, X - C (-(q31 m : ZMod p) - r)} := by
   unfold RingOfIntegers.monicFactorsMod
-  rw [minpoly_omegaInt_map hα p hm.ne_zero, quad_eq_mul_of_root p _ _ r hr,
+  rw [q12 hα p hm.ne_zero, q30 p _ _ r hr,
     UniqueFactorizationMonoid.normalizedFactors_mul (X_sub_C_ne_zero _) (X_sub_C_ne_zero _),
     UniqueFactorizationMonoid.normalizedFactors_irreducible (irreducible_X_sub_C _),
     UniqueFactorizationMonoid.normalizedFactors_irreducible (irreducible_X_sub_C _),
     (monic_X_sub_C _).normalize_eq_self, (monic_X_sub_C _).normalize_eq_self,
     Multiset.singleton_add, Multiset.toFinset_cons, Multiset.toFinset_singleton]
 include hα hK hm in
-theorem monicFactorsMod_of_no_root
-    (h : ∀ x : ZMod p, x ^ 2 + (bInt m : ZMod p) * x + cInt m ≠ 0) :
-    RingOfIntegers.monicFactorsMod (omegaInt hα) p =
-      {X ^ 2 + C (bInt m : ZMod p) * X + C (cInt m : ZMod p)} := by
+theorem q46
+    (h : ∀ x : ZMod p, x ^ 2 + (q31 m : ZMod p) * x + q45 m ≠ 0) :
+    RingOfIntegers.monicFactorsMod (q7 hα) p =
+      {X ^ 2 + C (q31 m : ZMod p) * X + C (q45 m : ZMod p)} := by
   unfold RingOfIntegers.monicFactorsMod
-  rw [minpoly_omegaInt_map hα p hm.ne_zero,
-    UniqueFactorizationMonoid.normalizedFactors_irreducible (irreducible_quad_of_no_root p _ _ h),
-    (monic_quad p _ _).normalize_eq_self, Multiset.toFinset_singleton]
+  rw [q12 hα p hm.ne_zero,
+    UniqueFactorizationMonoid.normalizedFactors_irreducible (q43 p _ _ h),
+    (q83 p _ _).normalize_eq_self, Multiset.toFinset_singleton]
 include hα hK hm in
-theorem ncard_primesOver_eq_card_monicFactorsMod :
+theorem q3 :
     (primesOver (span {(p : ℤ)}) (𝓞 K)).ncard =
-      (RingOfIntegers.monicFactorsMod (omegaInt hα) p).card := by
+      (RingOfIntegers.monicFactorsMod (q7 hα) p).card := by
   rw [← Nat.card_coe_set_eq,
-    Nat.card_congr (Ideal.primesOverSpanEquivMonicFactorsMod (not_dvd_exponent_omegaInt hα hK hm p)),
+    Nat.card_congr (Ideal.primesOverSpanEquivMonicFactorsMod (q1 hα hK hm p)),
     Nat.card_eq_finsetCard]
 include hα hK hm in
-theorem inertiaDeg_eq_natDegree {P : Ideal (𝓞 K)} (hP : P ∈ primesOver (span {(p : ℤ)}) (𝓞 K)) :
+theorem q8 {P : Ideal (𝓞 K)} (hP : P ∈ primesOver (span {(p : ℤ)}) (𝓞 K)) :
     P.inertiaDeg ℤ =
-      ((Ideal.primesOverSpanEquivMonicFactorsMod (not_dvd_exponent_omegaInt hα hK hm p) ⟨P, hP⟩ :
+      ((Ideal.primesOverSpanEquivMonicFactorsMod (q1 hα hK hm p) ⟨P, hP⟩ :
         (ZMod p)[X])).natDegree := by
-  set e := Ideal.primesOverSpanEquivMonicFactorsMod (not_dvd_exponent_omegaInt hα hK hm p)
+  set e := Ideal.primesOverSpanEquivMonicFactorsMod (q1 hα hK hm p)
   have := Ideal.inertiaDeg_primesOverSpanEquivMonicFactorsMod_symm_apply'
-    (not_dvd_exponent_omegaInt hα hK hm p) (e ⟨P, hP⟩).2
+    (q1 hα hK hm p) (e ⟨P, hP⟩).2
   rwa [Subtype.coe_eta, e.symm_apply_apply] at this
-lemma root_ne_other_root (hpd : ¬ p ∣ disc m) {r : ZMod p}
-    (hr : r ^ 2 + (bInt m : ZMod p) * r + cInt m = 0) : r ≠ -(bInt m : ZMod p) - r := by
+lemma q64 (hpd : ¬ p ∣ q17 m) {r : ZMod p}
+    (hr : r ^ 2 + (q31 m : ZMod p) * r + q45 m = 0) : r ≠ -(q31 m : ZMod p) - r := by
   intro heq
   apply hpd
   rw [← ZMod.natCast_eq_zero_iff]
-  have hdisc : (bInt m : ZMod p) ^ 2 - 4 * (cInt m : ZMod p) = -(disc m : ZMod p) := by
-    exact_mod_cast congrArg (Int.cast (R := ZMod p)) (bInt_sq_sub_four_mul_cInt m)
-  linear_combination hdisc + (-(2 * r + (bInt m : ZMod p))) * heq + 4 * hr
-lemma two_ne_zero_of_ne_two (hp2 : p ≠ 2) : (2 : ZMod p) ≠ 0 := by
+  have hdisc : (q31 m : ZMod p) ^ 2 - 4 * (q45 m : ZMod p) = -(q17 m : ZMod p) := by
+    exact_mod_cast congrArg (Int.cast (R := ZMod p)) (q49 m)
+  linear_combination hdisc + (-(2 * r + (q31 m : ZMod p))) * heq + 4 * hr
+lemma q24 (hp2 : p ≠ 2) : (2 : ZMod p) ≠ 0 := by
   intro h
   have : ((2 : ℕ) : ZMod p) = 0 := by exact_mod_cast h
   rw [ZMod.natCast_eq_zero_iff] at this
   exact hp2 ((Nat.prime_dvd_prime_iff_eq hp.out Nat.prime_two).mp this)
-theorem exists_root_iff_isSquare (hp2 : p ≠ 2) :
-    (∃ x : ZMod p, x ^ 2 + (bInt m : ZMod p) * x + cInt m = 0) ↔ IsSquare (-(m : ZMod p)) := by
-  have h2 := two_ne_zero_of_ne_two p hp2
-  unfold bInt cInt
+theorem q54 (hp2 : p ≠ 2) :
+    (∃ x : ZMod p, x ^ 2 + (q31 m : ZMod p) * x + q45 m = 0) ↔ IsSquare (-(m : ZMod p)) := by
+  have h2 := q24 p hp2
+  unfold q31 q45
   split_ifs with h3
   · obtain ⟨c, hc⟩ : (4 : ℕ) ∣ m + 1 := by omega
     have hc' : ((m + 1) / 4 : ℕ) = c := by omega
@@ -596,9 +596,9 @@ theorem exists_root_iff_isSquare (hp2 : p ≠ 2) :
       exact ⟨x, by linear_combination -hx⟩
     · rintro ⟨y, hy⟩
       exact ⟨y, by linear_combination -hy⟩
-theorem exists_root_two_iff (h3 : m % 4 = 3) :
-    (∃ x : ZMod 2, x ^ 2 + (bInt m : ZMod 2) * x + cInt m = 0) ↔ m % 8 = 7 := by
-  unfold bInt cInt
+theorem q62 (h3 : m % 4 = 3) :
+    (∃ x : ZMod 2, x ^ 2 + (q31 m : ZMod 2) * x + q45 m = 0) ↔ m % 8 = 7 := by
+  unfold q31 q45
   rw [if_pos h3, if_pos h3]
   obtain ⟨c, hc⟩ : (4 : ℕ) ∣ m + 1 := by omega
   have hc' : ((m + 1) / 4 : ℕ) = c := by omega
@@ -609,15 +609,15 @@ theorem exists_root_two_iff (h3 : m % 4 = 3) :
     ZMod.natCast_eq_zero_iff_even, Nat.even_iff]
   omega
 include hm in
-theorem kroneckerChar_eq_one_iff_exists_root (hpd : ¬ p ∣ disc m) :
-    kroneckerChar m (p : ZMod (disc m)) = 1 ↔
-      ∃ x : ZMod p, x ^ 2 + (bInt m : ZMod p) * x + cInt m = 0 := by
+theorem q6 (hpd : ¬ p ∣ q17 m) :
+    kroneckerChar m (p : ZMod (q17 m)) = 1 ↔
+      ∃ x : ZMod p, x ^ 2 + (q31 m : ZMod p) * x + q45 m = 0 := by
   by_cases hp2 : p = 2
   · subst hp2
     have h3 : m % 4 = 3 := by
       by_contra h3
-      exact hpd (by rw [disc_of_not_three_mod_four h3]; exact ⟨2 * m, by ring⟩)
-    rw [exists_root_two_iff h3, show ((2 : ℕ) : ZMod (disc m)) = 2 from Nat.cast_ofNat,
+      exact hpd (by rw [q2 h3]; exact ⟨2 * m, by ring⟩)
+    rw [q62 h3, show ((2 : ℕ) : ZMod (q17 m)) = 2 from Nat.cast_ofNat,
       kroneckerChar_apply_two h3, ZMod.χ₈_nat_eq_if_mod_eight]
     have h8 : m % 8 = 3 ∨ m % 8 = 7 := by omega
     rcases h8 with h | h
@@ -627,56 +627,56 @@ theorem kroneckerChar_eq_one_iff_exists_root (hpd : ¬ p ∣ disc m) :
     · rw [if_neg (by omega), if_pos (by omega)]
       norm_num
       exact h
-  · rw [kroneckerChar_apply_prime_eq_one_iff hm hp2 hpd, exists_root_iff_isSquare p hp2]
-theorem kroneckerChar_eq_one_or_neg_one (hpd : ¬ p ∣ disc m) :
-    kroneckerChar m (p : ZMod (disc m)) = 1 ∨ kroneckerChar m (p : ZMod (disc m)) = -1 := by
-  have hcop : IsCoprime (p : ℤ) (disc m : ℤ) :=
+  · rw [q25 hm hp2 hpd, q54 p hp2]
+theorem q33 (hpd : ¬ p ∣ q17 m) :
+    kroneckerChar m (p : ZMod (q17 m)) = 1 ∨ kroneckerChar m (p : ZMod (q17 m)) = -1 := by
+  have hcop : IsCoprime (p : ℤ) (q17 m : ℤ) :=
     Nat.isCoprime_iff_coprime.mpr ((Nat.Prime.coprime_iff_not_dvd hp.out).mpr hpd)
-  have hne : kroneckerChar m (p : ZMod (disc m)) ≠ 0 := by
-    rw [← Int.cast_natCast (R := ZMod (disc m))]
+  have hne : kroneckerChar m (p : ZMod (q17 m)) ≠ 0 := by
+    rw [← Int.cast_natCast (R := ZMod (q17 m))]
     exact (DirichletCharacter.apply_ne_zero_iff _ _).mpr hcop
-  rcases kroneckerChar_isQuadratic m (p : ZMod (disc m)) with h | h | h
+  rcases q47 m (p : ZMod (q17 m)) with h | h | h
   · exact absurd h hne
   · exact Or.inl h
   · exact Or.inr h
 include hα hK hm in
-theorem ncard_primesOver_eq_two_of_kroneckerChar_eq_one (hpd : ¬ p ∣ disc m)
-    (h1 : kroneckerChar m (p : ZMod (disc m)) = 1) :
+theorem q19 (hpd : ¬ p ∣ q17 m)
+    (h1 : kroneckerChar m (p : ZMod (q17 m)) = 1) :
     (primesOver (span {(p : ℤ)}) (𝓞 K)).ncard = 2 ∧
       ∀ P ∈ primesOver (span {(p : ℤ)}) (𝓞 K), P.inertiaDeg ℤ = 1 := by
-  obtain ⟨r, hr⟩ := (kroneckerChar_eq_one_iff_exists_root hm p hpd).mp h1
-  have hF := monicFactorsMod_of_root hα hK hm p hr
-  have hne : X - C r ≠ X - C (-(bInt m : ZMod p) - r) := by
+  obtain ⟨r, hr⟩ := (q6 hm p hpd).mp h1
+  have hF := q56 hα hK hm p hr
+  have hne : X - C r ≠ X - C (-(q31 m : ZMod p) - r) := by
     intro h
-    exact root_ne_other_root p hpd hr (C_inj.mp (sub_right_injective h))
+    exact q64 p hpd hr (C_inj.mp (sub_right_injective h))
   constructor
-  · rw [ncard_primesOver_eq_card_monicFactorsMod hα hK hm p, hF]
+  · rw [q3 hα hK hm p, hF]
     exact Finset.card_pair_eq_two_iff.mpr hne
   · intro P hP
-    rw [inertiaDeg_eq_natDegree hα hK hm p hP]
+    rw [q8 hα hK hm p hP]
     have hmem := (Finset.ext_iff.mp hF _).mp
-      (Ideal.primesOverSpanEquivMonicFactorsMod (not_dvd_exponent_omegaInt hα hK hm p) ⟨P, hP⟩).2
+      (Ideal.primesOverSpanEquivMonicFactorsMod (q1 hα hK hm p) ⟨P, hP⟩).2
     rw [Finset.mem_insert, Finset.mem_singleton] at hmem
     rcases hmem with h | h <;> rw [h, natDegree_X_sub_C]
 include hα hK hm in
-theorem ncard_primesOver_eq_one_of_kroneckerChar_eq_neg_one (hpd : ¬ p ∣ disc m)
-    (h1 : kroneckerChar m (p : ZMod (disc m)) = -1) :
+theorem q16 (hpd : ¬ p ∣ q17 m)
+    (h1 : kroneckerChar m (p : ZMod (q17 m)) = -1) :
     (primesOver (span {(p : ℤ)}) (𝓞 K)).ncard = 1 ∧
       ∀ P ∈ primesOver (span {(p : ℤ)}) (𝓞 K), P.inertiaDeg ℤ = 2 := by
-  have hno : ∀ x : ZMod p, x ^ 2 + (bInt m : ZMod p) * x + cInt m ≠ 0 := by
+  have hno : ∀ x : ZMod p, x ^ 2 + (q31 m : ZMod p) * x + q45 m ≠ 0 := by
     intro x hx
-    have := (kroneckerChar_eq_one_iff_exists_root hm p hpd).mpr ⟨x, hx⟩
+    have := (q6 hm p hpd).mpr ⟨x, hx⟩
     rw [h1] at this
     norm_num at this
-  have hF := monicFactorsMod_of_no_root hα hK hm p hno
+  have hF := q46 hα hK hm p hno
   constructor
-  · rw [ncard_primesOver_eq_card_monicFactorsMod hα hK hm p, hF, Finset.card_singleton]
+  · rw [q3 hα hK hm p, hF, Finset.card_singleton]
   · intro P hP
-    rw [inertiaDeg_eq_natDegree hα hK hm p hP]
+    rw [q8 hα hK hm p hP]
     have hmem := (Finset.ext_iff.mp hF _).mp
-      (Ideal.primesOverSpanEquivMonicFactorsMod (not_dvd_exponent_omegaInt hα hK hm p) ⟨P, hP⟩).2
+      (Ideal.primesOverSpanEquivMonicFactorsMod (q1 hα hK hm p) ⟨P, hP⟩).2
     rw [Finset.mem_singleton] at hmem
-    rw [hmem, natDegree_quad]
+    rw [hmem, q50]
 end Prime
 end Setup
 end CN1.Foundations
@@ -709,15 +709,15 @@ theorem fin (n : ℕ) : {I : Ideal (𝓞 K) | absNorm I = n}.Finite := finite_se
 theorem cnt_eq (n : ℕ) : Nat.card {I : Ideal (𝓞 K) // absNorm I = n} = cnt K n := by
   rw [cnt, ← Nat.card_coe_set_eq]; rfl
 
-theorem cnt_one : cnt K 1 = 1 := by
+theorem q87 : cnt K 1 = 1 := by
   have : {I : Ideal (𝓞 K) | absNorm I = 1} = {⊤} := by
     ext I; simp only [Set.mem_setOf_eq, Set.mem_singleton_iff, absNorm_eq_one_iff]
   rw [cnt, this, Set.ncard_singleton]
 
-theorem ne_bot_of_norm {I : Ideal (𝓞 K)} {n : ℕ} (hn : 0 < n) (h : absNorm I = n) : I ≠ ⊥ := by
+theorem q11 {I : Ideal (𝓞 K)} {n : ℕ} (hn : 0 < n) (h : absNorm I = n) : I ≠ ⊥ := by
   intro hI; rw [hI, absNorm_bot] at h; omega
 
-theorem cnt_dvd (J : Ideal (𝓞 K)) (hJ : J ≠ ⊥) (n : ℕ) (hd : absNorm J ∣ n) :
+theorem q70 (J : Ideal (𝓞 K)) (hJ : J ≠ ⊥) (n : ℕ) (hd : absNorm J ∣ n) :
     {I : Ideal (𝓞 K) | absNorm I = n ∧ J ∣ I}.ncard = cnt K (n / absNorm J) := by
   have hJn : 0 < absNorm J := Nat.pos_of_ne_zero (by rwa [Ne, absNorm_eq_zero_iff])
   have himg : {I : Ideal (𝓞 K) | absNorm I = n ∧ J ∣ I} =
@@ -734,30 +734,30 @@ theorem cnt_dvd (J : Ideal (𝓞 K)) (hJ : J ≠ ⊥) (n : ℕ) (hd : absNorm J 
       rw [map_mul, hI', Nat.mul_div_cancel' hd]
   rw [himg, Set.ncard_image_of_injective _ (fun a b h => mul_left_cancel₀ hJ h), cnt]
 
-theorem cnt_not_dvd (J : Ideal (𝓞 K)) (n : ℕ) (hd : ¬ absNorm J ∣ n) :
+theorem q78 (J : Ideal (𝓞 K)) (n : ℕ) (hd : ¬ absNorm J ∣ n) :
     {I : Ideal (𝓞 K) | absNorm I = n ∧ J ∣ I} = ∅ := by
   ext I
   simp only [Set.mem_setOf_eq, Set.mem_empty_iff_false, iff_false, not_and]
   rintro rfl ⟨I', rfl⟩
   exact hd (by rw [map_mul]; exact dvd_mul_right _ _)
 
-theorem cnt_dvd' (J : Ideal (𝓞 K)) (hJ : J ≠ ⊥) (n : ℕ) :
+theorem q77 (J : Ideal (𝓞 K)) (hJ : J ≠ ⊥) (n : ℕ) :
     {I : Ideal (𝓞 K) | absNorm I = n ∧ J ∣ I}.ncard =
       if absNorm J ∣ n then cnt K (n / absNorm J) else 0 := by
   split_ifs with hd
-  · exact cnt_dvd J hJ n hd
-  · rw [cnt_not_dvd J n hd, Set.ncard_empty]
+  · exact q70 J hJ n hd
+  · rw [q78 J n hd, Set.ncard_empty]
 
-theorem one_rec {p q : ℕ} (h : One K p q) (n : ℕ) (hn : 0 < n) (hp : p ∣ n) :
+theorem q79 {p q : ℕ} (h : One K p q) (n : ℕ) (hn : 0 < n) (hp : p ∣ n) :
     cnt K n = if q ∣ n then cnt K (n / q) else 0 := by
   obtain ⟨P, hP, hPq, hdiv⟩ := h
   have : {I : Ideal (𝓞 K) | absNorm I = n} = {I : Ideal (𝓞 K) | absNorm I = n ∧ P ∣ I} := by
     ext I
     simp only [Set.mem_setOf_eq]
-    exact ⟨fun hI => ⟨hI, hdiv I (ne_bot_of_norm hn hI) (hI ▸ hp)⟩, fun h => h.1⟩
-  rw [cnt, this, cnt_dvd' P hP, hPq]
+    exact ⟨fun hI => ⟨hI, hdiv I (q11 hn hI) (hI ▸ hp)⟩, fun h => h.1⟩
+  rw [cnt, this, q77 P hP, hPq]
 
-theorem split_rec {p : ℕ} (h : Split K p) (n : ℕ) (hn : 0 < n) (hp : p ∣ n) :
+theorem q84 {p : ℕ} (h : Split K p) (n : ℕ) (hn : 0 < n) (hp : p ∣ n) :
     cnt K n + (if p * p ∣ n then cnt K (n / (p * p)) else 0) = 2 * cnt K (n / p) := by
   obtain ⟨P, Q, hP, hQ, hPn, hQn, hPQ, hdiv⟩ := h
   have hPQ0 : P * Q ≠ ⊥ := mul_ne_zero hP hQ
@@ -769,7 +769,7 @@ theorem split_rec {p : ℕ} (h : Split K p) (n : ℕ) (hn : 0 < n) (hp : p ∣ n
     constructor
     · rintro (h | h) <;> exact h.1
     · intro hI
-      rcases hdiv I (ne_bot_of_norm hn hI) (hI ▸ hp) with h | h
+      rcases hdiv I (q11 hn hI) (hI ▸ hp) with h | h
       · exact Or.inl ⟨hI, h⟩
       · exact Or.inr ⟨hI, h⟩
   have hI : A ∩ B = {I : Ideal (𝓞 K) | absNorm I = n ∧ P * Q ∣ I} := by
@@ -782,9 +782,9 @@ theorem split_rec {p : ℕ} (h : Split K p) (n : ℕ) (hn : 0 < n) (hp : p ∣ n
   have key := Set.ncard_union_add_ncard_inter A B ((fin n).subset fun I h => h.1)
     ((fin n).subset fun I h => h.1)
   rw [hU, hI] at key
-  have hA : A.ncard = cnt K (n / p) := by rw [cnt_dvd P hP n (hPn ▸ hp), hPn]
-  have hB : B.ncard = cnt K (n / p) := by rw [cnt_dvd Q hQ n (hQn ▸ hp), hQn]
-  rw [cnt_dvd' _ hPQ0, map_mul, hPn, hQn, hA, hB] at key
+  have hA : A.ncard = cnt K (n / p) := by rw [q70 P hP n (hPn ▸ hp), hPn]
+  have hB : B.ncard = cnt K (n / p) := by rw [q70 Q hQ n (hQn ▸ hp), hQn]
+  rw [q77 _ hPQ0, map_mul, hPn, hQn, hA, hB] at key
   rw [cnt]; omega
 
 /-! The divisor sums. -/
@@ -793,12 +793,12 @@ section Sums
 variable (χ : ℕ → ℤ) (hmul : ∀ a b, χ (a * b) = χ a * χ b) (h1 : χ 1 = 1)
 include hmul h1
 
-theorem chi_pow (p j : ℕ) : χ (p ^ j) = χ p ^ j := by
+theorem q88 (p j : ℕ) : χ (p ^ j) = χ p ^ j := by
   induction j with
   | zero => simp [h1]
   | succ j ih => rw [pow_succ, hmul, ih, pow_succ]
 
-theorem sum_pow_mul (p : ℕ) (hp : p.Prime) (e m : ℕ) (hpm : ¬ p ∣ m) :
+theorem q80 (p : ℕ) (hp : p.Prime) (e m : ℕ) (hpm : ¬ p ∣ m) :
     ∑ d ∈ (p ^ e * m).divisors, χ d = (∑ j ∈ Finset.range (e + 1), χ p ^ j) * ∑ d ∈ m.divisors, χ d := by
   let χA : ArithmeticFunction ℤ := ⟨fun d => if d = 0 then 0 else χ d, by simp⟩
   have hχA : χA.IsMultiplicative := by
@@ -818,7 +818,7 @@ theorem sum_pow_mul (p : ℕ) (hp : p.Prime) (e m : ℕ) (hpm : ¬ p ∣ m) :
   have hcop : (p ^ e).Coprime m := Nat.Coprime.pow_left e ((Nat.Prime.coprime_iff_not_dvd hp).2 hpm)
   rw [← hval, hf.map_mul_of_coprime hcop, hval, hval, Nat.sum_divisors_prime_pow hp]
   congr 1
-  exact Finset.sum_congr rfl fun j _ => chi_pow χ hmul h1 p j
+  exact Finset.sum_congr rfl fun j _ => q88 χ hmul h1 p j
 
 end Sums
 
@@ -833,7 +833,7 @@ theorem count (χ : ℕ → ℤ) (hmul : ∀ a b, χ (a * b) = χ a * χ b) (h1 
   | _ n ih =>
   intro hn
   by_cases hn1 : n = 1
-  · subst hn1; simp [cnt_one, h1]
+  · subst hn1; simp [q87, h1]
   obtain ⟨p, hp, hpn⟩ : ∃ p, p.Prime ∧ p ∣ n := ⟨n.minFac, Nat.minFac_prime hn1, Nat.minFac_dvd n⟩
   obtain ⟨e, m, hpm, rfl⟩ := Nat.exists_eq_pow_mul_and_not_dvd hn.ne' p hp.ne_one
   have hm : 0 < m := Nat.pos_of_ne_zero (by rintro rfl; simp at hn)
@@ -842,7 +842,7 @@ theorem count (χ : ℕ → ℤ) (hmul : ∀ a b, χ (a * b) = χ a * χ b) (h1 
     rcases e with _ | k
     · simp at hpn; exact absurd hpn hpm
     · exact ⟨k, rfl⟩
-  have hS := sum_pow_mul χ hmul h1 p hp
+  have hS := q80 χ hmul h1 p hp
   have hd1 : p ^ (k + 1) * m / p = p ^ k * m :=
     Nat.div_eq_of_eq_mul_left hp0 (by ring)
   have hpos1 : 0 < p ^ k * m := Nat.mul_pos (Nat.pow_pos (n := k) hp0) hm
@@ -867,7 +867,7 @@ theorem count (χ : ℕ → ℤ) (hmul : ∀ a b, χ (a * b) = χ a * χ b) (h1 
       obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
       exact ⟨p ^ j * m, by ring⟩
   rcases hdata p hp with ⟨hχ, hsp⟩ | ⟨hχ, hin⟩ | ⟨hχ, hra⟩
-  · have hr := split_rec hsp _ hn (dvd_mul_of_dvd_left (dvd_pow_self p (by omega)) m)
+  · have hr := q84 hsp _ hn (dvd_mul_of_dvd_left (dvd_pow_self p (by omega)) m)
     rw [hd1] at hr
     rw [hχ] at ih1 ⊢
     simp only [one_pow, Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_one] at ih1 ⊢
@@ -897,7 +897,7 @@ theorem count (χ : ℕ → ℤ) (hmul : ∀ a b, χ (a * b) = χ a * χ b) (h1 
       have := congrArg (fun x : ℕ => (x : ℤ)) hr
       push_cast at this ih1 ih2 ⊢
       linear_combination this - ih2 + 2 * ih1
-  · have hr := one_rec hin _ hn (dvd_mul_of_dvd_left (dvd_pow_self p (by omega)) m)
+  · have hr := q79 hin _ hn (dvd_mul_of_dvd_left (dvd_pow_self p (by omega)) m)
     rw [hχ] at ih1 ⊢
     rcases k with _ | j
     · have : ¬ p * p ∣ p ^ (0 + 1) * m := fun h => absurd ((hpp).1 h) (by omega)
@@ -918,7 +918,7 @@ theorem count (χ : ℕ → ℤ) (hmul : ∀ a b, χ (a * b) = χ a * χ b) (h1 
       rw [hS j m hpm, hχ] at ih2
       rw [hr, ih2, Finset.sum_range_succ _ (j + 1 + 1), Finset.sum_range_succ _ (j + 1)]
       ring_nf
-  · have hr := one_rec hra _ hn (dvd_mul_of_dvd_left (dvd_pow_self p (by omega)) m)
+  · have hr := q79 hra _ hn (dvd_mul_of_dvd_left (dvd_pow_self p (by omega)) m)
     rw [if_pos (dvd_mul_of_dvd_left (dvd_pow_self p (by omega)) m), hd1] at hr
     rw [hχ] at ih1 ⊢
     rw [hr, ih1, Finset.sum_range_succ _ (k + 1)]
@@ -928,12 +928,12 @@ theorem count (χ : ℕ → ℤ) (hmul : ∀ a b, χ (a * b) = χ a * χ b) (h1 
 
 section Primes
 
-theorem exists_over (p : ℕ) [hp : Fact p.Prime] (I : Ideal (𝓞 K)) (hI : p ∣ absNorm I) :
+theorem q63 (p : ℕ) [hp : Fact p.Prime] (I : Ideal (𝓞 K)) (hI : p ∣ absNorm I) :
     ∃ P ∈ primesOver (span {(p : ℤ)}) (𝓞 K), P ∣ I := by
   obtain ⟨P, hPm, hPu, hPI⟩ := exists_isMaximal_dvd_of_dvd_absNorm' hp.out I hI
   exact ⟨P, ⟨hPm.isPrime, ⟨hPu.symm⟩⟩, hPI⟩
 
-theorem norm_over (p : ℕ) [hp : Fact p.Prime] {P : Ideal (𝓞 K)}
+theorem q59 (p : ℕ) [hp : Fact p.Prime] {P : Ideal (𝓞 K)}
     (hP : P ∈ primesOver (span {(p : ℤ)}) (𝓞 K)) : absNorm P = p ^ P.inertiaDeg ℤ := by
   haveI := hP.1; haveI := hP.2
   exact (pow_inertiaDeg p P).symm
@@ -943,9 +943,9 @@ theorem one_of (p : ℕ) [hp : Fact p.Prime] (f : ℕ)
     (hf : ∀ P ∈ primesOver (span {(p : ℤ)}) (𝓞 K), P.inertiaDeg ℤ = f) : One K p (p ^ f) := by
   obtain ⟨P, hP⟩ := Set.ncard_eq_one.mp h1
   have hPm : P ∈ primesOver (span {(p : ℤ)}) (𝓞 K) := by rw [hP]; rfl
-  have hn : absNorm P = p ^ f := by rw [norm_over p hPm, hf P hPm]
-  refine ⟨P, ne_bot_of_norm (pow_pos hp.out.pos f) hn, hn, fun I _ hpI => ?_⟩
-  obtain ⟨Q, hQ, hQI⟩ := exists_over p I hpI
+  have hn : absNorm P = p ^ f := by rw [q59 p hPm, hf P hPm]
+  refine ⟨P, q11 (pow_pos hp.out.pos f) hn, hn, fun I _ hpI => ?_⟩
+  obtain ⟨Q, hQ, hQI⟩ := q63 p I hpI
   rw [hP, Set.mem_singleton_iff] at hQ
   exact hQ ▸ hQI
 
@@ -955,10 +955,10 @@ theorem split_of (p : ℕ) [hp : Fact p.Prime]
   obtain ⟨P, Q, hPQ, hS⟩ := Set.ncard_eq_two.mp h2
   have hPm : P ∈ primesOver (span {(p : ℤ)}) (𝓞 K) := by rw [hS]; simp
   have hQm : Q ∈ primesOver (span {(p : ℤ)}) (𝓞 K) := by rw [hS]; simp
-  have nP : absNorm P = p := by rw [norm_over p hPm, hf P hPm, pow_one]
-  have nQ : absNorm Q = p := by rw [norm_over p hQm, hf Q hQm, pow_one]
-  have hPb := ne_bot_of_norm hp.out.pos nP
-  have hQb := ne_bot_of_norm hp.out.pos nQ
+  have nP : absNorm P = p := by rw [q59 p hPm, hf P hPm, pow_one]
+  have nQ : absNorm Q = p := by rw [q59 p hQm, hf Q hQm, pow_one]
+  have hPb := q11 hp.out.pos nP
+  have hQb := q11 hp.out.pos nQ
   refine ⟨P, Q, hPb, hQb, nP, nQ, fun I hPI hQI => ?_, fun I _ hpI => ?_⟩
   · haveI : P.IsMaximal := hPm.1.isMaximal hPb
     haveI : Q.IsMaximal := hQm.1.isMaximal hQb
@@ -966,7 +966,7 @@ theorem split_of (p : ℕ) [hp : Fact p.Prime]
     rw [Ideal.dvd_iff_le] at hPI hQI ⊢
     rw [Ideal.mul_eq_inf_of_coprime hcop]
     exact le_inf hPI hQI
-  · obtain ⟨R, hR, hRI⟩ := exists_over p I hpI
+  · obtain ⟨R, hR, hRI⟩ := q63 p I hpI
     rw [hS] at hR
     rcases hR with rfl | hR
     · exact Or.inl hRI
@@ -986,22 +986,22 @@ variable {K : Type*} [Field K] [NumberField K] {m : ℕ} {α : K} (hα : α ^ 2 
 section Prime
 variable (p : ℕ) [hp : Fact p.Prime]
 include hα hK hm in
-theorem monicFactorsMod_of_double {r : ZMod p}
-    (hr : r ^ 2 + (bInt m : ZMod p) * r + cInt m = 0) (hrr : -(bInt m : ZMod p) - r = r) :
-    RingOfIntegers.monicFactorsMod (omegaInt hα) p = {X - C r} := by
+theorem q51 {r : ZMod p}
+    (hr : r ^ 2 + (q31 m : ZMod p) * r + q45 m = 0) (hrr : -(q31 m : ZMod p) - r = r) :
+    RingOfIntegers.monicFactorsMod (q7 hα) p = {X - C r} := by
   unfold RingOfIntegers.monicFactorsMod
-  rw [minpoly_omegaInt_map hα p hm.ne_zero, quad_eq_mul_of_root p _ _ r hr, hrr,
+  rw [q12 hα p hm.ne_zero, q30 p _ _ r hr, hrr,
     UniqueFactorizationMonoid.normalizedFactors_mul (X_sub_C_ne_zero _) (X_sub_C_ne_zero _),
     UniqueFactorizationMonoid.normalizedFactors_irreducible (irreducible_X_sub_C _),
     (monic_X_sub_C _).normalize_eq_self, Multiset.singleton_add, Multiset.toFinset_cons,
     Multiset.toFinset_singleton, Finset.insert_eq_of_mem (Finset.mem_singleton_self _)]
 include hα hK hm in
 /-- A prime dividing `m ≡ 3 (mod 4)` has one prime above it, of inertia degree one. -/
-theorem ram_data (h3 : m % 4 = 3) (hpm : p ∣ m) :
+theorem q86 (h3 : m % 4 = 3) (hpm : p ∣ m) :
     (primesOver (span {(p : ℤ)}) (𝓞 K)).ncard = 1 ∧
       ∀ P ∈ primesOver (span {(p : ℤ)}) (𝓞 K), P.inertiaDeg ℤ = 1 := by
   have hp2 : p ≠ 2 := by rintro rfl; omega
-  have h2 := two_ne_zero_of_ne_two p hp2
+  have h2 := q24 p hp2
   have hi : (2 : ZMod p) * 2⁻¹ = 1 := mul_inv_cancel₀ h2
   have hm0 : (m : ZMod p) = 0 := (ZMod.natCast_eq_zero_iff m p).mpr hpm
   obtain ⟨c, hc⟩ : (4 : ℕ) ∣ m + 1 := by omega
@@ -1010,33 +1010,33 @@ theorem ram_data (h3 : m % 4 = 3) (hpm : p ∣ m) :
     have := congrArg (Nat.cast (R := ZMod p)) hc
     push_cast at this
     exact this
-  have hb : (bInt m : ZMod p) = -1 := by simp [bInt, h3]
-  have hcc : (cInt m : ZMod p) = c := by simp [cInt, h3, hc']
+  have hb : (q31 m : ZMod p) = -1 := by simp [q31, h3]
+  have hcc : (q45 m : ZMod p) = c := by simp [q45, h3, hc']
   set r : ZMod p := 2⁻¹
   have h4 : (4 : ZMod p) ≠ 0 := by
     have : (4 : ZMod p) = 2 * 2 := by norm_num
     rw [this]; exact mul_ne_zero h2 h2
-  have hr : r ^ 2 + (bInt m : ZMod p) * r + cInt m = 0 := by
+  have hr : r ^ 2 + (q31 m : ZMod p) * r + q45 m = 0 := by
     rw [hb, hcc]
     have key : (4 : ZMod p) * (r ^ 2 + -1 * r + c) = 0 := by
       linear_combination (2 * r - 1) * hi - hc4 + hm0
     exact (mul_eq_zero.mp key).resolve_left h4
-  have hrr : -(bInt m : ZMod p) - r = r := by
+  have hrr : -(q31 m : ZMod p) - r = r := by
     rw [hb]; linear_combination -hi
-  have hF := monicFactorsMod_of_double hα hK hm p hr hrr
+  have hF := q51 hα hK hm p hr hrr
   constructor
-  · rw [ncard_primesOver_eq_card_monicFactorsMod hα hK hm p, hF, Finset.card_singleton]
+  · rw [q3 hα hK hm p, hF, Finset.card_singleton]
   · intro P hP
-    rw [inertiaDeg_eq_natDegree hα hK hm p hP]
+    rw [q8 hα hK hm p hP]
     have hmem := (Finset.ext_iff.mp hF _).mp
-      (Ideal.primesOverSpanEquivMonicFactorsMod (not_dvd_exponent_omegaInt hα hK hm p) ⟨P, hP⟩).2
+      (Ideal.primesOverSpanEquivMonicFactorsMod (q1 hα hK hm p) ⟨P, hP⟩).2
     rw [Finset.mem_singleton] at hmem
     rw [hmem, natDegree_X_sub_C]
 end Prime
 
 include hα hK hm in
 /-- The prime data for the Jacobi character `d ↦ (d | m)`, `m ≡ 3 (mod 4)` squarefree. -/
-theorem jacobi_data (h3 : m % 4 = 3) (p : ℕ) (hpp : p.Prime) :
+theorem q81 (h3 : m % 4 = 3) (p : ℕ) (hpp : p.Prime) :
     (jacobiSym (p : ℤ) m = 1 ∧ H1Work.Split K p) ∨
       (jacobiSym (p : ℤ) m = -1 ∧ H1Work.One K p (p * p)) ∨
       (jacobiSym (p : ℤ) m = 0 ∧ H1Work.One K p p) := by
@@ -1045,21 +1045,21 @@ theorem jacobi_data (h3 : m % 4 = 3) (p : ℕ) (hpp : p.Prime) :
   · right; right
     refine ⟨jacobiSym.eq_zero_iff.mpr ⟨hm.ne_zero, ?_⟩, ?_⟩
     · rw [Int.gcd_natCast_natCast, Nat.gcd_eq_left hpm]; exact hpp.ne_one
-    · obtain ⟨h1, hf⟩ := ram_data hα hK hm p h3 hpm
+    · obtain ⟨h1, hf⟩ := q86 hα hK hm p h3 hpm
       simpa using H1Work.one_of p 1 h1 hf
-  · have hpd : ¬ p ∣ disc m := by rwa [disc_of_three_mod_four h3]
-    have hcop : IsCoprime (p : ℤ) (disc m : ℤ) :=
+  · have hpd : ¬ p ∣ q17 m := by rwa [q9 h3]
+    have hcop : IsCoprime (p : ℤ) (q17 m : ℤ) :=
       Nat.isCoprime_iff_coprime.mpr ((Nat.Prime.coprime_iff_not_dvd hpp).mpr hpd)
-    have hk := kroneckerChar_apply_of_three_mod_four h3 hcop
+    have hk := q4 h3 hcop
     rw [Int.cast_natCast] at hk
-    rcases kroneckerChar_eq_one_or_neg_one p hpd with h | h
+    rcases q33 p hpd with h | h
     · left
       refine ⟨by rw [h] at hk; exact_mod_cast hk.symm, ?_⟩
-      obtain ⟨h2, hf⟩ := ncard_primesOver_eq_two_of_kroneckerChar_eq_one hα hK hm p hpd h
+      obtain ⟨h2, hf⟩ := q19 hα hK hm p hpd h
       exact H1Work.split_of p h2 hf
     · right; left
       refine ⟨by rw [h] at hk; exact_mod_cast hk.symm, ?_⟩
-      obtain ⟨h2, hf⟩ := ncard_primesOver_eq_one_of_kroneckerChar_eq_neg_one hα hK hm p hpd h
+      obtain ⟨h2, hf⟩ := q16 hα hK hm p hpd h
       simpa [sq] using H1Work.one_of p 2 h2 hf
 
 include hα hK hm in
@@ -1069,7 +1069,7 @@ theorem ideal_count (h3 : m % 4 = 3) (n : ℕ) (hn : 0 < n) :
   exact H1Work.count (fun d : ℕ => jacobiSym (d : ℤ) m)
     (fun a b => by push_cast; exact jacobiSym.mul_left _ _ _)
     (by simpa using jacobiSym.one_left m)
-    (fun p hp => jacobi_data hα hK hm h3 p hp) n hn
+    (fun p hp => q81 hα hK hm h3 p hp) n hn
 end Setup
 end CN1.Foundations
 end

@@ -1,105 +1,49 @@
 import OMAStatements.S_arxiv_2308_00226
-import Mathlib
 
-namespace OMA.S_arxiv_2308_00226
+open OMA.S_arxiv_2308_00226 Finset
 
-private noncomputable def phi {n : ℕ} (T : Fin n → Fin n → Fin n → ℝ)
-    (f g h : Fin n → Fin n → ℝ) : ℝ :=
-  ∑ j, ∑ i, ∑ k, T j i k * f j i * g j k * h i k
-
-private lemma expect_act2_eq {n : ℕ} (T : Fin n → Fin n → Fin n → ℝ)
-    (f g h : Fin n → Fin n → ℝ) (hh : ∀ i j, h i j = h j i) :
-    expect n (fun i k => act2 T f g i k * h i k) = (1 / (n : ℝ) ^ 2) * phi T f g h := by
-  unfold expect act2 phi
-  congr 1
-  have hsum1 : ∑ i, ∑ k, (∑ j, T j i k * f j i * g j k) * h i k =
-      ∑ j, ∑ i, ∑ k, T j i k * f j i * g j k * h i k := by
-    calc ∑ i, ∑ k, (∑ j, T j i k * f j i * g j k) * h i k
-        = ∑ i, ∑ k, ∑ j, T j i k * f j i * g j k * h i k := by
-          refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun k _ => ?_
-          rw [Finset.sum_mul]
-      _ = ∑ i, ∑ j, ∑ k, T j i k * f j i * g j k * h i k := by
-          refine Finset.sum_congr rfl fun i _ => Finset.sum_comm
-      _ = ∑ j, ∑ i, ∑ k, T j i k * f j i * g j k * h i k := Finset.sum_comm
-  have hsum2 : ∑ i, ∑ k, (∑ j, T j k i * f j k * g j i) * h i k =
-      ∑ j, ∑ i, ∑ k, T j i k * f j i * g j k * h i k := by
+set_option maxHeartbeats 1200000 in
+theorem OMA.solution : type_of% @OMA.S_arxiv_2308_00226.main := by
+  classical
+  intro n T ht v hv π
+  let F (a b c : Fin 3) := ∑ i, ∑ k, ∑ j, T j i k * v a j i * v b j k * v c i k
+  have tik (j i k : Fin n) : T j i k = T j k i := by
+    simpa [Equiv.swap_apply_def] using (ht (Equiv.swap 1 2) ![j,i,k]).symm
+  have tjk (j i k : Fin n) : T j i k = T k i j := by
+    simpa [Equiv.swap_apply_def] using (ht (Equiv.swap 0 2) ![j,i,k]).symm
+  have eval (a b c : Fin 3) : OMA.S_arxiv_2308_00226.expect n (fun i k => act2 T (v a) (v b) i k * v c i k) =
+      (1/(n:ℝ)^2) * ((1/2)*(F a b c + F a b c)) := by
+    unfold OMA.S_arxiv_2308_00226.expect act2
+    congr 1
+    simp_rw [mul_assoc (1/2:ℝ),add_mul,Finset.sum_mul,← Finset.mul_sum,Finset.sum_add_distrib]
+    unfold F
+    congr 2
     rw [Finset.sum_comm]
-    calc ∑ k, ∑ i, (∑ j, T j k i * f j k * g j i) * h i k
-        = ∑ i, ∑ k, (∑ j, T j i k * f j i * g j k) * h i k := by
-          refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun k _ => ?_
-          rw [hh k i]
-      _ = ∑ j, ∑ i, ∑ k, T j i k * f j i * g j k * h i k := hsum1
-  calc ∑ i, ∑ k, (1 / 2) * (∑ j, T j i k * f j i * g j k + ∑ j, T j k i * f j k * g j i) * h i k
-      = (1 / 2) * ((∑ i, ∑ k, (∑ j, T j i k * f j i * g j k) * h i k) +
-          (∑ i, ∑ k, (∑ j, T j k i * f j k * g j i) * h i k)) := by
-        rw [mul_add, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
-        refine Finset.sum_congr rfl fun i _ => ?_
-        rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
-        refine Finset.sum_congr rfl fun k _ => by ring
-    _ = ∑ j, ∑ i, ∑ k, T j i k * f j i * g j k * h i k := by rw [hsum1, hsum2]; ring
-
-private lemma phi_swap12 {n : ℕ} (T : Fin n → Fin n → Fin n → ℝ)
-    (hT : ∀ (σ : Equiv.Perm (Fin 3)) (x : Fin 3 → Fin n),
-      T (x (σ 0)) (x (σ 1)) (x (σ 2)) = T (x 0) (x 1) (x 2))
-    (f g h : Fin n → Fin n → ℝ) (hh : ∀ i j, h i j = h j i) :
-    phi T f g h = phi T g f h := by
-  unfold phi
-  refine Finset.sum_congr rfl fun j _ => ?_
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun k _ => ?_
-  have hT' : T j k i = T j i k := by
-    have := hT (Equiv.swap (1 : Fin 3) 2) ![j, i, k]
-    simpa [Equiv.swap_apply_def] using this
-  rw [hT', hh k i]
-  ring
-
-private lemma phi_swap23 {n : ℕ} (T : Fin n → Fin n → Fin n → ℝ)
-    (hT : ∀ (σ : Equiv.Perm (Fin 3)) (x : Fin 3 → Fin n),
-      T (x (σ 0)) (x (σ 1)) (x (σ 2)) = T (x 0) (x 1) (x 2))
-    (f g h : Fin n → Fin n → ℝ) (hf : ∀ i j, f i j = f j i) :
-    phi T f g h = phi T f h g := by
-  unfold phi
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun i _ =>
-    Finset.sum_congr rfl fun k _ => ?_
-  have hT' : T i j k = T j i k := by
-    have := hT (Equiv.swap (0 : Fin 3) 1) ![j, i, k]
-    simpa [Equiv.swap_apply_def] using this
-  rw [hT', hf i j]
-  ring
-
-private theorem w_main :
-    ∀ (n : ℕ) (T : Fin n → Fin n → Fin n → ℝ),
-      (∀ (σ : Equiv.Perm (Fin 3)) (x : Fin 3 → Fin n),
-        T (x (σ 0)) (x (σ 1)) (x (σ 2)) = T (x 0) (x 1) (x 2)) →
-      ∀ (v : Fin 3 → Fin n → Fin n → ℝ), (∀ m i j, v m i j = v m j i) →
-      ∀ (π : Equiv.Perm (Fin 3)),
-        expect n (fun i k => act2 T (v 0) (v 1) i k * v 2 i k) =
-          expect n (fun i k => act2 T (v (π 0)) (v (π 1)) i k * v (π 2) i k) := by
-  intro n T hT v hv π
-  rw [expect_act2_eq T (v 0) (v 1) (v 2) (hv 2),
-    expect_act2_eq T (v (π 0)) (v (π 1)) (v (π 2)) (hv (π 2))]
-  congr 1
-  have h01 : π 0 ≠ π 1 := fun h => absurd (π.injective h) (by decide)
-  have h02 : π 0 ≠ π 2 := fun h => absurd (π.injective h) (by decide)
-  have h12 : π 1 ≠ π 2 := fun h => absurd (π.injective h) (by decide)
-  have s12 := fun a b c => phi_swap12 T hT (v a) (v b) (v c) (hv c)
-  have s23 := fun a b c => phi_swap23 T hT (v a) (v b) (v c) (hv a)
-  generalize hp0 : π 0 = p0 at h01 h02 ⊢
-  generalize hp1 : π 1 = p1 at h01 h12 ⊢
-  generalize hp2 : π 2 = p2 at h02 h12 ⊢
-  fin_cases p0 <;> fin_cases p1 <;> fin_cases p2
-  all_goals first
-    | exact absurd rfl h01
-    | exact absurd rfl h02
-    | exact absurd rfl h12
-    | rfl
-    | exact s23 0 1 2
-    | exact s12 0 1 2
-    | exact (s12 0 1 2).trans (s23 1 0 2)
-    | exact (s23 0 1 2).trans (s12 0 2 1)
-    | exact ((s12 0 1 2).trans (s23 1 0 2)).trans (s12 1 2 0)
-
-end OMA.S_arxiv_2308_00226
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_2308_00226.main := OMA.S_arxiv_2308_00226.w_main
+    apply sum_congr rfl; intro k _
+    apply sum_congr rfl; intro i _
+    rw [hv c k i]
+  have s01 (a b c : Fin 3) : F a b c = F b a c := by
+    unfold F
+    conv_lhs => rw [Finset.sum_comm]
+    apply sum_congr rfl; intro k _
+    apply sum_congr rfl; intro i _
+    apply sum_congr rfl; intro j _
+    rw [tik j i k,hv c i k]; ring
+  have s02 (a b c : Fin 3) : F a b c = F c b a := by
+    unfold F
+    apply sum_congr rfl; intro i _
+    conv_lhs => rw [Finset.sum_comm]
+    apply sum_congr rfl; intro j _
+    apply sum_congr rfl; intro k _
+    rw [tjk j i k,hv a j i,hv b j k,hv c i k]; ring
+  rw [eval,eval]
+  suffices F 0 1 2 = F (π 0) (π 1) (π 2) by rw [this]
+  have permute (i j k : Fin 3) (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k) :
+      F 0 1 2 = F i j k := by
+    have rot := (s01 0 1 2).trans (s02 1 0 2)
+    have rot' := (s02 0 1 2).trans (s01 2 1 0)
+    have s12 := rot.trans (s01 2 0 1)
+    fin_cases i <;> fin_cases j <;> fin_cases k <;>
+      first | exact (hij rfl).elim | exact (hik rfl).elim | exact (hjk rfl).elim |
+        rfl | exact rot | exact rot' | exact s12 | exact s01 _ _ _ | exact s02 _ _ _
+  exact permute _ _ _ (π.injective.ne (by decide)) (π.injective.ne (by decide)) (π.injective.ne (by decide))

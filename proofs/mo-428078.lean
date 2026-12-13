@@ -50,54 +50,6 @@ theorem NGal_le (n : ℕ) (h : ∀ r : ℕ, ¬ IsPrimalityRadius n r) : NGal n �
     _ ≤ _ := Set.encard_union_le _ _
     _ ≤ f n + g n := add_le_add (Set.encard_image_le _ _) (Set.encard_image_le _ _)
 
-/-- Control: `f 3 = 0` (there is no prime `p` with `p ≤ √3`). -/
-theorem f_three : f 3 = 0 := by
-  unfold f
-  refine Set.encard_eq_zero.mpr ?_
-  ext ⟨p, i⟩
-  simp only [Set.mem_empty_iff_false, iff_false]
-  rintro ⟨hp, hi, hle, hs⟩
-  have hs2 := Real.sq_sqrt (show (0 : ℝ) ≤ ((3 : ℕ) : ℝ) by positivity)
-  have h3 : (p : ℝ) ^ 2 ≤ ((3 : ℕ) : ℝ) := by
-    nlinarith [Real.sqrt_nonneg ((3 : ℕ) : ℝ), (Nat.cast_nonneg p : (0 : ℝ) ≤ p)]
-  have h4 : p ^ 2 ≤ 3 := by exact_mod_cast h3
-  have h5 := hp.two_le
-  nlinarith
-
-/-- Control: `3` has exactly one Galois radius, `r = 1` (`2 = 2 ^ 1` and `4 = 2 ^ 2`). -/
-theorem NGal_three : NGal 3 = 1 := by
-  have hset : {r : ℕ | IsGaloisRadius 3 r} = {1} := by
-    ext r
-    constructor
-    · rintro ⟨a, b, ha, hb, hr, p, q, hp, hq, h1, h2⟩
-      have hpa : 2 ≤ p ^ a := hp.two_le.trans (Nat.le_self_pow ha.ne' p)
-      have e1 : 3 = r + p ^ a := by
-        have : ((3 : ℕ) : ℤ) = r + (p : ℤ) ^ a := by linarith
-        exact_mod_cast this
-      show r = 1
-      omega
-    · intro hr
-      have hr1 : r = 1 := hr
-      subst hr1
-      exact ⟨1, 2, by norm_num, by norm_num, by norm_num, 2, 2, Nat.prime_two, Nat.prime_two,
-        by norm_num, by norm_num⟩
-  unfold NGal
-  rw [hset, Set.encard_singleton]
-
-/-- Control: `3` has no primality radius (`3 - 1 = 2` is prime, but `3 + 1 = 4` is not). -/
-theorem no_prim_three : ¬ ∃ r : ℕ, IsPrimalityRadius 3 r := by
-  rintro ⟨r, hr, p, q, hp, hq, h1, h2⟩
-  rw [pow_one] at h1 h2
-  have h5 := hp.two_le
-  have hq4 : q = 4 := by omega
-  subst hq4
-  exact absurd hq (by norm_num)
-
-/-- Control: the criterion with `f` alone fails at `n = 3`. -/
-theorem f_only_fails_at_three :
-    ¬ ∀ n : ℕ, f n < NGal n → ∃ r : ℕ, IsPrimalityRadius n r :=
-  fun hall => no_prim_three (hall 3 (by rw [f_three, NGal_three]; exact zero_lt_one))
-
 end OMA.P_mo_428078
 
 theorem OMA.solution : type_of% @OMA.S_mo_428078.main := by

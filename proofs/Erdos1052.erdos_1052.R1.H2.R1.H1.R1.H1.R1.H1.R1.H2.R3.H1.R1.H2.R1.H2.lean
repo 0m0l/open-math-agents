@@ -90,17 +90,6 @@ def minOpt : List ℕ → Option ℕ
     | none => some v
     | some u => some (min v u)
 
-/-- The least member of `l` that is not dead, with the members of `l` above it (the candidates are looked at in
-increasing order, so that the expensive test `comp` is run on few of them). -/
-def firstLive (X Y : List ℕ) : ℕ → List ℕ → Option (ℕ × List ℕ)
-  | 0, _ => none
-  | f + 1, l => match minOpt l with
-    | none => none
-    | some v => if dead X Y v then firstLive X Y f (l.filter (fun u => u != v))
-      else some (v, l.filter (fun u => u != v))
-
--- Section 2. The setting and the state of the search.
-
 /-- What is known about the set `P` of simple odd primes. -/
 structure Ctx (P : Finset ℕ) (m : ℕ) : Prop where
   hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2
@@ -210,56 +199,6 @@ theorem dead_cons {X Y : List ℕ} {y v : ℕ} (h : dead X (y :: Y) v = false) :
   by_contra hc
   rw [Bool.not_eq_false, memB_iff] at hc
   exact h2 (List.mem_cons_of_mem _ hc)
-
-theorem firstLive_some (X Y : List ℕ) : ∀ (f : ℕ) (l : List ℕ) (y : ℕ) (r : List ℕ),
-    firstLive X Y f l = some (y, r) →
-    y ∈ l ∧ dead X Y y = false ∧ (∀ v ∈ l, dead X Y v = false → y ≤ v) ∧
-      (∀ v ∈ l, dead X Y v = false → v ≠ y → v ∈ r) ∧ ∀ v ∈ r, v ∈ l
-  | 0, _, _, _, h => by simp [firstLive] at h
-  | f + 1, l, y, r, h => by
-    unfold firstLive at h
-    split at h
-    · exact absurd h (by simp)
-    · rename_i v hv
-      obtain ⟨hvl, hvmin⟩ := minOpt_some l v hv
-      split_ifs at h with hd
-      · obtain ⟨hy, hyd, hymin, hrest, hsub⟩ := firstLive_some X Y f _ y r h
-        have hne : ∀ w ∈ l, dead X Y w = false → (w != v) = true := fun w _ hwd => by
-          rw [bne_iff_ne]
-          rintro rfl
-          rw [hd] at hwd
-          exact absurd hwd (by simp)
-        exact ⟨(List.mem_filter.mp hy).1, hyd,
-          fun w hw hwd => hymin w (List.mem_filter.mpr ⟨hw, hne w hw hwd⟩) hwd,
-          fun w hw hwd hwy => hrest w (List.mem_filter.mpr ⟨hw, hne w hw hwd⟩) hwd hwy,
-          fun w hw => (List.mem_filter.mp (hsub w hw)).1⟩
-      · rw [Option.some.injEq, Prod.mk.injEq] at h
-        obtain ⟨rfl, rfl⟩ := h
-        exact ⟨hvl, by simpa using hd, fun w hw _ => hvmin w hw,
-          fun w hw _ hwy => List.mem_filter.mpr ⟨hw, by rw [bne_iff_ne]; exact hwy⟩,
-          fun w hw => (List.mem_filter.mp hw).1⟩
-
-theorem firstLive_none (X Y : List ℕ) : ∀ (f : ℕ) (l : List ℕ), l.length < f → firstLive X Y f l = none →
-    ∀ v ∈ l, dead X Y v = true
-  | 0, _, hf, _ => absurd hf (Nat.not_lt_zero _)
-  | f + 1, l, hf, h => by
-    unfold firstLive at h
-    split at h
-    · rename_i hn
-      rw [minOpt_none l hn]
-      intro v hv
-      exact absurd hv List.not_mem_nil
-    · rename_i v hv
-      obtain ⟨hvl, -⟩ := minOpt_some l v hv
-      split_ifs at h with hd
-      · have hlen : (l.filter (fun u => u != v)).length < l.length :=
-          List.length_filter_lt_length_iff_exists.mpr ⟨v, hvl, by simp⟩
-        have ih := firstLive_none X Y f _ (by omega) h
-        intro w hw
-        by_cases hwv : w = v
-        · rw [hwv]
-          exact hd
-        · exact ih w (List.mem_filter.mpr ⟨hw, by rw [bne_iff_ne]; exact hwv⟩)
 
 theorem dvd_of_primes {d D : ℕ} (hsq : ∀ c : ℕ, c.Prime → ¬ c * c ∣ d)
     (h : ∀ c : ℕ, c.Prime → c ∣ d → c ∣ D) : d ∣ D := by
@@ -1056,11 +995,6 @@ private def unit (x y : List ℕ) (n fuel code : ℕ) : WorkUnit :=
 private structure ValidatedUnit where
   data : WorkUnit
   refute : ∀ {m : ℕ} {P : Finset ℕ}, Ctx P m → St P data.x data.y data.n → False
-
-/-- Reuse the suffixes of a nearby row's previously verified lists. -/
-private def delta (prev : ValidatedUnit) (dropX dropY : ℕ) (x y : List ℕ)
-    (n fuel code : ℕ) : WorkUnit :=
-  ⟨x ++ prev.data.x.drop dropX, y ++ prev.data.y.drop dropY, n, fuel, code⟩
 
 private def stateOf (u : ValidatedUnit) : List ℕ × List ℕ × ℕ :=
   (u.data.x, u.data.y, u.data.n)

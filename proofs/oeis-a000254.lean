@@ -1,141 +1,128 @@
 import OMAStatements.S_oeis_a000254
 import Mathlib
 
--- Credit: @ivillar, original solution.
+-- First solve: @ivillar.
+-- Factorial divisibility via the binomial coefficient, then arithmetic in Nat.ModEq.
+open OMA.S_oeis_a000254 Nat
 
-namespace A000254Aux
-
-open OMA.S_oeis_a000254
-
-private theorem pair_dvd_factorial {x y n : ℕ} (hx : 0 < x) (hxy : x < y) (hy : y ≤ n) :
-    x * y ∣ n.factorial := by
-  cases y with
-  | zero => omega
-  | succ y =>
-    apply dvd_trans _ (Nat.factorial_dvd_factorial hy)
-    rw [Nat.factorial_succ, mul_comm x]
-    exact mul_dvd_mul_left _ (Nat.dvd_factorial hx (by omega))
-
-private theorem composite_dvd {n : ℕ} (hn : 2 ≤ n) (h4 : n ≠ 4) (hp : ¬ n.Prime) :
-    n ∣ (n - 1).factorial := by
-  obtain ⟨x, ⟨y, rfl⟩, hx, hxn⟩ := Nat.exists_dvd_of_not_prime2 hn hp
-  have hy : 2 ≤ y := by
-    by_contra! h
-    have := Nat.mul_le_mul_left x (show y ≤ 1 by omega)
-    omega
-  rcases lt_trichotomy x y with h | rfl | h
-  · exact pair_dvd_factorial (by omega) h (by
-      have := Nat.mul_le_mul_right y hx
-      omega)
-  · have hx3 : 3 ≤ x := by
+private theorem fac (n : ℕ) (hn : 2 ≤ n) (h4 : n ≠ 4) :
+    (n - 1).factorial ≡ (if n.Prime then n-1 else 0) [MOD n] := by
+  split_ifs with hp
+  · let : Fact n.Prime := ⟨hp⟩
+    rw [← ZMod.natCast_eq_natCast_iff, ZMod.wilsons_lemma,
+      Nat.cast_sub (by omega : 1 ≤ n), ZMod.natCast_self, Nat.cast_one, zero_sub]
+  · apply Nat.modEq_zero_iff_dvd.mpr
+    obtain ⟨x, ⟨y, rfl⟩, hx, hxy⟩ := Nat.exists_dvd_of_not_prime2 hn hp
+    have hy : 2 ≤ y := by
       by_contra! h
-      obtain rfl : x = 2 := by omega
-      exact h4 rfl
-    apply dvd_trans (show x * x ∣ x * (2 * x) from ⟨2, by ring⟩)
-    apply pair_dvd_factorial (by omega) (by omega)
-    have := Nat.mul_le_mul_right x hx3
-    omega
-  · rw [mul_comm x y]
-    exact pair_dvd_factorial (by omega) h (by
-      have := Nat.mul_le_mul_right x hy
-      omega)
+      have := Nat.mul_le_mul_left x (show y ≤ 1 by omega)
+      omega
+    have hs : x + y ≤ x*y-1 := by
+      have h : 3 ≤ x ∨ 3 ≤ y := by
+        by_contra! h
+        have ex : x = 2 := by omega
+        have ey : y = 2 := by omega
+        exact h4 (by simp [ex, ey])
+      obtain ⟨u, rfl⟩ : ∃ u, x = u+2 := ⟨x-2, by omega⟩
+      obtain ⟨v, rfl⟩ : ∃ v, y = v+2 := ⟨y-2, by omega⟩
+      have e : (u+2)*(v+2) = u*v+2*u+2*v+4 := by ring
+      omega
+    exact (mul_dvd_mul (Nat.dvd_factorial (by omega) le_rfl)
+      (Nat.dvd_factorial (by omega) le_rfl)).trans
+      ((Nat.factorial_mul_factorial_dvd_factorial_add x y).trans (Nat.factorial_dvd_factorial hs))
 
-private theorem a_succ (n : ℕ) : a (n + 1) = (n + 1) * a n + n.factorial := rfl
+private theorem step (n : ℕ) (hn : 0 < n) :
+    a (n+1) = a n + n*(a n+(n-1).factorial) := by
+  obtain ⟨k,rfl⟩ : ∃ k, n=k+1 := ⟨n-1, by omega⟩
+  rw [a, Nat.factorial_succ, Nat.add_sub_cancel]
+  ring
 
-private theorem cast_factorial {n : ℕ} (hn : 2 ≤ n) (h4 : n ≠ 4) :
-    ((n - 1).factorial : ZMod n) = if n.Prime then -1 else 0 := by
-  by_cases hp : n.Prime
-  · have : Fact n.Prime := ⟨hp⟩
-    simpa only [if_pos hp] using ZMod.wilsons_lemma n
-  · rw [if_neg hp, ZMod.natCast_eq_zero_iff]
-    exact composite_dvd hn h4 hp
+private theorem residue (n : ℕ) (hn : 2 ≤ n) (h4 : n ≠ 4) :
+    a n ≡ (if n.Prime then n-1 else 0) [MOD n] := by
+  refine (show a n ≡ (n-1).factorial [MOD n] from ?_).trans (fac n hn h4)
+  obtain ⟨k,rfl⟩ : ∃ k, n=k+1 := ⟨n-1, by omega⟩
+  rw [a, Nat.add_sub_cancel]
+  simp [Nat.ModEq]
 
-private theorem cast_a {n : ℕ} (hn : 2 ≤ n) (h4 : n ≠ 4) :
-    (a n : ZMod n) = if n.Prime then -1 else 0 := by
-  rw [← cast_factorial hn h4]
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-  rw [a_succ, Nat.cast_add, Nat.cast_mul, ZMod.natCast_self, zero_mul, zero_add,
-    Nat.add_sub_cancel]
-
-private theorem mod_of_cast {n x r : ℕ} (hr : r < n) (h : (x : ZMod n) = r) :
-    x % n = r :=
-  ((ZMod.natCast_eq_natCast_iff' x r n).mp h).trans (Nat.mod_eq_of_lt hr)
-
-private theorem first (n : ℕ) (hn : 2 ≤ n) (h4 : n ≠ 4) :
-    (n.Prime → a n % n = n - 1) ∧ (¬ n.Prime → a n % n = 0) := by
-  constructor <;> intro hp <;> apply mod_of_cast (by omega)
-  · rw [cast_a hn h4, if_pos hp, Nat.cast_sub (by omega : 1 ≤ n),
-      ZMod.natCast_self, Nat.cast_one, zero_sub]
-  · rw [cast_a hn h4, if_neg hp, Nat.cast_zero]
-
-private theorem remaining (n : ℕ) (hn : 3 ≤ n) :
-    ((n.Prime → a (n + 1) ^ 2 - a n ^ 2 ≡ 4 * n [MOD n ^ 2]) ∧
-      (¬ n.Prime → (a (n + 1) ^ 2 - a n ^ 2) % n ^ 2 = 0)) ∧
-    ((n.Prime → (a (n + 1) ^ 3 - a n ^ 2) % n = n - 2) ∧
-      (¬ n.Prime → (a (n + 1) ^ 3 - a n ^ 2) % n = 0)) ∧
-    ((n.Prime → (a n ^ 2 + a (n + 1) ^ 2) % n = 2) ∧
-      (¬ n.Prime → (a n ^ 2 + a (n + 1) ^ 2) % n = 0)) := by
-  by_cases h4 : n = 4
+private theorem other (n : ℕ) (hn : 3 ≤ n) :
+    ((n.Prime → a (n+1)^2-a n^2 ≡ 4*n [MOD n^2]) ∧
+      (¬n.Prime → (a (n+1)^2-a n^2)%n^2=0)) ∧
+    ((n.Prime → (a (n+1)^3-a n^2)%n=n-2) ∧
+      (¬n.Prime → (a (n+1)^3-a n^2)%n=0)) ∧
+    ((n.Prime → (a n^2+a (n+1)^2)%n=2) ∧
+      (¬n.Prime → (a n^2+a (n+1)^2)%n=0)) := by
+  by_cases h4 : n=4
   · subst n
-    norm_num [a, Nat.factorial, Nat.ModEq]
-  let r : ZMod n := if n.Prime then -1 else 0
-  let F := (n - 1).factorial
-  have hf : (F : ZMod n) = r := cast_factorial (by omega) h4
-  have ha : (a n : ZMod n) = r := cast_a (by omega) h4
-  have step : a (n + 1) = a n + n * (a n + F) := by
-    dsimp only [F]
-    obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-    rw [a_succ, Nat.factorial_succ, Nat.add_sub_cancel]
-    ring
-  have hb : (a (n + 1) : ZMod n) = r := by
-    rw [step, Nat.cast_add, Nat.cast_mul, ZMod.natCast_self, zero_mul, add_zero, ha]
-  have bound : a n ^ 2 ≤ a (n + 1) ^ 3 := by
-    apply (Nat.pow_le_pow_left (by omega : a n ≤ a (n + 1)) 2).trans
-    apply Nat.pow_le_pow_right _ (by decide)
-    rw [a_succ]
+    decide
+  let r := if n.Prime then n-1 else 0
+  let F := (n-1).factorial
+  have ha : a n ≡ r [MOD n] := residue n (by omega) h4
+  have hf : F ≡ r [MOD n] := fac n (by omega) h4
+  have he := step n (by omega)
+  have hb : a (n+1) ≡ r [MOD n] := by
+    rw [he]
+    exact (show a n+n*(a n+F) ≡ a n [MOD n] by simp [Nat.ModEq]).trans ha
+  have hle : a n ≤ a (n+1) := by omega
+  have hpos : 1 ≤ a (n+1) := by
+    rw [a]
     have := Nat.factorial_pos n
     omega
-  let cofactor := (a n + F) * (a (n + 1) + a n)
-  have diff : a (n + 1) ^ 2 - a n ^ 2 = n * cofactor := by
-    have h : a (n + 1) ^ 2 = a n ^ 2 + n * cofactor := by
-      dsimp only [cofactor]
-      conv_lhs => rw [step]
-      conv_rhs => rw [step]
+  have hsq : a n^2 ≤ a (n+1)^2 := Nat.pow_le_pow_left hle _
+  have hcube : a n^2 ≤ a (n+1)^3 := hsq.trans (Nat.pow_le_pow_right hpos (by decide))
+  have hd : a (n+1)^2-a n^2 = n*((a n+F)*(a (n+1)+a n)) := by
+    have e : a (n+1)^2 = a n^2+n*((a n+F)*(a (n+1)+a n)) := by
+      rw [he]
       ring
     omega
-  have hcof : (cofactor : ZMod n) = (r + r) * (r + r) := by
-    dsimp only [cofactor]
-    push_cast
-    rw [ha, hb, hf]
-  have hcube : ((a (n + 1) ^ 3 - a n ^ 2 : ℕ) : ZMod n) = r ^ 3 - r ^ 2 := by
-    rw [Nat.cast_sub bound, Nat.cast_pow, Nat.cast_pow, ha, hb]
-  have hsum : ((a n ^ 2 + a (n + 1) ^ 2 : ℕ) : ZMod n) = r ^ 2 + r ^ 2 := by
-    rw [Nat.cast_add, Nat.cast_pow, Nat.cast_pow, ha, hb]
-  have e2 : a (n + 1) ^ 2 - a n ^ 2 ≡ n * (if n.Prime then 4 else 0) [MOD n ^ 2] := by
-    rw [diff, sq]
-    apply Nat.ModEq.mul_left'
-    rw [← ZMod.natCast_eq_natCast_iff, hcof]
-    by_cases hp : n.Prime <;> simp only [r, hp, if_true, if_false, Nat.cast_ofNat, Nat.cast_zero] <;> ring
-  have e3 : (a (n + 1) ^ 3 - a n ^ 2) % n = if n.Prime then n - 2 else 0 := by
-    apply mod_of_cast (by split <;> omega)
-    rw [hcube]
-    by_cases hp : n.Prime
-    · rw [if_pos hp, Nat.cast_sub (by omega : 2 ≤ n), ZMod.natCast_self]
-      simp only [r, hp, if_true, Nat.cast_ofNat]
-      ring
-    · simp [r, hp]
-  have e4 : (a n ^ 2 + a (n + 1) ^ 2) % n = if n.Prime then 2 else 0 := by
-    apply mod_of_cast (by split <;> omega)
-    rw [hsum]
-    by_cases hp : n.Prime <;> simp only [r, hp, if_true, if_false, Nat.cast_ofNat, Nat.cast_zero] <;> ring
-  exact ⟨⟨fun hp => by simpa [hp, mul_comm n 4] using e2,
-      fun hp => by simpa [Nat.ModEq, hp] using e2⟩,
-    ⟨fun hp => by simpa [hp] using e3, fun hp => by simpa [hp] using e3⟩,
-    ⟨fun hp => by simpa [hp] using e4, fun hp => by simpa [hp] using e4⟩⟩
+  have hco := (ha.add hf).mul (hb.add ha)
+  have hr : r^2 ≤ r^3 := by
+    by_cases hz : r=0
+    · simp [hz]
+    · exact Nat.pow_le_pow_right (by omega) (by decide)
+  have h3 := (hb.pow 3).sub hcube hr (ha.pow 2)
+  have hsum := (ha.pow 2).add (hb.pow 2)
+  by_cases hp : n.Prime
+  · have hR : r = n-1 := if_pos hp
+    have he1 : (r+r)*(r+r) ≡ 4 [MOD n] := by
+      have e : (r+r)*(r+r) = 4+n*(4*(n-2)) := by
+        rw [hR]
+        obtain ⟨k,rfl⟩ : ∃ k, n=k+3 := ⟨n-3, by omega⟩
+        simp only [show k+3-1=k+2 by omega, show k+3-2=k+1 by omega]
+        ring
+      rw [e]
+      simp [Nat.ModEq]
+    have he2 : r^3-r^2 ≡ n-2 [MOD n] := by
+      have e : r^3-r^2 = n-2+n*(n-2)^2 := by
+        rw [hR]
+        obtain ⟨k,rfl⟩ : ∃ k, n=k+3 := ⟨n-3, by omega⟩
+        simp only [show k+3-1=k+2 by omega, show k+3-2=k+1 by omega]
+        apply Nat.sub_eq_of_eq_add
+        ring
+      rw [e]
+      simp [Nat.ModEq]
+    have he3 : r^2+r^2 ≡ 2 [MOD n] := by
+      have e : r^2+r^2 = 2+n*(2*(n-2)) := by
+        rw [hR]
+        obtain ⟨k,rfl⟩ : ∃ k, n=k+3 := ⟨n-3, by omega⟩
+        simp only [show k+3-1=k+2 by omega, show k+3-2=k+1 by omega]
+        ring
+      rw [e]
+      simp [Nat.ModEq]
+    have h2 := (hco.trans he1).mul_left' n
+    rw [← hd, ← sq, mul_comm n 4] at h2
+    exact ⟨⟨fun _ => h2, fun h => (h hp).elim⟩,
+      ⟨fun _ => Eq.trans (h3.trans he2) (Nat.mod_eq_of_lt (by omega)), fun h => (h hp).elim⟩,
+      ⟨fun _ => Eq.trans (hsum.trans he3) (Nat.mod_eq_of_lt (by omega)), fun h => (h hp).elim⟩⟩
+  · have hR : r = 0 := if_neg hp
+    have h2 := hco.mul_left' n
+    rw [← hd, ← sq, hR] at h2
+    exact ⟨⟨fun h => (hp h).elim, fun _ => by simpa [Nat.ModEq] using h2⟩,
+      ⟨fun h => (hp h).elim, fun _ => by simpa [Nat.ModEq,hR] using h3⟩,
+      ⟨fun h => (hp h).elim, fun _ => by simpa [Nat.ModEq,hR] using hsum⟩⟩
 
-end A000254Aux
+theorem OMA.solution : type_of% @OMA.S_oeis_a000254.main := by
+  refine ⟨fun n hn h4 => ?_, fun n hn => (other n hn).1,
+    fun n hn => (other n hn).2.1, fun n hn => (other n hn).2.2⟩
+  have h := residue n hn h4
+  constructor <;> intro hp <;> simpa [Nat.ModEq,hp,Nat.mod_eq_of_lt (show n-1<n by omega)] using h
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a000254.main :=
-  ⟨A000254Aux.first, fun n hn => (A000254Aux.remaining n hn).1,
-    fun n hn => (A000254Aux.remaining n hn).2.1,
-    fun n hn => (A000254Aux.remaining n hn).2.2⟩

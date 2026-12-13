@@ -16,7 +16,7 @@ private theorem eq_of_openSegment_max {E : Type} [AddCommGroup E] [Module ℝ E]
   apply le_antisymm hx
   by_contra! hlt
   have hsum : a * c + b * c = c := by rw [← add_mul, hab, one_mul]
-  linarith only [hconv, hsum, mul_lt_mul_of_pos_left hlt ha, mul_le_mul_of_nonneg_left hy hb.le]
+  nlinarith only [hconv, hsum, hlt, hy, ha, hb.le]
 
 end OMA.P_mo_325199
 
@@ -30,8 +30,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_325199.main := by
     apply mem_extremePoints_iff_left.mpr
     refine ⟨le_of_eq hlevel, ?_⟩
     intro x hx y hy hz
-    change f x ≤ c at hx
-    change f y ≤ c at hy
     by_contra hxz
     have hzy : z ≠ y := by
       intro h
@@ -45,9 +43,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_325199.main := by
     · rw [hwz, hlevel]
     have hwc := hf.le_on_segment (mem_univ x) (mem_univ z) hw
     rw [hfx, hlevel, max_self] at hwc
-    have hxzy := mem_segment_iff_wbtw.mp (openSegment_subset_segment ℝ x y hz)
-    have hxwz := mem_segment_iff_wbtw.mp hw
-    have hzw := (hxzy.trans_left_right hxwz).mem_segment
+    have hzw := ((mem_segment_iff_wbtw.mp (openSegment_subset_segment ℝ x y hz)).trans_left_right (mem_segment_iff_wbtw.mp hw)).mem_segment
     exact eq_of_openSegment_max hf hwc hy
       (mem_openSegment_of_ne_left_right hwz (Ne.symm hzy) hzw) hlevel
   · intro hext x y hxy hconst
@@ -55,11 +51,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_325199.main := by
     have hz : z ∈ openSegment ℝ x y := midpoint_mem_openSegment x y
     have hlevel : z ∈ {w | f w = f x} :=
       hconst z (openSegment_subset_segment ℝ x y hz)
-    have hy : y ∈ {w | f w ≤ f x} := by
-      change f y ≤ f x
-      exact (hconst y (right_mem_segment ℝ x y)).le
-    have hx : x ∈ {w | f w ≤ f x} := by
-      change f x ≤ f x
-      exact le_rfl
+    have hy : y ∈ {w | f w ≤ f x} := (hconst y (right_mem_segment ℝ x y)).le
+    have hx : x ∈ {w | f w ≤ f x} := by simp
     have hz' := (mem_extremePoints.mp (hext (f x) hlevel)).2 x hx y hy hz
     exact hxy (hz'.1.trans hz'.2.symm)

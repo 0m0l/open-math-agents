@@ -11,7 +11,6 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_1911_11246.main := by
   let E := ∑ u ∈ s, expectation p (fun a => X a u)
   let V := ∑ u ∈ s, ∑ v ∈ s, expectation p (fun a => X a u * X a v)
   let k : ℝ := 2 / (n : ℝ) ^ 2
-  have hn0 : (n : ℝ) ≠ 0 := by exact_mod_cast (ne_of_gt hn)
   have hmean : expectation p T = E := by
     simp only [T, E, expectation, Finset.mul_sum]
     exact Finset.sum_comm
@@ -24,7 +23,9 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_1911_11246.main := by
   have hscale (c : ℝ) (f : (Fin n → Bool) → ℝ) :
       expectation p (fun a => c * f a) = c * expectation p f := by
     simp only [expectation, Finset.mul_sum]
-    exact Finset.sum_congr rfl fun a _ => by ring
+    congr 1
+    funext a
+    ring
   have hmerit (a : Fin n → Bool) : reciprocalMerit a = k * T a := by
     dsimp [reciprocalMerit, k, T, X, s]
     ring
@@ -42,7 +43,7 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_1911_11246.main := by
     ring
   have hk : (n : ℝ) ^ 2 * k = 2 := by
     dsimp [k]
-    field_simp
+    field_simp [hn.ne']
   change (n : ℝ) ^ 2 * expectation p reciprocalMerit = 2 * E ∧
     (n : ℝ) ^ 4 * expectation p (fun a => (reciprocalMerit a - expectation p reciprocalMerit) ^ 2) =
       4 * (V - E ^ 2)
@@ -53,7 +54,4 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_1911_11246.main := by
       rw [hmerit, hm]
       ring
     simp only [hpoint, hscale, hvar]
-    calc
-      (n : ℝ) ^ 4 * (k ^ 2 * (V - E ^ 2)) =
-          ((n : ℝ) ^ 2 * k) ^ 2 * (V - E ^ 2) := by ring
-      _ = _ := by rw [hk]; norm_num
+    linear_combination ((n : ℝ) ^ 2 * k + 2) * (V - E ^ 2) * hk

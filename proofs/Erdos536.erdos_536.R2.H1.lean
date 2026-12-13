@@ -17,8 +17,5 @@ theorem OMA.solution : OMA.R_Erdos536_erdos_536_R2.H1 := by
   filter_upwards [eventually_ge_atTop N₀] with N hN
   intro A hA hcard
   apply hN₀ N hN A hA
-  have hN0 : (0 : ℝ) ≤ (N : ℝ) := Nat.cast_nonneg N
-  have hk0 : (0 : ℝ) ≤ (k : ℝ) := Nat.cast_nonneg k
-  have hreal : (N : ℝ) ≤ (k : ℝ) * (A.card : ℝ) := by
-    nlinarith [mul_le_mul_of_nonneg_left hcard hk0]
-  exact_mod_cast hreal
+  exact_mod_cast (by nlinarith [mul_le_mul_of_nonneg_left hcard (Nat.cast_nonneg k : (0 : ℝ) ≤ k),
+    (Nat.cast_nonneg N : (0 : ℝ) ≤ N)] : (N : ℝ) ≤ k * A.card)

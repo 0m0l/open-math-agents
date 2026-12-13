@@ -1,237 +1,205 @@
 import OMAStatements.S_mo_270358
+import Mathlib
 
--- Problem: mo-270358 (statement written in this run, statements/mo-270358.lean)
--- Credit: @julianibarz
+namespace OMA.S_mo_270358.W250
 
-namespace OMA
-namespace PulseOverlap
+open Set MeasureTheory
 
-open Set MeasureTheory S_mo_270358
-open scoped ENNReal
+def W (w : Window) : Set ℝ := Icc w.left w.right
 
-private def windowSet (u : Window) : Set ℝ :=
-  Icc u.left u.right
+theorem W_meet (c u : Window) : W (meet c u) = W c ∩ W u := by
+  simp [W, meet, Set.Icc_inter_Icc]
 
-private theorem fullPulse {p : ℝ} (hp : 0 < p) (z : ℝ) : pulse p p z := by
-  have hleft := (le_div_iff₀ hp).mp (Int.floor_le (z / p))
-  have hright := (div_lt_iff₀ hp).mp (Int.lt_floor_add_one (z / p))
-  refine ⟨⌊z / p⌋, hleft, ?_⟩
-  rw [add_mul, one_mul] at hright
-  exact hright.le
+theorem fin_vol (c : Window) (s : Set ℝ) : volume (W c ∩ s) ≠ ⊤ := by
+  apply ne_top_of_le_ne_top (b := volume (W c))
+  · simp [W, Real.volume_Icc]
+  · exact measure_mono inter_subset_left
 
-private theorem window_bounds {w p R : ℝ} (hp : 0 < p)
-    {u : Window} (hu : u ∈ windows w p R) : 0 ≤ u.left ∧ u.right ≤ R := by
-  by_cases h : w = p
-  · simp [windows, h] at hu
-    subst u
-    exact ⟨le_rfl, le_rfl⟩
-  · rw [windows, if_neg h] at hu
-    obtain ⟨i, _, rfl⟩ := List.mem_map.mp hu
-    exact ⟨mul_nonneg (Nat.cast_nonneg i) hp.le, min_le_left _ _⟩
+theorem meas_U (L : List Window) : MeasurableSet (⋃ w ∈ L, W w) := by
+  apply MeasurableSet.biUnion (L.finite_toSet.countable)
+  intro w _
+  exact measurableSet_Icc
 
-private theorem window_on {w p R : ℝ} (hp : 0 < p)
-    {u : Window} (hu : u ∈ windows w p R) {z : ℝ} (hz : z ∈ windowSet u) :
-    pulse w p z := by
-  by_cases h : w = p
-  · subst w
-    exact fullPulse hp z
-  · rw [windows, if_neg h] at hu
-    obtain ⟨i, _, rfl⟩ := List.mem_map.mp hu
-    refine ⟨(i : ℤ), ?_, ?_⟩
-    · simpa only [Int.cast_natCast] using hz.1
-    · have hz' : z ≤ min R ((i : ℝ) * p + w) := hz.2
-      simpa only [Int.cast_natCast] using le_trans hz' (min_le_right _ _)
+theorem ul (L : List Window) : ∀ c, unionLength L c = volume.real (W c ∩ ⋃ w ∈ L, W w) := by
+  induction L with
+  | nil => intro c; simp [unionLength]
+  | cons u rest ih =>
+    intro c
+    simp only [unionLength]
+    rw [ih c, ih (meet c u)]
+    have hset : W c ∩ ⋃ w ∈ u :: rest, W w = (W c ∩ W u) ∪ (W c ∩ ⋃ w ∈ rest, W w) := by
+      ext x; simp
+      tauto
+    have hint : (W c ∩ W u) ∩ (W c ∩ ⋃ w ∈ rest, W w) = W (meet c u) ∩ ⋃ w ∈ rest, W w := by
+      rw [W_meet]; ext x; simp; tauto
+    have key := measureReal_union_add_inter (μ := volume) (s := W c ∩ W u)
+      (t := W c ∩ ⋃ w ∈ rest, W w) ((measurableSet_Icc).inter (meas_U rest))
+      (fin_vol c _) (fin_vol c _)
+    rw [hint] at key
+    rw [hset]
+    have h2 : volume.real (W c ∩ W u) = max ((meet c u).right - (meet c u).left) 0 := by
+      rw [← W_meet]; simp [W, Real.volume_real_Icc]
+    linarith
 
-private theorem on_segment_in_window {w p R x y : ℝ} (hp : 0 < p) (hw : w ≤ p)
-    (hx : 0 ≤ x) (hxy : x ≤ y) (hy : y ≤ R) (hon : ∀ z ∈ Icc x y, pulse w p z) :
-    ∃ u ∈ windows w p R, u.left ≤ x ∧ y ≤ u.right := by
-  by_cases h : w = p
-  · exact ⟨⟨0, R⟩, by simp [windows, h], hx, hy⟩
-  · have hwp : w < p := lt_of_le_of_ne hw h
-    obtain ⟨j, hjx, hxj⟩ := hon x ⟨le_rfl, hxy⟩
-    have hj : 0 ≤ j := by
-      by_contra! hj
-      have hj' : (j : ℝ) ≤ -1 := by exact_mod_cast (show j ≤ -1 by omega)
-      have := mul_le_mul_of_nonneg_right hj' hp.le
-      linarith
-    -- A segment continuing beyond this pulse would meet the gap before the next one.
-    have hyj : y ≤ (j : ℝ) * p + w := by
-      by_contra! hyj
-      let r := (j : ℝ) * p + w
-      let s := ((j : ℝ) + 1) * p
-      have hrs : r < s := by dsimp [r, s]; linarith
-      obtain ⟨z, hrz, hzs⟩ := exists_between (lt_min hyj hrs)
-      obtain ⟨i, hiz, hzi⟩ := hon z
-        ⟨hxj.trans hrz.le, (lt_min_iff.mp hzs).1.le⟩
-      by_cases hij : i ≤ j
-      · have hij' : (i : ℝ) ≤ (j : ℝ) := by exact_mod_cast hij
-        have := mul_le_mul_of_nonneg_right hij' hp.le
-        linarith
-      · have hji : (j : ℝ) + 1 ≤ (i : ℝ) := by
-          exact_mod_cast (show j + 1 ≤ i by omega)
-        have := mul_le_mul_of_nonneg_right hji hp.le
-        have hznext : z < ((j : ℝ) + 1) * p := (lt_min_iff.mp hzs).2
-        linarith
-    let n := j.toNat
-    have hn : (n : ℝ) = (j : ℝ) := by
-      exact_mod_cast Int.toNat_of_nonneg hj
-    refine ⟨⟨(n : ℝ) * p, min R ((n : ℝ) * p + w)⟩, ?_, ?_, ?_⟩
-    · rw [windows, if_neg h]
-      apply List.mem_map.mpr
-      refine ⟨n, List.mem_range.mpr (Nat.lt_succ_of_le (Nat.le_floor ?_)), rfl⟩
-      rw [le_div_iff₀ hp, hn]
-      exact hjx.trans (hxy.trans hy)
-    · simpa only [hn] using hjx
-    · exact le_min hy (by simpa only [hn] using hyj)
+theorem pulse_full (p z : ℝ) (hp : 0 < p) : pulse p p z := by
+  refine ⟨⌊z / p⌋, ?_, ?_⟩
+  · have := Int.floor_le (z / p)
+    have h := (le_div_iff₀ hp).mp this
+    linarith
+  · have := Int.lt_floor_add_one (z / p)
+    have h := (div_lt_iff₀ hp).mp this
+    nlinarith
 
-private def windowUnion (l : List Window) : Set ℝ :=
-  {r | ∃ u ∈ l, r ∈ windowSet u}
+theorem window_bounds (w p R : ℝ) (hp : 0 < p) (hR : 0 ≤ R) (v : Window)
+    (hv : v ∈ windows w p R) : 0 ≤ v.left ∧ v.right ≤ R := by
+  unfold windows at hv
+  split_ifs at hv with h
+  · simp at hv; subst hv; simp [hR]
+  · simp at hv
+    obtain ⟨i, _, rfl⟩ := hv
+    refine ⟨by positivity, min_le_left _ _⟩
 
-private theorem mem_phases {K r : ℝ} {u v : Window} :
-    r ∈ windowSet (phases K u v) ↔
-      ∃ x : ℝ, v.left ≤ x ∧ x + K ≤ v.right ∧
-        u.left ≤ x + r ∧ x + K + r ≤ u.right := by
-  by_cases h : u.left + K ≤ u.right ∧ v.left + K ≤ v.right
-  · rw [phases, if_pos h]
-    change (u.left - v.right + K ≤ r ∧ r ≤ u.right - v.left - K) ↔ _
+theorem window_pulse (w p R : ℝ) (hp : 0 < p) (v : Window)
+    (hv : v ∈ windows w p R) (z : ℝ) (hz : z ∈ W v) : pulse w p z := by
+  unfold windows at hv
+  split_ifs at hv with h
+  · subst h; exact pulse_full w z hp
+  · simp at hv
+    obtain ⟨i, _, rfl⟩ := hv
+    simp [W] at hz
+    exact ⟨i, by exact_mod_cast hz.1, by exact_mod_cast hz.2.2⟩
+
+theorem cover (w p R s t : ℝ) (hw : 0 ≤ w) (hwp : w ≤ p) (hp : 0 < p) (hs : 0 ≤ s)
+    (hst : s ≤ t) (htR : t ≤ R) (h : ∀ z ∈ Icc s t, pulse w p z) :
+    ∃ u ∈ windows w p R, u.left ≤ s ∧ t ≤ u.right := by
+  by_cases hE : w = p
+  · refine ⟨⟨0, R⟩, ?_, hs, htR⟩
+    simp [windows, hE]
+  have hlt : w < p := lt_of_le_of_ne hwp hE
+  obtain ⟨j, hj1, hj2⟩ := h s ⟨le_rfl, hst⟩
+  have ht : t ≤ (j : ℝ) * p + w := by
+    by_contra hc
+    push_neg at hc
+    set q := min t (((j : ℝ) * p + w + ((j : ℝ) + 1) * p) / 2) with hq
+    have hq1 : (j : ℝ) * p + w < q := by
+      rw [hq]; apply lt_min hc; linarith
+    have hq2 : q < ((j : ℝ) + 1) * p := by
+      rw [hq]; apply lt_of_le_of_lt (min_le_right _ _); linarith
+    have hqs : s ≤ q := by linarith
+    have hqt : q ≤ t := min_le_left _ _
+    obtain ⟨i, hi1, hi2⟩ := h q ⟨hqs, hqt⟩
+    have : (i : ℝ) < (j : ℝ) + 1 := by
+      by_contra hc2; push_neg at hc2
+      nlinarith
+    have hij : i ≤ j := by
+      have : (i : ℝ) < ((j + 1 : ℤ) : ℝ) := by push_cast; exact this
+      have := Int.cast_lt.mp this
+      omega
+    rcases lt_or_eq_of_le hij with hl | he
+    · have : (i : ℝ) + 1 ≤ j := by exact_mod_cast hl
+      nlinarith
+    · subst he; linarith
+  have hj0 : 0 ≤ j := by
+    have : (-1 : ℝ) < j := by
+      by_contra hc; push_neg at hc
+      nlinarith
+    have : (-1 : ℤ) < j := by exact_mod_cast this
+    omega
+  have hjR : (j.toNat : ℝ) ≤ R / p := by
+    rw [le_div_iff₀ hp]
+    have : ((j.toNat : ℤ) : ℝ) = (j : ℝ) := by rw [Int.toNat_of_nonneg hj0]
+    push_cast at this
+    rw [this]; linarith
+  refine ⟨⟨(j.toNat : ℝ) * p, min R ((j.toNat : ℝ) * p + w)⟩, ?_, ?_, ?_⟩
+  · simp only [windows, hE, if_false, List.mem_map, List.mem_range]
+    refine ⟨j.toNat, ?_, rfl⟩
+    have := Nat.le_floor hjR
+    omega
+  · have : ((j.toNat : ℤ) : ℝ) = (j : ℝ) := by rw [Int.toNat_of_nonneg hj0]
+    push_cast at this
+    simp only [this]; exact hj1
+  · have : ((j.toNat : ℤ) : ℝ) = (j : ℝ) := by rw [Int.toNat_of_nonneg hj0]
+    push_cast at this
+    simp only [this]; exact le_min htR ht
+
+theorem mem_phases (K r : ℝ) (u v : Window) : r ∈ W (phases K u v) ↔
+    (u.left + K ≤ u.right ∧ v.left + K ≤ v.right ∧ u.left - v.right + K ≤ r ∧
+      r ≤ u.right - v.left - K) := by
+  unfold phases
+  split_ifs with h
+  · simp [W, h]
+  · simp only [W, mem_Icc]
     constructor
-    · rintro ⟨hrl, hrr⟩
-      -- Start at the later of the two left endpoints in the original coordinates.
-      let x := max v.left (u.left - r)
-      have hvl : v.left ≤ x := le_max_left _ _
-      have hul : u.left - r ≤ x := le_max_right _ _
-      have hvr : x ≤ v.right - K := max_le (by linarith [h.2]) (by linarith)
-      have hur : x ≤ u.right - K - r := max_le (by linarith) (by linarith [h.1])
-      exact ⟨x, hvl, by linarith, by linarith, by linarith⟩
-    · rintro ⟨x, hvl, hvr, hul, hur⟩
-      exact ⟨by linarith, by linarith⟩
-  · rw [phases, if_neg h]
-    change (1 ≤ r ∧ r ≤ 0) ↔ _
-    constructor
-    · rintro ⟨hrl, hrr⟩
-      linarith
-    · rintro ⟨x, hvl, hvr, hul, hur⟩
-      exact (h ⟨by linarith, by linarith⟩).elim
+    · intro h'; linarith [h'.1, h'.2]
+    · intro h'; exact absurd ⟨h'.1, h'.2.1⟩ h
 
-private noncomputable def phaseWindows (k a b T S : ℝ) : List Window :=
-  (windows a T (2 * T)).flatMap fun u =>
-    (windows b S T).map fun v => phases (max k 0) u v
-
-private theorem mem_phaseWindows {k a b T S r : ℝ} :
-    r ∈ windowUnion (phaseWindows k a b T S) ↔
-      ∃ u ∈ windows a T (2 * T), ∃ v ∈ windows b S T,
-        r ∈ windowSet (phases (max k 0) u v) := by
-  constructor
-  · rintro ⟨d, hd, hr⟩
-    obtain ⟨u, hu, hd⟩ := List.mem_flatMap.mp hd
-    obtain ⟨v, hv, rfl⟩ := List.mem_map.mp hd
-    exact ⟨u, hu, v, hv, hr⟩
-  · rintro ⟨u, hu, v, hv, hr⟩
-    exact ⟨_, List.mem_flatMap.mpr ⟨u, hu, List.mem_map.mpr ⟨v, hv, rfl⟩⟩, hr⟩
-
-private theorem favourable_eq {k a b T S : ℝ} (hT : 0 < T) (hS : 0 < S)
-    (ha : a ≤ T) (hb : b ≤ S) :
-    favourable k a b T S = windowSet ⟨0, T⟩ ∩ windowUnion (phaseWindows k a b T S) := by
+theorem fav_eq (k a b T S : ℝ) (hT : 0 < T) (hS : 0 < S) (ha : 0 ≤ a) (haT : a ≤ T)
+    (hb : 0 ≤ b) (hbS : b ≤ S) :
+    favourable k a b T S = W ⟨0, T⟩ ∩ ⋃ w ∈ ((windows a T (2 * T)).flatMap fun u =>
+      (windows b S T).map fun v => phases (max k 0) u v), W w := by
   ext r
+  simp only [favourable, mem_setOf_eq, mem_inter_iff, mem_iUnion, List.mem_flatMap,
+    List.mem_map, exists_prop]
   constructor
-  · rintro ⟨hr, x, y, hx, hxy, hy, hlen, hon⟩
-    refine ⟨hr, mem_phaseWindows.mpr ?_⟩
-    have hshift : ∀ z ∈ Icc (x + r) (y + r), pulse a T z := by
-      intro z hz
-      have hzr : z - r ∈ Icc x y := ⟨by linarith [hz.1], by linarith [hz.2]⟩
-      simpa only [sub_add_cancel] using (hon (z - r) hzr).1
-    obtain ⟨u, hu, hul, hur⟩ := on_segment_in_window (R := 2 * T) hT ha
-      (add_nonneg hx hr.1) (add_le_add_left hxy r) (by linarith [hr.2]) hshift
-    obtain ⟨v, hv, hvl, hvr⟩ := on_segment_in_window hS hb hx hxy hy
-      (fun z hz => (hon z hz).2)
-    have hK : max k 0 ≤ y - x := max_le hlen (sub_nonneg.mpr hxy)
-    exact ⟨u, hu, v, hv, mem_phases.mpr ⟨x, hvl, by linarith, hul, by linarith⟩⟩
-  · rintro ⟨hr, hc⟩
-    obtain ⟨u, hu, v, hv, hd⟩ := mem_phaseWindows.mp hc
-    obtain ⟨x, hvl, hvr, hul, hur⟩ := mem_phases.mp hd
-    obtain ⟨hv0, hvT⟩ := window_bounds hS hv
-    refine ⟨hr, x, x + max k 0, hv0.trans hvl, ?_, hvr.trans hvT, ?_, ?_⟩
-    · linarith [le_max_right k (0 : ℝ)]
-    · linarith [le_max_left k (0 : ℝ)]
+  · rintro ⟨hr, x, y, hx, hxy, hyT, hk, h⟩
+    refine ⟨by simpa [W] using hr, ?_⟩
+    obtain ⟨u, hu, hu1, hu2⟩ := cover a T (2 * T) (x + r) (y + r) ha haT hT
+      (by linarith [hr.1]) (by linarith) (by linarith [hr.2])
+      (fun z hz => by
+        have := (h (z - r) ⟨by linarith [hz.1], by linarith [hz.2]⟩).1
+        simpa using this)
+    obtain ⟨v, hv, hv1, hv2⟩ := cover b S T x y hb hbS hS hx hxy hyT
+      (fun z hz => (h z hz).2)
+    refine ⟨phases (max k 0) u v, ⟨u, hu, v, hv, rfl⟩, ?_⟩
+    rw [mem_phases]
+    have hK : max k 0 ≤ y - x := max_le hk (by linarith)
+    refine ⟨by linarith, by linarith, by linarith, by linarith⟩
+  · rintro ⟨hr, w, ⟨u, hu, v, hv, rfl⟩, hw⟩
+    simp only [W, mem_Icc] at hr
+    rw [mem_phases] at hw
+    obtain ⟨h1, h2, h3, h4⟩ := hw
+    have hK0 : 0 ≤ max k 0 := le_max_right _ _
+    have hKk : k ≤ max k 0 := le_max_left _ _
+    obtain ⟨hv0, hvT⟩ := window_bounds b S T hS hT.le v hv
+    refine ⟨hr, max (u.left - r) v.left, min (u.right - r) v.right, ?_, ?_, ?_, ?_, ?_⟩
+    · exact le_trans hv0 (le_max_right _ _)
+    · apply max_le <;> apply le_min <;> linarith
+    · exact le_trans (min_le_right _ _) hvT
+    · have : max k 0 ≤ min (u.right - r) v.right - max (u.left - r) v.left := by
+        rcases le_total (u.right - r) v.right with h5 | h5 <;>
+        rcases le_total (u.left - r) v.left with h6 | h6 <;>
+        simp only [min_eq_left, min_eq_right, max_eq_left, max_eq_right, h5, h6] <;> linarith
+      linarith
     · intro z hz
-      exact ⟨window_on hT hu ⟨by linarith [hz.1], by linarith [hz.2]⟩,
-        window_on hS hv ⟨hvl.trans hz.1, hz.2.trans hvr⟩⟩
+      obtain ⟨hz1, hz2⟩ := hz
+      refine ⟨window_pulse a T (2 * T) hT u hu (z + r) ?_, window_pulse b S T hS v hv z ?_⟩
+      · simp only [W, mem_Icc]
+        constructor
+        · linarith [le_max_left (u.left - r) v.left]
+        · linarith [min_le_left (u.right - r) v.right]
+      · simp only [W, mem_Icc]
+        exact ⟨le_trans (le_max_right _ _) hz1, le_trans hz2 (min_le_right _ _)⟩
 
-private theorem windowUnion_cons (u : Window) (rest : List Window) :
-    windowUnion (u :: rest) = windowSet u ∪ windowUnion rest := by
-  ext r
-  constructor
-  · rintro ⟨v, hv, hr⟩
-    rcases List.mem_cons.mp hv with heq | hrest
-    · subst v
-      exact Or.inl hr
-    · exact Or.inr ⟨v, hrest, hr⟩
-  · rintro (hr | ⟨v, hv, hr⟩)
-    · exact ⟨u, List.mem_cons_self, hr⟩
-    · exact ⟨v, List.mem_cons_of_mem u hv, hr⟩
-
-private theorem measurable_windowUnion (l : List Window) :
-    MeasurableSet (windowUnion l) := by
-  induction l with
-  | nil => simp [windowUnion]
-  | cons u rest ih =>
-      rw [windowUnion_cons]
-      exact measurableSet_Icc.union ih
-
-private theorem windowSet_meet (c u : Window) :
-    windowSet (meet c u) = windowSet c ∩ windowSet u := by
-  exact Icc_inter_Icc.symm
-
-private theorem finite_window (c : Window) : volume (windowSet c) ≠ ∞ := by
-  rw [windowSet, Real.volume_Icc]
-  exact ENNReal.ofReal_ne_top
-
-private theorem unionLength_eq_volume (l : List Window) (c : Window) :
-    unionLength l c = volume.real (windowSet c ∩ windowUnion l) := by
-  induction l generalizing c with
-  | nil => simp [unionLength, windowUnion]
-  | cons u rest ih =>
-      have hsplit : windowSet c ∩ windowUnion (u :: rest) =
-          windowSet (meet c u) ∪ (windowSet c ∩ windowUnion rest) := by
-        rw [windowUnion_cons, windowSet_meet, inter_union_distrib_left]
-      have hinter : windowSet (meet c u) ∩ (windowSet c ∩ windowUnion rest) =
-          windowSet (meet c u) ∩ windowUnion rest := by
-        rw [windowSet_meet]
-        ext r
-        simp only [mem_inter_iff]
-        tauto
-      have htail : MeasurableSet (windowSet c ∩ windowUnion rest) :=
-        measurableSet_Icc.inter (measurable_windowUnion rest)
-      have hadd := measureReal_union_add_inter htail (finite_window (meet c u))
-        (measure_ne_top_of_subset inter_subset_left (finite_window c))
-      rw [hinter] at hadd
-      have hhead : max ((meet c u).right - (meet c u).left) 0 =
-          volume.real (windowSet (meet c u)) := Real.volume_real_Icc.symm
-      simp only [unionLength, ih, hhead, hsplit]
-      linarith only [hadd]
-
-private theorem literalPulse_iff {w p : ℝ} (hp : 0 < p) (hw0 : 0 ≤ w) (hwp : w ≤ p) :
+theorem lit (w p : ℝ) (hp : 0 < p) (hw : 0 ≤ w) (hwp : w ≤ p) :
     (∃ f : ℝ → Prop, literalPulse w p f) ↔ w = p := by
   constructor
-  · rintro ⟨f, hper, hinterval⟩
-    have h0 : f 0 := (hinterval 0 ⟨le_rfl, hp.le⟩).mpr ⟨le_rfl, hw0⟩
-    have hp0 : f p := by
-      have hper0 : f p = f 0 := by simpa only [zero_add] using hper 0
-      exact hper0.symm ▸ h0
-    exact hwp.antisymm ((hinterval p ⟨hp.le, le_rfl⟩).mp hp0).2
+  · rintro ⟨f, hper, hf⟩
+    have h0 := (hf 0 ⟨le_rfl, hp.le⟩).mpr ⟨le_rfl, hw⟩
+    have hp' : f p := by
+      have := hper 0
+      simp only [zero_add] at this
+      rw [this]; exact h0
+    have := ((hf p ⟨hp.le, le_rfl⟩).mp hp').2
+    linarith
   · rintro rfl
-    refine ⟨fun _ => True, fun _ => rfl, ?_⟩
-    intro x hx
-    exact ⟨fun _ => hx, fun _ => trivial⟩
+    refine ⟨fun _ => True, ?_, ?_⟩
+    · intro x; rfl
+    · intro x hx; simp [hx]
 
-end PulseOverlap
-end OMA
+end OMA.S_mo_270358.W250
 
-open MeasureTheory OMA.S_mo_270358 OMA.PulseOverlap
-
+open OMA.S_mo_270358 OMA.S_mo_270358.W250 in
 theorem OMA.solution : type_of% @OMA.S_mo_270358.main := by
-  intro k a b T S hT hS ha0 ha hb0 hb
-  refine ⟨?_, literalPulse_iff hT ha0 ha, literalPulse_iff hS hb0 hb⟩
-  change volume.real (favourable k a b T S) / T =
-    unionLength (phaseWindows k a b T S) ⟨0, T⟩ / T
-  rw [favourable_eq hT hS ha hb, unionLength_eq_volume]
+  intro k a b T S hT hS ha haT hb hbS
+  refine ⟨?_, lit a T hT ha haT, lit b S hS hb hbS⟩
+  rw [fav_eq k a b T S hT hS ha haT hb hbS, overlapProbability, ul]

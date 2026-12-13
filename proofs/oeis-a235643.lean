@@ -1,4 +1,5 @@
 import OMAStatements.S_oeis_a235643
+open PowerSeries
 
 -- Problem: A235643: Total number of sides of a tetraflake-like fractal after n iterations, a(1) = 16 (see comments).
 -- Upstream: formal-conjectures statements/oeis-a235643.lean:0 (declaration OMA.S_oeis_a235643.main)
@@ -90,24 +91,24 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a235643.main := by
       have h := congrArg (fun x : ℕ => (x : ℚ)) (hR k)
       push_cast at h
       linarith
-    have e : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) *
-        (7 * PowerSeries.X ^ 2 - 6 * PowerSeries.X + 1) =
-        (PowerSeries.C : ℚ →+* PowerSeries ℚ) 7 *
-            (PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * PowerSeries.X ^ 2)
-          - (PowerSeries.C : ℚ →+* PowerSeries ℚ) 6 *
-            (PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * PowerSeries.X ^ 1)
-          + PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) := by
+    have e : mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) *
+        (7 * X ^ 2 - 6 * X + 1) =
+        (C : ℚ →+* PowerSeries ℚ) 7 *
+            (mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * X ^ 2)
+          - (C : ℚ →+* PowerSeries ℚ) 6 *
+            (mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * X ^ 1)
+          + mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) := by
       simp only [map_ofNat]
       ring
-    have e2 : (4 * PowerSeries.X * (-7 * PowerSeries.X + 4) : PowerSeries ℚ) =
-        PowerSeries.X ^ 1 * (PowerSeries.C : ℚ →+* PowerSeries ℚ) 16
-          - PowerSeries.X ^ 2 * (PowerSeries.C : ℚ →+* PowerSeries ℚ) 28 := by
+    have e2 : (4 * X * (-7 * X + 4) : PowerSeries ℚ) =
+        X ^ 1 * (C : ℚ →+* PowerSeries ℚ) 16
+          - X ^ 2 * (C : ℚ →+* PowerSeries ℚ) 28 := by
       simp only [map_ofNat]
       ring
     rw [e, e2]
     ext n
-    simp only [map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_mul_C,
-      PowerSeries.coeff_mul_X_pow', PowerSeries.coeff_mk, PowerSeries.coeff_X_pow]
+    simp only [map_add, map_sub, coeff_C_mul, coeff_mul_C,
+      coeff_mul_X_pow', coeff_mk, coeff_X_pow]
     rcases Nat.lt_or_ge n 3 with hn | hn
     · interval_cases n
       · norm_num

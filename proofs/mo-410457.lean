@@ -36,10 +36,6 @@ noncomputable def binaryCode (c s x : ℝ) := if x < c then c - s else c + s
 /-- Shannon entropy of a binary output with probabilities `p` and `1-p` in bits. -/
 noncomputable def binaryEntropyBits (p : ℝ) : ℝ := Real.binEntropy p / Real.log 2
 
-theorem binaryEntropyBits_le_one (p : ℝ) : binaryEntropyBits p ≤ 1 := by
-  unfold binaryEntropyBits
-  exact (div_le_one (Real.log_pos (by norm_num))).mpr Real.binEntropy_le_log_two
-
 theorem code_dist_sq (c s x : ℝ) : (x - binaryCode c s x)^2 = (|x-c|-s)^2 := by
   by_cases h : x < c
   · rw [binaryCode, if_pos h, abs_of_neg (sub_neg.mpr h)]; ring
@@ -59,57 +55,6 @@ theorem lower_label_iff {c s x : ℝ} (hs : 0 < s) :
   · simp [binaryCode, h]
   · have hn : c+s ≠ c-s := by linarith
     simp [binaryCode, h, hn]
-
-/-- An arbitrary real source on a probability space. The reconstruction is
-measurable, nearest among its at most `k` available cells, within entropy budget,
-and has error `1-s² < 1`. -/
-theorem strict_binary_improvement {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω)
-    [IsProbabilityMeasure μ] (X : Ω → ℝ) (hm : Measurable X) (hv : variance X μ = 1)
-    {k : ℕ} (hk : 2 ≤ k) {H : ℝ} (hH : 1 ≤ H) :
-    let c := ∫ ω, X ω ∂μ
-    let s := ∫ ω, |X ω-c| ∂μ
-    0 < s ∧ (c-s < c+s) ∧ ({c-s, c+s} : Finset ℝ).card ≤ k ∧
-    Measurable (fun ω => binaryCode c s (X ω)) ∧
-    (∀ ω, binaryCode c s (X ω) ∈ ({c-s,c+s} : Finset ℝ)) ∧
-    (∀ ω, (X ω - binaryCode c s (X ω))^2 = min ((X ω-(c-s))^2) ((X ω-(c+s))^2)) ∧
-    binaryEntropyBits (μ.real {ω | binaryCode c s (X ω) = c-s}) ≤ H ∧
-    (∫ ω, (X ω - binaryCode c s (X ω))^2 ∂μ) = 1-s^2 ∧ 1-s^2 < 1 := by
-  classical
-  dsimp only
-  let c := ∫ ω, X ω ∂μ
-  let Y := fun ω => |X ω - c|
-  let s := ∫ ω, Y ω ∂μ
-  have hX : MemLp X 2 μ := memLp_two_of_variance_ne_zero hm.aestronglyMeasurable (by rw [hv]; norm_num)
-  have hZ : MemLp (fun ω => X ω - c) 2 μ := hX.sub (memLp_const c)
-  have hY : MemLp Y 2 μ := by simpa only [Y, Real.norm_eq_abs] using hZ.norm
-  have hYsq : (∫ ω, (Y ω)^2 ∂μ) = 1 := by
-    simpa only [Y, sq_abs, c] using (variance_eq_integral hm.aemeasurable).symm.trans hv
-  have hsnonneg : 0 ≤ s := integral_nonneg (fun ω => abs_nonneg _)
-  have hs : 0 < s := by
-    by_contra! h
-    have he : (∫ ω, Y ω ∂μ) = 0 := le_antisymm h hsnonneg
-    have hae := (integral_eq_zero_iff_of_nonneg (f := Y) (fun ω => abs_nonneg _)
-      (hY.integrable (by norm_num))).mp he
-    have zero : (∫ ω, (Y ω)^2 ∂μ) = 0 := by
-      calc (∫ ω, (Y ω)^2 ∂μ) = ∫ _, (0:ℝ) ∂μ := by
-             apply integral_congr_ae
-             filter_upwards [hae] with ω hω
-             change Y ω = 0 at hω
-             simp [hω]
-           _ = 0 := by simp
-    linarith
-  have hd : (∫ ω, (X ω-binaryCode c s (X ω))^2 ∂μ) = 1 - s^2 := by
-    calc _ = ∫ ω, (Y ω-s)^2 ∂μ := by simp_rw [code_dist_sq]; rfl
-         _ = variance Y μ := (variance_eq_integral hY.aemeasurable).symm
-         _ = _ := by rw [variance_eq_sub hY]; change (∫ ω, (Y ω)^2 ∂μ) - s^2 = _; rw [hYsq]
-  have hcard : ({c-s, c+s} : Finset ℝ).card ≤ 2 := by
-    calc _ ≤ ({c+s} : Finset ℝ).card + 1 := Finset.card_insert_le ..
-         _ = 2 := by simp
-  refine ⟨hs, by linarith, hcard.trans hk, ?_, ?_, fun _ => code_is_nearest hs.le,
-    (binaryEntropyBits_le_one _).trans hH, hd, by nlinarith [sq_pos_of_pos hs]⟩
-  · exact Measurable.ite (measurableSet_lt hm measurable_const) measurable_const measurable_const
-  · intro ω; unfold binaryCode; split <;> simp_all
-
 
 end ScalarQuantization
 
@@ -279,12 +224,6 @@ private theorem integral_atom (f : ℝ → ℝ) {w : ℝ} (hw : 0 ≤ w) (x : �
     (∫ a, f a ∂(atom w x)) = w*f x := by
   simp [atom,integral_smul_measure,ENNReal.toReal_ofReal hw]
 
-/-- Every real-valued function is integrable on this finite atomic law. -/
-theorem integrable_law (M : ℕ) (f : ℝ → ℝ) : Integrable f (law M) := by
-  apply Integrable.add_measure (integrable_atom ..)
-  apply integrable_finsetSum_measure.mpr
-  exact fun _ _ => (integrable_atom ..).add_measure (integrable_atom ..)
-
 /-- The finite sums give the Bochner integral under the specified atomic law. -/
 theorem integral_law {M : ℕ} (hm : 0 < M) (f : ℝ → ℝ) :
     (∫ x, f x ∂(law M)) = expect M f := by
@@ -416,25 +355,6 @@ theorem binary_entropy_eq (μ : Measure ℝ) [IsProbabilityMeasure μ] (c : ℝ)
   simp [outputEntropy, diff, evt, probReal_compl_eq_one_sub meas,
     binaryEntropyBits, Real.binEntropy_eq_negMulLog_add_negMulLog_one_sub]
 
-/-- At entropy budget at least one bit and at least two allowed words,
-no variance-one distribution attains the worst-case supremum. -/
-theorem optimal_lt_one (μ : Measure ℝ) [IsProbabilityMeasure μ] (hv : variance id μ = 1)
-    {k : ℕ} (hk : 2 ≤ k) {H : ℝ} (hH : 1 ≤ H) : optimal μ k H < 1 := by
-  classical
-  let c := ∫ x, id x ∂μ
-  let s := ∫ x, |id x-c| ∂μ
-  obtain ⟨hs,hcs,hcard,meas,mem,close,ent,herr,hlt⟩ := strict_binary_improvement μ id measurable_id hv hk hH
-  have had : admissible μ k H {c-s,c+s} (binaryCode c s) := by
-    refine ⟨by simp,hcard,meas,mem,?_,(binary_entropy_eq μ c hs).le.trans ent⟩
-    intro x u hu
-    rw [code_is_nearest hs.le]
-    rcases Finset.mem_insert.mp hu with rfl | h
-    · exact min_le_left ..
-    · obtain rfl := Finset.mem_singleton.mp h; exact min_le_right ..
-  apply lt_of_le_of_lt (csInf_le (errors_bounded μ k H) (show 1-s^2 ∈ errors μ k H from
-    ⟨_, _, had, herr.symm⟩)) hlt
-
-
 /-- A one-word code recovers the same real number for every input. -/
 theorem one_code_optimal (μ : Measure ℝ) [IsProbabilityMeasure μ] (hv : variance id μ = 1)
     {H : ℝ} (hH : 0 ≤ H) : optimal μ 1 H = 1 := by
@@ -466,44 +386,6 @@ instance : IsProbabilityMeasure fairSigns := by
   apply isProbabilityMeasure_iff_real.mpr
   simpa using fair_integral (fun _ => 1)
 
-theorem fair_variance : variance id fairSigns = 1 := by
-  rw [variance_eq_integral aemeasurable_id, fair_integral id, fair_integral]; norm_num
-
-private theorem separated_entropy (Q : Finset ℝ) (r : ℝ → ℝ) (hm : Measurable r)
-    (hL : r (-1) ∈ Q) (hR : r 1 ∈ Q) (hd : r (-1) ≠ r 1) : outputEntropy fairSigns Q r = 1 := by
-  classical
-  have prob (u : ℝ) : fairSigns.real {x | r x = u} =
-      ((if r (-1) = u then 1 else 0) + (if r 1 = u then 1 else 0))/2 := by
-    have hs : MeasurableSet {x | r x = u} := hm (measurableSet_singleton u)
-    rw [← integral_indicator_one hs, fair_integral]
-    simp only [Set.indicator, Set.mem_ofPred_eq, Pi.one_apply]
-  let L := Real.negMulLog ((2:ℝ)⁻¹)
-  have term (u : ℝ) : Real.negMulLog (fairSigns.real {x | r x = u}) =
-      (if u = r (-1) then L else 0) + (if u = r 1 then L else 0) := by
-    rw [prob]
-    by_cases h₁ : u = r (-1) <;> by_cases h₂ : u = r 1 <;> simp_all [eq_comm, L]
-  have mass : L+L = Real.log 2 := by
-    rw [← Real.binEntropy_two_inv, Real.binEntropy_eq_negMulLog_add_negMulLog_one_sub]
-    norm_num [L]
-  unfold outputEntropy
-  simp_rw [term]
-  rw [Finset.sum_add_distrib]
-  simp [hL, hR, mass]; norm_num
-
-/-- For entropy budgets below one bit the Rademacher law attains the supremum. -/
-theorem fair_attains {k : ℕ} (hk : 1 ≤ k) {H : ℝ} (h0 : 0 ≤ H) (h1 : H < 1) :
-    optimal fairSigns k H = 1 := by
-  apply le_antisymm ((optimal_le_variance fairSigns hk h0).trans_eq fair_variance)
-  apply le_csInf ⟨_, constant_available fairSigns hk h0⟩
-  rintro _ ⟨Q,r,had,rfl⟩
-  have eqn : r (-1) = r 1 := by
-    by_contra hd
-    have e := separated_entropy Q r had.2.2.1 (had.2.2.2.1 _) (had.2.2.2.1 _) hd
-    linarith [had.2.2.2.2.2]
-  rw [fair_integral,eqn]
-  nlinarith [sq_nonneg (r 1)]
-
-
 /-- The set of maximizing probability laws in the question. -/
 def maximizers (k : ℕ) (H : ℝ) : Set (Measure ℝ) :=
   {μ | IsProbabilityMeasure μ ∧ variance id μ = 1 ∧
@@ -519,29 +401,6 @@ theorem mem_maximizers_iff {k : ℕ} (hk : 1 ≤ k) {H : ℝ} (hH : 0 ≤ H) (μ
     rintro _ ⟨ν, hν, hV, rfl⟩
     let _ := hν
     exact (optimal_le_variance ν hk hH).trans_eq (hV.trans hj.symm)
-
-/-- For finite k≥1 and H≥0 the argmax is empty exactly in the regime k≥2 and H≥1. -/
-theorem argmax_empty_iff {k : ℕ} (hk : 1 ≤ k) {H : ℝ} (hH : 0 ≤ H) :
-    maximizers k H = ∅ ↔ 2 ≤ k ∧ 1 ≤ H := by
-  constructor
-  · intro empty
-    by_contra h
-    have member : fairSigns ∈ maximizers k H := by
-      apply (mem_maximizers_iff hk hH _).mpr
-      refine ⟨inferInstance, fair_variance, ?_⟩
-      by_cases h2 : 2 ≤ k
-      · exact fair_attains hk hH (lt_of_not_ge fun one => h ⟨h2,one⟩)
-      · obtain rfl : k = 1 := by omega
-        exact one_code_optimal _ fair_variance hH
-    rw [empty] at member
-    exact member
-  · rintro ⟨h2, h1⟩
-    apply Set.eq_empty_iff_forall_notMem.mpr
-    intro μ hmem
-    obtain ⟨prob,hv,he⟩ := (mem_maximizers_iff hk hH μ).mp hmem
-    let _ := prob
-    exact (optimal_lt_one μ hv h2 h1).ne he
-
 
 end ScalarQuantization
 end

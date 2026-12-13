@@ -20,13 +20,6 @@ theorem average_not_prime (p : ℕ) (mod3 : (2*p+nextPrime p)%3=0) :
   have min : q ≤ r := Nat.find_min' (Nat.exists_infinite_primes (p+1)) ⟨by omega, prime⟩
   omega
 
-/-- A composite candidate always makes the prime iteration descend. -/
-theorem descent (p : ℕ) (hp : p.Prime) (h : ¬(2*p+nextPrime p).Prime) : f p < p := by
-  rcases OMA.R_oeis_a392508_R1.f_cases p hp with a | ⟨d, b⟩ | c
-  · exact (h a).elim
-  · exact (average_not_prime p d b).elim
-  · exact c.2
-
 end PrimeGap392508
 
 theorem OMA.solution : OMA.R_oeis_a392508_R1.H2 := by

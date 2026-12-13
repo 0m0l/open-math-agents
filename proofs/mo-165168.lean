@@ -54,7 +54,6 @@ lemma p_ne_BC : pB ≠ pC := coords_ne (by norm_num [pB, pC])
 lemma p_ne_BN : pB ≠ pN := coords_ne (by norm_num [pB, pN])
 lemma p_ne_BS : pB ≠ pS := coords_ne (by norm_num [pB, pS])
 lemma p_ne_CN : pC ≠ pN := coords_ne (by norm_num [pC, pN])
-lemma p_ne_CS : pC ≠ pS := coords_ne (by norm_num [pC, pS])
 lemma p_ne_NS : pN ≠ pS := coords_ne (by norm_num [pN, pS])
 
 lemma sphere_cond :
@@ -164,22 +163,14 @@ noncomputable def U3 : Tetrahedron :=
 noncomputable def famT : Finset Tetrahedron := {T1, T2}
 noncomputable def famU : Finset Tetrahedron := {U1, U2, U3}
 
-lemma T1_ne_T2 : T1 ≠ T2 := fun h => by
-  have := congr_arg (fun t : Tetrahedron => t.points 3) h
-  exact p_ne_NS this
+lemma tet_ne {s t : Tetrahedron} {i : Fin 4} (h : s.points i ≠ t.points i) : s ≠ t :=
+  fun e => h (congr_arg (fun u : Tetrahedron => u.points i) e)
 
-lemma U1_ne_U2 : U1 ≠ U2 := fun h => by
-  have := congr_arg (fun t : Tetrahedron => t.points 2) h
-  exact p_ne_AB this
+lemma T1_ne_T2 : T1 ≠ T2 := tet_ne (i := 3) (by simpa [T1, T2] using p_ne_NS)
 
-lemma U1_ne_U3 : U1 ≠ U3 := fun h => by
-  have := congr_arg (fun t : Tetrahedron => t.points 2) h
-  exact p_ne_AC this
-
-lemma U2_ne_U3 : U2 ≠ U3 := fun h => by
-  have := congr_arg (fun t : Tetrahedron => t.points 2) h
-  exact p_ne_BC this
-
+lemma U1_ne_U2 : U1 ≠ U2 := tet_ne (i := 2) (by simpa [U1, U2] using p_ne_AB)
+lemma U1_ne_U3 : U1 ≠ U3 := tet_ne (i := 2) (by simpa [U1, U3] using p_ne_AC)
+lemma U2_ne_U3 : U2 ≠ U3 := tet_ne (i := 2) (by simpa [U2, U3] using p_ne_BC)
 lemma range_T1_ne_T2 : Set.range T1.points ≠ Set.range T2.points := fun h => by
   have hmem : pN ∈ Set.range T1.points := ⟨3, rfl⟩
   rw [h] at hmem
@@ -266,6 +257,10 @@ lemma mem_region_iff (t : Tetrahedron) {x : Point} :
     · rw [Fin.sum_univ_four]; simpa [add_assoc] using hs
     · rw [Fin.sum_univ_four]; simpa [add_assoc] using hx
 
+private lemma hull_inter_subset (A B : Set Point) :
+    convexHull ℝ (A ∩ B) ⊆ convexHull ℝ A ∩ convexHull ℝ B :=
+  Set.subset_inter (convexHull_mono Set.inter_subset_left) (convexHull_mono Set.inter_subset_right)
+
 lemma isTet_T : IsTetrahedralization verts famT := by
   refine ⟨?_, ?_, ?_⟩
   · rintro t ht _ ⟨i, rfl⟩
@@ -312,9 +307,9 @@ lemma isTet_T : IsTetrahedralization verts famT := by
     rcases ht with rfl | rfl <;> rcases hu with rfl | rfl
     · exact absurd rfl htu
     · exact ⟨range_T1_ne_T2, Set.Subset.antisymm (fun x ⟨hx1, hx2⟩ => sub_inter hx1 hx2)
-        (Set.subset_inter (convexHull_mono Set.inter_subset_left) (convexHull_mono Set.inter_subset_right))⟩
+        (hull_inter_subset _ _)⟩
     · refine ⟨range_T1_ne_T2.symm, Set.Subset.antisymm (fun x ⟨hx2, hx1⟩ => ?_)
-        (Set.subset_inter (convexHull_mono Set.inter_subset_left) (convexHull_mono Set.inter_subset_right))⟩
+        (hull_inter_subset _ _)⟩
       rw [Set.inter_comm]; exact sub_inter hx1 hx2
     · exact absurd rfl htu
 
@@ -424,20 +419,20 @@ lemma isTet_U : IsTetrahedralization verts famU := by
     rcases ht with rfl | rfl | rfl <;> rcases hu with rfl | rfl | rfl
     · exact absurd rfl htu
     · exact ⟨range_U1_ne_U2, Set.Subset.antisymm (fun x ⟨hx1, hx2⟩ => sub_12 hx1 hx2)
-        (Set.subset_inter (convexHull_mono Set.inter_subset_left) (convexHull_mono Set.inter_subset_right))⟩
+        (hull_inter_subset _ _)⟩
     · exact ⟨range_U1_ne_U3, Set.Subset.antisymm (fun x ⟨hx1, hx3⟩ => sub_13 hx1 hx3)
-        (Set.subset_inter (convexHull_mono Set.inter_subset_left) (convexHull_mono Set.inter_subset_right))⟩
+        (hull_inter_subset _ _)⟩
     · refine ⟨range_U1_ne_U2.symm, Set.Subset.antisymm (fun x ⟨hx2, hx1⟩ => ?_)
-        (Set.subset_inter (convexHull_mono Set.inter_subset_left) (convexHull_mono Set.inter_subset_right))⟩
+        (hull_inter_subset _ _)⟩
       rw [Set.inter_comm]; exact sub_12 hx1 hx2
     · exact absurd rfl htu
     · exact ⟨range_U2_ne_U3, Set.Subset.antisymm (fun x ⟨hx2, hx3⟩ => sub_23 hx2 hx3)
-        (Set.subset_inter (convexHull_mono Set.inter_subset_left) (convexHull_mono Set.inter_subset_right))⟩
+        (hull_inter_subset _ _)⟩
     · refine ⟨range_U1_ne_U3.symm, Set.Subset.antisymm (fun x ⟨hx3, hx1⟩ => ?_)
-        (Set.subset_inter (convexHull_mono Set.inter_subset_left) (convexHull_mono Set.inter_subset_right))⟩
+        (hull_inter_subset _ _)⟩
       rw [Set.inter_comm]; exact sub_13 hx1 hx3
     · refine ⟨range_U2_ne_U3.symm, Set.Subset.antisymm (fun x ⟨hx3, hx2⟩ => ?_)
-        (Set.subset_inter (convexHull_mono Set.inter_subset_left) (convexHull_mono Set.inter_subset_right))⟩
+        (hull_inter_subset _ _)⟩
       rw [Set.inter_comm]; exact sub_23 hx2 hx3
     · exact absurd rfl htu
 
@@ -445,6 +440,29 @@ lemma inradius_eq (s : Tetrahedron) : s.inradius = (∑ i : Fin 4, (s.height i)�
   rw [Simplex.inradius_eq_abs_inv_sum]
   simp_rw [Simplex.excenterWeightsUnnorm_empty_apply]
   exact abs_of_pos (inv_pos.mpr (Finset.sum_pos (fun i _ => inv_pos.mpr (s.height_pos i)) Finset.univ_nonempty))
+
+lemma norm_pos_of_dots {s : Tetrahedron} {i : Fin 4} {n : Point} {d c : ℝ}
+    (hface : ∀ j : Fin 4, j ≠ i → ⟪s.points j, n⟫ = d) (hdot : |⟪s.points i, n⟫ - d| = c)
+    (hc : 0 < c) : 0 < ‖n‖ := by
+  by_contra h
+  have hn0 : n = 0 := norm_eq_zero.mp (le_antisymm (not_lt.mp h) (norm_nonneg n))
+  have hd0 : d = 0 := by
+    obtain ⟨j, hj⟩ : ∃ j : Fin 4, j ≠ i := by
+      fin_cases i
+      · exact ⟨1, by decide⟩
+      · exact ⟨0, by decide⟩
+      · exact ⟨0, by decide⟩
+      · exact ⟨0, by decide⟩
+    have := hface j hj
+    simp [hn0] at this
+    exact this.symm
+  simp [hn0, hd0] at hdot
+  linarith
+lemma lt_inradius_of_sum (s : Tetrahedron) (r : ℝ) (hr : 0 < r)
+    (h : ∑ i : Fin 4, (s.height i)⁻¹ < r⁻¹) : r < s.inradius := by
+  have hpos := Finset.sum_pos (fun i _ => inv_pos.mpr (s.height_pos i)) Finset.univ_nonempty
+  rw [inradius_eq]
+  simpa using (inv_lt_inv₀ (inv_pos.mpr hr) hpos).mpr h
 
 lemma height_le_dist_bary (s : Tetrahedron) (i j0 j1 j2 : Fin 4)
     (hj0 : j0 ≠ i) (hj1 : j1 ≠ i) (hj2 : j2 ≠ i) (w0 w1 w2 : ℝ) (hw : w0 + w1 + w2 = 1) :
@@ -519,21 +537,7 @@ lemma inv_height_lt_of_normal (s : Tetrahedron) (i : Fin 4) (n : Point) (d r c :
     (hr : 0 < r) (hc : 0 < c) (hface : ∀ j : Fin 4, j ≠ i → ⟪s.points j, n⟫ = d)
     (hdot : |⟪s.points i, n⟫ - d| = c) (hn_sq : r ^ 2 * ‖n‖ ^ 2 < c ^ 2) :
     (s.height i)⁻¹ < r⁻¹ := by
-  have hn_pos : 0 < ‖n‖ := by
-    by_contra h
-    have hn0 : n = 0 := norm_eq_zero.mp (le_antisymm (not_lt.mp h) (norm_nonneg n))
-    have hd0 : d = 0 := by
-      obtain ⟨j, hj⟩ : ∃ j : Fin 4, j ≠ i := by
-        fin_cases i
-        · exact ⟨1, by decide⟩
-        · exact ⟨0, by decide⟩
-        · exact ⟨0, by decide⟩
-        · exact ⟨0, by decide⟩
-      have := hface j hj
-      simp [hn0] at this
-      exact this.symm
-    simp [hn0, hd0] at hdot
-    linarith
+  have hn_pos : 0 < ‖n‖ := norm_pos_of_dots hface hdot hc
   have h1 : r * ‖n‖ < c := by
     have hsq : (r * ‖n‖) ^ 2 < c ^ 2 := by nlinarith
     nlinarith [mul_pos hr hn_pos]
@@ -547,21 +551,7 @@ lemma inv_height_le_of_normal (s : Tetrahedron) (i : Fin 4) (n : Point) (d r c :
     (hr : 0 < r) (hc : 0 < c) (hface : ∀ j : Fin 4, j ≠ i → ⟪s.points j, n⟫ = d)
     (hdot : |⟪s.points i, n⟫ - d| = c) (hn_sq : r ^ 2 * ‖n‖ ^ 2 ≤ c ^ 2) :
     (s.height i)⁻¹ ≤ r⁻¹ := by
-  have hn_pos : 0 < ‖n‖ := by
-    by_contra h
-    have hn0 : n = 0 := norm_eq_zero.mp (le_antisymm (not_lt.mp h) (norm_nonneg n))
-    have hd0 : d = 0 := by
-      obtain ⟨j, hj⟩ : ∃ j : Fin 4, j ≠ i := by
-        fin_cases i
-        · exact ⟨1, by decide⟩
-        · exact ⟨0, by decide⟩
-        · exact ⟨0, by decide⟩
-        · exact ⟨0, by decide⟩
-      have := hface j hj
-      simp [hn0] at this
-      exact this.symm
-    simp [hn0, hd0] at hdot
-    linarith
+  have hn_pos : 0 < ‖n‖ := norm_pos_of_dots hface hdot hc
   have h1 : r * ‖n‖ ≤ c := by
     have hsq : (r * ‖n‖) ^ 2 ≤ c ^ 2 := by nlinarith
     nlinarith [mul_pos hr hn_pos]
@@ -571,51 +561,27 @@ lemma inv_height_le_of_normal (s : Tetrahedron) (i : Fin 4) (n : Point) (d r c :
     exact ((le_div_iff₀ hn_pos).mpr h1).trans hge
   exact (inv_le_inv₀ (s.height_pos i) hr).mpr h2
 
-lemma T1_inradius_lt : T1.inradius < 14 / 9 := by
-  have h0 : (7 : ℝ)⁻¹ < (T1.height 0)⁻¹ := by
-    refine inv_height_gt_bary T1 0 1 2 3 (by decide) (by decide) (by decide)
+lemma inradius_lt_T (s : Tetrahedron) (hs : s = T1 ∨ s = T2) : s.inradius < 14 / 9 := by
+  have h0 : (7 : ℝ)⁻¹ < (s.height 0)⁻¹ := by
+    refine inv_height_gt_bary s 0 1 2 3 (by decide) (by decide) (by decide)
       (5 / 34) (5 / 34) (12 / 17) 7 (by norm_num) (by norm_num) ?_
-    rw [dist_sq_eq]; simp [T1, pA, pB, pC, pN]; norm_num
-  have h1 : (20 / 3 : ℝ)⁻¹ < (T1.height 1)⁻¹ := by
-    refine inv_height_gt_bary T1 1 0 2 3 (by decide) (by decide) (by decide)
+    rw [dist_sq_eq]; rcases hs with rfl | rfl <;> simp [T1, T2, pA, pB, pC, pN, pS] <;> norm_num
+  have h1 : (20 / 3 : ℝ)⁻¹ < (s.height 1)⁻¹ := by
+    refine inv_height_gt_bary s 1 0 2 3 (by decide) (by decide) (by decide)
       (2 / 15) (1 / 3) (8 / 15) (20 / 3) (by norm_num) (by norm_num) ?_
-    rw [dist_sq_eq]; simp [T1, pA, pB, pC, pN]; norm_num
-  have h2 : (20 / 3 : ℝ)⁻¹ < (T1.height 2)⁻¹ := by
-    refine inv_height_gt_bary T1 2 0 1 3 (by decide) (by decide) (by decide)
+    rw [dist_sq_eq]; rcases hs with rfl | rfl <;> simp [T1, T2, pA, pB, pC, pN, pS] <;> norm_num
+  have h2 : (20 / 3 : ℝ)⁻¹ < (s.height 2)⁻¹ := by
+    refine inv_height_gt_bary s 2 0 1 3 (by decide) (by decide) (by decide)
       (2 / 15) (1 / 3) (8 / 15) (20 / 3) (by norm_num) (by norm_num) ?_
-    rw [dist_sq_eq]; simp [T1, pA, pB, pC, pN]; norm_num
-  have h3 : (5 : ℝ)⁻¹ ≤ (T1.height 3)⁻¹ := by
-    refine inv_height_ge_bary T1 3 0 1 2 (by decide) (by decide) (by decide)
+    rw [dist_sq_eq]; rcases hs with rfl | rfl <;> simp [T1, T2, pA, pB, pC, pN, pS] <;> norm_num
+  have h3 : (5 : ℝ)⁻¹ ≤ (s.height 3)⁻¹ := by
+    refine inv_height_ge_bary s 3 0 1 2 (by decide) (by decide) (by decide)
       (3 / 8) (5 / 16) (5 / 16) 5 (by norm_num) (by norm_num) ?_
-    rw [dist_sq_eq]; simp [T1, pA, pB, pC, pN]; norm_num
-  have hsum : (9 / 14 : ℝ) < ∑ i : Fin 4, (T1.height i)⁻¹ := by
+    rw [dist_sq_eq]; rcases hs with rfl | rfl <;> simp [T1, T2, pA, pB, pC, pN, pS] <;> norm_num
+  have hsum : (9 / 14 : ℝ) < ∑ i : Fin 4, (s.height i)⁻¹ := by
     rw [Fin.sum_univ_four]
     linarith
-  have hpos : 0 < ∑ i : Fin 4, (T1.height i)⁻¹ := by linarith
-  rw [inradius_eq]
-  simpa using (inv_lt_inv₀ hpos (by norm_num : (0 : ℝ) < 9 / 14)).mpr hsum
-
-lemma T2_inradius_lt : T2.inradius < 14 / 9 := by
-  have h0 : (7 : ℝ)⁻¹ < (T2.height 0)⁻¹ := by
-    refine inv_height_gt_bary T2 0 1 2 3 (by decide) (by decide) (by decide)
-      (5 / 34) (5 / 34) (12 / 17) 7 (by norm_num) (by norm_num) ?_
-    rw [dist_sq_eq]; simp [T2, pA, pB, pC, pS]; norm_num
-  have h1 : (20 / 3 : ℝ)⁻¹ < (T2.height 1)⁻¹ := by
-    refine inv_height_gt_bary T2 1 0 2 3 (by decide) (by decide) (by decide)
-      (2 / 15) (1 / 3) (8 / 15) (20 / 3) (by norm_num) (by norm_num) ?_
-    rw [dist_sq_eq]; simp [T2, pA, pB, pC, pS]; norm_num
-  have h2 : (20 / 3 : ℝ)⁻¹ < (T2.height 2)⁻¹ := by
-    refine inv_height_gt_bary T2 2 0 1 3 (by decide) (by decide) (by decide)
-      (2 / 15) (1 / 3) (8 / 15) (20 / 3) (by norm_num) (by norm_num) ?_
-    rw [dist_sq_eq]; simp [T2, pA, pB, pC, pS]; norm_num
-  have h3 : (5 : ℝ)⁻¹ ≤ (T2.height 3)⁻¹ := by
-    refine inv_height_ge_bary T2 3 0 1 2 (by decide) (by decide) (by decide)
-      (3 / 8) (5 / 16) (5 / 16) 5 (by norm_num) (by norm_num) ?_
-    rw [dist_sq_eq]; simp [T2, pA, pB, pC, pS]; norm_num
-  have hsum : (9 / 14 : ℝ) < ∑ i : Fin 4, (T2.height i)⁻¹ := by
-    rw [Fin.sum_univ_four]
-    linarith
-  have hpos : 0 < ∑ i : Fin 4, (T2.height i)⁻¹ := by linarith
+  have hpos : 0 < ∑ i : Fin 4, (s.height i)⁻¹ := by linarith
   rw [inradius_eq]
   simpa using (inv_lt_inv₀ hpos (by norm_num : (0 : ℝ) < 9 / 14)).mpr hsum
 
@@ -644,12 +610,9 @@ lemma U1_inradius_gt : (1 : ℝ) < U1.inradius := by
     · fin_cases j <;> first | exact absurd rfl hj | norm_num [inner_eq, U1, pN, pS, pA, pB, pC]
     · simp [inner_eq, U1, pB]; try norm_num
     · norm_num [norm_sq_eq]
-  have hpos : 0 < ∑ i : Fin 4, (U1.height i)⁻¹ :=
-    Finset.sum_pos (fun i _ => inv_pos.mpr (U1.height_pos i)) Finset.univ_nonempty
-  have hsum : ∑ i : Fin 4, (U1.height i)⁻¹ < 1 := by
-    rw [Fin.sum_univ_four]; linarith
-  rw [inradius_eq]
-  simpa using (inv_lt_inv₀ (by norm_num : (0 : ℝ) < 1) hpos).mpr hsum
+  have hsum : ∑ i : Fin 4, (U1.height i)⁻¹ < (1 : ℝ)⁻¹ := by
+    rw [Fin.sum_univ_four]; norm_num; linarith
+  exact lt_inradius_of_sum U1 (1) (by norm_num) hsum
 
 lemma U2_inradius_gt : (60 / 49 : ℝ) < U2.inradius := by
   have h0 : (U2.height 0)⁻¹ < (5 : ℝ)⁻¹ := by
@@ -676,12 +639,9 @@ lemma U2_inradius_gt : (60 / 49 : ℝ) < U2.inradius := by
     · fin_cases j <;> first | exact absurd rfl hj | norm_num [inner_eq, U2, pN, pS, pA, pB, pC]
     · simp [inner_eq, U2, pC]; try norm_num
     · norm_num [norm_sq_eq]
-  have hpos : 0 < ∑ i : Fin 4, (U2.height i)⁻¹ :=
-    Finset.sum_pos (fun i _ => inv_pos.mpr (U2.height_pos i)) Finset.univ_nonempty
-  have hsum : ∑ i : Fin 4, (U2.height i)⁻¹ < 49 / 60 := by
-    rw [Fin.sum_univ_four]; linarith
-  rw [inradius_eq]
-  simpa using (inv_lt_inv₀ (by norm_num : (0 : ℝ) < 49 / 60) hpos).mpr hsum
+  have hsum : ∑ i : Fin 4, (U2.height i)⁻¹ < (60 / 49 : ℝ)⁻¹ := by
+    rw [Fin.sum_univ_four]; norm_num; linarith
+  exact lt_inradius_of_sum U2 (60 / 49) (by norm_num) hsum
 
 lemma U3_inradius_gt : (1 : ℝ) < U3.inradius := by
   have h0 : (U3.height 0)⁻¹ < (4 : ℝ)⁻¹ := by
@@ -708,12 +668,9 @@ lemma U3_inradius_gt : (1 : ℝ) < U3.inradius := by
     · fin_cases j <;> first | exact absurd rfl hj | norm_num [inner_eq, U3, pN, pS, pA, pB, pC]
     · simp [inner_eq, U3, pA]; try norm_num
     · norm_num [norm_sq_eq]
-  have hpos : 0 < ∑ i : Fin 4, (U3.height i)⁻¹ :=
-    Finset.sum_pos (fun i _ => inv_pos.mpr (U3.height_pos i)) Finset.univ_nonempty
-  have hsum : ∑ i : Fin 4, (U3.height i)⁻¹ < 1 := by
-    rw [Fin.sum_univ_four]; linarith
-  rw [inradius_eq]
-  simpa using (inv_lt_inv₀ (by norm_num : (0 : ℝ) < 1) hpos).mpr hsum
+  have hsum : ∑ i : Fin 4, (U3.height i)⁻¹ < (1 : ℝ)⁻¹ := by
+    rw [Fin.sum_univ_four]; norm_num; linarith
+  exact lt_inradius_of_sum U3 (1) (by norm_num) hsum
 
 end Mo165168Disproof
 
@@ -730,8 +687,8 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_165168.main) := by
     rw [Mo165168Disproof.famU,
       Finset.sum_insert (by rw [Finset.mem_insert, Finset.mem_singleton]; push Not; exact ⟨Mo165168Disproof.U1_ne_U2, Mo165168Disproof.U1_ne_U3⟩),
       Finset.sum_pair Mo165168Disproof.U2_ne_U3]
-  have hlt := Mo165168Disproof.T1_inradius_lt
-  have hlt2 := Mo165168Disproof.T2_inradius_lt
+  have hlt := Mo165168Disproof.inradius_lt_T _ (Or.inl rfl)
+  have hlt2 := Mo165168Disproof.inradius_lt_T _ (Or.inr rfl)
   have hgt1 := Mo165168Disproof.U1_inradius_gt
   have hgt2 := Mo165168Disproof.U2_inradius_gt
   have hgt3 := Mo165168Disproof.U3_inradius_gt

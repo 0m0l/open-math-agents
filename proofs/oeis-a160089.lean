@@ -11,6 +11,19 @@ containing its exponential maximum. Parseval gives the comparison with
 the registered sine-product integral.
 -/
 
+-- Shortening note: removed diverging_scaled_modeAverage, modeAverage_tendsto_zero,
+-- nonresonant_modeAverage, potentialDerivativeNumerator_strictAntiOn (unused), and
+-- upperRoundedDeficit, upperWeights, upperWeights_spec, upperRoundedDeficit_endpoint,
+-- upperRoundedDeficit_integral, lowerRoundedDeficit, lowerWeights, lowerWeights_spec,
+-- lowerRoundedDeficit_endpoint, lowerRoundedDeficit_integral, left_upper_rounded,
+-- right_lower_rounded, lowerRoundedDeficit_nonneg, leftSmooth_lower, rightSmooth_upper,
+-- potentialDerivativeNumerator_lower_of_smooth_bound and
+-- potentialDerivativeNumerator_upper_of_smooth_bound; added potentialDerivativeNumerator_bounds
+-- (rounded even-polynomial bounds checked by ring_nf and positivity) and modeWeight_term_le;
+-- rewrote norm_euler_product_sq, complexEulerPolynomial_eval (now a product over range),
+-- root_eval_at_slope, circleMaximum_attained_phase, dampedAverage_tendsto_of_modes,
+-- integral_dampedLog_hasSum, stationary_numerator_left_pos and stationary_numerator_right_neg.
+
 namespace EulerProductGrowth
 
 open Polynomial
@@ -93,11 +106,12 @@ theorem norm_sub_circle_exp_sq (t : ℝ) :
 
 
 theorem norm_euler_product_sq (n : ℕ) (x : ℝ) :
-    ‖∏ j ∈ Finset.Icc 1 n,
-      ((1 : ℂ) - Complex.exp (((2 * (Real.pi * j * x) : ℝ) : ℂ) * Complex.I))‖ ^ 2 =
+    ‖∏ j ∈ Finset.range n,
+      ((1 : ℂ) - Complex.exp (((2 * (Real.pi * (j+1 : ℕ) * x) : ℝ) : ℂ) * Complex.I))‖ ^ 2 =
       ∏ j ∈ Finset.Icc 1 n, 4 * Real.sin (Real.pi * j * x) ^ 2 := by
-  rw [Complex.norm_prod, ← Finset.prod_pow]
-  exact Finset.prod_congr rfl (fun j _ => norm_sub_circle_exp_sq (Real.pi * j * x))
+  rw [Complex.norm_prod, ← Finset.prod_pow, ← Finset.Ico_add_one_right_eq_Icc,
+    Finset.prod_Ico_eq_prod_range, Nat.add_sub_cancel]
+  exact Finset.prod_congr rfl fun j _ => by rw [add_comm 1 j]; exact norm_sub_circle_exp_sq _
 
 
 end EulerProductGrowth
@@ -112,14 +126,8 @@ noncomputable def complexEulerPolynomial (n : ℕ) : ℂ[X] :=
   (eulerPolynomial n).map (Int.castRingHom ℂ)
 
 theorem complexEulerPolynomial_eval (n : ℕ) (z : ℂ) :
-    (complexEulerPolynomial n).eval z = ∏ j ∈ Finset.Icc 1 n, (1 - z^j) := by
-  have hs : Finset.Icc 1 n = Finset.Ico 1 (n+1) := by
-    ext j
-    simp only [Finset.mem_Icc, Finset.mem_Ico]
-    omega
-  rw [hs, Finset.prod_Ico_eq_prod_range]
-  simp [complexEulerPolynomial, eulerPolynomial, Polynomial.map_prod, Polynomial.eval_prod,
-    Nat.add_comm]
+    (complexEulerPolynomial n).eval z = ∏ j ∈ Finset.range n, (1 - z^(j+1)) := by
+  simp [complexEulerPolynomial, eulerPolynomial, Polynomial.map_prod, Polynomial.eval_prod]
 
 private theorem circleMap_pow (x : ℝ) (j : ℕ) :
     circleMap 0 1 (2 * Real.pi * x) ^ j =
@@ -456,11 +464,6 @@ theorem modeAverage_tendsto_zero_of_denominator {N : ℕ → ℕ} {w : ℕ → �
     simp [he] at hn
   exact norm_modeAverage_le (N n) (hw n) hne
 
-theorem modeAverage_tendsto_zero {w : ℕ → ℂ} (hw : ∀ n, ‖w n‖ = 1)
-    (h : Tendsto (fun n : ℕ => (n : ℝ) * ‖w n - 1‖) atTop atTop) :
-    Tendsto (fun n : ℕ => modeAverage n (w n)) atTop (𝓝 0) :=
-  modeAverage_tendsto_zero_of_denominator (N := id) hw h
-
 
 end EulerProductGrowth
 
@@ -530,16 +533,6 @@ theorem diverging_scaled_modeAverage_along {N : ℕ → ℕ} {t : ℕ → ℝ}
   change (N n : ℝ) * |t n| * 4 ≤ (N n : ℝ) * ‖unitPhase (t n) - 1‖
   rw [mul_assoc, mul_comm |t n| 4]
   exact mul_le_mul_of_nonneg_left (lower_norm_unitPhase_sub_one hn.le) (Nat.cast_nonneg _)
-
-theorem nonresonant_modeAverage {t : ℕ → ℝ} {s : ℝ}
-    (ht : Tendsto t atTop (𝓝 s)) (hs : unitPhase s ≠ 1) :
-    Tendsto (fun n => modeAverage n (unitPhase (t n))) atTop (𝓝 0) :=
-  nonresonant_modeAverage_along (N := id) tendsto_id ht hs
-
-theorem diverging_scaled_modeAverage {t : ℕ → ℝ}
-    (ht : Tendsto t atTop (𝓝 0)) (hscaled : Tendsto (fun n : ℕ => (n : ℝ) * |t n|) atTop atTop) :
-    Tendsto (fun n => modeAverage n (unitPhase (t n))) atTop (𝓝 0) :=
-  diverging_scaled_modeAverage_along (N := id) ht hscaled
 
 theorem modes_tendsto_zero_of_nonresonance {N : ℕ → ℕ} {t : ℕ → ℝ} {s : ℝ}
     (hN : Tendsto N atTop atTop) (ht : Tendsto t atTop (𝓝 s))
@@ -882,20 +875,13 @@ private theorem root_eval_at_slope (n : ℕ) (hn : 0 < n) {t : ℝ}
     ‖(complexEulerPolynomial n).eval (circleMap 0 1 (2 * Real.pi * (t/n)))‖^((1:ℝ)/n) =
       Real.exp ((n : ℝ)⁻¹ * ∑ j ∈ Finset.range n, logSine (t * (((j : ℝ)+1)/n))) := by
   have hnR : 0 < (n : ℝ) := by exact_mod_cast hn
-  have hs : Finset.Icc 1 n = Finset.Ico 1 (n+1) := by
-    ext j
-    simp only [Finset.mem_Icc, Finset.mem_Ico]
-    omega
   have hprod :
       ‖(complexEulerPolynomial n).eval (circleMap 0 1 (2 * Real.pi * (t/n)))‖ =
         Real.exp (∑ j ∈ Finset.range n, logSine (t * (((j : ℝ)+1)/n))) := by
-    rw [complexEulerPolynomial_eval, Complex.norm_prod, hs, Finset.prod_Ico_eq_prod_range,
-      Nat.add_sub_cancel, Real.exp_sum]
+    rw [complexEulerPolynomial_eval, Complex.norm_prod, Real.exp_sum]
     apply Finset.prod_congr rfl
     intro j hj
-    rw [circle_power_at_slope]
-    have hcast : ((1+j : ℕ) : ℝ) = (j : ℝ)+1 := by simp [add_comm]
-    rw [hcast]
+    rw [circle_power_at_slope, Nat.cast_succ]
     apply norm_one_sub_phase_eq_exp (by positivity)
     have h : ((j : ℝ)+1)/n ≤ 1 := (div_le_one hnR).2 (by
       exact_mod_cast (Nat.succ_le_of_lt (Finset.mem_range.mp hj)))
@@ -1008,6 +994,15 @@ theorem norm_modeAverage_le_one {w : ℂ} (hw : ‖w‖ = 1) (n : ℕ) : ‖mode
     ‖∑ j ∈ Finset.range n, w^j‖ ≤ ∑ j ∈ Finset.range n, ‖w^j‖ := norm_sum_le _ _
     _ = n := by simp [hw]
 
+private theorem modeWeight_term_le {r : ℝ} (hr : 0 ≤ r) (k : ℕ) {z : ℂ} (hz : ‖z‖ ≤ 1) :
+    ‖-(modeWeight r k) * z.re‖ ≤ r^(k+1) := by
+  have hcoef : 0 ≤ modeWeight r k := div_nonneg (pow_nonneg hr _) (by positivity)
+  calc
+    _ = modeWeight r k * |z.re| := by
+      simp only [norm_neg, norm_mul, Real.norm_eq_abs, abs_of_nonneg hcoef]
+    _ ≤ modeWeight r k := mul_le_of_le_one_right hcoef ((Complex.abs_re_le_norm z).trans hz)
+    _ ≤ r^(k+1) := div_le_self (pow_nonneg hr _) (le_add_of_nonneg_left (Nat.cast_nonneg _))
+
 theorem dampedAverage_tendsto_of_modes {r : ℝ} (hr : 0 ≤ r) (hr' : r < 1)
     {N : ℕ → ℕ} {w : ℕ → ℂ} (hw : ∀ n, ‖w n‖ = 1) {v : ℕ → ℂ}
     (hm : ∀ k : ℕ, Tendsto (fun n => modeAverage (N n) ((w n)^(k+1))) atTop (𝓝 (v k))) :
@@ -1018,17 +1013,8 @@ theorem dampedAverage_tendsto_of_modes {r : ℝ} (hr : 0 ≤ r) (hr' : r < 1)
   let f (n k : ℕ) := -(modeWeight r k) * (modeAverage (N n) ((w n)^(k+1))).re
   have hlim (k : ℕ) : Tendsto (fun n => f n k) atTop (𝓝 (-(modeWeight r k) * (v k).re)) :=
     tendsto_const_nhds.mul ((Complex.continuous_re.tendsto _).comp (hm k))
-  have hbound (n k : ℕ) : ‖f n k‖ ≤ r^(k+1) := by
-    have hcoef : 0 ≤ modeWeight r k := div_nonneg (pow_nonneg hr _) (by positivity)
-    have hnorm := norm_modeAverage_le_one
-      (by simp only [Complex.norm_pow, hw n, one_pow] : ‖(w n)^(k+1)‖ = 1) (N n)
-    have hre := (Complex.abs_re_le_norm (modeAverage (N n) ((w n)^(k+1)))).trans hnorm
-    calc
-      ‖f n k‖ = modeWeight r k * |(modeAverage (N n) ((w n)^(k+1))).re| := by
-        simp only [f, norm_neg, norm_mul, Real.norm_eq_abs, abs_of_nonneg hcoef]
-      _ ≤ modeWeight r k := mul_le_of_le_one_right hcoef hre
-      _ ≤ r^(k+1) := div_le_self (pow_nonneg hr _)
-        (le_add_of_nonneg_left (Nat.cast_nonneg _))
+  have hbound (n k : ℕ) : ‖f n k‖ ≤ r^(k+1) := modeWeight_term_le hr k
+    (norm_modeAverage_le_one (by simp only [Complex.norm_pow, hw n, one_pow]) (N n))
   have h := tendsto_tsum_of_dominated_convergence hgeom hlim
     (Eventually.of_forall hbound)
   exact h.congr' (Eventually.of_forall fun n => (dampedAverage_hasSum hr hr' (N n) (hw n)).tsum_eq)
@@ -1295,16 +1281,8 @@ theorem integral_dampedLog_hasSum {r : ℝ} (hr : 0 ≤ r) (hr' : r < 1) (u : �
     fun_prop
   have hgeom : Summable (fun k : ℕ => r^(k+1)) := by
     simpa only [pow_succ] using (summable_geometric_of_lt_one hr hr').mul_right r
-  have hbound (k : ℕ) (x : ℝ) : ‖term k x‖ ≤ r^(k+1) := by
-    have hweight : 0 ≤ modeWeight r k := div_nonneg (pow_nonneg hr _) (by positivity)
-    have hnorm : ‖unitPhase (u*x)^(k+1)‖ = 1 := by
-      rw [Complex.norm_pow, unitPhase_norm, one_pow]
-    have hre := (Complex.abs_re_le_norm (unitPhase (u*x)^(k+1))).trans_eq hnorm
-    calc
-      _ = modeWeight r k * |(unitPhase (u*x)^(k+1)).re| := by
-        simp only [term, norm_neg, norm_mul, Real.norm_eq_abs, abs_of_nonneg hweight]
-      _ ≤ modeWeight r k := mul_le_of_le_one_right hweight hre
-      _ ≤ r^(k+1) := div_le_self (pow_nonneg hr _) (le_add_of_nonneg_left (Nat.cast_nonneg _))
+  have hbound (k : ℕ) (x : ℝ) : ‖term k x‖ ≤ r^(k+1) := modeWeight_term_le hr k
+    (by rw [Complex.norm_pow, unitPhase_norm, one_pow])
   refine (intervalIntegral.hasSum_integral_of_dominated_convergence (μ := volume)
     (F := term) (fun k _ => r^(k+1)) (fun k => (hterm k).aestronglyMeasurable)
     (fun k => .of_forall fun x _ => hbound k x) (.of_forall fun _ _ => hgeom)
@@ -1725,15 +1703,9 @@ private theorem circleMaximum_attained_phase (n : ℕ) :
     congr 1
     rw [show 2 * Real.pi * (θ / (2 * Real.pi)) = θ by field_simp]
     exact mul_comm _ _
-  have hs : Finset.Icc 1 n = Finset.Ico 1 (n+1) := by
-    ext j
-    simp only [Finset.mem_Icc, Finset.mem_Ico]
-    omega
   rw [hmax]
   dsimp only [f]
-  rw [hcirc, complexEulerPolynomial_eval, hs, Finset.prod_Ico_eq_prod_range,
-    Nat.add_sub_cancel]
-  simp only [Nat.add_comm 1]
+  rw [hcirc, complexEulerPolynomial_eval]
 
 private theorem circleMaximum_pos (n : ℕ) : 0 < unitCircleMaximum n :=
   (Nat.cast_pos.mpr (a_positive n)).trans_le (a_le_circleMaximum n)
@@ -1832,21 +1804,6 @@ theorem scaledLogAverage_nonpos_of_small {t : ℝ} (ht : 0 < t) (ht' : t ≤ 1/2
 
 noncomputable def potentialDerivativeNumerator (t : ℝ) : ℝ :=
   t * logSine t - ∫ x in (0 : ℝ)..t, logSine x
-
-theorem potentialDerivativeNumerator_strictAntiOn :
-    StrictAntiOn potentialDerivativeNumerator (Ico (1/2 : ℝ) 1) := by
-  intro x hx y hy hxy
-  have hmono := intervalIntegral.integral_mono_on (μ := volume) hxy.le
-    (f := fun _ => logSine y) intervalIntegrable_const (logSine_integrable x y)
-    (fun z hz => logSine_strictAntiOn_secondHalf.antitoneOn
-      ⟨hx.1.trans hz.1, hz.2.trans_lt hy.2⟩ hy hz.2)
-  simp only [intervalIntegral.integral_const, smul_eq_mul] at hmono
-  have hd := intervalIntegral.integral_add_adjacent_intervals
-    (logSine_integrable 0 x) (logSine_integrable x y)
-  have hneg := mul_lt_mul_of_pos_left (logSine_strictAntiOn_secondHalf hx hy hxy)
-    (by linarith [hx.1] : 0 < x)
-  unfold potentialDerivativeNumerator
-  linarith
 
 theorem exists_potential_stationary_between {a b : ℝ} (ha : 1/2 ≤ a) (hab : a < b)
     (hb : b < 1)
@@ -2130,128 +2087,22 @@ theorem integral_even_power_sum (m : ℕ) (c : ℕ → ℝ) :
   rw [intervalIntegral.integral_const_mul, integral_pow]
   simp [Nat.cast_mul, div_eq_mul_inv]
 
-theorem potentialDerivativeNumerator_lower_of_smooth_bound {t K : ℝ} (ht : 0 < t) (ht' : t < 1)
-    {g : ℝ → ℝ} (hg : Continuous g)
-    (hbound : ∀ x ∈ Icc (0 : ℝ) 1, g x ≤ smoothLogSine (1-t) x)
-    (h : K ≤ t*g 1 - (1-t) + (1-t) * ∫ x in (0 : ℝ)..1, g x) :
-    K ≤ potentialDerivativeNumerator t := by
+theorem potentialDerivativeNumerator_bounds {t : ℝ} (ht : 0 < t) (ht' : t < 1) (m : ℕ)
+    (c : List ℝ) (d : ℝ) :
+    let g := fun x : ℝ => ∑ j ∈ Finset.range m, c.getD j d * x^(2*j)
+    let K := t * g 1 - (1-t) + (1-t) * ∑ j ∈ Finset.range m, c.getD j d / (2*(j : ℝ)+1)
+    ((∀ x ∈ Icc (0 : ℝ) 1, g x ≤ smoothLogSine (1-t) x) → K ≤ potentialDerivativeNumerator t) ∧
+    ((∀ x ∈ Icc (0 : ℝ) 1, smoothLogSine (1-t) x ≤ g x) → potentialDerivativeNumerator t ≤ K) := by
+  intro g K
   have hu := sub_pos.mpr ht'
-  have hu' : 1-t < 1 := sub_lt_self _ ht
-  have hi := intervalIntegral.integral_mono_on (μ := volume) (by norm_num : (0:ℝ) ≤ 1)
-    (hg.intervalIntegrable 0 1)
-    ((smoothLogSine_continuousOn hu hu').intervalIntegrable_of_Icc zero_le_one) hbound
-  have h₁ := mul_le_mul_of_nonneg_left (hbound 1 ⟨zero_le_one, le_rfl⟩) ht.le
-  have h₂ := mul_le_mul_of_nonneg_left hi hu.le
-  rw [potentialDerivativeNumerator_eq_smooth ht ht']
-  linarith
-
-theorem potentialDerivativeNumerator_upper_of_smooth_bound {t K : ℝ} (ht : 0 < t) (ht' : t < 1)
-    {g : ℝ → ℝ} (hg : Continuous g)
-    (hbound : ∀ x ∈ Icc (0 : ℝ) 1, smoothLogSine (1-t) x ≤ g x)
-    (h : t*g 1 - (1-t) + (1-t) * ∫ x in (0 : ℝ)..1, g x ≤ K) :
-    potentialDerivativeNumerator t ≤ K := by
-  have hu := sub_pos.mpr ht'
-  have hu' : 1-t < 1 := sub_lt_self _ ht
-  have hi := intervalIntegral.integral_mono_on (μ := volume) (by norm_num : (0:ℝ) ≤ 1)
-    ((smoothLogSine_continuousOn hu hu').intervalIntegrable_of_Icc zero_le_one)
-    (hg.intervalIntegrable 0 1) hbound
-  have h₁ := mul_le_mul_of_nonneg_left (hbound 1 ⟨zero_le_one, le_rfl⟩) ht.le
-  have h₂ := mul_le_mul_of_nonneg_left hi hu.le
-  rw [potentialDerivativeNumerator_eq_smooth ht ht']
-  linarith
-
-
-end EulerProductGrowth
-
-namespace EulerProductGrowth
-
-open scoped BigOperators Interval
-
-noncomputable def upperRoundedDeficit (x : ℝ) : ℝ :=
-  (0.07170462660 : ℝ)*x^2 + (-0.00154246407 : ℝ)*x^4 + (0.00001580028 : ℝ)*x^6
-
-/-- Coefficients of the fifth-order log polynomial in the variable `x²`. -/
-private noncomputable def upperWeights (j : ℕ) : ℝ :=
-  ([0,
-    (358523133 / 5000000000),
-    (51415633396135689 / 50000000000000000000),
-    (3511190899151238187797879 / 125000000000000000000000000000),
-    (2501956042413237439575758099504721 / 2500000000000000000000000000000000000000),
-    (592365359094928237981953426206493571210893 / 15625000000000000000000000000000000000000000000000),
-    (-1324698088968172617069635556780047318787447 / 62500000000000000000000000000000000000000000000000),
-    (992756295625249341839323488872908832125293 / 625000000000000000000000000000000000000000000000000),
-    (-782943322042658391824817015543410474192607 / 12500000000000000000000000000000000000000000000000000),
-    (805074388879058670368983768022599899396093 / 500000000000000000000000000000000000000000000000000000),
-    (-1454134769212026484647309869761528347845607 / 50000000000000000000000000000000000000000000000000000000),
-    (948639496656644487871670023783834958847 / 2500000000000000000000000000000000000000000000000000000),
-    (-1113074440482434573271990380693095287 / 312500000000000000000000000000000000000000000000000000),
-    (1815510486452268360356860313187927 / 78125000000000000000000000000000000000000000000000000),
-    (-3755209959436091944907605203207 / 39062500000000000000000000000000000000000000000000000),
-    (9616653310096048920491991807 / 48828125000000000000000000000000000000000000000000000)] : List ℝ).getD j 0
-
-set_option maxHeartbeats 4000000 in
-private theorem upperWeights_spec (x : ℝ) :
-    logDeficitPolynomial (upperRoundedDeficit x) =
-      ∑ j ∈ Finset.range 16, upperWeights j * x^(2*j) := by
-  norm_num [logDeficitPolynomial, upperRoundedDeficit, Finset.sum_range_succ, upperWeights]
-  ring
-
-theorem upperRoundedDeficit_endpoint :
-    logDeficitPolynomial (upperRoundedDeficit 1) ≤ 0.07276205 := by
-  rw [upperWeights_spec]
-  norm_num [Finset.sum_range_succ, upperWeights]
-
-theorem upperRoundedDeficit_integral :
-    (∫ x in (0 : ℝ)..1, logDeficitPolynomial (upperRoundedDeficit x)) ≤ 0.02411134 := by
-  simp_rw [upperWeights_spec]
-  rw [integral_even_power_sum]
-  norm_num [Finset.sum_range_succ, upperWeights]
-
-
-noncomputable def lowerRoundedDeficit (x : ℝ) : ℝ :=
-  (0.07169496502 : ℝ)*x^2 + (-0.00154205237 : ℝ)*x^4 + (0.00001579389 : ℝ)*x^6 + (-0.00000009437 : ℝ)*x^8
-
-/-- Coefficients of the fifth-order log polynomial in the variable `x²`. -/
-private noncomputable def lowerWeights (j : ℕ) : ℝ :=
-  ([0,
-    (3584748251 / 50000000000),
-    (5140158173047559001 / 5000000000000000000000),
-    (10529207929925830293654057251 / 375000000000000000000000000000000),
-    (22646466923158103254381992204576118001 / 25000000000000000000000000000000000000000000),
-    (48623964855879387170043653531199286025454366251 / 1562500000000000000000000000000000000000000000000000000),
-    (-40345544102702060237399832981994711620152513711 / 1875000000000000000000000000000000000000000000000000000),
-    (122774777880994555656952515202271861003235351 / 78125000000000000000000000000000000000000000000000000),
-    (-79064132482477168544262173211803924422462699 / 1250000000000000000000000000000000000000000000000000000),
-    (70268295157004050383645591484231013416443 / 40000000000000000000000000000000000000000000000000000),
-    (-1839776768656637729366815238840730911755117 / 50000000000000000000000000000000000000000000000000000000),
-    (6079580373149278946846579444129212165329 / 10000000000000000000000000000000000000000000000000000000),
-    (-48707179540823121926170652581969106641 / 6000000000000000000000000000000000000000000000000000000),
-    (110818855369620601471802531312928389 / 1250000000000000000000000000000000000000000000000000000),
-    (-1588735851165068288283208251832673 / 2000000000000000000000000000000000000000000000000000000),
-    (290533559316943555532991619008419 / 50000000000000000000000000000000000000000000000000000000),
-    (-68419643208616329340451192889 / 2000000000000000000000000000000000000000000000000000000),
-    (78866611261697179108121213 / 500000000000000000000000000000000000000000000000000000),
-    (-5415881167868395271815583 / 10000000000000000000000000000000000000000000000000000000),
-    (12526361160580316066829 / 10000000000000000000000000000000000000000000000000000000),
-    (-74846203356105710957 / 50000000000000000000000000000000000000000000000000000000)] : List ℝ).getD j 0
-
-set_option maxHeartbeats 4000000 in
-private theorem lowerWeights_spec (x : ℝ) :
-    logDeficitPolynomial (lowerRoundedDeficit x) =
-      ∑ j ∈ Finset.range 21, lowerWeights j * x^(2*j) := by
-  norm_num [logDeficitPolynomial, lowerRoundedDeficit, Finset.sum_range_succ, lowerWeights]
-  ring
-
-theorem lowerRoundedDeficit_endpoint :
-    logDeficitPolynomial (lowerRoundedDeficit 1) ≥ 0.07275199 := by
-  rw [lowerWeights_spec]
-  norm_num [Finset.sum_range_succ, lowerWeights]
-
-theorem lowerRoundedDeficit_integral :
-    (∫ x in (0 : ℝ)..1, logDeficitPolynomial (lowerRoundedDeficit x)) ≥ 0.02410804 := by
-  simp_rw [lowerWeights_spec]
-  rw [integral_even_power_sum]
-  norm_num [Finset.sum_range_succ, lowerWeights]
+  have hs := (smoothLogSine_continuousOn hu (sub_lt_self _ ht)).intervalIntegrable_of_Icc (μ := volume) zero_le_one
+  have hg : IntervalIntegrable g volume 0 1 := (by fun_prop : Continuous g).intervalIntegrable 0 1
+  have hK : K = t * g 1 - (1-t) + (1-t) * ∫ x in (0 : ℝ)..1, g x := by
+    rw [integral_even_power_sum]
+  rw [hK, potentialDerivativeNumerator_eq_smooth ht ht']
+  constructor <;> intro h <;> have h₁ := mul_le_mul_of_nonneg_left (h 1 ⟨zero_le_one, le_rfl⟩) ht.le
+  · linarith [mul_le_mul_of_nonneg_left (intervalIntegral.integral_mono_on (μ := volume) zero_le_one hg hs h) hu.le]
+  · linarith [mul_le_mul_of_nonneg_left (intervalIntegral.integral_mono_on zero_le_one hs hg h) hu.le]
 
 
 end EulerProductGrowth
@@ -2282,93 +2133,38 @@ private theorem log_at_right_upper : Real.log (2*angleUpper rightSlope) ≤ 0.27
     norm_num [angleUpper, rightSlope]) 5).2.trans ?_
   norm_num [angleUpper, rightSlope, Finset.sum_range_succ]
 
-private theorem left_upper_rounded {x : ℝ} (hx : x ∈ Icc 0 1) :
-    sincDeficitUpper (angleLower leftSlope) (angleUpper leftSlope) x ≤ upperRoundedDeficit x := by
-  unfold sincDeficitUpper upperRoundedDeficit
-  norm_num [angleLower, angleUpper, leftSlope]
-  nlinarith only [pow_nonneg hx.1 2, pow_nonneg hx.1 4, pow_nonneg hx.1 6]
-
-private theorem right_lower_rounded {x : ℝ} (hx : x ∈ Icc 0 1) :
-    lowerRoundedDeficit x ≤ sincDeficitLower (angleLower rightSlope) (angleUpper rightSlope) x := by
-  unfold sincDeficitLower lowerRoundedDeficit
-  norm_num [angleLower, angleUpper, rightSlope]
-  nlinarith only [pow_nonneg hx.1 2, pow_nonneg hx.1 4, pow_nonneg hx.1 6, pow_nonneg hx.1 8]
-
-private theorem lowerRoundedDeficit_nonneg {x : ℝ} (hx : x ∈ Icc 0 1) : 0 ≤ lowerRoundedDeficit x := by
-  have hx2 := pow_le_one₀ hx.1 hx.2 (n := 2)
-  have h₁ : 0 ≤ (0.07169496502 : ℝ) - 0.00154205237*x^2 := by linarith
-  have h₂ : 0 ≤ (0.00001579389 : ℝ) - 0.00000009437*x^2 := by linarith
-  calc
-    0 ≤ x^2*(0.07169496502 - 0.00154205237*x^2) +
-        x^6*(0.00001579389 - 0.00000009437*x^2) := by positivity
-    _ = _ := by unfold lowerRoundedDeficit; ring
-
-private theorem leftSmooth_lower {x : ℝ} (hx : x ∈ Icc 0 1) :
-    0.2714265936 - 1/2000000 - logDeficitPolynomial (upperRoundedDeficit x) ≤
-      smoothLogSine (1-leftSlope) x := by
-  have ha : 0 < angleLower leftSlope := by norm_num [angleLower, leftSlope]
-  have hb : angleUpper leftSlope ≤ 7/10 := by norm_num [angleUpper, leftSlope]
-  have ht : leftSlope ≤ 1 := by norm_num [leftSlope]
-  have hLa := angleLower_le leftSlope ht
-  have hLb := le_angleUpper leftSlope ht
-  have hlog : Real.log (2*angleUpper leftSlope) ≤ 1 :=
-    (Real.log_le_sub_one_of_pos (by norm_num [angleUpper, leftSlope])).trans
-      (by norm_num [angleUpper, leftSlope])
-  have hbound := (smoothLogSine_bracket ha hLa hLb hb
-    (by norm_num [angleLower, angleUpper, leftSlope])
-    (by norm_num [angleLower, angleUpper, leftSlope]) log_at_left_lower hlog hx).1
-  have hs := sinc_bounds (mul_nonneg (ha.le.trans hLa) hx.1)
-    ((mul_le_of_le_one_right (ha.le.trans hLa) hx.2).trans (hLb.trans (hb.trans (by norm_num))))
-  have hU : 0 ≤ sincDeficitUpper (angleLower leftSlope) (angleUpper leftSlope) x :=
-    (sub_nonneg.mpr hs.2.1).trans
-      (sinc_deficit_bracket ha.le hLa hLb (hb.trans (by norm_num)) hx).2
-  have hpoly := logDeficitPolynomial_mono hU (left_upper_rounded hx)
-  linarith only [hbound, hpoly]
-
-private theorem rightSmooth_upper {x : ℝ} (hx : x ∈ Icc 0 1) :
-    smoothLogSine (1-rightSlope) x ≤
-      0.2713598557 + 1/2000000 - logDeficitPolynomial (lowerRoundedDeficit x) := by
-  have hlog : 0 ≤ Real.log (2*angleLower rightSlope) := Real.log_nonneg
-    (by norm_num [angleLower, rightSlope])
-  have hbound := (smoothLogSine_bracket (a := angleLower rightSlope) (b := angleUpper rightSlope)
-    (by norm_num [angleLower, rightSlope]) (angleLower_le rightSlope (by norm_num [rightSlope]))
-    (le_angleUpper rightSlope (by norm_num [rightSlope])) (by norm_num [angleUpper, rightSlope])
-    (by norm_num [angleLower, angleUpper, rightSlope])
-    (by norm_num [angleLower, angleUpper, rightSlope]) hlog log_at_right_upper hx).2
-  have hpoly := logDeficitPolynomial_mono (lowerRoundedDeficit_nonneg hx) (right_lower_rounded hx)
-  linarith only [hbound, hpoly]
-
 theorem stationary_numerator_left_pos : 0 < potentialDerivativeNumerator leftSlope := by
-  refine (show (0 : ℝ) < 0.00003 by norm_num).trans_le ?_
-  apply potentialDerivativeNumerator_lower_of_smooth_bound
-    (by norm_num [leftSlope]) (by norm_num [leftSlope])
-    (g := fun x => 0.2714265936 - 1/2000000 - logDeficitPolynomial (upperRoundedDeficit x))
-  · unfold logDeficitPolynomial upperRoundedDeficit
-    fun_prop
-  · exact fun x hx => leftSmooth_lower hx
-  · have hcont : Continuous (fun x => logDeficitPolynomial (upperRoundedDeficit x)) := by
-      unfold logDeficitPolynomial upperRoundedDeficit
-      fun_prop
-    rw [intervalIntegral.integral_sub intervalIntegrable_const (hcont.intervalIntegrable 0 1),
-      intervalIntegral.integral_const, sub_zero, one_smul]
-    norm_num [leftSlope] at *
-    linarith only [upperRoundedDeficit_endpoint, upperRoundedDeficit_integral]
+  refine lt_of_lt_of_le ?_ ((potentialDerivativeNumerator_bounds (by norm_num [leftSlope])
+    (by norm_num [leftSlope]) 16 [0.271426093, -0.071704627, -0.001028313, -0.00002809,
+      -0.000001001, -0.0000001] (-0.00000001)).1 fun x hx => ?_)
+  · norm_num [leftSlope, Finset.sum_range_succ]
+  refine le_trans ?_ (smoothLogSine_bracket (by norm_num [angleLower, leftSlope])
+    (angleLower_le _ (by norm_num [leftSlope])) (le_angleUpper _ (by norm_num [leftSlope]))
+    (by norm_num [angleUpper, leftSlope]) (by norm_num [angleLower, angleUpper, leftSlope])
+    (by norm_num [angleLower, angleUpper, leftSlope]) log_at_left_lower le_rfl hx).1
+  rw [← sub_nonneg]
+  simp only [logDeficitPolynomial, sincDeficitUpper, angleLower, angleUpper, leftSlope,
+    Finset.sum_range_succ, Finset.sum_range_zero, List.getD_cons_succ, List.getD_cons_zero,
+    List.getD_nil, Nat.cast_ofNat]
+  ring_nf
+  positivity
 
 theorem stationary_numerator_right_neg : potentialDerivativeNumerator rightSlope < 0 := by
-  refine lt_of_le_of_lt ?_ (show (-0.000005 : ℝ) < 0 by norm_num)
-  apply potentialDerivativeNumerator_upper_of_smooth_bound
-    (by norm_num [rightSlope]) (by norm_num [rightSlope])
-    (g := fun x => 0.2713598557 + 1/2000000 - logDeficitPolynomial (lowerRoundedDeficit x))
-  · unfold logDeficitPolynomial lowerRoundedDeficit
-    fun_prop
-  · exact fun x hx => rightSmooth_upper hx
-  · have hcont : Continuous (fun x => logDeficitPolynomial (lowerRoundedDeficit x)) := by
-      unfold logDeficitPolynomial lowerRoundedDeficit
-      fun_prop
-    rw [intervalIntegral.integral_sub intervalIntegrable_const (hcont.intervalIntegrable 0 1),
-      intervalIntegral.integral_const, sub_zero, one_smul]
-    norm_num [rightSlope] at *
-    linarith only [lowerRoundedDeficit_endpoint, lowerRoundedDeficit_integral]
+  refine lt_of_le_of_lt ((potentialDerivativeNumerator_bounds (by norm_num [rightSlope])
+    (by norm_num [rightSlope]) 21 [0.271360356, -0.071694965, -0.001028031, -0.000028077,
+      -0.000000905] 0.00000003).2 fun x hx => ?_) ?_
+  · refine (smoothLogSine_bracket (by norm_num [angleLower, rightSlope])
+      (angleLower_le _ (by norm_num [rightSlope])) (le_angleUpper _ (by norm_num [rightSlope]))
+      (by norm_num [angleUpper, rightSlope]) (by norm_num [angleLower, angleUpper, rightSlope])
+      (by norm_num [angleLower, angleUpper, rightSlope])
+      le_rfl log_at_right_upper hx).2.trans ?_
+    rw [← sub_nonneg]
+    simp only [logDeficitPolynomial, sincDeficitLower, angleLower, angleUpper, rightSlope,
+      Finset.sum_range_succ, Finset.sum_range_zero, List.getD_cons_succ, List.getD_cons_zero,
+      List.getD_nil, Nat.cast_ofNat]
+    ring_nf
+    positivity
+  norm_num [rightSlope, Finset.sum_range_succ]
 
 
 private theorem sin_bracket {t : ℝ} (ht : 0 < angleLower t) (ht' : t ≤ 1)

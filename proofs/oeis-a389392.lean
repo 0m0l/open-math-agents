@@ -45,21 +45,6 @@ theorem covers_iff_local_bounds {b s : ℕ} (hs : 0 < s) (hb : s < b)
   simpa only [scale, place, Fin.val_zero, Function.iterate_zero_apply, add_zero] using
     leftOf_local turn shift (corners (b, s) i) (corners (b, s) (i + 1)) p
 
-/-- Intersection of coordinate and diagonal intervals has an integer
-point exactly when the coordinate ranges and attainable sums overlap. -/
-theorem integer_region_nonempty (lx ux ly uy lsum usum : ℤ) :
-    (∃ x y : ℤ, lx ≤ x ∧ x ≤ ux ∧ ly ≤ y ∧ y ≤ uy ∧
-      lsum ≤ x + y ∧ x + y ≤ usum) ↔
-    lx ≤ ux ∧ ly ≤ uy ∧ max lsum (lx + ly) ≤ min usum (ux + uy) := by
-  constructor
-  · rintro ⟨x, y, hx₁, hx₂, hy₁, hy₂, hs₁, hs₂⟩
-    omega
-  · rintro ⟨hx, hy, hsum⟩
-    let total := max lsum (lx + ly)
-    let x := max lx (total - uy)
-    refine ⟨x, total - x, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-      dsimp [x, total] <;> omega
-
 /-- For each face orientation, its integer indices range over a triangle. -/
 theorem boardFace_iff_index {n : ℕ} {p : Point} :
     BoardFace n p ↔
@@ -92,18 +77,6 @@ def IndexBound.holds (x y : ℤ) : IndexBound → Prop
   | .upperY k => y ≤ k
   | .lowerSum k => k ≤ x + y
   | .upperSum k => x + y ≤ k
-
-def IndexBound.complement : IndexBound → IndexBound
-  | .lowerX k => .upperX (k - 1)
-  | .upperX k => .lowerX (k + 1)
-  | .lowerY k => .upperY (k - 1)
-  | .upperY k => .lowerY (k + 1)
-  | .lowerSum k => .upperSum (k - 1)
-  | .upperSum k => .lowerSum (k + 1)
-
-theorem IndexBound.complement_iff (bound : IndexBound) (x y : ℤ) :
-    bound.complement.holds x y ↔ ¬ bound.holds x y := by
-  cases bound <;> simp only [IndexBound.complement, IndexBound.holds] <;> omega
 
 /-- Tile bounds on the unscaled indices of a face of orientation d. -/
 def tileIndexBounds (shape : Shape) (turn : Fin 6) (shift : Point) (d : Fin 2) :
@@ -179,78 +152,8 @@ theorem covers_iff_face_region {b s : ℕ} (hs : 0 < s) (hb : s < b)
     norm_num [tileFaceRegion, tileVertexRegion, tileIndexBounds, IndexRegion.contains,
       List.forall_mem_cons, IndexBound.holds] <;> omega
 
-def IndexRegion.tighten (region : IndexRegion) : IndexBound → IndexRegion
-  | .lowerX k => { region with lx := max region.lx k }
-  | .upperX k => { region with ux := min region.ux k }
-  | .lowerY k => { region with ly := max region.ly k }
-  | .upperY k => { region with uy := min region.uy k }
-  | .lowerSum k => { region with lsum := max region.lsum k }
-  | .upperSum k => { region with usum := min region.usum k }
-
-theorem IndexRegion.tighten_iff (region : IndexRegion) (bound : IndexBound) (x y : ℤ) :
-    (region.tighten bound).contains x y ↔ region.contains x y ∧ bound.holds x y := by
-  cases bound <;>
-    simp [IndexRegion.tighten, IndexRegion.contains, IndexBound.holds] <;>
-    tauto
-
 def IndexRegion.nonempty (r : IndexRegion) : Bool :=
   decide (r.lx ≤ r.ux ∧ r.ly ≤ r.uy ∧ max r.lsum (r.lx + r.ly) ≤ min r.usum (r.ux + r.uy))
-
-/-- The finite intersection test returns true exactly when the constraints
-have a common lattice point. -/
-theorem index_constraints_feasible (r : IndexRegion) (bounds : List IndexBound) :
-    (bounds.foldl IndexRegion.tighten r).nonempty = true ↔
-      ∃ x y : ℤ, r.contains x y ∧ ∀ bound ∈ bounds, bound.holds x y := by
-  induction bounds generalizing r with
-  | nil =>
-      simpa [IndexRegion.nonempty, IndexRegion.contains] using
-        (integer_region_nonempty r.lx r.ux r.ly r.uy r.lsum r.usum).symm
-  | cons bound bounds ih =>
-      simp only [List.foldl_cons, ih, IndexRegion.tighten_iff, List.forall_mem_cons, and_assoc]
-
-/-- An uncovered point violates at least one bound from each tile. -/
-def uncoveredPatterns : List (List IndexBound) → List (List IndexBound)
-  | [] => [[]]
-  | tile :: tiles => tile.flatMap fun bound =>
-      (uncoveredPatterns tiles).map fun rest => bound.complement :: rest
-
-theorem exists_uncovered_pattern (tiles : List (List IndexBound)) (x y : ℤ) :
-    (∃ pattern ∈ uncoveredPatterns tiles, ∀ bound ∈ pattern, bound.holds x y) ↔
-      ∀ tile ∈ tiles, ¬ (∀ bound ∈ tile, bound.holds x y) := by
-  classical
-  induction tiles with
-  | nil => simp [uncoveredPatterns]
-  | cons tile tiles ih =>
-      simp only [uncoveredPatterns, List.mem_flatMap, List.mem_map, List.forall_mem_cons]
-      constructor
-      · rintro ⟨_, ⟨bound, hbound, rest, hrest, rfl⟩, hpat⟩
-        simp only [List.forall_mem_cons] at hpat
-        obtain ⟨hfail, hholds⟩ := hpat
-        exact ⟨fun hall => (bound.complement_iff x y).mp hfail (hall _ hbound),
-          ih.mp ⟨rest, hrest, hholds⟩⟩
-      · rintro ⟨hfail, htiles⟩
-        push Not at hfail
-        obtain ⟨bound, hbound, hnot⟩ := hfail
-        obtain ⟨rest, hrest, hholds⟩ := ih.mpr htiles
-        refine ⟨bound.complement :: rest, ⟨bound, hbound, rest, hrest, rfl⟩, ?_⟩
-        simpa only [List.forall_mem_cons] using
-          And.intro ((bound.complement_iff x y).mpr hnot) hholds
-
-/-- Detect a face index left uncovered by any tile in the list. -/
-def hasUncoveredIndex (board : IndexRegion) (tiles : List (List IndexBound)) : Bool :=
-  (uncoveredPatterns tiles).any fun bounds => (bounds.foldl IndexRegion.tighten board).nonempty
-
-theorem hasUncoveredIndex_iff (board : IndexRegion) (tiles : List (List IndexBound)) :
-    hasUncoveredIndex board tiles = true ↔
-      ∃ x y : ℤ, board.contains x y ∧
-        ∀ tile ∈ tiles, ¬ (∀ bound ∈ tile, bound.holds x y) := by
-  simp only [hasUncoveredIndex, List.any_eq_true, index_constraints_feasible,
-    ← exists_uncovered_pattern]
-  constructor
-  · rintro ⟨pattern, hp, x, y, hxy, hpat⟩
-    exact ⟨x, y, hxy, pattern, hp, hpat⟩
-  · rintro ⟨x, y, hxy, pattern, hp, hpat⟩
-    exact ⟨pattern, hp, x, y, hxy, hpat⟩
 
 def boardIndexRegion (n : ℕ) (d : Fin 2) : IndexRegion :=
   ⟨0, n, 0, n, 0, (n : ℤ) - d.val - 1⟩
@@ -261,82 +164,6 @@ theorem boardIndexRegion_contains (n : ℕ) (d : Fin 2) (x y : ℤ) :
   unfold boardIndexRegion IndexRegion.contains
   dsimp
   omega
-
-def hasOverlapIndex {count : ℕ} (board : IndexRegion)
-    (bounds : Fin count → List IndexBound) : Bool :=
-  (List.finRange count).any fun i =>
-    (List.finRange count).any fun j =>
-      decide (i ≠ j) && ((bounds i ++ bounds j).foldl IndexRegion.tighten board).nonempty
-
-private theorem fold_bounds_contains (board : IndexRegion) (bounds : List IndexBound)
-    (x y : ℤ) :
-    (bounds.foldl IndexRegion.tighten board).contains x y ↔
-      board.contains x y ∧ ∀ b ∈ bounds, b.holds x y := by
-  induction bounds generalizing board with
-  | nil => simp
-  | cons b rest ih =>
-      simp only [List.foldl_cons, ih, IndexRegion.tighten_iff, List.forall_mem_cons, and_assoc]
-
-theorem hasOverlapIndex_iff {count : ℕ} (board : IndexRegion)
-    (bounds : Fin count → List IndexBound) :
-    hasOverlapIndex board bounds = true ↔
-      ∃ i j : Fin count, i ≠ j ∧ ∃ x y : ℤ, board.contains x y ∧
-        (∀ b ∈ bounds i, b.holds x y) ∧ (∀ b ∈ bounds j, b.holds x y) := by
-  simp [hasOverlapIndex, List.any_eq_true, index_constraints_feasible, fold_bounds_contains, and_assoc]
-
-def checkFaceCoverage {count : ℕ} (n : ℕ) (shape : Fin count → Shape)
-    (turn : Fin count → Fin 6) (shift : Fin count → Point) : Bool :=
-  (List.finRange 2).all fun d =>
-    let board := boardIndexRegion n d
-    let bounds := fun i => tileIndexBounds (shape i) (turn i) (shift i) d
-    !hasUncoveredIndex board ((List.finRange count).map bounds) &&
-      !hasOverlapIndex board bounds
-
-/-- The finite test is equivalent to exact-once face coverage. -/
-theorem checkFaceCoverage_iff {n count : ℕ} {shape : Fin count → Shape}
-    {turn : Fin count → Fin 6} {shift : Fin count → Point}
-    (hshape : ∀ i, 0 < (shape i).2 ∧ (shape i).2 < (shape i).1) :
-    checkFaceCoverage n shape turn shift = true ↔
-      ∀ p, BoardFace n p → ∃! i, covers (shape i) (turn i) (shift i) p := by
-  classical
-  let bounded (d : Fin 2) (x y : ℤ) (i : Fin count) :=
-    ∀ b ∈ tileIndexBounds (shape i) (turn i) (shift i) d, b.holds x y
-  have hcover (d : Fin 2) (x y : ℤ) (i : Fin count) :
-      covers (shape i) (turn i) (shift i) (3 * x + d.val + 1, 3 * y + d.val + 1) ↔
-        bounded d x y i :=
-    covers_iff_index_bounds (hshape i).1 (hshape i).2 _ _ _ _ _
-  have htest : checkFaceCoverage n shape turn shift = true ↔
-      ∀ d : Fin 2,
-        (¬ ∃ x y : ℤ, (boardIndexRegion n d).contains x y ∧ ∀ i, ¬ bounded d x y i) ∧
-        (¬ ∃ i j : Fin count, i ≠ j ∧ ∃ x y : ℤ, (boardIndexRegion n d).contains x y ∧
-          bounded d x y i ∧ bounded d x y j) := by
-    simp [checkFaceCoverage, List.all_eq_true,
-      ← Bool.not_eq_true, hasUncoveredIndex_iff, hasOverlapIndex_iff, bounded]
-  rw [htest]
-  constructor
-  · intro h p hp
-    obtain ⟨d, x, y, hx, hy, hsum, rfl⟩ := boardFace_iff_index.mp hp
-    have hboard := (boardIndexRegion_contains n d x y).mpr ⟨hx, hy, hsum⟩
-    obtain ⟨i, hi⟩ : ∃ i, bounded d x y i := by
-      by_contra! he
-      exact (h d).1 ⟨x, y, hboard, he⟩
-    refine ⟨i, (hcover d x y i).mpr hi, ?_⟩
-    intro j hj
-    by_contra hne
-    exact (h d).2 ⟨j, i, hne, x, y, hboard, (hcover d x y j).mp hj, hi⟩
-  · intro h d
-    have hb (x y : ℤ) (hxy : (boardIndexRegion n d).contains x y) :
-        BoardFace n (3 * x + d.val + 1, 3 * y + d.val + 1) := by
-      obtain ⟨hx, hy, hsum⟩ := (boardIndexRegion_contains n d x y).mp hxy
-      exact boardFace_iff_index.mpr ⟨d, x, y, hx, hy, hsum, rfl⟩
-    constructor
-    · rintro ⟨x, y, hxy, hnone⟩
-      obtain ⟨i, hi, _⟩ := h _ (hb x y hxy)
-      exact hnone i ((hcover d x y i).mp hi)
-    · rintro ⟨i, j, hne, x, y, hxy, hi, hj⟩
-      obtain ⟨k, _, huniq⟩ := h _ (hb x y hxy)
-      exact hne ((huniq i ((hcover d x y i).mpr hi)).trans
-        (huniq j ((hcover d x y j).mpr hj)).symm)
 
 /-- An upper corner tile has its base on the vertical or diagonal side. -/
 theorem top_corner_placement {n b s : ℕ} (hs : 0 < s) (hb : s < b)
@@ -739,13 +566,6 @@ private theorem boardFace_rotate {n : ℕ} {p : Point} (hp : BoardFace n p) :
   refine ⟨n - x - y - (d.val + 1), x, d, ?_, ?_⟩
   · fin_cases d <;> norm_num [rotateBoard, Prod.mk.injEq] at hsum ⊢ <;> omega
   · fin_cases d <;> norm_num [rotateBoard, inBoard] at hx hy hsum ⊢ <;> omega
-
-theorem board_rotation_preserves_faces (n : ℕ) (p : Point) :
-    BoardFace n (rotateBoard (3 * (n : ℤ)) p) ↔ BoardFace n p := by
-  constructor
-  · intro h
-    simpa only [rotateBoard_three] using boardFace_rotate (boardFace_rotate h)
-  · exact boardFace_rotate
 
 /-- Rotating all indexed tiles preserves containment and exact-once coverage. -/
 theorem rotate_indexed_tiling {n count : ℕ} {shape : Fin count → Shape}
@@ -2293,14 +2113,6 @@ theorem fourth_meets_some_side {n : ℕ} (t : CornerIndexedTiling n) :
   · exact t.no_interior_fourth_024 a b c hb hl hd
   · exact t.no_interior_fourth_402 a b c hb hl hd
 
-/-- The fourth tile meets exactly one board side. -/
-theorem fourth_meets_exactly_one_side {n : ℕ} (t : CornerIndexedTiling n) :
-    exactlyOneOfThree t.bottom t.left t.diagonal := by
-  have hsome := t.fourth_meets_some_side
-  have hmost := t.fourth_meets_at_most_one_side
-  unfold exactlyOneOfThree
-  tauto
-
 end CornerIndexedTiling
 end A389392
 
@@ -2931,26 +2743,6 @@ private theorem cover_two {h k l : ℕ} (hh : 0 < h) (hl : 0 < l) (p : Point) :
   constructor <;> rintro ⟨h₁, h₂, h₃, h₄⟩ <;>
     refine ⟨?_, ?_, ?_, ?_⟩ <;> nlinarith
 
-/-- All vertices of the three placements lie inside the board. -/
-theorem three_tiles_inBoard (h k l : ℕ) (i : Fin 4) :
-    inBoard (h + k + l) (place 4 (0, (h : ℤ) + k) (corners (h + k, h) i)) ∧
-    inBoard (h + k + l) (place 0 (h, 0) (corners (k + l, k) i)) ∧
-    inBoard (h + k + l) (place 2 ((l : ℤ) + h, k) (corners (l + h, l) i)) := by
-  fin_cases i <;>
-    norm_num [inBoard, place, corners, rotate, Function.iterate_succ_apply'] <;> omega
-
-/-- The three placements cover every board face exactly once. -/
-theorem three_tiles {h k l : ℕ} (hh : 0 < h) (hk : 0 < k) (hl : 0 < l)
-    (p : Point) (hp : BoardFace (h + k + l) p) :
-    let A := covers (h + k, h) 4 (0, (h : ℤ) + k) p
-    let B := covers (k + l, k) 0 (h, 0) p
-    let C := covers (l + h, l) 2 ((l : ℤ) + h, k) p
-    (A ∧ ¬ B ∧ ¬ C) ∨ (B ∧ ¬ A ∧ ¬ C) ∨ (C ∧ ¬ A ∧ ¬ B) := by
-  dsimp only
-  rw [cover_four hh hk, cover_zero hk hl, cover_two hh hl]
-  obtain ⟨x, y, d, rfl, hx, hy, hsum⟩ := hp
-  fin_cases d <;> norm_num at hx hy hsum ⊢ <;> omega
-
 /-- After a split, all four placements still lie inside the board. -/
 theorem split_tiles_inBoard (a b c d : ℕ) (i : Fin 4) :
     inBoard (a + b + c + d)
@@ -3461,26 +3253,6 @@ theorem full_lengths_count (n : ℕ) :
   change _ + (fullLengths n).card = _ at hpartition
   rw [he, Finset.card_image_of_injective _ hinj, full_shape_count] at hpartition
   omega
-
-theorem equal_inner_count (n : ℕ) :
-    (equalInnerLengths n).card = (n - 1) / 3 := by
-  let lengths (i : ℕ) : ℕ × ℕ := (i + 1, n - 3 * (i + 1))
-  have he : equalInnerLengths n = (Finset.range ((n - 1) / 3)).image lengths := by
-    ext ⟨h, t⟩
-    simp only [equalInnerLengths, Finset.mem_filter, Finset.mem_product,
-      Finset.mem_range, Finset.mem_image]
-    constructor
-    · rintro ⟨_, hh, ht, hn⟩
-      exact ⟨h - 1, by omega, by dsimp [lengths]; congr 1 <;> omega⟩
-    · rintro ⟨i, hi, he⟩
-      simp only [lengths, Prod.mk.injEq] at he
-      obtain ⟨rfl, rfl⟩ := he
-      exact ⟨⟨by omega, by omega⟩, by omega, by omega, by omega⟩
-  have hinj : Function.Injective lengths := fun i j h => by
-    have he := congrArg Prod.fst h
-    dsimp [lengths] at he
-    omega
-  rw [he, Finset.card_image_of_injective _ hinj, Finset.card_range]
 
 end A389392
 

@@ -1,139 +1,92 @@
 import OMAReductions.R_oeis_a030700_R2
--- Credit: @LordMike
 
-namespace R1R
+private def M100 : Nat := 10 ^ 100
 
-/-- Search the low `f` base-`B` digits of `r` (current position `j`) for the digit `d`;
-a zero digit must sit at a position at most `lim`. -/
-noncomputable def hasD (B d lim : ℕ) (f : ℕ) : ℕ → ℕ → Bool :=
-  Nat.rec (fun _ _ => false)
-    (fun _ ih j r => cond (Nat.beq (Nat.mod r B) d && (!Nat.beq d 0 || Nat.ble j lim)) true
-      (ih (Nat.succ j) (Nat.div r B))) f
+private def hasZeroBelow (r : Nat) : Nat → Bool
+  | 0 => false
+  | lim + 1 => Nat.beq (r % 10) 0 || hasZeroBelow (r / 10) lim
 
-theorem hasD_spec (B d lim : ℕ) : ∀ f j r, hasD B d lim f j r = true →
-    ∃ i, i < f ∧ r / B ^ i % B = d ∧ (d = 0 → j + i ≤ lim) := by
-  intro f
-  induction f with
-  | zero => intro j r h; exact absurd h (by simp [hasD])
-  | succ f ih =>
-    intro j r h
-    have h' : (Nat.beq (Nat.mod r B) d && (!Nat.beq d 0 || Nat.ble j lim)) = true ∨
-        hasD B d lim f (Nat.succ j) (Nat.div r B) = true := by
-      revert h
-      show cond _ true (hasD B d lim f (Nat.succ j) (Nat.div r B)) = true → _
-      cases (Nat.beq (Nat.mod r B) d && (!Nat.beq d 0 || Nat.ble j lim)) <;> simp
-    rcases h' with h1 | h1
-    · simp only [Bool.and_eq_true, Nat.beq_eq, Bool.or_eq_true, Bool.not_eq_true',
-        Nat.ble_eq] at h1
-      obtain ⟨h1, h2⟩ := h1
-      refine ⟨0, by omega, by simpa using (show r % B = d from h1), fun hd => ?_⟩
-      rcases h2 with h2 | h2
-      · simp [hd] at h2
-      · omega
-    · obtain ⟨i, hi, h2, h3⟩ := ih (Nat.succ j) (Nat.div r B) h1
-      refine ⟨i + 1, by omega, ?_, fun hd => by have := h3 hd; omega⟩
-      rw [pow_succ', ← Nat.div_div_eq_div_mul]
-      exact h2
+private lemma hasZeroBelow_spec (lim k m : Nat) (hlk : lim ≤ k) (hm : 10 ^ lim ≤ m)
+    (h : hasZeroBelow (m % 10 ^ k) lim = true) : 0 ∈ Nat.digits 10 m := by
+  induction lim generalizing k m with
+  | zero => simp [hasZeroBelow] at h
+  | succ lim ih =>
+    cases k with
+    | zero => omega
+    | succ k =>
+      have hm_pos : 0 < m := lt_of_lt_of_le (pow_pos (by decide) _) hm
+      have hm10 : 10 ^ lim ≤ m / 10 := by
+        rw [pow_succ] at hm
+        exact (Nat.le_div_iff_mul_le (by decide)).mpr hm
+      have hmod10 : (m % 10 ^ (k + 1)) % 10 = m % 10 := by
+        rw [pow_succ, Nat.mod_mul_left_mod]
+      have hdiv10 : (m % 10 ^ (k + 1)) / 10 = (m / 10) % 10 ^ k := by
+        rw [pow_succ, Nat.mod_mul_left_div_self]
+      simp only [hasZeroBelow, Bool.or_eq_true, Nat.beq_eq, hmod10, hdiv10] at h
+      rw [Nat.digits_def' (by decide : 1 < 10) hm_pos]
+      rcases h with h0 | hrec
+      · rw [h0]; exact List.mem_cons_self ..
+      · exact List.mem_cons_of_mem _ (ih k (m / 10) (by omega) hm10 hrec)
 
-/-- Check the digits `d0, d0 + 1, ..., d0 + c - 1` in the window `r`. -/
-noncomputable def hasAll (B lim K r : ℕ) (c : ℕ) : ℕ → Bool :=
-  Nat.rec (fun _ => true) (fun _ ih d => hasD B d lim K 0 r && ih (Nat.succ d)) c
+private lemma pow10_le_pow3 (n : Nat) : 10 ^ (10 * (n / 21)) ≤ 3 ^ n := by
+  have hbase : 10 ^ 10 ≤ 3 ^ 21 := by decide +kernel
+  have h1 : (10 ^ 10) ^ (n / 21) ≤ (3 ^ 21) ^ (n / 21) := Nat.pow_le_pow_left hbase _
+  rw [← pow_mul, ← pow_mul] at h1
+  have h2 : 21 * (n / 21) ≤ n := Nat.mul_div_le n 21
+  exact h1.trans (Nat.pow_le_pow_right (by decide) h2)
 
-theorem hasAll_spec (B lim K r : ℕ) : ∀ c d0, hasAll B lim K r c d0 = true →
-    ∀ d, d0 ≤ d → d < d0 + c → hasD B d lim K 0 r = true := by
-  intro c
-  induction c with
-  | zero => intro d0 _ d h1 h2; omega
-  | succ c ih =>
-    intro d0 h d h1 h2
-    have h' : hasD B d0 lim K 0 r = true ∧ hasAll B lim K r c (Nat.succ d0) = true := by
-      change (hasD B d0 lim K 0 r && hasAll B lim K r c (Nat.succ d0)) = true at h
-      simpa only [Bool.and_eq_true] using h
-    rcases Nat.eq_or_lt_of_le h1 with h3 | h3
-    · exact h3 ▸ h'.1
-    · exact ih (Nat.succ d0) h'.2 d h3 (by omega)
+private def walkBlock : Nat → Nat → Nat → Option Nat
+  | 0, n, r =>
+    let ok := !Nat.ble n 30000 || hasZeroBelow r (min 100 (10 * (n / 21)))
+    if ok then some ((r * 3) % M100) else none
+  | d + 1, n, r =>
+    match walkBlock d n r with
+    | none => none
+    | some r1 => walkBlock d (n + (1 <<< d)) r1
 
-theorem win (B K m i : ℕ) (hi : i < K) : m % B ^ K / B ^ i % B = m / B ^ i % B := by
-  have h : B ^ K = B ^ i * B ^ (K - i) := by rw [← pow_add]; congr 1; omega
-  rw [h, Nat.mod_mul_right_div_self, Nat.mod_mod_of_dvd]
-  exact dvd_pow_self B (by omega)
+private lemma walkBlock_spec (d n r r' : Nat) (hr : r = 3 ^ n % M100)
+    (h : walkBlock d n r = some r') :
+    r' = 3 ^ (n + 2 ^ d) % M100 ∧
+    ∀ m, n ≤ m → m < n + 2 ^ d → m ≤ 30000 → 0 ∈ Nat.digits 10 (3 ^ m) := by
+  induction d generalizing n r r' with
+  | zero =>
+    simp only [walkBlock] at h
+    by_cases hok : (!Nat.ble n 30000 || hasZeroBelow r (min 100 (10 * (n / 21)))) = true
+    · rw [if_pos hok] at h
+      injection h with hval
+      refine ⟨?_, fun m hm1 hm2 hm30 => ?_⟩
+      · rw [← hval, hr, pow_zero, pow_succ, Nat.mul_mod, Nat.mod_mod, ← Nat.mul_mod]
+      · have hmn : m = n := by omega
+        subst hmn
+        simp only [Bool.or_eq_true, Bool.not_eq_true'] at hok
+        rcases hok with hnot | hz
+        · have : Nat.ble m 30000 = true := Nat.ble_eq.mpr hm30
+          rw [this] at hnot; exact absurd hnot (by decide)
+        · rw [hr] at hz
+          have hpow : 10 ^ min 100 (10 * (m / 21)) ≤ 3 ^ m :=
+            (Nat.pow_le_pow_right (by decide) (min_le_right _ _)).trans (pow10_le_pow3 m)
+          exact hasZeroBelow_spec (min 100 (10 * (m / 21))) 100 (3 ^ m) (min_le_left _ _) hpow hz
+    · rw [if_neg hok] at h; cases h
+  | succ d ih =>
+    simp only [walkBlock, Nat.shiftLeft_eq, one_mul] at h
+    cases h1 : walkBlock d n r with
+    | none => rw [h1] at h; cases h
+    | some r1 =>
+      rw [h1] at h
+      obtain ⟨hr1, hall1⟩ := ih n r r1 hr h1
+      obtain ⟨hr2, hall2⟩ := ih (n + 2 ^ d) r1 r' hr1 h
+      refine ⟨?_, fun m hm1 hm2 hm30 => ?_⟩
+      · rw [hr2]; congr 2; rw [Nat.pow_succ]; omega
+      · by_cases hmid : m < n + 2 ^ d
+        · exact hall1 m hm1 hmid hm30
+        · exact hall2 m (by omega) (by rw [Nat.pow_succ] at hm2; omega) hm30
 
-theorem mem_of_hasD (B d lim K m : ℕ) (hB : 2 ≤ B) (hlim : ∀ i, i ≤ lim → B ^ i ≤ m)
-    (h : hasD B d lim K 0 (m % B ^ K) = true) : d ∈ Nat.digits B m := by
-  obtain ⟨i, hi, h1, h2⟩ := hasD_spec B d lim K 0 _ h
-  rw [win B K m i hi] at h1
-  have hle : B ^ i ≤ m := by
-    by_cases hd : d = 0
-    · exact hlim i (by have := h2 hd; omega)
-    · by_contra hc
-      have : m / B ^ i = 0 := Nat.div_eq_of_lt (by omega)
-      rw [this] at h1
-      exact hd (by simpa using h1.symm)
-  have hlen : i < (Nat.digits B m).length := (Nat.lt_digits_length_iff (by omega) m).2 hle
-  have hget := Nat.getD_digits m i hB
-  rw [h1, List.getD_eq_getElem _ _ hlen] at hget
-  rw [← hget]
-  exact List.getElem_mem hlen
-
-/-- Walk `k, k + 1, ..., k + n - 1` with `r = b ^ k mod M`, checking `c` digits from `d0` at each
-`k`, a zero digit at a position at most `c1 * k / c2`. -/
-noncomputable def run (b B c d0 c1 c2 K M : ℕ) (n : ℕ) : ℕ → ℕ → Bool :=
-  Nat.rec (fun _ _ => true)
-    (fun _ ih k r => hasAll B (Nat.div (Nat.mul c1 k) c2) K r c d0 &&
-      ih (Nat.succ k) (Nat.mod (Nat.mul b r) M)) n
-
-theorem run_spec (b B c d0 c1 c2 K M : ℕ) (hM : M = B ^ K) : ∀ n k,
-    run b B c d0 c1 c2 K M n k (b ^ k % M) = true →
-    ∀ t, t < n → hasAll B (c1 * (k + t) / c2) K (b ^ (k + t) % B ^ K) c d0 = true := by
-  intro n
-  induction n with
-  | zero => intro k _ t ht; omega
-  | succ n ih =>
-    intro k h t ht
-    have h' : hasAll B (Nat.div (Nat.mul c1 k) c2) K (b ^ k % M) c d0 = true ∧
-        run b B c d0 c1 c2 K M n (Nat.succ k) (Nat.mod (Nat.mul b (b ^ k % M)) M) = true := by
-      change (hasAll B (Nat.div (Nat.mul c1 k) c2) K (b ^ k % M) c d0 &&
-        run b B c d0 c1 c2 K M n (Nat.succ k) (Nat.mod (Nat.mul b (b ^ k % M)) M)) = true at h
-      simpa only [Bool.and_eq_true] using h
-    rcases t with _ | t
-    · rw [Nat.add_zero, ← hM]
-      exact h'.1
-    · have h2 : Nat.mod (Nat.mul b (b ^ k % M)) M = b ^ (Nat.succ k) % M := by
-        show b * (b ^ k % M) % M = b ^ (k + 1) % M
-        rw [Nat.mul_mod, Nat.mod_mod, ← Nat.mul_mod, pow_succ, mul_comm]
-      rw [h2] at h'
-      have := ih (Nat.succ k) h'.2 t (by omega)
-      rwa [show Nat.succ k + t = k + (t + 1) by omega] at this
-
-/-- The digit facts for every exponent in `[k, k + n)` from one kernel run. -/
-theorem digits_of_run (b B c d0 c1 c2 K n k : ℕ) (hB : 2 ≤ B)
-    (hlim : ∀ e i, i ≤ c1 * e / c2 → B ^ i ≤ b ^ e)
-    (h : run b B c d0 c1 c2 K (B ^ K) n k (b ^ k % B ^ K) = true) :
-    ∀ e, k ≤ e → e < k + n → ∀ d, d0 ≤ d → d < d0 + c → d ∈ Nat.digits B (b ^ e) := by
-  intro e he1 he2 d hd1 hd2
-  have h1 := run_spec b B c d0 c1 c2 K (B ^ K) rfl n k h (e - k) (by omega)
-  rw [show k + (e - k) = e by omega] at h1
-  exact mem_of_hasD B d _ K _ hB (hlim e) (hasAll_spec B _ K _ c d0 h1 d hd1 hd2)
-
-end R1R
-
-/-- The kernel run: the digit 0 occurs among the last 200 decimal digits of 3^e for 68 < e ≤ 30000. -/
-theorem chk : R1R.run 3 10 1 0 10 21 200 (10 ^ 200) 29932 69 (3 ^ 69 % 10 ^ 200) = true := by
-  decide +kernel
+private lemma base68 : ¬ 0 ∈ Nat.digits 10 (3 ^ 68) := by decide +kernel
+private lemma r69_eq : 3 ^ 69 % M100 = (3 ^ 69) % M100 := rfl
+private lemma walk_ok : (walkBlock 15 69 (3 ^ 69 % M100)).isSome = true := by decide +kernel
 
 theorem OMA.solution : OMA.R_oeis_a030700_R2.H1 := by
-  unfold OMA.R_oeis_a030700_R2.H1
-  refine ⟨by norm_num, ?_⟩
-  exact fun n hv1 hv2 => R1R.digits_of_run 3 10 1 0 10 21 200 29932 69 (by norm_num)
-    (fun e i hi => by
-      have h1 : 21 * i ≤ 10 * e := by
-        have := (Nat.le_div_iff_mul_le (by norm_num)).1 hi; omega
-      have h2 : (10 ^ i) ^ 10 ≤ (3 ^ e) ^ 10 := calc
-        (10 ^ i) ^ 10 = (10 ^ 10) ^ i := by rw [← pow_mul, mul_comm, pow_mul]
-        _ ≤ (3 ^ 21) ^ i := Nat.pow_le_pow_left (by norm_num) i
-        _ = 3 ^ (21 * i) := by rw [pow_mul]
-        _ ≤ 3 ^ (10 * e) := Nat.pow_le_pow_right (by norm_num) h1
-        _ = (3 ^ e) ^ 10 := by rw [← pow_mul, mul_comm]
-      exact (Nat.pow_le_pow_iff_left (by norm_num)).1 h2)
-    chk
-    n (by omega) (by omega) 0 le_rfl (by norm_num)
+  refine ⟨base68, fun n hn68 hn30 => ?_⟩
+  obtain ⟨r', hr'⟩ := Option.isSome_iff_exists.mp walk_ok
+  obtain ⟨_, hall⟩ := walkBlock_spec 15 69 (3 ^ 69 % M100) r' rfl hr'
+  exact hall n (by omega) (by omega) hn30

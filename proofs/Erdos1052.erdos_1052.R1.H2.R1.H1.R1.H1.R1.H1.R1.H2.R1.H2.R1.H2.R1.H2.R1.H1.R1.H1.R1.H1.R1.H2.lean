@@ -75,41 +75,11 @@ private theorem prime_from_factors (N a : ℕ) (factors : List ℕ) (hN : 1 < N)
       simpa only [Nat.ModEq, Nat.mod_eq_of_lt hlt,
         Nat.mod_eq_of_lt hN] using hcong)
 
-set_option maxRecDepth 8000 in
-private theorem prime_11953 : Nat.Prime 11953 := by
-  refine prime_from_factors 11953 5 [2, 2, 2, 2, 3, 3, 83] (by decide) (by decide) ?_ (by decide +kernel) (by decide +kernel)
-  intro r hr
-  have all : [2, 2, 2, 2, 3, 3, 83].all (fun x : ℕ => decide (x ∈ [2, 3, 83]))=true := by decide
-  have h := of_decide_eq_true (List.all_eq_true.mp all r hr)
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at h
-  rcases h with rfl | rfl | rfl
-  · exact (by norm_num : Nat.Prime 2)
-  · exact (by norm_num : Nat.Prime 3)
-  · exact (by norm_num : Nat.Prime 83)
+private theorem prime_11953 : Nat.Prime 11953 := by norm_num
 
-set_option maxRecDepth 8000 in
-private theorem prime_10909 : Nat.Prime 10909 := by
-  refine prime_from_factors 10909 2 [2, 2, 3, 3, 3, 101] (by decide) (by decide) ?_ (by decide +kernel) (by decide +kernel)
-  intro r hr
-  have all : [2, 2, 3, 3, 3, 101].all (fun x : ℕ => decide (x ∈ [2, 3, 101]))=true := by decide
-  have h := of_decide_eq_true (List.all_eq_true.mp all r hr)
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at h
-  rcases h with rfl | rfl | rfl
-  · exact (by norm_num : Nat.Prime 2)
-  · exact (by norm_num : Nat.Prime 3)
-  · exact (by norm_num : Nat.Prime 101)
+private theorem prime_10909 : Nat.Prime 10909 := by norm_num
 
-set_option maxRecDepth 8000 in
-private theorem prime_11717 : Nat.Prime 11717 := by
-  refine prime_from_factors 11717 2 [2, 2, 29, 101] (by decide) (by decide) ?_ (by decide +kernel) (by decide +kernel)
-  intro r hr
-  have all : [2, 2, 29, 101].all (fun x : ℕ => decide (x ∈ [2, 29, 101]))=true := by decide
-  have h := of_decide_eq_true (List.all_eq_true.mp all r hr)
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at h
-  rcases h with rfl | rfl | rfl
-  · exact (by norm_num : Nat.Prime 2)
-  · exact (by norm_num : Nat.Prime 29)
-  · exact (by norm_num : Nat.Prime 101)
+private theorem prime_11717 : Nat.Prime 11717 := by norm_num
 
 set_option maxRecDepth 8000 in
 private theorem prime_490520489 : Nat.Prime 490520489 := by
@@ -123,18 +93,7 @@ private theorem prime_490520489 : Nat.Prime 490520489 := by
   · exact (by norm_num : Nat.Prime 5233)
   · exact prime_11717
 
-set_option maxRecDepth 8000 in
-private theorem prime_580837 : Nat.Prime 580837 := by
-  refine prime_from_factors 580837 5 [2, 2, 3, 97, 499] (by decide) (by decide) ?_ (by decide +kernel) (by decide +kernel)
-  intro r hr
-  have all : [2, 2, 3, 97, 499].all (fun x : ℕ => decide (x ∈ [2, 3, 97, 499]))=true := by decide
-  have h := of_decide_eq_true (List.all_eq_true.mp all r hr)
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at h
-  rcases h with rfl | rfl | rfl | rfl
-  · exact (by norm_num : Nat.Prime 2)
-  · exact (by norm_num : Nat.Prime 3)
-  · exact (by norm_num : Nat.Prime 97)
-  · exact (by norm_num : Nat.Prime 499)
+private theorem prime_580837 : Nat.Prime 580837 := by norm_num
 
 set_option maxRecDepth 8000 in
 private theorem prime_859638761 : Nat.Prime 859638761 := by
@@ -172,17 +131,7 @@ private theorem prime_715219449257 : Nat.Prime 715219449257 := by
   · exact (by norm_num : Nat.Prime 13)
   · exact prime_6877110089
 
-set_option maxRecDepth 8000 in
-private theorem prime_226697 : Nat.Prime 226697 := by
-  refine prime_from_factors 226697 3 [2, 2, 2, 43, 659] (by decide) (by decide) ?_ (by decide +kernel) (by decide +kernel)
-  intro r hr
-  have all : [2, 2, 2, 43, 659].all (fun x : ℕ => decide (x ∈ [2, 43, 659]))=true := by decide
-  have h := of_decide_eq_true (List.all_eq_true.mp all r hr)
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at h
-  rcases h with rfl | rfl | rfl
-  · exact (by norm_num : Nat.Prime 2)
-  · exact (by norm_num : Nat.Prime 43)
-  · exact (by norm_num : Nat.Prime 659)
+private theorem prime_226697 : Nat.Prime 226697 := by norm_num
 
 set_option maxRecDepth 8000 in
 private theorem prime_53807065687951 : Nat.Prime 53807065687951 := by

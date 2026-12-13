@@ -37,20 +37,11 @@ private theorem peel_asc (k m : ℕ) :
 
 theorem weight_step (k m : ℕ) :
     weight (k+1) (m+1) - weight k (m+1) = ((k+1 : ℕ) : ℚ) * weight (k+2) m := by
-  have hlen : 2*(m+1) = (2*m+1)+1 := by omega
-  have ha : (k+1).ascFactorial (2*(m+1)) =
-      ((k+1)+(2*m+1)) * ((k+1) * (k+2).ascFactorial (2*m)) := by
-    rw [hlen, Nat.ascFactorial_succ, peel_asc (k+1) (2*m)]
-  have hb : k.ascFactorial (2*(m+1)) =
-      k * ((k+1) * (k+2).ascFactorial (2*m)) := by
-    rw [hlen, peel_asc k (2*m+1), peel_asc (k+1) (2*m)]
   unfold weight
-  rw [ha, hb, pow_succ, Nat.factorial_succ]
+  rw [show 2*(m+1) = (2*m+1)+1 by omega, peel_asc k,
+    Nat.ascFactorial_succ (n := k+1) (k := 2*m+1), peel_asc (k+1), pow_succ, Nat.factorial_succ]
   push_cast
-  have hm : (m.factorial : ℚ) ≠ 0 := by positivity
-  have hm' : (m : ℚ) + 1 ≠ 0 := by positivity
-  field_simp
-  ring
+  field_simp (disch := positivity) <;> ring
 
 end BesselCF
 
@@ -150,9 +141,7 @@ private theorem clear_substitution :
     rw [← invOneSubPow_inv_eq_one_sub_pow]
     exact (invOneSubPow ℚ 2).inv_val
   have hv : (1 - X : PowerSeries ℚ) ^ 2 * v = X := by
-    calc
-      _ = X * ((1 - X) ^ 2 * (invOneSubPow ℚ 2).val) := by unfold v; ring
-      _ = X := by rw [hu, mul_one]
+    rw [v, mul_left_comm, hu, mul_one]
   simpa only [map_mul, map_pow, map_sub, map_one] using congrArg (C (R := PowerSeries ℚ)) hv
 
 /-- Consecutive auxiliary series give the successive tails by taking their quotient. -/

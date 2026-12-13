@@ -15,7 +15,7 @@ open OMA.S_mo_2754 Polynomial
 
 -- Step 1: Basic properties & Rodrigues' formula
 
-lemma shiftedLegendre_map_natDegree (n : ℕ) :
+lemma q9 (n : ℕ) :
     ((Polynomial.shiftedLegendre n).map (Int.castRingHom ℝ)).natDegree = n := by
   refine le_antisymm ?_ (Polynomial.le_natDegree_of_ne_zero ?_)
   · calc ((Polynomial.shiftedLegendre n).map (Int.castRingHom ℝ)).natDegree
@@ -27,19 +27,19 @@ lemma shiftedLegendre_map_natDegree (n : ℕ) :
       pow_eq_zero_iff', neg_eq_zero, one_ne_zero, false_and, false_or]
     exact Nat.cast_ne_zero.mpr (Nat.choose_pos (by omega)).ne'
 
-lemma affine_natDegree : (C (1 / 2 : ℝ) * (1 - X)).natDegree = 1 := by
+lemma q37 : (C (1 / 2 : ℝ) * (1 - X)).natDegree = 1 := by
   have h : C (1 / 2 : ℝ) * (1 - X) = C (-1 / 2 : ℝ) * X + C (1 / 2 : ℝ) := by
     rw [show (-1 / 2 : ℝ) = -(1 / 2) by ring, C_neg]; ring
   rw [h]
   compute_degree!
 
-lemma legendrePoly_natDegree (n : ℕ) : (legendrePoly n).natDegree = n := by
+lemma q26 (n : ℕ) : (legendrePoly n).natDegree = n := by
   dsimp [legendrePoly]
-  rw [Polynomial.natDegree_comp, shiftedLegendre_map_natDegree, affine_natDegree, mul_one]
+  rw [Polynomial.natDegree_comp, q9, q37, mul_one]
 
-lemma legendrePoly_ne_zero (n : ℕ) : legendrePoly n ≠ 0 := by
+lemma q33 (n : ℕ) : legendrePoly n ≠ 0 := by
   intro h
-  have h1 := legendrePoly_natDegree n
+  have h1 := q26 n
   rw [h, Polynomial.natDegree_zero] at h1
   rcases n with _ | n
   · have h0 : legendrePoly 0 = 1 := by
@@ -48,12 +48,12 @@ lemma legendrePoly_ne_zero (n : ℕ) : legendrePoly n ≠ 0 := by
     exact one_ne_zero h
   · omega
 
-lemma legendrePoly_eval_one (n : ℕ) : (legendrePoly n).eval 1 = 1 := by
+lemma q31 (n : ℕ) : (legendrePoly n).eval 1 = 1 := by
   dsimp [legendrePoly]
   rw [Polynomial.eval_comp, Polynomial.eval_map]
   simp [Polynomial.eval₂_at_zero, Polynomial.coeff_shiftedLegendre]
 
-lemma legendrePoly_eval_neg_one (n : ℕ) : (legendrePoly n).eval (-1) = (-1 : ℝ) ^ n := by
+lemma q15 (n : ℕ) : (legendrePoly n).eval (-1) = (-1 : ℝ) ^ n := by
   dsimp [legendrePoly]
   rw [Polynomial.eval_comp, Polynomial.eval_map]
   have hval : (C (1 / 2 : ℝ) * (1 - X)).eval (-1) = 1 := by simp; norm_num
@@ -74,7 +74,7 @@ lemma legendrePoly_eval_neg_one (n : ℕ) : (legendrePoly n).eval (-1) = (-1 : �
     _ = (-1 : ℝ) ^ n * 1 := by rw [← hsym]
     _ = (-1 : ℝ) ^ n := mul_one _
 
-lemma iterate_derivative_comp_affine (p : ℝ[X]) (a b : ℝ) (k : ℕ) :
+lemma q7 (p : ℝ[X]) (a b : ℝ) (k : ℕ) :
     derivative^[k] (p.comp (C a * X + C b)) =
       C (a ^ k) * (derivative^[k] p).comp (C a * X + C b) := by
   induction k generalizing p with
@@ -87,7 +87,7 @@ lemma iterate_derivative_comp_affine (p : ℝ[X]) (a b : ℝ) (k : ℕ) :
     rw [hd, pow_succ', C_mul]
     ring
 
-lemma legendrePoly_rodrigues (n : ℕ) :
+lemma q27 (n : ℕ) :
     C ((2 ^ n : ℝ) * (Nat.factorial n : ℝ)) * legendrePoly n =
       derivative^[n] ((X ^ 2 - 1 : ℝ[X]) ^ n) := by
   let t : ℝ[X] := C (1 / 2 : ℝ) * (1 - X)
@@ -109,7 +109,7 @@ lemma legendrePoly_rodrigues (n : ℕ) :
       (derivative^[n] ((X ^ n * (1 - (X : ℤ[X])) ^ n).map (Int.castRingHom ℝ))).comp t =
         C ((-2 : ℝ) ^ n) *
           derivative^[n] (((X ^ n * (1 - (X : ℤ[X])) ^ n).map (Int.castRingHom ℝ)).comp t) := by
-    rw [ht, iterate_derivative_comp_affine]
+    rw [ht, q7]
     have hpow : (-2 : ℝ) ^ n * (-1 / 2 : ℝ) ^ n = 1 := by
       rw [← mul_pow]; norm_num
     rw [← mul_assoc, ← C_mul, hpow, C_1, one_mul]
@@ -156,7 +156,7 @@ lemma legendrePoly_rodrigues (n : ℕ) :
 
 -- Step 2: Orthogonality
 
-lemma pow_dvd_iterate_derivative_sq_sub_one (n k : ℕ) (hk : k ≤ n) :
+lemma q2 (n k : ℕ) (hk : k ≤ n) :
     (X ^ 2 - 1 : ℝ[X]) ^ (n - k) ∣ derivative^[k] ((X ^ 2 - 1 : ℝ[X]) ^ n) := by
   induction k with
   | zero => simp
@@ -173,16 +173,16 @@ lemma pow_dvd_iterate_derivative_sq_sub_one (n k : ℕ) (hk : k ≤ n) :
     rw [hsub1, hpow]
     ring
 
-lemma iterate_derivative_sq_sub_one_eval_endpoints (n k : ℕ) (hk : k < n) :
+lemma q1 (n k : ℕ) (hk : k < n) :
     (derivative^[k] ((X ^ 2 - 1 : ℝ[X]) ^ n)).eval 1 = 0 ∧
     (derivative^[k] ((X ^ 2 - 1 : ℝ[X]) ^ n)).eval (-1) = 0 := by
-  obtain ⟨q, hq⟩ := pow_dvd_iterate_derivative_sq_sub_one n k (le_of_lt hk)
+  obtain ⟨q, hq⟩ := q2 n k (le_of_lt hk)
   have hpos : 0 < n - k := by omega
   have hne : n - k ≠ 0 := hpos.ne'
   rw [hq]
   simp [eval_mul, eval_pow, hne]
 
-lemma integral_mul_iterate_derivative_eq (n k : ℕ) (hk : k ≤ n) (q : ℝ[X]) :
+lemma q5 (n k : ℕ) (hk : k ≤ n) (q : ℝ[X]) :
     ∫ x in (-1 : ℝ)..1, (derivative^[k] ((X ^ 2 - 1 : ℝ[X]) ^ n)).eval x * q.eval x =
       (-1 : ℝ) ^ k *
         ∫ x in (-1 : ℝ)..1, ((X ^ 2 - 1 : ℝ[X]) ^ n).eval x * (derivative^[k] q).eval x := by
@@ -202,7 +202,7 @@ lemma integral_mul_iterate_derivative_eq (n k : ℕ) (hk : k ≤ n) (q : ℝ[X])
     have hibp := intervalIntegral.integral_mul_deriv_eq_deriv_mul hderiv_q hderiv_f
       (q.derivative.continuous.intervalIntegrable _ _)
       ((derivative^[k + 1] ((X ^ 2 - 1 : ℝ[X]) ^ n)).continuous.intervalIntegrable _ _)
-    have hbd := iterate_derivative_sq_sub_one_eval_endpoints n k hk'
+    have hbd := q1 n k hk'
     have hibp' : ∫ x in (-1 : ℝ)..1,
         (derivative^[k + 1] ((X ^ 2 - 1 : ℝ[X]) ^ n)).eval x * q.eval x =
         - ∫ x in (-1 : ℝ)..1,
@@ -218,11 +218,11 @@ lemma integral_mul_iterate_derivative_eq (n k : ℕ) (hk : k ≤ n) (q : ℝ[X])
     rw [hibp', ih (le_of_lt hk') (derivative q), Function.iterate_succ_apply]
     ring
 
-lemma legendrePoly_orthogonal (n : ℕ) (q : ℝ[X]) (hq : q.natDegree < n) :
+lemma q24 (n : ℕ) (q : ℝ[X]) (hq : q.natDegree < n) :
     ∫ x in (-1 : ℝ)..1, (legendrePoly n).eval x * q.eval x = 0 := by
   have hconst : (2 ^ n : ℝ) * (Nat.factorial n : ℝ) ≠ 0 := by positivity
-  have h1 := integral_mul_iterate_derivative_eq n n le_rfl q
-  rw [← legendrePoly_rodrigues n] at h1
+  have h1 := q5 n n le_rfl q
+  rw [← q27 n] at h1
   have hzero : derivative^[n] q = 0 := Polynomial.iterate_derivative_eq_zero hq
   rw [hzero] at h1
   simp only [eval_zero, mul_zero, intervalIntegral.integral_zero, eval_mul, eval_C] at h1
@@ -236,7 +236,7 @@ lemma legendrePoly_orthogonal (n : ℕ) (q : ℝ[X]) (hq : q.natDegree < n) :
 
 -- Step 3: Roots in (-1, 1)
 
-lemma isCoprime_X_sub_C_real {a b : ℝ} (hab : a ≠ b) : IsCoprime (X - C a) (X - C b) := by
+lemma q28 {a b : ℝ} (hab : a ≠ b) : IsCoprime (X - C a) (X - C b) := by
   refine ⟨C (1 / (b - a)), C (1 / (a - b)), ?_⟩
   have hba : b - a ≠ 0 := sub_ne_zero.mpr hab.symm
   have hab' : a - b ≠ 0 := sub_ne_zero.mpr hab
@@ -249,7 +249,7 @@ lemma isCoprime_X_sub_C_real {a b : ℝ} (hab : a ≠ b) : IsCoprime (X - C a) (
           C (1 / (b - a) * a + 1 / (a - b) * b) := by rw [← C_add, ← C_mul, ← C_mul, ← C_add]
     _ = 1 := by rw [hc1, hc2, C_0, zero_mul, zero_sub, C_neg, C_1, neg_neg]
 
-lemma rootMultiplicity_prod_X_sub_C {R : Finset ℝ} (r : ℝ) :
+lemma q10 {R : Finset ℝ} (r : ℝ) :
     (∏ s ∈ R, (X - C s)).rootMultiplicity r = if r ∈ R then 1 else 0 := by
   classical
   have hne : (∏ s ∈ R, (X - C s)) ≠ 0 :=
@@ -275,7 +275,7 @@ lemma rootMultiplicity_prod_X_sub_C {R : Finset ℝ} (r : ℝ) :
     rw [eval_sub, eval_X, eval_C, sub_eq_zero] at h0
     exact (hr (h0 ▸ hs)).elim
 
-lemma finset_prod_dvd_of_pairwise_coprime {ι : Type*} (S : Finset ι) (g : ι → ℝ[X]) (f : ℝ[X])
+lemma q4 {ι : Type*} (S : Finset ι) (g : ι → ℝ[X]) (f : ℝ[X])
     (hcop : (S : Set ι).Pairwise fun a b => IsCoprime (g a) (g b))
     (hdvd : ∀ i ∈ S, g i ∣ f) : (∏ i ∈ S, g i) ∣ f := by
   classical
@@ -289,12 +289,12 @@ lemma finset_prod_dvd_of_pairwise_coprime {ι : Type*} (S : Finset ι) (g : ι �
     exact h1.mul_dvd (hdvd a (Finset.mem_insert_self a S'))
       (ih (hcop.mono (Finset.subset_insert a S')) fun i hi => hdvd i (Finset.mem_insert_of_mem hi))
 
-lemma legendrePoly_roots_spec (n : ℕ) :
+lemma q25 (n : ℕ) :
     (legendrePoly n).roots.card = n ∧ (legendrePoly n).roots.Nodup ∧
       ∀ r ∈ (legendrePoly n).roots, r ∈ Set.Ioo (-1 : ℝ) 1 := by
   classical
   set P := legendrePoly n
-  have hP0 : P ≠ 0 := legendrePoly_ne_zero n
+  have hP0 : P ≠ 0 := q33 n
   let R : Finset ℝ :=
     P.roots.toFinset.filter (fun r => r ∈ Set.Ioo (-1 : ℝ) 1 ∧ Odd (P.rootMultiplicity r))
   let q : ℝ[X] := ∏ r ∈ R, (X - C r)
@@ -307,11 +307,11 @@ lemma legendrePoly_roots_spec (n : ℕ) :
     calc R.card ≤ P.roots.toFinset.card := Finset.card_filter_le _ _
       _ ≤ P.roots.card := Multiset.toFinset_card_le _
       _ ≤ P.natDegree := card_roots' P
-      _ = n := legendrePoly_natDegree n
+      _ = n := q26 n
   have hR_eq : R.card = n := by
     by_contra hne
     have hlt : q.natDegree < n := by omega
-    have hort := legendrePoly_orthogonal n q hlt
+    have hort := q24 n q hlt
     have heq_int : (∫ x in (-1 : ℝ)..1, P.eval x * q.eval x) =
         ∫ x in (-1 : ℝ)..1, (P * q).eval x := by
       simp_rw [eval_mul]
@@ -320,7 +320,7 @@ lemma legendrePoly_roots_spec (n : ℕ) :
     have hf0 : f ≠ 0 := mul_ne_zero hP0 hq0
     have heven : ∀ r ∈ Set.Ioo (-1 : ℝ) 1, Even (f.rootMultiplicity r) := by
       intro r hr
-      rw [rootMultiplicity_mul hf0, rootMultiplicity_prod_X_sub_C]
+      rw [rootMultiplicity_mul hf0, q10]
       by_cases hmem : r ∈ P.roots.toFinset
       · by_cases hodd : Odd (P.rootMultiplicity r)
         · have hrR : r ∈ R := Finset.mem_filter.mpr ⟨hmem, hr, hodd⟩
@@ -348,10 +348,10 @@ lemma legendrePoly_roots_spec (n : ℕ) :
     have hcop : (S : Set ℝ).Pairwise fun a b =>
         IsCoprime ((X - C a) ^ (f.rootMultiplicity a)) ((X - C b) ^ (f.rootMultiplicity b)) := by
       intro a _ b _ hab
-      exact (isCoprime_X_sub_C_real hab).pow
+      exact (q28 hab).pow
     have hdvd_h2 : h ^ 2 ∣ f := by
       rw [hh2]
-      exact finset_prod_dvd_of_pairwise_coprime S _ f hcop fun r _ => pow_rootMultiplicity_dvd f r
+      exact q4 S _ f hcop fun r _ => pow_rootMultiplicity_dvd f r
     obtain ⟨g, hg⟩ := hdvd_h2
     have hg0 : g ≠ 0 := right_ne_zero_of_mul (hg ▸ hf0)
     have hg_noroots : ∀ r ∈ Set.Ioo (-1 : ℝ) 1, g.eval r ≠ 0 := by
@@ -453,7 +453,7 @@ lemma legendrePoly_roots_spec (n : ℕ) :
       linarith
   have h1 : R.card ≤ P.roots.toFinset.card := Finset.card_filter_le P.roots.toFinset _
   have h2 : P.roots.toFinset.card ≤ P.roots.card := Multiset.toFinset_card_le P.roots
-  have h3 : P.roots.card ≤ n := (card_roots' P).trans (le_of_eq (legendrePoly_natDegree n))
+  have h3 : P.roots.card ≤ n := (card_roots' P).trans (le_of_eq (q26 n))
   have hcard_eq : P.roots.card = n := by linarith
   have htoFinset_eq : R = P.roots.toFinset := by
     apply Finset.eq_of_subset_of_card_le (Finset.filter_subset _ _)
@@ -467,11 +467,11 @@ lemma legendrePoly_roots_spec (n : ℕ) :
 
 -- Step 4: Lagrange basis & Gauss-Legendre quadrature
 
-lemma legendrePoly_exists_roots (n : ℕ) :
+lemma q16 (n : ℕ) :
     ∃ x : Fin n → ℝ, StrictMono x ∧
       ∀ i : Fin n, x i ∈ Set.Ioo (-1 : ℝ) 1 ∧ (legendrePoly n).IsRoot (x i) := by
   classical
-  obtain ⟨hcard, hnodup, hIoo⟩ := legendrePoly_roots_spec n
+  obtain ⟨hcard, hnodup, hIoo⟩ := q25 n
   let L := (legendrePoly n).roots.toFinset.sort (· ≤ ·)
   have hL_len : L.length = n := by
     have h1 : L.length = (legendrePoly n).roots.toFinset.card := Finset.length_sort _
@@ -490,15 +490,15 @@ lemma legendrePoly_exists_roots (n : ℕ) :
   have hmem : x i ∈ (legendrePoly n).roots := by
     rw [← Multiset.mem_toFinset, ← Finset.mem_sort (· ≤ ·)]
     exact List.get_mem L ⟨i.1, by omega⟩
-  exact ⟨hIoo _ hmem, (mem_roots (legendrePoly_ne_zero n)).mp hmem⟩
+  exact ⟨hIoo _ hmem, (mem_roots (q33 n)).mp hmem⟩
 
-lemma legendrePoly_roots_eq {n : ℕ} {x : Fin n → ℝ} (hx : StrictMono x)
+lemma q32 {n : ℕ} {x : Fin n → ℝ} (hx : StrictMono x)
     (hroot : ∀ i, (legendrePoly n).IsRoot (x i)) :
     (∀ i, x i ∈ Set.Ioo (-1 : ℝ) 1) ∧
     legendrePoly n = C (legendrePoly n).leadingCoeff * ∏ i : Fin n, (X - C (x i)) := by
   classical
-  obtain ⟨hcard, hnodup, hIoo⟩ := legendrePoly_roots_spec n
-  have hP0 := legendrePoly_ne_zero n
+  obtain ⟨hcard, hnodup, hIoo⟩ := q25 n
+  have hP0 := q33 n
   have hsub : Finset.univ.image x ⊆ (legendrePoly n).roots.toFinset := by
     intro r hr
     obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hr
@@ -516,8 +516,8 @@ lemma legendrePoly_roots_eq {n : ℕ} {x : Fin n → ℝ} (hx : StrictMono x)
     exact hIoo _ hmem
   · let U : ℝ[X] := ∏ i : Fin n, (X - C (x i))
     have hdvd : U ∣ legendrePoly n :=
-      finset_prod_dvd_of_pairwise_coprime Finset.univ _ _
-        (fun i _ j _ hij => isCoprime_X_sub_C_real (hx.injective.ne hij))
+      q4 Finset.univ _ _
+        (fun i _ j _ hij => q28 (hx.injective.ne hij))
         fun i _ => dvd_iff_isRoot.mpr (hroot i)
     obtain ⟨r, hr⟩ := hdvd
     have hU_monic : U.Monic := monic_prod_of_monic _ _ fun i _ => monic_X_sub_C (x i)
@@ -529,7 +529,7 @@ lemma legendrePoly_roots_eq {n : ℕ} {x : Fin n → ℝ} (hx : StrictMono x)
     have hr0 : r ≠ 0 := right_ne_zero_of_mul (hr ▸ hP0)
     have hr_deg : r.natDegree = 0 := by
       have hdeg := congrArg natDegree hr
-      rw [legendrePoly_natDegree, natDegree_mul hU_monic.ne_zero hr0, hU_deg] at hdeg
+      rw [q26, natDegree_mul hU_monic.ne_zero hr0, hU_deg] at hdeg
       omega
     obtain ⟨c, hc⟩ := natDegree_eq_zero.mp hr_deg
     rw [← hc] at hr
@@ -538,14 +538,14 @@ lemma legendrePoly_roots_eq {n : ℕ} {x : Fin n → ℝ} (hx : StrictMono x)
     nth_rw 1 [hr]
     rw [hlc, mul_comm]
 
-noncomputable def lagrangePoly (n : ℕ) (x : Fin n → ℝ) (i : Fin n) : ℝ[X] :=
+noncomputable def q43 (n : ℕ) (x : Fin n → ℝ) (i : Fin n) : ℝ[X] :=
   C (1 / (legendrePoly n).derivative.eval (x i)) * (legendrePoly n /ₘ (X - C (x i)))
 
-lemma legendrePoly_divByMonic_eq {n : ℕ} {x : Fin n → ℝ} (hx : StrictMono x)
+lemma q14 {n : ℕ} {x : Fin n → ℝ} (hx : StrictMono x)
     (hroot : ∀ i, (legendrePoly n).IsRoot (x i)) (i : Fin n) :
     legendrePoly n /ₘ (X - C (x i)) =
       C (legendrePoly n).leadingCoeff * ∏ j ∈ Finset.univ.erase i, (X - C (x j)) := by
-  have hfac := (legendrePoly_roots_eq hx hroot).2
+  have hfac := (q32 hx hroot).2
   have h1 : legendrePoly n =
       (X - C (x i)) * (C (legendrePoly n).leadingCoeff * ∏ j ∈ Finset.univ.erase i, (X - C (x j))) := by
     nth_rw 1 [hfac]
@@ -554,11 +554,11 @@ lemma legendrePoly_divByMonic_eq {n : ℕ} {x : Fin n → ℝ} (hx : StrictMono 
   nth_rw 1 [h1]
   rw [Polynomial.mul_divByMonic_cancel_left _ (monic_X_sub_C (x i))]
 
-lemma legendrePoly_deriv_eval_root {n : ℕ} {x : Fin n → ℝ} (hx : StrictMono x)
+lemma q12 {n : ℕ} {x : Fin n → ℝ} (hx : StrictMono x)
     (hroot : ∀ i, (legendrePoly n).IsRoot (x i)) (i : Fin n) :
     (legendrePoly n).derivative.eval (x i) =
       (legendrePoly n).leadingCoeff * ∏ j ∈ Finset.univ.erase i, (x i - x j) := by
-  have hfac := (legendrePoly_roots_eq hx hroot).2
+  have hfac := (q32 hx hroot).2
   let Q := C (legendrePoly n).leadingCoeff * ∏ j ∈ Finset.univ.erase i, (X - C (x j))
   have h1 : legendrePoly n = (X - C (x i)) * Q := by
     nth_rw 1 [hfac]
@@ -568,22 +568,22 @@ lemma legendrePoly_deriv_eval_root {n : ℕ} {x : Fin n → ℝ} (hx : StrictMon
   simp only [derivative_mul, derivative_sub, derivative_X, derivative_C, sub_zero, one_mul,
     eval_add, eval_mul, eval_sub, eval_X, eval_C, sub_self, zero_mul, add_zero, Q, eval_prod]
 
-lemma legendrePoly_deriv_eval_root_ne_zero {n : ℕ} {x : Fin n → ℝ} (hx : StrictMono x)
+lemma q3 {n : ℕ} {x : Fin n → ℝ} (hx : StrictMono x)
     (hroot : ∀ i, (legendrePoly n).IsRoot (x i)) (i : Fin n) :
     (legendrePoly n).derivative.eval (x i) ≠ 0 := by
-  rw [legendrePoly_deriv_eval_root hx hroot i]
-  refine mul_ne_zero (leadingCoeff_ne_zero.mpr (legendrePoly_ne_zero n)) ?_
+  rw [q12 hx hroot i]
+  refine mul_ne_zero (leadingCoeff_ne_zero.mpr (q33 n)) ?_
   rw [Finset.prod_ne_zero_iff]
   intro j hj
   exact sub_ne_zero.mpr (hx.injective.ne (Finset.mem_erase.mp hj).1.symm)
 
-lemma lagrangePoly_eval {n : ℕ} {x : Fin n → ℝ} (hx : StrictMono x)
+lemma q36 {n : ℕ} {x : Fin n → ℝ} (hx : StrictMono x)
     (hroot : ∀ i, (legendrePoly n).IsRoot (x i)) (i j : Fin n) :
-    (lagrangePoly n x i).eval (x j) = if j = i then 1 else 0 := by
-  have hdiv := legendrePoly_divByMonic_eq hx hroot i
-  have hder := legendrePoly_deriv_eval_root hx hroot i
-  have hder0 := legendrePoly_deriv_eval_root_ne_zero hx hroot i
-  dsimp [lagrangePoly]
+    (q43 n x i).eval (x j) = if j = i then 1 else 0 := by
+  have hdiv := q14 hx hroot i
+  have hder := q12 hx hroot i
+  have hder0 := q3 hx hroot i
+  dsimp [q43]
   rw [eval_mul, eval_C, hdiv, eval_mul, eval_C, eval_prod]
   by_cases hij : j = i
   · subst hij
@@ -597,11 +597,11 @@ lemma lagrangePoly_eval {n : ℕ} {x : Fin n → ℝ} (hx : StrictMono x)
       Finset.prod_eq_zero hj_mem (by simp)
     rw [hprod0, mul_zero, mul_zero]
 
-lemma lagrangePoly_natDegree_lt {n : ℕ} (hn : 1 ≤ n) {x : Fin n → ℝ} (hx : StrictMono x)
+lemma q17 {n : ℕ} (hn : 1 ≤ n) {x : Fin n → ℝ} (hx : StrictMono x)
     (hroot : ∀ i, (legendrePoly n).IsRoot (x i)) (i : Fin n) :
-    (lagrangePoly n x i).natDegree < n := by
-  have hdiv := legendrePoly_divByMonic_eq hx hroot i
-  dsimp [lagrangePoly]
+    (q43 n x i).natDegree < n := by
+  have hdiv := q14 hx hroot i
+  dsimp [q43]
   calc (C (1 / (legendrePoly n).derivative.eval (x i)) * (legendrePoly n /ₘ (X - C (x i)))).natDegree
       ≤ (legendrePoly n /ₘ (X - C (x i))).natDegree := natDegree_C_mul_le _ _
     _ = (C (legendrePoly n).leadingCoeff * ∏ j ∈ Finset.univ.erase i, (X - C (x j))).natDegree := by
@@ -614,32 +614,32 @@ lemma lagrangePoly_natDegree_lt {n : ℕ} (hn : 1 ≤ n) {x : Fin n → ℝ} (hx
     _ = n - 1 := by simp [Finset.card_erase_of_mem (Finset.mem_univ i)]
     _ < n := by omega
 
-lemma christoffelWeight_eq_integral {n : ℕ} (hn : 1 ≤ n) {x : Fin n → ℝ} (hx : StrictMono x)
+lemma q11 {n : ℕ} (hn : 1 ≤ n) {x : Fin n → ℝ} (hx : StrictMono x)
     (hroot : ∀ i, (legendrePoly n).IsRoot (x i)) (i : Fin n) :
-    christoffelWeight n (x i) = ∫ y in (-1 : ℝ)..1, (lagrangePoly n x i).eval y := by
-  have hdeg := lagrangePoly_natDegree_lt hn hx hroot i
+    christoffelWeight n (x i) = ∫ y in (-1 : ℝ)..1, (q43 n x i).eval y := by
+  have hdeg := q17 hn hx hroot i
   have h1 : ∀ y : ℝ, ((legendrePoly n /ₘ (X - C (x i))).eval y /
-      (legendrePoly n).derivative.eval (x i)) ^ 2 = ((lagrangePoly n x i).eval y) ^ 2 := by
+      (legendrePoly n).derivative.eval (x i)) ^ 2 = ((q43 n x i).eval y) ^ 2 := by
     intro y
-    dsimp [lagrangePoly]
+    dsimp [q43]
     rw [eval_mul, eval_C]
     ring
   dsimp [christoffelWeight]
   simp_rw [h1]
-  let diff := lagrangePoly n x i ^ 2 - lagrangePoly n x i
+  let diff := q43 n x i ^ 2 - q43 n x i
   have hdiff_roots : ∀ j : Fin n, diff.IsRoot (x j) := by
     intro j
     dsimp [diff]
-    rw [IsRoot, eval_sub, eval_pow, lagrangePoly_eval hx hroot i j]
+    rw [IsRoot, eval_sub, eval_pow, q36 hx hroot i j]
     split_ifs <;> norm_num
   have hdvdU : (∏ j : Fin n, (X - C (x j))) ∣ diff :=
-    finset_prod_dvd_of_pairwise_coprime Finset.univ _ _
-      (fun a _ b _ hab => isCoprime_X_sub_C_real (hx.injective.ne hab))
+    q4 Finset.univ _ _
+      (fun a _ b _ hab => q28 (hx.injective.ne hab))
       fun j _ => dvd_iff_isRoot.mpr (hdiff_roots j)
   obtain ⟨q0, hq0⟩ := hdvdU
-  have hfac := (legendrePoly_roots_eq hx hroot).2
+  have hfac := (q32 hx hroot).2
   set lc := (legendrePoly n).leadingCoeff
-  have hlc0 : lc ≠ 0 := leadingCoeff_ne_zero.mpr (legendrePoly_ne_zero n)
+  have hlc0 : lc ≠ 0 := leadingCoeff_ne_zero.mpr (q33 n)
   let q := C (1 / lc) * q0
   have hdiff_eq : diff = legendrePoly n * q := by
     dsimp [q]
@@ -654,36 +654,36 @@ lemma christoffelWeight_eq_integral {n : ℕ} (hn : 1 ≤ n) {x : Fin n → ℝ}
     · rw [hq_zero, natDegree_zero]; omega
     · have hdiff_deg : diff.natDegree ≤ 2 * (n - 1) := by
         dsimp [diff]
-        calc (lagrangePoly n x i ^ 2 - lagrangePoly n x i).natDegree
-            ≤ max (lagrangePoly n x i ^ 2).natDegree (lagrangePoly n x i).natDegree :=
+        calc (q43 n x i ^ 2 - q43 n x i).natDegree
+            ≤ max (q43 n x i ^ 2).natDegree (q43 n x i).natDegree :=
               natDegree_sub_le _ _
-          _ ≤ max (2 * (lagrangePoly n x i).natDegree) (lagrangePoly n x i).natDegree := by
+          _ ≤ max (2 * (q43 n x i).natDegree) (q43 n x i).natDegree := by
               gcongr; exact natDegree_pow_le
           _ ≤ 2 * (n - 1) := by omega
       have hdeg := congrArg natDegree hdiff_eq
-      rw [natDegree_mul (legendrePoly_ne_zero n) hq_zero, legendrePoly_natDegree] at hdeg
+      rw [natDegree_mul (q33 n) hq_zero, q26] at hdeg
       omega
-  have hort := legendrePoly_orthogonal n q hq_deg
+  have hort := q24 n q hq_deg
   have hint_diff : ∫ y in (-1 : ℝ)..1, diff.eval y = 0 := by
     have : (fun y => diff.eval y) = fun y => (legendrePoly n).eval y * q.eval y := by
       ext y; rw [hdiff_eq, eval_mul]
     rw [this]; exact hort
-  have heq_sub : (fun y => diff.eval y) = fun y => (lagrangePoly n x i).eval y ^ 2 - (lagrangePoly n x i).eval y := by
+  have heq_sub : (fun y => diff.eval y) = fun y => (q43 n x i).eval y ^ 2 - (q43 n x i).eval y := by
     ext y; dsimp [diff]; rw [eval_sub, eval_pow]
-  have hint_sub : ∫ y in (-1 : ℝ)..1, ((lagrangePoly n x i).eval y ^ 2 - (lagrangePoly n x i).eval y) =
-      (∫ y in (-1 : ℝ)..1, (lagrangePoly n x i).eval y ^ 2) -
-        ∫ y in (-1 : ℝ)..1, (lagrangePoly n x i).eval y :=
+  have hint_sub : ∫ y in (-1 : ℝ)..1, ((q43 n x i).eval y ^ 2 - (q43 n x i).eval y) =
+      (∫ y in (-1 : ℝ)..1, (q43 n x i).eval y ^ 2) -
+        ∫ y in (-1 : ℝ)..1, (q43 n x i).eval y :=
     intervalIntegral.integral_sub
-      (((lagrangePoly n x i).continuous.pow 2).intervalIntegrable _ _)
-      ((lagrangePoly n x i).continuous.intervalIntegrable _ _)
+      (((q43 n x i).continuous.pow 2).intervalIntegrable _ _)
+      ((q43 n x i).continuous.intervalIntegrable _ _)
   rw [heq_sub, hint_sub] at hint_diff
   linarith
 
-lemma christoffelWeight_nonneg {n : ℕ} (r : ℝ) : 0 ≤ christoffelWeight n r := by
+lemma q22 {n : ℕ} (r : ℝ) : 0 ≤ christoffelWeight n r := by
   dsimp [christoffelWeight]
   exact intervalIntegral.integral_nonneg (by norm_num) fun _ _ => sq_nonneg _
 
-lemma gauss_legendre_quadrature {n : ℕ} (hn : 1 ≤ n) {x : Fin n → ℝ} (hx : StrictMono x)
+lemma q18 {n : ℕ} (hn : 1 ≤ n) {x : Fin n → ℝ} (hx : StrictMono x)
     (hroot : ∀ i, (legendrePoly n).IsRoot (x i)) (g : ℝ[X]) (hg : g.natDegree < 2 * n) :
     ∫ y in (-1 : ℝ)..1, g.eval y = ∑ i : Fin n, christoffelWeight n (x i) * g.eval (x i) := by
   let U : ℝ[X] := ∏ j : Fin n, (X - C (x j))
@@ -709,9 +709,9 @@ lemma gauss_legendre_quadrature {n : ℕ} (hn : 1 ≤ n) {x : Fin n → ℝ} (hx
       have hsum := natDegree_add_eq_left_of_natDegree_lt hlt'
       rw [add_comm, hdiv_mod] at hsum
       omega
-  have hfac := (legendrePoly_roots_eq hx hroot).2
+  have hfac := (q32 hx hroot).2
   set lc := (legendrePoly n).leadingCoeff
-  have hlc0 : lc ≠ 0 := leadingCoeff_ne_zero.mpr (legendrePoly_ne_zero n)
+  have hlc0 : lc ≠ 0 := leadingCoeff_ne_zero.mpr (q33 n)
   let q := C (1 / lc) * q0
   have hq_deg : q.natDegree < n := lt_of_le_of_lt (natDegree_C_mul_le _ _) hq0_deg
   have hPq : legendrePoly n * q = U * q0 := by
@@ -722,17 +722,17 @@ lemma gauss_legendre_quadrature {n : ℕ} (hn : 1 ≤ n) {x : Fin n → ℝ} (hx
         = (C lc * U) * (C (1 / lc) * q0) := by nth_rw 1 [hfac]
       _ = (C lc * C (1 / lc)) * (U * q0) := by ring
       _ = U * q0 := by rw [h1, one_mul]
-  let p := ∑ i : Fin n, C (g.eval (x i)) * lagrangePoly n x i
+  let p := ∑ i : Fin n, C (g.eval (x i)) * q43 n x i
   have hp_deg : p.natDegree < n := by
     have hsum : ∀ s : Finset (Fin n),
-        (∑ i ∈ s, C (g.eval (x i)) * lagrangePoly n x i).natDegree < n := by
+        (∑ i ∈ s, C (g.eval (x i)) * q43 n x i).natDegree < n := by
       intro s
       induction s using Finset.induction_on with
       | empty => simp; omega
       | @insert a s ha ih =>
         rw [Finset.sum_insert ha]
         exact lt_of_le_of_lt (natDegree_add_le _ _) (max_lt
-          (lt_of_le_of_lt (natDegree_C_mul_le _ _) (lagrangePoly_natDegree_lt hn hx hroot a)) ih)
+          (lt_of_le_of_lt (natDegree_C_mul_le _ _) (q17 hn hx hroot a)) ih)
     exact hsum Finset.univ
   have hr_eq_p : r = p := by
     by_contra hne
@@ -750,7 +750,7 @@ lemma gauss_legendre_quadrature {n : ℕ} (hn : 1 ≤ n) {x : Fin n → ℝ} (hx
       have hpi : p.eval (x i) = g.eval (x i) := by
         dsimp [p]
         rw [eval_finsetSum]
-        simp_rw [eval_mul, eval_C, lagrangePoly_eval hx hroot]
+        simp_rw [eval_mul, eval_C, q36 hx hroot]
         simp
       rw [IsRoot, eval_sub, ← hgi, hpi, sub_self]
     have himg : Finset.univ.image x ⊆ (r - p).roots.toFinset := by
@@ -774,20 +774,20 @@ lemma gauss_legendre_quadrature {n : ℕ} (hn : 1 ≤ n) {x : Fin n → ℝ} (hx
     intervalIntegral.integral_add
       (((legendrePoly n).continuous.mul q.continuous).intervalIntegrable _ _)
       (p.continuous.intervalIntegrable _ _)
-  rw [heval_g, hint_add, legendrePoly_orthogonal n q hq_deg, zero_add]
+  rw [heval_g, hint_add, q24 n q hq_deg, zero_add]
   dsimp [p]
   simp_rw [eval_finsetSum, eval_mul, eval_C]
-  have hint_sum : ∫ y in (-1 : ℝ)..1, ∑ i : Fin n, g.eval (x i) * (lagrangePoly n x i).eval y =
-      ∑ i : Fin n, ∫ y in (-1 : ℝ)..1, g.eval (x i) * (lagrangePoly n x i).eval y :=
+  have hint_sum : ∫ y in (-1 : ℝ)..1, ∑ i : Fin n, g.eval (x i) * (q43 n x i).eval y =
+      ∑ i : Fin n, ∫ y in (-1 : ℝ)..1, g.eval (x i) * (q43 n x i).eval y :=
     intervalIntegral.integral_finsetSum fun i _ =>
-      (continuous_const.mul (lagrangePoly n x i).continuous).intervalIntegrable _ _
+      (continuous_const.mul (q43 n x i).continuous).intervalIntegrable _ _
   rw [hint_sum]
   refine Finset.sum_congr rfl fun i _ => ?_
-  rw [intervalIntegral.integral_const_mul, christoffelWeight_eq_integral hn hx hroot i, mul_comm]
+  rw [intervalIntegral.integral_const_mul, q11 hn hx hroot i, mul_comm]
 
 -- Step 5: Bonnet identity & integral of Q_n
 
-lemma shiftedLegendre_bonnet (k : ℕ) :
+lemma q29 (k : ℕ) :
     - X * (derivative (shiftedLegendre (k + 1)) + derivative (shiftedLegendre k)) =
       ((k + 1 : ℕ) : ℤ[X]) * (shiftedLegendre k - shiftedLegendre (k + 1)) := by
   ext m
@@ -851,7 +851,7 @@ lemma shiftedLegendre_bonnet (k : ℕ) :
         have h2 : k.choose s = 0 := Nat.choose_eq_zero_of_lt (by omega)
         simp [h1, h2]
 
-lemma legendrePoly_bonnet (k : ℕ) :
+lemma q34 (k : ℕ) :
     (1 - X) * (derivative (legendrePoly (k + 1)) + derivative (legendrePoly k)) =
       C ((k + 1 : ℕ) : ℝ) * (legendrePoly k - legendrePoly (k + 1)) := by
   let t : ℝ[X] := C (1 / 2 : ℝ) * (1 - X)
@@ -859,7 +859,7 @@ lemma legendrePoly_bonnet (k : ℕ) :
     dsimp [t]; rw [derivative_mul, derivative_C, zero_mul, zero_add, derivative_sub,
       derivative_one, derivative_X, zero_sub, mul_neg, mul_one, ← C_neg]
     congr 1; norm_num
-  have hbon := congrArg (Polynomial.map (Int.castRingHom ℝ)) (shiftedLegendre_bonnet k)
+  have hbon := congrArg (Polynomial.map (Int.castRingHom ℝ)) (q29 k)
   simp only [Polynomial.map_mul, Polynomial.map_neg, Polynomial.map_X, Polynomial.map_add,
     Polynomial.map_sub, Polynomial.map_natCast] at hbon
   have hcomp := congrArg (fun q : ℝ[X] => q.comp t) hbon
@@ -886,9 +886,9 @@ lemma legendrePoly_bonnet (k : ℕ) :
 noncomputable def Q (n : ℕ) : ℝ[X] :=
   (legendrePoly n - 1) /ₘ (X - 1)
 
-lemma one_sub_X_mul_Q (n : ℕ) : (1 - X) * Q n = 1 - legendrePoly n := by
+lemma q39 (n : ℕ) : (1 - X) * Q n = 1 - legendrePoly n := by
   have hroot : (legendrePoly n - 1).eval 1 = 0 := by
-    rw [eval_sub, legendrePoly_eval_one, eval_one, sub_self]
+    rw [eval_sub, q31, eval_one, sub_self]
   have hmod : (legendrePoly n - 1) %ₘ (X - 1) = 0 :=
     (modByMonic_eq_zero_iff_dvd (monic_X_sub_C 1)).mpr (dvd_iff_isRoot.mpr hroot)
   have hdiv := Polynomial.modByMonic_add_div (legendrePoly n - 1) (X - 1)
@@ -897,8 +897,8 @@ lemma one_sub_X_mul_Q (n : ℕ) : (1 - X) * Q n = 1 - legendrePoly n := by
     _ = - (legendrePoly n - 1) := by dsimp [Q]; rw [hdiv]
     _ = 1 - legendrePoly n := by ring
 
-lemma Q_natDegree_le (n : ℕ) (hn : 1 ≤ n) : (Q n).natDegree ≤ n - 1 := by
-  have h := one_sub_X_mul_Q n
+lemma q42 (n : ℕ) (hn : 1 ≤ n) : (Q n).natDegree ≤ n - 1 := by
+  have h := q39 n
   by_cases hQ0 : Q n = 0
   · rw [hQ0, natDegree_zero]; omega
   · have h1X : (1 - X : ℝ[X]) ≠ 0 := by
@@ -911,16 +911,16 @@ lemma Q_natDegree_le (n : ℕ) (hn : 1 ≤ n) : (Q n).natDegree ≤ n - 1 := by
     have hrhs : (1 - legendrePoly n).natDegree ≤ n := by
       calc (1 - legendrePoly n).natDegree ≤ max (1 : ℝ[X]).natDegree (legendrePoly n).natDegree :=
             natDegree_sub_le _ _
-        _ = n := by simp [legendrePoly_natDegree]
+        _ = n := by simp [q26]
     omega
 
-lemma Q_natDegree (n : ℕ) (hn : 1 ≤ n) : (Q n).natDegree = n - 1 := by
-  have h := one_sub_X_mul_Q n
+lemma q44 (n : ℕ) (hn : 1 ≤ n) : (Q n).natDegree = n - 1 := by
+  have h := q39 n
   have h0_deg : (1 - legendrePoly n).natDegree = n := by
     rw [sub_eq_add_neg, add_comm,
       natDegree_add_eq_left_of_natDegree_lt (p := -legendrePoly n) (q := 1)
-        (by simp [legendrePoly_natDegree]; exact hn),
-      natDegree_neg, legendrePoly_natDegree]
+        (by simp [q26]; exact hn),
+      natDegree_neg, q26]
   have hQ0 : Q n ≠ 0 := by
     intro hz
     rw [hz, mul_zero] at h
@@ -936,29 +936,29 @@ lemma Q_natDegree (n : ℕ) (hn : 1 ≤ n) : (Q n).natDegree = n - 1 := by
   rw [natDegree_mul h1X hQ0, h1X_deg, h0_deg] at hdeg
   omega
 
-lemma Q_zero : Q 0 = 0 := by
+lemma q45 : Q 0 = 0 := by
   have h0 : legendrePoly 0 = 1 := by simp [legendrePoly, Polynomial.shiftedLegendre]
   simp [Q, h0]
 
-lemma derivative_legendrePoly_add (k : ℕ) :
+lemma q13 (k : ℕ) :
     derivative (legendrePoly (k + 1)) + derivative (legendrePoly k) =
       C ((k + 1 : ℕ) : ℝ) * (Q (k + 1) - Q k) := by
   have h1X : (1 - X : ℝ[X]) ≠ 0 := by
     intro hz; have := congrArg (fun p : ℝ[X] => p.eval 0) hz; simp at this
   refine mul_left_cancel₀ h1X ?_
-  rw [legendrePoly_bonnet k]
+  rw [q34 k]
   calc C ((k + 1 : ℕ) : ℝ) * (legendrePoly k - legendrePoly (k + 1))
       = C ((k + 1 : ℕ) : ℝ) * ((1 - legendrePoly (k + 1)) - (1 - legendrePoly k)) := by ring
     _ = C ((k + 1 : ℕ) : ℝ) * ((1 - X) * Q (k + 1) - (1 - X) * Q k) := by
-        rw [one_sub_X_mul_Q (k + 1), one_sub_X_mul_Q k]
+        rw [q39 (k + 1), q39 k]
     _ = (1 - X) * (C ((k + 1 : ℕ) : ℝ) * (Q (k + 1) - Q k)) := by ring
 
-lemma integral_Q_eq_twoHarmonic (n : ℕ) :
+lemma q19 (n : ℕ) :
     ∫ x in (-1 : ℝ)..1, (Q n).eval x = twoHarmonic n := by
   induction n with
-  | zero => simp [Q_zero, twoHarmonic]
+  | zero => simp [q45, twoHarmonic]
   | succ k ih =>
-    have hder := derivative_legendrePoly_add k
+    have hder := q13 k
     have hftc : ∫ x in (-1 : ℝ)..1, (derivative (legendrePoly (k + 1)) + derivative (legendrePoly k)).eval x =
         (legendrePoly (k + 1) + legendrePoly k).eval 1 -
           (legendrePoly (k + 1) + legendrePoly k).eval (-1) := by
@@ -972,7 +972,7 @@ lemma integral_Q_eq_twoHarmonic (n : ℕ) :
         ((derivative (legendrePoly (k + 1)) + derivative (legendrePoly k)).continuous.intervalIntegrable _ _)
     have hbd : (legendrePoly (k + 1) + legendrePoly k).eval 1 -
         (legendrePoly (k + 1) + legendrePoly k).eval (-1) = 2 := by
-      simp only [eval_add, legendrePoly_eval_one, legendrePoly_eval_neg_one, pow_succ]
+      simp only [eval_add, q31, q15, pow_succ]
       ring
     rw [hder] at hftc
     simp_rw [eval_mul, eval_C, eval_sub] at hftc
@@ -992,20 +992,20 @@ lemma integral_Q_eq_twoHarmonic (n : ℕ) :
     rw [hIcc, Finset.sum_insert (by simp)]
     ring
 
-lemma sum_christoffel_div_one_sub_eq {n : ℕ} (hn : 1 ≤ n) {x : Fin n → ℝ} (hx : StrictMono x)
+lemma q8 {n : ℕ} (hn : 1 ≤ n) {x : Fin n → ℝ} (hx : StrictMono x)
     (hroot : ∀ i, (legendrePoly n).IsRoot (x i)) :
     ∑ i : Fin n, christoffelWeight n (x i) / (1 - x i) = twoHarmonic n := by
-  have hIoo := (legendrePoly_roots_eq hx hroot).1
+  have hIoo := (q32 hx hroot).1
   have hdeg : (Q n).natDegree < 2 * n := by
-    have := Q_natDegree_le n hn
+    have := q42 n hn
     omega
-  have hquad := gauss_legendre_quadrature hn hx hroot (Q n) hdeg
-  rw [integral_Q_eq_twoHarmonic n] at hquad
+  have hquad := q18 hn hx hroot (Q n) hdeg
+  rw [q19 n] at hquad
   rw [hquad]
   refine Finset.sum_congr rfl fun i _ => ?_
   have hne : 1 - x i ≠ 0 := by linarith [(hIoo i).2]
   have hQxi : (1 - x i) * (Q n).eval (x i) = 1 := by
-    have := congrArg (fun p : ℝ[X] => p.eval (x i)) (one_sub_X_mul_Q n)
+    have := congrArg (fun p : ℝ[X] => p.eval (x i)) (q39 n)
     rw [eval_mul, eval_sub, eval_one, eval_X, eval_sub, eval_one, (hroot i).eq_zero, sub_zero] at this
     exact this
   have hQxi' : (Q n).eval (x i) = 1 / (1 - x i) := by
@@ -1014,7 +1014,7 @@ lemma sum_christoffel_div_one_sub_eq {n : ℕ} (hn : 1 ≤ n) {x : Fin n → ℝ
 
 -- Step 6: Harmonic bounds, Legendre ODE, |P_n| <= 1, and Cauchy-Schwarz
 
-lemma twoHarmonic_bounds (n : ℕ) (hn : 1 ≤ n) :
+lemma q35 (n : ℕ) (hn : 1 ≤ n) :
     2 * Real.log (n + 1 : ℝ) ≤ twoHarmonic n ∧
       twoHarmonic n ≤ 2 * (1 + Real.log (n : ℝ)) := by
   have hlo_step : ∀ k : ℕ, 1 ≤ k → Real.log (k + 1 : ℝ) - Real.log (k : ℝ) ≤ 1 / (k : ℝ) := by
@@ -1068,7 +1068,7 @@ lemma twoHarmonic_bounds (n : ℕ) (hn : 1 ≤ n) :
   dsimp [twoHarmonic]
   constructor <;> linarith
 
-lemma iterate_derivative_X_mul (f : ℝ[X]) (k : ℕ) :
+lemma q23 (f : ℝ[X]) (k : ℕ) :
     derivative^[k + 1] (X * f) = X * derivative^[k + 1] f + C ((k + 1 : ℕ) : ℝ) * derivative^[k] f := by
   induction k with
   | zero => simp [derivative_mul, add_comm]
@@ -1081,7 +1081,7 @@ lemma iterate_derivative_X_mul (f : ℝ[X]) (k : ℕ) :
     push_cast
     ring
 
-lemma iterate_derivative_sq_sub_one_mul (f : ℝ[X]) (k : ℕ) :
+lemma q6 (f : ℝ[X]) (k : ℕ) :
     derivative^[k + 2] ((X ^ 2 - 1) * f) =
       (X ^ 2 - 1) * derivative^[k + 2] f +
         C (2 * ((k + 2 : ℕ) : ℝ)) * X * derivative^[k + 1] f +
@@ -1109,7 +1109,7 @@ lemma iterate_derivative_sq_sub_one_mul (f : ℝ[X]) (k : ℕ) :
     push_cast
     ring
 
-lemma legendrePoly_ode (n : ℕ) (hn : 1 ≤ n) :
+lemma q38 (n : ℕ) (hn : 1 ≤ n) :
     (1 - X ^ 2) * derivative (derivative (legendrePoly n)) -
         C 2 * X * derivative (legendrePoly n) +
         C ((n * (n + 1) : ℕ) : ℝ) * legendrePoly n = 0 := by
@@ -1127,7 +1127,7 @@ lemma legendrePoly_ode (n : ℕ) (hn : 1 ≤ n) :
       (X ^ 2 - 1) * derivative^[n + 2] u +
         C (2 * ((n + 1 : ℕ) : ℝ)) * X * derivative^[n + 1] u +
         C (((n + 1) * n : ℕ) : ℝ) * derivative^[n] u := by
-    have h := iterate_derivative_sq_sub_one_mul (derivative u) (n - 1)
+    have h := q6 (derivative u) (n - 1)
     rw [← Function.iterate_succ_apply derivative (n - 1 + 2) u,
       ← Function.iterate_succ_apply derivative (n - 1 + 1) u,
       ← Function.iterate_succ_apply derivative (n - 1) u] at h
@@ -1137,7 +1137,7 @@ lemma legendrePoly_ode (n : ℕ) (hn : 1 ≤ n) :
     exact h
   have hR : derivative^[n + 1] (C (2 * (n : ℝ)) * X * u) =
       C (2 * (n : ℝ)) * (X * derivative^[n + 1] u + C ((n + 1 : ℕ) : ℝ) * derivative^[n] u) := by
-    rw [mul_assoc, iterate_derivative_C_mul, iterate_derivative_X_mul]
+    rw [mul_assoc, iterate_derivative_C_mul, q23]
   rw [hL, hR] at hiter
   have hdiff : (X ^ 2 - 1) * derivative^[n + 2] u + C 2 * X * derivative^[n + 1] u -
       C ((n * (n + 1) : ℕ) : ℝ) * derivative^[n] u = 0 := by
@@ -1151,7 +1151,7 @@ lemma legendrePoly_ode (n : ℕ) (hn : 1 ≤ n) :
       push_cast
       ring
     rw [hcalc, hiter, sub_self]
-  have hrod := legendrePoly_rodrigues n
+  have hrod := q27 n
   set c : ℝ := (2 ^ n : ℝ) * (Nat.factorial n : ℝ)
   have hc0 : c ≠ 0 := by positivity
   have hu_n : derivative^[n] u = C c * legendrePoly n := hrod.symm
@@ -1172,7 +1172,7 @@ lemma legendrePoly_ode (n : ℕ) (hn : 1 ≤ n) :
     rw [this, hdiff, neg_zero]
   exact (mul_eq_zero.mp hfac).resolve_left (C_ne_zero.mpr hc0)
 
-lemma legendrePoly_sq_le_one (n : ℕ) :
+lemma q30 (n : ℕ) :
     ∀ x ∈ Set.Icc (-1 : ℝ) 1, (legendrePoly n).eval x ^ 2 ≤ 1 := by
   rcases n with _ | n
   · intro x _
@@ -1195,7 +1195,7 @@ lemma legendrePoly_sq_le_one (n : ℕ) :
       have h3 : HasDerivAt (fun t => (P.derivative.eval t) ^ 2)
           (2 * P.derivative.eval x * P.derivative.derivative.eval x) x :=
         (hP'.pow 2).congr_deriv (by simp)
-      have hode := congrArg (fun p : ℝ[X] => p.eval x) (legendrePoly_ode (n + 1) (by omega))
+      have hode := congrArg (fun p : ℝ[X] => p.eval x) (q38 (n + 1) (by omega))
       simp only [eval_add, eval_sub, eval_mul, eval_one, eval_pow, eval_X, eval_C, eval_zero] at hode
       have h23 := h2.mul h3
       refine (h1.add h23).congr_deriv ?_
@@ -1232,24 +1232,24 @@ lemma legendrePoly_sq_le_one (n : ℕ) :
     · have hFx : F x ≤ F 1 := hmono ⟨hx0, hx.2⟩ ⟨by norm_num, le_rfl⟩ hx.2
       have hF1 : F 1 = 1 := by
         dsimp [F]
-        simp [P, legendrePoly_eval_one]
+        simp [P, q31]
       linarith
     · have hFx : F x ≤ F (-1) := hanti ⟨le_rfl, by norm_num⟩ ⟨hx.1, hx0⟩ hx.1
       have hFneg1 : F (-1) = 1 := by
         dsimp [F]
-        simp only [P, legendrePoly_eval_neg_one, neg_sq, one_pow, sub_self, zero_div, zero_mul, add_zero]
+        simp only [P, q15, neg_sq, one_pow, sub_self, zero_div, zero_mul, add_zero]
         rw [← pow_mul, mul_comm, pow_mul]
         norm_num
       linarith
 
-lemma Q_nonneg_on_Icc (n : ℕ) : ∀ x ∈ Set.Icc (-1 : ℝ) 1, 0 ≤ (Q n).eval x := by
+lemma q40 (n : ℕ) : ∀ x ∈ Set.Icc (-1 : ℝ) 1, 0 ≤ (Q n).eval x := by
   have hIco : ∀ x ∈ Set.Ico (-1 : ℝ) 1, 0 ≤ (Q n).eval x := by
     intro x hx
-    have hsq := legendrePoly_sq_le_one n x (Set.Ico_subset_Icc_self hx)
+    have hsq := q30 n x (Set.Ico_subset_Icc_self hx)
     have hle1 : (legendrePoly n).eval x ≤ 1 := by nlinarith
     have h1x : 0 < 1 - x := sub_pos.mpr hx.2
     have heq : (1 - x) * (Q n).eval x = 1 - (legendrePoly n).eval x := by
-      have := congrArg (fun p : ℝ[X] => p.eval x) (one_sub_X_mul_Q n)
+      have := congrArg (fun p : ℝ[X] => p.eval x) (q39 n)
       simpa [eval_mul, eval_sub, eval_one, eval_X] using this
     exact nonneg_of_mul_nonneg_right (by linarith) h1x
   have hcl : closure (Set.Ico (-1 : ℝ) 1) = Set.Icc (-1 : ℝ) 1 := closure_Ico (by norm_num)
@@ -1259,11 +1259,11 @@ lemma Q_nonneg_on_Icc (n : ℕ) : ∀ x ∈ Set.Icc (-1 : ℝ) 1, 0 ≤ (Q n).ev
     exact hcl_set.closure_subset_iff.mpr hIco
   exact fun x hx => hsub hx
 
-lemma cauchy_schwarz_poly_bound (n : ℕ) (g : ℝ[X]) (hg : g.natDegree ≤ n) :
+lemma q20 (n : ℕ) (g : ℝ[X]) (hg : g.natDegree ≤ n) :
     (∫ x in (-1 : ℝ)..1, g.eval x) ^ 2 ≤
       twoHarmonic (n + 1) * ∫ x in (-1 : ℝ)..1, (1 - x) * g.eval x ^ 2 := by
-  obtain ⟨x, hx, hroots⟩ := legendrePoly_exists_roots (n + 1)
-  have hIoo := (legendrePoly_roots_eq hx (fun i => (hroots i).2)).1
+  obtain ⟨x, hx, hroots⟩ := q16 (n + 1)
+  have hIoo := (q32 hx (fun i => (hroots i).2)).1
   have hn1 : 1 ≤ n + 1 := by omega
   have hg_deg : g.natDegree < 2 * (n + 1) := by omega
   have hw_deg : ((1 - X) * g ^ 2).natDegree < 2 * (n + 1) := by
@@ -1274,8 +1274,8 @@ lemma cauchy_schwarz_poly_bound (n : ℕ) (g : ℝ[X]) (hg : g.natDegree ≤ n) 
         ≤ (1 - X : ℝ[X]).natDegree + (g ^ 2).natDegree := natDegree_mul_le
       _ ≤ 1 + 2 * g.natDegree := by gcongr; exact natDegree_pow_le
       _ < 2 * (n + 1) := by omega
-  have hq1 := gauss_legendre_quadrature hn1 hx (fun i => (hroots i).2) g hg_deg
-  have hq2 := gauss_legendre_quadrature hn1 hx (fun i => (hroots i).2) ((1 - X) * g ^ 2) hw_deg
+  have hq1 := q18 hn1 hx (fun i => (hroots i).2) g hg_deg
+  have hq2 := q18 hn1 hx (fun i => (hroots i).2) ((1 - X) * g ^ 2) hw_deg
   have heval_w : (fun y => ((1 - X) * g ^ 2).eval y) = fun y => (1 - y) * g.eval y ^ 2 := by
     ext y; simp [eval_mul, eval_sub, eval_one, eval_X, eval_pow]
   rw [heval_w] at hq2
@@ -1293,7 +1293,7 @@ lemma cauchy_schwarz_poly_bound (n : ℕ) (g : ℝ[X]) (hg : g.natDegree ≤ n) 
       ∫ y in (-1 : ℝ)..1, g.eval y := by
     rw [hq1]
     refine Finset.sum_congr rfl fun i _ => ?_
-    have hw_nn : 0 ≤ christoffelWeight (n + 1) (x i) := christoffelWeight_nonneg _
+    have hw_nn : 0 ≤ christoffelWeight (n + 1) (x i) := q22 _
     have h1x_pos : 0 < 1 - x i := sub_pos.mpr (hIoo i).2
     rw [← mul_assoc, ← Real.sqrt_mul (div_nonneg hw_nn h1x_pos.le)]
     have hdiv : christoffelWeight (n + 1) (x i) / (1 - x i) *
@@ -1303,9 +1303,9 @@ lemma cauchy_schwarz_poly_bound (n : ℕ) (g : ℝ[X]) (hg : g.natDegree ≤ n) 
     rw [hdiv, Real.sqrt_sq hw_nn]
   have hsq1 : (∑ i : Fin (n + 1), Real.sqrt (christoffelWeight (n + 1) (x i) / (1 - x i)) ^ 2) =
       twoHarmonic (n + 1) := by
-    rw [← sum_christoffel_div_one_sub_eq hn1 hx (fun i => (hroots i).2)]
+    rw [← q8 hn1 hx (fun i => (hroots i).2)]
     refine Finset.sum_congr rfl fun i _ => ?_
-    have hw_nn : 0 ≤ christoffelWeight (n + 1) (x i) := christoffelWeight_nonneg _
+    have hw_nn : 0 ≤ christoffelWeight (n + 1) (x i) := q22 _
     have h1x_pos : 0 < 1 - x i := sub_pos.mpr (hIoo i).2
     exact Real.sq_sqrt (div_nonneg hw_nn h1x_pos.le)
   have hsq2 : (∑ i : Fin (n + 1),
@@ -1313,40 +1313,40 @@ lemma cauchy_schwarz_poly_bound (n : ℕ) (g : ℝ[X]) (hg : g.natDegree ≤ n) 
       ∫ y in (-1 : ℝ)..1, (1 - y) * g.eval y ^ 2 := by
     rw [hsum_w]
     refine Finset.sum_congr rfl fun i _ => ?_
-    have hw_nn : 0 ≤ christoffelWeight (n + 1) (x i) := christoffelWeight_nonneg _
+    have hw_nn : 0 ≤ christoffelWeight (n + 1) (x i) := q22 _
     have h1x_pos : 0 < 1 - x i := sub_pos.mpr (hIoo i).2
     rw [mul_pow, Real.sq_sqrt (mul_nonneg hw_nn h1x_pos.le)]
     ring
   rw [hprod_eq, hsq1, hsq2] at hcs
   exact hcs
 
-lemma twoHarmonic_pos (n : ℕ) (hn : 1 ≤ n) : 0 < twoHarmonic n := by
-  have h1 := (twoHarmonic_bounds n hn).1
+lemma q41 (n : ℕ) (hn : 1 ≤ n) : 0 < twoHarmonic n := by
+  have h1 := (q35 n hn).1
   have hlog : 0 < Real.log (n + 1 : ℝ) := Real.log_pos (by exact_mod_cast (by omega : 1 < n + 1))
   linarith
 
-lemma integral_one_sub_mul_Q_sq (n : ℕ) (hn : 1 ≤ n) :
+lemma q21 (n : ℕ) (hn : 1 ≤ n) :
     ∫ x in (-1 : ℝ)..1, (1 - x) * (Q n).eval x ^ 2 = twoHarmonic n := by
-  obtain ⟨x, hx, hroots⟩ := legendrePoly_exists_roots n
-  have hIoo := (legendrePoly_roots_eq hx (fun i => (hroots i).2)).1
+  obtain ⟨x, hx, hroots⟩ := q16 n
+  have hIoo := (q32 hx (fun i => (hroots i).2)).1
   have hw_deg : ((1 - X) * Q n ^ 2).natDegree < 2 * n := by
     have h1X_deg : (1 - X : ℝ[X]).natDegree ≤ 1 := by
       rw [show (1 - X : ℝ[X]) = C (-1 : ℝ) * X + C 1 by simp; ring]
       compute_degree!
-    have hQ_deg : (Q n).natDegree ≤ n - 1 := Q_natDegree_le n hn
+    have hQ_deg : (Q n).natDegree ≤ n - 1 := q42 n hn
     calc ((1 - X) * Q n ^ 2).natDegree
         ≤ (1 - X : ℝ[X]).natDegree + (Q n ^ 2).natDegree := natDegree_mul_le
       _ ≤ 1 + 2 * (Q n).natDegree := by gcongr; exact natDegree_pow_le
       _ < 2 * n := by omega
-  have hquad := gauss_legendre_quadrature hn hx (fun i => (hroots i).2) ((1 - X) * Q n ^ 2) hw_deg
+  have hquad := q18 hn hx (fun i => (hroots i).2) ((1 - X) * Q n ^ 2) hw_deg
   have heval : (fun y => ((1 - X) * Q n ^ 2).eval y) = fun y => (1 - y) * (Q n).eval y ^ 2 := by
     ext y; simp [eval_mul, eval_sub, eval_one, eval_X, eval_pow]
   rw [heval] at hquad
-  rw [hquad, ← sum_christoffel_div_one_sub_eq hn hx (fun i => (hroots i).2)]
+  rw [hquad, ← q8 hn hx (fun i => (hroots i).2)]
   refine Finset.sum_congr rfl fun i _ => ?_
   have hne : 1 - x i ≠ 0 := by linarith [(hIoo i).2]
   have hQxi : (1 - x i) * (Q n).eval (x i) = 1 := by
-    have := congrArg (fun p : ℝ[X] => p.eval (x i)) (one_sub_X_mul_Q n)
+    have := congrArg (fun p : ℝ[X] => p.eval (x i)) (q39 n)
     rw [eval_mul, eval_sub, eval_one, eval_X, eval_sub, eval_one,
       (hroots i).2.eq_zero, sub_zero] at this
     exact this
@@ -1360,25 +1360,25 @@ end OMA.P2754
 theorem OMA.solution : type_of% @OMA.S_mo_2754.main := by
   constructor
   · intro n hn
-    refine ⟨OMA.P2754.legendrePoly_exists_roots n, fun x hx hroot => ?_⟩
-    have hIoo := (OMA.P2754.legendrePoly_roots_eq hx hroot).1
-    have heq := OMA.P2754.sum_christoffel_div_one_sub_eq hn hx hroot
-    have hbds := OMA.P2754.twoHarmonic_bounds n hn
+    refine ⟨OMA.P2754.q16 n, fun x hx hroot => ?_⟩
+    have hIoo := (OMA.P2754.q32 hx hroot).1
+    have heq := OMA.P2754.q8 hn hx hroot
+    have hbds := OMA.P2754.q35 n hn
     exact ⟨hIoo, heq, heq ▸ hbds.1, heq ▸ hbds.2⟩
   · intro n
-    refine ⟨fun g hg => OMA.P2754.cauchy_schwarz_poly_bound n g hg, OMA.P2754.Q (n + 1), ?_⟩
+    refine ⟨fun g hg => OMA.P2754.q20 n g hg, OMA.P2754.Q (n + 1), ?_⟩
     have hn1 : 1 ≤ n + 1 := by omega
     have hdeg : (OMA.P2754.Q (n + 1)).natDegree = n := by
-      simpa using OMA.P2754.Q_natDegree (n + 1) hn1
+      simpa using OMA.P2754.q44 (n + 1) hn1
     have hnonneg : ∀ x ∈ Set.Icc (-1 : ℝ) 1, 0 ≤ (OMA.P2754.Q (n + 1)).eval x :=
-      OMA.P2754.Q_nonneg_on_Icc (n + 1)
+      OMA.P2754.q40 (n + 1)
     have hint1 : ∫ x in (-1 : ℝ)..1, (OMA.P2754.Q (n + 1)).eval x = OMA.S_mo_2754.twoHarmonic (n + 1) :=
-      OMA.P2754.integral_Q_eq_twoHarmonic (n + 1)
+      OMA.P2754.q19 (n + 1)
     have hint2 : ∫ x in (-1 : ℝ)..1, (1 - x) * (OMA.P2754.Q (n + 1)).eval x ^ 2 =
         OMA.S_mo_2754.twoHarmonic (n + 1) :=
-      OMA.P2754.integral_one_sub_mul_Q_sq (n + 1) hn1
+      OMA.P2754.q21 (n + 1) hn1
     have hpos : 0 < ∫ x in (-1 : ℝ)..1, (1 - x) * (OMA.P2754.Q (n + 1)).eval x ^ 2 := by
       rw [hint2]
-      exact OMA.P2754.twoHarmonic_pos (n + 1) hn1
+      exact OMA.P2754.q41 (n + 1) hn1
     refine ⟨hdeg, hnonneg, hpos, ?_⟩
     rw [hint1, hint2, pow_two]

@@ -246,7 +246,7 @@ noncomputable section
 
 namespace Zeta23
 
-def paperFT (f : ℝ → ℂ) (z : ℂ) : ℂ := ∫ u : ℝ, f u * Complex.exp (Complex.I * z * (u : ℂ))
+def q11 (f : ℝ → ℂ) (z : ℂ) : ℂ := ∫ u : ℝ, f u * Complex.exp (Complex.I * z * (u : ℂ))
 
 def l (T : ℝ) : ℝ := Real.log (T / (2 * Real.pi))
 
@@ -263,9 +263,9 @@ def PX (X : ℝ) (τ : ℝ) : ℝ :=
 
 def nuX (X : ℝ) (τ : ℝ) : ℝ := mu τ + PiX X τ + PX X τ
 
-def gammaOf (ρ : ℂ) : ℂ := (ρ - 1 / 2) / Complex.I
+def q81 (ρ : ℂ) : ℂ := (ρ - 1 / 2) / Complex.I
 
-def reflect (ρ : ℂ) : ℂ := 1 - (starRingEnd ℂ) ρ
+def q6 (ρ : ℂ) : ℂ := 1 - (starRingEnd ℂ) ρ
 
 structure ZeroConfig where
 
@@ -274,8 +274,8 @@ structure ZeroConfig where
   mult : ℂ → ℕ
   one_le_mult : ∀ ρ ∈ carrier, 1 ≤ mult ρ
   strip : ∀ ρ ∈ carrier, 0 ≤ ρ.re ∧ ρ.re ≤ 1
-  reflect_mem : ∀ ρ ∈ carrier, reflect ρ ∈ carrier
-  mult_reflect : ∀ ρ ∈ carrier, mult (reflect ρ) = mult ρ
+  reflect_mem : ∀ ρ ∈ carrier, q6 ρ ∈ carrier
+  mult_reflect : ∀ ρ ∈ carrier, mult (q6 ρ) = mult ρ
 
   finite_window : ∀ T₁ T₂ : ℝ, (carrier ∩ {ρ | T₁ < ρ.im ∧ ρ.im ≤ T₂}).Finite
 
@@ -284,7 +284,7 @@ namespace ZeroConfig
 variable (Z : ZeroConfig)
 
 def Wsummand (f g : ℝ → ℂ) (ρ : ℂ) : ℂ :=
-  (Z.mult ρ : ℂ) * paperFT f (gammaOf ρ) * (starRingEnd ℂ) (paperFT g ((starRingEnd ℂ) (gammaOf ρ)))
+  (Z.mult ρ : ℂ) * q11 f (q81 ρ) * (starRingEnd ℂ) (q11 g ((starRingEnd ℂ) (q81 ρ)))
 
 def W (f g : ℝ → ℂ) : ℂ := ∑' ρ : Z.carrier, Z.Wsummand f g ρ
 
@@ -325,7 +325,7 @@ def phi (u : ℝ) : ℝ := P.ϱ ((P.L T / 2 - |u|) / P.w)
 
 def a : ℝ := (P.L T)⁻¹ * ∫ u : ℝ, (P.phi T u) ^ 2
 
-def phiHat (z : ℂ) : ℂ := paperFT (fun u => (P.phi T u : ℂ)) z
+def phiHat (z : ℂ) : ℂ := q11 (fun u => (P.phi T u : ℂ)) z
 
 def phiHatR (r : ℝ) : ℝ := (P.phiHat T (r : ℂ)).re
 
@@ -342,7 +342,7 @@ end Params
 namespace ZeroConfig
 
 def Gsummand (Z : ZeroConfig) (P : Params) (T : ℝ) (k l : ℤ) (ρ : ℂ) : ℂ :=
-  (Z.mult ρ : ℂ) * P.phiHat T (gammaOf ρ - P.tau T k) * P.phiHat T (gammaOf ρ - P.tau T l)
+  (Z.mult ρ : ℂ) * P.phiHat T (q81 ρ - P.tau T k) * P.phiHat T (q81 ρ - P.tau T l)
 
 def Gz (Z : ZeroConfig) (P : Params) (T : ℝ) : Matrix (Fin (P.d T)) (Fin (P.d T)) ℂ :=
   fun k l => ∑' ρ : Z.carrier, Z.Gsummand P T k l ρ
@@ -359,15 +359,15 @@ noncomputable section
 
 namespace Zeta23
 
-theorem taperProfile_smoothTransition : TaperProfile Real.smoothTransition where
+theorem q26 : TaperProfile Real.smoothTransition where
   contDiff := Real.smoothTransition.contDiff
   monotone := Real.smoothTransition.monotone
   eq_zero := fun _ hx => Real.smoothTransition.zero_of_nonpos hx
   eq_one := fun _ hx => Real.smoothTransition.one_of_one_le hx
 
-def stdProfile : ℝ → ℝ := Real.smoothTransition
+def q0 : ℝ → ℝ := Real.smoothTransition
 
-theorem taperProfile_stdProfile : TaperProfile stdProfile := taperProfile_smoothTransition
+theorem q19 : TaperProfile q0 := q26
 
 end Zeta23
 
@@ -382,12 +382,12 @@ noncomputable section
 
 namespace Zeta23
 
-def ExplicitFormulaPaper (Z : ZeroConfig) : Prop :=
+def q9 (Z : ZeroConfig) : Prop :=
   ∀ (L : ℝ), 0 < L → ∀ (f g : ℝ → ℂ), ContDiff ℝ 2 f → ContDiff ℝ 2 g →
     tsupport f ⊆ Icc (-(L / 2)) (L / 2) → tsupport g ⊆ Icc (-(L / 2)) (L / 2) →
     Summable (fun ρ : Z.carrier => Z.Wsummand f g ρ) ∧
-    Integrable (fun τ : ℝ => paperFT f τ * conj (paperFT g τ) * (nuX (Real.exp L) τ : ℂ)) ∧
-    Z.W f g = ∫ τ : ℝ, paperFT f τ * conj (paperFT g τ) * (nuX (Real.exp L) τ : ℂ)
+    Integrable (fun τ : ℝ => q11 f τ * conj (q11 g τ) * (nuX (Real.exp L) τ : ℂ)) ∧
+    Z.W f g = ∫ τ : ℝ, q11 f τ * conj (q11 g τ) * (nuX (Real.exp L) τ : ℂ)
 
 end Zeta23
 
@@ -406,22 +406,22 @@ namespace GzGp
 
 variable (P : Params) (T : ℝ)
 
-lemma integral_comp_neg_real (g : ℝ → ℂ) : (∫ x : ℝ, g (-x)) = ∫ x : ℝ, g x := by
+lemma q47 (g : ℝ → ℂ) : (∫ x : ℝ, g (-x)) = ∫ x : ℝ, g x := by
   have h := Measure.integral_comp_mul_left g (-1)
   simp only [neg_mul, one_mul, inv_neg, inv_one, abs_neg, abs_one, one_smul] at h
   exact h
 
-lemma phi_neg (u : ℝ) : P.phi T (-u) = P.phi T u := by simp [Params.phi, abs_neg]
+lemma q107 (u : ℝ) : P.phi T (-u) = P.phi T u := by simp [Params.phi, abs_neg]
 
-lemma paperFT_fk (k : ℤ) (z : ℂ) : paperFT (P.fk T k) z = P.phiHat T (z - P.tau T k) := by
-  unfold paperFT Params.phiHat Params.fk paperFT
+lemma q46 (k : ℤ) (z : ℂ) : q11 (P.fk T k) z = P.phiHat T (z - P.tau T k) := by
+  unfold q11 Params.phiHat Params.fk q11
   congr 1
   ext u
   rw [mul_assoc, ← Complex.exp_add]
   congr 2
   ring
 
-lemma phiHat_conj (z : ℂ) : P.phiHat T (conj z) = conj (P.phiHat T z) := by
+lemma q77 (z : ℂ) : P.phiHat T (conj z) = conj (P.phiHat T z) := by
   show (∫ u : ℝ, (P.phi T u : ℂ) * cexp (I * conj z * (u : ℂ)))
       = conj (∫ u : ℝ, (P.phi T u : ℂ) * cexp (I * z * (u : ℂ)))
   calc (∫ u : ℝ, (P.phi T u : ℂ) * cexp (I * conj z * (u : ℂ)))
@@ -429,15 +429,15 @@ lemma phiHat_conj (z : ℂ) : P.phiHat T (conj z) = conj (P.phiHat T z) := by
         congr 1
         ext u
         simp only [map_mul, Complex.conj_ofReal, ← Complex.exp_conj, Complex.conj_I,
-          phi_neg, Complex.ofReal_neg, map_neg]
+          q107, Complex.ofReal_neg, map_neg]
         congr 2
         ring
     _ = ∫ v : ℝ, conj ((P.phi T v : ℂ) * cexp (I * z * (v : ℂ))) :=
-        integral_comp_neg_real (fun v : ℝ => conj ((P.phi T v : ℂ) * cexp (I * z * (v : ℂ))))
+        q47 (fun v : ℝ => conj ((P.phi T v : ℂ) * cexp (I * z * (v : ℂ))))
     _ = conj (∫ v : ℝ, (P.phi T v : ℂ) * cexp (I * z * (v : ℂ))) := integral_conj
 
-lemma phiHat_ofReal (r : ℝ) : P.phiHat T r = (P.phiHatR T r : ℂ) := by
-  have h := phiHat_conj P T (r : ℂ)
+lemma q62 (r : ℝ) : P.phiHat T r = (P.phiHatR T r : ℂ) := by
+  have h := q77 P T (r : ℂ)
   rw [Complex.conj_ofReal] at h
   have him : (P.phiHat T r).im = 0 := Complex.conj_eq_iff_im.mp h.symm
   apply Complex.ext
@@ -463,25 +463,25 @@ lemma Gz_eq_W (Z : ZeroConfig) (k l : Fin (P.d T)) :
   unfold ZeroConfig.Gz ZeroConfig.W ZeroConfig.Gsummand ZeroConfig.Wsummand
   congr 1
   ext ρ
-  rw [paperFT_fk, paperFT_fk, ← Complex.conj_ofReal (P.tau T l), ← map_sub,
-    phiHat_conj, Complex.conj_conj, Complex.conj_ofReal]
+  rw [q46, q46, ← Complex.conj_ofReal (P.tau T l), ← map_sub,
+    q77, Complex.conj_conj, Complex.conj_ofReal]
 
 lemma EFrhs_eq_Gp (k l : Fin (P.d T)) :
-    (∫ τ : ℝ, paperFT (P.fk T k) τ * conj (paperFT (P.fk T l) τ) *
+    (∫ τ : ℝ, q11 (P.fk T k) τ * conj (q11 (P.fk T l) τ) *
       (nuX (Real.exp (P.L T)) τ : ℂ)) = P.Gp T k l := by
   unfold Params.Gp Params.Gentry Params.X
   rw [← integral_complex_ofReal]
   congr 1
   ext τ
-  rw [paperFT_fk, paperFT_fk, ← Complex.ofReal_sub, ← Complex.ofReal_sub,
-    phiHat_ofReal, phiHat_ofReal, Complex.conj_ofReal]
+  rw [q46, q46, ← Complex.ofReal_sub, ← Complex.ofReal_sub,
+    q62, q62, Complex.conj_ofReal]
   push_cast
   ring
 
 end GzGp
 
 theorem ZeroConfig.Gz_eq_Gp (Z : ZeroConfig) (P : Params) (T : ℝ)
-    (hEF : ExplicitFormulaPaper Z) (hL : 0 < P.L T)
+    (hEF : q9 Z) (hL : 0 < P.L T)
     (hφC2 : ContDiff ℝ 2 (fun u => (P.phi T u : ℂ)))
     (hφsupp : tsupport (P.phi T) ⊆ Icc (-(P.L T / 2)) (P.L T / 2)) :
     Z.Gz P T = P.Gp T := by
@@ -515,14 +515,14 @@ theorem TaperProfile.le_one {ϱ : ℝ → ℝ} (hϱ : TaperProfile ϱ) (x : ℝ)
 
 namespace Taper
 
-noncomputable def supDeriv (ϱ : ℝ → ℝ) : ℝ := ⨆ x : ℝ, |deriv ϱ x|
+noncomputable def q4 (ϱ : ℝ → ℝ) : ℝ := ⨆ x : ℝ, |deriv ϱ x|
 
 noncomputable def l1Deriv2 (ϱ : ℝ → ℝ) : ℝ := ∫ x : ℝ, |deriv (deriv ϱ) x|
 
 noncomputable def cRho (ϱ : ℝ → ℝ) : ℝ :=
   4 * (⨆ x : ℝ, |deriv ϱ x|) + 4 * ∫ x : ℝ, |deriv (deriv ϱ) x|
 
-theorem cRho_eq (ϱ : ℝ → ℝ) : cRho ϱ = 4 * supDeriv ϱ + 4 * l1Deriv2 ϱ := rfl
+theorem q94 (ϱ : ℝ → ℝ) : cRho ϱ = 4 * q4 ϱ + 4 * l1Deriv2 ϱ := rfl
 
 variable (ϱ : ℝ → ℝ) (L w : ℝ)
 
@@ -546,14 +546,14 @@ theorem phi_eq_zero (hϱ : TaperProfile ϱ) (hw : 0 < w) {u : ℝ} (hu : L / 2 �
   apply hϱ.eq_zero
   apply div_nonpos_of_nonpos_of_nonneg <;> linarith
 
-theorem phi_eq_one (hϱ : TaperProfile ϱ) (hw : 0 < w) {u : ℝ} (hu : |u| ≤ L / 2 - w) :
+theorem q84 (hϱ : TaperProfile ϱ) (hw : 0 < w) {u : ℝ} (hu : |u| ≤ L / 2 - w) :
     phi ϱ L w u = 1 := by
   unfold phi
   apply hϱ.eq_one
   rw [ge_iff_le, le_div_iff₀ hw]
   linarith
 
-theorem phi_support_subset (hϱ : TaperProfile ϱ) (hw : 0 < w) :
+theorem q64 (hϱ : TaperProfile ϱ) (hw : 0 < w) :
     Function.support (phi ϱ L w) ⊆ Icc (-(L / 2)) (L / 2) := by
   intro u hu
   rw [Function.mem_support] at hu
@@ -566,9 +566,9 @@ theorem phi_support_subset (hϱ : TaperProfile ϱ) (hw : 0 < w) :
 
 theorem phi_hasCompactSupport (hϱ : TaperProfile ϱ) (hw : 0 < w) :
     HasCompactSupport (phi ϱ L w) :=
-  HasCompactSupport.of_support_subset_isCompact isCompact_Icc (phi_support_subset hϱ hw)
+  HasCompactSupport.of_support_subset_isCompact isCompact_Icc (q64 hϱ hw)
 
-theorem phi_eq_mul (hϱ : TaperProfile ϱ) (hw : 0 < w) (hwL : 2 * w ≤ L) (u : ℝ) :
+theorem q99 (hϱ : TaperProfile ϱ) (hw : 0 < w) (hwL : 2 * w ≤ L) (u : ℝ) :
     phi ϱ L w u = ϱ ((L / 2 - u) / w) * ϱ ((L / 2 + u) / w) := by
   unfold phi
   rcases le_total 0 u with h | h
@@ -581,7 +581,7 @@ theorem phi_eq_mul (hϱ : TaperProfile ϱ) (hw : 0 < w) (hwL : 2 * w ≤ L) (u :
 theorem phi_contDiff (hϱ : TaperProfile ϱ) (hw : 0 < w) (hwL : 2 * w ≤ L) :
     ContDiff ℝ 3 (phi ϱ L w) := by
   have : phi ϱ L w = fun u => ϱ ((L / 2 - u) / w) * ϱ ((L / 2 + u) / w) :=
-    funext (phi_eq_mul hϱ hw hwL)
+    funext (q99 hϱ hw hwL)
   rw [this]
   apply ContDiff.mul
   · exact hϱ.contDiff.comp (by fun_prop)
@@ -608,21 +608,21 @@ namespace Zeta23
 
 def IsNontrivialZero (ρ : ℂ) : Prop := riemannZeta ρ = 0 ∧ 0 < ρ.re ∧ ρ.re < 1
 
-def zeroMult (ρ : ℂ) : ℕ := (analyticOrderAt riemannZeta ρ).toNat
+def q2 (ρ : ℂ) : ℕ := (analyticOrderAt riemannZeta ρ).toNat
 
 structure ZetaSeam : Prop where
 
-  one_le_mult : ∀ ρ, IsNontrivialZero ρ → 1 ≤ zeroMult ρ
+  one_le_mult : ∀ ρ, IsNontrivialZero ρ → 1 ≤ q2 ρ
 
-  reflect_zero : ∀ ρ, IsNontrivialZero ρ → IsNontrivialZero (reflect ρ)
+  reflect_zero : ∀ ρ, IsNontrivialZero ρ → IsNontrivialZero (q6 ρ)
 
-  mult_reflect : ∀ ρ, IsNontrivialZero ρ → zeroMult (reflect ρ) = zeroMult ρ
+  mult_reflect : ∀ ρ, IsNontrivialZero ρ → q2 (q6 ρ) = q2 ρ
 
   finite_window : ∀ T₁ T₂ : ℝ, ({ρ | IsNontrivialZero ρ} ∩ {ρ | T₁ < ρ.im ∧ ρ.im ≤ T₂}).Finite
 
-def zetaZeros (hs : ZetaSeam) : ZeroConfig where
+def q70 (hs : ZetaSeam) : ZeroConfig where
   carrier := {ρ | IsNontrivialZero ρ}
-  mult := zeroMult
+  mult := q2
   one_le_mult := hs.one_le_mult
   strip := fun _ h => ⟨h.2.1.le, h.2.2.le⟩
   reflect_mem := hs.reflect_zero
@@ -632,8 +632,8 @@ def zetaZeros (hs : ZetaSeam) : ZeroConfig where
 section seam_rfl
 variable (hs : ZetaSeam) (T₁ T₂ : ℝ)
 
-@[simp] lemma zetaZeros_carrier : (zetaZeros hs).carrier = {ρ | IsNontrivialZero ρ} := rfl
-@[simp] lemma zetaZeros_mult : (zetaZeros hs).mult = zeroMult := rfl
+@[simp] lemma zetaZeros_carrier : (q70 hs).carrier = {ρ | IsNontrivialZero ρ} := rfl
+@[simp] lemma zetaZeros_mult : (q70 hs).mult = q2 := rfl
 
 end seam_rfl
 
@@ -667,7 +667,7 @@ lemma riemannZeta_analyticOnNhd_compl_one : AnalyticOnNhd ℂ riemannZeta ({1}�
 lemma isConnected_compl_one : IsConnected ({1}ᶜ : Set ℂ) :=
   isConnected_compl_singleton_of_one_lt_rank (by simp [Complex.rank_real_complex]) 1
 
-lemma analyticOrderAt_riemannZeta_ne_top {s : ℂ} (hs : s ≠ 1) :
+lemma q18 {s : ℂ} (hs : s ≠ 1) :
     analyticOrderAt riemannZeta s ≠ ⊤ := by
   have h2 : (2 : ℂ) ∈ ({1}ᶜ : Set ℂ) := by norm_num
   refine riemannZeta_analyticOnNhd_compl_one.analyticOrderAt_ne_top_of_isPreconnected
@@ -676,19 +676,19 @@ lemma analyticOrderAt_riemannZeta_ne_top {s : ℂ} (hs : s ≠ 1) :
     (riemannZeta_ne_zero_of_one_lt_re (by norm_num))]
   exact ENat.zero_ne_top
 
-theorem ZetaSeam.one_le_mult_holds : ∀ ρ, IsNontrivialZero ρ → 1 ≤ zeroMult ρ := by
+theorem ZetaSeam.one_le_mult_holds : ∀ ρ, IsNontrivialZero ρ → 1 ≤ q2 ρ := by
   intro ρ h
   have hρ1 : ρ ≠ 1 := h.not_trivial.2
   have han : AnalyticAt ℂ riemannZeta ρ := riemannZeta_analyticOnNhd_compl_one ρ hρ1
   have hne0 : analyticOrderAt riemannZeta ρ ≠ 0 := han.analyticOrderAt_ne_zero.mpr h.1
-  have hnetop := analyticOrderAt_riemannZeta_ne_top hρ1
-  unfold zeroMult
+  have hnetop := q18 hρ1
+  unfold q2
   obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.mp hnetop
   rw [← hn] at hne0 ⊢
   simp only [ENat.toNat_coe, ne_eq, Nat.cast_eq_zero] at hne0 ⊢
   omega
 
-lemma riemannZeta_zeros_locallyFinite (z : ℂ) :
+lemma q22 (z : ℂ) :
     ∃ t ∈ 𝓝 z, (t ∩ {ρ : ℂ | ρ ≠ 1 ∧ riemannZeta ρ = 0}).Finite := by
   by_cases hz : z = 1
   ·
@@ -719,7 +719,7 @@ theorem ZetaSeam.finite_window_holds (T₁ T₂ : ℝ) :
     ({ρ | IsNontrivialZero ρ} ∩ {ρ | T₁ < ρ.im ∧ ρ.im ≤ T₂}).Finite := by
   set K : Set ℂ := (Icc 0 1) ×ℂ (Icc T₁ T₂) with hK
   have hKc : IsCompact K := isCompact_Icc.reProdIm isCompact_Icc
-  choose t ht hfin using riemannZeta_zeros_locallyFinite
+  choose t ht hfin using q22
   obtain ⟨I, -, hcover⟩ := hKc.elim_nhds_subcover t (fun z _ => ht z)
   have hfinU : (⋃ z ∈ I, (t z ∩ {ρ : ℂ | ρ ≠ 1 ∧ riemannZeta ρ = 0})).Finite :=
     I.finite_toSet.biUnion fun z _ => hfin z
@@ -731,8 +731,8 @@ theorem ZetaSeam.finite_window_holds (T₁ T₂ : ℝ) :
   exact mem_iUnion₂.mpr ⟨z, hzI, hρz, hρ.not_trivial.2, hρ.1⟩
 
 theorem ZetaSeam.of_reflect
-    (h₁ : ∀ ρ, IsNontrivialZero ρ → IsNontrivialZero (reflect ρ))
-    (h₂ : ∀ ρ, IsNontrivialZero ρ → zeroMult (reflect ρ) = zeroMult ρ) : ZetaSeam :=
+    (h₁ : ∀ ρ, IsNontrivialZero ρ → IsNontrivialZero (q6 ρ))
+    (h₂ : ∀ ρ, IsNontrivialZero ρ → q2 (q6 ρ) = q2 ρ) : ZetaSeam :=
   ⟨ZetaSeam.one_le_mult_holds, h₁, h₂, ZetaSeam.finite_window_holds⟩
 
 end Zeta23
@@ -746,7 +746,7 @@ open scoped ComplexConjugate
 
 namespace Zeta23
 
-private lemma zeta_conj_of_one_lt_re {s : ℂ} (hs : 1 < s.re) :
+private lemma q45 {s : ℂ} (hs : 1 < s.re) :
     conj (riemannZeta (conj s)) = riemannZeta s := by
   have hs' : (1 : ℝ) < (conj s).re := by rwa [Complex.conj_re]
   rw [zeta_eq_tsum_one_div_nat_cpow hs', zeta_eq_tsum_one_div_nat_cpow hs]
@@ -767,7 +767,7 @@ private lemma zeta_conj_of_one_lt_re {s : ℂ} (hs : 1 < s.re) :
         rw [star_div₀, star_one, hpow]
         simp
 
-theorem riemannZeta_conj {s : ℂ} (hs : s ≠ 1) :
+theorem q43 {s : ℂ} (hs : s ≠ 1) :
     riemannZeta (conj s) = conj (riemannZeta s) := by
   have hrank : 1 < Module.rank ℝ ℂ := by
     rw [Complex.rank_real_complex]
@@ -799,39 +799,39 @@ theorem riemannZeta_conj {s : ℂ} (hs : s ≠ 1) :
       simp only [Set.mem_setOf_eq]
       norm_num
     filter_upwards [hopen.mem_nhds h2] with z hz
-    exact zeta_conj_of_one_lt_re hz
+    exact q45 hz
   have heq := hζt.eqOn_of_preconnected_of_eventuallyEq hζ hU_conn h2mem hagree
   have h3 : conj (riemannZeta (conj s)) = riemannZeta s := heq (by simpa using hs)
   calc riemannZeta (conj s) = conj (conj (riemannZeta (conj s))) := (Complex.conj_conj _).symm
     _ = conj (riemannZeta s) := by rw [h3]
 
-private lemma tendsto_conj_nhds (w : ℂ) :
+private lemma q20 (w : ℂ) :
     Filter.Tendsto (fun z => conj z) (nhds (conj w)) (nhds w) := by
   have h := (Complex.continuous_conj).tendsto (conj w)
   rwa [Complex.conj_conj] at h
 
-private lemma analyticAt_conj_conj {f : ℂ → ℂ} {w : ℂ} (hf : AnalyticAt ℂ f w) :
+private lemma q8 {f : ℂ → ℂ} {w : ℂ} (hf : AnalyticAt ℂ f w) :
     AnalyticAt ℂ (fun z => conj (f (conj z))) (conj w) := by
   rw [analyticAt_iff_eventually_differentiableAt] at hf ⊢
-  filter_upwards [(tendsto_conj_nhds w).eventually hf] with z hz
+  filter_upwards [(q20 w).eventually hf] with z hz
   have h2 := hz.conj_conj
   rw [Complex.conj_conj] at h2
   exact h2
 
-theorem analyticOrderAt_conj_conj (f : ℂ → ℂ) (w : ℂ) :
+theorem q36 (f : ℂ → ℂ) (w : ℂ) :
     analyticOrderAt (fun z => conj (f (conj z))) (conj w) = analyticOrderAt f w := by
   by_cases hf : AnalyticAt ℂ f w
   · by_cases htop : analyticOrderAt f w = ⊤
     · rw [htop, analyticOrderAt_eq_top]
-      filter_upwards [(tendsto_conj_nhds w).eventually (analyticOrderAt_eq_top.mp htop)] with z hz
+      filter_upwards [(q20 w).eventually (analyticOrderAt_eq_top.mp htop)] with z hz
       simp [hz]
     · obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.mp htop
       rw [← hn]
       rw [Eq.comm, hf.analyticOrderAt_eq_natCast] at hn
       obtain ⟨g, hg, hgne, hfg⟩ := hn
-      rw [(analyticAt_conj_conj hf).analyticOrderAt_eq_natCast]
-      refine ⟨fun z => conj (g (conj z)), analyticAt_conj_conj hg, by simpa using hgne, ?_⟩
-      filter_upwards [(tendsto_conj_nhds w).eventually hfg] with z hz
+      rw [(q8 hf).analyticOrderAt_eq_natCast]
+      refine ⟨fun z => conj (g (conj z)), q8 hg, by simpa using hgne, ?_⟩
+      filter_upwards [(q20 w).eventually hfg] with z hz
       have : conj (f (conj z)) = conj ((conj z - w) ^ n * g (conj z)) := by rw [hz]; rfl
       rw [this]
       simp only [map_mul, map_pow, map_sub, Complex.conj_conj]
@@ -839,13 +839,13 @@ theorem analyticOrderAt_conj_conj (f : ℂ → ℂ) (w : ℂ) :
   · have hf' : ¬ AnalyticAt ℂ (fun z => conj (f (conj z))) (conj w) := by
       intro hcon
       apply hf
-      have h2 := analyticAt_conj_conj hcon
+      have h2 := q8 hcon
       rw [Complex.conj_conj] at h2
       exact h2.congr (Filter.Eventually.of_forall fun u => by
         simp only [Complex.conj_conj])
     rw [analyticOrderAt_of_not_analyticAt hf, analyticOrderAt_of_not_analyticAt hf']
 
-theorem analyticOrderAt_zeta_conj {w : ℂ} (hw : w ≠ 1) :
+theorem q35 {w : ℂ} (hw : w ≠ 1) :
     analyticOrderAt riemannZeta (conj w) = analyticOrderAt riemannZeta w := by
   have hne : conj w ≠ 1 := by
     intro h
@@ -855,27 +855,27 @@ theorem analyticOrderAt_zeta_conj {w : ℂ} (hw : w ≠ 1) :
   have hcong : (fun z => conj (riemannZeta (conj z))) =ᶠ[nhds (conj w)] riemannZeta := by
     filter_upwards [isOpen_compl_singleton.mem_nhds (by simpa using hne :
       conj w ∈ ({(1 : ℂ)}ᶜ))] with z hz
-    rw [riemannZeta_conj (by simpa using hz), Complex.conj_conj]
+    rw [q43 (by simpa using hz), Complex.conj_conj]
   calc analyticOrderAt riemannZeta (conj w)
       = analyticOrderAt (fun z => conj (riemannZeta (conj z))) (conj w) :=
         (analyticOrderAt_congr hcong).symm
-    _ = analyticOrderAt riemannZeta w := analyticOrderAt_conj_conj _ _
+    _ = analyticOrderAt riemannZeta w := q36 _ _
 
 private noncomputable def Efac (s : ℂ) : ℂ :=
   2 * (2 * (Real.pi : ℂ)) ^ (-s) * Complex.Gamma s * Complex.cos ((Real.pi : ℂ) * s / 2)
 
-private lemma two_pi_ne_zero' : (2 * (Real.pi : ℂ)) ≠ 0 := by
+private lemma q50 : (2 * (Real.pi : ℂ)) ≠ 0 := by
   simp only [ne_eq, mul_eq_zero, not_or]
   exact ⟨two_ne_zero, Complex.ofReal_ne_zero.mpr Real.pi_ne_zero⟩
 
-private lemma Efac_ne_zero {s : ℂ} (h0 : 0 < s.re) (h1 : s.re < 1) : Efac s ≠ 0 := by
+private lemma q95 {s : ℂ} (h0 : 0 < s.re) (h1 : s.re < 1) : Efac s ≠ 0 := by
   have hsne : ∀ m : ℕ, s ≠ -m := by
     intro m h
     rw [h] at h0
     simp only [Complex.neg_re, Complex.natCast_re] at h0
     exact (not_lt.mpr (neg_nonpos.mpr (Nat.cast_nonneg m))) h0
   have hcpow : (2 * (Real.pi : ℂ)) ^ (-s) ≠ 0 := by
-    rw [Complex.cpow_def_of_ne_zero two_pi_ne_zero']
+    rw [Complex.cpow_def_of_ne_zero q50]
     exact Complex.exp_ne_zero _
   have hcos : Complex.cos ((Real.pi : ℂ) * s / 2) ≠ 0 := by
     intro hc
@@ -897,11 +897,11 @@ private lemma Efac_ne_zero {s : ℂ} (h0 : 0 < s.re) (h1 : s.re < 1) : Efac s �
   unfold Efac
   exact mul_ne_zero (mul_ne_zero (mul_ne_zero two_ne_zero hcpow) hΓ) hcos
 
-private lemma analyticAt_Efac {s : ℂ} (h0 : 0 < s.re) : AnalyticAt ℂ Efac s := by
+private lemma q79 {s : ℂ} (h0 : 0 < s.re) : AnalyticAt ℂ Efac s := by
   have h1 : AnalyticAt ℂ (fun z : ℂ => (2 * (Real.pi : ℂ)) ^ (-z)) s := by
     rw [analyticAt_iff_eventually_differentiableAt]
     filter_upwards with z
-    exact (differentiableAt_id.neg).const_cpow (Or.inl two_pi_ne_zero')
+    exact (differentiableAt_id.neg).const_cpow (Or.inl q50)
   have h2 : AnalyticAt ℂ Complex.Gamma s := by
     rw [analyticAt_iff_eventually_differentiableAt]
     have hopen : IsOpen {z : ℂ | 0 < z.re} := isOpen_lt continuous_const Complex.continuous_re
@@ -920,7 +920,7 @@ private lemma analyticAt_Efac {s : ℂ} (h0 : 0 < s.re) : AnalyticAt ℂ Efac s 
     analyticAt_const.mul h1
   exact (h4.mul h2).mul h3
 
-theorem analyticOrderAt_zeta_one_sub {w : ℂ} (h0 : 0 < w.re) (h1 : w.re < 1) :
+theorem q28 {w : ℂ} (h0 : 0 < w.re) (h1 : w.re < 1) :
     analyticOrderAt riemannZeta (1 - w) = analyticOrderAt riemannZeta w := by
   have hopen : IsOpen {z : ℂ | 0 < z.re ∧ z.re < 1} :=
     (isOpen_lt continuous_const Complex.continuous_re).inter
@@ -949,9 +949,9 @@ theorem analyticOrderAt_zeta_one_sub {w : ℂ} (h0 : 0 < w.re) (h1 : w.re < 1) :
       simp
     rw [this]
     simp
-  have hEfac := analyticAt_Efac h0
+  have hEfac := q79 h0
   have hEord : analyticOrderAt Efac w = 0 :=
-    hEfac.analyticOrderAt_eq_zero.mpr (Efac_ne_zero h0 h1)
+    hEfac.analyticOrderAt_eq_zero.mpr (q95 h0 h1)
   calc analyticOrderAt riemannZeta (1 - w)
       = analyticOrderAt (riemannZeta ∘ (fun z : ℂ => 1 - z)) w := by
         rw [analyticOrderAt_comp_of_deriv_ne_zero hg hg']
@@ -971,7 +971,7 @@ theorem analyticOrderAt_zeta_one_sub {w : ℂ} (h0 : 0 < w.re) (h1 : w.re < 1) :
             exact differentiableAt_riemannZeta (by simpa using hz))
     _ = analyticOrderAt riemannZeta w := by rw [hEord, zero_add]
 
-theorem zeta_reflect_zero : ∀ ρ, IsNontrivialZero ρ → IsNontrivialZero (reflect ρ) := by
+theorem q67 : ∀ ρ, IsNontrivialZero ρ → IsNontrivialZero (q6 ρ) := by
   rintro ρ ⟨hzero, h0, h1⟩
   have hρne : ∀ n : ℕ, ρ ≠ -n := by
     intro n h
@@ -989,24 +989,24 @@ theorem zeta_reflect_zero : ∀ ρ, IsNontrivialZero ρ → IsNontrivialZero (re
       simpa using this
     rw [this] at h0
     simp at h0
-  have hrefl_eq : reflect ρ = conj (1 - ρ) := by
-    unfold reflect
+  have hrefl_eq : q6 ρ = conj (1 - ρ) := by
+    unfold q6
     rw [map_sub, map_one]
   constructor
   ·
-    rw [hrefl_eq, riemannZeta_conj h1subne, riemannZeta_one_sub hρne hρne1, hzero]
+    rw [hrefl_eq, q43 h1subne, riemannZeta_one_sub hρne hρne1, hzero]
     simp
   constructor
   ·
-    unfold reflect
+    unfold q6
     simp only [Complex.sub_re, Complex.one_re, Complex.conj_re]
     linarith
   ·
-    unfold reflect
+    unfold q6
     simp only [Complex.sub_re, Complex.one_re, Complex.conj_re]
     linarith
 
-theorem zeta_mult_reflect : ∀ ρ, IsNontrivialZero ρ → zeroMult (reflect ρ) = zeroMult ρ := by
+theorem q68 : ∀ ρ, IsNontrivialZero ρ → q2 (q6 ρ) = q2 ρ := by
   rintro ρ ⟨_, h0, h1⟩
   have h1subne : (1 : ℂ) - ρ ≠ 1 := by
     intro h
@@ -1015,11 +1015,11 @@ theorem zeta_mult_reflect : ∀ ρ, IsNontrivialZero ρ → zeroMult (reflect ρ
       simpa using this
     rw [hρ0] at h0
     simp at h0
-  have hrefl_eq : reflect ρ = conj (1 - ρ) := by
-    unfold reflect
+  have hrefl_eq : q6 ρ = conj (1 - ρ) := by
+    unfold q6
     rw [map_sub, map_one]
-  unfold zeroMult
-  rw [hrefl_eq, analyticOrderAt_zeta_conj h1subne, analyticOrderAt_zeta_one_sub h0 h1]
+  unfold q2
+  rw [hrefl_eq, q35 h1subne, q28 h0 h1]
 
 end Zeta23
 end
@@ -1029,12 +1029,12 @@ noncomputable section
 
 namespace Zeta23
 
-theorem zetaSeam : ZetaSeam := ZetaSeam.of_reflect zeta_reflect_zero zeta_mult_reflect
+theorem q106 : ZetaSeam := ZetaSeam.of_reflect q67 q68
 
-def zetaZeroConfig : ZeroConfig := zetaZeros zetaSeam
+def zetaZeroConfig : ZeroConfig := q70 q106
 
 @[simp] lemma zetaZeroConfig_carrier : zetaZeroConfig.carrier = {ρ | IsNontrivialZero ρ} := rfl
-@[simp] lemma zetaZeroConfig_mult : zetaZeroConfig.mult = zeroMult := rfl
+@[simp] lemma zetaZeroConfig_mult : zetaZeroConfig.mult = q2 := rfl
 
 end Zeta23
 
@@ -1052,7 +1052,7 @@ namespace Taper
 section Norms
 variable {ϱ : ℝ → ℝ} {L w : ℝ}
 
-private lemma deriv_nonneg_of_monotone {f : ℝ → ℝ} (hf : Monotone f) {y : ℝ}
+private lemma q16 {f : ℝ → ℝ} (hf : Monotone f) {y : ℝ}
     (hd : DifferentiableAt ℝ f y) : 0 ≤ deriv f y := by
   have h := hd.hasDerivAt
   rw [hasDerivAt_iff_tendsto_slope] at h
@@ -1067,10 +1067,10 @@ private lemma deriv_nonneg_of_monotone {f : ℝ → ℝ} (hf : Monotone f) {y : 
   · rw [slope_def_field]
     exact div_nonneg (by linarith [hf hgt.le]) (by linarith)
 
-private lemma rho_differentiable (hϱ : TaperProfile ϱ) : Differentiable ℝ ϱ :=
+private lemma q3 (hϱ : TaperProfile ϱ) : Differentiable ℝ ϱ :=
   hϱ.contDiff.differentiable (by norm_num)
 
-private lemma deriv_phi_pos (hϱ : TaperProfile ϱ) (_hw : 0 < w) {u : ℝ} (hu : 0 < u) :
+private lemma q25 (hϱ : TaperProfile ϱ) (_hw : 0 < w) {u : ℝ} (hu : 0 < u) :
     deriv (phi ϱ L w) u = -(deriv ϱ ((L / 2 - u) / w) / w) := by
   have hev : phi ϱ L w =ᶠ[nhds u] (fun v => ϱ ((L / 2 - v) / w)) := by
     filter_upwards [isOpen_Ioi.mem_nhds hu] with v hv
@@ -1081,13 +1081,13 @@ private lemma deriv_phi_pos (hϱ : TaperProfile ϱ) (_hw : 0 < w) {u : ℝ} (hu 
     have h1 : HasDerivAt (fun v : ℝ => L / 2 - v) (-1) u := (hasDerivAt_id u).const_sub (L / 2)
     exact h1.div_const w
   have hϱd : HasDerivAt ϱ (deriv ϱ ((L / 2 - u) / w)) ((L / 2 - u) / w) :=
-    (rho_differentiable hϱ _).hasDerivAt
+    (q3 hϱ _).hasDerivAt
   have hcomp : HasDerivAt (fun v : ℝ => ϱ ((L / 2 - v) / w))
       (deriv ϱ ((L / 2 - u) / w) * (-1 / w)) u := hϱd.comp u hg
   rw [hcomp.deriv]
   ring
 
-private lemma integral_abs_deriv_eq_two {F : ℝ → ℝ} {L : ℝ} (hL : 0 < L)
+private lemma q13 {F : ℝ → ℝ} {L : ℝ} (hL : 0 < L)
     (hF : ContDiff ℝ 1 F) (heven : ∀ u, F (-u) = F u)
     (hnonpos : ∀ u : ℝ, 0 < u → deriv F u ≤ 0)
     (hsupp : ∀ u : ℝ, L / 2 ≤ |u| → F u = 0) (hF0 : F 0 = 1) :
@@ -1151,12 +1151,12 @@ private lemma integral_abs_deriv_eq_two {F : ℝ → ℝ} {L : ℝ} (hL : 0 < L)
 
 theorem integral_abs_deriv_phi (hϱ : TaperProfile ϱ) (hw : 0 < w) (hwL : 2 * w ≤ L) :
     ∫ u, |deriv (phi ϱ L w) u| = 2 := by
-  refine integral_abs_deriv_eq_two (by linarith) ((phi_contDiff hϱ hw hwL).of_le (by norm_num))
-    phi_even (fun u hu => ?_) (fun u hu => phi_eq_zero hϱ hw hu) (phi_eq_one hϱ hw (by
+  refine q13 (by linarith) ((phi_contDiff hϱ hw hwL).of_le (by norm_num))
+    phi_even (fun u hu => ?_) (fun u hu => phi_eq_zero hϱ hw hu) (q84 hϱ hw (by
       rw [abs_zero]; linarith))
-  rw [deriv_phi_pos hϱ hw hu]
+  rw [q25 hϱ hw hu]
   have h1 : 0 ≤ deriv ϱ ((L / 2 - u) / w) :=
-    deriv_nonneg_of_monotone hϱ.monotone (rho_differentiable hϱ _)
+    q16 hϱ.monotone (q3 hϱ _)
   have h2 : 0 ≤ deriv ϱ ((L / 2 - u) / w) / w := div_nonneg h1 hw.le
   linarith
 
@@ -1172,54 +1172,54 @@ theorem integral_abs_deriv_phi_sq (hϱ : TaperProfile ϱ) (hw : 0 < w) (hwL : 2 
         ((2 : ℕ) * phi ϱ L w u ^ (2 - 1) * deriv (phi ϱ L w) u) u := hd.pow 2
     rw [hpow.deriv]
     norm_num
-  refine integral_abs_deriv_eq_two (L := L) (by linarith) (hφ1.pow 2)
+  refine q13 (L := L) (by linarith) (hφ1.pow 2)
     (fun u => by rw [phi_even]) (fun u hu => ?_) (fun u hu => by
       rw [phi_eq_zero hϱ hw hu]; ring) (by
-      rw [phi_eq_one hϱ hw (by rw [abs_zero]; linarith)]; ring)
+      rw [q84 hϱ hw (by rw [abs_zero]; linarith)]; ring)
   rw [hderiv_sq u]
   have h1 : 0 ≤ phi ϱ L w u := phi_nonneg hϱ u
   have h2 : deriv (phi ϱ L w) u ≤ 0 := by
-    rw [deriv_phi_pos hϱ hw hu]
-    have := deriv_nonneg_of_monotone hϱ.monotone
-      (rho_differentiable hϱ ((L / 2 - u) / w))
+    rw [q25 hϱ hw hu]
+    have := q16 hϱ.monotone
+      (q3 hϱ ((L / 2 - u) / w))
     have h3 : 0 ≤ deriv ϱ ((L / 2 - u) / w) / w := div_nonneg this hw.le
     linarith
   nlinarith
 
-private lemma derivRho_zero_left (hϱ : TaperProfile ϱ) {x : ℝ} (hx : x < 0) : deriv ϱ x = 0 := by
+private lemma q34 (hϱ : TaperProfile ϱ) {x : ℝ} (hx : x < 0) : deriv ϱ x = 0 := by
   have hev : ϱ =ᶠ[nhds x] (fun _ => (0 : ℝ)) := by
     filter_upwards [isOpen_Iio.mem_nhds hx] with v hv
     exact hϱ.eq_zero v (le_of_lt hv)
   rw [hev.deriv_eq]
   simp
 
-private lemma derivRho_zero_right (hϱ : TaperProfile ϱ) {x : ℝ} (hx : 1 < x) : deriv ϱ x = 0 := by
+private lemma q30 (hϱ : TaperProfile ϱ) {x : ℝ} (hx : 1 < x) : deriv ϱ x = 0 := by
   have hev : ϱ =ᶠ[nhds x] (fun _ => (1 : ℝ)) := by
     filter_upwards [isOpen_Ioi.mem_nhds hx] with v hv
     exact hϱ.eq_one v (le_of_lt hv)
   rw [hev.deriv_eq]
   simp
 
-private lemma derivRho2_zero_left (hϱ : TaperProfile ϱ) {x : ℝ} (hx : x < 0) :
+private lemma q60 (hϱ : TaperProfile ϱ) {x : ℝ} (hx : x < 0) :
     deriv (deriv ϱ) x = 0 := by
   have hev : deriv ϱ =ᶠ[nhds x] (fun _ => (0 : ℝ)) := by
     filter_upwards [isOpen_Iio.mem_nhds hx] with v hv
-    exact derivRho_zero_left hϱ hv
+    exact q34 hϱ hv
   rw [hev.deriv_eq]
   simp
 
-private lemma derivRho2_zero_right (hϱ : TaperProfile ϱ) {x : ℝ} (hx : 1 < x) :
+private lemma q58 (hϱ : TaperProfile ϱ) {x : ℝ} (hx : 1 < x) :
     deriv (deriv ϱ) x = 0 := by
   have hev : deriv ϱ =ᶠ[nhds x] (fun _ => (0 : ℝ)) := by
     filter_upwards [isOpen_Ioi.mem_nhds hx] with v hv
-    exact derivRho_zero_right hϱ hv
+    exact q30 hϱ hv
   rw [hev.deriv_eq]
   simp
 
-private lemma derivRho_continuous (hϱ : TaperProfile ϱ) : Continuous (deriv ϱ) :=
+private lemma q14 (hϱ : TaperProfile ϱ) : Continuous (deriv ϱ) :=
   hϱ.contDiff.continuous_deriv (by norm_num)
 
-private lemma bddAbove_abs_derivRho (hϱ : TaperProfile ϱ) :
+private lemma q55 (hϱ : TaperProfile ϱ) :
     BddAbove (Set.range fun x => |deriv ϱ x|) := by
   have hcs : HasCompactSupport (deriv ϱ) := by
     refine HasCompactSupport.of_support_subset_isCompact (isCompact_Icc (a := (0 : ℝ)) (b := 1))
@@ -1228,21 +1228,21 @@ private lemma bddAbove_abs_derivRho (hϱ : TaperProfile ϱ) :
     by_contra h
     rw [mem_Icc, not_and_or, not_le, not_le] at h
     rcases h with h | h
-    · exact hx (derivRho_zero_left hϱ h)
-    · exact hx (derivRho_zero_right hϱ h)
-  exact (derivRho_continuous hϱ).abs.bddAbove_range_of_hasCompactSupport
+    · exact hx (q34 hϱ h)
+    · exact hx (q30 hϱ h)
+  exact (q14 hϱ).abs.bddAbove_range_of_hasCompactSupport
     (hcs.comp_left (g := fun t => |t|) abs_zero)
 
-private lemma abs_derivRho_le (hϱ : TaperProfile ϱ) (y : ℝ) : |deriv ϱ y| ≤ supDeriv ϱ :=
-  le_ciSup (bddAbove_abs_derivRho hϱ) y
+private lemma q29 (hϱ : TaperProfile ϱ) (y : ℝ) : |deriv ϱ y| ≤ q4 ϱ :=
+  le_ciSup (q55 hϱ) y
 
-private lemma supDeriv_nonneg (hϱ : TaperProfile ϱ) : 0 ≤ supDeriv ϱ :=
-  le_trans (abs_nonneg _) (abs_derivRho_le hϱ 0)
+private lemma q51 (hϱ : TaperProfile ϱ) : 0 ≤ q4 ϱ :=
+  le_trans (abs_nonneg _) (q29 hϱ 0)
 
-private lemma l1Deriv2_nonneg (ϱ : ℝ → ℝ) : 0 ≤ l1Deriv2 ϱ :=
+private lemma q53 (ϱ : ℝ → ℝ) : 0 ≤ l1Deriv2 ϱ :=
   MeasureTheory.integral_nonneg fun _ => abs_nonneg _
 
-private lemma deriv_phi_odd (_hϱ : TaperProfile ϱ) (v : ℝ) :
+private lemma q41 (_hϱ : TaperProfile ϱ) (v : ℝ) :
     deriv (phi ϱ L w) (-v) = -(deriv (phi ϱ L w) v) := by
   have h1 : deriv (fun x : ℝ => phi ϱ L w (-x)) v = -deriv (phi ϱ L w) (-v) :=
     deriv_comp_neg _ _
@@ -1250,34 +1250,34 @@ private lemma deriv_phi_odd (_hϱ : TaperProfile ϱ) (v : ℝ) :
   rw [h2] at h1
   linarith
 
-theorem abs_deriv_phi_le (hϱ : TaperProfile ϱ) (hw : 0 < w) (_hwL : 2 * w ≤ L) (u : ℝ) :
-    |deriv (phi ϱ L w) u| ≤ supDeriv ϱ / w := by
-  have key : ∀ v : ℝ, 0 < v → |deriv (phi ϱ L w) v| ≤ supDeriv ϱ / w := by
+theorem q74 (hϱ : TaperProfile ϱ) (hw : 0 < w) (_hwL : 2 * w ≤ L) (u : ℝ) :
+    |deriv (phi ϱ L w) u| ≤ q4 ϱ / w := by
+  have key : ∀ v : ℝ, 0 < v → |deriv (phi ϱ L w) v| ≤ q4 ϱ / w := by
     intro v hv
-    rw [deriv_phi_pos hϱ hw hv, abs_neg, abs_div, abs_of_pos hw]
+    rw [q25 hϱ hw hv, abs_neg, abs_div, abs_of_pos hw]
     gcongr
-    exact abs_derivRho_le hϱ _
+    exact q29 hϱ _
   rcases lt_trichotomy u 0 with hu | hu | hu
   · have heq : deriv (phi ϱ L w) u = -(deriv (phi ϱ L w) (-u)) := by
-      have := deriv_phi_odd hϱ (L := L) (w := w) (-u)
+      have := q41 hϱ (L := L) (w := w) (-u)
       rwa [neg_neg] at this
     rw [heq, abs_neg]
     exact key (-u) (by linarith)
   · subst hu
     have h0 : deriv (phi ϱ L w) 0 = 0 := by
-      have := deriv_phi_odd hϱ (L := L) (w := w) 0
+      have := q41 hϱ (L := L) (w := w) 0
       rw [neg_zero] at this
       linarith
     rw [h0, abs_zero]
-    have := supDeriv_nonneg hϱ
+    have := q51 hϱ
     positivity
   · exact key u hu
 
-private lemma deriv2_phi_pos (hϱ : TaperProfile ϱ) (hw : 0 < w) {u : ℝ} (hu : 0 < u) :
+private lemma q87 (hϱ : TaperProfile ϱ) (hw : 0 < w) {u : ℝ} (hu : 0 < u) :
     deriv (deriv (phi ϱ L w)) u = deriv (deriv ϱ) ((L / 2 - u) / w) / w ^ 2 := by
   have hev : deriv (phi ϱ L w) =ᶠ[nhds u] (fun v => -(deriv ϱ ((L / 2 - v) / w) / w)) := by
     filter_upwards [isOpen_Ioi.mem_nhds hu] with v hv
-    exact deriv_phi_pos hϱ hw hv
+    exact q25 hϱ hw hv
   rw [hev.deriv_eq]
   have hg : HasDerivAt (fun v : ℝ => (L / 2 - v) / w) (-1 / w) u := by
     have h1 : HasDerivAt (fun v : ℝ => L / 2 - v) (-1) u := (hasDerivAt_id u).const_sub (L / 2)
@@ -1293,7 +1293,7 @@ private lemma deriv2_phi_pos (hϱ : TaperProfile ϱ) (hw : 0 < w) {u : ℝ} (hu 
   rw [hneg.deriv]
   field_simp
 
-private lemma integral_abs_eq_two_mul {G : ℝ → ℝ} {L : ℝ} (hL : 0 < L) (hcont : Continuous G)
+private lemma q44 {G : ℝ → ℝ} {L : ℝ} (hL : 0 < L) (hcont : Continuous G)
     (habs_even : ∀ u, |G (-u)| = |G u|) (hzero : ∀ u : ℝ, L / 2 < |u| → G u = 0) :
     ∫ u, |G u| = 2 * ∫ u in (0 : ℝ)..(L / 2), |G u| := by
   have heqIcc : ∫ u, |G u| = ∫ u in Icc (-(L / 2)) (L / 2), |G u| := by
@@ -1324,24 +1324,24 @@ private lemma integral_abs_eq_two_mul {G : ℝ → ℝ} {L : ℝ} (hL : 0 < L) (
   rw [heqIcc, hIccIoc, hsplit, hleft]
   ring
 
-private lemma deriv_phi_contDiff (hϱ : TaperProfile ϱ) (hw : 0 < w) (hwL : 2 * w ≤ L) :
+private lemma q17 (hϱ : TaperProfile ϱ) (hw : 0 < w) (hwL : 2 * w ≤ L) :
     ContDiff ℝ 2 (deriv (phi ϱ L w)) :=
   (phi_contDiff hϱ hw hwL).deriv' (n := 2)
 
-private lemma deriv2_phi_even (hϱ : TaperProfile ϱ) (hw : 0 < w) (hwL : 2 * w ≤ L) (v : ℝ) :
+private lemma q78 (hϱ : TaperProfile ϱ) (hw : 0 < w) (hwL : 2 * w ≤ L) (v : ℝ) :
     deriv (deriv (phi ϱ L w)) (-v) = deriv (deriv (phi ϱ L w)) v := by
   have h1 : deriv (fun x : ℝ => deriv (phi ϱ L w) (-x)) v
       = -deriv (deriv (phi ϱ L w)) (-v) := deriv_comp_neg _ _
   have h2 : (fun x : ℝ => deriv (phi ϱ L w) (-x)) = fun x => -(deriv (phi ϱ L w) x) :=
-    funext (deriv_phi_odd hϱ)
+    funext (q41 hϱ)
   rw [h2] at h1
   have h3 : deriv (fun x : ℝ => -(deriv (phi ϱ L w) x)) v
       = -(deriv (deriv (phi ϱ L w)) v) :=
-    ((((deriv_phi_contDiff hϱ hw hwL).differentiable (by norm_num)) v).hasDerivAt.neg).deriv
+    ((((q17 hϱ hw hwL).differentiable (by norm_num)) v).hasDerivAt.neg).deriv
   rw [h3] at h1
   linarith
 
-private lemma deriv2_phi_zero_out (hϱ : TaperProfile ϱ) (hw : 0 < w) {u : ℝ}
+private lemma q61 (hϱ : TaperProfile ϱ) (hw : 0 < w) {u : ℝ}
     (hu : L / 2 < |u|) : deriv (deriv (phi ϱ L w)) u = 0 := by
   have hopen : IsOpen {v : ℝ | L / 2 < |v|} := isOpen_lt continuous_const continuous_abs
   have hev : deriv (phi ϱ L w) =ᶠ[nhds u] (fun _ => (0 : ℝ)) := by
@@ -1358,15 +1358,15 @@ theorem integral_abs_deriv2_phi (hϱ : TaperProfile ϱ) (hw : 0 < w) (hwL : 2 * 
     ∫ u, |deriv (deriv (phi ϱ L w)) u| = 2 * l1Deriv2 ϱ / w := by
   have hL : (0 : ℝ) < L := by linarith
   have hcont2 : Continuous (deriv (deriv (phi ϱ L w))) :=
-    (deriv_phi_contDiff hϱ hw hwL).continuous_deriv (by norm_num)
-  rw [integral_abs_eq_two_mul hL hcont2
-    (fun u => by rw [deriv2_phi_even hϱ hw hwL]) (fun u hu => deriv2_phi_zero_out hϱ hw hu)]
+    (q17 hϱ hw hwL).continuous_deriv (by norm_num)
+  rw [q44 hL hcont2
+    (fun u => by rw [q78 hϱ hw hwL]) (fun u hu => q61 hϱ hw hu)]
   have hcongr : ∫ u in (0 : ℝ)..(L / 2), |deriv (deriv (phi ϱ L w)) u|
       = ∫ u in (0 : ℝ)..(L / 2), |deriv (deriv ϱ) ((L / 2 - u) / w)| / w ^ 2 := by
     rw [intervalIntegral.integral_of_le (by linarith), intervalIntegral.integral_of_le
       (by linarith)]
     refine MeasureTheory.setIntegral_congr_fun measurableSet_Ioc fun u hu => ?_
-    rw [deriv2_phi_pos hϱ hw hu.1, abs_div, abs_of_pos (by positivity : (0 : ℝ) < w ^ 2)]
+    rw [q87 hϱ hw hu.1, abs_div, abs_of_pos (by positivity : (0 : ℝ) < w ^ 2)]
   rw [hcongr]
   have hsub1 : ∫ u in (0 : ℝ)..(L / 2), |deriv (deriv ϱ) ((L / 2 - u) / w)| / w ^ 2
       = ∫ y in (0 : ℝ)..(L / 2), |deriv (deriv ϱ) (y / w)| / w ^ 2 := by
@@ -1395,8 +1395,8 @@ theorem integral_abs_deriv2_phi (hϱ : TaperProfile ϱ) (hw : 0 < w) (hwL : 2 * 
     refine (MeasureTheory.setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx => ?_).symm.symm
     rw [mem_Icc, not_and_or, not_le, not_le] at hx
     rcases hx with h | h
-    · rw [derivRho2_zero_left hϱ h, abs_zero]
-    · rw [derivRho2_zero_right hϱ (by linarith), abs_zero]
+    · rw [q60 hϱ h, abs_zero]
+    · rw [q58 hϱ (by linarith), abs_zero]
   rw [hfull]
   field_simp
 
@@ -1405,7 +1405,7 @@ theorem integral_abs_deriv2_phi_sq_le (hϱ : TaperProfile ϱ) (hw : 1 ≤ w) (hw
   have hw0 : (0 : ℝ) < w := by linarith
   have hφ := phi_contDiff hϱ hw0 hwL
   have hφd : Differentiable ℝ (phi ϱ L w) := hφ.differentiable (by norm_num)
-  have hφ'c : ContDiff ℝ 2 (deriv (phi ϱ L w)) := deriv_phi_contDiff hϱ hw0 hwL
+  have hφ'c : ContDiff ℝ 2 (deriv (phi ϱ L w)) := q17 hϱ hw0 hwL
   have hφ'd : Differentiable ℝ (deriv (phi ϱ L w)) := hφ'c.differentiable (by norm_num)
   have hφ'cont : Continuous (deriv (phi ϱ L w)) := hφ'c.continuous
   have hφ''cont : Continuous (deriv (deriv (phi ϱ L w))) := hφ'c.continuous_deriv (by norm_num)
@@ -1452,17 +1452,17 @@ theorem integral_abs_deriv2_phi_sq_le (hϱ : TaperProfile ϱ) (hw : 1 ≤ w) (hw
     (hφsq''cont.abs).integrable_of_hasCompactSupport
       (hφsq''cs.comp_left (g := fun t => |t|) abs_zero)
   have hmaj : MeasureTheory.Integrable
-      (fun u => 2 * (supDeriv ϱ / w) * |deriv (phi ϱ L w) u|
+      (fun u => 2 * (q4 ϱ / w) * |deriv (phi ϱ L w) u|
         + 2 * |deriv (deriv (phi ϱ L w)) u|) :=
     (hint_absphi'.const_mul _).add (hint_absphi''.const_mul 2)
   calc ∫ u, |deriv (deriv (fun u => phi ϱ L w u ^ 2)) u|
-      ≤ ∫ u, (2 * (supDeriv ϱ / w) * |deriv (phi ϱ L w) u|
+      ≤ ∫ u, (2 * (q4 ϱ / w) * |deriv (phi ϱ L w) u|
           + 2 * |deriv (deriv (phi ϱ L w)) u|) := by
         refine MeasureTheory.integral_mono hint_lhs hmaj fun u => ?_
         rw [hid u]
-        have hsup := abs_deriv_phi_le hϱ hw0 hwL u
+        have hsup := q74 hϱ hw0 hwL u
         have h1 : |2 * deriv (phi ϱ L w) u * deriv (phi ϱ L w) u|
-            ≤ 2 * (supDeriv ϱ / w) * |deriv (phi ϱ L w) u| := by
+            ≤ 2 * (q4 ϱ / w) * |deriv (phi ϱ L w) u| := by
           rw [abs_mul, abs_mul]
           rw [show |(2 : ℝ)| = 2 by norm_num]
           have habs0 : (0 : ℝ) ≤ |deriv (phi ϱ L w) u| := abs_nonneg _
@@ -1478,39 +1478,39 @@ theorem integral_abs_deriv2_phi_sq_le (hϱ : TaperProfile ϱ) (hw : 1 ≤ w) (hw
           have habs0 : (0 : ℝ) ≤ |deriv (deriv (phi ϱ L w)) u| := abs_nonneg _
           nlinarith
         exact le_trans (abs_add_le _ _) (add_le_add h1 h2)
-    _ = 2 * (supDeriv ϱ / w) * (∫ u, |deriv (phi ϱ L w) u|)
+    _ = 2 * (q4 ϱ / w) * (∫ u, |deriv (phi ϱ L w) u|)
         + 2 * ∫ u, |deriv (deriv (phi ϱ L w)) u| := by
         rw [MeasureTheory.integral_add (hint_absphi'.const_mul _) (hint_absphi''.const_mul 2),
           MeasureTheory.integral_const_mul, MeasureTheory.integral_const_mul]
-    _ = 2 * (supDeriv ϱ / w) * 2 + 2 * (2 * l1Deriv2 ϱ / w) := by
+    _ = 2 * (q4 ϱ / w) * 2 + 2 * (2 * l1Deriv2 ϱ / w) := by
         rw [integral_abs_deriv_phi hϱ hw0 hwL, integral_abs_deriv2_phi hϱ hw0 hwL]
     _ = cRho ϱ / w := by
-        rw [cRho_eq]
+        rw [q94]
         field_simp
         ring
 
 theorem four_le_cRho (hϱ : TaperProfile ϱ) : 4 ≤ cRho ϱ := by
-  have hl1 := l1Deriv2_nonneg ϱ
+  have hl1 := q53 ϱ
   have hftc : ∫ y in (0 : ℝ)..1, deriv ϱ y = 1 := by
-    rw [intervalIntegral.integral_deriv_eq_sub (fun x _ => rho_differentiable hϱ x)
-      ((derivRho_continuous hϱ).intervalIntegrable _ _)]
+    rw [intervalIntegral.integral_deriv_eq_sub (fun x _ => q3 hϱ x)
+      ((q14 hϱ).intervalIntegrable _ _)]
     rw [hϱ.eq_one 1 le_rfl, hϱ.eq_zero 0 le_rfl]
     ring
-  have hone : (1 : ℝ) ≤ supDeriv ϱ := by
-    have hle : ∫ y in (0 : ℝ)..1, deriv ϱ y ≤ ∫ y in (0 : ℝ)..1, supDeriv ϱ := by
+  have hone : (1 : ℝ) ≤ q4 ϱ := by
+    have hle : ∫ y in (0 : ℝ)..1, deriv ϱ y ≤ ∫ y in (0 : ℝ)..1, q4 ϱ := by
       refine intervalIntegral.integral_mono_on (by norm_num)
-        ((derivRho_continuous hϱ).intervalIntegrable _ _) intervalIntegrable_const
+        ((q14 hϱ).intervalIntegrable _ _) intervalIntegrable_const
         fun x _ => ?_
-      exact le_trans (le_abs_self _) (abs_derivRho_le hϱ x)
+      exact le_trans (le_abs_self _) (q29 hϱ x)
     rw [hftc] at hle
     simpa using hle
-  rw [cRho_eq]
+  rw [q94]
   linarith
 
 theorem two_mul_l1Deriv2_le_cRho (hϱ : TaperProfile ϱ) : 2 * l1Deriv2 ϱ ≤ cRho ϱ := by
-  have hl1 := l1Deriv2_nonneg ϱ
-  have hsup := supDeriv_nonneg hϱ
-  rw [cRho_eq]
+  have hl1 := q53 ϱ
+  have hsup := q51 hϱ
+  rw [q94]
   linarith
 
 end Norms
@@ -1520,7 +1520,7 @@ variable {ϱ : ℝ → ℝ} {L w : ℝ}
 
 private lemma L_pos (hw : 0 < w) (hwL : 2 * w ≤ L) : (0 : ℝ) < L := by linarith
 
-private lemma integrable_phi_pow (hϱ : TaperProfile ϱ) (hw : 0 < w) (hwL : 2 * w ≤ L)
+private lemma q66 (hϱ : TaperProfile ϱ) (hw : 0 < w) (hwL : 2 * w ≤ L)
     {n : ℕ} (hn : 0 < n) :
     Integrable (fun u => phi ϱ L w u ^ n) :=
   ((phi_continuous hϱ hw hwL).pow n).integrable_of_hasCompactSupport
@@ -1547,7 +1547,7 @@ theorem aConst_le_one (hϱ : TaperProfile ϱ) (hw : 0 < w) (hwL : 2 * w ≤ L) :
   have hle : ∫ u in Icc (-(L / 2)) (L / 2), phi ϱ L w u ^ 2
       ≤ ∫ u in Icc (-(L / 2)) (L / 2), (1 : ℝ) := by
     refine MeasureTheory.setIntegral_mono_on
-      ((integrable_phi_pow hϱ hw hwL (by norm_num)).integrableOn)
+      ((q66 hϱ hw hwL (by norm_num)).integrableOn)
       (MeasureTheory.integrableOn_const (by simp)) measurableSet_Icc fun u _ => ?_
     have h0 := phi_nonneg hϱ (L := L) (w := w) u
     have h1 := phi_le_one hϱ (L := L) (w := w) u
@@ -1581,10 +1581,10 @@ namespace Zeta23
 section M1
 
 
-def paramsOf (ϱ : ℝ → ℝ) (lam : ℝ) : Params := ⟨ϱ, lam, 1⟩
+def q5 (ϱ : ℝ → ℝ) (lam : ℝ) : Params := ⟨ϱ, lam, 1⟩
 
-lemma paramsOf_valid {ϱ : ℝ → ℝ} (hϱ : TaperProfile ϱ) {lam : ℝ} (h0 : 0 < lam) (h1 : lam ≤ 1) :
-    (paramsOf ϱ lam).Valid := ⟨hϱ, h0, h1, le_rfl⟩
+lemma q57 {ϱ : ℝ → ℝ} (hϱ : TaperProfile ϱ) {lam : ℝ} (h0 : 0 < lam) (h1 : lam ≤ 1) :
+    (q5 ϱ lam).Valid := ⟨hϱ, h0, h1, le_rfl⟩
 
 end M1
 
@@ -1603,7 +1603,7 @@ open Complex MeasureTheory Real Set Filter Topology
 
 namespace Zeta23
 
-structure AdmWindow (v : ℝ → ℝ) (L w c : ℝ) : Prop where
+structure q24 (v : ℝ → ℝ) (L w c : ℝ) : Prop where
   one_le_w : 1 ≤ w
   w8 : 8 * w ≤ L
   four_le_c : 4 ≤ c
@@ -1617,13 +1617,13 @@ structure AdmWindow (v : ℝ → ℝ) (L w c : ℝ) : Prop where
   l1_deriv2 : ∫ u, |deriv (deriv v) u| ≤ c / w
   l1_deriv2_sq : ∫ u, |deriv (deriv (fun u => v u ^ 2)) u| ≤ c / w
 
-namespace AdmWindow
+namespace q24
 
 
 variable {v : ℝ → ℝ} {L w c : ℝ}
 
 section Basic
-variable (hW : AdmWindow v L w c)
+variable (hW : q24 v L w c)
 include hW
 
 lemma eq_zero_of_not_mem {u : ℝ} (hu : u ∉ Icc (-(L / 2)) (L / 2)) : v u = 0 := by
@@ -1647,7 +1647,7 @@ end Basic
 
 
 
-end AdmWindow
+end q24
 
 end Zeta23
 
@@ -1707,25 +1707,25 @@ def cMod (ϱ : ℝ → ℝ) (A B : ℝ) : ℝ := Taper.cRho ϱ + A + A ^ 2 + B
 
 variable {f : ℝ → ℝ} {ϱ : ℝ → ℝ} {L w A B : ℝ}
 
-theorem phiM_even (hf : ModFactor f L A B) (u : ℝ) : phiM f ϱ L w (-u) = phiM f ϱ L w u := by
+theorem q71 (hf : ModFactor f L A B) (u : ℝ) : phiM f ϱ L w (-u) = phiM f ϱ L w u := by
   simp only [phiM, hf.even, Taper.phi_even]
 
-theorem phiM_nonneg (hf : ModFactor f L A B) (hϱ : TaperProfile ϱ) (u : ℝ) : 0 ≤ phiM f ϱ L w u :=
+theorem q37 (hf : ModFactor f L A B) (hϱ : TaperProfile ϱ) (u : ℝ) : 0 ≤ phiM f ϱ L w u :=
   mul_nonneg (hf.nonneg u) (Taper.phi_nonneg hϱ u)
 
-theorem phiM_eq_zero (hϱ : TaperProfile ϱ) (hw : 0 < w) {u : ℝ} (hu : L / 2 ≤ |u|) :
+theorem q10 (hϱ : TaperProfile ϱ) (hw : 0 < w) {u : ℝ} (hu : L / 2 ≤ |u|) :
     phiM f ϱ L w u = 0 := by
   simp only [phiM, Taper.phi_eq_zero hϱ hw hu, mul_zero]
 
-theorem phiM_le_one (hf : ModFactor f L A B) (hϱ : TaperProfile ϱ) (hw : 0 < w) (u : ℝ) :
+theorem q56 (hf : ModFactor f L A B) (hϱ : TaperProfile ϱ) (hw : 0 < w) (u : ℝ) :
     phiM f ϱ L w u ≤ 1 := by
   rcases le_or_gt (L / 2) |u| with hu | hu
-  · rw [phiM_eq_zero hϱ hw hu]; exact zero_le_one
+  · rw [q10 hϱ hw hu]; exact zero_le_one
   · calc phiM f ϱ L w u ≤ 1 * 1 :=
           mul_le_mul (hf.le_one u hu.le) (Taper.phi_le_one hϱ u) (Taper.phi_nonneg hϱ u) zero_le_one
       _ = 1 := mul_one 1
 
-theorem phiM_contDiff (hf : ModFactor f L A B) (hϱ : TaperProfile ϱ) (hw : 0 < w) (hwL : 2 * w ≤ L) :
+theorem q15 (hf : ModFactor f L A B) (hϱ : TaperProfile ϱ) (hw : 0 < w) (hwL : 2 * w ≤ L) :
     ContDiff ℝ 2 (phiM f ϱ L w) := by
   obtain ⟨δ, hδ, hsm⟩ := hf.smooth
   rw [contDiff_iff_contDiffAt]
@@ -1740,9 +1740,9 @@ theorem phiM_contDiff (hf : ModFactor f L A B) (hϱ : TaperProfile ϱ) (hw : 0 <
       simp only [mem_setOf_eq]; linarith
     refine ContDiffAt.congr_of_eventuallyEq (contDiffAt_const (c := 0)) ?_
     filter_upwards [hopen.mem_nhds hmem] with v hv
-    exact phiM_eq_zero hϱ hw hv.le
+    exact q10 hϱ hw hv.le
 
-theorem phi_antitoneOn (hϱ : TaperProfile ϱ) (hw : 0 < w) :
+theorem q85 (hϱ : TaperProfile ϱ) (hw : 0 < w) :
     AntitoneOn (Taper.phi ϱ L w) (Ici 0) := by
   intro x hx y hy hxy
   simp only [mem_Ici] at hx hy
@@ -1751,18 +1751,18 @@ theorem phi_antitoneOn (hϱ : TaperProfile ϱ) (hw : 0 < w) :
   rw [abs_of_nonneg hx, abs_of_nonneg hy]
   gcongr
 
-theorem phiM_antitoneOn (hf : ModFactor f L A B) (hϱ : TaperProfile ϱ) (hw : 0 < w) :
+theorem q52 (hf : ModFactor f L A B) (hϱ : TaperProfile ϱ) (hw : 0 < w) :
     AntitoneOn (phiM f ϱ L w) (Ici 0) := by
   intro x hx y hy hxy
   simp only [mem_Ici] at hx hy
   rcases le_or_gt (L / 2) y with hyL | hyL
-  · rw [phiM_eq_zero hϱ hw (by rwa [abs_of_nonneg hy])]
-    exact phiM_nonneg hf hϱ x
+  · rw [q10 hϱ hw (by rwa [abs_of_nonneg hy])]
+    exact q37 hf hϱ x
   · unfold phiM
     refine mul_le_mul (hf.antitone ⟨hx, by linarith⟩ ⟨hy, hyL.le⟩ hxy)
-      (phi_antitoneOn hϱ hw hx hy hxy) (Taper.phi_nonneg hϱ y) (hf.nonneg x)
+      (q85 hϱ hw hx hy hxy) (Taper.phi_nonneg hϱ y) (hf.nonneg x)
 
-theorem integral_abs_deriv_le_two {g : ℝ → ℝ} {M : ℝ} (hM : 0 < M)
+theorem q12 {g : ℝ → ℝ} {M : ℝ} (hM : 0 < M)
     (hg : ContDiff ℝ 1 g) (heven : ∀ x, g (-x) = g x) (hanti : AntitoneOn g (Set.Ici 0))
     (h1 : ∀ x, g x ≤ 1) (hsupp : ∀ x, M ≤ |x| → g x = 0) :
     ∫ u, |deriv g u| ≤ 2 := by
@@ -1832,28 +1832,28 @@ theorem integral_abs_deriv_le_two {g : ℝ → ℝ} {M : ℝ} (hM : 0 < M)
   rw [hhalf, hsplit, hfar, hnear, hgM]
   linarith
 
-theorem integral_abs_deriv_phiM_le (hf : ModFactor f L A B) (hϱ : TaperProfile ϱ) (hw : 0 < w)
+theorem q32 (hf : ModFactor f L A B) (hϱ : TaperProfile ϱ) (hw : 0 < w)
     (hwL : 2 * w ≤ L) : ∫ u, |deriv (phiM f ϱ L w) u| ≤ 2 := by
   have hL : 0 < L := by linarith
-  exact integral_abs_deriv_le_two (by positivity : (0:ℝ) < L / 2)
-    ((phiM_contDiff hf hϱ hw hwL).of_le (by norm_num)) (phiM_even hf)
-    (phiM_antitoneOn hf hϱ hw) (phiM_le_one hf hϱ hw) (fun x hx => phiM_eq_zero hϱ hw hx)
+  exact q12 (by positivity : (0:ℝ) < L / 2)
+    ((q15 hf hϱ hw hwL).of_le (by norm_num)) (q71 hf)
+    (q52 hf hϱ hw) (q56 hf hϱ hw) (fun x hx => q10 hϱ hw hx)
 
-theorem integral_abs_deriv_phiM_sq_le (hf : ModFactor f L A B) (hϱ : TaperProfile ϱ) (hw : 0 < w)
+theorem q27 (hf : ModFactor f L A B) (hϱ : TaperProfile ϱ) (hw : 0 < w)
     (hwL : 2 * w ≤ L) : ∫ u, |deriv (fun u => phiM f ϱ L w u ^ 2) u| ≤ 2 := by
   have hL : 0 < L := by linarith
-  refine integral_abs_deriv_le_two (by positivity : (0:ℝ) < L / 2)
-    (((phiM_contDiff hf hϱ hw hwL).pow 2).of_le (by norm_num)) ?_ ?_ ?_ ?_
-  · intro x; rw [phiM_even hf]
+  refine q12 (by positivity : (0:ℝ) < L / 2)
+    (((q15 hf hϱ hw hwL).pow 2).of_le (by norm_num)) ?_ ?_ ?_ ?_
+  · intro x; rw [q71 hf]
   · intro x hx y hy hxy
-    exact pow_le_pow_left₀ (phiM_nonneg hf hϱ y) (phiM_antitoneOn hf hϱ hw hx hy hxy) 2
+    exact pow_le_pow_left₀ (q37 hf hϱ y) (q52 hf hϱ hw hx hy hxy) 2
   · intro x
-    calc phiM f ϱ L w x ^ 2 ≤ 1 ^ 2 := pow_le_pow_left₀ (phiM_nonneg hf hϱ x) (phiM_le_one hf hϱ hw x) 2
+    calc phiM f ϱ L w x ^ 2 ≤ 1 ^ 2 := pow_le_pow_left₀ (q37 hf hϱ x) (q56 hf hϱ hw x) 2
       _ = 1 := one_pow 2
   · intro x hx
-    rw [phiM_eq_zero hϱ hw hx, zero_pow two_ne_zero]
+    rw [q10 hϱ hw hx, zero_pow two_ne_zero]
 
-theorem deriv2_mul_eq {F G : ℝ → ℝ} {U : Set ℝ} (hU : IsOpen U) (hF : ContDiffOn ℝ 2 F U)
+theorem q42 {F G : ℝ → ℝ} {U : Set ℝ} (hU : IsOpen U) (hF : ContDiffOn ℝ 2 F U)
     (hG : ContDiffOn ℝ 2 G U) {u : ℝ} (hu : u ∈ U) :
     deriv (deriv (fun v => F v * G v)) u
       = deriv (deriv F) u * G u + 2 * (deriv F u * deriv G u) + F u * deriv (deriv G) u := by
@@ -1880,13 +1880,13 @@ theorem deriv2_mul_eq {F G : ℝ → ℝ} {U : Set ℝ} (hU : IsOpen U) (hF : Co
         + (deriv F u * deriv G u + F u * deriv (deriv G) u)) u := hA.add hB
   rw [hAB.deriv]; ring
 
-theorem deriv_mul_eq {F G : ℝ → ℝ} {U : Set ℝ} (hU : IsOpen U) (hF : ContDiffOn ℝ 2 F U)
+theorem q69 {F G : ℝ → ℝ} {U : Set ℝ} (hU : IsOpen U) (hF : ContDiffOn ℝ 2 F U)
     (hG : ContDiffOn ℝ 2 G U) {u : ℝ} (hu : u ∈ U) :
     deriv (fun v => F v * G v) u = deriv F u * G u + F u * deriv G u :=
   deriv_mul ((hF.differentiableOn (by norm_num)).differentiableAt (hU.mem_nhds hu))
     ((hG.differentiableOn (by norm_num)).differentiableAt (hU.mem_nhds hu))
 
-theorem deriv2_eq_zero_of_eqOn {H : ℝ → ℝ} {V : Set ℝ} (hV : IsOpen V) (hz : ∀ v ∈ V, H v = 0)
+theorem q49 {H : ℝ → ℝ} {V : Set ℝ} (hV : IsOpen V) (hz : ∀ v ∈ V, H v = 0)
     {u : ℝ} (hu : u ∈ V) : deriv H u = 0 ∧ deriv (deriv H) u = 0 := by
   have hd : ∀ v ∈ V, deriv H v = 0 := by
     intro v hv
@@ -1898,11 +1898,11 @@ theorem deriv2_eq_zero_of_eqOn {H : ℝ → ℝ} {V : Set ℝ} (hV : IsOpen V) (
     filter_upwards [hV.mem_nhds hu] with x hx using hd x hx
   rw [this.deriv_eq, deriv_const]
 
-theorem integrable_abs_of_cs {h : ℝ → ℝ} (hc : Continuous h) (hcs : HasCompactSupport h) :
+theorem q1 {h : ℝ → ℝ} (hc : Continuous h) (hcs : HasCompactSupport h) :
     Integrable (fun u => |h u|) :=
   (hc.abs).integrable_of_hasCompactSupport (hcs.comp_left (g := fun t => |t|) abs_zero)
 
-theorem integral_abs_deriv2_mul_le {F G : ℝ → ℝ} {L δ A' B' : ℝ} (hδ : 0 < δ)
+theorem q7 {F G : ℝ → ℝ} {L δ A' B' : ℝ} (hδ : 0 < δ)
     (hA' : 0 ≤ A') (hB' : 0 ≤ B')
     (hF : ContDiffOn ℝ 2 F (Ioo (-(L / 2 + δ)) (L / 2 + δ)))
     (hF0 : ∀ u, |u| ≤ L / 2 → |F u| ≤ 1) (hF1 : ∀ u, |u| ≤ L / 2 → |deriv F u| ≤ A')
@@ -1920,7 +1920,7 @@ theorem integral_abs_deriv2_mul_le {F G : ℝ → ℝ} {L δ A' B' : ℝ} (hδ :
     rcases le_or_gt |u| (L / 2) with hu | hu
     · have huU : u ∈ U := by
         simp only [hUdef, mem_Ioo]; constructor <;> linarith [neg_abs_le u, le_abs_self u]
-      rw [deriv2_mul_eq hU hF hG.contDiffOn huU]
+      rw [q42 hU hF hG.contDiffOn huU]
       have h0 := hF0 u hu; have h1 := hF1 u hu; have h2 := hF2 u hu
       calc |deriv (deriv F) u * G u + 2 * (deriv F u * deriv G u) + F u * deriv (deriv G) u|
           ≤ |deriv (deriv F) u * G u| + |2 * (deriv F u * deriv G u)| + |F u * deriv (deriv G) u| :=
@@ -1938,16 +1938,16 @@ theorem integral_abs_deriv2_mul_le {F G : ℝ → ℝ} {L δ A' B' : ℝ} (hδ :
     · have hV : IsOpen {v : ℝ | L / 2 < |v|} := continuous_abs.isOpen_preimage _ isOpen_Ioi
       have hz : ∀ v ∈ {v : ℝ | L / 2 < |v|}, H v = 0 := fun v hv => by
         simp only [hHdef, hGzero v hv, mul_zero]
-      rw [(deriv2_eq_zero_of_eqOn hV hz hu).2, abs_zero]
+      rw [(q49 hV hz hu).2, abs_zero]
       positivity
 
   have hH2c : Continuous (deriv (deriv H)) := (hH.deriv' (n := 1)).continuous_deriv le_rfl
   have hG1c : Continuous (deriv G) := (hG.deriv' (n := 1)).continuous
   have hG2c : Continuous (deriv (deriv G)) := (hG.deriv' (n := 1)).continuous_deriv le_rfl
-  have iH : Integrable (fun u => |deriv (deriv H) u|) := integrable_abs_of_cs hH2c hHcs.deriv.deriv
-  have iG : Integrable (fun u => |G u|) := integrable_abs_of_cs hG.continuous hGcs
-  have iG1 : Integrable (fun u => |deriv G u|) := integrable_abs_of_cs hG1c hGcs.deriv
-  have iG2 : Integrable (fun u => |deriv (deriv G) u|) := integrable_abs_of_cs hG2c hGcs.deriv.deriv
+  have iH : Integrable (fun u => |deriv (deriv H) u|) := q1 hH2c hHcs.deriv.deriv
+  have iG : Integrable (fun u => |G u|) := q1 hG.continuous hGcs
+  have iG1 : Integrable (fun u => |deriv G u|) := q1 hG1c hGcs.deriv
+  have iG2 : Integrable (fun u => |deriv (deriv G) u|) := q1 hG2c hGcs.deriv.deriv
   have iR : Integrable (fun u => B' * |G u| + 2 * A' * |deriv G u| + |deriv (deriv G) u|) :=
     ((iG.const_mul B').add (iG1.const_mul (2 * A'))).add iG2
   calc ∫ u, |deriv (deriv H) u|
@@ -1961,7 +1961,7 @@ theorem integral_abs_deriv2_mul_le {F G : ℝ → ℝ} {L δ A' B' : ℝ} (hδ :
           integral_add (iG.const_mul B') (iG1.const_mul (2 * A'))
         rw [s1, s2, integral_const_mul, integral_const_mul]
 
-theorem integral_abs_phi_le (hϱ : TaperProfile ϱ) (hw : 0 < w) (hwL : 2 * w ≤ L) :
+theorem q59 (hϱ : TaperProfile ϱ) (hw : 0 < w) (hwL : 2 * w ≤ L) :
     ∫ u, |Taper.phi ϱ L w u| ≤ L := by
   have hL : 0 < L := by linarith
   have heq : ∫ u, |Taper.phi ϱ L w u| = ∫ u in Icc (-(L / 2)) (L / 2), |Taper.phi ϱ L w u| := by
@@ -1983,7 +1983,7 @@ theorem integral_abs_phi_le (hϱ : TaperProfile ϱ) (hw : 0 < w) (hwL : 2 * w �
           ENNReal.toReal_ofReal (by linarith)]
         ring
 
-theorem integral_abs_phi_sq_le (hϱ : TaperProfile ϱ) (hw : 0 < w) (hwL : 2 * w ≤ L) :
+theorem q48 (hϱ : TaperProfile ϱ) (hw : 0 < w) (hwL : 2 * w ≤ L) :
     ∫ u, |Taper.phi ϱ L w u ^ 2| ≤ L := by
   have hL : 0 < L := by linarith
   have ha := Taper.aConst_le_one hϱ hw hwL
@@ -1993,32 +1993,32 @@ theorem integral_abs_phi_sq_le (hϱ : TaperProfile ϱ) (hw : 0 < w) (hwL : 2 * w
   rw [habs]
   rwa [inv_mul_le_iff₀ hL, mul_one] at ha
 
-theorem l1Deriv2_nonneg' (ϱ : ℝ → ℝ) : 0 ≤ Taper.l1Deriv2 ϱ := integral_nonneg fun _ => abs_nonneg _
+theorem q73 (ϱ : ℝ → ℝ) : 0 ≤ Taper.l1Deriv2 ϱ := integral_nonneg fun _ => abs_nonneg _
 
-theorem phiM_hasCompactSupport (hϱ : TaperProfile ϱ) (hw : 0 < w) : HasCompactSupport (phiM f ϱ L w) :=
+theorem q21 (hϱ : TaperProfile ϱ) (hw : 0 < w) : HasCompactSupport (phiM f ϱ L w) :=
   (Taper.phi_hasCompactSupport hϱ (L := L) hw).mul_left
 
 theorem ModFactor.abs_le_one (hf : ModFactor f L A B) (u : ℝ) (hu : |u| ≤ L / 2) : |f u| ≤ 1 := by
   rw [abs_of_nonneg (hf.nonneg u)]; exact hf.le_one u hu
 
-theorem integral_abs_deriv2_phiM_le (hf : ModFactor f L A B) (hϱ : TaperProfile ϱ) (hw : 1 ≤ w)
+theorem q31 (hf : ModFactor f L A B) (hϱ : TaperProfile ϱ) (hw : 1 ≤ w)
     (hwL : 8 * w ≤ L) : ∫ u, |deriv (deriv (phiM f ϱ L w)) u| ≤ cMod ϱ A B / w := by
   have hw0 : 0 < w := by linarith
   have h2wL : 2 * w ≤ L := by linarith
   have hL : 0 < L := by linarith
   obtain ⟨δ, hδ, hsm⟩ := hf.smooth
-  have hmain := integral_abs_deriv2_mul_le (F := f) (G := Taper.phi ϱ L w) (L := L) hδ
+  have hmain := q7 (F := f) (G := Taper.phi ϱ L w) (L := L) hδ
     (div_nonneg hf.A_nonneg hL.le) (div_nonneg hf.B_nonneg (sq_nonneg L)) hsm hf.abs_le_one hf.deriv_le
     hf.deriv2_le ((Taper.phi_contDiff hϱ hw0 h2wL).of_le (by norm_num)) (Taper.phi_hasCompactSupport hϱ hw0)
-    (fun u hu => Taper.phi_eq_zero hϱ hw0 hu.le) (phiM_contDiff hf hϱ hw0 h2wL)
-    (phiM_hasCompactSupport hϱ hw0)
-  have hI0 := integral_abs_phi_le hϱ hw0 h2wL
+    (fun u hu => Taper.phi_eq_zero hϱ hw0 hu.le) (q15 hf hϱ hw0 h2wL)
+    (q21 hϱ hw0)
+  have hI0 := q59 hϱ hw0 h2wL
   have hI1 : ∫ u, |deriv (Taper.phi ϱ L w) u| = 2 := Taper.integral_abs_deriv_phi hϱ hw0 h2wL
   have hI2 : ∫ u, |deriv (deriv (Taper.phi ϱ L w)) u| = 2 * Taper.l1Deriv2 ϱ / w :=
     Taper.integral_abs_deriv2_phi hϱ hw0 h2wL
   rw [hI1, hI2] at hmain
   have hc := Taper.two_mul_l1Deriv2_le_cRho hϱ
-  have hl1 := l1Deriv2_nonneg' ϱ
+  have hl1 := q73 ϱ
   have hA := hf.A_nonneg; have hB := hf.B_nonneg
   refine hmain.trans ?_
 
@@ -2034,10 +2034,10 @@ theorem integral_abs_deriv2_phiM_le (hf : ModFactor f L A B) (hϱ : TaperProfile
       ≤ B / w + A / w + Taper.cRho ϱ / w + A ^ 2 / w := by linarith
     _ = cMod ϱ A B / w := by simp only [cMod]; ring
 
-theorem phiM_sq_eq : (fun u => phiM f ϱ L w u ^ 2) = fun u => (f u * f u) * (Taper.phi ϱ L w u ^ 2) := by
+theorem q65 : (fun u => phiM f ϱ L w u ^ 2) = fun u => (f u * f u) * (Taper.phi ϱ L w u ^ 2) := by
   funext u; simp only [phiM]; ring
 
-theorem integral_abs_deriv2_phiM_sq_le (hf : ModFactor f L A B) (hϱ : TaperProfile ϱ) (hw : 1 ≤ w)
+theorem q23 (hf : ModFactor f L A B) (hϱ : TaperProfile ϱ) (hw : 1 ≤ w)
     (hwL : 8 * w ≤ L) : ∫ u, |deriv (deriv (fun u => phiM f ϱ L w u ^ 2)) u| ≤ cMod ϱ A B / w := by
   have hw0 : 0 < w := by linarith
   have h2wL : 2 * w ≤ L := by linarith
@@ -2053,7 +2053,7 @@ theorem integral_abs_deriv2_phiM_sq_le (hf : ModFactor f L A B) (hϱ : TaperProf
   have hF0 : ∀ u, |u| ≤ L / 2 → |f u * f u| ≤ 1 := fun u hu => by
     rw [abs_mul]; have := hf.abs_le_one u hu; nlinarith [abs_nonneg (f u)]
   have hF1 : ∀ u, |u| ≤ L / 2 → |deriv (fun u => f u * f u) u| ≤ 2 * A / L := fun u hu => by
-    rw [deriv_mul_eq hU hsm hsm (hcore u hu)]
+    rw [q69 hU hsm hsm (hcore u hu)]
     have h0 := hf.abs_le_one u hu; have h1 := hf.deriv_le u hu
     calc |deriv f u * f u + f u * deriv f u| = 2 * (|f u| * |deriv f u|) := by
           rw [show deriv f u * f u + f u * deriv f u = 2 * (f u * deriv f u) by ring, abs_mul, abs_mul,
@@ -2062,7 +2062,7 @@ theorem integral_abs_deriv2_phiM_sq_le (hf : ModFactor f L A B) (hϱ : TaperProf
       _ = 2 * A / L := by ring
   have hF2 : ∀ u, |u| ≤ L / 2 → |deriv (deriv (fun u => f u * f u)) u| ≤ (2 * B + 2 * A ^ 2) / L ^ 2 :=
     fun u hu => by
-    rw [deriv2_mul_eq hU hsm hsm (hcore u hu)]
+    rw [q42 hU hsm hsm (hcore u hu)]
     have h0 := hf.abs_le_one u hu; have h1 := hf.deriv_le u hu; have h2 := hf.deriv2_le u hu
     have hd0 := abs_nonneg (deriv f u)
     calc |deriv (deriv f) u * f u + 2 * (deriv f u * deriv f u) + f u * deriv (deriv f) u|
@@ -2080,14 +2080,14 @@ theorem integral_abs_deriv2_phiM_sq_le (hf : ModFactor f L A B) (hϱ : TaperProf
   have hGzero : ∀ u, L / 2 < |u| → Taper.phi ϱ L w u ^ 2 = 0 := fun u hu => by
     rw [Taper.phi_eq_zero hϱ hw0 hu.le, zero_pow two_ne_zero]
   have hH : ContDiff ℝ 2 (fun u => (f u * f u) * (Taper.phi ϱ L w u ^ 2)) := by
-    rw [← phiM_sq_eq]; exact (phiM_contDiff hf hϱ hw0 h2wL).pow 2
+    rw [← q65]; exact (q15 hf hϱ hw0 h2wL).pow 2
   have hHcs : HasCompactSupport (fun u => (f u * f u) * (Taper.phi ϱ L w u ^ 2)) := by
-    rw [← phiM_sq_eq]; exact (phiM_hasCompactSupport hϱ hw0).comp_left (g := fun t => t ^ 2) (by norm_num)
-  have hmain := integral_abs_deriv2_mul_le (F := fun u => f u * f u) (G := fun u => Taper.phi ϱ L w u ^ 2)
+    rw [← q65]; exact (q21 hϱ hw0).comp_left (g := fun t => t ^ 2) (by norm_num)
+  have hmain := q7 (F := fun u => f u * f u) (G := fun u => Taper.phi ϱ L w u ^ 2)
     (L := L) hδ (by positivity : (0:ℝ) ≤ 2 * A / L) (by positivity : (0:ℝ) ≤ (2 * B + 2 * A ^ 2) / L ^ 2)
     hsm2 hF0 hF1 hF2 hG hGcs hGzero hH hHcs
-  rw [phiM_sq_eq]
-  have hI0 := integral_abs_phi_sq_le hϱ hw0 h2wL
+  rw [q65]
+  have hI0 := q48 hϱ hw0 h2wL
   have hI1 : ∫ u, |deriv (fun u => Taper.phi ϱ L w u ^ 2) u| = 2 := Taper.integral_abs_deriv_phi_sq hϱ hw0 h2wL
   have hI2 : ∫ u, |deriv (deriv (fun u => Taper.phi ϱ L w u ^ 2)) u| ≤ Taper.cRho ϱ / w :=
     Taper.integral_abs_deriv2_phi_sq_le hϱ hw h2wL
@@ -2105,24 +2105,24 @@ theorem integral_abs_deriv2_phiM_sq_le (hf : ModFactor f L A B) (hϱ : TaperProf
       ≤ (B + A ^ 2) / w + A / w + Taper.cRho ϱ / w := by linarith
     _ = cMod ϱ A B / w := by simp only [cMod]; ring
 
-theorem four_le_cMod (hϱ : TaperProfile ϱ) (hA : 0 ≤ A) (hB : 0 ≤ B) : 4 ≤ cMod ϱ A B := by
+theorem q93 (hϱ : TaperProfile ϱ) (hA : 0 ≤ A) (hB : 0 ≤ B) : 4 ≤ cMod ϱ A B := by
   have := Taper.four_le_cRho hϱ
   simp only [cMod]; nlinarith [sq_nonneg A]
 
-theorem admWindow_phiM (hf : ModFactor f L A B) (hϱ : TaperProfile ϱ) (hw : 1 ≤ w) (hwL : 8 * w ≤ L) :
-    AdmWindow (phiM f ϱ L w) L w (cMod ϱ A B) where
+theorem q88 (hf : ModFactor f L A B) (hϱ : TaperProfile ϱ) (hw : 1 ≤ w) (hwL : 8 * w ≤ L) :
+    q24 (phiM f ϱ L w) L w (cMod ϱ A B) where
   one_le_w := hw
   w8 := hwL
-  four_le_c := four_le_cMod hϱ hf.A_nonneg hf.B_nonneg
-  even := phiM_even hf
-  nonneg := phiM_nonneg hf hϱ
-  le_one := phiM_le_one hf hϱ (by linarith)
-  contDiff := phiM_contDiff hf hϱ (by linarith) (by linarith)
-  support := fun _ hu => phiM_eq_zero hϱ (by linarith) hu
-  l1_deriv := integral_abs_deriv_phiM_le hf hϱ (by linarith) (by linarith)
-  l1_deriv_sq := integral_abs_deriv_phiM_sq_le hf hϱ (by linarith) (by linarith)
-  l1_deriv2 := integral_abs_deriv2_phiM_le hf hϱ hw hwL
-  l1_deriv2_sq := integral_abs_deriv2_phiM_sq_le hf hϱ hw hwL
+  four_le_c := q93 hϱ hf.A_nonneg hf.B_nonneg
+  even := q71 hf
+  nonneg := q37 hf hϱ
+  le_one := q56 hf hϱ (by linarith)
+  contDiff := q15 hf hϱ (by linarith) (by linarith)
+  support := fun _ hu => q10 hϱ (by linarith) hu
+  l1_deriv := q32 hf hϱ (by linarith) (by linarith)
+  l1_deriv_sq := q27 hf hϱ (by linarith) (by linarith)
+  l1_deriv2 := q31 hf hϱ hw hwL
+  l1_deriv2_sq := q23 hf hϱ hw hwL
 
 end XiPrime
 end Zeta23
@@ -2152,12 +2152,12 @@ variable (P : Params) (v : ℝ → ℝ) (T : ℝ)
 theorem phiV_eq (u : ℝ) :
     P.phiV v T u = Real.sqrt (max 0 (v (u / P.L T))) * Taper.phi P.ϱ (P.L T) P.w u := rfl
 
-theorem phiV_even (hv : ∀ s, v (-s) = v s) (u : ℝ) : P.phiV v T (-u) = P.phiV v T u := by
+theorem q101 (hv : ∀ s, v (-s) = v s) (u : ℝ) : P.phiV v T (-u) = P.phiV v T u := by
   simp only [phiV_eq, neg_div, hv, Taper.phi_even]
 
 variable {P v}
 
-theorem atV_phi (hw : P.w ≠ 0) (hv : ∀ s, v (-s) = v s) : (P.atV v T).phi T = P.phiV v T := by
+theorem q109 (hw : P.w ≠ 0) (hv : ∀ s, v (-s) = v s) : (P.atV v T).phi T = P.phiV v T := by
   funext u
   show P.phiV v T (P.L T / 2 - P.w * ((P.lam * l T / 2 - |u|) / P.w)) = P.phiV v T u
   have e : P.L T / 2 - P.w * ((P.lam * l T / 2 - |u|) / P.w) = |u| := by
@@ -2166,18 +2166,18 @@ theorem atV_phi (hw : P.w ≠ 0) (hv : ∀ s, v (-s) = v s) : (P.atV v T).phi T 
   rcases le_or_gt 0 u with hu | hu
   · rw [abs_of_nonneg hu]
   · rw [abs_of_neg hu]
-    exact phiV_even P v T hv u
+    exact q101 P v T hv u
 
 theorem atV_phi_valid (hP : P.Valid) (hv : ∀ s, v (-s) = v s) : (P.atV v T).phi T = P.phiV v T :=
-  atV_phi T (by linarith [hP.one_le_w]) hv
+  q109 T (by linarith [hP.one_le_w]) hv
 
-theorem tendsto_L_of_valid (hP : P.Valid) : Filter.Tendsto P.L Filter.atTop Filter.atTop := by
+theorem q63 (hP : P.Valid) : Filter.Tendsto P.L Filter.atTop Filter.atTop := by
   have h : Filter.Tendsto (fun T : ℝ => Real.log (T / (2 * Real.pi))) Filter.atTop Filter.atTop :=
     Real.tendsto_log_atTop.comp (Filter.tendsto_id.atTop_div_const (by positivity))
   exact (h.const_mul_atTop hP.lam_pos).congr fun T => by simp [Params.L, l]
 
 theorem eventually_w8 (hP : P.Valid) : ∀ᶠ T in Filter.atTop, 8 * P.w ≤ P.L T :=
-  (tendsto_L_of_valid hP).eventually_ge_atTop _
+  (q63 hP).eventually_ge_atTop _
 
 end Params
 end Zeta23
@@ -2198,11 +2198,11 @@ variable {P : Params}
 section generic
 
 variable {v : ℝ → ℝ} {cW : ℝ} (hP : P.Valid) (hv : ∀ s, v (-s) = v s)
-  (hW : ∀ T : ℝ, 8 * P.w ≤ P.L T → AdmWindow (P.phiV v T) (P.L T) P.w cW)
+  (hW : ∀ T : ℝ, 8 * P.w ≤ P.L T → q24 (P.phiV v T) (P.L T) P.w cW)
   (ha : ∀ᶠ T in atTop, 1 / 2 ≤ (P.atV v T).a T)
 include hP hv hW
 
-theorem GzGpV_of' (Z : ZeroConfig) (hEF : ExplicitFormulaPaper Z) {T : ℝ} (h8 : 8 * P.w ≤ P.L T) :
+theorem GzGpV_of' (Z : ZeroConfig) (hEF : q9 Z) {T : ℝ} (h8 : 8 * P.w ≤ P.L T) :
     Z.Gz (P.atV v T) T = (P.atV v T).Gp T := by
   have hL : 0 < P.L T := by linarith [hP.one_le_w]
   refine Z.Gz_eq_Gp (P.atV v T) T hEF hL ?_ ?_
@@ -2229,7 +2229,7 @@ open Zeta23 Zeta23.XiPrime
 
 def cosW (α s : ℝ) : ℝ := Real.cos (α * s)
 
-theorem cosW_even (α s : ℝ) : cosW α (-s) = cosW α s := by
+theorem q105 (α s : ℝ) : cosW α (-s) = cosW α s := by
   unfold cosW; rw [mul_neg, Real.cos_neg]
 
 def hC (α L u : ℝ) : ℝ := cosW α (u / L)
@@ -2238,38 +2238,38 @@ def fC (α L u : ℝ) : ℝ := Real.sqrt (max 0 (cosW α (u / L)))
 
 variable {α L : ℝ}
 
-lemma fC_even (u : ℝ) : fC α L (-u) = fC α L u := by
-  simp only [fC, neg_div, cosW_even]
+lemma q108 (u : ℝ) : fC α L (-u) = fC α L u := by
+  simp only [fC, neg_div, q105]
 
-lemma fC_nonneg (u : ℝ) : 0 ≤ fC α L u := Real.sqrt_nonneg _
+lemma q102 (u : ℝ) : 0 ≤ fC α L u := Real.sqrt_nonneg _
 
-lemma fC_le_one (u : ℝ) : fC α L u ≤ 1 := by
+lemma q103 (u : ℝ) : fC α L u ≤ 1 := by
   unfold fC
   rw [show (1:ℝ) = Real.sqrt 1 from Real.sqrt_one.symm]
   exact Real.sqrt_le_sqrt (max_le zero_le_one (Real.cos_le_one _))
 
-lemma arg_bound (hα0 : 0 < α) (hL : 0 < L) (u : ℝ) : |α * (u / L)| = α * (|u| / L) := by
+lemma q91 (hα0 : 0 < α) (hL : 0 < L) (u : ℝ) : |α * (u / L)| = α * (|u| / L) := by
   rw [abs_mul, abs_div, abs_of_pos hα0, abs_of_pos hL]
 
-lemma hC_pos_of_mem (hα0 : 0 < α) (hα1 : α ≤ 8 / 5) (hL : 0 < L) {u : ℝ}
+lemma q39 (hα0 : 0 < α) (hα1 : α ≤ 8 / 5) (hL : 0 < L) {u : ℝ}
     (hu : u ∈ Ioo (-(L / 2 + L / 10)) (L / 2 + L / 10)) : 0 < hC α L u := by
   unfold hC cosW
   have hu' : |u| < L / 2 + L / 10 := abs_lt.mpr ⟨by linarith [hu.1], hu.2⟩
   have hq : |u| / L < 3 / 5 := by rw [div_lt_iff₀ hL]; linarith
   have hb : |α * (u / L)| < π / 2 := by
-    rw [arg_bound hα0 hL]
+    rw [q91 hα0 hL]
     have : α * (|u| / L) ≤ 8 / 5 * (|u| / L) := by gcongr
     have hpi := Real.pi_gt_three
     nlinarith [div_nonneg (abs_nonneg u) hL.le]
   apply Real.cos_pos_of_mem_Ioo
   constructor <;> linarith [neg_abs_le (α * (u / L)), le_abs_self (α * (u / L))]
 
-lemma hC_core_ge (hα0 : 0 < α) (hα1 : α ≤ 8 / 5) (hL : 0 < L) {u : ℝ} (hu : |u| ≤ L / 2) :
+lemma q100 (hα0 : 0 < α) (hα1 : α ≤ 8 / 5) (hL : 0 < L) {u : ℝ} (hu : |u| ≤ L / 2) :
     17 / 25 ≤ hC α L u := by
   unfold hC cosW
   have hq : |u| / L ≤ 1 / 2 := by rw [div_le_iff₀ hL]; linarith
   have hb : |α * (u / L)| ≤ 4 / 5 := by
-    rw [arg_bound hα0 hL]
+    rw [q91 hα0 hL]
     calc α * (|u| / L) ≤ 8 / 5 * (1 / 2) := by
           apply mul_le_mul hα1 hq (div_nonneg (abs_nonneg u) hL.le) (by norm_num)
       _ = 4 / 5 := by norm_num
@@ -2278,51 +2278,51 @@ lemma hC_core_ge (hα0 : 0 < α) (hα1 : α ≤ 8 / 5) (hL : 0 < L) {u : ℝ} (h
     rw [← sq_abs]; exact pow_le_pow_left₀ (abs_nonneg _) hb 2
   nlinarith
 
-lemma fC_core_ge (hα0 : 0 < α) (hα1 : α ≤ 8 / 5) (hL : 0 < L) {u : ℝ} (hu : |u| ≤ L / 2) :
+lemma q86 (hα0 : 0 < α) (hα1 : α ≤ 8 / 5) (hL : 0 < L) {u : ℝ} (hu : |u| ≤ L / 2) :
     4 / 5 ≤ fC α L u := by
-  have h := hC_core_ge hα0 hα1 hL hu
+  have h := q100 hα0 hα1 hL hu
   unfold fC
   rw [max_eq_right (by unfold hC at h; linarith)]
   refine Real.le_sqrt_of_sq_le ?_
   unfold hC at h; nlinarith
 
-lemma fC_eq_sqrt_of_mem (hα0 : 0 < α) (hα1 : α ≤ 8 / 5) (hL : 0 < L) {u : ℝ}
+lemma q38 (hα0 : 0 < α) (hα1 : α ≤ 8 / 5) (hL : 0 < L) {u : ℝ}
     (hu : u ∈ Ioo (-(L / 2 + L / 10)) (L / 2 + L / 10)) : fC α L u = Real.sqrt (hC α L u) := by
   show Real.sqrt (max 0 (hC α L u)) = _
-  rw [max_eq_right (hC_pos_of_mem hα0 hα1 hL hu).le]
+  rw [max_eq_right (q39 hα0 hα1 hL hu).le]
 
-lemma hC_contDiff : ContDiff ℝ ⊤ (hC α L) := by
+lemma q97 : ContDiff ℝ ⊤ (hC α L) := by
   have : hC α L = fun u => Real.cos (α * (u / L)) := rfl
   rw [this]; fun_prop
 
-lemma fC_contDiffOn (hα0 : 0 < α) (hα1 : α ≤ 8 / 5) (hL : 0 < L) :
+lemma q40 (hα0 : 0 < α) (hα1 : α ≤ 8 / 5) (hL : 0 < L) :
     ContDiffOn ℝ 2 (fC α L) (Ioo (-(L / 2 + L / 10)) (L / 2 + L / 10)) := by
   have h1 : ContDiffOn ℝ 2 (fun u => Real.sqrt (hC α L u)) (Ioo (-(L / 2 + L / 10)) (L / 2 + L / 10)) :=
-    ((hC_contDiff (α := α) (L := L)).of_le le_top).contDiffOn.sqrt
-      fun u hu => (hC_pos_of_mem hα0 hα1 hL hu).ne'
-  exact h1.congr fun u hu => fC_eq_sqrt_of_mem hα0 hα1 hL hu
+    ((q97 (α := α) (L := L)).of_le le_top).contDiffOn.sqrt
+      fun u hu => (q39 hα0 hα1 hL hu).ne'
+  exact h1.congr fun u hu => q38 hα0 hα1 hL hu
 
-lemma fC_mul_self_of_mem (hα0 : 0 < α) (hα1 : α ≤ 8 / 5) (hL : 0 < L) {u : ℝ}
+lemma q33 (hα0 : 0 < α) (hα1 : α ≤ 8 / 5) (hL : 0 < L) {u : ℝ}
     (hu : u ∈ Ioo (-(L / 2 + L / 10)) (L / 2 + L / 10)) : fC α L u * fC α L u = hC α L u := by
-  rw [fC_eq_sqrt_of_mem hα0 hα1 hL hu, ← sq, Real.sq_sqrt (hC_pos_of_mem hα0 hα1 hL hu).le]
+  rw [q38 hα0 hα1 hL hu, ← sq, Real.sq_sqrt (q39 hα0 hα1 hL hu).le]
 
-lemma hasDerivAt_hC (u : ℝ) : HasDerivAt (hC α L) (-Real.sin (α * (u / L)) * (α * (1 / L))) u := by
+lemma q89 (u : ℝ) : HasDerivAt (hC α L) (-Real.sin (α * (u / L)) * (α * (1 / L))) u := by
   have h := (Real.hasDerivAt_cos (α * (u / L))).comp u (((hasDerivAt_id u).div_const L).const_mul α)
   exact h
 
-lemma deriv_hC : deriv (hC α L) = fun u => -Real.sin (α * (u / L)) * (α * (1 / L)) :=
-  funext fun u => (hasDerivAt_hC u).deriv
+lemma q98 : deriv (hC α L) = fun u => -Real.sin (α * (u / L)) * (α * (1 / L)) :=
+  funext fun u => (q89 u).deriv
 
-lemma deriv2_hC (u : ℝ) :
+lemma q104 (u : ℝ) :
     deriv (deriv (hC α L)) u = -(Real.cos (α * (u / L)) * (α * (1 / L))) * (α * (1 / L)) := by
-  rw [deriv_hC]
+  rw [q98]
   have h := (((Real.hasDerivAt_sin (α * (u / L))).comp u
     (((hasDerivAt_id u).div_const L).const_mul α)).neg).mul_const (α * (1 / L))
   exact h.deriv
 
-lemma abs_deriv_hC_le (hα0 : 0 < α) (hα1 : α ≤ 8 / 5) (hL : 0 < L) (u : ℝ) :
+lemma q80 (hα0 : 0 < α) (hα1 : α ≤ 8 / 5) (hL : 0 < L) (u : ℝ) :
     |deriv (hC α L) u| ≤ 8 / 5 / L := by
-  rw [deriv_hC]
+  rw [q98]
   simp only
   rw [abs_mul, abs_neg, abs_of_pos (by positivity : 0 < α * (1 / L))]
   have := Real.abs_sin_le_one (α * (u / L))
@@ -2330,27 +2330,27 @@ lemma abs_deriv_hC_le (hα0 : 0 < α) (hα1 : α ≤ 8 / 5) (hL : 0 < L) (u : �
         gcongr
     _ = 8 / 5 / L := by ring
 
-lemma abs_deriv2_hC_le (hα0 : 0 < α) (hα1 : α ≤ 8 / 5) (hL : 0 < L) (u : ℝ) :
+lemma q75 (hα0 : 0 < α) (hα1 : α ≤ 8 / 5) (hL : 0 < L) (u : ℝ) :
     |deriv (deriv (hC α L)) u| ≤ 64 / 25 / L ^ 2 := by
-  rw [deriv2_hC, abs_mul, abs_neg, abs_mul, abs_of_pos (by positivity : 0 < α * (1 / L))]
+  rw [q104, abs_mul, abs_neg, abs_mul, abs_of_pos (by positivity : 0 < α * (1 / L))]
   have := Real.abs_cos_le_one (α * (u / L))
   calc |Real.cos (α * (u / L))| * (α * (1 / L)) * (α * (1 / L))
       ≤ 1 * (8 / 5 * (1 / L)) * (8 / 5 * (1 / L)) := by gcongr
     _ = 64 / 25 / L ^ 2 := by ring
 
-lemma abs_deriv_fC_le (hα0 : 0 < α) (hα1 : α ≤ 8 / 5) (hL : 0 < L) {u : ℝ} (hu : |u| ≤ L / 2) :
+lemma q54 (hα0 : 0 < α) (hα1 : α ≤ 8 / 5) (hL : 0 < L) {u : ℝ} (hu : |u| ≤ L / 2) :
     |deriv (fC α L) u| ≤ 1 / L := by
   set U : Set ℝ := Ioo (-(L / 2 + L / 10)) (L / 2 + L / 10) with hUdef
   have hU : IsOpen U := isOpen_Ioo
   have huU : u ∈ U := by
     simp only [hUdef, mem_Ioo]; constructor <;> linarith [neg_abs_le u, le_abs_self u]
-  have hsm := fC_contDiffOn hα0 hα1 hL
+  have hsm := q40 hα0 hα1 hL
   have hev : (fun v => fC α L v * fC α L v) =ᶠ[nhds u] hC α L := by
-    filter_upwards [hU.mem_nhds huU] with v hv using fC_mul_self_of_mem hα0 hα1 hL hv
+    filter_upwards [hU.mem_nhds huU] with v hv using q33 hα0 hα1 hL hv
   have hd : deriv (hC α L) u = deriv (fC α L) u * fC α L u + fC α L u * deriv (fC α L) u := by
-    rw [← hev.deriv_eq]; exact deriv_mul_eq hU hsm hsm huU
-  have hf := fC_core_ge hα0 hα1 hL hu
-  have hh := abs_deriv_hC_le hα0 hα1 hL u
+    rw [← hev.deriv_eq]; exact q69 hU hsm hsm huU
+  have hf := q86 hα0 hα1 hL hu
+  have hh := q80 hα0 hα1 hL u
   have e : deriv (fC α L) u = deriv (hC α L) u / (2 * fC α L u) := by
     rw [hd]; field_simp; ring
   rw [e, abs_div, abs_of_pos (by linarith : 0 < 2 * fC α L u)]
@@ -2360,28 +2360,28 @@ lemma abs_deriv_fC_le (hα0 : 0 < α) (hα1 : α ≤ 8 / 5) (hL : 0 < L) {u : �
     _ ≤ 1 * (2 * (4 / 5)) := by norm_num
     _ ≤ 1 * (2 * fC α L u) := by gcongr
 
-lemma abs_deriv2_fC_le (hα0 : 0 < α) (hα1 : α ≤ 8 / 5) (hL : 0 < L) {u : ℝ} (hu : |u| ≤ L / 2) :
+lemma q76 (hα0 : 0 < α) (hα1 : α ≤ 8 / 5) (hL : 0 < L) {u : ℝ} (hu : |u| ≤ L / 2) :
     |deriv (deriv (fC α L)) u| ≤ 3 / L ^ 2 := by
   set U : Set ℝ := Ioo (-(L / 2 + L / 10)) (L / 2 + L / 10) with hUdef
   have hU : IsOpen U := isOpen_Ioo
   have hmemU : ∀ v, |v| < L / 2 + L / 10 → v ∈ U := fun v hv => by
     simp only [hUdef, mem_Ioo]; constructor <;> linarith [neg_abs_le v, le_abs_self v]
   have huU : u ∈ U := hmemU u (by linarith)
-  have hsm := fC_contDiffOn hα0 hα1 hL
+  have hsm := q40 hα0 hα1 hL
   have hd1 : ∀ v ∈ U, deriv (fun x => fC α L x * fC α L x) v = deriv (hC α L) v := by
     intro v hv
     have hev : (fun x => fC α L x * fC α L x) =ᶠ[nhds v] hC α L := by
-      filter_upwards [hU.mem_nhds hv] with x hx using fC_mul_self_of_mem hα0 hα1 hL hx
+      filter_upwards [hU.mem_nhds hv] with x hx using q33 hα0 hα1 hL hx
     exact hev.deriv_eq
   have hev2 : deriv (fun x => fC α L x * fC α L x) =ᶠ[nhds u] deriv (hC α L) := by
     filter_upwards [hU.mem_nhds huU] with v hv using hd1 v hv
   have hd2 : deriv (deriv (hC α L)) u
       = deriv (deriv (fC α L)) u * fC α L u + 2 * (deriv (fC α L) u * deriv (fC α L) u)
         + fC α L u * deriv (deriv (fC α L)) u := by
-    rw [← hev2.deriv_eq]; exact deriv2_mul_eq hU hsm hsm huU
-  have hf := fC_core_ge hα0 hα1 hL hu
-  have h1 := abs_deriv_fC_le hα0 hα1 hL hu
-  have h2 := abs_deriv2_hC_le hα0 hα1 hL u
+    rw [← hev2.deriv_eq]; exact q42 hU hsm hsm huU
+  have hf := q86 hα0 hα1 hL hu
+  have h1 := q54 hα0 hα1 hL hu
+  have h2 := q75 hα0 hα1 hL u
   have e : deriv (deriv (fC α L)) u
       = (deriv (deriv (hC α L)) u - 2 * (deriv (fC α L) u * deriv (fC α L) u)) / (2 * fC α L u) := by
     rw [hd2]; field_simp; ring
@@ -2399,12 +2399,12 @@ lemma abs_deriv2_fC_le (hα0 : 0 < α) (hα1 : α ≤ 8 / 5) (hL : 0 < L) {u : �
     _ ≤ 3 * (2 * (4 / 5)) := by norm_num
     _ ≤ 3 * (2 * fC α L u) := by gcongr
 
-theorem modFactor_fC (hα0 : 0 < α) (hα1 : α ≤ 8 / 5) (hL : 0 < L) : ModFactor (fC α L) L 1 3 where
+theorem q92 (hα0 : 0 < α) (hα1 : α ≤ 8 / 5) (hL : 0 < L) : ModFactor (fC α L) L 1 3 where
   A_nonneg := by norm_num
   B_nonneg := by norm_num
-  even := fC_even
-  nonneg := fC_nonneg
-  le_one := fun u _ => fC_le_one u
+  even := q108
+  nonneg := q102
+  le_one := fun u _ => q103 u
   antitone := by
     intro x hx y hy hxy
     unfold fC cosW
@@ -2416,23 +2416,23 @@ theorem modFactor_fC (hα0 : 0 < α) (hα1 : α ≤ 8 / 5) (hL : 0 < L) : ModFac
     · have := Real.pi_gt_three
       nlinarith [div_nonneg hy.1 hL.le]
     · exact mul_le_mul_of_nonneg_left (div_le_div_of_nonneg_right hxy hL.le) hα0.le
-  smooth := ⟨L / 10, by positivity, fC_contDiffOn hα0 hα1 hL⟩
-  deriv_le := fun u hu => abs_deriv_fC_le hα0 hα1 hL hu
-  deriv2_le := fun u hu => abs_deriv2_fC_le hα0 hα1 hL hu
+  smooth := ⟨L / 10, by positivity, q40 hα0 hα1 hL⟩
+  deriv_le := fun u hu => q54 hα0 hα1 hL hu
+  deriv2_le := fun u hu => q76 hα0 hα1 hL hu
 
 def cCos (ϱ : ℝ → ℝ) : ℝ := cMod ϱ 1 3
 
-theorem phiV_cos_eq (P : Params) (T : ℝ) : P.phiV (cosW α) T = phiM (fC α (P.L T)) P.ϱ (P.L T) P.w := rfl
+theorem q96 (P : Params) (T : ℝ) : P.phiV (cosW α) T = phiM (fC α (P.L T)) P.ϱ (P.L T) P.w := rfl
 
-theorem admWindow_cos {ϱ : ℝ → ℝ} {w : ℝ} (hα0 : 0 < α) (hα1 : α ≤ 8 / 5) (hϱ : TaperProfile ϱ)
-    (hw : 1 ≤ w) (hwL : 8 * w ≤ L) : AdmWindow (phiM (fC α L) ϱ L w) L w (cCos ϱ) := by
+theorem q90 {ϱ : ℝ → ℝ} {w : ℝ} (hα0 : 0 < α) (hα1 : α ≤ 8 / 5) (hϱ : TaperProfile ϱ)
+    (hw : 1 ≤ w) (hwL : 8 * w ≤ L) : q24 (phiM (fC α L) ϱ L w) L w (cCos ϱ) := by
   have hL : 0 < L := by linarith
-  exact admWindow_phiM (modFactor_fC hα0 hα1 hL) hϱ hw hwL
+  exact q88 (q92 hα0 hα1 hL) hϱ hw hwL
 
 theorem admWindow_phiV_cos {P : Params} (hP : P.Valid) {T : ℝ} (hα0 : 0 < α) (hα1 : α ≤ 8 / 5)
-    (hwL : 8 * P.w ≤ P.L T) : AdmWindow (P.phiV (cosW α) T) (P.L T) P.w (cCos P.ϱ) := by
-  rw [phiV_cos_eq]
-  exact admWindow_cos hα0 hα1 hP.taper hP.one_le_w hwL
+    (hwL : 8 * P.w ≤ P.L T) : q24 (P.phiV (cosW α) T) (P.L T) P.w (cCos P.ϱ) := by
+  rw [q96]
+  exact q90 hα0 hα1 hP.taper hP.one_le_w hwL
 
 end CosWindow
 end ZetaS
@@ -2448,7 +2448,7 @@ namespace FinalD
 
 noncomputable def psiMT (s : ℝ) : ℝ := Real.cos (Real.sqrt 2 * s)
 
-lemma sqrt_two_facts : 0 < Real.sqrt 2 ∧ 1 < Real.sqrt 2 ∧ Real.sqrt 2 ≤ 8 / 5 := by
+lemma q82 : 0 < Real.sqrt 2 ∧ 1 < Real.sqrt 2 ∧ Real.sqrt 2 ≤ 8 / 5 := by
   have hs : 0 < Real.sqrt 2 := by positivity
   have h2 := Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)
   refine ⟨hs, by nlinarith, ?_⟩
@@ -2484,29 +2484,29 @@ noncomputable def dw (lam T : ℝ) : ℕ := ⌊Lw lam T * T / (2 * Real.pi)⌋�
 
 variable {lam : ℝ}
 
-lemma psiMT_even (s : ℝ) : psiMT (-s) = psiMT s := by
+lemma q83 (s : ℝ) : psiMT (-s) = psiMT s := by
   unfold psiMT; rw [mul_neg, Real.cos_neg]
 
-lemma phi_eq (hl0 : 0 < lam) (hl1 : lam ≤ 1) (T u : ℝ) :
-    ((paramsOf stdProfile lam).atV psiMT T).phi T u = Vw lam T u := by
-  have hP : (paramsOf stdProfile lam).Valid := paramsOf_valid taperProfile_stdProfile hl0 hl1
-  rw [Params.atV_phi_valid T hP psiMT_even, Params.phiV_eq]
-  show Real.sqrt (max 0 (psiMT (u / (lam * Zeta23.l T)))) * stdProfile ((lam * Zeta23.l T / 2 - |u|) / 1) = _
+lemma q110 (hl0 : 0 < lam) (hl1 : lam ≤ 1) (T u : ℝ) :
+    ((q5 q0 lam).atV psiMT T).phi T u = Vw lam T u := by
+  have hP : (q5 q0 lam).Valid := q57 q19 hl0 hl1
+  rw [Params.atV_phi_valid T hP q83, Params.phiV_eq]
+  show Real.sqrt (max 0 (psiMT (u / (lam * Zeta23.l T)))) * q0 ((lam * Zeta23.l T / 2 - |u|) / 1) = _
   rw [div_one]
   rfl
 
-lemma phiHat_eq (hl0 : 0 < lam) (hl1 : lam ≤ 1) (T : ℝ) (z : ℂ) :
-    ((paramsOf stdProfile lam).atV psiMT T).phiHat T z = Fw lam T z := by
-  unfold Params.phiHat paperFT Fw
-  simp only [phi_eq hl0 hl1]
+lemma q72 (hl0 : 0 < lam) (hl1 : lam ≤ 1) (T : ℝ) (z : ℂ) :
+    ((q5 q0 lam).atV psiMT T).phiHat T z = Fw lam T z := by
+  unfold Params.phiHat q11 Fw
+  simp only [q110 hl0 hl1]
 
 lemma Gz_eq (hl0 : 0 < lam) (hl1 : lam ≤ 1) (T : ℝ) (k l : Fin (dw lam T)) :
-    zetaZeroConfig.Gz ((paramsOf stdProfile lam).atV psiMT T) T k l = Gw lam T k l := by
+    zetaZeroConfig.Gz ((q5 q0 lam).atV psiMT T) T k l = Gw lam T k l := by
   unfold ZeroConfig.Gz Gw
   refine tsum_congr fun ρ => ?_
   unfold ZeroConfig.Gsummand
-  rw [phiHat_eq hl0 hl1, phiHat_eq hl0 hl1]
-  have ht : ∀ j : Fin (dw lam T), (((paramsOf stdProfile lam).atV psiMT T).tau T ((j : ℕ) : ℤ))
+  rw [q72 hl0 hl1, q72 hl0 hl1]
+  have ht : ∀ j : Fin (dw lam T), (((q5 q0 lam).atV psiMT T).tau T ((j : ℕ) : ℤ))
       = T + (j : ℕ) * (2 * Real.pi / Lw lam T) := by
     intro j
     show T + (((j : ℕ) : ℤ) : ℝ) * (2 * Real.pi / (lam * Zeta23.l T)) = _
@@ -2531,27 +2531,27 @@ theorem leafE2 : OMA.R_riemannZeta_distinct_prop_lt_R2_H2_R1.H2 := by
     Gw lam T k l = ((∫ τ : ℝ, (Fw lam T ((τ - (T + k * (2 * Real.pi / Lw lam T)) : ℝ) : ℂ)).re
           * (Fw lam T ((τ - (T + l * (2 * Real.pi / Lw lam T)) : ℝ) : ℂ)).re
           * nuX (Real.exp (Lw lam T)) τ : ℝ) : ℂ)
-  have hEF : ExplicitFormulaPaper zetaZeroConfig := fun L hL f g hf hg hsf hsg => hEF' L hL f g hf hg hsf hsg
-  obtain ⟨hs, hs1, hα1⟩ := sqrt_two_facts
-  have hP : (paramsOf stdProfile lam).Valid := paramsOf_valid taperProfile_stdProfile h0 h1.le
-  have h8 : ∀ᶠ T in atTop, 8 * (paramsOf stdProfile lam).w ≤ (paramsOf stdProfile lam).L T := Params.eventually_w8 hP
+  have hEF : q9 zetaZeroConfig := fun L hL f g hf hg hsf hsg => hEF' L hL f g hf hg hsf hsg
+  obtain ⟨hs, hs1, hα1⟩ := q82
+  have hP : (q5 q0 lam).Valid := q57 q19 h0 h1.le
+  have h8 : ∀ᶠ T in atTop, 8 * (q5 q0 lam).w ≤ (q5 q0 lam).L T := Params.eventually_w8 hP
   filter_upwards [h8] with T hT k l hk hl
-  have hGG := XiPrime.GzGpV_of' hP psiMT_even (fun T hT => CosWindow.admWindow_phiV_cos hP hs hα1 hT)
+  have hGG := XiPrime.GzGpV_of' hP q83 (fun T hT => CosWindow.admWindow_phiV_cos hP hs hα1 hT)
     zetaZeroConfig hEF hT
-  have hkl : Gw lam T k l = ((paramsOf stdProfile lam).atV psiMT T).Gp T ⟨k, hk⟩ ⟨l, hl⟩ :=
+  have hkl : Gw lam T k l = ((q5 q0 lam).atV psiMT T).Gp T ⟨k, hk⟩ ⟨l, hl⟩ :=
     (Gz_eq h0 h1.le T ⟨k, hk⟩ ⟨l, hl⟩).symm.trans (congrFun (congrFun hGG ⟨k, hk⟩) ⟨l, hl⟩)
-  have ht : ∀ j : ℕ, (((paramsOf stdProfile lam).atV psiMT T).tau T ((j : ℕ) : ℤ))
+  have ht : ∀ j : ℕ, (((q5 q0 lam).atV psiMT T).tau T ((j : ℕ) : ℤ))
       = T + (j : ℕ) * (2 * Real.pi / Lw lam T) := by
     intro j
     show T + (((j : ℕ) : ℤ) : ℝ) * (2 * Real.pi / (lam * Zeta23.l T)) = _
     push_cast
     rfl
-  have hR : ((paramsOf stdProfile lam).atV psiMT T).Gp T ⟨k, hk⟩ ⟨l, hl⟩
+  have hR : ((q5 q0 lam).atV psiMT T).Gp T ⟨k, hk⟩ ⟨l, hl⟩
       = ((∫ τ : ℝ, (Fw lam T ((τ - (T + k * (2 * Real.pi / Lw lam T)) : ℝ) : ℂ)).re
           * (Fw lam T ((τ - (T + l * (2 * Real.pi / Lw lam T)) : ℝ) : ℂ)).re
           * nuX (Real.exp (Lw lam T)) τ : ℝ) : ℂ) := by
     unfold Params.Gp Params.Gentry Params.phiHatR
-    simp only [phiHat_eq h0 h1.le]
+    simp only [q72 h0 h1.le]
     rw [ht k, ht l]
     rfl
   exact hkl.trans hR

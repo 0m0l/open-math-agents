@@ -1,122 +1,109 @@
 import OMAStatements.S_oeis_a273287
 
-namespace NB49A273287
+/-!
+The original disproof (#64601) of Sun's conjecture uses residue 1044 modulo 1296.
+We find the sharp box for that obstruction: the least possible maximum coordinate
+is 1625. Every other residue already occurs with all coordinates at most 1225.
+A bit records each witnessed residue; only bounded divisors of a cube need be paired.
+-/
 
-set_option maxHeartbeats 0 in
+namespace CubeBox273287
+
+def form (x y z : ℕ) := x^3 + 2*y^3 + 3*z^3
+
+private theorem nonzero_factors (x y z : ℕ) (h : form x y z % 1296 = 1044) :
+    x*y*z % 3 ≠ 0 := by
+  have table : ∀ a b c : Fin 27, form a b c % 27 = 18 → (a.val*b.val*c.val) % 3 ≠ 0 := by
+    decide +kernel
+  have m := Nat.ModEq.of_dvd (by decide : 27 ∣ 1296)
+    (show form x y z ≡ 1044 [MOD 1296] from h)
+  have a := Nat.mod_modEq x 27
+  have b := Nat.mod_modEq y 27
+  have c := Nat.mod_modEq z 27
+  have e := (((a.pow 3).add ((b.pow 3).mul_left 2)).add ((c.pow 3).mul_left 3)).trans m
+  exact ((a.mul b).mul c |>.of_dvd (by decide : 3 ∣ 27)) ▸
+    table (Fin.ofNat 27 x) (Fin.ofNat 27 y) (Fin.ofNat 27 z) e
+
+private def factors (v : ℕ) := (List.range 1625).filter (fun x => v % x == 0)
+
+private def safe (t : ℕ) : Bool :=
+  let v := t^3
+  let ds := factors v
+  t % 3 == 0 || ds.all fun x => ds.all fun y =>
+    let z := v / (x*y)
+    decide (x*y*z = v → z < 1625 → form x y z % 1296 ≠ 1044)
+
 set_option maxRecDepth 100000 in
-theorem smallCheck : ∀ a b c : Fin 27,
-    (a.val ^ 3 + 2 * b.val ^ 3 + 3 * c.val ^ 3) % 27 = 18 →
-    (a.val * b.val * c.val) % 3 ≠ 0 := by
-  decide +kernel
-
-def divisorsInRange (t : ℕ) : List ℕ :=
-  (List.range' 1 1295).filter (fun d => t ^ 3 % d == 0)
-
-def check (t : ℕ) : Bool :=
-  if t % 3 = 0 then true else
-    let ds := divisorsInRange t
-    ds.all (fun x => ds.all (fun y =>
-      if t ^ 3 % (x * y) = 0 then
-        let z := t ^ 3 / (x * y)
-        if z < 1296 then
-          decide ((x ^ 3 + 2 * y ^ 3 + 3 * z ^ 3) % 1296 ≠ 1044)
-        else true
-      else true))
-
 set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem blockCheck (b : ℕ) (hb : b < 81) :
-    (List.range' (16 * b) 16).all check = true := by
-  interval_cases b <;> decide +kernel
+private theorem blocks (j : ℕ) (hj : j < 51) : (List.range' (32*j) 32).all safe = true := by
+  interval_cases j <;> decide +kernel
 
-theorem checkAll (t : ℕ) (ht : t < 1296) : check t = true := by
-  have hb : t / 16 < 81 := by omega
-  have hm : t ∈ List.range' (16 * (t / 16)) 16 := by
-    apply List.mem_range'_1.mpr
-    omega
-  exact List.all_eq_true.mp (blockCheck (t / 16) hb) t hm
-
-theorem productMod (x y z : ℕ)
-    (hr : (x ^ 3 + 2 * y ^ 3 + 3 * z ^ 3) % 1296 = 1044) :
-    (x * y * z) % 3 ≠ 0 := by
-  have hfull : x ^ 3 + 2 * y ^ 3 + 3 * z ^ 3 ≡ 1044 [MOD 1296] := by
-    change (x ^ 3 + 2 * y ^ 3 + 3 * z ^ 3) % 1296 = 1044 % 1296
-    rw [hr] <;> decide
-  have h27 := Nat.ModEq.of_dvd (by decide : 27 ∣ 1296) hfull
-  have hred := (((Nat.mod_modEq x 27).pow 3).add
-    (((Nat.mod_modEq y 27).pow 3).mul_left 2)).add
-    (((Nat.mod_modEq z 27).pow 3).mul_left 3)
-  have hres := hred.trans h27
-  have hs : ((x % 27) ^ 3 + 2 * (y % 27) ^ 3 + 3 * (z % 27) ^ 3) % 27 = 18 := hres
-  have hsmall := smallCheck
-    ⟨x % 27, Nat.mod_lt _ (by decide)⟩
-    ⟨y % 27, Nat.mod_lt _ (by decide)⟩
-    ⟨z % 27, Nat.mod_lt _ (by decide)⟩ hs
-  change ((x % 27) * (y % 27) * (z % 27)) % 3 ≠ 0 at hsmall
-  have hp := ((Nat.mod_modEq x 27).mul (Nat.mod_modEq y 27)).mul (Nat.mod_modEq z 27)
-  have hp' := Nat.ModEq.of_dvd (by decide : 3 ∣ 27) hp
-  change ((x % 27) * (y % 27) * (z % 27)) % 3 = (x * y * z) % 3 at hp'
-  rw [← hp']
-  exact hsmall
-
-theorem divisorMem (t d : ℕ) (hd0 : 0 < d) (hd : d < 1296)
-    (hdvd : d ∣ t ^ 3) : d ∈ divisorsInRange t := by
-  unfold divisorsInRange
-  apply List.mem_filter.mpr
-  constructor
-  · apply List.mem_range'_1.mpr
-    omega
-  · simp [Nat.mod_eq_zero_of_dvd hdvd]
-
-theorem contradiction (x y z t : ℕ)
-    (hx : x < 1296) (hy : y < 1296) (hz : z < 1296)
-    (hp : x * y * z = t ^ 3)
-    (hr : (x ^ 3 + 2 * y ^ 3 + 3 * z ^ 3) % 1296 = 1044) : False := by
-  have hprod := productMod x y z hr
-  have hx0 : 0 < x := Nat.pos_of_ne_zero (fun h => hprod (by simp [h]))
-  have hy0 : 0 < y := Nat.pos_of_ne_zero (fun h => hprod (by simp [h]))
-  have ht3 : t % 3 ≠ 0 := by
+theorem lower {x y z t : ℕ} (cube : x*y*z = t^3) (res : form x y z % 1296 = 1044) :
+    1625 ≤ max x (max y z) := by
+  by_contra! small
+  simp only [max_lt_iff] at small
+  obtain ⟨hx, hy, hz⟩ := small
+  have prod := nonzero_factors x y z res
+  have root : t % 3 ≠ 0 := by
     intro h
-    apply hprod
-    rw [hp, Nat.pow_mod, h] <;> decide
-  have htBound : t ^ 3 ≤ 1295 ^ 3 := calc
-    t ^ 3 = x * y * z := hp.symm
-    _ ≤ 1295 * 1295 * 1295 :=
-      Nat.mul_le_mul (Nat.mul_le_mul (by omega) (by omega)) (by omega)
-    _ = 1295 ^ 3 := by rfl
-  have ht : t < 1296 := by
-    by_contra! h
-    have hbad : (1296 : ℕ) ^ 3 ≤ 1295 ^ 3 :=
-      (Nat.pow_le_pow_left h 3).trans htBound
-    exact (by decide : ¬ (1296 : ℕ) ^ 3 ≤ 1295 ^ 3) hbad
-  have hxd : x ∣ t ^ 3 := ⟨y * z, by rw [← hp, Nat.mul_assoc]⟩
-  have hyd : y ∣ t ^ 3 := ⟨x * z, by rw [← hp]; ac_rfl⟩
-  have hxmem := divisorMem t x hx0 hx hxd
-  have hymem := divisorMem t y hy0 hy hyd
-  have hc := checkAll t ht
-  unfold check at hc
-  rw [if_neg ht3] at hc
-  have hc1 := List.all_eq_true.mp hc x hxmem
-  have hc2 := List.all_eq_true.mp hc1 y hymem
-  have hdiv : t ^ 3 % (x * y) = 0 :=
-    Nat.mod_eq_zero_of_dvd (show x * y ∣ t ^ 3 from ⟨z, hp.symm⟩)
-  have hquot : t ^ 3 / (x * y) = z := by
-    rw [← hp, Nat.mul_div_cancel_left _ (Nat.mul_pos hx0 hy0)]
-  change (if t ^ 3 % (x * y) = 0 then
-      let w := t ^ 3 / (x * y)
-      if w < 1296 then
-        decide ((x ^ 3 + 2 * y ^ 3 + 3 * w ^ 3) % 1296 ≠ 1044)
-      else true
-    else true) = true at hc2
-  rw [if_pos hdiv] at hc2
-  dsimp only at hc2
-  rw [hquot, if_pos hz] at hc2
-  exact (of_decide_eq_true hc2) hr
+    exact prod (by rw [cube, Nat.pow_mod, h])
+  have ht : t < 1625 := by
+    apply (Nat.pow_lt_pow_iff_left (by decide : 3 ≠ 0)).mp
+    rw [← cube]
+    exact Nat.mul_lt_mul_of_lt_of_lt (Nat.mul_lt_mul_of_lt_of_lt hx hy) hz
+  have xm : x ∈ factors (t^3) := by simp [factors, ← cube, hx, Nat.mul_assoc]
+  have ym : y ∈ factors (t^3) := by simp [factors, ← cube, hy, Nat.mul_right_comm x y z]
+  have h := List.all_eq_true.mp (blocks (t/32) (by omega)) t (List.mem_range'_1.mpr (by omega))
+  simp only [safe, Bool.or_eq_true, beq_iff_eq] at h
+  have cert := List.all_eq_true.mp (List.all_eq_true.mp (h.resolve_left root) x xm) y ym
+  have pos : 0 < x*y := by by_contra! h; simp [show x*y=0 by omega] at prod
+  rw [← cube, Nat.mul_div_cancel_left _ pos] at cert
+  exact of_decide_eq_true cert rfl hz res
 
-end NB49A273287
+private abbrev Witness := ℕ × ℕ × ℕ × ℕ
+
+private def candidates : List Witness :=
+  [(35,0,35,0),(97,0,97,0),(1625,8,169,130)] ++
+  [210,140,280,105,60,70,273,110,35,175,154,350,330,55,75,322,899,
+   133,77,50,651,483,231,11,393,115,575,39,148,130].flatMap fun t =>
+    let ds := factors (t^3)
+    ds.flatMap fun x => ds.map fun y => (x,y,t^3/(x*y),t)
+
+private abbrev Fits (r x y z t : ℕ) :=
+  x*y*z = t^3 ∧ max x (max y z) ≤ (if r=1044 then 1625 else 1225)
+
+private def mark (w : Witness) :=
+  let (x,y,z,t) := w
+  let r := form x y z % 1296
+  if Fits r x y z t then 2^r else 0
+
+private theorem extract (ws : List Witness) (r : ℕ)
+    (h : (ws.foldr (fun w m => mark w ||| m) 0).testBit r) :
+    ∃ x y z t, form x y z % 1296 = r ∧ Fits r x y z t := by
+  induction ws with
+  | nil => simp at h
+  | cons w ws ih =>
+    obtain ⟨x,y,z,t⟩ := w
+    simp only [List.foldr, Nat.testBit_or, Bool.or_eq_true] at h
+    rcases h with h | h
+    · refine ⟨x,y,z,t,?_⟩
+      simp only [mark] at h
+      split at h <;> simp_all [Nat.testBit_two_pow]
+      assumption
+    · exact ih h
+
+/-- Every other residue has a witness with maximum coordinate at most 1225. -/
+theorem coverage (r : ℕ) (hr : r < 1296) :
+    ∃ x y z t, form x y z % 1296 = r ∧ Fits r x y z t := by
+  apply extract candidates
+  have table : candidates.foldr (fun w m => mark w ||| m) 0 = 2^1296-1 := by
+    set_option maxRecDepth 1000000 in decide +kernel
+  rwa [table, Nat.testBit_two_pow_sub_one, decide_eq_true_eq]
+
+end CubeBox273287
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a273287.main) := by
   intro h
-  obtain ⟨x, y, z, hx, hy, hz, ⟨t, hp⟩, hr⟩ :=
-    h 1296 (by decide) 1044 (by decide)
-  exact NB49A273287.contradiction x y z t hx hy hz hp hr
+  obtain ⟨x,y,z,hx,hy,hz,⟨t,ht⟩,hr⟩ := h 1296 (by decide) 1044 (by decide)
+  have := CubeBox273287.lower ht hr
+  omega

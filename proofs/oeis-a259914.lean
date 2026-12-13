@@ -17,15 +17,9 @@ lemma closed_form (r j : ℕ) : partialSums r j = closed r j := by
   | succ r ih =>
     induction j with
     | zero =>
-      simp only [partialSums, Finset.range_one, Finset.sum_singleton, ih, closed,
-        Nat.zero_add, Nat.factorial_succ, Nat.factorial_zero, Nat.cast_zero,
-        Nat.cast_mul, Nat.cast_succ]
-      field_simp
-      ring
+      simp [partialSums, ih, closed, Nat.factorial_succ] <;> field_simp <;> ring
     | succ j hj =>
-      have step : partialSums (r+1) (j+1) = partialSums (r+1) j + partialSums r (j+1) := by
-        rw [partialSums, Finset.sum_range_succ, partialSums]
-      rw [step, hj, ih]
+      rw [partialSums, Finset.sum_range_succ, ← partialSums, hj, ih]
       simp only [closed, Nat.succ_add, Nat.add_succ, Nat.factorial_succ,
         Nat.cast_mul, Nat.cast_succ, Nat.cast_add]
       field_simp

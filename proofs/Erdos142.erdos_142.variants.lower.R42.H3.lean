@@ -12,22 +12,16 @@ private lemma card_two_le_one : ∀ N : ℕ, r 2 N ≤ 1 := by
   exact le_antisymm (le_of_not_gt (no hb ha)) (le_of_not_gt (no ha hb))
 private lemma one_isLittleO : (fun _ : ℕ => (1 : ℝ)) =o[atTop]
     (fun N : ℕ => (N : ℝ) / Real.log (N : ℝ)) := by
-  have hlog : (fun n : ℕ => Real.log (n : ℝ)) =o[atTop] (fun n : ℕ => (n : ℝ)) :=
-    Real.isLittleO_log_id_atTop.comp_tendsto tendsto_natCast_atTop_atTop
   have hquot : Tendsto (fun n : ℕ => Real.log (n : ℝ) / (n : ℝ)) atTop (𝓝 0) :=
-    hlog.tendsto_div_nhds_zero
+    (Real.isLittleO_log_id_atTop.comp_tendsto tendsto_natCast_atTop_atTop).tendsto_div_nhds_zero
   rw [isLittleO_iff]
   intro c hc
   filter_upwards [hquot.eventually (eventually_lt_nhds hc), eventually_ge_atTop 2]
     with n hn hn2
-  have hnpos : (0 : ℝ) < (n : ℝ) := by
-    have : (0 : ℕ) < n := by omega
-    exact_mod_cast this
+  have hnpos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast (by omega : (0 : ℕ) < n)
   have hlogpos : 0 < Real.log (n : ℝ) := Real.log_pos (by exact_mod_cast hn2)
   have hden : 0 < (n : ℝ) / Real.log (n : ℝ) := div_pos hnpos hlogpos
-  have hbound : Real.log (n : ℝ) < c * (n : ℝ) := by
-    have := (div_lt_iff₀ hnpos).mp hn
-    linarith
+  have hbound : Real.log (n : ℝ) < c * (n : ℝ) := by linarith [(div_lt_iff₀ hnpos).mp hn]
   have h1 : 1 < c * ‖(n : ℝ) / Real.log (n : ℝ)‖ := by
     rw [Real.norm_eq_abs, abs_of_pos hden]
     have h2 : (1 : ℝ) < c * (n : ℝ) / Real.log (n : ℝ) :=
@@ -39,9 +33,7 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R42.H3 := by
   have hBigO : (fun N : ℕ => (r 2 N : ℝ)) =O[atTop] (fun _ : ℕ => (1 : ℝ)) := by
     apply IsBigO.of_bound 1
     filter_upwards with N
-    have h := card_two_le_one N
     rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_one,
       abs_of_nonneg (by positivity : (0 : ℝ) ≤ (r 2 N : ℝ))]
-    have : (r 2 N : ℝ) ≤ 1 := by exact_mod_cast h
-    simpa using this
+    simpa using (by exact_mod_cast card_two_le_one N : (r 2 N : ℝ) ≤ 1)
   exact hBigO.trans_isLittleO one_isLittleO

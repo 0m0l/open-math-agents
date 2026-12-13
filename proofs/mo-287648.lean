@@ -1,68 +1,50 @@
 import OMAStatements.S_mo_287648
 
-namespace OMA
-open S_mo_287648 MeasureTheory
-open scoped CompactlySupported
+-- Problem: mo-287648 (statement written in this run, statements/mo-287648.lean)
+-- Credit: @julianibarz
 
-private lemma cc_eq_zero_on_pi_real (f : C_c(ℕ → ℝ, ℝ)) (x : ℕ → ℝ) : f x = 0 := by
+open Set MeasureTheory
+open scoped CompactlySupported Topology
+
+namespace OMA.Mo287648
+
+theorem no_compact_nhds {K : Set (ℕ → ℕ)} (hK : IsCompact K) (x : ℕ → ℕ)
+    (hx : K ∈ 𝓝 x) : False := by
+  rw [nhds_pi, Filter.mem_pi] at hx
+  obtain ⟨I, hI, U, hU, hsub⟩ := hx
+  obtain ⟨j, _, hj⟩ := Set.infinite_univ.exists_notMem_finite hI
+  have himage : (fun y : ℕ → ℕ => y j) '' K = univ := by
+    apply eq_univ_of_forall
+    intro n
+    refine ⟨Function.update x j n, hsub ?_, Function.update_self j n x⟩
+    intro i hi
+    rw [Function.update_of_ne (ne_of_mem_of_not_mem hi hj)]
+    exact mem_of_mem_nhds (hU i)
+  have hfinite := (hK.image (continuous_apply j)).finite_of_discrete
+  rw [himage] at hfinite
+  exact Set.infinite_univ hfinite
+
+theorem test_zero (f : C_c(ℕ → ℕ, ℝ)) : f = 0 := by
+  ext x
+  change f x = 0
   by_contra hx
-  have hopen : IsOpen (f ⁻¹' {0}ᶜ) := isOpen_compl_singleton.preimage f.continuous
-  obtain ⟨I, u, hu, hsub⟩ := isOpen_pi_iff.mp hopen x hx
-  obtain ⟨j, hj⟩ := Infinite.exists_notMem_finset I
-  have hmem : ∀ r : ℝ, Function.update x j r ∈ tsupport f := fun r => by
-    apply subset_tsupport f
-    refine hsub fun i hi => ?_
-    have hij : i ≠ j := fun h => hj (h ▸ hi)
-    rw [Function.update_of_ne hij]
-    exact (hu i (Finset.mem_coe.mp hi)).2
-  have himg : (Set.univ : Set ℝ) ⊆ (fun y : ℕ → ℝ => y j) '' tsupport f := fun r _ =>
-    ⟨Function.update x j r, hmem r, Function.update_self j r x⟩
-  have hcomp_img : IsCompact ((fun y : ℕ → ℝ => y j) '' tsupport f) :=
-    f.hasCompactSupport.isCompact.image (continuous_apply j)
-  have hcomp_univ : IsCompact (Set.univ : Set ℝ) :=
-    hcomp_img.of_isClosed_subset isClosed_univ himg
-  have hcs : CompactSpace ℝ := isCompact_univ_iff.mp hcomp_univ
-  exact (not_compactSpace_iff.mpr inferInstance) hcs
+  apply no_compact_nhds f.hasCompactSupport x
+  apply Filter.mem_of_superset _ subset_closure
+  exact (isOpen_ne_fun f.continuous continuous_const).mem_nhds hx
 
-private lemma vagueTopology_pi_real_eq_top :
-    vagueTopology (ℕ → ℝ) = ⊤ := by
-  refine le_antisymm le_top (le_iInf fun f => ?_)
-  have hconst : (fun μ : LocallyFiniteMeasure (ℕ → ℝ) => ∫ x, f x ∂μ.1) = fun _ => 0 := by
-    ext μ
-    simp [cc_eq_zero_on_pi_real f]
-  rw [hconst]
-  refine fun U hU => ?_
-  rcases hU with ⟨V, _, rfl⟩
-  by_cases h0 : (0 : ℝ) ∈ V
-  · rw [Set.preimage_const_of_mem h0, TopologicalSpace.isOpen_top_iff]
-    exact Or.inr rfl
-  · rw [Set.preimage_const_of_notMem h0, TopologicalSpace.isOpen_top_iff]
-    exact Or.inl rfl
+end OMA.Mo287648
 
-end OMA
+open OMA.S_mo_287648
 
-open MeasureTheory in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_287648.main) := by
-  intro hmain
-  have hpol : @PolishSpace (OMA.S_mo_287648.LocallyFiniteMeasure (ℕ → ℝ))
-      (OMA.S_mo_287648.vagueTopology (ℕ → ℝ)) :=
-    hmain (ℕ → ℝ)
-  let : TopologicalSpace (OMA.S_mo_287648.LocallyFiniteMeasure (ℕ → ℝ)) :=
-    OMA.S_mo_287648.vagueTopology (ℕ → ℝ)
-  have ht2 : T2Space (OMA.S_mo_287648.LocallyFiniteMeasure (ℕ → ℝ)) := inferInstance
-  let μ0 : OMA.S_mo_287648.LocallyFiniteMeasure (ℕ → ℝ) := ⟨0, inferInstance⟩
-  let μ1 : OMA.S_mo_287648.LocallyFiniteMeasure (ℕ → ℝ) := ⟨Measure.dirac 0, inferInstance⟩
-  have hne : μ0 ≠ μ1 := by
-    intro h
-    have hval := congrArg (fun μ : OMA.S_mo_287648.LocallyFiniteMeasure (ℕ → ℝ) =>
-      μ.1 Set.univ) h
-    simp [μ0, μ1] at hval
-  obtain ⟨U, V, hU, hV, h0U, h1V, hdisj⟩ := t2_separation hne
-  change @IsOpen _ (OMA.S_mo_287648.vagueTopology (ℕ → ℝ)) U at hU
-  change @IsOpen _ (OMA.S_mo_287648.vagueTopology (ℕ → ℝ)) V at hV
-  rw [OMA.vagueTopology_pi_real_eq_top, TopologicalSpace.isOpen_top_iff] at hU hV
-  rcases hU with rfl | rfl
-  · exact h0U
-  · rcases hV with rfl | rfl
-    · exact h1V
-    · exact Set.disjoint_left.mp hdisj h0U trivial
+  intro h
+  let : TopologicalSpace (LocallyFiniteMeasure (ℕ → ℕ)) := vagueTopology (ℕ → ℕ)
+  let : PolishSpace (LocallyFiniteMeasure (ℕ → ℕ)) := h (ℕ → ℕ)
+  let : IndiscreteTopology (LocallyFiniteMeasure (ℕ → ℕ)) := by
+    constructor
+    change vagueTopology (ℕ → ℕ) = ⊤
+    simp [vagueTopology, Mo287648.test_zero, induced_const]
+  let d : LocallyFiniteMeasure (ℕ → ℕ) := ⟨Measure.dirac (fun _ => 0), inferInstance⟩
+  let z : LocallyFiniteMeasure (ℕ → ℕ) := ⟨0, inferInstance⟩
+  have hd : d = z := inseparable_iff_eq.mp (Inseparable.all d z)
+  exact Measure.dirac_ne_zero (congrArg Subtype.val hd)

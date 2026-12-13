@@ -7,7 +7,6 @@ Separating small and large prime factors gives a fixed constant C such that
 the fourteenth power of the divisor count of n is at most Cn for positive n.
 -/
 open Finset Filter
-namespace DivisorCap
 
 private lemma local_bound (p e : ℕ) (hp : 2 ≤ p) :
     (e + 1)^14 ≤ (if p < 2^14 then 14^14 else 1) * p^e := by
@@ -48,7 +47,7 @@ private lemma divisor_power_le (n : ℕ) (hn : 0 < n) :
       rw [Finset.prod_mul_distrib, ← Nat.prod_primeFactors_pow_factorization hn.ne']
     _ ≤ (14^14)^(2^14) * n := Nat.mul_le_mul_right n hcoef
 
-lemma divisor_cap : ∀ᶠ t : ℕ in atTop, ∀ n ∈ Finset.Icc 1 (t^6), n.divisors.card ≤ t.sqrt := by
+theorem OMA.solution : OMA.R_Erdos821_erdos_821_variants_erdos_R1.H2 := by
   filter_upwards [eventually_ge_atTop ((14^14 : ℕ)^(2^14))] with t ht
   intro n hn
   obtain ⟨hn0, hnt⟩ := Finset.mem_Icc.mp hn
@@ -59,7 +58,3 @@ lemma divisor_cap : ∀ᶠ t : ℕ in atTop, ∀ n ∈ Finset.Icc 1 (t^6), n.div
     _ ≤ (14^14)^(2^14) * n := divisor_power_le n hn0
     _ ≤ t * t^6 := Nat.mul_le_mul ht hnt
     _ = t^7 := by ring
-
-end DivisorCap
-
-theorem OMA.solution : OMA.R_Erdos821_erdos_821_variants_erdos_R1.H2 := DivisorCap.divisor_cap

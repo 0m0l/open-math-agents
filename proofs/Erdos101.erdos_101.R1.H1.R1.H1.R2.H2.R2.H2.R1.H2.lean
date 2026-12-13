@@ -10,12 +10,9 @@ open EuclideanGeometry
 theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R1_H1_R2_H2_R2_H2_R1.H2 := by
   classical
   intro S A hA
-  have hfour : ∀ L ∈ A, (S.filter (fun x => x ∈ L)).card = 4 := by
-    intro L hL
-    have h4 := (hA L hL).2
-    rw [← h4, ← Set.ncard_coe_finset]
-    congr 1
-    ext x
-    simp [and_comm]
-  calc _ = ∑ L ∈ A, 4 := Finset.sum_congr rfl (fun L hL => by convert hfour L hL)
-    _ = 4 * A.card := by simp [mul_comm]
+  rw [Nat.mul_comm]
+  refine Finset.sum_const_nat fun L hL => ?_
+  rw [← (hA L hL).2, ← Set.ncard_coe_finset]
+  congr 1
+  ext
+  simp [and_comm]

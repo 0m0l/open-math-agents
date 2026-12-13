@@ -13,7 +13,7 @@ def covers (S : List Pt) (p : Pt) := ∃ q ∈ S, line q p
 instance (p q : Pt) : Decidable (line p q) := inferInstanceAs (Decidable (_ ∨ _ ∨ _))
 instance (n : Nat) (p : Pt) : Decidable (board n p) := inferInstanceAs (Decidable (_ < _))
 instance (S : List Pt) (p : Pt) : Decidable (covers S p) := List.decidableBEx _ _
- theorem shiftedCoverage {S : List Pt} {c m x y z : Nat}
+ lemma shiftedCoverage {S : List Pt} {c m x y z : Nat}
     (seed : ∀ p, board (2*c) p → covers S p)
     (hx : m ≤ x) (hy : m ≤ y) (hz : m ≤ z) (h : x+y+z < 3*m+2*c) :
     covers (S.map (shift m)) (x,y,z) := by
@@ -24,81 +24,64 @@ instance (S : List Pt) (p : Pt) : Decidable (covers S p) := List.decidableBEx _ 
   · exact Or.inl ⟨by omega,by omega⟩
   · exact Or.inr (Or.inl ⟨by omega,by omega⟩)
   · exact Or.inr (Or.inr ⟨by omega,by omega⟩)
-end Rook
 
 -- Seeds.lean
-namespace Rook
 def checked (n : Nat) (S : List Pt) := ∀ x ∈ List.range n, ∀ y ∈ List.range n, ∀ z ∈ List.range n, board n (x,y,z) → covers S (x,y,z)
 instance (n : Nat) (S : List Pt) : Decidable (checked n S) := List.decidableBAll _ _
-theorem fromCheck {n S} (hc : checked n S) (p : Pt) (hp : board n p) : covers S p := by
+lemma fromCheck {n S} (hc : checked n S) (p : Pt) (hp : board n p) : covers S p := by
   obtain ⟨x,y,z⟩ := p
   have h : x+y+z<n := hp
   exact hc x (List.mem_range.mpr (by omega)) y (List.mem_range.mpr (by omega)) z (List.mem_range.mpr (by omega)) hp
 def S3 : List Pt := [(0, 0, 0), (0, 1, 1), (1, 0, 1), (1, 1, 0), (0, 2, 2), (2, 0, 2), (2, 2, 0)]
-theorem seed3 : checked 6 S3 := by decide_cbv
-theorem corner3 {m x y z : Nat} (hx : m ≤ x) (hy : m ≤ y) (hz : m ≤ z) (h : x+y+z < 3*m+6) : covers (S3.map (shift m)) (x,y,z) := shiftedCoverage (c := 3) (fromCheck seed3) hx hy hz h
+lemma seed3 : checked 6 S3 := by decide_cbv
 def S4 : List Pt := [(0, 0, 2), (0, 1, 1), (0, 2, 0), (1, 0, 1), (1, 1, 0), (2, 0, 0), (1, 2, 2), (2, 1, 2), (2, 2, 1), (0, 3, 3), (3, 0, 3), (3, 3, 0)]
-theorem seed4 : checked 8 S4 := by decide_cbv
-theorem corner4 {m x y z : Nat} (hx : m ≤ x) (hy : m ≤ y) (hz : m ≤ z) (h : x+y+z < 3*m+8) : covers (S4.map (shift m)) (x,y,z) := shiftedCoverage (c := 4) (fromCheck seed4) hx hy hz h
+lemma seed4 : checked 8 S4 := by decide_cbv
 def S5 : List Pt := [(0, 0, 0), (0, 1, 1), (1, 0, 1), (1, 1, 0), (0, 2, 2), (2, 0, 2), (2, 2, 0), (0, 3, 3), (1, 2, 3), (1, 3, 2), (2, 1, 3), (2, 3, 1), (3, 0, 3), (3, 1, 2), (3, 2, 1), (3, 3, 0), (0, 4, 4), (4, 0, 4), (4, 4, 0)]
-theorem seed5 : checked 10 S5 := by decide_cbv
-theorem corner5 {m x y z : Nat} (hx : m ≤ x) (hy : m ≤ y) (hz : m ≤ z) (h : x+y+z < 3*m+10) : covers (S5.map (shift m)) (x,y,z) := shiftedCoverage (c := 5) (fromCheck seed5) hx hy hz h
-end Rook
-
--- Offsets.lean
-namespace Rook
--- Cyclic sums and differences on [0,m), kept linear for omega.
+lemma seed5 : checked 10 S5 := by decide_cbv
 def plus (m i k : Nat) := if i+k<m then i+k else i+k-m
 def diff (m i j : Nat) := if i≤j then j-i else m+j-i
 def A (a k : Nat) := if k<a then 2*k else 2*(k-a)+1
 def Ai (v : Nat) (a : Nat) := if v%2=0 then v/2 else a+v/2
 def B (a k : Nat) := if k<a then k else if k+1<2*a then k+1 else a
 def Bi (a v : Nat) := if v<a then v else if v=a then 2*a-1 else v-1
-theorem plus_lt {m i k} (hi : i<m) (hk : k<m) : plus m i k < m := by (simp only [plus,diff,A,Ai,B,Bi] at *; grind (splits := 16) +splitIte)
-theorem diff_lt {m i j} (hi : i<m) (hj : j<m) : diff m i j < m := by (simp only [plus,diff,A,Ai,B,Bi] at *; grind (splits := 16) +splitIte)
-theorem plus_diff {m i j} (hi : i<m) (hj : j<m) : plus m i (diff m i j) = j := by (simp only [plus,diff,A,Ai,B,Bi] at *; grind (splits := 16) +splitIte)
-theorem diff_plus {m i k} (hi : i<m) (hk : k<m) : diff m i (plus m i k) = k := by (simp only [plus,diff,A,Ai,B,Bi] at *; grind (splits := 16) +splitIte)
-theorem A_lt {a k} (hk : k<2*a) : A a k < 2*a := by (simp only [plus,diff,A,Ai,B,Bi] at *; grind (splits := 16) +splitIte)
-theorem Ai_lt {a v} (hv : v<2*a) : Ai v a < 2*a := by (simp only [plus,diff,A,Ai,B,Bi] at *; grind (splits := 16) +splitIte)
-theorem A_Ai {a v} (hv : v<2*a) : A a (Ai v a) = v := by (simp only [plus,diff,A,Ai,B,Bi] at *; grind (splits := 16) +splitIte)
-theorem Ai_A {a k} (hk : k<2*a) : Ai (A a k) a = k := by (simp only [plus,diff,A,Ai,B,Bi] at *; grind (splits := 16) +splitIte)
-theorem B_lt {a k} (hk : k<2*a) : B a k < 2*a := by (simp only [plus,diff,A,Ai,B,Bi] at *; grind (splits := 16) +splitIte)
-theorem Bi_lt {a v} (hv : v<2*a) : Bi a v < 2*a := by (simp only [plus,diff,A,Ai,B,Bi] at *; grind (splits := 16) +splitIte)
-theorem B_Bi {a v} (hv : v<2*a) : B a (Bi a v) = v := by (simp only [plus,diff,A,Ai,B,Bi] at *; grind (splits := 16) +splitIte)
-theorem Bi_B {a k} (hk : k<2*a) : Bi a (B a k) = k := by (simp only [plus,diff,A,Ai,B,Bi] at *; grind (splits := 16) +splitIte)
-theorem link {a k i} (hk : k+1<2*a) (hi : i<2*a) :
+lemma plus_lt {m i k} (hi : i<m) (hk : k<m) : plus m i k < m := by (simp only [plus,diff,A,Ai,B,Bi] at *; grind (splits := 16) +splitIte)
+lemma diff_lt {m i j} (hi : i<m) (hj : j<m) : diff m i j < m := by (simp only [plus,diff,A,Ai,B,Bi] at *; grind (splits := 16) +splitIte)
+lemma plus_diff {m i j} (hi : i<m) (hj : j<m) : plus m i (diff m i j) = j := by (simp only [plus,diff,A,Ai,B,Bi] at *; grind (splits := 16) +splitIte)
+lemma diff_plus {m i k} (hi : i<m) (hk : k<m) : diff m i (plus m i k) = k := by (simp only [plus,diff,A,Ai,B,Bi] at *; grind (splits := 16) +splitIte)
+lemma A_lt {a k} (hk : k<2*a) : A a k < 2*a := by (simp only [plus,diff,A,Ai,B,Bi] at *; grind (splits := 16) +splitIte)
+lemma Ai_lt {a v} (hv : v<2*a) : Ai v a < 2*a := by (simp only [plus,diff,A,Ai,B,Bi] at *; grind (splits := 16) +splitIte)
+lemma A_Ai {a v} (hv : v<2*a) : A a (Ai v a) = v := by (simp only [plus,diff,A,Ai,B,Bi] at *; grind (splits := 16) +splitIte)
+lemma Ai_A {a k} (hk : k<2*a) : Ai (A a k) a = k := by (simp only [plus,diff,A,Ai,B,Bi] at *; grind (splits := 16) +splitIte)
+lemma B_lt {a k} (hk : k<2*a) : B a k < 2*a := by (simp only [plus,diff,A,Ai,B,Bi] at *; grind (splits := 16) +splitIte)
+lemma Bi_lt {a v} (hv : v<2*a) : Bi a v < 2*a := by (simp only [plus,diff,A,Ai,B,Bi] at *; grind (splits := 16) +splitIte)
+lemma B_Bi {a v} (hv : v<2*a) : B a (Bi a v) = v := by (simp only [plus,diff,A,Ai,B,Bi] at *; grind (splits := 16) +splitIte)
+lemma Bi_B {a k} (hk : k<2*a) : Bi a (B a k) = k := by (simp only [plus,diff,A,Ai,B,Bi] at *; grind (splits := 16) +splitIte)
+lemma link {a k i} (hk : k+1<2*a) (hi : i<2*a) :
  plus (2*a) (plus (2*a) i k) (B a k) = plus (2*a) i (A a k) := by (simp only [plus,diff,A,Ai,B,Bi] at *; grind (splits := 16) +splitIte)
-end Rook
 
 -- Grid.lean
-namespace Rook
 -- Tail transposition in [0,m+c); exchange the final c inner positions with the outer c.
 def swap (m c i : Nat) := if i<m-c then i else if i<m then i+c else i-c
-theorem swap_lt {m c i} (hc : c≤m) (hi : i<m+c) : swap m c i<m+c := by unfold swap; grind
- theorem swap_inv {m c i} (hc : c≤m) (hi : i<m+c) : swap m c (swap m c i) = i := by unfold swap; grind +splitIte
+lemma swap_lt {m c i} (hc : c≤m) (hi : i<m+c) : swap m c i<m+c := by unfold swap; grind
+ lemma swap_inv {m c i} (hc : c≤m) (hi : i<m+c) : swap m c (swap m c i) = i := by unfold swap; grind +splitIte
 -- Identity extension of a permutation; each row/column on an inner axis has this form.
 def ext (m : Nat) (f : Nat → Nat) (i : Nat) := if i<m then f i else i
- theorem ext_lt {m c i f} (hf : ∀ j, j<m → f j<m) (hi : i<m+c) : ext m f i<m+c := by unfold ext; split <;> grind
- theorem ext_inv {m i f g} (hf : ∀ j, j<m → f j<m) (hg : ∀ j, j<m → g (f j)=j) : ext m g (ext m f i)=i := by unfold ext; grind +splitIte
- theorem other_diff {m i k} (hi : i<m) (hk : k<m) : diff m k (plus m i k) = i := by (simp only [plus,diff,A,Ai,B,Bi] at *; grind (splits := 16) +splitIte)
- theorem readCol {m i j} (hi : i<m) (hj : j<m) : diff m (diff m i j) j=i := by (simp only [plus,diff,A,Ai,B,Bi] at *; grind (splits := 16) +splitIte)
- theorem invertCol {m k j} (hk : k<m) (hj : j<m) : diff m (diff m k j) j=k := readCol hk hj
--- With the swapped index the inner-image permutation is restricted only after swapping.
+ lemma ext_lt {m c i f} (hf : ∀ j, j<m → f j<m) (hi : i<m+c) : ext m f i<m+c := by unfold ext; split <;> grind
+ lemma ext_inv {m i f g} (hf : ∀ j, j<m → f j<m) (hg : ∀ j, j<m → g (f j)=j) : ext m g (ext m f i)=i := by unfold ext; grind +splitIte
+ lemma readCol {m i j} (hi : i<m) (hj : j<m) : diff m (diff m i j) j=i := by (simp only [plus,diff,A,Ai,B,Bi] at *; grind (splits := 16) +splitIte)
 def permute (m c : Nat) (key sym : Nat → Nat) (j : Nat) := ext m sym (swap m c (ext m key j))
-theorem permute_inv {m c i f g h l} (hc : c≤m) (hi : i<m+c)
+lemma permute_inv {m c i f g h l} (hc : c≤m) (hi : i<m+c)
     (hf : ∀ j, j<m → f j<m) (hg : ∀ j, j<m → g (f j)=j)
     (hh : ∀ j, j<m → h j<m) (hl : ∀ j, j<m → l (h j)=j) :
     permute m c l g (permute m c f h i)=i := by
   unfold permute
   rw [ext_inv hh hl, swap_inv hc (ext_lt hf hi), ext_inv hf hg]
-end Rook
 
 -- Latin.lean
-namespace Rook
 def row (a c x y : Nat) := permute (2*a) c (diff (2*a) x) (fun k => plus (2*a) x (A a k)) y
 def col (a c x y : Nat) := permute (2*a) c (fun i => diff (2*a) i y) (fun k => plus (2*a) y (B a k)) x
 -- Both descriptions of the same interior cell.
-theorem agree {a c x y} (hc : 0<c) (hx : x<2*a) (hy : y<2*a) : row a c x y=col a c x y := by
+lemma agree {a c x y} (hc : 0<c) (hx : x<2*a) (hy : y<2*a) : row a c x y=col a c x y := by
   let k := diff (2*a) x y
   have hk : k<2*a := diff_lt hx hy
   have eqy : plus (2*a) x k=y := plus_diff hx hy
@@ -116,46 +99,41 @@ theorem agree {a c x y} (hc : 0<c) (hx : x<2*a) (hy : y<2*a) : row a c x y=col a
     simp [swap,h,hk,hh]
 def rowInv (a c x : Nat) := permute (2*a) c (fun z => Ai (diff (2*a) x z) a) (plus (2*a) x)
 def colInv (a c y : Nat) := permute (2*a) c (fun z => Bi a (diff (2*a) y z)) (fun k => diff (2*a) k y)
-theorem row_left {a c x y} (hc : c≤2*a) (hx : x<2*a) (hy : y<2*a+c) : rowInv a c x (row a c x y)=y := by
+lemma row_left {a c x y} (hc : c≤2*a) (hx : x<2*a) (hy : y<2*a+c) : rowInv a c x (row a c x y)=y := by
   apply permute_inv hc hy (fun j hj => diff_lt hx hj) (fun j hj => plus_diff hx hj) (fun j hj => plus_lt hx (A_lt hj))
   intro j hj; simp only [diff_plus hx (A_lt hj),Ai_A hj]
-theorem row_right {a c x z} (hc : c≤2*a) (hx : x<2*a) (hz : z<2*a+c) : row a c x (rowInv a c x z)=z := by
+lemma row_right {a c x z} (hc : c≤2*a) (hx : x<2*a) (hz : z<2*a+c) : row a c x (rowInv a c x z)=z := by
   apply permute_inv hc hz (fun j hj => Ai_lt (diff_lt hx hj)) _ (fun j hj => plus_lt hx hj) (fun j hj => diff_plus hx hj)
   intro j hj; simp only [A_Ai (diff_lt hx hj),plus_diff hx hj]
-theorem col_left {a c x y} (hc : c≤2*a) (hx : x<2*a+c) (hy : y<2*a) : colInv a c y (col a c x y)=x := by
+lemma col_left {a c x y} (hc : c≤2*a) (hx : x<2*a+c) (hy : y<2*a) : colInv a c y (col a c x y)=x := by
   apply permute_inv hc hx (fun j hj => diff_lt hj hy) (fun j hj => readCol hj hy) (fun j hj => plus_lt hy (B_lt hj))
   intro j hj; simp only [diff_plus hy (B_lt hj),Bi_B hj]
-theorem col_right {a c y z} (hc : c≤2*a) (hy : y<2*a) (hz : z<2*a+c) : col a c (colInv a c y z) y=z := by
+lemma col_right {a c y z} (hc : c≤2*a) (hy : y<2*a) (hz : z<2*a+c) : col a c (colInv a c y z) y=z := by
   apply permute_inv hc hz (fun j hj => Bi_lt (diff_lt hy hj)) _ (fun j hj => diff_lt hj hy) (fun j hj => readCol hj hy)
   intro j hj; simp only [B_Bi (diff_lt hy hj),plus_diff hy hj]
-end Rook
 
 -- Exterior.lean
-namespace Rook
-private theorem pBound {m c i f g} (hc : c≤m) (hi : i<m+c) (hf : ∀ j, j<m → f j<m) (hg : ∀ j, j<m → g j<m) : permute m c f g i<m+c := ext_lt hg (swap_lt hc (ext_lt hf hi))
-theorem row_bound {a c x y} (hc : c≤2*a) (hx : x<2*a) (hy : y<2*a+c) : row a c x y<2*a+c := pBound hc hy (fun j h => diff_lt hx h) (fun j h => plus_lt hx (A_lt h))
-theorem col_bound {a c x y} (hc : c≤2*a) (hx : x<2*a) (hy : y<2*a+c) : col a c y x<2*a+c := pBound hc hy (fun j h => diff_lt h hx) (fun j h => plus_lt hx (B_lt h))
-theorem rowInv_bound {a c x y} (hc : c≤2*a) (hx : x<2*a) (hy : y<2*a+c) : rowInv a c x y<2*a+c := pBound hc hy (fun j h => Ai_lt (diff_lt hx h)) (fun j h => plus_lt hx h)
-theorem colInv_bound {a c x y} (hc : c≤2*a) (hx : x<2*a) (hy : y<2*a+c) : colInv a c x y<2*a+c := pBound hc hy (fun j h => Bi_lt (diff_lt hx h)) (fun j h => diff_lt h hx)
-theorem row_outer {a c x y} (hx : x<2*a) (hy : 2*a≤y) (hd : y<2*a+c) : row a c x y = plus (2*a) x (A a (y-c)) := by
+lemma pBound {m c i f g} (hc : c≤m) (hi : i<m+c) (hf : ∀ j, j<m → f j<m) (hg : ∀ j, j<m → g j<m) : permute m c f g i<m+c := ext_lt hg (swap_lt hc (ext_lt hf hi))
+lemma row_bound {a c x y} (hc : c≤2*a) (hx : x<2*a) (hy : y<2*a+c) : row a c x y<2*a+c := pBound hc hy (fun j h => diff_lt hx h) (fun j h => plus_lt hx (A_lt h))
+lemma rowInv_bound {a c x y} (hc : c≤2*a) (hx : x<2*a) (hy : y<2*a+c) : rowInv a c x y<2*a+c := pBound hc hy (fun j h => Ai_lt (diff_lt hx h)) (fun j h => plus_lt hx h)
+lemma colInv_bound {a c x y} (hc : c≤2*a) (hx : x<2*a) (hy : y<2*a+c) : colInv a c x y<2*a+c := pBound hc hy (fun j h => Bi_lt (diff_lt hx h)) (fun j h => diff_lt h hx)
+lemma row_outer {a c x y} (hx : x<2*a) (hy : 2*a≤y) (hd : y<2*a+c) : row a c x y = plus (2*a) x (A a (y-c)) := by
   have h : y-c<2*a := by omega
   simp [row,permute,ext,swap,show ¬y<2*a-c by omega,show ¬y<2*a by omega,h]
-theorem col_outer {a c x y} (hx : x<2*a) (hy : 2*a≤y) (hd : y<2*a+c) : col a c y x = plus (2*a) x (B a (y-c)) := by
+lemma col_outer {a c x y} (hx : x<2*a) (hy : 2*a≤y) (hd : y<2*a+c) : col a c y x = plus (2*a) x (B a (y-c)) := by
   have h : y-c<2*a := by omega
   simp [col,permute,ext,swap,show ¬y<2*a-c by omega,show ¬y<2*a by omega,h]
 def val (a c x y : Nat) := if x<2*a then row a c x y else col a c x y
 def width (a c x : Nat) := if x<2*a then 2*a+c else 2*a
-def exterior (a c : Nat) : List Pt := (List.range (2*a+c)).flatMap fun x => (List.range (width a c x)).map fun y => (x,y,val a c x y)
-theorem xy {a c x y z} : (x,y,z) ∈ exterior a c ↔ x<2*a+c ∧ y<2*a+c ∧ (x<2*a ∨ y<2*a) ∧ val a c x y=z := by
-  simp only [exterior,List.mem_flatMap,List.mem_range,List.mem_map,Prod.mk.injEq,width]; grind +splitIte
-theorem useRow {a c x y} (hx : x<2*a) : val a c x y=row a c x y := if_pos hx
-theorem useCol {a c x y} (hc : 0<c) (hy : y<2*a) : val a c x y=col a c x y := by unfold val; split <;> first | apply agree hc ‹_› hy | rfl
-end Rook
+def Q1 (a c : Nat) : List Pt := (List.range (2*a+c)).flatMap fun x => (List.range (width a c x)).map fun y => (x,y,val a c x y)
+lemma xy {a c x y z} : (x,y,z) ∈ Q1 a c ↔ x<2*a+c ∧ y<2*a+c ∧ (x<2*a ∨ y<2*a) ∧ val a c x y=z := by
+  simp only [Q1,List.mem_flatMap,List.mem_range,List.mem_map,Prod.mk.injEq,width]; grind +splitIte
+lemma useRow {a c x y} (hx : x<2*a) : val a c x y=row a c x y := if_pos hx
+lemma useCol {a c x y} (hc : 0<c) (hy : y<2*a) : val a c x y=col a c x y := by unfold val; split <;> first | apply agree hc ‹_› hy | rfl
 
 -- Projection.lean
-namespace Rook
 def key (a c i j : Nat) := i<2*a+c ∧ j<2*a+c ∧ (i<2*a ∨ j<2*a)
-theorem bounds {a c x y z} (hc : 0<c) (hd : c≤2*a) (h : (x,y,z) ∈ exterior a c) : key a c x y ∧ key a c x z ∧ key a c y z := by
+lemma bounds {a c x y z} (hc : 0<c) (hd : c≤2*a) (h : (x,y,z) ∈ Q1 a c) : key a c x y ∧ key a c x z ∧ key a c y z := by
   obtain ⟨hx,hy,hxy,e⟩ := xy.mp h
   by_cases h1 : x<2*a
   · rw [useRow h1] at e
@@ -167,9 +145,9 @@ theorem bounds {a c x y z} (hc : 0<c) (hd : c≤2*a) (h : (x,y,z) ∈ exterior a
   · have h2 : y<2*a := by omega
     rw [useCol hc h2,col_outer h2 (by omega) hx] at e
     have := plus_lt h2 (B_lt (show x-c<2*a by omega)); unfold key; omega
- theorem projXY {a c x y} : (∃ z, (x,y,z) ∈ exterior a c) ↔ key a c x y := by simp [xy,key]
-private theorem solveShift {m k z} (hk : k<m) (hz : z<m) : plus m (diff m k z) k=z := by (simp only [plus,diff,A,Ai,B,Bi] at *; grind (splits := 16) +splitIte)
-theorem projXZ {a c x z} (hc : 0<c) (hd : c≤2*a) : (∃ y, (x,y,z) ∈ exterior a c) ↔ key a c x z := by
+ lemma projXY {a c x y} : (∃ z, (x,y,z) ∈ Q1 a c) ↔ key a c x y := by simp [xy,key]
+lemma solveShift {m k z} (hk : k<m) (hz : z<m) : plus m (diff m k z) k=z := by (simp only [plus,diff,A,Ai,B,Bi] at *; grind (splits := 16) +splitIte)
+lemma projXZ {a c x z} (hc : 0<c) (hd : c≤2*a) : (∃ y, (x,y,z) ∈ Q1 a c) ↔ key a c x z := by
   constructor
   · rintro ⟨_,h⟩; exact (bounds hc hd h).2.1
   rintro ⟨hi,hz,hor⟩
@@ -184,7 +162,7 @@ theorem projXZ {a c x z} (hc : 0<c) (hd : c≤2*a) : (∃ y, (x,y,z) ∈ exterio
     have ht : t<2*a := diff_lt hk hzi
     refine ⟨t,xy.mpr ⟨by omega,by omega,by omega,?_⟩⟩
     rw [useCol hc ht,col_outer ht (by omega) hi]; exact solveShift hk hzi
-theorem projYZ {a c y z} (hc : 0<c) (hd : c≤2*a) : (∃ x, (x,y,z) ∈ exterior a c) ↔ key a c y z := by
+lemma projYZ {a c y z} (hc : 0<c) (hd : c≤2*a) : (∃ x, (x,y,z) ∈ Q1 a c) ↔ key a c y z := by
   constructor
   · rintro ⟨_,h⟩; exact (bounds hc hd h).2.2
   rintro ⟨hi,hz,hor⟩
@@ -199,20 +177,18 @@ theorem projYZ {a c y z} (hc : 0<c) (hd : c≤2*a) : (∃ x, (x,y,z) ∈ exterio
     have ht : t<2*a := diff_lt hk hzi
     refine ⟨t,xy.mpr ⟨by omega,by omega,by omega,?_⟩⟩
     rw [useRow ht,row_outer ht (by omega) hi]; exact solveShift hk hzi
-end Rook
 
 -- Joined.lean
-namespace Rook
 def tx (d : Nat) (p : Pt) : Pt := (p.1,d+p.2.1,d+p.2.2)
 def ty (d : Nat) (p : Pt) : Pt := (d+p.1,p.2.1,d+p.2.2)
 def tz (d : Nat) (p : Pt) : Pt := (d+p.1,d+p.2.1,p.2.2)
 def joined (a c : Nat) (S H : List Pt) :=
  let d := 2*a+c
- exterior a c ++ S.map (shift (2*a)) ++ H.map (tx d) ++ H.map (ty d) ++ H.map (tz d)
-private theorem liftCov {f : Pt → Pt} {H p} (hf : ∀ q r, line q r → line (f q) (f r)) (h : covers H p) : covers (H.map f) (f p) := by
+ Q1 a c ++ S.map (shift (2*a)) ++ H.map (tx d) ++ H.map (ty d) ++ H.map (tz d)
+lemma liftCov {f : Pt → Pt} {H p} (hf : ∀ q r, line q r → line (f q) (f r)) (h : covers H p) : covers (H.map f) (f p) := by
  obtain ⟨q,hq,hl⟩ := h; exact ⟨_,List.mem_map.mpr ⟨q,hq,rfl⟩,hf _ _ hl⟩
-private theorem includeCov {A B : List Pt} {p} (inc : ∀ t ∈ A,t ∈ B) (h : covers A p) : covers B p := by obtain ⟨q,hq,hl⟩ := h; exact ⟨_,inc _ hq,hl⟩
-theorem joinedCoverage {a c : Nat} {S H : List Pt} (hc : 0<c) (hd : c≤2*a)
+lemma includeCov {A B : List Pt} {p} (inc : ∀ t ∈ A,t ∈ B) (h : covers A p) : covers B p := by obtain ⟨q,hq,hl⟩ := h; exact ⟨_,inc _ hq,hl⟩
+lemma joinedCoverage {a c : Nat} {S H : List Pt} (hc : 0<c) (hd : c≤2*a)
  (seed : ∀ p,board (2*c) p → covers S p) (child : ∀ p,board (2*a) p → covers H p)
  (p : Pt) (hp : board (6*a+2*c) p) : covers (joined a c S H) p := by
  obtain ⟨x,y,z⟩ := p
@@ -249,11 +225,9 @@ theorem joinedCoverage {a c : Nat} {S H : List Pt} (hc : 0<c) (hd : c≤2*a)
  dsimp [d] at htx hty htz
  have t := shiftedCoverage seed (x:=x) (y:=y) (z:=z) (m:=2*a) (by omega) (by omega) (by omega) (by omega)
  exact includeCov (fun _ ht => by simp only [joined,List.mem_append]; solve_by_elim (maxDepth := 6) [Or.inl, Or.inr]) t
-end Rook
 
 -- Cost.lean
-namespace Rook
-private theorem rowsLength {a c} (n : Nat) : ((List.range n).flatMap fun x => (List.range (width a c x)).map fun y => (x,y,val a c x y)).length = n*(2*a) + min n (2*a)*c := by
+lemma rowsLength {a c} (n : Nat) : ((List.range n).flatMap fun x => (List.range (width a c x)).map fun y => (x,y,val a c x y)).length = n*(2*a) + min n (2*a)*c := by
  induction n with
  | zero => simp
  | succ n ih =>
@@ -261,38 +235,34 @@ private theorem rowsLength {a c} (n : Nat) : ((List.range n).flatMap fun x => (L
    by_cases h : n<2*a
    · simp only [width,h,ite_true,ite_false, Nat.min_eq_left (Nat.le_of_lt h),Nat.min_eq_left (show n+1≤2*a by omega)]; grind
    · simp only [width,h,ite_true,ite_false, Nat.min_eq_right (show 2*a≤n by omega),Nat.min_eq_right (show 2*a≤n+1 by omega)]; grind
- theorem extLength (a c : Nat) : (exterior a c).length = (2*a+c)*(2*a)+(2*a)*c := by unfold exterior; rw [rowsLength,Nat.min_eq_right (by omega)]
- theorem joinedLength (a c S H) : (joined a c S H).length = (2*a+c)*(2*a)+(2*a)*c+S.length+3*H.length := by simp [joined,extLength]; omega
-end Rook
+ lemma extLength (a c : Nat) : (Q1 a c).length = (2*a+c)*(2*a)+(2*a)*c := by unfold Q1; rw [rowsLength,Nat.min_eq_right (by omega)]
+ lemma joinedLength (a c S H) : (joined a c S H).length = (2*a+c)*(2*a)+(2*a)*c+S.length+3*H.length := by simp [joined,extLength]; omega
 
 -- CostResidues.lean
-namespace Rook
 def F (n : Nat) := (n*(n+1)+5)/6
- theorem cost6 (n : Nat) : F (n+6)=F n+2*n+7 := by
+ lemma cost6 (n : Nat) : F (n+6)=F n+2*n+7 := by
   have e : (n+6)*(n+6+1)+5 = n*(n+1)+5+(2*n+7)*6 := by grind
   simp [F,e,Nat.add_mul_div_right]; omega
- theorem cost18 (n : Nat) : F (n+18)=F n+6*n+57 := by
+ lemma cost18 (n : Nat) : F (n+18)=F n+6*n+57 := by
   rw [show n+18=n+6+6+6 by omega,cost6,cost6,cost6]; omega
- theorem propagateCost {d h n E : Nat} (hn : n=2*d+h) (start : d*d+3*F h=F n+E) : ∀ k : Nat, (d+6*k)*(d+6*k)+3*F (h+6*k)=F (n+18*k)+E := by
+ lemma propagateCost {d h n E : Nat} (hn : n=2*d+h) (start : d*d+3*F h=F n+E) : ∀ k : Nat, (d+6*k)*(d+6*k)+3*F (h+6*k)=F (n+18*k)+E := by
   intro k; induction k with
   | zero => simpa using start
   | succ k ih =>
     rw [Nat.mul_succ,Nat.mul_succ,←Nat.add_assoc h,←Nat.add_assoc n,cost6,cost18]; grind
-theorem cost18res (k : Nat) : (6+6*k)*(6+6*k)+3*F (6+6*k)=F (18+18*k)+0 := propagateCost (by decide) (by decide) k
-theorem cost20res (k : Nat) : (7+6*k)*(7+6*k)+3*F (6+6*k)=F (20+18*k)+0 := propagateCost (by decide) (by decide) k
-theorem cost22res (k : Nat) : (8+6*k)*(8+6*k)+3*F (6+6*k)=F (22+18*k)+0 := propagateCost (by decide) (by decide) k
-theorem cost24res (k : Nat) : (8+6*k)*(8+6*k)+3*F (8+6*k)=F (24+18*k)+0 := propagateCost (by decide) (by decide) k
-theorem cost26res (k : Nat) : (9+6*k)*(9+6*k)+3*F (8+6*k)=F (26+18*k)+0 := propagateCost (by decide) (by decide) k
-theorem cost28res (k : Nat) : (10+6*k)*(10+6*k)+3*F (8+6*k)=F (28+18*k)+0 := propagateCost (by decide) (by decide) k
-theorem cost30res (k : Nat) : (11+6*k)*(11+6*k)+3*F (8+6*k)=F (30+18*k)+2 := propagateCost (by decide) (by decide) k
-theorem cost32res (k : Nat) : (12+6*k)*(12+6*k)+3*F (8+6*k)=F (32+18*k)+4 := propagateCost (by decide) (by decide) k
-theorem cost34res (k : Nat) : (13+6*k)*(13+6*k)+3*F (8+6*k)=F (34+18*k)+6 := propagateCost (by decide) (by decide) k
-end Rook
+lemma cost18res (k : Nat) : (6+6*k)*(6+6*k)+3*F (6+6*k)=F (18+18*k)+0 := propagateCost (by decide) (by decide) k
+lemma cost20res (k : Nat) : (7+6*k)*(7+6*k)+3*F (6+6*k)=F (20+18*k)+0 := propagateCost (by decide) (by decide) k
+lemma cost22res (k : Nat) : (8+6*k)*(8+6*k)+3*F (6+6*k)=F (22+18*k)+0 := propagateCost (by decide) (by decide) k
+lemma cost24res (k : Nat) : (8+6*k)*(8+6*k)+3*F (8+6*k)=F (24+18*k)+0 := propagateCost (by decide) (by decide) k
+lemma cost26res (k : Nat) : (9+6*k)*(9+6*k)+3*F (8+6*k)=F (26+18*k)+0 := propagateCost (by decide) (by decide) k
+lemma cost28res (k : Nat) : (10+6*k)*(10+6*k)+3*F (8+6*k)=F (28+18*k)+0 := propagateCost (by decide) (by decide) k
+lemma cost30res (k : Nat) : (11+6*k)*(11+6*k)+3*F (8+6*k)=F (30+18*k)+2 := propagateCost (by decide) (by decide) k
+lemma cost32res (k : Nat) : (12+6*k)*(12+6*k)+3*F (8+6*k)=F (32+18*k)+4 := propagateCost (by decide) (by decide) k
+lemma cost34res (k : Nat) : (13+6*k)*(13+6*k)+3*F (8+6*k)=F (34+18*k)+6 := propagateCost (by decide) (by decide) k
 
 -- Unique.lean
-namespace Rook
-private theorem shiftCancel {m i j k} (hi : i<m) (hj : j<m) (hk : k<m) (e : plus m i k=plus m j k) : i=j := by (simp only [plus,diff,A,Ai,B,Bi] at *; grind (splits := 16) +splitIte)
-theorem rowUnique {a c x z j k} (hc : 0<c) (hd : c≤2*a) (h : (x,j,z) ∈ exterior a c) (l : (x,k,z) ∈ exterior a c) : j=k := by
+lemma shiftCancel {m i j k} (hi : i<m) (hj : j<m) (hk : k<m) (e : plus m i k=plus m j k) : i=j := by (simp only [plus,diff,A,Ai,B,Bi] at *; grind (splits := 16) +splitIte)
+lemma rowUnique {a c x z j k} (hc : 0<c) (hd : c≤2*a) (h : (x,j,z) ∈ Q1 a c) (l : (x,k,z) ∈ Q1 a c) : j=k := by
  obtain ⟨x₁,y₁,u₁,e₁⟩ := xy.mp h
  obtain ⟨x₂,y₂,u₂,e₂⟩ := xy.mp l
  by_cases hi : x<2*a
@@ -304,7 +274,7 @@ theorem rowUnique {a c x z j k} (hc : 0<c) (hd : c≤2*a) (h : (x,j,z) ∈ exter
    rw [useCol hc hj,col_outer hj (by omega) x₁] at e₁
    rw [useCol hc hk,col_outer hk (by omega) x₂] at e₂
    exact shiftCancel hj hk (B_lt (by omega)) (e₁.trans e₂.symm)
-theorem colUnique {a c y z j k} (hc : 0<c) (hd : c≤2*a) (h : (j,y,z) ∈ exterior a c) (l : (k,y,z) ∈ exterior a c) : j=k := by
+lemma colUnique {a c y z j k} (hc : 0<c) (hd : c≤2*a) (h : (j,y,z) ∈ Q1 a c) (l : (k,y,z) ∈ Q1 a c) : j=k := by
  obtain ⟨x₁,y₁,u₁,e₁⟩ := xy.mp h
  obtain ⟨x₂,y₂,u₂,e₂⟩ := xy.mp l
  by_cases hi : y<2*a
@@ -316,32 +286,28 @@ theorem colUnique {a c y z j k} (hc : 0<c) (hd : c≤2*a) (h : (j,y,z) ∈ exter
    rw [useRow hj,row_outer hj (by omega) y₁] at e₁
    rw [useRow hk,row_outer hk (by omega) y₂] at e₂
    exact shiftCancel hj hk (A_lt (by omega)) (e₁.trans e₂.symm)
-theorem exteriorUnique {a c} (hc : 0<c) (hd : c≤2*a) {p q : Pt} (hp : p ∈ exterior a c) (hq : q ∈ exterior a c) (hl : line p q) : p=q := by
+lemma exteriorUnique {a c} (hc : 0<c) (hd : c≤2*a) {p q : Pt} (hp : p ∈ Q1 a c) (hq : q ∈ Q1 a c) (hl : line p q) : p=q := by
  obtain ⟨x,y,z⟩ := p; obtain ⟨u,v,w⟩ := q
  rcases hl with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩
  · have := (xy.mp hp).2.2.2.symm.trans (xy.mp hq).2.2.2; congr
  · have := rowUnique hc hd hp hq; congr
  · have := colUnique hc hd hp hq; congr
-end Rook
 
 -- ExteriorIndependent.lean
-namespace Rook
- theorem exteriorNodup (a c : Nat) : (exterior a c).Nodup := by
+ lemma exteriorNodup (a c : Nat) : (Q1 a c).Nodup := by
   apply List.pairwise_flatMap.mpr
   constructor
   · intro x _; apply List.pairwise_map.mpr; exact List.nodup_range.imp (fun h e => h (congrArg (fun p : Pt => p.2.1) e))
   · apply List.nodup_range.imp; intro x y h p hp q hq
     obtain ⟨i,_,rfl⟩ := List.mem_map.mp hp; obtain ⟨j,_,rfl⟩ := List.mem_map.mp hq
     intro e; exact h (congrArg Prod.fst e)
- theorem exteriorIndependent {a c} (hc : 0<c) (hd : c≤2*a) : (exterior a c).Pairwise (fun p q => ¬line p q) := (exteriorNodup a c).imp_of_mem (fun hp hq ne hl => ne (exteriorUnique hc hd hp hq hl))
-end Rook
+ lemma exteriorIndependent {a c} (hc : 0<c) (hd : c≤2*a) : (Q1 a c).Pairwise (fun p q => ¬line p q) := (exteriorNodup a c).imp_of_mem (fun hp hq ne hl => ne (exteriorUnique hc hd hp hq hl))
 
 -- Parts.lean
-namespace Rook
 def indep (S : List Pt) := S.Pairwise fun p q => ¬line p q
 def cube (d : Nat) (p : Pt) := p.1<d ∧ p.2.1<d ∧ p.2.2<d
 def parts (d : Nat) (C H : List Pt) := C ++ H.map (tx d) ++ H.map (ty d) ++ H.map (tz d)
-theorem partsIndependent {d C H} (ci : indep C) (hi : indep H) (cc : ∀ p ∈ C,cube d p) (ch : ∀ p ∈ H,cube d p) : indep (parts d C H) := by
+lemma partsIndependent {d C H} (ci : indep C) (hi : indep H) (cc : ∀ p ∈ C,cube d p) (ch : ∀ p ∈ H,cube d p) : indep (parts d C H) := by
  let X := H.map (tx d); let Y := H.map (ty d); let Z := H.map (tz d)
  have iX : indep X := List.pairwise_map.mpr (hi.imp (fun h l => h (by simpa [tx,line] using l)))
  have bX : ∀ p ∈ X, p.1<d ∧ d≤p.2.1 ∧ d≤p.2.2 := by
@@ -360,12 +326,10 @@ theorem partsIndependent {d C H} (ci : indep C) (hi : indep H) (cc : ∀ p ∈ C
  all_goals first | have b := cc p hp; unfold cube at b | have b := bX p hp | have b := bY p hp
  all_goals first | have t := bX q hq | have t := bY q hq | have t := bZ q hq
  all_goals unfold line at hl; omega
-end Rook
 
 -- JoinValid.lean
-namespace Rook
-theorem joinedIndependent {a c S H} (hc : 0<c) (hd : c≤2*a) (si : indep S) (sc : ∀ p ∈ S,cube c p) (hi : indep H) (hb : ∀ p ∈ H,board (2*a) p) : indep (joined a c S H) := by
- apply partsIndependent (C:=exterior a c ++ S.map (shift (2*a))) (H:=H)
+lemma joinedIndependent {a c S H} (hc : 0<c) (hd : c≤2*a) (si : indep S) (sc : ∀ p ∈ S,cube c p) (hi : indep H) (hb : ∀ p ∈ H,board (2*a) p) : indep (joined a c S H) := by
+ apply partsIndependent (C:=Q1 a c ++ S.map (shift (2*a))) (H:=H)
  · apply List.pairwise_append.mpr
    refine ⟨exteriorIndependent hc hd,List.pairwise_map.mpr (si.imp (fun h l => h (by simpa [line,shift] using l))),?_⟩
    intro ⟨x,y,z⟩ hp t ht; obtain ⟨q,_,rfl⟩ := List.mem_map.mp ht
@@ -376,43 +340,39 @@ theorem joinedIndependent {a c S H} (hc : 0<c) (hd : c≤2*a) (si : indep S) (sc
    · obtain ⟨x,y,z⟩ := p; obtain ⟨b₁,b₂,b₃⟩ := bounds hc hd he; unfold key at *; change x<_ ∧ y<_ ∧ z<_; omega
    · obtain ⟨q,hq,rfl⟩ := List.mem_map.mp hs; have b := sc q hq; unfold cube at *; simp [shift]; omega
  · intro p hp; have b := hb p hp; unfold board at b; unfold cube; omega
-theorem joinedBoard {a c S H} (hc : 0<c) (hd : c≤2*a) (sb : ∀ p ∈ S,board (2*c) p) (hb : ∀ p ∈ H,board (2*a) p) : ∀ p ∈ joined a c S H,board (6*a+2*c) p := by
+lemma joinedBoard {a c S H} (hc : 0<c) (hd : c≤2*a) (sb : ∀ p ∈ S,board (2*c) p) (hb : ∀ p ∈ H,board (2*a) p) : ∀ p ∈ joined a c S H,board (6*a+2*c) p := by
  intro p hp; simp only [joined,List.mem_append] at hp
  rcases hp with (((he|hs)|hx)|hy)|hz
  · obtain ⟨x,y,z⟩ := p; obtain ⟨b₁,b₂,b₃⟩ := bounds hc hd he; unfold key at *; change x+y+z<_; omega
  all_goals obtain ⟨q,hq,rfl⟩ := List.mem_map.mp (by assumption)
  all_goals first | have b := sb q hq | have b := hb q hq
  all_goals simp only [board,shift,tx,ty,tz] at *; omega
-end Rook
 
 -- Cyclic.lean
-namespace Rook
 def cyclic (d : Nat) := (List.range d).flatMap fun x => (List.range d).map fun y => (x,y,plus d x y)
-theorem cyclicMem {d x y z} : (x,y,z) ∈ cyclic d ↔ x<d ∧ y<d ∧ plus d x y=z := by simp [cyclic]; grind
-theorem cyclicCube {d p} (hp : p ∈ cyclic d) : cube d p := by obtain ⟨x,y,z⟩ := p; obtain ⟨hx,hy,rfl⟩ := cyclicMem.mp hp; exact ⟨hx,hy,plus_lt hx hy⟩
-theorem cyclicIndependent (d : Nat) : indep (cyclic d) := by
+lemma cyclicMem {d x y z} : (x,y,z) ∈ cyclic d ↔ x<d ∧ y<d ∧ plus d x y=z := by simp [cyclic]; grind
+lemma cyclicCube {d p} (hp : p ∈ cyclic d) : cube d p := by obtain ⟨x,y,z⟩ := p; obtain ⟨hx,hy,rfl⟩ := cyclicMem.mp hp; exact ⟨hx,hy,plus_lt hx hy⟩
+lemma cyclicIndependent (d : Nat) : indep (cyclic d) := by
  apply List.pairwise_flatMap.mpr; constructor
  · intro x hx; apply List.pairwise_map.mpr; apply List.nodup_range.imp_of_mem
    intro i j hi hj ne hl; simp only [List.mem_range] at *; simp only [line] at hl; (simp only [plus,diff,A,Ai,B,Bi] at *; grind (splits := 16) +splitIte)
  · apply List.nodup_range.imp_of_mem; intro x y hx hy ne p hp q hq
    obtain ⟨i,hi,rfl⟩ := List.mem_map.mp hp; obtain ⟨j,hj,rfl⟩ := List.mem_map.mp hq
    simp only [List.mem_range] at *; intro hl; simp only [line] at hl; (simp only [plus,diff,A,Ai,B,Bi] at *; grind (splits := 16) +splitIte)
-theorem cyclicLength (d : Nat) : (cyclic d).length=d*d := by
+lemma cyclicLength (d : Nat) : (cyclic d).length=d*d := by
  have h : ∀ n : Nat, ((List.range n).flatMap fun x => (List.range d).map fun y => (x,y,plus d x y)).length=n*d := by
   intro n; induction n with
   | zero => simp
   | succ n ih => rw [List.range_succ,List.flatMap_append,List.length_append,ih]; simp [Nat.succ_mul]
  exact h d
-end Rook
 
 -- Ordinary.lean
-namespace Rook
 def good (n : Nat) (S : List Pt) := (∀ p,board n p → covers S p) ∧ indep S ∧ (∀ p ∈ S,board n p) ∧ S.length=F n
 def existsGood (n : Nat) := ∃ S,good n S
-private theorem ordinary_liftCov {f : Pt → Pt} {H p} (hf : ∀ q r, line q r → line (f q) (f r)) (h : covers H p) : covers (H.map f) (f p) := by
+lemma ordinary_liftCov {f : Pt → Pt} {H p} (hf : ∀ q r, line q r → line (f q) (f r)) (h : covers H p) : covers (H.map f) (f p) := by
  obtain ⟨q,hq,hl⟩ := h; exact ⟨_,List.mem_map.mpr ⟨q,hq,rfl⟩,hf _ _ hl⟩
-private theorem ordinary_includeCov {A B : List Pt} {p} (inc : ∀ t ∈ A,t ∈ B) (h : covers A p) : covers B p := by obtain ⟨q,hq,hl⟩ := h; exact ⟨_,inc _ hq,hl⟩
-theorem ordinary {d h : Nat} (hh : h≤d) (hn : 3*d≤2*d+h+2) (count : d*d+3*F h=F (2*d+h)) (ih : existsGood h) : existsGood (2*d+h) := by
+lemma ordinary_includeCov {A B : List Pt} {p} (inc : ∀ t ∈ A,t ∈ B) (h : covers A p) : covers B p := by obtain ⟨q,hq,hl⟩ := h; exact ⟨_,inc _ hq,hl⟩
+lemma ordinary {d h : Nat} (hh : h≤d) (hn : 3*d≤2*d+h+2) (count : d*d+3*F h=F (2*d+h)) (ih : existsGood h) : existsGood (2*d+h) := by
  obtain ⟨H,cov,ind,bd,sz⟩ := ih
  refine ⟨parts d (cyclic d) H,?_,partsIndependent (cyclicIndependent d) ind (fun _ => cyclicCube) (fun p hp => by have b := bd p hp; unfold board at b; unfold cube; omega),?_,?_⟩
  · intro ⟨x,y,z⟩ hp; change x+y+z<2*d+h at hp
@@ -446,87 +406,69 @@ theorem ordinary {d h : Nat} (hh : h≤d) (hn : 3*d≤2*d+h+2) (count : d*d+3*F 
    · have b := cyclicCube he; unfold cube at b; unfold board; omega
    all_goals obtain ⟨q,hq,rfl⟩ := List.mem_map.mp (by assumption); have b := bd q hq; simp only [board,tx,ty,tz] at *; omega
  · simp [parts,cyclicLength,sz]; omega
-end Rook
 
 -- Base2.lean
-namespace Rook
 def b2 : List Pt := [(0, 0, 0)]
-theorem base2 : (∀ p, board 2 p → covers b2 p) ∧ (b2.Pairwise (fun p q => ¬ line p q)) ∧ (∀ p ∈ b2, board 2 p) ∧ b2.length = 1 := by
+lemma base2 : (∀ p, board 2 p → covers b2 p) ∧ (b2.Pairwise (fun p q => ¬ line p q)) ∧ (∀ p ∈ b2, board 2 p) ∧ b2.length = 1 := by
   refine ⟨fromCheck ?_, ?_⟩ <;> decide_cbv
-end Rook
 
 -- Base4.lean
-namespace Rook
 def b4 : List Pt := [(0, 0, 0), (0, 1, 1), (1, 0, 1), (1, 1, 0)]
-theorem base4 : (∀ p, board 4 p → covers b4 p) ∧ (b4.Pairwise (fun p q => ¬ line p q)) ∧ (∀ p ∈ b4, board 4 p) ∧ b4.length = 4 := by
+lemma base4 : (∀ p, board 4 p → covers b4 p) ∧ (b4.Pairwise (fun p q => ¬ line p q)) ∧ (∀ p ∈ b4, board 4 p) ∧ b4.length = 4 := by
   refine ⟨fromCheck ?_, ?_⟩ <;> decide_cbv
-end Rook
 
 -- Base6.lean
-namespace Rook
 abbrev b6 := S3
-theorem base6 : (∀ p, board 6 p → covers b6 p) ∧ (b6.Pairwise (fun p q => ¬ line p q)) ∧ (∀ p ∈ b6, board 6 p) ∧ b6.length = 7 := by
+lemma base6 : (∀ p, board 6 p → covers b6 p) ∧ (b6.Pairwise (fun p q => ¬ line p q)) ∧ (∀ p ∈ b6, board 6 p) ∧ b6.length = 7 := by
   refine ⟨fromCheck ?_, ?_⟩ <;> decide_cbv
-end Rook
 
 -- Base8.lean
-namespace Rook
 abbrev b8 := S4
-theorem base8 : (∀ p, board 8 p → covers b8 p) ∧ (b8.Pairwise (fun p q => ¬ line p q)) ∧ (∀ p ∈ b8, board 8 p) ∧ b8.length = 12 := by
+lemma base8 : (∀ p, board 8 p → covers b8 p) ∧ (b8.Pairwise (fun p q => ¬ line p q)) ∧ (∀ p ∈ b8, board 8 p) ∧ b8.length = 12 := by
   refine ⟨fromCheck ?_, ?_⟩ <;> decide_cbv
-end Rook
 
 -- Base10.lean
-namespace Rook
 abbrev b10 := S5
-theorem base10 : (∀ p, board 10 p → covers b10 p) ∧ (b10.Pairwise (fun p q => ¬ line p q)) ∧ (∀ p ∈ b10, board 10 p) ∧ b10.length = 19 := by
+lemma base10 : (∀ p, board 10 p → covers b10 p) ∧ (b10.Pairwise (fun p q => ¬ line p q)) ∧ (∀ p ∈ b10, board 10 p) ∧ b10.length = 19 := by
   refine ⟨fromCheck ?_, ?_⟩ <;> decide_cbv
-end Rook
 
 -- Base12.lean
-namespace Rook
 def b12 : List Pt := [(0, 0, 0), (0, 1, 4), (0, 2, 3), (0, 3, 2), (0, 4, 1), (1, 0, 4), (1, 1, 3), (1, 2, 2), (1, 3, 1), (1, 4, 0), (2, 0, 3), (2, 1, 2), (2, 2, 1), (2, 3, 0), (3, 0, 2), (3, 1, 1), (3, 2, 0), (4, 0, 1), (4, 1, 0), (3, 3, 3), (0, 5, 5), (2, 4, 4), (4, 2, 4), (4, 4, 2), (5, 0, 5), (5, 5, 0)]
-theorem base12 : (∀ p, board 12 p → covers b12 p) ∧ (b12.Pairwise (fun p q => ¬ line p q)) ∧ (∀ p ∈ b12, board 12 p) ∧ b12.length = 26 := by
+lemma base12 : (∀ p, board 12 p → covers b12 p) ∧ (b12.Pairwise (fun p q => ¬ line p q)) ∧ (∀ p ∈ b12, board 12 p) ∧ b12.length = 26 := by
   refine ⟨fromCheck ?_, ?_⟩ <;> decide_cbv
-end Rook
 
 -- Base14.lean
-namespace Rook
 def b14 : List Pt := [(0, 0, 0), (0, 1, 5), (0, 2, 4), (0, 3, 3), (0, 4, 2), (0, 5, 1), (1, 0, 5), (1, 1, 4), (1, 2, 3), (1, 3, 2), (1, 4, 1), (1, 5, 0), (2, 0, 4), (2, 1, 3), (2, 2, 2), (2, 3, 1), (2, 4, 0), (3, 0, 3), (3, 1, 2), (3, 2, 1), (3, 3, 0), (4, 0, 2), (4, 1, 1), (4, 2, 0), (5, 0, 1), (5, 1, 0), (3, 4, 4), (4, 3, 4), (4, 4, 3), (0, 6, 6), (2, 5, 5), (5, 2, 5), (5, 5, 2), (6, 0, 6), (6, 6, 0)]
-theorem base14 : (∀ p, board 14 p → covers b14 p) ∧ (b14.Pairwise (fun p q => ¬ line p q)) ∧ (∀ p ∈ b14, board 14 p) ∧ b14.length = 35 := by
+lemma base14 : (∀ p, board 14 p → covers b14 p) ∧ (b14.Pairwise (fun p q => ¬ line p q)) ∧ (∀ p ∈ b14, board 14 p) ∧ b14.length = 35 := by
   refine ⟨fromCheck ?_, ?_⟩
   · intro x hx
     have hxlt := List.mem_range.mp hx
     have hs : x=0 ∨ x=1 ∨ x=2 ∨ x=3 ∨ x=4 ∨ x=5 ∨ x=6 ∨ x=7 ∨ x=8 ∨ x=9 ∨ x=10 ∨ x=11 ∨ x=12 ∨ x=13 := by omega
     rcases hs with hs | hs | hs | hs | hs | hs | hs | hs | hs | hs | hs | hs | hs | hs <;> subst x <;> decide_cbv
   · decide_cbv
-end Rook
 
 -- Base16.lean
-namespace Rook
 def b16 : List Pt := [(0, 0, 1), (0, 1, 0), (1, 0, 0), (0, 2, 4), (0, 3, 3), (0, 4, 2), (1, 1, 4), (1, 2, 3), (1, 3, 2), (1, 4, 1), (2, 0, 4), (2, 1, 3), (2, 2, 2), (2, 3, 1), (2, 4, 0), (3, 0, 3), (3, 1, 2), (3, 2, 1), (3, 3, 0), (4, 0, 2), (4, 1, 1), (4, 2, 0), (0, 5, 5), (5, 0, 5), (5, 5, 0), (3, 4, 4), (4, 3, 4), (4, 4, 3), (0, 6, 6), (1, 5, 6), (1, 6, 5), (5, 1, 6), (5, 6, 1), (6, 0, 6), (6, 1, 5), (6, 5, 1), (6, 6, 0), (0, 7, 7), (2, 5, 7), (2, 7, 5), (5, 2, 7), (5, 7, 2), (7, 0, 7), (7, 2, 5), (7, 5, 2), (7, 7, 0)]
-theorem base16 : (∀ p, board 16 p → covers b16 p) ∧ (b16.Pairwise (fun p q => ¬ line p q)) ∧ (∀ p ∈ b16, board 16 p) ∧ b16.length = 46 := by
+lemma base16 : (∀ p, board 16 p → covers b16 p) ∧ (b16.Pairwise (fun p q => ¬ line p q)) ∧ (∀ p ∈ b16, board 16 p) ∧ b16.length = 46 := by
   refine ⟨fromCheck ?_, ?_⟩
   · intro x hx
     have hxlt := List.mem_range.mp hx
     have hs : x=0 ∨ x=1 ∨ x=2 ∨ x=3 ∨ x=4 ∨ x=5 ∨ x=6 ∨ x=7 ∨ x=8 ∨ x=9 ∨ x=10 ∨ x=11 ∨ x=12 ∨ x=13 ∨ x=14 ∨ x=15 := by omega
     rcases hs with hs | hs | hs | hs | hs | hs | hs | hs | hs | hs | hs | hs | hs | hs | hs | hs <;> subst x <;> decide_cbv
   · decide_cbv
-end Rook
 
 -- Induction.lean
-namespace Rook
-theorem shifted {a c S} (hc : 0<c) (hd : c≤2*a) (sg : good (2*c) S) (sc : ∀ p ∈ S,cube c p) (count : (2*a+c)*(2*a)+(2*a)*c+F (2*c)+3*F (2*a)=F (6*a+2*c)) (ih : existsGood (2*a)) : existsGood (6*a+2*c) := by
+lemma shifted {a c S} (hc : 0<c) (hd : c≤2*a) (sg : good (2*c) S) (sc : ∀ p ∈ S,cube c p) (count : (2*a+c)*(2*a)+(2*a)*c+F (2*c)+3*F (2*a)=F (6*a+2*c)) (ih : existsGood (2*a)) : existsGood (6*a+2*c) := by
  obtain ⟨H,cov,hi,hb,sz⟩ := ih
  refine ⟨_,joinedCoverage hc hd sg.1 cov,joinedIndependent hc hd sg.2.1 sc hi hb,joinedBoard hc hd sg.2.2.1 hb,?_⟩
  rw [joinedLength,sg.2.2.2,sz,count]
-theorem validS3 : good 6 S3 := by refine ⟨fromCheck seed3,?_⟩; change (S3.Pairwise _) ∧ _; decide_cbv
-theorem cubeS3 : ∀ p ∈ S3,cube 3 p := by intro p hp; simp only [S3,List.mem_cons,List.not_mem_nil,or_false] at hp; rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> unfold cube <;> decide
-theorem validS4 : good 8 S4 := by refine ⟨fromCheck seed4,?_⟩; change (S4.Pairwise _) ∧ _; decide_cbv
-theorem cubeS4 : ∀ p ∈ S4,cube 4 p := by intro p hp; simp only [S4,List.mem_cons,List.not_mem_nil,or_false] at hp; rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> unfold cube <;> decide
-theorem validS5 : good 10 S5 := by refine ⟨fromCheck seed5,?_⟩; change (S5.Pairwise _) ∧ _; decide_cbv
-theorem cubeS5 : ∀ p ∈ S5,cube 5 p := by intro p hp; simp only [S5,List.mem_cons,List.not_mem_nil,or_false] at hp; rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> unfold cube <;> decide
-theorem allEven (k : Nat) (hk : 0<k) : existsGood (2*k) := by
+lemma validS3 : good 6 S3 := by refine ⟨fromCheck seed3,?_⟩; change (S3.Pairwise _) ∧ _; decide_cbv
+lemma cubeS3 : ∀ p ∈ S3,cube 3 p := by intro p hp; simp only [S3,List.mem_cons,List.not_mem_nil,or_false] at hp; rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> unfold cube <;> decide
+lemma validS4 : good 8 S4 := by refine ⟨fromCheck seed4,?_⟩; change (S4.Pairwise _) ∧ _; decide_cbv
+lemma cubeS4 : ∀ p ∈ S4,cube 4 p := by intro p hp; simp only [S4,List.mem_cons,List.not_mem_nil,or_false] at hp; rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> unfold cube <;> decide
+lemma validS5 : good 10 S5 := by refine ⟨fromCheck seed5,?_⟩; change (S5.Pairwise _) ∧ _; decide_cbv
+lemma cubeS5 : ∀ p ∈ S5,cube 5 p := by intro p hp; simp only [S5,List.mem_cons,List.not_mem_nil,or_false] at hp; rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> unfold cube <;> decide
+lemma allEven (k : Nat) (hk : 0<k) : existsGood (2*k) := by
  induction k using Nat.strongRecOn with
  | ind k ih =>
    by_cases b1 : k=1
@@ -598,24 +540,22 @@ theorem allEven (k : Nat) (hk : 0<k) : existsGood (2*k) := by
    have out := shifted (a:=4+3*t) (c:=5) (by decide) (by omega) validS5 cubeS5 (by rw [show 6*(4+3*t)+2*5=34+18*t by omega,show 2*(4+3*t)=8+6*t by omega,show F (2*5)=19 by decide]; grind) child
    exact (show 6*(4+3*t)+2*5=2*k by dsimp [t]; omega) ▸ out
 
-end Rook
 
 -- Minimum.lean
-namespace Rook
 def facet (n : Nat) := (List.range n).flatMap fun i => (List.range (i+1)).map fun x => (i,x)
-theorem facetMem {n i x} : (i,x) ∈ facet n ↔ i<n ∧ x≤i := by simp [facet]; omega
-theorem facetNodup (n : Nat) : (facet n).Nodup := by
+lemma facetMem {n i x} : (i,x) ∈ facet n ↔ i<n ∧ x≤i := by simp [facet]; omega
+lemma facetNodup (n : Nat) : (facet n).Nodup := by
  apply List.pairwise_flatMap.mpr; constructor
  · intro i _; apply List.pairwise_map.mpr; exact List.nodup_range.imp (fun h e => h (congrArg Prod.snd e))
  · apply List.nodup_range.imp; intro i j h p hp q hq; obtain ⟨x,_,rfl⟩ := List.mem_map.mp hp; obtain ⟨y,_,rfl⟩ := List.mem_map.mp hq; exact fun e => h (congrArg Prod.fst e)
-theorem facetLength (n : Nat) : 2*(facet n).length=n*(n+1) := by
+lemma facetLength (n : Nat) : 2*(facet n).length=n*(n+1) := by
  induction n with
  | zero => rfl
  | succ n ih =>
    have e : (facet (n+1)).length=(facet n).length+(n+1) := by simp [facet,List.range_succ, List.flatMap_append]
    rw [e]; grind
 def hits (n : Nat) (q : Pt) : List (Nat × Nat) := [(q.1+q.2.1,q.1),(n-1-q.2.2,q.1),(n-1-q.2.2,n-1-q.2.2-q.2.1)]
-theorem lowerBound {n S} (hc : ∀ p,board n p → covers S p) : F n ≤ S.length := by
+lemma lowerBound {n S} (hc : ∀ p,board n p → covers S p) : F n ≤ S.length := by
  have sub : facet n ⊆ S.flatMap (hits n) := by
   intro ⟨i,x⟩ hp; obtain ⟨hi,hx⟩ := facetMem.mp hp
   obtain ⟨q,hq,hl⟩ := hc (x,i-x,n-1-i) (by change x+(i-x)+(n-1-i)<n; omega)
@@ -628,8 +568,9 @@ theorem lowerBound {n S} (hc : ∀ p,board n p → covers S p) : F n ≤ S.lengt
   | nil => rfl
   | cons t ts ih => simp [hits,List.flatMap_cons] at *; omega
  rw [e] at h; have := facetLength n; unfold F; omega
- theorem exactMinimum (k : Nat) (hk : 0<k) : ∃ S : List Pt, good (2*k) S ∧ ∀ T : List Pt, (∀ p, board (2*k) p → covers T p) → S.length ≤ T.length := by
+ lemma exactMinimum (k : Nat) (hk : 0<k) : ∃ S : List Pt, good (2*k) S ∧ ∀ T : List Pt, (∀ p, board (2*k) p → covers T p) → S.length ≤ T.length := by
   obtain ⟨S,hs⟩ := allEven k hk; exact ⟨S,hs,fun _ ht => hs.2.2.2 ▸ lowerBound ht⟩
+
 end Rook
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a345716.main := by

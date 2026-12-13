@@ -1,6 +1,9 @@
 import OMAStatements.S_mo_104197
 import Mathlib
 
+-- Credit: @HaithamAmar (shorter-proof submission).
+-- Based on Genbox's accepted disproof in PR #34903.
+
 open OMA.S_mo_104197
 
 private theorem powerTangent {x y α : ℝ} (hx : 0 < x) (hy : 0 ≤ y) (hα : 0 ≤ α) :
@@ -8,12 +11,12 @@ private theorem powerTangent {x y α : ℝ} (hx : 0 < x) (hy : 0 ≤ y) (hα : 0
   have hd : -1 ≤ (y-x)/x := (le_div_iff₀ hx).2 (by linarith)
   have hp : 1 ≤ 1+α := by linarith
   have hb := one_add_mul_self_le_rpow_one_add hd hp
-  rw [show 1+(y-x)/x = y/x by field_simp [hx.ne'] <;> ring, Real.div_rpow hy hx.le] at hb
+  rw [show 1+(y-x)/x = y/x by field_simp [hx.ne']; ring, Real.div_rpow hy hx.le] at hb
   have hs := (le_div_iff₀ (Real.rpow_pos_of_pos hx (1+α))).1 hb
   calc
     _ = (1+(1+α)*((y-x)/x))*x^(1+α) := by
       rw [Real.rpow_one_add' hx.le (by positivity : 1+α ≠ 0)]
-      field_simp [hx.ne'] <;> ring
+      field_simp [hx.ne']
     _ ≤ _ := hs
 
 private theorem powerDifference {y α : ℝ} (hy : 1 ≤ y) (hα : 0 ≤ α) :
@@ -70,35 +73,27 @@ private theorem ratioBound {α a b δ : ℝ}
   have hlinear : N+s*y^α*(δ^2-4*α*Real.sqrt y*δ) ≤ D := by
     nlinarith only [htang, hdiff', hxterm]
   have hcomplete := mul_nonneg (mul_nonneg hs hyA) (sq_nonneg (δ-2*α*Real.sqrt y))
-  have hdifference : s*y^α*(δ-2*α*Real.sqrt y)^2 =
-      s*y^α*(δ^2-4*α*Real.sqrt y*δ)+4*s*α^2*y^α*y := by
-    calc
-      _ = s*y^α*(δ^2-4*α*Real.sqrt y*δ)+4*s*α^2*y^α*(Real.sqrt y)^2 := by ring
-      _ = _ := by rw [Real.sq_sqrt hy.le]
-  rw [hdifference] at hcomplete
+  ring_nf at hcomplete
+  rw [Real.sq_sqrt hy.le] at hcomplete
   have hp : y^s = y*y^α := Real.rpow_one_add' hy.le (by dsimp [s]; positivity)
   have hNy : y^α*y ≤ N := by
     rw [mul_comm, ← hp]
     have hnonneg : 0 ≤ x^s := Real.rpow_nonneg hx.le _
     dsimp only [N]
     linarith
-  have hprod : 4*s*α^2*y^α*y ≤ 8*α^2*N := by
-    calc
-      _ = s*(4*α^2*(y^α*y)) := by ring
-      _ ≤ 2*(4*α^2*(y^α*y)) := mul_le_mul_of_nonneg_right hs2 (by positivity)
-      _ = (8*α^2)*(y^α*y) := by ring
-      _ ≤ _ := mul_le_mul_of_nonneg_left hNy (by positivity)
-  have hlower : (1-8*α^2)*N ≤ D := by nlinarith only [hlinear,hcomplete,hprod]
-  have hpos : 0 < 1-8*α^2 := by linarith
-  have hratio : N/D ≤ 1/(1-8*α^2) :=
-    (div_le_div_iff₀ hD hpos).2 (by simpa [mul_comm] using hlower)
-  have hlast : 1/(1-8*α^2) ≤ 1+16*α^2 := by
-    apply (div_le_iff₀ hpos).2
-    nlinarith only [mul_nonneg (show 0 ≤ 8*α^2 by positivity)
+  have hprod := mul_le_mul_of_nonneg_left hNy (show 0 ≤ 8*α^2 by positivity)
+  have hcoef := mul_le_mul_of_nonneg_right hs2
+    (show 0 ≤ 4*α^2*y^α*y by positivity)
+  have hlower : (1-8*α^2)*N ≤ D := by
+    nlinarith only [hlinear, hcomplete, hprod, hcoef]
+  have hND : N ≤ 2*D := by
+    nlinarith only [hlower, mul_nonneg (show 0 ≤ N by positivity)
       (show 0 ≤ 1-16*α^2 by linarith)]
   rw [show 1+δ^2+2*δ+a = x+δ^2+2*δ by dsimp [x]; ring,
     show 1+δ^2-2*δ+b = y+δ^2-2*δ by dsimp [y]; ring]
-  exact hratio.trans hlast
+  apply (div_le_iff₀ hD).2
+  nlinarith only [hlower,
+    mul_le_mul_of_nonneg_left hND (show 0 ≤ 8*α^2 by positivity)]
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_104197.main) := by
   rintro ⟨M, ε, hM, hε, h⟩

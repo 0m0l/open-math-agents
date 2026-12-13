@@ -16,8 +16,6 @@ Proof. Write `ζ = exp (2 π i / P)`. For each `t` the product of the first sum,
 This proof was written by this fleet (lane e142-fresh-c) from the statement.
 -/
 
-namespace E142Pars
-
 open Filter Real
 open scoped BigOperators ComplexConjugate
 
@@ -106,13 +104,7 @@ lemma parseval (P : ℕ) (hP : P ≠ 0) (g : ℕ → ℝ) :
     rw [Finset.sum_congr rfl h2, ← Finset.mul_sum]
   exact_mod_cast hC
 
-theorem pars : ∀ (N P q M : ℕ) (T : Finset ℕ), T ⊆ Finset.Icc 1 N → 2 * N < P → M * q ≤ N →
-    ∑ t ∈ Finset.range P,
-      ‖∑ x ∈ T, Complex.exp ((2 * Real.pi * (t : ℝ) * (x : ℝ) / (P : ℝ) : ℝ) * Complex.I)‖ ^ 2 *
-      ‖∑ j ∈ Finset.range M,
-        Complex.exp ((2 * Real.pi * (t : ℝ) * (j : ℝ) * (q : ℝ) / (P : ℝ) : ℝ) * Complex.I)‖ ^ 2 =
-    (P : ℝ) * ∑ u ∈ Finset.range P,
-      ((((Finset.range M).filter (fun j ↦ N ≤ u + j * q ∧ u + j * q - N ∈ T)).card : ℝ) ^ 2) := by
+theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R21_H3_R2.H1 := by
   intro N P q M T hT hP hMq
   have hP0 : P ≠ 0 := by omega
   rw [← parseval P hP0
@@ -187,8 +179,3 @@ theorem pars : ∀ (N P q M : ℕ) (T : Finset ℕ), T ⊆ Finset.Icc 1 N → 2 
         zeta P ^ (t * (p.1 + N - p.2 * q)) = zeta P ^ (t * u)), Finset.sum_const, nsmul_eq_mul, hcard,
       Complex.ofReal_natCast]
   rw [← hkey, norm_mul, norm_mul, Complex.norm_conj, norm_pow, zeta_norm P hP0, one_pow, mul_one, mul_pow]
-
-end E142Pars
-
-theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R21_H3_R2.H1 :=
-  E142Pars.pars

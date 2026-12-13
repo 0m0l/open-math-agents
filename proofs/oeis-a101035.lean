@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a101035
 import Mathlib
+open Finset Nat
 
 open ArithmeticFunction Finset
 
@@ -12,7 +13,7 @@ def Z : ArithmeticFunction ℤ := ((zeta : ArithmeticFunction ℕ) : ArithmeticF
 
 def nu : ArithmeticFunction ℤ := ⟨fun n => moebius n * n, by simp⟩
 
-def phi : ArithmeticFunction ℤ := ⟨fun n => (Nat.totient n : ℤ), by simp⟩
+def phi : ArithmeticFunction ℤ := ⟨fun n => (totient n : ℤ), by simp⟩
 
 def idZ : ArithmeticFunction ℤ := ⟨fun n => (n : ℤ), by simp⟩
 
@@ -20,26 +21,26 @@ lemma nu_mul_id : nu * idZ = 1 := by
   ext n
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · simp
-  rw [mul_apply, Nat.sum_divisorsAntidiagonal (f := fun x y => nu x * idZ y)]
+  rw [mul_apply, sum_divisorsAntidiagonal (f := fun x y => nu x * idZ y)]
   have h1 : ∀ d ∈ n.divisors, nu d * idZ (n / d) = (n : ℤ) * moebius d := by
     intro d hd
-    have hdn : d ∣ n := Nat.dvd_of_mem_divisors hd
+    have hdn : d ∣ n := dvd_of_mem_divisors hd
     obtain ⟨c, rfl⟩ := hdn
-    have hd0 : 0 < d := Nat.pos_of_mem_divisors hd
+    have hd0 : 0 < d := pos_of_mem_divisors hd
     simp only [nu, idZ, coe_mk]
     rw [Nat.mul_div_cancel_left _ hd0]
     push_cast; ring
-  rw [Finset.sum_congr rfl h1, ← Finset.mul_sum]
+  rw [sum_congr rfl h1, ← mul_sum]
   have h2 : ∑ d ∈ n.divisors, (moebius d : ℤ) = if n = 1 then 1 else 0 := by
     have := congrArg (fun f : ArithmeticFunction ℤ => f n) (show (moebius : ArithmeticFunction ℤ) * Z = 1 from moebius_mul_coe_zeta)
     simp only [mul_apply, one_apply] at this
-    rw [Nat.sum_divisorsAntidiagonal (f := fun x y => (moebius x : ℤ) * (Z y))] at this
+    rw [sum_divisorsAntidiagonal (f := fun x y => (moebius x : ℤ) * (Z y))] at this
     rw [← this]
-    apply Finset.sum_congr rfl
+    apply sum_congr rfl
     intro d hd
-    have hdn : d ∣ n := Nat.dvd_of_mem_divisors hd
+    have hdn : d ∣ n := dvd_of_mem_divisors hd
     have : n / d ≠ 0 := by
-      have := Nat.div_pos (Nat.le_of_dvd hn hdn) (Nat.pos_of_mem_divisors hd)
+      have := div_pos (le_of_dvd hn hdn) (pos_of_mem_divisors hd)
       omega
     simp [Z, natCoe_apply, zeta_apply, this]
   rw [h2, one_apply]
@@ -51,17 +52,17 @@ lemma phi_mul_zeta : phi * Z = idZ := by
   ext n
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · simp
-  rw [mul_apply, Nat.sum_divisorsAntidiagonal (f := fun x y => phi x * Z y)]
-  have : ∑ d ∈ n.divisors, phi d * Z (n / d) = ∑ d ∈ n.divisors, (Nat.totient d : ℤ) := by
-    apply Finset.sum_congr rfl
+  rw [mul_apply, sum_divisorsAntidiagonal (f := fun x y => phi x * Z y)]
+  have : ∑ d ∈ n.divisors, phi d * Z (n / d) = ∑ d ∈ n.divisors, (totient d : ℤ) := by
+    apply sum_congr rfl
     intro d hd
-    have hdn : d ∣ n := Nat.dvd_of_mem_divisors hd
+    have hdn : d ∣ n := dvd_of_mem_divisors hd
     have : n / d ≠ 0 := by
-      have := Nat.div_pos (Nat.le_of_dvd hn hdn) (Nat.pos_of_mem_divisors hd)
+      have := div_pos (le_of_dvd hn hdn) (pos_of_mem_divisors hd)
       omega
     simp [Z, natCoe_apply, zeta_apply, this, phi]
   rw [this]
-  have h := Nat.sum_totient n
+  have h := sum_totient n
   simp only [idZ, coe_mk]
   exact_mod_cast h
 
@@ -69,35 +70,35 @@ lemma Pf_eq : Pf = idZ * phi := by
   ext n
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · simp
-  rw [mul_apply, Nat.sum_divisorsAntidiagonal (f := fun x y => idZ x * phi y)]
+  rw [mul_apply, sum_divisorsAntidiagonal (f := fun x y => idZ x * phi y)]
   simp only [Pf, idZ, phi, coe_mk]
   have h0 : ∑ k ∈ Finset.Icc 1 n, ((Nat.gcd k n : ℕ) : ℤ) = ∑ k ∈ Finset.range n, ((Nat.gcd n k : ℕ) : ℤ) := by
     have e1 : ∑ k ∈ Finset.range (n + 1), ((Nat.gcd n k : ℕ) : ℤ)
         = ∑ k ∈ Finset.range n, ((Nat.gcd n k : ℕ) : ℤ) + n := by
-      rw [Finset.sum_range_succ]; simp
+      rw [sum_range_succ]; simp
     have e2 : ∑ k ∈ Finset.range (n + 1), ((Nat.gcd n k : ℕ) : ℤ)
         = ∑ k ∈ Finset.Icc 1 n, ((Nat.gcd k n : ℕ) : ℤ) + n := by
-      rw [Finset.range_eq_Ico, Finset.sum_eq_sum_Ico_succ_bot (by omega)]
+      rw [range_eq_Ico, sum_eq_sum_Ico_succ_bot (by omega)]
       simp only [Nat.gcd_zero_right]
       rw [add_comm]
       congr 1
-      apply Finset.sum_congr
+      apply sum_congr
       · ext k; simp
-      · intro k _; rw [Nat.gcd_comm]
+      · intro k _; rw [gcd_comm]
     linarith
   rw [h0]
   rw [← Finset.sum_fiberwise_of_maps_to (g := fun k => Nat.gcd n k) (t := n.divisors)]
-  · apply Finset.sum_congr rfl
+  · apply sum_congr rfl
     intro d hd
-    have hdn : d ∣ n := Nat.dvd_of_mem_divisors hd
-    rw [Finset.sum_congr rfl (g := fun _ => (d : ℤ))]
-    · rw [Finset.sum_const, Nat.totient_div_of_dvd hdn]
+    have hdn : d ∣ n := dvd_of_mem_divisors hd
+    rw [sum_congr rfl (g := fun _ => (d : ℤ))]
+    · rw [sum_const, totient_div_of_dvd hdn]
       simp [mul_comm]
     · intro k hk
-      simp only [Finset.mem_filter] at hk
+      simp only [mem_filter] at hk
       rw [hk.2]
   · intro k _
-    simp [Nat.gcd_dvd_left, hn.ne']
+    simp [gcd_dvd_left, hn.ne']
 
 def B : ArithmeticFunction ℤ := nu * (nu * Z)
 
@@ -121,10 +122,10 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a101035.main := by
     ext n
     rcases Nat.eq_zero_or_pos n with rfl | hn
     · simp
-    rw [mul_apply, Nat.sum_divisorsAntidiagonal (f := fun x y => A x * Pf y), one_apply, ← ha n hn]
-    apply Finset.sum_congr rfl
+    rw [mul_apply, sum_divisorsAntidiagonal (f := fun x y => A x * Pf y), one_apply, ← ha n hn]
+    apply sum_congr rfl
     intro d hd
-    have hd0 : d ≠ 0 := (Nat.pos_of_mem_divisors hd).ne'
+    have hd0 : d ≠ 0 := (pos_of_mem_divisors hd).ne'
     simp [A, Pf, hd0]
   have hAB : A = B := by
     calc A = A * (Pf * B) := by rw [Pf_mul_B, mul_one]
@@ -136,37 +137,37 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a101035.main := by
     simpa only [A, coe_mk, if_neg hm0] using this
   have hB : B m = ∑ n ∈ m.divisors, ∑ k ∈ (m / n).divisors,
       (moebius n * n) * (moebius k * k) := by
-    rw [B, mul_apply, Nat.sum_divisorsAntidiagonal (f := fun x y => nu x * (nu * Z) y)]
-    apply Finset.sum_congr rfl
+    rw [B, mul_apply, sum_divisorsAntidiagonal (f := fun x y => nu x * (nu * Z) y)]
+    apply sum_congr rfl
     intro n hn
-    have hnm : n ∣ m := Nat.dvd_of_mem_divisors hn
-    have hq : 0 < m / n := Nat.div_pos (Nat.le_of_dvd hm hnm) (Nat.pos_of_mem_divisors hn)
-    rw [mul_apply, Nat.sum_divisorsAntidiagonal (f := fun x y => nu x * Z y), Finset.mul_sum]
-    apply Finset.sum_congr rfl
+    have hnm : n ∣ m := dvd_of_mem_divisors hn
+    have hq : 0 < m / n := div_pos (le_of_dvd hm hnm) (pos_of_mem_divisors hn)
+    rw [mul_apply, sum_divisorsAntidiagonal (f := fun x y => nu x * Z y), mul_sum]
+    apply sum_congr rfl
     intro k hk
-    have hkq : k ∣ m / n := Nat.dvd_of_mem_divisors hk
+    have hkq : k ∣ m / n := dvd_of_mem_divisors hk
     have : m / n / k ≠ 0 := by
-      have := Nat.div_pos (Nat.le_of_dvd hq hkq) (Nat.pos_of_mem_divisors hk)
+      have := div_pos (le_of_dvd hq hkq) (pos_of_mem_divisors hk)
       omega
     simp [nu, Z, natCoe_apply, zeta_apply, this]
   rw [ham, hB]
   push_cast
-  rw [Finset.sum_div]
-  apply Finset.sum_congr rfl
+  rw [sum_div]
+  apply sum_congr rfl
   intro n hn
-  rw [Finset.sum_div]
-  apply Finset.sum_congr rfl
+  rw [sum_div]
+  apply sum_congr rfl
   intro k hk
-  have hnm : n ∣ m := Nat.dvd_of_mem_divisors hn
-  have hn0 : 0 < n := Nat.pos_of_mem_divisors hn
-  have hk0 : 0 < k := Nat.pos_of_mem_divisors hk
-  have hkq : k ∣ m / n := Nat.dvd_of_mem_divisors hk
+  have hnm : n ∣ m := dvd_of_mem_divisors hn
+  have hn0 : 0 < n := pos_of_mem_divisors hn
+  have hk0 : 0 < k := pos_of_mem_divisors hk
+  have hkq : k ∣ m / n := dvd_of_mem_divisors hk
   have hnk : n * k ∣ m := by
     obtain ⟨c, hc⟩ := hkq
     obtain ⟨e, he⟩ := hnm
     rw [he, Nat.mul_div_cancel_left _ hn0] at hc
     rw [he, hc]; exact ⟨c, by ring⟩
-  rw [Nat.cast_div hnk (by positivity)]
+  rw [cast_div hnk (by positivity)]
   have hm0 : (m : ℚ) ≠ 0 := by positivity
   have hn0' : (n : ℚ) ≠ 0 := by positivity
   have hk0' : (k : ℚ) ≠ 0 := by positivity

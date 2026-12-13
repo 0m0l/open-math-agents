@@ -108,10 +108,6 @@ theorem integral_eq_sum (hk : Monotone (knot a b n v)) {h : ℝ → ℝ} (hi : I
 
 /-! ### Facts about feasible densities -/
 
-theorem feas_meas {f : ℝ → ℝ} (hf : IsFeasible a b n v q f) : Measurable f := by
-  obtain ⟨h, _, _, _, _⟩ := hf
-  exact h
-
 theorem feas_nonneg {f : ℝ → ℝ} (hf : IsFeasible a b n v q f) (x : ℝ) : 0 ≤ f x := by
   obtain ⟨_, h, _, _, _⟩ := hf
   exact h x
@@ -483,47 +479,6 @@ theorem uniq (hk : Monotone (knot a b n v)) {f : ℝ → ℝ}
 
 /-! ### Controls: a concrete instance (`n = 2`, `[a, b] = [0, 1]`, `v = (3/10, 6/10)`,
 `q = (1/5, 7/10)`) -/
-
-/-- The breakpoints of the control instance. -/
-noncomputable def cv (i : ℕ) : ℝ := if i = 1 then 3 / 10 else 6 / 10
-
-/-- The CDF values of the control instance. -/
-noncomputable def cq (i : ℕ) : ℝ := if i = 1 then 1 / 5 else 7 / 10
-
-theorem control_hyp_mono : MonotoneOn cv (Set.Icc 1 2) := by
-  intro i hi j hj hij
-  have hi' := Set.mem_Icc.1 hi
-  have hj' := Set.mem_Icc.1 hj
-  rcases (by omega : i = 1 ∨ i = 2) with rfl | rfl <;>
-    rcases (by omega : j = 1 ∨ j = 2) with rfl | rfl <;> norm_num [cv] <;> omega
-
-theorem control_hyp_mem : ∀ i ∈ Finset.Icc 1 2, (0 : ℝ) < cv i ∧ cv i < 1 := by
-  intro i hi
-  have hi' := Finset.mem_Icc.1 hi
-  rcases (by omega : i = 1 ∨ i = 2) with rfl | rfl <;> norm_num [cv]
-
-theorem control_consistent :
-    Consistent 0 1 2 cv cq := by
-  constructor
-  · intro i hi
-    interval_cases i <;> norm_num [cumProb, cq]
-  · intro i hi
-    interval_cases i <;> norm_num [knot, cumProb, cv, cq]
-
-/-- The hypothesis of `main` holds for the control instance, so `main` is not vacuous. -/
-theorem control_data : ∃ f, IsFeasible 0 1 2 cv cq f :=
-  ⟨_, g_feasible (knot_mono 0 1 zero_lt_one 2 cv control_hyp_mono control_hyp_mem)
-    control_consistent⟩
-
-/-- The piecewise uniform density of the control instance takes the hand-computed values
-`(1/5)/(3/10) = 2/3`, `(1/2)/(3/10) = 5/3`, `(3/10)/(2/5) = 3/4` on the three pieces and `0`
-outside `(0, 1]`. -/
-theorem control_values :
-    maxEntDensity 0 1 2 cv cq (1 / 10) = 2 / 3 ∧ maxEntDensity 0 1 2 cv cq (1 / 2) = 5 / 3 ∧
-      maxEntDensity 0 1 2 cv cq (4 / 5) = 3 / 4 ∧ maxEntDensity 0 1 2 cv cq (3 / 2) = 0 ∧
-      maxEntDensity 0 1 2 cv cq (-1) = 0 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
-    simp [maxEntDensity, Finset.sum_range_succ, Set.indicator, knot, cumProb, cv, cq] <;> norm_num
 
 end OMA.P_mo_253305
 

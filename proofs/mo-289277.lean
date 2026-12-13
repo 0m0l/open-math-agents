@@ -1,14 +1,9 @@
 import OMAStatements.S_mo_289277
 import Mathlib
 
-namespace OMA.P289277
-
 open OMA.S_mo_289277
 
-theorem main : ∀ N : ℕ, ∃ (X : Type) (_ : Fintype X) (op : X → X → X), LD op ∧
-    ∀ (Y : Type) [Fintype Y], Fintype.card Y ≤ N → ∀ (n : ℕ)
-    (t : (Fin n → Y) → Y → Y) (e : X → Fin n → Y),
-      Function.Injective e → ¬ ∀ x y, e (op x y) = hull t (e x) (e y) := by
+theorem OMA.solution : type_of% @OMA.S_mo_289277.main := by
   intro N
   obtain ⟨p,hpN,hp⟩ := Nat.exists_infinite_primes (N+1)
   have : Fact p.Prime := ⟨hp⟩
@@ -34,7 +29,3 @@ theorem main : ∀ N : ℕ, ∃ (X : Type) (_ : Fintype X) (op : X → X → X),
   · exact notfix (Function.minimalPeriod_eq_one_iff_isFixedPt.mp h)
   · have bound := Function.minimalPeriod_le_card (f := F) (x := e 0 i)
     omega
-
-end OMA.P289277
-
-theorem OMA.solution : type_of% @OMA.S_mo_289277.main := OMA.P289277.main

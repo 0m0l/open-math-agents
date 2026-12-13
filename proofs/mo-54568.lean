@@ -1,1149 +1,1083 @@
 import OMAStatements.S_mo_54568
 
 /-!
-# Proof of MathOverflow 54568: Open map D⁴ → S²
+Proof of `mo-54568`: `Disk4` embeds into `Sphere2 × ℝ²` such that the first
+projection `Prod.fst ∘ f : Disk4 → Sphere2` is an open map.
 
-We construct an explicit topological embedding `f : Disk4 → Sphere2 × EuclideanSpace ℝ (Fin 2)`
-whose first-coordinate projection `Prod.fst ∘ f : Disk4 → Sphere2` is an open map.
-
-Outline:
-1. Build an explicit homeomorphism `hProd : Disk4 ≃ₜ Disk2 × Disk2` via radial rescaling between
-   the `ℓ²` norm on `ℝ⁴` and the product `max` norm on `ℝ² × ℝ²`.
-2. Build an explicit homeomorphism `hCap : Disk2 ≃ₜ Cap` onto the closed spherical cap
-   `Cap = {w ∈ S² | w 2 ≤ 99/100}` by `w 2 = (199/100) ‖u‖² - 1` and radial scaling in `(w 0, w 1)`.
-3. For each `v ∈ Disk2`, define `ψ(v) = (v 0 / 2, v 1 / 2, √(1 - ‖v‖² / 4)) ∈ S²` and an explicit
-   continuous orthogonal matrix `R(v) ∈ SO(3)` mapping `(0, 0, 1)` to `ψ(v)`.
-4. Define `Φ : Cap × Disk2 → Sphere2 × ℝ²` by `Φ(u, v) = (R(v) u, v)`. Since `Cap × Disk2` is
-   compact and `Φ` is continuous and injective, `Φ` is a topological embedding, and hence so is
-   `f = Φ ∘ (hCap × id) ∘ hProd`.
-5. Its image is `{(w, v) ∈ S² × Disk2 | ⟨w, ψ(v)⟩ ≤ 99/100}`. Strict concavity of `v ↦ ⟨w₀, ψ(v)⟩`
-   on the interior of `Disk2` and strict decrease along small rotations on `∂Disk2` (where
-   `⟨w₀, ψ(v₀)⟩ = 99/100 > √3 / 2` forces positive horizontal dot product) show that every
-   neighborhood of `v₀` in `Disk2` contains `v₁` with `⟨w₀, ψ(v₁)⟩ < 99/100`, yielding openness of
-   `Prod.fst ∘ Φ` and therefore of `Prod.fst ∘ f`.
+We identify `Disk4` radially with `D² × D²`, trivialize the closed spherical
+cap bundle `K = {(p, v) ∈ S² × D² : ⟨p, γ(v)⟩ ≤ 1/2}` via a global continuous
+orthonormal frame `(e₁(v), e₂(v), γ(v))` on `D²` and a cap homeomorphism `ψ : D² → cap`,
+and prove openness of `Prod.fst ∘ f` via an algebraic perturbation lemma on `v`.
 -/
 
-namespace MO54568Proof
+namespace Mo54568Proof
 
 open OMA.S_mo_54568
 
-abbrev E2 := EuclideanSpace ℝ (Fin 2)
-abbrev E3 := EuclideanSpace ℝ (Fin 3)
-abbrev E4 := EuclideanSpace ℝ (Fin 4)
-abbrev Disk2 := ↥(Metric.closedBall (0 : E2) 1)
+/-! ## Step 1: `EuclideanSpace` Coordinate Helpers -/
 
-noncomputable def capBound : ℝ := 99 / 100
-noncomputable def capCoeff : ℝ := 199 / 100
+private noncomputable def mk2 (a b : ℝ) : EuclideanSpace ℝ (Fin 2) :=
+  (EuclideanSpace.equiv (Fin 2) ℝ).symm ![a, b]
 
-abbrev Cap := {w : Sphere2 // w.1.ofLp 2 ≤ capBound}
+private noncomputable def mk3 (x y z : ℝ) : EuclideanSpace ℝ (Fin 3) :=
+  (EuclideanSpace.equiv (Fin 3) ℝ).symm ![x, y, z]
 
-/-! ### Helper constructors and norm formulas for EuclideanSpace -/
+private noncomputable def mk4 (a b c d : ℝ) : EuclideanSpace ℝ (Fin 4) :=
+  (EuclideanSpace.equiv (Fin 4) ℝ).symm ![a, b, c, d]
 
-def mkE2 (a b : ℝ) : E2 := WithLp.toLp 2 ![a, b]
-def mkE3 (a b c : ℝ) : E3 := WithLp.toLp 2 ![a, b, c]
-def mkE4 (a b c d : ℝ) : E4 := WithLp.toLp 2 ![a, b, c, d]
+private lemma mk2_zero (a b : ℝ) : mk2 a b 0 = a := rfl
+private lemma mk2_one (a b : ℝ) : mk2 a b 1 = b := rfl
 
-@[simp] lemma mkE2_0 (a b : ℝ) : (mkE2 a b).ofLp 0 = a := rfl
-@[simp] lemma mkE2_1 (a b : ℝ) : (mkE2 a b).ofLp 1 = b := rfl
-@[simp] lemma mkE3_0 (a b c : ℝ) : (mkE3 a b c).ofLp 0 = a := rfl
-@[simp] lemma mkE3_1 (a b c : ℝ) : (mkE3 a b c).ofLp 1 = b := rfl
-@[simp] lemma mkE3_2 (a b c : ℝ) : (mkE3 a b c).ofLp 2 = c := rfl
-@[simp] lemma mkE4_0 (a b c d : ℝ) : (mkE4 a b c d).ofLp 0 = a := rfl
-@[simp] lemma mkE4_1 (a b c d : ℝ) : (mkE4 a b c d).ofLp 1 = b := rfl
-@[simp] lemma mkE4_2 (a b c d : ℝ) : (mkE4 a b c d).ofLp 2 = c := rfl
-@[simp] lemma mkE4_3 (a b c d : ℝ) : (mkE4 a b c d).ofLp 3 = d := rfl
+private lemma mk3_zero (x y z : ℝ) : mk3 x y z 0 = x := rfl
+private lemma mk3_one (x y z : ℝ) : mk3 x y z 1 = y := rfl
+private lemma mk3_two (x y z : ℝ) : mk3 x y z 2 = z := rfl
 
-lemma norm_sq_E2 (x : E2) : ‖x‖ ^ 2 = x.ofLp 0 ^ 2 + x.ofLp 1 ^ 2 := by
-  rw [PiLp.norm_sq_eq_of_L2]
-  simp [Fin.sum_univ_two, Real.norm_eq_abs, sq_abs]
+private lemma mk4_zero (a b c d : ℝ) : mk4 a b c d 0 = a := rfl
+private lemma mk4_one (a b c d : ℝ) : mk4 a b c d 1 = b := rfl
+private lemma mk4_two (a b c d : ℝ) : mk4 a b c d 2 = c := rfl
+private lemma mk4_three (a b c d : ℝ) : mk4 a b c d 3 = d := rfl
 
-lemma norm_sq_E3 (x : E3) : ‖x‖ ^ 2 = x.ofLp 0 ^ 2 + x.ofLp 1 ^ 2 + x.ofLp 2 ^ 2 := by
-  rw [PiLp.norm_sq_eq_of_L2]
-  simp [Fin.sum_univ_three, Real.norm_eq_abs, sq_abs]
-
-lemma norm_sq_E4 (x : E4) :
-    ‖x‖ ^ 2 = x.ofLp 0 ^ 2 + x.ofLp 1 ^ 2 + x.ofLp 2 ^ 2 + x.ofLp 3 ^ 2 := by
-  rw [PiLp.norm_sq_eq_of_L2]
-  simp [Fin.sum_univ_four, Real.norm_eq_abs, sq_abs]
-
-lemma norm_E2_le_one_iff (x : E2) : x ∈ Metric.closedBall (0 : E2) 1 ↔ x.ofLp 0 ^ 2 + x.ofLp 1 ^ 2 ≤ 1 := by
-  rw [Metric.mem_closedBall, dist_zero_right]
-  constructor
-  · intro h
-    rw [← norm_sq_E2]
-    nlinarith [norm_nonneg x]
-  · intro h
-    rw [← norm_sq_E2] at h
-    nlinarith [norm_nonneg x]
-
-lemma norm_E3_eq_one_iff (x : E3) :
-    x ∈ Metric.sphere (0 : E3) 1 ↔ x.ofLp 0 ^ 2 + x.ofLp 1 ^ 2 + x.ofLp 2 ^ 2 = 1 := by
-  rw [Metric.mem_sphere, dist_zero_right]
-  constructor
-  · intro h
-    rw [← norm_sq_E3, h]; norm_num
-  · intro h
-    rw [← norm_sq_E3] at h
-    nlinarith [norm_nonneg x]
-
-lemma norm_E4_le_one_iff (x : E4) :
-    x ∈ Metric.closedBall (0 : E4) 1 ↔
-      x.ofLp 0 ^ 2 + x.ofLp 1 ^ 2 + x.ofLp 2 ^ 2 + x.ofLp 3 ^ 2 ≤ 1 := by
-  rw [Metric.mem_closedBall, dist_zero_right]
-  constructor
-  · intro h
-    rw [← norm_sq_E4]
-    nlinarith [norm_nonneg x]
-  · intro h
-    rw [← norm_sq_E4] at h
-    nlinarith [norm_nonneg x]
-
-lemma continuous_coord_E2 (i : Fin 2) : Continuous (fun x : E2 => x.ofLp i) :=
-  (PiLp.continuous_apply 2 (fun _ : Fin 2 => ℝ) i)
-
-lemma continuous_coord_E3 (i : Fin 3) : Continuous (fun x : E3 => x.ofLp i) :=
-  (PiLp.continuous_apply 2 (fun _ : Fin 3 => ℝ) i)
-
-lemma continuous_coord_E4 (i : Fin 4) : Continuous (fun x : E4 => x.ofLp i) :=
-  (PiLp.continuous_apply 2 (fun _ : Fin 4 => ℝ) i)
-
-lemma continuous_mkE2 {α : Type*} [TopologicalSpace α] {f g : α → ℝ}
-    (hf : Continuous f) (hg : Continuous g) : Continuous (fun a => mkE2 (f a) (g a)) := by
-  unfold mkE2
-  refine (PiLp.continuous_toLp 2 (fun _ : Fin 2 => ℝ)).comp ?_
-  rw [continuous_pi_iff]
-  intro i
-  fin_cases i
-  · exact hf
-  · exact hg
-
-lemma continuous_mkE3 {α : Type*} [TopologicalSpace α] {f g h : α → ℝ}
-    (hf : Continuous f) (hg : Continuous g) (hh : Continuous h) :
-    Continuous (fun a => mkE3 (f a) (g a) (h a)) := by
-  unfold mkE3
-  refine (PiLp.continuous_toLp 2 (fun _ : Fin 3 => ℝ)).comp ?_
-  rw [continuous_pi_iff]
-  intro i
-  fin_cases i
-  · exact hf
-  · exact hg
-  · exact hh
-
-lemma continuous_mkE4 {α : Type*} [TopologicalSpace α] {f g h k : α → ℝ}
-    (hf : Continuous f) (hg : Continuous g) (hh : Continuous h) (hk : Continuous k) :
-    Continuous (fun a => mkE4 (f a) (g a) (h a) (k a)) := by
-  unfold mkE4
-  refine (PiLp.continuous_toLp 2 (fun _ : Fin 4 => ℝ)).comp ?_
-  rw [continuous_pi_iff]
-  intro i
-  fin_cases i
-  · exact hf
-  · exact hg
-  · exact hh
-  · exact hk
-
-lemma ext_E2 {x y : E2} (h0 : x.ofLp 0 = y.ofLp 0) (h1 : x.ofLp 1 = y.ofLp 1) : x = y := by
-  apply PiLp.ext
-  intro i
+private lemma euc2_ext {u v : EuclideanSpace ℝ (Fin 2)}
+    (h0 : u 0 = v 0) (h1 : u 1 = v 1) : u = v := by
+  ext i
   fin_cases i
   · exact h0
   · exact h1
 
-lemma ext_E3 {x y : E3} (h0 : x.ofLp 0 = y.ofLp 0) (h1 : x.ofLp 1 = y.ofLp 1)
-    (h2 : x.ofLp 2 = y.ofLp 2) : x = y := by
-  apply PiLp.ext
-  intro i
+private lemma euc3_ext {u v : EuclideanSpace ℝ (Fin 3)}
+    (h0 : u 0 = v 0) (h1 : u 1 = v 1) (h2 : u 2 = v 2) : u = v := by
+  ext i
   fin_cases i
   · exact h0
   · exact h1
   · exact h2
 
-lemma ext_E4 {x y : E4} (h0 : x.ofLp 0 = y.ofLp 0) (h1 : x.ofLp 1 = y.ofLp 1)
-    (h2 : x.ofLp 2 = y.ofLp 2) (h3 : x.ofLp 3 = y.ofLp 3) : x = y := by
-  apply PiLp.ext
-  intro i
+private lemma euc4_ext {u v : EuclideanSpace ℝ (Fin 4)}
+    (h0 : u 0 = v 0) (h1 : u 1 = v 1) (h2 : u 2 = v 2) (h3 : u 3 = v 3) : u = v := by
+  ext i
   fin_cases i
   · exact h0
   · exact h1
   · exact h2
   · exact h3
 
-/-! ### Step 1: Homeomorphism `Disk4 ≃ₜ Disk2 × Disk2` -/
+private lemma norm_sq_euc2 (u : EuclideanSpace ℝ (Fin 2)) :
+    ‖u‖ ^ 2 = u 0 ^ 2 + u 1 ^ 2 := by
+  rw [EuclideanSpace.norm_eq, Real.sq_sqrt (Finset.sum_nonneg fun _ _ => sq_nonneg _),
+    Fin.sum_univ_two]
+  simp only [Real.norm_eq_abs, sq_abs]
 
-def proj1 (x : E4) : E2 := mkE2 (x.ofLp 0) (x.ofLp 1)
-def proj2 (x : E4) : E2 := mkE2 (x.ofLp 2) (x.ofLp 3)
-def join22 (u v : E2) : E4 := mkE4 (u.ofLp 0) (u.ofLp 1) (v.ofLp 0) (v.ofLp 1)
+private lemma norm_sq_euc3 (u : EuclideanSpace ℝ (Fin 3)) :
+    ‖u‖ ^ 2 = u 0 ^ 2 + u 1 ^ 2 + u 2 ^ 2 := by
+  rw [EuclideanSpace.norm_eq, Real.sq_sqrt (Finset.sum_nonneg fun _ _ => sq_nonneg _),
+    Fin.sum_univ_three]
+  simp only [Real.norm_eq_abs, sq_abs]
 
-lemma norm_sq_join22 (u v : E2) : ‖join22 u v‖ ^ 2 = ‖u‖ ^ 2 + ‖v‖ ^ 2 := by
-  rw [norm_sq_E4, norm_sq_E2, norm_sq_E2]
-  simp only [join22, mkE4_0, mkE4_1, mkE4_2, mkE4_3]
-  ring
+private lemma norm_sq_euc4 (u : EuclideanSpace ℝ (Fin 4)) :
+    ‖u‖ ^ 2 = u 0 ^ 2 + u 1 ^ 2 + u 2 ^ 2 + u 3 ^ 2 := by
+  rw [EuclideanSpace.norm_eq, Real.sq_sqrt (Finset.sum_nonneg fun _ _ => sq_nonneg _),
+    Fin.sum_univ_four]
+  simp only [Real.norm_eq_abs, sq_abs]
 
-lemma norm_sq_proj_sum (x : E4) : ‖proj1 x‖ ^ 2 + ‖proj2 x‖ ^ 2 = ‖x‖ ^ 2 := by
-  rw [norm_sq_E4, norm_sq_E2, norm_sq_E2]
-  simp only [proj1, proj2, mkE2_0, mkE2_1]
-  ring
+private lemma dist_sq_euc2 (u v : EuclideanSpace ℝ (Fin 2)) :
+    dist u v ^ 2 = (u 0 - v 0) ^ 2 + (u 1 - v 1) ^ 2 := by
+  rw [dist_eq_norm, norm_sq_euc2]
+  rfl
 
-lemma max_norm_le_norm_E4 (x : E4) : max ‖proj1 x‖ ‖proj2 x‖ ≤ ‖x‖ := by
-  have hsum := norm_sq_proj_sum x
-  have h1 : ‖proj1 x‖ ≤ ‖x‖ := by nlinarith [norm_nonneg (proj1 x), norm_nonneg (proj2 x), norm_nonneg x]
-  have h2 : ‖proj2 x‖ ≤ ‖x‖ := by nlinarith [norm_nonneg (proj1 x), norm_nonneg (proj2 x), norm_nonneg x]
-  exact max_le h1 h2
+private lemma continuous_coord3 (i : Fin 3) :
+    Continuous (fun x : EuclideanSpace ℝ (Fin 3) => x i) :=
+  (continuous_apply i).comp (EuclideanSpace.equiv (Fin 3) ℝ).continuous
 
-lemma max_norm_eq_zero_iff (x : E4) : max ‖proj1 x‖ ‖proj2 x‖ = 0 ↔ x = 0 := by
-  constructor
-  · intro h
-    have h1 : ‖proj1 x‖ = 0 := le_antisymm (le_trans (le_max_left _ _) (le_of_eq h)) (norm_nonneg _)
-    have h2 : ‖proj2 x‖ = 0 := le_antisymm (le_trans (le_max_right _ _) (le_of_eq h)) (norm_nonneg _)
-    have hsum := norm_sq_proj_sum x
-    rw [h1, h2] at hsum
-    have hx : ‖x‖ = 0 := by nlinarith [norm_nonneg x]
-    exact norm_eq_zero.mp hx
-  · rintro rfl
-    have h1 : ‖proj1 0‖ = 0 := by
-      have : ‖proj1 0‖ ^ 2 = 0 := by rw [norm_sq_E2]; simp [proj1]
-      nlinarith [norm_nonneg (proj1 0)]
-    have h2 : ‖proj2 0‖ = 0 := by
-      have : ‖proj2 0‖ ^ 2 = 0 := by rw [norm_sq_E2]; simp [proj2]
-      nlinarith [norm_nonneg (proj2 0)]
-    simp [h1, h2]
+private lemma continuous_coord4 (i : Fin 4) :
+    Continuous (fun x : EuclideanSpace ℝ (Fin 4) => x i) :=
+  (continuous_apply i).comp (EuclideanSpace.equiv (Fin 4) ℝ).continuous
 
-noncomputable def prodFwdRaw (x : E4) : E2 × E2 :=
-  let M := max ‖proj1 x‖ ‖proj2 x‖
-  if M = 0 then (0, 0) else ((‖x‖ / M) • proj1 x, (‖x‖ / M) • proj2 x)
+private lemma continuous_mk2 {X : Type*} [TopologicalSpace X] {f0 f1 : X → ℝ}
+    (hf0 : Continuous f0) (hf1 : Continuous f1) :
+    Continuous (fun x => mk2 (f0 x) (f1 x)) :=
+  (EuclideanSpace.equiv (Fin 2) ℝ).symm.continuous.comp
+    (continuous_pi fun i => by
+      fin_cases i
+      · exact hf0
+      · exact hf1)
 
-noncomputable def prodInvRaw (p : E2 × E2) : E4 :=
-  let R := ‖join22 p.1 p.2‖
-  if R = 0 then 0 else ((max ‖p.1‖ ‖p.2‖) / R) • join22 p.1 p.2
+private lemma continuous_mk3 {X : Type*} [TopologicalSpace X] {f0 f1 f2 : X → ℝ}
+    (hf0 : Continuous f0) (hf1 : Continuous f1) (hf2 : Continuous f2) :
+    Continuous (fun x => mk3 (f0 x) (f1 x) (f2 x)) :=
+  (EuclideanSpace.equiv (Fin 3) ℝ).symm.continuous.comp
+    (continuous_pi fun i => by
+      fin_cases i
+      · exact hf0
+      · exact hf1
+      · exact hf2)
 
-lemma prodFwdRaw_norm_le (x : E4) :
-    ‖(prodFwdRaw x).1‖ ≤ ‖x‖ ∧ ‖(prodFwdRaw x).2‖ ≤ ‖x‖ := by
-  unfold prodFwdRaw
-  dsimp only
-  split_ifs with hM
-  · simp [norm_nonneg]
-  · have hMpos : 0 < max ‖proj1 x‖ ‖proj2 x‖ :=
-      lt_of_le_of_ne (le_trans (norm_nonneg _) (le_max_left _ _)) (Ne.symm hM)
-    have hrnonneg : 0 ≤ ‖x‖ / max ‖proj1 x‖ ‖proj2 x‖ := div_nonneg (norm_nonneg _) hMpos.le
-    rw [norm_smul, norm_smul, Real.norm_of_nonneg hrnonneg]
-    constructor
-    · calc ‖x‖ / max ‖proj1 x‖ ‖proj2 x‖ * ‖proj1 x‖
-          ≤ ‖x‖ / max ‖proj1 x‖ ‖proj2 x‖ * max ‖proj1 x‖ ‖proj2 x‖ :=
-            mul_le_mul_of_nonneg_left (le_max_left _ _) hrnonneg
-        _ = ‖x‖ := div_mul_cancel₀ _ hM
-    · calc ‖x‖ / max ‖proj1 x‖ ‖proj2 x‖ * ‖proj2 x‖
-          ≤ ‖x‖ / max ‖proj1 x‖ ‖proj2 x‖ * max ‖proj1 x‖ ‖proj2 x‖ :=
-            mul_le_mul_of_nonneg_left (le_max_right _ _) hrnonneg
-        _ = ‖x‖ := div_mul_cancel₀ _ hM
+/-! ## Step 2: Radial Homeomorphism `D^4 → D^2 × D^2` -/
 
-lemma prodInvRaw_norm (p : E2 × E2) : ‖prodInvRaw p‖ = max ‖p.1‖ ‖p.2‖ := by
-  unfold prodInvRaw
-  dsimp only
-  split_ifs with hR
-  · have hsum := norm_sq_join22 p.1 p.2
-    rw [hR] at hsum
-    have h1 : ‖p.1‖ = 0 := by nlinarith [norm_nonneg p.1, norm_nonneg p.2]
-    have h2 : ‖p.2‖ = 0 := by nlinarith [norm_nonneg p.1, norm_nonneg p.2]
-    simp [h1, h2]
-  · have hRpos : 0 < ‖join22 p.1 p.2‖ := lt_of_le_of_ne (norm_nonneg _) (Ne.symm hR)
-    have hm : 0 ≤ max ‖p.1‖ ‖p.2‖ := le_trans (norm_nonneg _) (le_max_left _ _)
-    rw [norm_smul, Real.norm_of_nonneg (div_nonneg hm hRpos.le)]
-    exact div_mul_cancel₀ _ hR
+private noncomputable def r1 (x : EuclideanSpace ℝ (Fin 4)) : ℝ :=
+  Real.sqrt (x 0 ^ 2 + x 1 ^ 2)
 
-lemma prodInv_prodFwd (x : E4) : prodInvRaw (prodFwdRaw x) = x := by
-  by_cases hx : x = 0
-  · subst hx
-    have hM : max ‖proj1 0‖ ‖proj2 0‖ = 0 := (max_norm_eq_zero_iff 0).mpr rfl
-    simp only [prodFwdRaw, hM, ↓reduceIte, prodInvRaw]
-    have hR : ‖join22 0 0‖ = 0 := by
-      have h := norm_sq_join22 0 0
-      simp only [norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, add_zero] at h
-      nlinarith [norm_nonneg (join22 0 0)]
-    simp [hR]
-  · have hMne : max ‖proj1 x‖ ‖proj2 x‖ ≠ 0 := fun h => hx ((max_norm_eq_zero_iff x).mp h)
-    have hMpos : 0 < max ‖proj1 x‖ ‖proj2 x‖ :=
-      lt_of_le_of_ne (le_trans (norm_nonneg _) (le_max_left _ _)) (Ne.symm hMne)
-    have hxpos : 0 < ‖x‖ := norm_pos_iff.mpr hx
-    set c : ℝ := ‖x‖ / max ‖proj1 x‖ ‖proj2 x‖
-    have hcpos : 0 < c := div_pos hxpos hMpos
-    have hfwd : prodFwdRaw x = (c • proj1 x, c • proj2 x) := by
-      simp [prodFwdRaw, hMne, c]
-    rw [hfwd]
-    have hjoin : join22 (c • proj1 x) (c • proj2 x) = c • x := by
-      apply ext_E4 <;> simp [join22, proj1, proj2]
-    have hR : ‖join22 (c • proj1 x) (c • proj2 x)‖ = c * ‖x‖ := by
-      rw [hjoin, norm_smul, Real.norm_of_nonneg hcpos.le]
-    have hmax : max ‖c • proj1 x‖ ‖c • proj2 x‖ = ‖x‖ := by
-      rw [norm_smul, norm_smul, Real.norm_of_nonneg hcpos.le, ← mul_max_of_nonneg _ _ hcpos.le]
-      exact div_mul_cancel₀ _ hMne
-    have hRne : ‖join22 (c • proj1 x) (c • proj2 x)‖ ≠ 0 := by
-      rw [hR]; exact mul_ne_zero hcpos.ne' hxpos.ne'
-    rw [prodInvRaw, if_neg hRne, hmax, hR, hjoin, smul_smul]
-    have hcancel : ‖x‖ / (c * ‖x‖) * c = 1 := by
-      field_simp [hcpos.ne', hxpos.ne']
-    rw [hcancel, one_smul]
+private noncomputable def r2 (x : EuclideanSpace ℝ (Fin 4)) : ℝ :=
+  Real.sqrt (x 2 ^ 2 + x 3 ^ 2)
 
-lemma prodFwd_prodInv (p : E2 × E2) : prodFwdRaw (prodInvRaw p) = p := by
-  by_cases hp : p = (0, 0)
-  · subst hp
-    have hR : ‖join22 0 0‖ = 0 := by
-      have h := norm_sq_join22 0 0
-      simp only [norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, add_zero] at h
-      nlinarith [norm_nonneg (join22 0 0)]
-    have hM : max ‖proj1 0‖ ‖proj2 0‖ = 0 := (max_norm_eq_zero_iff 0).mpr rfl
-    simp [prodInvRaw, hR, prodFwdRaw, hM]
-  · have hRne : ‖join22 p.1 p.2‖ ≠ 0 := by
-      intro hR
-      have hsum := norm_sq_join22 p.1 p.2
-      rw [hR] at hsum
-      have h1 : ‖p.1‖ = 0 := by nlinarith [norm_nonneg p.1, norm_nonneg p.2]
-      have h2 : ‖p.2‖ = 0 := by nlinarith [norm_nonneg p.1, norm_nonneg p.2]
-      exact hp (Prod.ext (norm_eq_zero.mp h1) (norm_eq_zero.mp h2))
-    have hRpos : 0 < ‖join22 p.1 p.2‖ := lt_of_le_of_ne (norm_nonneg _) (Ne.symm hRne)
-    have hMne : max ‖p.1‖ ‖p.2‖ ≠ 0 := by
-      intro hM
-      have h1 : ‖p.1‖ = 0 := le_antisymm (le_trans (le_max_left _ _) (le_of_eq hM)) (norm_nonneg _)
-      have h2 : ‖p.2‖ = 0 := le_antisymm (le_trans (le_max_right _ _) (le_of_eq hM)) (norm_nonneg _)
-      exact hp (Prod.ext (norm_eq_zero.mp h1) (norm_eq_zero.mp h2))
-    have hMpos : 0 < max ‖p.1‖ ‖p.2‖ :=
-      lt_of_le_of_ne (le_trans (norm_nonneg _) (le_max_left _ _)) (Ne.symm hMne)
-    set c : ℝ := max ‖p.1‖ ‖p.2‖ / ‖join22 p.1 p.2‖
-    have hcpos : 0 < c := div_pos hMpos hRpos
-    have hinv : prodInvRaw p = c • join22 p.1 p.2 := by
-      simp [prodInvRaw, hRne, c]
-    rw [hinv]
-    have hp1 : proj1 (c • join22 p.1 p.2) = c • p.1 := by
-      apply ext_E2 <;> simp [proj1, join22]
-    have hp2 : proj2 (c • join22 p.1 p.2) = c • p.2 := by
-      apply ext_E2 <;> simp [proj2, join22]
-    have hnorm : ‖c • join22 p.1 p.2‖ = max ‖p.1‖ ‖p.2‖ := by
-      rw [norm_smul, Real.norm_of_nonneg hcpos.le]
-      exact div_mul_cancel₀ _ hRne
-    have hmax : max ‖proj1 (c • join22 p.1 p.2)‖ ‖proj2 (c • join22 p.1 p.2)‖ =
-        c * max ‖p.1‖ ‖p.2‖ := by
-      rw [hp1, hp2, norm_smul, norm_smul, Real.norm_of_nonneg hcpos.le,
-        ← mul_max_of_nonneg _ _ hcpos.le]
-    have hmaxne : max ‖proj1 (c • join22 p.1 p.2)‖ ‖proj2 (c • join22 p.1 p.2)‖ ≠ 0 := by
-      rw [hmax]; exact mul_ne_zero hcpos.ne' hMpos.ne'
-    rw [prodFwdRaw, if_neg hmaxne, hnorm, hmax, hp1, hp2, smul_smul, smul_smul]
-    have hcancel : max ‖p.1‖ ‖p.2‖ / (c * max ‖p.1‖ ‖p.2‖) * c = 1 := by
-      field_simp [hcpos.ne', hMpos.ne']
-    rw [hcancel, one_smul, one_smul]
+private noncomputable def r4 (x : EuclideanSpace ℝ (Fin 4)) : ℝ :=
+  Real.sqrt (x 0 ^ 2 + x 1 ^ 2 + x 2 ^ 2 + x 3 ^ 2)
 
-lemma continuous_proj1 : Continuous proj1 :=
-  continuous_mkE2 (continuous_coord_E4 0) (continuous_coord_E4 1)
+private noncomputable def scale4 (x : EuclideanSpace ℝ (Fin 4)) : ℝ :=
+  r4 x / max (r1 x) (r2 x)
 
-lemma continuous_proj2 : Continuous proj2 :=
-  continuous_mkE2 (continuous_coord_E4 2) (continuous_coord_E4 3)
+private lemma r4_eq_norm (x : EuclideanSpace ℝ (Fin 4)) : r4 x = ‖x‖ := by
+  rw [← Real.sqrt_sq (norm_nonneg x), norm_sq_euc4]
+  rfl
 
-lemma continuous_join22 : Continuous (fun p : E2 × E2 => join22 p.1 p.2) :=
-  continuous_mkE4 ((continuous_coord_E2 0).comp continuous_fst)
-    ((continuous_coord_E2 1).comp continuous_fst)
-    ((continuous_coord_E2 0).comp continuous_snd)
-    ((continuous_coord_E2 1).comp continuous_snd)
+private lemma abs_coord_le_max (x : EuclideanSpace ℝ (Fin 4)) (i : Fin 4) :
+    |x i| ≤ max (r1 x) (r2 x) := by
+  rw [← Real.sqrt_sq_eq_abs]
+  fin_cases i
+  · exact (Real.sqrt_le_sqrt
+      (by change x 0 ^ 2 ≤ x 0 ^ 2 + x 1 ^ 2; linarith [sq_nonneg (x 1)])).trans (le_max_left _ _)
+  · exact (Real.sqrt_le_sqrt
+      (by change x 1 ^ 2 ≤ x 0 ^ 2 + x 1 ^ 2; linarith [sq_nonneg (x 0)])).trans (le_max_left _ _)
+  · exact (Real.sqrt_le_sqrt
+      (by change x 2 ^ 2 ≤ x 2 ^ 2 + x 3 ^ 2; linarith [sq_nonneg (x 3)])).trans (le_max_right _ _)
+  · exact (Real.sqrt_le_sqrt
+      (by change x 3 ^ 2 ≤ x 2 ^ 2 + x 3 ^ 2; linarith [sq_nonneg (x 2)])).trans (le_max_right _ _)
 
-lemma continuous_prodFwdRaw : Continuous prodFwdRaw := by
+private lemma abs_scale4_mul_le_norm (x : EuclideanSpace ℝ (Fin 4)) (i : Fin 4) :
+    |scale4 x * x i| ≤ ‖x‖ := by
+  by_cases hm : max (r1 x) (r2 x) = 0
+  · simp [scale4, hm, norm_nonneg]
+  · have hm_nonneg : 0 ≤ max (r1 x) (r2 x) := le_trans (Real.sqrt_nonneg _) (le_max_left _ _)
+    have hm_pos : 0 < max (r1 x) (r2 x) := lt_of_le_of_ne hm_nonneg (Ne.symm hm)
+    have hr4_nonneg : 0 ≤ r4 x := Real.sqrt_nonneg _
+    have hsc_nonneg : 0 ≤ scale4 x := div_nonneg hr4_nonneg hm_nonneg
+    rw [abs_mul, abs_of_nonneg hsc_nonneg]
+    calc
+      scale4 x * |x i| ≤ scale4 x * max (r1 x) (r2 x) :=
+        mul_le_mul_of_nonneg_left (abs_coord_le_max x i) hsc_nonneg
+      _ = r4 x := by
+        unfold scale4
+        exact div_mul_cancel₀ (r4 x) hm_pos.ne'
+      _ = ‖x‖ := r4_eq_norm x
+
+private lemma continuous_r1 : Continuous r1 :=
+  Real.continuous_sqrt.comp (((continuous_coord4 0).pow 2).add ((continuous_coord4 1).pow 2))
+
+private lemma continuous_r2 : Continuous r2 :=
+  Real.continuous_sqrt.comp (((continuous_coord4 2).pow 2).add ((continuous_coord4 3).pow 2))
+
+private lemma continuous_r4 : Continuous r4 :=
+  Real.continuous_sqrt.comp
+    (((((continuous_coord4 0).pow 2).add ((continuous_coord4 1).pow 2)).add
+      ((continuous_coord4 2).pow 2)).add ((continuous_coord4 3).pow 2))
+
+private lemma continuous_scale4_mul (i : Fin 4) :
+    Continuous (fun x : EuclideanSpace ℝ (Fin 4) => scale4 x * x i) := by
   rw [continuous_iff_continuousAt]
-  intro x₀
-  by_cases hx : x₀ = 0
-  · subst hx
+  intro x
+  by_cases hm : max (r1 x) (r2 x) = 0
+  · have hx_zero : x = 0 := by
+      apply euc4_ext
+      · have h0 := abs_coord_le_max x 0; rw [hm] at h0; exact abs_nonpos_iff.mp h0
+      · have h1 := abs_coord_le_max x 1; rw [hm] at h1; exact abs_nonpos_iff.mp h1
+      · have h2 := abs_coord_le_max x 2; rw [hm] at h2; exact abs_nonpos_iff.mp h2
+      · have h3 := abs_coord_le_max x 3; rw [hm] at h3; exact abs_nonpos_iff.mp h3
     rw [Metric.continuousAt_iff]
     intro ε hε
-    refine ⟨ε, hε, fun x hx => ?_⟩
-    have h0 : prodFwdRaw 0 = (0, 0) := by
-      have hM : max ‖proj1 0‖ ‖proj2 0‖ = 0 := (max_norm_eq_zero_iff 0).mpr rfl
-      simp [prodFwdRaw, hM]
-    rw [h0, Prod.dist_eq, dist_zero_right, dist_zero_right]
-    rw [dist_zero_right] at hx
-    have hle := prodFwdRaw_norm_le x
-    exact max_lt (lt_of_le_of_lt hle.1 hx) (lt_of_le_of_lt hle.2 hx)
-  · have hMne : max ‖proj1 x₀‖ ‖proj2 x₀‖ ≠ 0 := fun h => hx ((max_norm_eq_zero_iff x₀).mp h)
-    have hMcont : Continuous (fun x : E4 => max ‖proj1 x‖ ‖proj2 x‖) :=
-      (continuous_norm.comp continuous_proj1).max (continuous_norm.comp continuous_proj2)
-    have hev : ∀ᶠ x in nhds x₀, prodFwdRaw x =
-        ((‖x‖ / max ‖proj1 x‖ ‖proj2 x‖) • proj1 x, (‖x‖ / max ‖proj1 x‖ ‖proj2 x‖) • proj2 x) := by
-      filter_upwards [hMcont.continuousAt.eventually_ne hMne] with x hne
-      simp [prodFwdRaw, hne]
-    rw [continuousAt_congr hev]
-    have hratio : ContinuousAt (fun x : E4 => ‖x‖ / max ‖proj1 x‖ ‖proj2 x‖) x₀ :=
-      continuous_norm.continuousAt.div hMcont.continuousAt hMne
-    exact (hratio.smul continuous_proj1.continuousAt).prodMk
-      (hratio.smul continuous_proj2.continuousAt)
+    refine ⟨ε, hε, fun {y} hy => ?_⟩
+    have hy_norm : ‖y‖ < ε := by
+      simpa [hx_zero, dist_eq_norm] using hy
+    have hval : scale4 x * x i = 0 := by simp [scale4, hm]
+    rw [hval, Real.dist_eq, sub_zero]
+    exact (abs_scale4_mul_le_norm y i).trans_lt hy_norm
+  · exact (continuous_r4.continuousAt.div
+      (continuous_r1.max continuous_r2).continuousAt hm).mul (continuous_coord4 i).continuousAt
 
-lemma continuous_prodInvRaw : Continuous prodInvRaw := by
-  rw [continuous_iff_continuousAt]
-  intro p₀
-  by_cases hp : p₀ = (0, 0)
-  · subst hp
-    rw [Metric.continuousAt_iff]
-    intro ε hε
-    refine ⟨ε, hε, fun p hp => ?_⟩
-    have h0 : prodInvRaw (0, 0) = 0 := by
-      have hR : ‖join22 0 0‖ = 0 := by
-        have h := norm_sq_join22 0 0
-        simp only [norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, add_zero] at h
-        nlinarith [norm_nonneg (join22 0 0)]
-      simp [prodInvRaw, hR]
-    rw [h0, dist_zero_right, prodInvRaw_norm]
-    rw [Prod.dist_eq, dist_zero_right, dist_zero_right] at hp
-    exact hp
-  · have hRne : ‖join22 p₀.1 p₀.2‖ ≠ 0 := by
-      intro hR
-      have hsum := norm_sq_join22 p₀.1 p₀.2
-      rw [hR] at hsum
-      have h1 : ‖p₀.1‖ = 0 := by nlinarith [norm_nonneg p₀.1, norm_nonneg p₀.2]
-      have h2 : ‖p₀.2‖ = 0 := by nlinarith [norm_nonneg p₀.1, norm_nonneg p₀.2]
-      exact hp (Prod.ext (norm_eq_zero.mp h1) (norm_eq_zero.mp h2))
-    have hRcont : Continuous (fun p : E2 × E2 => ‖join22 p.1 p.2‖) :=
-      continuous_norm.comp continuous_join22
-    have hMcont : Continuous (fun p : E2 × E2 => max ‖p.1‖ ‖p.2‖) :=
-      (continuous_norm.comp continuous_fst).max (continuous_norm.comp continuous_snd)
-    have hev : ∀ᶠ p in nhds p₀, prodInvRaw p =
-        (max ‖p.1‖ ‖p.2‖ / ‖join22 p.1 p.2‖) • join22 p.1 p.2 := by
-      filter_upwards [hRcont.continuousAt.eventually_ne hRne] with p hne
-      simp [prodInvRaw, hne]
-    rw [continuousAt_congr hev]
-    exact (hMcont.continuousAt.div hRcont.continuousAt hRne).smul continuous_join22.continuousAt
-
-noncomputable def hProd : Disk4 ≃ₜ Disk2 × Disk2 where
-  toFun x :=
-    (⟨(prodFwdRaw x.1).1, by
-        rw [Metric.mem_closedBall, dist_zero_right]
-        exact le_trans (prodFwdRaw_norm_le x.1).1 (mem_closedBall_zero_iff.mp x.2)⟩,
-     ⟨(prodFwdRaw x.1).2, by
-        rw [Metric.mem_closedBall, dist_zero_right]
-        exact le_trans (prodFwdRaw_norm_le x.1).2 (mem_closedBall_zero_iff.mp x.2)⟩)
-  invFun p :=
-    ⟨prodInvRaw (p.1.1, p.2.1), by
-      rw [Metric.mem_closedBall, dist_zero_right, prodInvRaw_norm]
-      exact max_le (mem_closedBall_zero_iff.mp p.1.2) (mem_closedBall_zero_iff.mp p.2.2)⟩
-  left_inv x := by
-    apply Subtype.ext
-    exact prodInv_prodFwd x.1
-  right_inv p := by
-    apply Prod.ext <;> apply Subtype.ext
-    · exact congr_arg Prod.fst (prodFwd_prodInv (p.1.1, p.2.1))
-    · exact congr_arg Prod.snd (prodFwd_prodInv (p.1.1, p.2.1))
-  continuous_toFun := by
-    refine Continuous.prodMk ?_ ?_
-    · exact (continuous_fst.comp (continuous_prodFwdRaw.comp continuous_subtype_val)).subtype_mk _
-    · exact (continuous_snd.comp (continuous_prodFwdRaw.comp continuous_subtype_val)).subtype_mk _
-  continuous_invFun := by
-    refine (continuous_prodInvRaw.comp ?_).subtype_mk _
-    exact (continuous_subtype_val.comp continuous_fst).prodMk
-      (continuous_subtype_val.comp continuous_snd)
-
-/-! ### Step 2: Homeomorphism `Disk2 ≃ₜ Cap` -/
-
-noncomputable def capFwdRaw (u : E2) : E3 :=
-  let r2 := u.ofLp 0 ^ 2 + u.ofLp 1 ^ 2
-  let s := Real.sqrt (capCoeff * (2 - capCoeff * r2))
-  mkE3 (s * u.ofLp 0) (s * u.ofLp 1) (capCoeff * r2 - 1)
-
-noncomputable def capInvRaw (w : E3) : E2 :=
-  let d := Real.sqrt (capCoeff * (1 - w.ofLp 2))
-  mkE2 (w.ofLp 0 / d) (w.ofLp 1 / d)
-
-lemma capFwdRaw_mem_cap (u : Disk2) :
-    capFwdRaw u.1 ∈ Metric.sphere (0 : E3) 1 ∧ (capFwdRaw u.1).ofLp 2 ≤ capBound := by
-  have hu : u.1.ofLp 0 ^ 2 + u.1.ofLp 1 ^ 2 ≤ 1 := (norm_E2_le_one_iff u.1).mp u.2
-  have hr2_nn : 0 ≤ u.1.ofLp 0 ^ 2 + u.1.ofLp 1 ^ 2 := by positivity
-  have harg : 0 ≤ capCoeff * (2 - capCoeff * (u.1.ofLp 0 ^ 2 + u.1.ofLp 1 ^ 2)) := by
-    unfold capCoeff; nlinarith
-  have hsq : Real.sqrt (capCoeff * (2 - capCoeff * (u.1.ofLp 0 ^ 2 + u.1.ofLp 1 ^ 2))) ^ 2 =
-      capCoeff * (2 - capCoeff * (u.1.ofLp 0 ^ 2 + u.1.ofLp 1 ^ 2)) := Real.sq_sqrt harg
-  constructor
-  · rw [norm_E3_eq_one_iff]
-    simp only [capFwdRaw, mkE3_0, mkE3_1, mkE3_2]
-    calc (Real.sqrt (capCoeff * (2 - capCoeff * (u.1.ofLp 0 ^ 2 + u.1.ofLp 1 ^ 2))) * u.1.ofLp 0) ^ 2 +
-         (Real.sqrt (capCoeff * (2 - capCoeff * (u.1.ofLp 0 ^ 2 + u.1.ofLp 1 ^ 2))) * u.1.ofLp 1) ^ 2 +
-         (capCoeff * (u.1.ofLp 0 ^ 2 + u.1.ofLp 1 ^ 2) - 1) ^ 2
-        = Real.sqrt (capCoeff * (2 - capCoeff * (u.1.ofLp 0 ^ 2 + u.1.ofLp 1 ^ 2))) ^ 2 *
-            (u.1.ofLp 0 ^ 2 + u.1.ofLp 1 ^ 2) +
-          (capCoeff * (u.1.ofLp 0 ^ 2 + u.1.ofLp 1 ^ 2) - 1) ^ 2 := by ring
-      _ = capCoeff * (2 - capCoeff * (u.1.ofLp 0 ^ 2 + u.1.ofLp 1 ^ 2)) *
-            (u.1.ofLp 0 ^ 2 + u.1.ofLp 1 ^ 2) +
-          (capCoeff * (u.1.ofLp 0 ^ 2 + u.1.ofLp 1 ^ 2) - 1) ^ 2 := by rw [hsq]
-      _ = 1 := by ring
-  · simp only [capFwdRaw, mkE3_2, capCoeff, capBound]; nlinarith
-
-lemma capInvRaw_mem_disk (w : Cap) : capInvRaw w.1.1 ∈ Metric.closedBall (0 : E2) 1 := by
-  have hw1 : w.1.1.ofLp 0 ^ 2 + w.1.1.ofLp 1 ^ 2 + w.1.1.ofLp 2 ^ 2 = 1 :=
-    (norm_E3_eq_one_iff w.1.1).mp w.1.2
-  have hw2 : w.1.1.ofLp 2 ≤ capBound := w.2
-  have h1m : 0 < 1 - w.1.1.ofLp 2 := by unfold capBound at hw2; linarith
-  have harg : 0 < capCoeff * (1 - w.1.1.ofLp 2) := by unfold capCoeff; linarith
-  have hsq : Real.sqrt (capCoeff * (1 - w.1.1.ofLp 2)) ^ 2 = capCoeff * (1 - w.1.1.ofLp 2) :=
-    Real.sq_sqrt harg.le
-  rw [norm_E2_le_one_iff]
-  simp only [capInvRaw, mkE2_0, mkE2_1]
-  rw [div_pow, div_pow, ← add_div, hsq]
-  have hnum : w.1.1.ofLp 0 ^ 2 + w.1.1.ofLp 1 ^ 2 = (1 - w.1.1.ofLp 2) * (1 + w.1.1.ofLp 2) := by
-    nlinarith
-  rw [hnum, div_le_one harg]
-  unfold capCoeff capBound at *; nlinarith
-
-lemma capInv_capFwd (u : Disk2) : capInvRaw (capFwdRaw u.1) = u.1 := by
-  have hu : u.1.ofLp 0 ^ 2 + u.1.ofLp 1 ^ 2 ≤ 1 := (norm_E2_le_one_iff u.1).mp u.2
-  have harg : 0 < capCoeff * (2 - capCoeff * (u.1.ofLp 0 ^ 2 + u.1.ofLp 1 ^ 2)) := by
-    unfold capCoeff; nlinarith
-  have hspos : 0 < Real.sqrt (capCoeff * (2 - capCoeff * (u.1.ofLp 0 ^ 2 + u.1.ofLp 1 ^ 2))) :=
-    Real.sqrt_pos.mpr harg
-  apply ext_E2
-  · simp only [capInvRaw, capFwdRaw, mkE2_0, mkE3_0, mkE3_2]
-    have heq : 1 - (capCoeff * (u.1.ofLp 0 ^ 2 + u.1.ofLp 1 ^ 2) - 1) =
-        2 - capCoeff * (u.1.ofLp 0 ^ 2 + u.1.ofLp 1 ^ 2) := by ring
-    rw [heq]
-    exact mul_div_cancel_left₀ _ hspos.ne'
-  · simp only [capInvRaw, capFwdRaw, mkE2_1, mkE3_1, mkE3_2]
-    have heq : 1 - (capCoeff * (u.1.ofLp 0 ^ 2 + u.1.ofLp 1 ^ 2) - 1) =
-        2 - capCoeff * (u.1.ofLp 0 ^ 2 + u.1.ofLp 1 ^ 2) := by ring
-    rw [heq]
-    exact mul_div_cancel_left₀ _ hspos.ne'
-
-lemma capFwd_capInv (w : Cap) : capFwdRaw (capInvRaw w.1.1) = w.1.1 := by
-  have hw1 : w.1.1.ofLp 0 ^ 2 + w.1.1.ofLp 1 ^ 2 + w.1.1.ofLp 2 ^ 2 = 1 :=
-    (norm_E3_eq_one_iff w.1.1).mp w.1.2
-  have hw2 : w.1.1.ofLp 2 ≤ capBound := w.2
-  have h1m : 0 < 1 - w.1.1.ofLp 2 := by unfold capBound at hw2; linarith
-  have harg : 0 < capCoeff * (1 - w.1.1.ofLp 2) := by unfold capCoeff; linarith
-  have hdpos : 0 < Real.sqrt (capCoeff * (1 - w.1.1.ofLp 2)) := Real.sqrt_pos.mpr harg
-  have hdsq : Real.sqrt (capCoeff * (1 - w.1.1.ofLp 2)) ^ 2 = capCoeff * (1 - w.1.1.ofLp 2) :=
-    Real.sq_sqrt harg.le
-  have hr2 : (capInvRaw w.1.1).ofLp 0 ^ 2 + (capInvRaw w.1.1).ofLp 1 ^ 2 =
-      (1 + w.1.1.ofLp 2) / capCoeff := by
-    simp only [capInvRaw, mkE2_0, mkE2_1]
-    rw [div_pow, div_pow, ← add_div, hdsq]
-    have hnum : w.1.1.ofLp 0 ^ 2 + w.1.1.ofLp 1 ^ 2 = (1 - w.1.1.ofLp 2) * (1 + w.1.1.ofLp 2) := by
+private lemma sq_sum_scale_le {x : EuclideanSpace ℝ (Fin 4)} (hx : ‖x‖ ≤ 1) :
+    (scale4 x * x 0) ^ 2 + (scale4 x * x 1) ^ 2 ≤ 1 ∧
+      (scale4 x * x 2) ^ 2 + (scale4 x * x 3) ^ 2 ≤ 1 := by
+  by_cases hm : max (r1 x) (r2 x) = 0
+  · simp [scale4, hm]
+  · have hm_nonneg : 0 ≤ max (r1 x) (r2 x) := le_trans (Real.sqrt_nonneg _) (le_max_left _ _)
+    have hm_pos : 0 < max (r1 x) (r2 x) := lt_of_le_of_ne hm_nonneg (Ne.symm hm)
+    have hr1_sq : x 0 ^ 2 + x 1 ^ 2 = r1 x ^ 2 :=
+      (Real.sq_sqrt (by positivity)).symm
+    have hr2_sq : x 2 ^ 2 + x 3 ^ 2 = r2 x ^ 2 :=
+      (Real.sq_sqrt (by positivity)).symm
+    have hr1_le : r1 x ≤ max (r1 x) (r2 x) := le_max_left _ _
+    have hr2_le : r2 x ≤ max (r1 x) (r2 x) := le_max_right _ _
+    have hr4_le : r4 x ≤ 1 := by rw [r4_eq_norm]; exact hx
+    have hfrac1 : r1 x / max (r1 x) (r2 x) ≤ 1 :=
+      (div_le_one hm_pos).mpr hr1_le
+    have hfrac2 : r2 x / max (r1 x) (r2 x) ≤ 1 :=
+      (div_le_one hm_pos).mpr hr2_le
+    have hfrac1_nn : 0 ≤ r1 x / max (r1 x) (r2 x) :=
+      div_nonneg (Real.sqrt_nonneg _) hm_nonneg
+    have hfrac2_nn : 0 ≤ r2 x / max (r1 x) (r2 x) :=
+      div_nonneg (Real.sqrt_nonneg _) hm_nonneg
+    have hr4_nn : 0 ≤ r4 x := Real.sqrt_nonneg _
+    have hp1 : (scale4 x * r1 x) ^ 2 ≤ 1 := by
+      have hprod : r4 x * (r1 x / max (r1 x) (r2 x)) ≤ 1 := by
+        nlinarith
+      have heq : scale4 x * r1 x = r4 x * (r1 x / max (r1 x) (r2 x)) := by
+        unfold scale4
+        ring
+      rw [heq]
+      have hnn : 0 ≤ r4 x * (r1 x / max (r1 x) (r2 x)) := mul_nonneg hr4_nn hfrac1_nn
       nlinarith
-    rw [hnum]
-    have hcne : capCoeff ≠ 0 := by unfold capCoeff; norm_num
-    field_simp [h1m.ne', hcne]
-  have hcr2 : capCoeff * ((capInvRaw w.1.1).ofLp 0 ^ 2 + (capInvRaw w.1.1).ofLp 1 ^ 2) =
-      1 + w.1.1.ofLp 2 := by
-    rw [hr2]
-    have hcne : capCoeff ≠ 0 := by unfold capCoeff; norm_num
-    exact mul_div_cancel₀ _ hcne
-  have h2m : 2 - capCoeff * ((capInvRaw w.1.1).ofLp 0 ^ 2 + (capInvRaw w.1.1).ofLp 1 ^ 2) =
-      1 - w.1.1.ofLp 2 := by linarith
-  apply ext_E3
-  · simp only [capFwdRaw, mkE3_0]
-    rw [h2m]
-    simp only [capInvRaw, mkE2_0]
-    exact mul_div_cancel₀ _ hdpos.ne'
-  · simp only [capFwdRaw, mkE3_1]
-    rw [h2m]
-    simp only [capInvRaw, mkE2_1]
-    exact mul_div_cancel₀ _ hdpos.ne'
-  · simp only [capFwdRaw, mkE3_2]
-    rw [hcr2]; ring
+    have hp2 : (scale4 x * r2 x) ^ 2 ≤ 1 := by
+      have hprod : r4 x * (r2 x / max (r1 x) (r2 x)) ≤ 1 := by
+        nlinarith
+      have heq : scale4 x * r2 x = r4 x * (r2 x / max (r1 x) (r2 x)) := by
+        unfold scale4
+        ring
+      rw [heq]
+      have hnn : 0 ≤ r4 x * (r2 x / max (r1 x) (r2 x)) := mul_nonneg hr4_nn hfrac2_nn
+      nlinarith
+    constructor
+    · calc
+        (scale4 x * x 0) ^ 2 + (scale4 x * x 1) ^ 2
+            = scale4 x ^ 2 * (x 0 ^ 2 + x 1 ^ 2) := by ring
+        _ = (scale4 x * r1 x) ^ 2 := by rw [hr1_sq]; ring
+        _ ≤ 1 := hp1
+    · calc
+        (scale4 x * x 2) ^ 2 + (scale4 x * x 3) ^ 2
+            = scale4 x ^ 2 * (x 2 ^ 2 + x 3 ^ 2) := by ring
+        _ = (scale4 x * r2 x) ^ 2 := by rw [hr2_sq]; ring
+        _ ≤ 1 := hp2
 
-noncomputable def hCap : Disk2 ≃ₜ Cap where
-  toFun u := ⟨⟨capFwdRaw u.1, (capFwdRaw_mem_cap u).1⟩, (capFwdRaw_mem_cap u).2⟩
-  invFun w := ⟨capInvRaw w.1.1, capInvRaw_mem_disk w⟩
-  left_inv u := Subtype.ext (capInv_capFwd u)
-  right_inv w := Subtype.ext (Subtype.ext (capFwd_capInv w))
-  continuous_toFun := by
-    have h0 : Continuous (fun u : Disk2 => u.1.ofLp 0) :=
-      (continuous_coord_E2 0).comp continuous_subtype_val
-    have h1 : Continuous (fun u : Disk2 => u.1.ofLp 1) :=
-      (continuous_coord_E2 1).comp continuous_subtype_val
-    have hr2 : Continuous (fun u : Disk2 => u.1.ofLp 0 ^ 2 + u.1.ofLp 1 ^ 2) :=
-      (h0.pow 2).add (h1.pow 2)
-    have hs : Continuous (fun u : Disk2 =>
-        Real.sqrt (capCoeff * (2 - capCoeff * (u.1.ofLp 0 ^ 2 + u.1.ofLp 1 ^ 2)))) :=
-      Real.continuous_sqrt.comp (continuous_const.mul (continuous_const.sub (continuous_const.mul hr2)))
-    have hraw : Continuous (fun u : Disk2 => capFwdRaw u.1) :=
-      continuous_mkE3 (hs.mul h0) (hs.mul h1) ((continuous_const.mul hr2).sub continuous_const)
-    exact (hraw.subtype_mk _).subtype_mk _
-  continuous_invFun := by
-    have h0 : Continuous (fun w : Cap => w.1.1.ofLp 0) :=
-      (continuous_coord_E3 0).comp (continuous_subtype_val.comp continuous_subtype_val)
-    have h1 : Continuous (fun w : Cap => w.1.1.ofLp 1) :=
-      (continuous_coord_E3 1).comp (continuous_subtype_val.comp continuous_subtype_val)
-    have h2 : Continuous (fun w : Cap => w.1.1.ofLp 2) :=
-      (continuous_coord_E3 2).comp (continuous_subtype_val.comp continuous_subtype_val)
-    have hd : Continuous (fun w : Cap => Real.sqrt (capCoeff * (1 - w.1.1.ofLp 2))) :=
-      Real.continuous_sqrt.comp (continuous_const.mul (continuous_const.sub h2))
-    have hdne : ∀ w : Cap, Real.sqrt (capCoeff * (1 - w.1.1.ofLp 2)) ≠ 0 := fun w => by
-      have hw2 : w.1.1.ofLp 2 ≤ capBound := w.2
-      exact (Real.sqrt_pos.mpr (by unfold capCoeff capBound at *; linarith)).ne'
-    have hraw : Continuous (fun w : Cap => capInvRaw w.1.1) :=
-      continuous_mkE2 (h0.div hd hdne) (h1.div hd hdne)
-    exact hraw.subtype_mk _
+private lemma mul_max_nonneg {s : ℝ} (hs : 0 ≤ s) (a b : ℝ) :
+    max (s * a) (s * b) = s * max a b := by
+  rcases le_total a b with h | h
+  · rw [max_eq_right h, max_eq_right (mul_le_mul_of_nonneg_left h hs)]
+  · rw [max_eq_left h, max_eq_left (mul_le_mul_of_nonneg_left h hs)]
 
-/-! ### Step 3: Continuous family of rotations `R(v) ∈ SO(3)` mapping `(0, 0, 1)` to `ψ(v)` -/
+private noncomputable def radialScaleInv (w0 w1 a b : ℝ) : ℝ :=
+  max (Real.sqrt (w0 ^ 2 + w1 ^ 2)) (Real.sqrt (a ^ 2 + b ^ 2)) /
+    Real.sqrt (w0 ^ 2 + w1 ^ 2 + a ^ 2 + b ^ 2)
 
-noncomputable def psiS (v : E2) : ℝ :=
-  Real.sqrt (1 - (v.ofLp 0 / 2) ^ 2 - (v.ofLp 1 / 2) ^ 2)
+private noncomputable def radialInv (w0 w1 a b : ℝ) : EuclideanSpace ℝ (Fin 4) :=
+  let t := radialScaleInv w0 w1 a b
+  mk4 (t * w0) (t * w1) (t * a) (t * b)
 
-noncomputable def psi (v : E2) : E3 :=
-  mkE3 (v.ofLp 0 / 2) (v.ofLp 1 / 2) (psiS v)
+private lemma radial_left_inv (x : EuclideanSpace ℝ (Fin 4)) :
+    radialInv (scale4 x * x 0) (scale4 x * x 1) (scale4 x * x 2) (scale4 x * x 3) = x := by
+  by_cases hm : max (r1 x) (r2 x) = 0
+  · have hx0 : x 0 = 0 := abs_nonpos_iff.mp (hm ▸ abs_coord_le_max x 0)
+    have hx1 : x 1 = 0 := abs_nonpos_iff.mp (hm ▸ abs_coord_le_max x 1)
+    have hx2 : x 2 = 0 := abs_nonpos_iff.mp (hm ▸ abs_coord_le_max x 2)
+    have hx3 : x 3 = 0 := abs_nonpos_iff.mp (hm ▸ abs_coord_le_max x 3)
+    apply euc4_ext
+    · rw [radialInv, mk4_zero, scale4, hm, div_zero, hx0]; simp
+    · rw [radialInv, mk4_one, scale4, hm, div_zero, hx1]; simp
+    · rw [radialInv, mk4_two, scale4, hm, div_zero, hx2]; simp
+    · rw [radialInv, mk4_three, scale4, hm, div_zero, hx3]; simp
+  · have hm_nn : 0 ≤ max (r1 x) (r2 x) := le_trans (Real.sqrt_nonneg _) (le_max_left _ _)
+    have hm_pos : 0 < max (r1 x) (r2 x) := lt_of_le_of_ne hm_nn (Ne.symm hm)
+    have hr1_sq : x 0 ^ 2 + x 1 ^ 2 = r1 x ^ 2 := (Real.sq_sqrt (by positivity)).symm
+    have hr2_sq : x 2 ^ 2 + x 3 ^ 2 = r2 x ^ 2 := (Real.sq_sqrt (by positivity)).symm
+    have hr4_sq : r4 x ^ 2 = r1 x ^ 2 + r2 x ^ 2 := by
+      unfold r4
+      rw [Real.sq_sqrt (by positivity), add_assoc, hr1_sq, hr2_sq]
+    have hm_sq_pos : 0 < max (r1 x) (r2 x) ^ 2 := sq_pos_of_pos hm_pos
+    have hr4_sq_pos : 0 < r4 x ^ 2 := by
+      rcases le_total (r1 x) (r2 x) with h | h
+      · rw [max_eq_right h] at hm_sq_pos
+        linarith [sq_nonneg (r1 x)]
+      · rw [max_eq_left h] at hm_sq_pos
+        linarith [sq_nonneg (r2 x)]
+    have hr4_nn : 0 ≤ r4 x := Real.sqrt_nonneg _
+    have hr4_pos : 0 < r4 x :=
+      lt_of_le_of_ne hr4_nn (fun h => by rw [← h] at hr4_sq_pos; norm_num at hr4_sq_pos)
+    have hs_pos : 0 < scale4 x := div_pos hr4_pos hm_pos
+    have hsqrt1 :
+        Real.sqrt ((scale4 x * x 0) ^ 2 + (scale4 x * x 1) ^ 2) = scale4 x * r1 x := by
+      have heq :
+          (scale4 x * x 0) ^ 2 + (scale4 x * x 1) ^ 2 =
+            scale4 x ^ 2 * (x 0 ^ 2 + x 1 ^ 2) := by
+        ring
+      rw [heq, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq hs_pos.le]
+      rfl
+    have hsqrt2 :
+        Real.sqrt ((scale4 x * x 2) ^ 2 + (scale4 x * x 3) ^ 2) = scale4 x * r2 x := by
+      have heq :
+          (scale4 x * x 2) ^ 2 + (scale4 x * x 3) ^ 2 =
+            scale4 x ^ 2 * (x 2 ^ 2 + x 3 ^ 2) := by
+        ring
+      rw [heq, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq hs_pos.le]
+      rfl
+    have hsqrt4 :
+        Real.sqrt
+            ((scale4 x * x 0) ^ 2 + (scale4 x * x 1) ^ 2 + (scale4 x * x 2) ^ 2 +
+              (scale4 x * x 3) ^ 2) =
+          scale4 x * r4 x := by
+      have heq :
+          (scale4 x * x 0) ^ 2 + (scale4 x * x 1) ^ 2 + (scale4 x * x 2) ^ 2 +
+              (scale4 x * x 3) ^ 2 =
+            scale4 x ^ 2 * (x 0 ^ 2 + x 1 ^ 2 + x 2 ^ 2 + x 3 ^ 2) := by
+        ring
+      rw [heq, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq hs_pos.le]
+      rfl
+    have hprod :
+        radialScaleInv (scale4 x * x 0) (scale4 x * x 1) (scale4 x * x 2) (scale4 x * x 3) *
+            scale4 x =
+          1 := by
+      unfold radialScaleInv
+      rw [hsqrt1, hsqrt2, hsqrt4, mul_max_nonneg hs_pos.le]
+      unfold scale4
+      field_simp [hs_pos.ne', hr4_pos.ne', hm_pos.ne']
+    apply euc4_ext
+    · rw [radialInv, mk4_zero, ← mul_assoc, hprod, one_mul]
+    · rw [radialInv, mk4_one, ← mul_assoc, hprod, one_mul]
+    · rw [radialInv, mk4_two, ← mul_assoc, hprod, one_mul]
+    · rw [radialInv, mk4_three, ← mul_assoc, hprod, one_mul]
 
-def dot3 (x y : E3) : ℝ :=
-  x.ofLp 0 * y.ofLp 0 + x.ofLp 1 * y.ofLp 1 + x.ofLp 2 * y.ofLp 2
+private lemma radial_right_inv {w0 w1 a b : ℝ} (hw : w0 ^ 2 + w1 ^ 2 ≤ 1)
+    (hab : a ^ 2 + b ^ 2 ≤ 1) :
+    ∃ x0 : Disk4,
+      scale4 x0.1 * x0.1 0 = w0 ∧ scale4 x0.1 * x0.1 1 = w1 ∧
+        scale4 x0.1 * x0.1 2 = a ∧ scale4 x0.1 * x0.1 3 = b := by
+  by_cases hS : w0 ^ 2 + w1 ^ 2 + a ^ 2 + b ^ 2 = 0
+  · have hw0 : w0 = 0 :=
+      sq_eq_zero_iff.mp (by linarith [sq_nonneg w0, sq_nonneg w1, sq_nonneg a, sq_nonneg b])
+    have hw1 : w1 = 0 :=
+      sq_eq_zero_iff.mp (by linarith [sq_nonneg w0, sq_nonneg w1, sq_nonneg a, sq_nonneg b])
+    have ha0 : a = 0 :=
+      sq_eq_zero_iff.mp (by linarith [sq_nonneg w0, sq_nonneg w1, sq_nonneg a, sq_nonneg b])
+    have hb0 : b = 0 :=
+      sq_eq_zero_iff.mp (by linarith [sq_nonneg w0, sq_nonneg w1, sq_nonneg a, sq_nonneg b])
+    refine ⟨⟨0, mem_closedBall_zero_iff.mpr (by simp)⟩, ?_⟩
+    simp [hw0, hw1, ha0, hb0]
+  · have hS_pos : 0 < w0 ^ 2 + w1 ^ 2 + a ^ 2 + b ^ 2 :=
+      lt_of_le_of_ne (by positivity) (Ne.symm hS)
+    set S : ℝ := Real.sqrt (w0 ^ 2 + w1 ^ 2 + a ^ 2 + b ^ 2)
+    have hS_sqrt_pos : 0 < S := Real.sqrt_pos.mpr hS_pos
+    set R1 : ℝ := Real.sqrt (w0 ^ 2 + w1 ^ 2)
+    set R2 : ℝ := Real.sqrt (a ^ 2 + b ^ 2)
+    set M : ℝ := max R1 R2
+    have hR1_le : R1 ≤ 1 := Real.sqrt_le_one.mpr hw
+    have hR2_le : R2 ≤ 1 := Real.sqrt_le_one.mpr hab
+    have hM_le : M ≤ 1 := max_le hR1_le hR2_le
+    have hM_pos : 0 < M := by
+      by_contra hM_nonpos
+      have hR1_z : R1 = 0 := le_antisymm (le_trans (le_max_left _ _) (not_lt.mp hM_nonpos))
+        (Real.sqrt_nonneg _)
+      have hR2_z : R2 = 0 := le_antisymm (le_trans (le_max_right _ _) (not_lt.mp hM_nonpos))
+        (Real.sqrt_nonneg _)
+      have hw_z : w0 ^ 2 + w1 ^ 2 = 0 := by
+        calc
+          w0 ^ 2 + w1 ^ 2 = R1 ^ 2 := (Real.sq_sqrt (by positivity)).symm
+          _ = 0 := by rw [hR1_z]; ring
+      have hab_z : a ^ 2 + b ^ 2 = 0 := by
+        calc
+          a ^ 2 + b ^ 2 = R2 ^ 2 := (Real.sq_sqrt (by positivity)).symm
+          _ = 0 := by rw [hR2_z]; ring
+      linarith
+    set t : ℝ := radialScaleInv w0 w1 a b
+    have ht_eq : t = M / S := rfl
+    have ht_pos : 0 < t := div_pos hM_pos hS_sqrt_pos
+    set x : EuclideanSpace ℝ (Fin 4) := radialInv w0 w1 a b
+    have hx0 : x 0 = t * w0 := mk4_zero _ _ _ _
+    have hx1 : x 1 = t * w1 := mk4_one _ _ _ _
+    have hx2 : x 2 = t * a := mk4_two _ _ _ _
+    have hx3 : x 3 = t * b := mk4_three _ _ _ _
+    have hr1_x : r1 x = t * R1 := by
+      unfold r1
+      rw [hx0, hx1]
+      have heq : (t * w0) ^ 2 + (t * w1) ^ 2 = t ^ 2 * (w0 ^ 2 + w1 ^ 2) := by ring
+      rw [heq, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq ht_pos.le]
+    have hr2_x : r2 x = t * R2 := by
+      unfold r2
+      rw [hx2, hx3]
+      have heq : (t * a) ^ 2 + (t * b) ^ 2 = t ^ 2 * (a ^ 2 + b ^ 2) := by ring
+      rw [heq, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq ht_pos.le]
+    have hmax_x : max (r1 x) (r2 x) = t * M := by
+      rw [hr1_x, hr2_x, mul_max_nonneg ht_pos.le]
+    have hr4_x : r4 x = M := by
+      unfold r4
+      rw [hx0, hx1, hx2, hx3]
+      have heq :
+          (t * w0) ^ 2 + (t * w1) ^ 2 + (t * a) ^ 2 + (t * b) ^ 2 =
+            t ^ 2 * (w0 ^ 2 + w1 ^ 2 + a ^ 2 + b ^ 2) := by
+        ring
+      rw [heq, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq ht_pos.le, ht_eq]
+      exact div_mul_cancel₀ M hS_sqrt_pos.ne'
+    have hx_mem : x ∈ Metric.closedBall (0 : EuclideanSpace ℝ (Fin 4)) 1 := by
+      rw [mem_closedBall_zero_iff, ← r4_eq_norm, hr4_x]
+      exact hM_le
+    have hscale_t : scale4 x * t = 1 := by
+      unfold scale4
+      rw [hr4_x, hmax_x]
+      field_simp [hM_pos.ne', ht_pos.ne']
+    refine ⟨⟨x, hx_mem⟩, ?_, ?_, ?_, ?_⟩
+    · dsimp only
+      rw [hx0, ← mul_assoc, hscale_t, one_mul]
+    · dsimp only
+      rw [hx1, ← mul_assoc, hscale_t, one_mul]
+    · dsimp only
+      rw [hx2, ← mul_assoc, hscale_t, one_mul]
+    · dsimp only
+      rw [hx3, ← mul_assoc, hscale_t, one_mul]
 
-lemma psiS_pos (v : Disk2) : 0 < psiS v.1 := by
-  have hv : v.1.ofLp 0 ^ 2 + v.1.ofLp 1 ^ 2 ≤ 1 := (norm_E2_le_one_iff v.1).mp v.2
-  exact Real.sqrt_pos.mpr (by nlinarith)
+/-! ## Step 3: Global Continuous Orthonormal Frame on `D²` -/
 
-lemma psiS_ge (v : Disk2) : Real.sqrt 3 / 2 ≤ psiS v.1 := by
-  have hv : v.1.ofLp 0 ^ 2 + v.1.ofLp 1 ^ 2 ≤ 1 := (norm_E2_le_one_iff v.1).mp v.2
-  have h1 : Real.sqrt (3 / 4) = Real.sqrt 3 / 2 := by
-    rw [Real.sqrt_div (by norm_num : (0 : ℝ) ≤ 3),
-      show Real.sqrt 4 = 2 by rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]]
-  rw [← h1]
-  exact Real.sqrt_le_sqrt (by nlinarith)
+private noncomputable def gammaC (a b : ℝ) : ℝ :=
+  Real.sqrt (1 - a ^ 2 - b ^ 2)
 
-lemma psiS_sq (v : Disk2) : psiS v.1 ^ 2 = 1 - (v.1.ofLp 0 / 2) ^ 2 - (v.1.ofLp 1 / 2) ^ 2 := by
-  have hv : v.1.ofLp 0 ^ 2 + v.1.ofLp 1 ^ 2 ≤ 1 := (norm_E2_le_one_iff v.1).mp v.2
-  exact Real.sq_sqrt (by nlinarith)
+private lemma one_add_gammaC_pos (a b : ℝ) : 0 < 1 + gammaC a b := by
+  unfold gammaC
+  linarith [Real.sqrt_nonneg (1 - a ^ 2 - b ^ 2)]
 
-lemma psi_norm_sq (v : Disk2) :
-    (psi v.1).ofLp 0 ^ 2 + (psi v.1).ofLp 1 ^ 2 + (psi v.1).ofLp 2 ^ 2 = 1 := by
-  simp only [psi, mkE3_0, mkE3_1, mkE3_2]
-  rw [psiS_sq v]; ring
+private lemma one_add_gammaC_ne_zero (a b : ℝ) : 1 + gammaC a b ≠ 0 :=
+  (one_add_gammaC_pos a b).ne'
 
-lemma one_add_psiS_pos (v : Disk2) : 0 < 1 + psiS v.1 := by
-  linarith [psiS_pos v]
+private noncomputable def e10 (a b : ℝ) : ℝ := 1 - a ^ 2 / (1 + gammaC a b)
+private noncomputable def e11 (a b : ℝ) : ℝ := -(a * b) / (1 + gammaC a b)
+private noncomputable def e12 (a _b : ℝ) : ℝ := -a
 
-/-- Apply `R(v)` to `u ∈ E3`. -/
-noncomputable def rotApplyRaw (v : E2) (u : E3) : E3 :=
-  let a := v.ofLp 0 / 2
-  let b := v.ofLp 1 / 2
-  let s := psiS v
-  let d := 1 + s
-  mkE3
-    ((1 - a ^ 2 / d) * u.ofLp 0 - (a * b / d) * u.ofLp 1 + a * u.ofLp 2)
-    (-(a * b / d) * u.ofLp 0 + (1 - b ^ 2 / d) * u.ofLp 1 + b * u.ofLp 2)
-    (-a * u.ofLp 0 - b * u.ofLp 1 + s * u.ofLp 2)
+private noncomputable def e20 (a b : ℝ) : ℝ := -(a * b) / (1 + gammaC a b)
+private noncomputable def e21 (a b : ℝ) : ℝ := 1 - b ^ 2 / (1 + gammaC a b)
+private noncomputable def e22 (_a b : ℝ) : ℝ := -b
 
-/-- Apply `R(v)ᵀ` to `w ∈ E3`. -/
-noncomputable def rotInvRaw (v : E2) (w : E3) : E3 :=
-  let a := v.ofLp 0 / 2
-  let b := v.ofLp 1 / 2
-  let s := psiS v
-  let d := 1 + s
-  mkE3
-    ((1 - a ^ 2 / d) * w.ofLp 0 - (a * b / d) * w.ofLp 1 - a * w.ofLp 2)
-    (-(a * b / d) * w.ofLp 0 + (1 - b ^ 2 / d) * w.ofLp 1 - b * w.ofLp 2)
-    (a * w.ofLp 0 + b * w.ofLp 1 + s * w.ofLp 2)
+private noncomputable def e30 (a _b : ℝ) : ℝ := a
+private noncomputable def e31 (_a b : ℝ) : ℝ := b
+private noncomputable def e32 (a b : ℝ) : ℝ := gammaC a b
 
-lemma rotInvRaw_coord2 (v : E2) (w : E3) : (rotInvRaw v w).ofLp 2 = dot3 w (psi v) := by
-  simp only [rotInvRaw, dot3, psi, mkE3_0, mkE3_1, mkE3_2]; ring
+private lemma frame_orthonormal {a b : ℝ} (hab : a ^ 2 + b ^ 2 ≤ 1) :
+    (e10 a b ^ 2 + e11 a b ^ 2 + e12 a b ^ 2 = 1) ∧
+      (e20 a b ^ 2 + e21 a b ^ 2 + e22 a b ^ 2 = 1) ∧
+      (e30 a b ^ 2 + e31 a b ^ 2 + e32 a b ^ 2 = 1) ∧
+      (e10 a b * e20 a b + e11 a b * e21 a b + e12 a b * e22 a b = 0) ∧
+      (e10 a b * e30 a b + e11 a b * e31 a b + e12 a b * e32 a b = 0) ∧
+      (e20 a b * e30 a b + e21 a b * e31 a b + e22 a b * e32 a b = 0) := by
+  have hc2 : gammaC a b ^ 2 = 1 - a ^ 2 - b ^ 2 := Real.sq_sqrt (by linarith)
+  have hd : 1 + gammaC a b ≠ 0 := one_add_gammaC_ne_zero a b
+  unfold e10 e11 e12 e20 e21 e22 e30 e31 e32
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  · field_simp [hd]
+    linear_combination a ^ 2 * hc2
+  · field_simp [hd]
+    linear_combination b ^ 2 * hc2
+  · linear_combination hc2
+  · field_simp [hd]
+    linear_combination a * b * hc2
+  · field_simp [hd]
+    linear_combination (-a) * hc2
+  · field_simp [hd]
+    linear_combination (-b) * hc2
 
-lemma rotApplyRaw_norm_sq (v : Disk2) (u : E3) :
-    (rotApplyRaw v.1 u).ofLp 0 ^ 2 + (rotApplyRaw v.1 u).ofLp 1 ^ 2 +
-      (rotApplyRaw v.1 u).ofLp 2 ^ 2 =
-    u.ofLp 0 ^ 2 + u.ofLp 1 ^ 2 + u.ofLp 2 ^ 2 := by
-  have hs2 : psiS v.1 ^ 2 = 1 - (v.1.ofLp 0 / 2) ^ 2 - (v.1.ofLp 1 / 2) ^ 2 := psiS_sq v
-  have hd : 1 + psiS v.1 ≠ 0 := (one_add_psiS_pos v).ne'
-  set a : ℝ := v.1.ofLp 0 / 2
-  set b : ℝ := v.1.ofLp 1 / 2
-  set s : ℝ := psiS v.1
-  have hrel : a ^ 2 + b ^ 2 + s ^ 2 - 1 = 0 := by linarith [hs2]
-  simp only [rotApplyRaw, mkE3_0, mkE3_1, mkE3_2]
-  change ((1 - a ^ 2 / (1 + s)) * u.ofLp 0 - a * b / (1 + s) * u.ofLp 1 + a * u.ofLp 2) ^ 2 +
-      (-(a * b / (1 + s)) * u.ofLp 0 + (1 - b ^ 2 / (1 + s)) * u.ofLp 1 + b * u.ofLp 2) ^ 2 +
-      (-a * u.ofLp 0 - b * u.ofLp 1 + s * u.ofLp 2) ^ 2 =
-      u.ofLp 0 ^ 2 + u.ofLp 1 ^ 2 + u.ofLp 2 ^ 2
-  field_simp [hd]
-  linear_combination (a * u.ofLp 0 + b * u.ofLp 1 - (1 + s) * u.ofLp 2) ^ 2 * hrel
-
-lemma rotInvRaw_norm_sq (v : Disk2) (w : E3) :
-    (rotInvRaw v.1 w).ofLp 0 ^ 2 + (rotInvRaw v.1 w).ofLp 1 ^ 2 +
-      (rotInvRaw v.1 w).ofLp 2 ^ 2 =
-    w.ofLp 0 ^ 2 + w.ofLp 1 ^ 2 + w.ofLp 2 ^ 2 := by
-  have hs2 : psiS v.1 ^ 2 = 1 - (v.1.ofLp 0 / 2) ^ 2 - (v.1.ofLp 1 / 2) ^ 2 := psiS_sq v
-  have hd : 1 + psiS v.1 ≠ 0 := (one_add_psiS_pos v).ne'
-  set a : ℝ := v.1.ofLp 0 / 2
-  set b : ℝ := v.1.ofLp 1 / 2
-  set s : ℝ := psiS v.1
-  have hrel : a ^ 2 + b ^ 2 + s ^ 2 - 1 = 0 := by linarith [hs2]
-  simp only [rotInvRaw, mkE3_0, mkE3_1, mkE3_2]
-  change ((1 - a ^ 2 / (1 + s)) * w.ofLp 0 - a * b / (1 + s) * w.ofLp 1 - a * w.ofLp 2) ^ 2 +
-      (-(a * b / (1 + s)) * w.ofLp 0 + (1 - b ^ 2 / (1 + s)) * w.ofLp 1 - b * w.ofLp 2) ^ 2 +
-      (a * w.ofLp 0 + b * w.ofLp 1 + s * w.ofLp 2) ^ 2 =
-      w.ofLp 0 ^ 2 + w.ofLp 1 ^ 2 + w.ofLp 2 ^ 2
-  field_simp [hd]
-  linear_combination (a * w.ofLp 0 + b * w.ofLp 1 + (1 + s) * w.ofLp 2) ^ 2 * hrel
-
-lemma rotInv_rotApply (v : Disk2) (u : E3) : rotInvRaw v.1 (rotApplyRaw v.1 u) = u := by
-  have hs2 : psiS v.1 ^ 2 = 1 - (v.1.ofLp 0 / 2) ^ 2 - (v.1.ofLp 1 / 2) ^ 2 := psiS_sq v
-  have hd : 1 + psiS v.1 ≠ 0 := (one_add_psiS_pos v).ne'
-  set a : ℝ := v.1.ofLp 0 / 2
-  set b : ℝ := v.1.ofLp 1 / 2
-  set s : ℝ := psiS v.1
-  have hrel : a ^ 2 + b ^ 2 + s ^ 2 - 1 = 0 := by linarith [hs2]
-  apply ext_E3
-  · simp only [rotInvRaw, rotApplyRaw, mkE3_0, mkE3_1, mkE3_2]
-    change (1 - a ^ 2 / (1 + s)) * ((1 - a ^ 2 / (1 + s)) * u.ofLp 0 - a * b / (1 + s) * u.ofLp 1 + a * u.ofLp 2) -
-        a * b / (1 + s) * (-(a * b / (1 + s)) * u.ofLp 0 + (1 - b ^ 2 / (1 + s)) * u.ofLp 1 + b * u.ofLp 2) -
-        a * (-a * u.ofLp 0 - b * u.ofLp 1 + s * u.ofLp 2) = u.ofLp 0
+private lemma frame_completeness {a b : ℝ} (hab : a ^ 2 + b ^ 2 ≤ 1) (x y z : ℝ) :
+    let q0 := x * e10 a b + y * e11 a b + z * e12 a b
+    let q1 := x * e20 a b + y * e21 a b + z * e22 a b
+    let q2 := x * e30 a b + y * e31 a b + z * e32 a b
+    (q0 * e10 a b + q1 * e20 a b + q2 * e30 a b = x) ∧
+      (q0 * e11 a b + q1 * e21 a b + q2 * e31 a b = y) ∧
+      (q0 * e12 a b + q1 * e22 a b + q2 * e32 a b = z) ∧
+      (q0 ^ 2 + q1 ^ 2 + q2 ^ 2 = x ^ 2 + y ^ 2 + z ^ 2) := by
+  have hc2 : gammaC a b ^ 2 = 1 - a ^ 2 - b ^ 2 := Real.sq_sqrt (by linarith)
+  have hd : 1 + gammaC a b ≠ 0 := one_add_gammaC_ne_zero a b
+  have r11 : e10 a b ^ 2 + e20 a b ^ 2 + e30 a b ^ 2 = 1 := by
+    unfold e10 e20 e30
     field_simp [hd]
-    linear_combination (a ^ 2 * u.ofLp 0 + a * b * u.ofLp 1 - a * (1 + s) * u.ofLp 2) * hrel
-  · simp only [rotInvRaw, rotApplyRaw, mkE3_0, mkE3_1, mkE3_2]
-    change -(a * b / (1 + s)) * ((1 - a ^ 2 / (1 + s)) * u.ofLp 0 - a * b / (1 + s) * u.ofLp 1 + a * u.ofLp 2) +
-        (1 - b ^ 2 / (1 + s)) * (-(a * b / (1 + s)) * u.ofLp 0 + (1 - b ^ 2 / (1 + s)) * u.ofLp 1 + b * u.ofLp 2) -
-        b * (-a * u.ofLp 0 - b * u.ofLp 1 + s * u.ofLp 2) = u.ofLp 1
+    linear_combination a ^ 2 * hc2
+  have r22 : e11 a b ^ 2 + e21 a b ^ 2 + e31 a b ^ 2 = 1 := by
+    unfold e11 e21 e31
     field_simp [hd]
-    linear_combination (a * b * u.ofLp 0 + b ^ 2 * u.ofLp 1 - b * (1 + s) * u.ofLp 2) * hrel
-  · simp only [rotInvRaw, rotApplyRaw, mkE3_0, mkE3_1, mkE3_2]
-    change a * ((1 - a ^ 2 / (1 + s)) * u.ofLp 0 - a * b / (1 + s) * u.ofLp 1 + a * u.ofLp 2) +
-        b * (-(a * b / (1 + s)) * u.ofLp 0 + (1 - b ^ 2 / (1 + s)) * u.ofLp 1 + b * u.ofLp 2) +
-        s * (-a * u.ofLp 0 - b * u.ofLp 1 + s * u.ofLp 2) = u.ofLp 2
+    linear_combination b ^ 2 * hc2
+  have r33 : e12 a b ^ 2 + e22 a b ^ 2 + e32 a b ^ 2 = 1 := by
+    unfold e12 e22 e32
+    linear_combination hc2
+  have r12 : e10 a b * e11 a b + e20 a b * e21 a b + e30 a b * e31 a b = 0 := by
+    unfold e10 e11 e20 e21 e30 e31
     field_simp [hd]
-    linear_combination (-a * u.ofLp 0 - b * u.ofLp 1 + (1 + s) * u.ofLp 2) * hrel
-
-lemma rotApply_rotInv (v : Disk2) (w : E3) : rotApplyRaw v.1 (rotInvRaw v.1 w) = w := by
-  have hs2 : psiS v.1 ^ 2 = 1 - (v.1.ofLp 0 / 2) ^ 2 - (v.1.ofLp 1 / 2) ^ 2 := psiS_sq v
-  have hd : 1 + psiS v.1 ≠ 0 := (one_add_psiS_pos v).ne'
-  set a : ℝ := v.1.ofLp 0 / 2
-  set b : ℝ := v.1.ofLp 1 / 2
-  set s : ℝ := psiS v.1
-  have hrel : a ^ 2 + b ^ 2 + s ^ 2 - 1 = 0 := by linarith [hs2]
-  apply ext_E3
-  · simp only [rotInvRaw, rotApplyRaw, mkE3_0, mkE3_1, mkE3_2]
-    change (1 - a ^ 2 / (1 + s)) * ((1 - a ^ 2 / (1 + s)) * w.ofLp 0 - a * b / (1 + s) * w.ofLp 1 - a * w.ofLp 2) -
-        a * b / (1 + s) * (-(a * b / (1 + s)) * w.ofLp 0 + (1 - b ^ 2 / (1 + s)) * w.ofLp 1 - b * w.ofLp 2) +
-        a * (a * w.ofLp 0 + b * w.ofLp 1 + s * w.ofLp 2) = w.ofLp 0
+    linear_combination a * b * hc2
+  have r13 : e10 a b * e12 a b + e20 a b * e22 a b + e30 a b * e32 a b = 0 := by
+    unfold e10 e12 e20 e22 e30 e32
     field_simp [hd]
-    linear_combination (a ^ 2 * w.ofLp 0 + a * b * w.ofLp 1 + a * (1 + s) * w.ofLp 2) * hrel
-  · simp only [rotInvRaw, rotApplyRaw, mkE3_0, mkE3_1, mkE3_2]
-    change -(a * b / (1 + s)) * ((1 - a ^ 2 / (1 + s)) * w.ofLp 0 - a * b / (1 + s) * w.ofLp 1 - a * w.ofLp 2) +
-        (1 - b ^ 2 / (1 + s)) * (-(a * b / (1 + s)) * w.ofLp 0 + (1 - b ^ 2 / (1 + s)) * w.ofLp 1 - b * w.ofLp 2) +
-        b * (a * w.ofLp 0 + b * w.ofLp 1 + s * w.ofLp 2) = w.ofLp 1
+    linear_combination a * hc2
+  have r23 : e11 a b * e12 a b + e21 a b * e22 a b + e31 a b * e32 a b = 0 := by
+    unfold e11 e12 e21 e22 e31 e32
     field_simp [hd]
-    linear_combination (a * b * w.ofLp 0 + b ^ 2 * w.ofLp 1 + b * (1 + s) * w.ofLp 2) * hrel
-  · simp only [rotInvRaw, rotApplyRaw, mkE3_0, mkE3_1, mkE3_2]
-    change -a * ((1 - a ^ 2 / (1 + s)) * w.ofLp 0 - a * b / (1 + s) * w.ofLp 1 - a * w.ofLp 2) -
-        b * (-(a * b / (1 + s)) * w.ofLp 0 + (1 - b ^ 2 / (1 + s)) * w.ofLp 1 - b * w.ofLp 2) +
-        s * (a * w.ofLp 0 + b * w.ofLp 1 + s * w.ofLp 2) = w.ofLp 2
-    field_simp [hd]
-    linear_combination (a * w.ofLp 0 + b * w.ofLp 1 + (1 + s) * w.ofLp 2) * hrel
+    linear_combination b * hc2
+  dsimp only
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · linear_combination x * r11 + y * r12 + z * r13
+  · linear_combination x * r12 + y * r22 + z * r23
+  · linear_combination x * r13 + y * r23 + z * r33
+  · linear_combination
+      x ^ 2 * r11 + y ^ 2 * r22 + z ^ 2 * r33 +
+        2 * x * y * r12 + 2 * x * z * r13 + 2 * y * z * r23
 
-lemma continuous_psiS : Continuous (fun v : Disk2 => psiS v.1) := by
-  have h0 : Continuous (fun v : Disk2 => v.1.ofLp 0 / 2) :=
-    ((continuous_coord_E2 0).comp continuous_subtype_val).div_const 2
-  have h1 : Continuous (fun v : Disk2 => v.1.ofLp 1 / 2) :=
-    ((continuous_coord_E2 1).comp continuous_subtype_val).div_const 2
-  exact Real.continuous_sqrt.comp ((continuous_const.sub (h0.pow 2)).sub (h1.pow 2))
+/-! ## Step 4: Cap Homeomorphism `ψ`, Embedding, and Exact Range `K` -/
 
-lemma continuous_rotApplyRaw : Continuous (fun p : E3 × Disk2 => rotApplyRaw p.2.1 p.1) := by
-  have ha : Continuous (fun p : E3 × Disk2 => p.2.1.ofLp 0 / 2) :=
-    (((continuous_coord_E2 0).comp continuous_subtype_val).comp continuous_snd).div_const 2
-  have hb : Continuous (fun p : E3 × Disk2 => p.2.1.ofLp 1 / 2) :=
-    (((continuous_coord_E2 1).comp continuous_subtype_val).comp continuous_snd).div_const 2
-  have hs : Continuous (fun p : E3 × Disk2 => psiS p.2.1) := continuous_psiS.comp continuous_snd
-  have hd : Continuous (fun p : E3 × Disk2 => 1 + psiS p.2.1) := continuous_const.add hs
-  have hdne : ∀ p : E3 × Disk2, 1 + psiS p.2.1 ≠ 0 := fun p => (one_add_psiS_pos p.2).ne'
-  have hu0 : Continuous (fun p : E3 × Disk2 => p.1.ofLp 0) :=
-    (continuous_coord_E3 0).comp continuous_fst
-  have hu1 : Continuous (fun p : E3 × Disk2 => p.1.ofLp 1) :=
-    (continuous_coord_E3 1).comp continuous_fst
-  have hu2 : Continuous (fun p : E3 × Disk2 => p.1.ofLp 2) :=
-    (continuous_coord_E3 2).comp continuous_fst
-  refine continuous_mkE3 ?_ ?_ ?_
-  · exact (((continuous_const.sub ((ha.pow 2).div hd hdne)).mul hu0).sub
-      (((ha.mul hb).div hd hdne).mul hu1)).add (ha.mul hu2)
-  · exact (((((ha.mul hb).div hd hdne).neg).mul hu0).add
-      ((continuous_const.sub ((hb.pow 2).div hd hdne)).mul hu1)).add (hb.mul hu2)
-  · exact (((ha.neg).mul hu0).sub (hb.mul hu1)).add (hs.mul hu2)
+private noncomputable def psiFac (w0 w1 : ℝ) : ℝ :=
+  Real.sqrt (3 - (9 / 4 : ℝ) * (w0 ^ 2 + w1 ^ 2))
 
-lemma continuous_rotInvRaw : Continuous (fun p : E3 × Disk2 => rotInvRaw p.2.1 p.1) := by
-  have ha : Continuous (fun p : E3 × Disk2 => p.2.1.ofLp 0 / 2) :=
-    (((continuous_coord_E2 0).comp continuous_subtype_val).comp continuous_snd).div_const 2
-  have hb : Continuous (fun p : E3 × Disk2 => p.2.1.ofLp 1 / 2) :=
-    (((continuous_coord_E2 1).comp continuous_subtype_val).comp continuous_snd).div_const 2
-  have hs : Continuous (fun p : E3 × Disk2 => psiS p.2.1) := continuous_psiS.comp continuous_snd
-  have hd : Continuous (fun p : E3 × Disk2 => 1 + psiS p.2.1) := continuous_const.add hs
-  have hdne : ∀ p : E3 × Disk2, 1 + psiS p.2.1 ≠ 0 := fun p => (one_add_psiS_pos p.2).ne'
-  have hw0 : Continuous (fun p : E3 × Disk2 => p.1.ofLp 0) :=
-    (continuous_coord_E3 0).comp continuous_fst
-  have hw1 : Continuous (fun p : E3 × Disk2 => p.1.ofLp 1) :=
-    (continuous_coord_E3 1).comp continuous_fst
-  have hw2 : Continuous (fun p : E3 × Disk2 => p.1.ofLp 2) :=
-    (continuous_coord_E3 2).comp continuous_fst
-  refine continuous_mkE3 ?_ ?_ ?_
-  · exact (((continuous_const.sub ((ha.pow 2).div hd hdne)).mul hw0).sub
-      (((ha.mul hb).div hd hdne).mul hw1)).sub (ha.mul hw2)
-  · exact (((((ha.mul hb).div hd hdne).neg).mul hw0).add
-      ((continuous_const.sub ((hb.pow 2).div hd hdne)).mul hw1)).sub (hb.mul hw2)
-  · exact ((ha.mul hw0).add (hb.mul hw1)).add (hs.mul hw2)
+private noncomputable def psi0 (w0 w1 : ℝ) : ℝ :=
+  w0 * psiFac w0 w1
 
-/-! ### Step 4: The embedding `Φ : Cap × Disk2 → Sphere2 × E2` and concavity/openness -/
+private noncomputable def psi1 (w0 w1 : ℝ) : ℝ :=
+  w1 * psiFac w0 w1
 
-noncomputable def Phi (p : Cap × Disk2) : Sphere2 × E2 :=
-  (⟨rotApplyRaw p.2.1 p.1.1.1, by
-      rw [norm_E3_eq_one_iff, rotApplyRaw_norm_sq p.2]
-      exact (norm_E3_eq_one_iff p.1.1.1).mp p.1.1.2⟩,
-   p.2.1)
+private noncomputable def psi2 (w0 w1 : ℝ) : ℝ :=
+  (3 / 2 : ℝ) * (w0 ^ 2 + w1 ^ 2) - 1
 
-lemma continuous_Phi : Continuous Phi := by
-  have hcap : Continuous (fun c : Cap => c.1.1) :=
-    continuous_subtype_val.comp continuous_subtype_val
-  have ha : Continuous (fun p : Cap × Disk2 => p.2.1.ofLp 0 / 2) :=
-    (((continuous_coord_E2 0).comp continuous_subtype_val).comp continuous_snd).div_const 2
-  have hb : Continuous (fun p : Cap × Disk2 => p.2.1.ofLp 1 / 2) :=
-    (((continuous_coord_E2 1).comp continuous_subtype_val).comp continuous_snd).div_const 2
-  have hs : Continuous (fun p : Cap × Disk2 => psiS p.2.1) := continuous_psiS.comp continuous_snd
-  have hd : Continuous (fun p : Cap × Disk2 => 1 + psiS p.2.1) := continuous_const.add hs
-  have hdne : ∀ p : Cap × Disk2, 1 + psiS p.2.1 ≠ 0 := fun p => (one_add_psiS_pos p.2).ne'
-  have hu0 : Continuous (fun p : Cap × Disk2 => p.1.1.1.ofLp 0) :=
-    (continuous_coord_E3 0).comp (hcap.comp continuous_fst)
-  have hu1 : Continuous (fun p : Cap × Disk2 => p.1.1.1.ofLp 1) :=
-    (continuous_coord_E3 1).comp (hcap.comp continuous_fst)
-  have hu2 : Continuous (fun p : Cap × Disk2 => p.1.1.1.ofLp 2) :=
-    (continuous_coord_E3 2).comp (hcap.comp continuous_fst)
-  have h1 : Continuous (fun p : Cap × Disk2 => rotApplyRaw p.2.1 p.1.1.1) := by
-    refine continuous_mkE3 ?_ ?_ ?_
-    · exact (((continuous_const.sub ((ha.pow 2).div hd hdne)).mul hu0).sub
-        (((ha.mul hb).div hd hdne).mul hu1)).add (ha.mul hu2)
-    · exact (((((ha.mul hb).div hd hdne).neg).mul hu0).add
-        ((continuous_const.sub ((hb.pow 2).div hd hdne)).mul hu1)).add (hb.mul hu2)
-    · exact (((ha.neg).mul hu0).sub (hb.mul hu1)).add (hs.mul hu2)
-  have h2 : Continuous (fun p : Cap × Disk2 => (Phi p).1) := h1.subtype_mk _
-  have h3 : Continuous (fun p : Cap × Disk2 => (Phi p).2) :=
-    continuous_subtype_val.comp continuous_snd
-  exact h2.prodMk h3
+private lemma psi_norm_sq {w0 w1 : ℝ} (hw : w0 ^ 2 + w1 ^ 2 ≤ 1) :
+    psi0 w0 w1 ^ 2 + psi1 w0 w1 ^ 2 + psi2 w0 w1 ^ 2 = 1 := by
+  have hsq : psiFac w0 w1 ^ 2 = 3 - (9 / 4 : ℝ) * (w0 ^ 2 + w1 ^ 2) :=
+    Real.sq_sqrt (by linarith)
+  unfold psi0 psi1 psi2
+  linear_combination (w0 ^ 2 + w1 ^ 2) * hsq
 
-lemma injective_Phi : Function.Injective Phi := by
-  intro p q hpq
-  have hv : p.2 = q.2 := Subtype.ext (congr_arg Prod.snd hpq)
-  have hw : rotApplyRaw p.2.1 p.1.1.1 = rotApplyRaw q.2.1 q.1.1.1 :=
-    congr_arg (fun z : Sphere2 × E2 => z.1.1) hpq
-  rw [hv] at hw
-  have hu : p.1.1.1 = q.1.1.1 := by
-    have := congr_arg (rotInvRaw q.2.1) hw
-    rwa [rotInv_rotApply q.2, rotInv_rotApply q.2] at this
-  exact Prod.ext (Subtype.ext (Subtype.ext hu)) hv
+private noncomputable def fP0 (x : EuclideanSpace ℝ (Fin 4)) : ℝ :=
+  let w0 := scale4 x * x 0
+  let w1 := scale4 x * x 1
+  let a := scale4 x * x 2
+  let b := scale4 x * x 3
+  psi0 w0 w1 * e10 a b + psi1 w0 w1 * e20 a b + psi2 w0 w1 * e30 a b
 
-lemma dot3_sub_le_dist (w w₀ : E3) (v : Disk2) :
-    dot3 w (psi v.1) - dot3 w₀ (psi v.1) ≤ dist w w₀ := by
-  have h1 : dot3 w (psi v.1) - dot3 w₀ (psi v.1) =
-      (w.ofLp 0 - w₀.ofLp 0) * (psi v.1).ofLp 0 +
-      (w.ofLp 1 - w₀.ofLp 1) * (psi v.1).ofLp 1 +
-      (w.ofLp 2 - w₀.ofLp 2) * (psi v.1).ofLp 2 := by
-    unfold dot3; ring
-  have hcs : ((w.ofLp 0 - w₀.ofLp 0) * (psi v.1).ofLp 0 +
-      (w.ofLp 1 - w₀.ofLp 1) * (psi v.1).ofLp 1 +
-      (w.ofLp 2 - w₀.ofLp 2) * (psi v.1).ofLp 2) ^ 2 ≤
-      ((w.ofLp 0 - w₀.ofLp 0) ^ 2 + (w.ofLp 1 - w₀.ofLp 1) ^ 2 + (w.ofLp 2 - w₀.ofLp 2) ^ 2) *
-      ((psi v.1).ofLp 0 ^ 2 + (psi v.1).ofLp 1 ^ 2 + (psi v.1).ofLp 2 ^ 2) := by
-    nlinarith [sq_nonneg ((w.ofLp 0 - w₀.ofLp 0) * (psi v.1).ofLp 1 - (w.ofLp 1 - w₀.ofLp 1) * (psi v.1).ofLp 0),
-      sq_nonneg ((w.ofLp 0 - w₀.ofLp 0) * (psi v.1).ofLp 2 - (w.ofLp 2 - w₀.ofLp 2) * (psi v.1).ofLp 0),
-      sq_nonneg ((w.ofLp 1 - w₀.ofLp 1) * (psi v.1).ofLp 2 - (w.ofLp 2 - w₀.ofLp 2) * (psi v.1).ofLp 1)]
-  rw [psi_norm_sq v, mul_one] at hcs
-  have hdist : dist w w₀ ^ 2 =
-      (w.ofLp 0 - w₀.ofLp 0) ^ 2 + (w.ofLp 1 - w₀.ofLp 1) ^ 2 + (w.ofLp 2 - w₀.ofLp 2) ^ 2 := by
-    rw [dist_eq_norm, norm_sq_E3]; rfl
-  rw [h1]
-  nlinarith [dist_nonneg (x := w) (y := w₀)]
+private noncomputable def fP1 (x : EuclideanSpace ℝ (Fin 4)) : ℝ :=
+  let w0 := scale4 x * x 0
+  let w1 := scale4 x * x 1
+  let a := scale4 x * x 2
+  let b := scale4 x * x 3
+  psi0 w0 w1 * e11 a b + psi1 w0 w1 * e21 a b + psi2 w0 w1 * e31 a b
 
-set_option maxHeartbeats 1000000 in
-lemma exists_strict_decrease (w₀ : Sphere2) (v₀ : Disk2) (hle : dot3 w₀.1 (psi v₀.1) ≤ capBound)
-    {δ : ℝ} (hδ : 0 < δ) :
-    ∃ v₁ : Disk2, dist v₁ v₀ < δ ∧ dot3 w₀.1 (psi v₁.1) < capBound := by
-  rcases lt_or_eq_of_le hle with hlt | heq
-  · exact ⟨v₀, by simpa using hδ, hlt⟩
-  · have hw1 : w₀.1.ofLp 0 ^ 2 + w₀.1.ofLp 1 ^ 2 + w₀.1.ofLp 2 ^ 2 = 1 :=
-      (norm_E3_eq_one_iff w₀.1).mp w₀.2
-    have hv0_le : v₀.1.ofLp 0 ^ 2 + v₀.1.ofLp 1 ^ 2 ≤ 1 := (norm_E2_le_one_iff v₀.1).mp v₀.2
-    have hlin_bd : |w₀.1.ofLp 0 * (v₀.1.ofLp 0 / 2) + w₀.1.ofLp 1 * (v₀.1.ofLp 1 / 2)| ≤ 1 / 2 := by
-      have hsq : (w₀.1.ofLp 0 * v₀.1.ofLp 0 + w₀.1.ofLp 1 * v₀.1.ofLp 1) ^ 2 ≤ 1 := by
-        have hcs : (w₀.1.ofLp 0 * v₀.1.ofLp 0 + w₀.1.ofLp 1 * v₀.1.ofLp 1) ^ 2 ≤
-            (w₀.1.ofLp 0 ^ 2 + w₀.1.ofLp 1 ^ 2) * (v₀.1.ofLp 0 ^ 2 + v₀.1.ofLp 1 ^ 2) := by
-          nlinarith [sq_nonneg (w₀.1.ofLp 0 * v₀.1.ofLp 1 - w₀.1.ofLp 1 * v₀.1.ofLp 0)]
-        have hw01 : w₀.1.ofLp 0 ^ 2 + w₀.1.ofLp 1 ^ 2 ≤ 1 := by nlinarith [sq_nonneg (w₀.1.ofLp 2)]
-        nlinarith [sq_nonneg (v₀.1.ofLp 0), sq_nonneg (v₀.1.ofLp 1)]
-      rw [abs_le]
-      constructor <;> nlinarith
-    have hw2_pos : 0 < w₀.1.ofLp 2 := by
-      have hdot : dot3 w₀.1 (psi v₀.1) =
-          w₀.1.ofLp 0 * (v₀.1.ofLp 0 / 2) + w₀.1.ofLp 1 * (v₀.1.ofLp 1 / 2) +
-            w₀.1.ofLp 2 * psiS v₀.1 := rfl
-      have hlin_le : w₀.1.ofLp 0 * (v₀.1.ofLp 0 / 2) + w₀.1.ofLp 1 * (v₀.1.ofLp 1 / 2) ≤ 1 / 2 :=
-        (abs_le.mp hlin_bd).2
-      have hprod : 0 < w₀.1.ofLp 2 * psiS v₀.1 := by
-        unfold capBound at heq; linarith
-      exact pos_of_mul_pos_left hprod (psiS_pos v₀).le
-    by_cases hbdry : v₀.1.ofLp 0 ^ 2 + v₀.1.ofLp 1 ^ 2 < 1
-    · -- Interior of Disk2: strictly concave along the first coordinate
-      have hv0_lt : ‖v₀.1‖ < 1 := by
-        rw [← norm_sq_E2] at hbdry
-        nlinarith [norm_nonneg v₀.1]
-      set t : ℝ := min (δ / 2) ((1 - ‖v₀.1‖) / 2)
-      have ht_pos : 0 < t := lt_min (half_pos hδ) (half_pos (by linarith))
-      have ht_lt_δ : t < δ := lt_of_le_of_lt (min_le_left _ _) (half_lt_self hδ)
-      have ht_bd : ‖v₀.1‖ + t ≤ 1 := by
-        have : t ≤ (1 - ‖v₀.1‖) / 2 := min_le_right _ _
-        linarith
-      let vp_raw : E2 := mkE2 (v₀.1.ofLp 0 + t) (v₀.1.ofLp 1)
-      let vm_raw : E2 := mkE2 (v₀.1.ofLp 0 - t) (v₀.1.ofLp 1)
-      have hvp_diff : dist vp_raw v₀.1 = t := by
-        rw [dist_eq_norm]
-        have hsq : ‖vp_raw - v₀.1‖ ^ 2 = t ^ 2 := by
-          rw [norm_sq_E2]
-          change ((v₀.1.ofLp 0 + t) - v₀.1.ofLp 0) ^ 2 + (v₀.1.ofLp 1 - v₀.1.ofLp 1) ^ 2 = t ^ 2
+private noncomputable def fP2 (x : EuclideanSpace ℝ (Fin 4)) : ℝ :=
+  let w0 := scale4 x * x 0
+  let w1 := scale4 x * x 1
+  let a := scale4 x * x 2
+  let b := scale4 x * x 3
+  psi0 w0 w1 * e12 a b + psi1 w0 w1 * e22 a b + psi2 w0 w1 * e32 a b
+
+private noncomputable def fP (x : EuclideanSpace ℝ (Fin 4)) : EuclideanSpace ℝ (Fin 3) :=
+  mk3 (fP0 x) (fP1 x) (fP2 x)
+
+private noncomputable def fV (x : EuclideanSpace ℝ (Fin 4)) : EuclideanSpace ℝ (Fin 2) :=
+  mk2 (scale4 x * x 2) (scale4 x * x 3)
+
+private lemma fP_mem_sphere (x : Disk4) :
+    fP x.1 ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 := by
+  obtain ⟨hw, hab⟩ := sq_sum_scale_le (mem_closedBall_zero_iff.mp x.2)
+  obtain ⟨h11, h22, h33, h12, h13, h23⟩ := frame_orthonormal hab
+  have hpsi : psi0 (scale4 x.1 * x.1 0) (scale4 x.1 * x.1 1) ^ 2 +
+      psi1 (scale4 x.1 * x.1 0) (scale4 x.1 * x.1 1) ^ 2 +
+      psi2 (scale4 x.1 * x.1 0) (scale4 x.1 * x.1 1) ^ 2 = 1 := psi_norm_sq hw
+  have hnorm_sq : ‖fP x.1‖ ^ 2 = 1 := by
+    rw [norm_sq_euc3]
+    unfold fP fP0 fP1 fP2
+    rw [mk3_zero, mk3_one, mk3_two]
+    dsimp only
+    set u0 := psi0 (scale4 x.1 * x.1 0) (scale4 x.1 * x.1 1)
+    set u1 := psi1 (scale4 x.1 * x.1 0) (scale4 x.1 * x.1 1)
+    set u2 := psi2 (scale4 x.1 * x.1 0) (scale4 x.1 * x.1 1)
+    linear_combination
+      u0 ^ 2 * h11 + u1 ^ 2 * h22 + u2 ^ 2 * h33 +
+        2 * u0 * u1 * h12 + 2 * u0 * u2 * h13 + 2 * u1 * u2 * h23 + hpsi
+  have hnorm : ‖fP x.1‖ = 1 := by nlinarith [norm_nonneg (fP x.1)]
+  exact mem_sphere_zero_iff_norm.mpr hnorm
+
+private noncomputable def embedMap (x : Disk4) : Sphere2 × EuclideanSpace ℝ (Fin 2) :=
+  (⟨fP x.1, fP_mem_sphere x⟩, fV x.1)
+
+private lemma continuous_gammaC_comp {X : Type*} [TopologicalSpace X] {fa fb : X → ℝ}
+    (hfa : Continuous fa) (hfb : Continuous fb) :
+    Continuous (fun x => gammaC (fa x) (fb x)) :=
+  Real.continuous_sqrt.comp ((continuous_const.sub (hfa.pow 2)).sub (hfb.pow 2))
+
+private lemma continuous_fP : Continuous fP := by
+  have hs0 := continuous_scale4_mul 0
+  have hs1 := continuous_scale4_mul 1
+  have hs2 := continuous_scale4_mul 2
+  have hs3 := continuous_scale4_mul 3
+  have hgam : Continuous (fun x => gammaC (scale4 x * x 2) (scale4 x * x 3)) :=
+    continuous_gammaC_comp hs2 hs3
+  have hden : Continuous (fun x => 1 + gammaC (scale4 x * x 2) (scale4 x * x 3)) :=
+    continuous_const.add hgam
+  have hden_ne : ∀ x, 1 + gammaC (scale4 x * x 2) (scale4 x * x 3) ≠ 0 :=
+    fun x => one_add_gammaC_ne_zero _ _
+  have hpfac : Continuous (fun x => psiFac (scale4 x * x 0) (scale4 x * x 1)) :=
+    Real.continuous_sqrt.comp
+      (continuous_const.sub (continuous_const.mul ((hs0.pow 2).add (hs1.pow 2))))
+  have hp0 : Continuous (fun x => psi0 (scale4 x * x 0) (scale4 x * x 1)) := hs0.mul hpfac
+  have hp1 : Continuous (fun x => psi1 (scale4 x * x 0) (scale4 x * x 1)) := hs1.mul hpfac
+  have hp2 : Continuous (fun x => psi2 (scale4 x * x 0) (scale4 x * x 1)) :=
+    (continuous_const.mul ((hs0.pow 2).add (hs1.pow 2))).sub continuous_const
+  have he10 : Continuous (fun x => e10 (scale4 x * x 2) (scale4 x * x 3)) :=
+    continuous_const.sub ((hs2.pow 2).div hden hden_ne)
+  have he11 : Continuous (fun x => e11 (scale4 x * x 2) (scale4 x * x 3)) :=
+    ((hs2.mul hs3).neg).div hden hden_ne
+  have he12 : Continuous (fun x => e12 (scale4 x * x 2) (scale4 x * x 3)) := hs2.neg
+  have he20 : Continuous (fun x => e20 (scale4 x * x 2) (scale4 x * x 3)) := he11
+  have he21 : Continuous (fun x => e21 (scale4 x * x 2) (scale4 x * x 3)) :=
+    continuous_const.sub ((hs3.pow 2).div hden hden_ne)
+  have he22 : Continuous (fun x => e22 (scale4 x * x 2) (scale4 x * x 3)) := hs3.neg
+  have he30 : Continuous (fun x => e30 (scale4 x * x 2) (scale4 x * x 3)) := hs2
+  have he31 : Continuous (fun x => e31 (scale4 x * x 2) (scale4 x * x 3)) := hs3
+  have he32 : Continuous (fun x => e32 (scale4 x * x 2) (scale4 x * x 3)) := hgam
+  refine continuous_mk3 ?_ ?_ ?_
+  · exact ((hp0.mul he10).add (hp1.mul he20)).add (hp2.mul he30)
+  · exact ((hp0.mul he11).add (hp1.mul he21)).add (hp2.mul he31)
+  · exact ((hp0.mul he12).add (hp1.mul he22)).add (hp2.mul he32)
+
+private lemma continuous_fV : Continuous fV :=
+  continuous_mk2 (continuous_scale4_mul 2) (continuous_scale4_mul 3)
+
+private lemma continuous_embedMap : Continuous embedMap :=
+  ((continuous_fP.comp continuous_subtype_val).subtype_mk fP_mem_sphere).prodMk
+    (continuous_fV.comp continuous_subtype_val)
+
+private noncomputable def dotGamma (p : EuclideanSpace ℝ (Fin 3))
+    (v : EuclideanSpace ℝ (Fin 2)) : ℝ :=
+  p 0 * v 0 + p 1 * v 1 + p 2 * gammaC (v 0) (v 1)
+
+private def targetSet : Set (Sphere2 × EuclideanSpace ℝ (Fin 2)) :=
+  { pv | ‖pv.2‖ ^ 2 ≤ 1 ∧ dotGamma pv.1.1 pv.2 ≤ 1 / 2 }
+
+private noncomputable def invMap (pv : Sphere2 × EuclideanSpace ℝ (Fin 2)) :
+    EuclideanSpace ℝ (Fin 4) :=
+  let p := pv.1.1
+  let a := pv.2 0
+  let b := pv.2 1
+  let q0 := p 0 * e10 a b + p 1 * e11 a b + p 2 * e12 a b
+  let q1 := p 0 * e20 a b + p 1 * e21 a b + p 2 * e22 a b
+  let q2 := p 0 * e30 a b + p 1 * e31 a b + p 2 * e32 a b
+  let fac := Real.sqrt ((3 / 2 : ℝ) * (1 - q2))
+  radialInv (q0 / fac) (q1 / fac) a b
+
+private lemma invMap_embedMap (x : Disk4) : invMap (embedMap x) = x.1 := by
+  obtain ⟨hw, hab⟩ := sq_sum_scale_le (mem_closedBall_zero_iff.mp x.2)
+  obtain ⟨h11, h22, h33, h12, h13, h23⟩ := frame_orthonormal hab
+  set w0 := scale4 x.1 * x.1 0
+  set w1 := scale4 x.1 * x.1 1
+  set a := scale4 x.1 * x.1 2
+  set b := scale4 x.1 * x.1 3
+  set u0 := psi0 w0 w1
+  set u1 := psi1 w0 w1
+  set u2 := psi2 w0 w1
+  have hfv0 : (fV x.1) 0 = a := mk2_zero a b
+  have hfv1 : (fV x.1) 1 = b := mk2_one a b
+  have hfp0 : (fP x.1) 0 = u0 * e10 a b + u1 * e20 a b + u2 * e30 a b := mk3_zero _ _ _
+  have hfp1 : (fP x.1) 1 = u0 * e11 a b + u1 * e21 a b + u2 * e31 a b := mk3_one _ _ _
+  have hfp2 : (fP x.1) 2 = u0 * e12 a b + u1 * e22 a b + u2 * e32 a b := mk3_two _ _ _
+  have hq0 : (fP x.1) 0 * e10 a b + (fP x.1) 1 * e11 a b + (fP x.1) 2 * e12 a b = u0 := by
+    rw [hfp0, hfp1, hfp2]
+    linear_combination u0 * h11 + u1 * h12 + u2 * h13
+  have hq1 : (fP x.1) 0 * e20 a b + (fP x.1) 1 * e21 a b + (fP x.1) 2 * e22 a b = u1 := by
+    rw [hfp0, hfp1, hfp2]
+    linear_combination u0 * h12 + u1 * h22 + u2 * h23
+  have hq2 : (fP x.1) 0 * e30 a b + (fP x.1) 1 * e31 a b + (fP x.1) 2 * e32 a b = u2 := by
+    rw [hfp0, hfp1, hfp2]
+    linear_combination u0 * h13 + u1 * h23 + u2 * h33
+  have hfac_arg : (3 / 2 : ℝ) * (1 - u2) = 3 - (9 / 4 : ℝ) * (w0 ^ 2 + w1 ^ 2) := by
+    unfold u2 psi2
+    ring
+  have hfac_eq : Real.sqrt ((3 / 2 : ℝ) * (1 - u2)) = psiFac w0 w1 := by
+    rw [hfac_arg]
+    rfl
+  have hfac_pos : 0 < psiFac w0 w1 := by
+    unfold psiFac
+    exact Real.sqrt_pos.mpr (by linarith)
+  have hdiv0 : u0 / psiFac w0 w1 = w0 := by
+    unfold u0 psi0
+    exact mul_div_cancel_right₀ w0 hfac_pos.ne'
+  have hdiv1 : u1 / psiFac w0 w1 = w1 := by
+    unfold u1 psi1
+    exact mul_div_cancel_right₀ w1 hfac_pos.ne'
+  unfold invMap embedMap
+  dsimp only
+  rw [hfv0, hfv1, hq0, hq1, hq2, hfac_eq, hdiv0, hdiv1]
+  exact radial_left_inv x.1
+
+private lemma injective_embedMap : Function.Injective embedMap := by
+  intro x y hxy
+  apply Subtype.ext
+  have h := congrArg invMap hxy
+  rwa [invMap_embedMap x, invMap_embedMap y] at h
+
+private lemma isEmbedding_embedMap : Topology.IsEmbedding embedMap := by
+  have : CompactSpace Disk4 :=
+    isCompact_iff_compactSpace.mp (isCompact_closedBall (0 : EuclideanSpace ℝ (Fin 4)) 1)
+  exact (continuous_embedMap.isClosedEmbedding injective_embedMap).isEmbedding
+
+private lemma surjective_onto_targetSet {pv : Sphere2 × EuclideanSpace ℝ (Fin 2)}
+    (hpv : pv ∈ targetSet) : ∃ x0 : Disk4, embedMap x0 = pv := by
+  rcases hpv with ⟨hv_norm, hdot⟩
+  set p := pv.1.1
+  set v := pv.2
+  set a := v 0
+  set b := v 1
+  have hab : a ^ 2 + b ^ 2 ≤ 1 := by
+    rw [← norm_sq_euc2 v]
+    exact hv_norm
+  have hp_norm : p 0 ^ 2 + p 1 ^ 2 + p 2 ^ 2 = 1 := by
+    rw [← norm_sq_euc3 p, mem_sphere_zero_iff_norm.mp pv.1.2]
+    ring
+  obtain ⟨hrec0, hrec1, hrec2, hnorm_q⟩ := frame_completeness hab (p 0) (p 1) (p 2)
+  set q0 := p 0 * e10 a b + p 1 * e11 a b + p 2 * e12 a b
+  set q1 := p 0 * e20 a b + p 1 * e21 a b + p 2 * e22 a b
+  set q2 := p 0 * e30 a b + p 1 * e31 a b + p 2 * e32 a b
+  have hq_sq : q0 ^ 2 + q1 ^ 2 + q2 ^ 2 = 1 := hnorm_q.trans hp_norm
+  have hq2_eq : q2 = dotGamma p v := rfl
+  have hq2_le : q2 ≤ 1 / 2 := by rw [hq2_eq]; exact hdot
+  have h1mq2_pos : 0 < 1 - q2 := by linarith
+  have hfac_sq_pos : 0 < (3 / 2 : ℝ) * (1 - q2) := by positivity
+  set fac := Real.sqrt ((3 / 2 : ℝ) * (1 - q2))
+  have hfac_pos : 0 < fac := Real.sqrt_pos.mpr hfac_sq_pos
+  have hfac_sq : fac ^ 2 = (3 / 2 : ℝ) * (1 - q2) := Real.sq_sqrt hfac_sq_pos.le
+  set w0 := q0 / fac
+  set w1 := q1 / fac
+  have hw_eq : w0 ^ 2 + w1 ^ 2 = (2 / 3 : ℝ) * (1 + q2) := by
+    have hnum : q0 ^ 2 + q1 ^ 2 = (1 - q2) * (1 + q2) := by
+      calc
+        q0 ^ 2 + q1 ^ 2 = 1 - q2 ^ 2 := by linarith
+        _ = (1 - q2) * (1 + q2) := by ring
+    have heq : (q0 / fac) ^ 2 + (q1 / fac) ^ 2 = (q0 ^ 2 + q1 ^ 2) / fac ^ 2 := by ring
+    change (q0 / fac) ^ 2 + (q1 / fac) ^ 2 = (2 / 3 : ℝ) * (1 + q2)
+    rw [heq, hnum, hfac_sq]
+    field_simp [h1mq2_pos.ne']
+  have hw_le : w0 ^ 2 + w1 ^ 2 ≤ 1 := by
+    rw [hw_eq]
+    linarith
+  have hpsi2 : psi2 w0 w1 = q2 := by
+    unfold psi2
+    rw [hw_eq]
+    ring
+  have hpsiFac : psiFac w0 w1 = fac := by
+    unfold psiFac
+    rw [hw_eq]
+    have harg : 3 - (9 / 4 : ℝ) * ((2 / 3 : ℝ) * (1 + q2)) = fac ^ 2 := by
+      rw [hfac_sq]
+      ring
+    rw [harg, Real.sqrt_sq hfac_pos.le]
+  have hpsi0 : psi0 w0 w1 = q0 := by
+    unfold psi0
+    rw [hpsiFac]
+    exact div_mul_cancel₀ q0 hfac_pos.ne'
+  have hpsi1 : psi1 w0 w1 = q1 := by
+    unfold psi1
+    rw [hpsiFac]
+    exact div_mul_cancel₀ q1 hfac_pos.ne'
+  obtain ⟨x0, hx0, hx1, hx2, hx3⟩ := radial_right_inv hw_le hab
+  refine ⟨x0, ?_⟩
+  apply Prod.ext
+  · apply Subtype.ext
+    apply euc3_ext
+    · change fP x0.1 0 = p 0
+      unfold fP fP0
+      rw [mk3_zero]
+      dsimp only
+      rw [hx0, hx1, hx2, hx3, hpsi0, hpsi1, hpsi2]
+      exact hrec0
+    · change fP x0.1 1 = p 1
+      unfold fP fP1
+      rw [mk3_one]
+      dsimp only
+      rw [hx0, hx1, hx2, hx3, hpsi0, hpsi1, hpsi2]
+      exact hrec1
+    · change fP x0.1 2 = p 2
+      unfold fP fP2
+      rw [mk3_two]
+      dsimp only
+      rw [hx0, hx1, hx2, hx3, hpsi0, hpsi1, hpsi2]
+      exact hrec2
+  · apply euc2_ext
+    · change fV x0.1 0 = v 0
+      unfold fV
+      rw [mk2_zero, hx2]
+    · change fV x0.1 1 = v 1
+      unfold fV
+      rw [mk2_one, hx3]
+
+/-! ## Step 5: Algebraic Perturbation Lemma -/
+
+private lemma exists_strict_lt (p : Sphere2) (v0 : EuclideanSpace ℝ (Fin 2))
+    (hv0 : ‖v0‖ ^ 2 ≤ 1) (hdot : dotGamma p.1 v0 ≤ 1 / 2) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ v1 : EuclideanSpace ℝ (Fin 2),
+      ‖v1‖ ^ 2 ≤ 1 ∧ dist v1 v0 < δ ∧ dotGamma p.1 v1 < 1 / 2 := by
+  rcases hdot.lt_or_eq with hlt | heq
+  · exact ⟨v0, hv0, by simpa using hδ, hlt⟩
+  · set a0 := v0 0
+    set b0 := v0 1
+    set x0 := p.1 0
+    set y0 := p.1 1
+    set z0 := p.1 2
+    have hab_le : a0 ^ 2 + b0 ^ 2 ≤ 1 := by
+      rw [← norm_sq_euc2 v0]
+      exact hv0
+    have hp_sq : x0 ^ 2 + y0 ^ 2 + z0 ^ 2 = 1 := by
+      rw [← norm_sq_euc3 p.1, mem_sphere_zero_iff_norm.mp p.2]
+      ring
+    rcases hab_le.eq_or_lt with hab_eq | hab_lt
+    · have hgam0 : gammaC a0 b0 = 0 := by
+        unfold gammaC
+        rw [show 1 - a0 ^ 2 - b0 ^ 2 = 0 by linarith, Real.sqrt_zero]
+      have hdot0 : x0 * a0 + y0 * b0 = 1 / 2 := by
+        have hd0 : dotGamma p.1 v0 = 1 / 2 := heq
+        unfold dotGamma at hd0
+        change x0 * a0 + y0 * b0 + z0 * gammaC a0 b0 = 1 / 2 at hd0
+        rw [hgam0, mul_zero, add_zero] at hd0
+        exact hd0
+      set μ := -b0 * x0 + a0 * y0
+      set t : ℝ := if μ ≤ 0 then δ / 4 else -(δ / 4)
+      have ht_sq : t ^ 2 = δ ^ 2 / 16 := by
+        by_cases hμ : μ ≤ 0 <;> simp [t, hμ] <;> ring
+      have hden_pos : 0 < 1 + t ^ 2 := by positivity
+      set C := (1 - t ^ 2) / (1 + t ^ 2)
+      set S := (2 * t) / (1 + t ^ 2)
+      set v1 := mk2 (C * a0 - S * b0) (C * b0 + S * a0)
+      have hv1_0 : v1 0 = C * a0 - S * b0 := mk2_zero _ _
+      have hv1_1 : v1 1 = C * b0 + S * a0 := mk2_one _ _
+      have hCS : C ^ 2 + S ^ 2 = 1 := by
+        unfold C S
+        field_simp [hden_pos.ne']
+        ring
+      have hv1_sq : v1 0 ^ 2 + v1 1 ^ 2 = 1 := by
+        rw [hv1_0, hv1_1]
+        have heq1 : (C * a0 - S * b0) ^ 2 + (C * b0 + S * a0) ^ 2 =
+            (C ^ 2 + S ^ 2) * (a0 ^ 2 + b0 ^ 2) := by
           ring
-        nlinarith [norm_nonneg (vp_raw - v₀.1), ht_pos]
-      have hvm_diff : dist vm_raw v₀.1 = t := by
-        rw [dist_eq_norm]
-        have hsq : ‖vm_raw - v₀.1‖ ^ 2 = t ^ 2 := by
-          rw [norm_sq_E2]
-          change ((v₀.1.ofLp 0 - t) - v₀.1.ofLp 0) ^ 2 + (v₀.1.ofLp 1 - v₀.1.ofLp 1) ^ 2 = t ^ 2
+        rw [heq1, hCS, hab_eq, mul_one]
+      have hv1_norm : ‖v1‖ ^ 2 ≤ 1 := by
+        rw [norm_sq_euc2, hv1_sq]
+      have hdist_sq : dist v1 v0 ^ 2 = (4 * t ^ 2) / (1 + t ^ 2) := by
+        rw [dist_sq_euc2, hv1_0, hv1_1]
+        change (C * a0 - S * b0 - a0) ^ 2 + (C * b0 + S * a0 - b0) ^ 2 = (4 * t ^ 2) / (1 + t ^ 2)
+        have heq2 : (C * a0 - S * b0 - a0) ^ 2 + (C * b0 + S * a0 - b0) ^ 2 =
+            ((C - 1) ^ 2 + S ^ 2) * (a0 ^ 2 + b0 ^ 2) := by
           ring
-        nlinarith [norm_nonneg (vm_raw - v₀.1), ht_pos]
-      have hvp_mem : vp_raw ∈ Metric.closedBall (0 : E2) 1 := by
-        rw [Metric.mem_closedBall, dist_zero_right]
-        have htri := dist_triangle vp_raw v₀.1 0
-        rw [dist_zero_right, dist_zero_right, hvp_diff] at htri
-        linarith
-      have hvm_mem : vm_raw ∈ Metric.closedBall (0 : E2) 1 := by
-        rw [Metric.mem_closedBall, dist_zero_right]
-        have htri := dist_triangle vm_raw v₀.1 0
-        rw [dist_zero_right, dist_zero_right, hvm_diff] at htri
-        linarith
-      let vp : Disk2 := ⟨vp_raw, hvp_mem⟩
-      let vm : Disk2 := ⟨vm_raw, hvm_mem⟩
-      have hrad_sum : psiS vp.1 + psiS vm.1 < 2 * psiS v₀.1 := by
-        have hA := psiS_sq vp
-        have hB := psiS_sq vm
-        have hC := psiS_sq v₀
-        have hsum_sq : psiS vp.1 ^ 2 + psiS vm.1 ^ 2 < 2 * psiS v₀.1 ^ 2 := by
-          rw [hA, hB, hC]
-          simp only [vp, vm, vp_raw, vm_raw, mkE2_0, mkE2_1]
-          nlinarith [sq_pos_of_pos ht_pos]
-        have hsq_lt : (psiS vp.1 + psiS vm.1) ^ 2 < (2 * psiS v₀.1) ^ 2 := by
-          nlinarith [sq_nonneg (psiS vp.1 - psiS vm.1), hsum_sq]
-        nlinarith [psiS_pos vp, psiS_pos vm, psiS_pos v₀]
-      have hFsum : dot3 w₀.1 (psi vp.1) + dot3 w₀.1 (psi vm.1) < 2 * dot3 w₀.1 (psi v₀.1) := by
-        simp only [dot3, psi, vp, vm, vp_raw, vm_raw, mkE3_0, mkE3_1, mkE3_2, mkE2_0, mkE2_1]
-        have hmul : w₀.1.ofLp 2 * (psiS vp.1 + psiS vm.1) < w₀.1.ofLp 2 * (2 * psiS v₀.1) :=
-          mul_lt_mul_of_pos_left hrad_sum hw2_pos
-        simp only [vp, vm, vp_raw, vm_raw] at hmul
-        linarith
-      by_cases hltp : dot3 w₀.1 (psi vp.1) < capBound
-      · exact ⟨vp, by simpa [Subtype.dist_eq, vp, hvp_diff] using ht_lt_δ, hltp⟩
-      · exact ⟨vm, by simpa [Subtype.dist_eq, vm, hvm_diff] using ht_lt_δ, by linarith⟩
-    · -- Boundary of Disk2: rotate slightly along the unit circle
-      have hv0_eq : v₀.1.ofLp 0 ^ 2 + v₀.1.ofLp 1 ^ 2 = 1 := le_antisymm hv0_le (not_lt.mp hbdry)
-      have hpsi0 : psiS v₀.1 = Real.sqrt 3 / 2 := by
-        have hsq := psiS_sq v₀
-        have hval : psiS v₀.1 ^ 2 = (Real.sqrt 3 / 2) ^ 2 := by
-          have hs3sq : (Real.sqrt 3 / 2) ^ 2 = 3 / 4 := by
-            rw [div_pow, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 3)]; norm_num
-          rw [hsq, hs3sq]
-          have halg : 1 - (v₀.1.ofLp 0 / 2) ^ 2 - (v₀.1.ofLp 1 / 2) ^ 2 =
-              1 - (v₀.1.ofLp 0 ^ 2 + v₀.1.ofLp 1 ^ 2) / 4 := by ring
-          rw [halg, hv0_eq]; norm_num
-        have hs3 : 0 < Real.sqrt 3 / 2 := by positivity
-        nlinarith [psiS_pos v₀, hs3]
-      have hL_pos : 0 < w₀.1.ofLp 0 * v₀.1.ofLp 0 + w₀.1.ofLp 1 * v₀.1.ofLp 1 := by
-        have hw2_le : w₀.1.ofLp 2 ≤ 1 := by
-          nlinarith [sq_nonneg (w₀.1.ofLp 0), sq_nonneg (w₀.1.ofLp 1), hw1]
-        have hsqrt3_lt : Real.sqrt 3 / 2 < capBound := by
-          unfold capBound
-          have hsq3 : (Real.sqrt 3 / 2) ^ 2 < (99 / 100 : ℝ) ^ 2 := by
-            rw [div_pow, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 3)]
-            norm_num
-          nlinarith [Real.sqrt_nonneg 3]
-        have hdot : dot3 w₀.1 (psi v₀.1) =
-            (w₀.1.ofLp 0 * v₀.1.ofLp 0 + w₀.1.ofLp 1 * v₀.1.ofLp 1) / 2 +
-              w₀.1.ofLp 2 * (Real.sqrt 3 / 2) := by
-          simp only [dot3, psi, mkE3_0, mkE3_1, mkE3_2, hpsi0]; ring
-        have hprod_le : w₀.1.ofLp 2 * (Real.sqrt 3 / 2) ≤ Real.sqrt 3 / 2 := by
-          nlinarith [Real.sqrt_nonneg 3]
-        linarith
-      set t : ℝ := min (δ / 2) 1
-      have ht_pos : 0 < t := lt_min (half_pos hδ) zero_lt_one
-      have ht_lt_δ : t < δ := lt_of_le_of_lt (min_le_left _ _) (half_lt_self hδ)
-      have ht_le_one : t ≤ 1 := min_le_right _ _
-      let vp_raw : E2 := mkE2 (Real.cos t * v₀.1.ofLp 0 - Real.sin t * v₀.1.ofLp 1)
-        (Real.sin t * v₀.1.ofLp 0 + Real.cos t * v₀.1.ofLp 1)
-      let vm_raw : E2 := mkE2 (Real.cos t * v₀.1.ofLp 0 + Real.sin t * v₀.1.ofLp 1)
-        (-Real.sin t * v₀.1.ofLp 0 + Real.cos t * v₀.1.ofLp 1)
-      have hsc : Real.sin t ^ 2 + Real.cos t ^ 2 = 1 := Real.sin_sq_add_cos_sq t
-      have hvp_sq : vp_raw.ofLp 0 ^ 2 + vp_raw.ofLp 1 ^ 2 = 1 := by
-        simp only [vp_raw, mkE2_0, mkE2_1]
-        calc (Real.cos t * v₀.1.ofLp 0 - Real.sin t * v₀.1.ofLp 1) ^ 2 +
-             (Real.sin t * v₀.1.ofLp 0 + Real.cos t * v₀.1.ofLp 1) ^ 2
-            = (Real.sin t ^ 2 + Real.cos t ^ 2) * (v₀.1.ofLp 0 ^ 2 + v₀.1.ofLp 1 ^ 2) := by ring
-          _ = 1 := by rw [hsc, hv0_eq, mul_one]
-      have hvm_sq : vm_raw.ofLp 0 ^ 2 + vm_raw.ofLp 1 ^ 2 = 1 := by
-        simp only [vm_raw, mkE2_0, mkE2_1]
-        calc (Real.cos t * v₀.1.ofLp 0 + Real.sin t * v₀.1.ofLp 1) ^ 2 +
-             (-Real.sin t * v₀.1.ofLp 0 + Real.cos t * v₀.1.ofLp 1) ^ 2
-            = (Real.sin t ^ 2 + Real.cos t ^ 2) * (v₀.1.ofLp 0 ^ 2 + v₀.1.ofLp 1 ^ 2) := by ring
-          _ = 1 := by rw [hsc, hv0_eq, mul_one]
-      have hvp_mem : vp_raw ∈ Metric.closedBall (0 : E2) 1 := (norm_E2_le_one_iff vp_raw).mpr hvp_sq.le
-      have hvm_mem : vm_raw ∈ Metric.closedBall (0 : E2) 1 := (norm_E2_le_one_iff vm_raw).mpr hvm_sq.le
-      let vp : Disk2 := ⟨vp_raw, hvp_mem⟩
-      let vm : Disk2 := ⟨vm_raw, hvm_mem⟩
-      have hone_sub_cos : 2 * (1 - Real.cos t) ≤ t ^ 2 := by
-        have hsin := Real.abs_sin_le_abs (x := t / 2)
-        have hhalf : 1 - Real.cos t = 2 * Real.sin (t / 2) ^ 2 := by
-          have hc := Real.cos_two_mul (t / 2)
-          rw [show 2 * (t / 2) = t by ring] at hc
-          nlinarith [Real.sin_sq_add_cos_sq (t / 2)]
-        have hsin_sq : Real.sin (t / 2) ^ 2 ≤ (t / 2) ^ 2 := by
-          rw [← sq_abs (Real.sin (t / 2)), ← sq_abs (t / 2)]
-          exact pow_le_pow_left₀ (abs_nonneg _) hsin 2
-        linarith
-      have hvp_dist : dist vp v₀ < δ := by
-        rw [Subtype.dist_eq, dist_eq_norm]
-        have hsq : ‖vp_raw - v₀.1‖ ^ 2 = 2 * (1 - Real.cos t) := by
-          rw [norm_sq_E2]
-          change (Real.cos t * v₀.1.ofLp 0 - Real.sin t * v₀.1.ofLp 1 - v₀.1.ofLp 0) ^ 2 +
-            (Real.sin t * v₀.1.ofLp 0 + Real.cos t * v₀.1.ofLp 1 - v₀.1.ofLp 1) ^ 2 =
-            2 * (1 - Real.cos t)
-          have hstep :
-              (Real.cos t * v₀.1.ofLp 0 - Real.sin t * v₀.1.ofLp 1 - v₀.1.ofLp 0) ^ 2 +
-              (Real.sin t * v₀.1.ofLp 0 + Real.cos t * v₀.1.ofLp 1 - v₀.1.ofLp 1) ^ 2 =
-              (Real.sin t ^ 2 + Real.cos t ^ 2 + 1 - 2 * Real.cos t) *
-                (v₀.1.ofLp 0 ^ 2 + v₀.1.ofLp 1 ^ 2) := by ring
-          rw [hstep, hsc, hv0_eq]; ring
-        have hle_t : ‖vp_raw - v₀.1‖ ≤ t := by nlinarith [norm_nonneg (vp_raw - v₀.1), ht_pos]
-        exact lt_of_le_of_lt hle_t ht_lt_δ
-      have hvm_dist : dist vm v₀ < δ := by
-        rw [Subtype.dist_eq, dist_eq_norm]
-        have hsq : ‖vm_raw - v₀.1‖ ^ 2 = 2 * (1 - Real.cos t) := by
-          rw [norm_sq_E2]
-          change (Real.cos t * v₀.1.ofLp 0 + Real.sin t * v₀.1.ofLp 1 - v₀.1.ofLp 0) ^ 2 +
-            (-Real.sin t * v₀.1.ofLp 0 + Real.cos t * v₀.1.ofLp 1 - v₀.1.ofLp 1) ^ 2 =
-            2 * (1 - Real.cos t)
-          have hstep :
-              (Real.cos t * v₀.1.ofLp 0 + Real.sin t * v₀.1.ofLp 1 - v₀.1.ofLp 0) ^ 2 +
-              (-Real.sin t * v₀.1.ofLp 0 + Real.cos t * v₀.1.ofLp 1 - v₀.1.ofLp 1) ^ 2 =
-              (Real.sin t ^ 2 + Real.cos t ^ 2 + 1 - 2 * Real.cos t) *
-                (v₀.1.ofLp 0 ^ 2 + v₀.1.ofLp 1 ^ 2) := by ring
-          rw [hstep, hsc, hv0_eq]; ring
-        have hle_t : ‖vm_raw - v₀.1‖ ≤ t := by nlinarith [norm_nonneg (vm_raw - v₀.1), ht_pos]
-        exact lt_of_le_of_lt hle_t ht_lt_δ
-      have hpsip : psiS vp.1 = Real.sqrt 3 / 2 := by
-        have hsq := psiS_sq vp
-        have hval : psiS vp.1 ^ 2 = (Real.sqrt 3 / 2) ^ 2 := by
-          have hs3sq : (Real.sqrt 3 / 2) ^ 2 = 3 / 4 := by
-            rw [div_pow, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 3)]; norm_num
-          rw [hsq, hs3sq]
-          have halg : 1 - (vp_raw.ofLp 0 / 2) ^ 2 - (vp_raw.ofLp 1 / 2) ^ 2 =
-              1 - (vp_raw.ofLp 0 ^ 2 + vp_raw.ofLp 1 ^ 2) / 4 := by ring
-          change 1 - (vp_raw.ofLp 0 / 2) ^ 2 - (vp_raw.ofLp 1 / 2) ^ 2 = 3 / 4
-          rw [halg, hvp_sq]; norm_num
-        have hs3 : 0 < Real.sqrt 3 / 2 := by positivity
-        nlinarith [psiS_pos vp, hs3]
-      have hpsim : psiS vm.1 = Real.sqrt 3 / 2 := by
-        have hsq := psiS_sq vm
-        have hval : psiS vm.1 ^ 2 = (Real.sqrt 3 / 2) ^ 2 := by
-          have hs3sq : (Real.sqrt 3 / 2) ^ 2 = 3 / 4 := by
-            rw [div_pow, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 3)]; norm_num
-          rw [hsq, hs3sq]
-          have halg : 1 - (vm_raw.ofLp 0 / 2) ^ 2 - (vm_raw.ofLp 1 / 2) ^ 2 =
-              1 - (vm_raw.ofLp 0 ^ 2 + vm_raw.ofLp 1 ^ 2) / 4 := by ring
-          change 1 - (vm_raw.ofLp 0 / 2) ^ 2 - (vm_raw.ofLp 1 / 2) ^ 2 = 3 / 4
-          rw [halg, hvm_sq]; norm_num
-        have hs3 : 0 < Real.sqrt 3 / 2 := by positivity
-        nlinarith [psiS_pos vm, hs3]
-      have hcos_lt : Real.cos t < 1 := by
-        have hpi : t < Real.pi := lt_of_le_of_lt ht_le_one (by linarith [Real.pi_gt_three])
-        have hsin_pos : 0 < Real.sin t := Real.sin_pos_of_pos_of_lt_pi ht_pos hpi
-        nlinarith [Real.sin_sq_add_cos_sq t, sq_pos_of_pos hsin_pos]
-      have hFsum : dot3 w₀.1 (psi vp.1) + dot3 w₀.1 (psi vm.1) < 2 * dot3 w₀.1 (psi v₀.1) := by
-        have hlhs : dot3 w₀.1 (psi vp.1) + dot3 w₀.1 (psi vm.1) =
-            Real.cos t * (w₀.1.ofLp 0 * v₀.1.ofLp 0 + w₀.1.ofLp 1 * v₀.1.ofLp 1) +
-              w₀.1.ofLp 2 * Real.sqrt 3 := by
-          simp only [dot3, psi, mkE3_0, mkE3_1, mkE3_2, hpsip, hpsim]
-          simp only [vp, vm, vp_raw, vm_raw, mkE2_0, mkE2_1]
+        rw [heq2, hab_eq, mul_one]
+        unfold C S
+        field_simp [hden_pos.ne']
+        ring
+      have hdist_lt : dist v1 v0 < δ := by
+        have h1 : (4 * t ^ 2) / (1 + t ^ 2) ≤ 4 * t ^ 2 :=
+          div_le_self (by positivity) (by linarith only [sq_nonneg t])
+        have h2 : dist v1 v0 ^ 2 < δ ^ 2 := by
+          rw [hdist_sq]
+          calc
+            (4 * t ^ 2) / (1 + t ^ 2) ≤ 4 * t ^ 2 := h1
+            _ = δ ^ 2 / 4 := by rw [ht_sq]; ring
+            _ < δ ^ 2 := div_lt_self (sq_pos_of_pos hδ) (by norm_num)
+        by_contra hle
+        have hpow : δ ^ 2 ≤ dist v1 v0 ^ 2 := pow_le_pow_left₀ hδ.le (not_lt.mp hle) 2
+        exact absurd h2 (not_lt_of_ge hpow)
+      have hgam1 : gammaC (v1 0) (v1 1) = 0 := by
+        unfold gammaC
+        rw [show 1 - v1 0 ^ 2 - v1 1 ^ 2 = 0 by linarith only [hv1_sq], Real.sqrt_zero]
+      have hdot1_eq : dotGamma p.1 v1 - 1 / 2 = (t * (2 * μ - t)) / (1 + t ^ 2) := by
+        unfold dotGamma
+        rw [hgam1, mul_zero, add_zero, hv1_0, hv1_1]
+        change x0 * (C * a0 - S * b0) + y0 * (C * b0 + S * a0) - 1 / 2 =
+          (t * (2 * μ - t)) / (1 + t ^ 2)
+        have hlin : x0 * (C * a0 - S * b0) + y0 * (C * b0 + S * a0) =
+            C * (x0 * a0 + y0 * b0) + S * μ := by
+          unfold μ
           ring
-        have hrhs : 2 * dot3 w₀.1 (psi v₀.1) =
-            (w₀.1.ofLp 0 * v₀.1.ofLp 0 + w₀.1.ofLp 1 * v₀.1.ofLp 1) +
-              w₀.1.ofLp 2 * Real.sqrt 3 := by
-          simp only [dot3, psi, mkE3_0, mkE3_1, mkE3_2, hpsi0]; ring
-        rw [hlhs, hrhs]
-        nlinarith [hcos_lt, hL_pos]
-      by_cases hltp : dot3 w₀.1 (psi vp.1) < capBound
-      · exact ⟨vp, hvp_dist, hltp⟩
-      · exact ⟨vm, hvm_dist, by linarith⟩
+        rw [hlin, hdot0]
+        unfold C S
+        field_simp [hden_pos.ne']
+        ring
+      have hnum_neg : t * (2 * μ - t) < 0 := by
+        by_cases hμ : μ ≤ 0
+        · have ht_val : t = δ / 4 := if_pos hμ
+          have ht_pos : 0 < t := by rw [ht_val]; positivity
+          have hsub_neg : 2 * μ - t < 0 := by linarith only [hμ, ht_pos]
+          exact mul_neg_of_pos_of_neg ht_pos hsub_neg
+        · have hμ_pos : 0 < μ := lt_of_not_ge hμ
+          have ht_val : t = -(δ / 4) := if_neg hμ
+          have ht_neg : t < 0 := by rw [ht_val]; linarith only [hδ]
+          have hsub_pos : 0 < 2 * μ - t := by linarith only [hμ_pos, ht_neg]
+          exact mul_neg_of_neg_of_pos ht_neg hsub_pos
+      have hdot1_lt : dotGamma p.1 v1 < 1 / 2 := by
+        have hsub_neg : dotGamma p.1 v1 - 1 / 2 < 0 := by
+          rw [hdot1_eq]
+          exact div_neg_of_neg_of_pos hnum_neg hden_pos
+        exact sub_neg.mp hsub_neg
+      exact ⟨v1, hv1_norm, hdist_lt, hdot1_lt⟩
+    · set c0 := gammaC a0 b0
+      have hc0_sq_pos : 0 < 1 - a0 ^ 2 - b0 ^ 2 := by linarith only [hab_lt]
+      have hc0_pos : 0 < c0 := Real.sqrt_pos.mpr hc0_sq_pos
+      have hc0_sq : c0 ^ 2 = 1 - a0 ^ 2 - b0 ^ 2 := Real.sq_sqrt hc0_sq_pos.le
+      have hdot0 : a0 * x0 + b0 * y0 + c0 * z0 = 1 / 2 := by
+        have hd0 : dotGamma p.1 v0 = 1 / 2 := heq
+        unfold dotGamma at hd0
+        change x0 * a0 + y0 * b0 + z0 * c0 = 1 / 2 at hd0
+        linarith only [hd0]
+      set g1 := c0 * x0 - z0 * a0
+      set g2 := c0 * y0 - z0 * b0
+      have hlag : g1 ^ 2 + g2 ^ 2 + (a0 * y0 - b0 * x0) ^ 2 = 3 / 4 := by
+        unfold g1 g2
+        linear_combination (x0 ^ 2 + y0 ^ 2 + z0 ^ 2) * hc0_sq + hp_sq -
+          (a0 * x0 + b0 * y0 + c0 * z0 + 1 / 2) * hdot0
+      have hg_pos : 0 < g1 ^ 2 + g2 ^ 2 := by
+        by_contra hg_nonpos
+        have hg1 : g1 = 0 := sq_eq_zero_iff.mp (by linarith [sq_nonneg g1, sq_nonneg g2])
+        have hg2 : g2 = 0 := sq_eq_zero_iff.mp (by linarith [sq_nonneg g1, sq_nonneg g2])
+        have hcross0 : c0 * (a0 * y0 - b0 * x0) = 0 := by
+          calc
+            c0 * (a0 * y0 - b0 * x0) = a0 * g2 - b0 * g1 := by unfold g1 g2; ring
+            _ = 0 := by rw [hg1, hg2]; ring
+        have hcross : a0 * y0 - b0 * x0 = 0 :=
+          (mul_eq_zero.mp hcross0).resolve_left hc0_pos.ne'
+        rw [hg1, hg2, hcross] at hlag
+        norm_num at hlag
+      let vCurve : ℝ → EuclideanSpace ℝ (Fin 2) := fun t => mk2 (a0 - t * g1) (b0 - t * g2)
+      let cCurve : ℝ → ℝ := fun t => gammaC (a0 - t * g1) (b0 - t * g2)
+      let coeff : ℝ → ℝ := fun t =>
+        -(cCurve t + c0) * (x0 * g1 + y0 * g2) + 2 * z0 * (a0 * g1 + b0 * g2) -
+          t * z0 * (g1 ^ 2 + g2 ^ 2)
+      have hvCurve_cont : Continuous vCurve :=
+        continuous_mk2 (continuous_const.sub (continuous_id.mul continuous_const))
+          (continuous_const.sub (continuous_id.mul continuous_const))
+      have hcCurve_cont : Continuous cCurve :=
+        continuous_gammaC_comp (continuous_const.sub (continuous_id.mul continuous_const))
+          (continuous_const.sub (continuous_id.mul continuous_const))
+      have hcoeff_cont : Continuous coeff :=
+        (((hcCurve_cont.add continuous_const).neg.mul continuous_const).add
+          continuous_const).sub ((continuous_id.mul continuous_const).mul continuous_const)
+      have hvCurve0 : vCurve 0 = v0 := by
+        apply euc2_ext
+        · change (mk2 (a0 - 0 * g1) (b0 - 0 * g2)) 0 = v0 0
+          rw [mk2_zero]
+          ring
+        · change (mk2 (a0 - 0 * g1) (b0 - 0 * g2)) 1 = v0 1
+          rw [mk2_one]
+          ring
+      have hcoeff0 : coeff 0 = -2 * (g1 ^ 2 + g2 ^ 2) := by
+        dsimp only [coeff, cCurve]
+        have hc0_at0 : gammaC (a0 - 0 * g1) (b0 - 0 * g2) = c0 := by
+          simp [c0]
+        rw [hc0_at0]
+        unfold g1 g2
+        ring
+      have hO1 : IsOpen { t : ℝ | (a0 - t * g1) ^ 2 + (b0 - t * g2) ^ 2 < 1 } :=
+        isOpen_lt
+          (((continuous_const.sub (continuous_id.mul continuous_const)).pow 2).add
+            ((continuous_const.sub (continuous_id.mul continuous_const)).pow 2))
+          continuous_const
+      have hO2 : IsOpen { t : ℝ | dist (vCurve t) v0 < δ } :=
+        Metric.isOpen_ball.preimage hvCurve_cont
+      have hO3 : IsOpen { t : ℝ | coeff t < 0 } :=
+        isOpen_lt hcoeff_cont continuous_const
+      have hO : IsOpen { t : ℝ | (a0 - t * g1) ^ 2 + (b0 - t * g2) ^ 2 < 1 ∧
+          dist (vCurve t) v0 < δ ∧ coeff t < 0 } :=
+        hO1.inter (hO2.inter hO3)
+      have h0_mem : (0 : ℝ) ∈ { t : ℝ | (a0 - t * g1) ^ 2 + (b0 - t * g2) ^ 2 < 1 ∧
+          dist (vCurve t) v0 < δ ∧ coeff t < 0 } := by
+        refine ⟨?_, ?_, ?_⟩
+        · simpa using hab_lt
+        · rw [hvCurve0, dist_self]
+          exact hδ
+        · rw [hcoeff0]
+          linarith
+      obtain ⟨η, hη_pos, hη_ball⟩ := Metric.isOpen_iff.mp hO 0 h0_mem
+      set t := η / 2
+      have ht_pos : 0 < t := half_pos hη_pos
+      have ht_mem : t ∈ Metric.ball (0 : ℝ) η := by
+        rw [Metric.mem_ball, Real.dist_eq, sub_zero, abs_of_pos ht_pos]
+        exact half_lt_self hη_pos
+      obtain ⟨ht_disk, ht_dist, ht_coeff⟩ := hη_ball ht_mem
+      have hc1_sq_pos : 0 < 1 - (a0 - t * g1) ^ 2 - (b0 - t * g2) ^ 2 := by linarith only [ht_disk]
+      have hc1_pos : 0 < cCurve t := Real.sqrt_pos.mpr hc1_sq_pos
+      have hc1_sq : cCurve t ^ 2 = 1 - (a0 - t * g1) ^ 2 - (b0 - t * g2) ^ 2 :=
+        Real.sq_sqrt hc1_sq_pos.le
+      have hsum_pos : 0 < cCurve t + c0 := add_pos hc1_pos hc0_pos
+      have hdot_mul : (dotGamma p.1 (vCurve t) - 1 / 2) * (cCurve t + c0) = t * coeff t := by
+        unfold dotGamma
+        change (x0 * (mk2 (a0 - t * g1) (b0 - t * g2) 0) +
+            y0 * (mk2 (a0 - t * g1) (b0 - t * g2) 1) +
+            z0 * gammaC (mk2 (a0 - t * g1) (b0 - t * g2) 0) (mk2 (a0 - t * g1) (b0 - t * g2) 1) -
+            1 / 2) * (cCurve t + c0) = t * coeff t
+        rw [mk2_zero, mk2_one]
+        change (x0 * (a0 - t * g1) + y0 * (b0 - t * g2) + z0 * cCurve t - 1 / 2) *
+            (cCurve t + c0) = t * coeff t
+        dsimp only [coeff]
+        linear_combination (cCurve t + c0) * hdot0 + z0 * hc1_sq - z0 * hc0_sq
+      have hdot_lt : dotGamma p.1 (vCurve t) < 1 / 2 := by
+        have hmul_neg : (dotGamma p.1 (vCurve t) - 1 / 2) * (cCurve t + c0) < 0 := by
+          rw [hdot_mul]
+          exact mul_neg_of_pos_of_neg ht_pos ht_coeff
+        have hsub_neg : dotGamma p.1 (vCurve t) - 1 / 2 < 0 :=
+          neg_of_mul_neg_left hmul_neg hsum_pos.le
+        linarith
+      have hv_norm : ‖vCurve t‖ ^ 2 ≤ 1 := by
+        rw [norm_sq_euc2]
+        change (mk2 (a0 - t * g1) (b0 - t * g2) 0) ^ 2 +
+            (mk2 (a0 - t * g1) (b0 - t * g2) 1) ^ 2 ≤ 1
+        rw [mk2_zero, mk2_one]
+        exact ht_disk.le
+      exact ⟨vCurve t, hv_norm, ht_dist, hdot_lt⟩
 
-lemma isOpenMap_fst_Phi : IsOpenMap (Prod.fst ∘ Phi) := by
+/-! ## Step 6: Openness of First Projection and Final Theorem -/
+
+private lemma isOpenMap_fst_embedMap : IsOpenMap (Prod.fst ∘ embedMap) := by
   intro U hU
   rw [Metric.isOpen_iff]
-  rintro w₀ ⟨⟨u₀, v₀⟩, huvU, hw₀⟩
-  have hw₀_val : w₀.1 = rotApplyRaw v₀.1 u₀.1.1 := by
-    exact congr_arg Subtype.val hw₀.symm
-  obtain ⟨δ, hδ, hball⟩ := Metric.isOpen_iff.mp hU (u₀, v₀) huvU
-  have hcont_at : ContinuousAt (fun p : E3 × Disk2 => rotInvRaw p.2.1 p.1) (w₀.1, v₀) :=
-    continuous_rotInvRaw.continuousAt
-  obtain ⟨δ₁, hδ₁_pos, hδ₁_cont⟩ := Metric.continuousAt_iff.mp hcont_at δ hδ
-  set δ₂ : ℝ := min δ δ₁
-  have hδ₂_pos : 0 < δ₂ := lt_min hδ hδ₁_pos
-  have hle0 : dot3 w₀.1 (psi v₀.1) ≤ capBound := by
-    have hinv0 : rotInvRaw v₀.1 w₀.1 = u₀.1.1 := by
-      rw [hw₀_val, rotInv_rotApply v₀]
-    rw [← rotInvRaw_coord2, hinv0]
-    exact u₀.2
-  obtain ⟨v₁, hv₁_dist, hv₁_lt⟩ := exists_strict_decrease w₀ v₀ hle0 hδ₂_pos
-  set η : ℝ := min δ₂ (capBound - dot3 w₀.1 (psi v₁.1))
-  have hη_pos : 0 < η := lt_min hδ₂_pos (sub_pos.mpr hv₁_lt)
-  refine ⟨η, hη_pos, fun w hw => ?_⟩
-  rw [Metric.mem_ball] at hw
-  have hw_lt_δ₂ : dist w.1 w₀.1 < δ₂ := by
-    simpa [Subtype.dist_eq] using lt_of_lt_of_le hw (min_le_left _ _)
-  have hw_lt_gap : dist w.1 w₀.1 < capBound - dot3 w₀.1 (psi v₁.1) := by
-    simpa [Subtype.dist_eq] using lt_of_lt_of_le hw (min_le_right _ _)
-  have hdot_le : dot3 w.1 (psi v₁.1) ≤ capBound := by
-    have hlip := dot3_sub_le_dist w.1 w₀.1 v₁
-    linarith
-  let u_raw : E3 := rotInvRaw v₁.1 w.1
-  have hu_sph : u_raw ∈ Metric.sphere (0 : E3) 1 := by
-    rw [norm_E3_eq_one_iff]
-    change (rotInvRaw v₁.1 w.1).ofLp 0 ^ 2 + (rotInvRaw v₁.1 w.1).ofLp 1 ^ 2 +
-      (rotInvRaw v₁.1 w.1).ofLp 2 ^ 2 = 1
-    rw [rotInvRaw_norm_sq v₁]
-    exact (norm_E3_eq_one_iff w.1).mp w.2
-  have hu_cap : u_raw.ofLp 2 ≤ capBound := by
-    change (rotInvRaw v₁.1 w.1).ofLp 2 ≤ capBound
-    rw [rotInvRaw_coord2]
-    exact hdot_le
-  let u : Cap := ⟨⟨u_raw, hu_sph⟩, hu_cap⟩
-  have hu_dist : dist u u₀ < δ := by
-    have hpair_dist : dist (w.1, v₁) (w₀.1, v₀) < δ₁ := by
-      rw [Prod.dist_eq]
-      exact max_lt (lt_of_lt_of_le hw_lt_δ₂ (min_le_right _ _))
-        (lt_of_lt_of_le hv₁_dist (min_le_right _ _))
-    have hres := hδ₁_cont hpair_dist
-    have hinv0 : rotInvRaw v₀.1 w₀.1 = u₀.1.1 := by
-      rw [hw₀_val, rotInv_rotApply v₀]
-    rw [hinv0] at hres
-    simpa [Subtype.dist_eq, u, u_raw] using hres
-  have hv₁_lt_δ : dist v₁ v₀ < δ := lt_of_lt_of_le hv₁_dist (min_le_left _ _)
-  have huv_mem : (u, v₁) ∈ U := hball (by rw [Metric.mem_ball, Prod.dist_eq]; exact max_lt hu_dist hv₁_lt_δ)
-  refine ⟨(u, v₁), huv_mem, ?_⟩
-  apply Subtype.ext
-  change rotApplyRaw v₁.1 (rotInvRaw v₁.1 w.1) = w.1
-  exact rotApply_rotInv v₁ w.1
+  rintro _ ⟨x0, hx0, rfl⟩
+  obtain ⟨W, hW_open, hW_eq⟩ := isEmbedding_embedMap.isInducing.isOpen_iff.mp hU
+  have hx0_W : embedMap x0 ∈ W := by
+    change x0 ∈ embedMap ⁻¹' W
+    rw [hW_eq]
+    exact hx0
+  obtain ⟨δ, hδ_pos, hδ_ball⟩ := Metric.isOpen_iff.mp hW_open (embedMap x0) hx0_W
+  have hmem : embedMap x0 ∈ targetSet := by
+    refine ⟨?_, ?_⟩
+    · rw [norm_sq_euc2]
+      exact (sq_sum_scale_le (mem_closedBall_zero_iff.mp x0.2)).2
+    · obtain ⟨hw, hab⟩ := sq_sum_scale_le (mem_closedBall_zero_iff.mp x0.2)
+      obtain ⟨_, _, h33, _, h13, h23⟩ := frame_orthonormal hab
+      change dotGamma (fP x0.1) (fV x0.1) ≤ 1 / 2
+      unfold dotGamma fP fV fP0 fP1 fP2
+      rw [mk3_zero, mk3_one, mk3_two, mk2_zero, mk2_one]
+      dsimp only
+      set w0 := scale4 x0.1 * x0.1 0
+      set w1 := scale4 x0.1 * x0.1 1
+      set a := scale4 x0.1 * x0.1 2
+      set b := scale4 x0.1 * x0.1 3
+      have hdot_eq :
+          (psi0 w0 w1 * e10 a b + psi1 w0 w1 * e20 a b + psi2 w0 w1 * e30 a b) * a +
+            (psi0 w0 w1 * e11 a b + psi1 w0 w1 * e21 a b + psi2 w0 w1 * e31 a b) * b +
+            (psi0 w0 w1 * e12 a b + psi1 w0 w1 * e22 a b + psi2 w0 w1 * e32 a b) *
+              gammaC a b =
+            psi2 w0 w1 := by
+        change
+          (psi0 w0 w1 * e10 a b + psi1 w0 w1 * e20 a b + psi2 w0 w1 * e30 a b) * e30 a b +
+            (psi0 w0 w1 * e11 a b + psi1 w0 w1 * e21 a b + psi2 w0 w1 * e31 a b) * e31 a b +
+            (psi0 w0 w1 * e12 a b + psi1 w0 w1 * e22 a b + psi2 w0 w1 * e32 a b) *
+              e32 a b =
+            psi2 w0 w1
+        linear_combination psi0 w0 w1 * h13 + psi1 w0 w1 * h23 + psi2 w0 w1 * h33
+      rw [hdot_eq]
+      unfold psi2
+      linarith
+  obtain ⟨v1, hv1_norm, hv1_dist, hv1_dot⟩ :=
+    exists_strict_lt (embedMap x0).1 (embedMap x0).2 hmem.1 hmem.2 hδ_pos
+  have hcont_p : Continuous (fun p : Sphere2 => dotGamma p.1 v1) := by
+    unfold dotGamma
+    exact (((continuous_coord3 0).comp continuous_subtype_val).mul continuous_const).add
+      (((continuous_coord3 1).comp continuous_subtype_val).mul continuous_const) |>.add
+      (((continuous_coord3 2).comp continuous_subtype_val).mul continuous_const)
+  have hopen_p : IsOpen { p : Sphere2 | dotGamma p.1 v1 < 1 / 2 } :=
+    isOpen_lt hcont_p continuous_const
+  obtain ⟨ε, hε_pos, hε_ball⟩ :=
+    Metric.isOpen_iff.mp hopen_p (embedMap x0).1 hv1_dot
+  refine ⟨min δ ε, lt_min hδ_pos hε_pos, fun p hp => ?_⟩
+  have hp_δ : dist p (embedMap x0).1 < δ :=
+    (Metric.mem_ball.mp hp).trans_le (min_le_left _ _)
+  have hp_ε : p ∈ Metric.ball (embedMap x0).1 ε :=
+    Metric.mem_ball.mpr ((Metric.mem_ball.mp hp).trans_le (min_le_right _ _))
+  have hpv1 : (p, v1) ∈ targetSet := ⟨hv1_norm, (hε_ball hp_ε).le⟩
+  obtain ⟨x, hx⟩ := surjective_onto_targetSet hpv1
+  have hx_ball : embedMap x ∈ Metric.ball (embedMap x0) δ := by
+    rw [hx, Metric.mem_ball, Prod.dist_eq]
+    exact max_lt hp_δ hv1_dist
+  have hx_U : x ∈ U := by
+    have : x ∈ embedMap ⁻¹' W := hδ_ball hx_ball
+    rwa [hW_eq] at this
+  refine ⟨x, hx_U, ?_⟩
+  exact congrArg Prod.fst hx
 
-/-! ### Step 5: Assemble the embedding `f : Disk4 → Sphere2 × E2` -/
-
-noncomputable def hTotal : Disk4 ≃ₜ Cap × Disk2 :=
-  hProd.trans (hCap.prodCongr (Homeomorph.refl Disk2))
-
-noncomputable def witnessMap : Disk4 → Sphere2 × E2 :=
-  Phi ∘ hTotal
-
-theorem main_proof :
-    ∃ f : Disk4 → Sphere2 × EuclideanSpace ℝ (Fin 2),
-      Topology.IsEmbedding f ∧ IsOpenMap (Prod.fst ∘ f) := by
-  refine ⟨witnessMap, ?_, ?_⟩
-  · have hcomp : CompactSpace Disk4 :=
-      isCompact_iff_compactSpace.mp (isCompact_closedBall (0 : E4) 1)
-    have hcont : Continuous witnessMap := continuous_Phi.comp hTotal.continuous
-    have hinj : Function.Injective witnessMap := injective_Phi.comp hTotal.injective
-    exact (hcont.isClosedEmbedding hinj).isEmbedding
-  · change IsOpenMap ((Prod.fst ∘ Phi) ∘ hTotal)
-    exact isOpenMap_fst_Phi.comp hTotal.isOpenMap
-
-end MO54568Proof
+end Mo54568Proof
 
 theorem OMA.solution : type_of% @OMA.S_mo_54568.main :=
-  MO54568Proof.main_proof
+  ⟨Mo54568Proof.embedMap, Mo54568Proof.isEmbedding_embedMap, Mo54568Proof.isOpenMap_fst_embedMap⟩

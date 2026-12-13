@@ -1,44 +1,28 @@
 import OMAStatements.S_mo_219521
 import Mathlib
 
-instance OMA.deBruijnDecidable219521 (n : ℕ) (b : ℕ → Bool) :
-    Decidable (OMA.S_mo_219521.IsDeBruijn n b) := by
-  unfold OMA.S_mo_219521.IsDeBruijn
-  infer_instance
+open OMA.S_mo_219521
 
-/-- A word of length 8, extended by `false`. -/
-def OMA.ext219521 (w : Fin 8 → Bool) (k : ℕ) : Bool := if h : k < 8 then w ⟨k, h⟩ else false
-
-/-- Whether `b` is De Bruijn of index `n` depends only on its first `2 ^ n` symbols. -/
-theorem OMA.congr219521 {n : ℕ} {b b' : ℕ → Bool} (h : ∀ k < 2 ^ n, b k = b' k) :
-    OMA.S_mo_219521.IsDeBruijn n b ↔ OMA.S_mo_219521.IsDeBruijn n b' := by
-  unfold OMA.S_mo_219521.IsDeBruijn
-  have e : (fun i : Fin (2 ^ n) => fun j : Fin n => b ((i.val + j.val) % 2 ^ n)) =
-      (fun i : Fin (2 ^ n) => fun j : Fin n => b' ((i.val + j.val) % 2 ^ n)) := by
-    funext i j
-    exact h _ (Nat.mod_lt _ (by positivity))
-  rw [e]
+def OMA.wDB : List Bool := [false,true,true,false,false,false,false,true,false,false,true,true,true,true,false,true]
 
 set_option maxRecDepth 100000 in
-theorem OMA.noChain219521 : ∀ w : Fin 8 → Bool,
-    ¬ (OMA.S_mo_219521.IsDeBruijn 1 (OMA.ext219521 w) ∧ OMA.S_mo_219521.IsDeBruijn 2 (OMA.ext219521 w) ∧
-      OMA.S_mo_219521.IsDeBruijn 3 (OMA.ext219521 w)) := by
-  decide +kernel
+theorem OMA.keyDB : ∀ c : Fin 8 → Bool, ¬ (IsDeBruijn 1 (fun i => if h : i < 8 then c ⟨i,h⟩ else false) ∧ IsDeBruijn 2 (fun i => if h : i < 8 then c ⟨i,h⟩ else false) ∧ IsDeBruijn 3 (fun i => if h : i < 8 then c ⟨i,h⟩ else false)) := by
+  unfold IsDeBruijn; decide
 
-/-- The word `0110000100111101`. -/
-def OMA.word219521 (k : ℕ) : Bool :=
-  [false, true, true, false, false, false, false, true, false, false, true, true, true, true, false,
-    true].getD k false
-
-set_option maxRecDepth 100000 in
-theorem OMA.solution : type_of% @OMA.S_mo_219521.main := by
-  refine ⟨?_, ⟨OMA.word219521, by decide +kernel⟩⟩
+theorem OMA.p1DB : ¬ ∃ b : ℕ → Bool, IsDeBruijn 1 b ∧ IsDeBruijn 2 b ∧ IsDeBruijn 3 b := by
   rintro ⟨b, h1, h2, h3⟩
-  have hb : ∀ n ≤ 3, ∀ k < 2 ^ n, b k = OMA.ext219521 (fun i => b i.val) k := by
-    intro n hn k hk
-    have h8 : 2 ^ n ≤ 8 := by interval_cases n <;> norm_num
-    have hk8 : k < 8 := by omega
-    simp [OMA.ext219521, hk8]
-  exact OMA.noChain219521 (fun i => b i.val)
-    ⟨(OMA.congr219521 (hb 1 (by norm_num))).mp h1, (OMA.congr219521 (hb 2 (by norm_num))).mp h2,
-      (OMA.congr219521 (hb 3 (by norm_num))).mp h3⟩
+  have e : ∀ n ≤ 3, IsDeBruijn n b ↔ IsDeBruijn n (fun i => if h : i < 8 then (fun k : Fin 8 => b k) ⟨i,h⟩ else false) := by
+    intro n hn
+    unfold IsDeBruijn
+    have : ∀ i : ℕ, i % 2 ^ n < 8 := fun i => lt_of_lt_of_le (Nat.mod_lt _ (by positivity)) (by
+      calc 2 ^ n ≤ 2 ^ 3 := Nat.pow_le_pow_right (by norm_num) hn
+        _ = 8 := by norm_num)
+    simp only [this, dite_true]
+  exact OMA.keyDB (fun k : Fin 8 => b k) ⟨(e 1 (by norm_num)).1 h1, (e 2 (by norm_num)).1 h2, (e 3 (by norm_num)).1 h3⟩
+
+set_option maxRecDepth 100000 in
+theorem OMA.p2DB : IsDeBruijn 1 (fun i => OMA.wDB.getD i false) ∧ IsDeBruijn 2 (fun i => OMA.wDB.getD i false) ∧ IsDeBruijn 4 (fun i => OMA.wDB.getD i false) := by
+  unfold IsDeBruijn OMA.wDB; decide
+
+theorem OMA.solution : type_of% @OMA.S_mo_219521.main := by
+  exact ⟨OMA.p1DB, ⟨fun i => OMA.wDB.getD i false, OMA.p2DB⟩⟩

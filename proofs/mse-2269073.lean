@@ -1,20 +1,20 @@
 import OMAStatements.S_mse_2269073
-import Mathlib
 
-/-! Counterexample: the consecutive primes `3415781 < 3624431` that are `341 mod 1605`. Their gap is
-`208650`, but `φ(1605) log(3624431)^2 < 848 * 15.5^2 < 208650`, since `3624431 < 2^22`. -/
-
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mse_2269073.main) := fun h => by
-  have key := h 1605 341 3415781 3624431 (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) fun x h1 h2 h3 => by
-      obtain ⟨k, rfl⟩ : ∃ k, x = 1605 * k + 341 := ⟨x / 1605, by omega⟩
-      have : 2129 ≤ k := by omega
-      have : k ≤ 2257 := by omega
-      interval_cases k <;> norm_num
-  rw [(by decide +kernel : Nat.totient 1605 = 848)] at key
-  have := Real.log_lt_log (by norm_num) (by norm_num : (3624431 : ℝ) < 2 ^ 22)
-  rw [Real.log_pow] at this
-  have : Real.log 3624431 < 31 / 2 := by push_cast at this; linarith [Real.log_two_lt_d9]
-  have := Real.log_nonneg (by norm_num : (1 : ℝ) ≤ 3624431)
-  norm_num at key
-  nlinarith
+/- Kourbatov tabulates this gap in section 7.4 of https://arxiv.org/abs/1610.03340.
+The gap has 79 steps in the progression 801 modulo 4010, leaving 78 intervening terms. -/
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mse_2269073.main) := by
+  intro h
+  specialize h 4010 801 726611 1043401
+  norm_num [show Nat.totient 4010 = 1600 by decide +kernel] at h
+  have gap := h (fun x lo hi res => by
+    obtain ⟨i, rfl⟩ : ∃ i, x = 4010 * i + 801 := ⟨x / 4010, by omega⟩
+    have : 182 ≤ i := by omega
+    have : i ≤ 259 := by omega
+    interval_cases i <;> norm_num)
+  have hlog := Real.log_lt_log (by norm_num : (0 : ℝ) < 1043401)
+    (by norm_num : (1043401 : ℝ) < 2 ^ 20)
+  rw [Real.log_pow] at hlog
+  have bound : Real.log 1043401 < 14 := by
+    push_cast at hlog
+    linarith [Real.log_two_lt_d9]
+  nlinarith [Real.log_nonneg (by norm_num : (1 : ℝ) ≤ 1043401)]

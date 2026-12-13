@@ -1338,10 +1338,6 @@ theorem dist_eq (v : V) : G.dist v0 v = (fv v).toNat := by
     show (fv w).toNat + 1 = (fv v).toNat
     omega
 
-/-- Off the list O the graph distance from v0 is the largest potential. -/
-theorem dist_eq_F (v : V) (hv : ∀ o ∈ O, o.1 ≠ v) : G.dist v0 v = (F v).toNat := by
-  rw [dist_eq v, fv_of v hv]
-
 /-- From n = 4 on, the coordination sequence counts the level set F = n. -/
 theorem a_eq_F (n : ℕ) (hn : 4 ≤ n) : a n = Set.ncard {v : V | (F v).toNat = n} := by
   unfold a
@@ -2330,13 +2326,6 @@ theorem b_shift (n : ℕ) (hn : 4 ≤ n) : b (n + 60) = b n + 3 * dv (n - 4) := 
     Nat.add_mul_div_left _ _ (by norm_num : 0 < 20)]
   ring
 
-/-- b on the residue class of 4 + j mod 20. -/
-theorem b_res (k j : ℕ) (hj : j < 20) : b (20 * k + (4 + j)) = dv j * k + tblV j := by
-  rw [b, if_neg (show ¬ (20 * k + (4 + j) < 4) by omega),
-    show 20 * k + (4 + j) - 4 = j + 20 * k by omega, dv, dv, Nat.add_mul_mod_self_left,
-    Nat.add_mul_div_left _ _ (by norm_num : 0 < 20), Nat.mod_eq_of_lt hj, Nat.div_eq_of_lt hj]
-  ring
-
 /-- The window at n = 9 + r: every piece length is nonnegative, the closed form agrees with b, and
 the growth over 60 terms agrees with the steps. -/
 noncomputable def periodR (r : ℕ) : Bool :=
@@ -2610,122 +2599,8 @@ theorem a_eq_b (n : ℕ) : a n = b n := by
     rw [S_eq_b n h] at h1
     exact_mod_cast h1
 
-def dconst_baseK : PLift (∀ r : ℕ, r < 20 → dtabV r = 84) :=
-  ⟨by decide +kernel⟩
-
-theorem dconst_base : ∀ r : ℕ, r < 20 → dtabV r = 84 := dconst_baseK.down
-
-theorem dv_const : ∀ t : ℕ, dv t = 84 := by
-  intro t
-  rw [dv]
-  exact dconst_base _ (Nat.mod_lt _ (by norm_num))
-
-/-- The step a(n + 20) = a(n) + 84 for n ≥ 4. -/
-theorem a_step (n : ℕ) (hn : 4 ≤ n) : a (n + 20) = a n + 84 := by
-  rw [a_eq_b, a_eq_b, b_step n hn, dv_const]
-
 /-! The steps and the values on one period, by the kernel in pieces of 8 residues, and the closed form
 per residue on each piece. -/
-
-def closedK0 : PLift (dv 0 = 84 ∧ tblV 0 = 16 ∧ dv 1 = 84 ∧ tblV 1 = 22 ∧ dv 2 = 84 ∧ tblV 2 = 24 ∧ dv 3 = 84 ∧ tblV 3 = 30 ∧ dv 4 = 84 ∧ tblV 4 = 34 ∧ dv 5 = 84 ∧ tblV 5 = 38 ∧ dv 6 = 84 ∧ tblV 6 = 42 ∧ dv 7 = 84 ∧ tblV 7 = 44) :=
-  ⟨by decide +kernel⟩
-
-def closedK1 : PLift (dv 8 = 84 ∧ tblV 8 = 52 ∧ dv 9 = 84 ∧ tblV 9 = 56 ∧ dv 10 = 84 ∧ tblV 10 = 58 ∧ dv 11 = 84 ∧ tblV 11 = 62 ∧ dv 12 = 84 ∧ tblV 12 = 66 ∧ dv 13 = 84 ∧ tblV 13 = 74 ∧ dv 14 = 84 ∧ tblV 14 = 76 ∧ dv 15 = 84 ∧ tblV 15 = 78) :=
-  ⟨by decide +kernel⟩
-
-def closedK2 : PLift (dv 16 = 84 ∧ tblV 16 = 84 ∧ dv 17 = 84 ∧ tblV 17 = 88 ∧ dv 18 = 84 ∧ tblV 18 = 94 ∧ dv 19 = 84 ∧ tblV 19 = 96) :=
-  ⟨by decide +kernel⟩
-
-theorem a_closed0 (k : ℕ) :
-    a (20 * k + 4) = 84 * k + 16 ∧
-    a (20 * k + 5) = 84 * k + 22 ∧
-    a (20 * k + 6) = 84 * k + 24 ∧
-    a (20 * k + 7) = 84 * k + 30 ∧
-    a (20 * k + 8) = 84 * k + 34 ∧
-    a (20 * k + 9) = 84 * k + 38 ∧
-    a (20 * k + 10) = 84 * k + 42 ∧
-    a (20 * k + 11) = 84 * k + 44 := by
-  obtain ⟨c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, c15⟩ := closedK0.down
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [show 20 * k + 4 = 20 * k + (4 + 0) from rfl, b_res k 0 (by decide), c0, c1]
-  · rw [show 20 * k + 5 = 20 * k + (4 + 1) from rfl, b_res k 1 (by decide), c2, c3]
-  · rw [show 20 * k + 6 = 20 * k + (4 + 2) from rfl, b_res k 2 (by decide), c4, c5]
-  · rw [show 20 * k + 7 = 20 * k + (4 + 3) from rfl, b_res k 3 (by decide), c6, c7]
-  · rw [show 20 * k + 8 = 20 * k + (4 + 4) from rfl, b_res k 4 (by decide), c8, c9]
-  · rw [show 20 * k + 9 = 20 * k + (4 + 5) from rfl, b_res k 5 (by decide), c10, c11]
-  · rw [show 20 * k + 10 = 20 * k + (4 + 6) from rfl, b_res k 6 (by decide), c12, c13]
-  · rw [show 20 * k + 11 = 20 * k + (4 + 7) from rfl, b_res k 7 (by decide), c14, c15]
-
-theorem a_closed1 (k : ℕ) :
-    a (20 * k + 12) = 84 * k + 52 ∧
-    a (20 * k + 13) = 84 * k + 56 ∧
-    a (20 * k + 14) = 84 * k + 58 ∧
-    a (20 * k + 15) = 84 * k + 62 ∧
-    a (20 * k + 16) = 84 * k + 66 ∧
-    a (20 * k + 17) = 84 * k + 74 ∧
-    a (20 * k + 18) = 84 * k + 76 ∧
-    a (20 * k + 19) = 84 * k + 78 := by
-  obtain ⟨c16, c17, c18, c19, c20, c21, c22, c23, c24, c25, c26, c27, c28, c29, c30, c31⟩ := closedK1.down
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [show 20 * k + 12 = 20 * k + (4 + 8) from rfl, b_res k 8 (by decide), c16, c17]
-  · rw [show 20 * k + 13 = 20 * k + (4 + 9) from rfl, b_res k 9 (by decide), c18, c19]
-  · rw [show 20 * k + 14 = 20 * k + (4 + 10) from rfl, b_res k 10 (by decide), c20, c21]
-  · rw [show 20 * k + 15 = 20 * k + (4 + 11) from rfl, b_res k 11 (by decide), c22, c23]
-  · rw [show 20 * k + 16 = 20 * k + (4 + 12) from rfl, b_res k 12 (by decide), c24, c25]
-  · rw [show 20 * k + 17 = 20 * k + (4 + 13) from rfl, b_res k 13 (by decide), c26, c27]
-  · rw [show 20 * k + 18 = 20 * k + (4 + 14) from rfl, b_res k 14 (by decide), c28, c29]
-  · rw [show 20 * k + 19 = 20 * k + (4 + 15) from rfl, b_res k 15 (by decide), c30, c31]
-
-theorem a_closed2 (k : ℕ) :
-    a (20 * k + 20) = 84 * k + 84 ∧
-    a (20 * k + 21) = 84 * k + 88 ∧
-    a (20 * k + 22) = 84 * k + 94 ∧
-    a (20 * k + 23) = 84 * k + 96 := by
-  obtain ⟨c32, c33, c34, c35, c36, c37, c38, c39⟩ := closedK2.down
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · rw [show 20 * k + 20 = 20 * k + (4 + 16) from rfl, b_res k 16 (by decide), c32, c33]
-  · rw [show 20 * k + 21 = 20 * k + (4 + 17) from rfl, b_res k 17 (by decide), c34, c35]
-  · rw [show 20 * k + 22 = 20 * k + (4 + 18) from rfl, b_res k 18 (by decide), c36, c37]
-  · rw [show 20 * k + 23 = 20 * k + (4 + 19) from rfl, b_res k 19 (by decide), c38, c39]
-
-/-- The closed form per residue of n mod 20, for n ≥ 4. -/
-theorem a_closed (k : ℕ) :
-    a (20 * k + 4) = 84 * k + 16 ∧
-    a (20 * k + 5) = 84 * k + 22 ∧
-    a (20 * k + 6) = 84 * k + 24 ∧
-    a (20 * k + 7) = 84 * k + 30 ∧
-    a (20 * k + 8) = 84 * k + 34 ∧
-    a (20 * k + 9) = 84 * k + 38 ∧
-    a (20 * k + 10) = 84 * k + 42 ∧
-    a (20 * k + 11) = 84 * k + 44 ∧
-    a (20 * k + 12) = 84 * k + 52 ∧
-    a (20 * k + 13) = 84 * k + 56 ∧
-    a (20 * k + 14) = 84 * k + 58 ∧
-    a (20 * k + 15) = 84 * k + 62 ∧
-    a (20 * k + 16) = 84 * k + 66 ∧
-    a (20 * k + 17) = 84 * k + 74 ∧
-    a (20 * k + 18) = 84 * k + 76 ∧
-    a (20 * k + 19) = 84 * k + 78 ∧
-    a (20 * k + 20) = 84 * k + 84 ∧
-    a (20 * k + 21) = 84 * k + 88 ∧
-    a (20 * k + 22) = 84 * k + 94 ∧
-    a (20 * k + 23) = 84 * k + 96 := by
-  obtain ⟨x0, x1, x2, x3, x4, x5, x6, x7⟩ := a_closed0 k
-  obtain ⟨x8, x9, x10, x11, x12, x13, x14, x15⟩ := a_closed1 k
-  obtain ⟨x16, x17, x18, x19⟩ := a_closed2 k
-  exact ⟨x0, x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11, x12, x13, x14, x15, x16, x17, x18, x19⟩
-
-def controlsK : PLift ((List.range 50).map b = [1, 4, 8, 10, 16, 22, 24, 30, 34, 38, 42, 44, 52, 56, 58, 62, 66, 74, 76, 78, 84, 88, 94, 96, 100, 106, 108, 114, 118, 122, 126, 128, 136, 140, 142, 146, 150, 158, 160, 162, 168, 172, 178, 180, 184, 190, 192, 198, 202, 206]) :=
-  ⟨by decide +kernel⟩
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 4, 8, 10, 16, 22, 24, 30, 34, 38, 42, 44, 52, 56, 58, 62, 66, 74, 76, 78, 84, 88, 94, 96, 100, 106, 108, 114, 118, 122, 126, 128, 136, 140, 142, 146, 150, 158, 160, 162, 168, 172, 178, 180, 184, 190, 192, 198, 202, 206] := by
-  rw [show a = b from funext a_eq_b]
-  exact controlsK.down
 
 /-! The steps satisfy the recurrence, on one period of the residues (negative terms moved across). -/
 
@@ -2899,36 +2774,6 @@ theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) * ((X - 1) ^ 2 * (X ^ 2 + 1) 
 
 /-- The recurrence. -/
 theorem recur : ∀ n : ℕ, 11 < n → (a n : ℤ) = a (n - 1) - a (n - 2) + a (n - 3) + a (n - 5) - a (n - 6) + a (n - 7) - a (n - 8) := Count.recur
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 4, 8, 10, 16, 22, 24, 30, 34, 38, 42, 44, 52, 56, 58, 62, 66, 74, 76, 78, 84, 88, 94, 96, 100, 106, 108, 114, 118, 122, 126, 128, 136, 140, 142, 146, 150, 158, 160, 162, 168, 172, 178, 180, 184, 190, 192, 198, 202, 206] := Count.controls
-
-/-- The step a(n + 20) = a(n) + 84 for n ≥ 4. -/
-theorem a_step (n : ℕ) (hn : 4 ≤ n) : a (n + 20) = a n + 84 := Count.a_step n hn
-
-/-- The closed form per residue of n mod 20, for n ≥ 4. -/
-theorem a_closed (k : ℕ) :
-    a (20 * k + 4) = 84 * k + 16 ∧
-    a (20 * k + 5) = 84 * k + 22 ∧
-    a (20 * k + 6) = 84 * k + 24 ∧
-    a (20 * k + 7) = 84 * k + 30 ∧
-    a (20 * k + 8) = 84 * k + 34 ∧
-    a (20 * k + 9) = 84 * k + 38 ∧
-    a (20 * k + 10) = 84 * k + 42 ∧
-    a (20 * k + 11) = 84 * k + 44 ∧
-    a (20 * k + 12) = 84 * k + 52 ∧
-    a (20 * k + 13) = 84 * k + 56 ∧
-    a (20 * k + 14) = 84 * k + 58 ∧
-    a (20 * k + 15) = 84 * k + 62 ∧
-    a (20 * k + 16) = 84 * k + 66 ∧
-    a (20 * k + 17) = 84 * k + 74 ∧
-    a (20 * k + 18) = 84 * k + 76 ∧
-    a (20 * k + 19) = 84 * k + 78 ∧
-    a (20 * k + 20) = 84 * k + 84 ∧
-    a (20 * k + 21) = 84 * k + 88 ∧
-    a (20 * k + 22) = 84 * k + 94 ∧
-    a (20 * k + 23) = 84 * k + 96 := Count.a_closed k
 
 open PowerSeries in
 /-- main of the statement, word for word. -/

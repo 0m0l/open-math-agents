@@ -1,410 +1,245 @@
 import OMAStatements.S_mo_433993
 
-namespace OMA.Mo433993
+namespace OMA.S_mo_433993
+open Finset
 
-open Finset OMA.S_mo_433993
-
-def layer (d k : ℕ) : Family d :=
-  (Finset.univ : Finset (Fin d)).powersetCard k
-
-noncomputable def center0 (d k : ℕ) : V d := fun _ => (k : ℝ) / d
-
-noncomputable def radius (d k : ℕ) : ℝ := (k : ℝ) * ((d : ℝ) - k) / d
-
-def dot {d : ℕ} (u v : V d) : ℝ := ∑ i, u i * v i
-
-noncomputable def centered {d : ℕ} (k : ℕ) (s : Finset (Fin d)) : V d :=
-  fun i => bit s i - center0 d k i
-
-noncomputable def centeredAvg {d : ℕ} (k : ℕ) (S : Family d) : V d :=
-  fun i => avg S i - center0 d k i
-
-lemma mem_layer {d k : ℕ} {s : Finset (Fin d)} :
-    s ∈ layer d k ↔ s.card = k := by
-  simp [layer, Finset.mem_powersetCard]
-
-lemma card_layer (d k : ℕ) : (layer d k).card = d.choose k := by
-  simp [layer, Finset.card_powersetCard]
-
-lemma sum_bit {d : ℕ} (s : Finset (Fin d)) :
-    ∑ i, bit s i = (s.card : ℝ) := by
-  calc
-    ∑ i, bit s i = ∑ i ∈ (Finset.univ.filter fun i => i ∈ s), (1 : ℝ) := by
-      rw [Finset.sum_filter] <;> rfl
-    _ = _ := by simp
-
-lemma bit_sq {d : ℕ} (s : Finset (Fin d)) (i : Fin d) :
-    (bit s i)^2 = bit s i := by
-  by_cases hi : i ∈ s <;> simp [bit, hi]
-
-lemma centered_sum_zero {d k : ℕ} (hd : 0 < d) {s : Finset (Fin d)}
-    (hs : s.card = k) : ∑ i, centered k s i = 0 := by
-  have hdn : (d : ℝ) ≠ 0 := by exact_mod_cast (Nat.ne_of_gt hd)
-  simp only [centered, center0, Finset.sum_sub_distrib, sum_bit, hs,
-    Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-  field_simp [hdn] <;> ring
-
-lemma centered_dot_self {d k : ℕ} (hd : 0 < d) {s : Finset (Fin d)}
-    (hs : s.card = k) : dot (centered k s) (centered k s) = radius d k := by
-  have hdn : (d : ℝ) ≠ 0 := by exact_mod_cast (Nat.ne_of_gt hd)
-  let c : ℝ := (k : ℝ) / d
-  calc
-    dot (centered k s) (centered k s) = ∑ i, (bit s i - c)^2 := by
-      simp [dot, centered, center0, c, pow_two]
-    _ = ∑ i, (bit s i - (2*c) * bit s i + c^2) := by
-      apply Finset.sum_congr rfl
-      intro i _
-      rw [sub_sq, bit_sq]
-      ring
-    _ = (∑ i, bit s i) - (2*c) * (∑ i, bit s i) + (d : ℝ) * c^2 := by
-      rw [Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum]
-      simp [nsmul_eq_mul]
-    _ = radius d k := by
-      rw [sum_bit, hs]
-      dsimp [c, radius]
-      field_simp [hdn] <;> ring
-
-end OMA.Mo433993
-
-namespace OMA.Mo433993
-
-open Finset OMA.S_mo_433993
-
-theorem layer_sum_avg {d k : ℕ} {S : Family d} (hS : S.Nonempty)
-    (hsize : ∀ s ∈ S, s.card = k) : (∑ i, avg S i) = (k : ℝ) := by
-  have hcard : (S.card : ℝ) ≠ 0 := by
-    exact_mod_cast hS.card_ne_zero
-  unfold avg
-  rw [← sum_div, sum_comm]
-  calc
-    (∑ s ∈ S, ∑ i, bit s i) / (S.card : ℝ) =
-        (∑ _s ∈ S, (k : ℝ)) / (S.card : ℝ) := by
-      congr 1
-      exact sum_congr rfl fun s hs => by rw [sum_bit, hsize s hs]
-    _ = k := by simp [hcard]
-
-theorem centered_avg_sum_zero {d k : ℕ} {S : Family d} (hkd : k < d)
-    (hS : S.Nonempty) (hsize : ∀ s ∈ S, s.card = k) :
-    ∑ i, centeredAvg k S i = 0 := by
-  have hd : (d : ℝ) ≠ 0 := by
-    exact_mod_cast (Nat.ne_of_gt ((Nat.zero_le k).trans_lt hkd))
-  simp [centeredAvg, center0, sum_sub_distrib, layer_sum_avg hS hsize, mul_div_cancel₀ _ hd]
-
-theorem coord_variance {d : ℕ} {S : Family d} (hS : S.Nonempty)
-    (C : V d) (i : Fin d) :
-    (∑ s ∈ S, (bit s i - C i)^2) =
-      (∑ s ∈ S, (bit s i - avg S i)^2) + (S.card : ℝ) * (avg S i - C i)^2 := by
-  have hcard : (S.card : ℝ) ≠ 0 := by
-    exact_mod_cast hS.card_ne_zero
-  have hsum : (∑ s ∈ S, (bit s i - avg S i)) = 0 := by
-    rw [sum_sub_distrib, sum_const, nsmul_eq_mul]
-    simp [avg, mul_div_cancel₀, hcard]
-  calc
-    (∑ s ∈ S, (bit s i - C i)^2) =
-        ∑ s ∈ S, ((bit s i - avg S i)^2 + (avg S i - C i)^2 +
-          (2 * (avg S i - C i)) * (bit s i - avg S i)) := by
-      apply sum_congr rfl
-      intro s _
-      ring
-    _ = _ := by
-      rw [sum_add_distrib, sum_add_distrib, ← mul_sum, hsum]
-      simp
-
-theorem sum_squared_dist_split {d : ℕ} {S : Family d} (hS : S.Nonempty)
-    (C : V d) :
-    (∑ s ∈ S, sqDist (bit s) C) =
-      (∑ s ∈ S, sqDist (bit s) (avg S)) + (S.card : ℝ) * sqDist (avg S) C := by
-  unfold sqDist
-  rw [sum_comm]
-  simp_rw [coord_variance hS C]
-  rw [sum_add_distrib, sum_comm, ← mul_sum]
-
-theorem center_average_bound {d k : ℕ} {S : Family d} {C : V d} (hkd : k < d)
-    (hS : S.Nonempty) (hsize : ∀ s ∈ S, s.card = k) (hC : Center S C) :
-    sqDist (avg S) C ≤ dot (centeredAvg k S) (centeredAvg k S) ∧
-      sqDist (avg S) C ≤ radius d k := by
-  obtain ⟨R, hcover, hminimal⟩ := hC
-  have hcard : (0 : ℝ) < S.card := by
-    exact_mod_cast hS.card_pos
-  have hdist (s : Finset (Fin d)) (hs : s ∈ S) :
-      sqDist (bit s) (center0 d k) = radius d k := by
-    simpa [sqDist, dot, centered, pow_two] using
-      centered_dot_self ((Nat.zero_le k).trans_lt hkd) (hsize s hs)
-  have hR : R ≤ radius d k :=
-    hminimal (center0 d k) _ fun s hs => (hdist s hs).le
-  have hsum : (∑ s ∈ S, sqDist (bit s) C) ≤ (S.card : ℝ) * radius d k := by
-    calc
-      _ ≤ ∑ _s ∈ S, radius d k := sum_le_sum fun s hs => (hcover s hs).trans hR
-      _ = _ := by simp
-  have hsum0 :
-      (∑ s ∈ S, sqDist (bit s) (center0 d k)) = (S.card : ℝ) * radius d k := by
-    calc
-      _ = ∑ _s ∈ S, radius d k := sum_congr rfl hdist
-      _ = _ := by simp
-  have hrelative := hsum.trans_eq hsum0.symm
-  rw [sum_squared_dist_split hS C, sum_squared_dist_split hS (center0 d k)] at hrelative
-  have hvar :
-      0 ≤ ∑ s ∈ S, sqDist (bit s) (avg S) :=
-    sum_nonneg fun _ _ => sum_nonneg fun _ _ => sq_nonneg _
-  rw [sum_squared_dist_split hS C] at hsum
-  constructor
-  · simpa [dot, centeredAvg, sqDist, pow_two] using
-      (le_of_mul_le_mul_left (le_of_add_le_add_left hrelative) hcard :
-        sqDist (avg S) C ≤ sqDist (avg S) (center0 d k))
-  · exact le_of_mul_le_mul_left ((le_add_of_nonneg_left hvar).trans hsum) hcard
-
-end OMA.Mo433993
-
-namespace OMA.Mo433993
-
-open Finset OMA.S_mo_433993
-
-lemma layer_sum_perm (d k : ℕ) (e : Equiv.Perm (Fin d)) (f : Finset (Fin d) → ℝ) :
-    (∑ s ∈ layer d k, f (s.map e.toEmbedding)) = ∑ s ∈ layer d k, f s := by
-  refine Finset.sum_equiv (Equiv.finsetCongr e) (fun s => ?_) (fun _ _ => rfl)
-  simp [Equiv.finsetCongr_apply, layer, Finset.mem_powersetCard]
-
-lemma layer_centered_map {d k : ℕ} (s : Finset (Fin d)) (e : Equiv.Perm (Fin d))
-    (i : Fin d) : centered k (s.map e.toEmbedding) (e i) = centered k s i := by
-  have hm : e i ∈ s.map e.toEmbedding ↔ i ∈ s := Finset.mem_map' e.toEmbedding
-  simp only [centered, center0, bit, hm]
-
-lemma layer_dot_sum_zero (d k : ℕ) (hk : k < d) (u : V d) :
-    (∑ s ∈ layer d k, dot (centered k s) u) = 0 := by
-  have hd : 0 < d := by omega
-  have hd0 : (d : ℝ) ≠ 0 := by exact_mod_cast Nat.ne_of_gt hd
-  have htotal : (∑ i : Fin d, ∑ s ∈ layer d k, centered k s i) = 0 := by
-    rw [Finset.sum_comm]
-    exact Finset.sum_eq_zero fun s hs => centered_sum_zero hd (mem_layer.mp hs)
-  have hperm (i j : Fin d) :
-      (∑ s ∈ layer d k, centered k s i) = ∑ s ∈ layer d k, centered k s j := by
-    calc
-      _ = ∑ s ∈ layer d k, centered k (s.map (Equiv.swap i j).toEmbedding) j := by
-        apply Finset.sum_congr rfl
-        intro s _
-        simpa only [Equiv.swap_apply_left] using
-          (layer_centered_map s (Equiv.swap i j) (k := k) i).symm
-      _ = _ := layer_sum_perm d k (Equiv.swap i j) (fun s => centered k s j)
-  have hmoment (i : Fin d) : (∑ s ∈ layer d k, centered k s i) = 0 := by
-    apply (mul_eq_zero.mp ?_).resolve_left hd0
-    calc
-      _ = ∑ j : Fin d, ∑ s ∈ layer d k, centered k s i := by simp
-      _ = ∑ j : Fin d, ∑ s ∈ layer d k, centered k s j :=
-        Finset.sum_congr rfl fun j _ => hperm i j
-      _ = 0 := htotal
-  unfold dot
-  rw [Finset.sum_comm]
-  simp only [← Finset.sum_mul, hmoment, zero_mul, Finset.sum_const_zero]
-
-noncomputable def layerCov (d k : ℕ) (i j : Fin d) : ℝ :=
-  ∑ s ∈ layer d k, centered k s i * centered k s j
-
-lemma layerCov_perm (d k : ℕ) (e : Equiv.Perm (Fin d)) (i j : Fin d) :
-    layerCov d k i j = layerCov d k (e i) (e j) := by
-  unfold layerCov
-  calc
-    _ = ∑ s ∈ layer d k,
-        centered k (s.map e.toEmbedding) (e i) * centered k (s.map e.toEmbedding) (e j) := by
-      simp only [layer_centered_map]
-    _ = _ := layer_sum_perm d k e (fun s => centered k s (e i) * centered k s (e j))
-
-lemma layerCov_diag (d k : ℕ) (hk : k < d) (i : Fin d) :
-    layerCov d k i i = (d.choose k : ℝ) * radius d k / d := by
-  have hd : 0 < d := by omega
-  have hd0 : (d : ℝ) ≠ 0 := by exact_mod_cast Nat.ne_of_gt hd
-  apply (eq_div_iff hd0).2
-  calc
-    layerCov d k i i * d = ∑ j : Fin d, layerCov d k i i := by simp [mul_comm]
-    _ = ∑ j : Fin d, layerCov d k j j := by
-      apply Finset.sum_congr rfl
-      intro j _
-      simpa only [Equiv.swap_apply_left] using layerCov_perm d k (Equiv.swap i j) i i
-    _ = ∑ s ∈ layer d k, dot (centered k s) (centered k s) := by
-      simp only [layerCov, dot]
-      rw [Finset.sum_comm]
-    _ = ∑ _s ∈ layer d k, radius d k :=
-      Finset.sum_congr rfl fun s hs => centered_dot_self hd (mem_layer.mp hs)
-    _ = _ := by simp [card_layer, nsmul_eq_mul]
-
-lemma layerCov_off (d k : ℕ) (hd : 1 < d) (hk : k < d) (i j : Fin d) (hji : j ≠ i) :
-    layerCov d k i j = -((d.choose k : ℝ) * radius d k / d) / ((d : ℝ) - 1) := by
-  have hdReal : (1 : ℝ) < d := by exact_mod_cast hd
-  have hd1 : (d : ℝ) - 1 ≠ 0 := by linarith
-  have hrow : (∑ a : Fin d, layerCov d k i a) = 0 := by
-    simp only [layerCov]
-    rw [Finset.sum_comm]
-    apply Finset.sum_eq_zero
-    intro s hs
-    rw [← Finset.mul_sum, centered_sum_zero (by omega) (mem_layer.mp hs), mul_zero]
-  have hconst : (∑ a ∈ (Finset.univ : Finset (Fin d)).erase i, layerCov d k i a) =
-      ((d : ℝ) - 1) * layerCov d k i j := by
-    calc
-      _ = ∑ _a ∈ (Finset.univ : Finset (Fin d)).erase i, layerCov d k i j := by
-        apply Finset.sum_congr rfl
-        intro a ha
-        have hai := (Finset.mem_erase.mp ha).1
-        simpa only [Equiv.swap_apply_left, Equiv.swap_apply_of_ne_of_ne hai.symm hji.symm] using
-          layerCov_perm d k (Equiv.swap a j) i a
-      _ = _ := by
-        simp only [Finset.sum_const, nsmul_eq_mul]
-        rw [Finset.cast_card_erase_of_mem (Finset.mem_univ i)]
-        simp
-  have hadd := Finset.sum_erase_add (s := Finset.univ) (layerCov d k i) (Finset.mem_univ i)
-  rw [hconst, hrow, layerCov_diag d k hk i] at hadd
-  apply (eq_div_iff hd1).2
-  linarith only [hadd]
-
-lemma layer_dot_sq_sum (d k : ℕ) (hd : 1 < d) (hk : k < d) (u : V d)
-    (hsum : ∑ i, u i = 0) :
-    (∑ s ∈ layer d k, (dot (centered k s) u)^2) =
-      (d.choose k : ℝ) * (radius d k / ((d : ℝ) - 1)) * dot u u := by
-  have hdReal : (1 : ℝ) < d := by exact_mod_cast hd
-  have hd0 : (d : ℝ) ≠ 0 := by linarith
-  have hd1 : (d : ℝ) - 1 ≠ 0 := by linarith
-  have hrow (i : Fin d) :
-      (∑ j, layerCov d k i j * u j) =
-        (d.choose k : ℝ) * (radius d k / ((d : ℝ) - 1)) * u i := by
-    have hsplit :=
-      Finset.sum_erase_add (s := Finset.univ) (fun j => layerCov d k i j * u j) (Finset.mem_univ i)
-    have husum : (∑ j ∈ (Finset.univ : Finset (Fin d)).erase i, u j) = -u i := by
-      have h := Finset.sum_erase_add (s := Finset.univ) u (Finset.mem_univ i)
-      rw [hsum] at h
-      linarith only [h]
-    have hoff : (∑ j ∈ (Finset.univ : Finset (Fin d)).erase i, layerCov d k i j * u j) =
-        ∑ j ∈ (Finset.univ : Finset (Fin d)).erase i,
-          (-((d.choose k : ℝ) * radius d k / d) / ((d : ℝ) - 1)) * u j := by
-      apply Finset.sum_congr rfl
-      intro j hj
-      rw [layerCov_off d k hd hk i j (Finset.mem_erase.mp hj).1]
-    rw [← hsplit, hoff, ← Finset.mul_sum, husum, layerCov_diag d k hk i]
-    field_simp
-    ring
-  calc
-    _ = ∑ s ∈ layer d k, ∑ i : Fin d, ∑ j : Fin d,
-        centered k s i * centered k s j * u j * u i := by
-      apply Finset.sum_congr rfl
-      intro s _
-      simp only [dot, pow_two, Finset.sum_mul, Finset.mul_sum]
-      exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
-    _ = ∑ i : Fin d, ∑ j : Fin d, ∑ s ∈ layer d k,
-        centered k s i * centered k s j * u j * u i := by
-      rw [Finset.sum_comm]
-      exact Finset.sum_congr rfl fun i _ => Finset.sum_comm
-    _ = ∑ i : Fin d, (∑ j, layerCov d k i j * u j) * u i := by
-      simp only [layerCov, Finset.sum_mul]
-    _ = _ := by
-      simp only [hrow, dot, Finset.mul_sum, mul_assoc]
-
-end OMA.Mo433993
-
-namespace OMA.Mo433993
-
-open Finset OMA.S_mo_433993
-
-lemma density_bound {d k : ℕ} {S : Family d} (hS : S.Nonempty)
-    (hcard : ∀ s ∈ S, s.card = k) (hd : 1 < d) (hk : k < d)
-    (hmean : ∑ s ∈ layer d k, dot (centered k s) (centeredAvg k S) = 0)
-    (hsecond : ∑ s ∈ layer d k, dot (centered k s) (centeredAvg k S) ^ 2 =
-      (d.choose k : ℝ) * (radius d k / ((d : ℝ) - 1)) *
-        dot (centeredAvg k S) (centeredAvg k S)) :
-    dot (centeredAvg k S) (centeredAvg k S) ≤
-      ((d.choose k : ℝ) / (S.card : ℝ) - 1) * (radius d k / ((d : ℝ) - 1)) := by
+private lemma incidence {d k : ℕ} (hd : k<d) (hk : 0<k) :
+    let L := (univ : Finset (Fin d)).powersetCard k
+    let a : ℝ := (d-1).choose (k-1)
+    let b : ℝ := (d-2).choose (k-1)
+    (∀ i, ∑ s ∈ L, bit s i = a) ∧
+    (∀ i j, ∑ s ∈ L, bit s i * bit s j = if i=j then a else a-b) ∧
+    (d:ℝ)*a = (d.choose k:ℝ)*k ∧ ((d:ℝ)-1)*b = ((d:ℝ)-k)*a := by
   classical
-  let L := layer d k
-  let m : ℝ := S.card
-  let n : ℝ := d.choose k
-  let q : ℝ := radius d k / ((d : ℝ) - 1)
-  let u := centeredAvg k S
-  let f := fun s => dot (centered k s) u
-  let w := fun s => (if s ∈ S then 1 else 0) - m / n
-  change dot u u ≤ (n / m - 1) * q
-  have hsub : S ⊆ L := by
-    intro s hs
-    exact mem_layer.mpr (hcard s hs)
-  have hLcard : L.card = d.choose k := card_layer d k
-  have hm : 0 < m := by
-    change 0 < (S.card : ℝ)
-    exact_mod_cast Finset.card_pos.mpr hS
-  have hmn : m ≤ n := by
-    have h := Finset.card_le_card hsub
-    rw [hLcard] at h
-    change (S.card : ℝ) ≤ (d.choose k : ℝ)
-    exact_mod_cast h
-  have hn : 0 < n := hm.trans_le hmn
-  have hfilter : L.filter (fun s => s ∈ S) = S := by
-    ext s
-    simp only [Finset.mem_filter]
-    exact ⟨And.right, fun hs => ⟨hsub hs, hs⟩⟩
-  have hsumIndicator (g : Finset (Fin d) → ℝ) :
-      (∑ s ∈ L, (if s ∈ S then 1 else 0) * g s) = ∑ s ∈ S, g s := by
-    simp only [ite_mul, one_mul, zero_mul, ← Finset.sum_filter, hfilter]
-  have hcoord (i : Fin d) : ∑ s ∈ S, centered k s i = m * u i := by
-    change (∑ s ∈ S, (bit s i - center0 d k i)) =
-      (S.card : ℝ) * ((∑ s ∈ S, bit s i) / (S.card : ℝ) - center0 d k i)
-    rw [Finset.sum_sub_distrib, Finset.sum_const, nsmul_eq_mul]
-    have hcard_ne : (S.card : ℝ) ≠ 0 := ne_of_gt hm
+  dsimp only
+  let L := (univ : Finset (Fin d)).powersetCard k
+  have hcount (T : Finset (Fin d)) (i : Fin d) (hi : i ∈ T) :
+      (∑ s ∈ T.powersetCard k, bit s i) = ((T.card-1).choose (k-1) : ℝ) := by
+    have h := Finset.card_filter_powersetCard_subset {i} T k
+      (by simpa using hi) (by simpa using (show 1≤k by omega))
+    simpa [bit, Finset.sum_boole, Finset.singleton_subset_iff] using congrArg (fun n : ℕ => (n : ℝ)) h
+  have ha (i : Fin d) : ∑ s ∈ L, bit s i = ((d-1).choose (k-1) : ℝ) := by
+    simpa [L] using hcount univ i (mem_univ i)
+  refine ⟨ha, ?_, ?_, ?_⟩
+  · intro i j
+    by_cases h : i = j
+    · subst j
+      rw [if_pos rfl, ← ha i]
+      apply Finset.sum_congr rfl
+      intro s _
+      by_cases hi : i ∈ s <;> simp [bit,hi]
+    · have he : L.filter (fun s => j ∉ s) = (univ.erase j).powersetCard k := by
+        ext s
+        simp [L, Finset.subset_erase, and_comm]
+      have hb := hcount (univ.erase j) i (by simp [h])
+      have hsplit := Finset.sum_filter_add_sum_filter_not L (fun s => j ∈ s) (fun s => bit s i)
+      rw [he] at hsplit
+      rw [hb, ha] at hsplit
+      rw [if_neg h]
+      have hz : (∑ s ∈ L, bit s i*bit s j) = ∑ s ∈ L.filter (fun s => j ∈ s), bit s i := by
+        rw [Finset.sum_filter]
+        apply Finset.sum_congr rfl
+        intro s hs
+        by_cases hj : j ∈ s <;> simp [bit, hj]
+      change (∑ s ∈ L, bit s i * bit s j) = _
+      rw [hz]
+      have hcard : (univ.erase j).card - 1 = d-2 := by simp [Finset.card_erase_of_mem]; omega
+      rw [hcard] at hsplit
+      linarith
+  · have hh := Nat.add_one_mul_choose_eq (d-1) (k-1)
+    rw [show d-1+1=d by omega, show k-1+1=k by omega] at hh
+    exact_mod_cast hh
+  · have hh := Nat.choose_mul_succ_eq (d-2) (k-1)
+    rw [show d-2+1=d-1 by omega, show d-1-(k-1)=d-k by omega] at hh
+    have he : ((d-1:ℕ):ℝ) = (d:ℝ)-1 := by rw [Nat.cast_sub (show 1≤d by omega),Nat.cast_one]
+    have he' : ((d-k:ℕ):ℝ) = (d:ℝ)-k := Nat.cast_sub hd.le
+    rw [← he, ← he',mul_comm, mul_comm ((↑(d-k : ℕ)):ℝ)]
+    exact_mod_cast hh
+
+private lemma frame {d k : ℕ} (hd : k<d) (hk : 0<k) (w : V d) (hw : ∑ i, w i=0) :
+    let L := (univ : Finset (Fin d)).powersetCard k
+    let f := fun s : Finset (Fin d) => ∑ i, bit s i*w i
+    (∑ s ∈ L, f s)=0 ∧
+      (∑ s ∈ L, (f s)^2) = ((d-2).choose (k-1):ℝ) * ∑ i, (w i)^2 := by
+  classical
+  let L := (univ : Finset (Fin d)).powersetCard k
+  let a : ℝ := (d-1).choose (k-1)
+  let b : ℝ := (d-2).choose (k-1)
+  obtain ⟨hfirst,hpair,_,_⟩ := incidence hd hk
+  dsimp only
+  constructor
+  · rw [Finset.sum_comm]
+    simp_rw [← Finset.sum_mul, hfirst, ← Finset.mul_sum,hw,mul_zero]
+  · have hentry (i j : Fin d) :
+        (∑ s ∈ L, bit s i*w i*(bit s j*w j)) =
+          (if i=j then b*(w i)^2 else 0) + (a-b)*w i*w j := by
+      rw [Finset.sum_congr rfl (fun s _ => show bit s i*w i*(bit s j*w j) =
+        (bit s i*bit s j)*(w i*w j) by ring), ← Finset.sum_mul]
+      rw [show (∑ s ∈ L, bit s i*bit s j)=_ from hpair i j]
+      by_cases hij : i=j <;> simp [hij,a,b] <;> ring
+    calc
+      _ = ∑ i, ∑ j, ∑ s ∈ L, bit s i*w i*(bit s j*w j) := by
+        simp only [pow_two, Finset.sum_mul, Finset.mul_sum]
+        rw [Finset.sum_comm]
+        apply Finset.sum_congr rfl
+        intro i hi
+        rw [Finset.sum_comm]
+        apply Finset.sum_congr rfl
+        intro j hj
+        exact Finset.sum_congr rfl fun s _ => mul_comm _ _
+      _ = _ := by
+        simp_rw [hentry,Finset.sum_add_distrib]
+        simp [← Finset.mul_sum,hw,b]
+
+
+private lemma vertex_mass {d : ℕ} (s : Finset (Fin d)) : (∑ i,bit s i) = (s.card:ℝ) := by
+  simp [bit]
+
+private lemma geometry {d k : ℕ} (hd : k<d) (S : Family d) (C : V d) (hne : S.Nonempty)
+    (hmem : ∀ s ∈ S, s.card=k) (hc : Center S C) :
+    let μ := fun _ : Fin d => (k:ℝ)/d
+    sqDist (avg S) C ≤ sqDist (avg S) μ ∧ sqDist (avg S) μ ≤ (k:ℝ)*(d-k)/d := by
+  classical
+  have hn : 0<(S.card:ℝ) := by exact_mod_cast hne.card_pos
+  have hD : 0<(d:ℝ) := by exact_mod_cast (show 0<d by omega)
+  let μ : V d := fun _ => (k:ℝ)/d
+  let R : ℝ := (k:ℝ)*(d-k)/d
+  have hR (s : Finset (Fin d)) (hs : s.card=k) : sqDist (bit s) μ = R := by
+    have he (i : Fin d) : (bit s i-μ i)^2=(1-2*((k:ℝ)/d))*bit s i + ((k:ℝ)/d)^2 := by
+      by_cases hi : i∈s <;> simp [bit,μ,hi] <;> try ring
+    simp only [sqDist,he,Finset.sum_add_distrib, ← Finset.mul_sum,vertex_mass,hs,
+      Finset.sum_const,Finset.card_univ,Fintype.card_fin,nsmul_eq_mul]
+    dsimp [R]
     field_simp
-  have hsumS : ∑ s ∈ S, f s = m * dot u u := by
-    change (∑ s ∈ S, ∑ i : Fin d, centered k s i * u i) =
-      m * ∑ i : Fin d, u i * u i
-    rw [Finset.sum_comm, Finset.mul_sum]
+    ring
+  obtain ⟨t,henclose,hmin⟩:=hc
+  have ht := hmin μ R (fun s hs => (hR s (hmem s hs)).le)
+  let M := avg S
+  have hmean (i : Fin d) : ∑ s ∈ S, bit s i = (S.card:ℝ)* M i := by
+    dsimp [M, avg]
+    field_simp
+  have decomp (x : V d) :
+      ∑ s ∈ S, sqDist (bit s) x = (∑ s ∈ S, sqDist (bit s) M)+(S.card:ℝ)*sqDist M x := by
+    have per (s : Finset (Fin d)) (i : Fin d) :
+        (bit s i - x i)^2 = (bit s i-M i)^2 + (M i - x i)^2 +
+          (2*(bit s i-M i))*(M i-x i) := by ring
+    have hzero (i : Fin d) : ∑ s ∈ S,2*(bit s i-M i)=0 := by
+      rw [← Finset.mul_sum,Finset.sum_sub_distrib,hmean]
+      simp
+    simp only [sqDist,per,Finset.sum_add_distrib,Finset.sum_const,nsmul_eq_mul]
+    rw [show (∑ s ∈ S, ∑ i, 2*(bit s i-M i)*(M i-x i))=0 by
+      rw [Finset.sum_comm]; simp_rw [← Finset.sum_mul,hzero,zero_mul];simp]
+    ring
+  have hsum : ∑ s ∈ S, sqDist (bit s) C ≤ ∑ s ∈ S, sqDist (bit s) μ :=
+    Finset.sum_le_sum (fun s hs => (henclose s hs).trans (ht.trans (hR s (hmem s hs)).symm.le))
+  rw [decomp C,decomp μ] at hsum
+  have hvar : 0 ≤ ∑ s ∈ S, sqDist (bit s) M := Finset.sum_nonneg fun s _ =>
+    Finset.sum_nonneg fun i _ => sq_nonneg _
+  have hu : (∑ s ∈ S, sqDist (bit s) μ) = (S.card:ℝ)*R := by
+    rw [Finset.sum_congr rfl (fun s hs => hR s (hmem s hs))]
+    simp
+  rw [decomp μ] at hu
+  exact ⟨by nlinarith, by nlinarith⟩
+
+private lemma dense {d k : ℕ} (hkd : k<d) (hk : 0<k) {S : Family d} (hne : S.Nonempty)
+    (hmem : ∀ s ∈ S, s.card=k) :
+    sqDist (avg S) (fun _ => (k:ℝ)/d) ≤
+      ((d.choose k:ℝ)/(S.card:ℝ)-1)*((k:ℝ)*(d-k)/((d:ℝ)*(d-1))) := by
+  classical
+  let n : ℝ := S.card
+  let L := (univ : Finset (Fin d)).powersetCard k
+  let N : ℝ := d.choose k
+  let b : ℝ := (d-2).choose (k-1)
+  let w : V d := fun i => avg S i - (k:ℝ)/d
+  let f := fun s : Finset (Fin d) => ∑ i, bit s i*w i
+  let y : ℝ := ∑ i, (w i)^2
+  have hn : 0<n := by dsimp [n];exact_mod_cast hne.card_pos
+  have hD : 0<(d:ℝ) := by exact_mod_cast (show 0<d by omega)
+  have hD' : 0<(d:ℝ)-1 := sub_pos.mpr (by exact_mod_cast (show 1<d by omega))
+  have hN : 0<N := by dsimp [N];exact_mod_cast Nat.choose_pos hkd.le
+  have hSL : S ⊆ L := fun s hs => Finset.mem_powersetCard.mpr ⟨subset_univ _,hmem s hs⟩
+  have hcL : (L.card:ℝ)=N := by simp [L,N]
+  have hnN : n≤N := by rw [← hcL]; dsimp only [n]; exact_mod_cast Finset.card_le_card hSL
+  have hw : ∑ i,w i=0 := by
+    simp only [w,avg,Finset.sum_sub_distrib,← Finset.sum_div, Finset.sum_const,Finset.card_univ,
+      Fintype.card_fin,nsmul_eq_mul]
+    rw [Finset.sum_comm]
+    simp_rw [vertex_mass]
+    rw [Finset.sum_congr rfl (fun s hs => congrArg (fun z : ℕ => (z:ℝ)) (hmem s hs))]
+    simp [n] at hn
+    simp
+    field_simp
+    ring
+  obtain ⟨hm,hv⟩:=frame hkd hk w hw
+  change (∑ s ∈ L, f s) = 0 at hm
+  change (∑ s ∈ L, (f s)^2) = b*y at hv
+  have hf : (∑ s ∈ S, f s) = n*y := by
+    dsimp only [f]
+    rw [Finset.sum_comm]
+    have he (i : Fin d) : (∑ s ∈ S,bit s i) = n*(w i+(k:ℝ)/d) := by
+      simp only [w,sub_add_cancel,avg]
+      dsimp only [n] at hn ⊢
+      field_simp
+    simp_rw [← Finset.sum_mul,he]
+    simp_rw [show ∀ i, n*(w i+(k:ℝ)/d)*w i = n*((w i)^2) + (n*((k:ℝ)/d))*w i by intro i;ring,
+      Finset.sum_add_distrib,← Finset.mul_sum, hw,mul_zero,add_zero]
+    rfl
+  let e (s : Finset (Fin d)) : ℝ := if s∈S then 1 else 0
+  have hfilter : L.filter (· ∈ S) = S := by ext s; simp_all
+  have he : ∑ s ∈ L,e s=n := by simp [e, Finset.inter_eq_right.mpr hSL, n]
+  have hef : ∑ s ∈ L,e s*f s = n*y := by
+    rw [← hf,← hfilter]
+    rw [Finset.sum_filter]
     apply Finset.sum_congr rfl
-    intro i _
-    rw [← Finset.sum_mul, hcoord]
+    intro s hs
+    by_cases h : s∈S <;> simp [e,h]
+  have hleft : (∑ s ∈ L,(e s-n/N)*f s) = n*y := by
+    simp_rw [sub_mul,Finset.sum_sub_distrib,hef,← Finset.mul_sum,hm,mul_zero,sub_zero]
+  have hright : (∑ s ∈ L,(e s-n/N)^2) = n - n^2/N := by
+    have hh (s) : (e s-n/N)^2 = (1-2*(n/N))*e s+(n/N)^2 := by
+      by_cases hs : s∈S <;> simp [e,hs] <;> try ring
+    simp_rw [hh,Finset.sum_add_distrib,← Finset.mul_sum,he,Finset.sum_const,nsmul_eq_mul,hcL]
+    field_simp
     ring
-  have hsumWf : ∑ s ∈ L, w s * f s = m * dot u u := by
-    simp only [w, sub_mul, Finset.sum_sub_distrib, hsumIndicator, ← Finset.mul_sum]
-    rw [show (∑ s ∈ L, f s) = 0 from hmean, mul_zero, sub_zero, hsumS]
-  have hsqW (s : Finset (Fin d)) : w s ^ 2 =
-      (if s ∈ S then 1 else 0) * (1 - 2 * (m / n)) + (m / n) ^ 2 := by
-    by_cases hs : s ∈ S
-    · simp [w, hs]
-      ring
-    · simp [w, hs]
-  have hsumWsq : ∑ s ∈ L, w s ^ 2 = m - m * m / n := by
-    simp only [hsqW, Finset.sum_add_distrib, hsumIndicator, Finset.sum_const, nsmul_eq_mul]
-    rw [hLcard]
-    change m * (1 - 2 * (m / n)) + n * (m / n) ^ 2 = m - m * m / n
-    field_simp [ne_of_gt hn]
-    ring
-  have hcs := Finset.sum_mul_sq_le_sq_mul_sq L w f
-  have hsecond' : ∑ s ∈ L, f s ^ 2 = n * q * dot u u := hsecond
-  rw [hsumWf, hsumWsq, hsecond'] at hcs
-  have hfactor : (m - m * m / n) * (n * q * dot u u) =
-      (m * dot u u) * (m * ((n / m - 1) * q)) := by
-    field_simp [ne_of_gt hm, ne_of_gt hn]
-  rw [hfactor, sq] at hcs
-  have hu : 0 ≤ dot u u := Finset.sum_nonneg (fun i _ => mul_self_nonneg (u i))
-  rcases hu.eq_or_lt with hu0 | hu0
-  · rw [← hu0]
-    have hd' : (1 : ℝ) ≤ d := by exact_mod_cast hd.le
-    have hk' : (k : ℝ) ≤ d := by exact_mod_cast hk.le
-    have hq : 0 ≤ q :=
-      div_nonneg
-        (div_nonneg (mul_nonneg (Nat.cast_nonneg k) (sub_nonneg.mpr hk')) (Nat.cast_nonneg d))
-        (sub_nonneg.mpr hd')
-    exact mul_nonneg (sub_nonneg.mpr ((le_div_iff₀ hm).mpr (by simpa using hmn))) hq
-  · have h := (mul_le_mul_iff_right₀ (mul_pos hm hu0)).mp hcs
-    exact (mul_le_mul_iff_right₀ hm).mp h
+  have hcs := Finset.sum_mul_sq_le_sq_mul_sq L (fun s => e s-n/N) f
+  rw [hleft,hright,hv] at hcs
+  obtain ⟨_,_,hka,hb⟩:=incidence hkd hk
+  have hcov : (d:ℝ)*((d:ℝ)-1)*b = N*k*((d:ℝ)-k) := by
+    dsimp only [N,b]
+    linear_combination (d:ℝ)*hb + ((d:ℝ)-k)*hka
+  change y≤(N/n-1)*_
+  have hpar : 0 ≤ (N/n-1)*((k:ℝ)*(d-k)/((d:ℝ)*(d-1))) := by
+    apply mul_nonneg (sub_nonneg.mpr ((one_le_div hn).2 hnN))
+    have : (k:ℝ) ≤ d := by exact_mod_cast hkd.le
+    positivity
+  by_cases hy : y=0
+  · simpa [hy] using hpar
+  have hyp : 0<y := lt_of_le_of_ne (Finset.sum_nonneg fun _ _ => sq_nonneg _) (Ne.symm hy)
+  have h1 : (n*n*y)*y ≤ ((n-n^2/N)*b)*y := by nlinarith only [hcs]
+  have h2 := (mul_le_mul_iff_left₀ hyp).mp h1
+  have h4 : (n*y*N) ≤ (N-n)*b := by
+    have h := mul_le_mul_of_nonneg_right h2 hN.le
+    field_simp at h
+    exact h
+  have h5 := mul_le_mul_of_nonneg_right h4 (mul_nonneg hD.le hD'.le)
+  have h6 : (n*y*((d:ℝ)*((d:ℝ)-1)))*N ≤ ((N-n)*(k:ℝ)*((d:ℝ)-k))*N := by
+    calc
+      _ = (n*y*N)*((d:ℝ)*((d:ℝ)-1)) := by ring
+      _ ≤ _ := h5
+      _ = _ := by linear_combination (N-n)*hcov
+  have hfini := (mul_le_mul_iff_left₀ hN).mp h6
+  rw [div_sub_one, div_mul_div_comm, le_div_iff₀ (mul_pos hn (mul_pos hD hD'))]
+  · nlinarith only [hfini]
+  · exact hn.ne'
 
-end OMA.Mo433993
-
-open Finset OMA.S_mo_433993 OMA.Mo433993 in
+end OMA.S_mo_433993
+open OMA.S_mo_433993
 theorem OMA.solution : type_of% @OMA.S_mo_433993.main := by
-  intro d k S C hk hs hcard hc
-  obtain ⟨hmean, hrad⟩ :=
-    center_average_bound (d := d) (k := k) (S := S) (C := C) hk hs hcard hc
-  refine ⟨hrad, ?_⟩
-  by_cases hd : 1 < d
-  · let u := centeredAvg k S
-    have hz : ∑ i, u i = 0 := by
-      dsimp [u]
-      apply centered_avg_sum_zero <;> first | assumption | omega
-    have hnorm := density_bound hs hcard hd hk
-      (layer_dot_sum_zero d k hk u) (layer_dot_sq_sum d k hd hk u hz)
-    simpa only [radius, div_div] using hmean.trans hnorm
-  · have hd' : d = 1 := by omega
-    have hk' : k = 0 := by omega
+  intro d k S C hkd hne hmem hc
+  obtain ⟨hc1,hc2⟩ := geometry hkd S C hne hmem hc
+  refine ⟨hc1.trans hc2, ?_⟩
+  by_cases hk : 0<k
+  · exact hc1.trans (dense hkd hk hne hmem)
+  · have : k=0 := by omega
     subst k
-    subst d
-    simpa [radius] using hrad
+    simpa using hc1.trans hc2

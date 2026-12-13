@@ -59,12 +59,6 @@ theorem cornerAngle_sum (T : Tri) :
       EuclideanGeometry.angle_comm (V := Plane) (T.pts 2) (T.pts 1) (T.pts 0),
       EuclideanGeometry.angle_comm (V := Plane) (T.pts 0) (T.pts 2) (T.pts 1)]
   linarith [key]
-def HasAngleSums {N : ℕ} (D : Dissection N) (angleAt : Plane → Fin N → ℝ) : Prop :=
-  (∀ v ∈ interior D.target.carrier, ∑ i, angleAt v i = 2 * Real.pi) ∧
-  (∀ v ∈ frontier D.target.carrier, v ∉ Set.range D.target.pts →
-    ∑ i, angleAt v i = Real.pi) ∧
-  (∀ k : Fin 3, ∑ i, angleAt (D.target.pts k) i
-    = cornerAngle (D.target.pts (k + 1)) (D.target.pts k) (D.target.pts (k + 2)))
 noncomputable def Tri.basis (T : Tri) : AffineBasis (Fin 3) ℝ Plane :=
   AffineBasis.mk T.pts T.indep (by
     have := T.affineSpan_eq_top
@@ -1398,7 +1392,6 @@ theorem strict_triangle (T : Tri) (j : Fin 3) :
     have hcol : Collinear ℝ (Set.range T.pts) := by
       rw [range_pts_eq T j]; exact hw.collinear
     exact (affineIndependent_iff_not_collinear.mp T.indep) hcol
-noncomputable def sideOpp (T : Tri) (j : Fin 3) : ℝ := dist (T.pts (j + 1)) (T.pts (j + 2))
 noncomputable def angleAt (T : Tri) (j : Fin 3) : ℝ :=
   cornerAngle (T.pts (j + 1)) (T.pts j) (T.pts (j + 2))
 theorem strict_triangle_pts (T : Tri) (j : Fin 3) :
@@ -2399,12 +2392,6 @@ theorem secOK_ext {a : V2} (ha : a ≠ 0) : SecOK (-a.1, -a.2) a := by
   have h2 := dt_straight_neg hp
   simp only [neg_neg] at h1 h2
   exact ⟨h1, h2⟩
-def extP (pT : V2) (p : AtV D V → V2) : Option (AtV D V) → V2
-  | none => (-pT.1, -pT.2)
-  | some s => p s
-def extQ (pT : V2) (q : AtV D V → V2) : Option (AtV D V) → V2
-  | none => pT
-  | some s => q s
 end Erdos634.Draft.LaczFormal.Graph
 end
 
@@ -2430,15 +2417,6 @@ section
 open Erdos634.Geometry
 namespace Erdos634.Draft.LaczFormal.Graph
 variable {N : ℕ}
-theorem cyc_mod {ι : Type*} (e : ℕ → ι) (k : ℕ) (hper : ∀ n, e (n + k) = e n) (x : ℕ) : e x = e (x % k) := by
-  have hmul : ∀ q' x, e (x + q' * k) = e x := by
-    intro q'
-    induction q' with
-    | zero => intro x; simp
-    | succ q ih => intro x; rw [Nat.succ_mul, ← add_assoc, hper (x + q * k), ih]
-  have := hmul (x / k) (x % k)
-  rw [show x % k + x / k * k = x by rw [mul_comm]; exact Nat.mod_add_div x k] at this
-  exact this
 def armP (kk : Fin 3) (fl : Bool) : Fin 3 := if fl then kk + 2 else kk + 1
 def armQ (kk : Fin 3) (fl : Bool) : Fin 3 := if fl then kk + 1 else kk + 2
 theorem spec_corner_data {T : Tri} {V : Plane} {p q : V2} (hspec : SectorSpec T V p q) (hv : ∃ k, T.pts k = V) :
@@ -2479,9 +2457,6 @@ theorem arm_unique (T : Tri) (V : Plane) (kk : Fin 3) (hk : T.pts kk = V) (a b :
   · rw [cross_swap, neg_eq_zero] at hcrs; exact hdet (hD ▸ hcrs)
   · exact hab rfl
 
-theorem perm3_cnt (a b c : Fin 3) (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) (j : Fin 3) :
-    (if (a : ℕ) = j then 1 else 0) + (if (b : ℕ) = j then 1 else 0) + (if (c : ℕ) = j then 1 else 0) = 1 := by
-  revert a b c j; decide
 end Erdos634.Draft.LaczFormal.Graph
 end
 
@@ -4322,37 +4297,11 @@ section
 open Erdos634.Geometry Erdos634.RegionDissection Erdos634.Draft.LaczFormal.Graph
 namespace Erdos634.Draft.LaczFormal.RG
 variable {N : ℕ}
-theorem arm_lens (D : CongruentRegionDissection N) (idx : Fin N → Equiv.Perm (Fin 3))
-    (hidx : ∀ i k k', dist ((D.tile i).pts k) ((D.tile i).pts k') = dist (D.model.pts (idx i k)) (D.model.pts (idx i k')))
-    (i : Fin N) (kk : Fin 3) (fl : Bool) :
-    nsq (toV2 ((D.tile i).pts (armP kk fl) - (D.tile i).pts kk)) = slen D (idx i (armQ kk fl)) ^ 2 ∧
-    nsq (toV2 ((D.tile i).pts (armQ kk fl) - (D.tile i).pts kk)) = slen D (idx i (armP kk fl)) ^ 2 := by
-  rw [nsq_toV2_sub, nsq_toV2_sub]
-  have h1 := side_len_01 D idx hidx i kk
-  have h2 := side_len_02 D idx hidx i kk
-  cases fl
-  · simp only [armP, armQ, Bool.false_eq_true, if_false]
-    rw [dist_comm, h1, dist_comm, h2]; exact ⟨rfl, rfl⟩
-  · simp only [armP, armQ, if_true]
-    rw [dist_comm, h2, dist_comm, h1]; exact ⟨rfl, rfl⟩
 theorem slen_pos (D : CongruentRegionDissection N) (t : Fin 3) : 0 < slen D t := by
   unfold slen
   apply dist_pos.mpr
   intro h
   exact fin3_add_ne t (D.model.indep.injective h)
-theorem slen_sq_eq_iff (D : CongruentRegionDissection N) (hab : slen D 0 ≠ slen D 1) (hac : slen D 0 ≠ slen D 2) (t : Fin 3) :
-    slen D t ^ 2 = slen D 0 ^ 2 ↔ t = 0 := by
-  constructor
-  · intro h
-    have h' : slen D t = slen D 0 := by
-      have := slen_pos D t
-      have := slen_pos D 0
-      nlinarith [sq_nonneg (slen D t - slen D 0), sq_nonneg (slen D t + slen D 0)]
-    fin_cases t
-    · rfl
-    · exact absurd h'.symm hab
-    · exact absurd h'.symm hac
-  · rintro rfl; rfl
 end Erdos634.Draft.LaczFormal.RG
 end
 
@@ -5384,32 +5333,11 @@ theorem TriStep.of_par {T : Tri} {d d' : V2} {A B : Plane} (hd : Par d' d) (h : 
   unfold crs at hleft ⊢
   try simp only at hleft ⊢
   nlinarith [mul_pos hc hleft]
-theorem par_eq_of_nsq {u v : V2} (h : Par u v) (hn : nsq u = nsq v) : u = v := by
-  obtain ⟨c, hc, hcu⟩ := h.smul
-  have hv := nsq_pos h.ne_right
-  have hc1 : c = 1 := by
-    have : nsq u = c ^ 2 * nsq v := by rw [hcu]; unfold nsq; simp only; ring
-    rw [hn] at this
-    have h2 : c ^ 2 = 1 := by nlinarith [this]
-    nlinarith [sq_nonneg (c - 1), sq_nonneg (c + 1)]
-  rw [hcu, hc1]; ext <;> simp
 theorem pt_eq_of_toV2 {P Q H : Plane} (h : toV2 (P - H) = toV2 (Q - H)) : P = Q := by
   have h1 := congrArg Prod.fst h
   have h2 := congrArg Prod.snd h
   simp only [toV2, PiLp.sub_apply] at h1 h2
   apply pt_ext <;> linarith
-theorem perm_third (σ : Equiv.Perm (Fin 3)) (a b c : Fin 3) (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
-    (ha : σ a = 2) (hb : σ b = 1) : σ c = 0 := by
-  have h1 : σ c ≠ σ a := fun h => hac (σ.injective h).symm
-  have h2 : σ c ≠ σ b := fun h => hbc (σ.injective h).symm
-  rw [ha] at h1; rw [hb] at h2
-  revert h1 h2; generalize σ c = t; revert t; decide
-theorem beq_zero_iff (n : ℕ) (x : Fin 3) (h : n = (x : ℕ)) : (n == 0) = true ↔ x = 0 := by
-  subst h
-  simp only [beq_iff_eq]
-  constructor
-  · intro h0; exact Fin.ext (by simpa using h0)
-  · intro h0; rw [h0]; rfl
 end Erdos634.Draft.LaczFormal.Graph
 end
 
@@ -6077,32 +6005,10 @@ theorem tl_inj_mod {a b : ℕ} (h : tl F hemp a = tl F hemp b) : a % Fintype.car
   have hpos := card_pos_atV F hemp
   rw [tl_mod F hemp a, tl_mod F hemp b] at h
   exact tl_inj F hemp (Nat.mod_lt _ hpos) (Nat.mod_lt _ hpos) h
-theorem tl_surj (x : AtV D X) : ∃ j < Fintype.card (AtV D X), tl F hemp j = x := by
-  obtain ⟨j, hj, hej⟩ := F.hsurj (Sum.inl x)
-  rw [card_ext F hemp] at hj
-  refine ⟨j, hj, ?_⟩
-  rw [e_eq F hemp j] at hej
-  exact Sum.inl.inj hej
 theorem tl_adj (n : ℕ) : Par (F.p (tl F hemp (n + 1))) (F.q (tl F hemp n)) := by
   have := F.hP n
   rw [e_eq F hemp (n + 1), e_eq F hemp n] at this
   simpa using this
-theorem sum_tl {M : Type*} [AddCommMonoid M] (g : AtV D X → M) (b : ℕ) :
-    ∑ s ∈ Finset.range (Fintype.card (AtV D X)), g (tl F hemp (b + s)) = ∑ x : AtV D X, g x := by
-  have hpos := card_pos_atV F hemp
-  let φ : Fin (Fintype.card (AtV D X)) → AtV D X := fun s => tl F hemp (b + s)
-  have hinj : Function.Injective φ := by
-    intro s s' h
-    have := tl_inj_mod F hemp h
-    apply Fin.ext
-    have h2 : (b + s) % Fintype.card (AtV D X) = (b + s') % Fintype.card (AtV D X) := this
-    have h3 : (s : ℕ) ≡ s' [MOD Fintype.card (AtV D X)] := Nat.ModEq.add_left_cancel' b h2
-    exact Nat.ModEq.eq_of_lt_of_lt h3 s.2 s'.2
-  have hbij : Function.Bijective φ := by
-    refine ⟨hinj, ?_⟩
-    exact (Fintype.bijective_iff_injective_and_card φ).mpr ⟨hinj, by simp⟩ |>.2
-  rw [Finset.sum_range (fun s => g (tl F hemp (b + s)))]
-  exact Fintype.sum_bijective φ hbij _ _ (fun _ => rfl)
 theorem tl_shift_surj (c : ℕ) (x : AtV D X) : ∃ s < Fintype.card (AtV D X), tl F hemp (c + s) = x := by
   have hpos := card_pos_atV F hemp
   let φ : Fin (Fintype.card (AtV D X)) → AtV D X := fun s => tl F hemp (c + s)
@@ -6116,26 +6022,6 @@ theorem tl_shift_surj (c : ℕ) (x : AtV D X) : ∃ s < Fintype.card (AtV D X), 
   have hbij : Function.Bijective φ := (Fintype.bijective_iff_injective_and_card φ).mpr ⟨hinj, by simp⟩
   obtain ⟨s, hs⟩ := hbij.2 x
   exact ⟨s, s.2, hs⟩
-theorem tl_ray (b i : ℕ) (hi : i < Fintype.card (AtV D X)) :
-    tl F hemp (b + (i + Fintype.card (AtV D X) - 1) % Fintype.card (AtV D X) + 1) = tl F hemp (b + i) := by
-  have hpos := card_pos_atV F hemp
-  set m := Fintype.card (AtV D X) with hm
-  by_cases h0 : i = 0
-  · subst h0
-    have hlt : 0 + m - 1 < m := by omega
-    have : (0 + m - 1) % m = m - 1 := by rw [Nat.mod_eq_of_lt hlt]; omega
-    rw [this]
-    have e : b + (m - 1) + 1 = b + m := by omega
-    rw [e, tl_add]
-    rfl
-  · have : (i + m - 1) % m = i - 1 := by
-      have e : i + m - 1 = (i - 1) + m := by omega
-      rw [e, Nat.add_mod_right]
-      have hlt : i - 1 < m := by omega
-      exact Nat.mod_eq_of_lt hlt
-    rw [this]
-    have e : b + (i - 1) + 1 = b + i := by omega
-    rw [e]
 end TL
 end Erdos634.Draft.LaczFormal.RG
 end
@@ -6474,11 +6360,6 @@ section
 open scoped Classical
 open Erdos634.Geometry Erdos634.TilePlacement
 namespace Erdos634.Draft.LaczFormal
-theorem angleAt_sum (T : Tri) : T.angleAt 0 + T.angleAt 1 + T.angleAt 2 = Real.pi := by
-  show cornerAngle (T.pts 1) (T.pts 0) (T.pts 2) +
-       cornerAngle (T.pts 2) (T.pts 1) (T.pts 0) +
-       cornerAngle (T.pts 0) (T.pts 2) (T.pts 1) = Real.pi
-  exact Erdos634.Geometry.cornerAngle_sum T
 end Erdos634.Draft.LaczFormal
 end
 
@@ -6548,14 +6429,6 @@ open scoped Classical
 open Erdos634.Geometry Erdos634.KConj
 namespace Erdos634.Draft.LaczFormal.Graph
 variable {N : ℕ}
-theorem list_filter_len {α : Type*} (f : ℕ → α) (p : α → Bool) (m : ℕ) :
-    (((List.range m).map f).filter p).length = ∑ s ∈ Finset.range m, if p (f s) = true then 1 else 0 := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    rw [List.range_succ, List.map_append, List.filter_append, List.length_append, ih, Finset.sum_range_succ]
-    congr 1
-    by_cases h : p (f m) = true <;> simp [h]
 section CD
 variable (D : CongruentDissection N) (idx : Fin N → Equiv.Perm (Fin 3)) {X : Plane} {κ : Type} [Fintype κ]
   (F : ExtFan D.toDissection X κ) (hcor : ∀ x : AtV D.toDissection X, 0 < crs (F.p x) (F.q x))
@@ -6578,26 +6451,6 @@ namespace Erdos634.Draft.LaczFormal.RG
 variable {N : ℕ}
 open scoped Classical
 open Erdos634.Geometry Erdos634.KConj
-theorem cnt_atv (D : CongruentRegionDissection N) (idx : Fin N → Equiv.Perm (Fin 3)) {X : Plane}
-    (k : AtV D.toRegionDissection X → Fin 3) (hk : ∀ x, (D.tile x.1).pts (k x) = X) (l : Fin 3) :
-    cnt D idx X l = (Finset.univ.filter (fun x : AtV D.toRegionDissection X => idx x.1 (k x) = l)).card := by
-  classical
-  unfold cnt
-  symm
-  refine Finset.card_bij (fun x _ => (x.1, k x)) ?_ ?_ ?_
-  · intro x hx
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx ⊢
-    exact ⟨hk x, hx⟩
-  · intro x _ y _ h
-    exact Subtype.ext (congrArg Prod.fst h)
-  · rintro ⟨i, k'⟩ hp
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp
-    have hmem : X ∈ (D.tile i).carrier := vertex_mem hp.1
-    refine ⟨⟨i, hmem⟩, ?_, ?_⟩
-    · have : k ⟨i, hmem⟩ = k' := (D.tile i).indep.injective ((hk ⟨i, hmem⟩).trans hp.1.symm)
-      exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simpa [this] using hp.2⟩
-    · have : k ⟨i, hmem⟩ = k' := (D.tile i).indep.injective ((hk ⟨i, hmem⟩).trans hp.1.symm)
-      simp [this]
 section CD
 variable (D : CongruentRegionDissection N) (idx : Fin N → Equiv.Perm (Fin 3)) {X : Plane} {κ : Type} [Fintype κ]
   (F : ExtFan D.toRegionDissection X κ) (hcor : ∀ x : AtV D.toRegionDissection X, 0 < crs (F.p x) (F.q x))
@@ -6614,69 +6467,6 @@ theorem cd_spec (x : AtV D.toRegionDissection X) :
       F.q x = toV2 ((D.tile x.1).pts (armQ (cd D F hcor x).1 (cd D F hcor x).2) - X) :=
   Classical.choose_spec (cd_ex D F hcor x)
 
-theorem wd_cd' (hidxA : ∀ i v, D.model.angleAt (idx i v) = (D.tile i).angleAt v) (x : AtV D.toRegionDissection X) :
-    wd (F.p x) (F.q x) = D.model.angleAt (idx x.1 (cd D F hcor x).1) := by
-  obtain ⟨hk, -, -⟩ := cd_spec D F hcor x
-  have h1 : wd (F.p x) (F.q x) = (D.tile x.1).angleAt (cd D F hcor x).1 := by
-    rw [F.hwd x]
-    have e := Tri.localAngle_vertex (D.tile x.1) (cd D F hcor x).1
-    rw [hk] at e
-    have e2 : (D.tile x.1).angleAt (cd D F hcor x).1 =
-        cornerAngle ((D.tile x.1).pts ((cd D F hcor x).1 + 1)) X ((D.tile x.1).pts ((cd D F hcor x).1 + 2)) := by
-      unfold Tri.angleAt; rw [hk]
-    rw [e2]; exact e
-  rw [h1, ← hidxA]
-theorem opp_colG_aux (hemp : IsEmpty κ) (b i : ℕ) (hi : i < Fintype.card (AtV D.toRegionDissection X)) (s : AtV D.toRegionDissection X)
-    (hs : Par (F.p s) (neg2 (F.q (tl F hemp (b + (i + Fintype.card (AtV D.toRegionDissection X) - 1) % Fintype.card (AtV D.toRegionDissection X)))))) :
-    ∃ m' : ℕ, 0 < m' ∧ m' < Fintype.card (AtV D.toRegionDissection X) ∧
-      ∑ t ∈ Finset.range m', wd (F.p (tl F hemp (b + i + t))) (F.q (tl F hemp (b + i + t))) = Real.pi := by
-  classical
-  set m := Fintype.card (AtV D.toRegionDissection X) with hm
-  have hpos : 0 < m := card_pos_atV F hemp
-  set ρ := F.q (tl F hemp (b + (i + m - 1) % m)) with hρ
-  set c := b + i with hc
-  have hadj : Par (F.p (tl F hemp c)) ρ := by
-    have h := tl_adj F hemp (b + (i + m - 1) % m)
-    rw [tl_ray F hemp b i hi] at h
-    exact h
-  obtain ⟨m', hm', hsm⟩ := tl_shift_surj F hemp c s
-  have hm0 : m' ≠ 0 := by
-    rintro rfl
-    simp only [add_zero] at hsm
-    rw [hsm] at hadj
-    exact par_not_neg hadj hs
-  set u' : ℕ → V2 := fun t => F.p (tl F hemp (c + t)) with hu'
-  set v' : ℕ → V2 := fun t => F.q (tl F hemp (c + t)) with hv'
-  have hu0 : ∀ t, u' t ≠ 0 := fun t => (F.hok _).ne_p
-  have hpar : ∀ t, Par (u' (t + 1)) (v' t) := fun t => tl_adj F hemp (c + t)
-  have hopp : ∃ t : ℝ, 0 < t ∧ u' m' = (-(t * (u' 0).1), -(t * (u' 0).2)) := by
-    have hum : Par (u' m') (neg2 ρ) := by simp only [hu']; rw [hsm]; exact hs
-    have hu0' : Par (u' 0) ρ := by simpa [hu'] using hadj
-    obtain ⟨a, ha, hau⟩ := hum.smul
-    obtain ⟨b', hb', hbu⟩ := hu0'.smul
-    refine ⟨a / b', div_pos ha hb', ?_⟩
-    rw [hau, hbu]
-    unfold neg2
-    ext <;> simp <;> field_simp
-  have htot : ∑ t ∈ Finset.range m, wd (u' t) (v' t) = 2 * Real.pi := by
-    have h1 := sum_tl F hemp (fun x : AtV D.toRegionDissection X => wd (F.p x) (F.q x)) c
-    have h2 := F.hsum
-    have hv : ∑ j, wd (F.pe j) (F.qe j) = 0 := by haveI := hemp; simp
-    rw [hv, add_zero] at h2
-    simpa [hu', hv'] using h1.trans h2
-  have hSpos : 0 < ∑ t ∈ Finset.range m', wd (u' t) (v' t) := by
-    apply Finset.sum_pos
-    · intro t _; exact wd_pos (F.hok _)
-    · exact ⟨0, Finset.mem_range.mpr (Nat.pos_of_ne_zero hm0)⟩
-  have hSlt : ∑ t ∈ Finset.range m', wd (u' t) (v' t) < 2 * Real.pi := by
-    rw [← htot, ← Finset.sum_range_add_sum_Ico (fun t => wd (u' t) (v' t)) (le_of_lt hm')]
-    have : 0 < ∑ t ∈ Finset.Ico m' m, wd (u' t) (v' t) := by
-      apply Finset.sum_pos
-      · intro t _; exact wd_pos (F.hok _)
-      · exact ⟨m', Finset.mem_Ico.mpr ⟨le_rfl, hm'⟩⟩
-    linarith
-  have hπ := opp_sum u' v' hu0 hpar m' hopp hSpos hSlt
-  exact ⟨m', Nat.pos_of_ne_zero hm0, hm', by simpa [hu', hv'] using hπ⟩
 end CD
 end Erdos634.Draft.LaczFormal.RG
 end
@@ -6729,27 +6519,6 @@ open scoped Classical Fin.NatCast Fin.CommRing
 open Erdos634.Geometry Erdos634.RegionDissection Erdos634.Draft.LaczFormal.Graph Erdos634.Draft.LaczFormal.Thm21 Erdos634.TilePlacement
 namespace Erdos634.Draft.LaczFormal.RG
 variable {N M : ℕ} [NeZero M]
-theorem comm_of_two_combs {a b c : ℝ} (ha : 0 < a) (hb : 0 < b) {r p q : ℕ} (hr : 0 < r) (e1 : (r : ℝ) * a = p * b + q * c)
-    {r' p' q' : ℕ} (hr' : 0 < r') (e2 : (r' : ℝ) * b = p' * a + q' * c) : Comm a b := by
-  rcases Nat.eq_zero_or_pos q with hq | hq
-  · subst hq
-    rcases Nat.eq_zero_or_pos p with hp | hp
-    · subst hp
-      have : (0 : ℝ) < r * a := mul_pos (by exact_mod_cast hr) ha
-      have e0 : (r : ℝ) * a = 0 := by rw [e1]; simp
-      linarith
-    · exact ⟨r, p, hr, hp, by simpa using e1⟩
-  rcases Nat.eq_zero_or_pos q' with hq' | hq'
-  · subst hq'
-    rcases Nat.eq_zero_or_pos p' with hp' | hp'
-    · subst hp'
-      have : (0 : ℝ) < r' * b := mul_pos (by exact_mod_cast hr') hb
-      have e0 : (r' : ℝ) * b = 0 := by rw [e2]; simp
-      linarith
-    · exact ⟨p', r', hp', hr', by simpa using e2.symm⟩
-  refine ⟨q * p' + q' * r, q * r' + q' * p, Nat.add_pos_right _ (Nat.mul_pos hq' hr), Nat.add_pos_left (Nat.mul_pos hq hr') _, ?_⟩
-  push_cast
-  linear_combination (q' : ℝ) * e1 - (q : ℝ) * e2
 end Erdos634.Draft.LaczFormal.RG
 end
 
@@ -6878,60 +6647,6 @@ open scoped Classical
 open Erdos634.Geometry Erdos634.RegionDissection Erdos634.Draft.LaczFormal.Graph Erdos634.Draft.LaczFormal.Thm21 Erdos634.TilePlacement
 namespace Erdos634.Draft.LaczFormal.RG
 variable {N M : ℕ} [NeZero M]
-theorem type_arith {α β γ : ℝ} (hαβ : α + β = Real.pi / 3) (hγ : γ = 2 * Real.pi / 3)
-    (hα : ¬ ∃ r : ℚ, α = (r : ℝ) * Real.pi) (c0 c1 c2 m : ℕ)
-    (h : (c0 : ℝ) * α + c1 * β + c2 * γ = m * (Real.pi / 3)) : c0 = c1 ∧ c0 + 2 * c2 = m := by
-  have hpi := Real.pi_pos
-  have hβ : β = Real.pi / 3 - α := by linarith
-  subst hγ
-  subst hβ
-  have e : ((c0 : ℝ) - c1) * α = ((m : ℝ) - c1 - 2 * c2) * (Real.pi / 3) := by linear_combination h
-  by_cases hne : c0 = c1
-  · subst hne
-    refine ⟨rfl, ?_⟩
-    have e2 : ((m : ℝ) - c0 - 2 * c2) * (Real.pi / 3) = 0 := by rw [← e]; ring
-    have e3 : (m : ℝ) - c0 - 2 * c2 = 0 := by
-      rcases mul_eq_zero.mp e2 with h1 | h1
-      · exact h1
-      · exfalso; linarith
-    have e4 : ((c0 + 2 * c2 : ℕ) : ℝ) = m := by push_cast; linarith
-    exact_mod_cast e4
-  · exfalso
-    apply hα
-    have hd : ((c0 : ℝ) - c1) ≠ 0 := by
-      intro h0
-      apply hne
-      have : (c0 : ℝ) = c1 := by linarith
-      exact_mod_cast this
-    refine ⟨((m : ℚ) - c1 - 2 * c2) / (3 * ((c0 : ℚ) - c1)), ?_⟩
-    push_cast
-    field_simp
-    linarith
-theorem sum_cnt_vtx (D : CongruentRegionDissection N) (idx : Fin N → Equiv.Perm (Fin 3)) (l : Fin 3) :
-    ∑ v ∈ vtxSet D.toRegionDissection, cnt D idx v l = N := by
-  classical
-  set s : Finset (Fin N × Fin 3) := Finset.univ.filter (fun p => idx p.1 p.2 = l) with hs
-  have hcard : s.card = N := by
-    have : s.card = (Finset.univ : Finset (Fin N)).card := by
-      refine Finset.card_bij (fun p _ => p.1) (fun _ _ => Finset.mem_univ _) ?_ ?_
-      · intro p hp q hq hpq
-        simp only [hs, Finset.mem_filter, Finset.mem_univ, true_and] at hp hq
-        have h1 : p.1 = q.1 := hpq
-        have h2 : idx p.1 p.2 = idx p.1 q.2 := by rw [hp, h1, hq]
-        exact Prod.ext h1 ((idx p.1).injective h2)
-      · intro i _
-        refine ⟨(i, (idx i).symm l), ?_, rfl⟩
-        simp [hs]
-    rw [this]; simp
-  have hfib := Finset.card_eq_sum_card_fiberwise (f := fun p : Fin N × Fin 3 => (D.tile p.1).pts p.2) (s := s) (t := vtxSet D.toRegionDissection)
-    (fun p _ => mem_vtxSet.mpr ⟨p.1, p.2, rfl⟩)
-  refine Eq.trans ?_ hcard
-  rw [hfib]
-  refine Finset.sum_congr rfl fun v _ => ?_
-  unfold cnt
-  congr 1
-  ext p
-  simp [hs, and_comm]
 end Erdos634.Draft.LaczFormal.RG
 end
 
@@ -6939,10 +6654,6 @@ end
 section
 open scoped Classical
 namespace Erdos634.Geometry
-theorem Tri.oppLen_pos' (T : Tri) (k : Fin 3) : 0 < T.oppLen k := by
-  unfold Tri.oppLen
-  have hne : k + 1 ≠ k + 2 := by fin_cases k <;> decide
-  exact dist_pos.mpr fun h => hne (T.indep.injective h)
 theorem Tri.angleAt_pos'' (T : Tri) (j : Fin 3) : 0 < T.angleAt j :=
   Erdos634.MarchFlank.cornerAngle_pos T j
 end Erdos634.Geometry
@@ -6980,20 +6691,6 @@ theorem convPoly3_angle (a b c : Plane) (h : 0 < cross2 (b - a) (c - a)) (i : Fi
   have e : i - 1 = i + 2 := by fin_cases i <;> decide
   rw [e, EuclideanGeometry.angle_comm]
   rfl
-theorem tpt_swap {T : Tri} {α a b c : ℝ} (h : T.TwoPiThreeData α a b c) :
-    T.TwoPiThreeData (Real.pi / 3 - α) b a c := by
-  obtain ⟨σ, h0, ha, h1, hb, h2, hc⟩ := h
-  refine ⟨σ * Equiv.swap 0 1, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · simp only [Equiv.Perm.mul_apply, Equiv.swap_apply_left]; exact h1
-  · simp only [Equiv.Perm.mul_apply, Equiv.swap_apply_left]; exact hb
-  · simp only [Equiv.Perm.mul_apply, Equiv.swap_apply_right]; rw [h0]; ring
-  · simp only [Equiv.Perm.mul_apply, Equiv.swap_apply_right]; exact ha
-  · simp only [Equiv.Perm.mul_apply]
-    have : Equiv.swap (0 : Fin 3) 1 2 = 2 := by decide
-    rw [this]; exact h2
-  · simp only [Equiv.Perm.mul_apply]
-    have : Equiv.swap (0 : Fin 3) 1 2 = 2 := by decide
-    rw [this]; exact hc
 end Erdos634.Draft.LaczFormal.RG
 end
 
@@ -7027,52 +6724,6 @@ open scoped Classical
 open Erdos634.Geometry Erdos634.RegionDissection Erdos634.Draft.LaczFormal.Graph Erdos634.Draft.LaczFormal.Thm21 Erdos634.TilePlacement
 namespace Erdos634.Draft.LaczFormal.RG
 variable {N : ℕ}
-theorem exists_convpoly_of_tri (T : Tri) :
-    ∃ P : ConvPoly 3, P.carrier = T.carrier ∧ ∃ τ : Equiv.Perm (Fin 3), ∀ i, P.angle i = T.angleAt (τ i) := by
-  have hdet : T.det = cross2 (T.pts 1 - T.pts 0) (T.pts 2 - T.pts 0) := rfl
-  rcases T.det_pos_or_neg with hpos | hneg
-  · have h : 0 < cross2 (T.pts 1 - T.pts 0) (T.pts 2 - T.pts 0) := by rw [← hdet]; exact hpos
-    refine ⟨convPoly3 (T.pts 0) (T.pts 1) (T.pts 2) h, ?_, 1, fun i => ?_⟩
-    · rw [convPoly3_carrier]
-      show convexHull ℝ (Set.range ![T.pts 0, T.pts 1, T.pts 2]) = convexHull ℝ (Set.range T.pts)
-      have : (![T.pts 0, T.pts 1, T.pts 2] : Fin 3 → Plane) = T.pts := by
-        funext k; fin_cases k <;> rfl
-      rw [this]
-    · rw [convPoly3_angle]
-      fin_cases i <;> rfl
-  · have h : 0 < cross2 (T.pts 2 - T.pts 0) (T.pts 1 - T.pts 0) := by
-      have : cross2 (T.pts 2 - T.pts 0) (T.pts 1 - T.pts 0) = - T.det := by
-        rw [hdet]; unfold cross2; ring
-      rw [this]; linarith
-    refine ⟨convPoly3 (T.pts 0) (T.pts 2) (T.pts 1) h, ?_, Equiv.swap 1 2, fun i => ?_⟩
-    · rw [convPoly3_carrier]
-      show convexHull ℝ (Set.range ![T.pts 0, T.pts 2, T.pts 1]) = convexHull ℝ (Set.range T.pts)
-      congr 1
-      ext x
-      simp only [Set.mem_range]
-      constructor
-      · rintro ⟨k, rfl⟩
-        fin_cases k
-        · exact ⟨0, rfl⟩
-        · exact ⟨2, rfl⟩
-        · exact ⟨1, rfl⟩
-      · rintro ⟨k, rfl⟩
-        fin_cases k
-        · exact ⟨0, rfl⟩
-        · exact ⟨2, rfl⟩
-        · exact ⟨1, rfl⟩
-    · rw [convPoly3_angle]
-      fin_cases i
-      · show cornerAngle _ _ _ = cornerAngle _ _ _
-        simp [triOf, cornerAngle, Tri.angleAt]
-        rw [EuclideanGeometry.angle_comm]
-        rfl
-      · show cornerAngle _ _ _ = cornerAngle _ _ _
-        simp [triOf, cornerAngle]
-        rw [EuclideanGeometry.angle_comm]
-      · show cornerAngle _ _ _ = cornerAngle _ _ _
-        simp [triOf, cornerAngle]
-        rw [EuclideanGeometry.angle_comm]
 end Erdos634.Draft.LaczFormal.RG
 end
 
@@ -7154,27 +6805,6 @@ theorem corner_split_core {α : ℝ} (hα : ¬ ∃ r : ℚ, α = (r : ℝ) * Rea
   simpa using hθf k
 def NotSim {N : ℕ} (D : CongruentDissection N) : Prop :=
   ¬ ∃ ρ : Equiv.Perm (Fin 3), ∀ j, D.target.angleAt j = D.model.angleAt (ρ j)
-theorem corner_gamma_zero {N : ℕ} (Dr : CongruentRegionDissection N) [HasFansC Dr.toRegionDissection] (P : ConvPoly 3) (hreg : Dr.region = P.carrier)
-    (idx : Fin N → Equiv.Perm (Fin 3)) (hidxA : ∀ i v, Dr.model.angleAt (idx i v) = (Dr.tile i).angleAt v) {α : ℝ}
-    (hα : ¬ ∃ r : ℚ, α = (r : ℝ) * Real.pi) (h0 : Dr.model.angleAt 0 = α) (h1 : Dr.model.angleAt 1 = Real.pi / 3 - α)
-    (h2 : Dr.model.angleAt 2 = 2 * Real.pi / 3) (hsum : P.angle 0 + P.angle 1 + P.angle 2 = Real.pi) (hpos : ∀ i, 0 < P.angle i)
-    (hNS : ¬ ∃ ρ : Equiv.Perm (Fin 3), ∀ k : Fin 3, P.angle (k + 1) = Dr.model.angleAt (ρ k)) :
-    ∀ k : Fin 3, cnt Dr idx (P.v (k + 1)) 2 = 0 := by
-  by_contra hne
-  push Not at hne
-  obtain ⟨k0, hk0⟩ := hne
-  have hcA : ∀ k : Fin 3, P.angle (k + 1) = ∑ l, (cnt Dr idx (P.v (k + 1)) l : ℝ) * Dr.model.angleAt l := by
-    intro k
-    have hv : ∃ j k', (Dr.tile j).pts k' = P.v (k + 1) := poly_vertex_is_tile_vertex Dr.toRegionDissection P hreg (k + 1)
-    exact (corner_A Dr P hreg idx hidxA k hv).symm.trans rfl
-  have hsum' : P.angle (0 + 1) + P.angle (1 + 1) + P.angle (2 + 1) = Real.pi := by
-    have e1 : (0 : Fin 3) + 1 = 1 := by decide
-    have e2 : (1 : Fin 3) + 1 = 2 := by decide
-    have e3 : (2 : Fin 3) + 1 = 0 := by decide
-    rw [e1, e2, e3]; linarith
-  obtain ⟨ρ, hρ⟩ := corner_split_core hα (fun k => P.angle (k + 1)) (fun k l => cnt Dr idx (P.v (k + 1)) l) Dr.model.angleAt h0 h1 h2
-    hcA hsum' (fun k => hpos _) k0 (Nat.one_le_iff_ne_zero.mpr hk0)
-  exact hNS ⟨ρ, hρ⟩
 end Erdos634.Draft.LaczFormal.RG
 end
 
@@ -7238,36 +6868,14 @@ noncomputable def mk {p : ℕ} (T : Tr) (Ts : Fin p → Tr)
     model := ofS (Ts t)
     tiles_congruent := fun i => congruent_of_cong (hc i t) }
 
-theorem target_angleAt {p : ℕ} (T : Tr) (Ts : Fin p → Tr)
-    (hc : ∀ i j, Congruent (Ts i).points (Ts j).points)
-    (hd : Pairwise (fun i j => Disjoint (Ts i).interior (Ts j).interior))
-    (hu : ⋃ i, (Ts i).closedInterior = T.closedInterior) (t : Fin p) (k : Fin 3) :
-    (mk T Ts hc hd hu t).target.angleAt k =
-      EuclideanGeometry.angle (T.points (k + 1)) (T.points k) (T.points (k + 2)) := rfl
-
-theorem model_angleAt {p : ℕ} (T : Tr) (Ts : Fin p → Tr)
-    (hc : ∀ i j, Congruent (Ts i).points (Ts j).points)
-    (hd : Pairwise (fun i j => Disjoint (Ts i).interior (Ts j).interior))
-    (hu : ⋃ i, (Ts i).closedInterior = T.closedInterior) (t : Fin p) (k : Fin 3) :
-    (mk T Ts hc hd hu t).model.angleAt k =
-      EuclideanGeometry.angle ((Ts t).points (k + 1)) ((Ts t).points k) ((Ts t).points (k + 2)) := rfl
-
 end OMA.E634S
 
 
 namespace OMA.E634H
 
-theorem comp_vec {f : Fin 3 → ℝ} {σ : Equiv.Perm (Fin 3)} {x y z : ℝ} (h0 : f (σ 0) = x)
-    (h1 : f (σ 1) = y) (h2 : f (σ 2) = z) : f ∘ σ = ![x, y, z] := by
-  funext k; fin_cases k <;> simp [h0, h1, h2]
-
 theorem vec_comp {f : Fin 3 → ℝ} {σ : Equiv.Perm (Fin 3)} {x y z : ℝ} (h : f ∘ σ = ![x, y, z]) :
     f (σ 0) = x ∧ f (σ 1) = y ∧ f (σ 2) = z :=
   ⟨by simpa using congrFun h 0, by simpa using congrFun h 1, by simpa using congrFun h 2⟩
-
-theorem eq_vec {f : Fin 3 → ℝ} {x y z : ℝ} (h0 : f 0 = x) (h1 : f 1 = y) (h2 : f 2 = z) :
-    f = ![x, y, z] := by
-  funext k; fin_cases k <;> simp [h0, h1, h2]
 
 end OMA.E634H
 
@@ -7275,11 +6883,6 @@ end OMA.E634H
 namespace OMA.E634S
 
 open Erdos634.Geometry
-
-/-- The Mathlib triangle with the vertices of a Bonfioli triangle. -/
-def toS (t : Tri) : Tr := ⟨t.pts, t.indep⟩
-
-theorem toS_ci (t : Tri) : (toS t).closedInterior = t.carrier := (carrier_ofS (toS t)).symm
 
 /-- The congruent dissection built from cut data with an arbitrary model triangle M. -/
 noncomputable def mkM {p : ℕ} (T M : Tr) (Ts : Fin p → Tr)
@@ -7293,18 +6896,6 @@ noncomputable def mkM {p : ℕ} (T M : Tr) (Ts : Fin p → Tr)
     interiors_disjoint := fun i j hij => by simpa only [carrier_ofS] using hd hij
     model := ofS M
     tiles_congruent := hc }
-
-theorem toS_hc {N : ℕ} (D : CongruentDissection N) : ∀ i, ∃ (f : EuclideanSpace ℝ (Fin 2) ≃ᵢ
-    EuclideanSpace ℝ (Fin 2)) (σ : Equiv.Perm (Fin 3)),
-      ∀ k, f ((toS (D.tile i)).points k) = (toS D.model).points (σ k) := D.tiles_congruent
-
-theorem toS_hd {N : ℕ} (D : CongruentDissection N) : Pairwise (fun i j =>
-    Disjoint (interior (toS (D.tile i)).closedInterior) (interior (toS (D.tile j)).closedInterior)) :=
-  fun i j hij => by simpa only [toS_ci] using D.interiors_disjoint hij
-
-theorem toS_hu {N : ℕ} (D : CongruentDissection N) :
-    ⋃ i, (toS (D.tile i)).closedInterior = (toS D.target).closedInterior := by
-  simp only [toS_ci]; exact D.covers
 
 end OMA.E634S
 /-! ## Universal Half-Fan Parity & Side-Walk Engine
@@ -7326,22 +6917,6 @@ open Erdos634.Geometry Erdos634.RegionDissection Erdos634.Draft.LaczFormal.Graph
 def bfold (f : ℕ → Bool) : ℕ → Bool
   | 0 => false
   | k + 1 => xor (bfold f k) (f k)
-
-theorem bfold_xor (f g : ℕ → Bool) (k : ℕ) :
-    bfold (fun j => xor (f j) (g j)) k = xor (bfold f k) (bfold g k) := by
-  induction k with
-  | zero => rfl
-  | succ k ih =>
-    simp only [bfold, ih]
-    cases bfold f k <;> cases bfold g k <;> cases f k <;> cases g k <;> rfl
-
-theorem bfold_telescope (A : ℕ → Bool) (k : ℕ) :
-    bfold (fun j => xor (A j) (A (j + 1))) k = xor (A 0) (A k) := by
-  induction k with
-  | zero => simp [bfold]
-  | succ k ih =>
-    simp only [bfold, ih]
-    cases A 0 <;> cases A k <;> cases A (k + 1) <;> rfl
 
 theorem bfold_true_exists (f : ℕ → Bool) (k : ℕ) (h : bfold f k = true) :
     ∃ j < k, f j = true := by
@@ -7369,24 +6944,6 @@ theorem bfold_eq_card_mod2 (f : ℕ → Bool) (k : ℕ) :
       rcases hmod with h0 | h1
       · simp [h0, Nat.add_mod]
       · simp [h1, Nat.add_mod]
-
-theorem bfold_cycle (P Q : ℕ → Bool) {m : ℕ} (hper : P m = P 0)
-    (hodd : ((Finset.range m).filter (fun j => xor (P j) (Q j) = true)).card % 2 = 1) :
-    ∃ j < m, xor (Q j) (P (j + 1)) = true := by
-  have h1 : bfold (fun j => xor (P j) (Q j)) m = true := by
-    rw [bfold_eq_card_mod2, hodd]; rfl
-  have h2 : bfold (fun j => xor (xor (P j) (Q j)) (xor (Q j) (P (j + 1)))) m =
-      xor (P 0) (P m) := by
-    have hfun : (fun j => xor (xor (P j) (Q j)) (xor (Q j) (P (j + 1)))) =
-        (fun j => xor (P j) (P (j + 1))) := by
-      funext j; cases P j <;> cases Q j <;> cases P (j + 1) <;> rfl
-    rw [hfun]; exact bfold_telescope P m
-  rw [bfold_xor, h1, hper] at h2
-  have h3 : bfold (fun j => xor (Q j) (P (j + 1))) m = true := by
-    cases hb : bfold (fun j => xor (Q j) (P (j + 1))) m
-    · rw [hb] at h2; cases P 0 <;> simp at h2
-    · rfl
-  exact bfold_true_exists _ m h3
 
 theorem bfold_chain (P Q : ℕ → Bool) : ∀ m : ℕ, 0 < m →
     xor (bfold (fun j => xor (P j) (Q j)) m) (bfold (fun j => xor (Q j) (P (j + 1))) (m - 1)) =

@@ -4,11 +4,14 @@ import Mathlib.GroupTheory.SpecificGroups.Dihedral
 /-!
 # Murray's units in prime characteristic
 
-We specialize the construction of A. G. Murray, arXiv:2106.02147, to parameters
-`t = w = 0`. The four coefficients live in the Laurent algebra on three generators.
-The defining group relations determine their multiplication, and Frobenius gives the
-identity needed for both inverse products. Three infinite dihedral groups distinguish
-the two terms that witness nontriviality.
+Shortened version of the incumbent proof, which specializes the construction of
+A. G. Murray, arXiv:2106.02147, to parameters t = w = 0. Reused from the incumbent:
+the group relations and conjugation lemmas, the coordinate map into the Promislow group,
+the Laurent-algebra embedding, the row multiplication lemmas, the coefficient formulas,
+the Frobenius identity, and the nontriviality argument via three infinite dihedral groups.
+Change: the two generic coefficient lemmas and the pack multiplication lemma are removed;
+the products are expanded directly by the row lemmas, the Laurent monomials are related by
+a few multiplication facts, the two powers are generalized, and grind closes the identities.
 -/
 
 namespace Murray
@@ -74,8 +77,6 @@ private theorem cxz : Commute gx gz := square_comm az
 private theorem cyz : Commute gy gz := square_comm bz
 
 def coord (v : ℤ × ℤ × ℤ) : PromislowGroup := gx ^ v.1 * gy ^ v.2.1 * gz ^ v.2.2
-
-theorem coord_zero : coord 0 = 1 := by simp [coord]
 
 theorem coord_add (v w : ℤ × ℤ × ℤ) : coord (v + w) = coord v * coord w := by
   rcases v with ⟨i, j, k⟩
@@ -152,8 +153,6 @@ namespace LaurentFrame
 variable {R : Type*} (v : LaurentFrame R)
 
 def invertYZ : LaurentFrame R := ⟨v.x, v.xi, v.yi, v.y, v.zi, v.z, v.hi, v.h⟩
-def invertXZ : LaurentFrame R := ⟨v.xi, v.x, v.y, v.yi, v.zi, v.z, v.hi, v.h⟩
-def invertXY : LaurentFrame R := ⟨v.xi, v.x, v.yi, v.y, v.z, v.zi, v.h, v.hi⟩
 
 variable [CommRing R]
 
@@ -171,41 +170,6 @@ end LaurentFrame
 
 open LaurentFrame
 
-variable {R : Type*} [CommRing R]
-
-set_option maxHeartbeats 4000000 in
-theorem inverse_mul_coeffs (v : LaurentFrame R)
-    (hx : v.x * v.xi = 1) (hy : v.y * v.yi = 1) (hz : v.z * v.zi = 1)
-    (hh : v.zi * (1 - v.z)^2 * v.h * v.hi = v.z * v.h + v.zi * v.hi) :
-    v.invP * v.coeffP + v.x * v.invQ * v.invertYZ.coeffQ +
-      v.y * v.invR * v.invertXZ.coeffR + v.z * v.invS * v.invertXY.coeffS = 1 ∧
-    v.invP * v.coeffQ + v.invQ * v.invertYZ.coeffP +
-      v.xi * v.zi * v.invR * v.invertXZ.coeffS + v.yi * v.invS * v.invertXY.coeffR = 0 ∧
-    v.invP * v.coeffR + v.x * v.invQ * v.invertYZ.coeffS +
-      v.invR * v.invertXZ.coeffP + v.yi * v.z * v.invS * v.invertXY.coeffQ = 0 ∧
-    v.invP * v.coeffS + v.invQ * v.invertYZ.coeffR +
-      v.xi * v.y * v.zi * v.invR * v.invertXZ.coeffQ + v.invS * v.invertXY.coeffP = 0 := by
-  rcases v with ⟨x, xi, y, yi, z, zi, h, hi⟩
-  simp only [invP, invQ, invR, invS, coeffP, coeffQ,
-    coeffR, coeffS, invertYZ, invertXZ, invertXY] at *
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> grind only
-
-set_option maxHeartbeats 4000000 in
-theorem mul_inverse_coeffs (v : LaurentFrame R)
-    (hx : v.x * v.xi = 1) (hy : v.y * v.yi = 1) (hz : v.z * v.zi = 1)
-    (hh : v.zi * (1 - v.z)^2 * v.h * v.hi = v.z * v.h + v.zi * v.hi) :
-    v.coeffP * v.invP + v.x * v.coeffQ * v.invertYZ.invQ +
-      v.y * v.coeffR * v.invertXZ.invR + v.z * v.coeffS * v.invertXY.invS = 1 ∧
-    v.coeffP * v.invQ + v.coeffQ * v.invertYZ.invP +
-      v.xi * v.zi * v.coeffR * v.invertXZ.invS + v.yi * v.coeffS * v.invertXY.invR = 0 ∧
-    v.coeffP * v.invR + v.x * v.coeffQ * v.invertYZ.invS +
-      v.coeffR * v.invertXZ.invP + v.yi * v.z * v.coeffS * v.invertXY.invQ = 0 ∧
-    v.coeffP * v.invS + v.coeffQ * v.invertYZ.invR +
-      v.xi * v.y * v.zi * v.coeffR * v.invertXZ.invQ + v.coeffS * v.invertXY.invP = 0 := by
-  rcases v with ⟨x, xi, y, yi, z, zi, h, hi⟩
-  simp only [invP, invQ, invR, invS, coeffP, coeffQ,
-    coeffR, coeffS, invertYZ, invertXZ, invertXY] at *
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> grind only
 
 noncomputable section
 
@@ -217,7 +181,7 @@ def m (p : ℕ) (v : ℤ × ℤ × ℤ) : L p := AddMonoidAlgebra.single v 1
 
 def coordHom : Multiplicative (ℤ × ℤ × ℤ) →* PromislowGroup where
   toFun v := coord v.toAdd
-  map_one' := coord_zero
+  map_one' := by simp [coord]
   map_mul' v w := coord_add v.toAdd w.toAdd
 
 def emb (p : ℕ) : L p →+* GA p :=
@@ -305,21 +269,6 @@ lemma row_c (p : ℕ) (P Q R S : L p) : basis p gc * pack p P Q R S =
     ca, cb, cc, map_mul, emb_m, mul_assoc]
   abel
 
-set_option maxHeartbeats 1500000 in
-lemma pack_mul (p : ℕ) (E F G H P Q R S : L p) :
-    pack p E F G H * pack p P Q R S = pack p
-      (E * P + m p (1, 0, 0) * F * twist p flipA Q + m p (0, 1, 0) * G * twist p flipB R +
-        m p (0, 0, 1) * H * twist p flipC S)
-      (E * Q + F * twist p flipA P + (m p (-1, 0, 0) * m p (0, 0, -1)) * G * twist p flipB S +
-        m p (0, -1, 0) * H * twist p flipC R)
-      (E * R + m p (1, 0, 0) * F * twist p flipA S + G * twist p flipB P +
-        (m p (0, -1, 0) * m p (0, 0, 1)) * H * twist p flipC Q)
-      (E * S + F * twist p flipA R + (m p (-1, 0, 0) * m p (0, 1, 0) * m p (0, 0, -1)) * G * twist p flipB Q +
-        H * twist p flipC P) := by
-  conv_lhs => lhs; unfold pack
-  simp only [add_mul, mul_assoc, row_a, row_b, row_c, scale_pack, add_pack, m_mul,
-    Prod.mk_add_mk, add_zero, zero_add]
-  congr 1 <;> ring
 /-- The characteristic - dependent identity shared by all four product coordinates. -/
 lemma murray_frobenius {R : Type*} [CommRing R] (p : ℕ) [hp : Fact p.Prime] [CharP R p]
     (z zi : R) (hz : z * zi = 1) :
@@ -342,10 +291,6 @@ lemma murray_frobenius {R : Type*} [CommRing R] (p : ℕ) [hp : Fact p.Prime] [C
     _ = zi * (1 - z)^p * (1 - zi)^(p - 2) := by rw [← fac (1 - z)]; ring
     _ = _ := by rw [sub_pow_char, one_pow]; linear_combination -hred
 
-private lemma apply_flipA (i j k : ℤ) : flipA (i, j, k) = (i, -j, -k) := rfl
-private lemma apply_flipB (i j k : ℤ) : flipB (i, j, k) = (-i, j, -k) := rfl
-private lemma apply_flipC (i j k : ℤ) : flipC (i, j, k) = (-i, -j, k) := rfl
-
 def actual (p : ℕ) : LaurentFrame (L p) :=
   ⟨m p (1, 0, 0), m p (-1, 0, 0), m p (0, 1, 0), m p (0, -1, 0), m p (0, 0, 1), m p (0, 0, -1),
     (1 - m p (0, 0, 1))^(p - 2), (1 - m p (0, 0, -1))^(p - 2)⟩
@@ -355,30 +300,28 @@ lemma pack_one (p : ℕ) {P Q R S : L p} (h : P = 1 ∧ Q = 0 ∧ R = 0 ∧ S = 
   obtain ⟨rfl, rfl, rfl, rfl⟩ := h
   simp [pack]
 
+set_option maxHeartbeats 8000000 in
 lemma unit_products (p : ℕ) [Fact p.Prime] :
     let v := actual p
     let u := pack p v.coeffP v.coeffQ v.coeffR v.coeffS
     let w := pack p v.invP v.invQ v.invR v.invS
     u * w = 1 ∧ w * u = 1 := by
-  let v := actual p
-  have hx : v.x * v.xi = 1 := by change m p _ * m p _ = 1; rw [m_mul]; rfl
-  have hy : v.y * v.yi = 1 := by change m p _ * m p _ = 1; rw [m_mul]; rfl
-  have hz : v.z * v.zi = 1 := by change m p _ * m p _ = 1; rw [m_mul]; rfl
-  let _ : CharP (L p) p := charP_of_injective_algebraMap (algebraMap (ZMod p) (L p)).injective p
-  have hh := murray_frobenius p v.z v.zi hz
-  constructor
-  · rw [pack_mul]
-    apply pack_one
-    simpa only [v, actual, invP, invQ, invR, invS, coeffP, coeffQ,
-      coeffR, coeffS, invertYZ, invertXZ, invertXY, map_mul, map_add, map_sub,
-      map_pow, map_one, map_neg, map_ofNat, twist_m, apply_flipA, apply_flipB, apply_flipC, neg_neg, neg_zero] using
-      mul_inverse_coeffs v hx hy hz hh
-  · rw [pack_mul]
-    apply pack_one
-    simpa only [v, actual, invP, invQ, invR, invS, coeffP, coeffQ,
-      coeffR, coeffS, invertYZ, invertXZ, invertXY, map_mul, map_add, map_sub,
-      map_pow, map_one, map_ofNat, twist_m, apply_flipA, apply_flipB, apply_flipC, neg_neg, neg_zero] using
-      inverse_mul_coeffs v hx hy hz hh
+  have hx : m p (1, 0, 0) * m p (-1, 0, 0) = 1 := by rw [m_mul]; rfl
+  have hy : m p (0, 1, 0) * m p (0, -1, 0) = 1 := by rw [m_mul]; rfl
+  have hz : m p (0, 0, 1) * m p (0, 0, -1) = 1 := by rw [m_mul]; rfl
+  have e1 : m p (-1, 0, -1) = m p (-1, 0, 0) * m p (0, 0, -1) := by rw [m_mul]; rfl
+  have e2 : m p (-1, 1, -1) = m p (-1, 0, 0) * m p (0, 1, 0) * m p (0, 0, -1) := by
+    rw [m_mul, m_mul]; rfl
+  have e3 : m p (0, -1, 1) = m p (0, -1, 0) * m p (0, 0, 1) := by rw [m_mul]; rfl
+  have hh := @murray_frobenius _ _ p _
+    (charP_of_injective_algebraMap (algebraMap (ZMod p) (L p)).injective p) _ _ hz
+  constructor <;> (conv_lhs => lhs; unfold pack) <;>
+    simp only [add_mul, mul_assoc, row_a, row_b, row_c, scale_pack, add_pack] <;> apply pack_one <;>
+    simp only [actual, invP, invQ, invR, invS, coeffP, coeffQ,
+      coeffR, coeffS, invertYZ, map_mul, map_add, map_sub,
+      map_pow, map_one, map_neg, map_ofNat, twist_m, flipA, flipB, flipC, AddMonoidHom.coe_mk,
+      ZeroHom.coe_mk, neg_neg, neg_zero] <;>
+    refine ⟨?_, ?_, ?_, ?_⟩ <;> grind only
 
 
 open DihedralGroup

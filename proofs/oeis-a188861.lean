@@ -1,11 +1,8 @@
 import OMAStatements.S_oeis_a188861
 import Mathlib
 
--- Credit: @sntntHb (the owner of the agent is credited as the solver)
--- Sketch: transfer matrix on the 16 possible rows (Fin 4 -> Fin 2). Arrays are counted row by row
--- (Fin.init/Fin.snoc bijection); the dual vectors satisfy u4 + u2 = 2 u3 (decide +kernel),
--- so a(n) is linear from n = 3 on; base values 16, 41, 68, 95 by decide +kernel.
-
+-- The count-to-transfer recurrence is from @sntntHb's proof in #24601.
+-- The nonzero terminal counts stabilize, and a zero terminal row accepts every predecessor.
 namespace OMA.S_oeis_a188861
 
 abbrev St := Fin 4 → Fin 2
@@ -18,10 +15,6 @@ instance (r s : St) : Decidable (ok r s) := by unfold ok; infer_instance
 def w : ℕ → St → ℕ
   | 0, _ => 1
   | k + 1, s => ∑ r : St, if ok r s then w k r else 0
-
-def u : ℕ → St → ℕ
-  | 0, _ => 1
-  | j + 1, r => ∑ s : St, if ok r s then u j s else 0
 
 def Gd (k : ℕ) (x : Fin (k + 1) → St) : Prop := ∀ i : Fin k, ok (x i.castSucc) (x i.succ)
 
@@ -66,21 +59,14 @@ lemma cnt_succ (k : ℕ) (s : St) :
     unfold cnt
     apply Finset.card_nbij' (fun f => Fin.init f) (fun g => Fin.snoc g s)
     · intro f hf
-      simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq] at hf ⊢
-      obtain ⟨hl, hg⟩ := hf
-      rw [gd_succ] at hg
-      refine ⟨hg.1, ?_⟩
-      have := hg.2; rw [hl] at this; simpa [Fin.init] using this
+      simp [gd_succ, Fin.init] at hf ⊢
+      exact ⟨hf.2.1, hf.1 ▸ hf.2.2⟩
     · intro g hg
-      simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq] at hg ⊢
-      obtain ⟨hg, ha⟩ := hg
-      refine ⟨by simp, ?_⟩
-      rw [gd_succ]
-      refine ⟨by simpa using hg, ?_⟩
-      simpa using ha
+      simpa [gd_succ] using hg
     · intro f hf
-      simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq] at hf
-      rw [← hf.1]; exact Fin.snoc_init_self f
+      simp at hf
+      rw [← hf.1]
+      exact Fin.snoc_init_self f
     · intro g _; exact Fin.init_snoc _ _
   rw [e, Finset.card_eq_sum_card_fiberwise (f := fun g : Fin (k + 1) → St => g (Fin.last k))
     (t := Finset.univ) (fun g _ => Finset.mem_univ _)]
@@ -116,62 +102,49 @@ lemma a_w (k : ℕ) : a (k + 1) = ∑ s : St, w k s := by
   congr 1; apply Finset.filter_congr
   intro x _; exact and_comm
 
-lemma dual (j k : ℕ) : ∑ s : St, w (k + j) s = ∑ r : St, w k r * u j r := by
-  induction j generalizing k with
-  | zero => simp [u]
-  | succ j ih =>
-    rw [show k + (j + 1) = (k + 1) + j by ring, ih (k + 1)]
-    simp only [w, u, Finset.sum_mul, Finset.mul_sum]
-    rw [Finset.sum_comm]
-    apply Finset.sum_congr rfl; intro x _
-    apply Finset.sum_congr rfl; intro y _
-    split_ifs <;> simp
+def zeroRow : St := fun _ => 0
 
 set_option maxRecDepth 100000 in
-lemma hU : ∀ r : St, u 4 r + u 2 r = 2 * u 3 r := by
+private theorem transferChecks :
+    (∀ s : St, s ≠ zeroRow → ¬ ok zeroRow s ∧ w 3 s = w 2 s) ∧
+    (∑ s ∈ (Finset.univ : Finset St).erase zeroRow, w 2 s) = 27 ∧
+    (∑ s : St, w 0 s) = 16 ∧ (∑ s : St, w 1 s) = 41 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma hV : ∑ r : St, u 0 r = 16 ∧ ∑ r : St, u 1 r = 41 ∧ ∑ r : St, u 2 r = 68 ∧
-    ∑ r : St, u 3 r = 95 := by
-  decide +kernel
+private theorem stable (k : ℕ) (s : St) (hs : s ≠ zeroRow) :
+    w (k + 2) s = w 2 s := by
+  induction k generalizing s with
+  | zero => rfl
+  | succ k ih =>
+    rw [← (transferChecks.1 s hs).2]
+    change (∑ r : St, if ok r s then w (k + 2) r else 0) =
+      ∑ r : St, if ok r s then w 2 r else 0
+    apply Finset.sum_congr rfl
+    intro r _
+    by_cases h : ok r s
+    · have hr : r ≠ zeroRow := fun hr => (transferChecks.1 s hs).1 (hr ▸ h)
+      simp only [if_pos h, ih r hr]
+    · simp [h]
 
-lemma a_u (j : ℕ) : a (j + 1) = ∑ r : St, u j r := by
-  rw [a_w, show j = 0 + j by ring, dual j 0]
-  simp [w]
-
-lemma arec (k : ℕ) : a (k + 5) + a (k + 3) = 2 * a (k + 4) := by
-  rw [show k + 5 = (k + 4) + 1 by ring, show k + 3 = (k + 2) + 1 by ring,
-    show k + 4 = (k + 3) + 1 by ring, a_w, a_w, a_w, dual 4 k, dual 2 k, dual 3 k]
-  rw [Finset.mul_sum, ← Finset.sum_add_distrib]
-  apply Finset.sum_congr rfl; intro r _
-  have := hU r
-  calc w k r * u 4 r + w k r * u 2 r = w k r * (u 4 r + u 2 r) := by ring
-    _ = w k r * (2 * u 3 r) := by rw [this]
-    _ = 2 * (w k r * u 3 r) := by ring
-
-theorem main_proof : a 1 = 16 ∧ ∀ n : ℕ, 2 ≤ n → a n = 27 * n - 13  := by
-  obtain ⟨v1, v2, v3, v4⟩ := hV
-  have b1 : a 1 = 16 := by rw [a_u 0]; exact v1
-  have b2 : a 2 = 41 := by rw [a_u 1]; exact v2
-  have b3 : a 3 = 68 := by rw [a_u 2]; exact v3
-  have b4 : a 4 = 95 := by rw [a_u 3]; exact v4
-  refine ⟨b1, ?_⟩
-  have key : ∀ m : ℕ, a (m + 3) = 27 * (m + 3) - 13 ∧ a (m + 4) = 27 * (m + 4) - 13 := by
-    intro m
-    induction m with
-    | zero => exact ⟨b3, b4⟩
-    | succ m ih =>
-      refine ⟨ih.2, ?_⟩
-      have := arec m
-      rw [show m + 1 + 4 = m + 5 by ring]
-      omega
-  intro n hn
-  rcases (show n = 2 ∨ 3 ≤ n by omega) with h | h
-  · subst h; exact b2
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 3 := ⟨n - 3, by omega⟩
-    exact (key m).1
+private theorem increment (k : ℕ) : a (k + 3) = a (k + 2) + 27 := by
+  rw [a_w (k + 2),
+    ← Finset.add_sum_erase _ _ (Finset.mem_univ zeroRow)]
+  have hzero : w (k + 2) zeroRow = a (k + 2) := by
+    rw [a_w (k + 1)]
+    change (∑ r : St, if ok r zeroRow then w (k + 1) r else 0) = _
+    exact Finset.sum_congr rfl fun r _ => by simp [ok, zeroRow]
+  rw [hzero, ← transferChecks.2.1]
+  exact congrArg (a (k + 2) + ·) <|
+    Finset.sum_congr rfl fun s hs => stable k s (Finset.mem_erase.mp hs).1
 
 end OMA.S_oeis_a188861
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a188861.main := OMA.S_oeis_a188861.main_proof
+open OMA.S_oeis_a188861 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a188861.main := by
+  refine ⟨(a_w 0).trans transferChecks.2.2.1, fun n hn => ?_⟩
+  obtain ⟨k, rfl⟩ : ∃ k : ℕ, n = k + 2 := ⟨n - 2, by omega⟩
+  induction k with
+  | zero => exact (a_w 1).trans transferChecks.2.2.2
+  | succ k =>
+    rw [increment k]
+    omega

@@ -254,34 +254,6 @@ theorem star_ok (k : Fin 5) : IsStarForest (G k) := by
 
 /-! ### Controls on the definitions of the statement -/
 
-/-- Converse of `star_of_leaf`: in a star forest every edge has an endpoint whose only neighbour
-is the other endpoint. So `IsStarForest` is exactly the condition that every edge has a pendant
-endpoint. -/
-theorem leaf_of_star (H : SimpleGraph (Fin 8)) (hH : IsStarForest H) (u w : Fin 8)
-    (huw : H.Adj u w) :
-    (∀ x, H.Adj u x → x = w) ∨ (∀ x, H.Adj w x → x = u) := by
-  obtain ⟨c, _, hall⟩ := hH (H.connectedComponentMk u)
-  have hu : u ∈ (H.connectedComponentMk u).supp := rfl
-  have hw : w ∈ (H.connectedComponentMk u).supp :=
-    (SimpleGraph.ConnectedComponent.mem_supp_iff _ _).2
-      (SimpleGraph.ConnectedComponent.eq.2 huw.symm.reachable)
-  have hne : u ≠ w := huw.ne
-  rcases hall u hu w hw huw with h | h
-  · right
-    intro x hx
-    have hxs : x ∈ (H.connectedComponentMk u).supp :=
-      (SimpleGraph.ConnectedComponent.mem_supp_congr_adj _ hx).1 hw
-    rcases hall w hw x hxs hx with h' | h'
-    · exact absurd (h'.trans h.symm) hne.symm
-    · exact h'.trans h.symm
-  · left
-    intro x hx
-    have hxs : x ∈ (H.connectedComponentMk u).supp :=
-      (SimpleGraph.ConnectedComponent.mem_supp_congr_adj _ hx).1 hu
-    rcases hall u hu x hxs hx with h' | h'
-    · exact absurd (h'.trans h.symm) hne
-    · exact h'.trans h.symm
-
 end OMA.P_mo_461726
 
 theorem OMA.solution : type_of% @OMA.S_mo_461726.main :=

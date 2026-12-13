@@ -2,11 +2,8 @@ import OMAReductions.R_Erdos1052_erdos_1052_R2_H1_R1_H2_R2_H1_R1_H2_R1_H1_R1
 
 -- Step Erdos1052.erdos_1052.R2.H1.R1.H2.R2.H1.R1.H2.R1.H1.R1.H1: an odd prime q dividing 1 + r ^ e has 2 ^ (v2(e) + 1) dividing q - 1 (order of r mod q)
 
-namespace OMA.P_Erdos1052_dyad
-
 -- q odd prime dividing 1 + r ^ e: the order d of r mod q divides 2 e but not e, so 2 ^ (v2(e) + 1) divides d, which divides q - 1.
-theorem dyad : ∀ q r e : ℕ, q.Prime → q ≠ 2 → q ∣ 1 + r ^ e →
-    1 ≤ e ∧ ¬ (q ∣ r) ∧ 2 ^ (e.factorization 2 + 1) ∣ q - 1 := by
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H1_R1_H2_R2_H1_R1_H2_R1_H1_R1.H1 := by
   intro q r e hq hq2 hd
   haveI := Fact.mk hq
   have hq2le := hq.two_le
@@ -71,8 +68,3 @@ theorem dyad : ∀ q r e : ℕ, q.Prime → q ≠ 2 → q ∣ 1 + r ^ e →
       rw [if_neg hs, zero_add] at ks
       exact ks
   exact hpow.trans hoq
-
-end OMA.P_Erdos1052_dyad
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H1_R1_H2_R2_H1_R1_H2_R1_H1_R1.H1 :=
-  OMA.P_Erdos1052_dyad.dyad

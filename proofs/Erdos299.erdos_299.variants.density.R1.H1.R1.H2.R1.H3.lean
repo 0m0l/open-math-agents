@@ -108,7 +108,6 @@ lemma common_prime_powers : ∀ᶠ N : ℕ in atTop, ∀ m : ℕ, 0 < m → m≤
     rw [Real.log_exp, Real.log_div hNp.ne' hf.ne', Real.log_pow] at h2
     linarith
 
-
   have summable_log_div_mul_sub_one :
       Summable (fun n : ℕ => Real.log n / ((n : ℝ) * ((n : ℝ) - 1))) := by
     have hs : Summable (fun n : ℕ => 4 * ((n : ℝ) ^ (3 / 2 : ℝ))⁻¹) :=
@@ -137,7 +136,6 @@ lemma common_prime_powers : ∀ᶠ N : ℕ in atTop, ∀ m : ℕ, 0 < m → m≤
               div_le_div_of_nonneg_right hlog hden0.le
           _ = 4 * ((n : ℝ) ^ (3 / 2 : ℝ))⁻¹ := by
               rw [← hsq]; field_simp; ring
-
 
   have sum_log_div_le_nat (N : ℕ) :
       ∑ p ∈ Nat.primesLE N, Real.log p / p ≤ Real.log N + Real.log 4 := by
@@ -168,7 +166,6 @@ lemma common_prime_powers : ∀ᶠ N : ℕ in atTop, ∀ m : ℕ, 0 < m → m≤
       nlinarith
     exact le_of_mul_le_mul_left this hNr
 
-
   let primePowerConst : ℝ := ∑' n : ℕ, Real.log n / ((n : ℝ) * ((n : ℝ) - 1))
 
   have sum_log_div_mul_sub_one_le (s : Finset ℕ) :
@@ -180,7 +177,6 @@ lemma common_prime_powers : ∀ᶠ N : ℕ in atTop, ∀ m : ℕ, 0 < m → m≤
     · have h2 : (2 : ℝ) ≤ n := by exact_mod_cast h
       apply div_nonneg (Real.log_nonneg (by linarith))
       nlinarith
-
 
   have sum_log_div_ge_nat (N : ℕ) :
       Real.log N - 1 - primePowerConst ≤ ∑ p ∈ Nat.primesLE N, Real.log p / p := by
@@ -225,11 +221,9 @@ lemma common_prime_powers : ∀ᶠ N : ℕ in atTop, ∀ m : ℕ, 0 < m → m≤
       nlinarith
     exact le_of_mul_le_mul_left this hNr
 
-
   have primePowerConst_nonneg : 0 ≤ primePowerConst := by
     have := sum_log_div_mul_sub_one_le ∅
     simpa using this
-
 
   let mertens1Const : ℝ := Real.log 4 + 1 + primePowerConst
 
@@ -253,7 +247,6 @@ lemma common_prime_powers : ∀ᶠ N : ℕ in atTop, ∀ m : ℕ, 0 < m → m≤
       apply Real.log_le_log (by linarith)
       linarith
 
-
   have abs_sum_log_div_sub_log_le (x : ℝ) (hx : 1 ≤ x) :
       |∑ p ∈ Nat.primesLE ⌊x⌋₊, Real.log p / p - Real.log x| ≤ mertens1Const + Real.log 2 := by
     have h := abs_sum_log_div_sub_log_le_nat ⌊x⌋₊
@@ -261,7 +254,6 @@ lemma common_prime_powers : ∀ᶠ N : ℕ in atTop, ∀ m : ℕ, 0 < m → m≤
     have h3 : 0 ≤ Real.log 2 := Real.log_nonneg (by norm_num)
     rw [abs_le] at h ⊢
     constructor <;> linarith [h.1, h.2]
-
 
   have mertens1 : ∃ C : ℝ, ∀ x : ℝ, 2 ≤ x →
       |∑ p ∈ Nat.primesLE ⌊x⌋₊, Real.log p / p - Real.log x| ≤ C :=
@@ -290,8 +282,6 @@ lemma common_prime_powers : ∀ᶠ N : ℕ in atTop, ∀ m : ℕ, 0 < m → m≤
       ring
     · simp
 
-
-
   have abs_log_sub_log_sub_le {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) (hb1 : b ≤ a + 1) :
       |(b - a) / b - (Real.log b - Real.log a)| ≤ 1 / a - 1 / b := by
     have hb : 0 < b := by linarith
@@ -310,7 +300,6 @@ lemma common_prime_powers : ∀ᶠ N : ℕ in atTop, ∀ m : ℕ, 0 < m → m≤
       nlinarith
     rw [abs_le, e2, e1]
     constructor <;> nlinarith
-
 
   let mertensG (N : ℕ) : ℝ :=
     (∑ p ∈ Nat.primesLE N, (1 : ℝ) / p) - Real.log (Real.log N) -
@@ -359,7 +348,6 @@ lemma common_prime_powers : ∀ᶠ N : ℕ in atTop, ∀ m : ℕ, 0 < m → m≤
         rw [abs_mul, abs_of_nonneg hpos]
         gcongr
       _ = (mertens1Const + 1) * (1 / a - 1 / b) := by ring
-
 
   let S (x : ℝ) := ∑ p ∈ Nat.primesLE ⌊x⌋₊, (1:ℝ)/p
   have Cpos : 0 ≤ mertens1Const := by
@@ -717,7 +705,6 @@ theorem log_factorial_ge (N : ℕ) : N * Real.log N - N ≤ Real.log (N.factoria
   rw [Real.log_exp, Real.log_div hNp.ne' hf.ne', Real.log_pow] at h2
   linarith
 
-
 theorem summable_log_div_mul_sub_one :
     Summable (fun n : ℕ => Real.log n / ((n : ℝ) * ((n : ℝ) - 1))) := by
   have hs : Summable (fun n : ℕ => 4 * ((n : ℝ) ^ (3 / 2 : ℝ))⁻¹) :=
@@ -835,7 +822,6 @@ theorem sum_log_div_ge_nat (N : ℕ) :
     nlinarith
   exact le_of_mul_le_mul_left this hNr
 
-
 theorem primePowerConst_nonneg : 0 ≤ primePowerConst := by
   have := sum_log_div_mul_sub_one_le ∅
   simpa using this
@@ -900,7 +886,6 @@ theorem recip_step (N : ℕ) :
     field_simp
     ring
   · simp
-
 
 /-- Elementary comparison of `log b - log a` with `(b - a) / b`, for `0 < a ≤ b ≤ a + 1`. -/
 theorem abs_log_sub_log_sub_le {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) (hb1 : b ≤ a + 1) :
@@ -970,7 +955,6 @@ theorem mertensG_step (N : ℕ) (hN : 2 ≤ N) :
       rw [abs_mul, abs_of_nonneg hpos]
       gcongr
     _ = (mertens1Const + 1) * (1 / a - 1 / b) := by ring
-
 
 end OMALib.Mertens
 end
@@ -1058,60 +1042,6 @@ lemma first (P : Finset ℕ) (N : ℕ) (hP : ∀ p ∈ P, Nat.Prime p) :
   calc _ = ∑ p ∈ P, ((N:ℝ)/p-1) := by simp [mass,mul_sum,sum_sub_distrib,div_eq_mul_inv]
        _ ≤ _ := sum_le_sum fun p hp => OMALib.Mertens.real_div_sub_one_le_nat_div N p (hP p hp).pos
 
-lemma pair_sum (N p q : ℕ) (hp : p.Prime) (hq : q.Prime) :
-    ∑ n ∈ Ioc 0 N, hit p n * hit q n ≤
-      (N:ℝ)*((1/(p:ℝ))*(1/q)) + (if p=q then (N:ℝ)/p else 0) := by
-  by_cases he : p=q
-  · subst q
-    simp only [if_pos rfl]
-    have h : ∀ n, hit p n * hit p n = hit p n := fun n => by unfold hit; split_ifs <;> norm_num
-    simp_rw [h,sum_hit]
-    exact (Nat.cast_div_le (α:=ℝ)).trans (le_add_of_nonneg_left (by positivity))
-  · have hc := (Nat.coprime_primes hp hq).mpr he
-    have h (n) : hit p n * hit q n = hit (p*q) n := by
-      have eq : p*q ∣ n ↔ p∣n ∧ q∣n := ⟨fun h => ⟨(dvd_mul_right p q).trans h,(dvd_mul_left q p).trans h⟩, fun h => hc.mul_dvd_of_dvd_of_dvd h.1 h.2⟩
-      simp only [hit,eq]
-      split_ifs <;> simp_all
-    simp_rw [h,sum_hit,if_neg he,add_zero]
-    calc _ ≤ (N:ℝ)/(p*q:ℕ) := Nat.cast_div_le
-         _ = _ := by push_cast; ring
-
-lemma second (P : Finset ℕ) (N : ℕ) (hP : ∀ p ∈ P, Nat.Prime p) :
-    ∑ n ∈ Ioc 0 N, (cnt P n:ℝ)^2 ≤ (N:ℝ) * (mass P)^2 + N * mass P := by
-  have eq (n) : (cnt P n:ℝ)^2 = ∑ p ∈ P, ∑ q ∈ P, hit p n * hit q n := by
-    rw [cnt_sum,pow_two,sum_mul]
-    exact sum_congr rfl fun p _ => mul_sum ..
-  simp_rw [eq]
-  rw [sum_comm]
-  simp_rw [sum_comm (s := Ioc 0 N) (t := P)]
-  calc _ ≤ ∑ p ∈ P, ∑ q ∈ P, ((N:ℝ)*((1/(p:ℝ))*(1/q)) + (if p=q then (N:ℝ)/p else 0)) :=
-            sum_le_sum fun p hp => sum_le_sum fun q hq => pair_sum N p q (hP p hp) (hP q hq)
-       _ = _ := by
-         simp only [sum_add_distrib, ←mul_sum, ←sum_mul, sum_ite_eq, mass]
-         simp only [sum_ite_mem, inter_self]
-         simp [mul_sum, sum_mul, pow_two, mul_assoc, div_eq_mul_inv]
-
-lemma variance (P : Finset ℕ) (N : ℕ) (hP : ∀ p ∈ P, Nat.Prime p) (hc : P.card ≤ N) :
-    ∑ n ∈ Ioc 0 N, ((cnt P n:ℝ)-mass P)^2 ≤ 3*N*mass P := by
-  have hm : 0 ≤ mass P := sum_nonneg fun _ _ => by positivity
-  have e (n) : ((cnt P n:ℝ)-mass P)^2 =
-      (cnt P n:ℝ)^2 - 2*mass P*(cnt P n:ℝ) + (mass P)^2 := by ring
-  simp_rw [e]
-  rw [sum_add_distrib,sum_sub_distrib,←mul_sum]
-  simp only [sum_const, Nat.card_Ioc, Nat.sub_zero, nsmul_eq_mul]
-  have hcr : (P.card:ℝ) ≤ N := by exact_mod_cast hc
-  nlinarith only [first P N hP,second P N hP,
-    mul_nonneg hm (sub_nonneg.mpr (first P N hP)), mul_nonneg hm (sub_nonneg.mpr hcr)]
-
-lemma cheb (P : Finset ℕ) (N : ℕ) (hP : ∀ p ∈ P, Nat.Prime p) (hc : P.card ≤ N) (t : ℝ) (ht : 0 ≤ t) :
-    (((Ioc 0 N).filter (fun n => t ≤ |(cnt P n:ℝ)-mass P|)).card:ℝ)*t^2 ≤ 3*N*mass P := by
-  classical
-  let E := (Ioc 0 N).filter (fun n => t ≤ |(cnt P n:ℝ)-mass P|)
-  calc (E.card:ℝ)*t^2 = ∑ _n ∈ E, t^2 := by simp
-         _ ≤ ∑ n ∈ E, ((cnt P n:ℝ)-mass P)^2 := sum_le_sum fun n hn => by
-           have h := (mem_filter.mp hn).2
-           simpa using (sq_le_sq' (by linarith [abs_nonneg ((cnt P n:ℝ)-mass P)] : -|(cnt P n:ℝ)-mass P| ≤ t) h)
-         _ ≤ _ := (sum_le_sum_of_subset_of_nonneg (filter_subset _ _) (fun _ _ _ => sq_nonneg _)).trans (variance P N hP hc)
 end Regular299
 end
 
@@ -1119,58 +1049,15 @@ section
 open Finset Real Filter
 open scoped BigOperators Topology
 namespace Regular299
-lemma bad_count (P : Finset ℕ) (N : ℕ) (hP : ∀ p ∈ P, Nat.Prime p) (hc : P.card ≤ N)
-    (δ t : ℝ) (ht : 0 < t) (hd : 3*mass P ≤ δ*t^2) :
-    ∃ E : Finset ℕ, (E.card:ℝ) ≤ δ*N ∧
-      ∀ n ∈ Ioc 0 N, n ∉ E → |(cnt P n:ℝ)-mass P| < t := by
-  classical
-  let E := (Ioc 0 N).filter fun n => t ≤ |(cnt P n:ℝ)-mass P|
-  refine ⟨E, (le_of_mul_le_mul_right ?_ (sq_pos_of_pos ht)), fun n hn he => ?_⟩
-  · calc (E.card:ℝ)*t^2 ≤ 3*N*mass P := cheb P N hP hc t ht.le
-         _ ≤ (δ*N)*t^2 := by nlinarith only [mul_le_mul_of_nonneg_left hd (Nat.cast_nonneg N)]
-  · exact lt_of_not_ge (fun h => he (mem_filter.mpr ⟨hn,h⟩))
-
-lemma primes_card (N : ℕ) : (Nat.primesLE N).card ≤ N := by
-  calc _ ≤ (Ioc 0 N).card := card_le_card fun p h => by
-          obtain ⟨hle, hp⟩ := Nat.mem_primesLE.mp h
-          exact mem_Ioc.mpr ⟨hp.pos,hle⟩
-       _ = _ := by simp
-
 noncomputable abbrev w (N : ℕ) := log (log N)
 lemma wtop : Tendsto w atTop atTop := tendsto_log_atTop.comp Mass377.logTop
 
-lemma normal (δ : ℝ) (hδ : 0<δ) : ∀ᶠ N : ℕ in atTop,
-    ∃ E : Finset ℕ, (E.card:ℝ) ≤ δ*N ∧ ∀ n ∈ Ioc 0 N, n ∉ E →
-      (99/100:ℝ)*w N ≤ n.primeFactors.card ∧ (n.primeFactors.card:ℝ) ≤ 2*w N := by
-  obtain ⟨b,hb⟩ := Mass377.natMertens
-  filter_upwards [hb.eventually_lt_const (show b < b+1 by linarith),
-    hb.eventually_const_lt (show b-1 < b by linarith),
-    wtop.eventually_gt_atTop (200*(|b|+1)), wtop.eventually_gt_atTop (240000/δ)] with N hu hl hw hf
-  let P := Nat.primesLE N
-  change mass P - w N < _ at hu
-  change _ < mass P - w N at hl
-  have hw0 : 0<w N := by linarith [abs_nonneg b]
-  have hm : mass P ≤ 2*w N := by linarith [le_abs_self b]
-  have hh : 240000 < w N * δ := (div_lt_iff₀ hδ).mp hf
-  obtain ⟨E,hE,he⟩ := bad_count P N (fun p hp => (Nat.mem_primesLE.mp hp).2) (primes_card N)
-    δ (w N/200) (by positivity) (by nlinarith only [hm, mul_lt_mul_of_pos_right hh hw0])
-  refine ⟨E,hE,fun n hn hx => ?_⟩
-  have hn' := mem_Ioc.mp hn
-  have eq : P.filter (· ∣ n) = n.primeFactors := by
-    ext p
-    simp only [mem_filter, Nat.mem_primesLE,Nat.mem_primeFactors,P]
-    exact ⟨fun h => ⟨h.1.2,h.2,hn'.1.ne'⟩,fun h => ⟨⟨(Nat.le_of_dvd hn'.1 h.2.1).trans hn'.2,h.1⟩,h.2.1⟩⟩
-  have h := abs_lt.mp (he n hn hx)
-  simp only [cnt,eq] at h
-  constructor <;> linarith [h.1,h.2,le_abs_self b,neg_abs_le b]
-
 end Regular299
 end
 section
 open Finset Real Filter
 open scoped BigOperators Topology
-namespace Regular299
-end Regular299
+
 end
 section
 open Finset Real Filter
@@ -1683,8 +1570,6 @@ theorem result : Bloom298.Setup.H1 := by
   · have sub := Nat.primeFactors_mono (show n/(q*d)∣n from ⟨_,e.symm.trans (Nat.mul_comm _ _)⟩) (fun eq => ha (eq ▸ data.1))
     exact (show ((n/(q*d)).primeFactors.card:ℝ) ≤ n.primeFactors.card by exact_mod_cast card_le_card sub).trans (reg n data.1).2.2.2
 end Rough299
-
-
 
 /-!
 The set of maximal prime powers of a positive integer determines it by multiplication. Expanding a product of factors 1 + exp(1)/q bounds the weighted reciprocal sum of the cofactor family. Taking logarithms gives the required prime-power mass.

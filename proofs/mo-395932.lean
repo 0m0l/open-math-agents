@@ -1,748 +1,521 @@
 import OMAStatements.S_mo_395932
+/- References:
+MathPhys, On Sobolev's inequality for weakly conformal maps, 2021, https://mathoverflow.net/questions/395932
+-/
 
-open MeasureTheory Metric Set
+namespace Mo395932
+open MeasureTheory Set Filter
 open OMA.S_mo_395932
+open scoped ENNReal Topology
 
-private noncomputable def toC : EuclideanSpace ℝ (Fin 2) ≃ₗᵢ[ℝ] ℂ where
-  toFun x := ⟨x 0, x 1⟩
-  invFun w := !₂[w.re, w.im]
-  left_inv x := by ext i; fin_cases i <;> rfl
-  right_inv w := by cases w; rfl
-  map_add' x y := by apply Complex.ext <;> simp
-  map_smul' r x := by apply Complex.ext <;> simp
-  norm_map' x := by
-    rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), EuclideanSpace.norm_sq_eq,
-      Complex.sq_norm, Complex.normSq_apply]
-    simp [Fin.sum_univ_two, sq]
+abbrev Plane := EuclideanSpace ℝ (Fin 2)
 
-private noncomputable def gFun (z : ℂ) : ℂ := -(1 - z) * Complex.log (1 - z)
-private noncomputable def gDeriv (z : ℂ) : ℂ := Complex.log (1 - z) + 1
-private noncomputable def gDeriv2 (z : ℂ) : ℂ := -(1 - z)⁻¹
+noncomputable def coords : ℂ ≃ₗᵢ[ℝ] Plane := Complex.orthonormalBasisOneI.repr
 
-private noncomputable def uWitness (x : EuclideanSpace ℝ (Fin 2)) :
-    EuclideanSpace ℝ (Fin 2) :=
-  toC.symm (gFun (toC x))
+lemma coord0 : coords.symm (EuclideanSpace.single 0 1) = 1 := by
+  rw [← Complex.orthonormalBasisOneI.repr_self (0 : Fin 2)]
+  simp [coords]
 
-private lemma one_sub_mem_slitPlane {x : EuclideanSpace ℝ (Fin 2)} (hx : x ∈ B2) :
-    1 - toC x ∈ Complex.slitPlane := by
-  rw [Complex.mem_slitPlane_iff]
-  left
-  have hx0 : |x 0| ≤ ‖x‖ := by
-    simpa [Real.norm_eq_abs] using PiLp.norm_apply_le x 0
-  have hnorm : ‖x‖ < 1 := by simpa [B2, mem_ball_zero_iff] using hx
-  have : x 0 < 1 := (abs_lt.mp (hx0.trans_lt hnorm)).2
-  simp [toC, this]
+lemma coord1 : coords.symm (EuclideanSpace.single 1 1) = Complex.I := by
+  rw [← Complex.orthonormalBasisOneI.repr_self (1 : Fin 2)]
+  simp [coords]
 
-private lemma hasDerivAt_gFun {z : ℂ} (hz : 1 - z ∈ Complex.slitPlane) :
-    HasDerivAt gFun (gDeriv z) z := by
-  have h1 : HasDerivAt (fun w : ℂ => 1 - w) (-1) z := by
-    simpa using (hasDerivAt_id z).const_sub (1 : ℂ)
-  have hlog : HasDerivAt (fun w : ℂ => Complex.log (1 - w)) ((1 - z)⁻¹ * (-1)) z :=
-    (Complex.hasDerivAt_log hz).comp z h1
-  have hmul := (h1.neg).mul hlog
-  have hne : 1 - z ≠ 0 := Complex.slitPlane_ne_zero hz
-  refine hmul.congr_deriv ?_
-  dsimp only [Pi.neg_apply]
-  calc - -1 * Complex.log (1 - z) + -(1 - z) * ((1 - z)⁻¹ * -1)
-      = Complex.log (1 - z) + (1 - z) * (1 - z)⁻¹ := by ring
-    _ = Complex.log (1 - z) + 1 := by rw [mul_inv_cancel₀ hne]
-    _ = gDeriv z := rfl
+noncomputable def liftMul : ℂ →L[ℝ] Plane →L[ℝ] Plane :=
+  (ContinuousLinearEquiv.arrowCongr coords.toContinuousLinearEquiv
+    coords.toContinuousLinearEquiv).toContinuousLinearMap.comp (ContinuousLinearMap.mul ℝ ℂ)
 
-private lemma hasDerivAt_gDeriv {z : ℂ} (hz : 1 - z ∈ Complex.slitPlane) :
-    HasDerivAt gDeriv (gDeriv2 z) z := by
-  have h1 : HasDerivAt (fun w : ℂ => 1 - w) (-1) z := by
-    simpa using (hasDerivAt_id z).const_sub (1 : ℂ)
-  have hlog := (Complex.hasDerivAt_log hz).comp z h1
-  refine (hlog.add_const (1 : ℂ)).congr_deriv ?_
-  simp [gDeriv2]
+lemma liftMul_apply (c : ℂ) (x : Plane) : liftMul c x = coords (c * coords.symm x) := rfl
 
-private lemma contDiffOn_uWitness : ContDiffOn ℝ 2 uWitness B2 := by
-  have hlog : ContDiffOn ℂ 2 (fun z : ℂ => Complex.log (1 - z))
-      {z : ℂ | 1 - z ∈ Complex.slitPlane} := fun z hz =>
-    ((Complex.contDiffAt_log hz).comp z (by fun_prop)).contDiffWithinAt
-  have hg : ContDiffOn ℂ 2 gFun {z : ℂ | 1 - z ∈ Complex.slitPlane} :=
-    ((contDiffOn_const.sub contDiffOn_id).neg).mul hlog
-  have hgR : ContDiffOn ℝ 2 gFun {z : ℂ | 1 - z ∈ Complex.slitPlane} := hg.restrict_scalars ℝ
-  have hmaps : MapsTo toC B2 {z : ℂ | 1 - z ∈ Complex.slitPlane} :=
-    fun _ hx => one_sub_mem_slitPlane hx
-  exact (toC.symm.toContinuousLinearEquiv.contDiff (𝕜 := ℝ)).comp_contDiffOn
-    (hgR.comp (toC.toContinuousLinearEquiv.contDiff (𝕜 := ℝ)).contDiffOn hmaps)
+lemma liftMul_norm_le (c : ℂ) : ‖liftMul c‖ ≤ ‖c‖ := by
+  refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) (fun x => ?_)
+  rw [liftMul_apply, coords.norm_map, norm_mul, coords.symm.norm_map]
 
-private noncomputable def dfAt (w : ℂ) :
-    EuclideanSpace ℝ (Fin 2) →L[ℝ] EuclideanSpace ℝ (Fin 2) :=
-  toC.symm.toContinuousLinearEquiv.toContinuousLinearMap.comp
-    (((ContinuousLinearMap.toSpanSingleton ℂ w).restrictScalars ℝ).comp
-      toC.toContinuousLinearEquiv.toContinuousLinearMap)
+lemma liftMul_norm (c : ℂ) : ‖liftMul c‖ = ‖c‖ := by
+  refine le_antisymm (liftMul_norm_le c) ?_
+  have h := (liftMul c).le_opNorm (coords 1)
+  simpa [liftMul_apply, coords.norm_map] using h
 
-private lemma dfAt_apply (w : ℂ) (v : EuclideanSpace ℝ (Fin 2)) :
-    dfAt w v = toC.symm (toC v * w) := rfl
+lemma liftMul_opNorm : ‖liftMul‖ ≤ 1 := by
+  refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one (fun c => ?_)
+  simpa only [one_mul] using liftMul_norm_le c
 
-private lemma fderiv_uWitness {x : EuclideanSpace ℝ (Fin 2)} (hx : x ∈ B2) :
-    fderiv ℝ uWitness x = dfAt (gDeriv (toC x)) := by
-  have hd : HasDerivAt gFun (gDeriv (toC x)) (toC x) :=
-    hasDerivAt_gFun (one_sub_mem_slitPlane hx)
-  have hf : HasFDerivAt gFun
-      ((ContinuousLinearMap.toSpanSingleton ℂ (gDeriv (toC x))).restrictScalars ℝ) (toC x) :=
-    hd.restrictScalars ℝ
-  have hu : HasFDerivAt uWitness (dfAt (gDeriv (toC x))) x :=
-    toC.symm.toContinuousLinearEquiv.toContinuousLinearMap.hasFDerivAt.comp x
-      (hf.comp x toC.toContinuousLinearEquiv.toContinuousLinearMap.hasFDerivAt)
-  exact hu.fderiv
+noncomputable def w (a : ℝ) (x : Plane) : ℂ := (a : ℂ) - coords.symm x
+-- Identify the Euclidean plane with the complex plane and put the logarithmic singularity outside the disk.
+noncomputable def map (a : ℝ) (x : Plane) : Plane :=
+  coords (w a x * (Complex.log (w a x) - 1))
 
-private lemma norm_fderiv_uWitness {x : EuclideanSpace ℝ (Fin 2)} (hx : x ∈ B2) :
-    ‖fderiv ℝ uWitness x‖ = ‖gDeriv (toC x)‖ := by
-  rw [fderiv_uWitness hx]
-  refine le_antisymm ?_ ?_
-  · refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun v => ?_
-    rw [dfAt_apply, toC.symm.norm_map, norm_mul, toC.norm_map, mul_comm]
-  · have h1 := (dfAt (gDeriv (toC x))).le_opNorm (toC.symm 1)
-    rw [dfAt_apply, toC.symm.norm_map, toC.apply_symm_apply, one_mul, toC.symm.norm_map,
-      norm_one, mul_one] at h1
-    exact h1
+lemma w_re_pos {a : ℝ} (ha : 1 ≤ a) {x : Plane} (hx : x ∈ B2) :
+    0 < (w a x).re := by
+  have hx' : ‖coords.symm x‖ < 1 := by
+    rw [coords.symm.norm_map]
+    simpa [Metric.mem_ball, dist_zero_right] using hx
+  have h := Complex.abs_re_le_norm (coords.symm x)
+  simp only [w, Complex.sub_re, Complex.ofReal_re]
+  linarith [le_abs_self (coords.symm x).re]
 
-private lemma weaklyConformal_uWitness : IsWeaklyConformal uWitness := by
+lemma w_slit {a : ℝ} (ha : 1 ≤ a) {x : Plane} (hx : x ∈ B2) :
+    w a x ∈ Complex.slitPlane :=
+  Or.inl (w_re_pos ha hx)
+
+lemma w_hasFDeriv (a : ℝ) (x : Plane) :
+    HasFDerivAt (w a) (-coords.symm.toContinuousLinearEquiv.toContinuousLinearMap) x :=
+  (hasFDerivAt_const (a : ℂ) x).sub coords.symm.toContinuousLinearEquiv.hasFDerivAt |>.congr_fderiv (zero_sub _)
+
+lemma map_contDiff {a : ℝ} (ha : 1 ≤ a) : ContDiffOn ℝ 2 (map a) B2 := by
   intro x hx
-  rw [fderiv_uWitness hx, dfAt_apply, dfAt_apply]
-  have h0 : toC (EuclideanSpace.single 0 (1 : ℝ)) = 1 := by apply Complex.ext <;> simp [toC]
-  have h1 : toC (EuclideanSpace.single 1 (1 : ℝ)) = Complex.I := by apply Complex.ext <;> simp [toC]
-  rw [h0, h1, one_mul]
-  refine ⟨?_, ?_⟩
-  · simp [toC.symm.norm_map]
-  · rw [toC.symm.inner_map_map]
-    simp [Complex.inner, Complex.I_re, Complex.I_im]
+  have hw : ContDiffAt ℝ 2 (w a) x :=
+    contDiffAt_const.sub coords.symm.toContinuousLinearEquiv.contDiff.contDiffAt
+  have hlog := (Complex.contDiffAt_log (n := 2) (w_slit ha hx)).restrict_scalars ℝ
+  exact (coords.toContinuousLinearEquiv.contDiff.contDiffAt.comp x
+    (hw.mul ((hlog.comp x hw).sub contDiffAt_const))).contDiffWithinAt
+
+lemma hasDerivAux {z : ℂ} (hz : z ∈ Complex.slitPlane) :
+    HasDerivAt (fun t : ℂ => t * (Complex.log t - 1)) (Complex.log z) z := by
+  have hne := Complex.slitPlane_ne_zero hz
+  convert (hasDerivAt_id z).mul ((Complex.hasDerivAt_log hz).sub_const 1) using 1
+  all_goals first | rfl | simp [hne]
+
+lemma fderiv_map {a : ℝ} (ha : 1 ≤ a) {x : Plane} (hx : x ∈ B2) :
+    fderiv ℝ (map a) x = liftMul (-Complex.log (w a x)) := by
+  have h := coords.toContinuousLinearEquiv.hasFDerivAt.comp x
+    ((hasDerivAux (w_slit ha hx)).complexToReal_fderiv.comp x (w_hasFDeriv a x))
+  have hd : HasFDerivAt (map a) _ x := h
+  rw [hd.fderiv]
+  apply ContinuousLinearMap.ext
+  intro y
+  simp [liftMul_apply]
+
+lemma conformal {a : ℝ} (ha : 1 ≤ a) : IsWeaklyConformal (map a) := by
+  intro x hx
+  rw [fderiv_map ha hx]
+  simp only [liftMul_apply, coord0, coord1, coords.norm_map, mul_one, norm_mul,
+    Complex.norm_I, coords.inner_map_map]
+  constructor
+  · simp
+  · rw [Complex.inner, Complex.mul_re, Complex.mul_re, Complex.mul_im]
+    simp
     ring
 
-private lemma norm_fderiv_fderiv_uWitness_le {x : EuclideanSpace ℝ (Fin 2)} (hx : x ∈ B2) :
-    ‖fderiv ℝ (fderiv ℝ uWitness) x‖ ≤ ‖1 - toC x‖⁻¹ := by
-  have heq : fderiv ℝ uWitness =ᶠ[nhds x] fun y => dfAt (gDeriv (toC y)) :=
-    Filter.eventually_of_mem (isOpen_ball.mem_nhds hx) fun y hy => fderiv_uWitness hy
-  rw [Filter.EventuallyEq.fderiv_eq heq]
-  let L : ℂ →L[ℝ] (EuclideanSpace ℝ (Fin 2) →L[ℝ] EuclideanSpace ℝ (Fin 2)) :=
-    { toFun := dfAt
-      map_add' := fun w₁ w₂ => by
-        ext v
-        simp only [dfAt_apply, add_apply, mul_add, map_add]
-      map_smul' := fun r w => by
-        ext v
-        simp only [dfAt_apply, FunLike.coe_smul, Pi.smul_apply, RingHom.id_apply]
-        rw [Complex.real_smul, mul_left_comm, ← Complex.real_smul, map_smul]
-      cont := by
-        refine continuous_clm_apply.2 fun v => ?_
-        simp_rw [dfAt_apply]
-        fun_prop }
-  have hL_norm : ∀ w : ℂ, ‖L w‖ ≤ ‖w‖ := fun w => by
-    refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun v => ?_
-    change ‖dfAt w v‖ ≤ ‖w‖ * ‖v‖
-    rw [dfAt_apply, toC.symm.norm_map, norm_mul, toC.norm_map, mul_comm]
-  have hd : HasDerivAt gDeriv (gDeriv2 (toC x)) (toC x) :=
-    hasDerivAt_gDeriv (one_sub_mem_slitPlane hx)
-  have hf : HasFDerivAt gDeriv
-      ((ContinuousLinearMap.toSpanSingleton ℂ (gDeriv2 (toC x))).restrictScalars ℝ) (toC x) :=
-    hd.restrictScalars ℝ
-  have hcomp : HasFDerivAt (fun y => dfAt (gDeriv (toC y)))
-      (L.comp (((ContinuousLinearMap.toSpanSingleton ℂ (gDeriv2 (toC x))).restrictScalars ℝ).comp
-        toC.toContinuousLinearEquiv.toContinuousLinearMap)) x :=
-    L.hasFDerivAt.comp x (hf.comp x toC.toContinuousLinearEquiv.toContinuousLinearMap.hasFDerivAt)
-  rw [hcomp.fderiv]
-  refine ContinuousLinearMap.opNorm_le_bound _ (inv_nonneg.mpr (norm_nonneg _)) fun v => ?_
-  have hval :
-      (L.comp (((ContinuousLinearMap.toSpanSingleton ℂ (gDeriv2 (toC x))).restrictScalars ℝ).comp
-        toC.toContinuousLinearEquiv.toContinuousLinearMap)) v = L (toC v * gDeriv2 (toC x)) :=
-    rfl
-  rw [hval]
-  refine (hL_norm _).trans ?_
-  rw [norm_mul, toC.norm_map, gDeriv2, norm_neg, norm_inv, mul_comm]
+lemma fderiv2_map_le {a : ℝ} (ha : 1 ≤ a) {x : Plane} (hx : x ∈ B2) :
+    ‖fderiv ℝ (fderiv ℝ (map a)) x‖ ≤ ‖w a x‖⁻¹ := by
+  have hlog := (Complex.hasDerivAt_log (w_slit ha hx)).complexToReal_fderiv.comp x (w_hasFDeriv a x)
+  have h := liftMul.hasFDerivAt.comp x hlog.neg
+  have h' : fderiv ℝ (map a) =ᶠ[𝓝 x] (liftMul ∘ fun y => -Complex.log (w a y)) :=
+    (show ∀ᶠ y in 𝓝 x, y ∈ B2 from Metric.isOpen_ball.mem_nhds hx).mono
+      (fun _ hy => fderiv_map ha hy)
+  have hd : HasFDerivAt (liftMul ∘ fun y => -Complex.log (w a y)) _ x := h
+  rw [h'.fderiv_eq, hd.fderiv]
+  refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
+  refine mul_le_of_le_one_left (norm_nonneg _) liftMul_opNorm |>.trans ?_
+  rw [norm_neg]
+  refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
+  have he : ‖coords.symm.toContinuousLinearEquiv.toContinuousLinearMap‖ ≤ 1 := by
+    apply ContinuousLinearMap.opNorm_le_bound _ zero_le_one
+    intro y
+    simp
+  simpa [norm_smul, norm_inv] using
+    (mul_le_of_le_one_right (inv_nonneg.mpr (norm_nonneg (w a x))) he)
 
-private lemma volume_box_euclidean (a b c d : ℝ) (hab : a ≤ b) (_hcd : c ≤ d) :
-    volume {x : EuclideanSpace ℝ (Fin 2) | x 0 ∈ Icc a b ∧ x 1 ∈ Icc c d} =
-      ENNReal.ofReal ((b - a) * (d - c)) := by
-  let S : Set (Fin 2 → ℝ) := univ.pi ![Icc a b, Icc c d]
-  have hpre : {x : EuclideanSpace ℝ (Fin 2) | x 0 ∈ Icc a b ∧ x 1 ∈ Icc c d} =
-      (@WithLp.ofLp 2 (Fin 2 → ℝ)) ⁻¹' S := by
-    ext x
-    simp [S, Fin.forall_fin_two]
-  rw [hpre, (PiLp.volume_preserving_ofLp (Fin 2)).measure_preimage (by
-    refine (MeasurableSet.univ_pi fun i => ?_).nullMeasurableSet
-    fin_cases i <;> exact measurableSet_Icc)]
-  simp only [S, volume_pi_pi]
-  rw [Fin.prod_univ_two]
-  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Real.volume_Icc]
-  rw [ENNReal.ofReal_mul (sub_nonneg.mpr hab)]
+lemma plane_ball_volume (c : Plane) {r : ℝ} (hr : 0 ≤ r) :
+    volume (Metric.ball c r) = ENNReal.ofReal r ^ 2 * volume B2 := by
+  rw [Measure.addHaar_ball volume c hr, finrank_euclideanSpace_fin,
+    ENNReal.ofReal_pow hr]
 
-private lemma volume_rect_euclidean (a b c d : ℝ) (hab : a ≤ b) (_hcd : c ≤ d) :
-    volume {x : EuclideanSpace ℝ (Fin 2) | x 0 ∈ Ioo a b ∧ x 1 ∈ Ioo c d} =
-      ENNReal.ofReal ((b - a) * (d - c)) := by
-  let S : Set (Fin 2 → ℝ) := univ.pi ![Ioo a b, Ioo c d]
-  have hpre : {x : EuclideanSpace ℝ (Fin 2) | x 0 ∈ Ioo a b ∧ x 1 ∈ Ioo c d} =
-      (@WithLp.ofLp 2 (Fin 2 → ℝ)) ⁻¹' S := by
-    ext x
-    simp [S, Fin.forall_fin_two]
-  rw [hpre, (PiLp.volume_preserving_ofLp (Fin 2)).measure_preimage (by
-    refine (MeasurableSet.univ_pi fun i => ?_).nullMeasurableSet
-    fin_cases i <;> exact measurableSet_Ioo)]
-  simp only [S, volume_pi_pi]
-  rw [Fin.prod_univ_two]
-  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Real.volume_Ioo]
-  rw [ENNReal.ofReal_mul (sub_nonneg.mpr hab)]
+-- Each doubling of the radius contributes at most four times the area of the unit ball.
+lemma shell_bound (c : Plane) {δ : ℝ} (hδ : 0 < δ) (n : ℕ) :
+    ∫⁻ x in Metric.ball c (2 ^ n * δ),
+      ENNReal.ofReal (max δ (dist x c))⁻¹ ^ (2 : ℕ) ∂volume ≤
+      (1 + 4 * (n : ℝ≥0∞)) * volume B2 := by
+  let g : Plane → ℝ≥0∞ := fun x => ENNReal.ofReal ((max δ (dist x c))⁻¹) ^ (2 : ℕ)
+  change (∫⁻ x in Metric.ball c (2 ^ n * δ), g x ∂volume) ≤ _
+  have bound {s : Set Plane} {r R : ℝ} (hr : 0 < r) (hR : 0 ≤ R)
+      (hs : s ⊆ Metric.ball c R) (hl : ∀ x ∈ s, r ≤ max δ (dist x c)) :
+      ∫⁻ x in s, g x ∂volume ≤ ENNReal.ofReal (r⁻¹ * R) ^ 2 * volume B2 := by
+    calc
+      _ ≤ ∫⁻ _ in s, ENNReal.ofReal (r⁻¹) ^ (2 : ℕ) ∂volume := by
+        apply setLIntegral_mono measurable_const
+        intro x hx
+        exact pow_le_pow_left' (ENNReal.ofReal_le_ofReal (inv_anti₀ hr (hl x hx))) _
+      _ = _ := setLIntegral_const _ _
+      _ ≤ ENNReal.ofReal (r⁻¹) ^ 2 * volume (Metric.ball c R) := by
+        gcongr
+      _ = _ := by
+        rw [plane_ball_volume c hR, ENNReal.ofReal_mul (inv_nonneg.mpr hr.le),
+          mul_pow, mul_assoc]
+  induction n with
+  | zero =>
+    simp only [pow_zero, one_mul, Nat.cast_zero, mul_zero, add_zero]
+    simpa [inv_mul_cancel₀ hδ.ne'] using bound hδ hδ.le (Subset.rfl) (fun x _ => le_max_left δ (dist x c))
+  | succ n ih =>
+    let r : ℝ := 2 ^ n * δ
+    have hr : 0 < r := by dsimp [r]; positivity
+    have he : (2 : ℝ) ^ (n + 1) * δ = 2 * r := by rw [pow_succ]; dsimp [r]; ring
+    have hsub : Metric.ball c r ⊆ Metric.ball c (2 * r) :=
+      Metric.ball_subset_ball (by linarith)
+    have hcut : Metric.ball c r ∪ (Metric.ball c (2 * r) \ Metric.ball c r) =
+        Metric.ball c (2 * r) := Set.union_sdiff_cancel hsub
+    have hshell : ∫⁻ x in Metric.ball c (2 * r) \ Metric.ball c r, g x ∂volume ≤
+        4 * volume B2 := by
+      have h := bound hr (by positivity : 0 ≤ 2 * r) Set.sdiff_subset
+        (fun x hx => le_max_of_le_right (le_of_not_gt hx.2))
+      have harg : r⁻¹ * (2 * r) = 2 := by field_simp
+      rw [harg] at h
+      norm_num at h ⊢
+      exact h
+    rw [he, ← hcut, lintegral_union (MeasurableSet.diff (IsOpen.measurableSet Metric.isOpen_ball) (IsOpen.measurableSet Metric.isOpen_ball))
+      disjoint_sdiff_right]
+    calc
+      _ ≤ (1 + 4 * (n : ℝ≥0∞)) * volume B2 + 4 * volume B2 := add_le_add ih hshell
+      _ = _ := by rw [← add_mul, Nat.cast_succ, mul_add, mul_one, add_assoc]
 
-private lemma volume_B2_le : volume B2 ≤ ENNReal.ofReal 4 := by
-  have hsub : B2 ⊆ {x : EuclideanSpace ℝ (Fin 2) | x 0 ∈ Icc (-1) 1 ∧ x 1 ∈ Icc (-1) 1} := by
+lemma w_norm_bounds {δ : ℝ} (hδ : 0 < δ) (hδ₁ : δ ≤ 1)
+    {x : Plane} (hx : x ∈ B2) : δ ≤ ‖w (1 + δ) x‖ ∧ ‖w (1 + δ) x‖ ≤ 3 := by
+  have hh : ‖coords.symm x‖ < 1 := by
+    rw [coords.symm.norm_map]
+    simpa only [Metric.mem_ball, dist_zero_right] using hx
+  have ha : ‖((1 + δ : ℝ) : ℂ)‖ = 1 + δ := by
+    rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+  constructor
+  · have h := norm_sub_norm_le (((1 + δ : ℝ) : ℂ)) (coords.symm x)
+    rw [ha] at h
+    exact le_trans (by linarith) h
+  · have h := norm_sub_le (((1 + δ : ℝ) : ℂ)) (coords.symm x)
+    rw [ha] at h
+    exact h.trans (by linarith)
+
+lemma log_norm_bound {z : ℂ} (hz : 0 < ‖z‖) (hz₃ : ‖z‖ ≤ 3) :
+    ‖Complex.log z‖ ≤ 25 * ‖z‖⁻¹ := by
+  have h₁ := Real.log_le_sub_one_of_pos hz
+  have h₂ := Real.log_le_sub_one_of_pos (inv_pos.mpr hz)
+  rw [Real.log_inv] at h₂
+  have hh : |Real.log ‖z‖| ≤ 2 + ‖z‖⁻¹ := by
+    exact abs_le.mpr ⟨by linarith, by linarith [inv_nonneg.mpr hz.le]⟩
+  have h₃ : 1 ≤ 3 * ‖z‖⁻¹ := by
+    calc
+      1 = ‖z‖ * ‖z‖⁻¹ := (mul_inv_cancel₀ hz.ne').symm
+      _ ≤ _ := mul_le_mul_of_nonneg_right hz₃ (inv_nonneg.mpr hz.le)
+  have h := Complex.norm_le_abs_re_add_abs_im (Complex.log z)
+  rw [Complex.log_re, Complex.log_im] at h
+  linarith [Complex.abs_arg_le_pi z, Real.pi_lt_four]
+
+lemma point_bounds {δ : ℝ} (hδ : 0 < δ) (hδ₁ : δ ≤ 1) {x : Plane} (hx : x ∈ B2) :
+    ‖map (1 + δ) x‖ ≤ 100 * ‖w (1 + δ) x‖⁻¹ ∧
+    ‖fderiv ℝ (map (1 + δ)) x‖ ≤ 100 * ‖w (1 + δ) x‖⁻¹ ∧
+    ‖fderiv ℝ (fderiv ℝ (map (1 + δ))) x‖ ≤ 100 * ‖w (1 + δ) x‖⁻¹ := by
+  let z := w (1 + δ) x
+  have ⟨hl, hu⟩ := w_norm_bounds hδ hδ₁ hx
+  have hp : 0 < ‖z‖ := hδ.trans_le hl
+  have hi := inv_nonneg.mpr hp.le
+  have he : 1 ≤ 3 * ‖z‖⁻¹ := by
+    calc
+      1 = ‖z‖ * ‖z‖⁻¹ := (mul_inv_cancel₀ hp.ne').symm
+      _ ≤ _ := mul_le_mul_of_nonneg_right hu hi
+  have hlog := log_norm_bound hp hu
+  have ha : 1 ≤ 1 + δ := by linarith
+  refine ⟨?_, ?_, (fderiv2_map_le ha hx).trans (by linarith)⟩
+  · change ‖coords (z * (Complex.log z - 1))‖ ≤ _
+    rw [coords.norm_map, norm_mul]
+    calc
+      _ ≤ 3 * (‖Complex.log z‖ + 1) := by
+        gcongr
+        exact (norm_sub_le _ _).trans_eq (by rw [norm_one])
+      _ ≤ _ := by change _ ≤ 100 * ‖z‖⁻¹; linarith
+  · rw [fderiv_map ha hx, liftMul_norm, norm_neg]
+    change ‖Complex.log z‖ ≤ 100 * ‖z‖⁻¹
+    linarith
+
+lemma w_dist (a : ℝ) (x : Plane) : ‖w a x‖ = dist x (coords (a : ℂ)) := by
+  rw [← coords.symm.dist_map, coords.symm_apply_apply, dist_eq_norm, w, norm_sub_rev]
+
+noncomputable def gap (n : ℕ) : ℝ := (2 ^ n)⁻¹
+
+lemma gap_pos (n : ℕ) : 0 < gap n := by unfold gap; positivity
+
+lemma gap_le_one (n : ℕ) : gap n ≤ 1 := by
+  unfold gap
+  exact inv_le_one_of_one_le₀ (one_le_pow₀ (by norm_num))
+
+lemma gap_mul (n : ℕ) : 2 ^ (n + 2) * gap n = 4 := by
+  unfold gap
+  rw [pow_add]
+  have h : (2 : ℝ) ^ n ≠ 0 := by positivity
+  field_simp
+  ring
+
+noncomputable def V : ℝ≥0∞ := volume B2
+
+lemma V_ne_top : V ≠ ⊤ := measure_ball_lt_top.ne
+
+noncomputable def M : ℝ≥0∞ := max 1 (200000 * V)
+
+lemma M_ge_one : 1 ≤ M := le_max_left _ _
+
+lemma M_ne_top : M ≠ ⊤ := by
+  unfold M
+  exact (max_lt (by simp) (ENNReal.mul_lt_top (by norm_num) V_ne_top.lt_top)).ne
+
+lemma upperIntegral {E : Type*} [SeminormedAddCommGroup E] {f : Plane → E}
+    {p : ℝ} (hp : 0 < p) (hp₂ : p ≤ 2) {n : ℕ} (hn : 1 ≤ n)
+    (hf : ∀ x ∈ B2, ‖f x‖ ≤ 100 * ‖w (1 + gap n) x‖⁻¹) :
+    ∫⁻ x in B2, ‖f x‖ₑ ^ p ∂volume ≤ M * (n : ℝ≥0∞) := by
+  let c := coords ((1 + gap n : ℝ) : ℂ)
+  let g : Plane → ℝ≥0∞ :=
+    fun x => ENNReal.ofReal ((max (gap n) (dist x c))⁻¹) ^ (2 : ℕ)
+  have hg : Measurable g :=
+    ((continuous_const.max (continuous_id.dist continuous_const)).measurable.inv.ennreal_ofReal).pow_const _
+  have hB : MeasurableSet B2 := Metric.isOpen_ball.measurableSet
+  have hgb : ∫⁻ x in B2, g x ∂volume ≤ (1 + 4 * ((n + 2 : ℕ) : ℝ≥0∞)) * V := by
+    refine (lintegral_mono' (Measure.restrict_mono ?_ le_rfl) le_rfl).trans
+      (shell_bound c (gap_pos n) (n+2))
     intro x hx
-    have hnorm : ‖x‖ < 1 := by simpa [B2, mem_ball_zero_iff] using hx
-    have h0 : |x 0| ≤ ‖x‖ := by simpa [Real.norm_eq_abs] using PiLp.norm_apply_le x 0
-    have h1 : |x 1| ≤ ‖x‖ := by simpa [Real.norm_eq_abs] using PiLp.norm_apply_le x 1
-    exact ⟨abs_le.mp (h0.trans hnorm.le), abs_le.mp (h1.trans hnorm.le)⟩
-  calc volume B2 ≤ volume {x : EuclideanSpace ℝ (Fin 2) | x 0 ∈ Icc (-1) 1 ∧ x 1 ∈ Icc (-1) 1} :=
-        measure_mono hsub
-    _ = ENNReal.ofReal ((1 - (-1)) * (1 - (-1))) := volume_box_euclidean (-1) 1 (-1) 1 (by norm_num) (by norm_num)
-    _ = ENNReal.ofReal 4 := by norm_num
-
-private lemma eLpNorm_uWitness_le {p : ℝ} (hp1 : 1 ≤ p) :
-    eLpNorm uWitness (ENNReal.ofReal p) (volume.restrict B2) ≤ ENNReal.ofReal 40 := by
-  have hbound : ∀ᵐ x ∂(volume.restrict B2), ‖uWitness x‖ ≤ 10 := by
-    filter_upwards [ae_restrict_mem measurableSet_ball] with x hx
-    have hsp := one_sub_mem_slitPlane hx
-    have hne : 1 - toC x ≠ 0 := Complex.slitPlane_ne_zero hsp
-    set r := ‖1 - toC x‖
-    have hrpos : 0 < r := norm_pos_iff.mpr hne
-    have hnorm : ‖x‖ < 1 := by simpa [B2, mem_ball_zero_iff] using hx
-    have hr2 : r ≤ 2 := by
-      calc r = ‖(1 : ℂ) - toC x‖ := rfl
-        _ ≤ ‖(1 : ℂ)‖ + ‖toC x‖ := norm_sub_le _ _
-        _ = 1 + ‖x‖ := by rw [norm_one, toC.norm_map]
-        _ ≤ 2 := by linarith
-    have hlog_bd : r * |Real.log r| ≤ 2 := by
-      rcases le_or_gt r 1 with hr1 | hr1
-      · have hnonpos : Real.log r ≤ 0 := Real.log_nonpos hrpos.le hr1
-        rw [abs_of_nonpos hnonpos]
-        have hinv : Real.log r⁻¹ ≤ r⁻¹ := (Real.log_le_sub_one_of_pos (inv_pos.mpr hrpos)).trans (by linarith)
-        rw [Real.log_inv] at hinv
-        calc r * (-Real.log r) ≤ r * r⁻¹ := mul_le_mul_of_nonneg_left hinv hrpos.le
-          _ = 1 := mul_inv_cancel₀ hrpos.ne'
-          _ ≤ 2 := by norm_num
-      · have hnonneg : 0 ≤ Real.log r := Real.log_nonneg hr1.le
-        rw [abs_of_nonneg hnonneg]
-        have hle : Real.log r ≤ 1 := (Real.log_le_sub_one_of_pos hrpos).trans (by linarith)
-        nlinarith
-    have hlogC : ‖Complex.log (1 - toC x)‖ ≤ |Real.log r| + Real.pi := by
-      calc ‖Complex.log (1 - toC x)‖ ≤ |(Complex.log (1 - toC x)).re| + |(Complex.log (1 - toC x)).im| :=
-            Complex.norm_le_abs_re_add_abs_im _
-        _ = |Real.log r| + |(1 - toC x).arg| := by rw [Complex.log_re, Complex.log_im]
-        _ ≤ |Real.log r| + Real.pi := add_le_add_right (Complex.abs_arg_le_pi _) _
-    have hpi : Real.pi < 4 := Real.pi_lt_four
-    calc ‖uWitness x‖ = ‖gFun (toC x)‖ := toC.symm.norm_map _
-      _ = r * ‖Complex.log (1 - toC x)‖ := by rw [gFun, norm_mul, norm_neg]
-      _ ≤ r * (|Real.log r| + Real.pi) := mul_le_mul_of_nonneg_left hlogC hrpos.le
-      _ = r * |Real.log r| + r * Real.pi := mul_add _ _ _
-      _ ≤ 2 + 2 * 4 := by nlinarith
-      _ = 10 := by norm_num
-  have hp0 : p ≠ 0 := by linarith
-  have htoReal : (ENNReal.ofReal p).toReal = p := ENNReal.toReal_ofReal (by linarith)
-  refine (eLpNorm_le_of_ae_bound hbound).trans ?_
-  rw [Measure.restrict_apply_univ, htoReal]
-  have h1 : (volume B2) ^ p⁻¹ ≤ (ENNReal.ofReal 4) ^ p⁻¹ :=
-    ENNReal.rpow_le_rpow volume_B2_le (inv_nonneg.mpr (by linarith))
-  have h2 : (ENNReal.ofReal 4) ^ p⁻¹ ≤ (ENNReal.ofReal 4) ^ (1 : ℝ) :=
-    ENNReal.rpow_le_rpow_of_exponent_le (by norm_num) (inv_le_one_of_one_le₀ hp1)
-  have h3 : (volume B2) ^ p⁻¹ ≤ ENNReal.ofReal 4 := by simpa using h1.trans h2
-  calc (volume B2) ^ p⁻¹ * ENNReal.ofReal 10 ≤ ENNReal.ofReal 4 * ENNReal.ofReal 10 :=
-        mul_le_mul_of_nonneg_right h3 (by simp)
-    _ = ENNReal.ofReal 40 := by rw [← ENNReal.ofReal_mul (by norm_num)]; norm_num
-
-private noncomputable def shell (k : ℕ) : Set (EuclideanSpace ℝ (Fin 2)) :=
-  {x ∈ B2 | (1 / 2 : ℝ) ^ k ≤ ‖1 - toC x‖ ∧ ‖1 - toC x‖ < 2 * (1 / 2 : ℝ) ^ k}
-
-private lemma measurableSet_shell (k : ℕ) : MeasurableSet (shell k) := by
-  have hm : Measurable (fun x : EuclideanSpace ℝ (Fin 2) => ‖1 - toC x‖) :=
-    (continuous_norm.comp (continuous_const.sub toC.continuous)).measurable
-  have hset : shell k =
-      B2 ∩ ({x | (1 / 2 : ℝ) ^ k ≤ ‖1 - toC x‖} ∩ {x | ‖1 - toC x‖ < 2 * (1 / 2 : ℝ) ^ k}) :=
-    rfl
-  rw [hset]
-  exact measurableSet_ball.inter ((measurableSet_le measurable_const hm).inter
-    (measurableSet_lt hm measurable_const))
-
-private lemma shell_cover :
-    B2 \ {EuclideanSpace.single 0 (1 : ℝ)} ⊆ ⋃ k : ℕ, shell k := by
-  intro x ⟨hx, hne⟩
-  have hsp := one_sub_mem_slitPlane hx
-  have hneC : 1 - toC x ≠ 0 := Complex.slitPlane_ne_zero hsp
-  have hrpos : 0 < ‖1 - toC x‖ := norm_pos_iff.mpr hneC
-  have hnorm : ‖x‖ < 1 := by simpa [B2, mem_ball_zero_iff] using hx
-  have hr2 : ‖1 - toC x‖ < 2 := by
-    calc ‖(1 : ℂ) - toC x‖ ≤ ‖(1 : ℂ)‖ + ‖toC x‖ := norm_sub_le _ _
-      _ = 1 + ‖x‖ := by rw [norm_one, toC.norm_map]
-      _ < 2 := by linarith
-  have hex : ∃ n : ℕ, (1 / 2 : ℝ) ^ n ≤ ‖1 - toC x‖ := by
-    obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one hrpos (by norm_num : (1 / 2 : ℝ) < 1)
-    exact ⟨n, hn.le⟩
-  classical
-  let k := Nat.find hex
-  have hk : (1 / 2 : ℝ) ^ k ≤ ‖1 - toC x‖ := Nat.find_spec hex
-  have hlt : ‖1 - toC x‖ < 2 * (1 / 2 : ℝ) ^ k := by
-    rcases Nat.eq_zero_or_pos k with hk0 | hkpos
-    · simpa [hk0] using hr2
-    · obtain ⟨m, hm⟩ := Nat.exists_eq_succ_of_ne_zero hkpos.ne'
-      have hmin : ¬ ((1 / 2 : ℝ) ^ m ≤ ‖1 - toC x‖) :=
-        Nat.find_min hex (show m < k by omega)
-      have hmlt : ‖1 - toC x‖ < (1 / 2 : ℝ) ^ m := not_le.mp hmin
-      rw [hm]
-      calc ‖1 - toC x‖ < (1 / 2 : ℝ) ^ m := hmlt
-        _ = 2 * (1 / 2 : ℝ) ^ (m + 1) := by ring
-  exact mem_iUnion.mpr ⟨k, hx, hk, hlt⟩
-
-private lemma volume_shell_le (k : ℕ) :
-    volume (shell k) ≤ ENNReal.ofReal (16 * (1 / 4 : ℝ) ^ k) := by
-  let r := 2 * (1 / 2 : ℝ) ^ k
-  have hr0 : 0 ≤ r := by positivity
-  have hsub : shell k ⊆
-      {x : EuclideanSpace ℝ (Fin 2) | x 0 ∈ Icc (1 - r) (1 + r) ∧ x 1 ∈ Icc (-r) r} := by
-    intro x ⟨_, _, hlt⟩
-    have h0 : |1 - x 0| ≤ ‖1 - toC x‖ := by
-      have := Complex.abs_re_le_norm (1 - toC x)
-      simpa [toC] using this
-    have h1 : |x 1| ≤ ‖1 - toC x‖ := by
-      have := Complex.abs_im_le_norm (1 - toC x)
-      simpa [toC] using this
-    have h0' := abs_le.mp (h0.trans hlt.le)
-    have h1' := abs_le.mp (h1.trans hlt.le)
-    exact ⟨⟨by linarith, by linarith⟩, h1'⟩
-  calc volume (shell k) ≤
-        volume {x : EuclideanSpace ℝ (Fin 2) | x 0 ∈ Icc (1 - r) (1 + r) ∧ x 1 ∈ Icc (-r) r} :=
-      measure_mono hsub
-    _ = ENNReal.ofReal ((1 + r - (1 - r)) * (r - (-r))) :=
-      volume_box_euclidean (1 - r) (1 + r) (-r) r (by linarith) (by linarith)
-    _ = ENNReal.ofReal (16 * (1 / 4 : ℝ) ^ k) := by
-      congr 1
-      dsimp [r]
-      calc (1 + 2 * (1 / 2 : ℝ) ^ k - (1 - 2 * (1 / 2 : ℝ) ^ k)) *
-            (2 * (1 / 2 : ℝ) ^ k - -(2 * (1 / 2 : ℝ) ^ k))
-          = 16 * ((1 / 2 : ℝ) ^ k) ^ 2 := by ring
-        _ = 16 * ((1 / 2 : ℝ) ^ 2) ^ k := by rw [← pow_mul, mul_comm k 2, pow_mul]
-        _ = 16 * (1 / 4 : ℝ) ^ k := by norm_num
-
-private lemma quad_le_pow_two (k : ℕ) : ((k : ℝ) + 6) ^ (2 : ℕ) ≤ 36 * (2 : ℝ) ^ k := by
-  induction k with
-  | zero => norm_num
-  | succ k ih =>
-    have hlin : 2 * (k : ℝ) + 13 ≤ 36 * (2 : ℝ) ^ k := by
-      clear ih
-      induction k with
-      | zero => norm_num
-      | succ m ihm =>
-        push_cast
-        have hpow : (1 : ℝ) ≤ (2 : ℝ) ^ m := one_le_pow₀ (by norm_num)
-        rw [pow_succ]
-        linarith
-    push_cast
-    calc ((k : ℝ) + 1 + 6) ^ (2 : ℕ) = ((k : ℝ) + 6) ^ (2 : ℕ) + (2 * (k : ℝ) + 13) := by ring
-      _ ≤ 36 * (2 : ℝ) ^ k + 36 * (2 : ℝ) ^ k := add_le_add ih hlin
-      _ = 36 * (2 : ℝ) ^ (k + 1) := by ring
-
-private lemma lintegral_B2_le_tsum_shell (f : EuclideanSpace ℝ (Fin 2) → ENNReal) :
-    ∫⁻ x in B2, f x ≤ ∑' k : ℕ, ∫⁻ x in shell k, f x := by
-  let e₀ : EuclideanSpace ℝ (Fin 2) := EuclideanSpace.single 0 1
-  have he0 : volume {e₀} = 0 := measure_singleton e₀
-  have hB : B2 =ᵐ[volume] (B2 \ {e₀} : Set _) := by
-    filter_upwards [compl_mem_ae_iff.mpr he0] with x hx
-    simp only [eq_iff_iff]
-    exact (and_iff_left hx).symm
-  rw [Measure.restrict_congr_set hB]
-  calc ∫⁻ x in B2 \ {e₀}, f x ≤ ∫⁻ x in ⋃ k : ℕ, shell k, f x :=
-        lintegral_mono_set shell_cover
-    _ ≤ ∑' k : ℕ, ∫⁻ x in shell k, f x := lintegral_iUnion_le _ _
-
-private lemma eLpNorm_fderiv_uWitness_le {p : ℝ} (hp1 : 1 < p) (hp2 : p < 2) :
-    eLpNorm (fderiv ℝ uWitness) (ENNReal.ofReal p) (volume.restrict B2) ≤ ENNReal.ofReal 1152 := by
-  have hshell : ∀ k : ℕ, ∀ x ∈ shell k, ‖fderiv ℝ uWitness x‖ ≤ (k : ℝ) + 6 := by
-    intro k x ⟨hxB, hlo, hhi⟩
-    rw [norm_fderiv_uWitness hxB]
-    have hsp := one_sub_mem_slitPlane hxB
-    have hne : 1 - toC x ≠ 0 := Complex.slitPlane_ne_zero hsp
-    set r := ‖1 - toC x‖
-    have hrpos : 0 < r := norm_pos_iff.mpr hne
-    have hr2 : r < 2 := lt_of_lt_of_le hhi (by
-      have : (1 / 2 : ℝ) ^ k ≤ 1 := pow_le_one₀ (by norm_num) (by norm_num)
-      linarith)
-    have hlog_le : Real.log r ≤ (k : ℝ) + 1 := by
-      have : Real.log r ≤ 1 := (Real.log_le_sub_one_of_pos hrpos).trans (by linarith)
-      linarith [Nat.cast_nonneg (α := ℝ) k]
-    have hlog_ge : -((k : ℝ) + 1) ≤ Real.log r := by
-      have hpow_pos : (0 : ℝ) < (1 / 2 : ℝ) ^ k := by positivity
-      have hl1 : Real.log ((1 / 2 : ℝ) ^ k) ≤ Real.log r := Real.log_le_log hpow_pos hlo
-      rw [Real.log_pow, one_div, Real.log_inv] at hl1
-      have hlog2 : Real.log 2 ≤ 1 := (Real.log_le_sub_one_of_pos (by norm_num)).trans (by norm_num)
-      nlinarith [Nat.cast_nonneg (α := ℝ) k]
-    have habs : |Real.log r| ≤ (k : ℝ) + 1 := abs_le.mpr ⟨hlog_ge, hlog_le⟩
-    have hpi : Real.pi < 4 := Real.pi_lt_four
-    calc ‖gDeriv (toC x)‖ ≤ ‖Complex.log (1 - toC x)‖ + ‖(1 : ℂ)‖ := norm_add_le _ _
-      _ ≤ (|(Complex.log (1 - toC x)).re| + |(Complex.log (1 - toC x)).im|) + 1 := by
-            rw [norm_one]; gcongr; exact Complex.norm_le_abs_re_add_abs_im _
-      _ = |Real.log r| + |(1 - toC x).arg| + 1 := by rw [Complex.log_re, Complex.log_im]
-      _ ≤ ((k : ℝ) + 1) + Real.pi + 1 := by gcongr; exact Complex.abs_arg_le_pi _
-      _ ≤ (k : ℝ) + 6 := by linarith
-  have hint_shell : ∀ k : ℕ,
-      ∫⁻ x in shell k, ‖fderiv ℝ uWitness x‖ₑ ^ p ≤ ENNReal.ofReal (576 * (1 / 2 : ℝ) ^ k) := by
-    intro k
-    have hle : ∀ x ∈ shell k, ‖fderiv ℝ uWitness x‖ₑ ^ p ≤ ENNReal.ofReal (36 * (2 : ℝ) ^ k) := by
+    rw [gap_mul, Metric.mem_ball, ← w_dist]
+    exact (w_norm_bounds (gap_pos n) (gap_le_one n) hx).2.trans_lt (by norm_num)
+  calc
+    _ ≤ ∫⁻ x in B2, (1 + 10000 * g x) ∂volume := by
+      apply setLIntegral_mono' hB
       intro x hx
-      have hn := hshell k x hx
-      have hrp : ‖fderiv ℝ uWitness x‖ ^ p ≤ (36 * (2 : ℝ) ^ k) := by
-        calc ‖fderiv ℝ uWitness x‖ ^ p ≤ ((k : ℝ) + 6) ^ p :=
-              Real.rpow_le_rpow (norm_nonneg _) hn (by linarith)
-          _ ≤ ((k : ℝ) + 6) ^ (2 : ℝ) :=
-              Real.rpow_le_rpow_of_exponent_le (by linarith [Nat.cast_nonneg (α := ℝ) k]) hp2.le
-          _ = ((k : ℝ) + 6) ^ (2 : ℕ) := Real.rpow_two _
-          _ ≤ 36 * (2 : ℝ) ^ k := quad_le_pow_two k
-      calc ‖fderiv ℝ uWitness x‖ₑ ^ p = (ENNReal.ofReal ‖fderiv ℝ uWitness x‖) ^ p := by
-              rw [← ofReal_norm]
-        _ = ENNReal.ofReal (‖fderiv ℝ uWitness x‖ ^ p) := by
-              rw [ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) (by linarith)]
-        _ ≤ ENNReal.ofReal (36 * (2 : ℝ) ^ k) := ENNReal.ofReal_le_ofReal hrp
-    calc ∫⁻ x in shell k, ‖fderiv ℝ uWitness x‖ₑ ^ p ≤
-          ∫⁻ _ in shell k, ENNReal.ofReal (36 * (2 : ℝ) ^ k) :=
-        setLIntegral_mono' (measurableSet_shell k) fun x hx => hle x hx
-      _ = ENNReal.ofReal (36 * (2 : ℝ) ^ k) * volume (shell k) := setLIntegral_const _ _
-      _ ≤ ENNReal.ofReal (36 * (2 : ℝ) ^ k) * ENNReal.ofReal (16 * (1 / 4 : ℝ) ^ k) :=
-        mul_le_mul_of_nonneg_left (volume_shell_le k) (by simp)
-      _ = ENNReal.ofReal (576 * (1 / 2 : ℝ) ^ k) := by
-        rw [← ENNReal.ofReal_mul (by positivity)]
-        congr 1
-        calc 36 * (2 : ℝ) ^ k * (16 * (1 / 4 : ℝ) ^ k) = 576 * ((2 : ℝ) * (1 / 4 : ℝ)) ^ k := by
-              rw [mul_pow]; ring
-          _ = 576 * (1 / 2 : ℝ) ^ k := by norm_num
-  have htsum : ∑' k : ℕ, ENNReal.ofReal (576 * (1 / 2 : ℝ) ^ k) = ENNReal.ofReal 1152 := by
-    have hsum : Summable (fun k : ℕ => 576 * (1 / 2 : ℝ) ^ k) :=
-      (summable_geometric_of_lt_one (by norm_num) (by norm_num)).mul_left 576
-    rw [← ENNReal.ofReal_tsum_of_nonneg (fun k => by positivity) hsum, tsum_mul_left,
-      tsum_geometric_of_lt_one (by norm_num) (by norm_num)]
-    norm_num
-  have hp0 : ENNReal.ofReal p ≠ 0 := ENNReal.ofReal_ne_zero_iff.mpr (by linarith)
-  have hpTop : ENNReal.ofReal p ≠ ⊤ := ENNReal.ofReal_ne_top
-  rw [eLpNorm_eq_lintegral_rpow_enorm_toReal hp0 hpTop, ENNReal.toReal_ofReal (by linarith)]
-  have htot : ∫⁻ x in B2, ‖fderiv ℝ uWitness x‖ₑ ^ p ≤ ENNReal.ofReal 1152 :=
-    (lintegral_B2_le_tsum_shell _).trans ((ENNReal.tsum_le_tsum hint_shell).trans_eq htsum)
-  calc (∫⁻ x in B2, ‖fderiv ℝ uWitness x‖ₑ ^ p) ^ (1 / p) ≤ (ENNReal.ofReal 1152) ^ (1 / p) :=
-        ENNReal.rpow_le_rpow htot (by positivity)
-    _ ≤ (ENNReal.ofReal 1152) ^ (1 : ℝ) :=
-        ENNReal.rpow_le_rpow_of_exponent_le (by norm_num) (by rw [one_div]; exact inv_le_one_of_one_le₀ hp1.le)
-    _ = ENNReal.ofReal 1152 := ENNReal.rpow_one _
+      have hl := (w_norm_bounds (gap_pos n) (gap_le_one n) hx).1
+      have hgen : ‖f x‖ₑ ^ p ≤ 1 + ‖f x‖ₑ ^ (2 : ℕ) := by
+        by_cases ht : ‖f x‖ₑ ≤ 1
+        · exact (ENNReal.rpow_le_rpow ht hp.le).trans (by simp)
+        · have hh := ENNReal.rpow_le_rpow_of_exponent_le (le_of_not_ge ht) hp₂
+          rw [show (2 : ℝ) = ((2 : ℕ) : ℝ) by norm_num, ENNReal.rpow_natCast] at hh
+          exact hh.trans (le_add_left le_rfl)
+      refine hgen.trans (add_le_add_right ?_ _)
+      have hfn := ENNReal.ofReal_le_ofReal (hf x hx)
+      rw [ENNReal.ofReal_mul (by norm_num : (0 : ℝ) ≤ 100)] at hfn
+      unfold g
+      rw [← w_dist, max_eq_right hl]
+      rw [← ofReal_norm]
+      calc
+        _ ≤ (ENNReal.ofReal 100 * ENNReal.ofReal (‖w (1 + gap n) x‖⁻¹)) ^ (2 : ℕ) :=
+          pow_le_pow_left' hfn _
+        _ = _ := by rw [mul_pow]; norm_num
+    _ = V + 10000 * (∫⁻ x in B2, g x ∂volume) := by
+      rw [lintegral_add_left measurable_const, lintegral_const, lintegral_const_mul _ hg,
+          Measure.restrict_apply_univ, one_mul, V]
+    _ ≤ V + 10000 * ((1 + 4 * ((n + 2 : ℕ) : ℝ≥0∞)) * V) :=
+      add_le_add_right (by gcongr) _
+    _ ≤ 200000 * V * (n : ℝ≥0∞) := by
+      have hn' : (1 : ℝ≥0∞) ≤ (n : ℝ≥0∞) := by exact_mod_cast hn
+      have hnum : 90001 + 40000 * (n : ℝ≥0∞) ≤ 200000 * (n : ℝ≥0∞) := by
+        calc
+          _ ≤ 90001 * (n : ℝ≥0∞) + 40000 * (n : ℝ≥0∞) := by
+            exact add_le_add_left (by simpa using
+              (mul_le_mul_of_nonneg_left hn' (by positivity : (0 : ℝ≥0∞) ≤ 90001))) _
+          _ = 130001 * (n : ℝ≥0∞) := by ring
+          _ ≤ _ := by gcongr; norm_num
+      calc
+        _ = (90001 + 40000 * (n : ℝ≥0∞)) * V := by push_cast; ring
+        _ ≤ (200000 * (n : ℝ≥0∞)) * V := by gcongr
+        _ = _ := by ring
+    _ ≤ _ := by
+      gcongr
+      exact le_max_right _ _
 
-private lemma eLpNorm_fderiv_fderiv_uWitness_le {p : ℝ} (hp1 : 1 < p) (hp2 : p < 2) :
-    eLpNorm (fderiv ℝ (fderiv ℝ uWitness)) (ENNReal.ofReal p) (volume.restrict B2) ≤
-      ENNReal.ofReal (64 * (2 - p) ^ (-(1 / p))) := by
-  let r : ℝ := (2 : ℝ) ^ p / 4
-  have hr_pos : 0 < r := by positivity
-  have hr_lt : r < 1 := by
-    have h2p : (2 : ℝ) ^ p < (2 : ℝ) ^ (2 : ℝ) :=
-      Real.rpow_lt_rpow_of_exponent_lt (by norm_num) hp2
-    rw [Real.rpow_two] at h2p
-    norm_num at h2p
-    dsimp [r]
-    linarith
-  have hint_shell : ∀ k : ℕ,
-      ∫⁻ x in shell k, ‖fderiv ℝ (fderiv ℝ uWitness) x‖ₑ ^ p ≤
-        ENNReal.ofReal (16 * r ^ k) := by
-    intro k
-    have hle : ∀ x ∈ shell k,
-        ‖fderiv ℝ (fderiv ℝ uWitness) x‖ₑ ^ p ≤ ENNReal.ofReal (((2 : ℝ) ^ p) ^ k) := by
-      intro x ⟨hxB, hlo, _⟩
-      have h1 : ‖fderiv ℝ (fderiv ℝ uWitness) x‖ ≤ (2 : ℝ) ^ k := by
-        refine (norm_fderiv_fderiv_uWitness_le hxB).trans ?_
-        have hpos : (0 : ℝ) < (1 / 2 : ℝ) ^ k := by positivity
-        calc ‖1 - toC x‖⁻¹ ≤ ((1 / 2 : ℝ) ^ k)⁻¹ := inv_anti₀ hpos hlo
-          _ = (2 : ℝ) ^ k := by rw [one_div, inv_pow, inv_inv]
-      have h2 : ‖fderiv ℝ (fderiv ℝ uWitness) x‖ ^ p ≤ ((2 : ℝ) ^ p) ^ k := by
-        calc ‖fderiv ℝ (fderiv ℝ uWitness) x‖ ^ p ≤ ((2 : ℝ) ^ k) ^ p :=
-              Real.rpow_le_rpow (norm_nonneg (fderiv ℝ (fderiv ℝ uWitness) x)) h1 (by linarith)
-          _ = ((2 : ℝ) ^ (k : ℝ)) ^ p := by rw [Real.rpow_natCast]
-          _ = (2 : ℝ) ^ ((k : ℝ) * p) := by rw [← Real.rpow_mul (by norm_num)]
-          _ = (2 : ℝ) ^ (p * (k : ℝ)) := by rw [mul_comm]
-          _ = ((2 : ℝ) ^ p) ^ (k : ℝ) := Real.rpow_mul (by norm_num) _ _
-          _ = ((2 : ℝ) ^ p) ^ k := Real.rpow_natCast _ _
-      calc ‖fderiv ℝ (fderiv ℝ uWitness) x‖ₑ ^ p =
-            (ENNReal.ofReal ‖fderiv ℝ (fderiv ℝ uWitness) x‖) ^ p := by
-              rw [← ofReal_norm]
-        _ = ENNReal.ofReal (‖fderiv ℝ (fderiv ℝ uWitness) x‖ ^ p) := by
-              rw [ENNReal.ofReal_rpow_of_nonneg (norm_nonneg (fderiv ℝ (fderiv ℝ uWitness) x)) (by linarith)]
-        _ ≤ ENNReal.ofReal (((2 : ℝ) ^ p) ^ k) := ENNReal.ofReal_le_ofReal h2
-    calc ∫⁻ x in shell k, ‖fderiv ℝ (fderiv ℝ uWitness) x‖ₑ ^ p ≤
-          ∫⁻ _ in shell k, ENNReal.ofReal (((2 : ℝ) ^ p) ^ k) :=
-        setLIntegral_mono' (measurableSet_shell k) fun x hx => hle x hx
-      _ = ENNReal.ofReal (((2 : ℝ) ^ p) ^ k) * volume (shell k) := setLIntegral_const _ _
-      _ ≤ ENNReal.ofReal (((2 : ℝ) ^ p) ^ k) * ENNReal.ofReal (16 * (1 / 4 : ℝ) ^ k) :=
-        mul_le_mul_of_nonneg_left (volume_shell_le k) (by simp)
-      _ = ENNReal.ofReal (16 * r ^ k) := by
-        rw [← ENNReal.ofReal_mul (by positivity)]
-        congr 1
-        dsimp [r]
-        rw [div_pow, div_pow, one_pow]
-        ring
-  have htsum : ∑' k : ℕ, ENNReal.ofReal (16 * r ^ k) = ENNReal.ofReal (16 * (1 - r)⁻¹) := by
-    have hsum : Summable (fun k : ℕ => 16 * r ^ k) :=
-      (summable_geometric_of_lt_one hr_pos.le hr_lt).mul_left 16
-    rw [← ENNReal.ofReal_tsum_of_nonneg (fun k => by positivity) hsum, tsum_mul_left,
-      tsum_geometric_of_lt_one hr_pos.le hr_lt]
-  have hgap : (2 - p) / 4 ≤ 1 - r := by
-    let t : ℝ := (2 - p) * Real.log 2
-    have hlog2_lo : (1 / 2 : ℝ) ≤ Real.log 2 := by linarith [Real.log_two_gt_d9]
-    have hlog2_hi : Real.log 2 ≤ 1 := (Real.log_le_sub_one_of_pos (by norm_num)).trans (by norm_num)
-    have ht0 : 0 < t := mul_pos (by linarith) (by linarith)
-    have ht1 : t ≤ 1 := by
-      have : 2 - p ≤ 1 := by linarith
-      nlinarith
-    have hexp : t + 1 ≤ Real.exp t := Real.add_one_le_exp t
-    have hr_eq : r = (Real.exp t)⁻¹ := by
-      dsimp [r, t]
-      rw [← Real.exp_neg, neg_mul_eq_neg_mul]
-      have h2eq : (4 : ℝ) = (2 : ℝ) ^ (2 : ℝ) := by norm_num
-      rw [h2eq, ← Real.rpow_sub (by norm_num), Real.rpow_def_of_pos (by norm_num)]
-      ring_nf
-    have h1r : t / (1 + t) ≤ 1 - r := by
-      rw [hr_eq]
-      have hinv : (Real.exp t)⁻¹ ≤ (1 + t)⁻¹ := inv_anti₀ (by linarith) (by linarith)
-      have hsub : 1 - (1 + t)⁻¹ = t / (1 + t) := by
-        have hne : 1 + t ≠ 0 := by linarith
-        field_simp [hne]
-        ring
-      linarith
-    have ht2 : t / 2 ≤ t / (1 + t) := div_le_div_of_nonneg_left ht0.le (by linarith) (by linarith)
-    have ht4 : (2 - p) / 4 ≤ t / 2 := by
-      dsimp [t]
-      nlinarith
-    linarith
-  have h16 : 16 * (1 - r)⁻¹ ≤ 64 / (2 - p) := by
-    have hinv : (1 - r)⁻¹ ≤ ((2 - p) / 4)⁻¹ := inv_anti₀ (by linarith) hgap
-    rw [inv_div] at hinv
-    calc 16 * (1 - r)⁻¹ ≤ 16 * (4 / (2 - p)) := mul_le_mul_of_nonneg_left hinv (by norm_num)
-      _ = 64 / (2 - p) := by ring
-  have hp0 : ENNReal.ofReal p ≠ 0 := ENNReal.ofReal_ne_zero_iff.mpr (by linarith)
-  have hpTop : ENNReal.ofReal p ≠ ⊤ := ENNReal.ofReal_ne_top
-  rw [eLpNorm_eq_lintegral_rpow_enorm_toReal hp0 hpTop, ENNReal.toReal_ofReal (by linarith)]
-  have htot : ∫⁻ x in B2, ‖fderiv ℝ (fderiv ℝ uWitness) x‖ₑ ^ p ≤
-      ENNReal.ofReal (64 / (2 - p)) :=
-    (lintegral_B2_le_tsum_shell _).trans
-      ((ENNReal.tsum_le_tsum hint_shell).trans (htsum.le.trans (ENNReal.ofReal_le_ofReal h16)))
-  have hpow : (64 / (2 - p)) ^ (1 / p) ≤ 64 * (2 - p) ^ (-(1 / p)) := by
-    rw [div_eq_mul_inv, Real.mul_rpow (by norm_num) (inv_nonneg.mpr (by linarith)),
-      Real.inv_rpow (by linarith), ← Real.rpow_neg (by linarith)]
-    have h64 : (64 : ℝ) ^ (1 / p) ≤ 64 := by
-      calc (64 : ℝ) ^ (1 / p) ≤ (64 : ℝ) ^ (1 : ℝ) :=
-            Real.rpow_le_rpow_of_exponent_le (by norm_num) (by rw [one_div]; exact inv_le_one_of_one_le₀ hp1.le)
-        _ = 64 := Real.rpow_one _
-    exact mul_le_mul_of_nonneg_right h64 (Real.rpow_nonneg (by linarith) _)
-  calc (∫⁻ x in B2, ‖fderiv ℝ (fderiv ℝ uWitness) x‖ₑ ^ p) ^ (1 / p) ≤
-        (ENNReal.ofReal (64 / (2 - p))) ^ (1 / p) :=
-      ENNReal.rpow_le_rpow htot (by positivity)
-    _ = ENNReal.ofReal ((64 / (2 - p)) ^ (1 / p)) := by
-      rw [← ENNReal.ofReal_rpow_of_nonneg (by positivity) (by positivity)]
-    _ ≤ ENNReal.ofReal (64 * (2 - p) ^ (-(1 / p))) := ENNReal.ofReal_le_ofReal hpow
+-- Use n = m⁴ and p ≥ 4/3 so the three norms grow at most cubically in m.
+lemma upperLp {E : Type*} [SeminormedAddCommGroup E] {f : Plane → E}
+    {p : ℝ} (hp : 4 / 3 ≤ p) (hp₂ : p ≤ 2) {m : ℕ} (hm : 1 ≤ m)
+    (hf : ∀ x ∈ B2, ‖f x‖ ≤ 100 * ‖w (1 + gap (m ^ 4)) x‖⁻¹) :
+    eLpNorm f (ENNReal.ofReal p) (volume.restrict B2) ≤ (M * (m : ℝ≥0∞)) ^ (3 : ℕ) := by
+  have hp' : 0 < p := by linarith
+  have he : 1 / p ≤ 3 / 4 := by rw [div_le_iff₀ hp']; linarith
+  have hm' : (1 : ℝ≥0∞) ≤ (m : ℝ≥0∞) := by exact_mod_cast hm
+  have hb : 1 ≤ M * (m : ℝ≥0∞) := by calc
+      (1 : ℝ≥0∞) = 1 * 1 := by simp
+      _ ≤ _ := by gcongr; exact M_ge_one
+  have hi := upperIntegral hp' hp₂ (one_le_pow₀ hm) hf
+  rw [eLpNorm_eq_lintegral_rpow_enorm_toReal (ENNReal.ofReal_pos.mpr hp').ne' ENNReal.ofReal_ne_top,
+    ENNReal.toReal_ofReal hp'.le]
+  calc
+    _ ≤ ((M * (m : ℝ≥0∞)) ^ (4 : ℕ)) ^ (1 / p) := by
+      apply ENNReal.rpow_le_rpow _ (by positivity)
+      apply hi.trans
+      push_cast
+      rw [mul_pow]
+      gcongr
+      calc
+        M = M * 1 := (mul_one _).symm
+        _ ≤ M * M ^ (3 : ℕ) := by gcongr; exact one_le_pow₀ M_ge_one
+        _ = _ := by rw [← pow_succ']
+    _ ≤ ((M * (m : ℝ≥0∞)) ^ (4 : ℕ)) ^ (3 / 4 : ℝ) :=
+      ENNReal.rpow_le_rpow_of_exponent_le (one_le_pow₀ hb) he
+    _ = _ := by
+      rw [← ENNReal.rpow_natCast _ 4, ← ENNReal.rpow_mul, ← ENNReal.rpow_natCast _ 3]
+      norm_num
 
-private lemma eLpNorm_fderiv_uWitness_lower {p : ℝ} (hp1 : 12 / 7 ≤ p) (hp2 : p < 2) :
-    ENNReal.ofReal ((2 - p)⁻¹ / 4) ≤
-      eLpNorm (fderiv ℝ uWitness) (ENNReal.ofReal (2 * p / (2 - p))) (volume.restrict B2) := by
-  let q : ℝ := 2 * p / (2 - p)
-  have hq12 : 12 ≤ q := by
-    dsimp [q]
-    rw [le_div_iff₀ (by linarith)]
-    linarith
-  let rho : ℝ := Real.exp (-q / 2)
-  have hrho_pos : 0 < rho := Real.exp_pos _
-  have hrho_lt : rho < 1 / 4 := by
-    have hexp : (6 : ℝ) + 1 ≤ Real.exp 6 := Real.add_one_le_exp 6
-    have hle : rho ≤ (Real.exp 6)⁻¹ := by
-      dsimp [rho]
-      rw [← Real.exp_neg]
-      exact Real.exp_le_exp.mpr (by linarith)
-    have h7 : (Real.exp 6)⁻¹ ≤ 1 / 7 := by
-      have : (7 : ℝ) ≤ Real.exp 6 := by linarith
-      exact inv_le_of_inv_le₀ (by norm_num) (by linarith)
-    linarith
-  let R : Set (EuclideanSpace ℝ (Fin 2)) :=
-    {x | x 0 ∈ Ioo (1 - 2 * rho) (1 - rho) ∧ x 1 ∈ Ioo 0 rho}
-  have hR_meas : MeasurableSet R :=
-    (measurableSet_Ioo.preimage (EuclideanSpace.proj 0).continuous.measurable).inter
-      (measurableSet_Ioo.preimage (EuclideanSpace.proj 1).continuous.measurable)
-  have hR_sub : R ⊆ B2 := by
-    intro x ⟨⟨hx0lo, hx0hi⟩, ⟨hx1lo, hx1hi⟩⟩
-    have hx0_pos : 0 < x 0 := by linarith
-    have hx0_sq : (x 0) ^ 2 < (1 - rho) ^ 2 := by nlinarith
-    have hx1_sq : (x 1) ^ 2 < rho ^ 2 := by nlinarith
-    have hnorm_sq : ‖x‖ ^ 2 < 1 := by
-      rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two]
-      simp only [Real.norm_eq_abs, sq_abs]
-      simp only [sq] at hx0_sq hx1_sq ⊢
-      nlinarith
-    have hnorm : ‖x‖ < 1 := by
-      nlinarith [norm_nonneg x]
-    simpa [B2, mem_ball_zero_iff] using hnorm
-  have hvolR : volume R = ENNReal.ofReal (Real.exp (-q)) := by
-    rw [volume_rect_euclidean (1 - 2 * rho) (1 - rho) 0 rho (by linarith) hrho_pos.le]
-    congr 1
-    have hrr : (1 - rho - (1 - 2 * rho)) * (rho - 0) = rho * rho := by ring
-    rw [hrr]
-    dsimp [rho]
-    rw [← Real.exp_add]
+lemma w2p_upper {p : ℝ} (hp : 4 / 3 ≤ p) (hp₂ : p ≤ 2) {m : ℕ} (hm : 1 ≤ m) :
+    w2pNorm (map (1 + gap (m ^ 4))) p ≤ 3 * (M * (m : ℝ≥0∞)) ^ (3 : ℕ) := by
+  unfold w2pNorm
+  let K := (M * (m : ℝ≥0∞)) ^ (3 : ℕ)
+  let h := fun x (hx : x ∈ B2) => point_bounds (gap_pos (m ^ 4)) (gap_le_one (m ^ 4)) hx
+  calc
+    _ ≤ K + K + K :=
+      add_le_add (add_le_add (upperLp hp hp₂ hm (fun x hx => (h x hx).1))
+        (upperLp hp hp₂ hm (fun x hx => (h x hx).2.1)))
+        (upperLp hp hp₂ hm (fun x hx => (h x hx).2.2))
+    _ = _ := by change K + K + K = 3 * K; ring
+
+lemma mass_rpow_lower {v : ℝ≥0∞} (hv : v ≠ 0) (hvt : v ≠ ⊤) :
+    ∃ Q : ℝ, ∀ q ≥ Q, 0 < q → ENNReal.ofReal (1 / 2) ≤ v ^ (1 / q : ℝ) := by
+  have hv' : 0 < v.toReal := ENNReal.toReal_pos hv hvt
+  have hc : ContinuousAt (fun t : ℝ => v.toReal ^ t) 0 :=
+    Real.continuousAt_const_rpow hv'.ne'
+  have ht : Tendsto (fun q : ℝ => v.toReal ^ (1 / q : ℝ)) atTop (𝓝 1) := by
+    simpa only [Function.comp_def, Real.rpow_zero, one_div] using
+      hc.tendsto.comp tendsto_inv_atTop_zero
+  obtain ⟨Q, hQ⟩ := eventually_atTop.1 (ht (Ioi_mem_nhds (by norm_num : (1 / 2 : ℝ) < 1)))
+  refine ⟨Q, fun q hq hqp => ?_⟩
+  have h := ENNReal.ofReal_le_ofReal (le_of_lt (hQ q hq))
+  rw [← ENNReal.ofReal_rpow_of_nonneg hv'.le (by positivity : 0 ≤ 1 / q),
+    ENNReal.ofReal_toReal hvt] at h
+  exact h
+
+-- For fixed n, choose the output exponent large enough to detect a large gradient near the boundary.
+lemma large_gradient {n : ℕ} (hn : 2 ≤ n) :
+    ∃ Q : ℝ, ∀ q ≥ Q, 0 < q →
+      ENNReal.ofReal (((n : ℝ) - 1) * Real.log 2 / 4) ≤
+        eLpNorm (fderiv ℝ (map (1 + gap n))) (ENNReal.ofReal q) (volume.restrict B2) := by
+  let a : ℝ := 1 + gap n
+  let T : ℝ := ((n : ℝ) - 1) * Real.log 2 / 2
+  let x : Plane := coords ((1 - gap n : ℝ) : ℂ)
+  have ha : 1 ≤ a := le_add_of_nonneg_right (gap_pos n).le
+  have hx : x ∈ B2 := by
+    change dist x 0 < 1
+    rw [dist_zero_right]
+    change ‖coords ((1 - gap n : ℝ) : ℂ)‖ < 1
+    rw [coords.norm_map, Complex.norm_real, Real.norm_eq_abs,
+      abs_of_nonneg (sub_nonneg.mpr (gap_le_one n))]
+    linarith [gap_pos n]
+  have hw : w a x = ((2 * gap n : ℝ) : ℂ) := by
+    dsimp [w, a, x]
+    rw [coords.symm_apply_apply, ← Complex.ofReal_sub]
     congr 1
     ring
-  have hvolR_ne : volume.restrict R ≠ 0 := by
-    intro hzero
-    have h0 : volume R = 0 := by
-      rw [← Measure.restrict_apply_univ R, hzero]
-      rfl
-    rw [hvolR] at h0
-    have hpos : 0 < Real.exp (-q) := Real.exp_pos _
-    exact (ENNReal.ofReal_pos.mpr hpos).ne' h0
-  have hlower_ae : ∀ᵐ x ∂(volume.restrict R), ‖q / 4‖ ≤ ‖fderiv ℝ uWitness x‖ := by
-    filter_upwards [ae_restrict_mem hR_meas] with x hx
-    have hxB : x ∈ B2 := hR_sub hx
-    rw [norm_fderiv_uWitness hxB]
-    rcases hx with ⟨⟨hx0lo, hx0hi⟩, ⟨hx1lo, hx1hi⟩⟩
-    have hsp := one_sub_mem_slitPlane hxB
-    have hne : 1 - toC x ≠ 0 := Complex.slitPlane_ne_zero hsp
-    set r := ‖1 - toC x‖
-    have hrpos : 0 < r := norm_pos_iff.mpr hne
-    have hr_sq : r ^ 2 < (3 * rho) ^ 2 := by
-      have heq : r ^ 2 = (1 - x 0) ^ 2 + (x 1) ^ 2 := by
-        dsimp [r]
-        rw [Complex.sq_norm, Complex.normSq_apply]
-        simp [toC, sq]
-      rw [heq]
-      have h1 : 1 - x 0 < 2 * rho := by linarith
-      have h2 : 0 < 1 - x 0 := by linarith
-      nlinarith
-    have hr_lt : r < 3 * rho := by nlinarith [hrpos]
-    have hlog_lt : Real.log r < Real.log (3 * rho) := Real.log_lt_log hrpos hr_lt
-    have hlog3 : Real.log 3 ≤ 2 := (Real.log_le_sub_one_of_pos (by norm_num)).trans (by norm_num)
-    have hlog3rho : Real.log (3 * rho) = Real.log 3 + Real.log rho :=
-      Real.log_mul (by norm_num) hrho_pos.ne'
-    have hlogrho : Real.log rho = -q / 2 := Real.log_exp _
-    have hre : (gDeriv (toC x)).re ≤ -(q / 4) := by
-      rw [gDeriv, Complex.add_re, Complex.one_re, Complex.log_re]
-      linarith
-    have habs : q / 4 ≤ |(gDeriv (toC x)).re| := by
-      rw [abs_of_nonpos (by linarith)]
-      linarith
-    calc ‖q / 4‖ = q / 4 := Real.norm_of_nonneg (by linarith)
-      _ ≤ |(gDeriv (toC x)).re| := habs
-      _ ≤ ‖gDeriv (toC x)‖ := Complex.abs_re_le_norm _
-  have h1 : eLpNorm (fun _ : EuclideanSpace ℝ (Fin 2) => q / 4)
-      (ENNReal.ofReal q) (volume.restrict R) ≤
-      eLpNorm (fderiv ℝ uWitness) (ENNReal.ofReal q) (volume.restrict R) :=
-    eLpNorm_mono_ae hlower_ae
-  have h2 : eLpNorm (fderiv ℝ uWitness) (ENNReal.ofReal q) (volume.restrict R) ≤
-      eLpNorm (fderiv ℝ uWitness) (ENNReal.ofReal q) (volume.restrict B2) :=
-    eLpNorm_mono_measure _ (Measure.restrict_mono hR_sub le_rfl)
-  have hq0 : ENNReal.ofReal q ≠ 0 := ENNReal.ofReal_ne_zero_iff.mpr (by linarith)
-  have hconst : eLpNorm (fun _ : EuclideanSpace ℝ (Fin 2) => q / 4)
-      (ENNReal.ofReal q) (volume.restrict R) =
-      ENNReal.ofReal (q / (4 * Real.exp 1)) := by
-    rw [eLpNorm_const _ hq0 hvolR_ne, Measure.restrict_apply_univ, hvolR,
-      ENNReal.toReal_ofReal (by linarith), ← ofReal_norm,
-      Real.norm_of_nonneg (by linarith),
-      ENNReal.ofReal_rpow_of_nonneg (Real.exp_pos _).le (by positivity),
-      ← Real.exp_mul, ← ENNReal.ofReal_mul (by positivity)]
-    congr 1
-    have hmul : -q * (1 / q) = -1 := by
-      have hqne : q ≠ 0 := by linarith
-      field_simp [hqne]
-    rw [hmul, Real.exp_neg, div_eq_mul_inv, div_eq_mul_inv, mul_inv]
+  have hl : Real.log (2 * gap n) = -(((n : ℝ) - 1) * Real.log 2) := by
+    rw [Real.log_mul (by norm_num) (gap_pos n).ne', gap, Real.log_inv, Real.log_pow]
     ring
-  have hexp1 : Real.exp 1 < 3 := Real.exp_one_lt_d9.trans (by norm_num)
-  have hq_lower : (2 - p)⁻¹ / 4 ≤ q / (4 * Real.exp 1) := by
-    have hnum : 3 ≤ 2 * p := by linarith
-    have hden : 4 * Real.exp 1 ≤ 12 := by linarith
-    have hpne : 2 - p ≠ 0 := by linarith
-    calc (2 - p)⁻¹ / 4 = 3 / (12 * (2 - p)) := by field_simp [hpne]; norm_num
-      _ ≤ (2 * p) / (12 * (2 - p)) :=
-        div_le_div_of_nonneg_right hnum (by positivity)
-      _ = q / 12 := by dsimp [q]; field_simp [hpne]
-      _ ≤ q / (4 * Real.exp 1) :=
-        div_le_div_of_nonneg_left (by linarith) (by positivity) hden
-  exact (ENNReal.ofReal_le_ofReal hq_lower).trans (hconst ▸ (h1.trans h2))
+  have hn' : (2 : ℝ) ≤ n := by exact_mod_cast hn
+  have hlog : 0 < Real.log 2 := Real.log_pos (by norm_num)
+  have hnpos : 0 < (n : ℝ) - 1 := by linarith
+  have hT : 0 < T := by dsimp [T]; positivity
+  have hval : T < ‖Complex.log (w a x)‖ := by
+    have h := Complex.abs_re_le_norm (Complex.log (w a x))
+    rw [Complex.log_re, hw, Complex.norm_real, Real.norm_eq_abs,
+      abs_of_pos (mul_pos (by norm_num) (gap_pos n)), hl, abs_neg,
+      abs_of_pos (mul_pos hnpos hlog), ← hw] at h
+    have he : ((n : ℝ) - 1) * Real.log 2 = 2 * T := by dsimp [T]; ring
+    linarith
+  have hwc : ContinuousAt (w a) x := (w_hasFDeriv a x).continuousAt
+  have hc : ContinuousAt (fun y => ‖Complex.log (w a y)‖) x :=
+    (((Complex.hasDerivAt_log (w_slit ha hx)).continuousAt.comp hwc)).norm
+  have hN : B2 ∩ {y : Plane | T < ‖Complex.log (w a y)‖} ∈ 𝓝 x :=
+    inter_mem (Metric.isOpen_ball.mem_nhds hx) (hc.tendsto (Ioi_mem_nhds hval))
+  obtain ⟨r, hr, hs⟩ := Metric.mem_nhds_iff.1 hN
+  let S : Set Plane := Metric.ball x r
+  have hSB : S ⊆ B2 := fun y hy => (hs hy).1
+  have hμ : volume S ≠ 0 := (Metric.measure_ball_pos volume x hr).ne'
+  have hμt : volume S ≠ ⊤ := measure_ball_lt_top.ne
+  obtain ⟨Q, hQ⟩ := mass_rpow_lower hμ hμt
+  refine ⟨Q, fun q hq hq' => ?_⟩
+  have hcast : ENNReal.ofReal (T / 2) = ENNReal.ofReal T * ENNReal.ofReal (1 / 2) := by
+    rw [show T / 2 = T * (1 / 2) by ring, ENNReal.ofReal_mul hT.le]
+  rw [show ((n : ℝ) - 1) * Real.log 2 / 4 = T / 2 by dsimp [T]; ring]
+  rw [hcast, eLpNorm_eq_lintegral_rpow_enorm_toReal (ENNReal.ofReal_pos.mpr hq').ne'
+    ENNReal.ofReal_ne_top, ENNReal.toReal_ofReal hq'.le]
+  have hcomp : ENNReal.ofReal T ^ q * volume S ≤
+      ∫⁻ y in B2, ‖fderiv ℝ (map a) y‖ₑ ^ q ∂volume := by
+    rw [← setLIntegral_const]
+    apply le_trans _ (lintegral_mono' (Measure.restrict_mono hSB le_rfl) le_rfl)
+    apply setLIntegral_mono' Metric.isOpen_ball.measurableSet
+    intro y hy
+    have hty := (hs hy).2
+    apply ENNReal.rpow_le_rpow _ hq'.le
+    rw [← ofReal_norm, fderiv_map ha (hSB hy), liftMul_norm, norm_neg]
+    exact ENNReal.ofReal_le_ofReal (le_of_lt hty)
+  calc
+    _ ≤ ENNReal.ofReal T * (volume S) ^ (1 / q : ℝ) := by gcongr; exact hQ q hq hq'
+    _ = (ENNReal.ofReal T ^ q * volume S) ^ (1 / q : ℝ) := by
+      rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity), ← ENNReal.rpow_mul,
+        show q * (1 / q) = 1 by field_simp, ENNReal.rpow_one]
+    _ ≤ _ := ENNReal.rpow_le_rpow hcomp (by positivity)
+
+end Mo395932
+
+open Mo395932 OMA.S_mo_395932 MeasureTheory Set
+open scoped ENNReal
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_395932.main) := by
-  intro hall
-  obtain ⟨p₀, hp₀, C, hC⟩ := hall 2 le_rfl
-  let K : ℝ := max 1 C * 1256 * 4 + 1
-  have hK1 : 1 ≤ K := by
-    dsimp [K]
-    nlinarith [le_max_left (1 : ℝ) C]
-  let ε : ℝ := min (1 / 4 : ℝ) (min ((2 - p₀) / 2) (K ^ (-3 : ℝ)))
-  have hε_pos : 0 < ε := by
-    refine lt_min (by norm_num) (lt_min (by linarith) (Real.rpow_pos_of_pos (by linarith) _))
-  have hε_le_quarter : ε ≤ 1 / 4 := min_le_left _ _
-  have hε_lt_gap : ε < 2 - p₀ := by
-    have := (min_le_right (1 / 4 : ℝ) (min ((2 - p₀) / 2) (K ^ (-3 : ℝ)))).trans (min_le_left _ _)
-    linarith
-  have hε_le_K : ε ≤ K ^ (-3 : ℝ) := (min_le_right (1 / 4 : ℝ) _).trans (min_le_right _ _)
-  let p : ℝ := 2 - ε
-  have hp_mem : p ∈ Set.Ioo (max 1 p₀) 2 := by
-    refine ⟨max_lt (by linarith) (by linarith), by linarith⟩
-  have hp12 : 12 / 7 ≤ p := by linarith
-  have hp1 : 1 < p := by linarith
-  have hp2 : p < 2 := by linarith
-  have h2p : 2 - p = ε := by dsimp [p]; ring
-  have hw2p_le : w2pNorm uWitness p ≤ ENNReal.ofReal (1256 * ε ^ (-(1 / p))) := by
-    have h1 := eLpNorm_uWitness_le hp1.le
-    have h2 := eLpNorm_fderiv_uWitness_le hp1 hp2
-    have h3 := eLpNorm_fderiv_fderiv_uWitness_le hp1 hp2
-    rw [h2p] at h3
-    have hε_pow_ge : 1 ≤ ε ^ (-(1 / p)) := by
-      rw [Real.rpow_neg hε_pos.le]
-      refine one_le_inv₀ (Real.rpow_pos_of_pos hε_pos _) |>.mpr ?_
-      exact Real.rpow_le_one hε_pos.le (by linarith) (by positivity)
-    calc w2pNorm uWitness p ≤ ENNReal.ofReal 40 + ENNReal.ofReal 1152 +
-          ENNReal.ofReal (64 * ε ^ (-(1 / p))) := add_le_add (add_le_add h1 h2) h3
-      _ = ENNReal.ofReal (40 + 1152 + 64 * ε ^ (-(1 / p))) := by
-          rw [← ENNReal.ofReal_add (by norm_num) (by norm_num),
-            ← ENNReal.ofReal_add (by norm_num)
-              (mul_nonneg (by norm_num) (Real.rpow_nonneg hε_pos.le _))]
-      _ ≤ ENNReal.ofReal (1256 * ε ^ (-(1 / p))) := by
-          apply ENNReal.ofReal_le_ofReal
-          linarith
-  have hw2p_lt : w2pNorm uWitness p < ⊤ :=
-    hw2p_le.trans_lt ENNReal.ofReal_lt_top
-  have hbound := hC p hp_mem uWitness contDiffOn_uWitness hw2p_lt weaklyConformal_uWitness
-  have hlower := eLpNorm_fderiv_uWitness_lower hp12 hp2
-  rw [h2p] at hlower hbound
-  have hprod : ENNReal.ofReal C * w2pNorm uWitness p ≤
-      ENNReal.ofReal (max 1 C * 1256 * ε ^ (-(1 / p))) := by
-    calc ENNReal.ofReal C * w2pNorm uWitness p ≤
-          ENNReal.ofReal (max 1 C) * ENNReal.ofReal (1256 * ε ^ (-(1 / p))) :=
-        mul_le_mul' (ENNReal.ofReal_le_ofReal (le_max_right 1 C)) hw2p_le
-      _ = ENNReal.ofReal (max 1 C * 1256 * ε ^ (-(1 / p))) := by
-          rw [← ENNReal.ofReal_mul (by positivity), mul_assoc]
-  have hstrict : max 1 C * 1256 * ε ^ (-(1 / p)) < ε⁻¹ / 4 := by
-    have hpow_exp : (1 / 3 : ℝ) ≤ (p - 1) / p := by
-      have : 3 / 2 ≤ p := by linarith
-      rw [le_div_iff₀ (by positivity)]
-      linarith
-    have hε_lt1 : ε ≤ 1 := by linarith
-    have hblow : K ≤ ε ^ (-(p - 1) / p) := by
-      have h1 : K ≤ ε ^ (-(1 / 3 : ℝ)) := by
-        have hinv : (K ^ (-3 : ℝ)) ^ (-(1 / 3 : ℝ)) ≤ ε ^ (-(1 / 3 : ℝ)) :=
-          Real.rpow_le_rpow_of_nonpos hε_pos hε_le_K (by norm_num)
-        have hKeq : (K ^ (-3 : ℝ)) ^ (-(1 / 3 : ℝ)) = K := by
-          rw [← Real.rpow_mul (by linarith)]
-          norm_num
-        rwa [hKeq] at hinv
-      have h2 : ε ^ (-(1 / 3 : ℝ)) ≤ ε ^ (-(p - 1) / p) := by
-        apply Real.rpow_le_rpow_of_exponent_ge hε_pos hε_lt1
-        rw [neg_div]
-        linarith
-      exact h1.trans h2
-    have hC_lt_K : max 1 C * 1256 * 4 < K := by dsimp [K]; linarith
-    have hmul : max 1 C * 1256 * 4 < ε ^ (-(p - 1) / p) := hC_lt_K.trans_le hblow
-    have hε_pow_pos : 0 < ε ^ (-(1 / p)) := Real.rpow_pos_of_pos hε_pos _
-    have hexp_eq : ε ^ (-(1 / p)) * ε ^ (-(p - 1) / p) = ε⁻¹ := by
-      rw [← Real.rpow_add hε_pos, ← Real.rpow_neg_one]
-      congr 1
-      have hpne : p ≠ 0 := by linarith
-      field_simp [hpne]
-      ring
-    nlinarith [mul_lt_mul_of_pos_left hmul hε_pow_pos]
-  have hcontra : ENNReal.ofReal (ε⁻¹ / 4) ≤ ENNReal.ofReal (max 1 C * 1256 * ε ^ (-(1 / p))) :=
-    hlower.trans (hbound.trans hprod)
-  rw [ENNReal.ofReal_le_ofReal_iff (by positivity)] at hcontra
-  linarith
+  intro H
+  obtain ⟨p₀, hp₀, C, hC⟩ := H 2 le_rfl
+  let A : ℝ := max 0 C * (3 * M.toReal ^ 3)
+  let L : ℝ := Real.log 2 / 8
+  have hlog : 0 < Real.log 2 := Real.log_pos (by norm_num)
+  have hL : 0 < L := by dsimp [L]; positivity
+  obtain ⟨m, hm⟩ := exists_nat_gt (max 2 (A / L))
+  have hm₂ : (2 : ℝ) < m := (le_max_left _ _).trans_lt hm
+  have hm₁ : (1 : ℕ) ≤ m := by exact_mod_cast (show (1 : ℝ) ≤ m by linarith)
+  have hmA : A < (m : ℝ) * L :=
+    (div_lt_iff₀ hL).mp ((le_max_right _ _).trans_lt hm)
+  let n : ℕ := m ^ 4
+  have hn₂ : 2 ≤ n := by
+    have h : (2 : ℝ) ≤ (m : ℝ) ^ 4 := by
+      calc
+        (2 : ℝ) ≤ 2 ^ (4 : ℕ) := by norm_num
+        _ ≤ _ := pow_le_pow_left₀ (by norm_num) hm₂.le _
+    exact_mod_cast h
+  obtain ⟨Q, hQ⟩ := large_gradient hn₂
+  let q := max Q (max 4 (4 / (2 - p₀)))
+  have hq₄ : 4 ≤ q := (le_max_left _ _).trans (le_max_right _ _)
+  have hq : 0 < q := by linarith
+  have hq' : 4 / (2 - p₀) ≤ q := (le_max_right _ _).trans (le_max_right _ _)
+  let p := 2 * q / (q + 2)
+  have hd : 0 < q + 2 := by linarith
+  have hp₄ : 4 / 3 ≤ p := by dsimp [p]; rw [le_div_iff₀ hd]; linarith
+  have hp₂ : p < 2 := by dsimp [p]; rw [div_lt_iff₀ hd]; linarith
+  have hp₀' : p₀ < p := by
+    have h := (div_le_iff₀ (sub_pos.mpr hp₀)).mp hq'
+    dsimp [p]
+    rw [lt_div_iff₀ hd]
+    nlinarith
+  have hpq : 2 * p / (2 - p) = q := by
+    have he : 2 * p = q * (2 - p) := by dsimp [p]; field_simp; ring
+    exact (div_eq_iff (sub_ne_zero.mpr hp₂.ne')).mpr he
+  let a : ℝ := 1 + gap n
+  have ha : 1 ≤ a := le_add_of_nonneg_right (gap_pos n).le
+  have hupper : w2pNorm (map a) p ≤ 3 * (M * (m : ℝ≥0∞)) ^ (3 : ℕ) :=
+    w2p_upper hp₄ hp₂.le hm₁
+  have hfinite : 3 * (M * (m : ℝ≥0∞)) ^ (3 : ℕ) < ⊤ := by
+    apply ENNReal.mul_lt_top (by norm_num)
+    apply ENNReal.pow_lt_top
+    exact ENNReal.mul_lt_top M_ne_top.lt_top (by simp)
+  have hins := hC p ⟨max_lt (by linarith) hp₀', hp₂⟩ (map a) (map_contDiff ha)
+    (hupper.trans_lt hfinite) (conformal ha)
+  rw [hpq] at hins
+  have hlow := hQ q (le_max_left _ _) hq
+  have hh : ENNReal.ofReal (((n : ℝ) - 1) * Real.log 2 / 4) ≤
+      ENNReal.ofReal C * (3 * (M * (m : ℝ≥0∞)) ^ (3 : ℕ)) :=
+    (hlow.trans hins).trans (by gcongr)
+  have hh' := ENNReal.toReal_mono
+    (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hfinite).ne hh
+  have hn₂' : (2 : ℝ) ≤ n := by exact_mod_cast hn₂
+  have hnonneg : 0 ≤ ((n : ℝ) - 1) * Real.log 2 / 4 :=
+    div_nonneg (mul_nonneg (by linarith) hlog.le) (by norm_num)
+  have hcval : (ENNReal.ofReal C).toReal = max 0 C := by
+    by_cases hc : 0 ≤ C
+    · rw [ENNReal.toReal_ofReal hc, max_eq_right hc]
+    · rw [ENNReal.ofReal_eq_zero.mpr (le_of_not_ge hc), ENNReal.toReal_zero,
+        max_eq_left (le_of_not_ge hc)]
+  rw [ENNReal.toReal_ofReal hnonneg, ENNReal.toReal_mul, ENNReal.toReal_mul,
+    ENNReal.toReal_pow, ENNReal.toReal_mul] at hh'
+  have hreal : ((n : ℝ) - 1) * Real.log 2 / 4 ≤ A * (m : ℝ) ^ 3 := by
+    simpa [A, hcval, mul_pow, mul_assoc] using hh'
+  have hsmall : A * (m : ℝ) ^ 3 < (n : ℝ) * L := by
+    calc
+      _ < ((m : ℝ) * L) * (m : ℝ) ^ 3 :=
+        mul_lt_mul_of_pos_right hmA (by positivity)
+      _ = _ := by dsimp [n]; push_cast; ring
+  have hlarge : (n : ℝ) * L ≤ ((n : ℝ) - 1) * Real.log 2 / 4 := by
+    dsimp [L]
+    nlinarith
+  exact (hsmall.trans_le hlarge).not_ge hreal

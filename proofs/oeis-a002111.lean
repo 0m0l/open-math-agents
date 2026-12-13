@@ -15,7 +15,7 @@ The proof splits into two parts for `m = 2n + 1 ≥ 3`:
      `a : ℕ` with `3 * a ≡ 1 (mod Q)`, and comparing `3^m * B_m(a)` (an integer via
      Faulhaber's formula) with `3^m * B_m(1/3)` shows `Q ∣ D * (3^m * B_m(1/3))`.
    - Combining both gives `3^m * B_m(1/3) = g` for an integer `g` with `3 ∣ g - 1`, hence
-     `Nat.Coprime g.natAbs (3^m)` and `(B_m(1/3)).num.natAbs = g.natAbs`.
+     the reduced fraction `g / 3^m`, with numerator `g`.
 2. **Positivity / sign**:
    - Lifting `Polynomial.bernoulli m` to `ℝ` and using `B_m'(x) = m * B_{m-1}(x)` and
      `B_m(1 - x) = (-1)^m * B_m(x)`, concavity on `(0, 1/2)` gives
@@ -306,38 +306,29 @@ private lemma M_is_int_and_not_dvd_three {n : ℕ} (hn : 1 ≤ n) :
     exact not_three_dvd_M_den (by omega) hpdvd
   refine ⟨(M m).num, ?_, ?_⟩
   · exact (Rat.coe_int_num_of_den_eq_one hden_one).symm
-  · intro h3dvd
-    have : Fact (Nat.Prime 3) := ⟨by decide⟩
-    have hval := padicVal3_M_sub_one_div_three (m := m) (by omega)
-    have hnotdvd : ¬ 3 ∣ ((M m - 1) / 3).den := Rat.padicValuation_le_one_iff.mp hval
-    set g := (M m).num
-    have hMq : M m = (g : ℚ) := (Rat.coe_int_num_of_den_eq_one hden_one).symm
-    set q := (M m - 1) / 3
-    have hq_eq : 3 * q = ((g - 1 : ℤ) : ℚ) := by
+  · let q := (M m - 1) / 3
+    have hqrat : q = Rat.divInt ((M m).num - 1) 3 := by
+      change (M m - 1) / 3 = _
+      rw [Rat.divInt_eq_div, Int.cast_sub, Int.cast_one,
+        Rat.coe_int_num_of_den_eq_one hden_one] <;> norm_num
+    have hqden : q.den ∣ 3 := by
+      rw [hqrat]
+      exact Int.natCast_dvd_natCast.mp (Rat.den_dvd _ 3)
+    haveI : Fact (Nat.Prime 3) := ⟨by decide⟩
+    have hq3 : ¬ 3 ∣ q.den := Rat.padicValuation_le_one_iff.mp
+      (padicVal3_M_sub_one_div_three (m := m) (by omega))
+    have hq1 : q.den = 1 := by
+      rcases (Nat.dvd_prime (by decide : Nat.Prime 3)).mp hqden with h | h
+      · exact h
+      · exact (hq3 (by simp [h])).elim
+    have hmul : ((M m).num : ℚ) - 1 = 3 * (q.num : ℚ) := by
+      rw [Rat.coe_int_num_of_den_eq_one hq1, Rat.coe_int_num_of_den_eq_one hden_one]
       dsimp [q]
-      rw [hMq]
-      push_cast
       ring
-    have hq_num : 3 * (q.num : ℚ) = ((g - 1 : ℤ) : ℚ) * (q.den : ℚ) := by
-      have hden_ne : (q.den : ℚ) ≠ 0 := by positivity
-      have hnum_q : (q.num : ℚ) = q * (q.den : ℚ) := (div_eq_iff hden_ne).mp (Rat.num_div_den q)
-      calc
-        3 * (q.num : ℚ) = 3 * (q * (q.den : ℚ)) := by rw [hnum_q]
-        _ = (3 * q) * (q.den : ℚ) := by ring
-        _ = ((g - 1 : ℤ) : ℚ) * (q.den : ℚ) := by rw [hq_eq]
-    have hq_int : (3 : ℤ) * q.num = (g - 1) * (q.den : ℤ) := by
-      exact_mod_cast hq_num
-    have h3_dvd_prod : (3 : ℤ) ∣ (g - 1) * (q.den : ℤ) := ⟨q.num, hq_int.symm⟩
-    have h3_not_den : ¬ (3 : ℤ) ∣ (q.den : ℤ) := by
-      intro h
-      exact hnotdvd (Int.natCast_dvd_natCast.mp h)
-    have h3_prime_int : Prime (3 : ℤ) := Int.prime_iff_natAbs_prime.mpr (by decide)
-    have h3_dvd_sub : (3 : ℤ) ∣ (g - 1) :=
-      (h3_prime_int.dvd_or_dvd h3_dvd_prod).resolve_right h3_not_den
-    have h3_dvd_one : (3 : ℤ) ∣ 1 := by
-      have := dvd_sub h3dvd h3_dvd_sub
-      rwa [sub_sub_cancel] at this
-    omega
+    have hdiv : (3 : ℤ) ∣ (M m).num - 1 := ⟨q.num, by exact_mod_cast hmul⟩
+    intro hg
+    have : (3 : ℤ) ∣ 1 := by simpa using dvd_sub hg hdiv
+    norm_num at this
 
 /-! ### Part 3: Sign of B(2n + 1, 1/3) via concavity on (0, 1/2) -/
 
@@ -490,39 +481,17 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a002111.main := by
   set m := 2 * n + 1
   set q := OMA.S_oeis_a002111.bernoulliPoly m (1 / 3)
   obtain ⟨g, hg_eq, hg_not_dvd⟩ := OEIS_A002111.M_is_int_and_not_dvd_three hn
-  have h3_ne : (3 : ℚ) ^ m ≠ 0 := by positivity
   have hq_mul : (3 : ℚ) ^ m * q = (g : ℚ) := hg_eq
-  -- Deduce q.num.natAbs = g.natAbs via coprimality
-  have hcross_rat : (q.num : ℚ) * ((3 ^ m : ℕ) : ℚ) = (g : ℚ) * (q.den : ℚ) := by
-    have hden_ne : (q.den : ℚ) ≠ 0 := by positivity
-    have hnum_q : (q.num : ℚ) = q * (q.den : ℚ) := (div_eq_iff hden_ne).mp (Rat.num_div_den q)
-    calc
-      (q.num : ℚ) * ((3 ^ m : ℕ) : ℚ) = (q * (q.den : ℚ)) * (3 : ℚ) ^ m := by
-        rw [hnum_q]
-        norm_cast
-      _ = ((3 : ℚ) ^ m * q) * (q.den : ℚ) := by ring
-      _ = (g : ℚ) * (q.den : ℚ) := by rw [hq_mul]
-  have hcross_int : q.num * ((3 ^ m : ℕ) : ℤ) = g * (q.den : ℤ) := by
-    exact_mod_cast hcross_rat
-  have hcross_nat : q.num.natAbs * 3 ^ m = g.natAbs * q.den := by
-    have := congr_arg Int.natAbs hcross_int
-    simpa [Int.natAbs_mul] using this
-  have hcop_g3 : Nat.Coprime g.natAbs 3 := by
-    refine ((Nat.Prime.coprime_iff_not_dvd (by decide : Nat.Prime 3)).mpr ?_).symm
-    intro h3
-    exact hg_not_dvd (Int.natCast_dvd.mpr h3)
-  have hcop_g3m : Nat.Coprime g.natAbs (3 ^ m) := hcop_g3.pow_right m
-  have hden_dvd_3m : q.den ∣ 3 ^ m := by
-    have hdvd : q.den ∣ q.num.natAbs * 3 ^ m := ⟨g.natAbs, by linarith⟩
-    exact q.reduced.symm.dvd_of_dvd_mul_left hdvd
-  have h3m_dvd_den : 3 ^ m ∣ q.den := by
-    have hdvd : 3 ^ m ∣ g.natAbs * q.den := ⟨q.num.natAbs, by linarith⟩
-    exact hcop_g3m.symm.dvd_of_dvd_mul_left hdvd
-  have hden_eq : q.den = 3 ^ m := Nat.dvd_antisymm hden_dvd_3m h3m_dvd_den
-  have hnum_abs : q.num.natAbs = g.natAbs := by
-    rw [hden_eq] at hcross_nat
-    exact Nat.eq_of_mul_eq_mul_right (by positivity) hcross_nat
-  -- Combine with positivity of glaisherG n
+  have hcop : Nat.Coprime 3 g.natAbs :=
+    (Nat.Prime.coprime_iff_not_dvd (by decide : Nat.Prime 3)).mpr fun h =>
+      hg_not_dvd (Int.natCast_dvd.mpr h)
+  have hq : q = mkRat g (3 ^ m) := by
+    rw [← Rat.divInt_ofNat, Rat.divInt_eq_div]
+    push_cast
+    exact (eq_div_iff (by positivity)).2 (by simpa [mul_comm] using hq_mul)
+  have hnum : q.num = g := by
+    rw [hq, Rat.num_mkRat, if_neg (by positivity), (hcop.pow_left m).gcd_eq_one]
+    simp
   have hG_eq : OMA.S_oeis_a002111.glaisherG n = (((-1 : ℤ) ^ (n + 1) * g : ℤ) : ℚ) := by
     rw [OMA.S_oeis_a002111.glaisherG, mul_assoc]
     change (-1 : ℚ) ^ (n + 1) * ((3 : ℚ) ^ m * q) = _
@@ -537,5 +506,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a002111.main := by
     have hnat : ((-1 : ℤ) ^ (n + 1) * g).natAbs = g.natAbs := by
       rw [Int.natAbs_mul, Int.natAbs_pow, show Int.natAbs (-1 : ℤ) = 1 from rfl, one_pow, one_mul]
     rw [← hnat, Int.natAbs_of_nonneg hG_pos.le]
-  rw [hG_eq, habs_eq, ← hnum_abs]
-  exact Int.cast_natCast q.num.natAbs
+  change OMA.S_oeis_a002111.glaisherG n = (q.num.natAbs : ℚ)
+  rw [hG_eq, habs_eq, hnum]
+  exact Int.cast_natCast g.natAbs

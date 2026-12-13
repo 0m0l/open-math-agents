@@ -12,6 +12,16 @@ perfect balance equation.
 
 namespace Graham1052
 
+theorem tdvd {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) : 2 ∣ p + 1 := by
+  rcases hp.eq_two_or_odd with h | h
+  · exact absurd h hp2
+  · omega
+
+abbrev HpG (P : Finset ℕ) : Prop := ∀ p ∈ P, p.Prime ∧ p ≠ 2
+abbrev BndG (β : ℕ → ℚ) (P : Finset ℕ) : Prop := ∀ p ∈ P, 1 + 1 / (p : ℚ) ≤ β p ∧ β p ≤ ((p : ℚ) + 1) / ((p : ℚ) - 1)
+abbrev BalG (m : ℕ) (P : Finset ℕ) : Prop :=
+  (2 ^ m + 1) * ∏ p ∈ P, (p + 1) = 2 ^ (m + 1) * ∏ p ∈ P, p
+
 theorem B_step {c p : ℕ} (hc : 2 ≤ c) (hp : 2 * c ≤ p + 1) :
     (1 + 1 / (c : ℚ)) * (((p : ℚ) + 1) / ((p : ℚ) - 1)) ≤ ((c : ℚ) + 1) / ((c : ℚ) - 1) := by
   have hc' : (2 : ℚ) ≤ c := by exact_mod_cast hc
@@ -195,27 +205,26 @@ namespace Graham1052
 
 theorem two_mul_le {c p : ℕ} (hc : c.Prime) (hc2 : c ≠ 2) (hp : p.Prime) (hp2 : p ≠ 2)
     (hd : c ∣ p + 1) : 2 * c ≤ p + 1 := by
-  have h2 : 2 ∣ p + 1 := by
-    rcases hp.eq_two_or_odd with h | h
-    · exact absurd h hp2
-    · omega
+  have h2 := tdvd hp hp2
   have hcop : Nat.Coprime 2 c := (Nat.coprime_primes Nat.prime_two hc).mpr (Ne.symm hc2)
   exact Nat.le_of_dvd (by omega) (Nat.Coprime.mul_dvd_of_dvd_of_dvd hcop h2 hd)
 
-theorem S_mem {m : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)
-    (E : (2 ^ m + 1) * ∏ p ∈ P, (p + 1) = 2 ^ (m + 1) * ∏ p ∈ P, p)
+theorem S_mem {m : ℕ} {P : Finset ℕ} (hP : HpG P)
+    (E : BalG m P)
     {c : ℕ} (hc : c.Prime) (hc2 : c ≠ 2) (hd : c ∣ (2 ^ m + 1) * ∏ p ∈ P, (p + 1)) : c ∈ P := by
+  unfold BalG at E
   rw [E] at hd
   rcases (Nat.Prime.dvd_mul hc).mp hd with h | h
   · exact absurd ((Nat.prime_dvd_prime_iff_eq hc Nat.prime_two).mp (hc.dvd_of_dvd_pow h)) hc2
   · obtain ⟨p, hp, hcp⟩ := (Prime.dvd_finsetProd_iff hc.prime _).mp h
     rwa [(Nat.prime_dvd_prime_iff_eq hc (hP p hp).1).mp hcp]
 
-theorem S_sq {m : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)
-    (E : (2 ^ m + 1) * ∏ p ∈ P, (p + 1) = 2 ^ (m + 1) * ∏ p ∈ P, p)
+theorem S_sq {m : ℕ} {P : Finset ℕ} (hP : HpG P)
+    (E : BalG m P)
     {c : ℕ} (hc : c.Prime) (hc2 : c ≠ 2) : ¬ c * c ∣ (2 ^ m + 1) * ∏ p ∈ P, (p + 1) := by
   intro hd
   have hcP : c ∈ P := S_mem hP E hc hc2 ((dvd_mul_right c c).trans hd)
+  unfold BalG at E
   rw [E, ← Finset.mul_prod_erase P (fun p => p) hcP, mul_left_comm] at hd
   have h1 : c ∣ 2 ^ (m + 1) * ∏ p ∈ P.erase c, p := Nat.dvd_of_mul_dvd_mul_left hc.pos hd
   rcases (Nat.Prime.dvd_mul hc).mp h1 with h | h
@@ -224,8 +233,8 @@ theorem S_sq {m : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)
     have := (Nat.prime_dvd_prime_iff_eq hc (hP p (Finset.mem_of_mem_erase hp)).1).mp hcp
     exact (Finset.ne_of_mem_erase hp) this.symm
 
-theorem facts {m : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)
-    (E : (2 ^ m + 1) * ∏ p ∈ P, (p + 1) = 2 ^ (m + 1) * ∏ p ∈ P, p) :
+theorem facts {m : ℕ} {P : Finset ℕ} (hP : HpG P)
+    (E : BalG m P) :
     (∀ c : ℕ, c.Prime → c ≠ 2 → ∀ p ∈ P, c ∣ p + 1 → c ∈ P) ∧
     (∀ c : ℕ, c.Prime → c ≠ 2 → c ∣ 2 ^ m + 1 → c ∈ P) ∧
     (∀ c : ℕ, c.Prime → c ≠ 2 → ∀ p ∈ P, ∀ p' ∈ P, c ∣ p + 1 → c ∣ p' + 1 → p = p') ∧
@@ -257,34 +266,11 @@ theorem facts {m : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)
   · intro c hc hc2 p hp hd
     exact S_sq hP E hc hc2 ((hd.trans (Finset.dvd_prod_of_mem (fun p => p + 1) hp)).mul_left _)
 
-theorem S_sat {m : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)
-    (E : (2 ^ m + 1) * ∏ p ∈ P, (p + 1) = 2 ^ (m + 1) * ∏ p ∈ P, p)
-    {A : Finset ℕ} (hA : A ⊆ P)
-    (hEA : (2 ^ m + 1) * ∏ p ∈ A, (p + 1) = 2 ^ (m + 1) * ∏ p ∈ A, p) : P = A := by
-  have hpos : ∀ p ∈ P, 0 < p := fun p hp => (hP p hp).1.pos
-  rw [← Finset.prod_sdiff hA, ← Finset.prod_sdiff hA (f := fun p => p)] at E
-  have hK : 0 < 2 ^ (m + 1) * ∏ p ∈ A, p :=
-    Nat.mul_pos (by positivity) (Finset.prod_pos fun p hp => hpos p (hA hp))
-  have hD : ∏ p ∈ P \ A, (p + 1) = ∏ p ∈ P \ A, p := by
-    have e : (∏ p ∈ P \ A, (p + 1)) * (2 ^ (m + 1) * ∏ p ∈ A, p) =
-        (∏ p ∈ P \ A, p) * (2 ^ (m + 1) * ∏ p ∈ A, p) := by
-      calc (∏ p ∈ P \ A, (p + 1)) * (2 ^ (m + 1) * ∏ p ∈ A, p)
-          = (2 ^ m + 1) * ((∏ p ∈ P \ A, (p + 1)) * ∏ p ∈ A, (p + 1)) := by rw [← hEA]; ring
-        _ = 2 ^ (m + 1) * ((∏ p ∈ P \ A, p) * ∏ p ∈ A, p) := E
-        _ = (∏ p ∈ P \ A, p) * (2 ^ (m + 1) * ∏ p ∈ A, p) := by ring
-    exact Nat.eq_of_mul_eq_mul_right hK e
-  have hempty : P \ A = ∅ := by
-    by_contra hne
-    have hlt : ∏ p ∈ P \ A, p < ∏ p ∈ P \ A, (p + 1) :=
-      Finset.prod_lt_prod_of_nonempty (fun p hp => hpos p (Finset.mem_sdiff.mp hp).1)
-        (fun p _ => Nat.lt_succ_self p) (Finset.nonempty_iff_ne_empty.mpr hne)
-    omega
-  exact Finset.Subset.antisymm (Finset.sdiff_eq_empty_iff_subset.mp hempty) hA
-
-theorem S_abund {m : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)
-    (E : (2 ^ m + 1) * ∏ p ∈ P, (p + 1) = 2 ^ (m + 1) * ∏ p ∈ P, p)
+theorem S_abund {m : ℕ} {P : Finset ℕ} (hP : HpG P)
+    (E : BalG m P)
     {A : Finset ℕ} (hA : A ⊆ P) : ∏ p ∈ A, (p + 1) < 2 * ∏ p ∈ A, p := by
   have hpos : ∀ p ∈ P, 0 < p := fun p hp => (hP p hp).1.pos
+  unfold BalG at E
   rw [← Finset.prod_sdiff hA, ← Finset.prod_sdiff hA (f := fun p => p)] at E
   have hle : ∏ p ∈ P \ A, p ≤ ∏ p ∈ P \ A, (p + 1) :=
     Finset.prod_le_prod' fun p _ => Nat.le_succ p
@@ -311,10 +297,10 @@ end Graham1052
 
 namespace Graham1052
 
-theorem master {m : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)
-    (E : (2 ^ m + 1) * ∏ p ∈ P, (p + 1) = 2 ^ (m + 1) * ∏ p ∈ P, p) (hm : 10 ≤ m)
+theorem master {m : ℕ} {P : Finset ℕ} (hP : HpG P)
+    (E : BalG m P) (hm : 10 ≤ m)
     (β : ℕ → ℚ)
-    (hB : ∀ p ∈ P, 1 + 1 / (p : ℚ) ≤ β p ∧ β p ≤ ((p : ℚ) + 1) / ((p : ℚ) - 1))
+    (hB : BndG β P)
     (h4 : ∀ p ∈ P, ∀ c ∈ P, c ∣ p + 1 → (∀ c' : ℕ, c'.Prime → c' ≠ 2 → c' ∣ p + 1 → c ≤ c') →
         β c ≠ ((c : ℚ) + 1) / ((c : ℚ) - 1) → (1 + 1 / (c : ℚ)) * β p ≤ β c)
     (h1 : 1 ≤ β 3 ∧ 1 ≤ β 7 ∧ 1 ≤ β 31 ∧ 1 ≤ β 127)
@@ -499,10 +485,7 @@ theorem R127 {p : ℕ} (hp : p.Prime) (hd : 127 ∣ p + 1)
     (hmin : ∀ c' : ℕ, c'.Prime → c' ≠ 2 → c' ∣ p + 1 → 127 ≤ c') : 32257 ≤ p := by
   by_contra hlt
   have hp2 : p ≠ 2 := by rintro rfl; omega
-  have h2 : 2 ∣ p + 1 := by
-    rcases hp.eq_two_or_odd with h | h
-    · exact absurd h hp2
-    · omega
+  have h2 := tdvd hp hp2
   rcases child_cases (by omega) h2 (by norm_num) (by norm_num) hd hmin with ⟨i, hi⟩ | h
   · have hi8 : i < 8 := by
       by_contra hcon
@@ -515,10 +498,7 @@ theorem R103 {p : ℕ} (hp : p.Prime) (hd : 103 ∣ p + 1)
     (hmin : ∀ c' : ℕ, c'.Prime → c' ≠ 2 → c' ∣ p + 1 → 103 ≤ c') : 823 ≤ p := by
   by_contra hlt
   have hp2 : p ≠ 2 := by rintro rfl; omega
-  have h2 : 2 ∣ p + 1 := by
-    rcases hp.eq_two_or_odd with h | h
-    · exact absurd h hp2
-    · omega
+  have h2 := tdvd hp hp2
   rcases child_cases (by omega) h2 (by norm_num) (by norm_num) hd hmin with ⟨i, hi⟩ | h
   · have hi8 : i < 3 := by
       by_contra hcon
@@ -531,10 +511,7 @@ theorem R7 {p : ℕ} (hp : p.Prime) (h7 : 7 ∣ p + 1) (h3 : ¬ 3 ∣ p + 1) (h5
     (h13 : ¬ 13 ∣ p + 1) (h49 : ¬ 7 * 7 ∣ p + 1) (hne : p ≠ 13) : 223 ≤ p := by
   by_contra hlt
   have hp2 : p ≠ 2 := by rintro rfl; omega
-  have h2 : 2 ∣ p + 1 := by
-    rcases hp.eq_two_or_odd with h | h
-    · exact absurd h hp2
-    · omega
+  have h2 := tdvd hp hp2
   have h14 : 14 ∣ p + 1 := by omega
   obtain ⟨j, hj⟩ := h14
   have hj16 : j < 16 := by omega
@@ -547,10 +524,7 @@ theorem R13 {p : ℕ} (hp : p.Prime) (h13 : 13 ∣ p + 1) (h3 : ¬ 3 ∣ p + 1) 
     (h169 : ¬ 13 * 13 ∣ p + 1) (hne : p ≠ 103) : 1663 ≤ p := by
   by_contra hlt
   have hp2 : p ≠ 2 := by rintro rfl; omega
-  have h2 : 2 ∣ p + 1 := by
-    rcases hp.eq_two_or_odd with h | h
-    · exact absurd h hp2
-    · omega
+  have h2 := tdvd hp hp2
   have h26 : 26 ∣ p + 1 := by omega
   obtain ⟨j, hj⟩ := h26
   have hj64 : j < 64 := by omega
@@ -616,8 +590,8 @@ theorem step_ge {c t p : ℕ} {x y : ℚ} (ht : 2 ≤ t) (hpt : t ≤ p)
     (1 + 1 / (c : ℚ)) * x ≤ y :=
   (mul_le_mul_of_nonneg_left (hx.trans (B_anti ht hpt)) (by positivity)).trans hy
 
-theorem case_odd {m : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)
-    (E : (2 ^ m + 1) * ∏ p ∈ P, (p + 1) = 2 ^ (m + 1) * ∏ p ∈ P, p)
+theorem case_odd {m : ℕ} {P : Finset ℕ} (hP : HpG P)
+    (E : BalG m P)
     (hm : 10 ≤ m) (hodd : m % 2 = 1) : False := by
   obtain ⟨S1, S5, S2, S3, S4a, S4b⟩ := facts hP E
   have h3d : 3 ∣ 2 ^ m + 1 := by
@@ -631,7 +605,7 @@ theorem case_odd {m : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠
   have b127 : β 127 = 64 / 63 := by rw [hβ]; norm_num
   have bd : ∀ c : ℕ, c ≠ 3 → β c = ((c : ℚ) + 1) / ((c : ℚ) - 1) := fun c e3 => by
     rw [hβ, if_neg e3]
-  have hB : ∀ p ∈ P, 1 + 1 / (p : ℚ) ≤ β p ∧ β p ≤ ((p : ℚ) + 1) / ((p : ℚ) - 1) := by
+  have hB : BndG β P := by
     intro p hp
     by_cases e3 : p = 3
     · subst e3; rw [b3]; norm_num
@@ -641,11 +615,10 @@ theorem case_odd {m : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠
     by_cases e3 : c = 3
     · subst e3; exact absurd hd (S3 3 (by norm_num) (by norm_num) h3d p hp)
     exact absurd (bd c e3) hne
-  · rw [b3, b7, b31, b127]; norm_num
-  · rw [b3, b7, b31, b127]; norm_num
+  all_goals rw [b3, b7, b31, b127]; norm_num
 
-theorem case_zero_mod_four {m : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)
-    (E : (2 ^ m + 1) * ∏ p ∈ P, (p + 1) = 2 ^ (m + 1) * ∏ p ∈ P, p)
+theorem case_zero_mod_four {m : ℕ} {P : Finset ℕ} (hP : HpG P)
+    (E : BalG m P)
     (hm : 10 ≤ m) (h4 : m % 4 = 0) : False := by
   obtain ⟨S1, S5, S2, S3, S4a, S4b⟩ := facts hP E
   obtain ⟨k, rfl⟩ : ∃ k, m = k * 4 := ⟨m / 4, by omega⟩
@@ -685,7 +658,7 @@ theorem case_zero_mod_four {m : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime
   have b7 : β 7 = 4 / 3 := by rw [bd 7 (by norm_num) (by omega)]; norm_num
   have b31 : β 31 = 16 / 15 := by rw [bd 31 (by norm_num) (by omega)]; norm_num
   have b127 : β 127 = 64 / 63 := by rw [bd 127 (by norm_num) (by omega)]; norm_num
-  have hB : ∀ p ∈ P, 1 + 1 / (p : ℚ) ≤ β p ∧ β p ≤ ((p : ℚ) + 1) / ((p : ℚ) - 1) := by
+  have hB : BndG β P := by
     intro p hp
     by_cases e3 : p = 3
     · subst e3
@@ -711,8 +684,8 @@ theorem case_zero_mod_four {m : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime
   · rw [b3, b7, b31, b127]
     linarith
 
-theorem case3_pre {m : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)
-    (E : (2 ^ m + 1) * ∏ p ∈ P, (p + 1) = 2 ^ (m + 1) * ∏ p ∈ P, p) (h4 : m % 4 = 2) :
+theorem case3_pre {m : ℕ} {P : Finset ℕ} (hP : HpG P)
+    (E : BalG m P) (h4 : m % 4 = 2) :
     5 ∈ P ∧ 3 ∈ P ∧ (∀ p ∈ P, 3 ∣ p + 1 → p = 5) ∧ (∀ p ∈ P, ¬ 5 ∣ p + 1) := by
   obtain ⟨S1, S5, S2, S3, S4a, S4b⟩ := facts hP E
   have h5d : 5 ∣ 2 ^ m + 1 := by
@@ -724,8 +697,8 @@ theorem case3_pre {m : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p �
   exact ⟨h5, h3, fun p hp hd => S2 3 (by norm_num) (by norm_num) p hp 5 h5 hd (by norm_num),
     fun p hp => S3 5 (by norm_num) (by norm_num) h5d p hp⟩
 
-theorem case3_ii {m : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)
-    (E : (2 ^ m + 1) * ∏ p ∈ P, (p + 1) = 2 ^ (m + 1) * ∏ p ∈ P, p)
+theorem case3_ii {m : ℕ} {P : Finset ℕ} (hP : HpG P)
+    (E : BalG m P)
     (hm : 10 ≤ m) (h4 : m % 4 = 2) (h13 : 13 ∉ P) : False := by
   obtain ⟨h5, h3, T3, T5⟩ := case3_pre hP E h4
   obtain ⟨S1, S5, S2, S3, S4a, S4b⟩ := facts hP E
@@ -739,7 +712,7 @@ theorem case3_ii {m : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠
   have b127 : β 127 = 128 / 127 * (32258 / 32256) := by rw [hβ]; norm_num
   have bd : ∀ c : ℕ, c ≠ 3 → c ≠ 5 → c ≠ 7 → c ≠ 127 → β c = ((c : ℚ) + 1) / ((c : ℚ) - 1) :=
     fun c e3 e5 e7 e127 => by rw [hβ, if_neg e3, if_neg e5, if_neg e7, if_neg e127]
-  have hB : ∀ p ∈ P, 1 + 1 / (p : ℚ) ≤ β p ∧ β p ≤ ((p : ℚ) + 1) / ((p : ℚ) - 1) := by
+  have hB : BndG β P := by
     intro p hp
     by_cases e3 : p = 3
     · subst e3; rw [b3]; norm_num
@@ -774,11 +747,10 @@ theorem case3_ii {m : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠
       rw [b127]
       exact step_ge (t := 32257) (by norm_num) hge (hB p hp).2 (by norm_num)
     exact absurd (bd c e3 e5 e7 e127) hne
-  · rw [b3, b7, b31, b127]; norm_num
-  · rw [b3, b7, b31, b127]; norm_num
+  all_goals rw [b3, b7, b31, b127]; norm_num
 
-theorem case3_iii {m : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)
-    (E : (2 ^ m + 1) * ∏ p ∈ P, (p + 1) = 2 ^ (m + 1) * ∏ p ∈ P, p)
+theorem case3_iii {m : ℕ} {P : Finset ℕ} (hP : HpG P)
+    (E : BalG m P)
     (hm : 10 ≤ m) (h4 : m % 4 = 2) (h7 : 7 ∈ P) (h13 : 13 ∈ P)
     (h103 : 103 ∉ P) : False := by
   obtain ⟨h5, h3, T3, T5⟩ := case3_pre hP E h4
@@ -818,7 +790,7 @@ theorem case3_iii {m : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p �
   have bd : ∀ c : ℕ, c ≠ 3 → c ≠ 5 → c ≠ 7 → c ≠ 13 → c ≠ 31 → c ≠ 127 → β c = ((c : ℚ) + 1) / ((c : ℚ) - 1) :=
     fun c e3 e5 e7 e13 e31 e127 => by
       rw [hβ, if_neg e3, if_neg e5, if_neg e7, if_neg e13, if_neg e31, if_neg e127]
-  have hB : ∀ p ∈ P, 1 + 1 / (p : ℚ) ≤ β p ∧ β p ≤ ((p : ℚ) + 1) / ((p : ℚ) - 1) := by
+  have hB : BndG β P := by
     intro p hp
     by_cases e3 : p = 3
     · subst e3; rw [b3]; norm_num
@@ -866,11 +838,10 @@ theorem case3_iii {m : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p �
       rw [b127]
       exact step_ge (t := 32257) (by norm_num) hge (hB p hp).2 (by norm_num)
     exact absurd (bd c e3 e5 e7 e13 e31 e127) hne
-  · rw [b3, b7, b31, b127]; norm_num
-  · rw [b3, b7, b31, b127]; norm_num
+  all_goals rw [b3, b7, b31, b127]; norm_num
 
-theorem case3_iv {m : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)
-    (E : (2 ^ m + 1) * ∏ p ∈ P, (p + 1) = 2 ^ (m + 1) * ∏ p ∈ P, p)
+theorem case3_iv {m : ℕ} {P : Finset ℕ} (hP : HpG P)
+    (E : BalG m P)
     (hm : 10 ≤ m) (h4 : m % 4 = 2) (h7 : 7 ∈ P) (h13 : 13 ∈ P)
     (h103 : 103 ∈ P) : False := by
   obtain ⟨h5, h3, T3, T5⟩ := case3_pre hP E h4
@@ -921,7 +892,7 @@ theorem case3_iv {m : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠
       β c = ((c : ℚ) + 1) / ((c : ℚ) - 1) :=
     fun c e3 e5 e7 e13 e103 e31 e127 => by
       rw [hβ, if_neg e3, if_neg e5, if_neg e7, if_neg e13, if_neg e103, if_neg e31, if_neg e127]
-  have hB : ∀ p ∈ P, 1 + 1 / (p : ℚ) ≤ β p ∧ β p ≤ ((p : ℚ) + 1) / ((p : ℚ) - 1) := by
+  have hB : BndG β P := by
     intro p hp
     by_cases e3 : p = 3
     · subst e3; rw [b3]; norm_num
@@ -964,11 +935,10 @@ theorem case3_iv {m : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠
     by_cases e127 : c = 127
     · subst e127; exact absurd hc h127
     exact absurd (bd c e3 e5 e7 e13 e103 e31 e127) hne
-  · rw [b3, b7, b31, b127]; norm_num
-  · rw [b3, b7, b31, b127]; norm_num
+  all_goals rw [b3, b7, b31, b127]; norm_num
 
-theorem big {m : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)
-    (E : (2 ^ m + 1) * ∏ p ∈ P, (p + 1) = 2 ^ (m + 1) * ∏ p ∈ P, p) (hm : 10 ≤ m) : False := by
+theorem big {m : ℕ} {P : Finset ℕ} (hP : HpG P)
+    (E : BalG m P) (hm : 10 ≤ m) : False := by
   have h : m % 4 = 0 ∨ m % 4 = 1 ∨ m % 4 = 2 ∨ m % 4 = 3 := by omega
   rcases h with h | h | h | h
   · exact case_zero_mod_four hP E hm h

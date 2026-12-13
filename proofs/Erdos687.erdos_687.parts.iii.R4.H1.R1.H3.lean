@@ -1,219 +1,138 @@
+-- The argument is the merged proof of the identical statement, retargeted to this step.
 import OMAReductions.R_Erdos687_erdos_687_parts_iii_R4_H1_R1
 import Mathlib
 
--- Step Erdos687.erdos_687.parts.iii.R4.H1.R1.H3: hypothesis H3 of reduction Erdos687.erdos_687.parts.iii.R4.H1.R1
--- Credit: @sebastianbachmaier
--- H3 := ∀ᶠ n : ℕ in atTop,   ((fun n : ℕ => ⌊(n : ℝ) ^ (33/50 : ℝ)⌋₊ / 2) n : ℝ)^2/4 < (fun (f : ℕ → ℝ) (a h : ℕ) =>   f (a + 2*h) - 2 * f (a+h) + f a) (fun n : ℕ => ∑ k ∈ Finset.range n,   (ArithmeticFunction.vonMangoldt k : ℝ) * ((n : ℝ) - k)) (n+1) ((fun n : ℕ => ⌊(n : ℝ) ^ (33/50 : ℝ)⌋₊ / 2) n) →   ∃ p : ℕ, p.Prime ∧ n < p ∧ (p-n)^3 ≤ n^2
+-- Proof of Erdos687.erdos_687.parts.iii.R3.H1.R2.H3
+-- Credit: @carterleffen
 
-open Filter
+/-!
+# Prime extraction from the second difference of `ψ₁`
 
-namespace OMAH3aux
-
--- First differences of the weighted von Mangoldt sum lie between d * P a and d * P (a + d),
--- where P m is the plain von Mangoldt sum below m.
-lemma diff_bounds (a d : ℕ) :
-    (d : ℝ) * ∑ k ∈ Finset.range a, (ArithmeticFunction.vonMangoldt k : ℝ) ≤
-      (∑ k ∈ Finset.range (a + d),
-          (ArithmeticFunction.vonMangoldt k : ℝ) * (((a + d : ℕ) : ℝ) - k))
-        - ∑ k ∈ Finset.range a, (ArithmeticFunction.vonMangoldt k : ℝ) * ((a : ℝ) - k) ∧
-    (∑ k ∈ Finset.range (a + d),
-          (ArithmeticFunction.vonMangoldt k : ℝ) * (((a + d : ℕ) : ℝ) - k))
-        - ∑ k ∈ Finset.range a, (ArithmeticFunction.vonMangoldt k : ℝ) * ((a : ℝ) - k) ≤
-      (d : ℝ) * ∑ k ∈ Finset.range (a + d), (ArithmeticFunction.vonMangoldt k : ℝ) := by
-  have e1 := Finset.sum_range_add
-    (fun k : ℕ => (ArithmeticFunction.vonMangoldt k : ℝ) * (((a + d : ℕ) : ℝ) - (k : ℝ))) a d
-  have e3 := Finset.sum_range_add (fun k : ℕ => (ArithmeticFunction.vonMangoldt k : ℝ)) a d
-  have e2 : ∑ k ∈ Finset.range a,
-        (ArithmeticFunction.vonMangoldt k : ℝ) * (((a + d : ℕ) : ℝ) - (k : ℝ))
-      = ∑ k ∈ Finset.range a, (ArithmeticFunction.vonMangoldt k : ℝ) * ((a : ℝ) - k)
-        + (d : ℝ) * ∑ k ∈ Finset.range a, (ArithmeticFunction.vonMangoldt k : ℝ) := by
-    rw [Finset.mul_sum, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl (fun k _ => ?_)
+Proves `H3` of `Erdos687.erdos_687.parts.iii.R3.H1.R2`: eventually, if
+`(h n)^2 / 4 < Δ²_{h n} ψ₁(n + 1)` with `h n = ⌊n^(33/50)⌋₊ / 2`, then there exists a prime
+`p` with `n < p` and `(p - n)^3 ≤ n^2`, using the tent upper bound and Mathlib's
+`Chebyshev.psi_sub_theta_le_mul_sqrt`.
+-/
+section
+namespace Cramer
+open ArithmeticFunction Finset
+noncomputable def vdr (n : ℕ) : ℝ := ∑ k ∈ range n, (Λ k : ℝ) * ((n : ℝ) - k)
+lemma viB (n : ℕ) (hn : 1 ≤ n) :
+    vdr n = n * ∑ k ∈ range n, (Λ k : ℝ) * (1 - (k : ℝ) / n) := by
+  rw [vdr, mul_sum]
+  refine sum_congr rfl fun k _ => ?_
+  have : (n : ℝ) ≠ 0 := by positivity
+  field_simp
+lemma veh {n N : ℕ} (hn : n ≤ N) :
+    vdr n = ∑ k ∈ range N, (Λ k : ℝ) * max ((n : ℝ) - k) 0 := by
+  rw [vdr]
+  rw [← sum_subset (range_subset_range.mpr hn)]
+  · refine sum_congr rfl fun k hk => ?_
+    have : (k : ℝ) < n := by exact_mod_cast mem_range.mp hk
+    rw [max_eq_left (by linarith)]
+  · intro k _ hk
+    have : (n : ℝ) ≤ k := by exact_mod_cast not_lt.mp (by simpa using hk)
+    rw [max_eq_right (by linarith), mul_zero]
+theorem vgv (a h : ℕ) :
+    vdr (a + 2 * h) - 2 * vdr (a + h) + vdr a
+      ≤ h * ∑ k ∈ Ico a (a + 2 * h), (Λ k : ℝ) := by
+  set b := a + 2 * h
+  rw [veh (N := b) le_rfl, veh (N := b) (by omega),
+    veh (n := a) (N := b) (by omega), mul_sum, ← sum_sub_distrib,
+    ← sum_add_distrib]
+  rw [← sum_range_add_sum_Ico _ (show a ≤ b by omega)]
+  have h0 : ∑ k ∈ range a, ((Λ k : ℝ) * max ((b : ℝ) - k) 0 - 2 * ((Λ k : ℝ) *
+      max (((a + h : ℕ) : ℝ) - k) 0) + (Λ k : ℝ) * max ((a : ℝ) - k) 0) = 0 := by
+    refine sum_eq_zero fun k hk => ?_
+    have hk' : (k : ℝ) < a := by exact_mod_cast mem_range.mp hk
+    have hb : (b : ℝ) = a + 2 * h := by simp [b]
     push_cast
+    have hh : (0 : ℝ) ≤ h := h.cast_nonneg
+    rw [max_eq_left (by rw [hb]; linarith), max_eq_left (by linarith),
+      max_eq_left (by linarith), hb]
     ring
-  have e4 : 0 ≤ ∑ j ∈ Finset.range d,
-      (ArithmeticFunction.vonMangoldt (a + j) : ℝ) * (((a + d : ℕ) : ℝ) - ((a + j : ℕ) : ℝ)) := by
-    refine Finset.sum_nonneg (fun j hj => mul_nonneg ArithmeticFunction.vonMangoldt_nonneg ?_)
-    have hjd : (j : ℝ) ≤ (d : ℝ) := by exact_mod_cast (Finset.mem_range.mp hj).le
-    push_cast
-    linarith
-  have e5 : ∑ j ∈ Finset.range d,
-      (ArithmeticFunction.vonMangoldt (a + j) : ℝ) * (((a + d : ℕ) : ℝ) - ((a + j : ℕ) : ℝ))
-      ≤ (d : ℝ) * ∑ j ∈ Finset.range d, (ArithmeticFunction.vonMangoldt (a + j) : ℝ) := by
-    rw [Finset.mul_sum]
-    refine Finset.sum_le_sum (fun j _ => ?_)
-    have h0 : (0 : ℝ) ≤ ArithmeticFunction.vonMangoldt (a + j) :=
-      ArithmeticFunction.vonMangoldt_nonneg
-    have hj0 : (0 : ℝ) ≤ (j : ℝ) := Nat.cast_nonneg j
-    have hm := mul_nonneg h0 hj0
-    push_cast
-    nlinarith [hm]
-  have e6 : (d : ℝ) * ∑ k ∈ Finset.range (a + d), (ArithmeticFunction.vonMangoldt k : ℝ)
-      = (d : ℝ) * (∑ k ∈ Finset.range a, (ArithmeticFunction.vonMangoldt k : ℝ)
-        + ∑ j ∈ Finset.range d, (ArithmeticFunction.vonMangoldt (a + j) : ℝ)) := by
-    rw [e3]
-  constructor
-  · linarith
-  · linarith
+  rw [h0, zero_add, Finset.mul_sum]
+  refine sum_le_sum fun k hk => ?_
+  obtain ⟨hk1, hk2⟩ := mem_Ico.mp hk
+  have hΛ : (0 : ℝ) ≤ Λ k := vonMangoldt_nonneg
+  have hak : (a : ℝ) ≤ k := by exact_mod_cast hk1
+  have hkb : (k : ℝ) < a + 2 * h := by exact_mod_cast hk2
+  have hb : (b : ℝ) = a + 2 * h := by simp [b]
+  rw [max_eq_right (show (a : ℝ) - k ≤ 0 by linarith), hb]
+  push_cast
+  have key : max ((a : ℝ) + 2 * h - k) 0 - 2 * max ((a : ℝ) + h - k) 0 ≤ h := by
+    rcases le_total ((a : ℝ) + h) k with h1 | h1
+    · rw [max_eq_right (show (a : ℝ) + h - k ≤ 0 by linarith),
+        max_eq_left (show (0 : ℝ) ≤ a + 2 * h - k by linarith)]; linarith
+    · rw [max_eq_left (show (0 : ℝ) ≤ a + h - k by linarith),
+        max_eq_left (show (0 : ℝ) ≤ a + 2 * h - k by linarith)]; linarith
+  nlinarith
+end Cramer
+end
+namespace R3Arithmetic
+open Filter ArithmeticFunction Finset Cramer
 
--- If there is no prime in (n, n + 2h], the second difference is at most h times the
--- prime power mass below n + 2h.
-lemma second_diff_le (n h : ℕ) (hn1 : 1 ≤ n)
-    (hnp : ∀ p : ℕ, p.Prime → n < p → n + 2 * h < p) :
-    (∑ k ∈ Finset.range (n + 1 + 2 * h),
-        (ArithmeticFunction.vonMangoldt k : ℝ) * (((n + 1 + 2 * h : ℕ) : ℝ) - k))
-      - 2 * (∑ k ∈ Finset.range (n + 1 + h),
-        (ArithmeticFunction.vonMangoldt k : ℝ) * (((n + 1 + h : ℕ) : ℝ) - k))
-      + (∑ k ∈ Finset.range (n + 1),
-        (ArithmeticFunction.vonMangoldt k : ℝ) * (((n + 1 : ℕ) : ℝ) - k))
-    ≤ (h : ℝ) * (2 * Real.sqrt ((n + 2 * h : ℕ) : ℝ) * Real.log ((n + 2 * h : ℕ) : ℝ)) := by
-  have hA := (diff_bounds (n + 1 + h) h).2
-  have hB := (diff_bounds (n + 1) h).1
-  have e : n + 1 + 2 * h = n + 1 + h + h := by omega
-  rw [e]
-  have hS : ∑ k ∈ Finset.range (n + 1 + h + h), (ArithmeticFunction.vonMangoldt k : ℝ)
-      - ∑ k ∈ Finset.range (n + 1), (ArithmeticFunction.vonMangoldt k : ℝ)
-      ≤ 2 * Real.sqrt ((n + 2 * h : ℕ) : ℝ) * Real.log ((n + 2 * h : ℕ) : ℝ) := by
-    have hI := Finset.sum_Ico_eq_sub (fun k : ℕ => (ArithmeticFunction.vonMangoldt k : ℝ))
-      (by omega : n + 1 ≤ n + 1 + h + h)
-    have key := Chebyshev.psi_sub_theta_eq_sum_not_prime ((n + 2 * h : ℕ) : ℝ)
-    rw [Nat.floor_natCast] at key
-    have h1N : (1 : ℝ) ≤ ((n + 2 * h : ℕ) : ℝ) := by
-      exact_mod_cast (by omega : 1 ≤ n + 2 * h)
-    have hle := Chebyshev.psi_sub_theta_le (x := ((n + 2 * h : ℕ) : ℝ)) h1N
-    rw [key] at hle
-    have hsub : ∑ k ∈ Finset.Ico (n + 1) (n + 1 + h + h), (ArithmeticFunction.vonMangoldt k : ℝ)
-        ≤ 2 * Real.sqrt ((n + 2 * h : ℕ) : ℝ) * Real.log ((n + 2 * h : ℕ) : ℝ) := by
-      refine le_trans (Finset.sum_le_sum_of_subset_of_nonneg ?_ ?_) hle
-      · intro k hk
-        rw [Finset.mem_Ico] at hk
-        rw [Finset.mem_filter, Finset.mem_Ioc]
-        refine ⟨⟨by omega, by omega⟩, fun hp => ?_⟩
-        have hlt := hnp k hp (by omega)
-        omega
-      · intro _ _ _
-        exact ArithmeticFunction.vonMangoldt_nonneg
-    linarith
-  have hH0 : (0 : ℝ) ≤ (h : ℝ) := Nat.cast_nonneg h
-  have hm := mul_le_mul_of_nonneg_left hS hH0
-  linarith
+theorem arithmetic_leaf : OMA.R_Erdos687_erdos_687_parts_iii_R4_H1_R1.H3 := by
+  obtain ⟨C, hC⟩ := Chebyshev.psi_sub_theta_le_mul_sqrt
+  have ht : Tendsto (fun n : ℕ => (n:ℝ) ^ (4/25:ℝ)) atTop atTop :=
+    (tendsto_rpow_atTop (by norm_num)).comp tendsto_natCast_atTop_atTop
+  filter_upwards [ht.eventually (eventually_ge_atTop (16 * |C| + 4)), eventually_ge_atTop 1] with n hg hn
+  let h := (fun n : ℕ => ⌊(n : ℝ) ^ (33/50 : ℝ)⌋₊ / 2) n
+  let a := n+1
+  let Y := a+2*h
+  have hn1 : (1:ℝ) ≤ n := by exact_mod_cast hn
+  have hn0 : (0:ℝ) < n := lt_of_lt_of_le zero_lt_one hn1
+  have hfl := Nat.lt_floor_add_one ((n:ℝ) ^ (33/50:ℝ))
+  have h2 : 2*h ≤ ⌊(n:ℝ)^(33/50:ℝ)⌋₊ := by dsimp [h]; omega
+  have h2' : ⌊(n:ℝ)^(33/50:ℝ)⌋₊ ≤ 2*h+1 := by dsimp [h]; omega
+  have hu : ((2*h:ℕ):ℝ) ≤ (n:ℝ)^(33/50:ℝ) :=
+    (Nat.cast_le.mpr h2).trans (Nat.floor_le (by positivity))
+  have hsmall : (n:ℝ)^(33/50:ℝ) ≤ n := by
+    simpa using Real.rpow_le_rpow_of_exponent_le hn1 (show (33/50:ℝ) ≤ 1 by norm_num)
+  have hy : (Y:ℝ) ≤ 4*n := by dsimp [Y,a]; push_cast at hu ⊢; linarith
+  have hs : Real.sqrt Y ≤ 2 * Real.sqrt n := by
+    calc _ ≤ Real.sqrt (4 * (n:ℝ)) := Real.sqrt_le_sqrt hy
+         _ = _ := by rw [Real.sqrt_mul (by norm_num)]; norm_num
+  have hs1 : (1:ℝ) ≤ Real.sqrt n := by simpa using Real.sqrt_le_sqrt hn1
+  have he : (n:ℝ)^(33/50:ℝ) = Real.sqrt n * (n:ℝ)^(4/25:ℝ) := by
+    rw [Real.sqrt_eq_rpow, ← Real.rpow_add hn0]; norm_num
+  have hc : 4 * (C * Real.sqrt Y) ≤ (h:ℝ) := by
+    have f' : (⌊(n:ℝ)^(33/50:ℝ)⌋₊ : ℝ) ≤ 2*(h:ℝ)+1 := by exact_mod_cast h2'
+    change 16 * |C| + 4 ≤ (n:ℝ) ^ (4/25:ℝ) at hg
+    have m1 := mul_le_mul_of_nonneg_left hg (Real.sqrt_nonneg (n:ℝ))
+    have m2 := mul_le_mul_of_nonneg_left hs (abs_nonneg C)
+    have m3 := mul_le_mul_of_nonneg_right (le_abs_self C) (Real.sqrt_nonneg (Y:ℝ))
+    rw [he] at hfl f'
+    nlinarith
+  intro hbig
+  by_contra! hbad
+  have hnop : ∀ k ∈ Ico a Y, ¬ k.Prime := by
+    intro k hk hkp
+    have hk' := Finset.mem_Ico.mp hk
+    have hnlt : n < k := by dsimp [a] at hk'; omega
+    have hk2 : k-n ≤ 2*h := by dsimp [a,Y] at hk'; omega
+    have hle : ((k-n:ℕ):ℝ) ≤ (n:ℝ)^(2/3:ℝ) :=
+      ((Nat.cast_le.mpr hk2).trans hu).trans (Real.rpow_le_rpow_of_exponent_le hn1 (by norm_num))
+    have hpow := pow_le_pow_left₀ (by positivity : (0:ℝ) ≤ (k-n:ℕ)) hle 3
+    rw [← Real.rpow_mul_natCast hn0.le] at hpow
+    norm_num at hpow
+    exact (not_lt_of_ge (by exact_mod_cast hpow)) (hbad k hkp hnlt)
+  have hsub : Ico a Y ⊆ (Ioc 0 ⌊(Y:ℝ)⌋₊).filter (fun k => ¬ k.Prime) := by
+    intro k hk
+    have hk' := Finset.mem_Ico.mp hk
+    rw [Finset.mem_filter,Finset.mem_Ioc,Nat.floor_natCast]
+    exact ⟨⟨by dsimp [a] at hk'; omega, hk'.2.le⟩,hnop k hk⟩
+  have hsum : ∑ k ∈ Ico a Y, (vonMangoldt k : ℝ) ≤ C * Real.sqrt Y := by
+    calc _ ≤ ∑ k ∈ (Ioc 0 ⌊(Y:ℝ)⌋₊).filter (fun k => ¬ k.Prime), (vonMangoldt k : ℝ) :=
+            Finset.sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _ => vonMangoldt_nonneg)
+         _ = Chebyshev.psi Y - Chebyshev.theta Y := (Chebyshev.psi_sub_theta_eq_sum_not_prime _).symm
+         _ ≤ _ := hC _
+  have htent := vgv a h
+  change (h:ℝ)^2/4 < vdr (a+2*h) - 2*vdr (a+h) + vdr a at hbig
+  have hle := mul_le_mul_of_nonneg_left hsum (Nat.cast_nonneg h)
+  have hle' := mul_le_mul_of_nonneg_left hc (Nat.cast_nonneg h)
+  change _ ≤ (h : ℝ) * (∑ k ∈ Ico a Y, (vonMangoldt k : ℝ)) at htent
+  nlinarith
 
--- Size estimate: 2 * sqrt N * log N ≤ 40 * x ^ (3/5) when 1 ≤ N ≤ 2 x.
-lemma analytic (x N : ℝ) (hN1 : 1 ≤ N) (hN2 : N ≤ 2 * x) :
-    2 * Real.sqrt N * Real.log N ≤ 40 * x ^ (3/5 : ℝ) := by
-  have hN0 : 0 < N := by linarith
-  have hx0 : 0 ≤ x := by linarith
-  have h1 : Real.sqrt N = N ^ (1/2 : ℝ) := Real.sqrt_eq_rpow N
-  have h2 : Real.log N ≤ N ^ (1/10 : ℝ) / (1/10 : ℝ) :=
-    Real.log_le_rpow_div hN0.le (by norm_num)
-  have h3 : N ^ (1/2 : ℝ) * N ^ (1/10 : ℝ) = N ^ (3/5 : ℝ) := by
-    rw [← Real.rpow_add hN0]
-    norm_num
-  have h4 : N ^ (3/5 : ℝ) ≤ (2 * x) ^ (3/5 : ℝ) :=
-    Real.rpow_le_rpow hN0.le hN2 (by norm_num)
-  have h5 : (2 * x) ^ (3/5 : ℝ) = (2 : ℝ) ^ (3/5 : ℝ) * x ^ (3/5 : ℝ) :=
-    Real.mul_rpow (by norm_num) hx0
-  have h6 : (2 : ℝ) ^ (3/5 : ℝ) ≤ 2 := by
-    calc (2 : ℝ) ^ (3/5 : ℝ) ≤ (2 : ℝ) ^ (1 : ℝ) :=
-          Real.rpow_le_rpow_of_exponent_le (by norm_num) (by norm_num)
-      _ = 2 := Real.rpow_one 2
-  have hu0 : 0 ≤ x ^ (3/5 : ℝ) := Real.rpow_nonneg hx0 _
-  have hs0 : 0 ≤ N ^ (1/2 : ℝ) := Real.rpow_nonneg hN0.le _
-  have h7 : (2 : ℝ) ^ (3/5 : ℝ) * x ^ (3/5 : ℝ) ≤ 2 * x ^ (3/5 : ℝ) :=
-    mul_le_mul_of_nonneg_right h6 hu0
-  have h8 : 2 * N ^ (1/2 : ℝ) * Real.log N
-      ≤ 2 * N ^ (1/2 : ℝ) * (N ^ (1/10 : ℝ) / (1/10 : ℝ)) :=
-    mul_le_mul_of_nonneg_left h2 (mul_nonneg (by norm_num) hs0)
-  have h9 : 2 * N ^ (1/2 : ℝ) * (N ^ (1/10 : ℝ) / (1/10 : ℝ))
-      = 20 * (N ^ (1/2 : ℝ) * N ^ (1/10 : ℝ)) := by ring
-  rw [h1]
-  rw [h3] at h9
-  rw [h5] at h4
-  linarith
-
--- The step with the floor generalised to F.
-lemma core (n F h : ℕ) (hh : h = F / 2)
-    (hF1 : (F : ℝ) ≤ (n : ℝ) ^ (33/50 : ℝ)) (hF2 : (n : ℝ) ^ (33/50 : ℝ) < (F : ℝ) + 1)
-    (hg : 322 ≤ (n : ℝ) ^ (3/50 : ℝ)) :
-    (h : ℝ)^2/4 <
-      (∑ k ∈ Finset.range (n + 1 + 2 * h),
-          (ArithmeticFunction.vonMangoldt k : ℝ) * (((n + 1 + 2 * h : ℕ) : ℝ) - k))
-        - 2 * (∑ k ∈ Finset.range (n + 1 + h),
-          (ArithmeticFunction.vonMangoldt k : ℝ) * (((n + 1 + h : ℕ) : ℝ) - k))
-        + (∑ k ∈ Finset.range (n + 1),
-          (ArithmeticFunction.vonMangoldt k : ℝ) * (((n + 1 : ℕ) : ℝ) - k)) →
-    ∃ p : ℕ, p.Prime ∧ n < p ∧ (p - n)^3 ≤ n^2 := by
-  intro hD
-  have hn1 : 1 ≤ n := by
-    by_contra hc
-    have h0 : n = 0 := by omega
-    rw [h0, Nat.cast_zero, Real.zero_rpow (by norm_num : (3/50 : ℝ) ≠ 0)] at hg
-    norm_num at hg
-  have hx1 : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn1
-  have hx0 : (0 : ℝ) < (n : ℝ) := by linarith
-  have h2a : 2 * h ≤ F := by omega
-  have h2b : F ≤ 2 * h + 1 := by omega
-  have h2aR : 2 * (h : ℝ) ≤ (F : ℝ) := by exact_mod_cast h2a
-  have h2bR : (F : ℝ) ≤ 2 * (h : ℝ) + 1 := by exact_mod_cast h2b
-  have hcube : F ^ 3 ≤ n ^ 2 := by
-    have c1 : (F : ℝ) ^ 3 ≤ ((n : ℝ) ^ (33/50 : ℝ)) ^ 3 :=
-      pow_le_pow_left₀ (Nat.cast_nonneg F) hF1 3
-    have c2 : ((n : ℝ) ^ (33/50 : ℝ)) ^ 3 = (n : ℝ) ^ (99/50 : ℝ) := by
-      rw [← Real.rpow_natCast, ← Real.rpow_mul hx0.le]
-      norm_num
-    have c3 : (n : ℝ) ^ (99/50 : ℝ) ≤ (n : ℝ) ^ (2 : ℝ) :=
-      Real.rpow_le_rpow_of_exponent_le hx1 (by norm_num)
-    have c4 : (n : ℝ) ^ (2 : ℝ) = (n : ℝ) ^ 2 := Real.rpow_two _
-    have c5 : (F : ℝ) ^ 3 ≤ (n : ℝ) ^ 2 :=
-      calc (F : ℝ) ^ 3 ≤ ((n : ℝ) ^ (33/50 : ℝ)) ^ 3 := c1
-        _ = (n : ℝ) ^ (99/50 : ℝ) := c2
-        _ ≤ (n : ℝ) ^ (2 : ℝ) := c3
-        _ = (n : ℝ) ^ 2 := c4
-    exact_mod_cast c5
-  by_cases hex : ∃ p : ℕ, p.Prime ∧ n < p ∧ p ≤ n + 2 * h
-  · obtain ⟨p, hp, hnp, hpl⟩ := hex
-    refine ⟨p, hp, hnp, ?_⟩
-    have hpn : p - n ≤ F := by omega
-    exact le_trans (Nat.pow_le_pow_left hpn 3) hcube
-  · exfalso
-    have hnp : ∀ p : ℕ, p.Prime → n < p → n + 2 * h < p := by
-      intro p hp hlt
-      by_contra hc
-      exact hex ⟨p, hp, hlt, by omega⟩
-    have hS := second_diff_le n h hn1 hnp
-    have hN1 : (1 : ℝ) ≤ ((n + 2 * h : ℕ) : ℝ) := by
-      exact_mod_cast (by omega : 1 ≤ n + 2 * h)
-    have hrx : (n : ℝ) ^ (33/50 : ℝ) ≤ (n : ℝ) := by
-      calc (n : ℝ) ^ (33/50 : ℝ) ≤ (n : ℝ) ^ (1 : ℝ) :=
-            Real.rpow_le_rpow_of_exponent_le hx1 (by norm_num)
-        _ = (n : ℝ) := Real.rpow_one _
-    have hN2 : ((n + 2 * h : ℕ) : ℝ) ≤ 2 * (n : ℝ) := by
-      push_cast
-      linarith
-    have hA := analytic (n : ℝ) ((n + 2 * h : ℕ) : ℝ) hN1 hN2
-    have hsplit : (n : ℝ) ^ (33/50 : ℝ) = (n : ℝ) ^ (3/5 : ℝ) * (n : ℝ) ^ (3/50 : ℝ) := by
-      rw [← Real.rpow_add hx0]
-      norm_num
-    have hu1 : 1 ≤ (n : ℝ) ^ (3/5 : ℝ) := Real.one_le_rpow hx1 (by norm_num)
-    have hu0 : 0 ≤ (n : ℝ) ^ (3/5 : ℝ) := by linarith
-    have hH0 : (0 : ℝ) ≤ (h : ℝ) := Nat.cast_nonneg h
-    have hr : 322 * (n : ℝ) ^ (3/5 : ℝ) ≤ (n : ℝ) ^ (33/50 : ℝ) := by
-      have hm := mul_le_mul_of_nonneg_left hg hu0
-      rw [hsplit]
-      linarith
-    have hH : 160 * (n : ℝ) ^ (3/5 : ℝ) ≤ (h : ℝ) := by linarith
-    have hlt := lt_of_lt_of_le hD hS
-    have h7 := mul_le_mul_of_nonneg_left hA hH0
-    have h8 := mul_le_mul_of_nonneg_left hH hH0
-    nlinarith [hlt, h7, h8]
-
-end OMAH3aux
-
-theorem OMA.solution : OMA.R_Erdos687_erdos_687_parts_iii_R4_H1_R1.H3 := by
-  unfold OMA.R_Erdos687_erdos_687_parts_iii_R4_H1_R1.H3
-  have ht := ((tendsto_rpow_atTop (by norm_num : (0:ℝ) < 3/50)).comp
-    tendsto_natCast_atTop_atTop).eventually (eventually_ge_atTop (322 : ℝ))
-  filter_upwards [ht] with n hg
-  change 322 ≤ (n : ℝ) ^ (3/50 : ℝ) at hg
-  exact OMAH3aux.core n ⌊(n : ℝ) ^ (33/50 : ℝ)⌋₊ (⌊(n : ℝ) ^ (33/50 : ℝ)⌋₊ / 2) rfl
-    (Nat.floor_le (Real.rpow_nonneg (Nat.cast_nonneg n) _)) (Nat.lt_floor_add_one _) hg
+end R3Arithmetic
+theorem OMA.solution : OMA.R_Erdos687_erdos_687_parts_iii_R4_H1_R1.H3 := R3Arithmetic.arithmetic_leaf

@@ -1,6 +1,10 @@
 import OMAStatements.S_arxiv_2609_01562
 import Mathlib
 
+open OMA
+open OMA.S_arxiv_2609_01562
+open Nat
+
 /-!
 Proof of the conjecture of arXiv:2609.01562 (J. Gil, Z. Liang, A. Odetola, M. Weiner, Points of maximal
 traffic on a grid with obstruction): for `n ≥ 496` and an obstruction `B = (b, n-b)` on the antidiagonal,
@@ -14,11 +18,11 @@ It suffices to show `N(A) < N(1,1)` for every inner point `A` other than `(1,1)`
   `T(A) ≤ 6 C(2n-4,n-2) < N(1,1)`                         (`T_bound`, `gen_gap`).
 * The four boundary points `(1,0),(0,1),(n,n-1),(n-1,n)` have explicit values, and
   `N(boundary) < N(1,1)` follows from the KEY inequality
-  `f n b := C(n,b)^2 * b * (n+1-2b) < G n := (n-1) * C(2n-2,n-1)`     (`keyZ`, `keyZ'`).
+  `f n b := C(n,b)^2 * b * (n+1-2b) < G n := (n-1) * C(2n-2,n-1)`     (`kZ`, `kZ'`).
 * KEY for `496 ≤ n < 6002`: a kernel-checked walk along the ridge `b*(n)` (`stair`), sound because
-  `b ↦ f n b` is unimodal (`f_le_of_pk`).
-* KEY for `n ≥ 6000`: `C(n,b) ≤ C(n,n/2) * exp(-(..))` (`gauss_real`), `x e^{-x} ≤ 1/e`,
-  and the central estimate `2 n C(n,n/2)^4 ≤ 41 C(2n-2,n-1)^2` (`central_bound`).
+  `b ↦ f n b` is unimodal (`flp`).
+* KEY for `n ≥ 6000`: `C(n,b) ≤ C(n,n/2) * exp(-(..))` (`gr`), `x e^{-x} ≤ 1/e`,
+  and the central estimate `2 n C(n,n/2)^4 ≤ 41 C(2n-2,n-1)^2` (`cbn`).
 -/
 
 /-- `f n b = C(n,b)^2 * b * (n+1-2b)` (natural subtraction: it is `0` when `2b ≥ n+1`). -/
@@ -40,23 +44,23 @@ def OMA.pk (n b : ℕ) : Bool :=
 def OMA.stair : ℕ → ℕ → ℕ → ℕ → ℕ → Bool
   | 0, _, _, _, _ => true
   | k + 1, n, b, c, g =>
-    (decide (n < 496) || (OMA.pk n b && decide (c ^ 2 * b * (n + 1 - 2 * b) < (n - 1) * g))) &&
-    (if OMA.pk (n + 1) b then
-        OMA.stair k (n + 1) b (c * (n + 1) / (n + 1 - b)) (g * (2 * (2 * n - 1)) / n)
+    (decide (n < 496) || (pk n b && decide (c ^ 2 * b * (n + 1 - 2 * b) < (n - 1) * g))) &&
+    (if pk (n + 1) b then
+        stair k (n + 1) b (c * (n + 1) / (n + 1 - b)) (g * (2 * (2 * n - 1)) / n)
      else
-        OMA.stair k (n + 1) (b + 1) (c * (n + 1) / (b + 1)) (g * (2 * (2 * n - 1)) / n))
+        stair k (n + 1) (b + 1) (c * (n + 1) / (b + 1)) (g * (2 * (2 * n - 1)) / n))
 
 /-- The kernel evaluates the walk from `n = 2` (where `C(2,1) = 2`, `C(2,1) = 2`) up to `n = 6001`. -/
-theorem OMA.stair_ok : OMA.stair 6000 2 1 2 2 = true := by decide +kernel
+theorem OMA.stair_ok : stair 6000 2 1 2 2 = true := by decide +kernel
 
 /-! ## Unimodality in `b` and soundness of the walk -/
 
 /- Why: `C(n,b+1) (b+1) = C(n,b) (n-b)` (`Nat.choose_succ_right_eq`), and
 `n + 1 - 2 (b+1) = n - 1 - 2 b` also for truncated subtraction.  No hypotheses needed. -/
-theorem OMA.f_succ_mul (n b : ℕ) :
-    OMA.f n (b + 1) * ((b + 1) * b * (n + 1 - 2 * b)) =
-      OMA.f n b * ((n - b) ^ 2 * (n - 1 - 2 * b)) := by
-  unfold OMA.f
+theorem OMA.fsm (n b : ℕ) :
+    f n (b + 1) * ((b + 1) * b * (n + 1 - 2 * b)) =
+      f n b * ((n - b) ^ 2 * (n - 1 - 2 * b)) := by
+  unfold f
   have h := Nat.choose_succ_right_eq n b
   have e : n + 1 - 2 * (b + 1) = n - 1 - 2 * b := by omega
   rw [e]
@@ -92,8 +96,8 @@ theorem OMA.p3_cert_left_mono (n j d : ℕ)
 /-- One step to the right of the peak: with `n = 2 b + j`, the certificate gives `f n (b+1) ≤ f n b`. -/
 theorem OMA.p3_step_right (b j : ℕ) (hb : 1 ≤ b)
     (hP : 2 * (2 * b + j) * j ^ 2 + j ≤ (2 * b + j) ^ 2 + (2 * b + j) * j + (2 * b + j)) :
-    OMA.f (2 * b + j) (b + 1) ≤ OMA.f (2 * b + j) b := by
-  have h := OMA.f_succ_mul (2 * b + j) b
+    f (2 * b + j) (b + 1) ≤ f (2 * b + j) b := by
+  have h := fsm (2 * b + j) b
   have e1 : 2 * b + j + 1 - 2 * b = j + 1 := by omega
   have e2 : 2 * b + j - b = b + j := by omega
   have e3 : 2 * b + j - 1 - 2 * b = j - 1 := by omega
@@ -115,8 +119,8 @@ theorem OMA.p3_step_right (b j : ℕ) (hb : 1 ≤ b)
 /-- One step on the left of the peak: with `n = 2 b + j`, `j ≥ 2`, the certificate gives `f n b ≤ f n (b+1)`. -/
 theorem OMA.p3_step_left (b j : ℕ) (hj : 2 ≤ j)
     (hP : (2 * b + j) ^ 2 + (2 * b + j) * j + (2 * b + j) < 2 * (2 * b + j) * j ^ 2 + j) :
-    OMA.f (2 * b + j) b ≤ OMA.f (2 * b + j) (b + 1) := by
-  have h := OMA.f_succ_mul (2 * b + j) b
+    f (2 * b + j) b ≤ f (2 * b + j) (b + 1) := by
+  have h := fsm (2 * b + j) b
   have e1 : 2 * b + j + 1 - 2 * b = j + 1 := by omega
   have e2 : 2 * b + j - b = b + j := by omega
   have e3 : 2 * b + j - 1 - 2 * b = j - 1 := by omega
@@ -134,57 +138,57 @@ theorem OMA.p3_step_left (b j : ℕ) (hj : 2 ≤ j)
 /- Why: put `j' = n - 2b'` for `b' ≥ b`; `g(j) = 2 n j^2 - n j - n + j` is increasing in `j ≥ 0`, so
 the hypothesis (which is `g(n-2b) ≤ n^2`) also holds at every `b' ≥ b` with `2b' ≤ n`.  With `n = 2b'+j'`,
 `2 * (b'(b'+1)(n+1-2b') - (n-b')^2 (n-1-2b')) = n^2 + n j' + n - 2 n j'^2 - j'` (an identity in ℤ),
-so by `f_succ_mul`, `f n (b'+1) ≤ f n b'`.  When `2b' ≥ n-1` the value `f n (b'+1)` is `0`. Induct on `b'`. -/
+so by `fsm`, `f n (b'+1) ≤ f n b'`.  When `2b' ≥ n-1` the value `f n (b'+1)` is `0`. Induct on `b'`. -/
 theorem OMA.f_right (n b : ℕ) (hb : 1 ≤ b) (h2 : 2 * b ≤ n)
     (hP : 2 * n * (n - 2 * b) ^ 2 + (n - 2 * b) ≤ n ^ 2 + n * (n - 2 * b) + n) :
-    ∀ b' : ℕ, b ≤ b' → OMA.f n b' ≤ OMA.f n b := by
+    ∀ b' : ℕ, b ≤ b' → f n b' ≤ f n b := by
   intro b' hbb
   induction b', hbb using Nat.le_induction with
   | base => exact Nat.le_refl _
   | succ c hbc ih =>
     rcases Nat.lt_or_ge n (2 * c) with hlt | hge
-    · have h0 : OMA.f n (c + 1) = 0 := by
-        unfold OMA.f
+    · have h0 : f n (c + 1) = 0 := by
+        unfold f
         have e : n + 1 - 2 * (c + 1) = 0 := by omega
         rw [e, Nat.mul_zero]
       rw [h0]
       exact Nat.zero_le _
     · have e : n - 2 * b = n - 2 * c + 2 * (c - b) := by omega
       rw [e] at hP
-      have hP' := OMA.p3_cert_right_mono n (n - 2 * c) (2 * (c - b)) hP
+      have hP' := p3_cert_right_mono n (n - 2 * c) (2 * (c - b)) hP
       obtain ⟨j, rfl⟩ : ∃ j, n = 2 * c + j := ⟨n - 2 * c, by omega⟩
       rw [Nat.add_sub_cancel_left] at hP'
-      exact Nat.le_trans (OMA.p3_step_right c j (by omega) hP') ih
+      exact Nat.le_trans (p3_step_right c j (by omega) hP') ih
 
 /- Why: same computation; the hypothesis is `g(j+2) > n^2` with `j = n-2b`, hence `g(n-2b'') > n^2` for all
 `b'' ≤ b-1`, which gives `f n b'' ≤ f n (b''+1)` (for `b'' = 0`, `f n 0 = 0`).  Induct downwards from `b`. -/
 theorem OMA.f_left (n b : ℕ) (h2 : 2 * b ≤ n)
     (hP : n ^ 2 + n * (n - 2 * b + 2) + n < 2 * n * (n - 2 * b + 2) ^ 2 + (n - 2 * b + 2)) :
-    ∀ b' : ℕ, b' ≤ b → OMA.f n b' ≤ OMA.f n b := by
-  have key : ∀ k b' : ℕ, b' + k = b → OMA.f n b' ≤ OMA.f n b := by
+    ∀ b' : ℕ, b' ≤ b → f n b' ≤ f n b := by
+  have key : ∀ k b' : ℕ, b' + k = b → f n b' ≤ f n b := by
     intro k
     induction k with
     | zero =>
       intro b' h
       have hb : b' = b := by omega
-      exact Nat.le_of_eq (congrArg (OMA.f n) hb)
+      exact Nat.le_of_eq (congrArg (f n) hb)
     | succ k ih =>
       intro b' h
       have h1 := ih (b' + 1) (by omega)
-      have hP' := OMA.p3_cert_left_mono n (n - 2 * b + 2) (2 * k) hP
+      have hP' := p3_cert_left_mono n (n - 2 * b + 2) (2 * k) hP
       have e : n - 2 * b + 2 + 2 * k = n - 2 * b' := by omega
       rw [e] at hP'
       obtain ⟨j, rfl⟩ : ∃ j, n = 2 * b' + j := ⟨n - 2 * b', by omega⟩
       rw [Nat.add_sub_cancel_left] at hP'
-      exact Nat.le_trans (OMA.p3_step_left b' j (by omega) hP') h1
+      exact Nat.le_trans (p3_step_left b' j (by omega) hP') h1
   intro b' hb'
   exact key (b - b') b' (by omega)
 
 /- Why: `pk` unfolds to the hypotheses of `f_right` and `f_left`; `b = 0` is impossible for `n ≥ 2`
 because the first inequality would read `2 n^3 + n ≤ 2 n^2 + n`. -/
-theorem OMA.f_le_of_pk (n b : ℕ) (hn : 2 ≤ n) (h : OMA.pk n b = true) :
-    ∀ b' : ℕ, OMA.f n b' ≤ OMA.f n b := by
-  unfold OMA.pk at h
+theorem OMA.flp (n b : ℕ) (hn : 2 ≤ n) (h : pk n b = true) :
+    ∀ b' : ℕ, f n b' ≤ f n b := by
+  unfold pk at h
   simp only [Bool.and_eq_true, decide_eq_true_eq] at h
   obtain ⟨h2, hP1, hP2⟩ := h
   have hb : 1 ≤ b := by
@@ -195,8 +199,8 @@ theorem OMA.f_le_of_pk (n b : ℕ) (hn : 2 ≤ n) (h : OMA.pk n b = true) :
     nlinarith [Nat.mul_le_mul_right (n ^ 2) hn, pow_pos (show 0 < n by omega) 2]
   intro b'
   rcases le_total b b' with hbb | hbb
-  · exact OMA.f_right n b hb h2 hP1 b' hbb
-  · exact OMA.f_left n b h2 hP2 b' hbb
+  · exact f_right n b hb h2 hP1 b' hbb
+  · exact f_left n b h2 hP2 b' hbb
 
 /- Why: `C(n,b) (n+1) = C(n+1,b) (n+1-b)` (`Nat.choose_mul_succ_eq`), and `n+1-b > 0`. -/
 theorem OMA.choose_up (n b : ℕ) (h : b ≤ n) :
@@ -205,17 +209,17 @@ theorem OMA.choose_up (n b : ℕ) (h : b ≤ n) :
   exact Nat.mul_div_cancel _ (by omega)
 
 /- Why: `(n+1) C(n,b) = C(n+1,b+1) (b+1)` (`Nat.succ_mul_choose_eq`). -/
-theorem OMA.choose_up_succ (n b : ℕ) :
+theorem OMA.cus (n b : ℕ) :
     n.choose b * (n + 1) / (b + 1) = (n + 1).choose (b + 1) := by
   rw [Nat.mul_comm, Nat.add_one_mul_choose_eq]
   exact Nat.mul_div_cancel _ (Nat.succ_pos b)
 
 /- Why: `n C(2n,n) = 2 (2n-1) C(2n-2,n-1)` (`Nat.succ_mul_centralBinom_succ` with `n-1`). -/
-theorem OMA.central_up (n : ℕ) (h : 1 ≤ n) :
+theorem OMA.cu (n : ℕ) (h : 1 ≤ n) :
     (2 * n - 2).choose (n - 1) * (2 * (2 * n - 1)) / n = (2 * (n + 1) - 2).choose (n + 1 - 1) := by
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
   have h1 := Nat.succ_mul_centralBinom_succ m
-  simp only [Nat.centralBinom] at h1
+  simp only [centralBinom] at h1
   have e1 : 2 * (m + 1) - 2 = 2 * m := by omega
   have e2 : m + 1 - 1 = m := by omega
   have e3 : 2 * (m + 1 + 1) - 2 = 2 * (m + 1) := by omega
@@ -226,39 +230,39 @@ theorem OMA.central_up (n : ℕ) (h : 1 ≤ n) :
   linarith [h1]
 
 /- Why: induction on `k` (generalising `n b`).  Unfold one step of `stair`.  For `n' = n` use the first
-conjunct with `f_le_of_pk`: `f n b' ≤ f n b < G n`.  For `n' > n` apply the induction hypothesis to the
-recursive call, after rewriting its arguments with `choose_up` / `choose_up_succ` / `central_up`. -/
+conjunct with `flp`: `f n b' ≤ f n b < G n`.  For `n' > n` apply the induction hypothesis to the
+recursive call, after rewriting its arguments with `choose_up` / `cus` / `cu`. -/
 theorem OMA.stair_sound (k : ℕ) : ∀ n b : ℕ, 1 ≤ n → b ≤ n →
-    OMA.stair k n b (n.choose b) ((2 * n - 2).choose (n - 1)) = true →
-    ∀ n' : ℕ, n ≤ n' → n' < n + k → 496 ≤ n' → ∀ b' : ℕ, OMA.f n' b' < OMA.G n' := by
+    stair k n b (n.choose b) ((2 * n - 2).choose (n - 1)) = true →
+    ∀ n' : ℕ, n ≤ n' → n' < n + k → 496 ≤ n' → ∀ b' : ℕ, f n' b' < G n' := by
   induction k with
   | zero =>
     intro n b _ _ _ n' h1 h2
     omega
   | succ k ih =>
     intro n b hn hb h n' h1 h2 h496 b'
-    rw [OMA.stair] at h
+    rw [stair] at h
     simp only [Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq] at h
     obtain ⟨hchk, hrec⟩ := h
     by_cases hnn : n' = n
     · subst hnn
       rcases hchk with hlt | ⟨hpk, hineq⟩
       · omega
-      · have hle := OMA.f_le_of_pk n' b (by omega) hpk b'
-        have hlt : OMA.f n' b < OMA.G n' := hineq
+      · have hle := flp n' b (by omega) hpk b'
+        have hlt : f n' b < G n' := hineq
         exact lt_of_le_of_lt hle hlt
     · have hrec' : ∀ n'' : ℕ, n + 1 ≤ n'' → n'' < n + 1 + k → 496 ≤ n'' →
-          ∀ b'' : ℕ, OMA.f n'' b'' < OMA.G n'' := by
+          ∀ b'' : ℕ, f n'' b'' < G n'' := by
         split_ifs at hrec with hp
-        · rw [OMA.choose_up n b hb, OMA.central_up n hn] at hrec
+        · rw [choose_up n b hb, cu n hn] at hrec
           exact ih (n + 1) b (by omega) (by omega) hrec
-        · rw [OMA.choose_up_succ n b, OMA.central_up n hn] at hrec
+        · rw [cus n b, cu n hn] at hrec
           exact ih (n + 1) (b + 1) (by omega) (by omega) hrec
       exact hrec' n' (by omega) (by omega) h496 b'
 
 /-! ## Central binomial coefficients and the bound on `T` -/
 
-/-! ### Helpers for `central_ind` -/
+/-! ### Helpers for `cbi` -/
 
 /-- The polynomial inequality behind the induction step (`t = m - 1 ≥ 7`). -/
 theorem OMA.p3_poly (t : ℕ) (ht : 7 ≤ t) :
@@ -272,33 +276,33 @@ theorem OMA.p3_poly (t : ℕ) (ht : 7 ≤ t) :
   rw [e]
   exact Nat.le_add_right _ _
 
-/-- Induction step for `central_ind`, written with `m = t + 1`. -/
+/-- Induction step for `cbi`, written with `m = t + 1`. -/
 theorem OMA.p3_central_step (t : ℕ) (ht : 7 ≤ t)
-    (ih : 4 * (t + 2) * (Nat.centralBinom (t + 1)) ^ 4 ≤ 41 * (Nat.centralBinom (2 * t + 1)) ^ 2) :
-    4 * (t + 3) * (Nat.centralBinom (t + 2)) ^ 4 ≤ 41 * (Nat.centralBinom (2 * t + 3)) ^ 2 := by
-  have h1 : (t + 2) * Nat.centralBinom (t + 2) = 2 * (2 * t + 3) * Nat.centralBinom (t + 1) := by
+    (ih : 4 * (t + 2) * (centralBinom (t + 1)) ^ 4 ≤ 41 * (centralBinom (2 * t + 1)) ^ 2) :
+    4 * (t + 3) * (centralBinom (t + 2)) ^ 4 ≤ 41 * (centralBinom (2 * t + 3)) ^ 2 := by
+  have h1 : (t + 2) * centralBinom (t + 2) = 2 * (2 * t + 3) * centralBinom (t + 1) := by
     have h := Nat.succ_mul_centralBinom_succ (t + 1)
     have e : 2 * (t + 1) + 1 = 2 * t + 3 := by ring
     rw [e] at h
     exact h
-  have h2 : (2 * t + 2) * Nat.centralBinom (2 * t + 2) =
-      2 * (4 * t + 3) * Nat.centralBinom (2 * t + 1) := by
+  have h2 : (2 * t + 2) * centralBinom (2 * t + 2) =
+      2 * (4 * t + 3) * centralBinom (2 * t + 1) := by
     have h := Nat.succ_mul_centralBinom_succ (2 * t + 1)
     have e : 2 * (2 * t + 1) + 1 = 4 * t + 3 := by ring
     rw [e] at h
     exact h
-  have h3 : (2 * t + 3) * Nat.centralBinom (2 * t + 3) =
-      2 * (4 * t + 5) * Nat.centralBinom (2 * t + 2) := by
+  have h3 : (2 * t + 3) * centralBinom (2 * t + 3) =
+      2 * (4 * t + 5) * centralBinom (2 * t + 2) := by
     have h := Nat.succ_mul_centralBinom_succ (2 * t + 2)
     have e : 2 * (2 * t + 2) + 1 = 4 * t + 5 := by ring
     rw [e] at h
     exact h
-  have hpoly := OMA.p3_poly t ht
-  generalize Nat.centralBinom (t + 1) = a at h1 ih
-  generalize Nat.centralBinom (t + 2) = A at h1 ⊢
-  generalize Nat.centralBinom (2 * t + 1) = d at h2 ih
-  generalize Nat.centralBinom (2 * t + 2) = e at h2 h3
-  generalize Nat.centralBinom (2 * t + 3) = D at h3 ⊢
+  have hpoly := p3_poly t ht
+  generalize centralBinom (t + 1) = a at h1 ih
+  generalize centralBinom (t + 2) = A at h1 ⊢
+  generalize centralBinom (2 * t + 1) = d at h2 ih
+  generalize centralBinom (2 * t + 2) = e at h2 h3
+  generalize centralBinom (2 * t + 3) = D at h3 ⊢
   have hpos : 0 < (t + 2) ^ 4 * ((2 * t + 2) * (2 * t + 3)) ^ 2 := by positivity
   apply Nat.le_of_mul_le_mul_right _ hpos
   calc 4 * (t + 3) * A ^ 4 * ((t + 2) ^ 4 * ((2 * t + 2) * (2 * t + 3)) ^ 2)
@@ -318,8 +322,8 @@ theorem OMA.p3_central_step (t : ℕ) (ht : 7 ≤ t)
 
 /-- Base case `m = 14`: `C(28,14) = 40116600`, `C(54,27) = 1946939425648112`. -/
 theorem OMA.p3_central_base :
-    4 * (14 + 1) * (Nat.centralBinom 14) ^ 4 ≤ 41 * (Nat.centralBinom (2 * 14 - 1)) ^ 2 := by
-  rw [Nat.centralBinom, Nat.centralBinom, Nat.choose_eq_descFactorial_div_factorial,
+    4 * (14 + 1) * (centralBinom 14) ^ 4 ≤ 41 * (centralBinom (2 * 14 - 1)) ^ 2 := by
+  rw [centralBinom, centralBinom, Nat.choose_eq_descFactorial_div_factorial,
     Nat.choose_eq_descFactorial_div_factorial]
   decide +kernel
 
@@ -330,29 +334,29 @@ theorem OMA.p3_central_base :
 (difference `32m^7 - 160m^6 - 559m^5 - 587m^4 - 250m^3 - 30m^2 + 5m + 1`).  So `u/v` decreases; base case
 `m = 14`: `4 * 15 * C(28,14)^4 ≤ 41 * C(54,27)^2` (numbers: `C(28,14) = 40116600`,
 `C(54,27) = 1946939425648112`). -/
-theorem OMA.central_ind (m : ℕ) (hm : 14 ≤ m) :
-    4 * (m + 1) * (Nat.centralBinom m) ^ 4 ≤ 41 * (Nat.centralBinom (2 * m - 1)) ^ 2 := by
+theorem OMA.cbi (m : ℕ) (hm : 14 ≤ m) :
+    4 * (m + 1) * (centralBinom m) ^ 4 ≤ 41 * (centralBinom (2 * m - 1)) ^ 2 := by
   induction m, hm using Nat.le_induction with
-  | base => exact OMA.p3_central_base
+  | base => exact p3_central_base
   | succ k hk ih =>
     obtain ⟨t, rfl⟩ : ∃ t, k = t + 1 := ⟨k - 1, by omega⟩
     have e1 : 2 * (t + 1) - 1 = 2 * t + 1 := by omega
     have e2 : 2 * (t + 1 + 1) - 1 = 2 * t + 3 := by omega
     rw [e1] at ih
     rw [e2]
-    exact OMA.p3_central_step t (by omega) ih
+    exact p3_central_step t (by omega) ih
 
-/- Why: `n = 2m`: this is `central_ind m` weakened (`2n = 4m ≤ 4(m+1)`).  `n = 2m+1`: `2 C(2m+1,m) = cB(m+1)`,
-use `central_ind (m+1)` and `(2m+1) cB(2m+1) = 2 (4m+1) cB(2m)`; it remains
+/- Why: `n = 2m`: this is `cbi m` weakened (`2n = 4m ≤ 4(m+1)`).  `n = 2m+1`: `2 C(2m+1,m) = cB(m+1)`,
+use `cbi (m+1)` and `(2m+1) cB(2m+1) = 2 (4m+1) cB(2m)`; it remains
 `(4m+1)^2 ≤ 8 (2m+1) (m+2)`. -/
-theorem OMA.central_bound (n : ℕ) (hn : 28 ≤ n) :
+theorem OMA.cbn (n : ℕ) (hn : 28 ≤ n) :
     2 * n * (n.choose (n / 2)) ^ 4 ≤ 41 * ((2 * n - 2).choose (n - 1)) ^ 2 := by
   rcases Nat.even_or_odd' n with ⟨m, rfl | rfl⟩
   · have hm : 14 ≤ m := by omega
     have e1 : 2 * m / 2 = m := by omega
     have e2 : 2 * (2 * m) - 2 = 2 * (2 * m - 1) := by omega
     rw [e1, e2]
-    have h := OMA.central_ind m hm
+    have h := cbi m hm
     rw [Nat.centralBinom_eq_two_mul_choose, Nat.centralBinom_eq_two_mul_choose] at h
     refine le_trans ?_ h
     apply Nat.mul_le_mul_right
@@ -362,11 +366,11 @@ theorem OMA.central_bound (n : ℕ) (hn : 28 ≤ n) :
     have e2 : 2 * (2 * m + 1) - 2 = 2 * (2 * m) := by omega
     have e3 : 2 * m + 1 - 1 = 2 * m := by omega
     rw [e1, e2, e3]
-    have h := OMA.central_ind (m + 1) (by omega)
+    have h := cbi (m + 1) (by omega)
     have e4 : 2 * (m + 1) - 1 = 2 * m + 1 := by omega
     rw [e4] at h
     have h2 := Nat.succ_mul_centralBinom_succ (2 * m)
-    have h3 : Nat.centralBinom (m + 1) = 2 * (2 * m + 1).choose m := by
+    have h3 : centralBinom (m + 1) = 2 * (2 * m + 1).choose m := by
       rw [Nat.centralBinom_eq_two_mul_choose]
       have e5 : 2 * (m + 1) = 2 * m + 1 + 1 := by omega
       rw [e5, Nat.choose_succ_succ', Nat.choose_symm_half]
@@ -374,8 +378,8 @@ theorem OMA.central_bound (n : ℕ) (hn : 28 ≤ n) :
     rw [h3] at h
     rw [← Nat.centralBinom_eq_two_mul_choose]
     generalize (2 * m + 1).choose m = a at h ⊢
-    generalize Nat.centralBinom (2 * m + 1) = d at h h2
-    generalize Nat.centralBinom (2 * m) = e at h2 ⊢
+    generalize centralBinom (2 * m + 1) = d at h h2
+    generalize centralBinom (2 * m) = e at h2 ⊢
     have hpoly : (4 * m + 1) ^ 2 ≤ 8 * (m + 2) * (2 * m + 1) := by nlinarith
     refine Nat.le_of_mul_le_mul_left (c := 32 * (m + 2) * (2 * m + 1) ^ 2) ?_ (by positivity)
     calc 32 * (m + 2) * (2 * m + 1) ^ 2 * (2 * (2 * m + 1) * a ^ 4)
@@ -389,9 +393,9 @@ theorem OMA.central_bound (n : ℕ) (hn : 28 ≤ n) :
 
 /- Why: `(k+1) cB(k+1) = 2(2k+1) cB(k)` and `(n-k) cB(n-k) = 2(2n-2k-1) cB(n-k-1)`; then the claim is
 `(2k+1)(n-k) ≤ (k+1)(2n-2k-1)`, i.e. `2k+1 ≤ n`. -/
-theorem OMA.diag_step (n k : ℕ) (h : 2 * k + 1 ≤ n) :
-    Nat.centralBinom (k + 1) * Nat.centralBinom (n - k - 1) ≤
-      Nat.centralBinom k * Nat.centralBinom (n - k) := by
+theorem OMA.ds (n k : ℕ) (h : 2 * k + 1 ≤ n) :
+    centralBinom (k + 1) * centralBinom (n - k - 1) ≤
+      centralBinom k * centralBinom (n - k) := by
   obtain ⟨d, hd⟩ : ∃ d, n - k = d + 1 := ⟨n - k - 1, by omega⟩
   have hkd : k ≤ d := by omega
   have e : n - k - 1 = d := by omega
@@ -400,70 +404,70 @@ theorem OMA.diag_step (n k : ℕ) (h : 2 * k + 1 ≤ n) :
   have h2 := Nat.succ_mul_centralBinom_succ d
   have hpos : 0 < (k + 1) * (2 * (2 * d + 1)) := by positivity
   refine Nat.le_of_mul_le_mul_left ?_ hpos
-  calc (k + 1) * (2 * (2 * d + 1)) * (Nat.centralBinom (k + 1) * Nat.centralBinom d)
-      = ((k + 1) * Nat.centralBinom (k + 1)) * (2 * (2 * d + 1) * Nat.centralBinom d) := by ring
-    _ = (2 * (2 * k + 1) * Nat.centralBinom k) * ((d + 1) * Nat.centralBinom (d + 1)) := by
+  calc (k + 1) * (2 * (2 * d + 1)) * (centralBinom (k + 1) * centralBinom d)
+      = ((k + 1) * centralBinom (k + 1)) * (2 * (2 * d + 1) * centralBinom d) := by ring
+    _ = (2 * (2 * k + 1) * centralBinom k) * ((d + 1) * centralBinom (d + 1)) := by
         rw [h1, h2]
-    _ = (2 * ((2 * k + 1) * (d + 1))) * (Nat.centralBinom k * Nat.centralBinom (d + 1)) := by ring
-    _ ≤ (2 * ((k + 1) * (2 * d + 1))) * (Nat.centralBinom k * Nat.centralBinom (d + 1)) := by
+    _ = (2 * ((2 * k + 1) * (d + 1))) * (centralBinom k * centralBinom (d + 1)) := by ring
+    _ ≤ (2 * ((k + 1) * (2 * d + 1))) * (centralBinom k * centralBinom (d + 1)) := by
         apply Nat.mul_le_mul_right
         nlinarith
-    _ = (k + 1) * (2 * (2 * d + 1)) * (Nat.centralBinom k * Nat.centralBinom (d + 1)) := by ring
+    _ = (k + 1) * (2 * (2 * d + 1)) * (centralBinom k * centralBinom (d + 1)) := by ring
 
-theorem OMA.p2_diag_half (n : ℕ) : ∀ k : ℕ, 2 ≤ k → 2 * k ≤ n →
-    Nat.centralBinom k * Nat.centralBinom (n - k) ≤ 6 * Nat.centralBinom (n - 2) := by
+theorem OMA.pdh (n : ℕ) : ∀ k : ℕ, 2 ≤ k → 2 * k ≤ n →
+    centralBinom k * centralBinom (n - k) ≤ 6 * centralBinom (n - 2) := by
   intro k hk
   induction k, hk using Nat.le_induction with
   | base =>
     intro _
-    have e : Nat.centralBinom 2 = 6 := by decide
+    have e : centralBinom 2 = 6 := by decide
     rw [e]
   | succ k hk ih =>
     intro h
-    have h1 := OMA.diag_step n k (by omega)
+    have h1 := ds n k (by omega)
     have e : n - (k + 1) = n - k - 1 := by omega
     rw [e]
     exact le_trans h1 (ih (by omega))
 
-/- Why: `cB 2 = 6`.  If `2k ≤ n` descend from `k` to `2` with `diag_step`; if `2k > n` replace `k` by `n-k`
+/- Why: `cB 2 = 6`.  If `2k ≤ n` descend from `k` to `2` with `ds`; if `2k > n` replace `k` by `n-k`
 (the product is symmetric) and do the same. -/
-theorem OMA.diag_le (n k : ℕ) (h2 : 2 ≤ k) (hk : k + 2 ≤ n) :
-    Nat.centralBinom k * Nat.centralBinom (n - k) ≤ 6 * Nat.centralBinom (n - 2) := by
+theorem OMA.dl (n k : ℕ) (h2 : 2 ≤ k) (hk : k + 2 ≤ n) :
+    centralBinom k * centralBinom (n - k) ≤ 6 * centralBinom (n - 2) := by
   rcases Nat.le_total (2 * k) n with h | h
-  · exact OMA.p2_diag_half n k h2 h
-  · have h1 := OMA.p2_diag_half n (n - k) (by omega) (by omega)
+  · exact pdh n k h2 h
+  · have h1 := pdh n (n - k) (by omega) (by omega)
     have e : n - (n - k) = k := by omega
     rw [e, Nat.mul_comm] at h1
     exact h1
 
 theorem OMA.p2_two_mul_odd (m : ℕ) :
-    2 * (2 * m + 1).choose m = Nat.centralBinom (m + 1) := by
+    2 * (2 * m + 1).choose m = centralBinom (m + 1) := by
   rw [Nat.centralBinom_eq_two_mul_choose]
   have e : 2 * (m + 1) = 2 * m + 1 + 1 := by ring
   rw [e, Nat.choose_succ_succ', Nat.choose_symm_half]
   ring
 
 theorem OMA.p2_odd_le (m : ℕ) :
-    (2 * m + 1).choose m ≤ 2 * Nat.centralBinom m := by
+    (2 * m + 1).choose m ≤ 2 * centralBinom m := by
   rw [← Nat.choose_symm_half, Nat.choose_succ_succ', Nat.centralBinom_eq_two_mul_choose]
   have := Nat.choose_le_centralBinom (m + 1) m
   rw [Nat.centralBinom_eq_two_mul_choose] at this
   omega
 
-theorem OMA.p2_cB_succ_le (m : ℕ) : Nat.centralBinom (m + 1) ≤ 4 * Nat.centralBinom m := by
+theorem OMA.p2_cB_succ_le (m : ℕ) : centralBinom (m + 1) ≤ 4 * centralBinom m := by
   have h1 := Nat.succ_mul_centralBinom_succ m
   have hpos : 0 < m + 1 := Nat.succ_pos m
   refine Nat.le_of_mul_le_mul_left ?_ hpos
   rw [h1]
   have h4 : 2 * (2 * m + 1) ≤ (m + 1) * 4 := by omega
-  calc 2 * (2 * m + 1) * Nat.centralBinom m ≤ (m + 1) * 4 * Nat.centralBinom m :=
+  calc 2 * (2 * m + 1) * centralBinom m ≤ (m + 1) * 4 * centralBinom m :=
         Nat.mul_le_mul_right _ h4
-    _ = (m + 1) * (4 * Nat.centralBinom m) := by ring
+    _ = (m + 1) * (4 * centralBinom m) := by ring
 
-/- Why: `s = 2k`: the left side is `cB(k) cB(n-k)` with `2 ≤ k ≤ n-2`, use `diag_le`.
+/- Why: `s = 2k`: the left side is `cB(k) cB(n-k)` with `2 ≤ k ≤ n-2`, use `dl`.
 `s = 2k+1` (`1 ≤ k ≤ n-2`): `C(2k+1,k) ≤ 2 cB(k)` and `2 C(2n-2k-1,n-k-1) = cB(n-k)`, so the left side is
 `≤ cB(k) cB(n-k)`, fine if `k ≥ 2`; for `k = 1` it is `3 C(2n-3,n-2) ≤ 6 C(2n-4,n-2)` by Pascal. -/
-theorem OMA.mid_le (n s : ℕ) (h3 : 3 ≤ s) (hs : s + 3 ≤ 2 * n) :
+theorem OMA.ml (n s : ℕ) (h3 : 3 ≤ s) (hs : s + 3 ≤ 2 * n) :
     s.choose (s / 2) * (2 * n - s).choose ((2 * n - s) / 2) ≤ 6 * (2 * n - 4).choose (n - 2) := by
   have e0 : 2 * n - 4 = 2 * (n - 2) := by omega
   rw [e0, ← Nat.centralBinom_eq_two_mul_choose (n - 2)]
@@ -475,29 +479,29 @@ theorem OMA.mid_le (n s : ℕ) (h3 : 3 ≤ s) (hs : s + 3 ≤ 2 * n) :
     have e3 : 2 * (n - k) / 2 = n - k := by omega
     rw [e1, e2, e3, ← Nat.centralBinom_eq_two_mul_choose k,
       ← Nat.centralBinom_eq_two_mul_choose (n - k)]
-    exact OMA.diag_le n k (by omega) (by omega)
+    exact dl n k (by omega) (by omega)
   · subst hk
     have e1 : (2 * k + 1) / 2 = k := by omega
     obtain ⟨m, hm⟩ : ∃ m, n - k = m + 1 := ⟨n - k - 1, by omega⟩
     have e2 : 2 * n - (2 * k + 1) = 2 * m + 1 := by omega
     have e3 : (2 * m + 1) / 2 = m := by omega
     rw [e1, e2, e3]
-    have hA := OMA.p2_odd_le k
-    have hB := OMA.p2_two_mul_odd m
+    have hA := p2_odd_le k
+    have hB := p2_two_mul_odd m
     rcases Nat.lt_or_ge k 2 with hk2 | hk2
     · have hk1 : k = 1 := by omega
       subst hk1
       have hm2 : n - 2 = m := by omega
-      have hC := OMA.p2_odd_le m
+      have hC := p2_odd_le m
       have e4 : (2 * 1 + 1).choose 1 = 3 := by decide
       rw [e4, hm2]
       omega
-    · have hD := OMA.diag_le n k hk2 (by omega)
+    · have hD := dl n k hk2 (by omega)
       rw [hm, ← hB] at hD
       calc (2 * k + 1).choose k * (2 * m + 1).choose m
-          ≤ 2 * Nat.centralBinom k * (2 * m + 1).choose m := Nat.mul_le_mul_right _ hA
-        _ = Nat.centralBinom k * (2 * (2 * m + 1).choose m) := by ring
-        _ ≤ 6 * Nat.centralBinom (n - 2) := hD
+          ≤ 2 * centralBinom k * (2 * m + 1).choose m := Nat.mul_le_mul_right _ hA
+        _ = centralBinom k * (2 * (2 * m + 1).choose m) := by ring
+        _ ≤ 6 * centralBinom (n - 2) := hD
 
 /- Why: `C(2n-2,n-2) ≤ C(2n-2,n-1)` and `(n-1) C(2n-2,n-1) = 2 (2n-3) C(2n-4,n-2) ≤ 4 (n-1) C(2n-4,n-2)`. -/
 theorem OMA.edge_le (n : ℕ) (hn : 2 ≤ n) :
@@ -509,17 +513,17 @@ theorem OMA.edge_le (n : ℕ) (hn : 2 ≤ n) :
   have e3 : 2 * (m + 2) - 4 = 2 * m := by omega
   rw [e1, e2, e3, ← Nat.centralBinom_eq_two_mul_choose m]
   have h1 := Nat.choose_le_centralBinom m (m + 1)
-  have h2 := OMA.p2_cB_succ_le m
+  have h2 := p2_cB_succ_le m
   omega
 
 /- Why: put `s = x+y`, so `n-x+(n-y) = 2n-s`.  If `3 ≤ s ≤ 2n-3`: both factors are at most the middle
-coefficient (`Nat.choose_le_middle`), then `mid_le`.  If `s = 2`: `(x,y)` is `(2,0)` or `(0,2)` and the product is
+coefficient (`Nat.choose_le_middle`), then `ml`.  If `s = 2`: `(x,y)` is `(2,0)` or `(0,2)` and the product is
 `C(2n-2,n-2)` resp. `C(2n-2,n)`; if `s = 2n-2`: `(x,y)` is `(n,n-2)` or `(n-2,n)`; use `edge_le`
 (and `Nat.choose_symm`). -/
 theorem OMA.T_bound (n x y : ℕ) (hn : 4 ≤ n) (hx : x ≤ n) (hy : y ≤ n) (h2 : 2 ≤ x + y)
     (h3 : x + y + 2 ≤ 2 * n) (h11 : (x, y) ≠ (1, 1)) (hnn : (x, y) ≠ (n - 1, n - 1)) :
     (x + y).choose x * (n - x + (n - y)).choose (n - x) ≤ 6 * (2 * n - 4).choose (n - 2) := by
-  have hE := OMA.edge_le n (by omega)
+  have hE := edge_le n (by omega)
   have hS : (2 * n - 2).choose n = (2 * n - 2).choose (n - 2) :=
     Nat.choose_symm_of_eq_add (by omega)
   by_cases hs2 : x + y = 2
@@ -564,7 +568,7 @@ theorem OMA.T_bound (n x y : ℕ) (hn : 4 ≤ n) (hx : x ≤ n) (hy : y ≤ n) (
       rw [a1, a2, a3, a4, Nat.mul_one]
       exact hE
   · have es : n - x + (n - y) = 2 * n - (x + y) := by omega
-    have hM := OMA.mid_le n (x + y) (by omega) (by omega)
+    have hM := ml n (x + y) (by omega) (by omega)
     have hL := Nat.choose_le_middle x (x + y)
     have hR := Nat.choose_le_middle (n - x) (2 * n - (x + y))
     rw [es]
@@ -572,7 +576,7 @@ theorem OMA.T_bound (n x y : ℕ) (hn : 4 ≤ n) (hx : x ≤ n) (hy : y ≤ n) (
 
 /-! ## The analytic tail -/
 
-/- One step of the downward induction for `gauss_real`, in real variables:
+/- One step of the downward induction for `gr`, in real variables:
 `a' (k+1) = a L`, `0 < L ≤ D`, `L = (k+1) + t`. -/
 theorem OMA.p4_step (a a' M K L D t P Q : ℝ) (ha' : 0 ≤ a') (hL : 0 < L) (hLD : L ≤ D)
     (ht : 0 ≤ t) (hKL : K + t = L) (hrec : a' * K = a * L) (hPQ : P - t = Q)
@@ -635,7 +639,7 @@ theorem OMA.p4_gauss_aux (n b : ℕ) (d : ℕ) : ∀ k : ℕ, k + d = n / 2 → 
     have hchR : (n.choose (k + 1) : ℝ) * ((k : ℝ) + 1) =
         (n.choose k : ℝ) * ((k : ℝ) + d + q + 2) := by exact_mod_cast hch
     have hLD : (k : ℝ) + d + q + 2 ≤ ((n - b : ℕ) : ℝ) := by exact_mod_cast e5
-    refine OMA.p4_step (n.choose k : ℝ) (n.choose (k + 1) : ℝ) _ ((k : ℝ) + 1)
+    refine p4_step (n.choose k : ℝ) (n.choose (k + 1) : ℝ) _ ((k : ℝ) + 1)
       ((k : ℝ) + d + q + 2) _ ((d : ℝ) + q + 1) _ ((d : ℝ) * (q : ℝ)) (Nat.cast_nonneg _)
       (by positivity) hLD (by positivity) (by ring) hchR ?_ ih'
     push_cast
@@ -645,11 +649,11 @@ theorem OMA.p4_gauss_aux (n b : ℕ) (d : ℕ) : ∀ k : ℕ, k + d = n / 2 → 
 `C(n,k) * exp((c-k)(n-k-c)/D) ≤ C(n,c)`.  Step `k+1 → k` (`b ≤ k < c`): `C(n,k) (n-k) = C(n,k+1) (k+1)`,
 `(k+1)/(n-k) = 1 - (n-2k-1)/(n-k) ≤ exp(-(n-2k-1)/(n-k)) ≤ exp(-(n-2k-1)/D)` (`Real.add_one_le_exp`, `n-k ≤ D`),
 and `(c-k)(n-k-c) = (c-k-1)(n-k-1-c) + (n-2k-1)`. -/
-theorem OMA.gauss_real (n b : ℕ) (h : 2 * b ≤ n) :
+theorem OMA.gr (n b : ℕ) (h : 2 * b ≤ n) :
     (n.choose b : ℝ) *
         Real.exp ((((n / 2 - b : ℕ) : ℝ) * ((n - b - n / 2 : ℕ) : ℝ)) / ((n - b : ℕ) : ℝ)) ≤
       (n.choose (n / 2) : ℝ) := by
-  exact OMA.p4_gauss_aux n b (n / 2 - b) b (by omega) (le_refl b)
+  exact p4_gauss_aux n b (n / 2 - b) b (by omega) (le_refl b)
 
 /- From `a * exp X ≤ M` with `X ≥ 0`: `2.718 * 4X * a^4 ≤ exp(4X) * a^4 ≤ M^4`, using
 `e * y ≤ exp y` (from `1 + (y-1) ≤ exp (y-1)`) and `e > 2.718`. -/
@@ -690,13 +694,13 @@ theorem OMA.p4_gauss_nat_aux (n b : ℕ) (h : 2 * b ≤ n) :
   · have hp : n / 2 - b = 0 := by omega
     rw [hp]
     simp
-  · have hg := OMA.gauss_real n b h
+  · have hg := gr n b h
     have hDpos : (0 : ℝ) < ((n - b : ℕ) : ℝ) := by
       have : 0 < n - b := Nat.pos_of_ne_zero hD
       exact_mod_cast this
     have hX0 : (0 : ℝ) ≤ (((n / 2 - b : ℕ) : ℝ) * ((n - b - n / 2 : ℕ) : ℝ)) / ((n - b : ℕ) : ℝ) := by
       positivity
-    have hs := OMA.p4_real_step _ _ _ (Nat.cast_nonneg (n.choose b)) hX0 hg
+    have hs := p4_real_step _ _ _ (Nat.cast_nonneg (n.choose b)) hX0 hg
     have hR : (2718 : ℝ) * (4 * (((n / 2 - b : ℕ) : ℝ) * ((n - b - n / 2 : ℕ) : ℝ))) *
         (n.choose b : ℝ) ^ 4 ≤ 1000 * ((n - b : ℕ) : ℝ) * (n.choose (n / 2) : ℝ) ^ 4 := by
       have e : (2718 : ℝ) * (4 * (((n / 2 - b : ℕ) : ℝ) * ((n - b - n / 2 : ℕ) : ℝ))) *
@@ -723,14 +727,14 @@ theorem OMA.p4_parity (n b : ℕ) (h : 2 * b ≤ n) :
     have e : (2 * u + 1) ^ 2 = 4 * (u * (u + 1)) + 1 := by ring
     omega
 
-/- Why: from `gauss_real`, with `X = (c-b)(n-b-c)/(n-b)`: `C(n,b)^4 exp(4X) ≤ C(n,c)^4`, and
+/- Why: from `gr`, with `X = (c-b)(n-b-c)/(n-b)`: `C(n,b)^4 exp(4X) ≤ C(n,c)^4`, and
 `exp(4X) ≥ e * 4X ≥ 2.718 * 4X` (`Real.add_one_le_exp (4X-1)`, `Real.exp_one_gt_d9`).  Finally
 `4 (c-b)(n-b-c) ≥ (n-2b)^2 - 1` (equal to `j^2` for even `n`, `j^2-1` for odd `n`). -/
-theorem OMA.gauss_nat (n b : ℕ) (h : 2 * b ≤ n) :
+theorem OMA.gn (n b : ℕ) (h : 2 * b ≤ n) :
     5436 * ((n - 2 * b) ^ 2 - 1) * (n.choose b) ^ 4 ≤
       1000 * (2 * n - 2 * b) * (n.choose (n / 2)) ^ 4 := by
-  have h1 := OMA.p4_gauss_nat_aux n b h
-  have h2 := OMA.p4_parity n b h
+  have h1 := p4_gauss_nat_aux n b h
+  have h2 := p4_parity n b h
   have e : 2 * n - 2 * b = 2 * (n - b) := by omega
   rw [e]
   calc 5436 * ((n - 2 * b) ^ 2 - 1) * (n.choose b) ^ 4
@@ -740,7 +744,7 @@ theorem OMA.gauss_nat (n b : ℕ) (h : 2 * b ≤ n) :
     _ ≤ 2 * (1000 * (n - b) * (n.choose (n / 2)) ^ 4) := Nat.mul_le_mul_left _ h1
     _ = 1000 * (2 * (n - b)) * (n.choose (n / 2)) ^ 4 := by ring
 
-/- The final polynomial contradiction for `tail_large` (`n = 2b+m+1`, `j = m+1`):
+/- The final polynomial contradiction for `tl` (`n = 2b+m+1`, `j = m+1`):
 `8 (b+m+1) b^2 ≤ (2b+m+1) (2b+m)^2` and `5125 (m+2) < 5436 m` for `m ≥ 33`. -/
 theorem OMA.p4_poly (b m : ℕ) (hm : 33 ≤ m) :
     41000 * (2 * (b + m + 1)) * b ^ 2 * (m + 2) ^ 2 <
@@ -765,7 +769,7 @@ theorem OMA.p4_poly (b m : ℕ) (hm : 33 ≤ m) :
         mul_lt_mul_of_pos_right hB hC
     _ = 5436 * (m * (m + 2)) * (2 * (2 * b + m + 1)) * (2 * b + m) ^ 2 := by ring
 
-/- The chain for `tail_large` in abstract naturals: `a = C(n,b)`, `c = C(n,n/2)`, `g = C(2n-2,n-1)`,
+/- The chain for `tl` in abstract naturals: `a = C(n,b)`, `c = C(n,n/2)`, `g = C(2n-2,n-1)`,
 `n = 2b+m+1`. -/
 theorem OMA.p4_chain (b m a c g : ℕ) (hm : 33 ≤ m) (hg : 0 < g)
     (h1 : 5436 * (m * (m + 2)) * a ^ 4 ≤ 1000 * (2 * (b + m + 1)) * c ^ 4)
@@ -788,19 +792,19 @@ theorem OMA.p4_chain (b m a c g : ℕ) (hm : 33 ≤ m) (hg : 0 < g)
           Nat.mul_le_mul_right _ h2
       _ = 41000 * (2 * (b + m + 1)) * b ^ 2 * (m + 2) ^ 2 * g ^ 2 := by ring
   have key2 := Nat.le_of_mul_le_mul_right key (pow_pos hg 2)
-  exact absurd key2 (not_le.mpr (OMA.p4_poly b m hm))
+  exact absurd key2 (not_le.mpr (p4_poly b m hm))
 
 /- Why (`j = n-2b ≥ 34`): if not, `(n-1)^2 g^2 ≤ C(n,b)^4 b^2 (j+1)^2` with `g = C(2n-2,n-1)`.  Multiply by
-`5436 (j^2-1) * 2n`, use `gauss_nat` and `central_bound`, cancel `g^2 > 0`:
+`5436 (j^2-1) * 2n`, use `gn` and `cbn`, cancel `g^2 > 0`:
 `5436 (j-1) n (n-1)^2 ≤ 41000 (n-b) b^2 (j+1)`.  But `8 (n-b) b^2 = (n+j)(n-j)^2 ≤ n (n-1)^2` and
 `5125 (j+1) < 5436 (j-1)` for `j ≥ 34`. -/
-theorem OMA.tail_large (n b : ℕ) (hn : 6000 ≤ n) (hb : 1 ≤ b) (hj : 34 + 2 * b ≤ n) :
-    OMA.f n b < OMA.G n := by
+theorem OMA.tl (n b : ℕ) (hn : 6000 ≤ n) (hb : 1 ≤ b) (hj : 34 + 2 * b ≤ n) :
+    f n b < G n := by
   obtain ⟨m, hm⟩ : ∃ m, n = 2 * b + m + 1 := ⟨n - 2 * b - 1, by omega⟩
   have hm33 : 33 ≤ m := by omega
   have _ := hb
-  have h1 := OMA.gauss_nat n b (by omega)
-  have h2 := OMA.central_bound n (by omega)
+  have h1 := gn n b (by omega)
+  have h2 := cbn n (by omega)
   have hg : 0 < (2 * n - 2).choose (n - 1) := Nat.choose_pos (by omega)
   have e1 : n + 1 - 2 * b = m + 2 := by omega
   have e2 : n - 1 = 2 * b + m := by omega
@@ -811,22 +815,22 @@ theorem OMA.tail_large (n b : ℕ) (hn : 6000 ≤ n) (hb : 1 ≤ b) (hj : 34 + 2
     omega
   have e4 : 2 * n - 2 * b = 2 * (b + m + 1) := by omega
   have e5 : 2 * n = 2 * (2 * b + m + 1) := by omega
-  unfold OMA.f OMA.G
+  unfold f G
   generalize (2 * n - 2).choose (n - 1) = g at h2 hg ⊢
   generalize n.choose (n / 2) = c at h1 h2
   generalize n.choose b = a at h1 ⊢
   rw [e1, e2]
   rw [e3, e4] at h1
   rw [e5] at h2
-  exact OMA.p4_chain b m a c g hm33 hg h1 h2
+  exact p4_chain b m a c g hm33 hg h1 h2
 
 /- Why (`j = n-2b ≤ 33`): `C(n,b) ≤ C(n,n/2)` (`Nat.choose_le_middle`).  If not, then
 `2n (n-1)^2 g^2 ≤ 2n C(n,n/2)^4 b^2 (j+1)^2 ≤ 41 g^2 b^2 (j+1)^2`, so `2 n (n-1)^2 ≤ 41 b^2 34^2 ≤ 11849 n^2`,
 false for `n ≥ 5927`. -/
 theorem OMA.tail_small (n b : ℕ) (hn : 6000 ≤ n) (hb : 2 * b ≤ n) (hj : n < 34 + 2 * b) :
-    OMA.f n b < OMA.G n := by
-  unfold OMA.f OMA.G
-  have hcb := OMA.central_bound n (by omega)
+    f n b < G n := by
+  unfold f G
+  have hcb := cbn n (by omega)
   have h2 : n.choose b ≤ n.choose (n / 2) := Nat.choose_le_middle _ _
   have hg : 0 < (2 * n - 2).choose (n - 1) := Nat.choose_pos (by omega)
   have ht : n + 1 - 2 * b ≤ 34 := by omega
@@ -865,7 +869,7 @@ theorem OMA.tail_small (n b : ℕ) (hn : 6000 ≤ n) (hb : 2 * b ≤ n) (hj : n 
 /- Why: unfold `N`, `paths`: `paths (0,0) (1,1) = C(2,1) = 2`, `paths (1,1) (n,n) = C(2n-2,n-1)`,
 `paths (1,1) B = C(n-2,b-1)`, `paths B (n,n) = C(n,n-b) = C(n,b)`, `paths B (1,1) = 0`. -/
 theorem OMA.N_one_one (n b : ℕ) (hn : 3 ≤ n) (hb : 0 < b) (hbn : b < n) :
-    OMA.S_arxiv_2609_01562.N n (b, n - b) (1, 1) =
+    N n (b, n - b) (1, 1) =
       2 * ((2 * n - 2).choose (n - 1) : ℤ) - 2 * ((n - 2).choose (b - 1) : ℤ) * (n.choose b : ℤ) := by
   have e1 : n - 1 + (n - 1) = 2 * n - 2 := by omega
   have e2 : b - 1 + (n - b - 1) = n - 2 := by omega
@@ -874,13 +878,13 @@ theorem OMA.N_one_one (n b : ℕ) (hn : 3 ≤ n) (hb : 0 < b) (hbn : b < n) :
   have c3 : b ≤ n := by omega
   have c4 : 1 ≤ n := by omega
   have c5 : ¬ (b ≤ 1 ∧ n ≤ 1 + b) := by omega
-  simp [OMA.S_arxiv_2609_01562.N, OMA.S_arxiv_2609_01562.paths, e1, e2, e3, c1, c3, c4, c5,
+  simp [N, paths, e1, e2, e3, c1, c3, c4, c5,
     Nat.choose_symm c3]
 
 /- Why: `paths (0,0) (1,0) = 1`, `paths (1,0) (n,n) = C(2n-1,n-1)`, `paths (1,0) B = C(n-1,b-1)`,
 `paths B (n,n) = C(n,b)`, `paths B (1,0) = 0`. -/
 theorem OMA.N_one_zero (n b : ℕ) (hn : 3 ≤ n) (hb : 0 < b) (hbn : b < n) :
-    OMA.S_arxiv_2609_01562.N n (b, n - b) (1, 0) =
+    N n (b, n - b) (1, 0) =
       ((2 * n - 1).choose (n - 1) : ℤ) - ((n - 1).choose (b - 1) : ℤ) * (n.choose b : ℤ) := by
   have e1 : n - 1 + n = 2 * n - 1 := by omega
   have e2 : b - 1 + (n - b) = n - 1 := by omega
@@ -888,14 +892,14 @@ theorem OMA.N_one_zero (n b : ℕ) (hn : 3 ≤ n) (hb : 0 < b) (hbn : b < n) :
   have c1 : 1 ≤ b := by omega
   have c3 : b ≤ n := by omega
   have c4 : 1 ≤ n := by omega
-  simp [OMA.S_arxiv_2609_01562.N, OMA.S_arxiv_2609_01562.paths, e1, e2, e3, c1, c3, c4,
+  simp [N, paths, e1, e2, e3, c1, c3, c4,
     Nat.choose_symm c3]
   intro _ h0
   omega
 
 /- Why: `paths (0,0) (0,1) = 1`, `paths (0,1) (n,n) = C(2n-1,n) = C(2n-1,n-1)`, `paths (0,1) B = C(n-1,b)`. -/
 theorem OMA.N_zero_one (n b : ℕ) (hn : 3 ≤ n) (hb : 0 < b) (hbn : b < n) :
-    OMA.S_arxiv_2609_01562.N n (b, n - b) (0, 1) =
+    N n (b, n - b) (0, 1) =
       ((2 * n - 1).choose (n - 1) : ℤ) - ((n - 1).choose b : ℤ) * (n.choose b : ℤ) := by
   have e1 : n + (n - 1) = 2 * n - 1 := by omega
   have e2 : b + (n - b - 1) = n - 1 := by omega
@@ -905,7 +909,7 @@ theorem OMA.N_zero_one (n b : ℕ) (hn : 3 ≤ n) (hb : 0 < b) (hbn : b < n) :
   have c1 : 1 ≤ n - b := by omega
   have c3 : b ≤ n := by omega
   have c4 : 1 ≤ n := by omega
-  simp [OMA.S_arxiv_2609_01562.N, OMA.S_arxiv_2609_01562.paths, e1, e2, e3, e4, c1, c3, c4,
+  simp [N, paths, e1, e2, e3, e4, c1, c3, c4,
     Nat.choose_symm c3]
   intro h0 _
   omega
@@ -913,7 +917,7 @@ theorem OMA.N_zero_one (n b : ℕ) (hn : 3 ≤ n) (hb : 0 < b) (hbn : b < n) :
 /- Why: `paths (0,0) (n,n-1) = C(2n-1,n)`, `paths (n,n-1) (n,n) = 1`, `paths (n,n-1) B = 0`,
 `paths (0,0) B = C(n,b)`, `paths B (n,n-1) = C(n-1,n-b) = C(n-1,b-1)`. -/
 theorem OMA.N_last_x (n b : ℕ) (hn : 3 ≤ n) (hb : 0 < b) (hbn : b < n) :
-    OMA.S_arxiv_2609_01562.N n (b, n - b) (n, n - 1) =
+    N n (b, n - b) (n, n - 1) =
       ((2 * n - 1).choose (n - 1) : ℤ) - ((n - 1).choose (b - 1) : ℤ) * (n.choose b : ℤ) := by
   have e1 : n + (n - 1) = 2 * n - 1 := by omega
   have e2 : n - b + (n - 1 - (n - b)) = n - 1 := by omega
@@ -926,13 +930,13 @@ theorem OMA.N_last_x (n b : ℕ) (hn : 3 ≤ n) (hb : 0 < b) (hbn : b < n) :
   have c1 : n - b ≤ n - 1 := by omega
   have c3 : b ≤ n := by omega
   have c5 : ¬ (n ≤ b) := by omega
-  simp [OMA.S_arxiv_2609_01562.N, OMA.S_arxiv_2609_01562.paths, e1, e2, e3, e4, e5, e6, c1, c3, c5]
+  simp [N, paths, e1, e2, e3, e4, e5, e6, c1, c3, c5]
   ring
 
 /- Why: `paths (0,0) (n-1,n) = C(2n-1,n-1)`, `paths (n-1,n) (n,n) = 1`, `paths (n-1,n) B = 0`,
 `paths B (n-1,n) = C(n-1,n-1-b) = C(n-1,b)`. -/
 theorem OMA.N_last_y (n b : ℕ) (hn : 3 ≤ n) (hb : 0 < b) (hbn : b < n) :
-    OMA.S_arxiv_2609_01562.N n (b, n - b) (n - 1, n) =
+    N n (b, n - b) (n - 1, n) =
       ((2 * n - 1).choose (n - 1) : ℤ) - ((n - 1).choose b : ℤ) * (n.choose b : ℤ) := by
   have e1 : n - 1 + n = 2 * n - 1 := by omega
   have e2 : n - 1 - b + (n - (n - b)) = n - 1 := by omega
@@ -943,20 +947,20 @@ theorem OMA.N_last_y (n b : ℕ) (hn : 3 ≤ n) (hb : 0 < b) (hbn : b < n) :
   have c1 : b ≤ n - 1 := by omega
   have c3 : b ≤ n := by omega
   have c6 : ¬ (n ≤ b + 1 ∧ n ≤ n - b) := by omega
-  simp [OMA.S_arxiv_2609_01562.N, OMA.S_arxiv_2609_01562.paths, e1, e2, e3, e5, e6, c1, c3, c6]
+  simp [N, paths, e1, e2, e3, e5, e6, c1, c3, c6]
   ring
 
 /- Why: in ℤ, `n (n-1) * (RHS - LHS) = (n-1) C(2n-2,n-1) - C(n,b)^2 b (n+1-2b)`:
 `n (2 C(2n-2,n-1) - C(2n-1,n-1)) = C(2n-2,n-1)` and
 `n (n-1) (2 C(n-2,b-1) - C(n-1,b-1)) = C(n,b) b (n+1-2b)` (for `1 ≤ b ≤ n-1`; for `2b > n+1` the last factor is
 negative in ℤ and the claim is only easier). -/
-theorem OMA.keyZ (n b : ℕ) (hn : 2 ≤ n) (hb : 0 < b) (hbn : b < n) (h : OMA.f n b < OMA.G n) :
+theorem OMA.kZ (n b : ℕ) (hn : 2 ≤ n) (hb : 0 < b) (hbn : b < n) (h : f n b < G n) :
     ((2 * n - 1).choose (n - 1) : ℤ) - ((n - 1).choose (b - 1) : ℤ) * (n.choose b : ℤ) <
       2 * ((2 * n - 2).choose (n - 1) : ℤ) - 2 * ((n - 2).choose (b - 1) : ℤ) * (n.choose b : ℤ) := by
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by omega⟩
   obtain ⟨k, rfl⟩ : ∃ k, b = k + 1 := ⟨b - 1, by omega⟩
   have hk : k ≤ m := by omega
-  unfold OMA.f OMA.G at h
+  unfold f G at h
   have e1 : 2 * (m + 2) - 1 = 2 * m + 3 := by omega
   have e2 : m + 2 - 1 = m + 1 := by omega
   have e3 : k + 1 - 1 = k := by omega
@@ -1026,12 +1030,12 @@ theorem OMA.keyZ (n b : ℕ) (hn : 2 ≤ n) (hb : 0 < b) (hbn : b < n) (h : OMA.
   have hfin := mul_nonpos_of_nonneg_of_nonpos (le_of_lt hmm) hle
   linarith
 
-/- Why: `keyZ` at `n - b`, with `C(n-1,n-b-1) = C(n-1,b)`, `C(n,n-b) = C(n,b)`, `C(n-2,n-b-1) = C(n-2,b-1)`. -/
-theorem OMA.keyZ' (n b : ℕ) (hn : 2 ≤ n) (hb : 0 < b) (hbn : b < n)
-    (h : OMA.f n (n - b) < OMA.G n) :
+/- Why: `kZ` at `n - b`, with `C(n-1,n-b-1) = C(n-1,b)`, `C(n,n-b) = C(n,b)`, `C(n-2,n-b-1) = C(n-2,b-1)`. -/
+theorem OMA.kZ' (n b : ℕ) (hn : 2 ≤ n) (hb : 0 < b) (hbn : b < n)
+    (h : f n (n - b) < G n) :
     ((2 * n - 1).choose (n - 1) : ℤ) - ((n - 1).choose b : ℤ) * (n.choose b : ℤ) <
       2 * ((2 * n - 2).choose (n - 1) : ℤ) - 2 * ((n - 2).choose (b - 1) : ℤ) * (n.choose b : ℤ) := by
-  have h0 := OMA.keyZ n (n - b) hn (by omega) (by omega) h
+  have h0 := kZ n (n - b) hn (by omega) (by omega) h
   have e1 : (n - 1).choose (n - b - 1) = (n - 1).choose b :=
     Nat.choose_symm_of_eq_add (by omega)
   have e2 : (n - 2).choose (n - b - 1) = (n - 2).choose (b - 1) :=
@@ -1040,7 +1044,7 @@ theorem OMA.keyZ' (n b : ℕ) (hn : 2 ≤ n) (hb : 0 < b) (hbn : b < n)
   rw [e1, e2, e3] at h0
   exact h0
 
-/- Why: `C(n-2,b-1) ≤ C(n,b) ≤ C(n,n/2) =: c`, and `central_bound` with `n ≥ 496` gives
+/- Why: `C(n-2,b-1) ≤ C(n,b) ≤ C(n,n/2) =: c`, and `cbn` with `n ≥ 496` gives
 `992 c^4 ≤ 41 g^2`, hence `49 c^2 < 10 g` where `g = C(2n-2,n-1)`; also
 `(n-1) g = 2 (2n-3) C(2n-4,n-2)`, so `3 C(2n-4,n-2) = 3 (n-1) g / (2 (2n-3))`, and
 `3 (n-1) / (2 (2n-3)) + 10/49 < 1`. -/
@@ -1049,7 +1053,7 @@ theorem OMA.gen_gap (n b : ℕ) (hn : 496 ≤ n) (hb : 0 < b) (hbn : b < n) :
       (2 * n - 2).choose (n - 1) := by
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by omega⟩
   obtain ⟨k, rfl⟩ : ∃ k, b = k + 1 := ⟨b - 1, by omega⟩
-  have hcb := OMA.central_bound (m + 2) (by omega)
+  have hcb := cbn (m + 2) (by omega)
   have e1 : 2 * (m + 2) - 4 = 2 * m := by omega
   have e2 : m + 2 - 2 = m := by omega
   have e3 : k + 1 - 1 = k := by omega
@@ -1102,83 +1106,83 @@ theorem OMA.gen_gap (n b : ℕ) (hn : 496 ≤ n) (hb : 0 < b) (hbn : b < n) :
 
 /-! ## Assembly -/
 
-theorem OMA.paths_nonneg (P Q : ℕ × ℕ) : 0 ≤ OMA.S_arxiv_2609_01562.paths P Q := by
-  unfold OMA.S_arxiv_2609_01562.paths
+theorem OMA.pn (P Q : ℕ × ℕ) : 0 ≤ paths P Q := by
+  unfold paths
   split_ifs
   · exact Int.natCast_nonneg _
   · exact le_refl _
 
 theorem OMA.N_le_T (n : ℕ) (B A : ℕ × ℕ) :
-    OMA.S_arxiv_2609_01562.N n B A ≤
-      OMA.S_arxiv_2609_01562.paths (0, 0) A * OMA.S_arxiv_2609_01562.paths A (n, n) := by
-  unfold OMA.S_arxiv_2609_01562.N
-  have h1 := OMA.paths_nonneg (0, 0) A
-  have h2 := OMA.paths_nonneg A B
-  have h3 := OMA.paths_nonneg B (n, n)
-  have h4 := OMA.paths_nonneg (0, 0) B
-  have h5 := OMA.paths_nonneg B A
-  have h6 := OMA.paths_nonneg A (n, n)
-  have h7 : 0 ≤ OMA.S_arxiv_2609_01562.paths (0, 0) A * OMA.S_arxiv_2609_01562.paths A B *
-      OMA.S_arxiv_2609_01562.paths B (n, n) := mul_nonneg (mul_nonneg h1 h2) h3
-  have h8 : 0 ≤ OMA.S_arxiv_2609_01562.paths (0, 0) B * OMA.S_arxiv_2609_01562.paths B A *
-      OMA.S_arxiv_2609_01562.paths A (n, n) := mul_nonneg (mul_nonneg h4 h5) h6
+    N n B A ≤
+      paths (0, 0) A * paths A (n, n) := by
+  unfold N
+  have h1 := pn (0, 0) A
+  have h2 := pn A B
+  have h3 := pn B (n, n)
+  have h4 := pn (0, 0) B
+  have h5 := pn B A
+  have h6 := pn A (n, n)
+  have h7 : 0 ≤ paths (0, 0) A * paths A B *
+      paths B (n, n) := mul_nonneg (mul_nonneg h1 h2) h3
+  have h8 : 0 ≤ paths (0, 0) B * paths B A *
+      paths A (n, n) := mul_nonneg (mul_nonneg h4 h5) h6
   linarith
 
 theorem OMA.T_eq (n x y : ℕ) (hx : x ≤ n) (hy : y ≤ n) :
-    OMA.S_arxiv_2609_01562.paths (0, 0) (x, y) * OMA.S_arxiv_2609_01562.paths (x, y) (n, n) =
+    paths (0, 0) (x, y) * paths (x, y) (n, n) =
       (((x + y).choose x * (n - x + (n - y)).choose (n - x) : ℕ) : ℤ) := by
-  simp [OMA.S_arxiv_2609_01562.paths, hx, hy]
+  simp [paths, hx, hy]
 
-theorem OMA.G_pos (n : ℕ) (hn : 2 ≤ n) : 0 < OMA.G n := by
-  unfold OMA.G
+theorem OMA.G_pos (n : ℕ) (hn : 2 ≤ n) : 0 < G n := by
+  unfold G
   apply Nat.mul_pos (by omega)
   exact Nat.choose_pos (by omega)
 
-theorem OMA.tail (n b : ℕ) (hn : 6000 ≤ n) : OMA.f n b < OMA.G n := by
+theorem OMA.tail (n b : ℕ) (hn : 6000 ≤ n) : f n b < G n := by
   by_cases h1 : 2 * b ≤ n
   · by_cases h2 : n < 34 + 2 * b
-    · exact OMA.tail_small n b hn h1 h2
+    · exact tail_small n b hn h1 h2
     · by_cases h3 : b = 0
       · subst h3
-        have : OMA.f n 0 = 0 := by simp [OMA.f]
+        have : f n 0 = 0 := by simp [f]
         rw [this]
-        exact OMA.G_pos n (by omega)
-      · exact OMA.tail_large n b hn (by omega) (by omega)
-  · have : OMA.f n b = 0 := by
-      unfold OMA.f
+        exact G_pos n (by omega)
+      · exact tl n b hn (by omega) (by omega)
+  · have : f n b = 0 := by
+      unfold f
       rw [Nat.sub_eq_zero_of_le (by omega), Nat.mul_zero]
     rw [this]
-    exact OMA.G_pos n (by omega)
+    exact G_pos n (by omega)
 
 /-- The KEY inequality. -/
-theorem OMA.key (n b : ℕ) (hn : 496 ≤ n) : OMA.f n b < OMA.G n := by
+theorem OMA.key (n b : ℕ) (hn : 496 ≤ n) : f n b < G n := by
   by_cases h : n < 6002
-  · have h0 : OMA.stair 6000 2 1 ((2 : ℕ).choose 1) ((2 * 2 - 2).choose (2 - 1)) = true := by
+  · have h0 : stair 6000 2 1 ((2 : ℕ).choose 1) ((2 * 2 - 2).choose (2 - 1)) = true := by
       have e1 : (2 : ℕ).choose 1 = 2 := by decide
       rw [e1]
-      exact OMA.stair_ok
-    exact OMA.stair_sound 6000 2 1 (by omega) (by omega) h0 n (by omega) (by omega) hn b
-  · exact OMA.tail n b (by omega)
+      exact stair_ok
+    exact stair_sound 6000 2 1 (by omega) (by omega) h0 n (by omega) (by omega) hn b
+  · exact tail n b (by omega)
 
 theorem OMA.main_lt (n b x y : ℕ) (hn : 496 ≤ n) (hb : 0 < b) (hbn : b < n) (hx : x ≤ n) (hy : y ≤ n)
     (h00 : (x, y) ≠ (0, 0)) (hnn : (x, y) ≠ (n, n)) (h11 : (x, y) ≠ (1, 1))
     (hn1 : (x, y) ≠ (n - 1, n - 1)) :
-    OMA.S_arxiv_2609_01562.N n (b, n - b) (x, y) < OMA.S_arxiv_2609_01562.N n (b, n - b) (1, 1) := by
-  rw [OMA.N_one_one n b (by omega) hb hbn]
+    N n (b, n - b) (x, y) < N n (b, n - b) (1, 1) := by
+  rw [N_one_one n b (by omega) hb hbn]
   by_cases hs1 : x + y = 1
   · have hc : (x = 1 ∧ y = 0) ∨ (x = 0 ∧ y = 1) := by omega
     rcases hc with ⟨e1, e2⟩ | ⟨e1, e2⟩
-    · rw [e1, e2, OMA.N_one_zero n b (by omega) hb hbn]
-      exact OMA.keyZ n b (by omega) hb hbn (OMA.key n b hn)
-    · rw [e1, e2, OMA.N_zero_one n b (by omega) hb hbn]
-      exact OMA.keyZ' n b (by omega) hb hbn (OMA.key n (n - b) hn)
+    · rw [e1, e2, N_one_zero n b (by omega) hb hbn]
+      exact kZ n b (by omega) hb hbn (key n b hn)
+    · rw [e1, e2, N_zero_one n b (by omega) hb hbn]
+      exact kZ' n b (by omega) hb hbn (key n (n - b) hn)
   by_cases hs2 : x + y + 1 = 2 * n
   · have hc : (x = n ∧ y = n - 1) ∨ (x = n - 1 ∧ y = n) := by omega
     rcases hc with ⟨e1, e2⟩ | ⟨e1, e2⟩
-    · rw [e1, e2, OMA.N_last_x n b (by omega) hb hbn]
-      exact OMA.keyZ n b (by omega) hb hbn (OMA.key n b hn)
-    · rw [e1, e2, OMA.N_last_y n b (by omega) hb hbn]
-      exact OMA.keyZ' n b (by omega) hb hbn (OMA.key n (n - b) hn)
+    · rw [e1, e2, N_last_x n b (by omega) hb hbn]
+      exact kZ n b (by omega) hb hbn (key n b hn)
+    · rw [e1, e2, N_last_y n b (by omega) hb hbn]
+      exact kZ' n b (by omega) hb hbn (key n (n - b) hn)
   have hs0 : x + y ≠ 0 := by
     intro h0
     apply h00
@@ -1191,10 +1195,10 @@ theorem OMA.main_lt (n b x y : ℕ) (hn : 496 ≤ n) (hb : 0 < b) (hbn : b < n) 
     have hx0 : x = n := by omega
     have hy0 : y = n := by omega
     rw [hx0, hy0]
-  have h1 := OMA.N_le_T n (b, n - b) (x, y)
-  rw [OMA.T_eq n x y hx hy] at h1
-  have h3 := OMA.T_bound n x y (by omega) hx hy (by omega) (by omega) h11 hn1
-  have h4 := OMA.gen_gap n b hn hb hbn
+  have h1 := N_le_T n (b, n - b) (x, y)
+  rw [T_eq n x y hx hy] at h1
+  have h3 := T_bound n x y (by omega) hx hy (by omega) (by omega) h11 hn1
+  have h4 := gen_gap n b hn hb hbn
   have h3' : (((x + y).choose x * (n - x + (n - y)).choose (n - x) : ℕ) : ℤ) ≤
       ((6 * (2 * n - 4).choose (n - 2) : ℕ) : ℤ) := by exact_mod_cast h3
   have h4' : ((3 * (2 * n - 4).choose (n - 2) + (n - 2).choose (b - 1) * n.choose b : ℕ) : ℤ) <
@@ -1210,7 +1214,7 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2609_01562.main := by
   by_contra hcon
   have h11 : (x, y) ≠ (1, 1) := fun h => hcon (Or.inl h)
   have hn1 : (x, y) ≠ (n - 1, n - 1) := fun h => hcon (Or.inr h)
-  have hin : OMA.S_arxiv_2609_01562.Inner n (1, 1) := by
+  have hin : Inner n (1, 1) := by
     refine ⟨by simp; omega, by simp; omega, ?_, ?_⟩
     · intro h
       simp at h
@@ -1218,5 +1222,5 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2609_01562.main := by
       simp only [Prod.mk.injEq] at h
       omega
   have h1 := hmax (1, 1) hin
-  have h2 := OMA.main_lt n b x y hn hb hbn hx hy h00 hnn h11 hn1
+  have h2 := main_lt n b x y hn hb hbn hx hy h00 hnn h11 hn1
   exact absurd h1 (not_le.mpr h2)

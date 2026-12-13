@@ -1,69 +1,23 @@
 import OMAStatements.S_mo_473961
-import Mathlib
+open OMA.S_mo_473961 Real
 
-open OMA.S_mo_473961
+-- Each balance claim is one simp only call with factor or clip; the counterexample is a single norm_num.
+theorem balance {S : Type*} [Fintype S] {w : S → ℝ} {q a : S → S → ℝ}
+    (h : ∀ x y, w x * q x y * a x y = w y * q y x * a y x) : ∀ y, step w q a y = w y := fun y => by
+  simp only [step, h _ y, mul_assoc, ← Finset.mul_sum]; ring
 
-private theorem balance {S : Type*} [Fintype S] (w : S → ℝ) (q a : S → S → ℝ)
-    (h : ∀ x y, w x * q x y * a x y = w y * q y x * a y x) (y : S) :
-    step w q a y = w y := by
-  unfold step
-  simp_rw [h _ y, mul_assoc]
-  rw [← Finset.mul_sum]
-  ring
+theorem factor (f b : ℝ) (hf : 0 < f) : f * min 1 (b / f) = min f b := by
+  rw [mul_min_of_nonneg _ _ hf.le, mul_one, mul_div_cancel₀ _ hf.ne']
 
-private theorem factor (f b : ℝ) (hf : 0 < f) :
-    f * min 1 (b / f) = min f b := by
-  rw [mul_min_of_nonneg _ _ hf.le, mul_one]
-  congr 1
-  field_simp
-
-private theorem clip (f b : ℝ) (hf : 0 ≤ f) (hb : 0 ≤ b) :
-    f * accept f b = min f b := by
+theorem clip (f b : ℝ) (hf : 0 ≤ f) (hb : 0 ≤ b) : f * accept f b = min f b := by
   rcases hf.eq_or_lt with h | h
-  · simp [← h, min_eq_left hb]
+  · simp [← h, hb]
   · rw [accept, if_neg h.ne', factor _ _ h]
 
 theorem OMA.solution : type_of% @OMA.S_mo_473961.main := by
   classical
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · intro S _ E q hq _ y
-    have ratio (x z : S) :
-        Real.exp (E x - E z) * q z x / q x z =
-        (Real.exp (-E z) * q z x) / (Real.exp (-E x) * q x z) := by
-      rw [show E x - E z = -E z - (-E x) by ring, Real.exp_sub]
-      ring
-    simp_rw [ratio]
-    apply balance
-    intro x z
-    rw [factor _ _ (mul_pos (Real.exp_pos _) (hq x z)),
-      factor _ _ (mul_pos (Real.exp_pos _) (hq z x)), min_comm]
-  · intro D _ batch hb
-    obtain ⟨j, _, hj⟩ := Finset.exists_of_ssubset hb
-    refine ⟨fun _ => 1, fun i => if i = j then 1/2 else 1, ?_, ?_, ?_⟩
-    · intro i
-      dsimp only
-      split_ifs <;> norm_num
-    · intro i hi
-      simp [show i ≠ j by rintro rfl; exact hj hi]
-    · norm_num
-  · intro S D _ _ l hl q hq _ w y
-    apply balance
-    intro x z
-    have hw (x : S) : 0 ≤ w x := Finset.prod_nonneg fun i _ => (hl i x).le
-    rw [clip _ _ (mul_nonneg (hw x) (hq x z)) (mul_nonneg (hw z) (hq z x)),
-      clip _ _ (mul_nonneg (hw z) (hq z x)) (mul_nonneg (hw x) (hq x z)), min_comm]
-  · let r : Fin 3 → ℝ := ![2, 2, 1/4]
-    refine ⟨fun i x => if x then r i else 1, ?_, ?_, ?_⟩
-    · intro i x
-      cases x <;> fin_cases i <;> norm_num [r, Matrix.cons_val_succ]
-    · norm_num [Fin.prod_univ_succ, r, Matrix.cons_val_succ]
-    · dsimp only
-      norm_num [step, Fintype.sum_bool, Fin.prod_univ_succ, Fin.sum_univ_succ, r,
-        Matrix.cons_val_succ]
-  · intro S D _ _ l hl q _ _ hq w y
-    apply balance
-    intro x z
-    rw [mul_right_comm (w x), mul_right_comm (w z), hq x z]
-    congr 1
-    dsimp [w]
-    simp_rw [← Finset.prod_mul_distrib, factor _ _ (hl _ _), min_comm (l _ x) (l _ z)]
+  refine ⟨fun S _ E q hq _ => balance fun x z => ?_, fun D _ _ hb => let ⟨j, _, hj⟩ := Finset.exists_of_ssubset hb; ⟨1, fun i => if i = j then 1/2 else 1, fun i => ⟨one_pos, by positivity⟩, fun i hi => (if_neg (ne_of_mem_of_not_mem hi hj)).symm, by norm_num⟩, fun S D _ _ l hl q hq _ => balance fun x z => ?_, ⟨fun i x => if x then ![2, 2, 1/4] i else 1, by norm_num [Fin.forall_fin_succ, step, Fin.sum_univ_succ, Fin.prod_univ_succ]⟩, fun S D _ _ l hl q _ _ hq => balance fun x z => ?_⟩
+  · simp only [← neg_sub_neg (E _), exp_sub, div_mul_eq_mul_div, div_div, factor _ _ (mul_pos (exp_pos _) (hq _ _)), min_comm]
+  · have h (x z : S) : 0 ≤ (∏ i, l i x) * q x z := mul_nonneg (Finset.prod_nonneg fun i _ => (hl i x).le) (hq x z)
+    simp only [clip _ _ (h _ _) (h _ _), min_comm]
+  · simp only [mul_right_comm _ (q _ _), hq x z, ← Finset.prod_mul_distrib, factor _ _ (hl _ _), min_comm (l _ x)]

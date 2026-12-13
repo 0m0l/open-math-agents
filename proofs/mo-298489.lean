@@ -1,22 +1,5 @@
 import OMAStatements.S_mo_298489
-import Mathlib
 
-open scoped Manifold TensorProduct
-
-theorem OMA.solution : type_of% @OMA.S_mo_298489.main := by
-  intro C tC cC L aL mL e
-  constructor
-  · infer_instance
-  intro φ h
-  rcases h with ⟨n, hn, h⟩
-  funext x
-  apply LinearMap.ext_ring
-  change φ x 1 = 0
-  apply (TensorProduct.lid ℂ (L x)).injective
-  simp only [map_zero]
-  apply (e x).injective
-  simp only [map_zero]
-  have hx := congrArg (TensorAlgebra.lift ℂ (e x).toLinearMap) (h x)
-  simp only [map_pow, TensorAlgebra.lift_ι_apply, map_zero] at hx
-  by_contra hne
-  exact (pow_ne_zero n hne) hx
+-- simp turns (iota (lid (phi x 1)))^n = 0 into phi x 1 = 0 and n /= 0 directly, so no lift to C is needed.
+theorem OMA.solution : type_of% @OMA.S_mo_298489.main :=
+  fun _ _ _ _ _ _ _ => ⟨inferInstance, fun _ ⟨_, _, _⟩ => by ext; simp_all⟩

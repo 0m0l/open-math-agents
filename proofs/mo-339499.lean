@@ -17,17 +17,12 @@ def upper : Subalgebra ℚ (Matrix (Fin 2) (Fin 2) ℚ) where
   carrier := {M | M 1 0 = 0}
   mul_mem' := by
     intro a b ha hb
-    have ha' : a 1 0 = 0 := ha
-    have hb' : b 1 0 = 0 := hb
     show (a * b) 1 0 = 0
-    rw [Matrix.mul_apply, Fin.sum_univ_two, ha', hb']
-    simp
+    simp [Matrix.mul_apply, Fin.sum_univ_two, show a 1 0 = 0 from ha, show b 1 0 = 0 from hb]
   add_mem' := by
     intro a b ha hb
-    have ha' : a 1 0 = 0 := ha
-    have hb' : b 1 0 = 0 := hb
     show (a + b) 1 0 = 0
-    rw [Matrix.add_apply, ha', hb', add_zero]
+    simp [show a 1 0 = 0 from ha, show b 1 0 = 0 from hb]
   algebraMap_mem' := by
     intro r
     show (algebraMap ℚ (Matrix (Fin 2) (Fin 2) ℚ) r) 1 0 = 0
@@ -37,8 +32,7 @@ theorem upper_epi (C : Type) [Ring C] (g h : Matrix (Fin 2) (Fin 2) ℚ →+* C)
     (hgh : g.comp (upper.val : upper →+* Matrix (Fin 2) (Fin 2) ℚ) =
       h.comp (upper.val : upper →+* Matrix (Fin 2) (Fin 2) ℚ)) : g = h := by
   have key : ∀ U : Matrix (Fin 2) (Fin 2) ℚ, U 1 0 = 0 → g U = h U := fun U hU => by
-    have := congrArg (fun φ : upper →+* C => φ ⟨U, hU⟩) hgh
-    simpa using this
+    simpa using congrArg (fun φ : upper →+* C => φ ⟨U, hU⟩) hgh
   have a1 : (!![0, 0; 1, 0] : Matrix (Fin 2) (Fin 2) ℚ) = !![0, 0; 1, 0] * !![1, 0; 0, 0] := by
     simp
   have a2 : (!![1, 0; 0, 0] : Matrix (Fin 2) (Fin 2) ℚ) = !![0, 1; 0, 0] * !![0, 0; 1, 0] := by
@@ -60,7 +54,7 @@ theorem upper_epi (C : Type) [Ring C] (g h : Matrix (Fin 2) (Fin 2) ℚ →+* C)
   refine RingHom.ext fun M => ?_
   have hM : M = (M - algebraMap ℚ (Matrix (Fin 2) (Fin 2) ℚ) (M 1 0) * !![0, 0; 1, 0]) +
       algebraMap ℚ (Matrix (Fin 2) (Fin 2) ℚ) (M 1 0) * !![0, 0; 1, 0] := by
-    rw [sub_add_cancel]
+    simp
   have hU : (M - algebraMap ℚ (Matrix (Fin 2) (Fin 2) ℚ) (M 1 0) * !![0, 0; 1, 0] :
       Matrix (Fin 2) (Fin 2) ℚ) 1 0 = 0 := by
     simp [Matrix.algebraMap_matrix_apply, Matrix.mul_apply]
@@ -70,12 +64,10 @@ theorem upper_epi (C : Type) [Ring C] (g h : Matrix (Fin 2) (Fin 2) ℚ →+* C)
 
 theorem OMA.solution : type_of% @OMA.S_mo_339499.main := by
   intro H
-  have hs := H ℚ upper (Matrix (Fin 2) (Fin 2) ℚ) upper.val (fun C _ g h hgh => upper_epi C g h hgh)
+  have hs := H ℚ upper (Matrix (Fin 2) (Fin 2) ℚ) upper.val upper_epi
   obtain ⟨⟨U, hU⟩, hUe⟩ := hs !![0, 0; 1, 0]
   have h0 : U 1 0 = 0 := hU
   have h1 : U 1 0 = 1 := by
-    have : U = !![0, 0; 1, 0] := hUe
-    rw [this]
+    rw [show U = _ from hUe]
     simp
-  rw [h0] at h1
-  exact zero_ne_one h1
+  simp [h0] at h1

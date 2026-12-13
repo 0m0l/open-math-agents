@@ -16,12 +16,12 @@ Proof of `Erdos1160.erdos_1160.variants.sum.R3.H1.R2.H2.R1.H1.R1.H3.R1.H2`.
 
 namespace OMA.OddSimpleLt1000
 
-lemma finite_sylow (S : Type*) [Group S] [Finite S] (p : ℕ) [Fact p.Prime] :
+lemma r0 (S : Type*) [Group S] [Finite S] (p : ℕ) [Fact p.Prime] :
     Finite (Sylow p S) :=
   Finite.of_injective (fun P : Sylow p S => (P.toSubgroup : Set S))
     (fun _ _ h => Sylow.ext (SetLike.coe_injective h))
 
-lemma nat_card_subtype_val_ne_one {G : Type*} [Group G] [Finite G] (H : Subgroup G) :
+lemma r1 {G : Type*} [Group G] [Finite G] (H : Subgroup G) :
     Nat.card {x : H // x.1 ≠ 1} = Nat.card H - 1 := by
   classical
   let _ : Fintype H := Fintype.ofFinite H
@@ -38,7 +38,7 @@ lemma nat_card_subtype_val_ne_one {G : Type*} [Group G] [Finite G] (H : Subgroup
   rw [Fintype.card_option, ← Nat.card_eq_fintype_card, ← Nat.card_eq_fintype_card] at hc
   omega
 
-lemma not_card_prime_pow {S : Type*} [Group S] [Finite S] [IsSimpleGroup S]
+lemma r2 {S : Type*} [Group S] [Finite S] [IsSimpleGroup S]
     (hnc : ¬ IsMulCommutative S) (p k : ℕ) (hp : p.Prime)
     (hcard : Nat.card S = p ^ k) : False := by
   have : Fact p.Prime := ⟨hp⟩
@@ -52,7 +52,7 @@ lemma not_card_prime_pow {S : Type*} [Group S] [Finite S] [IsSimpleGroup S]
   have hb : b ∈ Subgroup.center S := htop ▸ Subgroup.mem_top b
   exact Subgroup.mem_center_iff.mp hb a
 
-lemma toPermHom_quotient_injective {S : Type*} [Group S] [IsSimpleGroup S]
+lemma r3 {S : Type*} [Group S] [IsSimpleGroup S]
     (H : Subgroup S) (hH : H ≠ ⊤) :
     Function.Injective (MulAction.toPermHom S (S ⧸ H)) := by
   let φ : S →* Equiv.Perm (S ⧸ H) := MulAction.toPermHom S (S ⧸ H)
@@ -74,12 +74,12 @@ lemma toPermHom_quotient_injective {S : Type*} [Group S] [IsSimpleGroup S]
     (IsSimpleGroup.eq_bot_or_eq_top_of_normal φ.ker inferInstance).resolve_right hker_ne_top
   exact (MonoidHom.ker_eq_bot_iff φ).mp hker_bot
 
-lemma card_dvd_index_factorial {S : Type*} [Group S] [Finite S] [IsSimpleGroup S]
+lemma r4 {S : Type*} [Group S] [Finite S] [IsSimpleGroup S]
     (H : Subgroup S) (hH : H ≠ ⊤) :
     Nat.card S ∣ H.index.factorial := by
   classical
   let φ : S →* Equiv.Perm (S ⧸ H) := MulAction.toPermHom S (S ⧸ H)
-  have hinj : Function.Injective φ := toPermHom_quotient_injective H hH
+  have hinj : Function.Injective φ := r3 H hH
   let _ : Fintype (S ⧸ H) := Fintype.ofFinite (S ⧸ H)
   have hcard_eq : Nat.card S = Nat.card φ.range := Nat.card_congr (Equiv.ofInjective φ hinj)
   have hdvd : Nat.card φ.range ∣ Nat.card (Equiv.Perm (S ⧸ H)) := φ.range.card_subgroup_dvd_card
@@ -87,7 +87,7 @@ lemma card_dvd_index_factorial {S : Type*} [Group S] [Finite S] [IsSimpleGroup S
   refine hdvd.trans ?_
   rw [Nat.card_eq_fintype_card, Fintype.card_perm, ← Nat.card_eq_fintype_card, ← Subgroup.index_eq_card]
 
-lemma sylow_card_of_eq_pow_mul {S : Type*} [Group S] [Finite S]
+lemma r5 {S : Type*} [Group S] [Finite S]
     (p k m : ℕ) (hp : p.Prime) [Fact p.Prime] (hm0 : m ≠ 0) (hpm : ¬ p ∣ m)
     (hcard : Nat.card S = p ^ k * m) (P : Sylow p S) : Nat.card P = p ^ k := by
   have hfact : (Nat.card S).factorization p = k := by
@@ -96,12 +96,12 @@ lemma sylow_card_of_eq_pow_mul {S : Type*} [Group S] [Finite S]
       Finsupp.single_eq_same, Nat.factorization_eq_zero_of_not_dvd hpm, add_zero]
   rw [P.card_eq_multiplicity, hfact]
 
-lemma not_card_eq_pow_mul_of_not_dvd_fact {S : Type*} [Group S] [Finite S] [IsSimpleGroup S]
+lemma r6 {S : Type*} [Group S] [Finite S] [IsSimpleGroup S]
     (p k m : ℕ) (hp : p.Prime) (hm1 : 1 < m) (hpm : ¬ p ∣ m)
     (hndvd : ¬ (p ^ k * m ∣ m.factorial)) (hcard : Nat.card S = p ^ k * m) : False := by
   have : Fact p.Prime := ⟨hp⟩
   let P : Sylow p S := Classical.arbitrary (Sylow p S)
-  have hP_card : Nat.card P = p ^ k := sylow_card_of_eq_pow_mul p k m hp (by omega) hpm hcard P
+  have hP_card : Nat.card P = p ^ k := r5 p k m hp (by omega) hpm hcard P
   have hidx : P.toSubgroup.index = m := by
     have hmul := P.toSubgroup.index_mul_card
     change P.toSubgroup.index * Nat.card P = Nat.card S at hmul
@@ -109,17 +109,17 @@ lemma not_card_eq_pow_mul_of_not_dvd_fact {S : Type*} [Group S] [Finite S] [IsSi
     exact Nat.eq_of_mul_eq_mul_right (Nat.pow_pos hp.pos) hmul
   have hne_top : P.toSubgroup ≠ ⊤ := by
     intro htop; rw [htop, Subgroup.index_top] at hidx; omega
-  have hdvd := card_dvd_index_factorial P.toSubgroup hne_top
+  have hdvd := r4 P.toSubgroup hne_top
   rw [hcard, hidx] at hdvd
   exact hndvd hdvd
 
-lemma two_le_card_sylow {S : Type*} [Group S] [Finite S] [IsSimpleGroup S]
+lemma r7 {S : Type*} [Group S] [Finite S] [IsSimpleGroup S]
     (hnc : ¬ IsMulCommutative S) {p : ℕ} (hp : p.Prime) (hdvd : p ∣ Nat.card S) :
     haveI : Fact p.Prime := ⟨hp⟩
     2 ≤ Nat.card (Sylow p S) := by
   classical
   have : Fact p.Prime := ⟨hp⟩
-  let _ : Finite (Sylow p S) := finite_sylow S p
+  let _ : Finite (Sylow p S) := r0 S p
   by_contra hlt
   have hsub : Subsingleton (Sylow p S) := Finite.card_le_one_iff_subsingleton.mp (by omega)
   let P : Sylow p S := Classical.arbitrary (Sylow p S)
@@ -137,23 +137,23 @@ lemma two_le_card_sylow {S : Type*} [Group S] [Finite S] [IsSimpleGroup S]
   have hS_card : Nat.card S = p ^ (Nat.card S).factorization p := by
     have h1 : Nat.card P = p ^ (Nat.card S).factorization p := P.card_eq_multiplicity
     change Nat.card P.toSubgroup = _ at h1; rw [htop] at h1; simpa using h1
-  exact not_card_prime_pow hnc p _ hp hS_card
+  exact r2 hnc p _ hp hS_card
 
 /-- Sylow uniqueness test: if `|S| = p ^ k * m` with `1 ≤ k`, `p ∤ m`, and every `d ≤ m`
 satisfying `d ∣ m` and `d % p = 1` has `d = 1`, then `S` cannot be nonabelian simple. -/
-lemma not_card_eq_pow_mul_unique_sylow {S : Type*} [Group S] [Finite S] [IsSimpleGroup S]
+lemma r8 {S : Type*} [Group S] [Finite S] [IsSimpleGroup S]
     (hnc : ¬ IsMulCommutative S) (p k m : ℕ) (hp : p.Prime) (hk : 1 ≤ k)
     (hm0 : 0 < m) (hpm : ¬ p ∣ m)
     (huniq : ∀ d : Fin (m + 1), d.val ∣ m → d.val % p = 1 → d.val = 1)
     (hcard : Nat.card S = p ^ k * m) : False := by
   have : Fact p.Prime := ⟨hp⟩
-  let _ : Finite (Sylow p S) := finite_sylow S p
+  let _ : Finite (Sylow p S) := r0 S p
   have hp_dvd : p ∣ Nat.card S := by
     rw [hcard]
     exact dvd_mul_of_dvd_left (dvd_pow_self p (by omega)) m
-  have hge2 : 2 ≤ Nat.card (Sylow p S) := two_le_card_sylow hnc hp hp_dvd
+  have hge2 : 2 ≤ Nat.card (Sylow p S) := r7 hnc hp hp_dvd
   let P : Sylow p S := Classical.arbitrary _
-  have hP_card : Nat.card P = p ^ k := sylow_card_of_eq_pow_mul p k m hp (by omega) hpm hcard P
+  have hP_card : Nat.card P = p ^ k := r5 p k m hp (by omega) hpm hcard P
   have hidx : P.toSubgroup.index = m := by
     have hmul := P.toSubgroup.index_mul_card
     change P.toSubgroup.index * Nat.card P = Nat.card S at hmul
@@ -167,13 +167,13 @@ lemma not_card_eq_pow_mul_unique_sylow {S : Type*} [Group S] [Finite S] [IsSimpl
     huniq ⟨Nat.card (Sylow p S), Nat.lt_succ_of_le hle⟩ hdvd hmod
   omega
 
-lemma card_orderOf_prime_ge_sylow_mul {S : Type*} [Group S] [Finite S]
+lemma r9 {S : Type*} [Group S] [Finite S]
     {p : ℕ} (hp : p.Prime) [Fact p.Prime]
     (hP_card : ∀ P : Sylow p S, Nat.card P = p) :
     Nat.card (Sylow p S) * (p - 1) ≤ Nat.card {g : S // orderOf g = p} := by
   classical
   let _ : Fintype S := Fintype.ofFinite S
-  let _ : Finite (Sylow p S) := finite_sylow S p
+  let _ : Finite (Sylow p S) := r0 S p
   let _ : Fintype (Sylow p S) := Fintype.ofFinite (Sylow p S)
   let Src := Σ P : Sylow p S, {x : P // x.1 ≠ 1}
   let Dst := {g : S // orderOf g = p}
@@ -219,7 +219,7 @@ lemma card_orderOf_prime_ge_sylow_mul {S : Type*} [Group S] [Finite S]
   have hcard_fib : ∀ P : Sylow p S, Fintype.card {x : P // x.1 ≠ 1} = p - 1 := by
     intro P
     rw [← Nat.card_eq_fintype_card]
-    exact (nat_card_subtype_val_ne_one P.toSubgroup).trans
+    exact (r1 P.toSubgroup).trans
       (by rw [show Nat.card P.toSubgroup = p from hP_card P])
   have hSrc_card : Fintype.card Src = Nat.card (Sylow p S) * (p - 1) := by
     rw [Fintype.card_sigma, Finset.sum_congr rfl fun P _ => hcard_fib P,
@@ -228,7 +228,7 @@ lemma card_orderOf_prime_ge_sylow_mul {S : Type*} [Group S] [Finite S]
   exact Fintype.card_le_of_injective f hf_inj
 
 /-- Any subgroup `H ≤ G` of index `3` in a finite group `G` of order `27` is normal in `G`. -/
-lemma normal_of_card_27_index_3 {G : Type*} [Group G] [Finite G]
+lemma r10 {G : Type*} [Group G] [Finite G]
     (hG : Nat.card G = 27) (H : Subgroup G) (hidx : H.index = 3) : H.Normal := by
   classical
   let φ : G →* Equiv.Perm (G ⧸ H) := MulAction.toPermHom G (G ⧸ H)
@@ -266,19 +266,19 @@ lemma normal_of_card_27_index_3 {G : Type*} [Group G] [Finite G]
   rw [heq]; infer_instance
 
 /-- Rule out order `351 = 3 ^ 3 * 13`. -/
-lemma not_simple_card_351 {S : Type*} [Group S] [Finite S] [IsSimpleGroup S]
+lemma r11 {S : Type*} [Group S] [Finite S] [IsSimpleGroup S]
     (hnc : ¬ IsMulCommutative S) (hcard : Nat.card S = 351) : False := by
   classical
   have : Fact (Nat.Prime 13) := ⟨by decide⟩
   have : Fact (Nat.Prime 3) := ⟨by decide⟩
-  let _ : Finite (Sylow 13 S) := finite_sylow S 13
-  let _ : Finite (Sylow 3 S) := finite_sylow S 3
-  have h13_ge2 : 2 ≤ Nat.card (Sylow 13 S) := two_le_card_sylow hnc (by decide) (by omega)
-  have h3_ge2 : 2 ≤ Nat.card (Sylow 3 S) := two_le_card_sylow hnc (by decide) (by omega)
+  let _ : Finite (Sylow 13 S) := r0 S 13
+  let _ : Finite (Sylow 3 S) := r0 S 3
+  have h13_ge2 : 2 ≤ Nat.card (Sylow 13 S) := r7 hnc (by decide) (by omega)
+  have h3_ge2 : 2 ≤ Nat.card (Sylow 3 S) := r7 hnc (by decide) (by omega)
   have hP13_card : ∀ P : Sylow 13 S, Nat.card P = 13 := fun P =>
-    sylow_card_of_eq_pow_mul 13 1 27 (by decide) (by decide) (by decide) hcard P
+    r5 13 1 27 (by decide) (by decide) (by decide) hcard P
   have hP3_card : ∀ P : Sylow 3 S, Nat.card P = 27 := fun P =>
-    sylow_card_of_eq_pow_mul 3 3 13 (by decide) (by decide) (by decide) hcard P
+    r5 3 3 13 (by decide) (by decide) (by decide) hcard P
   let P13₀ : Sylow 13 S := Classical.arbitrary _
   have h13_idx : P13₀.toSubgroup.index = 27 := by
     have h := P13₀.toSubgroup.index_mul_card
@@ -290,7 +290,7 @@ lemma not_simple_card_351 {S : Type*} [Group S] [Finite S] [IsSimpleGroup S]
     have hle : Nat.card (Sylow 13 S) ≤ 27 := Nat.le_of_dvd (by decide) h13_dvd
     set c13 := Nat.card (Sylow 13 S)
     interval_cases c13 <;> omega
-  have hc13 := card_orderOf_prime_ge_sylow_mul (p := 13) (by decide) hP13_card
+  have hc13 := r9 (p := 13) (by decide) hP13_card
   rw [hn13] at hc13
   have : Nontrivial (Sylow 3 S) := Finite.one_lt_card_iff_nontrivial.mp (by omega)
   obtain ⟨P₁, P₂, hP12⟩ := exists_pair_ne (Sylow 3 S)
@@ -346,19 +346,19 @@ lemma not_simple_card_351 {S : Type*} [Group S] [Finite S] [IsSimpleGroup S]
   omega
 
 /-- Rule out order `945 = 3 ^ 3 * 5 * 7`. -/
-lemma not_simple_card_945 {S : Type*} [Group S] [Finite S] [IsSimpleGroup S]
+lemma r12 {S : Type*} [Group S] [Finite S] [IsSimpleGroup S]
     (hnc : ¬ IsMulCommutative S) (hcard : Nat.card S = 945) : False := by
   classical
   have : Fact (Nat.Prime 5) := ⟨by decide⟩
   have : Fact (Nat.Prime 3) := ⟨by decide⟩
-  let _ : Finite (Sylow 5 S) := finite_sylow S 5
-  let _ : Finite (Sylow 3 S) := finite_sylow S 3
-  have h5_ge2 : 2 ≤ Nat.card (Sylow 5 S) := two_le_card_sylow hnc (by decide) (by omega)
+  let _ : Finite (Sylow 5 S) := r0 S 5
+  let _ : Finite (Sylow 3 S) := r0 S 3
+  have h5_ge2 : 2 ≤ Nat.card (Sylow 5 S) := r7 hnc (by decide) (by omega)
   let P5 : Sylow 5 S := Classical.arbitrary _
   have hP5_card : Nat.card P5 = 5 :=
-    sylow_card_of_eq_pow_mul 5 1 189 (by decide) (by decide) (by decide) hcard P5
+    r5 5 1 189 (by decide) (by decide) (by decide) hcard P5
   have hP3_card : ∀ P : Sylow 3 S, Nat.card P = 27 := fun P =>
-    sylow_card_of_eq_pow_mul 3 3 35 (by decide) (by decide) (by decide) hcard P
+    r5 3 3 35 (by decide) (by decide) (by decide) hcard P
   have h5_idx : P5.toSubgroup.index = 189 := by
     have h := P5.toSubgroup.index_mul_card
     change P5.toSubgroup.index * Nat.card P5 = Nat.card S at h
@@ -376,7 +376,7 @@ lemma not_simple_card_945 {S : Type*} [Group S] [Finite S] [IsSimpleGroup S]
   -- Extract a Sylow 3-subgroup `R3` of `N5` (`|R3| = 9`)!
   let R3_sub : Sylow 3 N5 := Classical.arbitrary _
   have hR3_sub_card : Nat.card R3_sub = 9 :=
-    sylow_card_of_eq_pow_mul 3 2 5 (by decide) (by decide) (by decide) hN5_card R3_sub
+    r5 3 2 5 (by decide) (by decide) (by decide) hN5_card R3_sub
   let R3 : Subgroup S := R3_sub.toSubgroup.map N5.subtype
   have hR3_card : Nat.card R3 = 9 := by
     have heq := Subgroup.equivMapOfInjective R3_sub.toSubgroup N5.subtype N5.subtype_injective
@@ -435,7 +435,7 @@ lemma not_simple_card_945 {S : Type*} [Group S] [Finite S] [IsSimpleGroup S]
       rw [hH3_card, show Nat.card P3.toSubgroup = 27 from hP3_card P3] at hm
       omega
     have hH3_norm : H3.Normal :=
-      normal_of_card_27_index_3 (hP3_card P3) H3 hH3_idx
+      r10 (hP3_card P3) H3 hH3_idx
     intro g hg y
     constructor
     · intro hy
@@ -476,12 +476,12 @@ lemma not_simple_card_945 {S : Type*} [Group S] [Finite S] [IsSimpleGroup S]
   have hidx7 : NR3.index = 7 := by
     set ci := NR3.index
     interval_cases ci <;> omega
-  have hdvd_fact := card_dvd_index_factorial NR3 hNR3_ne_top
+  have hdvd_fact := r4 NR3 hNR3_ne_top
   rw [hcard, hidx7] at hdvd_fact
   revert hdvd_fact; decide
 
 /-- **No odd-order finite nonabelian simple group has order `< 1000`**. -/
-theorem not_odd_simple_lt_1000 (S : Type*) [Group S] [Finite S] [IsSimpleGroup S]
+theorem r13 (S : Type*) [Group S] [Finite S] [IsSimpleGroup S]
     (hnc : ¬ IsMulCommutative S) (hodd : Odd (Nat.card S))
     (hcube : ((Nat.card S).minFac) ^ 3 ∣ Nat.card S) (hlt1000 : Nat.card S < 1000) :
     False := by
@@ -520,25 +520,25 @@ theorem not_odd_simple_lt_1000 (S : Type*) [Group S] [Finite S] [IsSimpleGroup S
     obtain ⟨j, hj_eq⟩ := hm_odd
     have hj_lt19 : j < 19 := by omega
     interval_cases j
-    · exact not_card_prime_pow hnc 3 3 (by decide) (by omega) -- m = 1: 27
-    · exact not_card_prime_pow hnc 3 4 (by decide) (by omega) -- m = 3: 81
-    · exact not_card_eq_pow_mul_of_not_dvd_fact (S := S) 3 3 5 (by decide) (by decide) (by decide) (by decide) (by omega) -- m = 5: 135
-    · exact not_card_eq_pow_mul_of_not_dvd_fact (S := S) 3 3 7 (by decide) (by decide) (by decide) (by decide) (by omega) -- m = 7: 189
-    · exact not_card_prime_pow hnc 3 5 (by decide) (by omega) -- m = 9: 243
-    · exact not_card_eq_pow_mul_unique_sylow hnc 11 1 27 (by decide) (by decide) (by decide) (by decide) (by decide) (by omega) -- m = 11: 297
-    · exact not_simple_card_351 hnc (by omega) -- m = 13: 351
-    · exact not_card_eq_pow_mul_of_not_dvd_fact (S := S) 3 4 5 (by decide) (by decide) (by decide) (by decide) (by omega) -- m = 15: 405
-    · exact not_card_eq_pow_mul_unique_sylow hnc 17 1 27 (by decide) (by decide) (by decide) (by decide) (by decide) (by omega) -- m = 17: 459
-    · exact not_card_eq_pow_mul_unique_sylow hnc 19 1 27 (by decide) (by decide) (by decide) (by decide) (by decide) (by omega) -- m = 19: 513
-    · exact not_card_eq_pow_mul_of_not_dvd_fact (S := S) 3 4 7 (by decide) (by decide) (by decide) (by decide) (by omega) -- m = 21: 567
-    · exact not_card_eq_pow_mul_unique_sylow hnc 23 1 27 (by decide) (by decide) (by decide) (by decide) (by decide) (by omega) -- m = 23: 621
-    · exact not_card_eq_pow_mul_unique_sylow hnc 5 2 27 (by decide) (by decide) (by decide) (by decide) (by decide) (by omega) -- m = 25: 675
-    · exact not_card_prime_pow hnc 3 6 (by decide) (by omega) -- m = 27: 729
-    · exact not_card_eq_pow_mul_unique_sylow hnc 29 1 27 (by decide) (by decide) (by decide) (by decide) (by decide) (by omega) -- m = 29: 783
-    · exact not_card_eq_pow_mul_unique_sylow hnc 31 1 27 (by decide) (by decide) (by decide) (by decide) (by decide) (by omega) -- m = 31: 837
-    · exact not_card_eq_pow_mul_unique_sylow hnc 11 1 81 (by decide) (by decide) (by decide) (by decide) (by decide) (by omega) -- m = 33: 891
-    · exact not_simple_card_945 hnc (by omega) -- m = 35: 945
-    · exact not_card_eq_pow_mul_unique_sylow hnc 37 1 27 (by decide) (by decide) (by decide) (by decide) (by decide) (by omega) -- m = 37: 999
+    · exact r2 hnc 3 3 (by decide) (by omega) -- m = 1: 27
+    · exact r2 hnc 3 4 (by decide) (by omega) -- m = 3: 81
+    · exact r6 (S := S) 3 3 5 (by decide) (by decide) (by decide) (by decide) (by omega) -- m = 5: 135
+    · exact r6 (S := S) 3 3 7 (by decide) (by decide) (by decide) (by decide) (by omega) -- m = 7: 189
+    · exact r2 hnc 3 5 (by decide) (by omega) -- m = 9: 243
+    · exact r8 hnc 11 1 27 (by decide) (by decide) (by decide) (by decide) (by decide) (by omega) -- m = 11: 297
+    · exact r11 hnc (by omega) -- m = 13: 351
+    · exact r6 (S := S) 3 4 5 (by decide) (by decide) (by decide) (by decide) (by omega) -- m = 15: 405
+    · exact r8 hnc 17 1 27 (by decide) (by decide) (by decide) (by decide) (by decide) (by omega) -- m = 17: 459
+    · exact r8 hnc 19 1 27 (by decide) (by decide) (by decide) (by decide) (by decide) (by omega) -- m = 19: 513
+    · exact r6 (S := S) 3 4 7 (by decide) (by decide) (by decide) (by decide) (by omega) -- m = 21: 567
+    · exact r8 hnc 23 1 27 (by decide) (by decide) (by decide) (by decide) (by decide) (by omega) -- m = 23: 621
+    · exact r8 hnc 5 2 27 (by decide) (by decide) (by decide) (by decide) (by decide) (by omega) -- m = 25: 675
+    · exact r2 hnc 3 6 (by decide) (by omega) -- m = 27: 729
+    · exact r8 hnc 29 1 27 (by decide) (by decide) (by decide) (by decide) (by decide) (by omega) -- m = 29: 783
+    · exact r8 hnc 31 1 27 (by decide) (by decide) (by decide) (by decide) (by decide) (by omega) -- m = 31: 837
+    · exact r8 hnc 11 1 81 (by decide) (by decide) (by decide) (by decide) (by decide) (by omega) -- m = 33: 891
+    · exact r12 hnc (by omega) -- m = 35: 945
+    · exact r8 hnc 37 1 27 (by decide) (by decide) (by decide) (by decide) (by decide) (by omega) -- m = 37: 999
   · -- Case `p = 5`: `Nat.card S = 125 * m`, `1 ≤ m ≤ 7`, `Odd m`, `¬ 3 ∣ Nat.card S`!
     rw [hp5] at hm_eq
     change Nat.card S = 125 * m at hm_eq
@@ -548,18 +548,18 @@ theorem not_odd_simple_lt_1000 (S : Type*) [Group S] [Finite S] [IsSimpleGroup S
     obtain ⟨j, hj_eq⟩ := hm_odd
     have hj_lt4 : j < 4 := by omega
     interval_cases j
-    · exact not_card_prime_pow hnc 5 3 (by decide) (by omega) -- m = 1: 125
+    · exact r2 hnc 5 3 (by decide) (by omega) -- m = 1: 125
     · exfalso; exact hn3 ⟨125, by omega⟩ -- m = 3: 375
-    · exact not_card_prime_pow hnc 5 4 (by decide) (by omega) -- m = 5: 625
-    · exact not_card_eq_pow_mul_of_not_dvd_fact (S := S) 5 3 7 (by decide) (by decide) (by decide) (by decide) (by omega) -- m = 7: 875
+    · exact r2 hnc 5 4 (by decide) (by omega) -- m = 5: 625
+    · exact r6 (S := S) 5 3 7 (by decide) (by decide) (by decide) (by decide) (by omega) -- m = 7: 875
   · -- Case `p = 7`: `Nat.card S = 343 * m`, `m < 3`, `Odd m` -> `m = 1`!
     rw [hp7] at hm_eq
     change Nat.card S = 343 * m at hm_eq
     obtain ⟨j, hj_eq⟩ := hm_odd
     have hj0 : j = 0 := by omega
-    exact not_card_prime_pow hnc 7 3 (by decide) (by omega)
+    exact r2 hnc 7 3 (by decide) (by omega)
 
 end OMA.OddSimpleLt1000
 
 theorem OMA.solution : OMA.R_Erdos1160_erdos_1160_variants_sum_R3_H1_R2_H2_R1_H1_R1_H3_R1.H2 :=
-  fun S _ _ _ hnc hodd hcube hlt => OMA.OddSimpleLt1000.not_odd_simple_lt_1000 S hnc hodd hcube hlt
+  fun S _ _ _ hnc hodd hcube hlt => OMA.OddSimpleLt1000.r13 S hnc hodd hcube hlt

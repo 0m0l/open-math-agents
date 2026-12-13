@@ -33,20 +33,9 @@ private theorem partial_cons {n : ℕ} (b : Bool) (w : Fin n → Bool) (k : ℕ)
 
 private theorem bounded_cons {n : ℕ} (x : ℤ) (b : Bool) (w : Fin n → Bool) :
     bounded x (Fin.cons b w) ↔ (-3 ≤ x ∧ x ≤ 3) ∧ bounded (x + step b) w := by
-  constructor
-  · intro h
-    refine ⟨starts_inside h, ?_⟩
-    intro k
-    have hk := h k.succ
-    change -3 ≤ x + partialSum (Fin.cons b w) (k.val + 1) ∧
-      x + partialSum (Fin.cons b w) (k.val + 1) ≤ 3 at hk
-    simpa [partial_cons, add_assoc] using hk
-  · rintro ⟨hx, h⟩ k
-    refine Fin.cases ?_ (fun j => ?_) k
-    · simpa [partialSum] using hx
-    · change -3 ≤ x + partialSum (Fin.cons b w) (j.val + 1) ∧
-        x + partialSum (Fin.cons b w) (j.val + 1) ≤ 3
-      simpa [partial_cons, add_assoc] using h j
+  rw [bounded, Fin.forall_fin_succ]
+  simp only [Fin.val_succ, partial_cons]
+  simp [bounded, add_assoc, partialSum]
 
 private noncomputable def consWalk (n : ℕ) (x : ℤ) (hx : -3 ≤ x ∧ x ≤ 3) :
     {w : Fin (n + 1) → Bool // bounded x w} ≃
@@ -87,18 +76,8 @@ private theorem a_num (n : ℕ) : a n = num n 0 := by
 private theorem two_steps (n : ℕ) :
     (num (n + 2) 0 = 2 * num n 0 + (num n 2 + num n (-2))) ∧
     (num (n + 2) 2 + num (n + 2) (-2) = 2 * num n 0 + 2 * (num n 2 + num n (-2))) := by
-  have h₀ := num_succ (n + 1) 0 (by decide)
-  have h₂ := num_succ (n + 1) 2 (by decide)
-  have hneg₂ := num_succ (n + 1) (-2) (by decide)
-  have h₁ := num_succ n 1 (by decide)
-  have hneg₁ := num_succ n (-1) (by decide)
-  have h₃ := num_succ n 3 (by decide)
-  have hneg₃ := num_succ n (-3) (by decide)
-  have hb₁ := num_outside n 4 (by decide)
-  have hb₂ := num_outside n (-4) (by decide)
-  norm_num at h₀ h₂ hneg₂ h₁ hneg₁ h₃ hneg₃
-  rw [show n + 1 + 1 = n + 2 by omega] at h₀ h₂ hneg₂
-  constructor <;> omega
+  simp (disch := decide) only [num_succ, Int.reduceAdd, Int.reduceSub, num_outside]
+  omega
 
 private noncomputable def U (k : ℕ) : ℝ := (1 + Real.sqrt 2) / 2 * (2 + Real.sqrt 2) ^ k
 private noncomputable def V (k : ℕ) : ℝ := (1 - Real.sqrt 2) / 2 * (2 - Real.sqrt 2) ^ k
@@ -121,32 +100,14 @@ private theorem model (k e : ℕ) (he : e ≤ 1) :
       ((e : ℝ) + 1) * Real.sqrt 2 * (U k - V k)) := by
   induction k with
   | zero =>
-      have h₀ := num_zero 0 (by decide)
-      have h₂ := num_zero 2 (by decide)
-      have hneg₂ := num_zero (-2) (by decide)
-      have h₁ := num_zero 1 (by decide)
-      have hneg₁ := num_zero (-1) (by decide)
-      have h₃ := num_zero 3 (by decide)
-      have hneg₃ := num_zero (-3) (by decide)
-      have c₀ := num_succ 0 0 (by decide)
-      have c₂ := num_succ 0 2 (by decide)
-      have cneg₂ := num_succ 0 (-2) (by decide)
-      norm_num [h₁, hneg₁, h₃, hneg₃] at c₀ c₂ cneg₂
       interval_cases e <;> constructor <;>
-        norm_num [h₀, h₂, hneg₂, c₀, c₂, cneg₂, U, V]
-      all_goals nlinarith [sqrt_sq]
+        simp (disch := decide) [num_succ, num_zero, U, V] <;> nlinarith [sqrt_sq]
   | succ k ih =>
       have hk : 2 * (k + 1) + e = (2 * k + e) + 2 := by omega
       rcases two_steps (2 * k + e) with ⟨hc, hs⟩
-      constructor
-      · rw [hk, hc, U_next, V_next]
-        push_cast at *
-        rw [ih.1, ih.2]
-        ring
-      · rw [hk, hs, U_next, V_next]
-        push_cast at *
-        rw [ih.1, ih.2]
-        linear_combination (-((e : ℝ) + 1) * (U k + V k)) * sqrt_sq
+      constructor <;> simp only [hk, hc, hs, U_next, V_next] <;> push_cast at * <;> rw [ih.1, ih.2]
+      · ring
+      · linear_combination (-((e : ℝ) + 1) * (U k + V k)) * sqrt_sq
 
 private theorem sqrt_bounds : 1 < Real.sqrt 2 ∧ Real.sqrt 2 < 2 := by
   have hp := Real.sqrt_nonneg (2 : ℝ)
@@ -166,9 +127,7 @@ private theorem luschny_odd (k : ℕ) : luschny (2 * k + 1) = 2 * U k := by
   have hsign : (-1 : ℝ) ^ (2 * k + 1) = -1 := by rw [pow_succ, pow_mul]; norm_num
   have hproduct : Real.sqrt L * Real.sqrt (2 * L) = Real.sqrt 2 * L := by
     rw [Real.sqrt_mul (by norm_num : (0 : ℝ) ≤ 2)]
-    calc
-      _ = Real.sqrt 2 * (Real.sqrt L ^ 2) := by ring
-      _ = _ := by rw [Real.sq_sqrt hL]
+    linear_combination Real.sqrt 2 * Real.sq_sqrt hL
   have hmul : L ^ ((k : ℝ) + 1 / 2) = L ^ k * Real.sqrt L := by
     rw [Real.rpow_add (by dsimp [L]; positivity), Real.rpow_natCast, Real.sqrt_eq_rpow]
   rw [luschny, he, hsign]
@@ -195,28 +154,19 @@ private theorem floor_model (n : ℕ) : (a n : ℤ) = ⌊luschny n⌋ := by
     exact (model k e he).1
   have hq₀ : 0 ≤ 2 - Real.sqrt (2 : ℝ) := by linarith [sqrt_bounds.2]
   have hq₁ : 2 - Real.sqrt (2 : ℝ) ≤ 1 := by linarith [sqrt_bounds.1]
-  have hp₀ : 0 ≤ (2 - Real.sqrt (2 : ℝ)) ^ k := pow_nonneg hq₀ _
+  have hp₀ := pow_nonneg hq₀ k
   have hp₁ : (2 - Real.sqrt (2 : ℝ)) ^ k ≤ 1 := pow_le_one₀ hq₀ hq₁
-  have he' : (e : ℝ) ≤ 1 := by exact_mod_cast he
-  have hd₀ : 0 ≤ (Real.sqrt (2 : ℝ) - 1) / 2 := by linarith [sqrt_bounds.1]
-  have hfactor : ((e : ℝ) + 1) * ((Real.sqrt (2 : ℝ) - 1) / 2) ≤
-      2 * ((Real.sqrt (2 : ℝ) - 1) / 2) := by gcongr; linarith
-  have hgap : 0 ≤ -((e : ℝ) + 1) * V k ∧ -((e : ℝ) + 1) * V k < 1 := by
-    have hform : -((e : ℝ) + 1) * V k =
-        (((e : ℝ) + 1) * ((Real.sqrt (2 : ℝ) - 1) / 2)) * (2 - Real.sqrt 2) ^ k := by
-      unfold V
-      ring
-    rw [hform]
-    have hnonneg : 0 ≤ ((e : ℝ) + 1) * ((Real.sqrt (2 : ℝ) - 1) / 2) :=
-      mul_nonneg (by positivity) hd₀
-    exact ⟨mul_nonneg hnonneg hp₀, (mul_le_of_le_one_right hnonneg hp₁).trans_lt
-      (hfactor.trans_lt (by linarith [sqrt_bounds.2]))⟩
+  have small : -1 < 2 * V k ∧ V k ≤ 0 := by
+    unfold V
+    have h := sub_nonneg.mpr sqrt_bounds.1.le
+    constructor <;> nlinarith [sqrt_bounds.2, mul_nonneg h hp₀,
+      mul_nonneg h (sub_nonneg.mpr hp₁)]
   rw [hn]
   symm
   apply Int.floor_eq_iff.mpr
   push_cast
   rw [form, count]
-  constructor <;> linarith [hgap.1, hgap.2]
+  interval_cases e <;> norm_num <;> constructor <;> linarith [small.1, small.2]
 
 end A068912Proof
 

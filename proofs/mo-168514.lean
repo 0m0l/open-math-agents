@@ -15,10 +15,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_168514.main := by
     have hD : D.map φ ∣ d := by
       change (IsLocalization.integerNormalization S d).map φ ∣ d
       rw [hN, Algebra.smul_def, Polynomial.algebraMap_apply]
-      exact (isUnit_C.mpr (IsUnit.mk0 _ ((map_ne_zero_iff φ (FaithfulSMul.algebraMap_injective ℤ ℚ)).mpr (mem_nonZeroDivisors_iff_ne_zero.mp hc)))).mul_left_dvd.mpr dvd_rfl
-    have hPr : D.primPart.map φ ∣ d := (map_dvd (mapRingHom φ) D.primPart_dvd).trans hD
+      exact (isUnit_C.2 (IsUnit.mk0 _ ((map_ne_zero_iff φ (FaithfulSMul.algebraMap_injective ℤ ℚ)).2 (nonZeroDivisors.ne_zero hc)))).mul_left_dvd.2 dvd_rfl
     have dvd_int {r : ℤ[X]} (hr : d ∣ r.map φ) : D.primPart ∣ r :=
-      (IsPrimitive.Int.dvd_iff_map_cast_dvd_map_cast D.primPart r D.isPrimitive_primPart).mpr (hPr.trans hr)
+      (IsPrimitive.Int.dvd_iff_map_cast_dvd_map_cast D.primPart r D.isPrimitive_primPart).2 ((map_dvd (mapRingHom φ) D.primPart_dvd).trans (hD.trans hr))
     exact isUnit_or_eq_zero_of_isUnit_integerNormalization_primPart hd (h (dvd_int hP) (dvd_int hQ))
   obtain ⟨a, b, hab⟩ := hcop
   let A : ℤ[X] := IsLocalization.integerNormalization S a
@@ -31,9 +30,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_168514.main := by
     simp only [Polynomial.map_add, Polynomial.map_mul, Algebra.smul_def,
       Polynomial.algebraMap_apply, Polynomial.map_C, map_mul, ha', hb']
     linear_combination C (φ ca) * C (φ cb) * hab
-  have hc0 : (ca : ℤ) * cb ≠ 0 := mul_ne_zero (mem_nonZeroDivisors_iff_ne_zero.mp hca) (mem_nonZeroDivisors_iff_ne_zero.mp hcb)
-  refine ⟨((ca : ℤ) * cb).natAbs, fun n => Nat.le_of_dvd (Int.natAbs_pos.mpr hc0) ?_⟩
+  refine ⟨((ca : ℤ) * cb).natAbs, fun n => Nat.le_of_dvd (Int.natAbs_pos.2 (mul_ne_zero (nonZeroDivisors.ne_zero hca) (nonZeroDivisors.ne_zero hcb))) ?_⟩
   have hev := congrArg (eval n) he
   simp only [eval_add, eval_mul, eval_smul, smul_eq_mul, eval_C] at hev
-  exact Int.natAbs_dvd_natAbs.mpr (hev ▸ dvd_add
-    (dvd_mul_of_dvd_right (Int.gcd_dvd_left _ _) _) (dvd_mul_of_dvd_right (Int.gcd_dvd_right _ _) _))
+  exact Int.natAbs_dvd_natAbs.2 (hev ▸ dvd_add
+    ((Int.gcd_dvd_left _ _).mul_left _) ((Int.gcd_dvd_right _ _).mul_left _))

@@ -8,24 +8,12 @@ numerator), while the recurrence claimed for n > 6 says that this combination va
 
 open OMA.S_oeis_a285835 PowerSeries in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a285835.main) := by
-  rintro ⟨hg, -, -, hr⟩
-  have el : ∀ S : PowerSeries ℚ,
-      S * ((1 - X) * (1 + X) * (1 - 2 * X) * (1 + 2 * X) * (1 - 2 * X ^ 2)) =
-      C (1 : ℚ) * (S * X ^ 0) + C (-7 : ℚ) * (S * X ^ 2) + C (14 : ℚ) * (S * X ^ 4) +
-        C (-8 : ℚ) * (S * X ^ 6) := by
-    intro S
-    simp only [map_neg, map_one, map_ofNat]
-    ring
-  have er : (1 + 3 * X - X ^ 2 - 6 * X ^ 3 - 16 * X ^ 4 + 16 * X ^ 6 + 192 * X ^ 8 - 448 * X ^ 10 +
-      256 * X ^ 12 : PowerSeries ℚ) =
-      C (1 : ℚ) * X ^ 0 + C (3 : ℚ) * X ^ 1 + C (-1 : ℚ) * X ^ 2 + C (-6 : ℚ) * X ^ 3 +
-        C (-16 : ℚ) * X ^ 4 + C (16 : ℚ) * X ^ 6 + C (192 : ℚ) * X ^ 8 + C (-448 : ℚ) * X ^ 10 +
-        C (256 : ℚ) * X ^ 12 := by
-    simp only [map_neg, map_one, map_ofNat]
-    ring
-  rw [el, er] at hg
-  have hc := congrArg (coeff (R := ℚ) 8) hg
-  simp only [map_add, coeff_C_mul, coeff_mul_X_pow', coeff_X_pow, coeff_mk] at hc
-  have h8 := hr 8 (by norm_num)
-  norm_num at hc h8
+  rintro ⟨h, -, -, r⟩
+  generalize a = f at h r
+  rw [show ((1 - X) * (1 + X) * (1 - 2 * X) * (1 + 2 * X) * (1 - 2 * X ^ 2) : ℚ⟦X⟧) =
+    1 - 7 * X ^ 2 + 14 * X ^ 4 - 8 * X ^ 6 by ring] at h
+  have h := congrArg (coeff 8) h
+  simp [mul_add, mul_sub, ← mul_assoc, coeff_mul_X_pow', ← map_ofNat (C : ℚ →+* _)] at h
+  have := r 8 (by norm_num)
+  norm_num at this
   linarith

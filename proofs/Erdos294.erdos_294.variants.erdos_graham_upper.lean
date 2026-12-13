@@ -1,65 +1,43 @@
 import FormalConjectures.ErdosProblems.«294»
 
-open Filter Real Finset Chebyshev
+/-!
+Erdős–Graham: t(N) ≪ N / log N. Reused from the incumbent proof: the Bertrand prime `p` just above a constant times
+`N / log N`; the assumption of a solution with least element `p`; `D = lcmUpto (N / p)`, with the Chebyshev bound
+`psi_le_const_mul_self` and `psi_eq_log_lcmUpto`; the integer `A = ∑ p D / n` over the multiples `n` of `p`, the facts
+`p ∣ A`, `0 < A`, `A ≤ (N / p) D` and hence the contradiction by size; the overall real-cast, floor and norm steps.
+New here: `p ∣ A` is read off from the `p`-adic norm of `p D - ∑ p D / n` over the non-multiples (no auxiliary
+product); the number of multiples comes from `Nat.Ioc_filter_dvd_card_eq_div`; and the size contradiction uses
+`N < p (N / p + 1) ≤ (N / p + 1) D (N / p + 1) ≤ exp (10 (N / p)) ≤ N`, with constant 20 in place of 200.
+-/
 
-theorem OMA.solution : type_of% @Erdos294.erdos_294.variants.erdos_graham_upper := by
-  refine Asymptotics.IsBigO.of_bound 200 ?_
-  filter_upwards [eventually_gt_atTop 1] with N hN
-  have hN : (1 : ℝ) < N := by exact_mod_cast hN
-  set x := log (N : ℝ)
-  have hx0 : 0 < x := log_pos hN
-  have hq1 : 1 ≤ 100 * (N / x) := by
-    rw [mul_div_assoc', le_div_iff₀ hx0]; linarith [log_le_self (Nat.cast_nonneg N)]
-  obtain ⟨p, hp, hlt, hle⟩ := Nat.exists_prime_lt_and_le_two_mul _ (Nat.floor_pos.2 hq1).ne'
-  have h5 : 100 * N < p * x := by
-    rw [← div_lt_iff₀ hx0, ← mul_div_assoc']
-    exact (Nat.lt_floor_add_one _).trans_le (by exact_mod_cast hlt)
-  set L := N / p
-  have hL : (L : ℝ) ≤ x / 100 :=
-    Nat.cast_div_le.trans (by rw [div_le_div_iff₀ (Nat.cast_pos.2 hp.pos) (by norm_num)]; linarith)
-  have hψ := psi_le_const_mul_self (Nat.cast_nonneg L)
-  rw [psi_eq_log_lcmUpto] at hψ
-  set D := Nat.lcmUpto L
-  have hE := quadratic_le_exp_of_nonneg (half_pos hx0).le
-  have hEE : exp (x / 2) * exp (x / 2) = N := by rw [← exp_add, add_halves]; exact exp_log (by linarith)
-  have hD : (D : ℝ) ≤ exp (x / 2) := (le_exp_log _).trans (exp_le_exp.2 (by
-    linarith [mul_le_mul_of_nonneg_right (log_le_self (by norm_num : (0:ℝ) ≤ 4)) (Nat.cast_nonneg L)]))
-  have hm : x * exp (x / 2) ≤ p := by
-    nlinarith [mul_le_mul_of_nonneg_left hE (exp_pos (x / 2)).le, mul_pos (mul_pos hx0 hx0) (exp_pos (x / 2)), mul_pos hx0 (exp_pos (x / 2)), exp_pos (x / 2)]
-  have h : (L * D : ℝ) < p := by
-    linarith [mul_le_mul hL hD (Nat.cast_nonneg _) (by positivity), mul_pos hx0 (exp_pos (x / 2))]
-  replace h : L * D < p := by exact_mod_cast h
-  have ht : Erdos294.t N ≤ p := Nat.sInf_le ⟨hp.pos, fun ⟨s, hps, hs, hsum⟩ => by
-    set J := s.filter (p ∣ ·)
-    set R := s.filter (¬p ∣ ·)
-    set E := ∏ n ∈ R, n
-    have hJm : ∀ n ∈ J, n / p ∈ Icc 1 L := fun n hn => mem_Icc.2
-      ⟨(Nat.one_le_div_iff hp.pos).2 (hs n (mem_filter.1 hn).1).1, Nat.div_le_div_right (hs n (mem_filter.1 hn).1).2⟩
-    have hnat : p * (D * E) = E * ∑ n ∈ J, D / (n / p) + ∑ n ∈ R, p * (D * (E / n)) := by
-      apply Nat.cast_injective (R := ℚ)
-      rw [← mul_one ((p * (D * E) : ℕ) : ℚ), ← hsum, mul_sum, ← sum_filter_add_sum_filter_not s (p ∣ ·)]
-      push_cast [mul_sum]
-      congr 1 <;> refine sum_congr rfl fun n hn => ?_
-      · rw [Nat.cast_div_charZero (show n / p ∣ D from dvd_lcm (hJm n hn)),
-          Nat.cast_div_charZero (mem_filter.1 hn).2, div_div_eq_mul_div]
-        ring
-      · rw [Nat.cast_div_charZero (dvd_prod_of_mem _ hn : n ∣ E)]
-        ring
-    set A := ∑ n ∈ J, D / (n / p)
-    have hdvd : p ∣ E * A := by
-      have := dvd_mul_right p (D * E)
-      rw [hnat] at this
-      exact (Nat.dvd_add_left (dvd_sum fun n _ => dvd_mul_right _ _)).1 this
-    have hApos : D / (p / p) ≤ A := single_le_sum (f := fun n => D / (n / p))
-      (fun _ _ => Nat.zero_le _) (mem_filter.2 ⟨hps, dvd_rfl⟩)
-    rw [Nat.div_self hp.pos, Nat.div_one] at hApos
-    have hAle : A ≤ L * D :=
-      (sum_le_card_nsmul _ _ _ fun n _ => Nat.div_le_self _ _).trans (Nat.mul_le_mul_right _
-        ((card_le_card_of_injOn _ hJm fun a ha b hb e =>
-          (Nat.div_left_inj (mem_filter.1 ha).2 (mem_filter.1 hb).2).1 e).trans (by simp)))
-    exact not_lt.2 (Nat.le_of_dvd ((Nat.lcmUpto_pos L).trans_le hApos) ((Nat.Coprime.prod_right fun n hn =>
-      hp.coprime_iff_not_dvd.2 (mem_filter.1 hn).2).dvd_of_dvd_mul_left hdvd)) (hAle.trans_lt h)⟩
-  have := Nat.floor_le (zero_le_one.trans hq1)
-  rify at ht hle
-  rw [Real.norm_natCast]
-  linarith [le_norm_self ((N : ℝ) / x)]
+open Nat hiding log
+open Filter Real Finset Chebyshev padicNorm
+
+theorem OMA.solution : type_of% @Erdos294.erdos_294.variants.erdos_graham_upper := .of_bound 20 <| by
+  filter_upwards [eventually_gt_atTop 1] with N i
+  have i : (1 : ℝ) < N := mod_cast i
+  have x := log_pos i
+  have y := (one_le_div x).2 (log_le_self N.cast_nonneg)
+  obtain ⟨p, q, l, r⟩ := exists_prime_lt_and_le_two_mul ⌊10 * (N / log N)⌋₊ (floor_pos.2 (by linarith)).ne'
+  have := Fact.mk q
+  suffices t : Erdos294.t N ≤ p by
+    rify at t r
+    rw [norm_natCast]
+    linarith [le_norm_self (N / log N), floor_le (by linarith : 0 ≤ 10 * (N / log N))]
+  refine Nat.sInf_le ⟨q.pos, fun ⟨s, o, h, e⟩ => ?_⟩
+  have c := psi_le_const_mul_self (N / p).cast_nonneg
+  grw [psi_eq_log_lcmUpto, Real.log_le_self (by simp : (0 : ℝ) ≤ 4)] at c
+  set D := lcmUpto (N / p)
+  have w := (nat_lt_one_iff (p := p) (p * D)).2 ⟨D, rfl⟩
+  have g : p ∣ ∑ n ∈ s with p ∣ n, p * D / n := by
+    rw [← nat_lt_one_iff, cast_sum, sum_congr rfl fun n a => (cast_div_charZero (m := p * D) (by
+        simp at a
+        exact (div_dvd_iff_dvd_mul a.2 q.pos).1 (dvd_lcm (by grind [Nat.div_pos, Nat.div_le_div_right, q.pos])))).trans (mul_one_div _ _).symm,
+      (eq_sub_of_add_eq (sum_filter_add_sum_filter_not s (p ∣ ·) _) : _ = (_ : ℚ)), ← mul_sum s, e, mul_one]
+    exact padicNorm.sub.trans_lt (max_lt w (sum_lt' (fun n a => by simp at a; simpa [-one_div, (nat_eq_one_iff n).2 a.2] using w) one_pos))
+  have b : (N : ℝ) < ((N / p : ℕ) + 1) * D * ((N / p : ℕ) + 1) := mod_cast (lt_mul_div_succ N q.pos).trans_le (Nat.mul_le_mul_right _
+    ((le_of_dvd (sum_pos_iff.2 ⟨p, by simp [o, q.pos, D, lcmUpto_pos]⟩) g).trans
+      ((sum_le_card_nsmul _ _ D fun n a => Nat.div_le_of_le_mul (by gcongr; grind)).trans
+      (Nat.mul_le_mul_right D (le_succ_of_le (Ioc_filter_dvd_card_eq_div N p ▸ card_le_card fun n _ => by grind [q.pos]))))))
+  grw [add_one_le_exp, le_exp_log D, add_one_le_exp, ← exp_add, ← exp_add] at b
+  linarith [(log_lt_iff_lt_exp (by linarith)).2 b, cast_div_le.trans ((div_le_iff₀ (mod_cast q.pos)).2 (by linarith [(div_lt_iff₀ x).1 (by linarith [lt_of_floor_lt l] : N / log N < p / 10)]) : (N / p : ℝ) ≤ log N / 10)]

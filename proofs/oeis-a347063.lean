@@ -1,57 +1,46 @@
 import OMAStatements.S_oeis_a347063
 
-/-!
-The doubling conjecture fails at `111580912 = 2^4 * 23^2 * 13183`.
-For the doubled integer, split the divisors into those of `32 * 23^2` and a copy
-scaled by `13183`. The sum constraint determines the two small subset sums up
-to complementation. A finite calculation on six powers of two per column rules
-out the required combined cardinality.
--/
-
-namespace HermesDoubleZumkeller
+/- Ivan N. Ianakiev's doubling conjecture, OEIS A347063.
+Statement #34776 and original disproof #42138. We retain the counterexample,
+its positive witness and the prime factorization of its divisor sets.
+For the doubled number we search the divisors in descending order, pruning
+as soon as their remaining sum cannot reach the required total. -/
 
 open Finset OMA.S_oeis_a347063
 open scoped Pointwise
 
-private def stretch (k : ℕ) (hk : 0 < k) : ℕ ↪ ℕ :=
-  ⟨fun i => k * i, fun _ _ h => Nat.eq_of_mul_eq_mul_left hk h⟩
+private def fits : List ℕ → ℕ → ℕ → Bool
+  | [], k, t => decide (k = 0 ∧ t = 0)
+  | x :: xs, k, t =>
+    decide (t ≤ (x :: xs).toFinset.sum id) &&
+      (fits xs k t || (decide (0 < k ∧ x ≤ t) && fits xs (k - 1) (t - x)))
 
-private theorem split_scaled {s u v : Finset ℕ} {k : ℕ} (hk : 0 < k)
-    (hd : Disjoint u (v.map (stretch k hk))) (hs : s ⊆ u ∪ v.map (stretch k hk)) :
-    ∃ a ⊆ u, ∃ b ⊆ v, a.card + b.card = s.card ∧ a.sum id + k * b.sum id = s.sum id := by
-  let a := s ∩ u
-  let b := v.filter fun i => k * i ∈ s
-  have hb : b.map (stretch k hk) = s ∩ v.map (stretch k hk) := by
-    ext t
-    simp only [mem_map, b, mem_filter, mem_inter, stretch]
-    constructor
-    · rintro ⟨x, ⟨hx, hsx⟩, rfl⟩
-      exact ⟨hsx, x, hx, rfl⟩
-    · rintro ⟨ht, x, hx, rfl⟩
-      exact ⟨x, ⟨hx, ht⟩, rfl⟩
-  have hjoin : a ∪ b.map (stretch k hk) = s := by
-    rw [hb]
-    ext t
-    simp only [a, mem_union, mem_inter]
-    constructor
-    · rintro (h | h) <;> exact h.1
-    · intro ht
-      rcases mem_union.mp (hs ht) with ht' | ht'
-      · exact Or.inl ⟨ht, ht'⟩
-      · exact Or.inr ⟨ht, ht'⟩
-  have ha : a ⊆ u := inter_subset_right
-  have hd' : Disjoint a (b.map (stretch k hk)) := hd.mono ha (by rw [hb]; exact inter_subset_right)
-  refine ⟨a, ha, b, filter_subset _ _, ?_, ?_⟩
-  · rw [← hjoin, card_union_of_disjoint hd', card_map]
-  · rw [← hjoin, sum_union hd', sum_map]
-    change a.sum id + k * b.sum id = a.sum id + ∑ i ∈ b, k * i
-    rw [Finset.mul_sum]
-    rfl
-
-private def dyads : Finset ℕ := {1, 2, 4, 8, 16, 32}
-private def firstTwo : Finset ℕ := dyads ∪ dyads.map (stretch 23 (by decide))
-private def block : Finset ℕ := firstTwo ∪ dyads.map (stretch 529 (by decide))
-private def full : Finset ℕ := block ∪ block.map (stretch 13183 (by decide))
+private theorem fits_subset (xs : List ℕ) (s : Finset ℕ) (hs : s ⊆ xs.toFinset) :
+    fits xs s.card (s.sum id) = true := by
+  induction xs generalizing s with
+  | nil =>
+    have he : s = ∅ := by simpa using hs
+    simp [he, fits]
+  | cons x xs ih =>
+    simp only [fits, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq]
+    refine ⟨sum_le_sum_of_subset hs, ?_⟩
+    simp only [List.toFinset_cons] at hs
+    by_cases hx : x ∈ s
+    · right
+      have hsub : s.erase x ⊆ xs.toFinset := by
+        intro d hd
+        exact (mem_insert.mp (hs (mem_of_mem_erase hd))).resolve_left (ne_of_mem_erase hd)
+      have hc := card_erase_add_one hx
+      have ht := sum_erase_add s id hx
+      change (s.erase x).sum id + x = s.sum id at ht
+      refine ⟨⟨by omega, by omega⟩, ?_⟩
+      rw [show s.card - 1 = (s.erase x).card by omega,
+          show s.sum id - x = (s.erase x).sum id by omega]
+      exact ih _ hsub
+    · left
+      apply ih
+      intro d hd
+      exact (mem_insert.mp (hs hd)).resolve_left (fun e => hx (e ▸ hd))
 
 private theorem factor_divisors (k : ℕ) :
     (2 ^ k * 23 ^ 2 * 13183).divisors =
@@ -63,81 +52,6 @@ private theorem factor_divisors (k : ℕ) :
     hp.divisors_sq, hq.divisors]
   rfl
 
-private theorem full_divisors : (223161824 : ℕ).divisors = full := by
-  rw [show (223161824 : ℕ) = 2 ^ 5 * 23 ^ 2 * 13183 by decide, factor_divisors]
-  decide
-
-private def bits (x : ℕ) : ℕ :=
-  x % 2 + x / 2 % 2 + x / 4 % 2 + x / 8 % 2 + x / 16 % 2 + x / 32 % 2
-
-private theorem dyad_data (s : Finset ℕ) (hs : s ⊆ dyads) :
-    s.sum id ≤ 63 ∧ s.card = bits (s.sum id) := by
-  have h : ∀ t ∈ dyads.powerset, t.sum id ≤ 63 ∧ t.card = bits (t.sum id) := by decide
-  exact h s (mem_powerset.mpr hs)
-
-private def checkedCounts (target : ℕ) (last counts : Finset ℕ) : Prop :=
-  ∀ z ∈ last, ∀ y : Fin 64, 23 * y.val + 529 * z ≤ target →
-    target - (23 * y.val + 529 * z) ≤ 63 →
-    bits (target - (23 * y.val + 529 * z)) + bits y.val + bits z ∈ counts
-
-private def counts17419 : Finset ℕ := {5, 8, 9, 12, 14}
-private def counts24011 : Finset ℕ := {8, 11, 12}
-
-private theorem check17419 : checkedCounts 17419 {31, 32} counts17419 := by
-  unfold checkedCounts
-  decide
-
-private theorem check24011 : checkedCounts 24011 {43, 44, 45} counts24011 := by
-  unfold checkedCounts
-  decide
-
-private theorem block_card {T : ℕ} {Z K : Finset ℕ} (table : checkedCounts T Z K)
-    (restrict : ∀ x y z : ℕ, x ≤ 63 → y ≤ 63 → z ≤ 63 → x + 23 * y + 529 * z = T → z ∈ Z)
-    {s : Finset ℕ} (hs : s ⊆ block) (ht : s.sum id = T) : s.card ∈ K := by
-  obtain ⟨ab, hab, c, hc, hcard, hsum⟩ := split_scaled (k := 529) (by decide)
-    (u := firstTwo) (v := dyads) (by decide) hs
-  obtain ⟨a, ha, b, hb, hcard', hsum'⟩ := split_scaled (k := 23) (by decide)
-    (u := dyads) (v := dyads) (by decide) hab
-  obtain ⟨hasa, hac⟩ := dyad_data a ha
-  obtain ⟨hasb, hbc⟩ := dyad_data b hb
-  obtain ⟨hasc, hcc⟩ := dyad_data c hc
-  have hz := restrict _ _ _ hasa hasb hasc (by omega)
-  have hy : 23 * b.sum id + 529 * c.sum id ≤ T := by omega
-  have hx : a.sum id = T - (23 * b.sum id + 529 * c.sum id) := by omega
-  have hx' : T - (23 * b.sum id + 529 * c.sum id) ≤ 63 := hx ▸ hasa
-  rw [← hcard, ← hcard', hac, hbc, hcc, hx]
-  exact table (c.sum id) hz ⟨b.sum id, by omega⟩ hy hx'
-
-private theorem no_oriented_half {a b : Finset ℕ} (ha : a ⊆ block) (hb : b ⊆ block)
-    (haSum : a.sum id = 24011) (hbSum : b.sum id = 17419) (hc : a.card + b.card = 18) : False := by
-  have hca := block_card check24011 (by
-    intro x y z hx hy hz h
-    simp only [mem_insert, mem_singleton]
-    omega) ha haSum
-  have hcb := block_card check17419 (by
-    intro x y z hx hy hz h
-    simp only [mem_insert, mem_singleton]
-    omega) hb hbSum
-  have h : ∀ x ∈ counts24011, ∀ y ∈ counts17419, x + y ≠ 18 := by decide
-  exact h _ hca _ hcb hc
-
-private theorem excluded_half {s : Finset ℕ} (hs : s ⊆ full)
-    (hc : s.card = 18) (ht : s.sum id = 229658688) : False := by
-  obtain ⟨a, ha, b, hb, hcard, hsum⟩ := split_scaled (k := 13183) (by decide)
-    (u := block) (v := block) (by decide) hs
-  have hu : block.sum id = 34839 := by decide
-  have hsize : block.card = 18 := by decide
-  have haU : (block \ a).sum id + a.sum id = 34839 := (Finset.sum_sdiff ha).trans hu
-  have hbU : (block \ b).sum id + b.sum id = 34839 := (Finset.sum_sdiff hb).trans hu
-  have haC : (block \ a).card + a.card = 18 := (Finset.card_sdiff_add_card_eq_card ha).trans hsize
-  have hbC : (block \ b).card + b.card = 18 := (Finset.card_sdiff_add_card_eq_card hb).trans hsize
-  have ht' : (a.sum id = 24011 ∧ b.sum id = 17419) ∨
-      (a.sum id = 10828 ∧ b.sum id = 17420) := by omega
-  rcases ht' with h | h
-  · exact no_oriented_half ha hb h.1 h.2 (by omega)
-  · exact no_oriented_half (a := block \ a) (b := block \ b)
-      sdiff_subset sdiff_subset (by omega) (by omega) (by omega)
-
 private def witness : Finset ℕ :=
   {2, 4, 23, 46, 92, 184, 2116, 4232, 8464, 13183, 26366, 52732, 105464, 1212836, 111580912}
 
@@ -146,23 +60,26 @@ private theorem is_double_zumkeller : IsDoubleZumkeller 111580912 := by
   rw [show (111580912 : ℕ) = 2 ^ 4 * 23 ^ 2 * 13183 by decide, factor_divisors, mem_powerset]
   decide
 
-private theorem not_double_zumkeller : ¬ IsDoubleZumkeller 223161824 := by
-  rintro ⟨_, s, hs, hc, ht⟩
-  rw [full_divisors] at hs hc ht
-  have hsub := mem_powerset.mp hs
-  have hcard := card_sdiff_add_card_eq_card hsub
-  have hsum : (full \ s).sum id + s.sum id = 459317376 :=
-    (Finset.sum_sdiff hsub).trans (by decide)
-  rw [show full.card = 36 by decide] at hcard
-  exact excluded_half hsub (by omega) (by omega)
-
-theorem counterexample : ¬ (∀ n : ℕ, IsDoubleZumkeller n → IsDoubleZumkeller (2 * n)) := by
-  intro h
-  have h' := h 111580912 is_double_zumkeller
-  rw [show (2 * 111580912 : ℕ) = 223161824 by decide] at h'
-  exact not_double_zumkeller h'
-
-end HermesDoubleZumkeller
+private def divisorsDesc : List ℕ :=
+  [223161824, 111580912, 55790456, 27895228, 13947614, 9702688, 6973807,
+   4851344, 2425672, 1212836, 606418, 421856, 303209, 210928, 105464, 52732,
+   26366, 16928, 13183, 8464, 4232, 2116, 1058, 736, 529, 368, 184, 92,
+   46, 32, 23, 16, 8, 4, 2, 1]
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a347063.main) := by
-  exact HermesDoubleZumkeller.counterexample
+  intro h
+  obtain ⟨_, s, hs, hc, ht⟩ := h _ is_double_zumkeller
+  have hd : (2 * 111580912 : ℕ).divisors = divisorsDesc.toFinset := by
+    rw [show (2 * 111580912 : ℕ) = 2 ^ 5 * 23 ^ 2 * 13183 by decide, factor_divisors]
+    decide
+  rw [hd] at hs hc ht
+  have hsub := mem_powerset.mp hs
+  have hcard := card_sdiff_add_card_eq_card hsub
+  have hsum := sum_sdiff (f := id) hsub
+  rw [show divisorsDesc.toFinset.card = 36 by decide] at hcard
+  rw [show divisorsDesc.toFinset.sum id = 459317376 by decide] at hsum
+  change (divisorsDesc.toFinset \ s).sum id + s.sum id = 459317376 at hsum
+  rw [← ht] at hsum
+  have found := fits_subset divisorsDesc s hsub
+  rw [show s.card = 18 by omega, show s.sum id = 229658688 by omega] at found
+  exact (by decide +kernel : fits divisorsDesc 18 229658688 ≠ true) found

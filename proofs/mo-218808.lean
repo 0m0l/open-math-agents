@@ -1,70 +1,62 @@
 import OMAStatements.S_mo_218808
 import Mathlib
 
-/-!
-AI-assisted (Claude). Credit @timlantin.
-
-Standard untwisting: if the H-action on V extends to G, then
-G ×_H V → G/H × V, [g, v] ↦ (gH, g • v) is a bijection with inverse
-(gH, w) ↦ [g, g⁻¹ • w].
--/
-
-namespace OMA.P218808
 
 open OMA.S_mo_218808
 
-universe u v
-
-variable {G : Type u} [Group G] {H : Subgroup G} {V : Type v} [MulAction H V] [MulAction G V]
-
-theorem coe_inv_smul (hext : ExtendsRepresentation G H V) (h : H) (v : V) :
-    (h⁻¹ : H) • v = ((h : G)⁻¹) • v := by
-  rw [← hext]
-  simp
-
-def fwd (hext : ExtendsRepresentation G H V) : AssociatedBundle G H V → RightCoset G H × V :=
-  Quotient.lift
-    (fun p : G × V => ((Quotient.mk (rightCosetSetoid G H) p.1 : RightCoset G H), p.1 • p.2))
-    (by
-      rintro ⟨g, v⟩ ⟨g', v'⟩ ⟨h, h1, h2⟩
-      simp only at h1 h2
-      subst h1 h2
-      refine Prod.ext (Quotient.sound ⟨h, rfl⟩) ?_
-      show g • v = (g * (h : G)) • ((h⁻¹ : H) • v)
-      rw [coe_inv_smul hext, mul_smul, smul_inv_smul])
-
-def bwd (hext : ExtendsRepresentation G H V) (x : RightCoset G H × V) : AssociatedBundle G H V :=
-  Quotient.lift
-    (fun g : G => (Quotient.mk (assocSetoid G H V) (g, g⁻¹ • x.2) : AssociatedBundle G H V))
-    (by
-      rintro a b ⟨h, hb⟩
-      subst hb
-      refine Quotient.sound ⟨h, rfl, ?_⟩
-      show (a * (h : G))⁻¹ • x.2 = (h⁻¹ : H) • (a⁻¹ • x.2)
-      rw [coe_inv_smul hext, mul_inv_rev, mul_smul])
-    x.1
-
-theorem left_inv (hext : ExtendsRepresentation G H V) (x : AssociatedBundle G H V) :
-    bwd hext (fwd hext x) = x := by
-  induction x using Quotient.ind with
-  | _ p =>
-    obtain ⟨g, v⟩ := p
-    show (Quotient.mk (assocSetoid G H V) (g, g⁻¹ • g • v) : AssociatedBundle G H V)
-      = Quotient.mk (assocSetoid G H V) (g, v)
-    rw [inv_smul_smul]
-
-theorem right_inv (hext : ExtendsRepresentation G H V) (x : RightCoset G H × V) :
-    fwd hext (bwd hext x) = x := by
-  obtain ⟨c, w⟩ := x
-  induction c using Quotient.ind with
-  | _ g =>
-    show ((Quotient.mk (rightCosetSetoid G H) g : RightCoset G H), g • g⁻¹ • w)
-      = (Quotient.mk (rightCosetSetoid G H) g, w)
-    rw [smul_inv_smul]
-
-end OMA.P218808
-
 theorem OMA.solution : type_of% @OMA.S_mo_218808.main := by
   intro G _ H V _ _ hext
-  exact ⟨⟨OMA.P218808.fwd hext, OMA.P218808.bwd hext,
-    OMA.P218808.left_inv hext, OMA.P218808.right_inv hext⟩⟩
+  let f : AssociatedBundle G H V → RightCoset G H × V :=
+    Quotient.lift (fun p : G × V =>
+      (Quotient.mk (rightCosetSetoid G H) p.1, p.1 • p.2)) (by
+      intro p q hpq
+      rcases p with ⟨g, v⟩
+      rcases q with ⟨g', v'⟩
+      rcases hpq with ⟨h, hq1, hq2⟩
+      change g' = g * (h : G) at hq1
+      change v' = (h⁻¹ : H) • v at hq2
+      subst g'
+      subst v'
+      apply Prod.ext
+      · apply Quotient.sound
+        exact ⟨h, rfl⟩
+      · rw [mul_smul]
+        have hsm : (↑h : G) • ((h⁻¹ : H) • v) = v := by
+          rw [← hext (h⁻¹) v, Subgroup.coe_inv, ← mul_smul, mul_inv_cancel, one_smul]
+        rw [hsm])
+  let bCoset : RightCoset G H → V → AssociatedBundle G H V :=
+    Quotient.lift (fun g : G => fun v : V =>
+      Quotient.mk (assocSetoid G H V) (g, g⁻¹ • v)) (by
+      intro g g' hgg'
+      rcases hgg' with ⟨h, hg'⟩
+      subst g'
+      funext v
+      apply Quotient.sound
+      refine ⟨h, ?_, ?_⟩
+      · simp
+      · rw [mul_inv_rev, mul_smul, ← Subgroup.coe_inv, hext (h⁻¹) (g⁻¹ • v)])
+  let b : RightCoset G H × V → AssociatedBundle G H V := fun p => bCoset p.1 p.2
+  have left_inv : Function.LeftInverse b f := by
+    intro x
+    refine Quotient.inductionOn x ?_
+    rintro ⟨g, v⟩
+    dsimp [f, b, bCoset]
+    change Quotient.mk (assocSetoid G H V) (g, g⁻¹ • (g • v)) =
+      Quotient.mk (assocSetoid G H V) (g, v)
+    apply Quotient.sound
+    refine ⟨1, ?_, ?_⟩
+    · simp
+    · simp only [inv_one, one_smul]
+      rw [← mul_smul, inv_mul_cancel, one_smul]
+  have right_inv : Function.RightInverse b f := by
+    intro y
+    rcases y with ⟨c, v⟩
+    refine Quotient.inductionOn c ?_
+    intro g
+    dsimp [f, b, bCoset]
+    change (Quotient.mk (rightCosetSetoid G H) g, g • (g⁻¹ • v)) =
+      (Quotient.mk (rightCosetSetoid G H) g, v)
+    apply Prod.ext
+    · rfl
+    · rw [← mul_smul, mul_inv_cancel, one_smul]
+  exact ⟨{ toFun := f, invFun := b, left_inv := left_inv, right_inv := right_inv }⟩

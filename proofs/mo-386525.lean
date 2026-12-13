@@ -3,6 +3,10 @@ import OMAStatements.S_mo_386525
 /-!
 # An exact product formula for multinomial coefficients (MO 386525)
 
+The original formal proof is from marcusbuffett, Codex gpt-6.2-sol (xhigh), #63709.
+The prior shortened version is from CydeWeys and antigravity, #72105.
+The coordinate symmetry below uses the library equivalence on function spaces.
+
 For `f` a weak composition of `n` into `k + 2` parts, `multinomial f * ∏ i, (f i)! = n!`. Taking the
 product over all `(n + k + 1).choose n` weak compositions gives
 `multinomialProduct * ∏_f ∏_i (f i)! = n! ^ ((n + k + 1).choose n)`. By symmetry under transpositions
@@ -28,45 +32,24 @@ lemma card_wc (n m : ℕ) : (weakCompositions n (m + 1)).card = (n + m).choose n
 lemma fiber_card (n k a : ℕ) (ha : a ≤ n) :
     ((weakCompositions n (k + 2)).filter (fun f => f 0 = a)).card = (n - a + k).choose (n - a) := by
   rw [← card_wc (n - a) k]
-  refine Finset.card_nbij' (fun f => Fin.tail f) (fun g => Fin.cons a g) ?_ ?_ ?_ ?_
-  · intro f hf
-    simp only [mem_coe, mem_filter, mem_wc] at hf ⊢
-    rw [Fin.sum_univ_succ] at hf
-    simp only [Fin.tail]
+  refine card_nbij' (fun f => Fin.tail f) (fun f => Fin.cons a f) ?_ ?_ ?_ ?_ <;> intro f hf
+  · simp only [mem_coe, mem_filter, mem_wc, Fin.sum_univ_succ, Fin.tail] at hf ⊢
     omega
-  · intro g hg
-    simp only [mem_coe, mem_filter, mem_wc] at hg ⊢
-    rw [Fin.sum_univ_succ]
-    simp only [Fin.cons_zero, Fin.cons_succ, and_true]
+  · simp only [mem_coe, mem_filter, mem_wc, Fin.sum_univ_succ,
+      Fin.cons_zero, Fin.cons_succ, and_true] at hf ⊢
     omega
-  · intro f hf
-    simp only [mem_coe, mem_filter] at hf
-    simp only
-    rw [← hf.2]
-    exact Fin.cons_self_tail f
-  · intro g _
-    exact Fin.tail_cons _ _
+  · change Fin.cons a (Fin.tail f) = f
+    rw [← (mem_filter.mp hf).2, Fin.cons_self_tail]
+  · exact Fin.tail_cons _ _
 
 lemma prod_sym (n k : ℕ) (i j : Fin k) :
     ∏ f ∈ weakCompositions n k, (f i).factorial = ∏ f ∈ weakCompositions n k, (f j).factorial := by
-  refine Finset.prod_nbij' (fun f => f ∘ Equiv.swap i j) (fun f => f ∘ Equiv.swap i j)
-    ?_ ?_ ?_ ?_ ?_
-  · intro f hf
-    simp only [mem_wc] at hf ⊢
-    rw [← hf]
-    exact Equiv.sum_comp (Equiv.swap i j) f
-  · intro f hf
-    simp only [mem_wc] at hf ⊢
-    rw [← hf]
-    exact Equiv.sum_comp (Equiv.swap i j) f
+  refine prod_equiv ((Equiv.swap i j).arrowCongr (Equiv.refl ℕ)) ?_ ?_
+  · intro f
+    change f ∈ _ ↔ f ∘ (Equiv.swap i j).symm ∈ _
+    simp [mem_wc, Equiv.sum_comp]
   · intro f _
-    funext x
-    simp
-  · intro f _
-    funext x
-    simp
-  · intro f _
-    simp
+    simp [Equiv.arrowCongr_apply]
 
 lemma prod_first (n k : ℕ) :
     ∏ f ∈ weakCompositions n (k + 2), (f 0).factorial =
@@ -91,7 +74,7 @@ theorem main_proof : type_of% @OMA.S_mo_386525.main := by
   · refine Finset.prod_eq_one fun f _ => ?_
     simp only [Nat.multinomial, Fin.sum_univ_one, Fin.prod_univ_one]
     exact Nat.div_self (Nat.factorial_pos _)
-  · set D := ∏ a ∈ range (n + 1), a.factorial ^ ((n - a + k).choose (n - a)) with hD
+  · set D := ∏ a ∈ range (n + 1), a.factorial ^ ((n - a + k).choose (n - a))
     have hDpos : 0 < D ^ (k + 2) := by
       apply pow_pos
       exact Finset.prod_pos fun a _ => pow_pos (Nat.factorial_pos a) _

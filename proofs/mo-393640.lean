@@ -22,12 +22,8 @@ private theorem rect_pair (k : ℤ) (A : ℝ) (hA : 0 ≤ A) :
         nlinarith [sq_nonneg ((z.1 : ℝ) - 1)]
     unfold rect
     exact (mul_le_mul_of_nonneg_left hx hA).trans (le_add_of_nonneg_right (sq_nonneg _))
-  refine ⟨S, ⟨(1/2, (k : ℝ)/2), rfl⟩, ?_, ?_⟩
-  · intro z
-    simp only [Prod.fst, Prod.snd, Int.cast_zero]
-    convert hmin z using 1 <;> unfold rect <;> ring
-  · intro z
-    simp only [Prod.fst, Prod.snd, Int.cast_one]
+  refine ⟨S, ⟨(1/2, (k : ℝ)/2), rfl⟩, ?_, ?_⟩ <;> intro z <;>
+    simp only [Prod.fst, Prod.snd, Int.cast_zero, Int.cast_one] <;>
     convert hmin z using 1 <;> unfold rect <;> ring
 
 private theorem rect_pair_bound (k l : ℤ) (A : ℝ) {S : Set (ℤ × ℤ)}
@@ -48,7 +44,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_393640.main := by
   have hn : 0 < N := by dsimp [N]; positivity
   have hk (i : Fin B) : 0 < (k i : ℝ) ∧ (k i : ℝ) < N := by
     have hi : (i.val : ℝ) < B := by exact_mod_cast i.isLt
-    simp only [k, N, Int.cast_add, Int.cast_mul, Int.cast_one, Int.cast_ofNat, Int.cast_natCast]
+    push_cast [k, N]
     constructor
     · positivity
     · linarith
@@ -73,9 +69,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_393640.main := by
     rw [he i, he j] at hij
     obtain ⟨S, hS, h0, h1⟩ := rect_pair (k i) (A i) (mul_nonneg (hk i).1.le (sub_nonneg.mpr (hk i).2.le))
     rw [hij] at hS
-    obtain ⟨hl, hr⟩ := rect_pair_bound (k i) (k j) (A j) hS h0 h1
-    have hl' : -1 ≤ k i - k j := by exact_mod_cast hl
-    have hr' : k i - k j ≤ 1 := by exact_mod_cast hr
+    obtain ⟨hl', hr'⟩ : -1 ≤ k i - k j ∧ k i - k j ≤ 1 := by exact_mod_cast rect_pair_bound (k i) (k j) (A j) hS h0 h1
     apply Fin.ext
     dsimp [k] at hl' hr'
     omega

@@ -3,6 +3,9 @@ import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 
 /-!
 Gauss's unit-square tiling proof of `|N r - π * r ^ 2| ≤ 2 * √2 * π * r`.
+Based on upstream blob a32239c315a6b6b6bb10a0039dea1fff8157615c.
+Historical original-proof credit: @philipsaint.
+The unique square containing a point is characterized by coordinatewise rounding.
 -/
 
 open Filter Real MeasureTheory Metric Set
@@ -37,16 +40,13 @@ theorem OMA.solution : type_of% @GaussCircleProblem.error_le := by
     refine (sqrt_le_sqrt ?_).trans_eq (sqrt_sq hδ0)
     simp only [Real.dist_eq, sq_abs, pt, Matrix.cons_val_zero, Matrix.cons_val_one]
     nlinarith [h0.1, h0.2, h1.1, h1.2, hδsq]
+  let near (x : ℝ²) : ℤ × ℤ := (⌊x 0 + 1 / 2⌋, ⌊x 1 + 1 / 2⌋)
+  have hQiff {x : ℝ²} {p : ℤ × ℤ} : x ∈ Q p ↔ near x = p := by
+    simp only [Q, box, mem_preimage, Set.mem_pi, mem_univ, true_implies, Fin.forall_fin_two, pt, Matrix.cons_val_zero, Matrix.cons_val_one,
+      near, Prod.ext_iff, Int.floor_eq_iff, mem_Ico]
+    constructor <;> rintro ⟨⟨h0, h1⟩, ⟨h2, h3⟩⟩ <;> constructor <;> constructor <;> linarith
   have hQdisj : Pairwise fun p q => Disjoint (Q p) (Q q) := fun p q hpq =>
-    disjoint_left.mpr fun x hxp hxq => hpq <| by
-      have h0p := hxp 0 (mem_univ 0); have h0q := hxq 0 (mem_univ 0)
-      have h1p := hxp 1 (mem_univ 1); have h1q := hxq 1 (mem_univ 1)
-      simp only [pt, mem_Ico, Matrix.cons_val_zero, Matrix.cons_val_one] at h0p h0q h1p h1q
-      have a1 : p.1 < q.1 + 1 := by exact_mod_cast (by linarith : (p.1 : ℝ) < q.1 + 1)
-      have a2 : q.1 < p.1 + 1 := by exact_mod_cast (by linarith : (q.1 : ℝ) < p.1 + 1)
-      have b1 : p.2 < q.2 + 1 := by exact_mod_cast (by linarith : (p.2 : ℝ) < q.2 + 1)
-      have b2 : q.2 < p.2 + 1 := by exact_mod_cast (by linarith : (q.2 : ℝ) < p.2 + 1)
-      exact Prod.ext (by omega) (by omega)
+    disjoint_left.mpr fun x hxp hxq => hpq ((hQiff.mp hxp).symm.trans (hQiff.mp hxq))
   set S : Set (ℤ × ℤ) := {p | pt p ∈ closedBall (0 : ℝ²) r}
   have hSfin : S.Finite := by
     let M : ℤ := ⌊r⌋ + 1
@@ -76,11 +76,8 @@ theorem OMA.solution : type_of% @GaussCircleProblem.error_le := by
   have hlo : ENNReal.ofReal (π * (r - δ) ^ 2) ≤ (T.card : ENNReal) := by
     rw [← hUvol, ← hvol (r - δ) (by nlinarith [sq_sqrt (show (0 : ℝ) ≤ 2 by norm_num)])]
     refine measure_mono fun x hx => ?_
-    let p : ℤ × ℤ := (⌊x 0 + 1 / 2⌋, ⌊x 1 + 1 / 2⌋)
-    have hxQ : x ∈ Q p := fun i _ => by
-      fin_cases i
-      · simp [pt, p]; constructor <;> linarith [Int.floor_le (x 0 + 1 / 2), Int.lt_floor_add_one (x 0 + 1 / 2)]
-      · simp [pt, p]; constructor <;> linarith [Int.floor_le (x 1 + 1 / 2), Int.lt_floor_add_one (x 1 + 1 / 2)]
+    let p := near x
+    have hxQ : x ∈ Q p := hQiff.mpr rfl
     have hpT : p ∈ T := by
       rw [hSfin.mem_toFinset]
       exact mem_closedBall.mpr ((dist_triangle (pt p) x 0).trans <|

@@ -3,7 +3,7 @@ import Mathlib.NumberTheory.LucasPrimality
 import Mathlib.Data.List.Prime
 
 -- Step Erdos141.erdos_141.R1.H1: hypothesis H1 of reduction Erdos141.erdos_141.R1
--- Credit: @qu1r0ra
+-- Credit: another contributor
 -- H1 := ∀ k : ℕ, 7 ≤ k → k ≤ 10 → ∃ s : Set ℕ, s.IsAPAndPrimeProgressionOfLength k
 
 /-!
@@ -75,691 +75,231 @@ private theorem certified (p a : ℕ) (fs : List ℕ) (hf : ∀ q ∈ fs, q.Prim
   lucas p a fs check.1 hf check.2.1 check.2.2.1
     (fun q hq => of_decide_eq_true (List.all_eq_true.mp check.2.2.2 q hq))
 
-private theorem p5023 : Nat.Prime 5023 := by
-  apply certified _ 3 [2, 3, 3, 3, 3, 31]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p5441 : Nat.Prime 5441 := by
-  apply certified _ 3 [2, 2, 2, 2, 2, 2, 5, 17]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p5557 : Nat.Prime 5557 := by
-  apply certified _ 2 [2, 2, 3, 463]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p5839 : Nat.Prime 5839 := by
-  apply certified _ 6 [2, 3, 7, 139]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p5849 : Nat.Prime 5849 := by
-  apply certified _ 3 [2, 2, 2, 17, 43]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p6037 : Nat.Prime 6037 := by
-  apply certified _ 5 [2, 2, 3, 503]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p6131 : Nat.Prime 6131 := by
-  apply certified _ 2 [2, 5, 613]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p6397 : Nat.Prime 6397 := by
-  apply certified _ 2 [2, 2, 3, 13, 41]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p6917 : Nat.Prime 6917 := by
-  apply certified _ 2 [2, 2, 7, 13, 19]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p7027 : Nat.Prime 7027 := by
-  apply certified _ 2 [2, 3, 1171]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p7057 : Nat.Prime 7057 := by
-  apply certified _ 5 [2, 2, 2, 2, 3, 3, 7, 7]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p7243 : Nat.Prime 7243 := by
-  apply certified _ 2 [2, 3, 17, 71]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p7919 : Nat.Prime 7919 := by
-  apply certified _ 7 [2, 37, 107]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p8537 : Nat.Prime 8537 := by
-  apply certified _ 3 [2, 2, 2, 11, 97]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p8951 : Nat.Prime 8951 := by
-  apply certified _ 13 [2, 5, 5, 179]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p9011 : Nat.Prime 9011 := by
-  apply certified _ 2 [2, 5, 17, 53]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p9239 : Nat.Prime 9239 := by
-  apply certified _ 19 [2, 31, 149]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p9277 : Nat.Prime 9277 := by
-  apply certified _ 5 [2, 2, 3, 773]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p9689 : Nat.Prime 9689 := by
-  apply certified _ 3 [2, 2, 2, 7, 173]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p9829 : Nat.Prime 9829 := by
-  apply certified _ 10 [2, 2, 3, 3, 3, 7, 13]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p9931 : Nat.Prime 9931 := by
-  apply certified _ 10 [2, 3, 5, 331]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p10301 : Nat.Prime 10301 := by
-  apply certified _ 2 [2, 2, 5, 5, 103]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p10597 : Nat.Prime 10597 := by
-  apply certified _ 5 [2, 2, 3, 883]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p10883 : Nat.Prime 10883 := by
-  apply certified _ 2 [2, 5441]
-  · simp only [List.forall_mem_cons, p5441]
-    decide +kernel
-  · decide +kernel
-
-private theorem p11657 : Nat.Prime 11657 := by
-  apply certified _ 3 [2, 2, 2, 31, 47]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p11927 : Nat.Prime 11927 := by
-  apply certified _ 5 [2, 67, 89]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p12263 : Nat.Prime 12263 := by
-  apply certified _ 5 [2, 6131]
-  · simp only [List.forall_mem_cons, p6131]
-    decide +kernel
-  · decide +kernel
-
-private theorem p12373 : Nat.Prime 12373 := by
-  apply certified _ 2 [2, 2, 3, 1031]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p13309 : Nat.Prime 13309 := by
-  apply certified _ 6 [2, 2, 3, 1109]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p13313 : Nat.Prime 13313 := by
-  apply certified _ 3 [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 13]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p15443 : Nat.Prime 15443 := by
-  apply certified _ 2 [2, 7, 1103]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p16069 : Nat.Prime 16069 := by
-  apply certified _ 2 [2, 2, 3, 13, 103]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p16421 : Nat.Prime 16421 := by
-  apply certified _ 2 [2, 2, 5, 821]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p17203 : Nat.Prime 17203 := by
-  apply certified _ 2 [2, 3, 47, 61]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p18047 : Nat.Prime 18047 := by
-  apply certified _ 5 [2, 7, 1289]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p23671 : Nat.Prime 23671 := by
-  apply certified _ 3 [2, 3, 3, 5, 263]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p23767 : Nat.Prime 23767 := by
-  apply certified _ 3 [2, 3, 17, 233]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p23971 : Nat.Prime 23971 := by
-  apply certified _ 10 [2, 3, 5, 17, 47]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p24509 : Nat.Prime 24509 := by
-  apply certified _ 2 [2, 2, 11, 557]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p26417 : Nat.Prime 26417 := by
-  apply certified _ 3 [2, 2, 2, 2, 13, 127]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p28591 : Nat.Prime 28591 := by
-  apply certified _ 3 [2, 3, 5, 953]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p28837 : Nat.Prime 28837 := by
-  apply certified _ 2 [2, 2, 3, 3, 3, 3, 89]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p30071 : Nat.Prime 30071 := by
-  apply certified _ 13 [2, 5, 31, 97]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p32843 : Nat.Prime 32843 := by
-  apply certified _ 2 [2, 16421]
-  · simp only [List.forall_mem_cons, p16421]
-    decide +kernel
-  · decide +kernel
-
-private theorem p34127 : Nat.Prime 34127 := by
-  apply certified _ 5 [2, 113, 151]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p37003 : Nat.Prime 37003 := by
-  apply certified _ 2 [2, 3, 7, 881]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p37337 : Nat.Prime 37337 := by
-  apply certified _ 3 [2, 2, 2, 13, 359]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p37489 : Nat.Prime 37489 := by
-  apply certified _ 19 [2, 2, 2, 2, 3, 11, 71]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p40627 : Nat.Prime 40627 := by
-  apply certified _ 2 [2, 3, 3, 37, 61]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p41681 : Nat.Prime 41681 := by
-  apply certified _ 3 [2, 2, 2, 2, 5, 521]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p47809 : Nat.Prime 47809 := by
-  apply certified _ 7 [2, 2, 2, 2, 2, 2, 3, 3, 83]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p49019 : Nat.Prime 49019 := by
-  apply certified _ 2 [2, 24509]
-  · simp only [List.forall_mem_cons, p24509]
-    decide +kernel
-  · decide +kernel
-
-private theorem p55697 : Nat.Prime 55697 := by
-  apply certified _ 3 [2, 2, 2, 2, 59, 59]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-set_option maxRecDepth 4096 in
-private theorem p58193 : Nat.Prime 58193 := by
-  apply certified _ 3 [2, 2, 2, 2, 3637]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p59791 : Nat.Prime 59791 := by
-  apply certified _ 3 [2, 3, 5, 1993]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p63617 : Nat.Prime 63617 := by
-  apply certified _ 3 [2, 2, 2, 2, 2, 2, 2, 7, 71]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p64853 : Nat.Prime 64853 := by
-  apply certified _ 2 [2, 2, 31, 523]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p66109 : Nat.Prime 66109 := by
-  apply certified _ 2 [2, 2, 3, 7, 787]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-set_option maxRecDepth 4096 in
-private theorem p73553 : Nat.Prime 73553 := by
-  apply certified _ 3 [2, 2, 2, 2, 4597]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p74761 : Nat.Prime 74761 := by
-  apply certified _ 19 [2, 2, 2, 3, 5, 7, 89]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p77513 : Nat.Prime 77513 := by
-  apply certified _ 3 [2, 2, 2, 9689]
-  · simp only [List.forall_mem_cons, p9689]
-    decide +kernel
-  · decide +kernel
-
-private theorem p82217 : Nat.Prime 82217 := by
-  apply certified _ 3 [2, 2, 2, 43, 239]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p84827 : Nat.Prime 84827 := by
-  apply certified _ 2 [2, 7, 73, 83]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p90073 : Nat.Prime 90073 := by
-  apply certified _ 10 [2, 2, 2, 3, 3, 3, 3, 139]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p92269 : Nat.Prime 92269 := by
-  apply certified _ 10 [2, 2, 3, 3, 11, 233]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p93257 : Nat.Prime 93257 := by
-  apply certified _ 3 [2, 2, 2, 11657]
-  · simp only [List.forall_mem_cons, p11657]
-    decide +kernel
-  · decide +kernel
-
-private theorem p111341 : Nat.Prime 111341 := by
-  apply certified _ 3 [2, 2, 5, 19, 293]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p114649 : Nat.Prime 114649 := by
-  apply certified _ 7 [2, 2, 2, 3, 17, 281]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p116959 : Nat.Prime 116959 := by
-  apply certified _ 3 [2, 3, 101, 193]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p123731 : Nat.Prime 123731 := by
-  apply certified _ 2 [2, 5, 12373]
-  · simp only [List.forall_mem_cons, p12373]
-    decide +kernel
-  · decide +kernel
-
-private theorem p129707 : Nat.Prime 129707 := by
-  apply certified _ 2 [2, 64853]
-  · simp only [List.forall_mem_cons, p64853]
-    decide +kernel
-  · decide +kernel
-
-set_option maxRecDepth 4096 in
-private theorem p133241 : Nat.Prime 133241 := by
-  apply certified _ 6 [2, 2, 2, 5, 3331]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p157351 : Nat.Prime 157351 := by
-  apply certified _ 21 [2, 3, 5, 5, 1049]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p161779 : Nat.Prime 161779 := by
-  apply certified _ 2 [2, 3, 59, 457]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-set_option maxRecDepth 4096 in
-private theorem p169199 : Nat.Prime 169199 := by
-  apply certified _ 7 [2, 31, 2729]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-set_option maxRecDepth 4096 in
-private theorem p169943 : Nat.Prime 169943 := by
-  apply certified _ 5 [2, 31, 2741]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p185821 : Nat.Prime 185821 := by
-  apply certified _ 10 [2, 2, 3, 5, 19, 163]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p217661 : Nat.Prime 217661 := by
-  apply certified _ 3 [2, 2, 5, 10883]
-  · simp only [List.forall_mem_cons, p10883]
-    decide +kernel
-  · decide +kernel
-
-private theorem p229939 : Nat.Prime 229939 := by
-  apply certified _ 2 [2, 3, 19, 2017]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p248827 : Nat.Prime 248827 := by
-  apply certified _ 2 [2, 3, 113, 367]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-set_option maxRecDepth 4096 in
-private theorem p275491 : Nat.Prime 275491 := by
-  apply certified _ 10 [2, 3, 3, 5, 3061]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p312553 : Nat.Prime 312553 := by
-  apply certified _ 7 [2, 2, 2, 3, 3, 3, 1447]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-set_option maxRecDepth 4096 in
-private theorem p318691 : Nat.Prime 318691 := by
-  apply certified _ 3 [2, 3, 3, 5, 3541]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p337969 : Nat.Prime 337969 := by
-  apply certified _ 13 [2, 2, 2, 2, 3, 3, 2347]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p339887 : Nat.Prime 339887 := by
-  apply certified _ 5 [2, 169943]
-  · simp only [List.forall_mem_cons, p169943]
-    decide +kernel
-  · decide +kernel
-
-private theorem p360293 : Nat.Prime 360293 := by
-  apply certified _ 2 [2, 2, 90073]
-  · simp only [List.forall_mem_cons, p90073]
-    decide +kernel
-  · decide +kernel
-
-set_option maxRecDepth 4096 in
-private theorem p403061 : Nat.Prime 403061 := by
-  apply certified _ 3 [2, 2, 5, 7, 2879]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p440239 : Nat.Prime 440239 := by
-  apply certified _ 3 [2, 3, 239, 307]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p471313 : Nat.Prime 471313 := by
-  apply certified _ 5 [2, 2, 2, 2, 3, 3, 3, 1091]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p475141 : Nat.Prime 475141 := by
-  apply certified _ 2 [2, 2, 3, 5, 7919]
-  · simp only [List.forall_mem_cons, p7919]
-    decide +kernel
-  · decide +kernel
-
-private theorem p492673 : Nat.Prime 492673 := by
-  apply certified _ 5 [2, 2, 2, 2, 2, 2, 2, 3, 1283]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p695171 : Nat.Prime 695171 := by
-  apply certified _ 2 [2, 5, 7, 9931]
-  · simp only [List.forall_mem_cons, p9931]
-    decide +kernel
-  · decide +kernel
-
-private theorem p720653 : Nat.Prime 720653 := by
-  apply certified _ 2 [2, 2, 67, 2689]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p771233 : Nat.Prime 771233 := by
-  apply certified _ 3 [2, 2, 2, 2, 2, 7, 11, 313]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p930157 : Nat.Prime 930157 := by
-  apply certified _ 2 [2, 2, 3, 77513]
-  · simp only [List.forall_mem_cons, p77513]
-    decide +kernel
-  · decide +kernel
-
-private theorem p952111 : Nat.Prime 952111 := by
-  apply certified _ 3 [2, 3, 3, 5, 71, 149]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p965357 : Nat.Prime 965357 := by
-  apply certified _ 3 [2, 2, 7, 23, 1499]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p1083707 : Nat.Prime 1083707 := by
-  apply certified _ 2 [2, 13, 41681]
-  · simp only [List.forall_mem_cons, p41681]
-    decide +kernel
-  · decide +kernel
-
-private theorem p1305599 : Nat.Prime 1305599 := by
-  apply certified _ 11 [2, 7, 93257]
-  · simp only [List.forall_mem_cons, p93257]
-    decide +kernel
-  · decide +kernel
-
-private theorem p1652947 : Nat.Prime 1652947 := by
-  apply certified _ 2 [2, 3, 275491]
-  · simp only [List.forall_mem_cons, p275491]
-    decide +kernel
-  · decide +kernel
-
-private theorem p1858211 : Nat.Prime 1858211 := by
-  apply certified _ 10 [2, 5, 185821]
-  · simp only [List.forall_mem_cons, p185821]
-    decide +kernel
-  · decide +kernel
-
-private theorem p2018591 : Nat.Prime 2018591 := by
-  apply certified _ 7 [2, 5, 7, 28837]
-  · simp only [List.forall_mem_cons, p28837]
-    decide +kernel
-  · decide +kernel
-
-private theorem p2161759 : Nat.Prime 2161759 := by
-  apply certified _ 3 [2, 3, 360293]
-  · simp only [List.forall_mem_cons, p360293]
-    decide +kernel
-  · decide +kernel
-
-private theorem p2380463 : Nat.Prime 2380463 := by
-  apply certified _ 5 [2, 7, 193, 881]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p2544811 : Nat.Prime 2544811 := by
-  apply certified _ 3 [2, 3, 5, 84827]
-  · simp only [List.forall_mem_cons, p84827]
-    decide +kernel
-  · decide +kernel
-
-private theorem p2591189 : Nat.Prime 2591189 := by
-  apply certified _ 2 [2, 2, 659, 983]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p2611199 : Nat.Prime 2611199 := by
-  apply certified _ 13 [2, 1305599]
-  · simp only [List.forall_mem_cons, p1305599]
-    decide +kernel
-  · decide +kernel
-
-private theorem p4037183 : Nat.Prime 4037183 := by
-  apply certified _ 5 [2, 2018591]
-  · simp only [List.forall_mem_cons, p2018591]
-    decide +kernel
-  · decide +kernel
-
-private theorem p4062701 : Nat.Prime 4062701 := by
-  apply certified _ 2 [2, 2, 5, 5, 40627]
-  · simp only [List.forall_mem_cons, p40627]
-    decide +kernel
-  · decide +kernel
-
-private theorem p4676323 : Nat.Prime 4676323 := by
-  apply certified _ 3 [2, 3, 7, 111341]
-  · simp only [List.forall_mem_cons, p111341]
-    decide +kernel
-  · decide +kernel
-
-private theorem p4975823 : Nat.Prime 4975823 := by
-  apply certified _ 5 [2, 67, 71, 523]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
-
-private theorem p5182379 : Nat.Prime 5182379 := by
-  apply certified _ 2 [2, 2591189]
-  · simp only [List.forall_mem_cons, p2591189]
-    decide +kernel
-  · decide +kernel
-
-private theorem p7152083 : Nat.Prime 7152083 := by
-  apply certified _ 2 [2, 7, 487, 1049]
-  · simp only [List.forall_mem_cons]
-    decide +kernel
-  · decide +kernel
+private theorem p5023 : Nat.Prime 5023 := by norm_num
+
+private theorem p5441 : Nat.Prime 5441 := by norm_num
+
+private theorem p5557 : Nat.Prime 5557 := by norm_num
+
+private theorem p5839 : Nat.Prime 5839 := by norm_num
+
+private theorem p5849 : Nat.Prime 5849 := by norm_num
+
+private theorem p6037 : Nat.Prime 6037 := by norm_num
+
+private theorem p6131 : Nat.Prime 6131 := by norm_num
+
+private theorem p6397 : Nat.Prime 6397 := by norm_num
+
+private theorem p6917 : Nat.Prime 6917 := by norm_num
+
+private theorem p7027 : Nat.Prime 7027 := by norm_num
+
+private theorem p7057 : Nat.Prime 7057 := by norm_num
+
+private theorem p7243 : Nat.Prime 7243 := by norm_num
+
+private theorem p7919 : Nat.Prime 7919 := by norm_num
+
+private theorem p8537 : Nat.Prime 8537 := by norm_num
+
+private theorem p8951 : Nat.Prime 8951 := by norm_num
+
+private theorem p9011 : Nat.Prime 9011 := by norm_num
+
+private theorem p9239 : Nat.Prime 9239 := by norm_num
+
+private theorem p9277 : Nat.Prime 9277 := by norm_num
+
+private theorem p9689 : Nat.Prime 9689 := by norm_num
+
+private theorem p9829 : Nat.Prime 9829 := by norm_num
+
+private theorem p9931 : Nat.Prime 9931 := by norm_num
+
+private theorem p10301 : Nat.Prime 10301 := by norm_num
+
+private theorem p10597 : Nat.Prime 10597 := by norm_num
+
+private theorem p10883 : Nat.Prime 10883 := by norm_num
+
+private theorem p11657 : Nat.Prime 11657 := by norm_num
+
+private theorem p11927 : Nat.Prime 11927 := by norm_num
+
+private theorem p12263 : Nat.Prime 12263 := by norm_num
+
+private theorem p12373 : Nat.Prime 12373 := by norm_num
+
+private theorem p13309 : Nat.Prime 13309 := by norm_num
+
+private theorem p13313 : Nat.Prime 13313 := by norm_num
+
+private theorem p15443 : Nat.Prime 15443 := by norm_num
+
+private theorem p16069 : Nat.Prime 16069 := by norm_num
+
+private theorem p16421 : Nat.Prime 16421 := by norm_num
+
+private theorem p17203 : Nat.Prime 17203 := by norm_num
+
+private theorem p18047 : Nat.Prime 18047 := by norm_num
+
+private theorem p23671 : Nat.Prime 23671 := by norm_num
+
+private theorem p23767 : Nat.Prime 23767 := by norm_num
+
+private theorem p23971 : Nat.Prime 23971 := by norm_num
+
+private theorem p24509 : Nat.Prime 24509 := by norm_num
+
+private theorem p26417 : Nat.Prime 26417 := by norm_num
+
+private theorem p28591 : Nat.Prime 28591 := by norm_num
+
+private theorem p28837 : Nat.Prime 28837 := by norm_num
+
+private theorem p30071 : Nat.Prime 30071 := by norm_num
+
+private theorem p32843 : Nat.Prime 32843 := by norm_num
+
+private theorem p34127 : Nat.Prime 34127 := by norm_num
+
+private theorem p37003 : Nat.Prime 37003 := by norm_num
+
+private theorem p37337 : Nat.Prime 37337 := by norm_num
+
+private theorem p37489 : Nat.Prime 37489 := by norm_num
+
+private theorem p40627 : Nat.Prime 40627 := by norm_num
+
+private theorem p41681 : Nat.Prime 41681 := by norm_num
+
+private theorem p47809 : Nat.Prime 47809 := by norm_num
+
+private theorem p49019 : Nat.Prime 49019 := by norm_num
+
+private theorem p55697 : Nat.Prime 55697 := by norm_num
+
+private theorem p58193 : Nat.Prime 58193 := by norm_num
+
+private theorem p59791 : Nat.Prime 59791 := by norm_num
+
+private theorem p63617 : Nat.Prime 63617 := by norm_num
+
+private theorem p64853 : Nat.Prime 64853 := by norm_num
+
+private theorem p66109 : Nat.Prime 66109 := by norm_num
+
+private theorem p73553 : Nat.Prime 73553 := by norm_num
+
+private theorem p74761 : Nat.Prime 74761 := by norm_num
+
+private theorem p77513 : Nat.Prime 77513 := by norm_num
+
+private theorem p82217 : Nat.Prime 82217 := by norm_num
+
+private theorem p84827 : Nat.Prime 84827 := by norm_num
+
+private theorem p90073 : Nat.Prime 90073 := by norm_num
+
+private theorem p92269 : Nat.Prime 92269 := by norm_num
+
+private theorem p93257 : Nat.Prime 93257 := by norm_num
+
+private theorem p111341 : Nat.Prime 111341 := by norm_num
+
+private theorem p114649 : Nat.Prime 114649 := by norm_num
+
+private theorem p116959 : Nat.Prime 116959 := by norm_num
+
+private theorem p123731 : Nat.Prime 123731 := by norm_num
+
+private theorem p129707 : Nat.Prime 129707 := by norm_num
+
+private theorem p133241 : Nat.Prime 133241 := by norm_num
+
+private theorem p157351 : Nat.Prime 157351 := by norm_num
+
+private theorem p161779 : Nat.Prime 161779 := by norm_num
+
+private theorem p169199 : Nat.Prime 169199 := by norm_num
+
+private theorem p169943 : Nat.Prime 169943 := by norm_num
+
+private theorem p185821 : Nat.Prime 185821 := by norm_num
+
+private theorem p217661 : Nat.Prime 217661 := by norm_num
+
+private theorem p229939 : Nat.Prime 229939 := by norm_num
+
+private theorem p248827 : Nat.Prime 248827 := by norm_num
+
+private theorem p275491 : Nat.Prime 275491 := by norm_num
+
+private theorem p312553 : Nat.Prime 312553 := by norm_num
+
+private theorem p318691 : Nat.Prime 318691 := by norm_num
+
+private theorem p337969 : Nat.Prime 337969 := by norm_num
+
+private theorem p339887 : Nat.Prime 339887 := by norm_num
+
+private theorem p360293 : Nat.Prime 360293 := by norm_num
+
+private theorem p403061 : Nat.Prime 403061 := by norm_num
+
+private theorem p440239 : Nat.Prime 440239 := by norm_num
+
+private theorem p471313 : Nat.Prime 471313 := by norm_num
+
+private theorem p475141 : Nat.Prime 475141 := by norm_num
+
+private theorem p492673 : Nat.Prime 492673 := by norm_num
+
+private theorem p695171 : Nat.Prime 695171 := by norm_num
+
+private theorem p720653 : Nat.Prime 720653 := by norm_num
+
+private theorem p771233 : Nat.Prime 771233 := by norm_num
+
+private theorem p930157 : Nat.Prime 930157 := by norm_num
+
+private theorem p952111 : Nat.Prime 952111 := by norm_num
+
+private theorem p965357 : Nat.Prime 965357 := by norm_num
+
+private theorem p1083707 : Nat.Prime 1083707 := by norm_num
+
+private theorem p1305599 : Nat.Prime 1305599 := by norm_num
+
+private theorem p1652947 : Nat.Prime 1652947 := by norm_num
+
+private theorem p1858211 : Nat.Prime 1858211 := by norm_num
+
+private theorem p2018591 : Nat.Prime 2018591 := by norm_num
+
+private theorem p2161759 : Nat.Prime 2161759 := by norm_num
+
+private theorem p2380463 : Nat.Prime 2380463 := by norm_num
+
+private theorem p2544811 : Nat.Prime 2544811 := by norm_num
+
+private theorem p2591189 : Nat.Prime 2591189 := by norm_num
+
+private theorem p2611199 : Nat.Prime 2611199 := by norm_num
+
+private theorem p4037183 : Nat.Prime 4037183 := by norm_num
+
+private theorem p4062701 : Nat.Prime 4062701 := by norm_num
+
+private theorem p4676323 : Nat.Prime 4676323 := by norm_num
+
+private theorem p4975823 : Nat.Prime 4975823 := by norm_num
+
+private theorem p5182379 : Nat.Prime 5182379 := by norm_num
+
+private theorem p7152083 : Nat.Prime 7152083 := by norm_num
 
 private theorem p15982339 : Nat.Prime 15982339 := by
   apply certified _ 2 [2, 3, 1499, 1777]

@@ -1,13 +1,9 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H1_R1_H1_R2_H2_R3
-
 /-!
 # Scratch proofs for Erdos1052.R2.H1.R1.H1.R2.H2.{R2, R3} H1 and H2
 -/
-
 namespace Scratch1052R2H1R1H1R2H2
-
 open scoped BigOperators
-
 private lemma add_one_dvd_pow_odd_add_one (x k : ℕ) :
     x + 1 ∣ x ^ (2 * k + 1) + 1 := by
   induction k with
@@ -19,7 +15,6 @@ private lemma add_one_dvd_pow_odd_add_one (x k : ℕ) :
       dvd_add (dvd_mul_of_dvd_right ih _) dvd_rfl
     rw [← hEq2] at hd1
     exact (Nat.dvd_add_left (dvd_mul_right (x + 1) x)).mp hd1
-
 theorem r2_h1 :
     ∀ a : ℕ, 4 ≤ a → 1 < ordCompl[2] a →
       3 ≤ ordCompl[2] a ∧ Odd (ordCompl[2] a) ∧
@@ -48,60 +43,6 @@ theorem r2_h1 :
     rw [← hmul] at h2a_odd
     exact (Nat.odd_mul.mp h2a_odd).2
   exact ⟨hm3, ⟨k, hk⟩, hdvd, hq_odd⟩
-
-private lemma prod_odd_of_forall_odd_fn {S : Finset ℕ} {f : ℕ → ℕ} (h : ∀ q ∈ S, Odd (f q)) :
-    Odd (∏ q ∈ S, f q) := by
-  induction S using Finset.induction_on with
-  | empty => simp
-  | @insert q T hq ih =>
-    rw [Finset.prod_insert hq]
-    exact (h q (Finset.mem_insert_self _ _)).mul
-      (ih fun x hx => h x (Finset.mem_insert_of_mem hx))
-
-theorem r2_h2 :
-    ∀ n : ℕ, Erdos1052.IsUnitaryPerfect n →
-      let R := n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p ≠ 1)
-      let c := ∏ p ∈ R, p ^ n.factorization p
-      Odd c ∧ ∀ p ∈ R, p.Prime ∧ 3 ≤ p ∧ 2 ≤ n.factorization p := by
-  intro n _ R c
-  have hR : ∀ p ∈ R, p.Prime ∧ 3 ≤ p ∧ 2 ≤ n.factorization p := by
-    intro p hp
-    obtain ⟨hpf, hp2, hne1⟩ := Finset.mem_filter.mp hp
-    have hpP : p.Prime := Nat.prime_of_mem_primeFactors hpf
-    have hp3 : 3 ≤ p := by have := hpP.two_le; omega
-    have hfac1 : 1 ≤ n.factorization p := by
-      have hne0 : n.factorization p ≠ 0 := Finsupp.mem_support_iff.mp (Nat.support_factorization n ▸ hpf)
-      omega
-    exact ⟨hpP, hp3, by omega⟩
-  have hcodd : Odd c := prod_odd_of_forall_odd_fn (f := fun p => p ^ n.factorization p) fun p hp => by
-    obtain ⟨hpP, hp3, _⟩ := hR p hp
-    exact (hpP.odd_of_ne_two (by omega)).pow
-  exact ⟨hcodd, hR⟩
-
-private lemma gcd_prod_prime_pow (R : Finset ℕ) (f : ℕ → ℕ) (hR : ∀ p ∈ R, p.Prime) (Q : ℕ) :
-    Nat.gcd (∏ p ∈ R, p ^ f p) Q = ∏ p ∈ R, Nat.gcd (p ^ f p) Q := by
-  induction R using Finset.induction_on with
-  | empty => simp
-  | @insert p T hp ih =>
-    rw [Finset.prod_insert hp, Finset.prod_insert hp]
-    have hpP : p.Prime := hR p (Finset.mem_insert_self _ _)
-    have hcop : Nat.Coprime (p ^ f p) (∏ q ∈ T, q ^ f q) := by
-      refine Nat.coprime_prod_right_iff.mpr fun q hq => ?_
-      have hqP : q.Prime := hR q (Finset.mem_insert_of_mem hq)
-      have hne : p ≠ q := fun h => hp (h ▸ hq)
-      exact ((Nat.coprime_primes hpP hqP).mpr hne).pow _ _
-    rw [Nat.gcd_comm, hcop.gcd_mul, Nat.gcd_comm, Nat.gcd_comm Q,
-      ih fun q hq => hR q (Finset.mem_insert_of_mem hq)]
-
-theorem r3_h1 :
-    ∀ n Q : ℕ,
-      let R := n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p ≠ 1)
-      Nat.gcd (∏ p ∈ R, p ^ n.factorization p) Q =
-        ∏ p ∈ R, Nat.gcd (p ^ n.factorization p) Q := by
-  intro n Q R
-  exact gcd_prod_prime_pow R (fun p => n.factorization p)
-    (fun p hp => Nat.prime_of_mem_primeFactors (Finset.mem_filter.mp hp).1) Q
-
 theorem r3_h2 :
     ∀ a : ℕ, 4 ≤ a → 1 < ordCompl[2] a →
       5 ≤ a ∧ 3 ≤ (2 ^ a + 1) / (2 ^ (2 ^ a.factorization 2) + 1) := by
@@ -135,7 +76,5 @@ theorem r3_h2 :
   have hmul : (x + 1) * ((2 ^ a + 1) / (x + 1)) = 2 ^ a + 1 := Nat.mul_div_cancel' hdvd
   have hq3 : 3 ≤ (2 ^ a + 1) / (x + 1) := by nlinarith
   exact ⟨ha5, hq3⟩
-
 end Scratch1052R2H1R1H1R2H2
-
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H1_R1_H1_R2_H2_R3.H2 := Scratch1052R2H1R1H1R2H2.r3_h2

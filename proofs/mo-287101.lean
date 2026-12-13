@@ -18,7 +18,7 @@ private theorem commonDen (z : TensorProduct MU (ℕ → MU) ℚ) :
     obtain ⟨a, ha⟩ := hx n
     obtain ⟨b, hb⟩ := hy n
     refine ⟨a * (e : ℤ) + b * (d : ℤ), ?_⟩
-    simp only [map_add, Pi.add_apply, Nat.cast_mul, Int.cast_add, Int.cast_mul, Int.cast_natCast]
+    simp
     rw [← ha, ← hb]; ring
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_287101.main) := by

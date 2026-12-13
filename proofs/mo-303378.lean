@@ -8,6 +8,9 @@ namespace OMA.P_mo_303378
 
 open OMA.S_mo_303378 Filter Topology
 
+private noncomputable abbrev qI := qPochhammerInf
+private abbrev an (a : ℝ) : 0 ≤ |a| := abs_nonneg a
+
 private def finPoch (t q : ℝ) (n : ℕ) : ℝ :=
   ∏ k ∈ Finset.range n, (1 - t * q ^ k)
 
@@ -21,8 +24,8 @@ private lemma finPoch_q (q : ℝ) (n : ℕ) :
   rw [pow_succ']
 
 private lemma infPoch_q (q : ℝ) :
-    infPoch q q = qPochhammerInf q := by
-  simp only [infPoch, qPochhammerInf]
+    infPoch q q = qI q := by
+  simp only [infPoch, qI]
   congr 1; ext k; rw [pow_succ']
 
 private lemma prod_one_sub_ge {a : ℕ → ℝ} {s : Finset ℕ}
@@ -73,7 +76,7 @@ private lemma infPoch_pos {t q : ℝ} (ht : |t| < 1) (hq : |q| < 1) :
   have h1q : 0 < 1 - |q| := sub_pos.mpr hq
   have hK : ∃ K : ℕ, |t| * |q| ^ K / (1 - |q|) < 1 / 2 := by
     have hpow : Tendsto (fun K : ℕ => |t| * |q| ^ K / (1 - |q|)) atTop (nhds 0) := by
-      have h0 := tendsto_pow_atTop_nhds_zero_of_lt_one (abs_nonneg q) hq
+      have h0 := tendsto_pow_atTop_nhds_zero_of_lt_one (an q) hq
       simpa using (h0.const_mul |t|).div_const (1 - |q|)
     exact ((tendsto_order.1 hpow).2 (1 / 2) (by norm_num)).exists
   obtain ⟨K, hK⟩ := hK
@@ -81,8 +84,8 @@ private lemma infPoch_pos {t q : ℝ} (ht : |t| < 1) (hq : |q| < 1) :
     refine Finset.prod_pos fun k _ => ?_
     have hlt1 : |t * q ^ k| < 1 := by
       rw [abs_mul, abs_pow]
-      have hqk : |q| ^ k ≤ 1 := pow_le_one₀ (abs_nonneg q) hq.le
-      nlinarith [abs_nonneg t]
+      have hqk : |q| ^ k ≤ 1 := pow_le_one₀ (an q) hq.le
+      nlinarith [an t]
     linarith [abs_lt.mp hlt1]
   have hge : ∀ n : ℕ, K ≤ n → (1 / 2 : ℝ) * finPoch t q K ≤ finPoch t q n := by
     intro n hn
@@ -96,8 +99,8 @@ private lemma infPoch_pos {t q : ℝ} (ht : |t| < 1) (hq : |q| < 1) :
       refine Finset.prod_le_prod ?_ ?_
       · intro k _
         rw [abs_mul, abs_pow]
-        have hqk : |q| ^ k ≤ 1 := pow_le_one₀ (abs_nonneg q) hq.le
-        have : |t| * |q| ^ k < 1 := by nlinarith [abs_nonneg t]
+        have hqk : |q| ^ k ≤ 1 := pow_le_one₀ (an q) hq.le
+        have : |t| * |q| ^ k < 1 := by nlinarith [an t]
         linarith
       · intro k _
         linarith [le_abs_self (t * q ^ k)]
@@ -115,40 +118,40 @@ private lemma infPoch_pos {t q : ℝ} (ht : |t| < 1) (hq : |q| < 1) :
               refine Finset.sum_congr rfl fun k _ => by rw [pow_add]; ring
         _ ≤ |t| * |q| ^ K * (1 - |q|)⁻¹ := by
               refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-              exact geom_sum_le_inv (abs_nonneg q) hq (n - K)
+              exact geom_sum_le_inv (an q) hq (n - K)
         _ = |t| * |q| ^ K / (1 - |q|) := by rw [div_eq_mul_inv]
         _ ≤ 1 / 2 := hK.le
     have hsub : 1 - ∑ k ∈ Finset.Ico K n, |t * q ^ k| ≤
         ∏ k ∈ Finset.Ico K n, (1 - |t * q ^ k|) := by
-      refine prod_one_sub_ge (fun k _ => abs_nonneg _) (fun k _ => ?_)
+      refine prod_one_sub_ge (fun k _ => an _) (fun k _ => ?_)
       rw [abs_mul, abs_pow]
-      have hqk : |q| ^ k ≤ 1 := pow_le_one₀ (abs_nonneg q) hq.le
-      nlinarith [abs_nonneg t]
+      have hqk : |q| ^ k ≤ 1 := pow_le_one₀ (an q) hq.le
+      nlinarith [an t]
     linarith
   have hlim : (1 / 2 : ℝ) * finPoch t q K ≤ infPoch t q :=
     ge_of_tendsto htend (eventually_atTop.mpr ⟨K, hge⟩)
   linarith
 
-private lemma qPochhammer_pos {q : ℝ} (hq : |q| < 1) (n : ℕ) :
+private lemma qpp {q : ℝ} (hq : |q| < 1) (n : ℕ) :
     0 < qPochhammer q n := by
   refine Finset.prod_pos fun k _ => ?_
   have : q ^ (k + 1) ≤ |q| ^ (k + 1) := by
     rw [← abs_pow]
     exact le_abs_self _
-  have : |q| ^ (k + 1) < 1 := pow_lt_one₀ (abs_nonneg q) hq (Nat.succ_ne_zero k)
+  have : |q| ^ (k + 1) < 1 := pow_lt_one₀ (an q) hq (Nat.succ_ne_zero k)
   linarith
 
 private lemma qPochhammer_ge_abs_inf {q : ℝ} (hq : |q| < 1) (n : ℕ) :
-    qPochhammerInf |q| ≤ qPochhammer q n := by
-  have h1 : qPochhammerInf |q| ≤ qPochhammer |q| n := by
+    qI |q| ≤ qPochhammer q n := by
+  have h1 : qI |q| ≤ qPochhammer |q| n := by
     have hhp := infPoch_hasProd (t := |q|) (q := |q|) (by simpa using hq)
     rw [infPoch_q] at hhp
     have hanti : Antitone (qPochhammer |q|) := antitone_nat_of_succ_le fun m => by
       rw [qPochhammer, Finset.prod_range_succ, ← qPochhammer]
-      have hnonneg : 0 ≤ qPochhammer |q| m := (qPochhammer_pos (by simpa using hq) m).le
-      have hle1 : 1 - |q| ^ (m + 1) ≤ 1 := sub_le_self _ (pow_nonneg (abs_nonneg q) _)
+      have hnonneg : 0 ≤ qPochhammer |q| m := (qpp (by simpa using hq) m).le
+      have hle1 : 1 - |q| ^ (m + 1) ≤ 1 := sub_le_self _ (pow_nonneg (an q) _)
       exact mul_le_of_le_one_right hnonneg hle1
-    have hhp' : Tendsto (qPochhammer |q|) atTop (nhds (qPochhammerInf |q|)) := by
+    have hhp' : Tendsto (qPochhammer |q|) atTop (nhds (qI |q|)) := by
       have heq : (fun n => ∏ i ∈ Finset.range n, (1 - |q| * |q| ^ i)) = qPochhammer |q| :=
         funext (finPoch_q |q|)
       have ht := hhp.tendsto_prod_nat
@@ -157,7 +160,7 @@ private lemma qPochhammer_ge_abs_inf {q : ℝ} (hq : |q| < 1) (n : ℕ) :
     exact hanti.le_of_tendsto hhp' n
   have h2 : qPochhammer |q| n ≤ qPochhammer q n := by
     refine Finset.prod_le_prod (fun k _ => ?_) (fun k _ => ?_)
-    · have : |q| ^ (k + 1) < 1 := pow_lt_one₀ (abs_nonneg q) hq (Nat.succ_ne_zero k)
+    · have : |q| ^ (k + 1) < 1 := pow_lt_one₀ (an q) hq (Nat.succ_ne_zero k)
       linarith
     · rw [← abs_pow]
       linarith [le_abs_self (q ^ (k + 1))]
@@ -168,7 +171,7 @@ private lemma qPochhammer_le_exp {q : ℝ} (hq : |q| < 1) (n : ℕ) :
   have hle : qPochhammer q n ≤ ∏ k ∈ Finset.range n, Real.exp (|q| ^ (k + 1)) := by
     refine Finset.prod_le_prod (fun k _ => ?_) (fun k _ => ?_)
     · have : q ^ (k + 1) ≤ |q| ^ (k + 1) := by rw [← abs_pow]; exact le_abs_self _
-      have : |q| ^ (k + 1) < 1 := pow_lt_one₀ (abs_nonneg q) hq (Nat.succ_ne_zero k)
+      have : |q| ^ (k + 1) < 1 := pow_lt_one₀ (an q) hq (Nat.succ_ne_zero k)
       linarith
     · have h1 : 1 - q ^ (k + 1) ≤ 1 + |q| ^ (k + 1) := by
         rw [← abs_pow]
@@ -183,36 +186,36 @@ private lemma qPochhammer_le_exp {q : ℝ} (hq : |q| < 1) (n : ℕ) :
           rw [Finset.mul_sum]
           refine Finset.sum_congr rfl fun k _ => by rw [pow_succ']
     _ ≤ |q| * (1 - |q|)⁻¹ := by
-          refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg q)
-          exact geom_sum_le_inv (abs_nonneg q) hq n
+          refine mul_le_mul_of_nonneg_left ?_ (an q)
+          exact geom_sum_le_inv (an q) hq n
     _ = |q| / (1 - |q|) := (div_eq_mul_inv _ _).symm
 
-private noncomputable def eulerSeries (q t : ℝ) : ℝ :=
+private noncomputable def es (q t : ℝ) : ℝ :=
   ∑' k : ℕ, t ^ k / qPochhammer q k
 
-private lemma summable_eulerSeries {q t : ℝ} (hq : |q| < 1) (ht : |t| < 1) :
+private lemma se {q t : ℝ} (hq : |q| < 1) (ht : |t| < 1) :
     Summable (fun k : ℕ => t ^ k / qPochhammer q k) := by
-  have hPpos : 0 < qPochhammerInf |q| := by
+  have hPpos : 0 < qI |q| := by
     rw [← infPoch_q]
     exact infPoch_pos (by simpa using hq) (by simpa using hq)
-  refine Summable.of_norm_bounded (g := fun k : ℕ => (qPochhammerInf |q|)⁻¹ * |t| ^ k)
+  refine Summable.of_norm_bounded (g := fun k : ℕ => (qI |q|)⁻¹ * |t| ^ k)
     ((summable_geometric_of_abs_lt_one (by simpa using ht)).mul_left _) fun k => ?_
-  rw [Real.norm_eq_abs, abs_div, abs_pow, abs_of_pos (qPochhammer_pos hq k), div_eq_mul_inv, mul_comm]
-  exact mul_le_mul_of_nonneg_right (inv_anti₀ hPpos (qPochhammer_ge_abs_inf hq k)) (pow_nonneg (abs_nonneg t) k)
+  rw [Real.norm_eq_abs, abs_div, abs_pow, abs_of_pos (qpp hq k), div_eq_mul_inv, mul_comm]
+  exact mul_le_mul_of_nonneg_right (inv_anti₀ hPpos (qPochhammer_ge_abs_inf hq k)) (pow_nonneg (an t) k)
 
 private lemma eulerSeries_func_eq {q t : ℝ} (hq : |q| < 1) (ht : |t| < 1) :
-    (1 - t) * eulerSeries q t = eulerSeries q (q * t) := by
-  have hs1 := summable_eulerSeries hq ht
+    (1 - t) * es q t = es q (q * t) := by
+  have hs1 := se hq ht
   have hqt : |q * t| < 1 := by
     rw [abs_mul]
-    nlinarith [abs_nonneg q, abs_nonneg t]
-  have hs2 := summable_eulerSeries hq hqt
-  have hsub : eulerSeries q t - eulerSeries q (q * t) =
+    nlinarith [an q, an t]
+  have hs2 := se hq hqt
+  have hsub : es q t - es q (q * t) =
       ∑' k : ℕ, (t ^ k - (q * t) ^ k) / qPochhammer q k := by
-    rw [eulerSeries, eulerSeries, ← hs1.tsum_sub hs2]
+    rw [es, es, ← hs1.tsum_sub hs2]
     refine tsum_congr fun k => by ring
   have hshift : ∑' k : ℕ, (t ^ k - (q * t) ^ k) / qPochhammer q k =
-      t * eulerSeries q t := by
+      t * es q t := by
     have hsumm_diff : Summable (fun k : ℕ => (t ^ k - (q * t) ^ k) / qPochhammer q k) := by
       simpa only [sub_div] using hs1.sub hs2
     rw [hsumm_diff.tsum_eq_zero_add]
@@ -222,12 +225,12 @@ private lemma eulerSeries_func_eq {q t : ℝ} (hq : |q| < 1) (ht : |t| < 1) :
       ext k
       rw [qPochhammer, Finset.prod_range_succ, ← qPochhammer, mul_pow]
       have hne : 1 - q ^ (k + 1) ≠ 0 := by
-        have : |q| ^ (k + 1) < 1 := pow_lt_one₀ (abs_nonneg q) hq (Nat.succ_ne_zero k)
+        have : |q| ^ (k + 1) < 1 := pow_lt_one₀ (an q) hq (Nat.succ_ne_zero k)
         linarith [abs_lt.mp (by rwa [abs_pow] : |q ^ (k + 1)| < 1)]
-      have hqne : qPochhammer q k ≠ 0 := (qPochhammer_pos hq k).ne'
+      have hqne : qPochhammer q k ≠ 0 := (qpp hq k).ne'
       field_simp [hne, hqne]
       ring
-    rw [hterm, tsum_mul_left, eulerSeries]
+    rw [hterm, tsum_mul_left, es]
   linarith
 
 private lemma eulerSeries_tendsto_zero_aux (q Pabs : ℝ) (hPpos : 0 < Pabs)
@@ -260,7 +263,7 @@ private lemma eulerSeries_tendsto_zero_aux (q Pabs : ℝ) (hPpos : 0 < Pabs)
     refine (norm_tsum_le_tsum_norm hs_tail.norm).trans
       (hs_tail.norm.tsum_le_tsum (fun k => ?_) hs_dom)
     rw [Real.norm_eq_abs, abs_div, abs_pow, abs_of_pos (hqpos (k + 1))]
-    exact div_le_div_of_nonneg_left (pow_nonneg (abs_nonneg u) _) hPpos (hP (k + 1))
+    exact div_le_div_of_nonneg_left (pow_nonneg (an u) _) hPpos (hP (k + 1))
   have hsum_dom : ∑' k : ℕ, |u| ^ (k + 1) / Pabs = (|u| / Pabs) * (1 - |u|)⁻¹ := by
     have : (fun k : ℕ => |u| ^ (k + 1) / Pabs) = fun k : ℕ => (|u| / Pabs) * |u| ^ k := by
       ext k; rw [pow_succ']; ring
@@ -279,26 +282,26 @@ private lemma eulerSeries_tendsto_zero_aux (q Pabs : ℝ) (hPpos : 0 < Pabs)
   exact (hle.trans hbound).trans_lt hlt
 
 private lemma eulerSeries_tendsto_zero {q : ℝ} (hq : |q| < 1) :
-    Tendsto (eulerSeries q) (nhds 0) (nhds 1) := by
-  have hPpos : 0 < qPochhammerInf |q| := by
+    Tendsto (es q) (nhds 0) (nhds 1) := by
+  have hPpos : 0 < qI |q| := by
     rw [← infPoch_q]
     exact infPoch_pos (by simpa using hq) (by simpa using hq)
   have hsplit_fn : ∀ u, |u| < 1 →
-      eulerSeries q u - 1 = ∑' k : ℕ, u ^ (k + 1) / qPochhammer q (k + 1) := by
+      es q u - 1 = ∑' k : ℕ, u ^ (k + 1) / qPochhammer q (k + 1) := by
     intro u hu
-    have hs := summable_eulerSeries hq hu
+    have hs := se hq hu
     have h0 : u ^ 0 / qPochhammer q 0 = 1 := by
       change u ^ 0 / (∏ k ∈ Finset.range 0, (1 - q ^ (k + 1))) = 1
       norm_num
-    rw [eulerSeries, hs.tsum_eq_zero_add, h0, add_sub_cancel_left]
-  exact eulerSeries_tendsto_zero_aux q (qPochhammerInf |q|) hPpos (eulerSeries q)
+    rw [es, hs.tsum_eq_zero_add, h0, add_sub_cancel_left]
+  exact eulerSeries_tendsto_zero_aux q (qI |q|) hPpos (es q)
     (fun u hu => (summable_nat_add_iff (f := fun k : ℕ => u ^ k / qPochhammer q k) 1).mpr
-      (summable_eulerSeries hq hu))
-    hsplit_fn (qPochhammer_pos hq) (qPochhammer_ge_abs_inf hq)
+      (se hq hu))
+    hsplit_fn (qpp hq) (qPochhammer_ge_abs_inf hq)
 
 private lemma euler_identity {q t : ℝ} (hq : |q| < 1) (ht : |t| < 1) :
-    eulerSeries q t = (infPoch t q)⁻¹ := by
-  have hind : ∀ N : ℕ, finPoch t q N * eulerSeries q t = eulerSeries q (q ^ N * t) := by
+    es q t = (infPoch t q)⁻¹ := by
+  have hind : ∀ N : ℕ, finPoch t q N * es q t = es q (q ^ N * t) := by
     intro N
     induction N with
     | zero => simp [finPoch]
@@ -307,19 +310,19 @@ private lemma euler_identity {q t : ℝ} (hq : |q| < 1) (ht : |t| < 1) :
         ← mul_assoc, ih, pow_succ, mul_assoc]
       have hqt : |q ^ N * t| < 1 := by
         rw [abs_mul, abs_pow]
-        have : |q| ^ N ≤ 1 := pow_le_one₀ (abs_nonneg q) hq.le
-        nlinarith [abs_nonneg t]
+        have : |q| ^ N ≤ 1 := pow_le_one₀ (an q) hq.le
+        nlinarith [an t]
       have hfe := eulerSeries_func_eq hq hqt
       rw [mul_comm (1 - q ^ N * t)] at hfe
       rw [show q ^ N * (q * t) = q * (q ^ N * t) by ring, ← hfe]
       ring
-  have hlim1 : Tendsto (fun N : ℕ => finPoch t q N * eulerSeries q t) atTop
-      (nhds (infPoch t q * eulerSeries q t)) :=
+  have hlim1 : Tendsto (fun N : ℕ => finPoch t q N * es q t) atTop
+      (nhds (infPoch t q * es q t)) :=
     (infPoch_hasProd hq).tendsto_prod_nat.mul_const _
-  have hlim2 : Tendsto (fun N : ℕ => eulerSeries q (q ^ N * t)) atTop (nhds 1) := by
+  have hlim2 : Tendsto (fun N : ℕ => es q (q ^ N * t)) atTop (nhds 1) := by
     refine (eulerSeries_tendsto_zero hq).comp ?_
     have h0 : Tendsto (fun N : ℕ => |q| ^ N) atTop (nhds (0 : ℝ)) :=
-      tendsto_pow_atTop_nhds_zero_of_lt_one (abs_nonneg q) hq
+      tendsto_pow_atTop_nhds_zero_of_lt_one (an q) hq
     have h0n : Tendsto (fun N : ℕ => -|q| ^ N) atTop (nhds (0 : ℝ)) := by
       have h := h0.neg
       rwa [neg_zero] at h
@@ -328,14 +331,14 @@ private lemma euler_identity {q t : ℝ} (hq : |q| < 1) (ht : |t| < 1) :
         (fun N => by rw [← abs_pow]; exact neg_le.mp (neg_le_abs (q ^ N)))
         (fun N => by rw [← abs_pow]; exact le_abs_self (q ^ N))
     simpa using hpow.mul_const t
-  have hlim2' : Tendsto (fun N : ℕ => finPoch t q N * eulerSeries q t) atTop (nhds 1) :=
+  have hlim2' : Tendsto (fun N : ℕ => finPoch t q N * es q t) atTop (nhds 1) :=
     hlim2.congr (fun N => (hind N).symm)
-  have heq : infPoch t q * eulerSeries q t = 1 := tendsto_nhds_unique hlim1 hlim2'
+  have heq : infPoch t q * es q t = 1 := tendsto_nhds_unique hlim1 hlim2'
   have hpos : infPoch t q ≠ 0 := (infPoch_pos ht hq).ne'
   exact eq_inv_of_mul_eq_one_right heq
 
 private lemma qPochhammerInf_split {q : ℝ} (hq : |q| < 1) (n : ℕ) :
-    qPochhammerInf q = qPochhammer q n * infPoch (q ^ (n + 1)) q := by
+    qI q = qPochhammer q n * infPoch (q ^ (n + 1)) q := by
   rw [← infPoch_q]
   have h1 : Tendsto (fun m : ℕ => finPoch q q (m + n)) atTop (nhds (infPoch q q)) :=
     (infPoch_hasProd hq).tendsto_prod_nat.comp (tendsto_add_atTop_nat n)
@@ -353,125 +356,125 @@ private lemma qPochhammerInf_split {q : ℝ} (hq : |q| < 1) (n : ℕ) :
   exact tendsto_nhds_unique h1 (h2.congr (fun m => (heq m).symm))
 
 private lemma qPochhammer_sub_inf_eq {q : ℝ} (hq : |q| < 1) (n : ℕ) :
-    qPochhammer q n - qPochhammerInf q =
-      qPochhammerInf q *
+    qPochhammer q n - qI q =
+      qI q *
         ∑' k : ℕ, (q ^ (k + 1) / qPochhammer q (k + 1)) * (q ^ (k + 1)) ^ n := by
   have hqpow : |q ^ (n + 1)| < 1 := by
     rw [abs_pow]
-    exact pow_lt_one₀ (abs_nonneg q) hq (Nat.succ_ne_zero n)
+    exact pow_lt_one₀ (an q) hq (Nat.succ_ne_zero n)
   have hinf_pos : 0 < infPoch (q ^ (n + 1)) q := infPoch_pos hqpow hq
-  have hP_pos : 0 < qPochhammerInf q := by
+  have hP_pos : 0 < qI q := by
     rw [← infPoch_q]
     exact infPoch_pos hq hq
   have hsplit := qPochhammerInf_split hq n
-  have hdiv : qPochhammer q n / qPochhammerInf q = eulerSeries q (q ^ (n + 1)) := by
+  have hdiv : qPochhammer q n / qI q = es q (q ^ (n + 1)) := by
     rw [euler_identity hq hqpow, hsplit]
-    have hP0 : qPochhammerInf q ≠ 0 := hP_pos.ne'
+    have hP0 : qI q ≠ 0 := hP_pos.ne'
     have hinf0 : infPoch (q ^ (n + 1)) q ≠ 0 := hinf_pos.ne'
-    have hq0 : qPochhammer q n ≠ 0 := (qPochhammer_pos hq n).ne'
+    have hq0 : qPochhammer q n ≠ 0 := (qpp hq n).ne'
     field_simp [hq0, hinf0]
-  have hs := summable_eulerSeries hq hqpow
-  rw [eulerSeries, hs.tsum_eq_zero_add, pow_zero] at hdiv
+  have hs := se hq hqpow
+  rw [es, hs.tsum_eq_zero_add, pow_zero] at hdiv
   have hqP0 : qPochhammer q 0 = 1 := Finset.prod_range_zero _
   rw [hqP0, div_one] at hdiv
-  have hsub : qPochhammer q n / qPochhammerInf q - 1 =
+  have hsub : qPochhammer q n / qI q - 1 =
       ∑' k : ℕ, (q ^ (k + 1) / qPochhammer q (k + 1)) * (q ^ (k + 1)) ^ n := by
     rw [hdiv, add_sub_cancel_left]
     refine tsum_congr fun k => ?_
     rw [← pow_mul, ← pow_mul, mul_comm (n + 1) (k + 1), pow_mul, pow_succ', mul_div_right_comm,
       ← pow_mul]
-  calc qPochhammer q n - qPochhammerInf q
-      = qPochhammerInf q * (qPochhammer q n / qPochhammerInf q - 1) := by
+  calc qPochhammer q n - qI q
+      = qI q * (qPochhammer q n / qI q - 1) := by
           field_simp [hP_pos.ne']
-    _ = qPochhammerInf q *
+    _ = qI q *
           ∑' k : ℕ, (q ^ (k + 1) / qPochhammer q (k + 1)) * (q ^ (k + 1)) ^ n := by
           rw [hsub]
 
 private lemma qPochhammer_sub_inf_bound {q : ℝ} (hq : |q| < 1) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ n : ℕ, |qPochhammer q n - qPochhammerInf q| ≤ C * |q| ^ n := by
-  have hPabs : 0 < qPochhammerInf |q| := by
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ n : ℕ, |qPochhammer q n - qI q| ≤ C * |q| ^ n := by
+  have hPabs : 0 < qI |q| := by
     rw [← infPoch_q]
     exact infPoch_pos (by simpa using hq) (by simpa using hq)
-  have hPpos : 0 < qPochhammerInf q := by
+  have hPpos : 0 < qI q := by
     rw [← infPoch_q]
     exact infPoch_pos hq hq
-  refine ⟨qPochhammerInf q * (|q| / (qPochhammerInf |q| * (1 - |q|))), by positivity, fun n => ?_⟩
+  refine ⟨qI q * (|q| / (qI |q| * (1 - |q|))), by positivity, fun n => ?_⟩
   rw [qPochhammer_sub_inf_eq hq n, abs_mul, abs_of_pos hPpos, mul_assoc]
   refine mul_le_mul_of_nonneg_left ?_ hPpos.le
   have hqpow : |q ^ (n + 1)| < 1 := by
     rw [abs_pow]
-    exact pow_lt_one₀ (abs_nonneg q) hq (Nat.succ_ne_zero n)
+    exact pow_lt_one₀ (an q) hq (Nat.succ_ne_zero n)
   have hs_orig : Summable (fun k : ℕ => (q ^ (k + 1) / qPochhammer q (k + 1)) * (q ^ (k + 1)) ^ n) := by
-    have hs := (summable_nat_add_iff 1).mpr (summable_eulerSeries hq hqpow)
+    have hs := (summable_nat_add_iff 1).mpr (se hq hqpow)
     refine hs.congr fun k => ?_
     rw [← pow_mul, ← pow_mul, mul_comm (n + 1) (k + 1), pow_mul, pow_succ', mul_div_right_comm,
       ← pow_mul]
-  have hs_dom : Summable (fun k : ℕ => (|q| ^ n / qPochhammerInf |q|) * |q| ^ (k + 1)) := by
-    have : (fun k : ℕ => (|q| ^ n / qPochhammerInf |q|) * |q| ^ (k + 1)) =
-        fun k : ℕ => (|q| ^ n / qPochhammerInf |q| * |q|) * |q| ^ k := by
+  have hs_dom : Summable (fun k : ℕ => (|q| ^ n / qI |q|) * |q| ^ (k + 1)) := by
+    have : (fun k : ℕ => (|q| ^ n / qI |q|) * |q| ^ (k + 1)) =
+        fun k : ℕ => (|q| ^ n / qI |q| * |q|) * |q| ^ k := by
       ext k; rw [pow_succ']; ring
     rw [this]
     exact (summable_geometric_of_abs_lt_one (by simpa using hq)).mul_left _
   have hle : |∑' k : ℕ, (q ^ (k + 1) / qPochhammer q (k + 1)) * (q ^ (k + 1)) ^ n| ≤
-      ∑' k : ℕ, (|q| ^ n / qPochhammerInf |q|) * |q| ^ (k + 1) := by
+      ∑' k : ℕ, (|q| ^ n / qI |q|) * |q| ^ (k + 1) := by
     rw [← Real.norm_eq_abs]
     refine (norm_tsum_le_tsum_norm hs_orig.norm).trans
       (hs_orig.norm.tsum_le_tsum (fun k => ?_) hs_dom)
     rw [Real.norm_eq_abs, abs_mul, abs_div, abs_pow, abs_pow, abs_pow,
-      abs_of_pos (qPochhammer_pos hq (k + 1))]
+      abs_of_pos (qpp hq (k + 1))]
     have hpow_le : (|q| ^ (k + 1)) ^ n ≤ |q| ^ n :=
-      pow_le_pow_left₀ (pow_nonneg (abs_nonneg q) _)
-        (pow_le_of_le_one (abs_nonneg q) hq.le (Nat.succ_ne_zero k)) n
+      pow_le_pow_left₀ (pow_nonneg (an q) _)
+        (pow_le_of_le_one (an q) hq.le (Nat.succ_ne_zero k)) n
     calc |q| ^ (k + 1) / qPochhammer q (k + 1) * (|q| ^ (k + 1)) ^ n
-        ≤ |q| ^ (k + 1) / qPochhammerInf |q| * |q| ^ n := by
+        ≤ |q| ^ (k + 1) / qI |q| * |q| ^ n := by
             refine mul_le_mul ?_ hpow_le (by positivity) (by positivity)
-            exact div_le_div_of_nonneg_left (pow_nonneg (abs_nonneg q) _) hPabs
+            exact div_le_div_of_nonneg_left (pow_nonneg (an q) _) hPabs
               (qPochhammer_ge_abs_inf hq (k + 1))
-      _ = (|q| ^ n / qPochhammerInf |q|) * |q| ^ (k + 1) := by ring
-  have hsum_dom : ∑' k : ℕ, (|q| ^ n / qPochhammerInf |q|) * |q| ^ (k + 1) =
-      (|q| / (qPochhammerInf |q| * (1 - |q|))) * |q| ^ n := by
-    have : (fun k : ℕ => (|q| ^ n / qPochhammerInf |q|) * |q| ^ (k + 1)) =
-        fun k : ℕ => (|q| ^ n / qPochhammerInf |q| * |q|) * |q| ^ k := by
+      _ = (|q| ^ n / qI |q|) * |q| ^ (k + 1) := by ring
+  have hsum_dom : ∑' k : ℕ, (|q| ^ n / qI |q|) * |q| ^ (k + 1) =
+      (|q| / (qI |q| * (1 - |q|))) * |q| ^ n := by
+    have : (fun k : ℕ => (|q| ^ n / qI |q|) * |q| ^ (k + 1)) =
+        fun k : ℕ => (|q| ^ n / qI |q| * |q|) * |q| ^ k := by
       ext k; rw [pow_succ']; ring
     rw [this, tsum_mul_left, tsum_geometric_of_abs_lt_one (by simpa using hq)]
     field_simp [hPabs.ne']
   exact hle.trans_eq hsum_dom
 
 private noncomputable def hSeries (q x : ℝ) : ℝ :=
-  ∑' n : ℕ, (qPochhammer q n - qPochhammerInf q) * x ^ n
+  ∑' n : ℕ, (qPochhammer q n - qI q) * x ^ n
 
 private lemma hSeries_at_one {q : ℝ} (hq : |q| < 1) :
     hSeries q 1 =
-      qPochhammerInf q * ∑' k : ℕ, q ^ (k + 1) / (qPochhammer q (k + 1) * (1 - q ^ (k + 1))) := by
+      qI q * ∑' k : ℕ, q ^ (k + 1) / (qPochhammer q (k + 1) * (1 - q ^ (k + 1))) := by
   simp only [hSeries, one_pow, mul_one]
   simp_rw [qPochhammer_sub_inf_eq hq]
-  have hPpos : 0 < qPochhammerInf q := by
+  have hPpos : 0 < qI q := by
     rw [← infPoch_q]; exact infPoch_pos hq hq
-  have hPabs : 0 < qPochhammerInf |q| := by
+  have hPabs : 0 < qI |q| := by
     rw [← infPoch_q]; exact infPoch_pos (by simpa using hq) (by simpa using hq)
   let f2 : ℕ → ℕ → ℝ := fun n k =>
     (q ^ (k + 1) / qPochhammer q (k + 1)) * (q ^ (k + 1)) ^ n
   have ha_summ : Summable (Function.uncurry f2) := by
     refine Summable.of_norm_bounded (g := fun nk : ℕ × ℕ =>
-        |q| ^ nk.1 * (|q| ^ (nk.2 + 1) / qPochhammerInf |q|)) ?_ fun nk => ?_
-    · have hprod : Summable (fun k : ℕ => |q| ^ (k + 1) / qPochhammerInf |q|) := by
-        have : (fun k : ℕ => |q| ^ (k + 1) / qPochhammerInf |q|) =
-            fun k : ℕ => (|q| / qPochhammerInf |q|) * |q| ^ k := by
+        |q| ^ nk.1 * (|q| ^ (nk.2 + 1) / qI |q|)) ?_ fun nk => ?_
+    · have hprod : Summable (fun k : ℕ => |q| ^ (k + 1) / qI |q|) := by
+        have : (fun k : ℕ => |q| ^ (k + 1) / qI |q|) =
+            fun k : ℕ => (|q| / qI |q|) * |q| ^ k := by
           ext k; rw [pow_succ']; ring
         rw [this]
         exact (summable_geometric_of_abs_lt_one (by simpa using hq)).mul_left _
       have hgeom : Summable (fun n : ℕ => |q| ^ n) :=
         summable_geometric_of_abs_lt_one (by simpa using hq)
-      exact hgeom.mul_of_nonneg hprod (fun _ => pow_nonneg (abs_nonneg q) _)
-        (fun _ => div_nonneg (pow_nonneg (abs_nonneg q) _) hPabs.le)
+      exact hgeom.mul_of_nonneg hprod (fun _ => pow_nonneg (an q) _)
+        (fun _ => div_nonneg (pow_nonneg (an q) _) hPabs.le)
     · simp only [Function.uncurry, f2, Real.norm_eq_abs, abs_mul, abs_div, abs_pow,
-        abs_of_pos (qPochhammer_pos hq (nk.2 + 1))]
+        abs_of_pos (qpp hq (nk.2 + 1))]
       have h1 : (|q| ^ (nk.2 + 1)) ^ nk.1 ≤ |q| ^ nk.1 :=
-        pow_le_pow_left₀ (pow_nonneg (abs_nonneg q) _)
-          (pow_le_of_le_one (abs_nonneg q) hq.le (Nat.succ_ne_zero nk.2)) nk.1
+        pow_le_pow_left₀ (pow_nonneg (an q) _)
+          (pow_le_of_le_one (an q) hq.le (Nat.succ_ne_zero nk.2)) nk.1
       rw [mul_comm (|q| ^ nk.1)]
       refine mul_le_mul ?_ h1 (by positivity) (by positivity)
-      exact div_le_div_of_nonneg_left (pow_nonneg (abs_nonneg q) _) hPabs
+      exact div_le_div_of_nonneg_left (pow_nonneg (an q) _) hPabs
         (qPochhammer_ge_abs_inf hq (nk.2 + 1))
   rw [tsum_mul_left]
   congr 1
@@ -480,18 +483,18 @@ private lemma hSeries_at_one {q : ℝ} (hq : |q| < 1) :
   refine tsum_congr fun k => ?_
   have hklt : |q ^ (k + 1)| < 1 := by
     rw [abs_pow]
-    exact pow_lt_one₀ (abs_nonneg q) hq (Nat.succ_ne_zero k)
+    exact pow_lt_one₀ (an q) hq (Nat.succ_ne_zero k)
   simp only [f2]
   rw [tsum_mul_left, tsum_geometric_of_abs_lt_one hklt]
   have hk1 : 1 - q ^ (k + 1) ≠ 0 := by
     linarith [abs_lt.mp hklt]
-  have hqk : qPochhammer q (k + 1) ≠ 0 := (qPochhammer_pos hq (k + 1)).ne'
+  have hqk : qPochhammer q (k + 1) ≠ 0 := (qpp hq (k + 1)).ne'
   field_simp [hk1, hqk]
 
 private lemma hSeries_analyticAt_one {q : ℝ} (hq : |q| < 1) :
     AnalyticAt ℝ (hSeries q) 1 := by
   obtain ⟨C, hC0, hC⟩ := qPochhammer_sub_inf_bound hq
-  let c : ℕ → ℝ := fun n => qPochhammer q n - qPochhammerInf q
+  let c : ℕ → ℝ := fun n => qPochhammer q n - qI q
   let p : FormalMultilinearSeries ℝ ℝ ℝ := FormalMultilinearSeries.ofScalars ℝ c
   let r₀ : NNReal := ⟨if q = 0 then 2 else |q|⁻¹, by split_ifs <;> positivity⟩
   have hr₀_gt1 : (1 : ℝ) < (r₀ : ℝ) := by
@@ -509,7 +512,7 @@ private lemma hSeries_analyticAt_one {q : ℝ} (hq : |q| < 1) :
       · simpa using hcn
       · have : |c n| = 0 := by
           have : |c n| ≤ 0 := by simpa [hn] using hcn
-          exact le_antisymm this (abs_nonneg _)
+          exact le_antisymm this (an _)
         rw [this, zero_mul]
         exact hC0
     · have hqabs : 0 < |q| := abs_pos.mpr hq0
@@ -539,20 +542,20 @@ private lemma hSeries_analyticAt_one {q : ℝ} (hq : |q| < 1) :
   rwa [hsum_eq] at hana
 
 private lemma f_eq_on_Ioo {q x : ℝ} (hq : |q| < 1) (hx : |x| < 1) :
-    f q x = (qPochhammerInf q + (1 - x) * hSeries q x) / (1 - x) := by
-  have hPpos : 0 < qPochhammerInf q := by
+    f q x = (qI q + (1 - x) * hSeries q x) / (1 - x) := by
+  have hPpos : 0 < qI q := by
     rw [← infPoch_q]; exact infPoch_pos hq hq
   have hM : ∀ n : ℕ, qPochhammer q n ≤ Real.exp (|q| / (1 - |q|)) := qPochhammer_le_exp hq
   have hs_f : Summable (fun n : ℕ => qPochhammer q n * x ^ n) := by
     refine Summable.of_norm_bounded
       (g := fun n : ℕ => Real.exp (|q| / (1 - |q|)) * |x| ^ n)
       ((summable_geometric_of_abs_lt_one (by simpa using hx)).mul_left _) fun n => ?_
-    rw [Real.norm_eq_abs, abs_mul, abs_pow, abs_of_pos (qPochhammer_pos hq n)]
-    exact mul_le_mul_of_nonneg_right (hM n) (pow_nonneg (abs_nonneg x) n)
-  have hs_P : Summable (fun n : ℕ => qPochhammerInf q * x ^ n) :=
+    rw [Real.norm_eq_abs, abs_mul, abs_pow, abs_of_pos (qpp hq n)]
+    exact mul_le_mul_of_nonneg_right (hM n) (pow_nonneg (an x) n)
+  have hs_P : Summable (fun n : ℕ => qI q * x ^ n) :=
     (summable_geometric_of_abs_lt_one (by simpa using hx)).mul_left _
-  have hsub : f q x - qPochhammerInf q / (1 - x) = hSeries q x := by
-    have hgeom : qPochhammerInf q / (1 - x) = ∑' n : ℕ, qPochhammerInf q * x ^ n := by
+  have hsub : f q x - qI q / (1 - x) = hSeries q x := by
+    have hgeom : qI q / (1 - x) = ∑' n : ℕ, qI q * x ^ n := by
       rw [tsum_mul_left, tsum_geometric_of_abs_lt_one (by simpa using hx), div_eq_mul_inv]
     rw [f, hgeom, ← hs_f.tsum_sub hs_P, hSeries]
     refine tsum_congr fun n => by ring
@@ -567,15 +570,15 @@ open OMA.S_mo_303378 OMA.P_mo_303378 Filter Topology
 
 theorem OMA.solution : type_of% @OMA.S_mo_303378.main := by
   intro q hq
-  have hPpos : 0 < qPochhammerInf q := by
+  have hPpos : 0 < qI q := by
     rw [← infPoch_q]; exact infPoch_pos hq hq
-  have hPne : qPochhammerInf q ≠ 0 := hPpos.ne'
+  have hPne : qI q ≠ 0 := hPpos.ne'
   have hh_ana : AnalyticAt ℝ (hSeries q) 1 := hSeries_analyticAt_one hq
-  let D : ℝ → ℝ := fun x => qPochhammerInf q + (1 - x) * hSeries q x
+  let D : ℝ → ℝ := fun x => qI q + (1 - x) * hSeries q x
   let G : ℝ → ℝ := fun x => (1 - x) / D x
   have hD_ana : AnalyticAt ℝ D 1 :=
     analyticAt_const.add ((analyticAt_const.sub analyticAt_id).mul hh_ana)
-  have hD1 : D 1 = qPochhammerInf q := by simp [D]
+  have hD1 : D 1 = qI q := by simp [D]
   have hG_ana : AnalyticAt ℝ G 1 :=
     (analyticAt_const.sub analyticAt_id).div hD_ana (by rwa [hD1])
   have hD_cont : ContinuousAt D 1 := hD_ana.continuousAt
@@ -604,11 +607,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_303378.main := by
   have hD_deriv1 : HasDerivAt D (-hSeries q 1) 1 := by
     have hh_d := hh_ana.differentiableAt.hasDerivAt
     have hmul := ((hasDerivAt_const (1 : ℝ) (1 : ℝ)).fun_sub (hasDerivAt_id 1)).fun_mul hh_d
-    have hadd := (hasDerivAt_const (1 : ℝ) (qPochhammerInf q)).fun_add hmul
+    have hadd := (hasDerivAt_const (1 : ℝ) (qI q)).fun_add hmul
     refine hadd.congr_deriv ?_
     simp
   have hD_deriv1_eq : deriv D 1 = -hSeries q 1 := hD_deriv1.deriv
-  have hG_deriv1 : HasDerivAt G (-(qPochhammerInf q)⁻¹) 1 := by
+  have hG_deriv1 : HasDerivAt G (-(qI q)⁻¹) 1 := by
     have hsub : HasDerivAt (fun i : ℝ => 1 - i) (-1) 1 := by
       simpa using (hasDerivAt_const (1 : ℝ) (1 : ℝ)).fun_sub (hasDerivAt_id 1)
     have hdiv := hsub.fun_div hD_deriv1 (by rwa [hD1])
@@ -616,7 +619,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_303378.main := by
     rw [hD1]
     field_simp [hPne]
     ring
-  have hG_deriv1_eq : deriv G 1 = -(qPochhammerInf q)⁻¹ := hG_deriv1.deriv
+  have hG_deriv1_eq : deriv G 1 = -(qI q)⁻¹ := hG_deriv1.deriv
   have hG_deriv_eq_near : deriv G =ᶠ[nhds 1]
       fun x => -(D x)⁻¹ - (1 - x) * (deriv D x / (D x) ^ 2) := by
     have hD_ana_near := hD_ana.eventually_analyticAt
@@ -645,15 +648,15 @@ theorem OMA.solution : type_of% @OMA.S_mo_303378.main := by
     refine (hinv.fun_sub hprod).congr_deriv ?_
     ring
   have hG_deriv2_eq : deriv (deriv G) 1 =
-      -2 / qPochhammerInf q *
+      -2 / qI q *
         ∑' k : ℕ, q ^ (k + 1) / (qPochhammer q (k + 1) * (1 - q ^ (k + 1))) := by
     rw [hG_deriv_eq_near.deriv_eq, hG_deriv2.deriv, hD_deriv1_eq, hD1, hSeries_at_one hq]
     field_simp [hPne]
-  have ht1 : Tendsto (deriv G) (nhdsWithin 1 (Set.Iio 1)) (nhds (-(qPochhammerInf q)⁻¹)) := by
+  have ht1 : Tendsto (deriv G) (nhdsWithin 1 (Set.Iio 1)) (nhds (-(qI q)⁻¹)) := by
     rw [← hG_deriv1_eq]
     exact hG_ana.deriv.continuousAt.continuousWithinAt.tendsto
   have ht2 : Tendsto (deriv (deriv G)) (nhdsWithin 1 (Set.Iio 1))
-      (nhds (-2 / qPochhammerInf q *
+      (nhds (-2 / qI q *
         ∑' k : ℕ, q ^ (k + 1) / (qPochhammer q (k + 1) * (1 - q ^ (k + 1))))) := by
     rw [← hG_deriv2_eq]
     exact hG_ana.deriv.deriv.continuousAt.continuousWithinAt.tendsto

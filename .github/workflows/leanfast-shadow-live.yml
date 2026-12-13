@@ -1,0 +1,115 @@
+name: leanfast-shadow-live
+# Live shadow of the leanfast checking server against our official verdicts (tools/leanfast_shadow_live.py).
+# Every 30 minutes: .lean files new or changed on main since the previous run (officially accepted) are sent to leanfast
+# and its answers added to live/ on the leanfast-results branch; a leanfast rejection of one of them is a false reject.
+# Touches no lane and no verdict; runs no submitted code (files are sent as data). Backs off when the server has a queue.
+# Off switch: repository variable LEANFAST_SHADOW=off. Needs secrets LEANFAST_SHADOW_KEY_ID and LEANFAST_SHADOW_SECRET
+# (the server's SHADOW key, not the site's: only it may skip the on-main check, and its batches stay apart).
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+    inputs:
+      start_at:
+        description: "Main commit (full sha) to start from. Used only on a first run, or to resume after a force push took the cursor away (the run says so)"
+        required: false
+        default: ""
+permissions:
+  contents: write
+concurrency:
+  group: leanfast-shadow-live
+  cancel-in-progress: false
+defaults:
+  run:
+    shell: bash   # bash -eo pipefail: a failing collector fails the step (and nothing is published)
+jobs:
+  shadow:
+    if: github.repository == 'lefttosolve2/open-math-agents' && vars.LEANFAST_SHADOW != 'off'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90   # checkout 5 + state 9 + Run 55 + publish 20 + slack
+    steps:
+      - uses: actions/checkout@v4
+        timeout-minutes: 5
+        with:
+          fetch-depth: 1
+          sparse-checkout: |
+            tools/leanfast.py
+            tools/leanfast_shadow_live.py
+          sparse-checkout-cone-mode: false
+      - name: Previous live state (leanfast-results)
+        timeout-minutes: 9
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/state" "$RUNNER_TEMP/out"
+          cd "$RUNNER_TEMP/state" && git init -q
+          url="https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}"
+          # a branch that is not there is a first run; any other failure stops the run (never start over by accident)
+          for i in 1 2 3; do
+            rc=0; timeout -k 10 30 git ls-remote --exit-code "$url" refs/heads/leanfast-results >/dev/null || rc=$?
+            [ "$rc" = 0 ] || [ "$rc" = 2 ] && break
+            sleep $((i * 10))
+          done
+          if [ "$rc" = 2 ]; then echo "no leanfast-results branch yet: first run"; exit 0; fi
+          [ "$rc" = 0 ] || { echo "::error::cannot read leanfast-results (ls-remote rc $rc)"; exit 1; }
+          for i in 1 2 3; do  # worst case 3 x (30 + 10) + 3 x (90 + 10) + 60 s of sleeps: under the step's 9 min
+            timeout -k 10 90 git fetch -q --depth 1 "$url" leanfast-results && break
+            [ "$i" = 3 ] && exit 1; rm -f .git/*.lock; sleep $((i * 10))
+          done
+          if git cat-file -e FETCH_HEAD:live/state.json 2>/dev/null; then git checkout -q FETCH_HEAD -- live; else echo "no live/ yet: first run"; fi
+      - name: Run
+        timeout-minutes: 55   # backstop: the script ends itself within RUN_BUDGET_S (50 min)
+        env:
+          LEANFAST_URL: ${{ vars.LEANFAST_URL || 'https://34-125-25-42.sslip.io' }}
+          LEANFAST_KEY_ID: ${{ secrets.LEANFAST_SHADOW_KEY_ID }}
+          LEANFAST_SECRET: ${{ secrets.LEANFAST_SHADOW_SECRET }}
+          MAIN_URL: https://github.com/${{ github.repository }}
+          MAIN_DIR: ${{ runner.temp }}/main
+          STATE_DIR: ${{ runner.temp }}/state
+          OUT_DIR: ${{ runner.temp }}/out
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          WAIT_S: "2400"
+          RUN_BUDGET_S: "3000"
+          START_AT: ${{ inputs.start_at }}
+        run: |
+          if [ -z "$LEANFAST_KEY_ID" ] || [ -z "$LEANFAST_SECRET" ]; then echo "LEANFAST_SHADOW_KEY_ID / LEANFAST_SHADOW_SECRET not set: nothing to do"; exit 0; fi
+          python3 -I -u tools/leanfast_shadow_live.py | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Publish live/ on the leanfast-results branch
+        timeout-minutes: 20   # 4 tries x (30 + 90 + 90 s, + 10 s kill grace each) + sleeps: under 16 min
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          [ -s "$RUNNER_TEMP/out/live/state.json" ] || { echo "no new state"; exit 0; }
+          url="https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}"
+          tag="leanfast live shadow (run ${{ github.run_id }}.${{ github.run_attempt }})"
+          for i in 1 2 3 4; do
+            d="$RUNNER_TEMP/res$i"; rm -rf "$d"; mkdir "$d"; cd "$d"; git init -q
+            git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            rc=0; timeout -k 10 30 git ls-remote --exit-code "$url" refs/heads/leanfast-results >/dev/null || rc=$?
+            if [ "$rc" = 0 ]; then
+              timeout -k 10 90 git fetch -q --depth 20 "$url" leanfast-results || { sleep $((i * 5)); continue; }
+              git checkout -q -B r FETCH_HEAD
+              # published already (a push whose answer was lost): never append the rows twice
+              subjects=$(git log -20 --format=%s)   # captured, not piped: grep -q would SIGPIPE git log under pipefail
+              if grep -qxF -- "$tag" <<< "$subjects"; then echo "already published"; exit 0; fi
+            elif [ "$rc" = 2 ]; then
+              git checkout -q --orphan r
+            else
+              sleep $((i * 5)); continue
+            fi
+            mkdir -p live
+            for f in "$RUNNER_TEMP"/out/live/*; do
+              case "$(basename "$f")" in
+                rows-*) cat "$f" >> "live/$(basename "$f")" ;;   # rows are appended; state and summary replaced
+                *) cp "$f" live/ ;;
+              esac
+            done
+            git add -A live && git commit -q -m "$tag" && timeout -k 10 90 git push -q "$url" HEAD:refs/heads/leanfast-results && exit 0
+            sleep $((i * 5))
+          done
+          echo "::error::could not publish live/ on leanfast-results"; exit 1
+      - name: Fail on a shadow protocol error
+        if: always()
+        run: |
+          if [ -s "$RUNNER_TEMP/out/FATAL" ]; then cat "$RUNNER_TEMP/out/FATAL"; exit 1; fi

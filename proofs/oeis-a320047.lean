@@ -19,14 +19,18 @@ private lemma Ae (k : ℕ) : a (2 * k) = 3 * (k : ℚ) * (k + 1) := by
   simp
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a320047.main := by
+  have sub := Nat.mul_sub_left_distrib 2
   refine ⟨fun n hn => ?_, fun n hn => ?_⟩ <;> obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' n
   · simp [Ae, pow_add, pow_mul]; ring
   · simp [Ao, pow_add, pow_mul]; ring
   · obtain ⟨j, rfl⟩ : ∃ j, k = j + 4 := ⟨k - 4, by omega⟩
-    rw [show 2 * (j + 4) - 2 = 2 * (j + 3) by omega, show 2 * (j + 4) - 4 = 2 * (j + 2) by omega,
-      show 2 * (j + 4) - 6 = 2 * (j + 1) by omega, show 2 * (j + 4) - 8 = 2 * j by omega]
-    simp only [Ae]; push_cast; ring
+    rw [← sub _ 1, ← sub _ 2,
+      ← sub _ 3, ← sub _ 4]
+    norm_num [Ae, Nat.add_sub_assoc]
+    ring
   · obtain ⟨j, rfl⟩ : ∃ j, k = j + 4 := ⟨k - 4, by omega⟩
-    rw [show 2 * (j + 4) + 1 - 2 = 2 * (j + 3) + 1 by omega, show 2 * (j + 4) + 1 - 4 = 2 * (j + 2) + 1 by omega,
-      show 2 * (j + 4) + 1 - 6 = 2 * (j + 1) + 1 by omega, show 2 * (j + 4) + 1 - 8 = 2 * j + 1 by omega]
-    simp only [Ao]; push_cast; ring
+    simp (disch := omega) only [Nat.sub_add_comm]
+    rw [← sub _ 1, ← sub _ 2,
+      ← sub _ 3, ← sub _ 4]
+    norm_num [Ao, Nat.add_sub_assoc]
+    ring

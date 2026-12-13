@@ -1,83 +1,29 @@
 import OMAReductions.R_OeisA2426_conjecture_R1_H2_R1_H1_R1
-import Mathlib.Algebra.Polynomial.BigOperators
-import Mathlib.Algebra.Polynomial.Coeff
-import Mathlib.Algebra.Polynomial.Expand
-import Mathlib.Data.Nat.Choose.Basic
-import Mathlib.Data.Nat.Choose.Sum
-import Mathlib.Data.Nat.GCD.Basic
-import Mathlib.Data.Nat.ModEq
-import Mathlib.Data.Nat.Prime.Basic
-import Mathlib.RingTheory.Coprime.Basic
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
+import Mathlib
 
--- Proof of step OeisA2426.conjecture.R1.H2.R1.H1.R1.H1
--- Credit: @henry200803
+-- Step OeisA2426.conjecture.R1.H2.R1.H1.R1.H1: Pan–Sun supercongruence at prime powers
+-- `a (p ^ (s + 1)) ≡ a (p ^ s) [MOD p ^ (2 * s + 2)]` for all primes `p ≥ 5` and `s ≥ 0`.
 
 /-!
-# Pan–Sun Prime-Power Supercongruence for Central Trinomial Coefficients
-
-We prove `OMA.R_OeisA2426_conjecture_R1_H2_R1_H1_R1.H1`: for every prime `p ≥ 5` and `s : ℕ`,
-the central trinomial coefficients `OeisA2426.a n = [X^n](1 + X + X^2)^n` satisfy
-`a (p ^ (s + 1)) ≡ a (p ^ s) [MOD p ^ (2 * s + 2)]` (H. Pan and Z.-W. Sun, arXiv:2012.05121).
-
-Rather than invoking Bernoulli polynomials or `p`-adic analysis, we give a self-contained
-elementary proof in three steps:
-1. **Eisenstein Factorization & Trace Formula**: Over `ℤ[ω] = ℤ[X]/(X^2 + X + 1)`, factoring
-   `1 + X + X^2 = (X - ω)(X - ω^2)` and extracting `[X^m](1 + X + X^2)^m` expresses
-   `2 * (-1)^m * a(m)` as `∑_{k=0}^m choose(m, k)^2 * w(m + k)`, where `w(r) = 2` if `3 ∣ r`
-   and `-1` otherwise.
-2. **Vanishing off Multiples of `p`**: For `j` not divisible by `p`, the absorption identity
-   `j * choose(p^{s+1}, j) = p^{s+1} * choose(p^{s+1} - 1, j - 1)` squared yields
-   `p^{2s+2} ∣ choose(p^{s+1}, j)^2`.
-3. **Reflection Supercongruence on Multiples of `p`**: Pairing `x` with `p * k - x` on the
-   non-multiples of `p` in `[1, p * k]` (fixed-point-free since `p` is odd) together with
-   `choose(n, k) * (n - k) = n * choose(n - 1, k)` proves
-   `p^{2s+2} ∣ choose(p^{s+1}, p * k) - choose(p^s, k)`. Since `p ≥ 5` is prime, `3 ∤ p`,
-   so `w(p * (n + k)) = w(n + k)` and all terms match modulo `p^{2s+2}`.
+Elementary proof of the Pan–Sun prime-power supercongruence:
+1. Over the Eisenstein integers `ℤ[ω]` (`ω² + ω + 1 = 0`), we factor
+   `1 + X + X² = (X - ω)(X - ω²)` and extract the `X^n`-coefficient to get
+     `a n = (-1)^n * ω^n * ∑_{k=0}^n C(n, k)² * ω^k`.
+2. Since `p ≥ 5` is prime, `p` is odd and `3 ∤ p`, so `ω^p ∈ {ω, ω²} = {ω, conj ω}`.
+   Applying Eisenstein conjugation when `p ≡ 2 (mod 3)`, in both residue classes we obtain
+     `a (p^s) = (-1)^(p^(s+1)) * ω^(p^(s+1)) * ∑_{j=0}^{p^s} C(p^s, j)² * ω^(p*j)`.
+3. For `p ∤ k`, `p^(s+1) ∣ C(p^(s+1), k)`, so `p^(2s+2) ∣ C(p^(s+1), k)²`.
+4. For `0 ≤ j ≤ p^s`, we prove `C(p^(s+1), p*j) ≡ C(p^s, j) [MOD p^(2s+2)]` by working in
+   `ZMod (p^(2s+2))` (where `(p^(s+1))² = 0`) and pairing `t` with `p*j - t` in the harmonic
+   sum over `{1 ≤ t < p*j | p ∤ t}`, using `j * C(p^s, j) = p^s * C(p^s - 1, j - 1)`.
 -/
 
-namespace OeisA2426PanSunProof
+namespace OeisA2426Supercongruence
 
 open OeisA2426 Polynomial Finset
-open scoped BigOperators
 
-private lemma central_coeff (n : ℕ) :
-    ((1 + X + X ^ 2 : ℤ[X]) ^ n).coeff n = (OeisA2426.a n : ℤ) := by
-  have expandTwo (j : ℕ) : (1 + X ^ 2 : ℤ[X]) ^ j = expand ℤ 2 ((1 + X) ^ j) := by simp
-  rw [show (1 + X + X ^ 2 : ℤ[X]) = (1 + X ^ 2) + X by ring, add_pow, finsetSum_coeff]
-  simp only [coeff_mul_natCast, coeff_mul_X_pow', Nat.sub_le, if_true]
-  calc
-    _ = ∑ j ∈ (range (n + 1)).filter (fun j => 2 ∣ j),
-          (j.choose (j / 2) : ℤ) * n.choose j := by
-      rw [sum_filter]
-      apply sum_congr rfl
-      intro j hj
-      have hjn := Nat.le_of_lt_succ (mem_range.mp hj)
-      rw [Nat.sub_sub_self hjn, expandTwo, coeff_expand (by decide), coeff_one_add_X_pow]
-      split_ifs <;> simp
-    _ = _ := by
-      unfold OeisA2426.a
-      push_cast
-      refine sum_bij' (fun j _ => j / 2) (fun k _ => 2 * k) ?_ ?_ ?_ ?_ ?_
-      · intro j hj
-        obtain ⟨h, _⟩ := mem_filter.mp hj
-        simp only [mem_range] at *
-        omega
-      · intro k hk
-        apply mem_filter.mpr
-        refine ⟨mem_range.mpr ?_, dvd_mul_right _ _⟩
-        simp only [mem_range] at hk
-        omega
-      · intro j hj
-        exact Nat.mul_div_cancel' (mem_filter.mp hj).2
-      · intro k _
-        omega
-      · intro j hj
-        rw [Nat.mul_div_cancel' (mem_filter.mp hj).2, mul_comm]
-
-/-! ### Part 1: Eisenstein ring `ℤ[ω]` and the sum-of-squares trace formula for `a(m)` -/
-
+/-- The ring of Eisenstein integers `ℤ[ω]` with `ω² + ω + 1 = 0`, represented as pairs `(re, im)`
+for `re + im * ω`. -/
 private structure Eis where
   re : ℤ
   im : ℤ
@@ -85,10 +31,8 @@ private structure Eis where
 
 namespace Eis
 
-private lemma ext_iff' {x y : Eis} (hre : x.re = y.re) (him : x.im = y.im) : x = y := by
-  cases x
-  cases y
-  simp_all
+private lemma ext {x y : Eis} (hre : x.re = y.re) (him : x.im = y.im) : x = y := by
+  cases x; cases y; simp_all
 
 private instance : Zero Eis := ⟨⟨0, 0⟩⟩
 private instance : One Eis := ⟨⟨1, 0⟩⟩
@@ -113,640 +57,616 @@ private instance : Mul Eis :=
     (x * y).im = x.re * y.im + x.im * y.re - x.im * y.im := rfl
 
 private instance : CommRing Eis where
-  add_assoc a b c := by apply ext_iff' <;> simp <;> ring
-  zero_add a := by apply ext_iff' <;> simp
-  add_zero a := by apply ext_iff' <;> simp
-  add_comm a b := by apply ext_iff' <;> simp <;> ring
-  neg_add_cancel a := by apply ext_iff' <;> simp
-  sub_eq_add_neg a b := by apply ext_iff' <;> simp <;> ring
-  mul_assoc a b c := by apply ext_iff' <;> simp <;> ring
-  one_mul a := by apply ext_iff' <;> simp
-  mul_one a := by apply ext_iff' <;> simp
-  left_distrib a b c := by apply ext_iff' <;> simp <;> ring
-  right_distrib a b c := by apply ext_iff' <;> simp <;> ring
-  zero_mul a := by apply ext_iff' <;> simp
-  mul_zero a := by apply ext_iff' <;> simp
-  mul_comm a b := by apply ext_iff' <;> simp <;> ring
+  add_assoc a b c := by apply Eis.ext <;> simp <;> ring
+  zero_add a := by apply Eis.ext <;> simp
+  add_zero a := by apply Eis.ext <;> simp
+  add_comm a b := by apply Eis.ext <;> simp <;> ring
+  neg_add_cancel a := by apply Eis.ext <;> simp
+  sub_eq_add_neg a b := by apply Eis.ext <;> simp [sub_eq_add_neg]
+  mul_assoc a b c := by apply Eis.ext <;> simp <;> ring
+  one_mul a := by apply Eis.ext <;> simp
+  mul_one a := by apply Eis.ext <;> simp
+  left_distrib a b c := by apply Eis.ext <;> simp <;> ring
+  right_distrib a b c := by apply Eis.ext <;> simp <;> ring
+  zero_mul a := by apply Eis.ext <;> simp
+  mul_zero a := by apply Eis.ext <;> simp
+  mul_comm a b := by apply Eis.ext <;> simp <;> ring
   nsmul := nsmulRec
   zsmul := zsmulRec
 
-@[simp] private lemma natCast_re (n : ℕ) : (n : Eis).re = (n : ℤ) := by
+/-- Canonical embedding `ℤ →+* Eis`. -/
+private def ofInt : ℤ →+* Eis where
+  toFun z := ⟨z, 0⟩
+  map_one' := rfl
+  map_mul' a b := by apply Eis.ext <;> simp
+  map_zero' := rfl
+  map_add' a b := by apply Eis.ext <;> simp
+
+@[simp] private lemma ofInt_re (z : ℤ) : (ofInt z).re = z := rfl
+@[simp] private lemma ofInt_im (z : ℤ) : (ofInt z).im = 0 := rfl
+
+private lemma ofInt_natCast (n : ℕ) : ofInt (n : ℤ) = (n : Eis) := by
   induction n with
   | zero => simp
-  | succ n ih => push_cast; simp [ih]
+  | succ n ih => simp [ih]
 
-@[simp] private lemma natCast_im (n : ℕ) : (n : Eis).im = 0 := by
-  induction n with
-  | zero => simp
-  | succ n ih => push_cast; simp [ih]
-
-@[simp] private lemma intCast_re (z : ℤ) : (z : Eis).re = z := by
-  cases z with
-  | ofNat n => exact natCast_re n
-  | negSucc n =>
-    rw [Int.cast_negSucc, neg_re, natCast_re]
-    omega
-
-@[simp] private lemma intCast_im (z : ℤ) : (z : Eis).im = 0 := by
-  cases z with
-  | ofNat n => exact natCast_im n
-  | negSucc n =>
-    rw [Int.cast_negSucc, neg_im, natCast_im, neg_zero]
-
+/-- Primitive cube root of unity `ω = ⟨0, 1⟩`. -/
 private def ω : Eis := ⟨0, 1⟩
 
-private lemma ω_sq : ω ^ 2 = ⟨-1, -1⟩ := by
-  apply ext_iff' <;> simp [sq, ω]
+private lemma ω_sq_add_ω_add_one : ω ^ 2 + ω + 1 = 0 := by
+  apply Eis.ext <;> decide
 
 private lemma ω_cube : ω ^ 3 = 1 := by
-  apply ext_iff' <;> simp [pow_succ, ω]
+  apply Eis.ext <;> decide
 
 private lemma ω_add_ω_sq : ω + ω ^ 2 = -1 := by
-  rw [ω_sq]
-  apply ext_iff' <;> simp [ω]
+  apply Eis.ext <;> decide
 
-private lemma ω_mul_ω_sq : ω * ω ^ 2 = 1 := by
-  simpa [pow_succ'] using ω_cube
+/-- Eisenstein conjugation `a + b ω ↦ a + b ω² = (a - b) - b ω`. -/
+private def conj : Eis →+* Eis where
+  toFun x := ⟨x.re - x.im, -x.im⟩
+  map_one' := by apply Eis.ext <;> simp
+  map_mul' a b := by apply Eis.ext <;> simp <;> ring
+  map_zero' := by apply Eis.ext <;> simp
+  map_add' a b := by apply Eis.ext <;> simp <;> ring
 
-private def tr (x : Eis) : ℤ := 2 * x.re - x.im
+private lemma conj_ofInt (z : ℤ) : conj (ofInt z) = ofInt z := by
+  apply Eis.ext <;> simp [conj]
 
-private lemma tr_zero : tr 0 = 0 := rfl
+private lemma conj_ω : conj ω = ω ^ 2 := by
+  apply Eis.ext <;> decide
 
-private lemma tr_add (x y : Eis) : tr (x + y) = tr x + tr y := by
-  simp only [tr, add_re, add_im]; ring
+private lemma dvd_int_of_ofInt_dvd {m z : ℤ} (h : ofInt m ∣ ofInt z) : m ∣ z := by
+  obtain ⟨q, hq⟩ := h
+  have h' : z = m * q.re - 0 * q.im := congrArg Eis.re hq
+  exact ⟨q.re, by rw [h']; ring⟩
 
-private lemma tr_intCast_mul (c : ℤ) (x : Eis) : tr ((c : Eis) * x) = c * tr x := by
-  simp only [tr, mul_re, mul_im, intCast_re, intCast_im]; ring
+private lemma ω_pow_of_mod_three_eq_one {p : ℕ} (h : p % 3 = 1) : ω ^ p = ω := by
+  have hp : p = 3 * (p / 3) + 1 := by omega
+  rw [hp, pow_add, pow_mul, ω_cube, one_pow, one_mul, pow_one]
 
-private lemma tr_intCast (c : ℤ) : tr (c : Eis) = 2 * c := by
-  simp [tr]
-
-private lemma tr_sum {ι : Type*} (s : Finset ι) (f : ι → Eis) :
-    tr (∑ i ∈ s, f i) = ∑ i ∈ s, tr (f i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp [tr_zero]
-  | @insert i s hi ih => rw [Finset.sum_insert hi, Finset.sum_insert hi, tr_add, ih]
-
-private def wWeight (r : ℕ) : ℤ :=
-  if r % 3 = 0 then 2 else -1
-
-private lemma ω_pow_eq_mod (r : ℕ) : ω ^ r = ω ^ (r % 3) := by
-  conv_lhs => rw [← Nat.div_add_mod r 3]
-  rw [pow_add, pow_mul, ω_cube, one_pow, one_mul]
-
-private lemma tr_ω_pow (r : ℕ) : tr (ω ^ r) = wWeight r := by
-  rw [ω_pow_eq_mod]
-  have hlt : r % 3 < 3 := Nat.mod_lt r (by decide)
-  unfold wWeight
-  rcases eq_or_ne (r % 3) 0 with h0 | h0
-  · rw [if_pos h0, h0, pow_zero]
-    rfl
-  · rw [if_neg h0]
-    rcases eq_or_ne (r % 3) 1 with h1 | h1
-    · rw [h1, pow_one]
-      rfl
-    · have h2 : r % 3 = 2 := by omega
-      rw [h2, ω_sq]
-      rfl
-
-private lemma trinomial_factor :
-    (1 + X + X ^ 2 : Eis[X]) = (X + C (-ω)) * (X + C (-(ω ^ 2))) := by
-  have h : (X + C (-ω)) * (X + C (-(ω ^ 2))) =
-      X ^ 2 - C (ω + ω ^ 2) * X + C (ω * ω ^ 2) := by
-    simp only [C_neg, C_add, C_mul]
-    ring
-  rw [h, ω_add_ω_sq, ω_mul_ω_sq, C_neg, C_1]
-  ring
+private lemma ω_pow_of_mod_three_eq_two {p : ℕ} (h : p % 3 = 2) : ω ^ p = conj ω := by
+  have hp : p = 3 * (p / 3) + 2 := by omega
+  rw [hp, pow_add, pow_mul, ω_cube, one_pow, one_mul, conj_ω]
 
 end Eis
 
-open Eis
+private lemma poly_factor :
+    (1 + X + X ^ 2 : Eis[X]) = (X - C Eis.ω) * (X - C (Eis.ω ^ 2)) := by
+  calc
+    (1 + X + X ^ 2 : Eis[X])
+        = X ^ 2 - C (-1 : Eis) * X + C (1 : Eis) := by
+          simp only [map_neg, map_one]; ring
+    _ = X ^ 2 - C (Eis.ω + Eis.ω ^ 2) * X + C (Eis.ω * Eis.ω ^ 2) := by
+          rw [Eis.ω_add_ω_sq, show Eis.ω * Eis.ω ^ 2 = Eis.ω ^ 3 by ring, Eis.ω_cube]
+    _ = (X - C Eis.ω) * (X - C (Eis.ω ^ 2)) := by
+          simp only [map_add, map_mul]; ring
 
-private lemma two_mul_sign_a_eq_sum (m : ℕ) :
-    2 * ((-1 : ℤ) ^ m * (a m : ℤ)) =
-      ∑ k ∈ range (m + 1), ((m.choose k : ℤ) ^ 2) * wWeight (m + k) := by
-  have hmap : Polynomial.map (Int.castRingHom Eis) ((1 + X + X ^ 2 : ℤ[X]) ^ m) =
-      (1 + X + X ^ 2 : Eis[X]) ^ m := by
-    simp
-  have hcoeffE : ((1 + X + X ^ 2 : Eis[X]) ^ m).coeff m = ((a m : ℤ) : Eis) := by
-    rw [← hmap, coeff_map, central_coeff]
-    rfl
-  rw [trinomial_factor, mul_pow, coeff_mul,
-    Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk] at hcoeffE
-  have hterm : ∀ k ∈ range (m + 1),
-      ((X + C (-ω)) ^ m).coeff k * ((X + C (-(ω ^ 2))) ^ m).coeff (m - k) =
-        (((-1 : ℤ) ^ m * (m.choose k : ℤ) ^ 2 : ℤ) : Eis) * ω ^ (m + k) := by
-    intro k hk
-    have hkm : k ≤ m := Nat.le_of_lt_succ (mem_range.mp hk)
-    rw [coeff_X_add_C_pow, coeff_X_add_C_pow, Nat.sub_sub_self hkm, Nat.choose_symm hkm]
-    have hneg1 : (-ω) ^ (m - k) = (-1 : Eis) ^ (m - k) * ω ^ (m - k) := by
-      rw [show (-ω : Eis) = (-1 : Eis) * ω by ring, mul_pow]
-    have hneg2 : (-(ω ^ 2)) ^ k = (-1 : Eis) ^ k * (ω ^ 2) ^ k := by
-      rw [show (-(ω ^ 2) : Eis) = (-1 : Eis) * (ω ^ 2) by ring, mul_pow]
-    rw [hneg1, hneg2]
-    have hexp1 : (-1 : Eis) ^ (m - k) * (-1 : Eis) ^ k = (-1 : Eis) ^ m := by
-      rw [← pow_add, Nat.sub_add_cancel hkm]
-    have hexp2 : ω ^ (m - k) * (ω ^ 2) ^ k = ω ^ (m + k) := by
-      rw [← pow_mul, ← pow_add, show m - k + 2 * k = m + k by omega]
-    push_cast
-    calc
-      ((-1 : Eis) ^ (m - k) * ω ^ (m - k) * (m.choose k : Eis)) *
-          ((-1 : Eis) ^ k * (ω ^ 2) ^ k * (m.choose k : Eis))
-        = ((-1 : Eis) ^ (m - k) * (-1 : Eis) ^ k) * ((m.choose k : Eis) ^ 2) *
-            (ω ^ (m - k) * (ω ^ 2) ^ k) := by ring
-      _ = (-1 : Eis) ^ m * ((m.choose k : Eis) ^ 2) * ω ^ (m + k) := by rw [hexp1, hexp2]
-  have hsumE := Finset.sum_congr rfl hterm
-  rw [hsumE] at hcoeffE
-  have htr := congrArg tr hcoeffE.symm
-  rw [tr_intCast, tr_sum] at htr
-  have htr_rhs : (∑ k ∈ range (m + 1),
-      tr ((((-1 : ℤ) ^ m * (m.choose k : ℤ) ^ 2 : ℤ) : Eis) * ω ^ (m + k))) =
-      (-1 : ℤ) ^ m * ∑ k ∈ range (m + 1), ((m.choose k : ℤ) ^ 2) * wWeight (m + k) := by
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    rw [tr_intCast_mul, tr_ω_pow]
-    ring
-  rw [htr_rhs] at htr
-  have hmul : (-1 : ℤ) ^ m * ((-1 : ℤ) ^ m *
-      ∑ k ∈ range (m + 1), ((m.choose k : ℤ) ^ 2) * wWeight (m + k)) =
-      (-1 : ℤ) ^ m * (2 * (a m : ℤ)) :=
-    congrArg (fun z : ℤ => (-1 : ℤ) ^ m * z) htr.symm
-  have hsign2 : (-1 : ℤ) ^ m * ((-1 : ℤ) ^ m *
-      ∑ k ∈ range (m + 1), ((m.choose k : ℤ) ^ 2) * wWeight (m + k)) =
-      ∑ k ∈ range (m + 1), ((m.choose k : ℤ) ^ 2) * wWeight (m + k) := by
-    rw [← mul_assoc, ← pow_add, show m + m = 2 * m by ring, pow_mul, neg_one_sq, one_pow, one_mul]
-  rw [hsign2] at hmul
-  linarith
+private lemma coeff_X_sub_C_pow (c : Eis) (n k : ℕ) (hk : k ≤ n) :
+    ((X - C c : Eis[X]) ^ n).coeff k = (n.choose k : Eis) * (-c) ^ (n - k) := by
+  rw [sub_eq_add_neg, add_pow, finsetSum_coeff]
+  have hterm : ∀ m ∈ range (n + 1),
+      (X ^ m * (-C c) ^ (n - m) * (n.choose m : Eis[X])).coeff k =
+      if m = k then (n.choose k : Eis) * (-c) ^ (n - k) else 0 := by
+    intro m _
+    rw [show -C c = C (-c) by simp, ← C_pow, ← C_eq_natCast, mul_assoc, ← C_mul,
+      mul_comm (X ^ m), coeff_C_mul_X_pow]
+    by_cases hmk : m = k
+    · subst hmk; simp [mul_comm]
+    · simp [hmk, Ne.symm hmk]
+  rw [sum_congr rfl hterm, sum_ite_eq' (range (n + 1)) k, if_pos (mem_range.mpr (by omega))]
 
-/-! ### Part 2: Divisibility for non-multiples of `p` and reflection supercongruence -/
+/-- Eisenstein binomial-square representation of the central trinomial coefficient `a n`. -/
+private lemma ofInt_a_eq (n : ℕ) :
+    Eis.ofInt (a n : ℤ) =
+      (-1 : Eis) ^ n * Eis.ω ^ n * ∑ k ∈ range (n + 1), (n.choose k : Eis) ^ 2 * Eis.ω ^ k := by
+  have hcen := OMA.R_OeisA2426_conjecture_R1_H2_R1_H1_R1.central n
+  have hmap : ((1 + X + X ^ 2 : ℤ[X]) ^ n).map Eis.ofInt = (1 + X + X ^ 2 : Eis[X]) ^ n := by
+    simp [Polynomial.map_pow, Polynomial.map_add]
+  have ha : Eis.ofInt (a n : ℤ) = ((1 + X + X ^ 2 : Eis[X]) ^ n).coeff n := by
+    rw [← hcen, ← coeff_map, hmap]
+  rw [ha, poly_factor, mul_pow, coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk,
+    mul_sum]
+  apply sum_congr rfl
+  intro k hk
+  have hkn : k ≤ n := Nat.le_of_lt_succ (mem_range.mp hk)
+  rw [coeff_X_sub_C_pow Eis.ω n k hkn,
+    coeff_X_sub_C_pow (Eis.ω ^ 2) n (n - k) (Nat.sub_le n k),
+    Nat.choose_symm hkn, Nat.sub_sub_self hkn]
+  have hpow1 : (-Eis.ω) ^ (n - k) = (-1 : Eis) ^ (n - k) * Eis.ω ^ (n - k) := by
+    rw [neg_eq_neg_one_mul, mul_pow]
+  have hpow2 : (-(Eis.ω ^ 2)) ^ k = (-1 : Eis) ^ k * Eis.ω ^ (2 * k) := by
+    rw [neg_eq_neg_one_mul, mul_pow, ← pow_mul]
+  rw [hpow1, hpow2]
+  have h1 : (-1 : Eis) ^ (n - k) * (-1 : Eis) ^ k = (-1 : Eis) ^ n := by
+    rw [← pow_add, Nat.sub_add_cancel hkn]
+  have h2 : Eis.ω ^ (n - k) * Eis.ω ^ (2 * k) = Eis.ω ^ n * Eis.ω ^ k := by
+    rw [← pow_add, ← pow_add]
+    congr 1
+    omega
+  calc
+    (n.choose k : Eis) * ((-1 : Eis) ^ (n - k) * Eis.ω ^ (n - k)) *
+        ((n.choose k : Eis) * ((-1 : Eis) ^ k * Eis.ω ^ (2 * k)))
+        = (n.choose k : Eis) ^ 2 * ((-1 : Eis) ^ (n - k) * (-1 : Eis) ^ k) *
+          (Eis.ω ^ (n - k) * Eis.ω ^ (2 * k)) := by ring
+    _ = (n.choose k : Eis) ^ 2 * (-1 : Eis) ^ n * (Eis.ω ^ n * Eis.ω ^ k) := by rw [h1, h2]
+    _ = (-1 : Eis) ^ n * Eis.ω ^ n * ((n.choose k : Eis) ^ 2 * Eis.ω ^ k) := by ring
 
-private lemma isCoprime_intCast_of_coprime {a b : ℕ} (h : Nat.Coprime a b) :
-    IsCoprime (a : ℤ) (b : ℤ) := by
-  refine ⟨Nat.gcdA a b, Nat.gcdB a b, ?_⟩
-  have hg := Nat.gcd_eq_gcd_ab a b
-  rw [h.gcd_eq_one] at hg
-  push_cast at hg
-  linarith
+/-- For primes `p ≥ 5`, `a (p^s)` has the same `ω^p`-twisted representation whether
+`p ≡ 1` or `p ≡ 2 (mod 3)`. -/
+private lemma ofInt_a_pow_twisted (p s : ℕ) (hp : p.Prime) (h5 : 5 ≤ p) :
+    Eis.ofInt (a (p ^ s) : ℤ) =
+      (-1 : Eis) ^ (p ^ (s + 1)) * Eis.ω ^ (p ^ (s + 1)) *
+        ∑ j ∈ range (p ^ s + 1), ((p ^ s).choose j : Eis) ^ 2 * Eis.ω ^ (p * j) := by
+  have hodd : Odd p := hp.odd_of_ne_two (by omega)
+  have hsign : (-1 : Eis) ^ (p ^ (s + 1)) = (-1 : Eis) ^ (p ^ s) := by
+    rw [(hodd.pow).neg_one_pow, (hodd.pow).neg_one_pow]
+  have hnd3 : ¬ 3 ∣ p := fun h => (hp.eq_one_or_self_of_dvd 3 h).elim (by omega) (by omega)
+  have hmod : p % 3 = 1 ∨ p % 3 = 2 := by omega
+  have hωpow : Eis.ω ^ (p ^ (s + 1)) = (Eis.ω ^ p) ^ (p ^ s) := by
+    rw [pow_succ', pow_mul]
+  rcases hmod with h1 | h2
+  · have hωp : Eis.ω ^ p = Eis.ω := Eis.ω_pow_of_mod_three_eq_one h1
+    rw [ofInt_a_eq, hsign, hωpow, hωp]
+    congr 1
+    apply sum_congr rfl
+    intro j _
+    rw [pow_mul, hωp]
+  · have hωp : Eis.ω ^ p = Eis.conj Eis.ω := Eis.ω_pow_of_mod_three_eq_two h2
+    have hconj := congrArg Eis.conj (ofInt_a_eq (p ^ s))
+    rw [Eis.conj_ofInt] at hconj
+    rw [hconj, hsign, hωpow, hωp]
+    simp only [map_mul, map_pow, map_neg, map_one, map_sum, map_natCast]
+    congr 1
+    apply sum_congr rfl
+    intro j _
+    rw [pow_mul, hωp]
 
-private lemma natCoprime_prod_right {α : Type*} {m : ℕ} (s : Finset α) (f : α → ℕ)
-    (h : ∀ x ∈ s, Nat.Coprime m (f x)) :
-    Nat.Coprime m (∏ x ∈ s, f x) := by
-  classical
-  induction s using Finset.induction_on with
+/-- First-order expansion of `∏ (f t - M)` when `M * M = 0`. -/
+private lemma prod_sub_of_sq_eq_zero {R : Type*} [CommRing R] {α : Type*} [DecidableEq α]
+    (T : Finset α) (f : α → R) (M : R) (hM : M * M = 0) :
+    ∏ t ∈ T, (f t - M) = (∏ t ∈ T, f t) - M * ∑ t ∈ T, ∏ u ∈ T.erase t, f u := by
+  induction T using Finset.induction_on with
   | empty => simp
   | @insert a s ha ih =>
-    rw [prod_insert ha]
-    exact (h a (mem_insert_self a s)).mul_right (ih fun x hx => h x (mem_insert_of_mem hx))
-
-private lemma choose_sq_dvd_of_not_dvd {p s j : ℕ} (hp : p.Prime) (hj : ¬ p ∣ j) :
-    ((p : ℤ) ^ (2 * s + 2)) ∣ (((p * p ^ s).choose j : ℤ) ^ 2) := by
-  have hjpos : 1 ≤ j := Nat.pos_of_ne_zero (fun h0 => hj (h0 ▸ dvd_zero p))
-  have hNpos : 1 ≤ p * p ^ s := by
-    have : 0 < p * p ^ s := Nat.mul_pos hp.pos (pow_pos hp.pos s)
-    omega
-  have hid := Nat.add_one_mul_choose_eq (p * p ^ s - 1) (j - 1)
-  rw [Nat.sub_add_cancel hNpos, Nat.sub_add_cancel hjpos] at hid
-  have hsq : ((p * p ^ s).choose j ^ 2) * (j ^ 2) =
-      p ^ (2 * s + 2) * ((p * p ^ s - 1).choose (j - 1) ^ 2) := by
-    have h1 : ((p * p ^ s).choose j * j) ^ 2 =
-        (p * p ^ s * (p * p ^ s - 1).choose (j - 1)) ^ 2 :=
-      congrArg (fun x : ℕ => x ^ 2) hid.symm
-    have hp2 : (p * p ^ s) ^ 2 = p ^ (2 * s + 2) := by
-      rw [← pow_succ', ← pow_mul]
-      ring_nf
+    rw [prod_insert ha, ih, prod_insert ha, sum_insert ha, erase_insert ha]
+    have hsum : ∑ x ∈ s, ∏ u ∈ (insert a s).erase x, f u =
+        f a * ∑ x ∈ s, ∏ u ∈ s.erase x, f u := by
+      rw [mul_sum]
+      apply sum_congr rfl
+      intro x hx
+      have hax : a ≠ x := fun h => ha (h ▸ hx)
+      rw [erase_insert_of_ne hax, prod_insert (fun h => ha (mem_of_mem_erase h))]
+    rw [hsum]
+    set P := ∏ t ∈ s, f t
+    set Q := ∑ t ∈ s, ∏ u ∈ s.erase t, f u
     calc
-      ((p * p ^ s).choose j ^ 2) * (j ^ 2) = ((p * p ^ s).choose j * j) ^ 2 := by ring
-      _ = (p * p ^ s * (p * p ^ s - 1).choose (j - 1)) ^ 2 := h1
-      _ = (p * p ^ s) ^ 2 * ((p * p ^ s - 1).choose (j - 1) ^ 2) := by ring
-      _ = p ^ (2 * s + 2) * ((p * p ^ s - 1).choose (j - 1) ^ 2) := by rw [hp2]
-  have hdvd_nat : p ^ (2 * s + 2) ∣ ((p * p ^ s).choose j ^ 2) * (j ^ 2) :=
-    ⟨(p * p ^ s - 1).choose (j - 1) ^ 2, hsq⟩
-  have hcop : Nat.Coprime (p ^ (2 * s + 2)) (j ^ 2) :=
-    ((hp.coprime_iff_not_dvd.mpr hj).pow_left (2 * s + 2)).pow_right 2
-  have hdvd' : p ^ (2 * s + 2) ∣ (p * p ^ s).choose j ^ 2 :=
-    hcop.dvd_of_dvd_mul_right hdvd_nat
-  have hcast := Int.natCast_dvd_natCast.mpr hdvd'
-  push_cast at hcast
-  exact hcast
+      (f a - M) * (P - M * Q)
+          = f a * P - M * (P + f a * Q) + (M * M) * Q := by ring
+      _ = f a * P - M * (P + f a * Q) := by rw [hM]; ring
 
-private def unitBlock (p k : ℕ) : Finset ℕ :=
-  (Icc 1 (p * k)).filter (fun x => ¬ p ∣ x)
-
-private lemma choose_step_block (p n k : ℕ) (hp : 1 ≤ p) (hkn : k < n) :
-    ((p * n).choose (p * k) : ℤ) * ((n - k : ℕ) : ℤ) *
-        (∏ r ∈ Icc 1 (p - 1), ((p : ℤ) * (n : ℤ) - ((p * k + r : ℕ) : ℤ))) =
-      ((p * n).choose (p * (k + 1)) : ℤ) * ((k + 1 : ℕ) : ℤ) *
-        (∏ r ∈ Icc 1 (p - 1), ((p * k + r : ℕ) : ℤ)) := by
-  have hchain : ∀ m : ℕ, m ≤ p →
-      ((p * n).choose (p * k) : ℤ) *
-          (∏ r ∈ range m, ((p : ℤ) * (n : ℤ) - ((p * k + r : ℕ) : ℤ))) =
-        ((p * n).choose (p * k + m) : ℤ) *
-          (∏ r ∈ range m, ((p * k + r + 1 : ℕ) : ℤ)) := by
-    intro m hm
-    induction m with
-    | zero => simp
-    | succ m ih =>
-      have hm_lt : m < p := Nat.lt_of_succ_le hm
-      have hsub_le : p * k + m ≤ p * n := by
-        have : p * (k + 1) ≤ p * n := Nat.mul_le_mul_left p hkn
-        nlinarith
-      have hstep_nat := (Nat.choose_succ_right_eq (p * n) (p * k + m)).symm
-      have hstep_int :
-          ((p * n).choose (p * k + m) : ℤ) * ((p : ℤ) * (n : ℤ) - ((p * k + m : ℕ) : ℤ)) =
-            ((p * n).choose (p * k + (m + 1)) : ℤ) * ((p * k + m + 1 : ℕ) : ℤ) := by
-        have hcast := congrArg (Nat.cast (R := ℤ)) hstep_nat
-        rw [Nat.cast_mul, Nat.cast_mul, Nat.cast_sub hsub_le, Nat.cast_mul] at hcast
-        simpa only [Nat.add_assoc] using hcast
-      calc
-        ((p * n).choose (p * k) : ℤ) *
-            (∏ r ∈ range (m + 1), ((p : ℤ) * (n : ℤ) - ((p * k + r : ℕ) : ℤ)))
-          = (((p * n).choose (p * k) : ℤ) *
-              (∏ r ∈ range m, ((p : ℤ) * (n : ℤ) - ((p * k + r : ℕ) : ℤ)))) *
-              ((p : ℤ) * (n : ℤ) - ((p * k + m : ℕ) : ℤ)) := by
-            rw [prod_range_succ]; ring
-        _ = (((p * n).choose (p * k + m) : ℤ) *
-              ((p : ℤ) * (n : ℤ) - ((p * k + m : ℕ) : ℤ))) *
-              (∏ r ∈ range m, ((p * k + r + 1 : ℕ) : ℤ)) := by
-            rw [ih (Nat.le_of_lt hm_lt)]; ring
-        _ = ((p * n).choose (p * k + (m + 1)) : ℤ) *
-              (∏ r ∈ range (m + 1), ((p * k + r + 1 : ℕ) : ℤ)) := by
-            rw [hstep_int, prod_range_succ]; ring
-  have hp_eq := hchain p le_rfl
-  obtain ⟨q, rfl⟩ : ∃ q, p = q + 1 := ⟨p - 1, by omega⟩
-  have lhs_split :
-      (∏ r ∈ range (q + 1), (((q + 1 : ℕ) : ℤ) * (n : ℤ) - (((q + 1) * k + r : ℕ) : ℤ))) =
-        ((q + 1 : ℕ) : ℤ) * ((n - k : ℕ) : ℤ) *
-          (∏ r ∈ Icc 1 q, (((q + 1 : ℕ) : ℤ) * (n : ℤ) - (((q + 1) * k + r : ℕ) : ℤ))) := by
-    rw [prod_range_succ']
-    have h0 : ((q + 1 : ℕ) : ℤ) * (n : ℤ) - (((q + 1) * k + 0 : ℕ) : ℤ) =
-        ((q + 1 : ℕ) : ℤ) * ((n - k : ℕ) : ℤ) := by
-      rw [Nat.cast_sub (Nat.le_of_lt hkn)]
-      push_cast
-      ring
-    have hprod_eq :
-        (∏ r ∈ range q, (((q + 1 : ℕ) : ℤ) * (n : ℤ) - (((q + 1) * k + (r + 1) : ℕ) : ℤ))) =
-          ∏ x ∈ Icc 1 q, (((q + 1 : ℕ) : ℤ) * (n : ℤ) - (((q + 1) * k + x : ℕ) : ℤ)) := by
-      refine prod_bij (fun r _ => r + 1) ?_ ?_ ?_ ?_
-      · intro r hr; rw [mem_Icc]; rw [mem_range] at hr; omega
-      · intro r₁ _ r₂ _ h; omega
-      · intro x hx; rw [mem_Icc] at hx; exact ⟨x - 1, mem_range.mpr (by omega), by omega⟩
-      · intro r _; rfl
-    rw [h0, hprod_eq]
-    ring
-  have rhs_split :
-      (∏ r ∈ range (q + 1), (((q + 1) * k + r + 1 : ℕ) : ℤ)) =
-        ((q + 1 : ℕ) : ℤ) * ((k + 1 : ℕ) : ℤ) *
-          (∏ r ∈ Icc 1 q, (((q + 1) * k + r : ℕ) : ℤ)) := by
-    rw [prod_range_succ]
-    have hlast : (((q + 1) * k + q + 1 : ℕ) : ℤ) = ((q + 1 : ℕ) : ℤ) * ((k + 1 : ℕ) : ℤ) := by
-      push_cast; ring
-    have hprod_eq :
-        (∏ r ∈ range q, (((q + 1) * k + r + 1 : ℕ) : ℤ)) =
-          ∏ x ∈ Icc 1 q, (((q + 1) * k + x : ℕ) : ℤ) := by
-      refine prod_bij (fun r _ => r + 1) ?_ ?_ ?_ ?_
-      · intro r hr; rw [mem_Icc]; rw [mem_range] at hr; omega
-      · intro r₁ _ r₂ _ h; omega
-      · intro x hx; rw [mem_Icc] at hx; exact ⟨x - 1, mem_range.mpr (by omega), by omega⟩
-      · intro r _; simp [Nat.add_assoc]
-    rw [hlast, hprod_eq]
-    ring
-  rw [lhs_split, rhs_split, show (q + 1) * k + (q + 1) = (q + 1) * (k + 1) by ring] at hp_eq
-  rw [Nat.add_sub_cancel]
-  have hp_ne : ((q + 1 : ℕ) : ℤ) ≠ 0 := by positivity
-  apply mul_left_cancel₀ hp_ne
-  linarith
-
-private lemma unitBlock_succ (p k : ℕ) (hp : p.Prime) :
-    unitBlock p (k + 1) =
-      unitBlock p k ∪ (Icc 1 (p - 1)).image (fun r => p * k + r) := by
-  have hp_pos : 0 < p := hp.pos
-  ext x
-  simp only [unitBlock, mem_union, mem_filter, mem_Icc, mem_image]
-  constructor
-  · rintro ⟨⟨hx1, hx2⟩, hnd⟩
-    by_cases hle : x ≤ p * k
-    · exact Or.inl ⟨⟨hx1, hle⟩, hnd⟩
-    · right
-      refine ⟨x - p * k, ⟨by omega, ?_⟩, by omega⟩
-      have hne : x ≠ p * (k + 1) := fun he => hnd (he ▸ dvd_mul_right p (k + 1))
-      have : p * (k + 1) = p * k + p := by ring
-      omega
-  · rintro (⟨⟨hx1, hx2⟩, hnd⟩ | ⟨r, ⟨hr1, hr2⟩, rfl⟩)
-    · refine ⟨⟨hx1, ?_⟩, hnd⟩
-      have : p * (k + 1) = p * k + p := by ring
-      omega
-    · refine ⟨⟨by omega, ?_⟩, ?_⟩
-      · have : p * (k + 1) = p * k + p := by ring
-        omega
-      · intro hd
-        have hdr : p ∣ r := (Nat.dvd_add_right (dvd_mul_right p k)).mp hd
-        have hle := Nat.le_of_dvd (by omega) hdr
-        omega
-
-private lemma unitBlock_disjoint (p k : ℕ) :
-    Disjoint (unitBlock p k) ((Icc 1 (p - 1)).image (fun r => p * k + r)) := by
-  rw [Finset.disjoint_left]
-  intro x hx1 hx2
-  simp only [unitBlock, mem_filter, mem_Icc] at hx1
-  simp only [mem_image, mem_Icc] at hx2
-  obtain ⟨r, ⟨hr1, _⟩, rfl⟩ := hx2
-  omega
-
-private lemma choose_mul_unitBlock_eq (p n k : ℕ) (hp : p.Prime) (hkn : k ≤ n) :
-    ((p * n).choose (p * k) : ℤ) * (∏ x ∈ unitBlock p k, (x : ℤ)) =
-      (n.choose k : ℤ) * (∏ x ∈ unitBlock p k, ((p : ℤ) * (n : ℤ) - (x : ℤ))) := by
-  induction k with
-  | zero =>
-    have h0 : unitBlock p 0 = ∅ := by
-      ext x; simp [unitBlock]
-    simp [h0]
-  | succ k ih =>
-    have hlt : k < n := Nat.lt_of_succ_le hkn
-    have ih' := ih (Nat.le_of_lt hlt)
-    rw [unitBlock_succ p k hp, prod_union (unitBlock_disjoint p k),
-      prod_union (unitBlock_disjoint p k),
-      prod_image (fun r₁ _ r₂ _ h => by omega),
-      prod_image (fun r₁ _ r₂ _ h => by omega)]
-    have hstep := choose_step_block p n k hp.pos hlt
-    have hn_step : (n.choose k : ℤ) * ((n - k : ℕ) : ℤ) =
-        (n.choose (k + 1) : ℤ) * ((k + 1 : ℕ) : ℤ) := by
-      exact_mod_cast (Nat.choose_succ_right_eq n k).symm
-    have hk1_ne : ((k + 1 : ℕ) : ℤ) ≠ 0 := by positivity
-    apply mul_left_cancel₀ hk1_ne
-    calc
-      ((k + 1 : ℕ) : ℤ) * (((p * n).choose (p * (k + 1)) : ℤ) *
-          ((∏ x ∈ unitBlock p k, (x : ℤ)) * ∏ x ∈ Icc 1 (p - 1), ((p * k + x : ℕ) : ℤ)))
-        = (((p * n).choose (p * (k + 1)) : ℤ) * ((k + 1 : ℕ) : ℤ) *
-            ∏ x ∈ Icc 1 (p - 1), ((p * k + x : ℕ) : ℤ)) *
-          (∏ x ∈ unitBlock p k, (x : ℤ)) := by ring
-      _ = (((p * n).choose (p * k) : ℤ) * ((n - k : ℕ) : ℤ) *
-            ∏ r ∈ Icc 1 (p - 1), ((p : ℤ) * (n : ℤ) - ((p * k + r : ℕ) : ℤ))) *
-          (∏ x ∈ unitBlock p k, (x : ℤ)) := by rw [← hstep]
-      _ = (((p * n).choose (p * k) : ℤ) * (∏ x ∈ unitBlock p k, (x : ℤ))) *
-          ((n - k : ℕ) : ℤ) *
-          (∏ r ∈ Icc 1 (p - 1), ((p : ℤ) * (n : ℤ) - ((p * k + r : ℕ) : ℤ))) := by ring
-      _ = ((n.choose k : ℤ) * ((n - k : ℕ) : ℤ)) *
-          ((∏ x ∈ unitBlock p k, ((p : ℤ) * (n : ℤ) - (x : ℤ))) *
-            ∏ r ∈ Icc 1 (p - 1), ((p : ℤ) * (n : ℤ) - ((p * k + r : ℕ) : ℤ))) := by
-        rw [ih']; ring
-      _ = ((k + 1 : ℕ) : ℤ) * ((n.choose (k + 1) : ℤ) *
-          ((∏ x ∈ unitBlock p k, ((p : ℤ) * (n : ℤ) - (x : ℤ))) *
-            ∏ r ∈ Icc 1 (p - 1), ((p : ℤ) * (n : ℤ) - ((p * k + r : ℕ) : ℤ)))) := by
-        rw [hn_step]; ring
-
-private lemma dvd_prod_sub_prod {α : Type*} (s : Finset α) (f g : α → ℤ) (d : ℤ)
-    (h : ∀ x ∈ s, d ∣ f x - g x) :
-    d ∣ (∏ x ∈ s, f x) - (∏ x ∈ s, g x) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | @insert a s ha ih =>
-    rw [prod_insert ha, prod_insert ha]
-    have ha' := h a (mem_insert_self a s)
-    have hs' := ih (fun x hx => h x (mem_insert_of_mem hx))
-    have hdecomp : f a * (∏ x ∈ s, f x) - g a * (∏ x ∈ s, g x) =
-        (f a - g a) * (∏ x ∈ s, f x) + g a * ((∏ x ∈ s, f x) - (∏ x ∈ s, g x)) := by ring
-    rw [hdecomp]
-    exact dvd_add (ha'.mul_right _) (hs'.mul_left _)
-
-private lemma prod_unitBlock_diff_dvd (p n k : ℕ) (hp : p.Prime) (hp3 : 3 ≤ p) (hkn : k ≤ n) :
-    ((p : ℤ) ^ 2 * (n : ℤ) * ((n - k : ℕ) : ℤ)) ∣
-      (∏ x ∈ unitBlock p k, ((p : ℤ) * (n : ℤ) - (x : ℤ))) -
-        (∏ x ∈ unitBlock p k, (x : ℤ)) := by
-  let H1 := (unitBlock p k).filter (fun x => 2 * x < p * k)
-  let H2 := (unitBlock p k).filter (fun x => p * k < 2 * x)
-  have hpart : unitBlock p k = H1 ∪ H2 := by
-    ext x
-    simp only [H1, H2, mem_union, mem_filter]
-    constructor
-    · intro hx
-      rcases lt_trichotomy (2 * x) (p * k) with hlt | heq | hgt
-      · exact Or.inl ⟨hx, hlt⟩
-      · exfalso
-        have hnd : ¬ p ∣ x := (mem_filter.mp hx).2
-        have hd2 : p ∣ 2 * x := ⟨k, heq⟩
-        have hnd2 : ¬ p ∣ 2 := fun hd => by
-          have := Nat.le_of_dvd (by decide) hd
-          omega
-        have hcop : p.Coprime 2 := hp.coprime_iff_not_dvd.mpr hnd2
-        exact hnd (hcop.dvd_of_dvd_mul_left hd2)
-      · exact Or.inr ⟨hx, hgt⟩
-    · rintro (⟨hx, _⟩ | ⟨hx, _⟩) <;> exact hx
-  have hdisj : Disjoint H1 H2 := by
-    rw [Finset.disjoint_left]
-    intro x hx1 hx2
-    have h1 := (mem_filter.mp hx1).2
-    have h2 := (mem_filter.mp hx2).2
-    omega
-  have hpair : ∀ F : ℕ → ℤ,
-      (∏ x ∈ unitBlock p k, F x) = ∏ x ∈ H1, (F x * F (p * k - x)) := by
-    intro F
-    have hH2 : (∏ y ∈ H2, F y) = ∏ x ∈ H1, F (p * k - x) := by
-      refine (prod_bij (fun x _ => p * k - x) ?_ ?_ ?_ ?_).symm
-      · intro x hx
-        obtain ⟨hxU, hlt⟩ := mem_filter.mp hx
-        obtain ⟨hxI, hnd⟩ := mem_filter.mp hxU
-        obtain ⟨hx1, hx2⟩ := mem_Icc.mp hxI
-        refine mem_filter.mpr ⟨mem_filter.mpr ⟨mem_Icc.mpr ⟨by omega, by omega⟩, ?_⟩, by omega⟩
-        intro hd
-        have hpk : p ∣ p * k := dvd_mul_right p k
-        have hx_eq : x = p * k - (p * k - x) := by omega
-        rw [hx_eq] at hnd
-        exact hnd (Nat.dvd_sub hpk hd)
-      · intro x₁ hx₁ x₂ hx₂ heq
-        have h1 := (mem_filter.mp hx₁).2
-        have h2 := (mem_filter.mp hx₂).2
-        omega
-      · intro y hy
-        obtain ⟨hyU, hgt⟩ := mem_filter.mp hy
-        obtain ⟨hyI, hnd⟩ := mem_filter.mp hyU
-        obtain ⟨hy1, hy2⟩ := mem_Icc.mp hyI
-        have hy_ne : y ≠ p * k := fun he => hnd (he ▸ dvd_mul_right p k)
-        refine ⟨p * k - y, ?_, by omega⟩
-        refine mem_filter.mpr ⟨mem_filter.mpr ⟨mem_Icc.mpr ⟨by omega, by omega⟩, ?_⟩, by omega⟩
-        intro hd
-        have hpk : p ∣ p * k := dvd_mul_right p k
-        have hy_eq : y = p * k - (p * k - y) := by omega
-        rw [hy_eq] at hnd
-        exact hnd (Nat.dvd_sub hpk hd)
-      · intro x _
-        rfl
-    rw [hpart, prod_union hdisj, hH2, ← prod_mul_distrib]
-  rw [hpair (fun x => (p : ℤ) * (n : ℤ) - (x : ℤ)), hpair (fun x => (x : ℤ))]
-  refine dvd_prod_sub_prod H1 _ _ _ ?_
-  intro x hx
-  have hlt : 2 * x < p * k := (mem_filter.mp hx).2
-  have hxle : x ≤ p * k := by omega
-  have hid : (((p : ℤ) * (n : ℤ) - (x : ℤ)) * ((p : ℤ) * (n : ℤ) - ((p * k - x : ℕ) : ℤ))) -
-      ((x : ℤ) * ((p * k - x : ℕ) : ℤ)) =
-      (p : ℤ) ^ 2 * (n : ℤ) * ((n - k : ℕ) : ℤ) := by
-    rw [Nat.cast_sub hxle, Nat.cast_sub hkn]
-    push_cast
-    ring
-  rw [hid]
-
-private lemma choose_prime_pow_sub_dvd (p s k : ℕ) (hp : p.Prime) (hp3 : 3 ≤ p) (hkn : k ≤ p ^ s) :
-    ((p : ℤ) ^ (2 * s + 2)) ∣ (((p * p ^ s).choose (p * k) : ℤ) - ((p ^ s).choose k : ℤ)) := by
-  set n := p ^ s with hn
-  by_cases hkeq : k = n
-  · subst hkeq
-    simp
-  have hlt : k < n := Nat.lt_of_le_of_ne hkn hkeq
-  have hn_pos : 1 ≤ n := by omega
-  have hdiff := prod_unitBlock_diff_dvd p n k hp hp3 hkn
-  have hmul_diff : ((n.choose k : ℤ) * (p : ℤ) ^ 2 * (n : ℤ) * ((n - k : ℕ) : ℤ)) ∣
-      (n.choose k : ℤ) * ((∏ x ∈ unitBlock p k, ((p : ℤ) * (n : ℤ) - (x : ℤ))) -
-        (∏ x ∈ unitBlock p k, (x : ℤ))) := by
-    obtain ⟨c, hc⟩ := hdiff
-    refine ⟨c, ?_⟩
-    rw [hc]
-    ring
-  have habsorb_nat : n.choose k * (n - k) = n * (n - 1).choose k := by
-    have h1 := Nat.add_one_mul_choose_eq (n - 1) (n - 1 - k)
-    have hsub1 : n - 1 + 1 = n := Nat.sub_add_cancel hn_pos
-    have hsub2 : n - 1 - k + 1 = n - k := by omega
-    rw [hsub1, hsub2, Nat.choose_symm hkn, Nat.choose_symm (by omega : k ≤ n - 1)] at h1
-    linarith
-  have habsorb : (n.choose k : ℤ) * (p : ℤ) ^ 2 * (n : ℤ) * ((n - k : ℕ) : ℤ) =
-      ((p : ℤ) ^ (2 * s + 2)) * ((n - 1).choose k : ℤ) := by
-    have habsZ : (n.choose k : ℤ) * ((n - k : ℕ) : ℤ) = (n : ℤ) * ((n - 1).choose k : ℤ) := by
-      exact_mod_cast habsorb_nat
-    have hp2 : (p : ℤ) ^ 2 * (n : ℤ) * (n : ℤ) = (p : ℤ) ^ (2 * s + 2) := by
-      rw [hn]
-      push_cast
-      rw [← pow_add, ← pow_add]
-      congr 1
-      ring
-    calc
-      (n.choose k : ℤ) * (p : ℤ) ^ 2 * (n : ℤ) * ((n - k : ℕ) : ℤ)
-        = (p : ℤ) ^ 2 * (n : ℤ) * ((n.choose k : ℤ) * ((n - k : ℕ) : ℤ)) := by ring
-      _ = ((p : ℤ) ^ 2 * (n : ℤ) * (n : ℤ)) * ((n - 1).choose k : ℤ) := by rw [habsZ]; ring
-      _ = ((p : ℤ) ^ (2 * s + 2)) * ((n - 1).choose k : ℤ) := by rw [hp2]
-  have hdvd_prod : ((p : ℤ) ^ (2 * s + 2)) ∣
-      (((p * n).choose (p * k) : ℤ) - (n.choose k : ℤ)) * (∏ x ∈ unitBlock p k, (x : ℤ)) := by
-    have hid : (((p * n).choose (p * k) : ℤ) - (n.choose k : ℤ)) *
-        (∏ x ∈ unitBlock p k, (x : ℤ)) =
-        (n.choose k : ℤ) * ((∏ x ∈ unitBlock p k, ((p : ℤ) * (n : ℤ) - (x : ℤ))) -
-          (∏ x ∈ unitBlock p k, (x : ℤ))) := by
-      have hm := choose_mul_unitBlock_eq p n k hp hkn
-      linarith
-    rw [hid]
-    exact (dvd_mul_right ((p : ℤ) ^ (2 * s + 2)) ((n - 1).choose k : ℤ)).trans
-      (habsorb ▸ hmul_diff)
-  have hcop_nat : Nat.Coprime (p ^ (2 * s + 2)) (∏ x ∈ unitBlock p k, x) := by
-    refine natCoprime_prod_right (unitBlock p k) id fun x hx => ?_
-    have hnd : ¬ p ∣ x := (mem_filter.mp hx).2
-    exact (hp.coprime_iff_not_dvd.mpr hnd).pow_left (2 * s + 2)
-  have hiscop : IsCoprime ((p : ℤ) ^ (2 * s + 2)) (∏ x ∈ unitBlock p k, (x : ℤ)) := by
-    rw [← Nat.cast_pow, ← Nat.cast_prod]
-    exact isCoprime_intCast_of_coprime hcop_nat
-  exact hiscop.dvd_of_dvd_mul_right hdvd_prod
-
-private lemma wWeight_mul_prime {p : ℕ} (hp : p.Prime) (h5 : 5 ≤ p) (x : ℕ) :
-    wWeight (p * x) = wWeight x := by
-  have hnd3 : ¬ 3 ∣ p := fun h3 => by
-    rcases hp.eq_one_or_self_of_dvd 3 h3 with h | h <;> omega
-  have hcop3 : Nat.Coprime 3 p := (Nat.prime_three.coprime_iff_not_dvd).mpr hnd3
-  have hiff : (p * x) % 3 = 0 ↔ x % 3 = 0 := by
-    rw [← Nat.dvd_iff_mod_eq_zero, ← Nat.dvd_iff_mod_eq_zero]
-    exact ⟨fun h => hcop3.dvd_of_dvd_mul_left h, fun h => dvd_mul_of_dvd_right h p⟩
-  unfold wWeight
-  by_cases hx : x % 3 = 0
-  · rw [if_pos (hiff.mpr hx), if_pos hx]
-  · rw [if_neg (mt hiff.mp hx), if_neg hx]
-
-private lemma isCoprime_neg_one_pow (A : ℤ) (m : ℕ) : IsCoprime A ((-1 : ℤ) ^ m) := by
-  induction m with
-  | zero => exact isCoprime_one_right
-  | succ m ih =>
-    rw [pow_succ]
-    exact ih.mul_right isCoprime_one_right.neg_right
-
-end OeisA2426PanSunProof
-
-theorem OMA.solution : OMA.R_OeisA2426_conjecture_R1_H2_R1_H1_R1.H1 := by
-  intro p s hp h5
-  open OeisA2426PanSunProof Eis Polynomial Finset in
-  have main_step : OeisA2426.a (p ^ (s + 1)) ≡ OeisA2426.a (p ^ s) [MOD p ^ (2 * s + 2)] := by
-    set n := p ^ s with hn
-    have hps : p ^ (s + 1) = p * n := by rw [hn, pow_succ']
-    rw [hps]
-    have hp_odd : Odd p := hp.odd_of_ne_two (by omega)
-    have hsign : (-1 : ℤ) ^ (p * n) = (-1 : ℤ) ^ n := by
-      rw [pow_mul, hp_odd.neg_one_pow]
-    have hsum_pn := two_mul_sign_a_eq_sum (p * n)
-    rw [hsign] at hsum_pn
-    have hsum_n := two_mul_sign_a_eq_sum n
-    have hsplit := (Finset.sum_filter_add_sum_filter_not (range (p * n + 1))
-      (fun j => p ∣ j)
-      (fun j => (((p * n).choose j : ℤ) ^ 2) * wWeight (p * n + j))).symm
-    have hmult_eq :
-        (∑ j ∈ (range (p * n + 1)).filter (fun j => p ∣ j),
-            (((p * n).choose j : ℤ) ^ 2) * wWeight (p * n + j)) =
-          ∑ k ∈ range (n + 1), (((p * n).choose (p * k) : ℤ) ^ 2) * wWeight (n + k) := by
-      refine (sum_bij (fun k _ => p * k) ?_ ?_ ?_ ?_).symm
-      · intro k hk
+/-- Exact `ℕ` identity relating `C(p*n, p*j)` and `C(n, j)` via non-multiples of `p`. -/
+private lemma choose_mul_prod_not_dvd (p n j : ℕ) (hp : 0 < p) (hj : j ≤ n) :
+    (p * n).choose (p * j) * ∏ t ∈ (Ico 1 (p * j)).filter (fun t => ¬ p ∣ t), t =
+      n.choose j * ∏ t ∈ (Ico 1 (p * j)).filter (fun t => ¬ p ∣ t), (p * n - t) := by
+  set S := (Ico 1 (p * j)).filter (fun t => ¬ p ∣ t) with hS
+  -- 1. Split `(p * n).descFactorial (p * j) = ∏ u ∈ range (p * j), (p * n - u)` by `p ∣ u`.
+  have hdesc_eq : (p * n).descFactorial (p * j) = ∏ u ∈ range (p * j), (p * n - u) :=
+    Nat.descFactorial_eq_prod_range (p * n) (p * j)
+  have hdesc_n : n.descFactorial j = ∏ r ∈ range j, (n - r) :=
+    Nat.descFactorial_eq_prod_range n j
+  have hdesc_split :
+      (p * n).descFactorial (p * j) = p ^ j * n.descFactorial j * ∏ t ∈ S, (p * n - t) := by
+    rw [hdesc_eq, ← prod_filter_mul_prod_filter_not (range (p * j)) (fun u => p ∣ u)]
+    have hdiv : ∏ u ∈ (range (p * j)).filter (fun u => p ∣ u), (p * n - u) =
+        p ^ j * n.descFactorial j := by
+      rw [hdesc_n, show p ^ j = ∏ _r ∈ range j, p by simp, ← prod_mul_distrib]
+      refine prod_bij (fun u _ => u / p) ?_ ?_ ?_ ?_
+      · intro u hu
+        rw [mem_filter, mem_range] at hu
+        rw [mem_range]
+        exact Nat.div_lt_of_lt_mul hu.1
+      · intro u₁ hu₁ u₂ hu₂ h
+        rw [mem_filter] at hu₁ hu₂
+        have e1 := Nat.mul_div_cancel' hu₁.2
+        have e2 := Nat.mul_div_cancel' hu₂.2
+        have h' : u₁ / p = u₂ / p := h
+        rw [← e1, ← e2, h']
+      · intro r hr
+        rw [mem_range] at hr
+        refine ⟨p * r, ?_, Nat.mul_div_cancel_left r hp⟩
         rw [mem_filter, mem_range]
-        rw [mem_range] at hk
-        exact ⟨by nlinarith [hp.pos], dvd_mul_right p k⟩
-      · intro k₁ _ k₂ _ heq
-        exact Nat.mul_left_cancel hp.pos heq
+        exact ⟨Nat.mul_lt_mul_of_pos_left hr hp, dvd_mul_right p r⟩
+      · intro u hu
+        rw [mem_filter] at hu
+        obtain ⟨r, rfl⟩ := hu.2
+        rw [Nat.mul_div_cancel_left r hp, Nat.mul_sub]
+    have hndiv : (range (p * j)).filter (fun u => ¬ p ∣ u) = S := by
+      ext u
+      simp only [hS, mem_filter, mem_range, mem_Ico]
+      constructor
+      · rintro ⟨hu, hnd⟩
+        refine ⟨⟨?_, hu⟩, hnd⟩
+        by_contra h0
+        have hu0 : u = 0 := by omega
+        exact hnd (hu0 ▸ dvd_zero p)
+      · rintro ⟨⟨_, hu⟩, hnd⟩
+        exact ⟨hu, hnd⟩
+    rw [hdiv, hndiv]
+  -- 2. Split `(p * j)! = ∏ u ∈ Icc 1 (p * j), u` by `p ∣ u`.
+  have hfac_split : (p * j).factorial = p ^ j * j.factorial * ∏ t ∈ S, t := by
+    have hIcc : ∀ m : ℕ, Icc 1 m = Ico 1 (m + 1) := by
+      intro m; ext x; simp only [mem_Icc, mem_Ico]; omega
+    have hfac_pj : (p * j).factorial = ∏ u ∈ Icc 1 (p * j), u := by
+      rw [hIcc, Finset.prod_Ico_id_eq_factorial]
+    have hfac_j : j.factorial = ∏ r ∈ Icc 1 j, r := by
+      rw [hIcc, Finset.prod_Ico_id_eq_factorial]
+    rw [hfac_pj, ← prod_filter_mul_prod_filter_not (Icc 1 (p * j)) (fun u => p ∣ u)]
+    have hdiv : ∏ u ∈ (Icc 1 (p * j)).filter (fun u => p ∣ u), u = p ^ j * j.factorial := by
+      rw [hfac_j, show p ^ j = ∏ _r ∈ Icc 1 j, p by simp, ← prod_mul_distrib]
+      refine prod_bij (fun u _ => u / p) ?_ ?_ ?_ ?_
+      · intro u hu
+        rw [mem_filter, mem_Icc] at hu
+        rw [mem_Icc]
+        obtain ⟨r, rfl⟩ := hu.2
+        rw [Nat.mul_div_cancel_left r hp]
+        constructor
+        · by_contra h0
+          have hr : r = 0 := by omega
+          simp [hr] at hu
+        · exact Nat.le_of_mul_le_mul_left hu.1.2 hp
+      · intro u₁ hu₁ u₂ hu₂ h
+        rw [mem_filter] at hu₁ hu₂
+        have e1 := Nat.mul_div_cancel' hu₁.2
+        have e2 := Nat.mul_div_cancel' hu₂.2
+        have h' : u₁ / p = u₂ / p := h
+        rw [← e1, ← e2, h']
+      · intro r hr
+        rw [mem_Icc] at hr
+        refine ⟨p * r, ?_, Nat.mul_div_cancel_left r hp⟩
+        rw [mem_filter, mem_Icc]
+        exact ⟨⟨by nlinarith, Nat.mul_le_mul_left p hr.2⟩, dvd_mul_right p r⟩
+      · intro u hu
+        rw [mem_filter] at hu
+        exact (Nat.mul_div_cancel' hu.2).symm
+    have hndiv : (Icc 1 (p * j)).filter (fun u => ¬ p ∣ u) = S := by
+      ext u
+      simp only [hS, mem_filter, mem_Icc, mem_Ico]
+      constructor
+      · rintro ⟨⟨h1, h2⟩, hnd⟩
+        refine ⟨⟨h1, ?_⟩, hnd⟩
+        by_contra hge
+        have : u = p * j := by omega
+        exact hnd (this ▸ dvd_mul_right p j)
+      · rintro ⟨⟨h1, h2⟩, hnd⟩
+        exact ⟨⟨h1, Nat.le_of_lt h2⟩, hnd⟩
+    rw [hdiv, hndiv]
+  -- 3. Combine with `k! * N.choose k = N.descFactorial k` and cancel `p^j * j!`.
+  have h1 : (p * j).factorial * (p * n).choose (p * j) = (p * n).descFactorial (p * j) :=
+    (Nat.descFactorial_eq_factorial_mul_choose (p * n) (p * j)).symm
+  have h2 : j.factorial * n.choose j = n.descFactorial j :=
+    (Nat.descFactorial_eq_factorial_mul_choose n j).symm
+  rw [hfac_split, hdesc_split, ← h2] at h1
+  have hpos : 0 < p ^ j * j.factorial := Nat.mul_pos (pow_pos hp j) (Nat.factorial_pos j)
+  have h3 : (p ^ j * j.factorial) * ((p * n).choose (p * j) * ∏ t ∈ S, t) =
+      (p ^ j * j.factorial) * (n.choose j * ∏ t ∈ S, (p * n - t)) := by
+    calc
+      (p ^ j * j.factorial) * ((p * n).choose (p * j) * ∏ t ∈ S, t)
+          = (p ^ j * j.factorial * ∏ t ∈ S, t) * (p * n).choose (p * j) := by ring
+      _ = p ^ j * (j.factorial * n.choose j) * ∏ t ∈ S, (p * n - t) := h1
+      _ = (p ^ j * j.factorial) * (n.choose j * ∏ t ∈ S, (p * n - t)) := by ring
+  exact Nat.mul_left_cancel hpos h3
+
+/-- Cardinality of `{1 ≤ t < p*j | p ∤ t}` is `j * (p - 1)`, hence even for odd `p`. -/
+private lemma even_card_not_dvd (p j : ℕ) (hp : Odd p) :
+    Even ((Ico 1 (p * j)).filter (fun t => ¬ p ∣ t)).card := by
+  have hp_pos : 0 < p := by obtain ⟨k, rfl⟩ := hp; omega
+  rcases Nat.eq_zero_or_pos j with rfl | hj
+  · simp
+  have htotal : (Ico 1 (p * j)).card = p * j - 1 := by simp
+  have hpart := Finset.card_filter_add_card_filter_not (s := Ico 1 (p * j)) (fun t => p ∣ t)
+  have hmult : ((Ico 1 (p * j)).filter (fun t => p ∣ t)).card = j - 1 := by
+    have heq : (Ico 1 (p * j)).filter (fun t => p ∣ t) = (Ico 1 j).image (fun r => p * r) := by
+      ext u
+      simp only [mem_filter, mem_Ico, mem_image]
+      constructor
+      · rintro ⟨⟨h1, h2⟩, ⟨r, rfl⟩⟩
+        refine ⟨r, ⟨?_, ?_⟩, rfl⟩
+        · by_contra h0
+          have hr : r = 0 := by omega
+          simp [hr] at h1
+        · exact Nat.lt_of_mul_lt_mul_left h2
+      · rintro ⟨r, ⟨h1, h2⟩, rfl⟩
+        exact ⟨⟨by nlinarith, Nat.mul_lt_mul_of_pos_left h2 hp_pos⟩, dvd_mul_right p r⟩
+    rw [heq, card_image_of_injective _ (mul_right_injective₀ (by omega : p ≠ 0))]
+    simp
+  have hcard : ((Ico 1 (p * j)).filter (fun t => ¬ p ∣ t)).card = j * (p - 1) := by
+    have hge : 1 ≤ p * j := by nlinarith
+    have h1 : j - 1 + ((Ico 1 (p * j)).filter (fun t => ¬ p ∣ t)).card = p * j - 1 := by
+      simpa [hmult, htotal] using hpart
+    zify [hge, hj, hp_pos] at h1 ⊢
+    linarith
+  rw [hcard]
+  obtain ⟨k, rfl⟩ := hp
+  exact ⟨j * k, by rw [Nat.add_sub_cancel]; ring⟩
+
+/-- Key binomial supercongruence: for odd prime `p`, `C(p^(s+1), p*j) ≡ C(p^s, j) [MOD p^(2s+2)]`. -/
+private lemma choose_super (p s j : ℕ) (hp : p.Prime) (h5 : 5 ≤ p) (hj : j ≤ p ^ s) :
+    (p ^ (s + 1)).choose (p * j) ≡ (p ^ s).choose j [MOD p ^ (2 * s + 2)] := by
+  by_cases hj0 : j = 0
+  · subst hj0; simp [Nat.ModEq]
+  by_cases hjn : j = p ^ s
+  · subst hjn; rw [← pow_succ']; simp [Nat.ModEq]
+  have hj1 : 1 ≤ j := Nat.pos_of_ne_zero hj0
+  have hjlt : j < p ^ s := Nat.lt_of_le_of_ne hj hjn
+  set n := p ^ s with hn
+  set M := p * n with hM_def
+  set m := p ^ (2 * s + 2) with hm_def
+  have hM_eq : M = p ^ (s + 1) := by rw [hM_def, hn, pow_succ']
+  have hM_sq : M * M = m := by
+    rw [hM_eq, hm_def, ← pow_add]
+    congr 1; omega
+  have hodd : Odd p := hp.odd_of_ne_two (by omega)
+  set S := (Ico 1 (p * j)).filter (fun t => ¬ p ∣ t) with hS
+  -- Work in `ZMod m`.
+  apply (ZMod.natCast_eq_natCast_iff _ _ _).mp
+  rw [← hM_eq]
+  have hid := congrArg (Nat.cast (R := ZMod m)) (choose_mul_prod_not_dvd p n j hp.pos hj)
+  push_cast at hid
+  -- Rewrite `∏ t ∈ S, ((M - t : ℕ) : ZMod m)` as `∏ t ∈ S, ((t : ZMod m) - (M : ZMod m))`.
+  have hprod_neg :
+      ∏ t ∈ S, ((M - t : ℕ) : ZMod m) = ∏ t ∈ S, ((t : ZMod m) - (M : ZMod m)) := by
+    have hstep : ∀ t ∈ S, ((M - t : ℕ) : ZMod m) = (-1 : ZMod m) * ((t : ZMod m) - (M : ZMod m)) := by
+      intro t ht
+      rw [hS, mem_filter, mem_Ico] at ht
+      have htle : t ≤ M := by
+        calc t ≤ p * j := Nat.le_of_lt ht.1.2
+          _ ≤ p * n := Nat.mul_le_mul_left p hj
+      rw [Nat.cast_sub htle]
+      ring
+    rw [prod_congr rfl hstep, prod_mul_distrib, prod_const,
+      (even_card_not_dvd p j hodd).neg_one_pow, one_mul]
+  rw [hprod_neg] at hid
+  have hM0 : (M : ZMod m) * (M : ZMod m) = 0 := by
+    rw [← Nat.cast_mul, hM_sq, ZMod.natCast_self]
+  rw [prod_sub_of_sq_eq_zero S (fun t => (t : ZMod m)) (M : ZMod m) hM0] at hid
+  -- Units and inverses in `ZMod m` for elements of `S`.
+  have hunit_of_ndvd : ∀ t : ℕ, ¬ p ∣ t → IsUnit (t : ZMod m) := by
+    intro t hnd
+    have hcop : Nat.Coprime t m := by
+      rw [hm_def]
+      exact ((hp.coprime_iff_not_dvd.mpr hnd).symm).pow_right _
+    exact (ZMod.isUnit_iff_coprime t m).mpr hcop
+  have hunit_S : ∀ t ∈ S, IsUnit (t : ZMod m) := fun t ht =>
+    hunit_of_ndvd t (mem_filter.mp ht).2
+  set D : ZMod m := ∏ t ∈ S, (t : ZMod m) with hD_def
+  have hD_unit : IsUnit D := by
+    have hcop : Nat.Coprime (∏ t ∈ S, t) m := Nat.Coprime.prod_left (fun t ht => by
+      rw [hm_def]
+      exact ((hp.coprime_iff_not_dvd.mpr (mem_filter.mp ht).2).symm).pow_right _)
+    have hu := (ZMod.isUnit_iff_coprime _ m).mpr hcop
+    rw [hD_def]
+    push_cast at hu
+    exact hu
+  let inv : ℕ → ZMod m := fun t => (t : ZMod m)⁻¹
+  have hmul_inv : ∀ t ∈ S, (t : ZMod m) * inv t = 1 := by
+    intro t ht
+    exact ZMod.mul_inv_of_unit _ (hunit_S t ht)
+  have herase : ∀ t ∈ S, ∏ u ∈ S.erase t, (u : ZMod m) = D * inv t := by
+    intro t ht
+    have hmul : (t : ZMod m) * ∏ u ∈ S.erase t, (u : ZMod m) = D :=
+      Finset.mul_prod_erase S (fun u => (u : ZMod m)) ht
+    calc
+      ∏ u ∈ S.erase t, (u : ZMod m)
+          = 1 * ∏ u ∈ S.erase t, (u : ZMod m) := (one_mul _).symm
+      _ = (inv t * (t : ZMod m)) * ∏ u ∈ S.erase t, (u : ZMod m) := by
+          rw [mul_comm (inv t), hmul_inv t ht]
+      _ = inv t * ((t : ZMod m) * ∏ u ∈ S.erase t, (u : ZMod m)) := by ring
+      _ = D * inv t := by rw [hmul, mul_comm]
+  have hsum_erase :
+      ∑ t ∈ S, ∏ u ∈ S.erase t, (u : ZMod m) = D * ∑ t ∈ S, inv t := by
+    rw [mul_sum]
+    exact sum_congr rfl herase
+  rw [hsum_erase] at hid
+  -- Cancel unit `D`.
+  have hcancel :
+      (M.choose (p * j) : ZMod m) =
+        (n.choose j : ZMod m) - (n.choose j : ZMod m) * (M : ZMod m) * ∑ t ∈ S, inv t := by
+    apply hD_unit.mul_left_cancel
+    calc
+      D * (M.choose (p * j) : ZMod m)
+          = (M.choose (p * j) : ZMod m) * D := mul_comm _ _
+      _ = (n.choose j : ZMod m) * (D - (M : ZMod m) * (D * ∑ t ∈ S, inv t)) := hid
+      _ = D * ((n.choose j : ZMod m) -
+            (n.choose j : ZMod m) * (M : ZMod m) * ∑ t ∈ S, inv t) := by ring
+  -- Pair `t` with `p * j - t` on `S`.
+  have hmem_pair : ∀ t ∈ S, p * j - t ∈ S := by
+    intro t ht
+    rw [hS, mem_filter, mem_Ico] at ht ⊢
+    refine ⟨⟨by omega, by omega⟩, ?_⟩
+    intro hdvd
+    have : p ∣ t := by
+      have hsub := Nat.dvd_sub (dvd_mul_right p j) hdvd
+      rwa [Nat.sub_sub_self (Nat.le_of_lt ht.1.2)] at hsub
+    exact ht.2 this
+  have hsum_sym : ∑ t ∈ S, inv (p * j - t) = ∑ t ∈ S, inv t := by
+    refine Finset.sum_bij (fun t _ => p * j - t) hmem_pair ?_ ?_ ?_
+    · intro a ha b hb hab
+      rw [hS, mem_filter, mem_Ico] at ha hb
+      omega
+    · intro b hb
+      refine ⟨p * j - b, hmem_pair b hb, ?_⟩
+      rw [hS, mem_filter, mem_Ico] at hb
+      omega
+    · intro _ _; rfl
+  have htwo_sum :
+      (2 : ZMod m) * ∑ t ∈ S, inv t =
+        (p * j : ZMod m) * ∑ t ∈ S, inv t * inv (p * j - t) := by
+    calc
+      (2 : ZMod m) * ∑ t ∈ S, inv t
+          = (∑ t ∈ S, inv t) + (∑ t ∈ S, inv (p * j - t)) := by rw [two_mul, hsum_sym]
+      _ = ∑ t ∈ S, (inv t + inv (p * j - t)) := (sum_add_distrib).symm
+      _ = ∑ t ∈ S, (p * j : ZMod m) * (inv t * inv (p * j - t)) := by
+          apply sum_congr rfl
+          intro t ht
+          have ht' := hmem_pair t ht
+          have htle : t ≤ p * j := Nat.le_of_lt (mem_Ico.mp (mem_filter.mp ht).1).2
+          have hu1 := hunit_S t ht
+          have hu2 := hunit_S (p * j - t) ht'
+          apply (hu1.mul hu2).mul_left_cancel
+          have h1 := hmul_inv t ht
+          have h2 := hmul_inv (p * j - t) ht'
+          calc
+            ((t : ZMod m) * ((p * j - t : ℕ) : ZMod m)) * (inv t + inv (p * j - t))
+                = ((t : ZMod m) * inv t) * ((p * j - t : ℕ) : ZMod m) +
+                  (((p * j - t : ℕ) : ZMod m) * inv (p * j - t)) * (t : ZMod m) := by ring
+            _ = ((p * j - t : ℕ) : ZMod m) + (t : ZMod m) := by rw [h1, h2]; ring
+            _ = (((p * j - t + t : ℕ) : ZMod m)) := by push_cast; rfl
+            _ = ((p * j : ℕ) : ZMod m) := by rw [Nat.sub_add_cancel htle]
+            _ = (p * j : ZMod m) := by push_cast; rfl
+            _ = (p * j : ZMod m) * (((t : ZMod m) * inv t) *
+                  (((p * j - t : ℕ) : ZMod m) * inv (p * j - t))) := by rw [h1, h2]; ring
+            _ = ((t : ZMod m) * ((p * j - t : ℕ) : ZMod m)) *
+                  ((p * j : ZMod m) * (inv t * inv (p * j - t))) := by ring
+      _ = (p * j : ZMod m) * ∑ t ∈ S, inv t * inv (p * j - t) := (mul_sum ..).symm
+  -- Use `j * C(n, j) = n * C(n - 1, j - 1)` to show `2 * (LHS - RHS) = 0`.
+  have hchoose_j : n.choose j * j = n * (n - 1).choose (j - 1) := by
+    have hn1 : 1 ≤ n := by omega
+    have h := Nat.add_one_mul_choose_eq (n - 1) (j - 1)
+    rw [Nat.sub_add_cancel hn1, Nat.sub_add_cancel hj1] at h
+    linarith
+  have hzero_coeff :
+      (n.choose j : ZMod m) * (M : ZMod m) * (p * j : ZMod m) = 0 := by
+    have hnat : n.choose j * M * (p * j) = (n - 1).choose (j - 1) * m := by
+      calc
+        n.choose j * M * (p * j)
+            = (n.choose j * j) * (M * p) := by ring
+        _ = (n * (n - 1).choose (j - 1)) * (M * p) := by rw [hchoose_j]
+        _ = (n - 1).choose (j - 1) * ((p * n) * M) := by ring
+        _ = (n - 1).choose (j - 1) * (M * M) := by rw [← hM_def]
+        _ = (n - 1).choose (j - 1) * m := by rw [hM_sq]
+    have hcast : ((n.choose j * M * (p * j) : ℕ) : ZMod m) = 0 := by
+      rw [hnat, Nat.cast_mul, ZMod.natCast_self, mul_zero]
+    simpa [Nat.cast_mul] using hcast
+  have htwo_eq : (2 : ZMod m) * (M.choose (p * j) : ZMod m) = (2 : ZMod m) * (n.choose j : ZMod m) := by
+    calc
+      (2 : ZMod m) * (M.choose (p * j) : ZMod m)
+          = (2 : ZMod m) * (n.choose j : ZMod m) -
+            (n.choose j : ZMod m) * (M : ZMod m) * ((2 : ZMod m) * ∑ t ∈ S, inv t) := by
+              rw [hcancel]; ring
+      _ = (2 : ZMod m) * (n.choose j : ZMod m) -
+            ((n.choose j : ZMod m) * (M : ZMod m) * (p * j : ZMod m)) *
+              ∑ t ∈ S, inv t * inv (p * j - t) := by
+              rw [htwo_sum]; ring
+      _ = (2 : ZMod m) * (n.choose j : ZMod m) := by rw [hzero_coeff]; ring
+  have h2unit : IsUnit (2 : ZMod m) := hunit_of_ndvd 2 (by
+    intro hdvd
+    have := Nat.le_of_dvd (by decide) hdvd
+    omega)
+  exact h2unit.mul_left_cancel htwo_eq
+
+/-- For `p ∤ k`, `p^(s+1) ∣ C(p^(s+1), k)`. -/
+private lemma pow_dvd_choose_of_not_dvd (p s k : ℕ) (hp : p.Prime) (hk : k ≤ p ^ (s + 1))
+    (hnd : ¬ p ∣ k) : p ^ (s + 1) ∣ (p ^ (s + 1)).choose k := by
+  have hk0 : 1 ≤ k := by
+    by_contra h0
+    have : k = 0 := by omega
+    exact hnd (this ▸ dvd_zero p)
+  have hps : 1 ≤ p ^ (s + 1) := Nat.one_le_pow _ _ hp.pos
+  have hmul : p ^ (s + 1) ∣ (p ^ (s + 1)).choose k * k := by
+    have h := Nat.add_one_mul_choose_eq (p ^ (s + 1) - 1) (k - 1)
+    rw [Nat.sub_add_cancel hps, Nat.sub_add_cancel hk0] at h
+    exact ⟨(p ^ (s + 1) - 1).choose (k - 1), by linarith⟩
+  have hcop : Nat.Coprime (p ^ (s + 1)) k :=
+    (hp.coprime_iff_not_dvd.mpr hnd).pow_left _
+  exact hcop.dvd_of_dvd_mul_right hmul
+
+theorem main_proof : OMA.R_OeisA2426_conjecture_R1_H2_R1_H1_R1.H1 := by
+  intro p s hp h5
+  set m := p ^ (2 * s + 2) with hm_def
+  -- Show `m ∣ (a (p^(s+1)) : ℤ) - (a (p^s) : ℤ)` via `Eis.ofInt`.
+  have hdvd_eis :
+      Eis.ofInt (m : ℤ) ∣ Eis.ofInt (a (p ^ (s + 1)) : ℤ) - Eis.ofInt (a (p ^ s) : ℤ) := by
+    rw [ofInt_a_eq (p ^ (s + 1)), ofInt_a_pow_twisted p s hp h5, ← mul_sub]
+    apply dvd_mul_of_dvd_right
+    -- Split the sum over `range (p^(s+1) + 1)` by `p ∣ k`.
+    rw [← sum_filter_add_sum_filter_not (range (p ^ (s + 1) + 1)) (fun k => p ∣ k)]
+    have hdiv_sum :
+        ∑ k ∈ (range (p ^ (s + 1) + 1)).filter (fun k => p ∣ k),
+            ((p ^ (s + 1)).choose k : Eis) ^ 2 * Eis.ω ^ k =
+          ∑ j ∈ range (p ^ s + 1),
+            ((p ^ (s + 1)).choose (p * j) : Eis) ^ 2 * Eis.ω ^ (p * j) := by
+      refine sum_bij (fun k _ => k / p) ?_ ?_ ?_ ?_
+      · intro k hk
+        rw [mem_filter, mem_range] at hk
+        rw [mem_range]
+        obtain ⟨j, rfl⟩ := hk.2
+        rw [Nat.mul_div_cancel_left j hp.pos]
+        have hle : p * j ≤ p * p ^ s := by rw [← pow_succ']; omega
+        have := Nat.le_of_mul_le_mul_left hle hp.pos
+        omega
+      · intro k₁ hk₁ k₂ hk₂ h
+        rw [mem_filter] at hk₁ hk₂
+        have e1 := Nat.mul_div_cancel' hk₁.2
+        have e2 := Nat.mul_div_cancel' hk₂.2
+        have h' : k₁ / p = k₂ / p := h
+        rw [← e1, ← e2, h']
       · intro j hj
-        obtain ⟨hj_lt, ⟨k, rfl⟩⟩ := mem_filter.mp hj
-        rw [mem_range] at hj_lt
-        exact ⟨k, mem_range.mpr (by nlinarith [hp.pos]), rfl⟩
-      · intro k _
-        rw [show p * n + p * k = p * (n + k) by ring, wWeight_mul_prime hp h5]
-    have hdvd_nonmult :
-        ((p : ℤ) ^ (2 * s + 2)) ∣
-          ∑ j ∈ (range (p * n + 1)).filter (fun j => ¬ p ∣ j),
-            (((p * n).choose j : ℤ) ^ 2) * wWeight (p * n + j) := by
-      refine Finset.dvd_sum fun j hj => ?_
-      have hnd : ¬ p ∣ j := (mem_filter.mp hj).2
-      exact (choose_sq_dvd_of_not_dvd hp hnd).mul_right _
-    have hdvd_mult_diff :
-        ((p : ℤ) ^ (2 * s + 2)) ∣
-          (∑ k ∈ range (n + 1), (((p * n).choose (p * k) : ℤ) ^ 2) * wWeight (n + k)) -
-            (∑ k ∈ range (n + 1), ((n.choose k : ℤ) ^ 2) * wWeight (n + k)) := by
-      rw [← Finset.sum_sub_distrib]
-      refine Finset.dvd_sum fun k hk => ?_
-      have hkn : k ≤ n := Nat.le_of_lt_succ (mem_range.mp hk)
-      have hdiff := choose_prime_pow_sub_dvd p s k hp (by omega) hkn
-      have hsq_diff : ((p : ℤ) ^ (2 * s + 2)) ∣
-          (((p * n).choose (p * k) : ℤ) ^ 2 - (n.choose k : ℤ) ^ 2) * wWeight (n + k) := by
-        rw [show (((p * n).choose (p * k) : ℤ) ^ 2 - (n.choose k : ℤ) ^ 2) * wWeight (n + k) =
-            (((p * n).choose (p * k) : ℤ) - (n.choose k : ℤ)) *
-              ((((p * n).choose (p * k) : ℤ) + (n.choose k : ℤ)) * wWeight (n + k)) by ring]
-        exact hdiff.mul_right _
-      simpa [sub_mul] using hsq_diff
-    have hdvd_two_diff :
-        ((p : ℤ) ^ (2 * s + 2)) ∣
-          ((OeisA2426.a (p * n) : ℤ) - (OeisA2426.a n : ℤ)) * (2 * (-1 : ℤ) ^ n) := by
-      have heq : ((OeisA2426.a (p * n) : ℤ) - (OeisA2426.a n : ℤ)) * (2 * (-1 : ℤ) ^ n) =
-          ((∑ k ∈ range (n + 1), (((p * n).choose (p * k) : ℤ) ^ 2) * wWeight (n + k)) -
-            (∑ k ∈ range (n + 1), ((n.choose k : ℤ) ^ 2) * wWeight (n + k))) +
-          (∑ j ∈ (range (p * n + 1)).filter (fun j => ¬ p ∣ j),
-            (((p * n).choose j : ℤ) ^ 2) * wWeight (p * n + j)) := by
-        have h1 : ((OeisA2426.a (p * n) : ℤ) - (OeisA2426.a n : ℤ)) * (2 * (-1 : ℤ) ^ n) =
-            2 * ((-1 : ℤ) ^ n * (OeisA2426.a (p * n) : ℤ)) -
-              2 * ((-1 : ℤ) ^ n * (OeisA2426.a n : ℤ)) := by ring
-        rw [h1, hsum_pn, hsum_n, hsplit, hmult_eq]
-        ring
-      rw [heq]
-      exact dvd_add hdvd_mult_diff hdvd_nonmult
-    have hcop2_nat : Nat.Coprime (p ^ (2 * s + 2)) 2 :=
-      (hp.coprime_iff_not_dvd.mpr
-        (by intro h2; have := Nat.le_of_dvd (by decide) h2; omega)).pow_left _
-    have hiscop2 : IsCoprime ((p : ℤ) ^ (2 * s + 2)) 2 := by
-      rw [← Nat.cast_pow]
-      exact isCoprime_intCast_of_coprime hcop2_nat
-    have hiscop_factor : IsCoprime ((p : ℤ) ^ (2 * s + 2)) (2 * (-1 : ℤ) ^ n) :=
-      hiscop2.mul_right (isCoprime_neg_one_pow _ n)
-    have hdvd_diff : ((p : ℤ) ^ (2 * s + 2)) ∣ (OeisA2426.a (p * n) : ℤ) - (OeisA2426.a n : ℤ) :=
-      hiscop_factor.dvd_of_dvd_mul_right hdvd_two_diff
-    apply (Nat.modEq_iff_dvd).mpr
-    rw [Nat.cast_pow]
-    obtain ⟨c, hc⟩ := hdvd_diff
-    exact ⟨-c, by linarith⟩
-  exact main_step
+        rw [mem_range] at hj
+        refine ⟨p * j, ?_, Nat.mul_div_cancel_left j hp.pos⟩
+        rw [mem_filter, mem_range]
+        have hle : p * j ≤ p ^ (s + 1) := by
+          rw [pow_succ']
+          exact Nat.mul_le_mul_left p (by omega)
+        exact ⟨by omega, dvd_mul_right p j⟩
+      · intro k hk
+        rw [mem_filter] at hk
+        have hk' : p * (k / p) = k := Nat.mul_div_cancel' hk.2
+        rw [hk']
+    rw [hdiv_sum, add_sub_right_comm, ← sum_sub_distrib]
+    apply dvd_add
+    · -- `p ∣ k` terms: `C(p^(s+1), p*j)² - C(p^s, j)²` is divisible by `m`.
+      apply Finset.dvd_sum
+      intro j hj
+      rw [← sub_mul]
+      apply dvd_mul_of_dvd_left
+      have hjle : j ≤ p ^ s := Nat.le_of_lt_succ (mem_range.mp hj)
+      have hcong := choose_super p s j hp h5 hjle
+      have hdvd_int : (m : ℤ) ∣ (((p ^ (s + 1)).choose (p * j) : ℤ) - ((p ^ s).choose j : ℤ)) :=
+        Nat.modEq_iff_dvd.mp hcong.symm
+      obtain ⟨q, hq⟩ := hdvd_int
+      have hdiff : ((p ^ (s + 1)).choose (p * j) : Eis) - ((p ^ s).choose j : Eis) =
+          Eis.ofInt (m : ℤ) * Eis.ofInt q := by
+        rw [← map_mul, ← hq, map_sub, Eis.ofInt_natCast, Eis.ofInt_natCast]
+      refine ⟨Eis.ofInt q * (((p ^ (s + 1)).choose (p * j) : Eis) + ((p ^ s).choose j : Eis)), ?_⟩
+      calc
+        ((p ^ (s + 1)).choose (p * j) : Eis) ^ 2 - ((p ^ s).choose j : Eis) ^ 2
+            = (((p ^ (s + 1)).choose (p * j) : Eis) - ((p ^ s).choose j : Eis)) *
+              (((p ^ (s + 1)).choose (p * j) : Eis) + ((p ^ s).choose j : Eis)) := by ring
+        _ = (Eis.ofInt (m : ℤ) * Eis.ofInt q) *
+              (((p ^ (s + 1)).choose (p * j) : Eis) + ((p ^ s).choose j : Eis)) := by rw [hdiff]
+        _ = Eis.ofInt (m : ℤ) *
+              (Eis.ofInt q * (((p ^ (s + 1)).choose (p * j) : Eis) + ((p ^ s).choose j : Eis))) := by
+              ring
+    · -- `p ∤ k` terms: `p^(s+1) ∣ C(p^(s+1), k)`, so `m = (p^(s+1))² ∣ C(p^(s+1), k)²`.
+      apply Finset.dvd_sum
+      intro k hk
+      rw [mem_filter, mem_range] at hk
+      apply dvd_mul_of_dvd_left
+      have h1 := pow_dvd_choose_of_not_dvd p s k hp (by omega) hk.2
+      obtain ⟨q, hq⟩ := h1
+      have hm_eq : m = p ^ (s + 1) * p ^ (s + 1) := by
+        rw [hm_def, ← pow_add]; congr 1; omega
+      refine ⟨(q : Eis) ^ 2, ?_⟩
+      rw [Eis.ofInt_natCast, hq, hm_eq]
+      push_cast
+      ring
+  rw [← map_sub] at hdvd_eis
+  have hdvd_z : (m : ℤ) ∣ (a (p ^ (s + 1)) : ℤ) - (a (p ^ s) : ℤ) :=
+    Eis.dvd_int_of_ofInt_dvd hdvd_eis
+  exact (Nat.modEq_iff_dvd.mpr hdvd_z).symm
+
+end OeisA2426Supercongruence
+
+theorem OMA.solution : OMA.R_OeisA2426_conjecture_R1_H2_R1_H1_R1.H1 :=
+  OeisA2426Supercongruence.main_proof

@@ -87,47 +87,29 @@ def ok (n : ℕ) : Bool := srch (w n) 2 620
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-theorem chunk0 : loop ok 1 100 = true := by decide +kernel
+theorem chunks : loop ok 1 100 = true ∧ loop ok 101 100 = true ∧ loop ok 201 100 = true ∧ loop ok 301 100 = true ∧ loop ok 401 100 = true ∧ loop ok 501 100 = true ∧ loop ok 601 43 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem chunk1 : loop ok 101 100 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem chunk2 : loop ok 201 100 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem chunk3 : loop ok 301 100 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem chunk4 : loop ok 401 100 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem chunk5 : loop ok 501 100 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem chunk6 : loop ok 601 43 = true := by decide +kernel
 
 lemma ok_all : ∀ n, 1 ≤ n → n ≤ 643 → ok n = true := by
   intro n hlo hhi
   by_cases c0 : n < 101
-  · exact loop_spec chunk0 n (by omega) (by omega)
+  · exact loop_spec chunks.1 n (by omega) (by omega)
   by_cases c1 : n < 201
-  · exact loop_spec chunk1 n (by omega) (by omega)
+  · exact loop_spec chunks.2.1 n (by omega) (by omega)
   by_cases c2 : n < 301
-  · exact loop_spec chunk2 n (by omega) (by omega)
+  · exact loop_spec chunks.2.2.1 n (by omega) (by omega)
   by_cases c3 : n < 401
-  · exact loop_spec chunk3 n (by omega) (by omega)
+  · exact loop_spec chunks.2.2.2.1 n (by omega) (by omega)
   by_cases c4 : n < 501
-  · exact loop_spec chunk4 n (by omega) (by omega)
+  · exact loop_spec chunks.2.2.2.2.1 n (by omega) (by omega)
   by_cases c5 : n < 601
-  · exact loop_spec chunk5 n (by omega) (by omega)
-  exact loop_spec chunk6 n (by omega) (by omega)
+  · exact loop_spec chunks.2.2.2.2.2.1 n (by omega) (by omega)
+  exact loop_spec chunks.2.2.2.2.2.2 n (by omega) (by omega)
 
 end OMA.P_a227908
 
