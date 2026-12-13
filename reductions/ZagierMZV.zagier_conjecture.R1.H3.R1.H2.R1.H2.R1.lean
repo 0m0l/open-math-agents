@@ -212,13 +212,13 @@ private lemma mzv_tsum_split (p : ℕ → Prop) (a : ℕ) (s : List ℕ) :
 
 private lemma mzv_empty_tuple_tsum (p : (Fin 0 → ℕ) → Prop) (h : ∀ f, p f) :
     (∑' _ : Subtype p, (1 : ℝ)) = 1 := by
-  let e : Subtype p ≃ PUnit :=
+  let e : Subtype p ≃ PUnit.{1} :=
     { toFun := fun _ => PUnit.unit
       invFun := fun _ => ⟨Fin.elim0, h _⟩
       left_inv := fun _ => Subtype.ext (funext fun i => Fin.elim0 i)
       right_inv := fun _ => Subsingleton.elim _ _ }
   calc
-    _ = ∑' _ : PUnit, (1 : ℝ) := e.tsum_eq (fun _ => (1 : ℝ))
+    _ = ∑' _ : PUnit.{1}, (1 : ℝ) := e.tsum_eq (fun _ => (1 : ℝ))
     _ = 1 := by rw [tsum_fintype, Fintype.univ_punit, Finset.sum_singleton]
 
 private lemma mzv_aux_descending (s : List ℕ) (b : ℕ) :
@@ -248,7 +248,7 @@ private lemma mzv_aux_descending (s : List ℕ) (b : ℕ) :
           refine ⟨hf, ?_⟩
           intro i
           by_cases hi : i = 0
-          · simpa only [hi] using hHead
+          · subst i; exact hHead
           · have hpos : (0 : Fin (s.length + 1)) < i :=
               lt_of_le_of_ne (Fin.zero_le i) (Ne.symm hi)
             exact (hf hpos).trans hHead
@@ -284,7 +284,7 @@ private lemma mzv_descending (s : List ℕ) :
   | cons a s =>
     let e : {f : Fin (s.length + 1) → ℕ // StrictAnti f ∧ True} ≃
         {f : Fin (s.length + 1) → ℕ // StrictAnti f} :=
-      (Equiv.refl _).subtypeEquiv (fun _ => and_true _)
+      (Equiv.refl _).subtypeEquiv (fun _ => ⟨fun h => h.1, fun h => ⟨h, trivial⟩⟩)
     rw [ZagierMZV.multiZeta]
     calc
       _ = ∑' n : {n : ℕ // True},
