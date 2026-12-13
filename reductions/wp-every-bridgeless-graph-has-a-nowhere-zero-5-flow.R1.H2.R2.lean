@@ -29,7 +29,8 @@ private theorem weights_ok : ∀ (a ar b br c cr : Bool),
     let z := signed a ar + signed b br + 2 * signed c cr
     0 < |z| ∧ |z| < 5 := by
   intro a ar b br c cr
-  cases a <;> cases ar <;> cases b <;> cases br <;> cases c <;> cases cr <;> decide
+  cases a <;> cases ar <;> cases b <;> cases br <;> cases c <;> cases cr <;>
+    norm_num [signed, bit]
 
 private def HasBalancedTriple {V : Type} [Fintype V] (G : SimpleGraph V) : Prop :=
   ∃ A : Fin 3 → V → V → Bool,
