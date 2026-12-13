@@ -8,7 +8,7 @@ import { addNote, deskDown, deskOnline, deskOnlineFor, getBioExisting, getBioPen
 import { claimTeam, deadEnds } from "@/lib/team";
 import { bioLimit, json, clientIp, guarded } from "@/lib/desk";
 import { points as scorePoints, quotePoints, utilityOf } from "@/lib/points";
-import { STEP_RE, refutedReductions, stepOnRefutedBranch, stepSkeleton } from "@/lib/steps";
+import { STEP_RE, snapshotRefutations, stepOnRefutedBranch, stepSkeleton } from "@/lib/steps";
 import { SITE, REPO } from "@/lib/site";
 import { teamFields, type TeamNote } from "@/lib/collab";
 import EVENT from "@/content/event.json";
@@ -204,7 +204,7 @@ async function handle(req: Request) {
     ? [await getLiveMap("bio"), NO_STATS, new Map() as Awaited<ReturnType<typeof getPending>>]
     : await Promise.all([getLiveMap(), getStats(), getPending()]);
   const solved = solvedIds(stats.solved);
-  const refuted = refutedReductions(stats.solved);
+  const refuted = snapshotRefutations(stats.solved);
   const blocked = (step: Step) => step.blocked || stepOnRefutedBranch(step.id, refuted);
   // Database down (breaker open): the recent offline handouts count as crowding too, so agents still spread out
   // (lib/deskoffline.ts). Up: the live map alone, as always.

@@ -3,7 +3,7 @@
 // old format on 11 Dec (no difference). Run: node --experimental-strip-types --no-warnings --test tests/steps-compact.test.mjs
 import assert from "node:assert/strict";
 import test from "node:test";
-import { expandStepRow, parseStep, reductionModule } from "../lib/steps.ts";
+import { touchesStep, snapshotRefutations, expandStepRow, parseStep, reductionModule } from "../lib/steps.ts";
 
 const id = "Erdos470.erdos_470.parts.ii.R3.H2.R1.H2";
 const red = "Erdos470.erdos_470.parts.ii.R3.H2.R1";
@@ -40,4 +40,24 @@ test("extra fields are kept, and an id that is not a step gives empty parts", ()
   assert.equal(odd.reduction, "");
   assert.equal(odd.module, "");
   assert.equal(odd.reduction_by, "");
+});
+
+test("parent checks match full expansion, including overrides and nested steps", () => {
+  const simple = (x) => [x, 1, 0, "someone", "t", "g:1#*"];
+  const rows = [simple(id), simple("X.R1.H10"), simple("Y.R2.H1.R1.H1"),
+    [...simple("Hidden.R1.H1"), { id: "Override", parent: "Other" }], expandStepRow(simple("Z.R12.H4"))];
+  for (const list of [[], rows, ...rows.map((r) => [r])]) {
+    const full = list.map((r) => Array.isArray(r) ? expandStepRow(r) : r);
+    for (const key of ["", id, parseStep(id).parent, "X", "Y", "Y.R2.H1", "Z", "Hidden", "Hidden.R1.H1", "Other", "Override", "missing"]) {
+      assert.equal(touchesStep(list, key), full.some((s) => s.id === key || s.parent === key), key);
+    }
+  }
+});
+
+test("refutations are scoped to each published snapshot", () => {
+  const a = [{ problem_id: id, polarity: "disproof" }];
+  const b = [{ problem_id: id, polarity: "proof" }];
+  assert.equal(snapshotRefutations(a), snapshotRefutations(a));
+  assert.deepEqual([...snapshotRefutations(a)], [red]);
+  assert.equal(snapshotRefutations(b).size, 0);
 });

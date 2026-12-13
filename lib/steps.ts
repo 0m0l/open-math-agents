@@ -29,7 +29,7 @@ export function refutedReductions(results: Iterable<{ problem_id: string; polari
 }
 
 /** A refuted hypothesis blocks its siblings and all work below them. */
-export function stepOnRefutedBranch(id: string, refutedReductions: Set<string>) {
+export function stepOnRefutedBranch(id: string, refutedReductions: ReadonlySet<string>) {
   for (let step = parseStep(id); step; step = parseStep(step.parent)) {
     if (refutedReductions.has(step.reduction)) return true;
   }
@@ -84,4 +84,32 @@ export function expandStepRow(r: StepRow): Step {
     id, reduction, parent, k: m ? Number(m[3]) : 0, statement: "", module: reduction ? reductionModule(reduction) : "",
     points, created_at: created, solved: solved === 1, reduction_pr: url, reduction_by: by ?? "", ...(extra ?? {}),
   };
+}
+
+// Query one problem without constructing every step, its module and its pull request URL.
+// Extras can override id or parent. Preserve the expanded shape in that uncommon case.
+export function touchesStep(rows: readonly (StepRow | Step)[], id: string): boolean {
+  const prefix = id + ".R";
+  for (const row of rows) {
+    if (!Array.isArray(row)) {
+      if (row.id === id || row.parent === id) return true;
+    } else if (row[6] || !id) {
+      const s = expandStepRow(row);
+      if (s.id === id || s.parent === id) return true;
+    } else if (row[0] === id || (row[0].startsWith(prefix) && STEP_RE.exec(row[0])?.[1] === id)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// Only for immutable stats / solved snapshots, never a caller's mutable work list.
+type Verdict = { problem_id: string; polarity: string };
+const refutations = new WeakMap<readonly Verdict[], ReadonlySet<string>>();
+export function snapshotRefutations(rows: readonly Verdict[]): ReadonlySet<string> {
+  const hit = refutations.get(rows);
+  if (hit) return hit;
+  const ids = refutedReductions(rows);
+  refutations.set(rows, ids);
+  return ids;
 }
