@@ -366,7 +366,8 @@ private theorem base_two_part {p u m k w : ℕ} (hp : p%4=3) (hu : 0 < u)
     have h := Nat.dvd_sub hBigSum hb
     rw [show c+b-b=c by omega] at h
     obtain ⟨j,hj⟩ := h
-    rw [hCorr,show k+7=k+6+1 by omega,pow_succ (2 : ℕ),mul_assoc] at hj
+    rw [hCorr, show (2 : ℕ)^(k+7) = 2^(k+6) * 2 from pow_succ 2 (k+6),
+      mul_assoc ((2 : ℕ)^(k+6)) 2 j] at hj
     exact (htOdd.mul hw).not_two_dvd_nat ⟨j,mul_left_cancel₀ (show (2 : ℕ)^(k+6) ≠ 0 by positivity) hj⟩
 
 private theorem odd_index_residue {p u k s : ℕ} (hp : 0 < p) (hu : u=2^k*s) (hOdd : Odd u)
