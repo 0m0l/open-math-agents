@@ -63,6 +63,7 @@ echo '{"asOf": "2099-01-01T00:00:00Z", "earliest": {}}' > "$fx/order.json"; expo
 echo '{"earliest": {}}' > "$fx/receipts.json"; export BATCH_RECEIPTS_FILE="$fx/receipts.json"   # the site's queue: no receipts
 
 setup() {  # main: statements/old.lean, statements/s2.lean, a stub credit; PR 7 head: the batch
+  rm -f "$fx/bc.last-push"   # new origin, independent push clock
   rm -rf "$fx/origin.git" "$fx/seed" "$fx/ws" "$fx/bc" "$fx/comment.json" "$fx/closed" "$fx/credits.log" "$fx/pending"
   git init -q --bare -b main "$fx/origin.git"
   git init -q -b main "$fx/seed"
@@ -109,6 +110,47 @@ due_now() {  # the held credit of batch 7 is due now: its ok marker says so (as 
     git --git-dir="$fx/origin.git" update-ref refs/tags/batch-credit/ok/7/1 "$c"
   done
 }
+
+# A failed POST may already have published the report. Only a clear refusal is safe to retry.
+(
+  mkdir "$fx/delivery"
+  export PATH="$fx/delivery:$PATH" FX="$fx"
+  printf '#!/bin/sh\nexit 0\n' > "$fx/delivery/sleep"
+  cat > "$fx/delivery/gh" <<'STUB'
+#!/usr/bin/env bash
+case " $* " in
+  *" -X POST "*"/comments "*)
+    echo post >> "$FX/posts"
+    if [[ $MODE == refused && $(wc -l < "$FX/posts") -eq 1 ]]; then
+      printf 'HTTP/2.0 429 Too Many Requests\r\n\r\n{}'; exit 1
+    fi
+    [[ $MODE != refused ]] || exit 0
+    if [[ $MODE == missing ]]; then printf 'HTTP/2.0 502 Bad Gateway\r\n\r\n{}'; exit 1; fi
+    jq -c '. + {user:{login:"github-actions[bot]"},id:71}' "$BC/comment.json" >> "$FX/sent"
+    exit 1 ;;
+  *"/comments?"*)
+    if [[ $MODE == unreadable ]]; then exit 1; fi
+    if [[ $MODE == spoof ]]; then jq -s 'map(.user.login="other")' "$FX/sent"; exit 0; fi
+    if [[ $MODE == older ]]; then jq -s 'map(.body |= sub("batch-report [0-9a-f]+";"batch-report earlier"))' "$FX/sent"; exit 0; fi
+    echo '[]'; jq -s . "$FX/sent" ;;
+  *) exec "$FX/bin/gh" "$@" ;;
+esac
+STUB
+  chmod +x "$fx/delivery/"*
+  for MODE in lost unreadable spoof refused missing older; do
+    export MODE
+    setup
+    : > "$fx/posts"; : > "$fx/sent"
+    run || fail "report $MODE: $(tail -3 "$fx/err")"
+    if [[ $MODE == refused ]]; then
+      (( $(wc -l < "$fx/posts") == 2 )) || fail "refused report not retried"
+    else
+      (( $(wc -l < "$fx/posts") == 1 )) || fail "$MODE: repeated POST"
+      if [[ $MODE == lost ]]; then grep -q 'found comment 71' "$fx/err" || fail "missing receipt"
+      else grep -q 'delivery uncertain' "$fx/err" || fail "$MODE: unverified receipt"; fi
+    fi
+  done
+)
 
 # 1. Not titled [batch]: nothing happens (anyone may send a batch; the title is the opt-in).
 TITLE="seven files" setup; rc=0; run || rc=$?
@@ -233,7 +275,7 @@ jq -r .body "$fx/comment.json" | grep -qF 'none merged: its checks need more tim
 # (the same, the pull request's head changed meanwhile: not closed unseen; left open, no comment)
 setup; main0=$(git --git-dir="$fx/origin.git" rev-parse main)
 dl=$(( $(date +%s) + 45 ))
-sed -i "s/ < [0-9]* ));/ < $(( dl - 29 )) ));/" "$fx/slow-reject.sh"
+sed -i.bak "s/ < [0-9]* ));/ < $(( dl - 29 )) ));/" "$fx/slow-reject.sh"
 rc=0; SLOW_MOVE_HEAD=1 CHECK="$fx/slow-reject.sh" BATCH_CHECK_MAX=30 BATCH_FULL_WINDOW=40 BATCH_PR_DEADLINE=$dl run || rc=$?
 [[ $rc == 1 && ! -e $fx/comment.json && ! -e $fx/closed ]] && grep -q '#7: no file accepted before the run.s limit, and it changed while it was checked: left open' "$fx/err" ||
   fail "too slow, head moved: rc $rc: $(tail -3 "$fx/err")"
