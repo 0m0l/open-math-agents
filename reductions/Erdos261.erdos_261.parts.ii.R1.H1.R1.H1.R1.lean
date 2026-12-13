@@ -123,7 +123,9 @@ private theorem orbit_shape (step : ℕ × ℕ → ℕ × ℕ)
     (n j : ℕ) :
     (step^[j] (n+1,2*n)).1 = n+1+j ∧ (step^[j] (n+1,2*n)).2 % 2 = 0 := by
   induction j with
-  | zero => simp only [Function.iterate_zero_apply]; exact ⟨by omega, by omega⟩
+  | zero =>
+    change n+1 = n+1+0 ∧ (2*n)%2 = 0
+    exact ⟨rfl, by omega⟩
   | succ j ih =>
     rw [Function.iterate_succ_apply']
     let s := (step^[j] (n+1,2*n))
@@ -168,7 +170,8 @@ private theorem hit_residue (step : ℕ × ℕ → ℕ × ℕ)
       rw [Function.iterate_succ_apply', Function.iterate_succ_apply'] at hhit
       change (step (step s)).2 = n+1+j+2 at hhit
       rw [hs] at hhit
-      exact two_move_hit_residue step hstep (by omega) h.2 hhit
+      have hk : (n+1+j)%2 = 0 := by omega
+      exact two_move_hit_residue step hstep (k := n+1+j) (r := s.2) hk h.2 hhit
 
 private theorem small_even_hit {n : ℕ} (hn : 0 < n) (hsmall : n < 10) (he : Even n) :
     let step := fun p : ℕ × ℕ =>
