@@ -217,16 +217,6 @@ private lemma prime_of_lucasCheck {p a : ℕ} {fs : List (ℕ × ℕ)}
   have htot_pos : 0 < p.totient := Nat.totient_pos.mpr (by omega)
   exact prime_of_totient_ge hp2 (Nat.le_of_dvd htot_pos hlag)
 
-private lemma all_primes_nil : ∀ qe ∈ ([] : List (ℕ × ℕ)), qe.1.Prime := by
-  intro _ h; simp at h
-
-private lemma all_primes_cons {q e : ℕ} {rest : List (ℕ × ℕ)} (hq : q.Prime)
-    (hrest : ∀ qe ∈ rest, qe.1.Prime) : ∀ qe ∈ (q, e) :: rest, qe.1.Prime := by
-  intro qe hqe
-  rcases List.mem_cons.mp hqe with rfl | htail
-  · exact hq
-  · exact hrest qe htail
-
 private lemma sp_2 : Nat.Prime 2 := by norm_num
 
 private lemma sp_3 : Nat.Prime 3 := by norm_num
@@ -275,11 +265,7 @@ private lemma sp_83 : Nat.Prime 83 := by norm_num
 
 private lemma sp_89 : Nat.Prime 89 := by norm_num
 
-private lemma sp_97 : Nat.Prime 97 := by norm_num
-
 private lemma sp_101 : Nat.Prime 101 := by norm_num
-
-private lemma sp_103 : Nat.Prime 103 := by norm_num
 
 private lemma sp_107 : Nat.Prime 107 := by norm_num
 
@@ -288,8 +274,6 @@ private lemma sp_109 : Nat.Prime 109 := by norm_num
 private lemma sp_113 : Nat.Prime 113 := by norm_num
 
 private lemma sp_127 : Nat.Prime 127 := by norm_num
-
-private lemma sp_131 : Nat.Prime 131 := by norm_num
 
 private lemma sp_137 : Nat.Prime 137 := by norm_num
 
@@ -319,15 +303,9 @@ private lemma sp_211 : Nat.Prime 211 := by norm_num
 
 private lemma sp_223 : Nat.Prime 223 := by norm_num
 
-private lemma sp_227 : Nat.Prime 227 := by norm_num
-
-private lemma sp_229 : Nat.Prime 229 := by norm_num
-
 private lemma sp_233 : Nat.Prime 233 := by norm_num
 
 private lemma sp_239 : Nat.Prime 239 := by norm_num
-
-private lemma sp_241 : Nat.Prime 241 := by norm_num
 
 private lemma sp_257 : Nat.Prime 257 := by norm_num
 
@@ -337,13 +315,9 @@ private lemma sp_269 : Nat.Prime 269 := by norm_num
 
 private lemma sp_271 : Nat.Prime 271 := by norm_num
 
-private lemma sp_277 : Nat.Prime 277 := by norm_num
-
 private lemma sp_281 : Nat.Prime 281 := by norm_num
 
 private lemma sp_283 : Nat.Prime 283 := by norm_num
-
-private lemma sp_293 : Nat.Prime 293 := by norm_num
 
 private lemma sp_307 : Nat.Prime 307 := by norm_num
 
@@ -357,49 +331,25 @@ private lemma sp_331 : Nat.Prime 331 := by norm_num
 
 private lemma sp_337 : Nat.Prime 337 := by norm_num
 
-private lemma sp_347 : Nat.Prime 347 := by norm_num
-
 private lemma sp_353 : Nat.Prime 353 := by norm_num
 
-private lemma sp_367 : Nat.Prime 367 := by norm_num
-
-private lemma sp_373 : Nat.Prime 373 := by norm_num
-
-private lemma sp_397 : Nat.Prime 397 := by norm_num
-
 private lemma sp_401 : Nat.Prime 401 := by norm_num
-
-private lemma sp_409 : Nat.Prime 409 := by norm_num
 
 private lemma sp_421 : Nat.Prime 421 := by norm_num
 
 private lemma sp_431 : Nat.Prime 431 := by norm_num
 
-private lemma sp_433 : Nat.Prime 433 := by norm_num
-
 private lemma sp_439 : Nat.Prime 439 := by norm_num
 
 private lemma sp_443 : Nat.Prime 443 := by norm_num
-
-private lemma sp_449 : Nat.Prime 449 := by norm_num
 
 private lemma sp_457 : Nat.Prime 457 := by norm_num
 
 private lemma sp_463 : Nat.Prime 463 := by norm_num
 
-private lemma sp_467 : Nat.Prime 467 := by norm_num
-
 private lemma sp_479 : Nat.Prime 479 := by norm_num
 
 private lemma sp_487 : Nat.Prime 487 := by norm_num
-
-private lemma sp_503 : Nat.Prime 503 := by norm_num
-
-private lemma sp_509 : Nat.Prime 509 := by norm_num
-
-private lemma sp_523 : Nat.Prime 523 := by norm_num
-
-private lemma sp_541 : Nat.Prime 541 := by norm_num
 
 private lemma sp_547 : Nat.Prime 547 := by norm_num
 
@@ -407,11 +357,7 @@ private lemma sp_563 : Nat.Prime 563 := by norm_num
 
 private lemma sp_569 : Nat.Prime 569 := by norm_num
 
-private lemma sp_571 : Nat.Prime 571 := by norm_num
-
 private lemma sp_577 : Nat.Prime 577 := by norm_num
-
-private lemma sp_593 : Nat.Prime 593 := by norm_num
 
 private lemma sp_607 : Nat.Prime 607 := by norm_num
 
@@ -421,8 +367,6 @@ private lemma sp_619 : Nat.Prime 619 := by norm_num
 
 private lemma sp_631 : Nat.Prime 631 := by norm_num
 
-private lemma sp_641 : Nat.Prime 641 := by norm_num
-
 private lemma sp_643 : Nat.Prime 643 := by norm_num
 
 private lemma sp_647 : Nat.Prime 647 := by norm_num
@@ -431,11 +375,7 @@ private lemma sp_653 : Nat.Prime 653 := by norm_num
 
 private lemma sp_659 : Nat.Prime 659 := by norm_num
 
-private lemma sp_661 : Nat.Prime 661 := by norm_num
-
 private lemma sp_677 : Nat.Prime 677 := by norm_num
-
-private lemma sp_683 : Nat.Prime 683 := by norm_num
 
 private lemma sp_691 : Nat.Prime 691 := by norm_num
 
@@ -447,11 +387,7 @@ private lemma sp_739 : Nat.Prime 739 := by norm_num
 
 private lemma sp_757 : Nat.Prime 757 := by norm_num
 
-private lemma sp_773 : Nat.Prime 773 := by norm_num
-
 private lemma sp_809 : Nat.Prime 809 := by norm_num
-
-private lemma sp_811 : Nat.Prime 811 := by norm_num
 
 private lemma sp_857 : Nat.Prime 857 := by norm_num
 
@@ -461,19 +397,9 @@ private lemma sp_907 : Nat.Prime 907 := by norm_num
 
 private lemma sp_911 : Nat.Prime 911 := by norm_num
 
-private lemma sp_941 : Nat.Prime 941 := by norm_num
-
-private lemma sp_953 : Nat.Prime 953 := by norm_num
-
 private lemma sp_967 : Nat.Prime 967 := by norm_num
 
-private lemma sp_971 : Nat.Prime 971 := by norm_num
-
 private lemma sp_991 : Nat.Prime 991 := by norm_num
-
-private lemma pr_0 : Nat.Prime 1667 := by norm_num
-
-private lemma pr_1 : Nat.Prime 13337 := by norm_num
 
 private lemma pr_2 : Nat.Prime 346763 := by norm_num
 
@@ -493,8 +419,6 @@ private lemma pr_7 : Nat.Prime 4608480251 :=
 private lemma pr_8 : Nat.Prime 6144640331 :=
   prime_of_lucasCheck (a := 2) (fs := [(2, 1), (5, 1), (53, 1), (71, 1), (283, 1), (577, 1)]) (by decide +kernel) (by simp [sp_2, sp_5, sp_53, sp_71, sp_283, sp_577])
 
-private lemma pr_9 : Nat.Prime 2017 := by norm_num
-
 private lemma pr_10 : Nat.Prime 8069 := by norm_num
 
 private lemma pr_11 : Nat.Prime 95189 := by norm_num
@@ -509,8 +433,6 @@ private lemma pr_14 : Nat.Prime 921696049 :=
 
 private lemma pr_15 : Nat.Prime 9216960491 :=
   prime_of_lucasCheck (a := 2) (fs := [(2, 1), (5, 1), (921696049, 1)]) (by decide +kernel) (by simp [sp_2, sp_5, pr_14])
-
-private lemma pr_16 : Nat.Prime 16097 := by norm_num
 
 private lemma pr_17 : Nat.Prime 4088639 := by norm_num
 
@@ -535,8 +457,6 @@ private lemma pr_24 : Nat.Prime 438527 := by norm_num
 private lemma pr_25 : Nat.Prime 15361600811 :=
   prime_of_lucasCheck (a := 2) (fs := [(2, 1), (5, 1), (31, 1), (113, 1), (438527, 1)]) (by decide +kernel) (by simp [sp_2, sp_5, sp_31, sp_113, pr_24])
 
-private lemma pr_26 : Nat.Prime 3181 := by norm_num
-
 private lemma pr_27 : Nat.Prime 19087 := by norm_num
 
 private lemma pr_28 : Nat.Prime 4811701 := by norm_num
@@ -550,16 +470,12 @@ private lemma pr_30 : Nat.Prime 9918821194603 :=
 private lemma pr_31 : Nat.Prime 19837642389193 :=
   prime_of_lucasCheck (a := 5) (fs := [(2, 3), (3, 3), (19087, 1), (4811701, 1)]) (by decide +kernel) (by simp [sp_2, sp_3, pr_27, pr_28])
 
-private lemma pr_32 : Nat.Prime 40763 := by norm_num
-
 private lemma pr_33 : Nat.Prime 81527 := by norm_num
 
 private lemma pr_34 : Nat.Prime 29756463583783 :=
   prime_of_lucasCheck (a := 5) (fs := [(2, 1), (3, 1), (13, 1), (67, 1), (211, 1), (331, 1), (81527, 1)]) (by decide +kernel) (by simp [sp_2, sp_3, sp_13, sp_67, sp_211, sp_331, pr_33])
 
 private lemma pr_35 : Nat.Prime 5701 := by norm_num
-
-private lemma pr_36 : Nat.Prime 2467 := by norm_num
 
 private lemma pr_37 : Nat.Prime 148021 := by norm_num
 
@@ -659,8 +575,6 @@ private lemma pr_72 : Nat.Prime 2609 := by norm_num
 private lemma pr_73 : Nat.Prime 20788513 :=
   prime_of_lucasCheck (a := 10) (fs := [(2, 5), (3, 1), (83, 1), (2609, 1)]) (by decide +kernel) (by simp [sp_2, sp_3, sp_83, pr_72])
 
-private lemma pr_74 : Nat.Prime 358289 := by norm_num
-
 private lemma pr_75 : Nat.Prime 8598937 := by norm_num
 
 private lemma pr_76 : Nat.Prime 34395749 :=
@@ -668,8 +582,6 @@ private lemma pr_76 : Nat.Prime 34395749 :=
 
 private lemma pr_77 : Nat.Prime 683952409579984665137 :=
   prime_of_lucasCheck (a := 3) (fs := [(2, 4), (191, 1), (313, 1), (20788513, 1), (34395749, 1)]) (by decide +kernel) (by simp [sp_2, sp_191, sp_313, pr_73, pr_76])
-
-private lemma pr_78 : Nat.Prime 3407 := by norm_num
 
 private lemma pr_79 : Nat.Prime 149909 := by norm_num
 
@@ -721,8 +633,6 @@ private lemma pr_95 : Nat.Prime 2051857228739953995377 :=
 
 private lemma pr_96 : Nat.Prime 84299 := by norm_num
 
-private lemma pr_97 : Nat.Prime 640691 := by norm_num
-
 private lemma pr_98 : Nat.Prime 1281383 := by norm_num
 
 private lemma pr_99 : Nat.Prime 30753193 :=
@@ -740,10 +650,6 @@ private lemma pr_102 : Nat.Prime 165502864596926599 :=
 private lemma pr_103 : Nat.Prime 2393833433529946327937 :=
   prime_of_lucasCheck (a := 3) (fs := [(2, 7), (113, 1), (165502864596926599, 1)]) (by decide +kernel) (by simp [sp_2, sp_113, pr_102])
 
-private lemma pr_104 : Nat.Prime 1063 := by norm_num
-
-private lemma pr_105 : Nat.Prime 4253 := by norm_num
-
 private lemma pr_106 : Nat.Prime 1939369 := by norm_num
 
 private lemma pr_107 : Nat.Prime 1497192869 :=
@@ -752,11 +658,7 @@ private lemma pr_107 : Nat.Prime 1497192869 :=
 private lemma pr_108 : Nat.Prime 2735809638319938660497 :=
   prime_of_lucasCheck (a := 3) (fs := [(2, 4), (23, 1), (101, 2), (677, 1), (719, 1), (1497192869, 1)]) (by decide +kernel) (by simp [sp_2, sp_23, sp_101, sp_677, sp_719, pr_107])
 
-private lemma pr_109 : Nat.Prime 88301 := by norm_num
-
 private lemma pr_110 : Nat.Prime 529807 := by norm_num
-
-private lemma pr_111 : Nat.Prime 4327 := by norm_num
 
 private lemma pr_112 : Nat.Prime 250967 := by norm_num
 
@@ -785,8 +687,6 @@ private lemma pr_121 : Nat.Prime 37049 := by norm_num
 
 private lemma pr_122 : Nat.Prime 24109 := by norm_num
 
-private lemma pr_123 : Nat.Prime 48731 := by norm_num
-
 private lemma pr_124 : Nat.Prime 97463 := by norm_num
 
 private lemma pr_125 : Nat.Prime 1586470895254391 :=
@@ -794,8 +694,6 @@ private lemma pr_125 : Nat.Prime 1586470895254391 :=
 
 private lemma pr_126 : Nat.Prime 3761738252689915658177 :=
   prime_of_lucasCheck (a := 3) (fs := [(2, 6), (37049, 1), (1586470895254391, 1)]) (by decide +kernel) (by simp [sp_2, pr_121, pr_125])
-
-private lemma pr_127 : Nat.Prime 19421 := by norm_num
 
 private lemma pr_128 : Nat.Prime 699157 := by norm_num
 
@@ -842,8 +740,6 @@ private lemma pr_144 : Nat.Prime 52367141 :=
 private lemma pr_145 : Nat.Prime 4787666867059892655857 :=
   prime_of_lucasCheck (a := 3) (fs := [(2, 4), (137, 1), (3457, 1), (12064939, 1), (52367141, 1)]) (by decide +kernel) (by simp [sp_2, sp_137, pr_140, pr_142, pr_144])
 
-private lemma pr_146 : Nat.Prime 2689 := by norm_num
-
 private lemma pr_147 : Nat.Prime 451753 := by norm_num
 
 private lemma pr_148 : Nat.Prime 867365761 :=
@@ -858,8 +754,6 @@ private lemma pr_151 : Nat.Prime 5129643071849884988417 :=
   prime_of_lucasCheck (a := 3) (fs := [(2, 10), (867365761, 1), (5775437869, 1)]) (by decide +kernel) (by simp [sp_2, pr_148, pr_150])
 
 private lemma pr_152 : Nat.Prime 1218901 := by norm_num
-
-private lemma pr_153 : Nat.Prime 224351 := by norm_num
 
 private lemma pr_154 : Nat.Prime 448703 := by norm_num
 
@@ -885,10 +779,6 @@ private lemma pr_161 : Nat.Prime 46608632701 :=
 
 private lemma pr_162 : Nat.Prime 2166703103992332274919569 :=
   prime_of_lucasCheck (a := 7) (fs := [(2, 4), (3, 2), (31, 1), (47, 1), (221570021, 1), (46608632701, 1)]) (by decide +kernel) (by simp [sp_2, sp_3, sp_31, sp_47, pr_159, pr_161])
-
-private lemma pr_163 : Nat.Prime 3821 := by norm_num
-
-private lemma pr_164 : Nat.Prime 7643 := by norm_num
 
 private lemma pr_165 : Nat.Prime 15287 := by norm_num
 
@@ -924,19 +814,9 @@ private lemma pr_176 : Nat.Prime 171036871823 :=
 private lemma pr_177 : Nat.Prime 6500109311976996824758669 :=
   prime_of_lucasCheck (a := 6) (fs := [(2, 2), (3, 2), (61, 1), (1201, 1), (14409721, 1), (171036871823, 1)]) (by decide +kernel) (by simp [sp_2, sp_3, sp_61, pr_58, pr_173, pr_176])
 
-private lemma pr_178 : Nat.Prime 1039 := by norm_num
-
-private lemma pr_179 : Nat.Prime 222347 := by norm_num
-
 private lemma pr_180 : Nat.Prime 4002247 := by norm_num
 
-private lemma pr_181 : Nat.Prime 5347 := by norm_num
-
-private lemma pr_182 : Nat.Prime 213881 := by norm_num
-
 private lemma pr_183 : Nat.Prime 7699717 := by norm_num
-
-private lemma pr_184 : Nat.Prime 1931 := by norm_num
 
 private lemma pr_185 : Nat.Prime 3863 := by norm_num
 
@@ -945,8 +825,6 @@ private lemma pr_186 : Nat.Prime 46363727 :=
 
 private lemma pr_187 : Nat.Prime 8666812415969329099678219 :=
   prime_of_lucasCheck (a := 2) (fs := [(2, 1), (3, 2), (337, 1), (4002247, 1), (7699717, 1), (46363727, 1)]) (by decide +kernel) (by simp [sp_2, sp_3, sp_337, pr_180, pr_183, pr_186])
-
-private lemma pr_188 : Nat.Prime 1811 := by norm_num
 
 private lemma pr_189 : Nat.Prime 3623 := by norm_num
 
@@ -961,15 +839,9 @@ private lemma pr_192 : Nat.Prime 1757018054444819 :=
 private lemma pr_193 : Nat.Prime 10833515519961661374597769 :=
   prime_of_lucasCheck (a := 13) (fs := [(2, 3), (3, 3), (3623, 1), (7879, 1), (1757018054444819, 1)]) (by decide +kernel) (by simp [sp_2, sp_3, pr_189, pr_190, pr_192])
 
-private lemma pr_194 : Nat.Prime 31151 := by norm_num
-
 private lemma pr_195 : Nat.Prime 6167899 := by norm_num
 
 private lemma pr_196 : Nat.Prime 1979 := by norm_num
-
-private lemma pr_197 : Nat.Prime 1693 := by norm_num
-
-private lemma pr_198 : Nat.Prime 101581 := by norm_num
 
 private lemma pr_199 : Nat.Prime 609487 := by norm_num
 
@@ -981,8 +853,6 @@ private lemma pr_201 : Nat.Prime 117095686553467249 :=
 
 private lemma pr_202 : Nat.Prime 13000218623953993649517319 :=
   prime_of_lucasCheck (a := 3) (fs := [(2, 1), (3, 2), (6167899, 1), (117095686553467249, 1)]) (by decide +kernel) (by simp [sp_2, sp_3, pr_195, pr_201])
-
-private lemma pr_203 : Nat.Prime 10267 := by norm_num
 
 private lemma pr_204 : Nat.Prime 61603 := by norm_num
 
@@ -1010,11 +880,7 @@ private lemma pr_212 : Nat.Prime 12144227 :=
 private lemma pr_213 : Nat.Prime 218596087 :=
   prime_of_lucasCheck (a := 3) (fs := [(2, 1), (3, 2), (12144227, 1)]) (by decide +kernel) (by simp [sp_2, sp_3, pr_212])
 
-private lemma pr_214 : Nat.Prime 1783 := by norm_num
-
 private lemma pr_215 : Nat.Prime 92717 := by norm_num
-
-private lemma pr_216 : Nat.Prime 1307 := by norm_num
 
 private lemma pr_217 : Nat.Prime 258787 := by norm_num
 
@@ -1027,16 +893,12 @@ private lemma pr_219 : Nat.Prime 1468430001875141 :=
 private lemma pr_220 : Nat.Prime 17333624831938658199356419 :=
   prime_of_lucasCheck (a := 3) (fs := [(2, 1), (3, 3), (218596087, 1), (1468430001875141, 1)]) (by decide +kernel) (by simp [sp_2, sp_3, pr_213, pr_219])
 
-private lemma pr_221 : Nat.Prime 6529 := by norm_num
-
 private lemma pr_222 : Nat.Prime 378683 := by norm_num
 
 private lemma pr_223 : Nat.Prime 4656286169 :=
   prime_of_lucasCheck (a := 3) (fs := [(2, 3), (29, 1), (53, 1), (378683, 1)]) (by decide +kernel) (by simp [sp_2, sp_29, sp_53, pr_222])
 
 private lemma pr_224 : Nat.Prime 18583 := by norm_num
-
-private lemma pr_225 : Nat.Prime 42901 := by norm_num
 
 private lemma pr_226 : Nat.Prime 257407 := by norm_num
 
@@ -1046,16 +908,10 @@ private lemma pr_227 : Nat.Prime 3635379653561 :=
 private lemma pr_228 : Nat.Prime 19500327935930990474275969 :=
   prime_of_lucasCheck (a := 7) (fs := [(2, 7), (3, 2), (4656286169, 1), (3635379653561, 1)]) (by decide +kernel) (by simp [sp_2, sp_3, pr_223, pr_227])
 
-private lemma pr_229 : Nat.Prime 6037 := by norm_num
-
 private lemma pr_230 : Nat.Prime 144889 := by norm_num
 
 private lemma pr_231 : Nat.Prime 1312404563 :=
   prime_of_lucasCheck (a := 2) (fs := [(2, 1), (7, 1), (647, 1), (144889, 1)]) (by decide +kernel) (by simp [sp_2, sp_7, sp_647, pr_230])
-
-private lemma pr_232 : Nat.Prime 3527 := by norm_num
-
-private lemma pr_233 : Nat.Prime 387971 := by norm_num
 
 private lemma pr_234 : Nat.Prime 3103769 := by norm_num
 
@@ -1067,8 +923,6 @@ private lemma pr_236 : Nat.Prime 1697777075687456726939 :=
 
 private lemma pr_237 : Nat.Prime 21667031039923322749195519 :=
   prime_of_lucasCheck (a := 15) (fs := [(2, 1), (3, 2), (709, 1), (1697777075687456726939, 1)]) (by decide +kernel) (by simp [sp_2, sp_3, sp_709, pr_236])
-
-private lemma pr_238 : Nat.Prime 30559 := by norm_num
 
 private lemma pr_239 : Nat.Prime 1039007 := by norm_num
 
@@ -1082,8 +936,6 @@ private lemma pr_242 : Nat.Prime 14311464001 :=
 
 private lemma pr_243 : Nat.Prime 23833734143915655024115069 :=
   prime_of_lucasCheck (a := 6) (fs := [(2, 2), (3, 4), (19, 1), (263, 1), (1028616931, 1), (14311464001, 1)]) (by decide +kernel) (by simp [sp_2, sp_3, sp_19, sp_263, pr_240, pr_242])
-
-private lemma pr_244 : Nat.Prime 1223 := by norm_num
 
 private lemma pr_245 : Nat.Prime 2447 := by norm_num
 
@@ -1101,8 +953,6 @@ private lemma pr_250 : Nat.Prime 26000437247907987299034619 :=
   prime_of_lucasCheck (a := 2) (fs := [(2, 1), (3, 2), (311, 1), (2447, 1), (35687551, 1), (53185964803, 1)]) (by decide +kernel) (by simp [sp_2, sp_3, sp_311, pr_245, pr_246, pr_249])
 
 private lemma pr_251 : Nat.Prime 673313 := by norm_num
-
-private lemma pr_252 : Nat.Prime 30269 := by norm_num
 
 private lemma pr_253 : Nat.Prime 60539 := by norm_num
 
@@ -1133,8 +983,6 @@ private lemma pr_262 : Nat.Prime 107446216701181 :=
 private lemma pr_263 : Nat.Prime 30333843455892651848873719 :=
   prime_of_lucasCheck (a := 3) (fs := [(2, 1), (3, 3), (109, 1), (47964073, 1), (107446216701181, 1)]) (by decide +kernel) (by simp [sp_2, sp_3, sp_109, pr_259, pr_262])
 
-private lemma pr_264 : Nat.Prime 41809 := by norm_num
-
 private lemma pr_265 : Nat.Prime 2257687 := by norm_num
 
 private lemma pr_266 : Nat.Prime 15632224789 :=
@@ -1155,10 +1003,6 @@ private lemma pr_271 : Nat.Prime 14438011418209 :=
 private lemma pr_272 : Nat.Prime 32500546559884984123793269 :=
   prime_of_lucasCheck (a := 2) (fs := [(2, 2), (3, 2), (62528899157, 1), (14438011418209, 1)]) (by decide +kernel) (by simp [sp_2, sp_3, pr_267, pr_271])
 
-private lemma pr_273 : Nat.Prime 1229 := by norm_num
-
-private lemma pr_274 : Nat.Prime 2459 := by norm_num
-
 private lemma pr_275 : Nat.Prime 4919 := by norm_num
 
 private lemma pr_276 : Nat.Prime 20038453 :=
@@ -1174,8 +1018,6 @@ private lemma pr_279 : Nat.Prime 46411304383 :=
 private lemma pr_280 : Nat.Prime 34667249663877316398712819 :=
   prime_of_lucasCheck (a := 2) (fs := [(2, 1), (3, 2), (421, 1), (4919, 1), (20038453, 1), (46411304383, 1)]) (by decide +kernel) (by simp [sp_2, sp_3, sp_421, pr_275, pr_276, pr_279])
 
-private lemma pr_281 : Nat.Prime 9901 := by norm_num
-
 private lemma pr_282 : Nat.Prime 59407 := by norm_num
 
 private lemma pr_283 : Nat.Prime 59169373 :=
@@ -1184,11 +1026,7 @@ private lemma pr_283 : Nat.Prime 59169373 :=
 private lemma pr_284 : Nat.Prime 28637976533 :=
   prime_of_lucasCheck (a := 2) (fs := [(2, 2), (11, 2), (59169373, 1)]) (by decide +kernel) (by simp [sp_2, sp_11, pr_283])
 
-private lemma pr_285 : Nat.Prime 1171 := by norm_num
-
 private lemma pr_286 : Nat.Prime 7027 := by norm_num
-
-private lemma pr_287 : Nat.Prime 9007 := by norm_num
 
 private lemma pr_288 : Nat.Prime 90071 := by norm_num
 
@@ -1202,8 +1040,6 @@ private lemma pr_291 : Nat.Prime 36833952767869648673632369 :=
   prime_of_lucasCheck (a := 7) (fs := [(2, 4), (3, 3), (28637976533, 1), (2977297626353, 1)]) (by decide +kernel) (by simp [sp_2, sp_3, pr_284, pr_290])
 
 private lemma pr_292 : Nat.Prime 3643 := by norm_num
-
-private lemma pr_293 : Nat.Prime 79601 := by norm_num
 
 private lemma pr_294 : Nat.Prime 2388031 := by norm_num
 
@@ -1240,8 +1076,6 @@ private lemma pr_307 : Nat.Prime 1301514969413889898982113823 :=
   prime_of_lucasCheck (a := 5) (fs := [(2, 1), (11, 1), (41, 1), (3319, 1), (3347, 1), (3697, 1), (35134211768641, 1)]) (by decide +kernel) (by simp [sp_2, sp_11, sp_41, pr_300, pr_301, pr_302, pr_306])
 
 private lemma pr_308 : Nat.Prime 4969 := by norm_num
-
-private lemma pr_309 : Nat.Prime 10169 := by norm_num
 
 private lemma pr_310 : Nat.Prime 203381 := by norm_num
 
@@ -1281,8 +1115,6 @@ private lemma pr_323 : Nat.Prime 3904544908241669696946341423 :=
 
 private lemma pr_324 : Nat.Prime 80513 := by norm_num
 
-private lemma pr_325 : Nat.Prime 535169 := by norm_num
-
 private lemma pr_326 : Nat.Prime 1070339 := by norm_num
 
 private lemma pr_327 : Nat.Prime 19266103 :=
@@ -1297,8 +1129,6 @@ private lemma pr_330 : Nat.Prime 5206059877655559595928455223 :=
   prime_of_lucasCheck (a := 7) (fs := [(2, 1), (11, 1), (23, 1), (80513, 1), (19266103, 1), (6632828298433, 1)]) (by decide +kernel) (by simp [sp_2, sp_11, sp_23, pr_324, pr_327, pr_329])
 
 private lemma pr_331 : Nat.Prime 1861 := by norm_num
-
-private lemma pr_332 : Nat.Prime 1493 := by norm_num
 
 private lemma pr_333 : Nat.Prime 1857293 := by norm_num
 
@@ -1318,18 +1148,12 @@ private lemma pr_338 : Nat.Prime 3041204228353 :=
 private lemma pr_339 : Nat.Prime 6507574847069449494910569023 :=
   prime_of_lucasCheck (a := 5) (fs := [(2, 1), (11, 1), (67, 1), (1861, 1), (780063091, 1), (3041204228353, 1)]) (by decide +kernel) (by simp [sp_2, sp_11, sp_67, pr_331, pr_335, pr_338])
 
-private lemma pr_340 : Nat.Prime 1303 := by norm_num
-
 private lemma pr_341 : Nat.Prime 109453 := by norm_num
 
 private lemma pr_342 : Nat.Prime 4576667743 :=
   prime_of_lucasCheck (a := 5) (fs := [(2, 1), (3, 2), (23, 1), (101, 1), (109453, 1)]) (by decide +kernel) (by simp [sp_2, sp_3, sp_23, sp_101, pr_341])
 
-private lemma pr_343 : Nat.Prime 1069 := by norm_num
-
 private lemma pr_344 : Nat.Prime 186007 := by norm_num
-
-private lemma pr_345 : Nat.Prime 310663 := by norm_num
 
 private lemma pr_346 : Nat.Prime 6834587 := by norm_num
 
@@ -1365,8 +1189,6 @@ private lemma pr_357 : Nat.Prime 4093 := by norm_num
 
 private lemma pr_358 : Nat.Prime 25219 := by norm_num
 
-private lemma pr_359 : Nat.Prime 10993 := by norm_num
-
 private lemma pr_360 : Nat.Prime 43973 := by norm_num
 
 private lemma pr_361 : Nat.Prime 7072769311414497659 :=
@@ -1376,8 +1198,6 @@ private lemma pr_362 : Nat.Prime 10412119755311119191856910423 :=
   prime_of_lucasCheck (a := 5) (fs := [(2, 1), (11, 1), (66915539, 1), (7072769311414497659, 1)]) (by decide +kernel) (by simp [sp_2, sp_11, pr_356, pr_361])
 
 private lemma pr_363 : Nat.Prime 101723 := by norm_num
-
-private lemma pr_364 : Nat.Prime 9437 := by norm_num
 
 private lemma pr_365 : Nat.Prime 8682041 := by norm_num
 
@@ -1392,11 +1212,7 @@ private lemma pr_368 : Nat.Prime 4711840194981902289154877 :=
 private lemma pr_369 : Nat.Prime 11713634724725009090839024223 :=
   prime_of_lucasCheck (a := 5) (fs := [(2, 1), (11, 1), (113, 1), (4711840194981902289154877, 1)]) (by decide +kernel) (by simp [sp_2, sp_11, sp_113, pr_368])
 
-private lemma pr_370 : Nat.Prime 113983 := by norm_num
-
 private lemma pr_371 : Nat.Prime 683899 := by norm_num
-
-private lemma pr_372 : Nat.Prime 9419 := by norm_num
 
 private lemma pr_373 : Nat.Prime 18839 := by norm_num
 
@@ -1456,8 +1272,6 @@ private lemma pr_394 : Nat.Prime 22805898313626097 :=
 private lemma pr_395 : Nat.Prime 15618179632966678787785365623 :=
   prime_of_lucasCheck (a := 5) (fs := [(2, 1), (11, 1), (43, 1), (73, 1), (1321, 1), (7507, 1), (22805898313626097, 1)]) (by decide +kernel) (by simp [sp_2, sp_11, sp_43, sp_73, pr_390, pr_391, pr_394])
 
-private lemma pr_396 : Nat.Prime 5953 := by norm_num
-
 private lemma pr_397 : Nat.Prime 250027 := by norm_num
 
 private lemma pr_398 : Nat.Prime 4523 := by norm_num
@@ -1473,11 +1287,7 @@ private lemma pr_401 : Nat.Prime 8713812759564006071 :=
 private lemma pr_402 : Nat.Prime 16919694602380568686767479423 :=
   prime_of_lucasCheck (a := 5) (fs := [(2, 1), (11, 1), (353, 1), (250027, 1), (8713812759564006071, 1)]) (by decide +kernel) (by simp [sp_2, sp_11, sp_353, pr_397, pr_401])
 
-private lemma pr_403 : Nat.Prime 2791 := by norm_num
-
 private lemma pr_404 : Nat.Prime 9120989 := by norm_num
-
-private lemma pr_405 : Nat.Prime 50969 := by norm_num
 
 private lemma pr_406 : Nat.Prime 101939 := by norm_num
 
@@ -1494,8 +1304,6 @@ private lemma pr_410 : Nat.Prime 90805591226777045309 :=
 
 private lemma pr_411 : Nat.Prime 18221209571794458585749593223 :=
   prime_of_lucasCheck (a := 7) (fs := [(2, 1), (11, 1), (9120989, 1), (90805591226777045309, 1)]) (by decide +kernel) (by simp [sp_2, sp_11, pr_404, pr_410])
-
-private lemma pr_412 : Nat.Prime 5519 := by norm_num
 
 private lemma pr_413 : Nat.Prime 342179 := by norm_num
 
@@ -1540,16 +1348,10 @@ private lemma pr_427 : Nat.Prime 20824239510622238383713820823 :=
 
 private lemma pr_428 : Nat.Prime 830257 := by norm_num
 
-private lemma pr_429 : Nat.Prime 7193 := by norm_num
-
-private lemma pr_430 : Nat.Prime 14387 := by norm_num
-
 private lemma pr_431 : Nat.Prime 1237283 := by norm_num
 
 private lemma pr_432 : Nat.Prime 1108605569 :=
   prime_of_lucasCheck (a := 6) (fs := [(2, 7), (7, 1), (1237283, 1)]) (by decide +kernel) (by simp [sp_2, sp_7, pr_431])
-
-private lemma pr_433 : Nat.Prime 31729 := by norm_num
 
 private lemma pr_434 : Nat.Prime 2474863 := by norm_num
 
@@ -1585,8 +1387,6 @@ private lemma pr_445 : Nat.Prime 23427269449450018181678048423 :=
 private lemma pr_446 : Nat.Prime 1777 := by norm_num
 
 private lemma pr_447 : Nat.Prime 9859 := by norm_num
-
-private lemma pr_448 : Nat.Prime 3559 := by norm_num
 
 private lemma pr_449 : Nat.Prime 42709 := by norm_num
 
