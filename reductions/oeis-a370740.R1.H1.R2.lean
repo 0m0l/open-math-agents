@@ -492,7 +492,8 @@ theorem forced (p : ℕ) (hp : p.Prime) (hp2 : 2 < p)
   have hyE : y = E := mixedOneMultiple hy (hDE.symm ▸ hyLess) (hE y hy hpxy)
   have hzE : z = E := mixedOneMultiple hz (hDE.symm ▸ hzLess) (hE z hz (mul_comm z x ▸ hpzx))
   have hymem : y ∈ terms (i + 2) := mixedTermsMono (Nat.le_succ (i + 1)) (mixedNextMem i)
-  exact (step_spec (i + 2)).2.1 ((hyE.trans hzE.symm) ▸ hymem)
+  have hzmem : z ∈ terms (i + 2) := (hyE.trans hzE.symm) ▸ hymem
+  exact (step_spec (i + 2)).2.1 hzmem
 
 end OMA.R_oeis_a370740_R1_H1_R2
 
