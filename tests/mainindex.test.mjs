@@ -35,6 +35,25 @@ test("normLen is tools/prooflen.py's length: fixed cases", () => {
   assert.equal(stripLean('s := "-- x /- y" ++ t'), 's:="--x/-y"++t');
 });
 
+test("shortest-proof decisions agree across Lean tokens and ambiguous suffixes", () => {
+  const cases = [
+    "have «/-» : True := trivial -- end", "def c := '«' -- ok", "let x := xs[i]'h -- ok",
+    "a /- nested /- x -/ y -/ b", "a /--/ b", "a /-/-/ b", "a //- x -- tail",
+    's!"{"/-"}" -- tail', 'r##"a -- b"## -- tail', 'r"\\" -- tail', '"\\q" -- tail',
+    "a /- unclosed", "a' -- ok", "𝒜' -- ok", "t = 'D' -- ok", "0x1F'«' -- tail",
+    "a -- first\r\nb /- unfinished", "∑' i, f i -- end", "a /-😀-/ b", "2e-- tail",
+  ];
+  const prog = `import json,sys; sys.path.insert(0,sys.argv[1]); import prooflen
+print(json.dumps([[prooflen.strip(s),prooflen.strip(s,keep_whitespace=True)] for s in json.load(sys.stdin)]))`;
+  const expected = JSON.parse(execFileSync("python3", ["-I", "-c", prog, TOOLS],
+    { input: JSON.stringify(cases.map(s => s.replace(/\r\n?/g, "\n"))) }).toString());
+  assert.deepEqual(cases.map(s => [stripLean(s), stripLean(s, true)]), expected);
+  // A 1 MiB raw file can still be a genuinely shorter replacement.
+  const large = "by trivial -- ".padEnd(1048576, "x");
+  assert.equal(normLen(large), 9);
+  assert.equal(isShorter(29, normLen(large)), true);
+});
+
 test("normLen is tools/prooflen.py's length: random sources", () => {
   const alphabet = ["-", "-", "/", "/", '"', "\\", " ", "\n", "\r", "\t", "a", "b", "λ", "𝔽", "\u00a0", "\u0085", "\u001f", "\ufeff", "\u3000", "{", "}"];
   let seed = 12345;
