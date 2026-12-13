@@ -1075,6 +1075,62 @@ theorem trailing_prime_shift (hT : 0 < T)
     rw [hprod]
     exact hqP
 
+/-- On a lane with a nonzero determinant, all prime factors of the determinant divide `T`.
+Otherwise the two progressions vanish simultaneously modulo such a prime at some translate,
+but the fixed gcd divides `T`. -/
+theorem lane_prime_support (hu : 0 < u) (hper : ∀ n, d (n+T) = d n)
+    (haff : ∀ n, sequence R u (N+n+T) = sequence R u (N+n) + (d n).val)
+    (x : ℕ) {D : ℕ} (hD : 0 < D)
+    (he : T * sequence R u (N+x) = (d x).val * (N+x+2) + D) :
+    ∀ p : ℕ, p.Prime → p ∣ D → p ∣ T := by
+  intro p hp hpD
+  by_contra hpt
+  rcases lane_trichotomy hper haff hu x with ⟨g, hg⟩ | ⟨_, _, hr⟩
+  · let A := sequence R u (N+x)
+    let B := (d x).val
+    let M := N+x+2
+    have hgcd (k : ℕ) : (A + k*B).gcd (M + k*T) = g := by
+      dsimp [A, B, M]
+      rw [← affine hper haff x k, Nat.add_right_comm (N+x) 2 (k*T)]
+      exact hg k
+    have hdet : (p : ℤ) ∣ (B : ℤ) * M - (T : ℤ) * A := by
+      have h : (T : ℤ) * A = (B : ℤ) * M + (D : ℤ) := by exact_mod_cast he
+      have hd : (p : ℤ) ∣ (D : ℤ) := by exact_mod_cast hpD
+      rw [h, show (B : ℤ) * M - ((B : ℤ) * M + D) = -(D : ℤ) by ring]
+      exact hd.neg_right
+    obtain ⟨k, hm, ha⟩ := exists_common_zero_of_prime_dvd
+      (A := M) (B := T) (M := A) (T := B) (d := 1) hp
+      (by simpa only [Nat.div_one] using hpt) (by simpa only [Nat.div_one] using hdet)
+    simp only [Nat.div_one] at hm ha
+    have hpg := Nat.dvd_gcd ha hm
+    rw [hgcd, fixed_divisor_eq hgcd] at hpg
+    exact hpt (hpg.trans dvd_of_fixed.2.2.2)
+  · omega
+
+/-- **The value of a flat adding lane forces `c + R - 1` to be `T`-smooth.**  The lane right
+after a flat adding lane has the slope `T`, the value `c + M + R` and the modulus `M + 1`, so
+its determinant is `T * (c + R - 1)`, and every prime factor of a positive determinant of a
+lane divides `T`.  Along a chain the value after a reset is the value of the next flat lane,
+so `c` and `c + R - 1` must both be `T`-smooth at every flat adding lane. -/
+theorem flat_value_smooth (hR : 4 ≤ R) (hT : 0 < T) (hu : 0 < u)
+    (hper : ∀ n, d (n+T) = d n)
+    (haff : ∀ n, sequence R u (N+n+T) = sequence R u (N+n) + (d n).val)
+    {x : ℕ} (hflat : (d x).val = 0)
+    (hadd : ∀ k, (sequence R u (N+x+k*T)).gcd (N+x+k*T+2) = 1)
+    {q : ℕ} (hq : q.Prime) (hdvd : q ∣ sequence R u (N+x) + (R - 1)) : q ∣ T := by
+  obtain ⟨hB, hA⟩ := lane_add (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hper haff hadd
+  rw [hflat, zero_add] at hB
+  have hpos : 0 < sequence R u (N+x) := positive hu R (N+x)
+  have hpos : 0 < sequence R u (N+x) := positive hu R (N+x)
+  have he : T * sequence R u (N+x+1) =
+      (d (x+1)).val * (N+x+1+2) + T * (sequence R u (N+x) + (R - 1)) := by
+    have h1 : sequence R u (N+x) + (N + x + 2) + R
+        = (N + x + 1 + 2) + (sequence R u (N+x) + (R - 1)) := by omega
+    rw [hA, hB, h1]; ring
+  have hD : 0 < T * (sequence R u (N+x) + (R - 1)) := Nat.mul_pos hT (by omega)
+  have hqD : q ∣ T * (sequence R u (N+x) + (R - 1)) := dvd_mul_of_dvd_right hdvd T
+  exact lane_prime_support (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hu hper haff (x+1) hD he q hq hqD
+
 end A262922.ResetLag
 
 namespace OMA.R_oeis_a262922_R1_H2_R1_H2_R2
