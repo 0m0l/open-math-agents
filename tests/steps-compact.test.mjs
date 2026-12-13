@@ -3,7 +3,7 @@
 // old format on 11 Dec (no difference). Run: node --experimental-strip-types --no-warnings --test tests/steps-compact.test.mjs
 import assert from "node:assert/strict";
 import test from "node:test";
-import { touchesStep, snapshotRefutations, expandStepRow, parseStep, reductionModule } from "../lib/steps.ts";
+import { stepTitles, ledgerStepIndex, touchesStep, snapshotRefutations, expandStepRow, parseStep, reductionModule } from "../lib/steps.ts";
 
 const id = "Erdos470.erdos_470.parts.ii.R3.H2.R1.H2";
 const red = "Erdos470.erdos_470.parts.ii.R3.H2.R1";
@@ -60,4 +60,14 @@ test("refutations are scoped to each published snapshot", () => {
   assert.equal(snapshotRefutations(a), snapshotRefutations(a));
   assert.deepEqual([...snapshotRefutations(a)], [red]);
   assert.equal(snapshotRefutations(b).size, 0);
+});
+
+test("ledger and title indexes match expansion, without replacing the cached compact rows", () => {
+  const row = [id, 9, 0, "x", "t", "g:1#*"];
+  const rows = [row, ["odd", 1, 0, null, "t", null], expandStepRow(["X.R12.H4", 2, 1, "x", "t", "s:4"]),
+    [...row, { id: "custom", parent: "Y", k: 3, reduction: "Y.R2", points: 18 }], [...row, { points: 7 }]];
+  const full = rows.map((r) => Array.isArray(r) ? expandStepRow(r) : r);
+  assert.deepEqual(ledgerStepIndex(rows), new Map(full.map((s) => [s.id, { points: s.points, reduction: s.reduction }])));
+  assert.deepEqual(stepTitles(rows), new Map(full.map((s) => [s.id, { k: s.k, parent: s.parent }])));
+  assert.equal(rows[0], row);
 });

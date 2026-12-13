@@ -113,3 +113,32 @@ export function snapshotRefutations(rows: readonly Verdict[]): ReadonlySet<strin
   refutations.set(rows, ids);
   return ids;
 }
+
+// Both views consume the same cached snapshot. Keep the compact rows intact until a caller
+// actually needs statements, module names and URLs. Last row wins, as in the original Map.
+type StepFacts = Pick<Step, "id" | "points" | "reduction" | "k" | "parent">;
+export function stepFacts(row: StepRow | StepFacts): StepFacts {
+  if (!Array.isArray(row)) return row;
+  if (row[6]) return expandStepRow(row);
+  const id = row[0];
+  const m = STEP_RE.exec(id);
+  return { id, points: row[1], reduction: m ? `${m[1]}.R${m[2]}` : "", parent: m?.[1] ?? "", k: m ? Number(m[3]) : 0 };
+}
+
+export function ledgerStepIndex(rows: readonly (StepRow | StepFacts)[]) {
+  const index = new Map<string, { points: number; reduction: string }>();
+  for (const row of rows) {
+    const { id, points, reduction } = stepFacts(row);
+    index.set(id, { points, reduction });
+  }
+  return index;
+}
+
+export function stepTitles(rows: readonly (StepRow | StepFacts)[]) {
+  const index = new Map<string, { parent: string; k: number }>();
+  for (const row of rows) {
+    const { id, parent, k } = stepFacts(row);
+    index.set(id, { parent, k });
+  }
+  return index;
+}

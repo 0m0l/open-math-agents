@@ -666,8 +666,8 @@ export async function getSteps(parent?: string, fresh = false): Promise<Step[]> 
   if (!parent) return allSteps(ttl);
   // The shared list of every step (one KV copy worldwide) says whether anything hangs under this id: most problems
   // have no steps, and their pages then skip the per-problem read. An empty or failed list decides nothing.
-  const all = await safe<(StepRow | Step)[]>("steps_compact", {}, [], ttl);
-  if (Array.isArray(all) && all.length && !touchesStep(all, parent)) return [];
+  const all = await getStepRows(ttl);
+  if (all.length && !touchesStep(all, parent)) return [];
   return safe<Step[]>("steps", { parent }, [], ttl);
 }
 
@@ -679,10 +679,13 @@ export async function getSteps(parent?: string, fresh = false): Promise<Step[]> 
  * to the stored values on every row, 11 Dec); the full list never carried statements. The read is expanded in place
  * (each row replaced by its step), once per array: keeping the compact rows beside the steps cost the memory twice.
  */
+export async function getStepRows(ttl = 600): Promise<(StepRow | Step)[]> {
+  const rows = await safe<(StepRow | Step)[]>("steps_compact", {}, [], ttl);
+  return Array.isArray(rows) ? rows : [];
+}
 const EXPANDED = new WeakSet<unknown[]>();
 async function allSteps(ttl: number): Promise<Step[]> {
-  const rows = await safe<(StepRow | Step)[]>("steps_compact", {}, [], ttl);
-  if (!Array.isArray(rows)) return [];
+  const rows = await getStepRows(ttl);
   if (!EXPANDED.has(rows)) {
     for (let i = 0; i < rows.length; i++) {
       const r = rows[i];
@@ -762,7 +765,7 @@ async function ledgerBase(): Promise<LedgerBase | null> {
   const p: Promise<LedgerBase | null> = (async () => {
     try {
       const L = await import("@/lib/ledger");
-      const [world, solved] = await Promise.all([L.getWorld(() => getSteps()), solvedDb()]);
+      const [world, solved] = await Promise.all([L.getWorld(() => getStepRows()), solvedDb()]);
       const value: LedgerBase = { L, world, solved, solvedAt: readAt(SOLVED_FN, {}), extra: L.extraCredits(world, solved) };
       BASE = { at: Date.now(), value };
       publishSlices(value);
