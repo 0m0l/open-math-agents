@@ -22,11 +22,11 @@ open scoped Topology
 namespace OMA.R_Erdos1073_erdos_1073_R1_H1_R1_H2_R1
 
 private theorem cast_factorial_step (p a b : ℕ) (h : a = b + 1) :
-    (a! : ZMod p) = (a : ZMod p) * (b! : ZMod p) := by
+    (a.factorial : ZMod p) = (a : ZMod p) * (b.factorial : ZMod p) := by
   rw [h, Nat.factorial_succ, Nat.cast_mul]
 
 private theorem factorial_tail (p t : ℕ) (ht : t ≤ p - 1) :
-    ((p-1)! : ZMod p) = (-1)^t * ((p-1-t)! : ZMod p) * (t! : ZMod p) := by
+    ((p-1)! : ZMod p) = (-1)^t * ((p-1-t)! : ZMod p) * (t.factorial : ZMod p) := by
   induction t with
   | zero => simp
   | succ t ih =>
@@ -37,13 +37,13 @@ private theorem factorial_tail (p t : ℕ) (ht : t ≤ p - 1) :
       have hneg : ((p-1-t : ℕ) : ZMod p) = -((t+1 : ℕ) : ZMod p) := by
         linear_combination hsum
       calc
-        _ = (-1)^t * ((p-1-t)! : ZMod p) * (t! : ZMod p) := ih (by omega)
+        _ = (-1)^t * ((p-1-t)! : ZMod p) * (t.factorial : ZMod p) := ih (by omega)
         _ = _ := by
           rw [hdown, hneg, hup, pow_succ (-1 : ZMod p) t]
           ring
 
 private theorem complement_factorial {n p : ℕ} (hp : p.Prime) (hn : n < p) :
-    n! + 1 ≡ 0 [MOD p] ↔ ((p-1-n)! : ZMod p) = (-1)^(p-1-n) := by
+    n.factorial + 1 ≡ 0 [MOD p] ↔ ((p-1-n)! : ZMod p) = (-1)^(p-1-n) := by
   letI : Fact p.Prime := ⟨hp⟩
   let d := p - 1 - n
   have hd : p-1-d = n := by dsimp [d]; omega
@@ -52,46 +52,46 @@ private theorem complement_factorial {n p : ℕ} (hp : p.Prime) (hn : n < p) :
   have hunit : (-1 : ZMod p)^d * (-1)^d = 1 := by
     rw [← mul_pow]
     simp
-  change n! + 1 ≡ 0 [MOD p] ↔ (d! : ZMod p) = (-1)^d
+  change n.factorial + 1 ≡ 0 [MOD p] ↔ (d.factorial : ZMod p) = (-1)^d
   constructor
   · intro hmod
-    have hcast : ((n! : ℕ) : ZMod p) + 1 = 0 := by
-      have h := (ZMod.natCast_eq_zero_iff (n!+1) p).mpr (Nat.modEq_zero_iff_dvd.mp hmod)
+    have hcast : ((n.factorial : ℕ) : ZMod p) + 1 = 0 := by
+      have h := (ZMod.natCast_eq_zero_iff (n.factorial+1) p).mpr (Nat.modEq_zero_iff_dvd.mp hmod)
       simpa only [Nat.cast_add, Nat.cast_one] using h
-    have hfac : (n! : ZMod p) = -1 := by linear_combination hcast
+    have hfac : (n.factorial : ZMod p) = -1 := by linear_combination hcast
     rw [hfac] at ht
-    have hs : (-1 : ZMod p)^d * (d! : ZMod p) = 1 := by
+    have hs : (-1 : ZMod p)^d * (d.factorial : ZMod p) = 1 := by
       linear_combination ht
     calc
-      (d! : ZMod p) = ((-1)^d * (-1)^d) * (d! : ZMod p) := by rw [hunit, one_mul]
-      _ = (-1)^d * ((-1)^d * (d! : ZMod p)) := by ring
+      (d.factorial : ZMod p) = ((-1)^d * (-1)^d) * (d.factorial : ZMod p) := by rw [hunit, one_mul]
+      _ = (-1)^d * ((-1)^d * (d.factorial : ZMod p)) := by ring
       _ = _ := by rw [hs, mul_one]
   · intro he
     rw [he] at ht
-    have hfac : (n! : ZMod p) = -1 := by
+    have hfac : (n.factorial : ZMod p) = -1 := by
       calc
-        _ = ((-1)^d * (-1)^d) * (n! : ZMod p) := by rw [hunit, one_mul]
-        _ = (-1)^d * (n! : ZMod p) * (-1)^d := by ring
+        _ = ((-1)^d * (-1)^d) * (n.factorial : ZMod p) := by rw [hunit, one_mul]
+        _ = (-1)^d * (n.factorial : ZMod p) * (-1)^d := by ring
         _ = _ := ht.symm
     apply Nat.modEq_zero_iff_dvd.mpr
     apply (ZMod.natCast_eq_zero_iff _ _).mp
     rw [Nat.cast_add, Nat.cast_one, hfac, neg_add_cancel]
 
 private theorem complement_lower {p d : ℕ} (hd : 0 < d)
-    (hf : (d! : ZMod p) = (-1)^d) : p ≤ d! + 1 := by
+    (hf : (d.factorial : ZMod p) = (-1)^d) : p ≤ d.factorial + 1 := by
   rcases Nat.even_or_odd d with he | ho
   · have hd2 : 2 ≤ d := by obtain ⟨t, ht⟩ := he; omega
-    have hf2 : 2 ≤ d! := by
+    have hf2 : 2 ≤ d.factorial := by
       calc
         2 = 2! := by decide
-        _ ≤ d! := Nat.factorial_le_factorial hd2
-    have hf1 : 1 ≤ d! := by omega
-    have hfd : p ∣ d! - 1 := by
+        _ ≤ d.factorial := Nat.factorial_le hd2
+    have hf1 : 1 ≤ d.factorial := by omega
+    have hfd : p ∣ d.factorial - 1 := by
       apply (ZMod.natCast_eq_zero_iff _ _).mp
       rw [Nat.cast_sub hf1, Nat.cast_one, hf, he.neg_one_pow, sub_self]
-    have hle := Nat.le_of_dvd (show 0 < d! - 1 by omega) hfd
+    have hle := Nat.le_of_dvd (show 0 < d.factorial - 1 by omega) hfd
     omega
-  · have hfd : p ∣ d! + 1 := by
+  · have hfd : p ∣ d.factorial + 1 := by
       apply (ZMod.natCast_eq_zero_iff _ _).mp
       rw [Nat.cast_add, Nat.cast_one, hf, ho.neg_one_pow, neg_add_cancel]
     exact Nat.le_of_dvd (by omega) hfd
@@ -101,7 +101,7 @@ private theorem outside_small_tail {n p : ℕ} (hn : 6 ≤ n) (hp : n+1 < p)
   by_contra! hclose
   have hd : p-1-n ≤ 3 := by omega
   have hfac : (p-1-n)! ≤ 6 :=
-    (Nat.factorial_le_factorial hd).trans (by decide : Nat.factorial 3 ≤ 6)
+    (Nat.factorial_le hd).trans (by decide : Nat.factorial 3 ≤ 6)
   omega
 
 private lemma max_log_isLittleO {o1 o2 : ℕ → ℝ}
@@ -134,7 +134,7 @@ private def nearValues (x : ℕ) : Set ℕ :=
 private def farValues (x : ℕ) : Set ℕ :=
   {u | u < x ∧ ∃ p q n : ℕ, p.Prime ∧ q.Prime ∧ 6 ≤ n ∧ n+4 < p ∧ p < q ∧
     2*n < q ∧ u = p*q ∧ p ≤ (p-1-n)!+1 ∧ q ≤ (q-1-n)!+1 ∧
-    n! + 1 ≡ 0 [MOD p] ∧ n! + 1 ≡ 0 [MOD q]}
+    n.factorial + 1 ≡ 0 [MOD p] ∧ n.factorial + 1 ≡ 0 [MOD q]}
 
 /-- Count pairs within twice the index using both complementary factorials. -/
 def H1 : Prop :=
@@ -151,7 +151,7 @@ theorem main : H1 → H2 → OMA.R_Erdos1073_erdos_1073_R1_H1_R1.H2 := by
   refine ⟨fun x => max (o1 x) (o2 x) + Real.log 2 / Real.log (x : ℝ),
     max_log_isLittleO ho1 ho2, fun x => ?_⟩
   let before := {u : ℕ | u < x ∧ ∃ p q n : ℕ, p.Prime ∧ q.Prime ∧ 6 ≤ n ∧
-    n+1 < p ∧ p < q ∧ u = p*q ∧ n!+1 ≡ 0 [MOD p] ∧ n!+1 ≡ 0 [MOD q]}
+    n+1 < p ∧ p < q ∧ u = p*q ∧ n.factorial+1 ≡ 0 [MOD p] ∧ n.factorial+1 ≡ 0 [MOD q]}
   change ((before.ncard : ℕ) : ℝ) ≤
     (x : ℝ) ^ (max (o1 x) (o2 x) + Real.log 2 / Real.log (x : ℝ))
   by_cases hx : x ≤ 1
