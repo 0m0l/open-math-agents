@@ -29,6 +29,8 @@ def H2 : Prop :=
   ∀ n x : ℕ, 3 ≤ x → x ^ 2 ≤ (pre n).count x →
     a x ^ 2 * (pre n).count x ≤ x ^ 2 * (pre n).count (a x)
 
+section
+
 private theorem bounded_rank_hit {n x r : ℕ} (hr : 1 ≤ r)
     (hmax : r ≤ (pre n).count x) :
     ∃ i, 1 ≤ i ∧ i ≤ n ∧ a i = x ∧ (pre i).count x = r := by
@@ -375,6 +377,8 @@ theorem no_quadratic_bound (h : H1) (K : ℕ)
       _ = _ := by ring
   have hn : 0 < n := Nat.succ_pos _
   exact Nat.not_succ_le_self _ (Nat.le_of_mul_le_mul_right habs (show 0 < n ^ 8 by positivity))
+
+end
 
 theorem main : H1 → H2 → OMA.R_oeis_a364969_R1_H2_R1.H1 := by
   intro h1 h2
