@@ -310,11 +310,6 @@ private theorem odd_power_coefficient {p u k s : ℕ} (hp : p%8=3)
   refine ⟨w,Nat.odd_iff.mpr (hPar.trans (Nat.odd_iff.mp hs)),?_⟩
   rw [index_exp hu,pow_mul,he,hEq]
 
-private theorem squarefree_totient {m : ℕ} (hm : 0 < m) (hs : Squarefree m) :
-    m.totient = ∏ q ∈ m.primeFactors, (q-1) := by
-  rw [Nat.totient_eq_div_primeFactors_mul,Nat.prod_primeFactors_of_squarefree hs,
-    Nat.div_self hm,one_mul]
-
 private theorem totient_two_part {m k : ℕ} (hm : 0 < m) (hs : Squarefree m)
     (hCard : 4 ≤ m.primeFactors.card) (hDvd : ∀ q ∈ m.primeFactors, 2^(k+4) ∣ q-1) :
     2^(k+7) ∣ 2*m.totient := by
@@ -370,7 +365,7 @@ private theorem base_two_part {p u m k w : ℕ} (hp : p%4=3) (hu : 0 < u)
     rw [show c+b-b=c by omega] at h
     obtain ⟨j,hj⟩ := h
     rw [hCorr,show k+7=k+6+1 by omega,pow_succ (2 : ℕ),mul_assoc] at hj
-    exact (htOdd.mul hw).not_two_dvd_nat ⟨j,mul_left_cancel₀ (by positivity) hj⟩
+    exact (htOdd.mul hw).not_two_dvd_nat ⟨j,mul_left_cancel₀ (show (2 : ℕ)^(k+6) ≠ 0 by positivity) hj⟩
 
 private theorem odd_index_residue {p u k s : ℕ} (hp : 0 < p) (hu : u=2^k*s) (hOdd : Odd u)
     (hD : 2^(k+6) ∣ 3*p-1) (hNo : ¬ 2^(k+7) ∣ 3*p-1) : p%128=107 := by
