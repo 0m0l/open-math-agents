@@ -226,7 +226,8 @@ private theorem reverse_map_of_certificate {p n : ℕ} {s : Terms}
   rw [coeff_map, sunReverse_coeff, poly_coeff]
   by_cases hi : i ≤ n
   · have h := (ZMod.natCast_eq_natCast_iff' _ _ _).mpr (hc ⟨i, by omega⟩)
-    simpa only [if_pos hi, Int.castRingHom_apply, Int.cast_natCast] using h
+    rw [if_pos hi, map_natCast]
+    exact h
   · rw [if_neg hi, map_zero, listCoeff_zero s (by omega) hs, Nat.cast_zero]
 
 end A002893Rabin
@@ -2358,10 +2359,10 @@ theorem main : H1 → H2 → OMA.R_oeis_a002893_R2_H3_R1_H2_R1.H2 := by
     · exact hOne n hLarge hmod hPower hBinary hThree
     · exact hTwo n hLarge hmod hPower hBinary hThree
   · have hBound : n ≤ 39 := by omega
-    interval_cases n <;> first
-      | exact A002893Rabin.Degree35.certified
-      | exact A002893Rabin.Degree39.certified
-      | (exfalso; omega)
-      | exact (hPower 31 0 (by decide) (by decide)).elim
+    have hCases : n = 31 ∨ n = 35 ∨ n = 39 := by omega
+    rcases hCases with rfl | rfl | rfl
+    · exact (hPower 31 0 (by decide) (by decide)).elim
+    · exact A002893Rabin.Degree35.certified
+    · exact A002893Rabin.Degree39.certified
 
 end OMA.R_oeis_a002893_R2_H3_R1_H2_R1_H2_R1
