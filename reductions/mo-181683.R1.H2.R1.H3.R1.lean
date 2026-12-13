@@ -66,10 +66,12 @@ theorem short_unit (D X Y : ℤ) (hd : 4 ≤ D) (hx : 0 < X) (hy : 0 < Y)
   have hXnorm : X ^ 2 - D * Y ^ 2 = 1 := by linarith only [he]
   have hXone : 1 < X := by
     by_contra! h
-    have hs := sqWeak X 1 hx.le h
-    norm_num at hs
-    have hdY := mul_pos hD (pow_pos hy 2)
-    nlinarith only [hs, hdY, he]
+    have hs : X ^ 2 ≤ 1 := by
+      simpa only [one_pow] using sqWeak X 1 hx.le h
+    have hlt : 1 < X ^ 2 := by
+      rw [he]
+      exact lt_add_of_pos_right _ (mul_pos hD (pow_pos hy 2))
+    exact (not_lt_of_ge hs) hlt
 
   -- Choose a positive coordinate of least possible size.
   let good (n : ℕ) : Prop :=
@@ -379,14 +381,17 @@ private theorem expansion_gap (f h k d e : ℤ)
   have fp : 0 < f := by omega
   have he1 : -1 ≤ e ∧ e ≤ 1 := by omega
   have hf2 : 144 < f^2 := by nlinarith only [show 27 < f by omega]
+  have hfhk : 0 < f*h*k := mul_pos (mul_pos fp hp) hk
   have hdf : f < d := by
-    by_contra! h
-    nlinarith only [hu, he1.1, hf2, pow_le_pow_left₀ (by omega : 0 ≤ d) h 2,
-      show 0 < f*h*k by positivity]
+    by_contra! hdf_le
+    nlinarith only [hu, he1.1, hf2, pow_le_pow_left₀ (by omega : 0 ≤ d) hdf_le 2, hfhk]
   have hd12 : 12*d < 17*f+9*h*k := by
-    by_contra! h
-    have hs' := pow_le_pow_left₀ (show 0 ≤ 17*f+9*h*k by positivity) h 2
-    nlinarith only [hu,he1.2,hf2,hs',show 0 < f*h*k by positivity,sq_nonneg (h*k)]
+    by_contra! hsum_le
+    have hsum : 0 ≤ 17*f+9*h*k :=
+      add_nonneg (mul_nonneg (by decide : (0 : ℤ) ≤ 17) fp.le)
+        (mul_nonneg (mul_nonneg (by decide : (0 : ℤ) ≤ 9) hp.le) hk.le)
+    have hs' := pow_le_pow_left₀ hsum hsum_le 2
+    nlinarith only [hu, he1.2, hf2, hs', hfhk, sq_nonneg (h*k)]
   have hgap : h^3*k+h^2*k < f := by
     apply lt_of_mul_lt_mul_left _ fp.le
     nlinarith only [hn,he1.2,hd,hdf,
@@ -435,8 +440,10 @@ private theorem no_block (d r f h : ℤ) (hf : 3 ≤ f) (hr : r = f*h+d)
     linear_combination hj - (r+d)*hr
   have h1 : f ∣ 1 := by
     rcases hu with hu|hu
-    · convert dvd_sub hd hu using 1 <;> ring
-    · convert dvd_sub hu hd using 1 <;> ring
+    · have hsub : f ∣ d^2 - (d^2 - 1) := dvd_sub hd hu
+      rwa [show d^2 - (d^2 - 1) = 1 by omega] at hsub
+    · have hsub : f ∣ d^2 + 1 - d^2 := dvd_sub hu hd
+      rwa [show d^2 + 1 - d^2 = 1 by omega] at hsub
   have := Int.le_of_dvd (by decide : (0 : ℤ) < 1) h1
   omega
 
