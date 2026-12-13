@@ -15,6 +15,7 @@ private theorem golden_bounds : (1618033988 / 1000000000 : ℝ) < Real.goldenRat
   unfold Real.goldenRatio
   constructor <;> linarith
 
+set_option maxRecDepth 4096 in
 private theorem totient_fine : (98845053 : ℕ).totient = 61089600 := by
   rw [show (98845053 : ℕ) = 3 * (23 * (53 * (151 * 179))) by decide,
     Nat.totient_mul (by decide : (3 : ℕ).Coprime (23 * (53 * (151 * 179)))),
@@ -25,8 +26,9 @@ private theorem totient_fine : (98845053 : ℕ).totient = 61089600 := by
     Nat.totient_prime (by decide : Nat.Prime 23),
     Nat.totient_prime (by decide : Nat.Prime 53),
     Nat.totient_prime (by decide : Nat.Prime 151),
-    Nat.totient_prime (by decide : Nat.Prime 179)]
+    Nat.totient_prime (by decide +kernel : Nat.Prime 179)]
 
+set_option maxRecDepth 4096 in
 private theorem totient_coarse : (656121 : ℕ).totient = 405504 := by
   rw [show (656121 : ℕ) = 3 * (23 * (37 * 257)) by decide,
     Nat.totient_mul (by decide : (3 : ℕ).Coprime (23 * (37 * 257))),
@@ -35,7 +37,7 @@ private theorem totient_coarse : (656121 : ℕ).totient = 405504 := by
     Nat.totient_prime (by decide : Nat.Prime 3),
     Nat.totient_prime (by decide : Nat.Prime 23),
     Nat.totient_prime (by decide : Nat.Prime 37),
-    Nat.totient_prime (by decide : Nat.Prime 257)]
+    Nat.totient_prime (by decide +kernel : Nat.Prime 257)]
 
 private theorem digit_lift {x r : ℕ} (hx : 0 < x) (hr : 0 < r) (hcap : x < 10^r) :
     ∃ t : ℕ, 10^(r-1) ≤ x * 3^t ∧ x * 3^t < 10^r := by
@@ -83,8 +85,8 @@ private theorem bounds_from_comparison {x r n : ℕ} (hx : 0 < x) (h3 : 3 ∣ x)
     2*Real.goldenRatio - (x : ℝ)/x.totient ≤ (n : ℝ)/n.totient ∧
       (n : ℝ)/n.totient ≤ (x : ℝ)/x.totient := by
   obtain ⟨t, hLo, hHi⟩ := digit_lift hx hr hcap
-  have he : dist (x*3^t) = (x : ℝ)/x.totient - Real.goldenRatio := by
-    unfold dist
+  have he : OMA.S_oeis_a065657.dist (x*3^t) = (x : ℝ)/x.totient - Real.goldenRatio := by
+    unfold OMA.S_oeis_a065657.dist
     rw [totient_scale h3]
     push_cast
     have h : ((x : ℝ)*3^t) / ((x.totient : ℝ)*3^t) = (x : ℝ)/x.totient :=
@@ -92,7 +94,7 @@ private theorem bounds_from_comparison {x r n : ℕ} (hx : 0 < x) (h3 : 3 ∣ x)
     rw [h, abs_of_nonneg (sub_nonneg.mpr hphi)]
   have h := hn.2.2 (x * 3^t) hLo hHi
   rw [he] at h
-  unfold dist at h
+  unfold OMA.S_oeis_a065657.dist at h
   obtain ⟨h1,h2⟩ := abs_le.mp h
   constructor <;> linarith
 
@@ -252,15 +254,15 @@ private theorem five_certificate (fine : Bool) {p q u : ℕ}
   rw [hIp,hIq] at h
   rcases h with hbad | hgap | ⟨hFine,hBig⟩
   · have hb := le_mul_of_one_le_right (pair_nonneg hp.two_le hq.two_le) (factor_ge_one hu.two_le)
-    exact (hbad.trans_le (hb.trans hHi)).false
+    exact (hbad.trans_le (hb.trans hHi)).false.elim
   · obtain ⟨hc,hleft,hright,hmid⟩ := hgap
     by_cases hsmall : u ≤ cut p q-4
     · have hM := mul_le_mul_of_nonneg_left (factor_antitone hu.two_le hsmall) (pair_nonneg hp.two_le hq.two_le)
-      exact (hleft.trans_le (hM.trans hHi)).false
+      exact (hleft.trans_le (hM.trans hHi)).false.elim
     by_cases hlarge : cut p q+4 ≤ u
     · have hM := mul_le_mul_of_nonneg_left (factor_antitone (by omega : 2 ≤ cut p q+4) hlarge)
         (pair_nonneg hp.two_le hq.two_le)
-      exact ((hLo.trans hM).trans_lt hright).false
+      exact ((hLo.trans hM).trans_lt hright).false.elim
     let j : Fin 7 := ⟨u-(cut p q-3), by omega⟩
     have hj : cut p q-3+j.val = u := by dsimp [j]; omega
     have hfalse := hmid j
@@ -293,8 +295,10 @@ private theorem rest_lower {n q : ℕ} (h2 : ¬ 2 ∣ n) (h3 : ¬ 3 ∣ n) (h11 
   rcases hSmall ⟨q,h⟩ hp with hq2 | hq3 | hq5 | hq7 | hq11
   · exact h2 (hq2 ▸ hd)
   · exact h3 (hq3 ▸ hd)
-  · exact hout (by simp [base,hq5])
-  · exact hout (by simp [base,hq7])
+  · change q = 5 at hq5
+    exact hout (by simp [base,hq5])
+  · change q = 7 at hq7
+    exact hout (by simp [base,hq7])
   · exact h11 (hq11 ▸ hd)
 
 private theorem base_prod {T : Type} [CommMonoid T] (f : ℕ → T) :
