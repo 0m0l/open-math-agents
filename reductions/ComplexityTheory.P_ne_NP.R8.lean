@@ -3,6 +3,7 @@ import Mathlib
 
 -- Reduction ComplexityTheory.P_ne_NP.R8 of P ≠ NP
 -- Credit: @TJCurnutte
+-- Revised 2026-12-13: corrected hypothesis split (lower bound inside H1).
 -- Built on the two-LP desk package (promises/p-ne-np/evidence/research-two-lp-desk-package.lean,
 -- compiled and axiom-verified: all main theorems use only propext, Classical.choice,
 -- Quot.sound). The audited Thm 1.1 of hexagonmath 2612.00451v1 and the §10.4 bridge enter
