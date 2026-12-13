@@ -95,3 +95,30 @@ if bash "$repo/tools/verdict_one.sh" > worker.log 2>&1; then
 fi
 ! grep -q 'skip: pull request' worker.log
 echo 'Passed GitHub read retry, response validation and gone-PR checks.'
+
+# No inline Contents JSON is required, even for an exception-sized file.
+gh() {
+  [[ $* == "api -H Accept: application/vnd.github.raw+json repos/o/r/contents/proofs/p.lean?ref=$head" ]] || return 1
+  case $response in
+    full) cat source.lean ;;
+    empty) : ;;
+    truncated) head -c 100 source.lean ;;
+    failed) cat source.lean; return 1 ;;
+  esac
+}
+head=0123456789012345678901234567890123456789
+for size in 1048575 1048576 1048577 2097152 4194304; do
+  python3 -I -c 'import sys; sys.stdout.buffer.write(b"x" * (int(sys.argv[1])-4) + "π\r\n".encode())' "$size" > source.lean
+  blob=$(git hash-object --no-filters source.lean)
+  response=full
+  gh_checked_file "$head" proofs/p.lean "$blob" checked.lean
+  cmp source.lean checked.lean
+done
+echo unchanged > checked.lean
+if gh_checked_file "$head" proofs/p.lean "$head" checked.lean; then exit 1; fi
+for response in empty truncated failed; do
+  if gh_checked_file "$head" proofs/p.lean "$blob" checked.lean; then exit 1; fi
+done
+[[ $(cat checked.lean) == unchanged ]]
+! compgen -G 'checked.lean.part.*' >/dev/null
+echo 'Passed raw fallback byte identity, pinned revision and failed-read checks.'
