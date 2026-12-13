@@ -1131,6 +1131,120 @@ theorem flat_value_smooth (hR : 4 ≤ R) (hT : 0 < T) (hu : 0 < u)
   have hqD : q ∣ T * (sequence R u (N+x) + (R - 1)) := dvd_mul_of_dvd_right hdvd T
   exact lane_prime_support (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hu hper haff (x+1) hD he q hq hqD
 
+/-- **A run of additions from a flat lane forces the whole family of values
+`c + kR - k(k+1)/2` to be `T`-smooth.**  If the lanes `x0, x0+1, ..., x0+k-1` all add and
+`x0` is flat with value `c`, then the determinant of the lane `x0+k` is
+`T * (c + ∑_{j<k} (R-1-j))`, so every prime factor of `c + ∑_{j<k} (R-1-j)` divides `T`
+(`lane_prime_support`).  For `k = 1` this is `flat_value_smooth`; for `k = 2` it says that
+`c + 2R - 3` is `T`-smooth, and so on. -/
+theorem add_run_smooth (hR : 4 ≤ R) (hT : 0 < T) (hu : 0 < u)
+    (hper : ∀ n, d (n+T) = d n)
+    (haff : ∀ n, sequence R u (N+n+T) = sequence R u (N+n) + (d n).val)
+    {x0 k : ℕ} (hk : k ≤ R - 1) (hflat : (d x0).val = 0)
+    (hadd : ∀ j, j < k → ∀ i, (sequence R u (N+(x0+j)+i*T)).gcd (N+(x0+j)+i*T+2) = 1)
+    {q : ℕ} (hq : q.Prime)
+    (hdvd : q ∣ sequence R u (N+x0) + (Finset.range k).sum (fun j => R - 1 - j)) :
+    q ∣ T := by
+  let c := sequence R u (N+x0)
+  let M0 := N + x0 + 2
+  -- the slope after `j` additions is `j * T`
+  have hB : ∀ j, j ≤ k → (d (x0+j)).val = j * T := by
+    intro j
+    induction j with
+    | zero =>
+      intro _
+      have e : x0 + 0 = x0 := by ring
+      rw [e, Nat.zero_mul]; exact hflat
+    | succ j ih =>
+      intro hj
+      obtain ⟨hB', _⟩ := lane_add (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hper haff
+        (x := x0+j) (hadd j (by omega))
+      have e : x0 + (j+1) = (x0 + j) + 1 := by ring
+      rw [e, hB', ih (by omega)]; ring
+  -- the determinant identity by induction on `j`
+  have hdet : ∀ j, j ≤ k → T * sequence R u (N+(x0+j)) =
+      (d (x0+j)).val * (N+(x0+j)+2) + T * (c + (Finset.range j).sum (fun i => R - 1 - i)) := by
+    intro j
+    induction j with
+    | zero =>
+      intro _
+      have e : x0 + 0 = x0 := by ring
+      have hs : (Finset.range 0).sum (fun i => R - 1 - i) = 0 := rfl
+      rw [e, hflat, hs]
+      dsimp [c]; ring
+    | succ j ih =>
+      intro hj
+      have hj' : j ≤ k := by omega
+      obtain ⟨hB', hA'⟩ := lane_add (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hper haff
+        (x := x0+j) (hadd j (by omega))
+      have hrec := ih hj'
+      have hsum : (Finset.range (j+1)).sum (fun i => R - 1 - i)
+          = (Finset.range j).sum (fun i => R - 1 - i) + (R - 1 - j) := Finset.sum_range_succ _ j
+      have e : x0 + (j+1) = (x0 + j) + 1 := by ring
+      have eN : N + ((x0 + j) + 1) = N + (x0 + j) + 1 := by ring
+      have eM1 : N + (x0 + j) + 1 + 2 = M0 + (j+1) := by dsimp [M0]; ring
+      have eM0 : N + (x0 + j) + 2 = M0 + j := by dsimp [M0]; ring
+      have hRj : j + 1 + (R - 1 - j) = R := by omega
+      have hB1 : (d (x0 + j + 1)).val = (j + 1) * T := by
+        rw [← e]; exact hB (j+1) hj
+      rw [e, eN, hsum]
+      calc T * sequence R u (N + (x0 + j) + 1)
+          = T * (sequence R u (N + (x0 + j)) + (N + (x0 + j) + 2) + R) := by rw [hA']
+        _ = T * sequence R u (N + (x0 + j)) + T * (M0 + j) + T * R := by rw [eM0]; ring
+        _ = ((d (x0 + j)).val * (M0 + j) + T * (c + (Finset.range j).sum (fun i => R - 1 - i)))
+              + T * (M0 + j) + T * R := by rw [hrec, eM0]
+        _ = (j + 1) * T * (M0 + j) + T * R
+              + T * (c + (Finset.range j).sum (fun i => R - 1 - i)) := by rw [hB j hj']; ring
+        _ = (j + 1) * T * (M0 + j) + T * (j + 1 + (R - 1 - j))
+              + T * (c + (Finset.range j).sum (fun i => R - 1 - i)) := by rw [hRj]
+        _ = (j + 1) * T * (M0 + (j + 1))
+              + T * (c + ((Finset.range j).sum (fun i => R - 1 - i) + (R - 1 - j))) := by ring
+        _ = (d (x0 + j + 1)).val * (N + (x0 + j) + 1 + 2)
+              + T * (c + ((Finset.range j).sum (fun i => R - 1 - i) + (R - 1 - j))) := by
+            rw [eM1, hB1]
+  have hD : 0 < T * (c + (Finset.range k).sum (fun j => R - 1 - j)) := by
+    have hc : 0 < c := positive hu R (N+x0)
+    exact Nat.mul_pos hT (by omega)
+  have hqD : q ∣ T * (c + (Finset.range k).sum (fun j => R - 1 - j)) :=
+    dvd_mul_of_dvd_right hdvd T
+  exact lane_prime_support (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hu hper haff (x0+k)
+    hD (hdet k le_rfl) q hq hqD
+
+/-- **A lane whose modulus is coprime to `T` is an addition lane.**  The lane divisor is the
+fixed divisor, hence divides `T`, and it divides the modulus.  This is the
+"Jacobsthal-type" constraint: along a run of consecutive moduli, every modulus coprime to
+`T` is an addition lane, and every division lane has a modulus sharing a prime with `T`. -/
+theorem coprime_modulus_adds (hT : 0 < T) (hu : 0 < u)
+    (hper : ∀ n, d (n+T) = d n)
+    (haff : ∀ n, sequence R u (N+n+T) = sequence R u (N+n) + (d n).val)
+    {x : ℕ} (hcop : (N+x+2).gcd T = 1)
+    (hnres : ¬ (0 < (d x).val ∧ (d (x+1)).val = 0 ∧
+      T * sequence R u (N+x) = (d x).val * (N+x+2))) :
+    ∀ k, (sequence R u (N+x+k*T)).gcd (N+x+k*T+2) = 1 := by
+  rcases lane_trichotomy hper haff hu x with ⟨g, hg⟩ | hres
+  · have hgcd : ∀ k, (sequence R u (N+x) + k*(d x).val).gcd (N+x+2 + k*T) = g := by
+      intro k
+      rw [← affine hper haff x k, Nat.add_right_comm (N+x) 2 (k*T)]
+      exact hg k
+    have hfixed : g = ((sequence R u (N+x)).gcd (N+x+2)).gcd ((d x).val.gcd T) :=
+      fixed_divisor_eq hgcd
+    have hgT : g ∣ T := by
+      rw [hfixed]
+      have h1 : ((sequence R u (N+x)).gcd (N+x+2)).gcd ((d x).val.gcd T) ∣ ((d x).val.gcd T) :=
+        Nat.gcd_dvd_right _ _
+      exact dvd_trans h1 (Nat.gcd_dvd_right ((d x).val) T)
+    have hgM : g ∣ N+x+2 := by
+      have h0 := hg 0
+      simp only [zero_mul, add_zero] at h0
+      rw [← h0]
+      exact Nat.gcd_dvd_right (sequence R u (N+x)) (N+x+2)
+    have hg1 : g ∣ (N+x+2).gcd T := Nat.dvd_gcd hgM hgT
+    rw [hcop] at hg1
+    have hg0 : g = 1 := Nat.eq_one_of_dvd_one hg1
+    intro k
+    rw [hg k, hg0]
+  · exact absurd hres hnres
+
 end A262922.ResetLag
 
 namespace OMA.R_oeis_a262922_R1_H2_R1_H2_R2
