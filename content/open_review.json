@@ -37587,6 +37587,33 @@
     "https://arxiv.org/abs/2303.14397"
    ],
    "note": "The OEIS entry A395261 (self-convolution of the solid-partition numbers A000293) conjectures that log a(n) ~ 2^(1/4) * C_3 * n^(3/4), where C_3 is the constant with log A000293(n) ~ C_3 * n^(3/4); the existence of C_3 itself is taken for granted there. The Lean statement asks for strictly more: a constant C > 0 such that log p_3(n)/n^(3/4) tends to C and log a(n)/n^(3/4) tends to 2^(1/4)*C. Here p_3(n) is defined as the number of n-element lower sets of Fin 4 -> Fin n under the pointwise order, which is exactly the number of four-dimensional Ferrers diagrams of size n (every such set fits in the box, since a point with coordinate j forces j+1 points), i.e. A000293 (1, 1, 4, 10, ...), and a(n) is the literal convolution sum; the exponent is the real number 3/4. No numerical value of C is asserted, which matches the conjecture (1.822 is only a Monte Carlo estimate). The proof (PR #276045, about 2,600 lines, no sorry, axioms or native_decide) proves the existence and positivity of the limit for solid partitions directly, by a multiscale regularity argument on monotone three-dimensional height functions, an amplification argument across scales and a separate bound for the mass outside a large box, and then derives the convolution limit by a standard max-over-splits argument. The existence of lim n^(-3/4) log p_3(n) is itself open: Dai, Prymak, Shadrin, Temlyakov and Tikhonov (arXiv:2208.02113) point out that earlier claims that Bhatia, Prasad and Arora proved it are mistaken (only two-sided bounds are known), and Mondal (arXiv:2609.03034, Sep 2026) states that it is not yet rigorously proven for d >= 3 and works under the assumption that the limit exists. arXiv searches (solid partitions, higher-dimensional partitions, multidimensional partitions) and web searches found no proof of the limit or of the convolution conjecture. No earlier proof found as of this review; corrections welcome. [third-pass arbiter agreed with one earlier pass]"
+  },
+  "oeis-a383579": {
+   "date": "2026-12-13",
+   "pr": 276824,
+   "evidence": [
+    "https://oeis.org/A383579"
+   ],
+   "note": "The OEIS entry conjectures that for n > 5, a(n) = max over m = 0..n-1 of 4n^2 m - 12n m^2 + 8m^3 + 3n^2 - 11nm + 10m^2 - n + 3m. The Lean statement defines a(n) exactly as in the entry's name (largest t such that some integers i, j, k represent every m <= t as xi + yj + zk with |x|+|y|+|z| <= n; the entry notes signs of i, j, k do not matter) and asserts the formula for all n > 5; the conjectured optimal triples are not stated, which is fine since the main formula is the conjecture. The toNat truncation is harmless (the m = 0 term is positive). I checked the formula against the listed data for n > 5. No sorry, axiom or native_decide in the ~497k-character proof. Proof added by PR 276824 (traced by PR search; merged 13 Dec 2026). Searches for a published proof of this signed three-element range formula found none. No earlier proof found as of this review; corrections welcome. [third-pass arbiter agreed with one earlier pass]"
+  },
+  "oeis-a373634": {
+   "date": "2026-12-13",
+   "pr": 275964,
+   "evidence": [
+    "https://oeis.org/A373634",
+    "https://cs.uwaterloo.ca/journals/JIS/VOL27/Somu/somu5.html",
+    "https://oeis.org/A373634/b373634.txt"
+   ],
+   "note": "Somu and Tran (JIS 2024) conjectured that 9314 is the largest positive integer that is not a practical number plus a 17-gonal number (checked to 10^8). The Lean definitions of practical number and 17-gonal number (including 0 as a polygonal number, as in the source) are faithful, and the statement is that every n > 9314 is such a sum. My own recomputation up to 20000 gives exactly 106 exceptions, the last being 9314, matching the b-file. No sorry, axiom or native_decide; the proof reuses lemmas from an earlier internal PR (143629), which is allowed. Proof added by PR 275964 (traced by PR search; commit e4a199f 'Prove A373634 in Lean 4', merged 13 Dec 2026). arXiv and web searches found no earlier proof. No earlier proof found as of this review; corrections welcome. [third-pass arbiter agreed with one earlier pass]"
+  },
+  "mo-515629": {
+   "date": "2026-12-13",
+   "pr": 185903,
+   "routine": true,
+   "evidence": [
+    "https://mathoverflow.net/questions/515629"
+   ],
+   "note": "For the irrational/rational rotation algebra in its trace representation on L^2(T^2), the question asks whether every f in the analytic subalgebra A_theta (Fourier support in m, n >= 0) has a 'Taylor expansion' f = sum_n f_n V^n with f_n in A_theta independent of V. The Lean statement takes coefficients c_n in A_theta supported on the row l = 0 that recover row n of f's Fourier series, with the sum converging in the trace L^2 norm (applied to the cyclic separating vector e_00), which is the natural sense, since Fourier partial sums of a general element need not converge in norm or weak*. The proof builds c_n from f V^(*n) by compressing onto the zero row. This is a routine orthogonal-decomposition argument (Fourier coefficients for the crossed product L^inf(T) x Z), essentially the standard answer. No sorry, axiom or native_decide. Proof added in PR 185903 (traced: commit 9cc88e5). The question has no answer on MO. No earlier proof found as of this review; corrections welcome. [third-pass arbiter agreed with one earlier pass]"
   }
  },
  "flagged": {
@@ -73063,6 +73090,239 @@
     "https://arxiv.org/abs/2207.02319"
    ],
    "reason": "The catalogued open statements are the conjectures that the meandric permuton is the scaling limit of uniform meandric permutations and that their longest increasing subsequence is sublinear. The Lean statement is a point-set measure-theory fact (the support of the pushforward of nu under t -> (t, psi t) lies in the closure of the graph, which lies in {eta1 p.1 = eta2 p.2}), from Lemma 2.9 / eq. (2.15) of the paper, with a five-line proof. It is an auxiliary lemma, not either conjecture.",
+   "note": ""
+  },
+  "arxiv-1802.08097": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://arxiv.org/abs/1802.08097"
+   ],
+   "reason": "The catalogued open problem is the paper's conjecture that the residual category of G(k,n) for Fonarev's Lefschetz collection is generated by a completely orthogonal exceptional collection (and the related conjectures). The Lean statement is only the combinatorial count used in the proof of the paper's own lemma on the rank of K_0 of the residual category (lemma rkn): the number of k-subsets of Z/n fixed by a nontrivial rotation equals -sum_{d|gcd(k,n), d>1} mu(d) C(n/d,k/d). The docstring itself says the category-theoretic part and the paper's conjectures are not stated. It formalizes a lemma the source proves, not the open question.",
+   "note": ""
+  },
+  "arxiv-1803.00379": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://arxiv.org/abs/1803.00379"
+   ],
+   "reason": "The catalogued open problem is global existence of solutions for the Vlasov-Dirac-Benney equation, which the abstract calls still open. The Lean statement is the paper's own algebraic Lemma (lem.L,AB): a Leibniz-type expansion of [L, A^alpha] in iterated commutators for commuting A_i in a ring. This is a lemma the source proves and has nothing to do with the open existence problem; the docstring says the analytic results are not stated.",
+   "note": ""
+  },
+  "arxiv-1804.00679": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://arxiv.org/abs/1804.00679"
+   ],
+   "reason": "The catalogued open problem is the paper's conjecture that the Poincare polynomials of the moduli spaces are divisible by the Poincare polynomial of P^{(-K_S).beta-1}. The Lean statement is the classical list of line classes (l^2=-1, -K.l=1) on the degree-one del Pezzo surface S_8, which the paper quotes in Section 2 as known background. It does not state the divisibility conjecture or anything about BPS invariants.",
+   "note": ""
+  },
+  "arxiv-1808.09393": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://arxiv.org/abs/1808.09393"
+   ],
+   "reason": "The catalogued open point is the meaningful interpretation of one of the boundary conditions in the existence theorem (and the paper's conjecture). The Lean statement only checks that the explicit profile f(y)=c|y| with c^4=1/(12(N-1)(N+1)) solves the radial self-similar profile ODE away from 0, a computation the paper itself states right after the ansatz. The docstring says the conjecture and existence theory are not stated. It formalizes a remark the source proves, not the open question.",
+   "note": ""
+  },
+  "mo-231953": {
+   "date": "2026-12-13",
+   "pr": 243056,
+   "evidence": [
+    "https://mathoverflow.net/questions/231953",
+    "https://mathoverflow.net/questions/231953#comment573728_231953"
+   ],
+   "reason": "Encoding problem. The formalized 'formal neighborhood' sheaf (NeighborhoodSections) is built only from smooth functions on M and does not involve the bundle E at all, so the claimed isomorphism with the sheaf of k-jets of E fails trivially for any E of the wrong rank. The disproof uses exactly this degenerate case: a 0-dimensional manifold with a rank-0 bundle, where the jet sheaf is zero and the function sheaf is not. The meaningful special case of the question (E the trivial line bundle, or J^k tensored with E as in Safronov's comment, with Delta^{-1} versus Delta^*) is not what the counterexample addresses; the docstring's order-1 rank computation for the trivial line bundle is not proved in Lean.",
+   "note": ""
+  },
+  "mo-41837": {
+   "date": "2026-12-13",
+   "pr": 202648,
+   "evidence": [
+    "https://mathoverflow.net/questions/41837",
+    "https://mathoverflow.net/a/41865"
+   ],
+   "reason": "Dropped hypothesis. The OP's conjecture (winning first bid is p or p-1) is made in the setting of the examples, where each player's money m equals the number of points needed to win (n=5, m=8; the answer uses n=10, m=28), and with no ties possible. The Lean statement quantifies over every budget and requires a strict win, and the disproof uses n=3 (total 6, ties possible) with budget 1, far below the 4 points needed; small budgets make the claim fail trivially. This counterexample is outside the conjecture's setting. A counterexample in the intended setting (n=10, m=28, first prize 10, winning bid 8) was already given in MO answer 41865.",
+   "note": ""
+  },
+  "mo-107286": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://mathoverflow.net/questions/107286"
+   ],
+   "reason": "The question asks for a characterization of the n-extensions that represent zero in Ext^n(U,V) for n>1 (generalizing 'split' for n=1). The Lean statement is a direct reformulation via the long exact Ext sequence (a class is zero iff it comes from/extends along the splice), and the proof is a few lines applying Mathlib's Ext.contravariant_sequence_exact. It restates exactness of the Ext sequence rather than giving the characterization the question asks for; trivial by construction.",
+   "note": ""
+  },
+  "mo-158596": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://mathoverflow.net/questions/158596"
+   ],
+   "reason": "The question asks whether the Weil representations exhaust the irreducible (joint) representations of the semidirect product of the metaplectic and Heisenberg groups with the given central character. The Lean statement only asks for some 1-dimensional irreducible representation not isomorphic to the Weil representation, and the proof takes the trivial representation, which has the wrong central character and is excluded by the question. Trivial statement, not the question.",
+   "note": ""
+  },
+  "mo-188687": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://mathoverflow.net/questions/188687"
+   ],
+   "reason": "The question asks for interesting conditions under which the canonical (mate) transformation in an adjoint square is invertible. The Lean statement assumes G_l and F fully faithful in a form that makes the unit and counit isomorphisms, and the proof is infer_instance after that. A trivial special case, not the conditions asked for.",
+   "note": ""
+  },
+  "mo-158241": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://mathoverflow.net/questions/158241"
+   ],
+   "reason": "The question asks what the correct notion of homotopy limit Fun(S,Ho(M)) -> Ho(M) is and how to study the existence of the proposed right Kan extension; MO comments say no good notion is expected. The Lean statement only says the right Kan extension exists when all the pointwise comma-category limits exist, which is the standard pointwise Kan extension criterion; the proof is infer_instance from HasPointwiseRightKanExtension. Trivial general fact, not the question.",
+   "note": ""
+  },
+  "mo-185090": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://mathoverflow.net/questions/185090"
+   ],
+   "reason": "The question is God's number for WrapSlide; the docstring says this is not stated. The Lean statement is the side claim that the four unit slides generate the full symmetric group on the 36 tiles, which a comment on the question already reports from computation ('the group is the full symmetric group'). Formalizes a side remark, not the open question.",
+   "note": ""
+  },
+  "mo-281537": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://mathoverflow.net/questions/281537"
+   ],
+   "reason": "The question asks open-endedly whether some generalization of the hook length formula exists for k-dimensional tableaux and whether the count is computable in polynomial time. The Lean statement is one specific naive candidate (hooks = cells on the three positive coordinate rays) that the question never proposes, and the disproof is the 2x2x2 cube where 8! is not divisible by the hook product (I checked: 4*3^3*2^3*1=864). Refuting a straw-man formula does not settle the question; comments already say no such naive formula is expected.",
+   "note": ""
+  },
+  "mo-285730": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://mathoverflow.net/questions/285730"
+   ],
+   "reason": "The question asks for generalisations of Z_C(M1 box_C M2) = Z_C(M1) box_{Z(C)} Z_C(M2): the ordinary Drinfeld center of a relative Deligne product of monoidal categories, and Z_{C1}(M1 box_{C2} M2). The Lean statement states neither formula: it collects background structure (the relative center of the regular bimodule is strict monoidal, relative centers are Z(C)-bimodules, C-balanced functors lift to Z(C)-balanced ones and factor through any assumed relative Deligne product by its universal property) plus toy facts about Disc(S3) and Disc(Z/2). Not the open question.",
+   "note": ""
+  },
+  "mo-308563": {
+   "date": "2026-12-13",
+   "pr": 195522,
+   "evidence": [
+    "https://mathoverflow.net/questions/308563"
+   ],
+   "reason": "The question asks whether the proposed internal hom via a right 2-Kan lift exists, what it is for Group with P=B, and which properties of P make it work; the asker stresses the lift need not exist. The Lean statement instead asserts that for an arbitrary functor H: C^op x C -> C and every arrow X -> Y there is a functor P(H X) -> P(H Y), a variance claim the question never makes, and the disproof just exhibits the wrong variance on Fin 2. A straw-man encoding, not the question.",
+   "note": ""
+  },
+  "mo-281856": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://mathoverflow.net/questions/281856"
+   ],
+   "reason": "The question asks whether every etale G-torsor over a smooth base is trivial for torsion-free discrete G. The Lean statement replaces this with an elementary group-theoretic lemma: a compact group acting continuously on a discrete principal G-set, commuting with G, has a fixed point when G is torsion-free. The geometric content (that etale torsors under an infinite discrete group over a connected normal base are described by continuous pi_1-actions on a G-torsor) is assumed in the docstring, not stated or proved, and the remaining lemma is routine; the comments on the question already sketch this reduction (classification by continuous homomorphisms from pi_1).",
+   "note": ""
+  },
+  "mo-173052": {
+   "date": "2026-12-13",
+   "pr": 121120,
+   "evidence": [
+    "https://mathoverflow.net/questions/173052"
+   ],
+   "reason": "The question asks open-endedly whether one may estimate theta by maximizing Pr(X,Z|theta) jointly over Z and theta, what the method is called, and what its main drawback is; an answer (173282) already discusses the drawback. The Lean statement only asserts the existence of one hand-picked finite example (two bits, two parameter values) where the joint maximizer differs from the marginal-likelihood maximizer, closed by decide on an explicit table. This is a textbook illustration that joint MAP ('hard EM') is not marginal maximum likelihood, not an answer to the question; trivial finite check.",
+   "note": ""
+  },
+  "arxiv-2507.08811": {
+   "date": "2026-12-13",
+   "pr": 57908,
+   "evidence": [
+    "https://arxiv.org/abs/2507.08811"
+   ],
+   "reason": "Attainment loophole. The counterexample is mu = (1/2) delta_0 + Lebesgue on (0,1/2), n = 1, delta = 1/4: shift-invariant estimators x + c have quality mu((c-1/4, c+1/4)) < 1, approaching 1 as c -> 1/4 from below, so none is optimal. The proof compares only shift-invariant estimators with each other. In this example no estimator of any kind reaches quality 1, by a Fubini argument (the atom forces g(x) = e(x) - x in (-1/4,1/4) everywhere, while the continuous part forces g <= -1/4 a.e.). So no optimal estimator exists at all, and for every estimator there is a shift-invariant one that does at least as well, which is the form of the paper's compact-space theorem. The counterexample only uses the strict tolerance at an atom to make the supremum non-attained. It does not show shift-invariant estimators are worse, which is the content of the paper's conjecture.",
+   "note": ""
+  },
+  "arxiv-2510.02955": {
+   "date": "2026-12-13",
+   "pr": 102818,
+   "evidence": [
+    "https://arxiv.org/abs/2510.02955"
+   ],
+   "reason": "Grad's conjecture concerns smooth equilibria in bounded (toroidal) domains fibered by pressure surfaces. The Lean statement allows any open set U, including all of R^3, and cylindrical leaves. The disproof uses U = R^3 with the unbounded velocity (-(2+sin z) y, x/(2+sin z), 0) and pressure (x^2+y^2)/2, fibered by cylinders. The source's abstract already says that cylindrical examples without continuous Euclidean symmetry (its own construction, following Lortz) exist and 'narrow the scope' of Grad's conjecture. So the formal statement is an over-broad version that the source itself already refutes, and the disproof says nothing about the bounded toroidal case that is still open.",
+   "note": ""
+  },
+  "arxiv-2404.06315": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://arxiv.org/abs/2404.06315"
+   ],
+   "reason": "The catalogued open problem is the conjecture on the internal structure of the translation of pi to the singular block (compatible with algebraic representations of GL_n, analogously to Breuil-Herzig-Hu-Morra-Schraen). The Lean statement is only the two binomial identities sum (d+1-i) C(d,i) = 2^d + d 2^(d-1) and sum (d+1-i) 2^i C(d,i) = 3^d + d 3^(d-1) from the paper's own Remark (Rk-mult), proved by the binomial theorem; the docstring says the representation theory and conjectures are not stated.",
+   "note": ""
+  },
+  "arxiv-2406.03800": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://arxiv.org/abs/2406.03800"
+   ],
+   "reason": "The catalogued open problem is the conjecture that all connected leveled embeddings can be cellularly embedded by the presented algorithm. The Lean statement is Dobinski's formula for B_3 = 5 and the list of block counts of the five partitions of a 3-element set, from an illustrative example in the paper. Trivial and unrelated to the conjecture; the docstring says the paper's results are not stated.",
+   "note": ""
+  },
+  "arxiv-2407.06929": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://arxiv.org/abs/2407.06929"
+   ],
+   "reason": "The catalogued open problem is the conjecture that the Helmholtz problem in open domains with no trapping waves belongs to the class where the WaveHoltz iteration converges (only numerically supported). The Lean statement is the paper's own Theorem 1 (convergence rate of the semi-discrete WaveHoltz iteration for diagonalizable A with eigenvalues in the closed left half-plane, as the docstring says), a result the source proves, not the conjecture.",
+   "note": ""
+  },
+  "arxiv-2406.19506": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://arxiv.org/abs/2406.19506"
+   ],
+   "reason": "The catalogued open problem is the conjecture that Sym^n X has trivial motivic Euler characteristic whenever X does. The Lean statement is the paper's Proposition 7.2 (a power structure restricts to a pre-power structure on the series 1 - X^i: geometric series at exponent -1, linear coefficient, additivity, compatibility with substitution), a formal algebraic lemma the source proves, not the conjecture.",
+   "note": ""
+  },
+  "arxiv-2410.00118": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://arxiv.org/abs/2410.00118"
+   ],
+   "reason": "The catalogued open problem is the conjecture that the disconnected equivariant Gromov-Witten series of Z = X x C^2 returns the Nekrasov-Okounkov K-theoretic PT partition function of X. The Lean statement is only a convolution identity with Pochhammer symbols, harmonic numbers and digamma values used in the proof sketch of one of the paper's lemmas (lem:modrel); the docstring says the lemma itself and the conjectures are not stated.",
+   "note": ""
+  },
+  "arxiv-2410.02139": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://arxiv.org/abs/2410.02139"
+   ],
+   "reason": "The catalogued open problem is a categorical analogue of the Gelfand-Kazhdan theorem. The Lean statement is a 2x2 matrix identity (sigma = [[0,1],[t,0]] squares to t and conjugation by sigma normalizes the Iwahori unipotent radical), which the paper notes in a remark after a definition. Trivial matrix computation unrelated to the conjecture; the docstring says the conjecture is not stated.",
+   "note": ""
+  },
+  "arxiv-2410.02020": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://arxiv.org/abs/2410.02020"
+   ],
+   "reason": "The catalogued open problem is the conjecture that asymptotically static chains of N >= 2 alternating kinks and anti-kinks exist whose expansion rates increase in geometric progression. The Lean statement only checks that r(t) = (A t)^(J/(J+1)) with A = (J+1)/sqrt J solves the model ODE r'' = -r^(-(J+2)/J) with zero energy, an explicit computation stated in the paper; the docstring says the wave-map equation and the multisoliton construction are not stated.",
+   "note": ""
+  },
+  "arxiv-2410.19295": {
+   "date": "2026-12-13",
+   "pr": 185615,
+   "evidence": [
+    "https://arxiv.org/abs/2410.19295"
+   ],
+   "reason": "The catalogued open problem is the conjecture that every (tw,had)-bounded graph class has a linear (tw,had)-bounding function. The Lean statement is a different question from the same paper: the remark after the induced-grid-or-complete-minor lemma ('we cannot exclude that the kt terms can be replaced by c(k+t)'). The disproof (PR 185615) gives a negative answer to that remark, by graphs with a C(k+t) grid minor but no induced k x k grid and no K_t minor, and I found no earlier answer. But it does not address the catalogued conjecture, so it does not settle the listed problem. (It may deserve a separate listing as an answer to the remark.)",
+   "note": ""
+  },
+  "mo-499720": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://mathoverflow.net/questions/499720"
+   ],
+   "reason": "Over-strong formalization. HasTwistedPassage requires that, at every height inside the stationary body's height range, the cross-section of the moving copy project inside the stationary body's shadow. Passing a copy through a hole while avoiding the material does not imply this: e.g. a copy that is wider than the waist of an octahedron can pass below the waist level without its section lying inside the shadow there. The disproof uses exactly this extra containment condition to reduce the question to a Rupert-type containment and then applies a non-Rupert argument (adapted from an earlier internal commit). It refutes the strengthened encoding, not the question as asked.",
+   "note": ""
+  },
+  "mo-486561": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://mathoverflow.net/questions/486561"
+   ],
+   "reason": "The question asks for the most general (Banach-space / UMD) form of the Yamada-Watanabe theorem for SPDEs. The Lean statement is only the abstract measure-theoretic core: a self-coupling concentrated on the diagonal is a graph measure (pathwise uniqueness plus existence gives a measurable solution map), with no SDE, Brownian motion or Banach-space structure. That abstract principle is classical (Kurtz 2007, 'The Yamada-Watanabe-Engelbert theorem for general stochastic equations and inequalities', EJP 12; Ondrejat 2004 for Banach spaces). So the statement is a lemma-level special piece, and it is already known.",
    "note": ""
   }
  },
@@ -112989,6 +113249,69 @@
     "https://arxiv.org/abs/2610.40863"
    ],
    "reason": "The stated theorem (every Eulerian graph is k-flow-connected for every even k, and A-flow-connected for every finite abelian group A of even order) is already proved in the source paper itself. Right after its Conjecture 4.1 (k >= 4 and |A| >= 4), Cranston, Li, Su, Wang and Xu (arXiv:2606.24685) say the case where k or |A| is even is fairly straightforward. They prove Theorem 4.2 (every Eulerian graph is 2k-flow-connected) and Theorem 4.3 (every Eulerian graph is (Z_2k x A)-flow-connected, hence A-flow-connected for every A of even order); the abstract's 'we conjecture' wording is loose. The full Conjecture 4.1, including the odd cases, was later proved by Dave Goel (arXiv:2610.40863, 29 Oct 2026). The merged proof (PR #130917, opened 30 Nov 2026) is Goel's Lean development: each section carries his copyright header. So nothing new is settled here.",
+   "note": ""
+  },
+  "arxiv-1805.09535": {
+   "date": "2026-12-13",
+   "pr": 241125,
+   "evidence": [
+    "https://arxiv.org/abs/1805.09535",
+    "https://arxiv.org/abs/2612.14075"
+   ],
+   "reason": "The statement (an independent system of three-variable word equations with a common nonperiodic solution has at most two equations, the Culik-Karhumaki question as quoted by Nowotka-Saarela) is faithfully encoded, and the disproof exhibits a three-equation independent system with nonperiodic solution (I rechecked the witness against the definitions). But the conjecture had already been disproved before the PR: Rikuya Hamai, arXiv:2612.14075 (submitted 8 Dec 2026), gives an independent system of four equations on three unknowns with a nonperiodic common solution, every proper subsystem (in particular every triple) having nonperiodic solutions with nonempty images. PR 241125 was opened 9 Dec and merged 10 Dec 2026.",
+   "note": ""
+  },
+  "arxiv-1812.06586": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://arxiv.org/abs/1812.06586"
+   ],
+   "reason": "The catalogued sentence asks whether |f|^2 = (|f_1|^2+|f_2|^2)/2 can hold for a unit-norm f in K_2(phi) with f_1,f_2 in K_2(phi) of norm one and f_1,f_2 not multiples of f. This is answered in the source itself: the abstract says the paper shows such a decomposition exists iff f or conj(z phi f) has a nontrivial inner factor, and the Lean statement is exactly the paper's Theorem 1.4 (docstring). The question was settled by arXiv:1812.06586 before the proof was merged.",
+   "note": ""
+  },
+  "mo-192009": {
+   "date": "2026-12-13",
+   "pr": 252932,
+   "evidence": [
+    "https://mathoverflow.net/questions/192009",
+    "https://mathoverflow.net/questions/192009#comment498705_192009",
+    "https://arxiv.org/abs/math/0311246"
+   ],
+   "reason": "Part 1 of the question (only spherical representations, those with nonzero K-fixed vectors, occur in the decomposition of L^2(G/K)) is the classical spherical Plancherel theorem of Harish-Chandra/Helgason: L^2(G/K) is the direct integral of spherical principal series, L^2(G/K) = int V_pi^K dpi, as the comment on the question already says. The overview by Olafsson-Pasquale (arXiv:math/0311246, Plancherel Theorem and the remark after it), which the statement's own docstring cites, states this decomposition into spherical principal series. The proof here only uses the general fact that translates of K-invariant vectors span a dense subspace. Known long before the PR.",
+   "note": ""
+  },
+  "arxiv-2512.04523": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://arxiv.org/abs/2512.04523"
+   ],
+   "reason": "The catalogued sentence 'whether PBM can be accelerated remains open' is answered in the same paper: the abstract says it presents the first accelerated proximal bundle method achieving the optimal O(1/sqrt(eps)) complexity for smooth convex optimization. The Lean statement is this accelerated O(1/k^2) rate for a Nesterov-type proximal bundle scheme, i.e. the paper's own main result, settled in arXiv:2512.04523 before the proof was merged.",
+   "note": ""
+  },
+  "arxiv-2405.19881": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://arxiv.org/abs/2405.19881"
+   ],
+   "reason": "The catalogued question (does a stationary lattice with identically distributed, possibly dependent perturbations remain hyperuniform?) is answered in the source itself: for d = 1, 2 yes under a finite d-moment, and the abstract says this condition is sharp; for d >= 3 the paper constructs non-hyperuniform perturbations. The Lean statement asserts hyperuniformity for all d with no moment condition, and the disproof uses d = 1 with perturbations whose number variance is infinite. That is the kind of moment-free counterexample the paper's sharpness statement already covers, so the unrestricted claim was refuted by the source.",
+   "note": ""
+  },
+  "mo-441077": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://mathoverflow.net/questions/441077",
+    "https://mathoverflow.net/a/97558"
+   ],
+   "reason": "The Lean statement asserts that a universal localization (Cohn localization) inverting a given family of maps exists for rings with enough idempotents. A comment on the question already points out that the abstract-nonsense argument of MathOverflow answer 97558 (existence of the universal ring map via Freyd's adjoint-functor/representability argument: the functor of ring maps inverting the family preserves limits and satisfies the solution-set condition) applies verbatim to show such a localization exists. The proof formalizes this standard construction (generators and relations / representability), so the existence result was known and recorded on the question page before the PR.",
+   "note": ""
+  },
+  "mo-101303": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://mathoverflow.net/questions/101303",
+    "https://mathoverflow.net/a/101627"
+   ],
+   "reason": "The Lean statement asserts that both forgetting the form (S2 -> S1) and Hilbert completion (S2 -> S3) are bijections on classes. The disproof shows completion is not surjective: the one-dimensional nonunitary character g -> |det g|_p is a Hilbert-irreducible bounded representation not boundedly equivalent to the completion of any unitary one. This is exactly what MO answer 101627 (2012) already says: F is a bijection, while C is not surjective since S3 contains non-unitarizable representations (e.g. with non-unitary central character). Elementary and answered on the page before the PR.",
    "note": ""
   }
  },
