@@ -21,18 +21,28 @@ open OMA.S_burdzy_percolation_dimension_planar_brownian_trace
 open MeasureTheory ProbabilityTheory Set
 open scoped NNReal ENNReal
 
+private noncomputable def scalarVersion {Ω : Type} [MeasurableSpace Ω]
+    {P : Measure Ω} {X : ℝ≥0 → Ω → ℝ} (hX : IsBrownianReal X P) (ω : Ω) (t : ℝ≥0) : ℝ :=
+  (hX.aemeasurable t).mk (X t) ω
+
+private theorem scalarVersion_measurable {Ω : Type} [MeasurableSpace Ω]
+    {P : Measure Ω} {X : ℝ≥0 → Ω → ℝ} (hX : IsBrownianReal X P) :
+    Measurable (scalarVersion hX) :=
+  measurable_pi_lambda _ (fun t => (hX.aemeasurable t).measurable_mk)
+
 private theorem scalar_projective_law {Ω : Type} [MeasurableSpace Ω]
     {P : Measure Ω} {X : ℝ≥0 → Ω → ℝ} (hX : IsBrownianReal X P) :
-    IsProjectiveLimit (P.map (fun ω (t : ℝ≥0) => X t ω))
-      BrownianReal.projectiveFamily := by
+    IsProjectiveLimit (P.map (scalarVersion hX)) BrownianReal.projectiveFamily := by
   intro I
-  have hXobs : AEMeasurable (fun ω (t : ℝ≥0) => X t ω) P :=
-    aemeasurable_pi_lambda _ (fun t => hX.aemeasurable t)
   have hI : Measurable (I.restrict : (ℝ≥0 → ℝ) → (I → ℝ)) :=
     measurable_pi_lambda _ (fun t => measurable_pi_apply (t : ℝ≥0))
-  change (P.map (fun ω (t : ℝ≥0) => X t ω)).map I.restrict =
-    BrownianReal.projectiveFamily I
-  rw [AEMeasurable.map_map_of_aemeasurable hI.aemeasurable hXobs]
+  have hEq : I.restrict ∘ scalarVersion hX =ᵐ[P] (fun ω (t : I) => X t ω) := by
+    refine (ae_all_iff.2 (fun t : I => (hX.aemeasurable t).ae_eq_mk.symm)).mono ?_
+    intro ω hω
+    funext t
+    exact hω t
+  change (P.map (scalarVersion hX)).map I.restrict = BrownianReal.projectiveFamily I
+  rw [Measure.map_map hI (scalarVersion_measurable hX), Measure.map_congr hEq]
   exact (hX.hasLaw I).map_eq
 
 private theorem planar_law {Ω : Type} [MeasurableSpace Ω]
@@ -43,20 +53,43 @@ private theorem planar_law {Ω : Type} [MeasurableSpace Ω]
     P.map (fun ω (t : Icc (0 : ℚ≥0) 1) => (X (t.1 : ℝ≥0) ω, Y (t.1 : ℝ≥0) ω)) =
       (ν.prod ν).map (fun (w : (ℝ≥0 → ℝ) × (ℝ≥0 → ℝ)) (t : Icc (0 : ℚ≥0) 1) =>
         (w.1 (t.1 : ℝ≥0), w.2 (t.1 : ℝ≥0))) := by
-  have hXobs : AEMeasurable (fun ω (t : ℝ≥0) => X t ω) P :=
-    aemeasurable_pi_lambda _ (fun t => hX.aemeasurable t)
-  have hYobs : AEMeasurable (fun ω (t : ℝ≥0) => Y t ω) P :=
-    aemeasurable_pi_lambda _ (fun t => hY.aemeasurable t)
-  let observe (w : (ℝ≥0 → ℝ) × (ℝ≥0 → ℝ)) (t : Icc (0 : ℚ≥0) 1) : Plane :=
-    (w.1 (t.1 : ℝ≥0), w.2 (t.1 : ℝ≥0))
-  have hObserve : Measurable observe := by
+  let restrict (w : ℝ≥0 → ℝ) (t : Icc (0 : ℚ≥0) 1) : ℝ := w (t.1 : ℝ≥0)
+  have hRestrict : Measurable restrict :=
+    measurable_pi_lambda _ (fun t => measurable_pi_apply (t.1 : ℝ≥0))
+  let xObs := restrict ∘ fun ω t => X t ω
+  let yObs := restrict ∘ fun ω t => Y t ω
+  have hXobs : AEMeasurable xObs P :=
+    aemeasurable_pi_lambda _ (fun t => hX.aemeasurable (t.1 : ℝ≥0))
+  have hYobs : AEMeasurable yObs P :=
+    aemeasurable_pi_lambda _ (fun t => hY.aemeasurable (t.1 : ℝ≥0))
+  have hIndep : IndepFun xObs yObs P := hXY.comp hRestrict hRestrict
+  have hLaw {Z : ℝ≥0 → Ω → ℝ} (hZ : IsBrownianReal Z P) :
+      P.map (restrict ∘ fun ω t => Z t ω) = ν.map restrict := by
+    have hEq : restrict ∘ scalarVersion hZ =ᵐ[P] (restrict ∘ fun ω t => Z t ω) := by
+      refine (ae_all_iff.2 (fun t : Icc (0 : ℚ≥0) 1 =>
+        (hZ.aemeasurable (t.1 : ℝ≥0)).ae_eq_mk.symm)).mono ?_
+      intro ω hω
+      funext t
+      exact hω t
+    rw [← (scalar_projective_law hZ).unique hν,
+      Measure.map_map hRestrict (scalarVersion_measurable hZ), Measure.map_congr hEq]
+  haveI : IsProbabilityMeasure ν := by
+    rw [← (scalar_projective_law hX).unique hν]
+    exact Measure.isProbabilityMeasure_map (scalarVersion_measurable hX).aemeasurable
+  let join (w : (Icc (0 : ℚ≥0) 1 → ℝ) × (Icc (0 : ℚ≥0) 1 → ℝ))
+      (t : Icc (0 : ℚ≥0) 1) : Plane := (w.1 t, w.2 t)
+  have hJoin : Measurable join := by
     refine measurable_pi_lambda _ (fun t => ?_)
-    exact ((measurable_pi_apply (t.1 : ℝ≥0)).comp measurable_fst).prodMk
-      ((measurable_pi_apply (t.1 : ℝ≥0)).comp measurable_snd)
-  change P.map (observe ∘ fun ω => (fun t => X t ω, fun t => Y t ω)) = _
-  rw [← AEMeasurable.map_map_of_aemeasurable hObserve.aemeasurable (hXobs.prodMk hYobs),
-    hXY.map_prod_eq_prod_map_map hXobs hYobs,
-    (scalar_projective_law hX).unique hν, (scalar_projective_law hY).unique hν]
+    exact ((measurable_pi_apply t).comp measurable_fst).prodMk
+      ((measurable_pi_apply t).comp measurable_snd)
+  have hProd := hRestrict.prodMap hRestrict
+  change P.map (join ∘ fun ω => (xObs ω, yObs ω)) =
+    (ν.prod ν).map (join ∘ Prod.map restrict restrict)
+  rw [← AEMeasurable.map_map_of_aemeasurable hJoin.aemeasurable (hXobs.prodMk hYobs),
+    hIndep.map_prod_eq_prod_map_map hXobs hYobs,
+    show P.map xObs = ν.map restrict from hLaw hX,
+    show P.map yObs = ν.map restrict from hLaw hY,
+    Measure.map_prod_map ν ν hRestrict hRestrict, Measure.map_map hJoin hProd]
 
 /-- A continuous planar path with distinct endpoints contains a Jordan arc. -/
 def H1 : Prop :=
@@ -81,7 +114,7 @@ def H2 : Prop :=
 theorem main : H1 → H2 → OMA.R_burdzy_percolation_dimension_planar_brownian_trace_R1.H2 := by
   intro hArc hDyadic Ω _ P _ X Y hX hY hXY n
   let d : ℝ≥0∞ := 1 + (1/2 : ℝ≥0∞)^n
-  let ν : Measure (ℝ≥0 → ℝ) := P.map (fun ω (t : ℝ≥0) => X t ω)
+  let ν : Measure (ℝ≥0 → ℝ) := P.map (scalarVersion hX)
   have hν : IsProjectiveLimit ν BrownianReal.projectiveFamily := scalar_projective_law hX
   let dyadic : Set (Icc (0 : ℚ≥0) 1) :=
     {t | ∃ k j : ℕ, j ≤ 2 ^ k ∧ t.1 = (j : ℚ≥0) / (2 : ℚ≥0) ^ k}
