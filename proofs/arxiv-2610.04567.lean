@@ -42,8 +42,8 @@ theorem uniq (M : Matrix (Fin 2) (Fin 2) ℝ) (s₁ s₂ t₁ t₂ : ℝ)
     have h := mul_ne_zero (X_sub_C_ne_zero (a ^ 2)) (X_sub_C_ne_zero (b ^ 2))
     have hm : (((X - C (a ^ 2)) * (X - C (b ^ 2))).roots.map Real.sqrt) =
         a ::ₘ ({b} : Multiset ℝ) := by
-      simp [roots_mul h, roots_X_sub_C, Real.sqrt_sq (hb.trans hab), Real.sqrt_sq hb,
-        Multiset.singleton_add]
+      rw [roots_mul h, roots_X_sub_C, roots_X_sub_C]
+      simp [Real.sqrt_sq (hb.trans hab), Real.sqrt_sq hb, Multiset.singleton_add]
     unfold values
     rw [hm, Multiset.sort_cons a {b} (· ≥ ·) (by simpa using hab), Multiset.sort_singleton]
   simpa only [sorted _ _ hs.1 hs.2.1, sorted _ _ ht.1 ht.2.1, List.cons.injEq, eq_self, and_true] using
