@@ -795,7 +795,9 @@ theorem trailing_prime_shift (hT : 0 < T)
     (htrail : ∀ i, 1 ≤ i → i ≤ t → ∃ g, 2 ≤ g ∧
       ∀ k, (sequence R u (N+(x0+n-i)+k*T)).gcd (N+(x0+n-i)+k*T+2) = g)
     (hlast : p ∣ (sequence R u (N+(x0+n-1))).gcd (N+(x0+n-1)+2)) :
-    ∃ q, q.Prime ∧ q ≠ p ∧ q ∣ (sequence R u (N+(x0+n-p))).gcd (N+(x0+n-p)+2) := by
+    ∃ q, q.Prime ∧ q ≠ p ∧ q ∣ (sequence R u (N+(x0+n-p))).gcd (N+(x0+n-p)+2) ∧
+    T / (d (x0+n)).val.gcd T ∣
+      (Finset.range n).prod (fun j => (sequence R u (N+(x0+j))).gcd (N+(x0+j)+2)) := by
   have hp2 : 2 ≤ p := hp.two_le
   let A : ℕ → ℕ := fun j => sequence R u (N + (x0 + j))
   let B : ℕ → ℕ := fun j => (d (x0 + j)).val
@@ -1037,13 +1039,41 @@ theorem trailing_prime_shift (hT : 0 < T)
     have h1 : g (n-p) ∣ S1 n * p := hgdvd p (by omega) hpt
     rw [mul_comm] at h1
     exact hcop.dvd_of_dvd_mul_left h1
+  -- the reset denominator times the last divisor divides the product of all divisors
+  have hbs : B n * P n = T * S1 n := hG n le_rfl
+  have hcop : (B n / (B n).gcd T).Coprime (T / (B n).gcd T) := by
+    have hpos : 0 < (B n).gcd T := Nat.gcd_pos_of_pos_right _ hT
+    exact Nat.coprime_div_gcd_div_gcd hpos
+  have hb'q : (B n / (B n).gcd T) * P n = (T / (B n).gcd T) * S1 n := by
+    have hh1 : (B n).gcd T ∣ B n := Nat.gcd_dvd_left _ _
+    have hh2 : (B n).gcd T ∣ T := Nat.gcd_dvd_right _ _
+    have e1 : B n = (B n).gcd T * (B n / (B n).gcd T) :=
+      (Nat.div_mul_cancel hh1).symm.trans (mul_comm _ _)
+    have e2 : T = (B n).gcd T * (T / (B n).gcd T) :=
+      (Nat.div_mul_cancel hh2).symm.trans (mul_comm _ _)
+    have hpos : 0 < (B n).gcd T := Nat.gcd_pos_of_pos_right _ hT
+    have h1' : (B n).gcd T * ((B n / (B n).gcd T) * P n)
+        = (B n).gcd T * ((T / (B n).gcd T) * S1 n) := by
+      calc (B n).gcd T * ((B n / (B n).gcd T) * P n)
+          = ((B n).gcd T * (B n / (B n).gcd T)) * P n := by ring
+        _ = B n * P n := by rw [← e1]
+        _ = T * S1 n := hbs
+        _ = ((B n).gcd T * (T / (B n).gcd T)) * S1 n := by conv_lhs => rw [e2]
+        _ = (B n).gcd T * ((T / (B n).gcd T) * S1 n) := by ring
+    exact Nat.eq_of_mul_eq_mul_left hpos h1'
+  have hqP : T / (B n).gcd T ∣ P n :=
+    hcop.symm.dvd_of_dvd_mul_left (by rw [hb'q]; exact dvd_mul_right _ _)
   obtain ⟨q, hq, hqd⟩ := Nat.exists_prime_and_dvd (by omega : g (n-p) ≠ 1)
-  refine ⟨q, hq, ?_, ?_⟩
+  refine ⟨q, hq, ?_, ?_, ?_⟩
   · intro hqp
     exact hpgp (hqp ▸ hqd)
   · have e : N + (x0 + n - p) = N + (x0 + (n-p)) := by omega
     rw [e]
     exact hqd
+  · have hprod : (Finset.range n).prod (fun j => (sequence R u (N+(x0+j))).gcd (N+(x0+j)+2))
+        = P n := rfl
+    rw [hprod]
+    exact hqP
 
 end A262922.ResetLag
 
