@@ -29,7 +29,8 @@ private theorem cyclic_even_near (n : ℕ) (hn : 6 ≤ n) (hEven : Even n) (L : 
     ⟨if i.val < m then i.val else i.val + 1, by
       have := i.isLt
       split_ifs <;> omega⟩
-  have hr : Function.Injective R := fun _ _ he => Fin.ext (congrArg Fin.val he)
+  have hr : Function.Injective R := fun _ _ he =>
+    Fin.ext (congrArg (fun i : Fin (2 * m) => i.val) he)
   have hc : Function.Injective C := by
     intro i j he
     apply Fin.ext
@@ -92,7 +93,8 @@ private theorem field_near (n : ℕ) (hn : 6 ≤ n) (L : LatinSquare n)
     exact ha (by simp [he'])
   let R (i : Fin (n - 1)) : Fin n := ⟨i.val, by have := i.isLt; omega⟩
   let C (i : Fin (n - 1)) := g.symm (a * f (R i))
-  have hR : Function.Injective R := fun _ _ he => Fin.ext (congrArg Fin.val he)
+  have hR : Function.Injective R := fun _ _ he =>
+    Fin.ext (congrArg (fun i : Fin n => i.val) he)
   have hVal (i : Fin (n - 1)) : h (L.mat (R i) (C i)) = (1 + a) * f (R i) := by
     rw [hL, show g (C i) = a * f (R i) from g.apply_symm_apply _]
     ring
