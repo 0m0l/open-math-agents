@@ -9,7 +9,8 @@ H1 asks for a short common list of consecutive triples of these observations.
 H2 is a uniform inverse bound for one prescribed triple. It loses arbitrarily
 little in the exponent. In particular it does not assume which primes occur
 as the minima. Unique factorization converts a recovered state to its next
-signed difference.
+signed difference. The lemma multiples_iff gives an equivalent form
+of H1 involving divisibility by the minima for entries in a list of integers.
 -/
 
 namespace OMA.R_Erdos409_erdos_409_variants_sigma_termination_R2_H2_R3_H2_R3
@@ -38,6 +39,123 @@ def H2 : Prop :=
       r%3=2 → s%3=2 →
       b*r^2+1=(a+1)*(q^2+q+1) → c*s^2+1=(b+1)*(r^2+r+1) →
       min q a=x → min r b=y → min s c=z → (q,a) ∈ S
+
+lemma large_factors {N m M : ℕ} (n : 1 < N) (nz : 0 < m) (bound : m ≤ N^M) :
+    (m.primeFactors.filter (N < ·)).card ≤ M := by
+  let A := m.primeFactors.filter (N < ·)
+  have r : ∏ p ∈ A, p ∣ m :=
+    dvd_trans (prod_dvd_prod_of_subset A m.primeFactors id (filter_subset _ _))
+      (Nat.prod_primeFactors_dvd m)
+  apply (Nat.pow_le_pow_iff_right n).mp
+  calc
+    N^A.card = ∏ _p ∈ A, N := (prod_const N).symm
+    _ ≤ ∏ p ∈ A, p := prod_le_prod' (fun p t => le_of_lt (show N < p from (mem_filter.mp t).2))
+    _ ≤ m := Nat.le_of_dvd nz r
+    _ ≤ N^M := bound
+
+lemma triples_from_multiples {N M : ℕ} (n : 1 < N)
+    (U : Finset ℕ) (size : ∀ m ∈ U, 0 < m ∧ m ≤ N^M) :
+    ∃ T : Finset (ℕ × ℕ × ℕ), T.card ≤ U.card*M^3 ∧
+      ∀ m ∈ U, ∀ x y z : ℕ, x.Prime → y.Prime → z.Prime →
+        N < x → N < y → N < z → x ∣ m → y ∣ m → z ∣ m → (x,y,z) ∈ T := by
+  let A := fun m : ℕ => m.primeFactors.filter (N < ·)
+  let B := fun m : ℕ => A m ×ˢ (A m ×ˢ A m)
+  refine ⟨U.biUnion B,?_,?_⟩
+  · apply card_biUnion_le.trans
+    calc
+      _ ≤ ∑ _m ∈ U, M^3 := by
+        apply sum_le_sum
+        intro m t
+        have h : (A m).card ≤ M := large_factors n (size m t).1 (size m t).2
+        simp only [B,card_product,show M^3=M*(M*M) by ring]
+        exact Nat.mul_le_mul h (Nat.mul_le_mul h h)
+      _ = _ := by simp
+  intro m t x y z px py pz hx hy hz dx dy dz
+  have b (p : ℕ) (q : p.Prime) (l : N < p) (d : p ∣ m) : p ∈ A m :=
+    mem_filter.mpr ⟨Nat.mem_primeFactors.mpr ⟨q,d,(size m t).1.ne'⟩,l⟩
+  exact mem_biUnion.mpr ⟨m,t,mem_product.mpr ⟨b x px hx dx,
+    mem_product.mpr ⟨b y py hy dy,b z pz hz dz⟩⟩⟩
+
+lemma min_prime {x y : ℕ} (p : x.Prime) (q : y.Prime) : (min x y).Prime := by
+  rcases le_total x y with h|h
+  · rwa [min_eq_left h]
+  rwa [min_eq_right h]
+
+/-- It suffices to hit each chain with a positive common multiple of three
+consecutive minima. The size of the multiple can be any fixed power of N.
+The prime factors do not have to be ordered or occur with multiplicity. -/
+lemma common_multiples {L d M T : ℕ} (l : 2 ≤ L)
+    (hits : ∀ N ≥ T, ∃ U : Finset ℕ, U.card^(d+1) ≤ N^d ∧
+      (∀ m ∈ U, 0 < m ∧ m ≤ N^M) ∧
+      ∀ a q : ℕ → ℕ,
+      (∀ i ≤ L, (a i).Prime ∧ (q i).Prime ∧ a i ≠ q i ∧
+        a i % 12 = 1 ∧ q i % 3 = 2 ∧ N < a i ∧ N < q i ∧ a i * q i^2 ≤ N^5) →
+      (∀ i < L, a (i+1) * q (i+1)^2+1 = (a i+1)*(q i^2+q i+1)) →
+      ∃ i, i+2 ≤ L ∧ ∃ m ∈ U, min (q i) (a i) ∣ m ∧
+        min (q (i+1)) (a (i+1)) ∣ m ∧ min (q (i+2)) (a (i+2)) ∣ m) : H1 := by
+  refine ⟨L,2*d+1,max (max T 2) ((M^3)^(2*(d+1))),l,by omega,?_⟩
+  intro N n
+  obtain ⟨U,b,s,h⟩ := hits N (by omega)
+  obtain ⟨V,c,g⟩ := triples_from_multiples (by omega : 1 < N) U s
+  refine ⟨V,?_,?_⟩
+  · apply (Nat.pow_le_pow_left c _).trans
+    rw [show 2*d+1+1=2*(d+1) by omega,mul_pow]
+    have e : U.card^(2*(d+1)) ≤ N^(2*d) := by
+      rw [Nat.mul_comm 2 (d+1),Nat.mul_comm 2 d,pow_mul,pow_mul]
+      exact Nat.pow_le_pow_left b 2
+    rw [pow_succ N]
+    exact Nat.mul_le_mul e (by omega)
+  intro a q box step
+  obtain ⟨i,r,m,t,x,y,z⟩ := h a q box step
+  have p (j) (u : j ≤ L) : (min (q j) (a j)).Prime ∧ N < min (q j) (a j) := by
+    obtain ⟨pa,pq,_,_,_,na,nq,_⟩ := box j u
+    exact ⟨min_prime pq pa,lt_min nq na⟩
+  obtain ⟨p0,n0⟩ := p i (by omega)
+  obtain ⟨p1,n1⟩ := p (i+1) (by omega)
+  obtain ⟨p2,n2⟩ := p (i+2) r
+  exact ⟨i,r,g m t _ _ _ p0 p1 p2 n0 n1 n2 x y z⟩
+
+/-- Conversely one can always take exponent five for the common multiples.
+The product of the observations has cube at most the product of the states. -/
+lemma multiples_iff : H1 ↔ ∃ L d M T : ℕ, 2 ≤ L ∧
+    ∀ N ≥ T, ∃ U : Finset ℕ, U.card^(d+1) ≤ N^d ∧
+      (∀ m ∈ U, 0 < m ∧ m ≤ N^M) ∧
+      ∀ a q : ℕ → ℕ,
+      (∀ i ≤ L, (a i).Prime ∧ (q i).Prime ∧ a i ≠ q i ∧
+        a i % 12 = 1 ∧ q i % 3 = 2 ∧ N < a i ∧ N < q i ∧ a i * q i^2 ≤ N^5) →
+      (∀ i < L, a (i+1) * q (i+1)^2+1 = (a i+1)*(q i^2+q i+1)) →
+      ∃ i, i+2 ≤ L ∧ ∃ m ∈ U, min (q i) (a i) ∣ m ∧
+        min (q (i+1)) (a (i+1)) ∣ m ∧ min (q (i+2)) (a (i+2)) ∣ m := by
+  constructor
+  · rintro ⟨L,d,T,l,_,f⟩
+    refine ⟨L,d,5,T,l,?_⟩
+    intro N n
+    obtain ⟨U,b,h⟩ := f N n
+    let g (z : ℕ × ℕ × ℕ) := z.1*z.2.1*z.2.2
+    let S := (U.image g).filter (fun z => 0 < z ∧ z ≤ N^5)
+    have small : S.card ≤ U.card := (card_filter_le _ _).trans card_image_le
+    refine ⟨S,(Nat.pow_le_pow_left small _).trans b,fun _ t => (mem_filter.mp t).2,?_⟩
+    intro a q box step
+    obtain ⟨i,r,t⟩ := h a q box step
+    let z (j) := min (q j) (a j)
+    have p (j) (u : j ≤ L) : 0 < z j ∧ z j^3 ≤ N^5 := by
+      obtain ⟨pa,pq,_,_,_,_,_,w⟩ := box j u
+      refine ⟨lt_min pq.pos pa.pos,?_⟩
+      rw [show z j^3=z j*(z j)^2 by ring]
+      exact (Nat.mul_le_mul (min_le_right _ _) (Nat.pow_le_pow_left (min_le_left _ _) 2)).trans w
+    obtain ⟨p0,n0⟩ := p i (by omega)
+    obtain ⟨p1,n1⟩ := p (i+1) (by omega)
+    obtain ⟨p2,n2⟩ := p (i+2) r
+    have size : z i*z (i+1)*z (i+2) ≤ N^5 := by
+      apply (Nat.pow_le_pow_iff_left (by decide : 3≠0)).mp
+      rw [mul_pow,mul_pow,show (N^5)^3=N^5*N^5*N^5 by ring]
+      exact Nat.mul_le_mul (Nat.mul_le_mul n0 n1) n2
+    refine ⟨i,r,z i*z (i+1)*z (i+2),mem_filter.mpr ⟨mem_image.mpr ⟨_,t,rfl⟩,
+      Nat.mul_pos (Nat.mul_pos p0 p1) p2,size⟩,?_,?_,Nat.dvd_mul_left _ _⟩
+    · exact dvd_mul_of_dvd_left (Nat.dvd_mul_right _ _) _
+    exact dvd_mul_of_dvd_left (Nat.dvd_mul_left _ _) _
+  rintro ⟨L,d,M,T,l,h⟩
+  exact common_multiples l h
 
 -- Unique factorization and the image bound are also used in our fixed-curve reduction.
 -- Source: https://github.com/lefttosolve2/open-math-agents/pull/287683
