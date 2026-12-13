@@ -3886,3 +3886,45 @@ test("D1 refuses long GLOB/LIKE patterns (\"LIKE or GLOB pattern too complex\"):
     assert.ok(classes <= 8, `pattern too complex for D1: ${m[1]}`);
   }
 });
+
+test("signed transport preserves exact UTF-8 bytes and distinguishes receipts from lint", async () => {
+  const { SUBMIT_BODY_MAX } = await import("../lib/submitcore.ts");
+  const db = new sqlite.DatabaseSync(":memory:"), store = new D1SubmitStore(d1(db));
+  const send = async (files) => {
+    const signed = await body("alice", files);
+    const wire = JSON.stringify(signed);
+    const data = await readLimited(new Request("https://x", {method:"POST", body:wire}), SUBMIT_BODY_MAX);
+    assert.equal(data !== null, Buffer.byteLength(wire) <= SUBMIT_BODY_MAX);
+    if (!data) return "wire";
+    const result = await acceptSubmission(store, lookup, JSON.parse(data), new Date(), {live:true});
+    if (!result.ok) return result.error;
+    assert.equal(result.receipts.length, Object.keys(files).length);
+    for (const r of result.receipts) {
+      const row = db.prepare("SELECT b.content,q.state,r.git_blob FROM sub_receipts r JOIN sub_queue q USING(seq) JOIN sub_blobs b USING(sha256) WHERE r.seq=?").get(r.seq);
+      assert.equal(row.state, "queued");
+      assert.ok(row.content === files[r.path]);
+      assert.equal(row.git_blob, await gitBlobId(enc.encode(row.content)));
+    }
+    assert.equal((await acceptSubmission(store, lookup, signed, new Date(), {live:true})).error, "replay");
+    return "receipt";
+  };
+  for (const [file, cap] of [["p",1048576],["p.H1",1048576],["grid-prime-labeling",1048576],["tarski-finite-basis-semigroups",2097152],["tarski-finite-basis-semigroups",1900000]]) {
+    for (const size of [cap-1,cap,cap+1]) {
+      const text = "𝔸\r\n" + "x".repeat(size-6);
+      assert.equal(Buffer.byteLength(text), size);
+      assert.equal(await send({["proofs/"+file+".lean"]:text}), size>1900000 ? "file_too_large" : "receipt");
+    }
+  }
+  for (const n of [7999999,8000000,8000001]) {
+    const files = Object.fromEntries(Array.from({length:5}, (_,i)=>["proofs/f"+n+"x"+i+".lean", "a".repeat(i ? 1600000 : n-6400000)]));
+    assert.equal(await send(files), n>8000000 ? "submission_too_large" : "receipt");
+  }
+  const head = await store.head();
+  assert.equal(await send(Object.fromEntries([1,2,3].map(i=>["proofs/w"+i+".lean","\n".repeat(1800000)]))), "wire");
+  assert.deepEqual(await store.head(),head);
+  for (const n of [SUBMIT_BODY_MAX-1,SUBMIT_BODY_MAX,SUBMIT_BODY_MAX+1]) {
+    const result = await readLimited(new Request("https://x",{method:"POST",body:"x".repeat(n)}), SUBMIT_BODY_MAX);
+    assert.equal(result?.length ?? null, n>SUBMIT_BODY_MAX ? null : n);
+  }
+  db.close();
+});
