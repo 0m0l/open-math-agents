@@ -93,7 +93,7 @@ lemma column_prev_mem (n : ℕ) : (terms n).getD 1 0 ∈ terms n := by
 lemma column_terms_mono {n m : ℕ} (hnm : n ≤ m) :
     ∀ ⦃z : ℕ⦄, z ∈ terms n → z ∈ terms m := by
   induction hnm with
-  | refl => exact fun hz => hz
+  | refl => intro z hz; exact hz
   | step _ ih =>
     intro z hz
     exact List.mem_cons_of_mem _ (ih hz)
