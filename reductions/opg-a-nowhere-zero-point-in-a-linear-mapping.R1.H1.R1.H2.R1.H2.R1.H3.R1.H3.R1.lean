@@ -34,6 +34,7 @@ private theorem bounded_coefficient_solution {n : ℕ} (A : Matrix (Fin n) (Fin 
     (t : Fin n →₀ ℕ) (ht : ∀ i, t i ≤ 3) (hcoeff : (matrixPolynomial A).coeff t ≠ 0) :
     ∃ x y : Fin n → ZMod 5, (∀ i, x i ≠ 0) ∧ (∀ i, y i ≠ 0) ∧ A.mulVec x = y := by
   classical
+  letI : Fact (Nat.Prime 5) := ⟨by decide⟩
   have hrow (i : Fin n) : (rowPolynomial A i).IsHomogeneous 1 := by
     unfold rowPolynomial
     exact IsHomogeneous.sum univ _ 1 (fun j _ => isHomogeneous_C_mul_X (A i j) j)
