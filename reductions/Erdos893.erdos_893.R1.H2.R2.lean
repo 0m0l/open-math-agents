@@ -44,7 +44,7 @@ private theorem plus_divisor_bound {k : ℕ} (hk : 0 < k) :
     have hdDiv := Nat.dvd_of_mem_divisors hdK
     have hpow := hdO.nat_add_dvd_pow_add_pow (x := (2 : ℕ)^(k/d)) (y := 1)
     rw [one_pow, ← pow_mul, Nat.div_mul_cancel hdDiv] at hpow
-    exact Nat.mem_divisors.mpr ⟨hpow, by omega⟩
+    exact Nat.mem_divisors.mpr ⟨hpow, Nat.succ_ne_zero (2^k)⟩
   have hinj : Set.InjOn g ↑(oddDivisors k) := by
     intro a ha b hb he
     have haM : a ∈ k.divisors := (Finset.mem_filter.mp (show a ∈ oddDivisors k from ha)).1
@@ -68,7 +68,7 @@ private theorem plus_divisor_bound {k : ℕ} (hk : 0 < k) :
   have hsub : insert 1 ((oddDivisors k).image g) ⊆ ((2 : ℕ)^k + 1).divisors := by
     intro j hj
     rcases Finset.mem_insert.mp hj with rfl | hij
-    · exact Nat.mem_divisors.mpr ⟨one_dvd _, by omega⟩
+    · exact Nat.mem_divisors.mpr ⟨one_dvd _, Nat.succ_ne_zero (2^k)⟩
     · obtain ⟨d, hd, rfl⟩ := Finset.mem_image.mp hij
       exact hg d hd
   have hcard := Finset.card_le_card hsub
@@ -97,14 +97,15 @@ private theorem double_weight {k : ℕ} (hk : 0 < k) :
 
 private theorem sum_doubled_le {n : ℕ} {S : Finset ℕ} (hS : S ⊆ Icc 1 n) :
     (∑ k ∈ S, weight (2*k)) ≤ Erdos893.f (2*n) := by
-  let e : ℕ ↪ ℕ := ⟨fun k => 2*k, by intro x y he; omega⟩
+  let e : ℕ ↪ ℕ := ⟨fun k => 2*k, by intro x y he; change 2*x = 2*y at he; omega⟩
   have hmap : S.map e ⊆ Icc 1 (2*n) := by
     intro k hk
     obtain ⟨j, hj, rfl⟩ := Finset.mem_map.mp hk
     obtain ⟨hj1, hjn⟩ := Finset.mem_Icc.mp (hS hj)
     exact Finset.mem_Icc.mpr ⟨by change 1 ≤ 2*j; omega, by change 2*j ≤ 2*n; omega⟩
   calc
-    (∑ k ∈ S, weight (2*k)) = ∑ k ∈ S.map e, weight k := by simp [Finset.sum_map, e]
+    (∑ k ∈ S, weight (2*k)) = ∑ k ∈ S.map e, weight k := by
+      rw [Finset.sum_map] <;> rfl
     _ ≤ Erdos893.f (2*n) := Finset.sum_le_sum_of_subset_of_nonneg hmap (fun _ _ _ => Nat.zero_le _)
 
 private theorem twice_total (n : ℕ) : 2 * Erdos893.f n ≤ Erdos893.f (2*n) := by
@@ -140,7 +141,14 @@ private theorem dispersed_bound {M n : ℕ} (hD : 4 * dyadicWeight n ≤ Erdos89
   have hU : A ∪ B ∪ C = S := by
     ext k
     simp only [A, B, C, Finset.mem_union, Finset.mem_filter]
-    omega
+    constructor
+    · rintro ((⟨h, _⟩ | ⟨h, _⟩) | ⟨h, _⟩) <;> exact h
+    · intro h
+      by_cases h₁ : (oddDivisors k).card ≤ 1
+      · exact Or.inl (Or.inl ⟨h, h₁⟩)
+      by_cases h₂ : (oddDivisors k).card < 2*(M+1)
+      · exact Or.inl (Or.inr ⟨h, Nat.lt_of_not_ge h₁, h₂⟩)
+      · exact Or.inr ⟨h, Nat.le_of_not_gt h₂⟩
   have hAB : Disjoint A B := by
     rw [Finset.disjoint_left]
     intro k ha hb
