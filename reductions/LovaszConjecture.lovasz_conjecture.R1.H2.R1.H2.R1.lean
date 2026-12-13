@@ -262,7 +262,8 @@ private theorem hamiltonian_of_dense (hc : G.Connected) {d : ℕ} (hd : 2 ≤ d)
       (by change j + 1 ≤ p.length; omega) hij
     omega
   have hRCard : R.card = d := by
-    rw [R, Finset.card_image_of_injOn hInj, hright]
+    unfold R
+    rw [Finset.card_image_of_injOn hInj, hright]
   have hzR : z ∉ R := by
     intro hzR
     obtain ⟨i, _, he⟩ := Finset.mem_image.mp hzR
@@ -273,8 +274,9 @@ private theorem hamiltonian_of_dense (hc : G.Connected) {d : ℕ} (hd : 2 ≤ d)
   obtain ⟨w, hw⟩ := hn
   have hSub : insert z R ⊆ G.neighborFinset w := by
     intro y hy
-    rcases Finset.mem_insert.mp hy with rfl | hy
-    · exact (G.mem_neighborFinset w z).mpr ((G.mem_neighborFinset z w).mp hw).symm
+    rcases Finset.mem_insert.mp hy with hyz | hy
+    · rw [hyz]
+      exact (G.mem_neighborFinset w z).mpr ((G.mem_neighborFinset z w).mp hw).symm
     · obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hy
       have hi' := Finset.mem_filter.mp hi
       obtain ⟨q, hq, hqLen, hs⟩ := rotate_terminal hp (Finset.mem_range.mp hi'.1) hi'.2
