@@ -56,6 +56,8 @@ def H3 : Prop :=
       R.eval (z : ℚ) = (u * v).eval (z : ℚ) + s.eval (z : ℚ) * (n : ℚ)) →
     False
 
+section
+
 private theorem eval_add_int {p q : Polynomial ℚ}
     (hp : ∀ z : ℤ, ∃ n : ℤ, p.eval (z : ℚ) = (n : ℚ))
     (hq : ∀ z : ℤ, ∃ n : ℤ, q.eval (z : ℚ) = (n : ℚ)) :
@@ -95,6 +97,8 @@ private theorem cubic_obstruction (h3 : H3) (P Q : ℤ) (s u v w : Polynomial �
   · intro z
     obtain ⟨n, hn⟩ := hw z
     exact ⟨n, by simp only [eval_add, eval_mul, hn]⟩
+
+end
 
 theorem main : H1 → H2 → H3 → OMA.R_mo_446494_R1.H2 := by
   intro h1 h2 h3 α P Q hval _ hsum
