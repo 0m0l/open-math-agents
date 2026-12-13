@@ -15,5 +15,6 @@ theorem OMA.solution : type_of% @OMA.S_mse_4857428.main := by
   refine ((Complex.GammaSeq_tendsto_Gamma w).div
     (Complex.GammaSeq_tendsto_Gamma z) (Complex.Gamma_ne_zero hz)).congr (fun n => ?_)
   have hf : (n.factorial : ℂ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero n
-  dsimp only [Complex.GammaSeq]
+  change Complex.GammaSeq w n / Complex.GammaSeq z n = _
+  rw [Complex.GammaSeq, Complex.GammaSeq]
   rw [div_div_div_comm, mul_div_mul_right _ _ hf, div_div_eq_mul_div]
