@@ -3955,3 +3955,70 @@ test("signed transport preserves exact UTF-8 bytes and distinguishes receipts fr
   }
   db.close();
 });
+
+test("frozen rollback retains signed priority through retries and blocks inconsistent exports", async () => {
+  const { spawnSync } = await import("node:child_process");
+  const { copyFileSync } = await import("node:fs");
+  const { createHash } = await import("node:crypto");
+  const hash = data => createHash("sha256").update(data).digest("hex");
+  const initial = join(dir,"initial.db"), latest = join(dir,"latest.db"), record = join(dir,"attestation.json");
+  const db = new sqlite.DatabaseSync(latest), s = new D1SubmitStore(d1(db)), now = new Date();
+  const path = "proofs/a.lean", files = {[path]:"α".repeat(300000)};
+  const original = await body("alice",files);
+  assert.ok((await acceptSubmission(s,lookup,original,now,{live:true})).ok);
+  assert.ok((await acceptSubmission(s,lookup,await body("bob",{[path]:"rival"},OTHER.key),now,{live:true})).ok);
+  const head = await s.head();
+  copyFileSync(latest,initial);
+  const a = {format:"oma-frozen-v1",epoch:"1".repeat(64),current_epoch:"1".repeat(64),
+    previous:hash(readFileSync(initial)),checkpoint:[head.seq,head.hash],phase:"drain",
+    policy:hash("expanded"),restore_policy:hash("restored"),expected_workers:["local","remote"],
+    workers:{local:hash("expanded"),remote:hash("expanded")},inventory:hash("external"),current_inventory:hash("external"),
+    priority_evidence:hash("independent archive"),other_pending:0,published:{},writers_fenced:true,intake_fenced:true,
+    cleanup_fenced:true,priority_reconciled:true,signatures_verified:true,inventory_complete:true,capacity_safe:true,remote_idle:true};
+  function inspect(expect, changes={}, sql="") {
+    const copy = join(dir,"snapshot.db");
+    copyFileSync(latest,copy);
+    if(sql) { const migration = new sqlite.DatabaseSync(copy); migration.exec(sql); migration.close(); }
+    const raw = JSON.stringify({...a,current:hash(readFileSync(copy)),...changes});
+    writeFileSync(record,raw);
+    const result = spawnSync("python3",["-I","tools/admission_transition.py",initial,copy,record,hash(raw)],{encoding:"utf8"});
+    assert.equal(result.stdout.trim(), expect, JSON.stringify([changes,sql,result.stderr]));
+    assert.equal(result.status, expect.startsWith("HOLD")?2:0);
+  }
+  inspect("HOLD_PENDING");
+  for (const change of [{intake_fenced:false},{writers_fenced:false},{other_pending:1},{current_inventory:hash("new head")},
+      {capacity_safe:false},{priority_reconciled:false},{remote_idle:false},{workers:{local:a.policy}},
+      {workers:{...a.workers,remote:a.restore_policy}},{phase:"restore"},{policy:"bad"},{checkpoint:[0,"0".repeat(64)]}])
+    inspect("HOLD",change);
+  for (const sql of ["DELETE FROM sub_queue WHERE seq=1","DELETE FROM sub_taken","DELETE FROM sub_nonces",
+      "UPDATE sub_receipts SET seq=3 WHERE seq=1","UPDATE sub_blobs SET content='new work'",
+      "UPDATE sub_submissions SET model='different'","UPDATE sub_queue SET state='rejected' WHERE seq=1",
+      "UPDATE sub_queue SET state='quarantined' WHERE seq=1"]) inspect("HOLD",{},sql);
+  assert.equal((await acceptSubmission(s,lookup,original,now,{live:true})).error,"replay");
+  assert.deepEqual((await s.claim(2,8e6,"claimfirst01",3600,now,FAR)).map(f=>f.seq),[1]);
+  inspect("HOLD_PENDING");
+  inspect("HOLD",{},"DELETE FROM sub_claim_files");
+  const later = new Date(now.getTime()+60000);
+  await s.report("claimfirst01",[{seq:1,outcome:"defer",retryAt:later.toISOString(),reason:"runner failure"}],now);
+  inspect("HOLD_PENDING");
+  for (const seq of [1,2]) {
+    const claim="claimretry0"+seq, sha=String(seq).repeat(40);
+    assert.deepEqual((await s.claim(2,8e6,claim,3600,later,FAR)).map(f=>f.seq),[seq]);
+    await s.report(claim,[{seq,outcome:"landed",sha}],later);
+    inspect("HOLD");
+    await s.credit([{seq,credit:"ok"}],later);
+    inspect("HOLD");
+    const row=db.prepare("SELECT entry_hash, git_blob FROM sub_receipts WHERE seq=?").get(seq);
+    a.published[seq]=[row.entry_hash,row.git_blob,sha];
+    inspect(seq===1?"HOLD_PENDING":"DRAIN_RECONCILED");
+  }
+  a.phase="restore";
+  a.workers={local:a.restore_policy,remote:a.restore_policy};
+  inspect("RESTORE_RECONCILED");
+  inspect("RESTORE_RECONCILED");
+  inspect("HOLD",{},"UPDATE sub_queue SET credit='owed' WHERE seq=1");
+  await acceptSubmission(s,lookup,await body("alice",{[path]:"changed"}),later,{live:true});
+  assert.equal((await s.head()).seq,3);
+  inspect("HOLD");
+  db.close();
+});
