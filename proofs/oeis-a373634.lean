@@ -391,11 +391,46 @@ namespace JointRoots
 
 abbrev Stage := ℕ × ℕ × ℕ
 
+def periodUnion (q m d z : ℕ) : ℕ :=
+  if Nat.beq (Nat.mod m d) 0 then widen (Nat.mul q d) z 30 (Nat.div m d) else 0
+
+lemma periodUnion_ok {J Y q m d z : ℕ} (h : marks (Proven J Y q d) z) :
+    marks (Proven J Y q m) (periodUnion q m d z) := by
+  unfold periodUnion
+  split
+  next he =>
+    have hd : d ∣ m := Nat.dvd_of_mod_eq_zero (Nat.beq_eq.mp he)
+    have hw := widen_ok h (q*d) (periodic J Y q d) 30 (m/d)
+    exact fun i hi A X ha hx => hw i hi A X ha (hx.of_dvd hd)
+  exact empty _
+
+-- First combine lines at smaller odd periods. Only two masks need to be expanded
+-- to the full period. Soundness uses divisibility, and the final coverage test
+-- still checks every residue even if a branch supplies no bits.
+def compactTiles (J Y e u v : ℕ) : ℕ → ℕ → ℕ
+  | 0,m => tiles J Y e m u v
+  | t+1,m =>
+    if Nat.ble (Nat.mul (2*2^e) m) 900000 then tiles J Y e m u v
+    else
+      Nat.lor
+        (periodUnion (2*2^e) m (Nat.div m 3) (compactTiles J Y e u v t (Nat.div m 3)))
+        (periodUnion (2*2^e) m (Nat.div m 5) (compactTiles J Y e u v t (Nat.div m 5)))
+
+lemma compactTiles_ok (J Y e u v t m : ℕ) :
+    marks (Proven J Y (2*2^e) m) (compactTiles J Y e u v t m) := by
+  induction t generalizing m with
+  | zero => exact tiles_ok _ _ _ _ _ _
+  | succ t ih =>
+    rw [compactTiles]
+    split
+    · exact tiles_ok _ _ _ _ _ _
+    · exact union (periodUnion_ok (ih _)) (periodUnion_ok (ih _))
+
 def row (J Y e : ℕ) : List Stage → ℕ × ℕ
   | [] => (1,0)
   | (m,u,v)::rest =>
     let prev := row J Y (e+1) rest
-    (m,Nat.lor (tiles J Y e m u v) (liftBoth (2*2^e) m prev.1 prev.2))
+    (m,Nat.lor (compactTiles J Y e u v 6 m) (liftBoth (2*2^e) m prev.1 prev.2))
 
 lemma row_ok (J Y e : ℕ) (s : List Stage) :
     marks (Proven J Y (2*2^e) (row J Y e s).1) (row J Y e s).2 := by
@@ -404,7 +439,7 @@ lemma row_ok (J Y e : ℕ) (s : List Stage) :
   | cons a rest ih =>
     obtain ⟨m,u,v⟩ := a
     simp only [row]
-    apply union (tiles_ok _ _ _ _ _ _)
+    apply union (compactTiles_ok _ _ _ _ _ _ _)
     apply liftBoth_ok
     rw [show 2*(2*2^e) = 2*2^(e+1) by rw [pow_succ]; ring]
     exact ih _
@@ -743,7 +778,11 @@ def pack0 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide0 : Wide 16153 16544 := by apply accept_ok pack0; decide +kernel
+def checkedPack0 : {s : List Stage // accept 16153 16544 s} :=
+  ⟨pack0, by decide +kernel⟩
+
+theorem wide0 : Wide 16153 16544 :=
+  accept_ok checkedPack0.val checkedPack0.property
 
 def pack1 : List Stage := [
     (1366875,9,2777648670210802816064970038721746006379220189653755163),
@@ -763,7 +802,11 @@ def pack1 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide1 : Wide 16544 16785 := by apply accept_ok pack1; decide +kernel
+def checkedPack1 : {s : List Stage // accept 16544 16785 s} :=
+  ⟨pack1, by decide +kernel⟩
+
+theorem wide1 : Wide 16544 16785 :=
+  accept_ok checkedPack1.val checkedPack1.property
 
 def pack2 : List Stage := [
     (1366875,11,48864912172373146039305233170662608265311671282699256449145299295572),
@@ -783,7 +826,11 @@ def pack2 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide2 : Wide 16785 16937 := by apply accept_ok pack2; decide +kernel
+def checkedPack2 : {s : List Stage // accept 16785 16937 s} :=
+  ⟨pack2, by decide +kernel⟩
+
+theorem wide2 : Wide 16785 16937 :=
+  accept_ok checkedPack2.val checkedPack2.property
 
 def pack3 : List Stage := [
     (1366875,12,204954296584233376856999590165369448323871472178596395361811827467112972257),
@@ -803,7 +850,11 @@ def pack3 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide3 : Wide 16937 17033 := by apply accept_ok pack3; decide +kernel
+def checkedPack3 : {s : List Stage // accept 16937 17033 s} :=
+  ⟨pack3, by decide +kernel⟩
+
+theorem wide3 : Wide 16937 17033 :=
+  accept_ok checkedPack3.val checkedPack3.property
 
 def pack4 : List Stage := [
     (1366875,12,204954296584233377561947695344382438860898838348162425638828357885099020961),
@@ -823,7 +874,11 @@ def pack4 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide4 : Wide 17033 17107 := by apply accept_ok pack4; decide +kernel
+def checkedPack4 : {s : List Stage // accept 17033 17107 s} :=
+  ⟨pack4, by decide +kernel⟩
+
+theorem wide4 : Wide 17033 17107 :=
+  accept_ok checkedPack4.val checkedPack4.property
 
 def pack5 : List Stage := [
     (1366875,12,204954296584233378211725947898705906925251170761999523336297935299050251233),
@@ -843,7 +898,11 @@ def pack5 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide5 : Wide 17107 17175 := by apply accept_ok pack5; decide +kernel
+def checkedPack5 : {s : List Stage // accept 17107 17175 s} :=
+  ⟨pack5, by decide +kernel⟩
+
+theorem wide5 : Wide 17107 17175 :=
+  accept_ok checkedPack5.val checkedPack5.property
 
 def pack6 : List Stage := [
     (1366875,12,204954296584233378806334350751344172526248563739787756595135769020462052257),
@@ -863,7 +922,11 @@ def pack6 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide6 : Wide 17175 17238 := by apply accept_ok pack6; decide +kernel
+def checkedPack6 : {s : List Stage // accept 17175 17238 s} :=
+  ⟨pack6, by decide +kernel⟩
+
+theorem wide6 : Wide 17175 17238 :=
+  accept_ok checkedPack6.val checkedPack6.property
 
 def pack7 : List Stage := [
     (1366875,13,859640625980436400000625706183434601423570363130665512023829424000928485083239693),
@@ -883,7 +946,11 @@ def pack7 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide7 : Wide 17238 17297 := by apply accept_ok pack7; decide +kernel
+def checkedPack7 : {s : List Stage // accept 17238 17297 s} :=
+  ⟨pack7, by decide +kernel⟩
+
+theorem wide7 : Wide 17238 17297 :=
+  accept_ok checkedPack7.val checkedPack7.property
 
 def pack8 : List Stage := [
     (1366875,9,2777648670210802931292447474413745622360845531065928795),
@@ -903,7 +970,11 @@ def pack8 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide8 : Wide 17297 17683 := by apply accept_ok pack8; decide +kernel
+def checkedPack8 : {s : List Stage // accept 17297 17683 s} :=
+  ⟨pack8, by decide +kernel⟩
+
+theorem wide8 : Wide 17297 17683 :=
+  accept_ok checkedPack8.val checkedPack8.property
 
 def pack9 : List Stage := [
     (1366875,9,2777648670210802966267766957093911541367606014723036507),
@@ -923,7 +994,11 @@ def pack9 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide9 : Wide 17683 17968 := by apply accept_ok pack9; decide +kernel
+def checkedPack9 : {s : List Stage // accept 17683 17968 s} :=
+  ⟨pack9, by decide +kernel⟩
+
+theorem wide9 : Wide 17683 17968 :=
+  accept_ok checkedPack9.val checkedPack9.property
 
 def pack10 : List Stage := [
     (1366875,9,2777648670210802998667706643343580354155919307778906779),
@@ -943,7 +1018,11 @@ def pack10 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide10 : Wide 17968 18237 := by apply accept_ok pack10; decide +kernel
+def checkedPack10 : {s : List Stage // accept 17968 18237 s} :=
+  ⟨pack10, by decide +kernel⟩
+
+theorem wide10 : Wide 17968 18237 :=
+  accept_ok checkedPack10.val checkedPack10.property
 
 def pack11 : List Stage := [
     (1366875,7,157891046808959065411159858482369270990114),
@@ -963,7 +1042,11 @@ def pack11 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide11 : Wide 18237 18931 := by apply accept_ok pack11; decide +kernel
+def checkedPack11 : {s : List Stage // accept 18237 18931 s} :=
+  ⟨pack11, by decide +kernel⟩
+
+theorem wide11 : Wide 18237 18931 :=
+  accept_ok checkedPack11.val checkedPack11.property
 
 def pack12 : List Stage := [
     (1366875,9,2777648670210803124030550399110259318346070749908987547),
@@ -983,7 +1066,11 @@ def pack12 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide12 : Wide 18931 19315 := by apply accept_ok pack12; decide +kernel
+def checkedPack12 : {s : List Stage // accept 18931 19315 s} :=
+  ⟨pack12, by decide +kernel⟩
+
+theorem wide12 : Wide 18931 19315 :=
+  accept_ok checkedPack12.val checkedPack12.property
 
 def pack13 : List Stage := [
     (1366875,9,2777648670210803149119734543786430887960638839692896155),
@@ -1003,7 +1090,11 @@ def pack13 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide13 : Wide 19315 19538 := by apply accept_ok pack13; decide +kernel
+def checkedPack13 : {s : List Stage // accept 19315 19538 s} :=
+  ⟨pack13, by decide +kernel⟩
+
+theorem wide13 : Wide 19315 19538 :=
+  accept_ok checkedPack13.val checkedPack13.property
 
 def pack14 : List Stage := [
     (1366875,9,2777648670210803172879690395572020487769954555736022555),
@@ -1023,7 +1114,11 @@ def pack14 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide14 : Wide 19538 19751 := by apply accept_ok pack14; decide +kernel
+def checkedPack14 : {s : List Stage // accept 19538 19751 s} :=
+  ⟨pack14, by decide +kernel⟩
+
+theorem wide14 : Wide 19538 19751 :=
+  accept_ok checkedPack14.val checkedPack14.property
 
 def pack15 : List Stage := [
     (1366875,9,2777648670210803195476571493554233303753254217079525979),
@@ -1043,7 +1138,11 @@ def pack15 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide15 : Wide 19751 19955 := by apply accept_ok pack15; decide +kernel
+def checkedPack15 : {s : List Stage // accept 19751 19955 s} :=
+  ⟨pack15, by decide +kernel⟩
+
+theorem wide15 : Wide 19751 19955 :=
+  accept_ok checkedPack15.val checkedPack15.property
 
 def pack16 : List Stage := [
     (1366875,9,2777648670210803216910377817926023984977970555692205083),
@@ -1063,7 +1162,11 @@ def pack16 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide16 : Wide 19955 20150 := by apply accept_ok pack16; decide +kernel
+def checkedPack16 : {s : List Stage // accept 19955 20150 s} :=
+  ⟨pack16, by decide +kernel⟩
+
+theorem wide16 : Wide 19955 20150 :=
+  accept_ok checkedPack16.val checkedPack16.property
 
 def pack17 : List Stage := [
     (1366875,9,3448115629191299260811826773802689152296975811352963278),
@@ -1083,7 +1186,11 @@ def pack17 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide17 : Wide 20150 20600 := by apply accept_ok pack17; decide +kernel
+def checkedPack17 : {s : List Stage // accept 20150 20600 s} :=
+  ⟨pack17, by decide +kernel⟩
+
+theorem wide17 : Wide 20150 20600 :=
+  accept_ok checkedPack17.val checkedPack17.property
 
 def pack18 : List Stage := [
     (1366875,10,14462445175979583858682476711280553235106685969510743693061147),
@@ -1103,7 +1210,11 @@ def pack18 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide18 : Wide 20600 20808 := by apply accept_ok pack18; decide +kernel
+def checkedPack18 : {s : List Stage // accept 20600 20808 s} :=
+  ⟨pack18, by decide +kernel⟩
+
+theorem wide18 : Wide 20600 20808 :=
+  accept_ok checkedPack18.val checkedPack18.property
 
 def pack19 : List Stage := [
     (1366875,13,1067140099365402742044194390754443290643721161319583940910241218260961365039795937),
@@ -1123,7 +1234,11 @@ def pack19 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide19 : Wide 20808 20907 := by apply accept_ok pack19; decide +kernel
+def checkedPack19 : {s : List Stage // accept 20808 20907 s} :=
+  ⟨pack19, by decide +kernel⟩
+
+theorem wide19 : Wide 20808 20907 :=
+  accept_ok checkedPack19.val checkedPack19.property
 
 def pack20 : List Stage := [
     (1366875,14,4475909987328706208772002413050224419805681411829762176717420731765572942385737243060749),
@@ -1143,7 +1258,11 @@ def pack20 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide20 : Wide 20907 20954 := by apply accept_ok pack20; decide +kernel
+def checkedPack20 : {s : List Stage // accept 20907 20954 s} :=
+  ⟨pack20, by decide +kernel⟩
+
+theorem wide20 : Wide 20907 20954 :=
+  accept_ok checkedPack20.val checkedPack20.property
 
 def pack21 : List Stage := [
     (1366875,10,14462445175979584676144221479434627635303438139825184623062107),
@@ -1163,7 +1282,11 @@ def pack21 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide21 : Wide 20954 21312 := by apply accept_ok pack21; decide +kernel
+def checkedPack21 : {s : List Stage // accept 20954 21312 s} :=
+  ⟨pack21, by decide +kernel⟩
+
+theorem wide21 : Wide 20954 21312 :=
+  accept_ok checkedPack21.val checkedPack21.property
 
 def pack22 : List Stage := [
     (1366875,10,14462445175979584904029980750729828329218727761709722529733467),
@@ -1183,7 +1306,11 @@ def pack22 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide22 : Wide 21312 21496 := by apply accept_ok pack22; decide +kernel
+def checkedPack22 : {s : List Stage // accept 21312 21496 s} :=
+  ⟨pack22, by decide +kernel⟩
+
+theorem wide22 : Wide 21312 21496 :=
+  accept_ok checkedPack22.val checkedPack22.property
 
 def pack23 : List Stage := [
     (1366875,13,1067140099365402812826606709620126995573377474013206813536466037793825400531778401),
@@ -1203,7 +1330,11 @@ def pack23 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide23 : Wide 21496 21593 := by apply accept_ok pack23; decide +kernel
+def checkedPack23 : {s : List Stage // accept 21496 21593 s} :=
+  ⟨pack23, by decide +kernel⟩
+
+theorem wide23 : Wide 21496 21593 :=
+  accept_ok checkedPack23.val checkedPack23.property
 
 def pack24 : List Stage := [
     (1366875,13,1067140099365402817017501521366522708974693124804132188869270943418723692021352481),
@@ -1223,7 +1354,11 @@ def pack24 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide24 : Wide 21593 21644 := by apply accept_ok pack24; decide +kernel
+def checkedPack24 : {s : List Stage // accept 21593 21644 s} :=
+  ⟨pack24, by decide +kernel⟩
+
+theorem wide24 : Wide 21593 21644 :=
+  accept_ok checkedPack24.val checkedPack24.property
 
 def pack25 : List Stage := [
     (1366875,9,2202963162089544385594072579534236795052353546674825250),
@@ -1243,7 +1378,11 @@ def pack25 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide25 : Wide 21644 22449 := by apply accept_ok pack25; decide +kernel
+def checkedPack25 : {s : List Stage // accept 21644 22449 s} :=
+  ⟨pack25, by decide +kernel⟩
+
+theorem wide25 : Wide 21644 22449 :=
+  accept_ok checkedPack25.val checkedPack25.property
 
 def pack26 : List Stage := [
     (1366875,9,2202963162089544667888901182889607067035242476013462882),
@@ -1263,7 +1402,11 @@ def pack26 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide26 : Wide 22449 23172 := by apply accept_ok pack26; decide +kernel
+def checkedPack26 : {s : List Stage // accept 22449 23172 s} :=
+  ⟨pack26, by decide +kernel⟩
+
+theorem wide26 : Wide 22449 23172 :=
+  accept_ok checkedPack26.val checkedPack26.property
 
 def pack27 : List Stage := [
     (1366875,9,2202963162089544836451653038837613124319500860889911266),
@@ -1283,7 +1426,11 @@ def pack27 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide27 : Wide 23172 23825 := by apply accept_ok pack27; decide +kernel
+def checkedPack27 : {s : List Stage // accept 23172 23825 s} :=
+  ⟨pack27, by decide +kernel⟩
+
+theorem wide27 : Wide 23172 23825 :=
+  accept_ok checkedPack27.val checkedPack27.property
 
 def pack28 : List Stage := [
     (1366875,9,2202963162089544953922197805268957896982204795411946914),
@@ -1303,7 +1450,11 @@ def pack28 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide28 : Wide 23825 24370 := by apply accept_ok pack28; decide +kernel
+def checkedPack28 : {s : List Stage // accept 23825 24370 s} :=
+  ⟨pack28, by decide +kernel⟩
+
+theorem wide28 : Wide 23825 24370 :=
+  accept_ok checkedPack28.val checkedPack28.property
 
 def pack29 : List Stage := [
     (1366875,9,2202963162089545043146643581019970314862470734238143842),
@@ -1323,7 +1474,11 @@ def pack29 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide29 : Wide 24370 24830 := by apply accept_ok pack29; decide +kernel
+def checkedPack29 : {s : List Stage // accept 24370 24830 s} :=
+  ⟨pack29, by decide +kernel⟩
+
+theorem wide29 : Wide 24370 24830 :=
+  accept_ok checkedPack29.val checkedPack29.property
 
 def pack30 : List Stage := [
     (1366875,9,2202963162089545113678817635567980975809934533556943522),
@@ -1343,7 +1498,11 @@ def pack30 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide30 : Wide 24830 25220 := by apply accept_ok pack30; decide +kernel
+def checkedPack30 : {s : List Stage // accept 24830 25220 s} :=
+  ⟨pack30, by decide +kernel⟩
+
+theorem wide30 : Wide 24830 25220 :=
+  accept_ok checkedPack30.val checkedPack30.property
 
 def pack31 : List Stage := [
     (1366875,10,9239897202604827668216577346708790131631999729332725357254158),
@@ -1363,7 +1522,11 @@ def pack31 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide31 : Wide 25220 25552 := by apply accept_ok pack31; decide +kernel
+def checkedPack31 : {s : List Stage // accept 25220 25552 s} :=
+  ⟨pack31, by decide +kernel⟩
+
+theorem wide31 : Wide 25220 25552 :=
+  accept_ok checkedPack31.val checkedPack31.property
 
 def pack32 : List Stage := [
     (1366875,11,38754937796474239938244558400484630928754883626319855452438914459995),
@@ -1383,7 +1546,11 @@ def pack32 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide32 : Wide 25552 25837 := by apply accept_ok pack32; decide +kernel
+def checkedPack32 : {s : List Stage // accept 25552 25837 s} :=
+  ⟨pack32, by decide +kernel⟩
+
+theorem wide32 : Wide 25552 25837 :=
+  accept_ok checkedPack32.val checkedPack32.property
 
 def pack33 : List Stage := [
     (1366875,11,38754937796474240630996473875013698776127669692488729327053810771803),
@@ -1403,7 +1570,11 @@ def pack33 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide33 : Wide 25837 26082 := by apply accept_ok pack33; decide +kernel
+def checkedPack33 : {s : List Stage // accept 25837 26082 s} :=
+  ⟨pack33, by decide +kernel⟩
+
+theorem wide33 : Wide 25837 26082 :=
+  accept_ok checkedPack33.val checkedPack33.property
 
 def pack34 : List Stage := [
     (1366875,11,38754937796474241503513129070656447832164790076844817323307604473755),
@@ -1423,7 +1594,11 @@ def pack34 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide34 : Wide 26082 26399 := by apply accept_ok pack34; decide +kernel
+def checkedPack34 : {s : List Stage // accept 26082 26399 s} :=
+  ⟨pack34, by decide +kernel⟩
+
+theorem wide34 : Wide 26082 26399 :=
+  accept_ok checkedPack34.val checkedPack34.property
 
 def pack35 : List Stage := [
     (1366875,11,38754937796474242301493187172904715016265740831112536322546454872923),
@@ -1443,7 +1618,11 @@ def pack35 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide35 : Wide 26399 26698 := by apply accept_ok pack35; decide +kernel
+def checkedPack35 : {s : List Stage // accept 26399 26698 s} :=
+  ⟨pack35, by decide +kernel⟩
+
+theorem wide35 : Wide 26399 26698 :=
+  accept_ok checkedPack35.val checkedPack35.property
 
 def pack36 : List Stage := [
     (1366875,11,38754937796474242807172858572607746520087370442839239517625353106459),
@@ -1463,7 +1642,11 @@ def pack36 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide36 : Wide 26698 26891 := by apply accept_ok pack36; decide +kernel
+def checkedPack36 : {s : List Stage // accept 26698 26891 s} :=
+  ⟨pack36, by decide +kernel⟩
+
+theorem wide36 : Wide 26698 26891 :=
+  accept_ok checkedPack36.val checkedPack36.property
 
 def pack37 : List Stage := [
     (1366875,13,681784075855344345469129566687644484717424110911577465938806681892805553453416532),
@@ -1483,7 +1666,11 @@ def pack37 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide37 : Wide 26891 26993 := by apply accept_ok pack37; decide +kernel
+def checkedPack37 : {s : List Stage // accept 26891 26993 s} :=
+  ⟨pack37, by decide +kernel⟩
+
+theorem wide37 : Wide 26891 26993 :=
+  accept_ok checkedPack37.val checkedPack37.property
 
 def pack38 : List Stage := [
     (1366875,11,38754937796474243754226117482181615948733817600752851033571309801947),
@@ -1503,7 +1690,11 @@ def pack38 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide38 : Wide 26993 27261 := by apply accept_ok pack38; decide +kernel
+def checkedPack38 : {s : List Stage // accept 26993 27261 s} :=
+  ⟨pack38, by decide +kernel⟩
+
+theorem wide38 : Wide 26993 27261 :=
+  accept_ok checkedPack38.val checkedPack38.property
 
 def pack39 : List Stage := [
     (1366875,11,38754937796474244389979463525619668814144178472688362494009775133211),
@@ -1523,7 +1714,11 @@ def pack39 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide39 : Wide 27261 27515 := by apply accept_ok pack39; decide +kernel
+def checkedPack39 : {s : List Stage // accept 27261 27515 s} :=
+  ⟨pack39, by decide +kernel⟩
+
+theorem wide39 : Wide 27261 27515 :=
+  accept_ok checkedPack39.val checkedPack39.property
 
 def pack40 : List Stage := [
     (1366875,11,38754937796474244831353051383939733542799333258037159182155076255579),
@@ -1543,7 +1738,11 @@ def pack40 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide40 : Wide 27515 27694 := by apply accept_ok pack40; decide +kernel
+def checkedPack40 : {s : List Stage // accept 27515 27694 s} :=
+  ⟨pack40, by decide +kernel⟩
+
+theorem wide40 : Wide 27515 27694 :=
+  accept_ok checkedPack40.val checkedPack40.property
 
 def pack41 : List Stage := [
     (1366875,11,38754937796474245395492803260195551261831803656558183903748775672283),
@@ -1563,7 +1762,11 @@ def pack41 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide41 : Wide 27694 27926 := by apply accept_ok pack41; decide +kernel
+def checkedPack41 : {s : List Stage // accept 27694 27926 s} :=
+  ⟨pack41, by decide +kernel⟩
+
+theorem wide41 : Wide 27694 27926 :=
+  accept_ok checkedPack41.val checkedPack41.property
 
 def pack42 : List Stage := [
     (1366875,11,38754937796474245924556508871525744405152039510989952331233957196251),
@@ -1583,7 +1786,11 @@ def pack42 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide42 : Wide 27926 28147 := by apply accept_ok pack42; decide +kernel
+def checkedPack42 : {s : List Stage // accept 27926 28147 s} :=
+  ⟨pack42, by decide +kernel⟩
+
+theorem wide42 : Wide 27926 28147 :=
+  accept_ok checkedPack42.val checkedPack42.property
 
 def pack43 : List Stage := [
     (1366875,11,38754937796474246421467172189490406263269190700384791482681993684699),
@@ -1603,7 +1810,11 @@ def pack43 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide43 : Wide 28147 28357 := by apply accept_ok pack43; decide +kernel
+def checkedPack43 : {s : List Stage // accept 28147 28357 s} :=
+  ⟨pack43, by decide +kernel⟩
+
+theorem wide43 : Wide 28147 28357 :=
+  accept_ok checkedPack43.val checkedPack43.property
 
 def pack44 : List Stage := [
     (1366875,11,38754937796474246890609298474531555471334771438038363103483420973403),
@@ -1623,7 +1834,11 @@ def pack44 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide44 : Wide 28357 28557 := by apply accept_ok pack44; decide +kernel
+def checkedPack44 : {s : List Stage // accept 28357 28557 s} :=
+  ⟨pack44, by decide +kernel⟩
+
+theorem wide44 : Wide 28357 28557 :=
+  accept_ok checkedPack44.val checkedPack44.property
 
 def pack45 : List Stage := [
     (1366875,11,38754937796474247326136880480426960595413508886257145182142349428955),
@@ -1643,7 +1858,11 @@ def pack45 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide45 : Wide 28557 28745 := by apply accept_ok pack45; decide +kernel
+def checkedPack45 : {s : List Stage // accept 28557 28745 s} :=
+  ⟨pack45, by decide +kernel⟩
+
+theorem wide45 : Wide 28557 28745 :=
+  accept_ok checkedPack45.val checkedPack45.property
 
 def pack46 : List Stage := [
     (1366875,11,38754937796474247729511419496058546980187381455819237006004356642139),
@@ -1663,7 +1882,11 @@ def pack46 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide46 : Wide 28745 28921 := by apply accept_ok pack46; decide +kernel
+def checkedPack46 : {s : List Stage // accept 28745 28921 s} :=
+  ⟨pack46, by decide +kernel⟩
+
+theorem wide46 : Wide 28745 28921 :=
+  accept_ok checkedPack46.val checkedPack46.property
 
 def pack47 : List Stage := [
     (1366875,11,38754937796474248106578923812995728010445605017383115116525989404443),
@@ -1683,7 +1906,11 @@ def pack47 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide47 : Wide 28921 29087 := by apply accept_ok pack47; decide +kernel
+def checkedPack47 : {s : List Stage // accept 28921 29087 s} :=
+  ⟨pack47, by decide +kernel⟩
+
+theorem wide47 : Wide 28921 29087 :=
+  accept_ok checkedPack47.val checkedPack47.property
 
 def pack48 : List Stage := [
     (1366875,11,38754937796474248458800895068569489681181215037441888084931295069851),
@@ -1703,7 +1930,11 @@ def pack48 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide48 : Wide 29087 29243 := by apply accept_ok pack48; decide +kernel
+def checkedPack48 : {s : List Stage // accept 29087 29243 s} :=
+  ⟨pack48, by decide +kernel⟩
+
+theorem wide48 : Wide 29087 29243 :=
+  accept_ok checkedPack48.val checkedPack48.property
 
 def pack49 : List Stage := [
     (1366875,11,38754937796474248789100336885890781555822760736739885716103784852379),
@@ -1723,7 +1954,11 @@ def pack49 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide49 : Wide 29243 29390 := by apply accept_ok pack49; decide +kernel
+def checkedPack49 : {s : List Stage // accept 29243 29390 s} :=
+  ⟨pack49, by decide +kernel⟩
+
+theorem wide49 : Wide 29243 29390 :=
+  accept_ok checkedPack49.val checkedPack49.property
 
 def pack50 : List Stage := [
     (1366875,11,38754937796474249096015747976077927519977087466927045572858365120155),
@@ -1743,7 +1978,11 @@ def pack50 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide50 : Wide 29390 29528 := by apply accept_ok pack50; decide +kernel
+def checkedPack50 : {s : List Stage // accept 29390 29528 s} :=
+  ⟨pack50, by decide +kernel⟩
+
+theorem wide50 : Wide 29390 29528 :=
+  accept_ok checkedPack50.val checkedPack50.property
 
 def pack51 : List Stage := [
     (1366875,11,38754937796474249383931633251123719405024793324022842664201939103579),
@@ -1763,7 +2002,11 @@ def pack51 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide51 : Wide 29528 29658 := by apply accept_ok pack51; decide +kernel
+def checkedPack51 : {s : List Stage // accept 29528 29658 s} :=
+  ⟨pack51, by decide +kernel⟩
+
+theorem wide51 : Wide 29528 29658 :=
+  accept_ok checkedPack51.val checkedPack51.property
 
 def pack52 : List Stage := [
     (1366875,11,38754937796474249654309495393706574387062066507545708452362227338843),
@@ -1783,7 +2026,11 @@ def pack52 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide52 : Wide 29658 29781 := by apply accept_ok pack52; decide +kernel
+def checkedPack52 : {s : List Stage // accept 29658 29781 s} :=
+  ⟨pack52, by decide +kernel⟩
+
+theorem wide52 : Wide 29658 29781 :=
+  accept_ok checkedPack52.val checkedPack52.property
 
 def pack53 : List Stage := [
     (1366875,11,38754937796474249908610836041157395384312398890840493167292918328219),
@@ -1803,7 +2050,11 @@ def pack53 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide53 : Wide 29781 29897 := by apply accept_ok pack53; decide +kernel
+def checkedPack53 : {s : List Stage // accept 29781 29897 s} :=
+  ⟨pack53, by decide +kernel⟩
+
+theorem wide53 : Wide 29781 29897 :=
+  accept_ok checkedPack53.val checkedPack53.property
 
 def pack54 : List Stage := [
     (1366875,11,38754937796474250146835655193476265473485912945169754645269130839835),
@@ -1823,7 +2074,11 @@ def pack54 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide54 : Wide 29897 30006 := by apply accept_ok pack54; decide +kernel
+def checkedPack54 : {s : List Stage // accept 29897 30006 s} :=
+  ⟨pack54, by decide +kernel⟩
+
+theorem wide54 : Wide 29897 30006 :=
+  accept_ok checkedPack54.val checkedPack54.property
 
 def pack55 : List Stage := [
     (1366875,11,38754937796474250370445454836443148223136964668556116255840447308059),
@@ -1843,7 +2098,11 @@ def pack55 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide55 : Wide 30006 30109 := by apply accept_ok pack55; decide +kernel
+def checkedPack55 : {s : List Stage // accept 30006 30109 s} :=
+  ⟨pack55, by decide +kernel⟩
+
+theorem wide55 : Wide 30006 30109 :=
+  accept_ok checkedPack55.val checkedPack55.property
 
 def pack56 : List Stage := [
     (1366875,12,162549990619503135102348495295855029541467700502625865733610352824062666388),
@@ -1863,7 +2122,11 @@ def pack56 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide56 : Wide 30109 30206 := by apply accept_ok pack56; decide +kernel
+def checkedPack56 : {s : List Stage // accept 30109 30206 s} :=
+  ⟨pack56, by decide +kernel⟩
+
+theorem wide56 : Wide 30109 30206 :=
+  accept_ok checkedPack56.val checkedPack56.property
 
 def pack57 : List Stage := [
     (1366875,13,681784075855344481069018659898850443015042941992891147340869977042173561298320788),
@@ -1883,7 +2146,11 @@ def pack57 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide57 : Wide 30206 30298 := by apply accept_ok pack57; decide +kernel
+def checkedPack57 : {s : List Stage // accept 30206 30298 s} :=
+  ⟨pack57, by decide +kernel⟩
+
+theorem wide57 : Wide 30206 30298 :=
+  accept_ok checkedPack57.val checkedPack57.property
 
 def pack58 : List Stage := [
     (1366875,13,681784075855344484334317489171154275806485950641706348448791522791043758171198292),
@@ -1903,7 +2170,11 @@ def pack58 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide58 : Wide 30298 30385 := by apply accept_ok pack58; decide +kernel
+def checkedPack58 : {s : List Stage // accept 30298 30385 s} :=
+  ⟨pack58, by decide +kernel⟩
+
+theorem wide58 : Wide 30298 30385 :=
+  accept_ok checkedPack58.val checkedPack58.property
 
 def pack59 : List Stage := [
     (1366875,8,525227346918474660801601353581048081824769481621),
@@ -1923,7 +2194,11 @@ def pack59 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide59 : Wide 30385 31209 := by apply accept_ok pack59; decide +kernel
+def checkedPack59 : {s : List Stage // accept 30385 31209 s} :=
+  ⟨pack59, by decide +kernel⟩
+
+theorem wide59 : Wide 30385 31209 :=
+  accept_ok checkedPack59.val checkedPack59.property
 
 def pack60 : List Stage := [
     (1366875,13,652141293943179156560652405106047797796513542838156690252594973915619029869536794),
@@ -1942,7 +2217,11 @@ def pack60 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide60 : Wide 10403 10479 := by apply accept_ok pack60; decide +kernel
+def checkedPack60 : {s : List Stage // accept 10403 10479 s} :=
+  ⟨pack60, by decide +kernel⟩
+
+theorem wide60 : Wide 10403 10479 :=
+  accept_ok checkedPack60.val checkedPack60.property
 
 def pack61 : List Stage := [
     (1366875,13,652141293943179156560653005844432813900773721856564430546347958781915322301167578),
@@ -1961,7 +2240,11 @@ def pack61 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide61 : Wide 10479 10549 := by apply accept_ok pack61; decide +kernel
+def checkedPack61 : {s : List Stage // accept 10479 10549 s} :=
+  ⟨pack61, by decide +kernel⟩
+
+theorem wide61 : Wide 10479 10549 :=
+  accept_ok checkedPack61.val checkedPack61.property
 
 def pack62 : List Stage := [
     (1366875,13,652141293943179156560653557542950291783038421726617013055243522337148772956129242),
@@ -1980,7 +2263,11 @@ def pack62 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide62 : Wide 10549 10613 := by apply accept_ok pack62; decide +kernel
+def checkedPack62 : {s : List Stage // accept 10549 10613 s} :=
+  ⟨pack62, by decide +kernel⟩
+
+theorem wide62 : Wide 10549 10613 :=
+  accept_ok checkedPack62.val checkedPack62.property
 
 def pack63 : List Stage := [
     (1366875,10,8838162595758784699212022511260570520684900955352195811397204),
@@ -1999,7 +2286,11 @@ def pack63 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide63 : Wide 10613 10837 := by apply accept_ok pack63; decide +kernel
+def checkedPack63 : {s : List Stage // accept 10613 10837 s} :=
+  ⟨pack63, by decide +kernel⟩
+
+theorem wide63 : Wide 10613 10837 :=
+  accept_ok checkedPack63.val checkedPack63.property
 
 def pack64 : List Stage := [
     (1366875,10,8838162595758784699212048597365830877839092689104338516871700),
@@ -2018,7 +2309,11 @@ def pack64 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide64 : Wide 10837 11069 := by apply accept_ok pack64; decide +kernel
+def checkedPack64 : {s : List Stage // accept 10837 11069 s} :=
+  ⟨pack64, by decide +kernel⟩
+
+theorem wide64 : Wide 10837 11069 :=
+  accept_ok checkedPack64.val checkedPack64.property
 
 def pack65 : List Stage := [
     (1366875,10,8838162595758784699212072772705431346247959355247049011020244),
@@ -2037,7 +2332,11 @@ def pack65 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide65 : Wide 11069 11287 := by apply accept_ok pack65; decide +kernel
+def checkedPack65 : {s : List Stage // accept 11069 11287 s} :=
+  ⟨pack65, by decide +kernel⟩
+
+theorem wide65 : Wide 11069 11287 :=
+  accept_ok checkedPack65.val checkedPack65.property
 
 def pack66 : List Stage := [
     (1366875,10,8838162595758784699212095369586430293271799612076927524468372),
@@ -2056,7 +2355,11 @@ def pack66 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide66 : Wide 11287 11493 := by apply accept_ok pack66; decide +kernel
+def checkedPack66 : {s : List Stage // accept 11287 11493 s} :=
+  ⟨pack66, by decide +kernel⟩
+
+theorem wide66 : Wide 11287 11493 :=
+  accept_ok checkedPack66.val checkedPack66.property
 
 def pack67 : List Stage := [
     (1366875,11,37069940728041453699044176614691144290276748876492455391626871388065),
@@ -2075,7 +2378,11 @@ def pack67 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide67 : Wide 11493 11688 := by apply accept_ok pack67; decide +kernel
+def checkedPack67 : {s : List Stage // accept 11493 11688 s} :=
+  ⟨pack67, by decide +kernel⟩
+
+theorem wide67 : Wide 11493 11688 :=
+  accept_ok checkedPack67.val checkedPack67.property
 
 def pack68 : List Stage := [
     (1366875,11,37069940728041453699044259894055353479224150603629196984419850348321),
@@ -2094,7 +2401,11 @@ def pack68 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide68 : Wide 11688 11874 := by apply accept_ok pack68; decide +kernel
+def checkedPack68 : {s : List Stage // accept 11688 11874 s} :=
+  ⟨pack68, by decide +kernel⟩
+
+theorem wide68 : Wide 11688 11874 :=
+  accept_ok checkedPack68.val checkedPack68.property
 
 def pack69 : List Stage := [
     (1366875,11,37069940728041453699044338643579614218694081013389460779365676323809),
@@ -2113,7 +2424,11 @@ def pack69 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide69 : Wide 11874 12051 := by apply accept_ok pack69; decide +kernel
+def checkedPack69 : {s : List Stage // accept 11874 12051 s} :=
+  ⟨pack69, by decide +kernel⟩
+
+theorem wide69 : Wide 11874 12051 :=
+  accept_ok checkedPack69.val checkedPack69.property
 
 def pack70 : List Stage := [
     (1366875,8,502391378390642824979987968768456924189015367771),
@@ -2132,7 +2447,11 @@ def pack70 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide70 : Wide 12051 12351 := by apply accept_ok pack70; decide +kernel
+def checkedPack70 : {s : List Stage // accept 12051 12351 s} :=
+  ⟨pack70, by decide +kernel⟩
+
+theorem wide70 : Wide 12051 12351 :=
+  accept_ok checkedPack70.val checkedPack70.property
 
 def pack71 : List Stage := [
     (1366875,12,204954296584233310273118784296593815539292477837691036572211049206777643873),
@@ -2151,7 +2470,11 @@ def pack71 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide71 : Wide 12351 12490 := by apply accept_ok pack71; decide +kernel
+def checkedPack71 : {s : List Stage // accept 12351 12490 s} :=
+  ⟨pack71, by decide +kernel⟩
+
+theorem wide71 : Wide 12351 12490 :=
+  accept_ok checkedPack71.val checkedPack71.property
 
 def pack72 : List Stage := [
     (1366875,13,859640625980436110211786133451971441694913659276275061312123097560369017723302029),
@@ -2170,7 +2493,11 @@ def pack72 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide72 : Wide 12490 12566 := by apply accept_ok pack72; decide +kernel
+def checkedPack72 : {s : List Stage // accept 12490 12566 s} :=
+  ⟨pack72, by decide +kernel⟩
+
+theorem wide72 : Wide 12490 12566 :=
+  accept_ok checkedPack72.val checkedPack72.property
 
 def pack73 : List Stage := [
     (1366875,10,11650302928059847447066261212240356060266698268646894050493076),
@@ -2189,7 +2516,11 @@ def pack73 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide73 : Wide 12566 12793 := by apply accept_ok pack73; decide +kernel
+def checkedPack73 : {s : List Stage // accept 12566 12793 s} :=
+  ⟨pack73, by decide +kernel⟩
+
+theorem wide73 : Wide 12566 12793 :=
+  accept_ok checkedPack73.val checkedPack73.property
 
 def pack74 : List Stage := [
     (1366875,12,204954296584233310273121628378959861275657455310992181354807244401488457185),
@@ -2208,7 +2539,11 @@ def pack74 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide74 : Wide 12793 12909 := by apply accept_ok pack74; decide +kernel
+def checkedPack74 : {s : List Stage // accept 12793 12909 s} :=
+  ⟨pack74, by decide +kernel⟩
+
+theorem wide74 : Wide 12793 12909 :=
+  accept_ok checkedPack74.val checkedPack74.property
 
 def pack75 : List Stage := [
     (1366875,14,3605594116112247098805778518335772946718724926710245841352755023557998965616425552353562),
@@ -2227,7 +2562,11 @@ def pack75 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide75 : Wide 12909 12970 := by apply accept_ok pack75; decide +kernel
+def checkedPack75 : {s : List Stage // accept 12909 12970 s} :=
+  ⟨pack75, by decide +kernel⟩
+
+theorem wide75 : Wide 12909 12970 :=
+  accept_ok checkedPack75.val checkedPack75.property
 
 def pack76 : List Stage := [
     (1366875,9,2777648670210802162416979337273942303723364924275846875),
@@ -2246,7 +2585,11 @@ def pack76 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide76 : Wide 12970 13376 := by apply accept_ok pack76; decide +kernel
+def checkedPack76 : {s : List Stage // accept 12970 13376 s} :=
+  ⟨pack76, by decide +kernel⟩
+
+theorem wide76 : Wide 12970 13376 :=
+  accept_ok checkedPack76.val checkedPack76.property
 
 def pack77 : List Stage := [
     (1366875,9,2777648670210802287447505675587583790310238424023224411),
@@ -2265,7 +2608,11 @@ def pack77 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide77 : Wide 13376 13748 := by apply accept_ok pack77; decide +kernel
+def checkedPack77 : {s : List Stage // accept 13376 13748 s} :=
+  ⟨pack77, by decide +kernel⟩
+
+theorem wide77 : Wide 13376 13748 :=
+  accept_ok checkedPack77.val checkedPack77.property
 
 def pack78 : List Stage := [
     (1366875,11,48864912172373137176757498035419865674759183025357836664394102956244),
@@ -2284,7 +2631,11 @@ def pack78 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide78 : Wide 13748 13919 := by apply accept_ok pack78; decide +kernel
+def checkedPack78 : {s : List Stage // accept 13748 13919 s} :=
+  ⟨pack78, by decide +kernel⟩
+
+theorem wide78 : Wide 13748 13919 :=
+  accept_ok checkedPack78.val checkedPack78.property
 
 def pack79 : List Stage := [
     (1366875,9,2777648670210802409736502818055836046971615922623436187),
@@ -2303,7 +2654,11 @@ def pack79 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide79 : Wide 13919 14257 := by apply accept_ok pack79; decide +kernel
+def checkedPack79 : {s : List Stage // accept 13919 14257 s} :=
+  ⟨pack79, by decide +kernel⟩
+
+theorem wide79 : Wide 13919 14257 :=
+  accept_ok checkedPack79.val checkedPack79.property
 
 def pack80 : List Stage := [
     (1366875,9,2777648670210802476862529499579383270857459906426809563),
@@ -2322,7 +2677,11 @@ def pack80 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide80 : Wide 14257 14592 := by apply accept_ok pack80; decide +kernel
+def checkedPack80 : {s : List Stage // accept 14257 14592 s} :=
+  ⟨pack80, by decide +kernel⟩
+
+theorem wide80 : Wide 14257 14592 :=
+  accept_ok checkedPack80.val checkedPack80.property
 
 def pack81 : List Stage := [
     (1366875,12,204954296584233351497257995743706558120217594642475512048469316599347560033),
@@ -2341,7 +2700,11 @@ def pack81 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide81 : Wide 14592 14744 := by apply accept_ok pack81; decide +kernel
+def checkedPack81 : {s : List Stage // accept 14592 14744 s} :=
+  ⟨pack81, by decide +kernel⟩
+
+theorem wide81 : Wide 14592 14744 :=
+  accept_ok checkedPack81.val checkedPack81.property
 
 def pack82 : List Stage := [
     (1366875,12,204954296584233352447405421075799076156203876760241486981527036285921677345),
@@ -2360,7 +2723,11 @@ def pack82 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide82 : Wide 14744 14815 := by apply accept_ok pack82; decide +kernel
+def checkedPack82 : {s : List Stage // accept 14744 14815 s} :=
+  ⟨pack82, by decide +kernel⟩
+
+theorem wide82 : Wide 14744 14815 :=
+  accept_ok checkedPack82.val checkedPack82.property
 
 def pack83 : List Stage := [
     (1366875,14,3605594116112247853145197928135255683352354860133727347331279050699889330590490496497178),
@@ -2379,7 +2746,11 @@ def pack83 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide83 : Wide 14815 14869 := by apply accept_ok pack83; decide +kernel
+def checkedPack83 : {s : List Stage // accept 14815 14869 s} :=
+  ⟨pack83, by decide +kernel⟩
+
+theorem wide83 : Wide 14815 14869 :=
+  accept_ok checkedPack83.val checkedPack83.property
 
 def pack84 : List Stage := [
     (1366875,14,3605594116112247864576217628998266228284491033480493217955408902974647792145631145788058),
@@ -2398,7 +2769,11 @@ def pack84 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide84 : Wide 14869 14919 := by apply accept_ok pack84; decide +kernel
+def checkedPack84 : {s : List Stage // accept 14869 14919 s} :=
+  ⟨pack84, by decide +kernel⟩
+
+theorem wide84 : Wide 14869 14919 :=
+  accept_ok checkedPack84.val checkedPack84.property
 
 def pack85 : List Stage := [
     (1366875,14,3605594116112247870399567291809388898058158056351892619448940644733100925437062497077530),
@@ -2417,7 +2792,11 @@ def pack85 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide85 : Wide 14919 14945 := by apply accept_ok pack85; decide +kernel
+def checkedPack85 : {s : List Stage // accept 14919 14945 s} :=
+  ⟨pack85, by decide +kernel⟩
+
+theorem wide85 : Wide 14919 14945 :=
+  accept_ok checkedPack85.val checkedPack85.property
 
 def pack86 : List Stage := [
     (1366875,16,63430282491298329722843133231183119108682795942306372878322761980699856831382763698347007455609656787),
@@ -2436,7 +2815,11 @@ def pack86 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide86 : Wide 14945 14957 := by apply accept_ok pack86; decide +kernel
+def checkedPack86 : {s : List Stage // accept 14945 14957 s} :=
+  ⟨pack86, by decide +kernel⟩
+
+theorem wide86 : Wide 14945 14957 :=
+  accept_ok checkedPack86.val checkedPack86.property
 
 def pack87 : List Stage := [
     (1366875,17,266045887574382549653283097228698517298076029823684860571321173166407881504390467065009654765892504430484236),
@@ -2455,7 +2838,11 @@ def pack87 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide87 : Wide 14957 14963 := by apply accept_ok pack87; decide +kernel
+def checkedPack87 : {s : List Stage // accept 14957 14963 s} :=
+  ⟨pack87, by decide +kernel⟩
+
+theorem wide87 : Wide 14957 14963 :=
+  accept_ok checkedPack87.val checkedPack87.property
 
 def pack88 : List Stage := [
     (1366875,18,1115877330436783025741212740199342710013157611687144553724590704263159317312667656821246205459094780634053835922457),
@@ -2474,7 +2861,11 @@ def pack88 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide88 : Wide 14963 14966 := by apply accept_ok pack88; decide +kernel
+def checkedPack88 : {s : List Stage // accept 14963 14966 s} :=
+  ⟨pack88, by decide +kernel⟩
+
+theorem wide88 : Wide 14963 14966 :=
+  accept_ok checkedPack88.val checkedPack88.property
 
 def pack89 : List Stage := [
     (1366875,20,19630721599790155740336628693849215475852433856194972378787603582677610700672773360760366118562543924935271537214959369533168978),
@@ -2493,7 +2884,11 @@ def pack89 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide89 : Wide 14966 14967 := by apply accept_ok pack89; decide +kernel
+def checkedPack89 : {s : List Stage // accept 14966 14967 s} :=
+  ⟨pack89, by decide +kernel⟩
+
+theorem wide89 : Wide 14966 14967 :=
+  accept_ok checkedPack89.val checkedPack89.property
 
 def pack90 : List Stage := [
     (1366875,20,19630721599790155741510900265204258236828093912169658014396769606458152600161188840027072403758997564415975368531277754317839762),
@@ -2512,7 +2907,11 @@ def pack90 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide90 : Wide 14967 14968 := by apply accept_ok pack90; decide +kernel
+def checkedPack90 : {s : List Stage // accept 14967 14968 s} :=
+  ⟨pack90, by decide +kernel⟩
+
+theorem wide90 : Wide 14967 14968 :=
+  accept_ok checkedPack90.val checkedPack90.property
 
 def pack91 : List Stage := [
     (1366875,8,685079017722819048614460936266634313871066372188),
@@ -2533,7 +2932,11 @@ def pack91 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide91 : Wide 44904 46321 := by apply accept_ok pack91; decide +kernel
+def checkedPack91 : {s : List Stage // accept 44904 46321 s} :=
+  ⟨pack91, by decide +kernel⟩
+
+theorem wide91 : Wide 44904 46321 :=
+  accept_ok checkedPack91.val checkedPack91.property
 
 def pack92 : List Stage := [
     (1366875,8,685079017722819091060956030166721252075175210012),
@@ -2554,7 +2957,11 @@ def pack92 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide92 : Wide 46321 47632 := by apply accept_ok pack92; decide +kernel
+def checkedPack92 : {s : List Stage // accept 46321 47632 s} :=
+  ⟨pack92, by decide +kernel⟩
+
+theorem wide92 : Wide 46321 47632 :=
+  accept_ok checkedPack92.val checkedPack92.property
 
 def pack93 : List Stage := [
     (1366875,8,685079017722819116889341415785854023594834510300),
@@ -2575,7 +2982,11 @@ def pack93 : List Stage := [
 
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 4096 in
-theorem wide93 : Wide 47632 48459 := by apply accept_ok pack93; decide +kernel
+def checkedPack93 : {s : List Stage // accept 47632 48459 s} :=
+  ⟨pack93, by decide +kernel⟩
+
+theorem wide93 : Wide 47632 48459 :=
+  accept_ok checkedPack93.val checkedPack93.property
 
 end JointRoots
 
@@ -3635,7 +4046,11 @@ def extras0 : Extras := [
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice0_0 : Cover 9315 18630 := by apply check pool0 extras0; decide +kernel
+def checkedSlice0_0 : {e : Extras // filled 9315 18630 pool0 e} :=
+  ⟨extras0, by decide +kernel⟩
+
+lemma slice0_0 : Cover 9315 18630 :=
+  check pool0 checkedSlice0_0.val checkedSlice0_0.property
 
 def extras1 : Extras := [
     (29,292068332769),
@@ -3673,7 +4088,11 @@ def extras1 : Extras := [
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice1_0 : Cover 18630 37260 := by apply check pool1 extras1; decide +kernel
+def checkedSlice1_0 : {e : Extras // filled 18630 37260 pool1 e} :=
+  ⟨extras1, by decide +kernel⟩
+
+lemma slice1_0 : Cover 18630 37260 :=
+  check pool1 checkedSlice1_0.val checkedSlice1_0.property
 
 def extras2 : Extras := [
     (58,292068332641),
@@ -3701,7 +4120,11 @@ def extras2 : Extras := [
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice2_0 : Cover 37260 74520 := by apply check pool2 extras2; decide +kernel
+def checkedSlice2_0 : {e : Extras // filled 37260 74520 pool2 e} :=
+  ⟨extras2, by decide +kernel⟩
+
+lemma slice2_0 : Cover 37260 74520 :=
+  check pool2 checkedSlice2_0.val checkedSlice2_0.property
 
 def extras3 : Extras := [
     (113,18577765097867361),
@@ -3710,289 +4133,1613 @@ def extras3 : Extras := [
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice3_0 : Cover 74520 149040 := by apply check pool3 extras3; decide +kernel
+def checkedSlice3_0 : {e : Extras // filled 74520 149040 pool3 e} :=
+  ⟨extras3, by decide +kernel⟩
+
+lemma slice3_0 : Cover 74520 149040 :=
+  check pool3 checkedSlice3_0.val checkedSlice3_0.property
 
 def extras4 : Extras := [
     (150,296359102945)]
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice4_0 : Cover 149040 298080 := by apply check pool4 extras4; decide +kernel
+def checkedSlice4_0 : {e : Extras // filled 149040 298080 pool4 e} :=
+  ⟨extras4, by decide +kernel⟩
+
+lemma slice4_0 : Cover 149040 298080 :=
+  check pool4 checkedSlice4_0.val checkedSlice4_0.property
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice5_0 : Cover 298080 596160 := by apply check pool5 []; decide +kernel
+def checkedSlice5_0 : {e : Extras // filled 298080 596160 pool5 e} :=
+  ⟨[], by decide +kernel⟩
+
+lemma slice5_0 : Cover 298080 596160 :=
+  check pool5 checkedSlice5_0.val checkedSlice5_0.property
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice6_0 : Cover 596160 1192320 := by apply check pool6 []; decide +kernel
+def checkedSlice6_0 : {e : Extras // filled 596160 1192320 pool6 e} :=
+  ⟨[], by decide +kernel⟩
+
+lemma slice6_0 : Cover 596160 1192320 :=
+  check pool6 checkedSlice6_0.val checkedSlice6_0.property
 
 def extras7 : Extras := [
     (431,18577773675285537)]
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice7_0 : Cover 1192320 2384640 := by apply check pool7 extras7; decide +kernel
+def checkedSlice7_0 : {e : Extras // filled 1192320 2384640 pool7 e} :=
+  ⟨extras7, by decide +kernel⟩
 
+lemma slice7_0 : Cover 1192320 2384640 :=
+  check pool7 checkedSlice7_0.val checkedSlice7_0.property
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def checkedSlice8_0 : {e : Extras // filled 2384640 4769280 pool8 e} :=
+  ⟨[], by decide +kernel⟩
+
+lemma slice8_0 : Cover 2384640 4769280 :=
+  check pool8 checkedSlice8_0.val checkedSlice8_0.property
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def checkedSlice9_0 : {e : Extras // filled 4769280 9538560 pool9 e} :=
+  ⟨[], by decide +kernel⟩
+
+lemma slice9_0 : Cover 4769280 9538560 :=
+  check pool9 checkedSlice9_0.val checkedSlice9_0.property
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part10_0_0 : {e : Extras // filled 9538560 17927168 pool10 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part10_0_1 : {e : Extras // filled 17927168 19077120 pool10 e} :=
+  ⟨[], by decide +kernel⟩
+
+lemma slice10_0 : Cover 9538560 19077120 :=
+  connect (check pool10 part10_0_0.val part10_0_0.property)
+    (check pool10 part10_0_1.val part10_0_1.property)
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part11_0_0 : {e : Extras // filled 19077120 27465728 pool11 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part11_0_1 : {e : Extras // filled 27465728 35854336 pool11 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part11_0_2 : {e : Extras // filled 35854336 38154240 pool11 e} :=
+  ⟨[], by decide +kernel⟩
+
+lemma slice11_0 : Cover 19077120 38154240 :=
+  connect (check pool11 part11_0_0.val part11_0_0.property)
+    (connect (check pool11 part11_0_1.val part11_0_1.property)
+      (check pool11 part11_0_2.val part11_0_2.property))
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part12_0_0 : {e : Extras // filled 38154240 46542848 pool12 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part12_0_1 : {e : Extras // filled 46542848 54931456 pool12 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part12_0_2 : {e : Extras // filled 54931456 63320064 pool12 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part12_0_3 : {e : Extras // filled 63320064 71708672 pool12 e} :=
+  ⟨[], by decide +kernel⟩
+
+lemma slice12_0 : Cover 38154240 71708672 :=
+  connect (connect (check pool12 part12_0_0.val part12_0_0.property)
+      (check pool12 part12_0_1.val part12_0_1.property))
+    (connect (check pool12 part12_0_2.val part12_0_2.property)
+      (check pool12 part12_0_3.val part12_0_3.property))
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def checkedSlice12_1 : {e : Extras // filled 71708672 76308480 pool12 e} :=
+  ⟨[], by decide +kernel⟩
+
+lemma slice12_1 : Cover 71708672 76308480 :=
+  check pool12 checkedSlice12_1.val checkedSlice12_1.property
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part13_0_0 : {e : Extras // filled 76308480 84697088 pool13 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part13_0_1 : {e : Extras // filled 84697088 93085696 pool13 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part13_0_2 : {e : Extras // filled 93085696 101474304 pool13 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part13_0_3 : {e : Extras // filled 101474304 109862912 pool13 e} :=
+  ⟨[], by decide +kernel⟩
+
+lemma slice13_0 : Cover 76308480 109862912 :=
+  connect (connect (check pool13 part13_0_0.val part13_0_0.property)
+      (check pool13 part13_0_1.val part13_0_1.property))
+    (connect (check pool13 part13_0_2.val part13_0_2.property)
+      (check pool13 part13_0_3.val part13_0_3.property))
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part13_1_0 : {e : Extras // filled 109862912 118251520 pool13 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part13_1_1 : {e : Extras // filled 118251520 126640128 pool13 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part13_1_2 : {e : Extras // filled 126640128 135028736 pool13 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part13_1_3 : {e : Extras // filled 135028736 143417344 pool13 e} :=
+  ⟨[], by decide +kernel⟩
+
+lemma slice13_1 : Cover 109862912 143417344 :=
+  connect (connect (check pool13 part13_1_0.val part13_1_0.property)
+      (check pool13 part13_1_1.val part13_1_1.property))
+    (connect (check pool13 part13_1_2.val part13_1_2.property)
+      (check pool13 part13_1_3.val part13_1_3.property))
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part13_2_0 : {e : Extras // filled 143417344 151805952 pool13 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part13_2_1 : {e : Extras // filled 151805952 152616960 pool13 e} :=
+  ⟨[], by decide +kernel⟩
+
+lemma slice13_2 : Cover 143417344 152616960 :=
+  connect (check pool13 part13_2_0.val part13_2_0.property)
+    (check pool13 part13_2_1.val part13_2_1.property)
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part14_0_0 : {e : Extras // filled 152616960 161005568 pool14 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part14_0_1 : {e : Extras // filled 161005568 169394176 pool14 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part14_0_2 : {e : Extras // filled 169394176 177782784 pool14 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part14_0_3 : {e : Extras // filled 177782784 186171392 pool14 e} :=
+  ⟨[], by decide +kernel⟩
+
+lemma slice14_0 : Cover 152616960 186171392 :=
+  connect (connect (check pool14 part14_0_0.val part14_0_0.property)
+      (check pool14 part14_0_1.val part14_0_1.property))
+    (connect (check pool14 part14_0_2.val part14_0_2.property)
+      (check pool14 part14_0_3.val part14_0_3.property))
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part14_1_0 : {e : Extras // filled 186171392 194560000 pool14 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part14_1_1 : {e : Extras // filled 194560000 202948608 pool14 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part14_1_2 : {e : Extras // filled 202948608 211337216 pool14 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part14_1_3 : {e : Extras // filled 211337216 219725824 pool14 e} :=
+  ⟨[], by decide +kernel⟩
+
+lemma slice14_1 : Cover 186171392 219725824 :=
+  connect (connect (check pool14 part14_1_0.val part14_1_0.property)
+      (check pool14 part14_1_1.val part14_1_1.property))
+    (connect (check pool14 part14_1_2.val part14_1_2.property)
+      (check pool14 part14_1_3.val part14_1_3.property))
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part14_2_0 : {e : Extras // filled 219725824 228114432 pool14 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part14_2_1 : {e : Extras // filled 228114432 236503040 pool14 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part14_2_2 : {e : Extras // filled 236503040 244891648 pool14 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part14_2_3 : {e : Extras // filled 244891648 253280256 pool14 e} :=
+  ⟨[], by decide +kernel⟩
+
+lemma slice14_2 : Cover 219725824 253280256 :=
+  connect (connect (check pool14 part14_2_0.val part14_2_0.property)
+      (check pool14 part14_2_1.val part14_2_1.property))
+    (connect (check pool14 part14_2_2.val part14_2_2.property)
+      (check pool14 part14_2_3.val part14_2_3.property))
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part14_3_0 : {e : Extras // filled 253280256 261668864 pool14 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part14_3_1 : {e : Extras // filled 261668864 270057472 pool14 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part14_3_2 : {e : Extras // filled 270057472 278446080 pool14 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part14_3_3 : {e : Extras // filled 278446080 286834688 pool14 e} :=
+  ⟨[], by decide +kernel⟩
+
+lemma slice14_3 : Cover 253280256 286834688 :=
+  connect (connect (check pool14 part14_3_0.val part14_3_0.property)
+      (check pool14 part14_3_1.val part14_3_1.property))
+    (connect (check pool14 part14_3_2.val part14_3_2.property)
+      (check pool14 part14_3_3.val part14_3_3.property))
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part14_4_0 : {e : Extras // filled 286834688 295223296 pool14 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part14_4_1 : {e : Extras // filled 295223296 303611904 pool14 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part14_4_2 : {e : Extras // filled 303611904 305233920 pool14 e} :=
+  ⟨[], by decide +kernel⟩
+
+lemma slice14_4 : Cover 286834688 305233920 :=
+  connect (check pool14 part14_4_0.val part14_4_0.property)
+    (connect (check pool14 part14_4_1.val part14_4_1.property)
+      (check pool14 part14_4_2.val part14_4_2.property))
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part15_0_0 : {e : Extras // filled 305233920 313622528 pool15 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part15_0_1 : {e : Extras // filled 313622528 322011136 pool15 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part15_0_2 : {e : Extras // filled 322011136 330399744 pool15 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part15_0_3 : {e : Extras // filled 330399744 338788352 pool15 e} :=
+  ⟨[], by decide +kernel⟩
+
+lemma slice15_0 : Cover 305233920 338788352 :=
+  connect (connect (check pool15 part15_0_0.val part15_0_0.property)
+      (check pool15 part15_0_1.val part15_0_1.property))
+    (connect (check pool15 part15_0_2.val part15_0_2.property)
+      (check pool15 part15_0_3.val part15_0_3.property))
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part15_1_0 : {e : Extras // filled 338788352 347176960 pool15 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part15_1_1 : {e : Extras // filled 347176960 355565568 pool15 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part15_1_2 : {e : Extras // filled 355565568 363954176 pool15 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part15_1_3 : {e : Extras // filled 363954176 372342784 pool15 e} :=
+  ⟨[], by decide +kernel⟩
+
+lemma slice15_1 : Cover 338788352 372342784 :=
+  connect (connect (check pool15 part15_1_0.val part15_1_0.property)
+      (check pool15 part15_1_1.val part15_1_1.property))
+    (connect (check pool15 part15_1_2.val part15_1_2.property)
+      (check pool15 part15_1_3.val part15_1_3.property))
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part15_2_0 : {e : Extras // filled 372342784 380731392 pool15 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part15_2_1 : {e : Extras // filled 380731392 389120000 pool15 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part15_2_2 : {e : Extras // filled 389120000 397508608 pool15 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part15_2_3 : {e : Extras // filled 397508608 405897216 pool15 e} :=
+  ⟨[], by decide +kernel⟩
+
+lemma slice15_2 : Cover 372342784 405897216 :=
+  connect (connect (check pool15 part15_2_0.val part15_2_0.property)
+      (check pool15 part15_2_1.val part15_2_1.property))
+    (connect (check pool15 part15_2_2.val part15_2_2.property)
+      (check pool15 part15_2_3.val part15_2_3.property))
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part15_3_0 : {e : Extras // filled 405897216 414285824 pool15 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part15_3_1 : {e : Extras // filled 414285824 422674432 pool15 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part15_3_2 : {e : Extras // filled 422674432 431063040 pool15 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part15_3_3 : {e : Extras // filled 431063040 439451648 pool15 e} :=
+  ⟨[], by decide +kernel⟩
+
+lemma slice15_3 : Cover 405897216 439451648 :=
+  connect (connect (check pool15 part15_3_0.val part15_3_0.property)
+      (check pool15 part15_3_1.val part15_3_1.property))
+    (connect (check pool15 part15_3_2.val part15_3_2.property)
+      (check pool15 part15_3_3.val part15_3_3.property))
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part15_4_0 : {e : Extras // filled 439451648 447840256 pool15 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part15_4_1 : {e : Extras // filled 447840256 456228864 pool15 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part15_4_2 : {e : Extras // filled 456228864 464617472 pool15 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part15_4_3 : {e : Extras // filled 464617472 473006080 pool15 e} :=
+  ⟨[], by decide +kernel⟩
+
+lemma slice15_4 : Cover 439451648 473006080 :=
+  connect (connect (check pool15 part15_4_0.val part15_4_0.property)
+      (check pool15 part15_4_1.val part15_4_1.property))
+    (connect (check pool15 part15_4_2.val part15_4_2.property)
+      (check pool15 part15_4_3.val part15_4_3.property))
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part15_5_0 : {e : Extras // filled 473006080 481394688 pool15 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part15_5_1 : {e : Extras // filled 481394688 489783296 pool15 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part15_5_2 : {e : Extras // filled 489783296 498171904 pool15 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part15_5_3 : {e : Extras // filled 498171904 506560512 pool15 e} :=
+  ⟨[], by decide +kernel⟩
+
+lemma slice15_5 : Cover 473006080 506560512 :=
+  connect (connect (check pool15 part15_5_0.val part15_5_0.property)
+      (check pool15 part15_5_1.val part15_5_1.property))
+    (connect (check pool15 part15_5_2.val part15_5_2.property)
+      (check pool15 part15_5_3.val part15_5_3.property))
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part15_6_0 : {e : Extras // filled 506560512 514949120 pool15 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part15_6_1 : {e : Extras // filled 514949120 523337728 pool15 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part15_6_2 : {e : Extras // filled 523337728 531726336 pool15 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part15_6_3 : {e : Extras // filled 531726336 540114944 pool15 e} :=
+  ⟨[], by decide +kernel⟩
+
+lemma slice15_6 : Cover 506560512 540114944 :=
+  connect (connect (check pool15 part15_6_0.val part15_6_0.property)
+      (check pool15 part15_6_1.val part15_6_1.property))
+    (connect (check pool15 part15_6_2.val part15_6_2.property)
+      (check pool15 part15_6_3.val part15_6_3.property))
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part15_7_0 : {e : Extras // filled 540114944 548503552 pool15 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part15_7_1 : {e : Extras // filled 548503552 556892160 pool15 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part15_7_2 : {e : Extras // filled 556892160 565280768 pool15 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part15_7_3 : {e : Extras // filled 565280768 573669376 pool15 e} :=
+  ⟨[], by decide +kernel⟩
+
+lemma slice15_7 : Cover 540114944 573669376 :=
+  connect (connect (check pool15 part15_7_0.val part15_7_0.property)
+      (check pool15 part15_7_1.val part15_7_1.property))
+    (connect (check pool15 part15_7_2.val part15_7_2.property)
+      (check pool15 part15_7_3.val part15_7_3.property))
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part15_8_0 : {e : Extras // filled 573669376 582057984 pool15 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part15_8_1 : {e : Extras // filled 582057984 590446592 pool15 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part15_8_2 : {e : Extras // filled 590446592 598835200 pool15 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part15_8_3 : {e : Extras // filled 598835200 607223808 pool15 e} :=
+  ⟨[], by decide +kernel⟩
+
+lemma slice15_8 : Cover 573669376 607223808 :=
+  connect (connect (check pool15 part15_8_0.val part15_8_0.property)
+      (check pool15 part15_8_1.val part15_8_1.property))
+    (connect (check pool15 part15_8_2.val part15_8_2.property)
+      (check pool15 part15_8_3.val part15_8_3.property))
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def checkedSlice15_9 : {e : Extras // filled 607223808 610467840 pool15 e} :=
+  ⟨[], by decide +kernel⟩
+
+lemma slice15_9 : Cover 607223808 610467840 :=
+  check pool15 checkedSlice15_9.val checkedSlice15_9.property
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_0_0 : {e : Extras // filled 610467840 618856448 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_0_1 : {e : Extras // filled 618856448 627245056 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_0_2 : {e : Extras // filled 627245056 635633664 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_0_3 : {e : Extras // filled 635633664 644022272 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+lemma slice16_0 : Cover 610467840 644022272 :=
+  connect (connect (check pool16 part16_0_0.val part16_0_0.property)
+      (check pool16 part16_0_1.val part16_0_1.property))
+    (connect (check pool16 part16_0_2.val part16_0_2.property)
+      (check pool16 part16_0_3.val part16_0_3.property))
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_1_0 : {e : Extras // filled 644022272 652410880 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_1_1 : {e : Extras // filled 652410880 660799488 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_1_2 : {e : Extras // filled 660799488 669188096 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_1_3 : {e : Extras // filled 669188096 677576704 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+lemma slice16_1 : Cover 644022272 677576704 :=
+  connect (connect (check pool16 part16_1_0.val part16_1_0.property)
+      (check pool16 part16_1_1.val part16_1_1.property))
+    (connect (check pool16 part16_1_2.val part16_1_2.property)
+      (check pool16 part16_1_3.val part16_1_3.property))
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_2_0 : {e : Extras // filled 677576704 685965312 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_2_1 : {e : Extras // filled 685965312 694353920 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_2_2 : {e : Extras // filled 694353920 702742528 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_2_3 : {e : Extras // filled 702742528 711131136 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+lemma slice16_2 : Cover 677576704 711131136 :=
+  connect (connect (check pool16 part16_2_0.val part16_2_0.property)
+      (check pool16 part16_2_1.val part16_2_1.property))
+    (connect (check pool16 part16_2_2.val part16_2_2.property)
+      (check pool16 part16_2_3.val part16_2_3.property))
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_3_0 : {e : Extras // filled 711131136 719519744 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_3_1 : {e : Extras // filled 719519744 727908352 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_3_2 : {e : Extras // filled 727908352 736296960 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_3_3 : {e : Extras // filled 736296960 744685568 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+lemma slice16_3 : Cover 711131136 744685568 :=
+  connect (connect (check pool16 part16_3_0.val part16_3_0.property)
+      (check pool16 part16_3_1.val part16_3_1.property))
+    (connect (check pool16 part16_3_2.val part16_3_2.property)
+      (check pool16 part16_3_3.val part16_3_3.property))
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_4_0 : {e : Extras // filled 744685568 753074176 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_4_1 : {e : Extras // filled 753074176 761462784 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_4_2 : {e : Extras // filled 761462784 769851392 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_4_3 : {e : Extras // filled 769851392 778240000 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+lemma slice16_4 : Cover 744685568 778240000 :=
+  connect (connect (check pool16 part16_4_0.val part16_4_0.property)
+      (check pool16 part16_4_1.val part16_4_1.property))
+    (connect (check pool16 part16_4_2.val part16_4_2.property)
+      (check pool16 part16_4_3.val part16_4_3.property))
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_5_0 : {e : Extras // filled 778240000 786628608 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_5_1 : {e : Extras // filled 786628608 795017216 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_5_2 : {e : Extras // filled 795017216 803405824 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_5_3 : {e : Extras // filled 803405824 811794432 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+lemma slice16_5 : Cover 778240000 811794432 :=
+  connect (connect (check pool16 part16_5_0.val part16_5_0.property)
+      (check pool16 part16_5_1.val part16_5_1.property))
+    (connect (check pool16 part16_5_2.val part16_5_2.property)
+      (check pool16 part16_5_3.val part16_5_3.property))
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_6_0 : {e : Extras // filled 811794432 820183040 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_6_1 : {e : Extras // filled 820183040 828571648 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_6_2 : {e : Extras // filled 828571648 836960256 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_6_3 : {e : Extras // filled 836960256 845348864 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+lemma slice16_6 : Cover 811794432 845348864 :=
+  connect (connect (check pool16 part16_6_0.val part16_6_0.property)
+      (check pool16 part16_6_1.val part16_6_1.property))
+    (connect (check pool16 part16_6_2.val part16_6_2.property)
+      (check pool16 part16_6_3.val part16_6_3.property))
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_7_0 : {e : Extras // filled 845348864 853737472 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_7_1 : {e : Extras // filled 853737472 862126080 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_7_2 : {e : Extras // filled 862126080 870514688 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_7_3 : {e : Extras // filled 870514688 878903296 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+lemma slice16_7 : Cover 845348864 878903296 :=
+  connect (connect (check pool16 part16_7_0.val part16_7_0.property)
+      (check pool16 part16_7_1.val part16_7_1.property))
+    (connect (check pool16 part16_7_2.val part16_7_2.property)
+      (check pool16 part16_7_3.val part16_7_3.property))
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_8_0 : {e : Extras // filled 878903296 887291904 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_8_1 : {e : Extras // filled 887291904 895680512 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_8_2 : {e : Extras // filled 895680512 904069120 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_8_3 : {e : Extras // filled 904069120 912457728 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+lemma slice16_8 : Cover 878903296 912457728 :=
+  connect (connect (check pool16 part16_8_0.val part16_8_0.property)
+      (check pool16 part16_8_1.val part16_8_1.property))
+    (connect (check pool16 part16_8_2.val part16_8_2.property)
+      (check pool16 part16_8_3.val part16_8_3.property))
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_9_0 : {e : Extras // filled 912457728 920846336 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_9_1 : {e : Extras // filled 920846336 929234944 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_9_2 : {e : Extras // filled 929234944 937623552 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_9_3 : {e : Extras // filled 937623552 946012160 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+lemma slice16_9 : Cover 912457728 946012160 :=
+  connect (connect (check pool16 part16_9_0.val part16_9_0.property)
+      (check pool16 part16_9_1.val part16_9_1.property))
+    (connect (check pool16 part16_9_2.val part16_9_2.property)
+      (check pool16 part16_9_3.val part16_9_3.property))
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_10_0 : {e : Extras // filled 946012160 954400768 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_10_1 : {e : Extras // filled 954400768 962789376 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_10_2 : {e : Extras // filled 962789376 971177984 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_10_3 : {e : Extras // filled 971177984 979566592 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+lemma slice16_10 : Cover 946012160 979566592 :=
+  connect (connect (check pool16 part16_10_0.val part16_10_0.property)
+      (check pool16 part16_10_1.val part16_10_1.property))
+    (connect (check pool16 part16_10_2.val part16_10_2.property)
+      (check pool16 part16_10_3.val part16_10_3.property))
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_11_0 : {e : Extras // filled 979566592 987955200 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_11_1 : {e : Extras // filled 987955200 996343808 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_11_2 : {e : Extras // filled 996343808 1004732416 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_11_3 : {e : Extras // filled 1004732416 1013121024 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+lemma slice16_11 : Cover 979566592 1013121024 :=
+  connect (connect (check pool16 part16_11_0.val part16_11_0.property)
+      (check pool16 part16_11_1.val part16_11_1.property))
+    (connect (check pool16 part16_11_2.val part16_11_2.property)
+      (check pool16 part16_11_3.val part16_11_3.property))
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_12_0 : {e : Extras // filled 1013121024 1021509632 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_12_1 : {e : Extras // filled 1021509632 1029898240 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_12_2 : {e : Extras // filled 1029898240 1038286848 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_12_3 : {e : Extras // filled 1038286848 1046675456 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+lemma slice16_12 : Cover 1013121024 1046675456 :=
+  connect (connect (check pool16 part16_12_0.val part16_12_0.property)
+      (check pool16 part16_12_1.val part16_12_1.property))
+    (connect (check pool16 part16_12_2.val part16_12_2.property)
+      (check pool16 part16_12_3.val part16_12_3.property))
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_13_0 : {e : Extras // filled 1046675456 1055064064 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_13_1 : {e : Extras // filled 1055064064 1063452672 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_13_2 : {e : Extras // filled 1063452672 1071841280 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_13_3 : {e : Extras // filled 1071841280 1080229888 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+lemma slice16_13 : Cover 1046675456 1080229888 :=
+  connect (connect (check pool16 part16_13_0.val part16_13_0.property)
+      (check pool16 part16_13_1.val part16_13_1.property))
+    (connect (check pool16 part16_13_2.val part16_13_2.property)
+      (check pool16 part16_13_3.val part16_13_3.property))
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_14_0 : {e : Extras // filled 1080229888 1088618496 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_14_1 : {e : Extras // filled 1088618496 1097007104 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_14_2 : {e : Extras // filled 1097007104 1105395712 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_14_3 : {e : Extras // filled 1105395712 1113784320 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+lemma slice16_14 : Cover 1080229888 1113784320 :=
+  connect (connect (check pool16 part16_14_0.val part16_14_0.property)
+      (check pool16 part16_14_1.val part16_14_1.property))
+    (connect (check pool16 part16_14_2.val part16_14_2.property)
+      (check pool16 part16_14_3.val part16_14_3.property))
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_15_0 : {e : Extras // filled 1113784320 1122172928 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_15_1 : {e : Extras // filled 1122172928 1130561536 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_15_2 : {e : Extras // filled 1130561536 1138950144 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_15_3 : {e : Extras // filled 1138950144 1147338752 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+lemma slice16_15 : Cover 1113784320 1147338752 :=
+  connect (connect (check pool16 part16_15_0.val part16_15_0.property)
+      (check pool16 part16_15_1.val part16_15_1.property))
+    (connect (check pool16 part16_15_2.val part16_15_2.property)
+      (check pool16 part16_15_3.val part16_15_3.property))
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_16_0 : {e : Extras // filled 1147338752 1155727360 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_16_1 : {e : Extras // filled 1155727360 1164115968 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_16_2 : {e : Extras // filled 1164115968 1172504576 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_16_3 : {e : Extras // filled 1172504576 1180893184 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+lemma slice16_16 : Cover 1147338752 1180893184 :=
+  connect (connect (check pool16 part16_16_0.val part16_16_0.property)
+      (check pool16 part16_16_1.val part16_16_1.property))
+    (connect (check pool16 part16_16_2.val part16_16_2.property)
+      (check pool16 part16_16_3.val part16_16_3.property))
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_17_0 : {e : Extras // filled 1180893184 1189281792 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_17_1 : {e : Extras // filled 1189281792 1197670400 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_17_2 : {e : Extras // filled 1197670400 1206059008 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part16_17_3 : {e : Extras // filled 1206059008 1214447616 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+lemma slice16_17 : Cover 1180893184 1214447616 :=
+  connect (connect (check pool16 part16_17_0.val part16_17_0.property)
+      (check pool16 part16_17_1.val part16_17_1.property))
+    (connect (check pool16 part16_17_2.val part16_17_2.property)
+      (check pool16 part16_17_3.val part16_17_3.property))
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def checkedSlice16_18 : {e : Extras // filled 1214447616 1220935680 pool16 e} :=
+  ⟨[], by decide +kernel⟩
+
+lemma slice16_18 : Cover 1214447616 1220935680 :=
+  check pool16 checkedSlice16_18.val checkedSlice16_18.property
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part17_0_0 : {e : Extras // filled 1220935680 1229324288 pool17 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part17_0_1 : {e : Extras // filled 1229324288 1237712896 pool17 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part17_0_2 : {e : Extras // filled 1237712896 1246101504 pool17 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part17_0_3 : {e : Extras // filled 1246101504 1254490112 pool17 e} :=
+  ⟨[], by decide +kernel⟩
+
+lemma slice17_0 : Cover 1220935680 1254490112 :=
+  connect (connect (check pool17 part17_0_0.val part17_0_0.property)
+      (check pool17 part17_0_1.val part17_0_1.property))
+    (connect (check pool17 part17_0_2.val part17_0_2.property)
+      (check pool17 part17_0_3.val part17_0_3.property))
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part17_1_0 : {e : Extras // filled 1254490112 1262878720 pool17 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part17_1_1 : {e : Extras // filled 1262878720 1271267328 pool17 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part17_1_2 : {e : Extras // filled 1271267328 1279655936 pool17 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part17_1_3 : {e : Extras // filled 1279655936 1288044544 pool17 e} :=
+  ⟨[], by decide +kernel⟩
+
+lemma slice17_1 : Cover 1254490112 1288044544 :=
+  connect (connect (check pool17 part17_1_0.val part17_1_0.property)
+      (check pool17 part17_1_1.val part17_1_1.property))
+    (connect (check pool17 part17_1_2.val part17_1_2.property)
+      (check pool17 part17_1_3.val part17_1_3.property))
+
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice8_0 : Cover 2384640 4769280 := by apply check pool8 []; decide +kernel
+def part17_2_0 : {e : Extras // filled 1288044544 1296433152 pool17 e} :=
+  ⟨[], by decide +kernel⟩
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice9_0 : Cover 4769280 9538560 := by apply check pool9 []; decide +kernel
+def part17_2_1 : {e : Extras // filled 1296433152 1304821760 pool17 e} :=
+  ⟨[], by decide +kernel⟩
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice10_0 : Cover 9538560 19077120 := by apply check pool10 []; decide +kernel
+def part17_2_2 : {e : Extras // filled 1304821760 1313210368 pool17 e} :=
+  ⟨[], by decide +kernel⟩
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice11_0 : Cover 19077120 38154240 := by apply check pool11 []; decide +kernel
+def part17_2_3 : {e : Extras // filled 1313210368 1321598976 pool17 e} :=
+  ⟨[], by decide +kernel⟩
 
+lemma slice17_2 : Cover 1288044544 1321598976 :=
+  connect (connect (check pool17 part17_2_0.val part17_2_0.property)
+      (check pool17 part17_2_1.val part17_2_1.property))
+    (connect (check pool17 part17_2_2.val part17_2_2.property)
+      (check pool17 part17_2_3.val part17_2_3.property))
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part17_3_0 : {e : Extras // filled 1321598976 1329987584 pool17 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part17_3_1 : {e : Extras // filled 1329987584 1338376192 pool17 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part17_3_2 : {e : Extras // filled 1338376192 1346764800 pool17 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part17_3_3 : {e : Extras // filled 1346764800 1355153408 pool17 e} :=
+  ⟨[], by decide +kernel⟩
+
+lemma slice17_3 : Cover 1321598976 1355153408 :=
+  connect (connect (check pool17 part17_3_0.val part17_3_0.property)
+      (check pool17 part17_3_1.val part17_3_1.property))
+    (connect (check pool17 part17_3_2.val part17_3_2.property)
+      (check pool17 part17_3_3.val part17_3_3.property))
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part17_4_0 : {e : Extras // filled 1355153408 1363542016 pool17 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part17_4_1 : {e : Extras // filled 1363542016 1371930624 pool17 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part17_4_2 : {e : Extras // filled 1371930624 1380319232 pool17 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part17_4_3 : {e : Extras // filled 1380319232 1388707840 pool17 e} :=
+  ⟨[], by decide +kernel⟩
+
+lemma slice17_4 : Cover 1355153408 1388707840 :=
+  connect (connect (check pool17 part17_4_0.val part17_4_0.property)
+      (check pool17 part17_4_1.val part17_4_1.property))
+    (connect (check pool17 part17_4_2.val part17_4_2.property)
+      (check pool17 part17_4_3.val part17_4_3.property))
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part17_5_0 : {e : Extras // filled 1388707840 1397096448 pool17 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part17_5_1 : {e : Extras // filled 1397096448 1405485056 pool17 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part17_5_2 : {e : Extras // filled 1405485056 1413873664 pool17 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part17_5_3 : {e : Extras // filled 1413873664 1422262272 pool17 e} :=
+  ⟨[], by decide +kernel⟩
+
+lemma slice17_5 : Cover 1388707840 1422262272 :=
+  connect (connect (check pool17 part17_5_0.val part17_5_0.property)
+      (check pool17 part17_5_1.val part17_5_1.property))
+    (connect (check pool17 part17_5_2.val part17_5_2.property)
+      (check pool17 part17_5_3.val part17_5_3.property))
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part17_6_0 : {e : Extras // filled 1422262272 1430650880 pool17 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part17_6_1 : {e : Extras // filled 1430650880 1439039488 pool17 e} :=
+  ⟨[], by decide +kernel⟩
+
+set_option maxHeartbeats 100000000 in
+set_option maxRecDepth 4096 in
+def part17_6_2 : {e : Extras // filled 1439039488 1447428096 pool17 e} :=
+  ⟨[], by decide +kernel⟩
+
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice12_0 : Cover 38154240 71708672 := by apply check pool12 []; decide +kernel
+def part17_6_3 : {e : Extras // filled 1447428096 1455816704 pool17 e} :=
+  ⟨[], by decide +kernel⟩
+
+lemma slice17_6 : Cover 1422262272 1455816704 :=
+  connect (connect (check pool17 part17_6_0.val part17_6_0.property)
+      (check pool17 part17_6_1.val part17_6_1.property))
+    (connect (check pool17 part17_6_2.val part17_6_2.property)
+      (check pool17 part17_6_3.val part17_6_3.property))
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice12_1 : Cover 71708672 76308480 := by apply check pool12 []; decide +kernel
+def part17_7_0 : {e : Extras // filled 1455816704 1464205312 pool17 e} :=
+  ⟨[], by decide +kernel⟩
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice13_0 : Cover 76308480 109862912 := by apply check pool13 []; decide +kernel
+def part17_7_1 : {e : Extras // filled 1464205312 1472593920 pool17 e} :=
+  ⟨[], by decide +kernel⟩
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice13_1 : Cover 109862912 143417344 := by apply check pool13 []; decide +kernel
+def part17_7_2 : {e : Extras // filled 1472593920 1480982528 pool17 e} :=
+  ⟨[], by decide +kernel⟩
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice13_2 : Cover 143417344 152616960 := by apply check pool13 []; decide +kernel
+def part17_7_3 : {e : Extras // filled 1480982528 1489371136 pool17 e} :=
+  ⟨[], by decide +kernel⟩
 
+lemma slice17_7 : Cover 1455816704 1489371136 :=
+  connect (connect (check pool17 part17_7_0.val part17_7_0.property)
+      (check pool17 part17_7_1.val part17_7_1.property))
+    (connect (check pool17 part17_7_2.val part17_7_2.property)
+      (check pool17 part17_7_3.val part17_7_3.property))
+
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice14_0 : Cover 152616960 186171392 := by apply check pool14 []; decide +kernel
+def part17_8_0 : {e : Extras // filled 1489371136 1497759744 pool17 e} :=
+  ⟨[], by decide +kernel⟩
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice14_1 : Cover 186171392 219725824 := by apply check pool14 []; decide +kernel
+def part17_8_1 : {e : Extras // filled 1497759744 1506148352 pool17 e} :=
+  ⟨[], by decide +kernel⟩
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice14_2 : Cover 219725824 253280256 := by apply check pool14 []; decide +kernel
+def part17_8_2 : {e : Extras // filled 1506148352 1514536960 pool17 e} :=
+  ⟨[], by decide +kernel⟩
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice14_3 : Cover 253280256 286834688 := by apply check pool14 []; decide +kernel
+def part17_8_3 : {e : Extras // filled 1514536960 1522925568 pool17 e} :=
+  ⟨[], by decide +kernel⟩
+
+lemma slice17_8 : Cover 1489371136 1522925568 :=
+  connect (connect (check pool17 part17_8_0.val part17_8_0.property)
+      (check pool17 part17_8_1.val part17_8_1.property))
+    (connect (check pool17 part17_8_2.val part17_8_2.property)
+      (check pool17 part17_8_3.val part17_8_3.property))
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice14_4 : Cover 286834688 305233920 := by apply check pool14 []; decide +kernel
+def part17_9_0 : {e : Extras // filled 1522925568 1531314176 pool17 e} :=
+  ⟨[], by decide +kernel⟩
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice15_0 : Cover 305233920 338788352 := by apply check pool15 []; decide +kernel
+def part17_9_1 : {e : Extras // filled 1531314176 1539702784 pool17 e} :=
+  ⟨[], by decide +kernel⟩
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice15_1 : Cover 338788352 372342784 := by apply check pool15 []; decide +kernel
+def part17_9_2 : {e : Extras // filled 1539702784 1548091392 pool17 e} :=
+  ⟨[], by decide +kernel⟩
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice15_2 : Cover 372342784 405897216 := by apply check pool15 []; decide +kernel
+def part17_9_3 : {e : Extras // filled 1548091392 1556480000 pool17 e} :=
+  ⟨[], by decide +kernel⟩
 
+lemma slice17_9 : Cover 1522925568 1556480000 :=
+  connect (connect (check pool17 part17_9_0.val part17_9_0.property)
+      (check pool17 part17_9_1.val part17_9_1.property))
+    (connect (check pool17 part17_9_2.val part17_9_2.property)
+      (check pool17 part17_9_3.val part17_9_3.property))
+
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice15_3 : Cover 405897216 439451648 := by apply check pool15 []; decide +kernel
+def part17_10_0 : {e : Extras // filled 1556480000 1564868608 pool17 e} :=
+  ⟨[], by decide +kernel⟩
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice15_4 : Cover 439451648 473006080 := by apply check pool15 []; decide +kernel
+def part17_10_1 : {e : Extras // filled 1564868608 1573257216 pool17 e} :=
+  ⟨[], by decide +kernel⟩
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice15_5 : Cover 473006080 506560512 := by apply check pool15 []; decide +kernel
+def part17_10_2 : {e : Extras // filled 1573257216 1581645824 pool17 e} :=
+  ⟨[], by decide +kernel⟩
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice15_6 : Cover 506560512 540114944 := by apply check pool15 []; decide +kernel
+def part17_10_3 : {e : Extras // filled 1581645824 1590034432 pool17 e} :=
+  ⟨[], by decide +kernel⟩
+
+lemma slice17_10 : Cover 1556480000 1590034432 :=
+  connect (connect (check pool17 part17_10_0.val part17_10_0.property)
+      (check pool17 part17_10_1.val part17_10_1.property))
+    (connect (check pool17 part17_10_2.val part17_10_2.property)
+      (check pool17 part17_10_3.val part17_10_3.property))
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice15_7 : Cover 540114944 573669376 := by apply check pool15 []; decide +kernel
+def part17_11_0 : {e : Extras // filled 1590034432 1598423040 pool17 e} :=
+  ⟨[], by decide +kernel⟩
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice15_8 : Cover 573669376 607223808 := by apply check pool15 []; decide +kernel
+def part17_11_1 : {e : Extras // filled 1598423040 1606811648 pool17 e} :=
+  ⟨[], by decide +kernel⟩
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice15_9 : Cover 607223808 610467840 := by apply check pool15 []; decide +kernel
+def part17_11_2 : {e : Extras // filled 1606811648 1615200256 pool17 e} :=
+  ⟨[], by decide +kernel⟩
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice16_0 : Cover 610467840 644022272 := by apply check pool16 []; decide +kernel
+def part17_11_3 : {e : Extras // filled 1615200256 1623588864 pool17 e} :=
+  ⟨[], by decide +kernel⟩
 
+lemma slice17_11 : Cover 1590034432 1623588864 :=
+  connect (connect (check pool17 part17_11_0.val part17_11_0.property)
+      (check pool17 part17_11_1.val part17_11_1.property))
+    (connect (check pool17 part17_11_2.val part17_11_2.property)
+      (check pool17 part17_11_3.val part17_11_3.property))
+
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice16_1 : Cover 644022272 677576704 := by apply check pool16 []; decide +kernel
+def part17_12_0 : {e : Extras // filled 1623588864 1631977472 pool17 e} :=
+  ⟨[], by decide +kernel⟩
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice16_2 : Cover 677576704 711131136 := by apply check pool16 []; decide +kernel
+def part17_12_1 : {e : Extras // filled 1631977472 1640366080 pool17 e} :=
+  ⟨[], by decide +kernel⟩
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice16_3 : Cover 711131136 744685568 := by apply check pool16 []; decide +kernel
+def part17_12_2 : {e : Extras // filled 1640366080 1648754688 pool17 e} :=
+  ⟨[], by decide +kernel⟩
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice16_4 : Cover 744685568 778240000 := by apply check pool16 []; decide +kernel
+def part17_12_3 : {e : Extras // filled 1648754688 1657143296 pool17 e} :=
+  ⟨[], by decide +kernel⟩
+
+lemma slice17_12 : Cover 1623588864 1657143296 :=
+  connect (connect (check pool17 part17_12_0.val part17_12_0.property)
+      (check pool17 part17_12_1.val part17_12_1.property))
+    (connect (check pool17 part17_12_2.val part17_12_2.property)
+      (check pool17 part17_12_3.val part17_12_3.property))
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice16_5 : Cover 778240000 811794432 := by apply check pool16 []; decide +kernel
+def part17_13_0 : {e : Extras // filled 1657143296 1665531904 pool17 e} :=
+  ⟨[], by decide +kernel⟩
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice16_6 : Cover 811794432 845348864 := by apply check pool16 []; decide +kernel
+def part17_13_1 : {e : Extras // filled 1665531904 1673920512 pool17 e} :=
+  ⟨[], by decide +kernel⟩
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice16_7 : Cover 845348864 878903296 := by apply check pool16 []; decide +kernel
+def part17_13_2 : {e : Extras // filled 1673920512 1682309120 pool17 e} :=
+  ⟨[], by decide +kernel⟩
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice16_8 : Cover 878903296 912457728 := by apply check pool16 []; decide +kernel
+def part17_13_3 : {e : Extras // filled 1682309120 1690697728 pool17 e} :=
+  ⟨[], by decide +kernel⟩
 
+lemma slice17_13 : Cover 1657143296 1690697728 :=
+  connect (connect (check pool17 part17_13_0.val part17_13_0.property)
+      (check pool17 part17_13_1.val part17_13_1.property))
+    (connect (check pool17 part17_13_2.val part17_13_2.property)
+      (check pool17 part17_13_3.val part17_13_3.property))
+
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice16_9 : Cover 912457728 946012160 := by apply check pool16 []; decide +kernel
+def part17_14_0 : {e : Extras // filled 1690697728 1699086336 pool17 e} :=
+  ⟨[], by decide +kernel⟩
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice16_10 : Cover 946012160 979566592 := by apply check pool16 []; decide +kernel
+def part17_14_1 : {e : Extras // filled 1699086336 1707474944 pool17 e} :=
+  ⟨[], by decide +kernel⟩
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice16_11 : Cover 979566592 1013121024 := by apply check pool16 []; decide +kernel
+def part17_14_2 : {e : Extras // filled 1707474944 1715863552 pool17 e} :=
+  ⟨[], by decide +kernel⟩
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice16_12 : Cover 1013121024 1046675456 := by apply check pool16 []; decide +kernel
+def part17_14_3 : {e : Extras // filled 1715863552 1724252160 pool17 e} :=
+  ⟨[], by decide +kernel⟩
+
+lemma slice17_14 : Cover 1690697728 1724252160 :=
+  connect (connect (check pool17 part17_14_0.val part17_14_0.property)
+      (check pool17 part17_14_1.val part17_14_1.property))
+    (connect (check pool17 part17_14_2.val part17_14_2.property)
+      (check pool17 part17_14_3.val part17_14_3.property))
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice16_13 : Cover 1046675456 1080229888 := by apply check pool16 []; decide +kernel
+def part17_15_0 : {e : Extras // filled 1724252160 1732640768 pool17 e} :=
+  ⟨[], by decide +kernel⟩
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice16_14 : Cover 1080229888 1113784320 := by apply check pool16 []; decide +kernel
+def part17_15_1 : {e : Extras // filled 1732640768 1741029376 pool17 e} :=
+  ⟨[], by decide +kernel⟩
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice16_15 : Cover 1113784320 1147338752 := by apply check pool16 []; decide +kernel
+def part17_15_2 : {e : Extras // filled 1741029376 1749417984 pool17 e} :=
+  ⟨[], by decide +kernel⟩
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice16_16 : Cover 1147338752 1180893184 := by apply check pool16 []; decide +kernel
+def part17_15_3 : {e : Extras // filled 1749417984 1757806592 pool17 e} :=
+  ⟨[], by decide +kernel⟩
 
+lemma slice17_15 : Cover 1724252160 1757806592 :=
+  connect (connect (check pool17 part17_15_0.val part17_15_0.property)
+      (check pool17 part17_15_1.val part17_15_1.property))
+    (connect (check pool17 part17_15_2.val part17_15_2.property)
+      (check pool17 part17_15_3.val part17_15_3.property))
+
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice16_17 : Cover 1180893184 1214447616 := by apply check pool16 []; decide +kernel
+def part17_16_0 : {e : Extras // filled 1757806592 1766195200 pool17 e} :=
+  ⟨[], by decide +kernel⟩
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice16_18 : Cover 1214447616 1220935680 := by apply check pool16 []; decide +kernel
+def part17_16_1 : {e : Extras // filled 1766195200 1774583808 pool17 e} :=
+  ⟨[], by decide +kernel⟩
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice17_0 : Cover 1220935680 1254490112 := by apply check pool17 []; decide +kernel
+def part17_16_2 : {e : Extras // filled 1774583808 1782972416 pool17 e} :=
+  ⟨[], by decide +kernel⟩
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice17_1 : Cover 1254490112 1288044544 := by apply check pool17 []; decide +kernel
+def part17_16_3 : {e : Extras // filled 1782972416 1791361024 pool17 e} :=
+  ⟨[], by decide +kernel⟩
+
+lemma slice17_16 : Cover 1757806592 1791361024 :=
+  connect (connect (check pool17 part17_16_0.val part17_16_0.property)
+      (check pool17 part17_16_1.val part17_16_1.property))
+    (connect (check pool17 part17_16_2.val part17_16_2.property)
+      (check pool17 part17_16_3.val part17_16_3.property))
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice17_2 : Cover 1288044544 1321598976 := by apply check pool17 []; decide +kernel
+def part17_17_0 : {e : Extras // filled 1791361024 1799749632 pool17 e} :=
+  ⟨[], by decide +kernel⟩
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice17_3 : Cover 1321598976 1355153408 := by apply check pool17 []; decide +kernel
+def part17_17_1 : {e : Extras // filled 1799749632 1808138240 pool17 e} :=
+  ⟨[], by decide +kernel⟩
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice17_4 : Cover 1355153408 1388707840 := by apply check pool17 []; decide +kernel
+def part17_17_2 : {e : Extras // filled 1808138240 1816526848 pool17 e} :=
+  ⟨[], by decide +kernel⟩
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice17_5 : Cover 1388707840 1422262272 := by apply check pool17 []; decide +kernel
+def part17_17_3 : {e : Extras // filled 1816526848 1824915456 pool17 e} :=
+  ⟨[], by decide +kernel⟩
 
+lemma slice17_17 : Cover 1791361024 1824915456 :=
+  connect (connect (check pool17 part17_17_0.val part17_17_0.property)
+      (check pool17 part17_17_1.val part17_17_1.property))
+    (connect (check pool17 part17_17_2.val part17_17_2.property)
+      (check pool17 part17_17_3.val part17_17_3.property))
+
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice17_6 : Cover 1422262272 1455816704 := by apply check pool17 []; decide +kernel
+def part17_18_0 : {e : Extras // filled 1824915456 1833304064 pool17 e} :=
+  ⟨[], by decide +kernel⟩
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice17_7 : Cover 1455816704 1489371136 := by apply check pool17 []; decide +kernel
+def part17_18_1 : {e : Extras // filled 1833304064 1841692672 pool17 e} :=
+  ⟨[], by decide +kernel⟩
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice17_8 : Cover 1489371136 1522925568 := by apply check pool17 []; decide +kernel
+def part17_18_2 : {e : Extras // filled 1841692672 1850081280 pool17 e} :=
+  ⟨[], by decide +kernel⟩
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice17_9 : Cover 1522925568 1556480000 := by apply check pool17 []; decide +kernel
+def part17_18_3 : {e : Extras // filled 1850081280 1858469888 pool17 e} :=
+  ⟨[], by decide +kernel⟩
+
+lemma slice17_18 : Cover 1824915456 1858469888 :=
+  connect (connect (check pool17 part17_18_0.val part17_18_0.property)
+      (check pool17 part17_18_1.val part17_18_1.property))
+    (connect (check pool17 part17_18_2.val part17_18_2.property)
+      (check pool17 part17_18_3.val part17_18_3.property))
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice17_10 : Cover 1556480000 1590034432 := by apply check pool17 []; decide +kernel
+def part17_19_0 : {e : Extras // filled 1858469888 1866858496 pool17 e} :=
+  ⟨[], by decide +kernel⟩
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice17_11 : Cover 1590034432 1623588864 := by apply check pool17 []; decide +kernel
+def part17_19_1 : {e : Extras // filled 1866858496 1875247104 pool17 e} :=
+  ⟨[], by decide +kernel⟩
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice17_12 : Cover 1623588864 1657143296 := by apply check pool17 []; decide +kernel
+def part17_19_2 : {e : Extras // filled 1875247104 1883635712 pool17 e} :=
+  ⟨[], by decide +kernel⟩
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice17_13 : Cover 1657143296 1690697728 := by apply check pool17 []; decide +kernel
+def part17_19_3 : {e : Extras // filled 1883635712 1892024320 pool17 e} :=
+  ⟨[], by decide +kernel⟩
 
+lemma slice17_19 : Cover 1858469888 1892024320 :=
+  connect (connect (check pool17 part17_19_0.val part17_19_0.property)
+      (check pool17 part17_19_1.val part17_19_1.property))
+    (connect (check pool17 part17_19_2.val part17_19_2.property)
+      (check pool17 part17_19_3.val part17_19_3.property))
+
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice17_14 : Cover 1690697728 1724252160 := by apply check pool17 []; decide +kernel
+def part17_20_0 : {e : Extras // filled 1892024320 1900412928 pool17 e} :=
+  ⟨[], by decide +kernel⟩
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice17_15 : Cover 1724252160 1757806592 := by apply check pool17 []; decide +kernel
+def part17_20_1 : {e : Extras // filled 1900412928 1908801536 pool17 e} :=
+  ⟨[], by decide +kernel⟩
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice17_16 : Cover 1757806592 1791361024 := by apply check pool17 []; decide +kernel
+def part17_20_2 : {e : Extras // filled 1908801536 1917190144 pool17 e} :=
+  ⟨[], by decide +kernel⟩
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice17_17 : Cover 1791361024 1824915456 := by apply check pool17 []; decide +kernel
+def part17_20_3 : {e : Extras // filled 1917190144 1925578752 pool17 e} :=
+  ⟨[], by decide +kernel⟩
 
+lemma slice17_20 : Cover 1892024320 1925578752 :=
+  connect (connect (check pool17 part17_20_0.val part17_20_0.property)
+      (check pool17 part17_20_1.val part17_20_1.property))
+    (connect (check pool17 part17_20_2.val part17_20_2.property)
+      (check pool17 part17_20_3.val part17_20_3.property))
+
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice17_18 : Cover 1824915456 1858469888 := by apply check pool17 []; decide +kernel
+def part17_21_0 : {e : Extras // filled 1925578752 1933967360 pool17 e} :=
+  ⟨[], by decide +kernel⟩
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice17_19 : Cover 1858469888 1892024320 := by apply check pool17 []; decide +kernel
+def part17_21_1 : {e : Extras // filled 1933967360 1942355968 pool17 e} :=
+  ⟨[], by decide +kernel⟩
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice17_20 : Cover 1892024320 1925578752 := by apply check pool17 []; decide +kernel
+def part17_21_2 : {e : Extras // filled 1942355968 1950744576 pool17 e} :=
+  ⟨[], by decide +kernel⟩
 
 set_option maxHeartbeats 100000000 in
 set_option maxRecDepth 4096 in
-lemma slice17_21 : Cover 1925578752 1956790573 := by apply check pool17 []; decide +kernel
+def part17_21_3 : {e : Extras // filled 1950744576 1956790573 pool17 e} :=
+  ⟨[], by decide +kernel⟩
+
+lemma slice17_21 : Cover 1925578752 1956790573 :=
+  connect (connect (check pool17 part17_21_0.val part17_21_0.property)
+      (check pool17 part17_21_1.val part17_21_1.property))
+    (connect (check pool17 part17_21_2.val part17_21_2.property)
+      (check pool17 part17_21_3.val part17_21_3.property))
 
 theorem bounded : Cover 9315 1956790573 :=
   (connect (connect (connect (connect (connect (connect slice0_0
