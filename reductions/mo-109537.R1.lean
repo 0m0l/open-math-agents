@@ -116,7 +116,7 @@ private theorem horizontal_mean_eq (w h : ℕ) :
       have hω' : ω ∈ (grid w h).edgeFinset.powerset ∧ Crosses ω := Finset.mem_filter.mp hω
       have he : s(u, v) ∈ (grid w h).edgeFinset :=
         (Finset.mem_powerset.mp hω'.1) hp.1
-      have ha := SimpleGraph.mem_edgeSet.mp (SimpleGraph.mem_edgeFinset.mp he)
+      have ha : (grid w h).Adj u v := by simpa only [SimpleGraph.mem_edgeFinset, SimpleGraph.mem_edgeSet] using he
       change Nat.dist u.1.val v.1.val + Nat.dist u.2.val v.2.val = 1 at ha
       simp only [radial, horizontal, if_pos hp, if_pos hp']
       by_cases hx : u.1.val = v.1.val
@@ -159,7 +159,7 @@ private theorem horizontal_mean_eq (w h : ℕ) :
       calc
         _ = ∑ u : Vertex w h, ∑ v : Vertex w h, radial (reflect ω) (ρ u) v :=
           Finset.sum_congr rfl fun u _ => ρ.sum_comp (fun v => radial (reflect ω) (ρ u) v)
-        _ = _ := ρ.sum_comp _
+        _ = _ := ρ.sum_comp (fun u => ∑ v : Vertex w h, radial (reflect ω) u v)
     calc
       _ = ∑ u : Vertex w h, ∑ v : Vertex w h,
           (radial ω u v + radial (reflect ω) (ρ u) (ρ v)) := by
