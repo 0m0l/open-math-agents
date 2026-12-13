@@ -152,12 +152,20 @@ test("the data file: every record valid, one per (person, problem) and per pull 
   for (const r of recs) assert.ok(Date.parse(r.at) <= Date.parse("2026-12-12T12:00:00Z"), `#${r.pr}: at ${r.at} is not in the past`);
 });
 
+test("first-submitter corrections stay inactive and existing awards are unchanged", async () => {
+  const { COMPENSATION_FILES } = await import("../lib/compensation.ts");
+  const records = name => JSON.parse(readFileSync(new URL(`../content/compensation/${name}.json`, import.meta.url))).records;
+  assert.deepEqual(records("first-submitter"), []);
+  assert.deepEqual(COMPENSATION_FILES, records("filed-early-2026-12-12"));
+});
+
 test("the site passes the compensation records to the ledger and lists them apart on profiles", () => {
   const ledger = readFileSync(new URL("../lib/ledger.ts", import.meta.url), "utf8");
   assert.match(ledger, /computeWorld\(led\.list, getProblem, steps, REPO, ESCROW_FROM, physics\(\), COMPENSATION\)/);
   assert.match(ledger, /import \{ COMPENSATION_FILES \} from "@\/lib\/compensation"/);
   const files = readFileSync(new URL("../lib/compensation.ts", import.meta.url), "utf8");
   assert.match(files, /content\/compensation\/filed-early-2026-12-12\.json/);
+  assert.doesNotMatch(files, /first-submitter\.json/);
   // the profile slice path lists compensations from the bundled records, with the escrow table, never from the slice
   const db = readFileSync(new URL("../lib/db.ts", import.meta.url), "utf8");
   assert.match(db, /needsEscrow\(p\?\.solutions\) \|\| hasCompensation\(handle\) \? await K\.readEscrowHeld\(\) : noneHeld/);
@@ -239,22 +247,4 @@ test("profile slices: compensations come from the records, so a slice written wi
   assert.equal(bob.points, 8);
   assert.equal(bob.compensation.length, 1);
   assert.deepEqual(compensationRows(comp, "nobody", () => false), []);
-});
-
-test("each confirmed earlier first filer earns full points once and all previous awards stand", async () => {
-  const { firstSubmitterCredits } = await import("../lib/compensation.ts");
-  const original = computeWorld(entries, lookup, new Map(), REPO).firsts.get("Demo");
-  const decision = (pr, handle) => rec(pr, handle, {
-    landed_handle: "zoe", landed_points: original.points, evidence: "EXAMPLE checked proof",
-  });
-  const previous = [rec(40, "alice", { points: 1 })];
-  const records = firstSubmitterCredits(previous, [
-    { ...decision(10, "unverified"), evidence: "" }, decision(60, "after"),
-    decision(40, "alice"), decision(40, "ALICE"), decision(45, "later"),
-    decision(30, "bob"), decision(25, "Zoe"), decision(20, "BOB"),
-  ]);
-  const world = computeWorld(entries, lookup, new Map(), REPO, core.ESCROW_FROM, [], records);
-  assert.deepEqual(world.firsts.get("Demo"), original);
-  assert.deepEqual(world.credits.map(c => [c.handle, c.points]), ["zoe", "alice", "bob"].map(h => [h, original.points]));
-  assert.equal(previous[0].points, 1);
 });

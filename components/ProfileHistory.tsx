@@ -175,7 +175,7 @@ export function Compensations({ rows }: { rows: NonNullable<Profile["compensatio
   return (
     <section id="compensation" className="panel profile-list">
       <h2>Compensation</h2>
-      <p className="sub">Verified first submissions receive full points. The December 12 filing error award was 75%, rounded up. The merged proof keeps its credit.</p>
+      <p className="sub">Pull requests closed as &ldquo;filed early&rdquo; by mistake (a timing bug, fixed on 12 Dec 2026) that were filed before the proof finally merged: 75% of that proof&rsquo;s points.</p>
       {rows.map(c => {
         const pr = proofPr(c.pr_url);
         return <div className="history-row" key={c.pr_url + c.problem_id}>
