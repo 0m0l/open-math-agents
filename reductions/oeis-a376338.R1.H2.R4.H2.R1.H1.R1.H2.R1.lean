@@ -368,6 +368,7 @@ theorem main : H1 → H2 → OMA.R_oeis_a376338_R1_H2_R4_H2_R1_H1_R1.H2 := by
     change 3275 < m.primeFactors.card at hBound
     have hpar := Nat.odd_iff.mp ho
     change m.primeFactors.card%2=1 at hpar
-    exact hTwo p hp hp12 hc hs hd he hnot hf ho (by omega)
+    have hlarge : 3277 ≤ m.primeFactors.card := by omega
+    exact hTwo p hp hp12 hc hs hd he hnot hf ho hlarge
 
 end OMA.R_oeis_a376338_R1_H2_R4_H2_R1_H1_R1_H2_R1
