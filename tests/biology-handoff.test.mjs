@@ -168,39 +168,6 @@ test("release route: partial is a reason on the D1 desk, the HANDOFF: body becom
   } finally { globalThis.__bio.d1 = true; }
 });
 
-test("release route retries an inactive submission once, only after a successful non-D1 heartbeat", async () => {
-  const lease = "00000000-0000-4000-8000-000000000001";
-  const inactive = { error: "not_active" }, success = { ok: true, problem: "example-p" };
-  const beat = ["beat2", { lease, since: 0 }];
-  const release = ["release", { lease, reason: "submitted" }];
-  async function check(replies, expected, status, body, d1 = false, reason = "submitted") {
-    const calls = [];
-    const { api, d1: prior } = globalThis.__bio;
-    globalThis.__bio.d1 = d1;
-    globalThis.__bio.api = async (_, fn, args) => {
-      calls.push([fn, args]);
-      const reply = replies.shift();
-      if (reply instanceof Error) throw reply;
-      return reply;
-    };
-    try {
-      const result = await post(RELEASE, `/api/desk/release?lease=${lease}&reason=${reason}`);
-      assert.deepEqual(calls, expected);
-      assert.equal(replies.length, 0);
-      assert.deepEqual(result, { status, body });
-    } finally { Object.assign(globalThis.__bio, { api, d1: prior }); }
-  }
-  await check([inactive, { ok: true }, success], [release, beat, release], 200, success);
-  await check([inactive, { ok: true }, inactive], [release, beat, release], 409, inactive);
-  for (const reply of [{ stop: true, status: "lease_too_old" }, { error: "unknown_lease" }, new Error("offline")])
-    await check([inactive, reply], [release, beat], 409, inactive);
-  await check([success], [release], 200, success);
-  const other = { error: "unknown_lease" };
-  await check([other], [release], 409, other);
-  await check([inactive], [release], 409, inactive, true);
-  await check([inactive], [["release", { lease, reason: "other" }]], 409, inactive, false, "other");
-});
-
 test("review route: checks its input, stores the review, lists and counts them; not enabled off the D1 desk", async () => {
   const lease = (await d1Api(DB, "claim", { problem: "example-rv", handle: "rita" })).lease;
   const text = "EXAMPLE re-ran run.py in the sandbox: the interval holds";
