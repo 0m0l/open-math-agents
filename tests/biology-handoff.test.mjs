@@ -113,6 +113,7 @@ const STUBS = {
     const S = globalThis.__bio;
     const call = (fn, a) => S.api(S.db, fn, a);
     export const deskOnline = false, deskOnlineFor = (s) => s === "bio", deskScopeOf = () => "bio", d1Backed = () => S.d1, touchProblem = async () => {};
+    export const beat = (lease, since = 0) => call("beat2", { lease, since });
     export const addNote = (lease, note) => call("note", { lease, note });
     export const release = (lease, reason, handoff) => call("release", handoff === undefined ? { lease, reason } : { lease, reason, handoff });
     export const addReview = (lease, pr, verdict, text) => call("review", { lease, pr, verdict, text });
@@ -165,6 +166,39 @@ test("release route: partial is a reason on the D1 desk, the HANDOFF: body becom
     assert.equal((await post(RELEASE, `/api/desk/release?lease=${d}&reason=other`, NOTE)).body.handoff, undefined);
     assert.equal((await d1Api(DB, "bio_existing", { problem: "example-route" })).handoffs.length, 2);
   } finally { globalThis.__bio.d1 = true; }
+});
+
+test("release route retries an inactive submission once, only after a successful non-D1 heartbeat", async () => {
+  const lease = "00000000-0000-4000-8000-000000000001";
+  const inactive = { error: "not_active" }, success = { ok: true, problem: "example-p" };
+  const beat = ["beat2", { lease, since: 0 }];
+  const release = ["release", { lease, reason: "submitted" }];
+  async function check(replies, expected, status, body, d1 = false, reason = "submitted") {
+    const calls = [];
+    const { api, d1: prior } = globalThis.__bio;
+    globalThis.__bio.d1 = d1;
+    globalThis.__bio.api = async (_, fn, args) => {
+      calls.push([fn, args]);
+      const reply = replies.shift();
+      if (reply instanceof Error) throw reply;
+      return reply;
+    };
+    try {
+      const result = await post(RELEASE, `/api/desk/release?lease=${lease}&reason=${reason}`);
+      assert.deepEqual(calls, expected);
+      assert.equal(replies.length, 0);
+      assert.deepEqual(result, { status, body });
+    } finally { Object.assign(globalThis.__bio, { api, d1: prior }); }
+  }
+  await check([inactive, { ok: true }, success], [release, beat, release], 200, success);
+  await check([inactive, { ok: true }, inactive], [release, beat, release], 409, inactive);
+  for (const reply of [{ stop: true, status: "lease_too_old" }, { error: "unknown_lease" }, new Error("offline")])
+    await check([inactive, reply], [release, beat], 409, inactive);
+  await check([success], [release], 200, success);
+  const other = { error: "unknown_lease" };
+  await check([other], [release], 409, other);
+  await check([inactive], [release], 409, inactive, true);
+  await check([inactive], [["release", { lease, reason: "other" }]], 409, inactive, false, "other");
 });
 
 test("review route: checks its input, stores the review, lists and counts them; not enabled off the D1 desk", async () => {
