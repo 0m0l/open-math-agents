@@ -2062,7 +2062,7 @@ structure Hard (n : ℕ) (D : W → W → Prop) (B : W → W → Finset W)
   right : Peak (flip D) B S v q
   eqp : p = reachQuota D (S ∩ B v u) u
   eqq : q = reachQuota (flip D) (S ∩ B u w) w
-  over : n < S.card+p+q
+  excessBound : n < S.card+p+q
   beyond : n+8 < 3*S.card
   missedMany : n+5 < 2*S.card+(missed D S v).card
   scarce : 2*(neg D S v).card + 4 + reachQuota D S v <
@@ -2078,7 +2078,7 @@ theorem close_side (tree : T.IsTree) (ori : Arcs T D) (cut : Branches T B)
     (g : Gate D S top top u) (h : Gate (flip D) S top u w)
     (a : Peak D B S top p) (b : Peak (flip D) B S top q)
     (x : p = reachQuota D (S ∩ B top u) u) (y : q = reachQuota (flip D) (S ∩ B u w) w)
-    (over : n < S.card+p+q) :
+    (excessBound : n < S.card+p+q) :
     Quota n D R S {top} (reachQuota D S top) := by
   by_cases r : 3*S.card ≤ n+8
   · exact quota_range tree ori cut ih base half r
@@ -2088,7 +2088,7 @@ theorem close_side (tree : T.IsTree) (ori : Arcs T D) (cut : Branches T B)
        (outLeaves (flip D) (reach (flip D) S top)).card ≤
        2*(neg D S top).card + 4 + reachQuota D S top
   · exact quota_of_neg tree ori cut ih base half l
-  exact fin S top u w p q base half prior ⟨g,h,a,b,x,y,over,by omega,by omega,by omega⟩
+  exact fin S top u w p q base half prior ⟨g,h,a,b,x,y,excessBound,by omega,by omega,by omega⟩
 
 theorem reduce_quota (tree : T.IsTree) (ori : Arcs T D) (cut : Branches T B)
     (ih : Smaller n D R) (fin : Finish n D R B) (rev : Finish n (flip D) (flip R) B)
@@ -2810,7 +2810,7 @@ theorem Hard.count (a : Hard n D B S top u w p q) (tree : T.IsTree) (ori : Arcs 
   have yle := (span_bound tree ori cut wy).trans (card_le_card (span_sub.trans (yx.trans (xc.trans cs))))
   have eqp : p = reachQuota D X u := a.eqp
   have eqq : q = reachQuota D Y w := a.eqq.trans reachQuota_reverse
-  have over := a.over
+  have excessBound := a.excessBound
   have jj := card_le_card (show negativeLeaves D C top ⊆ neg D C top from filter_subset _ _)
   unfold reachQuota at eqp eqq xle yle
   omega
@@ -6458,13 +6458,13 @@ theorem softQuota (h : Bad T B D R H N)
   obtain ⟨g,cg,ga,_⟩ := plantSource h src os a us (t.restrict sub) (by omega)
   have ua := ga (mem_image_of_mem _ uo)
   have oa := ga (mem_image_of_mem _ (reach_root os))
-  have over (x) (i : x ∈ A) : (B v o).card+s ≤ (wins (flip R) U x).card+1 ∧
+  have excessBound (x) (i : x ∈ A) : (B v o).card+s ≤ (wins (flip R) U x).card+1 ∧
       (B v o).card+(B o u).card ≤ (wins (flip R) U x).card+1+reachQuota D (B o u) u := by
     have d := high x i
     have deg := t.degrees (sub i)
     change _ ∧ (B v o).card+m ≤ _+P
     omega
-  have deg := fun z hz => over (g z) (ga (mem_image_of_mem _ hz))
+  have deg := fun z hz => excessBound (g z) (ga (mem_image_of_mem _ hz))
   have direct' := direct (A:=A) h src a os sx (s:=s) sc half small t big le cg (ga.trans sub) deg
   have d := t.degrees (sub ua)
   by_cases ok : (B v o).card+e ≤ (wins (flip R) U (g u)).card+1
@@ -6485,7 +6485,7 @@ theorem softQuota (h : Bad T B D R H N)
   · exact swapRegion h a os sx (s:=s) sc small t big qi cg (ga.trans sub) (fun z j => (deg z j).1)
       plenty (by change 2*b+s ≤ _;omega) oa
   have count : m ≤ 2*(neg D (B v o) o).card+1 := by omega
-  exact placeNeg h.ori t sub os (fun x j => by have := (over x j).1;omega)
+  exact placeNeg h.ori t sub os (fun x j => by have := (excessBound x j).1;omega)
     h.ih small (by omega) (by omega) (by omega)
 end SumnerCut.Mixed
 
@@ -7754,13 +7754,13 @@ theorem wideQuota (h : Bad T B D R H N)
   obtain ⟨g,cg,ga,_⟩ := plantSource h src os a us (t.restrict sub) (by omega)
   have ua := ga (mem_image_of_mem _ uo)
   have oa := ga (mem_image_of_mem _ (reach_root os))
-  have over (x) (i : x ∈ A) : (B v o).card+s ≤ (wins (flip R) U x).card+1 ∧
+  have excessBound (x) (i : x ∈ A) : (B v o).card+s ≤ (wins (flip R) U x).card+1 ∧
       (B v o).card+(B o u).card ≤ (wins (flip R) U x).card+1+reachQuota D (B o u) u := by
     have d := high x i
     have deg := t.degrees (sub i)
     change _ ∧ (B v o).card+m ≤ _+P
     omega
-  have deg := fun z hz => over (g z) (ga (mem_image_of_mem _ hz))
+  have deg := fun z hz => excessBound (g z) (ga (mem_image_of_mem _ hz))
   have direct' := direct (A:=A) h src a os sx (s:=s) sc half small t big le cg (ga.trans sub) deg
   have d := t.degrees (sub ua)
   by_cases ok : (B v o).card+e ≤ (wins (flip R) U (g u)).card+1
@@ -7781,7 +7781,7 @@ theorem wideQuota (h : Bad T B D R H N)
   · exact swapRegion h a os sx (s:=s) sc small t big qi cg (ga.trans sub) (fun z j => (deg z j).1)
       plenty (by change 2*b+s ≤ _;omega) oa
   have count : m ≤ 2*(neg D (B v o) o).card+1 := by omega
-  exact placeNeg h.ori t sub os (fun x j => by have := (over x j).1;omega)
+  exact placeNeg h.ori t sub os (fun x j => by have := (excessBound x j).1;omega)
     h.ih small (by omega) (by omega) (by omega)
 end SumnerCut.Mixed
 
