@@ -106,7 +106,8 @@ theorem main : H1 → H2 → OMA.R_oeis_a375345_R2.H2 := by
         · rw [hvZero, Nat.mul_zero] at hfactor
           omega
         · have hEq : t = m := hfactor.trans (by simp only [hvOne, Nat.mul_one])
-          exact hComp (hEq.symm ▸ hmPrime)
+          have htPrime : t.Prime := by rw [hEq]; exact hmPrime
+          exact hComp htPrime
       let s := (t - m) / 2
       have hLarge : t - 2 * r ≤ m := by omega
       have hsLe : s ≤ r := by
