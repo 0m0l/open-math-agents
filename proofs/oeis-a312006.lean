@@ -88,12 +88,6 @@ theorem max_ex {v : V} {a b : ℤ} (ha : ∃ i, a = pot v i) (hb : ∃ i, b = po
 theorem exists_F (v : V) : ∃ i, F v = pot v i :=
   max_ex (max_ex (max_ex (max_ex (max_ex (max_ex (max_ex (max_ex (max_ex (max_ex (max_ex (⟨0, rfl⟩) ⟨1, rfl⟩) ⟨2, rfl⟩) ⟨3, rfl⟩) ⟨4, rfl⟩) ⟨5, rfl⟩) ⟨6, rfl⟩) ⟨7, rfl⟩) ⟨8, rfl⟩) ⟨9, rfl⟩) ⟨10, rfl⟩) ⟨11, rfl⟩
 
-/-- A statement about every vertex class follows from the statements about each class. -/
-theorem cls (P : Fin 10 → Prop) (h0 : P 0) (h1 : P 1) (h2 : P 2) (h3 : P 3) (h4 : P 4) (h5 : P 5) (h6 : P 6) (h7 : P 7) (h8 : P 8) (h9 : P 9) : ∀ s, P s := by
-  intro s
-  fin_cases s
-  exacts [h0, h1, h2, h3, h4, h5, h6, h7, h8, h9]
-
 /-- The change of the potential of facet j along the edge e. -/
 def dl (e : Fin 10 × Fin 10 × ℤ × ℤ) (j : Fin 12) : ℤ := Ac j * e.2.2.1 + Bc j * e.2.2.2 + Cc e.2.1 j - Cc e.1 j
 
@@ -1407,13 +1401,6 @@ theorem b_shift (n : ℕ) (hn : 1 ≤ n) : b (n + 28) = b n + 1 * dv (n - 1) := 
     Nat.add_mul_div_left _ _ (by norm_num : 0 < 28)]
   ring
 
-/-- b on the residue class of 1 + j mod 28. -/
-theorem b_res (k j : ℕ) (hj : j < 28) : b (28 * k + (1 + j)) = dv j * k + tblV j := by
-  rw [b, if_neg (show ¬ (28 * k + (1 + j) < 1) by omega),
-    show 28 * k + (1 + j) - 1 = j + 28 * k by omega, dv, dv, Nat.add_mul_mod_self_left,
-    Nat.add_mul_div_left _ _ (by norm_num : 0 < 28), Nat.mod_eq_of_lt hj, Nat.div_eq_of_lt hj]
-  ring
-
 /-- The growth of S over one period at each residue mod 1. -/
 def GsT : List ℤ := [120]
 
@@ -1615,89 +1602,6 @@ theorem a_eq_b (n : ℕ) : a n = b n := by
     rw [S_eq_b n h] at h1
     exact_mod_cast h1
 
-theorem dconst_base : ∀ r : ℕ, r < 28 → dtabV r = 120 := by
-  decide +kernel
-theorem dv_const : ∀ t : ℕ, dv t = 120 := by
-  intro t
-  rw [dv]
-  exact dconst_base _ (Nat.mod_lt _ (by norm_num))
-
-/-- The step a(n + 28) = a(n) + 120 for n ≥ 1. -/
-theorem a_step (n : ℕ) (hn : 1 ≤ n) : a (n + 28) = a n + 120 := by
-  rw [a_eq_b, a_eq_b, b_step n hn, dv_const]
-
-/-- The steps and the values on one period, by the kernel. -/
-theorem closed_vals : dv 0 = 120 ∧ tblV 0 = 4 ∧ dv 1 = 120 ∧ tblV 1 = 8 ∧ dv 2 = 120 ∧ tblV 2 = 13 ∧ dv 3 = 120 ∧ tblV 3 = 18 ∧ dv 4 = 120 ∧ tblV 4 = 20 ∧ dv 5 = 120 ∧ tblV 5 = 26 ∧ dv 6 = 120 ∧ tblV 6 = 30 ∧ dv 7 = 120 ∧ tblV 7 = 35 ∧ dv 8 = 120 ∧ tblV 8 = 37 ∧ dv 9 = 120 ∧ tblV 9 = 43 ∧ dv 10 = 120 ∧ tblV 10 = 48 ∧ dv 11 = 120 ∧ tblV 11 = 51 ∧ dv 12 = 120 ∧ tblV 12 = 55 ∧ dv 13 = 120 ∧ tblV 13 = 60 ∧ dv 14 = 120 ∧ tblV 14 = 65 ∧ dv 15 = 120 ∧ tblV 15 = 68 ∧ dv 16 = 120 ∧ tblV 16 = 72 ∧ dv 17 = 120 ∧ tblV 17 = 78 ∧ dv 18 = 120 ∧ tblV 18 = 81 ∧ dv 19 = 120 ∧ tblV 19 = 86 ∧ dv 20 = 120 ∧ tblV 20 = 89 ∧ dv 21 = 120 ∧ tblV 21 = 95 ∧ dv 22 = 120 ∧ tblV 22 = 98 ∧ dv 23 = 120 ∧ tblV 23 = 103 ∧ dv 24 = 120 ∧ tblV 24 = 107 ∧ dv 25 = 120 ∧ tblV 25 = 111 ∧ dv 26 = 120 ∧ tblV 26 = 116 ∧ dv 27 = 120 ∧ tblV 27 = 120 := by
-  decide +kernel
-
-/-- The closed form per residue of n mod 28, for n ≥ 1. -/
-theorem a_closed (k : ℕ) :
-    a (28 * k + 1) = 120 * k + 4 ∧
-    a (28 * k + 2) = 120 * k + 8 ∧
-    a (28 * k + 3) = 120 * k + 13 ∧
-    a (28 * k + 4) = 120 * k + 18 ∧
-    a (28 * k + 5) = 120 * k + 20 ∧
-    a (28 * k + 6) = 120 * k + 26 ∧
-    a (28 * k + 7) = 120 * k + 30 ∧
-    a (28 * k + 8) = 120 * k + 35 ∧
-    a (28 * k + 9) = 120 * k + 37 ∧
-    a (28 * k + 10) = 120 * k + 43 ∧
-    a (28 * k + 11) = 120 * k + 48 ∧
-    a (28 * k + 12) = 120 * k + 51 ∧
-    a (28 * k + 13) = 120 * k + 55 ∧
-    a (28 * k + 14) = 120 * k + 60 ∧
-    a (28 * k + 15) = 120 * k + 65 ∧
-    a (28 * k + 16) = 120 * k + 68 ∧
-    a (28 * k + 17) = 120 * k + 72 ∧
-    a (28 * k + 18) = 120 * k + 78 ∧
-    a (28 * k + 19) = 120 * k + 81 ∧
-    a (28 * k + 20) = 120 * k + 86 ∧
-    a (28 * k + 21) = 120 * k + 89 ∧
-    a (28 * k + 22) = 120 * k + 95 ∧
-    a (28 * k + 23) = 120 * k + 98 ∧
-    a (28 * k + 24) = 120 * k + 103 ∧
-    a (28 * k + 25) = 120 * k + 107 ∧
-    a (28 * k + 26) = 120 * k + 111 ∧
-    a (28 * k + 27) = 120 * k + 116 ∧
-    a (28 * k + 28) = 120 * k + 120 := by
-  obtain ⟨c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, c15, c16, c17, c18, c19, c20, c21, c22, c23, c24, c25, c26, c27, c28, c29, c30, c31, c32, c33, c34, c35, c36, c37, c38, c39, c40, c41, c42, c43, c44, c45, c46, c47, c48, c49, c50, c51, c52, c53, c54, c55⟩ := closed_vals
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [show 28 * k + 1 = 28 * k + (1 + 0) from rfl, b_res k 0 (by norm_num), c0, c1]
-  · rw [show 28 * k + 2 = 28 * k + (1 + 1) from rfl, b_res k 1 (by norm_num), c2, c3]
-  · rw [show 28 * k + 3 = 28 * k + (1 + 2) from rfl, b_res k 2 (by norm_num), c4, c5]
-  · rw [show 28 * k + 4 = 28 * k + (1 + 3) from rfl, b_res k 3 (by norm_num), c6, c7]
-  · rw [show 28 * k + 5 = 28 * k + (1 + 4) from rfl, b_res k 4 (by norm_num), c8, c9]
-  · rw [show 28 * k + 6 = 28 * k + (1 + 5) from rfl, b_res k 5 (by norm_num), c10, c11]
-  · rw [show 28 * k + 7 = 28 * k + (1 + 6) from rfl, b_res k 6 (by norm_num), c12, c13]
-  · rw [show 28 * k + 8 = 28 * k + (1 + 7) from rfl, b_res k 7 (by norm_num), c14, c15]
-  · rw [show 28 * k + 9 = 28 * k + (1 + 8) from rfl, b_res k 8 (by norm_num), c16, c17]
-  · rw [show 28 * k + 10 = 28 * k + (1 + 9) from rfl, b_res k 9 (by norm_num), c18, c19]
-  · rw [show 28 * k + 11 = 28 * k + (1 + 10) from rfl, b_res k 10 (by norm_num), c20, c21]
-  · rw [show 28 * k + 12 = 28 * k + (1 + 11) from rfl, b_res k 11 (by norm_num), c22, c23]
-  · rw [show 28 * k + 13 = 28 * k + (1 + 12) from rfl, b_res k 12 (by norm_num), c24, c25]
-  · rw [show 28 * k + 14 = 28 * k + (1 + 13) from rfl, b_res k 13 (by norm_num), c26, c27]
-  · rw [show 28 * k + 15 = 28 * k + (1 + 14) from rfl, b_res k 14 (by norm_num), c28, c29]
-  · rw [show 28 * k + 16 = 28 * k + (1 + 15) from rfl, b_res k 15 (by norm_num), c30, c31]
-  · rw [show 28 * k + 17 = 28 * k + (1 + 16) from rfl, b_res k 16 (by norm_num), c32, c33]
-  · rw [show 28 * k + 18 = 28 * k + (1 + 17) from rfl, b_res k 17 (by norm_num), c34, c35]
-  · rw [show 28 * k + 19 = 28 * k + (1 + 18) from rfl, b_res k 18 (by norm_num), c36, c37]
-  · rw [show 28 * k + 20 = 28 * k + (1 + 19) from rfl, b_res k 19 (by norm_num), c38, c39]
-  · rw [show 28 * k + 21 = 28 * k + (1 + 20) from rfl, b_res k 20 (by norm_num), c40, c41]
-  · rw [show 28 * k + 22 = 28 * k + (1 + 21) from rfl, b_res k 21 (by norm_num), c42, c43]
-  · rw [show 28 * k + 23 = 28 * k + (1 + 22) from rfl, b_res k 22 (by norm_num), c44, c45]
-  · rw [show 28 * k + 24 = 28 * k + (1 + 23) from rfl, b_res k 23 (by norm_num), c46, c47]
-  · rw [show 28 * k + 25 = 28 * k + (1 + 24) from rfl, b_res k 24 (by norm_num), c48, c49]
-  · rw [show 28 * k + 26 = 28 * k + (1 + 25) from rfl, b_res k 25 (by norm_num), c50, c51]
-  · rw [show 28 * k + 27 = 28 * k + (1 + 26) from rfl, b_res k 26 (by norm_num), c52, c53]
-  · rw [show 28 * k + 28 = 28 * k + (1 + 27) from rfl, b_res k 27 (by norm_num), c54, c55]
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 4, 8, 13, 18, 20, 26, 30, 35, 37, 43, 48, 51, 55, 60, 65, 68, 72, 78, 81, 86, 89, 95, 98, 103, 107, 111, 116, 120, 124, 128, 133, 138, 140, 146, 150, 155, 157, 163, 168, 171, 175, 180, 185, 188, 192, 198, 201, 206, 209] := by
-  rw [show a = b from funext a_eq_b]
-  decide +kernel
-
 /-- The steps satisfy the recurrence, on one period of the residues. -/
 theorem drec_base : ∀ t : ℕ, t < 28 → (dv (t + 11) : ℤ) = (dv (t + 7) : ℤ) + (dv (t + 4) : ℤ) - (dv (t + 0) : ℤ) := by
   decide +kernel
@@ -1791,44 +1695,6 @@ theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) * (X ^ 11 - X ^ 7 - X ^ 4 + 1
 
 /-- The recurrence. -/
 theorem recur : ∀ n : ℕ, 11 < n → (a n : ℤ) = a (n - 4) + a (n - 7) - a (n - 11) := Count.recur
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 4, 8, 13, 18, 20, 26, 30, 35, 37, 43, 48, 51, 55, 60, 65, 68, 72, 78, 81, 86, 89, 95, 98, 103, 107, 111, 116, 120, 124, 128, 133, 138, 140, 146, 150, 155, 157, 163, 168, 171, 175, 180, 185, 188, 192, 198, 201, 206, 209] := Count.controls
-
-/-- The step a(n + 28) = a(n) + 120 for n ≥ 1. -/
-theorem a_step (n : ℕ) (hn : 1 ≤ n) : a (n + 28) = a n + 120 := Count.a_step n hn
-
-/-- The closed form per residue of n mod 28, for n ≥ 1. -/
-theorem a_closed (k : ℕ) :
-    a (28 * k + 1) = 120 * k + 4 ∧
-    a (28 * k + 2) = 120 * k + 8 ∧
-    a (28 * k + 3) = 120 * k + 13 ∧
-    a (28 * k + 4) = 120 * k + 18 ∧
-    a (28 * k + 5) = 120 * k + 20 ∧
-    a (28 * k + 6) = 120 * k + 26 ∧
-    a (28 * k + 7) = 120 * k + 30 ∧
-    a (28 * k + 8) = 120 * k + 35 ∧
-    a (28 * k + 9) = 120 * k + 37 ∧
-    a (28 * k + 10) = 120 * k + 43 ∧
-    a (28 * k + 11) = 120 * k + 48 ∧
-    a (28 * k + 12) = 120 * k + 51 ∧
-    a (28 * k + 13) = 120 * k + 55 ∧
-    a (28 * k + 14) = 120 * k + 60 ∧
-    a (28 * k + 15) = 120 * k + 65 ∧
-    a (28 * k + 16) = 120 * k + 68 ∧
-    a (28 * k + 17) = 120 * k + 72 ∧
-    a (28 * k + 18) = 120 * k + 78 ∧
-    a (28 * k + 19) = 120 * k + 81 ∧
-    a (28 * k + 20) = 120 * k + 86 ∧
-    a (28 * k + 21) = 120 * k + 89 ∧
-    a (28 * k + 22) = 120 * k + 95 ∧
-    a (28 * k + 23) = 120 * k + 98 ∧
-    a (28 * k + 24) = 120 * k + 103 ∧
-    a (28 * k + 25) = 120 * k + 107 ∧
-    a (28 * k + 26) = 120 * k + 111 ∧
-    a (28 * k + 27) = 120 * k + 116 ∧
-    a (28 * k + 28) = 120 * k + 120 := Count.a_closed k
 
 open PowerSeries in
 /-- main of the statement, word for word. -/

@@ -1,116 +1,79 @@
 import OMAStatements.S_mo_124854
-import Mathlib
 
--- Disproof: on the 2 x 3 grid the chevron placement with columns at x = -12/13, 0, 12/13 has
--- unit edges and a hull containing two rectangles of total area 342/169 > 2, the canonical area.
--- Credit: @t1c1
--- Author: Thomas Ciszek
+/-!
+A counterexample to the grid claim in MathOverflow 124854.
+One row takes ten steps east and ten north. Translate that row by
+(-3/5, 4/5) to obtain the other row. The first row alone already
+forces a 5 by 5 square inside the convex hull.
+-/
 
-namespace OMA.P_mo_124854
-open OMA.S_mo_124854 MeasureTheory
+open Set MeasureTheory OMA.S_mo_124854
 
-/-- The chevron placement of the `2 × 3` grid: columns at `x = -12/13, 0, 12/13`. -/
-noncomputable def w : Fin 2 × Fin 3 → ℝ × ℝ := fun p =>
-  ((12 / 13 : ℝ) * (((p.2 : ℕ) : ℝ) - 1), ((p.1 : ℕ) : ℝ) + 5 / 13 * (((p.2 : ℕ) : ℝ) - 1) ^ 2)
+namespace GridHullCounterexample
 
-lemma w_unit : IsUnitEmbedding w := by
-  rintro ⟨i, j⟩ ⟨i', j'⟩ h
-  fin_cases i <;> fin_cases j <;> fin_cases i' <;> fin_cases j' <;>
-    simp [gridAdj] at h <;> simp [w] <;> norm_num
+private abbrev Vertex := Fin 2 × Fin 21
 
-lemma mem2 {S : Set (ℝ × ℝ)} (hS : Convex ℝ S) {a b : ℝ × ℝ} (ha : a ∈ S) (hb : b ∈ S)
-    {t : ℝ} (h0 : 0 ≤ t) (h1 : t ≤ 1) : (1 - t) • a + t • b ∈ S :=
-  hS ha hb (by linarith) h0 (by ring)
+-- Store five times each coordinate, so edge lengths can be checked over the integers.
+private def x5 (p : Vertex) : ℤ := 5 * ((min p.2.val 10 : ℕ) : ℤ) - 3 * (p.1.val : ℤ)
+private def y5 (p : Vertex) : ℤ := 5 * ((p.2.val - 10 : ℕ) : ℤ) + 4 * (p.1.val : ℤ)
 
-lemma mem3 {S : Set (ℝ × ℝ)} (hS : Convex ℝ S) {a b c : ℝ × ℝ} (ha : a ∈ S) (hb : b ∈ S)
-    (hc : c ∈ S) {x y z : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) (hz : 0 ≤ z) (h : x + y + z = 1) :
-    x • a + y • b + z • c ∈ S := by
-  have := hS.sum_mem (t := Finset.univ) (w := ![x, y, z]) (z := ![a, b, c])
-    (by intro i _; fin_cases i <;> simpa) (by simp [Fin.sum_univ_three, h])
-    (by intro i _; fin_cases i <;> simpa)
-  simpa [Fin.sum_univ_three, add_assoc] using this
+private noncomputable def bent (p : Vertex) : ℝ × ℝ :=
+  ((x5 p : ℝ) / 5, (y5 p : ℝ) / 5)
 
-/-- Upper rectangle inside the hull of the chevron. -/
-def R1 : Set (ℝ × ℝ) := Set.Icc (-12 / 13 : ℝ) (12 / 13) ×ˢ Set.Icc (5 / 13 : ℝ) (18 / 13)
+private theorem bent_unit : IsUnitEmbedding bent := by
+  have edges : ∀ p q : Vertex, gridAdj p q →
+      (x5 p - x5 q)^2 + (y5 p - y5 q)^2 = 25 := by
+    unfold gridAdj
+    decide
+  intro p q hp
+  have h : ((x5 p : ℝ) - (x5 q : ℝ))^2 + ((y5 p : ℝ) - (y5 q : ℝ))^2 = 25 := by
+    exact_mod_cast edges p q hp
+  change ((x5 p : ℝ) / 5 - (x5 q : ℝ) / 5)^2 + ((y5 p : ℝ) / 5 - (y5 q : ℝ) / 5)^2 = 1
+  nlinarith only [h]
 
-/-- Lower rectangle inside the hull of the chevron, disjoint from `R1`. -/
-def R2 : Set (ℝ × ℝ) := Set.Icc (-6 / 13 : ℝ) (6 / 13) ×ˢ Set.Ico (5 / 26 : ℝ) (5 / 13)
+private theorem square_in_bent :
+    Icc (5 : ℝ) 10 ×ˢ Icc (0 : ℝ) 5 ⊆ convexHull ℝ (range bent) := by
+  let H := convexHull ℝ (range bent)
+  have hconv : Convex ℝ H := convex_convexHull _ _
+  have ha : ((0, 0) : ℝ × ℝ) ∈ H :=
+    subset_convexHull ℝ _ ⟨((0 : Fin 2), (0 : Fin 21)), by norm_num [bent, x5, y5]⟩
+  have hb : ((10, 0) : ℝ × ℝ) ∈ H :=
+    subset_convexHull ℝ _ ⟨((0 : Fin 2), (10 : Fin 21)), by norm_num [bent, x5, y5]⟩
+  have hc : ((10, 10) : ℝ × ℝ) ∈ H :=
+    subset_convexHull ℝ _ ⟨((0 : Fin 2), (20 : Fin 21)), by norm_num [bent, x5, y5]⟩
+  have hx : convexHull ℝ ({5, 10} : Set ℝ) = Icc 5 10 := by
+    rw [convexHull_pair, segment_eq_Icc (by norm_num)]
+  have hy : convexHull ℝ ({0, 5} : Set ℝ) = Icc 0 5 := by
+    rw [convexHull_pair, segment_eq_Icc (by norm_num)]
+  rw [← hx, ← hy, ← convexHull_prod]
+  apply convexHull_min _ hconv
+  rintro ⟨x, y⟩ ⟨hx', hy'⟩
+  simp only [mem_insert_iff, mem_singleton_iff] at hx' hy'
+  rcases hx' with rfl | rfl <;> rcases hy' with rfl | rfl
+  · convert hconv.midpoint_mem ha hb using 1
+    norm_num [midpoint_eq_smul_add, Prod.smul_mk]
+  · convert hconv.midpoint_mem ha hc using 1
+    norm_num [midpoint_eq_smul_add, Prod.smul_mk]
+  · exact hb
+  · convert hconv.midpoint_mem hb hc using 1
+    norm_num [midpoint_eq_smul_add, Prod.smul_mk]
 
-lemma sub_hull : R1 ∪ R2 ⊆ convexHull ℝ (Set.range w) := by
-  have hS := convex_convexHull ℝ (Set.range w)
-  have pt : ∀ p, w p ∈ convexHull ℝ (Set.range w) :=
-    fun p => subset_convexHull ℝ _ ⟨p, rfl⟩
-  have hA : ((-12 / 13 : ℝ), (5 / 13 : ℝ)) ∈ convexHull ℝ (Set.range w) := by
-    convert pt (0, 0) using 1; simp [w]; norm_num
-  have hB : ((12 / 13 : ℝ), (5 / 13 : ℝ)) ∈ convexHull ℝ (Set.range w) := by
-    convert pt (0, 2) using 1; simp [w]; norm_num
-  have hC : ((-12 / 13 : ℝ), (18 / 13 : ℝ)) ∈ convexHull ℝ (Set.range w) := by
-    convert pt (1, 0) using 1; simp [w]; norm_num
-  have hD : ((12 / 13 : ℝ), (18 / 13 : ℝ)) ∈ convexHull ℝ (Set.range w) := by
-    convert pt (1, 2) using 1; simp [w]; norm_num
-  have hO : ((0 : ℝ), (0 : ℝ)) ∈ convexHull ℝ (Set.range w) := by
-    convert pt (0, 1) using 1; simp [w]
-  rintro ⟨x, y⟩ (⟨⟨hx1, hx2⟩, ⟨hy1, hy2⟩⟩ | ⟨⟨hx1, hx2⟩, ⟨hy1, hy2⟩⟩)
-  · have hs0 : 0 ≤ (x + 12 / 13) / (24 / 13) := by
-      apply div_nonneg <;> linarith
-    have hs1 : (x + 12 / 13) / (24 / 13) ≤ 1 := by
-      rw [div_le_one (by norm_num)]; linarith
-    have q1 := mem2 hS hA hB hs0 hs1
-    have q2 := mem2 hS hC hD hs0 hs1
-    have hp := mem2 hS q1 q2 (t := y - 5 / 13) (by linarith) (by linarith)
-    convert hp using 1
-    ext <;> simp <;> field_simp <;> ring
-  · have hp := mem3 hS hA hB hO (x := (13 * y / 5 - 13 * x / 12) / 2)
-      (y := (13 * y / 5 + 13 * x / 12) / 2) (z := 1 - 13 * y / 5)
-      (by linarith) (by linarith) (by linarith) (by ring)
-    convert hp using 1
-    ext <;> simp <;> ring
+private theorem canonical_in_rectangle :
+    convexHull ℝ (range (canonical 2 21)) ⊆ Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 20 := by
+  apply convexHull_min _ ((convex_Icc (𝕜 := ℝ) _ _).prod (convex_Icc (𝕜 := ℝ) _ _))
+  rintro _ ⟨⟨i, j⟩, rfl⟩
+  change (0 ≤ (i.val : ℝ) ∧ (i.val : ℝ) ≤ 1) ∧ (0 ≤ (j.val : ℝ) ∧ (j.val : ℝ) ≤ 20)
+  have hi := i.isLt
+  have hj := j.isLt
+  exact ⟨⟨by positivity, by exact_mod_cast (show i.val ≤ 1 by omega)⟩,
+    ⟨by positivity, by exact_mod_cast (show j.val ≤ 20 by omega)⟩⟩
 
-lemma vol_R1 : volume R1 = ENNReal.ofReal (24 / 13) := by
-  rw [R1, Measure.volume_eq_prod, Measure.prod_prod, Real.volume_Icc, Real.volume_Icc,
-    ← ENNReal.ofReal_mul (by norm_num)]
-  norm_num
+end GridHullCounterexample
 
-lemma vol_R2 : volume R2 = ENNReal.ofReal (30 / 169) := by
-  rw [R2, Measure.volume_eq_prod, Measure.prod_prod, Real.volume_Icc, Real.volume_Ico,
-    ← ENNReal.ofReal_mul (by norm_num)]
-  norm_num
-
-lemma hull_big : ENNReal.ofReal 2 < volume (convexHull ℝ (Set.range w)) := by
-  have hdisj : Disjoint R1 R2 := by
-    rw [Set.disjoint_left]
-    rintro ⟨x, y⟩ ⟨_, ⟨hy1, _⟩⟩ ⟨_, ⟨_, hy2⟩⟩
-    simp only at hy1 hy2
-    linarith
-  have hmeas : MeasurableSet R2 := measurableSet_Icc.prod measurableSet_Ico
-  calc ENNReal.ofReal 2 < ENNReal.ofReal (24 / 13) + ENNReal.ofReal (30 / 169) := by
-        rw [← ENNReal.ofReal_add (by norm_num) (by norm_num),
-          ENNReal.ofReal_lt_ofReal_iff (by norm_num)]
-        norm_num
-    _ = volume (R1 ∪ R2) := by rw [measure_union hdisj hmeas, vol_R1, vol_R2]
-    _ ≤ volume (convexHull ℝ (Set.range w)) := measure_mono sub_hull
-
-lemma canon_small : volume (convexHull ℝ (Set.range (canonical 2 3))) ≤ ENNReal.ofReal 2 := by
-  have hsub : convexHull ℝ (Set.range (canonical 2 3)) ⊆
-      Set.Icc (0 : ℝ) 1 ×ˢ Set.Icc (0 : ℝ) 2 := by
-    apply convexHull_min _ ((convex_Icc 0 1).prod (convex_Icc 0 2))
-    rintro _ ⟨⟨i, j⟩, rfl⟩
-    fin_cases i <;> fin_cases j <;> simp [canonical]
-  calc volume (convexHull ℝ (Set.range (canonical 2 3)))
-      ≤ volume (Set.Icc (0 : ℝ) 1 ×ˢ Set.Icc (0 : ℝ) 2) := measure_mono hsub
-    _ = ENNReal.ofReal 2 := by
-        rw [Measure.volume_eq_prod, Measure.prod_prod, Real.volume_Icc, Real.volume_Icc,
-          ← ENNReal.ofReal_mul (by norm_num)]
-        norm_num
-
-theorem solution : ¬ (∀ m n : ℕ, 2 ≤ m → 2 ≤ n → ∀ f : Fin m × Fin n → ℝ × ℝ,
-    IsUnitEmbedding f →
-    MeasureTheory.volume (convexHull ℝ (Set.range f)) ≤
-      MeasureTheory.volume (convexHull ℝ (Set.range (canonical m n)))) := by
-  intro h
-  have h1 := h 2 3 le_rfl (by norm_num) w w_unit
-  exact absurd (h1.trans canon_small) (not_le.mpr hull_big)
-
-end OMA.P_mo_124854
-
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_124854.main) := OMA.P_mo_124854.solution
+open GridHullCounterexample in
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_124854.main) := by
+  intro claim
+  have h := (measure_mono (μ := volume) square_in_bent).trans
+    ((claim 2 21 (by decide) (by decide) bent bent_unit).trans (measure_mono canonical_in_rectangle))
+  simp only [Measure.volume_eq_prod, Measure.prod_prod, Real.volume_Icc] at h
+  norm_num [ENNReal.ofReal_ofNat] at h

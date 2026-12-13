@@ -26,14 +26,6 @@ open Finset
 
 section General
 
-lemma sum_rot {ι : Type*} [Fintype ι] (G : ι → ι → ι → ι → ℝ) :
-    ∑ x, ∑ h₁, ∑ h₂, ∑ h₃, G x h₁ h₂ h₃ = ∑ h₃, ∑ x, ∑ h₁, ∑ h₂, G x h₁ h₂ h₃ := by
-  calc ∑ x, ∑ h₁, ∑ h₂, ∑ h₃, G x h₁ h₂ h₃ = ∑ x, ∑ h₁, ∑ h₃, ∑ h₂, G x h₁ h₂ h₃ :=
-        Finset.sum_congr rfl (fun x _ => Finset.sum_congr rfl (fun h₁ _ => Finset.sum_comm))
-    _ = ∑ x, ∑ h₃, ∑ h₁, ∑ h₂, G x h₁ h₂ h₃ :=
-        Finset.sum_congr rfl (fun x _ => Finset.sum_comm)
-    _ = ∑ h₃, ∑ x, ∑ h₁, ∑ h₂, G x h₁ h₂ h₃ := Finset.sum_comm
-
 lemma sum_swap4 {ι κ : Type*} (s : Finset ι) (t : Finset κ) (G : ι → ι → κ → κ → ℂ) :
     ∑ u ∈ s, ∑ y ∈ s, ∑ γ ∈ t, ∑ γ' ∈ t, G u y γ γ'
       = ∑ γ ∈ t, ∑ γ' ∈ t, ∑ u ∈ s, ∑ y ∈ s, G u y γ γ' := by
@@ -217,39 +209,6 @@ lemma parseval (a : ZMod p → ℝ) :
     ring
   exact_mod_cast h
 
-lemma fourth_moment (a : ZMod p → ℝ) :
-    ∑ ξ : ZMod p, (‖∑ x : ZMod p, (a x : ℂ) * ZMod.stdAddChar (x * ξ)‖ ^ 2) ^ 2
-      = (p : ℝ) * ∑ u : ZMod p, (∑ y : ZMod p, a y * a (y + u)) ^ 2 := by
-  have key : ∀ ξ : ZMod p,
-      (((‖∑ x : ZMod p, (a x : ℂ) * ZMod.stdAddChar (x * ξ)‖ ^ 2) ^ 2 : ℝ) : ℂ)
-      = (∑ u : ZMod p, ((∑ y : ZMod p, a y * a (y + u) : ℝ) : ℂ) * ZMod.stdAddChar (u * ξ)) *
-        (∑ v : ZMod p, ((∑ y : ZMod p, a y * a (y + v) : ℝ) : ℂ)
-          * ZMod.stdAddChar (-(v * ξ))) := by
-    intro ξ
-    have h1 := normSq_fourier a ξ
-    have h2 : (starRingEnd ℂ)
-          ((‖∑ x : ZMod p, (a x : ℂ) * ZMod.stdAddChar (x * ξ)‖ ^ 2 : ℝ) : ℂ)
-        = ∑ v : ZMod p, ((∑ y : ZMod p, a y * a (y + v) : ℝ) : ℂ)
-          * ZMod.stdAddChar (-(v * ξ)) := by
-      rw [h1, map_sum]
-      refine Finset.sum_congr rfl (fun v _ => ?_)
-      rw [map_mul (starRingEnd ℂ), Complex.conj_ofReal, conj_char]
-    rw [Complex.conj_ofReal] at h2
-    rw [← h1, ← h2]
-    push_cast
-    ring
-  have h : ((∑ ξ : ZMod p,
-        (‖∑ x : ZMod p, (a x : ℂ) * ZMod.stdAddChar (x * ξ)‖ ^ 2) ^ 2 : ℝ) : ℂ)
-      = (((p : ℝ) * ∑ u : ZMod p, (∑ y : ZMod p, a y * a (y + u)) ^ 2 : ℝ) : ℂ) := by
-    rw [Complex.ofReal_sum]
-    simp_rw [key]
-    rw [plancherel]
-    push_cast
-    congr 1
-    refine Finset.sum_congr rfl (fun u _ => ?_)
-    ring
-  exact_mod_cast h
-
 /-- the squared derivative Fourier coefficient -/
 noncomputable def Phi (f : ZMod p → ℝ) (k ξ : ZMod p) : ℝ :=
   ‖∑ x : ZMod p, ((f x * f (x + k) : ℝ) : ℂ) * ZMod.stdAddChar (x * ξ)‖ ^ 2
@@ -298,42 +257,7 @@ lemma sum_Phi_le (f : ZMod p → ℝ) (hf : ∀ x, |f x| ≤ 1) (k : ZMod p) :
         exact pow_le_one₀ (abs_nonneg _) h1
     _ = (p : ℝ) := by rw [Finset.sum_const, nsmul_eq_mul, mul_one, card_zmod_real]
 
-lemma sum_Phi_sq (f : ZMod p → ℝ) (k : ZMod p) :
-    ∑ ξ : ZMod p, Phi f k ξ ^ 2 = (p : ℝ) * ∑ u : ZMod p, (∑ y : ZMod p, K4 f y k u) ^ 2 :=
-  fourth_moment (fun x => f x * f (x + k))
-
-lemma sq_sum_K4 (f : ZMod p → ℝ) (k u : ZMod p) :
-    (∑ y : ZMod p, K4 f y k u) ^ 2
-      = ∑ x : ZMod p, ∑ h₂ : ZMod p, K4 f x k u * K4 f (x + h₂) k u := by
-  rw [sq, Finset.sum_mul_sum]
-  refine Finset.sum_congr rfl (fun x _ => ?_)
-  exact (Fintype.sum_equiv (Equiv.addLeft x) (fun h₂ => K4 f x k u * K4 f (x + h₂) k u)
-    (fun z => K4 f x k u * K4 f z k u) (fun _ => rfl)).symm
-
-lemma u3_eq (f : ZMod p → ℝ) :
-    ∑ k : ZMod p, ∑ u : ZMod p, (∑ y : ZMod p, K4 f y k u) ^ 2 =
-      ∑ x : ZMod p, ∑ h₁ : ZMod p, ∑ h₂ : ZMod p, ∑ h₃ : ZMod p,
-        f x * f (x + h₁) * f (x + h₂) * f (x + h₁ + h₂) *
-        f (x + h₃) * f (x + h₁ + h₃) * f (x + h₂ + h₃) * f (x + h₁ + h₂ + h₃) := by
-  rw [sum_rot]
-  refine Finset.sum_congr rfl (fun k _ => ?_)
-  simp_rw [sq_sum_K4]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl (fun x _ => Finset.sum_congr rfl (fun h₁ _ =>
-    Finset.sum_congr rfl (fun h₂ _ => ?_)))
-  unfold K4
-  rw [add_right_comm x h₂ h₁]
-  ring
-
 /-- the total fourth moment is `p` times the cube sum -/
-lemma sum_all_Phi_sq (f : ZMod p → ℝ) :
-    ∑ γ : ZMod p × ZMod p, Phi f γ.1 γ.2 ^ 2 = (p : ℝ) *
-      ∑ x : ZMod p, ∑ h₁ : ZMod p, ∑ h₂ : ZMod p, ∑ h₃ : ZMod p,
-        f x * f (x + h₁) * f (x + h₂) * f (x + h₁ + h₂) *
-        f (x + h₃) * f (x + h₁ + h₃) * f (x + h₂ + h₃) * f (x + h₁ + h₂ + h₃) := by
-  rw [Fintype.sum_prod_type, ← u3_eq, Finset.mul_sum]
-  exact Finset.sum_congr rfl (fun k _ => sum_Phi_sq f k)
-
 lemma sum_all_Phi_le (f : ZMod p → ℝ) (hf : ∀ x, |f x| ≤ 1) :
     ∑ γ : ZMod p × ZMod p, Phi f γ.1 γ.2 ≤ (p : ℝ) ^ 3 := by
   rw [Fintype.sum_prod_type]

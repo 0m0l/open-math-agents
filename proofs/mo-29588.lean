@@ -18,15 +18,9 @@ private theorem counterexampleDepth :
   let x : R := PowerSeries.C PowerSeries.X
   let y : R := PowerSeries.C (PowerSeries.C PowerSeries.X)
   have hx : x ∈ IsLocalRing.maximalIdeal R := by
-    rw [IsLocalRing.mem_maximalIdeal]
-    change ¬ IsUnit x
-    rw [PowerSeries.isUnit_iff_constantCoeff]
-    simp [x, PowerSeries.isUnit_iff_constantCoeff]
+    simp [x, IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, PowerSeries.isUnit_iff_constantCoeff]
   have hy : y ∈ IsLocalRing.maximalIdeal R := by
-    rw [IsLocalRing.mem_maximalIdeal]
-    change ¬ IsUnit y
-    rw [PowerSeries.isUnit_iff_constantCoeff]
-    simp [y, PowerSeries.isUnit_iff_constantCoeff]
+    simp [y, IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, PowerSeries.isUnit_iff_constantCoeff]
   have hxs (d : D) : x • d = PowerSeries.X * d := by simp [Algebra.smul_def, RingHom.algebraMap_toAlgebra, x]
   have hys (d : D) : y • d = PowerSeries.C PowerSeries.X * d := by simp [Algebra.smul_def, RingHom.algebraMap_toAlgebra, y]
   let I := (LinearMap.lsmul R D x).range
@@ -52,8 +46,7 @@ private theorem counterexampleDepth :
     let z := J.mkQ (I.mkQ (1 : D))
     refine ⟨⟨z, 0, ?_⟩⟩
     intro h
-    have hz : I.mkQ (1 : D) ∈ J := (Submodule.Quotient.mk_eq_zero _).mp h
-    obtain ⟨p, hp⟩ := hz
+    obtain ⟨p, hp⟩ := (Submodule.Quotient.mk_eq_zero _).mp h
     induction p using Submodule.Quotient.induction_on with | _ p =>
     change (Submodule.Quotient.mk (y • p) : Q) = Submodule.Quotient.mk (1 : D) at hp
     rw [Submodule.Quotient.eq, hi, map_sub, sub_eq_zero, hys, map_mul,
@@ -64,24 +57,12 @@ private theorem counterexampleDepth :
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_29588.main) := by
   intro h
   let f : R →ₗ[R] D := (Algebra.ofId R D).toLinearMap
-  have hf : Function.Surjective f := by
-    intro d
-    refine ⟨PowerSeries.C d, ?_⟩
-    change PowerSeries.constantCoeff (PowerSeries.C d) = d
-    simp
-  letI : Module.Finite R D := Module.Finite.of_surjective f hf
+  have : Module.Finite R D := Module.Finite.of_surjective f fun d => ⟨PowerSeries.C d, by simp [f, RingHom.algebraMap_toAlgebra]⟩
   have ht := h R R D R counterexampleDepth (fun a ha => ha.left)
   let z : R ⊗[R] D := TensorProduct.tmul R (1 : R) (1 : D)
-  have hX : IsRegular (PowerSeries.X : R) := ⟨mul_right_injective₀ PowerSeries.X_ne_zero,
-    mul_left_injective₀ PowerSeries.X_ne_zero⟩
+  have hX : IsRegular (PowerSeries.X : R) := IsRegular.of_ne_zero PowerSeries.X_ne_zero
   have hz : (PowerSeries.X : R) • z = (PowerSeries.X : R) • 0 := by
-    rw [smul_zero]
-    change (PowerSeries.X : R) • TensorProduct.tmul R (1 : R) (1 : D) = 0
-    rw [← TensorProduct.tmul_smul]
-    have hh : (PowerSeries.X : R) • (1 : D) = 0 := by
-      change PowerSeries.constantCoeff PowerSeries.X * 1 = 0
-      simp
-    rw [hh, TensorProduct.tmul_zero]
+    simp [z, ← TensorProduct.tmul_smul, Algebra.smul_def, RingHom.algebraMap_toAlgebra]
   have hz0 := ht PowerSeries.X hX hz
   have hz1 := congrArg (TensorProduct.lid R D) hz0
   simp [z, TensorProduct.lid_tmul] at hz1

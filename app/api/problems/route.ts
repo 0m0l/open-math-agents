@@ -1,4 +1,4 @@
-import { shownSolved } from "@/lib/outcome";
+import { shownSolved, outcomeOf } from "@/lib/outcome";
 import { NextRequest, NextResponse } from "next/server";
 import { META, search, withExcerpts, getFullMany } from "@/lib/catalog";
 import { getLiveMap, getStats } from "@/lib/db";
@@ -38,6 +38,7 @@ async function compute(sp: URLSearchParams) {
     live,
     solved,
     hideSolved: sp.get("unsolved") === "1",
+    solvedFilter: sp.get("solved") === "only" ? "only" : sp.get("solved") === "hide" ? "hide" : undefined,
   });
   const full = sp.get("full") === "1";
   const details = full ? new Map((await getFullMany(items.map((p) => p.id))).map((f) => [f.id, f])) : null;
@@ -49,6 +50,8 @@ async function compute(sp: URLSearchParams) {
       ...(details ? details.get(p.id) ?? p : cards!.get(p.id)),
       liveAgents: live.get(p.id) ?? 0,
       solved: shownSolved(solved, p.kind, p.id),
+      // an open problem with an accepted proof whose formal statement is still being checked
+      pending: solved.has(p.id) && (p.kind === "open" || p.kind === "unformalized") && outcomeOf(p.kind, p.id) === "pending",
     })),
   };
 }

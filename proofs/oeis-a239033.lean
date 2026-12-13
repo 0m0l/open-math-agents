@@ -2,6 +2,8 @@ import OMAStatements.S_oeis_a239033
 
 namespace OMA.S_oeis_a239033
 
+abbrev F6 := Fin 3 → Fin 3 → Fin 3 → Fin 3 → Fin 3 → Fin 3 → ℕ
+
 open PowerSeries Finset
 
 
@@ -244,66 +246,69 @@ def rb (x y z : ℕ) := ![x, y, z]
 
 def G (x : ℕ) := ![![![![ra x, z1, z1], z2, z2], u, u], z4, z4]
 
-def T1 : Fin 3 → Fin 3 → Fin 3 → Fin 3 → Fin 3 → Fin 3 → ℕ :=
+def tv (T : F6) (B : Fin 6 → Fin 3) : ℕ :=
+  T (B 0) (B 1) (B 2) (B 3) (B 4) (B 5)
+
+def T1 : F6 :=
   ![G 8,z5,![![![![rb 4 6 6,z1,z1],![z1,z1,rb 5 6 5],![rb 6 5 5,rb 5 5 6,rb 5 6 5]],u,u],![u,u,![![rb 4 6 6,z1,z1],![z1,z1,rb 4 8 4],![rb 4 2 2,rb 6 6 4,![2,4,
   2]]]],![![![rb 4 2 2,rb 4 4 4,rb 4 4 4],![z1,z1,rb 3 2 3],![z1,rb 3 3 2,z1]],![![rb 6 5 5,z1,z1],![z1,z1,rb 5 6 5],![rb 4 2 2,rb 6 6 4,rb 2 4 2]],![![rb 2 3 3,rb 1 1 2,rb 1 2 1],![rb 4 4 4,rb 4 4 4,
   rb 2 4 2],![rb 2 1 1,rb 3 3 2,rb 1 2 1]]]]]
 
-def T2 : Fin 3 → Fin 3 → Fin 3 → Fin 3 → Fin 3 → Fin 3 → ℕ :=
+def T2 : F6 :=
   ![G 43,z5,![![![![rb 16 28 16,z1,z1],![z1,z1,rb 22 30 18],![rb 15 9 9,rb 14 22 18,rb 9 15 9]],u,u],![u,u,![![rb 20 32 24,z1,z1],![z1,z1,rb 21 43 21],![rb 17 7 7,
   rb 24 32 20,rb 7 17 7]]],![![![rb 11 5 5,rb 15 15 13,rb 6 10 6],![z1,z1,rb 8 4 4],![z1,rb 8 4 4,z1]],![![rb 18 22 14,z1,z1],![z1,z1,rb 18 30 22],![rb 14 6 6,rb 16 28 16,rb 6 14 6]],![![rb 4 8 4,![1,1,
   3],rb 1 3 1],![rb 10 6 6,rb 15 15 13,rb 5 11 5],![rb 3 1 1,rb 4 8 4,rb 1 3 1]]]]]
 
-def T3 : Fin 3 → Fin 3 → Fin 3 → Fin 3 → Fin 3 → Fin 3 → ℕ :=
+def T3 : F6 :=
   ![G 212,z5,![![![![rb 54 99 51,z1,z1],![z1,z1,rb 59 109 56],![rb 38 15 15,rb 44 74 46,rb 15 38 15]],u,u],![u,u,![![rb 70 124 70,z1,z1],![z1,z1,rb 79 212 79],
   ![rb 48 16 16,rb 70 124 70,rb 16 48 16]]],![![![rb 28 9 9,rb 33 48 31,rb 10 22 10],![z1,z1,rb 15 7 6],![z1,rb 15 6 7,z1]],![![rb 46 74 44,z1,z1],![z1,z1,rb 56 109 59],![rb 36 12 12,rb 51 99 54,![12,
   36,12]]],![![rb 7 15 6,rb 1 1 4,rb 1 4 1],![rb 22 10 10,rb 33 48 31,rb 9 28 9],![rb 4 1 1,rb 6 15 7,rb 1 4 1]]]]]
 
-def T4 : Fin 3 → Fin 3 → Fin 3 → Fin 3 → Fin 3 → Fin 3 → ℕ :=
+def T4 : F6 :=
   ![G 806,z5,![![![![rb 149 295 127,z1,z1],![z1,z1,rb 151 335 143],![rb 78 24 24,rb 108 216 116,rb 24 78 24]],u,u],![u,u,![![rb 202 398 178,z1,z1],![z1,z1,![256,
   806,256]],![rb 117 31 31,rb 178 398 202,rb 31 117 31]]],![![![rb 59 15 15,rb 66 118 66,rb 15 45 15],![z1,z1,rb 25 11 9],![z1,rb 25 9 11,z1]],![![rb 116 216 108,z1,z1],![z1,z1,rb 143 335 151],![![80,
   22,22],rb 127 295 149,rb 22 80 22]],![![rb 11 25 9,rb 1 1 5,rb 1 5 1],![rb 45 15 15,rb 66 118 66,rb 15 59 15],![rb 5 1 1,rb 9 25 11,rb 1 5 1]]]]]
 
-def T5 : Fin 3 → Fin 3 → Fin 3 → Fin 3 → Fin 3 → Fin 3 → ℕ :=
+def T5 : F6 :=
   ![G 2592,z5,![![![![rb 354 745 289,z1,z1],![z1,z1,rb 348 914 334],![rb 148 38 38,rb 243 552 269,rb 38 148 38]],u,u],![u,u,![![rb 513 1095 428,z1,z1],![z1,z1,
   rb 704 2592 704],![rb 250 55 55,rb 428 1095 513,rb 55 250 55]]],![![![rb 110 24 24,rb 121 254 131,rb 22 84 22],![z1,z1,rb 39 16 13],![z1,rb 39 13 16,z1]],![![rb 269 552 243,z1,z1],![z1,z1,![334,914,
   348]],![rb 162 37 37,rb 289 745 354,rb 37 162 37]],![![rb 16 39 13,rb 1 1 6,rb 1 6 1],![rb 84 22 22,rb 121 254 131,rb 24 110 24],![rb 6 1 1,rb 13 39 16,rb 1 6 1]]]]]
 
-def T6 : Fin 3 → Fin 3 → Fin 3 → Fin 3 → Fin 3 → Fin 3 → ℕ :=
+def T6 : F6 :=
   ![G 7265,z5,![![![![rb 757 1681 607,z1,z1],![z1,z1,rb 745 2263 723],![rb 266 58 58,rb 506 1274 574,rb 58 266 58]],u,u],![u,u,![![rb 1180 2716 968,z1,z1],![z1,z1,
   rb 1755 7265 1755],![rb 491 93 93,rb 968 2716 1180,rb 93 491 93]]],![![![rb 189 37 37,rb 214 498 244,rb 32 146 32],![z1,z1,rb 58 22 18],![z1,rb 58 18 22,z1]],![![rb 574 1274 506,z1,z1],![z1,z1,![723,
   2263,745]],![rb 305 59 59,rb 607 1681 757,rb 59 305 59]],![![rb 22 58 18,rb 1 1 7,rb 1 7 1],![rb 146 32 32,rb 214 498 244,rb 37 189 37],![rb 7 1 1,rb 18 58 22,rb 1 7 1]]]]]
 
-def T7 : Fin 3 → Fin 3 → Fin 3 → Fin 3 → Fin 3 → Fin 3 → ℕ :=
+def T7 : F6 :=
   ![G 18362,z5,![![![![rb 1495 3494 1193,z1,z1],![z1,z1,rb 1504 5169 1471],![rb 458 86 86,rb 991 2709 1142,rb 86 458 86]],u,u],![u,u,![![rb 2511 6221 2056,z1,z1],
   ![z1,z1,rb 4053 18362 4053],![rb 908 151 151,rb 2056 6221 2511,rb 151 908 151]]],![![![rb 306 55 55,rb 366 916 430,rb 46 240 46],![z1,z1,rb 83 29 24],![z1,rb 83 24 29,z1]],![![rb 1142 2709 991,z1,z1],
   ![z1,z1,rb 1471 5169 1504],![rb 542 91 91,rb 1193 3494 1495,rb 91 542 91]],![![rb 29 83 24,rb 1 1 8,rb 1 8 1],![rb 240 46 46,rb 366 916 430,rb 55 306 55],![rb 8 1 1,rb 24 83 29,rb 1 8 1]]]]]
 
-def T8 : Fin 3 → Fin 3 → Fin 3 → Fin 3 → Fin 3 → Fin 3 → ℕ :=
+def T8 : F6 :=
   ![G 42809,z5,![![![![rb 2773 6817 2217,z1,z1],![z1,z1,rb 2893 11037 2845],![rb 761 125 125,rb 1843 5395 2143,rb 125 761 125]],u,u],![u,u,![![rb 5019 13343 4127,
   z1,z1],![z1,z1,rb 8773 42809 8773],![rb 1603 237 237,rb 4127 13343 5019,rb 237 1603 237]]],![![![rb 473 79 79,rb 605 1605 723,rb 65 377 65],![z1,z1,rb 115 37 31],![z1,rb 115 31 37,z1]],![![![2143,
   5395,1843],z1,z1],![z1,z1,rb 2845 11037 2893],![rb 919 137 137,rb 2217 6817 2773,rb 137 919 137]],![![rb 37 115 31,rb 1 1 9,rb 1 9 1],![rb 377 65 65,rb 605 1605 723,rb 79 473 79],![rb 9 1 1,![31,115,
   37],rb 1 9 1]]]]]
 
-def T9 : Fin 3 → Fin 3 → Fin 3 → Fin 3 → Fin 3 → Fin 3 → ℕ :=
+def T9 : F6 :=
   ![G 93464,z5,![![![![rb 4888 12636 3928,z1,z1],![z1,z1,rb 5339 22270 5271],![rb 1226 179 179,rb 3277 10183 3828,rb 179 1226 179]],u,u],![u,u,![![![9526,27072,
   7886],z1,z1],![z1,z1,rb 17962 93464 17962],![rb 2726 362 362,rb 7886 27072 9526,rb 362 2726 362]]],![![![rb 704 110 110,rb 968 2702 1168,rb 90 570 90],![z1,z1,rb 155 46 39],![z1,rb 155 39 46,z1]],
   ![![rb 3828 10183 3277,z1,z1],![z1,z1,rb 5271 22270 5339],![rb 1498 202 202,rb 3928 12636 4888,rb 202 1498 202]],![![rb 46 155 39,rb 1 1 10,rb 1 10 1],![rb 570 90 90,rb 968 2702 1168,rb 110 704 110],
   ![rb 10 1 1,rb 39 155 46,rb 1 10 1]]]]]
 
-def T10 : Fin 3 → Fin 3 → Fin 3 → Fin 3 → Fin 3 → Fin 3 → ℕ :=
+def T10 : F6 :=
   ![G 193157,z5,![![![![rb 8258 22436 6680,z1,z1],![z1,z1,rb 9500 42826 9406],![rb 1921 253 253,rb 5602 18372 6556,rb 253 1921 253]],u,u],![u,u,![![![17306,52370,
   14436],z1,z1],![z1,z1,rb 35047 193157 35047],![rb 4493 541 541,rb 14436 52370 17306,rb 541 4493 541]]],![![![rb 1015 149 149,rb 1503 4395 1823,rb 122 834 122],![z1,z1,rb 204 56 48],![z1,rb 204 48 56,
   z1]],![![rb 6556 18372 5602,z1,z1],![z1,z1,rb 9406 42826 9500],![rb 2360 292 292,rb 6680 22436 8258,rb 292 2360 292]],![![rb 56 204 48,rb 1 1 11,rb 1 11 1],![rb 834 122 122,rb 1503 4395 1823,![149,
   1015,149]],![rb 11 1 1,rb 48 204 56,rb 1 11 1]]]]]
 
-def T11 : Fin 3 → Fin 3 → Fin 3 → Fin 3 → Fin 3 → Fin 3 → ℕ :=
+def T11 : F6 :=
   ![G 380900,z5,![![![![rb 13456 38389 10963,z1,z1],![z1,z1,rb 16361 79009 16234],![rb 2934 353 353,rb 9250 31884 10826,rb 353 2934 353]],u,u],![u,u,![![![30276,
   97194,25450],z1,z1],![z1,z1,rb 65569 380900 65569],![rb 7208 794 794,rb 25450 97194 30276,rb 794 7208 794]]],![![![rb 1424 197 197,rb 2271 6936 2761,rb 162 1186 162],![z1,z1,rb 263 67 58],![z1,![263,
   58,67],z1]],![![rb 10826 31884 9250,z1,z1],![z1,z1,rb 16234 79009 16361],![rb 3608 414 414,rb 10963 38389 13456,rb 414 3608 414]],![![rb 67 263 58,rb 1 1 12,rb 1 12 1],![rb 1186 162 162,![2271,6936,
   2761],rb 197 1424 197],![rb 12 1 1,rb 58 263 67,rb 1 12 1]]]]]
 
-def T12 : Fin 3 → Fin 3 → Fin 3 → Fin 3 → Fin 3 → Fin 3 → ℕ :=
+def T12 : F6 :=
   ![G 721154,z5,![![![![rb 21249 63591 17439,z1,z1],![z1,z1,rb 27359 140563 27191],![rb 4376 486 486,rb 14810 53486 17314,rb 486 4376 486]],u,u],![u,u,![![![51244,
   173920,43396],z1,z1],![z1,z1,rb 118216 721154 118216],![rb 11289 1147 1147,rb 43396 173920 51244,rb 1147 11289 1147]]],![![![rb 1951 255 255,rb 3348 10656 4072,rb 211 1645 211],![z1,z1,rb 333 79 69],
   ![z1,rb 333 69 79,z1]],![![rb 17314 53486 14810,z1,z1],![z1,z1,rb 27191 140563 27359],![rb 5370 576 576,rb 17439 63591 21249,rb 576 5370 576]],![![rb 79 333 69,rb 1 1 13,rb 1 13 1],![rb 1645 211 211,
@@ -321,62 +326,62 @@ lemma check1 : ∀ a0 a1 a2 a3 a4 a5 : Fin 3, reach a0 a1 a2 a3 a4 a5 = true →
 
 set_option maxHeartbeats 4000000 in
 lemma check2 : ∀ a0 a1 a2 a3 a4 a5 : Fin 3, reach a0 a1 a2 a3 a4 a5 = true →
-    nest 6 ![a0, a1, a2, a3, a4, a5] 1 (fun B => T1 (B 0) (B 1) (B 2) (B 3) (B 4) (B 5)) = T2 a0 a1 a2 a3 a4 a5 := by
+    nest 6 ![a0, a1, a2, a3, a4, a5] 1 (tv T1) = T2 a0 a1 a2 a3 a4 a5 := by
   decide +kernel
 
 set_option maxHeartbeats 4000000 in
 lemma check3 : ∀ a0 a1 a2 a3 a4 a5 : Fin 3, reach a0 a1 a2 a3 a4 a5 = true →
-    nest 6 ![a0, a1, a2, a3, a4, a5] 1 (fun B => T2 (B 0) (B 1) (B 2) (B 3) (B 4) (B 5)) = T3 a0 a1 a2 a3 a4 a5 := by
+    nest 6 ![a0, a1, a2, a3, a4, a5] 1 (tv T2) = T3 a0 a1 a2 a3 a4 a5 := by
   decide +kernel
 
 set_option maxHeartbeats 4000000 in
 lemma check4 : ∀ a0 a1 a2 a3 a4 a5 : Fin 3, reach a0 a1 a2 a3 a4 a5 = true →
-    nest 6 ![a0, a1, a2, a3, a4, a5] 1 (fun B => T3 (B 0) (B 1) (B 2) (B 3) (B 4) (B 5)) = T4 a0 a1 a2 a3 a4 a5 := by
+    nest 6 ![a0, a1, a2, a3, a4, a5] 1 (tv T3) = T4 a0 a1 a2 a3 a4 a5 := by
   decide +kernel
 
 set_option maxHeartbeats 4000000 in
 lemma check5 : ∀ a0 a1 a2 a3 a4 a5 : Fin 3, reach a0 a1 a2 a3 a4 a5 = true →
-    nest 6 ![a0, a1, a2, a3, a4, a5] 1 (fun B => T4 (B 0) (B 1) (B 2) (B 3) (B 4) (B 5)) = T5 a0 a1 a2 a3 a4 a5 := by
+    nest 6 ![a0, a1, a2, a3, a4, a5] 1 (tv T4) = T5 a0 a1 a2 a3 a4 a5 := by
   decide +kernel
 
 set_option maxHeartbeats 4000000 in
 lemma check6 : ∀ a0 a1 a2 a3 a4 a5 : Fin 3, reach a0 a1 a2 a3 a4 a5 = true →
-    nest 6 ![a0, a1, a2, a3, a4, a5] 1 (fun B => T5 (B 0) (B 1) (B 2) (B 3) (B 4) (B 5)) = T6 a0 a1 a2 a3 a4 a5 := by
+    nest 6 ![a0, a1, a2, a3, a4, a5] 1 (tv T5) = T6 a0 a1 a2 a3 a4 a5 := by
   decide +kernel
 
 set_option maxHeartbeats 4000000 in
 lemma check7 : ∀ a0 a1 a2 a3 a4 a5 : Fin 3, reach a0 a1 a2 a3 a4 a5 = true →
-    nest 6 ![a0, a1, a2, a3, a4, a5] 1 (fun B => T6 (B 0) (B 1) (B 2) (B 3) (B 4) (B 5)) = T7 a0 a1 a2 a3 a4 a5 := by
+    nest 6 ![a0, a1, a2, a3, a4, a5] 1 (tv T6) = T7 a0 a1 a2 a3 a4 a5 := by
   decide +kernel
 
 set_option maxHeartbeats 4000000 in
 lemma check8 : ∀ a0 a1 a2 a3 a4 a5 : Fin 3, reach a0 a1 a2 a3 a4 a5 = true →
-    nest 6 ![a0, a1, a2, a3, a4, a5] 1 (fun B => T7 (B 0) (B 1) (B 2) (B 3) (B 4) (B 5)) = T8 a0 a1 a2 a3 a4 a5 := by
+    nest 6 ![a0, a1, a2, a3, a4, a5] 1 (tv T7) = T8 a0 a1 a2 a3 a4 a5 := by
   decide +kernel
 
 set_option maxHeartbeats 4000000 in
 lemma check9 : ∀ a0 a1 a2 a3 a4 a5 : Fin 3, reach a0 a1 a2 a3 a4 a5 = true →
-    nest 6 ![a0, a1, a2, a3, a4, a5] 1 (fun B => T8 (B 0) (B 1) (B 2) (B 3) (B 4) (B 5)) = T9 a0 a1 a2 a3 a4 a5 := by
+    nest 6 ![a0, a1, a2, a3, a4, a5] 1 (tv T8) = T9 a0 a1 a2 a3 a4 a5 := by
   decide +kernel
 
 set_option maxHeartbeats 4000000 in
 lemma check10 : ∀ a0 a1 a2 a3 a4 a5 : Fin 3, reach a0 a1 a2 a3 a4 a5 = true →
-    nest 6 ![a0, a1, a2, a3, a4, a5] 1 (fun B => T9 (B 0) (B 1) (B 2) (B 3) (B 4) (B 5)) = T10 a0 a1 a2 a3 a4 a5 := by
+    nest 6 ![a0, a1, a2, a3, a4, a5] 1 (tv T9) = T10 a0 a1 a2 a3 a4 a5 := by
   decide +kernel
 
 set_option maxHeartbeats 4000000 in
 lemma check11 : ∀ a0 a1 a2 a3 a4 a5 : Fin 3, reach a0 a1 a2 a3 a4 a5 = true →
-    nest 6 ![a0, a1, a2, a3, a4, a5] 1 (fun B => T10 (B 0) (B 1) (B 2) (B 3) (B 4) (B 5)) = T11 a0 a1 a2 a3 a4 a5 := by
+    nest 6 ![a0, a1, a2, a3, a4, a5] 1 (tv T10) = T11 a0 a1 a2 a3 a4 a5 := by
   decide +kernel
 
 set_option maxHeartbeats 4000000 in
 lemma check12 : ∀ a0 a1 a2 a3 a4 a5 : Fin 3, reach a0 a1 a2 a3 a4 a5 = true →
-    nest 6 ![a0, a1, a2, a3, a4, a5] 1 (fun B => T11 (B 0) (B 1) (B 2) (B 3) (B 4) (B 5)) = T12 a0 a1 a2 a3 a4 a5 := by
+    nest 6 ![a0, a1, a2, a3, a4, a5] 1 (tv T11) = T12 a0 a1 a2 a3 a4 a5 := by
   decide +kernel
 
 set_option maxHeartbeats 4000000 in
 lemma base_check : ∀ a0 a1 a2 a3 a4 a5 : Fin 3, reach a0 a1 a2 a3 a4 a5 = true →
-    nest 6 ![a0, a1, a2, a3, a4, a5] 1 (fun B => T12 (B 0) (B 1) (B 2) (B 3) (B 4) (B 5)) + T3 a0 a1 a2 a3 a4 a5 + 45 * T5 a0 a1 a2 a3 a4 a5 + 210 * T7 a0 a1 a2 a3 a4 a5 + 210 * T9 a0 a1 a2 a3 a4 a5 + 45 * T11 a0 a1 a2 a3 a4 a5 = 10 * T4 a0 a1 a2 a3 a4 a5 + 120 * T6 a0 a1 a2 a3 a4 a5 + 252 * T8 a0 a1 a2 a3 a4 a5 + 120 * T10 a0 a1 a2 a3 a4 a5 + 10 * T12 a0 a1 a2 a3 a4 a5 := by
+    nest 6 ![a0, a1, a2, a3, a4, a5] 1 (tv T12) + T3 a0 a1 a2 a3 a4 a5 + 45 * T5 a0 a1 a2 a3 a4 a5 + 210 * T7 a0 a1 a2 a3 a4 a5 + 210 * T9 a0 a1 a2 a3 a4 a5 + 45 * T11 a0 a1 a2 a3 a4 a5 = 10 * T4 a0 a1 a2 a3 a4 a5 + 120 * T6 a0 a1 a2 a3 a4 a5 + 252 * T8 a0 a1 a2 a3 a4 a5 + 120 * T10 a0 a1 a2 a3 a4 a5 + 10 * T12 a0 a1 a2 a3 a4 a5 := by
   decide +kernel
 
 lemma vec_eta (A : Fin 6 → Fin 3) : A = ![A 0, A 1, A 2, A 3, A 4, A 5] := by
@@ -405,59 +410,59 @@ lemma W_succ_R (m : ℕ) (A : Fin 6 → Fin 3) (F : (Fin 6 → Fin 3) → ℕ) (
   · exact hF _ (R_nxt A v hA hv)
   · rfl
 
-lemma W1 (A : Fin 6 → Fin 3) (hA : R A) : W 1 A = T1 (A 0) (A 1) (A 2) (A 3) (A 4) (A 5) := by
+lemma W1 (A : Fin 6 → Fin 3) (hA : R A) : W 1 A = tv T1 A := by
   rw [W_succ_R 0 A (fun _ => 1) (fun B _ => W_zero B) hA, vec_eta A]
   exact check1 _ _ _ _ _ _ hA
 
-lemma W2 (A : Fin 6 → Fin 3) (hA : R A) : W 2 A = T2 (A 0) (A 1) (A 2) (A 3) (A 4) (A 5) := by
-  rw [W_succ_R 1 A (fun B => T1 (B 0) (B 1) (B 2) (B 3) (B 4) (B 5)) W1 hA, vec_eta A]
+lemma W2 (A : Fin 6 → Fin 3) (hA : R A) : W 2 A = tv T2 A := by
+  rw [W_succ_R 1 A (tv T1) W1 hA, vec_eta A]
   exact check2 _ _ _ _ _ _ hA
 
-lemma W3 (A : Fin 6 → Fin 3) (hA : R A) : W 3 A = T3 (A 0) (A 1) (A 2) (A 3) (A 4) (A 5) := by
-  rw [W_succ_R 2 A (fun B => T2 (B 0) (B 1) (B 2) (B 3) (B 4) (B 5)) W2 hA, vec_eta A]
+lemma W3 (A : Fin 6 → Fin 3) (hA : R A) : W 3 A = tv T3 A := by
+  rw [W_succ_R 2 A (tv T2) W2 hA, vec_eta A]
   exact check3 _ _ _ _ _ _ hA
 
-lemma W4 (A : Fin 6 → Fin 3) (hA : R A) : W 4 A = T4 (A 0) (A 1) (A 2) (A 3) (A 4) (A 5) := by
-  rw [W_succ_R 3 A (fun B => T3 (B 0) (B 1) (B 2) (B 3) (B 4) (B 5)) W3 hA, vec_eta A]
+lemma W4 (A : Fin 6 → Fin 3) (hA : R A) : W 4 A = tv T4 A := by
+  rw [W_succ_R 3 A (tv T3) W3 hA, vec_eta A]
   exact check4 _ _ _ _ _ _ hA
 
-lemma W5 (A : Fin 6 → Fin 3) (hA : R A) : W 5 A = T5 (A 0) (A 1) (A 2) (A 3) (A 4) (A 5) := by
-  rw [W_succ_R 4 A (fun B => T4 (B 0) (B 1) (B 2) (B 3) (B 4) (B 5)) W4 hA, vec_eta A]
+lemma W5 (A : Fin 6 → Fin 3) (hA : R A) : W 5 A = tv T5 A := by
+  rw [W_succ_R 4 A (tv T4) W4 hA, vec_eta A]
   exact check5 _ _ _ _ _ _ hA
 
-lemma W6 (A : Fin 6 → Fin 3) (hA : R A) : W 6 A = T6 (A 0) (A 1) (A 2) (A 3) (A 4) (A 5) := by
-  rw [W_succ_R 5 A (fun B => T5 (B 0) (B 1) (B 2) (B 3) (B 4) (B 5)) W5 hA, vec_eta A]
+lemma W6 (A : Fin 6 → Fin 3) (hA : R A) : W 6 A = tv T6 A := by
+  rw [W_succ_R 5 A (tv T5) W5 hA, vec_eta A]
   exact check6 _ _ _ _ _ _ hA
 
-lemma W7 (A : Fin 6 → Fin 3) (hA : R A) : W 7 A = T7 (A 0) (A 1) (A 2) (A 3) (A 4) (A 5) := by
-  rw [W_succ_R 6 A (fun B => T6 (B 0) (B 1) (B 2) (B 3) (B 4) (B 5)) W6 hA, vec_eta A]
+lemma W7 (A : Fin 6 → Fin 3) (hA : R A) : W 7 A = tv T7 A := by
+  rw [W_succ_R 6 A (tv T6) W6 hA, vec_eta A]
   exact check7 _ _ _ _ _ _ hA
 
-lemma W8 (A : Fin 6 → Fin 3) (hA : R A) : W 8 A = T8 (A 0) (A 1) (A 2) (A 3) (A 4) (A 5) := by
-  rw [W_succ_R 7 A (fun B => T7 (B 0) (B 1) (B 2) (B 3) (B 4) (B 5)) W7 hA, vec_eta A]
+lemma W8 (A : Fin 6 → Fin 3) (hA : R A) : W 8 A = tv T8 A := by
+  rw [W_succ_R 7 A (tv T7) W7 hA, vec_eta A]
   exact check8 _ _ _ _ _ _ hA
 
-lemma W9 (A : Fin 6 → Fin 3) (hA : R A) : W 9 A = T9 (A 0) (A 1) (A 2) (A 3) (A 4) (A 5) := by
-  rw [W_succ_R 8 A (fun B => T8 (B 0) (B 1) (B 2) (B 3) (B 4) (B 5)) W8 hA, vec_eta A]
+lemma W9 (A : Fin 6 → Fin 3) (hA : R A) : W 9 A = tv T9 A := by
+  rw [W_succ_R 8 A (tv T8) W8 hA, vec_eta A]
   exact check9 _ _ _ _ _ _ hA
 
-lemma W10 (A : Fin 6 → Fin 3) (hA : R A) : W 10 A = T10 (A 0) (A 1) (A 2) (A 3) (A 4) (A 5) := by
-  rw [W_succ_R 9 A (fun B => T9 (B 0) (B 1) (B 2) (B 3) (B 4) (B 5)) W9 hA, vec_eta A]
+lemma W10 (A : Fin 6 → Fin 3) (hA : R A) : W 10 A = tv T10 A := by
+  rw [W_succ_R 9 A (tv T9) W9 hA, vec_eta A]
   exact check10 _ _ _ _ _ _ hA
 
-lemma W11 (A : Fin 6 → Fin 3) (hA : R A) : W 11 A = T11 (A 0) (A 1) (A 2) (A 3) (A 4) (A 5) := by
-  rw [W_succ_R 10 A (fun B => T10 (B 0) (B 1) (B 2) (B 3) (B 4) (B 5)) W10 hA, vec_eta A]
+lemma W11 (A : Fin 6 → Fin 3) (hA : R A) : W 11 A = tv T11 A := by
+  rw [W_succ_R 10 A (tv T10) W10 hA, vec_eta A]
   exact check11 _ _ _ _ _ _ hA
 
-lemma W12 (A : Fin 6 → Fin 3) (hA : R A) : W 12 A = T12 (A 0) (A 1) (A 2) (A 3) (A 4) (A 5) := by
-  rw [W_succ_R 11 A (fun B => T11 (B 0) (B 1) (B 2) (B 3) (B 4) (B 5)) W11 hA, vec_eta A]
+lemma W12 (A : Fin 6 → Fin 3) (hA : R A) : W 12 A = tv T12 A := by
+  rw [W_succ_R 11 A (tv T11) W11 hA, vec_eta A]
   exact check12 _ _ _ _ _ _ hA
 
 lemma W_rec (n : ℕ) (A : Fin 6 → Fin 3) (hA : R A) :
     W (n + 13) A + W (n + 3) A + 45 * W (n + 5) A + 210 * W (n + 7) A + 210 * W (n + 9) A + 45 * W (n + 11) A = 10 * W (n + 4) A + 120 * W (n + 6) A + 252 * W (n + 8) A + 120 * W (n + 10) A + 10 * W (n + 12) A := by
   induction n generalizing A with
   | zero =>
-    rw [show (0 : ℕ) + 13 = 12 + 1 from rfl, W_succ_R 12 A (fun B => T12 (B 0) (B 1) (B 2) (B 3) (B 4) (B 5)) W12 hA, show (0 : ℕ) + 3 = 3 from rfl, W3 A hA, show (0 : ℕ) + 5 = 5 from rfl, W5 A hA, show (0 : ℕ) + 7 = 7 from rfl, W7 A hA, show (0 : ℕ) + 9 = 9 from rfl, W9 A hA, show (0 : ℕ) + 11 = 11 from rfl, W11 A hA, show (0 : ℕ) + 4 = 4 from rfl, W4 A hA, show (0 : ℕ) + 6 = 6 from rfl, W6 A hA, show (0 : ℕ) + 8 = 8 from rfl, W8 A hA, show (0 : ℕ) + 10 = 10 from rfl, W10 A hA, show (0 : ℕ) + 12 = 12 from rfl, W12 A hA, vec_eta A]
+    rw [show (0 : ℕ) + 13 = 12 + 1 from rfl, W_succ_R 12 A (tv T12) W12 hA, show (0 : ℕ) + 3 = 3 from rfl, W3 A hA, show (0 : ℕ) + 5 = 5 from rfl, W5 A hA, show (0 : ℕ) + 7 = 7 from rfl, W7 A hA, show (0 : ℕ) + 9 = 9 from rfl, W9 A hA, show (0 : ℕ) + 11 = 11 from rfl, W11 A hA, show (0 : ℕ) + 4 = 4 from rfl, W4 A hA, show (0 : ℕ) + 6 = 6 from rfl, W6 A hA, show (0 : ℕ) + 8 = 8 from rfl, W8 A hA, show (0 : ℕ) + 10 = 10 from rfl, W10 A hA, show (0 : ℕ) + 12 = 12 from rfl, W12 A hA, vec_eta A]
     exact base_check _ _ _ _ _ _ hA
   | succ n ih =>
     rw [W_succ (n + 13), W_succ (n + 3), W_succ (n + 5), W_succ (n + 7), W_succ (n + 9), W_succ (n + 11), W_succ (n + 4), W_succ (n + 6), W_succ (n + 8), W_succ (n + 10), W_succ (n + 12)]
@@ -498,7 +503,7 @@ theorem recur : ∀ n : ℕ, 12 < n → (a n : ℤ) = 10 * a (n - 1) - 45 * a (n
   intro n hn
   obtain ⟨j, rfl⟩ : ∃ j, n = j + 13 := ⟨n - 13, by omega⟩
   have h := a_rec_z j
-  simp only [show j + 13 - 1 = j + 12 by omega, show j + 13 - 2 = j + 11 by omega, show j + 13 - 3 = j + 10 by omega, show j + 13 - 4 = j + 9 by omega, show j + 13 - 5 = j + 8 by omega, show j + 13 - 6 = j + 7 by omega, show j + 13 - 7 = j + 6 by omega, show j + 13 - 8 = j + 5 by omega, show j + 13 - 9 = j + 4 by omega, show j + 13 - 10 = j + 3 by omega]
+  simp (disch := omega) only [Nat.add_sub_assoc, Nat.reduceSub, Nat.add_zero]
   linear_combination h
 
 /-- Barker's g.f. -/
@@ -515,76 +520,12 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) 
   ext n
   simp only [map_sub, map_add, coeff_mul_C, coeff_mul_X_pow', coeff_X_pow, hA, coeff_mk]
   rcases n with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | n
-  · simp
-  · simp [a_1] <;> norm_num
-  · simp [a_1, a_2] <;> norm_num
-  · simp [a_1, a_2, a_3] <;> norm_num
-  · simp [a_1, a_2, a_3, a_4] <;> norm_num
-  · simp [a_1, a_2, a_3, a_4, a_5] <;> norm_num
-  · simp [a_1, a_2, a_3, a_4, a_5, a_6] <;> norm_num
-  · simp [a_1, a_2, a_3, a_4, a_5, a_6, a_7] <;> norm_num
-  · simp [a_1, a_2, a_3, a_4, a_5, a_6, a_7, a_8] <;> norm_num
-  · simp [a_1, a_2, a_3, a_4, a_5, a_6, a_7, a_8, a_9] <;> norm_num
-  · simp [a_1, a_2, a_3, a_4, a_5, a_6, a_7, a_8, a_9, a_10] <;> norm_num
-  · simp [a_1, a_2, a_3, a_4, a_5, a_6, a_7, a_8, a_9, a_10, a_11] <;> norm_num
-  · simp [a_1, a_2, a_3, a_4, a_5, a_6, a_7, a_8, a_9, a_10, a_11, a_12] <;> norm_num
-  · have hz := a_rec_z (n + 0)
-    have hq : (a (n + 0 + 13) : ℚ) + (a (n + 0 + 3) : ℚ) + 45 * (a (n + 0 + 5) : ℚ) + 210 * (a (n + 0 + 7) : ℚ) + 210 * (a (n + 0 + 9) : ℚ) + 45 * (a (n + 0 + 11) : ℚ) = 10 * (a (n + 0 + 4) : ℚ) + 120 * (a (n + 0 + 6) : ℚ) + 252 * (a (n + 0 + 8) : ℚ) + 120 * (a (n + 0 + 10) : ℚ) + 10 * (a (n + 0 + 12) : ℚ) := by
+  all_goals try (solve | simp [a_1, a_2, a_3, a_4, a_5, a_6, a_7, a_8, a_9, a_10, a_11, a_12] <;> norm_num)
+  · have hz := a_rec_z n
+    have hq : (a (n + 13) : ℚ) + (a (n + 3) : ℚ) + 45 * (a (n + 5) : ℚ) + 210 * (a (n + 7) : ℚ) + 210 * (a (n + 9) : ℚ) + 45 * (a (n + 11) : ℚ) = 10 * (a (n + 4) : ℚ) + 120 * (a (n + 6) : ℚ) + 252 * (a (n + 8) : ℚ) + 120 * (a (n + 10) : ℚ) + 10 * (a (n + 12) : ℚ) := by
       exact_mod_cast hz
-    simp only [show n + 0 + 13 = n + 13 by omega, show n + 0 + 3 = n + 3 by omega, show n + 0 + 5 = n + 5 by omega, show n + 0 + 7 = n + 7 by omega, show n + 0 + 9 = n + 9 by omega, show n + 0 + 11 = n + 11 by omega, show n + 0 + 4 = n + 4 by omega, show n + 0 + 6 = n + 6 by omega, show n + 0 + 8 = n + 8 by omega, show n + 0 + 10 = n + 10 by omega, show n + 0 + 12 = n + 12 by omega] at hq
-    simp only [if_false, if_true, show ¬ (n + 13 = 0) by omega,
-      show 1 ≤ n + 13 by omega,
-      show ¬ (n + 13 - 1 = 0) by omega,
-      show n + 13 - 1 = n + 12 by omega,
-      show ¬ (n + 12 = 0) by omega,
-      show 2 ≤ n + 13 by omega,
-      show ¬ (n + 13 - 2 = 0) by omega,
-      show n + 13 - 2 = n + 11 by omega,
-      show ¬ (n + 11 = 0) by omega,
-      show 3 ≤ n + 13 by omega,
-      show ¬ (n + 13 - 3 = 0) by omega,
-      show n + 13 - 3 = n + 10 by omega,
-      show ¬ (n + 10 = 0) by omega,
-      show 4 ≤ n + 13 by omega,
-      show ¬ (n + 13 - 4 = 0) by omega,
-      show n + 13 - 4 = n + 9 by omega,
-      show ¬ (n + 9 = 0) by omega,
-      show 5 ≤ n + 13 by omega,
-      show ¬ (n + 13 - 5 = 0) by omega,
-      show n + 13 - 5 = n + 8 by omega,
-      show ¬ (n + 8 = 0) by omega,
-      show 6 ≤ n + 13 by omega,
-      show ¬ (n + 13 - 6 = 0) by omega,
-      show n + 13 - 6 = n + 7 by omega,
-      show ¬ (n + 7 = 0) by omega,
-      show 7 ≤ n + 13 by omega,
-      show ¬ (n + 13 - 7 = 0) by omega,
-      show n + 13 - 7 = n + 6 by omega,
-      show ¬ (n + 6 = 0) by omega,
-      show 8 ≤ n + 13 by omega,
-      show ¬ (n + 13 - 8 = 0) by omega,
-      show n + 13 - 8 = n + 5 by omega,
-      show ¬ (n + 5 = 0) by omega,
-      show 9 ≤ n + 13 by omega,
-      show ¬ (n + 13 - 9 = 0) by omega,
-      show n + 13 - 9 = n + 4 by omega,
-      show ¬ (n + 4 = 0) by omega,
-      show 10 ≤ n + 13 by omega,
-      show ¬ (n + 13 - 10 = 0) by omega,
-      show n + 13 - 10 = n + 3 by omega,
-      show ¬ (n + 3 = 0) by omega,
-      show ¬ (n + 13 = 1) by omega,
-      show ¬ (n + 13 = 2) by omega,
-      show ¬ (n + 13 = 3) by omega,
-      show ¬ (n + 13 = 4) by omega,
-      show ¬ (n + 13 = 5) by omega,
-      show ¬ (n + 13 = 6) by omega,
-      show ¬ (n + 13 = 7) by omega,
-      show ¬ (n + 13 = 8) by omega,
-      show ¬ (n + 13 = 9) by omega,
-      show ¬ (n + 13 = 10) by omega,
-      show ¬ (n + 13 = 11) by omega,
-      show ¬ (n + 13 = 12) by omega]
+    simp only [Nat.succ_eq_add_one, Nat.add_assoc, Nat.reduceAdd]
+    simp (disch := omega) only [if_pos, if_neg, Nat.add_sub_assoc, Nat.reduceSub, Nat.add_zero]
     linear_combination hq
 
 /-- Barker's conjectures: the g.f. and the recurrence. -/

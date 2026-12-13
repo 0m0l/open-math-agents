@@ -118,6 +118,10 @@ test("the leaderboard, the solved list and the profile apply the escrow to the d
   const p = mergeProfile(profile, "peeler", w, dbSolved, extra);
   assert.equal(p.points, 2);
   assert.equal(p.solutions[0].points, 0);
+  assert.equal(p.solutions[0].held, 19);
+  assert.equal(profile.solutions[0].held, undefined);
+  const ledgerOnly = mergeProfile(null, "peeler", w, [], extraCredits(w, []));
+  assert.equal(ledgerOnly.solutions.find(s => s.problem_id === "Demo.R1.H1").held, 19);
   // Nothing held: the database's answers come back as they are.
   const clean = replay([red(1, "Demo.R1", "author")]);
   const rows = [boardRow("honest", 40, 1)];

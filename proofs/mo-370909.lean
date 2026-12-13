@@ -48,8 +48,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_370909.main := by
   intro Ω _ μ _ f p hp hfm hf0 hf1 hint
   have hfi : Integrable f μ := by
     by_contra h
-    rw [integral_undef h] at hf1
-    norm_num at hf1
+    simp [integral_undef h] at hf1
   have hgi : Integrable (fun x => |f x - 1|) μ := (hfi.sub (integrable_const 1)).abs
   have hIp : 0 ≤ ∫ x, |f x - 1| ^ p ∂μ :=
     integral_nonneg (fun x => Real.rpow_nonneg (abs_nonneg _) _)
@@ -61,19 +60,15 @@ theorem OMA.solution : type_of% @OMA.S_mo_370909.main := by
   have hL1 : ∫ x, |f x - 1| ∂μ ≤ (∫ x, |f x - 1| ^ p ∂μ) ^ (1 / p) := by
     simpa only [one_div] using
       (Real.le_rpow_inv_iff_of_pos hI1 hIp (by linarith : 0 < p)).2 hJ
-  have hRnn : 0 ≤ 2 * (∫ x, |f x - 1| ^ p ∂μ) ^ (1 / p) + 2 / (p - 1) * ∫ x, |f x - 1| ^ p ∂μ := by
-    have hs : 0 < p - 1 := by linarith
-    have := Real.rpow_nonneg hIp (1 / p)
-    positivity
+  have hs : 0 < p - 1 := by linarith
+  have := Real.rpow_nonneg hIp (1 / p)
   by_cases hfl : Integrable (fun x => f x * Real.log (f x)) μ
-  · have hb : Integrable (fun x => 2 * |f x - 1| + 2 / (p - 1) * |f x - 1| ^ p) μ :=
-      (hgi.const_mul 2).add (hint.const_mul _)
-    calc ∫ x, f x * Real.log (f x) ∂μ
+  · calc ∫ x, f x * Real.log (f x) ∂μ
         ≤ ∫ x, (2 * |f x - 1| + 2 / (p - 1) * |f x - 1| ^ p) ∂μ :=
-          integral_mono hfl hb (fun x => pointwise (f x) p (hf0 x) hp)
+          integral_mono hfl ((hgi.const_mul 2).add (hint.const_mul _)) fun x => pointwise (f x) p (hf0 x) hp
       _ = 2 * ∫ x, |f x - 1| ∂μ + 2 / (p - 1) * ∫ x, |f x - 1| ^ p ∂μ := by
           rw [integral_add (hgi.const_mul 2) (hint.const_mul _), integral_const_mul,
             integral_const_mul]
       _ ≤ _ := by linarith
   · rw [integral_undef hfl]
-    exact hRnn
+    positivity

@@ -1,22 +1,12 @@
 import OMAStatements.S_mo_93851
 import Mathlib
 open OMA.S_mo_93851
- theorem OMA.solution : type_of% @OMA.S_mo_93851.main := by
-  refine ⟨?_, ?_, ?_⟩
-  · intro x y z w hy hx hz hw
-    simp_all
-  · intro y z w hy hz hw
-    simpa [mul_eq_zero, pow_eq_zero_iff] using And.intro hy (And.intro hz hw)
-  · rintro ⟨F, hF⟩
-    have hy : (MvPolynomial.X (1 : Fin 4) : R) ∈ J := Ideal.subset_span (by simp)
-    have hq : Ideal.Quotient.mk J (MvPolynomial.X (1 : Fin 4)) = 0 := Ideal.Quotient.eq_zero_iff_mem.mpr hy
-    have he := hF (MvPolynomial.X (1 : Fin 4))
-    have hz := hF 0
-    simp only [map_zero] at hz
-    rw [hq, hz] at he
-    have hx : (Polynomial.X : Polynomial ℂ) ∈ K := by
-      apply Ideal.Quotient.eq_zero_iff_mem.mp
-      simpa [restrict] using he.symm
-    have hd : (Polynomial.X : Polynomial ℂ)^2 ∣ Polynomial.X := Ideal.mem_span_singleton.mp hx
-    have hn := Polynomial.natDegree_le_of_dvd hd (Polynomial.X_ne_zero (R := ℂ))
-    norm_num at hn
+theorem OMA.solution : type_of% @OMA.S_mo_93851.main := by
+  refine ⟨fun x y z w hy hx hz hw => by simp_all, fun y z w hy hz hw => by simp_all, fun ⟨F, hF⟩ => ?_⟩
+  have he := hF (MvPolynomial.X 1)
+  have hq : Ideal.Quotient.mk J (MvPolynomial.X 1) = 0 := Ideal.Quotient.eq_zero_iff_mem.2 (Ideal.subset_span (by simp))
+  rw [hq, ← map_zero (Ideal.Quotient.mk J), hF, eq_comm] at he
+  simp [restrict] at he
+  rw [Ideal.Quotient.eq_zero_iff_mem, K, Ideal.mem_span_singleton] at he
+  have := Polynomial.natDegree_le_of_dvd he Polynomial.X_ne_zero
+  norm_num at this

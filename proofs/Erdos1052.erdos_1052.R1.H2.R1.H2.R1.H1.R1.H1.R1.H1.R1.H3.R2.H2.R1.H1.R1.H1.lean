@@ -71,29 +71,29 @@ private lemma pr_823 : Nat.Prime 823 := by decide +kernel
 private lemma pr_1409 : Nat.Prime 1409 := by
   refine lucas_primality 1409 (3 : ZMod 1409) (by rw [show 1409 - 1 = 1408 by norm_num]; reduce_mod_char) ?_
   intro q hq hqdvd
-  have hcov : q ∈ ([2, 11] : List ℕ) := by
+  have hcov : q ∈ [2, 11] := by
     refine prod_dvd_cov 1408 [2, 11] [7, 1] (by norm_num) ?_ q hq hqdvd
     intro r hr
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    simp at hr
     rcases hr with rfl | rfl
     · exact pr_2
     · exact pr_11
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hcov
+  simp at hcov
   rcases hcov with rfl | rfl
   · rw [show (1409 - 1) / 2 = 704 by norm_num]; exact zmod_ne_one_of_eq (r := 1408) (by reduce_mod_char) (by norm_num)
   · rw [show (1409 - 1) / 11 = 128 by norm_num]; exact zmod_ne_one_of_eq (r := 992) (by reduce_mod_char) (by norm_num)
 private lemma pr_1783 : Nat.Prime 1783 := by
   refine lucas_primality 1783 (10 : ZMod 1783) (by rw [show 1783 - 1 = 1782 by norm_num]; reduce_mod_char) ?_
   intro q hq hqdvd
-  have hcov : q ∈ ([2, 3, 11] : List ℕ) := by
+  have hcov : q ∈ [2, 3, 11] := by
     refine prod_dvd_cov 1782 [2, 3, 11] [1, 4, 1] (by norm_num) ?_ q hq hqdvd
     intro r hr
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    simp at hr
     rcases hr with rfl | rfl | rfl
     · exact pr_2
     · exact pr_3
     · exact pr_11
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hcov
+  simp at hcov
   rcases hcov with rfl | rfl | rfl
   · rw [show (1783 - 1) / 2 = 891 by norm_num]; exact zmod_ne_one_of_eq (r := 1782) (by reduce_mod_char) (by norm_num)
   · rw [show (1783 - 1) / 3 = 594 by norm_num]; exact zmod_ne_one_of_eq (r := 1589) (by reduce_mod_char) (by norm_num)
@@ -101,15 +101,15 @@ private lemma pr_1783 : Nat.Prime 1783 := by
 private lemma pr_2203 : Nat.Prime 2203 := by
   refine lucas_primality 2203 (5 : ZMod 2203) (by rw [show 2203 - 1 = 2202 by norm_num]; reduce_mod_char) ?_
   intro q hq hqdvd
-  have hcov : q ∈ ([2, 3, 367] : List ℕ) := by
+  have hcov : q ∈ [2, 3, 367] := by
     refine prod_dvd_cov 2202 [2, 3, 367] [1, 1, 1] (by norm_num) ?_ q hq hqdvd
     intro r hr
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    simp at hr
     rcases hr with rfl | rfl | rfl
     · exact pr_2
     · exact pr_3
     · exact pr_367
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hcov
+  simp at hcov
   rcases hcov with rfl | rfl | rfl
   · rw [show (2203 - 1) / 2 = 1101 by norm_num]; exact zmod_ne_one_of_eq (r := 2202) (by reduce_mod_char) (by norm_num)
   · rw [show (2203 - 1) / 3 = 734 by norm_num]; exact zmod_ne_one_of_eq (r := 285) (by reduce_mod_char) (by norm_num)
@@ -117,15 +117,15 @@ private lemma pr_2203 : Nat.Prime 2203 := by
 private lemma pr_12497 : Nat.Prime 12497 := by
   refine lucas_primality 12497 (3 : ZMod 12497) (by rw [show 12497 - 1 = 12496 by norm_num]; reduce_mod_char) ?_
   intro q hq hqdvd
-  have hcov : q ∈ ([2, 11, 71] : List ℕ) := by
+  have hcov : q ∈ [2, 11, 71] := by
     refine prod_dvd_cov 12496 [2, 11, 71] [4, 1, 1] (by norm_num) ?_ q hq hqdvd
     intro r hr
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    simp at hr
     rcases hr with rfl | rfl | rfl
     · exact pr_2
     · exact pr_11
     · exact pr_71
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hcov
+  simp at hcov
   rcases hcov with rfl | rfl | rfl
   · rw [show (12497 - 1) / 2 = 6248 by norm_num]; exact zmod_ne_one_of_eq (r := 12496) (by reduce_mod_char) (by norm_num)
   · rw [show (12497 - 1) / 11 = 1136 by norm_num]; exact zmod_ne_one_of_eq (r := 5687) (by reduce_mod_char) (by norm_num)
@@ -133,29 +133,29 @@ private lemma pr_12497 : Nat.Prime 12497 := by
 private lemma pr_52673 : Nat.Prime 52673 := by
   refine lucas_primality 52673 (3 : ZMod 52673) (by rw [show 52673 - 1 = 52672 by norm_num]; reduce_mod_char) ?_
   intro q hq hqdvd
-  have hcov : q ∈ ([2, 823] : List ℕ) := by
+  have hcov : q ∈ [2, 823] := by
     refine prod_dvd_cov 52672 [2, 823] [6, 1] (by norm_num) ?_ q hq hqdvd
     intro r hr
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    simp at hr
     rcases hr with rfl | rfl
     · exact pr_2
     · exact pr_823
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hcov
+  simp at hcov
   rcases hcov with rfl | rfl
   · rw [show (52673 - 1) / 2 = 26336 by norm_num]; exact zmod_ne_one_of_eq (r := 52672) (by reduce_mod_char) (by norm_num)
   · rw [show (52673 - 1) / 823 = 64 by norm_num]; exact zmod_ne_one_of_eq (r := 26011) (by reduce_mod_char) (by norm_num)
 private lemma pr_1896229 : Nat.Prime 1896229 := by
   refine lucas_primality 1896229 (2 : ZMod 1896229) (by rw [show 1896229 - 1 = 1896228 by norm_num]; reduce_mod_char) ?_
   intro q hq hqdvd
-  have hcov : q ∈ ([2, 3, 52673] : List ℕ) := by
+  have hcov : q ∈ [2, 3, 52673] := by
     refine prod_dvd_cov 1896228 [2, 3, 52673] [2, 2, 1] (by norm_num) ?_ q hq hqdvd
     intro r hr
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    simp at hr
     rcases hr with rfl | rfl | rfl
     · exact pr_2
     · exact pr_3
     · exact pr_52673
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hcov
+  simp at hcov
   rcases hcov with rfl | rfl | rfl
   · rw [show (1896229 - 1) / 2 = 948114 by norm_num]; exact zmod_ne_one_of_eq (r := 1896228) (by reduce_mod_char) (by norm_num)
   · rw [show (1896229 - 1) / 3 = 632076 by norm_num]; exact zmod_ne_one_of_eq (r := 1634291) (by reduce_mod_char) (by norm_num)
@@ -163,16 +163,16 @@ private lemma pr_1896229 : Nat.Prime 1896229 := by
 private lemma pr_6939437 : Nat.Prime 6939437 := by
   refine lucas_primality 6939437 (2 : ZMod 6939437) (by rw [show 6939437 - 1 = 6939436 by norm_num]; reduce_mod_char) ?_
   intro q hq hqdvd
-  have hcov : q ∈ ([2, 7, 139, 1783] : List ℕ) := by
+  have hcov : q ∈ [2, 7, 139, 1783] := by
     refine prod_dvd_cov 6939436 [2, 7, 139, 1783] [2, 1, 1, 1] (by norm_num) ?_ q hq hqdvd
     intro r hr
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    simp at hr
     rcases hr with rfl | rfl | rfl | rfl
     · exact pr_2
     · exact pr_7
     · exact pr_139
     · exact pr_1783
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hcov
+  simp at hcov
   rcases hcov with rfl | rfl | rfl | rfl
   · rw [show (6939437 - 1) / 2 = 3469718 by norm_num]; exact zmod_ne_one_of_eq (r := 6939436) (by reduce_mod_char) (by norm_num)
   · rw [show (6939437 - 1) / 7 = 991348 by norm_num]; exact zmod_ne_one_of_eq (r := 4173844) (by reduce_mod_char) (by norm_num)
@@ -181,30 +181,30 @@ private lemma pr_6939437 : Nat.Prime 6939437 := by
 private lemma pr_55515497 : Nat.Prime 55515497 := by
   refine lucas_primality 55515497 (3 : ZMod 55515497) (by rw [show 55515497 - 1 = 55515496 by norm_num]; reduce_mod_char) ?_
   intro q hq hqdvd
-  have hcov : q ∈ ([2, 6939437] : List ℕ) := by
+  have hcov : q ∈ [2, 6939437] := by
     refine prod_dvd_cov 55515496 [2, 6939437] [3, 1] (by norm_num) ?_ q hq hqdvd
     intro r hr
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    simp at hr
     rcases hr with rfl | rfl
     · exact pr_2
     · exact pr_6939437
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hcov
+  simp at hcov
   rcases hcov with rfl | rfl
   · rw [show (55515497 - 1) / 2 = 27757748 by norm_num]; exact zmod_ne_one_of_eq (r := 55515496) (by reduce_mod_char) (by norm_num)
   · rw [show (55515497 - 1) / 6939437 = 8 by norm_num]; exact zmod_ne_one_of_eq (r := 6561) (by reduce_mod_char) (by norm_num)
 private lemma pr_18533742247 : Nat.Prime 18533742247 := by
   refine lucas_primality 18533742247 (6 : ZMod 18533742247) (by rw [show 18533742247 - 1 = 18533742246 by norm_num]; reduce_mod_char) ?_
   intro q hq hqdvd
-  have hcov : q ∈ ([2, 3, 181, 1896229] : List ℕ) := by
+  have hcov : q ∈ [2, 3, 181, 1896229] := by
     refine prod_dvd_cov 18533742246 [2, 3, 181, 1896229] [1, 3, 1, 1] (by norm_num) ?_ q hq hqdvd
     intro r hr
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    simp at hr
     rcases hr with rfl | rfl | rfl | rfl
     · exact pr_2
     · exact pr_3
     · exact pr_181
     · exact pr_1896229
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hcov
+  simp at hcov
   rcases hcov with rfl | rfl | rfl | rfl
   · rw [show (18533742247 - 1) / 2 = 9266871123 by norm_num]; exact zmod_ne_one_of_eq (r := 18533742246) (by reduce_mod_char) (by norm_num)
   · rw [show (18533742247 - 1) / 3 = 6177914082 by norm_num]; exact zmod_ne_one_of_eq (r := 17436423204) (by reduce_mod_char) (by norm_num)
@@ -213,16 +213,16 @@ private lemma pr_18533742247 : Nat.Prime 18533742247 := by
 private lemma pr_733803839347 : Nat.Prime 733803839347 := by
   refine lucas_primality 733803839347 (2 : ZMod 733803839347) (by rw [show 733803839347 - 1 = 733803839346 by norm_num]; reduce_mod_char) ?_
   intro q hq hqdvd
-  have hcov : q ∈ ([2, 3, 2203, 55515497] : List ℕ) := by
+  have hcov : q ∈ [2, 3, 2203, 55515497] := by
     refine prod_dvd_cov 733803839346 [2, 3, 2203, 55515497] [1, 1, 1, 1] (by norm_num) ?_ q hq hqdvd
     intro r hr
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    simp at hr
     rcases hr with rfl | rfl | rfl | rfl
     · exact pr_2
     · exact pr_3
     · exact pr_2203
     · exact pr_55515497
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hcov
+  simp at hcov
   rcases hcov with rfl | rfl | rfl | rfl
   · rw [show (733803839347 - 1) / 2 = 366901919673 by norm_num]; exact zmod_ne_one_of_eq (r := 733803839346) (by reduce_mod_char) (by norm_num)
   · rw [show (733803839347 - 1) / 3 = 244601279782 by norm_num]; exact zmod_ne_one_of_eq (r := 401179229705) (by reduce_mod_char) (by norm_num)
@@ -231,16 +231,16 @@ private lemma pr_733803839347 : Nat.Prime 733803839347 := by
 private lemma pr_116503103764643 : Nat.Prime 116503103764643 := by
   refine lucas_primality 116503103764643 (2 : ZMod 116503103764643) (by rw [show 116503103764643 - 1 = 116503103764642 by norm_num]; reduce_mod_char) ?_
   intro q hq hqdvd
-  have hcov : q ∈ ([2, 7, 449, 18533742247] : List ℕ) := by
+  have hcov : q ∈ [2, 7, 449, 18533742247] := by
     refine prod_dvd_cov 116503103764642 [2, 7, 449, 18533742247] [1, 1, 1, 1] (by norm_num) ?_ q hq hqdvd
     intro r hr
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    simp at hr
     rcases hr with rfl | rfl | rfl | rfl
     · exact pr_2
     · exact pr_7
     · exact pr_449
     · exact pr_18533742247
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hcov
+  simp at hcov
   rcases hcov with rfl | rfl | rfl | rfl
   · rw [show (116503103764643 - 1) / 2 = 58251551882321 by norm_num]; exact zmod_ne_one_of_eq (r := 116503103764642) (by reduce_mod_char) (by norm_num)
   · rw [show (116503103764643 - 1) / 7 = 16643300537806 by norm_num]; exact zmod_ne_one_of_eq (r := 10593569056013) (by reduce_mod_char) (by norm_num)
@@ -249,31 +249,31 @@ private lemma pr_116503103764643 : Nat.Prime 116503103764643 := by
 private lemma pr_59649589127497217 : Nat.Prime 59649589127497217 := by
   refine lucas_primality 59649589127497217 (3 : ZMod 59649589127497217) (by rw [show 59649589127497217 - 1 = 59649589127497216 by norm_num]; reduce_mod_char) ?_
   intro q hq hqdvd
-  have hcov : q ∈ ([2, 116503103764643] : List ℕ) := by
+  have hcov : q ∈ [2, 116503103764643] := by
     refine prod_dvd_cov 59649589127497216 [2, 116503103764643] [9, 1] (by norm_num) ?_ q hq hqdvd
     intro r hr
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    simp at hr
     rcases hr with rfl | rfl
     · exact pr_2
     · exact pr_116503103764643
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hcov
+  simp at hcov
   rcases hcov with rfl | rfl
   · rw [show (59649589127497217 - 1) / 2 = 29824794563748608 by norm_num]; exact zmod_ne_one_of_eq (r := 59649589127497216) (by reduce_mod_char) (by norm_num)
   · rw [show (59649589127497217 - 1) / 116503103764643 = 512 by norm_num]; exact zmod_ne_one_of_eq (r := 20416608684428934) (by reduce_mod_char) (by norm_num)
 private lemma pr_5704689200685129054721 : Nat.Prime 5704689200685129054721 := by
   refine lucas_primality 5704689200685129054721 (21 : ZMod 5704689200685129054721) (by rw [show 5704689200685129054721 - 1 = 5704689200685129054720 by norm_num]; reduce_mod_char) ?_
   intro q hq hqdvd
-  have hcov : q ∈ ([2, 3, 5, 12497, 733803839347] : List ℕ) := by
+  have hcov : q ∈ [2, 3, 5, 12497, 733803839347] := by
     refine prod_dvd_cov 5704689200685129054720 [2, 3, 5, 12497, 733803839347] [9, 5, 1, 1, 1] (by norm_num) ?_ q hq hqdvd
     intro r hr
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    simp at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl
     · exact pr_2
     · exact pr_3
     · exact pr_5
     · exact pr_12497
     · exact pr_733803839347
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hcov
+  simp at hcov
   rcases hcov with rfl | rfl | rfl | rfl | rfl
   · rw [show (5704689200685129054721 - 1) / 2 = 2852344600342564527360 by norm_num]; exact zmod_ne_one_of_eq (r := 5704689200685129054720) (by reduce_mod_char) (by norm_num)
   · rw [show (5704689200685129054721 - 1) / 3 = 1901563066895043018240 by norm_num]; exact zmod_ne_one_of_eq (r := 2079877874432748107725) (by reduce_mod_char) (by norm_num)

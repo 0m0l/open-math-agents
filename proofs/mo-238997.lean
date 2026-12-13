@@ -29,18 +29,15 @@ theorem OMA.solution : type_of% @OMA.S_mo_238997.main := by
       exact H x y (x + h) (y + h) hx hy hxh hyh hxy (by ring) (by linarith)
   · intro hfc hgc hfd hgd hdisj
     intro h k x y hxy hx hy hxh hyh heq hne
-    have hsub1 : Icc x y ⊆ Icc a b := Icc_subset_Icc hx.1 hy.2
     have hsub2 : Ioo x y ⊆ Ioo a b := Ioo_subset_Ioo hx.1 hy.2
-    have hsub3 : Icc (x + h) (y + h) ⊆ Icc c d := Icc_subset_Icc hxh.1 hyh.2
     have hsub4 : Ioo (x + h) (y + h) ⊆ Ioo c d := Ioo_subset_Ioo hxh.1 hyh.2
-    obtain ⟨ξ, hξ, hfξ⟩ := exists_deriv_eq_slope f hxy (hfc.mono hsub1) (hfd.mono hsub2)
+    obtain ⟨ξ, hξ, hfξ⟩ := exists_deriv_eq_slope f hxy (hfc.mono (Icc_subset_Icc hx.1 hy.2)) (hfd.mono hsub2)
     have hxy' : x + h < y + h := by linarith
-    obtain ⟨η, hη, hgη⟩ := exists_deriv_eq_slope g hxy' (hgc.mono hsub3) (hgd.mono hsub4)
+    obtain ⟨η, hη, hgη⟩ := exists_deriv_eq_slope g hxy' (hgc.mono (Icc_subset_Icc hxh.1 hyh.2)) (hgd.mono hsub4)
     have key : deriv f ξ = deriv g η := by
       rw [hfξ, hgη]
       have e1 : (y + h) - (x + h) = y - x := by ring
       have e2 : g (y + h) - g (x + h) = f y - f x := by linarith
       rw [e1, e2]
-    have m1 : deriv f ξ ∈ deriv f '' Ioo a b := ⟨ξ, hsub2 hξ, rfl⟩
-    have m2 : deriv f ξ ∈ deriv g '' Ioo c d := ⟨η, hsub4 hη, key.symm⟩
-    exact Set.disjoint_left.1 hdisj m1 m2
+    exact Set.disjoint_left.1 hdisj ⟨ξ, hsub2 hξ, rfl⟩ ⟨η, hsub4 hη, key.symm⟩
+

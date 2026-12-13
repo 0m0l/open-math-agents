@@ -1,46 +1,26 @@
 import OMAStatements.S_mo_182345
-import Mathlib
-
 open MeasureTheory
 
-open OMA.S_mo_182345
-
-
-
+set_option maxHeartbeats 1200000 in
+/-- The semigroup may vanish for every positive time. The integral then sees only a null set. -/
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_182345.main) := by
   intro h
-  let Z : ℝ → ℝ →L[ℝ] ℝ := fun t => Real.exp (-2 * t) • ContinuousLinearMap.id ℝ ℝ
-  have hZ (t f : ℝ) : Z t f = Real.exp (-2 * t) * f := by simp [Z]
-  have hzero : Z 0 = ContinuousLinearMap.id ℝ ℝ := by simp [Z]
-  have hsemigroup (t u : ℝ) (_ : 0 ≤ t) (_ : 0 ≤ u) : Z (t + u) = (Z t).comp (Z u) := by
-    apply ContinuousLinearMap.ext
-    intro x
-    rw [ContinuousLinearMap.comp_apply,hZ,hZ,hZ,show -2 * (t+u) = -2*t + -2*u by ring,Real.exp_add]
-    ring
-  have hpositive (t : ℝ) (_ : 0 ≤ t) (f : ℝ) (hf : 0 ≤ f) : 0 ≤ Z t f := by
-    rw [hZ]
-    exact mul_nonneg (Real.exp_pos _).le hf
-  let g : ℝ → ℝ := fun s => Real.exp (-2 * (1 - s)) + Real.exp (-2 * (1 + s))
-  have hg : Continuous g := by unfold g; fun_prop
-  have hEq : (fun s : ℝ => Z (1-s) 1 + Z (1+s) 1) = g := by
-    funext s
-    simp only [g, hZ, mul_one]
-  have hInt : IntervalIntegrable (fun s : ℝ => Z (1-s) 1 + Z (1+s) 1) volume 0 1 :=
-    hEq ▸ hg.intervalIntegrable 0 1
-  have hBad := h ℝ (fun x y hxy => by simpa only [Real.norm_eq_abs] using hxy)
-    Z hzero hsemigroup hpositive 1 zero_le_one hInt
-  let B : ℝ → ℝ := fun t => Real.exp (-2*t)
-  have hB : Continuous B := by unfold B; fun_prop
-  have hMinus : Continuous (fun s : ℝ => B (1-s)) := hB.comp (continuous_const.sub continuous_id)
-  have hPlus : Continuous (fun s : ℝ => B (1+s)) := hB.comp (continuous_const.add continuous_id)
-  rw [hEq] at hBad
-  change 0 ≤ (∫ s in (0 : ℝ)..1, B (1-s) + B (1+s)) - 1 at hBad
-  rw [intervalIntegral.integral_add (hMinus.intervalIntegrable 0 1) (hPlus.intervalIntegrable 0 1),
-    intervalIntegral.integral_comp_sub_left B 1, intervalIntegral.integral_comp_add_left B 1] at hBad
-  norm_num at hBad
-  rw [intervalIntegral.integral_add_adjacent_intervals
-    (hB.intervalIntegrable 0 1) (hB.intervalIntegrable 1 2)] at hBad
-  unfold B at hBad
-  rw [intervalIntegral.integral_comp_mul_left Real.exp (by norm_num : (-2 : ℝ) ≠ 0), integral_exp] at hBad
-  norm_num at hBad
-  linarith [Real.exp_pos (-4)]
+  let Z (t : ℝ) : ℝ →L[ℝ] ℝ := if t = 0 then ContinuousLinearMap.id ℝ ℝ else 0
+  have sem (t u : ℝ) (ht : 0 ≤ t) (hu : 0 ≤ u) : Z (t+u) = (Z t).comp (Z u) := by
+    by_cases a : t = 0
+    · subst t; simp [Z]
+    by_cases b : u = 0
+    · subst u; simp [Z]
+    have c : t+u ≠ 0 := by intro he; apply a; linarith
+    simp [Z,a,b,c]
+  have ae : (fun s : ℝ => Z (1-s) 1 + Z (1+s) 1) =ᵐ[volume] 0 := by
+    filter_upwards [volume.ae_ne (1 : ℝ), volume.ae_ne (-1 : ℝ)] with x h₁ h₂
+    simp [Z, show 1-x ≠ 0 by intro hh; apply h₁; linarith, show 1+x ≠ 0 by intro hh; apply h₂; linarith]
+  have integrable : IntervalIntegrable (fun s : ℝ => Z (1-s) 1 + Z (1+s) 1) volume 0 1 :=
+    (intervalIntegrable_const (c := (0 : ℝ))).congr_ae (ae_restrict_of_ae ae.symm)
+  have bad : 0 ≤ (∫ s in (0:ℝ)..1, Z (1-s) 1 + Z (1+s) 1) - 1 := h ℝ (fun _ _ hxy => by simpa only [Real.norm_eq_abs] using hxy) Z
+    (by simp [Z]) sem (by intro t ht f hf; by_cases e : t = 0 <;> simp [Z,e,hf]) 1 zero_le_one
+    integrable
+  rw [intervalIntegral.integral_congr_ae (ae.mono fun _ hx _ => hx)] at bad
+  change 0 ≤ (∫ _ in (0:ℝ)..1, (0:ℝ)) - 1 at bad
+  norm_num at bad

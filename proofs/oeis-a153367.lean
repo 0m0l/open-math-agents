@@ -1,28 +1,19 @@
 import OMAStatements.S_oeis_a153367
-import Mathlib
+
+private def adjWalk : ℕ → Fin 9 → ℤ
+  | 0, _ => 1
+  | n + 1, b =>
+    ∑ d : Fin 9, (if b.val = d.val + 1 ∨ d.val = b.val + 1 then 1 else 0) * adjWalk n d
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+private theorem initialRecurrence : ∀ b, adjWalk 5 b - 5 * adjWalk 3 b + 5 * adjWalk 1 b = 0 := by
+  decide +kernel
 
 open OMA.S_oeis_a153367 in
 set_option maxHeartbeats 4000000 in
 set_option maxRecDepth 100000 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a153367.main := by
-  have hs0 : ∀ d : Fin 9, (∑ c' : Fin 9, (if ((d).val = (c').val + 1 ∨ (c').val = (d).val + 1) then (1 : ℤ) else 0) * ([1, 1, 1, 1, 1, 1, 1, 1, 1] : List ℤ).getD c'.val 0) = ([1, 2, 2, 2, 2, 2, 2, 2, 1] : List ℤ).getD d.val 0 := by
-    decide +kernel
-  have hs1 : ∀ d : Fin 9, (∑ c' : Fin 9, (if ((d).val = (c').val + 1 ∨ (c').val = (d).val + 1) then (1 : ℤ) else 0) * ([1, 2, 2, 2, 2, 2, 2, 2, 1] : List ℤ).getD c'.val 0) = ([2, 3, 4, 4, 4, 4, 4, 3, 2] : List ℤ).getD d.val 0 := by
-    decide +kernel
-  have hs2 : ∀ d : Fin 9, (∑ c' : Fin 9, (if ((d).val = (c').val + 1 ∨ (c').val = (d).val + 1) then (1 : ℤ) else 0) * ([2, 3, 4, 4, 4, 4, 4, 3, 2] : List ℤ).getD c'.val 0) = ([3, 6, 7, 8, 8, 8, 7, 6, 3] : List ℤ).getD d.val 0 := by
-    decide +kernel
-  have hs3 : ∀ d : Fin 9, (∑ c' : Fin 9, (if ((d).val = (c').val + 1 ∨ (c').val = (d).val + 1) then (1 : ℤ) else 0) * ([3, 6, 7, 8, 8, 8, 7, 6, 3] : List ℤ).getD c'.val 0) = ([6, 10, 14, 15, 16, 15, 14, 10, 6] : List ℤ).getD d.val 0 := by
-    decide +kernel
-  have hs4 : ∀ d : Fin 9, (∑ c' : Fin 9, (if ((d).val = (c').val + 1 ∨ (c').val = (d).val + 1) then (1 : ℤ) else 0) * ([6, 10, 14, 15, 16, 15, 14, 10, 6] : List ℤ).getD c'.val 0) = ([10, 20, 25, 30, 30, 30, 25, 20, 10] : List ℤ).getD d.val 0 := by
-    decide +kernel
-  have hbase : ∀ d : Fin 9, ([10, 20, 25, 30, 30, 30, 25, 20, 10] : List ℤ).getD d.val 0 - 5 * ([3, 6, 7, 8, 8, 8, 7, 6, 3] : List ℤ).getD d.val 0 + 5 * ([1, 2, 2, 2, 2, 2, 2, 2, 1] : List ℤ).getD d.val 0 = 0 := by
-    decide +kernel
-  have hsum0 : (∑ d : Fin 9, (if d.val % 2 = 1 then ([1, 1, 1, 1, 1, 1, 1, 1, 1] : List ℤ).getD d.val 0 else 0)) = 4 := by
-    decide +kernel
-  have hsum1 : (∑ d : Fin 9, (if d.val % 2 = 1 then ([2, 3, 4, 4, 4, 4, 4, 3, 2] : List ℤ).getD d.val 0 else 0)) = 14 := by
-    decide +kernel
-  have hsum2 : (∑ d : Fin 9, (if d.val % 2 = 1 then ([6, 10, 14, 15, 16, 15, 14, 10, 6] : List ℤ).getD d.val 0 else 0)) = 50 := by
-    decide +kernel
   have Lcons : ∀ (n : ℕ) (b : Fin 9) (y : Fin (n + 1) → Fin 9),
       (∀ i : Fin (n + 1), (((Fin.cons b y : Fin (n + 2) → Fin 9) i.castSucc).val = ((Fin.cons b y : Fin (n + 2) → Fin 9) i.succ).val + 1 ∨ ((Fin.cons b y : Fin (n + 2) → Fin 9) i.succ).val = ((Fin.cons b y : Fin (n + 2) → Fin 9) i.castSucc).val + 1)) ↔
         ((b).val = (y 0).val + 1 ∨ (y 0).val = (b).val + 1) ∧ ∀ i : Fin n, ((y i.castSucc).val = (y i.succ).val + 1 ∨ (y i.succ).val = (y i.castSucc).val + 1) := by
@@ -170,43 +161,16 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a153367.main := by
         exact hb (h3 ▸ h2)
       rw [this]
       simp
-  have hT0 : ∀ d : Fin 9, c 0 d = ([1, 1, 1, 1, 1, 1, 1, 1, 1] : List ℤ).getD d.val 0 := by
-    intro d
-    rw [L2]
-    revert d
-    decide +kernel
-  have hT1 : ∀ d : Fin 9, c 1 d = ([1, 2, 2, 2, 2, 2, 2, 2, 1] : List ℤ).getD d.val 0 := by
-    intro d
-    rw [show c 1 = c (0 + 1) from rfl, L3]
-    simp only [hT0]
-    exact hs0 d
-  have hT2 : ∀ d : Fin 9, c 2 d = ([2, 3, 4, 4, 4, 4, 4, 3, 2] : List ℤ).getD d.val 0 := by
-    intro d
-    rw [show c 2 = c (1 + 1) from rfl, L3]
-    simp only [hT1]
-    exact hs1 d
-  have hT3 : ∀ d : Fin 9, c 3 d = ([3, 6, 7, 8, 8, 8, 7, 6, 3] : List ℤ).getD d.val 0 := by
-    intro d
-    rw [show c 3 = c (2 + 1) from rfl, L3]
-    simp only [hT2]
-    exact hs2 d
-  have hT4 : ∀ d : Fin 9, c 4 d = ([6, 10, 14, 15, 16, 15, 14, 10, 6] : List ℤ).getD d.val 0 := by
-    intro d
-    rw [show c 4 = c (3 + 1) from rfl, L3]
-    simp only [hT3]
-    exact hs3 d
-  have hT5 : ∀ d : Fin 9, c 5 d = ([10, 20, 25, 30, 30, 30, 25, 20, 10] : List ℤ).getD d.val 0 := by
-    intro d
-    rw [show c 5 = c (4 + 1) from rfl, L3]
-    simp only [hT4]
-    exact hs4 d
+  have table (n : ℕ) (b : Fin 9) : c n b = adjWalk n b := by
+    induction n generalizing b with
+    | zero => exact L2 b
+    | succ n ih => rw [L3, adjWalk]; simp only [ih]
   have hrec : ∀ (n : ℕ) (b : Fin 9), c (n + 5) b - 5 * c (n + 3) b + 5 * c (n + 1) b = 0 := by
     intro n
     induction n with
     | zero =>
       intro b
-      simp only [Nat.zero_add, hT1, hT3, hT5]
-      exact hbase b
+      simpa only [Nat.zero_add, table] using initialRecurrence b
     | succ n ih =>
       intro b
       show c (n + 5 + 1) b - 5 * c (n + 3 + 1) b + 5 * c (n + 1 + 1) b = 0
@@ -218,16 +182,16 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a153367.main := by
       linear_combination m * this
   have ha1 : (a 1 : ℤ) = 4 := by
     rw [show a 1 = a (0 + 1) from rfl, L1]
-    simp only [Nat.mul_zero, hT0]
-    exact hsum0
+    simp only [table]
+    decide +kernel
   have ha2 : (a 2 : ℤ) = 14 := by
     rw [show a 2 = a (1 + 1) from rfl, L1]
-    simp only [Nat.mul_one, hT2]
-    exact hsum1
+    simp only [table]
+    decide +kernel
   have ha3 : (a 3 : ℤ) = 50 := by
     rw [show a 3 = a (2 + 1) from rfl, L1]
-    simp only [Nat.reduceMul, hT4]
-    exact hsum2
+    simp only [table]
+    decide +kernel
   have hR3 : ∀ n : ℕ, (a (n + 3) : ℤ) = 5 * a (n + 2) - 5 * a (n + 1) := by
     intro n
     cases n with
@@ -244,7 +208,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a153367.main := by
       split_ifs
       · linear_combination this
       · ring
-  clear hs0 hs1 hs2 hs3 hs4 hbase hsum0 hsum1 hsum2 hT0 hT1 hT2 hT3 hT4 hT5 hrec L1 L2 L3 Lcons hc
+  clear table hrec L1 L2 L3 Lcons hc
   have hs : Real.sqrt 5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)
   have hs0 : Real.sqrt 5 ≠ 0 := (Real.sqrt_pos.mpr (by norm_num)).ne'
   obtain ⟨s, hsdef⟩ : ∃ s, Real.sqrt 5 = s := ⟨_, rfl⟩

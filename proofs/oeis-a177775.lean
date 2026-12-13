@@ -616,12 +616,6 @@ theorem mod_two_identity : generatingSeries.map (Int.castRingHom (ZMod 2)) = H :
   rw [← map_iterate hom hg.1, ← map_iterate hom hg.1, coeff_map, coeff_map,
     hg.2.2.2 n hn, sub_self]
 
-theorem hanna_conjecture (n : ℕ) (hn : 2 ≤ n) : 2 ∣ a n := by
-  have hc := H_diagonal n hn
-  rw [← mod_two_identity, ← map_iterate (Int.castRingHom (ZMod 2)) generating_equation.1,
-    coeff_map] at hc
-  exact (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp hc
-
 end D5.S1.Recurrence.Parity.DiagonalIterateEven
 
 end
@@ -982,41 +976,6 @@ theorem generating_unique (f : PowerSeries ℤ)
     (he : f ^ 3 = f.subst (X ^ 3 + 15 * X * f ^ 3)) : f = generatingSeries :=
   solution_unique (by decide) hf generating_equation.1 hf1 generating_equation.2.1
     (sub_eq_zero.mpr he) (sub_eq_zero.mpr generating_equation.2.2)
-
-private theorem generating_mod_two :
-    generatingSeries.map (Int.castRingHom (ZMod 2)) = powerTwoSeries := by
-  let hom := Int.castRingHom (ZMod 2)
-  have hz : constantCoeff (generatingSeries.map hom) = 0 := by
-    rw [← coeff_zero_eq_constantCoeff, coeff_map, coeff_zero_eq_constantCoeff,
-      generating_equation.1, map_zero]
-  have h1 : coeff 1 (generatingSeries.map hom) = 1 := by
-    rw [coeff_map, generating_equation.2.1, map_one]
-  have hi : PowerSeries.map hom (inner generatingSeries) = inner (generatingSeries.map hom) := by
-    simp only [inner, map_add, map_mul, map_pow, map_X, map_ofNat]
-  have he : residual (generatingSeries.map hom) = 0 := by
-    have h := congrArg (PowerSeries.map hom) (sub_eq_zero.mpr generating_equation.2.2)
-    change PowerSeries.map hom (residual generatingSeries) = PowerSeries.map hom 0 at h
-    simp only [residual, map_sub, map_pow, map_zero] at h ⊢
-    rw [show PowerSeries.map hom (generatingSeries.subst (inner generatingSeries)) =
-      (generatingSeries.map hom).subst ((inner generatingSeries).map hom) from
-      map_subst (.of_constantCoeff_zero (inner_zero generatingSeries)) _, hi] at h
-    exact h
-  have h15 : (15 : PowerSeries (ZMod 2)) = 1 := by
-    rw [← map_ofNat C 15, show (15 : ZMod 2) = 1 by decide, map_one]
-  have hc : residual powerTwoSeries = 0 := by
-    simp only [residual, inner, h15, one_mul]
-    exact sub_eq_zero.mpr thue_series_equation.2
-  exact solution_unique (by decide : (3 : ZMod 2) ≠ 0) hz power_two_zero h1 power_two_one he hc
-
-theorem hanna_conjecture (n : ℕ) (_hn : 1 ≤ n) : Odd (a n) ↔ ∃ k : ℕ, n = 2 ^ k := by
-  classical
-  have hc := congrArg (coeff n) generating_mod_two
-  change (a n : ZMod 2) = coeff n powerTwoSeries at hc
-  rw [← ZMod.intCast_eq_one_iff_odd, hc]
-  simp only [powerTwoSeries, coeff_mk]
-  split_ifs with h
-  · exact ⟨fun _ => h, fun _ => rfl⟩
-  · exact ⟨fun he => (zero_ne_one he).elim, fun he => (h he).elim⟩
 
 end D5.S1.Recurrence.Invariants.CubicFifteenSubstitutionParity
 

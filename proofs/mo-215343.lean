@@ -1,88 +1,71 @@
 import OMAStatements.S_mo_215343
 import Mathlib
 
-instance OMA.matchDecidable215343 (n : ℕ) (s t : Fin (2 * n - 1) → Bool) :
-    Decidable (OMA.S_mo_215343.Match n s t) := by
-  unfold OMA.S_mo_215343.Match
-  infer_instance
+open OMA.S_mo_215343
 
-instance OMA.independentDecidable215343 (n : ℕ) (S : Finset (Fin (2 * n - 1) → Bool)) :
-    Decidable (OMA.S_mo_215343.Independent n S) := by
-  unfold OMA.S_mo_215343.Independent
-  infer_instance
+instance OMA.instDecMatch (n : ℕ) (s t : Fin (2 * n - 1) → Bool) : Decidable (Match n s t) := by
+  unfold Match; infer_instance
 
-/-- If any two elements with the same group index are related by `M`, a set with no two distinct elements
-related by `M` has at most as many elements as there are groups. -/
-theorem OMA.bound215343 {α : Type} [DecidableEq α] {m : ℕ} (M : α → α → Prop) (cls : α → Fin m)
-    (hcls : ∀ s t, cls s = cls t → M s t) (S : Finset α) (hS : ∀ s ∈ S, ∀ t ∈ S, s ≠ t → ¬ M s t) :
-    S.card ≤ m := by
+theorem OMA.bound (n m : ℕ) (cls : (Fin (2 * n - 1) → Bool) → ℕ) (hlt : ∀ s, cls s < m)
+    (hm : ∀ s t, cls s = cls t → Match n s t) (S : Finset (Fin (2 * n - 1) → Bool))
+    (hS : Independent n S) : S.card ≤ m := by
   have hinj : Set.InjOn cls S := by
-    intro s hs t ht hst
+    intro s hs t ht h
     by_contra hne
-    exact hS s hs t ht hne (hcls s t hst)
+    exact hS s hs t ht hne (hm s t h)
   calc S.card = (S.image cls).card := (Finset.card_image_of_injOn hinj).symm
-    _ ≤ (Finset.univ : Finset (Fin m)).card := Finset.card_le_card (Finset.subset_univ _)
-    _ = m := Finset.card_fin m
+    _ ≤ (Finset.range m).card := Finset.card_le_card (by
+        intro x hx
+        simp only [Finset.mem_image] at hx
+        obtain ⟨s, _, rfl⟩ := hx
+        exact Finset.mem_range.mpr (hlt s))
+    _ = m := Finset.card_range m
 
-/-- Groups of pairwise matching strings for `n = 1`: the group index of `s`. -/
-def OMA.cls1_215343 (s : Fin (2 * 1 - 1) → Bool) : Fin 2 := if s ∈ ({![false]} : Finset (Fin (2 * 1 - 1) → Bool)) then 0 else 1
+theorem OMA.lower (n m : ℕ) (f : Fin m → (Fin (2 * n - 1) → Bool)) (hf : Function.Injective f)
+    (hi : ∀ i j, i ≠ j → ¬ Match n (f i) (f j)) :
+    m ∈ {k | ∃ S, Independent n S ∧ S.card = k} := by
+  refine ⟨Finset.univ.image f, ?_, ?_⟩
+  · intro s hs t ht hne
+    simp only [Finset.mem_image, Finset.mem_univ, true_and] at hs ht
+    obtain ⟨i, rfl⟩ := hs
+    obtain ⟨j, rfl⟩ := ht
+    exact hi i j (fun h => hne (h ▸ rfl))
+  · rw [Finset.card_image_of_injective _ hf]; simp
 
-set_option maxRecDepth 100000 in
-theorem OMA.sameGroup1_215343 :
-    ∀ s t : Fin (2 * 1 - 1) → Bool, OMA.cls1_215343 s = OMA.cls1_215343 t → OMA.S_mo_215343.Match 1 s t := by
-  decide +kernel
+def OMA.cls1 (s : Fin (2 * 1 - 1) → Bool) : ℕ := if s ⟨0, by decide⟩ then 1 else 0
 
-set_option maxRecDepth 100000 in
-theorem OMA.witness1_215343 :
-    OMA.S_mo_215343.Independent 1 ({![false], ![true]} : Finset (Fin (2 * 1 - 1) → Bool)) ∧
-      ({![false], ![true]} : Finset (Fin (2 * 1 - 1) → Bool)).card = 2 := by
-  decide +kernel
+def OMA.cls2 (s : Fin (2 * 2 - 1) → Bool) : ℕ :=
+  match countArray 2 s 0, countArray 2 s 1 with
+  | 0, 0 => 0
+  | 0, 1 => 1
+  | 1, 0 => 2
+  | _, _ => 3
 
-theorem OMA.greatest1_215343 :
-    IsGreatest {k | ∃ S, OMA.S_mo_215343.Independent 1 S ∧ S.card = k} 2 := by
-  refine ⟨⟨_, OMA.witness1_215343⟩, ?_⟩
-  rintro k ⟨S, hS, rfl⟩
-  exact OMA.bound215343 _ _ OMA.sameGroup1_215343 S hS
+def OMA.cls3 (s : Fin (2 * 3 - 1) → Bool) : ℕ :=
+  match countArray 3 s 0, countArray 3 s 1, countArray 3 s 2 with
+  | 0,0,0 => 0 | 0,0,1 => 1 | 1,0,0 => 2 | 1,0,1 => 3 | 0,1,_ => 4 | _,1,0 => 5
+  | a,b,c => if 2 ≤ a ∧ 2 ≤ b ∧ 2 ≤ c then 6 else if (a=1 ∧ c ≥ 2) ∨ (a,b,c) = (2,1,2) then 7
+      else if (c = 1 ∧ a ≥ 2) then 8 else 9
 
-/-- Groups of pairwise matching strings for `n = 2`: the group index of `s`. -/
-def OMA.cls2_215343 (s : Fin (2 * 2 - 1) → Bool) : Fin 4 := if s ∈ ({![false, false, false]} : Finset (Fin (2 * 2 - 1) → Bool)) then 0 else if s ∈ ({![false, false, true]} : Finset (Fin (2 * 2 - 1) → Bool)) then 1 else if s ∈ ({![false, true, false], ![false, true, true], ![true, false, true], ![true, true, false], ![true, true, true]} : Finset (Fin (2 * 2 - 1) → Bool)) then 2 else 3
+def OMA.f1 : Fin 2 → (Fin (2 * 1 - 1) → Bool) := ![![false], ![true]]
+def OMA.f2 : Fin 4 → (Fin (2 * 2 - 1) → Bool) :=
+  ![![false,false,false], ![false,false,true], ![true,false,false], ![true,true,true]]
+def OMA.f3 : Fin 10 → (Fin (2 * 3 - 1) → Bool) :=
+  ![![false,false,false,false,false], ![true,false,false,false,true],
+    ![true,false,false,false,false], ![false,false,false,false,true],
+    ![false,true,false,false,false], ![false,false,false,true,true],
+    ![true,true,true,true,true], ![true,true,true,false,false],
+    ![false,false,true,true,true], ![false,true,false,false,true]]
 
-set_option maxRecDepth 100000 in
-theorem OMA.sameGroup2_215343 :
-    ∀ s t : Fin (2 * 2 - 1) → Bool, OMA.cls2_215343 s = OMA.cls2_215343 t → OMA.S_mo_215343.Match 2 s t := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem OMA.witness2_215343 :
-    OMA.S_mo_215343.Independent 2 ({![false, false, false], ![false, false, true], ![false, true, false], ![true, false, false]} : Finset (Fin (2 * 2 - 1) → Bool)) ∧
-      ({![false, false, false], ![false, false, true], ![false, true, false], ![true, false, false]} : Finset (Fin (2 * 2 - 1) → Bool)).card = 4 := by
-  decide +kernel
-
-theorem OMA.greatest2_215343 :
-    IsGreatest {k | ∃ S, OMA.S_mo_215343.Independent 2 S ∧ S.card = k} 4 := by
-  refine ⟨⟨_, OMA.witness2_215343⟩, ?_⟩
-  rintro k ⟨S, hS, rfl⟩
-  exact OMA.bound215343 _ _ OMA.sameGroup2_215343 S hS
-
-/-- Groups of pairwise matching strings for `n = 3`: the group index of `s`. -/
-def OMA.cls3_215343 (s : Fin (2 * 3 - 1) → Bool) : Fin 10 := if s ∈ ({![false, false, false, false, false]} : Finset (Fin (2 * 3 - 1) → Bool)) then 0 else if s ∈ ({![false, false, false, false, true]} : Finset (Fin (2 * 3 - 1) → Bool)) then 1 else if s ∈ ({![false, false, false, true, false], ![false, false, false, true, true]} : Finset (Fin (2 * 3 - 1) → Bool)) then 2 else if s ∈ ({![false, false, true, false, false], ![false, false, true, false, true], ![false, false, true, true, false], ![false, true, false, false, true], ![false, true, false, true, false], ![false, true, false, true, true], ![false, true, true, false, false], ![false, true, true, false, true], ![true, false, false, true, false], ![true, false, false, true, true], ![true, false, true, false, false], ![true, false, true, false, true], ![true, false, true, true, false], ![true, true, false, false, true], ![true, true, false, true, false], ![true, true, false, true, true]} : Finset (Fin (2 * 3 - 1) → Bool)) then 3 else if s ∈ ({![false, false, true, true, true], ![false, true, true, true, false], ![false, true, true, true, true], ![true, false, true, true, true]} : Finset (Fin (2 * 3 - 1) → Bool)) then 4 else if s ∈ ({![false, true, false, false, false], ![true, true, false, false, false]} : Finset (Fin (2 * 3 - 1) → Bool)) then 5 else if s ∈ ({![true, false, false, false, false]} : Finset (Fin (2 * 3 - 1) → Bool)) then 6 else if s ∈ ({![true, false, false, false, true]} : Finset (Fin (2 * 3 - 1) → Bool)) then 7 else if s ∈ ({![true, true, true, false, false], ![true, true, true, false, true], ![true, true, true, true, false]} : Finset (Fin (2 * 3 - 1) → Bool)) then 8 else 9
-
-set_option maxRecDepth 100000 in
-theorem OMA.sameGroup3_215343 :
-    ∀ s t : Fin (2 * 3 - 1) → Bool, OMA.cls3_215343 s = OMA.cls3_215343 t → OMA.S_mo_215343.Match 3 s t := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem OMA.witness3_215343 :
-    OMA.S_mo_215343.Independent 3 ({![false, false, false, false, false], ![false, false, false, false, true], ![false, false, false, true, false], ![false, false, true, false, false], ![false, false, true, true, true], ![false, true, false, false, false], ![true, false, false, false, false], ![true, false, false, false, true], ![true, true, true, false, false], ![true, true, true, true, true]} : Finset (Fin (2 * 3 - 1) → Bool)) ∧
-      ({![false, false, false, false, false], ![false, false, false, false, true], ![false, false, false, true, false], ![false, false, true, false, false], ![false, false, true, true, true], ![false, true, false, false, false], ![true, false, false, false, false], ![true, false, false, false, true], ![true, true, true, false, false], ![true, true, true, true, true]} : Finset (Fin (2 * 3 - 1) → Bool)).card = 10 := by
-  decide +kernel
-
-theorem OMA.greatest3_215343 :
-    IsGreatest {k | ∃ S, OMA.S_mo_215343.Independent 3 S ∧ S.card = k} 10 := by
-  refine ⟨⟨_, OMA.witness3_215343⟩, ?_⟩
-  rintro k ⟨S, hS, rfl⟩
-  exact OMA.bound215343 _ _ OMA.sameGroup3_215343 S hS
-
-theorem OMA.solution : type_of% @OMA.S_mo_215343.main :=
-  ⟨OMA.greatest1_215343, OMA.greatest2_215343, OMA.greatest3_215343⟩
+theorem OMA.solution : type_of% @OMA.S_mo_215343.main := by
+  refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩⟩
+  · exact OMA.lower 1 2 OMA.f1 (by decide) (by decide)
+  · rintro k ⟨S, hS, rfl⟩
+    exact OMA.bound 1 2 OMA.cls1 (by decide) (by decide) S hS
+  · exact OMA.lower 2 4 OMA.f2 (by decide) (by decide)
+  · rintro k ⟨S, hS, rfl⟩
+    exact OMA.bound 2 4 OMA.cls2 (by decide) (by decide) S hS
+  · exact OMA.lower 3 10 OMA.f3 (by decide) (set_option maxRecDepth 100000 in by decide)
+  · rintro k ⟨S, hS, rfl⟩
+    exact OMA.bound 3 10 OMA.cls3 (set_option maxRecDepth 100000 in by decide)
+      (set_option maxRecDepth 100000 in by decide) S hS

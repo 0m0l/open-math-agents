@@ -239,73 +239,6 @@ def step (p q : ℤ × ℤ) : Prop :=
   (p.1 = q.1 ∧ (p.2 + 1 = q.2 ∨ q.2 + 1 = p.2)) ∨
   (p.2 = q.2 ∧ (p.1 + 1 = q.1 ∨ q.1 + 1 = p.1))
 
-theorem equalAlongRow {K : Type*} {rows cols : ℤ}
-    (ink : ℤ × ℤ → Prop) (label : ℤ × ℤ → K)
-    (bounded : ∀ p, ink p → inside rows cols p)
-    (agree : ∀ a b, ink a → inside rows cols b → step a b → label a = label b)
-    (two : ∀ p, inside rows cols p → ¬ink p →
-      ∃ a b, ink a ∧ ink b ∧ step p a ∧ step p b ∧ a ≠ b) :
-    ∀ r c, inside rows cols (r,c) → inside rows cols (r,c+1) →
-      label (r,c) = label (r,c+1) := by
-  intro r c hl hr
-  by_contra ne
-  let W : ℤ → Prop := fun j => ∃ i, inside rows cols (i,j) ∧
-    inside rows cols (i,j+1) ∧ label (i,j) ≠ label (i,j+1)
-  have extend (j : ℤ) (h : W j) : W (j+1) := by
-    obtain ⟨i, hL, hR, diff⟩ := h
-    have low : ¬ ink (i,j) := fun h => diff (agree _ _ h hR (Or.inl ⟨rfl,Or.inl rfl⟩))
-    have high : ¬ ink (i,j+1) := fun h =>
-      diff (agree _ _ h hL (Or.inl ⟨rfl,Or.inr rfl⟩)).symm
-    have vertex {q : ℤ × ℤ} (s : step (i,j) q) :
-        q = (i,j-1) ∨ q = (i,j+1) ∨ q = (i-1,j) ∨ q = (i+1,j) := by
-      rcases q with ⟨a,b⟩
-      simp only [step, Prod.mk.injEq] at *
-      omega
-    obtain ⟨a,b,ha,hb,ea,eb,ab⟩ := two _ hL low
-    have vert : ink (i-1,j) ∨ ink (i+1,j) := by
-      have := vertex ea
-      have := vertex eb
-      grind
-    obtain ⟨k,hk,ki⟩ : ∃ k, ink (k,j) ∧ (k+1=i ∨ i+1=k) := by
-      rcases vert with v | v
-      · exact ⟨i-1,v,Or.inl (by omega)⟩
-      · exact ⟨i+1,v,Or.inr rfl⟩
-    have hbnd := bounded _ hk
-    have ik : inside rows cols (k,j+1) := by
-      simp only [inside] at hbnd hR ⊢
-      omega
-    have lk : label (k,j) = label (i,j) := agree _ _ hk hL (Or.inr ⟨rfl,ki⟩)
-    have lk' : label (k,j) = label (k,j+1) := agree _ _ hk ik (Or.inl ⟨rfl,Or.inl rfl⟩)
-    have empty : ¬ink (k,j+1) := fun bad =>
-      diff (lk.symm.trans (lk'.trans (agree _ _ bad hR (Or.inr ⟨rfl,ki⟩))))
-    obtain ⟨u,v,hu,hv,eu,ev,uv⟩ := two _ hR high
-    have around {q : ℤ × ℤ} (s : step (i,j+1) q) :
-        q = (i,j) ∨ q = (i,j+1+1) ∨ q = (i-1,j+1) ∨ q = (i+1,j+1) := by
-      rcases q with ⟨a,b⟩
-      simp only [step, Prod.mk.injEq] at *
-      omega
-    have east : ink (i,j+1+1) := by
-      have := around eu
-      have := around ev
-      have hk' : k=i-1 ∨ k=i+1 := by omega
-      grind
-    have eastB := bounded _ east
-    have ik' : inside rows cols (k,j+1+1) := by
-      simp only [inside] at hbnd eastB ⊢
-      omega
-    have er : label (i,j+1+1) = label (i,j+1) :=
-      agree _ _ east hR (Or.inl ⟨rfl,Or.inr rfl⟩)
-    have eK : label (i,j+1+1) = label (k,j+1+1) :=
-      agree _ _ east ik' (Or.inr ⟨rfl,ki.symm⟩)
-    exact ⟨k,ik,ik',fun h => diff (lk.symm.trans (lk'.trans (h.trans (eK.symm.trans er))))⟩
-  have many (n : ℕ) : W (c + n) := by
-    induction n with
-    | zero => simpa only [Nat.cast_zero,add_zero] using (show W c from ⟨r,hl,hr,ne⟩)
-    | succ n ih => simpa only [Nat.cast_succ,← add_assoc] using extend _ ih
-  obtain ⟨i, h, _⟩ := many (cols-c).toNat
-  simp only [inside] at h hl
-  omega
-
 end GridForest
 
 namespace GridForest
@@ -340,245 +273,6 @@ theorem step_pos {m n : ℕ} (a b : Fin m × Fin n) :
     step (pos a) (pos b) ↔ (grid m n).Adj a b := by
   simp only [step,pos,grid,boxProd_adj,pathGraph_adj,Fin.ext_iff]
   omega
-
-theorem alongFinRow {m n : ℕ} {K : Type*} (s : Finset (Fin m × Fin n))
-    (label : Fin m × Fin n → K)
-    (agree : ∀ a ∈ s, ∀ b, (grid m n).Adj a b → label a = label b)
-    (two : ∀ p ∉ s, ∃ a ∈ s, ∃ b ∈ s, (grid m n).Adj p a ∧ (grid m n).Adj p b ∧ a ≠ b)
-    (i : Fin m) (l r : Fin n) (next : l.val+1=r.val) : label (i,l) = label (i,r) := by
-  classical
-  let ink (p : ℤ × ℤ) := ∃ h : inside m n p, point p h ∈ s
-  let color (p : ℤ × ℤ) := if h : inside m n p then label (point p h) else label (i,l)
-  have color_pos (a : Fin m × Fin n) : color (pos a) = label a := by
-    simp [color,pos_inside,point_pos]
-  have bounded : ∀ p, ink p → inside m n p := fun _ h => h.choose
-  have agrees a b (ha : ink a) (hb : inside m n b) (hab : step a b) : color a = color b := by
-    obtain ⟨ha,hs⟩ := ha
-    simp only [color,dif_pos ha,dif_pos hb]
-    apply agree _ hs
-    apply (step_pos ..).mp
-    simpa only [pos_point] using hab
-  have twos p (hp : inside m n p) (he : ¬ink p) :
-      ∃ a b, ink a ∧ ink b ∧ step p a ∧ step p b ∧ a ≠ b := by
-    obtain ⟨a,ha,b,hb,ea,eb,ne⟩ := two (point p hp) (fun h => he ⟨hp,h⟩)
-    refine ⟨pos a,pos b,⟨pos_inside a,by simpa only [point_pos]⟩,
-      ⟨pos_inside b,by simpa only [point_pos]⟩,?_,?_,fun h => ne (pos_inj h)⟩
-    · simpa only [pos_point] using (step_pos ..).mpr ea
-    · simpa only [pos_point] using (step_pos ..).mpr eb
-  have shift : (l.val : ℤ)+1 = r.val := by omega
-  have hpoint : pos (i,r) = ((i.val : ℤ),(l.val:ℤ)+1) := by simp [pos,shift]
-  have h := equalAlongRow ink color bounded agrees twos i.val l.val (pos_inside (i,l))
-    (hpoint ▸ pos_inside (i,r))
-  rw [← hpoint] at h
-  exact (color_pos (i,l)).symm.trans (h.trans (color_pos (i,r)))
-
-theorem colorConstant {m n : ℕ} {K : Type*} (s : Finset (Fin m × Fin n))
-    (label : Fin m × Fin n → K)
-    (agree : ∀ a ∈ s, ∀ b, (grid m n).Adj a b → label a = label b)
-    (two : ∀ p ∉ s, ∃ a ∈ s, ∃ b ∈ s, (grid m n).Adj p a ∧ (grid m n).Adj p b ∧ a ≠ b) :
-    ∀ a b, label a = label b := by
-  classical
-  let e := boxProdComm (pathGraph m) (pathGraph n)
-  let t := s.map e.toEquiv.toEmbedding
-  have mem (x : Fin n × Fin m) : x ∈ t ↔ x.swap ∈ s := Finset.mem_map_equiv
-  have aT : ∀ a ∈ t, ∀ b, (grid n m).Adj a b → label a.swap = label b.swap :=
-    fun a ha b hb => agree _ ((mem a).mp ha) _ (e.symm.map_rel_iff.mpr hb)
-  have tT : ∀ p ∉ t, ∃ a ∈ t, ∃ b ∈ t, (grid n m).Adj p a ∧ (grid n m).Adj p b ∧ a ≠ b := by
-    intro p hp
-    obtain ⟨a,ha,b,hb,ea,eb,ne⟩ := two p.swap (fun hs => hp ((mem p).mpr hs))
-    exact ⟨a.swap,(mem _).mpr ha,b.swap,(mem _).mpr hb,e.map_rel_iff.mpr ea,e.map_rel_iff.mpr eb,
-      fun h => ne (e.injective h)⟩
-  have horiz (i : Fin m) (l r : Fin n) (h : (pathGraph n).Adj l r) : label (i,l) = label (i,r) := by
-    rcases pathGraph_adj.mp h with h|h
-    · exact alongFinRow s label agree two i l r h
-    · exact (alongFinRow s label agree two i r l h).symm
-  have vert (i : Fin n) (l r : Fin m) (h : (pathGraph m).Adj l r) : label (l,i) = label (r,i) := by
-    rcases pathGraph_adj.mp h with h|h
-    · exact alongFinRow t (fun x => label x.swap) aT tT i l r h
-    · exact (alongFinRow t (fun x => label x.swap) aT tT i r l h).symm
-  have line {k : ℕ} (f : Fin k → K) (ha : ∀ a b, (pathGraph k).Adj a b → f a = f b)
-      (a b : Fin k) : f a = f b := by
-    have p := (reachable_iff_reflTransGen ..).mp (pathGraph_preconnected k a b)
-    induction p with
-    | refl => rfl
-    | tail _ h ih => exact ih.trans (ha _ _ h)
-  intro a b
-  exact (line (fun i => label (i,a.2)) (vert a.2) a.1 b.1).trans
-    (line (fun j => label (b.1,j)) (horiz b.1) a.2 b.2)
-
-theorem acyclicOn {V : Type*} (G : SimpleGraph V) (s : Set V) :
-    (G.induce s).IsAcyclic ↔
-      ∀ (v : V) (p : G.Walk v v), (∀ a ∈ p.support, a ∈ s) → ¬p.IsCycle := by
-  constructor
-  · intro h v p hs hc
-    let q := p.induce s hs
-    apply h q
-    apply Walk.IsCycle.of_map (f := (Embedding.induce s).toHom)
-    have eqn : q.map (Embedding.induce s).toHom = p := Walk.map_induce (s := s) p hs
-    exact eqn.symm ▸ hc
-  · intro h v p hc
-    let f := (Embedding.induce (G := G) s).toHom
-    have inj : Function.Injective f := (Embedding.induce (G := G) s).injective
-    apply h (f v) (p.map f) _ (hc.map inj)
-    intro a ha
-    rw [Walk.support_map, List.mem_map] at ha
-    obtain ⟨w,_,rfl⟩ := ha
-    exact w.property
-
-theorem maxForestPair {V : Type*} [DecidableEq V] (G : SimpleGraph V) (s : Finset V)
-    (hs : (G.induce (↑s : Set V)).IsAcyclic)
-    (best : ∀ t : Finset V, (G.induce (↑t : Set V)).IsAcyclic → t.card ≤ s.card)
-    (x : V) (hx : x ∉ s) :
-    ∃ a b : ↥s, G.Adj x a.val ∧ G.Adj x b.val ∧ a.val ≠ b.val ∧
-      (G.induce (↑s : Set V)).Reachable a b := by
-  classical
-  have fails : ¬(G.induce (↑(insert x s) : Set V)).IsAcyclic := fun h =>
-    (Finset.card_lt_card (Finset.ssubset_insert hx)).not_ge (best _ h)
-  rw [acyclicOn] at fails
-  push Not at fails
-  obtain ⟨v,p,hp,hc⟩ := fails
-  have hxmem : x ∈ p.support := by
-    by_contra hn
-    apply (acyclicOn _ _).mp hs v p _ hc
-    intro a ha
-    have h := Finset.mem_insert.mp (hp a ha)
-    exact h.resolve_left (fun e => hn (e ▸ ha))
-  let q := p.rotate x hxmem
-  have hq : q.IsCycle := hc.rotate hxmem
-  have len := hq.three_le_length
-  have hn : ¬q.dropLast.Nil := by
-    rw [Walk.not_nil_iff_lt_length,Walk.length_dropLast]
-    omega
-  let middle := q.dropLast.tail
-  have headEq : q.dropLast.snd = q.snd := Walk.getVert_dropLast (by omega)
-  have hnodup := hq.isPath_dropLast.support_nodup
-  rw [← q.dropLast.cons_support_tail hn, List.nodup_cons] at hnodup
-  have support (a : V) (ha : a ∈ middle.support) : a ∈ s := by
-    have ha' : a ∈ q.dropLast.support := by
-      rw [← q.dropLast.cons_support_tail hn]
-      exact List.mem_cons_of_mem _ ha
-    have ha'' : a ∈ q.support := by
-      rw [← q.support_dropLast_concat hq.not_nil]
-      exact List.mem_append_left _ ha'
-    have mem := Finset.mem_insert.mp (hp _ ((p.mem_support_rotate_iff x hxmem).mp ha''))
-    apply mem.resolve_left
-    intro e
-    apply hnodup.1
-    exact (congrArg (fun w : V => w ∈ middle.support) e).mp ha
-  have e₁ := q.dropLast.adj_snd hn
-  have e₂ := (q.adj_penultimate hq.not_nil).symm
-  exact ⟨⟨_,support _ middle.start_mem_support⟩,⟨_,support _ middle.end_mem_support⟩,
-    e₁,e₂,(fun he => hq.snd_ne_penultimate (headEq.symm.trans he)),⟨middle.induce (↑s : Set V) support⟩⟩
-
-theorem maxForestTwo {V : Type*} [DecidableEq V] (G : SimpleGraph V) (s : Finset V)
-    (hs : (G.induce (↑s : Set V)).IsAcyclic)
-    (best : ∀ t : Finset V, (G.induce (↑t : Set V)).IsAcyclic → t.card ≤ s.card)
-    (x : V) (hx : x ∉ s) : ∃ a ∈ s, ∃ b ∈ s, G.Adj x a ∧ G.Adj x b ∧ a ≠ b := by
-  obtain ⟨a,b,ea,eb,ne,_⟩ := maxForestPair G s hs best x hx
-  exact ⟨a,a.property,b,b.property,ea,eb,ne⟩
-
-theorem existsMixedHole {m n : ℕ} (s : Finset (Fin m × Fin n)) (nonempty : s.Nonempty)
-    (acyclic : ((grid m n).induce (↑s : Set _)).IsAcyclic)
-    (best : ∀ t : Finset (Fin m × Fin n),
-      ((grid m n).induce (↑t : Set _)).IsAcyclic → t.card ≤ s.card)
-    (disconnected : ¬((grid m n).induce (↑s : Set _)).Connected) :
-    ∃ p ∉ s, ∃ a b : ↥s, (grid m n).Adj p a.val ∧ (grid m n).Adj p b.val ∧
-      ¬((grid m n).induce (↑s : Set _)).Reachable a b := by
-  classical
-  let G := grid m n
-  let H := G.induce (↑s : Set _)
-  have two := maxForestTwo G s acyclic best
-  by_contra no
-  push Not at no
-  have neighbor (p : Fin m × Fin n) (h : p ∉ s) : ∃ a : ↥s, G.Adj p a.val := by
-    obtain ⟨a,ha,b,hb,ea,eb,ne⟩ := two p h
-    exact ⟨⟨a,ha⟩,ea⟩
-  let owner (p : Fin m × Fin n) : ↥s :=
-    if h : p ∈ s then ⟨p,h⟩ else (neighbor p h).choose
-  let label (p : Fin m × Fin n) := H.connectedComponentMk (owner p)
-  have fixed (a : ↥s) : owner a.val = a := by simp [owner,a.property]
-  have agree : ∀ a ∈ s, ∀ b, G.Adj a b → label a = label b := by
-    intro a ha b edge
-    let u : ↥s := ⟨a,ha⟩
-    change H.connectedComponentMk (owner u.val) = H.connectedComponentMk (owner b)
-    rw [fixed u]
-    by_cases hb : b ∈ s
-    · let v : ↥s := ⟨b,hb⟩
-      change H.connectedComponentMk u = H.connectedComponentMk (owner v.val)
-      rw [fixed v]
-      exact ConnectedComponent.sound (show H.Adj u v from edge).reachable
-    · apply ConnectedComponent.sound
-      apply no b hb u (owner b) edge.symm
-      simpa [owner,hb] using (neighbor b hb).choose_spec
-  have const := colorConstant s label agree two
-  obtain ⟨z,hz⟩ := nonempty
-  apply disconnected
-  refine (connected_iff_exists_forall_reachable H).mpr ⟨⟨z,hz⟩, fun v => ?_⟩
-  apply ConnectedComponent.exact
-  have equ := const (⟨z,hz⟩ : ↥s).val v.val
-  change H.connectedComponentMk (owner z) = H.connectedComponentMk (owner v.val) at equ
-  rw [show owner z = ⟨z,hz⟩ from fixed ⟨z,hz⟩,fixed v] at equ
-  exact equ
-
-theorem twoDirections {A K : Type*} (side : A → Prop) (color : A → K)
-    (few : ∀ a b c, (side a ↔ side b) → (side b ↔ side c) → a = b ∨ a = c ∨ b = c)
-    (mixed : ∃ a b, color a ≠ color b) (repeatColor : ∃ a b, a ≠ b ∧ color a = color b) :
-    ∃ a b, color a ≠ color b ∧ ¬(side a ↔ side b) := by
-  classical
-  by_contra! uniform
-  obtain ⟨a,b,ab⟩ := mixed
-  have sab := uniform a b ab
-  have sameside (v : A) : side a ↔ side v := by
-    by_cases h : color a = color v
-    · exact sab.trans (uniform b v (fun e => ab (h.trans e.symm)))
-    · exact uniform a v h
-  obtain ⟨u,v,uv,e⟩ := repeatColor
-  have h₁ := few a b u sab (sab.symm.trans (sameside u))
-  have h₂ := few a b v sab (sab.symm.trans (sameside v))
-  grind
-
-theorem existsMixedCorner {m n : ℕ} (s : Finset (Fin m × Fin n)) (nonempty : s.Nonempty)
-    (acyclic : ((grid m n).induce (↑s : Set _)).IsAcyclic)
-    (best : ∀ t : Finset (Fin m × Fin n),
-      ((grid m n).induce (↑t : Set _)).IsAcyclic → t.card ≤ s.card)
-    (disconnected : ¬((grid m n).induce (↑s : Set _)).Connected) :
-    ∃ p ∉ s, ∃ a b : ↥s, (grid m n).Adj p a.val ∧ (grid m n).Adj p b.val ∧
-      a.val.1 ≠ b.val.1 ∧ a.val.2 ≠ b.val.2 ∧
-      ¬((grid m n).induce (↑s : Set _)).Reachable a b := by
-  classical
-  obtain ⟨p,hp,a,b,ea,eb,unreach⟩ := existsMixedHole s nonempty acyclic best disconnected
-  obtain ⟨u,v,eu,ev,uv,reach⟩ := maxForestPair _ _ acyclic best p hp
-  let N := {q : ↥s // (grid m n).Adj p q.val}
-  let side (q : N) := q.val.val.1 = p.1
-  let color (q : N) := ((grid m n).induce (↑s : Set _)).connectedComponentMk q.val
-  have eqN {x y : N} (h₁ : x.val.val.1.val = y.val.val.1.val)
-      (h₂ : x.val.val.2.val = y.val.val.2.val) : x = y :=
-    Subtype.ext (Subtype.ext (Prod.ext (Fin.ext h₁) (Fin.ext h₂)))
-  have few (x y z : N) (h₁ : side x ↔ side y) (h₂ : side y ↔ side z) :
-      x = y ∨ x = z ∨ y = z := by
-    have hx := x.property
-    have hy := y.property
-    have hz := z.property
-    simp only [side,grid,boxProd_adj,pathGraph_adj,Fin.ext_iff] at h₁ h₂ hx hy hz
-    by_contra! distinct
-    have d₁ : ¬(x.val.val.1.val = y.val.val.1.val ∧ x.val.val.2.val = y.val.val.2.val) :=
-      fun h => distinct.1 (eqN h.1 h.2)
-    have d₂ : ¬(x.val.val.1.val = z.val.val.1.val ∧ x.val.val.2.val = z.val.val.2.val) :=
-      fun h => distinct.2.1 (eqN h.1 h.2)
-    have d₃ : ¬(y.val.val.1.val = z.val.val.1.val ∧ y.val.val.2.val = z.val.val.2.val) :=
-      fun h => distinct.2.2 (eqN h.1 h.2)
-    omega
-  have mix : ∃ x y : N, color x ≠ color y :=
-    ⟨⟨a,ea⟩,⟨b,eb⟩,fun e => unreach (ConnectedComponent.exact e)⟩
-  have same : ∃ x y : N, x ≠ y ∧ color x = color y :=
-    ⟨⟨u,eu⟩,⟨v,ev⟩,fun e => uv (congrArg (fun z : N => z.val.val) e),ConnectedComponent.sound reach⟩
-  obtain ⟨x,y,diff,ds⟩ := twoDirections side color few mix same
-  have hx := x.property
-  have hy := y.property
-  refine ⟨p,hp,x.val,y.val,hx,hy,?_,?_,fun h => diff (ConnectedComponent.sound h)⟩
-  all_goals
-    simp only [side,grid,boxProd_adj,pathGraph_adj,Fin.ext_iff] at hx hy ds ⊢
-    omega
 
 end GridForest
 
@@ -781,22 +475,6 @@ theorem boundarySumPositive (m n : ℕ) (t : Finset (Fin (m+2) × Fin (n+2)))
   exact pos.trans_le (Finset.single_le_sum (fun a _ => Nat.zero_le (boundaryCost a))
     (Finset.mem_compl.mpr hx))
 
-theorem decyclingLowerBound (m n : ℕ) (t : Finset (Fin (m+2) × Fin (n+2)))
-    (hf : ((grid (m+2) (n+2)).induce (↑t : Set _)).IsAcyclic) :
-    (m+1)*(n+1)+1 ≤ 3*tᶜ.card := by
-  classical
-  rcases t.eq_empty_or_nonempty with rfl | nonempty
-  · simp only [Finset.compl_empty,Finset.card_univ,Fintype.card_prod,Fintype.card_fin]
-    nlinarith
-  · let : Nonempty ↥t := nonempty.to_subtype
-    have ed := forestEdgeBound _ hf
-    have size : Nat.card (↑t : Set (Fin (m+2) × Fin (n+2))) = t.card :=
-      Nat.card_eq_finsetCard t
-    rw [size] at ed
-    have arith {e d k v a b : ℕ} (eq : 3*k+e+1=a+v+b+d) (forest : e+1 ≤ v) (pos : 1 ≤ b) :
-        a+1 ≤ 3*k := by omega
-    exact arith (gridEuler (m+1) (n+1) t) ed (boundarySumPositive m n t hf)
-
 theorem sharpDisconnected (m n : ℕ) (t : Finset (Fin (m+2) × Fin (n+2))) (ne : t.Nonempty)
     (hf : ((grid (m+2) (n+2)).induce (↑t : Set _)).IsAcyclic)
     (nt : ¬((grid (m+2) (n+2)).induce (↑t : Set _)).IsTree)
@@ -814,51 +492,6 @@ theorem sharpDisconnected (m n : ℕ) (t : Finset (Fin (m+2) × Fin (n+2))) (ne 
       (ntree : e+1 ≠ v) (pos : 1 ≤ b) (upper : 3*k ≤ a+2) :
       3*k=a+2 ∧ b=1 ∧ d=0 ∧ e+2=v := by omega
   exact arith (gridEuler (m+1) (n+1) t) ed neq (boundarySumPositive m n t hf) sharp
-
-theorem optimalOfSharpWitness (m n : ℕ) (t : Finset (Fin (m+2) × Fin (n+2))) (ne : t.Nonempty)
-    (hf : ((grid (m+2) (n+2)).induce (↑t : Set _)).IsAcyclic)
-    (sharp : 3*tᶜ.card = (m+1)*(n+1)+1) :
-    ((grid (m+2) (n+2)).induce (↑t : Set _)).IsTree ∧
-      ∀ u : Finset (Fin (m+2) × Fin (n+2)),
-        ((grid (m+2) (n+2)).induce (↑u : Set _)).IsAcyclic → u.card ≤ t.card := by
-  constructor
-  · by_contra nt
-    have h := (sharpDisconnected m n t ne hf nt (by omega)).1
-    omega
-  · intro u hu
-    have h := decyclingLowerBound m n u hu
-    have h₁ := Finset.card_add_card_compl u
-    have h₂ := Finset.card_add_card_compl t
-    omega
-
-theorem optimalOfSmallDefect (m n : ℕ) (t : Finset (Fin (m+2) × Fin (n+2)))
-    (tree : ((grid (m+2) (n+2)).induce (↑t : Set _)).IsTree)
-    (budget : (∑ v ∈ tᶜ, boundaryCost v) +
-      Nat.card ((grid (m+2) (n+2)).induce (↑tᶜ : Set _)).edgeSet ≤ 4) :
-    ∃ s : Finset (Fin (m+2) × Fin (n+2)), ((grid (m+2) (n+2)).induce (↑s : Set _)).IsTree ∧
-      ∀ u : Finset (Fin (m+2) × Fin (n+2)),
-        ((grid (m+2) (n+2)).induce (↑u : Set _)).IsAcyclic → u.card ≤ s.card := by
-  classical
-  let G := grid (m+2) (n+2)
-  let candidates := univ.filter
-    fun u : Finset (Fin (m+2) × Fin (n+2)) => (G.induce (↑u : Set _)).IsAcyclic
-  have mem (u) : u ∈ candidates ↔ (G.induce (↑u : Set _)).IsAcyclic := by simp [candidates]
-  have ht := (mem t).mpr tree.isAcyclic
-  obtain ⟨s,hs,best⟩ := candidates.exists_max_image Finset.card ⟨t,ht⟩
-  by_cases equal : s.card ≤ t.card
-  · exact ⟨t,tree,fun u hu => (best u ((mem u).mpr hu)).trans equal⟩
-  have nonempty : s.Nonempty := Finset.card_pos.mp (by omega)
-  have treeEdges := (isTree_iff_connected_and_card.mp tree).2
-  rw [show Nat.card (↑t : Set (Fin (m+2) × Fin (n+2))) = t.card from Nat.card_eq_finsetCard t] at treeEdges
-  have eul := gridEuler (m+1) (n+1) t
-  have tcard := Finset.card_add_card_compl t
-  have scard := Finset.card_add_card_compl s
-  have low := decyclingLowerBound m n s ((mem s).mp hs)
-  have arith {k l e a u v b d N : ℕ} (eq : 3*k+e+1=a+u+b+d) (tred : e+1=u)
-      (hi : b+d ≤ 4) (cc : u+k=N) (cc' : v+l=N) (bigger : ¬ v ≤ u) (lo : a+1 ≤ 3*l) :
-      3*l=a+1 := by omega
-  have sharp := arith eul treeEdges budget tcard scard equal low
-  exact ⟨s,optimalOfSharpWitness m n s nonempty ((mem s).mp hs) sharp⟩
 
 end GridForest
 
@@ -1413,7 +1046,6 @@ end GridForest
 open Finset
 namespace GridForest
 
-theorem trimPositive (k v : ℕ) : 0<trimRank k v → 0<v := by unfold trimRank; split <;> omega
 theorem clipPositive (k v : ℕ) : 0<clipRank k v → 0<v := by unfold clipRank; split_ifs <;> omega
 
 theorem stripSeparated (h i j a b : ℤ) (hh : 4 ≤ h) (even : h%2=0)
@@ -2957,26 +2589,9 @@ theorem allBudget (h w : ℕ) (hh : 6 ≤ h) (hw : 6 ≤ w) : budgetTree h w := 
     rw [ha,hb]
     exact doubleBudget (ih (a+1) (by omega) (b+1) (by omega) (by omega))
 
-theorem officialNonexceptional (h w : ℕ) (hh : 6 ≤ h) (hw : 6 ≤ w)
-    (res : ((h-1)*(w-1))%3≠1) :
-    ∃ t : Finset (Fin h × Fin w), ((grid h w).induce (↑t : Set _)).IsTree ∧
-      ∀ u : Finset (Fin h × Fin w), ((grid h w).induce (↑u : Set _)).IsAcyclic → u.card ≤ t.card := by
-  obtain ⟨r,ind,b⟩ := allBudget h w hh hw
-  obtain ⟨h,rfl⟩ : ∃ k, h=k+2 := ⟨h-2,by omega⟩
-  obtain ⟨w,rfl⟩ : ∃ k, w=k+2 := ⟨w-2,by omega⟩
-  apply optimalOfSmallDefect h w r.kept r.keptTree
-  rw [frameEq (by omega) (by omega),noDeletedEdges r ind,Nat.add_zero]
-  apply b.trans
-  unfold defectLimit
-  rw [← Nat.mul_mod]
-  dsimp only
-  split_ifs <;> omega
-
 end GridForest
 
 namespace GridForest
-
-def positiveAxis (v : ℤ × ℤ) : Prop := v=(1,0) ∨ v=(0,1)
 
 def axes (e d : ℤ × ℤ) : Prop :=
   ((e=(1,0) ∨ e=(-1,0)) ∧ (d=(0,1) ∨ d=(0,-1))) ∨

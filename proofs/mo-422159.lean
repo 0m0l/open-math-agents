@@ -1,21 +1,9 @@
 import OMAStatements.S_mo_422159
-import Mathlib
-open FirstOrder FirstOrder.Language Filter
- theorem OMA.solution : type_of% @OMA.S_mo_422159.main := by
-  classical
-  intro L T φ H
-  push_neg at H
+open Filter FirstOrder.Language.Ultraproduct
+-- Term-mode ultraproduct of the countermodels along an ultrafilter refining atTop; Los via sentence_realize.
+theorem OMA.solution : type_of% @OMA.S_mo_422159.main := fun L T φ H => by
+  push Not at H
   choose M n str h k using H
-  letI := n
-  letI := str
-  let U : Ultrafilter (Finset T) := Ultrafilter.of atTop
-  refine ⟨M, n, str, U, ?_, ?_⟩
-  · constructor
-    intro a ha
-    rw [Ultraproduct.sentence_realize]
-    apply (Ultrafilter.of_le atTop)
-    filter_upwards [eventually_ge_atTop ({⟨a,ha⟩} : Finset T)] with s hs
-    exact h s ⟨a,ha⟩ (hs (by simp))
-  · rw [Ultraproduct.sentence_realize]
-    simp [k]
-    exact NeBot.ne'
+  exact ⟨M, n, str, .of atTop, ⟨fun a ha => (sentence_realize _).2 (Ultrafilter.of_le _
+    ((eventually_ge_atTop {⟨a, ha⟩}).mono fun s hs => h s ⟨a, ha⟩ (hs (by simp))))⟩,
+    by simp [sentence_realize, k, NeBot.ne']⟩

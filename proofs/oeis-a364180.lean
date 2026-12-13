@@ -47,19 +47,9 @@ lemma floor_odd (k q : ℕ) :
     (k) / q + (10 * k + 5) / q + (14 * k + 7) / q + (4 * k + 2) / q ≤ (20 * k + 10) / q + (2 * k + 1) / q + (7 * k + 3) / q := by
   have h1 : (k) / q = (2 * k + 1) / (2 * q) := by
     rw [← Nat.div_div_eq_div_mul]; congr 1; omega
-  have h2 : (2 * k + 1) / q = 2 * (2 * k + 1) / (2 * q) := by
-    rw [show 2 * (2 * k + 1) = 2 * (2 * k + 1) by ring, Nat.mul_div_mul_left _ _ (by norm_num)]
-  have h4 : (4 * k + 2) / q = 4 * (2 * k + 1) / (2 * q) := by
-    rw [show 4 * (2 * k + 1) = 2 * (4 * k + 2) by ring, Nat.mul_div_mul_left _ _ (by norm_num)]
-  have h7 : (7 * k + 3) / q = 7 * (2 * k + 1) / (2 * q) := by
-    rw [show 7 * (2 * k + 1) = 2 * (7 * k + 3) + 1 by ring, ← Nat.div_div_eq_div_mul]; congr 1; omega
-  have h10 : (10 * k + 5) / q = 10 * (2 * k + 1) / (2 * q) := by
-    rw [show 10 * (2 * k + 1) = 2 * (10 * k + 5) by ring, Nat.mul_div_mul_left _ _ (by norm_num)]
-  have h14 : (14 * k + 7) / q = 14 * (2 * k + 1) / (2 * q) := by
-    rw [show 14 * (2 * k + 1) = 2 * (14 * k + 7) by ring, Nat.mul_div_mul_left _ _ (by norm_num)]
-  have h20 : (20 * k + 10) / q = 20 * (2 * k + 1) / (2 * q) := by
-    rw [show 20 * (2 * k + 1) = 2 * (20 * k + 10) by ring, Nat.mul_div_mul_left _ _ (by norm_num)]
-  rw [h1, h2, h4, h7, h10, h14, h20]
+  have h (c a) (e : c * (2 * k + 1) / 2 = a) : a / q = c * (2 * k + 1) / (2 * q) := by
+    rw [← e, Nat.div_div_eq_div_mul]
+  rw [h 4 (4 * k + 2) (by omega), h 7 (7 * k + 3) (by omega), h 10 (10 * k + 5) (by omega), h 14 (14 * k + 7) (by omega), h 20 (20 * k + 10) (by omega), h 2 (2 * k + 1) (by omega), h 1 k (by omega), one_mul]
   exact floor_gen (2 * k + 1) (2 * q)
 
 lemma fact_val (p n B : ℕ) (hp : p.Prime) (h : n < B) :
@@ -74,41 +64,21 @@ lemma fmul (a b p : ℕ) (ha : a ≠ 0) (hb : b ≠ 0) :
 
 lemma dvd_even (m : ℕ) :
     (10 * m)! * (7 * m)! * (4 * m)! ∣ (20 * m)! * (m)! := by
-  have f := Nat.factorial_ne_zero
   rw [← Nat.factorization_le_iff_dvd (by positivity) (by positivity)]
   intro p
   by_cases hp : p.Prime
-  · rw [fmul _ _ p (mul_ne_zero (f _) (f _)) (f _),
-      fmul _ _ p (f _) (f _),
-      fmul _ _ p (f _) (f _)]
-    rw [fact_val p _ (20 * m + 1) hp (by omega),
-      fact_val p _ (20 * m + 1) hp (by omega),
-      fact_val p _ (20 * m + 1) hp (by omega),
-      fact_val p _ (20 * m + 1) hp (by omega),
-      fact_val p _ (20 * m + 1) hp (by omega)]
-    simp only [← Finset.sum_add_distrib]
+  · simp (disch := positivity) only [fmul]
+    simp (disch := omega) only [fact_val p _ (20 * m + 1) hp, ← Finset.sum_add_distrib]
     exact Finset.sum_le_sum (fun i _ => floor_even m (p ^ i))
   · simp [Nat.factorization_eq_zero_of_not_prime _ hp]
 
 lemma dvd_odd (k : ℕ) :
     (k)! * (10 * k + 5)! * (14 * k + 7)! * (4 * k + 2)! ∣ (20 * k + 10)! * (2 * k + 1)! * (7 * k + 3)! := by
-  have f := Nat.factorial_ne_zero
   rw [← Nat.factorization_le_iff_dvd (by positivity) (by positivity)]
   intro p
   by_cases hp : p.Prime
-  · rw [fmul _ _ p (mul_ne_zero (mul_ne_zero (f _) (f _)) (f _)) (f _),
-      fmul _ _ p (mul_ne_zero (f _) (f _)) (f _),
-      fmul _ _ p (f _) (f _),
-      fmul _ _ p (mul_ne_zero (f _) (f _)) (f _),
-      fmul _ _ p (f _) (f _)]
-    rw [fact_val p _ (20 * k + 11) hp (by omega),
-      fact_val p _ (20 * k + 11) hp (by omega),
-      fact_val p _ (20 * k + 11) hp (by omega),
-      fact_val p _ (20 * k + 11) hp (by omega),
-      fact_val p _ (20 * k + 11) hp (by omega),
-      fact_val p _ (20 * k + 11) hp (by omega),
-      fact_val p _ (20 * k + 11) hp (by omega)]
-    simp only [← Finset.sum_add_distrib]
+  · simp (disch := positivity) only [fmul]
+    simp (disch := omega) only [fact_val p _ (20 * k + 11) hp, ← Finset.sum_add_distrib]
     exact Finset.sum_le_sum (fun i _ => floor_odd k (p ^ i))
   · simp [Nat.factorization_eq_zero_of_not_prime _ hp]
 

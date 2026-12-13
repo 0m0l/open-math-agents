@@ -198,241 +198,44 @@ theorem a_eq (n : ℕ) : a n = ∑ m : Fin 5 → Fin 4, if valid m then (n - sx 
 end P187176
 
 
-def P187176.st (m : Fin 5 → Fin 4) : (ℤ × ℤ × ℤ × ℤ × ℤ) × (ℤ × ℤ × ℤ × ℤ × ℤ) × (ℤ × ℤ × ℤ × ℤ) :=
-  if P187176.valid m then (((1 : ℤ), ((P187176.sx m + P187176.sy m : ℕ) : ℤ), ((P187176.sx m * P187176.sy m : ℕ) : ℤ), (if P187176.sx m ≤ 10 ∧ P187176.sy m ≤ 10 then (0 : ℤ) else 1), (((0 - P187176.sx m) * (0 - P187176.sy m) : ℕ) : ℤ)), ((((1 - P187176.sx m) * (1 - P187176.sy m) : ℕ) : ℤ), (((2 - P187176.sx m) * (2 - P187176.sy m) : ℕ) : ℤ), (((3 - P187176.sx m) * (3 - P187176.sy m) : ℕ) : ℤ), (((4 - P187176.sx m) * (4 - P187176.sy m) : ℕ) : ℤ), (((5 - P187176.sx m) * (5 - P187176.sy m) : ℕ) : ℤ)), ((((6 - P187176.sx m) * (6 - P187176.sy m) : ℕ) : ℤ), (((7 - P187176.sx m) * (7 - P187176.sy m) : ℕ) : ℤ), (((8 - P187176.sx m) * (8 - P187176.sy m) : ℕ) : ℤ), (((9 - P187176.sx m) * (9 - P187176.sy m) : ℕ) : ℤ))) else 0
-
-set_option maxRecDepth 20000 in
-theorem P187176.stats : (∑ m : Fin 5 → Fin 4, P187176.st m) = ((284, 3100, 7944, 0, 0), (0, 0, 0, 0, 0), (88, 496, 1440, 3064)) := by
-  decide +kernel
-
-open Classical in
 def P187176.a_alias (n : ℕ) : ℕ := ∑ m : Fin 5 → Fin 4, if P187176.valid m then (n - P187176.sx m) * (n - P187176.sy m) else 0
 
 set_option maxRecDepth 20000 in
 theorem P187176.c1 : (∑ m : Fin 5 → Fin 4, if P187176.valid m then (1 : ℤ) else 0) = 284 := by
-  have h := congrArg (fun z : (ℤ × ℤ × ℤ × ℤ × ℤ) × (ℤ × ℤ × ℤ × ℤ × ℤ) × (ℤ × ℤ × ℤ × ℤ) => z.1.1) P187176.stats
-  simp only [Prod.fst_sum, Prod.snd_sum] at h
-  refine Eq.trans ?_ h
-  refine Finset.sum_congr rfl fun m _ => ?_
-  unfold P187176.st
-  split_ifs <;> rfl
+  decide +kernel
 
 set_option maxRecDepth 20000 in
 theorem P187176.c2 : (∑ m : Fin 5 → Fin 4, if P187176.valid m then ((P187176.sx m + P187176.sy m : ℕ) : ℤ) else 0) = 3100 := by
-  have h := congrArg (fun z : (ℤ × ℤ × ℤ × ℤ × ℤ) × (ℤ × ℤ × ℤ × ℤ × ℤ) × (ℤ × ℤ × ℤ × ℤ) => z.1.2.1) P187176.stats
-  simp only [Prod.fst_sum, Prod.snd_sum] at h
-  refine Eq.trans ?_ h
-  refine Finset.sum_congr rfl fun m _ => ?_
-  unfold P187176.st
-  split_ifs <;> rfl
+  decide +kernel
 
 set_option maxRecDepth 20000 in
 theorem P187176.c3 : (∑ m : Fin 5 → Fin 4, if P187176.valid m then ((P187176.sx m * P187176.sy m : ℕ) : ℤ) else 0) = 7944 := by
-  have h := congrArg (fun z : (ℤ × ℤ × ℤ × ℤ × ℤ) × (ℤ × ℤ × ℤ × ℤ × ℤ) × (ℤ × ℤ × ℤ × ℤ) => z.1.2.2.1) P187176.stats
-  simp only [Prod.fst_sum, Prod.snd_sum] at h
-  refine Eq.trans ?_ h
-  refine Finset.sum_congr rfl fun m _ => ?_
-  unfold P187176.st
-  split_ifs <;> rfl
+  decide +kernel
 
 set_option maxRecDepth 20000 in
 theorem P187176.cv : (∑ m : Fin 5 → Fin 4, if P187176.valid m then (if P187176.sx m ≤ 10 ∧ P187176.sy m ≤ 10 then (0 : ℤ) else 1) else 0) = 0 := by
-  have h := congrArg (fun z : (ℤ × ℤ × ℤ × ℤ × ℤ) × (ℤ × ℤ × ℤ × ℤ × ℤ) × (ℤ × ℤ × ℤ × ℤ) => z.1.2.2.2.1) P187176.stats
-  simp only [Prod.fst_sum, Prod.snd_sum] at h
-  refine Eq.trans ?_ h
-  refine Finset.sum_congr rfl fun m _ => ?_
-  unfold P187176.st
-  split_ifs <;> rfl
+  decide +kernel
 
 set_option maxRecDepth 20000 in
-theorem P187176.cw0 : (∑ m : Fin 5 → Fin 4, if P187176.valid m then (((0 - P187176.sx m) * (0 - P187176.sy m) : ℕ) : ℤ) else 0) = 0 := by
-  have h := congrArg (fun z : (ℤ × ℤ × ℤ × ℤ × ℤ) × (ℤ × ℤ × ℤ × ℤ × ℤ) × (ℤ × ℤ × ℤ × ℤ) => z.1.2.2.2.2) P187176.stats
-  simp only [Prod.fst_sum, Prod.snd_sum] at h
-  refine Eq.trans ?_ h
-  refine Finset.sum_congr rfl fun m _ => ?_
-  unfold P187176.st
-  split_ifs <;> rfl
-
+theorem P187176.w0 : P187176.a_alias 0 = 0 := by decide +kernel
 set_option maxRecDepth 20000 in
-theorem P187176.cw1 : (∑ m : Fin 5 → Fin 4, if P187176.valid m then (((1 - P187176.sx m) * (1 - P187176.sy m) : ℕ) : ℤ) else 0) = 0 := by
-  have h := congrArg (fun z : (ℤ × ℤ × ℤ × ℤ × ℤ) × (ℤ × ℤ × ℤ × ℤ × ℤ) × (ℤ × ℤ × ℤ × ℤ) => z.2.1.1) P187176.stats
-  simp only [Prod.fst_sum, Prod.snd_sum] at h
-  refine Eq.trans ?_ h
-  refine Finset.sum_congr rfl fun m _ => ?_
-  unfold P187176.st
-  split_ifs <;> rfl
-
+theorem P187176.w1 : P187176.a_alias 1 = 0 := by decide +kernel
 set_option maxRecDepth 20000 in
-theorem P187176.cw2 : (∑ m : Fin 5 → Fin 4, if P187176.valid m then (((2 - P187176.sx m) * (2 - P187176.sy m) : ℕ) : ℤ) else 0) = 0 := by
-  have h := congrArg (fun z : (ℤ × ℤ × ℤ × ℤ × ℤ) × (ℤ × ℤ × ℤ × ℤ × ℤ) × (ℤ × ℤ × ℤ × ℤ) => z.2.1.2.1) P187176.stats
-  simp only [Prod.fst_sum, Prod.snd_sum] at h
-  refine Eq.trans ?_ h
-  refine Finset.sum_congr rfl fun m _ => ?_
-  unfold P187176.st
-  split_ifs <;> rfl
-
+theorem P187176.w2 : P187176.a_alias 2 = 0 := by decide +kernel
 set_option maxRecDepth 20000 in
-theorem P187176.cw3 : (∑ m : Fin 5 → Fin 4, if P187176.valid m then (((3 - P187176.sx m) * (3 - P187176.sy m) : ℕ) : ℤ) else 0) = 0 := by
-  have h := congrArg (fun z : (ℤ × ℤ × ℤ × ℤ × ℤ) × (ℤ × ℤ × ℤ × ℤ × ℤ) × (ℤ × ℤ × ℤ × ℤ) => z.2.1.2.2.1) P187176.stats
-  simp only [Prod.fst_sum, Prod.snd_sum] at h
-  refine Eq.trans ?_ h
-  refine Finset.sum_congr rfl fun m _ => ?_
-  unfold P187176.st
-  split_ifs <;> rfl
-
+theorem P187176.w3 : P187176.a_alias 3 = 0 := by decide +kernel
 set_option maxRecDepth 20000 in
-theorem P187176.cw4 : (∑ m : Fin 5 → Fin 4, if P187176.valid m then (((4 - P187176.sx m) * (4 - P187176.sy m) : ℕ) : ℤ) else 0) = 0 := by
-  have h := congrArg (fun z : (ℤ × ℤ × ℤ × ℤ × ℤ) × (ℤ × ℤ × ℤ × ℤ × ℤ) × (ℤ × ℤ × ℤ × ℤ) => z.2.1.2.2.2.1) P187176.stats
-  simp only [Prod.fst_sum, Prod.snd_sum] at h
-  refine Eq.trans ?_ h
-  refine Finset.sum_congr rfl fun m _ => ?_
-  unfold P187176.st
-  split_ifs <;> rfl
-
+theorem P187176.w4 : P187176.a_alias 4 = 0 := by decide +kernel
 set_option maxRecDepth 20000 in
-theorem P187176.cw5 : (∑ m : Fin 5 → Fin 4, if P187176.valid m then (((5 - P187176.sx m) * (5 - P187176.sy m) : ℕ) : ℤ) else 0) = 0 := by
-  have h := congrArg (fun z : (ℤ × ℤ × ℤ × ℤ × ℤ) × (ℤ × ℤ × ℤ × ℤ × ℤ) × (ℤ × ℤ × ℤ × ℤ) => z.2.1.2.2.2.2) P187176.stats
-  simp only [Prod.fst_sum, Prod.snd_sum] at h
-  refine Eq.trans ?_ h
-  refine Finset.sum_congr rfl fun m _ => ?_
-  unfold P187176.st
-  split_ifs <;> rfl
-
+theorem P187176.w5 : P187176.a_alias 5 = 0 := by decide +kernel
 set_option maxRecDepth 20000 in
-theorem P187176.cw6 : (∑ m : Fin 5 → Fin 4, if P187176.valid m then (((6 - P187176.sx m) * (6 - P187176.sy m) : ℕ) : ℤ) else 0) = 88 := by
-  have h := congrArg (fun z : (ℤ × ℤ × ℤ × ℤ × ℤ) × (ℤ × ℤ × ℤ × ℤ × ℤ) × (ℤ × ℤ × ℤ × ℤ) => z.2.2.1) P187176.stats
-  simp only [Prod.fst_sum, Prod.snd_sum] at h
-  refine Eq.trans ?_ h
-  refine Finset.sum_congr rfl fun m _ => ?_
-  unfold P187176.st
-  split_ifs <;> rfl
-
+theorem P187176.w6 : P187176.a_alias 6 = 88 := by decide +kernel
 set_option maxRecDepth 20000 in
-theorem P187176.cw7 : (∑ m : Fin 5 → Fin 4, if P187176.valid m then (((7 - P187176.sx m) * (7 - P187176.sy m) : ℕ) : ℤ) else 0) = 496 := by
-  have h := congrArg (fun z : (ℤ × ℤ × ℤ × ℤ × ℤ) × (ℤ × ℤ × ℤ × ℤ × ℤ) × (ℤ × ℤ × ℤ × ℤ) => z.2.2.2.1) P187176.stats
-  simp only [Prod.fst_sum, Prod.snd_sum] at h
-  refine Eq.trans ?_ h
-  refine Finset.sum_congr rfl fun m _ => ?_
-  unfold P187176.st
-  split_ifs <;> rfl
-
+theorem P187176.w7 : P187176.a_alias 7 = 496 := by decide +kernel
 set_option maxRecDepth 20000 in
-theorem P187176.cw8 : (∑ m : Fin 5 → Fin 4, if P187176.valid m then (((8 - P187176.sx m) * (8 - P187176.sy m) : ℕ) : ℤ) else 0) = 1440 := by
-  have h := congrArg (fun z : (ℤ × ℤ × ℤ × ℤ × ℤ) × (ℤ × ℤ × ℤ × ℤ × ℤ) × (ℤ × ℤ × ℤ × ℤ) => z.2.2.2.2.1) P187176.stats
-  simp only [Prod.fst_sum, Prod.snd_sum] at h
-  refine Eq.trans ?_ h
-  refine Finset.sum_congr rfl fun m _ => ?_
-  unfold P187176.st
-  split_ifs <;> rfl
-
+theorem P187176.w8 : P187176.a_alias 8 = 1440 := by decide +kernel
 set_option maxRecDepth 20000 in
-theorem P187176.cw9 : (∑ m : Fin 5 → Fin 4, if P187176.valid m then (((9 - P187176.sx m) * (9 - P187176.sy m) : ℕ) : ℤ) else 0) = 3064 := by
-  have h := congrArg (fun z : (ℤ × ℤ × ℤ × ℤ × ℤ) × (ℤ × ℤ × ℤ × ℤ × ℤ) × (ℤ × ℤ × ℤ × ℤ) => z.2.2.2.2.2) P187176.stats
-  simp only [Prod.fst_sum, Prod.snd_sum] at h
-  refine Eq.trans ?_ h
-  refine Finset.sum_congr rfl fun m _ => ?_
-  unfold P187176.st
-  split_ifs <;> rfl
-
-theorem P187176.w0 : P187176.a_alias 0 = 0 := by
-  have h := P187176.cw0
-  unfold P187176.a_alias
-  have e : ((∑ m : Fin 5 → Fin 4, if P187176.valid m then (0 - P187176.sx m) * (0 - P187176.sy m) else 0 : ℕ) : ℤ) = 0 := by
-    refine Eq.trans ?_ h
-    simp only [Nat.cast_sum]
-    refine Finset.sum_congr rfl fun m _ => ?_
-    split_ifs <;> simp
-  exact_mod_cast e
-
-theorem P187176.w1 : P187176.a_alias 1 = 0 := by
-  have h := P187176.cw1
-  unfold P187176.a_alias
-  have e : ((∑ m : Fin 5 → Fin 4, if P187176.valid m then (1 - P187176.sx m) * (1 - P187176.sy m) else 0 : ℕ) : ℤ) = 0 := by
-    refine Eq.trans ?_ h
-    simp only [Nat.cast_sum]
-    refine Finset.sum_congr rfl fun m _ => ?_
-    split_ifs <;> simp
-  exact_mod_cast e
-
-theorem P187176.w2 : P187176.a_alias 2 = 0 := by
-  have h := P187176.cw2
-  unfold P187176.a_alias
-  have e : ((∑ m : Fin 5 → Fin 4, if P187176.valid m then (2 - P187176.sx m) * (2 - P187176.sy m) else 0 : ℕ) : ℤ) = 0 := by
-    refine Eq.trans ?_ h
-    simp only [Nat.cast_sum]
-    refine Finset.sum_congr rfl fun m _ => ?_
-    split_ifs <;> simp
-  exact_mod_cast e
-
-theorem P187176.w3 : P187176.a_alias 3 = 0 := by
-  have h := P187176.cw3
-  unfold P187176.a_alias
-  have e : ((∑ m : Fin 5 → Fin 4, if P187176.valid m then (3 - P187176.sx m) * (3 - P187176.sy m) else 0 : ℕ) : ℤ) = 0 := by
-    refine Eq.trans ?_ h
-    simp only [Nat.cast_sum]
-    refine Finset.sum_congr rfl fun m _ => ?_
-    split_ifs <;> simp
-  exact_mod_cast e
-
-theorem P187176.w4 : P187176.a_alias 4 = 0 := by
-  have h := P187176.cw4
-  unfold P187176.a_alias
-  have e : ((∑ m : Fin 5 → Fin 4, if P187176.valid m then (4 - P187176.sx m) * (4 - P187176.sy m) else 0 : ℕ) : ℤ) = 0 := by
-    refine Eq.trans ?_ h
-    simp only [Nat.cast_sum]
-    refine Finset.sum_congr rfl fun m _ => ?_
-    split_ifs <;> simp
-  exact_mod_cast e
-
-theorem P187176.w5 : P187176.a_alias 5 = 0 := by
-  have h := P187176.cw5
-  unfold P187176.a_alias
-  have e : ((∑ m : Fin 5 → Fin 4, if P187176.valid m then (5 - P187176.sx m) * (5 - P187176.sy m) else 0 : ℕ) : ℤ) = 0 := by
-    refine Eq.trans ?_ h
-    simp only [Nat.cast_sum]
-    refine Finset.sum_congr rfl fun m _ => ?_
-    split_ifs <;> simp
-  exact_mod_cast e
-
-theorem P187176.w6 : P187176.a_alias 6 = 88 := by
-  have h := P187176.cw6
-  unfold P187176.a_alias
-  have e : ((∑ m : Fin 5 → Fin 4, if P187176.valid m then (6 - P187176.sx m) * (6 - P187176.sy m) else 0 : ℕ) : ℤ) = 88 := by
-    refine Eq.trans ?_ h
-    simp only [Nat.cast_sum]
-    refine Finset.sum_congr rfl fun m _ => ?_
-    split_ifs <;> simp
-  exact_mod_cast e
-
-theorem P187176.w7 : P187176.a_alias 7 = 496 := by
-  have h := P187176.cw7
-  unfold P187176.a_alias
-  have e : ((∑ m : Fin 5 → Fin 4, if P187176.valid m then (7 - P187176.sx m) * (7 - P187176.sy m) else 0 : ℕ) : ℤ) = 496 := by
-    refine Eq.trans ?_ h
-    simp only [Nat.cast_sum]
-    refine Finset.sum_congr rfl fun m _ => ?_
-    split_ifs <;> simp
-  exact_mod_cast e
-
-theorem P187176.w8 : P187176.a_alias 8 = 1440 := by
-  have h := P187176.cw8
-  unfold P187176.a_alias
-  have e : ((∑ m : Fin 5 → Fin 4, if P187176.valid m then (8 - P187176.sx m) * (8 - P187176.sy m) else 0 : ℕ) : ℤ) = 1440 := by
-    refine Eq.trans ?_ h
-    simp only [Nat.cast_sum]
-    refine Finset.sum_congr rfl fun m _ => ?_
-    split_ifs <;> simp
-  exact_mod_cast e
-
-theorem P187176.w9 : P187176.a_alias 9 = 3064 := by
-  have h := P187176.cw9
-  unfold P187176.a_alias
-  have e : ((∑ m : Fin 5 → Fin 4, if P187176.valid m then (9 - P187176.sx m) * (9 - P187176.sy m) else 0 : ℕ) : ℤ) = 3064 := by
-    refine Eq.trans ?_ h
-    simp only [Nat.cast_sum]
-    refine Finset.sum_congr rfl fun m _ => ?_
-    split_ifs <;> simp
-  exact_mod_cast e
+theorem P187176.w9 : P187176.a_alias 9 = 3064 := by decide +kernel
 
 open P187176 in
 theorem P187176.hpoly (n : ℕ) (hn : 10 ≤ n) : (a n : ℤ) = 284 * n ^ 2 - 3100 * n + 7944 := by

@@ -1,67 +1,65 @@
 import OMAStatements.S_mo_365681
+import Mathlib
 
-/-! Martin Hairer observed that solutions with separated supports can be combined.
-The original Lean disproof by @xor2k implements this with bump functions in both
-coordinates. Two disjoint supports in the second coordinate suffice. The example
-below is smooth and nonnegative on the plane, and positive off the horizontal axis. -/
+/-!
+Question by fsp-b, https://mathoverflow.net/questions/365681.
+The author of PR #74308 supplied the original formalization and disproof.
+Martin Hairer observed the separated-support construction. The author of
+PR #172400 shortened the first disproof.
+This alternative uses a strictly positive solution on the connected slit plane.
+On each side of the slit the solution depends only on x. The two profiles agree
+to the left of the slit, but their values at the four corners do not factor.
+-/
 
-open OMA.S_mo_365681
-open scoped Topology
-
-private theorem partials (a b : ℝ → ℝ) (ha : Differentiable ℝ a)
-    (hb : Differentiable ℝ b) (p : ℝ × ℝ) :
-    dx (fun q => Real.exp q.1 * a q.2 + b q.2) p = Real.exp p.1 * a p.2 ∧
-    dy (fun q => Real.exp q.1 * a q.2 + b q.2) p =
-      Real.exp p.1 * deriv a p.2 + deriv b p.2 := by
-  have hx := (Real.hasDerivAt_exp p.1).comp_hasFDerivAt p (hasFDerivAt_fst (𝕜 := ℝ))
-  have hy := (ha p.2).hasDerivAt.comp_hasFDerivAt p (hasFDerivAt_snd (𝕜 := ℝ))
-  have hz := (hb p.2).hasDerivAt.comp_hasFDerivAt p (hasFDerivAt_snd (𝕜 := ℝ))
-  have h := (hx.mul hy).add hz
-  change HasFDerivAt (fun q : ℝ × ℝ => Real.exp q.1 * a q.2 + b q.2) _ p at h
-  rw [dx, dy, h.fderiv]
-  simp [smul_eq_mul, mul_comm]
-
-private theorem separated (y : ℝ) :
-    deriv expNegInvGlue y * expNegInvGlue (-y) = 0 := by
-  rcases lt_or_ge y 0 with hy | hy
-  · have hz : expNegInvGlue =ᶠ[𝓝 y] fun _ => (0 : ℝ) := by
-      filter_upwards [Iio_mem_nhds hy] with t ht
-      exact expNegInvGlue.zero_of_nonpos ht.le
-    rw [hz.deriv_eq]
-    simp
-  · simp [expNegInvGlue.zero_of_nonpos (neg_nonpos.mpr hy)]
+open OMA.S_mo_365681 Filter Topology
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_365681.main) := by
+  let Ω : Set (ℝ × ℝ) := {p | 0 < p.2 ∨ p.2 < 0 ∨ p.1 < 0}
+  have hΩ : IsOpen Ω :=
+    (isOpen_lt continuous_const continuous_snd).union
+      ((isOpen_lt continuous_snd continuous_const).union (isOpen_lt continuous_fst continuous_const))
+  let φ (p : ℝ × ℝ) : ℝ := if 0 < p.2 then 1 + expNegInvGlue p.1 else 1
+  have profile (p : ℝ × ℝ) (hp : p ∈ Ω) :
+      ∃ g : ℝ → ℝ, ContDiff ℝ 2 g ∧ φ =ᶠ[𝓝 p] fun q => g q.1 := by
+    rcases hp with h | h | h
+    · refine ⟨fun x => 1 + expNegInvGlue x, contDiff_const.add expNegInvGlue.contDiff, ?_⟩
+      filter_upwards [(isOpen_lt continuous_const continuous_snd).mem_nhds h] with q hq
+      exact if_pos hq
+    · refine ⟨fun _ => 1, contDiff_const, ?_⟩
+      filter_upwards [(isOpen_lt continuous_snd continuous_const).mem_nhds h] with q hq
+      exact if_neg (not_lt.mpr (le_of_lt hq))
+    · refine ⟨fun _ => 1, contDiff_const, ?_⟩
+      filter_upwards [(isOpen_lt continuous_fst continuous_const).mem_nhds h] with q hq
+      simp [φ, expNegInvGlue.zero_of_nonpos (le_of_lt hq)]
+  have smooth : ContDiffOn ℝ 2 φ Ω := by
+    intro p hp
+    obtain ⟨g, hg, he⟩ := profile p hp
+    exact ((hg.comp contDiff_fst).contDiffAt.congr_of_eventuallyEq he).contDiffWithinAt
+  have vertical (p : ℝ × ℝ) (hp : p ∈ Ω) : dy φ p = 0 := by
+    obtain ⟨g, hg, he⟩ := profile p hp
+    have hd := ((hg.differentiable (by norm_num) p.1).hasFDerivAt).comp p
+      (hasFDerivAt_fst (𝕜 := ℝ) (p := p))
+    rw [dy, he.fderiv_eq]
+    change fderiv ℝ (g ∘ Prod.fst) p (0, 1) = 0
+    simp [hd.fderiv]
   intro claim
-  let g := expNegInvGlue
-  let b (y : ℝ) := g (-y)
-  let φ (p : ℝ × ℝ) := Real.exp p.1 * g p.2 + b p.2
-  have hg₂ : ContDiff ℝ (1 + 1) g := expNegInvGlue.contDiff
-  have hb₂ : ContDiff ℝ (1 + 1) b := hg₂.comp contDiff_neg
-  have hg := (contDiff_succ_iff_deriv.mp hg₂).1
-  have hb := (contDiff_succ_iff_deriv.mp hb₂).1
-  have hg' := (contDiff_succ_iff_deriv.mp hg₂).2.2.differentiable (by norm_num)
-  have hb' := (contDiff_succ_iff_deriv.mp hb₂).2.2.differentiable (by norm_num)
-  have hφ : ContDiff ℝ 2 φ :=
-    ((Real.contDiff_exp.comp contDiff_fst).mul (hg₂.comp contDiff_snd)).add
-      (hb₂.comp contDiff_snd)
-  have hy : dy φ = fun q => Real.exp q.1 * deriv g q.2 + deriv b q.2 :=
-    funext fun p => (partials g b hg hb p).2
-  have hPDE (p : ℝ × ℝ) : dx (dy φ) p * φ p = dx φ p * dy φ p := by
-    rw [hy, (partials (deriv g) (deriv b) hg' hb' p).1, (partials g b hg hb p).1]
-    have hneg : deriv b p.2 = -deriv g (-p.2) := by
-      simpa [b] using (deriv_comp_neg (f := g) (x := p.2))
-    have h₁ : deriv g p.2 * b p.2 = 0 := separated p.2
-    have h₂ : deriv g (-p.2) * g p.2 = 0 := by simpa [g] using separated (-p.2)
-    dsimp only [φ]
-    rw [hneg]
-    linear_combination Real.exp p.1 * h₁ + Real.exp p.1 * h₂
-  obtain ⟨l, r, hr⟩ := claim Set.univ isOpen_univ φ hφ.contDiffOn (fun p _ => hPDE p)
-  have hcross : φ (1, 1) * φ (0, -1) = φ (0, 1) * φ (1, -1) := by
-    simp only [hr _ (Set.mem_univ _)]
-    ring
-  have hz : g (-1) = 0 := expNegInvGlue.zero_of_nonpos (by norm_num)
-  have hgpos : 0 < g 1 := expNegInvGlue.pos_of_pos zero_lt_one
-  have hexp : 1 < Real.exp 1 := Real.one_lt_exp_iff.mpr zero_lt_one
-  simp only [φ, b, hz, Real.exp_zero, one_mul, add_zero, mul_zero, zero_add, neg_neg] at hcross
-  nlinarith [mul_pos (sub_pos.mpr hexp) (mul_pos hgpos hgpos)]
+  obtain ⟨l, r, fac⟩ := claim Ω hΩ φ smooth (by
+    intro p hp
+    have hz : dy φ =ᶠ[𝓝 p] fun _ => 0 := by
+      filter_upwards [hΩ.mem_nhds hp] with q hq using vertical q hq
+    simp [dx, hz.fderiv_eq, vertical p hp])
+  have corner (x y : ℝ) (hy : y ≠ 0) :=
+    fac (x, y) (show (x, y) ∈ Ω from (lt_or_gt_of_ne hy).elim
+      (fun h => Or.inr (Or.inl h)) Or.inl)
+  have a := corner (-1) 1 (by norm_num)
+  have b := corner (-1) (-1) (by norm_num)
+  have c := corner 1 1 (by norm_num)
+  have d := corner 1 (-1) (by norm_num)
+  norm_num [φ, expNegInvGlue.zero_of_nonpos (show (-1 : ℝ) ≤ 0 by norm_num)] at a b c d
+  have hl : l (-1) ≠ 0 := by
+    intro hz
+    rw [hz, zero_mul] at a
+    exact one_ne_zero a
+  have h : r 1 = r (-1) := mul_left_cancel₀ hl (a.symm.trans b)
+  rw [h, ← d] at c
+  linarith [expNegInvGlue.pos_of_pos (show 0 < (1 : ℝ) by norm_num)]

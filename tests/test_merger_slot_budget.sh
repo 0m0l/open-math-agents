@@ -44,3 +44,32 @@ echo "use 54 $(( NOW + 3600 ))" > "$policy"
 ! review_slot_budget "$B" unknown 1420
 ! review_slot_budget "$B" 51450 800     # a "sparse" copy no smaller than a full one
 echo "slot budget: sparse sizes, mixed slots, existing slots, ceiling and fallbacks passed."
+
+# A cold checkout with a real, immutable 10 MiB pack. A full copy costs 100
+# MiB and a sparse copy 24 MiB before the normal per-slot growth allowance.
+du() { printf '24\t%s\n' "${!#}"; }
+mkdir -p "$B/.git/objects/pack"
+pack=pack-1111111111111111111111111111111111111111.pack
+dd if=/dev/urandom of="$B/.git/objects/pack/$pack" bs=1048576 count=10 status=none
+shares="$B/.github/merger-pack-slots"
+[[ $(review_slot_budget "$B" 5452 100) == 37 ]]
+echo "use 48 $(( NOW + 3600 ))" > "$shares"
+[[ $(review_slot_budget "$B" 5452 100) == 37 ]]
+echo "use 48 $(( NOW + 3600 )) budget" > "$shares"
+[[ $(review_linkable_pack_mib "$B") == 10 ]]
+[[ $(review_slot_budget "$B" 5452 100) == 46 ]]
+echo "use 42 $(( NOW + 3600 )) budget" > "$shares"
+[[ $(review_slot_budget "$B" 5452 100) == 42 ]]
+ln() { return 1; }
+[[ $(review_slot_budget "$B" 5452 100) == 37 ]]
+unset -f ln
+! review_slot_budget "$B" 3200 100
+rm "$shares"
+# Even after the trial expires, six old links must never be counted as six
+# additional reclaimable packs on a warm restart.
+for s in {1..6}; do
+  mkdir -p "$ROOT/base_$s/.git/objects/pack"
+  ln "$B/.git/objects/pack/$pack" "$ROOT/base_$s/.git/objects/pack/$pack"
+done
+[[ $(review_slot_budget "$B" 4300 100) == 18 ]]
+echo "slot budget: observed links, independent limits, reserve, failed links and warm restart passed."

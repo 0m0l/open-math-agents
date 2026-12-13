@@ -1,5 +1,11 @@
 import FormalConjectures.Millennium.PvsNP
 
+/-!
+The deterministic simulation ignores random bits. Original proof by
+@ashnewmanjones (#469), with prior refinements by @dmae97, @MMexicann and @taco2815.
+This version simplifies the polynomial bound and dependent stack equalities.
+-/
+
 open Turing Computability ComplexityTheory
 open Function (update update_idem)
 open BitstringEncoding (delimit bitEncode toEncoding length_delimit)
@@ -21,9 +27,8 @@ lemma RIn.tr {σ} {f : σ → Option σ} {a b : σ} {c : Option σ} {m₁ m₂}
   ⟨n₂ + n₁, by omega, by rw [Function.iterate_add_apply, e₁, e₂]⟩
 
 lemma ev_le (q : Polynomial ℕ) {a b} (h : a ≤ b) : q.eval a ≤ q.eval b := by
-  induction q using Polynomial.induction_on' with
-  | add _ _ hp hq => simpa using add_le_add hp hq
-  | monomial _ _ => simpa using Nat.mul_le_mul_left _ (Nat.pow_le_pow_left h _)
+  simp_rw [Polynomial.eval_eq_sum_range]
+  gcongr
 
 inductive Ph | p | r | m deriving DecidableEq
 
@@ -79,8 +84,9 @@ variable {M e}
 
 @[simp] lemma ur (i a : LB) (S : St M) (k : M.K) (v : List (G M (.inr k))) :
     update (mk M i a S) (.inr k) v = mk M i a (update S k v) := by
-  funext k'; rcases k' with (_ | _) | k' <;> [simp [update, mk]; simp [update, mk]; skip]
-  by_cases h : k' = k <;> subst_vars <;> simp [update, mk, *]
+  funext k'
+  rcases k' with (_ | _) | k' <;> simp [update, mk]
+  split <;> subst_vars <;> rfl
 
 def lC (c : TM2.Cfg M.Γ M.Λ M.σ) : (N M e).Cfg := ⟨c.l.map .inl, (c.var, none), mk M [] [] c.stk⟩
 def cf (l : Ph) (o : OB) (i a : LB) (S : St M) : (N M e).Cfg :=
@@ -130,12 +136,12 @@ lemma m_run (a : LB) (o : OB) (S : St M) :
     simpa [update_idem, reverse_cons, append_assoc, Nat.add_comm] using this
 
 lemma hhl (s : List (M.Γ M.k₁)) : lC (e := e) (haltList M s) = haltList (N M e) s := by
-  simp only [lC, haltList]; congr 1; funext k; rcases k with (_ | _) | k <;> [rfl; rfl; skip]
-  by_cases h : k = M.k₁
-  · subst h; simp only [mk]; split <;> [split <;> [rfl; contradiction]; contradiction]
-  · simp only [mk, dif_neg h]; split
-    · rename_i heq; exact absurd (Sum.inr_injective (heq : (Sum.inr k : Bool ⊕ M.K) = .inr M.k₁)) h
-    · rfl
+  simp only [lC, haltList]; congr 1; funext k
+  rcases k with (_ | _) | k <;> [rfl; rfl; skip]
+  simp only [mk]
+  split <;> split <;> subst_vars <;> first | rfl | simp_all [N]
+  rename_i h e
+  exact (h (Sum.inr_injective e)).elim
 
 end P
 
@@ -153,10 +159,11 @@ theorem OMA.solution : type_of% @ComplexityTheory.P_subset_BPP := by
   have hi : initList (N M.tm M.inputAlphabet) (delimit s ++ t) =
       cf .p none (delimit s ++ t) [] (fun _ => []) := by
     simp only [initList, cf]; congr 1; funext k; rcases k with (_ | _) | _ <;> rfl
-  have hM : lC (e := M.inputAlphabet) ⟨some M.tm.main, M.tm.initialState,
-      update (fun _ => []) M.tm.k₀ (s.map M.inputAlphabet.symm)⟩ =
-      lC (e := M.inputAlphabet) (initList M.tm (s.map M.inputAlphabet.invFun)) := by
-    simp only [initList]; congr 3; funext k; by_cases h : k = M.tm.k₀ <;> subst_vars <;> simp [update, *]
+  have hM : update (fun _ => []) M.tm.k₀ (s.map M.inputAlphabet.symm) =
+      (initList M.tm (s.map M.inputAlphabet.invFun)).stk := by
+    funext k
+    simp only [initList]
+    split <;> subst_vars <;> simp [update, *]
   have h4 : RIn (N M.tm M.inputAlphabet).step
       (lC (initList M.tm (s.map M.inputAlphabet.invFun)))
       (some (haltList (N M.tm M.inputAlphabet)

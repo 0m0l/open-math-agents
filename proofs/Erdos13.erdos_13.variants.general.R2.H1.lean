@@ -1,12214 +1,10629 @@
 import OMAReductions.R_Erdos13_erdos_13_variants_general_R2
-/-!
-Arithmetic bounds for the exceptional arities and for the top interval.
-The two-summand, terminal and large-arity lemmas are drawn from merged proofs by
-@jenil-bodhani in the general R1.H1.R1 branch. The arity-zero and arity-one
-lemmas are from @dogaozden in R3.H1.
-
-The two-summand argument incorporates the work of plby/lean-proofs at 8822f7d
-and the Kneser implementation of Mantas Bakšys and Yaël Dillies at 516693eeee
-in gdahia/ExtendingPollardForTRepresentableSums, adapted for these bounds.
-Copyright 2026 The Formal Conjectures Authors.
-Copyright (c) 2023 Mantas Bakšys, Yaël Dillies.
-Licensed under the Apache License, Version 2.0.
-https://www.apache.org/licenses/LICENSE-2.0
--/
+/-! -/
+open _root_ renaming Finset→ Ψ,ZMod→ Á,Disjoint→ É,congrArg→ Ø,mul_comm→ î,mul_le_mul_of_nonneg_left→ Ĉ,mul_assoc→ ĉ,cauchy_davenport_add_of_linearOrder_isCancelAdd→ ĝ,add_comm→ Ħ,dvd_mul_left→ Į,le_rfl→ eN,mul_one→ am,pow_pos→ aW,pow_succ→ aX,zero_add→ aY,if_neg→ aZ,dvd_mul_right→ b0,min_le_left→ bI,if_pos→ bJ,mul_le_mul_of_nonneg_right→ cL,min_le_right→ cM,mul_nonneg→ cN,one_mul→ cO,le_trans→ ň,smul_eq_mul→ Ň,nsmul_eq_mul→ qE,smul_mul_smul_comm→ qG,subset_trans→ qH,DecidableEq→ ķ,AddCommGroup→ qK,addOrderOf_dvd_iff_nsmul_eq_zero→ qL
+open Finset renaming Icc→ À,filter_subset→ Ä,card_le_card→ Å,disjoint_left→ Ë,Ioc→ Ñ,card_union_of_disjoint→ Ó,add_mem_add→ ç,mem_add→ Ą,Ico→ Đ,mem_union→ ĥ,add_subset_add→ Ś,card_le_card_of_injOn→ qd,mem_image→ ű,sum_congr→ b2,mem_singleton→ al,univ→ aM,nonempty_iff_ne_empty→ aO,mem_filter→ Ŋ,mul_sum→ ō,sum_const→ bF,card_range→ bG,card_singleton→ bH,card→ cD,sum_comm→ cK,card_image_of_injective→ eC,gcd_dvd→ eF,sum_le_sum→ Ŷ,coe_vadd_finset→ eP,coe_inj→ eQ,coe_sort_coe→ k3,add_nonempty→ k7,gcd_cons→ k8,card_eq_sum_card_fiberwise→ kb,sum_add_distrib→ kc,card_empty→ kd,card_pos→ kk,eq_of_subset_of_card_le→ kt,image_nsmul→ kw,image_image→ kA,prod_const→ kH,prod_div_distrib→ kI,mem_Icc→ Ű,mem_Ioc→ ų,mem_Ico→ aw,mem_inter→ b1,mem_sdiff→ ŵ,mem_univ→ bc,mem_range→ Ō,mem_erase→ bt,mem_insert→ bB,mem_product→ c0,mem_div→ cb,filter→ Ů,image→ ů,erase→ dv,Nonempty→ ř,not_nonempty_iff_eq_empty→ Ķ,card_image_iff→ Ŝ,union_subset→ ĭ,inter_subset_right→ ŋ,inter_subset_left→ qg,mul_subset_mul_left→ qh,mul_subset_mul→ qi,mem_union_right→ qj,mem_union_left→ qk,card_sdiff_of_subset→ ql,card_le_card_mul_right→ qm,card_union_le→ qn,mem_image_of_mem→ qo,card_eq_zero→ qp,mem_vadd_finset→ qq,smul_finset_subset_smul→ qr,card_smul_finset→ qs,mem_smul_finset→ qt,vadd_mem_vadd_finset→ qu,union_inter_distrib_right→ qv,vadd_finset_subset_add→ qw,sum_range_succ→ qx,range→ ś,eq_empty_iff_forall_notMem→ qz,not_subset→ qA,sum_le_sum_of_subset_of_nonneg→ qB,mem_of_mem_inter_right→ qC
+open Nat renaming mul_le_mul_left→ È,dvd_iff_mod_eq_zero→ Ð,mul_le_mul_right→ Õ,mod_lt→ á,zero_le→ í,sub_add_cancel→ û,add_mod→ ý,mod_add_div→ ć,eq_of_mul_eq_mul_left→ ē,mul_comm→ Ĕ,Coprime→ Ĝ,mul_add→ Ĥ,dvd_of_mod_eq_zero→ qe,le_of_dvd→ qc,Prime→ qJ,mul_one→ qD,mod_mod_of_dvd→ e1,le_div_iff_mul_le→ aQ,modEq_and_modEq_iff_modEq_mul→ qf,add_mul→ bs,one_mul→ bA,div_add_mod→ dV,le_of_mul_le_mul_left→ qy,ne_of_gt→ de,exists_eq_succ_of_ne_zero→ cB,div_mul_le_self→ ar,add_assoc→ cp,pos_of_ne_zero→ ag,div_pos→ ah,succ_mul→ ai,div_lt_iff_lt_mul→ aj,mul_le_mul→ ak,sub_le→ aL,add_sub_of_le→ aP,le_add_right→ aR,card_Icc→ aS,mul_assoc→ aT,add_le_add_left→ aU,add_left_cancel→ bz,pow_pos→ bC,card_Ioc→ bD,card_eq_fintype_card→ cu,strong_induction_on→ cw,div_le_div_right→ cA,mul_div_le→ cC,div_mul_cancel→ cE,Ioc_filter_dvd_card_eq_div→ cF,cast_nonneg→ cG,cast_add→ eG,mul_pos→ eH,le_sub_iff_add_le→ eI,mod_eq_of_lt→ eJ,le_of_mul_le_mul_right→ eO,mul_lt_mul_of_pos_left→ eS,cast_id→ eT,pow_le_pow_right→ eU,le_mul_of_pos_left→ eV,find_spec→ k6,add_right_cancel→ k9,modEq_iff_exists_eq_add→ ke,sub_pos_of_lt→ kg,mul_mod_mul_left→ kj,add_le_add→ ks,le_of_lt_succ→ kB,mod_injOn_Ico→ kC,le_mul_of_pos_right→ kD,not_le_of_lt→ kE,pow_le_pow_left→ kF,cast_div_le→ kG,cast_prod→ kK,ordProj_mul_ordCompl_eq_self→ kN,mul_div_cancel'→ Ŵ,one_le_iff_ne_zero→ qM
+open ZMod renaming natCast_eq_natCast_iff→ Ò,natCast_eq_zero_iff→ â,card→ aN,val_natCast_of_lt→ cz,val→ eD,natCast_eq_natCast_iff'→ Ų
+open Or renaming inl→ ê,inr→ ð
+open Real renaming log→ þ,log_le_log→ aV,log_pow→ bE,log_le_sub_one_of_pos→ cI,sq_sqrt→ kL,log_mul→ kM
+open Set renaming InjOn→ ă,image→ cs,mem_range_self→ ct
+open Int renaming natCast_nonneg→ cJ,ofNat_sub→ cv,natCast_add→ eu,le_of_dvd→ k5
+open And renaming intro→ ap
+open Function renaming Injective→ cy
+open Fin renaming sum_univ_two→ eK,sum_univ_succ→ eL,forall_fin_two→ km,cons_zero→ kp,cons_succ→ kq
+open Fintype renaming card_fin→ eM,card_congr→ k4,ofFinite→ kx,card_pos→ kz
+open List renaming sum_ofFn→ kv
+open SetLike renaming mem_coe→ qN
 section
 open Function MulAction
 open scoped Pointwise
 namespace Finset
 variable {ι α : Type*}
 section Group
-variable [Group α] [DecidableEq α] {s t : Finset α} {a : α}
-
-instance (s : Finset α) : DecidablePred (· ∈ stabilizer α (s : Set α)) :=
-  fun a ↦ decidable_of_iff (a ∈ stabilizer α s) (by simp)
-
-def mulStab (s : Finset α) : Finset α := {a ∈ s / s | a • s = s}
-
+variable [Group α] [ķ α] {s t : Ψ α} {a : α}
+instance (s : Ψ α) : DecidablePred (· ∈ stabilizer α (s : Set α)) :=
+  λ a ↦ decidable_of_iff (a ∈ stabilizer α s) (by simp)
+def Ã (s : Ψ α) : Ψ α := {a ∈ s / s | a • s = s}
 @[simp]
-lemma mem_mulStab (hs : s.Nonempty) : a ∈ s.mulStab ↔ a • s = s := by
-  rw [mulStab, mem_filter, mem_div, and_iff_right_of_imp]
-  obtain ⟨b, hb⟩ := hs
-  exact fun h ↦ ⟨_, by rw [← h]; exact smul_mem_smul_finset hb, _, hb, mul_div_cancel_right _ _⟩
-
-lemma mulStab_subset_div_right (ha : a ∈ s) : s.mulStab ⊆ s / {a} := by
-  refine fun b hb ↦ mem_div.2 ⟨_, ?_, _, mem_singleton_self _, mul_div_cancel_right _ _⟩
-  rw [mem_mulStab ⟨a, ha⟩] at hb
+lemma ø (d : ř s) : a ∈ s.Ã ↔ a • s = s := by
+  rw [Ã, Ŋ, cb, and_iff_right_of_imp]
+  let ⟨b, c⟩ := d
+  exact λ h ↦ ⟨_, by rw [← h]; exact smul_mem_smul_finset c, _, c, mul_div_cancel_right _ _⟩
+lemma i9 (c : a ∈ s) : s.Ã ⊆ s / {a} := by
+  refine λ b hb ↦ cb.2 ⟨_, ?_, _, mem_singleton_self _, mul_div_cancel_right _ _⟩
+  rw [ø ⟨a, c⟩] at hb
   rw [← hb]
-  exact smul_mem_smul_finset ha
-
+  exact smul_mem_smul_finset c
 @[simp]
-lemma coe_mulStab (hs : s.Nonempty) : (s.mulStab : Set α) = stabilizer α (s : Set α) := by
-  ext; simp [mem_mulStab hs]
-
-lemma mem_mulStab_iff_subset_smul_finset (hs : s.Nonempty) : a ∈ s.mulStab ↔ s ⊆ a • s := by
-  rw [← mem_coe, coe_mulStab hs, SetLike.mem_coe, stabilizer_coe_finset,
+lemma ď (b : ř s) : (s.Ã : Set α) = stabilizer α (s : Set α) := by
+  ext; simp [ø b]
+lemma h7 (b : ř s) : a ∈ s.Ã ↔ s ⊆ a • s := by
+  rw [← qN, ď b, qN, stabilizer_coe_finset,
     mem_stabilizer_finset_iff_subset_smul_finset]
-
-lemma mem_mulStab_iff_smul_finset_subset (hs : s.Nonempty) : a ∈ s.mulStab ↔ a • s ⊆ s := by
-  rw [← mem_coe, coe_mulStab hs, SetLike.mem_coe, stabilizer_coe_finset,
+lemma dL (b : ř s) : a ∈ s.Ã ↔ a • s ⊆ s := by
+  rw [← qN, ď b, qN, stabilizer_coe_finset,
     mem_stabilizer_finset_iff_smul_finset_subset]
-
-lemma mem_mulStab' (hs : s.Nonempty) : a ∈ s.mulStab ↔ ∀ ⦃b⦄, b ∈ s → a • b ∈ s := by
-  rw [← mem_coe, coe_mulStab hs, SetLike.mem_coe, stabilizer_coe_finset, mem_stabilizer_finset']
-
+lemma ø' (c : ř s) : a ∈ s.Ã ↔ ∀ ⦃b⦄, b ∈ s → a • b ∈ s := by
+  rw [← qN, ď c, qN, stabilizer_coe_finset, mem_stabilizer_finset']
 @[simp]
-lemma mulStab_empty : mulStab (∅ : Finset α) = ∅ := by simp [mulStab]
-
+lemma dC : Ã (∅ : Ψ α) = ∅ := by simp [Ã]
+lemma Nonempty.q3 : s.Ã.Nonempty → ř s := by
+  simp_rw [aO, not_imp_not]; rintro rfl; exact dC
 @[simp]
-lemma mulStab_singleton (a : α) : mulStab ({a} : Finset α) = 1 := by
-  simp [mulStab, singleton_one, filter_true_of_mem]
-
-lemma Nonempty.of_mulStab : s.mulStab.Nonempty → s.Nonempty := by
-  simp_rw [nonempty_iff_ne_empty, not_imp_not]; rintro rfl; exact mulStab_empty
-
-@[simp]
-lemma one_mem_mulStab : (1 : α) ∈ s.mulStab ↔ s.Nonempty :=
-  ⟨fun h ↦ Nonempty.of_mulStab ⟨_, h⟩, fun h ↦ (mem_mulStab h).2 <| one_smul _ _⟩
-
-lemma Nonempty.mulStab (h : s.Nonempty) : s.mulStab.Nonempty := ⟨_, (one_mem_mulStab.mpr h)⟩
-
-@[simp]
-lemma mulStab_nonempty : s.mulStab.Nonempty ↔ s.Nonempty := ⟨Nonempty.of_mulStab, Nonempty.mulStab⟩
-
-@[simp]
-lemma card_mulStab_eq_one : #s.mulStab = 1 ↔ s.mulStab = 1 := by
-  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, card_one]⟩
-  obtain ⟨a, ha⟩ := card_eq_one.1 h
-  rw [ha]
-  rw [eq_singleton_iff_nonempty_unique_mem, mulStab_nonempty, ← one_mem_mulStab] at ha
-  rw [← ha.2 _ ha.1, singleton_one]
-
-lemma Nonempty.mulStab_nontrivial (h : s.Nonempty) : s.mulStab.Nontrivial ↔ s.mulStab ≠ 1 :=
-  nontrivial_iff_ne_singleton (one_mem_mulStab.mpr h)
-
-lemma subset_mulStab_mul_left (ht : t.Nonempty) : s.mulStab ⊆ (s * t).mulStab := by
-  obtain rfl | hs := s.eq_empty_or_nonempty
+lemma Ł : (1 : α) ∈ s.Ã ↔ ř s :=
+  ⟨λ h ↦ Nonempty.q3 ⟨_, h⟩, λ h ↦ (ø h).2 <| one_smul _ _⟩
+lemma Nonempty.Ã (h : ř s) : s.Ã.Nonempty := ⟨_, (Ł.2 h)⟩
+lemma Nonempty.q2 (h : ř s) : s.Ã.Nontrivial ↔ s.Ã ≠ 1 :=
+  nontrivial_iff_ne_singleton (Ł.2 h)
+lemma dK (b : ř t) : s.Ã ⊆ (s * t).Ã := by
+  obtain rfl | g := s.eq_empty_or_nonempty
   · simp
-  simp_rw [subset_iff, mem_mulStab hs, mem_mulStab (hs.mul ht)]
+  simp_rw [subset_iff, ø g, ø (g.mul b)]
   rintro a h
   rw [← smul_mul_assoc, h]
-
 @[simp]
-lemma mulStab_mul (s : Finset α) : s.mulStab * s = s := by
-  obtain rfl | hs := s.eq_empty_or_nonempty
-  · exact mul_empty _
-  · simp only [← coe_inj, hs, coe_mul, coe_mulStab, stabilizer_mul_self]
-
-lemma mul_subset_right_iff (ht : t.Nonempty) : s * t ⊆ t ↔ s ⊆ t.mulStab := by
-  simp_rw [← smul_eq_mul, ← biUnion_smul_finset, biUnion_subset,
-    ← mem_mulStab_iff_smul_finset_subset ht, subset_iff]
-
-lemma smul_mulStab (ha : a ∈ s.mulStab) : a • s.mulStab = s.mulStab := by
-  obtain rfl | hs := s.eq_empty_or_nonempty
+lemma cg (s : Ψ α) : s.Ã * s = s := by
+  obtain rfl | d := s.eq_empty_or_nonempty
+  · rfl
+  · simp only [← coe_inj, d, coe_mul, ď, stabilizer_mul_self]
+lemma gL (b : ř t) : s * t ⊆ t ↔ s ⊆ t.Ã := by
+  simp_rw [← Ň, ← biUnion_smul_finset, biUnion_subset,
+    ← dL b, subset_iff]
+lemma aK (b : a ∈ s.Ã) : a • s.Ã = s.Ã := by
+  obtain rfl | d := s.eq_empty_or_nonempty
   · simp
-  rw [← mem_coe, coe_mulStab hs, SetLike.mem_coe] at ha
-  rw [← coe_inj, coe_smul_finset, coe_mulStab hs, smul_coe_set ha]
-
+  rw [← qN, ď d, qN] at b
+  rw [← coe_inj, coe_smul_finset, ď d, smul_coe_set b]
 @[simp]
-lemma mulStab_mul_mulStab (s : Finset α) : s.mulStab * s.mulStab = s.mulStab := by
-  obtain rfl | hs := s.eq_empty_or_nonempty
+lemma ł (s : Ψ α) : s.Ã * s.Ã = s.Ã := by
+  obtain rfl | d := s.eq_empty_or_nonempty
   · simp
-  · simp_rw [← smul_eq_mul, ← biUnion_smul_finset, biUnion_congr rfl fun _ ↦ smul_mulStab,
-      ← sup_eq_biUnion, sup_const hs.mulStab]
-
-lemma inter_mulStab_subset_mulStab_union : s.mulStab ∩ t.mulStab ⊆ (s ∪ t).mulStab := by
-  obtain rfl | hs := s.eq_empty_or_nonempty
+  · simp_rw [← Ň, ← biUnion_smul_finset, biUnion_congr rfl λ _ ↦ aK,
+      ← sup_eq_biUnion, sup_const d.Ã]
+lemma iS : s.Ã ∩ t.Ã ⊆ (s ∪ t).Ã := by
+  obtain rfl | c := s.eq_empty_or_nonempty
   · simp
-  obtain rfl | ht := t.eq_empty_or_nonempty
+  obtain rfl | d := t.eq_empty_or_nonempty
   · simp
-  intro x hx
-  rw [mem_mulStab (hs.mono subset_union_left), smul_finset_union,
-    (mem_mulStab hs).mp (mem_of_mem_inter_left hx),
-    (mem_mulStab ht).mp (mem_of_mem_inter_right hx)]
+  intro x b
+  rw [ø (c.mono subset_union_left), smul_finset_union,
+    (ø c).1 (mem_of_mem_inter_left b),
+    (ø d).1 (qC b)]
 end Group
-variable [CommGroup α] [DecidableEq α] {s t : Finset α} {a : α}
-
-lemma subset_mulStab_mul_right (hs : s.Nonempty) : t.mulStab ⊆ (s * t).mulStab := by
-  rw [mul_comm]; exact subset_mulStab_mul_left hs
-
+variable [CommGroup α] [ķ α] {s t : Ψ α} {a : α}
+lemma iY (b : ř s) : t.Ã ⊆ (s * t).Ã := by
+  rw [î]; exact dK b
 @[simp]
-lemma mul_mulStab (s : Finset α) : s * s.mulStab = s := by rw [mul_comm]; exact mulStab_mul _
-
+lemma aq (s : Ψ α) : s * s.Ã = s := by rw [î]; exact cg _
+lemma gD (b : a ∈ s) : a • s.Ã ⊆ s :=
+  (qr b).trans s.aq.subset
+lemma iF (b : ř s) : s * t ⊆ s ↔ t ⊆ s.Ã := by
+  rw [î, gL b]
 @[simp]
-lemma mul_mulStab_mul_mul_mul_mulStab_mul :
-    s * (s * t).mulStab * (t * (s * t).mulStab) = s * t := by
-  rw [mul_mul_mul_comm, mulStab_mul_mulStab, mul_mulStab]
-
-lemma smul_finset_mulStab_subset (ha : a ∈ s) : a • s.mulStab ⊆ s :=
-  (smul_finset_subset_smul ha).trans s.mul_mulStab.subset
-
-lemma mul_subset_left_iff (hs : s.Nonempty) : s * t ⊆ s ↔ t ⊆ s.mulStab := by
-  rw [mul_comm, mul_subset_right_iff hs]
-
-@[simp]
-lemma mulStab_idem (s : Finset α) : s.mulStab.mulStab = s.mulStab := by
-  obtain rfl | hs := s.eq_empty_or_nonempty
+lemma iT (a : α) (s : Ψ α) : (a • s).Ã = s.Ã := by
+  obtain rfl | d := s.eq_empty_or_nonempty
   · simp
-  rw [← coe_inj, coe_mulStab hs, coe_mulStab hs.mulStab, coe_mulStab hs]
-  simp
-
-@[simp]
-lemma mulStab_smul (a : α) (s : Finset α) : (a • s).mulStab = s.mulStab := by
-  obtain rfl | hs := s.eq_empty_or_nonempty
-  · simp
-  · rw [← coe_inj, coe_mulStab hs, coe_mulStab hs.smul_finset, stabilizer_coe_finset,
+  · rw [← coe_inj, ď d, ď d.smul_finset, stabilizer_coe_finset,
     stabilizer_coe_finset, stabilizer_smul_eq_right]
-
-lemma mulStab_image_coe_quotient (hs : s.Nonempty) :
-    (s.image (↑) : Finset (α ⧸ stabilizer α (s : Set α))).mulStab = 1 := by
-  simp_rw [← coe_inj, coe_mulStab (hs.image _), coe_image, coe_one]
+lemma iv (b : ř s) :
+    (s.image (↑) : Ψ (α ⧸ stabilizer α (s : Set α))).Ã = 1 := by
+  simp_rw [← coe_inj, ď (b.image _), coe_image, coe_one]
   rw [stabilizer_image_coe_quotient, Subgroup.coe_bot, Set.singleton_one]
-
-lemma preimage_image_quotientMk_stabilizer_eq_mul_mulStab (ht : t.Nonempty) (s : Finset α) :
-    QuotientGroup.mk ⁻¹' (Set.image ((↑) : α → α ⧸ stabilizer α (t : Set α)) s) = s * t.mulStab := by
-  rw [QuotientGroup.preimage_image_mk_eq_mul, coe_mulStab ht, stabilizer_coe_finset]
-
-lemma preimage_image_quotientMk_mulStabilizer (s : Finset α) :
-    QuotientGroup.mk ⁻¹' (Set.image ((↑) : α → α ⧸ stabilizer α (s : Set α)) s) = s := by
-  classical
-  obtain rfl | hs := s.eq_empty_or_nonempty
+lemma dy (b : ř t) (s) :
+    QuotientGroup.mk ⁻¹' (cs ((↑) : α → α ⧸ stabilizer α (t : Set α)) s) = s * t.Ã := by
+  rw [QuotientGroup.preimage_image_mk_eq_mul, ď b, stabilizer_coe_finset]
+lemma gN (s : Ψ α) :
+    QuotientGroup.mk ⁻¹' (cs ((↑) : α → α ⧸ stabilizer α (s : Set α)) s) = s := by
+  obtain rfl | j := s.eq_empty_or_nonempty
   · simp
-  · rw [preimage_image_quotientMk_stabilizer_eq_mul_mulStab hs s, ← coe_mul, mul_mulStab]
-
-lemma pairwiseDisjoint_smul_finset_mulStab (s : Finset α) :
-    (Set.range fun a : α ↦ a • s.mulStab).PairwiseDisjoint id := by
-  obtain rfl | hs := s.eq_empty_or_nonempty
+  · rw [dy j s, ← coe_mul, aq]
+lemma bZ (s : Ψ α) :
+    (Set.range λ a : α ↦ a • s.Ã).PairwiseDisjoint id := by
+  obtain rfl | z := s.eq_empty_or_nonempty
   · simp
   rintro _ ⟨a, rfl⟩ _ ⟨b, rfl⟩
-  simp only [onFun, id_eq]
-  simp_rw [← disjoint_coe, ← coe_injective.ne_iff, coe_smul_finset, coe_mulStab hs]
-  exact fun h ↦ isBlock_subgroup h
-
-lemma disjoint_smul_finset_mulStab_mul_mulStab :
-    ¬a • s.mulStab ⊆ t * s.mulStab → Disjoint (a • s.mulStab) (t * s.mulStab) := by
-  simp_rw [@not_imp_comm (_ ≤ _), ← smul_eq_mul, ← biUnion_smul_finset, disjoint_biUnion_right,
+  simp [onFun, id_eq]
+  simp_rw [← disjoint_coe, ← coe_injective.ne_iff, coe_smul_finset, ď z]
+  exact λ h ↦ isBlock_subgroup h
+lemma ea :
+    ¬a • s.Ã ⊆ t * s.Ã → É (a • s.Ã) (t * s.Ã) := by
+  simp_rw [@not_imp_comm (_ ≤ _), ← Ň, ← biUnion_smul_finset, disjoint_biUnion_right,
     Classical.not_forall]
-  rintro ⟨b, hb, h⟩
-  rw [s.pairwiseDisjoint_smul_finset_mulStab.eq (Set.mem_range_self _) (Set.mem_range_self _) h]
-  exact subset_biUnion_of_mem (· • mulStab s) hb
-
-lemma card_mulStab_dvd_card_mul_mulStab (s t : Finset α) : #t.mulStab ∣ #(s * t.mulStab) :=
+  rintro ⟨b, k, h⟩
+  rw [s.bZ.eq (ct _) (ct _) h]
+  grind
+lemma br (s t : Ψ α) : #t.Ã ∣ #(s * t.Ã) :=
   card_dvd_card_smul_right <|
-    t.pairwiseDisjoint_smul_finset_mulStab.subset <| Set.image_subset_range _ _
-
-abbrev fintypeStabilizerOfMulStab (hs : s.Nonempty) : Fintype (stabilizer α s) where
-  elems := s.mulStab.attach.map
-    ⟨Subtype.map id fun _ ↦ (mem_mulStab hs).1, Subtype.map_injective _ injective_id⟩
+    t.bZ.subset <| Set.image_subset_range _ _
+abbrev dD (b : ř s) : Fintype (stabilizer α s) where
+  elems := s.Ã.attach.map
+    ⟨Subtype.map id λ _ ↦ (ø b).1, Subtype.map_injective _ injective_id⟩
   complete a := mem_map.2
-    ⟨⟨_, (mem_mulStab hs).2 a.2⟩, mem_attach _ ⟨_, (mem_mulStab hs).2 a.2⟩, Subtype.ext rfl⟩
-
-lemma card_mulStab_dvd_card_mulStab (hs : s.Nonempty) (h : s.mulStab ⊆ t.mulStab) :
-    #s.mulStab ∣ #t.mulStab := by
-  obtain rfl | ht := t.eq_empty_or_nonempty
+    ⟨⟨_, (ø b).2 a.2⟩, mem_attach _ ⟨_, (ø b).2 a.2⟩, Subtype.ext rfl⟩
+lemma cT (b : ř s) (h : s.Ã ⊆ t.Ã) :
+    #s.Ã ∣ #t.Ã := by
+  obtain rfl | x := t.eq_empty_or_nonempty
   · simp
-  rw [← coe_subset, coe_mulStab hs, coe_mulStab ht, SetLike.coe_subset_coe] at h
-  let : Fintype (stabilizer α s) := fintypeStabilizerOfMulStab hs
-  let : Fintype (stabilizer α t) := fintypeStabilizerOfMulStab ht
+  rw [← coe_subset, ď b, ď x, SetLike.coe_subset_coe] at h
+  let : Fintype (stabilizer α s) := dD b
+  let : Fintype (stabilizer α t) := dD x
   convert Subgroup.card_dvd_of_le h using 1
-  · simp only [stabilizer_coe_finset, Nat.card_eq_fintype_card]
-    change _ = #(s.mulStab.attach.map
-    ⟨Subtype.map id fun _ ↦ (mem_mulStab hs).1, Subtype.map_injective _ injective_id⟩)
+  · simp only [stabilizer_coe_finset, cu]
+    change _ = #(s.Ã.attach.map
+    ⟨Subtype.map id λ _ ↦ (ø b).1, Subtype.map_injective _ injective_id⟩)
     simp
-  · simp only [stabilizer_coe_finset, Nat.card_eq_fintype_card]
-    change _ = #(t.mulStab.attach.map
-      ⟨Subtype.map id fun _ ↦ (mem_mulStab ht).1, Subtype.map_injective _ injective_id⟩)
+  · simp only [stabilizer_coe_finset, cu]
+    change _ = #(t.Ã.attach.map
+      ⟨Subtype.map id λ _ ↦ (ø x).1, Subtype.map_injective _ injective_id⟩)
     simp
-
-lemma card_mulStab_mul_card_image_coe' (s t : Finset α)
-    [DecidableEq (α ⧸ stabilizer α (t : Set α))] :
-    #t.mulStab * #(s.image ((↑) : α → α ⧸ stabilizer α (t : Set α))) = #(s * t.mulStab) := by
-  obtain rfl | ht := t.eq_empty_or_nonempty
+lemma q0 (s t : Ψ α)
+    [ķ (α ⧸ stabilizer α (t : Set α))] :
+    #t.Ã * #(ů ((↑) : α → α ⧸ stabilizer α (t : Set α)) s) = #(s * t.Ã) := by
+  obtain rfl | j := t.eq_empty_or_nonempty
   · simp
-  have := QuotientGroup.preimageMkEquivSubgroupProdSet _ (Set.image ((↑) : α → α ⧸ stabilizer α (t : Set α)) s)
-  have that : ↥(stabilizer α (t : Set α)) = ↥t.mulStab := by
-    rw [← SetLike.coe_sort_coe, ← coe_mulStab ht, Finset.coe_sort_coe]
-  have temp := this.trans ((Equiv.cast that).prodCongr (Equiv.refl _))
-  rw [preimage_image_quotientMk_stabilizer_eq_mul_mulStab ht] at temp
-  simpa only [coe_sort_coe, ← coe_mul, Fintype.card_prod, Fintype.card_coe, Fintype.card_ofFinset,
-    toFinset_coe, mem_image, Set.mem_image, mem_coe, forall_const, eq_comm]
-    using Fintype.card_congr temp
-
-lemma card_mul_card_eq_mulStab_card_mul_coe (s t : Finset α) :
-    #(s * t) = #(s * t).mulStab * #((s * t).image ((↑) : α → α ⧸ stabilizer α (↑(s * t) : Set α))) := by
-  obtain rfl | hs := s.eq_empty_or_nonempty
+  have := QuotientGroup.preimageMkEquivSubgroupProdSet _ (cs ((↑) : α → α ⧸ stabilizer α (t : Set α)) s)
+  let c : ↥(stabilizer α (t : Set α)) = ↥t.Ã := by simp_all
+  let b := this.trans ((Equiv.cast c).prodCongr (Equiv.refl _))
+  rw [dy j] at b
+  simpa [coe_sort_coe, ← coe_mul, Fintype.card_prod, Fintype.card_coe, Fintype.card_ofFinset,
+    toFinset_coe, ű, Set.mem_image, qN, forall_const, eq_comm]
+    using k4 b
+lemma ed (s t : Ψ α) :
+    #(s * t) = #(s * t).Ã * #(ů ((↑) : α → α ⧸ stabilizer α (↑(s * t) : Set α)) (s * t)) := by
+  obtain rfl | j := s.eq_empty_or_nonempty
   · simp
-  obtain rfl | ht := t.eq_empty_or_nonempty
+  obtain rfl | x := t.eq_empty_or_nonempty
   · simp
   have := QuotientGroup.preimageMkEquivSubgroupProdSet _ <|
-    Set.image ((↑) : α → α ⧸ stabilizer α (↑(s * t) : Set α)) ↑(s * t)
-  have that : ↥(stabilizer α (↑(s * t) : Set α)) = ↥(s * t).mulStab := by
-    rw [← SetLike.coe_sort_coe, ← coe_mulStab (hs.mul ht), Finset.coe_sort_coe]
-  have temp := this.trans <| (Equiv.cast that).prodCongr (Equiv.refl _)
-  rw [preimage_image_quotientMk_mulStabilizer] at temp
-  simpa [-coe_mul] using Fintype.card_congr temp
+    cs ((↑) : α → α ⧸ stabilizer α (↑(s * t) : Set α)) ↑(s * t)
+  let c : ↥(stabilizer α (↑(s * t) : Set α)) = ↥(s * t).Ã := by
+    rw [← SetLike.coe_sort_coe, ← ď (j.mul x), k3]
+  let b := this.trans <| (Equiv.cast c).prodCongr (Equiv.refl _)
+  rw [gN] at b
+  simpa [-coe_mul] using k4 b
 end Finset
 open Function MulAction
 open scoped Pointwise
-variable {α : Type*} [CommGroup α] [DecidableEq α] {s s' t t' C : Finset α} {a b : α}
+variable {α : Type*} [CommGroup α] [ķ α] {s s' t t' C : Ψ α} {a b : α}
 namespace Finset
-
-lemma mulStab_mul_ssubset_mulStab (hs₁ : (s ∩ a • C.mulStab).Nonempty)
-    (ht₁ : (t ∩ b • C.mulStab).Nonempty) (hab : ¬(a * b) • C.mulStab ⊆ s * t) :
-    (s ∩ a • C.mulStab * (t ∩ b • C.mulStab)).mulStab ⊂ C.mulStab := by
-  have hCne : C.Nonempty := by
-    contrapose! hab
-    simp only [hab, mulStab_empty, smul_finset_empty, empty_subset]
-  obtain ⟨x, hx⟩ := hs₁
-  obtain ⟨y, hy⟩ := ht₁
-  obtain ⟨c, hc, hac⟩ := mem_smul_finset.mp (mem_of_mem_inter_right hx)
-  obtain ⟨d, hd, had⟩ := mem_smul_finset.mp (mem_of_mem_inter_right hy)
-  have hsubset : (s ∩ a • C.mulStab * (t ∩ b • C.mulStab)).mulStab ⊆ C.mulStab := by
-    have hxymem : x * y ∈ s ∩ a • C.mulStab * (t ∩ b • C.mulStab) := mul_mem_mul hx hy
-    apply subset_trans (mulStab_subset_div_right hxymem)
-    have : s ∩ a • C.mulStab * (t ∩ b • C.mulStab) ⊆ (x * y) • C.mulStab := by
-      apply subset_trans (mul_subset_mul inter_subset_right inter_subset_right)
-      rw [smul_mul_smul_comm]
-      rw [← hac, ← had, smul_mul_smul_comm, smul_assoc]
+lemma bN (A : (ř (s ∩ a • C.Ã)))
+    (B : (ř (t ∩ b • C.Ã))) (g : ¬(a * b) • C.Ã ⊆ s * t) :
+    (s ∩ a • C.Ã * (t ∩ b • C.Ã)).Ã ⊂ C.Ã := by
+  have e : ř C := by
+    contrapose! g
+    simp [g, dC, smul_finset_empty, empty_subset]
+  obtain ⟨x, j⟩ := A
+  obtain ⟨y, l⟩ := B
+  obtain ⟨c, q, o⟩ := qt.1 (qC j)
+  obtain ⟨d, r, p⟩ := qt.1 (qC l)
+  have f : (s ∩ a • C.Ã * (t ∩ b • C.Ã)).Ã ⊆ C.Ã := by
+    have h:= mul_mem_mul j l
+    apply qH (i9 h)
+    have : s ∩ a • C.Ã * (t ∩ b • C.Ã) ⊆ (x * y) • C.Ã := by
+      apply qH (qi ŋ ŋ)
+      rw [qG]
+      rw [← o, ← p, qG, smul_assoc]
       apply smul_finset_subset_smul_finset
       rw [← smul_smul]
       rw [mul_subset_iff]
-      intro x hx y hy
-      rw [smul_mulStab hd, smul_mulStab hc, mem_mulStab hCne, ← smul_smul,
-        (mem_mulStab hCne).mp hy, (mem_mulStab hCne).mp hx]
-    apply subset_trans (div_subset_div_right this) _
-    simp [singleton_mul, div_eq_inv_mul, smul_smul, mul_assoc]
-  have : (a * b) • C.mulStab = (a * c * (b * d)) • C.mulStab := by
-    rw [smul_eq_iff_eq_inv_smul, ← smul_assoc, smul_eq_mul, mul_assoc, mul_comm c _, ← mul_assoc, ←
-      mul_assoc, ← mul_assoc, mul_assoc _ a b, inv_mul_cancel (a * b), one_mul, ← smul_eq_mul,
-      smul_assoc, smul_mulStab hc, smul_mulStab hd]
-  have hsub : s ∩ a • C.mulStab * (t ∩ b • C.mulStab) ⊆ (a * b) • C.mulStab := by
-    apply subset_trans (mul_subset_mul inter_subset_right inter_subset_right)
-    simp only [smul_mul_smul_comm, mulStab_mul_mulStab, subset_refl]
-  have hxy : x * y ∈ s ∩ a • C.mulStab * (t ∩ b • C.mulStab) := mul_mem_mul hx hy
-  rw [this] at hsub
-  rw [this] at hab
-  obtain ⟨z, hz, hzst⟩ := not_subset.1 hab
-  obtain ⟨w, hw, hwz⟩ := mem_smul_finset.mp hz
-  refine (Finset.ssubset_iff_of_subset hsubset).mpr ⟨w, hw, ?_⟩
-  rw [mem_mulStab' ⟨x * y, hxy⟩]
+      intro x j y l
+      rw [aK r, aK q, ø e, ← smul_smul,
+        (ø e).1 l, (ø e).1 j]
+    apply qH (div_subset_div_right this) _
+    simp [singleton_mul, div_eq_inv_mul, smul_smul, ĉ]
+  have : (a * b) • C.Ã = (a * c * (b * d)) • C.Ã := by
+    rw [smul_eq_iff_eq_inv_smul, ← smul_assoc, Ň, ĉ, î c _, ← ĉ, ←
+      ĉ, ← ĉ, ĉ _ a b, inv_mul_cancel (a * b), cO, ← Ň,
+      smul_assoc, aK q, aK r]
+  have i : s ∩ a • C.Ã * (t ∩ b • C.Ã) ⊆ (a * b) • C.Ã := by
+    apply qH (qi ŋ ŋ)
+    simp [qG, ł, subset_refl]
+  have n:= mul_mem_mul j l
+  rw [this] at i
+  rw [this] at g
+  obtain ⟨z, u, k⟩ := qA.1 g
+  obtain ⟨w, v, m⟩ := qt.1 u
+  refine (Finset.ssubset_iff_of_subset f).2 ⟨w, v, ?_⟩
+  rw [ø' ⟨x * y, n⟩]
   push Not
   refine ⟨a * c * (b * d), by simp_all, ?_⟩
-  rw [smul_eq_mul, mul_comm w, ← smul_eq_mul (b := w), hwz]
-  exact notMem_mono (mul_subset_mul inter_subset_left inter_subset_left) hzst
-
-lemma mulStab_union (hs₁ : (s ∩ a • C.mulStab).Nonempty) (ht₁ : (t ∩ b • C.mulStab).Nonempty)
-    (hab : ¬(a * b) • C.mulStab ⊆ s * t)
-    (hC : Disjoint C (s ∩ a • C.mulStab * (t ∩ b • C.mulStab))) :
-    (C ∪ s ∩ a • C.mulStab * (t ∩ b • C.mulStab)).mulStab =
-      (s ∩ a • C.mulStab * (t ∩ b • C.mulStab)).mulStab := by
-  obtain rfl | hCne := C.eq_empty_or_nonempty
+  rw [Ň, î w, ← Ň (b := w), m]
+  exact notMem_mono (qi qg qg) k
+lemma e5 (A : (ř (s ∩ a • C.Ã))) (B : (ř (t ∩ b • C.Ã)))
+    (f : ¬(a * b) • C.Ã ⊆ s * t)
+    (j : É C (s ∩ a • C.Ã * (t ∩ b • C.Ã))) :
+    (C ∪ s ∩ a • C.Ã * (t ∩ b • C.Ã)).Ã =
+      (s ∩ a • C.Ã * (t ∩ b • C.Ã)).Ã := by
+  obtain rfl | z := C.eq_empty_or_nonempty
   · simp
   refine
-    ((subset_inter (mulStab_mul_ssubset_mulStab hs₁ ht₁ hab).subset Subset.rfl).trans
-          inter_mulStab_subset_mulStab_union).antisymm'
-      fun x hx => ?_
-  replace hx := (mem_mulStab <| (hs₁.mul ht₁).mono subset_union_right).mp hx
+    ((subset_inter (bN A B f).subset Subset.rfl).trans
+          iS).antisymm'
+      λ x hx ↦ ?_
+  replace hx := (ø <| (A.mul B).mono subset_union_right).1 hx
   rw [smul_finset_union] at hx
-  suffices hxC : x ∈ C.mulStab by
-    rw [(mem_mulStab hCne).mp hxC] at hx
-    rw [mem_mulStab_iff_subset_smul_finset (hs₁.mul ht₁)]
-    exact hC.symm.left_le_of_le_sup_left (le_sup_right.trans hx.ge)
-  rw [mem_mulStab_iff_smul_finset_subset hCne]
-  obtain h | h := disjoint_or_nonempty_inter (x • C) (s ∩ a • C.mulStab * (t ∩ b • C.mulStab))
+  suffices hxC : x ∈ C.Ã by
+    rw [(ø z).1 hxC] at hx
+    rw [h7 (A.mul B)]
+    exact j.symm.left_le_of_le_sup_left (le_sup_right.trans hx.ge)
+  rw [dL z]
+  obtain h | h := disjoint_or_nonempty_inter (x • C) (s ∩ a • C.Ã * (t ∩ b • C.Ã))
   · exact h.left_le_of_le_sup_right (le_sup_left.trans_eq hx)
-  have hUn :
-    ((C.biUnion fun y => x • y • C.mulStab) ∩
-        (s ∩ a • C.mulStab * (t ∩ b • C.mulStab))).Nonempty := by
-    have : (x • C.biUnion fun y => y • C.mulStab) = C.biUnion fun y => x • y • C.mulStab :=
+  let i :
+    ((C.biUnion λ y ↦ x • y • C.Ã) ∩
+        (s ∩ a • C.Ã * (t ∩ b • C.Ã))).Nonempty := by
+    have : (x • C.biUnion λ y ↦ y • C.Ã) = C.biUnion λ y ↦ x • y • C.Ã :=
       biUnion_image
     simpa [← this]
-  simp_rw [biUnion_inter, biUnion_nonempty, ← smul_assoc, smul_eq_mul] at hUn
-  obtain ⟨y, hy, hyne⟩ := hUn
-  have hxyCsubC : (x * y) • C.mulStab ⊆ x • C := by
-    rw [← smul_eq_mul, smul_assoc, smul_finset_subset_smul_finset_iff]
-    exact smul_finset_mulStab_subset hy
-  have hxyC : Disjoint ((x * y) • C.mulStab) C := by
-    convert disjoint_smul_finset_mulStab_mul_mulStab fun hxyC => _
-    · exact C.mul_mulStab.symm
-    rw [mul_mulStab] at hxyC
-    exact hyne.not_disjoint (hC.mono_left hxyC)
-  have hxysub : (x * y) • C.mulStab ⊆ s ∩ a • C.mulStab * (t ∩ b • C.mulStab) :=
-    hxyC.left_le_of_le_sup_left (hxyCsubC.trans <| subset_union_left.trans hx.subset)
-  suffices s ∩ a • C.mulStab * (t ∩ b • C.mulStab) ⊂ (a * b) • C.mulStab by
-    have := (card_le_card hxysub).not_gt ((card_lt_card this).trans_eq ?_)
+  simp_rw [biUnion_inter, biUnion_nonempty, ← smul_assoc, Ň] at i
+  let ⟨y, k, g⟩ := i
+  let d : (x * y) • C.Ã ⊆ x • C := by
+    rw [← Ň, smul_assoc, smul_finset_subset_smul_finset_iff]
+    exact gD k
+  let c : É ((x * y) • C.Ã) C := by
+    convert ea λ c ↦ _
+    · exact C.aq.symm
+    rw [aq] at c
+    exact g.not_disjoint (j.mono_left c)
+  suffices s ∩ a • C.Ã * (t ∩ b • C.Ã) ⊂ (a * b) • C.Ã by
+    have := (Å (c.left_le_of_le_sup_left (d.trans <| subset_union_left.trans hx.subset))).not_gt ((card_lt_card this).trans_eq ?_)
     cases this
-    simp_rw [card_smul_finset]
+    simp_rw [qs]
   apply ssubset_of_subset_not_subset
-  · refine (mul_subset_mul inter_subset_right inter_subset_right).trans ?_
-    simp only [smul_mul_smul_comm, mulStab_mul_mulStab, subset_refl]
-  · contrapose hab
-    exact hab.trans (mul_subset_mul inter_subset_left inter_subset_left)
-
-lemma mul_aux1
-    (ih : #(s' * (s' * t').mulStab) + #(t' * (s' * t').mulStab) ≤ #(s' * t') + #(s' * t').mulStab)
-    (hconv : #(s ∩ t) + #((s ∪ t) * C.mulStab) ≤ #C + #C.mulStab)
-    (hnotconv :
-      #(C ∪ s' * t') + #(C ∪ s' * t').mulStab < #(s ∩ t) + #((s ∪ t) * (C ∪ s' * t').mulStab))
-    (hCun : (C ∪ s' * t').mulStab = (s' * t').mulStab) (hdisj : Disjoint C (s' * t')) :
-    (#((s ∪ t) * C.mulStab) - #((s ∪ t) * (s' * t').mulStab) : ℤ) <
-      #C.mulStab - #(s' * (s' * t').mulStab) - #(t' * (s' * t').mulStab) := by
-  set H := C.mulStab
-  set H' := (s' * t').mulStab
+  · refine (qi ŋ ŋ).trans ?_
+    simp [qG, ł, subset_refl]
+  · contrapose f
+    exact (ň f (qi qg qg))
+lemma d9
+    (g : #(s' * (s' * t').Ã) + #(t' * (s' * t').Ã) ≤ #(s' * t') + #(s' * t').Ã)
+    (d : #(s ∩ t) + #((s ∪ t) * C.Ã) ≤ #C + #C.Ã)
+    (c :
+      #(C ∪ s' * t') + #(C ∪ s' * t').Ã < #(s ∩ t) + #((s ∪ t) * (C ∪ s' * t').Ã))
+    (f : (C ∪ s' * t').Ã = (s' * t').Ã) (e : É C (s' * t')) :
+    (#((s ∪ t) * C.Ã) - #((s ∪ t) * (s' * t').Ã) : ℤ) <
+      #C.Ã - #(s' * (s' * t').Ã) - #(t' * (s' * t').Ã) := by
+  set H := C.Ã
+  set H' := (s' * t').Ã
   set C' := C ∪ s' * t'
-  zify at hconv hnotconv ih
+  zify at d c g
   calc
     (#((s ∪ t) * H) - #((s ∪ t) * H') : ℤ) < #C + #H - #(s ∩ t) - (#C' + #H' - #(s ∩ t)) := by
-      rw [← hCun]
-      linarith [hconv, hnotconv]
+      rw [← f]
+      linarith [d, c]
     _ = #H - #(s' * t') - #H' := by
-      rw [card_union_of_disjoint hdisj, Int.natCast_add]
+      rw [Ó e, eu]
       abel
-    _ ≤ #H - #(s' * H') - #(t' * H') := by linarith [ih]
-
-lemma disjoint_smul_mulStab (hst : s ⊆ t) (has : ¬a • s.mulStab ⊆ t) :
-    Disjoint s (a • s.mulStab) := by
-  suffices Disjoint (a • s.mulStab) (s * s.mulStab) by
-    simpa [mul_comm, disjoint_comm, mulStab_mul]
-  apply disjoint_smul_finset_mulStab_mul_mulStab
-  rw [mul_comm, mulStab_mul]
-  contrapose has
-  exact subset_trans has hst
-
-lemma disjoint_mul_sub_card_le {a : α} (b : α) {s t C : Finset α} (has : a ∈ s)
-    (hsC : Disjoint t (a • C.mulStab))
-    (hst : (s ∩ a • C.mulStab * (t ∩ b • C.mulStab)).mulStab ⊆ C.mulStab) :
-    (#C.mulStab : ℤ) -
-        #(s ∩ a • C.mulStab * (s ∩ a • C.mulStab * (t ∩ b • C.mulStab)).mulStab) ≤
-      #((s ∪ t) * C.mulStab) -
-        #((s ∪ t) * (s ∩ a • C.mulStab * (t ∩ b • C.mulStab)).mulStab) := by
-  obtain rfl | hC := C.eq_empty_or_nonempty
+    _ ≤ #H - #(s' * H') - #(t' * H') := by linarith [g]
+lemma dN (d : s ⊆ t) (c : ¬a • s.Ã ⊆ t) :
+    É s (a • s.Ã) := by
+  suffices É (a • s.Ã) (s * s.Ã) by
+    simpa [î, disjoint_comm, cg]
+  apply ea
+  simp_all;grind
+lemma ep {a : α} (b : α) {s t C : Ψ α} (l : a ∈ s)
+    (h : É t (a • C.Ã))
+    (f : (s ∩ a • C.Ã * (t ∩ b • C.Ã)).Ã ⊆ C.Ã) :
+    (#C.Ã : ℤ) -
+        #(s ∩ a • C.Ã * (s ∩ a • C.Ã * (t ∩ b • C.Ã)).Ã) ≤
+      #((s ∪ t) * C.Ã) -
+        #((s ∪ t) * (s ∩ a • C.Ã * (t ∩ b • C.Ã)).Ã) := by
+  obtain rfl | z := C.eq_empty_or_nonempty
   · simp
   calc
-    (#C.mulStab : ℤ) -
-          #(s ∩ a • C.mulStab * (s ∩ a • C.mulStab * (t ∩ b • C.mulStab)).mulStab) =
-        #(a • C.mulStab \
-            (s ∩ a • C.mulStab * (s ∩ a • C.mulStab * (t ∩ b • C.mulStab)).mulStab)) := by
-      rw [card_sdiff_of_subset
-          (subset_trans (mul_subset_mul_left hst)
-            (subset_trans (mul_subset_mul_right inter_subset_right) _)),
-        card_smul_finset, Int.ofNat_sub]
-      · apply le_trans (card_le_card (mul_subset_mul_left hst))
+    (#C.Ã : ℤ) -
+          #(s ∩ a • C.Ã * (s ∩ a • C.Ã * (t ∩ b • C.Ã)).Ã) =
+        #(a • C.Ã \
+            (s ∩ a • C.Ã * (s ∩ a • C.Ã * (t ∩ b • C.Ã)).Ã)) := by
+      rw [ql
+          (qH (qh f)
+            (qH (mul_subset_mul_right ŋ) _)),
+        qs, cv]
+      · apply le_trans (Å (qh f))
         apply
-          le_trans (card_le_card inter_mul_subset)
-            (le_of_le_of_eq (card_le_card inter_subset_right) _)
-        rw [smul_mul_assoc, mulStab_mul_mulStab, card_smul_finset]
-      · simp only [smul_mul_assoc, mulStab_mul_mulStab, Subset.rfl]
-    _ ≤ #((s ∪ t) * C.mulStab) -
-          #((s ∪ t) * (s ∩ a • C.mulStab * (t ∩ b • C.mulStab)).mulStab) := by
-      rw [← Int.ofNat_sub (card_le_card (mul_subset_mul_left hst)),
-        ← card_sdiff_of_subset (mul_subset_mul_left hst)]
+          le_trans (Å inter_mul_subset)
+            (le_of_le_of_eq (Å ŋ) _)
+        rw [smul_mul_assoc, ł, qs]
+      · simp [smul_mul_assoc, ł, Subset.rfl]
+    _ ≤ #((s ∪ t) * C.Ã) -
+          #((s ∪ t) * (s ∩ a • C.Ã * (t ∩ b • C.Ã)).Ã) := by
+      rw [← cv (Å (qh f)),
+        ← ql (qh f)]
       norm_cast
       gcongr #?_
-      refine fun x hx => mem_sdiff.mpr ⟨?_, ?_⟩
-      · apply smul_finset_subset_smul (mem_union_left t has) (mem_sdiff.mp hx).1
-      have hx' := (mem_sdiff.mp hx).2
-      contrapose hx'
-      obtain ⟨y, hyst, d, hd, hxyd⟩ := mem_mul.mp hx'
-      obtain ⟨c, hc, hcx⟩ := mem_smul_finset.mp (mem_sdiff.mp hx).1
-      rw [← hcx, ← eq_mul_inv_iff_mul_eq] at hxyd
-      have hyC : y ∈ a • C.mulStab := by
-        rw [hxyd, smul_mul_assoc, smul_mem_smul_finset_iff, ← mulStab_mul_mulStab]
-        apply mul_mem_mul hc ((mem_mulStab hC).mpr (inv_smul_eq_iff.mpr _))
-        exact Eq.symm ((mem_mulStab hC).mp (hst hd))
-      replace hyst : y ∈ s := by
-        apply or_iff_not_imp_right.mp (mem_union.mp hyst)
-        contrapose hsC
-        exact not_disjoint_iff.mpr ⟨y, hsC, hyC⟩
-      rw [eq_mul_inv_iff_mul_eq, hcx] at hxyd
-      rw [← hxyd]
-      exact mul_mem_mul (mem_inter.mpr ⟨hyst, hyC⟩) hd
-
-lemma inter_mul_sub_card_le {a : α} {s t C : Finset α} (has : a ∈ s)
-    (hst : (s ∩ a • C.mulStab * (t ∩ a • C.mulStab)).mulStab ⊆ C.mulStab) :
-    (#C.mulStab : ℤ) -
-          #(s ∩ a • C.mulStab * (s ∩ a • C.mulStab * (t ∩ a • C.mulStab)).mulStab) -
-        #(t ∩ a • C.mulStab * (s ∩ a • C.mulStab * (t ∩ a • C.mulStab)).mulStab) ≤
-      #((s ∪ t) * C.mulStab) -
-        #((s ∪ t) * (s ∩ a • C.mulStab * (t ∩ a • C.mulStab)).mulStab) := by
-  obtain rfl | hC := C.eq_empty_or_nonempty
+      refine λ x hx ↦ ŵ.2 ⟨?_, ?_⟩
+      · apply qr (qk t l) (ŵ.1 hx).1
+      have i := (ŵ.1 hx).2
+      contrapose i
+      obtain ⟨y, g, d, m, e⟩ := mem_mul.1 i
+      obtain ⟨c, n, j⟩ := qt.1 (ŵ.1 hx).1
+      rw [← j, ← eq_mul_inv_iff_mul_eq] at e
+      let k : y ∈ a • C.Ã := by
+        rw [e, smul_mul_assoc, smul_mem_smul_finset_iff, ← ł]
+        apply mul_mem_mul n ((ø z).2 (inv_smul_eq_iff.2 _))
+        exact Eq.symm ((ø z).1 (f m))
+      replace g : y ∈ s := by
+        apply or_iff_not_imp_right.1 (ĥ.1 g)
+        contrapose h
+        exact not_disjoint_iff.2 ⟨y, h, k⟩
+      rw [eq_mul_inv_iff_mul_eq, j] at e
+      rw [← e]
+      exact mul_mem_mul (b1.2 ⟨g, k⟩) m
+lemma eX {a} {s t C : Ψ α} (j : a ∈ s)
+    (f : (s ∩ a • C.Ã * (t ∩ a • C.Ã)).Ã ⊆ C.Ã) :
+    (#C.Ã : ℤ) -
+          #(s ∩ a • C.Ã * (s ∩ a • C.Ã * (t ∩ a • C.Ã)).Ã) -
+        #(t ∩ a • C.Ã * (s ∩ a • C.Ã * (t ∩ a • C.Ã)).Ã) ≤
+      #((s ∪ t) * C.Ã) -
+        #((s ∪ t) * (s ∩ a • C.Ã * (t ∩ a • C.Ã)).Ã) := by
+  obtain rfl | z := C.eq_empty_or_nonempty
   · simp
   calc
-    (#C.mulStab : ℤ) -
-            #(s ∩ a • C.mulStab * (s ∩ a • C.mulStab * (t ∩ a • C.mulStab)).mulStab) -
-          #(t ∩ a • C.mulStab * (s ∩ a • C.mulStab * (t ∩ a • C.mulStab)).mulStab) ≤
-        #(a • C.mulStab \
-            ((s ∩ a • C.mulStab ∪ t ∩ a • C.mulStab) *
-              (s ∩ a • C.mulStab * (t ∩ a • C.mulStab)).mulStab)) := by
-      rw [card_sdiff_of_subset, Int.ofNat_sub (card_le_card _), card_smul_finset]
-      · grw [union_mul, le_sub_iff_add_le, card_union_le]
+    (#C.Ã : ℤ) -
+            #(s ∩ a • C.Ã * (s ∩ a • C.Ã * (t ∩ a • C.Ã)).Ã) -
+          #(t ∩ a • C.Ã * (s ∩ a • C.Ã * (t ∩ a • C.Ã)).Ã) ≤
+        #(a • C.Ã \
+            ((s ∩ a • C.Ã ∪ t ∩ a • C.Ã) *
+              (s ∩ a • C.Ã * (t ∩ a • C.Ã)).Ã)) := by
+      rw [ql, cv (Å _), qs]
+      · grw [union_mul, le_sub_iff_add_le, qn]
         norm_num
       all_goals
-        apply subset_trans (mul_subset_mul_left hst)
-        rw [← union_inter_distrib_right]
-        refine subset_trans (mul_subset_mul_right inter_subset_right) ?_
-        simp only [smul_mul_assoc, mulStab_mul_mulStab, Subset.rfl]
-    _ ≤ #((s ∪ t) * C.mulStab) -
-          #((s ∪ t) * (s ∩ a • C.mulStab * (t ∩ a • C.mulStab)).mulStab) := by
-      rw [← Int.ofNat_sub (card_le_card (mul_subset_mul_left hst)),
-        ← card_sdiff_of_subset (mul_subset_mul_left hst)]
+        apply qH (qh f)
+        rw [← qv]
+        refine qH (mul_subset_mul_right ŋ) ?_
+        simp [smul_mul_assoc, ł, Subset.rfl]
+    _ ≤ #((s ∪ t) * C.Ã) -
+          #((s ∪ t) * (s ∩ a • C.Ã * (t ∩ a • C.Ã)).Ã) := by
+      rw [← cv (Å (qh f)),
+        ← ql (qh f)]
       norm_cast
-      apply card_le_card
-      refine fun x hx => mem_sdiff.mpr ⟨?_, ?_⟩
-      · apply smul_finset_subset_smul (mem_union_left t has) (mem_sdiff.mp hx).1
-      have hx' := (mem_sdiff.mp hx).2
-      contrapose hx'
-      rw [← union_inter_distrib_right]
-      obtain ⟨y, hyst, d, hd, hxyd⟩ := mem_mul.mp hx'
-      obtain ⟨c, hc, hcx⟩ := mem_smul_finset.mp (mem_sdiff.mp hx).1
-      rw [← hcx, ← eq_mul_inv_iff_mul_eq] at hxyd
-      have hyC : y ∈ a • C.mulStab := by
-        rw [hxyd, smul_mul_assoc, smul_mem_smul_finset_iff, ← mulStab_mul_mulStab]
-        apply mul_mem_mul hc ((mem_mulStab hC).mpr (inv_smul_eq_iff.mpr _))
-        exact Eq.symm ((mem_mulStab hC).mp (hst hd))
-      rw [eq_mul_inv_iff_mul_eq, hcx] at hxyd
-      rw [← hxyd]
-      exact mul_mem_mul (mem_inter.mpr ⟨hyst, hyC⟩) hd
-
-lemma card_mul_add_card_lt (hC : C.Nonempty) (hs : s' ⊆ s) (ht : t' ⊆ t)
-    (hCst : C ⊆ s * t) (hCst' : Disjoint C (s' * t')) :
+      apply Å
+      refine λ x hx ↦ ŵ.2 ⟨?_, ?_⟩
+      · apply qr (qk t j) (ŵ.1 hx).1
+      have g := (ŵ.1 hx).2
+      contrapose g
+      rw [← qv]
+      obtain ⟨y, h, d, l, e⟩ := mem_mul.1 g
+      let ⟨c, m, i⟩ := qt.1 (ŵ.1 hx).1
+      rw [← i, ← eq_mul_inv_iff_mul_eq] at e
+      let k : y ∈ a • C.Ã := by
+        rw [e, smul_mul_assoc, smul_mem_smul_finset_iff, ← ł]
+        apply mul_mem_mul m ((ø z).2 (inv_smul_eq_iff.2 _))
+        exact Eq.symm ((ø z).1 (f l))
+      rw [eq_mul_inv_iff_mul_eq, i] at e
+      rw [← e]
+      exact mul_mem_mul (b1.2 ⟨h, k⟩) l
+lemma dE (f : ř C) (e : s' ⊆ s) (g : t' ⊆ t)
+    (d : C ⊆ s * t) (c : É C (s' * t')) :
     #(s' * t') + #s' < #(s * t) + #s :=
   add_lt_add_of_lt_of_le
       (by
-        rw [← tsub_pos_iff_lt, ← card_sdiff_of_subset (mul_subset_mul hs ht), card_pos]
-        exact hC.mono (subset_sdiff.2 ⟨hCst, hCst'⟩)) <|
-    card_le_card hs
+        rw [← tsub_pos_iff_lt, ← ql (qi e g), kk]
+        exact f.mono (subset_sdiff.2 ⟨d, c⟩)) <|
+    Å e
 variable (s t)
-
-theorem mul_kneser :
-    #(s * (s * t).mulStab) + #(t * (s * t).mulStab)
-      ≤ #(s * t) + #(s * t).mulStab := by
-  set n : ℕ := #(s * t) + #s with hn
+lemma jO :
+    #(s * (s * t).Ã) + #(t * (s * t).Ã)
+      ≤ #(s * t) + #(s * t).Ã := by
+  set n : ℕ := #(s * t) + #s with δ
   clear_value n
-  induction n using Nat.strong_induction_on generalizing α with | h n ih =>
-  subst hn
-  obtain rfl | hs := s.eq_empty_or_nonempty
+  induction n using cw generalizing α with | h n ih =>
+  subst δ
+  obtain rfl | i := s.eq_empty_or_nonempty
   · simp
-  obtain rfl | ht := t.eq_empty_or_nonempty
+  obtain rfl | j := t.eq_empty_or_nonempty
   · simp
-  classical
-  obtain hstab | hstab := ne_or_eq (s * t).mulStab 1
-  · have image_coe_mul :
-      ((s * t).image (↑) : Finset (α ⧸ stabilizer α (↑(s * t) : Set α))) =
-        s.image (↑) * t.image (↑) :=
+  obtain B | B := ne_or_eq (s * t).Ã 1
+  · have g :
+      ((ů (↑) (s * t)) : Ψ (α ⧸ stabilizer α (↑(s * t) : Set α))) =
+        (ů (↑) s) * (ů (↑) t) :=
       image_mul (QuotientGroup.mk' _ : α →* α ⧸ stabilizer α (↑(s * t) : Set α))
     suffices hineq :
-      #(s * t).mulStab *
-          (#(s.image (↑) : Finset (α ⧸ stabilizer α (↑(s * t) : Set α))) +
-              #(t.image (↑) : Finset (α ⧸ stabilizer α (↑(s * t) : Set α))) -  1) ≤
+      #(s * t).Ã *
+          (#((ů (↑) s) : Ψ (α ⧸ stabilizer α (↑(s * t) : Set α))) +
+              #((ů (↑) t) : Ψ (α ⧸ stabilizer α (↑(s * t) : Set α))) -  1) ≤
         #(s * t) by
-      rw [mul_tsub, mul_one, mul_add, tsub_le_iff_left, card_mulStab_mul_card_image_coe',
-        card_mulStab_mul_card_image_coe'] at hineq
+      rw [mul_tsub, am, mul_add, tsub_le_iff_left, q0,
+        q0] at hineq
       convert! hineq using 1
-      exact add_comm _ _
-    refine le_of_le_of_eq (mul_le_mul_right ?_ _) (card_mul_card_eq_mulStab_card_mul_coe s t).symm
-    have := ih _ ?_ (s.image (↑) : Finset (α ⧸ stabilizer α (↑(s * t) : Set α))) (t.image (↑)) rfl
+      exact Ħ _ _
+    refine le_of_le_of_eq (mul_le_mul_right ?_ _) (ed s t).symm
+    have := ih _ ?_ ((ů (↑) s) : Ψ (α ⧸ stabilizer α (↑(s * t) : Set α))) (ů (↑) t) rfl
     · classical
-      simpa only [← image_coe_mul, mulStab_image_coe_quotient (hs.mul ht), mul_one,
+      simpa [← g, iv (i.mul j), am,
         tsub_le_iff_right, card_one] using this
-    rw [← image_coe_mul, card_mul_card_eq_mulStab_card_mul_coe]
+    rw [← g, ed]
     exact
       add_lt_add_of_lt_of_le
-        (lt_mul_left ((hs.mul ht).image _).card_pos <|
-          Finset.one_lt_card.2 ((hs.mul ht).mulStab_nontrivial.2 hstab))
+        (lt_mul_left ((i.mul j).image _).card_pos <|
+          Finset.one_lt_card.2 ((i.mul j).q2.2 B))
         card_image_le
-  simp only [hstab, mul_one, card_one] at ih ⊢
-  replace ih := fun s' t' h => @ih _ h α _ _ s' t' rfl
-  obtain ⟨a, rfl⟩ | ⟨a, ha, b, hb, hab⟩ := hs.exists_eq_singleton_or_nontrivial
-  · rw [card_singleton, card_singleton_mul, add_comm]
-  have : b / a ∉ t.mulStab := by
-    refine fun h => hab (Eq.symm (eq_of_div_eq_one ?_))
-    replace h := subset_mulStab_mul_right hs h
-    rw [hstab, mem_one] at h
+  simp [B, am, card_one] at ih ⊢
+  replace ih := λ s' y h ↦ @ih _ h α _ _ s' y rfl
+  obtain ⟨a, rfl⟩ | ⟨a, z, b, Ê, ψ⟩ := i.exists_eq_singleton_or_nontrivial
+  · rw [bH, card_singleton_mul, Ħ]
+  have : b / a ∉ t.Ã := by
+    refine λ h ↦ ψ (Eq.symm (eq_of_div_eq_one ?_))
+    replace h := iY i h
+    rw [B, mem_one] at h
     exact h
-  simp only [mem_mulStab' ht, smul_eq_mul, Classical.not_forall, exists_prop] at this
-  obtain ⟨c, hc, hbac⟩ := this
-  set t' := (a / c) • t with ht'
-  clear_value t'
-  rw [← inv_smul_eq_iff] at ht'
-  subst ht'
-  rename' t' => t
-  rw [mem_inv_smul_finset_iff, smul_eq_mul, div_mul_cancel] at hc
-  rw [div_mul_comm, mem_inv_smul_finset_iff, smul_eq_mul, ← mul_assoc, div_mul_div_cancel',
-    div_self', one_mul] at hbac
-  rw [smul_finset_nonempty] at ht
-  simp only [mul_smul_comm, mulStab_smul, card_smul_finset] at *
-  have hst : (s ∩ t).Nonempty := ⟨_, mem_inter.2 ⟨ha, hc⟩⟩
-  have hsts : s ∩ t ⊂ s :=
-    ⟨inter_subset_left, not_subset.2 ⟨_, hb, fun h => hbac <| inter_subset_right h⟩⟩
+  simp [ø' j, Ň, Classical.not_forall, exists_prop] at this
+  obtain ⟨c, γ, q⟩ := this
+  set y := (a / c) • t with w
+  clear_value y
+  rw [← inv_smul_eq_iff] at w
+  subst w
+  rename' y => t
+  rw [mem_inv_smul_finset_iff, Ň, div_mul_cancel] at γ
+  rw [div_mul_comm, mem_inv_smul_finset_iff, Ň, ← ĉ, div_mul_div_cancel',
+    div_self', cO] at q
+  rw [smul_finset_nonempty] at j
+  simp [mul_smul_comm, iT, qs] at *
+  have o : (ř (s ∩ t)) := ⟨_, b1.2 ⟨z, γ⟩⟩
+  have x : s ∩ t ⊂ s :=
+    ⟨qg, qA.2 ⟨_, Ê, λ h => q <| ŋ h⟩⟩
   clear! a b
-  set convergent : Set (Finset α) :=
-    {C | C ⊆ s * t ∧ #(s ∩ t) + #((s ∪ t) * C.mulStab) ≤ #C + #C.mulStab}
-  have convergent_nonempty : convergent.Nonempty := by
-    refine ⟨s ∩ t * (s ∪ t), inter_mul_union_subset, (add_le_add_left (card_le_card <|
-      subset_mul_left _ <| one_mem_mulStab.2 <| hst.mul <| hs.mono subset_union_left) _).trans <|
+  set A : Set (Ψ α) :=
+    {C | C ⊆ s * t ∧ #(s ∩ t) + #((s ∪ t) * C.Ã) ≤ #C + #C.Ã}
+  have e : A.Nonempty := by
+    refine ⟨s ∩ t * (s ∪ t), inter_mul_union_subset, (add_le_add_left (Å <|
+      subset_mul_left _ <| Ł.2 <| o.mul <| i.mono subset_union_left) _).trans <|
         ih (s ∩ t) (s ∪ t) ?_⟩
-    exact add_lt_add_of_le_of_lt (card_le_card inter_mul_union_subset) (card_lt_card hsts)
-  let C := argminOn (fun C : Finset α => #C.mulStab) _ convergent_nonempty
-  set H := C.mulStab with hH
-  obtain ⟨hCst, hCcard⟩ : C ∈ convergent := argminOn_mem _ _ _
-  have hCmin (D : Finset α) (hDH : D.mulStab ⊂ H) : D ∉ convergent := fun hD ↦
-    (card_lt_card hDH).not_ge <| argminOn_le (fun D : Finset α => #D.mulStab) _ hD
+    exact add_lt_add_of_le_of_lt (Å inter_mul_union_subset) (card_lt_card x)
+  let C := argminOn (λ C : Ψ α ↦ #C.Ã) _ e
+  set H := C.Ã with l
+  obtain ⟨d, f⟩ : C ∈ A := argminOn_mem _ _ _
+  have p (D : Ψ α) (hDH : D.Ã ⊂ H) : D ∉ A := λ hD ↦
+    (card_lt_card hDH).not_ge <| argminOn_le (λ D : Ψ α => #D.Ã) _ hD
   clear_value C
-  clear convergent_nonempty
-  obtain rfl | hC := C.eq_empty_or_nonempty
-  · simp [hst.ne_empty] at hCcard
-  obtain hCstab | hCstab := eq_singleton_or_nontrivial (one_mem_mulStab.2 hC)
-  · simp only [hCstab, card_singleton, card_mul_singleton, card_inter_add_card_union] at hCcard
-    grw [hCcard, hCst]
+  clear e
+  obtain rfl | Λ := C.eq_empty_or_nonempty
+  · simp [o.ne_empty] at f
+  obtain K | K := eq_singleton_or_nontrivial (Ł.2 Λ)
+  · simp [K, bH, card_mul_singleton, card_inter_add_card_union] at f
+    grw [f, d]
   exfalso
   have : ¬s * t * H ⊆ s * t := by
-    rw [mul_subset_left_iff (hs.mul ht), hstab, ← coe_subset, coe_one]
-    exact hCstab.coe.not_subset_singleton
+    rw [iF (i.mul j), B, ← coe_subset, coe_one]
+    exact K.coe.not_subset_singleton
   simp_rw [mul_subset_iff_left, Classical.not_forall, mem_mul] at this
-  obtain ⟨_, ⟨a, ha, b, hb, rfl⟩, hab⟩ := this
-  set s₁ := s ∩ a • H with hs₁
-  set s₂ := s ∩ b • H with hs₂
-  set t₁ := t ∩ b • H with ht₁
-  set t₂ := t ∩ a • H with ht₂
-  have hs₁s : s₁ ⊆ s := inter_subset_left
-  have hs₂s : s₂ ⊆ s := inter_subset_left
-  have ht₁t : t₁ ⊆ t := inter_subset_left
-  have ht₂t : t₂ ⊆ t := inter_subset_left
-  have has₁ : a ∈ s₁ := mem_inter.mpr ⟨ha, mem_smul_finset.2 ⟨1, one_mem_mulStab.2 hC, mul_one _⟩⟩
-  have hbt₁ : b ∈ t₁ := mem_inter.mpr ⟨hb, mem_smul_finset.2 ⟨1, one_mem_mulStab.2 hC, mul_one _⟩⟩
-  have hs₁ne : s₁.Nonempty := ⟨_, has₁⟩
-  have ht₁ne : t₁.Nonempty := ⟨_, hbt₁⟩
-  set C₁ := C ∪ s₁ * t₁
-  set C₂ := C ∪ s₂ * t₂
-  set H₁ := (s₁ * t₁).mulStab with hH₁
-  set H₂ := (s₂ * t₂).mulStab
-  have hC₁st : C₁ ⊆ s * t := union_subset hCst (mul_subset_mul hs₁s ht₁t)
-  have hC₂st : C₂ ⊆ s * t := union_subset hCst (mul_subset_mul hs₂s ht₂t)
-  have hstabH₁ : s₁ * t₁ ⊆ (a * b) • H := by
-    rw [hH, ← mulStab_mul_mulStab C, ← smul_mul_smul_comm]
-    apply mul_subset_mul inter_subset_right inter_subset_right
-  have hstabH₂ : s₂ * t₂ ⊆ (a * b) • H := by
-    rw [hH, ← mulStab_mul_mulStab C, ← smul_mul_smul_comm, mul_comm s₂ t₂]
-    apply mul_subset_mul inter_subset_right inter_subset_right
-  have hCst₁ := disjoint_of_subset_right hstabH₁ (disjoint_smul_mulStab hCst hab)
-  have hCst₂ := disjoint_of_subset_right hstabH₂ (disjoint_smul_mulStab hCst hab)
-  have hst₁ : #(s₁ * t₁) + #s₁ < #(s * t) + #s :=
-    card_mul_add_card_lt hC hs₁s ht₁t hCst hCst₁
-  have hst₂ : #(s₂ * t₂) + #s₂ < #(s * t) + #s :=
-    card_mul_add_card_lt hC hs₂s ht₂t hCst hCst₂
-  have hC₁stab : C₁.mulStab = H₁ := mulStab_union hs₁ne ht₁ne hab hCst₁
-  have hH₁H : H₁ ⊂ H := mulStab_mul_ssubset_mulStab hs₁ne ht₁ne hab
-  have aux1₁ :=
-    mul_aux1 (ih _ _ hst₁) hCcard
-      (not_le.1 fun h => hCmin _ (hC₁stab.trans_ssubset hH₁H) ⟨hC₁st, h⟩) hC₁stab hCst₁
-  obtain ht₂ | ht₂ne := t₂.eq_empty_or_nonempty
-  · have aux₁_contr :=
-      disjoint_mul_sub_card_le b (hs₁s has₁) (disjoint_iff_inter_eq_empty.2 ht₂) hH₁H.subset
-    linarith [aux1₁, aux₁_contr, Int.natCast_nonneg #(t₁ * (s₁ * t₁).mulStab)]
-  obtain hs₂ | hs₂ne := s₂.eq_empty_or_nonempty
-  · have aux1₁_contr :
-      (#C.mulStab : ℤ) - #(t₁ * (s₁ * t₁).mulStab) ≤
-        #((s ∪ t) * C.mulStab) - #((s ∪ t) * (s₁ * t₁).mulStab) := by
-      simpa [union_comm, mul_comm s₁ t₁] using
-        disjoint_mul_sub_card_le a (ht₁t hbt₁) (disjoint_iff_inter_eq_empty.2 hs₂)
-          (by rw [mul_comm]; exact hH₁H.subset)
-    linarith [aux1₁, aux1₁_contr, Int.natCast_nonneg #(s₁ * (s₁ * t₁).mulStab)]
-  have hC₂stab : C₂.mulStab = H₂ := mulStab_union hs₂ne ht₂ne (by rwa [mul_comm]) hCst₂
-  have hH₂H : H₂ ⊂ H := mulStab_mul_ssubset_mulStab hs₂ne ht₂ne (by rwa [mul_comm])
-  have aux1₂ :=
-    mul_aux1 (ih _ _ hst₂) hCcard
-      (not_le.1 fun h => hCmin _ (hC₂stab.trans_ssubset hH₂H) ⟨hC₂st, h⟩) hC₂stab hCst₂
-  obtain habH | habH := eq_or_ne (a • H) (b • H)
-  · rw [hH₁, hs₁, ht₁, ← habH, hH] at hH₁H
-    refine aux1₁.not_ge ?_
-    simp only [hs₁, ht₁, ← habH, inter_mul_sub_card_le (hs₁s has₁) hH₁H.subset, H]
-  set S := a • H \ (s₁ ∪ t₂) with hS
-  set T := b • H \ (s₂ ∪ t₁) with hT
-  have hST : Disjoint S T :=
-    (C.pairwiseDisjoint_smul_finset_mulStab (Set.mem_range_self _) (Set.mem_range_self _)
-          habH).mono
+  obtain ⟨_, ⟨a, z, b, Ê, rfl⟩, ψ⟩ := this
+  set R := s ∩ a • H with Ρ
+  set σ := s ∩ b • H with Φ
+  set M := t ∩ b • H with Ν
+  set τ := t ∩ a • H with À
+  have υ : R ⊆ s := qg
+  have Η : σ ⊆ s := qg
+  have Γ : M ⊆ t := qg
+  have Ι : τ ⊆ t := qg
+  have Δ : a ∈ R := b1.2 ⟨z, qt.2 ⟨1, Ł.2 Λ, am _⟩⟩
+  have Μ : b ∈ M := b1.2 ⟨Ê, qt.2 ⟨1, Ł.2 Λ, am _⟩⟩
+  have V : R.Nonempty := ⟨_, Δ⟩
+  have W : M.Nonempty := ⟨_, Μ⟩
+  set Ì := C ∪ R * M
+  set Í := C ∪ σ * τ
+  set Æ := (R * M).Ã with Ë
+  set Ä := (σ * τ).Ã
+  have Ζ : Ì ⊆ s * t := ĭ d (qi υ Γ)
+  have Ε : Í ⊆ s * t := ĭ d (qi Η Ι)
+  have Β : R * M ⊆ (a * b) • H := by
+    rw [l, ← ł C, ← qG]
+    apply qi ŋ ŋ
+  have ω : σ * τ ⊆ (a * b) • H := by
+    rw [l, ← ł C, ← qG, î σ τ]
+    apply qi ŋ ŋ
+  have ι := disjoint_of_subset_right Β (dN d ψ)
+  have θ := disjoint_of_subset_right ω (dN d ψ)
+  have Θ : #(R * M) + #R < #(s * t) + #s :=
+    dE Λ υ Γ d ι
+  have Κ : #(σ * τ) + #σ < #(s * t) + #s :=
+    dE Λ Η Ι d θ
+  have ξ : Ì.Ã = Æ := e5 V W ψ ι
+  have L : Æ ⊂ H := bN V W ψ
+  have η :=
+    d9 (ih _ _ Θ) f
+      (not_le.1 λ h ↦ p _ (ξ.trans_ssubset L) ⟨Ζ, h⟩) ξ ι
+  obtain À | μ := τ.eq_empty_or_nonempty
+  · have ο :=
+      ep b (υ Δ) (disjoint_iff_inter_eq_empty.2 À) L.subset
+    linarith [η, ο, cJ #(M * (R * M).Ã)]
+  obtain Φ | U := σ.eq_empty_or_nonempty
+  · have ζ :
+      (#C.Ã : ℤ) - #(M * (R * M).Ã) ≤
+        #((s ∪ t) * C.Ã) - #((s ∪ t) * (R * M).Ã) := by
+      simpa [union_comm, î R M] using
+        ep a (Γ Μ) (disjoint_iff_inter_eq_empty.2 Φ)
+          (by rw [î]; exact L.subset)
+    linarith [η, ζ, cJ #(R * (R * M).Ã)]
+  have ν : Í.Ã = Ä := e5 U μ (by rwa [î]) θ
+  have Α : Ä ⊂ H := bN U μ (by rwa [î])
+  have Τ :=
+    d9 (ih _ _ Κ) f
+      (not_le.1 λ h ↦ p _ (ν.trans_ssubset Α) ⟨Ε, h⟩) ν θ
+  obtain χ | χ := eq_or_ne (a • H) (b • H)
+  · rw [Ë, Ρ, Ν, ← χ, l] at L
+    refine η.not_ge ?_
+    simp [Ρ, Ν, ← χ, eX (υ Δ) L.subset, H]
+  set S := a • H \ (R ∪ τ) with hS
+  set T := b • H \ (σ ∪ M) with ε
+  have β : É S T :=
+    (C.bZ (ct _) (ct _)
+          χ).mono
       sdiff_le sdiff_le
-  have hSst : S ⊆ a • H \ (s ∪ t) := by
-    simp only [hS, hs₁, ht₂, ← union_inter_distrib_right, sdiff_inter_self_right, Subset.rfl]
-  have hTst : T ⊆ b • H \ (s ∪ t) := by
-    simp only [hT, hs₂, ht₁, ← union_inter_distrib_right, sdiff_inter_self_right, Subset.rfl]
-  have hSTst : Disjoint (S ∪ T) (s ∪ t) := (subset_sdiff.1 hSst).2.sup_left (subset_sdiff.1 hTst).2
-  have hstconv : s * t ∉ convergent := by
-    apply hCmin (s * t)
-    rw [hstab]
-    refine (hC.mulStab_nontrivial.mp hCstab).symm.ssubset_of_subset ?_
-    simp only [one_subset, one_mem_mulStab, hC]
-  simp only [Set.mem_ofPred_eq, Subset.rfl, true_and, not_le, hstab, mul_one, card_one,
-    convergent] at hstconv
-  zify at hstconv
-  have hSTcard : (#S : ℤ) + #T + #(s ∪ t) ≤ #((s ∪ t) * H) := by
+  have r : S ⊆ a • H \ (s ∪ t) := by
+    simp [hS, Ρ, À, ← qv, sdiff_inter_self_right, Subset.rfl]
+  have u : T ⊆ b • H \ (s ∪ t) := by
+    simp [ε, Φ, Ν, ← qv, sdiff_inter_self_right, Subset.rfl]
+  have v : É (S ∪ T) (s ∪ t) := (subset_sdiff.1 r).2.sup_left (subset_sdiff.1 u).2
+  have k : s * t ∉ A := by
+    apply p (s * t)
+    rw [B]
+    refine (Λ.q2.1 K).symm.ssubset_of_subset ?_
+    simp [one_subset, Ł, Λ]
+  simp [Set.mem_ofPred_eq, Subset.rfl, true_and, not_le, B, am, card_one,
+    A] at k
+  zify at k
+  have m : (#S : ℤ) + #T + #(s ∪ t) ≤ #((s ∪ t) * H) := by
     norm_cast
-    conv_lhs => rw [← card_union_of_disjoint hST, ← card_union_of_disjoint hSTst, ← mul_one (s ∪ t)]
-    refine card_le_card
-      (union_subset (union_subset ?_ ?_) <| mul_subset_mul_left <| one_subset.2 (one_mem_mulStab.mpr hC))
-    · exact hSst.trans (sdiff_subset.trans <| smul_finset_subset_smul <| mem_union_left _ ha)
-    · exact hTst.trans (sdiff_subset.trans <| smul_finset_subset_smul <| mem_union_right _ hb)
-  have hH₁ne : H₁.Nonempty := (hs₁ne.mul ht₁ne).mulStab
-  have hH₂ne : H₂.Nonempty := (hs₂ne.mul ht₂ne).mulStab
-  have aux2₁ : (#s₁ : ℤ) + #t₁ + #H₁ ≤ #H := by
+    conv_lhs => rw [← Ó β, ← Ó v, ← am (s ∪ t)]
+    refine Å
+      (ĭ (ĭ ?_ ?_) <| qh <| one_subset.2 (Ł.2 Λ))
+    · exact (ň r (sdiff_subset.trans <| qr <| qk _ z))
+    · exact (ň u (sdiff_subset.trans <| qr <| qj _ Ê))
+  have ρ : Æ.Nonempty := (V.mul W).Ã
+  have κ : Ä.Nonempty := (U.mul μ).Ã
+  have Â : (#R : ℤ) + #M + #Æ ≤ #H := by
     rw [← le_sub_iff_add_le']
-    refine (Int.le_of_dvd ((sub_nonneg_of_le <| Nat.cast_le.2 <| card_le_card <|
-      mul_subset_mul_left hH₁H.subset).trans_lt aux1₁) <| dvd_sub
-        (dvd_sub (card_mulStab_dvd_card_mulStab (hs₁ne.mul ht₁ne) hH₁H.subset).natCast
-          (card_mulStab_dvd_card_mul_mulStab _ _).natCast) <|
-        (card_mulStab_dvd_card_mul_mulStab _ _).natCast).trans ?_
+    refine (k5 ((sub_nonneg_of_le <| Nat.cast_le.2 <| Å <|
+      qh L.subset).trans_lt η) <| dvd_sub
+        (dvd_sub (cT (V.mul W) L.subset).natCast
+          (br _ _).natCast) <|
+        (br _ _).natCast).trans ?_
     rw [sub_sub]
-    gcongr _ - (Nat.cast ?_ + Nat.cast ?_) <;> exact card_le_card_mul_right hH₁ne
-  have aux2₂ : (#s₂ : ℤ) + #t₂ + #H₂ ≤ #H := by
+    gcongr _ - (Nat.cast ?_ + Nat.cast ?_) <;> exact qm ρ
+  have Á : (#σ : ℤ) + #τ + #Ä ≤ #H := by
     rw [← le_sub_iff_add_le']
-    refine (Int.le_of_dvd ((sub_nonneg_of_le <| Nat.cast_le.2 <| card_le_card <|
-      mul_subset_mul_left hH₂H.subset).trans_lt aux1₂) <| dvd_sub
-        (dvd_sub (card_mulStab_dvd_card_mulStab (hs₂ne.mul ht₂ne) hH₂H.subset).natCast
-          (card_mulStab_dvd_card_mul_mulStab _ _).natCast) <|
-        (card_mulStab_dvd_card_mul_mulStab _ _).natCast).trans ?_
+    refine (k5 ((sub_nonneg_of_le <| Nat.cast_le.2 <| Å <|
+      qh Α.subset).trans_lt Τ) <| dvd_sub
+        (dvd_sub (cT (U.mul μ) Α.subset).natCast
+          (br _ _).natCast) <|
+        (br _ _).natCast).trans ?_
     rw [sub_sub]
-    exact sub_le_sub_left (add_le_add (Nat.cast_le.2 <| card_le_card_mul_right hH₂ne) <|
-      Nat.cast_le.2 <| card_le_card_mul_right hH₂ne) _
-  have aux3₁ : (#S : ℤ) + #T + #s₁ + #t₁ - #H₁ < #H :=
+    exact sub_le_sub_left (add_le_add (Nat.cast_le.2 <| qm κ) <|
+      Nat.cast_le.2 <| qm κ) _
+  have Ξ : (#S : ℤ) + #T + #R + #M - #Æ < #H :=
     calc
-      (#S : ℤ) + #T + #s₁ + #t₁ - #H₁
-        < #S + #T + #(s ∪ t) + #(s ∩ t) - #(s * t) + #(s₁ * t₁) := by
-        have ih₁ :=
-          (add_le_add (card_le_card_mul_right hH₁ne) <| card_le_card_mul_right hH₁ne).trans
-            (ih _ _ hst₁)
-        zify at ih₁
-        linarith [hstconv, ih₁]
+      (#S : ℤ) + #T + #R + #M - #Æ
+        < #S + #T + #(s ∪ t) + #(s ∩ t) - #(s * t) + #(R * M) := by
+        have È :=
+          (add_le_add (qm ρ) <| qm ρ).trans
+            (ih _ _ Θ)
+        zify at È
+        linarith [k, È]
       _ ≤ #((s ∪ t) * H) + #(s ∩ t) - #C := by
-        suffices (#C : ℤ) + #(s₁ * t₁) ≤ #(s * t) by linarith [this, hSTcard]
+        suffices (#C : ℤ) + #(R * M) ≤ #(s * t) by linarith [this, m]
         · norm_cast
-          simpa only [← card_union_of_disjoint hCst₁] using card_le_card hC₁st
+          simpa only [← Ó ι] using Å Ζ
       _ ≤ #H := by
-        simpa only [sub_le_iff_le_add, ← Int.natCast_add, Int.ofNat_le, add_comm _ #C,
-          add_comm _ #(s ∩ t)] using hCcard
-  have aux3₂ : (#S : ℤ) + #T + #s₂ + #t₂ - #H₂ < #H :=
+        simpa only [sub_le_iff_le_add, ← eu, Int.ofNat_le, Ħ _ #C,
+          Ħ _ #(s ∩ t)] using f
+  have Υ : (#S : ℤ) + #T + #σ + #τ - #Ä < #H :=
     calc
-      (#S : ℤ) + #T + #s₂ + #t₂ - #H₂
-       < #S + #T + #(s ∪ t) + #(s ∩ t) - #(s * t) + #(s₂ * t₂) := by
-        have ih₂ :=
-          (add_le_add (card_le_card_mul_right hH₂ne) <| card_le_card_mul_right hH₂ne).trans
-            (ih _ _ hst₂)
-        zify at hstconv ih₂
-        linarith [ih₂]
+      (#S : ℤ) + #T + #σ + #τ - #Ä
+       < #S + #T + #(s ∪ t) + #(s ∩ t) - #(s * t) + #(σ * τ) := by
+        have Ç :=
+          (add_le_add (qm κ) <| qm κ).trans
+            (ih _ _ Κ)
+        zify at k Ç
+        linarith [Ç]
       _ ≤ #((s ∪ t) * H) + #(s ∩ t) - #C := by
-        suffices (#C : ℤ) + #(s₂ * t₂) ≤ #(s * t) by linarith [this, hSTcard]
+        suffices (#C : ℤ) + #(σ * τ) ≤ #(s * t) by linarith [this, m]
         · norm_cast
-          simpa only [← card_union_of_disjoint hCst₂] using card_le_card hC₂st
+          simpa only [← Ó θ] using Å Ε
       _ ≤ #H := by
-        simpa only [sub_le_iff_le_add, ← Int.natCast_add, Int.ofNat_le, add_comm _ #C,
-          add_comm _ #(s ∩ t)] using hCcard
-  have aux4₁ : #H ≤ #S + (#s₁ + #t₂) := by
-    grw [← card_smul_finset a H, card_le_card_sdiff_add_card, card_union_le]
-  have aux4₂ : #H ≤ #T + (#s₂ + #t₁) := by
-    grw [← card_smul_finset b H, card_le_card_sdiff_add_card, card_union_le]
-  linarith [aux2₁, aux2₂, aux3₁, aux3₂, aux4₁, aux4₂]
-end Finset
-namespace Finset
-variable {G : Type*} [AddCommGroup G] [DecidableEq G]
-
-def addStab (s : Finset G) : Finset G :=
-  @mulStab (Multiplicative G) _ _ s
-
-lemma mem_addStab {s : Finset G} {x : G} (hs : s.Nonempty) :
-    x ∈ s.addStab ↔ x +ᵥ s = s :=
-  @mem_mulStab (Multiplicative G) _ _ s x hs
-
-theorem add_kneser (s t : Finset G) :
-    (s + (s + t).addStab).card + (t + (s + t).addStab).card ≤
-      (s + t).card + (s + t).addStab.card :=
-  @mul_kneser (Multiplicative G) _ _ s t
-end Finset
-end
-section
-namespace Finset
+        simpa only [sub_le_iff_le_add, ← eu, Int.ofNat_le, Ħ _ #C,
+          Ħ _ #(s ∩ t)] using f
+  have Ο : #H ≤ #S + (#R + #τ) := by
+    grw [← qs a H, card_le_card_sdiff_add_card, qn]
+  have Χ : #H ≤ #T + (#σ + #M) := by
+    grw [← qs b H, card_le_card_sdiff_add_card, qn]
+  linarith [Â, Á, Ξ, Υ, Ο, Χ]
+variable {G : Type*} [qK G] [ķ G]
+def å (s : Ψ G) : Ψ G :=
+  @Ã (Multiplicative G) _ _ s
+lemma b7 {s : Ψ G} {x} (c : ř s) :
+    x ∈ s.å ↔ x +ᵥ s = s :=
+  @ø (Multiplicative G) _ _ s x c
+lemma e9 (s t : Ψ G) :
+    #(s + (s + t).å) + #(t + (s + t).å) ≤
+      #(s + t) + #((s + t).å) :=
+  @jO (Multiplicative G) _ _ s t
 open scoped Pointwise
-
-lemma bedert_coe_addStab {G : Type*} [AddCommGroup G] [DecidableEq G]
-    {s : Finset G} (hs : s.Nonempty) :
-    (s.addStab : Set G) = AddAction.stabilizer G (s : Set G) := by
+lemma cn {G} [qK G] [ķ G]
+    {s : Ψ G} (a : ř s) :
+    (s.å : Set G) = AddAction.stabilizer G (s : Set G) := by
   ext x
-  change x ∈ s.addStab ↔ x +ᵥ (s : Set G) = (s : Set G)
-  rw [mem_addStab hs]
-  exact ⟨fun h => by simpa using congrArg (fun t : Finset G => (t : Set G)) h,
-    fun h => Finset.coe_injective (by simpa using h)⟩
-
-lemma Nonempty.bedert_zero_mem_addStab {G : Type*} [AddCommGroup G] [DecidableEq G]
-    {s : Finset G} (hs : s.Nonempty) : 0 ∈ s.addStab := by
-  rw [mem_addStab hs]
+  change x ∈ s.å ↔ x +ᵥ (s : Set G) = (s : Set G)
+  rw [b7 a]
+  exact ⟨λ h ↦ by simpa using Ø (λ t : Ψ G ↦ (t : Set G)) h,
+    λ h ↦ Finset.coe_injective (by simpa using h)⟩
+lemma Nonempty.q1 {G : Type*} [qK G] [ķ G]
+    {s : Ψ G} (a : ř s) : 0 ∈ s.å := by
+  rw [b7 a]
   exact zero_vadd _ _
-
-@[simp] lemma bedert_add_addStab {G : Type*} [AddCommGroup G] [DecidableEq G] (s : Finset G) :
-    s + s.addStab = s := @mul_mulStab (Multiplicative G) _ _ s
+@[simp] lemma ch {G : Type*} [qK G] [ķ G] (s : Ψ G) :
+    s + s.å = s := @aq (Multiplicative G) _ _ s
 end Finset
 open Finset Nat
 open scoped Pointwise
-namespace Erdos13Additive
-
-def holes (S : Finset ℕ) (M : ℕ) : Finset ℕ := Icc 0 M \ S
-
-@[simp] lemma mem_holes {S : Finset ℕ} {M x : ℕ} :
-    x ∈ holes S M ↔ x ≤ M ∧ x ∉ S := by
-  simp [holes]
-
-lemma card_holes {S : Finset ℕ} {M : ℕ} (hS : S ⊆ Icc 0 M) :
-    (holes S M).card = M + 1 - S.card := by
-  rw [holes, card_sdiff_of_subset hS]
+namespace a2
+def Ú (S : Ψ ℕ) (M : ℕ) : Ψ ℕ := À 0 M \ S
+@[simp] lemma ŕ {S} {M x} :
+    x ∈ Ú S M ↔ x ≤ M ∧ x ∉ S := by
+  simp [Ú]
+lemma Ņ {S} {M} (hS : S ⊆ À 0 M) :
+    #(Ú S M) = M + 1 - #S := by
+  rw [Ú, ql hS]
   simp
-
-def holesIcc (S : Finset ℕ) (a b : ℕ) : Finset ℕ := Icc a b \ S
-
-@[simp] lemma mem_holesIcc {S : Finset ℕ} {a b x : ℕ} :
-    x ∈ holesIcc S a b ↔ a ≤ x ∧ x ≤ b ∧ x ∉ S := by
-  simp only [holesIcc, mem_sdiff, mem_Icc]
+def Ý (S : Ψ ℕ) (a b : ℕ) : Ψ ℕ := À a b \ S
+@[simp] lemma đ {S} {a b x} :
+    x ∈ Ý S a b ↔ a ≤ x ∧ x ≤ b ∧ x ∉ S := by
+  simp [Ý, ŵ, Ű]
   aesop
-
-lemma holesIcc_subset_holes {S : Finset ℕ} {M a b : ℕ}
-    (_ha : a ≤ b) (hb : b ≤ M) : holesIcc S a b ⊆ holes S M := by
-  intro x hx
-  have hx' := mem_holesIcc.mp hx
-  exact mem_holes.mpr ⟨hx'.2.1.trans hb, hx'.2.2⟩
-
-lemma card_holesIcc_le_card_holes {S : Finset ℕ} {M a b : ℕ}
-    (ha : a ≤ b) (hb : b ≤ M) :
-    (holesIcc S a b).card ≤ (holes S M).card :=
-  card_le_card (holesIcc_subset_holes ha hb)
-
-lemma card_holesIcc_le_length {S : Finset ℕ} {a b : ℕ} :
-    (holesIcc S a b).card ≤ b + 1 - a := by
-  exact (card_le_card sdiff_subset).trans_eq (by simp)
-
-lemma card_holesIcc_add_le_total_add_overlap {S : Finset ℕ} {M a b c d : ℕ}
-    (hab : a ≤ b) (hcd : c ≤ d) (hbM : b ≤ M) (hdM : d ≤ M) :
-    (holesIcc S a b).card + (holesIcc S c d).card ≤
-      (holes S M).card + (holesIcc S (max a c) (min b d)).card := by
-  let X := holesIcc S a b
-  let Y := holesIcc S c d
-  have hXY : X ∪ Y ⊆ holes S M := by
-    exact union_subset (holesIcc_subset_holes hab hbM)
-      (holesIcc_subset_holes hcd hdM)
-  have hinter : X ∩ Y ⊆ holesIcc S (max a c) (min b d) := by
-    intro x hx
-    have hxX := mem_holesIcc.mp (mem_of_mem_inter_left hx)
-    have hxY := mem_holesIcc.mp (mem_of_mem_inter_right hx)
-    exact mem_holesIcc.mpr ⟨by omega, by omega, hxX.2.2⟩
-  have hcardUnion := card_le_card hXY
-  have hcardInter := card_le_card hinter
-  have hident : (X ∪ Y).card + (X ∩ Y).card =
-      (holesIcc S a b).card + (holesIcc S c d).card := by
-    simpa [X, Y] using card_union_add_card_inter X Y
-  omega
-
-def sumHoles (A B : Finset ℕ) (M N : ℕ) : Finset ℕ :=
-  Icc 0 (M + N) \ (A + B)
-
-def leftStable (A B : Finset ℕ) (N : ℕ) : Finset ℕ :=
-  (holes B N).filter fun x ↦ x ∉ A + B
-
-def rightStable (A B : Finset ℕ) (M N : ℕ) : Finset ℕ :=
-  (holes B N).filter fun x ↦ x + M ∉ A + B
-
-def stableHoles (A B : Finset ℕ) (M N : ℕ) : Finset ℕ :=
-  leftStable A B N ∪ rightStable A B M N
-
-def unstableHoles (A B : Finset ℕ) (M N : ℕ) : Finset ℕ :=
-  holes B N \ stableHoles A B M N
-
-@[simp] lemma mem_leftStable {A B : Finset ℕ} {N x : ℕ} :
-    x ∈ leftStable A B N ↔ x ≤ N ∧ x ∉ B ∧ x ∉ A + B := by
-  simp only [leftStable, mem_filter, mem_holes]
+lemma c7 {S} {M a b}
+    (_ha : a ≤ b) (e : b ≤ M) : Ý S a b ⊆ Ú S M := by
+  intro x d
+  simp_all;omega
+lemma b5 {S} {M a b}
+    (c : a ≤ b) (d : b ≤ M) :
+    #(Ý S a b) ≤ #(Ú S M) :=
+  Å (c7 c d)
+lemma cW {S} {a b} :
+    #(Ý S a b) ≤ b + 1 - a := by
+  exact (Å sdiff_subset).trans_eq (by simp)
+lemma Ż {S} {M a b c d}
+    (l : a ≤ b) (i : c ≤ d) (m : b ≤ M) (k : d ≤ M) :
+    #(Ý S a b) + #(Ý S c d) ≤
+      #(Ú S M) + #(Ý S (max a c) (min b d)) := by
+  let X := Ý S a b
+  let Y := Ý S c d
+  let j : X ∪ Y ⊆ Ú S M := by
+    exact ĭ (c7 l m)
+      (c7 i k)
+  let e : X ∩ Y ⊆ Ý S (max a c) (min b d) := by
+    intro x o
+    let n := đ.1 (mem_of_mem_inter_left o)
+    let p := đ.1 (qC o)
+    exact đ.2 ⟨by omega, by omega, n.2.2⟩
+  let f := Å j
+  let g := Å e
+  grind
+def Ř (A B : Ψ ℕ) (M N : ℕ) : Ψ ℕ :=
+  À 0 (M + N) \ (A + B)
+def ģ (A B : Ψ ℕ) (N : ℕ) : Ψ ℕ :=
+  Ů (λ x ↦ x ∉ A + B) (Ú B N)
+def Ğ (A B : Ψ ℕ) (M N : ℕ) : Ψ ℕ :=
+  Ů (λ x ↦ x + M ∉ A + B) (Ú B N)
+def İ (A B : Ψ ℕ) (M N : ℕ) : Ψ ℕ :=
+  ģ A B N ∪ Ğ A B M N
+def Ŕ (A B : Ψ ℕ) (M N : ℕ) : Ψ ℕ :=
+  Ú B N \ İ A B M N
+@[simp] lemma Ĭ {A B} {N x} :
+    x ∈ ģ A B N ↔ x ≤ N ∧ x ∉ B ∧ x ∉ A + B := by
+  simp [ģ, Ŋ, ŕ]
   aesop
-
-@[simp] lemma mem_rightStable {A B : Finset ℕ} {M N x : ℕ} :
-    x ∈ rightStable A B M N ↔
+@[simp] lemma ğ {A B} {M N x} :
+    x ∈ Ğ A B M N ↔
       x ≤ N ∧ x ∉ B ∧ x + M ∉ A + B := by
-  simp only [rightStable, mem_filter, mem_holes]
+  simp [Ğ, Ŋ, ŕ]
   aesop
-
-@[simp] lemma mem_stableHoles {A B : Finset ℕ} {M N x : ℕ} :
-    x ∈ stableHoles A B M N ↔
-      x ∈ leftStable A B N ∨ x ∈ rightStable A B M N := by
-  simp [stableHoles]
-
-@[simp] lemma mem_unstableHoles {A B : Finset ℕ} {M N x : ℕ} :
-    x ∈ unstableHoles A B M N ↔
-      x ≤ N ∧ x ∉ B ∧ x ∉ stableHoles A B M N := by
-  simp only [unstableHoles, mem_sdiff, mem_holes]
+@[simp] lemma bg {A B} {M N x} :
+    x ∈ İ A B M N ↔
+      x ∈ ģ A B N ∨ x ∈ Ğ A B M N := by
+  simp [İ]
+@[simp] lemma gn {A B} {M N x} :
+    x ∈ Ŕ A B M N ↔
+      x ≤ N ∧ x ∉ B ∧ x ∉ İ A B M N := by
+  simp [Ŕ, ŵ, ŕ]
   aesop
-
-lemma prefix_hole_count {A B : Finset ℕ} {M N x : ℕ}
-    (_hA : A ⊆ Icc 0 M) (_hB : B ⊆ Icc 0 N) (_hxN : x ≤ N)
-    (hx : x ∉ A + B) :
-    x + 1 ≤ (holesIcc A 0 x).card + (holesIcc B 0 x).card := by
-  let U := Icc 0 x
-  let X := U.filter fun b ↦ x - b ∉ A
-  let Y := holesIcc B 0 x
-  have hcover : U ⊆ X ∪ Y := by
-    intro b hb
-    have hb' := mem_Icc.mp hb
-    by_cases ha : x - b ∈ A
-    · have hbB : b ∉ B := by
-        intro hbmem
-        apply hx
-        have heq : x - b + b = x := Nat.sub_add_cancel hb'.2
-        rw [← heq]
-        exact Finset.add_mem_add ha hbmem
-      exact mem_union_right _ (mem_holesIcc.mpr ⟨by omega, hb'.2, hbB⟩)
-    · exact mem_union_left _ (by simp [X, U, hb, ha])
-  have hX : X.image (fun b ↦ x - b) ⊆ holesIcc A 0 x := by
-    intro a ha
-    simp only [mem_image] at ha
-    obtain ⟨b, hb, rfl⟩ := ha
-    have hb' := mem_filter.mp hb
-    exact mem_holesIcc.mpr ⟨by omega, Nat.sub_le _ _, hb'.2⟩
-  have hinj : Set.InjOn (fun b : ℕ ↦ x - b) X := by
-    intro b hb c hc hbc
-    have hbU := mem_Icc.mp (mem_filter.mp hb).1
-    have hcU := mem_Icc.mp (mem_filter.mp hc).1
-    change x - b = x - c at hbc
+lemma b4 {A B} {M N x : ℕ}
+    (_hA : A ⊆ À 0 M) (_hB : B ⊆ À 0 N) (_hxN : x ≤ N)
+    (r : x ∉ A + B) :
+    x + 1 ≤ #(Ý A 0 x) + #(Ý B 0 x) := by
+  let U := À 0 x
+  let X := Ů (λ b ↦ x - b ∉ A) U
+  let Y := Ý B 0 x
+  let g : U ⊆ X ∪ Y := by
+    intro b j
+    let f := Ű.1 j
+    by_cases l : x - b ∈ A
+    · let p : b ∉ B := by
+        intro i
+        apply r
+        rw [← (û f.2)]
+        exact ç l i
+      exact qj _ (đ.2 ⟨by omega, f.2, p⟩)
+    · grind
+  let t : (ů (λ b ↦ x - b) X) ⊆ Ý A 0 x := by
+    intro a l
+    simp [ű] at l
+    obtain ⟨b, j, rfl⟩ := l
+    have f := Ŋ.1 j
+    exact đ.2 ⟨by omega, aL _ _, f.2⟩
+  have k : ă (λ b : ℕ ↦ x - b) X := by
+    intro b j c q o
+    let s := Ű.1 (Ŋ.1 j).1
+    let u := Ű.1 (Ŋ.1 q).1
+    change x - b = x - c at o
     omega
-  have hXcard : X.card ≤ (holesIcc A 0 x).card := by
-    rw [← card_image_iff.mpr hinj]
-    exact card_le_card hX
-  have hcoverCard := card_le_card hcover
-  have hunionCard := card_union_le X Y
-  change x + 1 ≤ _
-  have hUcard : U.card = x + 1 := by simp [U]
-  rw [hUcard] at hcoverCard
-  change (X ∪ Y).card ≤ X.card + (holesIcc B 0 x).card at hunionCard
-  omega
-
-lemma suffix_hole_count {A B : Finset ℕ} {M N z : ℕ}
-    (hMN : N ≤ M) (hzM : M ≤ z) (hzMN : z ≤ M + N)
-    (hz : z ∉ A + B) :
+  let m : #X ≤ #(Ý A 0 x) := by
+    rw [← Ŝ.2 k]
+    exact Å t
+  let e := Å g
+  let d := qn X Y
+  let h : #U = x + 1 := by simp [U]
+  rw [h] at e
+  grind
+lemma b6 {A B} {M N z}
+    (y : N ≤ M) (u : M ≤ z) (s : z ≤ M + N)
+    (α : z ∉ A + B) :
     M + N - z + 1 ≤
-      (holesIcc A (z - N) M).card + (holesIcc B (z - M) N).card := by
-  let U := Icc (z - M) N
-  let X := U.filter fun b ↦ z - b ∉ A
-  let Y := holesIcc B (z - M) N
-  have hcover : U ⊆ X ∪ Y := by
-    intro b hb
-    have hb' := mem_Icc.mp hb
-    by_cases ha : z - b ∈ A
-    · have hbB : b ∉ B := by
-        intro hbmem
-        apply hz
-        have hbz : b ≤ z := by omega
-        have heq : z - b + b = z := Nat.sub_add_cancel hbz
-        rw [← heq]
-        exact Finset.add_mem_add ha hbmem
-      exact mem_union_right _ (mem_holesIcc.mpr ⟨hb'.1, hb'.2, hbB⟩)
-    · exact mem_union_left _ (by simp [X, U, hb, ha])
-  have hX : X.image (fun b ↦ z - b) ⊆ holesIcc A (z - N) M := by
-    intro a ha
-    simp only [mem_image] at ha
-    obtain ⟨b, hb, rfl⟩ := ha
-    have hb' := mem_filter.mp hb
-    have hbU := mem_Icc.mp hb'.1
-    exact mem_holesIcc.mpr ⟨by omega, by omega, hb'.2⟩
-  have hinj : Set.InjOn (fun b : ℕ ↦ z - b) X := by
-    intro b hb c hc hbc
-    have hbU := mem_Icc.mp (mem_filter.mp hb).1
-    have hcU := mem_Icc.mp (mem_filter.mp hc).1
-    change z - b = z - c at hbc
-    have hbz : b ≤ z := by omega
-    have hcz : c ≤ z := by omega
+      #(Ý A (z - N) M) + #(Ý B (z - M) N) := by
+  let U := À (z - M) N
+  let X := Ů (λ b ↦ z - b ∉ A) U
+  let Y := Ý B (z - M) N
+  let g : U ⊆ X ∪ Y := by
+    intro b j
+    let f := Ű.1 j
+    by_cases m : z - b ∈ A
+    · let q : b ∉ B := by
+        intro i
+        apply α
+        let l : b ≤ z := by omega
+        let p:= û l
+        rw [← p]
+        exact ç m i
+      exact qj _ (đ.2 ⟨f.1, f.2, q⟩)
+    · grind
+  let x : (ů (λ b ↦ z - b) X) ⊆ Ý A (z - N) M := by
+    intro a m
+    simp [ű] at m
+    obtain ⟨b, j, rfl⟩ := m
+    have f := Ŋ.1 j
+    have o := Ű.1 f.1
+    exact đ.2 ⟨by omega, by omega, f.2⟩
+  let k : ă (λ b : ℕ ↦ z - b) X := by
+    intro b j c t r
+    let o := Ű.1 (Ŋ.1 j).1
+    let v := Ű.1 (Ŋ.1 t).1
+    change z - b = z - c at r
     omega
-  have hXcard : X.card ≤ (holesIcc A (z - N) M).card := by
-    rw [← card_image_iff.mpr hinj]
-    exact card_le_card hX
-  have hcoverCard := card_le_card hcover
-  have hunionCard := card_union_le X Y
-  have hUcard : U.card = M + N - z + 1 := by
-    simp only [U, card_Icc]
+  let n : #X ≤ #(Ý A (z - N) M) := by
+    rw [← Ŝ.2 k]
+    exact Å x
+  let e := Å g
+  let d := qn X Y
+  let h : #U = M + N - z + 1 := by
+    simp [U, card_Icc]
     omega
-  rw [hUcard] at hcoverCard
-  change (X ∪ Y).card ≤ X.card + (holesIcc B (z - M) N).card at hunionCard
-  omega
-
-lemma middle_interval_subset_sum {A B : Finset ℕ} {M N : ℕ}
-    (hMN : N ≤ M) (_hA : A ⊆ Icc 0 M) (hB : B ⊆ Icc 0 N)
-    (hhole : (holes A M).card + 1 ≤ B.card) :
-    Icc N M ⊆ A + B := by
-  intro x hx
-  have hxI := mem_Icc.mp hx
+  rw [h] at e
+  grind
+lemma bV {A B} {M N}
+    (δ : N ≤ M) (_hA : A ⊆ À 0 M) (z : B ⊆ À 0 N)
+    (w : #(Ú A M) + 1 ≤ #B) :
+    À N M ⊆ A + B := by
+  intro x β
+  let i := Ű.1 β
   by_contra hxsum
-  let U := Icc 0 N
-  let X := U.filter fun b ↦ x - b ∉ A
-  let Y := holes B N
-  have hcover : U ⊆ X ∪ Y := by
-    intro b hb
-    have hb' := mem_Icc.mp hb
-    by_cases ha : x - b ∈ A
-    · have hbB : b ∉ B := by
-        intro hbmem
+  let U := À 0 N
+  let X := Ů (λ b ↦ x - b ∉ A) U
+  let Y := Ú B N
+  let f : U ⊆ X ∪ Y := by
+    intro b k
+    let g := Ű.1 k
+    by_cases n : x - b ∈ A
+    · let v : b ∉ B := by
+        intro j
         apply hxsum
-        have hbx : b ≤ x := hb'.2.trans hxI.1
-        have heq : x - b + b = x := Nat.sub_add_cancel hbx
-        rw [← heq]
-        exact Finset.add_mem_add ha hbmem
-      exact mem_union_right _ (mem_holes.mpr ⟨hb'.2, hbB⟩)
-    · exact mem_union_left _ (by simp [X, U, hb, ha])
-  have hX : X.image (fun b ↦ x - b) ⊆ holes A M := by
-    intro a ha
-    simp only [mem_image] at ha
-    obtain ⟨b, hb, rfl⟩ := ha
-    have hb' := mem_filter.mp hb
-    exact mem_holes.mpr ⟨by omega, hb'.2⟩
-  have hinj : Set.InjOn (fun b : ℕ ↦ x - b) X := by
-    intro b hb c hc hbc
-    have hbU := mem_Icc.mp (mem_filter.mp hb).1
-    have hcU := mem_Icc.mp (mem_filter.mp hc).1
-    change x - b = x - c at hbc
-    have hbx : b ≤ x := hbU.2.trans hxI.1
-    have hcx : c ≤ x := hcU.2.trans hxI.1
+        let o:= g.2.trans i.1
+        rw [← (û o)]
+        exact ç n j
+      exact qj _ (ŕ.2 ⟨g.2, v⟩)
+    · grind
+  let γ : (ů (λ b ↦ x - b) X) ⊆ Ú A M := by
+    intro a n
+    simp [ű] at n
+    obtain ⟨b, k, rfl⟩ := n
+    have g := Ŋ.1 k
+    exact ŕ.2 ⟨by omega, g.2⟩
+  have m : ă (λ b : ℕ ↦ x - b) X := by
+    intro b k c α y
+    change x - b = x - c at y
+    let o:= (Ű.1 (Ŋ.1 k).1).2.trans i.1
+    let ζ:= (Ű.1 (Ŋ.1 α).1).2.trans i.1
     omega
-  have hXcard : X.card ≤ (holes A M).card := by
-    rw [← card_image_iff.mpr hinj]
-    exact card_le_card hX
-  have hcoverCard := card_le_card hcover
-  have hunionCard := card_union_le X Y
-  have hUcard : U.card = N + 1 := by simp [U]
-  have hNcover : N + 1 ≤ X.card + (holes B N).card := by
-    calc
-      N + 1 = U.card := hUcard.symm
-      _ ≤ (X ∪ Y).card := hcoverCard
-      _ ≤ X.card + Y.card := hunionCard
-      _ = X.card + (holes B N).card := by rfl
-  have hBh := card_holes hB
-  have hBcard : B.card ≤ N + 1 := by
-    simpa using card_le_card hB
-  have hBhAdd : (holes B N).card + B.card = N + 1 := by omega
+  let q : #X ≤ #(Ú A M) := by
+    rw [← Ŝ.2 m]
+    exact Å γ
+  let e := Å f
+  let d := qn X Y
+  let h : #U = N + 1 := by simp [U]
+  let l : N + 1 ≤ #X + #(Ú B N) := by grind
+  let ε := Ņ z
+  let p : #B ≤ N + 1 := by
+    simpa using Å z
   omega
-
-lemma disjoint_left_right {A B : Finset ℕ} {M N : ℕ}
-    (hMN : N ≤ M) (hA : A ⊆ Icc 0 M) (hB : B ⊆ Icc 0 N)
-    (hhole : (holes A M).card + 2 ≤ B.card) :
-    Disjoint (leftStable A B N) (rightStable A B M N) := by
-  rw [Finset.disjoint_left]
-  intro x hxL hxR
-  have hxL' := mem_leftStable.mp hxL
-  have hxR' := mem_rightStable.mp hxR
-  have hp := prefix_hole_count hA hB hxL'.1 hxL'.2.2
-  have hs := suffix_hole_count hMN (by omega) (by omega) hxR'.2.2
-  have hs' : N - x + 1 ≤
-      (holesIcc A (x + M - N) M).card + (holesIcc B x N).card := by
-    grind (ematch := 2)
-  have hAparts := card_holesIcc_add_le_total_add_overlap
+lemma cU {A B} {M N}
+    (z : N ≤ M) (t : A ⊆ À 0 M) (s : B ⊆ À 0 N)
+    (v : #(Ú A M) + 2 ≤ #B) :
+    É (ģ A B N) (Ğ A B M N) := by
+  rw [Ë]
+  intro x r w
+  let e := Ĭ.1 r
+  let δ := b4 t s e.1 e.2.2
+  let ε := b6 z (by omega) (by omega) (ğ.1 w).2.2
+  let β : N - x + 1 ≤
+      #(Ý A (x + M - N) M) + #(Ý B x N) := by
+    grind
+  let h := Ż
     (S := A) (M := M) (a := 0) (b := x) (c := x + M - N) (d := M)
     (by omega) (by omega) (by omega) (by omega)
-  have hBparts := card_holesIcc_add_le_total_add_overlap
+  let j := Ż
     (S := B) (M := N) (a := 0) (b := x) (c := x) (d := N)
     (by omega) (by omega) (by omega) (by omega)
-  have hAover : (holesIcc A (max 0 (x + M - N)) (min x M)).card ≤ 1 := by
-    have hsub : holesIcc A (max 0 (x + M - N)) (min x M) ⊆ {x} := by
-      intro y hy
-      have hy' := mem_holesIcc.mp hy
-      simp only [mem_singleton]
+  let p : #(Ý A (max 0 (x + M - N)) (min x M)) ≤ 1 := by
+    let f : Ý A (max 0 (x + M - N)) (min x M) ⊆ {x} := by
+      intro y u
+      let g := đ.1 u
+      simp [al]
       omega
-    exact (card_le_card hsub).trans_eq (by simp)
-  have hBover : (holesIcc B (max 0 x) (min x N)).card ≤ 1 := by
-    have hsub : holesIcc B (max 0 x) (min x N) ⊆ {x} := by
-      intro y hy
-      have hy' := mem_holesIcc.mp hy
-      simp only [max_eq_right (Nat.zero_le x), min_eq_left hxL'.1] at hy'
-      simp only [mem_singleton]
+    exact (Å f).trans_eq (by simp)
+  let q : #(Ý B (max 0 x) (min x N)) ≤ 1 := by
+    let f : Ý B (max 0 x) (min x N) ⊆ {x} := by
+      intro y u
+      let g := đ.1 u
+      simp [max_eq_right (í x), min_eq_left e.1] at g
+      simp [al]
       omega
-    exact (card_le_card hsub).trans_eq (by simp)
-  have hAh := card_holes hA
-  have hBh := card_holes hB
-  have hAcard : A.card ≤ M + 1 := by simpa using card_le_card hA
-  have hBcard : B.card ≤ N + 1 := by simpa using card_le_card hB
-  have hAhAdd : (holes A M).card + A.card = M + 1 := by omega
-  have hBhAdd : (holes B N).card + B.card = N + 1 := by omega
-  have hsplit : (x + 1) + (N - x + 1) = N + 2 := by omega
+    exact (Å f).trans_eq (by simp)
+  let α := Ņ t
+  let γ := Ņ s
+  let n : #A ≤ M + 1 := by simpa using Å t
+  let l : #B ≤ N + 1 := by simpa using Å s
   omega
-
-@[simp] lemma mem_sumHoles {A B : Finset ℕ} {M N z : ℕ} :
-    z ∈ sumHoles A B M N ↔ z ≤ M + N ∧ z ∉ A + B := by
-  simp [sumHoles]
-
-def stableProjection (M N z : ℕ) : ℕ :=
+@[simp] lemma aJ {A B} {M N z} :
+    z ∈ Ř A B M N ↔ z ≤ M + N ∧ z ∉ A + B := by
+  simp [Ř]
+def Ĵ (M N z : ℕ) : ℕ :=
   if z < N then z else z - M
-
-lemma add_subset_ambient {A B : Finset ℕ} {M N : ℕ}
-    (hA : A ⊆ Icc 0 M) (hB : B ⊆ Icc 0 N) :
-    A + B ⊆ Icc 0 (M + N) := by
-  intro z hz
-  simp only [Finset.mem_add] at hz
-  obtain ⟨a, ha, b, hb, rfl⟩ := hz
-  have ha' := mem_Icc.mp (hA ha)
-  have hb' := mem_Icc.mp (hB hb)
-  exact mem_Icc.mpr ⟨by omega, by omega⟩
-
-lemma card_sumHoles {A B : Finset ℕ} {M N : ℕ}
-    (hA : A ⊆ Icc 0 M) (hB : B ⊆ Icc 0 N) :
-    (sumHoles A B M N).card = M + N + 1 - (A + B).card := by
-  rw [sumHoles, card_sdiff_of_subset (add_subset_ambient hA hB)]
+lemma dO {A B} {M N}
+    (d : A ⊆ À 0 M) (g : B ⊆ À 0 N) :
+    A + B ⊆ À 0 (M + N) := by
+  intro z c
+  simp [Ą] at c
+  grind
+lemma gE {A B} {M N}
+    (a : A ⊆ À 0 M) (b : B ⊆ À 0 N) :
+    #(Ř A B M N) = M + N + 1 - #(A + B) := by
+  rw [Ř, ql (dO a b)]
   simp
-
-lemma image_stableProjection_sumHoles {A B : Finset ℕ} {M N : ℕ}
-    (hMN : N ≤ M) (hA : A ⊆ Icc 0 M) (hB : B ⊆ Icc 0 N)
-    (hA0 : 0 ∈ A) (hAM : M ∈ A)
-    (hhole : (holes A M).card + 2 ≤ B.card) :
-    (sumHoles A B M N).image (stableProjection M N) =
-      stableHoles A B M N := by
-  have hmid := middle_interval_subset_sum hMN hA hB (by omega)
+lemma jP {A B} {M N}
+    (n : N ≤ M) (r : A ⊆ À 0 M) (q : B ⊆ À 0 N)
+    (m : 0 ∈ A) (k : M ∈ A)
+    (l : #(Ú A M) + 2 ≤ #B) :
+    (ů (Ĵ M N) (Ř A B M N)) =
+      İ A B M N := by
+  let o := bV n r q (by omega)
   ext x
   constructor
-  · intro hx
-    simp only [mem_image] at hx
-    obtain ⟨z, hz, rfl⟩ := hx
-    have hz' := mem_sumHoles.mp hz
-    by_cases hzN : z < N
-    · have hzB : z ∉ B := by
-        intro hzB
-        apply hz'.2
-        simpa using Finset.add_mem_add hA0 hzB
-      apply mem_stableHoles.mpr
+  · intro g
+    simp only [ű] at g
+    obtain ⟨z, t, rfl⟩ := g
+    have c := aJ.1 t
+    by_cases b : z < N
+    · have a : z ∉ B := by
+        intro a
+        apply c.2
+        simpa using ç m a
+      apply bg.2
       left
-      simpa only [stableProjection, if_pos hzN] using
-        (mem_leftStable.mpr ⟨by omega, hzB, hz'.2⟩)
-    · have hMz : M < z := by
-        grind (ematch := 2)
-      have hzsub : z - M ≤ N := by omega
-      have hzB : z - M ∉ B := by
-        intro hzB
-        apply hz'.2
-        have heq : M + (z - M) = z := by omega
-        rw [← heq]
-        exact Finset.add_mem_add hAM hzB
-      apply mem_stableHoles.mpr
+      simpa only [Ĵ, bJ b] using
+        (Ĭ.2 ⟨by omega, a, c.2⟩)
+    · let p : M < z := by
+        grind
+      let d : z - M ≤ N := by omega
+      let a : z - M ∉ B := by
+        intro a
+        apply c.2
+        let j : M + (z - M) = z := by omega
+        rw [← j]
+        exact ç k a
+      apply bg.2
       right
-      simp only [stableProjection, if_neg hzN]
-      have he : z - M + M = z := Nat.sub_add_cancel (by omega)
-      exact mem_rightStable.mpr ⟨hzsub, hzB, by simpa [he] using hz'.2⟩
-  · intro hx
-    rcases mem_stableHoles.mp hx with hxL | hxR
-    · have hxL' := mem_leftStable.mp hxL
-      have hxN : x < N := by
-        grind (ematch := 2)
-      apply mem_image.mpr
-      refine ⟨x, mem_sumHoles.mpr ⟨by omega, hxL'.2.2⟩, ?_⟩
-      simp [stableProjection, hxN]
-    · have hxR' := mem_rightStable.mp hxR
+      simp only [Ĵ, aZ b]
+      let s : z - M + M = z := û (by omega)
+      exact ğ.2 ⟨d, a, by simpa [s] using c.2⟩
+  · intro g
+    rcases bg.1 g with h | C
+    · let e := Ĭ.1 h
+      let i : x < N := by grind
+      apply ű.2
+      refine ⟨x, aJ.2 ⟨by omega, e.2.2⟩, ?_⟩
+      simp [Ĵ, i]
+    · let f := ğ.1 C
       let z := x + M
-      have hzN : ¬ z < N := by dsimp [z]; omega
-      apply mem_image.mpr
-      refine ⟨z, mem_sumHoles.mpr ⟨by dsimp [z]; omega, hxR'.2.2⟩, ?_⟩
-      simp [stableProjection, z, hzN]
-
-lemma stableProjection_injOn_sumHoles {A B : Finset ℕ} {M N : ℕ}
-    (hMN : N ≤ M) (hA : A ⊆ Icc 0 M) (hB : B ⊆ Icc 0 N)
-    (hA0 : 0 ∈ A) (hAM : M ∈ A)
-    (hhole : (holes A M).card + 2 ≤ B.card) :
-    Set.InjOn (stableProjection M N) (sumHoles A B M N) := by
-  have hmid := middle_interval_subset_sum hMN hA hB (by omega)
-  have hdisj := disjoint_left_right hMN hA hB hhole
-  intro z hz w hw heq
-  have hz' := mem_sumHoles.mp hz
-  have hw' := mem_sumHoles.mp hw
-  by_cases hzN : z < N
-  · have hzB : z ∉ B := by
-      intro hzB
-      exact hz'.2 (by simpa using Finset.add_mem_add hA0 hzB)
-    have hzL : z ∈ leftStable A B N :=
-      mem_leftStable.mpr ⟨by omega, hzB, hz'.2⟩
-    by_cases hwN : w < N
-    · simpa [stableProjection, hzN, hwN] using heq
-    · have hMw : M < w := by
+      let b : ¬ z < N := by omega
+      apply ű.2
+      refine ⟨z, aJ.2 ⟨by omega, f.2.2⟩, ?_⟩
+      simp [Ĵ, z, b]
+lemma k2 {A B} {M N}
+    (r : N ≤ M) (v : A ⊆ À 0 M) (u : B ⊆ À 0 N)
+    (p : 0 ∈ A) (n : M ∈ A)
+    (k : #(Ú A M) + 2 ≤ #B) :
+    ă (Ĵ M N) (Ř A B M N) := by
+  let i := bV r v u (by omega)
+  let f := cU r v u k
+  intro z γ w β g
+  let d := aJ.1 γ
+  let c := aJ.1 β
+  by_cases h : z < N
+  · let b : z ∉ B := by
+      intro b
+      exact d.2 (by simpa using ç p b)
+    let s : z ∈ ģ A B N :=
+      Ĭ.2 ⟨by omega, b, d.2⟩
+    by_cases e : w < N
+    · simpa [Ĵ, h, e] using g
+    · let α : M < w := by
         by_contra hnot
-        exact hw'.2 (hmid (mem_Icc.mpr ⟨by omega, by omega⟩))
-      have hwB : w - M ∉ B := by
-        intro hb
-        apply hw'.2
-        have he : M + (w - M) = w := by omega
-        rw [← he]
-        exact Finset.add_mem_add hAM hb
-      have hwR : w - M ∈ rightStable A B M N :=
-        mem_rightStable.mpr ⟨by omega, hwB, by
-          have he : w - M + M = w := Nat.sub_add_cancel (by omega)
-          simpa [he] using hw'.2⟩
-      have hproj : z = w - M := by simpa [stableProjection, hzN, hwN] using heq
-      rw [← hproj] at hwR
-      exact (Finset.disjoint_left.mp hdisj hzL hwR).elim
-  · have hMz : M < z := by
+        exact c.2 (i (Ű.2 ⟨by omega, by omega⟩))
+      let j : w - M ∉ B := by
+        intro q
+        apply c.2
+        let l : M + (w - M) = w := by omega
+        rw [← l]
+        exact ç n q
+      let o : w - M ∈ Ğ A B M N :=
+        ğ.2 ⟨by omega, j, by
+          let l : w - M + M = w := û (by omega)
+          simpa [l] using c.2⟩
+      let a : z = w - M := by simpa [Ĵ, h, e] using g
+      rw [← a] at o
+      exact (Ë.1 f s o).elim
+  · let y : M < z := by
       by_contra hnot
-      exact hz'.2 (hmid (mem_Icc.mpr ⟨by omega, by omega⟩))
-    by_cases hwN : w < N
-    · have hwB : w ∉ B := by
-        intro hb
-        exact hw'.2 (by simpa using Finset.add_mem_add hA0 hb)
-      have hwL : w ∈ leftStable A B N :=
-        mem_leftStable.mpr ⟨by omega, hwB, hw'.2⟩
-      have hzB : z - M ∉ B := by
-        intro hb
-        apply hz'.2
-        have he : M + (z - M) = z := by omega
-        rw [← he]
-        exact Finset.add_mem_add hAM hb
-      have hzR : z - M ∈ rightStable A B M N :=
-        mem_rightStable.mpr ⟨by omega, hzB, by
-          have he : z - M + M = z := Nat.sub_add_cancel (by omega)
-          simpa [he] using hz'.2⟩
-      have hproj : z - M = w := by simpa [stableProjection, hzN, hwN] using heq
-      rw [hproj] at hzR
-      exact (Finset.disjoint_left.mp hdisj hwL hzR).elim
-    · have heq' : z - M = w - M := by simpa [stableProjection, hzN, hwN] using heq
+      exact d.2 (i (Ű.2 ⟨by omega, by omega⟩))
+    by_cases e : w < N
+    · let j : w ∉ B := by
+        intro q
+        exact c.2 (by simpa using ç p q)
+      let t : w ∈ ģ A B N :=
+        Ĭ.2 ⟨by omega, j, c.2⟩
+      let b : z - M ∉ B := by
+        intro q
+        apply d.2
+        let l : M + (z - M) = z := by omega
+        rw [← l]
+        exact ç n q
+      let m : z - M ∈ Ğ A B M N :=
+        ğ.2 ⟨by omega, b, by
+          let l : z - M + M = z := û (by omega)
+          simpa [l] using d.2⟩
+      let a : z - M = w := by simpa [Ĵ, h, e] using g
+      rw [a] at m
+      exact (Ë.1 f t m).elim
+    · let x : z - M = w - M := by simpa [Ĵ, h, e] using g
       omega
-
-lemma card_stableHoles {A B : Finset ℕ} {M N : ℕ}
-    (hMN : N ≤ M) (hA : A ⊆ Icc 0 M) (hB : B ⊆ Icc 0 N)
-    (hA0 : 0 ∈ A) (hAM : M ∈ A)
-    (hhole : (holes A M).card + 2 ≤ B.card) :
-    (stableHoles A B M N).card = (sumHoles A B M N).card := by
-  rw [← image_stableProjection_sumHoles hMN hA hB hA0 hAM hhole,
-    card_image_iff.mpr (stableProjection_injOn_sumHoles hMN hA hB hA0 hAM hhole)]
-
-lemma stableHoles_subset_holes (A B : Finset ℕ) (M N : ℕ) :
-    stableHoles A B M N ⊆ holes B N := by
-  intro x hx
-  rcases mem_stableHoles.mp hx with hx | hx
-  · have hx' := mem_leftStable.mp hx
-    exact mem_holes.mpr ⟨hx'.1, hx'.2.1⟩
-  · have hx' := mem_rightStable.mp hx
-    exact mem_holes.mpr ⟨hx'.1, hx'.2.1⟩
-
-lemma card_stable_add_unstable (A B : Finset ℕ) (M N : ℕ) :
-    (stableHoles A B M N).card + (unstableHoles A B M N).card =
-      (holes B N).card := by
-  have hsub := stableHoles_subset_holes A B M N
-  rw [add_comm]
-  simpa [unstableHoles] using card_sdiff_add_card_eq_card hsub
-
-lemma exists_adjacent_inversion {L R : Finset ℕ}
-    (hinv : ∃ x ∈ L, ∃ y ∈ R, y < x) :
+lemma fv {A B} {M N}
+    (b : N ≤ M) (e : A ⊆ À 0 M) (f : B ⊆ À 0 N)
+    (c : 0 ∈ A) (d : M ∈ A)
+    (a : #(Ú A M) + 2 ≤ #B) :
+    #(İ A B M N) = #(Ř A B M N) := by
+  rw [← jP b e f c d a,
+    Ŝ.2 (k2 b e f c d a)]
+lemma jc (A B) (M N) :
+    İ A B M N ⊆ Ú B N := by
+  intro x b
+  simp_all;grind
+lemma jh (A B) (M N) :
+    #(İ A B M N) + #(Ŕ A B M N) =
+      #(Ú B N) := by
+  rw [Ħ]
+  simpa [Ŕ] using card_sdiff_add_card_eq_card (jc A B M N)
+lemma gC {L R : Ψ ℕ}
+    (e : ∃ x ∈ L, ∃ y ∈ R, y < x) :
     ∃ x ∈ L, ∃ y ∈ R, y < x ∧
       ∀ z, y < z → z < x → z ∉ L ∪ R := by
-  let P : ℕ → Prop := fun d ↦ ∃ x ∈ L, ∃ y ∈ R, y < x ∧ x - y = d
-  have hP : ∃ d, P d := by
-    obtain ⟨x, hx, y, hy, hyx⟩ := hinv
-    exact ⟨x - y, x, hx, y, hy, hyx, rfl⟩
-  let d := Nat.find hP
-  obtain ⟨x, hx, y, hy, hyx, hxy⟩ := Nat.find_spec hP
-  refine ⟨x, hx, y, hy, hyx, ?_⟩
-  intro z hyz hzx hz
-  rcases mem_union.mp hz with hzL | hzR
-  · have hmin : d ≤ z - y := Nat.find_min' hP ⟨z, hzL, y, hy, hyz, rfl⟩
-    dsimp [d] at hxy hmin
+  let P : ℕ → Prop := λ d ↦ ∃ x ∈ L, ∃ y ∈ R, y < x ∧ x - y = d
+  let g : ∃ d, P d := by tauto
+  let d := Nat.find g
+  let ⟨x, f, y, h, b, c⟩ := k6 g
+  refine ⟨x, f, y, h, b, ?_⟩
+  intro z j i l
+  rcases ĥ.1 l with k | q
+  · let a : d ≤ z - y := Nat.find_min' g ⟨z, k, y, h, j, rfl⟩
+    dsimp [d] at c a
     omega
-  · have hmin : d ≤ x - z := Nat.find_min' hP ⟨x, hx, z, hzR, hzx, rfl⟩
-    dsimp [d] at hxy hmin
+  · let a : d ≤ x - z := Nat.find_min' g ⟨x, f, z, q, i, rfl⟩
+    dsimp [d] at c a
     omega
-
-lemma leftStable_lt_rightStable {A B : Finset ℕ} {M N r : ℕ}
-    (hMN : N ≤ M) (hA : A ⊆ Icc 0 M) (hB : B ⊆ Icc 0 N)
-    (hA0 : 0 ∈ A) (hAM : M ∈ A)
-    (hhole : (holes A M).card + 2 ≤ B.card)
-    (hsumcard : (A + B).card + 1 = A.card + B.card + r)
-    (hr : r + 3 ≤ B.card) :
-    ∀ x ∈ leftStable A B N, ∀ y ∈ rightStable A B M N, x < y := by
-  have hdisj := disjoint_left_right hMN hA hB hhole
-  have hsumAmbient := add_subset_ambient hA hB
-  have hsumCardLe : (A + B).card ≤ M + N + 1 := by
-    simpa using card_le_card hsumAmbient
-  have hAcard : A.card ≤ M + 1 := by simpa using card_le_card hA
-  have hBcard : B.card ≤ N + 1 := by simpa using card_le_card hB
-  have hAh := card_holes hA
-  have hBh := card_holes hB
-  have hSh := card_sumHoles hA hB
-  have hstable := card_stableHoles hMN hA hB hA0 hAM hhole
-  have hpartition := card_stable_add_unstable A B M N
-  have hAhAdd : (holes A M).card + A.card = M + 1 := by omega
-  have hBhAdd : (holes B N).card + B.card = N + 1 := by omega
-  have hShAdd : (sumHoles A B M N).card + (A + B).card = M + N + 1 := by omega
-  have hunstable : (unstableHoles A B M N).card + (holes A M).card = r := by omega
-  intro x hxL y hyR
+lemma iX {A B : Ψ ℕ} {M N r : ℕ}
+    (t : N ≤ M) (p : A ⊆ À 0 M) (o : B ⊆ À 0 N)
+    (υ : 0 ∈ A) (ρ : M ∈ A)
+    (h : #(Ú A M) + 2 ≤ #B)
+    (v : #(A + B) + 1 = #A + #B + r)
+    (R : r + 3 ≤ #B) :
+    ∀ x ∈ ģ A B N, ∀ y ∈ Ğ A B M N, x < y := by
+  let u := cU t p o h
+  let e := dO p o
+  let m : #(A + B) ≤ M + N + 1 := by
+    simpa using Å e
+  let μ : #A ≤ M + 1 := by simpa using Å p
+  let ι : #B ≤ N + 1 := by simpa using Å o
+  let G := Ņ p
+  let K := Ņ o
+  let H := gE p o
+  let β := fv t p o υ ρ h
+  let n := jh A B M N
+  let κ : #(Ú A M) + #A = M + 1 := by omega
+  let ν : #(Ú B N) + #B = N + 1 := by omega
+  let ξ : #(Ř A B M N) + #(A + B) = M + N + 1 := by omega
+  let q : #(Ŕ A B M N) + #(Ú A M) = r := by omega
+  intro x i y j
   by_contra hxy
-  have hyx : y < x := by
-    have hne : x ≠ y := by
-      intro he
+  let w : y < x := by
+    let F : x ≠ y := by
+      intro O
       subst y
-      exact Finset.disjoint_left.mp hdisj hxL hyR
+      exact Ë.1 u i j
     omega
-  have hinv : ∃ x ∈ leftStable A B N, ∃ y ∈ rightStable A B M N, y < x :=
-    ⟨x, hxL, y, hyR, hyx⟩
-  obtain ⟨x, hxL, y, hyR, hyx, hadj⟩ := exists_adjacent_inversion hinv
-  have hxL' := mem_leftStable.mp hxL
-  have hyR' := mem_rightStable.mp hyR
-  have hp := prefix_hole_count hA hB hxL'.1 hxL'.2.2
-  have hs0 := suffix_hole_count hMN (by omega) (by omega) hyR'.2.2
-  have hs : N - y + 1 ≤
-      (holesIcc A (y + M - N) M).card + (holesIcc B y N).card := by
-    grind (ematch := 2)
-  have hAparts := card_holesIcc_add_le_total_add_overlap
+  let γ : ∃ x ∈ ģ A B N, ∃ y ∈ Ğ A B M N, y < x :=
+    ⟨x, i, y, j, w⟩
+  let ⟨x, i, y, j, w, ε⟩ := gC γ
+  let l := Ĭ.1 i
+  let η := ğ.1 j
+  let P := b4 p o l.1 l.2.2
+  let J := b6 t (by omega) (by omega) η.2.2
+  let Q : N - y + 1 ≤
+      #(Ý A (y + M - N) M) + #(Ý B y N) := by
+    grind
+  let δ := Ż
     (S := A) (M := M) (a := 0) (b := x) (c := y + M - N) (d := M)
     (by omega) (by omega) (by omega) (by omega)
-  have hBparts := card_holesIcc_add_le_total_add_overlap
+  let θ := Ż
     (S := B) (M := N) (a := 0) (b := x) (c := y) (d := N)
     (by omega) (by omega) (by omega) (by omega)
-  have hBover :
-      (holesIcc B (max 0 y) (min x N)).card ≤
-        (unstableHoles A B M N).card + 2 := by
-    have hsub : holesIcc B (max 0 y) (min x N) ⊆
-        unstableHoles A B M N ∪ {y, x} := by
-      intro z hz
-      have hz' := mem_holesIcc.mp hz
-      by_cases hzy : z = y
+  let ο :
+      #(Ý B (max 0 y) (min x N)) ≤
+        #(Ŕ A B M N) + 2 := by
+    let α : Ý B (max 0 y) (min x N) ⊆
+        Ŕ A B M N ∪ {y, x} := by
+      intro z χ
+      let ζ := đ.1 χ
+      by_cases E : z = y
       · subst z
-        exact mem_union_right _ (by simp)
-      by_cases hzx : z = x
+        exact qj _ (by simp)
+      by_cases D : z = x
       · subst z
-        exact mem_union_right _ (by simp)
-      have hyz : y < z := by omega
-      have hzxlt : z < x := by omega
-      have hnotstable : z ∉ stableHoles A B M N := by
-        intro hzstable
-        exact hadj z hyz hzxlt (by simpa [stableHoles] using hzstable)
-      exact mem_union_left _ (mem_unstableHoles.mpr ⟨by omega, hz'.2.2, hnotstable⟩)
-    have hc := card_le_card hsub
-    have hu := card_union_le (unstableHoles A B M N) {y, x}
-    have hpair : ({y, x} : Finset ℕ).card ≤ 2 := by
+        exact qj _ (by simp)
+      let ψ : y < z := by omega
+      let s : z < x := by omega
+      let f : z ∉ İ A B M N := by
+        intro g
+        exact ε z ψ s (by simpa [İ] using g)
+      exact qk _ (gn.2 ⟨by omega, ζ.2.2, f⟩)
+    let ω := Å α
+    let L := qn (Ŕ A B M N) {y, x}
+    let σ : #({y, x} : Ψ ℕ) ≤ 2 := by
       rw [Finset.card_pair (by omega)]
     omega
-  by_cases hsep : x < y + M - N
-  · have hAover :
-        (holesIcc A (max 0 (y + M - N)) (min x M)).card = 0 := by
-      apply Finset.card_eq_zero.mpr
-      apply Finset.eq_empty_iff_forall_notMem.mpr
-      intro z hz
-      have hz' := mem_holesIcc.mp hz
+  by_cases C : x < y + M - N
+  · let k :
+        #(Ý A (max 0 (y + M - N)) (min x M)) = 0 := by
+      apply qp.2
+      apply qz.2
+      intro z χ
+      let ζ := đ.1 χ
       omega
-    have hBlen : (holesIcc B (max 0 y) (min x N)).card ≤ x - y + 1 := by
-      have hc := card_holesIcc_le_length (S := B) (a := max 0 y) (b := min x N)
-      omega
+    let τ : #(Ý B (max 0 y) (min x N)) ≤ x - y + 1 := by grind
     omega
-  · have hAover :
-        (holesIcc A (max 0 (y + M - N)) (min x M)).card ≤
+  · let k :
+        #(Ý A (max 0 (y + M - N)) (min x M)) ≤
           x - y + N - M + 1 := by
-      have hc := card_holesIcc_le_length (S := A)
+      let ω := cW (S := A)
         (a := max 0 (y + M - N)) (b := min x M)
       omega
     omega
-
-lemma interval_between_stable_cuts {A B : Finset ℕ} {M N lo c : ℕ}
-    (hMN : N ≤ M) (hA : A ⊆ Icc 0 M) (hB : B ⊆ Icc 0 N)
-    (hA0 : 0 ∈ A) (hAM : M ∈ A)
-    (hhole : (holes A M).card + 1 ≤ B.card)
-    (hcN : c ≤ N + 1)
-    (hleft : ∀ x ∈ leftStable A B N, x < lo)
-    (hright : ∀ x ∈ rightStable A B M N, c ≤ x) :
-    Icc lo (M + c - 1) ⊆ A + B := by
-  have hmid := middle_interval_subset_sum hMN hA hB hhole
-  intro z hz
-  have hzI := mem_Icc.mp hz
+lemma bm {A B} {M N lo c : ℕ}
+    (p : N ≤ M) (t : A ⊆ À 0 M) (s : B ⊆ À 0 N)
+    (m : 0 ∈ A) (h : M ∈ A)
+    (d : #(Ú A M) + 1 ≤ #B)
+    (v : c ≤ N + 1)
+    (e : ∀ x ∈ ģ A B N, x < lo)
+    (b : ∀ x ∈ Ğ A B M N, c ≤ x) :
+    À lo (M + c - 1) ⊆ A + B := by
+  let f := bV p t s d
+  intro z w
+  let j := Ű.1 w
   by_contra hzsum
-  by_cases hzN : z < N
-  · have hzB : z ∉ B := by
-      intro hb
-      exact hzsum (by simpa using Finset.add_mem_add hA0 hb)
-    have hzL : z ∈ leftStable A B N :=
-      mem_leftStable.mpr ⟨by omega, hzB, hzsum⟩
-    exact (not_lt_of_ge hzI.1) (hleft z hzL)
-  · have hMz : M < z := by
+  by_cases u : z < N
+  · let i : z ∉ B := by
+      intro o
+      exact hzsum (by simpa using ç m o)
+    let k : z ∈ ģ A B N :=
+      Ĭ.2 ⟨by omega, i, hzsum⟩
+    exact (not_lt_of_ge j.1) (e z k)
+  · let r : M < z := by
       by_contra hnot
-      exact hzsum (hmid (mem_Icc.mpr ⟨by omega, by omega⟩))
+      exact hzsum (f (Ű.2 ⟨by omega, by omega⟩))
     let x := z - M
-    have hxN : x ≤ N := by dsimp [x]; omega
-    have hxB : x ∉ B := by
-      intro hb
+    let g : x ≤ N := by omega
+    let l : x ∉ B := by
+      intro o
       apply hzsum
-      have heq : M + x = z := by dsimp [x]; omega
-      rw [← heq]
-      exact Finset.add_mem_add hAM hb
-    have hxR : x ∈ rightStable A B M N := by
-      apply mem_rightStable.mpr
-      refine ⟨hxN, hxB, ?_⟩
-      have heq : x + M = z := by dsimp [x]; omega
-      simpa [heq] using hzsum
-    have hcx := hright x hxR
-    dsimp [x] at hcx
-    have heq : M + (z - M) = z := by omega
+      let a : M + x = z := by omega
+      rw [← a]
+      exact ç h o
+    let n : x ∈ Ğ A B M N := by
+      apply ğ.2
+      refine ⟨g, l, ?_⟩
+      let a : x + M = z := by omega
+      simpa [a] using hzsum
+    let q := b x n
+    dsimp [x] at q
     omega
-
-theorem normalized_long_interval {A B : Finset ℕ} {M N r : ℕ}
-    (hMN : N ≤ M) (hA : A ⊆ Icc 0 M) (hB : B ⊆ Icc 0 N)
-    (hA0 : 0 ∈ A) (hAM : M ∈ A) (_hB0 : 0 ∈ B) (_hBN : N ∈ B)
-    (hdiam : M + 3 ≤ A.card + B.card)
-    (hsumcard : (A + B).card + 1 = A.card + B.card + r)
-    (hr : r + 3 ≤ B.card) :
-    ∃ lo, Icc lo (lo + (A.card + B.card - 2)) ⊆ A + B := by
-  have hAcard : A.card ≤ M + 1 := by simpa using card_le_card hA
-  have hBcard : B.card ≤ N + 1 := by simpa using card_le_card hB
-  have hAh := card_holes hA
-  have hhole : (holes A M).card + 2 ≤ B.card := by omega
-  have horder := leftStable_lt_rightStable hMN hA hB hA0 hAM hhole hsumcard hr
-  let L := leftStable A B N
-  let R := rightStable A B M N
-  by_cases hL : L.Nonempty
-  · let e := L.max' hL
-    have heL : e ∈ L := L.max'_mem hL
-    have heN : e ≤ N := (mem_leftStable.mp heL).1
-    have hleft : ∀ x ∈ L, x < e + 1 := by
-      intro x hx
-      exact Nat.lt_succ_of_le (L.le_max' x hx)
-    by_cases hR : R.Nonempty
-    · let c := R.min' hR
-      have hcR : c ∈ R := R.min'_mem hR
-      have hcN : c ≤ N := (mem_rightStable.mp hcR).1
-      have hright : ∀ x ∈ R, c ≤ x := by
-        intro x hx
-        exact R.min'_le x hx
-      have hec : e < c := horder e heL c hcR
-      have hp0 := prefix_hole_count hA hB heN (mem_leftStable.mp heL).2.2
-      have hs0 := suffix_hole_count hMN (by omega) (by omega)
-        (mem_rightStable.mp hcR).2.2
-      have hs : N - c + 1 ≤
-          (holesIcc A (c + M - N) M).card + (holesIcc B c N).card := by
-        have heq : M + N - (c + M) = N - c := by omega
-        rw [heq] at hs0
-        have heq' : c + M - M = c := by omega
-        rw [heq'] at hs0
-        exact hs0
-      have hAparts := card_holesIcc_add_le_total_add_overlap
+lemma fS {A B} {M N r : ℕ}
+    (l : N ≤ M) (β : A ⊆ À 0 M) (q : B ⊆ À 0 N)
+    (v : 0 ∈ A) (s : M ∈ A) (_hB0 : 0 ∈ B) (_hBN : N ∈ B)
+    (χ : M + 3 ≤ #A + #B)
+    (p : #(A + B) + 1 = #A + #B + r)
+    (E : r + 3 ≤ #B) :
+    ∃ lo, À lo (lo + (#A + #B - 2)) ⊆ A + B := by
+  let ο : #A ≤ M + 1 := by simpa using Å β
+  let ξ : #B ≤ N + 1 := by simpa using Å q
+  let ω := Ņ β
+  let θ : #(Ú A M) + 2 ≤ #B := by omega
+  let L := ģ A B N
+  let R := Ğ A B M N
+  by_cases υ : ř L
+  · let e := L.max' υ
+    let γ : e ∈ L := L.max'_mem υ
+    let ι : e ≤ N := (Ĭ.1 γ).1
+    let u : ∀ x ∈ L, x < e + 1 := by
+      intro x n
+      exact Nat.lt_succ_of_le (L.le_max' x n)
+    by_cases η : ř R
+    · let c := R.min' η
+      let o : c ∈ R := R.min'_mem η
+      let τ : c ≤ N := (ğ.1 o).1
+      let h : ∀ x ∈ R, c ≤ x := by
+        intro x n
+        exact R.min'_le x n
+      let C : e < c := (iX l β q v s θ p E) e γ c o
+      let ψ := b4 β q ι (Ĭ.1 γ).2.2
+      let j := b6 l (by omega) (by omega)
+        (ğ.1 o).2.2
+      let D : N - c + 1 ≤
+          #(Ý A (c + M - N) M) + #(Ý B c N) := by
+        let ζ : M + N - (c + M) = N - c := by omega
+        rw [ζ] at j
+        let t : c + M - M = c := by omega
+        rw [t] at j
+        exact j
+      let κ := Ż
         (S := A) (M := M) (a := 0) (b := e) (c := c + M - N) (d := M)
         (by omega) (by omega) (by omega) (by omega)
-      have hBparts := card_holesIcc_add_le_total_add_overlap
+      let ν := Ż
         (S := B) (M := N) (a := 0) (b := e) (c := c) (d := N)
         (by omega) (by omega) (by omega) (by omega)
-      have hAover :
-          (holesIcc A (max 0 (c + M - N)) (min e M)).card = 0 := by
-        apply Finset.card_eq_zero.mpr
-        apply Finset.eq_empty_iff_forall_notMem.mpr
-        intro z hz
-        have hz' := mem_holesIcc.mp hz
+      let ρ :
+          #(Ý A (max 0 (c + M - N)) (min e M)) = 0 := by
+        apply qp.2
+        apply qz.2
+        intro z w
+        let k := đ.1 w
         omega
-      have hBover : (holesIcc B (max 0 c) (min e N)).card = 0 := by
-        apply Finset.card_eq_zero.mpr
-        apply Finset.eq_empty_iff_forall_notMem.mpr
-        intro z hz
-        have hz' := mem_holesIcc.mp hz
+      let σ : #(Ý B (max 0 c) (min e N)) = 0 := by
+        apply qp.2
+        apply qz.2
+        intro z w
+        let k := đ.1 w
         omega
-      have hBh := card_holes hB
-      have hBhAdd : (holes B N).card + B.card = N + 1 := by omega
-      have hgap : A.card + B.card - 1 ≤ M + c - (e + 1) := by omega
-      have hbig := interval_between_stable_cuts hMN hA hB hA0 hAM (by omega) (by omega)
-        (lo := e + 1) (c := c) (by simpa [L] using hleft) (by simpa [R] using hright)
+      let μ := Ņ q
+      let m : #(Ú B N) + #B = N + 1 := by omega
+      let y : #A + #B - 1 ≤ M + c - (e + 1) := by omega
+      let f := bm l β q v s (by omega) (by omega)
+        (lo := e + 1) (c := c) (by simpa [L] using u) (by simpa [R] using h)
       refine ⟨e + 1, ?_⟩
-      intro z hz
-      apply hbig
-      have hz' := mem_Icc.mp hz
-      exact mem_Icc.mpr ⟨hz'.1, by omega⟩
-    · have hRempty : R = ∅ := not_nonempty_iff_eq_empty.mp hR
-      have hp := prefix_hole_count hA hB heN (mem_leftStable.mp heL).2.2
-      have hApart := card_holesIcc_le_card_holes (S := A) (M := M)
+      intro z w
+      apply f
+      let k := Ű.1 w
+      exact Ű.2 ⟨k.1, by omega⟩
+    · let g : R = ∅ := Ķ.1 η
+      let F := b4 β q ι (Ĭ.1 γ).2.2
+      let ε := b5 (S := A) (M := M)
         (a := 0) (b := e) (by omega) (by omega)
-      have hBpart := card_holesIcc_le_card_holes (S := B) (M := N)
+      let α := b5 (S := B) (M := N)
         (a := 0) (b := e) (by omega) (by omega)
-      have hBh := card_holes hB
-      have hBhAdd : (holes B N).card + B.card = N + 1 := by omega
-      have hgap : A.card + B.card - 1 ≤ M + (N + 1) - (e + 1) := by omega
-      have hbig := interval_between_stable_cuts hMN hA hB hA0 hAM (by omega) (by omega)
-        (lo := e + 1) (c := N + 1) (by simpa [L] using hleft)
-        (by intro x hx; simp [R, hRempty] at hx)
+      let μ := Ņ q
+      let m : #(Ú B N) + #B = N + 1 := by omega
+      let y : #A + #B - 1 ≤ M + (N + 1) - (e + 1) := by omega
+      let f := bm l β q v s (by omega) (by omega)
+        (lo := e + 1) (c := N + 1) (by simpa [L] using u)
+        (by intro x n; simp [R, g] at n)
       refine ⟨e + 1, ?_⟩
-      intro z hz
-      apply hbig
-      have hz' := mem_Icc.mp hz
-      exact mem_Icc.mpr ⟨hz'.1, by omega⟩
-  · have hLempty : L = ∅ := not_nonempty_iff_eq_empty.mp hL
-    by_cases hR : R.Nonempty
-    · let c := R.min' hR
-      have hcR : c ∈ R := R.min'_mem hR
-      have hcN : c ≤ N := (mem_rightStable.mp hcR).1
-      have hright : ∀ x ∈ R, c ≤ x := by
-        intro x hx
-        exact R.min'_le x hx
-      have hs0 := suffix_hole_count hMN (by omega) (by omega)
-        (mem_rightStable.mp hcR).2.2
-      have hs : N - c + 1 ≤
-          (holesIcc A (c + M - N) M).card + (holesIcc B c N).card := by
-        have heq : M + N - (c + M) = N - c := by omega
-        rw [heq] at hs0
-        have heq' : c + M - M = c := by omega
-        rw [heq'] at hs0
-        exact hs0
-      have hApart := card_holesIcc_le_card_holes (S := A) (M := M)
+      intro z w
+      apply f
+      let k := Ű.1 w
+      exact Ű.2 ⟨k.1, by omega⟩
+  · let i : L = ∅ := Ķ.1 υ
+    by_cases η : ř R
+    · let c := R.min' η
+      let o : c ∈ R := R.min'_mem η
+      let τ : c ≤ N := (ğ.1 o).1
+      let h : ∀ x ∈ R, c ≤ x := by
+        intro x n
+        exact R.min'_le x n
+      let j := b6 l (by omega) (by omega)
+        (ğ.1 o).2.2
+      let D : N - c + 1 ≤
+          #(Ý A (c + M - N) M) + #(Ý B c N) := by
+        let ζ : M + N - (c + M) = N - c := by omega
+        rw [ζ] at j
+        let t : c + M - M = c := by omega
+        rw [t] at j
+        exact j
+      let ε := b5 (S := A) (M := M)
         (a := c + M - N) (b := M) (by omega) (by omega)
-      have hBpart := card_holesIcc_le_card_holes (S := B) (M := N)
+      let α := b5 (S := B) (M := N)
         (a := c) (b := N) (by omega) (by omega)
-      have hBh := card_holes hB
-      have hBhAdd : (holes B N).card + B.card = N + 1 := by omega
-      have hgap : A.card + B.card - 1 ≤ M + c := by omega
-      have hbig := interval_between_stable_cuts hMN hA hB hA0 hAM (by omega) (by omega)
-        (lo := 0) (c := c) (by intro x hx; simp [L, hLempty] at hx)
-        (by simpa [R] using hright)
+      let μ := Ņ q
+      let m : #(Ú B N) + #B = N + 1 := by omega
+      let y : #A + #B - 1 ≤ M + c := by omega
+      let f := bm l β q v s (by omega) (by omega)
+        (lo := 0) (c := c) (by intro x n; simp [L, i] at n)
+        (by simpa [R] using h)
       refine ⟨0, ?_⟩
-      intro z hz
-      apply hbig
-      have hz' := mem_Icc.mp hz
-      exact mem_Icc.mpr ⟨by omega, by omega⟩
-    · have hRempty : R = ∅ := not_nonempty_iff_eq_empty.mp hR
-      have hgap : A.card + B.card - 1 ≤ M + (N + 1) := by omega
-      have hbig := interval_between_stable_cuts hMN hA hB hA0 hAM (by omega) (by omega)
-        (lo := 0) (c := N + 1) (by intro x hx; simp [L, hLempty] at hx)
-        (by intro x hx; simp [R, hRempty] at hx)
+      intro z w
+      apply f
+      let k := Ű.1 w
+      exact Ű.2 ⟨by omega, by omega⟩
+    · let g : R = ∅ := Ķ.1 η
+      let y : #A + #B - 1 ≤ M + (N + 1) := by omega
+      let f := bm l β q v s (by omega) (by omega)
+        (lo := 0) (c := N + 1) (by intro x n; simp [L, i] at n)
+        (by intro x n; simp [R, g] at n)
       refine ⟨0, ?_⟩
-      intro z hz
-      apply hbig
-      have hz' := mem_Icc.mp hz
-      exact mem_Icc.mpr ⟨by omega, by omega⟩
-
-def modImage (S : Finset ℕ) (v : ℕ) : Finset (ZMod v) :=
-  S.image fun x : ℕ ↦ (x : ZMod v)
-
-def modFiber (S : Finset ℕ) (v : ℕ) (c : ZMod v) : Finset ℕ :=
-  S.filter fun x ↦ (x : ZMod v) = c
-
-@[simp] lemma mem_modImage {S : Finset ℕ} {v : ℕ} {c : ZMod v} :
-    c ∈ modImage S v ↔ ∃ x ∈ S, (x : ZMod v) = c := by
-  simp [modImage]
-
-@[simp] lemma mem_modFiber {S : Finset ℕ} {v x : ℕ} {c : ZMod v} :
-    x ∈ modFiber S v c ↔ x ∈ S ∧ (x : ZMod v) = c := by
-  simp [modFiber]
-
-lemma modFiber_nonempty {S : Finset ℕ} {v : ℕ} {c : ZMod v}
-    (hc : c ∈ modImage S v) : (modFiber S v c).Nonempty := by
-  obtain ⟨x, hx, hxc⟩ := mem_modImage.mp hc
-  exact ⟨x, mem_modFiber.mpr ⟨hx, hxc⟩⟩
-
-noncomputable def residueRep (S : Finset ℕ) (v : ℕ)
-    (c : ↑(modImage S v)) : ℕ :=
-  (modFiber S v c.1).min' (modFiber_nonempty c.2)
-
-lemma residueRep_mem (S : Finset ℕ) (v : ℕ) (c : ↑(modImage S v)) :
-    residueRep S v c ∈ S := by
-  exact (mem_modFiber.mp ((modFiber S v c.1).min'_mem (modFiber_nonempty c.2))).1
-
-lemma residueRep_cast (S : Finset ℕ) (v : ℕ) (c : ↑(modImage S v)) :
-    ((residueRep S v c : ℕ) : ZMod v) = c.1 := by
-  exact (mem_modFiber.mp ((modFiber S v c.1).min'_mem (modFiber_nonempty c.2))).2
-
-lemma residueRep_le {S : Finset ℕ} {v z : ℕ} (c : ↑(modImage S v))
-    (hz : z ∈ S) (hzc : (z : ZMod v) = c.1) : residueRep S v c ≤ z := by
-  apply (modFiber S v c.1).min'_le z
-  exact mem_modFiber.mpr ⟨hz, hzc⟩
-
-lemma residueRep_injective (S : Finset ℕ) (v : ℕ) :
-    Function.Injective (residueRep S v) := by
-  intro c d hcd
+      intro z w
+      apply f
+      let k := Ű.1 w
+      exact Ű.2 ⟨by omega, by omega⟩
+def Ù (S : Ψ ℕ) (v : ℕ) : Ψ (Á v) :=
+  S.image λ x : ℕ ↦ (x : Á v)
+def ū (S : Ψ ℕ) (v : ℕ) (c : Á v) : Ψ ℕ :=
+  Ů (λ x ↦ (x : Á v) = c) S
+@[simp] lemma ö {S} {v} {c} :
+    c ∈ Ù S v ↔ ∃ x ∈ S, (x : Á v) = c := by
+  simp [Ù]
+@[simp] lemma bb {S} {v x} {c} :
+    x ∈ ū S v c ↔ x ∈ S ∧ (x : Á v) = c := by
+  simp [ū]
+lemma cl {S} {v} {c}
+    (b : c ∈ Ù S v) : (ř (ū S v c)) := by
+  let ⟨x, d, a⟩ := ö.1 b
+  exact ⟨x, bb.2 ⟨d, a⟩⟩
+noncomputable def Ŭ (S : Ψ ℕ) (v : ℕ)
+    (c : ↑(Ù S v)) : ℕ :=
+  (ū S v c.1).min' (cl c.2)
+lemma ee (S) (v) (c : ↑(Ù S v)) :
+    Ŭ S v c ∈ S := by
+  exact (bb.1 ((ū S v c.1).min'_mem (cl c.2))).1
+lemma bo (S) (v) (c : ↑(Ù S v)) :
+    ((Ŭ S v c : ℕ) : Á v) = c.1 := by
+  exact (bb.1 ((ū S v c.1).min'_mem (cl c.2))).2
+lemma fl {S} {v z} (c : ↑(Ù S v))
+    (b : z ∈ S) (a : (z) = c.1) : Ŭ S v c ≤ z := by
+  apply (ū S v c.1).min'_le z
+  exact bb.2 ⟨b, a⟩
+lemma fg (S) (v) :
+    cy (Ŭ S v) := by
+  intro c d a
   apply Subtype.ext
-  rw [← residueRep_cast S v c, ← residueRep_cast S v d, hcd]
-
-noncomputable def residueReps (S : Finset ℕ) (v : ℕ) : Finset ℕ :=
-  (modImage S v).attach.image (residueRep S v)
-
-lemma card_residueReps (S : Finset ℕ) (v : ℕ) :
-    (residueReps S v).card = (modImage S v).card := by
-  rw [residueReps, card_image_of_injective _ (residueRep_injective S v)]
+  rw [← bo S v c, ← bo S v d, a]
+noncomputable def Ş (S : Ψ ℕ) (v : ℕ) : Ψ ℕ :=
+  (Ù S v).attach.image (Ŭ S v)
+lemma fe (S) (v) :
+    #(Ş S v) = #(Ù S v) := by
+  rw [Ş, eC _ (fg S v)]
   simp
-
-lemma residueReps_subset (S : Finset ℕ) (v : ℕ) : residueReps S v ⊆ S := by
-  intro z hz
-  simp only [residueReps, mem_image] at hz
-  obtain ⟨c, hc, rfl⟩ := hz
-  exact residueRep_mem S v c
-
-lemma modImage_add (A B : Finset ℕ) (v : ℕ) :
-    modImage (A + B) v = modImage A v + modImage B v := by
+lemma iK (S) (v) : Ş S v ⊆ S := by
+  intro z a
+  simp only [Ş, ű] at a
+  obtain ⟨c, b, rfl⟩ := a
+  exact ee S v c
+lemma iH (A B) (v) :
+    Ù (A + B) v = Ù A v + Ù B v := by
   ext c
   constructor
-  · intro hc
-    obtain ⟨z, hz, hzc⟩ := mem_modImage.mp hc
-    simp only [Finset.mem_add] at hz
-    obtain ⟨a, ha, b, hb, rfl⟩ := hz
-    apply Finset.mem_add.mpr
-    refine ⟨(a : ZMod v), mem_modImage.mpr ⟨a, ha, rfl⟩,
-      (b : ZMod v), mem_modImage.mpr ⟨b, hb, rfl⟩, ?_⟩
-    simpa using hzc
-  · intro hc
-    simp only [Finset.mem_add] at hc
-    obtain ⟨a, ha, b, hb, rfl⟩ := hc
-    obtain ⟨x, hx, hxa⟩ := mem_modImage.mp ha
-    obtain ⟨y, hy, hyb⟩ := mem_modImage.mp hb
-    apply mem_modImage.mpr
-    refine ⟨x + y, Finset.add_mem_add hx hy, ?_⟩
+  · intro d
+    obtain ⟨z, j, g⟩ := ö.1 d
+    simp [Ą] at j
+    obtain ⟨a, i, b, e, rfl⟩ := j
+    apply Ą.2
+    refine ⟨(a : Á v), ö.2 ⟨a, i, rfl⟩,
+      (b : Á v), ö.2 ⟨b, e, rfl⟩, ?_⟩
+    simpa using g
+  · intro d
+    simp only [Ą] at d
+    obtain ⟨a, i, b, e, rfl⟩ := d
+    obtain ⟨x, k, h⟩ := ö.1 i
+    obtain ⟨y, l, f⟩ := ö.1 e
+    apply ö.2
+    refine ⟨x + y, ç k l, ?_⟩
     push_cast
-    rw [hxa, hyb]
-
-def shiftedBy (A : Finset ℕ) (v : ℕ) : Finset ℕ := A.image fun a ↦ a + v
-
-lemma card_shiftedBy (A : Finset ℕ) (v : ℕ) : (shiftedBy A v).card = A.card := by
-  rw [shiftedBy, Finset.card_image_of_injective]
+    rw [h, f]
+def Œ (A : Ψ ℕ) (v : ℕ) : Ψ ℕ := A.image λ a ↦ a + v
+lemma db (A) (v) : #(Œ A v) = #A := by
+  rw [Œ, eC]
   intro x y h
-  change x + v = y + v at h
-  omega
-
-lemma shiftedBy_subset_add {A B : Finset ℕ} {v : ℕ} (hvB : v ∈ B) :
-    shiftedBy A v ⊆ A + B := by
-  intro z hz
-  simp only [shiftedBy, mem_image] at hz
-  obtain ⟨a, ha, rfl⟩ := hz
-  exact Finset.add_mem_add ha hvB
-
-lemma residueReps_disjoint_shiftedBy {A B : Finset ℕ} {u v : ℕ}
-    (hA : A ⊆ Icc 0 u) (_huv : u ≤ v) (hv : 0 < v)
-    (_hA0 : 0 ∈ A) (hB0 : 0 ∈ B) :
-    Disjoint (residueReps (A + B) v) (shiftedBy A v) := by
-  rw [Finset.disjoint_left]
-  intro z hzR hzE
-  simp only [shiftedBy, mem_image] at hzE
-  obtain ⟨a, ha, rfl⟩ := hzE
-  simp only [residueReps, mem_image] at hzR
-  obtain ⟨c, hc, hrep⟩ := hzR
-  have hcast : c.1 = (a : ZMod v) := by
-    rw [← residueRep_cast (A + B) v c, hrep]
+  grind
+lemma dr {A B} {v} (b : v ∈ B) :
+    Œ A v ⊆ A + B := by
+  intro z c
+  simp [Œ, ű] at c
+  obtain ⟨a, d, rfl⟩ := c
+  exact ç d b
+lemma cR {A B} {u v : ℕ}
+    (k : A ⊆ À 0 u) (_huv : u ≤ v) (o : 0 < v)
+    (_hA0 : 0 ∈ A) (g : 0 ∈ B) :
+    É (Ş (A + B) v) (Œ A v) := by
+  rw [Ë]
+  intro z f e
+  simp [Œ, ű] at e
+  obtain ⟨a, j, rfl⟩ := e
+  simp only [Ş, ű] at f
+  obtain ⟨c, n, b⟩ := f
+  have d : c.1 = (a : Á v) := by
+    rw [← bo (A + B) v c, b]
     simp
-  let ca : ↑(modImage (A + B) v) :=
-    ⟨(a : ZMod v), mem_modImage.mpr ⟨a, Finset.add_mem_add ha hB0, rfl⟩⟩
-  have hca : c = ca := by
+  let h : ↑(Ù (A + B) v) :=
+    ⟨(a : Á v), ö.2 ⟨a, ç j g, rfl⟩⟩
+  have m : c = h := by
     apply Subtype.ext
-    exact hcast
+    exact d
   subst c
-  have hle : residueRep (A + B) v ca ≤ a :=
-    residueRep_le ca (Finset.add_mem_add ha hB0) rfl
-  have haU := mem_Icc.mp (hA ha)
-  dsimp [ca] at hrep hle
+  have i :=
+    fl h (ç j g) rfl
+  dsimp [h] at b i
   omega
-
-lemma card_modImage_add_add_card_le {A B : Finset ℕ} {u v : ℕ}
-    (hA : A ⊆ Icc 0 u) (huv : u ≤ v) (hv : 0 < v) (hA0 : 0 ∈ A)
-    (hB0 : 0 ∈ B) (hvB : v ∈ B) :
-    (modImage (A + B) v).card + A.card ≤ (A + B).card := by
-  have hR := residueReps_subset (A + B) v
-  have hE := shiftedBy_subset_add (A := A) hvB
-  have hdisj := residueReps_disjoint_shiftedBy hA huv hv hA0 hB0
-  rw [← card_residueReps (A + B) v, ← card_shiftedBy A v,
-    ← card_union_of_disjoint hdisj]
-  exact card_le_card (union_subset hR hE)
-
-lemma natCast_injOn_Ico {v : ℕ} :
-    Set.InjOn (fun x : ℕ ↦ (x : ZMod v)) (Ico 0 v) := by
-  intro x hx y hy hxy
-  have hx' := mem_Ico.mp hx
-  have hy' := mem_Ico.mp hy
-  have hv : 0 < v := by omega
-  have hvx := congrArg ZMod.val hxy
-  rw [ZMod.val_natCast_of_lt hx'.2, ZMod.val_natCast_of_lt hy'.2] at hvx
-  exact hvx
-
-lemma card_modImage_eq_card_of_lt {S : Finset ℕ} {u v : ℕ}
-    (hS : S ⊆ Icc 0 u) (huv : u < v) : (modImage S v).card = S.card := by
-  apply card_image_iff.mpr
-  apply (natCast_injOn_Ico (v := v)).mono
-  intro x hx
-  have hx' := mem_Icc.mp (hS hx)
-  exact mem_Ico.mpr ⟨hx'.1, hx'.2.trans_lt huv⟩
-
-lemma erase_top_subset_Ico {S : Finset ℕ} {v : ℕ} (hS : S ⊆ Icc 0 v) :
-    S.erase v ⊆ Ico 0 v := by
-  intro x hx
-  have hxS := mem_of_mem_erase hx
-  have hxI := mem_Icc.mp (hS hxS)
-  have hxne := ne_of_mem_erase hx
-  exact mem_Ico.mpr ⟨hxI.1, lt_of_le_of_ne hxI.2 hxne⟩
-
-lemma modImage_erase_top {S : Finset ℕ} {v : ℕ} (hv : 0 < v)
-    (h0 : 0 ∈ S) (_hvS : v ∈ S) : modImage (S.erase v) v = modImage S v := by
+lemma fc {A B} {u v : ℕ}
+    (f : A ⊆ À 0 u) (c : u ≤ v) (g : 0 < v) (d : 0 ∈ A)
+    (e : 0 ∈ B) (b : v ∈ B) :
+    #(Ù (A + B) v) + #A ≤ #(A + B) := by
+  rw [← fe (A + B) v, ← db A v,
+    ← Ó (cR f c g d e)]
+  exact Å (ĭ (iK (A + B) v) (dr (A := A) b))
+lemma er {v} :
+    ă (λ x : ℕ ↦ (x : Á v)) (Đ 0 v) := by
+  intro x e y f c
+  let a := Ø eD c
+  rw [cz (aw.1 e).2, cz (aw.1 f).2] at a
+  exact a
+lemma f2 {S} {u v : ℕ}
+    (hS : S ⊆ À 0 u) (b : u < v) : #(Ù S v) = #S := by
+  apply Ŝ.2
+  apply (er (v := v)).mono
+  intro x c
+  grind
+lemma fd {S} {v} (hS : S ⊆ À 0 v) :
+    (dv S v) ⊆ Đ 0 v := by
+  intro x d
+  grind
+lemma fR {S} {v} (g : 0 < v)
+    (f : 0 ∈ S) (_hvS : v ∈ S) : Ù (dv S v) v = Ù S v := by
   ext c
   constructor
-  · intro hc
-    obtain ⟨x, hx, hxc⟩ := mem_modImage.mp hc
-    exact mem_modImage.mpr ⟨x, mem_of_mem_erase hx, hxc⟩
-  · intro hc
-    obtain ⟨x, hx, hxc⟩ := mem_modImage.mp hc
-    by_cases hxv : x = v
+  · intro b
+    let ⟨x, d, a⟩ := ö.1 b
+    exact ö.2 ⟨x, mem_of_mem_erase d, a⟩
+  · intro b
+    let ⟨x, d, a⟩ := ö.1 b
+    by_cases e : x = v
     · subst x
-      apply mem_modImage.mpr
-      refine ⟨0, mem_erase.mpr ⟨by omega, h0⟩, ?_⟩
-      simpa using hxc
-    · exact mem_modImage.mpr ⟨x, mem_erase.mpr ⟨hxv, hx⟩, hxc⟩
-
-lemma card_modImage_add_one_eq {S : Finset ℕ} {v : ℕ} (hv : 0 < v)
-    (hS : S ⊆ Icc 0 v) (h0 : 0 ∈ S) (hvS : v ∈ S) :
-    (modImage S v).card + 1 = S.card := by
-  have hinj : Set.InjOn (fun x : ℕ ↦ (x : ZMod v)) (S.erase v) :=
-    (natCast_injOn_Ico (v := v)).mono (erase_top_subset_Ico hS)
-  rw [← modImage_erase_top hv h0 hvS, modImage, card_image_iff.mpr hinj,
-    card_erase_of_mem hvS]
-  have : 0 < S.card := card_pos.mpr ⟨v, hvS⟩
-  omega
-
-lemma zero_mem_modImage {S : Finset ℕ} {v : ℕ} (h0 : 0 ∈ S) :
-    (0 : ZMod v) ∈ modImage S v := mem_modImage.mpr ⟨0, h0, by simp⟩
-
-lemma zero_mem_addStab {G : Type*} [AddCommGroup G] [DecidableEq G]
-    {C : Finset G} (hC : C.Nonempty) : 0 ∈ C.addStab := by
-  exact hC.bedert_zero_mem_addStab
-
-lemma addStab_add_mem {G : Type*} [AddCommGroup G] [DecidableEq G]
-    {C : Finset G} (hC : C.Nonempty) {x y : G}
-    (hx : x ∈ C.addStab) (hy : y ∈ C.addStab) : x + y ∈ C.addStab := by
-  rw [← mem_coe, bedert_coe_addStab hC] at hx hy ⊢
-  exact (AddAction.stabilizer G (C : Set G)).add_mem hx hy
-
-lemma addStab_neg_mem {G : Type*} [AddCommGroup G] [DecidableEq G]
-    {C : Finset G} (hC : C.Nonempty) {x : G}
-    (hx : x ∈ C.addStab) : -x ∈ C.addStab := by
-  rw [← mem_coe, bedert_coe_addStab hC] at hx ⊢
-  exact (AddAction.stabilizer G (C : Set G)).neg_mem hx
-
-lemma stabilizer_eq_top_of_gcd_one {S : Finset ℕ} {v : ℕ}
-    (hgcd : S.gcd (fun n ↦ (n : ℤ)) = 1)
-    (K : AddSubgroup (ZMod v)) (hS : ∀ n ∈ S, (n : ZMod v) ∈ K) : K = ⊤ := by
-  obtain ⟨g, hg⟩ := Finset.gcd_eq_sum_mul S (fun n ↦ (n : ℤ))
-  have hterms : ∀ n ∈ S, (n : ZMod v) * (g n : ZMod v) ∈ K := by
-    intro n hn
-    have hnK := hS n hn
-    have hz := K.zsmul_mem hnK (g n)
-    simpa [smul_eq_mul, mul_comm] using hz
-  have hsum : ((∑ n ∈ S, (n : ℤ) * g n : ℤ) : ZMod v) ∈ K := by
+      apply ö.2
+      refine ⟨0, bt.2 ⟨by omega, f⟩, ?_⟩
+      simpa using a
+    · exact ö.2 ⟨x, bt.2 ⟨e, d⟩, a⟩
+lemma cQ {S} {v} (c : 0 < v)
+    (hS : S ⊆ À 0 v) (d : 0 ∈ S) (a : v ∈ S) :
+    #(Ù S v) + 1 = #S := by
+  let b :=
+    (er (v := v)).mono (fd hS)
+  rw [← fR c d a, Ù, Ŝ.2 b,
+    card_erase_of_mem a]
+  grind
+lemma d3 {S} {v} (a : 0 ∈ S) :
+    (0 : Á v) ∈ Ù S v := ö.2 ⟨0, a, by simp⟩
+lemma c6 {G : Type*} [qK G] [ķ G]
+    {C : Ψ G} (a : ř C) : 0 ∈ C.å := by
+  exact a.q1
+lemma jI {G : Type*} [qK G] [ķ G]
+    {C : Ψ G} (c : ř C) {x y}
+    (a : x ∈ C.å) (b : y ∈ C.å) : x + y ∈ C.å := by
+  rw [← qN, cn c] at a b ⊢
+  exact (AddAction.stabilizer G (C : Set G)).add_mem a b
+lemma fJ {G : Type*} [qK G] [ķ G]
+    {C : Ψ G} (b : ř C) {x}
+    (a : x ∈ C.å) : -x ∈ C.å := by
+  rw [← qN, cn b] at a ⊢
+  exact (AddAction.stabilizer G (C : Set G)).neg_mem a
+lemma je {S : Ψ ℕ} {v : ℕ}
+    (e : S.gcd (λ n ↦ (n : ℤ)) = 1)
+    (K : AddSubgroup (Á v)) (hS : ∀ n ∈ S, (n : Á v) ∈ K) : K = ⊤ := by
+  obtain ⟨g, j⟩ := Finset.gcd_eq_sum_mul S (λ n ↦ (n : ℤ))
+  have b : ∀ n ∈ S, (n : Á v) * (g n : Á v) ∈ K := by
+    intro n h
+    have f := K.zsmul_mem (hS n h) (g n)
+    simpa [Ň, î] using f
+  have c : ((∑ n ∈ S, (n : ℤ) * g n : ℤ) : Á v) ∈ K := by
     push_cast
-    exact K.sum_mem fun n hn ↦ hterms n hn
-  have hone : (1 : ZMod v) ∈ K := by
-    rw [hgcd] at hg
-    have hcast := congrArg (fun z : ℤ ↦ (z : ZMod v)) hg
-    norm_num at hcast
-    rw [hcast]
-    simpa only [Int.cast_sum, Int.cast_mul, Int.cast_natCast] using hsum
-  apply (AddSubgroup.eq_top_iff' K).mpr
+    exact K.sum_mem λ n h ↦ b n h
+  have d : (1 : Á v) ∈ K := by simp_all
+  apply (AddSubgroup.eq_top_iff' K).2
   intro x
-  obtain ⟨z, hz⟩ := ZMod.intCast_surjective x
-  rw [← hz]
-  simpa [smul_eq_mul] using K.zsmul_mem hone z
-
-noncomputable def residueRepOutside (S : Finset ℕ) (v : ℕ)
-    (D : Finset (ZMod v)) (c : ↑(modImage S v \ D)) : ℕ :=
-  residueRep S v ⟨c.1, (mem_sdiff.mp c.2).1⟩
-
-noncomputable def residueRepsOutside (S : Finset ℕ) (v : ℕ)
-    (D : Finset (ZMod v)) : Finset ℕ :=
-  (modImage S v \ D).attach.image (residueRepOutside S v D)
-
-lemma residueRepOutside_mem (S : Finset ℕ) (v : ℕ) (D : Finset (ZMod v))
-    (c : ↑(modImage S v \ D)) : residueRepOutside S v D c ∈ S := by
-  exact residueRep_mem S v ⟨c.1, (mem_sdiff.mp c.2).1⟩
-
-lemma residueRepOutside_cast (S : Finset ℕ) (v : ℕ) (D : Finset (ZMod v))
-    (c : ↑(modImage S v \ D)) :
-    ((residueRepOutside S v D c : ℕ) : ZMod v) = c.1 := by
-  exact residueRep_cast S v ⟨c.1, (mem_sdiff.mp c.2).1⟩
-
-lemma residueRepOutside_injective (S : Finset ℕ) (v : ℕ) (D : Finset (ZMod v)) :
-    Function.Injective (residueRepOutside S v D) := by
-  intro c e hce
+  obtain ⟨z, f⟩ := ZMod.intCast_surjective x
+  rw [← f]
+  simpa [Ň] using K.zsmul_mem d z
+noncomputable def b3 (S : Ψ ℕ) (v : ℕ)
+    (D : Ψ (Á v)) (c : ↑(Ù S v \ D)) : ℕ :=
+  Ŭ S v ⟨c.1, (ŵ.1 c.2).1⟩
+noncomputable def Ĺ (S : Ψ ℕ) (v : ℕ)
+    (D : Ψ (Á v)) : Ψ ℕ :=
+  (Ù S v \ D).attach.image (b3 S v D)
+lemma iw (S) (v) (D : Ψ (Á v))
+    (c : ↑(Ù S v \ D)) : b3 S v D c ∈ S := by
+  exact ee S v ⟨c.1, (ŵ.1 c.2).1⟩
+lemma bW (S) (v) (D : Ψ (Á v))
+    (c : ↑(Ù S v \ D)) :
+    ((b3 S v D c : ℕ) : Á v) = c.1 := by
+  exact bo S v ⟨c.1, (ŵ.1 c.2).1⟩
+lemma jw (S) (v) (D : Ψ (Á v)) :
+    cy (b3 S v D) := by
+  intro c e a
   apply Subtype.ext
-  rw [← residueRepOutside_cast S v D c,
-    ← residueRepOutside_cast S v D e, hce]
-
-lemma card_residueRepsOutside (S : Finset ℕ) (v : ℕ) (D : Finset (ZMod v)) :
-    (residueRepsOutside S v D).card = (modImage S v \ D).card := by
-  rw [residueRepsOutside,
-    card_image_of_injective _ (residueRepOutside_injective S v D)]
+  rw [← bW S v D c,
+    ← bW S v D e, a]
+lemma fo (S) (v) (D : Ψ (Á v)) :
+    #(Ĺ S v D) = #(Ù S v \ D) := by
+  rw [Ĺ,
+    eC _ (jw S v D)]
   simp
-
-lemma residueRepsOutside_subset (S : Finset ℕ) (v : ℕ) (D : Finset (ZMod v)) :
-    residueRepsOutside S v D ⊆ S := by
-  intro z hz
-  simp only [residueRepsOutside, mem_image] at hz
-  obtain ⟨c, -, rfl⟩ := hz
-  exact residueRepOutside_mem S v D c
-
-lemma cast_not_mem_of_mem_residueRepsOutside {S : Finset ℕ} {v : ℕ}
-    {D : Finset (ZMod v)} {z : ℕ} (hz : z ∈ residueRepsOutside S v D) :
-    (z : ZMod v) ∉ D := by
-  simp only [residueRepsOutside, mem_image] at hz
-  obtain ⟨c, -, rfl⟩ := hz
-  rw [residueRepOutside_cast]
-  exact (mem_sdiff.mp c.2).2
-
-def sumsOverResidues (A B : Finset ℕ) (v : ℕ)
-    (D : Finset (ZMod v)) : Finset ℕ :=
-  (A + B).filter fun z ↦ (z : ZMod v) ∈ D
-
-@[simp] lemma mem_sumsOverResidues {A B : Finset ℕ} {v : ℕ}
-    {D : Finset (ZMod v)} {z : ℕ} :
-    z ∈ sumsOverResidues A B v D ↔ z ∈ A + B ∧ (z : ZMod v) ∈ D := by
-  simp [sumsOverResidues]
-
-lemma card_modImage_add_add_card_add_fiber_le {A B : Finset ℕ} {u v : ℕ}
-    (D : Finset (ZMod v))
-    (hA : A ⊆ Icc 0 u) (huv : u ≤ v) (hv : 0 < v) (hA0 : 0 ∈ A)
-    (hB0 : 0 ∈ B) (hvB : v ∈ B)
-    (hD : D ⊆ modImage (A + B) v)
-    (hDA : Disjoint D (modImage A v)) :
-    (modImage (A + B) v).card + A.card +
-        (sumsOverResidues A B v D).card ≤ (A + B).card + D.card := by
-  let R := residueRepsOutside (A + B) v D
-  let E := shiftedBy A v
-  let F := sumsOverResidues A B v D
-  have hRS : R ⊆ A + B := residueRepsOutside_subset (A + B) v D
-  have hES : E ⊆ A + B := shiftedBy_subset_add hvB
-  have hFS : F ⊆ A + B := filter_subset _ _
-  have hRE : Disjoint R E := by
-    apply Disjoint.mono_left _ (residueReps_disjoint_shiftedBy hA huv hv hA0 hB0)
-    intro z hz
-    change z ∈ residueRepsOutside (A + B) v D at hz
-    simp only [residueRepsOutside, residueReps, mem_image] at hz ⊢
-    obtain ⟨c, -, rfl⟩ := hz
-    exact ⟨⟨c.1, (mem_sdiff.mp c.2).1⟩, by simp,
+lemma g0 (S) (v) (D : Ψ (Á v)) :
+    Ĺ S v D ⊆ S := by
+  intro z a
+  simp only [Ĺ, ű] at a
+  obtain ⟨c, -, rfl⟩ := a
+  exact iw S v D c
+lemma iN {S : Ψ ℕ} {v}
+    {D : Ψ (Á v)} {z} (a : z ∈ Ĺ S v D) :
+    (z : Á v) ∉ D := by
+  simp [Ĺ, ű] at a
+  obtain ⟨c, -, rfl⟩ := a
+  rw [bW]
+  grind
+def af (A B : Ψ ℕ) (v : ℕ)
+    (D : Ψ (Á v)) : Ψ ℕ :=
+  Ů (λ z ↦ (z : Á v) ∈ D) (A + B)
+@[simp] lemma bR {A B} {v}
+    {D : Ψ (Á v)} {z} :
+    z ∈ af A B v D ↔ z ∈ A + B ∧ (z : Á v) ∈ D := by
+  simp [af]
+lemma gi {A B} {u v : ℕ}
+    (D : Ψ (Á v))
+    (α : A ⊆ À 0 u) (t : u ≤ v) (β : 0 < v) (r : 0 ∈ A)
+    (k : 0 ∈ B) (p : v ∈ B)
+    (y : D ⊆ Ù (A + B) v)
+    (s : É D (Ù A v)) :
+    #(Ù (A + B) v) + #A +
+        #(af A B v D) ≤ #(A + B) + #D := by
+  let R := Ĺ (A + B) v D
+  let E := Œ A v
+  let F := af A B v D
+  have w : R ⊆ A + B := g0 (A + B) v D
+  have j : E ⊆ A + B := dr p
+  have n : F ⊆ A + B := Ä _ _
+  have o : É R E := by
+    apply Disjoint.mono_left _ (cR α t β r k)
+    intro z i
+    change z ∈ Ĺ (A + B) v D at i
+    simp only [Ĺ, Ş, ű] at i ⊢
+    obtain ⟨c, -, rfl⟩ := i
+    exact ⟨⟨c.1, (ŵ.1 c.2).1⟩, by simp,
       rfl⟩
-  have hRF : Disjoint R F := by
-    rw [Finset.disjoint_left]
-    intro z hzR hzF
-    exact (cast_not_mem_of_mem_residueRepsOutside hzR)
-      (mem_sumsOverResidues.mp hzF).2
-  have hEF : Disjoint E F := by
-    rw [Finset.disjoint_left]
-    intro z hzE hzF
-    simp only [E, shiftedBy, mem_image] at hzE
-    obtain ⟨a, ha, rfl⟩ := hzE
-    have haD : (a : ZMod v) ∈ D := by
-      simpa using (mem_sumsOverResidues.mp hzF).2
-    exact (Finset.disjoint_left.mp hDA) haD
-      (mem_modImage.mpr ⟨a, ha, rfl⟩)
-  have hREF : Disjoint (R ∪ E) F := by
-    rw [Finset.disjoint_left]
-    intro z hz hzF
-    rcases mem_union.mp hz with hzR | hzE
-    · exact (Finset.disjoint_left.mp hRF) hzR hzF
-    · exact (Finset.disjoint_left.mp hEF) hzE hzF
-  have hU : (R ∪ E) ∪ F ⊆ A + B := union_subset (union_subset hRS hES) hFS
-  have hcardU := card_le_card hU
-  rw [card_union_of_disjoint hREF, card_union_of_disjoint hRE,
-    card_residueRepsOutside, card_shiftedBy] at hcardU
-  have hsplit := card_sdiff_add_card_eq_card hD
-  change (modImage (A + B) v \ D).card + D.card =
-    (modImage (A + B) v).card at hsplit
-  change (modImage (A + B) v).card + A.card + F.card ≤
-    (A + B).card + D.card
-  omega
-
-def residueFiberSet (S : Finset ℕ) (v : ℕ)
-    (D : Finset (ZMod v)) : Finset ℕ :=
-  S.filter fun z ↦ (z : ZMod v) ∈ D
-
-@[simp] lemma mem_residueFiberSet {S : Finset ℕ} {v : ℕ}
-    {D : Finset (ZMod v)} {z : ℕ} :
-    z ∈ residueFiberSet S v D ↔ z ∈ S ∧ (z : ZMod v) ∈ D := by
-  simp [residueFiberSet]
-
-lemma modImage_residueFiberSet (S : Finset ℕ) (v : ℕ)
-    (D : Finset (ZMod v)) :
-    modImage (residueFiberSet S v D) v = modImage S v ∩ D := by
+  have l : É R F := by
+    rw [Ë]
+    intro z g b
+    exact iN g
+      (bR.1 b).2
+  have m : É E F := by
+    rw [Ë]
+    intro z f b
+    simp [E, Œ, ű] at f
+    obtain ⟨a, γ, rfl⟩ := f
+    have q : (a : Á v) ∈ D := by
+      simpa using (bR.1 b).2
+    exact (Ë.1 s) q
+      (ö.2 ⟨a, γ, rfl⟩)
+  have h : É (R ∪ E) F := by simp_all
+  have e := Å (ĭ (ĭ w j) n)
+  rw [Ó h, Ó o,
+    fo, db] at e
+  have d := card_sdiff_add_card_eq_card y
+  linarith
+def ĳ (S : Ψ ℕ) (v : ℕ)
+    (D : Ψ (Á v)) : Ψ ℕ :=
+  Ů (λ z ↦ (z : Á v) ∈ D) S
+@[simp] lemma a8 {S} {v}
+    {D : Ψ (Á v)} {z} :
+    z ∈ ĳ S v D ↔ z ∈ S ∧ (z : Á v) ∈ D := by
+  simp [ĳ]
+lemma gZ (S) (v)
+    (D : Ψ (Á v)) :
+    Ù (ĳ S v D) v = Ù S v ∩ D := by
   ext c
   constructor
-  · intro hc
-    obtain ⟨z, hz, hzc⟩ := mem_modImage.mp hc
-    have hz' := mem_residueFiberSet.mp hz
-    exact mem_inter.mpr ⟨mem_modImage.mpr ⟨z, hz'.1, hzc⟩, by simpa [hzc] using hz'.2⟩
-  · intro hc
-    have hc' := mem_inter.mp hc
-    obtain ⟨z, hz, hzc⟩ := mem_modImage.mp hc'.1
-    apply mem_modImage.mpr
-    exact ⟨z, mem_residueFiberSet.mpr ⟨hz, by simpa [hzc] using hc'.2⟩, hzc⟩
-
-lemma card_modImage_le (S : Finset ℕ) (v : ℕ) :
-    (modImage S v).card ≤ S.card := by
+  · intro e
+    let ⟨z, f, a⟩ := ö.1 e
+    let b := a8.1 f
+    exact b1.2 ⟨ö.2 ⟨z, b.1, a⟩, by simpa [a] using b.2⟩
+  · intro e
+    let d := b1.1 e
+    let ⟨z, f, a⟩ := ö.1 d.1
+    apply ö.2
+    exact ⟨z, a8.2 ⟨f, by simpa [a] using d.2⟩, a⟩
+lemma ix (S) (v) :
+    #(Ù S v) ≤ #S := by
   exact card_image_le
-
-lemma card_modImage_add_card_le_saturation_add_fiber
-    {S : Finset ℕ} {v : ℕ} {H : Finset (ZMod v)} {a : ZMod v}
-    (h0 : (0 : ZMod v) ∈ H) (ha : a ∈ modImage S v) :
-    (modImage S v).card + H.card ≤
-      (modImage S v + H).card +
-        (residueFiberSet S v (a +ᵥ H)).card := by
-  let X := modImage S v
+lemma dI
+    {S} {v} {H : Ψ (Á v)} {a}
+    (j : (0 : Á v) ∈ H) (k : a ∈ Ù S v) :
+    #(Ù S v) + #H ≤
+      #(Ù S v + H) +
+        #(ĳ S v (a +ᵥ H)) := by
+  let X := Ù S v
   let D := a +ᵥ H
-  have hX : X ⊆ X + H := by
-    intro x hx
-    have : x + 0 ∈ X + H := Finset.add_mem_add hx h0
+  let g : X ⊆ X + H := by
+    intro x f
+    have : x + 0 ∈ X + H := ç f j
     simpa using this
-  have hD : D ⊆ X + H := vadd_finset_subset_add ha
-  have hU : X ∪ D ⊆ X + H := union_subset hX hD
-  have hinter : (X ∩ D).card ≤ (residueFiberSet S v D).card := by
-    rw [← modImage_residueFiberSet]
-    exact card_modImage_le _ _
-  have hcardU := card_le_card hU
-  have hcardD : D.card = H.card := card_vadd_finset a H
-  have hIE := card_union_add_card_inter X D
-  change X.card + H.card ≤ (X + H).card + (residueFiberSet S v D).card
-  omega
-
-lemma disjoint_vadd_add_of_not_mem {G : Type*} [AddCommGroup G] [DecidableEq G]
-    {X H : Finset G} {c : G}
-    (hadd : ∀ x ∈ H, ∀ y ∈ H, x + y ∈ H)
-    (hneg : ∀ x ∈ H, -x ∈ H) (hc : c ∉ X + H) :
-    Disjoint (c +ᵥ H) (X + H) := by
-  rw [Finset.disjoint_left]
-  intro z hzD hzX
-  obtain ⟨h₂, hh₂, hh₂z⟩ := mem_vadd_finset.mp hzD
-  obtain ⟨x, hx, h₁, hh₁, hh₁z⟩ := mem_add.mp hzX
-  change c + h₂ = z at hh₂z
-  apply hc
-  apply mem_add.mpr
-  refine ⟨x, hx, h₁ + -h₂, hadd h₁ hh₁ (-h₂) (hneg h₂ hh₂), ?_⟩
+  let i : D ⊆ X + H := qw k
+  let e : X ∪ D ⊆ X + H := ĭ g i
+  let b : #(X ∩ D) ≤ #(ĳ S v D) := by
+    rw [← gZ]
+    exact ix _ _
+  let d := Å e
+  let c:= card_vadd_finset a H
+  let h := card_union_add_card_inter X D
+  linarith
+lemma j0 {G : Type*} [qK G] [ķ G]
+    {X H : Ψ G} {c : G}
+    (a : ∀ x ∈ H, ∀ y ∈ H, x + y ∈ H)
+    (b : ∀ x ∈ H, -x ∈ H) (f : c ∉ X + H) :
+    É (c +ᵥ H) (X + H) := by
+  rw [Ë]
+  intro z d e
+  let ⟨k, L, B⟩ := qq.1 d
+  let ⟨x, g, J, K, F⟩ := Ą.1 e
+  change c + k = z at B
+  apply f
+  apply Ą.2
+  refine ⟨x, g, J + -k, a J K (-k) (b k L), ?_⟩
   calc
-    x + (h₁ + -h₂) = (x + h₁) + -h₂ := by abel
-    _ = z + -h₂ := by rw [hh₁z]
-    _ = (c + h₂) + -h₂ := by rw [hh₂z]
+    x + (J + -k) = (x + J) + -k := by abel
+    _ = z + -k := by rw [F]
+    _ = (c + k) + -k := by rw [B]
     _ = c := by abel
-
-lemma disjoint_self_vadd_of_not_mem {G : Type*} [AddCommGroup G] [DecidableEq G]
-    {H : Finset G} {b : G}
-    (hadd : ∀ x ∈ H, ∀ y ∈ H, x + y ∈ H)
-    (hneg : ∀ x ∈ H, -x ∈ H) (hb : b ∉ H) :
-    Disjoint H (b +ᵥ H) := by
-  rw [Finset.disjoint_left]
-  intro z hzH hzD
-  obtain ⟨h, hh, hhz⟩ := mem_vadd_finset.mp hzD
-  change b + h = z at hhz
-  apply hb
-  have : z + -h ∈ H := hadd z hzH (-h) (hneg h hh)
+lemma et {G : Type*} [qK G] [ķ G]
+    {H : Ψ G} {b : G}
+    (a : ∀ x ∈ H, ∀ y ∈ H, x + y ∈ H)
+    (c : ∀ x ∈ H, -x ∈ H) (g : b ∉ H) :
+    É H (b +ᵥ H) := by
+  rw [Ë]
+  intro z e f
+  let ⟨h, i, d⟩ := qq.1 f
+  change b + h = z at d
+  apply g
+  have : z + -h ∈ H := a z e (-h) (c h i)
   convert this using 1
-  rw [← hhz]
+  rw [← d]
   abel
-
-lemma residueFiberSet_add_subset_sumsOverResidues
-    {A B : Finset ℕ} {v : ℕ} {H : Finset (ZMod v)} {a b c : ZMod v}
-    (hc : a + b = c)
-    (hadd : ∀ x ∈ H, ∀ y ∈ H, x + y ∈ H) :
-    residueFiberSet A v (a +ᵥ H) + residueFiberSet B v (b +ᵥ H) ⊆
-      sumsOverResidues A B v (c +ᵥ H) := by
-  intro z hz
-  obtain ⟨x, hx, y, hy, rfl⟩ := mem_add.mp hz
-  have hx' := mem_residueFiberSet.mp hx
-  have hy' := mem_residueFiberSet.mp hy
-  obtain ⟨h₁, hh₁, ha⟩ := mem_vadd_finset.mp hx'.2
-  obtain ⟨h₂, hh₂, hb⟩ := mem_vadd_finset.mp hy'.2
-  change a + h₁ = (x : ZMod v) at ha
-  change b + h₂ = (y : ZMod v) at hb
-  apply mem_sumsOverResidues.mpr
+lemma fB
+    {A B : Ψ ℕ} {v : ℕ} {H : Ψ (Á v)} {a b c : Á v}
+    (j : a + b = c)
+    (d : ∀ x ∈ H, ∀ y ∈ H, x + y ∈ H) :
+    ĳ A v (a +ᵥ H) + ĳ B v (b +ᵥ H) ⊆
+      af A B v (c +ᵥ H) := by
+  intro z l
+  obtain ⟨x, k, y, m, rfl⟩ := Ą.1 l
+  have f := a8.1 k
+  have e := a8.1 m
+  obtain ⟨q, E, i⟩ := qq.1 f.2
+  let ⟨C, D, g⟩ := qq.1 e.2
+  change a + q = (x : Á v) at i
+  change b + C = (y : Á v) at g
+  apply bR.2
   constructor
-  · exact Finset.add_mem_add hx'.1 hy'.1
-  · apply mem_vadd_finset.mpr
-    refine ⟨h₁ + h₂, hadd h₁ hh₁ h₂ hh₂, ?_⟩
-    change c + (h₁ + h₂) = ((x + y : ℕ) : ZMod v)
+  · exact ç f.1 e.1
+  · apply qq.2
+    refine ⟨q + C, d q E C D, ?_⟩
+    change c + (q + C) = ((x + y : ℕ) : Á v)
     push_cast
-    rw [← ha, ← hb, ← hc]
+    rw [← i, ← g, ← j]
     abel
-
-theorem ruzsa_normalized_diameter_bound
-    {A B : Finset ℕ} {u v : ℕ}
-    (hA : A ⊆ Icc 0 u) (hB : B ⊆ Icc 0 v) (huv : u ≤ v)
-    (hv : 0 < v) (hA0 : 0 ∈ A) (huA : u ∈ A)
-    (hB0 : 0 ∈ B) (hvB : v ∈ B)
-    (hgcd : (A ∪ B).gcd (fun n ↦ (n : ℤ)) = 1) :
-    min (A.card + v)
-      (A.card + B.card + min A.card B.card - 3) ≤ (A + B).card := by
-  let _ : NeZero v := ⟨Nat.ne_of_gt hv⟩
-  let A₀ := modImage A v
-  let B₀ := modImage B v
-  let C₀ := A₀ + B₀
-  let H := C₀.addStab
-  have hA₀zero : (0 : ZMod v) ∈ A₀ := zero_mem_modImage hA0
-  have hB₀zero : (0 : ZMod v) ∈ B₀ := zero_mem_modImage hB0
-  have hA₀ne : A₀.Nonempty := ⟨0, hA₀zero⟩
-  have hB₀ne : B₀.Nonempty := ⟨0, hB₀zero⟩
-  have hC₀ne : C₀.Nonempty := by
-    rw [Finset.add_nonempty]
-    exact ⟨hA₀ne, hB₀ne⟩
-  have hHzero : (0 : ZMod v) ∈ H := zero_mem_addStab hC₀ne
-  have hHadd : ∀ x ∈ H, ∀ y ∈ H, x + y ∈ H := by
-    intro x hx y hy
-    exact addStab_add_mem hC₀ne hx hy
-  have hHneg : ∀ x ∈ H, -x ∈ H := by
-    intro x hx
-    exact addStab_neg_mem hC₀ne hx
-  have hA₀C₀ : A₀ ⊆ C₀ := by
-    intro a ha
-    exact mem_add.mpr ⟨a, ha, 0, hB₀zero, by simp⟩
-  have hB₀C₀ : B₀ ⊆ C₀ := by
-    intro b hb
-    exact mem_add.mpr ⟨0, hA₀zero, b, hb, by simp⟩
-  have hA₀sat : A₀ ⊆ A₀ + H := by
-    intro a ha
-    exact mem_add.mpr ⟨a, ha, 0, hHzero, by simp⟩
-  have hB₀sat : B₀ ⊆ B₀ + H := by
-    intro b hb
-    exact mem_add.mpr ⟨b, hb, 0, hHzero, by simp⟩
-  have hA₀H_C₀ : A₀ + H ⊆ C₀ := by
-    have hs := add_subset_add hA₀C₀ (subset_rfl : H ⊆ H)
-    change A₀ + H ⊆ C₀ + H at hs
-    simpa only [H, bedert_add_addStab] using hs
-  have hB₀H_C₀ : B₀ + H ⊆ C₀ := by
-    have hs := add_subset_add hB₀C₀ (subset_rfl : H ⊆ H)
-    change B₀ + H ⊆ C₀ + H at hs
-    simpa only [H, bedert_add_addStab] using hs
-  have hB₀card : B₀.card + 1 = B.card := by
-    exact card_modImage_add_one_eq hv hB hB0 hvB
-  have hA₀card : A.card ≤ A₀.card + 1 := by
-    by_cases hlt : u < v
-    · have h := card_modImage_eq_card_of_lt hA hlt
-      change A₀.card = A.card at h
+lemma fq
+    {A B : Ψ ℕ} {u v : ℕ}
+    (f : A ⊆ À 0 u) (l : B ⊆ À 0 v) (V : u ≤ v)
+    (G : 0 < v) (η : 0 ∈ A) (Ä : u ∈ A)
+    (ε : 0 ∈ B) (χ : v ∈ B)
+    (O : (A ∪ B).gcd (λ n ↦ (n : ℤ)) = 1) :
+    min (#A + v)
+      (#A + #B + min #A #B - 3) ≤ #(A + B) := by
+  let _ : NeZero v := ⟨de G⟩
+  let Δ := Ù A v
+  let Ζ := Ù B v
+  let Γ := Δ + Ζ
+  let H := Γ.å
+  have Α : (0 : Á v) ∈ Δ := d3 η
+  have β : (0 : Á v) ∈ Ζ := d3 ε
+  have Κ : Δ.Nonempty := ⟨0, Α⟩
+  have Ξ : Ζ.Nonempty := ⟨0, β⟩
+  have Ε : Γ.Nonempty := by
+    rw [k7]
+    exact ⟨Κ, Ξ⟩
+  let d : (0 : Á v) ∈ H := c6 Ε
+  let e : ∀ x ∈ H, ∀ y ∈ H, x + y ∈ H := by
+    intro x È y Õ
+    exact jI Ε È Õ
+  let i : ∀ x ∈ H, -x ∈ H := by
+    intro x È
+    exact fJ Ε È
+  have Λ : Δ ⊆ Γ := by
+    intro a Ê
+    exact Ą.2 ⟨a, Ê, 0, β, by simp⟩
+  have Μ : Ζ ⊆ Γ := by
+    intro b L
+    exact Ą.2 ⟨0, Α, b, L, by simp⟩
+  have Θ : Δ ⊆ Δ + H := by
+    intro a Ê
+    exact Ą.2 ⟨a, Ê, 0, d, by simp⟩
+  have Ã : Ζ ⊆ Ζ + H := by
+    intro b L
+    exact Ą.2 ⟨b, L, 0, d, by simp⟩
+  have Η : Δ + H ⊆ Γ := by
+    let q := Ś Λ (subset_rfl : H ⊆ H)
+    simpa [H, ch] using q
+  have Â : Ζ + H ⊆ Γ := by
+    let q := Ś Μ (subset_rfl : H ⊆ H)
+    simpa [H, ch] using q
+  have Υ : #Ζ + 1 = #B := by
+    exact cQ G l ε χ
+  have Φ : #A ≤ #Δ + 1 := by
+    by_cases w0 : u < v
+    · let h := f2 f w0
+      change #Δ = #A at h
       omega
-    · have huv' : u = v := by omega
+    · have ß : u = v := by omega
       subst u
-      have h := card_modImage_add_one_eq hv hA hA0 huA
-      change A₀.card + 1 = A.card at h
+      have h := cQ G f η Ä
+      change #Δ + 1 = #A at h
       omega
-  have hC₀image : C₀ = modImage (A + B) v := by
-    change modImage A v + modImage B v = modImage (A + B) v
-    exact (modImage_add A B v).symm
-  have hlift : C₀.card + A.card ≤ (A + B).card := by
-    rw [hC₀image]
-    exact card_modImage_add_add_card_le hA huv hv hA0 hB0 hvB
-  have hkneser : (A₀ + H).card + (B₀ + H).card ≤ C₀.card + H.card := by
-    have hk := Finset.add_kneser A₀ B₀
-    change (A₀ + C₀.addStab).card + (B₀ + C₀.addStab).card ≤
-      C₀.card + C₀.addStab.card at hk
-    exact hk
-  have hHcard : H.card ≤ v := by
+  have Β : Γ = Ù (A + B) v := by
+    exact (iH A B v).symm
+  let Ú : #Γ + #A ≤ #(A + B) := by
+    rw [Β]
+    exact fc f V G η ε χ
+  let t : #(Δ + H) + #(Ζ + H) ≤ #Γ + #H := by
+    let Ë := Finset.e9 Δ Ζ
+    change #(Δ + Γ.å) + #(Ζ + Γ.å) ≤
+      #Γ + #(Γ.å) at Ë
+    exact Ë
+  let Z : #H ≤ v := by
     calc
-      H.card ≤ (Finset.univ : Finset (ZMod v)).card := card_le_card (subset_univ H)
-      _ = v := by simp [ZMod.card]
-  by_cases hwhole : H.card = v
-  · have hHC₀ : H ⊆ C₀ := by
-      intro h hh
-      exact hA₀H_C₀ (mem_add.mpr ⟨0, hA₀zero, h, hh, by simp⟩)
-    have hC₀cardle : C₀.card ≤ v := by
+      #H ≤ #(aM : Ψ (Á v)) := Å (subset_univ H)
+      _ = v := by simp [aN]
+  by_cases v1 : #H = v
+  · have Τ : H ⊆ Γ := by
+      intro h γ
+      exact Η (Ą.2 ⟨0, Α, h, γ, by simp⟩)
+    have Ν : #Γ ≤ v := by
       calc
-        C₀.card ≤ (Finset.univ : Finset (ZMod v)).card :=
-          card_le_card (subset_univ C₀)
-        _ = v := by simp [ZMod.card]
-    have hC₀card : C₀.card = v := by
-      have := card_le_card hHC₀
+        #Γ ≤ #(aM : Ψ (Á v)) :=
+          Å (subset_univ Γ)
+        _ = v := by simp [aN]
+    have Χ : #Γ = v := by
+      have := Å Τ
       omega
-    apply (min_le_left _ _).trans
+    apply (bI _ _).trans
     omega
-  · have hHlt : H.card < v := by omega
-    have hnotBoth : ¬ (A₀ ⊆ H ∧ B₀ ⊆ H) := by
-      rintro ⟨hAH, hBH⟩
-      let K : AddSubgroup (ZMod v) := AddAction.stabilizer (ZMod v) (C₀ : Set (ZMod v))
-      have hHK : (H : Set (ZMod v)) = (K : Set (ZMod v)) := by
-        change (↑C₀.addStab : Set (ZMod v)) = _
-        exact bedert_coe_addStab hC₀ne
-      have hUK : ∀ n ∈ A ∪ B, (n : ZMod v) ∈ K := by
-        intro n hn
-        have hnH : (n : ZMod v) ∈ H := by
-          rcases mem_union.mp hn with hnA | hnB
-          · exact hAH (mem_modImage.mpr ⟨n, hnA, rfl⟩)
-          · exact hBH (mem_modImage.mpr ⟨n, hnB, rfl⟩)
-        have hnHs : (n : ZMod v) ∈ (H : Set (ZMod v)) := hnH
-        rw [hHK] at hnHs
-        exact hnHs
-      have hKtop := stabilizer_eq_top_of_gcd_one hgcd K hUK
-      have hHuniv : H = (Finset.univ : Finset (ZMod v)) := by
+  · let Ø : #H < v := by omega
+    let k : ¬ (Δ ⊆ H ∧ Ζ ⊆ H) := by
+      rintro ⟨Ι, Ρ⟩
+      let K : AddSubgroup (Á v) := AddAction.stabilizer (Á v) (Γ : Set (Á v))
+      let Q : (H : Set (Á v)) = (K : Set (Á v)) := by
+        exact cn Ε
+      let Ô : ∀ n ∈ A ∪ B, (n : Á v) ∈ K := by
+        intro n Ñ
+        let Ï : (n : Á v) ∈ H := by
+          rcases ĥ.1 Ñ with Æ | Ç
+          · exact Ι (ö.2 ⟨n, Æ, rfl⟩)
+          · exact Ρ (ö.2 ⟨n, Ç, rfl⟩)
+        let ρ : (n : Á v) ∈ (H : Set (Á v)) := Ï
+        rw [Q] at ρ
+        exact ρ
+      let τ := je O K Ô
+      let δ : H = (aM : Ψ (Á v)) := by
         ext x
-        simp only [mem_univ, iff_true]
-        have hxK : x ∈ K := by rw [hKtop]; trivial
-        have hxKs : x ∈ (K : Set (ZMod v)) := hxK
-        rw [← hHK] at hxKs
-        exact hxKs
-      have : H.card = v := by simp [hHuniv, ZMod.card]
+        simp [bc, iff_true]
+        let Ð : x ∈ K := by rw [τ]; trivial
+        let σ : x ∈ (K : Set (Á v)) := Ð
+        rw [← Q] at σ
+        exact σ
+      have : #H = v := by simp [δ, aN]
       omega
-    by_cases hBH : B₀ ⊆ H
-    · have hAnH : ¬ A₀ ⊆ H := fun hAH ↦ hnotBoth ⟨hAH, hBH⟩
-      obtain ⟨a, haA, haH⟩ := Finset.not_subset.mp hAnH
-      have hdisj : Disjoint H (a +ᵥ H) :=
-        disjoint_self_vadd_of_not_mem hHadd hHneg haH
-      have hHsub : H ⊆ A₀ + H := by
-        intro h hh
-        exact mem_add.mpr ⟨0, hA₀zero, h, hh, by simp⟩
-      have hacoset : a +ᵥ H ⊆ A₀ + H := vadd_finset_subset_add haA
-      have hAsat : 2 * H.card ≤ (A₀ + H).card := by
-        have hc := card_le_card (union_subset hHsub hacoset)
-        rw [card_union_of_disjoint hdisj, card_vadd_finset] at hc
+    by_cases Ρ : Ζ ⊆ H
+    · let U : ¬ Δ ⊆ H := λ Ι ↦ k ⟨Ι, Ρ⟩
+      let ⟨a, ζ, haH⟩ := qA.1 U
+      let ψ : É H (a +ᵥ H) :=
+        et e i haH
+      let υ : H ⊆ Δ + H := by
+        intro h γ
+        exact Ą.2 ⟨0, Α, h, γ, by simp⟩
+      let o : a +ᵥ H ⊆ Δ + H := qw ζ
+      let Ý : 2 * #H ≤ #(Δ + H) := by
+        let N := Å (ĭ υ o)
+        rw [Ó ψ, card_vadd_finset] at N
         omega
-      have hBsatEq : B₀ + H = H := by
+      let p : Ζ + H = H := by
         apply Subset.antisymm
-        · intro z hz
-          obtain ⟨b, hb, h, hh, rfl⟩ := mem_add.mp hz
-          exact hHadd b (hBH hb) h hh
-        · intro h hh
-          exact mem_add.mpr ⟨0, hB₀zero, h, hh, by simp⟩
-      have hC₀lower : 2 * H.card ≤ C₀.card := by
-        rw [hBsatEq] at hkneser
+        · intro z Í
+          obtain ⟨b, L, h, γ, rfl⟩ := Ą.1 Í
+          exact e b (Ρ L) h γ
+        · intro h γ
+          exact Ą.2 ⟨0, β, h, γ, by simp⟩
+      have Ο : 2 * #H ≤ #Γ := by
+        rw [p] at t
         omega
-      have hBsmall : B.card ≤ H.card + 1 := by
-        have hc := card_le_card hBH
+      let M : #B ≤ #H + 1 := by
+        let N := Å Ρ
         omega
-      apply (min_le_right _ _).trans
-      have hm := min_le_left A.card B.card
+      apply (cM _ _).trans
+      let Î := bI #A #B
       omega
-    · obtain ⟨b', hb'B, hb'H⟩ := Finset.not_subset.mp hBH
-      have hdisjBH : Disjoint H (b' +ᵥ H) :=
-        disjoint_self_vadd_of_not_mem hHadd hHneg hb'H
-      have hHsubB : H ⊆ B₀ + H := by
-        intro h hh
-        exact mem_add.mpr ⟨0, hB₀zero, h, hh, by simp⟩
-      have hbcoset : b' +ᵥ H ⊆ B₀ + H := vadd_finset_subset_add hb'B
-      have hBsat : 2 * H.card ≤ (B₀ + H).card := by
-        have hc := card_le_card (union_subset hHsubB hbcoset)
-        rw [card_union_of_disjoint hdisjBH, card_vadd_finset] at hc
+    · let ⟨b', E, P⟩ := qA.1 Ρ
+      let r : É H (b' +ᵥ H) :=
+        et e i P
+      let κ : H ⊆ Ζ + H := by
+        intro h γ
+        exact Ą.2 ⟨0, β, h, γ, by simp⟩
+      let α : b' +ᵥ H ⊆ Ζ + H := qw E
+      let Ü : 2 * #H ≤ #(Ζ + H) := by
+        let N := Å (ĭ κ α)
+        rw [Ó r, card_vadd_finset] at N
         omega
-      have hAproperCard : (A₀ + H).card + H.card ≤ C₀.card := by omega
-      have hHpos : 0 < H.card := card_pos.mpr ⟨0, hHzero⟩
-      have hnotSubset : ¬ C₀ ⊆ A₀ + H := by
-        intro hs
-        have hc := card_le_card hs
+      let Þ : 0 < #H := card_pos.2 ⟨0, d⟩
+      let g : ¬ Γ ⊆ Δ + H := by
+        intro q
+        let N := Å q
         omega
-      obtain ⟨c, hcC, hcA⟩ := Finset.not_subset.mp hnotSubset
-      have hDsubC : c +ᵥ H ⊆ C₀ := by
-        have hs : c +ᵥ H ⊆ C₀ + H := vadd_finset_subset_add hcC
-        change c +ᵥ H ⊆ C₀ + C₀.addStab at hs
-        simpa only [bedert_add_addStab] using hs
-      have hDdisjSat : Disjoint (c +ᵥ H) (A₀ + H) :=
-        disjoint_vadd_add_of_not_mem hHadd hHneg hcA
-      have hDdisjA : Disjoint (c +ᵥ H) A₀ :=
-        hDdisjSat.mono_right hA₀sat
-      obtain ⟨a, haA, b, hbB, hab⟩ := mem_add.mp hcC
+      let ⟨c, J, hcA⟩ := qA.1 g
+      let θ : c +ᵥ H ⊆ Γ := by
+        let q : c +ᵥ H ⊆ Γ + H := qw J
+        change c +ᵥ H ⊆ Γ + Γ.å at q
+        simpa [ch] using q
+      let j : É (c +ᵥ H) (Δ + H) :=
+        j0 e i hcA
+      let s : É (c +ᵥ H) Δ :=
+        j.mono_right Θ
+      let ⟨a, ζ, b, T, hab⟩ := Ą.1 J
       let X := a +ᵥ H
       let Y := b +ᵥ H
       let D := c +ᵥ H
-      let R := residueFiberSet A v X
-      let S := residueFiberSet B v Y
-      let F := sumsOverResidues A B v D
-      have hRne : R.Nonempty := by
-        obtain ⟨x, hxA, hxa⟩ := mem_modImage.mp haA
-        refine ⟨x, mem_residueFiberSet.mpr ⟨hxA, ?_⟩⟩
-        apply mem_vadd_finset.mpr
-        exact ⟨0, hHzero, by simpa using hxa.symm⟩
-      have hSne : S.Nonempty := by
-        obtain ⟨y, hyB, hyb⟩ := mem_modImage.mp hbB
-        refine ⟨y, mem_residueFiberSet.mpr ⟨hyB, ?_⟩⟩
-        apply mem_vadd_finset.mpr
-        exact ⟨0, hHzero, by simpa using hyb.symm⟩
-      have hRF : R + S ⊆ F := by
-        exact residueFiberSet_add_subset_sumsOverResidues hab hHadd
-      have hcauchy := cauchy_davenport_add_of_linearOrder_isCancelAdd hRne hSne
-      have hFcard : R.card + S.card ≤ F.card + 1 := by
-        have hs := card_le_card hRF
-        change R.card + S.card - 1 ≤ (R + S).card at hcauchy
-        have hRp : 0 < R.card := card_pos.mpr hRne
-        have hSp : 0 < S.card := card_pos.mpr hSne
+      let R := ĳ A v X
+      let S := ĳ B v Y
+      let F := af A B v D
+      let ο : ř R := by
+        let ⟨x, hxA, hxa⟩ := ö.1 ζ
+        refine ⟨x, a8.2 ⟨hxA, ?_⟩⟩
+        apply qq.2
+        exact ⟨0, d, by simpa using hxa.symm⟩
+      let ν : ř S := by
+        let ⟨y, hyB, hyb⟩ := ö.1 T
+        refine ⟨y, a8.2 ⟨hyB, ?_⟩⟩
+        apply qq.2
+        exact ⟨0, d, by simpa using hyb.symm⟩
+      let Ò : R + S ⊆ F := by
+        exact fB hab e
+      let w := ĝ ο ν
+      let W : #R + #S ≤ #F + 1 := by
+        let q := Å Ò
+        let Ö : 0 < #R := card_pos.2 ο
+        let Û : 0 < #S := card_pos.2 ν
         omega
-      have hAsatFiber : A₀.card + H.card ≤ (A₀ + H).card + R.card := by
-        exact card_modImage_add_card_le_saturation_add_fiber hHzero haA
-      have hBsatFiber : B₀.card + H.card ≤ (B₀ + H).card + S.card := by
-        exact card_modImage_add_card_le_saturation_add_fiber hHzero hbB
-      have hDcard : D.card = H.card := card_vadd_finset c H
-      have hDimage : D ⊆ modImage (A + B) v := by
-        rw [← hC₀image]
-        exact hDsubC
-      have hrefined : C₀.card + A.card + F.card ≤
-          (A + B).card + H.card := by
-        have hr := card_modImage_add_add_card_add_fiber_le D hA huv hv hA0 hB0 hvB
-          hDimage hDdisjA
-        rw [← hC₀image, hDcard] at hr
-        exact hr
-      apply (min_le_right _ _).trans
-      have hm := min_le_left A.card B.card
+      let μ : #Δ + #H ≤ #(Δ + H) + #R := by
+        exact dI d ζ
+      let ξ : #Ζ + #H ≤ #(Ζ + H) + #S := by
+        exact dI d T
+      let ι : #D = #H := card_vadd_finset c H
+      let m : D ⊆ Ù (A + B) v := by
+        rw [← Β]
+        exact θ
+      let ω : #Γ + #A + #F ≤
+          #(A + B) + #H := by
+        let Ì := gi D f V G η ε χ
+          m s
+        rw [← Β, ι] at Ì
+        exact Ì
+      apply (cM _ _).trans
+      let Î := bI #A #B
       omega
-
-theorem normalized_growth_or_long_interval
-    {A B : Finset ℕ} {u v : ℕ}
-    (hA : A ⊆ Icc 0 u) (hB : B ⊆ Icc 0 v) (huv : u ≤ v)
-    (hv : 0 < v) (hA0 : 0 ∈ A) (huA : u ∈ A)
-    (hB0 : 0 ∈ B) (hvB : v ∈ B)
-    (hgcd : (A ∪ B).gcd (fun n ↦ (n : ℤ)) = 1) :
-    A.card + B.card + min A.card B.card ≤ (A + B).card + 3 ∨
-      ∃ lo, Icc lo (lo + (A.card + B.card - 2)) ⊆ A + B := by
-  by_cases hgrowth :
-      A.card + B.card + min A.card B.card ≤ (A + B).card + 3
-  · exact Or.inl hgrowth
+lemma gI
+    {A B} {u v : ℕ}
+    (t : A ⊆ À 0 u) (s : B ⊆ À 0 v) (m : u ≤ v)
+    (y : 0 < v) (f : 0 ∈ A) (i : u ∈ A)
+    (d : 0 ∈ B) (j : v ∈ B)
+    (k : (A ∪ B).gcd (λ n ↦ (n : ℤ)) = 1) :
+    #A + #B + min #A #B ≤ #(A + B) + 3 ∨
+      ∃ lo, À lo (lo + (#A + #B - 2)) ⊆ A + B := by
+  by_cases c :
+      #A + #B + min #A #B ≤ #(A + B) + 3
+  · exact ê c
   · right
-    have hAne : A.Nonempty := ⟨0, hA0⟩
-    have hBne : B.Nonempty := ⟨0, hB0⟩
-    have hcauchy := cauchy_davenport_add_of_linearOrder_isCancelAdd hAne hBne
-    have hlow : A.card + B.card ≤ (A + B).card + 1 := by
+    let o : ř A := ⟨0, f⟩
+    let h : ř B := ⟨0, d⟩
+    let l := ĝ o h
+    let w : #A + #B ≤ #(A + B) + 1 := by
       omega
-    let r := (A + B).card + 1 - (A.card + B.card)
-    have hsumcard : (A + B).card + 1 = A.card + B.card + r := by
-      dsimp [r]
+    let r := #(A + B) + 1 - (#A + #B)
+    let b : #(A + B) + 1 = #A + #B + r := by
       omega
-    have hr : r + 3 ≤ A.card := by
-      have hm := min_le_left A.card B.card
-      omega
-    have hruzsa := ruzsa_normalized_diameter_bound hA hB huv hv hA0 huA hB0 hvB hgcd
-    have hdiam : v + 3 ≤ B.card + A.card := by
-      have hm := min_le_right A.card B.card
-      omega
-    have hlong := normalized_long_interval (A := B) (B := A)
-      (M := v) (N := u) (r := r) huv hB hA hB0 hvB hA0 huA
-      hdiam (by simpa [add_comm] using hsumcard) hr
-    obtain ⟨lo, hlo⟩ := hlong
+    let z : r + 3 ≤ #A := by omega
+    let p := fq t s m y f i d j k
+    let g : v + 3 ≤ #B + #A := by omega
+    let e := fS (A := B) (B := A)
+      (M := v) (N := u) (r := r) m s t d j f i
+      g (by simpa [Ħ] using b) z
+    let ⟨lo, q⟩ := e
     refine ⟨lo, ?_⟩
-    simpa only [add_comm (a := B.card) A.card, add_comm (a := B) A] using hlo
-
-lemma nat_int_finset_gcd (S : Finset ℕ) :
-    S.gcd (fun n ↦ (n : ℤ)) =
-      (((S.gcd (fun n : ℕ ↦ n) : ℕ) : ℤ)) := by
+    simpa [Ħ (a := #B) #A, Ħ (a := B) A] using q
+lemma fK (S : Ψ ℕ) :
+    S.gcd (λ n ↦ (n : ℤ)) =
+      ((S.gcd (λ n : ℕ ↦ n) : ℕ) : ℤ) := by
   induction S using Finset.cons_induction_on with
   | empty => simp
   | cons a S ha ih =>
-    rw [Finset.gcd_cons ha, Finset.gcd_cons ha, ih]
+    rw [k8 ha, k8 ha, ih]
     rw [← Int.coe_gcd]
     rfl
-
-def normalizeNat (S : Finset ℕ) (m d : ℕ) : Finset ℕ :=
-  S.image fun x ↦ (x - m) / d
-
-lemma mem_normalizeNat {S : Finset ℕ} {m d q : ℕ} :
-    q ∈ normalizeNat S m d ↔ ∃ x ∈ S, (x - m) / d = q := by
-  simp [normalizeNat]
-
-lemma normalizeNat_spec {S : Finset ℕ} {m d : ℕ}
-    (hd : 0 < d) (hmin : ∀ x ∈ S, m ≤ x) (hdiv : ∀ x ∈ S, d ∣ x - m)
-    {q : ℕ} : q ∈ normalizeNat S m d ↔ ∃ x ∈ S, x = m + d * q := by
+def Ă (S : Ψ ℕ) (m d : ℕ) : Ψ ℕ :=
+  S.image λ x ↦ (x - m) / d
+lemma ļ {S} {m d q} :
+    q ∈ Ă S m d ↔ ∃ x ∈ S, (x - m) / d = q := by
+  simp [Ă]
+lemma dl {S} {m d}
+    (f : 0 < d) (a : ∀ x ∈ S, m ≤ x) (b : ∀ x ∈ S, d ∣ x - m)
+    {q} : q ∈ Ă S m d ↔ ∃ x ∈ S, x = m + d * q := by
   constructor
-  · intro hq
-    obtain ⟨x, hx, rfl⟩ := mem_normalizeNat.mp hq
-    refine ⟨x, hx, ?_⟩
-    have hcancel := Nat.mul_div_cancel' (hdiv x hx)
-    have hmx := hmin x hx
+  · intro e
+    obtain ⟨x, j, rfl⟩ := ļ.1 e
+    refine ⟨x, j, ?_⟩
+    have c := Ŵ (b x j)
+    have g := a x j
     omega
-  · rintro ⟨x, hx, rfl⟩
-    apply mem_normalizeNat.mpr
-    refine ⟨m + d * q, hx, ?_⟩
+  · rintro ⟨x, j, rfl⟩
+    apply ļ.2
+    refine ⟨m + d * q, j, ?_⟩
     have : m + d * q - m = d * q := by omega
     rw [this]
-    exact Nat.mul_div_cancel_left q hd
-
-lemma card_normalizeNat {S : Finset ℕ} {m d : ℕ}
-    (_hd : 0 < d) (hmin : ∀ x ∈ S, m ≤ x) (hdiv : ∀ x ∈ S, d ∣ x - m) :
-    (normalizeNat S m d).card = S.card := by
-  apply card_image_iff.mpr
-  intro x hx y hy hxy
-  have hdx := Nat.mul_div_cancel' (hdiv x hx)
-  have hdy := Nat.mul_div_cancel' (hdiv y hy)
-  have hmx := hmin x hx
-  have hmy := hmin y hy
-  change (x - m) / d = (y - m) / d at hxy
-  have := congrArg (fun z ↦ d * z) hxy
-  rw [hdx, hdy] at this
-  omega
-
-lemma normalizeNat_subset_Icc {S : Finset ℕ} {m d M : ℕ}
-    (hS : S ⊆ Icc m M) : normalizeNat S m d ⊆ Icc 0 ((M - m) / d) := by
-  intro q hq
-  obtain ⟨x, hx, rfl⟩ := mem_normalizeNat.mp hq
-  have hxI := mem_Icc.mp (hS hx)
-  exact mem_Icc.mpr ⟨Nat.zero_le _, Nat.div_le_div_right (Nat.sub_le_sub_right hxI.2 m)⟩
-
-lemma zero_mem_normalizeNat {S : Finset ℕ} {m d : ℕ} (hm : m ∈ S) :
-    0 ∈ normalizeNat S m d := by
-  apply mem_normalizeNat.mpr
-  exact ⟨m, hm, by simp⟩
-
-lemma top_mem_normalizeNat {S : Finset ℕ} {m d M : ℕ} (hM : M ∈ S) :
-    (M - m) / d ∈ normalizeNat S m d := by
-  apply mem_normalizeNat.mpr
-  exact ⟨M, hM, rfl⟩
-
-lemma sumset_eq_image_normalized {S T : Finset ℕ} {s t d : ℕ}
-    (hd : 0 < d) (hSmin : ∀ x ∈ S, s ≤ x) (hTmin : ∀ x ∈ T, t ≤ x)
-    (hSdiv : ∀ x ∈ S, d ∣ x - s) (hTdiv : ∀ x ∈ T, d ∣ x - t) :
-    S + T = (normalizeNat S s d + normalizeNat T t d).image
-      (fun q ↦ s + t + d * q) := by
+    exact Nat.mul_div_cancel_left q f
+lemma dM {S} {m d}
+    (_hd : 0 < d) (a : ∀ x ∈ S, m ≤ x) (b : ∀ x ∈ S, d ∣ x - m) :
+    #(Ă S m d) = #S := by
+  apply Ŝ.2
+  intro x g y h c
+  let e := Ŵ (b x g)
+  let f := Ŵ (b y h)
+  grind
+lemma cP {S} {m d M}
+    (hS : S ⊆ À m M) : Ă S m d ⊆ À 0 ((M - m) / d) := by
+  intro q c
+  obtain ⟨x, b, rfl⟩ := ļ.1 c
+  exact Ű.2 ⟨í _, cA (Nat.sub_le_sub_right (Ű.1 (hS b)).2 m)⟩
+lemma dZ {S} {m d} (a : m ∈ S) :
+    0 ∈ Ă S m d := by
+  apply ļ.2
+  exact ⟨m, a, by simp⟩
+lemma b9 {S} {m d M} (a : M ∈ S) :
+    (M - m) / d ∈ Ă S m d := by
+  apply ļ.2
+  exact ⟨M, a, rfl⟩
+lemma cj {S T} {s t d}
+    (o : 0 < d) (f : ∀ x ∈ S, s ≤ x) (c : ∀ x ∈ T, t ≤ x)
+    (g : ∀ x ∈ S, d ∣ x - s) (e : ∀ x ∈ T, d ∣ x - t) :
+    S + T = (Ă S s d + Ă T t d).image
+      (λ q ↦ s + t + d * q) := by
   ext z
   constructor
-  · intro hz
-    obtain ⟨x, hx, y, hy, rfl⟩ := mem_add.mp hz
+  · intro m
+    obtain ⟨x, j, y, k, rfl⟩ := Ą.1 m
     let a := (x - s) / d
     let b := (y - t) / d
-    have ha : a ∈ normalizeNat S s d := mem_normalizeNat.mpr ⟨x, hx, rfl⟩
-    have hb : b ∈ normalizeNat T t d := mem_normalizeNat.mpr ⟨y, hy, rfl⟩
-    apply mem_image.mpr
-    refine ⟨a + b, Finset.add_mem_add ha hb, ?_⟩
-    have hdx := Nat.mul_div_cancel' (hSdiv x hx)
-    have hdy := Nat.mul_div_cancel' (hTdiv y hy)
-    have hsx := hSmin x hx
-    have hty := hTmin y hy
-    have hxa : x = s + d * a := by dsimp [a]; omega
-    have hyb : y = t + d * b := by dsimp [b]; omega
-    change s + t + d * (a + b) = x + y
-    rw [hxa, hyb]
+    have n : a ∈ Ă S s d := ļ.2 ⟨x, j, rfl⟩
+    let l : b ∈ Ă T t d := ļ.2 ⟨y, k, rfl⟩
+    apply ű.2
+    refine ⟨a + b, ç n l, ?_⟩
+    let w := Ŵ (g x j)
+    let u := Ŵ (e y k)
+    let v := f x j
+    let p := c y k
+    let i : x = s + d * a := by dsimp [a]; omega
+    let h : y = t + d * b := by dsimp [b]; omega
+    rw [i, h]
     ring
-  · intro hz
-    obtain ⟨q, hq, rfl⟩ := mem_image.mp hz
-    obtain ⟨a, ha, b, hb, rfl⟩ := mem_add.mp hq
-    obtain ⟨x, hx, hxa⟩ := (normalizeNat_spec hd hSmin hSdiv).mp ha
-    obtain ⟨y, hy, hyb⟩ := (normalizeNat_spec hd hTmin hTdiv).mp hb
-    apply mem_add.mpr
-    refine ⟨x, hx, y, hy, ?_⟩
-    rw [hxa, hyb]
+  · intro m
+    obtain ⟨q, r, rfl⟩ := ű.1 m
+    obtain ⟨a, n, b, l, rfl⟩ := Ą.1 r
+    obtain ⟨x, j, i⟩ := (dl o f g).1 n
+    obtain ⟨y, k, h⟩ := (dl o c e).1 l
+    apply Ą.2
+    refine ⟨x, j, y, k, ?_⟩
+    rw [i, h]
     ring
-
-lemma card_sumset_eq_card_normalized {S T : Finset ℕ} {s t d : ℕ}
-    (hd : 0 < d)
-    (hSmin : ∀ x ∈ S, s ≤ x) (hTmin : ∀ x ∈ T, t ≤ x)
-    (hSdiv : ∀ x ∈ S, d ∣ x - s) (hTdiv : ∀ x ∈ T, d ∣ x - t) :
-    (S + T).card = (normalizeNat S s d + normalizeNat T t d).card := by
-  rw [sumset_eq_image_normalized hd hSmin hTmin hSdiv hTdiv,
-    card_image_iff.mpr]
-  intro x hx y hy hxy
-  change s + t + d * x = s + t + d * y at hxy
-  have hmul : d * x = d * y := Nat.add_left_cancel hxy
-  exact Nat.eq_of_mul_eq_mul_left hd hmul
-
-def natAP (a d len : ℕ) : Finset ℕ :=
-  (range len).image fun j ↦ a + d * j
-
-@[simp] lemma mem_natAP {a d len x : ℕ} :
-    x ∈ natAP a d len ↔ ∃ j < len, a + d * j = x := by
-  simp [natAP]
-
-def InOneResidue (U : Finset ℕ) (d : ℕ) : Prop :=
-  ∃ r : ZMod d, ∀ x ∈ U, (x : ZMod d) = r
-
-theorem growth_or_long_AP_of_diameter_le {S T : Finset ℕ}
-    (hS : S.Nonempty) (hT : T.Nonempty)
-    (hdiam : S.max' hS - S.min' hS ≤ T.max' hT - T.min' hT) :
-    S.card + T.card + min S.card T.card ≤ (S + T).card + 3 ∨
+lemma jD {S T} {s t d}
+    (h : 0 < d)
+    (b : ∀ x ∈ S, s ≤ x) (e : ∀ x ∈ T, t ≤ x)
+    (c : ∀ x ∈ S, d ∣ x - s) (a : ∀ x ∈ T, d ∣ x - t) :
+    #(S + T) = #(Ă S s d + Ă T t d) := by
+  rw [cj h b e c a,
+    Ŝ.2]
+  intro x i y j g
+  exact ē h (bz g)
+def Í (a d len : ℕ) : Ψ ℕ :=
+  (ś len).image λ j ↦ a + d * j
+@[simp] lemma Ü {a d len x} :
+    x ∈ Í a d len ↔ ∃ j < len, a + d * j = x := by
+  simp [Í]
+def ã (U : Ψ ℕ) (d : ℕ) : Prop :=
+  ∃ r : Á d, ∀ x ∈ U, (x : Á d) = r
+lemma eb {S T : Ψ ℕ}
+    (hS : ř S) (ζ : ř T)
+    (ρ : S.max' hS - S.min' hS ≤ T.max' ζ - T.min' ζ) :
+    #S + #T + min #S #T ≤ #(S + T) + 3 ∨
       ∃ a d : ℕ, 0 < d ∧
-        natAP a d (S.card + T.card - 1) ⊆ S + T ∧
-        InOneResidue (S + T) d := by
+        Í a d (#S + #T - 1) ⊆ S + T ∧
+        ã (S + T) d := by
   let s := S.min' hS
-  let t := T.min' hT
-  let sM := S.max' hS
-  let tM := T.max' hT
-  let u := sM - s
-  let v := tM - t
-  have hsS : s ∈ S := S.min'_mem hS
-  have htT : t ∈ T := T.min'_mem hT
-  have hsMS : sM ∈ S := S.max'_mem hS
-  have htMT : tM ∈ T := T.max'_mem hT
-  have hSmin : ∀ x ∈ S, s ≤ x := fun x hx ↦ S.min'_le x hx
-  have hTmin : ∀ x ∈ T, t ≤ x := fun x hx ↦ T.min'_le x hx
-  have hSmax : ∀ x ∈ S, x ≤ sM := fun x hx ↦ S.le_max' x hx
-  have hTmax : ∀ x ∈ T, x ≤ tM := fun x hx ↦ T.le_max' x hx
-  have huv : u ≤ v := by simpa [u, v, s, t, sM, tM] using hdiam
-  by_cases hv0 : v = 0
-  · have hu0 : u = 0 := by omega
-    have hScard : S.card = 1 := by
-      have hSeq : S = {s} := by
-        grind (ematch := 2)
-      simp [hSeq]
-    have hTcard : T.card = 1 := by
-      have hTeq : T = {t} := by
-        grind (ematch := 2)
-      simp [hTeq]
+  let t := T.min' ζ
+  let χ := S.max' hS
+  let ψ := T.max' ζ
+  let u := χ - s
+  let v := ψ - t
+  let N : s ∈ S := S.min'_mem hS
+  let O : t ∈ T := T.min'_mem ζ
+  let ε : χ ∈ S := S.max'_mem hS
+  let δ : ψ ∈ T := T.max'_mem ζ
+  let c : ∀ x ∈ S, s ≤ x := λ x G ↦ S.min'_le x G
+  let e : ∀ x ∈ T, t ≤ x := λ x G ↦ T.min'_le x G
+  let θ : ∀ x ∈ S, x ≤ χ := λ x G ↦ S.le_max' x G
+  let ο : ∀ x ∈ T, x ≤ ψ := λ x G ↦ T.le_max' x G
+  let P : u ≤ v := by omega
+  by_cases μ : v = 0
+  · let U : u = 0 := by omega
+    let H : #S = 1 := by
+      let C : S = {s} := by
+        grind
+      simp [C]
+    let L : #T = 1 := by
+      let E : T = {t} := by
+        grind
+      simp [E]
     left
-    have hsumne : (S + T).Nonempty := Finset.add_nonempty.mpr ⟨hS, hT⟩
-    have : 0 < (S + T).card := card_pos.mpr hsumne
+    let α : (ř (S + T)) := Finset.add_nonempty.2 ⟨hS, ζ⟩
+    have : 0 < #(S + T) := card_pos.2 α
     omega
-  · have hvpos : 0 < v := Nat.pos_of_ne_zero hv0
-    let S₁ := normalizeNat S s 1
-    let T₁ := normalizeNat T t 1
-    let W := S₁ ∪ T₁
-    let d := W.gcd (fun n : ℕ ↦ n)
-    have huS₁ : u ∈ S₁ := by
-      have := top_mem_normalizeNat (m := s) (d := 1) hsMS
-      simpa [S₁, u, sM, s] using this
-    have hvT₁ : v ∈ T₁ := by
-      have := top_mem_normalizeNat (m := t) (d := 1) htMT
-      simpa [T₁, v, tM, t] using this
-    have hvW : v ∈ W := mem_union_right S₁ hvT₁
-    have hdne : d ≠ 0 := by
-      intro hd0
-      have hz := (Finset.gcd_eq_zero_iff.mp hd0) v hvW
-      exact hv0 hz
-    have hdpos : 0 < d := Nat.pos_of_ne_zero hdne
-    have hSdiv : ∀ x ∈ S, d ∣ x - s := by
-      intro x hx
-      apply Finset.gcd_dvd
-      apply mem_union_left T₁
-      apply mem_normalizeNat.mpr
-      exact ⟨x, hx, by simp⟩
-    have hTdiv : ∀ x ∈ T, d ∣ x - t := by
-      intro x hx
-      apply Finset.gcd_dvd
-      apply mem_union_right S₁
-      apply mem_normalizeNat.mpr
-      exact ⟨x, hx, by simp⟩
-    have hdv : d ∣ v := by
-      exact Finset.gcd_dvd hvW
-    have hdvle : d ≤ v := Nat.le_of_dvd hvpos hdv
-    have hvqpos : 0 < v / d := Nat.div_pos hdvle hdpos
-    let A := normalizeNat S s d
-    let B := normalizeNat T t d
-    have hAint : A ⊆ Icc 0 (u / d) := by
-      apply normalizeNat_subset_Icc
-      intro x hx
-      exact mem_Icc.mpr ⟨hSmin x hx, hSmax x hx⟩
-    have hBint : B ⊆ Icc 0 (v / d) := by
-      apply normalizeNat_subset_Icc
-      intro x hx
-      exact mem_Icc.mpr ⟨hTmin x hx, hTmax x hx⟩
-    have hAzero : 0 ∈ A := zero_mem_normalizeNat hsS
-    have hBzero : 0 ∈ B := zero_mem_normalizeNat htT
-    have hAtop : u / d ∈ A := by
-      have := top_mem_normalizeNat (m := s) (d := d) hsMS
-      simpa [A, u, sM, s] using this
-    have hBtop : v / d ∈ B := by
-      have := top_mem_normalizeNat (m := t) (d := d) htMT
-      simpa [B, v, tM, t] using this
-    have hqorder : u / d ≤ v / d := Nat.div_le_div_right huv
-    have hABW : A ∪ B = W.image (fun z ↦ z / d) := by
+  · let ι : 0 < v := ag μ
+    let J := Ă S s 1
+    let Y := Ă T t 1
+    let W := J ∪ Y
+    let d := W.gcd (λ n : ℕ ↦ n)
+    have Δ : u ∈ J := by
+      have := b9 (m := s) (d := 1) ε
+      simpa [J, u, χ, s] using this
+    have X : v ∈ Y := by
+      have := b9 (m := t) (d := 1) δ
+      simpa [Y, v, ψ, t] using this
+    let υ : v ∈ W := qj J X
+    let F : d ≠ 0 := by
+      intro M
+      let ω := (Finset.gcd_eq_zero_iff.1 M) v υ
+      exact μ ω
+    let b : 0 < d := ag F
+    let f : ∀ x ∈ S, d ∣ x - s := by
+      intro x G
+      apply eF
+      apply qk Y
+      apply ļ.2
+      exact ⟨x, G, by simp⟩
+    let g : ∀ x ∈ T, d ∣ x - t := by
+      intro x G
+      apply eF
+      apply qj J
+      apply ļ.2
+      exact ⟨x, G, by simp⟩
+    let Q : d ∣ v := by
+      exact eF υ
+    let η : d ≤ v := qc ι Q
+    let γ : 0 < v / d := ah η b
+    let A := Ă S s d
+    let B := Ă T t d
+    let ν : A ⊆ À 0 (u / d) := by
+      apply cP
+      intro x G
+      exact Ű.2 ⟨c x G, θ x G⟩
+    let ξ : B ⊆ À 0 (v / d) := by
+      apply cP
+      intro x G
+      exact Ű.2 ⟨e x G, ο x G⟩
+    let p : 0 ∈ A := dZ N
+    let w : 0 ∈ B := dZ O
+    let τ : u / d ∈ A := by
+      have := b9 (m := s) (d := d) ε
+      simpa [A, u, χ, s] using this
+    let σ : v / d ∈ B := by
+      have := b9 (m := t) (d := d) δ
+      simpa [B, v, ψ, t] using this
+    let l : u / d ≤ v / d := cA P
+    let D : A ∪ B = (ů (λ z ↦ z / d) W) := by
       ext q
-      simp only [A, B, W, S₁, T₁, normalizeNat, mem_union, mem_image]
+      simp [A, B, W, J, Y, Ă, ĥ, ű]
       constructor
-      · rintro (⟨x, hx, rfl⟩ | ⟨y, hy, rfl⟩)
-        · exact ⟨x - s, Or.inl ⟨x, hx, by simp⟩, rfl⟩
-        · exact ⟨y - t, Or.inr ⟨y, hy, by simp⟩, rfl⟩
-      · rintro ⟨z, (⟨x, hx, hxz⟩ | ⟨y, hy, hyz⟩), rfl⟩
+      · rintro (⟨x, G, rfl⟩ | ⟨y, Β, rfl⟩)
+        · exact ⟨x - s, ê ⟨x, G, by simp⟩, rfl⟩
+        · exact ⟨y - t, ð ⟨y, Β, by simp⟩, rfl⟩
+      · rintro ⟨z, (⟨x, G, Α⟩ | ⟨y, Β, Γ⟩), rfl⟩
         · left
-          refine ⟨x, hx, ?_⟩
-          simpa using congrArg (fun n ↦ n / d) hxz
+          refine ⟨x, G, ?_⟩
+          simpa using Ø (λ n ↦ n / d) Α
         · right
-          refine ⟨y, hy, ?_⟩
-          simpa using congrArg (fun n ↦ n / d) hyz
-    have hWgcd : W.gcd (fun z ↦ z / d) = 1 := by
-      exact Finset.gcd_div_id_eq_one hvW hv0
-    have hABgcdNat : (A ∪ B).gcd (fun n : ℕ ↦ n) = 1 := by
-      rw [hABW, Finset.gcd_image]
-      change W.gcd (fun z ↦ z / d) = 1
-      exact hWgcd
-    have hABgcdInt : (A ∪ B).gcd (fun n ↦ (n : ℤ)) = 1 := by
-      rw [nat_int_finset_gcd, hABgcdNat]
+          refine ⟨y, Β, ?_⟩
+          simpa using Ø (λ n ↦ n / d) Γ
+    let κ : W.gcd (λ z ↦ z / d) = 1 := by
+      exact Finset.gcd_div_id_eq_one υ μ
+    let h : (A ∪ B).gcd (λ n : ℕ ↦ n) = 1 := by
+      rw [D, Finset.gcd_image]
+      exact κ
+    let i : (A ∪ B).gcd (λ n ↦ (n : ℤ)) = 1 := by
+      rw [fK, h]
       norm_num
-    have hAcard : A.card = S.card := card_normalizeNat hdpos hSmin hSdiv
-    have hBcard : B.card = T.card := card_normalizeNat hdpos hTmin hTdiv
-    have hsumcard : (S + T).card = (A + B).card :=
-      card_sumset_eq_card_normalized hdpos hSmin hTmin hSdiv hTdiv
-    have halt := normalized_growth_or_long_interval hAint hBint hqorder hvqpos
-      hAzero hAtop hBzero hBtop hABgcdInt
-    rcases halt with hgrowth | ⟨lo, hlo⟩
+    let β : #A = #S := dM b c f
+    let r : #B = #T := dM b e g
+    let k : #(S + T) = #(A + B) :=
+      jD b c e f g
+    rcases (gI ν ξ l γ p τ w σ i) with o | ⟨lo, Ε⟩
     · left
-      simpa only [hAcard, hBcard, ← hsumcard] using hgrowth
+      simpa [β, r, ← k] using o
     · right
       let a := s + t + d * lo
-      refine ⟨a, d, hdpos, ?_, ?_⟩
-      · intro z hz
-        obtain ⟨j, hj, rfl⟩ := mem_natAP.mp hz
-        have hcardS : 0 < S.card := card_pos.mpr hS
-        have hcardT : 0 < T.card := card_pos.mpr hT
-        have hq : lo + j ∈ A + B := by
-          grind (ematch := 2)
-        rw [sumset_eq_image_normalized hdpos hSmin hTmin hSdiv hTdiv]
-        apply mem_image.mpr
-        refine ⟨lo + j, hq, ?_⟩
-        dsimp [a]
+      refine ⟨a, d, b, ?_, ?_⟩
+      · intro z ω
+        obtain ⟨j, V, rfl⟩ := Ü.1 ω
+        have R : lo + j ∈ A + B := by
+          grind
+        rw [cj b c e f g]
+        apply ű.2
+        refine ⟨lo + j, R, ?_⟩
         ring
-      · refine ⟨((s + t : ℕ) : ZMod d), ?_⟩
-        intro z hz
-        rw [sumset_eq_image_normalized hdpos hSmin hTmin hSdiv hTdiv] at hz
-        obtain ⟨q, hq, rfl⟩ := mem_image.mp hz
+      · refine ⟨((s + t : ℕ) : Á d), ?_⟩
+        intro z ω
+        rw [cj b c e f g] at ω
+        obtain ⟨q, R, rfl⟩ := ű.1 ω
         push_cast
         simp
-
-theorem growth_or_long_AP {S T : Finset ℕ} (hS : S.Nonempty) (hT : T.Nonempty) :
-    S.card + T.card + min S.card T.card ≤ (S + T).card + 3 ∨
+lemma f6 {S T : Ψ ℕ} (hS : ř S) (c : ř T) :
+    #S + #T + min #S #T ≤ #(S + T) + 3 ∨
       ∃ a d : ℕ, 0 < d ∧
-        natAP a d (S.card + T.card - 1) ⊆ S + T ∧
-        InOneResidue (S + T) d := by
-  rcases le_total (S.max' hS - S.min' hS) (T.max' hT - T.min' hT) with hle | hle
-  · exact growth_or_long_AP_of_diameter_le hS hT hle
-  · have h := growth_or_long_AP_of_diameter_le hT hS hle
-    simpa only [add_comm (a := T.card) S.card, min_comm, add_comm (a := T) S] using h
-end Erdos13Additive
+        Í a d (#S + #T - 1) ⊆ S + T ∧
+        ã (S + T) d := by
+  rcases le_total (S.max' hS - S.min' hS) (T.max' c - T.min' c) with b | b
+  · exact eb hS c b
+  · let h := eb c hS b
+    simpa [Ħ (a := #T) #S, min_comm, Ħ (a := T) S] using h
+end a2
 open Finset Nat
 open scoped Pointwise
-namespace BedertTwoEstablished
-
-def IsForbiddenTripleFree (A : Finset ℕ) : Prop :=
+namespace a5
+def Γ (A : Ψ ℕ) : Prop :=
   ∀ a ∈ A, ∀ b ∈ A, ∀ c ∈ A, a < min b c → ¬a ∣ b + c
-namespace IsForbiddenTripleFree
-
-lemma mono {A B : Finset ℕ} (hA : IsForbiddenTripleFree A) (hBA : B ⊆ A) :
-    IsForbiddenTripleFree B := by
-  intro a ha b hb c hc hlt
-  exact hA a (hBA ha) b (hBA hb) c (hBA hc) hlt
-
-lemma not_dvd_add {A : Finset ℕ} (hA : IsForbiddenTripleFree A)
-    {a b c : ℕ} (ha : a ∈ A) (hb : b ∈ A) (hc : c ∈ A)
-    (hab : a < b) (hac : a < c) : ¬a ∣ b + c := by
-  exact hA a ha b hb c hc (by simpa [lt_min_iff] using And.intro hab hac)
-
-lemma not_dvd_two_mul {A : Finset ℕ} (hA : IsForbiddenTripleFree A)
-    {a b : ℕ} (ha : a ∈ A) (hb : b ∈ A) (hab : a < b) : ¬a ∣ 2 * b := by
-  simpa [two_mul] using hA.not_dvd_add ha hb hb hab hab
-
-lemma not_dvd_of_lt {A : Finset ℕ} (hA : IsForbiddenTripleFree A)
-    {a b : ℕ} (ha : a ∈ A) (hb : b ∈ A) (hab : a < b) : ¬a ∣ b := by
-  intro hdvd
-  exact hA.not_dvd_two_mul ha hb hab (hdvd.mul_left 2)
-
-lemma pos_of_mem {A : Finset ℕ} (_hA : IsForbiddenTripleFree A)
-    (hsub : A ⊆ Icc 1 N) {a : ℕ} (ha : a ∈ A) : 0 < a := by
-  have := (mem_Icc.mp (hsub ha)).1
+namespace Γ
+lemma mono {A B : Ψ ℕ} (f : Γ A) (d : B ⊆ A) :
+    Γ B := by
+  intro a i b h c g e
+  exact f a (d i) b (d h) c (d g) e
+lemma q6 {A : Ψ ℕ} (f : Γ A)
+    {a b c} (i : a ∈ A) (h : b ∈ A) (g : c ∈ A)
+    (d : a < b) (e : a < c) : ¬a ∣ b + c := by
+  exact f a i b h c g (by simpa [lt_min_iff] using ap d e)
+lemma q4 {A : Ψ ℕ} (e : Γ A)
+    {a b} (f : a ∈ A) (d : b ∈ A) (c : a < b) : ¬a ∣ 2 * b := by
+  simpa [two_mul] using e.q6 f d d c c
+lemma q5 {A : Ψ ℕ} (e : Γ A)
+    {a b} (g : a ∈ A) (f : b ∈ A) (d : a < b) : ¬a ∣ b := by
+  intro c
+  exact e.q4 g f d (c.mul_left 2)
+lemma q7 {A : Ψ ℕ} (_hA : Γ A)
+    (b : A ⊆ À 1 N) {a} (c : a ∈ A) : 0 < a := by
+  have := (Ű.1 (b c)).1
   omega
-
-lemma map_div {A : Finset ℕ} (hA : IsForbiddenTripleFree A) {k : ℕ} (hk : 0 < k)
-    (hdiv : ∀ a ∈ A, k ∣ a) :
-    IsForbiddenTripleFree (A.image (fun a ↦ a / k)) := by
-  intro a ha b hb c hc hlt
-  simp only [mem_image] at ha hb hc
-  obtain ⟨a', ha', rfl⟩ := ha
-  obtain ⟨b', hb', rfl⟩ := hb
-  obtain ⟨c', hc', rfl⟩ := hc
-  intro hdvd
-  have ha_eq : k * (a' / k) = a' := by
-    simpa [mul_comm] using Nat.mul_div_cancel' (hdiv a' ha')
-  have hb_eq : k * (b' / k) = b' := by
-    simpa [mul_comm] using Nat.mul_div_cancel' (hdiv b' hb')
-  have hc_eq : k * (c' / k) = c' := by
-    simpa [mul_comm] using Nat.mul_div_cancel' (hdiv c' hc')
-  have hlt' : a' < min b' c' := by
-    rw [← ha_eq, ← hb_eq, ← hc_eq, min_mul_mul_left]
-    exact (Nat.mul_lt_mul_left hk).2 hlt
-  apply hA a' ha' b' hb' c' hc' hlt'
-  obtain ⟨d, hd⟩ := hdvd
+lemma q8 {A} (q : Γ A) {k} (s : 0 < k)
+    (e : ∀ a ∈ A, k ∣ a) :
+    Γ (ů (λ a ↦ a / k) A) := by
+  intro a p b o c n m
+  simp [ű] at p o n
+  obtain ⟨B, C, rfl⟩ := p
+  obtain ⟨E, z, rfl⟩ := o
+  obtain ⟨D, F, rfl⟩ := n
+  intro j
+  let g : k * (B / k) = B := by
+    simpa [î] using Ŵ (e B C)
+  let h : k * (E / k) = E := by
+    simpa [î] using Ŵ (e E z)
+  let f : k * (D / k) = D := by
+    simpa [î] using Ŵ (e D F)
+  let i : B < min E D := by
+    rw [← g, ← h, ← f, min_mul_mul_left]
+    exact (Nat.mul_lt_mul_left s).2 m
+  apply q B C E z D F i
+  let ⟨d, r⟩ := j
   refine ⟨d, ?_⟩
-  have hkd := congrArg (fun x ↦ k * x) hd
+  grind
+end Γ
+namespace a6
+def ŷ (A : Ψ ℕ) (N p q r s : ℕ) : Ψ ℕ :=
+  Ů (λ x ↦ p * N < q * x ∧ s * x ≤ r * N) A
+def ì (A : Ψ ℕ) (r q : ℕ) : Ψ ℕ :=
+  Ů (λ x ↦ x % q = r % q) A
+@[simp] lemma Ē {A} {N p q r s x} :
+    x ∈ ŷ A N p q r s ↔ x ∈ A ∧ p * N < q * x ∧ s * x ≤ r * N := by
+  simp [ŷ]
+@[simp] lemma ÿ {A} {r q x} :
+    x ∈ ì A r q ↔ x ∈ A ∧ x % q = r % q := by
+  simp [ì]
+lemma gk (A) (N p q r s) :
+    ŷ A N p q r s ⊆ A := by
+  intro x a
+  exact (Ē.1 a).1
+lemma i3 {S} {r q : ℕ} (_hq : 0 < q)
+    (hS : ∀ x ∈ S, x % q = r % q) : ă (λ x : ℕ ↦ x / q) S := by
+  intro x c y d b
+  change x / q = y / q at b
   calc
-    b' + c' = k * (a' / k * d) := by simpa [mul_add, hb_eq, hc_eq] using hkd
-    _ = (k * (a' / k)) * d := by rw [mul_assoc]
-    _ = a' * d := by rw [ha_eq]
-end IsForbiddenTripleFree
-namespace Bedert
-
-def ratSection (A : Finset ℕ) (N p q r s : ℕ) : Finset ℕ :=
-  A.filter fun x ↦ p * N < q * x ∧ s * x ≤ r * N
-
-def residue (A : Finset ℕ) (r q : ℕ) : Finset ℕ :=
-  A.filter fun x ↦ x % q = r % q
-
-@[simp] lemma mem_ratSection {A : Finset ℕ} {N p q r s x : ℕ} :
-    x ∈ ratSection A N p q r s ↔ x ∈ A ∧ p * N < q * x ∧ s * x ≤ r * N := by
-  simp [ratSection]
-
-@[simp] lemma mem_residue {A : Finset ℕ} {r q x : ℕ} :
-    x ∈ residue A r q ↔ x ∈ A ∧ x % q = r % q := by
-  simp [residue]
-
-lemma ratSection_subset (A : Finset ℕ) (N p q r s : ℕ) :
-    ratSection A N p q r s ⊆ A := by
-  intro x hx
-  exact (mem_ratSection.mp hx).1
-
-lemma div_injOn_residue {S : Finset ℕ} {r q : ℕ} (_hq : 0 < q)
-    (hS : ∀ x ∈ S, x % q = r % q) : Set.InjOn (fun x : ℕ ↦ x / q) S := by
-  intro x hx y hy hxy
-  change x / q = y / q at hxy
-  have hmod : x % q = y % q := (hS x hx).trans (hS y hy).symm
-  calc
-    x = q * (x / q) + x % q := (Nat.div_add_mod x q).symm
-    _ = q * (y / q) + y % q := by rw [hxy, hmod]
-    _ = y := Nat.div_add_mod y q
-
-lemma card_Icc_le {S : Finset ℕ} {L U : ℕ} (hS : S ⊆ Icc L U) :
-    S.card ≤ (U + 1) - L := by
-  simpa using card_le_card hS
-
-lemma mul_card_fixed_zmod_le {S : Finset ℕ} {L U q : ℕ} (i : ZMod q)
-    (hS : S ⊆ Icc L U) (hres : ∀ x ∈ S, (x : ZMod q) = i) :
-    q * S.card ≤ (U + q) - L := by
-  let f : ℕ × ℕ → ℕ := fun xt ↦ xt.1 + xt.2
-  let P := S ×ˢ range q
-  have hinj : Set.InjOn f P := by
-    rintro ⟨x, t⟩ hxt ⟨y, u⟩ hyu heq
-    have hxt' : x ∈ S ∧ t < q := by
-      change (x, t) ∈ P at hxt
-      simpa [P] using hxt
-    have hyu' : y ∈ S ∧ u < q := by
-      change (y, u) ∈ P at hyu
-      simpa [P] using hyu
-    have hz : (t : ZMod q) = (u : ZMod q) := by
-      have hzsum := congrArg (fun n : ℕ ↦ (n : ZMod q)) heq
-      simp only [f, Nat.cast_add] at hzsum
-      rw [hres x hxt'.1, hres y hyu'.1] at hzsum
-      exact add_left_cancel hzsum
-    have htu : t = u := by
-      have hzval := congrArg ZMod.val hz
-      rw [ZMod.val_natCast_of_lt hxt'.2, ZMod.val_natCast_of_lt hyu'.2] at hzval
-      exact hzval
+    x = q * (x / q) + x % q := (dV x q).symm
+    _ = q * (y / q) + y % q := by rw [b, ((hS x c).trans (hS y d).symm)]
+    _ = y := dV y q
+lemma ī {S} {L U} (hS : S ⊆ À L U) :
+    #S ≤ (U + 1) - L := by
+  simpa using Å hS
+lemma Û {S : Ψ ℕ} {L U q : ℕ} (i : Á q)
+    (hS : S ⊆ À L U) (g : ∀ x ∈ S, (x : Á q) = i) :
+    q * #S ≤ (U + q) - L := by
+  let f : ℕ × ℕ → ℕ := λ xt ↦ xt.1 + xt.2
+  let P := S ×ˢ ś q
+  have h : ă f P := by
+    rintro ⟨x, t⟩ B ⟨y, u⟩ C A
+    have d : x ∈ S ∧ t < q := by
+      simpa [P] using B
+    have e : y ∈ S ∧ u < q := by
+      simpa [P] using C
+    have j : (t : Á q) = (u : Á q) := by
+      have a := Ø (λ n : ℕ ↦ (n : Á q)) A
+      simp [f, eG] at a
+      rw [g x d.1, g y e.1] at a
+      exact add_left_cancel a
+    have l : t = u := by
+      have b := Ø eD j
+      rw [cz d.2, cz e.2] at b
+      exact b
     subst u
-    change x + t = y + t at heq
-    have hxy := Nat.add_right_cancel heq
+    change x + t = y + t at A
+    have k := k9 A
     subst y
     rfl
-  have himage : P.image f ⊆ Ico L (U + q) := by
-    grind (ematch := 2)
+  have c : (ů f P) ⊆ Đ L (U + q) := by
+    grind
   calc
-    q * S.card = P.card := by simp [P, mul_comm]
-    _ = (P.image f).card := (Finset.card_image_iff.mpr hinj).symm
-    _ ≤ (Ico L (U + q)).card := card_le_card himage
+    q * #S = #P := by simp [P, î]
+    _ = #(ů f P) := (Ŝ.2 h).symm
+    _ ≤ #(Đ L (U + q)) := Å c
     _ = (U + q) - L := by simp
-
-lemma card_add_card_le_of_disjoint_subsets {X Y U : Finset ℕ}
-    (hXY : Disjoint X Y) (hX : X ⊆ U) (hY : Y ⊆ U) :
-    X.card + Y.card ≤ U.card := by
-  rw [← card_union_of_disjoint hXY]
-  exact card_le_card (union_subset hX hY)
-
-lemma mul_image_disjoint_sumset {A B H S : Finset ℕ} {k t : ℕ}
-    (hP : IsForbiddenTripleFree A)
-    (hB : ∀ b ∈ B, ∃ a ∈ A, a ≤ t ∧ a ∣ k * b)
-    (hH : ∀ x ∈ H, x ∈ A ∧ t < x)
+lemma Ũ {X Y U : Ψ ℕ}
+    (a : É X Y) (b : X ⊆ U) (c : Y ⊆ U) :
+    #X + #Y ≤ #U := by
+  rw [← Ó a]
+  exact Å (ĭ b c)
+lemma aE {A B H S : Ψ ℕ} {k t : ℕ}
+    (o : Γ A)
+    (q : ∀ b ∈ B, ∃ a ∈ A, a ≤ t ∧ a ∣ k * b)
+    (l : ∀ x ∈ H, x ∈ A ∧ t < x)
     (hS : S ⊆ H + H) :
-    Disjoint (B.image fun b ↦ k * b) S := by
-  rw [Finset.disjoint_left]
-  intro z hzB hzS
-  simp only [Finset.mem_image] at hzB
-  obtain ⟨b, hb, rfl⟩ := hzB
-  obtain ⟨a, ha, hat, hadiv⟩ := hB b hb
-  have hsum := hS hzS
-  simp only [Finset.mem_add] at hsum
-  obtain ⟨x, hx, y, hy, hxy⟩ := hsum
-  have hxA := hH x hx
-  have hyA := hH y hy
-  apply hP.not_dvd_add ha hxA.1 hyA.1 (lt_of_le_of_lt hat hxA.2)
-    (lt_of_le_of_lt hat hyA.2)
-  rw [hxy]
-  exact hadiv
-
-lemma packing {A B H S U : Finset ℕ} {k t : ℕ} (hk : 0 < k)
-    (hP : IsForbiddenTripleFree A)
-    (hB : ∀ b ∈ B, ∃ a ∈ A, a ≤ t ∧ a ∣ k * b)
-    (hH : ∀ x ∈ H, x ∈ A ∧ t < x)
-    (hSsum : S ⊆ H + H)
-    (hBU : B.image (fun b ↦ k * b) ⊆ U) (hSU : S ⊆ U) :
-    B.card + S.card ≤ U.card := by
-  have hinj : Function.Injective (fun b : ℕ ↦ k * b) := by
-    intro x y hxy
-    exact Nat.eq_of_mul_eq_mul_left (by omega) hxy
-  have hcard : (B.image fun b ↦ k * b).card = B.card := card_image_of_injective _ hinj
-  rw [← hcard]
-  exact card_add_card_le_of_disjoint_subsets
-    (mul_image_disjoint_sumset hP hB hH hSsum) hBU hSU
-
-def zmodFiber (U : Finset ℕ) (i : ZMod q) : Finset ℕ :=
-  U.filter fun x ↦ (x : ZMod q) = i
-
-@[simp] lemma mem_zmodFiber {U : Finset ℕ} {i : ZMod q} {x : ℕ} :
-    x ∈ zmodFiber U i ↔ x ∈ U ∧ (x : ZMod q) = i := by
-  simp [zmodFiber]
-
-lemma sum_card_zmodFiber (U : Finset ℕ) (q : ℕ) [NeZero q] :
-    ∑ i : ZMod q, (zmodFiber U i).card = U.card := by
-  rw [Finset.card_eq_sum_card_fiberwise (s := U) (t := Finset.univ)
-    (f := fun x : ℕ ↦ (x : ZMod q)) (by simp)]
-  apply Finset.sum_congr rfl
-  intro i _
+    É (B.image λ b ↦ k * b) S := by
+  rw [Ë]
+  intro z e j
+  simp [ű] at e
+  obtain ⟨b, n, rfl⟩ := e
+  obtain ⟨a, r, f, d⟩ := q b n
+  have c := hS j
+  simp [Ą] at c
+  let ⟨x, m, y, p, i⟩ := c
+  let g := l x m
+  let h := l y p
+  apply o.q6 r g.1 h.1 (lt_of_le_of_lt f g.2)
+    (lt_of_le_of_lt f h.2)
+  rw [i]
+  exact d
+lemma ŭ {A B H S U : Ψ ℕ} {k t : ℕ} (m : 0 < k)
+    (i : Γ A)
+    (j : ∀ b ∈ B, ∃ a ∈ A, a ≤ t ∧ a ∣ k * b)
+    (l : ∀ x ∈ H, x ∈ A ∧ t < x)
+    (d : S ⊆ H + H)
+    (g : (ů (λ b ↦ k * b) B) ⊆ U) (h : S ⊆ U) :
+    #B + #S ≤ #U := by
+  let e : cy (λ b : ℕ ↦ k * b) := by
+    intro x y f
+    exact ē (by omega) f
+  let c : #(B.image λ b ↦ k * b) = #B := eC _ e
+  rw [← c]
+  exact Ũ
+    (aE i j l d) g h
+def Ì (U : Ψ ℕ) (i : Á q) : Ψ ℕ :=
+  Ů (λ x ↦ (x : Á q) = i) U
+@[simp] lemma Ê {U} {i} {x} :
+    x ∈ Ì U i ↔ x ∈ U ∧ (x : Á q) = i := by
+  simp [Ì]
+lemma jo (U : Ψ ℕ) (q : ℕ) [NeZero q] :
+    ∑ i : Á q, #(Ì U i) = #U := by
+  rw [kb (s := U) (t := aM)
+    (f := λ x : ℕ ↦ (x : Á q)) (by simp)]
   rfl
-
-lemma dense_residue {U : Finset ℕ} {q D : ℕ} (hq : 0 < q) (a : ZMod q)
-    (hcap : ∀ i : ZMod q, q * (zmodFiber U i).card < D)
-    (hdense : D ≤ 2 * U.card) :
-    2 * U.card ≤ q * ((zmodFiber (U + U) a).card + 1) := by
-  let _ : NeZero q := ⟨Nat.ne_of_gt hq⟩
-  let e : ZMod q ≃ ZMod q :=
-    { toFun := fun i ↦ a - i
-      invFun := fun i ↦ a - i
+lemma d2 {U : Ψ ℕ} {q D : ℕ} (ε : 0 < q) (a : Á q)
+    (l : ∀ i : Á q, q * #(Ì U i) < D)
+    (s : D ≤ 2 * #U) :
+    2 * #U ≤ q * (#(Ì (U + U) a) + 1) := by
+  let _ : NeZero q := ⟨de ε⟩
+  let e : Á q ≃ Á q :=
+    { toFun := λ i ↦ a - i
+      invFun := λ i ↦ a - i
       left_inv := by intro i; simp
       right_inv := by intro i; simp }
-  have hsum : ∑ i : ZMod q, (zmodFiber U i).card = U.card :=
-    sum_card_zmodFiber U q
-  have he_sum : ∑ i : ZMod q, (zmodFiber U (e i)).card = U.card := by
+  have k : ∑ i : Á q, #(Ì U i) = #U :=
+    jo U q
+  have h : ∑ i : Á q, #(Ì U (e i)) = #U := by
     calc
-      ∑ i : ZMod q, (zmodFiber U (e i)).card =
-          ∑ i : ZMod q, (zmodFiber U i).card :=
-        e.sum_comp (fun i : ZMod q ↦ (zmodFiber U i).card)
-      _ = U.card := hsum
-  have hpair_sum :
-      ∑ i : ZMod q, ((zmodFiber U i).card + (zmodFiber U (e i)).card) =
-        2 * U.card := by
-    rw [Finset.sum_add_distrib, hsum, he_sum, two_mul]
-  have havg :
-      ∃ i : ZMod q, 2 * U.card ≤
-        q * ((zmodFiber U i).card + (zmodFiber U (e i)).card) := by
-    have hnonempty : (Finset.univ : Finset (ZMod q)).Nonempty := Finset.univ_nonempty
-    have hle :
-        ∑ _i : ZMod q, 2 * U.card ≤
-          ∑ i : ZMod q,
-            q * ((zmodFiber U i).card + (zmodFiber U (e i)).card) := by
-      have heq :
-          ∑ _i : ZMod q, 2 * U.card =
-            ∑ i : ZMod q,
-              q * ((zmodFiber U i).card + (zmodFiber U (e i)).card) := by
+      ∑ i : Á q, #(Ì U (e i)) =
+          ∑ i : Á q, #(Ì U i) :=
+        e.sum_comp (λ i : Á q ↦ #(Ì U i))
+      _ = #U := k
+  have d :
+      ∑ i : Á q, (#(Ì U i) + #(Ì U (e i))) =
+        2 * #U := by
+    rw [kc, k, h, two_mul]
+  have r :
+      ∃ i : Á q, 2 * #U ≤
+        q * (#(Ì U i) + #(Ì U (e i))) := by
+    have f : (ř (aM : Ψ (Á q))) := Finset.univ_nonempty
+    have v :
+        ∑ _i : Á q, 2 * #U ≤
+          ∑ i : Á q,
+            q * (#(Ì U i) + #(Ì U (e i))) := by
+      have t :
+          ∑ _i : Á q, 2 * #U =
+            ∑ i : Á q,
+              q * (#(Ì U i) + #(Ì U (e i))) := by
         calc
-          ∑ _i : ZMod q, 2 * U.card = q * (2 * U.card) := by
-            simp [ZMod.card]
-          _ = q * (∑ i : ZMod q,
-              ((zmodFiber U i).card + (zmodFiber U (e i)).card)) := by rw [hpair_sum]
-          _ = ∑ i : ZMod q,
-              q * ((zmodFiber U i).card + (zmodFiber U (e i)).card) := by
-            rw [Finset.mul_sum]
-      exact heq.le
-    obtain ⟨i, -, hi⟩ := Finset.exists_le_of_sum_le hnonempty hle
-    exact ⟨i, hi⟩
-  obtain ⟨i, hi⟩ := havg
-  have hFi : (zmodFiber U i).Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
-    intro hempty
-    have hsmall := hcap (e i)
-    simp only [hempty, Finset.card_empty, zero_add] at hi
+          ∑ _i : Á q, 2 * #U = q * (2 * #U) := by
+            simp [aN]
+          _ = q * (∑ i : Á q,
+              (#(Ì U i) + #(Ì U (e i)))) := by rw [d]
+          _ = ∑ i : Á q,
+              q * (#(Ì U i) + #(Ì U (e i))) := by
+            rw [ō]
+      exact t.le
+    obtain ⟨i, -, n⟩ := Finset.exists_le_of_sum_le f v
+    exact ⟨i, n⟩
+  obtain ⟨i, n⟩ := r
+  have w : (ř (Ì U i)) := by
+    rw [aO]
+    intro c
+    have j := l (e i)
+    simp [c, kd, aY] at n
     omega
-  have hFe : (zmodFiber U (e i)).Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
-    intro hempty
-    have hsmall := hcap i
-    simp only [hempty, Finset.card_empty, add_zero] at hi
+  have u : (ř (Ì U (e i))) := by
+    rw [aO]
+    intro c
+    have j := l i
+    simp [c, kd, add_zero] at n
     omega
-  have hadd_subset : zmodFiber U i + zmodFiber U (e i) ⊆ zmodFiber (U + U) a := by
-    intro z hz
-    simp only [Finset.mem_add] at hz
-    obtain ⟨x, hx, y, hy, rfl⟩ := hz
-    have hx' := mem_zmodFiber.mp hx
-    have hy' := mem_zmodFiber.mp hy
-    apply mem_zmodFiber.mpr
-    refine ⟨Finset.add_mem_add hx'.1 hy'.1, ?_⟩
-    rw [Nat.cast_add, hx'.2, hy'.2]
+  have b : Ì U i + Ì U (e i) ⊆ Ì (U + U) a := by
+    intro z α
+    simp only [Ą] at α
+    obtain ⟨x, β, y, δ, rfl⟩ := α
+    have p := Ê.1 β
+    have o := Ê.1 δ
+    apply Ê.2
+    refine ⟨ç p.1 o.1, ?_⟩
+    rw [eG, p.2, o.2]
     change i + (a - i) = a
     abel
-  have hCD := cauchy_davenport_add_of_linearOrder_isCancelAdd hFi hFe
-  have hpair_le :
-      (zmodFiber U i).card + (zmodFiber U (e i)).card ≤
-        (zmodFiber (U + U) a).card + 1 := by
-    have hsumcard := card_le_card hadd_subset
+  have γ := ĝ w u
+  have g :
+      #(Ì U i) + #(Ì U (e i)) ≤
+        #(Ì (U + U) a) + 1 := by
+    have m := Å b
     omega
-  exact hi.trans (Nat.mul_le_mul_left q hpair_le)
-
-lemma dense_residue_Icc {U : Finset ℕ} {k m q : ℕ} (hq : 0 < q)
-    (hU : U ⊆ Icc (k + 1) (k + m)) (hdense : m + q ≤ 2 * U.card)
-    (a : ZMod q) :
-    2 * U.card ≤ q * ((zmodFiber (U + U) a).card + 1) := by
-  apply dense_residue hq a (D := m + q) ?_ hdense
+  exact (ň n (È q g))
+lemma dR {U : Ψ ℕ} {k m q : ℕ} (h : 0 < q)
+    (f : U ⊆ À (k + 1) (k + m)) (b : m + q ≤ 2 * #U)
+    (a : Á q) :
+    2 * #U ≤ q * (#(Ì (U + U) a) + 1) := by
+  apply d2 h a (D := m + q) ?_ b
   intro i
-  have hsub : zmodFiber U i ⊆ Icc (k + 1) (k + m) := by
-    exact (filter_subset _ _).trans hU
-  have hres : ∀ x ∈ zmodFiber U i, (x : ZMod q) = i := by
-    intro x hx
-    exact (mem_zmodFiber.mp hx).2
-  have hcap := mul_card_fixed_zmod_le i hsub hres
+  let c : Ì U i ⊆ À (k + 1) (k + m) := by
+    exact (ň (Ä _ _) f)
+  let d : ∀ x ∈ Ì U i, (x : Á q) = i := by simp
+  let e := Û i c d
   omega
-
-lemma exists_scaled_pow_gt {b T q a : ℕ} (hq : 0 < q) (ha : 0 < a) :
+lemma c8 {b T q a} (f : 0 < q) (g : 0 < a) :
     ∃ j : ℕ, T < q * ((b + 2) ^ j * a) := by
   refine ⟨T, ?_⟩
-  have hb : 1 < b + 2 := by omega
-  have hp : T < (b + 2) ^ T := Nat.lt_pow_self hb
-  have hqa : 1 ≤ q * a := Nat.one_le_iff_ne_zero.mpr (mul_ne_zero (by omega) (by omega))
+  let d : 1 < b + 2 := by omega
+  let e : T < (b + 2) ^ T := Nat.lt_pow_self d
+  let c : 1 ≤ q * a := qM.2 (mul_ne_zero (by omega) (by omega))
   calc
-    T < (b + 2) ^ T := hp
+    T < (b + 2) ^ T := e
     _ = (b + 2) ^ T * 1 := by simp
-    _ ≤ (b + 2) ^ T * (q * a) := Nat.mul_le_mul_left _ hqa
+    _ ≤ (b + 2) ^ T * (q * a) := È _ c
     _ = q * ((b + 2) ^ T * a) := by ac_rfl
-
-noncomputable def scaledWindowExp (b T q a : ℕ) : ℕ :=
+noncomputable def ù (b T q a : ℕ) : ℕ :=
   if hq : 0 < q then
-    if ha : 0 < a then Nat.find (exists_scaled_pow_gt (b := b) (T := T) hq ha) else 0
+    if ha : 0 < a then Nat.find (c8 (b := b) (T := T) hq ha) else 0
   else 0
-
-noncomputable def scaledMove (b T q a : ℕ) : ℕ :=
-  (b + 2) ^ scaledWindowExp b T q a * a
-
-lemma lt_scaledMove {b T q a : ℕ} (hq : 0 < q) (ha : 0 < a) :
-    T < q * scaledMove b T q a := by
-  rw [scaledMove, scaledWindowExp, dif_pos hq, dif_pos ha]
-  exact Nat.find_spec (exists_scaled_pow_gt (b := b) (T := T) hq ha)
-
-lemma scaledWindowExp_min {b T q a j : ℕ} (hq : 0 < q) (ha : 0 < a)
-    (hj : j < scaledWindowExp b T q a) :
+noncomputable def Þ (b T q a : ℕ) : ℕ :=
+  (b + 2) ^ ù b T q a * a
+lemma ž {b T q a} (d : 0 < q) (c : 0 < a) :
+    T < q * Þ b T q a := by
+  rw [Þ, ù, dif_pos d, dif_pos c]
+  exact k6 (c8 (b := b) (T := T) d c)
+lemma dA {b T q a j} (e : 0 < q) (c : 0 < a)
+    (d : j < ù b T q a) :
     q * ((b + 2) ^ j * a) ≤ T := by
-  rw [scaledWindowExp, dif_pos hq, dif_pos ha] at hj
-  exact Nat.le_of_not_gt (Nat.find_min
-    (exists_scaled_pow_gt (b := b) (T := T) hq ha) hj)
-
-lemma scaledMove_le {b T q a : ℕ} (hq : 0 < q) (ha : 0 < a)
-    (haT : q * a ≤ (b + 2) * T) :
-    q * scaledMove b T q a ≤ (b + 2) * T := by
-  by_cases hj : scaledWindowExp b T q a = 0
-  · simpa [scaledMove, hj] using haT
-  · obtain ⟨j, hjrfl⟩ := Nat.exists_eq_succ_of_ne_zero hj
-    have hprev : q * ((b + 2) ^ j * a) ≤ T := by
-      apply scaledWindowExp_min hq ha
+  rw [ù, dif_pos e, dif_pos c] at d
+  simp_all
+lemma bd {b T q a} (g : 0 < q) (h : 0 < a)
+    (e : q * a ≤ (b + 2) * T) :
+    q * Þ b T q a ≤ (b + 2) * T := by
+  by_cases f : ù b T q a = 0
+  · simpa [Þ, f] using e
+  · let ⟨j, c⟩ := cB f
+    let d : q * ((b + 2) ^ j * a) ≤ T := by
+      apply dA g h
       omega
-    rw [scaledMove, hjrfl, pow_succ']
+    rw [Þ, c, pow_succ']
     nlinarith
-
-lemma dvd_scaledMove (b T q a : ℕ) : a ∣ scaledMove b T q a := by
-  exact dvd_mul_left a ((b + 2) ^ scaledWindowExp b T q a)
-
-lemma scaledMove_injOn {A : Finset ℕ} (hP : IsForbiddenTripleFree A)
-    (hpos : ∀ a ∈ A, 0 < a) (b T q : ℕ) :
-    Set.InjOn (scaledMove b T q) A := by
-  intro x hx y hy hxy
-  have hbase : 0 < b + 2 := by omega
-  have key {u v : ℕ} (hu : u ∈ A) (hv : v ∈ A)
-      (huv : scaledMove b T q u = scaledMove b T q v)
-      (hle : scaledWindowExp b T q u ≤ scaledWindowExp b T q v) : u = v := by
-    let ju := scaledWindowExp b T q u
-    let jv := scaledWindowExp b T q v
-    have hfactor : u = (b + 2) ^ (jv - ju) * v := by
-      have hpow : (b + 2) ^ jv = (b + 2) ^ ju * (b + 2) ^ (jv - ju) := by
-        rw [← pow_add, Nat.add_sub_of_le hle]
-      have heq : (b + 2) ^ ju * u =
-          (b + 2) ^ ju * ((b + 2) ^ (jv - ju) * v) := by
-        change scaledMove b T q u = _ at huv
-        rw [scaledMove, show scaledWindowExp b T q u = ju from rfl,
-          scaledMove, show scaledWindowExp b T q v = jv from rfl, hpow, mul_assoc] at huv
+lemma ź (b T q a) : a ∣ Þ b T q a := by
+  exact Į a ((b + 2) ^ ù b T q a)
+lemma aI {A} (t : Γ A)
+    (j : ∀ a ∈ A, 0 < a) (b T q) :
+    ă (Þ b T q) A := by
+  intro x r y s k
+  let h : 0 < b + 2 := by omega
+  have z {u v : ℕ} (hu : u ∈ A) (hv : v ∈ A)
+      (huv : Þ b T q u = Þ b T q v)
+      (d : ù b T q u ≤ ù b T q v) : u = v := by
+    let e := ù b T q u
+    let f := ù b T q v
+    let c : u = (b + 2) ^ (f - e) * v := by
+      let i : (b + 2) ^ f = (b + 2) ^ e * (b + 2) ^ (f - e) := by
+        rw [← pow_add, aP d]
+      let l : (b + 2) ^ e * u =
+          (b + 2) ^ e * ((b + 2) ^ (f - e) * v) := by
+        rw [Þ, show ù b T q u = e from rfl,
+          Þ, show ù b T q v = f from rfl, i, ĉ] at huv
         exact huv
-      exact Nat.eq_of_mul_eq_mul_left (Nat.pow_pos hbase) heq
-    by_cases hjeq : ju = jv
-    · simpa [hjeq] using hfactor
-    · have hjlt : ju < jv := lt_of_le_of_ne hle hjeq
-      have hpow2 : 2 ≤ (b + 2) ^ (jv - ju) := by
-        grind (ematch := 2)
-      have hvu : v < u := by
-        have hvpos := hpos v hv
+      exact ē (bC h) l
+    by_cases g : e = f
+    · simp_all
+    · let p:= lt_of_le_of_ne d g
+      let n : 2 ≤ (b + 2) ^ (f - e) := by grind
+      let o : v < u := by
+        let m := j v hv
         nlinarith
       exfalso
-      apply hP.not_dvd_of_lt hv hu hvu
-      refine ⟨(b + 2) ^ (jv - ju), ?_⟩
-      simpa [mul_comm] using hfactor
-  rcases le_total (scaledWindowExp b T q x) (scaledWindowExp b T q y) with hle | hle
-  · exact key hx hy hxy hle
-  · exact (key hy hx hxy.symm hle).symm
-
-def lowTwoThirds (A : Finset ℕ) (N : ℕ) : Finset ℕ :=
-  A.filter fun a ↦ 3 * a ≤ 2 * N
-
-def highThird (A : Finset ℕ) (N : ℕ) : Finset ℕ :=
-  A.filter fun a ↦ 2 * N < 3 * a
-
-noncomputable def centralImage (A : Finset ℕ) (N : ℕ) : Finset ℕ :=
-  (lowTwoThirds A N).image (scaledMove 0 N 3)
-
-@[simp] lemma mem_lowTwoThirds {A : Finset ℕ} {N a : ℕ} :
-    a ∈ lowTwoThirds A N ↔ a ∈ A ∧ 3 * a ≤ 2 * N := by
-  simp [lowTwoThirds]
-
-@[simp] lemma mem_highThird {A : Finset ℕ} {N a : ℕ} :
-    a ∈ highThird A N ↔ a ∈ A ∧ 2 * N < 3 * a := by
-  simp [highThird]
-
-lemma low_union_high (A : Finset ℕ) (N : ℕ) :
-    lowTwoThirds A N ∪ highThird A N = A := by
+      apply t.q5 hv hu o
+      refine ⟨(b + 2) ^ (f - e), ?_⟩
+      simpa [î] using c
+  grind
+def ě (A : Ψ ℕ) (N : ℕ) : Ψ ℕ :=
+  Ů (λ a ↦ 3 * a ≤ 2 * N) A
+def Ç (A : Ψ ℕ) (N : ℕ) : Ψ ℕ :=
+  Ů (λ a ↦ 2 * N < 3 * a) A
+noncomputable def à (A : Ψ ℕ) (N : ℕ) : Ψ ℕ :=
+  (ů (Þ 0 N 3) (ě A N))
+@[simp] lemma bk {A} {N a} :
+    a ∈ ě A N ↔ a ∈ A ∧ 3 * a ≤ 2 * N := by
+  simp [ě]
+@[simp] lemma ü {A} {N a} :
+    a ∈ Ç A N ↔ a ∈ A ∧ 2 * N < 3 * a := by
+  simp [Ç]
+lemma ig (A) (N) :
+    ě A N ∪ Ç A N = A := by
   ext a
-  simp only [mem_union, mem_lowTwoThirds, mem_highThird]
-  constructor
-  · rintro (h | h) <;> exact h.1
-  · intro ha
-    exact Or.imp (And.intro ha) (And.intro ha) (le_or_gt (3 * a) (2 * N))
-
-lemma low_disjoint_high (A : Finset ℕ) (N : ℕ) :
-    Disjoint (lowTwoThirds A N) (highThird A N) := by
-  rw [Finset.disjoint_left]
-  intro a haL haH
-  have hL := (mem_lowTwoThirds.mp haL).2
-  have hH := (mem_highThird.mp haH).2
-  omega
-
-lemma card_low_add_card_high (A : Finset ℕ) (N : ℕ) :
-    (lowTwoThirds A N).card + (highThird A N).card = A.card := by
-  rw [← card_union_of_disjoint (low_disjoint_high A N), low_union_high]
-
-lemma centralImage_card {A : Finset ℕ} {N : ℕ} (hP : IsForbiddenTripleFree A)
-    (hsub : A ⊆ Icc 1 N) :
-    (centralImage A N).card = (lowTwoThirds A N).card := by
-  apply card_image_iff.mpr
-  apply scaledMove_injOn (hP.mono (filter_subset _ _))
-  intro a ha
-  exact hP.pos_of_mem hsub ((filter_subset _ _) ha)
-
-lemma card_centralImage_add_high {A : Finset ℕ} {N : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N) :
-    (centralImage A N).card + (highThird A N).card = A.card := by
-  rw [centralImage_card hP hsub, card_low_add_card_high]
-
-lemma centralImage_mem_iff {A : Finset ℕ} {N b : ℕ} :
-    b ∈ centralImage A N ↔
-      ∃ a ∈ A, 3 * a ≤ 2 * N ∧ scaledMove 0 N 3 a = b := by
-  simp only [centralImage, mem_image, mem_lowTwoThirds]
-  constructor
-  · rintro ⟨a, ⟨ha, haN⟩, rfl⟩
-    exact ⟨a, ha, haN, rfl⟩
-  · rintro ⟨a, ha, haN, rfl⟩
-    exact ⟨a, ⟨ha, haN⟩, rfl⟩
-
-lemma centralImage_subset_window {A : Finset ℕ} {N : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N) :
-    centralImage A N ⊆ ratSection (Icc 1 N) N 1 3 2 3 := by
-  intro b hb
-  obtain ⟨a, haA, haN, rfl⟩ := centralImage_mem_iff.mp hb
-  have ha : 0 < a := hP.pos_of_mem hsub haA
-  have hlo : N < 3 * scaledMove 0 N 3 a := lt_scaledMove (by omega) ha
-  have hhi : 3 * scaledMove 0 N 3 a ≤ 2 * N := by
-    simpa using scaledMove_le (b := 0) (T := N) (q := 3) (a := a)
-      (by omega) ha haN
-  apply mem_ratSection.mpr
-  refine ⟨mem_Icc.mpr ⟨?_, ?_⟩, ?_, hhi⟩
-  · have hpos : 0 < scaledMove 0 N 3 a := by
-      simp only [scaledMove]
-      exact Nat.mul_pos (Nat.pow_pos (by omega)) ha
-    omega
-  · omega
-  · simpa using hlo
-
-lemma centralImage_has_low_divisor {A : Finset ℕ} {N b : ℕ}
-    (hb : b ∈ centralImage A N) :
+  simp_all;grind
+lemma iE (A) (N) :
+    É (ě A N) (Ç A N) := by
+  rw [Ë]
+  intro a c b
+  simp_all;omega
+lemma dq (A) (N) :
+    #(ě A N) + #(Ç A N) = #A := by
+  rw [← Ó (iE A N), ig]
+lemma f7 {A} {N} (c : Γ A)
+    (b : A ⊆ À 1 N) :
+    #(à A N) = #(ě A N) := by
+  apply Ŝ.2
+  apply aI (c.mono (Ä _ _))
+  grind
+lemma Ő {A} {N}
+    (b : Γ A) (a : A ⊆ À 1 N) :
+    #(à A N) + #(Ç A N) = #A := by
+  rw [f7 b a, dq]
+lemma ŧ {A} {N b} :
+    b ∈ à A N ↔
+      ∃ a ∈ A, 3 * a ≤ 2 * N ∧ Þ 0 N 3 a = b := by
+  simp [à, ű, bk]
+  tauto
+lemma Ġ {A} {N}
+    (k : Γ A) (c : A ⊆ À 1 N) :
+    à A N ⊆ ŷ (À 1 N) N 1 3 2 3 := by
+  intro b j
+  obtain ⟨a, d, e, rfl⟩ := ŧ.1 j
+  have h : 0 < a := k.q7 c d
+  have f : N < 3 * Þ 0 N 3 a := ž (by omega) h
+  have g : 3 * Þ 0 N 3 a ≤ 2 * N := by
+    simpa using bd (b := 0) (T := N) (q := 3) (a := a)
+      (by omega) h e
+  apply Ē.2
+  grind
+lemma bx {A} {N b}
+    (e : b ∈ à A N) :
     ∃ a ∈ A, 3 * a ≤ 2 * N ∧ a ∣ b := by
-  obtain ⟨a, ha, haN, rfl⟩ := centralImage_mem_iff.mp hb
-  exact ⟨a, ha, haN, dvd_scaledMove 0 N 3 a⟩
-
-def natAP (a d len : ℕ) : Finset ℕ :=
-  (range len).image fun j ↦ a + d * j
-
-@[simp] lemma mem_natAP {a d len x : ℕ} :
-    x ∈ natAP a d len ↔ ∃ j < len, a + d * j = x := by
-  simp [natAP]
-
-lemma card_natAP {a d len : ℕ} (hd : 0 < d) : (natAP a d len).card = len := by
-  have hinj : Set.InjOn (fun j : ℕ ↦ a + d * j) (range len) := by
-    intro i hi j hj hij
-    exact Nat.eq_of_mul_eq_mul_left hd (Nat.add_left_cancel hij)
-  rw [natAP, card_image_iff.mpr hinj]
+  obtain ⟨a, d, c, rfl⟩ := ŧ.1 e
+  exact ⟨a, d, c, ź 0 N 3 a⟩
+def Í (a d len : ℕ) : Ψ ℕ :=
+  (ś len).image λ j ↦ a + d * j
+@[simp] lemma Ü {a d len x} :
+    x ∈ Í a d len ↔ ∃ j < len, a + d * j = x := by
+  simp [Í]
+lemma aB {a d len} (e : 0 < d) : #(Í a d len) = len := by
+  let b : ă (λ j : ℕ ↦ a + d * j) (ś len) := by
+    intro i g j f c
+    exact ē e (bz c)
+  rw [Í, Ŝ.2 b]
   simp
-
-lemma exists_dvd_mem_natAP_one {a len x : ℕ} (hx : 0 < x) (hxl : x ≤ len) :
-    ∃ y ∈ natAP a 1 len, x ∣ y := by
-  by_cases hxa : x ∣ a
-  · exact ⟨a, mem_natAP.mpr ⟨0, by omega, by simp⟩, hxa⟩
+lemma cf {a len x} (g : 0 < x) (h : x ≤ len) :
+    ∃ y ∈ Í a 1 len, x ∣ y := by
+  by_cases d : x ∣ a
+  · exact ⟨a, Ü.2 ⟨0, by omega, by simp⟩, d⟩
   · let r := a % x
     let j := x - r
-    have hrlt : r < x := by
-      exact Nat.mod_lt _ hx
-    have hrpos : 0 < r := by
+    let f : r < x := by
+      exact á _ g
+    let c : 0 < r := by
       omega
-    have hjlt : j < len := by
-      dsimp [j]
+    let b : j < len := by
       omega
-    refine ⟨a + j, mem_natAP.mpr ⟨j, hjlt, by simp⟩, ?_⟩
+    refine ⟨a + j, Ü.2 ⟨j, b, by simp⟩, ?_⟩
     refine ⟨a / x + 1, ?_⟩
-    have hdiv := Nat.div_add_mod a x
-    change a + j = x * (a / x + 1)
-    dsimp [j, r]
-    rw [Nat.mul_add, Nat.mul_one]
+    let e := dV a x
+    rw [Ĥ, qD]
     omega
-
-def InOneResidue (U : Finset ℕ) (d : ℕ) : Prop :=
-  ∃ r : ZMod d, ∀ x ∈ U, (x : ZMod d) = r
-
-lemma inOneResidue_mono {U V : Finset ℕ} {d : ℕ}
-    (hU : InOneResidue U d) (hVU : V ⊆ U) : InOneResidue V d := by
-  obtain ⟨r, hr⟩ := hU
-  exact ⟨r, fun x hx ↦ hr x (hVU hx)⟩
-
-lemma inOneResidue_add_left {S T : Finset ℕ} {d : ℕ} (hT : T.Nonempty)
-    (hST : InOneResidue (S + T) d) : InOneResidue S d := by
-  obtain ⟨t, ht⟩ := hT
-  obtain ⟨r, hr⟩ := hST
-  refine ⟨r - (t : ZMod d), ?_⟩
-  intro x hx
-  have hxt := hr (x + t) (Finset.add_mem_add hx ht)
-  push_cast at hxt
-  rw [← hxt]
+def ã (U : Ψ ℕ) (d : ℕ) : Prop :=
+  ∃ r : Á d, ∀ x ∈ U, (x : Á d) = r
+lemma dx {U V : Ψ ℕ} {d}
+    (b : ã U d) (a : V ⊆ U) : ã V d := by
+  let ⟨r, c⟩ := b
+  exact ⟨r, λ x hx ↦ c x (a hx)⟩
+lemma Ĩ {S T : Ψ ℕ} {d} (g : ř T)
+    (b : ã (S + T) d) : ã S d := by
+  let ⟨t, f⟩ := g
+  let ⟨r, c⟩ := b
+  refine ⟨r - (t : Á d), ?_⟩
+  intro x e
+  let a := c (x + t) (ç e f)
+  push_cast at a
+  rw [← a]
   abel
-
-lemma inOneResidue_add_right {S T : Finset ℕ} {d : ℕ} (hS : S.Nonempty)
-    (hST : InOneResidue (S + T) d) : InOneResidue T d := by
-  rw [add_comm] at hST
-  exact inOneResidue_add_left hS hST
-
-def HasLongSumAP (S T : Finset ℕ) : Prop :=
-  ∃ a d : ℕ, 0 < d ∧ natAP a d (S.card + T.card - 1) ⊆ S + T ∧
-    InOneResidue (S + T) d
-
-def BGAlternative (S T : Finset ℕ) : Prop :=
-  S.card + T.card + min S.card T.card ≤ (S + T).card + 3 ∨ HasLongSumAP S T
-
-lemma bgAlternative_of_nonempty {S T : Finset ℕ}
-    (hS : S.Nonempty) (hT : T.Nonempty) : BGAlternative S T := by
-  rcases Erdos13Additive.growth_or_long_AP hS hT with hgrowth | hstruct
-  · exact Or.inl hgrowth
+lemma bu {S T : Ψ ℕ} {d} (hS : ř S)
+    (a : ã (S + T) d) : ã T d := by
+  rw [Ħ] at a
+  exact Ĩ hS a
+def fw (S T : Ψ ℕ) : Prop :=
+  ∃ a d : ℕ, 0 < d ∧ Í a d (#S + #T - 1) ⊆ S + T ∧
+    ã (S + T) d
+def bn (S T : Ψ ℕ) : Prop :=
+  #S + #T + min #S #T ≤ #(S + T) + 3 ∨ fw S T
+lemma ay {S T}
+    (hS : ř S) (g : ř T) : bn S T := by
+  rcases a2.f6 hS g with b | hstruct
+  · exact ê b
   · right
-    obtain ⟨a, d, hd, hQ, hres⟩ := hstruct
-    refine ⟨a, d, hd, ?_, ?_⟩
-    · simpa only [natAP, Erdos13Additive.natAP] using hQ
-    · simpa only [InOneResidue, Erdos13Additive.InOneResidue] using hres
-
-lemma bgAlternative_self (S : Finset ℕ) : BGAlternative S S := by
+    let ⟨a, d, f, e, c⟩ := hstruct
+    refine ⟨a, d, f, ?_, ?_⟩
+    · simpa [Í, a2.Í] using e
+    · simpa [ã, a2.ã] using c
+lemma cm (S : Ψ ℕ) : bn S S := by
   obtain rfl | hS := S.eq_empty_or_nonempty
   · left
     simp
-  · exact bgAlternative_of_nonempty hS hS
-
-def firstBlock (A : Finset ℕ) (s : ℕ) : Finset ℕ :=
-  A.filter fun x ↦ s < x ∧ x ≤ 2 * s
-
-@[simp] lemma mem_firstBlock {A : Finset ℕ} {s x : ℕ} :
-    x ∈ firstBlock A s ↔ x ∈ A ∧ s < x ∧ x ≤ 2 * s := by
-  simp [firstBlock]
-
-lemma zmod_cast_injOn_firstBlock {A : Finset ℕ} {s : ℕ} (_hs : 0 < s) :
-    Set.InjOn (fun x : ℕ ↦ (x : ZMod s)) (firstBlock A s) := by
-  intro x hx y hy hxy
-  have hxI := (mem_firstBlock.mp hx).2
-  have hyI := (mem_firstBlock.mp hy).2
-  have hmod : x ≡ y [MOD s] := by
-    exact (ZMod.natCast_eq_natCast_iff x y s).mp hxy
-  rcases le_total x y with hle | hle
-  · obtain ⟨t, ht⟩ := (Nat.modEq_iff_exists_eq_add hle).mp hmod
-    have hst : s * t < s := by omega
-    have ht0 : t = 0 := by
-      by_contra ht0
-      have : 1 ≤ t := Nat.one_le_iff_ne_zero.mpr ht0
-      nlinarith
-    simpa [ht0] using ht.symm
-  · obtain ⟨t, ht⟩ := (Nat.modEq_iff_exists_eq_add hle).mp hmod.symm
-    have hst : s * t < s := by omega
-    have ht0 : t = 0 := by
-      by_contra ht0
-      have : 1 ≤ t := Nat.one_le_iff_ne_zero.mpr ht0
-      nlinarith
-    simpa [ht0] using ht
-
-lemma two_mul_card_firstBlock_le {A : Finset ℕ} {s : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsA : s ∈ A) (hs : 0 < s) :
-    2 * (firstBlock A s).card ≤ s := by
-  let _ : NeZero s := ⟨Nat.ne_of_gt hs⟩
-  let R : Finset (ZMod s) := (firstBlock A s).image fun x : ℕ ↦ (x : ZMod s)
-  let negR : Finset (ZMod s) := R.image fun r ↦ -r
-  have hcardR : R.card = (firstBlock A s).card := by
-    apply card_image_iff.mpr
-    exact zmod_cast_injOn_firstBlock hs
-  have hcardNeg : negR.card = R.card := by
-    apply Finset.card_image_of_injective
-    intro x y hxy
-    exact neg_injective hxy
-  have hdisj : Disjoint R negR := by
-    rw [Finset.disjoint_left]
-    intro r hrR hrNeg
-    simp only [negR, Finset.mem_image] at hrNeg
-    obtain ⟨q, hqR, hqr⟩ := hrNeg
-    simp only [R, Finset.mem_image] at hrR hqR
-    obtain ⟨x, hx, hxr⟩ := hrR
-    obtain ⟨y, hy, hyq⟩ := hqR
-    have hcast : ((x + y : ℕ) : ZMod s) = 0 := by
-      rw [Nat.cast_add, hxr, hyq, ← hqr]
+  · exact ay hS hS
+def č (A : Ψ ℕ) (s : ℕ) : Ψ ℕ :=
+  Ů (λ x ↦ s < x ∧ x ≤ 2 * s) A
+@[simp] lemma ş {A} {s x} :
+    x ∈ č A s ↔ x ∈ A ∧ s < x ∧ x ≤ 2 * s := by
+  simp [č]
+lemma jp {A} {s} (_hs : 0 < s) :
+    ă (λ x : ℕ ↦ (x : Á s)) (č A s) := by
+  intro x g y j e
+  let i := (ş.1 g).2
+  let h := (ş.1 j).2
+  let b : x ≡ y [MOD s] := by
+    exact (Ò x y s).1 e
+  rcases le_total x y with c | c
+  · obtain ⟨t, f⟩ := (ke c).1 b
+    have d : s * t < s := by omega
+    have a : t = 0 := by simp_all
+    simpa [a] using f.symm
+  · obtain ⟨t, f⟩ := (ke c).1 b.symm
+    have d : s * t < s := by omega
+    have a : t = 0 := by simp_all
+    simpa [a] using f
+lemma dt {A} {s}
+    (z : Γ A) (t : s ∈ A) (u : 0 < s) :
+    2 * #(č A s) ≤ s := by
+  let _ : NeZero s := ⟨de u⟩
+  let R:= (č A s).image λ x : ℕ ↦ (x : Á s)
+  let a:= R.image λ r ↦ -r
+  let d : #R = #(č A s) := by
+    apply Ŝ.2
+    exact jp u
+  let b : #a = #R := by
+    apply eC
+    intro x y o
+    exact neg_injective o
+  let g : É R a := by
+    rw [Ë]
+    intro r k c
+    simp only [a, ű] at c
+    let ⟨q, h, m⟩ := c
+    simp only [R, ű] at k h
+    let ⟨x, v, p⟩ := k
+    let ⟨y, w, n⟩ := h
+    let f : ((x + y : ℕ) : Á s) = 0 := by
+      rw [eG, p, n, ← m]
       simp
-    have hdvd : s ∣ x + y := by
-      exact (ZMod.natCast_eq_zero_iff (x + y) s).mp hcast
-    have hx' := mem_firstBlock.mp hx
-    have hy' := mem_firstBlock.mp hy
-    exact hP.not_dvd_add hsA hx'.1 hy'.1 hx'.2.1 hy'.2.1 hdvd
-  have hunion : (R ∪ negR).card ≤ s := by
+    let i : s ∣ x + y := by
+      exact (â (x + y) s).1 f
+    let l := ş.1 v
+    let j := ş.1 w
+    exact z.q6 t l.1 j.1 l.2.1 j.2.1 i
+  let e : #(R ∪ a) ≤ s := by
     calc
-      (R ∪ negR).card ≤ (Finset.univ : Finset (ZMod s)).card := by
-        exact card_le_card (subset_univ _)
-      _ = s := by simp [ZMod.card]
-  rw [card_union_of_disjoint hdisj, hcardNeg, hcardR] at hunion
+      #(R ∪ a) ≤ #(aM : Ψ (Á s)) := by
+        exact Å (subset_univ _)
+      _ = s := by simp [aN]
+  rw [Ó g, b, d] at e
   omega
-
-lemma card_le_of_least {A : Finset ℕ} {N s : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N)
-    (hsA : s ∈ A) (hleast : ∀ x ∈ A, s ≤ x) :
-    2 * A.card ≤ 2 + s + 2 * (N - 2 * s) := by
-  let T := A.filter fun x ↦ 2 * s < x
-  have hdecomp : A = {s} ∪ firstBlock A s ∪ T := by
+lemma fX {A : Ψ ℕ} {N s}
+    (n : Γ A) (g : A ⊆ À 1 N)
+    (e : s ∈ A) (b : ∀ x ∈ A, s ≤ x) :
+    2 * #A ≤ 2 + s + 2 * (N - 2 * s) := by
+  let T := Ů (λ x ↦ 2 * s < x) A
+  let a : A = {s} ∪ č A s ∪ T := by
     ext x
-    simp only [mem_union, mem_singleton, mem_firstBlock, T, mem_filter]
-    constructor
-    · intro hx
-      rcases lt_trichotomy x s with hxs | hxs | hxs
-      · exact False.elim (by have := hleast x hx; omega)
-      · exact Or.inl (Or.inl hxs)
-      · by_cases hx2 : x ≤ 2 * s
-        · exact Or.inl (Or.inr ⟨hx, hxs, hx2⟩)
-        · exact Or.inr ⟨hx, by omega⟩
-    · rintro ((rfl | h) | h)
-      · exact hsA
-      · exact h.1
-      · exact h.1
-  have hcard : A.card ≤ 1 + (firstBlock A s).card + T.card := by
-    have h₁ := card_union_le ({s} : Finset ℕ) (firstBlock A s)
-    have h₂ := card_union_le ({s} ∪ firstBlock A s) T
-    simp only [card_singleton] at h₁
-    calc
-      A.card = ({s} ∪ firstBlock A s ∪ T).card := congrArg card hdecomp
-      _ ≤ ({s} ∪ firstBlock A s).card + T.card := h₂
-      _ ≤ 1 + (firstBlock A s).card + T.card := Nat.add_le_add_right h₁ _
-  have hspos : 0 < s := by
-    exact (mem_Icc.mp (hsub hsA)).1
-  have hfirst := two_mul_card_firstBlock_le hP hsA hspos
-  have hTsub : T ⊆ Icc (2 * s + 1) N := by
-    grind (ematch := 2)
-  have hTcard := card_Icc_le hTsub
+    simp [ĥ, al, ş, T, Ŋ]
+    constructor <;> grind
+  let k : #A ≤ 1 + #(č A s) + #T := by grind
+  let d : 0 < s := by grind
+  let i := dt n e d
+  let f : T ⊆ À (2 * s + 1) N := by grind
+  let j := ī f
   omega
-
-lemma three_mul_card_le_of_large_least {A : Finset ℕ} {N s : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N)
-    (hsA : s ∈ A) (hleast : ∀ x ∈ A, s ≤ x)
-    (hslarge : 4 * N + 9 < 9 * s) :
-    3 * A.card ≤ N + 3 := by
-  by_cases htop : 2 * N < 3 * s
-  · have hAI : A ⊆ Icc s N := by
-      intro x hx
-      exact mem_Icc.mpr ⟨hleast x hx, (mem_Icc.mp (hsub hx)).2⟩
-    have hc := card_Icc_le hAI
+lemma ic {A} {N s : ℕ}
+    (j : Γ A) (b : A ⊆ À 1 N)
+    (f : s ∈ A) (a : ∀ x ∈ A, s ≤ x)
+    (c : 4 * N + 9 < 9 * s) :
+    3 * #A ≤ N + 3 := by
+  by_cases g : 2 * N < 3 * s
+  · let e : A ⊆ À s N := by
+      intro x h
+      exact Ű.2 ⟨a x h, (Ű.1 (b h)).2⟩
+    let k := ī e
     omega
-  · have hbasic := card_le_of_least hP hsub hsA hleast
-    by_cases hmid : 2 * s ≤ N
-    · omega
-    · omega
-
-lemma commonDifference_eq_one_of_large_high {H : Finset ℕ} {N d : ℕ}
-    (hH : H ⊆ Icc (2 * N / 3 + 1) N)
-    (hlarge : 2 * N + 12 ≤ 9 * H.card) (hd : 0 < d)
-    (hres : InOneResidue H d) : d = 1 := by
-  obtain ⟨r, hr⟩ := hres
-  have hcap := mul_card_fixed_zmod_le r hH hr
-  have hHne : H.Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
-    intro hzero
-    simp only [hzero, card_empty, mul_zero] at hlarge
+  · let d := fX j b f a
+    by_cases i : 2 * s ≤ N <;> omega
+lemma jH {H : Ψ ℕ} {N d : ℕ}
+    (i : H ⊆ À (2 * N / 3 + 1) N)
+    (a : 2 * N + 12 ≤ 9 * #H) (p : 0 < d)
+    (h : ã H d) : d = 1 := by
+  let ⟨r, o⟩ := h
+  let g := Û r i o
+  let c : ř H := by
+    rw [aO]
+    intro e
+    simp only [e, kd, mul_zero] at a
     omega
-  have hcardpos : 0 < H.card := card_pos.mpr hHne
-  obtain ⟨x, hx⟩ := hHne
-  have hL : 2 * N / 3 + 1 ≤ N := (mem_Icc.mp (hH hx)).1.trans (mem_Icc.mp (hH hx)).2
+  let ⟨x, l⟩ := c
+  let q:= (Ű.1 (i l)).1.trans (Ű.1 (i l)).2
   by_contra hd1
-  have hd2 : 2 ≤ d := by omega
-  obtain ⟨k, hk⟩ : ∃ k, H.card = k + 1 := by
-    exact Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt hcardpos)
-  rw [hk] at hcap hlarge
-  have hspan : d * k ≤ N - (2 * N / 3 + 1) := by
-    grind (ematch := 2)
-  have htwo : 2 * k ≤ N - (2 * N / 3 + 1) := by
-    exact (Nat.mul_le_mul_right k hd2).trans hspan
+  let j : 2 ≤ d := by omega
+  let ⟨k, n⟩ : ∃ k, #H = k + 1 := by intros;simp_all
+  rw [n] at g a
+  let f : d * k ≤ N - (2 * N / 3 + 1) := by
+    grind
+  let m : 2 * k ≤ N - (2 * N / 3 + 1) := by
+    exact (ň (Õ k j) f)
   omega
-
-lemma not_mem_of_le_long_high_sumAP {A H : Finset ℕ} {N a len q : ℕ}
-    (hP : IsForbiddenTripleFree A)
-    (hH : ∀ x ∈ H, x ∈ A ∧ 2 * N < 3 * x)
-    (hQ : natAP q 1 len ⊆ H + H)
-    (ha : a ∈ A) (hapos : 0 < a) (halen : a ≤ len) (haN : 3 * a ≤ 2 * N) : False := by
-  obtain ⟨y, hyQ, hay⟩ := exists_dvd_mem_natAP_one hapos halen
-  have hy := hQ hyQ
-  simp only [Finset.mem_add] at hy
-  obtain ⟨b, hb, c, hc, rfl⟩ := hy
-  have hb' := hH b hb
-  have hc' := hH c hc
-  apply hP.not_dvd_add ha hb'.1 hc'.1
+lemma jJ {A H : Ψ ℕ} {N a len q : ℕ}
+    (p : Γ A)
+    (j : ∀ x ∈ H, x ∈ A ∧ 2 * N < 3 * x)
+    (n : Í q 1 len ⊆ H + H)
+    (r : a ∈ A) (e : 0 < a) (d : a ≤ len) (m : 3 * a ≤ 2 * N) : False := by
+  obtain ⟨y, h, g⟩ := cf e d
+  have k := n h
+  simp [Ą] at k
+  obtain ⟨b, o, c, l, rfl⟩ := k
+  let f := j b o
+  let i := j c l
+  apply p.q6 r f.1 i.1
   · omega
   · omega
-  · exact hay
-
-lemma highThird_subset_interval {A : Finset ℕ} {N : ℕ} (hsub : A ⊆ Icc 1 N) :
-    highThird A N ⊆ Icc (2 * N / 3 + 1) N := by
-  intro x hx
-  have hx' := mem_highThird.mp hx
-  exact mem_Icc.mpr ⟨by omega, (mem_Icc.mp (hsub hx'.1)).2⟩
-
-lemma three_mul_card_highThird_le {A : Finset ℕ} {N : ℕ} (hsub : A ⊆ Icc 1 N) :
-    3 * (highThird A N).card ≤ N + 2 := by
-  have hc := card_Icc_le (highThird_subset_interval hsub)
+  · exact g
+lemma ċ {A} {N} (a : A ⊆ À 1 N) :
+    Ç A N ⊆ À (2 * N / 3 + 1) N := by
+  intro x c
+  let b := ü.1 c
+  grind
+lemma fZ {A} {N} (a : A ⊆ À 1 N) :
+    3 * #(Ç A N) ≤ N + 2 := by
+  let b := ī (ċ a)
   omega
-
-lemma three_mul_card_high_sum_le {A : Finset ℕ} {N : ℕ} (hsub : A ⊆ Icc 1 N) :
-    3 * (highThird A N + highThird A N).card ≤ 2 * N + 2 := by
-  have hsumsub : highThird A N + highThird A N ⊆
-      Icc (4 * N / 3 + 1) (2 * N) := by
-    intro z hz
-    simp only [Finset.mem_add] at hz
-    obtain ⟨x, hx, y, hy, rfl⟩ := hz
-    have hx' := mem_highThird.mp hx
-    have hy' := mem_highThird.mp hy
-    have hxN := (mem_Icc.mp (hsub hx'.1)).2
-    have hyN := (mem_Icc.mp (hsub hy'.1)).2
-    apply mem_Icc.mpr
+lemma g3 {A} {N} (b : A ⊆ À 1 N) :
+    3 * #(Ç A N + Ç A N) ≤ 2 * N + 2 := by
+  let a : Ç A N + Ç A N ⊆
+      À (4 * N / 3 + 1) (2 * N) := by
+    intro z e
+    simp only [Ą] at e
+    obtain ⟨x, f, y, i, rfl⟩ := e
+    have d := ü.1 f
+    have c := ü.1 i
+    have h := (Ű.1 (b d.1)).2
+    let g := (Ű.1 (b c.1)).2
+    apply Ű.2
     constructor <;> omega
-  have hc := card_Icc_le hsumsub
+  let j := ī a
   omega
-
-lemma caseOne_of_BG {A : Finset ℕ} {N : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N)
-    (hlarge : 2 * N + 12 ≤ 9 * (highThird A N).card)
-    (hBG : BGAlternative (highThird A N) (highThird A N)) :
-    3 * A.card ≤ N + 3 := by
-  let H := highThird A N
-  change 2 * N + 12 ≤ 9 * H.card at hlarge
-  have hHI : H ⊆ Icc (2 * N / 3 + 1) N := highThird_subset_interval hsub
-  have hHne : H.Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
-    intro hzero
-    simp only [H, hzero, card_empty, mul_zero] at hlarge
-    omega
-  have hHcardpos : 0 < H.card := card_pos.mpr hHne
-  have hHmem : ∀ x ∈ H, x ∈ A ∧ 2 * N < 3 * x := by
-    intro x hx
-    exact mem_highThird.mp hx
-  rcases hBG with hgrowth | hstruct
-  · have hsum := three_mul_card_high_sum_le hsub
-    change H.card + H.card + min H.card H.card ≤ (H + H).card + 3 at hgrowth
-    simp only [min_self] at hgrowth
-    change 3 * (H + H).card ≤ 2 * N + 2 at hsum
-    omega
-  · obtain ⟨q, d, hd, hQ, hresSum⟩ := hstruct
-    have hresH : InOneResidue H d := inOneResidue_add_left hHne hresSum
-    have hd1 : d = 1 := commonDifference_eq_one_of_large_high hHI hlarge hd hresH
+lemma it {A : Ψ ℕ} {N}
+    (β : Γ A) (b : A ⊆ À 1 N)
+    (a : 2 * N + 12 ≤ 9 * #(Ç A N))
+    (α : bn (Ç A N) (Ç A N)) :
+    3 * #A ≤ N + 3 := by
+  let H := Ç A N
+  let g : ř H := by
+    rw [aO]
+    intro m
+    simp only [H, m, kd, mul_zero] at a
+    grind
+  let o:= card_pos.2 g
+  let h : ∀ x ∈ H, x ∈ A ∧ 2 * N < 3 * x := by
+    intro x u
+    exact ü.1 u
+  rcases α with c | B
+  · let v := g3 b
+    simp [min_self] at c
+    grind
+  · let ⟨q, d, ε, δ, i⟩ := B
+    have γ:= jH (ċ b) a ε (Ĩ g i)
     subst d
-    have hAne : A.Nonempty := by
-      obtain ⟨x, hx⟩ := hHne
-      exact ⟨x, (hHmem x hx).1⟩
-    let s := A.min' hAne
-    have hsA : s ∈ A := A.min'_mem hAne
-    have hleast : ∀ x ∈ A, s ≤ x := by
-      intro x hx
-      exact A.min'_le x hx
-    have hspos : 0 < s := (mem_Icc.mp (hsub hsA)).1
-    have htopcard := three_mul_card_highThird_le hsub
-    have hN : 6 ≤ N := by
-      change 3 * H.card ≤ N + 2 at htopcard
-      omega
-    have hslarge : 4 * N + 9 < 9 * s := by
+    have l : ř A := by grind
+    let s := A.min' l
+    let t:= A.min'_mem l
+    let k : ∀ x ∈ A, s ≤ x := by
+      intro x u
+      exact A.min'_le x u
+    let f := fZ b
+    let ζ : 6 ≤ N := by grind
+    let j : 4 * N + 9 < 9 * s := by
       by_contra hnot
-      have hsupper : 9 * s ≤ 4 * N + 9 := by omega
-      have hscentral : 3 * s ≤ 2 * N := by
+      let w : 9 * s ≤ 4 * N + 9 := by omega
+      let e : 3 * s ≤ 2 * N := by
         by_contra hnotcentral
-        omega
-      have hlen : s ≤ H.card + H.card - 1 := by
-        have hlenlarge : 4 * N + 9 < 9 * (H.card + H.card - 1) := by
-          omega
-        omega
-      exact not_mem_of_le_long_high_sumAP hP hHmem hQ hsA hspos hlen hscentral
-    exact three_mul_card_le_of_large_least hP hsub hsA hleast hslarge
-
-lemma caseOne {A : Finset ℕ} {N : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N)
-    (hlarge : 2 * N + 12 ≤ 9 * (highThird A N).card) :
-    3 * A.card ≤ N + 3 :=
-  caseOne_of_BG hP hsub hlarge (bgAlternative_self _)
-
-lemma medium_packing_bound {A B₀ : Finset ℕ} {N k : ℕ} {r : ZMod 12}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N)
-    (hmedium : N + 144 ≤ 6 * (highThird A N).card)
-    (hk : 0 < k) (hB₀ : B₀ ⊆ centralImage A N)
-    (hmulI : ∀ b ∈ B₀, k * b ∈ Icc (4 * N / 3 + 1) (2 * N))
-    (hmulR : ∀ b ∈ B₀, ((k * b : ℕ) : ZMod 12) = r) :
-    3 * (highThird A N).card + 18 * B₀.card ≤ N + 36 := by
-  let H := highThird A N
+        grind
+      let y : s ≤ #H + #H - 1 := by
+        let p : 4 * N + 9 < 9 * (#H + #H - 1) := by
+          grind
+        grind
+      exact jJ β h δ t ((Ű.1 (b t)).1) y e
+    exact ic β b t k j
+lemma eY {A} {N}
+    (c : Γ A) (b : A ⊆ À 1 N)
+    (a : 2 * N + 12 ≤ 9 * #(Ç A N)) :
+    3 * #A ≤ N + 3 :=
+  it c b a (cm _)
+lemma js {A C : Ψ ℕ} {N k : ℕ} {r : Á 12}
+    (ξ : Γ A) (e : A ⊆ À 1 N)
+    (f : N + 144 ≤ 6 * #(Ç A N))
+    (ο : 0 < k) (D : C ⊆ à A N)
+    (i : ∀ b ∈ C, k * b ∈ À (4 * N / 3 + 1) (2 * N))
+    (s : ∀ b ∈ C, ((k * b : ℕ) : Á 12) = r) :
+    3 * #(Ç A N) + 18 * #C ≤ N + 36 := by
+  let H := Ç A N
   let L := 4 * N / 3 + 1
-  let S := zmodFiber (H + H) r
-  let U := zmodFiber (Icc L (2 * N)) r
-  change 3 * H.card + 18 * B₀.card ≤ N + 36
-  have hHI : H ⊆ Icc (2 * N / 3 + 1) N := highThird_subset_interval hsub
-  have hHinterval : H ⊆ Icc (2 * N / 3 + 1) (2 * N / 3 + (N - 2 * N / 3)) := by
-    simpa [H, Nat.add_sub_of_le (by omega : 2 * N / 3 ≤ N)] using hHI
-  have hdenseCond : (N - 2 * N / 3) + 12 ≤ 2 * H.card := by
-    change N + 144 ≤ 6 * H.card at hmedium
-    omega
-  have hdense := dense_residue_Icc (q := 12) (by omega) hHinterval hdenseCond r
-  have hB : ∀ b ∈ B₀, ∃ a ∈ A, a ≤ 2 * N / 3 ∧ a ∣ k * b := by
-    intro b hb
-    obtain ⟨a, haA, haN, hab⟩ := centralImage_has_low_divisor (hB₀ hb)
-    exact ⟨a, haA, by omega, hab.mul_left k⟩
-  have hHigh : ∀ x ∈ H, x ∈ A ∧ 2 * N / 3 < x := by
-    intro x hx
-    have hx' := mem_highThird.mp hx
-    exact ⟨hx'.1, by omega⟩
-  have hSsum : S ⊆ H + H := by
-    exact filter_subset _ _
-  have hBU : B₀.image (fun b ↦ k * b) ⊆ U := by
-    intro z hz
-    simp only [Finset.mem_image] at hz
-    obtain ⟨b, hb, rfl⟩ := hz
-    apply mem_zmodFiber.mpr
-    exact ⟨hmulI b hb, hmulR b hb⟩
-  have hsumI : H + H ⊆ Icc L (2 * N) := by
-    intro z hz
-    simp only [Finset.mem_add] at hz
-    obtain ⟨x, hx, y, hy, rfl⟩ := hz
-    have hx' := mem_highThird.mp hx
-    have hy' := mem_highThird.mp hy
-    have hxN := (mem_Icc.mp (hsub hx'.1)).2
-    have hyN := (mem_Icc.mp (hsub hy'.1)).2
-    apply mem_Icc.mpr
+  let S := Ì (H + H) r
+  let U := Ì (À L (2 * N)) r
+  let α:= ċ e
+  let c : H ⊆ À (2 * N / 3 + 1) (2 * N / 3 + (N - 2 * N / 3)) := by grind
+  let d : (N - 2 * N / 3) + 12 ≤ 2 * #H := by grind
+  let g := dR (q := 12) (by omega) c d r
+  let β : ∀ b ∈ C, ∃ a ∈ A, a ≤ 2 * N / 3 ∧ a ∣ k * b := by
+    intro b w
+    let ⟨a, γ, ν, δ⟩ := bx (D w)
+    exact ⟨a, γ, by omega, δ.mul_left k⟩
+  let j : ∀ x ∈ H, x ∈ A ∧ 2 * N / 3 < x := by
+    intro x t
+    let l := ü.1 t
+    exact ⟨l.1, by omega⟩
+  let p : S ⊆ H + H := by
+    exact Ä _ _
+  let θ : C.image (λ b ↦ k * b) ⊆ U := by
+    intro z n
+    simp [ű] at n
+    obtain ⟨b, w, rfl⟩ := n
+    apply Ê.2
+    exact ⟨i b w, s b w⟩
+  have m : H + H ⊆ À L (2 * N) := by
+    intro z n
+    simp [Ą] at n
+    obtain ⟨x, t, y, κ, rfl⟩ := n
+    have l := ü.1 t
+    have ζ := ü.1 κ
+    have ι := (Ű.1 (e l.1)).2
+    let μ := (Ű.1 (e ζ.1)).2
+    apply Ű.2
     constructor <;> omega
-  have hSU : S ⊆ U := by
-    intro z hz
-    have hz' := mem_zmodFiber.mp hz
-    exact mem_zmodFiber.mpr ⟨hsumI hz'.1, hz'.2⟩
-  have hpack := packing hk hP hB hHigh hSsum hBU hSU
-  have hUI : U ⊆ Icc L (2 * N) := (filter_subset _ _)
-  have hUres : ∀ x ∈ U, (x : ZMod 12) = r := by
-    intro x hx
-    exact (mem_zmodFiber.mp hx).2
-  have hcap := mul_card_fixed_zmod_le r hUI hUres
-  change 2 * H.card ≤ 12 * (S.card + 1) at hdense
-  change B₀.card + S.card ≤ U.card at hpack
-  change 12 * U.card ≤ (2 * N + 12) - L at hcap
-  have hL : 4 * N ≤ 3 * L := by
-    dsimp [L]
-    omega
-  omega
-
-noncomputable def centralLeft (A : Finset ℕ) (N i : ℕ) : Finset ℕ :=
-  (centralImage A N).filter fun b ↦ 2 * b ≤ N ∧ b % 3 = i % 3
-
-noncomputable def centralRight (A : Finset ℕ) (N i : ℕ) : Finset ℕ :=
-  (centralImage A N).filter fun b ↦ N < 2 * b ∧ b % 4 = i % 4
-
-@[simp] lemma mem_centralLeft {A : Finset ℕ} {N i b : ℕ} :
-    b ∈ centralLeft A N i ↔
-      b ∈ centralImage A N ∧ 2 * b ≤ N ∧ b % 3 = i % 3 := by
-  simp [centralLeft]
-
-@[simp] lemma mem_centralRight {A : Finset ℕ} {N i b : ℕ} :
-    b ∈ centralRight A N i ↔
-      b ∈ centralImage A N ∧ N < 2 * b ∧ b % 4 = i % 4 := by
-  simp [centralRight]
-
-lemma medium_right_bound {A : Finset ℕ} {N i : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N)
-    (hmedium : N + 144 ≤ 6 * (highThird A N).card) :
-    3 * (highThird A N).card + 18 * (centralRight A N i).card ≤ N + 36 := by
-  apply medium_packing_bound hP hsub hmedium (k := 3) (r := (3 * i : ZMod 12))
+  let η : S ⊆ U := by
+    intro z n
+    let u := Ê.1 n
+    exact Ê.2 ⟨m u.1, u.2⟩
+  let h := ŭ ο ξ β j p θ η
+  let ε : U ⊆ À L (2 * N) := Ä _ _
+  let o : ∀ x ∈ U, (x : Á 12) = r := by
+    intro x t
+    exact (Ê.1 t).2
+  let v := Û r ε o
+  grind
+noncomputable def ú (A : Ψ ℕ) (N i : ℕ) : Ψ ℕ :=
+  Ů (λ b ↦ 2 * b ≤ N ∧ b % 3 = i % 3) (à A N)
+noncomputable def õ (A : Ψ ℕ) (N i : ℕ) : Ψ ℕ :=
+  Ů (λ b ↦ N < 2 * b ∧ b % 4 = i % 4) (à A N)
+@[simp] lemma bq {A} {N i b} :
+    b ∈ ú A N i ↔
+      b ∈ à A N ∧ 2 * b ≤ N ∧ b % 3 = i % 3 := by
+  simp [ú]
+@[simp] lemma bv {A} {N i b} :
+    b ∈ õ A N i ↔
+      b ∈ à A N ∧ N < 2 * b ∧ b % 4 = i % 4 := by
+  simp [õ]
+lemma jV {A} {N i}
+    (h : Γ A) (c : A ⊆ À 1 N)
+    (a : N + 144 ≤ 6 * #(Ç A N)) :
+    3 * #(Ç A N) + 18 * #(õ A N i) ≤ N + 36 := by
+  apply js h c a (k := 3) (r := (3 * i : Á 12))
   · omega
-  · exact filter_subset _ _
-  · intro b hb
-    have hb' := mem_centralRight.mp hb
-    have hbW := mem_ratSection.mp (centralImage_subset_window hP hsub hb'.1)
-    exact mem_Icc.mpr ⟨by omega, by omega⟩
-  · intro b hb
-    have hbmod := (mem_centralRight.mp hb).2.2
-    have hm : 3 * b ≡ 3 * i [MOD 12] := by
-      have hbi : b ≡ i [MOD 4] := hbmod
-      simpa using hbi.mul_left' 3
-    simpa [Nat.cast_mul] using (ZMod.natCast_eq_natCast_iff (3 * b) (3 * i) 12).mpr hm
-
-private lemma card_residue_classes (S : Finset ℕ) (q : ℕ) (hq : 0 < q) :
-    (∑ i ∈ range q, (S.filter fun x ↦ x % q = i).card) = S.card := by
-  have maps : (S : Set ℕ).MapsTo (fun x ↦ x % q) (range q) :=
-    fun x _ ↦ mem_range.mpr (Nat.mod_lt x hq)
-  exact (card_eq_sum_card_fiberwise maps).symm
-
-lemma card_centralImage_eq_slices (A : Finset ℕ) (N : ℕ) :
-    (centralImage A N).card =
-      (centralLeft A N 0).card + (centralLeft A N 1).card +
-      (centralLeft A N 2).card + (centralRight A N 0).card +
-      (centralRight A N 1).card + (centralRight A N 2).card +
-      (centralRight A N 3).card := by
-  let B := centralImage A N
-  let BL := B.filter fun b ↦ 2 * b ≤ N
-  let BR := B.filter fun b ↦ N < 2 * b
-  have split : BL.card + BR.card = (centralImage A N).card := by
-    simpa only [BL, BR, B, not_le] using B.card_filter_add_card_filter_not (fun b => 2*b ≤ N)
-  have left : (centralLeft A N 0).card + (centralLeft A N 1).card +
-      (centralLeft A N 2).card = BL.card := by
-    simpa [centralLeft, BL, B, sum_range_succ, filter_filter, and_comm] using
-      card_residue_classes BL 3 (by decide)
-  have right : (centralRight A N 0).card + (centralRight A N 1).card +
-      (centralRight A N 2).card + (centralRight A N 3).card = BR.card := by
-    simpa [centralRight, BR, B, sum_range_succ, filter_filter, and_comm] using
-      card_residue_classes BR 4 (by decide)
+  · exact Ä _ _
+  · intro b f
+    let e := bv.1 f
+    let j := Ē.1 (Ġ h c e.1)
+    exact Ű.2 ⟨by omega, by omega⟩
+  · intro b f
+    let d := (bv.1 f).2.2
+    let l : 3 * b ≡ 3 * i [MOD 12] := by
+      let g : b ≡ i [MOD 4] := d
+      simpa using g.mul_left' 3
+    simpa [Nat.cast_mul] using (Ò (3 * b) (3 * i) 12).2 l
+lemma Ÿ (S : Ψ ℕ) (q) (b : 0 < q) :
+    (∑ i ∈ ś q, #(S.filter λ x ↦ x % q = i)) = #S := by
+  let a : (S : Set ℕ).MapsTo (λ x ↦ x % q) (ś q) :=
+    λ x _ ↦ Ō.2 (á x b)
+  exact (card_eq_sum_card_fiberwise a).symm
+lemma gY (A) (N) :
+    #(à A N) =
+      #(ú A N 0) + #(ú A N 1) +
+      #(ú A N 2) + #(õ A N 0) +
+      #(õ A N 1) + #(õ A N 2) +
+      #(õ A N 3) := by
+  let B := à A N
+  let j := Ů (λ b ↦ 2 * b ≤ N) B
+  let h := Ů (λ b ↦ N < 2 * b) B
+  let q : #j + #h = #(à A N) := by
+    simpa [j, h, B, not_le] using B.card_filter_add_card_filter_not (λ b ↦ 2*b ≤ N)
+  let k : #(ú A N 0) + #(ú A N 1) +
+      #(ú A N 2) = #j := by
+    simpa [ú, j, B, qx, filter_filter, and_comm] using
+      Ÿ j 3 (by decide)
+  let w : #(õ A N 0) + #(õ A N 1) +
+      #(õ A N 2) + #(õ A N 3) = #h := by
+    simpa [õ, h, B, qx, filter_filter, and_comm] using
+      Ÿ h 4 (by decide)
   omega
-
-lemma medium_done_of_large_right_slice {A : Finset ℕ} {N i : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N)
-    (hmedium : N + 144 ≤ 6 * (highThird A N).card)
-    (hslice : (centralImage A N).card + 12 ≤ 6 * (centralRight A N i).card) :
-    3 * A.card ≤ N := by
-  have hp := medium_right_bound (i := i) hP hsub hmedium
-  have hcard := card_centralImage_add_high hP hsub
+lemma c1 {A} {N i : ℕ}
+    (e : Γ A) (b : A ⊆ À 1 N)
+    (a : N + 144 ≤ 6 * #(Ç A N))
+    (c : #(à A N) + 12 ≤ 6 * #(õ A N i)) :
+    3 * #A ≤ N := by
+  let f := jV (i := i) e b a
+  let d := Ő e b
   omega
-
-def parityPart (H : Finset ℕ) (r : ℕ) : Finset ℕ :=
-  H.filter fun x ↦ x % 2 = r % 2
-
-@[simp] lemma mem_parityPart {H : Finset ℕ} {r x : ℕ} :
-    x ∈ parityPart H r ↔ x ∈ H ∧ x % 2 = r % 2 := by
-  simp [parityPart]
-
-lemma card_parity_parts (H : Finset ℕ) :
-    (parityPart H 0).card + (parityPart H 1).card = H.card := by
-  simpa only [sum_range_succ, sum_range_zero, zero_add, parityPart] using
-    card_residue_classes H 2 (by decide)
-
-lemma exists_large_parityPart (H : Finset ℕ) :
-    ∃ r < 2, H.card ≤ 2 * (parityPart H r).card := by
-  have hc := card_parity_parts H
-  rcases le_total (parityPart H 0).card (parityPart H 1).card with h | h
-  · exact ⟨1, by omega, by omega⟩
-  · exact ⟨0, by omega, by omega⟩
-
-lemma parityPart_sum_even {H : Finset ℕ} {r z : ℕ}
-    (hz : z ∈ parityPart H r + parityPart H r) : 2 ∣ z := by
-  simp only [Finset.mem_add] at hz
-  obtain ⟨x, hx, y, hy, rfl⟩ := hz
-  have hxmod := (mem_parityPart.mp hx).2
-  have hymod := (mem_parityPart.mp hy).2
-  rw [Nat.dvd_iff_mod_eq_zero, Nat.add_mod, hxmod, hymod]
-  have hr : r % 2 < 2 := Nat.mod_lt _ (by omega)
-  interval_cases r % 2 <;> decide
-
-lemma medium_structural_step_eq_two {O : Finset ℕ} {N q d : ℕ}
-    (hOI : O ⊆ Icc (2 * N / 3 + 1) N)
-    (hOlarge : N + 144 ≤ 12 * O.card)
-    (hd : 0 < d) (hres : InOneResidue (O + O) d)
-    (hQ : natAP q d (O.card + O.card - 1) ⊆ O + O)
-    (heven : ∀ z ∈ O + O, 2 ∣ z) : d = 2 := by
-  have hOne : InOneResidue O d := by
-    have hOneO : O.Nonempty := by
-      rw [Finset.nonempty_iff_ne_empty]
-      intro hz
-      simp only [hz, card_empty, mul_zero] at hOlarge
+def ä (H : Ψ ℕ) (r : ℕ) : Ψ ℕ :=
+  Ů (λ x ↦ x % 2 = r % 2) H
+@[simp] lemma Ā {H} {r x} :
+    x ∈ ä H r ↔ x ∈ H ∧ x % 2 = r % 2 := by
+  simp [ä]
+lemma ŏ (H) :
+    #(ä H 0) + #(ä H 1) = #H := by
+  simpa [qx, sum_range_zero, aY, ä] using
+    Ÿ H 2 (by decide)
+lemma fE (H) :
+    ∃ r < 2, #H ≤ 2 * #(ä H r) := by
+  let a := ŏ H
+  grind
+lemma fm {H : Ψ ℕ} {r z : ℕ}
+    (c : z ∈ ä H r + ä H r) : 2 ∣ z := by
+  simp only [Ą] at c
+  obtain ⟨x, d, y, e, rfl⟩ := c
+  simp_all;omega
+lemma gX {O : Ψ ℕ} {N q d : ℕ}
+    (i : O ⊆ À (2 * N / 3 + 1) N)
+    (a : N + 144 ≤ 12 * #O)
+    (ζ : 0 < d) (n : ã (O + O) d)
+    (w : Í q d (#O + #O - 1) ⊆ O + O)
+    (c : ∀ z ∈ O + O, 2 ∣ z) : d = 2 := by
+  have m : ã O d := by
+    have g : ř O := by
+      rw [aO]
+      intro β
+      simp only [β, kd, mul_zero] at a
       omega
-    exact inOneResidue_add_left hOneO hres
-  obtain ⟨r, hr⟩ := hOne
-  have hcap := mul_card_fixed_zmod_le r hOI hr
-  have hOpos : 0 < O.card := by omega
-  have hL : 2 * N / 3 + 1 ≤ N := by
-    obtain ⟨x, hx⟩ := card_pos.mp hOpos
-    exact (mem_Icc.mp (hOI hx)).1.trans (mem_Icc.mp (hOI hx)).2
-  have hdle : d ≤ 3 := by
+    exact Ĩ g n
+  obtain ⟨r, δ⟩ := m
+  have f := Û r i δ
+  have b : 0 < #O := by omega
+  have ε : 2 * N / 3 + 1 ≤ N := by
+    obtain ⟨x, u⟩ := card_pos.1 b
+    exact (Ű.1 (i u)).1.trans (Ű.1 (i u)).2
+  have v : d ≤ 3 := by
     by_contra hnot
-    have hd4 : 4 ≤ d := by omega
-    obtain ⟨k, hk⟩ : ∃ k, O.card = k + 1 :=
-      Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt hOpos)
-    rw [hk] at hcap hOlarge
-    have hrhs : (N + d) - (2 * N / 3 + 1) =
+    have t : 4 ≤ d := by omega
+    obtain ⟨k, γ⟩ : ∃ k, #O = k + 1 :=
+      cB (de b)
+    rw [γ] at f a
+    have o : (N + d) - (2 * N / 3 + 1) =
         (N - (2 * N / 3 + 1)) + d := by omega
-    rw [hrhs, Nat.mul_add, Nat.mul_one] at hcap
-    have hspan : d * k ≤ N - (2 * N / 3 + 1) := by omega
-    have hfour : 4 * k ≤ N - (2 * N / 3 + 1) :=
-      (Nat.mul_le_mul_right k hd4).trans hspan
+    rw [o, Ĥ, qD] at f
+    have h : d * k ≤ N - (2 * N / 3 + 1) := by omega
+    have s : 4 * k ≤ N - (2 * N / 3 + 1) :=
+      (ň (Õ k t) h)
     omega
-  have hlen : 1 < O.card + O.card - 1 := by omega
-  have hq : q ∈ O + O := hQ (mem_natAP.mpr ⟨0, by omega, by simp⟩)
-  have hqd : q + d ∈ O + O := hQ (mem_natAP.mpr ⟨1, hlen, by simp⟩)
-  have hed : 2 ∣ d := by
-    have heq := heven q hq
-    have heqd := heven (q + d) hqd
-    rw [Nat.dvd_iff_mod_eq_zero] at heq heqd ⊢
-    simpa [Nat.add_mod, heq] using heqd
-  omega
-
-def dilate (k : ℕ) (S : Finset ℕ) : Finset ℕ :=
-  S.image fun x ↦ k * x
-
-@[simp] lemma mem_dilate {k x : ℕ} {S : Finset ℕ} :
-    x ∈ dilate k S ↔ ∃ y ∈ S, k * y = x := by
-  simp [dilate]
-
-lemma card_dilate {k : ℕ} (hk : 0 < k) (S : Finset ℕ) :
-    (dilate k S).card = S.card := by
-  apply Finset.card_image_of_injective
-  intro x y hxy
-  exact Nat.eq_of_mul_eq_mul_left hk hxy
-
-lemma disjoint_of_zmod_ne {X Y : Finset ℕ} {q : ℕ} {r s : ZMod q}
-    (hrs : r ≠ s) (hX : ∀ x ∈ X, (x : ZMod q) = r)
-    (hY : ∀ y ∈ Y, (y : ZMod q) = s) : Disjoint X Y := by
-  rw [Finset.disjoint_left]
-  intro z hzX hzY
-  exact hrs ((hX z hzX).symm.trans (hY z hzY))
-
-noncomputable def mediumPack (A : Finset ℕ) (N : ℕ) : Finset ℕ :=
-  dilate 4 (centralLeft A N 0) ∪
-  dilate 4 (centralLeft A N 1) ∪
-  dilate 4 (centralLeft A N 2) ∪
-  dilate 3 (centralRight A N 2)
-
-lemma mediumPack_card (A : Finset ℕ) (N : ℕ) :
-    (mediumPack A N).card =
-      (centralLeft A N 0).card + (centralLeft A N 1).card +
-      (centralLeft A N 2).card + (centralRight A N 2).card := by
-  let D0 := dilate 4 (centralLeft A N 0)
-  let D1 := dilate 4 (centralLeft A N 1)
-  let D2 := dilate 4 (centralLeft A N 2)
-  let D3 := dilate 3 (centralRight A N 2)
-  have hresL (i : ℕ) (z : ℕ) (hz : z ∈ dilate 4 (centralLeft A N i)) :
-      (z : ZMod 12) = (4 * i : ℕ) := by
-    obtain ⟨b, hb, rfl⟩ := mem_dilate.mp hz
-    have hbmod := (mem_centralLeft.mp hb).2.2
-    have hm : 4 * b ≡ 4 * i [MOD 12] := by
-      have hbi : b ≡ i [MOD 3] := hbmod
-      simpa using hbi.mul_left' 4
-    exact (ZMod.natCast_eq_natCast_iff (4 * b) (4 * i) 12).mpr hm
-  have hresR (z : ℕ) (hz : z ∈ dilate 3 (centralRight A N 2)) :
-      (z : ZMod 12) = (6 : ℕ) := by
-    obtain ⟨b, hb, rfl⟩ := mem_dilate.mp hz
-    have hbmod := (mem_centralRight.mp hb).2.2
-    have hm : 3 * b ≡ 3 * 2 [MOD 12] := by
-      have hbi : b ≡ 2 [MOD 4] := hbmod
-      simpa using hbi.mul_left' 3
-    exact (ZMod.natCast_eq_natCast_iff (3 * b) 6 12).mpr (by simpa using hm)
-  have h01 : Disjoint D0 D1 := by
-    apply disjoint_of_zmod_ne (q := 12) (r := (0 : ZMod 12)) (s := (4 : ZMod 12))
+  have j : 1 < #O + #O - 1 := by omega
+  have α : q ∈ O + O := w (Ü.2 ⟨0, by omega, by simp⟩)
+  have p : q + d ∈ O + O := w (Ü.2 ⟨1, j, by simp⟩)
+  grind
+def Ě (k : ℕ) (S : Ψ ℕ) : Ψ ℕ :=
+  S.image λ x ↦ k * x
+@[simp] lemma Ź {k x} {S} :
+    x ∈ Ě k S ↔ ∃ y ∈ S, k * y = x := by
+  simp [Ě]
+lemma hG {k} (b : 0 < k) (S) :
+    #(Ě k S) = #S := by
+  apply eC
+  intro x y a
+  exact ē b a
+lemma ab {X Y : Ψ ℕ} {q : ℕ} {r s : Á q}
+    (a : r ≠ s) (d : ∀ x ∈ X, (x : Á q) = r)
+    (e : ∀ y ∈ Y, (y : Á q) = s) : É X Y := by
+  rw [Ë]
+  intro z b c
+  exact a ((d z b).symm.trans (e z c))
+noncomputable def œ (A : Ψ ℕ) (N : ℕ) : Ψ ℕ :=
+  Ě 4 (ú A N 0) ∪
+  Ě 4 (ú A N 1) ∪
+  Ě 4 (ú A N 2) ∪
+  Ě 3 (õ A N 2)
+lemma gu (A : Ψ ℕ) (N : ℕ) :
+    #(œ A N) =
+      #(ú A N 0) + #(ú A N 1) +
+      #(ú A N 2) + #(õ A N 2) := by
+  let C := Ě 4 (ú A N 0)
+  let k := Ě 4 (ú A N 1)
+  let B := Ě 4 (ú A N 2)
+  let E := Ě 3 (õ A N 2)
+  have c (i : ℕ) (z : ℕ) (a : z ∈ Ě 4 (ú A N i)) :
+      (z : Á 12) = (4 * i : ℕ) := by
+    obtain ⟨b, m, rfl⟩ := Ź.1 a
+    have e := (bq.1 m).2.2
+    have p : 4 * b ≡ 4 * i [MOD 12] := by
+      have h : b ≡ i [MOD 3] := e
+      simpa using h.mul_left' 4
+    exact (Ò (4 * b) (4 * i) 12).2 p
+  have d (z : ℕ) (a : z ∈ Ě 3 (õ A N 2)) :
+      (z : Á 12) = (6 : ℕ) := by
+    obtain ⟨b, m, rfl⟩ := Ź.1 a
+    have e := (bv.1 m).2.2
+    have p : 3 * b ≡ 3 * 2 [MOD 12] := by
+      have h : b ≡ 2 [MOD 4] := e
+      simpa using h.mul_left' 3
+    exact (Ò (3 * b) 6 12).2 (by simpa using p)
+  let n : É C k := by
+    apply ab (q := 12) (r := (0 : Á 12)) (s := (4 : Á 12))
     · decide
-    · intro z hz; simpa [D0] using hresL 0 z hz
-    · intro z hz; simpa [D1] using hresL 1 z hz
-  have h02 : Disjoint D0 D2 := by
-    apply disjoint_of_zmod_ne (q := 12) (r := (0 : ZMod 12)) (s := (8 : ZMod 12))
+    · intro z a; simpa [C] using c 0 z a
+    · intro z a; simpa [k] using c 1 z a
+  let t : É C B := by
+    apply ab (q := 12) (r := (0 : Á 12)) (s := (8 : Á 12))
     · decide
-    · intro z hz; simpa [D0] using hresL 0 z hz
-    · intro z hz; simpa [D2] using hresL 2 z hz
-  have h12 : Disjoint D1 D2 := by
-    apply disjoint_of_zmod_ne (q := 12) (r := (4 : ZMod 12)) (s := (8 : ZMod 12))
+    · intro z a; simpa [C] using c 0 z a
+    · intro z a; simpa [B] using c 2 z a
+  let u : É k B := by
+    apply ab (q := 12) (r := (4 : Á 12)) (s := (8 : Á 12))
     · decide
-    · intro z hz; simpa [D1] using hresL 1 z hz
-    · intro z hz; simpa [D2] using hresL 2 z hz
-  have h03 : Disjoint D0 D3 := by
-    apply disjoint_of_zmod_ne (q := 12) (r := (0 : ZMod 12)) (s := (6 : ZMod 12))
+    · intro z a; simpa [k] using c 1 z a
+    · intro z a; simpa [B] using c 2 z a
+  let l : É C E := by
+    apply ab (q := 12) (r := (0 : Á 12)) (s := (6 : Á 12))
     · decide
-    · intro z hz; simpa [D0] using hresL 0 z hz
-    · intro z hz; simpa [D3] using hresR z hz
-  have h13 : Disjoint D1 D3 := by
-    apply disjoint_of_zmod_ne (q := 12) (r := (4 : ZMod 12)) (s := (6 : ZMod 12))
+    · intro z a; simpa [C] using c 0 z a
+    · omega
+  let o : É k E := by
+    apply ab (q := 12) (r := (4 : Á 12)) (s := (6 : Á 12))
     · decide
-    · intro z hz; simpa [D1] using hresL 1 z hz
-    · intro z hz; simpa [D3] using hresR z hz
-  have h23 : Disjoint D2 D3 := by
-    apply disjoint_of_zmod_ne (q := 12) (r := (8 : ZMod 12)) (s := (6 : ZMod 12))
+    · intro z a; simpa [k] using c 1 z a
+    · omega
+  let v : É B E := by
+    apply ab (q := 12) (r := (8 : Á 12)) (s := (6 : Á 12))
     · decide
-    · intro z hz; simpa [D2] using hresL 2 z hz
-    · intro z hz; simpa [D3] using hresR z hz
-  have h012 : Disjoint (D0 ∪ D1) D2 := by
-    rw [Finset.disjoint_left]
-    intro z hz hz2
-    simp only [Finset.mem_union] at hz
-    rcases hz with hz | hz
-    · exact (Finset.disjoint_left.mp h02) hz hz2
-    · exact (Finset.disjoint_left.mp h12) hz hz2
-  have h0123 : Disjoint (D0 ∪ D1 ∪ D2) D3 := by
-    rw [Finset.disjoint_left]
-    intro z hz hz3
-    simp only [Finset.mem_union] at hz
-    rcases hz with (hz | hz) | hz
-    · exact (Finset.disjoint_left.mp h03) hz hz3
-    · exact (Finset.disjoint_left.mp h13) hz hz3
-    · exact (Finset.disjoint_left.mp h23) hz hz3
-  change (D0 ∪ D1 ∪ D2 ∪ D3).card = _
-  rw [card_union_of_disjoint h0123, card_union_of_disjoint h012,
-    card_union_of_disjoint h01]
-  simp [D0, D1, D2, D3, card_dilate]
-
-lemma mediumPack_subset_even_interval {A : Finset ℕ} {N : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N) :
-    mediumPack A N ⊆ zmodFiber (Icc (4 * N / 3 + 1) (2 * N)) (0 : ZMod 2) := by
-  intro z hz
-  simp only [mediumPack, Finset.mem_union] at hz
-  rcases hz with ((hz | hz) | hz) | hz
-  · obtain ⟨b, hb, rfl⟩ := mem_dilate.mp hz
-    have hb' := mem_centralLeft.mp hb
-    have hbW := mem_ratSection.mp (centralImage_subset_window hP hsub hb'.1)
-    apply mem_zmodFiber.mpr
+    · intro z a; simpa [B] using c 2 z a
+    · omega
+  let j : É (C ∪ k) B := by intros;simp_all
+  let f : É (C ∪ k ∪ B) E := by intros;simp_all
+  change #(C ∪ k ∪ B ∪ E) = _
+  rw [Ó f, Ó j,
+    Ó n]
+  simp [C, k, B, E, hG]
+lemma f9 {A} {N}
+    (g : Γ A) (c : A ⊆ À 1 N) :
+    œ A N ⊆ Ì (À (4 * N / 3 + 1) (2 * N)) (0 : Á 2) := by
+  intro z d
+  simp only [œ, ĥ] at d
+  rcases d with ((d | d) | d) | d
+  · obtain ⟨b, e, rfl⟩ := Ź.1 d
+    have a := bq.1 e
+    have f := Ē.1 (Ġ g c a.1)
+    apply Ê.2
     constructor
-    · exact mem_Icc.mpr ⟨by omega, by omega⟩
-    · rw [ZMod.natCast_eq_zero_iff]
+    · exact Ű.2 ⟨by omega, by omega⟩
+    · rw [â]
       exact ⟨2 * b, by omega⟩
-  · obtain ⟨b, hb, rfl⟩ := mem_dilate.mp hz
-    have hb' := mem_centralLeft.mp hb
-    have hbW := mem_ratSection.mp (centralImage_subset_window hP hsub hb'.1)
-    apply mem_zmodFiber.mpr
+  · obtain ⟨b, e, rfl⟩ := Ź.1 d
+    have a := bq.1 e
+    have f := Ē.1 (Ġ g c a.1)
+    apply Ê.2
     constructor
-    · exact mem_Icc.mpr ⟨by omega, by omega⟩
-    · rw [ZMod.natCast_eq_zero_iff]
+    · exact Ű.2 ⟨by omega, by omega⟩
+    · rw [â]
       exact ⟨2 * b, by omega⟩
-  · obtain ⟨b, hb, rfl⟩ := mem_dilate.mp hz
-    have hb' := mem_centralLeft.mp hb
-    have hbW := mem_ratSection.mp (centralImage_subset_window hP hsub hb'.1)
-    apply mem_zmodFiber.mpr
+  · obtain ⟨b, e, rfl⟩ := Ź.1 d
+    have a := bq.1 e
+    have f := Ē.1 (Ġ g c a.1)
+    apply Ê.2
     constructor
-    · exact mem_Icc.mpr ⟨by omega, by omega⟩
-    · rw [ZMod.natCast_eq_zero_iff]
+    · exact Ű.2 ⟨by omega, by omega⟩
+    · rw [â]
       exact ⟨2 * b, by omega⟩
-  · obtain ⟨b, hb, rfl⟩ := mem_dilate.mp hz
-    have hb' := mem_centralRight.mp hb
-    have hbW := mem_ratSection.mp (centralImage_subset_window hP hsub hb'.1)
-    apply mem_zmodFiber.mpr
+  · obtain ⟨b, e, rfl⟩ := Ź.1 d
+    have a := bv.1 e
+    have f := Ē.1 (Ġ g c a.1)
+    apply Ê.2
     constructor
-    · exact mem_Icc.mpr ⟨by omega, by omega⟩
-    · rw [ZMod.natCast_eq_zero_iff]
-      rw [Nat.dvd_iff_mod_eq_zero]
-      have hbmod : b % 4 = 2 := by simpa using hb'.2.2
+    · exact Ű.2 ⟨by omega, by omega⟩
+    · rw [â]
+      rw [Ð]
+      let h : b % 4 = 2 := by simpa using a.2.2
       omega
-
-lemma mediumPack_disjoint_sumset {A O : Finset ℕ} {N : ℕ}
-    (hP : IsForbiddenTripleFree A) (_hsub : A ⊆ Icc 1 N)
-    (hO : O ⊆ highThird A N) : Disjoint (mediumPack A N) (O + O) := by
-  have hHigh : ∀ x ∈ highThird A N, x ∈ A ∧ 2 * N / 3 < x := by
-    intro x hx
-    have hx' := mem_highThird.mp hx
-    exact ⟨hx'.1, by omega⟩
-  have hSum : O + O ⊆ highThird A N + highThird A N := by
-    exact Finset.add_subset_add hO hO
-  have hB (k : ℕ) (B₀ : Finset ℕ) (hB₀ : B₀ ⊆ centralImage A N) :
-      ∀ b ∈ B₀, ∃ a ∈ A, a ≤ 2 * N / 3 ∧ a ∣ k * b := by
-    intro b hb
-    obtain ⟨a, haA, haN, hab⟩ := centralImage_has_low_divisor (hB₀ hb)
-    exact ⟨a, haA, by omega, hab.mul_left k⟩
-  have hD0 := mul_image_disjoint_sumset hP
-    (hB 4 (centralLeft A N 0) (filter_subset _ _)) hHigh hSum
-  have hD1 := mul_image_disjoint_sumset hP
-    (hB 4 (centralLeft A N 1) (filter_subset _ _)) hHigh hSum
-  have hD2 := mul_image_disjoint_sumset hP
-    (hB 4 (centralLeft A N 2) (filter_subset _ _)) hHigh hSum
-  have hD3 := mul_image_disjoint_sumset hP
-    (hB 3 (centralRight A N 2) (filter_subset _ _)) hHigh hSum
-  rw [Finset.disjoint_left]
-  intro z hz hzO
-  simp only [mediumPack, Finset.mem_union] at hz
-  rcases hz with ((hz | hz) | hz) | hz
-  · exact (Finset.disjoint_left.mp hD0) hz hzO
-  · exact (Finset.disjoint_left.mp hD1) hz hzO
-  · exact (Finset.disjoint_left.mp hD2) hz hzO
-  · exact (Finset.disjoint_left.mp hD3) hz hzO
-
-lemma selfSum_subset_even_interval {A O : Finset ℕ} {N : ℕ}
-    (hsub : A ⊆ Icc 1 N) (hO : O ⊆ highThird A N)
-    (heven : ∀ z ∈ O + O, 2 ∣ z) :
-    O + O ⊆ zmodFiber (Icc (4 * N / 3 + 1) (2 * N)) (0 : ZMod 2) := by
-  intro z hz
-  simp only [Finset.mem_add] at hz
-  obtain ⟨x, hx, y, hy, rfl⟩ := hz
-  have hx' := mem_highThird.mp (hO hx)
-  have hy' := mem_highThird.mp (hO hy)
-  have hxN := (mem_Icc.mp (hsub hx'.1)).2
-  have hyN := (mem_Icc.mp (hsub hy'.1)).2
-  apply mem_zmodFiber.mpr
-  refine ⟨mem_Icc.mpr ⟨by omega, by omega⟩, ?_⟩
-  rw [ZMod.natCast_eq_zero_iff]
-  exact heven (x + y) (Finset.add_mem_add hx hy)
-
-lemma medium_done_of_sumset_growth {A O : Finset ℕ} {N : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N)
-    (hmedium : N + 144 ≤ 6 * (highThird A N).card)
-    (hO : O ⊆ highThird A N)
-    (hOlarge : (highThird A N).card ≤ 2 * O.card)
-    (heven : ∀ z ∈ O + O, 2 ∣ z)
-    (hgrowth : 3 * O.card ≤ (O + O).card + 3)
-    (hsmall0 : 6 * (centralRight A N 0).card < (centralImage A N).card + 12)
-    (hsmall1 : 6 * (centralRight A N 1).card < (centralImage A N).card + 12)
-    (hsmall3 : 6 * (centralRight A N 3).card < (centralImage A N).card + 12) :
-    3 * A.card ≤ N := by
-  let U := zmodFiber (Icc (4 * N / 3 + 1) (2 * N)) (0 : ZMod 2)
-  have hDU : mediumPack A N ⊆ U := mediumPack_subset_even_interval hP hsub
-  have hOU : O + O ⊆ U := selfSum_subset_even_interval hsub hO heven
-  have hdisj : Disjoint (mediumPack A N) (O + O) :=
-    mediumPack_disjoint_sumset hP hsub hO
-  have hcapacity := card_add_card_le_of_disjoint_subsets hdisj hDU hOU
-  have hUI : U ⊆ Icc (4 * N / 3 + 1) (2 * N) := filter_subset _ _
-  have hUres : ∀ z ∈ U, (z : ZMod 2) = (0 : ZMod 2) := by
-    intro z hz
-    exact (mem_zmodFiber.mp hz).2
-  have hUcap := mul_card_fixed_zmod_le (0 : ZMod 2) hUI hUres
-  have hDcard := mediumPack_card A N
-  have hpartition := card_centralImage_eq_slices A N
-  have hAcard := card_centralImage_add_high hP hsub
-  change (mediumPack A N).card + (O + O).card ≤ U.card at hcapacity
-  change 2 * U.card ≤ (2 * N + 2) - (4 * N / 3 + 1) at hUcap
-  omega
-
-def quotientPart (S : Finset ℕ) (k : ℕ) : Finset ℕ :=
-  (S.filter fun z ↦ k ∣ z).image fun z ↦ z / k
-
-@[simp] lemma mem_quotientPart {S : Finset ℕ} {k x : ℕ} :
-    x ∈ quotientPart S k ↔ ∃ z ∈ S, k ∣ z ∧ z / k = x := by
-  simp only [quotientPart, Finset.mem_image, Finset.mem_filter]
-  constructor
-  · rintro ⟨z, ⟨hzS, hkz⟩, hzx⟩
-    exact ⟨z, hzS, hkz, hzx⟩
-  · rintro ⟨z, hzS, hkz, hzx⟩
-    exact ⟨z, ⟨hzS, hkz⟩, hzx⟩
-
-lemma card_quotientPart {S : Finset ℕ} {k : ℕ} (_hk : 0 < k) :
-    (quotientPart S k).card = (S.filter fun z ↦ k ∣ z).card := by
-  apply Finset.card_image_iff.mpr
-  intro x hx y hy hxy
-  change x ∈ S.filter (fun z ↦ k ∣ z) at hx
-  change y ∈ S.filter (fun z ↦ k ∣ z) at hy
-  have hxmul : k * (x / k) = x := Nat.mul_div_cancel' (Finset.mem_filter.mp hx).2
-  have hymul : k * (y / k) = y := Nat.mul_div_cancel' (Finset.mem_filter.mp hy).2
-  calc
-    x = k * (x / k) := hxmul.symm
-    _ = k * (y / k) := congrArg (fun z ↦ k * z) (by simpa using hxy)
-    _ = y := hymul
-
-lemma quotientPart_spec {S : Finset ℕ} {k x : ℕ} (hx : x ∈ quotientPart S k) :
+lemma gQ {A O} {N}
+    (h : Γ A) (_hsub : A ⊆ À 1 N)
+    (q : O ⊆ Ç A N) : É (œ A N) (O + O) := by
+  let c : ∀ x ∈ Ç A N, x ∈ A ∧ 2 * N / 3 < x := by
+    intro x r
+    let p := ü.1 r
+    exact ⟨p.1, by omega⟩
+  let d : O + O ⊆ Ç A N + Ç A N := by
+    exact Ś q q
+  let g (k : ℕ) (C : Ψ ℕ) (v : C ⊆ à A N) :
+      ∀ b ∈ C, ∃ a ∈ A, a ≤ 2 * N / 3 ∧ a ∣ k * b := by
+    intro b t
+    let ⟨a, j, s, m⟩ := bx (v t)
+    exact ⟨a, j, by omega, m.mul_left k⟩
+  let i := aE h
+    (g 4 (ú A N 0) (Ä _ _)) c d
+  let o := aE h
+    (g 4 (ú A N 1) (Ä _ _)) c d
+  let n := aE h
+    (g 4 (ú A N 2) (Ä _ _)) c d
+  let l := aE h
+    (g 3 (õ A N 2) (Ä _ _)) c d
+  rw [Ë]
+  intro z e f
+  simp only [œ, ĥ] at e
+  rcases e with ((e | e) | e) | e
+  · exact (Ë.1 i) e f
+  · exact (Ë.1 o) e f
+  · exact (Ë.1 n) e f
+  · exact (Ë.1 l) e f
+lemma f1 {A O : Ψ ℕ} {N}
+    (a : A ⊆ À 1 N) (h : O ⊆ Ç A N)
+    (b : ∀ z ∈ O + O, 2 ∣ z) :
+    O + O ⊆ Ì (À (4 * N / 3 + 1) (2 * N)) (0 : Á 2) := by
+  intro z f
+  simp [Ą] at f
+  obtain ⟨x, e, y, g, rfl⟩ := f
+  have d := ü.1 (h e)
+  have c := ü.1 (h g)
+  have j := (Ű.1 (a d.1)).2
+  let i := (Ű.1 (a c.1)).2
+  apply Ê.2
+  refine ⟨Ű.2 ⟨by omega, by omega⟩, ?_⟩
+  rw [â]
+  exact b (x + y) (ç e g)
+lemma ib {A O : Ψ ℕ} {N : ℕ}
+    (s : Γ A) (b : A ⊆ À 1 N)
+    (m : N + 144 ≤ 6 * #(Ç A N))
+    (t : O ⊆ Ç A N)
+    (i : #(Ç A N) ≤ 2 * #O)
+    (e : ∀ z ∈ O + O, 2 ∣ z)
+    (j : 3 * #O ≤ #(O + O) + 3)
+    (l : 6 * #(õ A N 0) < #(à A N) + 12)
+    (h : 6 * #(õ A N 1) < #(à A N) + 12)
+    (k : 6 * #(õ A N 3) < #(à A N) + 12) :
+    3 * #A ≤ N := by
+  let U := Ì (À (4 * N / 3 + 1) (2 * N)) (0 : Á 2)
+  let d : É (œ A N) (O + O) :=
+    gQ s b t
+  let a := Ũ d (f9 s b) (f1 b t e)
+  let q : U ⊆ À (4 * N / 3 + 1) (2 * N) := Ä _ _
+  let f : ∀ z ∈ U, (z : Á 2) = (0 : Á 2) := by
+    intro z u
+    exact (Ê.1 u).2
+  let g := Û (0 : Á 2) q f
+  let n := gu A N
+  let c := gY A N
+  let o := Ő s b
+  grind
+def Ī (S : Ψ ℕ) (k : ℕ) : Ψ ℕ :=
+  (S.filter λ z ↦ k ∣ z).image λ z ↦ z / k
+@[simp] lemma Ľ {S} {k x} :
+    x ∈ Ī S k ↔ ∃ z ∈ S, k ∣ z ∧ z / k = x := by
+  simp [Ī, ű, Ŋ]
+  constructor <;> tauto
+lemma bh {S : Ψ ℕ} {k} (_hk : 0 < k) :
+    #(Ī S k) = #(S.filter λ z ↦ k ∣ z) := by
+  apply Ŝ.2
+  intro x d y e c
+  simp_all
+lemma Ċ {S} {k x} (d : x ∈ Ī S k) :
     k * x ∈ S := by
-  obtain ⟨z, hzS, hkz, rfl⟩ := mem_quotientPart.mp hx
-  have heq : k * (z / k) = z := Nat.mul_div_cancel' hkz
-  rwa [heq]
-
-lemma div_terms_natAP_lower {q len k p e : ℕ} (hp : 0 < p) (he : e < p)
-    (hbase : k ∣ q + 2 * e) (hstep : k ∣ 2 * p) :
-    len / p ≤ ((natAP q 2 len).filter fun z ↦ k ∣ z).card := by
-  let I := range (len / p)
-  let f : ℕ → ℕ := fun t ↦ q + 2 * (e + p * t)
-  have hinj : Set.InjOn f I := by
-    intro x hx y hy hxy
-    dsimp [f] at hxy
-    have h₁ : e + p * x = e + p * y := Nat.eq_of_mul_eq_mul_left (by omega) <|
-      Nat.add_left_cancel hxy
-    have h₂ : p * x = p * y := Nat.add_left_cancel h₁
-    exact Nat.eq_of_mul_eq_mul_left hp h₂
-  have himage : I.image f ⊆ (natAP q 2 len).filter fun z ↦ k ∣ z := by
-    intro z hz
-    simp only [Finset.mem_image] at hz
-    obtain ⟨t, ht, rfl⟩ := hz
-    have ht' : t < len / p := by simpa [I] using ht
-    have hindex : e + p * t < len := by
-      have hsucc : t + 1 ≤ len / p := by omega
-      have hmul : p * (t + 1) ≤ p * (len / p) := Nat.mul_le_mul_left p hsucc
-      have hdiv : p * (len / p) ≤ len := Nat.mul_div_le len p
+  obtain ⟨z, c, b, rfl⟩ := Ľ.1 d
+  rwa [Ŵ b]
+lemma dT {q len k p e : ℕ} (w : 0 < p) (r : e < p)
+    (d : k ∣ q + 2 * e) (c : k ∣ 2 * p) :
+    len / p ≤ #((Í q 2 len).filter λ z ↦ k ∣ z) := by
+  let I := ś (len / p)
+  let f : ℕ → ℕ := λ t ↦ q + 2 * (e + p * t)
+  let m : ă f I := by
+    intro x γ y δ l
+    dsimp [f] at l
+    have j : e + p * x = e + p * y := ē (by omega) <|
+      bz l
+    have A : p * x = p * y := bz j
+    exact ē w A
+  let a : (ů f I) ⊆ (Í q 2 len).filter λ z ↦ k ∣ z := by
+    intro z n
+    simp [ű] at n
+    obtain ⟨t, β, rfl⟩ := n
+    have s : t < len / p := by simpa [I] using β
+    have b : e + p * t < len := by
+      have g : t + 1 ≤ len / p := by omega
       calc
-        e + p * t < p + p * t := Nat.add_lt_add_right he (p * t)
+        e + p * t < p + p * t := Nat.add_lt_add_right r (p * t)
         _ = p * (t + 1) := by ring
-        _ ≤ len := hmul.trans hdiv
-    apply Finset.mem_filter.mpr
+        _ ≤ len := (ň (È p g) (cC len p))
+    apply Ŋ.2
     constructor
-    · exact mem_natAP.mpr ⟨e + p * t, hindex, rfl⟩
-    · obtain ⟨u, hu⟩ := hbase
-      obtain ⟨v, hv⟩ := hstep
+    · exact Ü.2 ⟨e + p * t, b, rfl⟩
+    · let ⟨u, α⟩ := d
+      let ⟨v, o⟩ := c
       refine ⟨u + v * t, ?_⟩
-      dsimp [f]
       calc
         q + 2 * (e + p * t) = (q + 2 * e) + (2 * p) * t := by ring
-        _ = k * u + (k * v) * t := by rw [hu, hv]
+        _ = k * u + (k * v) * t := by rw [α, o]
         _ = k * (u + v * t) := by ring
   calc
-    len / p = I.card := by simp [I]
-    _ = (I.image f).card := (Finset.card_image_iff.mpr hinj).symm
-    _ ≤ _ := card_le_card himage
-
-lemma exists_four_offset {q : ℕ} (hq : 2 ∣ q) :
+    len / p = #I := by simp [I]
+    _ = #(ů f I) := (Ŝ.2 m).symm
+    _ ≤ _ := Å a
+lemma f5 {q} (c : 2 ∣ q) :
     ∃ e < 2, 4 ∣ q + 2 * e := by
-  rw [Nat.dvd_iff_mod_eq_zero] at hq
-  have hq4 : q % 4 < 4 := Nat.mod_lt _ (by omega)
-  have hrel : q % 2 = (q % 4) % 2 := by
-    exact (Nat.mod_mod_of_dvd q (by omega : 2 ∣ 4)).symm
-  interval_cases h : q % 4 <;> simp at hrel
-  · exact ⟨0, by omega, by rw [Nat.dvd_iff_mod_eq_zero, Nat.add_mod]; simp [h]⟩
+  rw [Ð] at c
+  have b : q % 4 < 4 := á _ (by omega)
+  have a : q % 2 = (q % 4) % 2 := by simp
+  interval_cases h : q % 4 <;> simp at a
+  · exact ⟨0, by omega, by rw [Ð, ý]; simp [h]⟩
   · omega
-  · exact ⟨1, by omega, by rw [Nat.dvd_iff_mod_eq_zero, Nat.add_mod]; simp [h]⟩
+  · exact ⟨1, by omega, by rw [Ð, ý]; simp [h]⟩
   · omega
-
-lemma exists_three_offset (q : ℕ) : ∃ e < 3, 3 ∣ q + 2 * e := by
-  have hq3 : q % 3 < 3 := Nat.mod_lt _ (by omega)
+lemma gz (q) : ∃ e < 3, 3 ∣ q + 2 * e := by
+  have a : q % 3 < 3 := á _ (by omega)
   interval_cases h : q % 3
-  · exact ⟨0, by omega, by rw [Nat.dvd_iff_mod_eq_zero, Nat.add_mod]; simp [h]⟩
-  · exact ⟨1, by omega, by rw [Nat.dvd_iff_mod_eq_zero, Nat.add_mod]; simp [h]⟩
-  · exact ⟨2, by omega, by rw [Nat.dvd_iff_mod_eq_zero, Nat.add_mod]; simp [h]⟩
-
-lemma natAP_div_four_lower {q len : ℕ} (hq : 2 ∣ q) :
-    len / 2 ≤ ((natAP q 2 len).filter fun z ↦ 4 ∣ z).card := by
-  obtain ⟨e, he, hdiv⟩ := exists_four_offset hq
-  exact div_terms_natAP_lower (by omega) he hdiv (by norm_num)
-
-lemma natAP_div_three_lower (q len : ℕ) :
-    len / 3 ≤ ((natAP q 2 len).filter fun z ↦ 3 ∣ z).card := by
-  obtain ⟨e, he, hdiv⟩ := exists_three_offset q
-  exact div_terms_natAP_lower (by omega) he hdiv (by norm_num)
-
-lemma centralImage_disjoint_quotientPart {A H S : Finset ℕ} {N k : ℕ}
-    (hP : IsForbiddenTripleFree A)
-    (hH : ∀ x ∈ H, x ∈ A ∧ 2 * N / 3 < x) (hS : S ⊆ H + H) :
-    Disjoint (centralImage A N) (quotientPart S k) := by
-  rw [Finset.disjoint_left]
-  intro x hxB hxQ
-  obtain ⟨a, haA, haN, hax⟩ := centralImage_has_low_divisor hxB
-  have hkx : k * x ∈ S := quotientPart_spec hxQ
-  have hsum := hS hkx
-  simp only [Finset.mem_add] at hsum
-  obtain ⟨b, hb, c, hc, hbc⟩ := hsum
-  have hb' := hH b hb
-  have hc' := hH c hc
-  apply hP.not_dvd_add haA hb'.1 hc'.1 (by omega) (by omega)
-  rw [hbc]
-  exact hax.mul_left k
-
-lemma medium_done_of_long_AP {A O : Finset ℕ} {N q : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N)
-    (hmedium : N + 144 ≤ 6 * (highThird A N).card)
-    (hupper : 9 * (highThird A N).card < 2 * N + 12)
-    (hO : O ⊆ highThird A N)
-    (hOlarge : (highThird A N).card ≤ 2 * O.card)
-    (heven : ∀ z ∈ O + O, 2 ∣ z)
-    (hQfull : natAP q 2 (O.card + O.card - 1) ⊆ O + O) :
-    3 * A.card ≤ N + 6 := by
-  let H := highThird A N
-  let Q := natAP q 2 (H.card - 1)
-  let Q3 := quotientPart Q 3
-  let Q4 := quotientPart Q 4
-  let Ap := Q3 ∪ Q4
-  let R := zmodFiber (H + H) (3 : ZMod 6)
-  let D := quotientPart R 3
-  let C := Ap ∪ D
-  change N + 144 ≤ 6 * H.card at hmedium
-  change 9 * H.card < 2 * N + 12 at hupper
-  change O ⊆ H at hO
-  change H.card ≤ 2 * O.card at hOlarge
-  have hHpos : 24 ≤ H.card := by
+  · exact ⟨0, by omega, by rw [Ð, ý]; simp [h]⟩
+  · exact ⟨1, by omega, by rw [Ð, ý]; simp [h]⟩
+  · exact ⟨2, by omega, by rw [Ð, ý]; simp [h]⟩
+lemma ga {q len} (c : 2 ∣ q) :
+    len / 2 ≤ #((Í q 2 len).filter λ z ↦ 4 ∣ z) := by
+  let ⟨e, b, a⟩ := f5 c
+  exact dT (by omega) b a (by norm_num)
+lemma fy (q len) :
+    len / 3 ≤ #((Í q 2 len).filter λ z ↦ 3 ∣ z) := by
+  let ⟨e, b, a⟩ := gz q
+  exact dT (by omega) b a (by norm_num)
+lemma c9 {A H S : Ψ ℕ} {N k}
+    (r : Γ A)
+    (n : ∀ x ∈ H, x ∈ A ∧ 2 * N / 3 < x) (hS : S ⊆ H + H) :
+    É (à A N) (Ī S k) := by
+  rw [Ë]
+  intro x l g
+  let ⟨a, e, p, i⟩ := bx l
+  let h:= Ċ g
+  let d := hS h
+  simp [Ą] at d
+  let ⟨b, q, c, o, j⟩ := d
+  let f := n b q
+  let m := n c o
+  apply r.q6 e f.1 m.1 (by omega) (by omega)
+  grind
+lemma i4 {A O : Ψ ℕ} {N q : ℕ}
+    (Ε : Γ A) (ζ : A ⊆ À 1 N)
+    (n : N + 144 ≤ 6 * #(Ç A N))
+    (υ : 9 * #(Ç A N) < 2 * N + 12)
+    (Η : O ⊆ Ç A N)
+    (μ : #(Ç A N) ≤ 2 * #O)
+    (κ : ∀ z ∈ O + O, 2 ∣ z)
+    (σ : Í q 2 (#O + #O - 1) ⊆ O + O) :
+    3 * #A ≤ N + 6 := by
+  let H := Ç A N
+  let Q := Í q 2 (#H - 1)
+  let Α := Ī Q 3
+  let Β := Ī Q 4
+  let Δ := Α ∪ Β
+  let R := Ì (H + H) (3 : Á 6)
+  let D := Ī R 3
+  let C := Δ ∪ D
+  change N + 144 ≤ 6 * #H at n
+  change 9 * #H < 2 * N + 12 at υ
+  change O ⊆ H at Η
+  change #H ≤ 2 * #O at μ
+  let Ô : 24 ≤ #H := by
     omega
-  have hQsub : Q ⊆ O + O := by
-    intro z hz
-    obtain ⟨j, hj, rfl⟩ := mem_natAP.mp hz
-    apply hQfull
-    apply mem_natAP.mpr
-    exact ⟨j, by change j < H.card - 1 at hj; omega, rfl⟩
-  have hHI : H ⊆ Icc (2 * N / 3 + 1) N := highThird_subset_interval hsub
-  have hQHI : Q ⊆ H + H := hQsub.trans (Finset.add_subset_add hO hO)
-  have hQI : Q ⊆ Icc (4 * N / 3 + 1) (2 * N) := by
-    intro z hz
-    have hsum := hQHI hz
-    simp only [Finset.mem_add] at hsum
-    obtain ⟨x, hx, y, hy, rfl⟩ := hsum
-    have hxI := mem_Icc.mp (hHI hx)
-    have hyI := mem_Icc.mp (hHI hy)
-    exact mem_Icc.mpr ⟨by omega, by omega⟩
-  have hqQ : q ∈ Q := by
-    apply mem_natAP.mpr
+  have s : Q ⊆ O + O := by
+    intro z Ζ
+    obtain ⟨j, Υ, rfl⟩ := Ü.1 Ζ
+    apply σ
+    apply Ü.2
+    exact ⟨j, by change j < #H - 1 at Υ; omega, rfl⟩
+  let t:= ċ ζ
+  let ν:= (ň s (Ś Η Η))
+  let ψ : Q ⊆ À (4 * N / 3 + 1) (2 * N) := by
+    intro z Ζ
+    have B := ν Ζ
+    simp [Ą] at B
+    obtain ⟨x, δ, y, Ã, rfl⟩ := B
+    have Ö := Ű.1 (t δ)
+    have Î := Ű.1 (t Ã)
+    exact Ű.2 ⟨by omega, by omega⟩
+  let W : q ∈ Q := by
+    apply Ü.2
     exact ⟨0, by omega, by simp⟩
-  have hqeven : 2 ∣ q := heven q (hQsub hqQ)
-  have hQcard : Q.card = H.card - 1 := by
-    simpa [Q] using card_natAP (a := q) (d := 2) (len := H.card - 1) (by omega)
-  have hQ4card : H.card ≤ 2 * Q4.card + 2 := by
-    have h := natAP_div_four_lower (q := q) (len := H.card - 1) hqeven
-    rw [← card_quotientPart (S := Q) (k := 4) (by omega)] at h
-    change (H.card - 1) / 2 ≤ Q4.card at h
+  let τ:= κ q (s W)
+  let Ñ : #Q = #H - 1 := by
+    simpa [Q] using aB (a := q) (d := 2) (len := #H - 1) (by omega)
+  let X : #H ≤ 2 * #Β + 2 := by
+    let h := ga (q := q) (len := #H - 1) τ
+    rw [← bh (S := Q) (k := 4) (by omega)] at h
+    change (#H - 1) / 2 ≤ #Β at h
     omega
-  have hQ3card : H.card ≤ 3 * Q3.card + 3 := by
-    have h := natAP_div_three_lower q (H.card - 1)
-    rw [← card_quotientPart (S := Q) (k := 3) (by omega)] at h
-    change (H.card - 1) / 3 ≤ Q3.card at h
+  let U : #H ≤ 3 * #Α + 3 := by
+    let h := fy q (#H - 1)
+    rw [← bh (S := Q) (k := 3) (by omega)] at h
+    change (#H - 1) / 3 ≤ #Α at h
     omega
-  have hQ34disj : Disjoint Q3 Q4 := by
-    rw [Finset.disjoint_left]
-    intro x hx3 hx4
-    have h3x : 3 * x ∈ Q := quotientPart_spec hx3
-    have h4x : 4 * x ∈ Q := quotientPart_spec hx4
-    obtain ⟨j3, hj3, heq3⟩ := mem_natAP.mp h3x
-    obtain ⟨j4, hj4, heq4⟩ := mem_natAP.mp h4x
-    have hqI := mem_Icc.mp (hQI hqQ)
-    have hfloor : 4 * N ≤ 3 * (4 * N / 3 + 1) := by omega
-    change j3 < H.card - 1 at hj3
-    change j4 < H.card - 1 at hj4
-    change q + 2 * j3 = 3 * x at heq3
-    change q + 2 * j4 = 4 * x at heq4
+  let α : É Α Β := by
+    rw [Ë]
+    intro x l i
+    let Τ:= Ċ l
+    let Ξ:= Ċ i
+    let ⟨j3, hj3, T⟩ := Ü.1 Τ
+    let ⟨j4, hj4, P⟩ := Ü.1 Ξ
+    let Ï := Ű.1 (ψ W)
+    change j3 < #H - 1 at hj3
+    change j4 < #H - 1 at hj4
+    change q + 2 * j3 = 3 * x at T
+    change q + 2 * j4 = 4 * x at P
     omega
-  have hApcard : Ap.card = Q3.card + Q4.card := by
-    change (Q3 ∪ Q4).card = _
-    exact card_union_of_disjoint hQ34disj
-  have hHinterval : H ⊆ Icc (2 * N / 3 + 1)
+  let Z : #Δ = #Α + #Β := by
+    exact Ó α
+  let m : H ⊆ À (2 * N / 3 + 1)
       (2 * N / 3 + (N - 2 * N / 3)) := by
-    simpa [H, Nat.add_sub_of_le (by omega : 2 * N / 3 ≤ N)] using hHI
-  have hdenseCond : (N - 2 * N / 3) + 6 ≤ 2 * H.card := by
-    change N + 144 ≤ 6 * H.card at hmedium
-    omega
-  have hRdense := dense_residue_Icc (q := 6) (by omega) hHinterval hdenseCond
-    (3 : ZMod 6)
-  have hDcard : D.card = R.card := by
-    change (quotientPart R 3).card = R.card
-    rw [card_quotientPart (S := R) (k := 3) (by omega)]
-    apply congrArg Finset.card
+    simpa [H, aP (by omega : 2 * N / 3 ≤ N)] using t
+  let o : (N - 2 * N / 3) + 6 ≤ 2 * #H := by omega
+  let θ := dR (q := 6) (by omega) m o
+    (3 : Á 6)
+  let Õ : #D = #R := by
+    rw [bh (S := R) (k := 3) (by omega)]
+    apply Ø cD
     ext z
-    simp only [Finset.mem_filter]
+    simp only [Ŋ]
     constructor
-    · exact fun h ↦ h.1
-    · intro hzR
-      refine ⟨hzR, ?_⟩
-      have hmodZ := (mem_zmodFiber.mp hzR).2
-      have hmod : z % 6 = 3 :=
-        (ZMod.natCast_eq_natCast_iff z 3 6).mp hmodZ
-      rw [Nat.dvd_iff_mod_eq_zero]
-      have hrel : z % 3 = (z % 6) % 3 :=
-        (Nat.mod_mod_of_dvd z (by omega : 3 ∣ 6)).symm
+    · exact λ h ↦ h.1
+    · intro V
+      refine ⟨V, ?_⟩
+      let f := (Ê.1 V).2
+      let E : z % 6 = 3 :=
+        (Ò z 3 6).1 f
+      rw [Ð]
+      let Æ : z % 3 = (z % 6) % 3 :=
+        (e1 z (by omega : 3 ∣ 6)).symm
       omega
-  have hDQ3 : Disjoint D Q3 := by
-    rw [Finset.disjoint_left]
-    intro x hxD hx3
-    have h3D : 3 * x ∈ R := quotientPart_spec hxD
-    have h3Q : 3 * x ∈ Q := quotientPart_spec hx3
-    have hmodZ := (mem_zmodFiber.mp h3D).2
-    have hmod : (3 * x) % 6 = 3 := by
-      have hm := (ZMod.natCast_eq_natCast_iff (3 * x) 3 6).mp hmodZ
-      exact hm
-    have he : 2 ∣ 3 * x := heven (3 * x) (hQsub h3Q)
-    rw [Nat.dvd_iff_mod_eq_zero] at he
+  let Y : É D Α := by
+    rw [Ë]
+    intro x w l
+    let Ν:= Ċ w
+    let Â:= Ċ l
+    let f := (Ê.1 Ν).2
+    let E : (3 * x) % 6 = 3 := by
+      let Λ := (Ò (3 * x) 3 6).1 f
+      exact Λ
+    let Χ:= κ (3 * x) (s Â)
+    rw [Ð] at Χ
     omega
-  let K := Ap ∩ D
-  have hKsubQ4 : K ⊆ Q4 := by
-    intro x hx
-    have hx' := Finset.mem_inter.mp hx
-    have hxAp : x ∈ Ap := hx'.1
-    change x ∈ Q3 ∪ Q4 at hxAp
-    simp only [Finset.mem_union] at hxAp
-    rcases hxAp with hx3 | hx4
-    · exact False.elim ((Finset.disjoint_left.mp hDQ3) hx'.2 hx3)
-    · exact hx4
-  have hKsubD : K ⊆ D := by
-    exact fun _ hx ↦ (Finset.mem_inter.mp hx).2
-  have hKI : K ⊆ zmodFiber (Icc (4 * N / 9 + 1) (N / 2)) (1 : ZMod 2) := by
-    intro x hx
-    have hx4 := hKsubQ4 hx
-    have hxD := hKsubD hx
-    have h4Q : 4 * x ∈ Q := quotientPart_spec hx4
-    have h3R : 3 * x ∈ R := quotientPart_spec hxD
-    have h4I := mem_Icc.mp (hQI h4Q)
-    have h3sum := (mem_zmodFiber.mp h3R).1
-    simp only [Finset.mem_add] at h3sum
-    obtain ⟨u, hu, v, hv, huv⟩ := h3sum
-    have huI := mem_Icc.mp (hHI hu)
-    have hvI := mem_Icc.mp (hHI hv)
-    have hmodZ := (mem_zmodFiber.mp h3R).2
-    have hmod : (3 * x) % 6 = 3 :=
-      (ZMod.natCast_eq_natCast_iff (3 * x) 3 6).mp hmodZ
-    apply mem_zmodFiber.mpr
+  let K := Δ ∩ D
+  let ε : K ⊆ Β := by
+    intro x δ
+    let ρ := b1.1 δ
+    let c:= ρ.1
+    change x ∈ Α ∪ Β at c
+    simp [ĥ] at c
+    rcases c with l | i
+    · exact False.elim ((Ë.1 Y) ρ.2 l)
+    · exact i
+  let ο : K ⊆ D := by
+    exact λ _ δ ↦ (b1.1 δ).2
+  let Θ : K ⊆ Ì (À (4 * N / 9 + 1) (N / 2)) (1 : Á 2) := by
+    intro x δ
+    let i := ε δ
+    let w := ο δ
+    let Ι:= Ċ i
+    let ω:= Ċ w
+    let Κ := Ű.1 (ψ Ι)
+    let g := (Ê.1 ω).1
+    simp [Ą] at g
+    let ⟨u, hu, v, hv, huv⟩ := g
+    let Ο := Ű.1 (t hu)
+    let Ρ := Ű.1 (t hv)
+    let f := (Ê.1 ω).2
+    let E : (3 * x) % 6 = 3 :=
+      (Ò (3 * x) 3 6).1 f
+    apply Ê.2
     constructor
-    · apply mem_Icc.mpr
+    · apply Ű.2
       constructor <;> omega
-    · have hxmod : x % 2 = 1 := by omega
-      exact (ZMod.natCast_eq_natCast_iff x 1 2).mpr hxmod
-  have hKcap := mul_card_fixed_zmod_le (1 : ZMod 2)
-    (hS := hKI.trans (filter_subset _ _)) (fun x hx ↦ (mem_zmodFiber.mp (hKI hx)).2)
-  have hCcardEq : C.card + K.card = Ap.card + D.card := by
-    simpa [C, K] using Finset.card_union_add_card_inter Ap D
-  have hRsum : R ⊆ H + H := filter_subset _ _
-  have hHigh : ∀ x ∈ H, x ∈ A ∧ 2 * N / 3 < x := by
-    intro x hx
-    have hx' := mem_highThird.mp hx
-    exact ⟨hx'.1, by omega⟩
-  have hBdisjQ3 := centralImage_disjoint_quotientPart (k := 3) hP hHigh hQHI
-  have hBdisjQ4 := centralImage_disjoint_quotientPart (k := 4) hP hHigh hQHI
-  have hBdisjD := centralImage_disjoint_quotientPart (k := 3) hP hHigh hRsum
-  have hBdisjC : Disjoint (centralImage A N) C := by
-    rw [Finset.disjoint_left]
-    intro x hxB hxC
-    change x ∈ Ap ∪ D at hxC
-    simp only [Finset.mem_union] at hxC
-    rcases hxC with hxAp | hxD
-    · change x ∈ Q3 ∪ Q4 at hxAp
-      simp only [Finset.mem_union] at hxAp
-      rcases hxAp with hx3 | hx4
-      · exact (Finset.disjoint_left.mp hBdisjQ3) hxB hx3
-      · exact (Finset.disjoint_left.mp hBdisjQ4) hxB hx4
-    · exact (Finset.disjoint_left.mp hBdisjD) hxB hxD
-  have hCI : C ⊆ Icc (N / 3 + 1) (2 * N / 3) := by
-    intro x hxC
-    change x ∈ Ap ∪ D at hxC
-    simp only [Finset.mem_union] at hxC
-    rcases hxC with hxAp | hxD
-    · change x ∈ Q3 ∪ Q4 at hxAp
-      simp only [Finset.mem_union] at hxAp
-      rcases hxAp with hx3 | hx4
-      · have h3I := mem_Icc.mp (hQI (quotientPart_spec hx3))
-        exact mem_Icc.mpr ⟨by omega, by omega⟩
-      · have h4I := mem_Icc.mp (hQI (quotientPart_spec hx4))
-        exact mem_Icc.mpr ⟨by omega, by omega⟩
-    · have h3R := quotientPart_spec hxD
-      have h3sum := (mem_zmodFiber.mp h3R).1
-      simp only [Finset.mem_add] at h3sum
-      obtain ⟨u, hu, v, hv, huv⟩ := h3sum
-      have huI := mem_Icc.mp (hHI hu)
-      have hvI := mem_Icc.mp (hHI hv)
-      exact mem_Icc.mpr ⟨by omega, by omega⟩
-  have hBI : centralImage A N ⊆ Icc (N / 3 + 1) (2 * N / 3) := by
-    intro b hb
-    have hb' := mem_ratSection.mp (centralImage_subset_window hP hsub hb)
-    exact mem_Icc.mpr ⟨by omega, by omega⟩
-  have hcentralCapacity := card_add_card_le_of_disjoint_subsets hBdisjC hBI hCI
-  have hCentralCard := card_Icc_le (S := Icc (N / 3 + 1) (2 * N / 3))
+    · let J : x % 2 = 1 := by omega
+      exact (Ò x 1 2).2 J
+  let G := Û (1 : Á 2)
+    (hS := (ň Θ (Ä _ _))) (λ x δ ↦ (Ê.1 (Θ δ)).2)
+  let M : #C + #K = #Δ + #D := by
+    simpa [C, K] using Finset.card_union_add_card_inter Δ D
+  let F : R ⊆ H + H := Ä _ _
+  let p : ∀ x ∈ H, x ∈ A ∧ 2 * N / 3 < x := by
+    intro x δ
+    let ρ := ü.1 δ
+    exact ⟨ρ.1, by omega⟩
+  let γ := c9 (k := 3) Ε p ν
+  let β := c9 (k := 4) Ε p ν
+  let η := c9 (k := 3) Ε p F
+  let ι : É (à A N) C := by
+    rw [Ë]
+    intro x L r
+    change x ∈ Δ ∪ D at r
+    simp [ĥ] at r
+    rcases r with c | w
+    · change x ∈ Α ∪ Β at c
+      simp [ĥ] at c
+      rcases c with l | i
+      · exact (Ë.1 γ) L l
+      · exact (Ë.1 β) L i
+    · exact (Ë.1 η) L w
+  let Μ : C ⊆ À (N / 3 + 1) (2 * N / 3) := by
+    intro x r
+    change x ∈ Δ ∪ D at r
+    simp [ĥ] at r
+    rcases r with c | w
+    · change x ∈ Α ∪ Β at c
+      simp [ĥ] at c
+      rcases c with l | i
+      · let Ù := Ű.1 (ψ (Ċ l))
+        exact Ű.2 ⟨by omega, by omega⟩
+      · let Κ := Ű.1 (ψ (Ċ i))
+        exact Ű.2 ⟨by omega, by omega⟩
+    · let ω := Ċ w
+      let g := (Ê.1 ω).1
+      simp [Ą] at g
+      let ⟨u, hu, v, hv, huv⟩ := g
+      let Ο := Ű.1 (t hu)
+      let Ρ := Ű.1 (t hv)
+      exact Ű.2 ⟨by omega, by omega⟩
+  let Å : à A N ⊆ À (N / 3 + 1) (2 * N / 3) := by
+    intro b Φ
+    let È := Ē.1 (Ġ Ε ζ Φ)
+    exact Ű.2 ⟨by omega, by omega⟩
+  let e := Ũ ι Å Μ
+  let ξ := ī (S := À (N / 3 + 1) (2 * N / 3))
     (subset_rfl)
-  have hAcard := card_centralImage_add_high hP hsub
-  change (centralImage A N).card + H.card = A.card at hAcard
-  change 2 * H.card ≤ 6 * (R.card + 1) at hRdense
-  change 2 * K.card ≤ (N / 2 + 2) - (4 * N / 9 + 1) at hKcap
-  change (centralImage A N).card + C.card ≤
-    (Icc (N / 3 + 1) (2 * N / 3)).card at hcentralCapacity
+  let χ := Ő Ε ζ
+  change #(à A N) + #H = #A at χ
+  change 2 * #H ≤ 6 * (#R + 1) at θ
+  change 2 * #K ≤ (N / 2 + 2) - (4 * N / 9 + 1) at G
+  change #(à A N) + #C ≤
+    #(À (N / 3 + 1) (2 * N / 3)) at e
   omega
-
-lemma caseTwo_of_BG {A : Finset ℕ} {N : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N)
-    (hmedium : N + 144 ≤ 6 * (highThird A N).card)
-    (hupper : 9 * (highThird A N).card < 2 * N + 12)
-    (hBG : ∀ r < 2,
-      BGAlternative (parityPart (highThird A N) r) (parityPart (highThird A N) r)) :
-    3 * A.card ≤ N + 6 := by
-  obtain ⟨r, hr, hrlarge⟩ := exists_large_parityPart (highThird A N)
-  let O := parityPart (highThird A N) r
-  have hO : O ⊆ highThird A N := filter_subset _ _
-  have hOlarge : (highThird A N).card ≤ 2 * O.card := hrlarge
-  have heven : ∀ z ∈ O + O, 2 ∣ z := by
-    intro z hz
-    exact parityPart_sum_even hz
-  rcases hBG r hr with hgrowth | hstruct
-  · have hgrowth' : 3 * O.card ≤ (O + O).card + 3 := by
-      grind (ematch := 2)
-    by_cases hlarge0 : (centralImage A N).card + 12 ≤
-        6 * (centralRight A N 0).card
-    · exact (medium_done_of_large_right_slice hP hsub hmedium hlarge0).trans
-        (Nat.le_add_right N 6)
-    by_cases hlarge1 : (centralImage A N).card + 12 ≤
-        6 * (centralRight A N 1).card
-    · exact (medium_done_of_large_right_slice hP hsub hmedium hlarge1).trans
-        (Nat.le_add_right N 6)
-    by_cases hlarge3 : (centralImage A N).card + 12 ≤
-        6 * (centralRight A N 3).card
-    · exact (medium_done_of_large_right_slice hP hsub hmedium hlarge3).trans
-        (Nat.le_add_right N 6)
-    exact (medium_done_of_sumset_growth hP hsub hmedium hO hOlarge heven hgrowth'
-      (by omega) (by omega) (by omega)).trans (Nat.le_add_right N 6)
-  · obtain ⟨q, d, hd, hQ, hres⟩ := hstruct
-    have hOI : O ⊆ Icc (2 * N / 3 + 1) N :=
-      hO.trans (highThird_subset_interval hsub)
-    have hOmedium : N + 144 ≤ 12 * O.card := by omega
-    have hd2 := medium_structural_step_eq_two hOI hOmedium hd hres hQ heven
+lemma gT {A} {N}
+    (o : Γ A) (b : A ⊆ À 1 N)
+    (a : N + 144 ≤ 6 * #(Ç A N))
+    (l : 9 * #(Ç A N) < 2 * N + 12)
+    (s : ∀ r < 2,
+      bn (ä (Ç A N) r) (ä (Ç A N) r)) :
+    3 * #A ≤ N + 6 := by
+  let ⟨r, y, h⟩ := fE (Ç A N)
+  let O := ä (Ç A N) r
+  let p : O ⊆ Ç A N := Ä _ _
+  let c : #(Ç A N) ≤ 2 * #O := h
+  let e : ∀ z ∈ O + O, 2 ∣ z := by
+    intro z x
+    exact fm x
+  rcases s r y with m | B
+  · let f : 3 * #O ≤ #(O + O) + 3 := by
+      grind
+    by_cases i : #(à A N) + 12 ≤
+        6 * #(õ A N 0)
+    · exact (c1 o b a i).trans
+        (aR N 6)
+    by_cases j : #(à A N) + 12 ≤
+        6 * #(õ A N 1)
+    · exact (c1 o b a j).trans
+        (aR N 6)
+    by_cases k : #(à A N) + 12 ≤
+        6 * #(õ A N 3)
+    · exact (c1 o b a k).trans
+        (aR N 6)
+    exact (ib o b a p c e f
+      (by omega) (by omega) (by omega)).trans (aR N 6)
+  · let ⟨q, d, w, u, n⟩ := B
+    let t : O ⊆ À (2 * N / 3 + 1) N :=
+      (ň p (ċ b))
+    have g : N + 144 ≤ 12 * #O := by omega
+    have v := gX t g w n u e
     subst d
-    exact medium_done_of_long_AP hP hsub hmedium hupper hO hOlarge heven hQ
-
-lemma caseTwo {A : Finset ℕ} {N : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N)
-    (hmedium : N + 144 ≤ 6 * (highThird A N).card)
-    (hupper : 9 * (highThird A N).card < 2 * N + 12) :
-    3 * A.card ≤ N + 6 :=
-  caseTwo_of_BG hP hsub hmedium hupper fun _ _ ↦ bgAlternative_self _
-
-def CoarseBound (C N : ℕ) (A : Finset ℕ) : Prop :=
-  3 * A.card ≤ N + C
-
-def initialPart (A : Finset ℕ) (N a : ℕ) : Finset ℕ :=
-  A.filter fun x ↦ x ≤ N - a
-
-def terminalPart (A : Finset ℕ) (N a : ℕ) : Finset ℕ :=
-  A.filter fun x ↦ N - a < x
-
-@[simp] lemma mem_initialPart {A : Finset ℕ} {N a x : ℕ} :
-    x ∈ initialPart A N a ↔ x ∈ A ∧ x ≤ N - a := by
-  simp [initialPart]
-
-@[simp] lemma mem_terminalPart {A : Finset ℕ} {N a x : ℕ} :
-    x ∈ terminalPart A N a ↔ x ∈ A ∧ N - a < x := by
-  simp [terminalPart]
-
-lemma card_initial_add_terminal (A : Finset ℕ) (N a : ℕ) :
-    (initialPart A N a).card + (terminalPart A N a).card = A.card := by
-  let P := initialPart A N a
-  let T := terminalPart A N a
-  have hdisj : Disjoint P T := by
-    rw [Finset.disjoint_left]
-    intro x hxP hxT
-    have hp := mem_initialPart.mp hxP
-    have ht := mem_terminalPart.mp hxT
+    exact i4 o b a l p c e u
+lemma gO {A} {N}
+    (d : Γ A) (c : A ⊆ À 1 N)
+    (a : N + 144 ≤ 6 * #(Ç A N))
+    (b : 9 * #(Ç A N) < 2 * N + 12) :
+    3 * #A ≤ N + 6 :=
+  gT d c a b λ _ _ ↦ cm _
+def ą (C N : ℕ) (A : Ψ ℕ) : Prop :=
+  3 * #A ≤ N + C
+def Ń (A : Ψ ℕ) (N a : ℕ) : Ψ ℕ :=
+  Ů (λ x ↦ x ≤ N - a) A
+def ũ (A : Ψ ℕ) (N a : ℕ) : Ψ ℕ :=
+  Ů (λ x ↦ N - a < x) A
+@[simp] lemma bP {A} {N a x} :
+    x ∈ Ń A N a ↔ x ∈ A ∧ x ≤ N - a := by
+  simp [Ń]
+@[simp] lemma c3 {A} {N a x} :
+    x ∈ ũ A N a ↔ x ∈ A ∧ N - a < x := by
+  simp [ũ]
+lemma iP (A) (N a) :
+    #(Ń A N a) + #(ũ A N a) = #A := by
+  let P := Ń A N a
+  let T := ũ A N a
+  let c : É P T := by
+    rw [Ë]
+    intro x d e
+    let g := bP.1 d
+    let i := c3.1 e
     omega
-  have hunion : P ∪ T = A := by
+  let b : P ∪ T = A := by
     ext x
-    simp only [P, T, Finset.mem_union, mem_initialPart, mem_terminalPart]
+    simp [P, T, ĥ, bP, c3]
     constructor
-    · rintro (h | h) <;> exact h.1
-    · intro hx
-      exact (le_or_gt x (N - a)).imp (And.intro hx) (And.intro hx)
-  rw [← card_union_of_disjoint hdisj, hunion]
-
-lemma initialPart_subset_Icc {A : Finset ℕ} {N a : ℕ}
-    (hsub : A ⊆ Icc 1 N) : initialPart A N a ⊆ Icc 1 (N - a) := by
-  intro x hx
-  have hx' := mem_initialPart.mp hx
-  exact mem_Icc.mpr ⟨(mem_Icc.mp (hsub hx'.1)).1, hx'.2⟩
-
-lemma initialPart_property {A : Finset ℕ} {N a : ℕ}
-    (hP : IsForbiddenTripleFree A) : IsForbiddenTripleFree (initialPart A N a) :=
-  hP.mono (filter_subset _ _)
-
-lemma terminal_dense_of_not_coarseBound {A : Finset ℕ} {N a C : ℕ}
-    (_ha : 0 < a) (haN : a ≤ N)
-    (hfail : ¬ CoarseBound C N A)
-    (hind : CoarseBound C (N - a) (initialPart A N a)) :
-    a < 3 * (terminalPart A N a).card := by
+    · tauto
+    · grind
+  rw [← Ó c, b]
+lemma f0 {A} {N a}
+    (b : A ⊆ À 1 N) : Ń A N a ⊆ À 1 (N - a) := by
+  intro x d
+  let c := bP.1 d
+  grind
+lemma jU {A} {N a}
+    (b : Γ A) : Γ (Ń A N a) :=
+  b.mono (Ä _ _)
+lemma gj {A} {N a C : ℕ}
+    (_ha : 0 < a) (f : a ≤ N)
+    (b : ¬ ą C N A)
+    (c : ą C (N - a) (Ń A N a)) :
+    a < 3 * #(ũ A N a) := by
   by_contra hnot
-  have htail : 3 * (terminalPart A N a).card ≤ a := by omega
-  have hcard := card_initial_add_terminal A N a
-  apply hfail
-  change 3 * A.card ≤ N + C
-  change 3 * (initialPart A N a).card ≤ N - a + C at hind
-  have hNa : N - a + a = N := Nat.sub_add_cancel haN
+  let e := iP A N a
+  apply b
+  change 3 * #A ≤ N + C
+  change 3 * #(Ń A N a) ≤ N - a + C at c
   omega
-
-def divisibleInitial (A : Finset ℕ) (N k ell : ℕ) : Finset ℕ :=
-  A.filter fun x ↦ k ∣ x ∧ ell * x ≤ N
-
-@[simp] lemma mem_divisibleInitial {A : Finset ℕ} {N k ell x : ℕ} :
-    x ∈ divisibleInitial A N k ell ↔ x ∈ A ∧ k ∣ x ∧ ell * x ≤ N := by
-  simp [divisibleInitial]
-
-lemma card_image_div_divisibleInitial {A : Finset ℕ} {N k ell : ℕ} (_hk : 0 < k) :
-    ((divisibleInitial A N k ell).image fun x ↦ x / k).card =
-      (divisibleInitial A N k ell).card := by
-  apply Finset.card_image_iff.mpr
-  intro x hx y hy hxy
-  change x ∈ divisibleInitial A N k ell at hx
-  change y ∈ divisibleInitial A N k ell at hy
-  have hxdiv := (mem_divisibleInitial.mp hx).2.1
-  have hydiv := (mem_divisibleInitial.mp hy).2.1
-  calc
-    x = k * (x / k) := (Nat.mul_div_cancel' hxdiv).symm
-    _ = k * (y / k) := congrArg (fun z ↦ k * z) (by simpa using hxy)
-    _ = y := Nat.mul_div_cancel' hydiv
-
-lemma image_div_divisibleInitial_subset {A : Finset ℕ} {N k ell : ℕ}
-    (hk : 0 < k) (hell : 0 < ell) (hsub : A ⊆ Icc 1 N) :
-    (divisibleInitial A N k ell).image (fun x ↦ x / k) ⊆
-      Icc 1 (N / (k * ell)) := by
-  intro y hy
-  simp only [Finset.mem_image] at hy
-  obtain ⟨x, hx, rfl⟩ := hy
-  have hx' := mem_divisibleInitial.mp hx
-  have hxpos := (mem_Icc.mp (hsub hx'.1)).1
-  have hxmul : k * (x / k) = x := Nat.mul_div_cancel' hx'.2.1
-  apply mem_Icc.mpr
+def ô (A : Ψ ℕ) (N k ell : ℕ) : Ψ ℕ :=
+  Ů (λ x ↦ k ∣ x ∧ ell * x ≤ N) A
+@[simp] lemma į {A} {N k ell x} :
+    x ∈ ô A N k ell ↔ x ∈ A ∧ k ∣ x ∧ ell * x ≤ N := by
+  simp [ô]
+lemma jk {A} {N k ell} (_hk : 0 < k) :
+    #((ô A N k ell).image λ x ↦ x / k) =
+      #(ô A N k ell) := by
+  apply Ŝ.2
+  intro x d y e c
+  simp_all
+lemma dn {A} {N k ell}
+    (h : 0 < k) (e : 0 < ell) (d : A ⊆ À 1 N) :
+    (ů (λ x ↦ x / k) (ô A N k ell)) ⊆
+      À 1 (N / (k * ell)) := by
+  intro y f
+  simp only [ű] at f
+  obtain ⟨x, g, rfl⟩ := f
+  have a := į.1 g
+  have b:= Ŵ a.2.1
+  apply Ű.2
   constructor
-  · have : 0 < x / k := by
-      apply Nat.div_pos
-      · exact Nat.le_of_dvd hxpos hx'.2.1
-      · exact hk
-    omega
-  · apply (Nat.le_div_iff_mul_le (by positivity : 0 < k * ell)).2
+  · grind
+  · apply (aQ (by positivity : 0 < k * ell)).2
     calc
       x / k * (k * ell) = ell * (k * (x / k)) := by ring
-      _ = ell * x := by rw [hxmul]
-      _ ≤ N := hx'.2.2
-
-lemma image_div_divisibleInitial_property {A : Finset ℕ} {N k ell : ℕ}
-    (hk : 0 < k) (hP : IsForbiddenTripleFree A) :
-    IsForbiddenTripleFree
-      ((divisibleInitial A N k ell).image fun x ↦ x / k) := by
-  apply (hP.mono (filter_subset _ _)).map_div hk
-  intro x hx
-  exact (mem_divisibleInitial.mp hx).2.1
-
-lemma divisibleInitial_card_bound_coarse {A : Finset ℕ} {N k ell C : ℕ}
-    (hk : 0 < k) (_hell : 0 < ell) (_hP : IsForbiddenTripleFree A)
-    (_hsub : A ⊆ Icc 1 N)
-    (hind : CoarseBound C (N / (k * ell))
-      ((divisibleInitial A N k ell).image fun x ↦ x / k)) :
-    3 * (divisibleInitial A N k ell).card ≤ N / (k * ell) + C := by
-  let D := divisibleInitial A N k ell
-  let Q := D.image fun x ↦ x / k
-  have hcard : Q.card = D.card := card_image_div_divisibleInitial hk
-  change 3 * D.card ≤ N / (k * ell) + C
-  rw [← hcard]
-  exact hind
-
-def upperHalf (A : Finset ℕ) (N : ℕ) : Finset ℕ :=
-  ratSection A N 1 2 1 1
-
-def middleSixth (A : Finset ℕ) (N : ℕ) : Finset ℕ :=
-  ratSection A N 1 2 2 3
-
-def upperHalfResidue (A : Finset ℕ) (N r : ℕ) : Finset ℕ :=
-  (upperHalf A N).filter fun x ↦ x % 3 = r % 3
-
-@[simp] lemma mem_upperHalf {A : Finset ℕ} {N x : ℕ} :
-    x ∈ upperHalf A N ↔ x ∈ A ∧ N < 2 * x ∧ x ≤ N := by
-  simp [upperHalf]
-
-@[simp] lemma mem_middleSixth {A : Finset ℕ} {N x : ℕ} :
-    x ∈ middleSixth A N ↔ x ∈ A ∧ N < 2 * x ∧ 3 * x ≤ 2 * N := by
-  simp [middleSixth]
-
-@[simp] lemma mem_upperHalfResidue {A : Finset ℕ} {N r x : ℕ} :
-    x ∈ upperHalfResidue A N r ↔
-      x ∈ upperHalf A N ∧ x % 3 = r % 3 := by
-  simp [upperHalfResidue]
-
-lemma upperHalf_subset_interval {A : Finset ℕ} {N : ℕ} (hsub : A ⊆ Icc 1 N) :
-    upperHalf A N ⊆ Icc (N / 2 + 1) N := by
-  intro x hx
-  have hx' := mem_upperHalf.mp hx
-  exact mem_Icc.mpr ⟨by omega, (mem_Icc.mp (hsub hx'.1)).2⟩
-
-lemma terminalPart_half_eq_upperHalf {A : Finset ℕ} {N : ℕ}
-    (hsub : A ⊆ Icc 1 N) :
-    terminalPart A N ((N + 1) / 2) = upperHalf A N := by
+      _ = ell * x := by rw [b]
+      _ ≤ N := a.2.2
+lemma dk {A} {N k ell}
+    (b : 0 < k) (c : Γ A) :
+    Γ
+      ((ô A N k ell).image λ x ↦ x / k) := by
+  apply (c.mono (Ä _ _)).q8 b
+  grind
+lemma bi {A} {N k ell C}
+    (c : 0 < k) (_hell : 0 < ell) (_hP : Γ A)
+    (_hsub : A ⊆ À 1 N)
+    (b : ą C (N / (k * ell))
+      ((ô A N k ell).image λ x ↦ x / k)) :
+    3 * #(ô A N k ell) ≤ N / (k * ell) + C := by
+  let D := ô A N k ell
+  let a : #(D.image λ x ↦ x / k) = #D := jk c
+  rw [← a]
+  exact b
+def Æ (A : Ψ ℕ) (N : ℕ) : Ψ ℕ :=
+  ŷ A N 1 2 1 1
+def ï (A : Ψ ℕ) (N : ℕ) : Ψ ℕ :=
+  ŷ A N 1 2 2 3
+def Â (A : Ψ ℕ) (N r : ℕ) : Ψ ℕ :=
+  Ů (λ x ↦ x % 3 = r % 3) (Æ A N)
+@[simp] lemma ñ {A} {N x} :
+    x ∈ Æ A N ↔ x ∈ A ∧ N < 2 * x ∧ x ≤ N := by
+  simp [Æ]
+@[simp] lemma ħ {A} {N x} :
+    x ∈ ï A N ↔ x ∈ A ∧ N < 2 * x ∧ 3 * x ≤ 2 * N := by
+  simp [ï]
+@[simp] lemma æ {A} {N r x} :
+    x ∈ Â A N r ↔
+      x ∈ Æ A N ∧ x % 3 = r % 3 := by
+  simp [Â]
+lemma Ď {A} {N} (a : A ⊆ À 1 N) :
+    Æ A N ⊆ À (N / 2 + 1) N := by
+  intro x c
+  simp_all;omega
+lemma jZ {A} {N}
+    (a : A ⊆ À 1 N) :
+    ũ A N ((N + 1) / 2) = Æ A N := by
   ext x
-  simp only [mem_terminalPart, mem_upperHalf]
-  constructor
-  · rintro ⟨hx, htail⟩
-    exact ⟨hx, by omega, (mem_Icc.mp (hsub hx)).2⟩
-  · rintro ⟨hx, hlo, hhi⟩
-    exact ⟨hx, by omega⟩
-
-lemma card_middleSixth_add_highThird {A : Finset ℕ} {N : ℕ}
-    (hsub : A ⊆ Icc 1 N) :
-    (middleSixth A N).card + (highThird A N).card = (upperHalf A N).card := by
-  have hdisj : Disjoint (middleSixth A N) (highThird A N) := by
-    rw [Finset.disjoint_left]
-    intro x hxM hxH
-    have hm := mem_middleSixth.mp hxM
-    have hh := mem_highThird.mp hxH
+  simp [c3, ñ]
+  grind
+lemma š {A} {N}
+    (b : A ⊆ À 1 N) :
+    #(ï A N) + #(Ç A N) = #(Æ A N) := by
+  let c : É (ï A N) (Ç A N) := by
+    rw [Ë]
+    intro x d e
+    let g := ħ.1 d
+    let i := ü.1 e
     omega
-  have hunion : middleSixth A N ∪ highThird A N = upperHalf A N := by
+  let a : ï A N ∪ Ç A N = Æ A N := by
     ext x
-    simp only [Finset.mem_union, mem_middleSixth, mem_highThird, mem_upperHalf]
-    constructor
-    · rintro (h | h)
-      · exact ⟨h.1, h.2.1, (mem_Icc.mp (hsub h.1)).2⟩
-      · exact ⟨h.1, by omega, (mem_Icc.mp (hsub h.1)).2⟩
-    · intro h
-      by_cases hx : 3 * x ≤ 2 * N
-      · exact Or.inl ⟨h.1, h.2.1, hx⟩
-      · exact Or.inr ⟨h.1, by omega⟩
-  rw [← card_union_of_disjoint hdisj, hunion]
-
-lemma card_upperHalf_residues (A : Finset ℕ) (N : ℕ) :
-    (upperHalfResidue A N 0).card + (upperHalfResidue A N 1).card +
-      (upperHalfResidue A N 2).card = (upperHalf A N).card := by
-  simpa only [sum_range_succ, sum_range_zero, zero_add, upperHalfResidue] using
-    card_residue_classes (upperHalf A N) 3 (by decide)
-
-def thirdSumQuotient (A : Finset ℕ) (N : ℕ) : Finset ℕ :=
-  quotientPart (zmodFiber (upperHalf A N + upperHalf A N) (0 : ZMod 3)) 3
-
-lemma thirdSumQuotient_card (A : Finset ℕ) (N : ℕ) :
-    (thirdSumQuotient A N).card =
-      (zmodFiber (upperHalf A N + upperHalf A N) (0 : ZMod 3)).card := by
-  let R := zmodFiber (upperHalf A N + upperHalf A N) (0 : ZMod 3)
-  change (quotientPart R 3).card = R.card
-  rw [card_quotientPart (S := R) (k := 3) (by omega)]
-  apply congrArg Finset.card
+    simp [ĥ, ħ, ü, ñ]
+    constructor <;> grind
+  rw [← Ó c, a]
+lemma ŝ (A) (N) :
+    #(Â A N 0) + #(Â A N 1) +
+      #(Â A N 2) = #(Æ A N) := by
+  simpa [qx, sum_range_zero, aY, Â] using
+    Ÿ (Æ A N) 3 (by decide)
+def é (A : Ψ ℕ) (N : ℕ) : Ψ ℕ :=
+  Ī (Ì (Æ A N + Æ A N) (0 : Á 3)) 3
+lemma b8 (A) (N) :
+    #(é A N) =
+      #(Ì (Æ A N + Æ A N) (0 : Á 3)) := by
+  let R := Ì (Æ A N + Æ A N) (0 : Á 3)
+  change #(Ī R 3) = #R
+  rw [bh (S := R) (k := 3) (by omega)]
+  apply Ø cD
   ext z
-  simp only [Finset.mem_filter]
+  simp only [Ŋ]
   constructor
-  · exact fun h ↦ h.1
-  · intro hz
-    refine ⟨hz, ?_⟩
-    have hz0 := (mem_zmodFiber.mp hz).2
-    rw [ZMod.natCast_eq_zero_iff] at hz0
-    exact hz0
-
-lemma thirdSumQuotient_subset_central {A : Finset ℕ} {N : ℕ}
-    (hsub : A ⊆ Icc 1 N) :
-    thirdSumQuotient A N ⊆ Icc (N / 3 + 1) (2 * N / 3) := by
-  intro x hx
-  have h3 := quotientPart_spec hx
-  have hsum := (mem_zmodFiber.mp h3).1
-  simp only [Finset.mem_add] at hsum
-  obtain ⟨u, hu, v, hv, huv⟩ := hsum
-  have hu' := mem_upperHalf.mp hu
-  have hv' := mem_upperHalf.mp hv
-  have huN := (mem_Icc.mp (hsub hu'.1)).2
-  have hvN := (mem_Icc.mp (hsub hv'.1)).2
-  exact mem_Icc.mpr ⟨by omega, by omega⟩
-
-lemma centralImage_disjoint_thirdSumQuotient {A : Finset ℕ} {N : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N) :
-    Disjoint (centralImage A N) (thirdSumQuotient A N) := by
-  rw [Finset.disjoint_left]
-  intro b hbB hbQ
-  obtain ⟨a, haA, haN, hab⟩ := centralImage_has_low_divisor hbB
-  have hbW := mem_ratSection.mp (centralImage_subset_window hP hsub hbB)
-  have hbpos : 0 < b := by omega
-  have hapos : 0 < a := hP.pos_of_mem hsub haA
-  have hab_le : a ≤ b := Nat.le_of_dvd hbpos hab
-  have h3 := quotientPart_spec hbQ
-  have hsum := (mem_zmodFiber.mp h3).1
-  simp only [Finset.mem_add] at hsum
-  obtain ⟨x, hx, y, hy, hxy⟩ := hsum
-  have hx' := mem_upperHalf.mp hx
-  have hy' := mem_upperHalf.mp hy
-  have hxN := (mem_Icc.mp (hsub hx'.1)).2
-  have hyN := (mem_Icc.mp (hsub hy'.1)).2
-  by_cases hax : a < x
-  · by_cases hay : a < y
-    · apply hP.not_dvd_add haA hx'.1 hy'.1 hax hay
-      rw [hxy]
-      exact hab.mul_left 3
+  · exact λ h ↦ h.1
+  · intro b
+    refine ⟨b, ?_⟩
+    let a := (Ê.1 b).2
+    rw [â] at a
+    exact a
+lemma Ţ {A} {N}
+    (a : A ⊆ À 1 N) :
+    é A N ⊆ À (N / 3 + 1) (2 * N / 3) := by
+  intro x e
+  let b := (Ê.1 (Ċ e)).1
+  simp only [Ą] at b
+  let ⟨u, h, v, f, i⟩ := b
+  let d := ñ.1 h
+  let c := ñ.1 f
+  exact Ű.2 ⟨by omega, by omega⟩
+lemma ae {A} {N}
+    (q : Γ A) (c : A ⊆ À 1 N) :
+    É (à A N) (é A N) := by
+  rw [Ë]
+  intro b h o
+  let ⟨a, f, z, g⟩ := bx h
+  let v := Ē.1 (Ġ q c h)
+  let e : 0 < b := by omega
+  let m:= q.q7 c f
+  let k:= qc e g
+  let d := (Ê.1 (Ċ o)).1
+  simp only [Ą] at d
+  let ⟨x, r, y, u, p⟩ := d
+  let j := ñ.1 r
+  let i := ñ.1 u
+  let s := (Ű.1 (c j.1)).2
+  let w := (Ű.1 (c i.1)).2
+  by_cases n : a < x
+  · by_cases l : a < y
+    · apply q.q6 f j.1 i.1 n l
+      rw [p]
+      exact g.mul_left 3
     · have : x > N := by omega
       omega
-  · have : y > N := by omega
-    omega
-
-lemma caseThree_basic_packing {A : Finset ℕ} {N : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N) :
-    (centralImage A N).card + (thirdSumQuotient A N).card ≤
-      (Icc (N / 3 + 1) (2 * N / 3)).card := by
-  apply card_add_card_le_of_disjoint_subsets
-    (centralImage_disjoint_thirdSumQuotient hP hsub)
-  · intro b hb
-    have hb' := mem_ratSection.mp (centralImage_subset_window hP hsub hb)
-    exact mem_Icc.mpr ⟨by omega, by omega⟩
-  · exact thirdSumQuotient_subset_central hsub
-
-lemma upperHalf_sum_residue_zero_lower {A : Finset ℕ} {N : ℕ}
-    (hV1 : (upperHalfResidue A N 1).Nonempty)
-    (hV2 : (upperHalfResidue A N 2).Nonempty) :
-    2 * (upperHalf A N).card ≤
-      3 * ((zmodFiber (upperHalf A N + upperHalf A N) (0 : ZMod 3)).card + 1) := by
-  let V := upperHalf A N
-  let V0 := upperHalfResidue A N 0
-  let V1 := upperHalfResidue A N 1
-  let V2 := upperHalfResidue A N 2
-  let R := zmodFiber (V + V) (0 : ZMod 3)
-  change 2 * V.card ≤ 3 * (R.card + 1)
-  change V1.Nonempty at hV1
-  change V2.Nonempty at hV2
-  have hpart := card_upperHalf_residues A N
-  change V0.card + V1.card + V2.card = V.card at hpart
-  have h12sub : V1 + V2 ⊆ R := by
-    intro z hz
-    simp only [Finset.mem_add] at hz
-    obtain ⟨x, hx, y, hy, rfl⟩ := hz
-    have hx' := mem_upperHalfResidue.mp hx
-    have hy' := mem_upperHalfResidue.mp hy
-    apply mem_zmodFiber.mpr
-    constructor
-    · exact Finset.add_mem_add hx'.1 hy'.1
-    · have hxZ : (x : ZMod 3) = 1 := by
-        apply (ZMod.natCast_eq_natCast_iff x 1 3).mpr
-        change x % 3 = 1 % 3
-        simpa using hx'.2
-      have hyZ : (y : ZMod 3) = 2 := by
-        apply (ZMod.natCast_eq_natCast_iff y 2 3).mpr
-        change y % 3 = 2 % 3
-        simpa using hy'.2
-      push_cast
-      rw [hxZ, hyZ]
-      decide
-  have h12cd := cauchy_davenport_add_of_linearOrder_isCancelAdd hV1 hV2
-  have h12 : V1.card + V2.card ≤ R.card + 1 := by
-    change V1.card + V2.card - 1 ≤ (V1 + V2).card at h12cd
-    have hsubcard : (V1 + V2).card ≤ R.card := card_le_card h12sub
-    have hV1pos : 0 < V1.card := card_pos.mpr hV1
-    have hV2pos : 0 < V2.card := card_pos.mpr hV2
-    omega
-  by_cases hzero : 3 * V0.card < V.card
   · omega
-  · have hV0 : V0.Nonempty := by
-      rw [Finset.nonempty_iff_ne_empty]
-      intro hempty
-      have hV1pos : 0 < V1.card := card_pos.mpr hV1
-      simp only [hempty, card_empty, mul_zero] at hzero hpart
-      omega
-    have h00sub : V0 + V0 ⊆ R := by
-      intro z hz
-      simp only [Finset.mem_add] at hz
-      obtain ⟨x, hx, y, hy, rfl⟩ := hz
-      have hx' := mem_upperHalfResidue.mp hx
-      have hy' := mem_upperHalfResidue.mp hy
-      apply mem_zmodFiber.mpr
-      constructor
-      · exact Finset.add_mem_add hx'.1 hy'.1
-      · have hxZ : (x : ZMod 3) = 0 := by
-          apply (ZMod.natCast_eq_natCast_iff x 0 3).mpr
-          change x % 3 = 0 % 3
-          simpa using hx'.2
-        have hyZ : (y : ZMod 3) = 0 := by
-          apply (ZMod.natCast_eq_natCast_iff y 0 3).mpr
-          change y % 3 = 0 % 3
-          simpa using hy'.2
-        push_cast
-        rw [hxZ, hyZ]
-        rfl
-    have h00cd := cauchy_davenport_add_of_linearOrder_isCancelAdd hV0 hV0
-    have h00 : 2 * V0.card ≤ R.card + 1 := by
-      change V0.card + V0.card - 1 ≤ (V0 + V0).card at h00cd
-      have hsubcard : (V0 + V0).card ≤ R.card := card_le_card h00sub
-      have hV0pos : 0 < V0.card := card_pos.mpr hV0
-      omega
-    omega
-
-lemma thirdSumQuotient_lower {A : Finset ℕ} {N : ℕ}
-    (hV1 : (upperHalfResidue A N 1).Nonempty)
-    (hV2 : (upperHalfResidue A N 2).Nonempty) :
-    2 * (upperHalf A N).card ≤ 3 * ((thirdSumQuotient A N).card + 1) := by
-  rw [thirdSumQuotient_card]
-  exact upperHalf_sum_residue_zero_lower hV1 hV2
-
-lemma caseThree_of_large_middle {A : Finset ℕ} {N : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N)
-    (hV1 : (upperHalfResidue A N 1).Nonempty)
-    (hV2 : (upperHalfResidue A N 2).Nonempty)
-    (hmid : (highThird A N).card + 3 ≤ 2 * (middleSixth A N).card) :
-    3 * A.card ≤ N + 2 := by
-  have hVcard := card_middleSixth_add_highThird hsub
-  have hD := thirdSumQuotient_lower hV1 hV2
-  have hDH : (highThird A N).card ≤ (thirdSumQuotient A N).card := by
-    omega
-  have hpack := caseThree_basic_packing hP hsub
-  have hcap : 3 * (Icc (N / 3 + 1) (2 * N / 3)).card ≤ N + 2 := by
-    simp
-    omega
-  have hAcard := card_centralImage_add_high hP hsub
-  omega
-
-def lowHalf (A : Finset ℕ) (N : ℕ) : Finset ℕ :=
-  A.filter fun a ↦ 2 * a ≤ N
-
-noncomputable def halfImage (A : Finset ℕ) (N : ℕ) : Finset ℕ :=
-  (lowHalf A N).image (scaledMove 0 N 4)
-
-@[simp] lemma mem_lowHalf {A : Finset ℕ} {N a : ℕ} :
-    a ∈ lowHalf A N ↔ a ∈ A ∧ 2 * a ≤ N := by
-  simp [lowHalf]
-
-lemma halfImage_mem_iff {A : Finset ℕ} {N b : ℕ} :
-    b ∈ halfImage A N ↔
-      ∃ a ∈ A, 2 * a ≤ N ∧ scaledMove 0 N 4 a = b := by
-  simp only [halfImage, Finset.mem_image, mem_lowHalf]
-  constructor
-  · rintro ⟨a, ⟨ha, haN⟩, rfl⟩
-    exact ⟨a, ha, haN, rfl⟩
-  · rintro ⟨a, ha, haN, rfl⟩
-    exact ⟨a, ⟨ha, haN⟩, rfl⟩
-
-lemma halfImage_subset_window {A : Finset ℕ} {N : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N) :
-    halfImage A N ⊆ Icc (N / 4 + 1) (N / 2) := by
-  intro b hb
-  obtain ⟨a, haA, haN, rfl⟩ := halfImage_mem_iff.mp hb
-  have hapos := hP.pos_of_mem hsub haA
-  have hlo := lt_scaledMove (b := 0) (T := N) (q := 4) (by omega) hapos
-  have hup := scaledMove_le (b := 0) (T := N) (q := 4) (by omega) hapos (by omega)
-  exact mem_Icc.mpr ⟨by omega, by omega⟩
-
-lemma halfImage_has_low_divisor {A : Finset ℕ} {N b : ℕ} (hb : b ∈ halfImage A N) :
-    ∃ a ∈ A, 2 * a ≤ N ∧ a ∣ b := by
-  obtain ⟨a, haA, haN, rfl⟩ := halfImage_mem_iff.mp hb
-  exact ⟨a, haA, haN, dvd_scaledMove 0 N 4 a⟩
-
-lemma scaledMove_eq_self_of_odd {T q a : ℕ} (hodd : scaledMove 0 T q a % 2 = 1) :
-    scaledMove 0 T q a = a := by
-  by_cases he : scaledWindowExp 0 T q a = 0
-  · simp [scaledMove, he]
-  · have hepos : 0 < scaledWindowExp 0 T q a := Nat.pos_of_ne_zero he
-    have hpow : 2 ∣ 2 ^ scaledWindowExp 0 T q a := by
-      exact dvd_pow_self 2 (Nat.ne_of_gt hepos)
-    have hdiv : 2 ∣ scaledMove 0 T q a := by
-      rw [scaledMove]
-      exact dvd_mul_of_dvd_left hpow a
-    rw [Nat.dvd_iff_mod_eq_zero] at hdiv
-    omega
-
-def modFourPart (H : Finset ℕ) (r : ℕ) : Finset ℕ :=
-  H.filter fun x ↦ x % 4 = r % 4
-
-@[simp] lemma mem_modFourPart {H : Finset ℕ} {r x : ℕ} :
-    x ∈ modFourPart H r ↔ x ∈ H ∧ x % 4 = r % 4 := by
-  simp [modFourPart]
-
-lemma card_modFour_one_add_three (H : Finset ℕ) :
-    (modFourPart H 1).card + (modFourPart H 3).card =
-      (parityPart H 1).card := by
-  have hdisj : Disjoint (modFourPart H 1) (modFourPart H 3) := by
-    rw [Finset.disjoint_left]
-    intro x hx1 hx3
-    have h1 := (mem_modFourPart.mp hx1).2
-    have h3 := (mem_modFourPart.mp hx3).2
-    omega
-  have hunion : modFourPart H 1 ∪ modFourPart H 3 = parityPart H 1 := by
-    ext x
-    simp only [Finset.mem_union, mem_modFourPart, mem_parityPart]
+lemma bw {A : Ψ ℕ} {N : ℕ}
+    (c : Γ A) (a : A ⊆ À 1 N) :
+    #(à A N) + #(é A N) ≤
+      #(À (N / 3 + 1) (2 * N / 3)) := by
+  apply Ũ
+    (ae c a)
+  · intro b e
+    let d := Ē.1 (Ġ c a e)
+    exact Ű.2 ⟨by omega, by omega⟩
+  · exact Ţ a
+lemma jX {A} {N}
+    (f : (ř (Â A N 1)))
+    (j : (ř (Â A N 2))) :
+    2 * #(Æ A N) ≤
+      3 * (#(Ì (Æ A N + Æ A N) (0 : Á 3)) + 1) := by
+  let V := Æ A N
+  let B := Â A N 0
+  let D := Â A N 1
+  let C := Â A N 2
+  let R := Ì (V + V) (0 : Á 3)
+  change 2 * #V ≤ 3 * (#R + 1)
+  change (ř D) at f
+  change (ř C) at j
+  have b := ŝ A N
+  change #B + #D + #C = #V at b
+  have h : D + C ⊆ R := by
+    intro z q
+    simp [Ą] at q
+    obtain ⟨x, t, y, u, rfl⟩ := q
+    have d := æ.1 t
+    have c := æ.1 u
+    apply Ê.2
     constructor
-    · rintro (hx | hx)
-      · exact ⟨hx.1, by omega⟩
-      · exact ⟨hx.1, by omega⟩
-    · intro hx
-      have hmod : x % 4 < 4 := Nat.mod_lt _ (by omega)
-      have hpar : x % 4 % 2 = 1 := by
-        rw [Nat.mod_mod_of_dvd x (by omega : 2 ∣ 4)]
-        exact hx.2
-      interval_cases x % 4 <;> simp_all
-  rw [← card_union_of_disjoint hdisj, hunion]
-
-def highFourSums (A : Finset ℕ) (N : ℕ) : Finset ℕ :=
-  zmodFiber (highThird A N + highThird A N) (0 : ZMod 4)
-
-lemma card_lowHalf_add_upperHalf {A : Finset ℕ} {N : ℕ}
-    (hsub : A ⊆ Icc 1 N) :
-    (lowHalf A N).card + (upperHalf A N).card = A.card := by
-  have hdisj : Disjoint (lowHalf A N) (upperHalf A N) := by
-    rw [Finset.disjoint_left]
-    intro x hxL hxU
-    have hl := mem_lowHalf.mp hxL
-    have hu := mem_upperHalf.mp hxU
-    omega
-  have hunion : lowHalf A N ∪ upperHalf A N = A := by
-    ext x
-    simp only [Finset.mem_union, mem_lowHalf, mem_upperHalf]
-    constructor
-    · rintro (hx | hx) <;> exact hx.1
-    · intro hx
-      have hxN := (mem_Icc.mp (hsub hx)).2
-      by_cases hlow : 2 * x ≤ N
-      · exact Or.inl ⟨hx, hlow⟩
-      · exact Or.inr ⟨hx, by omega, hxN⟩
-  rw [← card_union_of_disjoint hdisj, hunion]
-
-lemma caseThree_zero_growth_coarse {A : Finset ℕ} {N : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N)
-    (hdom : (upperHalf A N).card ≤
-      3 * (upperHalfResidue A N 0).card)
-    (hgrowth : 3 * (upperHalfResidue A N 0).card ≤
-      (upperHalfResidue A N 0 + upperHalfResidue A N 0).card + 3) :
-    3 * A.card ≤ N + 11 := by
-  let V := upperHalf A N
-  let V0 := upperHalfResidue A N 0
-  let R := zmodFiber (V + V) (0 : ZMod 3)
-  let Q := thirdSumQuotient A N
-  let B := centralImage A N
-  let Y := middleSixth A N
-  let H := highThird A N
-  have h00 : V0 + V0 ⊆ R := by
-    intro z hz
-    obtain ⟨x, hx, y, hy, rfl⟩ := mem_add.mp hz
-    have hx' := mem_upperHalfResidue.mp hx
-    have hy' := mem_upperHalfResidue.mp hy
-    apply mem_zmodFiber.mpr
-    constructor
-    · exact Finset.add_mem_add hx'.1 hy'.1
-    · have hxZ : (x : ZMod 3) = 0 := by
-        apply (ZMod.natCast_eq_zero_iff x 3).mpr
-        rw [Nat.dvd_iff_mod_eq_zero]
-        simpa using hx'.2
-      have hyZ : (y : ZMod 3) = 0 := by
-        apply (ZMod.natCast_eq_zero_iff y 3).mpr
-        rw [Nat.dvd_iff_mod_eq_zero]
-        simpa using hy'.2
-      push_cast
-      rw [hxZ, hyZ]
-      rfl
-  have hRlower : 3 * V0.card ≤ R.card + 3 := by
-    change 3 * V0.card ≤ (V0 + V0).card + 3 at hgrowth
-    have hc := card_le_card h00
-    omega
-  have hQcard := thirdSumQuotient_card A N
-  change Q.card = R.card at hQcard
-  change V.card ≤ 3 * V0.card at hdom
-  have hVQ : V.card ≤ Q.card + 3 := by omega
-  have hpack := caseThree_basic_packing hP hsub
-  change B.card + Q.card ≤ (Icc (N / 3 + 1) (2 * N / 3)).card at hpack
-  have hcap : 3 * (Icc (N / 3 + 1) (2 * N / 3)).card ≤ N + 2 := by
-    simp
-    omega
-  have hBH := card_centralImage_add_high hP hsub
-  change B.card + H.card = A.card at hBH
-  have hYH := card_middleSixth_add_highThird hsub
-  change Y.card + H.card = V.card at hYH
-  omega
-
-lemma caseThree_nonzero_growth {A : Finset ℕ} {N : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N)
-    (hgrowth :
-      (upperHalfResidue A N 1).card + (upperHalfResidue A N 2).card +
-        min (upperHalfResidue A N 1).card (upperHalfResidue A N 2).card ≤
-          (upperHalfResidue A N 1 + upperHalfResidue A N 2).card + 3)
-    (hcover : (highThird A N).card + 3 ≤
-      (upperHalfResidue A N 1).card + (upperHalfResidue A N 2).card +
-        min (upperHalfResidue A N 1).card (upperHalfResidue A N 2).card) :
-    3 * A.card ≤ N + 2 := by
-  let V₁ := upperHalfResidue A N 1
-  let V₂ := upperHalfResidue A N 2
-  let R := zmodFiber (upperHalf A N + upperHalf A N) (0 : ZMod 3)
-  let Q := thirdSumQuotient A N
-  let B := centralImage A N
-  let H := highThird A N
-  have h12 : V₁ + V₂ ⊆ R := by
-    intro z hz
-    obtain ⟨x, hx, y, hy, rfl⟩ := mem_add.mp hz
-    have hx' := mem_upperHalfResidue.mp hx
-    have hy' := mem_upperHalfResidue.mp hy
-    apply mem_zmodFiber.mpr
-    constructor
-    · exact Finset.add_mem_add hx'.1 hy'.1
-    · have hxZ : (x : ZMod 3) = 1 := by
-        apply (ZMod.natCast_eq_natCast_iff x 1 3).mpr
+    · exact ç d.1 c.1
+    · have n : (x : Á 3) = 1 := by
+        apply (Ò x 1 3).2
         change x % 3 = 1 % 3
-        simpa using hx'.2
-      have hyZ : (y : ZMod 3) = 2 := by
-        apply (ZMod.natCast_eq_natCast_iff y 2 3).mpr
+        simpa using d.2
+      have k : (y : Á 3) = 2 := by
+        apply (Ò y 2 3).2
         change y % 3 = 2 % 3
-        simpa using hy'.2
+        simpa using c.2
       push_cast
-      rw [hxZ, hyZ]
+      rw [n, k]
       decide
-  have hRcard : (V₁ + V₂).card ≤ R.card := card_le_card h12
-  have hQcard := thirdSumQuotient_card A N
-  change Q.card = R.card at hQcard
-  change V₁.card + V₂.card + min V₁.card V₂.card ≤
-    (V₁ + V₂).card + 3 at hgrowth
-  change H.card + 3 ≤
-    V₁.card + V₂.card + min V₁.card V₂.card at hcover
-  have hHQ : H.card ≤ Q.card := by omega
-  have hpack := caseThree_basic_packing hP hsub
-  change B.card + Q.card ≤ (Icc (N / 3 + 1) (2 * N / 3)).card at hpack
-  have hBH := card_centralImage_add_high hP hsub
-  change B.card + H.card = A.card at hBH
-  have hcap : 3 * (Icc (N / 3 + 1) (2 * N / 3)).card ≤ N + 2 := by
+  have m := ĝ f j
+  have v : #D + #C ≤ #R + 1 := by
+    change #D + #C - 1 ≤ #(D + C) at m
+    have a:= Å h
+    have i:= card_pos.2 f
+    have s:= card_pos.2 j
+    omega
+  by_cases l : 3 * #B < #V
+  · omega
+  · have o : ř B := by
+      rw [aO]
+      intro g
+      have i:= card_pos.2 f
+      simp only [g, kd, mul_zero] at l b
+      omega
+    have e : B + B ⊆ R := by
+      intro z q
+      simp [Ą] at q
+      obtain ⟨x, t, y, u, rfl⟩ := q
+      have d := æ.1 t
+      have c := æ.1 u
+      apply Ê.2
+      constructor
+      · exact ç d.1 c.1
+      · have n : (x : Á 3) = 0 := by
+          apply (Ò x 0 3).2
+          change x % 3 = 0 % 3
+          simpa using d.2
+        have k : (y : Á 3) = 0 := by
+          apply (Ò y 0 3).2
+          change y % 3 = 0 % 3
+          simpa using c.2
+        push_cast
+        rw [n, k]
+        rfl
+    have p := ĝ o o
+    have w : 2 * #B ≤ #R + 1 := by
+      change #B + #B - 1 ≤ #(B + B) at p
+      have a:= Å e
+      have r:= card_pos.2 o
+      omega
+    omega
+lemma fY {A} {N}
+    (a : (ř (Â A N 1)))
+    (b : (ř (Â A N 2))) :
+    2 * #(Æ A N) ≤ 3 * (#(é A N) + 1) := by
+  rw [b8]
+  exact jX a b
+lemma iI {A} {N}
+    (h : Γ A) (a : A ⊆ À 1 N)
+    (f : (ř (Â A N 1)))
+    (d : (ř (Â A N 2)))
+    (i : #(Ç A N) + 3 ≤ 2 * #(ï A N)) :
+    3 * #A ≤ N + 2 := by
+  let b := š a
+  let k := fY f d
+  let j : #(Ç A N) ≤ #(é A N) := by
+    omega
+  let e := bw h a
+  let g : 3 * #(À (N / 3 + 1) (2 * N / 3)) ≤ N + 2 := by
+    simp
+    omega
+  let c := Ő h a
+  omega
+def Ô (A : Ψ ℕ) (N : ℕ) : Ψ ℕ :=
+  Ů (λ a ↦ 2 * a ≤ N) A
+noncomputable def ac (A : Ψ ℕ) (N : ℕ) : Ψ ℕ :=
+  (ů (Þ 0 N 4) (Ô A N))
+@[simp] lemma Ö {A} {N a} :
+    a ∈ Ô A N ↔ a ∈ A ∧ 2 * a ≤ N := by
+  simp [Ô]
+lemma ds {A} {N b} :
+    b ∈ ac A N ↔
+      ∃ a ∈ A, 2 * a ≤ N ∧ Þ 0 N 4 a = b := by
+  simp [ac, ű, Ö]
+  tauto
+lemma gp {A} {N}
+    (i : Γ A) (d : A ⊆ À 1 N) :
+    ac A N ⊆ À (N / 4 + 1) (N / 2) := by
+  intro b g
+  obtain ⟨a, e, f, rfl⟩ := ds.1 g
+  have c := i.q7 d e
+  have h := ž (b := 0) (T := N) (q := 4) (by omega) c
+  have j := bd (b := 0) (T := N) (q := 4) (by omega) c (by omega)
+  grind
+lemma bp {A} {N b} (e : b ∈ ac A N) :
+    ∃ a ∈ A, 2 * a ≤ N ∧ a ∣ b := by
+  obtain ⟨a, c, d, rfl⟩ := ds.1 e
+  exact ⟨a, c, d, ź 0 N 4 a⟩
+lemma eo {T q a} (f : Þ 0 T q a % 2 = 1) :
+    Þ 0 T q a = a := by
+  by_cases e : ù 0 T q a = 0
+  · simp [Þ, e]
+  · let b:= ag e
+    let c : 2 ∣ 2 ^ ù 0 T q a := by grind
+    let d : 2 ∣ Þ 0 T q a := by
+      rw [Þ]
+      exact dvd_mul_of_dvd_left c a
+    rw [Ð] at d
+    omega
+def Î (H : Ψ ℕ) (r : ℕ) : Ψ ℕ :=
+  Ů (λ x ↦ x % 4 = r % 4) H
+@[simp] lemma ó {H} {r x} :
+    x ∈ Î H r ↔ x ∈ H ∧ x % 4 = r % 4 := by
+  simp [Î]
+lemma aC (H) :
+    #(Î H 1) + #(Î H 3) =
+      #(ä H 1) := by
+  let b : É (Î H 1) (Î H 3) := by
+    rw [Ë]
+    intro x d c
+    let g := (ó.1 d).2
+    let h := (ó.1 c).2
+    omega
+  let a : Î H 1 ∪ Î H 3 = ä H 1 := by
+    ext x
+    simp [ĥ, ó, Ā]
+    constructor
+    · rintro (f | f)
+      · exact ⟨f.1, by omega⟩
+      · exact ⟨f.1, by omega⟩
+    · grind
+  rw [← Ó b, a]
+def ā (A : Ψ ℕ) (N : ℕ) : Ψ ℕ :=
+  Ì (Ç A N + Ç A N) (0 : Á 4)
+lemma Ŗ {A} {N}
+    (c : A ⊆ À 1 N) :
+    #(Ô A N) + #(Æ A N) = #A := by
+  let b : É (Ô A N) (Æ A N) := by
+    rw [Ë]
+    intro x f e
+    let i := Ö.1 f
+    let h := ñ.1 e
+    omega
+  let a : Ô A N ∪ Æ A N = A := by
+    ext x
+    simp [ĥ, Ö, ñ]
+    constructor
+    · tauto
+    · grind
+  rw [← Ó b, a]
+lemma k0 {A} {N}
+    (o : Γ A) (a : A ⊆ À 1 N)
+    (f : #(Æ A N) ≤
+      3 * #(Â A N 0))
+    (b : 3 * #(Â A N 0) ≤
+      #(Â A N 0 + Â A N 0) + 3) :
+    3 * #A ≤ N + 11 := by
+  let V := Æ A N
+  let q := Â A N 0
+  let R := Ì (V + V) (0 : Á 3)
+  let Q := é A N
+  let B := à A N
+  let H := Ç A N
+  have l : q + q ⊆ R := by
+    intro z s
+    obtain ⟨x, p, y, r, rfl⟩ := Ą.1 s
+    have g := æ.1 p
+    have e := æ.1 r
+    apply Ê.2
+    constructor
+    · exact ç g.1 e.1
+    · have j : (x : Á 3) = 0 := by
+        apply (â x 3).2
+        rw [Ð]
+        simpa using g.2
+      have i : (y : Á 3) = 0 := by
+        apply (â y 3).2
+        rw [Ð]
+        simpa using e.2
+      push_cast
+      rw [j, i]
+      rfl
+  have h : 3 * #q ≤ #R + 3 := by
+    have t := Å l
+    grind
+  have c := b8 A N
+  have d := bw o a
+  have n : 3 * #(À (N / 3 + 1) (2 * N / 3)) ≤ N + 2 := by
+    simp
+    grind
+  have m := Ő o a
+  have k := š a
+  grind
+lemma g4 {A} {N}
+    (n : Γ A) (d : A ⊆ À 1 N)
+    (a :
+      #(Â A N 1) + #(Â A N 2) +
+        min #(Â A N 1) #(Â A N 2) ≤
+          #(Â A N 1 + Â A N 2) + 3)
+    (c : #(Ç A N) + 3 ≤
+      #(Â A N 1) + #(Â A N 2) +
+        min #(Â A N 1) #(Â A N 2)) :
+    3 * #A ≤ N + 2 := by
+  let C := Â A N 1
+  let D := Â A N 2
+  let R := Ì (Æ A N + Æ A N) (0 : Á 3)
+  let Q := é A N
+  let B := à A N
+  let H := Ç A N
+  have l : C + D ⊆ R := by
+    intro z q
+    obtain ⟨x, o, y, r, rfl⟩ := Ą.1 q
+    have g := æ.1 o
+    have f := æ.1 r
+    apply Ê.2
+    constructor
+    · exact ç g.1 f.1
+    · have j : (x : Á 3) = 1 := by
+        apply (Ò x 1 3).2
+        change x % 3 = 1 % 3
+        simpa using g.2
+      have i : (y : Á 3) = 2 := by
+        apply (Ò y 2 3).2
+        change y % 3 = 2 % 3
+        simpa using f.2
+      push_cast
+      rw [j, i]
+      decide
+  have h:= Å l
+  have b := b8 A N
+  change #Q = #R at b
+  change #C + #D + min #C #D ≤
+    #(C + D) + 3 at a
+  change #H + 3 ≤
+    #C + #D + min #C #D at c
+  have e := bw n d
+  change #B + #Q ≤ #(À (N / 3 + 1) (2 * N / 3)) at e
+  have k := Ő n d
+  change #B + #H = #A at k
+  have m : 3 * #(À (N / 3 + 1) (2 * N / 3)) ≤ N + 2 := by
     simp
     omega
   omega
-
-lemma dense_residue_upperHalf_fixed_three {U : Finset ℕ} {N q r : ℕ}
-    (hq : 0 < q) (hcop : Nat.Coprime 3 q)
-    (hU : U ⊆ Icc (N / 2 + 1) N)
-    (hthree : ∀ x ∈ U, x % 3 = r % 3)
-    (hdense : N / 6 + q + 1 ≤ 2 * U.card) (a : ZMod q) :
-    2 * U.card ≤ q * ((zmodFiber (U + U) a).card + 1) := by
-  apply dense_residue hq a (D := N / 6 + q + 1) ?_ hdense
+lemma cX {U : Ψ ℕ} {N q r : ℕ}
+    (w : 0 < q) (h : Ĝ 3 q)
+    (u : U ⊆ À (N / 2 + 1) N)
+    (b : ∀ x ∈ U, x % 3 = r % 3)
+    (d : N / 6 + q + 1 ≤ 2 * #U) (a : Á q) :
+    2 * #U ≤ q * (#(Ì (U + U) a) + 1) := by
+  apply d2 w a (D := N / 6 + q + 1) ?_ d
   intro i
-  let F := zmodFiber U i
-  by_cases hF : F.Nonempty
-  · obtain ⟨x, hxF⟩ := hF
-    have hx := mem_zmodFiber.mp hxF
-    have hFI : F ⊆ Icc (N / 2 + 1) N := (filter_subset _ _).trans hU
-    have hres : ∀ y ∈ F, (y : ZMod (3 * q)) = (x : ZMod (3 * q)) := by
-      intro y hyF
-      have hy := mem_zmodFiber.mp hyF
-      apply (ZMod.natCast_eq_natCast_iff y x (3 * q)).mpr
-      apply (Nat.modEq_and_modEq_iff_modEq_mul hcop).mp
+  let F := Ì U i
+  by_cases t : ř F
+  · let ⟨x, m⟩ := t
+    let o := Ê.1 m
+    let l : F ⊆ À (N / 2 + 1) N := (ň (Ä _ _) u)
+    let g : ∀ y ∈ F, (y : Á (3 * q)) = (x : Á (3 * q)) := by
+      intro y n
+      let s := Ê.1 n
+      apply (Ò y x (3 * q)).2
+      apply (qf h).1
       constructor
       · change y % 3 = x % 3
-        rw [hthree y hy.1, hthree x hx.1]
-      · exact (ZMod.natCast_eq_natCast_iff y x q).mp (hy.2.trans hx.2.symm)
-    have hcap := mul_card_fixed_zmod_le (x : ZMod (3 * q)) hFI hres
-    change 3 * q * F.card ≤ (N + 3 * q) - (N / 2 + 1) at hcap
-    change q * F.card < N / 6 + q + 1
-    have hL : N / 2 + 1 ≤ N + 3 * q := by omega
-    have hraw := (Nat.le_sub_iff_add_le hL).mp hcap
+        rw [b y s.1, b x o.1]
+      · exact (Ò y x q).1 (s.2.trans o.2.symm)
+    let f := Û (x : Á (3 * q)) l g
+    change 3 * q * #F ≤ (N + 3 * q) - (N / 2 + 1) at f
+    change q * #F < N / 6 + q + 1
     by_contra hn
-    have hlower : N / 6 + q + 1 ≤ q * F.card := by omega
-    have hlower3 := Nat.mul_le_mul_left 3 hlower
-    have heq : 3 * (q * F.card) = 3 * q * F.card := by ring
-    rw [heq] at hlower3
+    let e : N / 6 + q + 1 ≤ q * #F := by omega
+    let c := È 3 e
+    let j : 3 * (q * #F) = 3 * q * #F := by ring
+    rw [j] at c
     omega
-  · have hFe : F = ∅ := not_nonempty_iff_eq_empty.mp hF
-    simp [F, hFe]
-
-noncomputable def lowNonthreeImage (A : Finset ℕ) (N : ℕ) : Finset ℕ :=
-  ((lowHalf A N).filter fun x ↦ x % 3 ≠ 0).image (scaledMove 0 N 4)
-
-noncomputable def lowNonthreeImagePart (A : Finset ℕ) (N r : ℕ) : Finset ℕ :=
-  (lowNonthreeImage A N).filter fun x ↦ x % 3 = r % 3
-
-@[simp] lemma mem_lowNonthreeImagePart {A : Finset ℕ} {N r x : ℕ} :
-    x ∈ lowNonthreeImagePart A N r ↔
-      x ∈ lowNonthreeImage A N ∧ x % 3 = r % 3 := by
-  simp [lowNonthreeImagePart]
-
-lemma card_lowNonthreeImage {A : Finset ℕ} {N : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N) :
-    (lowNonthreeImage A N).card =
-      ((lowHalf A N).filter fun x ↦ x % 3 ≠ 0).card := by
-  apply card_image_iff.mpr
-  apply scaledMove_injOn (hP.mono ((filter_subset _ _).trans (filter_subset _ _)))
-  intro x hx
-  exact hP.pos_of_mem hsub ((mem_lowHalf.mp (mem_filter.mp hx).1).1)
-
-lemma lowNonthreeImage_subset_halfImage (A : Finset ℕ) (N : ℕ) :
-    lowNonthreeImage A N ⊆ halfImage A N := by
-  intro z hz
-  simp only [lowNonthreeImage, halfImage, mem_image] at hz ⊢
-  obtain ⟨x, hx, rfl⟩ := hz
-  exact ⟨x, (mem_filter.mp hx).1, rfl⟩
-
-lemma lowNonthreeImage_not_dvd_three {A : Finset ℕ} {N z : ℕ}
-    (hz : z ∈ lowNonthreeImage A N) : ¬ 3 ∣ z := by
-  simp only [lowNonthreeImage, mem_image] at hz
-  obtain ⟨x, hx, rfl⟩ := hz
-  have hx3 : ¬ 3 ∣ x := by
-    rw [Nat.dvd_iff_mod_eq_zero]
-    exact (mem_filter.mp hx).2
-  intro hd
-  rw [scaledMove] at hd
-  rcases (show Nat.Prime 3 by norm_num).dvd_mul.mp hd with hp | hxdiv
-  · have : 3 ∣ 2 := (show Nat.Prime 3 by norm_num).dvd_of_dvd_pow hp
+  · let k:= Ķ.1 t
+    simp [F, k]
+noncomputable def ë (A : Ψ ℕ) (N : ℕ) : Ψ ℕ :=
+  (ů (Þ 0 N 4) ((Ô A N).filter λ x ↦ x % 3 ≠ 0))
+noncomputable def Č (A : Ψ ℕ) (N r : ℕ) : Ψ ℕ :=
+  Ů (λ x ↦ x % 3 = r % 3) (ë A N)
+@[simp] lemma ė {A} {N r x} :
+    x ∈ Č A N r ↔
+      x ∈ ë A N ∧ x % 3 = r % 3 := by
+  simp [Č]
+lemma ba {A} {N}
+    (b : Γ A) (a : A ⊆ À 1 N) :
+    #(ë A N) =
+      #((Ô A N).filter λ x ↦ x % 3 ≠ 0) := by
+  apply Ŝ.2
+  apply aI (b.mono (ň (Ä _ _) (Ä _ _)))
+  grind
+lemma aG (A) (N) :
+    ë A N ⊆ ac A N := by
+  intro z a
+  simp [ë, ac, ű] at a ⊢
+  grind
+lemma bU {A : Ψ ℕ} {N z : ℕ}
+    (b : z ∈ ë A N) : ¬ 3 ∣ z := by
+  simp [ë, ű] at b
+  obtain ⟨x, d, rfl⟩ := b
+  have a : ¬ 3 ∣ x := by grind
+  intro c
+  rw [Þ] at c
+  rcases (show qJ 3 by norm_num).dvd_mul.1 c with e | j
+  · have : 3 ∣ 2 := (show qJ 3 by norm_num).dvd_of_dvd_pow e
     norm_num at this
-  · exact hx3 hxdiv
-
-lemma card_lowNonthreeImage_parts {A : Finset ℕ} {N : ℕ} :
-    (lowNonthreeImagePart A N 1).card +
-      (lowNonthreeImagePart A N 2).card = (lowNonthreeImage A N).card := by
-  let C := lowNonthreeImage A N
-  let C₁ := lowNonthreeImagePart A N 1
-  let C₂ := lowNonthreeImagePart A N 2
-  have hdisj : Disjoint C₁ C₂ := by
-    rw [Finset.disjoint_left]
-    intro z hz1 hz2
-    have h1 := (mem_lowNonthreeImagePart.mp hz1).2
-    have h2 := (mem_lowNonthreeImagePart.mp hz2).2
+  · exact a j
+lemma es {A} {N} :
+    #(Č A N 1) +
+      #(Č A N 2) = #(ë A N) := by
+  let C := ë A N
+  let k := Č A N 1
+  let q := Č A N 2
+  have b : É k q := by
+    rw [Ë]
+    intro z c d
+    have i := (ė.1 c).2
+    have j := (ė.1 d).2
     omega
-  have hunion : C₁ ∪ C₂ = C := by
+  have a : k ∪ q = C := by
     ext z
-    simp only [C₁, C₂, C, mem_union, mem_lowNonthreeImagePart]
+    simp [k, q, C, ĥ, ė]
     constructor
-    · rintro (h | h) <;> exact h.1
-    · intro hz
-      have hmod := Nat.mod_lt z (by omega : 0 < 3)
-      have hn := lowNonthreeImage_not_dvd_three hz
-      rw [Nat.dvd_iff_mod_eq_zero] at hn
+    · tauto
+    · intro f
+      have e := á z (by omega : 0 < 3)
+      have g := bU f
+      rw [Ð] at g
       interval_cases z % 3 <;> simp_all
-  rw [← card_union_of_disjoint hdisj, hunion]
-
-lemma lowNonthreeImage_subset_interval {A : Finset ℕ} {N : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N) :
-    lowNonthreeImage A N ⊆ Icc (N / 4 + 1) (N / 2) :=
-  (lowNonthreeImage_subset_halfImage A N).trans (halfImage_subset_window hP hsub)
-
-lemma upperThreeClass_pack_four {A U B : Finset ℕ} {N r : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N)
-    (hU : U ⊆ upperHalf A N) (hthree : ∀ x ∈ U, x % 3 = r % 3)
-    (hB : B ⊆ lowNonthreeImage A N)
-    (hBthree : ∀ b ∈ B, b % 3 = (2 * r) % 3)
-    (hdense : N / 6 + 5 ≤ 2 * U.card) :
-    12 * B.card + 6 * U.card ≤ N + 24 := by
-  let S := zmodFiber (U + U) (0 : ZMod 4)
+  rw [← Ó b, a]
+lemma aA {A} {N}
+    (b : Γ A) (a : A ⊆ À 1 N) :
+    ë A N ⊆ À (N / 4 + 1) (N / 2) :=
+  (ň (aG A N) (gp b a))
+lemma bX {A U B : Ψ ℕ} {N r : ℕ}
+    (η : Γ A) (g : A ⊆ À 1 N)
+    (δ : U ⊆ Æ A N) (c : ∀ x ∈ U, x % 3 = r % 3)
+    (ε : B ⊆ ë A N)
+    (d : ∀ b ∈ B, b % 3 = (2 * r) % 3)
+    (f : N / 6 + 5 ≤ 2 * #U) :
+    12 * #B + 6 * #U ≤ N + 24 := by
+  let S := Ì (U + U) (0 : Á 4)
   let e := 4 * ((2 * r) % 3)
-  let W := zmodFiber (Icc (N + 1) (2 * N)) (e : ZMod 12)
-  have hUI : U ⊆ Icc (N / 2 + 1) N := hU.trans (upperHalf_subset_interval hsub)
-  have hd := dense_residue_upperHalf_fixed_three (q := 4) (r := r)
-    (by omega) (by norm_num) hUI hthree hdense (0 : ZMod 4)
-  have hBdiv : ∀ b ∈ B, ∃ a ∈ A, a ≤ N / 2 ∧ a ∣ 4 * b := by
-    intro b hb
-    obtain ⟨a, ha, haN, hab⟩ := halfImage_has_low_divisor
-      (lowNonthreeImage_subset_halfImage A N (hB hb))
-    exact ⟨a, ha, by omega, hab.mul_left 4⟩
-  have hUH : ∀ x ∈ U, x ∈ A ∧ N / 2 < x := by
-    intro x hx
-    have hx' := mem_upperHalf.mp (hU hx)
-    exact ⟨hx'.1, by omega⟩
-  have hSsum : S ⊆ U + U := filter_subset _ _
-  have hBW : B.image (fun b ↦ 4 * b) ⊆ W := by
-    intro z hz
-    obtain ⟨b, hb, rfl⟩ := mem_image.mp hz
-    have hbI := mem_Icc.mp (lowNonthreeImage_subset_interval hP hsub
-      (hB hb))
-    have hb3 := hBthree b hb
-    apply mem_zmodFiber.mpr
+  let W := Ì (À (N + 1) (2 * N)) (e : Á 12)
+  have i : U ⊆ À (N / 2 + 1) N := (ň δ (Ď g))
+  have ο := cX (q := 4) (r := r)
+    (by omega) (by norm_num) i c f (0 : Á 4)
+  have l : ∀ b ∈ B, ∃ a ∈ A, a ≤ N / 2 ∧ a ∣ 4 * b := by
+    intro b s
+    obtain ⟨a, υ, ρ, w⟩ := bp
+      (aG A N (ε s))
+    exact ⟨a, υ, by omega, w.mul_left 4⟩
+  have β : ∀ x ∈ U, x ∈ A ∧ N / 2 < x := by
+    intro x p
+    have α := ñ.1 (δ p)
+    exact ⟨α.1, by omega⟩
+  have j : S ⊆ U + U := Ä _ _
+  have v : (ů (λ b ↦ 4 * b) B) ⊆ W := by
+    intro z o
+    obtain ⟨b, s, rfl⟩ := ű.1 o
+    have κ := Ű.1 (aA η g
+      (ε s))
+    have σ := d b s
+    apply Ê.2
     constructor
-    · exact mem_Icc.mpr ⟨by omega, by omega⟩
-    · apply (ZMod.natCast_eq_natCast_iff' (4 * b) e 12).mpr
-      apply (Nat.modEq_and_modEq_iff_modEq_mul (by norm_num : Nat.Coprime 3 4)).mp
+    · exact Ű.2 ⟨by omega, by omega⟩
+    · apply (Ų (4 * b) e 12).2
+      apply (qf (by norm_num : Ĝ 3 4)).1
       constructor <;> change _ % _ = _ % _ <;> omega
-  have hSW : S ⊆ W := by
-    intro z hz
-    have hz' := mem_zmodFiber.mp hz
-    obtain ⟨x, hx, y, hy, rfl⟩ := mem_add.mp hz'.1
-    have hxI := mem_Icc.mp (hUI hx)
-    have hyI := mem_Icc.mp (hUI hy)
-    have hx3 := hthree x hx
-    have hy3 := hthree y hy
-    apply mem_zmodFiber.mpr
+  have u : S ⊆ W := by
+    intro z o
+    have m := Ê.1 o
+    obtain ⟨x, p, y, ζ, rfl⟩ := Ą.1 m.1
+    have θ := Ű.1 (i p)
+    have μ := Ű.1 (i ζ)
+    have ι := c x p
+    have ξ := c y ζ
+    apply Ê.2
     constructor
-    · exact mem_Icc.mpr ⟨by omega, by omega⟩
-    · apply (ZMod.natCast_eq_natCast_iff' (x + y) e 12).mpr
-      have h4 := (ZMod.natCast_eq_zero_iff (x + y) 4).mp hz'.2
-      rw [Nat.dvd_iff_mod_eq_zero] at h4
-      apply (Nat.modEq_and_modEq_iff_modEq_mul (by norm_num : Nat.Coprime 3 4)).mp
+    · exact Ű.2 ⟨by omega, by omega⟩
+    · apply (Ų (x + y) e 12).2
+      have τ := (â (x + y) 4).1 m.2
+      rw [Ð] at τ
+      apply (qf (by norm_num : Ĝ 3 4)).1
       constructor <;> change _ % _ = _ % _ <;> omega
-  have hp := packing (k := 4) (t := N / 2) (by omega) hP hBdiv hUH hSsum hBW hSW
-  have hWI : W ⊆ Icc (N + 1) (2 * N) := filter_subset _ _
-  have hWres : ∀ z ∈ W, (z : ZMod 12) = (e : ZMod 12) := by
-    intro z hz
-    exact (mem_zmodFiber.mp hz).2
-  have hcap := mul_card_fixed_zmod_le (e : ZMod 12) hWI hWres
-  change 2 * U.card ≤ 4 * (S.card + 1) at hd
-  change B.card + S.card ≤ W.card at hp
-  change 12 * W.card ≤ (2 * N + 12) - (N + 1) at hcap
+  have ν := ŭ (k := 4) (t := N / 2) (by omega) η l β j v u
+  have γ : W ⊆ À (N + 1) (2 * N) := Ä _ _
+  have h : ∀ z ∈ W, (z : Á 12) = (e : Á 12) := by
+    intro z o
+    exact (Ê.1 o).2
+  have n := Û (e : Á 12) γ h
+  change 2 * #U ≤ 4 * (#S + 1) at ο
   omega
-
-lemma upperThreeClass_pack_five_to {A U B : Finset ℕ} {N r M : ℕ} (hM : 2 * N ≤ M)
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N)
-    (hU : U ⊆ upperHalf A N) (hthree : ∀ x ∈ U, x % 3 = r % 3)
-    (hB : B ⊆ lowNonthreeImage A N)
-    (hBthree : ∀ b ∈ B, b % 3 = r % 3)
-    (hBlow : ∀ b ∈ B, 5 * b ≤ M)
-    (hdense : N / 6 + 6 ≤ 2 * U.card) :
-    15 * B.card + 6 * U.card + N ≤ M + 30 := by
-  let S := zmodFiber (U + U) (0 : ZMod 5)
+lemma el {A U B : Ψ ℕ} {N r M : ℕ} (τ : 2 * N ≤ M)
+    (ε : Γ A) (g : A ⊆ À 1 N)
+    (β : U ⊆ Æ A N) (c : ∀ x ∈ U, x % 3 = r % 3)
+    (γ : B ⊆ ë A N)
+    (d : ∀ b ∈ B, b % 3 = r % 3)
+    (h : ∀ b ∈ B, 5 * b ≤ M)
+    (f : N / 6 + 6 ≤ 2 * #U) :
+    15 * #B + 6 * #U + N ≤ M + 30 := by
+  let S := Ì (U + U) (0 : Á 5)
   let e := 5 * (r % 3)
-  let W := zmodFiber (Icc (N + 1) M) (e : ZMod 15)
-  have hUI : U ⊆ Icc (N / 2 + 1) N := hU.trans (upperHalf_subset_interval hsub)
-  have hd := dense_residue_upperHalf_fixed_three (q := 5) (r := r)
-    (by omega) (by norm_num) hUI hthree hdense (0 : ZMod 5)
-  have hBdiv : ∀ b ∈ B, ∃ a ∈ A, a ≤ N / 2 ∧ a ∣ 5 * b := by
-    intro b hb
-    obtain ⟨a, ha, haN, hab⟩ := halfImage_has_low_divisor
-      (lowNonthreeImage_subset_halfImage A N (hB hb))
-    exact ⟨a, ha, by omega, hab.mul_left 5⟩
-  have hUH : ∀ x ∈ U, x ∈ A ∧ N / 2 < x := by
-    intro x hx
-    have hx' := mem_upperHalf.mp (hU hx)
-    exact ⟨hx'.1, by omega⟩
-  have hBW : B.image (fun b ↦ 5 * b) ⊆ W := by
-    intro z hz
-    obtain ⟨b, hb, rfl⟩ := mem_image.mp hz
-    have hbI := mem_Icc.mp (lowNonthreeImage_subset_interval hP hsub (hB hb))
-    have hb3 := hBthree b hb
-    apply mem_zmodFiber.mpr
+  let W := Ì (À (N + 1) M) (e : Á 15)
+  have i:= (ň β (Ď g))
+  have ν := cX (q := 5) (r := r)
+    (by omega) (by norm_num) i c f (0 : Á 5)
+  have j : ∀ b ∈ B, ∃ a ∈ A, a ≤ N / 2 ∧ a ∣ 5 * b := by
+    intro b n
+    obtain ⟨a, σ, ξ, v⟩ := bp
+      (aG A N (γ n))
+    exact ⟨a, σ, by omega, v.mul_left 5⟩
+  have α : ∀ x ∈ U, x ∈ A ∧ N / 2 < x := by
+    intro x p
+    have w := ñ.1 (β p)
+    exact ⟨w.1, by omega⟩
+  have u : (ů (λ b ↦ 5 * b) B) ⊆ W := by
+    intro z o
+    obtain ⟨b, n, rfl⟩ := ű.1 o
+    have θ := Ű.1 (aA ε g (γ n))
+    have ο := d b n
+    apply Ê.2
     constructor
-    · exact mem_Icc.mpr ⟨by omega, hBlow b hb⟩
-    · apply (ZMod.natCast_eq_natCast_iff' (5 * b) e 15).mpr
-      apply (Nat.modEq_and_modEq_iff_modEq_mul (by norm_num : Nat.Coprime 3 5)).mp
+    · exact Ű.2 ⟨by omega, h b n⟩
+    · apply (Ų (5 * b) e 15).2
+      apply (qf (by norm_num : Ĝ 3 5)).1
       constructor <;> change _ % _ = _ % _ <;> omega
-  have hSW : S ⊆ W := by
-    intro z hz
-    have hz' := mem_zmodFiber.mp hz
-    obtain ⟨x, hx, y, hy, rfl⟩ := mem_add.mp hz'.1
-    have hxI := mem_Icc.mp (hUI hx)
-    have hyI := mem_Icc.mp (hUI hy)
-    have hx3 := hthree x hx
-    have hy3 := hthree y hy
-    apply mem_zmodFiber.mpr
+  have s : S ⊆ W := by
+    intro z o
+    have l := Ê.1 o
+    obtain ⟨x, p, y, δ, rfl⟩ := Ą.1 l.1
+    have ζ := Ű.1 (i p)
+    have ι := Ű.1 (i δ)
+    have η := c x p
+    have μ := c y δ
+    apply Ê.2
     constructor
-    · exact mem_Icc.mpr ⟨by omega, by omega⟩
-    · apply (ZMod.natCast_eq_natCast_iff' (x + y) e 15).mpr
-      have h5 := (ZMod.natCast_eq_zero_iff (x + y) 5).mp hz'.2
-      rw [Nat.dvd_iff_mod_eq_zero] at h5
-      apply (Nat.modEq_and_modEq_iff_modEq_mul (by norm_num : Nat.Coprime 3 5)).mp
+    · exact Ű.2 ⟨by omega, by omega⟩
+    · apply (Ų (x + y) e 15).2
+      have ρ := (â (x + y) 5).1 l.2
+      rw [Ð] at ρ
+      apply (qf (by norm_num : Ĝ 3 5)).1
       constructor <;> change _ % _ = _ % _ <;> omega
-  have hp := packing (k := 5) (t := N / 2) (by omega) hP hBdiv hUH
-    (filter_subset _ _) hBW hSW
-  have hcap := mul_card_fixed_zmod_le (S := W) (L := N + 1) (U := M)
-    (e : ZMod 15) (filter_subset _ _)
-    (fun z hz ↦ (mem_zmodFiber.mp hz).2)
-  change 2 * U.card ≤ 5 * (S.card + 1) at hd
-  change B.card + S.card ≤ W.card at hp
-  change 15 * W.card ≤ (M + 15) - (N + 1) at hcap
+  have κ := ŭ (k := 5) (t := N / 2) (by omega) ε j α
+    (Ä _ _) u s
+  have m := Û (S := W) (L := N + 1) (U := M)
+    (e : Á 15) (Ä _ _)
+    (λ z o ↦ (Ê.1 o).2)
+  change 2 * #U ≤ 5 * (#S + 1) at ν
+  change #B + #S ≤ #W at κ
   omega
-
-lemma upperThreeClass_pack_five {A U B : Finset ℕ} {N r : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N)
-    (hU : U ⊆ upperHalf A N) (hthree : ∀ x ∈ U, x % 3 = r % 3)
-    (hB : B ⊆ lowNonthreeImage A N)
-    (hBthree : ∀ b ∈ B, b % 3 = r % 3)
-    (hdense : N / 6 + 6 ≤ 2 * U.card) :
-    10 * B.card + 4 * U.card ≤ N + 30 := by
-  have high : ∀ b ∈ B, 5 * b ≤ 5 * N / 2 := by
-    intro b hb
-    have cap := (mem_Icc.mp (lowNonthreeImage_subset_interval hP hsub (hB hb))).2
+lemma bS {A U B : Ψ ℕ} {N r : ℕ}
+    (g : Γ A) (e : A ⊆ À 1 N)
+    (j : U ⊆ Æ A N) (c : ∀ x ∈ U, x % 3 = r % 3)
+    (i : B ⊆ ë A N)
+    (a : ∀ b ∈ B, b % 3 = r % 3)
+    (d : N / 6 + 6 ≤ 2 * #U) :
+    10 * #B + 4 * #U ≤ N + 30 := by
+  let f : ∀ b ∈ B, 5 * b ≤ 5 * N / 2 := by
+    intro b l
+    let k := (Ű.1 (aA g e (i l))).2
     omega
-  have h := upperThreeClass_pack_five_to (M := 5 * N / 2) (by omega)
-    hP hsub hU hthree hB hBthree high hdense
+  let h := el (M := 5 * N / 2) (by omega)
+    g e j c i a f d
   omega
-
-lemma caseThree_single_nonzero {r s : ℕ} {A : Finset ℕ} {N C : ℕ}
-    (classes : (r = 1 ∧ s = 2) ∨ (r = 2 ∧ s = 1))
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N)
-    (hN : 1000 ≤ N)
-    (htail : (N + 1) / 2 < 3 * (upperHalf A N).card)
-    (hdom : 2 * (upperHalf A N).card ≤
-      3 * ((upperHalfResidue A N 1).card + (upperHalfResidue A N 2).card))
-    (hempty : ¬ (upperHalfResidue A N s).Nonempty)
-    (hind : CoarseBound C (N / 3)
-      ((divisibleInitial A N 3 1).image fun x ↦ x / 3)) :
-    CoarseBound C N A := by
-
-  let V := upperHalf A N
-  let V₀ := upperHalfResidue A N 0
-  let U := upperHalfResidue A N r
-  let L := lowHalf A N
-  let L₀ := L.filter fun x ↦ x % 3 = 0
-  let Lₙ := L.filter fun x ↦ x % 3 ≠ 0
-  let D := divisibleInitial A N 3 1
-  let Cᵣ := lowNonthreeImagePart A N r
-  let Cₛ := lowNonthreeImagePart A N s
-  have empty_card := card_eq_zero.mpr (not_nonempty_iff_eq_empty.mp hempty)
-  have upper_counts : V₀.card + U.card = V.card ∧ 2 * V.card ≤ 3 * U.card := by
-    have parts := card_upperHalf_residues A N
-    rcases classes with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> dsimp only [U, V, V₀] <;> omega
-  have hs : s % 3 = (2 * r) % 3 := by rcases classes with h | h <;> omega
-  have htail' : (N + 1) / 2 < 3 * V.card := htail
-  have hUsub : U ⊆ V := filter_subset _ _
-  have hUthree : ∀ x ∈ U, x % 3 = r % 3 :=
-    fun _ hx ↦ (mem_upperHalfResidue.mp hx).2
-  have hp4 := upperThreeClass_pack_four (r := r) hP hsub hUsub hUthree
-    (B := Cₛ) (fun _ hb ↦ (mem_lowNonthreeImagePart.mp hb).1)
-    (fun _ hb ↦ (mem_lowNonthreeImagePart.mp hb).2.trans hs) (by omega)
-  have hp5 := upperThreeClass_pack_five (r := r) hP hsub hUsub hUthree
-    (B := Cᵣ) (fun _ hb ↦ (mem_lowNonthreeImagePart.mp hb).1)
-    (fun _ hb ↦ (mem_lowNonthreeImagePart.mp hb).2) (by omega)
-  have hUcap := mul_card_fixed_zmod_le (r : ZMod 3)
-    (hUsub.trans (upperHalf_subset_interval hsub))
-    (fun x hx ↦ (ZMod.natCast_eq_natCast_iff' x r 3).mpr (hUthree x hx))
-  change 3 * U.card ≤ (N + 3) - (N / 2 + 1) at hUcap
-  have hCparts : Cᵣ.card + Cₛ.card = (lowNonthreeImage A N).card := by
-    have parts := card_lowNonthreeImage_parts (A := A) (N := N)
-    rcases classes with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> dsimp only [Cᵣ, Cₛ] <;> omega
-  have hCcard := card_lowNonthreeImage hP hsub
-  have hCcard' : (lowNonthreeImage A N).card = Lₙ.card := by
-    simpa [Lₙ, L] using hCcard
-  have hLpart : L₀.card + Lₙ.card = L.card := by
-    simpa only [L₀, Lₙ, not_le] using L.card_filter_add_card_filter_not (fun x => x % 3 = 0)
-  have hL₀D : L₀ ⊆ D := by
-    intro x hx
-    have hx' := mem_filter.mp hx
-    have hxL := mem_lowHalf.mp hx'.1
-    apply mem_divisibleInitial.mpr
-    refine ⟨hxL.1, ?_, by have := (mem_Icc.mp (hsub hxL.1)).2; omega⟩
-    rw [Nat.dvd_iff_mod_eq_zero]
-    exact hx'.2
-  have hV₀D : V₀ ⊆ D := by
-    intro x hx
-    have hx' := mem_upperHalfResidue.mp hx
-    have hxV := mem_upperHalf.mp hx'.1
-    apply mem_divisibleInitial.mpr
-    refine ⟨hxV.1, ?_, by have := (mem_Icc.mp (hsub hxV.1)).2; omega⟩
-    rw [Nat.dvd_iff_mod_eq_zero]
-    simpa using hx'.2
-  have hL₀V₀ : Disjoint L₀ V₀ := by
-    rw [Finset.disjoint_left]
-    intro x hxL hxV
-    have hl := mem_lowHalf.mp (mem_filter.mp hxL).1
-    have hv := mem_upperHalf.mp (mem_upperHalfResidue.mp hxV).1
+lemma du {r s : ℕ} {A} {N C}
+    (b : (r = 1 ∧ s = 2) ∨ (r = 2 ∧ s = 1))
+    (γ : Γ A) (a : A ⊆ À 1 N)
+    (ι : 1000 ≤ N)
+    (q : (N + 1) / 2 < 3 * #(Æ A N))
+    (ε : 2 * #(Æ A N) ≤
+      3 * (#(Â A N 1) + #(Â A N 2)))
+    (j : ¬ (ř (Â A N s)))
+    (u : ą C (N / 3)
+      ((ô A N 3 1).image λ x ↦ x / 3)) :
+    ą C N A := by
+  let V := Æ A N
+  let H := Â A N 0
+  let U := Â A N r
+  let L := Ô A N
+  let G := Ů (λ x ↦ x % 3 = 0) L
+  let O := Ů (λ x ↦ x % 3 ≠ 0) L
+  let D := ô A N 3 1
+  let M := Č A N r
+  let K := Č A N s
+  let n := qp.2 (Ķ.1 j)
+  let g : #H + #U = #V ∧ 2 * #V ≤ 3 * #U := by
+    let p := ŝ A N
+    rcases b with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> dsimp [U, V, H] <;> omega
+  let θ : s % 3 = (2 * r) % 3 := by rcases b with h | h <;> omega
+  let β : (N + 1) / 2 < 3 * #V := q
+  let d : U ⊆ V := Ä _ _
+  let c : ∀ x ∈ U, x % 3 = r % 3 :=
+    λ _ o ↦ (æ.1 o).2
+  let η := bX (r := r) γ a d c
+    (B := K) (λ _ hb ↦ (ė.1 hb).1)
+    (λ _ hb ↦ (ė.1 hb).2.trans θ) (by omega)
+  let ζ := bS (r := r) γ a d c
+    (B := M) (λ _ hb ↦ (ė.1 hb).1)
+    (λ _ hb ↦ (ė.1 hb).2) (by omega)
+  let t := Û (r : Á 3)
+    (ň d (Ď a))
+    (λ x o ↦ (Ų x r 3).2 (c x o))
+  let v : #M + #K = #(ë A N) := by
+    let p := es (A := A) (N := N)
+    rcases b with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> dsimp [M, K] <;> omega
+  let l := ba γ a
+  let y : #(ë A N) = #O := by omega
+  let α : #G + #O = #L := by
+    simpa [G, O, not_le] using L.card_filter_add_card_filter_not (λ x ↦ x % 3 = 0)
+  have F : G ⊆ D := by
+    intro x o
+    let f := Ŋ.1 o
+    let i := Ö.1 f.1
+    apply į.2
+    refine ⟨i.1, ?_, by have := (Ű.1 (a i.1)).2; omega⟩
+    rw [Ð]
+    exact f.2
+  have J : H ⊆ D := by
+    intro x o
+    let f := æ.1 o
+    let m := ñ.1 f.1
+    apply į.2
+    refine ⟨m.1, ?_, by have := (Ű.1 (a m.1)).2; omega⟩
+    rw [Ð]
+    simpa using f.2
+  have E : É G H := by
+    rw [Ë]
+    intro x i m
+    let μ := Ö.1 (Ŋ.1 i).1
+    let κ := ñ.1 (æ.1 m).1
     omega
-  have hDcover : L₀.card + V₀.card ≤ D.card := by
-    rw [← card_union_of_disjoint hL₀V₀]
-    exact card_le_card (union_subset hL₀D hV₀D)
-  have hAV := card_lowHalf_add_upperHalf hsub
-  change L.card + V.card = A.card at hAV
-  have hAcover : A.card ≤ D.card + Cᵣ.card + Cₛ.card + U.card := by
+  let z : #G + #H ≤ #D := by
+    rw [← Ó E]
+    exact Å (ĭ F J)
+  let δ := Ŗ a
+  change #L + #V = #A at δ
+  let w : #A ≤ #D + #M + #K + #U := by
     omega
-  have hDbound := divisibleInitial_card_bound_coarse (k := 3) (ell := 1)
-    (C := C) (by omega) (by omega) hP hsub hind
-  change 3 * D.card ≤ N / 3 + C at hDbound
-  change 3 * A.card ≤ N + C
+  let e := bi (k := 3) (ell := 1)
+    (C := C) (by omega) (by omega) γ a u
+  change 3 * #D ≤ N / 3 + C at e
+  change 3 * #A ≤ N + C
   omega
-
-lemma nonzero_AP_start_dvd_three {A : Finset ℕ} {N a d : ℕ}
-    (hV₁ : (upperHalfResidue A N 1).Nonempty)
-    (hV₂ : (upperHalfResidue A N 2).Nonempty)
-    (hQ : natAP a d ((upperHalfResidue A N 1).card +
-      (upperHalfResidue A N 2).card - 1) ⊆
-        upperHalfResidue A N 1 + upperHalfResidue A N 2) :
+lemma gw {A : Ψ ℕ} {N a d : ℕ}
+    (q : (ř (Â A N 1)))
+    (v : (ř (Â A N 2)))
+    (e : Í a d (#(Â A N 1) +
+      #(Â A N 2) - 1) ⊆
+        Â A N 1 + Â A N 2) :
     3 ∣ a := by
-  have hlen : 0 < (upperHalfResidue A N 1).card +
-      (upperHalfResidue A N 2).card - 1 := by
-    have h1 := card_pos.mpr hV₁
-    have h2 := card_pos.mpr hV₂
+  let b : 0 < #(Â A N 1) +
+      #(Â A N 2) - 1 := by
+    let k := card_pos.2 q
+    let l := card_pos.2 v
     omega
-  have ha : a ∈ upperHalfResidue A N 1 + upperHalfResidue A N 2 :=
-    hQ (mem_natAP.mpr ⟨0, hlen, by simp⟩)
-  obtain ⟨x, hx, y, hy, hxy⟩ := mem_add.mp ha
+  let j : a ∈ Â A N 1 + Â A N 2 :=
+    e (Ü.2 ⟨0, b, by simp⟩)
+  let ⟨x, c, y, i, f⟩ := Ą.1 j
   subst a
-  rw [Nat.dvd_iff_mod_eq_zero, Nat.add_mod]
-  have hx3 := (mem_upperHalfResidue.mp hx).2
-  have hy3 := (mem_upperHalfResidue.mp hy).2
-  omega
-
-lemma nonzero_structural_step {A : Finset ℕ} {N a d : ℕ}
-    (hsub : A ⊆ Icc 1 N) (hN : 1000 ≤ N)
-    (hV₁ : (upperHalfResidue A N 1).Nonempty)
-    (hV₂ : (upperHalfResidue A N 2).Nonempty)
-    (htail : (N + 1) / 2 < 3 * (upperHalf A N).card)
-    (hdom : 2 * (upperHalf A N).card ≤
-      3 * ((upperHalfResidue A N 1).card + (upperHalfResidue A N 2).card))
-    (hd : 0 < d)
-    (hQ : natAP a d ((upperHalfResidue A N 1).card +
-      (upperHalfResidue A N 2).card - 1) ⊆
-        upperHalfResidue A N 1 + upperHalfResidue A N 2)
-    (hres : InOneResidue
-      (upperHalfResidue A N 1 + upperHalfResidue A N 2) d) :
+  rw [Ð, ý]
+  intros;simp_all
+lemma g5 {A : Ψ ℕ} {N a d : ℕ}
+    (f : A ⊆ À 1 N) (μ : 1000 ≤ N)
+    (O : (ř (Â A N 1)))
+    (M : (ř (Â A N 2)))
+    (l : (N + 1) / 2 < 3 * #(Æ A N))
+    (o : 2 * #(Æ A N) ≤
+      3 * (#(Â A N 1) + #(Â A N 2)))
+    (ξ : 0 < d)
+    (γ : Í a d (#(Â A N 1) +
+      #(Â A N 2) - 1) ⊆
+        Â A N 1 + Â A N 2)
+    (c : ã
+      (Â A N 1 + Â A N 2) d) :
     d = 3 ∨ d = 6 ∨ d = 9 := by
-  let V := upperHalf A N
-  let V₁ := upperHalfResidue A N 1
-  let V₂ := upperHalfResidue A N 2
-  have hV₁sub : V₁ ⊆ V := filter_subset _ _
-  have hV₂sub : V₂ ⊆ V := filter_subset _ _
-  have hV₁I : V₁ ⊆ Icc (N / 2 + 1) N :=
-    hV₁sub.trans (upperHalf_subset_interval hsub)
-  have hV₂I : V₂ ⊆ Icc (N / 2 + 1) N :=
-    hV₂sub.trans (upperHalf_subset_interval hsub)
-  have hres₁ : InOneResidue V₁ d := inOneResidue_add_left hV₂ hres
-  have hres₂ : InOneResidue V₂ d := inOneResidue_add_right hV₁ hres
-  obtain ⟨r₁, hr₁⟩ := hres₁
-  obtain ⟨r₂, hr₂⟩ := hres₂
-  have hcap₁ := mul_card_fixed_zmod_le r₁ hV₁I hr₁
-  have hcap₂ := mul_card_fixed_zmod_le r₂ hV₂I hr₂
-  change d * V₁.card ≤ (N + d) - (N / 2 + 1) at hcap₁
-  change d * V₂.card ≤ (N + d) - (N / 2 + 1) at hcap₂
-  change (N + 1) / 2 < 3 * V.card at htail
-  change 2 * V.card ≤ 3 * (V₁.card + V₂.card) at hdom
-  have hsumlarge : N / 9 + 1 ≤ V₁.card + V₂.card := by omega
-  have hlen : 2 ≤ V₁.card + V₂.card - 1 := by
+  let V := Æ A N
+  let E := Â A N 1
+  let F := Â A N 2
+  have G : E ⊆ V := Ä _ _
+  have H : F ⊆ V := Ä _ _
+  have Q : E ⊆ À (N / 2 + 1) N :=
+    G.trans (Ď f)
+  have L : F ⊆ À (N / 2 + 1) N :=
+    H.trans (Ď f)
+  have J : ã E d := Ĩ M c
+  have K : ã F d := bu O c
+  obtain ⟨θ, Z⟩ := J
+  obtain ⟨δ, Y⟩ := K
+  have C := Û θ Q Z
+  have D := Û δ L Y
+  change d * #E ≤ (N + d) - (N / 2 + 1) at C
+  change d * #F ≤ (N + d) - (N / 2 + 1) at D
+  change (N + 1) / 2 < 3 * #V at l
+  change 2 * #V ≤ 3 * (#E + #F) at o
+  have e : N / 9 + 1 ≤ #E + #F := by omega
+  have v : 2 ≤ #E + #F - 1 := by
     omega
-  have hlen0 : 0 < (upperHalfResidue A N 1).card +
-      (upperHalfResidue A N 2).card - 1 := by
-    change 0 < V₁.card + V₂.card - 1
+  have j : 0 < #(Â A N 1) +
+      #(Â A N 2) - 1 := by
+    change 0 < #E + #F - 1
     omega
-  have hlen1 : 1 < (upperHalfResidue A N 1).card +
-      (upperHalfResidue A N 2).card - 1 := by
-    change 1 < V₁.card + V₂.card - 1
+  have i : 1 < #(Â A N 1) +
+      #(Â A N 2) - 1 := by
+    change 1 < #E + #F - 1
     omega
-  have hqa : a ∈ V₁ + V₂ := hQ (mem_natAP.mpr ⟨0, hlen0, by simp⟩)
-  have hqad : a + d ∈ V₁ + V₂ := by
-    apply hQ
-    exact mem_natAP.mpr ⟨1, hlen1, by simp⟩
-  have hthreeSum : ∀ z ∈ V₁ + V₂, 3 ∣ z := by
-    intro z hz
-    obtain ⟨x, hx, y, hy, rfl⟩ := mem_add.mp hz
-    have hx3 := (mem_upperHalfResidue.mp hx).2
-    have hy3 := (mem_upperHalfResidue.mp hy).2
-    rw [Nat.dvd_iff_mod_eq_zero, Nat.add_mod]
+  have q : a ∈ E + F := γ (Ü.2 ⟨0, j, by simp⟩)
+  have p : a + d ∈ E + F := by
+    apply γ
+    exact Ü.2 ⟨1, i, by simp⟩
+  have b : ∀ z ∈ E + F, 3 ∣ z := by
+    intro z κ
+    obtain ⟨x, ε, y, η, rfl⟩ := Ą.1 κ
+    have ζ := (æ.1 ε).2
+    have ι := (æ.1 η).2
+    rw [Ð, ý]
     omega
-  have h3a := hthreeSum a hqa
-  have h3ad := hthreeSum (a + d) hqad
-  have h3d : 3 ∣ d := by
-    obtain ⟨ka, hka⟩ := h3a
-    obtain ⟨kad, hkad⟩ := h3ad
-    refine ⟨kad - ka, ?_⟩
-    omega
-  have hdlt : d < 12 := by
+  have s := b a q
+  have n := b (a + d) p
+  have u : 3 ∣ d := by omega
+  have α : d < 12 := by
     by_contra hnot
-    have hd12 : 12 ≤ d := by omega
-    obtain ⟨k₁, hk₁⟩ : ∃ k, V₁.card = k + 1 :=
-      Nat.exists_eq_succ_of_ne_zero (card_ne_zero.mpr hV₁)
-    obtain ⟨k₂, hk₂⟩ : ∃ k, V₂.card = k + 1 :=
-      Nat.exists_eq_succ_of_ne_zero (card_ne_zero.mpr hV₂)
-    have hL : N / 2 + 1 ≤ N := by omega
-    have hspan₁ : d * k₁ ≤ N - (N / 2 + 1) := by
-      rw [hk₁, Nat.mul_add, Nat.mul_one] at hcap₁
-      have heq : (N + d) - (N / 2 + 1) = N - (N / 2 + 1) + d := by omega
-      rw [heq] at hcap₁
+    have g : 12 ≤ d := by omega
+    obtain ⟨S, R⟩ : ∃ k, #E = k + 1 :=
+      cB (card_ne_zero.2 O)
+    obtain ⟨W, P⟩ : ∃ k, #F = k + 1 :=
+      cB (card_ne_zero.2 M)
+    have ν : N / 2 + 1 ≤ N := by omega
+    have T : d * S ≤ N - (N / 2 + 1) := by
+      rw [R, Ĥ, qD] at C
+      have h : (N + d) - (N / 2 + 1) = N - (N / 2 + 1) + d := by omega
+      rw [h] at C
       omega
-    have hspan₂ : d * k₂ ≤ N - (N / 2 + 1) := by
-      rw [hk₂, Nat.mul_add, Nat.mul_one] at hcap₂
-      have heq : (N + d) - (N / 2 + 1) = N - (N / 2 + 1) + d := by omega
-      rw [heq] at hcap₂
+    have U : d * W ≤ N - (N / 2 + 1) := by
+      rw [P, Ĥ, qD] at D
+      have h : (N + d) - (N / 2 + 1) = N - (N / 2 + 1) + d := by omega
+      rw [h] at D
       omega
-    have hmul₁ : 12 * k₁ ≤ d * k₁ := Nat.mul_le_mul_right k₁ hd12
-    have hmul₂ : 12 * k₂ ≤ d * k₂ := Nat.mul_le_mul_right k₂ hd12
-    rw [hk₁, hk₂] at hsumlarge
+    have X : 12 * S ≤ d * S := Õ S g
+    have β : 12 * W ≤ d * W := Õ W g
+    rw [R, P] at e
     omega
-  obtain ⟨k, hk⟩ := h3d
-  have hklt : k < 4 := by nlinarith
-  interval_cases k <;> omega
-
-noncomputable def upperNonthreeImage (A : Finset ℕ) (N : ℕ) : Finset ℕ :=
-  ((lowHalf A N).filter fun x ↦ x % 3 ≠ 0).image (scaledMove 0 N 2)
-
-lemma card_upperNonthreeImage {A : Finset ℕ} {N : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N) :
-    (upperNonthreeImage A N).card =
-      ((lowHalf A N).filter fun x ↦ x % 3 ≠ 0).card := by
-  apply card_image_iff.mpr
-  apply scaledMove_injOn (hP.mono ((filter_subset _ _).trans (filter_subset _ _)))
-  intro x hx
-  exact hP.pos_of_mem hsub ((mem_lowHalf.mp (mem_filter.mp hx).1).1)
-
-lemma upperNonthreeImage_subset_interval {A : Finset ℕ} {N : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N) :
-    upperNonthreeImage A N ⊆ Icc (N / 2 + 1) N := by
-  intro z hz
-  simp only [upperNonthreeImage, mem_image] at hz
-  obtain ⟨x, hx, rfl⟩ := hz
-  have hxL := mem_lowHalf.mp (mem_filter.mp hx).1
-  have hxpos := hP.pos_of_mem hsub hxL.1
-  have hlo := lt_scaledMove (b := 0) (T := N) (q := 2) (by omega) hxpos
-  have hhi := scaledMove_le (b := 0) (T := N) (q := 2) (by omega) hxpos (by omega)
-  exact mem_Icc.mpr ⟨by omega, by omega⟩
-
-lemma upperNonthreeImage_even {A : Finset ℕ} {N z : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N)
-    (hz : z ∈ upperNonthreeImage A N) : z % 2 = 0 := by
-  simp only [upperNonthreeImage, mem_image] at hz
-  obtain ⟨x, hx, rfl⟩ := hz
-  have hxL := mem_lowHalf.mp (mem_filter.mp hx).1
-  have hxpos := hP.pos_of_mem hsub hxL.1
-  have hlo := lt_scaledMove (b := 0) (T := N) (q := 2) (by omega) hxpos
-  have hexp : 0 < scaledWindowExp 0 N 2 x := by
-    by_contra he
-    have he0 : scaledWindowExp 0 N 2 x = 0 := by omega
-    rw [scaledMove, he0] at hlo
-    simp only [pow_zero, one_mul] at hlo
-    omega
-  rw [scaledMove, Nat.mul_mod]
-  have hp : 2 ∣ 2 ^ scaledWindowExp 0 N 2 x := dvd_pow_self 2 (Nat.ne_of_gt hexp)
-  rw [Nat.dvd_iff_mod_eq_zero] at hp
-  simp [hp]
-
-lemma upperNonthreeImage_mod_three_ne_zero {A : Finset ℕ} {N z : ℕ}
-    (hz : z ∈ upperNonthreeImage A N) : z % 3 ≠ 0 := by
-  simp only [upperNonthreeImage, mem_image] at hz
-  obtain ⟨x, hx, rfl⟩ := hz
-  have hx3 := (mem_filter.mp hx).2
-  intro hz3
-  have hd : 3 ∣ scaledMove 0 N 2 x := by
-    rw [Nat.dvd_iff_mod_eq_zero]
-    exact hz3
-  rw [scaledMove] at hd
-  rcases (show Nat.Prime 3 by norm_num).dvd_mul.mp hd with hp | hxdiv
-  · have : 3 ∣ 2 := (show Nat.Prime 3 by norm_num).dvd_of_dvd_pow hp
-    norm_num at this
-  · exact hx3 (Nat.dvd_iff_mod_eq_zero.mp hxdiv)
-
-lemma upperNonthreeImage_disjoint_upperHalf {A : Finset ℕ} {N : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N) :
-    Disjoint (upperNonthreeImage A N) (upperHalf A N) := by
-  rw [Finset.disjoint_left]
-  intro z hzC hzV
-  simp only [upperNonthreeImage, mem_image] at hzC
-  obtain ⟨x, hx, rfl⟩ := hzC
-  have hxL := mem_lowHalf.mp (mem_filter.mp hx).1
-  have hzV' := mem_upperHalf.mp hzV
-  have hxpos := hP.pos_of_mem hsub hxL.1
-  have hlt := lt_scaledMove (b := 0) (T := N) (q := 2) (by omega) hxpos
-  exact hP.not_dvd_of_lt hxL.1 hzV'.1 (by omega) (dvd_scaledMove 0 N 2 x)
-
-lemma six_mul_card_even_nonthree_upper_le {S : Finset ℕ} {N : ℕ}
-    (hI : S ⊆ Icc (N / 2 + 1) N)
-    (heven : ∀ x ∈ S, x % 2 = 0) (hthree : ∀ x ∈ S, x % 3 ≠ 0) :
-    6 * S.card ≤ N + 12 := by
-  let S₂ := S.filter fun x ↦ x % 6 = 2
-  let S₄ := S.filter fun x ↦ x % 6 = 4
-  have hdisj : Disjoint S₂ S₄ := by
-    rw [Finset.disjoint_left]
-    intro x hx₂ hx₄
-    have h₂ := (mem_filter.mp hx₂).2
-    have h₄ := (mem_filter.mp hx₄).2
-    omega
-  have hunion : S₂ ∪ S₄ = S := by
-    grind (ematch := 2)
-  have hcard : S₂.card + S₄.card = S.card := by
-    rw [← card_union_of_disjoint hdisj, hunion]
-  have hcap₂ := mul_card_fixed_zmod_le (2 : ZMod 6)
-    ((filter_subset _ _).trans hI) (fun x hx ↦ by
-      apply (ZMod.natCast_eq_natCast_iff' x 2 6).mpr
-      simpa using (mem_filter.mp hx).2)
-  have hcap₄ := mul_card_fixed_zmod_le (4 : ZMod 6)
-    ((filter_subset _ _).trans hI) (fun x hx ↦ by
-      apply (ZMod.natCast_eq_natCast_iff' x 4 6).mpr
-      simpa using (mem_filter.mp hx).2)
-  change 6 * S₂.card ≤ (N + 6) - (N / 2 + 1) at hcap₂
-  change 6 * S₄.card ≤ (N + 6) - (N / 2 + 1) at hcap₄
+  obtain ⟨k, m⟩ := u
   omega
-
-lemma thirtysix_mul_card_odd_one_mod_nine_upper_le {S : Finset ℕ} {N : ℕ}
-    (hI : S ⊆ Icc (N / 2 + 1) N) (hodd : ∀ x ∈ S, x % 2 = 1)
-    (hres : InOneResidue S 9) : 36 * S.card ≤ N + 36 := by
-  by_cases hS : S.Nonempty
-  · obtain ⟨x, hx⟩ := hS
-    obtain ⟨r, hr⟩ := hres
-    have hmod : ∀ y ∈ S, (y : ZMod 18) = (x : ZMod 18) := by
-      intro y hy
-      apply (ZMod.natCast_eq_natCast_iff y x 18).mpr
-      apply (Nat.modEq_and_modEq_iff_modEq_mul (by norm_num : Nat.Coprime 2 9)).mp
+noncomputable def Ĳ (A : Ψ ℕ) (N : ℕ) : Ψ ℕ :=
+  (ů (Þ 0 N 2) ((Ô A N).filter λ x ↦ x % 3 ≠ 0))
+lemma j8 {A} {N}
+    (b : Γ A) (a : A ⊆ À 1 N) :
+    #(Ĳ A N) =
+      #((Ô A N).filter λ x ↦ x % 3 ≠ 0) := by
+  apply Ŝ.2
+  apply aI (b.mono (ň (Ä _ _) (Ä _ _)))
+  grind
+lemma fO {A} {N}
+    (i : Γ A) (c : A ⊆ À 1 N) :
+    Ĳ A N ⊆ À (N / 2 + 1) N := by
+  intro z e
+  simp only [Ĳ, ű] at e
+  obtain ⟨x, f, rfl⟩ := e
+  have d := Ö.1 (Ŋ.1 f).1
+  have a := i.q7 c d.1
+  have g := ž (b := 0) (T := N) (q := 2) (by omega) a
+  have h := bd (b := 0) (T := N) (q := 2) (by omega) a (by omega)
+  exact Ű.2 ⟨by omega, by omega⟩
+lemma jd {A : Ψ ℕ} {N z : ℕ}
+    (k : Γ A) (c : A ⊆ À 1 N)
+    (h : z ∈ Ĳ A N) : z % 2 = 0 := by
+  simp only [Ĳ, ű] at h
+  obtain ⟨x, j, rfl⟩ := h
+  have f := Ö.1 (Ŋ.1 j).1
+  have a := k.q7 c f.1
+  have d := ž (b := 0) (T := N) (q := 2) (by omega) a
+  have e : 0 < ù 0 N 2 x := by
+    by_contra he
+    have g : ù 0 N 2 x = 0 := by omega
+    rw [Þ, g] at d
+    simp [pow_zero, cO] at d
+    omega
+  rw [Þ, Nat.mul_mod]
+  have i:= dvd_pow_self 2 (de e)
+  rw [Ð] at i
+  simp [i]
+lemma ie {A : Ψ ℕ} {N z : ℕ}
+    (c : z ∈ Ĳ A N) : z % 3 ≠ 0 := by
+  simp only [Ĳ, ű] at c
+  obtain ⟨x, e, rfl⟩ := c
+  have b := (Ŋ.1 e).2
+  intro a
+  have d : 3 ∣ Þ 0 N 2 x := by
+    rw [Ð]
+    exact a
+  rw [Þ] at d
+  rcases (show qJ 3 by norm_num).dvd_mul.1 d with f | j
+  · have : 3 ∣ 2 := (show qJ 3 by norm_num).dvd_of_dvd_pow f
+    norm_num at this
+  · omega
+lemma iB {A} {N}
+    (h : Γ A) (c : A ⊆ À 1 N) :
+    É (Ĳ A N) (Æ A N) := by
+  rw [Ë]
+  intro z f g
+  simp only [Ĳ, ű] at f
+  obtain ⟨x, i, rfl⟩ := f
+  have e := Ö.1 (Ŋ.1 i).1
+  have d := ñ.1 g
+  have a := h.q7 c e.1
+  exact h.q5 e.1 d.1 (by omega) (ź 0 N 2 x)
+lemma i2 {S : Ψ ℕ} {N}
+    (f : S ⊆ À (N / 2 + 1) N)
+    (d : ∀ x ∈ S, x % 2 = 0) (c : ∀ x ∈ S, x % 3 ≠ 0) :
+    6 * #S ≤ N + 12 := by
+  let j := Ů (λ x ↦ x % 6 = 2) S
+  let z := Ů (λ x ↦ x % 6 = 4) S
+  let b : É j z := by
+    rw [Ë]
+    intro x q B
+    have C := (Ŋ.1 q).2
+    have D := (Ŋ.1 B).2
+    omega
+  let a : j ∪ z = S := by
+    grind
+  let e : #j + #z = #S := by
+    rw [← Ó b, a]
+  have A := Û (2 : Á 6)
+    (ň (Ä _ _) f) (λ x hx ↦ by
+      apply (Ų x 2 6).2
+      simpa using (Ŋ.1 hx).2)
+  have k := Û (4 : Á 6)
+    (ň (Ä _ _) f) (λ x hx ↦ by
+      apply (Ų x 4 6).2
+      simpa using (Ŋ.1 hx).2)
+  grind
+lemma dX {S} {N}
+    (i : S ⊆ À (N / 2 + 1) N) (a : ∀ x ∈ S, x % 2 = 1)
+    (d : ã S 9) : 36 * #S ≤ N + 36 := by
+  by_cases hS : ř S
+  · let ⟨x, e⟩ := hS
+    let ⟨r, g⟩ := d
+    let c : ∀ y ∈ S, (y : Á 18) = (x : Á 18) := by
+      intro y f
+      apply (Ò y x 18).2
+      apply (qf (by norm_num : Ĝ 2 9)).1
       constructor
       · change y % 2 = x % 2
-        rw [hodd y hy, hodd x hx]
-      · exact (ZMod.natCast_eq_natCast_iff y x 9).mp
-          ((hr y hy).trans (hr x hx).symm)
-    have hcap := mul_card_fixed_zmod_le (x : ZMod 18) hI hmod
-    change 18 * S.card ≤ (N + 18) - (N / 2 + 1) at hcap
+        rw [a y f, a x e]
+      · exact (Ò y x 9).1
+          ((g y f).trans (g x e).symm)
+    let b := Û (x : Á 18) i c
     omega
-  · have he : S = ∅ := not_nonempty_iff_eq_empty.mp hS
-    simp [he]
-
-lemma caseThree_step_nine_zero_low_multiples {A : Finset ℕ} {N a : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N)
-    (htail : (N + 1) / 2 < 3 * (upperHalf A N).card)
-    (hdom : 2 * (upperHalf A N).card ≤
-      3 * ((upperHalfResidue A N 1).card + (upperHalfResidue A N 2).card))
-    (ha : a % 9 = 0)
-    (hQ : natAP a 9 ((upperHalfResidue A N 1).card +
-      (upperHalfResidue A N 2).card - 1) ⊆
-        upperHalfResidue A N 1 + upperHalfResidue A N 2) :
-    3 * (((lowHalf A N).filter fun x ↦ x % 3 = 0).card) ≤ 9 := by
-  let V := upperHalf A N
-  let V₁ := upperHalfResidue A N 1
-  let V₂ := upperHalfResidue A N 2
-  let len := V₁.card + V₂.card - 1
-  let Q₃ := natAP (a / 3) 3 len
-  let B₀ := zmodFiber (centralImage A N) (0 : ZMod 3)
-  let L₀ := (lowHalf A N).filter fun x ↦ x % 3 = 0
-  let M₀ := L₀.image (scaledMove 0 N 3)
-  change (N + 1) / 2 < 3 * V.card at htail
-  change 2 * V.card ≤ 3 * (V₁.card + V₂.card) at hdom
-  have hsum : N / 9 + 1 ≤ V₁.card + V₂.card := by omega
-  have hlen : N / 9 ≤ len := by omega
-  have ha9 : 9 ∣ a := Nat.dvd_iff_mod_eq_zero.mpr ha
-  have hQ₃sub : Q₃ ⊆ thirdSumQuotient A N := by
-    intro z hz
-    obtain ⟨j, hj, hz⟩ := mem_natAP.mp hz
-    apply mem_quotientPart.mpr
+  · simp_all
+lemma ja {A} {N a : ℕ}
+    (p : Γ A) (c : A ⊆ À 1 N)
+    (i : (N + 1) / 2 < 3 * #(Æ A N))
+    (m : 2 * #(Æ A N) ≤
+      3 * (#(Â A N 1) + #(Â A N 2)))
+    (γ : a % 9 = 0)
+    (d : Í a 9 (#(Â A N 1) +
+      #(Â A N 2) - 1) ⊆
+        Â A N 1 + Â A N 2) :
+    3 * (#((Ô A N).filter λ x ↦ x % 3 = 0)) ≤ 9 := by
+  let V := Æ A N
+  let X := Â A N 1
+  let Y := Â A N 2
+  let len := #X + #Y - 1
+  let G := Í (a / 3) 3 len
+  let F := Ì (à A N) (0 : Á 3)
+  let U := Ů (λ x ↦ x % 3 = 0) (Ô A N)
+  let T := U.image (Þ 0 N 3)
+  change (N + 1) / 2 < 3 * #V at i
+  change 2 * #V ≤ 3 * (#X + #Y) at m
+  have f : 9 ∣ a := Ð.2 γ
+  have C : G ⊆ é A N := by
+    intro z b
+    obtain ⟨j, α, b⟩ := Ü.1 b
+    apply Ľ.2
     refine ⟨a + 9 * j, ?_, ?_, ?_⟩
-    · apply mem_zmodFiber.mpr
+    · apply Ê.2
       constructor
-      · apply Finset.add_subset_add
-          (show upperHalfResidue A N 1 ⊆ upperHalf A N from filter_subset _ _)
-          (show upperHalfResidue A N 2 ⊆ upperHalf A N from filter_subset _ _)
-        apply hQ
-        apply mem_natAP.mpr
-        exact ⟨j, hj, rfl⟩
-      · rw [ZMod.natCast_eq_zero_iff]
+      · apply Ś
+          (show Â A N 1 ⊆ Æ A N from Ä _ _)
+          (show Â A N 2 ⊆ Æ A N from Ä _ _)
+        apply d
+        apply Ü.2
+        exact ⟨j, α, rfl⟩
+      · rw [â]
         exact ⟨a / 3 + 3 * j, by
-          have ha3 : 3 * (a / 3) = a := Nat.mul_div_cancel' (dvd_trans (by norm_num) ha9)
+          have e : 3 * (a / 3) = a := Ŵ (dvd_trans (by norm_num) f)
           omega⟩
-    · exact ⟨a / 3 + 3 * j, by
-        rw [Nat.mul_add]
-        have ha3 : 3 * (a / 3) = a := Nat.mul_div_cancel' (dvd_trans (by norm_num) ha9)
-        omega⟩
-    · have ha3 : 3 * (a / 3) = a := Nat.mul_div_cancel' (dvd_trans (by norm_num) ha9)
-      have heq : a + 9 * j = 3 * (a / 3 + 3 * j) := by omega
-      rw [heq]
-      simpa using hz
-  have hQ₃I : Q₃ ⊆ Icc (N / 3 + 1) (2 * N / 3) :=
-    hQ₃sub.trans (thirdSumQuotient_subset_central hsub)
-  have hQ₃res : ∀ z ∈ Q₃, (z : ZMod 3) = 0 := by
-    intro z hz
-    obtain ⟨j, hj, rfl⟩ := mem_natAP.mp hz
-    rw [ZMod.natCast_eq_zero_iff]
-    have ha3 : 3 ∣ a / 3 := by
-      obtain ⟨k, hk⟩ := ha9
+    · omega
+    · omega
+  have O : G ⊆ À (N / 3 + 1) (2 * N / 3) :=
+    C.trans (Ţ c)
+  have D : ∀ z ∈ G, (z : Á 3) = 0 := by
+    intro z b
+    obtain ⟨j, α, rfl⟩ := Ü.1 b
+    rw [â]
+    have e : 3 ∣ a / 3 := by
+      obtain ⟨k, δ⟩ := f
       subst a
       exact ⟨k, by omega⟩
-    exact dvd_add ha3 (dvd_mul_right 3 j)
-  have hB₀I : B₀ ⊆ Icc (N / 3 + 1) (2 * N / 3) := by
-    intro z hz
-    have hzB := (mem_zmodFiber.mp hz).1
-    have hzW := mem_ratSection.mp (centralImage_subset_window hP hsub hzB)
-    exact mem_Icc.mpr ⟨by omega, by omega⟩
-  have hB₀res : ∀ z ∈ B₀, (z : ZMod 3) = 0 := by
-    intro z hz
-    exact (mem_zmodFiber.mp hz).2
-  have hdisj : Disjoint B₀ Q₃ := by
-    apply (centralImage_disjoint_thirdSumQuotient hP hsub).mono
-    · exact filter_subset _ _
-    · exact hQ₃sub
-  let W := B₀ ∪ Q₃
-  have hWI : W ⊆ Icc (N / 3 + 1) (2 * N / 3) := union_subset hB₀I hQ₃I
-  have hWres : ∀ z ∈ W, (z : ZMod 3) = 0 := by
-    intro z hz
-    rcases mem_union.mp hz with hz | hz
-    · exact hB₀res z hz
-    · exact hQ₃res z hz
-  have hWcap := mul_card_fixed_zmod_le (0 : ZMod 3) hWI hWres
-  have hWcard : W.card = B₀.card + Q₃.card := card_union_of_disjoint hdisj
-  have hQ₃card : Q₃.card = len := by
-    exact card_natAP (by omega)
-  change 3 * W.card ≤ (2 * N / 3 + 3) - (N / 3 + 1) at hWcap
-  have hB₀small : B₀.card ≤ 3 := by omega
-  have hM₀card : M₀.card = L₀.card := by
-    apply card_image_iff.mpr
-    apply scaledMove_injOn (hP.mono ((filter_subset _ _).trans (filter_subset _ _)))
-    intro x hx
-    exact hP.pos_of_mem hsub ((mem_lowHalf.mp (mem_filter.mp hx).1).1)
-  have hM₀B₀ : M₀ ⊆ B₀ := by
-    intro z hz
-    obtain ⟨x, hx, rfl⟩ := mem_image.mp hz
-    have hx' := mem_filter.mp hx
-    have hxL := mem_lowHalf.mp hx'.1
-    apply mem_zmodFiber.mpr
+    exact dvd_add e (b0 3 j)
+  have P : F ⊆ À (N / 3 + 1) (2 * N / 3) := by
+    intro z b
+    have t := (Ê.1 b).1
+    have β := Ē.1 (Ġ p c t)
+    exact Ű.2 ⟨by omega, by omega⟩
+  have E : ∀ z ∈ F, (z : Á 3) = 0 := by
+    intro z b
+    exact (Ê.1 b).2
+  have l : É F G := by
+    apply (ae p c).mono
+    · exact Ä _ _
+    · exact C
+  let W := F ∪ G
+  have v : W ⊆ À (N / 3 + 1) (2 * N / 3) := ĭ P O
+  have h : ∀ z ∈ W, (z : Á 3) = 0 := by
+    intro z b
+    rcases ĥ.1 b with b | b
+    · exact E z b
+    · exact D z b
+  have g := Û (0 : Á 3) v h
+  have o : #W = #F + #G := Ó l
+  have K : #G = len := by
+    exact aB (by omega)
+  have J : #F ≤ 3 := by omega
+  have R : #T = #U := by
+    apply Ŝ.2
+    apply aI (p.mono (ň (Ä _ _) (Ä _ _)))
+    intro x q
+    exact p.q7 c ((Ö.1 (Ŋ.1 q).1).1)
+  have H : T ⊆ F := by
+    intro z b
+    obtain ⟨x, q, rfl⟩ := ű.1 b
+    have n := Ŋ.1 q
+    have r := Ö.1 n.1
+    apply Ê.2
     constructor
-    · apply centralImage_mem_iff.mpr
-      exact ⟨x, hxL.1, by omega, rfl⟩
-    · rw [ZMod.natCast_eq_zero_iff]
-      have hx3 : 3 ∣ x := Nat.dvd_iff_mod_eq_zero.mpr hx'.2
-      exact dvd_trans hx3 (dvd_scaledMove 0 N 3 x)
-  have hM₀le : M₀.card ≤ B₀.card := card_le_card hM₀B₀
-  change 3 * L₀.card ≤ 9
+    · apply ŧ.2
+      exact ⟨x, r.1, by omega, rfl⟩
+    · rw [â]
+      have u : 3 ∣ x := Ð.2 n.2
+      exact dvd_trans u (ź 0 N 3 x)
+  have S : #T ≤ #F := Å H
+  change 3 * #U ≤ 9
   omega
-
-lemma caseThree_nonzero_step_nine_zero {A : Finset ℕ} {N a : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N)
-    (hV₁ : (upperHalfResidue A N 1).Nonempty)
-    (hV₂ : (upperHalfResidue A N 2).Nonempty)
-    (htail : (N + 1) / 2 < 3 * (upperHalf A N).card)
-    (hdom : 2 * (upperHalf A N).card ≤
-      3 * ((upperHalfResidue A N 1).card + (upperHalfResidue A N 2).card))
-    (ha : a % 9 = 0)
-    (hQ : natAP a 9 ((upperHalfResidue A N 1).card +
-      (upperHalfResidue A N 2).card - 1) ⊆
-        upperHalfResidue A N 1 + upperHalfResidue A N 2)
-    (hres : InOneResidue
-      (upperHalfResidue A N 1 + upperHalfResidue A N 2) 9) :
-    3 * A.card ≤ N + 30 := by
-  let V := upperHalf A N
-  let V₀ := upperHalfResidue A N 0
-  let V₁ := upperHalfResidue A N 1
-  let V₂ := upperHalfResidue A N 2
-  let L := lowHalf A N
-  let L₀ := L.filter fun x ↦ x % 3 = 0
-  let Lₙ := L.filter fun x ↦ x % 3 ≠ 0
-  let C := upperNonthreeImage A N
-  let E₁ := parityPart V₁ 0
-  let O₁ := parityPart V₁ 1
-  let E₂ := parityPart V₂ 0
-  let O₂ := parityPart V₂ 1
-  let E := C ∪ E₁ ∪ E₂
-  have hVpart := card_upperHalf_residues A N
-  change V₀.card + V₁.card + V₂.card = V.card at hVpart
-  change (N + 1) / 2 < 3 * V.card at htail
-  change 2 * V.card ≤ 3 * (V₁.card + V₂.card) at hdom
-  have hres₁ : InOneResidue V₁ 9 := inOneResidue_add_left hV₂ hres
-  have hres₂ : InOneResidue V₂ 9 := inOneResidue_add_right hV₁ hres
-  have hV₁I : V₁ ⊆ Icc (N / 2 + 1) N :=
-    (filter_subset _ _).trans (upperHalf_subset_interval hsub)
-  have hV₂I : V₂ ⊆ Icc (N / 2 + 1) N :=
-    (filter_subset _ _).trans (upperHalf_subset_interval hsub)
-  obtain ⟨r₁, hr₁⟩ := hres₁
-  obtain ⟨r₂, hr₂⟩ := hres₂
-  have hcap₁ := mul_card_fixed_zmod_le r₁ hV₁I hr₁
-  have hcap₂ := mul_card_fixed_zmod_le r₂ hV₂I hr₂
-  change 9 * V₁.card ≤ (N + 9) - (N / 2 + 1) at hcap₁
-  change 9 * V₂.card ≤ (N + 9) - (N / 2 + 1) at hcap₂
-  have hV₀ratio : 2 * V₀.card ≤ V₁.card + V₂.card := by omega
-  have hsumcap : 9 * (V₁.card + V₂.card) ≤ N + 18 := by omega
-  have hV₀cap : 18 * V₀.card ≤ N + 18 := by nlinarith
-  have hCcard := card_upperNonthreeImage hP hsub
-  change C.card = Lₙ.card at hCcard
-  have hCI := upperNonthreeImage_subset_interval hP hsub
-  change C ⊆ Icc (N / 2 + 1) N at hCI
-  have hCV : Disjoint C V := upperNonthreeImage_disjoint_upperHalf hP hsub
-  have hCE₁ : Disjoint C E₁ := hCV.mono_right <|
-    (filter_subset _ _).trans (filter_subset _ _)
-  have hCE₂ : Disjoint C E₂ := hCV.mono_right <|
-    (filter_subset _ _).trans (filter_subset _ _)
-  have hE₁E₂ : Disjoint E₁ E₂ := by
-    rw [Finset.disjoint_left]
-    intro x hx₁ hx₂
-    have h1 := (mem_upperHalfResidue.mp (mem_parityPart.mp hx₁).1).2
-    have h2 := (mem_upperHalfResidue.mp (mem_parityPart.mp hx₂).1).2
+lemma f4 {A} {N a : ℕ}
+    (o : Γ A) (b : A ⊆ À 1 N)
+    (υ : (ř (Â A N 1)))
+    (σ : (ř (Â A N 2)))
+    (g : (N + 1) / 2 < 3 * #(Æ A N))
+    (l : 2 * #(Æ A N) ≤
+      3 * (#(Â A N 1) + #(Â A N 2)))
+    (α : a % 9 = 0)
+    (z : Í a 9 (#(Â A N 1) +
+      #(Â A N 2) - 1) ⊆
+        Â A N 1 + Â A N 2)
+    (d : ã
+      (Â A N 1 + Â A N 2) 9) :
+    3 * #A ≤ N + 30 := by
+  let V := Æ A N
+  let Α := Â A N 0
+  let F := Â A N 1
+  let G := Â A N 2
+  let L := Ô A N
+  let ρ := Ů (λ x ↦ x % 3 = 0) L
+  let ω := Ů (λ x ↦ x % 3 ≠ 0) L
+  let C := Ĳ A N
+  let γ := ä F 0
+  let τ := ä F 1
+  let ε := ä G 0
+  let χ := ä G 1
+  let E := C ∪ γ ∪ ε
+  let k := ŝ A N
+  change #Α + #F + #G = #V at k
+  change (N + 1) / 2 < 3 * #V at g
+  change 2 * #V ≤ 3 * (#F + #G) at l
+  have U : ã F 9 := Ĩ σ d
+  have Y : ã G 9 := bu υ d
+  have R : F ⊆ À (N / 2 + 1) N :=
+    (ň (Ä _ _) (Ď b))
+  have Q : G ⊆ À (N / 2 + 1) N :=
+    (ň (Ä _ _) (Ď b))
+  let ⟨Δ, μ⟩ := U
+  let ⟨Β, κ⟩ := Y
+  have S := Û Δ R μ
+  have Z := Û Β Q κ
+  change 9 * #F ≤ (N + 9) - (N / 2 + 1) at S
+  change 9 * #G ≤ (N + 9) - (N / 2 + 1) at Z
+  have δ : 2 * #Α ≤ #F + #G := by omega
+  let m : 9 * (#F + #G) ≤ N + 18 := by omega
+  have ο : 18 * #Α ≤ N + 18 := by nlinarith
+  let j := j8 o b
+  change #C = #ω at j
+  let p := fO o b
+  change C ⊆ À (N / 2 + 1) N at p
+  let n:= iB o b
+  have ι : É C γ := n.mono_right <|
+    (ň (Ä _ _) (Ä _ _))
+  have η : É C ε := n.mono_right <|
+    (ň (Ä _ _) (Ä _ _))
+  have W : É γ ε := by
+    rw [Ë]
+    intro x ψ P
+    let w := (æ.1 (Ā.1 ψ).1).2
+    let y := (æ.1 (Ā.1 P).1).2
     omega
-  have hCE₁E₂ : Disjoint (C ∪ E₁) E₂ := by
-    rw [Finset.disjoint_left]
-    intro x hx hx₂
-    rcases mem_union.mp hx with hxC | hxE
-    · exact (Finset.disjoint_left.mp hCE₂) hxC hx₂
-    · exact (Finset.disjoint_left.mp hE₁E₂) hxE hx₂
-  have hEcard : E.card = C.card + E₁.card + E₂.card := by
-    change (C ∪ E₁ ∪ E₂).card = _
-    rw [card_union_of_disjoint hCE₁E₂, card_union_of_disjoint hCE₁]
-  have hEI : E ⊆ Icc (N / 2 + 1) N := by
-    exact union_subset (union_subset hCI
-      (((filter_subset _ _).trans (filter_subset _ _)).trans
-        (upperHalf_subset_interval hsub)))
-      (((filter_subset _ _).trans (filter_subset _ _)).trans
-        (upperHalf_subset_interval hsub))
-  have hEeven : ∀ x ∈ E, x % 2 = 0 := by
-    intro x hx
-    rcases mem_union.mp hx with hx | hx
-    · rcases mem_union.mp hx with hxC | hxE
-      · exact upperNonthreeImage_even hP hsub hxC
-      · simpa using (mem_parityPart.mp hxE).2
-    · simpa using (mem_parityPart.mp hx).2
-  have hEnonthree : ∀ x ∈ E, x % 3 ≠ 0 := by
-    intro x hx
-    rcases mem_union.mp hx with hx | hx
-    · rcases mem_union.mp hx with hxC | hxE
-      · exact upperNonthreeImage_mod_three_ne_zero hxC
-      · have h1 := (mem_upperHalfResidue.mp (mem_parityPart.mp hxE).1).2
+  have M : É (C ∪ γ) ε := by
+    rw [Ë]
+    intro x c P
+    rcases ĥ.1 c with f | H
+    · exact (Ë.1 η) f P
+    · exact (Ë.1 W) H P
+  let s : #E = #C + #γ + #ε := by
+    rw [Ó M, Ó ι]
+  let v : E ⊆ À (N / 2 + 1) N := by
+    exact ĭ (ĭ p
+      ((ň (Ä _ _) (Ä _ _)).trans
+        (Ď b)))
+      ((ň (Ä _ _) (Ä _ _)).trans
+        (Ď b))
+  let i : ∀ x ∈ E, x % 2 = 0 := by
+    intro x c
+    rcases ĥ.1 c with c | c
+    · rcases ĥ.1 c with f | H
+      · exact jd o b f
+      · simpa using (Ā.1 H).2
+    · simpa using (Ā.1 c).2
+  let e : ∀ x ∈ E, x % 3 ≠ 0 := by
+    intro x c
+    rcases ĥ.1 c with c | c
+    · rcases ĥ.1 c with f | H
+      · exact ie f
+      · let w := (æ.1 (Ā.1 H).1).2
         omega
-    · have h2 := (mem_upperHalfResidue.mp (mem_parityPart.mp hx).1).2
+    · let y := (æ.1 (Ā.1 c).1).2
       omega
-  have hEcap := six_mul_card_even_nonthree_upper_le hEI hEeven hEnonthree
-  have hO₁I : O₁ ⊆ Icc (N / 2 + 1) N :=
-    ((filter_subset _ _).trans hV₁I)
-  have hO₂I : O₂ ⊆ Icc (N / 2 + 1) N :=
-    ((filter_subset _ _).trans hV₂I)
-  have hO₁odd : ∀ x ∈ O₁, x % 2 = 1 := by
-    intro x hx; simpa using (mem_parityPart.mp hx).2
-  have hO₂odd : ∀ x ∈ O₂, x % 2 = 1 := by
-    intro x hx; simpa using (mem_parityPart.mp hx).2
-  have hO₁cap := thirtysix_mul_card_odd_one_mod_nine_upper_le hO₁I hO₁odd
-    (inOneResidue_mono ⟨r₁, hr₁⟩ (filter_subset _ _))
-  have hO₂cap := thirtysix_mul_card_odd_one_mod_nine_upper_le hO₂I hO₂odd
-    (inOneResidue_mono ⟨r₂, hr₂⟩ (filter_subset _ _))
-  have hpar₁ := card_parity_parts V₁
-  have hpar₂ := card_parity_parts V₂
-  change E₁.card + O₁.card = V₁.card at hpar₁
-  change E₂.card + O₂.card = V₂.card at hpar₂
-  have hnonzeroPack : 36 * (C.card + V₁.card + V₂.card) ≤ 8 * N + 216 := by
+  let u := i2 v i e
+  have ζ : τ ⊆ À (N / 2 + 1) N :=
+    ((Ä _ _).trans R)
+  have θ : χ ⊆ À (N / 2 + 1) N :=
+    ((Ä _ _).trans Q)
+  have K : ∀ x ∈ τ, x % 2 = 1 := by
+    intro x c; simpa using (Ā.1 c).2
+  have J : ∀ x ∈ χ, x % 2 = 1 := by
+    intro x c; simpa using (Ā.1 c).2
+  have ν := dX ζ K
+    (dx ⟨Δ, μ⟩ (Ä _ _))
+  have ξ := dX θ J
+    (dx ⟨Β, κ⟩ (Ä _ _))
+  have β := ŏ F
+  have T := ŏ G
+  change #γ + #τ = #F at β
+  change #ε + #χ = #G at T
+  let h : 36 * (#C + #F + #G) ≤ 8 * N + 216 := by
     omega
-  have hL₀small := caseThree_step_nine_zero_low_multiples hP hsub htail hdom ha hQ
-  change 3 * L₀.card ≤ 9 at hL₀small
-  have hLpart : L₀.card + Lₙ.card = L.card := by
-    simpa only [L₀, Lₙ, not_le] using L.card_filter_add_card_filter_not (fun x => x % 3 = 0)
-  have hAV := card_lowHalf_add_upperHalf hsub
-  change L.card + V.card = A.card at hAV
+  have D := ja o b g l α z
+  change 3 * #ρ ≤ 9 at D
+  let q : #ρ + #ω = #L := by
+    simpa [ρ, ω, not_le] using L.card_filter_add_card_filter_not (λ x ↦ x % 3 = 0)
+  let t := Ŗ b
+  change #L + #V = #A at t
   omega
-
-def halfCentralize (N z : ℕ) : ℕ := if 3 * z ≤ N then 2 * z else z
-
-lemma halfCentralize_injOn_interval (N : ℕ) :
-    Set.InjOn (halfCentralize N) (Icc (N / 4 + 1) (N / 2)) := by
-  intro x hx y hy hxy
-  have hxI := mem_Icc.mp hx
-  have hyI := mem_Icc.mp hy
-  simp only [halfCentralize] at hxy
-  split at hxy <;> split at hxy
-  · omega
-  · omega
-  · omega
-  · exact hxy
-
-lemma halfCentralize_subset_central {S : Finset ℕ} {N : ℕ}
-    (hS : S ⊆ Icc (N / 4 + 1) (N / 2)) :
-    S.image (halfCentralize N) ⊆ Icc (N / 3 + 1) (2 * N / 3) := by
-  intro z hz
-  obtain ⟨x, hx, rfl⟩ := mem_image.mp hz
-  have hxI := mem_Icc.mp (hS hx)
-  simp only [halfCentralize]
+def ĩ (N z : ℕ) : ℕ := if 3 * z ≤ N then 2 * z else z
+lemma ia (N) :
+    ă (ĩ N) (À (N / 4 + 1) (N / 2)) := by
+  intro x b y e a
+  simp [ĩ] at a
+  grind
+lemma i8 {S} {N}
+    (hS : S ⊆ À (N / 4 + 1) (N / 2)) :
+    (ů (ĩ N) S) ⊆ À (N / 3 + 1) (2 * N / 3) := by
+  intro z a
+  obtain ⟨x, b, rfl⟩ := ű.1 a
+  simp [ĩ]
   split
-  · exact mem_Icc.mpr ⟨by omega, by omega⟩
-  · exact mem_Icc.mpr ⟨by omega, by omega⟩
-
-lemma card_image_halfCentralize {S : Finset ℕ} {N : ℕ}
-    (hS : S ⊆ Icc (N / 4 + 1) (N / 2)) :
-    (S.image (halfCentralize N)).card = S.card := by
-  exact card_image_iff.mpr ((halfCentralize_injOn_interval N).mono hS)
-
-lemma halfCentralize_lowNonthree_has_divisor {A : Finset ℕ} {N z : ℕ}
-    (hz : z ∈ (lowNonthreeImage A N).image (halfCentralize N)) :
+  · grind
+  · grind
+lemma j7 {S} {N}
+    (hS : S ⊆ À (N / 4 + 1) (N / 2)) :
+    #(ů (ĩ N) S) = #S := by
+  exact Ŝ.2 ((ia N).mono hS)
+lemma g1 {A} {N z}
+    (g : z ∈ (ů (ĩ N) (ë A N))) :
     ∃ a ∈ A, 2 * a ≤ N ∧ a ∣ z := by
-  obtain ⟨b, hb, rfl⟩ := mem_image.mp hz
-  have hbH := lowNonthreeImage_subset_halfImage A N hb
-  obtain ⟨a, ha, haN, hab⟩ := halfImage_has_low_divisor hbH
-  refine ⟨a, ha, haN, ?_⟩
-  simp only [halfCentralize]
+  obtain ⟨b, f, rfl⟩ := ű.1 g
+  obtain ⟨a, h, d, c⟩ := bp (aG A N f)
+  refine ⟨a, h, d, ?_⟩
+  simp [ĩ]
   split
-  · exact dvd_trans hab (dvd_mul_left b 2)
-  · exact hab
-
-lemma halfCentralized_lowNonthree_disjoint_thirdSum {A : Finset ℕ} {N : ℕ}
-    (hP : IsForbiddenTripleFree A) (_hsub : A ⊆ Icc 1 N) :
-    Disjoint ((lowNonthreeImage A N).image (halfCentralize N))
-      (thirdSumQuotient A N) := by
-  rw [Finset.disjoint_left]
-  intro z hzC hzQ
-  obtain ⟨a, ha, haN, haz⟩ := halfCentralize_lowNonthree_has_divisor hzC
-  have h3z := quotientPart_spec hzQ
-  have hsum := (mem_zmodFiber.mp h3z).1
-  obtain ⟨x, hx, y, hy, hxy⟩ := mem_add.mp hsum
-  have hx' := mem_upperHalf.mp hx
-  have hy' := mem_upperHalf.mp hy
-  apply hP.not_dvd_add ha hx'.1 hy'.1 (by omega) (by omega)
-  rw [hxy]
-  exact haz.mul_left 3
-
-lemma caseThree_step_nine_nonzero_low_nonthree_data
-    {A : Finset ℕ} {N q len : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N)
-    (hlen : N / 9 ≤ len) (hq : q % 3 ≠ 0)
-    (hQsub : natAP q 3 len ⊆ thirdSumQuotient A N) :
-    36 * (lowNonthreeImage A N).card ≤ 3 * N + 300 := by
-  let C := lowNonthreeImage A N
-  let f := halfCentralize N
+  · grind
+  · exact c
+lemma iO {A} {N}
+    (l : Γ A) (_hsub : A ⊆ À 1 N) :
+    É (ů (ĩ N) (ë A N))
+      (é A N) := by
+  rw [Ë]
+  intro z f e
+  let ⟨a, n, j, h⟩ := g1 f
+  let i := Ċ e
+  let b := (Ê.1 i).1
+  let ⟨x, k, y, m, d⟩ := Ą.1 b
+  let g := ñ.1 k
+  let c := ñ.1 m
+  apply l.q6 n g.1 c.1 (by omega) (by omega)
+  rw [d]
+  exact h.mul_left 3
+lemma di
+    {A} {N q len : ℕ}
+    (τ : Γ A) (e : A ⊆ À 1 N)
+    (ο : N / 9 ≤ len) (υ : q % 3 ≠ 0)
+    (β : Í q 3 len ⊆ é A N) :
+    36 * #(ë A N) ≤ 3 * N + 300 := by
+  let C := ë A N
+  let f := ĩ N
   let t := q % 3
-  let Bad := C.filter fun z ↦ f z % 3 = t
-  let Lo := C.filter fun z ↦ f z % 3 ≠ t ∧ 3 * z ≤ N
-  let Hi := C.filter fun z ↦ f z % 3 ≠ t ∧ N < 3 * z
-  let FBad := Bad.image f
-  let Q₃ := natAP q 3 len
-  have hCI := lowNonthreeImage_subset_interval hP hsub
-  change C ⊆ Icc (N / 4 + 1) (N / 2) at hCI
-  have hQ₃sub : Q₃ ⊆ thirdSumQuotient A N := by simpa [Q₃] using hQsub
-  have hQ₃I : Q₃ ⊆ Icc (N / 3 + 1) (2 * N / 3) :=
-    hQ₃sub.trans (thirdSumQuotient_subset_central hsub)
-  have hQ₃res : ∀ z ∈ Q₃, (z : ZMod 3) = (t : ZMod 3) := by
-    intro z hz
-    obtain ⟨j, hj, rfl⟩ := mem_natAP.mp hz
-    apply (ZMod.natCast_eq_natCast_iff' _ t 3).mpr
-    dsimp [t]
+  let E := Ů (λ z ↦ f z % 3 = t) C
+  let M := Ů (λ z ↦ f z % 3 ≠ t ∧ 3 * z ≤ N) C
+  let K := Ů (λ z ↦ f z % 3 ≠ t ∧ N < 3 * z) C
+  let G := ů f E
+  let R := Í q 3 len
+  have ε := aA τ e
+  have J : R ⊆ é A N := by simpa [R] using β
+  have T : R ⊆ À (N / 3 + 1) (2 * N / 3) :=
+    J.trans (Ţ e)
+  have P : ∀ z ∈ R, (z : Á 3) = (t : Á 3) := by
+    intro z a
+    obtain ⟨j, ω, rfl⟩ := Ü.1 a
+    apply (Ų _ t 3).2
     omega
-  have hFBadI : FBad ⊆ Icc (N / 3 + 1) (2 * N / 3) := by
-    exact halfCentralize_subset_central ((filter_subset _ _).trans hCI)
-  have hFBadres : ∀ z ∈ FBad, (z : ZMod 3) = (t : ZMod 3) := by
-    grind (ematch := 2)
-  have hFQ : Disjoint FBad Q₃ := by
-    apply (halfCentralized_lowNonthree_disjoint_thirdSum hP hsub).mono
-    · exact image_subset_image (filter_subset _ _)
-    · exact hQ₃sub
-  let W := FBad ∪ Q₃
-  have hWI : W ⊆ Icc (N / 3 + 1) (2 * N / 3) := union_subset hFBadI hQ₃I
-  have hWres : ∀ z ∈ W, (z : ZMod 3) = (t : ZMod 3) := by
-    intro z hz
-    rcases mem_union.mp hz with hz | hz
-    · exact hFBadres z hz
-    · exact hQ₃res z hz
-  have hWcap := mul_card_fixed_zmod_le (t : ZMod 3) hWI hWres
-  have hWcard : W.card = FBad.card + Q₃.card := card_union_of_disjoint hFQ
-  have hFBadcard : FBad.card = Bad.card :=
-    card_image_halfCentralize ((filter_subset _ _).trans hCI)
-  have hQ₃card : Q₃.card = len := card_natAP (by omega)
-  change 3 * W.card ≤ (2 * N / 3 + 3) - (N / 3 + 1) at hWcap
-  have hBadsmall : Bad.card ≤ 3 := by omega
-  have htlt : t < 3 := Nat.mod_lt _ (by omega)
-  have htne : t ≠ 0 := by simpa [t] using hq
-  have hLoI : Lo ⊆ Icc (N / 4 + 1) (N / 3) := by
-    grind (ematch := 2)
-  have hHiI : Hi ⊆ Icc (N / 3 + 1) (N / 2) := by
-    grind (ematch := 2)
-  have hLores : ∀ z ∈ Lo, (z : ZMod 3) = (t : ZMod 3) := by
-    intro z hz
-    have hz' := mem_filter.mp hz
-    have hzn := lowNonthreeImage_not_dvd_three hz'.1
-    rw [Nat.dvd_iff_mod_eq_zero] at hzn
-    have hzmod := Nat.mod_lt z (by omega : 0 < 3)
-    have hbad := hz'.2.1
-    have hf : f z = 2 * z := by simp [f, halfCentralize, hz'.2.2]
-    rw [hf, Nat.mul_mod] at hbad
-    apply (ZMod.natCast_eq_natCast_iff' z t 3).mpr
+  have l : G ⊆ À (N / 3 + 1) (2 * N / 3) := by
+    exact i8 (ň (Ä _ _) ε)
+  have b : ∀ z ∈ G, (z : Á 3) = (t : Á 3) := by
+    grind
+  have ν : É G R := by
+    apply (iO τ e).mono
+    · exact image_subset_image (Ä _ _)
+    · exact J
+  let W := G ∪ R
+  have ξ : W ⊆ À (N / 3 + 1) (2 * N / 3) := ĭ l T
+  have w : ∀ z ∈ W, (z : Á 3) = (t : Á 3) := by
+    intro z a
+    rcases ĥ.1 a with a | a
+    · exact b z a
+    · exact P z a
+  have u := Û (t : Á 3) ξ w
+  have ι : #W = #G + #R := Ó ν
+  have γ : #G = #E :=
+    j7 (ň (Ä _ _) ε)
+  have S : #R = len := aB (by omega)
+  have ρ : t < 3 := á _ (by omega)
+  have σ : t ≠ 0 := by simpa [t] using υ
+  have θ : M ⊆ À (N / 4 + 1) (N / 3) := by
+    grind
+  have ζ : K ⊆ À (N / 3 + 1) (N / 2) := by
+    grind
+  have r : ∀ z ∈ M, (z : Á 3) = (t : Á 3) := by
+    intro z a
+    have c := Ŋ.1 a
+    have y := bU c.1
+    rw [Ð] at y
+    have s := á z (by omega : 0 < 3)
+    have g := c.2.1
+    have μ : f z = 2 * z := by simp [f, ĩ, c.2.2]
+    rw [μ, Nat.mul_mod] at g
+    apply (Ų z t 3).2
     interval_cases t <;> interval_cases z % 3 <;> simp_all
-  have hHires : ∀ z ∈ Hi, (z : ZMod 3) = ((3 - t : ℕ) : ZMod 3) := by
-    intro z hz
-    have hz' := mem_filter.mp hz
-    have hzn := lowNonthreeImage_not_dvd_three hz'.1
-    rw [Nat.dvd_iff_mod_eq_zero] at hzn
-    have hzmod := Nat.mod_lt z (by omega : 0 < 3)
-    have hbad := hz'.2.1
-    have hnle : ¬ 3 * z ≤ N := by omega
-    have hf : f z = z := by simp [f, halfCentralize, hnle]
-    rw [hf] at hbad
-    apply (ZMod.natCast_eq_natCast_iff' z (3 - t) 3).mpr
+  have m : ∀ z ∈ K, (z : Á 3) = ((3 - t : ℕ) : Á 3) := by
+    intro z a
+    have c := Ŋ.1 a
+    have y := bU c.1
+    rw [Ð] at y
+    have s := á z (by omega : 0 < 3)
+    have g := c.2.1
+    have η : ¬ 3 * z ≤ N := by omega
+    have μ : f z = z := by simp [f, ĩ, η]
+    rw [μ] at g
+    apply (Ų z (3 - t) 3).2
     interval_cases t <;> interval_cases z % 3 <;> simp_all
-  have hLocap := mul_card_fixed_zmod_le (t : ZMod 3) hLoI hLores
-  have hHicap := mul_card_fixed_zmod_le ((3 - t : ℕ) : ZMod 3) hHiI hHires
-  change 3 * Lo.card ≤ (N / 3 + 3) - (N / 4 + 1) at hLocap
-  change 3 * Hi.card ≤ (N / 2 + 3) - (N / 3 + 1) at hHicap
-  have hparts : Bad.card + Lo.card + Hi.card = C.card := by
-    have hdisjBL : Disjoint Bad Lo := by
-      rw [Finset.disjoint_left]
-      intro z hzB hzL
-      exact (mem_filter.mp hzL).2.1 (mem_filter.mp hzB).2
-    have hdisjBH : Disjoint Bad Hi := by
-      rw [Finset.disjoint_left]
-      intro z hzB hzH
-      exact (mem_filter.mp hzH).2.1 (mem_filter.mp hzB).2
-    have hdisjLH : Disjoint Lo Hi := by
-      rw [Finset.disjoint_left]
-      intro z hzL hzH
-      have hl := (mem_filter.mp hzL).2.2
-      have hh := (mem_filter.mp hzH).2.2
+  have n := Û (t : Á 3) θ r
+  have p := Û ((3 - t : ℕ) : Á 3) ζ m
+  have κ : #E + #M + #K = #C := by
+    have i : É E M := by
+      rw [Ë]
+      intro z v x
+      exact (Ŋ.1 x).2.1 (Ŋ.1 v).2
+    have h : É E K := by
+      rw [Ë]
+      intro z v d
+      exact (Ŋ.1 d).2.1 (Ŋ.1 v).2
+    have k : É M K := by
+      rw [Ë]
+      intro z x d
+      have ψ := (Ŋ.1 x).2.2
+      have χ := (Ŋ.1 d).2.2
       omega
-    have hdisj : Disjoint (Bad ∪ Lo) Hi := by
-      rw [Finset.disjoint_left]
-      intro z hz hzH
-      rcases mem_union.mp hz with hz | hz
-      · exact (Finset.disjoint_left.mp hdisjBH) hz hzH
-      · exact (Finset.disjoint_left.mp hdisjLH) hz hzH
-    have hunion : Bad ∪ Lo ∪ Hi = C := by
-      grind (ematch := 2)
+    have δ : É (E ∪ M) K := by
+      rw [Ë]
+      intro z a d
+      rcases ĥ.1 a with a | a
+      · exact (Ë.1 h) a d
+      · exact (Ë.1 k) a d
+    have o : E ∪ M ∪ K = C := by
+      grind
     calc
-      Bad.card + Lo.card + Hi.card = (Bad ∪ Lo).card + Hi.card := by
-        rw [card_union_of_disjoint hdisjBL]
-      _ = (Bad ∪ Lo ∪ Hi).card := (card_union_of_disjoint hdisj).symm
-      _ = C.card := congrArg Finset.card hunion
-  change 36 * C.card ≤ 3 * N + 300
+      #E + #M + #K = #(E ∪ M) + #K := by
+        rw [Ó i]
+      _ = #(E ∪ M ∪ K) := (Ó δ).symm
+      _ = #C := Ø cD o
+  change 36 * #C ≤ 3 * N + 300
   omega
-
-lemma caseThree_step_nine_nonzero_low_nonthree {A : Finset ℕ} {N a : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N)
-    (htail : (N + 1) / 2 < 3 * (upperHalf A N).card)
-    (hdom : 2 * (upperHalf A N).card ≤
-      3 * ((upperHalfResidue A N 1).card + (upperHalfResidue A N 2).card))
-    (ha3 : 3 ∣ a) (hat : (a / 3) % 3 ≠ 0)
-    (hQ : natAP a 9 ((upperHalfResidue A N 1).card +
-      (upperHalfResidue A N 2).card - 1) ⊆
-        upperHalfResidue A N 1 + upperHalfResidue A N 2) :
-    36 * (lowNonthreeImage A N).card ≤ 3 * N + 300 := by
-  let V := upperHalf A N
-  let V₁ := upperHalfResidue A N 1
-  let V₂ := upperHalfResidue A N 2
-  let len := V₁.card + V₂.card - 1
-  change (N + 1) / 2 < 3 * V.card at htail
-  change 2 * V.card ≤ 3 * (V₁.card + V₂.card) at hdom
-  have hlen : N / 9 ≤ len := by dsimp [len]; omega
-  have hQsub : natAP (a / 3) 3 len ⊆ thirdSumQuotient A N := by
-    intro z hz
-    obtain ⟨j, hj, hz⟩ := mem_natAP.mp hz
-    apply mem_quotientPart.mpr
+lemma iG {A} {N a : ℕ}
+    (n : Γ A) (e : A ⊆ À 1 N)
+    (c : (N + 1) / 2 < 3 * #(Æ A N))
+    (f : 2 * #(Æ A N) ≤
+      3 * (#(Â A N 1) + #(Â A N 2)))
+    (b : 3 ∣ a) (i : (a / 3) % 3 ≠ 0)
+    (m : Í a 9 (#(Â A N 1) +
+      #(Â A N 2) - 1) ⊆
+        Â A N 1 + Â A N 2) :
+    36 * #(ë A N) ≤ 3 * N + 300 := by
+  let V := Æ A N
+  let k := Â A N 1
+  let q := Â A N 2
+  let len := #k + #q - 1
+  change (N + 1) / 2 < 3 * #V at c
+  change 2 * #V ≤ 3 * (#k + #q) at f
+  let g : N / 9 ≤ len := by omega
+  let d : Í (a / 3) 3 len ⊆ é A N := by
+    intro z h
+    let ⟨j, l, h⟩ := Ü.1 h
+    apply Ľ.2
     refine ⟨a + 9 * j, ?_, ?_, ?_⟩
-    · apply mem_zmodFiber.mpr
+    · apply Ê.2
       constructor
-      · apply Finset.add_subset_add
-          (show V₁ ⊆ upperHalf A N from filter_subset _ _)
-          (show V₂ ⊆ upperHalf A N from filter_subset _ _)
-        apply hQ
-        exact mem_natAP.mpr ⟨j, hj, rfl⟩
-      · rw [ZMod.natCast_eq_zero_iff]
+      · apply Ś
+          (show k ⊆ Æ A N from Ä _ _)
+          (show q ⊆ Æ A N from Ä _ _)
+        apply m
+        exact Ü.2 ⟨j, l, rfl⟩
+      · rw [â]
         exact ⟨a / 3 + 3 * j, by
-          have := Nat.mul_div_cancel' ha3
+          have := Ŵ b
           omega⟩
-    · exact ⟨a / 3 + 3 * j, by
-        have := Nat.mul_div_cancel' ha3
-        omega⟩
-    · have heq : a + 9 * j = 3 * (a / 3 + 3 * j) := by
-        have := Nat.mul_div_cancel' ha3
-        omega
-      rw [heq]
-      simpa using hz
-  exact caseThree_step_nine_nonzero_low_nonthree_data hP hsub hlen hat hQsub
-
-lemma caseThree_step_nine_nonzero_data {A : Finset ℕ} {N C : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N)
-    (hN : 1000 ≤ N)
-    (hVcap : 6 * (upperHalf A N).card ≤ N + 18)
-    (hZcap : 36 * (lowNonthreeImage A N).card ≤ 3 * N + 300)
-    (hind : CoarseBound C (N / 6)
-      ((divisibleInitial A N 3 2).image fun x ↦ x / 3)) :
-    CoarseBound C N A := by
-  let V := upperHalf A N
-  let L := lowHalf A N
-  let L₀ := L.filter fun x ↦ x % 3 = 0
-  let Lₙ := L.filter fun x ↦ x % 3 ≠ 0
-  let D := divisibleInitial A N 3 2
-  let Z := lowNonthreeImage A N
-  change 6 * V.card ≤ N + 18 at hVcap
-  change 36 * Z.card ≤ 3 * N + 300 at hZcap
-  have hZcard := card_lowNonthreeImage hP hsub
-  change Z.card = Lₙ.card at hZcard
-  have hLpart : L₀.card + Lₙ.card = L.card := by
-    simpa only [L₀, Lₙ, not_le] using L.card_filter_add_card_filter_not (fun x => x % 3 = 0)
-  have hL₀D : L₀ ⊆ D := by
-    intro x hx
-    have hx' := mem_filter.mp hx
-    have hxL := mem_lowHalf.mp hx'.1
-    apply mem_divisibleInitial.mpr
-    exact ⟨hxL.1, Nat.dvd_iff_mod_eq_zero.mpr hx'.2, hxL.2⟩
-  have hL₀le : L₀.card ≤ D.card := card_le_card hL₀D
-  have hDbound := divisibleInitial_card_bound_coarse (k := 3) (ell := 2)
-    (C := C) (by omega) (by omega) hP hsub hind
-  change 3 * D.card ≤ N / 6 + C at hDbound
-  have hAV := card_lowHalf_add_upperHalf hsub
-  change L.card + V.card = A.card at hAV
-  change 3 * A.card ≤ N + C
+    · omega
+    · omega
+  exact di n e g i d
+lemma i1 {A} {N C}
+    (l : Γ A) (a : A ⊆ À 1 N)
+    (n : 1000 ≤ N)
+    (e : 6 * #(Æ A N) ≤ N + 18)
+    (d : 36 * #(ë A N) ≤ 3 * N + 300)
+    (h : ą C (N / 6)
+      ((ô A N 3 2).image λ x ↦ x / 3)) :
+    ą C N A := by
+  let V := Æ A N
+  let L := Ô A N
+  let w := Ů (λ x ↦ x % 3 = 0) L
+  let B := Ů (λ x ↦ x % 3 ≠ 0) L
+  let D := ô A N 3 2
+  let Z := ë A N
+  change 6 * #V ≤ N + 18 at e
+  change 36 * #Z ≤ 3 * N + 300 at d
+  let c := ba l a
+  change #Z = #B at c
+  let i : #w + #B = #L := by
+    simpa [w, B, not_le] using L.card_filter_add_card_filter_not (λ x ↦ x % 3 = 0)
+  have q : w ⊆ D := by
+    intro x m
+    let g := Ŋ.1 m
+    let f := Ö.1 g.1
+    apply į.2
+    exact ⟨f.1, Ð.2 g.2, f.2⟩
+  have z : #w ≤ #D := Å q
+  let b := bi (k := 3) (ell := 2)
+    (C := C) (by omega) (by omega) l a h
+  change 3 * #D ≤ N / 6 + C at b
+  let j := Ŗ a
+  change #L + #V = #A at j
+  change 3 * #A ≤ N + C
   omega
-
-lemma caseThree_nonzero_step_nine_nonzero {A : Finset ℕ} {N C a : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N) (hN : 1000 ≤ N)
-    (hV₁ : (upperHalfResidue A N 1).Nonempty)
-    (hV₂ : (upperHalfResidue A N 2).Nonempty)
-    (htail : (N + 1) / 2 < 3 * (upperHalf A N).card)
-    (hdom : 2 * (upperHalf A N).card ≤
-      3 * ((upperHalfResidue A N 1).card + (upperHalfResidue A N 2).card))
-    (ha3 : 3 ∣ a) (hat : (a / 3) % 3 ≠ 0)
-    (hQ : natAP a 9 ((upperHalfResidue A N 1).card +
-      (upperHalfResidue A N 2).card - 1) ⊆
-        upperHalfResidue A N 1 + upperHalfResidue A N 2)
-    (hres : InOneResidue
-      (upperHalfResidue A N 1 + upperHalfResidue A N 2) 9)
-    (hind : CoarseBound C (N / 6)
-      ((divisibleInitial A N 3 2).image fun x ↦ x / 3)) :
-    CoarseBound C N A := by
-  let V := upperHalf A N
-  let V₀ := upperHalfResidue A N 0
-  let V₁ := upperHalfResidue A N 1
-  let V₂ := upperHalfResidue A N 2
-  let L := lowHalf A N
-  let L₀ := L.filter fun x ↦ x % 3 = 0
-  let Lₙ := L.filter fun x ↦ x % 3 ≠ 0
-  let D := divisibleInitial A N 3 2
-  let Z := lowNonthreeImage A N
-  have hVpart := card_upperHalf_residues A N
-  change V₀.card + V₁.card + V₂.card = V.card at hVpart
-  change 2 * V.card ≤ 3 * (V₁.card + V₂.card) at hdom
-  have hres₁ : InOneResidue V₁ 9 := inOneResidue_add_left hV₂ hres
-  have hres₂ : InOneResidue V₂ 9 := inOneResidue_add_right hV₁ hres
-  obtain ⟨r₁, hr₁⟩ := hres₁
-  obtain ⟨r₂, hr₂⟩ := hres₂
-  have hV₁I : V₁ ⊆ Icc (N / 2 + 1) N :=
-    (filter_subset _ _).trans (upperHalf_subset_interval hsub)
-  have hV₂I : V₂ ⊆ Icc (N / 2 + 1) N :=
-    (filter_subset _ _).trans (upperHalf_subset_interval hsub)
-  have hcap₁ := mul_card_fixed_zmod_le r₁ hV₁I hr₁
-  have hcap₂ := mul_card_fixed_zmod_le r₂ hV₂I hr₂
-  change 9 * V₁.card ≤ (N + 9) - (N / 2 + 1) at hcap₁
-  change 9 * V₂.card ≤ (N + 9) - (N / 2 + 1) at hcap₂
-  have hVcap : 6 * V.card ≤ N + 18 := by omega
-  have hZcap := caseThree_step_nine_nonzero_low_nonthree hP hsub htail hdom
-    ha3 hat hQ
-  change 36 * Z.card ≤ 3 * N + 300 at hZcap
-  have hZcard := card_lowNonthreeImage hP hsub
-  change Z.card = Lₙ.card at hZcard
-  have hLpart : L₀.card + Lₙ.card = L.card := by
-    simpa only [L₀, Lₙ, not_le] using L.card_filter_add_card_filter_not (fun x => x % 3 = 0)
-  have hL₀D : L₀ ⊆ D := by
-    intro x hx
-    have hx' := mem_filter.mp hx
-    have hxL := mem_lowHalf.mp hx'.1
-    apply mem_divisibleInitial.mpr
-    exact ⟨hxL.1, Nat.dvd_iff_mod_eq_zero.mpr hx'.2, hxL.2⟩
-  have hL₀le : L₀.card ≤ D.card := card_le_card hL₀D
-  have hDbound := divisibleInitial_card_bound_coarse (k := 3) (ell := 2)
-    (C := C) (by omega) (by omega) hP hsub hind
-  change 3 * D.card ≤ N / 6 + C at hDbound
-  have hAV := card_lowHalf_add_upperHalf hsub
-  change L.card + V.card = A.card at hAV
-  change 3 * A.card ≤ N + C
+lemma ft {A} {N C a : ℕ}
+    (t : Γ A) (b : A ⊆ À 1 N) (w : 1000 ≤ N)
+    (S : (ř (Â A N 1)))
+    (R : (ř (Â A N 2)))
+    (i : (N + 1) / 2 < 3 * #(Æ A N))
+    (g : 2 * #(Æ A N) ≤
+      3 * (#(Â A N 1) + #(Â A N 2)))
+    (s : 3 ∣ a) (o : (a / 3) % 3 ≠ 0)
+    (v : Í a 9 (#(Â A N 1) +
+      #(Â A N 2) - 1) ⊆
+        Â A N 1 + Â A N 2)
+    (c : ã
+      (Â A N 1 + Â A N 2) 9)
+    (l : ą C (N / 6)
+      ((ô A N 3 2).image λ x ↦ x / 3)) :
+    ą C N A := by
+  let V := Æ A N
+  let α := Â A N 0
+  let H := Â A N 1
+  let J := Â A N 2
+  let L := Ô A N
+  let P := Ů (λ x ↦ x % 3 = 0) L
+  let W := Ů (λ x ↦ x % 3 ≠ 0) L
+  let D := ô A N 3 2
+  let Z := ë A N
+  let e := ŝ A N
+  change #α + #H + #J = #V at e
+  change 2 * #V ≤ 3 * (#H + #J) at g
+  have B : ã H 9 := Ĩ R c
+  have E : ã J 9 := bu S c
+  let ⟨Y, U⟩ := B
+  let ⟨X, Q⟩ := E
+  have O : H ⊆ À (N / 2 + 1) N :=
+    (ň (Ä _ _) (Ď b))
+  have K : J ⊆ À (N / 2 + 1) N :=
+    (ň (Ä _ _) (Ď b))
+  have z := Û Y O U
+  have F := Û X K Q
+  change 9 * #H ≤ (N + 9) - (N / 2 + 1) at z
+  change 9 * #J ≤ (N + 9) - (N / 2 + 1) at F
+  let h := iG t b i g
+    s o v
+  change 36 * #Z ≤ 3 * N + 300 at h
+  let f := ba t b
+  change #Z = #W at f
+  let n : #P + #W = #L := by
+    simpa [P, W, not_le] using L.card_filter_add_card_filter_not (λ x ↦ x % 3 = 0)
+  have M : P ⊆ D := by
+    intro x u
+    let m := Ŋ.1 u
+    let j := Ö.1 m.1
+    apply į.2
+    exact ⟨j.1, Ð.2 m.2, j.2⟩
+  have T : #P ≤ #D := Å M
+  let d := bi (k := 3) (ell := 2)
+    (C := C) (by omega) (by omega) t b l
+  change 3 * #D ≤ N / 6 + C at d
+  let q := Ŗ b
+  change #L + #V = #A at q
+  change 3 * #A ≤ N + C
   omega
-
-lemma caseThree_step_six_data {A : Finset ℕ} {N q len : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N)
-    (hVcap : 4 * (upperHalf A N).card ≤ N + 12)
-    (hdomlen : 2 * (upperHalf A N).card ≤ 3 * len + 3)
-    (hoddcover : (upperHalf A N).card ≤
-      len + (upperHalfResidue A N 0).card + 1)
-    (hQsub : natAP q 2 len ⊆ thirdSumQuotient A N) :
-    3 * A.card ≤ N + 18 := by
-  let V := upperHalf A N
-  let V₀ := upperHalfResidue A N 0
-  let Y := middleSixth A N
-  let H := highThird A N
-  let B := centralImage A N
-  let E := parityPart B 0
-  let O := parityPart B 1
-  let Oₗ := O.filter fun z ↦ 2 * z ≤ N
-  let Oᵣ := O.filter fun z ↦ N < 2 * z
-  let Q₃ := natAP q 2 len
-  change 4 * V.card ≤ N + 12 at hVcap
-  change 2 * V.card ≤ 3 * len + 3 at hdomlen
-  change V.card ≤ len + V₀.card + 1 at hoddcover
-  have hQ₃sub : Q₃ ⊆ thirdSumQuotient A N := by simpa [Q₃] using hQsub
-  have hQ₃I : Q₃ ⊆ Icc (N / 3 + 1) (2 * N / 3) :=
-    hQ₃sub.trans (thirdSumQuotient_subset_central hsub)
-  have hQ₃card : Q₃.card = len := card_natAP (by omega)
-  have hBI : B ⊆ Icc (N / 3 + 1) (2 * N / 3) := by
-    intro z hz
-    have hz' := mem_ratSection.mp (centralImage_subset_window hP hsub hz)
-    exact mem_Icc.mpr ⟨by omega, by omega⟩
-  have hBpart := card_parity_parts B
-  change E.card + O.card = B.card at hBpart
-  have hOpart : Oₗ.card + Oᵣ.card = O.card := by
-    simpa only [Oₗ, Oᵣ, not_le] using O.card_filter_add_card_filter_not (fun z => 2 * z ≤ N)
-  have hOₗI : Oₗ ⊆ Icc (N / 3 + 1) (N / 2) := by
-    intro z hz
-    have hz' := mem_filter.mp hz
-    have hzI := mem_Icc.mp (hBI ((filter_subset _ _) hz'.1))
-    exact mem_Icc.mpr ⟨hzI.1, by omega⟩
-  have hOₗodd : ∀ z ∈ Oₗ, (z : ZMod 2) = 1 := by
-    intro z hz
-    apply (ZMod.natCast_eq_natCast_iff' z 1 2).mpr
-    simpa using (mem_parityPart.mp (mem_filter.mp hz).1).2
-  have hOₗcap := mul_card_fixed_zmod_le (1 : ZMod 2) hOₗI hOₗodd
-  change 2 * Oₗ.card ≤ (N / 2 + 2) - (N / 3 + 1) at hOₗcap
-  have hOᵣY : Oᵣ ⊆ Y := by
-    intro z hz
-    have hz' := mem_filter.mp hz
-    have hzO := mem_parityPart.mp hz'.1
-    obtain ⟨x, hxA, hxN, hxb⟩ := centralImage_mem_iff.mp
-      hzO.1
-    have hodd : z % 2 = 1 := by simpa using hzO.2
-    have heq : z = x := by
-      have := scaledMove_eq_self_of_odd (T := N) (q := 3) (a := x) (by rwa [hxb])
+lemma e0 {A} {N q len : ℕ}
+    (ι : Γ A) (c : A ⊆ À 1 N)
+    (s : 4 * #(Æ A N) ≤ N + 12)
+    (l : 2 * #(Æ A N) ≤ 3 * len + 3)
+    (e : #(Æ A N) ≤
+      len + #(Â A N 0) + 1)
+    (w : Í q 2 len ⊆ é A N) :
+    3 * #A ≤ N + 18 := by
+  let V := Æ A N
+  let Υ := Â A N 0
+  let Y := ï A N
+  let H := Ç A N
+  let B := à A N
+  let E := ä B 0
+  let O := ä B 1
+  let Η := Ů (λ z ↦ 2 * z ≤ N) O
+  let Ο := Ů (λ z ↦ N < 2 * z) O
+  let P := Í q 2 len
+  change 4 * #V ≤ N + 12 at s
+  change 2 * #V ≤ 3 * len + 3 at l
+  change #V ≤ len + #Υ + 1 at e
+  have K : P ⊆ é A N := by simpa [P] using w
+  have Α : P ⊆ À (N / 3 + 1) (2 * N / 3) :=
+    K.trans (Ţ c)
+  have Λ : #P = len := aB (by omega)
+  have r : B ⊆ À (N / 3 + 1) (2 * N / 3) := by
+    intro z b
+    have k := Ē.1 (Ġ ι c b)
+    exact Ű.2 ⟨by omega, by omega⟩
+  have n := ŏ B
+  change #E + #O = #B at n
+  have ν : #Η + #Ο = #O := by
+    simpa [Η, Ο, not_le] using O.card_filter_add_card_filter_not (λ z ↦ 2 * z ≤ N)
+  have Ι : Η ⊆ À (N / 3 + 1) (N / 2) := by
+    intro z b
+    have k := Ŋ.1 b
+    exact Ű.2 ⟨(Ű.1 (r ((Ä _ _) k.1))).1, by omega⟩
+  have U : ∀ z ∈ Η, (z : Á 2) = 1 := by
+    intro z b
+    apply (Ų z 1 2).2
+    simpa using (Ā.1 (Ŋ.1 b).1).2
+  have σ := Û (1 : Á 2) Ι U
+  change 2 * #Η ≤ (N / 2 + 2) - (N / 3 + 1) at σ
+  have Ζ : Ο ⊆ Y := by
+    intro z b
+    have k := Ŋ.1 b
+    have θ := Ā.1 k.1
+    obtain ⟨x, ξ, ο, χ⟩ := ŧ.1
+      θ.1
+    have η : z % 2 = 1 := by simpa using θ.2
+    have m : z = x := by
+      have := eo (T := N) (q := 3) (a := x) (by rwa [χ])
       omega
-    have hright : N < 2 * x := by simpa [heq] using hz'.2
-    rw [heq]
-    apply mem_middleSixth.mpr
-    exact ⟨hxA, hright, hxN⟩
-  have hOᵣle : Oᵣ.card ≤ Y.card := card_le_card hOᵣY
-  have hYH := card_middleSixth_add_highThird hsub
-  change Y.card + H.card = V.card at hYH
-  have hAB := card_centralImage_add_high hP hsub
-  change B.card + H.card = A.card at hAB
-  by_cases heven : q % 2 = 0
-  · have hQeven : ∀ z ∈ Q₃, (z : ZMod 2) = 0 := by
-      intro z hz
-      obtain ⟨j, hj, rfl⟩ := mem_natAP.mp hz
-      rw [ZMod.natCast_eq_zero_iff, Nat.dvd_iff_mod_eq_zero]
+    have f : N < 2 * x := by simpa [m] using k.2
+    rw [m]
+    apply ħ.2
+    exact ⟨ξ, f, ο⟩
+  have Τ : #Ο ≤ #Y := Å Ζ
+  have ψ := š c
+  change #Y + #H = #V at ψ
+  have ρ := Ő ι c
+  change #B + #H = #A at ρ
+  by_cases D : q % 2 = 0
+  · have p : ∀ z ∈ P, (z : Á 2) = 0 := by
+      intro z b
+      obtain ⟨j, L, rfl⟩ := Ü.1 b
+      rw [â, Ð]
       omega
-    have hEI : E ⊆ Icc (N / 3 + 1) (2 * N / 3) := (filter_subset _ _).trans hBI
-    have hEeven : ∀ z ∈ E, (z : ZMod 2) = 0 := by
-      intro z hz
-      apply (ZMod.natCast_eq_natCast_iff' z 0 2).mpr
-      simpa using (mem_parityPart.mp hz).2
-    have hdisj : Disjoint E Q₃ := by
-      apply (centralImage_disjoint_thirdSumQuotient hP hsub).mono
-      · exact filter_subset _ _
-      · exact hQ₃sub
-    let W := E ∪ Q₃
-    have hWI : W ⊆ Icc (N / 3 + 1) (2 * N / 3) := union_subset hEI hQ₃I
-    have hWres : ∀ z ∈ W, (z : ZMod 2) = 0 := by
-      intro z hz
-      rcases mem_union.mp hz with hz | hz
-      · exact hEeven z hz
-      · exact hQeven z hz
-    have hWcap := mul_card_fixed_zmod_le (0 : ZMod 2) hWI hWres
-    have hWcard : W.card = E.card + Q₃.card := card_union_of_disjoint hdisj
-    change 2 * W.card ≤ (2 * N / 3 + 2) - (N / 3 + 1) at hWcap
-    have hEbound : 6 * (E.card + len) ≤ N + 6 := by omega
-    have hObound : 12 * Oₗ.card ≤ N + 12 := by omega
-    have hright : Oᵣ.card + H.card ≤ V.card := by omega
+    have β : E ⊆ À (N / 3 + 1) (2 * N / 3) := (Ä _ _).trans r
+    have d : ∀ z ∈ E, (z : Á 2) = 0 := by
+      intro z b
+      apply (Ų z 0 2).2
+      simpa using (Ā.1 b).2
+    have ε : É E P := by
+      apply (ae ι c).mono
+      · exact Ä _ _
+      · exact K
+    let W := E ∪ P
+    have F : W ⊆ À (N / 3 + 1) (2 * N / 3) := ĭ β Α
+    have v : ∀ z ∈ W, (z : Á 2) = 0 := by
+      intro z b
+      rcases ĥ.1 b with b | b
+      · exact d z b
+      · exact p z b
+    have t := Û (0 : Á 2) F v
+    have κ : #W = #E + #P := Ó ε
+    change 2 * #W ≤ (2 * N / 3 + 2) - (N / 3 + 1) at t
     omega
-  · have hodd : q % 2 = 1 := by
-      have := Nat.mod_lt q (by omega : 0 < 2)
+  · have η : q % 2 = 1 := by
+      have := á q (by omega : 0 < 2)
       omega
-    have hQodd : ∀ z ∈ Q₃, (z : ZMod 2) = 1 := by
-      intro z hz
-      obtain ⟨j, hj, rfl⟩ := mem_natAP.mp hz
-      apply (ZMod.natCast_eq_natCast_iff' _ 1 2).mpr
+    have δ : ∀ z ∈ P, (z : Á 2) = 1 := by
+      intro z b
+      obtain ⟨j, L, rfl⟩ := Ü.1 b
+      apply (Ų _ 1 2).2
       omega
-    have hOI : O ⊆ Icc (N / 3 + 1) (2 * N / 3) := (filter_subset _ _).trans hBI
-    have hOodd : ∀ z ∈ O, (z : ZMod 2) = 1 := by
-      intro z hz
-      apply (ZMod.natCast_eq_natCast_iff' z 1 2).mpr
-      simpa using (mem_parityPart.mp hz).2
-    have hOQ : Disjoint O Q₃ := by
-      apply (centralImage_disjoint_thirdSumQuotient hP hsub).mono
-      · exact filter_subset _ _
-      · exact hQ₃sub
-    let Wₒ := O ∪ Q₃
-    have hWₒI : Wₒ ⊆ Icc (N / 3 + 1) (2 * N / 3) := union_subset hOI hQ₃I
-    have hWₒres : ∀ z ∈ Wₒ, (z : ZMod 2) = 1 := by
-      intro z hz
-      rcases mem_union.mp hz with hz | hz
-      · exact hOodd z hz
-      · exact hQodd z hz
-    have hWₒcap := mul_card_fixed_zmod_le (1 : ZMod 2) hWₒI hWₒres
-    have hWₒcard : Wₒ.card = O.card + Q₃.card := card_union_of_disjoint hOQ
-    let T₀ := V₀.image fun x ↦ 2 * (x / 3)
-    have hT₀card : T₀.card = V₀.card := by
-      apply card_image_iff.mpr
-      intro x hx y hy hxy
-      have hx3 : 3 ∣ x := by
-        rw [Nat.dvd_iff_mod_eq_zero]
-        simpa using (mem_upperHalfResidue.mp hx).2
-      have hy3 : 3 ∣ y := by
-        rw [Nat.dvd_iff_mod_eq_zero]
-        simpa using (mem_upperHalfResidue.mp hy).2
-      have hxmul := Nat.mul_div_cancel' hx3
-      have hymul := Nat.mul_div_cancel' hy3
-      have hdiv : x / 3 = y / 3 := Nat.eq_of_mul_eq_mul_left (by omega) hxy
+    have G : O ⊆ À (N / 3 + 1) (2 * N / 3) := (Ä _ _).trans r
+    have α : ∀ z ∈ O, (z : Á 2) = 1 := by
+      intro z b
+      apply (Ų z 1 2).2
+      simpa using (Ā.1 b).2
+    have τ : É O P := by
+      apply (ae ι c).mono
+      · exact Ä _ _
+      · exact K
+    let Ξ := O ∪ P
+    have Κ : Ξ ⊆ À (N / 3 + 1) (2 * N / 3) := ĭ G Α
+    have X : ∀ z ∈ Ξ, (z : Á 2) = 1 := by
+      intro z b
+      rcases ĥ.1 b with b | b
+      · exact α z b
+      · exact δ z b
+    have Z := Û (1 : Á 2) Κ X
+    have Μ : #Ξ = #O + #P := Ó τ
+    let Β := Υ.image λ x ↦ 2 * (x / 3)
+    have Ε : #Β = #Υ := by
+      apply Ŝ.2
+      intro x μ y J ω
+      have i : 3 ∣ x := by
+        rw [Ð]
+        simpa using (æ.1 μ).2
+      have C : 3 ∣ y := by
+        rw [Ð]
+        simpa using (æ.1 J).2
+      have ζ : x / 3 = y / 3 := ē (by omega) ω
       calc
-        x = 3 * (x / 3) := hxmul.symm
-        _ = 3 * (y / 3) := by rw [hdiv]
-        _ = y := hymul
-    have hT₀sub : T₀ ⊆ thirdSumQuotient A N := by
-      intro z hz
-      obtain ⟨x, hx, rfl⟩ := mem_image.mp hz
-      have hx' := mem_upperHalfResidue.mp hx
-      have hxV := mem_upperHalf.mp hx'.1
-      have hx3 : 3 ∣ x := by
-        rw [Nat.dvd_iff_mod_eq_zero]
-        simpa using hx'.2
-      apply mem_quotientPart.mpr
+        x = 3 * (x / 3) := (Ŵ i).symm
+        _ = 3 * (y / 3) := by rw [ζ]
+        _ = y := Ŵ C
+    have M : Β ⊆ é A N := by
+      intro z b
+      obtain ⟨x, μ, rfl⟩ := ű.1 b
+      have o := æ.1 μ
+      have i : 3 ∣ x := by
+        rw [Ð]
+        simpa using o.2
+      apply Ľ.2
       refine ⟨2 * x, ?_, ?_, ?_⟩
-      · apply mem_zmodFiber.mpr
+      · apply Ê.2
         constructor
-        · simpa [two_mul] using Finset.add_mem_add hx'.1 hx'.1
-        · rw [ZMod.natCast_eq_zero_iff]
-          exact hx3.mul_left 2
-      · exact hx3.mul_left 2
-      · have heq : 2 * x = 3 * (2 * (x / 3)) := by
-          have := Nat.mul_div_cancel' hx3
+        · simpa [two_mul] using ç o.1 o.1
+        · rw [â]
+          exact i.mul_left 2
+      · exact i.mul_left 2
+      · have m : 2 * x = 3 * (2 * (x / 3)) := by
+          have := Ŵ i
           omega
-        rw [heq]
+        rw [m]
         simp
-    have hT₀I : T₀ ⊆ Icc (N / 3 + 1) (2 * N / 3) :=
-      hT₀sub.trans (thirdSumQuotient_subset_central hsub)
-    have hT₀even : ∀ z ∈ T₀, (z : ZMod 2) = 0 := by
-      intro z hz
-      obtain ⟨x, hx, rfl⟩ := mem_image.mp hz
-      rw [ZMod.natCast_eq_zero_iff]
-      exact dvd_mul_right 2 (x / 3)
-    have hEI : E ⊆ Icc (N / 3 + 1) (2 * N / 3) := (filter_subset _ _).trans hBI
-    have hEeven : ∀ z ∈ E, (z : ZMod 2) = 0 := by
-      intro z hz
-      apply (ZMod.natCast_eq_natCast_iff' z 0 2).mpr
-      simpa using (mem_parityPart.mp hz).2
-    have hET : Disjoint E T₀ := by
-      apply (centralImage_disjoint_thirdSumQuotient hP hsub).mono
-      · exact filter_subset _ _
-      · exact hT₀sub
-    let Wₑ := E ∪ T₀
-    have hWₑI : Wₑ ⊆ Icc (N / 3 + 1) (2 * N / 3) := union_subset hEI hT₀I
-    have hWₑres : ∀ z ∈ Wₑ, (z : ZMod 2) = 0 := by
-      intro z hz
-      rcases mem_union.mp hz with hz | hz
-      · exact hEeven z hz
-      · exact hT₀even z hz
-    have hWₑcap := mul_card_fixed_zmod_le (0 : ZMod 2) hWₑI hWₑres
-    have hWₑcard : Wₑ.card = E.card + T₀.card := card_union_of_disjoint hET
-    change 2 * Wₒ.card ≤ (2 * N / 3 + 2) - (N / 3 + 1) at hWₒcap
-    change 2 * Wₑ.card ≤ (2 * N / 3 + 2) - (N / 3 + 1) at hWₑcap
-    have hObound : 6 * (O.card + len) ≤ N + 6 := by omega
-    have hEbound : 6 * (E.card + V₀.card) ≤ N + 6 := by omega
+    have Δ : Β ⊆ À (N / 3 + 1) (2 * N / 3) :=
+      M.trans (Ţ c)
+    have R : ∀ z ∈ Β, (z : Á 2) = 0 := by
+      intro z b
+      obtain ⟨x, μ, rfl⟩ := ű.1 b
+      rw [â]
+      exact b0 2 (x / 3)
+    have β : E ⊆ À (N / 3 + 1) (2 * N / 3) := (Ä _ _).trans r
+    have d : ∀ z ∈ E, (z : Á 2) = 0 := by
+      intro z b
+      apply (Ų z 0 2).2
+      simpa using (Ā.1 b).2
+    have υ : É E Β := by
+      apply (ae ι c).mono
+      · exact Ä _ _
+      · exact M
+    let Ρ := E ∪ Β
+    have Θ : Ρ ⊆ À (N / 3 + 1) (2 * N / 3) := ĭ β Δ
+    have γ : ∀ z ∈ Ρ, (z : Á 2) = 0 := by
+      intro z b
+      rcases ĥ.1 b with b | b
+      · exact d z b
+      · exact R z b
+    have S := Û (0 : Á 2) Θ γ
+    have Ν : #Ρ = #E + #Β := Ó υ
+    change 2 * #Ξ ≤ (2 * N / 3 + 2) - (N / 3 + 1) at Z
+    change 2 * #Ρ ≤ (2 * N / 3 + 2) - (N / 3 + 1) at S
     omega
-
-lemma caseThree_nonzero_step_six {A : Finset ℕ} {N a : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N)
-    (hV₁ : (upperHalfResidue A N 1).Nonempty)
-    (hV₂ : (upperHalfResidue A N 2).Nonempty)
-    (hdom : 2 * (upperHalf A N).card ≤
-      3 * ((upperHalfResidue A N 1).card + (upperHalfResidue A N 2).card))
-    (ha3 : 3 ∣ a)
-    (hQ : natAP a 6 ((upperHalfResidue A N 1).card +
-      (upperHalfResidue A N 2).card - 1) ⊆
-        upperHalfResidue A N 1 + upperHalfResidue A N 2)
-    (hres : InOneResidue
-      (upperHalfResidue A N 1 + upperHalfResidue A N 2) 6) :
-    3 * A.card ≤ N + 18 := by
-  let V := upperHalf A N
-  let V₀ := upperHalfResidue A N 0
-  let V₁ := upperHalfResidue A N 1
-  let V₂ := upperHalfResidue A N 2
-  let len := V₁.card + V₂.card - 1
-  have hVpart := card_upperHalf_residues A N
-  change V₀.card + V₁.card + V₂.card = V.card at hVpart
-  change 2 * V.card ≤ 3 * (V₁.card + V₂.card) at hdom
-  have hres₁ : InOneResidue V₁ 6 := inOneResidue_add_left hV₂ hres
-  have hres₂ : InOneResidue V₂ 6 := inOneResidue_add_right hV₁ hres
-  obtain ⟨r₁, hr₁⟩ := hres₁
-  obtain ⟨r₂, hr₂⟩ := hres₂
-  have hV₁I : V₁ ⊆ Icc (N / 2 + 1) N :=
-    (filter_subset _ _).trans (upperHalf_subset_interval hsub)
-  have hV₂I : V₂ ⊆ Icc (N / 2 + 1) N :=
-    (filter_subset _ _).trans (upperHalf_subset_interval hsub)
-  have hcap₁ := mul_card_fixed_zmod_le r₁ hV₁I hr₁
-  have hcap₂ := mul_card_fixed_zmod_le r₂ hV₂I hr₂
-  change 6 * V₁.card ≤ (N + 6) - (N / 2 + 1) at hcap₁
-  change 6 * V₂.card ≤ (N + 6) - (N / 2 + 1) at hcap₂
-  have hVcap : 4 * V.card ≤ N + 12 := by omega
-  have hdomlen : 2 * V.card ≤ 3 * len + 3 := by dsimp [len]; omega
-  have hoddcover : V.card ≤ len + V₀.card + 1 := by dsimp [len]; omega
-  have hQsub : natAP (a / 3) 2 len ⊆ thirdSumQuotient A N := by
-    intro z hz
-    obtain ⟨j, hj, hz⟩ := mem_natAP.mp hz
-    apply mem_quotientPart.mpr
+lemma g7 {A} {N a : ℕ}
+    (p : Γ A) (d : A ⊆ À 1 N)
+    (K : (ř (Â A N 1)))
+    (M : (ř (Â A N 2)))
+    (k : 2 * #(Æ A N) ≤
+      3 * (#(Â A N 1) + #(Â A N 2)))
+    (g : 3 ∣ a)
+    (o : Í a 6 (#(Â A N 1) +
+      #(Â A N 2) - 1) ⊆
+        Â A N 1 + Â A N 2)
+    (b : ã
+      (Â A N 1 + Â A N 2) 6) :
+    3 * #A ≤ N + 18 := by
+  let V := Æ A N
+  let O := Â A N 0
+  let B := Â A N 1
+  let C := Â A N 2
+  let len := #B + #C - 1
+  let f := ŝ A N
+  change #O + #B + #C = #V at f
+  change 2 * #V ≤ 3 * (#B + #C) at k
+  have D : ã B 6 := Ĩ M b
+  have F : ã C 6 := bu K b
+  let ⟨Q, J⟩ := D
+  let ⟨P, L⟩ := F
+  have G : B ⊆ À (N / 2 + 1) N :=
+    (ň (Ä _ _) (Ď d))
+  have H : C ⊆ À (N / 2 + 1) N :=
+    (ň (Ä _ _) (Ď d))
+  have q := Û Q G J
+  have E := Û P H L
+  change 6 * #B ≤ (N + 6) - (N / 2 + 1) at q
+  change 6 * #C ≤ (N + 6) - (N / 2 + 1) at E
+  let i : 4 * #V ≤ N + 12 := by omega
+  let e : 2 * #V ≤ 3 * len + 3 := by omega
+  let c : #V ≤ len + #O + 1 := by omega
+  let h : Í (a / 3) 2 len ⊆ é A N := by
+    intro z l
+    let ⟨j, n, l⟩ := Ü.1 l
+    apply Ľ.2
     refine ⟨a + 6 * j, ?_, ?_, ?_⟩
-    · apply mem_zmodFiber.mpr
+    · apply Ê.2
       constructor
-      · apply Finset.add_subset_add
-          (show V₁ ⊆ upperHalf A N from filter_subset _ _)
-          (show V₂ ⊆ upperHalf A N from filter_subset _ _)
-        apply hQ
-        exact mem_natAP.mpr ⟨j, hj, rfl⟩
-      · rw [ZMod.natCast_eq_zero_iff]
+      · apply Ś
+          (show B ⊆ Æ A N from Ä _ _)
+          (show C ⊆ Æ A N from Ä _ _)
+        apply o
+        exact Ü.2 ⟨j, n, rfl⟩
+      · rw [â]
         exact ⟨a / 3 + 2 * j, by
-          have := Nat.mul_div_cancel' ha3
+          have := Ŵ g
           omega⟩
-    · exact ⟨a / 3 + 2 * j, by
-        have := Nat.mul_div_cancel' ha3
-        omega⟩
-    · have heq : a + 6 * j = 3 * (a / 3 + 2 * j) := by
-        have := Nat.mul_div_cancel' ha3
-        omega
-      rw [heq]
-      simpa using hz
-  exact caseThree_step_six_data hP hsub hVcap hdomlen hoddcover hQsub
-
-lemma not_mem_of_le_thirdSum_interval {A : Finset ℕ} {N q len x : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N)
-    (hI : natAP q 1 len ⊆ thirdSumQuotient A N)
-    (hxA : x ∈ A) (hxlen : x ≤ len) (hxhalf : 2 * x ≤ N) : False := by
-  have hxpos : 0 < x := hP.pos_of_mem hsub hxA
-  obtain ⟨y, hyI, hxy⟩ := exists_dvd_mem_natAP_one hxpos hxlen
-  have hyQ := quotientPart_spec (hI hyI)
-  have hysum := (mem_zmodFiber.mp hyQ).1
-  obtain ⟨b, hb, c, hc, hbc⟩ := mem_add.mp hysum
-  have hb' := mem_upperHalf.mp hb
-  have hc' := mem_upperHalf.mp hc
-  have hxb : x < b := by
+    · omega
+    · omega
+  exact e0 p d i e c h
+lemma iJ {A : Ψ ℕ} {N q len x : ℕ}
+    (r : Γ A) (f : A ⊆ À 1 N)
+    (u : Í q 1 len ⊆ é A N)
+    (g : x ∈ A) (a : x ≤ len) (h : 2 * x ≤ N) : False := by
+  have e:= r.q7 f g
+  obtain ⟨y, j, l⟩ := cf e a
+  have m := Ċ (u j)
+  have d := (Ê.1 m).1
+  obtain ⟨b, t, c, s, o⟩ := Ą.1 d
+  have i := ñ.1 t
+  have p := ñ.1 s
+  have k : x < b := by
     omega
-  have hxc : x < c := by
+  have n : x < c := by
     omega
-  apply hP.not_dvd_add hxA hb'.1 hc'.1 hxb hxc
-  rw [hbc]
-  exact hxy.mul_left 3
-
-lemma not_mem_three_of_le_thirdSum_interval {A : Finset ℕ} {N q len x : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N)
-    (hI : natAP q 1 len ⊆ thirdSumQuotient A N)
-    (hxA : x ∈ A) (hx3 : 3 ∣ x) (hxlen : x ≤ 3 * len)
-    (hxhalf : 2 * x ≤ N) : False := by
-  have hxpos : 0 < x := hP.pos_of_mem hsub hxA
-  have huPos : 0 < x / 3 := Nat.div_pos (Nat.le_of_dvd hxpos hx3) (by omega)
-  have hulen : x / 3 ≤ len := by
-    have hxeq : 3 * (x / 3) = x := Nat.mul_div_cancel' hx3
+  apply r.q6 g i.1 p.1 k n
+  rw [o]
+  exact l.mul_left 3
+lemma cS {A : Ψ ℕ} {N q len x : ℕ}
+    (w : Γ A) (j : A ⊆ À 1 N)
+    (β : Í q 1 len ⊆ é A N)
+    (i : x ∈ A) (e : 3 ∣ x) (m : x ≤ 3 * len)
+    (l : 2 * x ≤ N) : False := by
+  have h:= w.q7 j i
+  have f:= ah (qc h e) (by omega)
+  have g : x / 3 ≤ len := by omega
+  obtain ⟨y, o, u⟩ := cf f g
+  have t := Ċ (β o)
+  have d := (Ê.1 t).1
+  obtain ⟨b, α, c, z, r⟩ := Ą.1 d
+  have s := ñ.1 α
+  have v := ñ.1 z
+  have p : x < b := by
     omega
-  obtain ⟨y, hyI, huy⟩ := exists_dvd_mem_natAP_one huPos hulen
-  have hyQ := quotientPart_spec (hI hyI)
-  have hysum := (mem_zmodFiber.mp hyQ).1
-  obtain ⟨b, hb, c, hc, hbc⟩ := mem_add.mp hysum
-  have hb' := mem_upperHalf.mp hb
-  have hc' := mem_upperHalf.mp hc
-  have hxb : x < b := by
+  have n : x < c := by
     omega
-  have hxc : x < c := by
-    omega
-  apply hP.not_dvd_add hxA hb'.1 hc'.1 hxb hxc
-  rw [hbc]
-  obtain ⟨k, hk⟩ := huy
+  apply w.q6 i s.1 v.1 p n
+  rw [r]
+  obtain ⟨k, γ⟩ := u
   refine ⟨k, ?_⟩
-  have hxeq : 3 * (x / 3) = x := Nat.mul_div_cancel' hx3
+  have a:= Ŵ e
   calc
-    3 * y = 3 * ((x / 3) * k) := by rw [hk]
+    3 * y = 3 * ((x / 3) * k) := by rw [γ]
     _ = (3 * (x / 3)) * k := by ring
-    _ = x * k := by rw [hxeq]
-
-def stepThreeCompress (N x : ℕ) : ℕ :=
+    _ = x * k := by rw [a]
+def ę (N x : ℕ) : ℕ :=
   if 6 * x ≤ N then 3 * x
   else if 4 * x ≤ N then 2 * x
   else if 3 * x ≤ N then if x % 2 = 0 then 3 * (x / 2) else x
   else x
-
-lemma dvd_two_stepThreeCompress (N x : ℕ) : x ∣ 2 * stepThreeCompress N x := by
-  simp only [stepThreeCompress]
-  split_ifs with h6 h4 h3 heven
+lemma iA (N x) : x ∣ 2 * ę N x := by
+  simp [ę]
+  split_ifs with e d f a
   · exact ⟨6, by ring⟩
   · exact ⟨4, by ring⟩
-  · have hx2 : 2 ∣ x := Nat.dvd_of_mod_eq_zero heven
-    have hxeq : 2 * (x / 2) = x := Nat.mul_div_cancel' hx2
+  · let b:= qe a
     exact ⟨3, by omega⟩
-  · exact ⟨2, by ring⟩
-  · exact ⟨2, by ring⟩
-
-lemma stepThreeCompress_mem_window {N x : ℕ} (hsmall : N / 9 < x)
-    (hhalf : 2 * x ≤ N) : stepThreeCompress N x ∈ Icc (N / 4 + 1) (N / 2) := by
-  simp only [stepThreeCompress]
-  split_ifs with h6 h4 h3 heven
-  · apply mem_Icc.mpr
-    omega
-  · apply mem_Icc.mpr
-    omega
-  · have hx2 : 2 ∣ x := Nat.dvd_of_mod_eq_zero heven
-    have hxeq : 2 * (x / 2) = x := Nat.mul_div_cancel' hx2
-    apply mem_Icc.mpr
-    omega
-  · apply mem_Icc.mpr
-    omega
-  · apply mem_Icc.mpr
-    omega
-
-lemma dvd_four_stepThreeCompress (N x : ℕ) : x ∣ 4 * stepThreeCompress N x := by
-  simp only [stepThreeCompress]
-  split_ifs with h6 h4 h3 heven
+  · simp
+  · simp
+lemma fG {N x} (b : N / 9 < x)
+    (c : 2 * x ≤ N) : ę N x ∈ À (N / 4 + 1) (N / 2) := by
+  simp [ę]
+  split_ifs with g f h a
+  · grind
+  · grind
+  · grind
+  · grind
+  · grind
+lemma gy (N x) : x ∣ 4 * ę N x := by
+  simp [ę]
+  split_ifs with e d f a
   · exact ⟨12, by ring⟩
   · exact ⟨8, by ring⟩
-  · have hx2 : 2 ∣ x := Nat.dvd_of_mod_eq_zero heven
-    have hxeq : 2 * (x / 2) = x := Nat.mul_div_cancel' hx2
+  · let b:= qe a
     exact ⟨6, by omega⟩
-  · exact ⟨4, by ring⟩
-  · exact ⟨4, by ring⟩
-
-lemma stepThreeCompress_left {N x : ℕ} (hx : N / 9 < x)
-    (hz : stepThreeCompress N x ≤ N / 3) :
-    stepThreeCompress N x = x ∧ x % 2 = 1 ∧ N < 4 * x ∧ 3 * x ≤ N := by
-  simp only [stepThreeCompress] at hz ⊢
-  split_ifs at hz ⊢ with h6 h4 h3 heven
+  · simp
+  · simp
+lemma j2 {N x} (f : N / 9 < x)
+    (d : ę N x ≤ N / 3) :
+    ę N x = x ∧ x % 2 = 1 ∧ N < 4 * x ∧ 3 * x ≤ N := by
+  simp [ę] at d ⊢
+  split_ifs at d ⊢ with h g i a
   · omega
   · omega
-  · have hx2 : 2 ∣ x := Nat.dvd_of_mod_eq_zero heven
-    have hxeq : 2 * (x / 2) = x := Nat.mul_div_cancel' hx2
-    omega
-  · have hmodlt := Nat.mod_lt x (by omega : 0 < 2)
-    omega
   · omega
-
-lemma stepThreeCompress_injOn {A D : Finset ℕ} {N : ℕ}
-    (hP : IsForbiddenTripleFree A)
-    (hD : ∀ x ∈ D, x ∈ A ∧ 2 * x ≤ N)
-    (hno3 : ∀ x ∈ D, 3 ∣ x → x ≤ N / 3 → False) :
-    Set.InjOn (stepThreeCompress N) D := by
-  intro x hx y hy hxy
-  have hxD := hD x hx
-  have hyD := hD y hy
-  have contra (u v : ℕ) (hu : u ∈ A) (hv : v ∈ A)
+  · omega
+  · omega
+lemma fI {A D : Ψ ℕ} {N}
+    (s : Γ A)
+    (i : ∀ x ∈ D, x ∈ A ∧ 2 * x ≤ N)
+    (e : ∀ x ∈ D, 3 ∣ x → x ≤ N / 3 → False) :
+    ă (ę N) D := by
+  intro x h y j d
+  let b := i x h
+  let c := i y j
+  let a (u v : ℕ) (hu : u ∈ A) (hv : v ∈ A)
       (huv : u < v) (hd : u ∣ 2 * v) : False :=
-    hP.not_dvd_two_mul hu hv huv hd
-  simp only [stepThreeCompress] at hxy
-  split_ifs at hxy with hx6 hx4 hx3 hxe hy6 hy4 hy3 hye
-  all_goals try have hxEvenEq : 2 * (x / 2) = x :=
-    Nat.mul_div_cancel' (Nat.dvd_of_mod_eq_zero (by assumption))
-  all_goals try have hyEvenEq : 2 * (y / 2) = y :=
-    Nat.mul_div_cancel' (Nat.dvd_of_mod_eq_zero (by assumption))
+    s.q4 hu hv huv hd
+  simp [ę] at d
+  split_ifs at d with q l n k r o p m
+  all_goals try let f : 2 * (x / 2) = x :=
+    Nat.mul_div_cancel' (qe (by assumption))
+  all_goals try let g : 2 * (y / 2) = y :=
+    Nat.mul_div_cancel' (qe (by assumption))
   all_goals try omega
   all_goals
     first
-    | exact False.elim (hno3 x hx
-        ((by norm_num : Nat.Coprime 3 2).dvd_of_dvd_mul_left ⟨y / 2, hxy⟩)
+    | exact False.elim (e x h
+        ((by norm_num : Ĝ 3 2).dvd_of_dvd_mul_left ⟨y / 2, d⟩)
         (by omega))
-    | exact False.elim (hno3 y hy
-        ((by norm_num : Nat.Coprime 3 2).dvd_of_dvd_mul_left ⟨x / 2, hxy.symm⟩)
+    | exact False.elim (e y j
+        ((by norm_num : Ĝ 3 2).dvd_of_dvd_mul_left ⟨x / 2, d.symm⟩)
         (by omega))
-    | exact False.elim (contra x y hxD.1 hyD.1 (by omega) ⟨3, by omega⟩)
-    | exact False.elim (contra y x hyD.1 hxD.1 (by omega) ⟨3, by omega⟩)
-    | exact False.elim (contra x y hxD.1 hyD.1 (by omega) ⟨2, by omega⟩)
-    | exact False.elim (contra y x hyD.1 hxD.1 (by omega) ⟨2, by omega⟩)
-    | exact False.elim (contra x y hxD.1 hyD.1 (by omega) ⟨4, by omega⟩)
-    | exact False.elim (contra y x hyD.1 hxD.1 (by omega) ⟨4, by omega⟩)
-    | exact False.elim (contra x y hxD.1 hyD.1 (by omega) ⟨6, by omega⟩)
-    | exact False.elim (contra y x hyD.1 hxD.1 (by omega) ⟨6, by omega⟩)
-
-def stepThreeImage (A : Finset ℕ) (N : ℕ) : Finset ℕ :=
-  (lowHalf A N).image (stepThreeCompress N)
-
-def stepThreeImageLeft (A : Finset ℕ) (N : ℕ) : Finset ℕ :=
-  (stepThreeImage A N).filter fun z ↦ z ≤ N / 3
-
-def stepThreeImageRight (A : Finset ℕ) (N : ℕ) : Finset ℕ :=
-  (stepThreeImage A N).filter fun z ↦ N / 3 < z
-
-@[simp] lemma mem_stepThreeImage {A : Finset ℕ} {N z : ℕ} :
-    z ∈ stepThreeImage A N ↔
-      ∃ x ∈ A, 2 * x ≤ N ∧ stepThreeCompress N x = z := by
-  simp only [stepThreeImage, mem_image, mem_lowHalf]
-  constructor
-  · rintro ⟨x, ⟨hxA, hxN⟩, hxz⟩
-    exact ⟨x, hxA, hxN, hxz⟩
-  · rintro ⟨x, hxA, hxN, hxz⟩
-    exact ⟨x, ⟨hxA, hxN⟩, hxz⟩
-
-@[simp] lemma mem_stepThreeImageLeft {A : Finset ℕ} {N z : ℕ} :
-    z ∈ stepThreeImageLeft A N ↔ z ∈ stepThreeImage A N ∧ z ≤ N / 3 := by
-  simp [stepThreeImageLeft]
-
-@[simp] lemma mem_stepThreeImageRight {A : Finset ℕ} {N z : ℕ} :
-    z ∈ stepThreeImageRight A N ↔ z ∈ stepThreeImage A N ∧ N / 3 < z := by
-  simp [stepThreeImageRight]
-
-lemma stepThreeImage_card {A : Finset ℕ} {N : ℕ}
-    (hP : IsForbiddenTripleFree A)
-    (hno3 : ∀ x ∈ lowHalf A N, 3 ∣ x → x ≤ N / 3 → False) :
-    (stepThreeImage A N).card = (lowHalf A N).card := by
-  apply card_image_iff.mpr
-  apply stepThreeCompress_injOn hP
-  · intro x hx
-    exact mem_lowHalf.mp hx
-  · exact hno3
-
-lemma stepThreeImage_subset_window {A : Finset ℕ} {N : ℕ}
-    (hsmall : ∀ x ∈ lowHalf A N, N / 9 < x) :
-    stepThreeImage A N ⊆ Icc (N / 4 + 1) (N / 2) := by
-  intro z hz
-  obtain ⟨x, hx, rfl⟩ := mem_image.mp hz
-  exact stepThreeCompress_mem_window (hsmall x hx) (mem_lowHalf.mp hx).2
-
-lemma card_stepThreeImage_left_add_right (A : Finset ℕ) (N : ℕ) :
-    (stepThreeImageLeft A N).card + (stepThreeImageRight A N).card =
-      (stepThreeImage A N).card := by
-  have hd : Disjoint (stepThreeImageLeft A N) (stepThreeImageRight A N) := by
-    rw [Finset.disjoint_left]
-    intro z hzL hzR
-    have hl := mem_stepThreeImageLeft.mp hzL
-    have hr := mem_stepThreeImageRight.mp hzR
+    | exact False.elim (a x y b.1 c.1 (by omega) ⟨3, by omega⟩)
+    | exact False.elim (a y x c.1 b.1 (by omega) ⟨3, by omega⟩)
+    | exact False.elim (a x y b.1 c.1 (by omega) ⟨2, by omega⟩)
+    | exact False.elim (a y x c.1 b.1 (by omega) ⟨2, by omega⟩)
+    | exact False.elim (a x y b.1 c.1 (by omega) ⟨4, by omega⟩)
+    | exact False.elim (a y x c.1 b.1 (by omega) ⟨4, by omega⟩)
+    | exact False.elim (a x y b.1 c.1 (by omega) ⟨6, by omega⟩)
+    | exact False.elim (a y x c.1 b.1 (by omega) ⟨6, by omega⟩)
+def Ė (A : Ψ ℕ) (N : ℕ) : Ψ ℕ :=
+  (ů (ę N) (Ô A N))
+def ġ (A : Ψ ℕ) (N : ℕ) : Ψ ℕ :=
+  Ů (λ z ↦ z ≤ N / 3) (Ė A N)
+def Ģ (A : Ψ ℕ) (N : ℕ) : Ψ ℕ :=
+  Ů (λ z ↦ N / 3 < z) (Ė A N)
+@[simp] lemma dW {A} {N z} :
+    z ∈ Ė A N ↔
+      ∃ x ∈ A, 2 * x ≤ N ∧ ę N x = z := by
+  simp [Ė, ű, Ö]
+  constructor <;> tauto
+@[simp] lemma c2 {A} {N z} :
+    z ∈ ġ A N ↔ z ∈ Ė A N ∧ z ≤ N / 3 := by
+  simp [ġ]
+@[simp] lemma ad {A} {N z} :
+    z ∈ Ģ A N ↔ z ∈ Ė A N ∧ N / 3 < z := by
+  simp [Ģ]
+lemma gW {A} {N}
+    (c : Γ A)
+    (a : ∀ x ∈ Ô A N, 3 ∣ x → x ≤ N / 3 → False) :
+    #(Ė A N) = #(Ô A N) := by
+  apply Ŝ.2
+  apply fI c
+  · simp
+  · exact a
+lemma eh {A} {N}
+    (a : ∀ x ∈ Ô A N, N / 9 < x) :
+    Ė A N ⊆ À (N / 4 + 1) (N / 2) := by
+  intro z c
+  obtain ⟨x, b, rfl⟩ := ű.1 c
+  exact fG (a x b) (Ö.1 b).2
+lemma dS (A) (N) :
+    #(ġ A N) + #(Ģ A N) =
+      #(Ė A N) := by
+  let e : É (ġ A N) (Ģ A N) := by
+    rw [Ë]
+    intro z b a
+    let g := c2.1 b
+    let f := ad.1 a
     omega
-  have hu : stepThreeImageLeft A N ∪ stepThreeImageRight A N =
-      stepThreeImage A N := by
+  let d : ġ A N ∪ Ģ A N =
+      Ė A N := by
     ext z
-    simp only [mem_union, mem_stepThreeImageLeft, mem_stepThreeImageRight]
+    simp [ĥ, c2, ad]
     constructor
-    · rintro (h | h) <;> exact h.1
-    · intro hz
-      exact (le_or_gt z (N / 3)).imp (And.intro hz) (And.intro hz)
-  rw [← card_union_of_disjoint hd, hu]
-
-lemma stepThreeImageLeft_spec {A : Finset ℕ} {N z : ℕ}
-    (hsmall : ∀ x ∈ lowHalf A N, N / 9 < x)
-    (hz : z ∈ stepThreeImageLeft A N) :
+    · tauto
+    · grind
+  rw [← Ó e, d]
+lemma ci {A} {N z}
+    (a : ∀ x ∈ Ô A N, N / 9 < x)
+    (h : z ∈ ġ A N) :
     z ∈ A ∧ z % 2 = 1 ∧ N < 4 * z ∧ 3 * z ≤ N := by
-  have hz' := mem_stepThreeImageLeft.mp hz
-  obtain ⟨x, hx, hzx⟩ := mem_image.mp hz'.1
-  have hs := stepThreeCompress_left (hsmall x hx) (by simpa [hzx] using hz'.2)
-  have hzx' : z = x := hzx.symm.trans hs.1
-  have hxA := (mem_lowHalf.mp hx).1
-  rw [hzx']
-  exact ⟨hxA, hs.2⟩
-
-lemma stepThreeImageRight_has_divisor {A : Finset ℕ} {N z : ℕ}
-    (hz : z ∈ stepThreeImageRight A N) :
+  let d := c2.1 h
+  let ⟨x, f, c⟩ := ű.1 d.1
+  let g := j2 (a x f) (by simpa [c] using d.2)
+  rw [(c.symm.trans g.1)]
+  exact ⟨((Ö.1 f).1), g.2⟩
+lemma iV {A} {N z}
+    (c : z ∈ Ģ A N) :
     ∃ x ∈ A, x ≤ N / 2 ∧ x ∣ 4 * z := by
-  obtain ⟨x, hxA, hxN, hzx⟩ := mem_stepThreeImage.mp
-    (mem_stepThreeImageRight.mp hz).1
-  refine ⟨x, hxA, by omega, ?_⟩
-  rw [← hzx]
-  exact dvd_four_stepThreeCompress N x
-
-lemma stepThreeImageRight_has_divisor_two {A : Finset ℕ} {N z : ℕ}
-    (hz : z ∈ stepThreeImageRight A N) :
+  let ⟨x, a, d, b⟩ := dW.1
+    (ad.1 c).1
+  refine ⟨x, a, by omega, ?_⟩
+  rw [← b]
+  exact gy N x
+lemma ik {A} {N z}
+    (c : z ∈ Ģ A N) :
     ∃ x ∈ A, x ≤ N / 2 ∧ x ∣ 2 * z := by
-  obtain ⟨x, hxA, hxN, hzx⟩ := mem_stepThreeImage.mp
-    (mem_stepThreeImageRight.mp hz).1
-  refine ⟨x, hxA, by omega, ?_⟩
-  rw [← hzx]
-  exact dvd_two_stepThreeCompress N x
-
-lemma card_modThree_parts (S : Finset ℕ) :
-    (residue S 0 3).card + (residue S 1 3).card +
-      (residue S 2 3).card = S.card := by
-  simpa only [sum_range_succ, sum_range_zero, zero_add, residue] using
-    card_residue_classes S 3 (by decide)
-
-lemma oddLeft_add_high_odd_le {A B : Finset ℕ} {N i : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N)
-    (hBI : B ⊆ Icc (2 * N / 9 + 1) (N / 3))
-    (hBodd : ∀ z ∈ B, z % 2 = 1)
-    (hBpack : ∀ z ∈ B, ∃ a ∈ A, a ≤ N / 2 ∧ a ∣ 6 * z)
-    (hi : i = 1 ∨ i = 3) :
-    B.card + (modFourPart (highThird A N) i).card ≤ N / 12 + 10 := by
-  let H := highThird A N
-  let K := modFourPart H i
-  let K₀ := residue K 0 3
-  let K₁ := residue K 1 3
-  let K₂ := residue K 2 3
-  let S := zmodFiber (H + H) (6 : ZMod 12)
-  let U := zmodFiber (Icc (4 * N / 3 + 1) (2 * N)) (6 : ZMod 12)
-  have hKpart := card_modThree_parts K
-  change K₀.card + K₁.card + K₂.card = K.card at hKpart
-  have hKI : K ⊆ Icc (2 * N / 3 + 1) N :=
-    (filter_subset _ _).trans (highThird_subset_interval hsub)
-  have hHpack : ∀ x ∈ H, x ∈ A ∧ N / 2 < x := by
-    intro x hx
-    have hx' := mem_highThird.mp hx
-    exact ⟨hx'.1, by omega⟩
-  have hBU : B.image (fun z ↦ 6 * z) ⊆ U := by
-    intro w hw
-    obtain ⟨z, hz, rfl⟩ := mem_image.mp hw
-    have hzI := mem_Icc.mp (hBI hz)
-    apply mem_zmodFiber.mpr
+  let ⟨x, a, d, b⟩ := dW.1
+    (ad.1 c).1
+  refine ⟨x, a, by omega, ?_⟩
+  rw [← b]
+  exact iA N x
+lemma gg (S) :
+    #(ì S 0 3) + #(ì S 1 3) +
+      #(ì S 2 3) = #S := by
+  simpa [qx, sum_range_zero, aY, ì] using
+    Ÿ S 3 (by decide)
+lemma e4 {A B} {N i}
+    (O : Γ A) (g : A ⊆ À 1 N)
+    (ν : B ⊆ À (2 * N / 9 + 1) (N / 3))
+    (h : ∀ z ∈ B, z % 2 = 1)
+    (n : ∀ z ∈ B, ∃ a ∈ A, a ≤ N / 2 ∧ a ∣ 6 * z)
+    (γ : i = 1 ∨ i = 3) :
+    #B + #(Î (Ç A N) i) ≤ N / 12 + 10 := by
+  let H := Ç A N
+  let K := Î H i
+  let Q := ì K 0 3
+  let W := ì K 1 3
+  let V := ì K 2 3
+  let S := Ì (H + H) (6 : Á 12)
+  let U := Ì (À (4 * N / 3 + 1) (2 * N)) (6 : Á 12)
+  have m := gg K
+  change #Q + #W + #V = #K at m
+  have ξ : K ⊆ À (2 * N / 3 + 1) N :=
+    (ň (Ä _ _) (ċ g))
+  have o : ∀ x ∈ H, x ∈ A ∧ N / 2 < x := by
+    intro x c
+    have υ := ü.1 c
+    exact ⟨υ.1, by omega⟩
+  have ψ : (ů (λ z ↦ 6 * z) B) ⊆ U := by
+    intro w τ
+    obtain ⟨z, e, rfl⟩ := ű.1 τ
+    have G := Ű.1 (ν e)
+    apply Ê.2
     constructor
-    · exact mem_Icc.mpr ⟨by omega, by omega⟩
-    · apply (ZMod.natCast_eq_natCast_iff' (6 * z) 6 12).mpr
-      have hzmod := Nat.mod_lt z (by omega : 0 < 2)
-      have hzodd := hBodd z hz
+    · exact Ű.2 ⟨by omega, by omega⟩
+    · apply (Ų (6 * z) 6 12).2
+      have ο := á z (by omega : 0 < 2)
+      have χ := h z e
       omega
-  have hSU : S ⊆ U := by
-    intro w hw
-    have hw' := mem_zmodFiber.mp hw
-    obtain ⟨x, hx, y, hy, rfl⟩ := mem_add.mp hw'.1
-    have hxI := mem_Icc.mp (highThird_subset_interval hsub hx)
-    have hyI := mem_Icc.mp (highThird_subset_interval hsub hy)
-    exact mem_zmodFiber.mpr ⟨mem_Icc.mpr ⟨by omega, by omega⟩, hw'.2⟩
-  have hpack := packing (k := 6) (t := N / 2) (by omega) hP hBpack hHpack
-    (filter_subset _ _) hBU hSU
-  have hUI : U ⊆ Icc (4 * N / 3 + 1) (2 * N) := filter_subset _ _
-  have hUres : ∀ z ∈ U, (z : ZMod 12) = 6 := by
-    intro z hz
-    exact (mem_zmodFiber.mp hz).2
-  have hcap := mul_card_fixed_zmod_le (6 : ZMod 12) hUI hUres
-  have hSI : S ⊆ Icc (4 * N / 3 + 1) (2 * N) := hSU.trans hUI
-  have hSres : ∀ z ∈ S, (z : ZMod 12) = 6 := by
-    intro z hz
-    exact (mem_zmodFiber.mp hz).2
-  have hScap := mul_card_fixed_zmod_le (6 : ZMod 12) hSI hSres
-  change B.card + S.card ≤ U.card at hpack
-  change 12 * U.card ≤ (2 * N + 12) - (4 * N / 3 + 1) at hcap
-  change 12 * S.card ≤ (2 * N + 12) - (4 * N / 3 + 1) at hScap
-  have hBoddZ : ∀ z ∈ B, (z : ZMod 2) = 1 := by
-    intro z hz
-    apply (ZMod.natCast_eq_natCast_iff' z 1 2).mpr
-    exact hBodd z hz
-  have hBcap := mul_card_fixed_zmod_le (1 : ZMod 2) hBI hBoddZ
-  change 2 * B.card ≤ (N / 3 + 2) - (2 * N / 9 + 1) at hBcap
-  have hsum12 {X Y : Finset ℕ} (hX : X ⊆ K) (hY : Y ⊆ K)
+  have θ : S ⊆ U := by
+    intro w τ
+    have ζ := Ê.1 τ
+    obtain ⟨x, c, y, p, rfl⟩ := Ą.1 ζ.1
+    have E := Ű.1 (ċ g c)
+    have M := Ű.1 (ċ g p)
+    exact Ê.2 ⟨Ű.2 ⟨by omega, by omega⟩, ζ.2⟩
+  have q := ŭ (k := 6) (t := N / 2) (by omega) O n o
+    (Ä _ _) ψ θ
+  have ε : U ⊆ À (4 * N / 3 + 1) (2 * N) := Ä _ _
+  have α : ∀ z ∈ U, (z : Á 12) = 6 := by
+    intro z e
+    exact (Ê.1 e).2
+  have μ := Û (6 : Á 12) ε α
+  have C : S ⊆ À (4 * N / 3 + 1) (2 * N) := ň θ ε
+  have v : ∀ z ∈ S, (z : Á 12) = 6 := by
+    intro z e
+    exact (Ê.1 e).2
+  have β := Û (6 : Á 12) C v
+  change #B + #S ≤ #U at q
+  change 12 * #U ≤ (2 * N + 12) - (4 * N / 3 + 1) at μ
+  change 12 * #S ≤ (2 * N + 12) - (4 * N / 3 + 1) at β
+  have j : ∀ z ∈ B, (z : Á 2) = 1 := by
+    intro z e
+    apply (Ų z 1 2).2
+    exact h z e
+  have s := Û (1 : Á 2) ν j
+  change 2 * #B ≤ (N / 3 + 2) - (2 * N / 9 + 1) at s
+  have R {X Y : Ψ ℕ} (hX : X ⊆ K) (hY : Y ⊆ K)
       (hX3 : ∀ x ∈ X, x % 3 = 1) (hY3 : ∀ y ∈ Y, y % 3 = 2) :
       X + Y ⊆ S := by
-    intro z hz
-    obtain ⟨x, hx, y, hy, rfl⟩ := mem_add.mp hz
-    have hxK := mem_modFourPart.mp (hX hx)
-    have hyK := mem_modFourPart.mp (hY hy)
-    apply mem_zmodFiber.mpr
+    intro z e
+    obtain ⟨x, c, y, p, rfl⟩ := Ą.1 e
+    have d := ó.1 (hX c)
+    have f := ó.1 (hY p)
+    apply Ê.2
     constructor
-    · exact Finset.add_mem_add hxK.1 hyK.1
-    · apply (ZMod.natCast_eq_natCast_iff' (x + y) 6 12).mpr
-      apply (Nat.modEq_and_modEq_iff_modEq_mul (by norm_num : Nat.Coprime 3 4)).mp
+    · exact ç d.1 f.1
+    · apply (Ų (x + y) 6 12).2
+      apply (qf (by norm_num : Ĝ 3 4)).1
       constructor <;> change _ % _ = _ % _
-      · rw [Nat.add_mod, hX3 x hx, hY3 y hy]
-      · rcases hi with rfl | rfl <;> omega
-  have hself0 : K₀ + K₀ ⊆ S := by
-    intro z hz
-    obtain ⟨x, hx, y, hy, rfl⟩ := mem_add.mp hz
-    have hxK := mem_residue.mp hx
-    have hyK := mem_residue.mp hy
-    have hx4 := (mem_modFourPart.mp hxK.1).2
-    have hy4 := (mem_modFourPart.mp hyK.1).2
-    apply mem_zmodFiber.mpr
+      · rw [ý, hX3 x c, hY3 y p]
+      · rcases γ with rfl | rfl <;> omega
+  have b : Q + Q ⊆ S := by
+    intro z e
+    obtain ⟨x, c, y, p, rfl⟩ := Ą.1 e
+    have d := ÿ.1 c
+    have f := ÿ.1 p
+    have F := (ó.1 d.1).2
+    have L := (ó.1 f.1).2
+    apply Ê.2
     constructor
-    · exact Finset.add_mem_add (mem_modFourPart.mp hxK.1).1
-        (mem_modFourPart.mp hyK.1).1
-    · apply (ZMod.natCast_eq_natCast_iff' (x + y) 6 12).mpr
-      apply (Nat.modEq_and_modEq_iff_modEq_mul (by norm_num : Nat.Coprime 3 4)).mp
+    · exact ç (ó.1 d.1).1
+        (ó.1 f.1).1
+    · apply (Ų (x + y) 6 12).2
+      apply (qf (by norm_num : Ĝ 3 4)).1
       constructor <;> change _ % _ = _ % _
-      · have hx0 : x % 3 = 0 := by simpa using hxK.2
-        have hy0 : y % 3 = 0 := by simpa using hyK.2
-        rw [Nat.add_mod, hx0, hy0]
-      · rcases hi with rfl | rfl <;> omega
-  have h12sub : K₁ + K₂ ⊆ S := hsum12 (filter_subset _ _) (filter_subset _ _)
-    (fun x hx ↦ by simpa using (mem_residue.mp hx).2)
-    (fun y hy ↦ by simpa using (mem_residue.mp hy).2)
-  by_cases hK₁ : K₁.Nonempty
-  · by_cases hK₂ : K₂.Nonempty
-    · have h12cd := cauchy_davenport_add_of_linearOrder_isCancelAdd hK₁ hK₂
-      have h12card := card_le_card h12sub
-      have h12 : K₁.card + K₂.card ≤ S.card + 1 := by
-        change K₁.card + K₂.card - 1 ≤ (K₁ + K₂).card at h12cd
-        omega
-      have h00 : 2 * K₀.card ≤ S.card + 1 := by
-        obtain hK₀ | hK₀ := K₀.eq_empty_or_nonempty
-        · rw [hK₀]
+      · have ρ : x % 3 = 0 := by simpa using d.2
+        have σ : y % 3 = 0 := by simpa using f.2
+        rw [ý, ρ, σ]
+      · rcases γ with rfl | rfl <;> omega
+  have l : W + V ⊆ S := R (Ä _ _) (Ä _ _)
+    (λ x c ↦ by simpa using (ÿ.1 c).2)
+    (λ y p ↦ by simpa using (ÿ.1 p).2)
+  by_cases Z : W.Nonempty
+  · by_cases Δ : V.Nonempty
+    · have u := ĝ Z Δ
+      have κ := Å l
+      have η : 2 * #Q ≤ #S + 1 := by
+        obtain J | J := Q.eq_empty_or_nonempty
+        · rw [J]
           simp
-        · have hcd := cauchy_davenport_add_of_linearOrder_isCancelAdd hK₀ hK₀
-          have hc := card_le_card hself0
+        · have ι := ĝ J J
+          have D := Å b
           omega
-      have hKlower : 2 * K.card ≤ 3 * (S.card + 1) := by omega
-      change B.card + K.card ≤ N / 12 + 10
+      change #B + #K ≤ N / 12 + 10
       omega
-    · have hK₂card : K₂.card = 0 := card_eq_zero.mpr (not_nonempty_iff_eq_empty.mp hK₂)
-      have hK₁I : K₁ ⊆ Icc (2 * N / 3 + 1) N := (filter_subset _ _).trans hKI
-      obtain ⟨r, hr⟩ : ∃ r : ZMod 12, ∀ x ∈ K₁, (x : ZMod 12) = r := by
+    · have δ : #V = 0 := qp.2 (Ķ.1 Δ)
+      have Ε : W ⊆ À (2 * N / 3 + 1) N := (ň (Ä _ _) ξ)
+      obtain ⟨r, ω⟩ : ∃ r : Á 12, ∀ x ∈ W, (x : Á 12) = r := by
         refine ⟨((3 * i - 2) : ℕ), ?_⟩
-        intro x hx
-        have hxK := mem_modFourPart.mp (mem_residue.mp hx).1
-        apply (ZMod.natCast_eq_natCast_iff' x (3 * i - 2) 12).mpr
-        apply (Nat.modEq_and_modEq_iff_modEq_mul (by norm_num : Nat.Coprime 3 4)).mp
+        intro x c
+        have d := ó.1 (ÿ.1 c).1
+        apply (Ų x (3 * i - 2) 12).2
+        apply (qf (by norm_num : Ĝ 3 4)).1
         constructor <;> change _ % _ = _ % _
-        · rcases hi with rfl | rfl <;> simpa using (mem_residue.mp hx).2
-        · rcases hi with rfl | rfl <;> omega
-      have hK₁cap := mul_card_fixed_zmod_le r hK₁I hr
-      have h00 : 2 * K₀.card ≤ S.card + 1 := by
-        obtain hK₀ | hK₀ := K₀.eq_empty_or_nonempty
-        · rw [hK₀]
+        · rcases γ with rfl | rfl <;> simpa using (ÿ.1 c).2
+        · rcases γ with rfl | rfl <;> omega
+      have T := Û r Ε ω
+      have η : 2 * #Q ≤ #S + 1 := by
+        obtain J | J := Q.eq_empty_or_nonempty
+        · rw [J]
           simp
-        · have hcd := cauchy_davenport_add_of_linearOrder_isCancelAdd hK₀ hK₀
-          have hc := card_le_card hself0
+        · have ι := ĝ J J
+          have D := Å b
           omega
-      change 12 * K₁.card ≤ (N + 12) - (2 * N / 3 + 1) at hK₁cap
-      change B.card + K.card ≤ N / 12 + 10
+      change 12 * #W ≤ (N + 12) - (2 * N / 3 + 1) at T
+      change #B + #K ≤ N / 12 + 10
       omega
-  · have hK₁card : K₁.card = 0 := card_eq_zero.mpr (not_nonempty_iff_eq_empty.mp hK₁)
-    have hK₂I : K₂ ⊆ Icc (2 * N / 3 + 1) N := (filter_subset _ _).trans hKI
-    obtain ⟨r, hr⟩ : ∃ r : ZMod 12, ∀ x ∈ K₂, (x : ZMod 12) = r := by
+  · have Β : #W = 0 := qp.2 (Ķ.1 Z)
+    have Α : V ⊆ À (2 * N / 3 + 1) N := (ň (Ä _ _) ξ)
+    obtain ⟨r, ω⟩ : ∃ r : Á 12, ∀ x ∈ V, (x : Á 12) = r := by
       refine ⟨((3 * i + 2) : ℕ), ?_⟩
-      intro x hx
-      have hxK := mem_modFourPart.mp (mem_residue.mp hx).1
-      apply (ZMod.natCast_eq_natCast_iff' x (3 * i + 2) 12).mpr
-      apply (Nat.modEq_and_modEq_iff_modEq_mul (by norm_num : Nat.Coprime 3 4)).mp
+      intro x c
+      have d := ó.1 (ÿ.1 c).1
+      apply (Ų x (3 * i + 2) 12).2
+      apply (qf (by norm_num : Ĝ 3 4)).1
       constructor <;> change _ % _ = _ % _
-      · rcases hi with rfl | rfl <;> simpa using (mem_residue.mp hx).2
-      · rcases hi with rfl | rfl <;> omega
-    have hK₂cap := mul_card_fixed_zmod_le r hK₂I hr
-    have h00 : 2 * K₀.card ≤ S.card + 1 := by
-      obtain hK₀ | hK₀ := K₀.eq_empty_or_nonempty
-      · rw [hK₀]
+      · rcases γ with rfl | rfl <;> simpa using (ÿ.1 c).2
+      · rcases γ with rfl | rfl <;> omega
+    have P := Û r Α ω
+    have η : 2 * #Q ≤ #S + 1 := by
+      obtain J | J := Q.eq_empty_or_nonempty
+      · rw [J]
         simp
-      · have hcd := cauchy_davenport_add_of_linearOrder_isCancelAdd hK₀ hK₀
-        have hc := card_le_card hself0
+      · have ι := ĝ J J
+        have D := Å b
         omega
-    change 12 * K₂.card ≤ (N + 12) - (2 * N / 3 + 1) at hK₂cap
-    change B.card + K.card ≤ N / 12 + 10
+    change 12 * #V ≤ (N + 12) - (2 * N / 3 + 1) at P
+    change #B + #K ≤ N / 12 + 10
     omega
-
-lemma stepThree_left_add_high_odd_le {A : Finset ℕ} {N i : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N)
-    (hsmall : ∀ x ∈ lowHalf A N, N / 9 < x)
-    (hi : i = 1 ∨ i = 3) :
-    (stepThreeImageLeft A N).card +
-      (modFourPart (highThird A N) i).card ≤ N / 12 + 10 := by
-  let B := stepThreeImageLeft A N
-  have hspec : ∀ z ∈ B, z ∈ A ∧ z % 2 = 1 ∧ N < 4 * z ∧ 3 * z ≤ N := by
-    intro z hz
-    exact stepThreeImageLeft_spec hsmall hz
-  apply oddLeft_add_high_odd_le hP hsub
-  · intro z hz
-    have hz' := hspec z hz
-    exact mem_Icc.mpr ⟨by omega, by omega⟩
-  · intro z hz
-    exact (hspec z hz).2.1
-  · intro z hz
-    have hz' := hspec z hz
-    exact ⟨z, hz'.1, by omega, dvd_mul_left z 6⟩
-  · exact hi
-
-lemma stepThree_right_add_high_even_le {A : Finset ℕ} {N : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N)
-    (hsmall : ∀ x ∈ lowHalf A N, N / 9 < x) :
-    (stepThreeImageRight A N).card +
-      (parityPart (highThird A N) 0).card ≤ N / 6 + 4 := by
-  let B := stepThreeImageRight A N
-  let E := parityPart (highThird A N) 0
-  let T := B.image fun z ↦ 2 * z
-  have hTcard : T.card = B.card := by
-    apply card_image_iff.mpr
-    intro x hx y hy hxy
-    change 2 * x = 2 * y at hxy
-    omega
-  have hTI : T ⊆ Icc (2 * N / 3 + 1) N := by
-    intro w hw
-    obtain ⟨z, hz, rfl⟩ := mem_image.mp hw
-    have hzR := mem_stepThreeImageRight.mp hz
-    have hzI := mem_Icc.mp (stepThreeImage_subset_window hsmall hzR.1)
-    exact mem_Icc.mpr ⟨by omega, by omega⟩
-  have hEI : E ⊆ Icc (2 * N / 3 + 1) N :=
-    (filter_subset _ _).trans (highThird_subset_interval hsub)
-  have hdisj : Disjoint T E := by
-    rw [Finset.disjoint_left]
-    intro w hwT hwE
-    obtain ⟨z, hz, hzw⟩ := mem_image.mp hwT
-    obtain ⟨a, haA, haN, hadiv⟩ := stepThreeImageRight_has_divisor_two hz
-    have hwH := mem_highThird.mp (mem_parityPart.mp hwE).1
-    apply hP.not_dvd_of_lt haA hwH.1 (by omega)
-    simpa [hzw] using hadiv
+lemma e8 {A} {N i}
+    (g : Γ A) (d : A ⊆ À 1 N)
+    (b : ∀ x ∈ Ô A N, N / 9 < x)
+    (f : i = 1 ∨ i = 3) :
+    #(ġ A N) +
+      #(Î (Ç A N) i) ≤ N / 12 + 10 := by
+  let a : ∀ z ∈ (ġ A N), z ∈ A ∧ z % 2 = 1 ∧ N < 4 * z ∧ 3 * z ≤ N := by
+    intro z c
+    exact ci b c
+  apply e4 g d
+  · intro z c
+    let e := a z c
+    exact Ű.2 ⟨by omega, by omega⟩
+  · intro z c
+    exact (a z c).2.1
+  · intro z c
+    let e := a z c
+    exact ⟨z, e.1, by omega, Į z 6⟩
+  · exact f
+lemma dU {A} {N}
+    (β : Γ A) (g : A ⊆ À 1 N)
+    (c : ∀ x ∈ Ô A N, N / 9 < x) :
+    #(Ģ A N) +
+      #(ä (Ç A N) 0) ≤ N / 6 + 4 := by
+  let B := Ģ A N
+  let E := ä (Ç A N) 0
+  let T := B.image λ z ↦ 2 * z
+  have j : #T = #B := by
+    apply Ŝ.2
+    intro x γ y δ s
+    grind
+  have t : T ⊆ À (2 * N / 3 + 1) N := by
+    intro w e
+    obtain ⟨z, k, rfl⟩ := ű.1 e
+    have m := ad.1 k
+    have v := Ű.1 (eh c m.1)
+    exact Ű.2 ⟨by omega, by omega⟩
+  have r : E ⊆ À (2 * N / 3 + 1) N :=
+    (ň (Ä _ _) (ċ g))
+  have f : É T E := by
+    rw [Ë]
+    intro w n q
+    obtain ⟨z, k, o⟩ := ű.1 n
+    obtain ⟨a, p, α, d⟩ := ik k
+    have l := ü.1 (Ā.1 q).1
+    apply β.q5 p l.1 (by omega)
+    simpa [o] using d
   let W := T ∪ E
-  have hWI : W ⊆ Icc (2 * N / 3 + 1) N := union_subset hTI hEI
-  have hWeven : ∀ w ∈ W, (w : ZMod 2) = 0 := by
-    intro w hw
-    rcases mem_union.mp hw with hw | hw
-    · obtain ⟨z, hz, rfl⟩ := mem_image.mp hw
-      rw [ZMod.natCast_eq_zero_iff]
-      exact dvd_mul_right 2 z
-    · apply (ZMod.natCast_eq_natCast_iff' w 0 2).mpr
-      simpa using (mem_parityPart.mp hw).2
-  have hcap := mul_card_fixed_zmod_le (0 : ZMod 2) hWI hWeven
-  have hWcard : W.card = T.card + E.card := card_union_of_disjoint hdisj
-  change 2 * W.card ≤ (N + 2) - (2 * N / 3 + 1) at hcap
-  change B.card + E.card ≤ N / 6 + 4
-  omega
-
-lemma stepThree_left_card_le {A : Finset ℕ} {N : ℕ}
-    (hsmall : ∀ x ∈ lowHalf A N, N / 9 < x)
-    (hno3 : ∀ x ∈ lowHalf A N, 3 ∣ x → x ≤ N / 3 → False) :
-    36 * (stepThreeImageLeft A N).card ≤ N + 72 := by
-  let B := stepThreeImageLeft A N
-  let B₁ := residue B 1 6
-  let B₅ := residue B 5 6
-  have hBI : B ⊆ Icc (N / 4 + 1) (N / 3) := by
-    intro z hz
-    have hz' := stepThreeImageLeft_spec hsmall hz
-    exact mem_Icc.mpr ⟨by omega, by omega⟩
-  have hpart : B₁.card + B₅.card = B.card := by
-    have hd : Disjoint B₁ B₅ := by
-      rw [Finset.disjoint_left]
-      intro z hz1 hz5
-      have h1 := (mem_residue.mp hz1).2
-      have h5 := (mem_residue.mp hz5).2
+  have u : W ⊆ À (2 * N / 3 + 1) N := ĭ t r
+  have b : ∀ w ∈ W, (w : Á 2) = 0 := by
+    intro w e
+    rcases ĥ.1 e with e | e
+    · obtain ⟨z, k, rfl⟩ := ű.1 e
+      rw [â]
+      exact b0 2 z
+    · apply (Ų w 0 2).2
+      simpa using (Ā.1 e).2
+  have h := Û (0 : Á 2) u b
+  have i : #W = #T + #E := Ó f
+  grind
+lemma jx {A} {N}
+    (a : ∀ x ∈ Ô A N, N / 9 < x)
+    (i : ∀ x ∈ Ô A N, 3 ∣ x → x ≤ N / 3 → False) :
+    36 * #(ġ A N) ≤ N + 72 := by
+  let B := ġ A N
+  let C := ì B 1 6
+  let D := ì B 5 6
+  have p : B ⊆ À (N / 4 + 1) (N / 3) := by
+    intro z g
+    have d := ci a g
+    exact Ű.2 ⟨by omega, by omega⟩
+  have k : #C + #D = #B := by
+    have v : É C D := by
+      rw [Ë]
+      intro z m l
+      have q := (ÿ.1 m).2
+      have s := (ÿ.1 l).2
       omega
-    have hu : B₁ ∪ B₅ = B := by
-      change residue B 1 6 ∪ residue B 5 6 = B
+    have t : C ∪ D = B := by
+      change ì B 1 6 ∪ ì B 5 6 = B
       ext z
-      simp only [mem_union, mem_residue]
+      simp [ĥ, ÿ]
       constructor
-      · rintro (h | h) <;> exact h.1
-      · intro hz
-        have hz' := stepThreeImageLeft_spec hsmall hz
-        have hzlow : z ∈ lowHalf A N := mem_lowHalf.mpr ⟨hz'.1, by omega⟩
-        have hz3 : z % 3 ≠ 0 := by
-          intro heq
-          exact hno3 z hzlow (Nat.dvd_of_mod_eq_zero heq) (by omega)
-        have hz6 := Nat.mod_lt z (by omega : 0 < 6)
-        have hzpar : z % 6 % 2 = 1 := by
-          rw [Nat.mod_mod_of_dvd z (by omega : 2 ∣ 6)]
-          exact hz'.2.1
-        have hzthree : z % 6 % 3 ≠ 0 := by
-          rw [Nat.mod_mod_of_dvd z (by omega : 3 ∣ 6)]
-          exact hz3
+      · tauto
+      · intro g
+        have d := ci a g
+        have c : z ∈ Ô A N := Ö.2 ⟨d.1, by omega⟩
+        have n : z % 3 ≠ 0 := by
+          intro j
+          exact i z c (qe j) (by omega)
+        have u := á z (by omega : 0 < 6)
+        have o : z % 6 % 2 = 1 := by
+          rw [e1 z (by omega : 2 ∣ 6)]
+          exact d.2.1
+        have e : z % 6 % 3 ≠ 0 := by
+          rw [e1 z (by omega : 3 ∣ 6)]
+          exact n
         interval_cases z % 6 <;> simp_all
-    rw [← card_union_of_disjoint hd, hu]
-  have hcap (r : ℕ) (hr : r = 1 ∨ r = 5) :
-      6 * (residue B r 6).card ≤ (N / 3 + 6) - (N / 4 + 1) := by
-    have hI : residue B r 6 ⊆ Icc (N / 4 + 1) (N / 3) :=
-      (filter_subset _ _).trans hBI
-    have hres : ∀ z ∈ residue B r 6, (z : ZMod 6) = (r : ZMod 6) := by
-      intro z hz
-      apply (ZMod.natCast_eq_natCast_iff' z r 6).mpr
-      exact (mem_residue.mp hz).2
-    exact mul_card_fixed_zmod_le (r : ZMod 6) hI hres
-  have h1 := hcap 1 (Or.inl rfl)
-  have h5 := hcap 5 (Or.inr rfl)
-  change 6 * B₁.card ≤ (N / 3 + 6) - (N / 4 + 1) at h1
-  change 6 * B₅.card ≤ (N / 3 + 6) - (N / 4 + 1) at h5
-  change 36 * B.card ≤ N + 72
-  omega
-
-lemma stepThree_image_dichotomy {A : Finset ℕ} {N : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N)
-    (hsmall : ∀ x ∈ lowHalf A N, N / 9 < x) :
-    2 * (stepThreeImageRight A N).card + (highThird A N).card ≤ N / 3 + 12 ∨
-      (stepThreeImage A N).card + (highThird A N).card ≤ N / 4 + 24 := by
-  let B := stepThreeImage A N
-  let Bₗ := stepThreeImageLeft A N
-  let Bᵣ := stepThreeImageRight A N
-  let H := highThird A N
-  let H₀ := modFourPart H 0
-  let H₁ := modFourPart H 1
-  let H₂ := modFourPart H 2
-  let H₃ := modFourPart H 3
-  let E := parityPart H 0
-  let O := parityPart H 1
-  have hBpart := card_stepThreeImage_left_add_right A N
-  change Bₗ.card + Bᵣ.card = B.card at hBpart
-  have hHfour : H₀.card + H₁.card + H₂.card + H₃.card = H.card := by
-    let f : ℕ → ℕ := fun x ↦ x % 4
-    have hmap : (H : Set ℕ).MapsTo f (range 4) := by
-      intro x hx
-      exact mem_range.mpr (Nat.mod_lt _ (by omega))
-    have h := Finset.card_eq_sum_card_fiberwise hmap
-    simp only [sum_range_succ, sum_range_zero] at h
-    have heq (r : ℕ) (hr : r < 4) : H.filter (fun x ↦ f x = r) = modFourPart H r := by
+    rw [← Ó v, t]
+  have b (r : ℕ) (hr : r = 1 ∨ r = 5) :
+      6 * #(ì B r 6) ≤ (N / 3 + 6) - (N / 4 + 1) := by
+    have w : ì B r 6 ⊆ À (N / 4 + 1) (N / 3) :=
+      (ň (Ä _ _) p)
+    have f : ∀ z ∈ ì B r 6, (z : Á 6) = (r : Á 6) := by
+      intro z g
+      apply (Ų z r 6).2
+      exact (ÿ.1 g).2
+    exact Û (r : Á 6) w f
+  grind
+lemma jf {A} {N}
+    (κ : Γ A) (d : A ⊆ À 1 N)
+    (b : ∀ x ∈ Ô A N, N / 9 < x) :
+    2 * #(Ģ A N) + #(Ç A N) ≤ N / 3 + 12 ∨
+      #(Ė A N) + #(Ç A N) ≤ N / 4 + 24 := by
+  let B := Ė A N
+  let η := ġ A N
+  let W := Ģ A N
+  let H := Ç A N
+  let X := Î H 0
+  let R := Î H 1
+  let Y := Î H 2
+  let P := Î H 3
+  let E := ä H 0
+  let O := ä H 1
+  have m := dS A N
+  change #η + #W = #B at m
+  have ν : #X + #R + #Y + #P = #H := by
+    let f : ℕ → ℕ := λ x ↦ x % 4
+    have μ : (H : Set ℕ).MapsTo f (ś 4) := by
+      intro x j
+      exact Ō.2 (á _ (by omega))
+    have h := kb μ
+    simp only [qx, sum_range_zero] at h
+    have l (r : ℕ) (hr : r < 4) : (Ů (λ x ↦ f x = r) H) = Î H r := by
       ext x
-      simp [f, modFourPart, Nat.mod_eq_of_lt hr]
-    rw [heq 0 (by omega), heq 1 (by omega), heq 2 (by omega),
-      heq 3 (by omega)] at h
-    change H.card = 0 + H₀.card + H₁.card + H₂.card + H₃.card at h
+      simp [f, Î, eJ hr]
+    rw [l 0 (by omega), l 1 (by omega), l 2 (by omega),
+      l 3 (by omega)] at h
+    change #H = 0 + #X + #R + #Y + #P at h
     omega
-  have hHE := card_parity_parts H
-  change E.card + O.card = H.card at hHE
-  by_cases h1 : H₁.Nonempty
-  · by_cases h3 : H₃.Nonempty
+  have ξ := ŏ H
+  change #E + #O = #H at ξ
+  by_cases F : R.Nonempty
+  · by_cases D : P.Nonempty
     · left
-      let S := zmodFiber (H + H) (0 : ZMod 4)
-      let U := zmodFiber (Icc (4 * N / 3 + 1) (2 * N)) (0 : ZMod 4)
-      have h13 : H₁ + H₃ ⊆ S := by
-        intro z hz
-        obtain ⟨x, hx, y, hy, rfl⟩ := mem_add.mp hz
-        have hx' := mem_modFourPart.mp hx
-        have hy' := mem_modFourPart.mp hy
-        apply mem_zmodFiber.mpr
+      let S := Ì (H + H) (0 : Á 4)
+      let U := Ì (À (4 * N / 3 + 1) (2 * N)) (0 : Á 4)
+      have ψ : R + P ⊆ S := by
+        intro z g
+        obtain ⟨x, j, y, o, rfl⟩ := Ą.1 g
+        have c := ó.1 j
+        have e := ó.1 o
+        apply Ê.2
         constructor
-        · exact Finset.add_mem_add hx'.1 hy'.1
-        · rw [ZMod.natCast_eq_zero_iff, Nat.dvd_iff_mod_eq_zero,
-            Nat.add_mod, hx'.2, hy'.2]
-      have h00 : H₀ + H₀ ⊆ S := by
-        intro z hz
-        obtain ⟨x, hx, y, hy, rfl⟩ := mem_add.mp hz
-        have hx' := mem_modFourPart.mp hx
-        have hy' := mem_modFourPart.mp hy
-        apply mem_zmodFiber.mpr
-        exact ⟨Finset.add_mem_add hx'.1 hy'.1, by
-          rw [ZMod.natCast_eq_zero_iff, Nat.dvd_iff_mod_eq_zero,
-            Nat.add_mod, hx'.2, hy'.2]⟩
-      have h22 : H₂ + H₂ ⊆ S := by
-        intro z hz
-        obtain ⟨x, hx, y, hy, rfl⟩ := mem_add.mp hz
-        have hx' := mem_modFourPart.mp hx
-        have hy' := mem_modFourPart.mp hy
-        apply mem_zmodFiber.mpr
-        exact ⟨Finset.add_mem_add hx'.1 hy'.1, by
-          rw [ZMod.natCast_eq_zero_iff, Nat.dvd_iff_mod_eq_zero,
-            Nat.add_mod, hx'.2, hy'.2]⟩
-      have h13cd := cauchy_davenport_add_of_linearOrder_isCancelAdd h1 h3
-      have h13c := card_le_card h13
-      have h13lower : H₁.card + H₃.card ≤ S.card + 1 := by omega
-      have h00lower : 2 * H₀.card ≤ S.card + 1 := by
-        obtain he | he := H₀.eq_empty_or_nonempty
-        · rw [he]
+        · exact ç c.1 e.1
+        · rw [â, Ð,
+            ý, c.2, e.2]
+      have τ : X + X ⊆ S := by
+        intro z g
+        obtain ⟨x, j, y, o, rfl⟩ := Ą.1 g
+        have c := ó.1 j
+        have e := ó.1 o
+        apply Ê.2
+        exact ⟨ç c.1 e.1, by
+          rw [â, Ð,
+            ý, c.2, e.2]⟩
+      have χ : Y + Y ⊆ S := by
+        intro z g
+        obtain ⟨x, j, y, o, rfl⟩ := Ą.1 g
+        have c := ó.1 j
+        have e := ó.1 o
+        apply Ê.2
+        exact ⟨ç c.1 e.1, by
+          rw [â, Ð,
+            ý, c.2, e.2]⟩
+      have ρ := ĝ F D
+      have C := Å ψ
+      have v : 2 * #X ≤ #S + 1 := by
+        obtain Q | Q := X.eq_empty_or_nonempty
+        · rw [Q]
           simp
-        · have hc := cauchy_davenport_add_of_linearOrder_isCancelAdd he he
-          have hs := card_le_card h00
+        · have G := ĝ Q Q
+          have M := Å τ
           omega
-      have h22lower : 2 * H₂.card ≤ S.card + 1 := by
-        obtain he | he := H₂.eq_empty_or_nonempty
-        · rw [he]
+      have β : 2 * #Y ≤ #S + 1 := by
+        obtain Q | Q := Y.eq_empty_or_nonempty
+        · rw [Q]
           simp
-        · have hc := cauchy_davenport_add_of_linearOrder_isCancelAdd he he
-          have hs := card_le_card h22
+        · have G := ĝ Q Q
+          have M := Å χ
           omega
-      have hHlower : H.card ≤ 2 * (S.card + 1) := by omega
-      have hBdiv : ∀ z ∈ Bᵣ, ∃ a ∈ A, a ≤ N / 2 ∧ a ∣ 4 * z := by
-        intro z hz
-        exact stepThreeImageRight_has_divisor hz
-      have hHhigh : ∀ x ∈ H, x ∈ A ∧ N / 2 < x := by
-        intro x hx
-        have hx' := mem_highThird.mp hx
-        exact ⟨hx'.1, by omega⟩
-      have hBU : Bᵣ.image (fun z ↦ 4 * z) ⊆ U := by
-        intro w hw
-        obtain ⟨z, hz, rfl⟩ := mem_image.mp hw
-        have hzR := mem_stepThreeImageRight.mp hz
-        have hzI := mem_Icc.mp (stepThreeImage_subset_window hsmall hzR.1)
-        have hzright := hzR.2
-        apply mem_zmodFiber.mpr
-        exact ⟨mem_Icc.mpr ⟨by omega, by omega⟩, by
-          rw [ZMod.natCast_eq_zero_iff]
-          exact dvd_mul_right 4 z⟩
-      have hSU : S ⊆ U := by
-        intro w hw
-        have hw' := mem_zmodFiber.mp hw
-        obtain ⟨x, hx, y, hy, rfl⟩ := mem_add.mp hw'.1
-        have hxI := mem_Icc.mp (highThird_subset_interval hsub hx)
-        have hyI := mem_Icc.mp (highThird_subset_interval hsub hy)
-        exact mem_zmodFiber.mpr ⟨mem_Icc.mpr ⟨by omega, by omega⟩, hw'.2⟩
-      have hp := packing (k := 4) (t := N / 2) (by omega) hP hBdiv hHhigh
-        (filter_subset _ _) hBU hSU
-      have hUI : U ⊆ Icc (4 * N / 3 + 1) (2 * N) := filter_subset _ _
-      have hUres : ∀ z ∈ U, (z : ZMod 4) = 0 := by
-        intro z hz
-        exact (mem_zmodFiber.mp hz).2
-      have hcap := mul_card_fixed_zmod_le (0 : ZMod 4) hUI hUres
-      change Bᵣ.card + S.card ≤ U.card at hp
-      change 4 * U.card ≤ (2 * N + 4) - (4 * N / 3 + 1) at hcap
-      change 2 * Bᵣ.card + H.card ≤ N / 3 + 12
+      have u : ∀ z ∈ W, ∃ a ∈ A, a ≤ N / 2 ∧ a ∣ 4 * z := by
+        intro z g
+        exact iV g
+      have n : ∀ x ∈ H, x ∈ A ∧ N / 2 < x := by
+        intro x j
+        have c := ü.1 j
+        exact ⟨c.1, by omega⟩
+      have ω : W.image (λ z ↦ 4 * z) ⊆ U := by
+        intro w σ
+        obtain ⟨z, g, rfl⟩ := ű.1 σ
+        have γ := ad.1 g
+        have K := Ű.1 (eh b γ.1)
+        have θ := γ.2
+        apply Ê.2
+        exact ⟨Ű.2 ⟨by omega, by omega⟩, by
+          rw [â]
+          exact b0 4 z⟩
+      have υ : S ⊆ U := by
+        intro w σ
+        have ε := Ê.1 σ
+        obtain ⟨x, j, y, o, rfl⟩ := Ą.1 ε.1
+        have J := Ű.1 (ċ d j)
+        have L := Ű.1 (ċ d o)
+        exact Ê.2 ⟨Ű.2 ⟨by omega, by omega⟩, ε.2⟩
+      have ζ := ŭ (k := 4) (t := N / 2) (by omega) κ u n
+        (Ä _ _) ω υ
+      have ο : U ⊆ À (4 * N / 3 + 1) (2 * N) := Ä _ _
+      have q : ∀ z ∈ U, (z : Á 4) = 0 := by
+        intro z g
+        exact (Ê.1 g).2
+      have ι := Û (0 : Á 4) ο q
+      change #W + #S ≤ #U at ζ
+      change 4 * #U ≤ (2 * N + 4) - (4 * N / 3 + 1) at ι
+      change 2 * #W + #H ≤ N / 3 + 12
       omega
     · right
-      have hBL := stepThree_left_add_high_odd_le hP hsub hsmall (i := 1) (Or.inl rfl)
-      have hH₃card : H₃.card = 0 := card_eq_zero.mpr (not_nonempty_iff_eq_empty.mp h3)
-      have hOdd : O.card = H₁.card := by
-        have hp := card_modFour_one_add_three H
-        change H₁.card + H₃.card = O.card at hp
+      have p := e8 κ d b (i := 1) (ê rfl)
+      have Z : #P = 0 := qp.2 (Ķ.1 D)
+      have δ : #O = #R := by
+        have ζ := aC H
+        change #R + #P = #O at ζ
         omega
-      have hBE := stepThree_right_add_high_even_le hP hsub hsmall
-      change Bₗ.card + H₁.card ≤ N / 12 + 10 at hBL
-      change Bᵣ.card + E.card ≤ N / 6 + 4 at hBE
-      change B.card + H.card ≤ N / 4 + 24
+      have s := dU κ d b
+      change #η + #R ≤ N / 12 + 10 at p
+      change #W + #E ≤ N / 6 + 4 at s
+      change #B + #H ≤ N / 4 + 24
       omega
   · right
-    have hBL := stepThree_left_add_high_odd_le hP hsub hsmall (i := 3) (Or.inr rfl)
-    have hH₁card : H₁.card = 0 := card_eq_zero.mpr (not_nonempty_iff_eq_empty.mp h1)
-    have hOdd : O.card = H₃.card := by
-      have hp := card_modFour_one_add_three H
-      change H₁.card + H₃.card = O.card at hp
+    have p := e8 κ d b (i := 3) (ð rfl)
+    have α : #R = 0 := qp.2 (Ķ.1 F)
+    have δ : #O = #P := by
+      have ζ := aC H
+      change #R + #P = #O at ζ
       omega
-    have hBE := stepThree_right_add_high_even_le hP hsub hsmall
-    change Bₗ.card + H₃.card ≤ N / 12 + 10 at hBL
-    change Bᵣ.card + E.card ≤ N / 6 + 4 at hBE
-    change B.card + H.card ≤ N / 4 + 24
+    have s := dU κ d b
+    change #η + #P ≤ N / 12 + 10 at p
+    change #W + #E ≤ N / 6 + 4 at s
+    change #B + #H ≤ N / 4 + 24
     omega
-
-lemma stepThree_divided_interval {A : Finset ℕ} {N a len : ℕ}
-    (ha3 : 3 ∣ a)
-    (hQ : natAP a 3 len ⊆
-      upperHalfResidue A N 1 + upperHalfResidue A N 2) :
-    natAP (a / 3) 1 len ⊆ thirdSumQuotient A N := by
-  intro z hz
-  obtain ⟨j, hj, hz⟩ := mem_natAP.mp hz
-  apply mem_quotientPart.mpr
+lemma jz {A} {N a len}
+    (b : 3 ∣ a)
+    (f : Í a 3 len ⊆
+      Â A N 1 + Â A N 2) :
+    Í (a / 3) 1 len ⊆ é A N := by
+  intro z c
+  let ⟨j, e, c⟩ := Ü.1 c
+  apply Ľ.2
   refine ⟨a + 3 * j, ?_, ?_, ?_⟩
-  · apply mem_zmodFiber.mpr
+  · apply Ê.2
     constructor
-    · apply Finset.add_subset_add
-        (show upperHalfResidue A N 1 ⊆ upperHalf A N from filter_subset _ _)
-        (show upperHalfResidue A N 2 ⊆ upperHalf A N from filter_subset _ _)
-      apply hQ
-      exact mem_natAP.mpr ⟨j, hj, rfl⟩
-    · rw [ZMod.natCast_eq_zero_iff]
+    · apply Ś
+        (show Â A N 1 ⊆ Æ A N from Ä _ _)
+        (show Â A N 2 ⊆ Æ A N from Ä _ _)
+      apply f
+      exact Ü.2 ⟨j, e, rfl⟩
+    · rw [â]
       exact ⟨a / 3 + j, by
-        have := Nat.mul_div_cancel' ha3
+        have := Ŵ b
         omega⟩
-  · exact ⟨a / 3 + j, by
-      have := Nat.mul_div_cancel' ha3
-      omega⟩
-  · have heq : a + 3 * j = 3 * (a / 3 + j) := by
-      have := Nat.mul_div_cancel' ha3
+  · omega
+  · omega
+lemma c5 {S} {L U}
+    (j : S ⊆ À L U) (m : ∀ z ∈ S, z % 3 ≠ 0) :
+    3 * #S ≤ 2 * ((U + 3) - L) := by
+  let q := ì S 1 3
+  let A := ì S 2 3
+  have o : #q + #A = #S := by
+    have k : É q A := by
+      rw [Ë]
+      intro z b d
+      have f := (ÿ.1 b).2
+      have g := (ÿ.1 d).2
       omega
-    rw [heq]
-    simpa using hz
-
-lemma three_mul_card_nonthree_le {S : Finset ℕ} {L U : ℕ}
-    (hI : S ⊆ Icc L U) (h3 : ∀ z ∈ S, z % 3 ≠ 0) :
-    3 * S.card ≤ 2 * ((U + 3) - L) := by
-  let S₁ := residue S 1 3
-  let S₂ := residue S 2 3
-  have hp : S₁.card + S₂.card = S.card := by
-    have hd : Disjoint S₁ S₂ := by
-      rw [Finset.disjoint_left]
-      intro z hz1 hz2
-      have h1 := (mem_residue.mp hz1).2
-      have h2 := (mem_residue.mp hz2).2
-      omega
-    have hu : S₁ ∪ S₂ = S := by
-      change residue S 1 3 ∪ residue S 2 3 = S
+    have i : q ∪ A = S := by
+      change ì S 1 3 ∪ ì S 2 3 = S
       ext z
-      simp only [mem_union, mem_residue]
+      simp [ĥ, ÿ]
       constructor
-      · rintro (h | h) <;> exact h.1
-      · intro hz
-        have hm := Nat.mod_lt z (by omega : 0 < 3)
-        have hn := h3 z hz
+      · tauto
+      · intro c
+        have p := á z (by omega : 0 < 3)
+        have n := m z c
         interval_cases z % 3 <;> simp_all
-    rw [← card_union_of_disjoint hd, hu]
-  have hcap (r : ℕ) :
-      3 * (residue S r 3).card ≤ (U + 3) - L := by
-    have hSI : residue S r 3 ⊆ Icc L U := (filter_subset _ _).trans hI
-    have hr : ∀ z ∈ residue S r 3, (z : ZMod 3) = (r : ZMod 3) := by
-      intro z hz
-      apply (ZMod.natCast_eq_natCast_iff' z r 3).mpr
-      exact (mem_residue.mp hz).2
-    exact mul_card_fixed_zmod_le (r : ZMod 3) hSI hr
-  have h1 := hcap 1
-  have h2 := hcap 2
-  change 3 * S₁.card ≤ (U + 3) - L at h1
-  change 3 * S₂.card ≤ (U + 3) - L at h2
-  omega
-
-lemma six_mul_card_even_nonthree_le {S : Finset ℕ} {L U : ℕ}
-    (hI : S ⊆ Icc L U) (heven : ∀ z ∈ S, z % 2 = 0)
-    (h3 : ∀ z ∈ S, z % 3 ≠ 0) :
-    6 * S.card ≤ 2 * ((U + 6) - L) := by
-  let S₂ := residue S 2 6
-  let S₄ := residue S 4 6
-  have hp : S₂.card + S₄.card = S.card := by
-    have hd : Disjoint S₂ S₄ := by
-      rw [Finset.disjoint_left]
-      intro z hz2 hz4
-      have h2 := (mem_residue.mp hz2).2
-      have h4 := (mem_residue.mp hz4).2
+    rw [← Ó k, i]
+  have a (r : ℕ) :
+      3 * #(ì S r 3) ≤ (U + 3) - L := by
+    have e : ì S r 3 ⊆ À L U := (ň (Ä _ _) j)
+    have l : ∀ z ∈ ì S r 3, (z : Á 3) = (r : Á 3) := by
+      intro z c
+      apply (Ų z r 3).2
+      exact (ÿ.1 c).2
+    exact Û (r : Á 3) e l
+  have f := a 1
+  have g := a 2
+  grind
+lemma ef {S} {L U}
+    (m : S ⊆ À L U) (b : ∀ z ∈ S, z % 2 = 0)
+    (n : ∀ z ∈ S, z % 3 ≠ 0) :
+    6 * #S ≤ 2 * ((U + 6) - L) := by
+  let A := ì S 2 6
+  let B := ì S 4 6
+  have p : #A + #B = #S := by
+    have l : É A B := by
+      rw [Ë]
+      intro z f e
+      have g := (ÿ.1 f).2
+      have j := (ÿ.1 e).2
       omega
-    have hu : S₂ ∪ S₄ = S := by
-      change residue S 2 6 ∪ residue S 4 6 = S
+    have k : A ∪ B = S := by
+      change ì S 2 6 ∪ ì S 4 6 = S
       ext z
-      simp only [mem_union, mem_residue]
+      simp [ĥ, ÿ]
       constructor
-      · rintro (h | h) <;> exact h.1
-      · intro hz
-        have hm := Nat.mod_lt z (by omega : 0 < 6)
-        have h2 : z % 6 % 2 = 0 := by
-          rw [Nat.mod_mod_of_dvd z (by omega : 2 ∣ 6)]
-          exact heven z hz
-        have hthree : z % 6 % 3 ≠ 0 := by
-          rw [Nat.mod_mod_of_dvd z (by omega : 3 ∣ 6)]
-          exact h3 z hz
+      · tauto
+      · intro c
+        have q := á z (by omega : 0 < 6)
+        have g : z % 6 % 2 = 0 := by
+          rw [e1 z (by omega : 2 ∣ 6)]
+          exact b z c
+        have d : z % 6 % 3 ≠ 0 := by
+          rw [e1 z (by omega : 3 ∣ 6)]
+          exact n z c
         interval_cases z % 6 <;> simp_all
-    rw [← card_union_of_disjoint hd, hu]
-  have hcap (r : ℕ) :
-      6 * (residue S r 6).card ≤ (U + 6) - L := by
-    have hSI : residue S r 6 ⊆ Icc L U := (filter_subset _ _).trans hI
-    have hr : ∀ z ∈ residue S r 6, (z : ZMod 6) = (r : ZMod 6) := by
-      intro z hz
-      apply (ZMod.natCast_eq_natCast_iff' z r 6).mpr
-      exact (mem_residue.mp hz).2
-    exact mul_card_fixed_zmod_le (r : ZMod 6) hSI hr
-  have h2 := hcap 2
-  have h4 := hcap 4
-  change 6 * S₂.card ≤ (U + 6) - L at h2
-  change 6 * S₄.card ≤ (U + 6) - L at h4
-  omega
-
-lemma scaledMove_eq_self_of_mem_central {N x : ℕ} (hx : N < 3 * x) :
-    scaledMove 0 N 3 x = x := by
-  have hxpos : 0 < x := by omega
-  have he : scaledWindowExp 0 N 3 x = 0 := by
+    rw [← Ó l, k]
+  have a (r : ℕ) :
+      6 * #(ì S r 6) ≤ (U + 6) - L := by
+    have i : ì S r 6 ⊆ À L U := (ň (Ä _ _) m)
+    have o : ∀ z ∈ ì S r 6, (z : Á 6) = (r : Á 6) := by
+      intro z c
+      apply (Ų z r 6).2
+      exact (ÿ.1 c).2
+    exact Û (r : Á 6) i o
+  have g := a 2
+  have j := a 4
+  grind
+lemma gl {N x} (g : N < 3 * x) :
+    Þ 0 N 3 x = x := by
+  let c : 0 < x := by omega
+  let d : ù 0 N 3 x = 0 := by
     by_contra hn
-    have hp : 0 < scaledWindowExp 0 N 3 x := by omega
-    have hm := scaledWindowExp_min (b := 0) (T := N) (q := 3) (a := x)
-      (by omega) hxpos (j := 0) hp
-    simp at hm
+    let e : 0 < ù 0 N 3 x := by omega
+    let f := dA (b := 0) (T := N) (q := 3) (a := x)
+      (by omega) c (j := 0) e
+    simp at f
     omega
-  simp [scaledMove, he]
-
-noncomputable def centralRemainder (A : Finset ℕ) (N : ℕ) : Finset ℕ :=
-  (centralImage A N).filter fun z ↦ z ∉ middleSixth A N
-
-lemma middleSixth_subset_centralImage {A : Finset ℕ} {N : ℕ} :
-    middleSixth A N ⊆ centralImage A N := by
-  intro x hx
-  have hx' := mem_middleSixth.mp hx
-  apply centralImage_mem_iff.mpr
-  exact ⟨x, hx'.1, hx'.2.2, scaledMove_eq_self_of_mem_central (by omega)⟩
-
-lemma card_centralRemainder_add_middle (A : Finset ℕ) (N : ℕ) :
-    (centralRemainder A N).card + (middleSixth A N).card =
-      (centralImage A N).card := by
-  have hd : Disjoint (centralRemainder A N) (middleSixth A N) := by
-    rw [Finset.disjoint_left]
-    intro z hzD hzY
-    exact (mem_filter.mp hzD).2 hzY
-  have hu : centralRemainder A N ∪ middleSixth A N = centralImage A N := by
+  simp [Þ, d]
+noncomputable def a9 (A : Ψ ℕ) (N : ℕ) : Ψ ℕ :=
+  Ů (λ z ↦ z ∉ ï A N) (à A N)
+lemma fV {A} {N} :
+    ï A N ⊆ à A N := by
+  intro x b
+  let a := ħ.1 b
+  apply ŧ.2
+  exact ⟨x, a.1, a.2.2, gl (by omega)⟩
+lemma j1 (A) (N) :
+    #(a9 A N) + #(ï A N) =
+      #(à A N) := by
+  let f : É (a9 A N) (ï A N) := by
+    rw [Ë]
+    intro z a b
+    exact (Ŋ.1 a).2 b
+  let e : a9 A N ∪ ï A N = à A N := by
     ext z
-    simp only [centralRemainder, mem_union, mem_filter]
+    simp only [a9, ĥ, Ŋ]
     constructor
     · rintro (h | h)
       · exact h.1
-      · exact middleSixth_subset_centralImage h
-    · intro hz
-      by_cases hy : z ∈ middleSixth A N
-      · exact Or.inr hy
-      · exact Or.inl ⟨hz, hy⟩
-  rw [← card_union_of_disjoint hd, hu]
-
-lemma centralImage_not_three_below_interval {A : Finset ℕ} {N q len z : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N)
-    (hI : natAP q 1 len ⊆ thirdSumQuotient A N)
-    (hzB : z ∈ centralImage A N) (hz3 : 3 ∣ z)
-    (hzlen : z ≤ 3 * len) (hzhalf : 2 * z ≤ N) : False := by
-  obtain ⟨x, hxA, hxN, hxz⟩ := centralImage_mem_iff.mp hzB
-  have hxpos := hP.pos_of_mem hsub hxA
-  have hzpos : 0 < z := by
-    rw [← hxz, scaledMove]
+      · exact fV h
+    · tauto
+  rw [← Ó f, e]
+lemma bQ {A : Ψ ℕ} {N q len z : ℕ}
+    (n : Γ A) (a : A ⊆ À 1 N)
+    (p : Í q 1 len ⊆ é A N)
+    (h : z ∈ à A N) (e : 3 ∣ z)
+    (j : z ≤ 3 * len) (g : 2 * z ≤ N) : False := by
+  let ⟨x, f, o, d⟩ := ŧ.1 h
+  let l := n.q7 a f
+  let c : 0 < z := by
+    rw [← d, Þ]
     positivity
-  have hxdvd : x ∣ z := by rw [← hxz]; exact dvd_scaledMove 0 N 3 x
-  have hxle : x ≤ z := Nat.le_of_dvd hzpos hxdvd
-  have hx3 : 3 ∣ x := by
-    rw [← hxz, scaledMove] at hz3
-    rcases (show Nat.Prime 3 by norm_num).dvd_mul.mp hz3 with hp | hp
-    · have : 3 ∣ 2 := (show Nat.Prime 3 by norm_num).dvd_of_dvd_pow hp
+  let b : x ∣ z := by rw [← d]; exact ź 0 N 3 x
+  let m:= qc c b
+  let k : 3 ∣ x := by
+    rw [← d, Þ] at e
+    rcases (show qJ 3 by norm_num).dvd_mul.1 e with i | i
+    · have : 3 ∣ 2 := (show qJ 3 by norm_num).dvd_of_dvd_pow i
       norm_num at this
-    · exact hp
-  exact not_mem_three_of_le_thirdSum_interval hP hsub hI hxA hx3
+    · exact i
+  exact cS n a p f k
     (by omega) (by omega)
-
-lemma centralRemainder_upper_spec {A : Finset ℕ} {N z : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N)
-    (hno3 : ∀ x ∈ lowHalf A N, 3 ∣ x → x ≤ N / 3 → False)
-    (hzD : z ∈ centralRemainder A N) (hzupper : N < 2 * z) :
+lemma jj {A : Ψ ℕ} {N z : ℕ}
+    (δ : Γ A) (g : A ⊆ À 1 N)
+    (r : ∀ x ∈ Ô A N, 3 ∣ x → x ≤ N / 3 → False)
+    (w : z ∈ a9 A N) (b : N < 2 * z) :
     z % 2 = 0 ∧ z % 3 ≠ 0 := by
-  have hzD' := mem_filter.mp hzD
-  have hzI := mem_ratSection.mp (centralImage_subset_window hP hsub hzD'.1)
-  obtain ⟨x, hxA, hxN, hxz⟩ := centralImage_mem_iff.mp hzD'.1
-  have hxpos := hP.pos_of_mem hsub hxA
-  have hzpos : 0 < z := by omega
-  have hxdvd : x ∣ z := by rw [← hxz]; exact dvd_scaledMove 0 N 3 x
-  have hxle : x ≤ z := Nat.le_of_dvd hzpos hxdvd
-  have hxne : x ≠ z := by
-    intro heq
-    apply hzD'.2
-    apply mem_middleSixth.mpr
-    exact ⟨by simpa [heq] using hxA, hzupper, hzI.2.2⟩
-  have hxlt : x < z := lt_of_le_of_ne hxle hxne
-  have htwox : 2 * x ≤ z := by
-    obtain ⟨k, hk⟩ := hxdvd
-    have hk2 : 2 ≤ k := by
+  have d := Ŋ.1 w
+  have s := Ē.1 (Ġ δ g d.1)
+  obtain ⟨x, i, ε, m⟩ := ŧ.1 d.1
+  have α := δ.q7 g i
+  have l : 0 < z := by omega
+  have c : x ∣ z := by rw [← m]; exact ź 0 N 3 x
+  have p:= qc l c
+  have h : x ≠ z := by
+    intro e
+    apply d.2
+    apply ħ.2
+    exact ⟨by simpa [e] using i, b, s.2.2⟩
+  have β:= lt_of_le_of_ne p h
+  have v : 2 * x ≤ z := by
+    obtain ⟨k, ζ⟩ := c
+    have u : 2 ≤ k := by
       by_contra hn
       have : k = 0 ∨ k = 1 := by omega
       rcases this with rfl | rfl <;> simp_all
     calc
       2 * x = x * 2 := by omega
-      _ ≤ x * k := Nat.mul_le_mul_left x hk2
-      _ = z := hk.symm
+      _ ≤ x * k := È x u
+      _ = z := ζ.symm
   constructor
   · by_contra hodd
-    have hmod := Nat.mod_lt z (by omega : 0 < 2)
-    have hzodd : z % 2 = 1 := by omega
-    have heq := scaledMove_eq_self_of_odd (T := N) (q := 3) (a := x)
-    apply hxne
-    rw [hxz] at heq
-    exact (heq hzodd).symm
-  · intro hz3mod
-    have hz3 : 3 ∣ z := Nat.dvd_of_mod_eq_zero hz3mod
-    have hx3 : 3 ∣ x := by
-      rw [← hxz, scaledMove] at hz3
-      rcases (show Nat.Prime 3 by norm_num).dvd_mul.mp hz3 with hp | hp
-      · have : 3 ∣ 2 := (show Nat.Prime 3 by norm_num).dvd_of_dvd_pow hp
+    have γ := á z (by omega : 0 < 2)
+    have n : z % 2 = 1 := by omega
+    have e := eo (T := N) (q := 3) (a := x)
+    apply h
+    rw [m] at e
+    exact (e n).symm
+  · intro f
+    have o:= qe f
+    have t : 3 ∣ x := by
+      rw [← m, Þ] at o
+      rcases (show qJ 3 by norm_num).dvd_mul.1 o with y | y
+      · have : 3 ∣ 2 := (show qJ 3 by norm_num).dvd_of_dvd_pow y
         norm_num at this
-      · exact hp
-    have hxlow : x ∈ lowHalf A N := mem_lowHalf.mpr ⟨hxA, by omega⟩
-    exact hno3 x hxlow hx3 (by omega)
-
-lemma mem_natAP_one_iff {q len z : ℕ} :
-    z ∈ natAP q 1 len ↔ q ≤ z ∧ z < q + len := by
+      · exact y
+    have j : x ∈ Ô A N := Ö.2 ⟨i, by omega⟩
+    exact r x j t (by omega)
+lemma dB {q len z} :
+    z ∈ Í q 1 len ↔ q ≤ z ∧ z < q + len := by
   constructor
-  · intro hz
-    obtain ⟨j, hj, rfl⟩ := mem_natAP.mp hz
-    omega
-  · rintro ⟨hl, hu⟩
-    apply mem_natAP.mpr
+  · intros;simp_all;omega
+  · rintro ⟨j, f⟩
+    apply Ü.2
     exact ⟨z - q, by omega, by omega⟩
-
-lemma card_filter_lt_add_ge (S : Finset ℕ) (t : ℕ) :
-    (S.filter fun z ↦ z < t).card + (S.filter fun z ↦ t ≤ z).card = S.card := by
-  simpa only [not_lt] using S.card_filter_add_card_filter_not (fun z => z < t)
-
-lemma card_filter_le_add_gt (S : Finset ℕ) (t : ℕ) :
-    (S.filter fun z ↦ z ≤ t).card + (S.filter fun z ↦ t < z).card = S.card := by
-  simpa [Nat.lt_add_one_iff] using card_filter_lt_add_ge S (t + 1)
-
-lemma caseThree_step_three_interval {A : Finset ℕ} {N q len : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N)
-    (htail : (N + 1) / 2 < 3 * (upperHalf A N).card)
-    (hcase3 : 6 * (highThird A N).card < N + 144)
-    (hlenpos : 0 < len)
-    (hlen : 2 * (upperHalf A N).card ≤ 3 * (len + 1))
-    (hinterval : natAP q 1 len ⊆ thirdSumQuotient A N) :
-    3 * A.card ≤ N + 100000 := by
-  let V := upperHalf A N
-  let Y := middleSixth A N
-  let H := highThird A N
-  let B := centralImage A N
-  let D := centralRemainder A N
-  let I := natAP q 1 len
-  have hI : I ⊆ thirdSumQuotient A N := by simpa [I] using hinterval
-  have hIcard : I.card = len := card_natAP (by omega)
-  have hII : I ⊆ Icc (N / 3 + 1) (2 * N / 3) :=
-    hI.trans (thirdSumQuotient_subset_central hsub)
-  have hqI : q ∈ I := mem_natAP.mpr ⟨0, hlenpos, by simp⟩
-  have hqcentral := mem_Icc.mp (hII hqI)
-  have hBI : B ⊆ Icc (N / 3 + 1) (2 * N / 3) := by
-    intro z hz
-    have hz' := mem_ratSection.mp (centralImage_subset_window hP hsub hz)
-    exact mem_Icc.mpr ⟨by omega, by omega⟩
-  have hDI : D ⊆ Icc (N / 3 + 1) (2 * N / 3) :=
-    (filter_subset _ _).trans hBI
-  have hdisjBI : Disjoint B I :=
-    (centralImage_disjoint_thirdSumQuotient hP hsub).mono subset_rfl hI
-  have hdisjDI : Disjoint D I := hdisjBI.mono (filter_subset _ _) subset_rfl
-  have hBH := card_centralImage_add_high hP hsub
-  change B.card + H.card = A.card at hBH
-  have hDY := card_centralRemainder_add_middle A N
-  change D.card + Y.card = B.card at hDY
-  have hYH := card_middleSixth_add_highThird hsub
-  change Y.card + H.card = V.card at hYH
-  have hVcard : V.card = Y.card + H.card := hYH.symm
-  have hDA : D.card + V.card = A.card := by omega
-  change 2 * V.card ≤ 3 * (len + 1) at hlen
-  have hdomlen := hlen
-  by_cases hlarge : H.card + 3 ≤ 2 * Y.card
-  · have hHlen : H.card ≤ len := by omega
-    have hIQ : I.card ≤ (thirdSumQuotient A N).card := card_le_card hI
-    have hHQ : H.card ≤ (thirdSumQuotient A N).card := by omega
-    have hpack := caseThree_basic_packing hP hsub
-    change B.card + (thirdSumQuotient A N).card ≤
-      (Icc (N / 3 + 1) (2 * N / 3)).card at hpack
-    have hcap : 3 * (Icc (N / 3 + 1) (2 * N / 3)).card ≤ N + 2 := by
+lemma fx (S : Ψ ℕ) (t) :
+    #(S.filter λ z ↦ z < t) + #(S.filter λ z ↦ t ≤ z) = #S := by
+  simpa [not_lt] using S.card_filter_add_card_filter_not (λ z ↦ z < t)
+lemma bj (S : Ψ ℕ) (t) :
+    #(S.filter λ z ↦ z ≤ t) + #(S.filter λ z ↦ t < z) = #S := by
+  simpa [Nat.lt_add_one_iff] using fx S (t + 1)
+lemma dg {A : Ψ ℕ} {N q len : ℕ}
+    (u : Γ A) (b : A ⊆ À 1 N)
+    (F : (N + 1) / 2 < 3 * #(Æ A N))
+    (μ : 6 * #(Ç A N) < N + 144)
+    (β : 0 < len)
+    (ω : 2 * #(Æ A N) ≤ 3 * (len + 1))
+    (o : Í q 1 len ⊆ é A N) :
+    3 * #A ≤ N + 100000 := by
+  let V := Æ A N
+  let Y := ï A N
+  let H := Ç A N
+  let B := à A N
+  let D := a9 A N
+  let I := Í q 1 len
+  let ψ : I ⊆ é A N := by simpa [I] using o
+  let υ : #I = len := aB (by omega)
+  let Ο : I ⊆ À (N / 3 + 1) (2 * N / 3) :=
+    (ň ψ (Ţ b))
+  let Υ : q ∈ I := Ü.2 ⟨0, β, by simp⟩
+  let L := Ű.1 (Ο Υ)
+  let Ν : B ⊆ À (N / 3 + 1) (2 * N / 3) := by
+    intro z c
+    let a := Ē.1 (Ġ u b c)
+    exact Ű.2 ⟨by omega, by omega⟩
+  let s : D ⊆ À (N / 3 + 1) (2 * N / 3) :=
+    (ň (Ä _ _) Ν)
+  let l : É B I :=
+    (ae u b).mono subset_rfl ψ
+  let ß : É D I := l.mono (Ä _ _) subset_rfl
+  let Τ := Ő u b
+  change #B + #H = #A at Τ
+  let È := j1 A N
+  change #D + #Y = #B at È
+  let X := š b
+  change #Y + #H = #V at X
+  let r : #V = #Y + #H := X.symm
+  let â : #D + #V = #A := by omega
+  change 2 * #V ≤ 3 * (len + 1) at ω
+  let Ú := ω
+  by_cases v7 : #H + 3 ≤ 2 * #Y
+  · let Ð : #H ≤ len := by omega
+    let ã : #I ≤ #(é A N) := Å ψ
+    let Ø : #H ≤ #(é A N) := by omega
+    let G := bw u b
+    change #B + #(é A N) ≤
+      #(À (N / 3 + 1) (2 * N / 3)) at G
+    let á : 3 * #(À (N / 3 + 1) (2 * N / 3)) ≤ N + 2 := by
       simp
       omega
     omega
-  have hmid : 2 * Y.card < H.card + 3 := by omega
-  change 6 * H.card < N + 144 at hcase3
-  have hnine : N / 9 ≤ len := by
-    change (N + 1) / 2 < 3 * V.card at htail
-    omega
-  have hsmall : ∀ x ∈ lowHalf A N, N / 9 < x := by
-    intro x hx
-    by_contra hn
-    exact not_mem_of_le_thirdSum_interval hP hsub hI (mem_lowHalf.mp hx).1
-      (by omega) (mem_lowHalf.mp hx).2
-  have hno3 : ∀ x ∈ lowHalf A N, 3 ∣ x → x ≤ N / 3 → False := by
-    intro x hx hx3 hxN
-    exact not_mem_three_of_le_thirdSum_interval hP hsub hI
-      (mem_lowHalf.mp hx).1 hx3 (by omega) (mem_lowHalf.mp hx).2
-  let C := stepThreeImage A N
-  let Cₗ := stepThreeImageLeft A N
-  let Cᵣ := stepThreeImageRight A N
-  have hCcard := stepThreeImage_card hP hno3
-  change C.card = (lowHalf A N).card at hCcard
-  have hCpart := card_stepThreeImage_left_add_right A N
-  change Cₗ.card + Cᵣ.card = C.card at hCpart
-  have hCLcap := stepThree_left_card_le hsmall hno3
-  change 36 * Cₗ.card ≤ N + 72 at hCLcap
-  have hLV := card_lowHalf_add_upperHalf hsub
-  change (lowHalf A N).card + V.card = A.card at hLV
-  by_cases hdone : 3 * A.card ≤ N + 300
-  · exact hdone.trans (by omega)
-  have hdense : 5 * N ≤ 24 * V.card + 20000 := by
-    rcases stepThree_image_dichotomy hP hsub hsmall with hright | hwhole
-    · change 2 * Cᵣ.card + H.card ≤ N / 3 + 12 at hright
-      rw [hVcard]
-      omega
-    · change C.card + H.card ≤ N / 4 + 24 at hwhole
-      have hYupper : 12 * Y.card ≤ N + 300 := by omega
-      have hAeq : A.card = C.card + V.card := by omega
-      apply False.elim
-      apply hdone
-      rw [hAeq, hVcard]
-      omega
-  have hVupper : 4 * V.card ≤ N + 200 := by omega
-  have hgap : 5 * N / 12 ≤ 3 * len + 2000 := by omega
-  have hDupper : ∀ z ∈ D, N < 2 * z → z % 2 = 0 ∧ z % 3 ≠ 0 := by
-    intro z hz hzN
-    exact centralRemainder_upper_spec hP hsub hno3 hz hzN
-  have hnotI {z : ℕ} (hzB : z ∈ B) : ¬(q ≤ z ∧ z < q + len) := by
-    intro hzrange
-    exact (Finset.disjoint_left.mp hdisjBI) hzB (mem_natAP_one_iff.mpr hzrange)
-  by_cases hlate : 5 * N / 12 < q
-  · let Bp := B.filter fun z ↦ z ≤ 5 * N / 12
-    let Bt := B.filter fun z ↦ 5 * N / 12 < z
-    let P := Bp.filter fun z ↦ z ≤ 3 * len
-    let E := Bp.filter fun z ↦ 3 * len < z
-    have hBpart := card_filter_le_add_gt B (5 * N / 12)
-    change Bp.card + Bt.card = B.card at hBpart
-    have hPpart := card_filter_le_add_gt Bp (3 * len)
-    change P.card + E.card = Bp.card at hPpart
-    have hPI : P ⊆ Icc (N / 3 + 1) (5 * N / 12) := by
-      intro z hz
-      have hz' := mem_filter.mp hz
-      have hzBp := mem_filter.mp hz'.1
-      have hzI := mem_Icc.mp (hBI hzBp.1)
-      exact mem_Icc.mpr ⟨hzI.1, hzBp.2⟩
-    have hP3 : ∀ z ∈ P, z % 3 ≠ 0 := by
-      intro z hz hz3
-      have hz' := mem_filter.mp hz
-      have hzB := (mem_filter.mp hz'.1).1
-      exact centralImage_not_three_below_interval hP hsub hI hzB
-        (Nat.dvd_of_mod_eq_zero hz3) hz'.2 (by
-          have hzBp := mem_filter.mp hz'.1
+  let Ù : 2 * #Y < #H + 3 := by omega
+  change 6 * #H < N + 144 at μ
+  let Õ : N / 9 ≤ len := by grind
+  let p : ∀ x ∈ Ô A N, N / 9 < x := by
+    intro x O
+    by_contra Ξ
+    exact iJ u b ψ (Ö.1 O).1
+      (by omega) (Ö.1 O).2
+  let ε : ∀ x ∈ Ô A N, 3 ∣ x → x ≤ N / 3 → False := by
+    intro x O Λ Á
+    exact cS u b ψ
+      (Ö.1 O).1 Λ (by omega) (Ö.1 O).2
+  let C := Ė A N
+  let Ρ := ġ A N
+  let Î := Ģ A N
+  let χ := gW u ε
+  change #C = #(Ô A N) at χ
+  let θ := dS A N
+  change #Ρ + #Î = #C at θ
+  let κ := jx p ε
+  change 36 * #Ρ ≤ N + 72 at κ
+  let Â := Ŗ b
+  change #(Ô A N) + #V = #A at Â
+  by_cases δ : 3 * #A ≤ N + 300
+  · omega
+  let Ò : 5 * N ≤ 24 * #V + 20000 := by
+    rcases jf u b p with τ | Ζ <;> grind
+  let Þ : 4 * #V ≤ N + 200 := by omega
+  let Ï : 5 * N / 12 ≤ 3 * len + 2000 := by omega
+  let e : ∀ z ∈ D, N < 2 * z → z % 2 = 0 ∧ z % 3 ≠ 0 := by
+    intro z c Θ
+    exact jj u b ε c Θ
+  have Α {z : ℕ} (J : z ∈ B) : ¬(q ≤ z ∧ z < q + len) := by
+    intro m
+    exact (Ë.1 l) J (dB.2 m)
+  by_cases w5 : 5 * N / 12 < q
+  · let Ε := Ů (λ z ↦ z ≤ 5 * N / 12) B
+    let Ι := Ů (λ z ↦ 5 * N / 12 < z) B
+    let P := Ů (λ z ↦ z ≤ 3 * len) Ε
+    let E := Ů (λ z ↦ 3 * len < z) Ε
+    let ρ := bj B (5 * N / 12)
+    change #Ε + #Ι = #B at ρ
+    let f := bj Ε (3 * len)
+    change #P + #E = #Ε at f
+    let w : P ⊆ À (N / 3 + 1) (5 * N / 12) := by
+      intro z c
+      let a := Ŋ.1 c
+      let y := Ŋ.1 a.1
+      let g := Ű.1 (Ν y.1)
+      exact Ű.2 ⟨g.1, y.2⟩
+    let v : ∀ z ∈ P, z % 3 ≠ 0 := by
+      intro z c α
+      let a := Ŋ.1 c
+      let J := (Ŋ.1 a.1).1
+      exact bQ u b ψ J
+        (qe α) a.2 (by
+          let y := Ŋ.1 a.1
           omega)
-    have hPcap := three_mul_card_nonthree_le hPI hP3
-    change 3 * P.card ≤ 2 * ((5 * N / 12 + 3) - (N / 3 + 1)) at hPcap
-    have hEI : E ⊆ Icc (3 * len + 1) (5 * N / 12) := by
-      grind (ematch := 2)
-    have hEcap := card_Icc_le hEI
-    change E.card ≤ (5 * N / 12 + 1) - (3 * len + 1) at hEcap
-    have hEsmall : E.card ≤ 2000 := by omega
-    have hBtI : Bt ⊆ Icc (5 * N / 12 + 1) (2 * N / 3) := by
-      grind (ematch := 2)
-    have hItail : I ⊆ Icc (5 * N / 12 + 1) (2 * N / 3) := by
-      intro z hz
-      have hzrange := mem_natAP_one_iff.mp hz
-      have hzI := mem_Icc.mp (hII hz)
-      exact mem_Icc.mpr ⟨by omega, hzI.2⟩
-    have htailpack := card_add_card_le_of_disjoint_subsets
-      (hdisjBI.mono (filter_subset _ _) subset_rfl) hBtI hItail
-    have htailcap := card_Icc_le
-      (S := Icc (5 * N / 12 + 1) (2 * N / 3)) (subset_rfl)
-    change Bt.card + I.card ≤ (Icc (5 * N / 12 + 1) (2 * N / 3)).card at htailpack
-    change (Icc (5 * N / 12 + 1) (2 * N / 3)).card ≤
-      (2 * N / 3 + 1) - (5 * N / 12 + 1) at htailcap
-    rw [hIcard] at htailpack
+    let j := c5 w v
+    change 3 * #P ≤ 2 * ((5 * N / 12 + 3) - (N / 3 + 1)) at j
+    let γ : E ⊆ À (3 * len + 1) (5 * N / 12) := by
+      grind
+    let i := ī γ
+    change #E ≤ (5 * N / 12 + 1) - (3 * len + 1) at i
+    let n : #E ≤ 2000 := by omega
+    let Q : Ι ⊆ À (5 * N / 12 + 1) (2 * N / 3) := by
+      grind
+    let ξ : I ⊆ À (5 * N / 12 + 1) (2 * N / 3) := by
+      intro z c
+      let m := dB.1 c
+      let g := Ű.1 (Ο c)
+      exact Ű.2 ⟨by omega, g.2⟩
+    let k := Ũ
+      (l.mono (Ä _ _) subset_rfl) Q ξ
+    let t := ī
+      (S := À (5 * N / 12 + 1) (2 * N / 3)) (subset_rfl)
+    change #Ι + #I ≤ #(À (5 * N / 12 + 1) (2 * N / 3)) at k
+    change #(À (5 * N / 12 + 1) (2 * N / 3)) ≤
+      (2 * N / 3 + 1) - (5 * N / 12 + 1) at t
+    rw [υ] at k
     omega
-  · have hq : q ≤ 5 * N / 12 := by omega
-    have hqgap : q ≤ 3 * len + 2000 := by omega
-    by_cases hcross : N < 2 * (q + len)
-    · let Dl := D.filter fun z ↦ z < q
-      let Dr := D.filter fun z ↦ q + len ≤ z
-      let P := Dl.filter fun z ↦ z ≤ 3 * len
-      let E := Dl.filter fun z ↦ 3 * len < z
-      have hDpart : Dl.card + Dr.card = D.card := by
-        have hd : Disjoint Dl Dr := by
-          rw [Finset.disjoint_left]
-          intro z hzl hzr
-          have hl := (mem_filter.mp hzl).2
-          have hr := (mem_filter.mp hzr).2
+  · let Ý : q ≤ 5 * N / 12 := by omega
+    let Ñ : q ≤ 3 * len + 2000 := by omega
+    by_cases v9 : N < 2 * (q + len)
+    · let T := Ů (λ z ↦ z < q) D
+      let Β := Ů (λ z ↦ q + len ≤ z) D
+      let P := Ů (λ z ↦ z ≤ 3 * len) T
+      let E := Ů (λ z ↦ 3 * len < z) T
+      let ο : #T + #Β = #D := by
+        let Μ : É T Β := by
+          rw [Ë]
+          intro z d M
+          let W := (Ŋ.1 d).2
+          let Ì := (Ŋ.1 M).2
           omega
-        have hu : Dl ∪ Dr = D := by
+        let Κ : T ∪ Β = D := by
           ext z
-          simp only [Dl, Dr, mem_union, mem_filter]
+          simp [T, Β, ĥ, Ŋ]
           constructor
           · rintro (h | h) <;> exact h.1
-          · intro hz
-            have hn := hnotI ((filter_subset _ _) hz)
-            by_cases hl : z < q
-            · exact Or.inl ⟨hz, hl⟩
-            · exact Or.inr ⟨hz, by omega⟩
-        rw [← card_union_of_disjoint hd, hu]
-      have hPpart := card_filter_le_add_gt Dl (3 * len)
-      change P.card + E.card = Dl.card at hPpart
-      have hPI : P ⊆ Icc (N / 3 + 1) (q - 1) := by
-        intro z hz
-        have hz' := mem_filter.mp hz
-        have hzl := mem_filter.mp hz'.1
-        have hzI := mem_Icc.mp (hDI hzl.1)
-        exact mem_Icc.mpr ⟨hzI.1, by omega⟩
-      have hP3 : ∀ z ∈ P, z % 3 ≠ 0 := by
-        intro z hz hz3
-        have hz' := mem_filter.mp hz
-        have hzl := mem_filter.mp hz'.1
-        exact centralImage_not_three_below_interval hP hsub hI
-          ((filter_subset _ _) hzl.1) (Nat.dvd_of_mod_eq_zero hz3)
-          hz'.2 (by have hzI := mem_Icc.mp (hDI hzl.1); omega)
-      have hPcap := three_mul_card_nonthree_le hPI hP3
-      change 3 * P.card ≤ 2 * ((q - 1 + 3) - (N / 3 + 1)) at hPcap
-      have hEI : E ⊆ Icc (3 * len + 1) (q - 1) := by
-        intro z hz
-        have hz' := mem_filter.mp hz
-        have hzl := mem_filter.mp hz'.1
-        exact mem_Icc.mpr ⟨by omega, by omega⟩
-      have hEcap := card_Icc_le hEI
-      change E.card ≤ (q - 1 + 1) - (3 * len + 1) at hEcap
-      have hEsmall : E.card ≤ 2000 := by omega
-      have hDrI : Dr ⊆ Icc (q + len) (2 * N / 3) := by
-        intro z hz
-        have hz' := mem_filter.mp hz
-        have hzI := mem_Icc.mp (hDI hz'.1)
-        exact mem_Icc.mpr ⟨hz'.2, hzI.2⟩
-      have hDreven : ∀ z ∈ Dr, z % 2 = 0 := by
-        intro z hz
-        have hz' := mem_filter.mp hz
-        exact (hDupper z hz'.1 (by omega)).1
-      have hDr3 : ∀ z ∈ Dr, z % 3 ≠ 0 := by
-        intro z hz
-        have hz' := mem_filter.mp hz
-        exact (hDupper z hz'.1 (by omega)).2
-      have hDrcap := six_mul_card_even_nonthree_le hDrI hDreven hDr3
-      change 6 * Dr.card ≤ 2 * ((2 * N / 3 + 6) - (q + len)) at hDrcap
+          · intro c
+            let Ξ := Α ((Ä _ _) c)
+            by_cases W : z < q
+            · exact ê ⟨c, W⟩
+            · exact ð ⟨c, by omega⟩
+        rw [← Ó Μ, Κ]
+      let f := bj T (3 * len)
+      change #P + #E = #T at f
+      let w : P ⊆ À (N / 3 + 1) (q - 1) := by
+        intro z c
+        let a := Ŋ.1 c
+        let d := Ŋ.1 a.1
+        let g := Ű.1 (s d.1)
+        exact Ű.2 ⟨g.1, by omega⟩
+      let v : ∀ z ∈ P, z % 3 ≠ 0 := by
+        intro z c α
+        let a := Ŋ.1 c
+        let d := Ŋ.1 a.1
+        exact bQ u b ψ
+          ((Ä _ _) d.1) (qe α)
+          a.2 (by let g := Ű.1 (s d.1); omega)
+      let j := c5 w v
+      change 3 * #P ≤ 2 * ((q - 1 + 3) - (N / 3 + 1)) at j
+      let γ : E ⊆ À (3 * len + 1) (q - 1) := by
+        intro z c
+        let a := Ŋ.1 c
+        let d := Ŋ.1 a.1
+        exact Ű.2 ⟨by omega, by omega⟩
+      let i := ī γ
+      change #E ≤ (q - 1 + 1) - (3 * len + 1) at i
+      let n : #E ≤ 2000 := by omega
+      let Ã : Β ⊆ À (q + len) (2 * N / 3) := by
+        intro z c
+        let a := Ŋ.1 c
+        let g := Ű.1 (s a.1)
+        exact Ű.2 ⟨a.2, g.2⟩
+      let η : ∀ z ∈ Β, z % 2 = 0 := by
+        intro z c
+        let a := Ŋ.1 c
+        exact (e z a.1 (by omega)).1
+      let Φ : ∀ z ∈ Β, z % 3 ≠ 0 := by
+        intro z c
+        let a := Ŋ.1 c
+        exact (e z a.1 (by omega)).2
+      let ι := ef Ã η Φ
+      change 6 * #Β ≤ 2 * ((2 * N / 3 + 6) - (q + len)) at ι
       omega
-    · have hnoncross : 2 * (q + len) ≤ N := by omega
-      let Dl := D.filter fun z ↦ z < q
-      let R := D.filter fun z ↦ q + len ≤ z
-      let P := Dl.filter fun z ↦ z ≤ 3 * len
-      let E := Dl.filter fun z ↦ 3 * len < z
-      let Dm := R.filter fun z ↦ 2 * z ≤ N
-      let Du := R.filter fun z ↦ N < 2 * z
-      have hDpart : Dl.card + R.card = D.card := by
-        have hd : Disjoint Dl R := by
-          rw [Finset.disjoint_left]
-          intro z hzl hzr
-          have hl := (mem_filter.mp hzl).2
-          have hr := (mem_filter.mp hzr).2
+    · let K : 2 * (q + len) ≤ N := by omega
+      let T := Ů (λ z ↦ z < q) D
+      let R := Ů (λ z ↦ q + len ≤ z) D
+      let P := Ů (λ z ↦ z ≤ 3 * len) T
+      let E := Ů (λ z ↦ 3 * len < z) T
+      let Η := Ů (λ z ↦ 2 * z ≤ N) R
+      let Δ := Ů (λ z ↦ N < 2 * z) R
+      let ο : #T + #R = #D := by
+        let Μ : É T R := by
+          rw [Ë]
+          intro z d M
+          let W := (Ŋ.1 d).2
+          let Ì := (Ŋ.1 M).2
           omega
-        have hu : Dl ∪ R = D := by
+        let Κ : T ∪ R = D := by
           ext z
-          simp only [Dl, R, mem_union, mem_filter]
+          simp [T, R, ĥ, Ŋ]
           constructor
           · rintro (h | h) <;> exact h.1
-          · intro hz
-            have hn := hnotI ((filter_subset _ _) hz)
-            by_cases hl : z < q
-            · exact Or.inl ⟨hz, hl⟩
-            · exact Or.inr ⟨hz, by omega⟩
-        rw [← card_union_of_disjoint hd, hu]
-      have hRpart : Dm.card + Du.card = R.card := by
-        simpa only [Dm, Du, not_le] using R.card_filter_add_card_filter_not (fun z => 2 * z ≤ N)
-      have hPpart := card_filter_le_add_gt Dl (3 * len)
-      change P.card + E.card = Dl.card at hPpart
-      have hPI : P ⊆ Icc (N / 3 + 1) (q - 1) := by
-        intro z hz
-        have hz' := mem_filter.mp hz
-        have hzl := mem_filter.mp hz'.1
-        have hzI := mem_Icc.mp (hDI hzl.1)
-        exact mem_Icc.mpr ⟨hzI.1, by omega⟩
-      have hP3 : ∀ z ∈ P, z % 3 ≠ 0 := by
-        intro z hz hz3
-        have hz' := mem_filter.mp hz
-        have hzl := mem_filter.mp hz'.1
-        exact centralImage_not_three_below_interval hP hsub hI
-          ((filter_subset _ _) hzl.1) (Nat.dvd_of_mod_eq_zero hz3)
-          hz'.2 (by have hzI := mem_Icc.mp (hDI hzl.1); omega)
-      have hPcap := three_mul_card_nonthree_le hPI hP3
-      change 3 * P.card ≤ 2 * ((q - 1 + 3) - (N / 3 + 1)) at hPcap
-      have hEI : E ⊆ Icc (3 * len + 1) (q - 1) := by
-        intro z hz
-        have hz' := mem_filter.mp hz
-        have hzl := mem_filter.mp hz'.1
-        exact mem_Icc.mpr ⟨by omega, by omega⟩
-      have hEcap := card_Icc_le hEI
-      change E.card ≤ (q - 1 + 1) - (3 * len + 1) at hEcap
-      have hEsmall : E.card ≤ 2000 := by omega
-      have hDmI : Dm ⊆ Icc (q + len) (N / 2) := by
-        intro z hz
-        have hz' := mem_filter.mp hz
-        have hzR := mem_filter.mp hz'.1
-        exact mem_Icc.mpr ⟨hzR.2, by omega⟩
-      have hDmcap := card_Icc_le hDmI
-      change Dm.card ≤ (N / 2 + 1) - (q + len) at hDmcap
-      have hDuI : Du ⊆ Icc (N / 2 + 1) (2 * N / 3) := by
-        intro z hz
-        have hz' := mem_filter.mp hz
-        have hzI := mem_Icc.mp (hDI ((filter_subset _ _) hz'.1))
-        exact mem_Icc.mpr ⟨by omega, hzI.2⟩
-      have hDueven : ∀ z ∈ Du, z % 2 = 0 := by
-        intro z hz
-        have hz' := mem_filter.mp hz
-        exact (hDupper z ((filter_subset _ _) hz'.1) hz'.2).1
-      have hDu3 : ∀ z ∈ Du, z % 3 ≠ 0 := by
-        intro z hz
-        have hz' := mem_filter.mp hz
-        exact (hDupper z ((filter_subset _ _) hz'.1) hz'.2).2
-      have hDucap := six_mul_card_even_nonthree_le hDuI hDueven hDu3
-      change 6 * Du.card ≤ 2 * ((2 * N / 3 + 6) - (N / 2 + 1)) at hDucap
+          · intro c
+            let Ξ := Α ((Ä _ _) c)
+            by_cases W : z < q
+            · exact ê ⟨c, W⟩
+            · exact ð ⟨c, by omega⟩
+        rw [← Ó Μ, Κ]
+      let Û : #Η + #Δ = #R := by
+        simpa [Η, Δ, not_le] using R.card_filter_add_card_filter_not (λ z ↦ 2 * z ≤ N)
+      let f := bj T (3 * len)
+      change #P + #E = #T at f
+      let w : P ⊆ À (N / 3 + 1) (q - 1) := by
+        intro z c
+        let a := Ŋ.1 c
+        let d := Ŋ.1 a.1
+        let g := Ű.1 (s d.1)
+        exact Ű.2 ⟨g.1, by omega⟩
+      let v : ∀ z ∈ P, z % 3 ≠ 0 := by
+        intro z c α
+        let a := Ŋ.1 c
+        let d := Ŋ.1 a.1
+        exact bQ u b ψ
+          ((Ä _ _) d.1) (qe α)
+          a.2 (by let g := Ű.1 (s d.1); omega)
+      let j := c5 w v
+      change 3 * #P ≤ 2 * ((q - 1 + 3) - (N / 3 + 1)) at j
+      let γ : E ⊆ À (3 * len + 1) (q - 1) := by
+        intro z c
+        let a := Ŋ.1 c
+        let d := Ŋ.1 a.1
+        exact Ű.2 ⟨by omega, by omega⟩
+      let i := ī γ
+      change #E ≤ (q - 1 + 1) - (3 * len + 1) at i
+      let n : #E ≤ 2000 := by omega
+      let Χ : Η ⊆ À (q + len) (N / 2) := by
+        intro z c
+        let a := Ŋ.1 c
+        let Ê := Ŋ.1 a.1
+        exact Ű.2 ⟨Ê.2, by omega⟩
+      let σ := ī Χ
+      change #Η ≤ (N / 2 + 1) - (q + len) at σ
+      let Z : Δ ⊆ À (N / 2 + 1) (2 * N / 3) := by
+        intro z c
+        let a := Ŋ.1 c
+        let g := Ű.1 (s ((Ä _ _) a.1))
+        exact Ű.2 ⟨by omega, g.2⟩
+      let ζ : ∀ z ∈ Δ, z % 2 = 0 := by
+        intro z c
+        let a := Ŋ.1 c
+        exact (e z ((Ä _ _) a.1) a.2).1
+      let U : ∀ z ∈ Δ, z % 3 ≠ 0 := by
+        intro z c
+        let a := Ŋ.1 c
+        exact (e z ((Ä _ _) a.1) a.2).2
+      let ν := ef Z ζ U
+      change 6 * #Δ ≤ 2 * ((2 * N / 3 + 6) - (N / 2 + 1)) at ν
       omega
-
-lemma caseThree_nonzero_step_three {A : Finset ℕ} {N a : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N)
-    (hV₁ : (upperHalfResidue A N 1).Nonempty)
-    (hV₂ : (upperHalfResidue A N 2).Nonempty)
-    (htail : (N + 1) / 2 < 3 * (upperHalf A N).card)
-    (hdom : 2 * (upperHalf A N).card ≤
-      3 * ((upperHalfResidue A N 1).card + (upperHalfResidue A N 2).card))
-    (hcase3 : 6 * (highThird A N).card < N + 144)
-    (ha3 : 3 ∣ a)
-    (hQ : natAP a 3 ((upperHalfResidue A N 1).card +
-      (upperHalfResidue A N 2).card - 1) ⊆
-        upperHalfResidue A N 1 + upperHalfResidue A N 2) :
-    3 * A.card ≤ N + 100000 := by
-  let len := (upperHalfResidue A N 1).card +
-    (upperHalfResidue A N 2).card - 1
-  have hp₁ : 0 < (upperHalfResidue A N 1).card := card_pos.mpr hV₁
-  have hp₂ : 0 < (upperHalfResidue A N 2).card := card_pos.mpr hV₂
-  have hlenpos : 0 < len := by dsimp [len]; omega
-  have hlen : 2 * (upperHalf A N).card ≤ 3 * (len + 1) := by
-    dsimp [len]
-    omega
-  have hI : natAP (a / 3) 1 len ⊆ thirdSumQuotient A N := by
-    apply stepThree_divided_interval ha3
-    simpa [len] using hQ
-  exact caseThree_step_three_interval hP hsub htail hcase3 hlenpos hlen hI
-
-lemma zero_AP_start_dvd_three {A : Finset ℕ} {N a d : ℕ}
-    (hV₀ : (upperHalfResidue A N 0).Nonempty)
-    (hQ : natAP a d (2 * (upperHalfResidue A N 0).card - 1) ⊆
-      upperHalfResidue A N 0 + upperHalfResidue A N 0) :
+lemma gS {A} {N a : ℕ}
+    (j : Γ A) (e : A ⊆ À 1 N)
+    (q : (ř (Â A N 1)))
+    (w : (ř (Â A N 2)))
+    (d : (N + 1) / 2 < 3 * #(Æ A N))
+    (h : 2 * #(Æ A N) ≤
+      3 * (#(Â A N 1) + #(Â A N 2)))
+    (c : 6 * #(Ç A N) < N + 144)
+    (g : 3 ∣ a)
+    (i : Í a 3 (#(Â A N 1) +
+      #(Â A N 2) - 1) ⊆
+        Â A N 1 + Â A N 2) :
+    3 * #A ≤ N + 100000 := by
+  let len := #(Â A N 1) +
+    #(Â A N 2) - 1
+  have B : 0 < #(Â A N 1) := card_pos.2 q
+  have C : 0 < #(Â A N 2) := card_pos.2 w
+  let b : 0 < len := by omega
+  let f : 2 * #(Æ A N) ≤ 3 * (len + 1) := by omega
+  let k : Í (a / 3) 1 len ⊆ é A N := by
+    apply jz g
+    simpa [len] using i
+  exact dg j e d c b f k
+lemma iU {A : Ψ ℕ} {N a d : ℕ}
+    (k : (ř (Â A N 0)))
+    (e : Í a d (2 * #(Â A N 0) - 1) ⊆
+      Â A N 0 + Â A N 0) :
     3 ∣ a := by
-  have hlen : 0 < 2 * (upperHalfResidue A N 0).card - 1 := by
-    have h0 := card_pos.mpr hV₀
-    omega
-  have ha : a ∈ upperHalfResidue A N 0 + upperHalfResidue A N 0 :=
-    hQ (mem_natAP.mpr ⟨0, hlen, by simp⟩)
-  obtain ⟨x, hx, y, hy, hxy⟩ := mem_add.mp ha
+  let b : 0 < 2 * #(Â A N 0) - 1 := by grind
+  let j : a ∈ Â A N 0 + Â A N 0 :=
+    e (Ü.2 ⟨0, b, by simp⟩)
+  let ⟨x, c, y, i, f⟩ := Ą.1 j
   subst a
-  rw [Nat.dvd_iff_mod_eq_zero, Nat.add_mod]
-  have hx3 := (mem_upperHalfResidue.mp hx).2
-  have hy3 := (mem_upperHalfResidue.mp hy).2
-  omega
-
-lemma zero_structural_step {A : Finset ℕ} {N a d : ℕ}
-    (hsub : A ⊆ Icc 1 N) (hN : 1000 ≤ N)
-    (hV₀ : (upperHalfResidue A N 0).Nonempty)
-    (htail : (N + 1) / 2 < 3 * (upperHalf A N).card)
-    (hdom : (upperHalf A N).card ≤
-      3 * (upperHalfResidue A N 0).card)
-    (hd : 0 < d)
-    (hQ : natAP a d (2 * (upperHalfResidue A N 0).card - 1) ⊆
-      upperHalfResidue A N 0 + upperHalfResidue A N 0)
-    (hres : InOneResidue
-      (upperHalfResidue A N 0 + upperHalfResidue A N 0) d) :
+  rw [Ð, ý]
+  simp_all
+lemma fQ {A : Ψ ℕ} {N a d : ℕ}
+    (j : A ⊆ À 1 N) (ξ : 1000 ≤ N)
+    (F : (ř (Â A N 0)))
+    (i : (N + 1) / 2 < 3 * #(Æ A N))
+    (n : #(Æ A N) ≤
+      3 * #(Â A N 0))
+    (τ : 0 < d)
+    (ζ : Í a d (2 * #(Â A N 0) - 1) ⊆
+      Â A N 0 + Â A N 0)
+    (c : ã
+      (Â A N 0 + Â A N 0) d) :
     d = 3 ∨ d = 6 ∨ d = 9 := by
-  let V := upperHalf A N
-  let V₀ := upperHalfResidue A N 0
-  have hV₀sub : V₀ ⊆ V := filter_subset _ _
-  have hV₀I : V₀ ⊆ Icc (N / 2 + 1) N :=
-    hV₀sub.trans (upperHalf_subset_interval hsub)
-  have hres₀ : InOneResidue V₀ d := inOneResidue_add_left hV₀ hres
-  obtain ⟨r, hr⟩ := hres₀
-  have hcap := mul_card_fixed_zmod_le r hV₀I hr
-  change d * V₀.card ≤ (N + d) - (N / 2 + 1) at hcap
-  change (N + 1) / 2 < 3 * V.card at htail
-  change V.card ≤ 3 * V₀.card at hdom
-  have hlarge : N / 18 + 1 ≤ V₀.card := by omega
-  have hp : 0 < V₀.card := card_pos.mpr hV₀
-  have hlen : 2 ≤ 2 * V₀.card - 1 := by omega
-  have hlenpos : 0 < 2 * V₀.card - 1 := by omega
-  have hlenone : 1 < 2 * V₀.card - 1 := by omega
-  have hqa : a ∈ V₀ + V₀ := hQ (mem_natAP.mpr ⟨0, hlenpos, by simp⟩)
-  have hqad : a + d ∈ V₀ + V₀ := by
-    apply hQ
-    exact mem_natAP.mpr ⟨1, hlenone, by simp⟩
-  have hthree : ∀ z ∈ V₀ + V₀, 3 ∣ z := by
-    intro z hz
-    obtain ⟨x, hx, y, hy, rfl⟩ := mem_add.mp hz
-    have hx3 := (mem_upperHalfResidue.mp hx).2
-    have hy3 := (mem_upperHalfResidue.mp hy).2
-    rw [Nat.dvd_iff_mod_eq_zero, Nat.add_mod]
+  let V := Æ A N
+  let C := Â A N 0
+  have D : C ⊆ V := Ä _ _
+  have G : C ⊆ À (N / 2 + 1) N :=
+    D.trans (Ď j)
+  have E : ã C d := Ĩ F c
+  obtain ⟨r, ν⟩ := E
+  have g := Û r G ν
+  change (N + 1) / 2 < 3 * #V at i
+  change #V ≤ 3 * #C at n
+  have h : N / 18 + 1 ≤ #C := by omega
+  have σ:= card_pos.2 F
+  have γ : 2 ≤ 2 * #C - 1 := by omega
+  have e : 0 < 2 * #C - 1 := by omega
+  have f : 1 < 2 * #C - 1 := by omega
+  have p : a ∈ C + C := ζ (Ü.2 ⟨0, e, by simp⟩)
+  have o : a + d ∈ C + C := by
+    apply ζ
+    exact Ü.2 ⟨1, f, by simp⟩
+  have b : ∀ z ∈ C + C, 3 ∣ z := by
+    intro z μ
+    obtain ⟨x, η, y, ι, rfl⟩ := Ą.1 μ
+    have θ := (æ.1 η).2
+    have κ := (æ.1 ι).2
+    rw [Ð, ý]
     omega
-  have h3a := hthree a hqa
-  have h3ad := hthree (a + d) hqad
-  have h3d : 3 ∣ d := by
-    obtain ⟨u, hu⟩ := h3a
-    obtain ⟨v, hv⟩ := h3ad
-    exact ⟨v - u, by omega⟩
-  have hdlt : d < 12 := by
+  have s := b a p
+  have m := b (a + d) o
+  have w : 3 ∣ d := by omega
+  have δ : d < 12 := by
     by_contra hn
-    have hd12 : 12 ≤ d := by omega
-    obtain ⟨k, hk⟩ : ∃ k, V₀.card = k + 1 :=
-      Nat.exists_eq_succ_of_ne_zero (card_ne_zero.mpr hV₀)
-    have hspan : d * k ≤ N - (N / 2 + 1) := by
-      rw [hk, Nat.mul_add, Nat.mul_one] at hcap
-      have heq : (N + d) - (N / 2 + 1) = N - (N / 2 + 1) + d := by omega
-      rw [heq] at hcap
+    have l : 12 ≤ d := by omega
+    obtain ⟨k, α⟩ : ∃ k, #C = k + 1 :=
+      cB (card_ne_zero.2 F)
+    have t : d * k ≤ N - (N / 2 + 1) := by
+      rw [α, Ĥ, qD] at g
+      have q : (N + d) - (N / 2 + 1) = N - (N / 2 + 1) + d := by omega
+      rw [q] at g
       omega
-    have hmul : 12 * k ≤ d * k := Nat.mul_le_mul_right k hd12
-    rw [hk] at hlarge
+    have β:= Õ k l
+    rw [α] at h
     omega
-  obtain ⟨k, hk⟩ := h3d
-  have hklt : k < 4 := by nlinarith
-  interval_cases k <;> omega
-
-lemma zero_step_nine_start_nonzero {A : Finset ℕ} {N a : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N)
-    (hN : 1000 ≤ N)
-    (hV₀ : (upperHalfResidue A N 0).Nonempty)
-    (htail : (N + 1) / 2 < 3 * (upperHalf A N).card)
-    (hdom : (upperHalf A N).card ≤
-      3 * (upperHalfResidue A N 0).card)
-    (ha3 : 3 ∣ a)
-    (hQ : natAP a 9 (2 * (upperHalfResidue A N 0).card - 1) ⊆
-      upperHalfResidue A N 0 + upperHalfResidue A N 0)
-    (hres : InOneResidue
-      (upperHalfResidue A N 0 + upperHalfResidue A N 0) 9) :
+  obtain ⟨k, α⟩ := w
+  omega
+lemma jG {A : Ψ ℕ} {N a : ℕ}
+    (H : Γ A) (p : A ⊆ À 1 N)
+    (J : 1000 ≤ N)
+    (Q : (ř (Â A N 0)))
+    (l : (N + 1) / 2 < 3 * #(Æ A N))
+    (t : #(Æ A N) ≤
+      3 * #(Â A N 0))
+    (E : 3 ∣ a)
+    (C : Í a 9 (2 * #(Â A N 0) - 1) ⊆
+      Â A N 0 + Â A N 0)
+    (e : ã
+      (Â A N 0 + Â A N 0) 9) :
     (a / 3) % 3 ≠ 0 := by
-  let V := upperHalf A N
-  let V₀ := upperHalfResidue A N 0
-  change (a / 3) % 3 ≠ 0
-  intro ha0
-  have hp : 0 < V₀.card := card_pos.mpr hV₀
-  have hlenpos : 0 < 2 * V₀.card - 1 := by omega
-  have hqa : a ∈ V₀ + V₀ := by
-    apply hQ
-    exact mem_natAP.mpr ⟨0, hlenpos, by simp⟩
-  obtain ⟨u, hu, v, hv, huv⟩ := mem_add.mp hqa
-  have ha9 : 9 ∣ a := by
-    omega
-  have hsum9 : (u + v) % 9 = 0 := by
-    rw [huv]
-    exact Nat.dvd_iff_mod_eq_zero.mp ha9
-  have hres₀ : InOneResidue V₀ 9 := inOneResidue_add_left hV₀ hres
-  obtain ⟨r, hr⟩ := hres₀
-  have hdiv9 : ∀ x ∈ V₀, 9 ∣ x := by
-    intro x hx
-    have hxu : x % 9 = u % 9 :=
-      (ZMod.natCast_eq_natCast_iff x u 9).mp ((hr x hx).trans (hr u hu).symm)
-    have hvu : v % 9 = u % 9 :=
-      (ZMod.natCast_eq_natCast_iff v u 9).mp ((hr v hv).trans (hr u hu).symm)
-    have hx3 : x % 3 = 0 := by
-      simpa using (mem_upperHalfResidue.mp hx).2
-    have hu3 : u % 3 = 0 := by
-      simpa using (mem_upperHalfResidue.mp hu).2
-    have hxrem3 : x % 9 % 3 = 0 := by
-      rw [Nat.mod_mod_of_dvd x (by norm_num : 3 ∣ 9)]
-      exact hx3
-    have hurem3 : u % 9 % 3 = 0 := by
-      rw [Nat.mod_mod_of_dvd u (by norm_num : 3 ∣ 9)]
-      exact hu3
-    have hxlt := Nat.mod_lt x (by omega : 0 < 9)
-    have hult := Nat.mod_lt u (by omega : 0 < 9)
-    have hvlt := Nat.mod_lt v (by omega : 0 < 9)
-    rw [Nat.add_mod] at hsum9
-    rw [Nat.dvd_iff_mod_eq_zero]
+  let V := Æ A N
+  let O := Â A N 0
+  intro ω
+  have K : 0 < #O := card_pos.2 Q
+  have f : 0 < 2 * #O - 1 := by omega
+  have ε : a ∈ O + O := by
+    apply C
+    exact Ü.2 ⟨0, f, by simp⟩
+  obtain ⟨u, θ, v, ψ, ξ⟩ := Ą.1 ε
+  have ο : 9 ∣ a := by
+    grind
+  have i : (u + v) % 9 = 0 := by omega
+  have P : ã O 9 := Ĩ Q e
+  obtain ⟨r, γ⟩ := P
+  have c : ∀ x ∈ O, 9 ∣ x := by
+    intro x L
+    have B : x % 9 = u % 9 :=
+      (Ò x u 9).1 ((γ x L).trans (γ u θ).symm)
+    have D : v % 9 = u % 9 :=
+      (Ò v u 9).1 ((γ v ψ).trans (γ u θ).symm)
+    have ι : x % 3 = 0 := by
+      simpa using (æ.1 L).2
+    have η : u % 3 = 0 := by
+      simpa using (æ.1 θ).2
+    have β : x % 9 % 3 = 0 := by
+      rw [e1 x (by norm_num : 3 ∣ 9)]
+      exact ι
+    have δ : u % 9 % 3 = 0 := by
+      rw [e1 u (by norm_num : 3 ∣ 9)]
+      exact η
+    have υ := á x (by omega : 0 < 9)
+    have σ := á u (by omega : 0 < 9)
+    have τ := á v (by omega : 0 < 9)
+    rw [ý] at i
+    rw [Ð]
     interval_cases x % 9 <;> interval_cases u % 9 <;>
       interval_cases v % 9 <;> omega
-  let W := V₀.image fun x ↦ x / 9
-  have hV₀sub : V₀ ⊆ A :=
-    (filter_subset _ _).trans (ratSection_subset A N 1 2 1 1)
-  have hPW : IsForbiddenTripleFree W := by
-    exact (hP.mono hV₀sub).map_div (by omega) hdiv9
-  have hWcard : W.card = V₀.card := by
-    apply card_image_iff.mpr
-    exact div_injOn_residue (r := 0) (q := 9) (by omega) fun x hx ↦
-      Nat.dvd_iff_mod_eq_zero.mp (hdiv9 x hx)
-  have hWne : W.Nonempty := hV₀.image _
-  have hWI : W ⊆ Icc (N / 18 + 1) (N / 9) := by
-    intro z hz
-    obtain ⟨x, hx, rfl⟩ := mem_image.mp hz
-    have hxV := mem_upperHalf.mp (mem_upperHalfResidue.mp hx).1
-    have hxmul := Nat.mul_div_cancel' (hdiv9 x hx)
-    apply mem_Icc.mpr
-    constructor
-    · omega
-    · exact Nat.div_le_div_right (mem_Icc.mp (hsub hxV.1)).2
-  let s := W.min' hWne
-  have hsW : s ∈ W := W.min'_mem hWne
-  have hleast : ∀ x ∈ W, s ≤ x := fun x hx ↦ W.min'_le x hx
-  have hsI := mem_Icc.mp (hWI hsW)
-  have hspos : 0 < s := by omega
-  have hWs : W ⊆ Icc s (N / 9) := by
-    intro x hx
-    exact mem_Icc.mpr ⟨hleast x hx, (mem_Icc.mp (hWI hx)).2⟩
-  have hposition := card_Icc_le hWs
-  have htop : ∀ x ∈ W, x ≤ 2 * s := by
-    intro x hx
-    have hxI := mem_Icc.mp (hWI hx)
-    omega
-  have hdecomp : W = {s} ∪ firstBlock W s := by
+  let W := O.image λ x ↦ x / 9
+  have M : O ⊆ A :=
+    (ň (Ä _ _) (gk A N 1 2 1 1))
+  have ν : Γ W := by
+    exact (H.mono M).q8 (by omega) c
+  have y : #W = #O := by
+    apply Ŝ.2
+    exact i3 (r := 0) (q := 9) (by omega) λ x L ↦
+      Ð.1 (c x L)
+  have h : ř W := Q.image _
+  have n : W ⊆ À (N / 18 + 1) (N / 9) := by
+    intro z F
+    obtain ⟨x, L, rfl⟩ := ű.1 F
+    have κ := ñ.1 (æ.1 L).1
+    have ζ := Ŵ (c x L)
+    apply Ű.2
+    constructor <;> omega
+  let s := W.min' h
+  have k : s ∈ W := W.min'_mem h
+  have d : ∀ x ∈ W, s ≤ x := λ x L ↦ W.min'_le x L
+  have G := Ű.1 (n k)
+  have m : 0 < s := by omega
+  have μ : W ⊆ À s (N / 9) := by
+    intro x L
+    exact Ű.2 ⟨d x L, (Ű.1 (n L)).2⟩
+  have b := ī μ
+  have o : ∀ x ∈ W, x ≤ 2 * s := by
+    intro x L
+    have χ := Ű.1 (n L)
+    grind
+  have w : W = {s} ∪ č W s := by
     ext x
-    simp only [mem_union, mem_singleton, mem_firstBlock]
+    simp [ĥ, al, ş]
     constructor
-    · intro hx
-      by_cases hxs : x = s
-      · exact Or.inl hxs
-      · exact Or.inr ⟨hx, by have := hleast x hx; omega, htop x hx⟩
-    · rintro (rfl | hx)
-      · exact hsW
-      · exact hx.1
-  have hdisj : Disjoint ({s} : Finset ℕ) (firstBlock W s) := by
-    rw [Finset.disjoint_left]
-    intro x hxs hx
-    simp only [mem_singleton] at hxs
-    subst x
-    have := (mem_firstBlock.mp hx).2.1
-    omega
-  have hcardDecomp : W.card = 1 + (firstBlock W s).card := by
-    grind (ematch := 2)
-  have hfirst := two_mul_card_firstBlock_le hPW hsW hspos
-  change V.card ≤ 3 * V₀.card at hdom
-  change (N + 1) / 2 < 3 * V.card at htail
-  change W.card ≤ (N / 9 + 1) - s at hposition
-  omega
-
-lemma caseThree_zero_step_nine {A : Finset ℕ} {N C a : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N)
-    (hN : 1000 ≤ N)
-    (hV₀ : (upperHalfResidue A N 0).Nonempty)
-    (htail : (N + 1) / 2 < 3 * (upperHalf A N).card)
-    (hdom : (upperHalf A N).card ≤
-      3 * (upperHalfResidue A N 0).card)
-    (ha3 : 3 ∣ a)
-    (hQ : natAP a 9 (2 * (upperHalfResidue A N 0).card - 1) ⊆
-      upperHalfResidue A N 0 + upperHalfResidue A N 0)
-    (hres : InOneResidue
-      (upperHalfResidue A N 0 + upperHalfResidue A N 0) 9)
-    (hind : CoarseBound C (N / 6)
-      ((divisibleInitial A N 3 2).image fun x ↦ x / 3)) :
-    CoarseBound C N A := by
-  let V := upperHalf A N
-  let V₀ := upperHalfResidue A N 0
-  let len := 2 * V₀.card - 1
-  change V.card ≤ 3 * V₀.card at hdom
-  change (N + 1) / 2 < 3 * V.card at htail
-  have hp : 0 < V₀.card := card_pos.mpr hV₀
-  have hres₀ : InOneResidue V₀ 9 := inOneResidue_add_left hV₀ hres
-  obtain ⟨r, hr⟩ := hres₀
-  have hV₀I : V₀ ⊆ Icc (N / 2 + 1) N :=
-    (filter_subset _ _).trans (upperHalf_subset_interval hsub)
-  have hcap := mul_card_fixed_zmod_le r hV₀I hr
-  change 9 * V₀.card ≤ (N + 9) - (N / 2 + 1) at hcap
-  have hVcap : 6 * V.card ≤ N + 18 := by omega
-  have hlen : N / 9 ≤ len := by dsimp [len]; omega
-  have hat := zero_step_nine_start_nonzero hP hsub hN hV₀ htail hdom ha3 hQ hres
-  have hQsub : natAP (a / 3) 3 len ⊆ thirdSumQuotient A N := by
-    intro z hz
-    obtain ⟨j, hj, hz⟩ := mem_natAP.mp hz
-    apply mem_quotientPart.mpr
+    · intro L
+      by_cases j : x = s
+      · exact ê j
+      · exact ð ⟨L, by have := d x L; omega, o x L⟩
+    · grind
+  have ρ : É ({s} : Ψ ℕ) (č W s) := by simp
+  have g : #W = 1 + #(č W s) := by
+    grind
+  have α := dt ν k m
+  grind
+lemma f8 {A} {N C a : ℕ}
+    (q : Γ A) (b : A ⊆ À 1 N)
+    (s : 1000 ≤ N)
+    (E : (ř (Â A N 0)))
+    (d : (N + 1) / 2 < 3 * #(Æ A N))
+    (f : #(Æ A N) ≤
+      3 * #(Â A N 0))
+    (e : 3 ∣ a)
+    (t : Í a 9 (2 * #(Â A N 0) - 1) ⊆
+      Â A N 0 + Â A N 0)
+    (c : ã
+      (Â A N 0 + Â A N 0) 9)
+    (l : ą C (N / 6)
+      ((ô A N 3 2).image λ x ↦ x / 3)) :
+    ą C N A := by
+  let V := Æ A N
+  let D := Â A N 0
+  let len := 2 * #D - 1
+  change #V ≤ 3 * #D at f
+  change (N + 1) / 2 < 3 * #V at d
+  let w:= card_pos.2 E
+  have B : ã D 9 := Ĩ E c
+  let ⟨r, v⟩ := B
+  have F : D ⊆ À (N / 2 + 1) N :=
+    (ň (Ä _ _) (Ď b))
+  let m := Û r F v
+  change 9 * #D ≤ (N + 9) - (N / 2 + 1) at m
+  let h : 6 * #V ≤ N + 18 := by omega
+  let k : N / 9 ≤ len := by omega
+  let i : Í (a / 3) 3 len ⊆ é A N := by
+    intro z p
+    let ⟨j, u, p⟩ := Ü.1 p
+    apply Ľ.2
     refine ⟨a + 9 * j, ?_, ?_, ?_⟩
-    · apply mem_zmodFiber.mpr
+    · apply Ê.2
       constructor
-      · apply Finset.add_subset_add
-          (show V₀ ⊆ upperHalf A N from filter_subset _ _)
-          (show V₀ ⊆ upperHalf A N from filter_subset _ _)
-        apply hQ
-        exact mem_natAP.mpr ⟨j, hj, rfl⟩
-      · rw [ZMod.natCast_eq_zero_iff]
+      · apply Ś
+          (show D ⊆ Æ A N from Ä _ _)
+          (show D ⊆ Æ A N from Ä _ _)
+        apply t
+        exact Ü.2 ⟨j, u, rfl⟩
+      · rw [â]
         exact ⟨a / 3 + 3 * j, by
-          have := Nat.mul_div_cancel' ha3
+          have := Ŵ e
           omega⟩
-    · exact ⟨a / 3 + 3 * j, by
-        have := Nat.mul_div_cancel' ha3
-        omega⟩
-    · have heq : a + 9 * j = 3 * (a / 3 + 3 * j) := by
-        have := Nat.mul_div_cancel' ha3
-        omega
-      rw [heq]
-      simpa using hz
-  have hZcap := caseThree_step_nine_nonzero_low_nonthree_data
-    hP hsub hlen hat hQsub
-  exact caseThree_step_nine_nonzero_data hP hsub hN hVcap hZcap hind
-
-lemma caseThree_zero_step_six {A : Finset ℕ} {N a : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N)
-    (hV₀ : (upperHalfResidue A N 0).Nonempty)
-    (hdom : (upperHalf A N).card ≤
-      3 * (upperHalfResidue A N 0).card)
-    (ha3 : 3 ∣ a)
-    (hQ : natAP a 6 (2 * (upperHalfResidue A N 0).card - 1) ⊆
-      upperHalfResidue A N 0 + upperHalfResidue A N 0)
-    (hres : InOneResidue
-      (upperHalfResidue A N 0 + upperHalfResidue A N 0) 6) :
-    3 * A.card ≤ N + 18 := by
-  let V := upperHalf A N
-  let V₀ := upperHalfResidue A N 0
-  let len := 2 * V₀.card - 1
-  change V.card ≤ 3 * V₀.card at hdom
-  have hp : 0 < V₀.card := card_pos.mpr hV₀
-  have hres₀ : InOneResidue V₀ 6 := inOneResidue_add_left hV₀ hres
-  obtain ⟨r, hr⟩ := hres₀
-  have hV₀I : V₀ ⊆ Icc (N / 2 + 1) N :=
-    (filter_subset _ _).trans (upperHalf_subset_interval hsub)
-  have hcap := mul_card_fixed_zmod_le r hV₀I hr
-  change 6 * V₀.card ≤ (N + 6) - (N / 2 + 1) at hcap
-  have hVcap : 4 * V.card ≤ N + 12 := by omega
-  have hdomlen : 2 * V.card ≤ 3 * len + 3 := by
-    dsimp [len]
-    omega
-  have hoddcover : V.card ≤ len + V₀.card + 1 := by
-    dsimp [len]
-    omega
-  have hQsub : natAP (a / 3) 2 len ⊆ thirdSumQuotient A N := by
-    intro z hz
-    obtain ⟨j, hj, hz⟩ := mem_natAP.mp hz
-    apply mem_quotientPart.mpr
+    · omega
+    · omega
+  exact i1 q b s h (di q b k (jG q b s E d f e t c) i) l
+lemma fD {A} {N a : ℕ}
+    (q : Γ A) (e : A ⊆ À 1 N)
+    (F : (ř (Â A N 0)))
+    (k : #(Æ A N) ≤
+      3 * #(Â A N 0))
+    (f : 3 ∣ a)
+    (p : Í a 6 (2 * #(Â A N 0) - 1) ⊆
+      Â A N 0 + Â A N 0)
+    (d : ã
+      (Â A N 0 + Â A N 0) 6) :
+    3 * #A ≤ N + 18 := by
+  let V := Æ A N
+  let B := Â A N 0
+  let len := 2 * #B - 1
+  change #V ≤ 3 * #B at k
+  have C : ã B 6 := Ĩ F d
+  let ⟨r, n⟩ := C
+  have E : B ⊆ À (N / 2 + 1) N :=
+    (ň (Ä _ _) (Ď e))
+  let i := Û r E n
+  change 6 * #B ≤ (N + 6) - (N / 2 + 1) at i
+  let h : 4 * #V ≤ N + 12 := by omega
+  let c : 2 * #V ≤ 3 * len + 3 := by omega
+  let b : #V ≤ len + #B + 1 := by omega
+  let g : Í (a / 3) 2 len ⊆ é A N := by
+    intro z l
+    let ⟨j, o, l⟩ := Ü.1 l
+    apply Ľ.2
     refine ⟨a + 6 * j, ?_, ?_, ?_⟩
-    · apply mem_zmodFiber.mpr
+    · apply Ê.2
       constructor
-      · apply Finset.add_subset_add
-          (show V₀ ⊆ upperHalf A N from filter_subset _ _)
-          (show V₀ ⊆ upperHalf A N from filter_subset _ _)
-        apply hQ
-        exact mem_natAP.mpr ⟨j, hj, rfl⟩
-      · rw [ZMod.natCast_eq_zero_iff]
+      · apply Ś
+          (show B ⊆ Æ A N from Ä _ _)
+          (show B ⊆ Æ A N from Ä _ _)
+        apply p
+        exact Ü.2 ⟨j, o, rfl⟩
+      · rw [â]
         exact ⟨a / 3 + 2 * j, by
-          have := Nat.mul_div_cancel' ha3
+          have := Ŵ f
           omega⟩
-    · exact ⟨a / 3 + 2 * j, by
-        have := Nat.mul_div_cancel' ha3
-        omega⟩
-    · have heq : a + 6 * j = 3 * (a / 3 + 2 * j) := by
-        have := Nat.mul_div_cancel' ha3
-        omega
-      rw [heq]
-      simpa using hz
-  exact caseThree_step_six_data hP hsub hVcap hdomlen hoddcover hQsub
-
-lemma caseThree_zero_step_three {A : Finset ℕ} {N a : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N)
-    (hV₀ : (upperHalfResidue A N 0).Nonempty)
-    (htail : (N + 1) / 2 < 3 * (upperHalf A N).card)
-    (hdom : (upperHalf A N).card ≤
-      3 * (upperHalfResidue A N 0).card)
-    (hcase3 : 6 * (highThird A N).card < N + 144)
-    (ha3 : 3 ∣ a)
-    (hQ : natAP a 3 (2 * (upperHalfResidue A N 0).card - 1) ⊆
-      upperHalfResidue A N 0 + upperHalfResidue A N 0) :
-    3 * A.card ≤ N + 100000 := by
-  let V := upperHalf A N
-  let V₀ := upperHalfResidue A N 0
-  let len := 2 * V₀.card - 1
-  change V.card ≤ 3 * V₀.card at hdom
-  have hp : 0 < V₀.card := card_pos.mpr hV₀
-  have hlenpos : 0 < len := by dsimp [len]; omega
-  have hlen : 2 * V.card ≤ 3 * (len + 1) := by
-    dsimp [len]
-    omega
-  have hI : natAP (a / 3) 1 len ⊆ thirdSumQuotient A N := by
-    intro z hz
-    obtain ⟨j, hj, hz⟩ := mem_natAP.mp hz
-    apply mem_quotientPart.mpr
+    · omega
+    · omega
+  exact e0 q e h c b g
+lemma iq {A} {N a : ℕ}
+    (n : Γ A) (f : A ⊆ À 1 N)
+    (B : (ř (Â A N 0)))
+    (d : (N + 1) / 2 < 3 * #(Æ A N))
+    (g : #(Æ A N) ≤
+      3 * #(Â A N 0))
+    (c : 6 * #(Ç A N) < N + 144)
+    (e : 3 ∣ a)
+    (m : Í a 3 (2 * #(Â A N 0) - 1) ⊆
+      Â A N 0 + Â A N 0) :
+    3 * #A ≤ N + 100000 := by
+  let V := Æ A N
+  let k := Â A N 0
+  let len := 2 * #k - 1
+  change #V ≤ 3 * #k at g
+  let p : 0 < #k := card_pos.2 B
+  let b : 0 < len := by omega
+  let h : 2 * #V ≤ 3 * (len + 1) := by omega
+  let o : Í (a / 3) 1 len ⊆ é A N := by
+    intro z i
+    let ⟨j, l, i⟩ := Ü.1 i
+    apply Ľ.2
     refine ⟨a + 3 * j, ?_, ?_, ?_⟩
-    · apply mem_zmodFiber.mpr
+    · apply Ê.2
       constructor
-      · apply Finset.add_subset_add
-          (show V₀ ⊆ upperHalf A N from filter_subset _ _)
-          (show V₀ ⊆ upperHalf A N from filter_subset _ _)
-        apply hQ
-        exact mem_natAP.mpr ⟨j, hj, rfl⟩
-      · rw [ZMod.natCast_eq_zero_iff]
+      · apply Ś
+          (show k ⊆ Æ A N from Ä _ _)
+          (show k ⊆ Æ A N from Ä _ _)
+        apply m
+        exact Ü.2 ⟨j, l, rfl⟩
+      · rw [â]
         exact ⟨a / 3 + j, by
-          have := Nat.mul_div_cancel' ha3
+          have := Ŵ e
           omega⟩
-    · exact ⟨a / 3 + j, by
-        have := Nat.mul_div_cancel' ha3
-        omega⟩
-    · have heq : a + 3 * j = 3 * (a / 3 + j) := by
-        have := Nat.mul_div_cancel' ha3
-        omega
-      rw [heq]
-      simpa using hz
-  exact caseThree_step_three_interval hP hsub htail hcase3 hlenpos hlen hI
-
-lemma three_pow_ne_two_three_pow {A : Finset ℕ} (hP : IsForbiddenTripleFree A)
-    {a b i j : ℕ} (ha : a ∈ A) (hb : b ∈ A) (hapos : 0 < a)
-    (hbpos : 0 < b) : 3 ^ i * a ≠ 2 * (3 ^ j * b) := by
-  intro heq
-  rcases le_total i j with hij | hji
-  · have hp : 3 ^ j = 3 ^ i * 3 ^ (j - i) := by
-      rw [← pow_add, Nat.add_sub_of_le hij]
-    rw [hp, mul_assoc, ← mul_assoc 2 (3 ^ i), mul_comm 2 (3 ^ i),
-      mul_assoc] at heq
-    have hcancel : a = 2 * (3 ^ (j - i) * b) :=
-      Nat.eq_of_mul_eq_mul_left (Nat.pow_pos (by omega : 0 < 3)) heq
-    have hba : b < a := by
-      have hp1 : 1 ≤ 3 ^ (j - i) :=
-        Nat.one_le_iff_ne_zero.mpr (pow_ne_zero _ (by omega))
+    · omega
+    · omega
+  exact dg n f d c b h o
+lemma co {A : Ψ ℕ} (q : Γ A)
+    {a b i j} (s : a ∈ A) (l : b ∈ A) (p : 0 < a)
+    (r : 0 < b) : 3 ^ i * a ≠ 2 * (3 ^ j * b) := by
+  intro d
+  rcases le_total i j with n | hji
+  · let o : 3 ^ j = 3 ^ i * 3 ^ (j - i) := by
+      rw [← pow_add, aP n]
+    rw [o, ĉ, ← ĉ 2 (3 ^ i), î 2 (3 ^ i),
+      ĉ] at d
+    let c : a = 2 * (3 ^ (j - i) * b) :=
+      ē (bC (by omega : 0 < 3)) d
+    let f : b < a := by
+      let u : 1 ≤ 3 ^ (j - i) :=
+        qM.2 (pow_ne_zero _ (by omega))
       nlinarith
-    apply hP.not_dvd_of_lt hb ha hba
-    exact ⟨2 * 3 ^ (j - i), by simpa [mul_assoc, mul_comm, mul_left_comm]
-      using hcancel⟩
-  · by_cases heqij : i = j
+    apply q.q5 l s f
+    exact ⟨2 * 3 ^ (j - i), by simpa [ĉ, î, mul_left_comm]
+      using c⟩
+  · by_cases e : i = j
     · subst i
-      have heq' : 3 ^ j * a = 3 ^ j * (2 * b) := by
-        simpa [mul_assoc, mul_comm, mul_left_comm] using heq
-      have := Nat.eq_of_mul_eq_mul_left (Nat.pow_pos (by omega : 0 < 3)) heq'
-      have hba : b < a := by nlinarith
-      apply hP.not_dvd_of_lt hb ha hba
+      let h : 3 ^ j * a = 3 ^ j * (2 * b) := by grind
+      have := ē (bC (by omega : 0 < 3)) h
+      let f : b < a := by nlinarith
+      apply q.q5 l s f
       exact ⟨2, by omega⟩
-    · have hji' : j < i := lt_of_le_of_ne hji (Ne.symm heqij)
-      have hp : 3 ^ i = 3 ^ j * 3 ^ (i - j) := by
-        rw [← pow_add, Nat.add_sub_of_le hji]
-      rw [hp, mul_assoc, ← mul_assoc 2 (3 ^ j), mul_comm 2 (3 ^ j),
-        mul_assoc] at heq
-      have hcancel : 3 ^ (i - j) * a = 2 * b :=
-        Nat.eq_of_mul_eq_mul_left (Nat.pow_pos (by omega : 0 < 3)) heq
-      have hpow : 3 ≤ 3 ^ (i - j) := by
-        have hd : 0 < i - j := Nat.sub_pos_of_lt hji'
-        obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt hd)
-        rw [hk, pow_succ]
+    · let g:= lt_of_le_of_ne hji (Ne.symm e)
+      let o : 3 ^ i = 3 ^ j * 3 ^ (i - j) := by
+        rw [← pow_add, aP hji]
+      rw [o, ĉ, ← ĉ 2 (3 ^ j), î 2 (3 ^ j),
+        ĉ] at d
+      let c : 3 ^ (i - j) * a = 2 * b :=
+        ē (bC (by omega : 0 < 3)) d
+      let t : 3 ≤ 3 ^ (i - j) := by
+        let ⟨k, w⟩ := cB (de (kg g))
+        rw [w, aX]
         have : 1 ≤ 3 ^ k :=
-          Nat.one_le_iff_ne_zero.mpr (pow_ne_zero _ (by omega))
+          qM.2 (pow_ne_zero _ (by omega))
         nlinarith
-      have hab : a < b := by nlinarith
-      apply hP.not_dvd_two_mul ha hb hab
-      exact ⟨3 ^ (i - j), by simpa [mul_comm] using hcancel.symm⟩
-
-noncomputable def tripleHalfBase (A : Finset ℕ) (N : ℕ) : Finset ℕ :=
-  (lowHalf A N).image (scaledMove 1 N 6)
-
-def tripleHalfAdjust (N z : ℕ) : ℕ := if 9 * z ≤ 2 * N then 2 * z else z
-
-noncomputable def tripleHalfImage (A : Finset ℕ) (N : ℕ) : Finset ℕ :=
-  (tripleHalfBase A N).image (tripleHalfAdjust N)
-
-lemma tripleHalfBase_card {A : Finset ℕ} {N : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N) :
-    (tripleHalfBase A N).card = (lowHalf A N).card := by
-  apply card_image_iff.mpr
-  apply scaledMove_injOn (hP.mono (filter_subset _ _))
-  intro a ha
-  exact hP.pos_of_mem hsub (mem_lowHalf.mp ha).1
-
-lemma tripleHalfBase_subset {A : Finset ℕ} {N : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N) :
-    tripleHalfBase A N ⊆ Icc (N / 6 + 1) (N / 2) := by
-  intro z hz
-  obtain ⟨a, ha, rfl⟩ := mem_image.mp hz
-  have ha' := mem_lowHalf.mp ha
-  have hapos := hP.pos_of_mem hsub ha'.1
-  have hlo := lt_scaledMove (b := 1) (T := N) (q := 6) (by omega) hapos
-  have hup := scaledMove_le (b := 1) (T := N) (q := 6) (by omega) hapos
+      let m : a < b := by nlinarith
+      apply q.q4 s l m
+      exact ⟨3 ^ (i - j), by simpa [î] using c.symm⟩
+noncomputable def Ŏ (A : Ψ ℕ) (N : ℕ) : Ψ ℕ :=
+  (ů (Þ 1 N 6) (Ô A N))
+def ń (N z : ℕ) : ℕ := if 9 * z ≤ 2 * N then 2 * z else z
+noncomputable def ò (A : Ψ ℕ) (N : ℕ) : Ψ ℕ :=
+  (ů (ń N) (Ŏ A N))
+lemma i7 {A} {N}
+    (c : Γ A) (b : A ⊆ À 1 N) :
+    #(Ŏ A N) = #(Ô A N) := by
+  apply Ŝ.2
+  apply aI (c.mono (Ä _ _))
+  grind
+lemma d4 {A} {N}
+    (h : Γ A) (d : A ⊆ À 1 N) :
+    Ŏ A N ⊆ À (N / 6 + 1) (N / 2) := by
+  intro z g
+  obtain ⟨a, j, rfl⟩ := ű.1 g
+  have e := Ö.1 j
+  have c := h.q7 d e.1
+  have f := ž (b := 1) (T := N) (q := 6) (by omega) c
+  have i := bd (b := 1) (T := N) (q := 6) (by omega) c
     (by omega)
-  exact mem_Icc.mpr ⟨by omega, by omega⟩
-
-lemma tripleHalfBase_has_source {A : Finset ℕ} {N z : ℕ}
-    (hz : z ∈ tripleHalfBase A N) :
-    ∃ a ∈ lowHalf A N, ∃ e : ℕ, z = 3 ^ e * a := by
-  obtain ⟨a, ha, rfl⟩ := mem_image.mp hz
-  exact ⟨a, ha, scaledWindowExp 1 N 6 a, by simp [scaledMove]⟩
-
-lemma tripleHalfBase_no_double {A : Finset ℕ} {N x y : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N)
-    (hx : x ∈ tripleHalfBase A N) (hy : y ∈ tripleHalfBase A N) :
+  grind
+lemma Ť {A} {N z}
+    (b : z ∈ Ŏ A N) :
+    ∃ a ∈ Ô A N, ∃ e : ℕ, z = 3 ^ e * a := by
+  obtain ⟨a, c, rfl⟩ := ű.1 b
+  exact ⟨a, c, ù 1 N 6 a, by simp [Þ]⟩
+lemma ck {A : Ψ ℕ} {N x y : ℕ}
+    (d : Γ A) (c : A ⊆ À 1 N)
+    (g : x ∈ Ŏ A N) (h : y ∈ Ŏ A N) :
     x ≠ 2 * y := by
-  obtain ⟨a, ha, i, rfl⟩ := tripleHalfBase_has_source hx
-  obtain ⟨b, hb, j, rfl⟩ := tripleHalfBase_has_source hy
-  exact three_pow_ne_two_three_pow (hP.mono (filter_subset _ _)) ha hb
-    (hP.pos_of_mem hsub (mem_lowHalf.mp ha).1)
-    (hP.pos_of_mem hsub (mem_lowHalf.mp hb).1)
-
-lemma tripleHalfAdjust_injOn {A : Finset ℕ} {N : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N) :
-    Set.InjOn (tripleHalfAdjust N) (tripleHalfBase A N) := by
-  intro x hx y hy hxy
-  simp only [tripleHalfAdjust] at hxy
-  split at hxy <;> split at hxy
+  obtain ⟨a, f, i, rfl⟩ := Ť g
+  obtain ⟨b, e, j, rfl⟩ := Ť h
+  exact co (d.mono (Ä _ _)) f e
+    (d.q7 c (Ö.1 f).1)
+    (d.q7 c (Ö.1 e).1)
+lemma f3 {A} {N}
+    (d : Γ A) (b : A ⊆ À 1 N) :
+    ă (ń N) (Ŏ A N) := by
+  intro x c y e a
+  simp [ń] at a
+  split at a <;> split at a
   · omega
-  · exact False.elim (tripleHalfBase_no_double hP hsub hy hx hxy.symm)
-  · exact False.elim (tripleHalfBase_no_double hP hsub hx hy hxy)
-  · exact hxy
-
-lemma tripleHalfImage_card {A : Finset ℕ} {N : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N) :
-    (tripleHalfImage A N).card = (lowHalf A N).card := by
-  rw [tripleHalfImage, card_image_iff.mpr (tripleHalfAdjust_injOn hP hsub),
-    tripleHalfBase_card hP hsub]
-
-lemma tripleHalfImage_subset {A : Finset ℕ} {N : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N) :
-    tripleHalfImage A N ⊆ Icc (2 * N / 9 + 1) (N / 2) := by
-  intro z hz
-  obtain ⟨b, hb, rfl⟩ := mem_image.mp hz
-  have hbI := mem_Icc.mp (tripleHalfBase_subset hP hsub hb)
-  simp only [tripleHalfAdjust]
+  · exact False.elim (ck d b e c a.symm)
+  · exact False.elim (ck d b c e a)
+  · exact a
+lemma bT {A} {N}
+    (b : Γ A) (a : A ⊆ À 1 N) :
+    #(ò A N) = #(Ô A N) := by
+  rw [ò, Ŝ.2 (f3 b a),
+    i7 b a]
+lemma Ū {A} {N}
+    (f : Γ A) (a : A ⊆ À 1 N) :
+    ò A N ⊆ À (2 * N / 9 + 1) (N / 2) := by
+  intro z e
+  obtain ⟨b, d, rfl⟩ := ű.1 e
+  have c := Ű.1 (d4 f a d)
+  simp [ń]
   split
-  · exact mem_Icc.mpr ⟨by omega, by omega⟩
-  · exact mem_Icc.mpr ⟨by omega, hbI.2⟩
-
-lemma tripleHalfImage_has_source {A : Finset ℕ} {N z : ℕ}
-    (hz : z ∈ tripleHalfImage A N) :
-    ∃ a ∈ lowHalf A N, ∃ e : ℕ,
+  · grind
+  · grind
+lemma gc {A} {N z}
+    (c : z ∈ ò A N) :
+    ∃ a ∈ Ô A N, ∃ e : ℕ,
       z = 3 ^ e * a ∨ z = 2 * (3 ^ e * a) := by
-  obtain ⟨b, hb, rfl⟩ := mem_image.mp hz
-  obtain ⟨a, ha, e, rfl⟩ := tripleHalfBase_has_source hb
-  refine ⟨a, ha, e, ?_⟩
-  simp only [tripleHalfAdjust]
-  split
-  · exact Or.inr rfl
-  · exact Or.inl rfl
-
-noncomputable def tripleOddLow (A : Finset ℕ) (N : ℕ) : Finset ℕ :=
-  (tripleHalfImage A N).filter fun z ↦ 3 * z ≤ N ∧ z % 2 = 1
-
-noncomputable def tripleBad (A : Finset ℕ) (N : ℕ) : Finset ℕ :=
-  (tripleHalfImage A N).filter fun z ↦
-    3 * z ≤ N ∧ z % 2 = 0 ∧ 3 * (z / 2) ∈ tripleHalfImage A N
-
-noncomputable def tripleGood (A : Finset ℕ) (N : ℕ) : Finset ℕ :=
-  (tripleHalfImage A N).filter fun z ↦
-    3 * z ≤ N ∧ z % 2 = 0 ∧ 3 * (z / 2) ∉ tripleHalfImage A N
-
-noncomputable def tripleUpper (A : Finset ℕ) (N : ℕ) : Finset ℕ :=
-  (tripleHalfImage A N).filter fun z ↦ N < 3 * z
-
-noncomputable def tripleUpperGood (A : Finset ℕ) (N : ℕ) : Finset ℕ :=
-  (tripleGood A N).image (fun z ↦ 3 * (z / 2)) ∪ tripleUpper A N
-
-lemma tripleHalfImage_source_divisor {A : Finset ℕ} {N z : ℕ}
-    (hz : z ∈ tripleHalfImage A N) :
+  obtain ⟨b, f, rfl⟩ := ű.1 c
+  obtain ⟨a, d, e, rfl⟩ := Ť f
+  refine ⟨a, d, e, ?_⟩
+  simp [ń]
+  grind
+noncomputable def aa (A : Ψ ℕ) (N : ℕ) : Ψ ℕ :=
+  (ò A N).filter λ z ↦ 3 * z ≤ N ∧ z % 2 = 1
+noncomputable def ĕ (A : Ψ ℕ) (N : ℕ) : Ψ ℕ :=
+  (ò A N).filter λ z ↦
+    3 * z ≤ N ∧ z % 2 = 0 ∧ 3 * (z / 2) ∈ ò A N
+noncomputable def ņ (A : Ψ ℕ) (N : ℕ) : Ψ ℕ :=
+  (ò A N).filter λ z ↦
+    3 * z ≤ N ∧ z % 2 = 0 ∧ 3 * (z / 2) ∉ ò A N
+noncomputable def Ļ (A : Ψ ℕ) (N : ℕ) : Ψ ℕ :=
+  Ů (λ z ↦ N < 3 * z) (ò A N)
+noncomputable def ĵ (A : Ψ ℕ) (N : ℕ) : Ψ ℕ :=
+  (ů (λ z ↦ 3 * (z / 2)) (ņ A N)) ∪ Ļ A N
+lemma bf {A} {N z}
+    (d : z ∈ ò A N) :
     ∃ a ∈ A, 2 * a ≤ N ∧ a ∣ z := by
-  obtain ⟨a, ha, e, he | he⟩ := tripleHalfImage_has_source hz
-  · refine ⟨a, (mem_lowHalf.mp ha).1, (mem_lowHalf.mp ha).2, ?_⟩
-    rw [he]
-    exact dvd_mul_left a (3 ^ e)
-  · refine ⟨a, (mem_lowHalf.mp ha).1, (mem_lowHalf.mp ha).2, ?_⟩
-    rw [he]
-    simpa [mul_assoc] using dvd_mul_left a (2 * 3 ^ e)
-
-lemma tripleImage_partition_card (A : Finset ℕ) (N : ℕ) :
-    (tripleOddLow A N).card + (tripleBad A N).card +
-      (tripleGood A N).card + (tripleUpper A N).card =
-        (tripleHalfImage A N).card := by
-  let Z := tripleHalfImage A N
-  let O := tripleOddLow A N
-  let B := tripleBad A N
-  let G := tripleGood A N
-  let U := tripleUpper A N
-  have hOB : Disjoint O B := by
-    rw [Finset.disjoint_left]
-    intro z ho hb
-    have ho' := (mem_filter.mp ho).2.2
-    have hb' := (mem_filter.mp hb).2.2.1
+  obtain ⟨a, b, e, c | c⟩ := gc d
+  · refine ⟨a, (Ö.1 b).1, (Ö.1 b).2, ?_⟩
+    rw [c]
+    exact Į a (3 ^ e)
+  · refine ⟨a, (Ö.1 b).1, (Ö.1 b).2, ?_⟩
+    rw [c]
+    simpa [ĉ] using Į a (2 * 3 ^ e)
+lemma dG (A) (N) :
+    #(aa A N) + #(ĕ A N) +
+      #(ņ A N) + #(Ļ A N) =
+        #(ò A N) := by
+  let Z := ò A N
+  let O := aa A N
+  let B := ĕ A N
+  let G := ņ A N
+  let U := Ļ A N
+  let v : É O B := by
+    rw [Ë]
+    intro z f g
+    let k := (Ŋ.1 f).2.2
+    let s := (Ŋ.1 g).2.2.1
     omega
-  have hOG : Disjoint O G := by
-    rw [Finset.disjoint_left]
-    intro z ho hg
-    have ho' := (mem_filter.mp ho).2.2
-    have hg' := (mem_filter.mp hg).2.2.1
+  let t : É O G := by
+    rw [Ë]
+    intro z f b
+    let k := (Ŋ.1 f).2.2
+    let o := (Ŋ.1 b).2.2.1
     omega
-  have hOU : Disjoint O U := by
-    rw [Finset.disjoint_left]
-    intro z ho hu
-    have ho' := (mem_filter.mp ho).2.1
-    have hu' := (mem_filter.mp hu).2
+  let p : É O U := by
+    rw [Ë]
+    intro z f e
+    let k := (Ŋ.1 f).2.1
+    let n := (Ŋ.1 e).2
     omega
-  have hBG : Disjoint B G := by
-    rw [Finset.disjoint_left]
-    intro z hb hg
-    exact (mem_filter.mp hg).2.2.2 (mem_filter.mp hb).2.2.2
-  have hBU : Disjoint B U := by
-    rw [Finset.disjoint_left]
-    intro z hb hu
-    have hb' := (mem_filter.mp hb).2.1
-    have hu' := (mem_filter.mp hu).2
+  let q : É B G := by
+    rw [Ë]
+    intro z g b
+    exact (Ŋ.1 b).2.2.2 (Ŋ.1 g).2.2.2
+  let u : É B U := by
+    rw [Ë]
+    intro z g e
+    let s := (Ŋ.1 g).2.1
+    let n := (Ŋ.1 e).2
     omega
-  have hGU : Disjoint G U := by
-    rw [Finset.disjoint_left]
-    intro z hg hu
-    have hg' := (mem_filter.mp hg).2.1
-    have hu' := (mem_filter.mp hu).2
+  let r : É G U := by
+    rw [Ë]
+    intro z b e
+    let o := (Ŋ.1 b).2.1
+    let n := (Ŋ.1 e).2
     omega
-  have hOBG : Disjoint (O ∪ B) G := by
-    rw [Finset.disjoint_left]
-    intro z hz hg
-    rcases mem_union.mp hz with ho | hb
-    · exact (Finset.disjoint_left.mp hOG) ho hg
-    · exact (Finset.disjoint_left.mp hBG) hb hg
-  have hAllU : Disjoint (O ∪ B ∪ G) U := by
-    rw [Finset.disjoint_left]
-    intro z hz hu
-    rcases mem_union.mp hz with hz | hg
-    · rcases mem_union.mp hz with ho | hb
-      · exact (Finset.disjoint_left.mp hOU) ho hu
-      · exact (Finset.disjoint_left.mp hBU) hb hu
-    · exact (Finset.disjoint_left.mp hGU) hg hu
-  have hunion : O ∪ B ∪ G ∪ U = Z := by
+  let m : É (O ∪ B) G := by simp_all
+  let j : É (O ∪ B ∪ G) U := by simp_all
+  let d : O ∪ B ∪ G ∪ U = Z := by
     ext z
-    simp only [O, B, G, U, tripleOddLow, tripleBad, tripleGood, tripleUpper,
-      mem_union, mem_filter]
+    simp [O, B, G, U, aa, ĕ, ņ, Ļ,
+      ĥ, Ŋ]
     constructor
-    · rintro (((h | h) | h) | h) <;> exact h.1
-    · intro hz
-      by_cases hlo : 3 * z ≤ N
-      · by_cases hodd : z % 2 = 1
-        · exact Or.inl (Or.inl (Or.inl ⟨hz, hlo, hodd⟩))
-        · have heven : z % 2 = 0 := by
-            have := Nat.mod_lt z (by omega : 0 < 2)
-            omega
-          by_cases hm : 3 * (z / 2) ∈ Z
-          · exact Or.inl (Or.inl (Or.inr ⟨hz, hlo, heven, hm⟩))
-          · exact Or.inl (Or.inr ⟨hz, hlo, heven, hm⟩)
-      · exact Or.inr ⟨hz, by omega⟩
+    · tauto
+    · grind
   calc
-    O.card + B.card + G.card + U.card =
-        (O ∪ B ∪ G ∪ U).card := by
-      rw [card_union_of_disjoint hAllU, card_union_of_disjoint hOBG,
-        card_union_of_disjoint hOB]
-    _ = Z.card := congrArg Finset.card hunion
-
-lemma tripleUpperGood_card {A : Finset ℕ} {N : ℕ} :
-    (tripleUpperGood A N).card =
-      (tripleGood A N).card + (tripleUpper A N).card := by
-  let G := tripleGood A N
-  let U := tripleUpper A N
-  let f : ℕ → ℕ := fun z ↦ 3 * (z / 2)
-  have hinj : Set.InjOn f G := by
-    intro x hx y hy hxy
-    have hx0 := (mem_filter.mp hx).2.2.1
-    have hy0 := (mem_filter.mp hy).2.2.1
-    have hx2 : 2 ∣ x := Nat.dvd_iff_mod_eq_zero.mpr hx0
-    have hy2 : 2 ∣ y := Nat.dvd_iff_mod_eq_zero.mpr hy0
-    have hdiv : x / 2 = y / 2 := Nat.eq_of_mul_eq_mul_left (by omega) hxy
+    #O + #B + #G + #U =
+        #(O ∪ B ∪ G ∪ U) := by
+      rw [Ó j, Ó m,
+        Ó v]
+    _ = #Z := Ø cD d
+lemma dP {A} {N} :
+    #(ĵ A N) =
+      #(ņ A N) + #(Ļ A N) := by
+  let G := ņ A N
+  let f : ℕ → ℕ := λ z ↦ 3 * (z / 2)
+  have c : ă f G := by
+    intro x j y n e
+    have b:= ē (by omega) e
     calc
-      x = 2 * (x / 2) := (Nat.mul_div_cancel' hx2).symm
-      _ = 2 * (y / 2) := by rw [hdiv]
-      _ = y := Nat.mul_div_cancel' hy2
-  have hdisj : Disjoint (G.image f) U := by
-    rw [Finset.disjoint_left]
-    intro w hw hu
-    obtain ⟨z, hz, rfl⟩ := mem_image.mp hw
-    exact (mem_filter.mp hz).2.2.2 (mem_filter.mp hu).1
-  rw [tripleUpperGood, card_union_of_disjoint hdisj,
-    card_image_iff.mpr hinj]
-
-lemma tripleUpperGood_subset {A : Finset ℕ} {N : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N) :
-    tripleUpperGood A N ⊆ Icc (N / 3 + 1) (N / 2) := by
-  intro w hw
-  rcases mem_union.mp hw with hw | hw
-  · obtain ⟨z, hz, rfl⟩ := mem_image.mp hw
-    have hzI := mem_Icc.mp (tripleHalfImage_subset hP hsub (mem_filter.mp hz).1)
-    have hzlo := (mem_filter.mp hz).2.1
-    have hz0 := (mem_filter.mp hz).2.2.1
-    have hz2 : 2 ∣ z := Nat.dvd_iff_mod_eq_zero.mpr hz0
-    have hzeq := Nat.mul_div_cancel' hz2
-    have hzlo' : 2 * N < 9 * z := by omega
-    exact mem_Icc.mpr ⟨by omega, by omega⟩
-  · have hzI := mem_Icc.mp (tripleHalfImage_subset hP hsub (mem_filter.mp hw).1)
-    have hzlo := (mem_filter.mp hw).2
-    exact mem_Icc.mpr ⟨by omega, hzI.2⟩
-
-lemma tripleUpperGood_source {A : Finset ℕ} {N w : ℕ}
-    (hw : w ∈ tripleUpperGood A N) :
+      x = 2 * (x / 2) := (Ŵ (Ð.2 ((Ŋ.1 j).2.2.1))).symm
+      _ = 2 * (y / 2) := by rw [b]
+      _ = y := Ŵ (Ð.2 ((Ŋ.1 n).2.2.1))
+  have a : É (ů f G) (Ļ A N) := by
+    rw [Ë]
+    intro w m l
+    obtain ⟨z, k, rfl⟩ := ű.1 m
+    exact (Ŋ.1 k).2.2.2 (Ŋ.1 l).1
+  rw [ĵ, Ó a,
+    Ŝ.2 c]
+lemma bM {A} {N}
+    (i : Γ A) (a : A ⊆ À 1 N) :
+    ĵ A N ⊆ À (N / 3 + 1) (N / 2) := by
+  intro w b
+  rcases ĥ.1 b with b | b
+  · obtain ⟨z, g, rfl⟩ := ű.1 b
+    have c := Ű.1 (Ū i a (Ŋ.1 g).1)
+    have d := (Ŋ.1 g).2.1
+    have f := (Ŋ.1 g).2.2.1
+    exact Ű.2 ⟨by omega, by omega⟩
+  · have c := Ű.1 (Ū i a (Ŋ.1 b).1)
+    have d := (Ŋ.1 b).2
+    exact Ű.2 ⟨by omega, c.2⟩
+lemma eg {A} {N w}
+    (c : w ∈ ĵ A N) :
     ∃ a ∈ A, 2 * a ≤ N ∧ a ∣ 2 * w := by
-  rcases mem_union.mp hw with hw | hw
-  · obtain ⟨z, hz, rfl⟩ := mem_image.mp hw
-    obtain ⟨a, ha, haN, haz⟩ := tripleHalfImage_source_divisor (mem_filter.mp hz).1
-    refine ⟨a, ha, haN, ?_⟩
-    have hz0 := (mem_filter.mp hz).2.2.1
-    have hz2 : 2 ∣ z := Nat.dvd_iff_mod_eq_zero.mpr hz0
-    have hzeq := Nat.mul_div_cancel' hz2
+  rcases ĥ.1 c with c | c
+  · obtain ⟨z, i, rfl⟩ := ű.1 c
+    obtain ⟨a, h, b, g⟩ := bf (Ŋ.1 i).1
+    refine ⟨a, h, b, ?_⟩
+    have f:= Ð.2 ((Ŋ.1 i).2.2.1)
     have : 2 * (3 * (z / 2)) = 3 * z := by omega
     rw [this]
-    exact haz.mul_left 3
-  · obtain ⟨a, ha, haN, haw⟩ := tripleHalfImage_source_divisor (mem_filter.mp hw).1
-    exact ⟨a, ha, haN, haw.mul_left 2⟩
-
-lemma tripleOddLow_add_high_odd_le {A : Finset ℕ} {N i : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N)
-    (hi : i = 1 ∨ i = 3) :
-    (tripleOddLow A N).card + (modFourPart (highThird A N) i).card ≤
+    exact g.mul_left 3
+  · obtain ⟨a, h, b, e⟩ := bf (Ŋ.1 c).1
+    exact ⟨a, h, b, e.mul_left 2⟩
+lemma ŗ {A} {N i}
+    (f : Γ A) (b : A ⊆ À 1 N)
+    (h : i = 1 ∨ i = 3) :
+    #(aa A N) + #(Î (Ç A N) i) ≤
       N / 12 + 10 := by
-  apply oddLeft_add_high_odd_le hP hsub
-  · intro z hz
-    have hzI := mem_Icc.mp (tripleHalfImage_subset hP hsub (mem_filter.mp hz).1)
-    refine mem_Icc.mpr ⟨hzI.1, ?_⟩
-    rw [Nat.le_div_iff_mul_le (by omega : 0 < 3)]
-    simpa [mul_comm] using (mem_filter.mp hz).2.1
-  · intro z hz
-    exact (mem_filter.mp hz).2.2
-  · intro z hz
-    obtain ⟨a, ha, haN, haz⟩ := tripleHalfImage_source_divisor (mem_filter.mp hz).1
-    exact ⟨a, ha, by omega, haz.mul_left 6⟩
-  · exact hi
-
-lemma tripleUpperGood_add_high_even_le {A : Finset ℕ} {N : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N) :
-    (tripleUpperGood A N).card +
-      (parityPart (highThird A N) 0).card ≤ N / 6 + 3 := by
-  let Z := tripleUpperGood A N
-  let E := parityPart (highThird A N) 0
-  let W := zmodFiber (Icc (2 * N / 3 + 1) N) (0 : ZMod 2)
-  have hZE : Disjoint (Z.image fun z ↦ 2 * z) E := by
-    rw [Finset.disjoint_left]
-    intro w hw he
-    obtain ⟨z, hz, rfl⟩ := mem_image.mp hw
-    obtain ⟨a, ha, haN, haz⟩ := tripleUpperGood_source hz
-    have he' := mem_highThird.mp (mem_parityPart.mp he).1
-    have halt : a < 2 * z := by
-      have hzI := mem_Icc.mp (tripleUpperGood_subset hP hsub hz)
-      omega
-    exact hP.not_dvd_of_lt ha he'.1 halt haz
-  have hZU : Z.image (fun z ↦ 2 * z) ⊆ W := by
-    intro w hw
-    obtain ⟨z, hz, rfl⟩ := mem_image.mp hw
-    have hzI := mem_Icc.mp (tripleUpperGood_subset hP hsub hz)
-    apply mem_zmodFiber.mpr
-    exact ⟨mem_Icc.mpr ⟨by omega, by omega⟩, by
-      rw [ZMod.natCast_eq_zero_iff]
-      exact dvd_mul_right 2 z⟩
-  have hEU : E ⊆ W := by
-    intro z hz
-    have hz' := mem_parityPart.mp hz
-    have hzI := mem_Icc.mp (highThird_subset_interval hsub hz'.1)
-    apply mem_zmodFiber.mpr
-    refine ⟨mem_Icc.mpr hzI, ?_⟩
-    apply (ZMod.natCast_eq_natCast_iff' z 0 2).mpr
-    simpa using hz'.2
-  have hpack := card_add_card_le_of_disjoint_subsets hZE hZU hEU
-  have hcap := mul_card_fixed_zmod_le (S := W) (L := 2 * N / 3 + 1) (U := N)
-    (0 : ZMod 2) (filter_subset _ _)
-    (fun z hz ↦ (mem_zmodFiber.mp hz).2)
-  have hZcard : (Z.image fun z ↦ 2 * z).card = Z.card := by
-    apply card_image_iff.mpr
-    intro x hx y hy hxy
-    exact Nat.eq_of_mul_eq_mul_left (by omega) hxy
-  change (Z.image fun z ↦ 2 * z).card + E.card ≤ W.card at hpack
-  change 2 * W.card ≤ (N + 2) - (2 * N / 3 + 1) at hcap
-  have hL : 2 * N / 3 + 1 ≤ N + 2 := by omega
-  have hraw := (Nat.le_sub_iff_add_le hL).mp hcap
-  rw [hZcard] at hpack
-  change Z.card + E.card ≤ N / 6 + 3
+  apply e4 f b
+  · intro z c
+    refine Ű.2 ⟨(Ű.1 (Ū f b (Ŋ.1 c).1)).1, ?_⟩
+    rw [aQ (by omega : 0 < 3)]
+    simpa [î] using (Ŋ.1 c).2.1
+  · intro z c
+    exact (Ŋ.1 c).2.2
+  · intro z c
+    let ⟨a, j, g, e⟩ := bf (Ŋ.1 c).1
+    exact ⟨a, j, by omega, e.mul_left 6⟩
+  · exact h
+lemma bY {A : Ψ ℕ} {N : ℕ}
+    (p : Γ A) (c : A ⊆ À 1 N) :
+    #(ĵ A N) +
+      #(ä (Ç A N) 0) ≤ N / 6 + 3 := by
+  let Z := ĵ A N
+  let E := ä (Ç A N) 0
+  let W := Ì (À (2 * N / 3 + 1) N) (0 : Á 2)
+  have k : É (Z.image λ z ↦ 2 * z) E := by
+    rw [Ë]
+    intro w n t
+    obtain ⟨z, f, rfl⟩ := ű.1 n
+    obtain ⟨a, v, u, j⟩ := eg f
+    have i : a < 2 * z := by
+      have g := Ű.1 (bM p c f)
+      grind
+    exact p.q5 v (ü.1 (Ā.1 t).1).1 i j
+  have o : (ů (λ z ↦ 2 * z) Z) ⊆ W := by
+    intro w n
+    obtain ⟨z, f, rfl⟩ := ű.1 n
+    have g := Ű.1 (bM p c f)
+    apply Ê.2
+    exact ⟨Ű.2 ⟨by omega, by omega⟩, by
+      rw [â]
+      exact b0 2 z⟩
+  have l : E ⊆ W := by
+    intro z f
+    have h := Ā.1 f
+    have g := Ű.1 (ċ c h.1)
+    apply Ê.2
+    refine ⟨Ű.2 g, ?_⟩
+    apply (Ų z 0 2).2
+    simpa using h.2
+  have b := Ũ k o l
+  have e := Û (S := W) (L := 2 * N / 3 + 1) (U := N)
+    (0 : Á 2) (Ä _ _)
+    (λ z f ↦ (Ê.1 f).2)
+  have d : #(Z.image λ z ↦ 2 * z) = #Z := by
+    apply Ŝ.2
+    intro x α y β m
+    exact ē (by omega) m
+  rw [d] at b
+  grind
+lemma h8 {A} {N}
+    (k : (ř (Î (Ç A N) 1)))
+    (l : (ř (Î (Ç A N) 3))) :
+    max (#(Î (Ç A N) 1) +
+          #(Î (Ç A N) 3))
+        (max (2 * #(Î (Ç A N) 0))
+          (2 * #(Î (Ç A N) 2))) ≤
+      #(ā A N) + 1 := by
+  let H := Ç A N
+  let S := ā A N
+  have e : Î H 1 + Î H 3 ⊆ S := by
+    intro z h
+    obtain ⟨x, g, y, j, rfl⟩ := Ą.1 h
+    have d := ó.1 g
+    have b := ó.1 j
+    apply Ê.2
+    refine ⟨ç d.1 b.1, ?_⟩
+    rw [â, Ð,
+      ý, d.2, b.2]
+  have i := ĝ k l
+  have f := Å e
+  have n : #(Î H 1) + #(Î H 3) ≤ #S + 1 := by
+    grind
+  have c (r : ℕ) (C : r = 0 ∨ r = 2) :
+      2 * #(Î H r) ≤ #S + 1 := by
+    obtain u | B := (Î H r).eq_empty_or_nonempty
+    · simp [u]
+    · have a : Î H r + Î H r ⊆ S := by
+        intro z h
+        obtain ⟨x, g, y, j, rfl⟩ := Ą.1 h
+        have d := ó.1 g
+        have b := ó.1 j
+        apply Ê.2
+        refine ⟨ç d.1 b.1, ?_⟩
+        rw [â, Ð,
+          ý, d.2, b.2]
+        rcases C with rfl | rfl <;> decide
+      have m := ĝ B B
+      have o := Å a
+      grind
+  have p := c 0 (ê rfl)
+  have q := c 2 (ð rfl)
+  grind
+lemma dh {A} {N}
+    (n : Γ A) (b : A ⊆ À 1 N) :
+    #(ĵ A N) + #(ā A N) ≤ N / 6 + 4 := by
+  let Z := ĵ A N
+  let S := ā A N
+  let W := Ì (À (4 * N / 3 + 1) (2 * N)) (0 : Á 4)
+  have p : ∀ z ∈ Z, ∃ a ∈ A, a ≤ N / 2 ∧ a ∣ 4 * z := by
+    intro z e
+    obtain ⟨a, γ, α, g⟩ := eg e
+    exact ⟨a, γ, by omega, dvd_trans g (by exact ⟨2, by ring⟩)⟩
+  have β : ∀ x ∈ Ç A N, x ∈ A ∧ N / 2 < x := by
+    intro x f
+    have i := ü.1 f
+    exact ⟨i.1, by omega⟩
+  have l : (ů (λ z ↦ 4 * z) Z) ⊆ W := by
+    intro w h
+    obtain ⟨z, e, rfl⟩ := ű.1 h
+    have q := Ű.1 (bM n b e)
+    apply Ê.2
+    exact ⟨Ű.2 ⟨by omega, by omega⟩, by
+      rw [â]
+      exact b0 4 z⟩
+  have j : S ⊆ W := by
+    intro w h
+    have d := Ê.1 h
+    obtain ⟨x, f, y, r, rfl⟩ := Ą.1 d.1
+    have o := Ű.1 (ċ b f)
+    have u := Ű.1 (ċ b r)
+    exact Ê.2 ⟨Ű.2 ⟨by omega, by omega⟩, d.2⟩
+  have v := ŭ (k := 4) (t := N / 2) (by omega) n p β
+    (Ä _ _) l j
+  have c := Û (S := W) (L := 4 * N / 3 + 1) (U := 2 * N)
+    (0 : Á 4) (Ä _ _)
+    (λ z e ↦ (Ê.1 e).2)
+  change #Z + #S ≤ #W at v
+  change 4 * #W ≤ (2 * N + 4) - (4 * N / 3 + 1) at c
+  have s : 4 * N / 3 + 1 ≤ 2 * N + 4 := by omega
+  have m := (eI s).1 c
+  change #Z + #S ≤ N / 6 + 4
   omega
-
-lemma high_mod_four_max_le_sum_add_one {A : Finset ℕ} {N : ℕ}
-    (h1 : (modFourPart (highThird A N) 1).Nonempty)
-    (h3 : (modFourPart (highThird A N) 3).Nonempty) :
-    max ((modFourPart (highThird A N) 1).card +
-          (modFourPart (highThird A N) 3).card)
-        (max (2 * (modFourPart (highThird A N) 0).card)
-          (2 * (modFourPart (highThird A N) 2).card)) ≤
-      (highFourSums A N).card + 1 := by
-  let H := highThird A N
-  let S := highFourSums A N
-  change (modFourPart H 1).Nonempty at h1
-  change (modFourPart H 3).Nonempty at h3
-  have h13sub : modFourPart H 1 + modFourPart H 3 ⊆ S := by
-    intro z hz
-    obtain ⟨x, hx, y, hy, rfl⟩ := mem_add.mp hz
-    have hx' := mem_modFourPart.mp hx
-    have hy' := mem_modFourPart.mp hy
-    apply mem_zmodFiber.mpr
-    refine ⟨Finset.add_mem_add hx'.1 hy'.1, ?_⟩
-    rw [ZMod.natCast_eq_zero_iff, Nat.dvd_iff_mod_eq_zero,
-      Nat.add_mod, hx'.2, hy'.2]
-  have h13cd := cauchy_davenport_add_of_linearOrder_isCancelAdd h1 h3
-  have h13card := card_le_card h13sub
-  have h13 : (modFourPart H 1).card + (modFourPart H 3).card ≤ S.card + 1 := by
-    omega
-  have hself (r : ℕ) (hr : r = 0 ∨ r = 2) :
-      2 * (modFourPart H r).card ≤ S.card + 1 := by
-    obtain hempty | hne := (modFourPart H r).eq_empty_or_nonempty
-    · simp [hempty]
-    · have hsubself : modFourPart H r + modFourPart H r ⊆ S := by
-        intro z hz
-        obtain ⟨x, hx, y, hy, rfl⟩ := mem_add.mp hz
-        have hx' := mem_modFourPart.mp hx
-        have hy' := mem_modFourPart.mp hy
-        apply mem_zmodFiber.mpr
-        refine ⟨Finset.add_mem_add hx'.1 hy'.1, ?_⟩
-        rw [ZMod.natCast_eq_zero_iff, Nat.dvd_iff_mod_eq_zero,
-          Nat.add_mod, hx'.2, hy'.2]
-        rcases hr with rfl | rfl <;> decide
-      have hcd := cauchy_davenport_add_of_linearOrder_isCancelAdd hne hne
-      have hc := card_le_card hsubself
-      omega
-  have h0 := hself 0 (Or.inl rfl)
-  have h2 := hself 2 (Or.inr rfl)
-  change max ((modFourPart H 1).card + (modFourPart H 3).card)
-      (max (2 * (modFourPart H 0).card) (2 * (modFourPart H 2).card)) ≤
-    S.card + 1
-  omega
-
-lemma tripleUpperGood_add_highFourSums_le {A : Finset ℕ} {N : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N) :
-    (tripleUpperGood A N).card + (highFourSums A N).card ≤ N / 6 + 4 := by
-  let Z := tripleUpperGood A N
-  let S := highFourSums A N
-  let W := zmodFiber (Icc (4 * N / 3 + 1) (2 * N)) (0 : ZMod 4)
-  have hB : ∀ z ∈ Z, ∃ a ∈ A, a ≤ N / 2 ∧ a ∣ 4 * z := by
-    intro z hz
-    obtain ⟨a, ha, haN, haz⟩ := tripleUpperGood_source hz
-    exact ⟨a, ha, by omega, dvd_trans haz (by exact ⟨2, by ring⟩)⟩
-  have hH : ∀ x ∈ highThird A N, x ∈ A ∧ N / 2 < x := by
-    intro x hx
-    have hx' := mem_highThird.mp hx
-    exact ⟨hx'.1, by omega⟩
-  have hZU : Z.image (fun z ↦ 4 * z) ⊆ W := by
-    intro w hw
-    obtain ⟨z, hz, rfl⟩ := mem_image.mp hw
-    have hzI := mem_Icc.mp (tripleUpperGood_subset hP hsub hz)
-    apply mem_zmodFiber.mpr
-    exact ⟨mem_Icc.mpr ⟨by omega, by omega⟩, by
-      rw [ZMod.natCast_eq_zero_iff]
-      exact dvd_mul_right 4 z⟩
-  have hSU : S ⊆ W := by
-    intro w hw
-    have hw' := mem_zmodFiber.mp hw
-    obtain ⟨x, hx, y, hy, rfl⟩ := mem_add.mp hw'.1
-    have hxI := mem_Icc.mp (highThird_subset_interval hsub hx)
-    have hyI := mem_Icc.mp (highThird_subset_interval hsub hy)
-    exact mem_zmodFiber.mpr ⟨mem_Icc.mpr ⟨by omega, by omega⟩, hw'.2⟩
-  have hp := packing (k := 4) (t := N / 2) (by omega) hP hB hH
-    (filter_subset _ _) hZU hSU
-  have hcap := mul_card_fixed_zmod_le (S := W) (L := 4 * N / 3 + 1) (U := 2 * N)
-    (0 : ZMod 4) (filter_subset _ _)
-    (fun z hz ↦ (mem_zmodFiber.mp hz).2)
-  change Z.card + S.card ≤ W.card at hp
-  change 4 * W.card ≤ (2 * N + 4) - (4 * N / 3 + 1) at hcap
-  have hL : 4 * N / 3 + 1 ≤ 2 * N + 4 := by omega
-  have hraw := (Nat.le_sub_iff_add_le hL).mp hcap
-  change Z.card + S.card ≤ N / 6 + 4
-  omega
-
-lemma card_modFour_parts (H : Finset ℕ) :
-    (modFourPart H 0).card + (modFourPart H 1).card +
-      (modFourPart H 2).card + (modFourPart H 3).card = H.card := by
-  simpa only [sum_range_succ, sum_range_zero, zero_add, modFourPart] using
-    card_residue_classes H 4 (by decide)
-
-lemma triple_bad_reserve {A : Finset ℕ} {N : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N)
-    (hcase3 : 6 * (highThird A N).card < N + 144)
-    (hlarge : N + 2 < 3 * A.card) :
-    N ≤ 24 * ((middleSixth A N).card + (tripleBad A N).card) + 2000 := by
-  let O := tripleOddLow A N
-  let B := tripleBad A N
-  let G := tripleGood A N
-  let U := tripleUpper A N
-  let R := tripleUpperGood A N
-  let H := highThird A N
-  let Y := middleSixth A N
-  let H₀ := modFourPart H 0
-  let H₁ := modFourPart H 1
-  let H₂ := modFourPart H 2
-  let H₃ := modFourPart H 3
-  let E := parityPart H 0
-  let P := parityPart H 1
-  have hZcard := tripleHalfImage_card hP hsub
-  have hpart := tripleImage_partition_card A N
-  have hRcard := tripleUpperGood_card (A := A) (N := N)
-  have hHpart := card_modFour_one_add_three H
-  have hHfour := card_modFour_parts H
-  have hpar := card_parity_parts H
-  have hVpart := card_middleSixth_add_highThird hsub
-  have hAV := card_lowHalf_add_upperHalf hsub
-  change O.card + B.card + G.card + U.card = (tripleHalfImage A N).card at hpart
-  change R.card = G.card + U.card at hRcard
-  change H₁.card + H₃.card = P.card at hHpart
-  change H₀.card + H₁.card + H₂.card + H₃.card = H.card at hHfour
-  change E.card + P.card = H.card at hpar
-  change Y.card + H.card = (upperHalf A N).card at hVpart
-  change (lowHalf A N).card + (upperHalf A N).card = A.card at hAV
-  change (tripleHalfImage A N).card = (lowHalf A N).card at hZcard
-  change 6 * H.card < N + 144 at hcase3
-  change N + 2 < 3 * A.card at hlarge
-  change N ≤ 24 * (Y.card + B.card) + 2000
-  have hRe := tripleUpperGood_add_high_even_le hP hsub
-  change R.card + E.card ≤ N / 6 + 3 at hRe
-  by_cases h1 : H₁.Nonempty
-  · by_cases h3 : H₃.Nonempty
-    · let M := max (H₁.card + H₃.card) (max (2 * H₀.card) (2 * H₂.card))
-      have hM := high_mod_four_max_le_sum_add_one h1 h3
-      change M ≤ (highFourSums A N).card + 1 at hM
-      have hRS := tripleUpperGood_add_highFourSums_le hP hsub
-      change R.card + (highFourSums A N).card ≤ N / 6 + 4 at hRS
-      have hO1 := tripleOddLow_add_high_odd_le hP hsub (i := 1) (Or.inl rfl)
-      have hO3 := tripleOddLow_add_high_odd_le hP hsub (i := 3) (Or.inr rfl)
-      change O.card + H₁.card ≤ N / 12 + 10 at hO1
-      change O.card + H₃.card ≤ N / 12 + 10 at hO3
-      have hOm : O.card + max H₁.card H₃.card ≤ N / 12 + 10 := by
-        omega
-      have hRM : R.card + M ≤ N / 6 + 5 := by omega
-      have hMlower : 3 * H.card ≤ 4 * (M + max H₁.card H₃.card) := by
-        dsimp [M]
-        omega
-      have hcore : 24 * (O.card + R.card + H.card) ≤ 7 * N + 504 := by
-        omega
-      have hAeq : A.card = B.card + Y.card + O.card + R.card + H.card := by
-        omega
-      omega
-    · have hH₃ : H₃.card = 0 := card_eq_zero.mpr (not_nonempty_iff_eq_empty.mp h3)
-      have hO1 := tripleOddLow_add_high_odd_le hP hsub (i := 1) (Or.inl rfl)
-      change O.card + H₁.card ≤ N / 12 + 10 at hO1
-      have hcore : 4 * (O.card + R.card + H.card) ≤ N + 52 := by omega
-      have hAeq : A.card = B.card + Y.card + O.card + R.card + H.card := by
-        omega
-      omega
-  · have hH₁ : H₁.card = 0 := card_eq_zero.mpr (not_nonempty_iff_eq_empty.mp h1)
-    have hO3 := tripleOddLow_add_high_odd_le hP hsub (i := 3) (Or.inr rfl)
-    change O.card + H₃.card ≤ N / 12 + 10 at hO3
-    have hcore : 4 * (O.card + R.card + H.card) ≤ N + 52 := by omega
-    have hAeq : A.card = B.card + Y.card + O.card + R.card + H.card := by
-      omega
-    omega
-
-def tripleCentralMove (N z : ℕ) : ℕ := if 3 * z ≤ N then 2 * z else z
-
-noncomputable def triplePrimary (A : Finset ℕ) (N : ℕ) : Finset ℕ :=
-  (tripleHalfImage A N).image (tripleCentralMove N) ∪ middleSixth A N
-
-lemma tripleHalfImage_low_mem_base {A : Finset ℕ} {N z : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N)
-    (hz : z ∈ tripleHalfImage A N) (hzlo : 3 * z ≤ N) :
-    z ∈ tripleHalfBase A N := by
-  obtain ⟨b, hb, hbeq⟩ := mem_image.mp hz
-  have hbI := mem_Icc.mp (tripleHalfBase_subset hP hsub hb)
-  simp only [tripleHalfAdjust] at hbeq
-  split at hbeq
-  · omega
-  · simpa [hbeq] using hb
-
-lemma tripleHalfImage_no_double_low {A : Finset ℕ} {N x : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N)
-    (hx : x ∈ tripleHalfImage A N) (hxlo : 3 * x ≤ N) :
-    2 * x ∉ tripleHalfImage A N := by
-  intro h2x
-  have hxB := tripleHalfImage_low_mem_base hP hsub hx hxlo
-  obtain ⟨b, hb, hbeq⟩ := mem_image.mp h2x
-  simp only [tripleHalfAdjust] at hbeq
-  split at hbeq
-  · have hbx : b = x := by omega
+lemma dH (H) :
+    #(Î H 0) + #(Î H 1) +
+      #(Î H 2) + #(Î H 3) = #H := by
+  simpa [qx, sum_range_zero, aY, Î] using
+    Ÿ H 4 (by decide)
+lemma iy {A} {N}
+    (n : Γ A) (a : A ⊆ À 1 N)
+    (c : 6 * #(Ç A N) < N + 144)
+    (f : N + 2 < 3 * #A) :
+    N ≤ 24 * (#(ï A N) + #(ĕ A N)) + 2000 := by
+  let O := aa A N
+  let B := ĕ A N
+  let G := ņ A N
+  let U := Ļ A N
+  let R := ĵ A N
+  let H := Ç A N
+  let Y := ï A N
+  let J := Î H 0
+  let F := Î H 1
+  let Q := Î H 2
+  let D := Î H 3
+  let E := ä H 0
+  let P := ä H 1
+  let h := bT n a
+  let m := dG A N
+  let e := dP (A := A) (N := N)
+  let j := aC H
+  let d := dH H
+  let p := ŏ H
+  let g := š a
+  let r := Ŗ a
+  let s := bY n a
+  by_cases v : F.Nonempty
+  · by_cases u : D.Nonempty
+    · let M := max (#F + #D) (max (2 * #J) (2 * #Q))
+      let w := h8 v u
+      let t := dh n a
+      let o := ŗ n a (i := 1) (ê rfl)
+      let l := ŗ n a (i := 3) (ð rfl)
+      let b : 24 * (#O + #R + #H) ≤ 7 * N + 504 := by
+        grind
+      let k : #A = #B + #Y + #O + #R + #H := by
+        grind
+      grind
+    · have K : #D = 0 := qp.2 (Ķ.1 u)
+      let o := ŗ n a (i := 1) (ê rfl)
+      let k : #A = #B + #Y + #O + #R + #H := by
+        grind
+      grind
+  · have L : #F = 0 := qp.2 (Ķ.1 v)
+    let l := ŗ n a (i := 3) (ð rfl)
+    let k : #A = #B + #Y + #O + #R + #H := by
+      grind
+    grind
+def ĺ (N z : ℕ) : ℕ := if 3 * z ≤ N then 2 * z else z
+noncomputable def au (A : Ψ ℕ) (N : ℕ) : Ψ ℕ :=
+  (ů (ĺ N) (ò A N)) ∪ ï A N
+lemma bL {A} {N z}
+    (g : Γ A) (c : A ⊆ À 1 N)
+    (f : z ∈ ò A N) (e : 3 * z ≤ N) :
+    z ∈ Ŏ A N := by
+  let ⟨b, d, a⟩ := ű.1 f
+  let h := Ű.1 (d4 g c d)
+  simp [ń] at a
+  grind
+lemma d6 {A} {N x}
+    (e : Γ A) (a : A ⊆ À 1 N)
+    (h : x ∈ ò A N) (d : 3 * x ≤ N) :
+    2 * x ∉ ò A N := by
+  intro g
+  obtain ⟨b, i, c⟩ := ű.1 g
+  simp [ń] at c
+  split at c
+  · have k : b = x := by omega
     subst b
-    have hxI := mem_Icc.mp (tripleHalfImage_subset hP hsub hx)
+    have j := Ű.1 (Ū e a h)
     omega
-  · apply tripleHalfBase_no_double hP hsub hb hxB
+  · apply ck e a i (bL e a h d)
     omega
-
-lemma tripleCentralMove_injOn {A : Finset ℕ} {N : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N) :
-    Set.InjOn (tripleCentralMove N) (tripleHalfImage A N) := by
-  intro x hx y hy hxy
-  simp only [tripleCentralMove] at hxy
-  split at hxy <;> split at hxy
+lemma gh {A} {N}
+    (d : Γ A) (b : A ⊆ À 1 N) :
+    ă (ĺ N) (ò A N) := by
+  intro x c y e a
+  simp [ĺ] at a
+  split at a <;> split at a
   · omega
-  · exact False.elim (tripleHalfImage_no_double_low hP hsub hx (by assumption)
-      (by simpa [hxy] using hy))
-  · exact False.elim (tripleHalfImage_no_double_low hP hsub hy (by assumption)
-      (by simpa [hxy] using hx))
-  · exact hxy
-
-lemma tripleCentralMove_subset {A : Finset ℕ} {N : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N) :
-    (tripleHalfImage A N).image (tripleCentralMove N) ⊆
-      Icc (N / 3 + 1) (2 * N / 3) := by
-  intro w hw
-  obtain ⟨z, hz, rfl⟩ := mem_image.mp hw
-  have hzI := mem_Icc.mp (tripleHalfImage_subset hP hsub hz)
-  simp only [tripleCentralMove]
+  · exact False.elim (d6 d b c (by assumption)
+      (by simpa [a] using e))
+  · exact False.elim (d6 d b e (by assumption)
+      (by simpa [a] using c))
+  · exact a
+lemma jM {A} {N}
+    (f : Γ A) (a : A ⊆ À 1 N) :
+    (ů (ĺ N) (ò A N)) ⊆
+      À (N / 3 + 1) (2 * N / 3) := by
+  intro w e
+  obtain ⟨z, c, rfl⟩ := ű.1 e
+  have d := Ű.1 (Ū f a c)
+  simp [ĺ]
   split
-  · have hzlo : 2 * N < 9 * z := by omega
-    refine mem_Icc.mpr ⟨?_, ?_⟩
-    · omega
-    · rw [Nat.le_div_iff_mul_le (by omega : 0 < 3)]
-      omega
-  · refine mem_Icc.mpr ⟨by omega, ?_⟩
-    rw [Nat.le_div_iff_mul_le (by omega : 0 < 3)]
-    omega
-
-lemma tripleCentralMove_source_divisor {A : Finset ℕ} {N w : ℕ}
-    (hw : w ∈ (tripleHalfImage A N).image (tripleCentralMove N)) :
+  · grind
+  · grind
+lemma en {A} {N w}
+    (e : w ∈ (ů (ĺ N) (ò A N))) :
     ∃ a ∈ A, 2 * a ≤ N ∧ a ∣ w := by
-  obtain ⟨z, hz, rfl⟩ := mem_image.mp hw
-  obtain ⟨a, ha, haN, haz⟩ := tripleHalfImage_source_divisor hz
-  refine ⟨a, ha, haN, ?_⟩
-  simp only [tripleCentralMove]
+  obtain ⟨z, d, rfl⟩ := ű.1 e
+  obtain ⟨a, f, c, b⟩ := bf d
+  refine ⟨a, f, c, ?_⟩
+  simp [ĺ]
   split
-  · exact haz.mul_left 2
-  · exact haz
-
-lemma triplePrimary_subset {A : Finset ℕ} {N : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N) :
-    triplePrimary A N ⊆ Icc (N / 3 + 1) (2 * N / 3) := by
-  intro z hz
-  rcases mem_union.mp hz with hz | hz
-  · exact tripleCentralMove_subset hP hsub hz
-  · have hz' := mem_middleSixth.mp hz
-    have hzN := (mem_Icc.mp (hsub hz'.1)).2
-    exact mem_Icc.mpr ⟨by omega, by
-      rw [Nat.le_div_iff_mul_le (by omega : 0 < 3)]
-      simpa [mul_comm] using hz'.2.2⟩
-
-lemma triplePrimary_source_divisor {A : Finset ℕ} {N z : ℕ}
-    (hz : z ∈ triplePrimary A N) :
+  · grind
+  · exact b
+lemma gA {A} {N}
+    (e : Γ A) (a : A ⊆ À 1 N) :
+    au A N ⊆ À (N / 3 + 1) (2 * N / 3) := by
+  intro z b
+  rcases ĥ.1 b with b | b
+  · exact jM e a b
+  · simp_all;omega
+lemma fL {A} {N z}
+    (b : z ∈ au A N) :
     ∃ a ∈ A, 3 * a ≤ 2 * N ∧ a ∣ z := by
-  rcases mem_union.mp hz with hz | hz
-  · obtain ⟨a, ha, haN, haz⟩ := tripleCentralMove_source_divisor hz
-    exact ⟨a, ha, by omega, haz⟩
-  · have hz' := mem_middleSixth.mp hz
-    exact ⟨z, hz'.1, hz'.2.2, dvd_refl z⟩
-
-lemma triplePrimary_card {A : Finset ℕ} {N : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N) :
-    (triplePrimary A N).card =
-      (lowHalf A N).card + (middleSixth A N).card := by
-  let Z := tripleHalfImage A N
-  let f := tripleCentralMove N
-  let Y := middleSixth A N
-  have hdisj : Disjoint (Z.image f) Y := by
-    rw [Finset.disjoint_left]
-    intro z hz hy
-    obtain ⟨a, ha, haN, haz⟩ := tripleCentralMove_source_divisor hz
-    have hy' := mem_middleSixth.mp hy
-    have halt : a < z := by omega
-    exact hP.not_dvd_of_lt ha hy'.1 halt haz
-  change (Z.image f ∪ Y).card = (lowHalf A N).card + Y.card
-  rw [card_union_of_disjoint hdisj,
-    card_image_iff.mpr (tripleCentralMove_injOn hP hsub),
-    tripleHalfImage_card hP hsub]
-
-lemma tripleBad_extra_spec {A : Finset ℕ} {N z : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N)
-    (hz : z ∈ tripleBad A N) :
-    ∃ a ∈ lowHalf A N, ∃ e : ℕ,
+  rcases ĥ.1 b with b | b
+  · let ⟨a, f, e, d⟩ := en b
+    exact ⟨a, f, by omega, d⟩
+  · let c := ħ.1 b
+    exact ⟨z, c.1, c.2.2, dvd_refl z⟩
+lemma jB {A} {N}
+    (g : Γ A) (b : A ⊆ À 1 N) :
+    #(au A N) =
+      #(Ô A N) + #(ï A N) := by
+  let Z := ò A N
+  let f := ĺ N
+  let Y := ï A N
+  let c : É (ů f Z) Y := by
+    rw [Ë]
+    intro z j k
+    let ⟨a, l, i, h⟩ := en j
+    let e := ħ.1 k
+    let d : a < z := by omega
+    exact g.q5 l e.1 d h
+  change #((ů f Z) ∪ Y) = #(Ô A N) + #Y
+  rw [Ó c,
+    Ŝ.2 (gh g b),
+    bT g b]
+lemma av {A} {N z}
+    (n : Γ A) (g : A ⊆ À 1 N)
+    (s : z ∈ ĕ A N) :
+    ∃ a ∈ Ô A N, ∃ e : ℕ,
       4 ∣ z ∧ 9 * (z / 4) = 3 ^ e * a ∧
         N < 2 * (9 * (z / 4)) ∧ 3 * (9 * (z / 4)) ≤ 2 * N := by
-  have hzZ := (mem_filter.mp hz).1
-  have hzlo := (mem_filter.mp hz).2.1
-  have hz0 := (mem_filter.mp hz).2.2.1
-  have hwZ := (mem_filter.mp hz).2.2.2
-  have hz2 : 2 ∣ z := Nat.dvd_iff_mod_eq_zero.mpr hz0
-  have hzeven := Nat.mul_div_cancel' hz2
-  have hzB := tripleHalfImage_low_mem_base hP hsub hzZ hzlo
-  obtain ⟨a, ha, i, hza⟩ := tripleHalfBase_has_source hzB
-  obtain ⟨b, hb, hbw⟩ := mem_image.mp hwZ
-  by_cases hbsmall : 9 * b ≤ 2 * N
-  · simp only [tripleHalfAdjust, if_pos hbsmall] at hbw
-    obtain ⟨c, hc, j, hbc⟩ := tripleHalfBase_has_source hb
-    have h4mul : 4 ∣ 3 * z := by
-      refine ⟨b, ?_⟩
-      omega
-    have h4z : 4 ∣ z :=
-      (show Nat.Coprime 4 3 by decide).dvd_mul_left.mp h4mul
-    have hzfour := Nat.mul_div_cancel' h4z
-    have hbeq : b = 3 * (z / 4) := by omega
-    refine ⟨c, hc, j + 1, h4z, ?_, ?_, ?_⟩
+  let o := (Ŋ.1 s).1
+  let t := Ŵ (Ð.2 ((Ŋ.1 s).2.2.1))
+  let ⟨a, γ, i, y⟩ := Ť (bL n g o ((Ŋ.1 s).2.1))
+  let ⟨b, α, l⟩ := ű.1 ((Ŋ.1 s).2.2.2)
+  by_cases f : 9 * b ≤ 2 * N
+  · simp [ń, bJ f] at l
+    let ⟨c, q, j, h⟩ := Ť α
+    let k : 4 ∣ 3 * z := by omega
+    let m :=
+      (show Ĝ 4 3 by decide).dvd_mul_left.1 k
+    let r := Ŵ m
+    let β : b = 3 * (z / 4) := by omega
+    refine ⟨c, q, j + 1, m, ?_, ?_, ?_⟩
     · calc
         9 * (z / 4) = 3 * b := by omega
-        _ = 3 ^ (j + 1) * c := by rw [hbc, pow_succ]; ring
-    · have hzI := mem_Icc.mp (tripleHalfImage_subset hP hsub hzZ)
+        _ = 3 ^ (j + 1) * c := by rw [h, aX]; ring
+    · let δ := Ű.1 (Ū n g o)
       omega
     · omega
-  · simp only [tripleHalfAdjust, if_neg hbsmall] at hbw
-    obtain ⟨c, hc, j, hbc⟩ := tripleHalfBase_has_source hb
-    have hcollision : 3 ^ (i + 1) * a = 2 * (3 ^ j * c) := by
-      calc
-        3 ^ (i + 1) * a = 3 * (3 ^ i * a) := by rw [pow_succ]; ring
-        _ = 3 * z := by rw [hza]
-        _ = 2 * b := by omega
-        _ = 2 * (3 ^ j * c) := by rw [hbc]
-    exact False.elim ((three_pow_ne_two_three_pow hP
-      (mem_lowHalf.mp ha).1 (mem_lowHalf.mp hc).1
-      (hP.pos_of_mem hsub (mem_lowHalf.mp ha).1)
-      (hP.pos_of_mem hsub (mem_lowHalf.mp hc).1)) hcollision)
-
-noncomputable def tripleBadExtra (A : Finset ℕ) (N : ℕ) : Finset ℕ :=
-  (tripleBad A N).image fun z ↦ 9 * (z / 4)
-
-lemma tripleBadExtra_subset {A : Finset ℕ} {N : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N) :
-    tripleBadExtra A N ⊆ Icc (N / 2 + 1) (2 * N / 3) := by
-  intro w hw
-  obtain ⟨z, hz, rfl⟩ := mem_image.mp hw
-  obtain ⟨a, ha, e, h4z, hlo, hlow, hupp⟩ := tripleBad_extra_spec hP hsub hz
-  refine mem_Icc.mpr ⟨by omega, ?_⟩
-  rw [Nat.le_div_iff_mul_le (by omega : 0 < 3)]
-  simpa [mul_comm] using hupp
-
-lemma tripleBadExtra_source {A : Finset ℕ} {N w : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N)
-    (hw : w ∈ tripleBadExtra A N) :
+  · simp [ń, aZ f] at l
+    let ⟨c, q, j, h⟩ := Ť α
+    let d : 3 ^ (i + 1) * a = 2 * (3 ^ j * c) := by grind
+    exact False.elim ((co n
+      (Ö.1 γ).1 (Ö.1 q).1
+      (n.q7 g (Ö.1 γ).1)
+      (n.q7 g (Ö.1 q).1)) d)
+noncomputable def aH (A : Ψ ℕ) (N : ℕ) : Ψ ℕ :=
+  (ĕ A N).image λ z ↦ 9 * (z / 4)
+lemma d0 {A} {N}
+    (j : Γ A) (b : A ⊆ À 1 N) :
+    aH A N ⊆ À (N / 2 + 1) (2 * N / 3) := by
+  intro w i
+  obtain ⟨z, g, rfl⟩ := ű.1 i
+  obtain ⟨a, k, e, f, h, d, c⟩ := av j b g
+  grind
+lemma dw {A} {N w}
+    (k : Γ A) (b : A ⊆ À 1 N)
+    (j : w ∈ aH A N) :
     ∃ a ∈ A, 2 * a ≤ N ∧ a ∣ w := by
-  obtain ⟨z, hz, rfl⟩ := mem_image.mp hw
-  obtain ⟨a, ha, e, h4z, heq, hlo, hupp⟩ := tripleBad_extra_spec hP hsub hz
-  refine ⟨a, (mem_lowHalf.mp ha).1, (mem_lowHalf.mp ha).2, ?_⟩
-  rw [heq]
-  exact dvd_mul_left a (3 ^ e)
-
-lemma tripleBadExtra_card {A : Finset ℕ} {N : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N) :
-    (tripleBadExtra A N).card = (tripleBad A N).card := by
-  apply card_image_iff.mpr
-  intro x hx y hy hxy
-  obtain ⟨a, ha, i, hx4, hxa, hxlo, hxhi⟩ := tripleBad_extra_spec hP hsub hx
-  obtain ⟨b, hb, j, hy4, hyb, hylo, hyhi⟩ := tripleBad_extra_spec hP hsub hy
-  have hqx : 4 * (x / 4) = x := Nat.mul_div_cancel' hx4
-  have hqy : 4 * (y / 4) = y := Nat.mul_div_cancel' hy4
-  have hq : x / 4 = y / 4 := Nat.eq_of_mul_eq_mul_left (by omega) hxy
-  omega
-
-lemma tripleBadExtra_disjoint_triplePrimary {A : Finset ℕ} {N : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N) :
-    Disjoint (tripleBadExtra A N) (triplePrimary A N) := by
-  rw [Finset.disjoint_left]
-  intro w hwE hwP
-  rcases mem_union.mp hwP with hwM | hwY
-  · obtain ⟨x, hx, hxw⟩ := mem_image.mp hwM
-    have hwI := mem_Icc.mp (tripleBadExtra_subset hP hsub hwE)
-    simp only [tripleCentralMove] at hxw
-    split at hxw
-    · have hxB := tripleHalfImage_low_mem_base hP hsub hx (by assumption)
-      obtain ⟨b, hb, j, hxb⟩ := tripleHalfBase_has_source hxB
-      obtain ⟨z, hz, hzw⟩ := mem_image.mp hwE
-      obtain ⟨a, ha, i, hz4, hza, hzlo, hzhi⟩ :=
-        tripleBad_extra_spec hP hsub hz
-      have hcollision : 3 ^ i * a = 2 * (3 ^ j * b) := by
-        calc
-          3 ^ i * a = 9 * (z / 4) := hza.symm
-          _ = w := hzw
-          _ = 2 * x := hxw.symm
-          _ = 2 * (3 ^ j * b) := by rw [hxb]
-      exact (three_pow_ne_two_three_pow hP
-        (mem_lowHalf.mp ha).1 (mem_lowHalf.mp hb).1
-        (hP.pos_of_mem hsub (mem_lowHalf.mp ha).1)
-        (hP.pos_of_mem hsub (mem_lowHalf.mp hb).1)) hcollision
-    · have hxI := mem_Icc.mp (tripleHalfImage_subset hP hsub hx)
+  obtain ⟨z, h, rfl⟩ := ű.1 j
+  obtain ⟨a, f, e, g, c, i, d⟩ := av k b h
+  refine ⟨a, (Ö.1 f).1, (Ö.1 f).2, ?_⟩
+  rw [c]
+  exact Į a (3 ^ e)
+lemma h9 {A} {N}
+    (l : Γ A) (c : A ⊆ À 1 N) :
+    #(aH A N) = #(ĕ A N) := by
+  apply Ŝ.2
+  intro x n y s e
+  let ⟨a, v, i, f, p, g, h⟩ := av l c n
+  let ⟨b, u, j, d, o, k, m⟩ := av l c s
+  grind
+lemma gB {A} {N}
+    (e : Γ A) (c : A ⊆ À 1 N) :
+    É (aH A N) (au A N) := by
+  rw [Ë]
+  intro w f r
+  rcases ĥ.1 r with q | C
+  · let ⟨x, t, g⟩ := ű.1 q
+    let ε := Ű.1 (d0 e c f)
+    simp [ĺ] at g
+    split at g
+    · let n := bL e c t (by assumption)
+      let ⟨b, v, j, p⟩ := Ť n
+      let ⟨z, δ, m⟩ := ű.1 f
+      let ⟨a, l, i, α, s, y, u⟩ :=
+        av e c δ
+      let d : 3 ^ i * a = 2 * (3 ^ j * b) := by omega
+      exact (co e
+        (Ö.1 l).1 (Ö.1 v).1
+        (e.q7 c (Ö.1 l).1)
+        (e.q7 c (Ö.1 v).1)) d
+    · let β := Ű.1 (Ū e c t)
       omega
-  · obtain ⟨a, ha, haN, haw⟩ := tripleBadExtra_source hP hsub hwE
-    have hwY' := mem_middleSixth.mp hwY
-    have halt : a < w := by omega
-    exact hP.not_dvd_of_lt ha hwY'.1 halt haw
-
-noncomputable def tripleFinal (A : Finset ℕ) (N : ℕ) : Finset ℕ :=
-  tripleBadExtra A N ∪ triplePrimary A N
-
-lemma card_lowHalf_add_middleSixth {A : Finset ℕ} {N : ℕ}
-    (_hsub : A ⊆ Icc 1 N) :
-    (lowHalf A N).card + (middleSixth A N).card =
-      (lowTwoThirds A N).card := by
-  have hdisj : Disjoint (lowHalf A N) (middleSixth A N) := by
-    rw [Finset.disjoint_left]
-    intro x hx hy
-    have hx' := mem_lowHalf.mp hx
-    have hy' := mem_middleSixth.mp hy
+  · let ⟨a, l, γ, o⟩ := dw e c f
+    let h := ħ.1 C
+    let k : a < w := by omega
+    exact e.q5 l h.1 k o
+noncomputable def aF (A : Ψ ℕ) (N : ℕ) : Ψ ℕ :=
+  aH A N ∪ au A N
+lemma i6 {A} {N}
+    (_hsub : A ⊆ À 1 N) :
+    #(Ô A N) + #(ï A N) =
+      #(ě A N) := by
+  let b : É (Ô A N) (ï A N) := by
+    rw [Ë]
+    intro x j f
+    let e := Ö.1 j
+    let d := ħ.1 f
     omega
-  have hunion : lowHalf A N ∪ middleSixth A N = lowTwoThirds A N := by
+  let a : Ô A N ∪ ï A N = ě A N := by
     ext x
-    simp only [mem_union, mem_lowHalf, mem_middleSixth, mem_lowTwoThirds]
-    constructor
-    · rintro (hx | hx)
-      · exact ⟨hx.1, by omega⟩
-      · exact ⟨hx.1, hx.2.2⟩
-    · intro hx
-      by_cases hlo : 2 * x ≤ N
-      · exact Or.inl ⟨hx.1, hlo⟩
-      · exact Or.inr ⟨hx.1, by omega, hx.2⟩
-  rw [← card_union_of_disjoint hdisj, hunion]
-
-lemma tripleFinal_card {A : Finset ℕ} {N : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N) :
-    (tripleFinal A N).card =
-      (lowTwoThirds A N).card + (tripleBad A N).card := by
-  rw [tripleFinal,
-    card_union_of_disjoint (tripleBadExtra_disjoint_triplePrimary hP hsub),
-    tripleBadExtra_card hP hsub, triplePrimary_card hP hsub,
-    ← card_lowHalf_add_middleSixth hsub]
+    simp [ĥ, Ö, ħ, bk]
+    constructor <;> grind
+  rw [← Ó b, a]
+lemma hZ {A} {N}
+    (b : Γ A) (a : A ⊆ À 1 N) :
+    #(aF A N) =
+      #(ě A N) + #(ĕ A N) := by
+  rw [aF,
+    Ó (gB b a),
+    h9 b a, jB b a,
+    ← i6 a]
   omega
-
-lemma tripleFinal_subset {A : Finset ℕ} {N : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N) :
-    tripleFinal A N ⊆ Icc (N / 3 + 1) (2 * N / 3) := by
-  intro z hz
-  rcases mem_union.mp hz with hz | hz
-  · have hzI := mem_Icc.mp (tripleBadExtra_subset hP hsub hz)
-    exact mem_Icc.mpr ⟨by omega, hzI.2⟩
-  · exact triplePrimary_subset hP hsub hz
-
-lemma tripleFinal_source_divisor {A : Finset ℕ} {N z : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N)
-    (hz : z ∈ tripleFinal A N) :
+lemma dF {A} {N}
+    (d : Γ A) (a : A ⊆ À 1 N) :
+    aF A N ⊆ À (N / 3 + 1) (2 * N / 3) := by
+  intro z b
+  rcases ĥ.1 b with b | b
+  · let c := Ű.1 (d0 d a b)
+    exact Ű.2 ⟨by omega, c.2⟩
+  · exact gA d a b
+lemma gG {A} {N z}
+    (f : Γ A) (b : A ⊆ À 1 N)
+    (c : z ∈ aF A N) :
     ∃ a ∈ A, 3 * a ≤ 2 * N ∧ a ∣ z := by
-  rcases mem_union.mp hz with hz | hz
-  · obtain ⟨a, ha, haN, haz⟩ := tripleBadExtra_source hP hsub hz
-    exact ⟨a, ha, by omega, haz⟩
-  · exact triplePrimary_source_divisor hz
-
-lemma tripleFinal_disjoint_thirdSumQuotient {A : Finset ℕ} {N : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N) :
-    Disjoint (tripleFinal A N) (thirdSumQuotient A N) := by
-  rw [Finset.disjoint_left]
-  intro b hbB hbQ
-  obtain ⟨a, haA, haN, hab⟩ := tripleFinal_source_divisor hP hsub hbB
-  have hbW := mem_Icc.mp (tripleFinal_subset hP hsub hbB)
-  have hbpos : 0 < b := by omega
-  have hapos : 0 < a := hP.pos_of_mem hsub haA
-  have hab_le : a ≤ b := Nat.le_of_dvd hbpos hab
-  have h3 := quotientPart_spec hbQ
-  have hsum := (mem_zmodFiber.mp h3).1
-  obtain ⟨x, hx, y, hy, hxy⟩ := mem_add.mp hsum
-  have hx' := mem_upperHalf.mp hx
-  have hy' := mem_upperHalf.mp hy
-  have hxN := (mem_Icc.mp (hsub hx'.1)).2
-  have hyN := (mem_Icc.mp (hsub hy'.1)).2
-  by_cases hax : a < x
-  · by_cases hay : a < y
-    · apply hP.not_dvd_add haA hx'.1 hy'.1 hax hay
-      rw [hxy]
-      exact hab.mul_left 3
+  rcases ĥ.1 c with c | c
+  · let ⟨a, g, e, d⟩ := dw f b c
+    exact ⟨a, g, by omega, d⟩
+  · exact fL c
+lemma jN {A} {N}
+    (l : Γ A) (c : A ⊆ À 1 N) :
+    É (aF A N) (é A N) := by
+  rw [Ë]
+  intro b h p
+  let ⟨a, f, z, g⟩ := gG l c h
+  let v := Ű.1 (dF l c h)
+  let d : 0 < b := by omega
+  let n:= l.q7 c f
+  let k:= qc d g
+  let ⟨x, r, y, u, q⟩ := Ą.1 ((Ê.1 (Ċ p)).1)
+  let j := ñ.1 r
+  let i := ñ.1 u
+  let s := (Ű.1 (c j.1)).2
+  let w := (Ű.1 (c i.1)).2
+  by_cases o : a < x
+  · by_cases m : a < y
+    · apply l.q6 f j.1 i.1 o m
+      rw [q]
+      exact g.mul_left 3
     · have : x > N := by omega
       omega
-  · have : y > N := by omega
+  · omega
+lemma fj {A : Ψ ℕ} {N : ℕ}
+    (b : Γ A) (a : A ⊆ À 1 N) :
+    #(ě A N) + #(ĕ A N) +
+      #(é A N) ≤
+        #(À (N / 3 + 1) (2 * N / 3)) := by
+  let c := Ũ
+    (jN b a)
+    (dF b a) (Ţ a)
+  rw [hZ b a] at c
+  exact c
+lemma gm {A} {N}
+    (n : Γ A) (a : A ⊆ À 1 N) :
+    #A ≤ #(ô A N 3 1) +
+      #(Č A N 1) +
+      #(Č A N 2) +
+      #(Â A N 1) +
+      #(Â A N 2) := by
+  let V := Æ A N
+  let F := Â A N 0
+  let H := Â A N 1
+  let J := Â A N 2
+  let L := Ô A N
+  let B := Ů (λ x ↦ x % 3 = 0) L
+  let G := Ů (λ x ↦ x % 3 ≠ 0) L
+  let D := ô A N 3 1
+  let M := Č A N 1
+  let K := Č A N 2
+  let d := ŝ A N
+  let c := es (A := A) (N := N)
+  let f := ba n a
+  let j : #B + #G = #L := by
+    simpa [B, G, not_le] using L.card_filter_add_card_filter_not (λ x ↦ x % 3 = 0)
+  have z : B ⊆ D := by
+    intro x k
+    let b := Ŋ.1 k
+    let e := Ö.1 b.1
+    apply į.2
+    refine ⟨e.1, Ð.2 b.2, ?_⟩
+    let m := (Ű.1 (a e.1)).2
     omega
-
-lemma caseThree_enhanced_packing {A : Finset ℕ} {N : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N) :
-    (lowTwoThirds A N).card + (tripleBad A N).card +
-      (thirdSumQuotient A N).card ≤
-        (Icc (N / 3 + 1) (2 * N / 3)).card := by
-  have hp := card_add_card_le_of_disjoint_subsets
-    (tripleFinal_disjoint_thirdSumQuotient hP hsub)
-    (tripleFinal_subset hP hsub) (thirdSumQuotient_subset_central hsub)
-  rw [tripleFinal_card hP hsub] at hp
-  exact hp
-
-lemma nonzero_decomposition {A : Finset ℕ} {N : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N) :
-    A.card ≤ (divisibleInitial A N 3 1).card +
-      (lowNonthreeImagePart A N 1).card +
-      (lowNonthreeImagePart A N 2).card +
-      (upperHalfResidue A N 1).card +
-      (upperHalfResidue A N 2).card := by
-  let V := upperHalf A N
-  let V₀ := upperHalfResidue A N 0
-  let V₁ := upperHalfResidue A N 1
-  let V₂ := upperHalfResidue A N 2
-  let L := lowHalf A N
-  let L₀ := L.filter fun x ↦ x % 3 = 0
-  let Lₙ := L.filter fun x ↦ x % 3 ≠ 0
-  let D := divisibleInitial A N 3 1
-  let C₁ := lowNonthreeImagePart A N 1
-  let C₂ := lowNonthreeImagePart A N 2
-  have hVpart := card_upperHalf_residues A N
-  change V₀.card + V₁.card + V₂.card = V.card at hVpart
-  have hCparts := card_lowNonthreeImage_parts (A := A) (N := N)
-  have hCcard := card_lowNonthreeImage hP hsub
-  change C₁.card + C₂.card = (lowNonthreeImage A N).card at hCparts
-  have hCcard' : (lowNonthreeImage A N).card = Lₙ.card := by
-    simpa [Lₙ, L] using hCcard
-  have hLpart : L₀.card + Lₙ.card = L.card := by
-    simpa only [L₀, Lₙ, not_le] using L.card_filter_add_card_filter_not (fun x => x % 3 = 0)
-  have hL₀D : L₀ ⊆ D := by
-    intro x hx
-    have hx' := mem_filter.mp hx
-    have hxL := mem_lowHalf.mp hx'.1
-    apply mem_divisibleInitial.mpr
-    refine ⟨hxL.1, Nat.dvd_iff_mod_eq_zero.mpr hx'.2, ?_⟩
-    have hxN := (mem_Icc.mp (hsub hxL.1)).2
+  have E : F ⊆ D := by
+    intro x k
+    let b := æ.1 k
+    let g := ñ.1 b.1
+    apply į.2
+    refine ⟨g.1, Ð.2 (by simpa using b.2), ?_⟩
+    let m := (Ű.1 (a g.1)).2
     omega
-  have hV₀D : V₀ ⊆ D := by
-    intro x hx
-    have hx' := mem_upperHalfResidue.mp hx
-    have hxV := mem_upperHalf.mp hx'.1
-    apply mem_divisibleInitial.mpr
-    refine ⟨hxV.1, Nat.dvd_iff_mod_eq_zero.mpr (by simpa using hx'.2), ?_⟩
-    have hxN := (mem_Icc.mp (hsub hxV.1)).2
+  have q : É B F := by
+    rw [Ë]
+    intro x e g
+    let p := Ö.1 (Ŋ.1 e).1
+    let o := ñ.1 (æ.1 g).1
     omega
-  have hL₀V₀ : Disjoint L₀ V₀ := by
-    rw [Finset.disjoint_left]
-    intro x hxL hxV
-    have hl := mem_lowHalf.mp (mem_filter.mp hxL).1
-    have hv := mem_upperHalf.mp (mem_upperHalfResidue.mp hxV).1
-    omega
-  have hDcover : L₀.card + V₀.card ≤ D.card := by
-    rw [← card_union_of_disjoint hL₀V₀]
-    exact card_le_card (union_subset hL₀D hV₀D)
-  have hAV := card_lowHalf_add_upperHalf hsub
-  change L.card + V.card = A.card at hAV
-  change A.card ≤ D.card + C₁.card + C₂.card + V₁.card + V₂.card
+  let i : #B + #F ≤ #D := by
+    rw [← Ó q]
+    exact Å (ĭ z E)
+  let l := Ŗ a
+  grind
+lemma eZ {H} :
+    Î H 1 + Î H 3 ⊆
+      Ì (H + H) (0 : Á 4) := by
+  intro z d
+  obtain ⟨x, c, y, e, rfl⟩ := Ą.1 d
+  have b := ó.1 c
+  have a := ó.1 e
+  apply Ê.2
+  refine ⟨ç b.1 a.1, ?_⟩
+  rw [â, Ð,
+    ý, b.2, a.2]
+lemma dc {H} {r} (f : r = 0 ∨ r = 2) :
+    Î H r + Î H r ⊆
+      Ì (H + H) (0 : Á 4) := by
+  intro z d
+  obtain ⟨x, c, y, e, rfl⟩ := Ą.1 d
+  have b := ó.1 c
+  have a := ó.1 e
+  apply Ê.2
+  refine ⟨ç b.1 a.1, ?_⟩
+  rw [â, Ð,
+    ý, b.2, a.2]
   omega
-
-lemma modFour_one_add_three_subset {H : Finset ℕ} :
-    modFourPart H 1 + modFourPart H 3 ⊆
-      zmodFiber (H + H) (0 : ZMod 4) := by
-  intro z hz
-  obtain ⟨x, hx, y, hy, rfl⟩ := mem_add.mp hz
-  have hx' := mem_modFourPart.mp hx
-  have hy' := mem_modFourPart.mp hy
-  apply mem_zmodFiber.mpr
-  refine ⟨Finset.add_mem_add hx'.1 hy'.1, ?_⟩
-  rw [ZMod.natCast_eq_zero_iff, Nat.dvd_iff_mod_eq_zero,
-    Nat.add_mod, hx'.2, hy'.2]
-
-lemma modFour_self_subset {H : Finset ℕ} {r : ℕ} (hr : r = 0 ∨ r = 2) :
-    modFourPart H r + modFourPart H r ⊆
-      zmodFiber (H + H) (0 : ZMod 4) := by
-  intro z hz
-  obtain ⟨x, hx, y, hy, rfl⟩ := mem_add.mp hz
-  have hx' := mem_modFourPart.mp hx
-  have hy' := mem_modFourPart.mp hy
-  apply mem_zmodFiber.mpr
-  refine ⟨Finset.add_mem_add hx'.1 hy'.1, ?_⟩
-  rw [ZMod.natCast_eq_zero_iff, Nat.dvd_iff_mod_eq_zero,
-    Nat.add_mod, hx'.2, hy'.2]
-  rcases hr with rfl | rfl <;> decide
-
-lemma strong_reserve_or_fourAP {A : Finset ℕ} {N : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N)
-    (hlarge : N + 2 < 3 * A.card) :
-    N ≤ 12 * ((middleSixth A N).card + (tripleBad A N).card) + 1000 ∨
+lemma jQ {A} {N}
+    (y : Γ A) (c : A ⊆ À 1 N)
+    (u : N + 2 < 3 * #A) :
+    N ≤ 12 * (#(ï A N) + #(ĕ A N)) + 1000 ∨
       ∃ a d len : ℕ, 0 < d ∧
-        natAP a d len ⊆ highFourSums A N ∧
-        (highThird A N).card ≤ 2 * (len + 1) := by
-  let O := tripleOddLow A N
-  let B := tripleBad A N
-  let R := tripleUpperGood A N
-  let H := highThird A N
-  let Y := middleSixth A N
-  let H₀ := modFourPart H 0
-  let H₁ := modFourPart H 1
-  let H₂ := modFourPart H 2
-  let H₃ := modFourPart H 3
-  let S := highFourSums A N
-  have hZcard := tripleHalfImage_card hP hsub
-  have hpart := tripleImage_partition_card A N
-  have hRcard := tripleUpperGood_card (A := A) (N := N)
-  have hHfour := card_modFour_parts H
-  have hVpart := card_middleSixth_add_highThird hsub
-  have hAV := card_lowHalf_add_upperHalf hsub
-  change O.card + B.card + (tripleGood A N).card + (tripleUpper A N).card =
-    (tripleHalfImage A N).card at hpart
-  change R.card = (tripleGood A N).card + (tripleUpper A N).card at hRcard
-  change H₀.card + H₁.card + H₂.card + H₃.card = H.card at hHfour
-  change Y.card + H.card = (upperHalf A N).card at hVpart
-  change (lowHalf A N).card + (upperHalf A N).card = A.card at hAV
-  change (tripleHalfImage A N).card = (lowHalf A N).card at hZcard
-  change N + 2 < 3 * A.card at hlarge
-  by_cases h1 : H₁.Nonempty
-  · by_cases h3 : H₃.Nonempty
-    · have h13sub : H₁ + H₃ ⊆ S := modFour_one_add_three_subset
-      have h00sub : H₀ + H₀ ⊆ S := modFour_self_subset (Or.inl rfl)
-      have h22sub : H₂ + H₂ ⊆ S := modFour_self_subset (Or.inr rfl)
-      let m13 := H₁.card + H₃.card
-      let m0 := 2 * H₀.card
-      let m2 := 2 * H₂.card
-      have hhalf : H.card ≤ 2 * max m13 (max m0 m2) := by
-        dsimp [m13, m0, m2]
+        Í a d len ⊆ ā A N ∧
+        #(Ç A N) ≤ 2 * (len + 1) := by
+  let O := aa A N
+  let B := ĕ A N
+  let R := ĵ A N
+  let H := Ç A N
+  let Y := ï A N
+  let H₀ := Î H 0
+  let H₁ := Î H 1
+  let H₂ := Î H 2
+  let H₃ := Î H 3
+  let S := ā A N
+  let w := bT y c
+  let α := dG A N
+  let t := dP (A := A) (N := N)
+  let s := dH H
+  let v := š c
+  let ν := Ŗ c
+  change #O + #B + #(ņ A N) + #(Ļ A N) =
+    #(ò A N) at α
+  change #R = #(ņ A N) + #(Ļ A N) at t
+  change #H₀ + #H₁ + #H₂ + #H₃ = #H at s
+  change #Y + #H = #(Æ A N) at v
+  change #(Ô A N) + #(Æ A N) = #A at ν
+  change #(ò A N) = #(Ô A N) at w
+  change N + 2 < 3 * #A at u
+  by_cases υ : H₁.Nonempty
+  · by_cases τ : H₃.Nonempty
+    · let m : H₁ + H₃ ⊆ S := eZ
+      let l : H₀ + H₀ ⊆ S := dc (ê rfl)
+      let p : H₂ + H₂ ⊆ S := dc (ð rfl)
+      let e := #H₁ + #H₃
+      let f := 2 * #H₀
+      let g := 2 * #H₂
+      let b : #H ≤ 2 * max e (max f g) := by omega
+      let ζ : 0 < e := by grind
+      let ρ := dh y c
+      change #R + #S ≤ N / 6 + 4 at ρ
+      let γ := ŗ y c (i := 1) (ê rfl)
+      let z := ŗ y c (i := 3) (ð rfl)
+      change #O + #H₁ ≤ N / 12 + 10 at γ
+      change #O + #H₃ ≤ N / 12 + 10 at z
+      let ξ : #O + max #H₁ #H₃ ≤ N / 12 + 10 := by omega
+      let h (hHS : #H ≤ #S + 3 + max #H₁ #H₃) :
+          N ≤ 12 * (#Y + #B) + 1000 := by
+        let ο : #O + #R + #H ≤ N / 4 + 20 := by omega
         omega
-      have hm13pos : 0 < m13 := by
-        grind (ematch := 2)
-      have hRS := tripleUpperGood_add_highFourSums_le hP hsub
-      change R.card + S.card ≤ N / 6 + 4 at hRS
-      have hO1 := tripleOddLow_add_high_odd_le hP hsub (i := 1) (Or.inl rfl)
-      have hO3 := tripleOddLow_add_high_odd_le hP hsub (i := 3) (Or.inr rfl)
-      change O.card + H₁.card ≤ N / 12 + 10 at hO1
-      change O.card + H₃.card ≤ N / 12 + 10 at hO3
-      have hOmax : O.card + max H₁.card H₃.card ≤ N / 12 + 10 := by omega
-      have finish (hHS : H.card ≤ S.card + 3 + max H₁.card H₃.card) :
-          N ≤ 12 * (Y.card + B.card) + 1000 := by
-        have hcore : O.card + R.card + H.card ≤ N / 4 + 20 := by omega
-        omega
-      rcases le_total m13 (max m0 m2) with hle | hge
-      · rcases le_total m0 m2 with h02 | h20
-        · have hm : max m0 m2 = m2 := max_eq_right h02
-          rw [hm] at hle hhalf
-          have hall : max m13 m2 = m2 := max_eq_right hle
-          rw [hall] at hhalf
-          have hm2pos : 0 < H₂.card := by dsimp [m2] at hle; omega
-          rcases bgAlternative_of_nonempty (S := H₂) (T := H₂)
-            (card_pos.mp hm2pos) (card_pos.mp hm2pos) with hg | hs
+      rcases le_total e (max f g) with k | hge
+      · rcases le_total f g with ι | h20
+        · let μ:= max_eq_right ι
+          rw [μ] at k b
+          let j:= max_eq_right k
+          rw [j] at b
+          let n : 0 < #H₂ := by dsimp [g] at k; omega
+          rcases ay (S := H₂) (T := H₂)
+            (card_pos.1 n) (card_pos.1 n) with ε | hs
           · left
-            apply finish
-            have hc := card_le_card h22sub
-            simp only [min_self] at hg
-            dsimp [m13, m0, m2] at hle h02
+            apply h
+            let σ := Å p
+            simp [min_self] at ε
+            dsimp [e, f, g] at k ι
             omega
           · right
-            obtain ⟨a, d, hd, hQ, hres⟩ := hs
-            refine ⟨a, d, m2 - 1, hd, ?_, ?_⟩
-            · simpa [m2, two_mul] using hQ.trans h22sub
-            · have hm2pos' : 0 < m2 := by dsimp [m2]; omega
-              rw [Nat.sub_add_cancel (by omega : 1 ≤ m2)]
-              exact hhalf
-        · have hm : max m0 m2 = m0 := max_eq_left h20
-          rw [hm] at hle hhalf
-          have hall : max m13 m0 = m0 := max_eq_right hle
-          rw [hall] at hhalf
-          have hm0pos : 0 < H₀.card := by dsimp [m0] at hle; omega
-          rcases bgAlternative_of_nonempty (S := H₀) (T := H₀)
-            (card_pos.mp hm0pos) (card_pos.mp hm0pos) with hg | hs
+            let ⟨a, d, κ, θ, x⟩ := hs
+            refine ⟨a, d, g - 1, κ, ?_, ?_⟩
+            · simpa [g, two_mul] using (ň θ p)
+            · let δ : 0 < g := by dsimp [g]; omega
+              rw [û (by omega : 1 ≤ g)]
+              exact b
+        · let μ:= max_eq_left h20
+          rw [μ] at k b
+          let j:= max_eq_right k
+          rw [j] at b
+          let o : 0 < #H₀ := by dsimp [f] at k; omega
+          rcases ay (S := H₀) (T := H₀)
+            (card_pos.1 o) (card_pos.1 o) with ε | hs
           · left
-            apply finish
-            have hc := card_le_card h00sub
-            simp only [min_self] at hg
-            dsimp [m13, m0, m2] at hle h20
+            apply h
+            let σ := Å l
+            simp [min_self] at ε
+            dsimp [e, f, g] at k h20
             omega
           · right
-            obtain ⟨a, d, hd, hQ, hres⟩ := hs
-            refine ⟨a, d, m0 - 1, hd, ?_, ?_⟩
-            · simpa [m0, two_mul] using hQ.trans h00sub
-            · have hm0pos' : 0 < m0 := by dsimp [m0]; omega
-              rw [Nat.sub_add_cancel (by omega : 1 ≤ m0)]
-              exact hhalf
-      · have hall : max m13 (max m0 m2) = m13 := max_eq_left hge
-        rw [hall] at hhalf
-        rcases bgAlternative_of_nonempty h1 h3 with hg | hs
+            let ⟨a, d, κ, θ, x⟩ := hs
+            refine ⟨a, d, f - 1, κ, ?_, ?_⟩
+            · simpa [f, two_mul] using (ň θ l)
+            · let η : 0 < f := by dsimp [f]; omega
+              rw [û (by omega : 1 ≤ f)]
+              exact b
+      · let j:= max_eq_left hge
+        rw [j] at b
+        rcases ay υ τ with ε | hs
         · left
-          apply finish
-          have hc := card_le_card h13sub
-          change H₁.card + H₃.card + min H₁.card H₃.card ≤
-            (H₁ + H₃).card + 3 at hg
-          dsimp [m13, m0, m2] at hge
+          apply h
+          let σ := Å m
+          change #H₁ + #H₃ + min #H₁ #H₃ ≤
+            #(H₁ + H₃) + 3 at ε
+          dsimp [e, f, g] at hge
           omega
         · right
-          obtain ⟨a, d, hd, hQ, hres⟩ := hs
-          refine ⟨a, d, m13 - 1, hd, ?_, ?_⟩
-          · simpa [m13] using hQ.trans h13sub
-          · rw [Nat.sub_add_cancel (by omega : 1 ≤ m13)]
-            exact hhalf
+          let ⟨a, d, κ, θ, x⟩ := hs
+          refine ⟨a, d, e - 1, κ, ?_, ?_⟩
+          · simpa [e] using (ň θ m)
+          · rw [û (by omega : 1 ≤ e)]
+            exact b
     · left
-      have hH₃ : H₃.card = 0 := card_eq_zero.mpr (not_nonempty_iff_eq_empty.mp h3)
-      have hRe := tripleUpperGood_add_high_even_le hP hsub
-      change R.card + (parityPart H 0).card ≤ N / 6 + 3 at hRe
-      have hO1 := tripleOddLow_add_high_odd_le hP hsub (i := 1) (Or.inl rfl)
-      change O.card + H₁.card ≤ N / 12 + 10 at hO1
-      have hpar := card_parity_parts H
-      have hodd := card_modFour_one_add_three H
-      change (parityPart H 0).card + (parityPart H 1).card = H.card at hpar
-      change H₁.card + H₃.card = (parityPart H 1).card at hodd
-      change N ≤ 12 * (Y.card + B.card) + 1000
+      have hH₃ : #H₃ = 0 := qp.2 (Ķ.1 τ)
+      let β := bY y c
+      change #R + #(ä H 0) ≤ N / 6 + 3 at β
+      let γ := ŗ y c (i := 1) (ê rfl)
+      change #O + #H₁ ≤ N / 12 + 10 at γ
+      let q := ŏ H
+      let r := aC H
+      change #(ä H 0) + #(ä H 1) = #H at q
+      change #H₁ + #H₃ = #(ä H 1) at r
+      change N ≤ 12 * (#Y + #B) + 1000
       omega
   · left
-    have hH₁ : H₁.card = 0 := card_eq_zero.mpr (not_nonempty_iff_eq_empty.mp h1)
-    have hRe := tripleUpperGood_add_high_even_le hP hsub
-    change R.card + (parityPart H 0).card ≤ N / 6 + 3 at hRe
-    have hO3 := tripleOddLow_add_high_odd_le hP hsub (i := 3) (Or.inr rfl)
-    change O.card + H₃.card ≤ N / 12 + 10 at hO3
-    have hpar := card_parity_parts H
-    have hodd := card_modFour_one_add_three H
-    change (parityPart H 0).card + (parityPart H 1).card = H.card at hpar
-    change H₁.card + H₃.card = (parityPart H 1).card at hodd
-    change N ≤ 12 * (Y.card + B.card) + 1000
+    have hH₁ : #H₁ = 0 := qp.2 (Ķ.1 υ)
+    let β := bY y c
+    change #R + #(ä H 0) ≤ N / 6 + 3 at β
+    let z := ŗ y c (i := 3) (ð rfl)
+    change #O + #H₃ ≤ N / 12 + 10 at z
+    let q := ŏ H
+    let r := aC H
+    change #(ä H 0) + #(ä H 1) = #H at q
+    change #H₁ + #H₃ = #(ä H 1) at r
+    change N ≤ 12 * (#Y + #B) + 1000
     omega
-
-lemma highFourSums_subset_interval {A : Finset ℕ} {N : ℕ}
-    (hsub : A ⊆ Icc 1 N) :
-    highFourSums A N ⊆ Icc (4 * N / 3 + 1) (2 * N) := by
-  intro z hz
-  have hz' := mem_zmodFiber.mp hz
-  obtain ⟨x, hx, y, hy, rfl⟩ := mem_add.mp hz'.1
-  have hxI := mem_Icc.mp (highThird_subset_interval hsub hx)
-  have hyI := mem_Icc.mp (highThird_subset_interval hsub hy)
-  exact mem_Icc.mpr ⟨by omega, by omega⟩
-
-lemma fourAP_step_or_small {A : Finset ℕ} {N a d len : ℕ}
-    (hsub : A ⊆ Icc 1 N) (hd : 0 < d)
-    (hQ : natAP a d len ⊆ highFourSums A N)
-    (hH : (highThird A N).card ≤ 2 * (len + 1)) :
-    9 * (highThird A N).card ≤ N + 100 ∨ d = 4 ∨ d = 8 := by
-  by_cases hlen : 2 ≤ len
-  · have haQ : a ∈ highFourSums A N := hQ (mem_natAP.mpr ⟨0, by omega, by simp⟩)
-    have hadQ : a + d ∈ highFourSums A N := by
-      apply hQ
-      exact mem_natAP.mpr ⟨1, by omega, by simp⟩
-    have ha4 : 4 ∣ a := by
-      have := (mem_zmodFiber.mp haQ).2
-      rw [ZMod.natCast_eq_zero_iff] at this
+lemma c4 {A} {N}
+    (a : A ⊆ À 1 N) :
+    ā A N ⊆ À (4 * N / 3 + 1) (2 * N) := by
+  intro z e
+  obtain ⟨x, c, y, g, rfl⟩ := Ą.1 (Ê.1 e).1
+  have f := Ű.1 (ċ a c)
+  have d := Ű.1 (ċ a g)
+  exact Ű.2 ⟨by omega, by omega⟩
+lemma iC {A} {N a d len : ℕ}
+    (e : A ⊆ À 1 N) (s : 0 < d)
+    (j : Í a d len ⊆ ā A N)
+    (t : #(Ç A N) ≤ 2 * (len + 1)) :
+    9 * #(Ç A N) ≤ N + 100 ∨ d = 4 ∨ d = 8 := by
+  by_cases o : 2 ≤ len
+  · let g : a ∈ ā A N := j (Ü.2 ⟨0, by omega, by simp⟩)
+    let h : a + d ∈ ā A N := by
+      apply j
+      exact Ü.2 ⟨1, by omega, by simp⟩
+    let f : 4 ∣ a := by
+      have := (Ê.1 g).2
+      rw [â] at this
       exact this
-    have had4 : 4 ∣ a + d := by
-      have := (mem_zmodFiber.mp hadQ).2
-      rw [ZMod.natCast_eq_zero_iff] at this
+    let b : 4 ∣ a + d := by
+      have := (Ê.1 h).2
+      rw [â] at this
       exact this
-    have hd4 : 4 ∣ d := by
-      rw [Nat.dvd_iff_mod_eq_zero] at ha4 had4 ⊢
-      rw [Nat.add_mod, ha4] at had4
-      simpa using had4
-    rcases hd4 with ⟨k, rfl⟩
-    by_cases hk : 3 ≤ k
+    let m : 4 ∣ d := by omega
+    rcases m with ⟨k, rfl⟩
+    by_cases r : 3 ≤ k
     · left
-      have hlastQ : a + 4 * k * (len - 1) ∈ highFourSums A N := by
-        apply hQ
-        exact mem_natAP.mpr ⟨len - 1, by omega, by ring⟩
-      have haI := mem_Icc.mp (highFourSums_subset_interval hsub haQ)
-      have hlI := mem_Icc.mp (highFourSums_subset_interval hsub hlastQ)
-      have hwidth : 12 * (len - 1) ≤ 2 * N - (4 * N / 3 + 1) := by
-        have hmul : 12 * (len - 1) ≤ 4 * k * (len - 1) := by nlinarith
+      let c : a + 4 * k * (len - 1) ∈ ā A N := by
+        apply j
+        exact Ü.2 ⟨len - 1, by omega, by ring⟩
+      let p := Ű.1 (c4 e g)
+      let q := Ű.1 (c4 e c)
+      let i : 12 * (len - 1) ≤ 2 * N - (4 * N / 3 + 1) := by
+        let n : 12 * (len - 1) ≤ 4 * k * (len - 1) := by nlinarith
         omega
       omega
     · right
-      have hkpos : 0 < k := by omega
+      let l : 0 < k := by omega
       interval_cases k <;> simp_all
   · left
     omega
-
-lemma exists_AP_residue_offset {a d r : ℕ} (ha : 4 ∣ a)
-    (hd : d = 4 ∨ d = 8) (hr : r = 1 ∨ r = 2) :
+lemma jt {a d r} (c : 4 ∣ a)
+    (e : d = 4 ∨ d = 8) (b : r = 1 ∨ r = 2) :
     ∃ t < 3, (a + d * t) % 12 = (4 * r) % 12 := by
-  obtain ⟨k, rfl⟩ := ha
-  have hk : k % 3 < 3 := Nat.mod_lt _ (by omega)
-  rcases hd with rfl | rfl <;> rcases hr with rfl | rfl <;>
+  obtain ⟨k, rfl⟩ := c
+  have f : k % 3 < 3 := á _ (by omega)
+  rcases e with rfl | rfl <;> rcases b with rfl | rfl <;>
     interval_cases hkm : k % 3 <;>
     first
     | exact ⟨0, by omega, by omega⟩
     | exact ⟨1, by omega, by omega⟩
     | exact ⟨2, by omega, by omega⟩
-
-def apResidueSlice (a d len t : ℕ) : Finset ℕ :=
-  (range (len / 3)).image fun j ↦ a + d * (t + 3 * j)
-
-lemma apResidueSlice_card {a d len t : ℕ} (hd : 0 < d) :
-    (apResidueSlice a d len t).card = len / 3 := by
-  unfold apResidueSlice
-  rw [card_image_iff.mpr]
+def an (a d len t : ℕ) : Ψ ℕ :=
+  (ś (len / 3)).image λ j ↦ a + d * (t + 3 * j)
+lemma jR {a d len t} (e : 0 < d) :
+    #(an a d len t) = len / 3 := by
+  unfold an
+  rw [Ŝ.2]
   · simp
-  · intro x hx y hy hxy
-    have hmul : d * (t + 3 * x) = d * (t + 3 * y) := Nat.add_left_cancel hxy
-    have := Nat.eq_of_mul_eq_mul_left hd hmul
+  · intro x f y g c
+    have := ē e (bz c)
     omega
-
-lemma apResidueSlice_subset {a d len t : ℕ} (ht : t < 3) :
-    apResidueSlice a d len t ⊆ natAP a d len := by
-  intro z hz
-  obtain ⟨j, hj, rfl⟩ := mem_image.mp hz
-  have hj' := mem_range.mp hj
-  apply mem_natAP.mpr
-  refine ⟨t + 3 * j, ?_, rfl⟩
-  have hdiv : 3 * (len / 3) ≤ len := Nat.mul_div_le len 3
+lemma jq {a d len t} (g : t < 3) :
+    an a d len t ⊆ Í a d len := by
+  intro z e
+  obtain ⟨j, c, rfl⟩ := ű.1 e
+  apply Ü.2
+  grind
+lemma jK {a d len t r}
+    (f : d = 4 ∨ d = 8) (c : (a + d * t) % 12 = (4 * r) % 12) :
+    ∀ z ∈ an a d len t, z % 12 = (4 * r) % 12 := by
+  intro z e
+  obtain ⟨j, g, rfl⟩ := ű.1 e
+  rcases f with rfl | rfl <;> omega
+lemma fC {A U B : Ψ ℕ} {N r : ℕ}
+    (i : Γ A) (f : A ⊆ À 1 N)
+    (g : U ⊆ Æ A N) (c : ∀ x ∈ U, x % 3 = r % 3)
+    (j : B ⊆ ë A N)
+    (a : ∀ b ∈ B, b % 3 = r % 3)
+    (e : ∀ b ∈ B, 5 * b ≤ 2 * N)
+    (d : N / 6 + 6 ≤ 2 * #U) :
+    15 * #B + 6 * #U ≤ N + 30 := by
+  let h := el (M := 2 * N) (le_refl _)
+    i f g c j a e d
   omega
-
-lemma apResidueSlice_mod {a d len t r : ℕ}
-    (hd : d = 4 ∨ d = 8) (ht : (a + d * t) % 12 = (4 * r) % 12) :
-    ∀ z ∈ apResidueSlice a d len t, z % 12 = (4 * r) % 12 := by
-  intro z hz
-  obtain ⟨j, hj, rfl⟩ := mem_image.mp hz
-  rcases hd with rfl | rfl
-  · have heq : a + 4 * (t + 3 * j) = (a + 4 * t) + j * 12 := by ring
-    rw [heq]
-    exact (Nat.add_mul_mod_self_right (a + 4 * t) j 12).trans ht
-  · have heq : a + 8 * (t + 3 * j) = (a + 8 * t) + (2 * j) * 12 := by ring
-    rw [heq]
-    exact (Nat.add_mul_mod_self_right (a + 8 * t) (2 * j) 12).trans ht
-
-lemma upperThreeClass_pack_five_low {A U B : Finset ℕ} {N r : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N)
-    (hU : U ⊆ upperHalf A N) (hthree : ∀ x ∈ U, x % 3 = r % 3)
-    (hB : B ⊆ lowNonthreeImage A N)
-    (hBthree : ∀ b ∈ B, b % 3 = r % 3)
-    (hBlow : ∀ b ∈ B, 5 * b ≤ 2 * N)
-    (hdense : N / 6 + 6 ≤ 2 * U.card) :
-    15 * B.card + 6 * U.card ≤ N + 30 := by
-  have h := upperThreeClass_pack_five_to (M := 2 * N) (le_refl _)
-    hP hsub hU hthree hB hBthree hBlow hdense
-  omega
-
-lemma fourAP_high_pack {A B P : Finset ℕ} {N r : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N)
-    (hB : B ⊆ lowNonthreeImage A N)
-    (hBthree : ∀ b ∈ B, b % 3 = r % 3)
-    (hBhigh : ∀ b ∈ B, 2 * N < 5 * b)
-    (hPsum : P ⊆ highFourSums A N)
-    (hPres : ∀ z ∈ P, z % 12 = (4 * r) % 12) :
-    18 * (B.card + P.card) ≤ N + 30 := by
-  let W := zmodFiber (Icc (4 * N / 3 + 1) (2 * N)) ((4 * r : ℕ) : ZMod 12)
-  have hBdiv : ∀ b ∈ B, ∃ a ∈ A, a ≤ N / 2 ∧ a ∣ 4 * b := by
-    intro b hb
-    obtain ⟨a, ha, haN, hab⟩ := halfImage_has_low_divisor
-      (lowNonthreeImage_subset_halfImage A N (hB hb))
-    exact ⟨a, ha, by omega, hab.mul_left 4⟩
-  have hH : ∀ x ∈ highThird A N, x ∈ A ∧ N / 2 < x := by
-    intro x hx
-    have hx' := mem_highThird.mp hx
-    exact ⟨hx'.1, by omega⟩
-  have hBW : B.image (fun b ↦ 4 * b) ⊆ W := by
-    intro z hz
-    obtain ⟨b, hb, rfl⟩ := mem_image.mp hz
-    have hbI := mem_Icc.mp (lowNonthreeImage_subset_interval hP hsub (hB hb))
-    have hb3 := hBthree b hb
-    have hbhi := hBhigh b hb
-    apply mem_zmodFiber.mpr
+lemma gR {A B P : Ψ ℕ} {N r : ℕ}
+    (v : Γ A) (f : A ⊆ À 1 N)
+    (s : B ⊆ ë A N)
+    (c : ∀ b ∈ B, b % 3 = r % 3)
+    (e : ∀ b ∈ B, 2 * N < 5 * b)
+    (d : P ⊆ ā A N)
+    (g : ∀ z ∈ P, z % 12 = (4 * r) % 12) :
+    18 * (#B + #P) ≤ N + 30 := by
+  let W := Ì (À (4 * N / 3 + 1) (2 * N)) ((4 * r : ℕ) : Á 12)
+  have h : ∀ b ∈ B, ∃ a ∈ A, a ≤ N / 2 ∧ a ∣ 4 * b := by
+    intro b l
+    obtain ⟨a, δ, β, n⟩ := bp
+      (aG A N (s l))
+    exact ⟨a, δ, by omega, n.mul_left 4⟩
+  have γ : ∀ x ∈ Ç A N, x ∈ A ∧ N / 2 < x := by
+    intro x w
+    have o := ü.1 w
+    exact ⟨o.1, by omega⟩
+  have m : (ů (λ b ↦ 4 * b) B) ⊆ W := by
+    intro z i
+    obtain ⟨b, l, rfl⟩ := ű.1 i
+    have y := Ű.1 (aA v f (s l))
+    have q := c b l
+    have u := e b l
+    apply Ê.2
     constructor
-    · exact mem_Icc.mpr ⟨by omega, by omega⟩
-    · apply (ZMod.natCast_eq_natCast_iff' (4 * b) (4 * r) 12).mpr
+    · exact Ű.2 ⟨by omega, by omega⟩
+    · apply (Ų (4 * b) (4 * r) 12).2
       calc
-        (4 * b) % 12 = 4 * (b % 3) := Nat.mul_mod_mul_left 4 b 3
-        _ = 4 * (r % 3) := by rw [hb3]
-        _ = (4 * r) % 12 := (Nat.mul_mod_mul_left 4 r 3).symm
-  have hPW : P ⊆ W := by
-    intro z hz
-    apply mem_zmodFiber.mpr
-    refine ⟨highFourSums_subset_interval hsub (hPsum hz), ?_⟩
-    apply (ZMod.natCast_eq_natCast_iff' z (4 * r) 12).mpr
-    exact hPres z hz
-  have hp := packing (k := 4) (t := N / 2) (by omega) hP hBdiv hH
-    (hPsum.trans (filter_subset _ _)) hBW hPW
-  have hcap := mul_card_fixed_zmod_le (S := W) (L := 4 * N / 3 + 1) (U := 2 * N)
-    ((4 * r : ℕ) : ZMod 12)
-    (filter_subset _ _) (fun z hz ↦ (mem_zmodFiber.mp hz).2)
-  change B.card + P.card ≤ W.card at hp
-  change 12 * W.card ≤ (2 * N + 12) - (4 * N / 3 + 1) at hcap
+        (4 * b) % 12 = 4 * (b % 3) := kj 4 b 3
+        _ = 4 * (r % 3) := by rw [q]
+        _ = (4 * r) % 12 := (kj 4 r 3).symm
+  have p : P ⊆ W := by
+    intro z i
+    apply Ê.2
+    refine ⟨c4 f (d i), ?_⟩
+    apply (Ų z (4 * r) 12).2
+    exact g z i
+  have α := ŭ (k := 4) (t := N / 2) (by omega) v h γ
+    (ň d (Ä _ _)) m p
+  have j := Û (S := W) (L := 4 * N / 3 + 1) (U := 2 * N)
+    ((4 * r : ℕ) : Á 12)
+    (Ä _ _) (λ z i ↦ (Ê.1 i).2)
   omega
-
-lemma improved_same_part_bound {A : Finset ℕ} {N r a d len : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N)
-    (hr : r = 1 ∨ r = 2)
-    (hd : d = 4 ∨ d = 8) (hlen : 0 < len)
-    (hQ : natAP a d len ⊆ highFourSums A N)
-    (hH : (highThird A N).card ≤ 2 * (len + 1))
-    (hdense : N / 6 + 6 ≤ 2 * (upperHalfResidue A N r).card) :
-    90 * (lowNonthreeImagePart A N r).card +
-        36 * (upperHalfResidue A N r).card +
-        15 * (highThird A N).card ≤ 11 * N + 500 := by
-  let U := upperHalfResidue A N r
-  let C := lowNonthreeImagePart A N r
-  let Cₗ := C.filter fun b ↦ 5 * b ≤ 2 * N
-  let Cₕ := C.filter fun b ↦ 2 * N < 5 * b
-  have hCpart : Cₗ.card + Cₕ.card = C.card := by
-    simpa only [Cₗ, Cₕ, not_le] using C.card_filter_add_card_filter_not (fun b => 5 * b ≤ 2 * N)
-  have hUsub : U ⊆ upperHalf A N := filter_subset _ _
-  have hUthree : ∀ x ∈ U, x % 3 = r % 3 := by
-    intro x hx
-    exact (mem_upperHalfResidue.mp hx).2
-  have hCsub : C ⊆ lowNonthreeImage A N := by
-    intro b hb
-    exact (mem_lowNonthreeImagePart.mp hb).1
-  have hCthree : ∀ b ∈ C, b % 3 = r % 3 := by
-    intro b hb
-    exact (mem_lowNonthreeImagePart.mp hb).2
-  have hpLow := upperThreeClass_pack_five_low hP hsub hUsub hUthree
-    (B := Cₗ) ((filter_subset _ _).trans hCsub)
-    (fun b hb ↦ hCthree b (mem_filter.mp hb).1)
-    (fun b hb ↦ (mem_filter.mp hb).2) hdense
-  change 15 * Cₗ.card + 6 * U.card ≤ N + 30 at hpLow
-  have haQ : a ∈ highFourSums A N := hQ (mem_natAP.mpr ⟨0, hlen, by simp⟩)
-  have ha4 : 4 ∣ a := by
-    have haZ := (mem_zmodFiber.mp haQ).2
-    rw [ZMod.natCast_eq_zero_iff] at haZ
-    exact haZ
-  obtain ⟨t, ht, htmod⟩ := exists_AP_residue_offset ha4 hd hr
-  let P := apResidueSlice a d len t
-  have hPcard := apResidueSlice_card (a := a) (d := d) (len := len) (t := t)
-    (by rcases hd with rfl | rfl <;> omega)
-  change P.card = len / 3 at hPcard
-  have hPsub : P ⊆ highFourSums A N :=
-    (apResidueSlice_subset ht).trans hQ
-  have hPres : ∀ z ∈ P, z % 12 = (4 * r) % 12 :=
-    apResidueSlice_mod hd htmod
-  have hpHigh := fourAP_high_pack hP hsub
-    (B := Cₕ) (P := P) ((filter_subset _ _).trans hCsub)
-    (fun b hb ↦ hCthree b (mem_filter.mp hb).1)
-    (fun b hb ↦ (mem_filter.mp hb).2) hPsub hPres
-  change 18 * (Cₕ.card + P.card) ≤ N + 30 at hpHigh
-  change 90 * C.card + 36 * U.card + 15 * (highThird A N).card ≤ 11 * N + 500
-  have hlenDiv : len ≤ 3 * (len / 3) + 2 := by omega
-  omega
-
-lemma hard_finish_standard_strong {a y b d h n c : ℕ}
-    (hn : 1000000000 ≤ n)
-    (hd : 3 * d ≤ n / 3 + c)
-    (hh : 6 * h < n + 144)
-    (hr : n ≤ 12 * (y + b) + 1000)
-    (hm : 60 * a + 32 * y + 54 * b ≤ 60 * d + 11 * n + 500 + 22 * h) :
+lemma df {A} {N r a d len : ℕ}
+    (γ : Γ A) (k : A ⊆ À 1 N)
+    (ζ : r = 1 ∨ r = 2)
+    (α : d = 4 ∨ d = 8) (u : 0 < len)
+    (β : Í a d len ⊆ ā A N)
+    (η : #(Ç A N) ≤ 2 * (len + 1))
+    (j : N / 6 + 6 ≤ 2 * #(Â A N r)) :
+    90 * #(Č A N r) +
+        36 * #(Â A N r) +
+        15 * #(Ç A N) ≤ 11 * N + 500 := by
+  let U := Â A N r
+  let C := Č A N r
+  let E := Ů (λ b ↦ 5 * b ≤ 2 * N) C
+  let D := Ů (λ b ↦ 2 * N < 5 * b) C
+  let v : #E + #D = #C := by
+    simpa [E, D, not_le] using C.card_filter_add_card_filter_not (λ b ↦ 5 * b ≤ 2 * N)
+  let o : U ⊆ Æ A N := Ä _ _
+  let e : ∀ x ∈ U, x % 3 = r % 3 := by
+    intro x δ
+    exact (æ.1 δ).2
+  let f : C ⊆ ë A N := by
+    intro b g
+    exact (ė.1 g).1
+  let c : ∀ b ∈ C, b % 3 = r % 3 := by
+    intro b g
+    exact (ė.1 g).2
+  let n := fC γ k o e
+    (B := E) (ň (Ä _ _) f)
+    (λ b g ↦ c b (Ŋ.1 g).1)
+    (λ b g ↦ (Ŋ.1 g).2) j
+  let y : a ∈ ā A N := β (Ü.2 ⟨0, u, by simp⟩)
+  let w : 4 ∣ a := by
+    let q := (Ê.1 y).2
+    rw [â] at q
+    exact q
+  let ⟨t, ε, l⟩ := jt w α ζ
+  let P := an a d len t
+  let i := jR (a := a) (d := d) (len := len) (t := t)
+    (by rcases α with rfl | rfl <;> omega)
+  let p : P ⊆ ā A N :=
+    (ň (jq ε) β)
+  let m : ∀ z ∈ P, z % 12 = (4 * r) % 12 :=
+    jK α l
+  let h := gR γ k
+    (B := D) (P := P) (ň (Ä _ _) f)
+    (λ b g ↦ c b (Ŋ.1 g).1)
+    (λ b g ↦ (Ŋ.1 g).2) p m
+  grind
+lemma d8 {a y b d h n c : ℕ}
+    (e : 1000000000 ≤ n)
+    (i : 3 * d ≤ n / 3 + c)
+    (g : 6 * h < n + 144)
+    (j : n ≤ 12 * (y + b) + 1000)
+    (f : 60 * a + 32 * y + 54 * b ≤ 60 * d + 11 * n + 500 + 22 * h) :
     3 * a ≤ n + c := by
   omega
-
-lemma hard_finish_standard_small {a y b d h n c : ℕ}
-    (hn : 1000000000 ≤ n)
-    (hd : 3 * d ≤ n / 3 + c)
-    (hr : n ≤ 24 * (y + b) + 2000)
-    (hh : 9 * h ≤ n + 100)
-    (hm : 60 * a + 32 * y + 54 * b ≤ 60 * d + 11 * n + 500 + 22 * h) :
+lemma dY {a y b d h n c : ℕ}
+    (e : 1000000000 ≤ n)
+    (i : 3 * d ≤ n / 3 + c)
+    (j : n ≤ 24 * (y + b) + 2000)
+    (g : 9 * h ≤ n + 100)
+    (f : 60 * a + 32 * y + 54 * b ≤ 60 * d + 11 * n + 500 + 22 * h) :
     3 * a ≤ n + c := by
   omega
-
-lemma hard_finish_improved {a y b d h n c : ℕ}
-    (hn : 1000000000 ≤ n)
-    (hd : 3 * d ≤ n / 3 + c)
-    (hh : 6 * h < n + 144)
-    (hr : n ≤ 24 * (y + b) + 2000)
-    (hm : 180 * a + 96 * y + 162 * b ≤
+lemma ek {a y b d h n c : ℕ}
+    (e : 1000000000 ≤ n)
+    (i : 3 * d ≤ n / 3 + c)
+    (g : 6 * h < n + 144)
+    (j : n ≤ 24 * (y + b) + 2000)
+    (f : 180 * a + 96 * y + 162 * b ≤
       180 * d + 37 * n + 2000 + 36 * h) :
     3 * a ≤ n + c := by
   omega
-
-lemma caseThree_nonzero_growth_hard {A : Finset ℕ} {N C : ℕ}
-    (hP : IsForbiddenTripleFree A) (hsub : A ⊆ Icc 1 N)
-    (hN : 1000000000 ≤ N)
-    (hC : 2 ≤ C)
-    (htail : (N + 1) / 2 < 3 * (upperHalf A N).card)
-    (hcase3 : 6 * (highThird A N).card < N + 144)
-    (hdom : 2 * (upperHalf A N).card ≤
-      3 * ((upperHalfResidue A N 1).card + (upperHalfResidue A N 2).card))
-    (hgrowth :
-      (upperHalfResidue A N 1).card + (upperHalfResidue A N 2).card +
-        min (upperHalfResidue A N 1).card (upperHalfResidue A N 2).card ≤
-          (upperHalfResidue A N 1 + upperHalfResidue A N 2).card + 3)
-    (hind : CoarseBound C (N / 3)
-      ((divisibleInitial A N 3 1).image fun x ↦ x / 3))
-    (hfail : ¬ CoarseBound C N A) : False := by
-  let V := upperHalf A N
-  let V₁ := upperHalfResidue A N 1
-  let V₂ := upperHalfResidue A N 2
-  let H := highThird A N
-  let Y := middleSixth A N
-  let B := tripleBad A N
-  let D := divisibleInitial A N 3 1
-  let C₁ := lowNonthreeImagePart A N 1
-  let C₂ := lowNonthreeImagePart A N 2
-  let R := zmodFiber (V + V) (0 : ZMod 3)
-  let Q := thirdSumQuotient A N
-  have hlarge : N + 2 < 3 * A.card := by
+lemma gP {A : Ψ ℕ} {N C : ℕ}
+    (β : Γ A) (e : A ⊆ À 1 N)
+    (κ : 1000000000 ≤ N)
+    (t : 2 ≤ C)
+    (θ : (N + 1) / 2 < 3 * #(Æ A N))
+    (g : 6 * #(Ç A N) < N + 144)
+    (ρ : 2 * #(Æ A N) ≤
+      3 * (#(Â A N 1) + #(Â A N 2)))
+    (w :
+      #(Â A N 1) + #(Â A N 2) +
+        min #(Â A N 1) #(Â A N 2) ≤
+          #(Â A N 1 + Â A N 2) + 3)
+    (ξ : ą C (N / 3)
+      ((ô A N 3 1).image λ x ↦ x / 3))
+    (f : ¬ ą C N A) : False := by
+  let V := Æ A N
+  let V₁ := Â A N 1
+  let V₂ := Â A N 2
+  let H := Ç A N
+  let Y := ï A N
+  let B := ĕ A N
+  let D := ô A N 3 1
+  let C₁ := Č A N 1
+  let C₂ := Č A N 2
+  let R := Ì (V + V) (0 : Á 3)
+  let Q := é A N
+  have s : N + 2 < 3 * #A := by
     by_contra hn
-    apply hfail
-    change 3 * A.card ≤ N + C
+    apply f
+    change 3 * #A ≤ N + C
     omega
-  have h12 : V₁ + V₂ ⊆ R := by
-    intro z hz
-    obtain ⟨x, hx, y, hy, rfl⟩ := mem_add.mp hz
-    have hx' := mem_upperHalfResidue.mp hx
-    have hy' := mem_upperHalfResidue.mp hy
-    apply mem_zmodFiber.mpr
-    refine ⟨Finset.add_mem_add hx'.1 hy'.1, ?_⟩
-    have hxZ : (x : ZMod 3) = 1 := by
-      apply (ZMod.natCast_eq_natCast_iff x 1 3).mpr
+  have E : V₁ + V₂ ⊆ R := by
+    intro z γ
+    obtain ⟨x, ν, y, M, rfl⟩ := Ą.1 γ
+    have σ := æ.1 ν
+    have ο := æ.1 M
+    apply Ê.2
+    refine ⟨ç σ.1 ο.1, ?_⟩
+    have ω : (x : Á 3) = 1 := by
+      apply (Ò x 1 3).2
       change x % 3 = 1 % 3
-      simpa using hx'.2
-    have hyZ : (y : ZMod 3) = 2 := by
-      apply (ZMod.natCast_eq_natCast_iff y 2 3).mpr
+      simpa using σ.2
+    have υ : (y : Á 3) = 2 := by
+      apply (Ò y 2 3).2
       change y % 3 = 2 % 3
-      simpa using hy'.2
+      simpa using ο.2
     push_cast
-    rw [hxZ, hyZ]
+    rw [ω, υ]
     decide
-  have hsumQ : (V₁ + V₂).card ≤ Q.card := by
-    have hc := card_le_card h12
-    have hQc := thirdSumQuotient_card A N
-    change Q.card = R.card at hQc
+  have χ : #(V₁ + V₂) ≤ #Q := by
+    have S := Å E
+    have ψ := b8 A N
+    change #Q = #R at ψ
     omega
-  have hrel : V₁.card + V₂.card + min V₁.card V₂.card + B.card ≤ H.card + 3 := by
+  have ε : #V₁ + #V₂ + min #V₁ #V₂ + #B ≤ #H + 3 := by
     by_contra hn
-    have hp := caseThree_enhanced_packing hP hsub
-    have hcap : 3 * (Icc (N / 3 + 1) (2 * N / 3)).card ≤ N + 2 := by
+    have F := fj β e
+    have L : 3 * #(À (N / 3 + 1) (2 * N / 3)) ≤ N + 2 := by
       simp
       omega
-    have hAH := card_low_add_card_high A N
-    change (lowTwoThirds A N).card + H.card = A.card at hAH
-    change (lowTwoThirds A N).card + B.card + Q.card ≤
-      (Icc (N / 3 + 1) (2 * N / 3)).card at hp
-    change V₁.card + V₂.card + min V₁.card V₂.card ≤
-      (V₁ + V₂).card + 3 at hgrowth
-    have hQB : H.card + 1 ≤ Q.card + B.card := by omega
-    apply hfail
-    change 3 * A.card ≤ N + C
+    have J := dq A N
+    change #(ě A N) + #H = #A at J
+    change #(ě A N) + #B + #Q ≤
+      #(À (N / 3 + 1) (2 * N / 3)) at F
+    change #V₁ + #V₂ + min #V₁ #V₂ ≤
+      #(V₁ + V₂) + 3 at w
+    have O : #H + 1 ≤ #Q + #B := by omega
+    apply f
     omega
-  have hYH := card_middleSixth_add_highThird hsub
-  change Y.card + H.card = V.card at hYH
-  change 2 * V.card ≤ 3 * (V₁.card + V₂.card) at hdom
-  change (N + 1) / 2 < 3 * V.card at htail
-  change 6 * H.card < N + 144 at hcase3
-  have hweak := triple_bad_reserve hP hsub hcase3 hlarge
-  change N ≤ 24 * (Y.card + B.card) + 2000 at hweak
-  have hbonus :
-      N ≤ 12 * (Y.card + B.card) + 1000 ∨
-      9 * H.card ≤ N + 100 ∨
+  have G := š e
+  change #Y + #H = #V at G
+  change 2 * #V ≤ 3 * (#V₁ + #V₂) at ρ
+  change (N + 1) / 2 < 3 * #V at θ
+  change 6 * #H < N + 144 at g
+  have p := iy β e g s
+  change N ≤ 24 * (#Y + #B) + 2000 at p
+  have h :
+      N ≤ 12 * (#Y + #B) + 1000 ∨
+      9 * #H ≤ N + 100 ∨
       ∃ a d len, 0 < len ∧ (d = 4 ∨ d = 8) ∧
-        natAP a d len ⊆ highFourSums A N ∧ H.card ≤ 2 * (len + 1) := by
-    rcases strong_reserve_or_fourAP hP hsub hlarge with hs | hp
-    · exact Or.inl hs
-    · obtain ⟨a, d, len, hd, hQ, hH⟩ := hp
-      change H.card ≤ 2 * (len + 1) at hH
-      by_cases hlen : 0 < len
-      · rcases fourAP_step_or_small hsub hd hQ hH with hsmall | hstep
-        · exact Or.inr (Or.inl hsmall)
-        · exact Or.inr (Or.inr ⟨a, d, len, hlen, hstep, hQ, hH⟩)
+        Í a d len ⊆ ā A N ∧ #H ≤ 2 * (len + 1) := by
+    rcases jQ β e s with P | F
+    · exact ê P
+    · obtain ⟨a, d, len, τ, μ, ι⟩ := F
+      change #H ≤ 2 * (len + 1) at ι
+      by_cases q : 0 < len
+      · rcases iC e τ μ ι with i | hstep
+        · exact ð (ê i)
+        · exact ð (ð ⟨a, d, len, q, hstep, μ, ι⟩)
       · right
         left
         have : len = 0 := by omega
         omega
-  have hAcover := nonzero_decomposition hP hsub
-  change A.card ≤ D.card + C₁.card + C₂.card + V₁.card + V₂.card at hAcover
-  have hDbound := divisibleInitial_card_bound_coarse (k := 3) (ell := 1)
-    (C := C) (by omega) (by omega) hP hsub hind
-  change 3 * D.card ≤ N / 3 + C at hDbound
-  have hC₁sub : C₁ ⊆ lowNonthreeImage A N := by
-    intro z hz
-    exact (mem_lowNonthreeImagePart.mp hz).1
-  have hC₂sub : C₂ ⊆ lowNonthreeImage A N := by
-    intro z hz
-    exact (mem_lowNonthreeImagePart.mp hz).1
+  have α := gm β e
+  change #A ≤ #D + #C₁ + #C₂ + #V₁ + #V₂ at α
+  have c := bi (k := 3) (ell := 1)
+    (C := C) (by omega) (by omega) β e ξ
+  change 3 * #D ≤ N / 3 + C at c
+  have hC₁sub : C₁ ⊆ ë A N := by
+    intro z γ
+    exact (ė.1 γ).1
+  have hC₂sub : C₂ ⊆ ë A N := by
+    intro z γ
+    exact (ė.1 γ).1
   have hC₁res : ∀ z ∈ C₁, z % 3 = 1 := by
-    intro z hz
-    simpa using (mem_lowNonthreeImagePart.mp hz).2
+    intro z γ
+    simpa using (ė.1 γ).2
   have hC₂res : ∀ z ∈ C₂, z % 3 = 2 := by
-    intro z hz
-    simpa using (mem_lowNonthreeImagePart.mp hz).2
-  rcases le_total V₂.card V₁.card with h21 | h12c
-  · have hmin : min V₁.card V₂.card = V₂.card := min_eq_right h21
-    have hlower : V.card + 3 * Y.card + 3 * B.card ≤ 3 * V₁.card + 9 := by
-      rw [hmin] at hrel
+    intro z γ
+    simpa using (ė.1 γ).2
+  rcases le_total #V₂ #V₁ with K | h12c
+  · have v : min #V₁ #V₂ = #V₂ := min_eq_right K
+    have δ : #V + 3 * #Y + 3 * #B ≤ 3 * #V₁ + 9 := by
+      rw [v] at ε
       omega
-    have hdense : N / 6 + 6 ≤ 2 * V₁.card := by omega
-    have hdense4 : N / 6 + 5 ≤ 2 * V₁.card := by omega
-    have hVsub : V₁ ⊆ V := filter_subset _ _
-    have hVres : ∀ x ∈ V₁, x % 3 = 1 := by
-      intro x hx
-      simpa using (mem_upperHalfResidue.mp hx).2
-    have hp4 := upperThreeClass_pack_four (r := 1) hP hsub hVsub hVres
-      (B := C₂) hC₂sub hC₂res hdense4
-    have hp5 := upperThreeClass_pack_five (r := 1) hP hsub hVsub hVres
-      (B := C₁) hC₁sub hC₁res hdense
-    change 12 * C₂.card + 6 * V₁.card ≤ N + 24 at hp4
-    change 10 * C₁.card + 4 * V₁.card ≤ N + 30 at hp5
-    rcases hbonus with hstrong | hbonus
-    · have hmaster :
-          60 * A.card + 32 * Y.card + 54 * B.card ≤
-            60 * D.card + 11 * N + 500 + 22 * H.card := by omega
-      apply hfail
-      exact hard_finish_standard_strong hN hDbound hcase3 hstrong hmaster
-    · rcases hbonus with hsmall | ⟨a, d, len, hlen, hd, hQ, hH⟩
-      · have hmaster :
-            60 * A.card + 32 * Y.card + 54 * B.card ≤
-              60 * D.card + 11 * N + 500 + 22 * H.card := by omega
-        apply hfail
-        exact hard_finish_standard_small hN hDbound hweak hsmall hmaster
-      · have himp := improved_same_part_bound hP hsub (r := 1)
-          (a := a) (d := d) (len := len) (Or.inl rfl) hd hlen hQ hH hdense
-        change 90 * C₁.card + 36 * V₁.card + 15 * H.card ≤ 11 * N + 500 at himp
-        have hmaster :
-            180 * A.card + 96 * Y.card + 162 * B.card ≤
-              180 * D.card + 37 * N + 2000 + 36 * H.card := by omega
-        apply hfail
-        exact hard_finish_improved hN hDbound hcase3 hweak hmaster
-  · have hmin : min V₁.card V₂.card = V₁.card := min_eq_left h12c
-    have hlower : V.card + 3 * Y.card + 3 * B.card ≤ 3 * V₂.card + 9 := by
-      rw [hmin] at hrel
+    have j : N / 6 + 6 ≤ 2 * #V₁ := by omega
+    have m : N / 6 + 5 ≤ 2 * #V₁ := by omega
+    have l : V₁ ⊆ V := Ä _ _
+    have n : ∀ x ∈ V₁, x % 3 = 1 := by
+      intro x ν
+      simpa using (æ.1 ν).2
+    have η := bX (r := 1) β e l n
+      (B := C₂) hC₂sub hC₂res m
+    have ζ := bS (r := 1) β e l n
+      (B := C₁) hC₁sub hC₁res j
+    change 12 * #C₂ + 6 * #V₁ ≤ N + 24 at η
+    change 10 * #C₁ + 4 * #V₁ ≤ N + 30 at ζ
+    rcases h with o | h
+    · have b :
+          60 * #A + 32 * #Y + 54 * #B ≤
+            60 * #D + 11 * N + 500 + 22 * #H := by omega
+      apply f
+      exact d8 κ c g o b
+    · rcases h with i | ⟨a, d, len, q, τ, μ, ι⟩
+      · have b :
+            60 * #A + 32 * #Y + 54 * #B ≤
+              60 * #D + 11 * N + 500 + 22 * #H := by omega
+        apply f
+        exact dY κ c p i b
+      · have u := df β e (r := 1)
+          (a := a) (d := d) (len := len) (ê rfl) τ q μ ι j
+        change 90 * #C₁ + 36 * #V₁ + 15 * #H ≤ 11 * N + 500 at u
+        have b :
+            180 * #A + 96 * #Y + 162 * #B ≤
+              180 * #D + 37 * N + 2000 + 36 * #H := by omega
+        apply f
+        exact ek κ c g p b
+  · have v : min #V₁ #V₂ = #V₁ := min_eq_left h12c
+    have δ : #V + 3 * #Y + 3 * #B ≤ 3 * #V₂ + 9 := by
+      rw [v] at ε
       omega
-    have hdense : N / 6 + 6 ≤ 2 * V₂.card := by omega
-    have hdense4 : N / 6 + 5 ≤ 2 * V₂.card := by omega
-    have hVsub : V₂ ⊆ V := filter_subset _ _
-    have hVres : ∀ x ∈ V₂, x % 3 = 2 := by
-      intro x hx
-      simpa using (mem_upperHalfResidue.mp hx).2
-    have hp4 := upperThreeClass_pack_four (r := 2) hP hsub hVsub hVres
-      (B := C₁) hC₁sub hC₁res hdense4
-    have hp5 := upperThreeClass_pack_five (r := 2) hP hsub hVsub hVres
-      (B := C₂) hC₂sub hC₂res hdense
-    change 12 * C₁.card + 6 * V₂.card ≤ N + 24 at hp4
-    change 10 * C₂.card + 4 * V₂.card ≤ N + 30 at hp5
-    rcases hbonus with hstrong | hbonus
-    · have hmaster :
-          60 * A.card + 32 * Y.card + 54 * B.card ≤
-            60 * D.card + 11 * N + 500 + 22 * H.card := by omega
-      apply hfail
-      exact hard_finish_standard_strong hN hDbound hcase3 hstrong hmaster
-    · rcases hbonus with hsmall | ⟨a, d, len, hlen, hd, hQ, hH⟩
-      · have hmaster :
-            60 * A.card + 32 * Y.card + 54 * B.card ≤
-              60 * D.card + 11 * N + 500 + 22 * H.card := by omega
-        apply hfail
-        exact hard_finish_standard_small hN hDbound hweak hsmall hmaster
-      · have himp := improved_same_part_bound hP hsub (r := 2)
-          (a := a) (d := d) (len := len) (Or.inr rfl) hd hlen hQ hH hdense
-        change 90 * C₂.card + 36 * V₂.card + 15 * H.card ≤ 11 * N + 500 at himp
-        have hmaster :
-            180 * A.card + 96 * Y.card + 162 * B.card ≤
-              180 * D.card + 37 * N + 2000 + 36 * H.card := by omega
-        apply hfail
-        exact hard_finish_improved hN hDbound hcase3 hweak hmaster
-end Bedert
-open Bedert
-
-theorem bedert_bound : ∃ C : ℕ, ∀ N : ℕ, ∀ A ⊆ Icc 1 N,
-    IsForbiddenTripleFree A → 3 * A.card ≤ N + C := by
+    have j : N / 6 + 6 ≤ 2 * #V₂ := by omega
+    have m : N / 6 + 5 ≤ 2 * #V₂ := by omega
+    have l : V₂ ⊆ V := Ä _ _
+    have n : ∀ x ∈ V₂, x % 3 = 2 := by
+      intro x ν
+      simpa using (æ.1 ν).2
+    have η := bX (r := 2) β e l n
+      (B := C₁) hC₁sub hC₁res m
+    have ζ := bS (r := 2) β e l n
+      (B := C₂) hC₂sub hC₂res j
+    change 12 * #C₁ + 6 * #V₂ ≤ N + 24 at η
+    change 10 * #C₂ + 4 * #V₂ ≤ N + 30 at ζ
+    rcases h with o | h
+    · have b :
+          60 * #A + 32 * #Y + 54 * #B ≤
+            60 * #D + 11 * N + 500 + 22 * #H := by omega
+      apply f
+      exact d8 κ c g o b
+    · rcases h with i | ⟨a, d, len, q, τ, μ, ι⟩
+      · have b :
+            60 * #A + 32 * #Y + 54 * #B ≤
+              60 * #D + 11 * N + 500 + 22 * #H := by omega
+        apply f
+        exact dY κ c p i b
+      · have u := df β e (r := 2)
+          (a := a) (d := d) (len := len) (ð rfl) τ q μ ι j
+        change 90 * #C₂ + 36 * #V₂ + 15 * #H ≤ 11 * N + 500 at u
+        have b :
+            180 * #A + 96 * #Y + 162 * #B ≤
+              180 * #D + 37 * N + 2000 + 36 * #H := by omega
+        apply f
+        exact ek κ c g p b
+end a6
+open a6
+lemma jF : ∃ C : ℕ, ∀ N : ℕ, ∀ A ⊆ À 1 N,
+    Γ A → 3 * #A ≤ N + C := by
   refine ⟨2000000000, ?_⟩
   intro N
-  induction N using Nat.strong_induction_on with
+  induction N using cw with
   | h N ih =>
-      intro A hsub hP
-      change CoarseBound 2000000000 N A
-      by_cases hsmallN : N < 1000000000
-      · have hcard := card_le_card hsub
-        simp only [Nat.card_Icc, Nat.add_sub_cancel_right] at hcard
-        change 3 * A.card ≤ N + 2000000000
+      intro A b p
+      by_cases ν : N < 1000000000
+      · let κ := Å b
+        simp [aS, Nat.add_sub_cancel_right] at κ
         omega
-      have hN : 1000000000 ≤ N := by omega
-      have hN1000 : 1000 ≤ N := by omega
+      let υ : 1000000000 ≤ N := by omega
+      let e : 1000 ≤ N := by omega
       by_contra hfail
-      have hhalfPos : 0 < (N + 1) / 2 := by omega
-      have hhalfLe : (N + 1) / 2 ≤ N := by omega
-      have hhalfLt : N - (N + 1) / 2 < N := by omega
-      have hindInitial : CoarseBound 2000000000
-          (N - (N + 1) / 2) (initialPart A N ((N + 1) / 2)) := by
-        apply ih (N - (N + 1) / 2) hhalfLt
-        · exact initialPart_subset_Icc hsub
-        · exact initialPart_property hP
-      have htail := terminal_dense_of_not_coarseBound
-        hhalfPos hhalfLe hfail hindInitial
-      rw [terminalPart_half_eq_upperHalf hsub] at htail
-      have hind3 : CoarseBound 2000000000 (N / 3)
-          ((divisibleInitial A N 3 1).image fun x ↦ x / 3) := by
+      let u : 0 < (N + 1) / 2 := by omega
+      let δ : (N + 1) / 2 ≤ N := by omega
+      let α : N - (N + 1) / 2 < N := by omega
+      let n : ą 2000000000
+          (N - (N + 1) / 2) (Ń A N ((N + 1) / 2)) := by
+        apply ih (N - (N + 1) / 2) α
+        · exact f0 b
+        · exact jU p
+      let c := gj
+        u δ hfail n
+      rw [jZ b] at c
+      let t : ą 2000000000 (N / 3)
+          ((ô A N 3 1).image λ x ↦ x / 3) := by
         apply ih (N / 3) (by omega)
-        · simpa using image_div_divisibleInitial_subset
+        · simpa using dn
             (A := A) (N := N) (k := 3) (ell := 1)
-            (by omega) (by omega) hsub
-        · exact image_div_divisibleInitial_property
-            (A := A) (N := N) (k := 3) (ell := 1) (by omega) hP
-      have hind6 : CoarseBound 2000000000 (N / 6)
-          ((divisibleInitial A N 3 2).image fun x ↦ x / 3) := by
+            (by omega) (by omega) b
+        · exact dk
+            (A := A) (N := N) (k := 3) (ell := 1) (by omega) p
+      let β : ą 2000000000 (N / 6)
+          ((ô A N 3 2).image λ x ↦ x / 3) := by
         apply ih (N / 6) (by omega)
-        · simpa using image_div_divisibleInitial_subset
+        · simpa using dn
             (A := A) (N := N) (k := 3) (ell := 2)
-            (by omega) (by omega) hsub
-        · exact image_div_divisibleInitial_property
-            (A := A) (N := N) (k := 3) (ell := 2) (by omega) hP
-      by_cases hcase1 : 2 * N + 12 ≤ 9 * (highThird A N).card
-      · have hb := caseOne hP hsub hcase1
+            (by omega) (by omega) b
+        · exact dk
+            (A := A) (N := N) (k := 3) (ell := 2) (by omega) p
+      by_cases ζ : 2 * N + 12 ≤ 9 * #(Ç A N)
+      · let θ := eY p b ζ
         apply hfail
-        change 3 * A.card ≤ N + 2000000000
         omega
-      have hcase1' : 9 * (highThird A N).card < 2 * N + 12 := by omega
-      by_cases hcase2 : N + 144 ≤ 6 * (highThird A N).card
-      · have hb := caseTwo hP hsub hcase2 hcase1'
+      let γ : 9 * #(Ç A N) < 2 * N + 12 := by omega
+      by_cases ε : N + 144 ≤ 6 * #(Ç A N)
+      · let θ := gO p b ε γ
         apply hfail
-        change 3 * A.card ≤ N + 2000000000
         omega
-      have hcase3 : 6 * (highThird A N).card < N + 144 := by omega
-      by_cases hzero : (upperHalf A N).card ≤
-          3 * (upperHalfResidue A N 0).card
-      · have hV0card : 0 < (upperHalfResidue A N 0).card := by
-          change (N + 1) / 2 < 3 * (upperHalf A N).card at htail
+      let m : 6 * #(Ç A N) < N + 144 := by omega
+      by_cases i : #(Æ A N) ≤
+          3 * #(Â A N 0)
+      · let w : 0 < #(Â A N 0) := by
           omega
-        have hV0 : (upperHalfResidue A N 0).Nonempty := Finset.card_pos.mp hV0card
-        rcases bgAlternative_self (upperHalfResidue A N 0) with hgrowth | hstruct
-        · have hgrowth' : 3 * (upperHalfResidue A N 0).card ≤
-              (upperHalfResidue A N 0 + upperHalfResidue A N 0).card + 3 := by
+        let z:= kk.1 w
+        rcases cm (Â A N 0) with j | B
+        · let v : 3 * #(Â A N 0) ≤
+              #(Â A N 0 + Â A N 0) + 3 := by
             omega
-          have hb := caseThree_zero_growth_coarse hP hsub hzero hgrowth'
+          let θ := k0 p b i v
           apply hfail
-          change 3 * A.card ≤ N + 2000000000
           omega
-        · obtain ⟨a, d, hd, hQ, hres⟩ := hstruct
-          have hQ' : natAP a d (2 * (upperHalfResidue A N 0).card - 1) ⊆
-              upperHalfResidue A N 0 + upperHalfResidue A N 0 := by
-            simpa [two_mul] using hQ
-          have ha3 := zero_AP_start_dvd_three hV0 hQ'
-          rcases zero_structural_step hsub hN1000 hV0 htail hzero hd hQ' hres with
+        · let ⟨a, d, ρ, ι, f⟩ := B
+          let y : Í a d (2 * #(Â A N 0) - 1) ⊆
+              Â A N 0 + Â A N 0 := by
+            simpa [two_mul] using ι
+          let q := iU z y
+          rcases fQ b e z c i ρ y f with
             rfl | rfl | rfl
-          · have hb := caseThree_zero_step_three
-              hP hsub hV0 htail hzero hcase3 ha3 hQ'
+          · let θ := iq
+              p b z c i m q y
             apply hfail
-            change 3 * A.card ≤ N + 2000000000
             omega
-          · have hb := caseThree_zero_step_six
-              hP hsub hV0 hzero ha3 hQ' hres
+          · let θ := fD
+              p b z i q y f
             apply hfail
-            change 3 * A.card ≤ N + 2000000000
             omega
           · apply hfail
-            exact caseThree_zero_step_nine
-              hP hsub hN1000 hV0 htail hzero ha3 hQ' hres hind6
-      · have hparts := card_upperHalf_residues A N
-        have hdom : 2 * (upperHalf A N).card ≤
-            3 * ((upperHalfResidue A N 1).card +
-              (upperHalfResidue A N 2).card) := by
+            exact f8
+              p b e z c i q y f β
+      · let ξ := ŝ A N
+        let g : 2 * #(Æ A N) ≤
+            3 * (#(Â A N 1) +
+              #(Â A N 2)) := by
           omega
-        by_cases hV1 : (upperHalfResidue A N 1).Nonempty
-        · by_cases hV2 : (upperHalfResidue A N 2).Nonempty
-          · by_cases hmid : (highThird A N).card + 3 ≤
-                2 * (middleSixth A N).card
-            · have hb := caseThree_of_large_middle hP hsub hV1 hV2 hmid
+        by_cases o : (ř (Â A N 1))
+        · by_cases l : (ř (Â A N 2))
+          · by_cases μ : #(Ç A N) + 3 ≤
+                2 * #(ï A N)
+            · let θ := iI p b o l μ
               apply hfail
-              change 3 * A.card ≤ N + 2000000000
               omega
-            · rcases bgAlternative_of_nonempty hV1 hV2 with hgrowth | hstruct
-              · by_cases hcover : (highThird A N).card + 3 ≤
-                    (upperHalfResidue A N 1).card +
-                      (upperHalfResidue A N 2).card +
-                        min (upperHalfResidue A N 1).card
-                          (upperHalfResidue A N 2).card
-                · have hb := caseThree_nonzero_growth hP hsub hgrowth hcover
+            · rcases ay o l with j | B
+              · by_cases η : #(Ç A N) + 3 ≤
+                    #(Â A N 1) +
+                      #(Â A N 2) +
+                        min #(Â A N 1)
+                          #(Â A N 2)
+                · let θ := g4 p b j η
                   apply hfail
-                  change 3 * A.card ≤ N + 2000000000
                   omega
-                · exact caseThree_nonzero_growth_hard hP hsub hN
-                    (by omega) htail hcase3 hdom hgrowth hind3 hfail
-              · obtain ⟨a, d, hd, hQ, hres⟩ := hstruct
-                have ha3 := nonzero_AP_start_dvd_three hV1 hV2 hQ
-                rcases nonzero_structural_step hsub hN1000 hV1 hV2 htail hdom
-                    hd hQ hres with rfl | rfl | rfl
-                · have hb := caseThree_nonzero_step_three
-                    hP hsub hV1 hV2 htail hdom hcase3 ha3 hQ
+                · exact gP p b υ
+                    (by omega) c m g j t hfail
+              · let ⟨a, d, ρ, ι, f⟩ := B
+                let q := gw o l ι
+                rcases g5 b e o l c g
+                    ρ ι f with rfl | rfl | rfl
+                · let θ := gS
+                    p b o l c g m q ι
                   apply hfail
-                  change 3 * A.card ≤ N + 2000000000
                   omega
-                · have hb := caseThree_nonzero_step_six
-                    hP hsub hV1 hV2 hdom ha3 hQ hres
+                · let θ := g7
+                    p b o l g q ι f
                   apply hfail
-                  change 3 * A.card ≤ N + 2000000000
                   omega
-                · by_cases hat : (a / 3) % 3 = 0
-                  · have haeq : 3 * (a / 3) = a := Nat.mul_div_cancel' ha3
-                    have ha9 : a % 9 = 0 := by omega
-                    have hb := caseThree_nonzero_step_nine_zero
-                      hP hsub hV1 hV2 htail hdom ha9 hQ hres
+                · by_cases ο : (a / 3) % 3 = 0
+                  · let τ:= Ŵ q
+                    let σ : a % 9 = 0 := by omega
+                    let θ := f4
+                      p b o l c g σ ι f
                     apply hfail
-                    change 3 * A.card ≤ N + 2000000000
                     omega
                   · apply hfail
-                    exact caseThree_nonzero_step_nine_nonzero
-                      hP hsub hN1000 hV1 hV2 htail hdom ha3 hat hQ hres hind6
+                    exact ft
+                      p b e o l c g q ο ι f β
           · apply hfail
-            exact caseThree_single_nonzero (r := 1) (s := 2) (Or.inl ⟨rfl, rfl⟩)
-              hP hsub hN1000 htail hdom hV2 hind3
+            exact du (r := 1) (s := 2) (ê ⟨rfl, rfl⟩)
+              p b e c g l t
         · apply hfail
-          exact caseThree_single_nonzero (r := 2) (s := 1) (Or.inr ⟨rfl, rfl⟩)
-            hP hsub hN1000 htail hdom hV1 hind3
-
-theorem two_summand_witness : ∃ K : ℕ, ∀ (m : ℕ) (A : Finset ℕ),
-    A ⊆ Icc 1 (3 * m) → m + K < A.card →
+          exact du (r := 2) (s := 1) (ð ⟨rfl, rfl⟩)
+            p b e c g o t
+lemma gH : ∃ K : ℕ, ∀ (m : ℕ) (A : Ψ ℕ),
+    A ⊆ À 1 (3 * m) → m + K < #A →
     ∃ a ∈ A, ∃ b : Fin 2 → ℕ, (∀ i, b i ∈ A ∧ a < b i) ∧ a ∣ ∑ i, b i := by
-  obtain ⟨C, hC⟩ := bedert_bound
+  let ⟨C, o⟩ := jF
   refine ⟨C, ?_⟩
-  intro m A sub large
+  intro m A h g
   by_contra no
-  have property : IsForbiddenTripleFree A := by
-    intro a ha x hx y hy hlt hd
-    have hx' : a < x := (lt_min_iff.mp hlt).1
-    have hy' : a < y := (lt_min_iff.mp hlt).2
+  let c : Γ A := by
+    intro a p x k y n d l
     apply no
-    refine ⟨a, ha, ![x, y], ?_, ?_⟩
-    · simp [Fin.forall_fin_two, hx, hx', hy, hy']
-    · simpa [Fin.sum_univ_two] using hd
-  have bound := hC (3*m) A sub property
-  omega
-end BedertTwoEstablished
+    refine ⟨a, p, ![x, y], ?_, ?_⟩
+    · simp [km, k, ((lt_min_iff.1 d).1), n, ((lt_min_iff.1 d).2)]
+    · tauto
+  grind
+end a5
 end
 section
-namespace FullColumns
+namespace Δ
 open Finset
-
-def Free (r : ℕ) (A : Finset ℕ) : Prop :=
+def è (r : ℕ) (A : Ψ ℕ) : Prop :=
   ∀ a ∈ A, ∀ b : Fin r → ℕ, (∀ i, b i ∈ A) → (∀ i, a < b i) → ¬ a ∣ ∑ i, b i
-
-lemma allocate (n c k : ℕ) (bound : k ≤ n * c) :
+lemma g2 (n c k) (a : k ≤ n * c) :
     ∃ t : Fin n → ℕ, (∀ i, t i ≤ c) ∧ ∑ i, t i = k := by
   induction n generalizing k with
   | zero =>
-    have : k = 0 := by simpa using bound
-    exact ⟨fun _ => 0, fun i => i.elim0, by simp [this]⟩
+    have : k = 0 := by simpa using a
+    exact ⟨λ _ ↦ 0, λ i ↦ i.elim0, by simp [this]⟩
   | succ n ih =>
-    obtain ⟨f, hf, hsum⟩ := ih (k - min k c) (by rw [Nat.succ_mul] at bound; omega)
-    refine ⟨Fin.cons (min k c) f, Fin.forall_fin_succ.mpr ⟨by simp, by simpa using hf⟩, ?_⟩
-    simp only [Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ, hsum]
+    let ⟨f, d, b⟩ := ih (k - min k c) (by rw [ai] at a; omega)
+    refine ⟨Fin.cons (min k c) f, Fin.forall_fin_succ.2 ⟨by simp, by simpa using d⟩, ?_⟩
+    simp only [eL, kp, kq, b]
     omega
-
-lemma lift_forbidden {A P : Finset ℕ} {a J r : ℕ} (hJ : 0 < J)
-    (allLifts : ∀ u ∈ P, ∀ i ∈ Icc 1 J, i * a + u ∈ A) (free : Free r A)
-    {u k : ℕ} (hu : u ∈ P) (b : Fin r → ℕ) (hb : ∀ i, b i ∈ P)
-    (hlt : ∀ i, u < b i) (lower : r ≤ k) (upper : k ≤ r * J) :
+lemma dJ {A P : Ψ ℕ} {a J r : ℕ} (o : 0 < J)
+    (c : ∀ u ∈ P, ∀ i ∈ À 1 J, i * a + u ∈ A) (e : è r A)
+    {u k} (q : u ∈ P) (b : Fin r → ℕ) (p : ∀ i, b i ∈ P)
+    (l : ∀ i, u < b i) (d : r ≤ k) (j : k ≤ r * J) :
     ∑ i, b i ≠ k * u := by
-  intro hsum
-  have cap : k - r ≤ r * (J - 1) := by
-    rw [Nat.mul_sub, Nat.mul_one]
+  intro f
+  let g : k - r ≤ r * (J - 1) := by
+    rw [Nat.mul_sub, qD]
     omega
-  obtain ⟨t, ht, heq⟩ := allocate r (J - 1) (k - r) cap
-  let b' (i : Fin r) := (t i + 1) * a + b i
-  have hu' : a + u ∈ A := by simpa using allLifts u hu 1 (mem_Icc.mpr ⟨le_rfl, hJ⟩)
-  apply free (a + u) hu' b'
-  · intro i
-    exact allLifts _ (hb i) _ (mem_Icc.mpr ⟨by omega, by have := ht i; omega⟩)
-  · intro i
-    dsimp [b']
-    rw [Nat.succ_mul]
-    have := hlt i
-    omega
+  let ⟨t, s, m⟩ := g2 r (J - 1) (k - r) g
+  let n (i : Fin r) := (t i + 1) * a + b i
+  let h : a + u ∈ A := by simpa using c u q 1 (Ű.2 ⟨eN, o⟩)
+  apply e (a + u) h n
+  · grind
+  · grind
   · refine ⟨k, ?_⟩
-    simp only [b', Finset.sum_add_distrib, ← Finset.sum_mul, Finset.sum_const,
-      Finset.card_univ, Fintype.card_fin, smul_eq_mul, Nat.mul_one, heq, hsum]
-    rw [Nat.sub_add_cancel lower]
+    simp [n, kc, ← Finset.sum_mul, Finset.sum_const,
+      Finset.card_univ, eM, Ň, qD, m, f]
+    rw [û d]
     ring
-
-lemma free_shell {A P : Finset ℕ} {a J r : ℕ} (hJ : 0 < J)
-    (allLifts : ∀ u ∈ P, ∀ i ∈ Icc 1 J, i * a + u ∈ A)
-    (free : Free r A) (X : ℕ) : Free r (P.filter fun x => x ≤ X ∧ X < J*x) := by
-  intro u hu b hb hlt hdiv
-  obtain ⟨huP, huX, hJu⟩ := mem_filter.mp hu
-  have hpos : 0 < u := by by_contra! hn; simp [show u = 0 by omega] at hJu
-  obtain ⟨k, hk⟩ := hdiv
-  have hlow : r*u ≤ ∑ i, b i := by
-    simpa using Finset.sum_le_sum (s := (univ : Finset (Fin r)))
-      (f := fun _ => u) (g := b) (fun i _ => (hlt i).le)
-  have hhigh : ∑ i, b i ≤ r*(J*u) := by
-    simpa using Finset.sum_le_sum (s := (univ : Finset (Fin r)))
-      (f := b) (g := fun _ => J*u) (fun i _ => (mem_filter.mp (hb i)).2.1.trans hJu.le)
-  rw [hk, mul_comm u k] at hlow hhigh
-  exact lift_forbidden hJ allLifts free huP b (fun i => (mem_filter.mp (hb i)).1) hlt
-    (Nat.le_of_mul_le_mul_right hlow hpos) (Nat.le_of_mul_le_mul_right (by
-      rwa [Nat.mul_assoc] : k*u ≤ r*J*u) hpos) (by simpa [Nat.mul_comm] using hk)
-
-def complete (B : Finset ℕ) (a J : ℕ) : Finset ℕ :=
-  (B.image (· % a)).filter fun u => ∀ k ∈ Icc 1 J, k * a + u ∈ B
-
-lemma card_bound {B : Finset ℕ} {a J : ℕ} (hj : 0 < J)
-    (layers : ∀ b ∈ B, b / a ∈ Icc 1 J) :
-    B.card ≤ (J-1) * (B.image (· % a)).card + (complete B a J).card := by
-  classical
-  let R := B.image (· % a)
-  let S (u : ℕ) := (Icc 1 J).filter fun i => i*a+u ∈ B
-  have hi (u : ℕ) : (B.filter (fun b => b%a=u)).card ≤ (S u).card := by
-    apply card_le_card_of_injOn (fun b => b/a)
-    · intro x hx
-      obtain ⟨hxB, hmod⟩ := mem_filter.mp hx
-      apply mem_filter.mpr
-      exact ⟨layers x hxB, by simpa [← hmod, Nat.div_add_mod'] using hxB⟩
-    · intro x hx y hy he
-      have hx' := (mem_filter.mp hx).2
-      have hy' := (mem_filter.mp hy).2
-      change x/a=y/a at he
-      have ex := Nat.div_add_mod x a
-      have ey := Nat.div_add_mod y a
-      rw [he, hx'] at ex
-      rw [hy'] at ey
+lemma jn {A P : Ψ ℕ} {a J r : ℕ} (t : 0 < J)
+    (c : ∀ u ∈ P, ∀ i ∈ À 1 J, i * a + u ∈ A)
+    (j : è r A) (X) : è r (P.filter λ x ↦ x ≤ X ∧ X < J*x) := by
+  intro u v b p m l
+  let ⟨o, w, n⟩ := Ŋ.1 v
+  let e : 0 < u := by by_contra! hn; simp [show u = 0 by omega] at n
+  let ⟨k, q⟩ := l
+  let d : r*u ≤ ∑ i, b i := by
+    simpa using Ŷ (s := (univ : Ψ (Fin r)))
+      (f := λ _ ↦ u) (g := b) (λ i _ ↦ (m i).le)
+  let h : ∑ i, b i ≤ r*(J*u) := by
+    simpa using Ŷ (s := (univ : Ψ (Fin r)))
+      (f := b) (g := λ _ ↦ J*u) (λ i _ ↦ (Ŋ.1 (p i)).2.1.trans n.le)
+  rw [q, î u k] at d h
+  exact dJ t c j o b (λ i ↦ (Ŋ.1 (p i)).1) m
+    (eO d e) (eO (by
+      rwa [aT] : k*u ≤ r*J*u) e) (by simpa [Ĕ] using q)
+def q9 (B : Ψ ℕ) (a J : ℕ) : Ψ ℕ :=
+  Ů (λ u ↦ ∀ k ∈ À 1 J, k * a + u ∈ B) (ů (· % a) B)
+lemma dm {B} {a J} (β : 0 < J)
+    (c : ∀ b ∈ B, b / a ∈ À 1 J) :
+    #B ≤ (J-1) * #(ů (· % a) B) + #(q9 B a J) := by
+  let R := (ů (· % a) B)
+  let S (u : ℕ) := Ů (λ i ↦ i*a+u ∈ B) (À 1 J)
+  let v (u : ℕ) : #(Ů (λ b ↦ b%a=u) B) ≤ #(S u) := by
+    apply qd (λ b ↦ b/a)
+    · intro x m
+      let ⟨f, h⟩ := Ŋ.1 m
+      apply Ŋ.2
+      exact ⟨c x f, by simpa [← h, Nat.div_add_mod'] using f⟩
+    · intro x m y z t
+      change x/a=y/a at t
+      let w := dV x a
+      let α := dV y a
+      rw [t, ((Ŋ.1 m).2)] at w
+      rw [((Ŋ.1 z).2)] at α
       omega
-  have each (u) (hu : u ∈ R) :
-      (B.filter (fun b => b%a=u)).card ≤ (J-1) + (if u ∈ complete B a J then 1 else 0) := by
-    have sub : S u ⊆ Icc 1 J := filter_subset _ _
-    have sizeI : (Icc 1 J).card = J := by simp
-    have hsize := card_le_card sub
-    have hfiber := hi u
-    split_ifs with full
+  let g (u) (hu : u ∈ R) :
+      #(Ů (λ b ↦ b%a=u) B) ≤ (J-1) + (if u ∈ q9 B a J then 1 else 0) := by
+    let j : S u ⊆ À 1 J := Ä _ _
+    let o : #(À 1 J) = J := by simp
+    let s := Å j
+    let l := v u
+    split_ifs with d
     · omega
-    · have hne : S u ≠ Icc 1 J := by
-        intro hEq
-        apply full
-        apply mem_filter.mpr
-        refine ⟨hu, fun k hk => ?_⟩
-        rw [← hEq] at hk
-        exact (mem_filter.mp hk).2
-      have := card_lt_card (ssubset_of_subset_of_ne sub hne)
+    · let n : S u ≠ À 1 J := by
+        intro r
+        apply d
+        apply Ŋ.2
+        refine ⟨hu, λ k hk ↦ ?_⟩
+        rw [← r] at hk
+        exact (Ŋ.1 hk).2
+      have := card_lt_card (ssubset_of_subset_of_ne j n)
       omega
-  have sum := Finset.sum_le_sum each
+  let sum := Ŷ g
   rw [← card_eq_sum_card_image] at sum
-  have hsub : complete B a J ⊆ R := filter_subset _ _
-  simpa [sum_add_distrib, Nat.mul_comm, inter_eq_right.mpr hsub] using sum
-end FullColumns
+  let e : q9 B a J ⊆ R := Ä _ _
+  simpa [kc, Ĕ, inter_eq_right.2 e] using sum
+end Δ
 end
 section
-namespace ThirdStrip
-open Finset FullColumns
-
-lemma free_wider {r a X : ℕ} {A P S : Finset ℕ}
-    (both : ∀ u ∈ P, ∀ k ∈ Icc 1 2, k*a+u ∈ A) (free : Free r A)
-    (sub : S ⊆ P) (band : ∀ u ∈ S, 0 < u ∧ u ≤ X ∧ r*X < (2*r+1)*u) :
-    Free r S := by
-  intro u hu b hb hlt hd
-  obtain ⟨k, hk⟩ := hd
-  have lower : r*u ≤ ∑ i, b i := by
-    simpa using sum_le_sum (s := (univ : Finset (Fin r))) (f := fun _ => u)
-      (g := b) (fun i _ => (hlt i).le)
-  have upper : ∑ i, b i ≤ r*X := by
-    simpa using sum_le_sum (s := (univ : Finset (Fin r))) (f := b)
-      (g := fun _ => X) (fun i _ => (band _ (hb i)).2.1)
-  have eq : ∑ i, b i = k*u := by simpa [Nat.mul_comm] using hk
-  rw [eq] at lower upper
-  have bound : k ≤ r*2 := by
-    have hlt' : k*u < (2*r+1)*u := lt_of_le_of_lt upper (band _ hu).2.2
-    have hh : k < 2*r+1 := Nat.lt_of_mul_lt_mul_right hlt'
+namespace a7
+open Finset Δ
+lemma jC {r a X : ℕ} {A P S : Ψ ℕ}
+    (o : ∀ u ∈ P, ∀ k ∈ À 1 2, k*a+u ∈ A) (j : è r A)
+    (n : S ⊆ P) (c : ∀ u ∈ S, 0 < u ∧ u ≤ X ∧ r*X < (2*r+1)*u) :
+    è r S := by
+  intro u p b q m v
+  let ⟨k, t⟩ := v
+  let e : r*u ≤ ∑ i, b i := by
+    simpa using Ŷ (s := (univ : Ψ (Fin r))) (f := λ _ ↦ u)
+      (g := b) (λ i _ ↦ (m i).le)
+  let d : ∑ i, b i ≤ r*X := by
+    simpa using Ŷ (s := (univ : Ψ (Fin r))) (f := b)
+      (g := λ _ ↦ X) (λ i _ ↦ (c _ (q i)).2.1)
+  let eq : ∑ i, b i = k*u := by simpa [Ĕ] using t
+  rw [eq] at e d
+  let h : k ≤ r*2 := by
+    let w:= Nat.lt_of_mul_lt_mul_right (lt_of_le_of_lt d (c _ p).2.2)
     omega
-  exact lift_forbidden (by decide : 0 < 2) both free (sub hu) b
-    (fun i => sub (hb i)) hlt (Nat.le_of_mul_le_mul_right lower (band _ hu).1) bound eq
-
-end ThirdStrip
+  exact dJ (by decide : 0 < 2) o j (n p) b
+    (λ i ↦ n (q i)) m (eO e (c _ p).1) h eq
+end a7
 end
 section
 open scoped Pointwise
 namespace Finset
-variable {G : Type*} [AddCommGroup G] [DecidableEq G]
-
-lemma zero_mem_addStab {s : Finset G} : (0 : G) ∈ s.addStab ↔ s.Nonempty :=
-  @one_mem_mulStab (Multiplicative G) _ _ s
-
-lemma subset_addStab_add_left {s t : Finset G} (ht : t.Nonempty) :
-    s.addStab ⊆ (s + t).addStab :=
-  @subset_mulStab_mul_left (Multiplicative G) _ _ s t ht
-
-lemma card_nsmul_bound {r : ℕ} (hr : 0 < r) (B : Finset G) (hB : B.Nonempty) :
-    r * B.card ≤ (r • B).card + (r - 1) * (r • B).addStab.card := by
-  have aux (j : ℕ) (hj : j + 1 ≤ r) :
-      (j + 1) * B.card ≤ ((j + 1) • B).card + j * (r • B).addStab.card := by
+variable {G : Type*} [qK G] [ķ G]
+lemma c6 {s : Ψ G} : (0 : G) ∈ s.å ↔ ř s :=
+  @Ł (Multiplicative G) _ _ s
+lemma fT {s t : Ψ G} (a : ř t) :
+    s.å ⊆ (s + t).å :=
+  @dK (Multiplicative G) _ _ s t a
+lemma e7 {r : ℕ} (n : 0 < r) (B : Ψ G) (l : ř B) :
+    r * #B ≤ #(r • B) + (r - 1) * #((r • B).å) := by
+  have g (j : ℕ) (hj : j + 1 ≤ r) :
+      (j + 1) * #B ≤ #((j + 1) • B) + j * #((r • B).å) := by
     induction j with
     | zero => simp
     | succ j ih =>
       let T := (j + 1) • B
       let S := (j + 2) • B
-      have hT : T.Nonempty := hB.nsmul
-      have hS : S.Nonempty := hB.nsmul
-      have hS' : T + B = S := (succ_nsmul B (j + 1)).symm
-      have zeroS : 0 ∈ S.addStab := zero_mem_addStab.mpr hS
-      have hsmall : T.card + B.card ≤ S.card + S.addStab.card := by
-        have kn := add_kneser T B
-        rw [hS'] at kn
-        exact (Nat.add_le_add (card_le_card (subset_add_left T zeroS))
-          (card_le_card (subset_add_left B zeroS))).trans kn
-      have hnum : j + 2 + (r - (j + 2)) = r := by omega
-      have subset : S.addStab ⊆ (r • B).addStab := by
-        have hne : ((r - (j + 2)) • B).Nonempty := hB.nsmul
-        have h := subset_addStab_add_left (s := S) hne
-        simpa only [S, ← add_nsmul, hnum] using h
-      have hcard := card_le_card subset
-      have ind := ih (by omega)
-      change (j + 1) * B.card ≤ T.card + j * (r • B).addStab.card at ind
-      change (j + 2) * B.card ≤ S.card + (j + 1) * (r • B).addStab.card
-      nlinarith only [hsmall, hcard, ind]
-  obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hr.ne'
-  simpa using aux j le_rfl
+      have hS : ř S := l.nsmul
+      have k : T + B = S := (succ_nsmul B (j + 1)).symm
+      have a : 0 ∈ S.å := c6.2 hS
+      have b : #T + #B ≤ #S + #(S.å) := by
+        have m := e9 T B
+        rw [k] at m
+        exact (ks (Å (subset_add_left T a))
+          (Å (subset_add_left B a))).trans m
+      have f : j + 2 + (r - (j + 2)) = r := by omega
+      have c : S.å ⊆ (r • B).å := by
+        have i : (ř ((r - (j + 2)) • B)) := l.nsmul
+        simpa [S, ← add_nsmul, f] using (fT (s := S) i)
+      have e := ih (by omega)
+      nlinarith only [b, (Å c), e]
+  obtain ⟨j, rfl⟩ := cB n.ne'
+  simpa using g j eN
 end Finset
 end
 section
-namespace OMA.Erdos13Cyclic
+namespace OMA.Λ
 open Finset
 open scoped Pointwise
-
-lemma quotient_periods {G : Type} [AddCommGroup G] [DecidableEq G]
-    (S : Finset G) (hne : S.Nonempty) :
+lemma iR {G : Type} [qK G] [ķ G]
+    (S : Ψ G) (g : ř S) :
     let H := AddAction.stabilizer G (S : Set G)
     let p := QuotientAddGroup.mk' H
-    ∀ (q : G ⧸ H), q ∈ (S.image p).addStab ↔ q = 0 := by
-  classical
+    ∀ (q : G ⧸ H), q ∈ (S.image p).å ↔ q = 0 := by
   intro H p
-  have fix (x : G) : x ∈ H ↔ x +ᵥ S = S := by
-    change x ∈ AddAction.stabilizer G (S : Set G) ↔ _
-    rw [AddAction.mem_stabilizer_iff, ← Finset.coe_vadd_finset, Finset.coe_inj]
-  have saturated (z : G) : p z ∈ S.image p ↔ z ∈ S := by
+  have c (x : G) : x ∈ H ↔ x +ᵥ S = S := by
+    rw [AddAction.mem_stabilizer_iff, ← eP, eQ]
+  have b (z : G) : p z ∈ (ů p S) ↔ z ∈ S := by
     constructor
-    · intro hz
-      obtain ⟨y, hy, heq⟩ := mem_image.mp hz
-      have hmem : z - y ∈ H := QuotientAddGroup.eq_iff_sub_mem.mp heq.symm
-      have hz' := vadd_mem_vadd_finset (a := z - y) hy
-      rw [(fix _).mp hmem] at hz'
-      simpa [vadd_eq_add] using hz'
-    · exact mem_image_of_mem _
+    · intro f
+      obtain ⟨y, i, j⟩ := ű.1 f
+      have e := qu (a := z - y) i
+      rw [(c _).1 (QuotientAddGroup.eq_iff_sub_mem.1 j.symm)] at e
+      simpa [vadd_eq_add] using e
+    · simp_all;grind
   intro q
-  rw [Finset.mem_addStab (hne.image _)]
+  rw [Finset.b7 (g.image _)]
   constructor
-  · intro hq
+  · intro k
     obtain ⟨x, rfl⟩ := QuotientAddGroup.mk'_surjective H q
-    apply (QuotientAddGroup.eq_zero_iff x).mpr
-    apply (fix x).mpr
-    apply Finset.eq_of_subset_of_card_le _ (by simp)
-    intro z hz
-    obtain ⟨y, hy, rfl⟩ := mem_vadd_finset.mp hz
-    apply (saturated _).mp
-    have h := vadd_mem_vadd_finset (a := p x) (mem_image_of_mem p hy)
-    rw [hq] at h
-    simpa only [vadd_eq_add, map_add] using h
+    apply (QuotientAddGroup.eq_zero_iff x).2
+    apply (c x).2
+    apply kt _ (by simp)
+    intro z f
+    obtain ⟨y, i, rfl⟩ := qq.1 f
+    apply (b _).1
+    have h := qu (a := p x) (qo p i)
+    rw [k] at h
+    simpa [vadd_eq_add, map_add] using h
   · rintro rfl
     simp
-
-theorem quotient_witness {r a : ℕ} (hr : 2 ≤ r) (ha : 0 < a)
-    (T : Finset ℕ) (hT : T.Nonempty)
-    (free : ∀ b : Fin r → ℕ, (∀ i, b i ∈ T) → ¬ a ∣ ∑ i, b i) :
+lemma fN {r a : ℕ} (D : 2 ≤ r) (ω : 0 < a)
+    (T : Ψ ℕ) (A : ř T)
+    (ζ : ∀ b : Fin r → ℕ, (∀ i, b i ∈ T) → ¬ a ∣ ∑ i, b i) :
     ∃ d : ℕ, 0 < d ∧ d ∣ a ∧ (∀ b ∈ T, ¬ d ∣ b) ∧
-      r * (T.image (fun x => x % d)).card ≤ d + r - 2 := by
-  classical
-  let : NeZero a := ⟨ha.ne'⟩
-  let B := T.image (fun x : ℕ => (x : ZMod a))
+      r * #(ů (λ x ↦ x % d) T) ≤ d + r - 2 := by
+  let : NeZero a := ⟨ω.ne'⟩
+  let B := T.image (λ x : ℕ ↦ (x : Á a))
   let S := r • B
-  have hB : B.Nonempty := hT.image _
-  have hS : S.Nonempty := hB.nsmul
-  have hz : (0 : ZMod a) ∉ S := by
+  have ο : ř B := A.image _
+  have hS : ř S := ο.nsmul
+  have ψ : (0 : Á a) ∉ S := by
     intro h
-    obtain ⟨f, hf⟩ := Finset.mem_nsmul.mp h
-    have chooseNat (i : Fin r) : ∃ x ∈ T, (x : ZMod a) = (f i : ZMod a) :=
-      mem_image.mp (f i).property
-    choose b hb he using chooseNat
-    apply free b hb
-    apply (ZMod.natCast_eq_zero_iff _ _).mp
+    obtain ⟨f, υ⟩ := Finset.mem_nsmul.1 h
+    have e (i : Fin r) : ∃ x ∈ T, (x : Á a) = (f i : Á a) :=
+      ű.1 (f i).2
+    choose b ν J using e
+    apply ζ b ν
+    apply (â _ _).1
     rw [Nat.cast_sum]
-    simpa only [he, List.sum_ofFn] using hf
-  let H := AddAction.stabilizer (ZMod a) (S : Set (ZMod a))
-  let Q := ZMod a ⧸ H
+    simpa [J, kv] using υ
+  let H := AddAction.stabilizer (Á a) (S : Set (Á a))
+  let Q := Á a ⧸ H
   let p := QuotientAddGroup.mk' H
-  let C := B.image p
-  have pmem (x : ZMod a) (hx : x ∈ H) : x +ᵥ S = S := by
-    apply Finset.coe_inj.mp
-    rw [Finset.coe_vadd_finset]
-    exact AddAction.mem_stabilizer_iff.mp hx
-  have mapS : S.image p = r • C := Finset.image_nsmul p B r
-  have hzQ : (0 : Q) ∉ r • C := by
-    rw [← mapS]
+  let C := ů p B
+  have α (x : Á a) (θ : x ∈ H) : x +ᵥ S = S := by
+    apply Finset.coe_inj.1
+    rw [eP]
+    exact AddAction.mem_stabilizer_iff.1 θ
+  have s : (ů p S) = r • C := kw p B r
+  have ε : (0 : Q) ∉ r • C := by
+    rw [← s]
     rintro h
-    obtain ⟨y, hy, hyp⟩ := mem_image.mp h
-    have hneg := pmem (-y) (H.neg_mem ((QuotientAddGroup.eq_zero_iff y).mp hyp))
-    have h0 := vadd_mem_vadd_finset (a := -y) hy
-    rw [hneg] at h0
-    exact hz (by simpa [vadd_eq_add] using h0)
-  have per : (r • C).addStab = {0} := by
+    obtain ⟨y, ι, μ⟩ := ű.1 h
+    have ρ := qu (a := -y) ι
+    rw [(α (-y) (H.neg_mem ((QuotientAddGroup.eq_zero_iff y).1 μ)))] at ρ
+    exact ψ (by simpa [vadd_eq_add] using ρ)
+  have ξ : (r • C).å = {0} := by
     ext q
-    rw [← mapS, mem_singleton]
-    exact quotient_periods S hS q
-  have hC : C.Nonempty := hB.image _
-  have estimate := Finset.card_nsmul_bound (r := r) (by omega) C hC
-  rw [per] at estimate
-  have simplified : r * C.card ≤ (r • C).card + (r - 1) := by
-    simpa only [card_singleton, Nat.mul_one] using estimate
+    rw [← s, al]
+    exact iR S hS q
+  have τ : ř C := ο.image _
+  have c := Finset.e7 (r := r) (by omega) C τ
+  rw [ξ] at c
+  have t : r * #C ≤ #(r • C) + (r - 1) := by
+    simpa [bH, qD] using c
   let g : Q := p 1
   let d := addOrderOf g
-  have gen (n : ℕ) : p (n : ZMod a) = n • g := by
-    change p (n : ZMod a) = n • p 1
+  have o (n : ℕ) : p (n : Á a) = n • g := by
     rw [← map_nsmul]
-    simp [nsmul_eq_mul]
-  let : Fintype Q := Fintype.ofFinite _
-  have hd : d = Fintype.card Q := by
-    rw [← Nat.card_eq_fintype_card]
+    simp [qE]
+  let : Fintype Q := kx _
+  have χ : d = Fintype.card Q := by
+    rw [← cu]
     apply addOrderOf_eq_card_of_forall_mem_zmultiples
     intro x
     obtain ⟨z, rfl⟩ := QuotientAddGroup.mk'_surjective H x
-    apply AddSubgroup.mem_zmultiples_iff.mpr
+    apply AddSubgroup.mem_zmultiples_iff.2
     refine ⟨(z.val : ℤ), ?_⟩
     rw [natCast_zsmul]
-    change z.val • g = p z
-    rw [← gen, ZMod.natCast_zmod_val]
-  have cardIneq := Finset.card_lt_univ_of_notMem hzQ
-  have hpos : 0 < d := hd ▸ Fintype.card_pos
-  refine ⟨d, hpos, ?_, ?_, ?_⟩
-  · apply addOrderOf_dvd_iff_nsmul_eq_zero.mpr
-    simpa using (gen a).symm
-  · intro b hb hdvd
-    have hzero : p (b : ZMod a) = 0 := (gen b).trans (addOrderOf_dvd_iff_nsmul_eq_zero.mp hdvd)
-    have hbt : p (b : ZMod a) ∈ C := mem_image_of_mem _ (mem_image_of_mem _ hb)
-    rw [hzero] at hbt
-    apply hzQ
-    simpa using (nsmul_mem_nsmul (n := r) hbt)
-  · have conv (n : ℕ) : (n % d) • g = p (n : ZMod a) :=
-      (nsmul_eq_nsmul_iff_modEq.mpr (Nat.mod_modEq n d)).trans (gen n).symm
-    have imageC : (T.image (fun x => x % d)).image (fun i => i • g) = C := by
+    rw [← o, ZMod.natCast_zmod_val]
+  have v := Finset.card_lt_univ_of_notMem ε
+  have w : 0 < d := χ ▸ kz
+  refine ⟨d, w, ?_, ?_, ?_⟩
+  · apply qL.2
+    simpa using (o a).symm
+  · intro b ν β
+    have u : p (b : Á a) = 0 := (o b).trans (qL.1 β)
+    have γ : p (b : Á a) ∈ C := qo _ (qo _ ν)
+    rw [u] at γ
+    apply ε
+    simpa using (nsmul_mem_nsmul (n := r) γ)
+  · have η (n : ℕ) : (n % d) • g = p (n : Á a) :=
+      (nsmul_eq_nsmul_iff_modEq.2 (Nat.mod_modEq n d)).trans (o n).symm
+    have l : (ů (λ i ↦ i • g) (T.image (λ x ↦ x % d))) = C := by
       dsimp [C, B]
-      rw [Finset.image_image, Finset.image_image]
-      exact Finset.image_congr fun n _ => conv n
-    have inj : (↑(T.image (fun x => x % d)) : Set ℕ).InjOn (fun i => i • g) := by
-      intro x hx y hy hh
-      obtain ⟨m, _, rfl⟩ := mem_image.mp hx
-      obtain ⟨n, _, rfl⟩ := mem_image.mp hy
-      have modEq := nsmul_eq_nsmul_iff_modEq.mp hh
-      change m % d % d = n % d % d at modEq
-      simpa only [Nat.mod_mod] using modEq
-    have hcard := Finset.card_image_of_injOn inj
-    rw [imageC] at hcard
-    rw [← hcard]
+      rw [kA, kA]
+      exact Finset.image_congr λ n _ ↦ η n
+    have κ : (↑(ů (λ x ↦ x % d) T) : Set ℕ).InjOn (λ i ↦ i • g) := by
+      intro x θ y ι σ
+      obtain ⟨m, _, rfl⟩ := ű.1 θ
+      obtain ⟨n, _, rfl⟩ := ű.1 ι
+      have k := nsmul_eq_nsmul_iff_modEq.1 σ
+      change m % d % d = n % d % d at k
+      simpa [Nat.mod_mod] using k
+    have j := Finset.card_image_of_injOn κ
+    rw [l] at j
+    rw [← j]
     omega
-end OMA.Erdos13Cyclic
+end OMA.Λ
 end
 section
-namespace OMA.Erdos13UpperShell
+namespace OMA.Ξ
 open Finset
-
-theorem count_residues_in_blocks {B : Finset ℕ} {a d k : ℕ} (hd : 0 < d)
-    (hs : B ⊆ Ioc a (a + k*d)) :
-    B.card ≤ k * (B.image (fun x => x % d)).card := by
-  classical
-  let f := fun x : ℕ => ((x - (a+1)) / d, x % d)
-  have bound : B.card ≤ ((range k) ×ˢ (B.image fun x => x % d)).card := by
-    apply card_le_card_of_injOn f
-    · intro x hx
-      have h := mem_Ioc.mp (hs hx)
-      exact mem_product.mpr ⟨mem_range.mpr ((Nat.div_lt_iff_lt_mul hd).mpr (by omega)),
-        mem_image_of_mem _ hx⟩
-    · intro x hx y hy he
-      have hx' := mem_Ioc.mp (hs hx)
-      have hy' := mem_Ioc.mp (hs hy)
-      have eqD : (x - (a+1))/d = (y - (a+1))/d := congrArg Prod.fst he
-      have eqM : x ≡ y [MOD d] := congrArg Prod.snd he
-      have eqP : (x-(a+1)) % d = (y-(a+1)) % d :=
-        Nat.ModEq.sub_right (by omega) (by omega) eqM
-      have eqT := Nat.mod_add_div (x-(a+1)) d
-      rw [eqD, eqP, Nat.mod_add_div] at eqT
+lemma Ŧ {B : Ψ ℕ} {a d k : ℕ} (p : 0 < d)
+    (l : B ⊆ Ñ a (a + k*d)) :
+    #B ≤ k * #(ů (λ x ↦ x % d) B) := by
+  let f := λ x : ℕ ↦ ((x - (a+1)) / d, x % d)
+  have b : #B ≤ #((ś k) ×ˢ (B.image λ x ↦ x % d)) := by
+    apply qd f
+    · intro x c
+      have h := ų.1 (l c)
+      exact c0.2 ⟨Ō.2 ((aj p).2 (by omega)),
+        qo _ c⟩
+    · intro x c y q m
+      have o := ų.1 (l c)
+      have n := ų.1 (l q)
+      have e : (x - (a+1))/d = (y - (a+1))/d := Ø Prod.fst m
+      have g : x ≡ y [MOD d] := Ø Prod.snd m
+      have j : (x-(a+1)) % d = (y-(a+1)) % d :=
+        Nat.ModEq.sub_right (by omega) (by omega) g
+      have i := ć (x-(a+1)) d
+      rw [e, j, ć] at i
       omega
-  simpa [card_product] using bound
-
-theorem upper_shell_tail {r a d N : ℕ} (hr : 2 ≤ r) (ha : N ≤ 2*a)
-    (han : a ≤ N) (hd : 16*r < d) (hdvd : d ∣ a) (B : Finset ℕ)
-    (hs : B ⊆ Ioc a N) (hres : r * (B.image (fun x => x%d)).card ≤ d + r - 2) :
-    (r+1)*B.card ≤ N + 16*r := by
-  have hpos : 0 < d := by omega
-  obtain ⟨h, hh⟩ := hdvd
-  let R := B.image (fun x => x%d)
-  change r*R.card ≤ d+r-2 at hres
-  have hres' : r*R.card ≤ d+r := by omega
-  by_cases hsmall : h ≤ 16
-  · have cover : B ⊆ Ioc a (a+h*d) := by
-      grind (ematch := 2)
-    have cnt : B.card ≤ h*R.card := count_residues_in_blocks hpos cover
-    have hc := Nat.mul_le_mul_left r cnt
-    have hk := Nat.mul_le_mul_left h hres'
-    have hrh := Nat.mul_le_mul_right r hsmall
-    have len := card_le_card hs
-    rw [Nat.card_Ioc] at len
-    have len' : B.card + a ≤ N := by omega
-    nlinarith only [hc, hk, hrh, len', hh]
+  simp_all
+lemma dj {r a d N : ℕ} (β : 2 ≤ r) (γ : N ≤ 2*a)
+    (m : a ≤ N) (δ : 16*r < d) (i : d ∣ a) (B)
+    (u : B ⊆ Ñ a N) (k : r * #(ů (λ x ↦ x%d) B) ≤ d + r - 2) :
+    (r+1)*#B ≤ N + 16*r := by
+  let b : 0 < d := by omega
+  let ⟨h, t⟩ := i
+  let R := (ů (λ x ↦ x%d) B)
+  change r*#R ≤ d+r-2 at k
+  let c : r*#R ≤ d+r := by omega
+  by_cases e : h ≤ 16
+  · let f : B ⊆ Ñ a (a+h*d) := by
+      grind
+    let g:= Ŧ b f
+    let l := È r g
+    let s := È h c
+    let o := Õ r e
+    let len := Å u
+    rw [bD] at len
+    let j : #B + a ≤ N := by omega
+    nlinarith only [l, s, o, j, t]
   · let q := (N-a)/d
-    have hq : q*d ≤ N-a := Nat.div_mul_le_self _ _
-    have len : N-a < (q+1)*d := by
-      rw [Nat.add_mul, Nat.one_mul]
-      have := Nat.mod_add_div (N-a) d
-      have := Nat.mod_lt (N-a) hpos
-      change N-a < (N-a)/d*d + d
-      rw [Nat.mul_comm ((N-a)/d) d]
+    let z : q*d ≤ N-a := ar _ _
+    let len : N-a < (q+1)*d := by
+      rw [bs, bA]
+      have := ć (N-a) d
+      have := á (N-a) b
+      rw [Ĕ ((N-a)/d) d]
       omega
-    have cnt : B.card ≤ (q+1)*R.card := by
-      apply count_residues_in_blocks hpos
-      intro x hx
-      have hb := mem_Ioc.mp (hs hx)
-      exact mem_Ioc.mpr ⟨hb.1, by omega⟩
-    have hc := Nat.mul_le_mul_left r cnt
-    have hk := Nat.mul_le_mul_left (q+1) hres'
-    have hqr := Nat.mul_le_mul_left q (show 16*r ≤ d by omega)
-    have hdb := Nat.mul_le_mul_left d (show 16 ≤ h by omega)
-    have hL : (N-a) + a = N := by omega
-    have h2 := Nat.mul_le_mul_right B.card hr
-    nlinarith only [hc, hk, hqr, hdb, hq, hh, hL, ha, han, h2, Nat.zero_le N, Nat.zero_le r]
-end OMA.Erdos13UpperShell
-end
-section
-namespace OMA.Erdos13UpperShell
+    let g : #B ≤ (q+1)*#R := by
+      apply Ŧ b
+      intro x v
+      let α := ų.1 (u v)
+      exact ų.2 ⟨α.1, by omega⟩
+    let l := È r g
+    let s := È (q+1) c
+    let n := È q (show 16*r ≤ d by omega)
+    let p := È d (show 16 ≤ h by omega)
+    let y : (N-a) + a = N := by omega
+    let w := Õ #B β
+    nlinarith only [l, s, n, p, z, t, y, γ, m, w, í N, í r]
 open Finset
-
-theorem wide_shell_tail {r a d N : ℕ} (hr : 3 ≤ r)
-    (cut : 4*r*N ≤ 8*r*a + N)
-    (han : a ≤ N) (hd : 16*r < d) (hdvd : d ∣ a) (B : Finset ℕ)
-    (hs : B ⊆ Ioc a N) (hres : r * (B.image (fun x => x%d)).card ≤ d + r - 2) :
-    (r+1)*B.card ≤ N + 32*r := by
-  by_cases half : N ≤ 2*a
-  · have bound := upper_shell_tail (by omega) half han hd hdvd B hs hres
+lemma g8 {r a d N : ℕ} (σ : 3 ≤ r)
+    (β : 4*r*N ≤ 8*r*a + N)
+    (w : a ≤ N) (χ : 16*r < d) (k : d ∣ a) (B : Ψ ℕ)
+    (ν : B ⊆ Ñ a N) (l : r * #(ů (λ x ↦ x%d) B) ≤ d + r - 2) :
+    (r+1)*#B ≤ N + 32*r := by
+  by_cases v : N ≤ 2*a
+  · let ε := dj (by omega) v w χ k B ν l
     omega
-  have eEq : N - 2*a + 2*a = N := by omega
-  have eScaled := congrArg (fun n : ℕ => 4*r*n) eEq
-  have eBudget : 4*r*(N-2*a) ≤ N := by nlinarith only [eScaled, cut]
-  have eLo := Nat.mul_le_mul_right (N-2*a) (show 1 ≤ r by omega)
-  have eSimple : 4*(N-2*a) ≤ N := by nlinarith only [eBudget,eLo]
-  have lengthBound : 8*(N-a) ≤ 5*N := by omega
-  have hpos : 0 < d := by omega
-  obtain ⟨h, hh⟩ := hdvd
-  let R := B.image (fun x => x%d)
-  change r*R.card ≤ d+r-2 at hres
-  have hres' : r*R.card ≤ d+r := by omega
-  by_cases hsmall : h ≤ 16
-  · let P := B.filter fun x => x ≤ 2*a
-    let Q := B.filter fun x => ¬ x ≤ 2*a
-    have cover : P ⊆ Ioc a (a+h*d) := by
-      grind (ematch := 2)
-    have hp := count_residues_in_blocks hpos cover
-    have hIm : (P.image (fun x => x%d)) ⊆ R := image_subset_image (filter_subset _ _)
-    have cnt := hp.trans (Nat.mul_le_mul_left h (card_le_card hIm))
-    have hc := Nat.mul_le_mul_left r cnt
-    have hk := Nat.mul_le_mul_left h hres'
-    have hrh := Nat.mul_le_mul_right r hsmall
-    have hQ : Q ⊆ Ioc (2*a) N := by
-      intro x hx
-      have hq := mem_filter.mp hx
-      exact mem_Ioc.mpr ⟨lt_of_not_ge hq.2, (mem_Ioc.mp (hs hq.1)).2⟩
-    have hQc := card_le_card hQ
-    rw [Nat.card_Ioc] at hQc
-    have hQr := Nat.mul_le_mul_left r hQc
-    have partition : P.card+Q.card = B.card := B.card_filter_add_card_filter_not _
-    have hSum := congrArg (fun s : ℕ => r*s) partition
-    have h3 := Nat.mul_le_mul_right B.card hr
-    have ha2 : 2*a ≤ N := by omega
-    nlinarith only [hc, hk, hrh, hh, hQr, hSum, h3, ha2, eBudget, Nat.zero_le r]
+  let η : N - 2*a + 2*a = N := by omega
+  let i := Ø (λ n : ℕ ↦ 4*r*n) η
+  let c : 4*r*(N-2*a) ≤ N := by grind
+  let δ := Õ (N-2*a) (show 1 ≤ r by omega)
+  let u : 4*(N-2*a) ≤ N := by grind
+  let b : 8*(N-a) ≤ 5*N := by omega
+  let f : 0 < d := by omega
+  let ⟨h, ρ⟩ := k
+  let R := (ů (λ x ↦ x%d) B)
+  change r*#R ≤ d+r-2 at l
+  let g : r*#R ≤ d+r := by omega
+  by_cases j : h ≤ 16
+  · let P := Ů (λ x ↦ x ≤ 2*a) B
+    let Q := Ů (λ x ↦ ¬ x ≤ 2*a) B
+    let m : P ⊆ Ñ a (a+h*d) := by grind
+    let υ := Ŧ f m
+    let ι : (ů (λ x ↦ x%d) P) ⊆ R := image_subset_image (Ä _ _)
+    let o := (ň υ (È h (Å ι)))
+    let z := È r o
+    let ο := È h g
+    let θ := Õ r j
+    let τ : Q ⊆ Ñ (2*a) N := by grind
+    let p := Å τ
+    rw [bD] at p
+    let κ := È r p
+    let e : #P+#Q = #B := B.card_filter_add_card_filter_not _
+    let t := Ø (λ s : ℕ ↦ r*s) e
+    let γ := Õ #B σ
+    let ξ : 2*a ≤ N := by omega
+    nlinarith only [z, ο, θ, ρ, κ, t, γ, ξ, c, í r]
   · let q := (N-a)/d
-    have hq : q*d ≤ N-a := Nat.div_mul_le_self _ _
-    have len : N-a < (q+1)*d := by
-      rw [Nat.add_mul, Nat.one_mul]
-      have := Nat.mod_add_div (N-a) d
-      have := Nat.mod_lt (N-a) hpos
-      change N-a < (N-a)/d*d + d
-      rw [Nat.mul_comm ((N-a)/d) d]
+    let y : q*d ≤ N-a := ar _ _
+    let len : N-a < (q+1)*d := by
+      rw [bs, bA]
+      have := ć (N-a) d
+      have := á (N-a) f
+      rw [Ĕ ((N-a)/d) d]
       omega
-    have cnt : B.card ≤ (q+1)*R.card := by
-      apply count_residues_in_blocks hpos
-      intro x hx
-      have hb := mem_Ioc.mp (hs hx)
-      exact mem_Ioc.mpr ⟨hb.1, by omega⟩
-    have hc := Nat.mul_le_mul_left r cnt
-    have hk := Nat.mul_le_mul_left (q+1) hres'
-    have hqr := Nat.mul_le_mul_left q (show 16*r ≤ d by omega)
-    have hdb := Nat.mul_le_mul_left d (show 16 ≤ h by omega)
-    have h3 := Nat.mul_le_mul_right B.card hr
-    nlinarith only [hc, hk, hqr, hdb, hq, hh, han, lengthBound, h3, Nat.zero_le N, Nat.zero_le r]
-
-lemma select_large_scaled {r t N L K : ℕ} (A : Finset ℕ)
-    (positive : ∀ a ∈ A, 0 < a)
-    (witness : ∀ a ∈ A, (A.filter fun x => a < x).Nonempty →
+    let o : #B ≤ (q+1)*#R := by
+      apply Ŧ f
+      intro x α
+      let ψ := ų.1 (ν α)
+      exact ų.2 ⟨ψ.1, by omega⟩
+    let z := È r o
+    let ο := È (q+1) g
+    let ζ := È q (show 16*r ≤ d by omega)
+    let μ := È d (show 16 ≤ h by omega)
+    let γ := Õ #B σ
+    nlinarith only [z, ο, ζ, μ, y, ρ, w, b, γ, í N, í r]
+lemma ż {r t N L K : ℕ} (A : Ψ ℕ)
+    (e : ∀ a ∈ A, 0 < a)
+    (g : ∀ a ∈ A, (ř (A.filter λ x ↦ a < x)) →
       ∃ d : ℕ, 0 < d ∧ d ∣ a ∧ (∀ b ∈ A, a < b → ¬ d ∣ b) ∧
-        r * ((A.filter fun x => a < x).image (fun x => x % d)).card ≤ d + r - 2)
-    (tail : ∀ a ∈ A, ∀ d : ℕ, L < d → d ∣ a →
-      r * ((A.filter fun x => a < x).image (fun x => x % d)).card ≤ d+r-2 →
-      t*(A.filter fun x => a<x).card ≤ N+K) :
-    t*A.card ≤ N + K + t*(L+1) := by
-  classical
-  have aw (a) (ha : a ∈ A) : ∃ d : ℕ, 0 < d ∧ d ∣ a ∧
+        r * #(ů (λ x ↦ x % d) (A.filter λ x ↦ a < x)) ≤ d + r - 2)
+    (n : ∀ a ∈ A, ∀ d : ℕ, L < d → d ∣ a →
+      r * #(ů (λ x ↦ x % d) (A.filter λ x ↦ a < x)) ≤ d+r-2 →
+      t*#(A.filter λ x ↦ a<x) ≤ N+K) :
+    t*#A ≤ N + K + t*(L+1) := by
+  let δ (a) (ha : a ∈ A) : ∃ d : ℕ, 0 < d ∧ d ∣ a ∧
       (∀ b ∈ A, a < b → ¬ d ∣ b) ∧
-      r * ((A.filter fun x => a < x).image (fun x => x % d)).card ≤ d+r-2 := by
-    by_cases ht : (A.filter fun x => a < x).Nonempty
-    · exact witness a ha ht
-    · rw [not_nonempty_iff_eq_empty] at ht
-      refine ⟨a, positive a ha, dvd_refl _, ?_, by simp [ht]⟩
-      intro b hb hlt
-      have hmem : b ∈ (A.filter fun x => a < x) := mem_filter.mpr ⟨hb, hlt⟩
-      simp [ht] at hmem
-  choose! f pos div later size using aw
-  let E := A.filter fun x => f x ≤ L
-  have low : E.card ≤ L := by
-    have hc : E.card ≤ (Icc 1 (L)).card := by
-      apply card_le_card_of_injOn f
-      · intro x hx
-        have h := mem_filter.mp hx
-        exact mem_Icc.mpr ⟨pos x h.1, h.2⟩
-      · intro x hx y hy he
-        have hxa := (mem_filter.mp hx).1
-        have hya := (mem_filter.mp hy).1
+      r * #(ů (λ x ↦ x % d) (A.filter λ x ↦ a < x)) ≤ d+r-2 := by
+    by_cases m : (ř (A.filter λ x ↦ a < x))
+    · exact g a ha m
+    · rw [Ķ] at m
+      refine ⟨a, e a ha, dvd_refl _, ?_, by simp [m]⟩
+      intro b ε w
+      let o : b ∈ (A.filter λ x ↦ a < x) := Ŋ.2 ⟨ε, w⟩
+      simp [m] at o
+  choose! f pos div later size using δ
+  let E := Ů (λ x ↦ f x ≤ L) A
+  let v : #E ≤ L := by
+    let s : #E ≤ #(À 1 (L)) := by
+      apply qd f
+      · intro x i
+        let h := Ŋ.1 i
+        exact Ű.2 ⟨pos x h.1, h.2⟩
+      · intro x i y γ α
+        let l := (Ŋ.1 i).1
+        let k := (Ŋ.1 γ).1
         rcases lt_trichotomy x y with h | h | h
-        · exact False.elim (later x hxa y hya h (he ▸ div y hya))
+        · exact False.elim (later x l y k h (α ▸ div y k))
         · exact h
-        · exact False.elim (later y hya x hxa h (he ▸ div x hxa))
-    simpa using hc
-  let G := A.filter fun x => L < f x
-  by_cases non : G.Nonempty
-  · let a := G.min' non
-    have hag : a ∈ G := min'_mem _ _
-    have hf := mem_filter.mp hag
-    let B := A.filter fun x => a < x
-    have ht : t*B.card ≤ N+K := tail a hf.1 (f a) hf.2 (div a hf.1) (size a hf.1)
-    have cover : A ⊆ E ∪ insert a B := by
-      intro x hx
+        · exact False.elim (later y k x l h (α ▸ div x l))
+    simpa using s
+  let G := Ů (λ x ↦ L < f x) A
+  by_cases p : ř G
+  · let a := G.min' p
+    let z : a ∈ G := min'_mem _ _
+    let q := Ŋ.1 z
+    let B := Ů (λ x ↦ a < x) A
+    let m : t*#B ≤ N+K := n a q.1 (f a) q.2 (div a q.1) (size a q.1)
+    let c : A ⊆ E ∪ insert a B := by
+      intro x i
       by_cases h : f x ≤ L
-      · exact mem_union_left _ (mem_filter.mpr ⟨hx,h⟩)
-      · have hxg : x ∈ G := mem_filter.mpr ⟨hx, by omega⟩
-        have hax : a ≤ x := min'_le _ _ hxg
+      · exact qk _ (Ŋ.2 ⟨i,h⟩)
+      · let u : x ∈ G := Ŋ.2 ⟨i, by omega⟩
+        let β : a ≤ x := min'_le _ _ u
         by_cases eq : x = a
-        · exact mem_union_right _ (mem_insert.mpr (Or.inl eq))
-        · exact mem_union_right _ (mem_insert.mpr (Or.inr (mem_filter.mpr ⟨hx, by omega⟩)))
-    have cnt := (card_le_card cover).trans (card_union_le _ _)
-    have ins := card_insert_le a B
-    have hcard : A.card ≤ L+1+B.card := by omega
-    have := Nat.mul_le_mul_left (r+1) hcard
-    nlinarith only [this, ht]
-  · have cover : A ⊆ E := by
-      intro x hx
-      apply mem_filter.mpr
-      refine ⟨hx, ?_⟩
+        · exact qj _ (bB.2 (ê eq))
+        · exact qj _ (bB.2 (ð (Ŋ.2 ⟨i, by omega⟩)))
+    let η := (ň (Å c) (qn _ _))
+    let ζ := card_insert_le a B
+    let j : #A ≤ L+1+#B := by omega
+    have := È (r+1) j
+    nlinarith only [this, m]
+  · let c : A ⊆ E := by
+      intro x i
+      apply Ŋ.2
+      refine ⟨i, ?_⟩
       by_contra! h
-      exact non ⟨x,mem_filter.mpr ⟨hx,h⟩⟩
-    have hc := Nat.mul_le_mul_left (r+1) ((card_le_card cover).trans low)
-    nlinarith only [hc, Nat.zero_le N, Nat.zero_le r, Nat.zero_le K]
-
-theorem wide_shell_of_quotients {r N : ℕ} (hr : 3 ≤ r) (A : Finset ℕ)
-    (sub : ∀ a ∈ A, 0 < a ∧ 4*r*N ≤ 8*r*a + N ∧ a ≤ N)
-    (witness : ∀ a ∈ A, (A.filter fun x => a < x).Nonempty →
+      exact p ⟨x,Ŋ.2 ⟨i,h⟩⟩
+    let s := È (r+1) (ň (Å c) v)
+    nlinarith only [s, í N, í r, í K]
+lemma iQ {r N} (l : 3 ≤ r) (A : Ψ ℕ)
+    (e : ∀ a ∈ A, 0 < a ∧ 4*r*N ≤ 8*r*a + N ∧ a ≤ N)
+    (c : ∀ a ∈ A, (ř (A.filter λ x ↦ a < x)) →
       ∃ d : ℕ, 0 < d ∧ d ∣ a ∧ (∀ b ∈ A, a < b → ¬ d ∣ b) ∧
-        r * ((A.filter fun x => a < x).image (fun x => x % d)).card ≤ d + r - 2) :
-    (r+1)*A.card ≤ N + (r+1)*(16*r+1) + 32*r := by
+        r * #(ů (λ x ↦ x % d) (A.filter λ x ↦ a < x)) ≤ d + r - 2) :
+    (r+1)*#A ≤ N + (r+1)*(16*r+1) + 32*r := by
   rw [Nat.add_right_comm N]
-  apply select_large_scaled A (fun x hx => (sub x hx).1) witness
-  intro a ha d hd hdvd hres
-  apply wide_shell_tail hr (sub a ha).2.1 (sub a ha).2.2 hd hdvd _ _ hres
-  intro x hx
-  have h := mem_filter.mp hx
-  exact mem_Ioc.mpr ⟨h.2, (sub x h.1).2.2⟩
-
-end OMA.Erdos13UpperShell
+  apply ż A (λ x i ↦ (e x i).1) c
+  intro a j d k g f
+  apply g8 l (e a j).2.1 (e a j).2.2 k g _ _ f
+  intro x i
+  grind
+end OMA.Ξ
 end
 section
-namespace OMA.Erdos13Cyclic
+namespace OMA.Λ
 open Finset
-
-theorem witness_of_free {r : ℕ} (hr : 2 ≤ r) {A : Finset ℕ} (free : FullColumns.Free r A)
-    (pos : ∀ a ∈ A, 0 < a) (a : ℕ) (ha : a ∈ A)
-    (hne : (A.filter fun x => a < x).Nonempty) :
+lemma Š {r} (l : 2 ≤ r) {A : Ψ ℕ} (e : Δ.è r A)
+    (pos : ∀ a ∈ A, 0 < a) (a) (j : a ∈ A)
+    (h : (ř (A.filter λ x ↦ a < x))) :
     ∃ d : ℕ, 0 < d ∧ d ∣ a ∧ (∀ b ∈ A, a < b → ¬ d ∣ b) ∧
-        r * ((A.filter fun x => a < x).image (fun x => x % d)).card ≤ d + r - 2 := by
-  obtain ⟨d, hd, hdvd, hno, hsize⟩ := quotient_witness hr (pos a ha) _ hne
-    (fun b hb => free a ha b (fun i => (mem_filter.mp (hb i)).1) (fun i => (mem_filter.mp (hb i)).2))
-  exact ⟨d, hd, hdvd, fun b hb hlt => hno b (mem_filter.mpr ⟨hb,hlt⟩), hsize⟩
-
-theorem count_residue_fibers (B : Finset ℕ) {a d : ℕ} (ha : 0 < a) (hd : 0 < d)
-    (hdvd : d ∣ a) :
-    (B.image (fun x => x % a)).card ≤ (a / d) * (B.image (fun x => x % d)).card := by
-  classical
-  let R := B.image (fun x => x % a)
-  let T := B.image (fun x => x % d)
-  have bound : R.card ≤ ((range (a / d)) ×ˢ T).card := by
-    apply card_le_card_of_injOn (fun x => (x / d, x % d))
-    · intro x hx
-      obtain ⟨y, hy, rfl⟩ := mem_image.mp hx
-      refine mem_product.mpr ⟨mem_range.mpr ?_, ?_⟩
-      · apply (Nat.div_lt_iff_lt_mul hd).mpr
-        rw [Nat.div_mul_cancel hdvd]
-        exact Nat.mod_lt _ ha
+        r * #(ů (λ x ↦ x % d) (A.filter λ x ↦ a < x)) ≤ d + r - 2 := by
+  let ⟨d, k, f, g, c⟩ := fN l (pos a j) _ h
+    (λ b hb ↦ e a j b (λ i ↦ (Ŋ.1 (hb i)).1) (λ i ↦ (Ŋ.1 (hb i)).2))
+  exact ⟨d, k, f, λ b hb hlt ↦ g b (Ŋ.2 ⟨hb,hlt⟩), c⟩
+lemma gU (B) {a d} (k : 0 < a) (i : 0 < d)
+    (b : d ∣ a) :
+    #(ů (λ x ↦ x % a) B) ≤ (a / d) * #(ů (λ x ↦ x % d) B) := by
+  let T := (ů (λ x ↦ x % d) B)
+  have c : #(ů (λ x ↦ x % a) B) ≤ #((ś (a / d)) ×ˢ T) := by
+    apply qd (λ x ↦ (x / d, x % d))
+    · intro x e
+      obtain ⟨y, g, rfl⟩ := ű.1 e
+      refine c0.2 ⟨Ō.2 ?_, ?_⟩
+      · apply (aj i).2
+        rw [cE b]
+        exact á _ k
       · change y % a % d ∈ T
-        rw [Nat.mod_mod_of_dvd _ hdvd]
-        exact mem_image_of_mem _ hy
-    · intro x hx y hy hp
-      have h1 : x / d = y / d := congrArg Prod.fst hp
-      have h2 : x % d = y % d := congrArg Prod.snd hp
-      have eq := Nat.mod_add_div x d
-      rwa [h1, h2, Nat.mod_add_div, eq_comm] at eq
-  simpa [card_product] using bound
-
-theorem residue_bound_of_quotient (B : Finset ℕ) {r a d : ℕ} (ha : 0 < a) (hd : 0 < d)
-    (hdvd : d ∣ a) (hres : r * (B.image (fun x => x % d)).card ≤ d + r - 2) :
-    r * (B.image (fun x => x % a)).card ≤ a + (a / d) * r := by
-  have basic := count_residue_fibers B ha hd hdvd
-  calc r * (B.image (fun x => x % a)).card ≤ r * ((a/d) * (B.image (fun x => x % d)).card) :=
-         Nat.mul_le_mul_left _ basic
-       _ = (a/d) * (r * (B.image (fun x => x % d)).card) := by ring
-       _ ≤ (a/d) * (d+r) := Nat.mul_le_mul_left _ (by omega)
-       _ = _ := by rw [Nat.mul_add, Nat.div_mul_cancel hdvd]
-
-theorem wide_shell {r N : ℕ} (hr : 3 ≤ r) (A : Finset ℕ)
-    (sub : ∀ a ∈ A, 0 < a ∧ 4*r*N ≤ 8*r*a + N ∧ a ≤ N) (free : FullColumns.Free r A) :
-    (r+1)*A.card ≤ N + (r+1)*(16*r+1) + 32*r :=
-  OMA.Erdos13UpperShell.wide_shell_of_quotients hr A sub
-    (witness_of_free (by omega) free (fun a ha => (sub a ha).1))
-end OMA.Erdos13Cyclic
+        rw [e1 _ b]
+        exact qo _ g
+    · intro x e y g f
+      have h : x / d = y / d := Ø Prod.fst f
+      have j : x % d = y % d := Ø Prod.snd f
+      have eq := ć x d
+      rwa [h, j, ć, eq_comm] at eq
+  simpa [card_product] using c
+lemma az (B) {r a d} (g : 0 < a) (f : 0 < d)
+    (b : d ∣ a) (e : r * #(ů (λ x ↦ x % d) B) ≤ d + r - 2) :
+    r * #(ů (λ x ↦ x % a) B) ≤ a + (a / d) * r := by
+  calc r * #(ů (λ x ↦ x % a) B) ≤ r * ((a/d) * #(ů (λ x ↦ x % d) B)) :=
+         È _ (gU B g f b)
+       _ = (a/d) * (r * #(ů (λ x ↦ x % d) B)) := by ring
+       _ ≤ (a/d) * (d+r) := È _ (by omega)
+       _ = _ := by rw [Ĥ, cE b]
+lemma d7 {r N} (d : 3 ≤ r) (A)
+    (c : ∀ a ∈ A, 0 < a ∧ 4*r*N ≤ 8*r*a + N ∧ a ≤ N) (b : Δ.è r A) :
+    (r+1)*#A ≤ N + (r+1)*(16*r+1) + 32*r :=
+  OMA.Ξ.iQ d A c
+    (Š (by omega) b (λ a ha ↦ (c a ha).1))
+end OMA.Λ
 end
 section
-namespace OMA.Erdos13UpperShell
-open Finset FullColumns ThirdStrip
-
-lemma complete_strict {r a C D : ℕ} (hr : 3 ≤ r) {A P : Finset ℕ}
-    (both : ∀ u ∈ P, ∀ k ∈ Icc 1 2, k*a+u ∈ A) (free : Free r A)
-    (wide : ∀ (X : ℕ) (S : Finset ℕ), (∀ x ∈ S, 0 < x ∧ 4*r*X ≤ 8*r*x+X ∧ x ≤ X) →
-      Free r S → (r+1)*S.card ≤ X+C)
-    (within : ∀ u ∈ P, u ≤ D) :
-    25*P.card ≤ 12*D + 25*(100*(C+1)+1) := by
-  classical
-  let F (t : ℕ) := P.filter fun u => u ≤ t
-  have inductionBound (X : ℕ) : 25*(F X).card ≤ 12*X + 25*(100*(C+1)+1) := by
-    induction X using Nat.strong_induction_on with
+namespace OMA.Ξ
+open Finset Δ a7
+lemma jE {r a C D : ℕ} (ε : 3 ≤ r) {A P : Ψ ℕ}
+    (o : ∀ u ∈ P, ∀ k ∈ À 1 2, k*a+u ∈ A) (p : è r A)
+    (m : ∀ (X : ℕ) (S : Ψ ℕ), (∀ x ∈ S, 0 < x ∧ 4*r*X ≤ 8*r*x+X ∧ x ≤ X) →
+      è r S → (r+1)*#S ≤ X+C)
+    (g : ∀ u ∈ P, u ≤ D) :
+    25*#P ≤ 12*D + 25*(100*(C+1)+1) := by
+  let F (t : ℕ) := Ů (λ u ↦ u ≤ t) P
+  let b (X : ℕ) : 25*#(F X) ≤ 12*X + 25*(100*(C+1)+1) := by
+    induction X using cw with
     | h X ih =>
-      by_cases small : X ≤ 100*(C+1)
-      · have incl : F X ⊆ range (X+1) := by
-          intro x hx
-          exact mem_range.mpr (by have hh := (mem_filter.mp hx).2; omega)
-        have cc := card_le_card incl
-        rw [card_range] at cc
+      by_cases q : X ≤ 100*(C+1)
+      · let d : F X ⊆ ś (X+1) := by
+          intro x f
+          exact Ō.2 (by let s := (Ŋ.1 f).2; omega)
+        let β := Å d
+        rw [bG] at β
         omega
       let t := if r = 3 then 11*X/24 else X/2
-      have ht : t < X := by dsimp [t]; split_ifs <;> omega
-      let S := (F X).filter fun x => t < x
-      have data (x : ℕ) (hx : x ∈ S) :
+      let α : t < X := by dsimp [t]; split_ifs <;> omega
+      let S := Ů (λ x ↦ t < x) (F X)
+      let c (x : ℕ) (f : x ∈ S) :
           0 < x ∧ 4*r*X ≤ 8*r*x+X ∧ x ≤ X ∧ r*X < (2*r+1)*x := by
-        obtain ⟨hFx, htx⟩ := mem_filter.mp hx
-        have hxX := (mem_filter.mp hFx).2
-        by_cases h3 : r = 3
-        · subst r
-          simp only [t, if_true] at htx
-          constructor
-          · omega
-          constructor
-          · omega
-          constructor
-          · exact hxX
-          · omega
-        · simp only [t, if_neg h3] at htx
-          have hX : X ≤ 2*x := by omega
-          have hh := Nat.mul_le_mul_left r hX
-          have hxpos : 0 < x := by omega
-          exact ⟨hxpos, by nlinarith only [hh, Nat.zero_le X], hxX, by nlinarith only [hh, hxpos]⟩
-      have incl : S ⊆ P := (filter_subset _ _).trans (filter_subset _ _)
-      have count := wide X S (fun x hx => ⟨(data x hx).1, (data x hx).2.1, (data x hx).2.2.1⟩)
-        (free_wider both free incl (fun x hx => ⟨(data x hx).1,(data x hx).2.2⟩))
-      have balance : 25*S.card + 12*t ≤ 12*X := by
-        by_cases h3 : r = 3
-        · subst r
-          simp only [t, if_true]
+        let ⟨w, l⟩ := Ŋ.1 f
+        by_cases v : r = 3
+        · grind
+        · simp [t, aZ v] at l
+          let γ : X ≤ 2*x := by omega
+          let s := È r γ
+          let e : 0 < x := by omega
+          exact ⟨e, by nlinarith only [s, í X], ((Ŋ.1 w).2), by nlinarith only [s, e]⟩
+      let d : S ⊆ P := (ň (Ä _ _) (Ä _ _))
+      let y := m X S (λ x f ↦ ⟨(c x f).1, (c x f).2.1, (c x f).2.2.1⟩)
+        (jC o p d (λ x f ↦ ⟨(c x f).1,(c x f).2.2⟩))
+      let j : 25*#S + 12*t ≤ 12*X := by
+        by_cases v : r = 3
+        · grind
+        · simp [t, aZ v]
+          let δ := Õ #S (show 5 ≤ r+1 by omega)
           omega
-        · simp only [t, if_neg h3]
-          have hc := Nat.mul_le_mul_right S.card (show 5 ≤ r+1 by omega)
-          omega
-      have part := (F X).card_filter_add_card_filter_not (fun x => t < x)
-      have eq : ((F X).filter fun x => ¬t<x) = F t := by
-        grind (ematch := 2)
-      rw [eq] at part
-      change S.card + (F t).card = (F X).card at part
-      have tail := ih t ht
+      let i := (F X).card_filter_add_card_filter_not (λ x ↦ t < x)
+      let eq : ((F X).filter λ x ↦ ¬t<x) = F t := by
+        grind
+      rw [eq] at i
+      change #S + #(F t) = #(F X) at i
+      let z := ih t α
       omega
-  have eq : F D = P := filter_eq_self.mpr within
-  simpa only [eq] using inductionBound D
-
-lemma strip_strict_tail {r a N E C : ℕ} {A B : Finset ℕ} (hr : 3 ≤ r) (ha : 0 < a)
-    (hain : a ∈ A) (lo : 2*a ≤ N) (hi : N ≤ 3*a) (subA : B ⊆ A)
-    (sub : B ⊆ Ioc a N) (free : FullColumns.Free r A)
-    (res : r*(B.image (·%a)).card ≤ a+E)
-    (wide : ∀ (X : ℕ) (S : Finset ℕ), (∀ x ∈ S, 0 < x ∧ 4*r*X ≤ 8*r*x+X ∧ x ≤ X) →
-      FullColumns.Free r S → (r+1)*S.card ≤ X+C) :
-    (24*(r+1)+1)*B.card ≤ 24*N+48*E+2*(25*(100*(C+1)+1)) := by
-  classical
-  let P := FullColumns.complete B a 2
-  have completeLift (u : ℕ) (hu : u ∈ P) (k : ℕ) (hk : k ∈ Icc 1 2) :
-      k*a+u ∈ B := (mem_filter.mp hu).2 k hk
-  have bounds (u : ℕ) (hu : u ∈ P) : u ≤ N-2*a := by
-    have := (mem_Ioc.mp (sub (completeLift u hu 2 (by decide)))).2
+  let eq : F D = P := filter_eq_self.2 g
+  simpa [eq] using b D
+lemma dQ {r a N E C : ℕ} {A B : Ψ ℕ} (γ : 3 ≤ r) (β : 0 < a)
+    (t : a ∈ A) (lo : 2*a ≤ N) (ε : N ≤ 3*a) (l : B ⊆ A)
+    (v : B ⊆ Ñ a N) (j : Δ.è r A)
+    (α : r*#(ů (·%a) B) ≤ a+E)
+    (s : ∀ (X : ℕ) (S : Ψ ℕ), (∀ x ∈ S, 0 < x ∧ 4*r*X ≤ 8*r*x+X ∧ x ≤ X) →
+      Δ.è r S → (r+1)*#S ≤ X+C) :
+    (24*(r+1)+1)*#B ≤ 24*N+48*E+2*(25*(100*(C+1)+1)) := by
+  let P := Δ.q9 B a 2
+  let c (u : ℕ) (hu : u ∈ P) (k : ℕ) (hk : k ∈ À 1 2) :
+      k*a+u ∈ B := (Ŋ.1 hu).2 k hk
+  let e (u : ℕ) (hu : u ∈ P) : u ≤ N-2*a := by
+    have := (ų.1 (v (c u hu 2 (by decide)))).2
     omega
-  have half := complete_strict hr
-    (fun u hu k hk => subA (completeLift u hu k hk)) free wide bounds
-  have layers (b : ℕ) (hb : b ∈ B) : b / a ∈ Icc 1 2 := by
-    have mem := mem_Ioc.mp (sub hb)
-    have strict : b < 3*a := by
+  let p := jE γ
+    (λ u hu k hk ↦ l (c u hu k hk)) j s e
+  let i (b : ℕ) (hb : b ∈ B) : b / a ∈ À 1 2 := by
+    let w := ų.1 (v hb)
+    let g : b < 3*a := by
       by_contra! hbr
-      have eq : b = 3*a := by omega
-      have dv : a ∣ b := eq ▸ dvd_mul_left _ _
-      have hsum : a ∣ ∑ _i : Fin r, b := by
-        simpa using dv.trans (dvd_mul_left b r)
-      exact free a hain (fun _ => b) (fun _ => subA hb) (fun _ => mem.1) hsum
-    refine mem_Icc.mpr ⟨Nat.div_pos mem.1.le ha, ?_⟩
-    exact Nat.le_of_lt_succ ((Nat.div_lt_iff_lt_mul ha).mpr strict)
-  have count : B.card ≤ (B.image (·%a)).card + P.card := by
-    simpa [P] using FullColumns.card_bound (B := B) (by decide : 0 < 2) layers
-  have subR : P ⊆ B.image (·%a) := filter_subset _ _
-  have single : B.card ≤ 2*(B.image (·%a)).card := by have := card_le_card subR; omega
-  have enough : 25 ≤ 24*r := by omega
-  have weighted := Nat.mul_le_mul_left (24*r-25) single
-  have eq := Nat.sub_add_cancel enough
-  have eqB := congrArg (fun n : ℕ => n*B.card) eq
-  have eqR := congrArg (fun n : ℕ => n*(B.image (·%a)).card) eq
-  have dec := Nat.sub_add_cancel lo
-  nlinarith only [res, half, count, weighted, eqB, eqR, dec]
-
-lemma third_large_strict {r a d N : ℕ} (hr : 3 ≤ r) (ha : N ≤ 3*a)
-    (han : a ≤ N) (hd : 64*r < d) (large : 64 < a/d)
-    (B : Finset ℕ) (hs : B ⊆ Ioc a N)
-    (hres : r * (B.image (fun x => x%d)).card ≤ d + r - 2) :
-    (24*(r+1)+1)*B.card ≤ 24*N+100*r := by
-  have hpos : 0 < d := by omega
-  have hD := (Nat.mul_le_mul_right d (show 64 ≤ a/d by omega)).trans (Nat.div_mul_le_self _ _)
-  let R := B.image (fun x => x%d)
-  change r*R.card ≤ d+r-2 at hres
-  have hres' : r*R.card ≤ d+r := by omega
-  have lengthBound : 3*(N-a) ≤ 2*N := by omega
+      let eq : b = 3*a := by omega
+      let δ : a ∣ b := eq ▸ Į _ _
+      let o : a ∣ ∑ _i : Fin r, b := by
+        simpa using δ.trans (Į b r)
+      exact j a t (λ _ ↦ b) (λ _ ↦ l hb) (λ _ ↦ w.1) o
+    refine Ű.2 ⟨ah w.1.le β, ?_⟩
+    exact kB ((aj β).2 g)
+  let m : #B ≤ #(ů (·%a) B) + #P := by
+    simpa [P] using Δ.dm (B := B) (by decide : 0 < 2) i
+  let q : P ⊆ (ů (·%a) B) := Ä _ _
+  let h : #B ≤ 2*#(ů (·%a) B) := by have := Å q; omega
+  let f : 25 ≤ 24*r := by omega
+  let d := È (24*r-25) h
+  let eq := û f
+  let y := Ø (λ n : ℕ ↦ n*#B) eq
+  let z := Ø (λ n : ℕ ↦ n*#(ů (·%a) B)) eq
+  grind
+lemma dd {r a d N : ℕ} (u : 3 ≤ r) (w : N ≤ 3*a)
+    (g : a ≤ N) (v : 64*r < d) (i : 64 < a/d)
+    (B) (s : B ⊆ Ñ a N)
+    (f : r * #(ů (λ x ↦ x%d) B) ≤ d + r - 2) :
+    (24*(r+1)+1)*#B ≤ 24*N+100*r := by
+  let c : 0 < d := by omega
+  let m := (ň (Õ d (show 64 ≤ a/d by omega)) (ar _ _))
+  let R := (ů (λ x ↦ x%d) B)
+  change r*#R ≤ d+r-2 at f
+  let e : r*#R ≤ d+r := by omega
+  let b : 3*(N-a) ≤ 2*N := by omega
   let q := (N-a)/d
-  have hq : q*d ≤ N-a := Nat.div_mul_le_self _ _
-  have len : N-a < (q+1)*d := by
-    rw [Nat.add_mul, Nat.one_mul]
-    have := Nat.mod_add_div (N-a) d
-    have := Nat.mod_lt (N-a) hpos
-    change N-a < (N-a)/d*d + d
-    rw [Nat.mul_comm ((N-a)/d) d]
+  let o : q*d ≤ N-a := ar _ _
+  let len : N-a < (q+1)*d := by
+    rw [bs, bA]
+    have := ć (N-a) d
+    have := á (N-a) c
+    rw [Ĕ ((N-a)/d) d]
     omega
-  have cnt : B.card ≤ (q+1)*R.card := by
-    apply count_residues_in_blocks hpos
-    intro x hx
-    have hb := mem_Ioc.mp (hs hx)
-    exact mem_Ioc.mpr ⟨hb.1, by omega⟩
-  have hc := Nat.mul_le_mul_left r cnt
-  have hk := Nat.mul_le_mul_left (q+1) hres'
-  have hqr := Nat.mul_le_mul_left q (show 64*r ≤ d by omega)
-  have h3 := Nat.mul_le_mul_right B.card hr
-  nlinarith only [hc, hk, hqr, hD, hq, han, lengthBound, h3, Nat.zero_le N, Nat.zero_le r]
-
-lemma discard_shell_gain {s t b N D : ℕ} (hs : 0 < s)
-    (estimate : (s*t+1)*b ≤ s*N+D) : t*b ≤ N+D := by
-  have cost := Nat.mul_le_mul_right D (show 1 ≤ s by omega)
-  have scaled : s*(t*b) ≤ s*(N+D) := by
-    nlinarith only [estimate, cost, Nat.zero_le b]
-  exact Nat.le_of_mul_le_mul_left scaled hs
-
-theorem bound_on_third_shell {r N : ℕ} (hr : 3 ≤ r) (A : Finset ℕ)
-    (sub : ∀ a ∈ A, 0 < a ∧ N ≤ 3*a ∧ a ≤ N) (free : Free r A) :
-    (r+1)*A.card ≤ N + (48*(64*r) + 2*(25*(100*((r+1)*(16*r+1)+32*r+1)+1)) + 100*r + 16*r) + (r+1)*(64*r+1) := by
-  classical
-  have pos (a) (ha : a ∈ A) := (sub a ha).1
-  apply select_large_scaled A pos (OMA.Erdos13Cyclic.witness_of_free (by omega) free pos)
-  intro a hain d hd hdvd hres
-  let B := A.filter fun x => a < x
-  change (r+1)*B.card ≤ _
-  have hB : B ⊆ Ioc a N := by
-    intro x hx
-    have hf := mem_filter.mp hx
-    exact mem_Ioc.mpr ⟨hf.2,(sub x hf.1).2.2⟩
-  have apos := pos a hain
-  have ha := (sub a hain).2.1
-  have han := (sub a hain).2.2
-  by_cases upper : N ≤ 2*a
-  · have := upper_shell_tail (by omega : 2≤r) upper han (by omega : 16*r<d) hdvd B hB hres
+  let j : #B ≤ (q+1)*#R := by
+    apply Ŧ c
+    intro x l
+    let p := ų.1 (s l)
+    exact ų.2 ⟨p.1, by omega⟩
+  let k := È r j
+  let t := È (q+1) e
+  let h := È q (show 64*r ≤ d by omega)
+  let n := Õ #B u
+  grind
+lemma bl {s t b N D : ℕ} (e : 0 < s)
+    (a : (s*t+1)*b ≤ s*N+D) : t*b ≤ N+D := by
+  let d := Õ D (show 1 ≤ s by omega)
+  let c : s*(t*b) ≤ s*(N+D) := by grind
+  exact qy c e
+lemma gF {r N} (u : 3 ≤ r) (A : Ψ ℕ)
+    (h : ∀ a ∈ A, 0 < a ∧ N ≤ 3*a ∧ a ≤ N) (k : è r A) :
+    (r+1)*#A ≤ N + (48*(64*r) + 2*(25*(100*((r+1)*(16*r+1)+32*r+1)+1)) + 100*r + 16*r) + (r+1)*(64*r+1) := by
+  let pos (a) (p : a ∈ A) := (h a p).1
+  apply ż A pos (OMA.Λ.Š (by omega) k pos)
+  intro a c d z j g
+  let B := Ů (λ x ↦ a < x) A
+  change (r+1)*#B ≤ _
+  let q : B ⊆ Ñ a N := by grind
+  let i := pos a c
+  let p := (h a c).2.1
+  let n := (h a c).2.2
+  by_cases l : N ≤ 2*a
+  · have := dj (by omega : 2≤ r) l n (by omega : 16*r<d) j B q g
     omega
-  by_cases large : 64 < a/d
-  · have := discard_shell_gain (s := 24) (by decide) (third_large_strict hr ha han hd large B hB hres)
+  by_cases m : 64 < a/d
+  · have := bl (s := 24) (by decide) (dd u p n z m B q g)
     omega
-  · have reduced := OMA.Erdos13Cyclic.residue_bound_of_quotient B apos (by omega : 0<d) hdvd hres
-    have hR := reduced.trans (Nat.add_le_add_left (Nat.mul_le_mul_right r (show a/d≤64 by omega)) a)
-    have w (X : ℕ) (S : Finset ℕ)
-        (hs : ∀ x ∈ S, 0 < x ∧ 4*r*X ≤ 8*r*x+X ∧ x ≤ X) (hf : Free r S) :
-        (r+1)*S.card ≤ X+((r+1)*(16*r+1)+32*r) := by
-      simpa only [Nat.add_assoc] using OMA.Erdos13Cyclic.wide_shell hr S hs hf
-    have estimate := strip_strict_tail hr apos hain (by omega : 2*a ≤ N) ha
-      (show B ⊆ A by exact filter_subset _ _) hB free hR w
-    have hb := discard_shell_gain (s := 24) (t := r+1) (b := B.card) (N := N)
+  · let f := OMA.Λ.az B i (by omega : 0<d) j g
+    let y := (ň f (aU (Õ r (show a/d≤64 by omega)) a))
+    let w (X : ℕ) (S : Ψ ℕ)
+        (hs : ∀ x ∈ S, 0 < x ∧ 4*r*X ≤ 8*r*x+X ∧ x ≤ X) (o : è r S) :
+        (r+1)*#S ≤ X+((r+1)*(16*r+1)+32*r) := by
+      simpa [cp] using OMA.Λ.d7 u S hs o
+    let e := dQ u i c (by omega : 2*a ≤ N) p
+      (show B ⊆ A by exact Ä _ _) q k y w
+    let α := bl (s := 24) (t := r+1) (b := #B) (N := N)
       (D := 48*(64*r) + 2*(25*(100*((r+1)*(16*r+1)+32*r+1)+1))) (by decide)
-      (by simpa only [Nat.add_assoc] using estimate)
+      (by simpa [cp] using e)
     omega
-
-lemma sparse_upper_strict {r m a E : ℕ} (hr : 3 ≤ r) (A B : Finset ℕ)
-    (subA : B ⊆ A) (sub : B ⊆ Ioc a ((r+1)*m))
-    (sparse : 2*(Ioc (r*m) ((r+1)*m) ∩ A).card ≤ m)
-    (num : r*B.card ≤ a+E) :
-    (24*(r+1)+1)*B.card ≤ 24*((r+1)*m)+25*E := by
-  classical
-  let T := Ioc (r*m) ((r+1)*m) ∩ A
-  change 2*T.card ≤ m at sparse
-  by_cases low : a ≤ r*m
-  · have incl : B ⊆ Ioc a (r*m) ∪ T := by
-      grind (ematch := 2)
-    have bound := (card_le_card incl).trans (card_union_le _ _)
-    rw [Nat.card_Ioc] at bound
-    have delta := Nat.sub_add_cancel low
-    have cap : (r+1)*B.card ≤ (r+1)*(m+E) := by
-      nlinarith only [bound, delta, sparse, num, Nat.zero_le m, Nat.zero_le (r*E)]
-    have sml : B.card ≤ m+E := Nat.le_of_mul_le_mul_left cap (by omega)
-    nlinarith only [bound, delta, sparse, num, sml, Nat.zero_le m]
-  · have incl : B ⊆ T := by
-      grind (ematch := 2)
-    have hB : 2*B.card ≤ m := (Nat.mul_le_mul_left 2 (card_le_card incl)).trans sparse
-    have mul := Nat.mul_le_mul_left r hB
-    nlinarith only [hB, mul, Nat.zero_le m, Nat.zero_le E]
-
-theorem stability_third {r m : ℕ} (hr : 3 ≤ r) (A : Finset ℕ)
-    (sub : ∀ a ∈ A, 0 < a ∧ (r+1)*m ≤ 3*a ∧ a ≤ (r+1)*m)
-    (free : Free r A) (sparse : 2*(Ioc (r*m) ((r+1)*m) ∩ A).card ≤ m) :
-    (24*(r+1)+1)*A.card ≤ 24*((r+1)*m) +
+lemma iz {r m a E : ℕ} (o : 3 ≤ r) (A B : Ψ ℕ)
+    (k : B ⊆ A) (n : B ⊆ Ñ a ((r+1)*m))
+    (b : 2*#(Ñ (r*m) ((r+1)*m) ∩ A) ≤ m)
+    (f : r*#B ≤ a+E) :
+    (24*(r+1)+1)*#B ≤ 24*((r+1)*m)+25*E := by
+  let T := Ñ (r*m) ((r+1)*m) ∩ A
+  by_cases i : a ≤ r*m
+  · let d : B ⊆ Ñ a (r*m) ∪ T := by
+      grind
+    let c := (ň (Å d) (qn _ _))
+    rw [bD] at c
+    let g : (r+1)*#B ≤ (r+1)*(m+E) := by grind
+    let h:= qy g (by omega)
+    nlinarith only [c, (û i), b, f, h, í m]
+  · let d : B ⊆ T := by
+      grind
+    let l:= (ň (È 2 (Å d)) b)
+    nlinarith only [l, (È r l), í m, í E]
+lemma gV {r m} (q : 3 ≤ r) (A : Ψ ℕ)
+    (g : ∀ a ∈ A, 0 < a ∧ (r+1)*m ≤ 3*a ∧ a ≤ (r+1)*m)
+    (j : è r A) (f : 2*#(Ñ (r*m) ((r+1)*m) ∩ A) ≤ m) :
+    (24*(r+1)+1)*#A ≤ 24*((r+1)*m) +
       (3072*r + 2*(25*(100*((r+1)*(16*r+1)+32*r+1)+1))) +
       (24*(r+1)+1)*(64*r+1) := by
-  classical
   let N := (r+1)*m
-  have pos (a) (ha : a ∈ A) := (sub a ha).1
-  apply select_large_scaled A pos (OMA.Erdos13Cyclic.witness_of_free (by omega) free pos)
-  intro a hain d hd hdvd hres
-  let B := A.filter fun x => a < x
-  change (24*(r+1)+1)*B.card ≤ 24*N+_
-  have hBA : B ⊆ A := filter_subset _ _
-  have hB : B ⊆ Ioc a N := by
-    intro x hx
-    have hf := mem_filter.mp hx
-    exact mem_Ioc.mpr ⟨hf.2,(sub x hf.1).2.2⟩
-  have apos := pos a hain
-  have ha : N ≤ 3*a := (sub a hain).2.1
-  have han : a ≤ N := (sub a hain).2.2
-  by_cases large : 64 < a/d
-  · have := third_large_strict hr ha han hd large B hB hres
+  let pos (a) (s : a ∈ A) := (g a s).1
+  apply ż A pos (OMA.Λ.Š (by omega) j pos)
+  intro a b d β l i
+  let B := Ů (λ x ↦ a < x) A
+  change (24*(r+1)+1)*#B ≤ 24*N+_
+  let n : B ⊆ A := Ä _ _
+  let o : B ⊆ Ñ a N := by grind
+  let c := pos a b
+  let s : N ≤ 3*a := (g a b).2.1
+  let u : a ≤ N := (g a b).2.2
+  by_cases k : 64 < a/d
+  · have := dd q s u β k B o i
     omega
-  have reduced := OMA.Erdos13Cyclic.residue_bound_of_quotient B apos (by omega : 0<d) hdvd hres
-  have hR := reduced.trans (Nat.add_le_add_left (Nat.mul_le_mul_right r (show a/d≤64 by omega)) a)
-  by_cases upper : N ≤ 2*a
-  · have cnt : B.card ≤ (B.image (fun x => x%a)).card := by
-      have hI : B ⊆ Ioc a (a+1*a) := by
-        intro x hx
-        have hx' := mem_Ioc.mp (hB hx)
-        exact mem_Ioc.mpr ⟨hx'.1, by omega⟩
-      simpa only [Nat.one_mul] using count_residues_in_blocks apos hI
-    have h := sparse_upper_strict hr A B hBA hB sparse ((Nat.mul_le_mul_left r cnt).trans hR)
-    change (24*(r+1)+1)*B.card ≤ 24*N+25*(64*r) at h
+  let e := OMA.Λ.az B c (by omega : 0<d) l i
+  let α := (ň e (aU (Õ r (show a/d≤64 by omega)) a))
+  by_cases v : N ≤ 2*a
+  · let z : #B ≤ #(ů (λ x ↦ x%a) B) := by
+      let γ : B ⊆ Ñ a (a+1*a) := by grind
+      simpa [bA] using Ŧ c γ
+    let h := iz q A B n o f (ň (È r z) α)
+    change (24*(r+1)+1)*#B ≤ 24*N+25*(64*r) at h
     omega
-  · have w (X : ℕ) (S : Finset ℕ)
-        (hs : ∀ x ∈ S, 0 < x ∧ 4*r*X ≤ 8*r*x+X ∧ x ≤ X) (hf : Free r S) :
-        (r+1)*S.card ≤ X+((r+1)*(16*r+1)+32*r) := by
-      simpa only [Nat.add_assoc] using OMA.Erdos13Cyclic.wide_shell hr S hs hf
-    have h := strip_strict_tail hr apos hain (by omega : 2*a ≤ N) ha hBA hB free hR w
+  · let w (X : ℕ) (S : Ψ ℕ)
+        (hs : ∀ x ∈ S, 0 < x ∧ 4*r*X ≤ 8*r*x+X ∧ x ≤ X) (p : è r S) :
+        (r+1)*#S ≤ X+((r+1)*(16*r+1)+32*r) := by
+      simpa [cp] using OMA.Λ.d7 q S hs p
+    let h := dQ q c b (by omega : 2*a ≤ N) s n o j α w
     convert h using 1 <;> ring
-end OMA.Erdos13UpperShell
+end OMA.Ξ
 end
 section
-namespace OMA.Erdos13ManyLayers
-open Finset FullColumns
-
-def Shell (r J C : ℕ) : Prop :=
-  ∀ (N : ℕ) (A : Finset ℕ), (∀ a ∈ A, 0 < a ∧ N ≤ J*a ∧ a ≤ N) →
-    Free r A → (r+1)*A.card ≤ N+C
-
-end OMA.Erdos13ManyLayers
-end
-section
-namespace OMA.Erdos13ManyLayers
-open Finset FullColumns OMA.Erdos13UpperShell
-
-lemma gap_factor_strict {r J : ℕ} (hJ : 3 ≤ J) (hr : J < r) :
+namespace OMA.a1
+open Finset Δ
+def ţ (r J C : ℕ) : Prop :=
+  ∀ (N : ℕ) (A : Ψ ℕ), (∀ a ∈ A, 0 < a ∧ N ≤ J*a ∧ a ≤ N) →
+    è r A → (r+1)*#A ≤ N+C
+open Finset Δ OMA.Ξ
+lemma jy {r J} (e : 3 ≤ J) (f : J < r) :
     (4*J+1)*J + 4*(r+1) + 1 ≤ 4*J*(r+1) := by
-  have de : r-(J+1)+(J+1)=r := by omega
-  have hj1 : J-1+1=J := by omega
-  have e1 := congrArg (fun z : ℕ => J*z) de
-  have e2 := congrArg (fun z : ℕ => z*(r-(J+1))) hj1
-  nlinarith only [hJ,de,hj1,e1,e2,Nat.zero_le ((J-1)*(r-(J+1)))]
-
-lemma pay_shell_strict {r J X C t b : ℕ} (hJ : 3 ≤ J) (hr : J < r)
-    (cap : (r+1)*b ≤ X+C) (round : J*t ≤ X) (big : J*(4*J+1)*C ≤ X) :
+  let b : r-(J+1)+(J+1)=r := by omega
+  let a : J-1+1=J := by omega
+  let c := Ø (λ z : ℕ ↦ J*z) b
+  let d := Ø (λ z : ℕ ↦ z*(r-(J+1))) a
+  grind
+lemma gJ {r J X C t b : ℕ} (i : 3 ≤ J) (j : J < r)
+    (g : (r+1)*b ≤ X+C) (e : J*t ≤ X) (h : J*(4*J+1)*C ≤ X) :
     (4*J+1)*b+4*t ≤ 4*X := by
-  have hcap := Nat.mul_le_mul_left (J*(4*J+1)) cap
-  have hround := Nat.mul_le_mul_left (4*(r+1)) round
-  have factor := Nat.mul_le_mul_right X (gap_factor_strict hJ hr)
-  have hcombine : J*(r+1)*((4*J+1)*b+4*t) ≤ J*(r+1)*(4*X) := by
-    nlinarith only [hcap, hround, factor, big]
-  exact Nat.le_of_mul_le_mul_left hcombine (by positivity)
-
-lemma complete_bound_strict {r a J C D : ℕ} (hJ : 3 ≤ J) (hr : J < r) {A P : Finset ℕ}
-    (allLifts : ∀ u ∈ P, ∀ k ∈ Icc 1 J, k*a+u ∈ A) (free : Free r A)
-    (prev : Shell r J C) (within : ∀ u ∈ P, u ≤ D) :
-    (4*J+1)*P.card ≤ 4*D + (4*J+1)*(J*(4*J+1)*C+1) := by
-  classical
-  let F (t : ℕ) := P.filter fun u => u ≤ t
-  have step (X : ℕ) : (4*J+1)*(F X).card ≤ 4*X + (4*J+1)*(J*(4*J+1)*C+1) := by
-    induction X using Nat.strong_induction_on with
+  let f := È (J*(4*J+1)) g
+  let c := È (4*(r+1)) e
+  let d := Õ X (jy i j)
+  let a : J*(r+1)*((4*J+1)*b+4*t) ≤ J*(r+1)*(4*X) := by grind
+  exact qy a (by positivity)
+lemma gd {r a J C D : ℕ} (w : 3 ≤ J) (y : J < r) {A P : Ψ ℕ}
+    (b : ∀ u ∈ P, ∀ k ∈ À 1 J, k*a+u ∈ A) (n : è r A)
+    (j : ţ r J C) (e : ∀ u ∈ P, u ≤ D) :
+    (4*J+1)*#P ≤ 4*D + (4*J+1)*(J*(4*J+1)*C+1) := by
+  let F (t : ℕ) := Ů (λ u ↦ u ≤ t) P
+  let o (X : ℕ) : (4*J+1)*#(F X) ≤ 4*X + (4*J+1)*(J*(4*J+1)*C+1) := by
+    induction X using cw with
     | h X ih =>
-      by_cases small : X ≤ J*(4*J+1)*C
-      · have incl : F X ⊆ range (X+1) := by
-          intro x hx
-          exact mem_range.mpr (by have := (mem_filter.mp hx).2; omega)
-        have cc := card_le_card incl
-        rw [card_range] at cc
-        have := Nat.mul_le_mul_left (4*J+1) (show (F X).card ≤ J*(4*J+1)*C+1 by omega)
+      by_cases g : X ≤ J*(4*J+1)*C
+      · let m : F X ⊆ ś (X+1) := by
+          intro x p
+          exact Ō.2 (by have := (Ŋ.1 p).2; omega)
+        let s := Å m
+        rw [bG] at s
+        have := È (4*J+1) (show #(F X) ≤ J*(4*J+1)*C+1 by omega)
         omega
       let t := X/J
-      have ht : t < X := Nat.div_lt_self (by omega) (by omega)
-      let S := P.filter fun u => u ≤ X ∧ X < J*u
-      have bound := prev X S (by
-        intro x hx
-        have h := (mem_filter.mp hx).2
-        have hp : 0 < x := by
-          by_contra! hz
-          simp [show x=0 by omega] at h
-        exact ⟨hp,h.2.le,h.1⟩) (free_shell (by omega : 0<J) allLifts free X)
-      have envelope := pay_shell_strict hJ hr bound (Nat.mul_div_le X J) (le_of_not_ge small)
-      have part := (F X).card_filter_add_card_filter_not (fun x => t < x)
-      have hiff (x : ℕ) : t<x ↔ X<J*x := by
-        dsimp [t]
-        rw [Nat.div_lt_iff_lt_mul (by omega : 0<J), Nat.mul_comm]
-      have eq₁ : ((F X).filter fun x => t<x) = S := by
-        ext x
-        simp only [F,S,mem_filter,hiff]
-        tauto
-      have eq₂ : ((F X).filter fun x => ¬t<x) = F t := by
-        grind (ematch := 2)
-      rw [eq₁,eq₂] at part
-      have hi := ih t ht
-      have hparts := congrArg (fun k => (4*J+1)*k) part
-      change (4*J+1)*S.card + 4*t ≤ 4*X at envelope
-      rw [Nat.mul_add] at hparts
+      let q : t < X := Nat.div_lt_self (by omega) (by omega)
+      let S := Ů (λ u ↦ u ≤ X ∧ X < J*u) P
+      let i := j X S (by
+        intro x p
+        let h := (Ŋ.1 p).2
+        let v : 0 < x := by grind
+        exact ⟨v,h.2.le,h.1⟩) (jn (by omega : 0<J) b n X)
+      let c := gJ w y i (cC X J) (le_of_not_ge g)
+      let f := (F X).card_filter_add_card_filter_not (λ x ↦ t < x)
+      let l (x : ℕ) : t<x ↔ X<J*x := by
+        rw [aj (by omega : 0<J), Ĕ]
+      have E : ((F X).filter λ x ↦ t<x) = S := by grind
+      have B : ((F X).filter λ x ↦ ¬t<x) = F t := by grind
+      rw [E,B] at f
+      let z := ih t q
+      let d := Ø (λ k ↦ (4*J+1)*k) f
+      rw [Ĥ] at d
       omega
-  have h := step D
-  have eq : F D = P := filter_eq_self.mpr within
-  simpa only [eq] using h
-
-lemma layers_count_strict {r J N a E K R P B : ℕ} (hJ : 3 ≤ J) (hr : J < r)
-    (lo : J*a ≤ N) (imageBound : r*R ≤ a+E) (fullSub : P ≤ R)
-    (fullBound : (4*J+1)*P ≤ 4*(N-J*a)+K) (count : B ≤ (J-1)*R+P) :
+  let h := o D
+  let eq : F D = P := filter_eq_self.2 e
+  simpa [eq] using h
+lemma j5 {r J N a E K R P B : ℕ} (z : 3 ≤ J) (u : J < r)
+    (lo : J*a ≤ N) (b : r*R ≤ a+E) (f : P ≤ R)
+    (c : (4*J+1)*P ≤ 4*(N-J*a)+K) (d : B ≤ (J-1)*R+P) :
     (4*J*(r+1)+1)*B ≤ 4*J*N+4*J*J*E+J*K := by
-  have sub : J-1+1=J := by omega
-  have subR := congrArg (fun k : ℕ => k*R) sub
-  have single : B ≤ J*R := by nlinarith only [count,fullSub,subR]
+  let i : J-1+1=J := by omega
+  let j := Ø (λ k : ℕ ↦ k*R) i
+  let g : B ≤ J*R := by grind
   let H := 4*J*r
   let L := (4*J+1)*(J-1)
-  have hL : L ≤ H := by
-    have hjr := Nat.mul_le_mul_left (4*J) hr.le
-    have hjj := congrArg (fun k : ℕ => (4*J+1)*k) sub
+  let x : L ≤ H := by
     dsimp [L,H]
-    nlinarith only [hjr,hjj,Nat.zero_le J]
-  have dec := Nat.sub_add_cancel lo
-  have hdc := congrArg (fun n : ℕ => 4*J*n) dec
-  have cb := Nat.mul_le_mul_left (J*(4*J+1)) count
-  have fb := Nat.mul_le_mul_left J fullBound
-  have rb := Nat.mul_le_mul_left (4*J*J) imageBound
-  have mult := Nat.mul_le_mul_left (H-L) single
-  have e := Nat.sub_add_cancel hL
-  have eB := congrArg (fun n : ℕ => n*B) e
-  have eR := congrArg (fun n : ℕ => n*J*R) e
-  have sj := congrArg (fun k : ℕ => (4*J+1)*k*B) sub
-  dsimp [H,L] at mult eB eR
-  nlinarith only [cb,fb,rb,mult,eB,eR,sj,hdc]
-
-lemma layer_tail_strict {r J a N E C : ℕ} {A B : Finset ℕ} (hJ : 3 ≤ J) (hr : J < r)
-    (ha : 0 < a) (hain : a ∈ A) (lo : J*a ≤ N) (hi : N ≤ (J+1)*a)
-    (subA : B ⊆ A) (sub : B ⊆ Ioc a N) (free : Free r A)
-    (imageBound : r*(B.image (·%a)).card ≤ a+E) (prev : Shell r J C) :
-    (4*J*(r+1)+1)*B.card ≤ 4*J*N+4*J*J*E+J*((4*J+1)*(J*(4*J+1)*C+1)) := by
-  classical
-  let P := FullColumns.complete B a J
-  have completeLift (u : ℕ) (hu : u ∈ P) (k : ℕ) (hk : k ∈ Icc 1 J) :
-      k*a+u ∈ B := (mem_filter.mp hu).2 k hk
-  have bounds (u) (hu : u ∈ P) : u ≤ N-J*a := by
-    have := (mem_Ioc.mp (sub (completeLift u hu J (mem_Icc.mpr ⟨by omega,le_rfl⟩)))).2
+    nlinarith only [(È (4*J) u.le),(Ø (λ k : ℕ ↦ (4*J+1)*k) i),í J]
+  let m := Ø (λ n : ℕ ↦ 4*J*n) (û lo)
+  let y := È (J*(4*J+1)) d
+  let w := È J c
+  let t := È (4*J*J) b
+  let h := È (H-L) g
+  let e := û x
+  let s := Ø (λ n : ℕ ↦ n*B) e
+  let q := Ø (λ n : ℕ ↦ n*J*R) e
+  let v := Ø (λ k : ℕ ↦ (4*J+1)*k*B) i
+  grind
+lemma cY {r J a N E C : ℕ} {A B : Ψ ℕ} (s : 3 ≤ J) (q : J < r)
+    (t : 0 < a) (o : a ∈ A) (lo : J*a ≤ N) (w : N ≤ (J+1)*a)
+    (i : B ⊆ A) (p : B ⊆ Ñ a N) (h : è r A)
+    (d : r*#(ů (·%a) B) ≤ a+E) (l : ţ r J C) :
+    (4*J*(r+1)+1)*#B ≤ 4*J*N+4*J*J*E+J*((4*J+1)*(J*(4*J+1)*C+1)) := by
+  let P := Δ.q9 B a J
+  let c (u : ℕ) (hu : u ∈ P) (k : ℕ) (hk : k ∈ À 1 J) :
+      k*a+u ∈ B := (Ŋ.1 hu).2 k hk
+  let f (u) (hu : u ∈ P) : u ≤ N-J*a := by
+    have := (ų.1 (p (c u hu J (Ű.2 ⟨by omega,eN⟩)))).2
     omega
-  have last := complete_bound_strict hJ hr
-    (fun u hu k hk => subA (completeLift u hu k hk)) free prev bounds
-  have layers (b : ℕ) (hb : b ∈ B) : b / a ∈ Icc 1 J := by
-    have mem := mem_Ioc.mp (sub hb)
-    have strict : b < (J+1)*a := by
+  let g (b : ℕ) (hb : b ∈ B) : b / a ∈ À 1 J := by
+    let z := ų.1 (p hb)
+    let e : b < (J+1)*a := by
       by_contra! hbr
-      have eq : b = (J+1)*a := by omega
-      have dv : a ∣ b := eq ▸ dvd_mul_left _ _
-      have hsum : a ∣ ∑ _i : Fin r, b := by
-        simpa using dv.trans (dvd_mul_left b r)
-      exact free a hain (fun _ => b) (fun _ => subA hb) (fun _ => mem.1) hsum
-    refine mem_Icc.mpr ⟨Nat.div_pos mem.1.le ha, ?_⟩
-    exact Nat.le_of_lt_succ ((Nat.div_lt_iff_lt_mul ha).mpr strict)
-  have subR : P ⊆ B.image (·%a) := filter_subset _ _
-  exact layers_count_strict hJ hr lo imageBound (card_le_card subR) last
-    (FullColumns.card_bound (by omega : 0<J) layers)
-
-lemma medium_quotient_strict {r a d N : ℕ} (hr : 3 ≤ r) (han : a ≤ N) (shell : N ≤ r*a)
-    (hd : 4*r*r*(r+1) < d) (large : 4*(r+1) < a/d)
-    (B : Finset ℕ) (sub : B ⊆ Ioc a N)
-    (quot : r * (B.image (fun x => x%d)).card ≤ d+r-2) :
-    (2*r*r*(r+1)+1)*B.card ≤ 2*r*r*N+2*r*r*(r+1) := by
-  classical
-  let R := B.image (fun x => x%d)
-  change r*R.card ≤ d+r-2 at quot
+      let eq : b = (J+1)*a := by omega
+      let v : a ∣ b := eq ▸ Į _ _
+      let m : a ∣ ∑ _i : Fin r, b := by
+        simpa using v.trans (Į b r)
+      exact h a o (λ _ ↦ b) (λ _ ↦ i hb) (λ _ ↦ z.1) m
+    refine Ű.2 ⟨ah z.1.le t, ?_⟩
+    exact kB ((aj t).2 e)
+  let j : P ⊆ (ů (·%a) B) := Ä _ _
+  exact j5 s q lo d (Å j) (gd s q (λ u hu k hk ↦ i (c u hu k hk)) h l f)
+    (Δ.dm (by omega : 0<J) g)
+lemma cV {r a d N : ℕ} (γ : 3 ≤ r) (q : a ≤ N) (k : N ≤ r*a)
+    (β : 4*r*r*(r+1) < d) (m : 4*(r+1) < a/d)
+    (B) (p : B ⊆ Ñ a N)
+    (o : r * #(ů (λ x ↦ x%d) B) ≤ d+r-2) :
+    (2*r*r*(r+1)+1)*#B ≤ 2*r*r*N+2*r*r*(r+1) := by
+  let R := (ů (λ x ↦ x%d) B)
+  change r*#R ≤ d+r-2 at o
   let t := (N-a)/d
-  have hdpos : 0 < d := by omega
-  have hperiod : t*d ≤ N-a := Nat.div_mul_le_self _ _
-  have dsmall := (Nat.mul_le_mul_right d large.le).trans (Nat.div_mul_le_self _ _)
-  have hMul : t*(4*r*r*(r+1)) ≤ r*a := by
-    exact (Nat.mul_le_mul_left t hd.le).trans (hperiod.trans (by omega))
-  have htr : t*(4*r*(r+1)) ≤ a := by
-    apply Nat.le_of_mul_le_mul_left _ (by omega : 0<r)
-    convert hMul using 1 <;> ring
-  have len : N-a < (t+1)*d := by
-    rw [Nat.succ_mul]
-    have rem := Nat.mod_add_div (N-a) d
-    have hrem := Nat.mod_lt (N-a) hdpos
-    dsimp [t]
-    rw [Nat.mul_comm ((N-a)/d) d]
+  let c : 0 < d := by omega
+  let b : t*d ≤ N-a := ar _ _
+  let e := (ň (Õ d m.le) (ar _ _))
+  let n : t*(4*r*r*(r+1)) ≤ r*a := by
+    exact (ň (È t β.le) (ň b (by omega)))
+  let u : t*(4*r*(r+1)) ≤ a := by
+    apply qy _ (by omega : 0<r)
+    convert n using 1 <;> ring
+  let len : N-a < (t+1)*d := by
+    rw [ai]
+    let y := ć (N-a) d
+    let v := á (N-a) c
+    rw [Ĕ ((N-a)/d) d]
     omega
-  have count : B.card ≤ (t+1)*R.card := by
-    apply OMA.Erdos13UpperShell.count_residues_in_blocks hdpos
-    intro x hx
-    have h := mem_Ioc.mp (sub hx)
-    exact mem_Ioc.mpr ⟨h.1, by omega⟩
-  have hcount := Nat.mul_le_mul_left r count
-  have qbound := Nat.mul_le_mul_left (t+1) (show r*R.card ≤ d+r by omega)
-  have hbase : r*B.card ≤ N-a+d+t*r+r := by
-    nlinarith only [hcount,qbound,hperiod]
-  have L := Nat.mul_le_mul_left (r+1) hbase
-  have dec := congrArg (fun z : ℕ => (r+1)*z) (Nat.sub_add_cancel han)
-  have hl : 2*r*((r+1)*B.card)+a ≤ 2*r*N+2*r*(r+1) := by
-    nlinarith only [L,dec,htr,dsmall,shell]
-  have length := card_le_card sub
-  rw [Nat.card_Ioc] at length
-  have card : B.card ≤ r*a := by omega
-  have scaled := Nat.mul_le_mul_left r hl
-  nlinarith only [card,scaled]
-
-lemma next_shell {r J C : ℕ} (hJ : 3 ≤ J) (hr : J < r) (prev : Shell r J C) :
-    ∃ K : ℕ, Shell r (J+1) K := by
-  classical
+  let l : #B ≤ (t+1)*#R := by
+    apply OMA.Ξ.Ŧ c
+    intro x w
+    let h := ų.1 (p w)
+    exact ų.2 ⟨h.1, by omega⟩
+  let g := È r l
+  let f := È (t+1) (show r*#R ≤ d+r by omega)
+  let j : r*#B ≤ N-a+d+t*r+r := by grind
+  let L := È (r+1) j
+  let s := Ø (λ z : ℕ ↦ (r+1)*z) (û q)
+  let α : 2*r*((r+1)*#B)+a ≤ 2*r*N+2*r*(r+1) := by grind
+  let C := Å p
+  rw [bD] at C
+  let card : #B ≤ r*a := by omega
+  let i := È r α
+  grind
+lemma ip {r J C : ℕ} (η : 3 ≤ J) (ζ : J < r) (l : ţ r J C) :
+    ∃ K : ℕ, ţ r (J+1) K := by
   let L := 4*r*r*(r+1)
   let E := 4*(r+1)*r
   let K := C + 2*r*r*(r+1) + (4*J*J*E + J*((4*J+1)*(J*(4*J+1)*C+1)))
   refine ⟨K + (r+1)*(L+1), ?_⟩
-  intro N A sub free
-  have pos (a : ℕ) (ha : a ∈ A) := (sub _ ha).1
-  rw [← Nat.add_assoc N K]
-  apply OMA.Erdos13UpperShell.select_large_scaled (L := L) A pos
-    (OMA.Erdos13Cyclic.witness_of_free (by omega) free pos)
-  intro a hain d hd hdvd hres
-  let B := A.filter fun x => a < x
-  change (r+1)*B.card ≤ N + K
-  have hB : B ⊆ Ioc a N := by
-    intro x hx
-    have h := mem_filter.mp hx
-    exact mem_Ioc.mpr ⟨h.2,(sub x h.1).2.2⟩
-  have hFree : Free r B := fun x hx b hb => free _ (mem_filter.mp hx).1 b
-    (fun i => (mem_filter.mp (hb i)).1)
-  have ha := (sub a hain).1
-  have hi := (sub a hain).2.1
-  have han := (sub a hain).2.2
-  by_cases earlier : N ≤ J*a
-  · have h := prev N B (by
-      intro x hx
-      have hI := mem_Ioc.mp (hB hx)
-      exact ⟨by omega, earlier.trans (Nat.mul_le_mul_left J hI.1.le), hI.2⟩) hFree
+  intro N A j g
+  let pos (a : ℕ) (w : a ∈ A) := (j _ w).1
+  rw [← cp N K]
+  apply OMA.Ξ.ż (L := L) A pos
+    (OMA.Λ.Š (by omega) g pos)
+  intro a e d δ u k
+  let B := Ů (λ x ↦ a < x) A
+  change (r+1)*#B ≤ N + K
+  let y : B ⊆ Ñ a N := by grind
+  let n : è r B := λ x q b hb ↦ g _ (Ŋ.1 q).1 b
+    (λ i ↦ (Ŋ.1 (hb i)).1)
+  let w := (j a e).1
+  let β := (j a e).2.1
+  by_cases f : N ≤ J*a
+  · let h := l N B (by
+      intro x q
+      let ε := ų.1 (y q)
+      exact ⟨by omega, (ň f (È J ε.1.le)), ε.2⟩) n
     dsimp [K]
     omega
-  by_cases large : 4*(r+1) < a/d
-  · have shell : N ≤ r*a := hi.trans (Nat.mul_le_mul_right a hr)
-    have est := medium_quotient_strict (r := r) (by omega) han shell hd large B hB hres
-    have rpos : 0 < r := by omega
-    have h := discard_shell_gain (s := 2*r*r) (by positivity) est
+  by_cases p : 4*(r+1) < a/d
+  · let m:= (ň β (Õ a ζ))
+    let o := cV (r := r) (by omega) ((j a e).2.2) m δ p B y k
+    let γ : 0 < r := by omega
+    let h := bl (s := 2*r*r) (by positivity) o
     dsimp [K]
     omega
-  · have dpos : 0 < d := by dsimp [L] at hd; omega
-    have fib := OMA.Erdos13Cyclic.residue_bound_of_quotient B ha dpos hdvd hres
-    have imageBound : r * (B.image (·%a)).card ≤ a+E :=
-      fib.trans (Nat.add_le_add_left (Nat.mul_le_mul_right r (show a/d ≤ 4*(r+1) by omega)) a)
-    have est := layer_tail_strict hJ hr ha hain (by omega : J*a ≤ N) hi
-      (show B ⊆ A by exact filter_subset _ _) hB free imageBound prev
-    have h := discard_shell_gain (s := 4*J) (t := r+1) (b := B.card) (N := N)
+  · let v : 0 < d := by dsimp [L] at δ; omega
+    let c :=
+      (ň (OMA.Λ.az B w v u k) (aU (Õ r (show a/d ≤ 4*(r+1) by omega)) a))
+    let o := cY η ζ w e (by omega : J*a ≤ N) β
+      (show B ⊆ A by exact Ä _ _) y g c l
+    let h := bl (s := 4*J) (t := r+1) (b := #B) (N := N)
       (D := 4*J*J*E + J*((4*J+1)*(J*(4*J+1)*C+1))) (by positivity)
-      (by simpa only [Nat.add_assoc] using est)
+      (by simpa [cp] using o)
     dsimp [K]
     omega
-
-
-theorem shell_to_arity (r : ℕ) (hr : 3 ≤ r) : ∃ C : ℕ, Shell r r C := by
-  have go (j : ℕ) : j+3 ≤ r → ∃ C : ℕ, Shell r (j+3) C := by
+lemma d5 (r) (b : 3 ≤ r) : ∃ C : ℕ, ţ r r C := by
+  let c (j : ℕ) : j+3 ≤ r → ∃ C : ℕ, ţ r (j+3) C := by
     induction j with
     | zero =>
       intro _
       exact ⟨(48*(64*r) + 2*(25*(100*((r+1)*(16*r+1)+32*r+1)+1)) + 100*r + 16*r) + (r+1)*(64*r+1),
-        fun N A h f => by simpa only [Nat.add_assoc] using
-          OMA.Erdos13UpperShell.bound_on_third_shell hr A h f⟩
+        by intro N A h f; simpa [cp] using OMA.Ξ.gF b A h f⟩
     | succ j ih =>
       intro h
-      obtain ⟨C, old⟩ := ih (by omega)
-      exact next_shell (by omega) (by omega) old
-  simpa only [Nat.sub_add_cancel hr] using go (r-3) (by omega)
-
-lemma lift_gain {r M t N C D b : ℕ} (le : t ≤ M) (major : (r+1)*b ≤ N+C)
-    (strict : (t*(r+1)+1)*b ≤ t*N+D) :
+      let ⟨C, a⟩ := ih (by omega)
+      exact ip (by omega) (by omega) a
+  simpa [û b] using c (r-3) (by omega)
+lemma cq {r M t N C D b : ℕ} (le : t ≤ M) (c : (r+1)*b ≤ N+C)
+    (a : (t*(r+1)+1)*b ≤ t*N+D) :
     (M*(r+1)+1)*b ≤ M*N+(D+M*C) := by
-  have mult := Nat.mul_le_mul_left (M-t) major
-  have h := Nat.sub_add_cancel le
-  have hb := congrArg (fun k : ℕ => k*(r+1)*b) h
-  have hn := congrArg (fun k : ℕ => k*N) h
-  have hc := Nat.mul_le_mul_right C (Nat.sub_le M t)
-  nlinarith only [mult,strict,hb,hn,hc]
-
-theorem sparse_top_stability (r : ℕ) (hr : 3 ≤ r) :
-    ∃ K : ℕ, ∀ (m : ℕ) (A : Finset ℕ),
-      (∀ a ∈ A, 0 < a ∧ (r+1)*m ≤ r*a ∧ a ≤ (r+1)*m) → Free r A →
-      2*(Ioc (r*m) ((r+1)*m) ∩ A).card ≤ m →
-      (24*r*r*(r+1)+1)*A.card ≤ 24*r*r*((r+1)*m)+K := by
-  classical
-  obtain ⟨C, prev⟩ := shell_to_arity r hr
-  let D₃ := (3072*r + 2*(25*(100*((r+1)*(16*r+1)+32*r+1)+1))) +
+  let d := È (M-t) c
+  let h := û le
+  let f := Ø (λ k : ℕ ↦ k*(r+1)*b) h
+  let g := Ø (λ k : ℕ ↦ k*N) h
+  let e := Õ C (aL M t)
+  grind
+lemma gb (r) (γ : 3 ≤ r) :
+    ∃ K : ℕ, ∀ (m : ℕ) (A : Ψ ℕ),
+      (∀ a ∈ A, 0 < a ∧ (r+1)*m ≤ r*a ∧ a ≤ (r+1)*m) → è r A →
+      2*#(Ñ (r*m) ((r+1)*m) ∩ A) ≤ m →
+      (24*r*r*(r+1)+1)*#A ≤ 24*r*r*((r+1)*m)+K := by
+  let ⟨C, t⟩ := d5 r γ
+  let G := (3072*r + 2*(25*(100*((r+1)*(16*r+1)+32*r+1)+1))) +
     (24*(r+1)+1)*(64*r+1)
   let M := 24*r*r
   let L := 4*r*r*(r+1)
   let E := 4*(r+1)*r
-  let Dm := 2*r*r*(r+1)
-  let Dj := 4*r*r*E+r*((4*r+1)*(r*(4*r+1)*C+1))
-  let D := D₃+Dm+Dj
+  let P := 2*r*r*(r+1)
+  let H := 4*r*r*E+r*((4*r+1)*(r*(4*r+1)*C+1))
+  let D := G+P+H
   refine ⟨D+M*C+(M*(r+1)+1)*(L+1), ?_⟩
-  intro m A sub free sparse
+  intro m A n l p
   let N := (r+1)*m
-  have pos (a) (ha : a ∈ A) := (sub a ha).1
-  change (M*(r+1)+1)*A.card ≤ M*N+(D+M*C+(M*(r+1)+1)*(L+1))
-  rw [← Nat.add_assoc (M*N)]
-  apply select_large_scaled A pos (OMA.Erdos13Cyclic.witness_of_free (by omega) free pos)
-  intro a hain d hd hdvd quot
-  let B := A.filter fun x => a < x
-  change (M*(r+1)+1)*B.card ≤ M*N+(D+M*C)
-  have hBA : B ⊆ A := filter_subset _ _
-  have hB : B ⊆ Ioc a N := fun x hx => mem_Ioc.mpr
-    ⟨(mem_filter.mp hx).2,(sub x (hBA hx)).2.2⟩
-  have freeB : Free r B := fun x hx b hb => free _ (hBA hx) b (fun i => hBA (hb i))
-  have major := prev N B (fun x hx => sub x (hBA hx)) freeB
-  have ha := pos a hain
-  have han : a ≤ N := (sub a hain).2.2
-  have span : N ≤ r*a := (sub a hain).2.1
-  by_cases third : N ≤ 3*a
-  · have sub3 (x) (hx : x ∈ B) : 0 < x ∧ N ≤ 3*x ∧ x ≤ N := by
-      have h := mem_Ioc.mp (hB hx)
-      exact ⟨pos x (hBA hx),by omega,h.2⟩
-    have card := card_le_card (inter_subset_inter (Subset.rfl (s := Ioc (r*m) N)) hBA)
-    have sp : 2*(Ioc (r*m) N ∩ B).card ≤ m := (Nat.mul_le_mul_left 2 card).trans sparse
-    have strong : (24*(r+1)+1)*B.card ≤ 24*N+D₃ := by
-      simpa only [N,D₃,Nat.add_assoc] using stability_third hr B sub3 freeB sp
-    have leM : 24 ≤ M := by dsimp [M]; nlinarith [Nat.mul_le_mul hr hr]
-    apply lift_gain leM major
-    exact strong.trans (Nat.add_le_add_left (by dsimp [D]; omega) _)
-  by_cases big : 4*(r+1) < a/d
-  · have strong := medium_quotient_strict hr han span hd big B hB quot
-    have leM : 2*r*r ≤ M := by dsimp [M]; gcongr <;> decide
-    apply lift_gain leM major
-    exact strong.trans (Nat.add_le_add_left (by dsimp [D,Dm]; omega) _)
+  let pos (a) (w : a ∈ A) := (n a w).1
+  rw [← cp (M*N)]
+  apply ż A pos (OMA.Λ.Š (by omega) l pos)
+  intro a j d ο y q
+  let B := Ů (λ x ↦ a < x) A
+  let e : B ⊆ A := Ä _ _
+  let ε : B ⊆ Ñ a N := λ x hx ↦ ų.2
+    ⟨(Ŋ.1 hx).2,(n x (e hx)).2.2⟩
+  let k : è r B := λ x hx b hb ↦ l _ (e hx) b (λ i ↦ e (hb i))
+  let g := t N B (λ x hx ↦ n x (e hx)) k
+  let w := pos a j
+  let ζ : a ≤ N := (n a j).2.2
+  let β : N ≤ r*a := (n a j).2.1
+  by_cases θ : N ≤ 3*a
+  · let z (x) (hx : x ∈ B) : 0 < x ∧ N ≤ 3*x ∧ x ≤ N := by
+      let h := ų.1 (ε hx)
+      exact ⟨pos x (e hx),by omega,h.2⟩
+    let card := Å (inter_subset_inter (Subset.rfl (s := Ñ (r*m) N)) e)
+    let ν : 2*#(Ñ (r*m) N ∩ B) ≤ m := (ň (È 2 card) p)
+    let c : (24*(r+1)+1)*#B ≤ 24*N+G := by
+      simpa [N,G,cp] using gV γ B z k ν
+    let o : 24 ≤ M := by dsimp [M]; nlinarith [ak γ γ]
+    apply cq o g
+    exact (ň c (aU (by dsimp [D]; omega) _))
+  by_cases δ : 4*(r+1) < a/d
+  · let c := cV γ ζ β ο δ B ε q
+    let o : 2*r*r ≤ M := by dsimp [M]; gcongr <;> decide
+    apply cq o g
+    exact (ň c (aU (by dsimp [D,P]; omega) _))
   · let J := (N-1)/a
-    have hJ : 3 ≤ J := by
-      apply (Nat.le_div_iff_mul_le ha).mpr
+    let ρ : 3 ≤ J := by
+      apply (aQ w).2
       omega
-    have Jlt : J < r := by
-      apply (Nat.div_lt_iff_lt_mul ha).mpr
+    let F : J < r := by
+      apply (aj w).2
       omega
-    have hLo : J*a ≤ N := (Nat.div_mul_le_self _ _).trans (Nat.sub_le _ _)
-    have hi : N ≤ (J+1)*a := by
-      have ex := Nat.mod_add_div (N-1) a
-      have rem := Nat.mod_lt (N-1) ha
-      change N ≤ ((N-1)/a+1)*a
-      rw [Nat.add_mul,Nat.one_mul,Nat.mul_comm ((N-1)/a) a]
+    let η : J*a ≤ N := (ň (ar _ _) (aL _ _))
+    let κ : N ≤ (J+1)*a := by
+      let τ := ć (N-1) a
+      let μ := á (N-1) w
+      rw [bs,bA,Ĕ ((N-1)/a) a]
       omega
-    have dpos : 0 < d := by omega
-    have fiber := OMA.Erdos13Cyclic.residue_bound_of_quotient B ha dpos hdvd quot
-    have rB := fiber.trans (Nat.add_le_add_left
-      (Nat.mul_le_mul_right r (show a/d ≤ 4*(r+1) by omega)) a)
-    have prevJ : Shell r J C := by
+    let α : 0 < d := by omega
+    let u := OMA.Λ.az B w α y q
+    let σ := u.trans (aU
+      (Õ r (show a/d ≤ 4*(r+1) by omega)) a)
+    let v : ţ r J C := by
       intro X S hS f
-      exact prev X S (fun x hx => ⟨(hS x hx).1,(hS x hx).2.1.trans
-        (Nat.mul_le_mul_right x Jlt.le),(hS x hx).2.2⟩) f
-    have est := layer_tail_strict hJ Jlt ha hain hLo hi hBA hB free rB prevJ
-    have leM : 4*J ≤ M := by
-      have := Nat.mul_le_mul_right r (show 1 ≤ r by omega)
+      exact t X S (λ x hx ↦ ⟨(hS x hx).1,(hS x hx).2.1.trans
+        (Õ x F.le),(hS x hx).2.2⟩) f
+    let ι := cY ρ F w j η κ e ε l σ v
+    let o : 4*J ≤ M := by
+      have := Õ r (show 1 ≤ r by omega)
       dsimp [M]
-      nlinarith only [Jlt, this, Nat.zero_le (r*r)]
-    apply lift_gain leM major
-    have num : 4*J*J*E+J*((4*J+1)*(J*(4*J+1)*C+1)) ≤ Dj := by
-      dsimp [Dj]
+      nlinarith only [F, this, í (r*r)]
+    apply cq o g
+    let ξ : 4*J*J*E+J*((4*J+1)*(J*(4*J+1)*C+1)) ≤ H := by
+      dsimp [H]
       gcongr <;> omega
-    change (4*J*(r+1)+1)*B.card ≤ 4*J*N+4*J*J*E+J*((4*J+1)*(J*(4*J+1)*C+1)) at est
+    change (4*J*(r+1)+1)*#B ≤ 4*J*N+4*J*J*E+J*((4*J+1)*(J*(4*J+1)*C+1)) at ι
     dsimp [D]
     omega
-end OMA.Erdos13ManyLayers
+end OMA.a1
 end
 section
-namespace Erdos13HalfOccupied
+namespace a0
 open Finset
-
-lemma count_by_period (q t s : ℕ) (hs : s ≤ q) (R : Finset ℕ) :
-    ∀ (v : ℕ) (B : Finset ℕ), B ⊆ Ico v (v + (t * q + s)) →
-      (∀ b ∈ B, b % q ∈ R) → B.card ≤ t * R.card + min s R.card := by
-  classical
-  have one (v : ℕ) (B : Finset ℕ) (hI : B ⊆ Ico v (v+q))
-      (hR : ∀ b ∈ B, b % q ∈ R) : B.card ≤ R.card := by
-    apply card_le_card_of_injOn (fun x : ℕ => x % q) hR
-    exact (Nat.mod_injOn_Ico v q).mono (by exact_mod_cast hI)
+lemma dz (q t s) (j : s ≤ q) (R) :
+    ∀ (v : ℕ) (B : Ψ ℕ), B ⊆ Đ v (v + (t * q + s)) →
+      (∀ b ∈ B, b % q ∈ R) → #B ≤ t * #R + min s #R := by
+  let e (v : ℕ) (B : Ψ ℕ) (a : B ⊆ Đ v (v+q))
+      (d : ∀ b ∈ B, b % q ∈ R) : #B ≤ #R := by
+    apply qd (λ x : ℕ ↦ x % q) d
+    exact (kC v q).mono (by exact_mod_cast a)
   induction t with
   | zero =>
-    intro v B hI hR
-    simp only [Nat.zero_mul, Nat.zero_add] at hI ⊢
+    intro v B a d
+    simp only [Nat.zero_mul, Nat.zero_add] at a ⊢
     apply le_min
-    · have := card_le_card hI
+    · have := Å a
       simpa using this
-    · apply one v B _ hR
-      exact hI.trans (Ico_subset_Ico_right (by omega))
+    · apply e v B _ d
+      exact (ň a (Ico_subset_Ico_right (by omega)))
   | succ t ih =>
-    intro v B hI hR
-    let P := B.filter (fun b => b < v+q)
-    let Q := B.filter (fun b => ¬b < v+q)
-    have hP : P.card ≤ R.card := by
-      apply one v P
-      · intro x hx
-        have h := mem_filter.mp hx
-        exact mem_Ico.mpr ⟨(mem_Ico.mp (hI h.1)).1, h.2⟩
-      · intro x hx
-        exact hR x (mem_filter.mp hx).1
-    have hQ : Q.card ≤ t * R.card + min s R.card := by
+    intro v B a d
+    let P := (Ů (λ b ↦ b < v+q) B)
+    let Q := (Ů (λ b ↦ ¬b < v+q) B)
+    let k : #P ≤ #R := by
+      apply e v P
+      · grind
+      · grind
+    let i : #Q ≤ t * #R + min s #R := by
       apply ih (v+q) Q
-      · intro x hx
-        have h := mem_filter.mp hx
-        have hi := mem_Ico.mp (hI h.1)
-        rw [Nat.succ_mul] at hi
-        exact mem_Ico.mpr ⟨by omega, by omega⟩
-      · intro x hx
-        exact hR x (mem_filter.mp hx).1
-    have hab := B.card_filter_add_card_filter_not (fun b => b < v+q)
-    change P.card + Q.card = B.card at hab
-    rw [Nat.succ_mul]
+      · grind
+      · grind
+    let f := B.card_filter_add_card_filter_not (λ b ↦ b < v+q)
+    change #P + #Q = #B at f
+    rw [ai]
     omega
-end Erdos13HalfOccupied
-end
-section
-namespace Erdos13HalfOccupied
 open Finset
-
-lemma twice_period_obstruction {r m q c b : ℕ} (hr : 3 ≤ r) (hq : 0 < q)
-    (hqm : q ≤ m) (he : r*c ≤ q+r-2) (dense : 2*m < (r+1)*b)
-    (cap : b ≤ (m / q)*c + min (m % q) c) :
+lemma jb {r m q c b : ℕ} (ο : 3 ≤ r) (F : 0 < q)
+    (μ : q ≤ m) (G : r*c ≤ q+r-2) (a : 2*m < (r+1)*b)
+    (ε : b ≤ (m / q)*c + min (m % q) c) :
     q ≤ 6*r ∨ (r*m/(r+1) - r ≤ q ∧ q ≤ r*m/(r+1)+2) := by
-  by_cases tiny : q ≤ 6*r
-  · exact Or.inl tiny
+  by_cases d : q ≤ 6*r
+  · exact ê d
   right
   let t := m/q
   let s := m%q
-  have dec : s + t*q = m := by
-    dsimp [s, t]
-    simpa only [Nat.mul_comm] using Nat.mod_add_div m q
-  have hc3 : 3*c ≤ r*c := Nat.mul_le_mul_right c hr
-  have rc : r*c ≤ q+r := by omega
-  have rq : (r+1)*c ≤ 2*q := by nlinarith only [hc3,rc,tiny]
-  have hc5 : (3*r+1)*c ≤ 4*q := by nlinarith only [hc3,rc,tiny]
-  have hcap : b ≤ t*c + min s c := cap
-  have hmin (n : ℕ) : (r+1)*min n c ≤ 2*n+(r-1)*c := by
-    have ar := Nat.mul_le_mul_left (r-1) (min_le_right n c)
-    have h := min_le_left n c
-    have eqr : r-1+1=r := by omega
-    have eqc := congrArg (fun j => j*(min n c)) eqr
-    nlinarith only [ar,h,eqc]
-  have ht : t ≤ 1 := by
+  let e : s + t*q = m := by
+    simpa [Ĕ] using ć m q
+  let α : 3*c ≤ r*c := Õ c ο
+  let γ : r*c ≤ q+r := by omega
+  let E : (r+1)*c ≤ 2*q := by grind
+  let ξ : (3*r+1)*c ≤ 4*q := by grind
+  let i : b ≤ t*c + min s c := ε
+  let w (n : ℕ) : (r+1)*min n c ≤ 2*n+(r-1)*c := by
+    let ι : r-1+1=r := by omega
+    nlinarith only [(È (r-1) (cM n c)),bI n c,(Ø (λ j ↦ j*(min n c)) ι)]
+  let χ : t ≤ 1 := by
     by_contra! high
-    have hA := Nat.mul_le_mul_left (r+1) hcap
-    have diff : (2*q-(r+1)*c) + (r+1)*c = 2*q := Nat.sub_add_cancel rq
-    have grow := Nat.mul_le_mul_right (2*q-(r+1)*c) high
-    have eq := congrArg (fun k => t*k) diff
-    have ec := congrArg (fun k => k*c) (show r-1+1=r by omega)
-    nlinarith only [eq,grow,diff,ec,hc5,hA,hmin s,dense,dec]
-  have hone : t = 1 := Nat.le_antisymm ht (Nat.div_pos hqm hq)
-  rw [hone, Nat.one_mul] at dec hcap
-  have b1 : b ≤ 2*c := by omega
-  have b2 : b ≤ c+s := by omega
-  have bound1 := Nat.mul_le_mul_left (r+1) b1
-  have bound2 := Nat.mul_le_mul_left (r+1) b2
-  have lb : r*m < (r+1)*(q+r) := by
-    have lower : m < (r+1)*c := by nlinarith only [bound1,dense]
-    have hmul := Nat.mul_lt_mul_of_pos_left lower (show 0 < r by omega)
-    have upper := Nat.mul_le_mul_left (r+1) rc
-    nlinarith only [hmul,upper]
-  have ltDiv : r*m/(r+1) < q+r :=
-    (Nat.div_lt_iff_lt_mul (by omega : 0<r+1)).mpr (by simpa [Nat.mul_comm] using lb)
+    let l : (2*q-(r+1)*c) + (r+1)*c = 2*q := û E
+    let ρ := Ø (λ k ↦ k*c) (show r-1+1=r by omega)
+    nlinarith only [(Ø (λ k ↦ t*k) l),(Õ (2*q-(r+1)*c) high),l,ρ,ξ,(È (r+1) i),w s,a,e]
+  let z : t = 1 := Nat.le_antisymm χ (ah μ F)
+  rw [z, bA] at e i
+  let ω : b ≤ 2*c := by omega
+  let C : b ≤ c+s := by omega
+  let B : r*m < (r+1)*(q+r) := by
+    let o : m < (r+1)*c := by nlinarith only [(È (r+1) ω),a]
+    let u := eS o (show 0 < r by omega)
+    nlinarith only [u,(È (r+1) γ)]
+  let ν : r*m/(r+1) < q+r :=
+    (aj (by omega : 0<r+1)).2 (by simpa [Ĕ] using B)
   refine ⟨by omega, ?_⟩
-  have mx := Nat.mul_lt_mul_of_pos_left (dense.trans_le bound2) (show 0 < r by omega)
-  have hi := Nat.mul_le_mul_left (r+1) rc
-  have md := congrArg (fun x : ℕ => r*(r+1)*x) dec
-  have δ : (r-1)*(r+1)*q < (r-1)*(r*m)+2*(r-1)*(r+1) := by
-    have id1 := congrArg (fun k : ℕ => k*(r+1)*q) (show r-1+1=r by omega)
-    have id2 := congrArg (fun k : ℕ => k*(r*m)) (show r-1+1=r by omega)
-    have id3 := congrArg (fun k : ℕ => k*(r+1)) (show r-1+1=r by omega)
-    nlinarith only [mx,hi,md,id1,id2,id3,hr,dec]
-  have clear : (r+1)*q < r*m+2*(r+1) := Nat.lt_of_mul_lt_mul_left (by
+  let σ := eS (a.trans_le (È (r+1) C)) (show 0 < r by omega)
+  let δ : (r-1)*(r+1)*q < (r-1)*(r*m)+2*(r-1)*(r+1) := by
+    let ζ := Ø (λ k : ℕ ↦ k*(r+1)*q) (show r-1+1=r by omega)
+    let κ := Ø (λ k : ℕ ↦ k*(r*m)) (show r-1+1=r by omega)
+    let η := Ø (λ k : ℕ ↦ k*(r+1)) (show r-1+1=r by omega)
+    nlinarith only [σ,(È (r+1) γ),(Ø (λ x : ℕ ↦ r*(r+1)*x) e),ζ,κ,η,ο,e]
+  let clear : (r+1)*q < r*m+2*(r+1) := Nat.lt_of_mul_lt_mul_left (by
     calc (r-1)*((r+1)*q) = (r-1)*(r+1)*q := by ring
          _ < (r-1)*(r*m)+2*(r-1)*(r+1) := δ
          _ = (r-1)*(r*m+2*(r+1)) := by ring)
-  have hdiv := Nat.mod_add_div (r*m) (r+1)
-  have hrem := Nat.mod_lt (r*m) (show 0<r+1 by omega)
+  let v := ć (r*m) (r+1)
+  let y := á (r*m) (show 0<r+1 by omega)
   by_contra! fail
-  have hf := Nat.mul_le_mul_left (r+1) (show r*m/(r+1)+3 ≤ q by omega)
-  nlinarith only [hf,clear,hdiv,hrem]
-
-lemma force_arity_shell {r m b a : ℕ} (hr : 3 ≤ r) (hm : (r+1)*r*r ≤ m)
-    (dense : 2*m < (r+1)*b) (size : r*b ≤ a+r-2) :
+  let A := È (r+1) (show r*m/(r+1)+3 ≤ q by omega)
+  nlinarith only [A,clear,v,y]
+lemma jl {r m b a : ℕ} (i : 3 ≤ r) (j : (r+1)*r*r ≤ m)
+    (e : 2*m < (r+1)*b) (h : r*b ≤ a+r-2) :
     (r+1)*m ≤ r*a := by
-  have factor : (r+1)*(r+1)+1 ≤ 2*r*r := by
-    have := Nat.mul_le_mul_right r hr
-    nlinarith only [this,hr]
-  have big := Nat.mul_le_mul_right m factor
-  have cap := Nat.mul_le_mul_left (r*r) dense.le
-  have imageBound := Nat.mul_le_mul_left (r*(r+1)) (show r*b ≤ a+r by omega)
-  apply Nat.le_of_mul_le_mul_left _ (by omega : 0<r+1)
-  nlinarith only [big,cap,imageBound,hm]
-
-theorem twice_terminal_bound (r : ℕ) (hr : 3 ≤ r) : ∃ K : ℕ, ∀ (m : ℕ) (A : Finset ℕ),
-    A ⊆ Icc 1 ((r+1)*m) → FullColumns.Free r A →
-    2*m < (r+1)*(Ioc (r*m) ((r+1)*m) ∩ A).card → A.card ≤ m+K := by
-  classical
-  obtain ⟨C, shell⟩ := OMA.Erdos13ManyLayers.shell_to_arity r hr
+  let d : (r+1)*(r+1)+1 ≤ 2*r*r := by
+    have := Õ r i
+    nlinarith only [this,i]
+  let g := Õ m d
+  let f := È (r*r) e.le
+  let c := È (r*(r+1)) (show r*b ≤ a+r by omega)
+  apply qy _ (by omega : 0<r+1)
+  grind
+lemma d1 (r) (δ : 3 ≤ r) : ∃ K : ℕ, ∀ (m : ℕ) (A : Ψ ℕ),
+    A ⊆ À 1 ((r+1)*m) → Δ.è r A →
+    2*m < (r+1)*#(Ñ (r*m) ((r+1)*m) ∩ A) → #A ≤ m+K := by
+  let ⟨C, o⟩ := OMA.a1.d5 r δ
   refine ⟨C+(7*r+4)+(r+1)*((r+1)*r*r), ?_⟩
-  intro m A sub free dense
-  by_cases big : (r+1)*r*r ≤ m
+  intro m A k n d
+  by_cases ε : (r+1)*r*r ≤ m
   · let N := (r+1)*m
-    let B := Ioc (r*m) N ∩ A
-    let D := A.filter (fun a => r*a < N)
-    let U := A.filter (fun a => ¬r*a < N)
-    let E := range (6*r+1) ∪ Icc (r*m/(r+1)-r) (r*m/(r+1)+2)
-    have eSize : E.card ≤ 7*r+4 := by
-      have h := card_union_le (range (6*r+1)) (Icc (r*m/(r+1)-r) (r*m/(r+1)+2))
-      simp only [card_range, Nat.card_Icc] at h
-      change (range (6*r+1) ∪ Icc (r*m/(r+1)-r) (r*m/(r+1)+2)).card ≤ _
+    let B := Ñ (r*m) N ∩ A
+    let D := (Ů (λ a ↦ r*a < N) A)
+    let U := (Ů (λ a ↦ ¬r*a < N) A)
+    let E := ś (6*r+1) ∪ À (r*m/(r+1)-r) (r*m/(r+1)+2)
+    let θ : #E ≤ 7*r+4 := by
+      let h := qn (ś (6*r+1)) (À (r*m/(r+1)-r) (r*m/(r+1)+2))
+      simp [bG, aS] at h
+      change #(range (6*r+1) ∪ À (r*m/(r+1)-r) (r*m/(r+1)+2)) ≤ _
       omega
-    have partition := A.card_filter_add_card_filter_not (fun a => r*a < N)
-    change D.card + U.card = A.card at partition
-    have uSize : U.card ≤ m+C := by
-      have uFree : FullColumns.Free r U := fun x hx b hb => free _ (mem_filter.mp hx).1 b
-        (fun i => (mem_filter.mp (hb i)).1)
-      have c := shell N U (by
-        intro x hx
-        have h := mem_filter.mp hx
-        have hi := mem_Icc.mp (sub h.1)
-        exact ⟨hi.1, le_of_not_gt h.2, hi.2⟩) uFree
-      change (r+1)*U.card ≤ (r+1)*m+C at c
+    let g := A.card_filter_add_card_filter_not (λ a ↦ r*a < N)
+    change #D + #U = #A at g
+    let ξ : #U ≤ m+C := by
+      let p : Δ.è r U := λ x j b β ↦ n _ (Ŋ.1 j).1 b
+        (λ i ↦ (Ŋ.1 (β i)).1)
+      let c := o N U (by
+        intro x j
+        let h := Ŋ.1 j
+        let ρ := Ű.1 (k h.1)
+        exact ⟨ρ.1, le_of_not_gt h.2, ρ.2⟩) p
+      change (r+1)*#U ≤ (r+1)*m+C at c
       by_contra! high
-      have hh := Nat.mul_le_mul_left (r+1) (show m+C+1 ≤ U.card by omega)
-      nlinarith only [c,hh,Nat.zero_le (r*C),Nat.zero_le r]
-    have hI : B ⊆ Ico (r*m+1) (r*m+1+m) := by
-      intro x hx
-      have h := mem_Ioc.mp (mem_inter.mp hx).1
-      change r*m<x ∧ x≤(r+1)*m at h
-      rw [Nat.add_mul, Nat.one_mul] at h
-      exact mem_Ico.mpr ⟨by omega, by omega⟩
-    have early (a : ℕ) (ha : a ∈ D) : a ≤ r*m := by
-      have h := (mem_filter.mp ha).2
+      let τ := È (r+1) (show m+C+1 ≤ #U by omega)
+      nlinarith only [c,τ,í (r*C),í r]
+    let σ : B ⊆ Đ (r*m+1) (r*m+1+m) := by grind
+    let t (a : ℕ) (e : a ∈ D) : a ≤ r*m := by
+      let h := (Ŋ.1 e).2
       change r*a < (r+1)*m at h
-      rw [Nat.add_mul, Nat.one_mul] at h
-      have hma := Nat.mul_le_mul_right a hr
-      have hmm := Nat.mul_le_mul_right m hr
+      rw [bs, bA] at h
+      let υ := Õ a δ
+      let ω := Õ m δ
       omega
-    have hBT (a : ℕ) (ha : a ∈ D) : B ⊆ A.filter (fun x => a < x) := by
-      intro x hx
-      have h := mem_inter.mp hx
-      exact mem_filter.mpr ⟨h.2,(early a ha).trans_lt (mem_Ioc.mp h.1).1⟩
-    have hnon : B.Nonempty := by
-      apply Finset.card_pos.mp
+    let u (a : ℕ) (e : a ∈ D) : B ⊆ (Ů (λ x ↦ a < x) A) := by grind
+    let w : ř B := by
+      apply kk.1
       by_contra! z
-      change 2*m < (r+1)*B.card at dense
-      have hz : B.card=0 := by omega
-      simp [hz] at dense
-    have get (a : ℕ) (ha : a ∈ D) : ∃ q : ℕ, 0 < q ∧ q ∣ a ∧
+      change 2*m < (r+1)*#B at d
+      let ψ : #B=0 := by omega
+      simp [ψ] at d
+    let ι (a : ℕ) (e : a ∈ D) : ∃ q : ℕ, 0 < q ∧ q ∣ a ∧
           (∀ x ∈ A, a < x → ¬ q ∣ x) ∧
-          r*((A.filter (fun x => a < x)).image (fun x => x%q)).card ≤ q+r-2 :=
-      OMA.Erdos13Cyclic.witness_of_free (by omega) free (fun x hx => (mem_Icc.mp (sub hx)).1)
-        a (mem_filter.mp ha).1 (hnon.mono (hBT a ha))
-    choose! f fpos fdvd fonly fcard using get
-    have mapE (a : ℕ) (ha : a ∈ D) : f a ∈ E := by
+          r*#(ů (λ x ↦ x%q) (Ů (λ x ↦ a < x) A)) ≤ q+r-2 :=
+      OMA.Λ.Š (by omega) n (λ x j ↦ (Ű.1 (k j)).1)
+        a (Ŋ.1 e).1 (w.mono (u a e))
+    choose! f fpos fdvd fonly fcard using ι
+    let y (a : ℕ) (e : a ∈ D) : f a ∈ E := by
       let q := f a
-      let R := B.image (fun x => x%q)
-      have c := card_le_card (image_subset_image (f := fun x => x%q) (hBT a ha))
-      have he : r*R.card ≤ q+r-2 := (Nat.mul_le_mul_left r c).trans (fcard a ha)
-      have qpos : 0<q := fpos a ha
-      by_cases inM : q ≤ m
-      · have rem := Nat.mod_add_div m q
-        have dec : m/q*q + m%q = m := by simpa only [Nat.mul_comm,Nat.add_comm] using rem
-        have incl : B ⊆ Ico (r*m+1) (r*m+1+(m/q*q + m%q)) := by simpa only [dec] using hI
-        have bcap := count_by_period q (m/q) (m%q) (Nat.mod_lt _ qpos).le R (r*m+1) B incl
-          (fun x hx => mem_image_of_mem _ hx)
-        rcases twice_period_obstruction hr qpos inM he dense bcap with h | h
-        · exact mem_union_left _ (mem_range.mpr (by omega : q < 6*r+1))
-        · exact mem_union_right _ (mem_Icc.mpr h)
-      · have inj : (B : Set ℕ).InjOn (fun x => x%q) := by
-          apply (Nat.mod_injOn_Ico (r*m+1) q).mono
-          intro x hx
-          have h := mem_Ico.mp (hI hx)
-          exact mem_Ico.mpr ⟨h.1,by omega⟩
-        have eq : R.card = B.card := card_image_of_injOn inj
-        rw [eq] at he
-        have qa := Nat.le_of_dvd (mem_Icc.mp (sub (mem_filter.mp ha).1)).1 (fdvd a ha)
-        change q ≤ a at qa
-        have bound := force_arity_shell hr big dense (he.trans (by omega : q+r-2≤a+r-2))
-        exact False.elim ((not_lt_of_ge bound) (mem_filter.mp ha).2)
-    have dSize : D.card ≤ E.card := by
-      apply card_le_card_of_injOn f mapE
-      intro a ha b hb heq
+      let c := Å (image_subset_image (f := λ x ↦ x%q) (u a e))
+      let μ:= (ň (È r c) (fcard a e))
+      let l:= fpos a e
+      by_cases κ : q ≤ m
+      · let ζ := ć m q
+        let η : m/q*q + m%q = m := by simpa [Ĕ,Nat.add_comm] using ζ
+        let α : B ⊆ Đ (r*m+1) (r*m+1+(m/q*q + m%q)) := by simpa [η] using σ
+        rcases jb δ l κ μ d (dz q (m/q) (m%q) (á _ l).le (ů (λ x ↦ x%q) B) (r*m+1) B α (λ x j ↦ qo _ j)) with h | h
+        · exact qk _ (Ō.2 (by omega : q < 6*r+1))
+        · exact qj _ (Ű.2 h)
+      · let ν : (B : Set ℕ).InjOn (λ x ↦ x%q) := by
+          apply (kC (r*m+1) q).mono
+          intro x j
+          let h := aw.1 (σ j)
+          exact aw.2 ⟨h.1,by omega⟩
+        rw [card_image_of_injOn ν] at μ
+        let χ := qc (Ű.1 (k (Ŋ.1 e).1)).1 (fdvd a e)
+        change q ≤ a at χ
+        let s := jl δ ε d (ň μ (by omega : q+r-2≤ a+r-2))
+        exact False.elim ((not_lt_of_ge s) (Ŋ.1 e).2)
+    let ο : #D ≤ #E := by
+      apply qd f y
+      intro a e b β v
       rcases lt_trichotomy a b with h | h | h
-      · exact False.elim (fonly a ha b (mem_filter.mp hb).1 h (heq.symm ▸ fdvd b hb))
+      · exact False.elim (fonly a e b (Ŋ.1 β).1 h (v.symm ▸ fdvd b β))
       · exact h
-      · exact False.elim (fonly b hb a (mem_filter.mp ha).1 h (heq ▸ fdvd a ha))
+      · exact False.elim (fonly b β a (Ŋ.1 e).1 h (v ▸ fdvd a e))
     omega
-  · have c := card_le_card sub
-    simp only [Nat.card_Icc, Nat.add_one_sub_one] at c
-    have h := Nat.mul_le_mul_left (r+1) (show m ≤ (r+1)*r*r by omega)
+  · let c := Å k
+    simp [aS, Nat.add_one_sub_one] at c
+    let h := È (r+1) (show m ≤ (r+1)*r*r by omega)
     omega
-end Erdos13HalfOccupied
+end a0
 end
 section
-namespace Erdos13ColumnModulo
+namespace Θ
 open Finset
-
-lemma mixed_pair (A B : Finset ℕ) {L U t s : ℕ}
-    (holesA : (Icc L U \ A).card ≤ t) (holesB : (Icc L U \ B).card ≤ t)
-    (low : 2*(L+t) ≤ s) (high : s+2*t ≤ 2*U) :
+lemma fr (A B) {L U t s : ℕ}
+    (b : #(À L U \ A) ≤ t) (a : #(À L U \ B) ≤ t)
+    (m : 2*(L+t) ≤ s) (i : s+2*t ≤ 2*U) :
     ∃ x ∈ A, ∃ y ∈ B, x+y=s := by
-  classical
-  let X := Icc L U \ A
-  let Y := Icc L U \ B
-  let J := Icc (s/2-t) (s/2+t)
+  let J := À (s/2-t) (s/2+t)
   by_contra! hn
-  have sub : J ⊆ X ∪ Y.image (fun y => s-y) := by
-    intro x hx
-    have h := mem_Icc.mp hx
-    have xx : x ∈ Icc L U := mem_Icc.mpr ⟨by omega,by omega⟩
-    have yy : s-x ∈ Icc L U := mem_Icc.mpr ⟨by omega,by omega⟩
-    by_cases ax : x∈A
-    · have bad : s-x ∉ B := fun byw => hn x ax (s-x) byw (by omega)
-      exact mem_union_right _ (mem_image.mpr ⟨s-x,mem_sdiff.mpr ⟨yy,bad⟩,by omega⟩)
-    · exact mem_union_left _ (mem_sdiff.mpr ⟨xx,ax⟩)
-  have c := (card_le_card sub).trans (card_union_le _ _)
-  have size : J.card=2*t+1 := by dsimp [J]; rw [Nat.card_Icc]; omega
-  have im : (Y.image (fun y => s-y)).card ≤ Y.card := card_image_le
-  change X.card≤t at holesA
-  change Y.card≤t at holesB
-  omega
-
-lemma pick_height {t L U b : ℕ} {S : Finset ℕ} (h : (Icc L U \ S).card ≤ t)
-    (low : L ≤ b) (high : b+t ≤ U) : ∃ x ∈ S, b≤x ∧ x≤b+t := by
+  let e : J ⊆ (À L U \ A) ∪ (ů (λ y ↦ s-y) (À L U \ B)) := by
+    intro x j
+    let h := Ű.1 j
+    let l : x ∈ À L U := Ű.2 ⟨by omega,by omega⟩
+    let k : s-x ∈ À L U := Ű.2 ⟨by omega,by omega⟩
+    by_cases g : x∈A
+    · let d : s-x ∉ B := λ byw ↦ hn x g (s-x) byw (by omega)
+      exact qj _ (ű.2 ⟨s-x,ŵ.2 ⟨k,d⟩,by omega⟩)
+    · grind
+  let c := (ň (Å e) (qn _ _))
+  let f : #J=2*t+1 := by rw [aS]; omega
+  grind
+lemma cd {t L U b : ℕ} {S} (h : #(À L U \ S) ≤ t)
+    (e : L ≤ b) (d : b+t ≤ U) : ∃ x ∈ S, b≤ x ∧ x≤ b+t := by
   by_contra! no
-  have inc : Icc b (b+t) ⊆ Icc L U \ S := by
-    grind (ematch := 2)
-  have c := (card_le_card inc).trans h
-  rw [Nat.card_Icc] at c
+  let a : À b (b+t) ⊆ À L U \ S := by grind
+  let c := (ň (Å a) h)
+  rw [aS] at c
   omega
-end Erdos13ColumnModulo
-end
-section
-namespace Erdos13ColumnModulo
 open Finset
-
-lemma average_successors {r t p J : ℕ} (T : Finset ℕ) (S : Fin r → Finset ℕ)
-    (room : 2*p+1 ≤ J) (small : t < p) (budget : r*t*t ≤ (p-t)*p)
-    (target : (Icc 1 J \ T).card ≤ t) (holes : ∀ i, (Icc 1 J \ S i).card ≤ t) :
-    ∃ h ∈ T, p<h ∧ h≤2*p ∧ t*(univ.filter (fun i => h+1 ∉ S i)).card ≤ p := by
-  classical
-  let I := Ioc p (2*p)
-  let U := I.filter (fun h => h∈T)
-  have loss : (I.filter (fun h => ¬h∈T)).card ≤ t := by
-    refine (card_le_card ?_).trans target
-    intro x hx
-    obtain ⟨mem,no⟩ := mem_filter.mp hx
-    obtain ⟨low,high⟩ := mem_Ioc.mp mem
-    exact mem_sdiff.mpr ⟨mem_Icc.mpr ⟨by omega,by omega⟩,no⟩
-  have usize : p-t ≤ U.card := by
-    have eq := I.card_filter_add_card_filter_not (fun h => h∈T)
-    have size : I.card=p := by dsimp [I]; rw [Nat.card_Ioc]; omega
-    change U.card+_=_ at eq
+lemma fk {r t p J : ℕ} (T) (S : Fin r → Ψ ℕ)
+    (w : 2*p+1 ≤ J) (g : t < p) (d : r*t*t ≤ (p-t)*p)
+    (e : #(À 1 J \ T) ≤ t) (Ú : ∀ i, #(À 1 J \ S i) ≤ t) :
+    ∃ h ∈ T, p<h ∧ h≤2*p ∧ t*#(Ů (λ i ↦ h+1 ∉ S i) univ) ≤ p := by
+  let I := Ñ p (2*p)
+  let U := (Ů (λ h ↦ h∈T) I)
+  let y : #(Ů (λ h ↦ ¬h∈T) I) ≤ t := by
+    refine (ň (Å ?_) e)
+    intro x α
+    let ⟨mem,n⟩ := Ŋ.1 α
+    let ⟨u,l⟩ := ų.1 mem
+    exact ŵ.2 ⟨Ű.2 ⟨by omega,by omega⟩,n⟩
+  let c : p-t ≤ #U := by
+    let eq := I.card_filter_add_card_filter_not (λ h ↦ h∈T)
+    let v : #I=p := by rw [bD]; omega
+    change #U+_=_ at eq
     omega
-  have column (i : Fin r) : (U.filter (fun h => h+1∉S i)).card ≤ t := by
-    refine (card_le_card_of_injOn (fun h : ℕ => h+1) ?_ (fun _ _ _ _ eq => Nat.add_right_cancel eq)).trans
-      (holes i)
-    intro h hh
-    obtain ⟨mem,no⟩ := mem_filter.mp hh
-    obtain ⟨inner,_⟩ := mem_filter.mp mem
-    obtain ⟨low,high⟩ := mem_Ioc.mp inner
-    change h+1 ∈ Icc 1 J \ S i
-    exact mem_sdiff.mpr ⟨mem_Icc.mpr ⟨by omega,by omega⟩,no⟩
-  let b (h : ℕ) := (univ.filter (fun i => h+1∉S i)).card
-  have total : ∑ h∈U, b h ≤ r*t := by
+  let f (i : Fin r) : #(Ů (λ h ↦ h+1∉S i) U) ≤ t := by
+    refine (qd (λ h : ℕ ↦ h+1) ?_ (λ _ _ _ _ eq ↦ k9 eq)).trans
+      (Ú i)
+    intro h s
+    let ⟨mem,n⟩ := Ŋ.1 s
+    let ⟨k,_⟩ := Ŋ.1 mem
+    let ⟨u,l⟩ := ų.1 k
+    change h+1 ∈ À 1 J \ S i
+    exact ŵ.2 ⟨Ű.2 ⟨by omega,by omega⟩,n⟩
+  let b (h : ℕ) := #(Ů (λ i ↦ h+1∉S i) univ)
+  let j : ∑ h∈U, b h ≤ r*t := by
     calc
-      (∑ h∈U, b h) = ∑ i, (U.filter (fun h => h+1∉S i)).card := by
-        simp only [b,Finset.card_filter]
+      (∑ h∈U, b h) = ∑ i, #(Ů (λ h ↦ h+1∉S i) U) := by
+        simp [b,Finset.card_filter]
         exact Finset.sum_comm
-      _ ≤ ∑ _ : Fin r,t := sum_le_sum (fun i _ => column i)
+      _ ≤ ∑ _ : Fin r,t := Ŷ (λ i _ ↦ f i)
       _ = r*t := by simp
-  by_contra! no
-  have fail (h) (hh : h∈U) : p+1 ≤ t*b h := by
-    obtain ⟨hI,mem⟩ := mem_filter.mp hh
-    exact no h mem (mem_Ioc.mp hI).1 (mem_Ioc.mp hI).2
-  have accum := sum_le_sum fail
-  simp only [sum_const,nsmul_eq_mul,Nat.cast_id,←Finset.mul_sum] at accum
-  have cap := Nat.mul_le_mul_left t total
-  have due := Nat.mul_le_mul_right p usize
-  nlinarith only [accum,cap,budget,due,usize,Nat.sub_pos_of_lt small]
-
-theorem mixed_from_lower_heights {n L U t s : ℕ} (hn : 2≤n) (room : L+6*t≤U)
-    (S : Fin n → Finset ℕ) (holes : ∀ i, (Icc L U \ S i).card≤t)
-    (b : Fin n → ℕ) (hb : ∀ i,b i∈S i ∧ L≤b i ∧ b i≤L+t)
-    (low : (∑ i,b i)+2*t ≤ s) (high : s ≤ n*(U-t)) :
+  by_contra! n
+  let m (h) (s : h∈U) : p+1 ≤ t*b h := by grind
+  let a := Ŷ m
+  simp [bF,qE,eT,← ō] at a
+  let o := È t j
+  let q := Õ p c
+  grind
+lemma fs {n L U t s : ℕ} (η : 2≤ n) (p : L+6*t≤ U)
+    (S : Fin n → Ψ ℕ) (Ú : ∀ i, #(À L U \ S i)≤ t)
+    (b : Fin n → ℕ) (d : ∀ i,b i∈S i ∧ L≤ b i ∧ b i≤ L+t)
+    (a : (∑ i,b i)+2*t ≤ s) (c : s ≤ n*(U-t)) :
     ∃ f : Fin n → ℕ, (∀ i,f i∈S i) ∧ ∑ i,f i=s := by
   let u := U-t
-  have edge : u+t=U := by dsimp [u];omega
-  have rep (j : ℕ) : ∀ (S : Fin (j+2) → Finset ℕ) (b : Fin (j+2) → ℕ) (s : ℕ),
-      (∀ i, (Icc L U \ S i).card≤t) → (∀ i,b i∈S i ∧ L≤b i ∧ b i≤L+t) →
+  have q : u+t=U := by omega
+  have k (j : ℕ) : ∀ (S : Fin (j+2) → Ψ ℕ) (b : Fin (j+2) → ℕ) (s : ℕ),
+      (∀ i, #(À L U \ S i)≤ t) → (∀ i,b i∈S i ∧ L≤ b i ∧ b i≤ L+t) →
       (∑ i,b i)+2*t ≤ s → s ≤ (j+2)*u →
       ∃ f : Fin (j+2) → ℕ, (∀ i,f i∈S i) ∧ ∑ i,f i=s := by
     induction j with
     | zero =>
-      intro S b s h hb lo hi
-      have l0 := (hb 0).2.1
-      have l1 := (hb 1).2.1
-      rw [Fin.sum_univ_two] at lo
-      obtain ⟨x,hx,y,hy,he⟩ := mixed_pair (s:=s) (S 0) (S 1) (h 0) (h 1) (by omega) (by omega)
-      exact ⟨![x,y],by simpa [Fin.forall_fin_two] using And.intro hx hy,
-        by simpa [Fin.sum_univ_two] using he⟩
+      intro S b s h d lo m
+      have ξ := (d 0).2.1
+      have μ := (d 1).2.1
+      rw [eK] at lo
+      obtain ⟨x,r,y,δ,ζ⟩ := fr (s:=s) (S 0) (S 1) (h 0) (h 1) (by omega) (by omega)
+      exact ⟨![x,y],by simpa [km] using ap r δ,
+        by simpa [eK] using ζ⟩
     | succ j ih =>
-      intro S b s h hb low high
+      intro S b s h d a c
       let B := ∑ i : Fin (j+2),b i.succ
-      have inc := sum_le_sum (s:=univ) (fun (i : Fin (j+2)) _ => (hb i.succ).2.2)
-      simp only [sum_const,card_univ,Fintype.card_fin,nsmul_eq_mul,Nat.cast_id] at inc
-      change B ≤ (j+2)*(L+t) at inc
-      obtain ⟨hi,hhi,uhi,hiU⟩ := pick_height (h 0) (b:=u) (by dsimp [u];omega) (by omega)
-      have lc := (hb 0).2.1
-      have overlap : B+2*t+hi ≤ (j+2)*u+b 0 := by
-        have mul := Nat.mul_le_mul_left j (show L+t≤u by dsimp [u];omega)
-        rw [Nat.add_mul] at inc ⊢
+      have e := Ŷ (s:=univ) (λ (i : Fin (j+2)) _ ↦ (d i.succ).2.2)
+      simp [bF,card_univ,eM,qE,eT] at e
+      obtain ⟨m,β,w,α⟩ := cd (h 0) (b:=u) (by omega) (by omega)
+      have ο := (d 0).2.1
+      have g : B+2*t+m ≤ (j+2)*u+b 0 := by
+        have z := È j (show L+t≤ u by omega)
+        rw [bs] at e ⊢
         dsimp [u] at *
         omega
-      have base : B+b 0+2*t≤ s := by
-        rw [Fin.sum_univ_succ] at low
-        change b 0+B+2*t≤ s at low
+      have o : B+b 0+2*t≤ s := by
+        rw [eL] at a
         omega
-      have upper : s≤(j+2)*u+u := by rwa [←Nat.succ_mul]
+      have l : s≤(j+2)*u+u := by rwa [← ai]
       have ext : ∃ v∈S 0, B+2*t+v≤ s ∧ s≤(j+2)*u+v := by
-        grind (ematch := 2)
-      obtain ⟨v,hv,lv,uv⟩ := ext
-      obtain ⟨f,hf,hs⟩ := ih (fun i=>S i.succ) (fun i=>b i.succ) (s-v) (fun i=>h i.succ)
-        (fun i=>hb i.succ) (by change B+2*t≤ s-v;omega) (by omega)
-      exact ⟨Fin.cons v f,Fin.forall_fin_succ.mpr ⟨by simpa,by simpa using hf⟩,by
-        simp only [Fin.sum_univ_succ,Fin.cons_zero,Fin.cons_succ,hs];omega⟩
-  obtain ⟨j,hj⟩ := Nat.exists_eq_add_of_le hn
+        grind
+      obtain ⟨v,κ,ν,ι⟩ := ext
+      obtain ⟨f,γ,θ⟩ := ih (λ i↦S i.succ) (λ i↦b i.succ) (s-v) (λ i↦h i.succ)
+        (λ i↦d i.succ) (by change B+2*t≤ s-v;omega) (by omega)
+      exact ⟨Fin.cons v f,Fin.forall_fin_succ.2 ⟨by simpa,by simpa using γ⟩,by
+        simp [eL,kp,kq,θ];omega⟩
+  obtain ⟨j,ε⟩ := Nat.exists_eq_add_of_le η
   have eq : n=j+2 := by omega
-  clear hj
+  clear ε
   subst n
-  exact rep j S b s holes hb low high
-end Erdos13ColumnModulo
-end
-section
-namespace Erdos13ColumnModulo
-open Finset FullColumns
-
-def columnHeights (A : Finset ℕ) (a J u : ℕ) := (Icc 1 J).filter fun h => h*a+u ∈ A
-end Erdos13ColumnModulo
-end
-section
-namespace Erdos13ColumnModulo
-open Finset FullColumns
-
-theorem histogram_dilate {r J t a k : ℕ} (hr : 128≤r) (span : r≤J) (ha : 0<a)
-    (klo : r+40≤k) (khi : 8*(t+1)*k≤r*J)
-    (sparse : 8*t+8≤J/8) (budget : r*t*t ≤ (J/8-t)*(J/8))
-    (A P : Finset ℕ) (free : Free r A) (off : ∀ u∈P, 0<u ∧ u<a)
-    (holes : ∀ u∈P, (Icc 1 J \ columnHeights A a J u).card ≤ t)
-    (u : ℕ) (hu : u∈P) (v : Fin r → ℕ) (hv : ∀ i,v i∈P) :
+  exact k j S b s Ú d a c
+open Finset Δ
+def aD (A : Ψ ℕ) (a J u : ℕ) := Ů (λ h ↦ h*a+u ∈ A) (À 1 J)
+open Finset Δ
+lemma iD {r J t a k : ℕ} (E : 128≤ r) (ψ : r≤ J) (Y : 0<a)
+    (G : r+40≤ k) (H : 8*(t+1)*k≤ r*J)
+    (m : 8*t+8≤ J/8) (w : r*t*t ≤ (J/8-t)*(J/8))
+    (A P : Ψ ℕ) (ω : è r A) (ι : ∀ u∈P, 0<u ∧ u<a)
+    (Ú : ∀ u∈P, #(À 1 J \ aD A a J u) ≤ t)
+    (u) (C : u∈P) (v : Fin r → ℕ) (ξ : ∀ i,v i∈P) :
     ¬ (∑ i,v i) ≡ k*u [MOD a] := by
-  classical
-  have kr : r≤k := by omega
-  intro eqmod
-  obtain ⟨c,hc⟩ := Nat.modEq_iff_dvd.mp eqmod
-  push_cast at hc
-  have sums := sum_le_sum (s:=univ) (f:=v) (g:=fun _ => a-1) (fun i _ => by
-    have := (off _ (hv i)).2; omega)
-  simp only [sum_const,card_univ,Fintype.card_fin,nsmul_eq_mul,Nat.cast_id] at sums
-  have capN : (∑ i,v i) < r*a := by
-    have eq := congrArg (fun z : ℕ => r*z) (Nat.sub_add_cancel (show 1≤a by omega))
-    nlinarith only [sums,eq,hr]
-  have lower : -(r:ℤ) < c := by
+  let Z : r≤ k := by omega
+  intro κ
+  let ⟨c,ο⟩ := Nat.modEq_iff_dvd.1 κ
+  push_cast at ο
+  let β := Ŷ (s:=univ) (f:=v) (g:=λ _ ↦ a-1) (λ i _ ↦ by
+    have := (ι _ (ξ i)).2; omega)
+  simp [bF,card_univ,eM,qE,eT] at β
+  let γ : (∑ i,v i) < r*a := by
+    let eq := Ø (λ z : ℕ ↦ r*z) (û (show 1≤ a by omega))
+    nlinarith only [β,eq,E]
+  let ε : -(r:ℤ) < c := by
     by_contra! h
-    have hh := mul_le_mul_of_nonneg_left h (Int.natCast_nonneg a)
-    zify at capN
-    nlinarith only [hc,hh,capN,mul_nonneg (Int.natCast_nonneg k) (Int.natCast_nonneg u)]
-  have upper : c < (k:ℤ) := by
+    let δ := Ĉ h (cJ a)
+    zify at γ
+    nlinarith only [ο,δ,γ,cN (cJ k) (cJ u)]
+  let η : c < (k:ℤ) := by
     by_contra! h
-    have h := mul_le_mul_of_nonneg_left h (Int.natCast_nonneg a)
-    have cap := Nat.mul_lt_mul_of_pos_left (off u hu).2 (show 0<k by omega)
-    zify at cap
-    have nn : (0:ℤ) ≤ ∑ i,(v i:ℤ) := sum_nonneg (fun i _ => Int.natCast_nonneg _)
-    nlinarith only [cap,h,hc,nn]
-  let V (i : Fin r) := columnHeights A a J (v i)
-  let b (h : ℕ) := (univ.filter (fun i => h+1∉V i)).card
+    let h := Ĉ h (cJ a)
+    let ρ := eS (ι u C).2 (show 0<k by omega)
+    zify at ρ
+    let K : (0:ℤ) ≤ ∑ i,(v i:ℤ) := sum_nonneg (λ i _ ↦ cJ _)
+    nlinarith only [ρ,h,ο,K]
+  let V (i : Fin r) := aD A a J (v i)
+  let b (h : ℕ) := #(Ů (λ i ↦ h+1∉V i) univ)
   let p := J/8
-  have width : 8*p≤J ∧ J<8*p+8 := by dsimp [p];omega
-  change 8*t+8≤p at sparse
-  have haveH : ∃ h∈columnHeights A a J u,
-      h+1+6*t≤J ∧ r*(h+1)+t*b h+2*t+r ≤ k*h ∧ k*(h+1)≤r*(J-t) := by
-    by_cases smallK : k≤2*r
-    · obtain ⟨h,hh,low,high,cheap⟩ := average_successors (p:=p) _ V (by omega : 2*p+1≤J)
-        (by omega) budget (holes u hu) (fun i => holes _ (hv i))
-      change t*b h ≤ p at cheap
-      have mult := Nat.mul_le_mul_right h klo
-      have highk := Nat.mul_le_mul_right (h+1) smallK
-      have highr := Nat.mul_le_mul_left r (show 2*(h+1)≤J-t by omega)
-      exact ⟨h,hh,by omega,by nlinarith only [mult,cheap,hr,span,width.2,sparse,low],
-        by nlinarith only [highk,highr]⟩
-    · obtain ⟨h,hh,low,high⟩ := pick_height (holes u hu) (b:=2*t+3) (by omega) (by omega)
-      have bc : b h ≤ r := by
-        simpa [b] using (card_filter_le (s:=(univ : Finset (Fin r))) (fun i=>h+1∉V i))
-      have cb := Nat.mul_le_mul_left t bc
-      have mult := Nat.mul_le_mul_right h (show 2*r≤k by omega)
-      have step := Nat.mul_le_mul_left r low
-      have tx := Nat.mul_le_mul_right t (show 2≤r by omega)
-      have highk := Nat.mul_le_mul_left k (show 2*(h+1)≤8*(t+1) by omega)
-      have highr := Nat.mul_le_mul_left r (show J≤2*(J-t) by omega)
-      exact ⟨h,hh,by omega,by nlinarith only [cb,mult,step,tx,hr],by nlinarith only [khi,highk,highr]⟩
-  obtain ⟨h,hh,room,lo,hi⟩ := haveH
-  let S (i : Fin r) := (Icc (h+1) J).filter (fun j=>j∈V i)
-  have mis (i) : (Icc (h+1) J \ S i).card ≤ t := by
-    refine (card_le_card ?_).trans (holes _ (hv i))
-    intro z hz
-    obtain ⟨hI,no⟩ := mem_sdiff.mp hz
-    obtain ⟨l,vv⟩ := mem_Icc.mp hI
-    exact mem_sdiff.mpr ⟨mem_Icc.mpr ⟨by omega,vv⟩,fun ve => no (mem_filter.mpr ⟨hI,ve⟩)⟩
-  have chooseLo (i : Fin r) : ∃ z∈S i, h+1≤z ∧ z≤h+1+(if h+1∉V i then t else 0) := by
-    by_cases hit : h+1∈V i
-    · exact ⟨h+1,mem_filter.mpr ⟨mem_Icc.mpr ⟨le_rfl,by omega⟩,hit⟩,le_rfl,by simp [hit]⟩
-    · obtain ⟨z,hz,zlo,zhi⟩ := pick_height (holes _ (hv i)) (b:=h+1) (by omega) (by omega)
-      exact ⟨z,mem_filter.mpr ⟨mem_Icc.mpr ⟨zlo,by omega⟩,hz⟩,zlo,by simpa [hit] using zhi⟩
-  choose z zmem zlo zhi using chooseLo
-  have ez : (∑ i,z i) ≤ r*(h+1)+t*b h := by
-    have est := sum_le_sum (s:=univ) (fun i _=>zhi i)
-    simpa [b,sum_add_distrib,sum_ite,Nat.mul_comm] using est
-  have lowX : (((∑ i,z i)+2*t:ℕ):ℤ) ≤ ((k*h:ℕ):ℤ)+c := by
-    zify at lo ez ⊢
-    linarith only [lo,ez,lower]
-  have hiX : ((k*h:ℕ):ℤ)+c ≤ (r*(J-t):ℕ) := by
-    zify at hi ⊢
-    nlinarith only [hi,upper]
+  let ν : 8*p≤ J ∧ J<8*p+8 := by omega
+  change 8*t+8≤ p at m
+  let μ : ∃ h∈aD A a J u,
+      h+1+6*t≤ J ∧ r*(h+1)+t*b h+2*t+r ≤ k*h ∧ k*(h+1)≤ r*(J-t) := by
+    by_cases y : k≤2*r
+    · let ⟨h,δ,ζ,τ,q⟩ := fk (p:=p) _ V (by omega : 2*p+1≤ J)
+        (by omega) w (Ú u C) (λ i ↦ Ú _ (ξ i))
+      change t*b h ≤ p at q
+      let o := Õ h G
+      let d := Õ (h+1) y
+      let e := È r (show 2*(h+1)≤ J-t by omega)
+      exact ⟨h,δ,by omega,by nlinarith only [o,q,E,ψ,ν.2,m,ζ],
+        by nlinarith only [d,e]⟩
+    · let ⟨h,δ,ζ,τ⟩ := cd (Ú u C) (b:=2*t+3) (by omega) (by omega)
+      let R : b h ≤ r := by
+        simpa [b] using (card_filter_le (s:=(univ : Ψ (Fin r))) (λ i↦h+1∉V i))
+      let o := Õ h (show 2*r≤ k by omega)
+      let U := Õ t (show 2≤ r by omega)
+      let d := È k (show 2*(h+1)≤8*(t+1) by omega)
+      let e := È r (show J≤2*(J-t) by omega)
+      exact ⟨h,δ,by omega,by nlinarith only [È t R,o,È r ζ,U,E],by nlinarith only [H,d,e]⟩
+  let ⟨h,δ,χ,lo,M⟩ := μ
+  let S (i : Fin r) := (Ů (λ j↦j∈V i) (À (h+1) J))
+  let F (i) : #(À (h+1) J \ S i) ≤ t := by
+    refine (ň (Å ?_) (Ú _ (ξ i)))
+    intro z L
+    let ⟨Q,no⟩ := ŵ.1 L
+    let ⟨l,T⟩ := Ű.1 Q
+    exact ŵ.2 ⟨Ű.2 ⟨by omega,T⟩,λ ve ↦ no (Ŋ.2 ⟨Q,ve⟩)⟩
+  let n (i : Fin r) : ∃ z∈S i, h+1≤ z ∧ z≤ h+1+(if h+1∉V i then t else 0) := by
+    by_cases θ : h+1∈V i
+    · exact ⟨h+1,Ŋ.2 ⟨Ű.2 ⟨eN,by omega⟩,θ⟩,eN,by simp [θ]⟩
+    · let ⟨z,L,x,α⟩ := cd (Ú _ (ξ i)) (b:=h+1) (by omega) (by omega)
+      exact ⟨z,Ŋ.2 ⟨Ű.2 ⟨x,by omega⟩,L⟩,x,by simpa [θ] using α⟩
+  choose z B x α using n
+  let N : (∑ i,z i) ≤ r*(h+1)+t*b h := by
+    simpa [b,kc,sum_ite,Ĕ] using (Ŷ (s:=univ) (λ i _↦α i))
+  let σ : (((∑ i,z i)+2*t:ℕ):ℤ) ≤ ((k*h:ℕ):ℤ)+c := by omega
+  let W : ((k*h:ℕ):ℤ)+c ≤ (r*(J-t):ℕ) := by grind
   let X := (((k*h:ℕ):ℤ)+c).toNat
-  have isX : (X:ℤ)=((k*h:ℕ):ℤ)+c := Int.toNat_of_nonneg (le_trans (Int.natCast_nonneg _) lowX)
-  obtain ⟨f,hf,hs⟩ := mixed_from_lower_heights (s:=X) (by omega : 2≤r) room S mis z
-    (fun i => ⟨zmem i,zlo i,by have hv := zhi i; split at hv <;> omega⟩) (by omega) (by omega)
-  apply free (h*a+u) (mem_filter.mp hh).2 (fun i => f i*a+v i)
+  let υ : (X:ℤ)=((k*h:ℕ):ℤ)+c := Int.toNat_of_nonneg (le_trans (cJ _) σ)
+  let ⟨f,O,hs⟩ := fs (s:=X) (by omega : 2≤ r) χ S F z
+    (λ i ↦ ⟨B i,x i,by let ξ := α i; split at ξ <;> omega⟩) (by omega) (by omega)
+  apply ω (h*a+u) (Ŋ.1 δ).2 (λ i ↦ f i*a+v i)
   · intro i
-    exact (mem_filter.mp (mem_filter.mp (hf i)).2).2
+    exact (Ŋ.1 (Ŋ.1 (O i)).2).2
   · intro i
-    have fh := (mem_Icc.mp (mem_filter.mp (hf i)).1).1
-    have mul := Nat.mul_le_mul_right a fh
-    rw [Nat.add_mul,Nat.one_mul] at mul
-    have := (off u hu).2
+    let D := Õ a ((Ű.1 (Ŋ.1 (O i)).1).1)
+    rw [bs,bA] at D
+    have := (ι u C).2
     omega
   · refine ⟨k,?_⟩
-    rw [sum_add_distrib,←sum_mul,hs]
-    zify at isX hc ⊢
+    rw [kc,← sum_mul,hs]
+    zify at υ ο ⊢
     push_cast at *
-    nlinarith only [isX,hc]
-end Erdos13ColumnModulo
-end
-section
-namespace Erdos13ColumnModulo
+    nlinarith only [υ,ο]
 open Finset
 open scoped Pointwise
-
-lemma coprime_scalar {q k : ℕ} (cop : k.Coprime q) :
-    Function.Injective (fun x : ZMod q => k • x) := by
+lemma bO {q k : ℕ} (a : k.Coprime q) :
+    cy (λ x : Á q ↦ k • x) := by
   intro x y h
-  simpa only [nsmul_eq_mul] using ((ZMod.isUnit_iff_coprime k q).mpr cop).mul_right_inj.mp
-    (show (k : ZMod q)*x = k*y by simpa [nsmul_eq_mul] using h)
-end Erdos13ColumnModulo
-end
-section
-namespace Erdos13ColumnModulo
+  simpa [qE] using ((ZMod.isUnit_iff_coprime k q).2 a).mul_right_inj.1
+    (show (k : Á q)*x = k*y by simpa [qE] using h)
 open Finset
 open scoped Pointwise
-
-theorem reduce_selected_columns {r a : ℕ} (K : Finset ℕ) (ha : 0 < a) (P : Finset ℕ) (hne : P.Nonempty)
-    (excl : ∀ u ∈ P, ∀ j ∈ K, ∀ v : Fin r → ℕ,
+lemma iL {r a : ℕ} (K : Ψ ℕ) (σ : 0 < a) (P : Ψ ℕ) (δ : ř P)
+    (n : ∀ u ∈ P, ∀ j ∈ K, ∀ v : Fin r → ℕ,
       (∀ i,v i ∈ P) → ¬ (∑ i,v i) ≡ j*u [MOD a]) :
     ∃ q : ℕ, ∃ _hq : 0 < q, q ∣ a ∧
-      let R := P.image (fun x : ℕ => (x : ZMod q))
-      (r • R).addStab = {0} ∧
+      let R := (ů (λ x : ℕ ↦ (x : Á q)) P)
+      (r • R).å = {0} ∧
         ∀ x ∈ R, ∀ j ∈ K, j • x ∉ r • R := by
-  classical
-  let : NeZero a := ⟨ha.ne'⟩
-  let B := P.image (fun x : ℕ => (x : ZMod a))
+  let : NeZero a := ⟨σ.ne'⟩
+  let B := P.image (λ x : ℕ ↦ (x : Á a))
   let S := r • B
-  have hB : B.Nonempty := hne.image _
-  have hS : S.Nonempty := hB.nsmul
-  let H := AddAction.stabilizer (ZMod a) (S : Set (ZMod a))
-  let Q := ZMod a ⧸ H
+  have μ : ř B := δ.image _
+  have hS : ř S := μ.nsmul
+  let H := AddAction.stabilizer (Á a) (S : Set (Á a))
+  let Q := Á a ⧸ H
   let π := QuotientAddGroup.mk' H
   let g : Q := π 1
   let q := Nat.card Q
-  let : Fintype Q := Fintype.ofFinite _
-  have hq : 0 < q := by dsimp [q]; rw [Nat.card_eq_fintype_card]; exact Fintype.card_pos
-  let : NeZero q := ⟨hq.ne'⟩
-  have generates (x : Q) : x ∈ AddSubgroup.zmultiples g := by
+  let : Fintype Q := kx _
+  have ι : 0 < q := by dsimp [q]; rw [cu]; exact kz
+  let : NeZero q := ⟨ι.ne'⟩
+  have c (x : Q) : x ∈ AddSubgroup.zmultiples g := by
     obtain ⟨z,rfl⟩ := QuotientAddGroup.mk'_surjective H x
-    apply AddSubgroup.mem_zmultiples_iff.mpr
+    apply AddSubgroup.mem_zmultiples_iff.2
     refine ⟨(z.val : ℤ),?_⟩
     rw [natCast_zsmul]
     change z.val • π 1 = π z
-    rw [←map_nsmul]
-    simp [nsmul_eq_mul]
-  let e : ZMod q ≃+ Q := zmodAddEquivOfGenerator generates rfl
+    rw [← map_nsmul]
+    simp [qE]
+  let e : Á q ≃+ Q := zmodAddEquivOfGenerator c rfl
   let p := e.symm.toAddMonoidHom.comp π
-  have p1 : p 1 = 1 := zmodAddEquivOfGenerator_symm_apply_generator generates rfl
-  have pn (x : ℕ) : p (x : ZMod a) = (x : ZMod q) := by
+  have ξ : p 1 = 1 := zmodAddEquivOfGenerator_symm_apply_generator c rfl
+  have ζ (x : ℕ) : p (x : Á a) = (x : Á q) := by
     calc
-      p (x : ZMod a) = p (x • (1 : ZMod a)) := by simp [nsmul_eq_mul]
+      p (x : Á a) = p (x • (1 : Á a)) := by simp [qE]
       _ = x • p 1 := map_nsmul _ _ _
-      _ = x := by rw [p1]; simp [nsmul_eq_mul]
-  have surj : Function.Surjective p := e.symm.surjective.comp (QuotientAddGroup.mk'_surjective H)
-  have fix (z : ZMod a) : z ∈ H ↔ z +ᵥ S = S := by
-    change z ∈ AddAction.stabilizer (ZMod a) (S : Set (ZMod a)) ↔ _
-    rw [AddAction.mem_stabilizer_iff,←Finset.coe_vadd_finset,Finset.coe_inj]
-  have sat (z : ZMod a) : p z ∈ S.image p ↔ z ∈ S := by
-    refine ⟨?_,mem_image_of_mem _⟩
-    intro hz
-    obtain ⟨y,hy,hEq⟩ := mem_image.mp hz
-    have eqπ : π y = π z := e.symm.injective hEq
-    have hmem : z-y ∈ H := QuotientAddGroup.eq_iff_sub_mem.mp eqπ.symm
-    have hfix := vadd_mem_vadd_finset (a := z-y) hy
-    rw [(fix _).mp hmem] at hfix
-    simpa [vadd_eq_add] using hfix
-  let R := P.image (fun x : ℕ => (x : ZMod q))
-  have mapped : S.image p = r • R := by
-    have m : B.image p = R := by
+      _ = x := by rw [ξ]; simp [qE]
+  have α : Function.Surjective p := e.symm.surjective.comp (QuotientAddGroup.mk'_surjective H)
+  have o (z : Á a) : z ∈ H ↔ z +ᵥ S = S := by
+    change z ∈ AddAction.stabilizer (Á a) (S : Set (Á a)) ↔ _
+    rw [AddAction.mem_stabilizer_iff,← eP,eQ]
+  have s (z : Á a) : p z ∈ (ů p S) ↔ z ∈ S := by
+    refine ⟨?_,qo _⟩
+    intro θ
+    obtain ⟨y,ε,η⟩ := ű.1 θ
+    have J : π y = π z := e.symm.injective η
+    have t : z-y ∈ H := QuotientAddGroup.eq_iff_sub_mem.1 J.symm
+    have f := qu (a := z-y) ε
+    rw [(o _).1 t] at f
+    simpa [vadd_eq_add] using f
+  let R := (ů (λ x : ℕ ↦ (x : Á q)) P)
+  have d : (ů p S) = r • R := by
+    have m : (ů p B) = R := by
       dsimp [B,R]
       rw [image_image]
-      exact image_congr fun x _ => pn x
-    exact (Finset.image_nsmul p B r).trans (congrArg (r • ·) m)
-  refine ⟨q,hq,?_,?_,?_⟩
-  · apply (ZMod.natCast_eq_zero_iff _ _).mp
-    simp [←pn a]
+      exact image_congr λ x _ ↦ ζ x
+    exact (kw p B r).trans (Ø (r • ·) m)
+  refine ⟨q,ι,?_,?_,?_⟩
+  · apply (â _ _).1
+    simp [← ζ a]
   · ext w
-    change w ∈ (r • R).addStab ↔ _
-    rw [←mapped,mem_singleton,mem_addStab (hS.image _)]
+    change w ∈ (r • R).å ↔ _
+    rw [← d,al,b7 (hS.image _)]
     constructor
-    · obtain ⟨z,rfl⟩ := surj w
-      intro hw
-      have hz : z ∈ H := (fix _).mpr (by
-        apply Finset.eq_of_subset_of_card_le _ (by simp)
-        intro v hv
-        obtain ⟨y,hy,rfl⟩ := mem_vadd_finset.mp hv
-        apply (sat _).mp
-        have h := vadd_mem_vadd_finset (a:=p z) (mem_image_of_mem p hy)
-        rw [hw] at h
+    · obtain ⟨z,rfl⟩ := α w
+      intro ρ
+      have θ : z ∈ H := (o _).2 (by
+        apply kt _ (by simp)
+        intro v γ
+        obtain ⟨y,ε,rfl⟩ := qq.1 γ
+        apply (s _).1
+        have h := qu (a:=p z) (qo p ε)
+        rw [ρ] at h
         simpa [vadd_eq_add] using h)
-      have hzero := (QuotientAddGroup.eq_zero_iff z).mpr hz
       change e.symm (π z)=0
-      rw [show π z =0 from hzero,map_zero]
+      rw [show π z =0 from ((QuotientAddGroup.eq_zero_iff z).2 θ),map_zero]
     · rintro rfl
       simp
-  · intro x hx j hj hjx
-    obtain ⟨u,hu,rfl⟩ := mem_image.mp hx
-    change j • (u : ZMod q) ∈ r • R at hjx
-    rw [←mapped,←pn u,←map_nsmul,sat] at hjx
-    obtain ⟨v,hv⟩ := Finset.mem_nsmul.mp hjx
-    have rep (i : Fin r) : ∃ w ∈ P, (w : ZMod a)=(v i:ZMod a) := mem_image.mp (v i).property
-    choose b hb be using rep
-    apply excl u hu j hj b hb
-    apply (ZMod.natCast_eq_natCast_iff _ _ _).mp
+  · intro x κ j ο l
+    obtain ⟨u,ν,rfl⟩ := ű.1 κ
+    change j • (u : Á q) ∈ r • R at l
+    rw [← d,← ζ u,← map_nsmul,s] at l
+    obtain ⟨v,γ⟩ := Finset.mem_nsmul.1 l
+    have β (i : Fin r) : ∃ w ∈ P, (w : Á a)=(v i:Á a) := ű.1 (v i).2
+    choose b T U using β
+    apply n u ν j ο b T
+    apply (Ò _ _ _).1
     rw [Nat.cast_sum,Nat.cast_mul]
-    simpa [List.sum_ofFn,be,nsmul_eq_mul] using hv
-end Erdos13ColumnModulo
-end
-section
-namespace Erdos13ColumnModulo
-open Finset FullColumns
+    simpa [kv,U,qE] using γ
+open Finset Δ
 open scoped Pointwise
-
-lemma histogram_cyclic_packing {q r T g : ℕ} [NeZero q] (hr : 80 ≤ r) (loT : 3 ≤ T) (hiT : T ≤ r)
-    (glo : r+40 ≤ g) (ghi : g ≤ 2*r) (unit : g.Coprime q) (I : Finset ℕ)
-    (bounds : ∀ i ∈ I, 1 ≤ i ∧ i ≤ T ∧ i.Coprime q)
-    (sep : ∀ i ∈ I, ∀ j ∈ I, i < j → i+40 ≤ j) (R : Finset (ZMod q)) (hn : R.Nonempty)
-    (aper : (r • R).addStab={0})
-    (excl : ∀ x ∈ R, ∀ k ∈ Icc (r+40) (2*r*T), k • x ∉ r • R) :
-    (2*r+I.card)*R.card ≤ 2*q := by
-  classical
+lemma il {q r T g : ℕ} [NeZero q] (K : 80 ≤ r) (ψ : 3 ≤ T) (η : T ≤ r)
+    (D : r+40 ≤ g) (σ : g ≤ 2*r) (γ : g.Coprime q) (I : Ψ ℕ)
+    (c : ∀ i ∈ I, 1 ≤ i ∧ i ≤ T ∧ i.Coprime q)
+    (τ : ∀ i ∈ I, ∀ j ∈ I, i < j → i+40 ≤ j) (R : Ψ (Á q)) (A : ř R)
+    (θ : (r • R).å={0})
+    (t : ∀ x ∈ R, ∀ k ∈ À (r+40) (2*r*T), k • x ∉ r • R) :
+    (2*r+#I)*#R ≤ 2*q := by
   let S := r • R
-  have grow : r*R.card ≤ S.card+(r-1) := by
-    have h := Finset.card_nsmul_bound (r:=r) (by omega) R hn
-    rwa [aper,card_singleton,Nat.mul_one] at h
-  have large := Nat.mul_le_mul_left (2*r) loT
-  have pair (U : Finset (ZMod q)) (disj : Disjoint S U) : S.card+U.card ≤ q := by
+  have κ : r*#R ≤ #S+(r-1) := by
+    have h := Finset.e7 (r:=r) (by omega) R A
+    rwa [θ,bH,qD] at h
+  have χ := È (2*r) ψ
+  have β (U : Ψ (Á q)) (disj : É S U) : #S+#U ≤ q := by
     have h := (S∪U).card_le_univ
-    rwa [card_union_of_disjoint disj,ZMod.card] at h
-  obtain ⟨x,hx⟩ := hn
-  have order : 2*r < addOrderOf x := by
+    rwa [Ó disj,aN] at h
+  obtain ⟨x,ν⟩ := A
+  have v : 2*r < addOrderOf x := by
     by_contra! small
     let d := addOrderOf x
-    have hd : 0 < d := addOrderOf_pos _
+    have F : 0 < d := addOrderOf_pos _
     let z := 39/d+1
-    have rem := Nat.mod_add_div 39 d
-    rw [mul_comm d _] at rem
-    have mlt := Nat.mod_lt 39 hd
-    have b : 40 ≤ z*d ∧ z*d ≤ 39+d := by dsimp [z]; rw [Nat.add_mul,Nat.one_mul];omega
-    have forbidden := excl x hx (r+z*d) (mem_Icc.mpr ⟨by omega,by change d ≤ 2*r at small; omega⟩)
-    have zero : (z*d) • x=0 := addOrderOf_dvd_iff_nsmul_eq_zero.mp (dvd_mul_left _ _)
-    rw [add_nsmul,zero,add_zero] at forbidden
-    exact forbidden (nsmul_mem_nsmul hx)
-  let arc (j : ℕ) := (r+40+j) • x
-  have outside := pair ((range (2*r)).image arc) (disjoint_left.mpr (by
-    intro z hz h
-    obtain ⟨i,hi,rfl⟩ := mem_image.mp h
-    have b := mem_range.mp hi
-    exact excl x hx _ (mem_Icc.mpr ⟨by omega,by omega⟩) hz))
-  have arcs : ((range (2*r)).image arc).card=2*r := by
-    rw [card_image_of_injOn,card_range]
-    intro i hi j hj he
-    have e := (nsmul_eq_nsmul_iff_modEq.mp he).add_left_cancel' (r+40)
-    simpa [Nat.ModEq,Nat.mod_eq_of_lt ((mem_range.mp hi).trans order),
-      Nat.mod_eq_of_lt ((mem_range.mp hj).trans order)] using e
-  rw [arcs] at outside
-  let f (p : ℕ × ZMod q) := g • (p.1 • p.2)
-  have separate (i j : ℕ) (a b : ZMod q) (hi : i ∈ I) (hj : j ∈ I) (ij : i < j)
-      (ha : a ∈ R) (hb : b ∈ R) (e : f (i,a)=f (j,b)) : False := by
-    have eq : i • a=j • b := coprime_scalar unit e
-    have ir := (bounds i hi).2.1.trans hiT
-    have gap := sep i hi j hj ij
-    have jr := (bounds j hj).2.1.trans hiT
-    have kbound : r+40 ≤ r-i+j ∧ r-i+j ≤ 2*r*T := by omega
-    apply excl b hb (r-i+j) (mem_Icc.mpr kbound)
-    have h := add_mem_add (nsmul_mem_nsmul (n:=r-i) hb) (nsmul_mem_nsmul (n:=i) ha)
-    rw [eq,←add_nsmul,←add_nsmul,Nat.sub_add_cancel ir] at h
+    have ξ := ć 39 d
+    rw [î d _] at ξ
+    have C := á 39 F
+    have b : 40 ≤ z*d ∧ z*d ≤ 39+d := by rw [bs,bA];omega
+    have m := t x ν (r+z*d) (Ű.2 ⟨by omega,by change d ≤ 2*r at small; omega⟩)
+    have v0 : (z*d) • x=0 := qL.1 (Į _ _)
+    rw [add_nsmul,v0,add_zero] at m
+    exact m (nsmul_mem_nsmul ν)
+  let ε (j : ℕ) := (r+40+j) • x
+  have s := β (ů ε (ś (2*r))) (Ë.2 (by
+    intro z υ h
+    obtain ⟨i,hi,rfl⟩ := ű.1 h
+    have b := Ō.1 hi
+    exact t x ν _ (Ű.2 ⟨by omega,by omega⟩) υ))
+  have ζ : #(ů ε (ś (2*r)))=2*r := by
+    rw [card_image_of_injOn,bG]
+    intro i hi j hj ο
+    have e := (nsmul_eq_nsmul_iff_modEq.1 ο).add_left_cancel' (r+40)
+    simpa [Nat.ModEq,eJ ((Ō.1 hi).trans v),
+      eJ ((Ō.1 hj).trans v)] using e
+  rw [ζ] at s
+  let f (p : ℕ × Á q) := g • (p.1 • p.2)
+  have o (i j : ℕ) (a b : Á q) (hi : i ∈ I) (hj : j ∈ I) (ρ : i < j)
+      (μ : a ∈ R) (δ : b ∈ R) (e : f (i,a)=f (j,b)) : False := by
+    have eq : i • a=j • b := bO γ e
+    have G := τ i hi j hj ρ
+    have J := (c j hj).2.1.trans η
+    have y : r+40 ≤ r-i+j ∧ r-i+j ≤ 2*r*T := by omega
+    apply t b δ (r-i+j) (Ű.2 y)
+    have h := ç (nsmul_mem_nsmul (n:=r-i) δ) (nsmul_mem_nsmul (n:=i) μ)
+    rw [eq,← add_nsmul,← add_nsmul,û ((c i hi).2.1.trans η)] at h
     exact h
-  have inject : Set.InjOn f (I ×ˢ R : Finset (ℕ × ZMod q)) := by
+  have w : ă f (I ×ˢ R : Ψ (ℕ × Á q)) := by
     rintro ⟨i,a⟩ hi ⟨j,b⟩ hj e
-    obtain ⟨hI,ha⟩ := mem_product.mp hi
-    obtain ⟨hJ,hb⟩ := mem_product.mp hj
-    rcases lt_trichotomy i j with ij|rfl|ji
-    · exact False.elim (separate i j a b hI hJ ij ha hb e)
-    · exact Prod.ext rfl (coprime_scalar (bounds i hI).2.2 (coprime_scalar unit e))
-    · exact False.elim (separate j i b a hJ hI ji hb ha e.symm)
-  have pack := pair ((I ×ˢ R).image f) (disjoint_left.mpr (by
-    intro z hz he
-    obtain ⟨⟨i,b⟩,hp,rfl⟩ := mem_image.mp he
-    obtain ⟨hi,hb⟩ := mem_product.mp hp
-    obtain ⟨pos,bt,_⟩ := bounds i hi
-    have l := Nat.mul_le_mul_left g pos
-    have u := Nat.mul_le_mul ghi bt
-    have bad := excl b hb (g*i) (mem_Icc.mpr ⟨by omega,u⟩)
-    rw [Nat.mul_comm g i,mul_nsmul] at bad
-    exact bad hz))
-  rw [card_image_of_injOn inject,card_product] at pack
-  rw [Nat.add_mul]
-  nlinarith only [grow,pack,outside,Nat.sub_le r 1]
-
-lemma histogram_columns {a r T g : ℕ} (ha : 0 < a) (hr : 80 ≤ r) (loT : 3 ≤ T) (hiT : T ≤ r)
-    (glo : r+40 ≤ g) (ghi : g ≤ 2*r) (unit : g.Coprime a) (I : Finset ℕ)
-    (bounds : ∀ i ∈ I, 1 ≤ i ∧ i ≤ T ∧ i.Coprime a)
-    (sep : ∀ i ∈ I, ∀ j ∈ I, i < j → i+40 ≤ j) (P : Finset ℕ) (off : ∀ u ∈ P, u < a)
-    (excl : ∀ u ∈ P, ∀ k ∈ Icc (r+40) (2*r*T), ∀ v : Fin r→ℕ, (∀ i,v i ∈ P) →
-      ¬ (∑ i,v i) ≡ k*u [MOD a]) : (2*r+I.card)*P.card ≤ 2*a := by
-  classical
-  by_cases hn : P.Nonempty
-  · obtain ⟨q,hq,dvd,aper,ex⟩ := reduce_selected_columns (Icc (r+40) (2*r*T)) ha P hn excl
-    let : NeZero q := ⟨hq.ne'⟩
-    let R := P.image (fun x : ℕ => (x : ZMod q))
-    have pack := histogram_cyclic_packing hr loT hiT glo ghi (unit.of_dvd_right dvd) I
-      (fun i hi => ⟨(bounds i hi).1,(bounds i hi).2.1,(bounds i hi).2.2.of_dvd_right dvd⟩)
-      sep R (hn.image _) aper ex
+    obtain ⟨ω,μ⟩ := c0.1 hi
+    obtain ⟨B,δ⟩ := c0.1 hj
+    rcases lt_trichotomy i j with ρ|rfl|ji
+    · exact False.elim (o i j a b ω B ρ μ δ e)
+    · exact Prod.ext rfl (bO (c i ω).2.2 (bO γ e))
+    · exact False.elim (o j i b a B ω ji δ μ e.symm)
+  have α := β (ů f (I ×ˢ R)) (Ë.2 (by
+    intro z υ ο
+    obtain ⟨⟨i,b⟩,hp,rfl⟩ := ű.1 ο
+    obtain ⟨hi,δ⟩ := c0.1 hp
+    obtain ⟨pos,E,_⟩ := c i hi
+    have l := È g pos
+    have ι := t b δ (g*i) (Ű.2 ⟨by omega,ak σ E⟩)
+    rw [Ĕ g i,mul_nsmul] at ι
+    exact ι υ))
+  rw [card_image_of_injOn w,card_product] at α
+  rw [bs]
+  nlinarith only [κ,α,s,aL r 1]
+lemma jT {a r T g : ℕ} (η : 0 < a) (ζ : 80 ≤ r) (β : 3 ≤ T) (w : T ≤ r)
+    (s : r+40 ≤ g) (z : g ≤ 2*r) (o : g.Coprime a) (I)
+    (b : ∀ i ∈ I, 1 ≤ i ∧ i ≤ T ∧ i.Coprime a)
+    (α : ∀ i ∈ I, ∀ j ∈ I, i < j → i+40 ≤ j) (P : Ψ ℕ) (t : ∀ u ∈ P, u < a)
+    (h : ∀ u ∈ P, ∀ k ∈ À (r+40) (2*r*T), ∀ v : Fin r→ℕ, (∀ i,v i ∈ P) →
+      ¬ (∑ i,v i) ≡ k*u [MOD a]) : (2*r+#I)*#P ≤ 2*a := by
+  by_cases y : ř P
+  · let ⟨q,ε,f,n,γ⟩ := iL (À (r+40) (2*r*T)) η P y h
+    let : NeZero q := ⟨ε.ne'⟩
+    let R := (ů (λ x : ℕ ↦ (x : Á q)) P)
     let D := P.image (·%q)
-    have im : R.image ZMod.val=D := by
-      dsimp [R,D]
+    let δ : R.image eD=D := by
       rw [image_image]
-      exact image_congr (fun x _ => ZMod.val_natCast _ _)
-    have dense : D.card=R.card := im ▸ card_image_of_injective _ (ZMod.val_injective q)
-    have dec : a/q*q=a := Nat.div_mul_cancel dvd
-    have cover := Erdos13HalfOccupied.count_by_period q (a/q) 0 (Nat.zero_le _) D 0 P (by
-      intro x hx
-      simpa only [Nat.zero_add,Nat.add_zero,dec,mem_Ico,Nat.zero_le,true_and] using off x hx)
-      (fun x hx => mem_image_of_mem _ hx)
-    simp only [min_eq_left (Nat.zero_le _),Nat.add_zero,dense] at cover
-    have c₁ := Nat.mul_le_mul_left (2*r+I.card) cover
-    have c₂ := Nat.mul_le_mul_left (a/q) pack
-    nlinarith only [c₁,c₂,dec]
-  · rw [not_nonempty_iff_eq_empty.mp hn]
+      exact image_congr (λ x _ ↦ ZMod.val_natCast _ _)
+    let m:= cE f
+    let d := a0.dz q (a/q) 0 (í _) D 0 P (by
+      intro x p
+      simpa [Nat.zero_add,Nat.add_zero,m,aw,í,true_and] using t x p)
+      (λ x p ↦ qo _ p)
+    simp [min_eq_left (í _),Nat.add_zero,(δ ▸ eC _ (ZMod.val_injective q))] at d
+    have B := È (2*r+#I) d
+    have A := È (a/q) (il ζ β w s z (o.of_dvd_right f) I (λ i hi ↦ ⟨(b i hi).1,(b i hi).2.1,(b i hi).2.2.of_dvd_right f⟩) α R (y.image _) n γ)
+    nlinarith only [B,A,m]
+  · rw [Ķ.1 y]
     simp
-end Erdos13ColumnModulo
-end
-section
-namespace Erdos13ColumnModulo
-open Finset FullColumns
-
-def missingHeights (B : Finset ℕ) (a J u : ℕ) := (Icc 1 J \ columnHeights B a J u).card
-
-def histogramRows (B : Finset ℕ) (a J h : ℕ) :=
-  (B.image (·%a)).filter (fun u=>missingHeights B a J u≤h)
-
-def histogramUnits (a T L : ℕ) : Prop :=
-  ∃ I : Finset ℕ, (∀ i ∈ I, 1 ≤ i ∧ i ≤ T ∧ Nat.Coprime i a) ∧
-    (∀ i ∈ I, ∀ j ∈ I, i < j → i + 40 ≤ j) ∧ T ≤ L * I.card
-
-lemma histogram_card {a J : ℕ} (B : Finset ℕ)
-    (layers : ∀ b∈B, b/a∈Icc 1 J) :
-    B.card ≤ ∑ h∈range J,(histogramRows B a J h).card := by
-  classical
-  let R := B.image (·%a)
-  let H := columnHeights B a J
-  have fiber (u : ℕ) : (B.filter (fun b=>b%a=u)).card ≤ (H u).card := by
-    apply card_le_card_of_injOn (fun b=>b/a)
-    · intro x hx
-      obtain ⟨xb,res⟩ := mem_filter.mp hx
-      exact mem_filter.mpr ⟨layers x xb,by simpa [←res,Nat.div_add_mod'] using xb⟩
-    · intro x hx y hy he
-      have h₁ := (mem_filter.mp hx).2
-      have h₂ := (mem_filter.mp hy).2
-      change x/a=y/a at he
-      have e₁ := Nat.div_add_mod x a
-      have e₂ := Nat.div_add_mod y a
-      rw [he,h₁] at e₁
-      rw [h₂] at e₂
+open Finset Δ
+def Ž (B : Ψ ℕ) (a J u : ℕ) := #(À 1 J \ aD B a J u)
+def ť (B : Ψ ℕ) (a J h : ℕ) :=
+  (Ů (λ u↦Ž B a J u≤ h) (ů (·%a) B))
+def bK (a T L : ℕ) : Prop :=
+  ∃ I : Ψ ℕ, (∀ i ∈ I, 1 ≤ i ∧ i ≤ T ∧ Ĝ i a) ∧
+    (∀ i ∈ I, ∀ j ∈ I, i < j → i + 40 ≤ j) ∧ T ≤ L * #I
+lemma ii {a J} (B)
+    (c : ∀ b∈B, b/a∈À 1 J) :
+    #B ≤ ∑ h∈ś J,#(ť B a J h) := by
+  let R := (ů (·%a) B)
+  let H := aD B a J
+  let d (u : ℕ) : #(Ů (λ b↦b%a=u) B) ≤ #(H u) := by
+    apply qd (λ b↦b/a)
+    · intro x i
+      let ⟨n,k⟩ := Ŋ.1 i
+      exact Ŋ.2 ⟨c x n,by simpa [← k,Nat.div_add_mod'] using n⟩
+    · intro x i y o m
+      have z := (Ŋ.1 i).2
+      have C := (Ŋ.1 o).2
+      change x/a=y/a at m
+      have A := dV x a
+      have E := dV y a
+      rw [m,z] at A
+      rw [C] at E
       omega
-  have row (u : ℕ) : (H u).card = ∑ h∈range J,if missingHeights B a J u≤h then 1 else 0 := by
-    rw [←sum_filter]
-    have filt : (range J).filter (fun h=>missingHeights B a J u≤h) = Ico (missingHeights B a J u) J := by
+  let l (u : ℕ) : #(H u) = ∑ h∈ś J,if Ž B a J u≤ h then 1 else 0 := by
+    rw [← sum_filter]
+    let f : (Ů (λ h↦Ž B a J u≤ h) (ś J)) = Đ (Ž B a J u) J := by
       ext h
       simp [and_comm]
-    rw [filt]
-    have inc : H u⊆Icc 1 J := filter_subset _ _
-    have cap := card_le_card inc
-    simp only [Nat.card_Icc,Nat.add_sub_cancel] at cap
-    simp [missingHeights,card_sdiff_of_subset inc,H] at *
+    rw [f]
+    let g : H u⊆À 1 J := Ä _ _
+    let j := Å g
+    simp [aS,Nat.add_sub_cancel] at j
+    simp [Ž,ql g,H] at *
     omega
-  rw [card_eq_sum_card_image (fun x=>x%a) B]
-  calc _ ≤ ∑ u∈R, (H u).card := sum_le_sum (fun u _=>fiber u)
+  rw [card_eq_sum_card_image (λ x↦x%a) B]
+  calc _ ≤ ∑ u∈R, #(H u) := Ŷ (λ u _↦d u)
        _ = _ := by
-         simp_rw [row]
-         rw [sum_comm]
-         apply sum_congr rfl
+         simp_rw [l]
+         rw [cK]
+         apply b2 rfl
          intro h _
-         rw [←sum_filter]
-         simp [histogramRows,R]
-
-lemma histogram_group {r J a h T L g : ℕ} (hr : 128≤r) (span : r≤J) (ha : 0<a)
-    (sq : r≤T*T) (Tlo : 4≤T) (Thi : T≤r) (scale : 16*(h+1)*T≤J)
-    (glo : r+40≤g) (ghi : g≤2*r) (unit : g.Coprime a) (units : histogramUnits a T L)
-    (B : Finset ℕ) (free : Free r B) (off : ∀ u∈B.image (·%a), 0<u ∧ u<a) :
-    6*r*r*L*(histogramRows B a J h).card+a*T ≤ 6*r*L*a := by
-  classical
-  let P := histogramRows B a J h
-  have offs (u) (hu : u∈P) := off _ (mem_filter.mp hu).1
-  obtain ⟨I,bounds,sep,sz⟩ := units
-  have scale₁ := Nat.mul_le_mul_left (h+1) Tlo
-  have scale₂ := Nat.mul_le_mul_left h Tlo
-  have sparse : 8*h+8≤J/8 := (Nat.le_div_iff_mul_le (by decide)).mpr (by nlinarith only [scale,scale₁])
-  have cheap : h*T ≤ J/8-h := by
-    grind (ematch := 2)
-  have budget : r*h*h≤(J/8-h)*(J/8) := by
-    have h₁ := Nat.mul_le_mul_right (h*h) sq
-    have h₂ := Nat.mul_le_mul cheap (cheap.trans (Nat.sub_le _ _))
-    nlinarith only [h₁,h₂]
-  have est := histogram_columns ha (by omega : 80≤r) (by omega : 3≤T) Thi glo ghi unit
-    I bounds sep P (fun u hu => (offs u hu).2) (by
-      intro u hu k hk v hv
-      have lim := Nat.mul_le_mul_left (8*(h+1)) (mem_Icc.mp hk).2
-      have upper := Nat.mul_le_mul_left r scale
-      exact histogram_dilate hr span ha (mem_Icc.mp hk).1 (by nlinarith only [lim,upper])
-        sparse budget B P free offs (fun _ hx=>(mem_filter.mp hx).2) u hu v hv)
-  have sub : I ⊆ Icc 1 T := fun i hi => mem_Icc.mpr ⟨(bounds i hi).1,(bounds i hi).2.1⟩
-  have szI : I.card≤r := (card_le_card sub).trans (by simpa using Thi)
-  have cost : 6*r*r*P.card+a*I.card≤6*r*a := by
-    by_cases big : a≤3*r*P.card
-    · have one := Nat.mul_le_mul_left (3*r) est
-      have two := Nat.mul_le_mul_right I.card big
-      nlinarith only [one,two]
-    · have one := Nat.mul_le_mul_left (2*r) (le_of_lt (lt_of_not_ge big))
-      have two := Nat.mul_le_mul_left a szI
-      nlinarith only [one,two,Nat.zero_le (r*a)]
-  have d₁ := Nat.mul_le_mul_left L cost
-  have d₂ := Nat.mul_le_mul_left a sz
-  change 6*r*r*L*P.card+a*T≤_
-  nlinarith only [d₁,d₂]
-end Erdos13ColumnModulo
-end
-section
-namespace Erdos13ColumnModulo
-open Finset FullColumns
-
-def histogramGood (a r U L : ℕ) : Prop :=
+         rw [← sum_filter]
+         simp [ť,R]
+lemma gs {r J a h T L g : ℕ} (ν : 128≤ r) (t : r≤ J) (ι : 0<a)
+    (sq : r≤ T*T) (F : 4≤ T) (E : T≤ r) (b : 16*(h+1)*T≤ J)
+    (z : r+40≤ g) (δ : g≤2*r) (y : g.Coprime a) (m : bK a T L)
+    (B) (w : è r B) (γ : ∀ u∈(ů (·%a) B), 0<u ∧ u<a) :
+    6*r*r*L*#(ť B a J h)+a*T ≤ 6*r*L*a := by
+  let P := ť B a J h
+  let l (u) (s : u∈P) := γ _ (Ŋ.1 s).1
+  let ⟨I,c,ζ,μ⟩ := m
+  have A := È (h+1) F
+  have G := È h F
+  let j : 8*h+8≤ J/8 := (aQ (by decide)).2 (by nlinarith only [b,A])
+  let e : h*T ≤ J/8-h := by
+    grind
+  let f : r*h*h≤(J/8-h)*(J/8) := by
+    have H := Õ (h*h) sq
+    have M := ak e (ň e (aL _ _))
+    nlinarith only [H,M]
+  let ε := jT ι (by omega : 80≤ r) (by omega : 3≤ T) E z δ y
+    I c ζ P (λ u s ↦ (l u s).2) (by
+      intro u s k θ v κ
+      exact iD ν t ι (Ű.1 θ).1 (by nlinarith only [(È (8*(h+1)) (Ű.1 θ).2),È r b])
+        j f B P w l (λ _ hx↦(Ŋ.1 hx).2) u s v κ)
+  let β : I ⊆ À 1 T := λ i hi ↦ Ű.2 ⟨(c i hi).1,(c i hi).2.1⟩
+  let η : #I≤ r := (ň (Å β) (by simpa using E))
+  let x : 6*r*r*#P+a*#I≤6*r*a := by
+    by_cases q : a≤3*r*#P
+    · let o := È (3*r) ε
+      let p := Õ #I q
+      nlinarith only [o,p]
+    · let o := È (2*r) (le_of_lt (lt_of_not_ge q))
+      let p := È a η
+      nlinarith only [o,p,í (r*a)]
+  have N := È L x
+  have O := È a μ
+  grind
+open Finset Δ
+def ao (a r U L : ℕ) : Prop :=
   (∃ g : ℕ, r+40 ≤ g ∧ g ≤ 2*r ∧ g.Coprime a) ∧
-    ∀ T : ℕ, U ≤ T → T ≤ r → histogramUnits a T L
-
-lemma dyadic_sum_bound {K s W : ℕ} (f : ℕ → ℕ)
-    (band : ∀ j<K, s*W  ≤  ∑ h∈Ico (s*2^j) (s*2^(j+1)),f h) :
-    K*(s*W)  ≤  ∑ h∈Ico s (s*2^K), f h := by
-  have step (k : ℕ) (hk : k ≤ K) : k*(s*W)  ≤  ∑ h∈Ico s (s*2^k),f h := by
+    ∀ T : ℕ, U ≤ T → T ≤ r → bK a T L
+lemma gK {K s W} (f : ℕ → ℕ)
+    (a : ∀ j<K, s*W  ≤  ∑ h∈Đ (s*2^j) (s*2^(j+1)),f h) :
+    K*(s*W)  ≤  ∑ h∈Đ s (s*2^K), f h := by
+  let b (k : ℕ) (hk : k ≤ K) : k*(s*W)  ≤  ∑ h∈Đ s (s*2^k),f h := by
     induction k with
     | zero => simp
     | succ k ih =>
-      have p : s ≤ s*2^k := Nat.le_mul_of_pos_right _ (pow_pos (by decide) _)
-      have q : s*2^k ≤ s*2^(k+1) := by rw [pow_succ,←Nat.mul_assoc];omega
-      rw [←Finset.sum_Ico_consecutive f p q, Nat.succ_mul]
-      exact Nat.add_le_add (ih (by omega)) (band k (by omega))
-  exact step K le_rfl
-
-theorem histogram_tail {r a d J U L K : ℕ} (hr : 128 ≤ r) (ha : 0<a) (span : r ≤ J)
-    (Lpos : 0<L) (many : 3072*L ≤ K) (Ulo : 4 ≤ U) (Usq : r ≤ U*U)
-    (scope : 128*(U*2^K) ≤ r) (good : histogramGood a r U L)
-    (hd : r*r ≤ d) (dvd : d∣a) (B : Finset ℕ) (free : Free r B)
-    (off : ∀ u∈B.image (·%a), 0<u ∧ u<a)
-    (layers : ∀ b∈B, b/a∈Icc 1 J) (quot : r*(B.image (·%d)).card ≤ d+r-2) :
-    (r+2)*B.card ≤ J*a := by
-  classical
+      let p : s ≤ s*2^k := kD _ (aW (by decide) _)
+      let q : s*2^k ≤ s*2^(k+1) := by rw [aX,← aT];omega
+      rw [← Finset.sum_Ico_consecutive f p q, ai]
+      exact ks (ih (by omega)) (a k (by omega))
+  exact b K eN
+lemma jA {r a d J U L K : ℕ} (Y : 128 ≤ r) (Q : 0<a) (σ : r ≤ J)
+    (Α : 0<L) (ο : 3072*L ≤ K) (γ : 4 ≤ U) (ω : r ≤ U*U)
+    (q : 128*(U*2^K) ≤ r) (ξ : ao a r U L)
+    (O : r*r ≤ d) (ρ : d∣a) (B) (τ : è r B)
+    (F : ∀ u∈(ů (·%a) B), 0<u ∧ u<a)
+    (y : ∀ b∈B, b/a∈À 1 J) (κ : r*#(ů (·%d) B) ≤ d+r-2) :
+    (r+2)*#B ≤ J*a := by
   let W := U*2^K
   let s := J/(64*W)
-  have Wpos : 0<W := mul_pos (by omega) (pow_pos (by decide) _)
-  have upper : 64*W*s ≤ J := Nat.mul_div_le _ _
-  have spos : 1 ≤ s := (Nat.le_div_iff_mul_le (by positivity)).mpr (by change 128*W ≤ r at scope;omega)
-  have lower : J ≤ 128*s*W := by
-    have de := Nat.mod_add_div J (64*W)
-    have re := Nat.mod_lt J (by positivity : 0<64*W)
-    change J%(64*W)+(64*W)*s=J at de
-    have big := Nat.mul_le_mul_left W spos
-    nlinarith only [de,re,big]
+  let Β : 0<W := mul_pos (by omega) (aW (by decide) _)
+  let i : 64*W*s ≤ J := cC _ _
+  let μ : 1 ≤ s := (aQ (by positivity)).2 (by change 128*W ≤ r at q;omega)
+  let δ : J ≤ 128*s*W := by
+    let P := ć J (64*W)
+    let V := á J (by positivity : 0<64*W)
+    change J%(64*W)+(64*W)*s=J at P
+    nlinarith only [P,V,È W μ]
   let e := a/d
-  have dpos : 0<d := (Nat.mul_pos (by omega : 0<r) (by omega)).trans_le hd
-  have res := OMA.Erdos13Cyclic.residue_bound_of_quotient B ha dpos dvd quot
-  let n (h : ℕ) := (histogramRows B a J h).card
+  let ν : 0<d := (eH (by omega : 0<r) (by omega)).trans_le O
+  let n (h : ℕ) := #(ť B a J h)
   let m := 6*r*L*(a+r*e)
   let g (h : ℕ) := m-6*r*r*L*n h
-  have budget (h) : 6*r*r*L*n h ≤ m := by
-    have le := Nat.mul_le_mul_left r (card_filter_le (B.image (·%a)) (fun u=>missingHeights B a J u ≤ h))
-    have main := Nat.mul_le_mul_left (6*r*L) (le.trans res)
-    change 6*r*r*L*(histogramRows B a J h).card ≤ 6*r*L*(a+r*(a/d))
-    dsimp [histogramRows]
-    nlinarith only [main]
-  obtain ⟨⟨k,kl,kh,unit⟩,units⟩ := good
-  have band (j) (hj : j<K) :
-      s*(a*W)  ≤  ∑ h∈Ico (s*2^j) (s*2^(j+1)),g h := by
+  let v (h) : 6*r*r*L*n h ≤ m := by
+    let le := È r (card_filter_le (ů (·%a) B) (λ u↦Ž B a J u ≤ h))
+    change 6*r*r*L*#(ť B a J h) ≤ 6*r*L*(a+r*(a/d))
+    dsimp [ť]
+    nlinarith only [(È (6*r*L) (ň le (OMA.Λ.az B Q ν ρ κ)))]
+  let ⟨⟨k,R,X,ψ⟩,units⟩ := ξ
+  let υ (j) (hj : j<K) :
+      s*(a*W)  ≤  ∑ h∈Đ (s*2^j) (s*2^(j+1)),g h := by
     let T := U*2^(K-j)
     let z := s*2^j
-    have eq : z*T=s*W := by
-      dsimp [z,T,W]
-      rw [show s*2^j*(U*2^(K-j))=s*U*(2^j*2^(K-j)) by ring,←pow_add]
-      rw [Nat.add_sub_of_le (by omega : j ≤ K)]
+    let eq : z*T=s*W := by
+      rw [show s*2^j*(U*2^(K-j))=s*U*(2^j*2^(K-j)) by ring,← pow_add]
+      rw [aP (by omega : j ≤ K)]
       ring
-    have TU : U ≤ T := Nat.le_mul_of_pos_right _ (pow_pos (by decide) _)
-    have TW : T ≤ W := Nat.mul_le_mul_left U (Nat.pow_le_pow_right (by decide) (Nat.sub_le _ _))
-    have limited : T ≤ r := by change 128*W ≤ r at scope;omega
-    have single (h) (hit : h∈Ico (s*2^j) (s*2^(j+1))) : a*T ≤ g h := by
-      have htop := (mem_Ico.mp hit).2
-      rw [pow_succ,←Nat.mul_assoc] at htop
-      have lim := Nat.mul_le_mul_right T (show h+1 ≤ 2*z by dsimp [z];omega)
-      have grp := histogram_group hr span ha (Usq.trans (Nat.mul_le_mul TU TU))
-        (Ulo.trans TU) limited (by nlinarith only [lim,eq,upper] : 16*(h+1)*T ≤ J)
-        kl kh unit (units T TU limited) B free off
-      have ext := Nat.mul_le_mul_left (6*r*L) (Nat.le_add_right a (r*e))
-      change 6*r*r*L*n h+a*T ≤ 6*r*L*a at grp
+    let Z : U ≤ T := kD _ (aW (by decide) _)
+    let Ζ : T ≤ W := È U (eU (by decide) (aL _ _))
+    let f : T ≤ r := by change 128*W ≤ r at q;omega
+    let α (h) (hit : h∈Đ (s*2^j) (s*2^(j+1))) : a*T ≤ g h := by
+      let ι := (aw.1 hit).2
+      rw [aX,← aT] at ι
+      let D := Õ T (show h+1 ≤ 2*z by omega)
+      let H := gs Y σ Q (ň ω (ak Z Z))
+        (ň γ Z) f (by nlinarith only [D,eq,i] : 16*(h+1)*T ≤ J)
+        R X ψ (units T Z f) B τ F
+      let ext := È (6*r*L) (aR a (r*e))
+      change 6*r*r*L*n h+a*T ≤ 6*r*L*a at H
       change a*T ≤ m-6*r*r*L*n h
       change 6*r*L*a ≤ m at ext
       omega
-    have sum := sum_le_sum single
-    have width : (Ico (s*2^j) (s*2^(j+1))).card = z := by rw [Nat.card_Ico,pow_succ,←Nat.mul_assoc];dsimp [z];omega
-    simp only [sum_const,width,nsmul_eq_mul] at sum
-    nlinarith only [sum,congrArg (a*·) eq]
-  have savings := dyadic_sum_bound (W:=a*W) g band
-  have sub : Ico s (s*2^K)⊆range J := by
-    intro h hh
-    have low := (mem_Ico.mp hh).2
-    have p₁ : 2^K ≤ W := Nat.le_mul_of_pos_left _ (by omega)
-    have p₂ := Nat.mul_le_mul_left s p₁
-    apply mem_range.mpr
-    nlinarith only [low,p₂,upper]
-  have all := savings.trans (sum_le_sum_of_subset_of_nonneg sub (fun _ _ _=>Nat.zero_le _))
-  have total : (∑ h∈range J,g h)+6*r*r*L*(∑ h∈range J,n h)=J*m := by
-    rw [Finset.mul_sum,←sum_add_distrib]
-    calc _ = ∑ _h∈range J,m := sum_congr rfl (fun h _=>Nat.sub_add_cancel (budget h))
+    let sum := Ŷ α
+    let θ : #(Đ (s*2^j) (s*2^(j+1))) = z := by rw [Nat.card_Ico,aX,← aT];dsimp [z];omega
+    simp [bF,θ,qE] at sum
+    nlinarith only [sum,Ø (a*·) eq]
+  let N : Đ s (s*2^K)⊆ś J := by
+    intro h S
+    have Δ : 2^K ≤ W := eV _ (by omega)
+    have Ε := È s Δ
+    apply Ō.2
+    nlinarith only [((aw.1 S).2),Ε,i]
+  let G := (ň (gK (W:=a*W) g υ) (qB N (λ _ _ _↦í _)))
+  let η : (∑ h∈ś J,g h)+6*r*r*L*(∑ h∈ś J,n h)=J*m := by
+    rw [ō,← kc]
+    calc _ = ∑ _h∈ś J,m := b2 rfl (λ h _↦û (v h))
          _ = _ := by simp
-  have count := Nat.mul_le_mul_left (6*r*r*L) (histogram_card B layers)
-  change 6*r*r*L*B.card  ≤  6*r*r*L*(∑ h∈range J,n h) at count
-  have saved := Nat.mul_le_mul many (Nat.mul_le_mul_left a lower)
-  have alloc : 3072*L*(a*J)  ≤  128*(K*(s*(a*W))) := by nlinarith only [saved]
-  have base : 6*r*r*L*B.card + 24*L*(J*a)  ≤  J*m := by nlinarith only [all,alloc,total,count]
-  have exactD : e*d=a := Nat.div_mul_cancel dvd
-  have small := Nat.mul_le_mul_left e hd
-  have extras := Nat.mul_le_mul_left (J*6*L) (small.trans exactD.le)
-  dsimp [m] at base
-  have raw : 6*L*(r*r*B.card+3*(J*a)) ≤ 6*L*(r*(J*a)) := by nlinarith only [base,extras]
-  have result := Nat.le_of_mul_le_mul_left raw (by positivity)
-  have c₂ := Nat.mul_le_mul_left (r+2) result
-  have rem : 0 ≤ r*J*a := Nat.zero_le _
-  have last : (r*r)*((r+2)*B.card) ≤ (r*r)*(J*a) := by
-    nlinarith only [c₂,rem,Nat.zero_le (J*a)]
-  exact Nat.le_of_mul_le_mul_left last (by positivity)
-end Erdos13ColumnModulo
+  let l := È (6*r*r*L) (ii B y)
+  change 6*r*r*L*#B  ≤  6*r*r*L*(∑ h∈ś J,n h) at l
+  let ε := ak ο (È a δ)
+  let ζ : 3072*L*(a*J)  ≤  128*(K*(s*(a*W))) := by grind
+  let β : 6*r*r*L*#B + 24*L*(J*a)  ≤  J*m := by grind
+  let t : e*d=a := cE ρ
+  dsimp [m] at β
+  let E : 6*L*(r*r*#B+3*(J*a)) ≤ 6*L*(r*(J*a)) := by nlinarith only [β,(È (J*6*L) ((È e O).trans t.le))]
+  let w := qy E (by positivity)
+  have Γ := È (r+2) w
+  let A : 0 ≤ r*J*a := í _
+  let χ : (r*r)*((r+2)*#B) ≤ (r*r)*(J*a) := by
+    nlinarith only [Γ,A,í (J*a)]
+  exact qy χ (by positivity)
+end Θ
 end
 section
-namespace Erdos13HalfOccupied
+namespace a0
 open Finset
-
-theorem majority_witness {r : ℕ} (hr : 3 ≤ r) : ∃ K : ℕ, ∀ (m : ℕ) (A : Finset ℕ),
-    A ⊆ Icc 1 ((r+1)*m) → m+K < A.card →
-    m < 2*(Ioc (r*m) ((r+1)*m) ∩ A).card →
+lemma fW {r} (n : 3 ≤ r) : ∃ K : ℕ, ∀ (m : ℕ) (A : Ψ ℕ),
+    A ⊆ À 1 ((r+1)*m) → m+K < #A →
+    m < 2*#(Ñ (r*m) ((r+1)*m) ∩ A) →
     ∃ a ∈ A, ∃ b : Fin r → ℕ, (∀ i, b i ∈ A ∧ a < b i) ∧ a ∣ ∑ i, b i := by
-  obtain ⟨K, bound⟩ := twice_terminal_bound r hr
+  let ⟨K, d⟩ := d1 r n
   refine ⟨K, ?_⟩
-  intro m A sub excess majority
+  intro m A j c e
   by_contra absent
-  have free : FullColumns.Free r A := by
-    intro a ha b hb hlt hd
-    exact absent ⟨a, ha, b, fun i => ⟨hb i, hlt i⟩, hd⟩
-  have factor := Nat.mul_le_mul_right (Ioc (r*m) ((r+1)*m) ∩ A).card
+  let f : Δ.è r A := by
+    intro a o b k h l
+    exact absent ⟨a, o, b, λ i ↦ ⟨k i, h i⟩, l⟩
+  let g := Õ #(Ñ (r*m) ((r+1)*m) ∩ A)
     (show 4 ≤ r+1 by omega)
-  exact (Nat.not_le_of_lt excess) (bound m A sub free (by omega))
-
-end Erdos13HalfOccupied
+  grind
+end a0
 end
 section
-namespace Erdos13ColumnModulo
-open Finset FullColumns
-
-theorem global_histogram {r U L K E : ℕ} (hr : 128 ≤ r) (lp : 0<L) (many : 3072*L  ≤  K)
-    (ul : 4 ≤ U) (sq : r ≤ U*U) (scope : 128*(U*2^K) ≤ r)
-    (bad : ∀ (N : ℕ) (B : Finset ℕ), B⊆Icc 1 N →
-      (∀ a∈B, ¬histogramGood a r U L) → r^10*B.card  ≤  N+E) :
-    ∃ C : ℝ, ∀ (N : ℕ) (A : Finset ℕ), A⊆Icc 1 N → Free r A →
-      (A.card : ℝ)  ≤  (N : ℝ)/((r : ℝ)+1)+C := by
+namespace Θ
+open Finset Δ
+lemma fM {r U L K E : ℕ} (σ : 128 ≤ r) (Δ : 0<L) (μ : 3072*L  ≤  K)
+    (Γ : 4 ≤ U) (sq : r ≤ U*U) (δ : 128*(U*2^K) ≤ r)
+    (P : ∀ (N) (B : Ψ ℕ), B⊆À 1 N →
+      (∀ a∈B, ¬ao a r U L) → r^10*#B  ≤  N+E) :
+    ∃ C : ℝ, ∀ (N : ℕ) (A : Ψ ℕ), A⊆À 1 N → è r A →
+      (#A : ℝ)  ≤  (N : ℝ)/((r : ℝ)+1)+C := by
   classical
   let T := 24*r*r
   let H := T*(r+1)+1
-  have hp : 0<H := by dsimp [H]; omega
-  have price : (r+1)*H ≤ r^10 := by
-    have tr : T  ≤  r^3 := by
-      have h := Nat.mul_le_mul_right (r*r) (show 24 ≤ r by omega)
+  have S : 0<H := by omega
+  have γ : (r+1)*H ≤ r^10 := by
+    have Z : T  ≤  r^3 := by
+      have h := Õ (r*r) (show 24 ≤ r by omega)
       dsimp [T]
       nlinarith only [h]
-    have rb : r+1  ≤  2*r := by omega
-    have h1 : H  ≤  3*r^4 := by
-      have s := Nat.mul_le_mul tr rb
-      have p : 1 ≤ r^4 := pow_pos (by omega : 0<r) 4
+    have Q : r+1  ≤  2*r := by omega
+    have Α : H  ≤  3*r^4 := by
+      have p : 1 ≤ r^4 := aW (by omega : 0<r) 4
       dsimp [H]
-      nlinarith only [s,p]
-    have h2 := Nat.mul_le_mul rb h1
-    have six : 6 ≤ r^5 := by
-      have base := Nat.pow_le_pow_left (show 2 ≤ r by omega) 5
-      norm_num at base
+      nlinarith only [ak Z Q,p]
+    have τ : 6 ≤ r^5 := by
+      have θ := kF (show 2 ≤ r by omega) 5
+      norm_num at θ
       omega
-    have h3 := Nat.mul_le_mul_right (r^5) six
-    nlinarith only [h2,h3]
-  obtain ⟨highError,high⟩ := OMA.Erdos13ManyLayers.sparse_top_stability r (by omega)
-  obtain ⟨majorError,major⟩ := Erdos13HalfOccupied.majority_witness (r:=r) (by omega)
-  let D := highError+H*(r*r+1)+E+majorError
-  have rounded (m : ℕ) (A : Finset ℕ) (sub : A⊆Icc 1 ((r+1)*m))
-      (free : Free r A) : A.card ≤ m+D := by
-    by_cases sparse : 2*(Ioc (r*m) ((r+1)*m) ∩ A).card  ≤  m
+    nlinarith only [ak Q Α,(Õ (r^5) τ)]
+  obtain ⟨c,ι⟩ := OMA.a1.gb r (by omega)
+  obtain ⟨e,β⟩ := a0.fW (r:=r) (by omega)
+  let D := c+H*(r*r+1)+E+e
+  have w (m : ℕ) (A : Ψ ℕ) (k : A⊆À 1 ((r+1)*m))
+      (o : è r A) : #A ≤ m+D := by
+    by_cases y : 2*#(Ñ (r*m) ((r+1)*m) ∩ A)  ≤  m
     · let N := (r+1)*m
-      let G := A.filter (fun a => histogramGood a r U L)
-      let B := A.filter (fun a => ¬histogramGood a r U L)
-      have ginc : G⊆A := filter_subset _ _
-      have binc : B⊆A := filter_subset _ _
-      have pos (x) (hx : x∈G) := (mem_Icc.mp (sub (ginc hx))).1
-      have gf : Free r G := fun x hx b hb => free _ (ginc hx) b (fun i => ginc (hb i))
-      have cap := OMA.Erdos13UpperShell.select_large_scaled (r:=r) (L:=r*r) (t:=H)
-        (N:=T*N) (K:=highError) G pos (OMA.Erdos13Cyclic.witness_of_free (by omega) gf pos) (by
-          intro a ha d hd dvd quot
-          let F := G.filter (a<·)
-          have fi : F⊆G := filter_subset _ _
-          have fa : F⊆A := fi.trans ginc
-          have ff : Free r F := fun x hx b hb => gf _ (fi hx) b (fun i => fi (hb i))
-          have strict (x) (hx : x∈F) := (mem_filter.mp hx).2
-          have upper (x) (hx : x∈F) : x ≤ N := (mem_Icc.mp (sub (fa hx))).2
-          have ap := pos a ha
-          by_cases above : N ≤ r*a
-          · exact high m F (fun x hx => ⟨pos _ (fi hx),
-                above.trans (Nat.mul_le_mul_left r (strict x hx).le),upper x hx⟩) ff
-                ((Nat.mul_le_mul_left 2 (card_le_card (inter_subset_inter (Subset.rfl) fa))).trans sparse)
-          · have off (u) (hu : u∈F.image (·%a)) : 0<u ∧ u<a := by
-              obtain ⟨x,hx,rfl⟩ := mem_image.mp hu
-              refine ⟨Nat.pos_of_ne_zero ?_,Nat.mod_lt _ ap⟩
+      let G := (Ů (λ a ↦ ao a r U L) A)
+      let B := (Ů (λ a ↦ ¬ao a r U L) A)
+      have l : G⊆A := Ä _ _
+      have η : B⊆A := Ä _ _
+      have pos (x) (f : x∈G) := (Ű.1 (k (l f))).1
+      have ρ : è r G := λ x f b hb ↦ o _ (l f) b (λ i ↦ l (hb i))
+      have Y := OMA.Ξ.ż (r:=r) (L:=r*r) (t:=H)
+        (N:=T*N) (K:=c) G pos (OMA.Λ.Š (by omega) ρ pos) (by
+          intro a ε d M ω κ
+          let F := (Ů (a<·) G)
+          have ζ : F⊆G := Ä _ _
+          have V : F⊆A := ň ζ l
+          have W : è r F := λ x f b hb ↦ ρ _ (ζ f) b (λ i ↦ ζ (hb i))
+          have g (x) (f : x∈F) := (Ŋ.1 f).2
+          have v (x) (f : x∈F) : x ≤ N := (Ű.1 (k (V f))).2
+          have ο := pos a ε
+          by_cases z : N ≤ r*a
+          · exact ι m F (λ x f ↦ ⟨pos _ (ζ f),
+                (ň z (È r (g x f).le)),v x f⟩) W
+                (ň (È 2 (Å (inter_subset_inter (Subset.rfl) V))) y)
+          · have ψ (u) (hu : u∈(ů (·%a) F)) : 0<u ∧ u<a := by
+              obtain ⟨x,f,rfl⟩ := ű.1 hu
+              refine ⟨ag ?_,á _ ο⟩
               intro eq
-              apply gf a ha (fun _ => x) (fun _ => fi hx) (fun _ => strict x hx)
-              have dv := Nat.dvd_of_mod_eq_zero eq
-              simpa using dv.trans (dvd_mul_left x r)
-            have tail := histogram_tail hr ap ((Nat.le_div_iff_mul_le ap).mpr (by omega : r*a ≤ N))
-              lp many ul sq scope (mem_filter.mp ha).2 hd.le dvd F ff off (fun x hx =>
-                mem_Icc.mpr ⟨Nat.div_pos (strict x hx).le ap,Nat.div_le_div_right (upper x hx)⟩) quot
-            have lim : (r+2)*F.card  ≤  N := tail.trans (Nat.div_mul_le_self N a)
-            have pay : H  ≤  T*(r+2) := by
+              apply ρ a ε (λ _ ↦ x) (λ _ ↦ ζ f) (λ _ ↦ g x f)
+              have O := qe eq
+              simpa using O.trans (Į x r)
+            have ν := jA σ ο ((aQ ο).2 (by omega : r*a ≤ N))
+              Δ μ Γ sq δ (Ŋ.1 ε).2 M.le ω F W ψ (λ x f ↦
+                Ű.2 ⟨ah (g x f).le ο,cA (v x f)⟩) κ
+            have υ : (r+2)*#F  ≤  N := (ň ν (ar N a))
+            have χ : H  ≤  T*(r+2) := by
               dsimp [H,T]
-              nlinarith [Nat.mul_pos (show 0<r by omega) (show 0<r by omega)]
-            have cc : H*F.card ≤ T*N := calc
-              _ ≤ (T*(r+2))*F.card := Nat.mul_le_mul_right F.card pay
-              _ = T*((r+2)*F.card) := Nat.mul_assoc ..
-              _ ≤ T*N := Nat.mul_le_mul_left T lim
-            exact cc.trans (Nat.le_add_right _ _))
-      have fee := bad N B (binc.trans sub) (fun a ha => (mem_filter.mp ha).2)
-      have cost := (Nat.mul_le_mul_right B.card price).trans fee
-      have cost' : H*B.card ≤ m+E := by
-        apply Nat.le_of_mul_le_mul_left _ (show 0<r+1 by omega)
-        rw [Nat.mul_add,←Nat.mul_assoc]
-        have extra := Nat.le_mul_of_pos_left E (show 0<r+1 by omega)
-        dsimp [N] at cost
+              nlinarith [eH (show 0<r by omega) (show 0<r by omega)]
+            have Β : H*#F ≤ T*N := calc
+              _ ≤ (T*(r+2))*#F := Õ #F χ
+              _ = T*((r+2)*#F) := aT ..
+              _ ≤ T*N := È T υ
+            exact (ň Β (aR _ _)))
+      have ξ := (ň (Õ #B γ) (P N B (ň η k) (λ a ε ↦ (Ŋ.1 ε).2)))
+      have J : H*#B ≤ m+E := by
+        apply qy _ (show 0<r+1 by omega)
+        rw [Ĥ,← aT]
+        have q := eV E (show 0<r+1 by omega)
+        dsimp [N] at ξ
         omega
-      have partition : G.card+B.card=A.card := A.card_filter_add_card_filter_not _
-      have tot : H*A.card ≤ H*m+(highError+H*(r*r+1)+E) := by
-        rw [←partition,Nat.mul_add]
-        have id : T*N+m=H*m := by dsimp [N,H]; ring
+      have j : #G+#B=#A := A.card_filter_add_card_filter_not _
+      have X : H*#A ≤ H*m+(c+H*(r*r+1)+E) := by
+        rw [← j,Ĥ]
+        have id : T*N+m=H*m := by ring
         omega
-      apply Nat.le_of_mul_le_mul_left _ hp
-      have lift := Nat.le_mul_of_pos_left D hp
-      rw [Nat.mul_add]
+      apply qy _ S
+      have lift := eV D S
+      rw [Ĥ]
       dsimp [D] at lift ⊢
       omega
     · by_contra! fail
-      obtain ⟨a,ha,b,bs,dv⟩ := major m A sub (show m+majorError<A.card by dsimp [D] at fail; omega)
+      obtain ⟨a,ε,b,R,O⟩ := β m A k (show m+e<#A by dsimp [D] at fail; omega)
         (by omega)
-      exact free a ha b (fun i => (bs i).1) (fun i => (bs i).2) dv
+      exact o a ε b (λ i ↦ (R i).1) (λ i ↦ (R i).2) O
   refine ⟨(D:ℝ)+1,?_⟩
-  intro N A sub free
+  intro N A k o
   let m := N/(r+1)+1
-  have extra : N ≤ (r+1)*m := by
-    have rel := Nat.mod_add_div N (r+1)
-    have zz := Nat.mod_lt N (show 0<r+1 by omega)
-    dsimp [m]
-    rw [Nat.mul_add,Nat.mul_one]
+  have q : N ≤ (r+1)*m := by
+    have Ζ := ć N (r+1)
+    have Ε := á N (show 0<r+1 by omega)
+    rw [Ĥ,qD]
     omega
-  have a := rounded m A (fun x hx => mem_Icc.mpr ⟨(mem_Icc.mp (sub hx)).1,(mem_Icc.mp (sub hx)).2.trans extra⟩) free
-  have le : (A.card:ℝ) ≤ (N/(r+1):ℕ)+1+(D:ℝ) := by exact_mod_cast a
-  have hd := Nat.cast_div_le (m:=N) (n:=r+1) (α:=ℝ)
-  push_cast at hd
+  have a := w m A (λ x f ↦ Ű.2 ⟨(Ű.1 (k f)).1,(Ű.1 (k f)).2.trans q⟩) o
+  have le : (#A:ℝ) ≤ (N/(r+1):ℕ)+1+(D:ℝ) := by exact_mod_cast a
+  have M := kG (m:=N) (n:=r+1) (α:=ℝ)
+  push_cast at M
   linarith
-end Erdos13ColumnModulo
+end Θ
 end
 section
-namespace Erdos13CoprimeSieve
+namespace Φ
 open Finset
-
-lemma prime_subset_dvd {T : Finset ℕ} (pr : ∀ p∈T, p.Prime) (a : ℕ) :
+lemma cr {T : Ψ ℕ} (c : ∀ p∈T, p.Prime) (a : ℕ) :
     (∏ p∈T,p) ∣ a ↔ ∀ p∈T,p∣a := by
   constructor
-  · intro h p hp
-    exact (dvd_prod_of_mem (fun q : ℕ => q) hp).trans h
-  · exact prod_primes_dvd _ (fun p hp => (pr p hp).prime)
-
-lemma prime_mask {T : Finset ℕ} (pr : ∀ p∈T, p.Prime) (a : ℕ) (B : ℝ) :
-    (∏ p∈T, if p∣a then B else 0) = if (∏ p∈T,p)∣a then B^T.card else 0 := by
-  classical
-  split_ifs with all
-  · have hit := (prime_subset_dvd pr a).mp all
-    simpa [hit] using (show (∏ p∈T, if p∣a then B else 0) = ∏ _∈T,B by
+  · intro h p b
+    exact (dvd_prod_of_mem (λ q : ℕ ↦ q) b).trans h
+  · exact prod_primes_dvd _ (λ p b ↦ (c p b).prime)
+lemma jW {T : Ψ ℕ} (f : ∀ p∈T, p.Prime) (a : ℕ) (B : ℝ) :
+    (∏ p∈T, if p∣a then B else 0) = if (∏ p∈T,p)∣a then B^#T else 0 := by
+  split_ifs with d
+  · let c := (cr f a).1 d
+    simpa [c] using (show (∏ p∈T, if p∣a then B else 0) = ∏ _∈T,B by
       apply prod_congr rfl
-      intro p hp
-      rw [if_pos (hit p hp)])
-  · have fail : ¬∀ p∈T,p∣a := fun h => all ((prime_subset_dvd pr a).mpr h)
-    push Not at fail
-    obtain ⟨p,hp,hp'⟩ := fail
-    exact prod_eq_zero hp (if_neg hp')
-
-lemma weight_expansion {P : Finset ℕ} (pr : ∀ p∈P,p.Prime) (a : ℕ) (B : ℝ) :
-    (1+B)^((P.filter (·∣a)).card) =
-      ∑ T∈P.powerset, (if (∏ p∈T,p)∣a then B^T.card else 0) := by
-  classical
-  calc (1+B)^((P.filter (·∣a)).card) = ∏ p∈P,(1 + if p∣a then B else 0) := by
-        rw [← Finset.prod_const]
+      intro p e
+      rw [bJ (c p e)])
+  · let b : ¬∀ p∈T,p∣a := λ h ↦ d ((cr f a).2 h)
+    push Not at b
+    let ⟨p,e,hp'⟩ := b
+    exact prod_eq_zero e (aZ hp')
+lemma cZ {P : Ψ ℕ} (b : ∀ p∈P,p.Prime) (a : ℕ) (B : ℝ) :
+    (1+B)^(#(Ů (·∣a) P)) =
+      ∑ T∈P.powerset, (if (∏ p∈T,p)∣a then B^#T else 0) := by
+  calc (1+B)^(#(Ů (·∣a) P)) = ∏ p∈P,(1 + if p∣a then B else 0) := by
+        rw [← kH]
         rw [Finset.prod_filter]
         apply prod_congr rfl
         intro p _
         split_ifs <;> simp_all
-      _ = ∑ T∈P.powerset, (if (∏ p∈T,p)∣a then B^T.card else 0) := by
+      _ = ∑ T∈P.powerset, (if (∏ p∈T,p)∣a then B^#T else 0) := by
         rw [Finset.prod_one_add]
-        exact sum_congr rfl fun T hT => prime_mask (fun p hp => pr p (mem_powerset.mp hT hp)) a B
-
-theorem prime_factor_moment {P : Finset ℕ} (pr : ∀ p∈P, p.Prime)
-    (N : ℕ) (B : ℝ) (hB : 0≤B) :
-    (∑ a∈Ioc 0 N,(1+B)^((P.filter (·∣a)).card)) ≤ N*∏ p∈P,(1+B/p) := by
-  classical
-  simp_rw [weight_expansion pr]
-  rw [sum_comm,prod_one_add,Finset.mul_sum]
-  apply sum_le_sum
-  intro T hT
+        exact b2 rfl λ T hT ↦ jW (λ p hp ↦ b p (mem_powerset.1 hT hp)) a B
+lemma fz {P : Ψ ℕ} (e : ∀ p∈P, p.Prime)
+    (N : ℕ) (B : ℝ) (f : 0≤ B) :
+    (∑ a∈Ñ 0 N,(1+B)^(#(Ů (·∣a) P))) ≤ N*∏ p∈P,(1+B/p) := by
+  simp_rw [cZ e]
+  rw [cK,prod_one_add,ō]
+  apply Ŷ
+  intro T g
   let d := ∏ p∈T,p
-  have hc := Nat.Ioc_filter_dvd_card_eq_div N d
-  have eq : (∑ a∈Ioc 0 N, if d∣a then B^T.card else 0) = (N/d:ℕ)*B^T.card := by
-    rw [←sum_filter]
-    simp [hc]
-  have prof : (∏ p∈T, B/(p:ℝ)) = B^T.card/(d:ℝ) := by
-    simp [d,Finset.prod_div_distrib]
-  change (∑ a∈Ioc 0 N, if d∣a then B^T.card else 0) ≤ _
-  rw [eq,prof]
-  have h := mul_le_mul_of_nonneg_right (Nat.cast_div_le (m:=N) (n:=d) (α:=ℝ)) (pow_nonneg hB T.card)
-  exact h.trans_eq (by ring)
-
-lemma multiples_discrepancy {d : ℕ} (hd : 0<d) (v L : ℕ) :
-    |(((Ioc v (v+L)).filter (d∣·)).card : ℝ) - (L:ℝ)/d| ≤ 1 := by
-  let F (s : Finset ℕ) := s.filter (d∣·)
-  have dis : Disjoint (F (Ioc 0 v)) (F (Ioc v (v+L))) :=
-    (Ioc_disjoint_Ioc_of_le le_rfl).mono (filter_subset _ _) (filter_subset _ _)
-  have eq : F (Ioc 0 v) ∪ F (Ioc v (v+L)) = F (Ioc 0 (v+L)) := by
-    dsimp [F]
-    rw [←filter_union, Ioc_union_Ioc_eq_Ioc (by omega) (by omega)]
-  have count := card_union_of_disjoint dis
-  dsimp [F] at eq count
-  rw [eq,Nat.Ioc_filter_dvd_card_eq_div,Nat.Ioc_filter_dvd_card_eq_div] at count
-  let b := ((Ioc v (v+L)).filter (d∣·)).card
-  change (v+L)/d = v/d+b at count
-  have m₁ := Nat.mod_add_div v d
-  have m₂ := Nat.mod_add_div (v+L) d
-  have r₁ := Nat.mod_lt v hd
-  have r₂ := Nat.mod_lt (v+L) hd
-  have ns : (v+L)%d+d*b=L+v%d := by
-    rw [count,Nat.mul_add] at m₂
-    omega
-  have realEq : (((v+L)%d:ℕ):ℝ)+(d:ℝ)*(b:ℝ) = (L:ℝ)+((v%d:ℕ):ℝ) := by exact_mod_cast ns
-  have rd : 0<(d:ℝ) := by exact_mod_cast hd
-  have ra : ((v%d:ℕ):ℝ)<d := by exact_mod_cast r₁
-  have rb : (((v+L)%d:ℕ):ℝ)<d := by exact_mod_cast r₂
-  change |(b:ℝ)-(L:ℝ)/d| ≤ 1
-  rw [← mul_le_mul_iff_of_pos_right rd,←abs_of_pos rd,←abs_mul]
-  rw [abs_of_pos rd, sub_mul, div_mul_cancel₀ _ rd.ne']
-  apply abs_le.mpr
+  let eq : (∑ a∈Ñ 0 N, if d∣a then B^#T else 0) = (N/d:ℕ)*B^#T := by
+    rw [← sum_filter]
+    simp [cF N d]
+  let b : (∏ p∈T, B/(p:ℝ)) = B^#T/(d:ℝ) := by
+    simp [d,kI]
+  rw [eq,b]
+  let h := cL (kG (m:=N) (n:=d) (α:=ℝ)) (pow_nonneg f #T)
+  grind
+lemma iW {d : ℕ} (f : 0<d) (v L : ℕ) :
+    |(#(Ů (d∣·) (Ñ v (v+L))) : ℝ) - (L:ℝ)/d| ≤ 1 := by
+  let F (s : Ψ ℕ) := (Ů (d∣·) s)
+  let g : É (F (Ñ 0 v)) (F (Ñ v (v+L))) :=
+    (Ioc_disjoint_Ioc_of_le eN).mono (Ä _ _) (Ä _ _)
+  let eq : F (Ñ 0 v) ∪ F (Ñ v (v+L)) = F (Ñ 0 (v+L)) := by grind
+  let a := Ó g
+  dsimp [F] at eq a
+  rw [eq,cF,cF] at a
+  let b := #(Ů (d∣·) (Ñ v (v+L)))
+  have m₁ := ć v d
+  have m₂ := ć (v+L) d
+  have r₁ := á v f
+  have r₂ := á (v+L) f
+  let h : (v+L)%d+d*b=L+v%d := by grind
+  let c : (((v+L)%d:ℕ):ℝ)+(d:ℝ)*(b:ℝ) = (L:ℝ)+((v%d:ℕ):ℝ) := by exact_mod_cast h
+  let e : 0<(d:ℝ) := by exact_mod_cast f
+  let i : ((v%d:ℕ):ℝ)<d := by gcongr
+  let j : (((v+L)%d:ℕ):ℝ)<d := by gcongr
+  rw [← mul_le_mul_iff_of_pos_right e,← abs_of_pos e,← abs_mul]
+  rw [abs_of_pos e, sub_mul, div_mul_cancel₀ _ e.ne']
+  apply abs_le.2
   constructor <;> linarith [show (0:ℝ)≤((v%d:ℕ):ℝ) by positivity,
     show (0:ℝ)≤(((v+L)%d:ℕ):ℝ) by positivity]
-
-theorem interval_sieve {P : Finset ℕ} (pr : ∀ p∈P,p.Prime) (v L : ℕ) :
-    |(((Ioc v (v+L)).filter (fun a => ∀ p∈P, ¬p∣a)).card : ℝ) -
-      (L:ℝ)*∏ p∈P, (1-1/(p:ℝ))| ≤ 2^P.card := by
-  classical
-  let I := Ioc v (v+L)
-  let hit (T : Finset ℕ) := (I.filter ((T.prod id)∣·)).card
-  let d (T : Finset ℕ) := T.prod id
-  have split : ((I.filter (fun a => ∀ p∈P, ¬p∣a)).card : ℝ) =
-      ∑ T∈P.powerset, (-1:ℝ)^T.card*(hit T:ℝ) := by
-    have ind (a : ℕ) : (if ∀ p∈P, ¬p∣a then (1:ℝ) else 0) =
-        (1+(-1:ℝ))^((P.filter (·∣a)).card) := by
-      by_cases all : ∀ p∈P, ¬p∣a
-      · have hz : P.filter (·∣a) = ∅ := filter_eq_empty_iff.mpr all
-        rw [if_pos all,hz]
-        simp
-      · have ne : (P.filter (·∣a)).Nonempty := by
-          push Not at all
-          obtain ⟨p,hp,div⟩ := all
-          exact ⟨p,mem_filter.mpr ⟨hp,div⟩⟩
-        simp [all, (card_pos.mpr ne).ne']
-    calc ((I.filter (fun a => ∀ p∈P, ¬p∣a)).card : ℝ) =
-        ∑ a∈I, (if ∀ p∈P, ¬p∣a then (1:ℝ) else 0) := by rw [←sum_filter]; simp
-      _ = ∑ a∈I, ∑ T∈P.powerset, (if d T∣a then (-1:ℝ)^T.card else 0) := by
-        apply sum_congr rfl
+lemma iu {P : Ψ ℕ} (i : ∀ p∈P,p.Prime) (v L : ℕ) :
+    |(#(Ů (λ a => ∀ p∈P, ¬p∣a) (Ñ v (v+L))) : ℝ) -
+      (L:ℝ)*∏ p∈P, (1-1/(p:ℝ))| ≤ 2^#P := by
+  let I := Ñ v (v+L)
+  let c (T : Ψ ℕ) := #(Ů ((T.prod id)∣·) I)
+  let d (T : Ψ ℕ) := T.prod id
+  let j : (#(Ů (λ a ↦ ∀ p∈P, ¬p∣a) I) : ℝ) =
+      ∑ T∈P.powerset, (-1:ℝ)^#T*(c T:ℝ) := by
+    let g (a : ℕ) : (if ∀ p∈P, ¬p∣a then (1:ℝ) else 0) =
+        (1+(-1:ℝ))^(#(Ů (·∣a) P)) := by
+      by_cases b : ∀ p∈P, ¬p∣a <;> simp_all
+    calc (#(Ů (λ a ↦ ∀ p∈P, ¬p∣a) I) : ℝ) =
+        ∑ a∈I, (if ∀ p∈P, ¬p∣a then (1:ℝ) else 0) := by rw [← sum_filter]; simp
+      _ = ∑ a∈I, ∑ T∈P.powerset, (if d T∣a then (-1:ℝ)^#T else 0) := by
+        apply b2 rfl
         intro a _
-        exact (ind a).trans (weight_expansion pr a (-1))
+        exact (g a).trans (cZ i a (-1))
       _ = _ := by
-        rw [sum_comm]
-        apply sum_congr rfl
+        rw [cK]
+        apply b2 rfl
         intro T _
-        rw [←sum_filter]
-        simp [hit,d,mul_comm]
-  have prof : (L:ℝ)*∏ p∈P,(1-1/(p:ℝ)) =
-      ∑ T∈P.powerset, (-1:ℝ)^T.card*((L:ℝ)/(d T:ℝ)) := by
+        rw [← sum_filter]
+        simp [c,d,î]
+  let e : (L:ℝ)*∏ p∈P,(1-1/(p:ℝ)) =
+      ∑ T∈P.powerset, (-1:ℝ)^#T*((L:ℝ)/(d T:ℝ)) := by
     simp_rw [sub_eq_add_neg,← neg_div]
-    rw [prod_one_add,Finset.mul_sum]
-    apply sum_congr rfl
+    rw [prod_one_add,ō]
+    apply b2 rfl
     intro T _
-    simp [d,Finset.prod_div_distrib]
+    simp [d,kI]
     ring
-  change |((I.filter (fun a => ∀ p∈P,¬p∣a)).card:ℝ) - _| ≤ _
-  rw [split,prof,←sum_sub_distrib]
-  calc _ ≤ ∑ T∈P.powerset, |(-1:ℝ)^T.card*(hit T:ℝ)-(-1:ℝ)^T.card*((L:ℝ)/(d T:ℝ))| :=
+  rw [j,e,← sum_sub_distrib]
+  calc _ ≤ ∑ T∈P.powerset, |(-1:ℝ)^#T*(c T:ℝ)-(-1:ℝ)^#T*((L:ℝ)/(d T:ℝ))| :=
       Finset.abs_sum_le_sum_abs _ _
     _ ≤ ∑ _T∈P.powerset, (1:ℝ) := by
-      apply sum_le_sum
-      intro T hT
-      rw [←mul_sub,abs_mul,abs_pow,abs_neg,abs_one,one_pow,one_mul]
-      apply multiples_discrepancy
+      apply Ŷ
+      intro T k
+      rw [← mul_sub,abs_mul,abs_pow,abs_neg,abs_one,one_pow,cO]
+      apply iW
       apply prod_pos
-      exact fun p hp => (pr p (mem_powerset.mp hT hp)).pos
+      exact λ p h ↦ (i p (mem_powerset.1 k h)).pos
     _ = _ := by simp
-end Erdos13CoprimeSieve
-end
-section
-namespace Erdos13CoprimeSieve
 open Finset
 open Real
-
-theorem prime_log_sum {P : Finset ℕ} {X : ℕ} (hX : 2 ≤ X)
-    (pr : ∀ p∈P, p.Prime) (cap : ∀ p∈P, p ≤ X) :
-    (∑ p∈P, log p / p) ≤ 2*log X := by
-  classical
-  let I := Ioc 0 X
-  have loc {n : ℕ} (hn : n∈I) : (∑ p∈P, if p∣n then log p else 0) ≤ log X := by
-    have hn0 := (mem_Ioc.mp hn).1
-    have hnX := (mem_Ioc.mp hn).2
-    let F := P.filter (·∣n)
-    have div : F.prod id ∣ n := (prime_subset_dvd (T:=F)
-      (fun p hp => pr p (mem_filter.mp hp).1) _).mpr (fun _ hp => (mem_filter.mp hp).2)
-    have dpos : 0 < F.prod id := prod_pos fun p hp => (pr p (mem_filter.mp hp).1).pos
-    rw [←sum_filter]
-    change (∑ p∈F, log (p:ℝ)) ≤ _
-    rw [←log_prod (fun p hp => Nat.cast_ne_zero.mpr (pr p (mem_filter.mp hp).1).ne_zero),
-      ←Nat.cast_prod]
-    apply Real.log_le_log
-    · exact_mod_cast dpos
-    · exact_mod_cast (Nat.le_of_dvd hn0 div).trans hnX
-  have bound := sum_le_sum (fun n hn => loc hn)
-  rw [sum_comm] at bound
-  have fold (p : ℕ) : (∑ n∈I, if p∣n then log (p:ℝ) else 0) =
-      (X/p:ℕ)*log (p:ℝ) := by
-    rw [←sum_filter]
-    simp [I,Nat.Ioc_filter_dvd_card_eq_div]
-  simp_rw [fold] at bound
-  simp [I] at bound
-  have step (p : ℕ) (hp : p∈P) :
-      (X:ℝ)*(log p / p) ≤ 2*((X/p:ℕ)*log (p:ℝ)) := by
-    have pp := (pr p hp).pos
-    have cp := cap p hp
-    have quo : 1 ≤ X / p := (Nat.one_le_div_iff pp).mpr cp
-    have rem := Nat.mod_lt X pp
-    have e := Nat.mod_add_div X p
-    have nx : X ≤ 2*(X/p)*p := by nlinarith [Nat.mul_le_mul_right p quo]
-    have rx : (X:ℝ)/(p:ℝ) ≤ 2*(X/p:ℕ) := (div_le_iff₀ (by exact_mod_cast pp)).mpr (by exact_mod_cast nx)
-    have h := mul_le_mul_of_nonneg_right rx (log_nonneg (x:=(p:ℝ)) (by exact_mod_cast (pr p hp).one_le))
-    linarith only [show (X:ℝ)*(log p/p)=(X/p)*log (p:ℝ) by ring, h]
-  have h := sum_le_sum step
-  rw [←mul_sum,←mul_sum] at h
+lemma iZ {P : Ψ ℕ} {X : ℕ} (u : 2 ≤ X)
+    (f : ∀ p∈P, p.Prime) (j : ∀ p∈P, p ≤ X) :
+    (∑ p∈P, þ p / p) ≤ 2*þ X := by
+  let I := Ñ 0 X
+  have q {n : ℕ} (hn : n∈I) : (∑ p∈P, if p∣n then þ p else 0) ≤ þ X := by
+    let F := (Ů (·∣n) P)
+    let l : F.prod id ∣ n := (cr (T:=F)
+      (λ p hp ↦ f p (Ŋ.1 hp).1) _).2 (λ _ hp ↦ (Ŋ.1 hp).2)
+    let g : 0 < F.prod id := prod_pos λ p hp ↦ (f p (Ŋ.1 hp).1).pos
+    rw [← sum_filter]
+    rw [← log_prod (λ p hp ↦ Nat.cast_ne_zero.2 (f p (Ŋ.1 hp).1).ne_zero),
+      ← kK]
+    apply aV
+    · positivity
+    · exact_mod_cast (ň (qc ((ų.1 hn).1) l) ((ų.1 hn).2))
+  let b := Ŷ (λ n hn ↦ q hn)
+  rw [cK] at b
+  let d (p : ℕ) : (∑ n∈I, if p∣n then þ (p:ℝ) else 0) =
+      (X/p:ℕ)*þ (p:ℝ) := by
+    rw [← sum_filter]
+    simp [I,cF]
+  simp_rw [d] at b
+  simp [I] at b
+  let c (p : ℕ) (hp : p∈P) :
+      (X:ℝ)*(þ p / p) ≤ 2*((X/p:ℕ)*þ (p:ℝ)) := by
+    let o := (f p hp).pos
+    let i : 1 ≤ X / p := (Nat.one_le_div_iff o).2 (j p hp)
+    let r := á X o
+    let e := ć X p
+    let s : X ≤ 2*(X/p)*p := by nlinarith [Õ p i]
+    let t : (X:ℝ)/(p:ℝ) ≤ 2*(X/p:ℕ) := (div_le_iff₀ (by exact_mod_cast o)).2 (by exact_mod_cast s)
+    let h := cL t (log_nonneg (x:=(p:ℝ)) (by exact_mod_cast (f p hp).one_le))
+    linarith only [show (X:ℝ)*(þ p/p)=(X/p)*þ (p:ℝ) by ring, h]
+  let h := Ŷ c
+  rw [← ō,← ō] at h
   apply (le_of_mul_le_mul_left (a:=(X:ℝ)) _ (by exact_mod_cast (show 0<X by omega)))
   nlinarith
-
-private lemma subset_mass_moment {P : Finset ℕ} (pr : ∀ p∈P,p.Prime) :
-    (∑ T∈P.powerset,(∏ p∈T,(p:ℝ)⁻¹)*(∑ p∈T,log (p:ℝ))) ≤
-      (∏ p∈P,(1+(p:ℝ)⁻¹))*(∑ p∈P,log (p:ℝ)/p) := by
-  classical
+lemma gv {P : Ψ ℕ} (c : ∀ p∈P,p.Prime) :
+    (∑ T∈P.powerset,(∏ p∈T,(p:ℝ)⁻¹)*(∑ p∈T,þ (p:ℝ))) ≤
+      (∏ p∈P,(1+(p:ℝ)⁻¹))*(∑ p∈P,þ (p:ℝ)/p) := by
   induction P using Finset.induction_on with
   | empty => simp
   | @insert p P hp ih =>
-    have ih0 := ih (fun q hq => pr q (mem_insert_of_mem hq))
-    let V := ∑ T∈P.powerset, (∏ q∈T,(q:ℝ)⁻¹)*(∑ q∈T,log (q:ℝ))
+    let a := ih (λ q hq ↦ c q (mem_insert_of_mem hq))
+    let V := ∑ T∈P.powerset, (∏ q∈T,(q:ℝ)⁻¹)*(∑ q∈T,þ (q:ℝ))
     let M := ∏ q∈P, (1+(q:ℝ)⁻¹)
-    have hM : 0 ≤ M := prod_nonneg fun _ _ => by positivity
-    have pp := pr p (mem_insert_self p P)
-    have lp : 0 ≤ log (p:ℝ) := log_nonneg (by exact_mod_cast pp.one_le)
-    have ex : ∑ T∈P.powerset, (∏ q∈insert p T,(q:ℝ)⁻¹)*(∑ q∈insert p T,log (q:ℝ)) =
-        (p:ℝ)⁻¹*V+((p:ℝ)⁻¹*log (p:ℝ))*M := by
+    let i : 0 ≤ þ (p:ℝ) := log_nonneg (by exact_mod_cast (c p (mem_insert_self p P)).one_le)
+    let e : ∑ T∈P.powerset, (∏ q∈insert p T,(q:ℝ)⁻¹)*(∑ q∈insert p T,þ (q:ℝ)) =
+        (p:ℝ)⁻¹*V+((p:ℝ)⁻¹*þ (p:ℝ))*M := by
       dsimp [V,M]
-      rw [prod_one_add, mul_sum, mul_sum,←sum_add_distrib]
-      apply sum_congr rfl
-      intro T hT
-      have hpt : p∉T := fun h => hp (mem_powerset.mp hT h)
-      rw [prod_insert hpt,sum_insert hpt]
+      rw [prod_one_add, ō, ō,← kc]
+      apply b2 rfl
+      intro T g
+      let b : p∉T := λ h ↦ hp (mem_powerset.1 g h)
+      rw [prod_insert b,sum_insert b]
       ring
-    rw [sum_powerset_insert hp,ex,prod_insert hp,sum_insert hp]
-    change V + ((p:ℝ)⁻¹*V + ((p:ℝ)⁻¹*log (p:ℝ))*M) ≤
-        (1+(p:ℝ)⁻¹)*M*(log p/p + _)
-    change V ≤ M*_ at ih0
+    rw [sum_powerset_insert hp,e,prod_insert hp,sum_insert hp]
     rw [div_eq_mul_inv]
-    have hW : 0 ≤ (p:ℝ)⁻¹ := by positivity
-    have hL : 0 ≤ (p:ℝ)⁻¹*((p:ℝ)⁻¹*log p*M) := by positivity
-    nlinarith [mul_le_mul_of_nonneg_left ih0 hW]
-
-theorem plus_product_le {P : Finset ℕ} {X : ℕ} (hX : 2≤X)
-    (pr : ∀ p∈P,p.Prime) (cap : ∀ p∈P,p≤X) :
-    (∏ p∈P,(1+(p:ℝ)⁻¹)) ≤ 2*(1 + 4*log X) := by
-  classical
-  let d (T : Finset ℕ) := T.prod id
-  let w (T : Finset ℕ) : ℝ := (d T:ℝ)⁻¹
+    let f : 0 ≤ (p:ℝ)⁻¹ := by positivity
+    let k : 0 ≤ (p:ℝ)⁻¹*((p:ℝ)⁻¹*þ p*M) := by positivity
+    nlinarith [Ĉ a f]
+lemma e3 {P : Ψ ℕ} {X} (o : 2≤ X)
+    (h : ∀ p∈P,p.Prime) (k : ∀ p∈P,p≤ X) :
+    (∏ p∈P,(1+(p:ℝ)⁻¹)) ≤ 2*(1 + 4*þ X) := by
+  let d (T : Ψ ℕ) := T.prod id
+  let w (T : Ψ ℕ) : ℝ := (d T:ℝ)⁻¹
   let M := ∏ p∈P,(1+(p:ℝ)⁻¹)
-  let H := P.powerset.filter (fun T => d T ≤ X^4)
-  have dpos {T} (hT : T∈P.powerset) : 0<d T :=
-    prod_pos fun p hp => (pr p (mem_powerset.mp hT hp)).pos
-  have wp (T : Finset ℕ) : w T = ∏ p∈T,(p:ℝ)⁻¹ := by
+  let H := P.powerset.filter (λ T ↦ d T ≤ X^4)
+  have C {T} (b : T∈P.powerset) : 0<d T :=
+    prod_pos λ p hp ↦ (h p (mem_powerset.1 b hp)).pos
+  let m (T : Ψ ℕ) : w T = ∏ p∈T,(p:ℝ)⁻¹ := by
     simp [w,d]
-  have lp {T} (hT : T∈P.powerset) : log (d T:ℝ) = ∑ p∈T,log (p:ℝ) := by
-    simp only [d,id_eq,Nat.cast_prod]
-    exact log_prod fun p hp => Nat.cast_ne_zero.mpr (pr p (mem_powerset.mp hT hp)).ne_zero
-  have sumw : (∑ T∈P.powerset,w T) = M := by simp_rw [wp]; exact (prod_one_add _).symm
-  have mom : (∑ T∈P.powerset, w T*log (d T:ℝ)) ≤ M*(2*log X) := by
-    calc _ = ∑ T∈P.powerset,(∏ p∈T,(p:ℝ)⁻¹)*(∑ p∈T,log (p:ℝ)) :=
-          sum_congr rfl fun T hT => by rw [wp,lp hT]
-      _ ≤ M*(∑ p∈P,log (p:ℝ)/p) := subset_mass_moment pr
-      _ ≤ _ := mul_le_mul_of_nonneg_left (prime_log_sum hX pr cap) (prod_nonneg fun _ _ => by positivity)
-  have inj : Set.InjOn d (H : Set (Finset ℕ)) := by
-    intro S hS T hT eq
-    have root {U} (hU : U∈H) : (d U).primeFactors=U := Nat.primeFactors_prod
-      fun p hp => pr p (mem_powerset.mp (mem_filter.mp hU).1 hp)
-    exact (root hS).symm.trans ((congrArg Nat.primeFactors eq).trans (root hT))
-  have small : (∑ T∈H, w T) ≤ 1+4*log X := by
-    calc _ = ∑ n∈H.image d,(n:ℝ)⁻¹ := (sum_image inj).symm
-      _ ≤ ∑ n∈Icc 1 (X^4),(n:ℝ)⁻¹ := by
-        apply sum_le_sum_of_subset_of_nonneg
-        · intro n hn
-          obtain ⟨T,hT,rfl⟩ := mem_image.mp hn
-          exact mem_Icc.mpr ⟨dpos (mem_filter.mp hT).1,(mem_filter.mp hT).2⟩
-        · intros; positivity
+  have D {T} (b : T∈P.powerset) : þ (d T:ℝ) = ∑ p∈T,þ (p:ℝ) := by
+    simp [d,id_eq,kK]
+    exact log_prod λ p hp ↦ Nat.cast_ne_zero.2 (h p (mem_powerset.1 b hp)).ne_zero
+  let f : (∑ T∈P.powerset,w T) = M := by simp_rw [m]; exact (prod_one_add _).symm
+  let s : (∑ T∈P.powerset, w T*þ (d T:ℝ)) ≤ M*(2*þ X) := by
+    calc _ = ∑ T∈P.powerset,(∏ p∈T,(p:ℝ)⁻¹)*(∑ p∈T,þ (p:ℝ)) :=
+          b2 rfl λ T b ↦ by rw [m,D b]
+      _ ≤ M*(∑ p∈P,þ (p:ℝ)/p) := gv h
+      _ ≤ _ := Ĉ (iZ o h k) (prod_nonneg λ _ _ ↦ by positivity)
+  let l : ă d (H : Set (Ψ ℕ)) := by
+    intro S hS T b eq
+    have A {U} (hU : U∈H) : (d U).primeFactors=U := Nat.primeFactors_prod
+      λ p hp ↦ h p (mem_powerset.1 (Ŋ.1 hU).1 hp)
+    exact (A hS).symm.trans ((Ø Nat.primeFactors eq).trans (A b))
+  let e : (∑ T∈H, w T) ≤ 1+4*þ X := by
+    calc _ = ∑ n∈ů d H,(n:ℝ)⁻¹ := (sum_image l).symm
+      _ ≤ ∑ n∈À 1 (X^4),(n:ℝ)⁻¹ := by
+        apply qB
+        · grind
+        · simp
       _ = (harmonic (X^4):ℝ) := by simp [harmonic_eq_sum_Icc]
-      _ ≤ 1+log ((X^4:ℕ):ℝ) := harmonic_le_one_add_log _
+      _ ≤ 1+þ ((X^4:ℕ):ℝ) := harmonic_le_one_add_log _
       _ = _ := by simp
-  have lx : 0<log (X:ℝ) := log_pos (by exact_mod_cast (show 1<X by omega))
-  have major {T} (hT : T∈P.powerset) : (4*log (X:ℝ))*w T ≤
-      (if d T ≤ X^4 then (4*log (X:ℝ))*w T else 0)+w T*log (d T:ℝ) := by
-    have hwp : 0≤ w T := by dsimp [w]; positivity
+  let t : 0<þ (X:ℝ) := log_pos (by exact_mod_cast (show 1<X by omega))
+  have B {T} (b : T∈P.powerset) : (4*þ (X:ℝ))*w T ≤
+      (if d T ≤ X^4 then (4*þ (X:ℝ))*w T else 0)+w T*þ (d T:ℝ) := by
+    let j : 0≤ w T := by positivity
     by_cases lt : d T ≤ X^4
-    · rw [if_pos lt]
-      have hlog := log_nonneg (x:=(d T:ℝ)) (by exact_mod_cast dpos hT)
-      exact le_add_of_nonneg_right (mul_nonneg hwp hlog)
-    · rw [if_neg lt,zero_add,mul_comm]
-      apply mul_le_mul_of_nonneg_left _ hwp
-      have comp := Real.log_le_log (x:=((X^4:ℕ):ℝ)) (y:=(d T:ℝ))
+    · rw [bJ lt]
+      let g := log_nonneg (x:=(d T:ℝ)) (by exact_mod_cast C b)
+      exact le_add_of_nonneg_right (cN j g)
+    · rw [aZ lt,aY,î]
+      apply Ĉ _ j
+      let i := aV (x:=((X^4:ℕ):ℝ)) (y:=(d T:ℝ))
         (by positivity) (by exact_mod_cast (le_of_not_ge lt))
-      simpa using comp
-  have bound := sum_le_sum (fun T ht => major ht)
-  rw [←mul_sum,sumw,sum_add_distrib,←sum_filter,←mul_sum] at bound
-  change (4*log (X:ℝ))*M ≤ (4*log (X:ℝ))*(∑ T∈H,w T)+_ at bound
-  change M ≤ _
-  have aux := mul_le_mul_of_nonneg_left small (show 0≤4*log (X:ℝ) by positivity)
-  apply (le_of_mul_le_mul_left (a:=2*log (X:ℝ)) _ (by positivity))
+      simpa using i
+  let c := Ŷ (λ T ht ↦ B ht)
+  rw [← ō,f,kc,← sum_filter,← ō] at c
+  apply (le_of_mul_le_mul_left (a:=2*þ (X:ℝ)) _ (by positivity))
   nlinarith
-
-private lemma correction_product (X : ℕ) :
-    (∏ n∈Icc 2 (X+1), (n:ℝ)^2/((n:ℝ)^2-1)) = 2*((X:ℝ)+1)/((X:ℝ)+2) := by
+lemma gx (X : ℕ) :
+    (∏ n∈À 2 (X+1), (n:ℝ)^2/((n:ℝ)^2-1)) = 2*((X:ℝ)+1)/((X:ℝ)+2) := by
   induction X with
   | zero => norm_num
   | succ X ih =>
     rw [prod_Icc_succ_top (by omega),ih]
     push_cast
-    have hX : 0 ≤ (X:ℝ) := by positivity
-    have hq : ((X:ℝ)+1+1)^2-1≠0 := by nlinarith
-    field_simp [hq]
+    let b : 0 ≤ (X:ℝ) := by positivity
+    let a : ((X:ℝ)+1+1)^2-1≠0 := by nlinarith
+    field_simp [a]
     ring
-
-theorem minus_product_inverse_le {P : Finset ℕ} {X : ℕ} (hX : 2≤X)
-    (pr : ∀ p∈P,p.Prime) (cap : ∀ p∈P,p≤X) :
-    (∏ p∈P,(1-(p:ℝ)⁻¹)⁻¹) ≤ 4*(1+4*log X) := by
+lemma iM {P : Ψ ℕ} {X : ℕ} (g : 2≤ X)
+    (d : ∀ p∈P,p.Prime) (c : ∀ p∈P,p≤ X) :
+    (∏ p∈P,(1-(p:ℝ)⁻¹)⁻¹) ≤ 4*(1+4*þ X) := by
   let f (p : ℕ) : ℝ := (p:ℝ)^2/((p:ℝ)^2-1)
-  have fbig {p : ℕ} (h : 2≤p) : 1≤f p := by
-    have hp : (2:ℝ)≤(p:ℝ) := by exact_mod_cast h
-    apply (le_div_iff₀ (by nlinarith : 0<(p:ℝ)^2-1)).mpr
+  have fbig {p : ℕ} (h : 2≤ p) : 1≤ f p := by
+    let a : (2:ℝ)≤(p:ℝ) := by exact_mod_cast h
+    apply (le_div_iff₀ (by nlinarith : 0<(p:ℝ)^2-1)).2
     linarith
-  have corr : (∏ p∈P, f p) ≤ 2 := by
-    calc _ ≤ ∏ p∈Icc 2 (X+1), f p := by
+  let e : (∏ p∈P, f p) ≤ 2 := by
+    calc _ ≤ ∏ p∈À 2 (X+1), f p := by
           apply prod_le_prod_of_subset_of_one_le
-          · exact fun p hp => mem_Icc.mpr ⟨(pr p hp).two_le,(cap p hp).trans (by omega)⟩
-          · exact fun p hp => (fbig (pr p hp).two_le).trans' zero_le_one
-          · exact fun p hp _ => fbig (mem_Icc.mp hp).1
-      _ = _ := correction_product X
-      _ ≤ _ := by apply (div_le_iff₀ (by positivity)).mpr; linarith
-  have fact : (∏ p∈P,(1-(p:ℝ)⁻¹)⁻¹) = (∏ p∈P,(1+(p:ℝ)⁻¹))*(∏ p∈P,f p) := by
-    rw [←prod_mul_distrib]
+          · exact λ p a ↦ Ű.2 ⟨(d p a).two_le,(ň (c p a) (by omega))⟩
+          · exact λ p a ↦ (fbig (d p a).two_le).trans' zero_le_one
+          · grind
+      _ = _ := gx X
+      _ ≤ _ := by apply (div_le_iff₀ (by positivity)).2; linarith
+  let b : (∏ p∈P,(1-(p:ℝ)⁻¹)⁻¹) = (∏ p∈P,(1+(p:ℝ)⁻¹))*(∏ p∈P,f p) := by
+    rw [← prod_mul_distrib]
     apply prod_congr rfl
-    intro p hp
-    have p2 : 2≤(p:ℝ) := by exact_mod_cast (pr p hp).two_le
-    have p0 : (p:ℝ)≠0 := by linarith
-    have p1 : (p:ℝ)-1≠0 := by linarith
-    have ps : (p:ℝ)^2-1≠0 := by nlinarith
+    intro p a
+    let j : 2≤(p:ℝ) := by exact_mod_cast (d p a).two_le
+    let i : (p:ℝ)≠0 := by linarith
+    let l : (p:ℝ)-1≠0 := by linarith
+    let k : (p:ℝ)^2-1≠0 := by nlinarith
     dsimp [f]
     field_simp
     ring
-  rw [fact]
-  have H := mul_le_mul (plus_product_le hX pr cap) corr
-    (prod_nonneg (fun p hp => (fbig (pr p hp).two_le).trans' zero_le_one))
-    (by have := log_nonneg (x:=(X:ℝ)) (by exact_mod_cast (show 1≤X by omega)); positivity)
+  rw [b]
+  let H := mul_le_mul (e3 g d c) e
+    (prod_nonneg (λ p a ↦ (fbig (d p a).two_le).trans' zero_le_one))
+    (by have := log_nonneg (x:=(X:ℝ)) (by exact_mod_cast (show 1≤ X by omega)); positivity)
   linarith
-
-theorem bad_pivot_bound {P : Finset ℕ} {X : ℕ} (hX : 2≤X)
-    (pr : ∀ p∈P,p.Prime) (cap : ∀ p∈P,p≤X) (B N : ℕ) (u : ℝ) :
-    (((Ioc 0 N).filter (fun a => u ≤ (1+(B:ℝ))^((P.filter (·∣a)).card))).card:ℝ)*u ≤
-      N*(2*(1+4*log X))^B := by
-  classical
-  let I := Ioc 0 N
-  let w (a : ℕ) := (1+(B:ℝ))^((P.filter (·∣a)).card)
-  let F := I.filter (fun a => u ≤ w a)
-  have hi : (∑ _a∈F,u) ≤ ∑ a∈F,w a := sum_le_sum (fun _ ha => (mem_filter.mp ha).2)
-  have him := sum_le_sum_of_subset_of_nonneg (filter_subset (fun a => u≤w a) I)
-    (f:=w) (by intro a _ _; dsimp [w]; positivity)
-  have pk : (∏ p∈P,(1+(B:ℝ)/p)) ≤ (∏ p∈P, (1+(p:ℝ)⁻¹))^B := by
-    rw [←prod_pow]
-    apply prod_le_prod (fun _ _ => by positivity)
-    intro p hp
+lemma fF {P : Ψ ℕ} {X : ℕ} (e : 2≤ X)
+    (d : ∀ p∈P,p.Prime) (b : ∀ p∈P,p≤ X) (B N : ℕ) (u : ℝ) :
+    ((Ů (λ a ↦ u ≤ (1+(B:ℝ))^((Ů (·∣a) P).card)) (Ñ 0 N)).card:ℝ)*u ≤
+      N*(2*(1+4*þ X))^B := by
+  let I := Ñ 0 N
+  let w (a : ℕ) := (1+(B:ℝ))^(#(Ů (·∣a) P))
+  let F := (Ů (λ a ↦ u ≤ w a) I)
+  let g : (∑ _a∈F,u) ≤ ∑ a∈F,w a := Ŷ (λ _ ha ↦ (Ŋ.1 ha).2)
+  let c := qB (Ä (λ a ↦ u≤ w a) I)
+    (f:=w) (by intro a _ _; positivity)
+  let h : (∏ p∈P,(1+(B:ℝ)/p)) ≤ (∏ p∈P, (1+(p:ℝ)⁻¹))^B := by
+    rw [← prod_pow]
+    apply prod_le_prod (λ _ _ ↦ by positivity)
+    intro p i
     rw [div_eq_mul_inv]
     apply one_add_mul_le_pow
     have : (0:ℝ)≤(p:ℝ)⁻¹ := by positivity
     linarith
-  change (F.card:ℝ)*u ≤ _
-  simpa only [sum_const,nsmul_eq_mul] using hi.trans (him.trans ((prime_factor_moment pr N B
-    (by positivity)).trans (mul_le_mul_of_nonneg_left (pk.trans (pow_le_pow_left₀
-    (prod_nonneg (fun _ _ => by positivity)) (plus_product_le hX pr cap) B)) (by positivity))))
-end Erdos13CoprimeSieve
-end
-section
-namespace Erdos13CoprimeSieve
+  simpa [bF,qE] using g.trans (c.trans ((fz d N B
+    (by positivity)).trans (Ĉ (h.trans (pow_le_pow_left₀
+    (prod_nonneg (λ _ _ ↦ by positivity)) (e3 e d b) B)) (by positivity))))
 open Finset Real
-
-noncomputable def sieveDen (k : ℕ) : ℝ := 8*(1+4*log (2*(k:ℝ)+2))
-
-theorem den_pos (k : ℕ) : 0<sieveDen k := by
-  have : 0≤log (2*(k:ℝ)+2) := log_nonneg (by linarith [Nat.cast_nonneg (α:=ℝ) k])
-  dsimp [sieveDen]; positivity
-
-theorem prime_sift_density {P : Finset ℕ} (pr : ∀p∈P,p.Prime) :
-    1 ≤ sieveDen P.card*(∏ p∈P,(1-(p:ℝ)⁻¹)) := by
-  classical
-  let X := 2*P.card+2
-  let S := P.filter (·≤X)
+noncomputable def Ć (k : ℕ) : ℝ := 8*(1+4*þ (2*(k:ℝ)+2))
+lemma em (k : ℕ) : 0<Ć k := by
+  have : 0≤ þ (2*(k:ℝ)+2) := log_nonneg (by linarith [cG (α:=ℝ) k])
+  dsimp [Ć]; positivity
+lemma g6 {P : Ψ ℕ} (r : ∀p∈P,p.Prime) :
+    1 ≤ Ć #P*(∏ p∈P,(1-(p:ℝ)⁻¹)) := by
+  let X := 2*#P+2
+  let S := (Ů (·≤ X) P)
   let Q := P \ S
-  let C := 4*(1+4*log (X:ℝ))
+  let C := 4*(1+4*þ (X:ℝ))
   let f (p : ℕ) : ℝ := 1-(p:ℝ)⁻¹
-  have hX : 2≤X := by dsimp [X]; omega
-  have pos {p} (hp : p∈P) : 0<f p := by
-    have h : 1<(p:ℝ) := by exact_mod_cast (pr p hp).one_lt
-    exact sub_pos.mpr ((inv_lt_one₀ (by linarith)).mpr h)
-  have ssub : S⊆P := filter_subset _ _
-  have small := minus_product_inverse_le hX (fun p hp => pr p (ssub hp))
-    (fun p hp => (mem_filter.mp hp).2)
-  change (∏ p∈S,(f p)⁻¹) ≤ C at small
-  rw [prod_inv_distrib] at small
-  have spos : 0 < ∏ p∈S, f p := prod_pos fun _ hp => pos (ssub hp)
-  have ssmall : 1 ≤ C*∏ p∈S,f p := by
-    rw [←div_le_iff₀ spos,one_div]; exact small
-  have x0 : 0<(X:ℝ) := by exact_mod_cast (show 0<X by omega)
-  have x2 : 2≤(X:ℝ) := by exact_mod_cast hX
-  have t0 : 0≤1-(X:ℝ)⁻¹ := sub_nonneg.mpr ((inv_le_one₀ x0).mpr (by linarith))
-  have qsmall : (1-(X:ℝ)⁻¹)^Q.card ≤ ∏ p∈Q, f p := by
-    rw [← Finset.prod_const (s:=Q)]
-    apply prod_le_prod (fun _ _ => t0)
-    intro p hp
-    have h := mem_sdiff.mp hp
-    have xp : X < p := by
+  let q : 2≤ X := by omega
+  have pos {p} (g : p∈P) : 0<f p := by
+    let h : 1<(p:ℝ) := by exact_mod_cast (r p g).one_lt
+    exact sub_pos.2 ((inv_lt_one₀ (by linarith)).2 h)
+  let d : S⊆P := Ä _ _
+  let c := iM q (λ p g ↦ r p (d g))
+    (λ p g ↦ (Ŋ.1 g).2)
+  rw [prod_inv_distrib] at c
+  let l : 0 < ∏ p∈S, f p := prod_pos λ _ g ↦ pos (d g)
+  let m : 1 ≤ C*∏ p∈S,f p := by
+    rw [← div_le_iff₀ l,one_div]; exact c
+  let n : 0<(X:ℝ) := by grind
+  let α : 2≤(X:ℝ) := by exact_mod_cast q
+  let t : 0≤1-(X:ℝ)⁻¹ := sub_nonneg.2 ((inv_le_one₀ n).2 (by linarith))
+  let e : (1-(X:ℝ)⁻¹)^#Q ≤ ∏ p∈Q, f p := by
+    rw [← kH (s:=Q)]
+    apply prod_le_prod (λ _ _ ↦ t)
+    intro p g
+    let h := ŵ.1 g
+    let w : X < p := by
       by_contra! fail
-      exact h.2 (mem_filter.mpr ⟨h.1,fail⟩)
-    have xp' : (X:ℝ)≤(p:ℝ) := by exact_mod_cast xp.le
-    dsimp [f]
-    linarith [inv_anti₀ x0 xp']
-  have b := one_add_mul_le_pow (a:= -(X:ℝ)⁻¹) (by linarith) Q.card
-  rw [←sub_eq_add_neg] at b
-  have card : Q.card ≤ P.card := card_le_card sdiff_subset
-  have qbound : (Q.card:ℝ) / (X:ℝ) ≤ 1/2 := by
-    apply (div_le_iff₀ x0).mpr
-    have hx : (X:ℝ)=2*(P.card:ℝ)+2 := by simp [X]
-    have qc : (Q.card:ℝ)≤(P.card:ℝ) := by exact_mod_cast card
+      exact h.2 (Ŋ.2 ⟨h.1,fail⟩)
+    let o : (X:ℝ)≤(p:ℝ) := by exact_mod_cast w.le
+    linarith [inv_anti₀ n o]
+  let b := one_add_mul_le_pow (a:= -(X:ℝ)⁻¹) (by linarith) #Q
+  rw [← sub_eq_add_neg] at b
+  let card : #Q ≤ #P := Å sdiff_subset
+  let k : (#Q:ℝ) / (X:ℝ) ≤ 1/2 := by
+    apply (div_le_iff₀ n).2
+    let y : (X:ℝ)=2*(#P:ℝ)+2 := by simp [X]
+    let z : (#Q:ℝ)≤(#P:ℝ) := by exact_mod_cast card
     linarith
-  have qlarge : 1/2 ≤ ∏ p∈Q, f p := by
-    rw [div_eq_mul_inv] at qbound
-    linarith [b.trans qsmall]
-  have ce : sieveDen P.card = 2*C := by simp [sieveDen,C,X]; ring
-  have c0 : 0≤C := by
-    have := log_nonneg (x:=(X:ℝ)) (by linarith); dsimp [C]; positivity
-  change 1 ≤ sieveDen P.card*(∏ p∈P, f p)
-  rw [ce, ←prod_sdiff ssub]
-  change 1 ≤ 2*C*((∏ p∈Q,f p)*(∏ p∈S,f p))
-  have j := mul_le_mul_of_nonneg_left qlarge (mul_nonneg c0 spos.le)
+  let i : 1/2 ≤ ∏ p∈Q, f p := by grind
+  let u : Ć #P = 2*C := by simp [Ć,C,X]; ring
+  let v : 0≤ C := by positivity
+  rw [u, ← prod_sdiff d]
+  let j := Ĉ i (cN v l.le)
   nlinarith
-
-def restrictedPrimes (X a : ℕ) : Finset ℕ :=
-  ((range (X+1)).filter Nat.Prime).filter (·∣a)
-
-def unitsIn (a v L : ℕ) : Finset ℕ := (Ioc v (v+L)).filter (·.Coprime a)
-
-theorem units_discrepancy (a X v L : ℕ) (hx : v+L≤X) :
-    |((unitsIn a v L).card:ℝ)-(L:ℝ)*(∏ p∈restrictedPrimes X a,(1-(p:ℝ)⁻¹))| ≤
-      (2:ℝ)^(restrictedPrimes X a).card := by
-  let P := restrictedPrimes X a
-  have hp {p} (h : p∈P) := mem_filter.mp (mem_filter.mp h).1
-  have pr : ∀p∈P,p.Prime := fun _ h => (hp h).2
-  have eq : unitsIn a v L = (Ioc v (v+L)).filter (fun n=>∀p∈P,¬p∣n) := by
+def Ę (X a : ℕ) : Ψ ℕ :=
+  (Ů (·∣a) ((ś (X+1)).filter qJ))
+def ľ (a v L : ℕ) : Ψ ℕ := (Ů (·.Coprime a) (Ñ v (v+L)))
+lemma j6 (a X v L : ℕ) (d : v+L≤ X) :
+    |(#(ľ a v L):ℝ)-(L:ℝ)*(∏ p∈Ę X a,(1-(p:ℝ)⁻¹))| ≤
+      (2:ℝ)^#(Ę X a) := by
+  let P := Ę X a
+  have B {p} (h : p∈P) := Ŋ.1 (Ŋ.1 h).1
+  let c : ∀p∈P,p.Prime := λ _ h ↦ (B h).2
+  let eq : ľ a v L = (Ů (λ n↦∀p∈P,¬p∣n) (Ñ v (v+L))) := by
     apply filter_congr
-    intro n hn
+    intro n b
     rw [← not_iff_not, Nat.Prime.not_coprime_iff_dvd]
     push Not
     constructor
-    · rintro ⟨p,pp,dp,da⟩
-      have cap := (Nat.le_of_dvd (by have := (mem_Ioc.mp hn).1; omega) dp).trans ((mem_Ioc.mp hn).2.trans hx)
-      exact ⟨p,mem_filter.mpr ⟨mem_filter.mpr ⟨mem_range.mpr (by omega),pp⟩,da⟩,dp⟩
-    · rintro ⟨p,pm,dp⟩
-      exact ⟨p,pr p pm,dp,(mem_filter.mp pm).2⟩
-  simpa only [eq,one_div] using interval_sieve pr v L
-
-theorem units_count_finite (a X v L : ℕ) (hx : v+L≤X)
-    (gap : 2*(sieveDen (restrictedPrimes X a).card)*2^(restrictedPrimes X a).card ≤ (L:ℝ)) :
-    (L:ℝ) ≤ 2*sieveDen (restrictedPrimes X a).card*(unitsIn a v L).card := by
-  let P := restrictedPrimes X a
-  let W := sieveDen P.card
-  let d := ∏ p∈P,(1-(p:ℝ)⁻¹)
-  have w0 : 0 ≤ W := (den_pos _).le
-  have pr : ∀p∈P,p.Prime := fun _ h => (mem_filter.mp (mem_filter.mp h).1).2
-  have p := prime_sift_density pr
-  change 1 ≤ W*d at p
-  have u := (abs_le.mp (units_discrepancy a X v L hx)).1
-  change -(2:ℝ)^P.card ≤ (↑(unitsIn a v L).card:ℝ) - L*d at u
-  change 2*W*2^P.card ≤ (L:ℝ) at gap
-  change (L:ℝ) ≤ 2*W*(unitsIn a v L).card
-  nlinarith [mul_le_mul_of_nonneg_left u w0, mul_le_mul_of_nonneg_left p (Nat.cast_nonneg L : (0:ℝ)≤L)]
-end Erdos13CoprimeSieve
-end
-section
-namespace Erdos13CoprimeSieve
+    · rintro ⟨p,C,k,A⟩
+      let e := (ň (qc (by have := (ų.1 b).1; omega) k) ((ų.1 b).2.trans d))
+      exact ⟨p,Ŋ.2 ⟨Ŋ.2 ⟨Ō.2 (by omega),C⟩,A⟩,k⟩
+    · rintro ⟨p,z,k⟩
+      exact ⟨p,c p z,k,(Ŋ.1 z).2⟩
+  simpa [eq,one_div] using iu c v L
+lemma gq (a X v L : ℕ) (e : v+L≤ X)
+    (b : 2*(Ć #(Ę X a))*2^#(Ę X a) ≤ (L:ℝ)) :
+    (L:ℝ) ≤ 2*Ć #(Ę X a)*#(ľ a v L) := by
+  let P := Ę X a
+  let c : 0 ≤ (Ć #P) := (em _).le
+  let f : ∀p∈P,p.Prime := λ _ h ↦ (Ŋ.1 (Ŋ.1 h).1).2
+  let p := g6 f
+  nlinarith [Ĉ ((abs_le.1 (j6 a X v L e)).1) c, Ĉ p (cG L : (0:ℝ)≤ L)]
 open Finset Real Filter
 open scoped Topology
-
-theorem few_bad_pivots_of_moment_cost {r : ℕ} (rpos : 1≤r)
-    (cost : (2*(1+4*log (2*(r:ℝ))))^(2^48-1 : ℕ) ≤ (r:ℝ)^2) (N : ℕ) :
-    r^10*((Ioc 0 N).filter (fun a =>
-      r < 2^(4*(restrictedPrimes (2*r) a).card))).card ≤ N := by
-  classical
+lemma fU {r : ℕ} (n : 1≤ r)
+    (d : (2*(1+4*þ (2*(r:ℝ))))^(2^48-1 : ℕ) ≤ (r:ℝ)^2) (N : ℕ) :
+    r^10*((Ñ 0 N).filter (λ a ↦
+      r < 2^(4*(Ę (2*r) a).card))).card ≤ N := by
   let B : ℕ := 2^48-1
-  have base : 1+B=2^48 := by norm_num [B]
-  change (2*(1+4*log (2*(r:ℝ))))^B ≤ (r:ℝ)^2 at cost
-  let P := (range (2*r+1)).filter Nat.Prime
-  let F := (Ioc 0 N).filter (fun a => r<2^(4*((P.filter (·∣a)).card)))
-  let G := (Ioc 0 N).filter (fun a =>
-    (r:ℝ)^12 ≤ (1+(B:ℝ))^((P.filter (·∣a)).card))
-  have sub : F⊆G := by
-    intro a ha
-    obtain ⟨ha,h⟩ := mem_filter.mp ha
-    apply mem_filter.mpr ⟨ha,?_⟩
-    let s := (P.filter (·∣a)).card
-    change r<2^(4*s) at h
-    have power := Nat.pow_le_pow_left h.le 12
-    have id : (2^(4*s):ℕ)^12=(1+B)^s := by
-      rw [base,←pow_mul,←pow_mul]
+  let i : 1+B=2^48 := by norm_num [B]
+  let P := (Ů qJ (ś (2*r+1)))
+  let F := (Ů (λ a ↦ r<2^(4*(#(Ů (·∣a) P)))) (Ñ 0 N))
+  let G := (Ñ 0 N).filter (λ a ↦
+    (r:ℝ)^12 ≤ (1+(B:ℝ))^(#(Ů (·∣a) P)))
+  let m : F⊆G := by
+    intro a k
+    let ⟨k,h⟩ := Ŋ.1 k
+    apply Ŋ.2 ⟨k,?_⟩
+    let s := #(Ů (·∣a) P)
+    let c := kF h.le 12
+    let q : (2^(4*s):ℕ)^12=(1+B)^s := by
+      rw [i,← pow_mul,← pow_mul]
       congr 1
       omega
-    rw [id] at power
-    exact_mod_cast power
-  have pr (p) (hp : p∈P) : p.Prime := (mem_filter.mp hp).2
-  have cap (p) (hp : p∈P) : p≤2*r := by
-    have := mem_range.mp (mem_filter.mp hp).1
+    rw [q] at c
+    exact_mod_cast c
+  let o (p) (hp : p∈P) : p.Prime := (Ŋ.1 hp).2
+  let j (p) (hp : p∈P) : p≤2*r := by
+    have := Ō.1 (Ŋ.1 hp).1
     omega
-  have moment := bad_pivot_bound (by omega : 2≤2*r) pr cap B N ((r:ℝ)^12)
-  change (G.card:ℝ)*(r:ℝ)^12 ≤ _ at moment
-  push_cast at moment
-  have embed : (F.card:ℝ) ≤ G.card := by exact_mod_cast card_le_card sub
-  have rpos' : 0<(r:ℝ) := by exact_mod_cast (show 0<r by omega)
-  have count := (mul_le_mul_of_nonneg_right embed (show 0≤(r:ℝ)^12 by positivity)).trans
-    (moment.trans (mul_le_mul_of_nonneg_left cost (show 0≤(N:ℝ) by positivity)))
-  have final : (r:ℝ)^10*(F.card:ℝ) ≤ (N:ℝ) := by
-    apply (mul_le_mul_iff_left₀ (show 0<(r:ℝ)^2 by positivity)).mp
-    convert count using 1
+  let b := fF (by omega : 2≤2*r) o j B N ((r:ℝ)^12)
+  push_cast at b
+  let f : (#F:ℝ) ≤ #G := by gcongr
+  let g := (cL f (show 0≤(r:ℝ)^12 by positivity)).trans
+    (ň b (Ĉ d (show 0≤(N:ℝ) by positivity)))
+  let e : (r:ℝ)^10*(#F:ℝ) ≤ (N:ℝ) := by
+    apply (mul_le_mul_iff_left₀ (show 0<(r:ℝ)^2 by positivity)).1
+    convert g using 1
     ring
-  exact_mod_cast final
-
-lemma large_log_moment_cost {r : ℕ} (hr : (2:ℝ)^100 ≤ log (r:ℝ)) :
-    (2*(1+4*log (2*(r:ℝ))))^(2^48-1 : ℕ) ≤ (r:ℝ)^2 := by
-  have rp : r≠0 := by rintro rfl; norm_num at hr
-  have rpos : 0<(r:ℝ) := by exact_mod_cast Nat.pos_of_ne_zero rp
-  let t : ℝ := log (r:ℝ)
+  exact_mod_cast e
+lemma fH {r : ℕ} (z : (2:ℝ)^100 ≤ þ (r:ℝ)) :
+    (2*(1+4*þ (2*(r:ℝ))))^(2^48-1 : ℕ) ≤ (r:ℝ)^2 := by
+  let C : r≠0 := by rintro rfl; norm_num at z
+  let a : 0<(r:ℝ) := by positivity
+  let t : ℝ := þ (r:ℝ)
   let y : ℝ := √t
-  have bt : (2:ℝ)^100≤t := hr
-  have yt : y^2=t := Real.sq_sqrt (by linarith : 0≤t)
-  have y0 : 0≤y := Real.sqrt_nonneg _
-  have by₀ : (2:ℝ)^50≤y := by
-    by_contra! less
-    have h := mul_self_lt_mul_self y0 less
-    nlinarith only [h,yt,bt]
-  have yp : 0<y := by linarith
-  have log_two := log_le_sub_one_of_pos (by norm_num : 0<(2:ℝ))
-  have lg : log (2*(r:ℝ))=log 2+t := log_mul (by norm_num) rpos.ne'
-  let v : ℝ := 2*(1+4*log (2*(r:ℝ)))
-  have vp : 0<v := by
+  let l : (2:ℝ)^100≤ t := z
+  let g : y^2=t := kL (by linarith : 0≤ t)
+  let i : 0≤ y := Real.sqrt_nonneg _
+  have A : (2:ℝ)^50≤ y := by nlinarith
+  let m : 0<y := by linarith
+  let c := log_le_sub_one_of_pos (by norm_num : 0<(2:ℝ))
+  let k : þ (2*(r:ℝ))=þ 2+t := log_mul (by norm_num) a.ne'
+  let v : ℝ := 2*(1+4*þ (2*(r:ℝ)))
+  let j : 0<v := by
     dsimp [v]
-    rw [lg]
+    rw [k]
     have := log_nonneg (by norm_num : 1≤(2:ℝ))
     linarith
-  have upper : v ≤ 20*y^2 := by
-    dsimp [v]
-    rw [lg,yt]
-    linarith
-  have aux : log v ≤ 3*y := by
-    calc log v ≤ log (20*y^2) := log_le_log vp upper
-      _ = log 20 + 2*log y := by rw [log_mul (by norm_num) (by positivity),log_pow]; norm_num
+  let b : v ≤ 20*y^2 := by grind
+  let e : þ v ≤ 3*y := by
+    calc þ v ≤ þ (20*y^2) := log_le_log j b
+      _ = þ 20 + 2*þ y := by rw [log_mul (by norm_num) (by positivity),log_pow]; norm_num
       _ ≤ 3*y := by
         have := log_le_sub_one_of_pos (by norm_num : 0<(20:ℝ))
-        linarith [log_le_sub_one_of_pos yp]
+        linarith [log_le_sub_one_of_pos m]
   let B : ℕ := 2^48-1
-  have bnd : (B:ℝ)*3 ≤ 2*y := by
-    dsimp [B]
-    norm_num
-    linarith
-  have res : (B:ℝ)*log v ≤ 2*t := by
-    calc _ ≤ (B:ℝ)*(3*y) := mul_le_mul_of_nonneg_left aux (by positivity)
-      _ ≤ 2*y^2 := by nlinarith only [mul_le_mul_of_nonneg_right bnd y0]
-      _ = _ := by rw [yt]
-  change v^B ≤ (r:ℝ)^2
-  apply (log_le_log_iff (pow_pos vp B) (pow_pos rpos 2)).mp
+  let f : (B:ℝ)*3 ≤ 2*y := by grind
+  let d : (B:ℝ)*þ v ≤ 2*t := by
+    calc _ ≤ (B:ℝ)*(3*y) := Ĉ e (by positivity)
+      _ ≤ 2*y^2 := by nlinarith only [cL f i]
+      _ = _ := by rw [g]
+  apply (log_le_log_iff (aW j B) (aW a 2)).1
   rw [log_pow,log_pow]
-  exact_mod_cast res
-
-theorem few_bad_pivots_of_large_log {r : ℕ} (hr : (2:ℝ)^100 ≤ log (r:ℝ)) (N : ℕ) :
-    r^10*((Ioc 0 N).filter (fun a =>
-      r < 2^(4*(restrictedPrimes (2*r) a).card))).card ≤ N := by
-  have nz : r ≠ 0 := by rintro rfl; norm_num at hr
-  have p : 1 ≤ r := Nat.pos_of_ne_zero nz
-  exact few_bad_pivots_of_moment_cost p (large_log_moment_cost hr) N
-end Erdos13CoprimeSieve
+  exact_mod_cast d
+lemma fu {r : ℕ} (j : (2:ℝ)^100 ≤ þ (r:ℝ)) (N : ℕ) :
+    r^10*((Ñ 0 N).filter (λ a ↦
+      r < 2^(4*#(Ę (2*r) a)))).card ≤ N := by
+  let k : r ≠ 0 := by rintro rfl; norm_num at j
+  exact fU (ag k) (fH j) N
+end Φ
 end
 section
-namespace Erdos13ColumnModulo
+namespace Θ
 open Filter Asymptotics
-
-noncomputable def histogramLoss (C : ℝ) (r : ℕ) : ℕ := ⌈C*(1+Real.log (Real.log (r:ℝ)))⌉₊
-
-lemma histogramUnits_of_real {a T r : ℕ} (C : ℝ) (I : Finset ℕ)
-    (bounds : ∀ i ∈ I, 1 ≤ i ∧ i ≤ T ∧ i.Coprime a)
-    (sep : ∀ i ∈ I, ∀ j ∈ I, i < j → i+40 ≤ j)
-    (sz : (T:ℝ) ≤ I.card*(C*(1+Real.log (Real.log (r:ℝ))))) :
-    histogramUnits a T (histogramLoss C r) := by
-  refine ⟨I,bounds,sep,?_⟩
-  have mul := mul_le_mul_of_nonneg_left (Nat.le_ceil (C*(1+Real.log (Real.log (r:ℝ)))))
+noncomputable def ő (C : ℝ) (r : ℕ) : ℕ := ⌈C*(1+þ (þ (r:ℝ)))⌉₊
+lemma jg {a T r : ℕ} (C : ℝ) (I : Ψ ℕ)
+    (b : ∀ i ∈ I, 1 ≤ i ∧ i ≤ T ∧ i.Coprime a)
+    (c : ∀ i ∈ I, ∀ j ∈ I, i < j → i+40 ≤ j)
+    (e : (T:ℝ) ≤ I.card*(C*(1+þ (þ (r:ℝ))))) :
+    bK a T (ő C r) := by
+  refine ⟨I,b,c,?_⟩
+  let d := Ĉ (Nat.le_ceil (C*(1+þ (þ (r:ℝ)))))
     (show (0:ℝ) ≤ I.card by positivity)
-  dsimp [histogramLoss]
-  rw [Nat.mul_comm]
-  exact_mod_cast sz.trans mul
-
-theorem histogram_scale {r L : ℕ} (hr : 128 ≤ r) (lg : 4*Real.log 256 ≤ Real.log (r:ℝ))
-    (small : 12288*(L:ℝ) ≤ Real.log (r:ℝ)) :
+  rw [Ĕ]
+  exact_mod_cast (ň e d)
+lemma j9 {r L : ℕ} (h : 128 ≤ r) (i : 4*þ 256 ≤ þ (r:ℝ))
+    (d : 12288*(L) ≤ þ (r:ℝ)) :
     4 ≤ r.sqrt+1 ∧ r ≤ (r.sqrt+1)*(r.sqrt+1) ∧ 128*((r.sqrt+1)*2^(3072*L)) ≤ r := by
-  have rt : 4 ≤ r.sqrt := Nat.le_sqrt.mpr (by omega)
-  have bound : (256*2^(3072*L))^2 ≤ r := by
-    have hlog2 : Real.log 2 ≤ 1 := by linarith only [Real.log_le_sub_one_of_pos (by norm_num : (0:ℝ)<2)]
-    have mul := mul_le_mul_of_nonneg_left hlog2 (show (0:ℝ) ≤ 3072*L by positivity)
-    have est : ((256:ℝ)*2^(3072*L))^2 ≤ r := by
-      apply (Real.log_le_log_iff (by positivity) (by exact_mod_cast (show 0<r by omega))).mp
-      rw [Real.log_pow,Real.log_mul (by norm_num) (by positivity),Real.log_pow]
+  let g : 4 ≤ r.sqrt := Nat.le_sqrt.2 (by omega)
+  let b : (256*2^(3072*L))^2 ≤ r := by
+    let c : þ 2 ≤ 1 := by linarith only [cI (by norm_num : (0:ℝ)<2)]
+    let f := Ĉ c (show (0:ℝ) ≤ 3072*L by positivity)
+    let e : ((256:ℝ)*2^(3072*L))^2 ≤ r := by
+      apply (Real.log_le_log_iff (by positivity) (by exact_mod_cast (show 0<r by omega))).1
+      rw [bE,kM (by norm_num) (by positivity),bE]
       push_cast
       linarith
-    exact_mod_cast est
-  have z := Nat.le_sqrt'.mpr bound
-  have p := Nat.mul_le_mul_right r.sqrt z
-  have double := Nat.mul_le_mul_right (128*2^(3072*L)) (show r.sqrt+1 ≤ 2*r.sqrt by omega)
-  exact ⟨by omega,(Nat.lt_succ_sqrt r).le,by nlinarith only [p,double,Nat.sqrt_le r]⟩
-
-theorem histogram_parameters_explicit {r : ℕ} (hr : 2^48 ≤ r)
-    (lg : (2:ℝ)^100 ≤ Real.log (r:ℝ)) :
-    128 ≤ r ∧ 0<histogramLoss 10000 r ∧ 4 ≤ r.sqrt+1 ∧
-      r ≤ (r.sqrt+1)*(r.sqrt+1) ∧ 128*((r.sqrt+1)*2^(3072*histogramLoss 10000 r)) ≤ r := by
-  let t := Real.log (r:ℝ)
+    exact_mod_cast e
+  let a := Õ (128*2^(3072*L)) (show r.sqrt+1 ≤ 2*r.sqrt by omega)
+  exact ⟨by omega,(Nat.lt_succ_sqrt r).le,by nlinarith only [(Õ r.sqrt (Nat.le_sqrt'.2 b)),a,Nat.sqrt_le r]⟩
+lemma g9 {r : ℕ} (m : 2^48 ≤ r)
+    (h : (2:ℝ)^100 ≤ þ (r:ℝ)) :
+    128 ≤ r ∧ 0<ő 10000 r ∧ 4 ≤ r.sqrt+1 ∧
+      r ≤ (r.sqrt+1)*(r.sqrt+1) ∧ 128*((r.sqrt+1)*2^(3072*ő 10000 r)) ≤ r := by
+  let t := þ (r:ℝ)
   let y := Real.sqrt t
-  have tp : 0<t := lt_of_lt_of_le (by positivity) lg
-  have yp : 0<y := Real.sqrt_pos.mpr tp
-  have sy : y^2=t := Real.sq_sqrt tp.le
-  have ylarge : (2:ℝ)^50 ≤ y := by
-    change (2:ℝ)^100 ≤ t at lg
-    nlinarith only [sy,lg,yp,show (0:ℝ)≤2^50 by positivity]
-  have logid : Real.log t=2*Real.log y := by rw [←sy,Real.log_pow];norm_num
-  have logle : Real.log t≤2*y := by linarith only [logid,Real.log_le_sub_one_of_pos yp]
-  have t1 : (1:ℝ)≤t := (by norm_num : (1:ℝ)≤2^100).trans lg
-  have lgn := Real.log_nonneg t1
-  have cpos : (0:ℝ)<10000*(1+Real.log t) := by positivity
-  have ce := Nat.ceil_lt_add_one cpos.le
-  have big := mul_nonneg (sub_nonneg.mpr ylarge) (le_of_lt yp)
-  have sL : 12288*(histogramLoss 10000 r:ℝ) ≤ Real.log (r:ℝ) := by
-    change 12288*(⌈10000*(1+Real.log t)⌉₊:ℝ) ≤ t
-    nlinarith only [ce,logle,sy,big,ylarge]
-  have h128 : 128 ≤ r := (by norm_num : 128 ≤ (2:ℕ)^48).trans hr
-  have h256 := Real.log_le_sub_one_of_pos (by norm_num : (0:ℝ)<256)
-  have p256 : 4*Real.log 256 ≤ t := by nlinarith only [h256,lg]
-  exact ⟨h128,Nat.one_le_ceil_iff.mpr cpos,histogram_scale h128 p256 sL⟩
-
-lemma histogram_log_threshold_aux {M r : ℕ} (hM : 48 ≤ M) (hM' : (2:ℝ)^101 ≤ M)
-    (hg : 2^M ≤ r) : 2^48 ≤ r ∧ (2:ℝ)^100 ≤ Real.log (r:ℝ) := by
-  have bound := Nat.pow_le_pow_right (by decide : 0<(2:ℕ)) hM
-  have lower : (1:ℝ)/2 ≤ Real.log 2 := by
-    have h := Real.log_le_sub_one_of_pos (by norm_num : (0:ℝ)<(2:ℝ)⁻¹)
+  let l : 0<t := lt_of_lt_of_le (by positivity) h
+  let j : 0<y := Real.sqrt_pos.2 l
+  let k : y^2=t := kL l.le
+  let a : (2:ℝ)^50 ≤ y := by nlinarith
+  let e : þ t=2*þ y := by rw [← k,bE];norm_num
+  let d : þ t≤2*y := by linarith only [e,cI j]
+  let p : (1:ℝ)≤ t := (ň (by norm_num : (1:ℝ)≤2^100) h)
+  let n := Real.log_nonneg p
+  let b : (0:ℝ)<10000*(1+þ t) := by positivity
+  let o : 12288*(ő 10000 r:ℝ) ≤ þ (r:ℝ) := by
+    change 12288*(⌈10000*(1+þ t)⌉₊:ℝ) ≤ t
+    nlinarith only [(Nat.ceil_lt_add_one b.le),d,k,(cN (sub_nonneg.2 a) (le_of_lt j)),a]
+  let c : 128 ≤ r := (ň (by norm_num : 128 ≤ (2:ℕ)^48) m)
+  let g := cI (by norm_num : (0:ℝ)<256)
+  let f : 4*þ 256 ≤ t := by grind
+  exact ⟨c,Nat.one_le_ceil_iff.2 b,j9 c f o⟩
+lemma gr {M r : ℕ} (i : 48 ≤ M) (f : (2:ℝ)^101 ≤ M)
+    (g : 2^M ≤ r) : 2^48 ≤ r ∧ (2:ℝ)^100 ≤ þ (r:ℝ) := by
+  let c := eU (by decide : 0<(2:ℕ)) i
+  let d : (1:ℝ)/2 ≤ þ 2 := by
+    let h := cI (by norm_num : (0:ℝ)<(2:ℝ)⁻¹)
     rw [Real.log_inv] at h
     norm_num at h
     linarith
-  have compare : ((2:ℝ)^M) ≤ (r:ℝ) := by exact_mod_cast hg
-  have logCmp := Real.log_le_log (by positivity) compare
-  rw [Real.log_pow] at logCmp
-  have cost := mul_le_mul_of_nonneg_left lower (show (0:ℝ)≤M by positivity)
-  exact ⟨bound.trans hg,by linarith only [hM',logCmp,cost]⟩
-
-lemma histogram_log_threshold {r : ℕ} (hg : 2^(2^102) ≤ r) :
-    2^48 ≤ r ∧ (2:ℝ)^100 ≤ Real.log (r:ℝ) :=
-  histogram_log_threshold_aux (M:=2^102) (by norm_num) (by norm_num) hg
-end Erdos13ColumnModulo
+  let b : ((2:ℝ)^M) ≤ (r:ℝ) := by exact_mod_cast g
+  let a := aV (by positivity) b
+  rw [bE] at a
+  let e := Ĉ d (show (0:ℝ)≤ M by positivity)
+  grind
+lemma i5 {r : ℕ} (a : 2^(2^102) ≤ r) :
+    2^48 ≤ r ∧ (2:ℝ)^100 ≤ þ (r:ℝ) :=
+  gr (M:=2^102) (by norm_num) (by norm_num) a
+end Θ
 end
 section
-namespace Erdos13CoprimeSieve
-open Finset Real Erdos13ColumnModulo
-
-private lemma den_exp (w : ℕ) : 2*sieveDen w ≤ (2:ℝ)^(max 12 w) := by
-  have lg := log_le_sub_one_of_pos (show (0:ℝ)<2*w+2 by positivity)
-  have large (j : ℕ) (hj : 12≤j) : 128*j+144 ≤ 2^j := by
+namespace Φ
+open Finset Real Θ
+lemma i0 (w) : 2*Ć w ≤ (2:ℝ)^(max 12 w) := by
+  let e := log_le_sub_one_of_pos (show (0:ℝ)<2*w+2 by positivity)
+  let a (j : ℕ) (hj : 12≤ j) : 128*j+144 ≤ 2^j := by
     induction j, hj using Nat.le_induction with
     | base => norm_num
     | succ j hj ih =>
       rw [Nat.pow_succ]
       omega
-  have wm := le_max_right 12 w
-  have h := large (max 12 w) (le_max_left ..)
-  have h' : 128*w+144 ≤ 2^(max 12 w) := by omega
-  have c : 128*(w:ℝ)+144 ≤ (2:ℝ)^max 12 w := by exact_mod_cast h'
-  dsimp [sieveDen]; linarith
-
-private lemma sqrt_gap {r w : ℕ} (hr : 2^48≤r) (good : 2^(4*w)≤r) :
-    2*sieveDen w*2^w ≤ (r.sqrt:ℝ) := by
+  let d := le_max_right 12 w
+  let h := a (max 12 w) (le_max_left ..)
+  let b : 128*w+144 ≤ 2^(max 12 w) := by omega
+  let c : 128*(w:ℝ)+144 ≤ (2:ℝ)^max 12 w := by exact_mod_cast b
+  dsimp [Ć]; linarith
+lemma jL {r w : ℕ} (g : 2^48≤ r) (b : 2^(4*w)≤ r) :
+    2*Ć w*2^w ≤ (r.sqrt:ℝ) := by
   let h := max 12 w
-  have hw : (2:ℕ)^w ≤ 2^h := Nat.pow_le_pow_right (by norm_num) (le_max_right ..)
-  have hf : 2^(4*h) ≤ r := by
-    rcases le_total w 12 with e|e
-    · simpa [h,max_eq_left e] using hr
-    · simpa [h,max_eq_right e] using good
-  have square : (2^h*2^h)^2 ≤ r := by
-    convert hf using 1
-    rw [←Nat.pow_add,←Nat.pow_mul]
+  let d : (2:ℕ)^w ≤ 2^h := eU (by norm_num) (le_max_right ..)
+  let f : 2^(4*h) ≤ r := by grind
+  let a : (2^h*2^h)^2 ≤ r := by
+    convert f using 1
+    rw [← Nat.pow_add,← Nat.pow_mul]
     congr 1; omega
-  have sq := Nat.le_sqrt.mpr (by simpa [sq] using square)
-  have hw' : (2:ℝ)^w ≤ (2:ℝ)^h := by exact_mod_cast hw
-  have prod := mul_le_mul (den_exp w) hw' (by positivity) (by positivity)
-  exact prod.trans (by exact_mod_cast sq)
-
-private lemma den_loss {r w : ℕ} (hr : 2^48≤r) (good : 2^(4*w)≤r) :
-    80*sieveDen w ≤ 10000*(1+log (log (r:ℝ))) := by
-  have log2 : (1:ℝ)/2 ≤ log 2 := by linarith [Real.log_two_gt_d9]
-  have log2' : log 2 ≤ 1 := by linarith [Real.log_two_lt_d9]
-  have lw := Real.log_le_log (x:=(2:ℝ)^(4*w)) (y:=(r:ℝ)) (by positivity) (by exact_mod_cast good)
-  have lr := Real.log_le_log (x:=(2:ℝ)^48) (y:=(r:ℝ)) (by positivity) (by exact_mod_cast hr)
-  rw [Real.log_pow] at lw lr
-  push_cast at lw lr
-  have t : 2 ≤ log (r:ℝ) := by linarith
-  have col : 2*(w:ℝ)+2 ≤ 2*log (r:ℝ) := by
-    nlinarith [mul_le_mul_of_nonneg_left log2 (Nat.cast_nonneg (α:=ℝ) w)]
-  have logBound := Real.log_le_log (by positivity) col
-  rw [Real.log_mul (by norm_num) (by linarith)] at logBound
-  have nonneg := log_nonneg (x:=log (r:ℝ)) (by linarith)
-  dsimp [sieveDen]
+  let sq := Nat.le_sqrt.2 (by simpa [sq] using a)
+  let c : (2:ℝ)^w ≤ (2:ℝ)^h := by exact_mod_cast d
+  let prod := mul_le_mul (i0 w) c (by positivity) (by positivity)
+  exact (ň prod (by exact_mod_cast sq))
+lemma k1 {r w : ℕ} (h : 2^48≤ r) (c : 2^(4*w)≤ r) :
+    80*Ć w ≤ 10000*(1+þ (þ (r:ℝ))) := by
+  let b : (1:ℝ)/2 ≤ þ 2 := by linarith [Real.log_two_gt_d9]
+  let d : þ 2 ≤ 1 := by linarith [Real.log_two_lt_d9]
+  let g := aV (x:=(2:ℝ)^(4*w)) (y:=(r:ℝ)) (by positivity) (by exact_mod_cast c)
+  let f := aV (x:=(2:ℝ)^48) (y:=(r:ℝ)) (by positivity) (by exact_mod_cast h)
+  rw [bE] at g f
+  push_cast at g f
+  let e : 2*(w:ℝ)+2 ≤ 2*þ (r:ℝ) := by
+    nlinarith [Ĉ b (cG (α:=ℝ) w)]
+  let a := aV (by positivity) e
+  rw [kM (by norm_num) (by linarith)] at a
+  let j := log_nonneg (x:=þ (r:ℝ)) (by linarith)
+  dsimp [Ć]
   linarith
-
-lemma select_separated (S : Finset ℕ) :
-    ∃ I ⊆ S, (∀ i∈I,∀ j∈I,i<j → i+40≤j) ∧ S.card≤40*I.card := by
-  let F (b : ℕ) := S.filter (fun n => n%40=b)
-  have both : S.card = ∑ b∈range 40,(F b).card :=
-    card_eq_sum_card_fiberwise (fun x hx => mem_range.mpr (Nat.mod_lt x (by decide)))
-  have ex : ∃ b ∈ range 40,S.card ≤ 40*(F b).card := by
+lemma jY (S : Ψ ℕ) :
+    ∃ I ⊆ S, (∀ i∈I,∀ j∈I,i<j → i+40≤ j) ∧ #S≤40*#I := by
+  let F (b : ℕ) := (Ů (λ n ↦ n%40=b) S)
+  let a : #S = ∑ b∈ś 40,#(F b) :=
+    card_eq_sum_card_fiberwise (λ x hx ↦ Ō.2 (á x (by decide)))
+  let f : ∃ b ∈ ś 40,#S ≤ 40*#(F b) := by
     by_contra! fail
-    have h := sum_lt_sum_of_nonempty (s:=range 40) (show (range 40).Nonempty from ⟨0,by simp⟩) fail
-    rw [←mul_sum,←both] at h
+    let h := sum_lt_sum_of_nonempty (s:=ś 40) (show (ř (ś 40)) from ⟨0,by simp⟩) fail
+    rw [← ō,← a] at h
     simp at h
-  obtain ⟨b,_,hi⟩ := ex
-  refine ⟨F b,filter_subset _ _,?_,hi⟩
-  intro i im j jm lt
-  have ei := (mem_filter.mp im).2
-  have ej := (mem_filter.mp jm).2
-  omega
-
-theorem good_pivot_histogram {r a : ℕ} (hr : 2^48≤r)
-    (good : 2^(4*(restrictedPrimes (2*r) a).card)≤r) :
-    histogramGood a r (r.sqrt+1) (histogramLoss 10000 r) := by
-  classical
-  let w := (restrictedPrimes (2*r) a).card
-  have sq := sqrt_gap hr good
-  change 2*sieveDen w*2^w ≤ (r.sqrt:ℝ) at sq
-  have loss := den_loss hr good
-  change 80*sieveDen w ≤ 10000*(1+log (log (r:ℝ))) at loss
-  have count (v L : ℕ) (endp : v+L ≤ 2*r) (length : r.sqrt ≤ L) :
-      (L:ℝ) ≤ 2*sieveDen w*(unitsIn a v L).card :=
-    units_count_finite _ _ _ _ endp (sq.trans (by exact_mod_cast length))
+  let ⟨b,_,e⟩ := f
+  refine ⟨F b,Ä _ _,?_,e⟩
+  intro i c j d lt
+  grind
+lemma eW {r a : ℕ} (q : 2^48≤ r)
+    (e : 2^(4*#(Ę (2*r) a))≤ r) :
+    ao a r (r.sqrt+1) (ő 10000 r) := by
+  let w := #(Ę (2*r) a)
+  let c (v L : ℕ) (b : v+L ≤ 2*r) (A : r.sqrt ≤ L) :
+      (L:ℝ) ≤ 2*Ć w*#(ľ a v L) :=
+    gq _ _ _ _ b (ň (jL q e) (by exact_mod_cast A))
   constructor
   · let v := r+39
     let L := r-39
-    have endp : v+L=2*r := by dsimp [v,L]; omega
-    have length : r.sqrt ≤ L := by
-      have h := Nat.sqrt_le r
-      have lo : 40 ≤ r.sqrt := Nat.le_sqrt.mpr (by omega)
-      have sq2 := Nat.mul_le_mul_right r.sqrt (show 2 ≤ r.sqrt by omega)
-      dsimp [L]; omega
-    have ud := count v L endp.le length
-    have pos : 0 < (unitsIn a v L).card := by
-      by_contra! zero
-      simp [Nat.le_zero.mp zero] at ud
-      dsimp [L] at ud
+    let b : v+L=2*r := by omega
+    let A : r.sqrt ≤ L := by
+      let h := Nat.sqrt_le r
+      let lo : 40 ≤ r.sqrt := Nat.le_sqrt.2 (by omega)
+      let t := Õ r.sqrt (show 2 ≤ r.sqrt by omega)
       omega
-    obtain ⟨g, hg⟩ := card_pos.mp pos
-    obtain ⟨hm,cop⟩ := mem_filter.mp hg
-    obtain ⟨lo,hi⟩ := mem_Ioc.mp hm
-    exact ⟨g,by dsimp [v] at lo; omega,hi.trans_eq endp,cop⟩
-  · intro T lo hi
-    have ud := count 0 T (by omega) (by omega)
-    obtain ⟨I,sub,sep,size⟩ := select_separated (unitsIn a 0 T)
-    apply histogramUnits_of_real 10000 I _ sep
-    · have size' : ((unitsIn a 0 T).card:ℝ) ≤ 40*I.card := by exact_mod_cast size
-      have W := den_pos w
-      nlinarith [mul_le_mul_of_nonneg_left size' W.le,
-        mul_le_mul_of_nonneg_left loss (Nat.cast_nonneg (α:=ℝ) I.card)]
-    · intro i hi
-      obtain ⟨hm,cop⟩ := mem_filter.mp (sub hi)
-      exact ⟨(mem_Ioc.mp hm).1, by simpa using (mem_Ioc.mp hm).2,cop⟩
-end Erdos13CoprimeSieve
+    let n := c v L b.le A
+    let pos : 0 < #(ľ a v L) := by
+      by_contra! zero
+      simp [Nat.le_zero.1 zero] at n
+      dsimp [L] at n
+      omega
+    let ⟨g, s⟩ := card_pos.1 pos
+    let ⟨m,j⟩ := Ŋ.1 s
+    let ⟨lo,l⟩ := ų.1 m
+    exact ⟨g,by dsimp [v] at lo; omega,l.trans_eq b,j⟩
+  · intro T lo l
+    let n := c 0 T (by omega) (by omega)
+    let ⟨I,p,o,k⟩ := jY (ľ a 0 T)
+    apply jg 10000 I _ o
+    · let f : (#(ľ a 0 T):ℝ) ≤ 40*#I := by exact_mod_cast k
+      nlinarith [Ĉ f (em w).le,
+        Ĉ (k1 q e) (cG (α:=ℝ) #I)]
+    · intro i l
+      let ⟨m,j⟩ := Ŋ.1 (p l)
+      exact ⟨(ų.1 m).1, by simpa using (ų.1 m).2,j⟩
+end Φ
 end
 section
-namespace Erdos13LargeArity
-open Finset Filter Erdos13ColumnModulo Erdos13CoprimeSieve
-
-theorem bound_of_parameters {r : ℕ} (big : 2^48 ≤ r)
-    (params : 128 ≤ r ∧ 0<histogramLoss 10000 r ∧ 4 ≤ r.sqrt+1 ∧
-      r ≤ (r.sqrt+1)*(r.sqrt+1) ∧ 128*((r.sqrt+1)*2^(3072*histogramLoss 10000 r)) ≤ r)
-    (rare : ∀ N : ℕ, r^10*((Ioc 0 N).filter (fun a =>
-      r < 2^(4*(restrictedPrimes (2*r) a).card))).card ≤ N) :
-    ∃ C : ℝ, ∀ (N : ℕ) (A : Finset ℕ), A⊆Icc 1 N → FullColumns.Free r A →
-      (A.card : ℝ) ≤ (N : ℝ)/((r : ℝ)+1)+C := by
-  obtain ⟨hr,lp,ul,sq,scope⟩ := params
-  apply global_histogram (E:=0) hr lp le_rfl ul sq scope
-  intro N B sub bad
-  have inc : B ⊆ (Ioc 0 N).filter (fun a => r < 2^(4*(restrictedPrimes (2*r) a).card)) := by
-    intro a ha
-    obtain ⟨pos,upper⟩ := mem_Icc.mp (sub ha)
-    apply mem_filter.mpr
-    exact ⟨mem_Ioc.mpr ⟨pos,upper⟩,lt_of_not_ge (fun h => bad a ha (good_pivot_histogram big h))⟩
-  simpa using (Nat.mul_le_mul_left (r^10) (card_le_card inc)).trans (rare N)
-end Erdos13LargeArity
-end
-section
-namespace Erdos13LargeArity
-open Finset Erdos13ColumnModulo Erdos13CoprimeSieve
-
-theorem explicit_general (r : ℕ) (hr : 2^(2^102 : ℕ) ≤ r) :
-    ∃ C : ℝ, ∀ (N : ℕ) (A : Finset ℕ), A⊆Icc 1 N → FullColumns.Free r A →
-      (A.card : ℝ) ≤ (N : ℝ)/((r : ℝ)+1)+C := by
-  obtain ⟨big,lg⟩ := histogram_log_threshold hr
-  exact bound_of_parameters big (histogram_parameters_explicit big lg) (few_bad_pivots_of_large_log lg)
-end Erdos13LargeArity
+namespace a3
+open Finset Filter Θ Φ
+lemma jS {r : ℕ} (g : 2^48 ≤ r)
+    (b : 128 ≤ r ∧ 0<ő 10000 r ∧ 4 ≤ r.sqrt+1 ∧
+      r ≤ (r.sqrt+1)*(r.sqrt+1) ∧ 128*((r.sqrt+1)*2^(3072*ő 10000 r)) ≤ r)
+    (e : ∀ N : ℕ, r^10*((Ñ 0 N).filter (λ a ↦
+      r < 2^(4*#(Ę (2*r) a)))).card ≤ N) :
+    ∃ C : ℝ, ∀ (N : ℕ) (A : Ψ ℕ), A⊆À 1 N → Δ.è r A →
+      (#A : ℝ) ≤ (N : ℝ)/((r : ℝ)+1)+C := by
+  let ⟨n,l,m,sq,d⟩ := b
+  apply fM (E:=0) n l eN m sq d
+  intro N B i f
+  let j : B ⊆ (Ů (λ a ↦ r < 2^(4*#(Ę (2*r) a))) (Ñ 0 N)) := by
+    intro a k
+    let ⟨pos,c⟩ := Ű.1 (i k)
+    apply Ŋ.2
+    exact ⟨ų.2 ⟨pos,c⟩,lt_of_not_ge (λ h ↦ f a k (eW g h))⟩
+  simpa using (ň (È (r^10) (Å j)) (e N))
+open Finset Θ Φ
+lemma fp (r : ℕ) (c : 2^(2^102 : ℕ) ≤ r) :
+    ∃ C : ℝ, ∀ (N : ℕ) (A : Ψ ℕ), A⊆À 1 N → Δ.è r A →
+      (#A : ℝ) ≤ (N : ℝ)/((r : ℝ)+1)+C := by
+  let ⟨a,b⟩ := i5 c
+  exact jS a (g9 a b) (fu b)
+end a3
 end
 open Finset
-
-lemma OMA.R3H1.arity_zero (A : Finset ℕ)
-    (free : ∀ a ∈ A, ∀ (b : Fin 0 → ℕ), (∀ i, b i ∈ A) → (∀ i, a < b i) → ¬ (a ∣ ∑ i, b i)) :
+lemma OMA.a4.gM (A : Ψ ℕ)
+    (c : ∀ a ∈ A, ∀ (b : Fin 0 → ℕ), (∀ i, b i ∈ A) → (∀ i, a < b i) → ¬ (a ∣ ∑ i, b i)) :
     A = ∅ := by
   apply Finset.eq_empty_of_forall_notMem
-  intro a ha
-  exact free a ha (fun i => i.elim0) (fun i => i.elim0) (fun i => i.elim0) (by simp)
-
-lemma OMA.R3H1.arity_one (N : ℕ) (A : Finset ℕ) (sub : A ⊆ Icc 1 N)
-    (free : ∀ a ∈ A, ∀ (b : Fin 1 → ℕ), (∀ i, b i ∈ A) → (∀ i, a < b i) → ¬ (a ∣ ∑ i, b i)) :
-    A.card ≤ (N + 1) / 2 := by
-  have pos : ∀ a ∈ A, a ≠ 0 := fun a ha => by
-    have := (mem_Icc.mp (sub ha)).1
+  intro a d
+  exact c a d (λ i ↦ i.elim0) (λ i ↦ i.elim0) (λ i ↦ i.elim0) (by simp)
+lemma OMA.a4.fA (N) (A) (k : A ⊆ À 1 N)
+    (j : ∀ a ∈ A, ∀ (b : Fin 1 → ℕ), (∀ i, b i ∈ A) → (∀ i, a < b i) → ¬ (a ∣ ∑ i, b i)) :
+    #A ≤ (N + 1) / 2 := by
+  let pos : ∀ a ∈ A, a ≠ 0 := λ a d ↦ by
+    have := (Ű.1 (k d)).1
     omega
-  have odd : ∀ a ∈ A, ordCompl[2] a % 2 = 1 := fun a ha => by
-    have h := Nat.coprime_ordCompl Nat.prime_two (pos a ha)
-    exact Nat.odd_iff.mp (Nat.coprime_two_left.mp h)
-  have le : ∀ a ∈ A, ordCompl[2] a ≤ N := fun a ha =>
-    (Nat.ordCompl_le a 2).trans (mem_Icc.mp (sub ha)).2
-  have dvd_of : ∀ a ∈ A, ∀ b ∈ A, ordCompl[2] a = ordCompl[2] b →
+  let f : ∀ a ∈ A, ordCompl[2] a % 2 = 1 := λ a d ↦ by
+    let h := Nat.coprime_ordCompl Nat.prime_two (pos a d)
+    exact Nat.odd_iff.1 (Nat.coprime_two_left.1 h)
+  let le : ∀ a ∈ A, ordCompl[2] a ≤ N := λ a d ↦
+    (Nat.ordCompl_le a 2).trans (Ű.1 (k d)).2
+  let c : ∀ a ∈ A, ∀ b ∈ A, ordCompl[2] a = ordCompl[2] b →
       a.factorization 2 ≤ b.factorization 2 → a = b := by
-    intro a ha b hb hc hk
-    have hab : a ∣ b := by
-      rw [← Nat.ordProj_mul_ordCompl_eq_self a 2, ← Nat.ordProj_mul_ordCompl_eq_self b 2, hc]
-      exact Nat.mul_dvd_mul_right (Nat.pow_dvd_pow 2 hk) _
+    intro a d b g m l
+    let e : a ∣ b := by
+      rw [← kN a 2, ← kN b 2, m]
+      exact Nat.mul_dvd_mul_right (Nat.pow_dvd_pow 2 l) _
     by_contra hne
-    have hle := Nat.le_of_dvd (Nat.pos_of_ne_zero (pos b hb)) hab
-    exact free a ha (fun _ => b) (fun _ => hb) (fun _ => lt_of_le_of_ne hle hne) (by simpa using hab)
-  calc A.card ≤ (range ((N + 1) / 2)).card := by
-        apply card_le_card_of_injOn (fun a => ordCompl[2] a / 2)
-        · intro a ha
-          have h1 := odd a ha
-          have h2 := le a ha
-          simp only [coe_range, Set.mem_Iio]
+    let n := qc (ag (pos b g)) e
+    exact j a d (λ _ ↦ b) (λ _ ↦ g) (λ _ ↦ lt_of_le_of_ne n hne) (by simpa using e)
+  calc #A ≤ #(ś ((N + 1) / 2)) := by
+        apply qd (λ a ↦ ordCompl[2] a / 2)
+        · intro a d
+          let o := f a d
+          let p := le a d
+          simp [coe_range, Set.mem_Iio]
           omega
-        · intro a ha b hb hab
-          have h1 := odd a ha
-          have h2 := odd b hb
-          have hc : ordCompl[2] a = ordCompl[2] b := by
-            simp only at hab
-            omega
-          rcases le_total (a.factorization 2) (b.factorization 2) with hk | hk
-          · exact dvd_of a ha b hb hc hk
-          · exact (dvd_of b hb a ha hc.symm hk).symm
-    _ = (N + 1) / 2 := card_range _
-
-open Finset
-
--- Large excess rules out the exceptional arities. In the intermediate range,
--- the terminal bound for r+1 yields the bound for the factor two.
-private theorem screen_large_excess (cutoff : ℕ)
-(largeBound : ∀ (r : ℕ) (hr : cutoff ≤ r), ∃ C : ℝ, ∀ (N : ℕ) (A : Finset ℕ), A⊆Icc 1 N → FullColumns.Free r A →
-      (A.card : ℝ) ≤ (N : ℝ)/((r : ℝ)+1)+C)
-    : ∀ r : ℕ, ∃ K : ℕ, ∀ (m : ℕ) (A : Finset ℕ), A ⊆ Icc 1 ((r+1)*m) → (∀ a ∈ A, ∀ b : Fin r → ℕ, (∀ i, b i ∈ A) → (∀ i, a < b i) → ¬a ∣ ∑ i, b i) →
-    m+K < A.card → 3 ≤ r ∧ r < cutoff ∧ 2*(Ioc (r*m) ((r+1)*m) ∩ A).card ≤ m ∧ (r+1)*(Ioc (r*m) ((r+1)*m) ∩ A).card ≤ 2*m := by
+        · intro a d b g e
+          let o := f a d
+          let p := f b g
+          let m : ordCompl[2] a = ordCompl[2] b := by grind
+          rcases le_total (a.factorization 2) (b.factorization 2) with l | l
+          · exact c a d b g m l
+          · exact (c b g a d m.symm l).symm
+    _ = (N + 1) / 2 := bG _
+lemma fP (f : ℕ)
+(g : ∀ (r : ℕ) (n : f ≤ r), ∃ C : ℝ, ∀ (N : ℕ) (A : Ψ ℕ), A⊆À 1 N → Δ.è r A →
+      (#A : ℝ) ≤ (N : ℝ)/((r : ℝ)+1)+C)
+    : ∀ r : ℕ, ∃ K : ℕ, ∀ (m : ℕ) (A : Ψ ℕ), A ⊆ À 1 ((r+1)*m) → (∀ a ∈ A, ∀ b : Fin r → ℕ, (∀ i, b i ∈ A) → (∀ i, a < b i) → ¬a ∣ ∑ i, b i) →
+    m+K < #A → 3 ≤ r ∧ r < f ∧ 2*#(Ñ (r*m) ((r+1)*m) ∩ A) ≤ m ∧ (r+1)*#(Ñ (r*m) ((r+1)*m) ∩ A) ≤ 2*m := by
   intro r
-  by_cases small : r < 3
+  by_cases p : r < 3
   · interval_cases r
     · refine ⟨0, ?_⟩
-      intro m A sub free excess
-      have empty := OMA.R3H1.arity_zero A free
-      simp [empty] at excess
+      intro m A j d c
+      let v0 := OMA.a4.gM A d
+      simp [v0] at c
     · refine ⟨0, ?_⟩
-      intro m A sub free excess
-      have bound := OMA.R3H1.arity_one (2*m) A sub free
+      intro m A j d c
+      let e := OMA.a4.fA (2*m) A j d
       omega
-    · obtain ⟨K, hit⟩ := BedertTwoEstablished.two_summand_witness
+    · let ⟨K, q⟩ := a5.gH
       refine ⟨K, ?_⟩
-      intro m A sub free excess
-      obtain ⟨a, ha, b, hb, dvd⟩ := hit m A sub excess
-      exact False.elim (free a ha b (fun i => (hb i).1) (fun i => (hb i).2) dvd)
-  have hr : 3 ≤ r := by omega
-  by_cases large : cutoff ≤ r
-  · obtain ⟨C, bound⟩ := largeBound r large
-    obtain ⟨K, hK⟩ := exists_nat_gt C
+      intro m A j d c
+      let ⟨a, u, b, s, o⟩ := q m A j c
+      exact False.elim (d a u b (λ i ↦ (s i).1) (λ i ↦ (s i).2) o)
+  let n : 3 ≤ r := by omega
+  by_cases k : f ≤ r
+  · let ⟨C, e⟩ := g r k
+    let ⟨K, v⟩ := exists_nat_gt C
     refine ⟨K, ?_⟩
-    intro m A sub free excess
-    have H := bound ((r+1)*m) A sub free
-    have pos : (0:ℝ) < r+1 := by positivity
+    intro m A j d c
+    let H := e ((r+1)*m) A j d
+    let pos : (0:ℝ) < r+1 := by positivity
     push_cast at H
     rw [mul_div_cancel_left₀ _ pos.ne'] at H
-    have hex : (m:ℝ) + K < A.card := by exact_mod_cast excess
+    let t : (m:ℝ) + K < #A := by exact_mod_cast c
     exact False.elim (by linarith)
-  · obtain ⟨K, bound⟩ := Erdos13HalfOccupied.twice_terminal_bound r hr
+  · let ⟨K, e⟩ := a0.d1 r n
     refine ⟨K, ?_⟩
-    intro m A sub free excess
-    have h := le_of_not_gt (fun ht => (Nat.not_le_of_lt excess) (bound m A sub free ht))
-    have factor := Nat.mul_le_mul_right (Ioc (r*m) ((r+1)*m) ∩ A).card
+    intro m A j d c
+    let h := le_of_not_gt (λ ht ↦ (kE c) (e m A j d ht))
+    let l := Õ #(Ñ (r*m) ((r+1)*m) ∩ A)
       (show 4 ≤ r+1 by omega)
-    exact ⟨hr,lt_of_not_ge large,by omega,h⟩
-
+    exact ⟨n,lt_of_not_ge k,by omega,h⟩
 theorem OMA.solution : OMA.R_Erdos13_erdos_13_variants_general_R2.H1 :=
-  screen_large_excess _ Erdos13LargeArity.explicit_general
+  fP _ a3.fp

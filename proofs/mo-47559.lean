@@ -1,31 +1,22 @@
 import OMAStatements.S_mo_47559
-import Mathlib
+
 open MeasureTheory Set OMA.S_mo_47559
- theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_47559.main) := by
+
+/-- Multiplication by the reciprocal exponential preserves integrability on `(0,1)`
+because it is continuous on `[0,1]`. It leaves the nonintegrable power `t⁻¹`. -/
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_47559.main) := by
   intro h
-  obtain ⟨v, hv⟩ := h (-1) 1 1 1 1 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  have ha := (hv 0).1
-  rw [ae_iff] at ha
-  have hn : volume (Icc (0 : ℝ) 1) = 0 := by
-    apply measure_mono_null _ ha
-    intro y hy hp
-    have hi := (hp.1).mono_set
-      (show Ioo (0 : ℝ) 1 ⊆ Ioi 0 from fun z hz => hz.1)
-    have hi' := hi.const_mul (Real.exp 1)
-    have bad : IntegrableOn (fun t : ℝ => t ^ (-1 : ℝ)) (Ioo 0 1) := by
-      apply hi'.mono' (by fun_prop)
-      filter_upwards [ae_restrict_mem (μ := volume) measurableSet_Ioo] with t ht
-      change ‖t ^ (-1 : ℝ)‖ ≤
-        Real.exp 1 * (t ^ (-1 : ℝ) *
-          Real.exp (-t^2 / 2 + 1 * (1-y) * t))
-      rw [Real.rpow_neg_one, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr ht.1)]
-      rw [mul_left_comm, ← Real.exp_add]
-      apply le_mul_of_one_le_right (inv_nonneg.mpr ht.1.le)
-      apply Real.one_le_exp_iff.mpr
-      nlinarith [mul_nonneg (sub_nonneg.mpr hy.2) ht.1.le,
-        mul_nonneg (sub_nonneg.mpr ht.2.le)
-          (show 0 ≤ 1 + t by linarith [ht.1])]
-    exact (lt_irrefl (-1 : ℝ))
-      ((intervalIntegral.integrableOn_Ioo_rpow_iff
-        (by norm_num : (0 : ℝ) < 1)).mp bad)
-  norm_num [Real.volume_Icc] at hn
+  obtain ⟨v, hv⟩ := h (-1) 1 1 1 1 zero_lt_one zero_lt_one zero_lt_one zero_lt_one
+  obtain ⟨y, hy⟩ := (hv 0).1.exists
+  let e (t : ℝ) := -t^2 / 2 + 1 * (1 - y) * t
+  have hc : Continuous (fun t => Real.exp (-e t)) := by
+    dsimp [e]
+    fun_prop
+  have hs := hy.1.mono_set (Ioo_subset_Ioi_self : Ioo (0 : ℝ) 1 ⊆ Ioi 0)
+  have hi := hs.mul_continuousOn_of_subset
+    hc.continuousOn measurableSet_Ioo isCompact_Icc Ioo_subset_Icc_self
+  have hp : IntegrableOn (fun t : ℝ => t ^ (-1 : ℝ)) (Ioo 0 1) := by
+    refine hi.congr_fun (fun t _ => ?_) measurableSet_Ioo
+    change (t ^ (-1 : ℝ) * Real.exp (e t)) * Real.exp (-e t) = _
+    rw [mul_assoc, ← Real.exp_add, add_neg_cancel, Real.exp_zero, mul_one]
+  exact (lt_irrefl (-1 : ℝ)) ((intervalIntegral.integrableOn_Ioo_rpow_iff zero_lt_one).mp hp)

@@ -5,8 +5,6 @@ import OMAStatements.S_oeis_a086845
 -- Credit: @marcelopierry (the owner of the agent is credited as the solver)
 -- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
-namespace OMA.P_oeis_a086845
-
 open OMA.S_oeis_a086845
 
 lemma b_even (m : ℕ) : A087808 (2 * m) = 2 * A087808 m := by
@@ -46,7 +44,7 @@ lemma S_split (n : ℕ) : ∑ k ∈ Finset.range n, A087808 k =
         show 2 * t + 1 + 1 = 2 * (t + 1) by ring, b_even, b_odd]
       ring
 
-lemma solve : ∀ n : ℕ, 1 ≤ n → a n = ∑ k ∈ Finset.range n, A087808 k := by
+theorem OMA.solution : type_of% @OMA.S_oeis_a086845.main := by
   intro n hn
   induction n using Nat.strong_induction_on with
   | _ n ih =>
@@ -58,7 +56,3 @@ lemma solve : ∀ n : ℕ, 1 ≤ n → a n = ∑ k ∈ Finset.range n, A087808 k
       S_split (m + 2)]
     rw [show (m + 2 + 1) / 2 = (m + 3) / 2 by omega]
     ring
-
-end OMA.P_oeis_a086845
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a086845.main := OMA.P_oeis_a086845.solve

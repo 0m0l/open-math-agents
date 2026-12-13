@@ -1,21 +1,17 @@
 import OMAStatements.S_mo_307234
-import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_mo_307234.main := by
   classical
   intro n hn hart ι D U K hD hU hK hKU hUD hd hclosed hc f hf
-  have outside (i : ι) : U i \ K i ⊆ D \ ⋃ j, K j := by
+  choose e he heq using fun i => hart (U i) (K i) (hU i) (hK i) (hKU i) (hc i) f (hf.mono (by
     intro x hx
     refine ⟨hUD i hx.1, ?_⟩
     intro hxK
     obtain ⟨j, hj⟩ := Set.mem_iUnion.mp hxK
     by_cases hij : i = j
     · subst j; exact hx.2 hj
-    · exact Set.disjoint_left.mp (hd i j hij) hx.1 (hKU j hj)
-  have ext (i : ι) : ∃ g, DifferentiableOn ℂ g (U i) ∧ Set.EqOn g f (U i \ K i) :=
-    hart (U i) (K i) (hU i) (hK i) (hKU i) (hc i) f (hf.mono (outside i))
-  choose e he heq using ext
-  let g : (Fin n → ℂ) → ℂ := fun x => if h : ∃ i, x ∈ U i then e h.choose x else f x
+    · exact Set.disjoint_left.mp (hd i j hij) hx.1 (hKU j hj)))
+  let g := fun x => if h : ∃ i, x ∈ U i then e h.choose x else f x
   have ge (i : ι) (x) (hx : x ∈ U i) : g x = e i x := by
     have hex : ∃ j, x ∈ U j := ⟨i, hx⟩
     have hi : hex.choose = i := by
@@ -46,3 +42,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_307234.main := by
     apply (hf.differentiableAt (hopen.mem_nhds hxout)).congr_of_eventuallyEq
     filter_upwards [hopen.mem_nhds hxout] with y hy
     exact gf hy
+

@@ -1,8 +1,8 @@
 import FormalConjectures.Wikipedia.RamseyNumbers
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
-import Mathlib.Data.Nat.Dist
 
-/-! A shared degree bound and transport of a clique prove the upper bound. -/
+/-! A triangle-free graph on nine vertices with independence number below four
+would have degree three at every vertex, in conflict with the degree-sum formula. -/
 
 -- SPDX-License-Identifier: Apache-2.0
 -- Adapted from joshuadc11 (PR #13396), following TheWaler (PR #142).
@@ -26,8 +26,7 @@ theorem OMA.solution : type_of% @RamseyNumbers.ramsey_number_three_four := by
   classical
   rw [classicalRamsey_eq_sInf]
   refine IsLeast.csInf_eq ⟨?_, fun n hn => by_contra fun hlt =>
-    (monotone_nat_of_le_succ (f := fun m => IsGraphRamsey m 3 4)
-      (fun m => IsGraphRamsey.succ m 3 4) (by omega : n ≤ 8) hn) G8 hG8⟩
+    (monotone_nat_of_le_succ (f := (IsGraphRamsey · 3 4)) (fun m => IsGraphRamsey.succ m 3 4) (by omega : n ≤ 8) hn) G8 hG8⟩
   have h6 : IsGraphRamsey 6 3 3 := by
     rintro K ⟨h, hc⟩
     have := degree_lt K h hc 0
@@ -41,13 +40,13 @@ theorem OMA.solution : type_of% @RamseyNumbers.ramsey_number_three_four := by
       obtain ⟨f, hf⟩ := Function.Embedding.exists_of_card_le_finset
         (α := Fin 6) (s := Gᶜ.neighborFinset v) (by simpa using h)
       refine h6 _ ⟨CliqueFree.comap (Embedding.comap f G).isContained hG, fun t ht => ?_⟩
-      have hle : (G.comap f)ᶜ.map f ≤ Gᶜ :=
-        (map_le_iff_le_comap _ _ _).2 fun _ _ ha =>
-          (Embedding.complEquiv (Embedding.comap f G)).map_adj_iff.2 ha
-      refine hGc _ ((ht.map.mono hle).insert (a := v) ?_)
-      intro w hw
-      obtain ⟨i, _, rfl⟩ := Finset.mem_map.mp hw
-      exact (Gᶜ.mem_neighborFinset _ _).1 (hf ⟨i, rfl⟩)
+      refine hGc _ (((ht.map (f := f)).mono ?_).insert (a := v) ?_)
+      · rw [map_le_iff_le_comap]
+        intro i j
+        simp [compl_adj, f.injective.ne_iff]
+      · intro w hw
+        rcases Finset.mem_map.mp hw with ⟨i, _, rfl⟩
+        simpa using hf ⟨i, rfl⟩
     rw [G.degree_compl, Fintype.card_fin] at hcu
     omega
   have hsum := G.sum_degrees_eq_twice_card_edges

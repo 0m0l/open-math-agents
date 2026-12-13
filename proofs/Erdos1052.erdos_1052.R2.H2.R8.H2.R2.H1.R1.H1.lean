@@ -1,82 +1,76 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R8_H2_R2_H1_R1
-import Mathlib
 
 /-!
-Each positive iteration of the prime-peeling map `peel` replaces a prime factor `p`
-with `p + 1` in strictly decreasing order while staying outside the excluded set.
-Induction on the step count yields the finite set `P` of peeled primes and the
-corresponding product balance.
+# Proof of Erdos1052.erdos_1052.R2.H2.R8.H2.R2.H1.R1.H1
+
+Induction on the iteration count `k` of `peel`, recording each strictly decreasing
+peeled prime `p` into the Finset `P` and maintaining the balance identity.
 -/
 
-theorem OMA.solution :
-    OMA.R_Erdos1052_erdos_1052_R2_H2_R8_H2_R2_H1_R1.H1 := by
+private lemma peel_zero_iter (f : ℕ × ℕ → ℕ × ℕ) (h0 : f (0, 0) = (0, 0)) :
+    ∀ k : ℕ, (f^[k]) (0, 0) = (0, 0) := by
+  intro k
+  induction k with
+  | zero => rfl
+  | succ k ih => rw [Function.iterate_succ_apply', ih, h0]
+
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R8_H2_R2_H1_R1.H1 := by
   dsimp only [OMA.R_Erdos1052_erdos_1052_R2_H2_R8_H2_R2_H1_R1.H1]
   set peel : ℕ × ℕ → ℕ × ℕ := fun s =>
     let p := (s.1.primeFactors \ {2, 3, 139}).sup id
-    if p = 0 then s
-    else if p < s.2 ∧ p ∉ ({5, 19, 23, 137, 151, 547, 4831, 9661} : Finset ℕ)
-    then (s.1 / p * (p + 1), p) else (0, 0) with hpeel_def
-  have hpeel_zero : ∀ k : ℕ, (peel^[k]) (0, 0) = (0, 0) := by
-    intro k
-    induction k with
-    | zero => rfl
-    | succ k ih =>
-      rw [Function.iterate_succ_apply', ih]
-      simp [hpeel_def]
-  intro n b k v hv hterm
+    if p = 0 then s else if p < s.2 ∧ p ∉ ({5, 19, 23, 137, 151, 547, 4831, 9661} : Finset ℕ)
+    then (s.1 / p * (p + 1), p) else (0, 0)
+  have hpeel0 : peel (0, 0) = (0, 0) := by
+    simp [peel]
+  intro n b k v hv
   induction k generalizing n b with
   | zero =>
-    simp only [Function.iterate_zero, id_eq] at hterm
-    refine ⟨∅, ?_, ?_⟩
-    · intro p hp
-      exact False.elim (Finset.notMem_empty p hp)
-    · simp [hterm]
+    intro h
+    simp only [Function.iterate_zero, id_eq] at h
+    refine ⟨∅, by simp, ?_⟩
+    simp [h]
   | succ k ih =>
-    rw [Function.iterate_succ_apply] at hterm
-    let S : Finset ℕ := n.primeFactors \ {2, 3, 139}
-    let p : ℕ := S.sup id
-    have hstep : peel (n, b) =
-        if p = 0 then (n, b)
-        else if p < b ∧ p ∉ ({5, 19, 23, 137, 151, 547, 4831, 9661} : Finset ℕ)
-        then (n / p * (p + 1), p) else (0, 0) := rfl
-    rw [hstep] at hterm
+    intro h
+    rw [Function.iterate_succ_apply] at h
+    dsimp only [peel] at h
+    set S := n.primeFactors \ {2, 3, 139}
+    set p := S.sup id
     by_cases hp0 : p = 0
-    · rw [if_pos hp0] at hterm
-      exact ih n b hterm
-    · rw [if_neg hp0] at hterm
+    · rw [if_pos hp0] at h
+      exact ih n b h
+    · rw [if_neg hp0] at h
       by_cases hcond : p < b ∧ p ∉ ({5, 19, 23, 137, 151, 547, 4831, 9661} : Finset ℕ)
-      · rw [if_pos hcond] at hterm
+      · rw [if_pos hcond] at h
         have hSne : S.Nonempty := by
-          by_contra hS
-          rw [Finset.not_nonempty_iff_eq_empty] at hS
-          exact hp0 (by simp [p, hS])
-        obtain ⟨q, hqS, hpq⟩ := Finset.exists_mem_eq_sup S hSne id
+          by_contra hempty
+          rw [Finset.not_nonempty_iff_eq_empty] at hempty
+          exact hp0 (by simp [p, hempty])
+        obtain ⟨q0, hq0S, hq0eq⟩ := Finset.exists_mem_eq_sup S hSne id
         have hpS : p ∈ S := by
-          simpa [p, hpq] using hqS
-        have hp_mem : p ∈ n.primeFactors := (Finset.mem_sdiff.mp hpS).1
-        have hp_not_core : p ∉ ({2, 3, 139} : Finset ℕ) := (Finset.mem_sdiff.mp hpS).2
-        have hp_prime : p.Prime := Nat.prime_of_mem_primeFactors hp_mem
-        have hp_dvd : p ∣ n := Nat.dvd_of_mem_primeFactors hp_mem
-        obtain ⟨P', hP'_props, hP'_bal⟩ := ih (n / p * (p + 1)) p hterm
-        have hp_not_in : p ∉ P' := fun h => lt_irrefl p (hP'_props p h).2.1
+          have : q0 = p := hq0eq.symm
+          rwa [← this]
+        have hp_pf : p ∈ n.primeFactors := (Finset.mem_sdiff.mp hpS).1
+        have hp_not1 : p ∉ ({2, 3, 139} : Finset ℕ) := (Finset.mem_sdiff.mp hpS).2
+        have hp_prime : p.Prime := (Nat.mem_primeFactors.mp hp_pf).1
+        have hp_dvd : p ∣ n := (Nat.mem_primeFactors.mp hp_pf).2.1
+        obtain ⟨P', hP'_prop, hP'_eq⟩ := ih (n / p * (p + 1)) p h
+        have hp_notP' : p ∉ P' := fun hp' => Nat.lt_irrefl p (hP'_prop p hp').2.1
         refine ⟨insert p P', ?_, ?_⟩
-        · intro r hr
-          rcases Finset.mem_insert.mp hr with rfl | hr'
+        · intro q hq
+          rcases Finset.mem_insert.mp hq with rfl | hqP'
           · refine ⟨hp_prime, hcond.1, ?_⟩
-            have h1 := hp_not_core
-            have h2 := hcond.2
-            simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at h1 h2 ⊢
-            omega
-          · obtain ⟨hr_prime, hr_lt, hr_not⟩ := hP'_props r hr'
-            exact ⟨hr_prime, lt_trans hr_lt hcond.1, hr_not⟩
-        · rw [Finset.prod_insert hp_not_in, Finset.prod_insert hp_not_in]
-          have hdiv : p * (n / p) = n := Nat.mul_div_cancel' hp_dvd
-          calc
-            n * ((p + 1) * ∏ x ∈ P', (x + 1))
-                = p * (n / p) * ((p + 1) * ∏ x ∈ P', (x + 1)) := by rw [hdiv]
-            _ = p * (n / p * (p + 1) * ∏ x ∈ P', (x + 1)) := by ring
-            _ = p * (v * ∏ x ∈ P', x) := congrArg (p * ·) hP'_bal
-            _ = v * (p * ∏ x ∈ P', x) := by ring
-      · rw [if_neg hcond, hpeel_zero k] at hterm
-        simp only at hterm
+            simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hp_not1 hcond ⊢
+            tauto
+          · have hq' := hP'_prop q hqP'
+            exact ⟨hq'.1, hq'.2.1.trans hcond.1, hq'.2.2⟩
+        · rw [Finset.prod_insert hp_notP', Finset.prod_insert hp_notP']
+          have hmul : p * (n / p) = n := Nat.mul_div_cancel' hp_dvd
+          calc n * ((p + 1) * ∏ q ∈ P', (q + 1))
+              = p * (n / p) * ((p + 1) * ∏ q ∈ P', (q + 1)) := by rw [hmul]
+            _ = p * (n / p * (p + 1) * ∏ q ∈ P', (q + 1)) := by ring
+            _ = p * (v * ∏ q ∈ P', q) := by rw [hP'_eq]
+            _ = v * (p * ∏ q ∈ P', q) := by ring
+      · rw [if_neg hcond] at h
+        change ((peel^[k]) (0, 0)).1 = v at h
+        have hz : ((peel^[k]) (0, 0)).1 = 0 := by rw [peel_zero_iter peel hpeel0 k]
         omega

@@ -74,6 +74,7 @@ private lemma dist_emb_eq_one_iff (p q : ℤ × ℤ) : dist (emb p) (emb q) = 1 
       exact_mod_cast h
     nlinarith [dist_nonneg (x := emb p) (y := emb q)]
 
+set_option maxHeartbeats 400000 in
 private lemma unit_circle_inter_mem_range {p₁ p₂ : ℤ × ℤ} (hne : p₁ ≠ p₂) {z : ℂ}
     (h1 : dist z (emb p₁) = 1) (h2 : dist z (emb p₂) = 1) :
     ∃ q : ℤ × ℤ, z = emb q ∧ Adj q p₁ ∧ Adj q p₂ := by
@@ -149,6 +150,10 @@ private lemma unit_circle_inter_mem_range {p₁ p₂ : ℤ × ℤ} (hne : p₁ �
     have hni : N ^ 2 ≤ 4 * N := by exact_mod_cast (by linarith : (N : ℝ) ^ 2 ≤ 4 * N)
     nlinarith
   have huxvy' : u * x + v * y = (N : ℝ) / 2 := by linarith
+  have h1N : (N : ℝ) * x = u * (u * x + v * y) - v * (u * y - v * x) := by rw [← huv]; ring
+  have h2N : (N : ℝ) * y = v * (u * x + v * y) + u * (u * y - v * x) := by rw [← huv]; ring
+  have hvv : Real.sqrt 3 * v = 3 * (b : ℝ) / 2 := by
+    dsimp [v]; rw [mul_div_assoc', mul_comm (b : ℝ), ← mul_assoc]; norm_num
   have hmem : ∃ q₀ : ℤ × ℤ, w = emb q₀ := by
     have hN14 : N = 1 ∨ N = 2 ∨ N = 3 ∨ N = 4 := by omega
     rcases hN14 with hN | hN | hN | hN
@@ -160,34 +165,26 @@ private lemma unit_circle_inter_mem_range {p₁ p₂ : ℤ × ℤ} (hne : p₁ �
       · have hcp : u * y - v * x = Real.sqrt 3 / 2 := by linarith
         refine ⟨(-b, a + b), Complex.ext ?_ ?_⟩
         · dsimp [emb, ω]
-          have h1' : (N : ℝ) * x = u * (u * x + v * y) - v * (u * y - v * x) := by rw [← huv]; ring
-          rw [huxvy', hcp, hN] at h1'
-          have hvv : Real.sqrt 3 * v = 3 * (b : ℝ) / 2 := by
-            dsimp [v]; rw [mul_div_assoc', mul_comm (b : ℝ), ← mul_assoc]; norm_num
+          have h1c := h1N; rw [huxvy', hcp, hN] at h1c
           simp
-          dsimp [u] at h1'
+          dsimp [u] at h1c
           linarith
         · dsimp [emb, ω]
-          have h2' : (N : ℝ) * y = v * (u * x + v * y) + u * (u * y - v * x) := by rw [← huv]; ring
-          rw [huxvy', hcp, hN] at h2'
+          have h2c := h2N; rw [huxvy', hcp, hN] at h2c
           simp
-          dsimp [u, v] at h2'
+          dsimp [u, v] at h2c
           linarith
       · have hcm : u * y - v * x = -Real.sqrt 3 / 2 := by linarith
         refine ⟨(a + b, -a), Complex.ext ?_ ?_⟩
         · dsimp [emb, ω]
-          have h1' : (N : ℝ) * x = u * (u * x + v * y) - v * (u * y - v * x) := by rw [← huv]; ring
-          rw [huxvy', hcm, hN] at h1'
-          have hvv : Real.sqrt 3 * v = 3 * (b : ℝ) / 2 := by
-            dsimp [v]; rw [mul_div_assoc', mul_comm (b : ℝ), ← mul_assoc]; norm_num
+          have h1c := h1N; rw [huxvy', hcm, hN] at h1c
           simp
-          dsimp [u] at h1'
+          dsimp [u] at h1c
           linarith
         · dsimp [emb, ω]
-          have h2' : (N : ℝ) * y = v * (u * x + v * y) + u * (u * y - v * x) := by rw [← huv]; ring
-          rw [huxvy', hcm, hN] at h2'
+          have h2c := h2N; rw [huxvy', hcm, hN] at h2c
           simp
-          dsimp [u, v] at h2'
+          dsimp [u, v] at h2c
           linarith
     · exfalso
       have h8 : (2 * a + b) ^ 2 + 3 * b ^ 2 = 8 := by dsimp [N] at hN; linarith
@@ -225,22 +222,18 @@ private lemma unit_circle_inter_mem_range {p₁ p₂ : ℤ × ℤ} (hne : p₁ �
           exact dvd_add h3dvd (dvd_mul_right 3 b))
         refine ⟨(i0, j0), Complex.ext ?_ ?_⟩
         · dsimp [emb, ω]
-          have h1' : (N : ℝ) * x = u * (u * x + v * y) - v * (u * y - v * x) := by rw [← huv]; ring
-          rw [huxvy', hcp, hN] at h1'
-          have hvv : Real.sqrt 3 * v = 3 * (b : ℝ) / 2 := by
-            dsimp [v]; rw [mul_div_assoc', mul_comm (b : ℝ), ← mul_assoc]; norm_num
+          have h1c := h1N; rw [huxvy', hcp, hN] at h1c
           have hi0r : 3 * (i0 : ℝ) = a - b := by exact_mod_cast hi0
           have hj0r : 3 * (j0 : ℝ) = a + 2 * b := by exact_mod_cast hj0
           simp
-          dsimp [u] at h1'
+          dsimp [u] at h1c
           linarith
         · dsimp [emb, ω]
-          have h2' : (N : ℝ) * y = v * (u * x + v * y) + u * (u * y - v * x) := by rw [← huv]; ring
-          rw [huxvy', hcp, hN] at h2'
+          have h2c := h2N; rw [huxvy', hcp, hN] at h2c
           have hj0r : 3 * (j0 : ℝ) = a + 2 * b := by exact_mod_cast hj0
           simp
-          dsimp [u, v] at h2'
-          linear_combination (h2' - (Real.sqrt 3 / 2) * hj0r) / 3
+          dsimp [u, v] at h2c
+          linear_combination (h2c - (Real.sqrt 3 / 2) * hj0r) / 3
       · have hcm : u * y - v * x = -Real.sqrt 3 / 2 := by linarith
         let i0 := (2 * a + b) / 3
         let j0 := (b - a) / 3
@@ -254,22 +247,18 @@ private lemma unit_circle_inter_mem_range {p₁ p₂ : ℤ × ℤ} (hne : p₁ �
           exact dvd_neg.mpr h3dvd)
         refine ⟨(i0, j0), Complex.ext ?_ ?_⟩
         · dsimp [emb, ω]
-          have h1' : (N : ℝ) * x = u * (u * x + v * y) - v * (u * y - v * x) := by rw [← huv]; ring
-          rw [huxvy', hcm, hN] at h1'
-          have hvv : Real.sqrt 3 * v = 3 * (b : ℝ) / 2 := by
-            dsimp [v]; rw [mul_div_assoc', mul_comm (b : ℝ), ← mul_assoc]; norm_num
+          have h1c := h1N; rw [huxvy', hcm, hN] at h1c
           have hi0r : 3 * (i0 : ℝ) = 2 * a + b := by exact_mod_cast hi0
           have hj0r : 3 * (j0 : ℝ) = b - a := by exact_mod_cast hj0
           simp
-          dsimp [u] at h1'
+          dsimp [u] at h1c
           linarith
         · dsimp [emb, ω]
-          have h2' : (N : ℝ) * y = v * (u * x + v * y) + u * (u * y - v * x) := by rw [← huv]; ring
-          rw [huxvy', hcm, hN] at h2'
+          have h2c := h2N; rw [huxvy', hcm, hN] at h2c
           have hj0r : 3 * (j0 : ℝ) = b - a := by exact_mod_cast hj0
           simp
-          dsimp [u, v] at h2'
-          linear_combination (h2' - (Real.sqrt 3 / 2) * hj0r) / 3
+          dsimp [u, v] at h2c
+          linear_combination (h2c - (Real.sqrt 3 / 2) * hj0r) / 3
     · have hcross0 : u * y - v * x = 0 := by
         have h0 : (2 * (u * y - v * x)) ^ 2 = 0 := by rw [hcross_sq, hN]; norm_num
         nlinarith
@@ -293,43 +282,30 @@ private lemma unit_circle_inter_mem_range {p₁ p₂ : ℤ × ℤ} (hne : p₁ �
       have hj0 : 2 * j0 = b := Int.mul_ediv_cancel' heven.2
       refine ⟨(i0, j0), Complex.ext ?_ ?_⟩
       · dsimp [emb, ω]
-        have h1' : (N : ℝ) * x = u * (u * x + v * y) - v * (u * y - v * x) := by rw [← huv]; ring
-        rw [huxvy', hcross0, hN] at h1'
+        have h1c := h1N; rw [huxvy', hcross0, hN] at h1c
         have hi0r : 2 * (i0 : ℝ) = a := by exact_mod_cast hi0
         have hj0r : 2 * (j0 : ℝ) = b := by exact_mod_cast hj0
         simp
-        dsimp [u] at h1'
+        dsimp [u] at h1c
         linarith
       · dsimp [emb, ω]
-        have h2' : (N : ℝ) * y = v * (u * x + v * y) + u * (u * y - v * x) := by rw [← huv]; ring
-        rw [huxvy', hcross0, hN] at h2'
+        have h2c := h2N; rw [huxvy', hcross0, hN] at h2c
         have hj0r : 2 * (j0 : ℝ) = b := by exact_mod_cast hj0
         simp
-        dsimp [v] at h2'
-        linear_combination (h2' - Real.sqrt 3 * hj0r) / 4
+        dsimp [v] at h2c
+        linear_combination (h2c - Real.sqrt 3 * hj0r) / 4
   obtain ⟨q₀, hq₀⟩ := hmem
-  refine ⟨p₁ + q₀, ?_, ?_, ?_⟩
-  · have hz' : z = emb p₁ + w := by ring
+  have hA : emb (p₁ + q₀) = z := by
+    have hz' : z = emb p₁ + w := by ring
     rw [hz', hq₀]
     dsimp [emb]
     push_cast
     ring
-  · rw [← dist_emb_eq_one_iff]
-    have hq' : emb (p₁ + q₀) = z := by
-      have hz' : z = emb p₁ + w := by ring
-      rw [hz', hq₀]
-      dsimp [emb]
-      push_cast
-      ring
-    rwa [hq']
-  · rw [← dist_emb_eq_one_iff]
-    have hq' : emb (p₁ + q₀) = z := by
-      have hz' : z = emb p₁ + w := by ring
-      rw [hz', hq₀]
-      dsimp [emb]
-      push_cast
-      ring
-    rwa [hq']
+  refine ⟨p₁ + q₀, hA.symm, ?_, ?_⟩
+  · rw [← dist_emb_eq_one_iff, hA]
+    exact h1
+  · rw [← dist_emb_eq_one_iff, hA]
+    exact h2
 
 def VZ : ℕ → Set (ℤ × ℤ)
   | 0 => {(0, 0), (1, 0)}
@@ -387,13 +363,15 @@ instance (s1 s2 : ℤ) (n : ℕ) : DecidablePred (Poly12 s1 s2 n) := fun _ => by
   dsimp [Poly12]
   infer_instance
 
+private lemma mod3_lt (n : ℕ) : n % 3 < 3 := Nat.mod_lt n (by decide)
+
 private lemma AJ_cases (n : ℕ) :
     let q : ℤ := (n : ℤ) / 3
     ((n : ℤ) = 3 * q ∧ A n = 2 * q ∧ J n = 2 * q ∧ A (n + 1) = 2 * q + 1 ∧ J (n + 1) = 2 * q + 1) ∨
     ((n : ℤ) = 3 * q + 1 ∧ A n = 2 * q + 1 ∧ J n = 2 * q + 1 ∧ A (n + 1) = 2 * q + 2 ∧ J (n + 1) = 2 * q + 1) ∨
     ((n : ℤ) = 3 * q + 2 ∧ A n = 2 * q + 2 ∧ J n = 2 * q + 1 ∧ A (n + 1) = 2 * q + 2 ∧ J (n + 1) = 2 * q + 2) := by
   dsimp only
-  have hmod : n % 3 < 3 := Nat.mod_lt n (by decide)
+  have hmod := mod3_lt n
   have hdiv : (n : ℤ) = 3 * ((n : ℤ) / 3) + (n % 3 : ℕ) := by omega
   dsimp [A, J]
   interval_cases hr : n % 3
@@ -410,6 +388,11 @@ private lemma adj_iff_coords (p q : ℤ × ℤ) :
   simp only [mem_insert_iff, mem_singleton_iff, Prod.ext_iff, Prod.fst_sub, Prod.snd_sub]
   omega
 
+private lemma adj_coord_box {p q : ℤ × ℤ} (h : Adj p q) :
+    -1 ≤ p.1 - q.1 ∧ p.1 - q.1 ≤ 1 ∧ -1 ≤ p.2 - q.2 ∧ p.2 - q.2 ≤ 1 := by
+  rw [adj_iff_coords] at h
+  rcases h with h | h | h | h | h | h <;> omega
+
 private lemma poly12_step_sound (s1 s2 : ℤ) (hs : (s1 = 0 ∧ s2 = 0) ∨ (s1 = 3 ∧ s2 = 1))
     {n : ℕ} (_hn : 2 ≤ n) {p q₁ q₂ : ℤ × ℤ} (hq₁ : Poly12 s1 s2 n q₁) (hq₂ : Poly12 s1 s2 n q₂)
     (hne : q₁ ≠ q₂) (ha1 : Adj p q₁) (ha2 : Adj p q₂) : Poly12 s1 s2 (n + 1) p := by
@@ -424,83 +407,71 @@ private lemma poly12_step_sound (s1 s2 : ℤ) (hs : (s1 = 0 ∧ s2 = 0) ∨ (s1 
   have hAJ := AJ_cases n
   have hg1 : 1 - A (n + 1) ≤ p.1 := by
     by_contra hbad
-    have hq1_eq : q₁.1 = p.1 + 1 := by
-      rcases hAJ with ⟨_, hA0, _, hA1, _⟩ | ⟨_, hA0, _, hA1, _⟩ | ⟨_, hA0, _, hA1, _⟩ <;> omega
-    have hq2_eq : q₂.1 = p.1 + 1 := by
-      rcases hAJ with ⟨_, hA0, _, hA1, _⟩ | ⟨_, hA0, _, hA1, _⟩ | ⟨_, hA0, _, hA1, _⟩ <;> omega
+    have hq : q₁.1 = p.1 + 1 ∧ q₂.1 = p.1 + 1 := by
+      constructor <;> rcases hAJ with ⟨_, a, _, b, _⟩ | ⟨_, a, _, b, _⟩ | ⟨_, a, _, b, _⟩ <;> omega
     have hy : (q₁.2 = p.2 ∧ q₂.2 = p.2 - 1) ∨ (q₁.2 = p.2 - 1 ∧ q₂.2 = p.2) := by
       rcases ha1 with h1 | h1 | h1 | h1 | h1 | h1 <;>
         rcases ha2 with h2 | h2 | h2 | h2 | h2 | h2 <;>
         (try omega) <;>
         exact absurd (Prod.ext (by omega) (by omega)) hne
-    rcases hAJ with ⟨_, hA0, hJ0, hA1, hJ1⟩ | ⟨_, hA0, hJ0, hA1, hJ1⟩ | ⟨_, hA0, hJ0, hA1, hJ1⟩ <;>
+    rcases hAJ with ⟨_, a, c, b, d⟩ | ⟨_, a, c, b, d⟩ | ⟨_, a, c, b, d⟩ <;>
       rcases hs with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> rcases hy with hy | hy <;> omega
   have hg2 : p.1 ≤ A (n + 1) + s1 := by
     by_contra hbad
-    have hq1_eq : q₁.1 = p.1 - 1 := by
-      rcases hAJ with ⟨_, hA0, _, hA1, _⟩ | ⟨_, hA0, _, hA1, _⟩ | ⟨_, hA0, _, hA1, _⟩ <;> omega
-    have hq2_eq : q₂.1 = p.1 - 1 := by
-      rcases hAJ with ⟨_, hA0, _, hA1, _⟩ | ⟨_, hA0, _, hA1, _⟩ | ⟨_, hA0, _, hA1, _⟩ <;> omega
+    have hq : q₁.1 = p.1 - 1 ∧ q₂.1 = p.1 - 1 := by
+      constructor <;> rcases hAJ with ⟨_, a, _, b, _⟩ | ⟨_, a, _, b, _⟩ | ⟨_, a, _, b, _⟩ <;> omega
     have hy : (q₁.2 = p.2 ∧ q₂.2 = p.2 + 1) ∨ (q₁.2 = p.2 + 1 ∧ q₂.2 = p.2) := by
       rcases ha1 with h1 | h1 | h1 | h1 | h1 | h1 <;>
         rcases ha2 with h2 | h2 | h2 | h2 | h2 | h2 <;>
         (try omega) <;>
         exact absurd (Prod.ext (by omega) (by omega)) hne
-    rcases hAJ with ⟨_, hA0, hJ0, hA1, hJ1⟩ | ⟨_, hA0, hJ0, hA1, hJ1⟩ | ⟨_, hA0, hJ0, hA1, hJ1⟩ <;>
+    rcases hAJ with ⟨_, a, c, b, d⟩ | ⟨_, a, c, b, d⟩ | ⟨_, a, c, b, d⟩ <;>
       rcases hs with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> rcases hy with hy | hy <;> omega
   have hg3 : -(J (n + 1) + s2) ≤ p.2 := by
     by_contra hbad
-    have hq1_eq : q₁.2 = p.2 + 1 := by
-      rcases hAJ with ⟨_, _, hJ0, _, hJ1⟩ | ⟨_, _, hJ0, _, hJ1⟩ | ⟨_, _, hJ0, _, hJ1⟩ <;> omega
-    have hq2_eq : q₂.2 = p.2 + 1 := by
-      rcases hAJ with ⟨_, _, hJ0, _, hJ1⟩ | ⟨_, _, hJ0, _, hJ1⟩ | ⟨_, _, hJ0, _, hJ1⟩ <;> omega
+    have hq : q₁.2 = p.2 + 1 ∧ q₂.2 = p.2 + 1 := by
+      constructor <;> rcases hAJ with ⟨_, _, c, _, d⟩ | ⟨_, _, c, _, d⟩ | ⟨_, _, c, _, d⟩ <;> omega
     have hx : (q₁.1 = p.1 ∧ q₂.1 = p.1 - 1) ∨ (q₁.1 = p.1 - 1 ∧ q₂.1 = p.1) := by
       rcases ha1 with h1 | h1 | h1 | h1 | h1 | h1 <;>
         rcases ha2 with h2 | h2 | h2 | h2 | h2 | h2 <;>
         (try omega) <;>
         exact absurd (Prod.ext (by omega) (by omega)) hne
-    rcases hAJ with ⟨_, hA0, hJ0, hA1, hJ1⟩ | ⟨_, hA0, hJ0, hA1, hJ1⟩ | ⟨_, hA0, hJ0, hA1, hJ1⟩ <;>
+    rcases hAJ with ⟨_, a, c, b, d⟩ | ⟨_, a, c, b, d⟩ | ⟨_, a, c, b, d⟩ <;>
       rcases hs with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> rcases hx with hx | hx <;> omega
   have hg4 : p.2 ≤ J (n + 1) + s2 := by
     by_contra hbad
-    have hq1_eq : q₁.2 = p.2 - 1 := by
-      rcases hAJ with ⟨_, _, hJ0, _, hJ1⟩ | ⟨_, _, hJ0, _, hJ1⟩ | ⟨_, _, hJ0, _, hJ1⟩ <;> omega
-    have hq2_eq : q₂.2 = p.2 - 1 := by
-      rcases hAJ with ⟨_, _, hJ0, _, hJ1⟩ | ⟨_, _, hJ0, _, hJ1⟩ | ⟨_, _, hJ0, _, hJ1⟩ <;> omega
+    have hq : q₁.2 = p.2 - 1 ∧ q₂.2 = p.2 - 1 := by
+      constructor <;> rcases hAJ with ⟨_, _, c, _, d⟩ | ⟨_, _, c, _, d⟩ | ⟨_, _, c, _, d⟩ <;> omega
     have hx : (q₁.1 = p.1 ∧ q₂.1 = p.1 + 1) ∨ (q₁.1 = p.1 + 1 ∧ q₂.1 = p.1) := by
       rcases ha1 with h1 | h1 | h1 | h1 | h1 | h1 <;>
         rcases ha2 with h2 | h2 | h2 | h2 | h2 | h2 <;>
         (try omega) <;>
         exact absurd (Prod.ext (by omega) (by omega)) hne
-    rcases hAJ with ⟨_, hA0, hJ0, hA1, hJ1⟩ | ⟨_, hA0, hJ0, hA1, hJ1⟩ | ⟨_, hA0, hJ0, hA1, hJ1⟩ <;>
+    rcases hAJ with ⟨_, a, c, b, d⟩ | ⟨_, a, c, b, d⟩ | ⟨_, a, c, b, d⟩ <;>
       rcases hs with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> rcases hx with hx | hx <;> omega
   have hg5 : 1 - A (n + 1) ≤ p.1 + p.2 := by
     by_contra hbad
-    have hq1_eq : q₁.1 + q₁.2 = p.1 + p.2 + 1 := by
-      rcases hAJ with ⟨_, hA0, _, hA1, _⟩ | ⟨_, hA0, _, hA1, _⟩ | ⟨_, hA0, _, hA1, _⟩ <;> omega
-    have hq2_eq : q₂.1 + q₂.2 = p.1 + p.2 + 1 := by
-      rcases hAJ with ⟨_, hA0, _, hA1, _⟩ | ⟨_, hA0, _, hA1, _⟩ | ⟨_, hA0, _, hA1, _⟩ <;> omega
+    have hq : q₁.1 + q₁.2 = p.1 + p.2 + 1 ∧ q₂.1 + q₂.2 = p.1 + p.2 + 1 := by
+      constructor <;> rcases hAJ with ⟨_, a, _, b, _⟩ | ⟨_, a, _, b, _⟩ | ⟨_, a, _, b, _⟩ <;> omega
     have hxy : (q₁.1 = p.1 + 1 ∧ q₁.2 = p.2 ∧ q₂.1 = p.1 ∧ q₂.2 = p.2 + 1) ∨
         (q₁.1 = p.1 ∧ q₁.2 = p.2 + 1 ∧ q₂.1 = p.1 + 1 ∧ q₂.2 = p.2) := by
       rcases ha1 with h1 | h1 | h1 | h1 | h1 | h1 <;>
         rcases ha2 with h2 | h2 | h2 | h2 | h2 | h2 <;>
         (try omega) <;>
         exact absurd (Prod.ext (by omega) (by omega)) hne
-    rcases hAJ with ⟨_, hA0, hJ0, hA1, hJ1⟩ | ⟨_, hA0, hJ0, hA1, hJ1⟩ | ⟨_, hA0, hJ0, hA1, hJ1⟩ <;>
+    rcases hAJ with ⟨_, a, c, b, d⟩ | ⟨_, a, c, b, d⟩ | ⟨_, a, c, b, d⟩ <;>
       rcases hs with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> rcases hxy with hxy | hxy <;> omega
   have hg6 : p.1 + p.2 ≤ A (n + 1) + s1 := by
     by_contra hbad
-    have hq1_eq : q₁.1 + q₁.2 = p.1 + p.2 - 1 := by
-      rcases hAJ with ⟨_, hA0, _, hA1, _⟩ | ⟨_, hA0, _, hA1, _⟩ | ⟨_, hA0, _, hA1, _⟩ <;> omega
-    have hq2_eq : q₂.1 + q₂.2 = p.1 + p.2 - 1 := by
-      rcases hAJ with ⟨_, hA0, _, hA1, _⟩ | ⟨_, hA0, _, hA1, _⟩ | ⟨_, hA0, _, hA1, _⟩ <;> omega
+    have hq : q₁.1 + q₁.2 = p.1 + p.2 - 1 ∧ q₂.1 + q₂.2 = p.1 + p.2 - 1 := by
+      constructor <;> rcases hAJ with ⟨_, a, _, b, _⟩ | ⟨_, a, _, b, _⟩ | ⟨_, a, _, b, _⟩ <;> omega
     have hxy : (q₁.1 = p.1 - 1 ∧ q₁.2 = p.2 ∧ q₂.1 = p.1 ∧ q₂.2 = p.2 - 1) ∨
         (q₁.1 = p.1 ∧ q₁.2 = p.2 - 1 ∧ q₂.1 = p.1 - 1 ∧ q₂.2 = p.2) := by
       rcases ha1 with h1 | h1 | h1 | h1 | h1 | h1 <;>
         rcases ha2 with h2 | h2 | h2 | h2 | h2 | h2 <;>
         (try omega) <;>
         exact absurd (Prod.ext (by omega) (by omega)) hne
-    rcases hAJ with ⟨_, hA0, hJ0, hA1, hJ1⟩ | ⟨_, hA0, hJ0, hA1, hJ1⟩ | ⟨_, hA0, hJ0, hA1, hJ1⟩ <;>
+    rcases hAJ with ⟨_, a, c, b, d⟩ | ⟨_, a, c, b, d⟩ | ⟨_, a, c, b, d⟩ <;>
       rcases hs with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> rcases hxy with hxy | hxy <;> omega
   have hg7 : 1 - ((n + 1 : ℕ) : ℤ) ≤ 2 * p.1 + p.2 := by
     by_contra hbad
@@ -738,9 +709,7 @@ private lemma W2_eq_poly12 : W 2 = {p | Poly12 3 1 2 p} := by
     have hq1_b : 0 ≤ q₁.1 ∧ q₁.1 ≤ 4 ∧ q₁.2 = 0 := by
       simp only [W0_fin, Finset.mem_insert, Finset.mem_singleton] at hq₁
       rcases hq₁ with rfl | rfl | rfl | rfl | rfl <;> omega
-    have ha1_b : -1 ≤ p.1 - q₁.1 ∧ p.1 - q₁.1 ≤ 1 ∧ -1 ≤ p.2 - q₁.2 ∧ p.2 - q₁.2 ≤ 1 := by
-      rw [adj_iff_coords] at ha1
-      rcases ha1 with h | h | h | h | h | h <;> omega
+    have ha1_b := adj_coord_box ha1
     rw [mem_box2_iff]
     omega
   have hW2 : W 2 = (stepFin (stepFin W0_fin) : Set (ℤ × ℤ)) := by
@@ -749,9 +718,7 @@ private lemma W2_eq_poly12 : W 2 = {p | Poly12 3 1 2 p} := by
     intro p ⟨q₁, hq₁, _, _, _, ha1, _⟩
     have hdec1 : ∀ q ∈ stepFin W0_fin, -3 ≤ q.1 ∧ q.1 ≤ 6 ∧ -3 ≤ q.2 ∧ q.2 ≤ 3 := by decide
     have hq1_b := hdec1 q₁ hq₁
-    have ha1_b : -1 ≤ p.1 - q₁.1 ∧ p.1 - q₁.1 ≤ 1 ∧ -1 ≤ p.2 - q₁.2 ∧ p.2 - q₁.2 ≤ 1 := by
-      rw [adj_iff_coords] at ha1
-      rcases ha1 with h | h | h | h | h | h <;> omega
+    have ha1_b := adj_coord_box ha1
     rw [mem_box2_iff]
     omega
   rw [hW2]
@@ -779,9 +746,7 @@ private lemma VZ2_eq_poly12 : VZ 2 = {p | Poly12 0 0 2 p} := by
     have hq1_b : -3 ≤ q₁.1 ∧ q₁.1 ≤ 3 ∧ -3 ≤ q₁.2 ∧ q₁.2 ≤ 3 := by
       simp only [V0_fin, Finset.mem_insert, Finset.mem_singleton] at hq₁
       rcases hq₁ with rfl | rfl <;> omega
-    have ha1_b : -1 ≤ p.1 - q₁.1 ∧ p.1 - q₁.1 ≤ 1 ∧ -1 ≤ p.2 - q₁.2 ∧ p.2 - q₁.2 ≤ 1 := by
-      rw [adj_iff_coords] at ha1
-      rcases ha1 with h | h | h | h | h | h <;> omega
+    have ha1_b := adj_coord_box ha1
     rw [mem_box2_iff]
     omega
   have hV2 : VZ 2 = (stepFin (stepFin V0_fin) : Set (ℤ × ℤ)) := by
@@ -790,9 +755,7 @@ private lemma VZ2_eq_poly12 : VZ 2 = {p | Poly12 0 0 2 p} := by
     intro p ⟨q₁, hq₁, _, _, _, ha1, _⟩
     have hdec1 : ∀ q ∈ stepFin V0_fin, -3 ≤ q.1 ∧ q.1 ≤ 3 ∧ -3 ≤ q.2 ∧ q.2 ≤ 3 := by decide
     have hq1_b := hdec1 q₁ hq₁
-    have ha1_b : -1 ≤ p.1 - q₁.1 ∧ p.1 - q₁.1 ≤ 1 ∧ -1 ≤ p.2 - q₁.2 ∧ p.2 - q₁.2 ≤ 1 := by
-      rw [adj_iff_coords] at ha1
-      rcases ha1 with h | h | h | h | h | h <;> omega
+    have ha1_b := adj_coord_box ha1
     rw [mem_box2_iff]
     omega
   rw [hV2]
@@ -885,18 +848,36 @@ private lemma poly12_row_diff_three {n : ℕ} (hn : 2 ≤ n) {j : ℤ} (hj : -J 
   rw [hset, ncard_insert_of_notMem (by simp only [mem_insert_iff, mem_singleton_iff]; omega),
     ncard_insert_of_notMem (by simp only [mem_singleton_iff]; omega), ncard_singleton]
 
+private lemma hq_eq0 (n : ℕ) (h : n % 3 = 0) :
+    (n : ℤ) = 3 * ((n : ℤ) / 3) ∧ A n = 2 * ((n : ℤ) / 3) ∧ J n = 2 * ((n : ℤ) / 3) := by
+  rcases AJ_cases n with ⟨h1, h2, h3, _⟩ | ⟨h1, _⟩ | ⟨h1, _⟩
+  · exact ⟨h1, h2, h3⟩
+  · omega
+  · omega
+
+private lemma hq_eq1 (n : ℕ) (h : n % 3 = 1) :
+    (n : ℤ) = 3 * ((n : ℤ) / 3) + 1 ∧ A n = 2 * ((n : ℤ) / 3) + 1 ∧
+      J n = 2 * ((n : ℤ) / 3) + 1 := by
+  rcases AJ_cases n with ⟨h1, _⟩ | ⟨h1, h2, h3, _⟩ | ⟨h1, _⟩
+  · omega
+  · exact ⟨h1, h2, h3⟩
+  · omega
+
+private lemma hq_eq2 (n : ℕ) (h : n % 3 = 2) :
+    (n : ℤ) = 3 * ((n : ℤ) / 3) + 2 ∧ A n = 2 * ((n : ℤ) / 3) + 2 ∧
+      J n = 2 * ((n : ℤ) / 3) + 1 := by
+  rcases AJ_cases n with ⟨h1, _⟩ | ⟨h1, _⟩ | ⟨h1, h2, h3, _⟩
+  · omega
+  · omega
+  · exact ⟨h1, h2, h3⟩
+
 private lemma poly12_top_row_ncard {n : ℕ} (hn : 2 ≤ n) :
     ({i : ℤ | Poly12 3 1 n (i, J n + 1) ∧ ¬ Poly12 0 0 n (i, J n + 1)}).ncard =
       if n % 3 = 0 then 2 else if n % 3 = 1 then 1 else 3 := by
   let q : ℤ := (n : ℤ) / 3
-  have hmod : n % 3 < 3 := Nat.mod_lt n (by decide)
-  have hAJ := AJ_cases n
+  have hmod := mod3_lt n
   interval_cases hr : n % 3
-  · have hq_eq : (n : ℤ) = 3 * q ∧ A n = 2 * q ∧ J n = 2 * q := by
-      rcases hAJ with ⟨h1, h2, h3, _⟩ | ⟨h1, _⟩ | ⟨h1, _⟩
-      · exact ⟨h1, h2, h3⟩
-      · omega
-      · omega
+  · have hq_eq := hq_eq0 n hr
     have hset : {i : ℤ | Poly12 3 1 n (i, J n + 1) ∧ ¬ Poly12 0 0 n (i, J n + 1)} =
         ({1 - q, 2 - q} : Set ℤ) := by
       ext i
@@ -908,11 +889,7 @@ private lemma poly12_top_row_ncard {n : ℕ} (hn : 2 ≤ n) :
       · rintro (rfl | rfl) <;> constructor <;> omega
     rw [hset, ncard_insert_of_notMem (by simp only [mem_singleton_iff]; omega), ncard_singleton]
     decide
-  · have hq_eq : (n : ℤ) = 3 * q + 1 ∧ A n = 2 * q + 1 ∧ J n = 2 * q + 1 := by
-      rcases hAJ with ⟨h1, _⟩ | ⟨h1, h2, h3, _⟩ | ⟨h1, _⟩
-      · omega
-      · exact ⟨h1, h2, h3⟩
-      · omega
+  · have hq_eq := hq_eq1 n hr
     have hset : {i : ℤ | Poly12 3 1 n (i, J n + 1) ∧ ¬ Poly12 0 0 n (i, J n + 1)} =
         ({1 - q} : Set ℤ) := by
       ext i
@@ -924,11 +901,7 @@ private lemma poly12_top_row_ncard {n : ℕ} (hn : 2 ≤ n) :
       · rintro rfl; constructor <;> omega
     rw [hset, ncard_singleton]
     decide
-  · have hq_eq : (n : ℤ) = 3 * q + 2 ∧ A n = 2 * q + 2 ∧ J n = 2 * q + 1 := by
-      rcases hAJ with ⟨h1, _⟩ | ⟨h1, _⟩ | ⟨h1, h2, h3, _⟩
-      · omega
-      · omega
-      · exact ⟨h1, h2, h3⟩
+  · have hq_eq := hq_eq2 n hr
     have hset : {i : ℤ | Poly12 3 1 n (i, J n + 1) ∧ ¬ Poly12 0 0 n (i, J n + 1)} =
         ({-q, 1 - q, 2 - q} : Set ℤ) := by
       ext i
@@ -946,14 +919,9 @@ private lemma poly12_bot_row_ncard {n : ℕ} (hn : 2 ≤ n) :
     ({i : ℤ | Poly12 3 1 n (i, -(J n + 1)) ∧ ¬ Poly12 0 0 n (i, -(J n + 1))}).ncard =
       if n % 3 = 0 then 2 else if n % 3 = 1 then 1 else 3 := by
   let q : ℤ := (n : ℤ) / 3
-  have hmod : n % 3 < 3 := Nat.mod_lt n (by decide)
-  have hAJ := AJ_cases n
+  have hmod := mod3_lt n
   interval_cases hr : n % 3
-  · have hq_eq : (n : ℤ) = 3 * q ∧ A n = 2 * q ∧ J n = 2 * q := by
-      rcases hAJ with ⟨h1, h2, h3, _⟩ | ⟨h1, _⟩ | ⟨h1, _⟩
-      · exact ⟨h1, h2, h3⟩
-      · omega
-      · omega
+  · have hq_eq := hq_eq0 n hr
     have hset : {i : ℤ | Poly12 3 1 n (i, -(J n + 1)) ∧ ¬ Poly12 0 0 n (i, -(J n + 1))} =
         ({q + 2, q + 3} : Set ℤ) := by
       ext i
@@ -965,11 +933,7 @@ private lemma poly12_bot_row_ncard {n : ℕ} (hn : 2 ≤ n) :
       · rintro (rfl | rfl) <;> constructor <;> omega
     rw [hset, ncard_insert_of_notMem (by simp only [mem_singleton_iff]; omega), ncard_singleton]
     decide
-  · have hq_eq : (n : ℤ) = 3 * q + 1 ∧ A n = 2 * q + 1 ∧ J n = 2 * q + 1 := by
-      rcases hAJ with ⟨h1, _⟩ | ⟨h1, h2, h3, _⟩ | ⟨h1, _⟩
-      · omega
-      · exact ⟨h1, h2, h3⟩
-      · omega
+  · have hq_eq := hq_eq1 n hr
     have hset : {i : ℤ | Poly12 3 1 n (i, -(J n + 1)) ∧ ¬ Poly12 0 0 n (i, -(J n + 1))} =
         ({q + 3} : Set ℤ) := by
       ext i
@@ -981,11 +945,7 @@ private lemma poly12_bot_row_ncard {n : ℕ} (hn : 2 ≤ n) :
       · rintro rfl; constructor <;> omega
     rw [hset, ncard_singleton]
     decide
-  · have hq_eq : (n : ℤ) = 3 * q + 2 ∧ A n = 2 * q + 2 ∧ J n = 2 * q + 1 := by
-      rcases hAJ with ⟨h1, _⟩ | ⟨h1, _⟩ | ⟨h1, h2, h3, _⟩
-      · omega
-      · omega
-      · exact ⟨h1, h2, h3⟩
+  · have hq_eq := hq_eq2 n hr
     have hset : {i : ℤ | Poly12 3 1 n (i, -(J n + 1)) ∧ ¬ Poly12 0 0 n (i, -(J n + 1))} =
         ({q + 2, q + 3, q + 4} : Set ℤ) := by
       ext i
@@ -1061,7 +1021,7 @@ private lemma poly12_diff_ncard {n : ℕ} (hn : 2 ≤ n) :
           _ = (Finset.Icc (-J n) (J n)).card * 3 := by rw [Finset.sum_const, smul_eq_mul]
           _ = (2 * J n + 1).toNat * 3 := by rw [Int.card_Icc]; ring_nf
       rw [hmid_sum, poly12_top_row_ncard hn, poly12_bot_row_ncard hn]
-      have hmod : n % 3 < 3 := Nat.mod_lt n (by decide)
+      have hmod := mod3_lt n
       have hAJ := AJ_cases n
       interval_cases hr : n % 3
       · have hq_eq : (n : ℤ) = 3 * ((n : ℤ) / 3) ∧ J n = 2 * ((n : ℤ) / 3) := by

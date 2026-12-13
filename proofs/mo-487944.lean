@@ -75,11 +75,7 @@ lemma fderiv_exp_apply (X V : Alg) :
   rw [tendsto_nhds_unique t1 t3, hPhi]
   simp
 
-theorem solution : ∀ (E : Type) [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-    (A : ℝ → (E →L[ℝ] E)), Differentiable ℝ A → ∀ t : ℝ,
-      HasDerivAt (fun u => NormedSpace.exp (A u))
-        (∫ s in (0:ℝ)..1,
-          NormedSpace.exp ((1 - s) • A t) * deriv A t * NormedSpace.exp (s • A t)) t := by
+theorem solution : type_of% @OMA.S_mo_487944.main := by
   intro E _ _ _ A hA t
   have hd : DifferentiableAt ℝ (exp : (E →L[ℝ] E) → (E →L[ℝ] E)) (A t) :=
     (exp_analytic (𝕂 := ℝ) (A t)).differentiableAt

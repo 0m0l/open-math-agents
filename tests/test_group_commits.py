@@ -7,10 +7,12 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import group_commits
+import verify_writer_head
 
 
 class GroupCommitsTest(unittest.TestCase):
@@ -375,6 +377,27 @@ exec "$REAL_GIT" "$@"
 
 
 class WriterHeadTest(unittest.TestCase):
+    def test_group_advertisement_requires_a_complete_exact_reply(self):
+        refs = ["refs/heads/main", "refs/pull/21/head", "refs/pull/22/head"]
+        head = "a" * 40
+        main = "b" * 40
+        def entry(oid, ref):
+            return verify_writer_head.packet(f"{oid} {ref}\n".encode())
+        rows = entry(head, refs[1]) + entry(main, refs[0])
+        end = b"0000\n200 application/x-git-upload-pack-result"
+        with patch("verify_writer_head.subprocess.run") as run:
+            def read(body):
+                run.return_value = subprocess.CompletedProcess([], 0, body)
+                return verify_writer_head.advertised_refs("https://github.com/o/r.git", "o/r", refs)
+            self.assertEqual(read(rows + entry(head, "refs/heads/main-old") + end), {refs[0]: main, refs[1]: head})
+            request = run.call_args.kwargs["input"]
+            for ref in refs:
+                self.assertIn(verify_writer_head.packet(f"ref-prefix {ref}\n".encode()), request)
+            for bad in (rows, b"ffff" + rows[4:] + end, rows + entry(head, refs[0]) + end,
+                        rows + entry(head, "refs/pull/999/head") + end, rows + end + b"x"):
+                with self.assertRaises(ValueError):
+                    read(bad)
+
     def test_packet_and_fallback_through_writer(self):
         # Deliberately stop at the next writer check. This exercises admission
         # and its ordinary fallback without needing a pushable repository.

@@ -45,11 +45,11 @@ def V : Subgroup (Perm (Fin 4)) where
   one_mem' := Or.inl rfl
   mul_mem' := by
     intro x z hx hz
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hx hz ⊢
+    simp at hx hz ⊢
     rcases hx with rfl | rfl | rfl | rfl <;> rcases hz with rfl | rfl | rfl | rfl <;> decide
   inv_mem' := by
     intro x hx
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hx ⊢
+    simp at hx ⊢
     rcases hx with rfl | rfl | rfl | rfl <;> decide
 
 lemma mem_V (σ : Perm (Fin 4)) : σ ∈ V ↔ σ = 1 ∨ σ = a ∨ σ = b ∨ σ = d := Iff.rfl
@@ -95,12 +95,9 @@ lemma not_V : ¬ IsSymmetryGroup V := by
   have e30 := h3 0
   have e33 := h3 3
   have e31 := h3 1
-  simp only [ha, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
-    Matrix.cons_val_two, Matrix.tail_cons] at e10 e11 e12
-  simp only [hb, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
-    Matrix.cons_val_two, Matrix.tail_cons] at e20 e22 e21
-  simp only [hd, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
-    Matrix.tail_cons, Matrix.cons_val_three] at e30 e33 e31
+  simp [ha, Matrix.head_cons, Matrix.cons_val_two, Matrix.tail_cons] at e10 e11 e12
+  simp [hb, Matrix.head_cons, Matrix.cons_val_two, Matrix.tail_cons] at e20 e22 e21
+  simp [hd, Matrix.head_cons, Matrix.tail_cons, Matrix.cons_val_three] at e30 e33 e31
   -- a transposition that fixes `y` would lie in `V`
   have swap_sym : ∀ p q : Fin 4, y p = y q → swap p q ∈ V := by
     intro p q hpq

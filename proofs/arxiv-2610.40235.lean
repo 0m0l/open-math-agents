@@ -1,13 +1,13 @@
 import OMAStatements.S_arxiv_2610_40235
 import Mathlib
 
-open OMA.S_arxiv_2610_40235 in
+open OMA.S_arxiv_2610_40235 AddMonoidAlgebra in
 theorem OMA.solution : type_of% @OMA.S_arxiv_2610_40235.main := by
   intro p _ _
   have hx : monomial p 1 0 * monomial p (-1) 0 = 1 := by
-    simp [monomial, AddMonoidAlgebra.single_mul_single, AddMonoidAlgebra.one_def, Prod.mk_zero_zero]
+    simp [monomial, single_mul_single, one_def, Prod.mk_zero_zero]
   have hy : monomial p 0 1 * monomial p 0 (-1) = 1 := by
-    simp [monomial, AddMonoidAlgebra.single_mul_single, AddMonoidAlgebra.one_def, Prod.mk_zero_zero]
+    simp [monomial, single_mul_single, one_def, Prod.mk_zero_zero]
   simp only [chiral, chiralAdjugate]
   generalize monomial p 1 0 = x at hx ⊢
   generalize monomial p (-1) 0 = X at hx ⊢

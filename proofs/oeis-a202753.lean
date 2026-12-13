@@ -386,7 +386,7 @@ theorem recur : ∀ n : ℕ, 11 < n → (a n : ℤ) = 11 * a (n - 1) - 55 * a (n
   intro n hn
   obtain ⟨j, rfl⟩ : ∃ j, n = j + 12 := ⟨n - 12, by omega⟩
   have h := a_rec_z j
-  simp only [show j + 12 - 1 = j + 11 by omega, show j + 12 - 2 = j + 10 by omega, show j + 12 - 3 = j + 9 by omega, show j + 12 - 4 = j + 8 by omega, show j + 12 - 5 = j + 7 by omega, show j + 12 - 6 = j + 6 by omega, show j + 12 - 7 = j + 5 by omega, show j + 12 - 8 = j + 4 by omega, show j + 12 - 9 = j + 3 by omega, show j + 12 - 10 = j + 2 by omega, show j + 12 - 11 = j + 1 by omega]
+  simp (disch := omega) only [Nat.add_sub_assoc, Nat.reduceSub, Nat.add_zero]
   linear_combination h
 
 /-- Barker's g.f. -/
@@ -415,66 +415,11 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) 
   · simp [a_1, a_2, a_3, a_4, a_5, a_6, a_7, a_8, a_9] <;> norm_num
   · simp [a_1, a_2, a_3, a_4, a_5, a_6, a_7, a_8, a_9, a_10] <;> norm_num
   · simp [a_1, a_2, a_3, a_4, a_5, a_6, a_7, a_8, a_9, a_10, a_11] <;> norm_num
-  · have hz := a_rec_z (n + 0)
-    have hq : (a (n + 0 + 12) : ℚ) + 11 * (a (n + 0 + 2) : ℚ) + 165 * (a (n + 0 + 4) : ℚ) + 462 * (a (n + 0 + 6) : ℚ) + 330 * (a (n + 0 + 8) : ℚ) + 55 * (a (n + 0 + 10) : ℚ) = (a (n + 0 + 1) : ℚ) + 55 * (a (n + 0 + 3) : ℚ) + 330 * (a (n + 0 + 5) : ℚ) + 462 * (a (n + 0 + 7) : ℚ) + 165 * (a (n + 0 + 9) : ℚ) + 11 * (a (n + 0 + 11) : ℚ) := by
+  · have hz := a_rec_z n
+    have hq : (a (n + 12) : ℚ) + 11 * (a (n + 2) : ℚ) + 165 * (a (n + 4) : ℚ) + 462 * (a (n + 6) : ℚ) + 330 * (a (n + 8) : ℚ) + 55 * (a (n + 10) : ℚ) = (a (n + 1) : ℚ) + 55 * (a (n + 3) : ℚ) + 330 * (a (n + 5) : ℚ) + 462 * (a (n + 7) : ℚ) + 165 * (a (n + 9) : ℚ) + 11 * (a (n + 11) : ℚ) := by
       exact_mod_cast hz
-    simp only [show n + 0 + 12 = n + 12 by omega, show n + 0 + 2 = n + 2 by omega, show n + 0 + 4 = n + 4 by omega, show n + 0 + 6 = n + 6 by omega, show n + 0 + 8 = n + 8 by omega, show n + 0 + 10 = n + 10 by omega, show n + 0 + 1 = n + 1 by omega, show n + 0 + 3 = n + 3 by omega, show n + 0 + 5 = n + 5 by omega, show n + 0 + 7 = n + 7 by omega, show n + 0 + 9 = n + 9 by omega, show n + 0 + 11 = n + 11 by omega] at hq
-    simp only [if_false, if_true, show ¬ (n + 12 = 0) by omega,
-      show 1 ≤ n + 12 by omega,
-      show ¬ (n + 12 - 1 = 0) by omega,
-      show n + 12 - 1 = n + 11 by omega,
-      show ¬ (n + 11 = 0) by omega,
-      show 2 ≤ n + 12 by omega,
-      show ¬ (n + 12 - 2 = 0) by omega,
-      show n + 12 - 2 = n + 10 by omega,
-      show ¬ (n + 10 = 0) by omega,
-      show 3 ≤ n + 12 by omega,
-      show ¬ (n + 12 - 3 = 0) by omega,
-      show n + 12 - 3 = n + 9 by omega,
-      show ¬ (n + 9 = 0) by omega,
-      show 4 ≤ n + 12 by omega,
-      show ¬ (n + 12 - 4 = 0) by omega,
-      show n + 12 - 4 = n + 8 by omega,
-      show ¬ (n + 8 = 0) by omega,
-      show 5 ≤ n + 12 by omega,
-      show ¬ (n + 12 - 5 = 0) by omega,
-      show n + 12 - 5 = n + 7 by omega,
-      show ¬ (n + 7 = 0) by omega,
-      show 6 ≤ n + 12 by omega,
-      show ¬ (n + 12 - 6 = 0) by omega,
-      show n + 12 - 6 = n + 6 by omega,
-      show ¬ (n + 6 = 0) by omega,
-      show 7 ≤ n + 12 by omega,
-      show ¬ (n + 12 - 7 = 0) by omega,
-      show n + 12 - 7 = n + 5 by omega,
-      show ¬ (n + 5 = 0) by omega,
-      show 8 ≤ n + 12 by omega,
-      show ¬ (n + 12 - 8 = 0) by omega,
-      show n + 12 - 8 = n + 4 by omega,
-      show ¬ (n + 4 = 0) by omega,
-      show 9 ≤ n + 12 by omega,
-      show ¬ (n + 12 - 9 = 0) by omega,
-      show n + 12 - 9 = n + 3 by omega,
-      show ¬ (n + 3 = 0) by omega,
-      show 10 ≤ n + 12 by omega,
-      show ¬ (n + 12 - 10 = 0) by omega,
-      show n + 12 - 10 = n + 2 by omega,
-      show ¬ (n + 2 = 0) by omega,
-      show 11 ≤ n + 12 by omega,
-      show ¬ (n + 12 - 11 = 0) by omega,
-      show n + 12 - 11 = n + 1 by omega,
-      show ¬ (n + 1 = 0) by omega,
-      show ¬ (n + 12 = 1) by omega,
-      show ¬ (n + 12 = 2) by omega,
-      show ¬ (n + 12 = 3) by omega,
-      show ¬ (n + 12 = 4) by omega,
-      show ¬ (n + 12 = 5) by omega,
-      show ¬ (n + 12 = 6) by omega,
-      show ¬ (n + 12 = 7) by omega,
-      show ¬ (n + 12 = 8) by omega,
-      show ¬ (n + 12 = 9) by omega,
-      show ¬ (n + 12 = 10) by omega,
-      show ¬ (n + 12 = 11) by omega]
+    simp only [Nat.succ_eq_add_one, Nat.add_assoc, Nat.reduceAdd]
+    simp (disch := omega) only [if_pos, if_neg, Nat.add_sub_assoc, Nat.reduceSub, Nat.add_zero]
     linear_combination hq
 
 /-- Barker's conjectures: the g.f. and the recurrence. -/

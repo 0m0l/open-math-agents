@@ -10,8 +10,6 @@ import Mathlib
 Credit: @DPS0340
 -/
 
-namespace ProofR2H2R3H2R2H1R1H2
-
 private lemma sigma_two_pow {a c : ℕ} (ha : 0 < a) (hc : Odd c) :
     (∏ p ∈ (2 ^ a * c).primeFactors, (1 + p ^ (2 ^ a * c).factorization p)) =
       (2 ^ a + 1) * (∏ p ∈ c.primeFactors, (1 + p ^ c.factorization p)) := by
@@ -33,7 +31,7 @@ private lemma sigma_two_pow {a c : ℕ} (ha : 0 < a) (hc : Odd c) :
   have he : 2 ≠ p := fun e => h2 (e ▸ hp)
   rw [hfac, if_neg he, zero_add]
 
-theorem h2 : OMA.R_Erdos1052_erdos_1052_R2_H2_R3_H2_R2_H1_R1.H2 := by
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R3_H2_R2_H1_R1.H2 := by
   intro c a hc ha5 S
   dsimp only
   intro hpS hbal
@@ -68,8 +66,3 @@ theorem h2 : OMA.R_Erdos1052_erdos_1052_R2_H2_R3_H2_R2_H1_R1.H2 := by
     rintro rfl
     exact hprime.not_dvd_one ((Nat.dvd_add_iff_left (dvd_refl r)).mpr hd)
   omega
-
-end ProofR2H2R3H2R2H1R1H2
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R3_H2_R2_H1_R1.H2 :=
-  ProofR2H2R3H2R2H1R1H2.h2

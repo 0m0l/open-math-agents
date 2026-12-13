@@ -1,93 +1,51 @@
 import OMAStatements.S_oeis_a116184
-import Mathlib.Data.ZMod.Basic
-import Mathlib.Data.Nat.Factorial.Basic
-import Mathlib.Data.Nat.Choose.Basic
-import Mathlib.Tactic
+import Mathlib
 
-namespace OMA.P_oeis_a116184
+/- Alexander Adamchuk’s harmonic-number conjecture, statement PR #16467.
+   The first Lean proof is PR #31855. The intermediate proof in batch #175047
+   clears the denominators with 36 factorial, as we do below. For each base x
+   the third power of x^36-1 vanishes modulo 37³. Summing finite differences
+   then reduces every exponent in the progression to three initial moments. -/
 
-open OMA.S_oeis_a116184
+namespace Harmonic36
 
-private abbrev M := 37 ^ 3
+private abbrev M := 37^3
+private def base (j : ℕ) : ZMod M := ((Nat.factorial 36 / j : ℕ) : ZMod M)
+private def moment (k d : ℕ) : ZMod M :=
+  ∑ j ∈ Finset.Icc (1 : ℕ) 36, base j ^ (3+36*k) * (base j ^ 36 - 1)^d
 
-private def powMod (a : ℕ) : ℕ → ℕ
-  | 0 => 1
-  | e + 1 => (a * powMod a e) % M
+set_option maxRecDepth 8192 in
+private lemma moments (k : ℕ) : ∀ d, moment k d = 0 := by
+  induction k with
+  | zero =>
+    intro d
+    by_cases h : d < 3
+    · interval_cases d <;> decide
+    obtain ⟨e, he⟩ : ∃ e, d = 3 + e := ⟨d-3, by omega⟩
+    have nilpotent : ∀ j ∈ Finset.Icc (1 : ℕ) 36, (base j ^ 36 - 1)^3 = 0 := by decide
+    apply Finset.sum_eq_zero
+    intro j hj
+    rw [he, pow_add (base j ^ 36 - 1), nilpotent j hj, zero_mul, mul_zero]
+  | succ k ih =>
+    intro d
+    have step : moment (k+1) d = moment k d + moment k (d+1) := by
+      unfold moment
+      rw [← Finset.sum_add_distrib]
+      refine Finset.sum_congr rfl fun j _ => ?_
+      rw [show 3+36*(k+1) = 3+36*k+36 by omega, pow_add, pow_succ (base j^36-1)]
+      ring
+    rw [step, ih, ih, add_zero]
 
-private def uArr : List ℕ :=
-  [0, 1, 25327, 33769, 37990, 30392, 42211, 43417, 18995, 45025, 15196, 27629,
-   46432, 19482, 47035, 27015, 34824, 14898, 47839, 2666, 7598, 48241, 39141, 28630,
-   23216, 16209, 9741, 48777, 48844, 5240, 38834, 1634, 17412, 26094, 7449, 18814, 49246]
+end Harmonic36
 
-private def uVal (j : ℕ) : ℕ := uArr.getD j 0
-private def dVal (j : ℕ) : ℕ := (powMod (uVal j) 36 + M - 1) % M
-
-private lemma powMod_zmod (a e : ℕ) : (powMod a e : ZMod M) = (a : ZMod M) ^ e := by
-  induction e with
-  | zero => simp [powMod]
-  | succ e ih => simp only [powMod, ZMod.natCast_mod, Nat.cast_mul, ih, pow_succ']
-
-private lemma sum_u_pow_zero (k : ℕ) :
-    ∑ j ∈ Finset.Icc (1 : ℕ) 36, (uVal j : ZMod M) ^ (3 + 36 * k) = 0 := by
-  have hpow : ∀ x : ZMod M, x ^ 3 = 0 → ∀ m : ℕ, (1 + x) ^ m = 1 + m * x + (m.choose 2 : ZMod M) * x ^ 2 := by
-    intro x hx m
-    induction m with
-    | zero => simp
-    | succ m ih =>
-      rw [pow_succ', ih, show (m + 1).choose 2 = m.choose 2 + m by rw [Nat.choose_succ_succ, Nat.choose_one_right, add_comm]]
-      push_cast
-      calc (1 + x) * (1 + m * x + m.choose 2 * x ^ 2)
-          = 1 + (m + 1) * x + (m.choose 2 + m) * x ^ 2 + m.choose 2 * x ^ 3 := by ring
-        _ = _ := by rw [hx]; ring
-  have hu36m : ∀ j ∈ Finset.Icc (1 : ℕ) 36, powMod (uVal j) 36 = (1 + dVal j) % M := by decide
-  have hd3m : ∀ j ∈ Finset.Icc (1 : ℕ) 36, (dVal j ^ 3) % M = 0 := by decide
-  have hc0m : (∑ j ∈ Finset.Icc (1 : ℕ) 36, (uVal j ^ 3) % M) % M = 0 := by decide
-  have hc1m : (∑ j ∈ Finset.Icc (1 : ℕ) 36, ((uVal j ^ 3) % M * dVal j) % M) % M = 0 := by decide
-  have hc2m : (∑ j ∈ Finset.Icc (1 : ℕ) 36, (((uVal j ^ 3) % M * dVal j) % M * dVal j) % M) % M = 0 := by decide
-  have hc0 : ∑ j ∈ Finset.Icc (1 : ℕ) 36, (uVal j : ZMod M) ^ 3 = 0 := by
-    have h := (ZMod.natCast_eq_zero_iff _ M).mpr (Nat.dvd_of_mod_eq_zero hc0m)
-    simp only [Nat.cast_sum, ZMod.natCast_mod, Nat.cast_pow] at h; exact h
-  have hc1 : ∑ j ∈ Finset.Icc (1 : ℕ) 36, (uVal j : ZMod M) ^ 3 * dVal j = 0 := by
-    have h := (ZMod.natCast_eq_zero_iff _ M).mpr (Nat.dvd_of_mod_eq_zero hc1m)
-    simp only [Nat.cast_sum, ZMod.natCast_mod, Nat.cast_mul, Nat.cast_pow] at h; exact h
-  have hc2 : ∑ j ∈ Finset.Icc (1 : ℕ) 36, (uVal j : ZMod M) ^ 3 * (dVal j : ZMod M) ^ 2 = 0 := by
-    have h := (ZMod.natCast_eq_zero_iff _ M).mpr (Nat.dvd_of_mod_eq_zero hc2m)
-    simp only [Nat.cast_sum, ZMod.natCast_mod, Nat.cast_mul, Nat.cast_pow] at h
-    convert h using 2 with j; ring
-  have hterm : ∀ j ∈ Finset.Icc (1 : ℕ) 36,
-      (uVal j : ZMod M) ^ (3 + 36 * k) =
-        (uVal j : ZMod M) ^ 3 + k * ((uVal j : ZMod M) ^ 3 * dVal j) +
-        (k.choose 2 : ZMod M) * ((uVal j : ZMod M) ^ 3 * (dVal j : ZMod M) ^ 2) := fun j hj => by
-    have hd3 : (dVal j : ZMod M) ^ 3 = 0 := by
-      have h := (ZMod.natCast_eq_zero_iff _ M).mpr (Nat.dvd_of_mod_eq_zero (hd3m j hj))
-      simp only [Nat.cast_pow] at h; exact h
-    have hu36 : (uVal j : ZMod M) ^ 36 = 1 + dVal j := by
-      rw [← powMod_zmod, hu36m j hj, ZMod.natCast_mod, Nat.cast_add, Nat.cast_one]
-    rw [pow_add, pow_mul, hu36, hpow _ hd3 k]; ring
-  rw [Finset.sum_congr rfl hterm, Finset.sum_add_distrib, Finset.sum_add_distrib,
-    ← Finset.mul_sum, ← Finset.mul_sum, hc0, hc1, hc2]
-  ring
-
-theorem main_proof (k : ℕ) : ((37 ^ 3 : ℕ) : ℤ) ∣ (H36 (3 + 36 * k)).num := by
-  set n := 3 + 36 * k
-  set S : ℕ := ∑ j ∈ Finset.Icc (1 : ℕ) 36, (Nat.factorial 36 / j) ^ n
-  set D : ℕ := (Nat.factorial 36) ^ n
-  have hinv : ∀ j ∈ Finset.Icc (1 : ℕ) 36, (j * uVal j) % M = 1 := by decide
+open Harmonic36 OMA.S_oeis_a116184 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a116184.main := by
+  intro k
+  let n := 3+36*k
+  let S : ℕ := ∑ j ∈ Finset.Icc (1 : ℕ) 36, (Nat.factorial 36 / j)^n
+  let D := (Nat.factorial 36)^n
   have hS_dvd : M ∣ S := (ZMod.natCast_eq_zero_iff S M).mp (by
-    simp only [S, Nat.cast_sum, Nat.cast_pow]
-    have hterm : ∀ j ∈ Finset.Icc (1 : ℕ) 36,
-        ((Nat.factorial 36 / j : ℕ) : ZMod M) ^ n =
-          ((Nat.factorial 36 : ℕ) : ZMod M) ^ n * (uVal j : ZMod M) ^ n := fun j hj => by
-      rw [← mul_pow]; congr 1
-      have hmul : ((Nat.factorial 36 / j : ℕ) : ZMod M) * j = (Nat.factorial 36 : ℕ) := by
-        rw [← Nat.cast_mul, Nat.div_mul_cancel (Nat.dvd_factorial (Finset.mem_Icc.mp hj).1 (Finset.mem_Icc.mp hj).2)]
-      have hi : (j : ZMod M) * uVal j = 1 := by
-        rw [← Nat.cast_mul, ← ZMod.natCast_mod, hinv j hj, Nat.cast_one]
-      calc ((Nat.factorial 36 / j : ℕ) : ZMod M)
-          = ((Nat.factorial 36 / j : ℕ) : ZMod M) * ((j : ZMod M) * uVal j) := by rw [hi, mul_one]
-        _ = (((Nat.factorial 36 / j : ℕ) : ZMod M) * j) * uVal j := by ring
-        _ = _ := by rw [hmul]
-    rw [Finset.sum_congr rfl hterm, ← Finset.mul_sum, sum_u_pow_zero k, mul_zero])
+    simpa only [S, Nat.cast_sum, Nat.cast_pow, moment, base, pow_zero, mul_one, n] using moments k 0)
   have hq : H36 n = (S : ℚ) / D := by
     unfold H36; dsimp only [S, D]; push_cast; rw [Finset.sum_div]
     refine Finset.sum_congr rfl fun j hj => ?_
@@ -102,17 +60,5 @@ theorem main_proof (k : ℕ) : ((37 ^ 3 : ℕ) : ℤ) ∣ (H36 (3 + 36 * k)).num
   have hden0 : ((H36 n).den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (H36 n).den_nz
   have hcross : (H36 n).num * (D : ℤ) = (S : ℤ) * (H36 n).den := by
     exact_mod_cast (by field_simp at hnum; linarith : ((H36 n).num : ℚ) * D = S * (H36 n).den)
-  have hcop : Nat.Coprime M (Nat.factorial 36) := by
-    have hgen : ∀ m ≤ 36, Nat.Coprime 37 m.factorial := fun m => by
-      induction m with
-      | zero => intro _; simp
-      | succ m ih =>
-        intro hm; rw [Nat.factorial_succ]
-        exact ((by decide : Nat.Prime 37).coprime_iff_not_dvd.mpr fun hd => by
-          have := Nat.le_of_dvd (by omega) hd; omega).mul_right (ih (by omega))
-    exact (hgen 36 le_rfl).pow_left 3
+  have hcop : Nat.Coprime M (Nat.factorial 36) := by decide
   exact (hcop.pow_right n).isCoprime.dvd_of_dvd_mul_right (by rw [hcross]; exact dvd_mul_of_dvd_left (Int.ofNat_dvd.mpr hS_dvd) _)
-
-end OMA.P_oeis_a116184
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a116184.main := OMA.P_oeis_a116184.main_proof

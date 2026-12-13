@@ -25,8 +25,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_309863.main := by
       rw [Complex.ofReal_pow, hz, div_pow, add_pow, div_eq_mul_inv, Finset.sum_mul]
       apply Finset.sum_congr rfl
       intro j hj
-      dsimp [w]
-      push_cast
+      push_cast [w]
       ring
     simp_rw [hp]
     rw [integral_finset_sum]
@@ -36,7 +35,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_309863.main := by
     · intro j hj
       exact (hi j hj).const_mul _
   have hn (j : ℕ) (z : ℂ) : ‖(w j : ℂ) * z‖ = w j * ‖z‖ := by
-    rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (hw j)]
+    simp [Real.norm_eq_abs, abs_of_nonneg (hw j)]
   have htotal : ∑ j ∈ Finset.range (k + 1), w j * E = E := by
     rw [← Finset.sum_mul, hsum, one_mul]
   refine ⟨hex, ?_, ?_⟩
@@ -49,7 +48,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_309863.main := by
       apply mul_le_mul_of_nonneg_left _ (hw j)
       apply ho j hj
       obtain ⟨a, ha⟩ := hk
-      have hj' := Finset.mem_range.mp hj
       omega
     simpa using hh
   · intro m hm hd
@@ -73,6 +71,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_309863.main := by
             simp only [if_true]
             exact (mul_le_mul_of_nonneg_left hd (hw m)).trans (le_add_of_nonneg_left (mul_nonneg (hw m) hE))
           · simp only [he, if_false, sub_zero, add_zero]
-            exact mul_le_mul_of_nonneg_left (ho j hj (by have := Finset.mem_range.mp hj; omega)) (hw j)
-        _ = E + w m * D := by simp [Finset.sum_add_distrib, htotal, Finset.sum_ite_eq', hmem]
+            exact mul_le_mul_of_nonneg_left (ho j hj (by omega)) (hw j)
+        _ = E + w m * D := by simp [Finset.sum_add_distrib, htotal, hmem]
     simpa [← Complex.ofReal_mul, ← Complex.ofReal_sub, A] using hbound

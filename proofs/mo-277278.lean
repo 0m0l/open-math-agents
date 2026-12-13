@@ -22,14 +22,12 @@ theorem extreme_null {x : Fin n → ℝ} (hx : x ∈ (poly A b t).extremePoints 
     by_cases h : u i = c i
     · exact Filter.Eventually.of_forall fun e => by simp [tight i h,h]
     · have hlt : u i < c i := lt_of_le_of_ne (hx.1 i) h
-      have h₁ : ContinuousAt (fun e : ℝ => u i + e * v i) 0 := by fun_prop
-      have h₂ : ContinuousAt (fun e : ℝ => u i - e * v i) 0 := by fun_prop
-      have h₁' := h₁.eventually_lt_const (show u i + 0 * v i < c i by simpa using hlt)
-      have h₂' := h₂.eventually_lt_const (show u i - 0 * v i < c i by simpa using hlt)
-      filter_upwards [h₁',h₂'] with e he₁ he₂ using ⟨he₁.le,he₂.le⟩
+      have near : ContinuousAt (fun e : ℝ => u i + |e * v i|) 0 := by fun_prop
+      filter_upwards [near.eventually_lt_const (by simpa using hlt)] with e bound
+      exact ⟨by linarith [le_abs_self (e * v i)], by linarith [neg_le_abs (e * v i)]⟩
   have hevery := (Filter.eventually_all.mpr small).filter_mono (nhdsWithin_le_nhds (s:=Set.Ioi 0))
-  have hpos : ∀ᶠ e : ℝ in 𝓝[>] 0, 0 < e := self_mem_nhdsWithin
-  obtain ⟨e,he,H⟩ := (hpos.and hevery).exists
+  obtain ⟨e, H, he⟩ := (hevery.and self_mem_nhdsWithin).exists
+  have he : 0 < e := he
   have hp : x+e • d ∈ poly A b t := by
     change R.mulVecLin (x+e • d) ≤ c
     rw [map_add,map_smul]; exact fun i => (H i).1
@@ -41,22 +39,18 @@ theorem extreme_null {x : Fin n → ℝ} (hx : x ∈ (poly A b t).extremePoints 
     funext j
     simp only [Pi.add_apply,Pi.sub_apply,Pi.smul_apply,smul_eq_mul]
     ring
-  have heq := hx.2 hp hm hs
-  have heq' : e • d = 0 := (add_eq_left.mp heq)
-  exact (smul_eq_zero.mp heq').resolve_left he.ne'
+  exact (smul_eq_zero.mp (add_eq_left.mp (hx.2 hp hm hs))).resolve_left he.ne'
 
 theorem det_active {x : Fin n → ℝ} (hx : x ∈ (poly A b t).extremePoints ℝ) :
     let M := subRows A (active A b t x)
     (M.transpose * M).det ≠ 0 := by
   classical
   let M := subRows A (active A b t x)
-  have hk : LinearMap.ker M.mulVecLin = ⊥ := by
-    rw [Submodule.eq_bot_iff]
-    intro d hd; exact extreme_null A b t hx d hd
-  have hg : LinearMap.ker (M.transpose * M).mulVecLin = ⊥ :=
-    (Matrix.ker_mulVecLin_transpose_mul_self M).trans hk
-  have hu : IsUnit (M.transpose * M) := Matrix.mulVec_injective_iff_isUnit.mp (LinearMap.ker_eq_bot.mp hg)
-  exact ((Matrix.isUnit_iff_isUnit_det _).mp hu).ne_zero
+  rw [← isUnit_iff_ne_zero, ← Matrix.isUnit_iff_isUnit_det,
+    ← Matrix.mulVec_injective_iff_isUnit]
+  change Function.Injective (M.transpose * M).mulVecLin
+  rw [← LinearMap.ker_eq_bot, Matrix.ker_mulVecLin_transpose_mul_self, Submodule.eq_bot_iff]
+  exact fun d hd => extreme_null A b t hx d hd
 
 theorem solve_candidate (s : Finset (Rows m n)) (x : Fin n → ℝ)
     (hd : ((subRows A s).transpose * subRows A s).det ≠ 0)
@@ -102,6 +96,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_277278.main := by
       funext i; exact (Finset.mem_filter.mp i.property).2
     have hd := ParametricPolytope.det_active A b t hx
     have he := ParametricPolytope.solve_candidate A b t s x hd ht
-    have H := h s hd
-    rw [he] at H
-    exact H hx.1 ht
+    have hcandidate := h s hd
+    rw [he] at hcandidate
+    exact hcandidate hx.1 ht

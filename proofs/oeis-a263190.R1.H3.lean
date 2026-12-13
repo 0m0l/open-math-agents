@@ -617,45 +617,6 @@ theorem int_to_real_diagonal (A : PowerSeries ℤ)
   rw [← map_pow, PowerSeries.coeff_map, h n hn]
   simp
 
-theorem nonnegative_diagonal_forward (P : PowerSeries ℝ)
-    (h : ∀ n : ℕ, 1 ≤ n → coeff (n-1) (P^(n^2)) = (n.factorial : ℝ)^2)
-    (hpos : ∀ n, 0 ≤ coeff n P) :
-    Tendsto (fun n => coeff n ((PowerSeries.mk (normalizedCoefficient P)) * PowerSeries.exp ℝ))
-      atTop (𝓝 1) := by
-  apply diagonal_implies_forward_limit P h
-  have hd := real_diagonal_summands P h
-  let U := shiftedSeries P
-  have hu (k i : ℕ) : 0 ≤ coeff i (U^k) := by
-    induction k generalizing i with
-    | zero => rw [pow_zero, coeff_one]; split <;> norm_num
-    | succ k ih =>
-      rw [pow_succ, coeff_mul]
-      apply sum_nonneg
-      intro p _
-      exact mul_nonneg (ih _) (by simpa [U, shiftedSeries] using hpos (p.2+1))
-  intro n
-  refine ⟨div_nonneg (hpos n) (by positivity), ?_⟩
-  cases n with
-  | zero => simp [normalizedCoefficient, hd.1]
-  | succ m =>
-    let n := m+1
-    have hn : 0 < n := Nat.succ_pos _
-    have hsingle := single_le_sum (f := fun j : ℕ =>
-      (((n+1)^2).choose (j+1):ℝ) * coeff (n-(j+1)) (U^(j+1)))
-      (fun j _ => mul_nonneg (by positivity) (hu _ _)) (mem_range.mpr hn)
-    have hsum := hd.2.2 n hn
-    change ((n+1).factorial:ℝ)^2 = ∑ j ∈ range n,
-      (((n+1)^2).choose (j+1):ℝ) * coeff (n-(j+1)) (U^(j+1)) at hsum
-    change _ ≤ ∑ j ∈ range n, (((n+1)^2).choose (j+1):ℝ) * coeff (n-(j+1)) (U^(j+1)) at hsingle
-    have hs : (((n:ℝ)+1)^2) * coeff n P ≤ (((n:ℝ)+1) * (n.factorial:ℝ))^2 := by
-      rw [← hsum] at hsingle
-      simpa [U, shiftedSeries, Nat.factorial_succ n, show n-1+1=n by omega] using hsingle
-    apply (div_le_iff₀ (by positivity)).mpr
-    change coeff n P ≤ 1*(n.factorial:ℝ)^2
-    rw [one_mul]
-    apply le_of_mul_le_mul_left (a:=((n:ℝ)+1)^2) _ (by positivity)
-    simpa only [mul_pow] using hs
-
 end OMA.Factorial263190
 
 end
@@ -1246,13 +1207,6 @@ def reducePower (modulus : Nat) : Nat → Nat → Nat → Nat
 
 def rhs (n : Nat) := (List.range n).foldl (fun v j => v*(j+1)) 1
 
-def packedValid (as : Array Nat) (n : Nat) : Bool :=
-  let width := 32*n+1
-  let x := pack as width n
-  let modulus := 1 <<< (width*(n+1))
-  let v := reducePower modulus 16 x ((n+1)^2)
-  (v >>> (width*n) == rhs (n+1)^2) && decide (as[n]! ≤ rhs n^2)
-
 end OMA.FactorialPrefix
 
 end
@@ -1294,24 +1248,6 @@ section
 
 open Finset Polynomial
 namespace OMA.FactorialPrefix
-
-noncomputable def modelPoly (as : Array ℕ) (n : ℕ) : ℕ[X] :=
-  ∑ i ∈ range (n+1), monomial i as[i]!
-
-theorem model_coeff (as : Array ℕ) (n i : ℕ) (hi : i ≤ n) :
-    (modelPoly as n).coeff i = as[i]! := by
-  classical
-  simp [modelPoly, Polynomial.finsetSum_coeff, Polynomial.coeff_monomial,
-    mem_range.mpr (Nat.lt_succ_of_le hi)]
-
-theorem model_eval (as : Array ℕ) (n w : ℕ) :
-    (modelPoly as n).eval (2^w) = pack as w n := by
-  induction n with
-  | zero => simp [modelPoly, pack]
-  | succ n ih =>
-    have step : modelPoly as (n+1) = modelPoly as n + monomial (n+1) as[n+1]! := by
-      simp only [modelPoly, sum_range_succ]
-    rw [step, eval_add, ih, eval_monomial, pack, Nat.shiftLeft_eq, pow_mul]
 
 private theorem eval_split (P : ℕ[X]) (b : ℕ) : P.eval b = P.coeff 0 + b*(P.divX.eval b) := by
   conv_lhs => rw [← divX_mul_X_add P, eval_add, eval_mul, eval_X, eval_C]
@@ -1521,114 +1457,21 @@ def prefixWord : Nat :=
 
 theorem word_zero : prefixWord % (2^6561) = 1 := by decide +kernel
 
-private theorem wordCells0 : (List.range' 0 6).all (wordValid prefixWord) = true := by decide +kernel
-private theorem wordCells6 : (List.range' 6 6).all (wordValid prefixWord) = true := by decide +kernel
-private theorem wordCells12 : (List.range' 12 6).all (wordValid prefixWord) = true := by decide +kernel
-private theorem wordCells18 : (List.range' 18 6).all (wordValid prefixWord) = true := by decide +kernel
-private theorem wordCells24 : (List.range' 24 6).all (wordValid prefixWord) = true := by decide +kernel
-private theorem wordCells30 : (List.range' 30 6).all (wordValid prefixWord) = true := by decide +kernel
-private theorem wordCells36 : (List.range' 36 6).all (wordValid prefixWord) = true := by decide +kernel
-private theorem wordCells42 : (List.range' 42 6).all (wordValid prefixWord) = true := by decide +kernel
-private theorem wordCells48 : (List.range' 48 6).all (wordValid prefixWord) = true := by decide +kernel
-private theorem wordCells54 : (List.range' 54 6).all (wordValid prefixWord) = true := by decide +kernel
-private theorem wordCells60 : (List.range' 60 6).all (wordValid prefixWord) = true := by decide +kernel
-private theorem wordCells66 : (List.range' 66 6).all (wordValid prefixWord) = true := by decide +kernel
-private theorem wordCells72 : (List.range' 72 6).all (wordValid prefixWord) = true := by decide +kernel
-private theorem wordCells78 : (List.range' 78 6).all (wordValid prefixWord) = true := by decide +kernel
-private theorem wordCells84 : (List.range' 84 6).all (wordValid prefixWord) = true := by decide +kernel
-private theorem wordCells90 : (List.range' 90 6).all (wordValid prefixWord) = true := by decide +kernel
-private theorem wordCells96 : (List.range' 96 6).all (wordValid prefixWord) = true := by decide +kernel
-private theorem wordCells102 : (List.range' 102 6).all (wordValid prefixWord) = true := by decide +kernel
-private theorem wordCells108 : (List.range' 108 6).all (wordValid prefixWord) = true := by decide +kernel
-private theorem wordCells114 : (List.range' 114 6).all (wordValid prefixWord) = true := by decide +kernel
-private theorem wordCells120 : (List.range' 120 6).all (wordValid prefixWord) = true := by decide +kernel
-private theorem wordCells126 : (List.range' 126 6).all (wordValid prefixWord) = true := by decide +kernel
-private theorem wordCells132 : (List.range' 132 6).all (wordValid prefixWord) = true := by decide +kernel
-private theorem wordCells138 : (List.range' 138 6).all (wordValid prefixWord) = true := by decide +kernel
-private theorem wordCells144 : (List.range' 144 6).all (wordValid prefixWord) = true := by decide +kernel
-private theorem wordCells150 : (List.range' 150 6).all (wordValid prefixWord) = true := by decide +kernel
-private theorem wordCells156 : (List.range' 156 6).all (wordValid prefixWord) = true := by decide +kernel
-private theorem wordCells162 : (List.range' 162 6).all (wordValid prefixWord) = true := by decide +kernel
-private theorem wordCells168 : (List.range' 168 6).all (wordValid prefixWord) = true := by decide +kernel
-private theorem wordCells174 : (List.range' 174 6).all (wordValid prefixWord) = true := by decide +kernel
-private theorem wordCells180 : (List.range' 180 6).all (wordValid prefixWord) = true := by decide +kernel
-private theorem wordCells186 : (List.range' 186 6).all (wordValid prefixWord) = true := by decide +kernel
-private theorem wordCells192 : (List.range' 192 6).all (wordValid prefixWord) = true := by decide +kernel
-private theorem wordCells198 : (List.range' 198 6).all (wordValid prefixWord) = true := by decide +kernel
-private theorem wordCells204 : (List.range' 204 2).all (wordValid prefixWord) = true := by decide +kernel
+private theorem wordCells20 (c : ℕ) (hc : c < 10) :
+    (List.range' (20*c) 20).all (wordValid prefixWord) = true := by
+  interval_cases c <;> decide +kernel
+
+private theorem wordCells200 :
+    (List.range' 200 6).all (wordValid prefixWord) = true := by
+  decide +kernel
 
 theorem word_valid (n : Nat) (hn : n ≤ 205) : wordValid prefixWord n = true := by
-  by_cases h0 : n < 6
-  · exact List.all_eq_true.mp wordCells0 n (List.mem_range'.mpr ⟨n-0, by omega, by omega⟩)
-  by_cases h6 : n < 12
-  · exact List.all_eq_true.mp wordCells6 n (List.mem_range'.mpr ⟨n-6, by omega, by omega⟩)
-  by_cases h12 : n < 18
-  · exact List.all_eq_true.mp wordCells12 n (List.mem_range'.mpr ⟨n-12, by omega, by omega⟩)
-  by_cases h18 : n < 24
-  · exact List.all_eq_true.mp wordCells18 n (List.mem_range'.mpr ⟨n-18, by omega, by omega⟩)
-  by_cases h24 : n < 30
-  · exact List.all_eq_true.mp wordCells24 n (List.mem_range'.mpr ⟨n-24, by omega, by omega⟩)
-  by_cases h30 : n < 36
-  · exact List.all_eq_true.mp wordCells30 n (List.mem_range'.mpr ⟨n-30, by omega, by omega⟩)
-  by_cases h36 : n < 42
-  · exact List.all_eq_true.mp wordCells36 n (List.mem_range'.mpr ⟨n-36, by omega, by omega⟩)
-  by_cases h42 : n < 48
-  · exact List.all_eq_true.mp wordCells42 n (List.mem_range'.mpr ⟨n-42, by omega, by omega⟩)
-  by_cases h48 : n < 54
-  · exact List.all_eq_true.mp wordCells48 n (List.mem_range'.mpr ⟨n-48, by omega, by omega⟩)
-  by_cases h54 : n < 60
-  · exact List.all_eq_true.mp wordCells54 n (List.mem_range'.mpr ⟨n-54, by omega, by omega⟩)
-  by_cases h60 : n < 66
-  · exact List.all_eq_true.mp wordCells60 n (List.mem_range'.mpr ⟨n-60, by omega, by omega⟩)
-  by_cases h66 : n < 72
-  · exact List.all_eq_true.mp wordCells66 n (List.mem_range'.mpr ⟨n-66, by omega, by omega⟩)
-  by_cases h72 : n < 78
-  · exact List.all_eq_true.mp wordCells72 n (List.mem_range'.mpr ⟨n-72, by omega, by omega⟩)
-  by_cases h78 : n < 84
-  · exact List.all_eq_true.mp wordCells78 n (List.mem_range'.mpr ⟨n-78, by omega, by omega⟩)
-  by_cases h84 : n < 90
-  · exact List.all_eq_true.mp wordCells84 n (List.mem_range'.mpr ⟨n-84, by omega, by omega⟩)
-  by_cases h90 : n < 96
-  · exact List.all_eq_true.mp wordCells90 n (List.mem_range'.mpr ⟨n-90, by omega, by omega⟩)
-  by_cases h96 : n < 102
-  · exact List.all_eq_true.mp wordCells96 n (List.mem_range'.mpr ⟨n-96, by omega, by omega⟩)
-  by_cases h102 : n < 108
-  · exact List.all_eq_true.mp wordCells102 n (List.mem_range'.mpr ⟨n-102, by omega, by omega⟩)
-  by_cases h108 : n < 114
-  · exact List.all_eq_true.mp wordCells108 n (List.mem_range'.mpr ⟨n-108, by omega, by omega⟩)
-  by_cases h114 : n < 120
-  · exact List.all_eq_true.mp wordCells114 n (List.mem_range'.mpr ⟨n-114, by omega, by omega⟩)
-  by_cases h120 : n < 126
-  · exact List.all_eq_true.mp wordCells120 n (List.mem_range'.mpr ⟨n-120, by omega, by omega⟩)
-  by_cases h126 : n < 132
-  · exact List.all_eq_true.mp wordCells126 n (List.mem_range'.mpr ⟨n-126, by omega, by omega⟩)
-  by_cases h132 : n < 138
-  · exact List.all_eq_true.mp wordCells132 n (List.mem_range'.mpr ⟨n-132, by omega, by omega⟩)
-  by_cases h138 : n < 144
-  · exact List.all_eq_true.mp wordCells138 n (List.mem_range'.mpr ⟨n-138, by omega, by omega⟩)
-  by_cases h144 : n < 150
-  · exact List.all_eq_true.mp wordCells144 n (List.mem_range'.mpr ⟨n-144, by omega, by omega⟩)
-  by_cases h150 : n < 156
-  · exact List.all_eq_true.mp wordCells150 n (List.mem_range'.mpr ⟨n-150, by omega, by omega⟩)
-  by_cases h156 : n < 162
-  · exact List.all_eq_true.mp wordCells156 n (List.mem_range'.mpr ⟨n-156, by omega, by omega⟩)
-  by_cases h162 : n < 168
-  · exact List.all_eq_true.mp wordCells162 n (List.mem_range'.mpr ⟨n-162, by omega, by omega⟩)
-  by_cases h168 : n < 174
-  · exact List.all_eq_true.mp wordCells168 n (List.mem_range'.mpr ⟨n-168, by omega, by omega⟩)
-  by_cases h174 : n < 180
-  · exact List.all_eq_true.mp wordCells174 n (List.mem_range'.mpr ⟨n-174, by omega, by omega⟩)
-  by_cases h180 : n < 186
-  · exact List.all_eq_true.mp wordCells180 n (List.mem_range'.mpr ⟨n-180, by omega, by omega⟩)
-  by_cases h186 : n < 192
-  · exact List.all_eq_true.mp wordCells186 n (List.mem_range'.mpr ⟨n-186, by omega, by omega⟩)
-  by_cases h192 : n < 198
-  · exact List.all_eq_true.mp wordCells192 n (List.mem_range'.mpr ⟨n-192, by omega, by omega⟩)
-  by_cases h198 : n < 204
-  · exact List.all_eq_true.mp wordCells198 n (List.mem_range'.mpr ⟨n-198, by omega, by omega⟩)
-  by_cases h204 : n < 206
-  · exact List.all_eq_true.mp wordCells204 n (List.mem_range'.mpr ⟨n-204, by omega, by omega⟩)
-  omega
+  by_cases h : n < 200
+  · exact List.all_eq_true.mp (wordCells20 (n/20) (by omega)) n
+      (List.mem_range'.mpr ⟨n%20, by omega, by omega⟩)
+  · exact List.all_eq_true.mp wordCells200 n
+      (List.mem_range'.mpr ⟨n-200, by omega, by omega⟩)
+
 
 end OMA.FactorialPrefix
 

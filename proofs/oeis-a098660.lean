@@ -19,18 +19,8 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a098660.main) := by
   have v : 4*G - 32*(X^2*G) = -1 + 8*X^2 + S + 4*(X*S) := by
     linear_combination hG
   have z := congrArg constantCoeff hS
-  have c := fun i => congrArg (coeff i) u
-  have e := fun i => congrArg (coeff i) v
-  have c0 := c 0
-  have c1 := c 1
-  have c2 := c 2
-  have c3 := c 3
-  have e0 := e 0
-  have e1 := e 1
-  have e2 := e 2
-  have e3 := e 3
-  have e4 := e 4
-  simp [← map_ofNat C, coeff_C_mul, coeff_derivative, coeff_X_pow_mul', coeff_X_pow, coeff_X] at z c0 c1 c2 c3 e0 e1 e2 e3 e4 h4
-  rw [← coeff_zero_eq_constantCoeff_apply, coeff_derivative] at c0
-  norm_num at c0 c1 c2 c3 e0 e1 e2 e3 e4 h4
+  have c : ∀ i ∈ Finset.range 4, _ := fun i _ => congrArg (coeff i) u
+  have e : ∀ i ∈ Finset.range 5, _ := fun i _ => congrArg (coeff i) v
+  simp [← map_ofNat C, coeff_C_mul, coeff_derivative, coeff_X_pow_mul', coeff_X_pow, Finset.range_add_one] at z c e h4
+  norm_num at c e h4
   rcases z with z | z <;> linarith

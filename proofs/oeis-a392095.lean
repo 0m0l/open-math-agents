@@ -17,14 +17,6 @@ namespace OMA.S_oeis_a392095
 
 open PowerSeries
 
-theorem cc_subst {u : ℚ⟦X⟧} (h : constantCoeff u = 0) (f : ℚ⟦X⟧) :
-    constantCoeff (f.subst u : ℚ⟦X⟧) = constantCoeff f := by
-  have hs : HasSubst u := HasSubst.of_constantCoeff_zero' h
-  conv_lhs => rw [eq_shift_mul_X_add_const f]
-  rw [subst_add hs, subst_mul hs, subst_X hs, subst_C]
-  rw [map_add, map_mul, h, mul_zero, zero_add]
-  rfl
-
 theorem subst_C' (u : ℚ⟦X⟧) (r : ℚ) : ((C r : ℚ⟦X⟧).subst u : ℚ⟦X⟧) = C r := by
   rw [subst_C]; rfl
 

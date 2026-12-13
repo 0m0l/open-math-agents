@@ -23,7 +23,7 @@ namespace RelayAdderCertificate
 open Real
 
 /-- A pointwise form of the cross-entropy bound, valid for zero observed mass. -/
-private lemma cross_bound (x y : ℝ) (hx : 0 ≤ x) (hy : 0 < y) :
+private lemma q45 (x y : ℝ) (hx : 0 ≤ x) (hy : 0 < y) :
     negMulLog x ≤ -x * log y + y - x := by
   by_cases h : x = 0
   · simp [h, hy.le]
@@ -34,15 +34,15 @@ private lemma cross_bound (x y : ℝ) (hx : 0 ≤ x) (hy : 0 < y) :
   linarith
 
 /-- A quantitative bound below the maximum of binary entropy. -/
-private lemma binary_bound (t : ℝ) (ht : 0 < t) (ht' : t < 1) :
+private lemma q27 (t : ℝ) (ht : 0 < t) (ht' : t < 1) :
     binEntropy t ≤ log 2 + t * (1 - t) - 1 / 4 := by
   let a := sqrt t
   let b := sqrt (1 - t)
   have ha : 0 < a := Real.sqrt_pos.2 ht
   have hb : 0 < b := Real.sqrt_pos.2 (sub_pos.2 ht')
   have hab : 0 < a + b := add_pos ha hb
-  have h1 := cross_bound t (a / (a+b)) ht.le (div_pos ha hab)
-  have h2 := cross_bound (1-t) (b / (a+b)) (by linarith) (div_pos hb hab)
+  have h1 := q45 t (a / (a+b)) ht.le (div_pos ha hab)
+  have h2 := q45 (1-t) (b / (a+b)) (by linarith) (div_pos hb hab)
   rw [log_div ha.ne' hab.ne', show log a = log t / 2 from log_sqrt ht.le] at h1
   rw [log_div hb.ne' hab.ne', show log b = log (1-t) / 2 from log_sqrt (by linarith)] at h2
   have hmass : a/(a+b) + b/(a+b) = 1 := by rw [← add_div, div_self hab.ne']
@@ -58,7 +58,7 @@ private lemma binary_bound (t : ℝ) (ht : 0 < t) (ht' : t < 1) :
   nlinarith [sq_nonneg (a*b-1/2)]
 
 /-- Entropy of the ordinary sum of two independent bits of arbitrary biases. -/
-theorem independent_adder_entropy (p q : ℝ) (hp : 0 ≤ p) (hp' : p ≤ 1)
+theorem q2 (p q : ℝ) (hp : 0 ≤ p) (hp' : p ≤ 1)
     (hq : 0 ≤ q) (hq' : q ≤ 1) :
     negMulLog ((1-p)*(1-q)) + negMulLog (p*(1-q)+(1-p)*q) + negMulLog (p*q)
       ≤ 3 / 2 * log 2 := by
@@ -78,10 +78,10 @@ theorem independent_adder_entropy (p q : ℝ) (hp : 0 ≤ p) (hp' : p ≤ 1)
   let a := (1-p)*(1-q)
   let b := p*(1-q)+(1-p)*q
   let c := p*q
-  have h0 := cross_bound a ((1-t)^2) (mul_nonneg (by linarith) (by linarith)) (by positivity)
-  have h1 := cross_bound b (2*t*(1-t))
+  have h0 := q45 a ((1-t)^2) (mul_nonneg (by linarith) (by linarith)) (by positivity)
+  have h1 := q45 b (2*t*(1-t))
     (add_nonneg (mul_nonneg hp (by linarith)) (mul_nonneg (by linarith) hq)) (by positivity)
-  have h2 := cross_bound c (t^2) (mul_nonneg hp hq) (by positivity)
+  have h2 := q45 c (t^2) (mul_nonneg hp hq) (by positivity)
   rw [log_pow] at h0 h2
   rw [log_mul (by positivity) hs.ne', log_mul (by norm_num) ht.ne'] at h1
   have hc : negMulLog a + negMulLog b + negMulLog c ≤ 2*binEntropy t - b*log 2 := by
@@ -94,7 +94,7 @@ theorem independent_adder_entropy (p q : ℝ) (hp : 0 ≤ p) (hp' : p ≤ 1)
   have hlog : log 2 ≤ 1 := by linarith [log_le_sub_one_of_pos (by norm_num : (0:ℝ)<2)]
   have hproduct := mul_nonneg hvar (sub_nonneg.mpr hlog)
   change negMulLog a + negMulLog b + negMulLog c ≤ _
-  nlinarith only [hc,binary_bound t ht ht',mul_le_mul_of_nonneg_right hw hlt.le,hproduct]
+  nlinarith only [hc,q27 t ht ht',mul_le_mul_of_nonneg_right hw hlt.le,hproduct]
 
 /-- Strict separation in bits follows from an integer comparison. -/
 theorem strict_gap : (3 : ℝ) < 11/6 + 3/4 * logb 2 3 := by
@@ -111,19 +111,19 @@ theorem strict_gap : (3 : ℝ) < 11/6 + 3/4 * logb 2 3 := by
 open OMA.S_itp_relay_channel
 
 abbrev Bit := Fin 2
-abbrev Observation := Bit × Bit
+abbrev q41 := Bit × Bit
 
-def integerSum (b r : Bit) : Fin 3 := ⟨b.val + r.val, by omega⟩
+def q53 (b r : Bit) : Fin 3 := ⟨b.val + r.val, by omega⟩
 
-def secondInput (firstRelay coin : Bit) (observation : Observation) : Bit :=
+def q47 (firstRelay coin : Bit) (observation : q41) : Bit :=
   if observation.1 ≠ firstRelay then observation.1 else coin
 
-def massMatrix : Fin 3 → Fin 3 → ℕ := ![![2,3,1], ![4,4,4], ![1,3,2]]
+def q54 : Fin 3 → Fin 3 → ℕ := ![![2,3,1], ![4,4,4], ![1,3,2]]
 
 /-- Entropy of the actual ternary outputs in the catalogue's bit units. -/
-theorem sumPair_entropy :
-    ent (fun o : Fin 3 × Fin 3 => (massMatrix o.1 o.2 : ℝ) / 24) = 11/6 + 3/4 * logb 2 3 := by
-  simp only [ent, Fintype.sum_prod_type, Fin.sum_univ_succ, massMatrix]
+theorem q12 :
+    ent (fun o : Fin 3 × Fin 3 => (q54 o.1 o.2 : ℝ) / 24) = 11/6 + 3/4 * logb 2 3 := by
+  simp only [ent, Fintype.sum_prod_type, Fin.sum_univ_succ, q54]
   norm_num [Real.negMulLog, Real.logb, Matrix.cons_val_two, Matrix.vecHead, Matrix.vecTail]
   have l24 : log 24 = 3 * log 2 + log 3 := by
     rw [show (24 : ℝ) = 2^3 * 3 by norm_num, log_mul (by norm_num) (by norm_num), log_pow]
@@ -141,13 +141,13 @@ theorem sumPair_entropy :
   ring
 
 /-- The one-use adder bound in the entropy convention of the catalogue problem. -/
-theorem independent_adder_entropy_bits (p q : ℝ) (hp : 0 ≤ p) (hp' : p ≤ 1)
+theorem q1 (p q : ℝ) (hp : 0 ≤ p) (hp' : p ≤ 1)
     (hq : 0 ≤ q) (hq' : q ≤ 1) :
     ent ![(1-p)*(1-q), p*(1-q)+(1-p)*q, p*q] ≤ 3/2 := by
   simp [ent, Fin.sum_univ_succ]
   rw [← add_div, ← add_div]
   apply (div_le_iff₀ (log_pos (by norm_num : (1:ℝ) < 2))).mpr
-  linarith only [independent_adder_entropy p q hp hp' hq hq']
+  linarith only [q2 p q hp hp' hq hq']
 
 end RelayAdderCertificate
 
@@ -160,45 +160,45 @@ variable {Ω X Y Z W : Type} [Fintype Ω] [Fintype X] [Fintype Y] [Fintype Z] [F
 
 noncomputable def H (p : Ω → ℝ) (f : Ω → X) := ent (push f p)
 
-lemma sum_push (p : Ω → ℝ) (f : Ω → X) (g : X → ℝ) :
+lemma q83 (p : Ω → ℝ) (f : Ω → X) (g : X → ℝ) :
     ∑ x, push f p x * g x = ∑ i, p i * g (f i) := by
   simp only [push, Finset.sum_mul]
   rw [Finset.sum_comm]
   simp [ite_mul]
 
 omit [Fintype Y] in
-lemma push_push (p : Ω → ℝ) (f : Ω → X) (g : X → Y) :
+lemma q70 (p : Ω → ℝ) (f : Ω → X) (g : X → Y) :
     push g (push f p) = push (fun i => g (f i)) p := by
   funext y
   calc
     _ = ∑ x, push f p x * (if g x = y then 1 else 0) := by simp [push, mul_ite]
-    _ = _ := by rw [sum_push]; simp [push, mul_ite]
+    _ = _ := by rw [q83]; simp [push, mul_ite]
 
-lemma H_push (p : Ω → ℝ) (f : Ω → X) (g : X → Y) :
-    H (push f p) g = H p (fun i => g (f i)) := by simp [H,push_push]
+lemma q96 (p : Ω → ℝ) (f : Ω → X) (g : X → Y) :
+    H (push f p) g = H p (fun i => g (f i)) := by simp [H,q70]
 
-lemma H_fibres (p : Ω → ℝ) (f : Ω → X) :
+lemma q76 (p : Ω → ℝ) (f : Ω → X) :
     H p f = ∑ i, p i * (-Real.log (push f p (f i)) / Real.log 2) := by
-  rw [← sum_push p f (fun x => -Real.log (push f p x) / Real.log 2)]
+  rw [← q83 p f (fun x => -Real.log (push f p x) / Real.log 2)]
   unfold H ent
   apply Finset.sum_congr rfl
   intro x _
   unfold Real.negMulLog
   ring
 
-lemma H_partition (p : Ω → ℝ) (f : Ω → X) (g : Ω → Y)
+lemma q40 (p : Ω → ℝ) (f : Ω → X) (g : Ω → Y)
     (h : ∀ i j, f i = f j ↔ g i = g j) : H p f = H p g := by
-  simp only [H_fibres, push, h]
+  simp only [q76, push, h]
 
-lemma cmi_push (p : Ω → ℝ) (f : Ω → X) (g : Ω → Y) (h : Ω → Z) :
+lemma q79 (p : Ω → ℝ) (f : Ω → X) (g : Ω → Y) (h : Ω → Z) :
     cmi (push (fun i => (f i,g i,h i)) p) =
     H p (fun i => (f i,h i)) + H p (fun i => (g i,h i))
       - H p (fun i => (f i,g i,h i)) - H p h := by
-  simp only [cmi, push_push, H]
+  simp only [cmi, q70, H]
 
-lemma push_id (p : X → ℝ) : push id p = p := by ext; simp [push]
+lemma q93 (p : X → ℝ) : push id p = p := by ext; simp [push]
 
-lemma entropy_bind (p : X → ℝ) (k : X → Y → ℝ) (hk : ∀ x, ∑ y, k x y = 1) :
+lemma q30 (p : X → ℝ) (k : X → Y → ℝ) (hk : ∀ x, ∑ y, k x y = 1) :
     ent (fun xy : X × Y => p xy.1 * k xy.1 xy.2) = ent p + ∑ x, p x * ent (k x) := by
   simp only [ent, Fintype.sum_prod_type, Real.negMulLog_mul, add_div, Finset.sum_add_distrib]
   congr 1
@@ -210,17 +210,17 @@ lemma entropy_bind (p : X → ℝ) (k : X → Y → ℝ) (hk : ∀ x, ∑ y, k x
     intro x _
     simp [Finset.mul_sum, mul_div_assoc]
 
-lemma push_total (p : Ω → ℝ) (f : Ω → X) : ∑ x, push f p x = ∑ i, p i := by
-  simpa using sum_push p f (fun _ => 1)
+lemma q56 (p : Ω → ℝ) (f : Ω → X) : ∑ x, push f p x = ∑ i, p i := by
+  simpa using q83 p f (fun _ => 1)
 
 /-- A normalized next-step kernel appends its mean entropy to the entropy of the prefix. -/
-lemma H_extend (p : Ω → ℝ) (f : Ω → X) (g : Ω → Y) (k : X → Y → ℝ)
+lemma q75 (p : Ω → ℝ) (f : Ω → X) (g : Ω → Y) (k : X → Y → ℝ)
     (hk : ∀ x, ∑ y, k x y = 1)
     (h : ∀ x y, push (fun i => (f i,g i)) p (x,y) = push f p x * k x y) :
     H p (fun i => (f i,g i)) = H p f + ∑ x, push f p x * ent (k x) := by
   have he : push (fun i => (f i,g i)) p = fun xy => push f p xy.1 * k xy.1 xy.2 :=
     funext fun ⟨x,y⟩ => h x y
-  rw [H, he, entropy_bind _ _ hk, H]
+  rw [H, he, q30 _ _ hk, H]
 
 end RelayEntropy
 
@@ -235,39 +235,39 @@ noncomputable def CE (p : Ω → ℝ) (x : Ω → X) (g : Ω → Y) :=
 noncomputable def MI (p : Ω → ℝ) (x : Ω → X) (y : Ω → Y) (g : Ω → Z) :=
   cmi (push (fun i => (x i,y i,g i)) p)
 
-lemma MI_eq (p : Ω → ℝ) (x : Ω → X) (y : Ω → Y) (g : Ω → Z) :
+lemma q104 (p : Ω → ℝ) (x : Ω → X) (y : Ω → Y) (g : Ω → Z) :
     MI p x y g = CE p y g - CE p y (fun i => (g i,x i)) := by
-  rw [MI,cmi_push,CE,CE]
-  have h1 := H_partition p (fun i => (x i,g i)) (fun i => (g i,x i))
+  rw [MI,q79,CE,CE]
+  have h1 := q40 p (fun i => (x i,g i)) (fun i => (g i,x i))
     (fun i j => by simp only [Prod.mk.injEq]; tauto)
-  have h2 := H_partition p (fun i => (y i,g i)) (fun i => (g i,y i))
+  have h2 := q40 p (fun i => (y i,g i)) (fun i => (g i,y i))
     (fun i j => by simp only [Prod.mk.injEq]; tauto)
-  have h3 := H_partition p (fun i => (x i,y i,g i)) (fun i => ((g i,x i),y i))
+  have h3 := q40 p (fun i => (x i,y i,g i)) (fun i => ((g i,x i),y i))
     (fun i j => by simp only [Prod.mk.injEq]; tauto)
   linarith
 
-lemma CE_context {W : Type} [Fintype W] (p : Ω → ℝ) (x : Ω → X)
+lemma q49 {W : Type} [Fintype W] (p : Ω → ℝ) (x : Ω → X)
     (f : Ω → Y) (g : Ω → W) (h : ∀ i j, f i = f j ↔ g i = g j) :
     CE p x f = CE p x g := by
   unfold CE
-  rw [H_partition p (fun i => (f i,x i)) (fun i => (g i,x i))
-    (fun i j => by simp only [Prod.mk.injEq,h]), H_partition p f g h]
+  rw [q40 p (fun i => (f i,x i)) (fun i => (g i,x i))
+    (fun i j => by simp only [Prod.mk.injEq,h]), q40 p f g h]
 
-lemma CE_determined (p : Ω → ℝ) (x : Ω → X) (f : Ω → Y)
+lemma q17 (p : Ω → ℝ) (x : Ω → X) (f : Ω → Y)
     (h : ∀ i j, f i = f j → x i = x j) : CE p x f = 0 := by
   unfold CE
-  rw [H_partition p _ f (fun i j => by simp only [Prod.mk.injEq]; exact ⟨And.left,fun h' => ⟨h',h i j h'⟩⟩)]
+  rw [q40 p _ f (fun i j => by simp only [Prod.mk.injEq]; exact ⟨And.left,fun h' => ⟨h',h i j h'⟩⟩)]
   exact sub_self _
 
-lemma CE_chain (p : Ω → ℝ) (x : Ω → X) (y : Ω → Y) (g : Ω → Z) :
+lemma q74 (p : Ω → ℝ) (x : Ω → X) (y : Ω → Y) (g : Ω → Z) :
     CE p (fun i => (x i,y i)) g = CE p x g + CE p y (fun i => (g i,x i)) := by
   unfold CE
-  rw [H_partition p (fun i => (g i,x i,y i)) (fun i => ((g i,x i),y i))
+  rw [q40 p (fun i => (g i,x i,y i)) (fun i => ((g i,x i),y i))
     (fun i j => by simp only [Prod.mk.injEq]; tauto)]
   ring
 
 omit [Fintype Y] in
-lemma push_extend (p : Ω → ℝ) (k : Ω → X → ℝ) (hk : ∀ i, ∑ x, k i x = 1) (f : Ω → Y) :
+lemma q46 (p : Ω → ℝ) (k : Ω → X → ℝ) (hk : ∀ i, ∑ x, k i x = 1) (f : Ω → Y) :
     push (fun t : Ω × X => f t.1) (extend p k) = push f p := by
   funext y
   simp only [push, extend, Fintype.sum_prod_type]
@@ -275,21 +275,21 @@ lemma push_extend (p : Ω → ℝ) (k : Ω → X → ℝ) (hk : ∀ i, ∑ x, k 
   intro i _
   by_cases hi : f i = y <;> simp [hi,← Finset.mul_sum,hk]
 
-lemma CE_drop (p : Ω → ℝ) (k : Ω → X → ℝ) (hk : ∀ i, ∑ x, k i x = 1)
+lemma q84 (p : Ω → ℝ) (k : Ω → X → ℝ) (hk : ∀ i, ∑ x, k i x = 1)
     (y : Ω → Y) (g : Ω → Z) :
     CE (extend p k) (fun t => y t.1) (fun t => g t.1) = CE p y g := by
   unfold CE H
-  rw [push_extend p k hk (fun i => (g i, y i)),push_extend p k hk]
+  rw [q46 p k hk (fun i => (g i, y i)),q46 p k hk]
 
-lemma CE_next (p : Ω → ℝ) (k : Ω → X → ℝ) (hk : ∀ i, ∑ x, k i x = 1)
+lemma q85 (p : Ω → ℝ) (k : Ω → X → ℝ) (hk : ∀ i, ∑ x, k i x = 1)
     (g : Ω → Y) (f : Ω → X → Z) (l : Y → Z → ℝ)
     (hl : ∀ y, ∑ z, l y z = 1) (h : ∀ i, push (f i) (k i) = l (g i)) :
     CE (extend p k) (fun t => f t.1 t.2) (fun t => g t.1) = ∑ i, p i * ent (l (g i)) := by
   unfold CE
-  rw [H_extend _ _ _ l hl]
-  · rw [add_sub_cancel_left, push_extend p k hk, sum_push]
+  rw [q75 _ _ _ l hl]
+  · rw [add_sub_cancel_left, q46 p k hk, q83]
   · intro y z
-    rw [push_extend p k hk]
+    rw [q46 p k hk]
     simp only [push, extend, Fintype.sum_prod_type, Finset.sum_mul]
     apply Finset.sum_congr rfl
     intro i _
@@ -310,67 +310,67 @@ open scoped BigOperators Classical
 variable {Ω Q A U X R Y Z V : Type} [Fintype Ω] [Fintype Q] [Fintype A] [Fintype U]
   [Fintype X] [Fintype R] [Fintype Y] [Fintype Z] [Fintype V]
 
-abbrev Constraints := ℝ × ℝ × ℝ
+abbrev q39 := ℝ × ℝ × ℝ
 
-def minimum (c : Constraints) := min c.1 (min c.2.1 c.2.2)
+def q92 (c : q39) := min c.1 (min c.2.1 c.2.2)
 
 noncomputable def three (p : Ω → ℝ) (q : Ω → Q) (a : Ω → A) (u : Ω → U) (x : Ω → X)
-    (r : Ω → R) (y : Ω → Y) (z : Ω → Z) (v : Ω → V) : Constraints :=
+    (r : Ω → R) (y : Ω → Y) (z : Ω → Z) (v : Ω → V) : q39 :=
     let c₁ := MI p (fun i => (x i,r i)) y q - MI p z v (fun i => (u i,x i,r i,y i,q i))
     let c₂ := MI p x (fun i => (v i,y i)) (fun i => (u i,r i,q i)) +
       MI p u z (fun i => (a i,r i,q i))
     let c₃ := c₂ + MI p r y (fun i => (a i,q i)) - MI p z v (fun i => (u i,r i,y i,q i))
     (c₁,c₂,c₃)
 
-noncomputable def rowThree (p : Q × A × U × X × R × Y × Z × V → ℝ) : Constraints :=
+noncomputable def q82 (p : Q × A × U × X × R × Y × Z × V → ℝ) : q39 :=
   three p Prod.fst (fun t => t.2.1) (fun t => t.2.2.1) (fun t => t.2.2.2.1)
     (fun t => t.2.2.2.2.1) (fun t => t.2.2.2.2.2.1) (fun t => t.2.2.2.2.2.2.1)
     (fun t => t.2.2.2.2.2.2.2)
 
-lemma catalogue_minimum (p : Q × A × U × X × R × Y × Z × V → ℝ) :
-    thm7MinRate p = minimum (rowThree p) := rfl
+lemma q5 (p : Q × A × U × X × R × Y × Z × V → ℝ) :
+    thm7MinRate p = q92 (q82 p) := rfl
 
-lemma three_push (p : Ω → ℝ) (q : Ω → Q) (a : Ω → A) (u : Ω → U) (x : Ω → X)
+lemma q58 (p : Ω → ℝ) (q : Ω → Q) (a : Ω → A) (u : Ω → U) (x : Ω → X)
     (r : Ω → R) (y : Ω → Y) (z : Ω → Z) (v : Ω → V) :
-    rowThree (push (fun i => (q i,a i,u i,x i,r i,y i,z i,v i)) p) =
+    q82 (push (fun i => (q i,a i,u i,x i,r i,y i,z i,v i)) p) =
       three p q a u x r y z v := by
-  simp only [rowThree,three,MI,push_push]
+  simp only [q82,three,MI,q70]
 
-lemma CE_swap_chain (p : Ω → ℝ) (v : Ω → V) (y : Ω → Y) (g : Ω → Q) :
+lemma q18 (p : Ω → ℝ) (v : Ω → V) (y : Ω → Y) (g : Ω → Q) :
     CE p (fun i => (v i,y i)) g = CE p y g + CE p v (fun i => (g i,y i)) := by
-  rw [← CE_chain]
+  rw [← q74]
   unfold CE
-  rw [H_partition p (fun i => (g i,v i,y i)) (fun i => (g i,y i,v i))
+  rw [q40 p (fun i => (g i,v i,y i)) (fun i => (g i,y i,v i))
     (fun i j => by simp only [Prod.mk.injEq]; tauto)]
 
 /-- Recoverability of the two descriptions cancels the compression term for
     every compressor. This includes stochastic compressors. -/
-lemma recoverable_constraints (p : Ω → ℝ) (q : Ω → Q) (a : Ω → A) (u : Ω → U)
+lemma q3 (p : Ω → ℝ) (q : Ω → Q) (a : Ω → A) (u : Ω → U)
     (x : Ω → X) (r : Ω → R) (y : Ω → Y) (z : Ω → Z) (v : Ω → V)
     (recov : ∀ i j, r i = r j → y i = y j → (x i = x j ↔ z i = z j)) :
     let margin := MI p z v (fun i => (u i,r i,y i,q i))
     let dest := MI p (fun i => (x i,r i)) y q
     let source := MI p x y (fun i => (u i,r i,q i)) + MI p u z (fun i => (a i,r i,q i))
     let link := MI p r y (fun i => (a i,q i))
-    rowThree (push (fun i => (q i,a i,u i,x i,r i,y i,z i,v i)) p) =
+    q82 (push (fun i => (q i,a i,u i,x i,r i,y i,z i,v i)) p) =
     (dest,source + margin,source + link) := by
   dsimp only
-  rw [three_push]
+  rw [q58]
   unfold three
   dsimp only
   have penalty : MI p z v (fun i => (u i,x i,r i,y i,q i)) = 0 := by
-    rw [MI_eq,sub_eq_zero]
-    apply CE_context
+    rw [q104,sub_eq_zero]
+    apply q49
     intro i j
     simp only [Prod.mk.injEq]
     have h := recov i j
     tauto
   have gain : MI p x (fun i => (v i,y i)) (fun i => (u i,r i,q i)) =
       MI p x y (fun i => (u i,r i,q i)) + MI p z v (fun i => (u i,r i,y i,q i)) := by
-    rw [MI_eq,MI_eq,MI_eq,CE_swap_chain,CE_swap_chain]
-    have h1 := CE_context p v (fun i => ((u i,r i,q i),y i)) (fun i => (u i,r i,y i,q i))
+    rw [q104,q104,q104,q18,q18]
+    have h1 := q49 p v (fun i => ((u i,r i,q i),y i)) (fun i => (u i,r i,y i,q i))
       (fun i j => by simp only [Prod.mk.injEq]; tauto)
-    have h2 := CE_context p v (fun i => (((u i,r i,q i),x i),y i))
+    have h2 := q49 p v (fun i => (((u i,r i,q i),x i),y i))
       (fun i => ((u i,r i,y i,q i),z i)) (fun i j => by
         simp only [Prod.mk.injEq]
         have h := recov i j
@@ -385,29 +385,29 @@ namespace RelayMaskedLaw
 open OMA.S_itp_relay_channel RelayEntropy
 open scoped BigOperators Classical
 
-abbrev Prefix (Q A U R : Type) := ((Q × A) × U) × R
-abbrev Base (Q A U R X : Type) := Prefix Q A U R × X
-abbrev Sample (Q A U R X N V : Type) := (Base Q A U R X × N) × V
+abbrev q98 (Q A U R : Type) := ((Q × A) × U) × R
+abbrev Base (Q A U R X : Type) := q98 Q A U R × X
+abbrev q99 (Q A U R X N V : Type) := (Base Q A U R X × N) × V
 abbrev Row (Q A U X R Y Z V : Type) := Q × A × U × X × R × Y × Z × V
 
 variable {Q A U X R Y Z N V : Type} [Fintype Q] [Fintype A] [Fintype U] [Fintype X]
   [Fintype R] [Fintype Y] [Fintype Z] [Fintype N] [Fintype V]
 
-noncomputable def prefixLaw (pq : Q → ℝ) (pa : Q → A → ℝ) (pu : A × Q → U → ℝ)
-    (pr : A × Q → R → ℝ) (i : Prefix Q A U R) :=
+noncomputable def q69 (pq : Q → ℝ) (pa : Q → A → ℝ) (pu : A × Q → U → ℝ)
+    (pr : A × Q → R → ℝ) (i : q98 Q A U R) :=
   pq i.1.1.1 * pa i.1.1.1 i.1.1.2 * pu (i.1.1.2,i.1.1.1) i.1.2 * pr (i.1.1.2,i.1.1.1) i.2
 
-noncomputable def baseLaw (pq : Q → ℝ) (pa : Q → A → ℝ) (pu : A × Q → U → ℝ)
+noncomputable def q88 (pq : Q → ℝ) (pa : Q → A → ℝ) (pu : A × Q → U → ℝ)
     (px : U × Q → X → ℝ) (pr : A × Q → R → ℝ) :=
-  extend (prefixLaw pq pa pu pr) (fun i => px (i.1.2,i.1.1.1))
+  extend (q69 pq pa pu pr) (fun i => px (i.1.2,i.1.1.1))
 
-def pack (out : X → R → N → Y × Z) (s : Sample Q A U R X N V) : Row Q A U X R Y Z V :=
+def pack (out : X → R → N → Y × Z) (s : q99 Q A U R X N V) : Row Q A U X R Y Z V :=
   let i := s.1.1.1
   let x := s.1.1.2
   let o := out x i.2 s.1.2
   (i.1.1.1,i.1.1.2,i.1.2,x,i.2,o.1,o.2,s.2)
 
-noncomputable def sampleLaw (out : X → R → N → Y × Z) (noise : N → ℝ)
+noncomputable def q71 (out : X → R → N → Y × Z) (noise : N → ℝ)
     (p : Base Q A U R X → ℝ) (pv : U × R × Z × Q → V → ℝ) :=
   extend (extend p (fun _ => noise)) (fun j =>
     let i := j.1.1
@@ -416,23 +416,23 @@ noncomputable def sampleLaw (out : X → R → N → Y × Z) (noise : N → ℝ)
 set_option maxHeartbeats 1200000 in
 /-- Exact equality of the catalogue joint mass function with the distribution
     obtained by sampling the noise and then the compression kernel. -/
-lemma joint_sample (out : X → R → N → Y × Z) (noise : N → ℝ)
+lemma q33 (out : X → R → N → Y × Z) (noise : N → ℝ)
     (pq : Q → ℝ) (pa : Q → A → ℝ) (pu : A × Q → U → ℝ)
     (px : U × Q → X → ℝ) (pr : A × Q → R → ℝ) (pv : U × R × Z × Q → V → ℝ) :
     thm7Joint (fun i => push (out i.1 i.2) noise) pq pa pu px pr pv =
-    push (pack out) (sampleLaw out noise (baseLaw pq pa pu px pr) pv) := by
+    push (pack out) (q71 out noise (q88 pq pa pu px pr) pv) := by
   let J := thm7Joint (fun i => push (out i.1 i.2) noise) pq pa pu px pr pv
-  let μ := sampleLaw out noise (baseLaw pq pa pu px pr) pv
+  let μ := q71 out noise (q88 pq pa pu px pr) pv
   have expect (g : Row Q A U X R Y Z V → ℝ) :
       ∑ i, J i * g i = ∑ i, μ i * g (pack out i) := by
-    simp only [J,μ, thm7Joint, Fintype.sum_prod_type, pack, sampleLaw, extend,baseLaw,prefixLaw]
+    simp only [J,μ, thm7Joint, Fintype.sum_prod_type, pack, q71, extend,q88,q69]
     apply Finset.sum_congr rfl; intro q _
     apply Finset.sum_congr rfl; intro a _
     apply Finset.sum_congr rfl; intro u _
     rw [Finset.sum_comm]
     apply Finset.sum_congr rfl; intro r _
     apply Finset.sum_congr rfl; intro x _
-    have h := sum_push noise (out x r) (fun o => ∑ v, pq q * pa q a * pu (a,q) u *
+    have h := q83 noise (out x r) (fun o => ∑ v, pq q * pa q a * pu (a,q) u *
       pr (a,q) r * px (u,q) x * pv (u,r,o.2,q) v * g (q,a,u,x,r,o.1,o.2,v))
     simp only [Fintype.sum_prod_type, Finset.mul_sum] at h
     refine Eq.trans ?_ (h.trans ?_)
@@ -449,48 +449,48 @@ lemma joint_sample (out : X → R → N → Y × Z) (noise : N → ℝ)
   refine h.trans (Finset.sum_congr rfl fun i _ => ?_)
   by_cases he : pack out i = t <;> simp [he,μ]
 
-lemma base_total (pq : Q → ℝ) (pa : Q → A → ℝ) (pu : A × Q → U → ℝ)
+lemma q51 (pq : Q → ℝ) (pa : Q → A → ℝ) (pu : A × Q → U → ℝ)
     (px : U × Q → X → ℝ) (pr : A × Q → R → ℝ)
     (hq : IsPmf pq) (ha : IsKernel pa) (hu : IsKernel pu) (hx : IsKernel px)
-    (hr : IsKernel pr) : ∑ i, baseLaw pq pa pu px pr i = 1 := by
-  simp [baseLaw, extend, prefixLaw, Fintype.sum_prod_type,← Finset.mul_sum,
+    (hr : IsKernel pr) : ∑ i, q88 pq pa pu px pr i = 1 := by
+  simp [q88, extend, q69, Fintype.sum_prod_type,← Finset.mul_sum,
     hx.2, hr.2, hu.2, ha.2, hq.2]
 
 section Noise
 variable {Ω B C G E : Type} [Fintype Ω] [Fintype B] [Fintype C] [Fintype G] [Fintype E]
 
-noncomputable def uniform (G : Type) [Fintype G] (_ : G) : ℝ := (Fintype.card G : ℝ)⁻¹
+noncomputable def q95 (G : Type) [Fintype G] (_ : G) : ℝ := (Fintype.card G : ℝ)⁻¹
 
-lemma uniform_total [Nonempty G] : ∑ n : G, uniform G n = 1 := by
-  simp [uniform, Fintype.card_ne_zero]
+lemma q25 [Nonempty G] : ∑ n : G, q95 G n = 1 := by
+  simp [q95, Fintype.card_ne_zero]
 
-lemma uniform_perm (e : G ≃ G) : push e (uniform G) = uniform G := by
+lemma q38 (e : G ≃ G) : push e (q95 G) = q95 G := by
   funext n
-  simp [push,uniform,← e.eq_symm_apply]
+  simp [push,q95,← e.eq_symm_apply]
 
-/-- A fresh uniform coordinate, permuted by the past, adds the same entropy for
+/-- A fresh q95 coordinate, permuted by the past, adds the same entropy for
     every conditioning variable measured before that coordinate. -/
-lemma masked_CE (p : Ω → ℝ) (hp : ∑ i, p i = 1) [Nonempty G]
+lemma q65 (p : Ω → ℝ) (hp : ∑ i, p i = 1) [Nonempty G]
     (kv : Ω × G → V → ℝ) (hv : IsKernel kv) (t : Ω → B) (ctx : Ω → C)
     (perm : Ω → G ≃ G) :
-    CE (extend (extend p (fun _ => uniform G)) kv)
+    CE (extend (extend p (fun _ => q95 G)) kv)
       (fun s => (t s.1.1,perm s.1.1 s.1.2)) (fun s => ctx s.1.1) =
-    CE p t ctx + ent (uniform G) := by
-  rw [CE_drop _ kv hv.2 (fun j => (t j.1,perm j.1 j.2)) (fun j => ctx j.1)]
-  rw [CE_chain, CE_drop _ _ (fun _ => uniform_total) t ctx,
-    CE_next p (fun _ => uniform G) (fun _ => uniform_total) (fun i => (ctx i,t i))
-      (fun i => (perm i : G → G)) (fun _ => uniform G) (fun _ => uniform_total)
-      (fun i => uniform_perm (perm i))]
+    CE p t ctx + ent (q95 G) := by
+  rw [q84 _ kv hv.2 (fun j => (t j.1,perm j.1 j.2)) (fun j => ctx j.1)]
+  rw [q74, q84 _ _ (fun _ => q25) t ctx,
+    q85 p (fun _ => q95 G) (fun _ => q25) (fun i => (ctx i,t i))
+      (fun i => (perm i : G → G)) (fun _ => q95 G) (fun _ => q25)
+      (fun i => q38 (perm i))]
   rw [← Finset.sum_mul,hp,one_mul]
 
-lemma masked_MI (p : Ω → ℝ) (hp : ∑ i, p i = 1) [Nonempty G]
+lemma q66 (p : Ω → ℝ) (hp : ∑ i, p i = 1) [Nonempty G]
     (kv : Ω × G → V → ℝ) (hv : IsKernel kv) (e : Ω → E) (t : Ω → B) (ctx : Ω → C)
     (perm : Ω → G ≃ G) :
-    MI (extend (extend p (fun _ => uniform G)) kv)
+    MI (extend (extend p (fun _ => q95 G)) kv)
       (fun s => e s.1.1) (fun s => (t s.1.1,perm s.1.1 s.1.2)) (fun s => ctx s.1.1) =
     MI p e t ctx := by
-  rw [MI_eq, MI_eq, masked_CE p hp kv hv t ctx perm,
-    masked_CE p hp kv hv t (fun i => (ctx i,e i)) perm]
+  rw [q104, q104, q65 p hp kv hv t ctx perm,
+    q65 p hp kv hv t (fun i => (ctx i,e i)) perm]
   ring
 
 end Noise
@@ -503,46 +503,46 @@ variable {Q A U B R T G V : Type}
 variable [Fintype Q] [Fintype A] [Fintype U] [Fintype B] [Fintype R] [Fintype T]
   [Fintype G] [Fintype V] [AddGroup G]
 
-abbrev State (Q A U B G R : Type) := Base Q A U R (B × G)
+abbrev q105 (Q A U B G R : Type) := Base Q A U R (B × G)
 
-def baseQ (i : State Q A U B G R) := i.1.1.1.1
-def baseA (i : State Q A U B G R) := i.1.1.1.2
-def baseU (i : State Q A U B G R) := i.1.1.2
-def baseR (i : State Q A U B G R) := i.1.2
-def baseX (i : State Q A U B G R) := i.2
+def q108 (i : q105 Q A U B G R) := i.1.1.1.1
+def q107 (i : q105 Q A U B G R) := i.1.1.1.2
+def q110 (i : q105 Q A U B G R) := i.1.1.2
+def q109 (i : q105 Q A U B G R) := i.1.2
+def q111 (i : q105 Q A U B G R) := i.2
 
-def maskedOut (adder : B → R → T) (x : B × G) (r : R) (n : G) :=
+def q64 (adder : B → R → T) (x : B × G) (r : R) (n : G) :=
   ((adder x.1 r,x.2+n),(x.1,n))
 
-noncomputable def maskedK (adder : B → R → T) (i : (B × G) × R) :=
-  push (maskedOut adder i.1 i.2) (uniform G)
+noncomputable def q91 (adder : B → R → T) (i : (B × G) × R) :=
+  push (q64 adder i.1 i.2) (q95 G)
 
 omit [AddGroup G] in
-lemma source_markov (pq : Q → ℝ) (pa : Q → A → ℝ) (pu : A × Q → U → ℝ)
+lemma q24 (pq : Q → ℝ) (pa : Q → A → ℝ) (pu : A × Q → U → ℝ)
     (px : U × Q → B × G → ℝ) (pr : A × Q → R → ℝ) (hx : IsKernel px) :
-    let p := baseLaw pq pa pu px pr
-    CE p (fun i => (baseX i).1) (fun i => (baseU i,baseR i,baseQ i)) =
-    CE p (fun i => (baseX i).1) (fun i => ((baseA i,baseR i,baseQ i),baseU i)) := by
+    let p := q88 pq pa pu px pr
+    CE p (fun i => (q111 i).1) (fun i => (q110 i,q109 i,q108 i)) =
+    CE p (fun i => (q111 i).1) (fun i => ((q107 i,q109 i,q108 i),q110 i)) := by
   let l (uq : U × Q) := push Prod.fst (px uq)
-  have hl (uq) : ∑ b, l uq b = 1 := (push_total _ _).trans (hx.2 _)
+  have hl (uq) : ∑ b, l uq b = 1 := (q56 _ _).trans (hx.2 _)
   dsimp only
-  unfold baseLaw baseX baseU baseR baseQ baseA
-  rw [CE_next _ _ (fun i => hx.2 _) (fun i : Prefix Q A U R => (i.1.2,i.2,i.1.1.1))
+  unfold q88 q111 q110 q109 q108 q107
+  rw [q85 _ _ (fun i => hx.2 _) (fun i : q98 Q A U R => (i.1.2,i.2,i.1.1.1))
     (fun _ x => x.1) (fun c => l (c.1,c.2.2)) (fun c => hl _) (fun _ => rfl)]
-  rw [CE_next _ _ (fun i => hx.2 _) (fun i : Prefix Q A U R => ((i.1.1.2,i.2,i.1.1.1),i.1.2))
+  rw [q85 _ _ (fun i => hx.2 _) (fun i : q98 Q A U R => ((i.1.1.2,i.2,i.1.1.1),i.1.2))
     (fun _ x => x.1) (fun c => l (c.2,c.1.2.2)) (fun c => hl _) (fun _ => rfl)]
 
 section
 variable {Ω C : Type} [Fintype Ω] [Fintype C]
 
 omit [Fintype R] in
-lemma CE_recover_adder (p : Ω → ℝ) (b : Ω → B) (r : Ω → R) (c : Ω → C)
+lemma q6 (p : Ω → ℝ) (b : Ω → B) (r : Ω → R) (c : Ω → C)
     (adder : B → R → T) (hinj : ∀ r, Function.Injective (fun b => adder b r))
     (hc : ∀ i j, c i = c j → r i = r j) :
     CE p (fun i => adder (b i) (r i)) c = CE p b c := by
   unfold CE
   congr 1
-  apply H_partition
+  apply q40
   intro i j
   simp only [Prod.mk.injEq]
   constructor
@@ -556,7 +556,7 @@ end
 omit [Fintype B] [Fintype G] in
 /-- Once the masked destination components agree, equality of source inputs
     is equivalent to equality of relay observations. -/
-lemma masked_recovery {x x' : B × G} {n n' : G} (hm : x.2 + n = x'.2 + n') :
+lemma q11 {x x' : B × G} {n n' : G} (hm : x.2 + n = x'.2 + n') :
     x = x' ↔ (x.1,n) = (x'.1,n') := by
   constructor
   · rintro rfl
@@ -566,69 +566,69 @@ lemma masked_recovery {x x' : B × G} {n n' : G} (hm : x.2 + n = x'.2 + n') :
     exact Prod.ext hb (add_right_cancel hm)
 
 set_option maxHeartbeats 1500000 in
-theorem masked_constraints (adder : B → R → T) (hinj : ∀ r, Function.Injective (fun b => adder b r))
+theorem q4 (adder : B → R → T) (hinj : ∀ r, Function.Injective (fun b => adder b r))
     (pq : Q → ℝ) (pa : Q → A → ℝ) (pu : A × Q → U → ℝ)
     (px : U × Q → B × G → ℝ) (pr : A × Q → R → ℝ)
     (pv : U × R × (B × G) × Q → V → ℝ)
     (hq : IsPmf pq) (ha : IsKernel pa) (hu : IsKernel pu)
     (hx : IsKernel px) (hr : IsKernel pr) (hV : IsKernel pv) :
-    let p := baseLaw pq pa pu px pr
-    let t (i : State Q A U B G R) := adder (baseX i).1 (baseR i)
-    let μ := sampleLaw (maskedOut adder) (uniform G) p pv
-    let margin := MI μ (fun s => ((baseX s.1.1).1,s.1.2)) Prod.snd
-      (fun s => (baseU s.1.1,baseR s.1.1,(t s.1.1,(baseX s.1.1).2+s.1.2),baseQ s.1.1))
-    rowThree (thm7Joint (maskedK adder) pq pa pu px pr pv) =
-    (CE p t baseQ,CE p t (fun i => (baseA i,baseR i,baseQ i)) + margin,
-      CE p t (fun i => (baseA i,baseQ i))) := by
+    let p := q88 pq pa pu px pr
+    let t (i : q105 Q A U B G R) := adder (q111 i).1 (q109 i)
+    let μ := q71 (q64 adder) (q95 G) p pv
+    let margin := MI μ (fun s => ((q111 s.1.1).1,s.1.2)) Prod.snd
+      (fun s => (q110 s.1.1,q109 s.1.1,(t s.1.1,(q111 s.1.1).2+s.1.2),q108 s.1.1))
+    q82 (thm7Joint (q91 adder) pq pa pu px pr pv) =
+    (CE p t q108,CE p t (fun i => (q107 i,q109 i,q108 i)) + margin,
+      CE p t (fun i => (q107 i,q108 i))) := by
   dsimp only
-  let p := baseLaw pq pa pu px pr
-  let t (i : State Q A U B G R) := adder (baseX i).1 (baseR i)
-  let b (i : State Q A U B G R) := (baseX i).1
-  let m (i : State Q A U B G R) := (baseX i).2
-  let k (j : State Q A U B G R × G) := pv (baseU j.1,baseR j.1,(b j.1,j.2),baseQ j.1)
-  let μ := extend (extend p (fun _ => uniform G)) k
-  have hp : ∑ i, p i = 1 := base_total _ _ _ _ _ hq ha hu hx hr
+  let p := q88 pq pa pu px pr
+  let t (i : q105 Q A U B G R) := adder (q111 i).1 (q109 i)
+  let b (i : q105 Q A U B G R) := (q111 i).1
+  let m (i : q105 Q A U B G R) := (q111 i).2
+  let k (j : q105 Q A U B G R × G) := pv (q110 j.1,q109 j.1,(b j.1,j.2),q108 j.1)
+  let μ := extend (extend p (fun _ => q95 G)) k
+  have hp : ∑ i, p i = 1 := q51 _ _ _ _ _ hq ha hu hx hr
   have hk : IsKernel k := ⟨fun i v => hV.1 _ _, fun i => hV.2 _⟩
-  let y (s : (State Q A U B G R × G) × V) := (t s.1.1,m s.1.1+s.1.2)
-  let z (s : (State Q A U B G R × G) × V) := (b s.1.1,s.1.2)
-  let margin := MI μ z Prod.snd (fun s => (baseU s.1.1,baseR s.1.1,y s,baseQ s.1.1))
-  have recov (i j : (State Q A U B G R × G) × V) (_ : baseR i.1.1 = baseR j.1.1)
-      (ey : y i = y j) : baseX i.1.1 = baseX j.1.1 ↔ z i = z j := by
-    exact masked_recovery (congrArg Prod.snd ey)
-  have red := recoverable_constraints μ (fun s => baseQ s.1.1) (fun s => baseA s.1.1)
-    (fun s => baseU s.1.1) (fun s => baseX s.1.1) (fun s => baseR s.1.1) y z Prod.snd recov
-  rw [show thm7Joint (maskedK adder) pq pa pu px pr pv = _ from joint_sample (maskedOut adder) (uniform G) pq pa pu px pr pv]
+  let y (s : (q105 Q A U B G R × G) × V) := (t s.1.1,m s.1.1+s.1.2)
+  let z (s : (q105 Q A U B G R × G) × V) := (b s.1.1,s.1.2)
+  let margin := MI μ z Prod.snd (fun s => (q110 s.1.1,q109 s.1.1,y s,q108 s.1.1))
+  have recov (i j : (q105 Q A U B G R × G) × V) (_ : q109 i.1.1 = q109 j.1.1)
+      (ey : y i = y j) : q111 i.1.1 = q111 j.1.1 ↔ z i = z j := by
+    exact q11 (congrArg Prod.snd ey)
+  have red := q3 μ (fun s => q108 s.1.1) (fun s => q107 s.1.1)
+    (fun s => q110 s.1.1) (fun s => q111 s.1.1) (fun s => q109 s.1.1) y z Prod.snd recov
+  rw [show thm7Joint (q91 adder) pq pa pu px pr pv = _ from q33 (q64 adder) (q95 G) pq pa pu px pr pv]
   refine red.trans ?_
-  have my {E C : Type} [Fintype E] [Fintype C] (e : State Q A U B G R → E) (c : State Q A U B G R → C) :
+  have my {E C : Type} [Fintype E] [Fintype C] (e : q105 Q A U B G R → E) (c : q105 Q A U B G R → C) :
       MI μ (fun s => e s.1.1) y (fun s => c s.1.1) = MI p e t c :=
-    masked_MI p hp k hk e t c (fun i => Equiv.addLeft (m i))
-  have mz {E C : Type} [Fintype E] [Fintype C] (e : State Q A U B G R → E) (c : State Q A U B G R → C) :
+    q66 p hp k hk e t c (fun i => Equiv.addLeft (m i))
+  have mz {E C : Type} [Fintype E] [Fintype C] (e : q105 Q A U B G R → E) (c : q105 Q A U B G R → C) :
       MI μ (fun s => e s.1.1) z (fun s => c s.1.1) = MI p e b c :=
-    masked_MI p hp k hk e b c (fun _ => Equiv.refl G)
-  rw [my (fun i => (baseX i,baseR i)) baseQ,
-    my baseX (fun i => (baseU i,baseR i,baseQ i)),
-    mz baseU (fun i => (baseA i,baseR i,baseQ i)),my baseR (fun i => (baseA i,baseQ i))]
-  have dst : MI p (fun i => (baseX i,baseR i)) t baseQ = CE p t baseQ := by
-    rw [MI_eq,CE_determined p t (fun i => (baseQ i,baseX i,baseR i)),sub_zero]
+    q66 p hp k hk e b c (fun _ => Equiv.refl G)
+  rw [my (fun i => (q111 i,q109 i)) q108,
+    my q111 (fun i => (q110 i,q109 i,q108 i)),
+    mz q110 (fun i => (q107 i,q109 i,q108 i)),my q109 (fun i => (q107 i,q108 i))]
+  have dst : MI p (fun i => (q111 i,q109 i)) t q108 = CE p t q108 := by
+    rw [q104,q17 p t (fun i => (q108 i,q111 i,q109 i)),sub_zero]
     intro i j h
     change adder _ _ = adder _ _
-    rw [show baseX i = baseX j from congrArg (fun s => s.2.1) h,
-      show baseR i = baseR j from congrArg (fun s => s.2.2) h]
-  have src : MI p baseX t (fun i => (baseU i,baseR i,baseQ i)) +
-      MI p baseU b (fun i => (baseA i,baseR i,baseQ i)) =
-      CE p t (fun i => (baseA i,baseR i,baseQ i)) := by
-    rw [MI_eq, MI_eq,CE_determined p t (fun i => ((baseU i,baseR i,baseQ i),baseX i)),sub_zero]
-    · rw [CE_recover_adder p b baseR _ adder hinj (fun _ _ h => congrArg (fun s => s.2.1) h),
-        CE_recover_adder p b baseR _ adder hinj (fun _ _ h => congrArg (fun s => s.2.1) h),
-        source_markov pq pa pu px pr hx]
+    rw [show q111 i = q111 j from congrArg (fun s => s.2.1) h,
+      show q109 i = q109 j from congrArg (fun s => s.2.2) h]
+  have src : MI p q111 t (fun i => (q110 i,q109 i,q108 i)) +
+      MI p q110 b (fun i => (q107 i,q109 i,q108 i)) =
+      CE p t (fun i => (q107 i,q109 i,q108 i)) := by
+    rw [q104, q104,q17 p t (fun i => ((q110 i,q109 i,q108 i),q111 i)),sub_zero]
+    · rw [q6 p b q109 _ adder hinj (fun _ _ h => congrArg (fun s => s.2.1) h),
+        q6 p b q109 _ adder hinj (fun _ _ h => congrArg (fun s => s.2.1) h),
+        q24 pq pa pu px pr hx]
       ring
     · intro i j h
-      change adder (baseX i).1 (baseR i) = adder (baseX j).1 (baseR j)
-      rw [show baseX i = baseX j from congrArg (fun s : (U × R × Q) × (B × G) => s.2) h,
-        show baseR i = baseR j from congrArg (fun s => s.1.2.1) h]
-  rw [dst,src,MI_eq p baseR t (fun i => (baseA i,baseQ i))]
-  have reorder := CE_context p t (fun i => ((baseA i,baseQ i),baseR i))
-    (fun i => (baseA i,baseR i,baseQ i)) (fun i j => by simp only [Prod.mk.injEq]; tauto)
+      change adder (q111 i).1 (q109 i) = adder (q111 j).1 (q109 j)
+      rw [show q111 i = q111 j from congrArg (fun s : (U × R × Q) × (B × G) => s.2) h,
+        show q109 i = q109 j from congrArg (fun s => s.1.2.1) h]
+  rw [dst,src,q104 p q109 t (fun i => (q107 i,q108 i))]
+  have reorder := q49 p t (fun i => ((q107 i,q108 i),q109 i))
+    (fun i => (q107 i,q109 i,q108 i)) (fun i j => by simp only [Prod.mk.injEq]; tauto)
   rw [reorder,add_sub_cancel _ _]
   rfl
 
@@ -640,46 +640,46 @@ open scoped Classical BigOperators
 variable {Q A U B G R T : Type} [Fintype Q] [Fintype A] [Fintype U] [Fintype B]
   [Fintype G] [Fintype R] [Fintype T]
 
-noncomputable def bitLaw (pu : A × Q → U → ℝ) (px : U × Q → B × G → ℝ)
+noncomputable def q103 (pu : A × Q → U → ℝ) (px : U × Q → B × G → ℝ)
     (aq : A × Q) (b : B) := ∑ u, pu aq u * ∑ m, px (u,aq.2) (b,m)
 
 omit [Fintype Q] [Fintype A] in
-lemma bitLaw_pmf (pu : A × Q → U → ℝ) (px : U × Q → B × G → ℝ)
-    (hu : IsKernel pu) (hx : IsKernel px) (aq : A × Q) : IsPmf (bitLaw pu px aq) := by
+lemma q52 (pu : A × Q → U → ℝ) (px : U × Q → B × G → ℝ)
+    (hu : IsKernel pu) (hx : IsKernel px) (aq : A × Q) : IsPmf (q103 pu px aq) := by
   constructor
   · intro b
     exact Finset.sum_nonneg fun u _ => mul_nonneg (hu.1 _ _) (Finset.sum_nonneg fun m _ => hx.1 _ _)
-  · unfold bitLaw
+  · unfold q103
     rw [Finset.sum_comm]
     simp_rw [← Finset.mul_sum, ← Fintype.sum_prod_type, hx.2, mul_one]
     exact hu.2 _
 
-noncomputable def addLaw (adder : B → R → T) (pb : B → ℝ) (pr : R → ℝ) :=
+noncomputable def q100 (adder : B → R → T) (pb : B → ℝ) (pr : R → ℝ) :=
   push (fun br : B × R => adder br.1 br.2) (fun br => pb br.1 * pr br.2)
 
-lemma addLaw_total (adder : B → R → T) (pb : B → ℝ) (pr : R → ℝ)
+lemma q26 (adder : B → R → T) (pb : B → ℝ) (pr : R → ℝ)
     (hb : ∑ b, pb b = 1) (hr : ∑ r, pr r = 1) :
-    ∑ t, addLaw adder pb pr t = 1 := by
-  simp [addLaw,push_total,Fintype.sum_prod_type,← Finset.mul_sum,hr,hb]
+    ∑ t, q100 adder pb pr t = 1 := by
+  simp [q100,q56,Fintype.sum_prod_type,← Finset.mul_sum,hr,hb]
 
-lemma condAdder (adder : B → R → T) (pq : Q → ℝ) (pa : Q → A → ℝ)
+lemma q61 (adder : B → R → T) (pq : Q → ℝ) (pa : Q → A → ℝ)
     (pu : A × Q → U → ℝ) (px : U × Q → B × G → ℝ) (pr : A × Q → R → ℝ)
     (hu : IsKernel pu) (hx : IsKernel px) (hr : IsKernel pr) :
-    CE (baseLaw pq pa pu px pr) (fun i => adder (baseX i).1 (baseR i)) (fun i => (baseA i,baseQ i)) =
-      ∑ q, ∑ a, pq q * pa q a * ent (addLaw adder (bitLaw pu px (a,q)) (pr (a,q))) := by
-  let p := baseLaw pq pa pu px pr
-  let ctx (i : State Q A U B G R) := (baseA i,baseQ i)
-  let t (i : State Q A U B G R) := adder (baseX i).1 (baseR i)
-  let k (aq : A × Q) := addLaw adder (bitLaw pu px aq) (pr aq)
+    CE (q88 pq pa pu px pr) (fun i => adder (q111 i).1 (q109 i)) (fun i => (q107 i,q108 i)) =
+      ∑ q, ∑ a, pq q * pa q a * ent (q100 adder (q103 pu px (a,q)) (pr (a,q))) := by
+  let p := q88 pq pa pu px pr
+  let ctx (i : q105 Q A U B G R) := (q107 i,q108 i)
+  let t (i : q105 Q A U B G R) := adder (q111 i).1 (q109 i)
+  let k (aq : A × Q) := q100 adder (q103 pu px aq) (pr aq)
   have hctx (q : Q) (a : A) : push ctx p (a,q) = pq q * pa q a := by
-    unfold ctx p baseA baseQ baseLaw prefixLaw extend push
+    unfold ctx p q107 q108 q88 q69 extend push
     simp only [Fintype.sum_prod_type, Prod.mk.injEq]
     simp [← Finset.mul_sum,hx.2,hr.2,hu.2,eq_comm, and_comm,
       ite_and, ← Fintype.sum_prod_type]
   have hj (aq : A × Q) (o : T) : push (fun i => (ctx i,t i)) p (aq,o) = push ctx p aq * k aq o := by
     obtain ⟨a,q⟩ := aq
     rw [hctx]
-    unfold p ctx t baseA baseQ baseX baseR baseLaw prefixLaw extend push k addLaw bitLaw
+    unfold p ctx t q107 q108 q111 q109 q88 q69 extend push k q100 q103
     simp only [Fintype.sum_prod_type, Prod.mk.injEq, ite_and, ← Finset.ite_sum_zero]
     simp only [Finset.sum_ite_eq',Finset.mem_univ,ite_true]
     simp only [push,Fintype.sum_prod_type,Finset.mul_sum,Finset.sum_mul,mul_ite,mul_zero]
@@ -700,32 +700,32 @@ lemma condAdder (adder : B → R → T) (pq : Q → ℝ) (pa : Q → A → ℝ)
       ring
     · simp [he]
   change H p (fun i => (ctx i,t i)) - H p ctx = _
-  rw [H_extend p ctx t k (fun aq => addLaw_total _ _ _ (bitLaw_pmf pu px hu hx aq).2 (hr.2 aq)) hj,
+  rw [q75 p ctx t k (fun aq => q26 _ _ _ (q52 pu px hu hx aq).2 (hr.2 aq)) hj,
     add_sub_cancel_left,Fintype.sum_prod_type,Finset.sum_comm]
   simp only [hctx,k]
 
-lemma bit_adder_inj (r : Bit) : Function.Injective fun b => integerSum b r := by
+lemma q19 (r : Bit) : Function.Injective fun b => q53 b r := by
   intro a b h
   apply Fin.ext
   have he := congrArg Fin.val h
   change a.val+r.val=b.val+r.val at he
   omega
 
-lemma bit_adder_bound (p q : Bit → ℝ) (hp : IsPmf p) (hq : IsPmf q) :
-    ent (addLaw integerSum p q) ≤ 3/2 := by
+lemma q8 (p q : Bit → ℝ) (hp : IsPmf p) (hq : IsPmf q) :
+    ent (q100 q53 p q) ≤ 3/2 := by
   have hp2 := hp.2
   have hq2 := hq.2
   rw [Fin.sum_univ_two] at hp2 hq2
   have hp0 : p 0 = 1 - p 1 := by linarith
   have hq0 : q 0 = 1 - q 1 := by linarith
-  have he : addLaw integerSum p q = ![(1-p 1)*(1-q 1),p 1*(1-q 1)+(1-p 1)*q 1,p 1*q 1] := by
+  have he : q100 q53 p q = ![(1-p 1)*(1-q 1),p 1*(1-q 1)+(1-p 1)*q 1,p 1*q 1] := by
     funext o
-    fin_cases o <;> norm_num [addLaw,push,Fintype.sum_prod_type,Fin.sum_univ_two,integerSum,hp0,hq0]
+    fin_cases o <;> norm_num [q100,push,Fintype.sum_prod_type,Fin.sum_univ_two,q53,hp0,hq0]
     ring
   rw [he]
-  exact independent_adder_entropy_bits _ _ (hp.1 _) (by linarith [hp.1 0]) (hq.1 _) (by linarith [hq.1 0])
+  exact q1 _ _ (hp.1 _) (by linarith [hp.1 0]) (hq.1 _) (by linarith [hq.1 0])
 
-lemma weighted_le (pq : Q → ℝ) (pa : Q → A → ℝ) (g : Q → A → ℝ) (c : ℝ)
+lemma q48 (pq : Q → ℝ) (pa : Q → A → ℝ) (g : Q → A → ℝ) (c : ℝ)
     (hq : IsPmf pq) (ha : IsKernel pa) (hg : ∀ q a, g q a ≤ c) :
     ∑ q, ∑ a, pq q * pa q a * g q a ≤ c := by
   calc
@@ -733,14 +733,14 @@ lemma weighted_le (pq : Q → ℝ) (pa : Q → A → ℝ) (g : Q → A → ℝ) 
       (fun a _ => mul_le_mul_of_nonneg_left (hg q a) (mul_nonneg (hq.1 _) (ha.1 _ _))))
     _ = c := by simp [← Finset.sum_mul,← Finset.mul_sum,ha.2,hq.2]
 
-theorem one_use_upper : coverElGamalTheorem7Rate (maskedK (G := Bit) integerSum) ≤ 3/2 := by
+theorem q22 : coverElGamalTheorem7Rate (q91 (G := Bit) q53) ≤ 3/2 := by
   unfold coverElGamalTheorem7Rate
   apply Real.sSup_le
   · rintro r ⟨_,_,_,_,pq,pa,pu,px,pr,pv,hq,ha,hu,hx,hr,hv,rfl⟩
-    rw [catalogue_minimum,masked_constraints integerSum bit_adder_inj pq pa pu px pr pv hq ha hu hx hr hv]
+    rw [q5,q4 q53 q19 pq pa pu px pr pv hq ha hu hx hr hv]
     apply le_trans ((min_le_right _ _).trans (min_le_right _ _))
-    rw [condAdder integerSum pq pa pu px pr hu hx hr]
-    exact weighted_le _ _ _ _ hq ha (fun q a => bit_adder_bound _ _ (bitLaw_pmf _ _ hu hx _) ⟨hr.1 _,hr.2 _⟩)
+    rw [q61 q53 pq pa pu px pr hu hx hr]
+    exact q48 _ _ _ _ hq ha (fun q a => q8 _ _ (q52 _ _ hu hx _) ⟨hr.1 _,hr.2 _⟩)
   · norm_num
 
 end RelayAdderUpper
@@ -751,127 +751,127 @@ open scoped Classical BigOperators
 variable {Ω B G R T V C E : Type} [Fintype Ω] [Fintype B] [Fintype G] [Fintype R] [Fintype T]
   [Fintype V] [Fintype C] [Fintype E]
 
-lemma MI_left (p : Ω → ℝ) (x : Ω → B) (y : Ω → V) (c : Ω → C) :
+lemma q87 (p : Ω → ℝ) (x : Ω → B) (y : Ω → V) (c : Ω → C) :
     MI p x y c = CE p x c - CE p x (fun i => (c i,y i)) := by
   have h : MI p x y c = MI p y x c := by
     unfold MI
-    rw [cmi_push,cmi_push]
-    rw [H_partition p (fun i => (x i,y i,c i)) (fun i => (y i,x i,c i))
+    rw [q79,q79]
+    rw [q40 p (fun i => (x i,y i,c i)) (fun i => (y i,x i,c i))
       (fun i j => by simp only [Prod.mk.injEq]; tauto)]
     ring
-  rw [h,MI_eq]
+  rw [h,q104]
 
 noncomputable def point (x : B) (y : B) : ℝ := if y=x then 1 else 0
 
 omit [Fintype E] in
-lemma point_kernel (f : E → B) : IsKernel (fun i => point (f i)) := by
+lemma q36 (f : E → B) : IsKernel (fun i => point (f i)) := by
   exact ⟨fun i b => by change 0 ≤ (if b=f i then (1:ℝ) else 0); positivity, fun i => by simp [point]⟩
 
 omit [Fintype B] in
-lemma extend_point (p : Ω → ℝ) (f : Ω → B) :
+lemma q31 (p : Ω → ℝ) (f : Ω → B) :
     extend p (fun i => point (f i)) = push (fun i => (i,f i)) p := by
   funext ⟨i,b⟩
   simp [extend,point,push,Prod.mk.injEq,ite_and,eq_comm,mul_ite]
 
-lemma CE_push (p : Ω → ℝ) (f : Ω → B) (x : B → V) (c : B → C) :
+lemma q86 (p : Ω → ℝ) (f : Ω → B) (x : B → V) (c : B → C) :
     CE (push f p) x c = CE p (fun i => x (f i)) (fun i => c (f i)) := by
-  simp only [CE,H_push]
+  simp only [CE,q96]
 
 abbrev Tiny := Fin 1
 
 noncomputable def single (_ : Tiny) : ℝ := 1
 lemma single_pmf : IsPmf single := by simp [IsPmf,single]
-lemma single_kernel {I : Type} : IsKernel (fun _ : I => single) :=
+lemma q23 {I : Type} : IsKernel (fun _ : I => single) :=
   ⟨fun _ => single_pmf.1,fun _ => single_pmf.2⟩
 
-noncomputable def fullConstraints [AddGroup G] (adder : B → R → T) (px : B × G → ℝ) (pr : R → ℝ)
+noncomputable def q10 [AddGroup G] (adder : B → R → T) (px : B × G → ℝ) (pr : R → ℝ)
     (e : B × G ≃ V) :=
-  rowThree (thm7Joint (maskedK adder) single (fun _ => single) (fun _ => single)
+  q82 (thm7Joint (q91 adder) single (fun _ => single) (fun _ => single)
     (fun _ => px) (fun _ => pr) (fun i v => point (e i.2.2.1) v))
 
 set_option maxHeartbeats 1500000 in
-theorem full_constraints [AddGroup G] (adder : B → R → T) (hinj : ∀ r, Function.Injective (fun b => adder b r))
+theorem q7 [AddGroup G] (adder : B → R → T) (hinj : ∀ r, Function.Injective (fun b => adder b r))
     (px : B × G → ℝ) (pr : R → ℝ) (hx : IsPmf px) (hr : IsPmf pr) (e : B × G ≃ V) :
-    fullConstraints adder px pr e = (ent (addLaw adder (push Prod.fst px) pr),ent px,
-      ent (addLaw adder (push Prod.fst px) pr)) := by
-  let p := baseLaw single (fun _ => single) (fun _ => single) (fun _ => px) (fun _ => pr)
-  let t (i : State Tiny Tiny Tiny B G R) := adder (baseX i).1 (baseR i)
-  let q := @baseQ Tiny Tiny Tiny B R G
-  let a := @baseA Tiny Tiny Tiny B R G
-  let r := @baseR Tiny Tiny Tiny B R G
-  let x := @baseX Tiny Tiny Tiny B R G
-  let u := @baseU Tiny Tiny Tiny B R G
-  let y (s : (State Tiny Tiny Tiny B G R × G) × V) := (t s.1.1,(baseX s.1.1).2+s.1.2)
-  let z (s : (State Tiny Tiny Tiny B G R × G) × V) := ((baseX s.1.1).1,s.1.2)
-  let f (j : State Tiny Tiny Tiny B G R × G) := e ((baseX j.1).1,j.2)
-  let k (j : State Tiny Tiny Tiny B G R × G) := point (f j)
-  let pN := extend p (fun _ => uniform G)
+    q10 adder px pr e = (ent (q100 adder (push Prod.fst px) pr),ent px,
+      ent (q100 adder (push Prod.fst px) pr)) := by
+  let p := q88 single (fun _ => single) (fun _ => single) (fun _ => px) (fun _ => pr)
+  let t (i : q105 Tiny Tiny Tiny B G R) := adder (q111 i).1 (q109 i)
+  let q := @q108 Tiny Tiny Tiny B R G
+  let a := @q107 Tiny Tiny Tiny B R G
+  let r := @q109 Tiny Tiny Tiny B R G
+  let x := @q111 Tiny Tiny Tiny B R G
+  let u := @q110 Tiny Tiny Tiny B R G
+  let y (s : (q105 Tiny Tiny Tiny B G R × G) × V) := (t s.1.1,(q111 s.1.1).2+s.1.2)
+  let z (s : (q105 Tiny Tiny Tiny B G R × G) × V) := ((q111 s.1.1).1,s.1.2)
+  let f (j : q105 Tiny Tiny Tiny B G R × G) := e ((q111 j.1).1,j.2)
+  let k (j : q105 Tiny Tiny Tiny B G R × G) := point (f j)
+  let pN := extend p (fun _ => q95 G)
   let μ := extend pN k
-  let c (s : (State Tiny Tiny Tiny B G R × G) × V) := (r s.1.1,y s)
+  let c (s : (q105 Tiny Tiny Tiny B G R × G) × V) := (r s.1.1,y s)
   have hxk : IsKernel (fun _ : Tiny × Tiny => px) := ⟨fun _ => hx.1,fun _ => hx.2⟩
   have hrk : IsKernel (fun _ : Tiny × Tiny => pr) := ⟨fun _ => hr.1,fun _ => hr.2⟩
-  have hv := point_kernel (fun i : Tiny × R × (B × G) × Tiny => e i.2.2.1)
-  have hk : IsKernel k := point_kernel f
-  have hp : ∑ i, p i = 1 := base_total _ _ _ _ _ single_pmf single_kernel single_kernel hxk hrk
+  have hv := q36 (fun i : Tiny × R × (B × G) × Tiny => e i.2.2.1)
+  have hk : IsKernel k := q36 f
+  have hp : ∑ i, p i = 1 := q51 _ _ _ _ _ single_pmf q23 q23 hxk hrk
   have re : ∀ i j, c i = c j → (x i.1.1 = x j.1.1 ↔ z i = z j) := by
     intro i j h
-    exact masked_recovery (congrArg (fun t => t.2.2) h)
+    exact q11 (congrArg (fun t => t.2.2) h)
   have hmargin : MI μ z Prod.snd (fun s => (u s.1.1,r s.1.1,y s,q s.1.1)) =
       CE μ (fun s => x s.1.1) c := by
-    rw [MI_left]
+    rw [q87]
     have hz : CE μ z (fun i => ((u i.1.1,r i.1.1,y i,q i.1.1),i.2)) = 0 := by
       change CE (extend pN (fun i => point (f i))) z _ = 0
-      rw [extend_point,CE_push]
-      apply CE_determined
+      rw [q31,q86]
+      apply q17
       intro i j h
       apply e.injective
       exact congrArg (fun w : (Tiny × R × (T × G) × Tiny) × V => w.2) h
-    rw [hz,sub_zero, CE_context μ z _ c (fun i j => by simp [c,Prod.mk.injEq,Subsingleton.elim (u i.1.1) (u j.1.1),Subsingleton.elim (q i.1.1) (q j.1.1)])]
+    rw [hz,sub_zero, q49 μ z _ c (fun i j => by simp [c,Prod.mk.injEq,Subsingleton.elim (u i.1.1) (u j.1.1),Subsingleton.elim (q i.1.1) (q j.1.1)])]
     unfold CE
     congr 1
-    apply H_partition
+    apply q40
     intro i j
     simp only [Prod.mk.injEq]
     exact ⟨fun h => ⟨h.1,(re i j h.1).2 h.2⟩,fun h => ⟨h.1,(re i j h.1).1 h.2⟩⟩
   have mi : MI μ (fun s => x s.1.1) y (fun s => r s.1.1) = CE p t r := by
-    have h := masked_MI p hp k hk x t r (fun i => Equiv.addLeft (x i).2)
+    have h := q66 p hp k hk x t r (fun i => Equiv.addLeft (x i).2)
     refine h.trans ?_
-    rw [MI_eq, CE_determined p t (fun i => (r i,x i)),sub_zero]
+    rw [q104, q17 p t (fun i => (r i,x i)),sub_zero]
     intro i j h
     change adder (x i).1 (r i) = adder (x j).1 (r j)
     rw [show x i = x j from congrArg (fun w : R × (B × G) => w.2) h,
       show r i = r j from congrArg (fun w : R × (B × G) => w.1) h]
-  rw [MI_left] at mi
+  rw [q87] at mi
   have hxR : CE μ (fun s => x s.1.1) (fun s => r s.1.1) = ent px := by
-    rw [CE_drop _ k hk.2 (fun j => x j.1) (fun j => r j.1),
-      CE_drop _ _ (fun _ => uniform_total) x r]
-    let pref := prefixLaw single (fun _ => single) (fun _ => single) (fun _ => pr)
+    rw [q84 _ k hk.2 (fun j => x j.1) (fun j => r j.1),
+      q84 _ _ (fun _ => q25) x r]
+    let pref := q69 single (fun _ => single) (fun _ => single) (fun _ => pr)
     change CE (extend pref (fun _ => px)) (fun s => s.2) (fun s => s.1.2) = ent px
-    refine (CE_next pref (fun _ => px) (fun _ => hx.2) Prod.snd (fun _ => id) (fun _ => px)
-      (fun _ => hx.2) (fun _ => push_id px)).trans ?_
+    refine (q85 pref (fun _ => px) (fun _ => hx.2) Prod.snd (fun _ => id) (fun _ => px)
+      (fun _ => hx.2) (fun _ => q93 px)).trans ?_
     rw [← Finset.sum_mul]
-    have hs : ∑ i, prefixLaw single (fun _ => single) (fun _ => single) (fun _ => pr) i = 1 := by
-      simp [prefixLaw,Fintype.sum_prod_type,single,hr.2]
+    have hs : ∑ i, q69 single (fun _ => single) (fun _ => single) (fun _ => pr) i = 1 := by
+      simp [q69,Fintype.sum_prod_type,single,hr.2]
     change (∑ i, pref i) * ent px = ent px
     rw [show (∑ i, pref i) = 1 from hs,one_mul]
   have hm : CE p t (fun i => (a i,r i,q i)) +
       MI μ z Prod.snd (fun s => (u s.1.1,r s.1.1,y s,q s.1.1)) = ent px := by
-    rw [CE_context p t _ r (fun i j => by simp [Subsingleton.elim (a i) (a j),Subsingleton.elim (q i) (q j)]),hmargin]
+    rw [q49 p t _ r (fun i j => by simp [Subsingleton.elim (a i) (a j),Subsingleton.elim (q i) (q j)]),hmargin]
     change CE μ (fun s => x s.1.1) (fun s => r s.1.1) - CE μ (fun s => x s.1.1) c = CE p t r at mi
     linarith
-  have hd : CE p t (fun i => (a i,q i)) = ent (addLaw adder (push Prod.fst px) pr) := by
-    rw [condAdder adder single (fun _ => single) (fun _ => single) (fun _ => px)
-      (fun _ => pr) single_kernel hxk hrk]
+  have hd : CE p t (fun i => (a i,q i)) = ent (q100 adder (push Prod.fst px) pr) := by
+    rw [q61 adder single (fun _ => single) (fun _ => single) (fun _ => px)
+      (fun _ => pr) q23 hxk hrk]
     simp only [Fin.sum_univ_one,single,one_mul,mul_one]
     congr 2
     funext b
-    simp [bitLaw,single,push,Fintype.sum_prod_type]
+    simp [q103,single,push,Fintype.sum_prod_type]
     rw [Finset.sum_comm (f := fun (x : B) (m : G) => if x=b then px (x,m) else 0)]
     simp
   have hq : CE p t q = CE p t (fun i => (a i,q i)) :=
-    CE_context _ _ _ _ (fun _ _ => iff_of_true (Subsingleton.elim _ _) (Subsingleton.elim _ _))
-  unfold fullConstraints
-  rw [masked_constraints adder hinj _ _ _ _ _ _ single_pmf single_kernel single_kernel hxk hrk hv]
+    q49 _ _ _ _ (fun _ _ => iff_of_true (Subsingleton.elim _ _) (Subsingleton.elim _ _))
+  unfold q10
+  rw [q4 adder hinj _ _ _ _ _ _ single_pmf q23 q23 hxk hrk hv]
   change (CE p t q, CE p t (fun i => (a i,r i,q i)) + MI μ z Prod.snd
     (fun s => (u s.1.1,r s.1.1,y s,q s.1.1)), CE p t (fun i => (a i,q i))) = _
   rw [hm,hq,hd]
@@ -1015,7 +1015,7 @@ def Code.pad (c : Code X R Y Z n M) (x : X) (r : R) : Code X R Y Z (n+1) M where
   dec y := c.dec (Fin.init y)
 
 omit [Fintype Y] [Fintype Z] in
-lemma path_pad (c : Code X R Y Z n M) (x : X) (r : R) (m : Fin M)
+lemma q81 (c : Code X R Y Z n M) (x : X) (r : R) (m : Fin M)
     (z : Fin n → Z) (y : Fin n → Y) (z' : Z) (y' : Y) :
     path K (c.pad x r) m (Fin.snoc z z') (Fin.snoc y y') = path K c m z y * K (x,r) (y',z') := by
   simp only [path, Fin.prod_univ_castSucc, Code.pad, Fin.snoc_castSucc,Fin.snoc_last,
@@ -1028,7 +1028,7 @@ lemma path_pad (c : Code X R Y Z n M) (x : X) (r : R) (m : Fin M)
     exact @Fin.snoc_castSucc n (fun _ => Z) z' z ⟨j.val,j.isLt.trans i.isLt⟩
   rw [he]
 
-lemma err_pad (hK : IsKernel K) (c : Code X R Y Z n M) (x : X) (r : R) :
+lemma q89 (hK : IsKernel K) (c : Code X R Y Z n M) (x : X) (r : R) :
     err K (c.pad x r) = err K c := by
   unfold err loss
   congr 1
@@ -1039,7 +1039,7 @@ lemma err_pad (hK : IsKernel K) (c : Code X R Y Z n M) (x : X) (r : R) :
     Fintype.sum_prod_type]
   change (∑ z', ∑ z, ∑ y', ∑ y, if (c.pad x r).dec (Fin.snoc y y') ≠ m then
     path K (c.pad x r) m (Fin.snoc z z') (Fin.snoc y y') else 0) = _
-  simp_rw [path_pad]
+  simp_rw [q81]
   simp only [Code.pad,Fin.init_snoc]
   rw [Finset.sum_comm]
   apply Finset.sum_congr rfl
@@ -1050,7 +1050,7 @@ lemma err_pad (hK : IsKernel K) (c : Code X R Y Z n M) (x : X) (r : R) :
   simp_rw [← Finset.sum_mul,← Finset.mul_sum]
   rw [Finset.sum_comm,← Fintype.sum_prod_type,hK.2,mul_one]
 
-lemma can_trim {M' : ℕ} (hM' : 0 < M') (hM : M' ≤ M) (hK : IsKernel K)
+lemma q78 {M' : ℕ} (hM' : 0 < M') (hM : M' ≤ M) (hK : IsKernel K)
     (c : Code X R Y Z n M) : ∃ d : Code X R Y Z n M', err K d ≤ err K c := by
   have hpos := hM'.trans_le hM
   let : NeZero M := ⟨hpos.ne'⟩
@@ -1093,10 +1093,10 @@ lemma can_trim {M' : ℕ} (hM' : 0 < M') (hM : M' ≤ M) (hK : IsKernel K)
   change (M:ℝ) * _ ≤ (M:ℝ) * sumloss a at h'
   linarith
 
-noncomputable def messages (n : ℕ) (v : ℝ) := max 1 ⌊(2:ℝ) ^ ((n:ℝ)*v)⌋₊
+noncomputable def q80 (n : ℕ) (v : ℝ) := max 1 ⌊(2:ℝ) ^ ((n:ℝ)*v)⌋₊
 
-lemma achievable_iff [Fintype X] [Fintype R] (v : ℝ) : IsRelayAchievable K v ↔
-    0 ≤ v ∧ ∀ ε > 0, ∃ N : ℕ, ∀ n ≥ N, ∃ c : Code X R Y Z n (messages n v), err K c ≤ ε := by
+lemma q13 [Fintype X] [Fintype R] (v : ℝ) : IsRelayAchievable K v ↔
+    0 ≤ v ∧ ∀ ε > 0, ∃ N : ℕ, ∀ n ≥ N, ∃ c : Code X R Y Z n (q80 n v), err K c ≤ ε := by
   constructor
   · rintro ⟨hv,hh⟩
     refine ⟨hv,fun ε he => ?_⟩
@@ -1118,7 +1118,7 @@ variable {X' R' Y' Z' : Type} [Fintype X] [Fintype R] [Fintype X'] [Fintype R']
 theorem PairSim.achievable (d : PairSim K L) (hK : IsKernel K) (x₀ : X) (r₀ : R)
     {s v : ℝ} (hs : IsRelayAchievable L s) (hv : 0 ≤ v) (hvs : 2*v < s) :
     IsRelayAchievable K v := by
-  rw [achievable_iff] at hs ⊢
+  rw [q13] at hs ⊢
   refine ⟨hv,fun ε he => ?_⟩
   obtain ⟨N,hN⟩ := hs.2 ε he
   obtain ⟨D,hD⟩ := exists_nat_gt (v/(s-2*v))
@@ -1132,19 +1132,19 @@ theorem PairSim.achievable (d : PairSim K L) (hK : IsKernel K) (x₀ : X) (r₀ 
     have hkDr : (D:ℝ) ≤ k := by exact_mod_cast hkD
     have h := mul_le_mul_of_nonneg_right hkDr (by linarith : 0 ≤ s-2*v)
     rcases hlen with hlen | hlen <;> rw [hlen] <;> push_cast <;> nlinarith
-  have hcount : messages n v ≤ messages k s := max_le_max_left _ (Nat.floor_mono
+  have hcount : q80 n v ≤ q80 k s := max_le_max_left _ (Nat.floor_mono
     (Real.rpow_le_rpow_of_exponent_le (by norm_num) he'))
   obtain ⟨c,hc⟩ := hN k hkN
-  obtain ⟨c',hc'⟩ := can_trim (M' := messages n v) (lt_of_lt_of_le Nat.zero_lt_one (le_max_left _ _))
+  obtain ⟨c',hc'⟩ := q78 (M' := q80 n v) (lt_of_lt_of_le Nat.zero_lt_one (le_max_left _ _))
     hcount hK (d.run c)
   have hε := hc'.trans ((d.err_pair c).le.trans hc)
-  have transport {j : ℕ} (h : j=n) (c : Code X R Y Z j (messages n v)) (hc : err K c ≤ ε) :
-      ∃ c : Code X R Y Z n (messages n v), err K c ≤ ε := by
+  have transport {j : ℕ} (h : j=n) (c : Code X R Y Z j (q80 n v)) (hc : err K c ≤ ε) :
+      ∃ c : Code X R Y Z n (q80 n v), err K c ≤ ε := by
     subst j
     exact ⟨c,hc⟩
   rcases hlen with hlen | hlen
   · exact transport hlen.symm c' hε
-  · exact transport hlen.symm (c'.pad x₀ r₀) ((err_pad hK c' _ _).le.trans hε)
+  · exact transport hlen.symm (c'.pad x₀ r₀) ((q89 hK c' _ _).le.trans hε)
 
 end RelayCodeSimulation
 
@@ -1217,7 +1217,7 @@ lemma Iso.cap (d : Iso K L) : relayCapacity K = relayCapacity L := by
 
 variable {Q A U V : Type} [Fintype Q] [Fintype A] [Fintype U] [Fintype V]
 
-lemma MI_equiv {Ω X₁ X₂ Y₁ Y₂ C₁ C₂ : Type} [Fintype Ω] [Fintype X₁] [Fintype X₂] [Fintype Y₁]
+lemma q77 {Ω X₁ X₂ Y₁ Y₂ C₁ C₂ : Type} [Fintype Ω] [Fintype X₁] [Fintype X₂] [Fintype Y₁]
     [Fintype Y₂] [Fintype C₁] [Fintype C₂] (p : Ω → ℝ) (x₁ : Ω → X₁) (x₂ : Ω → X₂)
     (y₁ : Ω → Y₁) (y₂ : Ω → Y₂) (c₁ : Ω → C₁) (c₂ : Ω → C₂)
     (hx : ∀ i j, x₁ i = x₁ j ↔ x₂ i = x₂ j)
@@ -1225,12 +1225,12 @@ lemma MI_equiv {Ω X₁ X₂ Y₁ Y₂ C₁ C₂ : Type} [Fintype Ω] [Fintype X
     (hc : ∀ i j, c₁ i = c₁ j ↔ c₂ i = c₂ j) :
     MI p x₁ y₁ c₁ = MI p x₂ y₂ c₂ := by
   unfold MI
-  rw [cmi_push,cmi_push]
+  rw [q79,q79]
   congr 1
   · congr 1
-    · congr 1 <;> apply H_partition <;> intro i j <;> simp only [Prod.mk.injEq,hx,hy,hc]
-    · apply H_partition; intro i j; simp only [Prod.mk.injEq,hx,hy,hc]
-  · exact H_partition p _ _ hc
+    · congr 1 <;> apply q40 <;> intro i j <;> simp only [Prod.mk.injEq,hx,hy,hc]
+    · apply q40; intro i j; simp only [Prod.mk.injEq,hx,hy,hc]
+  · exact q40 p _ _ hc
 
 abbrev Row (Q A U X R Y Z V : Type) := Q × A × U × X × R × Y × Z × V
 
@@ -1252,25 +1252,25 @@ lemma Iso.joint (d : Iso K L) (pq : Q → ℝ) (pa : Q → A → ℝ) (pu : A ×
 set_option maxHeartbeats 800000 in
 lemma Iso.minRate (d : Iso K L) (p : Row Q A U X R Y Z V → ℝ) :
     thm7MinRate (push d.row p) = thm7MinRate p := by
-  rw [catalogue_minimum,catalogue_minimum]
-  apply congrArg minimum
-  change rowThree (push (fun t : Row Q A U X R Y Z V => (t.1,t.2.1,t.2.2.1,d.x t.2.2.2.1,
+  rw [q5,q5]
+  apply congrArg q92
+  change q82 (push (fun t : Row Q A U X R Y Z V => (t.1,t.2.1,t.2.2.1,d.x t.2.2.2.1,
     d.r t.2.2.2.2.1,d.y t.2.2.2.2.2.1,d.z t.2.2.2.2.2.2.1,t.2.2.2.2.2.2.2)) p) = _
-  rw [three_push]
-  unfold rowThree three
+  rw [q58]
+  unfold q82 three
   repeat' first
-    | (apply MI_equiv <;> intro i j <;> solve | simp only [Prod.mk.injEq,Equiv.apply_eq_iff_eq])
+    | (apply q77 <;> intro i j <;> solve | simp only [Prod.mk.injEq,Equiv.apply_eq_iff_eq])
     | apply congrArg₂ Prod.mk
     | apply congrArg₂ HSub.hSub
     | apply congrArg₂ HAdd.hAdd
 
 /-- Rates before taking the supremum in the catalogue definition. -/
-def candidateRates (W : X × R → Y × Z → ℝ) : Set ℝ :=
+def q14 (W : X × R → Y × Z → ℝ) : Set ℝ :=
   {s | ∃ q a u v pq pa pu px pr pv, IsPmf pq ∧ IsKernel pa ∧ IsKernel pu ∧
     IsKernel px ∧ IsKernel pr ∧ IsKernel pv ∧
     s = thm7MinRate (@thm7Joint X R Y Z (Fin q) (Fin a) (Fin u) (Fin v) W pq pa pu px pr pv)}
 
-lemma Iso.candidates (e : Iso K L) : candidateRates K ⊆ candidateRates L := by
+lemma Iso.candidates (e : Iso K L) : q14 K ⊆ q14 L := by
   rintro s ⟨q,a,u,v',pq,pa,pu,px,pr,pv,hq,ha,hu,hx,hr,hv,he⟩
   refine ⟨q,a,u,v',pq,pa,pu,fun i x => px i (e.x.symm x),fun i r => pr i (e.r.symm r),
     fun i => pv (i.1,e.r.symm i.2.1,e.z.symm i.2.2.1,i.2.2.2),hq,ha,hu,
@@ -1283,7 +1283,7 @@ lemma Iso.rate (d : Iso K L) : coverElGamalTheorem7Rate K = coverElGamalTheorem7
   congrArg sSup (Set.Subset.antisymm d.candidates d.symm.candidates)
 
 /-- Transfer the universally quantified catalogue hypothesis to arbitrary named finite alphabets. -/
-lemma of_universal (hyp : type_of% @OMA.S_itp_relay_channel.main) (hK : IsKernel K) :
+lemma q35 (hyp : type_of% @OMA.S_itp_relay_channel.main) (hK : IsKernel K) :
     relayCapacity K = coverElGamalTheorem7Rate K := by
   let ex := Fintype.equivFin X
   let er := Fintype.equivFin R
@@ -1302,72 +1302,72 @@ open scoped BigOperators Classical
 abbrev BB := Bit × Bit
 abbrev TT := Fin 3 × Fin 3
 
-def adder₂ (b s : BB) : TT :=
-  (integerSum b.1 s.1,integerSum b.2 (secondInput s.1 s.2 (b.1,0)))
+def q101 (b s : BB) : TT :=
+  (q53 b.1 s.1,q53 b.2 (q47 s.1 s.2 (b.1,0)))
 
-theorem adder₂_inj (s : BB) : Function.Injective (fun b => adder₂ b s) := by
+theorem q50 (s : BB) : Function.Injective (fun b => q101 b s) := by
   intro i j h
-  have h1 := bit_adder_inj s.1 (congrArg Prod.fst h)
+  have h1 := q19 s.1 (congrArg Prod.fst h)
   have h2 := congrArg Prod.snd h
-  change integerSum i.2 (secondInput _ _ (i.1,0)) = integerSum j.2 (secondInput _ _ (j.1,0)) at h2
+  change q53 i.2 (q47 _ _ (i.1,0)) = q53 j.2 (q47 _ _ (j.1,0)) at h2
   rw [h1] at h2
-  exact Prod.ext h1 (bit_adder_inj _ h2)
+  exact Prod.ext h1 (q19 _ h2)
 
-noncomputable abbrev K := maskedK (G := Bit) integerSum
-noncomputable abbrev L := maskedK (G := BB) adder₂
+noncomputable abbrev K := q91 (G := Bit) q53
+noncomputable abbrev L := q91 (G := BB) q101
 
-lemma masked_kernel {B R T G : Type} [Fintype B] [Fintype T] [Fintype G] [AddGroup G]
-    (adder : B → R → T) : IsKernel (maskedK (G := G) adder) := by
-  refine ⟨fun i o => Finset.sum_nonneg fun n _ => ?_,fun i => (push_total _ _).trans uniform_total⟩
+lemma q21 {B R T G : Type} [Fintype B] [Fintype T] [Fintype G] [AddGroup G]
+    (adder : B → R → T) : IsKernel (q91 (G := G) adder) := by
+  refine ⟨fun i o => Finset.sum_nonneg fun n _ => ?_,fun i => (q56 _ _).trans q25⟩
   split_ifs
-  · unfold uniform; positivity
+  · unfold q95; positivity
   · exact le_rfl
 
-lemma masked_value {B R T G : Type} [Fintype G] [AddGroup G] (a : B → R → T)
+lemma q34 {B R T G : Type} [Fintype G] [AddGroup G] (a : B → R → T)
     (x : B × G) (r : R) (y : T × G) (z : B × G) :
-    maskedK a (x,r) (y,z) = if maskedOut a x r z.2 = (y,z) then uniform G z.2 else 0 := by
-  unfold maskedK push
+    q91 a (x,r) (y,z) = if q64 a x r z.2 = (y,z) then q95 G z.2 else 0 := by
+  unfold q91 push
   calc
     _ = _ := Finset.sum_eq_single z.2 (fun n _ hn => if_neg (fun h => hn
       (congrArg (fun o : (T × G) × (B × G) => o.2.2) h))) (by simp)
-    _ = _ := by by_cases h : maskedOut a x r z.2 = (y,z) <;> simp [h]
+    _ = _ := by by_cases h : q64 a x r z.2 = (y,z) <;> simp [h]
 
-def transpose {A B : Type} : (A × A) × (B × B) ≃ (A × B) × (A × B) where
+def q72 {A B : Type} : (A × A) × (B × B) ≃ (A × B) × (A × B) where
   toFun x := ((x.1.1,x.2.1),(x.1.2,x.2.2))
   invFun x := ((x.1.1,x.2.1),(x.1.2,x.2.2))
   left_inv _ := rfl
   right_inv _ := rfl
 
-noncomputable def bMass (b : BB) : ℝ := if b.1=b.2 then 1/3 else 1/6
-noncomputable def pmask {B G : Type} [Fintype G] (p : B → ℝ) (x : B × G) := p x.1 * uniform G x.2
+noncomputable def q106 (b : BB) : ℝ := if b.1=b.2 then 1/3 else 1/6
+noncomputable def pmask {B G : Type} [Fintype G] (p : B → ℝ) (x : B × G) := p x.1 * q95 G x.2
 
-lemma uniform_pmf {G : Type} [Fintype G] [Nonempty G] : IsPmf (uniform G) :=
-  ⟨fun _ => by unfold uniform; positivity,uniform_total⟩
+lemma uniform_pmf {G : Type} [Fintype G] [Nonempty G] : IsPmf (q95 G) :=
+  ⟨fun _ => by unfold q95; positivity,q25⟩
 
-lemma pmask_pmf {B G : Type} [Fintype B] [Fintype G] [Nonempty G]
+lemma q68 {B G : Type} [Fintype B] [Fintype G] [Nonempty G]
     (p : B → ℝ) (hp : IsPmf p) : IsPmf (pmask (G := G) p) := by
   refine ⟨fun x => mul_nonneg (hp.1 _) (uniform_pmf.1 _),?_⟩
-  simp [pmask,Fintype.sum_prod_type,← Finset.mul_sum,uniform_total,hp.2]
+  simp [pmask,Fintype.sum_prod_type,← Finset.mul_sum,q25,hp.2]
 
 lemma unmask {B G : Type} [Fintype B] [Fintype G] [Nonempty G] (p : B → ℝ) :
     push Prod.fst (pmask (G := G) p) = p := by
   funext b
-  simp [push,pmask,Fintype.sum_prod_type,← Finset.mul_sum,uniform_total]
+  simp [push,pmask,Fintype.sum_prod_type,← Finset.mul_sum,q25]
 
-lemma bMass_pmf : IsPmf bMass := by
-  refine ⟨fun _ => by unfold bMass; positivity,?_⟩
-  norm_num [bMass,Fintype.sum_prod_type, Fin.sum_univ_two]
+lemma q60 : IsPmf q106 := by
+  refine ⟨fun _ => by unfold q106; positivity,?_⟩
+  norm_num [q106,Fintype.sum_prod_type, Fin.sum_univ_two]
 
 /-- The pushforward of the source and strategy pmfs is the exact nine-cell histogram. -/
-lemma block_output : addLaw adder₂ bMass (uniform BB) = fun o : Fin 3 × Fin 3 => (massMatrix o.1 o.2 : ℝ) / 24 := by
+lemma q28 : q100 q101 q106 (q95 BB) = fun o : Fin 3 × Fin 3 => (q54 o.1 o.2 : ℝ) / 24 := by
   funext ⟨i,j⟩
-  fin_cases i <;> fin_cases j <;> norm_num [addLaw,push,Fintype.sum_prod_type,Fin.sum_univ_two,
-    bMass,uniform,adder₂,integerSum,secondInput,massMatrix, Matrix.vecHead,Matrix.vecTail]
+  fin_cases i <;> fin_cases j <;> norm_num [q100,push,Fintype.sum_prod_type,Fin.sum_univ_two,
+    q106,q95,q101,q53,q47,q54, Matrix.vecHead,Matrix.vecTail]
 
-lemma one_output : ent (addLaw integerSum (uniform Bit) (uniform Bit)) = 3/2 := by
-  have he : addLaw integerSum (uniform Bit) (uniform Bit) = ![1/4,1/2,1/4] := by
+lemma q55 : ent (q100 q53 (q95 Bit) (q95 Bit)) = 3/2 := by
+  have he : q100 q53 (q95 Bit) (q95 Bit) = ![1/4,1/2,1/4] := by
     funext i
-    fin_cases i <;> norm_num [addLaw,push,uniform,Fintype.sum_prod_type,Fin.sum_univ_two,integerSum]
+    fin_cases i <;> norm_num [q100,push,q95,Fintype.sum_prod_type,Fin.sum_univ_two,q53]
   have h4 : Real.log 4 = 2*Real.log 2 := by rw [show (4:ℝ)=2^2 by norm_num,Real.log_pow]; norm_num
   rw [he]
   norm_num [ent,Fin.sum_univ_succ,Real.negMulLog,Matrix.vecHead,Matrix.vecTail]
@@ -1375,18 +1375,18 @@ lemma one_output : ent (addLaw integerSum (uniform Bit) (uniform Bit)) = 3/2 := 
   field_simp [show Real.log 2 ≠ 0 from (Real.log_pos (by norm_num)).ne']
   ring
 
-lemma one_input : ent (pmask (G := Bit) (uniform Bit)) = 2 := by
+lemma q67 : ent (pmask (G := Bit) (q95 Bit)) = 2 := by
   have h4 : Real.log 4 = 2*Real.log 2 := by rw [show (4:ℝ)=2^2 by norm_num,Real.log_pow]; norm_num
-  norm_num [ent,pmask,uniform,Fintype.sum_prod_type,Fin.sum_univ_two,Real.negMulLog]
+  norm_num [ent,pmask,q95,Fintype.sum_prod_type,Fin.sum_univ_two,Real.negMulLog]
   simp only [one_div,Real.log_inv,h4]
   field_simp [show Real.log 2 ≠ 0 from (Real.log_pos (by norm_num)).ne']
 
-lemma block_input : ent (pmask (G := BB) bMass) = 7/3 + Real.logb 2 3 := by
+lemma q42 : ent (pmask (G := BB) q106) = 7/3 + Real.logb 2 3 := by
   have h12 : Real.log 12 = 2*Real.log 2 + Real.log 3 := by
     rw [show (12:ℝ)=2^2*3 by norm_num,Real.log_mul (by norm_num) (by norm_num),Real.log_pow]; norm_num
   have h24 : Real.log 24 = 3*Real.log 2 + Real.log 3 := by
     rw [show (24:ℝ)=2^3*3 by norm_num,Real.log_mul (by norm_num) (by norm_num),Real.log_pow]; norm_num
-  norm_num [ent,pmask,bMass,uniform,Fintype.sum_prod_type,Fin.sum_univ_two,Real.negMulLog,Real.logb]
+  norm_num [ent,pmask,q106,q95,Fintype.sum_prod_type,Fin.sum_univ_two,Real.negMulLog,Real.logb]
   simp only [one_div,Real.log_inv,h12,h24]
   field_simp [show Real.log 2 ≠ 0 from (Real.log_pos (by norm_num)).ne']
   ring
@@ -1400,7 +1400,7 @@ open scoped BigOperators Classical
 
 variable {B G R T : Type} [Fintype B] [Fintype G] [Fintype R] [Fintype T] [AddGroup G]
 
-lemma ent_bound (p : T → ℝ) (hp : ∀ t, 0 ≤ p t) :
+lemma q62 (p : T → ℝ) (hp : ∀ t, 0 ≤ p t) :
     ent p ≤ Fintype.card T / Real.log 2 := by
   unfold ent
   calc
@@ -1409,71 +1409,71 @@ lemma ent_bound (p : T → ℝ) (hp : ∀ t, 0 ≤ p t) :
         (Real.log_pos (by norm_num)).le)
     _ = _ := by simp [div_eq_mul_inv]
 
-lemma full_le_rate (adder : B → R → T) (hinj : ∀ r, Function.Injective (fun b => adder b r))
+lemma q32 (adder : B → R → T) (hinj : ∀ r, Function.Injective (fun b => adder b r))
     (px : B × G → ℝ) (pr : R → ℝ) (hx : IsPmf px) (hr : IsPmf pr) :
-    minimum (fullConstraints adder px pr (Fintype.equivFin (B × G))) ≤
-      coverElGamalTheorem7Rate (maskedK (G := G) adder) := by
+    q92 (q10 adder px pr (Fintype.equivFin (B × G))) ≤
+      coverElGamalTheorem7Rate (q91 (G := G) adder) := by
   let e := Fintype.equivFin (B × G)
   unfold coverElGamalTheorem7Rate
   apply le_csSup
   · refine ⟨(Fintype.card T : ℝ) / Real.log 2,?_⟩
     rintro s ⟨_,_,_,_,pq,pa,pu,pX,pR,pV,hq,ha,hu,hX,hR,hV,rfl⟩
-    rw [catalogue_minimum,masked_constraints adder hinj _ _ _ _ _ _ hq ha hu hX hR hV]
+    rw [q5,q4 adder hinj _ _ _ _ _ _ hq ha hu hX hR hV]
     apply le_trans ((min_le_right _ _).trans (min_le_right _ _))
-    rw [condAdder adder _ _ _ _ _ hu hX hR]
-    apply weighted_le _ _ _ _ hq ha
+    rw [q61 adder _ _ _ _ _ hu hX hR]
+    apply q48 _ _ _ _ hq ha
     intro q a
-    apply ent_bound
+    apply q62
     intro t
-    unfold addLaw push
+    unfold q100 push
     exact Finset.sum_nonneg (fun br _ => by
       split_ifs
-      · exact mul_nonneg ((bitLaw_pmf _ _ hu hX _).1 _) (hR.1 _ _)
+      · exact mul_nonneg ((q52 _ _ hu hX _).1 _) (hR.1 _ _)
       · exact le_rfl)
   · exact ⟨1,1,1,Fintype.card (B × G),single,fun _ => single,fun _ => single,fun _ => px,
-      fun _ => pr,fun i => point (e i.2.2.1),single_pmf,single_kernel,single_kernel,
-      ⟨fun _ => hx.1,fun _ => hx.2⟩,⟨fun _ => hr.1,fun _ => hr.2⟩,point_kernel _,rfl⟩
+      fun _ => pr,fun i => point (e i.2.2.1),single_pmf,q23,q23,
+      ⟨fun _ => hx.1,fun _ => hx.2⟩,⟨fun _ => hr.1,fun _ => hr.2⟩,q36 _,rfl⟩
 
-theorem single_witness :
-    fullConstraints integerSum (pmask (G := Bit) (uniform Bit)) (uniform Bit)
+theorem q16 :
+    q10 q53 (pmask (G := Bit) (q95 Bit)) (q95 Bit)
       (Fintype.equivFin (Bit × Bit)) = (3/2,2,3/2) := by
-  rw [full_constraints integerSum bit_adder_inj _ _ (pmask_pmf _ uniform_pmf) uniform_pmf,
-    unmask,one_output,one_input]
+  rw [q7 q53 q19 _ _ (q68 _ uniform_pmf) uniform_pmf,
+    unmask,q55,q67]
 
 /-- All three constraints at the four-strategy witness, in bits per pair. -/
-theorem block_witness :
-    fullConstraints adder₂ (pmask (G := BB) bMass) (uniform BB) (Fintype.equivFin (BB × BB)) =
+theorem q20 :
+    q10 q101 (pmask (G := BB) q106) (q95 BB) (Fintype.equivFin (BB × BB)) =
     (11/6 + 3/4 * Real.logb 2 3, 7/3 + Real.logb 2 3, 11/6 + 3/4 * Real.logb 2 3) := by
-  rw [full_constraints adder₂ adder₂_inj _ _ (pmask_pmf _ bMass_pmf) uniform_pmf,
-    unmask,block_output,sumPair_entropy,block_input]
+  rw [q7 q101 q50 _ _ (q68 _ q60) uniform_pmf,
+    unmask,q28,q12,q42]
 
-theorem single_exact : coverElGamalTheorem7Rate K = 3/2 := by
-  apply le_antisymm one_use_upper
-  have h := full_le_rate integerSum bit_adder_inj (pmask (G := Bit) (uniform Bit)) (uniform Bit)
-    (pmask_pmf _ uniform_pmf) uniform_pmf
-  rw [single_witness] at h
-  norm_num [minimum] at h
+theorem q37 : coverElGamalTheorem7Rate K = 3/2 := by
+  apply le_antisymm q22
+  have h := q32 q53 q19 (pmask (G := Bit) (q95 Bit)) (q95 Bit)
+    (q68 _ uniform_pmf) uniform_pmf
+  rw [q16] at h
+  norm_num [q92] at h
   exact h
 
-theorem block_lower : 11/6 + 3/4 * Real.logb 2 3 ≤ coverElGamalTheorem7Rate L := by
-  have h := full_le_rate adder₂ adder₂_inj (pmask (G := BB) bMass) (uniform BB)
-    (pmask_pmf _ bMass_pmf) uniform_pmf
-  rw [block_witness] at h
-  simpa only [minimum,min_eq_right (by linarith only [strict_gap] : 11/6 + 3/4 * Real.logb 2 3 ≤ 7/3 + Real.logb 2 3),min_self] using h
+theorem q43 : 11/6 + 3/4 * Real.logb 2 3 ≤ coverElGamalTheorem7Rate L := by
+  have h := q32 q101 q50 (pmask (G := BB) q106) (q95 BB)
+    (q68 _ q60) uniform_pmf
+  rw [q20] at h
+  simpa only [q92,min_eq_right (by linarith only [strict_gap] : 11/6 + 3/4 * Real.logb 2 3 ≤ 7/3 + Real.logb 2 3),min_self] using h
 
-theorem block_strict : 3 < coverElGamalTheorem7Rate L := strict_gap.trans_le block_lower
+theorem q29 : 3 < coverElGamalTheorem7Rate L := strict_gap.trans_le q43
 
 theorem two_use_separation : 2 * coverElGamalTheorem7Rate K < coverElGamalTheorem7Rate L := by
-  rw [single_exact]
+  rw [q37]
   norm_num
-  exact block_strict
+  exact q29
 
 lemma incompatible {X' R' Y' Z' : Type} [Fintype X'] [Fintype R'] [Fintype Y'] [Fintype Z']
     {W : X' × R' → Y' × Z' → ℝ} (sim : PairSim K W) (hW : IsKernel W)
     (h3W : 3 < coverElGamalTheorem7Rate W) (hyp : type_of% @OMA.S_itp_relay_channel.main) : False := by
-  have cK : relayCapacity K = 3/2 := (of_universal hyp (masked_kernel (G := Bit) integerSum)).trans single_exact
+  have cK : relayCapacity K = 3/2 := (q35 hyp (q21 (G := Bit) q53)).trans q37
   have cL : 3 < relayCapacity W := by
-    rw [of_universal hyp hW]
+    rw [q35 hyp hW]
     exact h3W
   have hbound : BddAbove {s : ℝ | IsRelayAchievable K s} := by
     by_contra hb
@@ -1485,7 +1485,7 @@ lemma incompatible {X' R' Y' Z' : Type} [Fintype X'] [Fintype R'] [Fintype Y'] [
     norm_num at cL
   obtain ⟨s,hs,h3⟩ := exists_lt_of_lt_csSup hne cL
   let v := (s+3)/4
-  have hv : IsRelayAchievable K v := sim.achievable (masked_kernel (G := Bit) integerSum) (0,0) 0
+  have hv : IsRelayAchievable K v := sim.achievable (q21 (G := Bit) q53) (0,0) 0
     hs (by dsimp [v]; linarith) (by dsimp [v]; linarith)
   have hup : v ≤ relayCapacity K := le_csSup hbound hv
   rw [cK] at hup
@@ -1502,15 +1502,15 @@ variable {Ω X R Y Z R' Q A U V D : Type} [Fintype Ω] [Fintype X] [Fintype R] [
   [Fintype Z] [Fintype R'] [Fintype Q] [Fintype A] [Fintype U] [Fintype V] [Fintype D]
 
 omit [Fintype X] in
-lemma push_nn (p : Ω → ℝ) (hp : ∀ i, 0 ≤ p i) (f : Ω → X) (x : X) : 0 ≤ push f p x :=
+lemma q94 (p : Ω → ℝ) (hp : ∀ i, 0 ≤ p i) (f : Ω → X) (x : X) : 0 ≤ push f p x :=
   Finset.sum_nonneg fun i _ => by split_ifs <;> simp [hp]
 
 /-- Each conditional entropy is a weighted average of entropies on its output alphabet. -/
-lemma CE_bounds [Nonempty X] (p : Ω → ℝ) (hp : IsPmf p) (x : Ω → X) (c : Ω → D) :
+lemma q59 [Nonempty X] (p : Ω → ℝ) (hp : IsPmf p) (x : Ω → X) (c : Ω → D) :
     0 ≤ CE p x c ∧ CE p x c ≤ Fintype.card X / Real.log 2 := by
   let m := push c p
   let j := push (fun i => (c i,x i)) p
-  have hj (d : D) (b : X) : 0 ≤ j (d,b) := push_nn p hp.1 _ _
+  have hj (d : D) (b : X) : 0 ≤ j (d,b) := q94 p hp.1 _ _
   have hs (d : D) : ∑ b, j (d,b) = m d := by
     unfold j m push
     rw [Finset.sum_comm]
@@ -1518,32 +1518,32 @@ lemma CE_bounds [Nonempty X] (p : Ω → ℝ) (hp : IsPmf p) (x : Ω → X) (c :
     intro i _
     by_cases he : c i = d <;> simp [he]
   have hb (d : D) (b : X) : j (d,b) ≤ m d := hs d ▸ Finset.single_le_sum (fun b _ => hj d b) (Finset.mem_univ b)
-  let k (d : D) (b : X) := if m d = 0 then uniform X b else j (d,b) / m d
+  let k (d : D) (b : X) := if m d = 0 then q95 X b else j (d,b) / m d
   have hk (d : D) : IsPmf (k d) := by
     by_cases he : m d = 0
     · simpa [k,he] using (uniform_pmf (G := X))
     · constructor
-      · intro b; simp only [k,if_neg he]; exact div_nonneg (hj d b) (push_nn p hp.1 c d)
+      · intro b; simp only [k,if_neg he]; exact div_nonneg (hj d b) (q94 p hp.1 c d)
       · simp [k,he,← Finset.sum_div,hs]
   have hd (d : D) (b : X) : j (d,b) = m d * k d b := by
     by_cases he : m d = 0
     · have := hb d b; have := hj d b; simp [he]; linarith
     · simp only [k,if_neg he]; field_simp
   have hav : CE p x c = ∑ d, m d * ent (k d) := by
-    rw [CE,H_extend p c x k (fun d => (hk d).2) hd,add_sub_cancel_left]
+    rw [CE,q75 p c x k (fun d => (hk d).2) hd,add_sub_cancel_left]
   have hn (d : D) : 0 ≤ ent (k d) := by
     apply Finset.sum_nonneg
     intro b _
     have h1 : k d b ≤ 1 := (hk d).2 ▸ Finset.single_le_sum (fun b _ => (hk d).1 b) (Finset.mem_univ b)
     exact div_nonneg (Real.negMulLog_nonneg ((hk d).1 b) h1) (Real.log_pos (by norm_num)).le
   rw [hav]
-  refine ⟨Finset.sum_nonneg fun d _ => mul_nonneg (push_nn _ hp.1 c d) (hn d),?_⟩
+  refine ⟨Finset.sum_nonneg fun d _ => mul_nonneg (q94 _ hp.1 c d) (hn d),?_⟩
   calc
     _ ≤ ∑ d, m d * (Fintype.card X / Real.log 2) :=
-      Finset.sum_le_sum fun d _ => mul_le_mul_of_nonneg_left (ent_bound _ (hk d).1) (push_nn _ hp.1 c d)
-    _ = _ := by rw [← Finset.sum_mul, show ∑ d, m d = 1 from (push_total p c).trans hp.2,one_mul]
+      Finset.sum_le_sum fun d _ => mul_le_mul_of_nonneg_left (q62 _ (hk d).1) (q94 _ hp.1 c d)
+    _ = _ := by rw [← Finset.sum_mul, show ∑ d, m d = 1 from (q56 p c).trans hp.2,one_mul]
 
-lemma joint_pmf (K : X × R → Y × Z → ℝ) (pq : Q → ℝ) (pa : Q → A → ℝ)
+lemma q63 (K : X × R → Y × Z → ℝ) (pq : Q → ℝ) (pa : Q → A → ℝ)
     (pu : A × Q → U → ℝ) (px : U × Q → X → ℝ) (pr : A × Q → R → ℝ) (pv : U × R × Z × Q → V → ℝ)
     (hK : IsKernel K) (hq : IsPmf pq) (ha : IsKernel pa) (hu : IsKernel pu)
     (hx : IsKernel px) (hr : IsKernel pr) (hv : IsKernel pv) :
@@ -1556,132 +1556,132 @@ lemma joint_pmf (K : X × R → Y × Z → ℝ) (pq : Q → ℝ) (pa : Q → A �
       simpa [Fintype.sum_prod_type] using hK.2 (x,r)
     simp [thm7Joint,Fintype.sum_prod_type,← Finset.mul_sum,hv.2,ht,hr.2,hx.2,hu.2,ha.2,hq.2]
 
-lemma candidate_bound [Nonempty X] [Nonempty Z] (p : Q × A × U × X × R × Y × Z × V → ℝ)
+lemma q9 [Nonempty X] [Nonempty Z] (p : Q × A × U × X × R × Y × Z × V → ℝ)
     (hp : IsPmf p) : thm7MinRate p ≤ Fintype.card X / Real.log 2 + Fintype.card Z / Real.log 2 := by
-  rw [catalogue_minimum]
+  rw [q5]
   apply le_trans ((min_le_right _ _).trans (min_le_left _ _))
   let x (t : Q × A × U × X × R × Y × Z × V) := t.2.2.2.1
   let z (t : Q × A × U × X × R × Y × Z × V) := t.2.2.2.2.2.2.1
   change MI p x (fun t => (t.2.2.2.2.2.2.2,t.2.2.2.2.2.1)) (fun t => (t.2.2.1,t.2.2.2.2.1,t.1)) +
     MI p (fun t => t.2.2.1) z (fun t => (t.2.1,t.2.2.2.2.1,t.1)) ≤ _
-  rw [MI_left,MI_eq p _ z]
+  rw [q87,q104 p _ z]
   apply add_le_add
-  · exact (sub_le_self _ (CE_bounds p hp x
+  · exact (sub_le_self _ (q59 p hp x
       (fun t => ((t.2.2.1,t.2.2.2.2.1,t.1),t.2.2.2.2.2.2.2,t.2.2.2.2.2.1))).1).trans
-      (CE_bounds p hp x (fun t => (t.2.2.1,t.2.2.2.2.1,t.1))).2
-  · exact (sub_le_self _ (CE_bounds p hp z (fun t => ((t.2.1,t.2.2.2.2.1,t.1),t.2.2.1))).1).trans
-      (CE_bounds p hp z (fun t => (t.2.1,t.2.2.2.2.1,t.1))).2
+      (q59 p hp x (fun t => (t.2.2.1,t.2.2.2.2.1,t.1))).2
+  · exact (sub_le_self _ (q59 p hp z (fun t => ((t.2.1,t.2.2.2.2.1,t.1),t.2.2.1))).1).trans
+      (q59 p hp z (fun t => (t.2.1,t.2.2.2.2.1,t.1))).2
 
-def changeRelay (g : R → R') (t : RelayRelabel.Row Q A U X R Y Z V) : RelayRelabel.Row Q A U X R' Y Z V :=
+def q44 (g : R → R') (t : RelayRelabel.Row Q A U X R Y Z V) : RelayRelabel.Row Q A U X R' Y Z V :=
   (t.1,t.2.1,t.2.2.1,t.2.2.2.1,g t.2.2.2.2.1,t.2.2.2.2.2.1,t.2.2.2.2.2.2.1,t.2.2.2.2.2.2.2)
 
-lemma map_min (g : R → R') (hg : Function.Injective g) (p : RelayRelabel.Row Q A U X R Y Z V → ℝ) :
-    thm7MinRate (push (changeRelay g) p) = thm7MinRate p := by
-  rw [catalogue_minimum,catalogue_minimum]
-  apply congrArg minimum
-  unfold changeRelay
-  rw [three_push]
-  unfold rowThree three
+lemma q90 (g : R → R') (hg : Function.Injective g) (p : RelayRelabel.Row Q A U X R Y Z V → ℝ) :
+    thm7MinRate (push (q44 g) p) = thm7MinRate p := by
+  rw [q5,q5]
+  apply congrArg q92
+  unfold q44
+  rw [q58]
+  unfold q82 three
   repeat' first
-    | (apply MI_equiv <;> intro i j <;> solve | simp only [Prod.mk.injEq,hg.eq_iff])
+    | (apply q77 <;> intro i j <;> solve | simp only [Prod.mk.injEq,hg.eq_iff])
     | apply congrArg₂ Prod.mk
     | apply congrArg₂ HSub.hSub
     | apply congrArg₂ HAdd.hAdd
 
 omit [Fintype R'] in
-lemma embedded_joint (g : R → R') (ret : R' → R) (hret : Function.LeftInverse ret g)
+lemma q15 (g : R → R') (ret : R' → R) (hret : Function.LeftInverse ret g)
     (L : X × R → Y × Z → ℝ) (W : X × R' → Y × Z → ℝ) (he : ∀ x r, W (x,g r) = L (x,r))
     (pq : Q → ℝ) (pa : Q → A → ℝ) (pu : A × Q → U → ℝ)
     (px : U × Q → X → ℝ) (pr : A × Q → R → ℝ) (pv : U × R × Z × Q → V → ℝ) :
     thm7Joint W pq pa pu px (fun i => push g (pr i)) (fun i => pv (i.1,ret i.2.1,i.2.2.1,i.2.2.2)) =
-      push (changeRelay g) (thm7Joint L pq pa pu px pr pv) := by
-  have hmap : Function.Injective (changeRelay (Q:=Q) (A:=A) (U:=U) (X:=X) (Y:=Y) (Z:=Z) (V:=V) g) := by
+      push (q44 g) (thm7Joint L pq pa pu px pr pv) := by
+  have hmap : Function.Injective (q44 (Q:=Q) (A:=A) (U:=U) (X:=X) (Y:=Y) (Z:=Z) (V:=V) g) := by
     rintro ⟨q,a,u,x,r,y,z,v⟩ ⟨q',a',u',x',r',y',z',v'⟩
-    simp [changeRelay,hret.injective.eq_iff]
+    simp [q44,hret.injective.eq_iff]
   funext ⟨q,a,u,x,s,y,z,v⟩
   by_cases h : ∃ r, g r=s
   · obtain ⟨r,rfl⟩ := h
-    change _ = push (changeRelay g) _ (changeRelay g (q,a,u,x,r,y,z,v))
+    change _ = push (q44 g) _ (q44 g (q,a,u,x,r,y,z,v))
     simp only [push,hmap.eq_iff,Finset.sum_ite_eq',Finset.mem_univ,ite_true]
     simp [thm7Joint,push,hret.injective.eq_iff,hret r,he]
   · have hf (r) : g r ≠ s := fun hr => h ⟨r,hr⟩
-    have hn (t : RelayRelabel.Row Q A U X R Y Z V) : changeRelay g t ≠ (q,a,u,x,s,y,z,v) :=
+    have hn (t : RelayRelabel.Row Q A U X R Y Z V) : q44 g t ≠ (q,a,u,x,s,y,z,v) :=
       fun ht => hf _ (congrArg (fun w : RelayRelabel.Row Q A U X R' Y Z V => w.2.2.2.2.1) ht)
     simp [thm7Joint,push,hf,hn]
 
-abbrev Policy := Bit × (Observation → Bit)
+abbrev q97 := Bit × (q41 → Bit)
 
-def allOut (x : BB × BB) (s : Policy) (n : BB) : (TT × BB) × (BB × BB) :=
-  (((integerSum x.1.1 s.1,integerSum x.1.2 (s.2 (x.1.1,n.1))),x.2+n),(x.1,n))
+def q102 (x : BB × BB) (s : q97) (n : BB) : (TT × BB) × (BB × BB) :=
+  (((q53 x.1.1 s.1,q53 x.1.2 (s.2 (x.1.1,n.1))),x.2+n),(x.1,n))
 
-noncomputable def BK (i : (BB × BB) × Policy) := push (allOut i.1 i.2) (uniform BB)
+noncomputable def BK (i : (BB × BB) × q97) := push (q102 i.1 i.2) (q95 BB)
 
 lemma BK_kernel : IsKernel BK :=
-  ⟨fun _ _ => push_nn _ uniform_pmf.1 _ _,fun _ => (push_total _ _).trans uniform_total⟩
+  ⟨fun _ _ => q94 _ uniform_pmf.1 _ _,fun _ => (q56 _ _).trans q25⟩
 
-lemma BK_value (x : BB × BB) (s : Policy) (y : TT × BB) (z : BB × BB) :
-    BK (x,s) (y,z) = if allOut x s z.2 = (y,z) then uniform BB z.2 else 0 := by
+lemma q73 (x : BB × BB) (s : q97) (y : TT × BB) (z : BB × BB) :
+    BK (x,s) (y,z) = if q102 x s z.2 = (y,z) then q95 BB z.2 else 0 := by
   unfold BK push
   calc
     _ = _ := Finset.sum_eq_single z.2 (fun n _ hn => if_neg (fun h => hn
       (congrArg (fun o : (TT × BB) × (BB × BB) => o.2.2) h))) (by simp)
-    _ = _ := by by_cases h : allOut x s z.2 = (y,z) <;> simp [h]
+    _ = _ := by by_cases h : q102 x s z.2 = (y,z) <;> simp [h]
 
 /-- Each of the 32 deterministic policies executes as two strictly causal uses of K. -/
 def allSim : RelayCodeSimulation.PairSim K BK where
-  src := transpose
-  dest := transpose
-  obs := transpose
+  src := q72
+  dest := q72
+  obs := q72
   first := Prod.fst
   next := Prod.snd
   factor := by
     rintro ⟨⟨b₁,b₂⟩,⟨m₁,m₂⟩⟩ ⟨r,h⟩ ⟨⟨t₁,t₂⟩,⟨d₁,d₂⟩⟩ ⟨⟨o₁,o₂⟩,⟨n₁,n₂⟩⟩
-    simp only [K,BK_value,allOut,masked_value,maskedOut,transpose,Equiv.coe_fn_mk,Prod.mk.injEq]
+    simp only [K,q73,q102,q34,q64,q72,Equiv.coe_fn_mk,Prod.mk.injEq]
     by_cases he : b₁=o₁
     · subst o₁
       by_cases hb : b₂=o₂
       · subst o₂
-        simp only [and_true,uniform,Fintype.card_prod,Fintype.card_fin]
+        simp only [and_true,q95,Fintype.card_prod,Fintype.card_fin]
         split_ifs <;> simp_all
         norm_num
       · simp [hb]
     · simp [he]
 
-def policy (s : BB) : Policy := (s.1,secondInput s.1 s.2)
-def readPolicy (s : Policy) : BB := (s.1,s.2 (s.1,0))
+def policy (s : BB) : q97 := (s.1,q47 s.1 s.2)
+def q57 (s : q97) : BB := (s.1,s.2 (s.1,0))
 
-lemma read_policy : Function.LeftInverse readPolicy policy := by
+lemma read_policy : Function.LeftInverse q57 policy := by
   rintro ⟨r,j⟩
-  simp [readPolicy,policy,secondInput]
+  simp [q57,policy,q47]
 
 /-- The unrestricted two-use alphabet contains every first input and every causal response. -/
 theorem unrestricted_lower : 11/6 + 3/4 * Real.logb 2 3 ≤ coverElGamalTheorem7Rate BK := by
-  let pm := pmask (G:=BB) bMass
+  let pm := pmask (G:=BB) q106
   let e := Fintype.equivFin (BB × BB)
   let pv (i : Tiny × BB × (BB × BB) × Tiny) := point (e i.2.2.1)
   let J := thm7Joint L single (fun _ => single) (fun _ => single) (fun _ => pm)
-    (fun _ => uniform BB) pv
+    (fun _ => q95 BB) pv
   have hh : thm7MinRate J = 11/6 + 3/4 * Real.logb 2 3 := by
-    change minimum (fullConstraints adder₂ _ _ _) = _
-    rw [block_witness]
+    change q92 (q10 q101 _ _ _) = _
+    rw [q20]
     exact min_eq_left (le_min (by linarith only [strict_gap]) le_rfl)
   rw [← hh]
   unfold coverElGamalTheorem7Rate
   apply le_csSup
   · refine ⟨Fintype.card (BB × BB) / Real.log 2 + Fintype.card (BB × BB) / Real.log 2,?_⟩
     rintro r ⟨_,_,_,_,pq,pa,pu,px,pr,v,hq,ha,hu,hx,hr,hv,rfl⟩
-    exact candidate_bound _ (joint_pmf _ _ _ _ _ _ _ BK_kernel hq ha hu hx hr hv)
+    exact q9 _ (q63 _ _ _ _ _ _ _ BK_kernel hq ha hu hx hr hv)
   · refine ⟨1,1,1,Fintype.card (BB × BB),single,fun _ => single,fun _ => single,fun _ => pm,
-      (fun _ => push policy (uniform BB)),(fun i => pv (i.1,readPolicy i.2.1,i.2.2.1,i.2.2.2)),
-      single_pmf,single_kernel,single_kernel,⟨fun _ => (pmask_pmf _ bMass_pmf).1,fun _ => (pmask_pmf _ bMass_pmf).2⟩,
-      ⟨fun _ _ => push_nn _ uniform_pmf.1 _ _,fun _ => (push_total _ _).trans uniform_total⟩,
-      ⟨fun i => (point_kernel (fun i : Tiny × BB × (BB × BB) × Tiny => e i.2.2.1)).1 _,fun i =>
-        (point_kernel (fun i : Tiny × BB × (BB × BB) × Tiny => e i.2.2.1)).2 _⟩,?_⟩
-    rw [embedded_joint policy readPolicy read_policy L BK (fun _ _ => rfl) single (fun _ => single)
-      (fun _ => single) (fun _ => pm) (fun _ => uniform BB) pv,map_min policy read_policy.injective]
+      (fun _ => push policy (q95 BB)),(fun i => pv (i.1,q57 i.2.1,i.2.2.1,i.2.2.2)),
+      single_pmf,q23,q23,⟨fun _ => (q68 _ q60).1,fun _ => (q68 _ q60).2⟩,
+      ⟨fun _ _ => q94 _ uniform_pmf.1 _ _,fun _ => (q56 _ _).trans q25⟩,
+      ⟨fun i => (q36 (fun i : Tiny × BB × (BB × BB) × Tiny => e i.2.2.1)).1 _,fun i =>
+        (q36 (fun i : Tiny × BB × (BB × BB) × Tiny => e i.2.2.1)).2 _⟩,?_⟩
+    rw [q15 policy q57 read_policy L BK (fun _ _ => rfl) single (fun _ => single)
+      (fun _ => single) (fun _ => pm) (fun _ => q95 BB) pv,q90 policy read_policy.injective]
 
 theorem unrestricted_separation : 2 * coverElGamalTheorem7Rate K < coverElGamalTheorem7Rate BK := by
-  rw [single_exact]
+  rw [q37]
   exact lt_of_eq_of_lt (by norm_num : 2*(3/2:ℝ)=3) (strict_gap.trans_le unrestricted_lower)
 
 end RelayPolicies

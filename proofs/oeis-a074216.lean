@@ -3,7 +3,10 @@ import Mathlib.NumberTheory.ArithmeticFunction.Misc
 import Mathlib.Data.Nat.Factorization.Induction
 import Mathlib.Tactic.Ring
 
-/-! Mathar's conjecture for OEIS A074216: the positive squares `m` with `3 ∣ σ m` are exactly the
+/-! Original proof: @Solfanbtc, PR #30995.
+Previous proof revision: Paul Roulleau, commit 561d21b436483d55ebd2d25b147b979df0c07642.
+
+Mathar's conjecture for OEIS A074216: the positive squares `m` with `3 ∣ σ m` are exactly the
 `r ^ 2` with `r ∈ A072864`.
 
 Only `k = 2` matters in the definition of A072864, and `σ (2 r ^ 2)` is always odd: writing
@@ -21,18 +24,13 @@ private theorem sigma_eq (m : ℕ) : sigma m = ArithmeticFunction.sigma 1 m :=
 
 /-- `(∑_{k ≤ n} p ^ k) % p = 1` for `p ≥ 2`. -/
 private theorem geom_mod (p n : ℕ) (hp : 2 ≤ p) : (∑ k ∈ range (n + 1), p ^ k) % p = 1 := by
-  rw [Finset.sum_range_succ', pow_zero]
-  obtain ⟨c, hc⟩ : p ∣ ∑ k ∈ range n, p ^ (k + 1) :=
-    Finset.dvd_sum fun k _ => dvd_pow_self p (Nat.succ_ne_zero k)
-  rw [hc, add_comm, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (by omega)]
+  rw [Finset.sum_range_succ', pow_zero, Nat.add_mod, Finset.sum_nat_mod]
+  simp [Nat.pow_mod, Nat.mod_eq_of_lt (by omega : 1 < p)]
 
 /-- For odd `p`, `∑_{k < n} p ^ k ≡ n (mod 2)`. -/
 private theorem odd_geom (p n : ℕ) (hp : p % 2 = 1) : (∑ k ∈ range n, p ^ k) % 2 = n % 2 := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [Finset.sum_range_succ, Nat.add_mod, ih, Nat.pow_mod, hp, one_pow]
-    omega
+  rw [Finset.sum_nat_mod]
+  simp [Nat.pow_mod, hp]
 
 /-- `σ (s ^ 2)` is odd for odd `s`. -/
 private theorem sq_odd : ∀ s : ℕ, s % 2 = 1 → ArithmeticFunction.sigma 1 (s ^ 2) % 2 = 1 := by
@@ -40,12 +38,8 @@ private theorem sq_odd : ∀ s : ℕ, s % 2 = 1 → ArithmeticFunction.sigma 1 (
   induction s using Nat.recOnPosPrimePosCoprime with
   | prime_pow p n hp hn =>
     intro hs
-    have hp2 : p % 2 = 1 := by
-      rcases Nat.even_or_odd p with ⟨c, hc⟩ | hpo
-      · exfalso
-        have : 2 ∣ p ^ n := (show 2 ∣ p from ⟨c, by omega⟩).trans (dvd_pow_self p (by omega))
-        omega
-      · exact Nat.odd_iff.1 hpo
+    have hp2 : p % 2 = 1 :=
+      Nat.odd_iff.mp ((Nat.odd_pow_iff hn.ne').mp (Nat.odd_iff.mpr hs))
     rw [← pow_mul, ArithmeticFunction.sigma_one_apply_prime_pow hp, odd_geom p _ hp2]
     omega
   | zero =>
@@ -57,12 +51,9 @@ private theorem sq_odd : ∀ s : ℕ, s % 2 = 1 → ArithmeticFunction.sigma 1 (
   | coprime a b ha hb hab iha ihb =>
     intro hs
     have hodd := Nat.odd_mul.1 (Nat.odd_iff.2 hs)
-    have h := Nat.mul_mod (ArithmeticFunction.sigma 1 (a ^ 2))
-      (ArithmeticFunction.sigma 1 (b ^ 2)) 2
-    rw [iha (Nat.odd_iff.1 hodd.1), ihb (Nat.odd_iff.1 hodd.2)] at h
     rw [mul_pow,
-      ArithmeticFunction.isMultiplicative_sigma.map_mul_of_coprime (Nat.Coprime.pow 2 2 hab)]
-    omega
+      ArithmeticFunction.isMultiplicative_sigma.map_mul_of_coprime (Nat.Coprime.pow 2 2 hab),
+      Nat.mul_mod, iha (Nat.odd_iff.1 hodd.1), ihb (Nat.odd_iff.1 hodd.2)]
 
 /-- `σ (2 r ^ 2)` is odd. -/
 private theorem two_sq_odd (r : ℕ) (hr : 1 ≤ r) :

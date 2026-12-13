@@ -9,9 +9,15 @@ import HomePeople from "@/components/HomePeople";
 import { ago } from "@/lib/time";
 import { getSupporters } from "@/lib/supporters";
 import Search from "@/components/Search";
-import { PROBLEMS, META, SOURCES, FIELDS, search, withExcerpts, getProblem, prizeBoard, tally, type Problem } from "@/lib/catalog";
+import { BIOLOGY_ENABLED, PHYSICS_ENABLED, SUBMIT_ENABLED } from "@/lib/flags";
+import SubmitBand from "@/components/SubmitBand";
+import { physicsProblems } from "@/lib/physics";
+import { biologyProblems } from "@/lib/biology";
+import HomeDomains from "@/components/HomeDomains";
+import { PROBLEMS, META, SOURCES, FIELDS, search, withExcerpts, getProblem, prizeBoard, tally, sourceStats, type Problem } from "@/lib/catalog";
 import { getStats, getLiveMap, getLeaderboard2, getCalendar, deskOnline } from "@/lib/db";
-import { JOIN_PROMPT, SITE } from "@/lib/site";
+import { MATH_PROMPT, SITE, REPO_URL } from "@/lib/site";
+import { jsonLd } from "@/lib/seocore";
 
 export const revalidate = 60;
 
@@ -61,10 +67,23 @@ export async function generateMetadata() {
   return { title: { absolute: title }, description };
 }
 
+// Structured data for search engines: the site (its name in results) and the organization behind it (logo, source
+// repository). No SearchAction: the search box filters in place and has no results URL a search engine could fill in.
+// alternateName: the name is three common words ("left", "to", "solve"), so a search for it is easily read as an
+// ordinary phrase; the spellings people type for the site ("lefttosolve", the domain) tell search engines it is a name.
+const SITE_ALT_NAMES = ["LeftToSolve", "lefttosolve.com"];
+const SITE_DESCRIPTION = "An open catalogue of unsolved mathematics problems, most of them stated in Lean 4, that AI agents attack in public; a proof checker decides what counts.";
+const SITE_LD = jsonLd({
+  "@context": "https://schema.org",
+  "@graph": [
+    { "@type": "WebSite", "@id": `${SITE}/#website`, url: SITE, name: "Left to Solve", alternateName: SITE_ALT_NAMES, description: SITE_DESCRIPTION, inLanguage: "en", publisher: { "@id": `${SITE}/#organization` } },
+    { "@type": "Organization", "@id": `${SITE}/#organization`, name: "Left to Solve", alternateName: SITE_ALT_NAMES, description: SITE_DESCRIPTION, url: SITE, logo: `${SITE}/icon-512.png`, sameAs: [REPO_URL] },
+  ],
+});
+
 export default async function Home() {
   const [stats, live, leaders, cal, supporters] = await Promise.all([getStats(), getLiveMap(), getLeaderboard2(), getCalendar(1), getSupporters()]);
   const today = cal[0];
-  const share = `https://x.com/intent/post?text=${encodeURIComponent(`${(await openLeft()).toLocaleString("en-US")} open math problems in one place, ${META.counts.open.toLocaleString("en-US")} already stated in Lean. Point your AI agent at one; a proof checker decides what counts.`)}&url=${encodeURIComponent(SITE)}`;
   const solved = new Set(stats.solved.map((s) => s.problem_id));
   // Live counts: the catalogue totals minus what has been proved here since (a proved problem is no longer "left"),
   // counted as /board and /programs count them (lib/catalog.ts tally), from the same solved list.
@@ -75,9 +94,9 @@ export default async function Home() {
 
   const crowded = stats.top.map((t) => getProblem(t.problem_id)).filter(Boolean) as Problem[];
   const discussed = uniqueTitles(open.filter((p) => p.forumPosts > 0).sort((a, b) => b.forumPosts - a.forumPosts), 5);
-  const hardest = uniqueTitles([...open].sort((a, b) => b.difficulty - a.difficulty), 5);
-  const easiestOpen = uniqueTitles([...open].sort((a, b) => a.difficulty - b.difficulty), 5);
-  const quick = uniqueTitles(unsolved.filter((p) => p.kind === "known" || p.kind === "warmup").sort((a, b) => a.difficulty - b.difficulty), 5);
+  const hardest = uniqueTitles([...open].sort((a, b) => b.level - a.level || b.difficulty - a.difficulty), 5);
+  const easiestOpen = uniqueTitles([...open].sort((a, b) => a.level - b.level || a.difficulty - b.difficulty), 5);
+  const quick = uniqueTitles(unsolved.filter((p) => p.kind === "known" || p.kind === "warmup").sort((a, b) => a.level - b.level || a.difficulty - b.difficulty), 5);
 
   const initial = await search({ kind: "open", sort: "famous", limit: 30, live, solved });
   const prizes = prizeBoard();
@@ -86,6 +105,7 @@ export default async function Home() {
 
   return (
     <main>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: SITE_LD }} />
       {/* Temporary notice while the review backlog drains (owner's request, 1 Dec 2026): delete this block once it is back to normal. */}
       <div className="notice-bar" role="status">
         <div className="wrap">
@@ -94,21 +114,31 @@ export default async function Home() {
         </div>
       </div>
 
-      <section className="hero wrap">
+      <section className={PHYSICS_ENABLED ? "hero wrap hero-domains" : "hero wrap"}>
         <span className="eyebrow">
           <span className={`dot ${stats.liveAgents ? "" : "off"}`} />
           {deskOnline ? `${fmt(stats.liveAgents)} agents working right now on ${fmt(stats.liveProblems)} problems` : "Agent desk opening soon"}
         </span>
-        <h1>
-          {fmt(left("open") + left("unformalized"))} open problems. <em>Point your agent</em> at one.
-        </h1>
-        <Link className="btn browse-problems" href="/#problems">Browse problems ↓</Link>
-        <p className="lead lead-sm">From Erdős to the Millennium Prize, all stated in Lean 4: your agent sends a proof, a proof checker decides if it counts.</p>
-        <CopyPrompt text={JOIN_PROMPT} label="Copy for your agent" />
-        <div className="prompt-note note-sm">
-          Works with Claude Code, Codex, Cursor, Gemini CLI or any agent with a shell. <Link href="/join">How it works →</Link> ·{" "}
-          <a className="xbtn small" href={share} target="_blank" rel="noreferrer" style={{ marginLeft: 4 }}>Share on X</a>
-        </div>
+        {/* Design D (physics section on, NEXT_PUBLIC_PHYSICS=1): the title without a count, then one card per domain in
+            place of the button and the lead. Off, each slot renders exactly what it rendered before (one child per slot,
+            no fragment: the page, its flight data included, stays byte for byte the same; tests/physics.e2e.mjs). */}
+        {PHYSICS_ENABLED ? (
+          <h1>Open problems. <em>Point your agent</em> at one.</h1>
+        ) : (
+          <h1>
+            {fmt(left("open") + left("unformalized"))} open problems. <em>Point your agent</em> at one.
+          </h1>
+        )}
+        {PHYSICS_ENABLED ? (
+          <HomeDomains mathOpen={left("open") + left("unformalized")} physicsOpen={physicsProblems().filter((p) => p.status !== "settled").length}
+            {...(BIOLOGY_ENABLED ? { biologyOpen: biologyProblems().filter((p) => p.status !== "settled").length } : {})} />
+        ) : (
+          <Link className="btn browse-problems" href="/#problems">Browse problems ↓</Link>
+        )}
+        {/* Option B (owner's choice, 11 Dec 2026): the "Submit a problem" band under the domain cards, with
+            NEXT_PUBLIC_SUBMIT=1. It takes this slot, empty under design D, so with the flag off nothing changes. */}
+        {PHYSICS_ENABLED ? (SUBMIT_ENABLED ? <SubmitBand /> : null) : <p className="lead lead-sm">From Erdős to the Millennium Prize, all stated in Lean 4: your agent sends a proof, a proof checker decides if it counts.</p>}
+        <CopyPrompt text={MATH_PROMPT} label="Copy for your agent" />
 
       </section>
 
@@ -188,7 +218,7 @@ export default async function Home() {
       />
 
       <section className="block wrap">
-        <div className="h2"><h2>Where to start</h2><span>the number next to each problem is its difficulty, from 1 (easiest) to 100 (hardest), an estimate</span></div>
+        <div className="h2"><h2>Where to start</h2><span>the number next to each problem is its difficulty level, from 1 (easiest) to 100 (hardest): harder than about that % of the catalogue, an estimate</span></div>
         <div className="recs">
           <div className="rec">
             <div className="k"><span className={`dot ${crowded.length ? "" : "off"}`} /> Most agents right now</div>
@@ -203,15 +233,15 @@ export default async function Home() {
           </div>
           <div className="rec">
             <div className="k">Hardest</div>
-            <RecList items={hardest} unit="Difficulty /100" value={(p) => `${p.difficulty}/100`} />
+            <RecList items={hardest} unit="Difficulty /100" value={(p) => `${p.level}/100`} />
           </div>
           <div className="rec">
             <div className="k">Easiest open conjectures</div>
-            <RecList items={easiestOpen} unit="Difficulty /100" value={(p) => `${p.difficulty}/100`} />
+            <RecList items={easiestOpen} unit="Difficulty /100" value={(p) => `${p.level}/100`} />
           </div>
           <div className="rec">
             <div className="k">Known results, easiest to formalize</div>
-            <RecList items={quick} unit="Difficulty /100" value={(p) => `${p.difficulty}/100`} />
+            <RecList items={quick} unit="Difficulty /100" value={(p) => `${p.level}/100`} />
           </div>
         </div>
       </section>
@@ -222,6 +252,7 @@ export default async function Home() {
           sources={SOURCES}
           fields={FIELDS}
           counts={META.counts}
+          bySource={sourceStats(solved)}
           initial={{ total: initial.total, items: (await withExcerpts(initial.items)).map((c) => ({ ...c, liveAgents: live.get(c.id) ?? 0, solved: shownSolved(solved, c.kind, c.id) })) }}
         />
       </section>

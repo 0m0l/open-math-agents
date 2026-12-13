@@ -789,12 +789,8 @@ private theorem table_in {s : Multiset ℕ} (hs : Q s) : ∃ l ∈ endShapes, (l
     | exact ⟨[8],by decide,rfl⟩
     | exact ⟨[9],by decide,rfl⟩
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private theorem cover1 : covers endShapes midShapes = true := by decide
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
 private theorem cover2 : covers midShapes catalogue = true := by decide
 
 theorem clipped_of_catalogue (H : ∀ l ∈ catalogue, ∀ a b c : ℕ, a≤8 → b≤8 → c≤8 →
@@ -1093,8 +1089,6 @@ def box (h : List ℕ) : Bool := (List.range 9).all fun a =>
   (List.range 9).all fun b => (List.range 9).all fun c => test h a b c
 
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row_verified (h : List ℕ) (mask : ℕ)
     (vh : ∀ x ∈ h, 3 ≤ x) (v1 : maskCheck h mask = true) (v2 : pruneBox h mask = true) :
     box h = true := by
@@ -1105,311 +1099,109 @@ private theorem row_verified (h : List ℕ) (mask : ℕ)
   apply List.all_eq_true.mpr
   intro c hc
   exact certified_box h vh mask v1 v2 a b c (by simp at ha; omega) (by simp at hb; omega) (by simp at hc; omega)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row00 : box [] = true := row_verified _ 0 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row01 : box [3] = true := row_verified _ 0 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row02 : box [3, 3] = true := row_verified _ 0 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row03 : box [3, 3, 3] = true := row_verified _ 204 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row04 : box [3, 3, 3, 3] = true := row_verified _ 254 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row05 : box [3, 3, 3, 4] = true := row_verified _ 255 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row06 : box [3, 3, 3, 5] = true := row_verified _ 255 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row07 : box [3, 3, 4] = true := row_verified _ 204 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row08 : box [3, 3, 4, 4] = true := row_verified _ 255 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row09 : box [3, 3, 4, 5] = true := row_verified _ 255 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row10 : box [3, 3, 5] = true := row_verified _ 204 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row11 : box [3, 3, 5, 5] = true := row_verified _ 255 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row12 : box [3, 3, 6] = true := row_verified _ 254 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row13 : box [3, 3, 7] = true := row_verified _ 238 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row14 : box [3, 3, 8] = true := row_verified _ 255 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row15 : box [3, 3, 9] = true := row_verified _ 255 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row16 : box [3, 4] = true := row_verified _ 0 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row17 : box [3, 4, 4] = true := row_verified _ 0 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row18 : box [3, 4, 4, 4] = true := row_verified _ 255 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row19 : box [3, 4, 4, 5] = true := row_verified _ 255 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row20 : box [3, 4, 5] = true := row_verified _ 0 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row21 : box [3, 4, 5, 5] = true := row_verified _ 255 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row22 : box [3, 4, 6] = true := row_verified _ 255 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row23 : box [3, 4, 7] = true := row_verified _ 255 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row24 : box [3, 4, 8] = true := row_verified _ 255 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row25 : box [3, 4, 9] = true := row_verified _ 255 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row26 : box [3, 5] = true := row_verified _ 0 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row27 : box [3, 5, 5] = true := row_verified _ 0 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row28 : box [3, 5, 5, 5] = true := row_verified _ 255 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row29 : box [3, 5, 6] = true := row_verified _ 255 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row30 : box [3, 5, 7] = true := row_verified _ 255 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row31 : box [3, 5, 8] = true := row_verified _ 255 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row32 : box [3, 5, 9] = true := row_verified _ 255 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row33 : box [3, 6] = true := row_verified _ 204 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row34 : box [3, 7] = true := row_verified _ 255 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row35 : box [3, 8] = true := row_verified _ 0 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row36 : box [3, 9] = true := row_verified _ 254 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row37 : box [3, 10] = true := row_verified _ 238 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row38 : box [3, 11] = true := row_verified _ 255 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row39 : box [3, 12] = true := row_verified _ 255 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row40 : box [4] = true := row_verified _ 240 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row41 : box [4, 4] = true := row_verified _ 0 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row42 : box [4, 4, 4] = true := row_verified _ 0 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row43 : box [4, 4, 4, 4] = true := row_verified _ 255 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row44 : box [4, 4, 4, 5] = true := row_verified _ 255 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row45 : box [4, 4, 5] = true := row_verified _ 0 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row46 : box [4, 4, 5, 5] = true := row_verified _ 255 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row47 : box [4, 4, 6] = true := row_verified _ 255 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row48 : box [4, 4, 7] = true := row_verified _ 255 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row49 : box [4, 4, 8] = true := row_verified _ 255 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row50 : box [4, 4, 9] = true := row_verified _ 255 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row51 : box [4, 5] = true := row_verified _ 0 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row52 : box [4, 5, 5] = true := row_verified _ 0 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row53 : box [4, 5, 5, 5] = true := row_verified _ 255 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row54 : box [4, 5, 6] = true := row_verified _ 255 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row55 : box [4, 5, 7] = true := row_verified _ 255 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row56 : box [4, 5, 8] = true := row_verified _ 255 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row57 : box [4, 5, 9] = true := row_verified _ 255 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row58 : box [4, 6] = true := row_verified _ 0 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row59 : box [4, 7] = true := row_verified _ 255 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row60 : box [4, 8] = true := row_verified _ 0 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row61 : box [4, 9] = true := row_verified _ 255 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row62 : box [4, 10] = true := row_verified _ 255 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row63 : box [4, 11] = true := row_verified _ 255 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row64 : box [4, 12] = true := row_verified _ 255 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row65 : box [5] = true := row_verified _ 240 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row66 : box [5, 5] = true := row_verified _ 0 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row67 : box [5, 5, 5] = true := row_verified _ 0 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row68 : box [5, 5, 5, 5] = true := row_verified _ 255 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row69 : box [5, 5, 6] = true := row_verified _ 255 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row70 : box [5, 5, 7] = true := row_verified _ 255 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row71 : box [5, 5, 8] = true := row_verified _ 255 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row72 : box [5, 5, 9] = true := row_verified _ 255 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row73 : box [5, 6] = true := row_verified _ 0 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row74 : box [5, 7] = true := row_verified _ 255 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row75 : box [5, 8] = true := row_verified _ 0 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row76 : box [5, 9] = true := row_verified _ 255 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row77 : box [5, 10] = true := row_verified _ 255 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row78 : box [5, 11] = true := row_verified _ 255 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row79 : box [5, 12] = true := row_verified _ 255 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row80 : box [6] = true := row_verified _ 0 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row81 : box [6, 6] = true := row_verified _ 238 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row82 : box [6, 7] = true := row_verified _ 238 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row83 : box [6, 8] = true := row_verified _ 255 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row84 : box [6, 9] = true := row_verified _ 255 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row85 : box [7] = true := row_verified _ 0 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row86 : box [7, 7] = true := row_verified _ 238 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row87 : box [7, 8] = true := row_verified _ 255 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row88 : box [7, 9] = true := row_verified _ 255 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row89 : box [8] = true := row_verified _ 0 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row90 : box [8, 8] = true := row_verified _ 255 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row91 : box [8, 9] = true := row_verified _ 255 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row92 : box [9] = true := row_verified _ 0 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row93 : box [10] = true := row_verified _ 0 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row94 : box [11] = true := row_verified _ 0 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row95 : box [12] = true := row_verified _ 240 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row96 : box [13] = true := row_verified _ 238 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row97 : box [14] = true := row_verified _ 238 (by simp) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 private theorem row98 : box [15] = true := row_verified _ 238 (by simp) (by decide +kernel) (by decide +kernel)
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 theorem all_boxes : catalogue.all box = true := by
   simp only [catalogue, List.all_cons, List.all_nil, Bool.true_and, row00, row01, row02, row03, row04, row05, row06, row07, row08, row09, row10, row11, row12, row13, row14, row15, row16, row17, row18, row19, row20, row21, row22, row23, row24, row25, row26, row27, row28, row29, row30, row31, row32, row33, row34, row35, row36, row37, row38, row39, row40, row41, row42, row43, row44, row45, row46, row47, row48, row49, row50, row51, row52, row53, row54, row55, row56, row57, row58, row59, row60, row61, row62, row63, row64, row65, row66, row67, row68, row69, row70, row71, row72, row73, row74, row75, row76, row77, row78, row79, row80, row81, row82, row83, row84, row85, row86, row87, row88, row89, row90, row91, row92, row93, row94, row95, row96, row97, row98]
 
-set_option maxRecDepth 120000 in
-set_option maxHeartbeats 0 in
 theorem catalogue_fixed (h : List ℕ) (hm : h ∈ catalogue) (a b c : ℕ)
     (ha : a ≤ 8) (hb : b ≤ 8) (hc : c ≤ 8)
     (hs : 6 ≤ (pack a b c (↑h : Multiset ℕ)).card) (ho : Odd (pack a b c (↑h : Multiset ℕ)).sum) :

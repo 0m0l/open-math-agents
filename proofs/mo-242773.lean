@@ -12,5 +12,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_242773.main := by
       ext a
       simp [t, eligible]]
     simp
-  simpa only [t, Finset.mem_filter, Finset.mem_univ, true_and, hcard] using
+  simpa [t, hcard] using
     (Finset.all_card_le_biUnion_card_iff_exists_injective t).symm

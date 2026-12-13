@@ -1,36 +1,9 @@
 import OMAStatements.S_mo_77621
-import Mathlib
 
-open OMA.S_mo_77621
-
-theorem OMA.solution : type_of% @OMA.S_mo_77621.main := by
-  constructor
-  · intro α R
-    constructor
-    · intro h
-      rw [h]
-      exact ⟨fun _ _ p => p, fun _ _ p => p⟩
-    · intro h
-      funext x y
-      exact propext ⟨h.1 x y, h.2 x y⟩
-  · intro X _ _
-    refine ⟨?_, ?_, ?_, ?_⟩
-    · intro a b c d f g h
-      apply Subtype.ext
-      exact add_assoc _ _ _
-    · intro a b f
-      have hf := f.property
-      refine ⟨a, ⟨(f.val - dist a b) / 2, ?_⟩, ⟨(f.val + dist a b) / 2, ?_⟩, ?_⟩
-      · rw [dist_self]
-        linarith
-      · linarith
-      · apply Subtype.ext
-        change (f.val - dist a b) / 2 + (f.val + dist a b) / 2 = f.val
-        ring
-    · intro a b
-      exact ⟨⟨dist a b + 1, lt_add_one _⟩⟩
-    · intro a e he
-      have hp := e.property
-      have hd : dist a a = 0 := dist_self a
-      have he' : e.val + e.val = e.val := congrArg Subtype.val he
-      linarith
+-- Term-mode proof: simp for the relational part, exists_between to split a trip, injection plus linarith for no identities.
+theorem OMA.solution : type_of% @OMA.S_mo_77621.main :=
+  ⟨by simp [funext_iff, iff_def, forall_and], fun _ _ _ =>
+    ⟨fun _ _ _ => Subtype.ext (add_assoc ..),
+     fun f => let ⟨t, h, k⟩ := exists_between f.2; ⟨_, ⟨t, h⟩, ⟨_, by simpa⟩, Subtype.ext (add_sub_cancel ..)⟩,
+     fun _ _ => ⟨⟨_, lt_add_one _⟩⟩,
+     fun a ⟨t, ht⟩ he => by injection he; linarith [dist_self a]⟩⟩

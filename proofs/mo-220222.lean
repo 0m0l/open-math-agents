@@ -173,22 +173,6 @@ theorem key (a : ℚ) (ha0 : a ≠ 0) (ha1 : a ≠ 1) (ha2 : a ≠ -1) (n : ℕ)
           Nat.mul_le_mul_right _ hbd
       _ = 2 * (a.num.natAbs + a.den) * (n.totient * d) := by ring
 
-/-- Control: for `n = 1` the field is `ℚ` itself, so `k a 1 = 1`. -/
-theorem controls_k_one (a : ℚ) : k a 1 = 1 := by
-  unfold k
-  have h1 : Complex.exp (2 * Real.pi * Complex.I / ((1 : ℕ) : ℂ)) = 1 := by
-    simp [Complex.exp_two_pi_mul_I]
-  have h2 : (a : ℂ) ^ (1 / ((1 : ℕ) : ℂ)) = (a : ℂ) := by simp
-  rw [h1, h2]
-  have h3 : IntermediateField.adjoin ℚ ({1, (a : ℂ)} : Set ℂ) = ⊥ := by
-    rw [IntermediateField.adjoin_eq_bot_iff]
-    intro x hx
-    rcases hx with rfl | rfl
-    · exact one_mem _
-    · exact SubfieldClass.ratCast_mem _ a
-  rw [h3]
-  exact IntermediateField.finrank_bot
-
 theorem main_proof : ∀ a : ℚ, a ≠ 0 → a ≠ 1 → a ≠ -1 →
     ∃ C : ℝ, ∀ x : ℝ, 1 ≤ x →
       ∑ n ∈ Finset.Icc 1 ⌊x⌋₊, 1 / (k a n : ℝ) ≤

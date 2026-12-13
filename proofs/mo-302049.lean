@@ -39,13 +39,14 @@ theorem lenEq : ∀ t, (encL t).len = t.len
   | .cons h t => by simp [encL, Kids.len, FList.len, lenEq t]
 mutual
 theorem wt : ∀ t, (enc t).vertices = t.leaves ∧ (enc t).sizes.map Nat.succ = t.arities
-  | .leaf => by simp [enc, Blocks.vertices, FTree.leaves, Blocks.sizes, FTree.arities]
+  | .leaf => ⟨rfl, rfl⟩
   | .fork l r t => by
     simp [enc, Blocks.vertices, FTree.leaves, Blocks.sizes, FTree.arities, (wt l).1, (wt l).2, (wt r).1, (wt r).2, (wtL t).1, (wtL t).2, lenEq]
 theorem wtL : ∀ t, (encL t).vertices = t.leaves ∧ (encL t).sizes.map Nat.succ = t.arities
-  | .nil => by simp [encL, Kids.vertices, FList.leaves, Kids.sizes, FList.arities]
+  | .nil => ⟨rfl, rfl⟩
   | .cons h t => by simp [encL, Kids.vertices, FList.leaves, Kids.sizes, FList.arities, (wt h).1, (wt h).2, (wtL t).1, (wtL t).2]
 end
 end Spine
-theorem OMA.solution : type_of% @OMA.S_mo_302049.main := by
-  exact ⟨⟨Spine.enc, Spine.dec, Spine.leftInv, Spine.rightInv⟩, Spine.wt⟩
+open Spine
+theorem OMA.solution : type_of% @OMA.S_mo_302049.main := ⟨⟨enc, dec, leftInv, rightInv⟩, wt⟩
+

@@ -893,92 +893,60 @@ theorem chunk_sound {z m K K' : ℕ} {P : Finset ℕ} (C : Ctx z P m K K') (hole
     (h : search z holes f X Y N (opens X) (succProd X) X.prod (cands z X N) = true) : St P X Y N → False :=
   sound C holes hh f X Y N _ _ _ _ rfl rfl rfl hN (fun _ hv _ => hv) (fun _ hv => hv) h
 
--- Section 7. The evaluations.
-
-/-- A list of states each refuted on its own gives the holes hypothesis of `chunk_sound`. -/
-theorem holes_ok {P : Finset ℕ} {L : List (List ℕ × List ℕ × ℕ)}
-    (h : ∀ t ∈ L, St P t.1 t.2.1 t.2.2 → False) : ∀ X Y N, (X, Y, N) ∈ L → St P X Y N → False :=
-  fun X Y N hm => h (X, Y, N) hm
-
-theorem kg_0 {P : Finset ℕ} (hR : ∀ k ∈ ([7, 11, 13, 271] : List ℕ), k ∈ P) :
-    St P [127, 103, 67, 43, 13, 11, 7, 3] [271, 17, 5, 541, 31] 253 → False := by
-  rintro ⟨-, -, hY, -⟩
-  exact hY 271 (by decide +kernel) (hR 271 (by decide +kernel))
-
-theorem kg_1 {P : Finset ℕ} (hR : ∀ k ∈ ([7, 11, 13, 271] : List ℕ), k ∈ P) :
-    St P [103, 67, 43, 13, 11, 7, 3] [271, 127, 17, 5, 541, 31] 205 → False := by
-  rintro ⟨-, -, hY, -⟩
-  exact hY 271 (by decide +kernel) (hR 271 (by decide +kernel))
-
-theorem kg_2 {P : Finset ℕ} (hR : ∀ k ∈ ([7, 11, 13, 271] : List ℕ), k ∈ P) :
-    St P [127, 67, 43, 13, 11, 7, 3] [271, 103, 17, 5, 541, 31] 253 → False := by
-  rintro ⟨-, -, hY, -⟩
-  exact hY 271 (by decide +kernel) (hR 271 (by decide +kernel))
-
-theorem kg_3 {P : Finset ℕ} (hR : ∀ k ∈ ([7, 11, 13, 271] : List ℕ), k ∈ P) :
-    St P [11, 7, 3] [13, 17, 5, 541, 31] 11 → False := by
-  rintro ⟨-, -, hY, -⟩
-  exact hY 13 (by decide +kernel) (hR 13 (by decide +kernel))
-
-theorem kg_4 {P : Finset ℕ} (hR : ∀ k ∈ ([7, 11, 13, 271] : List ℕ), k ∈ P) :
-    St P [7, 3] [11, 17, 5, 541, 31] 7 → False := by
-  rintro ⟨-, -, hY, -⟩
-  exact hY 11 (by decide +kernel) (hR 11 (by decide +kernel))
-
-theorem kg_5 {P : Finset ℕ} (hR : ∀ k ∈ ([7, 11, 13, 271] : List ℕ), k ∈ P) :
-    St P [3] [7, 17, 5, 541, 31] 5 → False := by
-  rintro ⟨-, -, hY, -⟩
-  exact hY 7 (by decide +kernel) (hR 7 (by decide +kernel))
-
+-- Section 7. The evaluation: sixty-nine states, with the required primes and the singleton exclusion seeded.
 set_option maxHeartbeats 0 in
-theorem cg_0 : search 17 [([127, 103, 67, 43, 13, 11, 7, 3], [271, 17, 5, 541, 31], 253), ([103, 67, 43, 13, 11, 7, 3], [271, 127, 17, 5, 541, 31], 205), ([127, 67, 43, 13, 11, 7, 3], [271, 103, 17, 5, 541, 31], 253), ([11, 7, 3], [13, 17, 5, 541, 31], 11), ([7, 3], [11, 17, 5, 541, 31], 7), ([3], [7, 17, 5, 541, 31], 5)] 100000 [3] [17, 5, 541, 31] 3
-    (opens [3]) (succProd [3]) ([3] : List ℕ).prod (cands 17 [3] 3) = true := by
+theorem c69 : search 17 [] 100000 [3, 7, 11, 13, 271] [17, 5, 541, 31] 3
+    (opens [3, 7, 11, 13, 271]) (succProd [3, 7, 11, 13, 271]) ([3, 7, 11, 13, 271] : List ℕ).prod (cands 17 [3, 7, 11, 13, 271] 3) = true := by
   decide +kernel
 
-theorem dg_0 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K') (hR : ∀ k ∈ ([7, 11, 13, 271] : List ℕ), k ∈ P) :
-    St P [3] [17, 5, 541, 31] 3 → False := by
-  refine chunk_sound C _ (holes_ok ?_) _ _ _ _ (by norm_num) cg_0
-  exact List.forall_mem_cons.mpr ⟨kg_0 hR, List.forall_mem_cons.mpr ⟨kg_1 hR, List.forall_mem_cons.mpr ⟨kg_2 hR, List.forall_mem_cons.mpr ⟨kg_3 hR, List.forall_mem_cons.mpr ⟨kg_4 hR, List.forall_mem_cons.mpr ⟨kg_5 hR, fun _ h => absurd h List.not_mem_nil⟩⟩⟩⟩⟩⟩
+theorem d69 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K') :
+    St P [3, 7, 11, 13, 271] [17, 5, 541, 31] 3 → False := by
+  refine chunk_sound C [] (fun _ _ _ hmem => absurd hmem List.not_mem_nil) 100000 [3, 7, 11, 13, 271] [17, 5, 541, 31] 3 (by norm_num) c69
 
-
-theorem setupNo5 {n z : ℕ} (h : Erdos1052.IsUnitaryPerfect n) (hz : z.Prime) (hz7 : 7 ≤ z)
-    (hS : ∀ p, p.Prime ∧ p ≠ 2 ∧ p ^ 2 ∣ n ↔ p = z) (he32 : 32 ≤ n.factorization z)
-    (hm : 64 ≤ padicValNat 2 n) (h3n : 3 ∣ n)
-    (Y : List ℕ) (hY : ∀ y ∈ Y, y = z ∨ ¬ y ∣ n) :
-    ∃ (P : Finset ℕ) (m K K' : ℕ), Ctx z P m K K' ∧ St P [3] Y 3 ∧ (∀ q ∈ P, q ∣ n) ∧
-      ∀ q : ℕ, q.Prime → q ≠ 2 → q ≠ z → q ∣ n → q ∈ P := by
+-- Section 8. The setting and the step.
+theorem setupSeed {n : ℕ} (h : Erdos1052.IsUnitaryPerfect n)
+    (hS : ∀ p, p.Prime ∧ p ≠ 2 ∧ p ^ 2 ∣ n ↔ p = 17) (he : n.factorization 17 % 32 = 0)
+    (hm : 64 ≤ padicValNat 2 n)
+    (h7d : 7 ∣ n) (h11d : 11 ∣ n) (h13d : 13 ∣ n) (h271d : 271 ∣ n)
+    (Y : List ℕ) (hY : ∀ y ∈ Y, y = 17 ∨ ¬ y ∣ n) :
+    ∃ (P : Finset ℕ) (m K K' : ℕ), Ctx 17 P m K K' ∧ St P [3, 7, 11, 13, 271] Y 3 := by
   obtain ⟨hzn, hs⟩ := simple_of_unique_repeated h.2.ne' hS
-  have hz2 : z ≠ 2 := by omega
-  have hzpf : z ∈ n.primeFactors := Nat.mem_primeFactors.mpr ⟨hz, hzn, h.2.ne'⟩
+  have hz2 : (17:ℕ) ≠ 2 := by norm_num
+  have hzpf : 17 ∈ n.primeFactors := Nat.mem_primeFactors.mpr ⟨by norm_num, hzn, h.2.ne'⟩
   obtain ⟨hP, E⟩ := kernel_balance_one h hzpf hz2 hs
   rw [Nat.factorization_def n Nat.prime_two] at E
-  have hzP : z ∉ (n.primeFactors.erase 2).filter (fun r => ¬ r ∈ ({z} : Finset ℕ)) :=
-    fun h => (Finset.mem_filter.mp h).2 (Finset.mem_singleton_self z)
-  have hYP : ∀ y ∈ Y, y ∉ (n.primeFactors.erase 2).filter (fun r => ¬ r ∈ ({z} : Finset ℕ)) := by
+  have hzP : 17 ∉ (n.primeFactors.erase 2).filter (fun r => ¬ r ∈ ({17} : Finset ℕ)) :=
+    fun hmem => (Finset.mem_filter.mp hmem).2 (Finset.mem_singleton_self 17)
+  have hYP : ∀ y ∈ Y, y ∉ (n.primeFactors.erase 2).filter (fun r => ¬ r ∈ ({17} : Finset ℕ)) := by
     intro y hy hmem
     rcases hY y hy with rfl | hnd
     · exact hzP hmem
     · exact hnd (Nat.dvd_of_mem_primeFactors (Finset.mem_of_mem_erase (Finset.mem_filter.mp hmem).1))
-  have hPn : ∀ q ∈ (n.primeFactors.erase 2).filter (fun r => ¬ r ∈ ({z} : Finset ℕ)), q ∣ n :=
-    fun q hq => Nat.dvd_of_mem_primeFactors (Finset.mem_of_mem_erase (Finset.mem_filter.mp hq).1)
-  have hnP : ∀ q : ℕ, q.Prime → q ≠ 2 → q ≠ z → q ∣ n →
-      q ∈ (n.primeFactors.erase 2).filter (fun r => ¬ r ∈ ({z} : Finset ℕ)) :=
-    fun q hq hq2 hqz hqn => Finset.mem_filter.mpr
-      ⟨Finset.mem_erase.mpr ⟨hq2, Nat.mem_primeFactors.mpr ⟨hq, hqn, h.2.ne'⟩⟩,
-        fun hmem => hqz (Finset.mem_singleton.mp hmem)⟩
-  have h3P := hnP 3 (by norm_num) (by norm_num) (by omega) h3n
-  generalize (n.primeFactors.erase 2).filter (fun r => ¬ r ∈ ({z} : Finset ℕ)) = P at hP E hzP hYP hPn hnP h3P
+  have hnP : ∀ q : ℕ, q.Prime → q ≠ 2 → q ≠ 17 → q ∣ n →
+      q ∈ (n.primeFactors.erase 2).filter (fun r => ¬ r ∈ ({17} : Finset ℕ)) := by
+    intro q hq hq2 hqz hqn
+    simp only [Finset.mem_filter, Finset.mem_erase, Finset.mem_singleton, Nat.mem_primeFactors]
+    exact ⟨⟨hq2, hq, hqn, h.2.ne'⟩, hqz⟩
+  have he32 : 32 ≤ n.factorization 17 := by
+    have hpos := (by norm_num : Nat.Prime 17).factorization_pos_of_dvd h.2.ne' hzn
+    clear * - he hpos
+    omega
+  generalize (n.primeFactors.erase 2).filter (fun r => ¬ r ∈ ({17} : Finset ℕ)) = P at hP E hzP hYP hnP
   generalize padicValNat 2 n = m at E hm
-  generalize n.factorization z = e at E he32
-  have hnz : ∀ {c : ℕ}, c ≠ z → c ∉ ({z} : Finset ℕ) := fun h h' => h (Finset.mem_singleton.mp h')
-  obtain ⟨S1, -, S3, -, -, S6, -, -⟩ := facts hP (prime_dvd_prime_pow (e := e) hz) E
-  have hzq : (7 : ℚ) ≤ (z : ℚ) := by exact_mod_cast hz7
-  have hpow : (z : ℚ) ^ 32 ≤ (z : ℚ) ^ e := pow_le_pow_right₀ (by linarith) he32
-  have hp32 : (0 : ℚ) < (z : ℚ) ^ 32 := by positivity
-  have hpe : (0 : ℚ) < (z : ℚ) ^ e := by positivity
-  refine ⟨P, m, z ^ e, 1 + z ^ e,
-    { hz := hz
-      hz5 := by omega
+  generalize n.factorization 17 = e at E he32
+  have hnz : ∀ {c : ℕ}, c ≠ 17 → c ∉ ({17} : Finset ℕ) := fun hh h' => hh (Finset.mem_singleton.mp h')
+  obtain ⟨S1, -, S3, -, -, S6, -, -⟩ := facts hP (prime_dvd_prime_pow (e := e) (by norm_num : Nat.Prime 17)) E
+  have h7P := hnP 7 (by norm_num) (by norm_num) (by norm_num) h7d
+  have h11P := hnP 11 (by norm_num) (by norm_num) (by norm_num) h11d
+  have h13P := hnP 13 (by norm_num) (by norm_num) (by norm_num) h13d
+  have h271P := hnP 271 (by norm_num) (by norm_num) (by norm_num) h271d
+  have h3P := S1 3 (by norm_num) (by norm_num) (hnz (by norm_num)) 11 h11P (by norm_num)
+  have hpow : (17 : ℚ) ^ 32 ≤ (17 : ℚ) ^ e := pow_le_pow_right₀ (by norm_num) he32
+  have hp32 : (0 : ℚ) < (17 : ℚ) ^ 32 := by positivity
+  have hpe : (0 : ℚ) < (17 : ℚ) ^ e := by positivity
+  refine ⟨P, m, 17 ^ e, 1 + 17 ^ e,
+    { hz := by norm_num
+      hz5 := by norm_num
       hP := hP
       E := E
       hK0 := Nat.pos_of_ne_zero (by positivity)
@@ -991,45 +959,36 @@ theorem setupNo5 {n z : ℕ} (h : Erdos1052.IsUnitaryPerfect n) (hz : z.Prime) (
       s3 := fun c hc hc2 hcz p hp p' hp' hd hd' => S3 c hc hc2 (hnz hcz) p hp p' hp' hd hd'
       s6 := fun c hc hc2 hcz p hp => S6 c hc hc2 (hnz hcz) p hp
       hm := hm },
-    ⟨fun x hx => ?_, by decide, hYP, fun p hp hp3 => ?_⟩, hPn, hnP⟩
+    ⟨fun x hx => ?_, by decide, hYP, fun p hp hp3 => ?_⟩⟩
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
-    rcases hx with rfl; exact h3P
+    rcases hx with rfl | rfl | rfl | rfl | rfl
+    · exact h3P
+    · exact h7P
+    · exact h11P
+    · exact h13P
+    · exact h271P
   · have hpp := (hP p hp).1
     have hp2 := (hP p hp).2
     interval_cases p <;> first | exact absurd rfl hp2 | exact absurd hpp (by norm_num)
 
-
-
 theorem step_proof : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R1_H4_R1_H2_R1_H1_R2_H4_R3_H2_R1_H2_R1.H1 := by
   refine ⟨63, fun n h hS he ha hcop h7 h11 h13 hno5 hq1 hq2 h271 hno541 hp271 hall => ?_⟩
   by_contra hlt
-  have hm : 64 ≤ padicValNat 2 n := by omega
-  obtain ⟨h17n, -⟩ := simple_of_unique_repeated h.2.ne' hS
-  have hepos := (by norm_num : Nat.Prime 17).factorization_pos_of_dvd h.2.ne' h17n
-  have he32 : 32 ≤ n.factorization 17 := by omega
-  have hno31 : ¬ 31 ∣ n := by
-    obtain ⟨p, hp, hpn⟩ := hall {31} (by simp)
-    simpa [Finset.mem_singleton.mp hp] using hpn
-  have h3n : 3 ∣ n := by
-    obtain ⟨-, hs⟩ := simple_of_unique_repeated h.2.ne' hS
-    have h17pf : 17 ∈ n.primeFactors := Nat.mem_primeFactors.mpr ⟨by norm_num, h17n, h.2.ne'⟩
-    obtain ⟨hP, E⟩ := kernel_balance_one h h17pf (by decide) hs
-    have h11P : 11 ∈ (n.primeFactors.erase 2).filter (fun r => ¬ r ∈ ({17} : Finset ℕ)) :=
-      Finset.mem_filter.mpr ⟨Finset.mem_erase.mpr ⟨by decide, Nat.mem_primeFactors.mpr ⟨by norm_num, h11, h.2.ne'⟩⟩, by decide⟩
-    obtain ⟨S1, -⟩ := facts hP (prime_dvd_prime_pow (e := n.factorization 17) (by norm_num)) E
-    have h3P := S1 3 (by norm_num) (by decide) (by decide) 11 h11P (by norm_num)
-    exact Nat.dvd_of_mem_primeFactors (Finset.mem_of_mem_erase (Finset.mem_filter.mp h3P).1)
-  obtain ⟨P, m, K, K', C, hSt, hPn, hnP⟩ := setupNo5 h (by norm_num : Nat.Prime 17) (by norm_num) hS he32 hm h3n
-    [17, 5, 541, 31]
-    (by intro y hy; simp only [List.mem_cons, List.not_mem_nil, or_false] at hy; rcases hy with rfl | rfl | rfl | rfl <;> tauto)
-  have hR : ∀ k ∈ ([7, 11, 13, 271] : List ℕ), k ∈ P := by
-    intro k hk; simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
-    rcases hk with rfl | rfl | rfl | rfl
-    · exact hnP 7 (by norm_num) (by norm_num) (by norm_num) h7
-    · exact hnP 11 (by norm_num) (by norm_num) (by norm_num) h11
-    · exact hnP 13 (by norm_num) (by norm_num) (by norm_num) h13
-    · exact hnP 271 (by norm_num) (by norm_num) (by norm_num) h271
-  exact dg_0 C hR hSt
+  have hm : 64 ≤ padicValNat 2 n := by clear * - hlt; omega
+  have he32 : n.factorization 17 % 32 = 0 := by clear * - he; omega
+  obtain ⟨p, hp, hpn⟩ := hall {31} (by simp)
+  have hp31 : p = 31 := by simpa using hp
+  subst p
+  obtain ⟨P, m, K, K', C, hSt⟩ := setupSeed h hS he32 hm h7 h11 h13 h271
+    [17, 5, 541, 31] (by
+      intro y hy
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hy
+      rcases hy with rfl | rfl | rfl | rfl
+      · exact Or.inl rfl
+      · exact Or.inr hno5
+      · exact Or.inr hno541
+      · exact Or.inr hpn)
+  exact d69 C hSt
 
 
 end OMA.P_Frontier_82554

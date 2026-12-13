@@ -1,33 +1,10 @@
 import OMAStatements.S_mo_458870
-import Mathlib
-open TensorProduct
-theorem OMA.solution : type_of% @OMA.S_mo_458870.main := by
-  intro R V F T _ _ _ _ _ _ Q c e q A N d b L hq hA hpar hc hN hprod hd hb hL hv
-  have H (a : CliffordAlgebra Q) : A*c a-c a*A = N a := by
-    induction a using CliffordAlgebra.induction with
-    | algebraMap r =>
-      rw [hc, hN]
-      have hm : algebraMap R (ExteriorAlgebra R F) r ∈ ExteriorAlgebra.exteriorPower R 0 F := by
-        change _ ∈ (_ : Submodule R (ExteriorAlgebra R F)) ^ 0
-        simp
-      simpa using hd 0 ⟨_, hm⟩
-    | ι v => exact hv v
-    | add x y hx hy =>
-      simp only [map_add, mul_add, add_mul, ← hx, ← hy]
-      abel
-    | mul x y hx hy =>
-      rw [hprod, ← hx, ← hy, map_mul]
-      noncomm_ring
-  have hpar' : ∀ v, q (c (CliffordAlgebra.ι Q v)) = -c (CliffordAlgebra.ι Q v) := by
-    intro v
-    rw [hpar, CliffordAlgebra.involute_ι, map_neg]
-  refine ⟨hA, hpar', H, ?_⟩
-  intro k x
-  induction x using TensorProduct.induction_on with
-  | zero => simp
-  | add x y hx hy =>
-      simp only [map_add, mul_add, add_mul, ← hx, ← hy]
-      abel
-  | tmul w a =>
-      rw [hb, hL, ← hd k w, ← H a]
-      noncomm_ring
+
+-- Term-mode CliffordAlgebra.induction and TensorProduct.induction_on; the scalar case uses hd 0
+-- (algebraMap lands in exterior power 0 by simp), the add and mul steps rewrite and close by noncomm_ring.
+theorem OMA.solution : type_of% @OMA.S_mo_458870.main := fun Q c e q A N d b L _ a g i j p s u t v =>
+  have H (a) : A*c a-c a*A = N a := a.induction (fun r => by simpa [i, j] using s 0 ⟨_, by simp⟩) v
+    (fun x y hx hy => by simp only [map_mul, p, ← hx, ← hy]; noncomm_ring) fun x y hx hy => by simp only [map_add, ← hx, ← hy]; noncomm_ring
+  ⟨a, fun v => by simp [g], H, fun k x => x.induction_on (by simp) (fun w a => by rw [u, t, ← s, ← H]; noncomm_ring)
+    fun x y hx hy => by simp only [map_add, ← hx, ← hy]; noncomm_ring⟩
+

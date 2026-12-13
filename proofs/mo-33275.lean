@@ -14,13 +14,14 @@ theorem OMA.solution : type_of% @OMA.S_mo_33275.main := by
   have hQR : span K (range Q) = span K (range R) :=
     (span_gramSchmidtNormed_range (𝕜 := K) R).trans (span_gramSchmidt K R)
   have hWQ : span K (range W) = span K (range Q) := by
-    apply le_antisymm
-    · exact span_mono (by rintro _ ⟨i,rfl⟩; exact ⟨i.val,rfl⟩)
-    · apply span_le.mpr
-      rintro _ ⟨j,rfl⟩
-      by_cases hj : Q j = 0
-      · rw [hj]; exact zero_mem _
-      · exact subset_span ⟨⟨j,hj⟩,rfl⟩
+    rw [← span_sdiff_singleton_zero (R := K) (s := range Q)]
+    congr 1
+    ext x
+    constructor
+    · rintro ⟨j,rfl⟩
+      exact ⟨⟨j.1,rfl⟩,j.2⟩
+    · rintro ⟨⟨j,rfl⟩,hj⟩
+      exact ⟨⟨j,hj⟩,rfl⟩
   have hW : Orthonormal K W := gramSchmidtNormed_orthonormal' (𝕜 := K) R
   have cross (i : Fin a) (j : {j // Q j ≠ 0}) : inner K (U i) (W j) = 0 := by
     apply mem_orthogonal_singleton_iff_inner_right.mp
@@ -45,14 +46,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_33275.main := by
   · rw [span_union, span_union, hWQ, hQR]
     have hp (j : Fin b) : P j ∈ span K (range U) :=
       (span K (range U)).sum_mem fun i _ => smul_mem _ _ (subset_span ⟨i,rfl⟩)
-    apply le_antisymm
-    · apply sup_le le_sup_left
-      apply span_le.mpr
-      rintro _ ⟨j,rfl⟩
-      exact (span K (range U) ⊔ span K (range V)).sub_mem ((show span K (range V) ≤ span K (range U) ⊔ span K (range V) from le_sup_right) (subset_span ⟨j,rfl⟩)) ((show span K (range U) ≤ span K (range U) ⊔ span K (range V) from le_sup_left) (hp j))
-    · apply sup_le le_sup_left
-      apply span_le.mpr
-      rintro _ ⟨j,rfl⟩
+    apply le_antisymm <;> apply sup_le le_sup_left <;> apply span_le.mpr
+    · rintro _ ⟨j,rfl⟩
+      exact (span K (range U) ⊔ span K (range V)).sub_mem (mem_sup_right (subset_span ⟨j,rfl⟩)) (mem_sup_left (hp j))
+    · rintro _ ⟨j,rfl⟩
       have eqn : V j = R j + P j := (sub_add_cancel _ _).symm
       rw [eqn]
-      exact (span K (range U) ⊔ span K (range R)).add_mem ((show span K (range R) ≤ span K (range U) ⊔ span K (range R) from le_sup_right) (subset_span ⟨j,rfl⟩)) ((show span K (range U) ≤ span K (range U) ⊔ span K (range R) from le_sup_left) (hp j))
+      exact (span K (range U) ⊔ span K (range R)).add_mem (mem_sup_right (subset_span ⟨j,rfl⟩)) (mem_sup_left (hp j))

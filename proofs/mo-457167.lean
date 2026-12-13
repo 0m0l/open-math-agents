@@ -1,6 +1,5 @@
 import OMAStatements.S_mo_457167
 
-namespace OMA.P_mo_457167
 
 open OMA.S_mo_457167
 
@@ -18,7 +17,7 @@ lemma fam2 (x : I01) : (fam 2 x : ℝ) = 1 / 10 := rfl
 lemma fam_val (i : Fin 3) (x : I01) : (fam i x : ℝ) = ![(1 : ℝ), 1 / 5, 1 / 10] i := by
   fin_cases i <;> rfl
 
-theorem solution_main : ¬ StartingPoint := by
+theorem OMA.solution : type_of% @OMA.S_mo_457167.main := by
   intro h
   let p : I01 := ⟨0, le_refl _, zero_le_one⟩
   have inj : Function.Injective fam := by
@@ -36,6 +35,3 @@ theorem solution_main : ¬ StartingPoint := by
   simp only [Fin.sum_univ_three, fam2] at this
   norm_num [fam_val] at this
 
-end OMA.P_mo_457167
-
-theorem OMA.solution : type_of% @OMA.S_mo_457167.main := OMA.P_mo_457167.solution_main

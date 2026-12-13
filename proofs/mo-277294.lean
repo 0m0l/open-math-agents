@@ -42,10 +42,8 @@ lemma mk_S : #S = #ℝ := by
     refine h1.trans (Cardinal.add_le_of_le (Cardinal.aleph0_le_mk ℝ) ?_ ?_)
     · exact (Cardinal.le_aleph0_iff_set_countable.mpr countable_small).trans aleph0_lt.le
     · exact Cardinal.mk_range_le
-  · have hinj : Function.Injective fun a : ℝ => ({a}ᶜ : Set ℝ) := by
-      intro a b h
-      simpa using h
-    calc #ℝ = #Big := (Cardinal.mk_range_eq _ hinj).symm
+  · calc #ℝ = #Big :=
+      (Cardinal.mk_range_eq _ (compl_injective.comp Set.singleton_injective)).symm
       _ ≤ #S := Cardinal.mk_le_mk_of_subset (by intro s hs; simp [S, hs])
 
 lemma hall : ∀ T ⊆ S, #T ≤ #(⋃₀ T) := by
@@ -69,20 +67,12 @@ lemma hall : ∀ T ⊆ S, #T ≤ #(⋃₀ T) := by
     calc #T ≤ ℵ₀ := Cardinal.le_aleph0_iff_set_countable.mpr (countable_small.mono hT')
       _ = #R := (Cardinal.mk_eq_aleph0 _).symm
       _ ≤ #(⋃₀ T) := Cardinal.mk_le_mk_of_subset (Set.subset_sUnion_of_mem hR)
-  · have hT2 : T ⊆ Sing := by
-      intro s hs
-      rcases hT' hs with h | h
-      · exact absurd (h ▸ hs) hR
-      · exact h
-    let φ : (⋃₀ T) → T := fun x => ⟨{x.1}, by
-      obtain ⟨s, hs, hx⟩ := x.2
-      obtain ⟨n, rfl⟩ := hT2 hs
-      rw [Set.mem_singleton_iff.mp hx]
-      exact hs⟩
-    apply Cardinal.mk_le_of_surjective (f := φ)
-    rintro ⟨s, hs⟩
-    obtain ⟨n, rfl⟩ := hT2 hs
-    exact ⟨⟨(n : ℝ), ⟨_, hs, rfl⟩⟩, rfl⟩
+  · refine (Cardinal.mk_le_mk_of_subset
+      (show T ⊆ Set.singleton '' (⋃₀ T) from ?_)).trans Cardinal.mk_image_le
+    intro s hs
+    rcases hT' hs with rfl | ⟨n, rfl⟩
+    · exact (hR hs).elim
+    · exact ⟨n, ⟨_, hs, rfl⟩, rfl⟩
 
 end ChoiceCex
 
@@ -113,8 +103,4 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_277294.main) := by
   have h3 : f ⟨{(m : ℝ)}, hmS⟩ = f ⟨ChoiceCex.R, hRS⟩ := by
     rw [Set.mem_singleton_iff.mp h2, hm]
   have h4 : ({(m : ℝ)} : Set ℝ) = ChoiceCex.R := congrArg Subtype.val (finj h3)
-  have h5 : ((m + 1 : ℕ) : ℝ) ∈ ChoiceCex.R := ⟨m + 1, rfl⟩
-  rw [← h4] at h5
-  have := Set.mem_singleton_iff.mp h5
-  norm_cast at this
-  omega
+  exact ChoiceCex.R_infinite (h4 ▸ Set.finite_singleton (m : ℝ))

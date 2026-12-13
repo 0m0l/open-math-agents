@@ -62,43 +62,6 @@ private theorem primes_in_sieve : H1 := by
   exact ⟨avoids_of_congruent rel ok.1, avoids_of_congruent (rel.add_right 6) ok.2.1,
     fun heq => ok.2.2 (heq.trans (rel.mul_left _))⟩
 
-/-- For a fixed sieve, primes from a single finite interval above B suffice
-for positive representations of every sufficiently large n. -/
-theorem uniform_positive_sieve (s : Finset ℕ) (hs : ∀ l ∈ s, Nat.Prime l) (B : ℕ) :
-    ∃ Q : ℕ, ∀ n > 3 * Q, ∃ p q : ℕ, B < q ∧ q ≤ Q ∧ q.Prime ∧
-      p + (1 + n % 2) * q = n ∧ 0 < p ∧
-      ∀ l ∈ s, (¬l ∣ q) ∧ (¬l ∣ q + 6) ∧ ¬l ∣ p := by
-  classical
-  let D := ∏ l ∈ s, l
-  let M := 2 * D
-  have hD : 0 < D := Finset.prod_pos fun l hl => (hs l hl).pos
-  have hM : 0 < M := Nat.mul_pos (by decide) hD
-  choose Q high prime sift using fun r : ℕ => primes_in_sieve r B s hs
-  let bound := (Finset.range M).sup Q
-  refine ⟨bound, ?_⟩
-  intro n hn
-  let r := n % M
-  let q := Q r
-  have qle : q ≤ bound := Finset.le_sup (f := Q) (Finset.mem_range.mpr (Nat.mod_lt n hM))
-  have hq : 3 * q < n := by omega
-  have congr : r ≡ n [MOD M] := Nat.mod_modEq n M
-  have parity : r % 2 = n % 2 := Nat.ModEq.of_dvd (dvd_mul_right 2 D) congr
-  let t := (1 + n % 2) * q
-  have small : t ≤ 2 * q := Nat.mul_le_mul_right q (by omega)
-  let p := n - t
-  have eq : p + t = n := by dsimp [p]; omega
-  refine ⟨p, q, high r, qle, prime r, eq, by omega, ?_⟩
-  intro l hl
-  have ok := sift r l hl
-  refine ⟨ok.1, ok.2.1, ?_⟩
-  intro hd
-  have hlD : l ∣ D := Finset.dvd_prod_of_mem id hl
-  have rel : r ≡ n [MOD l] := Nat.ModEq.of_dvd (hlD.trans (dvd_mul_left D 2)) congr
-  have nt : n ≡ t [MOD l] := by
-    simpa only [eq, Nat.zero_add] using ((Nat.modEq_zero_iff_dvd.mpr hd).add_right t)
-  apply ok.2.2
-  simpa only [parity] using rel.trans nt
-
 end OMA.R_oeis_a219966_R1_H2_R2
 
 theorem OMA.solution : OMA.R_oeis_a219966_R1_H2_R2.H1 :=

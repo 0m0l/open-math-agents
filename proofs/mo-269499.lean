@@ -9,15 +9,7 @@ noncomputable def P0 : Matrix (Fin 3) (Fin 3) ℝ := !![1, 0, 0; 0, 1/2, 1/2; 0,
 noncomputable def Y0 : Matrix (Fin 2) (Fin 3) ℝ := !![-1, 1, 1; 1, -1/2, -1/2]
 def x0 : Fin 3 → ℝ := ![2, 1, 1]
 
-theorem aux : ¬ (∀ (k : ℕ) (x : Fin k → ℝ), (∀ i, 0 < x i) →
-    ∀ P : Matrix (Fin k) (Fin k) ℝ, Pᵀ = P → P * P = P →
-      P * designMatrix x = designMatrix x →
-      (∃ Y : Matrix (Fin 2) (Fin k) ℝ, P = designMatrix x * Y) →
-      ∀ d₁ d₂ d₃ : Fin k → ℝ, (∀ i, 0 < d₁ i) → (∀ i, 0 < d₂ i) → (∀ i, 0 < d₃ i) →
-        ∀ j : Fin 2,
-          ((designMatrix x)ᵀ * diagonal d₁ * diagonal d₂ * diagonal d₃ * designMatrix x) j j ≤
-            ((designMatrix x)ᵀ * diagonal d₁ * P * diagonal d₂ * Pᵀ * diagonal d₃ *
-              designMatrix x) j j) := by
+theorem aux : ¬ (type_of% @OMA.S_mo_269499.main) := by
   intro h
   have hx : ∀ i, 0 < x0 i := by
     intro i; fin_cases i <;> simp [x0]
