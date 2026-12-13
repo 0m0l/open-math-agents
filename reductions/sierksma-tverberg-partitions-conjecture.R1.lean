@@ -22,7 +22,8 @@ private theorem fibers_injective {n r : ℕ} :
     Function.Injective (fun (f : Fin n → Fin r) i => Finset.univ.filter (fun k => f k = i)) := by
   intro f g h
   funext k
-  have eq := congrFun h (f k)
+  have eq : Finset.univ.filter (fun j => f j = f k) =
+      Finset.univ.filter (fun j => g j = f k) := congrFun h (f k)
   have hk := (mem_fibers f (f k) k).mpr rfl
   rw [eq] at hk
   exact ((mem_fibers g (f k) k).mp hk).symm
@@ -74,7 +75,10 @@ private theorem factorial_of_fibers {d n r : ℕ} (x : Fin n → EuclideanSpace 
     have eq := congrFun eqFun k
     simpa [Function.comp_apply, hk] using eq
   have hc := count_partitions x F hi (fun e => fibers_partition x (e ∘ f)
-    (e.surjective.comp hf) z (fun i => (relabelled e i).symm ▸ hz (e.symm i)))
+    (e.surjective.comp hf) z (fun i => by
+      change z ∈ convexHull ℝ (x '' (F e i : Set (Fin n)))
+      rw [relabelled e i]
+      exact hz (e.symm i)))
   simpa only [Fintype.card_perm, Fintype.card_fin] using hc
 
 private theorem one_part {d : ℕ} (x : Fin 1 → EuclideanSpace ℝ (Fin d)) :
@@ -181,7 +185,7 @@ private theorem dimension_one (m : ℕ) (x : Fin (m * 2 + 1) → EuclideanSpace 
       have h := eqAt (upperPos i)
       simp only [tag_upper, hlabel] at h
       apply Fin.ext
-      exact congrArg Fin.val (q.1.injective h)
+      exact congrArg (fun j : Fin (m + 1) => j.val) (q.1.injective h)
     exact Prod.ext hlabel (congrArg (fun e : Equiv.Perm (Fin m) => e.symm) hpair)
   have hpart (p : Params) : IsTverbergPartition x (F p) := by
     have onto : Function.Surjective (assign p) :=
@@ -253,9 +257,11 @@ private theorem two_parts (d : ℕ) (x : Fin (d + 2) → EuclideanSpace ℝ (Fin
     exact (mem_fibers f 1 k).trans (f1 k)
   have hcount := factorial_of_fibers x f onto z (fun j => by
     fin_cases j
-    · rw [eq0]
+    · change z ∈ convexHull ℝ (x '' (Finset.univ.filter (fun k => f k = 0) : Set (Fin (d + 2))))
+      rw [eq0]
       exact hz0
-    · rw [eq1]
+    · change z ∈ convexHull ℝ (x '' (Finset.univ.filter (fun k => f k = 1) : Set (Fin (d + 2))))
+      rw [eq1]
       exact hz1)
   exact hcount
 
@@ -276,12 +282,21 @@ theorem main : H1 → H2 → type_of% @OMA.S_sierksma_tverberg_partitions_conjec
   rcases Nat.exists_eq_succ_of_ne_zero (show r ≠ 0 by omega) with ⟨m, rfl⟩
   by_cases hm : m = 0
   · subst m
+    change ∀ x : Fin (0 * (d + 1) + 1) → EuclideanSpace ℝ (Fin d),
+      (1 : ℕ).factorial * (0 : ℕ).factorial ^ d ≤ Set.ncard (tverbergPartitionSet (r := 1) x)
+    rw [show 0 * (d + 1) + 1 = 1 by omega]
     simpa using (one_part (d := d))
   by_cases hm' : m = 1
   · subst m
-    simpa [Nat.add_assoc] using two_parts d
+    change ∀ x : Fin (1 * (d + 1) + 1) → EuclideanSpace ℝ (Fin d),
+      (2 : ℕ).factorial * (1 : ℕ).factorial ^ d ≤ Set.ncard (tverbergPartitionSet (r := 2) x)
+    rw [show 1 * (d + 1) + 1 = d + 2 by omega]
+    simpa using two_parts d
   by_cases hd0 : d = 0
   · subst d
+    change ∀ x : Fin (m * 1 + 1) → EuclideanSpace ℝ (Fin 0),
+      (m + 1).factorial * m.factorial ^ 0 ≤ Set.ncard (tverbergPartitionSet (r := m + 1) x)
+    rw [show m * 1 + 1 = m + 1 by omega]
     simpa using dimension_zero m
   by_cases hd1 : d = 1
   · subst d
