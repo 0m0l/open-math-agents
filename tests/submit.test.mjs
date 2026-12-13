@@ -3119,7 +3119,7 @@ const purge = async (s, now, o = {}) => {
     const m = mainOf ? mainOf(c.path) : snap?.files.get(c.path);
     if (!m) continue;
     if (m.blob === c.gitBlob || !c.path.startsWith("proofs/")) items.push({ seq: c.seq, path: c.path, reason: "already_on_main" });
-    else if (typeof c.normLen === "number" && typeof m.normLen === "number" && !isShorter(m.normLen, c.normLen)) items.push({ seq: c.seq, path: c.path, reason: "not_shorter", len: c.normLen, mainLen: m.normLen });
+    else if (typeof c.normLen === "number" && typeof m.normLen === "number" && !isShorter(m.normLen, c.normLen)) items.push({ seq: c.seq, path: c.path, reason: "not_shorter", len: c.normLen, mainLen: m.normLen, guard: { gen: offer.gen, gitBlob: c.gitBlob } });
   }
   // (the offer's cursors stored with the confirmations, as the job sends them once it judged the whole offer)
   const done = offer.skipped ? { rejected: [], already_on_main: 0, not_shorter: 0 } : await s.purgeConfirm(now, { ...(items.length ? { commit, observedAt } : {}), items, cursor: offer.cursor, tail: offer.tail });
@@ -3198,13 +3198,40 @@ test("the purge after a main sync is bounded: at most `limit` rejections and a w
   assert.deepEqual(db.prepare("SELECT seq FROM sub_queue WHERE state = 'queued' ORDER BY seq").all().map((x) => Number(x.seq)), [seqs[0], seqs[5]]);
 });
 
+test("purge confirmation remeasures the queued proof and guards the active generation", { skip: !sqlite && "node:sqlite unavailable" }, async () => {
+  const { purgeConfirmAction } = await import("../lib/mainpurge.ts");
+  const db = new sqlite.DatabaseSync(":memory:");
+  const s = new D1SubmitStore(d1(db));
+  const now = new Date(), path = "proofs/recheck.lean", commit = "a".repeat(40);
+  const [seq] = (await acceptSubmission(s, lookup, await body("alice", { [path]: "abcd" }), now, { live: true })).receipts.map(r => r.seq);
+  await onMain(db, path, "abcd -- incumbent");
+  await indexAt(db, now, commit);
+  const confirm = async (len, mainLen = 4, tip = commit) => (await purgeConfirmAction(s, {
+    commit: tip, observedAt: now.toISOString(), confirmed: [{ seq, path, reason: "not_shorter", len, mainLen,
+      guard: { gen: 1, gitBlob: await gitBlobId(enc.encode("abcd")) } }],
+  }, now, { normLen, isShorter, gitBlobId }, async () => true)).body.rejected;
+  db.exec("UPDATE sub_blobs SET content = 'dcba'");
+  assert.deepEqual(await confirm(4), [], "corrupt content of the same normalized length");
+  db.exec("UPDATE sub_blobs SET content = 'abcd'");
+  assert.deepEqual(await confirm(99), [], "stale measurement, even with a supplied guard");
+  assert.deepEqual(await confirm(4, 3), [], "incumbent mismatch");
+  assert.deepEqual(await confirm(4, 4, "b".repeat(40)), [], "new upstream commit");
+  const write = s.purgeConfirm.bind(s);
+  s.purgeConfirm = (...args) => { db.exec("UPDATE main_sync SET gen = gen + 1"); return write(...args); };
+  assert.deepEqual(await confirm(4), [], "republication between read and write");
+  assert.equal(db.prepare("SELECT state FROM sub_queue WHERE seq=?").get(seq).state, "queued");
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sub_taken WHERE seq=?").get(seq).n, 1);
+  s.purgeConfirm = write;
+  assert.deepEqual(await confirm(4), [{ seq, reason: "not_shorter" }]);
+});
+
 test("the purge fails open: main_files unreadable, or a store without it, leaves the queue as it was; a confirmation that fails rejects nothing", { skip: !sqlite && "node:sqlite unavailable" }, async () => {
   const { purgeCandidatesAction, purgeConfirmAction } = await import("../lib/mainpurge.ts");
   const db = new sqlite.DatabaseSync(":memory:");
   const s = new D1SubmitStore(d1(db));
   const [q] = (await acceptSubmission(s, lookup, await body("alice", { "statements/fo.lean": "fo" }), new Date(), { live: true })).receipts.map((r) => r.seq);
   await indexAt(db, new Date(), "b".repeat(40));
-  const rule = { normLen, isShorter };
+  const rule = { normLen, isShorter, gitBlobId };
   const conf = { commit: "b".repeat(40), observedAt: new Date().toISOString(), confirmed: [{ seq: q, path: "statements/fo.lean", reason: "already_on_main" }] };
   db.exec("DROP TABLE main_files");   // (unreadable: candidates that fail)
   const r = await purgeCandidatesAction(s, {}, new Date(), rule, async () => true);
@@ -3431,7 +3458,7 @@ test("the purge's gate: only live, the restore guard open and the receipt log at
   const open = { closed: false, checkpoint: null };
   const mark = (f) => ({ floor: async () => 0, seen: async () => {}, strictFloor: f });
   const gate = (o = {}) => purgeGate({ store: s, live: async () => true, guard: async () => open, seqMark: mark(async () => 0), restoreGate, ...o });
-  const rule = { normLen, isShorter };
+  const rule = { normLen, isShorter, gitBlobId };
   const conf = { commit: "c".repeat(40), observedAt: new Date(t0.getTime() + 1000).toISOString(), confirmed: [{ seq: q, path: "statements/gate.lean", reason: "already_on_main" }] };
   for (const [name, g] of [
     ["shadow", gate({ live: async () => false })],
@@ -3510,7 +3537,7 @@ test("the queue route: the purge's two actions behind the strict gate with the f
   const route = readFileSync(new URL("../app/api/queue/route.ts", import.meta.url), "utf8");
   assert.match(route, /const r = await mainSyncAction\(store, b, now\);/);
   assert.match(route, /purgeCandidatesAction\(store, b, now, \{ normLen, isShorter, maxAgeMs: mainIndexMaxAgeMs\(\) \}, whole\)/);
-  assert.match(route, /purgeConfirmAction\(store, b, now, \{ isShorter \}, whole\)/);
+  assert.match(route, /purgeConfirmAction\(store, b, now, \{ normLen, isShorter, gitBlobId, maxAgeMs: mainIndexMaxAgeMs\(\) \}, whole\)/);
   assert.match(route, /purgeGate\(\{ store, live: submitLiveStrict, guard: submitRestoreGuardStrict, seqMark: submitSeqMark, restoreGate \}\)/);
   const env = readFileSync(new URL("../lib/submitenv.ts", import.meta.url), "utf8");
   assert.match(env, /strictFloor: \(\) => theMark\(\)\.strictFloor!\(\)/);

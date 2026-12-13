@@ -1661,6 +1661,7 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
   async purgeCandidates(now: Date, o: {
     normLen: (src: string) => number; shorter: (cur: number, next: number) => boolean;
     paths?: string[]; limit?: number; scan?: number; maxBytes?: number; batchBytes?: number; maxAgeMs?: number;
+    verifyBlob?: (bytes: Uint8Array) => Promise<string>;
   }): Promise<PurgeOffer> {
     await this.init();
     const limit = Math.max(1, o.limit ?? 200), scan = Math.max(1, o.scan ?? 2000);
@@ -1749,7 +1750,11 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
           const r = await this.db.prepare(
             "SELECT r.seq, b.content FROM sub_receipts r JOIN sub_blobs b ON b.sha256 = r.sha256 WHERE r.seq IN (SELECT value FROM json_each(?))",
           ).bind(JSON.stringify(take)).all<{ seq: number; content: string }>();
-          for (const x of r.results) lens.set(Number(x.seq), o.normLen(x.content));
+          for (const x of r.results) {
+            const id = Number(x.seq);
+            if (o.verifyBlob && await o.verifyBlob(new TextEncoder().encode(x.content)) !== cand.get(id)?.git_blob) continue;
+            lens.set(id, o.normLen(x.content));
+          }
           for (const t of take) if (!lens.has(t)) lens.set(t, -1);   // (its bytes gone: left alone)
         }
         const mine = lens.get(seq)!, cur = Number(h.norm_len);
@@ -1770,7 +1775,7 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
     // (the tail drained: its stretch reached the end of the queue, or of what this copy may judge, and every receipt of
     // it was decided; otherwise the job asks again even when the window came back to the start)
     const tailDone = !!tail && tail.ended && (stopBefore === null || tail.ids.every((w) => w < stopBefore!));
-    return { candidates: out, commit: snap.commit, scanned: examined, cursor: next, tail: nextTail, tailDone, bytes };
+    return { gen: snap.gen, candidates: out, commit: snap.commit, scanned: examined, cursor: next, tail: nextTail, tailDone, bytes };
   }
   /**
    * The receipts the batch job confirmed on main as it fetched it (o.commit, fetched at o.observedAt), rejected as the
@@ -1795,12 +1800,19 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
       : `already_on_main: already on main: ${x.path}${at} (someone else's was merged first, or the same file); rejected before any check; take another problem`;
     const stmts: D1Stmt[] = [];
     for (const x of o.items) {
+      // The write and release share one transaction. Confirm a length only while both the
+      // receipt and the published index still match, including the job's Python measurement.
+      const check = x.reason === "not_shorter";
+      const guard = check ? `AND r.git_blob = ? AND EXISTS (
+        SELECT 1 FROM main_sync s JOIN main_files m ON m.load_gen = s.load_gen AND m.path = r.path
+        WHERE s.k = 1 AND s.pending IS NULL AND s.commit_sha = ? AND s.gen = ? AND m.norm_len = ?)` : "";
+      const params = check ? [x.guard?.gitBlob ?? null, o.commit, x.guard?.gen ?? null, x.mainLen ?? null] : [];
       stmts.push(
         this.db.prepare(
           `UPDATE sub_queue AS q SET state = 'rejected', reason = ?, claim = NULL, claim_until = NULL, retry_at = NULL, updated_at = ?
            WHERE q.seq = ? AND ${PURGE_ELIG}
-             AND EXISTS (SELECT 1 FROM sub_receipts r WHERE r.seq = q.seq AND r.path = ? AND r.received_at <= ? AND ${PURGE_LONE})`,
-        ).bind(reasonOf(x).slice(0, 300), nowIso, x.seq, x.path, seenBy),
+             AND EXISTS (SELECT 1 FROM sub_receipts r WHERE r.seq = q.seq AND r.path = ? AND r.received_at <= ? AND ${PURGE_LONE} ${guard})`,
+        ).bind(reasonOf(x).slice(0, 300), nowIso, x.seq, x.path, seenBy, ...params),
         this.release(x.seq),
       );
     }
