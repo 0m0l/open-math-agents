@@ -12,15 +12,15 @@ Finally M > p^(eps/4) once p^(eps/4) is at least 2.
 
 namespace OMA.Helpers
 
+/-- Reciprocals of the integers `1..M` that are coprime to `p`. -/
+def recips (p M : ℕ) : Finset (ZMod p) :=
+  ((Finset.Icc 1 M).filter (fun n => n.Coprime p)).image (fun n : ℕ => (n : ZMod p)⁻¹)
+
 /-- Reciprocals of distinct small positive integers are distinct, and no two of them
 (equal or not) sum to zero, once twice the bound is below the prime. -/
 theorem small_recips (p M : ℕ) (hp : p.Prime) (hM : 2 * M < p) :
-    (((Finset.Icc 1 M).filter (fun n => n.Coprime p)).image
-        (fun n : ℕ => (n : ZMod p)⁻¹)).card = M ∧
-    ∀ x ∈ ((Finset.Icc 1 M).filter (fun n => n.Coprime p)).image
-        (fun n : ℕ => (n : ZMod p)⁻¹),
-      ∀ y ∈ ((Finset.Icc 1 M).filter (fun n => n.Coprime p)).image
-        (fun n : ℕ => (n : ZMod p)⁻¹), x + y ≠ 0 := by
+    (recips p M).card = M ∧
+    ∀ x ∈ recips p M, ∀ y ∈ recips p M, x + y ≠ 0 := by
   have := Fact.mk hp
   have hfilt : (Finset.Icc 1 M).filter (fun n => n.Coprime p) = Finset.Icc 1 M := by
     apply Finset.filter_true_of_mem
@@ -37,6 +37,7 @@ theorem small_recips (p M : ℕ) (hp : p.Prime) (hM : 2 * M < p) :
     intro hd
     have := Nat.le_of_dvd (by omega) hd
     omega
+  unfold recips
   rw [hfilt]
   refine ⟨?_, ?_⟩
   · rw [Finset.card_image_of_injOn]
@@ -58,10 +59,7 @@ theorem small_recips (p M : ℕ) (hp : p.Prime) (hM : 2 * M < p) :
     have hsum : ((a + b : ℕ) : ZMod p) = 0 := by
       have e : ((a + b : ℕ) : ZMod p) = ((a : ZMod p) * (b : ZMod p)) *
           ((a : ZMod p)⁻¹ + (b : ZMod p)⁻¹) := by
-        have e2 : ((a : ZMod p) * (b : ZMod p)) * ((a : ZMod p)⁻¹ + (b : ZMod p)⁻¹) =
-            (b : ZMod p) * ((a : ZMod p) * (a : ZMod p)⁻¹) +
-              (a : ZMod p) * ((b : ZMod p) * (b : ZMod p)⁻¹) := by ring
-        rw [e2, mul_inv_cancel₀ ha0, mul_inv_cancel₀ hb0, mul_one, mul_one]
+        field_simp
         push_cast
         ring
       rw [e, hxy, mul_zero]
@@ -107,6 +105,6 @@ theorem OMA.solution : OMA.R_Erdos1180_erdos_1180_variants_optimal_R1.H1 := by
   have hMsqN : M * M ≤ p := by exact_mod_cast hMsq
   have h2M : 2 * M < p := by nlinarith
   obtain ⟨hcard, hanti⟩ := small_recips p M hp h2M
-  refine ⟨_, subset_refl _, ?_, hanti⟩
+  refine ⟨recips p M, subset_refl _, ?_, hanti⟩
   rw [hcard]
   nlinarith
