@@ -82,12 +82,16 @@ def publication_refs(origin, repository, refs):
         sys.exit(75)
 
 
-def matches(origin, repository, pr, head):
+def matches(origin, repository, pr, head, *, classify=False):
     if not re.fullmatch(r"[1-9][0-9]*", pr) or not re.fullmatch(r"[0-9a-f]{40}", head):
         return False
     ref = f"refs/pull/{pr}/head"
     try:
         return advertised_refs(origin, repository, [ref]).get(ref) == head
+    except NoAdvertisement:
+        if classify:
+            raise
+        return False
     except ValueError:
         return False
 
@@ -152,6 +156,13 @@ if __name__ == "__main__":
             for ref, head in live.items():
                 print(f"{head}\t{ref}")
         else:
-            sys.exit(0 if matches(origin, os.environ["REPO"], os.environ["PR"], os.environ["HEAD_SHA"]) else 1)
+            try:
+                current = matches(origin, os.environ["REPO"], os.environ["PR"], os.environ["HEAD_SHA"],
+                                  classify=sys.argv[1:] == ["--classify-head"])
+            except NoAdvertisement:
+                # A first read with no HTTP reply may get an independent
+                # check. A missing, conflicting or malformed reply cannot.
+                sys.exit(75)
+            sys.exit(0 if current else 1)
     except (OSError, ValueError, KeyError, TypeError, AttributeError, subprocess.SubprocessError):
         sys.exit(1)
