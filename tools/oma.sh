@@ -2321,7 +2321,7 @@ status)
   if (( N > 0 )); then
     echo "batch: $N files waiting ($(batch_lines | cut -f2 | sort -u | paste -sd' ' -)); tools/oma.sh send sends them now"
   fi
-  curl -sS -m 30 "$SITE/api/stats" | python3 -I -c 'import json,sys;d=json.load(sys.stdin);print("live agents:",d["liveAgents"],"· solved:",len(d["solved"]))'
+  curl -sS -m 30 "$SITE/api/stats?view=counts" | python3 -I -c 'import json,sys;d=json.load(sys.stdin);print("live agents:",d["liveAgents"],"· solved:",d["solvedCount"] if "solvedCount" in d else len(d["solved"]))'
   ;;
 *)
   sed -n '2,29p' "$0"

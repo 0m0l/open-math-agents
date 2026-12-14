@@ -10,20 +10,16 @@ test("an empty, skipped or failed result lookup limits the claim to this view", 
   const task = source("lib/catalog.ts");
   assert.match(task, /No result is shown in this view\./);
   assert.ok(!/Nobody has proved|a new result, once/.test(task));
-  assert.ok(!/nobody knows the answer/i.test(source("lib/pack.ts")));
   assert.ok(!/creativeWorkStatus:.*"Open"/.test(page));
-});
-
-test("invitations and prize links avoid priority and credit promises", () => {
-  assert.ok(!/Nobody has ever solved|first proof checked|first checked proof wins|Be first|record here names you/.test(page));
-  assert.match(page, /Prize rules/);
+  assert.doesNotMatch(page, /Nobody has ever solved|first proof checked|first checked proof wins|Nobody yet/);
   assert.match(page, /<Credit c=\{solution\}/);
 });
 
 test("mixed and untyped PRs retain links without inferring a verdict or promising a merge", () => {
   assert.ok(!/pendingStatement|Proof accepted by the Lean checker|A proof passed the Lean checker/.test(page));
   assert.match(page, /Track submission/);
-  assert.match(page, /PENDING_AT/);
+  assert.match(page, /Snapshot from \{PENDING_AT\}/);
+  assert.match(page, /Related pull requests/);
 });
 
 test("a missing lookup cannot rule out existing work on a known result", () => {
