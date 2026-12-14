@@ -7,6 +7,26 @@ Toktatop directed the project. ChatGPT and Codex developed the argument and Lean
 This file contains all auxiliary results used below. -/
 namespace Shift595
 
+/- These three case splits work across Lean versions with different
+names for the simplification lemmas for conditional expressions. -/
+theorem takeThen {c : Prop} {d : Decidable c} (hc : c)
+    {α : Sort _} {t e : α} : ite c t e = t :=
+  match d with
+  | isTrue _ => rfl
+  | isFalse hn => absurd hc hn
+
+theorem takeElse {c : Prop} {d : Decidable c} (hn : ¬ c)
+    {α : Sort _} {t e : α} : ite c t e = e :=
+  match d with
+  | isTrue hc => absurd hc hn
+  | isFalse _ => rfl
+
+theorem takeDependentThen {c : Prop} {d : Decidable c} (hc : c)
+    {α : Sort _} {t : c → α} {e : ¬ c → α} : dite c t e = t hc :=
+  match d with
+  | isTrue _ => rfl
+  | isFalse hn => absurd hc hn
+
 /- 1. ConeFusion -/
 /- Palette stabilization by two nested recursions. The hypotheses on
 cone intersections and history codes depend on the cardinals. -/
@@ -1303,7 +1323,7 @@ theorem two (J C : Type) (s : Schedule J) [Nonempty C] :
   refine ⟨fun i => g (f i),d,fun i j l => up _ _ (inc i j l),?_⟩
   intro i j ij
   have eq := congrFun (hit (f j)) (f i)
-  simp only [test, dite_eq_left (inc i j ij)] at eq
+  simp only [test, takeDependentThen (inc i j ij)] at eq
   exact eq.trans (h i)
 
 theorem three (J C : Type) (s : Schedule J) [Nonempty C] :
@@ -1325,7 +1345,7 @@ theorem three (J C : Type) (s : Schedule J) [Nonempty C] :
   have good : t.lt (f i) (f k) ∧ t.lt (f j) (f k) :=
     ⟨inc _ _ (s.tr ij jk),inc _ _ jk⟩
   have eq := congrFun (congrFun (hit (f k)) (f i)) (f j)
-  simp only [test, dite_eq_left good] at eq
+  simp only [test, takeDependentThen good] at eq
   exact eq.trans (h i j ij)
 
 end Partition
@@ -1351,7 +1371,7 @@ theorem erFour (J C : Type) (s : Schedule J) [Nonempty C] :
   have good : t.lt (f i) (f l) ∧ t.lt (f j) (f l) ∧ t.lt (f k) (f l) :=
     ⟨inc _ _ (s.tr ij (s.tr jk kl)),inc _ _ (s.tr jk kl),inc _ _ kl⟩
   have eq := congrFun (congrFun (congrFun (hit (f l)) (f i)) (f j)) (f k)
-  simp only [test, dite_eq_left good] at eq
+  simp only [test, takeDependentThen good] at eq
   exact eq.trans (h i j k ij jk)
 
 end Foundation
@@ -1451,7 +1471,7 @@ theorem layers (flex : ∀ i, Flex I (Word r B i) (B i)) :
     change t = (fun k _ => q k) at ht
     subst p
     subst t
-    simp only [read, dite_eq_left ij]
+    simp only [read, takeDependentThen ij]
     exact congrArg (fun z : Word r B j => z i ij M) e
   let base : MaskShift.Board I (Vertex r B) Hue := {
     lt := r.lt
@@ -1621,7 +1641,7 @@ def chosen (i j k : I) : V := by
 theorem chosenOk (i j k) (h : ∃ x, Witness B i j k x) :
     Witness B i j k (chosen B i j k) := by
   classical
-  simp only [chosen, dite_eq_left h]
+  simp only [chosen, takeDependentThen h]
   exact Classical.choose_spec h
 
 structure Entry where
@@ -2145,10 +2165,10 @@ theorem ordered (a : Arrow G) (s : Schedule V) (g : V → V → Nat) :
     intro x y
     rcases s.total x y with h | e | h
     · have h' : ¬ s.lt y x := fun v => strict s x (s.tr h v)
-      simp only [c,ite_eq_left h,ite_eq_right h']
+      simp only [c,takeThen h,takeElse h']
     · rw [e]
     · have h' : ¬ s.lt x y := fun v => strict s y (s.tr h v)
-      simp only [c,ite_eq_left h,ite_eq_right h']
+      simp only [c,takeThen h,takeElse h']
   obtain ⟨i,j,k,ij,jk,ik,p,q⟩ := a.2.2.2 c
   let R := fun x y => G x y ∧ c x y = c i k
   have flip : ∀ ⦃x y⦄, R x y → R y x :=
@@ -2158,7 +2178,7 @@ theorem ordered (a : Arrow G) (s : Schedule V) (g : V → V → Nat) :
       (i:=i) (j:=j) (k:=k) ⟨ij,p⟩ ⟨jk,q⟩ ⟨ik,rfl⟩
   have first := h.trans m.symm
   have last := l.trans m.symm
-  simp only [c,ite_eq_left xy,ite_eq_left yz,ite_eq_left (s.tr xy yz)] at first last
+  simp only [c,takeThen xy,takeThen yz,takeThen (s.tr xy yz)] at first last
   exact ⟨x,y,z,xy,yz,b,t,u,first,last⟩
 
 end FinalStep
@@ -2206,7 +2226,7 @@ theorem noCover (a : Arrow G) (R : Nat → V → V → Prop)
   have read : ∀ x y, G x y → R (c x y) x y := by
     intro x y e
     unfold c
-    rw [dite_eq_left e]
+    rw [takeDependentThen e]
     exact Classical.choose_spec (cover x y e)
   obtain ⟨x,y,z,xy,yz,xz,b,t⟩ := a.2.2.2 c
   have h := read x y xy
