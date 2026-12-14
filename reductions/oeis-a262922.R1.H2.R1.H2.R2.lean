@@ -1579,6 +1579,67 @@ theorem reset_value_odd_of_even_denominator (hT : 0 < T) (hu : 0 < u)
   rw [hcop] at h2
   omega
 
+/-- **The scaled identities of a division lane.**  If lane `x` divides by the constant gcd
+`g ≥ 2`, then the value and the slope are divided by `g`, while the modulus grows by `1`:
+
+* `T * a(N+x+1) * g = T * a(N+x)`;
+* `s(x+1) * (N+x+1+2) * g = s(x) * (N+x+2) + s(x)`.
+
+Both are subtraction free; together they give the determinant step
+`E(x+1) * g = E(x) - s(x)`. -/
+theorem div_lane_scaled
+    (hper : ∀ n, d (n+T) = d n)
+    (haff : ∀ n, sequence R u (N+n+T) = sequence R u (N+n) + (d n).val)
+    {x g : ℕ} (hg : 2 ≤ g)
+    (hx : ∀ k, (sequence R u (N+x+k*T)).gcd (N+x+k*T+2) = g) :
+    T * sequence R u (N+x+1) * g = T * sequence R u (N+x) ∧
+      (d (x+1)).val * (N+x+1+2) * g = (d x).val * (N+x+2) + (d x).val := by
+  obtain ⟨hgdB, hB⟩ := lane_div_step (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hper haff hg hx
+  have hA : sequence R u (N+x+1) = sequence R u (N+x) / g :=
+    lane_div_value (d := d) (R:=R) (u:=u) (T:=T) (N:=N) (by omega : g ≠ 1) hx
+  have hgdA : g ∣ sequence R u (N+x) := by
+    have h0 := hx 0
+    simp only [zero_mul, add_zero] at h0
+    rw [← h0]; exact Nat.gcd_dvd_left _ _
+  refine ⟨?_, ?_⟩
+  · rw [hA]
+    have h1 : sequence R u (N+x) / g * g = sequence R u (N+x) := Nat.div_mul_cancel hgdA
+    calc T * (sequence R u (N+x) / g) * g = T * (sequence R u (N+x) / g * g) := by ring
+      _ = T * sequence R u (N+x) := by rw [h1]
+  · rw [hB]
+    have h2 : (d x).val / g * g = (d x).val := Nat.div_mul_cancel hgdB
+    calc (d x).val / g * (N+x+1+2) * g = ((d x).val / g * g) * (N+x+1+2) := by ring
+      _ = (d x).val * (N+x+1+2) := by rw [h2]
+      _ = (d x).val * (N+x+2) + (d x).val := by ring
+
+/-- **The determinant of the last trail lane equals its slope.**  If lane `x` divides and lane
+`x+1` is a reset, then `T * a(N+x) = s(x) * (N+x+2) + s(x)`, i.e. the determinant of lane `x`
+is exactly the slope there. -/
+theorem last_trail_det_eq_slope
+    (hper : ∀ n, d (n+T) = d n)
+    (haff : ∀ n, sequence R u (N+n+T) = sequence R u (N+n) + (d n).val)
+    {x g : ℕ} (hg : 2 ≤ g)
+    (hx : ∀ k, (sequence R u (N+x+k*T)).gcd (N+x+k*T+2) = g)
+    (hres : T * sequence R u (N+x+1) = (d (x+1)).val * (N+x+1+2)) :
+    T * sequence R u (N+x) = (d x).val * (N+x+2) + (d x).val := by
+  obtain ⟨h1, h2⟩ := div_lane_scaled (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hper haff hg hx
+  calc T * sequence R u (N+x) = T * sequence R u (N+x+1) * g := h1.symm
+    _ = (d (x+1)).val * (N+x+1+2) * g := by rw [hres]
+    _ = (d x).val * (N+x+2) + (d x).val := h2
+
+/-- **The slope at the last trail lane is `T`-smooth.**  With `last_trail_det_eq_slope` the
+determinant of that lane is its slope, so every prime factor of the slope divides `T`. -/
+theorem last_trail_slope_smooth (hu : 0 < u)
+    (hper : ∀ n, d (n+T) = d n)
+    (haff : ∀ n, sequence R u (N+n+T) = sequence R u (N+n) + (d n).val)
+    {x g : ℕ} (hg : 2 ≤ g)
+    (hx : ∀ k, (sequence R u (N+x+k*T)).gcd (N+x+k*T+2) = g)
+    (hres : T * sequence R u (N+x+1) = (d (x+1)).val * (N+x+1+2))
+    (hpos : 0 < (d x).val) :
+    ∀ q : ℕ, q.Prime → q ∣ (d x).val → q ∣ T := by
+  have he := last_trail_det_eq_slope (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hper haff hg hx hres
+  exact lane_prime_support (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hu hper haff x hpos he
+
 end A262922.ResetLag
 
 namespace OMA.R_oeis_a262922_R1_H2_R1_H2_R2
