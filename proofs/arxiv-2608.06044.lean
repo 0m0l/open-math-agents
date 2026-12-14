@@ -23,11 +23,8 @@ private theorem valid_sum {V W : Type} [Fintype V] [Fintype W]
   unfold valid
   constructor
   · intro h
-    refine ⟨⟨fun v => h.1 _, ?_⟩, ⟨fun w => h.1 _, ?_⟩⟩
-    · intro v hv
-      simpa [Fintype.sum_sum_type] using h.2 (Sum.inl v) hv
-    · intro w hw
-      simpa [Fintype.sum_sum_type] using h.2 (Sum.inr w) hw
+    refine ⟨⟨fun v => h.1 _, ?_⟩, ⟨fun w => h.1 _, ?_⟩⟩ <;>
+      intro x hx <;> simpa [Fintype.sum_sum_type] using h.2 _ hx
   · rintro ⟨hG, hH⟩
     refine ⟨?_, ?_⟩
     · rintro (v | w)
@@ -45,8 +42,7 @@ private theorem minimum_sum {V W : Type} [Fintype V] [Fintype W]
   obtain ⟨g, hg, hgw⟩ := optimal H k
   obtain ⟨p, hp, hpw⟩ := optimal (G ⊕g H) k
   apply le_antisymm
-  · have h := minimum_le (G ⊕g H) k ((valid_sum G H k (Sum.elim f g)).2 ⟨hf, hg⟩)
-    simpa [Fintype.sum_sum_type, hfw, hgw] using h
+  · simpa [Fintype.sum_sum_type, hfw, hgw] using minimum_le (G ⊕g H) k ((valid_sum G H k (Sum.elim f g)).2 ⟨hf, hg⟩)
   · obtain ⟨hleft, hright⟩ := (valid_sum G H k p).1 hp
     rw [hpw, Fintype.sum_sum_type]
     exact Nat.add_le_add (minimum_le G k hleft) (minimum_le H k hright)
@@ -60,16 +56,15 @@ private theorem roman_le {V : Type} [Fintype V] (G : SimpleGraph V) :
     refine ⟨fun v => by have h := hf.1 v; change 2 * f v ≤ 2; omega, ?_⟩
     intro v hv
     change 2 * f v = 0 at hv
-    have hv' : f v = 0 := by omega
-    have h := Nat.mul_le_mul_left 2 (hf.2 v hv')
+    have h := Nat.mul_le_mul_left 2 (hf.2 v (by omega))
     rw [Finset.mul_sum] at h
-    simpa only [Nat.mul_one, mul_ite, Nat.mul_zero] using h
+    simpa [mul_ite] using h
   rw [hw, Finset.mul_sum]
   exact minimum_le G 2 hdouble
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2608_06044.main := by
   intro V W _ _ G H
   simp only [Roman, minimum_sum]
-  have hG := roman_le G
-  have hH := roman_le H
+  have := roman_le G
+  have := roman_le H
   omega

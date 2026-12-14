@@ -107,85 +107,13 @@ theorem transfer (n i : ℕ) : T n i = coefficients (word n++[true]) i := by
         rw [ih (n/2) (by omega) (i+2), ih (n/2) (by omega) (i+1), hrow]
         push_cast;ring
 
-private lemma top_step (w : List Bool) (b : Bool) :
-    coefficients (w++[b]) ((w++[b]).count true+1) = 
-      (if b then 1 else (w.count true+1:ℚ))*coefficients w (w.count true+1) := by
-  cases b
-  · simp [Csnoc, step]
-  · simp [Csnoc, step, prev, support_bound w (w.count true+1+1) (by omega)]
 
-private lemma productStep (n : ℕ) (hn : 0 < n) :
-    A284005 n = (1+wt n)*A284005 (n/2) := by cases n <;> simp_all [A284005]
 
-private lemma leading_product (n : ℕ) :
-    (A284005 n:ℚ) = (wt n+1).factorial*B n (wt n+1) := by
-  induction n using Nat.strong_induction_on with
-  | h n ih =>
-    by_cases h : n = 0
-    · simp [h, A284005, wt, B, word]
-    have hn := Nat.pos_of_ne_zero h
-    have hw := word_step n hn
-    have hi := ih (n/2) (by omega)
-    have ht := top_step (word (n/2)) (decide (n%2 = 1))
-    rw [←hw, weight_word, weight_word] at ht
-    rw [productStep n hn, Nat.cast_mul, hi, show B n (wt n+1) = _ from ht, wt_step n hn]
-    by_cases ho : n%2 = 1
-    · simp [ho, Nat.factorial_succ];ring
-    · simp [ho];ring
 
-/-- Kurkov's last-column formula. -/
-theorem leading_column (n : ℕ) : T n (wt n+2) = A341392 n := by
-  rw [transfer, Csnoc, A341392, leading_product]
-  simp only [step, prev, if_true, show coefficients (word n) (wt n+2) = 0 from
-    support_bound _ _ (by rw [weight_word];omega), mul_zero, zero_add]
-  have hf : ((1+wt n).factorial:ℚ) ≠ 0 := by positivity
-  rw [Nat.add_comm 1 (wt n)] at *
-  field_simp
 
-private lemma halfEven (k : ℕ) : A025480 (2*k) = k := by
-  cases k with
-  | zero => simp [A025480]
-  | succ k =>
-    rw [show 2*(k+1) = 2*k+1+1 by omega, A025480]
-    simp [show (2*k+1+1)%2 = 0 by omega];omega
 
-private lemma halfOdd (k : ℕ) : A025480 (2*k+1) = A025480 k := by
-  rw [A025480];simp [show (2*k+1)/2 = k by omega]
 
-private lemma trailing_transfer (n i : ℕ) (hn : 0 < n) :
-    B n i = (i:ℚ)^padicValNat 2 n*T (A025480 (n-1)) i := by
-  induction n using Nat.strong_induction_on with
-  | h n ih =>
-    let k := n/2
-    have hdiv : n/2 = k := rfl
-    by_cases he : n%2 = 0
-    · have hn' : n = 2*k := by omega
-      have hk : 0 < k := by omega
-      have hv : padicValNat 2 n = 1+padicValNat 2 k := by
-        rw [hn', padicValNat.mul (by decide) hk.ne', padicValNat.self (by decide)]
-      have ha : A025480 (n-1) = A025480 (k-1) := by
-        rw [show n-1 = 2*(k-1)+1 by omega, halfOdd]
-      have hw : word n = word k++[false] := by rw [word_step n hn];simp [he, k]
-      unfold B;rw [hw, Csnoc]
-      simp only [step, Bool.false_eq_true, if_false, add_zero]
-      rw [show coefficients (word k) i = _ from ih k (by omega) hk, hv, ha, pow_add, pow_one]
-      ring
-    · have hn' : n = 2*k+1 := by omega
-      have hv : padicValNat 2 n = 0 := padicValNat.eq_zero_of_not_dvd (by omega)
-      have ha : A025480 (n-1) = k := by rw [show n-1 = 2*k by omega, halfEven]
-      have hw : word n = word k++[true] := by rw [word_step n hn];simp [show n%2 = 1 by omega, k]
-      simp [B, hw, hv, ha, transfer]
 
-/-- Kurkov's formula using the number of trailing zero bits. -/
-theorem valuation_formula (n k : ℕ) (hn : 0 < n) (hk : 1 < k) :
-    T n k = ((k:ℚ)-1)^padicValNat 2 n*T (A025480 (n-1)) (k-1)+
-      (k:ℚ)^(padicValNat 2 n+1)*T (A025480 (n-1)) k := by
-  obtain ⟨j, rfl⟩ : ∃ j, k = j+1 := ⟨k-1, by omega⟩
-  rw [transfer, show coefficients (word n++[true]) (j+1) = _ from row_succ n j,
-    trailing_transfer n _ hn, trailing_transfer n _ hn]
-  simp [pow_succ];ring
-
-/-- Excedance at a zero-based position. -/
 def excBit {N : ℕ} (σ : Equiv.Perm (Fin N)) (p : ℕ) : Bool :=
   if hp : p < N then decide ((⟨p, hp⟩ : Fin N) < σ ⟨p, hp⟩) else false
 

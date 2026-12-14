@@ -1,11 +1,8 @@
 import OMAStatements.S_oeis_a101312
 
--- Credit: @yhay81
--- Disproof with the entry's own example, the Wednesday the 8ths (d = 8, w = 2).
--- Both sequences have period 400 (the Gregorian cycle is 146097 days, a whole number of weeks),
--- so a shift k acts as k % 400, and for each residue r < 400 an explicit year witnesses a mismatch.
--- (Between 1901 and 2099 the calendar repeats every 28 years and the shifted patterns agree;
--- the century rule breaks every shift.)
+-- Adam M. Kalman's Gregorian calendar conjecture, statement #88252.
+-- First disproof #88263, including the calendar periodicity below.
+-- Over 400 years the two series have different totals, invariant under any shift.
 
 namespace OMA.P_oeis_a101312
 
@@ -45,37 +42,53 @@ theorem count_add (y d w : ℕ) (hy : 1 ≤ y) : count (y + 400) d w = count y d
   intro i _
   rw [weekday_add y (i + 1) d hy]
 
-theorem count_add_mul (y d w j : ℕ) (hy : 1 ≤ y) : count (y + 400 * j) d w = count y d w := by
-  induction j with
-  | zero => simp
-  | succ j ih =>
-    rw [show y + 400 * (j + 1) = (y + 400 * j) + 400 by ring, count_add _ _ _ (by omega), ih]
+private def series (d w i : ℕ) := count (1901 + i) d w
 
-theorem count_mod (y d w k : ℕ) (hy : 1 ≤ y) : count (y + k) d w = count (y + k % 400) d w := by
-  rw [show y + k = (y + k % 400) + 400 * (k / 400) by omega, count_add_mul _ _ _ _ (by omega)]
+private def total (f : ℕ → ℕ) : ℕ → ℕ
+  | 0 => 0
+  | n + 1 => total f n + f n
 
-def W1 (r : ℕ) : ℕ := [1,2,5,1,1,1,1,1,192,1,1,1,2,2,2,3,1,1,2,5,1,1,1,1,2,3,1,3,1,2,5,1,1,1,1,1,164,1,1,1,2,2,2,3,1,1,2,5,1,1,1,1,2,3,1,3,1,2,5,1,1,1,1,1,136,1,1,1,2,2,2,3,1,1,2,5,1,1,1,1,2,3,1,3,1,2,5,1,1,1,1,1,108,1,1,1,2,2,2,3,1,1,2,5,1,1,1,1,2,3,1,3,1,2,5,1,1,1,1,1,80,1,1,1,2,2,2,3,1,1,2,5,1,1,1,1,2,3,1,3,1,2,5,1,1,1,1,1,52,1,1,1,2,2,2,3,1,1,2,5,1,1,1,1,2,3,1,3,1,2,5,1,1,1,1,1,24,1,1,1,2,2,2,3,1,1,2,5,1,1,1,1,2,3,1,3,1,2,2,5,1,1,1,1,2,3,1,3,1,2,5,1,1,1,1,1,84,1,1,1,2,2,2,3,1,1,2,5,1,1,1,1,2,3,1,3,1,2,5,1,1,1,1,1,56,1,1,1,2,2,2,3,1,1,2,5,1,1,1,1,2,3,1,3,1,2,5,1,1,1,1,1,28,1,1,1,2,2,2,3,1,1,2,5,1,1,1,1,2,3,1,3,1,2,5,1,1,1,1,2,2,3,1,3,1,2,5,1,1,1,1,1,89,1,1,1,2,2,2,3,1,1,2,5,1,1,1,1,2,3,1,3,1,2,5,1,1,1,1,1,61,1,1,1,2,2,2,3,1,1,2,5,1,1,1,1,2,3,1,3,1,2,5,1,1,1,1,1,33,1,1,1,2,2,2,3,1,1,2,5,1,1,1,1,2,3,1,3,1,2,5,1,1,1,1,1,5,1,1,1].getD r 1
+private lemma slide (f : ℕ → ℕ) (n : ℕ) :
+    total (fun i => f (i + 1)) n + f 0 = total f n + f n := by
+  induction n with
+  | zero => rfl
+  | succ n ih => simp only [total]; omega
 
-def W2 (r : ℕ) : ℕ := [1,2,1,4,1,1,1,1,2,8,1,1,2,1,2,5,1,1,3,1,181,1,1,2,1,2,2,1,1,2,1,4,1,1,1,1,2,8,1,1,2,1,2,5,1,1,3,1,153,1,1,2,1,2,2,1,1,2,1,4,1,1,1,1,2,8,1,1,2,1,2,5,1,1,3,1,125,1,1,2,1,2,2,1,1,2,1,4,1,1,1,1,2,8,1,1,2,1,2,5,1,1,3,1,97,1,1,2,1,2,2,1,1,2,1,4,1,1,1,1,2,8,1,1,2,1,2,5,1,1,3,1,69,1,1,2,1,2,2,1,1,2,1,4,1,1,1,1,2,8,1,1,2,1,2,5,1,1,3,1,41,1,1,2,1,2,2,1,1,2,1,4,1,1,1,1,2,8,1,1,2,1,2,5,1,1,3,1,13,1,1,2,1,2,2,1,1,2,1,2,100,1,1,2,1,2,2,1,1,2,1,4,1,1,1,1,2,8,1,1,2,1,2,5,1,1,3,1,72,1,1,2,1,2,2,1,1,2,1,4,1,1,1,1,2,8,1,1,2,1,2,5,1,1,3,1,44,1,1,2,1,2,2,1,1,2,1,4,1,1,1,1,2,8,1,1,2,1,2,5,1,1,3,1,16,1,1,2,1,2,2,1,1,2,1,4,1,1,1,2,1,2,2,1,1,2,1,4,1,1,1,1,2,8,1,1,2,1,2,5,1,1,3,1,77,1,1,2,1,2,2,1,1,2,1,4,1,1,1,1,2,8,1,1,2,1,2,5,1,1,3,1,49,1,1,2,1,2,2,1,1,2,1,4,1,1,1,1,2,8,1,1,2,1,2,5,1,1,3,1,21,1,1,2,1,2,2,1,1,2,1,4,1,1,1,1,2,4,1,1].getD r 1
+private lemma cycle (d w k : ℕ) :
+    total (fun i => series d w (i + k)) 400 = total (series d w) 400 := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    have h := slide (fun i => series d w (i + k)) 400
+    have hp : series d w (400 + k) = series d w k := by
+      unfold series
+      rw [show 1901 + (400 + k) = (1901 + k) + 400 by omega]
+      apply count_add
+      omega
+    change total (fun i => series d w (i + 1 + k)) 400 + series d w (0 + k) =
+      total (fun i => series d w (i + k)) 400 + series d w (400 + k) at h
+    rw [Nat.zero_add, hp] at h
+    have eqn (i : ℕ) : i + (k + 1) = i + 1 + k := by omega
+    simpa only [eqn] using (Nat.add_right_cancel h).trans ih
 
-theorem check1 : ∀ r < 400, 1 ≤ W1 r ∧ count (1900 + W1 r + r) 8 2 ≠ a (W1 r) := by
-  decide +kernel
-
-theorem check2 : ∀ r < 400, 1 ≤ W2 r ∧ a (W2 r + r) ≠ count (1900 + W2 r) 8 2 := by
+private lemma unequal : total (series 13 4) 400 ≠ total (series 8 2) 400 := by
   decide +kernel
 
 end OMA.P_oeis_a101312
 
 open OMA.S_oeis_a101312 OMA.P_oeis_a101312 in
-theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a101312.main) := fun h => by
-  obtain ⟨k, hk | hk⟩ := h 8 2 (by norm_num) (by norm_num) (by norm_num)
-  · obtain ⟨h1, h2⟩ := check1 (k % 400) (Nat.mod_lt _ (by norm_num))
-    apply h2
-    rw [← hk _ h1, count_mod _ _ _ k (by omega)]
-  · obtain ⟨h1, h2⟩ := check2 (k % 400) (Nat.mod_lt _ (by norm_num))
-    apply h2
-    rw [← hk _ h1]
-    unfold a
-    rw [show 1900 + (W2 (k % 400) + k) = (1900 + W2 (k % 400)) + k by ring,
-      show 1900 + (W2 (k % 400) + k % 400) = (1900 + W2 (k % 400)) + k % 400 by ring,
-      count_mod _ _ _ k (by omega)]
+theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a101312.main) := by
+  intro h
+  obtain ⟨k, hk | hk⟩ := h 8 2 (by decide) (by decide) (by decide)
+  · apply unequal
+    rw [← cycle 8 2 k]
+    congr 1
+    funext i
+    simpa [a, series, Nat.add_assoc, Nat.add_left_comm, Nat.add_comm] using
+      (hk (i + 1) (by omega)).symm
+  · apply unequal
+    rw [← cycle 13 4 k]
+    congr 1
+    funext i
+    simpa [a, series, Nat.add_assoc, Nat.add_left_comm, Nat.add_comm] using
+      hk (i + 1) (by omega)

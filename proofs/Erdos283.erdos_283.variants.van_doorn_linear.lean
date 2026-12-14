@@ -69,14 +69,6 @@ def CoversResidues (s : ℕ → ℤ) (m : ℕ) : Prop :=
 
 /-! ## Elementary API for `FS` and `SignedFS` -/
 
-lemma fs_empty (s : ℕ → ℤ) : (0 : ℤ) ∈ FS s := by
-  refine ⟨∅, ?_⟩
-  simp
-
-lemma fs_singleton (s : ℕ → ℤ) (i : ℕ) : s i ∈ FS s := by
-  refine ⟨{i}, ?_⟩
-  simp
-
 lemma fsOf_subset_fs (s : ℕ → ℤ) (A : Finset ℕ) :
     FSOf s A ⊆ FS s := by
   intro x hx
@@ -85,12 +77,6 @@ lemma fsOf_subset_fs (s : ℕ → ℤ) (A : Finset ℕ) :
 
 lemma fsOf_empty (s : ℕ → ℤ) : (0 : ℤ) ∈ FSOf s ∅ := by
   refine ⟨∅, ?_, ?_⟩
-  · simp
-  · simp
-
-lemma fsOf_singleton (s : ℕ → ℤ) (i : ℕ) :
-    s i ∈ FSOf s {i} := by
-  refine ⟨{i}, ?_, ?_⟩
   · simp
   · simp
 
@@ -134,38 +120,6 @@ lemma fsOf_add_of_disjoint {s : ℕ → ℤ} {A B : Finset ℕ} {x y : ℤ}
     · exact Or.inr (hJB hi)
   · rw [Finset.sum_union hIJ, ← hI, ← hJ]
 
-lemma finset_subset_range_sup_succ (A : Finset ℕ) :
-    A ⊆ Finset.range (A.sup id + 1) := by
-  intro i hi
-  rw [Finset.mem_range]
-  exact Nat.lt_succ_of_le (Finset.le_sup (s := A) (f := id) hi)
-
-/-- A predicate that occurs arbitrarily far out has finite subsets of arbitrary
-cardinality all of whose elements satisfy the predicate. -/
-lemma exists_finset_card_eq_of_frequently_atTop {P : ℕ → Prop}
-    (hP : ∀ N : ℕ, ∃ n : ℕ, N ≤ n ∧ P n) :
-    ∀ k : ℕ, ∃ A : Finset ℕ, A.card = k ∧ ∀ n ∈ A, P n := by
-  classical
-  intro k
-  induction k with
-  | zero =>
-      exact ⟨∅, by simp, by simp⟩
-  | succ k ih =>
-      obtain ⟨A, hAcard, hAP⟩ := ih
-      obtain ⟨n, hn_ge, hnP⟩ := hP (A.sup id + 1)
-      have hn_not_mem : n ∉ A := by
-        intro hnA
-        have hn_lt : n < A.sup id + 1 :=
-          Finset.mem_range.mp ((finset_subset_range_sup_succ A) hnA)
-        exact (not_lt_of_ge hn_ge) hn_lt
-      refine ⟨insert n A, ?_, ?_⟩
-      · rw [Finset.card_insert_of_notMem hn_not_mem, hAcard]
-      · intro a ha
-        rw [Finset.mem_insert] at ha
-        rcases ha with rfl | ha
-        · exact hnP
-        · exact hAP a ha
-
 lemma disjoint_range_of_forall_le {A : Finset ℕ} {N : ℕ}
     (hA : ∀ a ∈ A, N ≤ a) :
     Disjoint (Finset.range N) A := by
@@ -175,18 +129,6 @@ lemma disjoint_range_of_forall_le {A : Finset ℕ} {N : ℕ}
   have hle : N ≤ a := hA a hA_mem
   omega
 
-lemma fs_add_of_disjoint_witness {s : ℕ → ℤ} (I J : Finset ℕ)
-    (hdisj : Disjoint I J) :
-    (∑ i ∈ I, s i) + (∑ j ∈ J, s j) ∈ FS s := by
-  classical
-  refine ⟨I ∪ J, ?_⟩
-  rw [Finset.sum_union hdisj]
-
-lemma signedFS_zero (s : ℕ → ℤ) : (0 : ℤ) ∈ SignedFS s := by
-  refine ⟨∅, ∅, ?_, ?_⟩
-  · simp
-  · simp
-
 lemma signedFSOf_subset_signedFS (s : ℕ → ℤ) (A : Finset ℕ) :
     SignedFSOf s A ⊆ SignedFS s := by
   intro x hx
@@ -195,24 +137,6 @@ lemma signedFSOf_subset_signedFS (s : ℕ → ℤ) (A : Finset ℕ) :
 
 lemma signedFSOf_empty (s : ℕ → ℤ) : (0 : ℤ) ∈ SignedFSOf s ∅ := by
   refine ⟨∅, ∅, ?_, ?_, ?_, ?_⟩ <;> simp
-
-lemma fs_subset_signedFS (s : ℕ → ℤ) : FS s ⊆ SignedFS s := by
-  intro x hx
-  rcases hx with ⟨I, rfl⟩
-  refine ⟨I, ∅, ?_, ?_⟩
-  · simp
-  · simp
-
-lemma signedFS_neg {s : ℕ → ℤ} {x : ℤ} (hx : x ∈ SignedFS s) :
-    -x ∈ SignedFS s := by
-  rcases hx with ⟨I, J, hIJ, rfl⟩
-  refine ⟨J, I, hIJ.symm, ?_⟩
-  abel
-
-lemma signedFS_sub_of_disjoint_witness {s : ℕ → ℤ} (I J : Finset ℕ)
-    (hdisj : Disjoint I J) :
-    (∑ i ∈ I, s i) - (∑ j ∈ J, s j) ∈ SignedFS s := by
-  exact ⟨I, J, hdisj, rfl⟩
 
 /-- A list of signed `±1` terms with no repeated indices gives a bounded
 signed finite subset sum. -/
@@ -429,22 +353,6 @@ lemma Complete.of_fs_subset {S T : ℕ → ℤ}
   intro x hx
   exact hsub (hC x hx)
 
-/-- Completeness transfers from an injective subsequence to the ambient
-sequence. -/
-lemma Complete.of_injective_subsequence
-    {s t : ℕ → ℤ}
-    (φ : ℕ → ℕ)
-    (hφ : Function.Injective φ)
-    (ht : ∀ n, t n = s (φ n))
-    (hcomp : Complete t) :
-    Complete s := by
-  rcases hcomp with ⟨C, hC⟩
-  refine ⟨C, ?_⟩
-  intro x hx
-  rcases hC x hx with ⟨I, hI⟩
-  rw [hI]
-  exact fs_map_of_eq_on (fun _ _ _ _ h => hφ h) (fun i _ => ht i)
-
 /-! ## Simple sequence combinators -/
 
 /-- Interleave two sequences, taking `S 0, T 0, S 1, T 1, ...`. -/
@@ -470,15 +378,6 @@ def interleave (S T : ℕ → ℤ) (n : ℕ) : ℤ :=
     have h := Nat.mul_add_div (m := 2) (by decide : 2 > 0) n 1
     simpa using h
   simp [interleave, hdiv]
-
-/-- Prefix a finite list in front of a sequence. This is useful for Graham's
-finite residue prefix followed by a tail. -/
-def prefixSeq (pref : List ℤ) (tail : ℕ → ℤ) : ℕ → ℤ :=
-  fun n =>
-    if h : n < pref.length then
-      pref.get ⟨n, h⟩
-    else
-      tail (n - pref.length)
 
 /-- The tail of a sequence starting at offset `N`. -/
 def tail (S : ℕ → ℤ) (N : ℕ) : ℕ → ℤ :=
@@ -624,11 +523,6 @@ lemma fs_tail_subset (S : ℕ → ℤ) (N : ℕ) :
   exact fs_map_of_eq_on (φ := fun n => N + n)
     (fun _ _ _ _ h => Nat.add_left_cancel h) (fun _ _ => rfl)
 
-lemma signedFS_tail_subset (S : ℕ → ℤ) (N : ℕ) :
-    SignedFS (tail S N) ⊆ SignedFS S :=
-  signedFS_map_of_injective (s := S) (t := tail S N)
-    (φ := fun n => N + n) (fun _ _ h => Nat.add_left_cancel h) (fun _ => rfl)
-
 /-- A later tail has fewer available terms, so its signed finite sums are also
 signed finite sums of any earlier tail. -/
 lemma signedFS_tail_mono {S : ℕ → ℤ} {N M : ℕ} (hNM : N ≤ M) :
@@ -771,13 +665,6 @@ lemma arbitrary_APs_of_signed_tail_difference {S : ℕ → ℤ} {m : ℤ}
   intro j _hj1 hjk
   exact fsOf_subset_fs S (Finset.range B) (hAP j hjk)
 
-/-- Completeness of a tail implies completeness of the original sequence. -/
-lemma Complete.of_tail {S : ℕ → ℤ} (N : ℕ)
-    (hcomp : Complete (tail S N)) :
-    Complete S :=
-  Complete.of_injective_subsequence (s := S) (t := tail S N)
-    (fun n => N + n) (fun _ _ h => Nat.add_left_cancel h) (fun _ => rfl) hcomp
-
 /-! ## Residue-cover API -/
 
 lemma exists_eq_add_mul_of_zmod_eq {m : ℕ} {x y : ℤ}
@@ -798,16 +685,6 @@ lemma CoversResidues.of_fs_subset {S T : ℕ → ℤ} {m : ℕ}
   intro r
   rcases hcov r with ⟨x, hx, hxmod⟩
   exact ⟨x, hsub hx, hxmod⟩
-
-lemma CoversResidues.of_tail {S : ℕ → ℤ} {m : ℕ} (N : ℕ)
-    (hcov : CoversResidues (tail S N) m) :
-    CoversResidues S m :=
-  CoversResidues.of_fs_subset (fs_tail_subset S N) hcov
-
-lemma coversResidues_one (S : ℕ → ℤ) : CoversResidues S 1 := by
-  intro r
-  refine ⟨0, fs_empty S, ?_⟩
-  exact Subsingleton.elim _ _
 
 lemma zmod_addSubgroup_eq_top_of_one_mem {m : ℕ} [NeZero m]
     {H : AddSubgroup (ZMod m)}
@@ -1121,92 +998,6 @@ lemma coversResidues_of_frequent_zsmul_eq_one {S : ℕ → ℤ} {w m : ℕ}
     (zmod_closure_range_eq_top_of_sum_zsmul_eq_one ρ a ha)
     hfreq
 
-/-- If at least `m` distinct terms have the same unit residue modulo `m`, then
-their subset sums cover every residue class. This is the finite cyclic-group
-core used in Graham's residue-system lemma. -/
-lemma coversResidues_of_constant_unit_residue {S : ℕ → ℤ} {m : ℕ}
-    (hm : 0 < m) {u : ZMod m} (hu : IsUnit u) {A : Finset ℕ}
-    (hcard : m ≤ A.card)
-    (hA : ∀ i ∈ A, ((S i : ℤ) : ZMod m) = u) :
-    CoversResidues S m := by
-  classical
-  have : NeZero m := ⟨Nat.ne_of_gt hm⟩
-  intro r
-  let v : ZMod m := (↑hu.unit⁻¹ : ZMod m) * r
-  have hv_mul : v * u = r := by
-    change ((↑hu.unit⁻¹ : ZMod m) * r) * u = r
-    have hucoe : (hu.unit : ZMod m) = u := hu.unit_spec
-    calc
-      ((↑hu.unit⁻¹ : ZMod m) * r) * u =
-          ((↑hu.unit⁻¹ : ZMod m) * r) * (↑hu.unit : ZMod m) :=
-        congrArg (fun a : ZMod m => ((↑hu.unit⁻¹ : ZMod m) * r) * a) hucoe.symm
-      _ = r := by
-        calc
-          ((↑hu.unit⁻¹ : ZMod m) * r) * (↑hu.unit : ZMod m) =
-              ((↑hu.unit⁻¹ : ZMod m) * (↑hu.unit : ZMod m)) * r := by ring
-          _ = r := by simp
-  have hv_le_card : v.val ≤ A.card :=
-    (Nat.le_of_lt v.val_lt).trans hcard
-  rcases Finset.exists_subset_card_eq hv_le_card with ⟨K, hKA, hKcard⟩
-  refine ⟨∑ i ∈ K, S i, ⟨K, rfl⟩, ?_⟩
-  calc
-    (((∑ i ∈ K, S i : ℤ) : ℤ) : ZMod m)
-        = ∑ i ∈ K, ((S i : ℤ) : ZMod m) := by norm_cast
-    _ = ∑ _i ∈ K, u := by
-      exact Finset.sum_congr rfl (fun i hi => hA i (hKA hi))
-    _ = (K.card : ℕ) • u := by simp
-    _ = (v.val : ℕ) • u := by rw [hKcard]
-    _ = (v.val : ZMod m) * u := by simp [nsmul_eq_mul]
-    _ = v * u := by rw [ZMod.natCast_zmod_val]
-    _ = r := hv_mul
-
-/-- If at least `m * m` terms are units modulo `m`, then some unit residue
-appears at least `m` times, so finite subset sums cover all residues modulo
-`m`. This is a finite pigeonhole wrapper around
-`coversResidues_of_constant_unit_residue`. -/
-lemma coversResidues_of_many_unit_terms {S : ℕ → ℤ} {m : ℕ}
-    (hm : 0 < m) {A : Finset ℕ}
-    (hcard : m * m ≤ A.card)
-    (hA : ∀ i ∈ A, IsUnit (((S i : ℤ) : ZMod m))) :
-    CoversResidues S m := by
-  classical
-  have : NeZero m := ⟨Nat.ne_of_gt hm⟩
-  let f : ℕ → ZMod m := fun i => ((S i : ℤ) : ZMod m)
-  have hmap : ∀ i ∈ A, f i ∈ (Finset.univ : Finset (ZMod m)) := by
-    intro i hi
-    simp
-  have huniv_nonempty : (Finset.univ : Finset (ZMod m)).Nonempty :=
-    Finset.univ_nonempty
-  have hcard' : (Finset.univ : Finset (ZMod m)).card * m ≤ A.card := by
-    simpa [ZMod.card] using hcard
-  obtain ⟨u, _hu_mem, hu_card⟩ :=
-    Finset.exists_le_card_fiber_of_mul_le_card_of_maps_to
-      (s := A) (t := (Finset.univ : Finset (ZMod m))) (f := f)
-      hmap huniv_nonempty hcard'
-  let K : Finset ℕ := A.filter fun i => f i = u
-  have hKcard : m ≤ K.card := by
-    simpa [K] using hu_card
-  have hK_nonempty : K.Nonempty :=
-    Finset.card_pos.mp (hm.trans_le hKcard)
-  obtain ⟨i, hiK⟩ := hK_nonempty
-  have hiA : i ∈ A := (Finset.mem_filter.mp hiK).1
-  have hi_eq : f i = u := (Finset.mem_filter.mp hiK).2
-  have hu : IsUnit u := by
-    simpa [f, ← hi_eq] using hA i hiA
-  exact coversResidues_of_constant_unit_residue hm hu hKcard
-    (by
-      intro j hj
-      exact (Finset.mem_filter.mp hj).2)
-
-/-- A frequently occurring unit residue condition implies residue coverage. -/
-lemma coversResidues_of_frequently_unit_terms {S : ℕ → ℤ} {m : ℕ}
-    (hm : 0 < m)
-    (hunit : ∀ N : ℕ, ∃ n : ℕ, N ≤ n ∧ IsUnit (((S n : ℤ) : ZMod m))) :
-    CoversResidues S m := by
-  obtain ⟨A, hAcard, hA⟩ :=
-    exists_finset_card_eq_of_frequently_atTop hunit (m * m)
-  exact coversResidues_of_many_unit_terms hm (by simp [hAcard]) hA
-
 /-- If all residue classes are covered by arbitrary finite subset sums, then a
 single finite prefix already contains witnesses for every residue class. -/
 lemma CoversResidues.exists_prefix {S : ℕ → ℤ} {m : ℕ}
@@ -1247,18 +1038,6 @@ lemma fsOf_range_subset_finitePrefixSeq (S : ℕ → ℤ) (N : ℕ) :
       have hiN : i < N := Finset.mem_range.mp (hI_sub hi)
       simp [finitePrefixSeq, hiN])
 
-lemma fs_finitePrefixSeq_subset (S : ℕ → ℤ) (N : ℕ) :
-    FS (finitePrefixSeq S N) ⊆ FS S := by
-  classical
-  exact fs_subset_of_eq_zero_or_subsequence (s := S) (t := finitePrefixSeq S N)
-    (fun n => n)
-    (fun _ _ _ _ h => h)
-    (fun i hi0 => by
-      by_cases hiN : i < N
-      · simp [finitePrefixSeq, hiN]
-      · exfalso
-        exact hi0 (by simp [finitePrefixSeq, hiN]))
-
 lemma fs_finitePrefixSeq_mono (S : ℕ → ℤ) {N M : ℕ} (hNM : N ≤ M) :
     FS (finitePrefixSeq S N) ⊆ FS (finitePrefixSeq S M) := by
   classical
@@ -1289,44 +1068,6 @@ lemma CoversResidues.finitePrefixSeq_mono {S : ℕ → ℤ} {m N M : ℕ}
     (hcov : CoversResidues (finitePrefixSeq S N) m) :
     CoversResidues (finitePrefixSeq S M) m :=
   CoversResidues.of_fs_subset (fs_finitePrefixSeq_mono S hNM) hcov
-
-lemma fs_interleave_left_subset (S T : ℕ → ℤ) :
-    FS S ⊆ FS (interleave S T) := by
-  intro x hx
-  rcases hx with ⟨I, hI⟩
-  refine ⟨I.image (fun n => 2 * n), ?_⟩
-  rw [hI, Finset.sum_image]
-  · apply Finset.sum_congr rfl
-    intro n _
-    simp
-  · intro a _ b _ hab
-    exact Nat.mul_left_cancel (by decide : 0 < 2) hab
-
-lemma fs_interleave_right_subset (S T : ℕ → ℤ) :
-    FS T ⊆ FS (interleave S T) := by
-  intro x hx
-  rcases hx with ⟨I, hI⟩
-  refine ⟨I.image (fun n => 2 * n + 1), ?_⟩
-  rw [hI, Finset.sum_image]
-  · apply Finset.sum_congr rfl
-    intro n _
-    simp
-  · intro a _ b _ hab
-    have h2add : 2 * a + 1 = 2 * b + 1 := hab
-    have hsucc : Nat.succ (2 * a) = Nat.succ (2 * b) := by
-      simpa [Nat.succ_eq_add_one] using h2add
-    have h2 : 2 * a = 2 * b := Nat.succ.inj hsucc
-    exact Nat.mul_left_cancel (by decide : 0 < 2) h2
-
-lemma CoversResidues.interleave_left {S T : ℕ → ℤ} {m : ℕ}
-    (hcov : CoversResidues S m) :
-    CoversResidues (interleave S T) m :=
-  CoversResidues.of_fs_subset (fs_interleave_left_subset S T) hcov
-
-lemma CoversResidues.interleave_right {S T : ℕ → ℤ} {m : ℕ}
-    (hcov : CoversResidues T m) :
-    CoversResidues (interleave S T) m :=
-  CoversResidues.of_fs_subset (fs_interleave_right_subset S T) hcov
 
 lemma even_odd_images_disjoint (I J : Finset ℕ) :
     Disjoint (I.image fun n => 2 * n) (J.image fun n => 2 * n + 1) := by
@@ -1739,10 +1480,6 @@ lemma deltaTerms_offset_even {k : ℕ} {p : ℤ × ℕ}
         ring
       · exact ih (p := q) hq
 
-lemma deltaTerms_first_branch_offset_ge (k : ℕ) (p : ℤ × ℕ) :
-    2 * 4 ^ k ≤ (2 * 4 ^ k + p.2 : ℕ) := by
-  omega
-
 lemma deltaTerms_second_branch_offset_lt_half {k : ℕ} {p : ℤ × ℕ}
     (hp : p ∈ deltaTerms k) :
     p.2 < 2 * 4 ^ k := by
@@ -1810,21 +1547,6 @@ lemma deltaTerms_offset_injective_on {k : ℕ} :
           omega
         · have hpq₀ : p₀ = q₀ := ih hp₀ hq₀ hpq
           simp [hpq₀]
-
-lemma deltaTerms_offsets_nodup (k : ℕ) :
-    ((deltaTerms k).map fun p : ℤ × ℕ => p.2).Nodup := by
-  refine (deltaTerms_nodup k).map_on ?_
-  intro p hp q hq hpq
-  exact deltaTerms_offset_injective_on hp hq hpq
-
-lemma deltaTerms_signed_sum_mem_signedFS (k : ℕ) (s : ℕ → ℤ) :
-    ((deltaTerms k).map fun p : ℤ × ℕ => p.1 * s p.2).sum ∈ SignedFS s := by
-  exact signedFSOf_subset_signedFS s _
-    (signedFSOf_list_sum
-      (s := s)
-      (l := deltaTerms k)
-      (fun p hp => deltaTerms_sign_eq_one_or_neg_one hp)
-      (deltaTerms_offsets_nodup k))
 
 @[simp] lemma Delta_zero (f : ℚ[X]) : Delta 0 f = f := by
   rfl
@@ -1939,32 +1661,6 @@ lemma Delta_top_eq_C (f : ℚ[X]) :
   Polynomial.eq_C_of_natDegree_eq_zero (Delta_top_natDegree_eq_zero f)
 
 /-! ## Standard forward-difference helpers from Mathlib -/
-
-/-- Mathlib's top forward-difference theorem specialized to rational polynomial
-evaluation. -/
-lemma fwdDiff_top_eval (f : ℚ[X]) (x : ℚ) :
-    (fwdDiff (1 : ℚ))^[f.natDegree] f.eval x =
-      f.leadingCoeff * (Nat.factorial f.natDegree : ℚ) := by
-  have h := congr_fun (Polynomial.fwdDiff_iter_degree_eq_factorial f) x
-  simpa [Pi.smul_apply, smul_eq_mul] using h
-
-lemma fwdDiff_top_eval_pos (f : ℚ[X]) (x : ℚ)
-    (hlead : 0 < f.leadingCoeff) :
-    0 < (fwdDiff (1 : ℚ))^[f.natDegree] f.eval x := by
-  rw [fwdDiff_top_eval]
-  exact mul_pos hlead (by exact_mod_cast Nat.factorial_pos f.natDegree)
-
-/-- Explicit signed expansion of the top standard forward difference. This is
-often the easiest way to connect finite differences to signed finite subset
-sums. -/
-lemma fwdDiff_top_eval_eq_sum_shift (f : ℚ[X]) (x : ℚ) :
-    (fwdDiff (1 : ℚ))^[f.natDegree] f.eval x =
-      ∑ k ∈ Finset.range (f.natDegree + 1),
-        (((-1 : ℤ) ^ (f.natDegree - k) * f.natDegree.choose k : ℤ) : ℚ) *
-          f.eval (x + k) := by
-  have h :=
-    fwdDiff_iter_eq_sum_shift (h := (1 : ℚ)) (f := f.eval) (n := f.natDegree) (y := x)
-  simpa [zsmul_eq_mul, nsmul_eq_mul, one_nsmul] using h
 
 @[simp] lemma Delta1_eval (f : ℚ[X]) (x : ℚ) :
     (Delta1 f).eval x = f.eval (4 * x + 2) - f.eval (4 * x) := by
@@ -2135,41 +1831,6 @@ lemma Delta_eval_eq_deltaTerms (k : ℕ) (f : ℚ[X]) (x : ℚ) :
       rw [hpos_map, hneg_map, ← List.sum_neg]
       ring
 
-/-- If all polynomial values in the explicit `Delta` expansion are represented
-by an integer sequence `s`, then any integer representative of the difference is
-a signed finite subset sum of `s`. -/
-lemma Delta_eval_integer_mem_signedFS
-    (k : ℕ) (f : ℚ[X]) (x : ℚ) (s : ℕ → ℤ) (z : ℤ)
-    (hvals :
-      ∀ p ∈ deltaTerms k,
-        (s p.2 : ℚ) = f.eval ((4 ^ k : ℚ) * x + (p.2 : ℚ)))
-    (hz : (z : ℚ) = (Delta k f).eval x) :
-    z ∈ SignedFS s := by
-  let y : ℤ := ((deltaTerms k).map fun p : ℤ × ℕ => p.1 * s p.2).sum
-  have hy_mem : y ∈ SignedFS s := by
-    exact deltaTerms_signed_sum_mem_signedFS k s
-  have hmap :
-      (deltaTerms k).map (fun p : ℤ × ℕ => ((p.1 * s p.2 : ℤ) : ℚ)) =
-        (deltaTerms k).map (deltaTermValue k f x) := by
-    apply List.map_congr_left
-    intro p hp
-    simp [deltaTermValue, hvals p hp]
-  have hy_eval : (y : ℚ) = (Delta k f).eval x := by
-    rw [Delta_eval_eq_deltaTerms]
-    dsimp [y]
-    norm_cast
-    rw [List.map_map]
-    change
-      ((deltaTerms k).map (fun p : ℤ × ℕ => ((p.1 * s p.2 : ℤ) : ℚ))).sum =
-        ((deltaTerms k).map (deltaTermValue k f x)).sum
-    rw [hmap]
-  have hcast : (z : ℚ) = (y : ℚ) := by
-    rw [hz, hy_eval]
-  have hzy : z = y := by
-    exact_mod_cast hcast
-  rw [hzy]
-  exact hy_mem
-
 /-! ## Polynomial ratio limits -/
 
 /-- Equal-degree rational polynomials with the same nonzero leading coefficient
@@ -2325,59 +1986,6 @@ theorem polynomial_periodicity_of_integral_values
 
 /-! ## Infinitely many nonzero prime residues -/
 
-/-- If every prime misses at least one positive integer value of `p`, then every
-prime misses arbitrarily late positive integer values of `p`. This is the
-denominator-clearing periodicity step in Graham's residue-cover argument. -/
-theorem infinite_nondivisibility_of_no_fixed_prime
-    (p : ℚ[X])
-    (h_int_pos :
-      ∀ n : ℕ, 1 ≤ n →
-        ∃ z : ℤ, 0 < z ∧ (z : ℚ) = p.eval (n : ℚ))
-    (h_gcd_one :
-      ∀ ℓ : ℕ, ℓ.Prime →
-        ∃ n : ℕ, 1 ≤ n ∧ ∃ z : ℤ,
-          (z : ℚ) = p.eval (n : ℚ) ∧ ¬ ((ℓ : ℤ) ∣ z)) :
-    ∀ ℓ : ℕ, ℓ.Prime →
-      ∀ N : ℕ, ∃ n ≥ N,
-        ∃ z : ℤ, (z : ℚ) = p.eval (n : ℚ) ∧ ¬ ((ℓ : ℤ) ∣ z) := by
-  intro ℓ hℓ N
-  obtain ⟨B, hBpos, hB⟩ := exists_integral_multiple p
-  obtain ⟨n₀, hn₀, z₀, hz₀, hz₀_ndvd⟩ := h_gcd_one ℓ hℓ
-  let step : ℕ := ℓ * B
-  let n : ℕ := n₀ + (N + 1) * step
-  have hstep_pos : 0 < step := by
-    exact Nat.mul_pos hℓ.pos (lt_of_lt_of_le Nat.zero_lt_one hBpos)
-  have hn_pos : 1 ≤ n := by
-    dsimp [n]
-    exact hn₀.trans (Nat.le_add_right _ _)
-  have hn_ge : N ≤ n := by
-    have hmul : N + 1 ≤ (N + 1) * step :=
-      Nat.le_mul_of_pos_right _ hstep_pos
-    have hN_mul : N ≤ (N + 1) * step :=
-      (Nat.le_succ N).trans hmul
-    dsimp [n]
-    exact hN_mul.trans (Nat.le_add_left _ _)
-  obtain ⟨z, _hz_pos, hz⟩ := h_int_pos n hn_pos
-  refine ⟨n, hn_ge, z, hz, ?_⟩
-  have hxy : (n : ℤ) ≡ (n₀ : ℤ) [ZMOD ((ℓ * B : ℕ) : ℤ)] := by
-    refine Int.modEq_iff_dvd.mpr ?_
-    refine ⟨-((N + 1 : ℕ) : ℤ), ?_⟩
-    dsimp [n, step]
-    ring
-  have hz_int : (z : ℚ) = p.eval (((n : ℤ) : ℚ)) := by
-    simpa using hz
-  have hz₀_int : (z₀ : ℚ) = p.eval (((n₀ : ℤ) : ℚ)) := by
-    simpa using hz₀
-  have hper : z ≡ z₀ [ZMOD ((ℓ : ℕ) : ℤ)] :=
-    polynomial_periodicity_of_integral_values p B hBpos hB ℓ hℓ.one_le
-      (n : ℤ) (n₀ : ℤ) z z₀ hz_int hz₀_int hxy
-  intro hz_dvd
-  have hdiff : (ℓ : ℤ) ∣ z₀ - z := hper.dvd
-  have hz₀_dvd : (ℓ : ℤ) ∣ z₀ := by
-    have hsum : (ℓ : ℤ) ∣ (z₀ - z) + z := dvd_add hdiff hz_dvd
-    simpa [sub_eq_add_neg, add_assoc] using hsum
-  exact hz₀_ndvd hz₀_dvd
-
 end Erdos.P283.RSG
 
 /-! =============================================================
@@ -2441,26 +2049,6 @@ lemma eq_polyValueSeq_of_eval {p : ℚ[X]}
     hz.trans (polyValueSeq_eval p h_int_pos i).symm
   exact_mod_cast hz'
 
-/-- A finite subset sum of the chosen integer value sequence is the corresponding
-rational finite subset sum of polynomial evaluations. -/
-lemma polyValueSeq_fs_eval {p : ℚ[X]}
-    {h_int_pos :
-      ∀ n : ℕ, 1 ≤ n →
-        ∃ z : ℤ, 0 < z ∧ (z : ℚ) = p.eval (n : ℚ)}
-    {x : ℤ}
-    (hx : x ∈ FS (polyValueSeq p h_int_pos)) :
-    ∃ I : Finset ℕ,
-      x = ∑ i ∈ I, polyValueSeq p h_int_pos i ∧
-      (x : ℚ) = ∑ i ∈ I, p.eval ((i + 1 : ℕ) : ℚ) := by
-  rcases hx with ⟨I, rfl⟩
-  refine ⟨I, rfl, ?_⟩
-  calc
-    ((∑ i ∈ I, polyValueSeq p h_int_pos i : ℤ) : ℚ)
-        = ∑ i ∈ I, (polyValueSeq p h_int_pos i : ℚ) := by norm_cast
-    _ = ∑ i ∈ I, p.eval ((i + 1 : ℕ) : ℚ) := by
-      exact Finset.sum_congr rfl
-        (fun i _hi => polyValueSeq_eval p h_int_pos i)
-
 /-- Completeness of the chosen integer value sequence unwraps to the rational
 subset-sum conclusion used by the P283 axiom. -/
 lemma complete_polyValueSeq_to_eval_subsets {p : ℚ[X]}
@@ -2482,36 +2070,6 @@ lemma complete_polyValueSeq_to_eval_subsets {p : ℚ[X]}
     _ = ∑ i ∈ I, p.eval ((i + 1 : ℕ) : ℚ) := by
       exact Finset.sum_congr rfl
         (fun i _hi => polyValueSeq_eval p h_int_pos i)
-
-/-- The positive-input no-fixed-prime condition gives arbitrarily late
-nondivisible terms in the chosen value sequence. -/
-theorem polyValueSeq_infinite_nondivisibility_of_no_fixed_prime
-    (p : ℚ[X])
-    (h_int_pos :
-      ∀ n : ℕ, 1 ≤ n →
-        ∃ z : ℤ, 0 < z ∧ (z : ℚ) = p.eval (n : ℚ))
-    (h_gcd_one :
-      ∀ ℓ : ℕ, ℓ.Prime →
-        ∃ n : ℕ, 1 ≤ n ∧ ∃ z : ℤ,
-          (z : ℚ) = p.eval (n : ℚ) ∧ ¬ ((ℓ : ℤ) ∣ z)) :
-    ∀ ℓ : ℕ, ℓ.Prime →
-      ∀ N : ℕ, ∃ i ≥ N, ¬ ((ℓ : ℤ) ∣ polyValueSeq p h_int_pos i) := by
-  intro ℓ hℓ N
-  obtain ⟨n, hn_ge, z, hz_eval, hz_ndvd⟩ :=
-    infinite_nondivisibility_of_no_fixed_prime p h_int_pos h_gcd_one ℓ hℓ (N + 1)
-  have hn_pos : 1 ≤ n :=
-    (Nat.succ_le_succ (Nat.zero_le N)).trans hn_ge
-  refine ⟨n - 1, Nat.le_sub_one_of_lt (Nat.lt_of_succ_le hn_ge), ?_⟩
-  have hn_sub : n - 1 + 1 = n := Nat.sub_add_cancel hn_pos
-  have hseq_eval :
-      (polyValueSeq p h_int_pos (n - 1) : ℚ) = p.eval (n : ℚ) := by
-    simpa [hn_sub] using polyValueSeq_eval p h_int_pos (n - 1)
-  have hz_eq : z = polyValueSeq p h_int_pos (n - 1) := by
-    have hz' : (z : ℚ) = (polyValueSeq p h_int_pos (n - 1) : ℚ) :=
-      hz_eval.trans hseq_eval.symm
-    exact_mod_cast hz'
-  intro hdiv
-  exact hz_ndvd (by simpa [hz_eq] using hdiv)
 
 /-- Every residue attained by the chosen polynomial value sequence recurs
 arbitrarily far out modulo any positive modulus. This is the denominator-cleared
@@ -2821,23 +2379,6 @@ lemma Delta_constant_mem_signedFS_evenValueSeq_tail
     exact hdelta
   exact signedFS_tail_mono hM_ge hM
 
-/-- Constant top-difference signed tails, together with residue coverage by a
-second sequence, give Graham near-completeness. -/
-lemma nearlyComplete_evenValueSeq_of_Delta_constant_and_residues
-    (k : ℕ) (hk : 0 < k) (p : ℚ[X])
-    (h_int_pos :
-      ∀ n : ℕ, 1 ≤ n →
-        ∃ z : ℤ, 0 < z ∧ (z : ℚ) = p.eval (n : ℚ))
-    (m : ℕ) (hm : 0 < m)
-    (hm_eval :
-      ∀ x : ℕ, 1 ≤ x → ((m : ℤ) : ℚ) = (Delta k p).eval (x : ℚ))
-    {T : ℕ → ℤ} (hres : CoversResidues T m) :
-    NearlyComplete (interleave (evenValueSeq p h_int_pos) T) :=
-  nearlyComplete_of_signed_tail_and_residues hm
-    (Delta_constant_mem_signedFS_evenValueSeq_tail
-      k hk p h_int_pos (m := (m : ℤ)) hm_eval)
-    hres
-
 /-- Tail version of the even-value near-completeness lemma. This is the form
 used after a finite residue prefix has been separated from the later odd/even
 tails. -/
@@ -2938,33 +2479,6 @@ lemma polyValueSeq_odd_tail_sigmaSeq
   · simpa using polyValueSeq_odd_tail_eventually_doubling p h_int_pos hlead r
 
 /-! ## Conditional Graham assembly -/
-
-/-- Conditional assembly of Graham's final complete sequence from the two
-remaining mathematical inputs: a positive constant top difference and residue
-coverage. This packages the already-formalized Sigma/near-complete glue. -/
-lemma complete_interleaved_values_of_Delta_constant_and_residues
-    (k : ℕ) (hk : 0 < k) (p : ℚ[X])
-    (h_int_pos :
-      ∀ n : ℕ, 1 ≤ n →
-        ∃ z : ℤ, 0 < z ∧ (z : ℚ) = p.eval (n : ℚ))
-    (hlead : 0 < p.leadingCoeff)
-    (m : ℕ) (hm : 0 < m)
-    (hm_eval :
-      ∀ x : ℕ, 1 ≤ x → ((m : ℤ) : ℚ) = (Delta k p).eval (x : ℚ))
-    {T : ℕ → ℤ} (hres : CoversResidues T m) :
-    Complete
-      (interleave
-        (fun n : ℕ => polyValueSeq p h_int_pos (2 * n))
-        (interleave (evenValueSeq p h_int_pos) T)) := by
-  have hsigma :
-      SigmaSeq (fun n : ℕ => polyValueSeq p h_int_pos (2 * n)) := by
-    exact SigmaSeq.congr
-      (fun n => by simp)
-      (polyValueSeq_odd_tail_sigmaSeq p h_int_pos hlead 0)
-  exact complete_of_sigma_nearly
-    hsigma
-    (nearlyComplete_evenValueSeq_of_Delta_constant_and_residues
-      k hk p h_int_pos m hm hm_eval hres)
 
 /-- Shifted conditional assembly: a finite prefix can be reserved for residue
 witnesses, while Graham's odd/even tails begin after that prefix. -/
@@ -3079,29 +2593,6 @@ lemma exists_complete_polyValueSeq_of_residues
   exact complete_polyValueSeq_of_residues
     p.natDegree hdeg p h_int_pos hlead m hm_pos hm_eval hres
 
-/-- Final assembly in Graham's frequent-generator language, transferred to the
-original polynomial value sequence. This is the target interface for the
-remaining residue-cover proof. -/
-lemma exists_complete_polyValueSeq_of_frequent_generators
-    (p : ℚ[X])
-    (h_int_pos :
-      ∀ n : ℕ, 1 ≤ n →
-        ∃ z : ℤ, 0 < z ∧ (z : ℚ) = p.eval (n : ℚ))
-    (hdeg : 0 < p.natDegree)
-    (hlead : 0 < p.leadingCoeff) :
-    ∃ m : ℕ, 0 < m ∧
-      ∀ {w : ℕ} (ρ : Fin w → ZMod m),
-        AddSubgroup.closure (Set.range ρ) = ⊤ →
-        (∀ i : Fin w, ∀ N : ℕ,
-          ∃ n : ℕ, N ≤ n ∧
-            ((polyValueSeq p h_int_pos n : ℤ) : ZMod m) = ρ i) →
-        Complete (polyValueSeq p h_int_pos) := by
-  obtain ⟨m, hm_pos, hcomplete⟩ :=
-    exists_complete_polyValueSeq_of_residues p h_int_pos hdeg hlead
-  refine ⟨m, hm_pos, ?_⟩
-  intro w ρ hgen hfreq
-  exact hcomplete (coversResidues_of_frequent_generators (by omega) ρ hgen hfreq)
-
 /-- Final assembly reduced to a finite Bezout combination of actual polynomial
 value residues. Periodicity supplies the required frequent recurrence of each
 chosen residue. -/
@@ -3209,57 +2700,6 @@ theorem graham_complete_polynomial_values
   complete_polyValueSeq_to_eval_subsets
     (complete_polyValueSeq_of_no_fixed_prime
       f h_int_pos h_nonconst h_lead_pos h_gcd_one)
-
-/-- The same conditional assembly with Graham's positive top-difference
-constant chosen from the polynomial. The only remaining external input is
-residue coverage modulo that chosen constant. -/
-lemma exists_complete_interleaved_values_of_residues
-    (p : ℚ[X])
-    (h_int_pos :
-      ∀ n : ℕ, 1 ≤ n →
-        ∃ z : ℤ, 0 < z ∧ (z : ℚ) = p.eval (n : ℚ))
-    (hdeg : 0 < p.natDegree)
-    (hlead : 0 < p.leadingCoeff) :
-    ∃ m : ℕ, 0 < m ∧
-      ∀ {T : ℕ → ℤ}, CoversResidues T m →
-        Complete
-          (interleave
-            (fun n : ℕ => polyValueSeq p h_int_pos (2 * n))
-            (interleave (evenValueSeq p h_int_pos) T)) := by
-  obtain ⟨m, hm_pos, hm_eval⟩ :=
-    Delta_top_positive_integer_constant p h_int_pos hlead
-  refine ⟨m, hm_pos, ?_⟩
-  intro T hres
-  exact complete_interleaved_values_of_Delta_constant_and_residues
-    p.natDegree hdeg p h_int_pos hlead m hm_pos hm_eval hres
-
-/-- Conditional final assembly phrased in Graham's residue-generator language.
-Once the top-difference modulus is fixed, it is enough to find finitely many
-frequently occurring residues whose additive closure is all of `ZMod m`. -/
-lemma exists_complete_interleaved_values_of_frequent_generators
-    (p : ℚ[X])
-    (h_int_pos :
-      ∀ n : ℕ, 1 ≤ n →
-        ∃ z : ℤ, 0 < z ∧ (z : ℚ) = p.eval (n : ℚ))
-    (hdeg : 0 < p.natDegree)
-    (hlead : 0 < p.leadingCoeff) :
-    ∃ m : ℕ, 0 < m ∧
-      ∀ {w : ℕ} (ρ : Fin w → ZMod m),
-        AddSubgroup.closure (Set.range ρ) = ⊤ →
-        (∀ i : Fin w, ∀ N : ℕ,
-          ∃ n : ℕ, N ≤ n ∧
-            ((polyValueSeq p h_int_pos n : ℤ) : ZMod m) = ρ i) →
-        Complete
-          (interleave
-            (fun n : ℕ => polyValueSeq p h_int_pos (2 * n))
-            (interleave (evenValueSeq p h_int_pos) (polyValueSeq p h_int_pos))) := by
-  obtain ⟨m, hm_pos, hcomplete⟩ :=
-    exists_complete_interleaved_values_of_residues p h_int_pos hdeg hlead
-  refine ⟨m, hm_pos, ?_⟩
-  intro w ρ hgen hfreq
-  exact hcomplete
-    (T := polyValueSeq p h_int_pos)
-    (coversResidues_of_frequent_generators (by omega) ρ hgen hfreq)
 
 end Erdos.P283.RSG
 
@@ -3456,17 +2896,6 @@ lemma egyptian_split_identity (y : ℕ) (hy : 1 ≤ y) :
   have hy1 : ((y : ℚ) + 1) ≠ 0 := by positivity
   push_cast
   field_simp
-
-/-- After a split at the largest denominator `y`, the new denominators
-`y + 1` and `y(y+1)` are both larger than `y`. -/
-lemma egyptian_split_lower_bound (y : ℕ) (hy : 1 ≤ y) :
-    y < y + 1 ∧ y < y * (y + 1) := by
-  refine ⟨Nat.lt_succ_self y, ?_⟩
-  have h_le : y * 1 ≤ y * (y + 1) := Nat.mul_le_mul_left y (by omega)
-  have h_pos : y * 1 < y * (y + 1) ∨ y * 1 = y * (y + 1) := lt_or_eq_of_le h_le
-  rcases h_pos with h | h
-  · simpa using h
-  · exfalso; have := (Nat.mul_left_cancel hy h); omega
 
 /-! ## Lemma 3 — Egyptian expansion existence and arbitrary length -/
 
@@ -4323,15 +3752,6 @@ lemma scaledPatternDenoms_sum_recip
   · intro e _ e' _ heq
     exact Nat.eq_of_mul_eq_mul_right hc heq
 
-lemma scaledPatternDenoms_eval_sum
-    (p : ℚ[X]) (E : Finset ℕ) {c : ℕ} (hc : 0 < c) :
-    (∑ n ∈ scaledPatternDenoms E c, p.eval ((n : ℕ) : ℚ)) =
-      ∑ e ∈ E, p.eval (((e * c : ℕ) : ℕ) : ℚ) := by
-  unfold scaledPatternDenoms
-  rw [Finset.sum_image]
-  intro e _ e' _ heq
-  exact Nat.eq_of_mul_eq_mul_right hc heq
-
 lemma scaledPatternDenoms_intEval_sum
     (p : ℚ[X]) (hp : IntValued p) (E : Finset ℕ) {c : ℕ} (hc : 0 < c) :
     (∑ n ∈ scaledPatternDenoms E c, intEval p hp ((n : ℕ) : ℤ)) =
@@ -5079,22 +4499,6 @@ def D (j : ℕ) : ℕ := u j * u (j + 1)
 sum and provides a (v₂, v₃) = (2, 2) signature distinct from main slots. -/
 def tau (N : ℕ) : ℕ := P * u (N + 1)
 
-/-- `u j = 36j + 1` is strictly increasing. -/
-lemma u_strictMono : StrictMono u := by
-  intro a b h
-  unfold u P
-  omega
-
-/-- Main denominators are positive. -/
-lemma D_pos (j : ℕ) : 0 < D j := by
-  unfold D u P
-  positivity
-
-/-- Endpoint denominators are positive. -/
-lemma tau_pos (N : ℕ) : 0 < tau N := by
-  unfold tau u P
-  positivity
-
 /-- `D j = u_j u_{j+1}` is strictly increasing. -/
 lemma D_strictMono : StrictMono D := by
   intro a b h
@@ -5110,10 +4514,6 @@ lemma tau_strictMono : StrictMono tau := by
   intro a b h
   unfold tau u P
   omega
-
-/-- `τ` is injective. -/
-lemma tau_injective : Function.Injective tau :=
-  tau_strictMono.injective
 
 /-- The base Egyptian pattern `{2, 3, 6}` underlying the `1/x = 1/(2x) + 1/(3x)
 + 1/(6x)` switch identity. -/
@@ -5406,26 +4806,6 @@ lemma A_comp_Dpoly_natDegree (p : ℚ[X]) (J : ℕ)
       Dpoly_natDegree]
   ring
 
-/-- `Dpoly J` is integer-valued (its coefficients are rationals but evaluate to ℤ
-on ℤ inputs since each linear factor is `P·X + integer`). -/
-lemma Dpoly_intValued (J : ℕ) : IntValued (Dpoly J) := by
-  intro z
-  refine ⟨((P : ℤ) * (z + (J : ℤ) - 1) + 1) * ((P : ℤ) * (z + (J : ℤ)) + 1), ?_⟩
-  unfold Dpoly
-  simp only [Polynomial.eval_mul, Polynomial.eval_add, Polynomial.eval_sub,
-             Polynomial.eval_C, Polynomial.eval_X, Polynomial.eval_one]
-  push_cast
-  ring
-
-/-- The composition `(A p).comp (Dpoly J)` is integer-valued whenever `p` is. -/
-lemma A_comp_Dpoly_intValued (p : ℚ[X]) (hp : IntValued p) (J : ℕ) :
-    IntValued ((A p).comp (Dpoly J)) := by
-  intro z
-  obtain ⟨k_D, hk_D⟩ := Dpoly_intValued J z
-  obtain ⟨k_A, hk_A⟩ := A_intValued p hp k_D
-  refine ⟨k_A, ?_⟩
-  rw [Polynomial.eval_comp, ← hk_D, hk_A]
-
 /-- Leading coefficient of the composition: `lc(p) · Θ_r · P^{2r}`. -/
 lemma A_comp_Dpoly_leadingCoeff (p : ℚ[X]) (J : ℕ)
     (h_nonconst : 1 ≤ p.natDegree) (h_lead_pos : 0 < p.leadingCoeff) :
@@ -5438,27 +4818,6 @@ lemma A_comp_Dpoly_leadingCoeff (p : ℚ[X]) (J : ℕ)
     rw [← pow_mul]
   · -- Goal: (Dpoly J).natDegree ≠ 0
     rw [Dpoly_natDegree]; norm_num
-
-/-- `0 < ((A p).comp (Dpoly J)).natDegree` whenever `1 ≤ p.natDegree`,
-`lc(p) > 0`. (RSG's `0 < f.natDegree` hypothesis after `g`-division.) -/
-lemma A_comp_Dpoly_natDegree_pos (p : ℚ[X]) (J : ℕ)
-    (h_nonconst : 1 ≤ p.natDegree) (h_lead_pos : 0 < p.leadingCoeff) :
-    0 < ((A p).comp (Dpoly J)).natDegree := by
-  rw [A_comp_Dpoly_natDegree p J h_nonconst h_lead_pos]
-  omega
-
-/-- `0 < ((A p).comp (Dpoly J)).leadingCoeff` whenever `1 ≤ p.natDegree`,
-`lc(p) > 0`. (RSG's `0 < f.leadingCoeff` hypothesis after `g`-division.) -/
-lemma A_comp_Dpoly_leadingCoeff_pos (p : ℚ[X]) (J : ℕ)
-    (h_nonconst : 1 ≤ p.natDegree) (h_lead_pos : 0 < p.leadingCoeff) :
-    0 < ((A p).comp (Dpoly J)).leadingCoeff := by
-  rw [A_comp_Dpoly_leadingCoeff p J h_nonconst h_lead_pos]
-  have hθ : 0 < theta p.natDegree := by
-    have := theta_gt_one _ h_nonconst; linarith
-  have hP : (0 : ℚ) < (P : ℚ) ^ (2 * p.natDegree) := by
-    have : (0 : ℚ) < (P : ℚ) := by unfold P; norm_num
-    exact pow_pos this _
-  positivity
 
 /-- `(A p).comp (Dpoly J)` evaluated at a positive integer `t` equals the
 integer value `intEval (A p) (D (J + t - 1))`. This is the bridge between the
@@ -7743,13 +7102,6 @@ noncomputable def Bstar {α : ℚ} {L : ℕ} (p : ℚ[X]) (hp : IntValued p)
     (corr : CorrectionData p hp gcd) : ℤ :=
   ∑ ν : Fin corr.t, corr.b ν
 
-lemma Bstar_nonneg {α : ℚ} {L : ℕ} (p : ℚ[X]) (hp : IntValued p)
-    {md : MainChoice α L p hp} {gcd : MainGCDData p hp md}
-    (corr : CorrectionData p hp gcd) :
-    0 ≤ Bstar p hp corr := by
-  unfold Bstar
-  exact Finset.sum_nonneg (fun ν _ => (corr.hb_pos ν).le)
-
 /-- Use the correction-slot subset-sum cover to choose a subset whose increment
 puts an arbitrary integer `z` into the `g`-divisible residue class. -/
 lemma correction_subset_dvd {α : ℚ} {L : ℕ} (p : ℚ[X]) (hp : IntValued p)
@@ -7795,12 +7147,6 @@ undivided main-slot scale. -/
 def M0 {α : ℚ} {L : ℕ} (p : ℚ[X]) (hp : IntValued p)
     {md : MainChoice α L p hp} (gcd : MainGCDData p hp md) (X_q : ℤ) : ℤ :=
   max 0 ((gcd.g : ℤ) * X_q)
-
-lemma M0_nonneg {α : ℚ} {L : ℕ} (p : ℚ[X]) (hp : IntValued p)
-    {md : MainChoice α L p hp} (gcd : MainGCDData p hp md) (X_q : ℤ) :
-    0 ≤ M0 p hp gcd X_q := by
-  unfold M0
-  exact le_max_left _ _
 
 lemma M0_ge_g_mul_Xq {α : ℚ} {L : ℕ} (p : ℚ[X]) (hp : IntValued p)
     {md : MainChoice α L p hp} (gcd : MainGCDData p hp md) (X_q : ℤ) :
@@ -8520,48 +7866,6 @@ correction slot, then replaces selected slots by their Egyptian-pattern
 multiples. These definitions keep the concrete final `Finset ℕ` separate from
 the indexed sum identities below. -/
 
-def mainUnswitchedDenoms {α : ℚ} {L : ℕ} {p : ℚ[X]} {hp : IntValued p}
-    (md : MainChoice α L p hp) (N : ℕ) (S : Finset ℕ) : Finset ℕ :=
-  (Finset.Icc md.J N \ S).image D
-
-def mainSwitchedDenoms {α : ℚ} {L : ℕ} {p : ℚ[X]} {hp : IntValued p}
-    (_md : MainChoice α L p hp) (_N : ℕ) (S : Finset ℕ) : Finset ℕ :=
-  S.biUnion fun j => scaledPatternDenoms E0 (D j)
-
-def mainDenoms {α : ℚ} {L : ℕ} {p : ℚ[X]} {hp : IntValued p}
-    (md : MainChoice α L p hp) (N : ℕ) (S : Finset ℕ) : Finset ℕ :=
-  mainUnswitchedDenoms md N S ∪ mainSwitchedDenoms md N S ∪ {tau N}
-
-def correctionUnswitchedDenoms {α : ℚ} {L : ℕ} {p : ℚ[X]}
-    {hp : IntValued p} {md : MainChoice α L p hp}
-    {gcd : MainGCDData p hp md} (corr : CorrectionData p hp gcd)
-    (T : Finset (Fin corr.t)) : Finset ℕ :=
-  ((Finset.univ : Finset (Fin corr.t)) \ T).image corr.c
-
-def correctionSwitchedDenoms {α : ℚ} {L : ℕ} {p : ℚ[X]}
-    {hp : IntValued p} {md : MainChoice α L p hp}
-    {gcd : MainGCDData p hp md} (corr : CorrectionData p hp gcd)
-    (T : Finset (Fin corr.t)) : Finset ℕ :=
-  T.biUnion fun ν => scaledPatternDenoms (corr.G ν) (corr.c ν)
-
-def correctionDenoms {α : ℚ} {L : ℕ} {p : ℚ[X]}
-    {hp : IntValued p} {md : MainChoice α L p hp}
-    {gcd : MainGCDData p hp md} (corr : CorrectionData p hp gcd)
-    (T : Finset (Fin corr.t)) : Finset ℕ :=
-  correctionUnswitchedDenoms corr T ∪ correctionSwitchedDenoms corr T
-
-def fillerDenoms {α : ℚ} {L : ℕ} {p : ℚ[X]} {hp : IntValued p}
-    {md : MainChoice α L p hp} {gcd : MainGCDData p hp md}
-    {corr : CorrectionData p hp gcd} (fill : FillerData p hp corr) :
-    Finset ℕ :=
-  fill.F.image fun f => fill.Λ * f
-
-def finalDenoms {α : ℚ} {L : ℕ} {p : ℚ[X]} {hp : IntValued p}
-    {md : MainChoice α L p hp} {gcd : MainGCDData p hp md}
-    (corr : CorrectionData p hp gcd) (fill : FillerData p hp corr)
-    (N : ℕ) (S : Finset ℕ) (T : Finset (Fin corr.t)) : Finset ℕ :=
-  mainDenoms md N S ∪ correctionDenoms corr T ∪ fillerDenoms fill
-
 abbrev MainUnswitchedIndex {α : ℚ} {L : ℕ} {p : ℚ[X]} {hp : IntValued p}
     (md : MainChoice α L p hp) (N : ℕ) (S : Finset ℕ) :=
   {j : ℕ // j ∈ Finset.Icc md.J N \ S}
@@ -8756,14 +8060,6 @@ lemma mainSwitchedIndex_denom_injective (S : Finset ℕ) :
   subst jb
   subst nb
   rfl
-
-lemma mainUnswitchedIndex_denom_injective {α : ℚ} {L : ℕ} {p : ℚ[X]}
-    {hp : IntValued p} (md : MainChoice α L p hp) (N : ℕ)
-    (S : Finset ℕ) :
-    Function.Injective (fun j : MainUnswitchedIndex md N S => D j.1) := by
-  intro a b hab
-  apply Subtype.ext
-  exact D_injective hab
 
 lemma fillerIndex_denom_injective {α : ℚ} {L : ℕ} {p : ℚ[X]}
     {hp : IntValued p} {md : MainChoice α L p hp}
@@ -9427,15 +8723,6 @@ lemma select_subsets_from_rsg_interval {α : ℚ} {L : ℕ} (p : ℚ[X])
   intro M hM0 hMle hdiv
   exact main_window_integer_subset p hp gcd X_q hX_q N hJN U h_tail M hM0 hMle hdiv
 
-lemma intEval_finset_sum_cast (p : ℚ[X]) (hp : IntValued p) (E : Finset ℕ) :
-    ((∑ n ∈ E, intEval p hp ((n : ℕ) : ℤ) : ℤ) : ℚ) =
-      ∑ n ∈ E, p.eval ((n : ℕ) : ℚ) := by
-  push_cast
-  apply Finset.sum_congr rfl
-  intro n _
-  rw [intEval_spec]
-  rfl
-
 lemma witness_of_denominator_finset (α : ℚ) (L m : ℕ) (p : ℚ[X])
     (E : Finset ℕ) (hE_nonempty : E.Nonempty)
     (hE_gt_L : ∀ n ∈ E, L < n)
@@ -9733,15 +9020,6 @@ section MainQuotBridge
 
 variable {α : ℚ} {L : ℕ} (p : ℚ[X]) (hp : IntValued p)
 
-/-- Statement-shape for the quotient-gcd bridge proved inside
-`chooseMainGCDData`. -/
-def mainQuot_no_prime_fixed_stmt (md : MainChoice α L p hp) (g : ℕ)
-    (_ : 1 ≤ g) : Prop :=
-  ∀ ℓ : ℕ, ℓ.Prime →
-    ∃ t : ℕ, 1 ≤ t ∧ ∃ z : ℤ,
-      (z : ℚ) = (qPoly p md.J g).eval (t : ℚ) ∧
-      ¬ ((ℓ : ℤ) ∣ z)
-
 end MainQuotBridge
 
 /-- **Main theorem (PDF Theorem 1).** For `α ∈ ℚ_{>0}`, `L ≥ 1`, and a polynomial
@@ -9959,1091 +9237,17 @@ namespace PolynomialEgyptianSums
 
 open Polynomial Filter
 
-/-- The set `A_p = { p(n) + 1/n : n ∈ ℕ }` for `p ∈ ℚ[x]`. (Note: `1/0 = 0` in
-`ℚ`, so `A_p` includes `p(0)` — harmless per the FC convention.) -/
-def imageSet (p : ℚ[X]) : Set ℚ :=
-  Set.range (fun (n : ℕ) ↦ p.eval (n : ℚ) + 1 / (n : ℚ))
-
-/-- `A ⊆ ℚ` is **strongly complete** if every sufficiently large natural number
-is a finite subset-sum of `A \ B` for any finite `B`. -/
-def IsStronglyComplete (A : Set ℚ) : Prop :=
-  ∀ B : Finset ℚ,
-    ∀ᶠ (m : ℕ) in Filter.atTop,
-      ((m : ℕ) : ℚ) ∈ { ∑ x ∈ X, x | (X : Finset ℚ) (_ : (↑X : Set ℚ) ⊆ A \ ↑B) }
-
 /-! ## Case `p = 0` -/
-
-/-- **Corollary 7, case `p = 0`.** `A_0 = {1/n : n ∈ ℕ}` is strongly complete:
-every positive integer is a sum of distinct unit reciprocals (Lemma 3). -/
-theorem corollary_7_zero : IsStronglyComplete (imageSet 0) := by
-  classical
-  intro B
-  rw [Filter.eventually_atTop]
-  -- Pick `L` large enough that `1/e ∉ B` for all `e > L`.
-  set L := (insert 0 (B.image (fun b => b.den))).max'
-    (Finset.insert_nonempty 0 _) with hL_def
-  have hL_avoid : ∀ e : ℕ, L < e → (1 : ℚ) / e ∉ B := by
-    intro e he hb
-    have he_pos : 1 ≤ e := by omega
-    have h_den : ((1 : ℚ) / e).den = e := by
-      rw [one_div, Rat.inv_natCast_den_of_pos he_pos]
-    have h_mem_image : e ∈ B.image (fun b => b.den) := by
-      rw [Finset.mem_image]
-      exact ⟨(1 : ℚ) / e, hb, h_den⟩
-    have h_mem_insert : e ∈ (insert 0 (B.image (fun b => b.den))) := by
-      rw [Finset.mem_insert]; exact Or.inr h_mem_image
-    have h_le : e ≤ L := Finset.le_max' _ e h_mem_insert
-    omega
-  -- For `m ≥ 1`, apply Lemma 3 with `R = m` and our `L`.
-  refine ⟨1, ?_⟩
-  intro m hm
-  have hm_pos : (0 : ℚ) < (m : ℚ) := by exact_mod_cast hm
-  obtain ⟨K, hK⟩ := egyptian_expansion (m : ℚ) hm_pos L
-  obtain ⟨E, _hE_card, hE_lb, hE_sum⟩ := hK K (le_refl K)
-  -- Build `X = E.image (fun e => 1/e)`.
-  refine ⟨E.image (fun e : ℕ => (1 : ℚ) / (e : ℚ)), ?_, ?_⟩
-  · -- ↑X ⊆ imageSet 0 \ ↑B
-    intro x hx
-    simp only [Finset.coe_image, Set.mem_image, Finset.mem_coe] at hx
-    obtain ⟨e, he, rfl⟩ := hx
-    have he_lb := hE_lb e he
-    refine ⟨?_, ?_⟩
-    · -- 1/e ∈ imageSet 0 since (0 : ℚ[X]).eval e + 1/e = 1/e
-      refine ⟨e, ?_⟩
-      simp [Polynomial.eval_zero]
-    · exact hL_avoid e he_lb
-  · -- ∑ x ∈ X, x = ↑m
-    have h_inj : Set.InjOn (fun e : ℕ => (1 : ℚ) / (e : ℚ)) (E : Set ℕ) := by
-      intro a ha b hb hab
-      have ha_pos : 1 ≤ a := by have := hE_lb a ha; omega
-      have hb_pos : 1 ≤ b := by have := hE_lb b hb; omega
-      simp only [one_div] at hab
-      have h1 : (a : ℚ) = (b : ℚ) := inv_inj.mp hab
-      exact_mod_cast h1
-    rw [Finset.sum_image h_inj]
-    exact hE_sum.symm
 
 /-! ## Case positive leading coefficient -/
 
 /-! ### Helper lemmas for `corollary_7_pos_leading` -/
 
-/-- `IntValued (C D * p)` whenever `D · p` has integer coefficients. The
-witness at `z : ℤ` is `R.eval z` where `R : ℤ[X]` is the integer multiple. -/
-private lemma intValued_C_mul_of_HasIntegralMultiple (D : ℕ) (p : ℚ[X])
-    (hDp : HasIntegralMultiple D p) :
-    IntValued (Polynomial.C (D : ℚ) * p) := by
-  obtain ⟨R, hR⟩ := hDp
-  intro z
-  refine ⟨R.eval z, ?_⟩
-  have h1 : ((R.map (Int.castRingHom ℚ)).eval ((z : ℤ) : ℚ)) =
-      (Polynomial.C (D : ℚ) * p).eval ((z : ℚ)) := by
-    rw [hR]
-  rw [Polynomial.eval_map] at h1
-  have h2 : Polynomial.eval₂ (Int.castRingHom ℚ) ((z : ℤ) : ℚ) R =
-      ((R.eval z : ℤ) : ℚ) := Polynomial.eval₂_at_apply (Int.castRingHom ℚ) z
-  rw [h2] at h1
-  exact h1
-
-/-- `IntValued (C ((h : ℚ)⁻¹) * (C D * p))` whenever `D · p` is integer-valued
-and `h ∣ (D · p).eval z` (as ℤ) for every `z : ℤ`. -/
-private lemma intValued_C_inv_mul (h : ℕ) (hh_pos : 1 ≤ h) (Dp : ℚ[X])
-    (hDp_int : IntValued Dp)
-    (h_dvd : ∀ z : ℤ, (h : ℤ) ∣ intEval Dp hDp_int z) :
-    IntValued (Polynomial.C ((h : ℚ)⁻¹) * Dp) := by
-  intro z
-  obtain ⟨k, hk⟩ := h_dvd z
-  refine ⟨k, ?_⟩
-  -- (k : ℚ) = (Dp.eval z) / h, since Dp.eval z = h · k.
-  have hDpk : (intEval Dp hDp_int z : ℚ) = (h : ℚ) * (k : ℚ) := by
-    have : ((intEval Dp hDp_int z : ℤ) : ℚ) = (((h : ℤ) * k : ℤ) : ℚ) := by
-      rw [hk]
-    push_cast at this; exact this
-  have h_eval := intEval_spec Dp hDp_int z
-  have hh_ne : (h : ℚ) ≠ 0 := by
-    have : (0 : ℚ) < (h : ℚ) := by exact_mod_cast hh_pos
-    exact ne_of_gt this
-  rw [Polynomial.eval_mul, Polynomial.eval_C]
-  -- Goal: (k : ℚ) = (h : ℚ)⁻¹ * Dp.eval (z : ℚ).
-  rw [← h_eval, hDpk]
-  field_simp
-
-/-- **Mahler / finite-differences extension of fixed divisor.** If `q : ℚ[X]` is
-integer-valued and `d ∣ q(n)` for every positive integer `n`, then `d ∣ q(w)` for
-every integer `w`. The proof uses that the `(N+1)`-th forward difference of a
-degree-`N` polynomial vanishes, giving a recurrence that lets us extend
-divisibility from `ℕ_{≥1}` to all of `ℤ`. -/
-private lemma intValued_dvd_extends_to_int (q : ℚ[X]) (hq_int : IntValued q)
-    (d : ℕ)
-    (hdvd_pos : ∀ n : ℕ, 1 ≤ n → (d : ℤ) ∣ intEval q hq_int (n : ℤ)) :
-    ∀ w : ℤ, (d : ℤ) ∣ intEval q hq_int w := by
-  set N : ℕ := q.natDegree
-  -- Step 1: (N+1)-th forward difference recurrence in ℤ at integer points.
-  have h_recur : ∀ y : ℤ,
-      ∑ k ∈ Finset.range (N + 2),
-        ((-1 : ℤ) ^ (N + 1 - k) * ((N + 1).choose k)) •
-          intEval q hq_int (y + (k : ℤ)) = 0 := by
-    intro y
-    -- Apply Polynomial.fwdDiff_iter_eq_zero_of_degree_lt to q.eval at (y : ℚ).
-    have hq_zero : (fwdDiff (1 : ℚ))^[N + 1] (fun x => q.eval x) ((y : ℤ) : ℚ) = 0 := by
-      have hP := Polynomial.fwdDiff_iter_eq_zero_of_degree_lt (P := q) (n := N + 1)
-        (Nat.lt_succ_self _)
-      exact congr_fun hP ((y : ℤ) : ℚ)
-    rw [fwdDiff_iter_eq_sum_shift] at hq_zero
-    -- Each term in ℚ is the cast of an integer term.
-    have hsum_eq :
-        ∑ k ∈ Finset.range (N + 2),
-            ((-1 : ℤ) ^ (N + 1 - k) * ((N + 1).choose k)) •
-              q.eval (((y : ℤ) : ℚ) + k • (1 : ℚ)) =
-        (((∑ k ∈ Finset.range (N + 2),
-            ((-1 : ℤ) ^ (N + 1 - k) * ((N + 1).choose k)) •
-              intEval q hq_int (y + (k : ℤ))) : ℤ) : ℚ) := by
-      rw [Int.cast_sum]
-      apply Finset.sum_congr rfl
-      intro k _
-      have h1 : ((y : ℤ) : ℚ) + k • (1 : ℚ) = ((y + (k : ℤ) : ℤ) : ℚ) := by
-        push_cast; ring
-      rw [h1, ← intEval_spec q hq_int (y + (k : ℤ))]
-      simp only [zsmul_eq_mul, Int.cast_mul, Int.cast_pow, Int.cast_neg,
-        Int.cast_one, Int.cast_natCast]
-    rw [hsum_eq] at hq_zero
-    exact_mod_cast hq_zero
-  -- Step 2: Isolate `intEval q hq_int y` from the recurrence.
-  have h_dvd_smul : ∀ y : ℤ,
-      (∀ k : ℕ, k ∈ Finset.range (N + 1) →
-        (d : ℤ) ∣ intEval q hq_int (y + ((k : ℤ) + 1))) →
-      (d : ℤ) ∣ intEval q hq_int y := by
-    intro y hk_dvd
-    have h_recur_y := h_recur y
-    -- Split sum: k = 0 term and k ≥ 1 terms.
-    rw [Finset.sum_range_succ' _ (N + 1)] at h_recur_y
-    -- Now h_recur_y has form: (sum over k ∈ range (N+1)) + (k=0 term) = 0.
-    -- The (k=0) term: ((-1)^(N+1-0) * (N+1).choose 0) • intEval q hq_int (y + 0).
-    have h_y_simp : intEval q hq_int (y + ((0 : ℕ) : ℤ)) = intEval q hq_int y := by
-      norm_num
-    have h_k_simp : ∀ k : ℕ,
-        intEval q hq_int (y + ((k + 1 : ℕ) : ℤ)) =
-          intEval q hq_int (y + ((k : ℤ) + 1)) := by
-      intro k
-      push_cast
-      rfl
-    -- Rewrite into a uniform form.
-    have h_recur_y' :
-        ∑ k ∈ Finset.range (N + 1),
-            ((-1 : ℤ) ^ (N + 1 - (k + 1)) * ((N + 1).choose (k + 1))) •
-              intEval q hq_int (y + ((k : ℤ) + 1)) +
-        ((-1 : ℤ) ^ (N + 1)) * intEval q hq_int y = 0 := by
-      have := h_recur_y
-      simp only [smul_eq_mul, h_y_simp, Nat.choose_zero_right, Nat.cast_one,
-        mul_one, Nat.sub_zero] at this
-      have hsum_congr :
-          ∑ x ∈ Finset.range (N + 1),
-              (-1 : ℤ) ^ (N + 1 - (x + 1)) * ((N + 1).choose (x + 1)) *
-                intEval q hq_int (y + ((x + 1 : ℕ) : ℤ)) =
-          ∑ k ∈ Finset.range (N + 1),
-              ((-1 : ℤ) ^ (N + 1 - (k + 1)) * ((N + 1).choose (k + 1))) •
-                intEval q hq_int (y + ((k : ℤ) + 1)) := by
-        apply Finset.sum_congr rfl
-        intro k _
-        rw [smul_eq_mul, h_k_simp k]
-      linarith [hsum_congr ▸ this]
-    have h_dvd_sum : (d : ℤ) ∣
-        ∑ k ∈ Finset.range (N + 1),
-          ((-1 : ℤ) ^ (N + 1 - (k + 1)) * ((N + 1).choose (k + 1))) •
-            intEval q hq_int (y + ((k : ℤ) + 1)) := by
-      apply Finset.dvd_sum
-      intro k hk
-      rw [smul_eq_mul]
-      exact dvd_mul_of_dvd_right (hk_dvd k hk) _
-    -- From h_recur_y', (-1)^(N+1) * intEval q hq_int y = -(sum).
-    have h_main : ((-1 : ℤ) ^ (N + 1)) * intEval q hq_int y =
-        - ∑ k ∈ Finset.range (N + 1),
-          ((-1 : ℤ) ^ (N + 1 - (k + 1)) * ((N + 1).choose (k + 1))) •
-            intEval q hq_int (y + ((k : ℤ) + 1)) := by linarith
-    have h_dvd_pow : (d : ℤ) ∣ ((-1 : ℤ) ^ (N + 1)) * intEval q hq_int y := by
-      rw [h_main]
-      exact h_dvd_sum.neg_right
-    -- Multiply by (-1)^(N+1) to extract intEval q hq_int y. ((-1)^(N+1))^2 = 1.
-    have h_sq : ((-1 : ℤ) ^ (N + 1)) * ((-1 : ℤ) ^ (N + 1)) = 1 := by
-      rw [← pow_add, ← two_mul, pow_mul, neg_one_sq, one_pow]
-    have h_recover :
-        ((-1 : ℤ) ^ (N + 1)) * (((-1 : ℤ) ^ (N + 1)) * intEval q hq_int y) =
-          intEval q hq_int y := by
-      rw [← mul_assoc, h_sq, one_mul]
-    rw [← h_recover]
-    exact Dvd.dvd.mul_left h_dvd_pow _
-  -- Step 3: Prove `(d : ℤ) ∣ intEval q hq_int (- (m : ℤ))` by strong induction on m.
-  have h_neg : ∀ m : ℕ, (d : ℤ) ∣ intEval q hq_int (- (m : ℤ)) := by
-    intro m
-    induction m using Nat.strong_induction_on with
-    | _ m ih =>
-      apply h_dvd_smul
-      intro k hk
-      have hk_lt : k < N + 1 := Finset.mem_range.mp hk
-      -- Argument: -m + (k + 1).
-      by_cases h_pos : 1 ≤ -(m : ℤ) + ((k : ℤ) + 1)
-      · -- Argument positive: use hdvd_pos.
-        let n : ℕ := (-(m : ℤ) + ((k : ℤ) + 1)).toNat
-        have hn : (n : ℤ) = -(m : ℤ) + ((k : ℤ) + 1) :=
-          Int.toNat_of_nonneg (by linarith)
-        have hn_pos : 1 ≤ n := by
-          have h_one_le : (1 : ℤ) ≤ (n : ℤ) := by rw [hn]; exact h_pos
-          exact_mod_cast h_one_le
-        rw [show (-(m : ℤ) + ((k : ℤ) + 1) : ℤ) = (n : ℤ) from hn.symm]
-        exact hdvd_pos n hn_pos
-      · -- Argument ≤ 0: write as -(j : ℤ) for some j < m.
-        push Not at h_pos
-        let j : ℕ := ((m : ℤ) - ((k : ℤ) + 1)).toNat
-        have h_nonneg : 0 ≤ ((m : ℤ) - ((k : ℤ) + 1)) := by linarith
-        have hj_cast : (j : ℤ) = (m : ℤ) - ((k : ℤ) + 1) :=
-          Int.toNat_of_nonneg h_nonneg
-        have hj_eq : -(m : ℤ) + ((k : ℤ) + 1) = -(j : ℤ) := by
-          rw [hj_cast]; ring
-        have hj_lt : j < m := by
-          have hjm : (j : ℤ) < (m : ℤ) := by rw [hj_cast]; linarith
-          exact_mod_cast hjm
-        rw [hj_eq]
-        exact ih j hj_lt
-  -- Step 4: Conclude for arbitrary w : ℤ.
-  intro w
-  by_cases hw_pos : 1 ≤ w
-  · -- w ≥ 1: directly from hdvd_pos.
-    let n : ℕ := w.toNat
-    have hn : (n : ℤ) = w := Int.toNat_of_nonneg (by linarith)
-    have hn_pos : 1 ≤ n := by
-      have h_one_le : (1 : ℤ) ≤ (n : ℤ) := by rw [hn]; exact hw_pos
-      exact_mod_cast h_one_le
-    rw [show w = (n : ℤ) from hn.symm]
-    exact hdvd_pos n hn_pos
-  · -- w ≤ 0: use h_neg.
-    push Not at hw_pos
-    let m : ℕ := (-w).toNat
-    have hm : (m : ℤ) = -w := Int.toNat_of_nonneg (by linarith)
-    have hw_eq : w = -(m : ℤ) := by linarith
-    rw [hw_eq]
-    exact h_neg m
-
 set_option maxHeartbeats 800000 in
 -- Needed for the final positive-leading reduction and fixed-divisor argument.
-/-- **Corollary 7, positive-leading case.** For `p` with positive leading
-coefficient, `A_p` is strongly complete.
-
-Reduction (uniform in `natDegree p`): scale to `q := D·p/h` where `D` is the
-common denominator of `p`'s coefficients and `h := gcd { (D·p)(n) : n ∈ ℤ }`,
-making `q` integer-valued, fixed-divisor-free, and positive-leading. For each
-`m`, take `M := (D·m - 1) / h, r := D·m - h·M ∈ {1, …, h}` (Euclidean
-division), then apply `theorem_1` to `q` with `α := (r : ℚ) / D`. The
-identity `∑ (p(n_i) + 1/n_i) = (h/D) ∑ q(n_i) + ∑ 1/n_i = hM/D + r/D = m`
-recovers the imageSet form. -/
-theorem corollary_7_pos_leading (p : ℚ[X])
-    (h_lead_pos : 0 < p.leadingCoeff) :
-    IsStronglyComplete (imageSet p) := by
-  classical
-  intro B
-  rw [Filter.eventually_atTop]
-  -- Step 1: Choose D from `exists_integral_multiple`. Get IntValued (C D * p).
-  obtain ⟨D, hD_pos, hDp_mult⟩ := exists_integral_multiple p
-  set Dp : ℚ[X] := Polynomial.C (D : ℚ) * p with hDp_def
-  have hD_ne_q : (D : ℚ) ≠ 0 := by
-    have : (0 : ℚ) < (D : ℚ) := by exact_mod_cast hD_pos
-    exact ne_of_gt this
-  have hDp_int : IntValued Dp :=
-    intValued_C_mul_of_HasIntegralMultiple D p hDp_mult
-  -- Dp.leadingCoeff = D * p.leadingCoeff > 0.
-  have hDp_lead_pos : 0 < Dp.leadingCoeff := by
-    rw [hDp_def, Polynomial.leadingCoeff_mul, Polynomial.leadingCoeff_C]
-    have hD_pos_q : (0 : ℚ) < (D : ℚ) := by exact_mod_cast hD_pos
-    exact mul_pos hD_pos_q h_lead_pos
-  -- Dp.natDegree = p.natDegree.
-  have hDp_natDegree : Dp.natDegree = p.natDegree := by
-    rw [hDp_def]
-    exact Polynomial.natDegree_C_mul hD_ne_q
-  -- Step 2: Extract h := gcd of (Dp.eval z : ℤ) for z ∈ ℤ via Ideal.span.
-  set valSet : Set ℤ := { z : ℤ | ∃ w : ℤ, z = intEval Dp hDp_int w } with hvalSet_def
-  set I : Ideal ℤ := Ideal.span valSet with hI_def
-  have hI_principal : Submodule.IsPrincipal I := IsPrincipalIdealRing.principal I
-  set z₀ : ℤ := Submodule.IsPrincipal.generator I with hz₀_def
-  set h : ℕ := z₀.natAbs with hh_def
-  have hI_span : Ideal.span ({z₀} : Set ℤ) = I :=
-    Submodule.IsPrincipal.span_singleton_generator I
-  -- Each value Dp.eval(w) is in valSet, hence in I.
-  have h_val_in_I : ∀ w : ℤ, intEval Dp hDp_int w ∈ I := fun w =>
-    Ideal.subset_span ⟨w, rfl⟩
-  -- Eventually positive: since Dp has positive leading coeff and integer values,
-  -- some value is positive (giving a positive ideal element, hence h ≥ 1).
-  have h_some_pos : ∃ w : ℤ, 0 < intEval Dp hDp_int w := by
-    set Dpr : ℝ[X] := Dp.map (algebraMap ℚ ℝ) with hDpr_def
-    have h_inj : Function.Injective ((algebraMap ℚ ℝ) : ℚ →+* ℝ) :=
-      (algebraMap ℚ ℝ).injective
-    have hDpr_lead : (0 : ℝ) < Dpr.leadingCoeff := by
-      rw [hDpr_def, Polynomial.leadingCoeff_map_of_injective h_inj]
-      have : (0 : ℝ) < (Dp.leadingCoeff : ℝ) := by exact_mod_cast hDp_lead_pos
-      simpa [algebraMap] using this
-    by_cases hDp_const : Dp.natDegree = 0
-    · -- Dp = C c for some c. Since lc > 0, c > 0.
-      have hpC := Polynomial.eq_C_of_natDegree_eq_zero hDp_const
-      have hlc : Dp.leadingCoeff = Dp.coeff 0 := by
-        rw [Polynomial.leadingCoeff, hDp_const]
-      have hc_pos : 0 < Dp.coeff 0 := hlc ▸ hDp_lead_pos
-      refine ⟨0, ?_⟩
-      have h_eval : Dp.eval ((0 : ℤ) : ℚ) = Dp.coeff 0 := by
-        rw [hpC]; simp
-      have h_intEval := intEval_spec Dp hDp_int 0
-      rw [h_eval] at h_intEval
-      have h_pos_q : (0 : ℚ) < ((intEval Dp hDp_int 0 : ℤ) : ℚ) := by
-        rw [h_intEval]; exact hc_pos
-      exact_mod_cast h_pos_q
-    · -- Dp.natDegree ≥ 1. Take w large.
-      have hd_pos : 0 < Dp.natDegree := Nat.pos_of_ne_zero hDp_const
-      have hDpr_deg_pos : 0 < Dpr.degree := by
-        have hnat : 0 < Dpr.natDegree := by
-          rw [hDpr_def, Polynomial.natDegree_map_eq_of_injective h_inj]
-          exact hd_pos
-        exact Polynomial.natDegree_pos_iff_degree_pos.mp hnat
-      have h_tendsto : Filter.Tendsto (fun x : ℝ => Dpr.eval x) Filter.atTop Filter.atTop :=
-        Polynomial.tendsto_atTop_of_leadingCoeff_nonneg Dpr hDpr_deg_pos hDpr_lead.le
-      obtain ⟨N0, hN0⟩ := Filter.tendsto_atTop_atTop.mp h_tendsto 1
-      set w : ℕ := Nat.ceil (max N0 0) + 1 with hw_def
-      have hw_real_ge_N0 : N0 ≤ (w : ℝ) := by
-        have h1 : N0 ≤ max N0 0 := le_max_left _ _
-        have h2 : (max N0 0) ≤ (Nat.ceil (max N0 0) : ℝ) := Nat.le_ceil _
-        have h3 : ((Nat.ceil (max N0 0) : ℕ) : ℝ) ≤ (w : ℝ) := by
-          rw [hw_def]; push_cast; linarith
-        linarith
-      have h_eval_real : 1 ≤ Dpr.eval (w : ℝ) := hN0 _ hw_real_ge_N0
-      have h_eval_cast : Dpr.eval (w : ℝ) = ((Dp.eval (w : ℚ) : ℚ) : ℝ) := by
-        rw [hDpr_def]
-        have h1 : ((w : ℕ) : ℝ) = (algebraMap ℚ ℝ) ((w : ℕ) : ℚ) := by
-          simp [algebraMap]
-        rw [h1, Polynomial.eval_map_apply]; simp [algebraMap]
-      have h_eval_q : 1 ≤ Dp.eval ((w : ℕ) : ℚ) := by
-        have : ((1 : ℚ) : ℝ) ≤ ((Dp.eval ((w : ℕ) : ℚ) : ℚ) : ℝ) := by
-          rw [show ((1 : ℚ) : ℝ) = (1 : ℝ) by norm_num, ← h_eval_cast]; exact h_eval_real
-        exact_mod_cast this
-      refine ⟨(w : ℤ), ?_⟩
-      have h_intEval := intEval_spec Dp hDp_int (w : ℤ)
-      have h_cast_eq : ((w : ℤ) : ℚ) = ((w : ℕ) : ℚ) := by push_cast; rfl
-      rw [h_cast_eq] at h_intEval
-      have h_pos_q : (0 : ℚ) < ((intEval Dp hDp_int (w : ℤ) : ℤ) : ℚ) := by
-        rw [h_intEval]; linarith
-      exact_mod_cast h_pos_q
-  obtain ⟨w_pos, hw_pos⟩ := h_some_pos
-  have hI_ne_bot : I ≠ ⊥ := by
-    intro h_bot
-    have hmem : intEval Dp hDp_int w_pos ∈ (⊥ : Ideal ℤ) := by
-      rw [← h_bot]; exact h_val_in_I w_pos
-    rw [Ideal.mem_bot] at hmem
-    omega
-  have hz₀_ne : z₀ ≠ 0 := by
-    intro hz0
-    apply hI_ne_bot
-    rw [Submodule.IsPrincipal.eq_bot_iff_generator_eq_zero, ← hz₀_def]
-    exact hz0
-  have hh_pos : 1 ≤ h := by
-    have : 0 < h := Int.natAbs_pos.mpr hz₀_ne
-    omega
-  have hh_pos_q : (0 : ℚ) < (h : ℚ) := by exact_mod_cast hh_pos
-  have hh_ne_q : (h : ℚ) ≠ 0 := ne_of_gt hh_pos_q
-  -- h ∣ Dp.eval w (as ℤ) for every w.
-  have hh_dvd : ∀ w : ℤ, (h : ℤ) ∣ intEval Dp hDp_int w := by
-    intro w
-    have hmem : intEval Dp hDp_int w ∈ I := h_val_in_I w
-    rw [← hI_span, Ideal.mem_span_singleton] at hmem
-    rw [hh_def, Int.natAbs_dvd]
-    exact hmem
-  -- Step 3: Define q := C ((h : ℚ)⁻¹) * Dp.
-  set q : ℚ[X] := Polynomial.C ((h : ℚ)⁻¹) * Dp with hq_def
-  have hq_int : IntValued q := intValued_C_inv_mul h hh_pos Dp hDp_int hh_dvd
-  -- q.natDegree = p.natDegree.
-  have hh_inv_ne : ((h : ℚ)⁻¹) ≠ 0 := by
-    rw [ne_eq, inv_eq_zero]; exact hh_ne_q
-  have hq_natDegree : q.natDegree = p.natDegree := by
-    rw [hq_def, Polynomial.natDegree_C_mul hh_inv_ne, hDp_natDegree]
-  -- q.leadingCoeff = (D / h) * p.leadingCoeff > 0.
-  have hq_lead_pos : 0 < q.leadingCoeff := by
-    rw [hq_def, Polynomial.leadingCoeff_mul, Polynomial.leadingCoeff_C]
-    have h_inv_pos : (0 : ℚ) < (h : ℚ)⁻¹ := inv_pos.mpr hh_pos_q
-    exact mul_pos h_inv_pos hDp_lead_pos
-  -- q.eval = Dp.eval / h.
-  have hq_eval : ∀ z : ℚ, q.eval z = Dp.eval z / (h : ℚ) := by
-    intro z
-    rw [hq_def, Polynomial.eval_mul, Polynomial.eval_C]
-    field_simp
-  -- For w ∈ ℤ, intEval q hq_int w * h = intEval Dp hDp_int w (as ℤ).
-  have hq_intEval : ∀ w : ℤ,
-      (h : ℤ) * intEval q hq_int w = intEval Dp hDp_int w := by
-    intro w
-    have h1 := intEval_spec q hq_int w
-    have h2 := intEval_spec Dp hDp_int w
-    have h3 : (((h : ℤ) * intEval q hq_int w : ℤ) : ℚ) =
-        ((intEval Dp hDp_int w : ℤ) : ℚ) := by
-      push_cast
-      rw [h1, hq_eval, h2]
-      field_simp
-    exact_mod_cast h3
-  -- Step 4: NoFixedDivisor q.
-  have hq_no_fixed : NoFixedDivisor q hq_int := by
-    intro d hd hdvd
-    -- If d ∣ q.eval n for all n ≥ 1, then by Mahler/finite-differences, d ∣ q.eval z
-    -- for all z ∈ ℤ. Then (d * h) ∣ Dp.eval z for all z, so I ⊆ ⟨d*h⟩, hence d*h ∣ z₀,
-    -- but |z₀| = h, forcing d ∣ 1, contradicting d ≥ 2.
-    -- Mahler / finite-differences extension of fixed divisor from ℕ_{≥1} to ℤ.
-    have hdvd_all : ∀ w : ℤ, (d : ℤ) ∣ intEval q hq_int w :=
-      intValued_dvd_extends_to_int q hq_int d hdvd
-    -- Now (d * h : ℤ) ∣ Dp.eval w for all w.
-    have hdh_dvd_all : ∀ w : ℤ, ((d : ℤ) * (h : ℤ)) ∣ intEval Dp hDp_int w := by
-      intro w
-      rw [← hq_intEval w]
-      obtain ⟨k, hk⟩ := hdvd_all w
-      refine ⟨k, ?_⟩
-      rw [hk]; ring
-    have hI_le : I ≤ Ideal.span ({(d : ℤ) * (h : ℤ)} : Set ℤ) := by
-      rw [hI_def]
-      apply Ideal.span_le.mpr
-      intro x hx
-      obtain ⟨w, hx_eq⟩ := hx
-      change x ∈ Ideal.span ({(d : ℤ) * (h : ℤ)} : Set ℤ)
-      rw [Ideal.mem_span_singleton, hx_eq]
-      exact hdh_dvd_all w
-    have hz₀_mem_I : z₀ ∈ I := Submodule.IsPrincipal.generator_mem I
-    have hdh_dvd_z₀ : ((d : ℤ) * (h : ℤ)) ∣ z₀ := by
-      have hz_in : z₀ ∈ Ideal.span ({(d : ℤ) * (h : ℤ)} : Set ℤ) := hI_le hz₀_mem_I
-      rwa [Ideal.mem_span_singleton] at hz_in
-    have hh_pos_int : (0 : ℤ) < (h : ℤ) := by exact_mod_cast hh_pos
-    have hd_ge_two_int : (2 : ℤ) ≤ (d : ℤ) := by exact_mod_cast hd
-    rcases Int.natAbs_eq z₀ with hpos | hneg
-    · have hz_eq : z₀ = (h : ℤ) := by rw [hpos, hh_def]
-      rw [hz_eq] at hdh_dvd_z₀
-      rcases hdh_dvd_z₀ with ⟨k, hk⟩
-      have hh_ne_int : (h : ℤ) ≠ 0 := ne_of_gt hh_pos_int
-      have hk' : (1 : ℤ) = d * k := by
-        have : (h : ℤ) * 1 = (h : ℤ) * (d * k) := by linarith
-        exact mul_left_cancel₀ hh_ne_int this
-      have hd_dvd_one : (d : ℤ) ∣ 1 := ⟨k, hk'⟩
-      have h_le : (d : ℤ) ≤ 1 := Int.le_of_dvd (by norm_num) hd_dvd_one
-      omega
-    · have hz_eq : z₀ = -(h : ℤ) := by rw [hneg, hh_def]
-      rw [hz_eq] at hdh_dvd_z₀
-      have hdh_dvd_h : ((d : ℤ) * (h : ℤ)) ∣ (h : ℤ) := by
-        rcases hdh_dvd_z₀ with ⟨k, hk⟩
-        refine ⟨-k, ?_⟩; linarith
-      rcases hdh_dvd_h with ⟨k, hk⟩
-      have hh_ne_int : (h : ℤ) ≠ 0 := ne_of_gt hh_pos_int
-      have hk' : (1 : ℤ) = d * k := by
-        have : (h : ℤ) * 1 = (h : ℤ) * (d * k) := by linarith
-        exact mul_left_cancel₀ hh_ne_int this
-      have hd_dvd_one : (d : ℤ) ∣ 1 := ⟨k, hk'⟩
-      have h_le : (d : ℤ) ≤ 1 := Int.le_of_dvd (by norm_num) hd_dvd_one
-      omega
-  -- Step 5: Choose L with two properties:
-  --   (a) for n > L, p.eval n + 1/n ∉ B;
-  --   (b) for n₁, n₂ > L, p.eval n₁ + 1/n₁ = p.eval n₂ + 1/n₂ → n₁ = n₂.
-  have hL_exists : ∃ L : ℕ, 1 ≤ L ∧
-      (∀ n : ℕ, L < n → p.eval (n : ℚ) + 1 / (n : ℚ) ∉ B) ∧
-      (∀ n₁ n₂ : ℕ, L < n₁ → L < n₂ →
-        p.eval (n₁ : ℚ) + 1 / (n₁ : ℚ) = p.eval (n₂ : ℚ) + 1 / (n₂ : ℚ) → n₁ = n₂) := by
-    by_cases hd : p.natDegree = 0
-    case pos =>
-      -- p = C c, value c + 1/n. Take L > all bad denominators.
-      have hpC := Polynomial.eq_C_of_natDegree_eq_zero hd
-      have hlc : p.leadingCoeff = p.coeff 0 := by
-        rw [Polynomial.leadingCoeff, hd]
-      set c : ℚ := p.coeff 0 with hc_def
-      have hc_pos : 0 < c := hlc ▸ h_lead_pos
-      have h_eval_const : ∀ z : ℚ, p.eval z = c := by
-        intro z; rw [hpC]; simp
-      let bad_n : ℚ → ℕ := fun b => (b - c).den
-      let bad_set : Finset ℕ := B.image bad_n
-      let L : ℕ := max 1 (bad_set.sup id + 1)
-      refine ⟨L, le_max_left _ _, ?_, ?_⟩
-      · intro n hn hb
-        rw [h_eval_const] at hb
-        have hn_pos : 0 < n := by
-          have : 1 ≤ n := by
-            have h_le_max : 1 ≤ L := le_max_left _ _
-            omega
-          omega
-        have hn_pos_q : (0 : ℚ) < (n : ℚ) := by exact_mod_cast hn_pos
-        set b' : ℚ := c + 1 / (n : ℚ) with hb'_def
-        have hb'_mem : b' ∈ B := hb
-        have h_b'_minus_c : b' - c = 1 / (n : ℚ) := by rw [hb'_def]; ring
-        have h_den : (b' - c).den = n := by
-          rw [h_b'_minus_c, one_div]
-          exact Rat.inv_natCast_den_of_pos hn_pos
-        have h_b'_in_bad : bad_n b' ∈ bad_set := Finset.mem_image.mpr ⟨b', hb'_mem, rfl⟩
-        have h_bad_eq : bad_n b' = n := h_den
-        have h_n_le_sup : n ≤ bad_set.sup id := by
-          rw [← h_bad_eq]
-          exact Finset.le_sup (f := id) h_b'_in_bad
-        have h_L_lb : bad_set.sup id + 1 ≤ L := le_max_right _ _
-        omega
-      · intro n₁ n₂ hn₁ hn₂ h_eq
-        rw [h_eval_const, h_eval_const] at h_eq
-        have h1 : (1 : ℚ) / (n₁ : ℚ) = 1 / (n₂ : ℚ) := by linarith
-        have hn₁_pos : 0 < n₁ := by
-          have : 1 ≤ n₁ := by
-            have : 1 ≤ L := le_max_left _ _
-            omega
-          omega
-        have hn₂_pos : 0 < n₂ := by
-          have : 1 ≤ n₂ := by
-            have : 1 ≤ L := le_max_left _ _
-            omega
-          omega
-        have hn₁_pos_q : (0 : ℚ) < (n₁ : ℚ) := by exact_mod_cast hn₁_pos
-        have hn₂_pos_q : (0 : ℚ) < (n₂ : ℚ) := by exact_mod_cast hn₂_pos
-        rw [one_div, one_div, inv_inj] at h1
-        exact_mod_cast h1
-    case neg =>
-      -- natDegree p ≥ 1. p.eval n + 1/n → ∞.
-      have hd_pos : 0 < p.natDegree := Nat.pos_of_ne_zero hd
-      have hp_ne : p ≠ 0 := by
-        intro hpz; rw [hpz, Polynomial.leadingCoeff_zero] at h_lead_pos
-        exact lt_irrefl _ h_lead_pos
-      set pr : ℝ[X] := p.map (algebraMap ℚ ℝ) with hpr_def
-      have h_inj_qr : Function.Injective ((algebraMap ℚ ℝ) : ℚ →+* ℝ) :=
-        (algebraMap ℚ ℝ).injective
-      have hpr_lead : (0 : ℝ) < pr.leadingCoeff := by
-        rw [hpr_def, Polynomial.leadingCoeff_map_of_injective h_inj_qr]
-        have : (0 : ℝ) < (p.leadingCoeff : ℝ) := by exact_mod_cast h_lead_pos
-        simpa [algebraMap] using this
-      have hpr_natDeg_pos : 0 < pr.natDegree := by
-        rw [hpr_def, Polynomial.natDegree_map_eq_of_injective h_inj_qr]
-        exact hd_pos
-      have hpr_deg_pos : 0 < pr.degree :=
-        Polynomial.natDegree_pos_iff_degree_pos.mp hpr_natDeg_pos
-      have h_tendsto : Filter.Tendsto (fun x : ℝ => pr.eval x) Filter.atTop Filter.atTop :=
-        Polynomial.tendsto_atTop_of_leadingCoeff_nonneg pr hpr_deg_pos hpr_lead.le
-      set Bmax : ℝ :=
-        if hB : B.Nonempty then
-          ((B.image fun b : ℚ => (b : ℝ)).max' (Finset.Nonempty.image hB _))
-        else 0
-      obtain ⟨N₀, hN₀⟩ := Filter.tendsto_atTop_atTop.mp h_tendsto (Bmax + 2)
-      -- Strict monotonicity threshold via derivative bound.
-      -- We seek N₁ such that pr.derivative.eval x ≥ pr.leadingCoeff/2 for x ≥ N₁.
-      set c_half : ℝ := pr.leadingCoeff / 2 with hc_half_def
-      have hc_half_pos : 0 < c_half := by rw [hc_half_def]; linarith
-      have h_deriv_natDeg : pr.derivative.natDegree = pr.natDegree - 1 := by
-        rw [show pr.derivative = (Polynomial.hasseDeriv 1) pr from
-              (Polynomial.hasseDeriv_one' pr).symm]
-        exact Polynomial.natDegree_hasseDeriv pr 1
-      have h_deriv_lb : ∃ N₁ : ℝ, ∀ x ≥ N₁, c_half ≤ pr.derivative.eval x := by
-        by_cases h_nd1 : pr.natDegree = 1
-        · -- pr.derivative is the constant pr.leadingCoeff.
-          refine ⟨0, fun x _ => ?_⟩
-          have hd_natDeg : pr.derivative.natDegree = 0 := by
-            rw [h_deriv_natDeg, h_nd1]
-          have h_pr_deriv_C : pr.derivative = Polynomial.C pr.derivative.leadingCoeff := by
-            have := Polynomial.eq_C_of_natDegree_eq_zero hd_natDeg
-            convert this using 1
-            rw [Polynomial.leadingCoeff, hd_natDeg]
-          have h_lead_eq : pr.derivative.leadingCoeff = pr.leadingCoeff := by
-            rw [Polynomial.leadingCoeff, hd_natDeg, Polynomial.coeff_derivative,
-                Polynomial.leadingCoeff, h_nd1]
-            ring
-          rw [h_pr_deriv_C, Polynomial.eval_C, h_lead_eq, hc_half_def]
-          linarith
-        · -- pr.natDegree ≥ 2; use tendsto.
-          have h_nd_ge_two : 2 ≤ pr.natDegree := by omega
-          have h_deriv_natDeg_pos : 0 < pr.derivative.natDegree := by
-            rw [h_deriv_natDeg]; omega
-          have h_deriv_deg_pos : 0 < pr.derivative.degree :=
-            Polynomial.natDegree_pos_iff_degree_pos.mp h_deriv_natDeg_pos
-          have h_deriv_lead_pos : 0 < pr.derivative.leadingCoeff := by
-            rw [Polynomial.leadingCoeff, h_deriv_natDeg, Polynomial.coeff_derivative]
-            have h1 : pr.natDegree - 1 + 1 = pr.natDegree := by omega
-            rw [h1, Polynomial.coeff_natDegree]
-            have h2 : (0 : ℝ) < ((pr.natDegree - 1 : ℕ) : ℝ) + 1 := by
-              have : (0 : ℝ) ≤ ((pr.natDegree - 1 : ℕ) : ℝ) := by
-                exact_mod_cast Nat.zero_le _
-              linarith
-            exact mul_pos hpr_lead h2
-          have h_deriv_t : Filter.Tendsto (fun x : ℝ => pr.derivative.eval x)
-              Filter.atTop Filter.atTop :=
-            Polynomial.tendsto_atTop_of_leadingCoeff_nonneg pr.derivative
-              h_deriv_deg_pos h_deriv_lead_pos.le
-          obtain ⟨N₁, hN₁⟩ := Filter.tendsto_atTop_atTop.mp h_deriv_t c_half
-          exact ⟨N₁, hN₁⟩
-      obtain ⟨N₁, hN₁⟩ := h_deriv_lb
-      -- For n₁, n₂ > L (with L large enough), the strict comparison holds.
-      -- We need L ≥ ⌈max N₀ 0⌉ + 1 (for the avoid part)
-      --        L ≥ ⌈max N₁ 0⌉ + 1 (so [L, ∞) ⊂ [N₁, ∞), where deriv ≥ c_half)
-      --        L ≥ ⌈1/c_half⌉ + 1 (so for n₁, n₂ > L, n₁ * n₂ > 1/c_half, hence
-      --           c_half * (n₂ - n₁) > (n₂ - n₁)/(n₁ n₂) = 1/n₁ - 1/n₂).
-      let L : ℕ := max (max 1 (Nat.ceil (max N₀ 0) + 1))
-                       (max (Nat.ceil (max N₁ 0) + 1) (Nat.ceil (1/c_half) + 1))
-      refine ⟨L, ?_, ?_, ?_⟩
-      · -- 1 ≤ L
-        have h1 : 1 ≤ max 1 (Nat.ceil (max N₀ 0) + 1) := le_max_left _ _
-        have h2 : max 1 (Nat.ceil (max N₀ 0) + 1) ≤ L := le_max_left _ _
-        omega
-      · intro n hn hb
-        have h_part1 : max 1 (Nat.ceil (max N₀ 0) + 1) ≤ L := le_max_left _ _
-        have hn_ge : (Nat.ceil (max N₀ 0) + 1) ≤ n := by
-          have h_max_right : Nat.ceil (max N₀ 0) + 1 ≤ max 1 (Nat.ceil (max N₀ 0) + 1) :=
-            le_max_right _ _
-          omega
-        have hn_pos : 0 < n := by
-          have h1L : 1 ≤ max 1 (Nat.ceil (max N₀ 0) + 1) := le_max_left _ _
-          omega
-        have h1 : (Nat.ceil (max N₀ 0) : ℝ) ≥ N₀ := by
-          have hN0_le_max : N₀ ≤ max N₀ 0 := le_max_left _ _
-          have h_le_ceil : (max N₀ 0) ≤ (Nat.ceil (max N₀ 0) : ℝ) := Nat.le_ceil _
-          linarith
-        have h2 : N₀ ≤ (n : ℝ) := by
-          have : (Nat.ceil (max N₀ 0) + 1 : ℕ) ≤ n := hn_ge
-          have h3 : ((Nat.ceil (max N₀ 0) + 1 : ℕ) : ℝ) ≤ (n : ℝ) := by exact_mod_cast this
-          push_cast at h3
-          linarith
-        have h_eval_real : Bmax + 2 ≤ pr.eval (n : ℝ) := hN₀ _ h2
-        have h_eval_cast : pr.eval ((n : ℕ) : ℝ) = ((p.eval ((n : ℕ) : ℚ) : ℚ) : ℝ) := by
-          rw [hpr_def]
-          have h1 : ((n : ℕ) : ℝ) = (algebraMap ℚ ℝ) ((n : ℕ) : ℚ) := by simp [algebraMap]
-          rw [h1, Polynomial.eval_map_apply]; simp [algebraMap]
-        have h_p_eval_real : Bmax + 2 ≤ ((p.eval ((n : ℕ) : ℚ) : ℚ) : ℝ) := by
-          rw [← h_eval_cast]; exact h_eval_real
-        set v_p : ℚ := Polynomial.eval ((n : ℕ) : ℚ) p with hv_p_def
-        set v_inv : ℚ := 1 / ((n : ℕ) : ℚ) with hv_inv_def
-        have h_p_eval_real' : Bmax + 2 ≤ (v_p : ℝ) := h_p_eval_real
-        have hb_le_Bmax : ((v_p + v_inv : ℚ) : ℝ) ≤ Bmax := by
-          have hB_ne : B.Nonempty := ⟨_, hb⟩
-          simp only [Bmax]
-          rw [dif_pos hB_ne]
-          apply Finset.le_max'
-          simp only [Finset.mem_image]
-          exact ⟨_, hb, rfl⟩
-        have h1_le : (v_inv : ℝ) ≤ 1 := by
-          have hn_pos_q : (0 : ℚ) < ((n : ℕ) : ℚ) := by exact_mod_cast hn_pos
-          have h_q_le : v_inv ≤ 1 := by
-            rw [hv_inv_def, div_le_one hn_pos_q]
-            have : 1 ≤ (n : ℕ) := hn_pos
-            exact_mod_cast this
-          exact_mod_cast h_q_le
-        have h_inv_pos : 0 ≤ (v_inv : ℝ) := by
-          have hn_pos_q : (0 : ℚ) < ((n : ℕ) : ℚ) := by exact_mod_cast hn_pos
-          have : (0 : ℚ) ≤ v_inv := by rw [hv_inv_def]; positivity
-          exact_mod_cast this
-        have h_split : ((v_p + v_inv : ℚ) : ℝ) = (v_p : ℝ) + (v_inv : ℝ) := by push_cast; ring
-        rw [h_split] at hb_le_Bmax
-        linarith
-      · -- Injectivity for n > L, nonconstant case.
-        -- For a < b, both > L, we show p.eval a + 1/a ≠ p.eval b + 1/b.
-        -- Mean-value gives pr.eval b - pr.eval a ≥ c_half * (b - a).
-        -- Meanwhile 1/a - 1/b = (b - a)/(a * b), and a * b > 1/c_half so
-        -- 1/(a * b) < c_half, hence (b - a)/(a * b) < c_half * (b - a).
-        -- Therefore pr.eval a + 1/a < pr.eval b + 1/b, contradicting equality.
-        have hL_lb_N₁ : (Nat.ceil (max N₁ 0) + 1) ≤ L := by
-          have h1 : Nat.ceil (max N₁ 0) + 1 ≤
-              max (Nat.ceil (max N₁ 0) + 1) (Nat.ceil (1/c_half) + 1) := le_max_left _ _
-          have h2 : max (Nat.ceil (max N₁ 0) + 1) (Nat.ceil (1/c_half) + 1) ≤ L := le_max_right _ _
-          omega
-        have hL_lb_inv : (Nat.ceil (1/c_half) + 1) ≤ L := by
-          have h1 : Nat.ceil (1/c_half) + 1 ≤
-              max (Nat.ceil (max N₁ 0) + 1) (Nat.ceil (1/c_half) + 1) := le_max_right _ _
-          have h2 : max (Nat.ceil (max N₁ 0) + 1) (Nat.ceil (1/c_half) + 1) ≤ L := le_max_right _ _
-          omega
-        have hL_lb_one : 1 ≤ L := by
-          have h1 : 1 ≤ max 1 (Nat.ceil (max N₀ 0) + 1) := le_max_left _ _
-          have h2 : max 1 (Nat.ceil (max N₀ 0) + 1) ≤ L := le_max_left _ _
-          omega
-        -- Helper: for a < b, both > L, evaluation values differ.
-        have helper : ∀ a b : ℕ, L < a → L < b → a < b →
-            p.eval ((a : ℕ) : ℚ) + 1 / ((a : ℕ) : ℚ) ≠
-              p.eval ((b : ℕ) : ℚ) + 1 / ((b : ℕ) : ℚ) := by
-          intro a b ha hb hab heq
-          have ha_pos : 1 ≤ a := by omega
-          have hb_pos : 1 ≤ b := by omega
-          have ha_real_pos : (0 : ℝ) < (a : ℝ) := by exact_mod_cast ha_pos
-          have hb_real_pos : (0 : ℝ) < (b : ℝ) := by exact_mod_cast hb_pos
-          have ha_le_b_real : (a : ℝ) ≤ (b : ℝ) := by exact_mod_cast hab.le
-          have h_ceil_ge_N₁ : (Nat.ceil (max N₁ 0) : ℝ) ≥ N₁ := by
-            have h1 : N₁ ≤ max N₁ 0 := le_max_left _ _
-            have h2 : (max N₁ 0) ≤ (Nat.ceil (max N₁ 0) : ℝ) := Nat.le_ceil _
-            linarith
-          have h_a_ge_N₁ : N₁ ≤ (a : ℝ) := by
-            have h1 : (Nat.ceil (max N₁ 0) + 1 : ℕ) ≤ a := by omega
-            have h2 : ((Nat.ceil (max N₁ 0) + 1 : ℕ) : ℝ) ≤ (a : ℝ) := by exact_mod_cast h1
-            push_cast at h2
-            linarith
-          have h_b_ge_N₁ : N₁ ≤ (b : ℝ) := by
-            have h1 : (Nat.ceil (max N₁ 0) + 1 : ℕ) ≤ b := by omega
-            have h2 : ((Nat.ceil (max N₁ 0) + 1 : ℕ) : ℝ) ≤ (b : ℝ) := by exact_mod_cast h1
-            push_cast at h2
-            linarith
-          have h_deriv_lb_real : ∀ x ∈ interior (Set.Ici N₁),
-              c_half ≤ Polynomial.eval x pr.derivative := by
-            intro x hx
-            simp only [interior_Ici, Set.mem_Ioi] at hx
-            exact hN₁ x hx.le
-          have h_pr_diffOn_int : DifferentiableOn ℝ (fun x : ℝ => pr.eval x)
-              (interior (Set.Ici N₁)) := pr.differentiable.differentiableOn
-          have h_pr_contOn : ContinuousOn (fun x : ℝ => pr.eval x) (Set.Ici N₁) :=
-            pr.continuous.continuousOn
-          have h_deriv_eq : ∀ x : ℝ, deriv (fun x : ℝ => pr.eval x) x = pr.derivative.eval x :=
-            fun x => pr.deriv
-          -- Mean-value: c_half * (b - a) ≤ pr.eval b - pr.eval a.
-          have h_mvt : c_half * ((b : ℝ) - (a : ℝ)) ≤
-              pr.eval (b : ℝ) - pr.eval (a : ℝ) := by
-            apply (convex_Ici N₁).mul_sub_le_image_sub_of_le_deriv
-                h_pr_contOn h_pr_diffOn_int
-            · intro x hx
-              rw [h_deriv_eq]
-              exact h_deriv_lb_real x hx
-            · exact h_a_ge_N₁
-            · exact h_b_ge_N₁
-            · exact ha_le_b_real
-          -- Cast heq to ℝ.
-          have h_eq_real : pr.eval (a : ℝ) + 1/(a : ℝ) = pr.eval (b : ℝ) + 1/(b : ℝ) := by
-            have h_eval_cast_a : pr.eval ((a : ℕ) : ℝ) = ((p.eval ((a : ℕ) : ℚ) : ℚ) : ℝ) := by
-              rw [hpr_def]
-              have h1 : ((a : ℕ) : ℝ) = (algebraMap ℚ ℝ) ((a : ℕ) : ℚ) := by simp [algebraMap]
-              rw [h1, Polynomial.eval_map_apply]; simp [algebraMap]
-            have h_eval_cast_b : pr.eval ((b : ℕ) : ℝ) = ((p.eval ((b : ℕ) : ℚ) : ℚ) : ℝ) := by
-              rw [hpr_def]
-              have h1 : ((b : ℕ) : ℝ) = (algebraMap ℚ ℝ) ((b : ℕ) : ℚ) := by simp [algebraMap]
-              rw [h1, Polynomial.eval_map_apply]; simp [algebraMap]
-            have h_lhs : pr.eval ((a : ℕ) : ℝ) + 1/((a : ℕ) : ℝ) =
-                ((p.eval ((a : ℕ) : ℚ) + 1/((a : ℕ) : ℚ) : ℚ) : ℝ) := by
-              rw [h_eval_cast_a]; push_cast; ring
-            have h_rhs : pr.eval ((b : ℕ) : ℝ) + 1/((b : ℕ) : ℝ) =
-                ((p.eval ((b : ℕ) : ℚ) + 1/((b : ℕ) : ℚ) : ℚ) : ℝ) := by
-              rw [h_eval_cast_b]; push_cast; ring
-            rw [h_lhs, h_rhs]
-            exact_mod_cast heq
-          -- pr.eval b - pr.eval a = 1/a - 1/b.
-          have h_diff_eq : pr.eval (b : ℝ) - pr.eval (a : ℝ) = 1/(a : ℝ) - 1/(b : ℝ) := by
-            linarith
-          -- 1/a - 1/b = (b - a) / (a * b).
-          have h_inv_diff : 1/(a : ℝ) - 1/(b : ℝ) =
-              ((b : ℝ) - (a : ℝ)) / ((a : ℝ) * (b : ℝ)) := by field_simp
-          -- a * b > 1/c_half (since a > Nat.ceil (1/c_half) ≥ 1/c_half and b ≥ 1).
-          have h_a_ge_inv_c : 1 / c_half < (a : ℝ) := by
-            have h1 : (Nat.ceil (1/c_half) : ℝ) ≥ 1/c_half := Nat.le_ceil _
-            have h2 : (Nat.ceil (1/c_half) + 1 : ℕ) ≤ a := by omega
-            have h3 : ((Nat.ceil (1/c_half) + 1 : ℕ) : ℝ) ≤ (a : ℝ) := by exact_mod_cast h2
-            push_cast at h3
-            linarith
-          have h_a_b_pos : 0 < (a : ℝ) * (b : ℝ) := mul_pos ha_real_pos hb_real_pos
-          have h_a_b_gt : 1 / c_half < (a : ℝ) * (b : ℝ) := by
-            have hb_ge_one : (1 : ℝ) ≤ (b : ℝ) := by exact_mod_cast hb_pos
-            have h1 : (a : ℝ) ≤ (a : ℝ) * (b : ℝ) := by
-              calc (a : ℝ) = (a : ℝ) * 1 := by ring
-                _ ≤ (a : ℝ) * (b : ℝ) :=
-                  mul_le_mul_of_nonneg_left hb_ge_one ha_real_pos.le
-            linarith
-          have h_inv_lt_c : 1 / ((a : ℝ) * (b : ℝ)) < c_half := by
-            rw [div_lt_iff₀ h_a_b_pos]
-            rw [div_lt_iff₀ hc_half_pos] at h_a_b_gt
-            linarith
-          -- Strict: (b - a) / (a * b) < c_half * (b - a).
-          have h_diff_pos : 0 < (b : ℝ) - (a : ℝ) := by
-            have : (a : ℝ) < (b : ℝ) := by exact_mod_cast hab
-            linarith
-          have h_strict : ((b : ℝ) - (a : ℝ)) / ((a : ℝ) * (b : ℝ)) <
-              c_half * ((b : ℝ) - (a : ℝ)) := by
-            have h1 := mul_lt_mul_of_pos_right h_inv_lt_c h_diff_pos
-            have h2 : 1 / ((a : ℝ) * (b : ℝ)) * ((b : ℝ) - (a : ℝ)) =
-                ((b : ℝ) - (a : ℝ)) / ((a : ℝ) * (b : ℝ)) := by ring
-            linarith
-          -- Combine: c_half * (b - a) ≤ (b - a)/(a*b) < c_half * (b - a) — contradiction.
-          have h_contra : c_half * ((b : ℝ) - (a : ℝ)) ≤
-              ((b : ℝ) - (a : ℝ)) / ((a : ℝ) * (b : ℝ)) := by
-            rw [← h_inv_diff]
-            linarith
-          linarith
-        -- Now apply trichotomy.
-        intro n₁ n₂ hn₁ hn₂ h_eq
-        rcases lt_trichotomy n₁ n₂ with h_lt | h_neq | h_gt
-        · exact absurd h_eq (helper n₁ n₂ hn₁ hn₂ h_lt)
-        · exact h_neq
-        · exact absurd h_eq.symm (helper n₂ n₁ hn₂ hn₁ h_gt)
-  obtain ⟨L, hL_pos, hL_avoid, hL_inj⟩ := hL_exists
-  -- Step 6: For each residue r ∈ {1, …, h}, get m₀_r from theorem_1 with α := (r : ℚ)/D.
-  have hα_pos : ∀ r : ℕ, 1 ≤ r → r ≤ h → (0 : ℚ) < (r : ℚ) / (D : ℚ) := by
-    intro r hr1 _
-    have hr_pos : (0 : ℚ) < (r : ℚ) := by exact_mod_cast hr1
-    have hD_pos_q : (0 : ℚ) < (D : ℚ) := by exact_mod_cast hD_pos
-    exact div_pos hr_pos hD_pos_q
-  have h_apply_thm1 : ∀ r : ℕ, 1 ≤ r → r ≤ h →
-      ∃ m₀_r : ℕ, ∀ M : ℕ, m₀_r ≤ M →
-        ∃ (k : ℕ) (n : Fin (k + 1) → ℕ),
-          StrictMono n ∧ (L < n 0) ∧
-          ((r : ℚ) / (D : ℚ) = ∑ i, (1 : ℚ) / (n i)) ∧
-          ((M : ℚ) = ∑ i, q.eval ((n i : ℕ) : ℚ)) := by
-    intro r hr1 hr_le_h
-    exact theorem_1 ((r : ℚ) / (D : ℚ)) (hα_pos r hr1 hr_le_h) L hL_pos
-      q hq_int hq_lead_pos hq_no_fixed
-  classical
-  let mthresh : ℕ → ℕ := fun r =>
-    if hr : 1 ≤ r ∧ r ≤ h then
-      (h_apply_thm1 r hr.1 hr.2).choose
-    else
-      0
-  set m₀_base : ℕ := (Finset.Icc 1 h).sup mthresh with hm₀_base_def
-  set m₀ : ℕ := h * (m₀_base + 1) + 1 with hm₀_def
-  refine ⟨m₀, ?_⟩
-  intro m hm_ge
-  have hDm_pos : 1 ≤ D * m := by
-    have : 1 ≤ m := by
-      have : 1 ≤ m₀ := by rw [hm₀_def]; omega
-      omega
-    have : 0 < D * m := Nat.mul_pos hD_pos this
-    omega
-  set M : ℕ := (D * m - 1) / h with hM_def
-  set r : ℕ := D * m - h * M with hr_def
-  have hr_pos : 1 ≤ r := by
-    rw [hr_def, hM_def]
-    have h1 : (D * m - 1) / h * h ≤ D * m - 1 := Nat.div_mul_le_self _ _
-    have h2 : h * ((D * m - 1) / h) = (D * m - 1) / h * h := by ring
-    omega
-  have hr_le : r ≤ h := by
-    rw [hr_def, hM_def]
-    have h1 := Nat.div_add_mod (D * m - 1) h
-    have h2 : (D * m - 1) % h < h := Nat.mod_lt _ (by omega)
-    have h3 : (D * m - 1) - h * ((D * m - 1) / h) = (D * m - 1) % h := by
-      have h4 : (D * m - 1) / h * h ≤ D * m - 1 := Nat.div_mul_le_self _ _
-      have h5 : h * ((D * m - 1) / h) = (D * m - 1) / h * h := by ring
-      omega
-    omega
-  have hD_eq : D * m = h * M + r := by
-    rw [hr_def]
-    have h_div_le : h * M ≤ D * m := by
-      rw [hM_def]
-      have h1 : (D * m - 1) / h * h ≤ D * m - 1 := Nat.div_mul_le_self _ _
-      have h2 : h * ((D * m - 1) / h) = (D * m - 1) / h * h := by ring
-      omega
-    omega
-  have hr_in_Icc : r ∈ Finset.Icc 1 h := Finset.mem_Icc.mpr ⟨hr_pos, hr_le⟩
-  have h_thresh_le : mthresh r ≤ m₀_base := Finset.le_sup hr_in_Icc
-  have hM_ge : mthresh r ≤ M := by
-    have h_m_ge : h * (m₀_base + 1) + 1 ≤ m := by rw [hm₀_def] at hm_ge; exact hm_ge
-    have h_Dm_ge : h * (m₀_base + 1) + 1 ≤ D * m := by
-      have h_D_ge_1 : 1 ≤ D := hD_pos
-      calc h * (m₀_base + 1) + 1 ≤ m := h_m_ge
-        _ = 1 * m := by ring
-        _ ≤ D * m := Nat.mul_le_mul_right m h_D_ge_1
-    have h_step1 : h * m₀_base ≤ D * m - 1 := by
-      have : h * (m₀_base + 1) ≤ D * m - 1 := by omega
-      have h2 : h * m₀_base ≤ h * (m₀_base + 1) := by
-        apply Nat.mul_le_mul_left; omega
-      omega
-    have h_div_ge : m₀_base ≤ (D * m - 1) / h := by
-      rw [Nat.le_div_iff_mul_le hh_pos]
-      linarith
-    have h_M_eq : M = (D * m - 1) / h := hM_def
-    omega
-  have hM_ge_unfold : (h_apply_thm1 r hr_pos hr_le).choose ≤ M := by
-    have hmt : mthresh r = (h_apply_thm1 r hr_pos hr_le).choose := by
-      simp only [mthresh]
-      rw [dif_pos ⟨hr_pos, hr_le⟩]
-    omega
-  obtain ⟨k, n_seq, h_strict, h_L_lb, h_recip_sum, h_M_sum⟩ :=
-    (h_apply_thm1 r hr_pos hr_le).choose_spec M hM_ge_unfold
-  refine ⟨(Finset.univ : Finset (Fin (k + 1))).image
-    (fun i => p.eval ((n_seq i : ℕ) : ℚ) + 1 / ((n_seq i : ℕ) : ℚ)), ?_, ?_⟩
-  · -- (X : Set ℚ) ⊆ imageSet p \ ↑B
-    intro x hx
-    simp only [Finset.coe_image, Set.mem_image, Finset.coe_univ, Set.mem_univ,
-               true_and] at hx
-    obtain ⟨i, rfl⟩ := hx
-    refine ⟨?_, ?_⟩
-    · refine ⟨n_seq i, rfl⟩
-    · have h_lb_i : L < n_seq i := by
-        have h_le : n_seq 0 ≤ n_seq i := h_strict.monotone (Fin.zero_le _)
-        omega
-      exact hL_avoid (n_seq i) h_lb_i
-  · -- ∑ x ∈ X, x = (m : ℚ).
-    have h_inj : Set.InjOn
-        (fun i => p.eval ((n_seq i : ℕ) : ℚ) + 1 / ((n_seq i : ℕ) : ℚ))
-        ((Finset.univ : Finset (Fin (k + 1))) : Set (Fin (k + 1))) := by
-      intro a _ b _ hab
-      have h_lb_a : L < n_seq a := by
-        have : n_seq 0 ≤ n_seq a := h_strict.monotone (Fin.zero_le _); omega
-      have h_lb_b : L < n_seq b := by
-        have : n_seq 0 ≤ n_seq b := h_strict.monotone (Fin.zero_le _); omega
-      have h_n_eq : n_seq a = n_seq b := hL_inj _ _ h_lb_a h_lb_b hab
-      exact h_strict.injective h_n_eq
-    rw [Finset.sum_image h_inj]
-    rw [show ∀ (s : Finset (Fin (k+1))) (f g : Fin (k+1) → ℚ),
-          ∑ i ∈ s, (f i + g i) = (∑ i ∈ s, f i) + ∑ i ∈ s, g i from
-          fun s f g => Finset.sum_add_distrib]
-    have hp_eq : ∀ z : ℚ, p.eval z = ((h : ℚ) / (D : ℚ)) * q.eval z := by
-      intro z
-      rw [hq_eval, hDp_def]
-      rw [Polynomial.eval_mul, Polynomial.eval_C]
-      field_simp
-    have h_sum_p : ∑ i, p.eval ((n_seq i : ℕ) : ℚ) =
-        ((h : ℚ) / (D : ℚ)) * ∑ i, q.eval ((n_seq i : ℕ) : ℚ) := by
-      rw [Finset.mul_sum]
-      apply Finset.sum_congr rfl
-      intro i _
-      exact hp_eq _
-    rw [h_sum_p, ← h_M_sum, ← h_recip_sum]
-    have hh_pos_int : (0 : ℤ) < (h : ℤ) := by exact_mod_cast hh_pos
-    have hD_pos_q : (0 : ℚ) < (D : ℚ) := by exact_mod_cast hD_pos
-    have hD_ne_q' : (D : ℚ) ≠ 0 := ne_of_gt hD_pos_q
-    have h_combine : ((h : ℚ) / (D : ℚ)) * (M : ℚ) + ((r : ℚ) / (D : ℚ)) =
-        ((h : ℚ) * (M : ℚ) + (r : ℚ)) / (D : ℚ) := by
-      field_simp
-    rw [h_combine]
-    have hD_eq_q : (D : ℚ) * (m : ℚ) = (h : ℚ) * (M : ℚ) + (r : ℚ) := by
-      have : ((D * m : ℕ) : ℚ) = ((h * M + r : ℕ) : ℚ) := by exact_mod_cast hD_eq
-      push_cast at this; linarith
-    rw [← hD_eq_q]
-    field_simp
-
 /-! ## Case negative leading coefficient (impossibility) -/
 
-/-- For `p` with **negative** leading coefficient, `A_p` is *not* strongly
-complete: only finitely many elements of `A_p` are positive, so subset sums are
-bounded. (Not needed for FC #351; included for the corrected mathematical
-statement.) -/
-theorem not_strongly_complete_of_neg_leadingCoeff
-    (p : ℚ[X]) (hp : p.leadingCoeff < 0) :
-    ¬ IsStronglyComplete (imageSet p) := by
-  classical
-  intro hsc
-  -- Step 1: Find `N₀ ≥ 1` with `p.eval n + 1/n ≤ 0` for all `n ≥ N₀`.
-  have h_neg_eventually : ∃ N : ℕ, 1 ≤ N ∧
-      ∀ n : ℕ, N ≤ n → p.eval (n : ℚ) + 1 / (n : ℚ) ≤ 0 := by
-    by_cases hd : p.natDegree = 0
-    case pos =>
-      -- Constant case: `p = C c` with `c = leadingCoeff < 0`. For `n ≥ ⌈1/(-c)⌉ + 1`,
-      -- we have `1/n < -c`, so `c + 1/n < 0`.
-      have hpC := Polynomial.eq_C_of_natDegree_eq_zero hd
-      have hlc : p.leadingCoeff = p.coeff 0 := by
-        rw [Polynomial.leadingCoeff, hd]
-      set c := p.coeff 0 with hc_def
-      have hc_neg : c < 0 := by rw [← hlc]; exact hp
-      have hcneg : (0 : ℚ) < -c := by linarith
-      refine ⟨max 1 (⌈1 / -c⌉₊ + 1), ?_, ?_⟩
-      · exact le_max_left _ _
-      · intro n hn
-        have hn1 : 1 ≤ n := le_of_max_le_left hn
-        have hn_ceil : ⌈1 / -c⌉₊ + 1 ≤ n := le_of_max_le_right hn
-        have hn_pos : (0 : ℚ) < n := by exact_mod_cast hn1
-        have h_le : (1 / -c : ℚ) < (n : ℚ) := by
-          have h2 : (⌈1 / -c⌉₊ + 1 : ℕ) ≤ n := hn_ceil
-          have h3 : ((⌈1 / -c⌉₊ + 1 : ℕ) : ℚ) ≤ (n : ℚ) := by exact_mod_cast h2
-          push_cast at h3
-          linarith [Nat.le_ceil (1 / -c : ℚ)]
-        have h1 : 1 / (n : ℚ) < -c := by
-          rw [div_lt_iff₀ hn_pos]
-          rw [div_lt_iff₀ hcneg] at h_le
-          linarith
-        rw [hpC, Polynomial.eval_C]
-        linarith
-    case neg =>
-      -- Non-constant case: `0 < natDegree p`, so `Polynomial.tendsto_atBot_of_leadingCoeff_nonpos`
-      -- gives `p.eval x → -∞`. In particular, eventually `p.eval n ≤ -1`, and `1/n ≤ 1`,
-      -- hence `p.eval n + 1/n ≤ 0`.
-      have hd_pos : 0 < p.natDegree := Nat.pos_of_ne_zero hd
-      have hp_ne_zero : p ≠ 0 := by
-        intro hpz
-        rw [hpz] at hp
-        simp [Polynomial.leadingCoeff_zero] at hp
-      have hdeg : 0 < p.degree := by
-        rw [Polynomial.degree_eq_natDegree hp_ne_zero]
-        exact_mod_cast hd_pos
-      have h := Polynomial.tendsto_atBot_of_leadingCoeff_nonpos p hdeg (le_of_lt hp)
-      rw [Filter.tendsto_atTop_atBot] at h
-      obtain ⟨N₀, hN₀⟩ := h (-1)
-      refine ⟨max 1 ⌈N₀⌉₊, ?_, ?_⟩
-      · exact le_max_left _ _
-      · intro n hn
-        have hn1 : 1 ≤ n := le_of_max_le_left hn
-        have hn_ceil : ⌈N₀⌉₊ ≤ n := le_of_max_le_right hn
-        have hn_pos : (0 : ℚ) < n := by exact_mod_cast hn1
-        have h_evalQ : p.eval (n : ℚ) ≤ -1 := by
-          apply hN₀
-          have h1 := Nat.le_ceil N₀
-          have h2 : (⌈N₀⌉₊ : ℚ) ≤ (n : ℚ) := by exact_mod_cast hn_ceil
-          linarith
-        have h_inv : 1 / (n : ℚ) ≤ 1 := by
-          rw [div_le_one hn_pos]
-          exact_mod_cast hn1
-        linarith
-  obtain ⟨N₀, _hN₀_pos, hN₀⟩ := h_neg_eventually
-  -- Step 2: Define the bound `M`.
-  set M : ℚ := ∑ n ∈ Finset.range N₀, max (p.eval (n : ℚ) + 1 / (n : ℚ)) 0 with hM_def
-  -- Step 3: Any subset sum over `imageSet p` is bounded by `M`.
-  have h_bound : ∀ X : Finset ℚ, (↑X : Set ℚ) ⊆ imageSet p → ∑ x ∈ X, x ≤ M := by
-    intro X hX
-    -- `S` is the image of `[0, N₀)` under `n ↦ p.eval n + 1/n`.
-    let S : Finset ℚ :=
-      Finset.image (fun n : ℕ => p.eval (n : ℚ) + 1 / (n : ℚ)) (Finset.range N₀)
-    -- Every `x ∈ X` is either in `S` (came from `n < N₀`) or `x ≤ 0` (came from `n ≥ N₀`).
-    have h_split : ∀ x ∈ X, x ∈ S ∨ x ≤ 0 := by
-      intro x hx
-      have hx_im : x ∈ imageSet p := hX hx
-      obtain ⟨n, hn_eq⟩ := hx_im
-      by_cases hn_lt : n < N₀
-      · left
-        simp only [S, Finset.mem_image, Finset.mem_range]
-        exact ⟨n, hn_lt, hn_eq⟩
-      · right
-        push Not at hn_lt
-        have := hN₀ n hn_lt
-        simp only at hn_eq
-        linarith
-    -- Split `∑ x ∈ X, x = ∑_{X∩S} + ∑_{X\S}`. The second sum is ≤ 0; the first is
-    -- ≤ ∑_S max x 0.
-    have h_bound1 : ∑ x ∈ X, x ≤ ∑ x ∈ S, max x 0 := by
-      rw [show ∑ x ∈ X, x = ∑ x ∈ X ∩ S, x + ∑ x ∈ X \ S, x from
-          (Finset.sum_inter_add_sum_sdiff X S id).symm]
-      have h1 : ∑ x ∈ X ∩ S, x ≤ ∑ x ∈ X ∩ S, max x 0 := by
-        apply Finset.sum_le_sum; intros; exact le_max_left _ _
-      have h2 : ∑ x ∈ X ∩ S, max x 0 ≤ ∑ x ∈ S, max x 0 := by
-        apply Finset.sum_le_sum_of_subset_of_nonneg
-        · exact Finset.inter_subset_right
-        · intros; exact le_max_right _ _
-      have h3 : ∑ x ∈ X \ S, x ≤ 0 := by
-        apply Finset.sum_nonpos
-        intro x hx
-        simp only [Finset.mem_sdiff] at hx
-        rcases h_split x hx.1 with h_in | h_le
-        · exact absurd h_in hx.2
-        · exact h_le
-      linarith
-    -- Sum over `S` (image) ≤ sum over `Finset.range N₀` (preimage), since elements
-    -- under `max · 0` are nonnegative.
-    have h_bound2 : ∑ x ∈ S, max x 0 ≤ M := by
-      apply Finset.sum_image_le_of_nonneg
-      intros; exact le_max_right _ _
-    linarith
-  -- Step 4: Apply the strong-completeness with `B = ∅` and pick `m > M`.
-  have hev := hsc ∅
-  rw [Filter.eventually_atTop] at hev
-  obtain ⟨a, ha⟩ := hev
-  let m : ℕ := max a (⌈M⌉₊ + 1)
-  have hma : a ≤ m := le_max_left _ _
-  have hmceil : ⌈M⌉₊ + 1 ≤ m := le_max_right _ _
-  obtain ⟨X, hX_sub, hX_sum⟩ := ha m hma
-  have hX_sub_no_B : (↑X : Set ℚ) ⊆ imageSet p := by
-    intro x hx
-    have := hX_sub hx
-    simp only [Finset.coe_empty, Set.sdiff_empty] at this
-    exact this
-  have h_le := h_bound X hX_sub_no_B
-  have hmM : M < (m : ℚ) := by
-    have h1 : M ≤ (⌈M⌉₊ : ℚ) := Nat.le_ceil M
-    have h2 : ((⌈M⌉₊ + 1 : ℕ) : ℚ) ≤ (m : ℚ) := by exact_mod_cast hmceil
-    push_cast at h2
-    linarith
-  rw [hX_sum] at h_le
-  linarith
-
 /-! ## Combined corollary 7 statement -/
-
-/-- **Corollary 7 (PDF, combined).** If `p = 0` or `p` has positive leading
-coefficient, `A_p = {p(n) + 1/n}` is strongly complete. (Includes positive
-constants — `p = C c` with `c > 0` — in addition to nonconstant positive-leading
-polynomials. FC #351 separately requires `0 < natDegree p`.) -/
-theorem corollary_7 (p : ℚ[X])
-    (h : p = 0 ∨ 0 < p.leadingCoeff) :
-    IsStronglyComplete (imageSet p) := by
-  rcases h with rfl | hl
-  · exact corollary_7_zero
-  · exact corollary_7_pos_leading p hl
 
 end PolynomialEgyptianSums
 

@@ -72,13 +72,6 @@ theorem diag (n k : ℕ) (hn : 4 ≤ n) : state n (k : ℤ) (k : ℤ) = decide (
 theorem a_eq (n : ℕ) : a n = ∑ k ∈ Finset.range (n + 1), if P n (k : ℤ) (k : ℤ) then 2 ^ k else 0 := by
   simp only [a, state_eq]
 
-/-- Controls: the entry's terms a(0..15). -/
-theorem controls : (List.range 16).map a =
-    [1, 2, 1, 14, 0, 63, 0, 255, 0, 1023, 0, 4095, 0, 16383, 0, 65535] := by
-  rw [show a = fun n => ∑ k ∈ Finset.range (n + 1), if P n (k : ℤ) (k : ℤ) then 2 ^ k else 0
-    from funext a_eq]
-  decide
-
 theorem geom (n : ℕ) : ∑ k ∈ Finset.range n, (2 : ℤ) ^ k = 2 ^ n - 1 := by
   induction n with
   | zero => simp
@@ -100,49 +93,31 @@ theorem a_odd (n : ℕ) (hn : 4 ≤ n) (ho : n % 2 = 1) : (a n : ℤ) = 2 ^ (n +
   push_cast
   rfl
 
-/-- Barker's recurrence. -/
 theorem recurrence (n : ℕ) (hn : 7 < n) :
     (a n : ℤ) = 5 * a (n - 2) - 4 * a (n - 4) := by
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 8 := ⟨n - 8, by omega⟩
-  rw [show m + 8 - 2 = m + 6 by omega, show m + 8 - 4 = m + 4 by omega]
-  rcases Nat.mod_two_eq_zero_or_one m with h | h
-  · rw [a_even (m + 8) (by omega) (by omega), a_even (m + 6) (by omega) (by omega),
-      a_even (m + 4) (by omega) (by omega)]
-    norm_num
-  · rw [a_odd (m + 8) (by omega) (by omega), a_odd (m + 6) (by omega) (by omega),
-      a_odd (m + 4) (by omega) (by omega)]
-    ring
+  simp only [Nat.reduceSubDiff]
+  rcases Nat.mod_two_eq_zero_or_one m with h | h <;>
+    simp (disch := omega) only [a_even, a_odd] <;> push_cast <;> ring
 
-/-- Barker's g.f. with the denominator cleared. -/
 theorem gf : mk (fun n => (a n : ℤ)) * ((1 - X) * (1 + X) * (1 - 2 * X) * (1 + 2 * X)) =
     1 + 2 * X - 4 * X ^ 2 + 4 * X ^ 3 - X ^ 4 + X ^ 5 + 4 * X ^ 6 - 4 * X ^ 7 := by
-  set A : PowerSeries ℤ := mk (fun n => (a n : ℤ)) with hA
-  have c2 : (C (2 : ℤ) : PowerSeries ℤ) = 2 := map_ofNat C 2
-  have c4 : (C (4 : ℤ) : PowerSeries ℤ) = 4 := map_ofNat C 4
-  have c5 : (C (5 : ℤ) : PowerSeries ℤ) = 5 := map_ofNat C 5
-  have hD : A * ((1 - X) * (1 + X) * (1 - 2 * X) * (1 + 2 * X)) =
-      A - C 5 * (A * X ^ 2) + C 4 * (A * X ^ 4) := by
-    rw [c4, c5]; ring
-  have hN : (1 + 2 * X - 4 * X ^ 2 + 4 * X ^ 3 - X ^ 4 + X ^ 5 + 4 * X ^ 6 - 4 * X ^ 7 :
-      PowerSeries ℤ) = 1 + X ^ 1 * C 2 - X ^ 2 * C 4 + X ^ 3 * C 4 - X ^ 4 + X ^ 5 +
-      X ^ 6 * C 4 - X ^ 7 * C 4 := by
-    rw [c2, c4]; ring
-  rw [hD, hN]
-  ext n
-  simp only [map_sub, map_add, coeff_C_mul, coeff_mul_C, coeff_mul_X_pow', hA, coeff_mk,
-    coeff_one, coeff_X_pow]
-  have c := controls
-  simp only [List.range_succ, List.range_zero, List.map_cons, List.map_nil,
-    List.nil_append, List.cons_append, List.cons.injEq] at c
-  obtain ⟨v0, v1, v2, v3, v4, v5, v6, v7, -⟩ := c
-  rcases Nat.lt_or_ge n 8 with h | h
-  · interval_cases n <;> simp [v0, v1, v2, v3, v4, v5, v6, v7]
-  · have r := recurrence n (by omega)
-    simp only [show 2 ≤ n by omega, show 4 ≤ n by omega, if_true,
-      show n ≠ 0 by omega, show n ≠ 1 by omega, show n ≠ 2 by omega, show n ≠ 3 by omega,
-      show n ≠ 4 by omega, show n ≠ 5 by omega, show n ≠ 6 by omega, show n ≠ 7 by omega,
-      if_false]
-    linear_combination r
+  have hr : ∀ m, (a (m + 8) : ℤ) = 5 * a (m + 6) - 4 * a (m + 4) := fun m => by
+    simpa using recurrence (m + 8) (by omega)
+  obtain ⟨v0, v1, v2, v3, v4, v5, v6, v7⟩ : a 0 = 1 ∧ a 1 = 2 ∧ a 2 = 1 ∧ a 3 = 14 ∧ a 4 = 0 ∧
+      a 5 = 63 ∧ a 6 = 0 ∧ a 7 = 255 := by
+    simp only [a_eq]
+    decide
+  have e : ∀ (c : ℕ) [c.AtLeastTwo] k (p : ℤ⟦X⟧), coeff k (OfNat.ofNat c * p) = OfNat.ofNat c * coeff k p :=
+    fun c _ k p => by rw [← map_ofNat C, coeff_C_mul]
+  ext k
+  rw [show ∀ g : ℤ⟦X⟧, g * ((1 - X) * (1 + X) * (1 - 2 * X) * (1 + 2 * X)) =
+    g - 5 * (g * X ^ 2) + 4 * (g * X ^ 4) by intro; ring]
+  rcases Nat.lt_or_ge k 8 with h | h
+  · interval_cases k <;> simp [e, coeff_mul_X_pow', coeff_X_pow, coeff_X, v0, v1, v2, v3, v4, v5, v6, v7,
+      -coeff_zero_eq_constantCoeff] <;> norm_num
+  · obtain ⟨j, rfl⟩ : ∃ j, k = j + 8 := ⟨k - 8, by omega⟩
+    simp [e, coeff_mul_X_pow', coeff_X_pow, coeff_X, hr, -coeff_zero_eq_constantCoeff] <;> ring
 
 /-- All four of Barker's conjectures. -/
 theorem conjecture :

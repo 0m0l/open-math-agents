@@ -26,7 +26,6 @@ lemma cell_pair (k : ℕ) : (∀ i, cell (2 * k) i = decide (i = k)) ∧
       rw [this, cell_succ, ho, ho]
       by_cases a : i = k + 1 <;> simp [a] <;> omega
     refine ⟨h2, fun i => ?_⟩
-    have : 2 * (k + 1) + 1 = 2 * (k + 1) + 1 := rfl
     rw [cell_succ, h2, h2]
     push_cast
     by_cases a : i - 1 = k + 1 <;> by_cases b : i = k + 1 <;> simp [a, b] <;> omega
@@ -71,19 +70,8 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a266072.main := by
     simp only [Nat.reduceSubDiff, pow_add]
     push_cast
     ring_nf
-  · have hP : ((-1 : PowerSeries ℚ) + X ^ 2) ^ 2 = 1 - 2 * X ^ 2 + X ^ 4 := by ring
-    have hQ : (1 + X - X ^ 2 + 3 * X ^ 3 : PowerSeries ℚ)
-        = 1 + X - X ^ 2 + C (3 : ℚ) * X ^ 3 := by rw [map_ofNat]
-    have hM : mk (fun n => (a n : ℚ)) * (1 - 2 * X ^ 2 + X ^ 4)
-        = mk (fun n => (a n : ℚ)) - C (2 : ℚ) * (mk (fun n => (a n : ℚ)) * X ^ 2)
-          + mk (fun n => (a n : ℚ)) * X ^ 4 := by
-      simp only [map_ofNat]; ring
-    rw [hP, hM, hQ]
+  · rw [show ((-1 + X ^ 2) ^ 2 : ℚ⟦X⟧) = 1 - 2 * X ^ 2 + X ^ 4 by ring]
     ext n
-    simp only [map_add, map_sub, coeff_C_mul, coeff_mul_X_pow', coeff_mk,
-      coeff_one, coeff_X, coeff_X_pow, coeff_C]
-    rcases n with _ | _ | _ | _ | m <;> try (norm_num [a_closed]; done)
-    simp only [Nat.reduceSubDiff, a_closed]
-    simp
-    push_cast
-    ring_nf
+    rcases n with _ | _ | _ | _ | n <;>
+      simp [mul_sub, mul_add, ← mul_assoc, coeff_mul_C, ← map_ofNat C, coeff_X, a_closed, pow_succ]
+    all_goals ring

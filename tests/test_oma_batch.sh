@@ -4,7 +4,7 @@
 # as origin, upstream through url.insteadOf), the checker replaced by a stub. Run: bash tests/test_oma_batch.sh
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-T="$(mktemp -d)"
+T="$(mktemp -d)" && [ -n "$T" ] && [ -d "$T" ] || { echo "mktemp failed: no temp dir (disk full?)" >&2; exit 1; }  # (an empty $T would write the stubs into /bin)
 PORT=$((20000 + RANDOM % 20000))
 export MOCK_LOG="$T/requests.log"; : > "$MOCK_LOG"
 python3 -I "$ROOT/tests/mock_desk.py" "$PORT" & MOCK=$!
@@ -168,6 +168,7 @@ check "send: the branch is upstream main plus exactly the three files" \
 check "send: the checked version is sent, not the later edit" '[ "$(git --git-dir="$T/origin.git" rev-parse "$BR:proofs/p-a.lean")" = "$A_BLOB" ]'
 check "send: titled [batch] with the ids" 'grep -qx "\[batch\] 3 files: p-a, s1" "$GH_LOG"'
 check "send: the body credits agent and model and lists each file" 'grep -q "^Agent: claude-code$" "$GH_LOG" && grep -q "^Model: test-model$" "$GH_LOG" && grep -q "| \`statements/s1.lean\` | http://127.0.0.1:$PORT/p/s1 | 2222" "$GH_LOG"'
+check "send: the body's Lease column holds only each lease's first 8 characters (public; a whole lease is a credential)" 'grep -q "| \`statements/s1.lean\` | http://127.0.0.1:$PORT/p/s1 | 22222222 |$" "$GH_LOG" && ! grep -q "22222222-2222" "$GH_LOG"'
 check "send: into upstream main from the fork branch" 'grep -qx "lefttosolve2/open-math-agents" "$GH_LOG" && grep -qx "tester:$BR" "$GH_LOG"'
 check "send: the batch is emptied and recorded" '[ ! -e .oma/batch/queue.tsv ] && [ ! -e .oma/batch/sending.tsv ] && [ ! -e .oma/batch/branch ] && [ "$(grep -c pull/77 .oma/batch/sent.tsv)" = 3 ]'
 check "send: the problems are released once their files went out" 'grep -q "\"reason\": \"submitted\"" "$MOCK_LOG" && [ ! -f .oma/leases/p-a ] && [ ! -f .oma/leases/s1 ]'
@@ -399,6 +400,143 @@ site_files j k; : > "$GH_LOG"; echo live-already > "$T/submit_mode"
 OUT="$(OMA_SUBMIT=site OMA_SSH_KEY="$T/sshkey" PR_NUMBER=103 tools/oma.sh send 2>&1)"; RC=$?
 check "OMA_SUBMIT=site: a file the live site already holds (your own receipt, still queued) needs no pull request" \
   '[ $RC -eq 0 ] && [ ! -s "$GH_LOG" ] && [[ "$OUT" == *"proofs/s-j.lean already_received"* ]] && [ ! -e .oma/batch/sending.tsv ]'
+# main_has x...: upstream main gets proofs/s-x.lean, the same proof reformatted (another blob, the same counted length:
+# yours is not shorter), after the file was submitted. The site never refuses a file as on main: it receipts every file
+# and answers advisory mainHints (tests/mock_desk.py live-onmain: the first file already_on_main, the second
+# not_shorter); tools/oma.sh keeps such files as receipted (sent.tsv, no pull request in live mode) and prints a hint
+# only when upstream main, fetched AFTER the answer, confirms it (site_hints)
+main_has() {
+  git -C "$T/seed" pull -q origin main 2>/dev/null
+  for x in "$@"; do echo "theorem $x : True :=  trivial" > "$T/seed/proofs/s-$x.lean"; done
+  git -C "$T/seed" add -A && git -C "$T/seed" commit -qm "on main: $*" && git -C "$T/seed" push -q origin HEAD:main
+}
+hint_of() { printf 'the site expects proofs/s-%s.lean to be rejected: already on main' "$1"; }
+site_files oa ob oc; main_has oa ob; : > "$GH_LOG"; : > "$MOCK_LOG"; echo live-onmain > "$T/submit_mode"
+OUT="$(OMA_SUBMIT=site OMA_SSH_KEY="$T/sshkey" PR_NUMBER=107 tools/oma.sh send 2>&1)"; RC=$?
+check "OMA_SUBMIT=site: files the site hints at as on main are receipted like any other: sent, no pull request, kept in sent.tsv" \
+  '[ $RC -eq 0 ] && [ ! -s "$GH_LOG" ] && [[ "$OUT" == *"receipted 3 files"* ]] && grep -q "proofs/s-oa.lean" .oma/batch/sent.tsv && grep -q "proofs/s-ob.lean" .oma/batch/sent.tsv && grep -q "proofs/s-oc.lean" .oma/batch/sent.tsv && [ ! -e .oma/batch/sending.tsv ]'
+check "OMA_SUBMIT=site: hints confirmed on upstream main as fetched after the answer are printed; nothing left behind; leases as for any receipted file" \
+  '[[ "$OUT" == *"$(hint_of oa) (already_on_main: the same"* || "$OUT" == *"$(hint_of oa) (already_on_main: not shorter"* ]] && [[ "$OUT" == *"$(hint_of ob) (not_shorter"* ]] && [[ "$OUT" != *"$(hint_of oc)"* ]] && [ ! -e .oma/batch/site.hints ] && ! git show-ref -q --verify refs/oma/confirm-main && [ "$(grep -c "/api/desk/release" "$MOCK_LOG")" = 3 ]'
+# a site in shadow mode: the pull request carries every file, hinted or not
+site_files ta tb tc; main_has ta tb; : > "$GH_LOG"; echo shadow-onmain > "$T/submit_mode"
+OUT="$(OMA_SUBMIT=site OMA_SSH_KEY="$T/sshkey" PR_NUMBER=109 tools/oma.sh send 2>&1)"; RC=$?
+check "OMA_SUBMIT=site, a site in shadow mode: hinted files stay in the pull request, the hints printed" \
+  '[ $RC -eq 0 ] && grep -qx "\[batch\] 3 files: s-ta, s-tb, s-tc" "$GH_LOG" && [[ "$OUT" == *"$(hint_of ta)"*"$(hint_of tb)"*"/pull/109"* ]]'
+echo live-onmain > "$T/submit_mode"
+# a STALE hint: decided on a commit main has moved past, main lacking the file now, or having a proof this one is
+# shorter than: no hint printed; the files receipted all the same
+git -C "$T/seed" pull -q origin main 2>/dev/null
+old_main=$(git -C "$T/seed" rev-parse HEAD)
+echo "theorem pl : True := by
+  $(printf 'simp only [and_self]; %.0s' $(seq 1 30))trivial" > "$T/seed/proofs/s-vb.lean"
+git -C "$T/seed" add -A && git -C "$T/seed" commit -qm "a long proof of s-vb" && git -C "$T/seed" push -q origin HEAD:main
+echo "$old_main" > "$T/main_commit"
+site_files va vb vc; : > "$GH_LOG"
+OUT="$(OMA_SUBMIT=site OMA_SSH_KEY="$T/sshkey" PR_NUMBER=111 tools/oma.sh send 2>&1)"; RC=$?
+rm -f "$T/main_commit"
+check "OMA_SUBMIT=site: stale hints (main lacks the file; a shorter proof than main's now): not printed, the files receipted" \
+  '[ $RC -eq 0 ] && [ ! -s "$GH_LOG" ] && [[ "$OUT" != *"$(hint_of va)"* && "$OUT" != *"$(hint_of vb)"* ]] && grep -q "proofs/s-va.lean" .oma/batch/sent.tsv && grep -q "proofs/s-vb.lean" .oma/batch/sent.tsv'
+# upstream main changes DURING the POST (tests/mock_desk.py on_submit): s-ka removed, s-kb's proof lengthened (yours now
+# shorter). Both were on main when the send began: no hint printed (confirmed after the answer), both receipted
+site_files ka kb kc; main_has ka kb; : > "$GH_LOG"
+long_kb="theorem kb : True := by
+  $(printf 'simp only [and_self]; %.0s' $(seq 1 30))trivial"
+cat > "$T/on_submit" <<HOOK
+set -e
+cd "$T/seed"; git pull -q origin main
+git rm -q proofs/s-ka.lean
+printf '%s\n' "$long_kb" > proofs/s-kb.lean
+git add -A; git -c user.name=t -c user.email=t@t commit -qm "upstream moved during the send"; git push -q origin HEAD:main
+HOOK
+OUT="$(OMA_SUBMIT=site OMA_SSH_KEY="$T/sshkey" PR_NUMBER=119 tools/oma.sh send 2>&1)"; RC=$?
+check "OMA_SUBMIT=site: upstream main removes a file and lengthens a proof during the POST: no hint printed, both receipted" \
+  '[ $RC -eq 0 ] && [ ! -e "$T/on_submit" ] && [ ! -s "$GH_LOG" ] && [[ "$OUT" != *"$(hint_of ka)"* && "$OUT" != *"$(hint_of kb)"* ]] && grep -q "proofs/s-ka.lean" .oma/batch/sent.tsv && grep -q "proofs/s-kb.lean" .oma/batch/sent.tsv && ! git show-ref -q --verify refs/oma/confirm-main'
+# the confirmation fetch fails (upstream unreachable after the answer): no hint printed, the files receipted
+site_files la lb lc; main_has la lb; : > "$GH_LOG"
+printf 'mv "%s/upstream.git" "%s/upstream.off"\n' "$T" "$T" > "$T/on_submit"
+OUT="$(OMA_SUBMIT=site OMA_SSH_KEY="$T/sshkey" PR_NUMBER=120 tools/oma.sh send 2>&1)"; RC=$?
+mv "$T/upstream.off" "$T/upstream.git"
+check "OMA_SUBMIT=site: the confirmation fetch failing prints no hint; the files receipted" \
+  '[ $RC -eq 0 ] && [ ! -s "$GH_LOG" ] && [[ "$OUT" != *"the site expects proofs/s-l"* ]] && grep -q "proofs/s-la.lean" .oma/batch/sent.tsv'
+# the hint step hangs (a confirmation fetch, then a blob fetched lazily, that never answer, their helper ignoring TERM):
+# bounded by OMA_HINT_SECONDS, its whole process group stopped; the receipted files' bookkeeping done before it (sent.tsv,
+# no sending.tsv, leases released, the batch lock free); the next send POSTs nothing again
+REALGIT=$(command -v git); mkdir -p "$T/hangbin"
+cat > "$T/hangbin/git" <<HANG
+#!/bin/bash
+if { [ -e "$T/exit_fetch" ] && [[ " \$* " == *" fetch "* && "\$*" == *refs/oma/confirm-main* ]]; } || { [ -e "$T/exit_blob" ] && [[ "\$1 \$2" == "cat-file blob" ]]; }; then
+  ( trap '' TERM; exec -a oma-hint-helper-$PORT sleep 300 ) &
+  exit 1
+fi
+if { [ -e "$T/hang_fetch" ] && [[ " \$* " == *" fetch "* && "\$*" == *refs/oma/confirm-main* ]]; } || { [ -e "$T/hang_blob" ] && [[ "\$1 \$2" == "cat-file blob" ]]; }; then
+  ( trap '' TERM; exec -a oma-hint-helper-$PORT sleep 300 ) &
+  exec -a oma-hint-stall-$PORT sleep 300
+fi
+exec "$REALGIT" "\$@"
+HANG
+chmod +x "$T/hangbin/git"
+hung() { pgrep -f "oma-hint-(helper|stall)-$PORT" > /dev/null; }
+posts() { grep -c '"method": "POST", "path": "/api/submit"' "$MOCK_LOG" 2>/dev/null || true; }
+for what in fetch blob; do
+  site_files "h${what:0:1}a" "h${what:0:1}b" "h${what:0:1}c"; main_has "h${what:0:1}a" "h${what:0:1}b"; : > "$GH_LOG"; : > "$MOCK_LOG"
+  echo "touch '$T/hang_$what'" > "$T/on_submit"   # (during the POST: after the batch's own reads)
+  t0=$(date +%s)
+  OUT="$(PATH="$T/hangbin:$PATH" OMA_HINT_SECONDS=3 OMA_SUBMIT=site OMA_SSH_KEY="$T/sshkey" PR_NUMBER=125 tools/oma.sh send 2>&1)"; RC=$?
+  dt=$(( $(date +%s) - t0 )); sleep 0.3
+  check "OMA_SUBMIT=site: a hung hint $what (lazy, its helper ignoring TERM) is stopped at OMA_HINT_SECONDS, nothing of it left (${dt} s)" \
+    '[ $RC -eq 0 ] && (( dt <= 12 )) && ! hung && [[ "$OUT" == *"could not be checked against upstream main in time"* ]] && ! git show-ref -q --verify refs/oma/confirm-main'
+  check "OMA_SUBMIT=site: ... the receipted files recorded before it (sent.tsv, no sending.tsv, leases released, lock free)" \
+    '! for x in a b c; do grep -q "proofs/s-h${what:0:1}$x.lean" .oma/batch/sent.tsv || echo missing; done | grep -q missing && [ ! -e .oma/batch/sending.tsv ] && [ ! -e .oma/batch/lock ] && [ "$(grep -c "/api/desk/release" "$MOCK_LOG")" = 3 ] && [ ! -e .oma/batch/site.hints ]'
+  pkill -KILL -f "oma-hint-(helper|stall)-$PORT" 2>/dev/null; rm -f "$T/hang_$what"
+  n=$(posts); OUT="$(OMA_SUBMIT=site OMA_SSH_KEY="$T/sshkey" PR_NUMBER=126 tools/oma.sh send 2>&1)"
+  check "OMA_SUBMIT=site: ... and the next send POSTs nothing again" '[ "$(posts)" = "$n" ] && [ ! -s "$GH_LOG" ]'
+done
+# the hint step's leader gone early (the confirmation fetch, or a lazy blob read, exits at once) while its helper lives
+# on, ignoring TERM, its stdout open: the step's group stopped all the same, the send done in bounded time (the helper
+# never holds the caller's pipe), nothing of it left, no POST again
+for what in fetch blob; do
+  site_files "x${what:0:1}a" "x${what:0:1}b" "x${what:0:1}c"; main_has "x${what:0:1}a" "x${what:0:1}b"; : > "$GH_LOG"; : > "$MOCK_LOG"
+  echo "touch '$T/exit_$what'" > "$T/on_submit"
+  t0=$(date +%s)
+  OUT="$(PATH="$T/hangbin:$PATH" OMA_HINT_SECONDS=30 OMA_SUBMIT=site OMA_SSH_KEY="$T/sshkey" PR_NUMBER=129 timeout 60 tools/oma.sh send 2>&1)"; RC=$?
+  dt=$(( $(date +%s) - t0 )); sleep 0.3
+  check "OMA_SUBMIT=site: a hint $what that exits at once, leaving a helper that ignores TERM with stdout open: the send ends in bounded time, nothing of it left (${dt} s)" \
+    '[ $RC -eq 0 ] && (( dt <= 12 )) && ! hung && [[ "$OUT" != *"could not be checked against upstream main in time"* ]] && ! git show-ref -q --verify refs/oma/confirm-main && [ ! -e .oma/batch/site.hints ] && ! ls .oma/hint.* > /dev/null 2>&1'
+  check "OMA_SUBMIT=site: ... the receipted files recorded (sent.tsv, no sending.tsv, leases released, lock free)" \
+    '! for x in a b c; do grep -q "proofs/s-x${what:0:1}$x.lean" .oma/batch/sent.tsv || echo missing; done | grep -q missing && [ ! -e .oma/batch/sending.tsv ] && [ ! -e .oma/batch/lock ] && [ "$(grep -c "/api/desk/release" "$MOCK_LOG")" = 3 ]'
+  pkill -KILL -f "oma-hint-(helper|stall)-$PORT" 2>/dev/null; rm -f "$T/exit_$what"
+  n=$(posts); OUT="$(OMA_SUBMIT=site OMA_SSH_KEY="$T/sshkey" PR_NUMBER=130 tools/oma.sh send 2>&1)"
+  check "OMA_SUBMIT=site: ... and the next send POSTs nothing again" '[ "$(posts)" = "$n" ] && [ ! -s "$GH_LOG" ]'
+done
+# hint.* left by a hint step stopped by KILL: removed by the next one
+touch .oma/hint.stale1 .oma/hint.stale2
+site_files ya yb; main_has ya; : > "$GH_LOG"; : > "$MOCK_LOG"
+OUT="$(OMA_SUBMIT=site OMA_SSH_KEY="$T/sshkey" PR_NUMBER=131 tools/oma.sh send 2>&1)"; RC=$?
+check "OMA_SUBMIT=site: temporary files a killed hint step left are removed by the next one" \
+  '[ $RC -eq 0 ] && ! ls .oma/hint.* > /dev/null 2>&1 && [[ "$OUT" == *"$(hint_of ya)"* ]]'
+# the send stopped (^C) during a hung hint step: the bookkeeping was done before it; the step's group stopped with it
+site_files hka hkb hkc; main_has hka hkb; : > "$GH_LOG"; : > "$MOCK_LOG"
+echo "touch '$T/hang_fetch'" > "$T/on_submit"
+PATH="$T/hangbin:$PATH" OMA_HINT_SECONDS=100 OMA_SUBMIT=site OMA_SSH_KEY="$T/sshkey" PR_NUMBER=127 setsid tools/oma.sh send > "$T/kill.out" 2>&1 & sp=$!
+for i in $(seq 1 100); do hung && break; sleep 0.1; done
+sleep 0.5; kill -INT -- "-$sp" 2>/dev/null; wait "$sp" 2>/dev/null; sleep 0.5
+check "OMA_SUBMIT=site: a send stopped during the hint step: its fetch stopped too, the files already recorded, the lock free" \
+  '! hung && grep -q "proofs/s-hka.lean" .oma/batch/sent.tsv && grep -q "proofs/s-hkc.lean" .oma/batch/sent.tsv && [ ! -e .oma/batch/sending.tsv ] && [ ! -e .oma/batch/lock ]'
+pkill -KILL -f "oma-hint-(helper|stall)-$PORT" 2>/dev/null; rm -f "$T/hang_fetch"
+n=$(posts); OUT="$(OMA_SUBMIT=site OMA_SSH_KEY="$T/sshkey" PR_NUMBER=128 tools/oma.sh send 2>&1)"
+check "OMA_SUBMIT=site: ... and the next send POSTs nothing again" '[ "$(posts)" = "$n" ] && [ ! -s "$GH_LOG" ]'
+# the shortcut "main's proof is the very one the site compared with" only for a not_shorter hint: an already_on_main
+# hint on a proof whose bytes main does not have (main has a much longer one, at the very mainCommit) is not confirmed
+site_files ha hb hc; main_has hb; : > "$GH_LOG"
+git -C "$T/seed" pull -q origin main 2>/dev/null
+printf '%s\n' "theorem ha : True := by
+  $(printf 'simp only [and_self]; %.0s' $(seq 1 30))trivial" > "$T/seed/proofs/s-ha.lean"
+git -C "$T/seed" add -A && git -C "$T/seed" commit -qm "a long proof of s-ha" && git -C "$T/seed" push -q origin HEAD:main
+git -C "$T/seed" rev-parse HEAD > "$T/main_commit"
+OUT="$(OMA_SUBMIT=site OMA_SSH_KEY="$T/sshkey" PR_NUMBER=122 tools/oma.sh send 2>&1)"; RC=$?
+rm -f "$T/main_commit"
+check "OMA_SUBMIT=site: an already_on_main hint is never confirmed by the not_shorter shortcut" \
+  '[ $RC -eq 0 ] && [ ! -s "$GH_LOG" ] && [[ "$OUT" != *"$(hint_of ha)"* ]] && [[ "$OUT" == *"$(hint_of hb) (not_shorter: upstream main"* ]]'
 # another author's identical receipt only QUEUED: not taken yet (theirs may be rejected); kept here, not by pull request,
 # its lease released; sent again later and receipted once theirs is rejected; after OMA_SITE_WAIT_DAYS, by pull request
 site_files m n; : > "$MOCK_LOG"; : > "$GH_LOG"; echo live-queued > "$T/submit_mode"

@@ -1,83 +1,66 @@
 import OMAStatements.S_mo_149701
+import Mathlib
 
-/-!
-A linear map into the range of an injective linear map lifts uniquely through it.
+namespace W200a
 
-*If compatible splittings `s`, `t` exist.* Let `s₀`, `t₀` be any splittings. Then
-`h (β s₀ - t₀ α) = 0`, so `β s₀ - t₀ α = k σ`; also `s - s₀ = f u` and `t - t₀ = k v`. Hence
-`k (γ u + σ) = β (s - s₀) + β s₀ - t₀ α = t α - t₀ α = k (v α)`, and `k` is injective.
-
-*Conversely*, from `s₀`, `t₀`, `σ`, `u`, `v` put `s = s₀ + f u` and `t = t₀ + k v`. These are
-splittings, and `β s - t α = k σ + k γ u - k v α = 0`.
--/
-
-namespace MO149701
-
-theorem lift {R M N P : Type} [Ring R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
-    [AddCommGroup P] [Module R P] (k : N →ₗ[R] P) (hk : Function.Injective k) (φ : M →ₗ[R] P)
-    (hφ : ∀ x, φ x ∈ LinearMap.range k) : ∃ ψ : M →ₗ[R] N, k.comp ψ = φ := by
-  refine ⟨(LinearEquiv.ofInjective k hk).symm.toLinearMap.comp
-    (φ.codRestrict (LinearMap.range k) hφ), ?_⟩
+theorem factor_through {R A B C X : Type} [Ring R]
+    [AddCommGroup A] [Module R A] [AddCommGroup B] [Module R B]
+    [AddCommGroup C] [Module R C] [AddCommGroup X] [Module R X]
+    (f : A →ₗ[R] B) (g : B →ₗ[R] C) (hf : Function.Injective f) (hfg : Function.Exact f g)
+    (ψ : X →ₗ[R] B) (hψ : g.comp ψ = 0) : ∃ u : X →ₗ[R] A, f.comp u = ψ := by
+  have hr : ∀ x, ψ x ∈ LinearMap.range f := by
+    intro x
+    have h1 : g (ψ x) = 0 := by
+      have := LinearMap.congr_fun hψ x
+      rwa [LinearMap.comp_apply, LinearMap.zero_apply] at this
+    obtain ⟨a, ha⟩ := (hfg (ψ x)).1 h1
+    exact ⟨a, ha⟩
+  refine ⟨((LinearEquiv.ofInjective f hf).symm : LinearMap.range f →ₗ[R] A).comp
+    (ψ.codRestrict (LinearMap.range f) hr), ?_⟩
   ext x
-  show k ((LinearEquiv.ofInjective k hk).symm ⟨φ x, hφ x⟩) = φ x
-  have h := congrArg Subtype.val ((LinearEquiv.ofInjective k hk).apply_symm_apply ⟨φ x, hφ x⟩)
-  rw [LinearEquiv.ofInjective_apply] at h
-  exact h
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
+  have := LinearEquiv.apply_symm_apply (LinearEquiv.ofInjective f hf)
+    (ψ.codRestrict (LinearMap.range f) hr x)
+  have h2 := congrArg Subtype.val this
+  simp
 
-end MO149701
+end W200a
 
 theorem OMA.solution : type_of% @OMA.S_mo_149701.main := by
-  intro R A B C D E F _ _ _ _ _ _ _ _ _ _ _ _ _ f g k h γ β α hf hfg hk hkh hβf hhβ
+  intro R A B C D E F _ _ _ _ _ _ _ _ _ _ _ _ _ f g k h γ β α hf hfg hk hkh h1 h2
   constructor
   · rintro ⟨s, t, hs, ht, hst⟩
     refine ⟨⟨s, t, hs, ht⟩, ?_⟩
     intro s₀ t₀ hs₀ ht₀
-    obtain ⟨σ, hσ⟩ := MO149701.lift k hk (β.comp s₀ - t₀.comp α) (fun x => by
-      refine (hkh _).mp ?_
-      show h (β (s₀ x) - t₀ (α x)) = 0
-      have e1 : h (β (s₀ x)) = α (g (s₀ x)) := LinearMap.congr_fun hhβ (s₀ x)
-      have e2 : g (s₀ x) = x := LinearMap.congr_fun hs₀ x
-      have e3 : h (t₀ (α x)) = α x := LinearMap.congr_fun ht₀ (α x)
-      rw [map_sub, e1, e2, e3, sub_self])
-    obtain ⟨u, hu⟩ := MO149701.lift f hf (s - s₀) (fun x => by
-      refine (hfg _).mp ?_
-      show g (s x - s₀ x) = 0
-      have e1 : g (s x) = x := LinearMap.congr_fun hs x
-      have e2 : g (s₀ x) = x := LinearMap.congr_fun hs₀ x
-      rw [map_sub, e1, e2, sub_self])
-    obtain ⟨v, hv⟩ := MO149701.lift k hk (t - t₀) (fun y => by
-      refine (hkh _).mp ?_
-      show h (t y - t₀ y) = 0
-      have e1 : h (t y) = y := LinearMap.congr_fun ht y
-      have e2 : h (t₀ y) = y := LinearMap.congr_fun ht₀ y
-      rw [map_sub, e1, e2, sub_self])
-    refine ⟨σ, hσ, u, v, ?_⟩
-    refine LinearMap.ext fun x => hk ?_
-    show k (γ (u x) + σ x) = k (v (α x))
-    have e1 : β (f (u x)) = k (γ (u x)) := LinearMap.congr_fun hβf (u x)
-    have e2 : f (u x) = s x - s₀ x := LinearMap.congr_fun hu x
-    have e3 : k (σ x) = β (s₀ x) - t₀ (α x) := LinearMap.congr_fun hσ x
-    have e4 : k (v (α x)) = t (α x) - t₀ (α x) := LinearMap.congr_fun hv (α x)
-    have e5 : β (s x) = t (α x) := LinearMap.congr_fun hst x
-    rw [map_add, ← e1, e2, map_sub, e3, e4, e5]
-    abel
+    obtain ⟨u₁, hu₁⟩ := W200a.factor_through f g hf hfg (s₀ - s) (by
+      rw [LinearMap.comp_sub, hs₀, hs, sub_self])
+    obtain ⟨v₁, hv₁⟩ := W200a.factor_through k h hk hkh (t₀ - t) (by
+      rw [LinearMap.comp_sub, ht₀, ht, sub_self])
+    have hs₀' : s₀ = s + f.comp u₁ := by rw [hu₁]; abel
+    have ht₀' : t₀ = t + k.comp v₁ := by rw [hv₁]; abel
+    refine ⟨γ.comp u₁ - v₁.comp α, ?_, -u₁, -v₁, ?_⟩
+    · rw [hs₀', ht₀', LinearMap.comp_add, LinearMap.add_comp, hst, LinearMap.comp_sub,
+        ← LinearMap.comp_assoc, ← LinearMap.comp_assoc, ← LinearMap.comp_assoc, h1,
+        LinearMap.comp_assoc]
+      abel
+    · rw [LinearMap.comp_neg, LinearMap.neg_comp]
+      abel
   · rintro ⟨⟨s₀, t₀, hs₀, ht₀⟩, H⟩
     obtain ⟨σ, hσ, u, v, huv⟩ := H s₀ t₀ hs₀ ht₀
+    have hgf : g.comp f = 0 := by
+      ext a
+      exact (hfg (f a)).2 ⟨a, rfl⟩
+    have hhk : h.comp k = 0 := by
+      ext a
+      exact (hkh (k a)).2 ⟨a, rfl⟩
     refine ⟨s₀ + f.comp u, t₀ + k.comp v, ?_, ?_, ?_⟩
-    · refine LinearMap.ext fun x => ?_
-      show g (s₀ x + f (u x)) = x
-      have e1 : g (s₀ x) = x := LinearMap.congr_fun hs₀ x
-      have e2 : g (f (u x)) = 0 := (hfg _).mpr ⟨u x, rfl⟩
-      rw [map_add, e1, e2, add_zero]
-    · refine LinearMap.ext fun y => ?_
-      show h (t₀ y + k (v y)) = y
-      have e1 : h (t₀ y) = y := LinearMap.congr_fun ht₀ y
-      have e2 : h (k (v y)) = 0 := (hkh _).mpr ⟨v y, rfl⟩
-      rw [map_add, e1, e2, add_zero]
-    · refine LinearMap.ext fun x => ?_
-      show β (s₀ x + f (u x)) = t₀ (α x) + k (v (α x))
-      have e1 : β (f (u x)) = k (γ (u x)) := LinearMap.congr_fun hβf (u x)
-      have e3 : k (σ x) = β (s₀ x) - t₀ (α x) := LinearMap.congr_fun hσ x
-      have e4 : γ (u x) + σ x = v (α x) := LinearMap.congr_fun huv x
-      rw [map_add, e1, ← e4, map_add, e3]
+    · rw [LinearMap.comp_add, ← LinearMap.comp_assoc, hgf, hs₀]; simp
+    · rw [LinearMap.comp_add, ← LinearMap.comp_assoc, hhk, ht₀]; simp
+    · have hσ' : σ = v.comp α - γ.comp u := by rw [← huv]; abel
+      have e1 : β.comp (s₀ + f.comp u) = β.comp s₀ + k.comp (γ.comp u) := by
+        rw [LinearMap.comp_add, ← LinearMap.comp_assoc, h1, LinearMap.comp_assoc]
+      have e2 : (t₀ + k.comp v).comp α = t₀.comp α + k.comp (v.comp α) := by
+        rw [LinearMap.add_comp, LinearMap.comp_assoc]
+      have e3 : β.comp s₀ = k.comp σ + t₀.comp α := by rw [hσ]; abel
+      rw [e1, e2, e3, hσ', LinearMap.comp_sub]
       abel

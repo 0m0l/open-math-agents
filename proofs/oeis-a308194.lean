@@ -5,8 +5,6 @@ s(n) = d + e with d e = n, and d + e ≤ 4 would force n ≤ 4. A composite n �
 factor and e ≥ 2, so s(n) ≤ p + e < p e = n. A prime p has s(p) = p + 1, and for p ≥ 7, s(p+1) ≤ 2 + (p+1)/2 < p.
 So by strong induction every n ≥ 5 reaches 5 (in one step from a composite, two from a prime, none from 5). -/
 
-namespace OMA.P_oeis_a308194
-
 open OMA.S_oeis_a308194
 
 lemma ne (n : ℕ) (hn : 0 < n) : n.divisors.Nonempty := ⟨1, Nat.one_mem_divisors.mpr (by omega)⟩
@@ -69,7 +67,7 @@ lemma s_two (p : ℕ) (hp : p.Prime) (h7 : 7 ≤ p) : A063655 (A063655 p) < p :=
   have h1 := s_le (p + 1) 2 (by omega) (by omega)
   omega
 
-theorem main_proof : ∀ n : ℕ, 5 ≤ n → ∃ k : ℕ, A063655^[k] n = 5 := by
+theorem OMA.solution : type_of% @OMA.S_oeis_a308194.main := by
   intro n
   induction n using Nat.strong_induction_on with
   | _ n ih =>
@@ -92,8 +90,3 @@ theorem main_proof : ∀ n : ℕ, 5 ≤ n → ∃ k : ℕ, A063655^[k] n = 5 := 
       refine ⟨k + 1, ?_⟩
       rw [Function.iterate_add_apply]
       simpa using hk
-
-end OMA.P_oeis_a308194
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a308194.main :=
-  OMA.P_oeis_a308194.main_proof

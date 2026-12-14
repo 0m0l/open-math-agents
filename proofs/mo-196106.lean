@@ -8,17 +8,15 @@ theorem OMA.solution : type_of% @OMA.S_mo_196106.main := by
   intro s hs P N
   have hd : P.natDegree = s.card := by
     dsimp [P]
-    rw [natDegree_prod _ _ (fun i _ => X_sub_C_ne_zero i)]
+    rw [natDegree_prod _ _ fun i _ => X_sub_C_ne_zero i]
     simp
-  have hm : P.Monic := monic_prod_X_sub_C _ _
   have hl : N.leadingCoeff = (s.card : ℂ) := by
     dsimp [N]
-    rw [leadingCoeff_derivative, hm.leadingCoeff, hd, one_mul]
-  have hn : N ≠ 0 := derivative_ne_zero.mpr (hd.symm ▸ hs.card_ne_zero)
+    rw [leadingCoeff_derivative, (monic_prod_X_sub_C _ _ : P.Monic).leadingCoeff, hd, one_mul]
   have hsum (z : ℂ) (hz : z ∉ s) : N.eval z / P.eval z = ∑ a ∈ s, 1 / (z - a) := by
     change (derivative (∏ a ∈ s, (X - C a))).eval z /
       (∏ a ∈ s, (X - C a)).eval z = _
-    clear hn hl hm hd N P hs
+    clear hl hd N P hs
     induction s using Finset.induction_on with
     | empty => simp
     | @insert a s ha ih =>
@@ -27,7 +25,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_196106.main := by
       have hq : (∏ b ∈ s, (X - C b)).eval z ≠ 0 := by
         rw [eval_prod]
         exact Finset.prod_ne_zero_iff.mpr fun b hb => by
-          simpa using (sub_ne_zero.mpr (fun h : z = b => hzs (h ▸ hb)))
+          simpa using sub_ne_zero.mpr (fun h : z = b => hzs (h ▸ hb))
       rw [Finset.prod_insert ha, derivative_mul, Finset.sum_insert ha, ← ih hzs]
       simp only [map_sub, derivative_X, derivative_C, sub_zero, one_mul,
         eval_add, eval_mul, eval_sub, eval_X, eval_C]
@@ -44,14 +42,14 @@ theorem OMA.solution : type_of% @OMA.S_mo_196106.main := by
     refine ⟨Q, hP, hQ, ?_⟩
     change (derivative P).eval a / Q.eval a = 1
     rw [hP, derivative_mul]
-    simp [eval_add, eval_mul, eval_sub, hQ]
+    simp [hQ]
   · let F : ℂ → ℂ[X] := fun a => 1 - C a * X
     let B := ∏ a ∈ s, F a
     let A := -∑ a ∈ s, ∏ b ∈ s.erase a, F b
-    have hf (t a : ℂ) : (F a).eval t = 1 - a * t := by simp [F, eval_sub, eval_mul]
+    have hf (t a : ℂ) : (F a).eval t = 1 - a * t := by simp [F]
     refine ⟨A, B, ?_, ?_, ?_⟩
     · simp [B, eval_prod, hf]
-    · simp [A, eval_neg, eval_finsetSum, eval_prod, hf]
+    · simp [A, eval_finsetSum, eval_prod, hf]
     · intro t ht hts
       rw [hsum _ hts, mul_comm, Finset.sum_mul]
       dsimp [A]

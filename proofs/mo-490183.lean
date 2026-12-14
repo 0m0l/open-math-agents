@@ -30,16 +30,16 @@ private theorem errors_nonempty (A : E →L[ℂ] F) (n : ℕ) : (errors A n).Non
 private theorem errors_bddBelow (A : E →L[ℂ] F) (n : ℕ) : BddBelow (errors A n) :=
   ⟨0, fun _ ⟨_, _, hr⟩ ↦ hr.symm ▸ norm_nonneg _⟩
 
-theorem approximationNumber_nonneg (A : E →L[ℂ] F) (n : ℕ) :
+theorem q12 (A : E →L[ℂ] F) (n : ℕ) :
     0 ≤ approximationNumber A n :=
   le_csInf (errors_nonempty A n) fun _ ⟨_, _, hr⟩ ↦ hr.symm ▸ norm_nonneg _
 
-theorem approximationNumber_le_of_rank (A B : E →L[ℂ] F) {n : ℕ}
+theorem q0 (A B : E →L[ℂ] F) {n : ℕ}
     (hB : LinearMap.rank B.toLinearMap ≤ (n : Cardinal)) :
     approximationNumber A n ≤ ‖A - B‖ :=
   csInf_le (errors_bddBelow A n) ⟨B, hB, rfl⟩
 
-theorem le_approximationNumber (A : E →L[ℂ] F) (n : ℕ) (r : ℝ)
+theorem q10 (A : E →L[ℂ] F) (n : ℕ) (r : ℝ)
     (h : ∀ B : E →L[ℂ] F, LinearMap.rank B.toLinearMap ≤ (n : Cardinal) → r ≤ ‖A - B‖) :
     r ≤ approximationNumber A n :=
   le_csInf (errors_nonempty A n) fun _ ⟨B, hB, hr⟩ ↦ hr.symm ▸ h B hB
@@ -50,18 +50,18 @@ theorem exists_approximation_lt (A : E →L[ℂ] F) (n : ℕ) (r : ℝ)
   obtain ⟨s, ⟨B, hB, rfl⟩, hs⟩ := exists_lt_of_csInf_lt (errors_nonempty A n) h
   exact ⟨B, hB, hs⟩
 
-theorem approximationNumber_le_add (A B : E →L[ℂ] F) (n : ℕ) :
+theorem q22 (A B : E →L[ℂ] F) (n : ℕ) :
     approximationNumber A n ≤ approximationNumber B n + ‖A - B‖ := by
   apply (sub_le_iff_le_add).mp
-  refine le_approximationNumber B n _ fun C hC ↦ ?_
+  refine q10 B n _ fun C hC ↦ ?_
   have htri : ‖A - C‖ ≤ ‖A - B‖ + ‖B - C‖ := by
     simpa only [sub_add_sub_cancel] using norm_add_le (A - B) (B - C)
-  linarith [approximationNumber_le_of_rank A C hC]
+  linarith [q0 A C hC]
 
 theorem approximationNumber_abs_sub_le (A B : E →L[ℂ] F) (n : ℕ) :
     |approximationNumber A n - approximationNumber B n| ≤ ‖A - B‖ := by
-  have h₁ := approximationNumber_le_add A B n
-  have h₂ := approximationNumber_le_add B A n
+  have h₁ := q22 A B n
+  have h₂ := q22 B A n
   rw [norm_sub_rev] at h₂
   exact abs_le.mpr ⟨by linarith, by linarith⟩
 
@@ -70,75 +70,69 @@ theorem approximationNumber_lipschitz (n : ℕ) :
   refine LipschitzWith.of_dist_le_mul fun A B ↦ ?_
   simpa [Real.dist_eq, dist_eq_norm] using approximationNumber_abs_sub_le A B n
 
-theorem approximationNumber_comp_right_le (A : E →L[ℂ] F) (P : G →L[ℂ] E)
+theorem q2 (A : E →L[ℂ] F) (P : G →L[ℂ] E)
     (hP : ‖P‖ ≤ 1) (n : ℕ) :
     approximationNumber (A.comp P) n ≤ approximationNumber A n := by
-  refine le_approximationNumber A n _ fun B hB ↦ ?_
+  refine q10 A n _ fun B hB ↦ ?_
   have hBP : LinearMap.rank (B.comp P).toLinearMap ≤ (n : Cardinal) :=
     (LinearMap.rank_comp_le_left P.toLinearMap B.toLinearMap).trans hB
   calc
     approximationNumber (A.comp P) n ≤ ‖A.comp P - B.comp P‖ :=
-      approximationNumber_le_of_rank _ _ hBP
+      q0 _ _ hBP
     _ = ‖(A - B).comp P‖ := by congr 1
     _ ≤ ‖A - B‖ * ‖P‖ := ContinuousLinearMap.opNorm_comp_le _ _
     _ ≤ ‖A - B‖ := by simpa using mul_le_mul_of_nonneg_left hP (norm_nonneg (A - B))
 
-theorem approximationNumber_comp_left_le (A : E →L[ℂ] F) (P : F →L[ℂ] G)
+theorem q3 (A : E →L[ℂ] F) (P : F →L[ℂ] G)
     (hP : ‖P‖ ≤ 1) (n : ℕ) :
     approximationNumber (P.comp A) n ≤ approximationNumber A n := by
-  refine le_approximationNumber A n _ fun B hB ↦ ?_
+  refine q10 A n _ fun B hB ↦ ?_
   have hPB : LinearMap.rank (P.comp B).toLinearMap ≤ (n : Cardinal) := by
     apply Cardinal.lift_le_nat_iff.mp
     exact (LinearMap.lift_rank_comp_le_right B.toLinearMap P.toLinearMap).trans
       (Cardinal.lift_le_nat_iff.mpr hB)
   calc
     approximationNumber (P.comp A) n ≤ ‖P.comp A - P.comp B‖ :=
-      approximationNumber_le_of_rank _ _ hPB
+      q0 _ _ hPB
     _ = ‖P.comp (A - B)‖ := by rw [ContinuousLinearMap.comp_sub]
     _ ≤ ‖P‖ * ‖A - B‖ := ContinuousLinearMap.opNorm_comp_le _ _
     _ ≤ ‖A - B‖ := by simpa using mul_le_mul_of_nonneg_right hP (norm_nonneg (A - B))
 
-theorem approximationNumber_comp_left_eq_of_retract (A : E →L[ℂ] F)
+theorem q16 (A : E →L[ℂ] F)
     (j : F →L[ℂ] G) (P : G →L[ℂ] F) (hj : ‖j‖ ≤ 1) (hP : ‖P‖ ≤ 1)
     (hPj : P.comp j = ContinuousLinearMap.id ℂ F) (n : ℕ) :
     approximationNumber (j.comp A) n = approximationNumber A n := by
-  refine le_antisymm (approximationNumber_comp_left_le A j hj n) ?_
-  have h := approximationNumber_comp_left_le (j.comp A) P hP n
+  refine le_antisymm (q3 A j hj n) ?_
+  have h := q3 (j.comp A) P hP n
   simpa [← ContinuousLinearMap.comp_assoc, hPj] using h
 
-theorem approximationNumber_comp_right_eq_of_retract (A : E →L[ℂ] F)
+theorem q15 (A : E →L[ℂ] F)
     (j : E →L[ℂ] G) (P : G →L[ℂ] E) (hj : ‖j‖ ≤ 1) (hP : ‖P‖ ≤ 1)
     (hPj : P.comp j = ContinuousLinearMap.id ℂ E) (n : ℕ) :
     approximationNumber (A.comp P) n = approximationNumber A n := by
-  refine le_antisymm (approximationNumber_comp_right_le A P hP n) ?_
-  have h := approximationNumber_comp_right_le (A.comp P) j hj n
+  refine le_antisymm (q2 A P hP n) ?_
+  have h := q2 (A.comp P) j hj n
   simpa [ContinuousLinearMap.comp_assoc, hPj] using h
 
-theorem schattenPower_comp_right_le (A : E →L[ℂ] F) (P : G →L[ℂ] E)
+theorem q19 (A : E →L[ℂ] F) (P : G →L[ℂ] E)
     (hP : ‖P‖ ≤ 1) {p : ℝ} (hp : 0 ≤ p) :
     schattenPower p (A.comp P) ≤ schattenPower p A :=
   ENNReal.tsum_le_tsum fun n ↦ ENNReal.ofReal_le_ofReal <|
-    Real.rpow_le_rpow (approximationNumber_nonneg _ _) (approximationNumber_comp_right_le A P hP n) hp
+    Real.rpow_le_rpow (q12 _ _) (q2 A P hP n) hp
 
-theorem schattenPower_comp_left_le (A : E →L[ℂ] F) (P : F →L[ℂ] G)
-    (hP : ‖P‖ ≤ 1) {p : ℝ} (hp : 0 ≤ p) :
-    schattenPower p (P.comp A) ≤ schattenPower p A :=
-  ENNReal.tsum_le_tsum fun n ↦ ENNReal.ofReal_le_ofReal <|
-    Real.rpow_le_rpow (approximationNumber_nonneg _ _) (approximationNumber_comp_left_le A P hP n) hp
-
-theorem schattenPower_comp_left_eq_of_retract (A : E →L[ℂ] F)
+theorem q7 (A : E →L[ℂ] F)
     (j : F →L[ℂ] G) (P : G →L[ℂ] F) (hj : ‖j‖ ≤ 1) (hP : ‖P‖ ≤ 1)
     (hPj : P.comp j = ContinuousLinearMap.id ℂ F) (p : ℝ) :
     schattenPower p (j.comp A) = schattenPower p A := by
   unfold schattenPower
-  simp_rw [approximationNumber_comp_left_eq_of_retract A j P hj hP hPj]
+  simp_rw [q16 A j P hj hP hPj]
 
-theorem schattenPower_comp_right_eq_of_retract (A : E →L[ℂ] F)
+theorem q6 (A : E →L[ℂ] F)
     (j : E →L[ℂ] G) (P : G →L[ℂ] E) (hj : ‖j‖ ≤ 1) (hP : ‖P‖ ≤ 1)
     (hPj : P.comp j = ContinuousLinearMap.id ℂ E) (p : ℝ) :
     schattenPower p (A.comp P) = schattenPower p A := by
   unfold schattenPower
-  simp_rw [approximationNumber_comp_right_eq_of_retract A j P hj hP hPj]
+  simp_rw [q15 A j P hj hP hPj]
 
 theorem exists_finiteRank_approximation (A : E →L[ℂ] F) {p ε : ℝ}
     (hp : 0 < p) (hε : 0 < ε) (hfinite : schattenPower p A ≠ ⊤) :
@@ -189,7 +183,7 @@ private theorem finiteDimensional_adjoint_range (B : E →L[ℂ] F) (n : ℕ)
 
 /-- All operators can share one finite-dimensional domain compression, with any
 prescribed positive operator norm error. -/
-theorem exists_finite_common_compression [Finite ι] (A : ι → E →L[ℂ] F) {p ε : ℝ}
+theorem q31 [Finite ι] (A : ι → E →L[ℂ] F) {p ε : ℝ}
     (hp : 0 < p) (hε : 0 < ε) (hfinite : ∀ i, schattenPower p (A i) ≠ ⊤) :
     ∃ (U : Submodule ℂ E) (hU : FiniteDimensional ℂ U),
       letI := hU
@@ -232,7 +226,7 @@ instance finiteDimensional_finiteTarget [Finite ι] (A : ι → E →L[ℂ] F) (
   infer_instance
 
 /-- The restriction to the common domain, taking values in its common target. -/
-noncomputable def finiteCompression (A : ι → E →L[ℂ] F) (U : Submodule ℂ E)
+noncomputable def q21 (A : ι → E →L[ℂ] F) (U : Submodule ℂ E)
     (i : ι) : U →L[ℂ] finiteTarget A U :=
   ((A i).comp U.subtypeL).codRestrict _ fun x ↦
     (le_iSup (fun j ↦ LinearMap.range ((A j).comp U.subtypeL).toLinearMap) i)
@@ -240,13 +234,13 @@ noncomputable def finiteCompression (A : ι → E →L[ℂ] F) (U : Submodule �
 
 theorem finiteCompression_orthogonal (A : ι → E →L[ℂ] F) (U : Submodule ℂ E)
     (horth : ∀ i j, i ≠ j → ∀ x y, ⟪A i x, A j y⟫_ℂ = 0) :
-    ∀ i j, i ≠ j → ∀ x y, ⟪finiteCompression A U i x, finiteCompression A U j y⟫_ℂ = 0 := by
+    ∀ i j, i ≠ j → ∀ x y, ⟪q21 A U i x, q21 A U j y⟫_ℂ = 0 := by
   intro i j hij x y
   exact horth i j hij x y
 
 /-- Embedding a compressed target and extending by zero on the domain
 orthogonal complement preserve Schatten power. -/
-theorem schattenPower_extend_compression (U : Submodule ℂ E) (V : Submodule ℂ F)
+theorem q30 (U : Submodule ℂ E) (V : Submodule ℂ F)
     [CompleteSpace U] [CompleteSpace V] (B : U →L[ℂ] V) (p : ℝ) :
     schattenPower p (V.subtypeL.comp (B.comp U.orthogonalProjectionOnto)) =
       schattenPower p B := by
@@ -256,17 +250,17 @@ theorem schattenPower_extend_compression (U : Submodule ℂ E) (V : Submodule �
   have hV : V.orthogonalProjectionOnto.comp V.subtypeL = ContinuousLinearMap.id ℂ V := by
     ext x
     simp
-  rw [schattenPower_comp_left_eq_of_retract _ _ _ V.norm_subtypeL_le
+  rw [q7 _ _ _ V.norm_subtypeL_le
     V.orthogonalProjectionOnto_norm_le hV,
-    schattenPower_comp_right_eq_of_retract B _ _ U.norm_subtypeL_le
+    q6 B _ _ U.norm_subtypeL_le
     U.orthogonalProjectionOnto_norm_le hU]
 
-theorem schattenPower_finiteCompression_sum [Finite ι] (A : ι → E →L[ℂ] F)
+theorem q1 [Finite ι] (A : ι → E →L[ℂ] F)
     (U : Submodule ℂ E) [FiniteDimensional ℂ U] {κ : Type*} (s : Finset κ) (index : κ → ι)
     (p : ℝ) :
     schattenPower p (∑ i ∈ s, (A (index i)).comp U.starProjection) =
-      schattenPower p (∑ i ∈ s, finiteCompression A U (index i)) := by
-  rw [← schattenPower_extend_compression U (finiteTarget A U) _ p]
+      schattenPower p (∑ i ∈ s, q21 A U (index i)) := by
+  rw [← q30 U (finiteTarget A U) _ p]
   congr 1
   ext x
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.sum_apply]
@@ -295,7 +289,7 @@ private noncomputable def gramEigenvalue (A : E →L[ℂ] F) :
     Fin (Module.finrank ℂ E) → ℝ :=
   A.toLinearMap.isSymmetric_adjoint_comp_self.eigenvalues rfl
 
-private theorem gramEigenvalue_antitone (A : E →L[ℂ] F) : Antitone (gramEigenvalue A) :=
+private theorem q28 (A : E →L[ℂ] F) : Antitone (gramEigenvalue A) :=
   A.toLinearMap.isSymmetric_adjoint_comp_self.eigenvalues_antitone rfl
 
 private theorem gram_norm_sq (A : E →L[ℂ] F) (x : E) :
@@ -333,7 +327,7 @@ private theorem norm_le_of_first_coeff_zero (A : E →L[ℂ] F) {n : ℕ}
   by_cases hi : i.val < n
   · simp [hx i hi]
   · exact mul_le_mul_of_nonneg_right
-      (gramEigenvalue_antitone A (show (⟨n, hn⟩ : Fin (Module.finrank ℂ E)) ≤ i from
+      (q28 A (show (⟨n, hn⟩ : Fin (Module.finrank ℂ E)) ≤ i from
         Nat.le_of_not_gt hi)) (sq_nonneg _)
 
 private theorem norm_ge_of_last_coeff_zero (A : E →L[ℂ] F) {n : ℕ}
@@ -347,7 +341,7 @@ private theorem norm_ge_of_last_coeff_zero (A : E →L[ℂ] F) {n : ℕ}
   by_cases hi : n < i.val
   · simp [hx i hi]
   · exact mul_le_mul_of_nonneg_right
-      (gramEigenvalue_antitone A (show i ≤ (⟨n, hn⟩ : Fin (Module.finrank ℂ E)) from
+      (q28 A (show i ≤ (⟨n, hn⟩ : Fin (Module.finrank ℂ E)) from
         Nat.le_of_not_gt hi)) (sq_nonneg _)
 
 private def firstSpan {d : ℕ} (b : OrthonormalBasis (Fin d) ℂ E)
@@ -381,7 +375,7 @@ private theorem inner_zero_of_mem_firstSpan {d : ℕ} (b : OrthonormalBasis (Fin
         exact (not_lt_of_ge hi) (hvals.symm ▸ j.isLt)))
   exact (Submodule.mem_orthogonal_singleton_iff_inner_right).mp (hS hx)
 
-private theorem rank_le_finrank_domain {D : Type*}
+private theorem q32 {D : Type*}
     [NormedAddCommGroup D] [InnerProductSpace ℂ D] [FiniteDimensional ℂ D]
     (T : D →L[ℂ] F) : LinearMap.rank T.toLinearMap ≤ (Module.finrank ℂ D : Cardinal) := by
   apply Cardinal.lift_le_nat_iff.mp
@@ -391,7 +385,7 @@ private theorem rank_le_finrank_domain {D : Type*}
 
 /-- The exact upstream approximation number agrees with the finite
 dimensional singular value, with zero-based indexing. -/
-theorem approximationNumber_eq_singularValue (A : E →L[ℂ] F) (n : ℕ) :
+theorem q25 (A : E →L[ℂ] F) (n : ℕ) :
     approximationNumber A n = A.toLinearMap.singularValues n := by
   by_cases hn : n < Module.finrank ℂ E
   · apply le_antisymm
@@ -400,11 +394,11 @@ theorem approximationNumber_eq_singularValue (A : E →L[ℂ] F) (n : ℕ) :
       have hW : Module.finrank ℂ W = n := finrank_firstSpan _ _
       have hR : LinearMap.rank (A.comp W.subtypeL).toLinearMap ≤ (n : Cardinal) := by
         rw [← hW]
-        exact rank_le_finrank_domain _
+        exact q32 _
       have hB : LinearMap.rank B.toLinearMap ≤ (n : Cardinal) :=
         (LinearMap.rank_comp_le_left W.orthogonalProjectionOnto.toLinearMap
           (A.comp W.subtypeL).toLinearMap).trans hR
-      refine (approximationNumber_le_of_rank A B hB).trans
+      refine (q0 A B hB).trans
         (ContinuousLinearMap.opNorm_le_bound _ (A.toLinearMap.singularValues_nonneg _) ?_)
       intro x
       let y := x - W.starProjection x
@@ -424,7 +418,7 @@ theorem approximationNumber_eq_singularValue (A : E →L[ℂ] F) (n : ℕ) :
         _ ≤ A.toLinearMap.singularValues n * ‖y‖ := norm_le_of_first_coeff_zero A hn y hy
         _ ≤ A.toLinearMap.singularValues n * ‖x‖ :=
           mul_le_mul_of_nonneg_left hnorm (A.toLinearMap.singularValues_nonneg _)
-    · refine le_approximationNumber A n _ fun B hB ↦ ?_
+    · refine q10 A n _ fun B hB ↦ ?_
       let W := firstSpan (gramBasis A) (Nat.succ_le_of_lt hn)
       let C := B.toLinearMap.comp W.subtype
       have hW : Module.finrank ℂ W = n + 1 := finrank_firstSpan _ _
@@ -453,15 +447,15 @@ theorem approximationNumber_eq_singularValue (A : E →L[ℂ] F) (n : ℕ) :
         _ ≤ _ := (A - B).le_opNorm x
   · have hd : Module.finrank ℂ E ≤ n := Nat.le_of_not_gt hn
     have hr : LinearMap.rank A.toLinearMap ≤ (n : Cardinal) :=
-      (rank_le_finrank_domain A).trans (by exact_mod_cast hd)
+      (q32 A).trans (by exact_mod_cast hd)
     rw [A.toLinearMap.singularValues_of_finrank_le hd]
-    exact le_antisymm (by simpa using approximationNumber_le_of_rank A A hr)
-      (approximationNumber_nonneg A n)
+    exact le_antisymm (by simpa using q0 A A hr)
+      (q12 A n)
 
-theorem schattenPower_eq_singularValue_tsum (A : E →L[ℂ] F) (p : ℝ) :
+theorem q9 (A : E →L[ℂ] F) (p : ℝ) :
     schattenPower p A = ∑' n : ℕ, ENNReal.ofReal ((A.toLinearMap.singularValues n) ^ p) := by
   unfold schattenPower
-  simp_rw [approximationNumber_eq_singularValue]
+  simp_rw [q25]
 
 end SchattenApprox
 
@@ -537,23 +531,23 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
 abbrev Mat (n : Type*) := Matrix n n ℂ
 
 /-- Real part of the trace, as a real linear functional. -/
-noncomputable def traceR : Mat n →ₗ[ℝ] ℝ where
+noncomputable def q5 : Mat n →ₗ[ℝ] ℝ where
   toFun A := A.trace.re
   map_add' A B := by simp [Matrix.trace_add, Complex.add_re]
   map_smul' r A := by simp [Matrix.trace_smul]
 
-@[simp] theorem traceR_apply (A : Mat n) : traceR A = A.trace.re := rfl
+@[simp] theorem traceR_apply (A : Mat n) : q5 A = A.trace.re := rfl
 
-theorem traceR_nonneg {A : Mat n} (hA : 0 ≤ A) : 0 ≤ traceR A :=
+theorem traceR_nonneg {A : Mat n} (hA : 0 ≤ A) : 0 ≤ q5 A :=
   (RCLike.nonneg_iff.mp hA.posSemidef.trace_nonneg).1
 
-theorem traceR_mono : Monotone (traceR : Mat n → ℝ) := by
+theorem traceR_mono : Monotone (q5 : Mat n → ℝ) := by
   intro A B h
   rw [← sub_nonneg, ← map_sub]
   exact traceR_nonneg (Matrix.nonneg_iff_posSemidef.mpr h)
 
 theorem traceR_mul_nonneg {A B : Mat n} (hA : 0 ≤ A) (hB : 0 ≤ B) :
-    0 ≤ traceR (A * B) := by
+    0 ≤ q5 (A * B) := by
   obtain ⟨C, rfl⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp hA
   have hC := hB.posSemidef.conjTranspose_mul_mul_same Cᴴ
   have H := traceR_nonneg hC.nonneg
@@ -566,7 +560,7 @@ theorem trace_rpow_concave {ι : Type*} (s : Finset ι) (w : ι → ℝ) (A : ι
     {q : ℝ} (hq : q ∈ Set.Icc 0 1)
     (hw : ∀ i ∈ s, 0 ≤ w i) (hs : ∑ i ∈ s, w i = 1)
     (hA : ∀ i ∈ s, 0 ≤ A i) :
-    (∑ i ∈ s, w i * traceR (A i ^ q)) ≤ traceR ((∑ i ∈ s, w i • A i) ^ q) := by
+    (∑ i ∈ s, w i * q5 (A i ^ q)) ≤ q5 ((∑ i ∈ s, w i • A i) ^ q) := by
   have h := (CFC.concaveOn_rpow (A := Mat n) hq).le_map_sum hw hs hA
   simpa only [map_sum, map_smul, smul_eq_mul] using traceR_mono h
 
@@ -595,9 +589,9 @@ theorem mul_rpow_sub_one {A : Mat n} (hA : 0 ≤ A) {q : ℝ} (hq : 1 ≤ q) :
   symm
   simpa only [sub_add_cancel, mul_comm] using h
 
-theorem trace_rpow_le_mul_rpow_of_le_two {X Y : Mat n} (hY : 0 ≤ Y) (hYX : Y ≤ X)
+theorem q29 {X Y : Mat n} (hY : 0 ≤ Y) (hYX : Y ≤ X)
     {q : ℝ} (h₁ : 1 ≤ q) (h₂ : q ≤ 2) :
-    traceR (Y ^ q) ≤ traceR (Y * X ^ (q - 1)) := by
+    q5 (Y ^ q) ≤ q5 (Y * X ^ (q - 1)) := by
   rw [← mul_rpow_sub_one hY h₁, ← sub_nonneg, ← map_sub, ← mul_sub]
   exact traceR_mul_nonneg hY (sub_nonneg.mpr (CFC.rpow_le_rpow (by constructor <;> linarith) hYX))
 
@@ -606,16 +600,16 @@ noncomputable def inBasis (U : unitary (Mat n)) : Mat n ≃⋆ₐ[ℂ] Mat n :=
   Unitary.conjStarAlgAut ℂ (Mat n) (star U)
 
 /-- The real diagonal entries after a unitary change of basis. -/
-noncomputable def diagIn (U : unitary (Mat n)) (A : Mat n) (i : n) : ℝ :=
+noncomputable def q27 (U : unitary (Mat n)) (A : Mat n) (i : n) : ℝ :=
   (inBasis U A i i).re
 
 theorem diagIn_mono (U : unitary (Mat n)) {A B : Mat n} (hAB : A ≤ B) (i : n) :
-    diagIn U A i ≤ diagIn U B i := by
+    q27 U A i ≤ q27 U B i := by
   have hp := (Matrix.le_iff.mp hAB).conjTranspose_mul_mul_same (U : Mat n)
   have hD : (inBasis U (B-A)).PosSemidef := by
     simpa only [inBasis, Unitary.conjStarAlgAut_star_apply, Matrix.star_eq_conjTranspose] using hp
   have h := (RCLike.nonneg_iff.mp (hD.diag_nonneg (i := i))).1
-  simpa [diagIn, map_sub, Matrix.sub_apply, Complex.sub_re, sub_nonneg] using h
+  simpa [q27, map_sub, Matrix.sub_apply, Complex.sub_re, sub_nonneg] using h
 
 theorem inBasis_spectral {A : Mat n} (hA : 0 ≤ A) (q : ℝ) :
     inBasis hA.posSemidef.isHermitian.eigenvectorUnitary (A ^ q) =
@@ -629,28 +623,28 @@ theorem inBasis_self_spectral {A : Mat n} (hA : 0 ≤ A) :
   hA.posSemidef.isHermitian.conjStarAlgAut_star_eigenvectorUnitary
 
 theorem traceR_inBasis (U : unitary (Mat n)) (A : Mat n) :
-    traceR (inBasis U A) = traceR A := by
+    q5 (inBasis U A) = q5 A := by
   simp only [traceR_apply, inBasis, Unitary.conjStarAlgAut_star_apply]
   rw [mul_assoc, Matrix.trace_mul_comm, mul_assoc, ← Unitary.coe_star, Unitary.coe_mul_star_self, mul_one]
 
 theorem trace_rpow_eq_sum {A : Mat n} (hA : 0 ≤ A) (q : ℝ) :
-    traceR (A ^ q) = ∑ j, hA.posSemidef.isHermitian.eigenvalues j ^ q := by
+    q5 (A ^ q) = ∑ j, hA.posSemidef.isHermitian.eigenvalues j ^ q := by
   rw [← traceR_inBasis hA.posSemidef.isHermitian.eigenvectorUnitary (A ^ q), inBasis_spectral hA]
   simp [Matrix.trace, Complex.re_sum]
 
 theorem trace_mul_eq_spectral_sum {A : Mat n} (hA : 0 ≤ A) (B : Mat n) :
-    traceR (A * B) = ∑ j, hA.posSemidef.isHermitian.eigenvalues j *
-      diagIn hA.posSemidef.isHermitian.eigenvectorUnitary B j := by
+    q5 (A * B) = ∑ j, hA.posSemidef.isHermitian.eigenvalues j *
+      q27 hA.posSemidef.isHermitian.eigenvectorUnitary B j := by
   rw [← traceR_inBasis hA.posSemidef.isHermitian.eigenvectorUnitary (A * B),
     map_mul, inBasis_self_spectral hA]
-  simp [Matrix.trace, Complex.re_sum, Matrix.diagonal_mul, diagIn]
+  simp [Matrix.trace, Complex.re_sum, Matrix.diagonal_mul, q27]
 
 theorem diagIn_self_eigenvalue {A : Mat n} (hA : 0 ≤ A) (i : n) :
-    diagIn hA.posSemidef.isHermitian.eigenvectorUnitary A i =
+    q27 hA.posSemidef.isHermitian.eigenvectorUnitary A i =
       hA.posSemidef.isHermitian.eigenvalues i := by
-  simp [diagIn, inBasis_self_spectral hA]
+  simp [q27, inBasis_self_spectral hA]
 
-private theorem diag_unitary_diagonal (V : unitary (Mat n)) (z : n → ℝ) (i : n) :
+private theorem q18 (V : unitary (Mat n)) (z : n → ℝ) (i : n) :
     (Unitary.conjStarAlgAut ℂ (Mat n) V (Matrix.diagonal fun j => (z j : ℂ)) i i).re =
       ∑ j, Complex.normSq ((V : Mat n) i j) * z j := by
   rw [Unitary.conjStarAlgAut_apply, Matrix.mul_apply, Complex.re_sum]
@@ -661,30 +655,30 @@ private theorem diag_unitary_diagonal (V : unitary (Mat n)) (z : n → ℝ) (i :
 
 private theorem unitary_row_weight (V : unitary (Mat n)) (i : n) :
     (∑ j, Complex.normSq ((V : Mat n) i j)) = 1 := by
-  simpa using diag_unitary_diagonal V (fun _ => 1) i |>.symm
+  simpa using q18 V (fun _ => 1) i |>.symm
 
 private theorem diagIn_rpow_jensen {A : Mat n} (hA : 0 ≤ A) (U : unitary (Mat n)) (i : n)
     {r : ℝ} (hr : 1 ≤ r) :
-    (diagIn U A i) ^ r ≤ diagIn U (A ^ r) i := by
+    (q27 U A i) ^ r ≤ q27 U (A ^ r) i := by
   let V := star U * hA.posSemidef.isHermitian.eigenvectorUnitary
-  have hd : diagIn U A i =
+  have hd : q27 U A i =
       ∑ j, Complex.normSq ((V : Mat n) i j) * hA.posSemidef.isHermitian.eigenvalues j := by
     let D : Mat n := Matrix.diagonal fun j => (hA.posSemidef.isHermitian.eigenvalues j : ℂ)
     have h : A = Unitary.conjStarAlgAut ℂ (Mat n)
         hA.posSemidef.isHermitian.eigenvectorUnitary D := hA.posSemidef.isHermitian.spectral_theorem
     calc
-      _ = diagIn U (Unitary.conjStarAlgAut ℂ (Mat n)
-          hA.posSemidef.isHermitian.eigenvectorUnitary D) i := congrArg (fun B => diagIn U B i) h
+      _ = q27 U (Unitary.conjStarAlgAut ℂ (Mat n)
+          hA.posSemidef.isHermitian.eigenvectorUnitary D) i := congrArg (fun B => q27 U B i) h
       _ = _ := by
-        unfold diagIn inBasis
+        unfold q27 inBasis
         rw [← Unitary.conjStarAlgAut_mul_apply]
-        exact diag_unitary_diagonal V _ i
-  have hd' : diagIn U (A ^ r) i =
+        exact q18 V _ i
+  have hd' : q27 U (A ^ r) i =
       ∑ j, Complex.normSq ((V : Mat n) i j) *
         (hA.posSemidef.isHermitian.eigenvalues j ^ r) := by
-    unfold diagIn inBasis
+    unfold q27 inBasis
     rw [rpow_spectral hA r, ← Unitary.conjStarAlgAut_mul_apply]
-    exact diag_unitary_diagonal V _ i
+    exact q18 V _ i
   rw [hd, hd']
   simpa only [smul_eq_mul] using
     (convexOn_rpow hr).map_sum_le
@@ -695,27 +689,27 @@ private theorem diagIn_rpow_jensen {A : Mat n} (hA : 0 ≤ A) (U : unitary (Mat 
 /-- Trace compression estimate for every real q at least one. -/
 theorem trace_rpow_le_mul_rpow {X Y : Mat n} (hY : 0 ≤ Y) (hYX : Y ≤ X)
     {q : ℝ} (hq : 1 ≤ q) :
-    traceR (Y ^ q) ≤ traceR (Y * X ^ (q - 1)) := by
+    q5 (Y ^ q) ≤ q5 (Y * X ^ (q - 1)) := by
   by_cases h₂ : q ≤ 2
-  · exact trace_rpow_le_mul_rpow_of_le_two hY hYX hq h₂
+  · exact q29 hY hYX hq h₂
   have hX := hY.trans hYX
   let U := hY.posSemidef.isHermitian.eigenvectorUnitary
   rw [trace_rpow_eq_sum hY, trace_mul_eq_spectral_sum hY]
   refine Finset.sum_le_sum (fun i _ => ?_)
   let y := hY.posSemidef.isHermitian.eigenvalues i
   have hy : 0 ≤ y := hY.posSemidef.eigenvalues_nonneg i
-  have hdiag : y ≤ diagIn U X i := by
-    change hY.posSemidef.isHermitian.eigenvalues i ≤ diagIn U X i
+  have hdiag : y ≤ q27 U X i := by
+    change hY.posSemidef.isHermitian.eigenvalues i ≤ q27 U X i
     rw [← diagIn_self_eigenvalue hY i]
     exact diagIn_mono U hYX i
-  have hmono : y ^ (q - 1) ≤ (diagIn U X i) ^ (q - 1) :=
+  have hmono : y ^ (q - 1) ≤ (q27 U X i) ^ (q - 1) :=
     Real.rpow_le_rpow hy hdiag (by linarith)
   have hJ := diagIn_rpow_jensen hX U i (r := q-1) (by linarith)
   have hmul := mul_le_mul_of_nonneg_left (hmono.trans hJ) hy
   have heq : y * y ^ (q-1) = y ^ q := by
     simpa [sub_add_cancel, mul_comm] using
       (Real.rpow_add_one' hy (y := q-1) (by linarith)).symm
-  change y ^ q ≤ y * diagIn U (X ^ (q - 1)) i
+  change y ^ q ≤ y * q27 U (X ^ (q - 1)) i
   rw [← heq]
   exact hmul
 
@@ -748,9 +742,9 @@ theorem matrix_rpow_smul {A : Mat n} (hA : 0 ≤ A) {c q : ℝ} (hc : 0 ≤ c) (
 /-- Deleting one Gram term can meet the sharp average bound for every real exponent. -/
 private theorem erase_trace_power (B : ι → Mat n) (hB : ∀ i, 0 ≤ B i)
     (s : Finset ι) (hs : 1 < s.card) {q : ℝ} (hq : 0 ≤ q) :
-    ∃ i ∈ s, traceR ((∑ j ∈ s.erase i, B j) ^ q) ≤
+    ∃ i ∈ s, q5 ((∑ j ∈ s.erase i, B j) ^ q) ≤
       (((s.erase i).card : ℝ) / s.card) ^ min q 1 *
-        traceR ((∑ j ∈ s, B j) ^ q) := by
+        q5 ((∑ j ∈ s, B j) ^ q) := by
   let X := ∑ i ∈ s, B i
   let Y (i : ι) := ∑ j ∈ s.erase i, B j
   let N : ℝ := s.card
@@ -780,7 +774,7 @@ private theorem erase_trace_power (B : ι → Mat n) (hB : ∀ i, 0 ≤ B i)
     rw [← Finset.smul_sum, hsum, smul_smul, mul_comm, ← div_eq_mul_inv]
   have hw : (∑ _i ∈ s, N⁻¹) = 1 := by
     rw [Finset.sum_const, nsmul_eq_mul, mul_inv_cancel₀ hN₀.ne']
-  have havg : (∑ i ∈ s, N⁻¹ * traceR (Y i ^ q)) ≤ t ^ min q 1 * traceR (X ^ q) := by
+  have havg : (∑ i ∈ s, N⁻¹ * q5 (Y i ^ q)) ≤ t ^ min q 1 * q5 (X ^ q) := by
     by_cases hq₁ : q ≤ 1
     · have h := trace_rpow_concave s (fun _i => N⁻¹) Y ⟨hq, hq₁⟩
           (fun _ _ => hiN.le) hw (fun i _ => hY i)
@@ -789,17 +783,17 @@ private theorem erase_trace_power (B : ι → Mat n) (hB : ∀ i, 0 ≤ B i)
     · have hq₂ : 1 ≤ q := (lt_of_not_ge hq₁).le
       rw [min_eq_right hq₂, Real.rpow_one]
       calc
-        _ ≤ ∑ i ∈ s, N⁻¹ * traceR (Y i * X ^ (q - 1)) :=
+        _ ≤ ∑ i ∈ s, N⁻¹ * q5 (Y i * X ^ (q - 1)) :=
           Finset.sum_le_sum (fun i hi => mul_le_mul_of_nonneg_left
             (trace_rpow_le_mul_rpow (hY i) (hYX i hi) hq₂) hiN.le)
-        _ = traceR ((∑ i ∈ s, N⁻¹ • Y i) * X ^ (q - 1)) := by
+        _ = q5 ((∑ i ∈ s, N⁻¹ • Y i) * X ^ (q - 1)) := by
           simp only [Matrix.sum_mul, Matrix.smul_mul, map_sum, map_smul, smul_eq_mul]
         _ = _ := by
           rw [hmean, Matrix.smul_mul, mul_rpow_sub_one hX hq₂, map_smul, smul_eq_mul]
-  let T := t ^ min q 1 * traceR (X ^ q)
-  have hchoose : ∃ i ∈ s, traceR (Y i ^ q) ≤ T := by
+  let T := t ^ min q 1 * q5 (X ^ q)
+  have hchoose : ∃ i ∈ s, q5 (Y i ^ q) ≤ T := by
     by_contra! h
-    have hst : (∑ _i ∈ s, N⁻¹ * T) < ∑ i ∈ s, N⁻¹ * traceR (Y i ^ q) :=
+    have hst : (∑ _i ∈ s, N⁻¹ * T) < ∑ i ∈ s, N⁻¹ * q5 (Y i ^ q) :=
       Finset.sum_lt_sum_of_nonempty (Finset.card_pos.mp (by omega))
         (fun i hi => mul_lt_mul_of_pos_left (h i hi) hiN)
     rw [← Finset.sum_mul, hw, one_mul] at hst
@@ -817,8 +811,8 @@ private theorem erase_trace_power (B : ι → Mat n) (hB : ∀ i, 0 ≤ B i)
 
 private theorem normalized_trace_power_step (B : ι → Mat n) (hB : ∀ i, 0 ≤ B i)
     (s : Finset ι) (hs : 1 < s.card) {q : ℝ} (hq : 0 ≤ q) :
-    ∃ i ∈ s, traceR ((∑ j ∈ s.erase i, B j) ^ q) / ((s.erase i).card : ℝ) ^ min q 1 ≤
-      traceR ((∑ j ∈ s, B j) ^ q) / (s.card : ℝ) ^ min q 1 := by
+    ∃ i ∈ s, q5 ((∑ j ∈ s.erase i, B j) ^ q) / ((s.erase i).card : ℝ) ^ min q 1 ≤
+      q5 ((∑ j ∈ s, B j) ^ q) / (s.card : ℝ) ^ min q 1 := by
   obtain ⟨i, hi, h⟩ := erase_trace_power B hB s hs hq
   refine ⟨i, hi, ?_⟩
   have hsc : 0 < (s.card : ℝ) := by exact_mod_cast (show 0 < s.card by omega)
@@ -836,9 +830,9 @@ theorem trace_power_prefixes (B : ι → Mat n) (hB : ∀ i, 0 ≤ B i) (s : Fin
       (∀ k, (J k).card = min k s.card) ∧
       (∀ k, J k ⊆ J (k + 1)) ∧
       (∀ k, 0 < k → k ≤ s.card →
-        traceR ((∑ i ∈ J k, B i) ^ q) ≤
-          ((k : ℝ) / s.card) ^ min q 1 * traceR ((∑ i ∈ s, B i) ^ q)) := by
-  let cost (u : Finset ι) := traceR ((∑ j ∈ u, B j) ^ q) / (u.card : ℝ) ^ min q 1
+        q5 ((∑ i ∈ J k, B i) ^ q) ≤
+          ((k : ℝ) / s.card) ^ min q 1 * q5 ((∑ i ∈ s, B i) ^ q)) := by
+  let cost (u : Finset ι) := q5 ((∑ j ∈ u, B j) ^ q) / (u.card : ℝ) ^ min q 1
   obtain ⟨J, htop, hcard, hnest, hcost⟩ := SchattenPrefixes.exists_nested_prefixes cost s
     (fun u h => normalized_trace_power_step B hB u h hq)
   refine ⟨J, htop, hcard, hnest, ?_⟩
@@ -853,65 +847,15 @@ theorem trace_power_prefixes (B : ι → Mat n) (hB : ∀ i, 0 ≤ B i) (s : Fin
   rw [Real.div_rpow hkr.le hsr]
   exact h.trans_eq (by ring)
 
-/-- Finite Schatten p norm written through the Gram matrix and CFC powers. -/
-noncomputable def schattenR (A : Matrix m n ℂ) (p : ℝ) : ℝ :=
-  (traceR ((Aᴴ * A) ^ (p / 2))) ^ p⁻¹
-
-/-- The simultaneous prefix bound at its sharp exponent for every finite p ≥ 1. -/
-theorem schatten_prefixes (A : ι → Matrix m n ℂ)
-    (horth : ∀ i j, i ≠ j → (A i)ᴴ * A j = 0) (s : Finset ι)
-    {p : ℝ} (hp : 1 ≤ p) :
-    ∃ J : ℕ → Finset ι, J s.card = s ∧
-      (∀ k, (J k).card = min k s.card) ∧
-      (∀ k, J k ⊆ J (k+1)) ∧
-      (∀ k, 0 < k → k ≤ s.card →
-        schattenR (∑ i ∈ J k, A i) p ≤ ((k : ℝ) / s.card) ^ min (1/2 : ℝ) p⁻¹ *
-          schattenR (∑ i ∈ s, A i) p) := by
-  let B (i : ι) := (A i)ᴴ * A i
-  have hB (i : ι) : 0 ≤ B i := (Matrix.posSemidef_conjTranspose_mul_self (A i)).nonneg
-  have he (u : Finset ι) : (∑ i ∈ u, A i)ᴴ * (∑ i ∈ u, A i) = ∑ i ∈ u, B i := by
-    rw [Matrix.conjTranspose_sum, Matrix.sum_mul]
-    refine Finset.sum_congr rfl fun i hi => ?_
-    rw [Matrix.mul_sum]
-    exact Finset.sum_eq_single_of_mem i hi (fun j _ hj => horth i j hj.symm)
-  obtain ⟨J, htop, hcard, hnest, hpower⟩ :=
-    trace_power_prefixes B hB s (q := p / 2) (by linarith)
-  refine ⟨J, htop, hcard, hnest, ?_⟩
-  intro k hk hks
-  have hb : 0 ≤ (k : ℝ) / s.card := div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)
-  have hp₀ : 0 < p := by linarith
-  have hpInv : 0 ≤ p⁻¹ := (inv_pos.mpr hp₀).le
-  have hpos (u : Finset ι) : 0 ≤ traceR ((∑ i ∈ u, B i) ^ (p / 2)) :=
-    traceR_nonneg (CFC.rpow_nonneg)
-  have hexp : min (p / 2) 1 * p⁻¹ = min (1/2 : ℝ) p⁻¹ := by
-    have hm : (p / 2) * p⁻¹ = 1 / 2 := by
-      field_simp
-    by_cases h : p / 2 ≤ 1
-    · have hle : 1 / 2 ≤ p⁻¹ := by
-        rw [← hm]
-        simpa only [one_mul] using mul_le_mul_of_nonneg_right h hpInv
-      rw [min_eq_left h, min_eq_left hle, hm]
-    · have h' : 1 ≤ p / 2 := (lt_of_not_ge h).le
-      have hge : p⁻¹ ≤ 1 / 2 := by
-        rw [← hm]
-        simpa only [one_mul] using mul_le_mul_of_nonneg_right h' hpInv
-      rw [min_eq_right h', min_eq_right hge, one_mul]
-  have h := Real.rpow_le_rpow (hpos (J k)) (hpower k hk hks) hpInv
-  unfold schattenR
-  rw [he, he]
-  rw [Real.mul_rpow (Real.rpow_nonneg hb _) (hpos _), ← Real.rpow_mul hb, hexp] at h
-  exact h
-
-
 /-- The first k zero-based indices of an N-term family. -/
-def initialIndices (N k : ℕ) : Finset (Fin N) :=
+def q4 (N k : ℕ) : Finset (Fin N) :=
   Finset.univ.filter (fun j => j.val < k)
 
 private theorem initialIndices_card {N k : ℕ} (hk : k ≤ N) :
-    (initialIndices N k).card = k := by
-  have H : initialIndices N k = (Finset.univ : Finset (Fin k)).map (Fin.castLEEmb hk) := by
+    (q4 N k).card = k := by
+  have H : q4 N k = (Finset.univ : Finset (Fin k)).map (Fin.castLEEmb hk) := by
     ext j
-    simp only [initialIndices, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map]
+    simp only [q4, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map]
     constructor
     · intro hj
       exact ⟨⟨j.val, hj⟩, Fin.ext rfl⟩
@@ -921,7 +865,7 @@ private theorem initialIndices_card {N k : ℕ} (hk : k ≤ N) :
 
 private theorem permutation_of_nested {N : ℕ} (J : ℕ → Finset (Fin N))
     (hcard : ∀ k, (J k).card = min k N) (hnest : ∀ k, J k ⊆ J (k+1)) :
-    ∃ σ : Equiv.Perm (Fin N), ∀ k ≤ N, (initialIndices N k).image σ = J k := by
+    ∃ σ : Equiv.Perm (Fin N), ∀ k ≤ N, (q4 N k).image σ = J k := by
   classical
   have hpick (j : Fin N) : ∃ i ∈ J (j.val + 1), i ∉ J j.val := by
     apply Finset.exists_mem_notMem_of_card_lt_card
@@ -951,21 +895,6 @@ private theorem permutation_of_nested {N : ℕ} (J : ℕ → Finset (Fin N))
   · rw [Finset.card_image_of_injective _ σ.injective, initialIndices_card hk,
       hcard, min_eq_left hk]
 
-/-- A single permutation gives the finite complex Schatten p bound for all its prefixes. -/
-theorem schatten_permutation_prefixes {N : ℕ} (A : Fin N → Matrix m n ℂ)
-    (horth : ∀ i j, i ≠ j → (A i)ᴴ * A j = 0) {p : ℝ} (hp : 1 ≤ p) :
-    ∃ σ : Equiv.Perm (Fin N), ∀ k : ℕ, 0 < k → k ≤ N →
-      schattenR (∑ j ∈ initialIndices N k, A (σ j)) p ≤
-        ((k : ℝ) / N) ^ min (1/2 : ℝ) p⁻¹ * schattenR (∑ j, A j) p := by
-  obtain ⟨J, _, hcard, hnest, hbound⟩ :=
-    schatten_prefixes A horth Finset.univ hp
-  simp only [Finset.card_univ, Fintype.card_fin] at hcard hbound
-  obtain ⟨σ, hσ⟩ := permutation_of_nested J hcard hnest
-  refine ⟨σ, fun k hk hkN => ?_⟩
-  have h := hbound k hk hkN
-  rw [← hσ k hkN, Finset.sum_image (fun i _ j _ eq => σ.injective eq)] at h
-  exact h
-
 end SchattenTracePower
 
 
@@ -988,8 +917,8 @@ private theorem eigenvalues_transport {E : Type*} [NormedAddCommGroup E]
   rfl
 
 /-- Finite CFC Gram trace is the sum of the real p-th powers of the singular values. -/
-theorem trace_gram_rpow_eq_singularValues_sum (A : Matrix m n ℂ) (p : ℝ) :
-    traceR ((Aᴴ * A) ^ (p / 2)) =
+theorem q23 (A : Matrix m n ℂ) (p : ℝ) :
+    q5 ((Aᴴ * A) ^ (p / 2)) =
       ∑ j : Fin (Fintype.card n), (A.toEuclideanLin.singularValues j) ^ p := by
   let G := Aᴴ * A
   let T := A.toEuclideanLin
@@ -1017,10 +946,10 @@ theorem trace_gram_rpow_eq_singularValues_sum (A : Matrix m n ℂ) (p : ℝ) :
       ring
 
 /-- The exact ENNReal series used to express Schatten power in the upstream statement. -/
-theorem ofReal_trace_gram_rpow_eq_singularValues_tsum (A : Matrix m n ℂ) {p : ℝ} (hp : 0 < p) :
-    ENNReal.ofReal (traceR ((Aᴴ * A) ^ (p / 2))) =
+theorem q14 (A : Matrix m n ℂ) {p : ℝ} (hp : 0 < p) :
+    ENNReal.ofReal (q5 ((Aᴴ * A) ^ (p / 2))) =
       ∑' j : ℕ, ENNReal.ofReal ((A.toEuclideanLin.singularValues j) ^ p) := by
-  rw [trace_gram_rpow_eq_singularValues_sum A p,
+  rw [q23 A p,
     ENNReal.ofReal_sum_of_nonneg (fun j _ => Real.rpow_nonneg
       (A.toEuclideanLin.singularValues_nonneg _) _)]
   calc
@@ -1039,7 +968,7 @@ theorem ofReal_trace_gram_rpow_eq_singularValues_tsum (A : Matrix m n ℂ) {p : 
           hj (Finset.mem_range.mpr h))
         simpa only [finrank_euclideanSpace] using h
 
-theorem gram_of_sum_orthogonal {ι : Type*} [DecidableEq ι] (A : ι → Matrix m n ℂ)
+theorem q33 {ι : Type*} [DecidableEq ι] (A : ι → Matrix m n ℂ)
     (horth : ∀ i j, i ≠ j → (A i)ᴴ * A j = 0) (u : Finset ι) :
     (∑ i ∈ u, A i)ᴴ * (∑ i ∈ u, A i) = ∑ i ∈ u, (A i)ᴴ * A i := by
   rw [Matrix.conjTranspose_sum, Matrix.sum_mul]
@@ -1049,10 +978,10 @@ theorem gram_of_sum_orthogonal {ι : Type*} [DecidableEq ι] (A : ι → Matrix 
 
 private theorem sum_initialIndices {N k : ℕ} (hk : k ≤ N) {R : Type*} [AddCommMonoid R]
     (F : Fin N → R) :
-    (∑ j ∈ initialIndices N k, F j) = ∑ j : Fin k, F (Fin.castLE hk j) := by
-  have H : initialIndices N k = (Finset.univ : Finset (Fin k)).map (Fin.castLEEmb hk) := by
+    (∑ j ∈ q4 N k, F j) = ∑ j : Fin k, F (Fin.castLE hk j) := by
+  have H : q4 N k = (Finset.univ : Finset (Fin k)).map (Fin.castLEEmb hk) := by
     ext j
-    simp only [initialIndices, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map]
+    simp only [q4, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map]
     constructor
     · intro hj
       exact ⟨⟨j.val, hj⟩, Fin.ext rfl⟩
@@ -1065,9 +994,9 @@ private theorem sum_initialIndices {N k : ℕ} (hk : k ≤ N) {R : Type*} [AddCo
 theorem gram_trace_permutation_prefixes {N : ℕ} (A : Fin N → Matrix m n ℂ)
     (horth : ∀ i j, i ≠ j → (A i)ᴴ * A j = 0) {q : ℝ} (hq : 0 ≤ q) :
     ∃ σ : Equiv.Perm (Fin N), ∀ (k : ℕ) (hk : k ≤ N), 0 < k →
-      traceR (((∑ j : Fin k, A (σ (Fin.castLE hk j)))ᴴ *
+      q5 (((∑ j : Fin k, A (σ (Fin.castLE hk j)))ᴴ *
         (∑ j : Fin k, A (σ (Fin.castLE hk j)))) ^ q) ≤
-      ((k : ℝ) / N) ^ min q 1 * traceR (((∑ j : Fin N, A j)ᴴ *
+      ((k : ℝ) / N) ^ min q 1 * q5 (((∑ j : Fin N, A j)ᴴ *
         (∑ j : Fin N, A j)) ^ q) := by
   let B (i : Fin N) := (A i)ᴴ * A i
   have hB (i : Fin N) : 0 ≤ B i := (Matrix.posSemidef_conjTranspose_mul_self (A i)).nonneg
@@ -1076,8 +1005,8 @@ theorem gram_trace_permutation_prefixes {N : ℕ} (A : Fin N → Matrix m n ℂ)
   obtain ⟨σ, hσ⟩ := permutation_of_nested J hcard hnest
   refine ⟨σ, fun k hk hpos => ?_⟩
   rw [← sum_initialIndices hk (fun j => A (σ j)),
-    ← Finset.sum_image (fun i (_ : i ∈ initialIndices N k) j _ eq => σ.injective eq), hσ k hk,
-    gram_of_sum_orthogonal A horth, gram_of_sum_orthogonal A horth]
+    ← Finset.sum_image (fun i (_ : i ∈ q4 N k) j _ eq => σ.injective eq), hσ k hk,
+    q33 A horth, q33 A horth]
   exact hbound k hpos hk
 
 end SchattenTracePower
@@ -1099,17 +1028,17 @@ open OMA.S_mo_490183
 abbrev Coord (G : Type*) [NormedAddCommGroup G] [InnerProductSpace ℂ G] :=
   EuclideanSpace ℂ (Fin (Module.finrank ℂ G))
 
-noncomputable def coordinateEquiv (G : Type*) [NormedAddCommGroup G] [InnerProductSpace ℂ G]
+noncomputable def q13 (G : Type*) [NormedAddCommGroup G] [InnerProductSpace ℂ G]
     [FiniteDimensional ℂ G] : G ≃ₗᵢ[ℂ] Coord G := (stdOrthonormalBasis ℂ G).repr
 
 noncomputable def coordOp (A : E →L[ℂ] F) : Coord E →L[ℂ] Coord F :=
-  (coordinateEquiv F).toContinuousLinearEquiv.toContinuousLinearMap.comp
-    (A.comp (coordinateEquiv E).symm.toContinuousLinearEquiv.toContinuousLinearMap)
+  (q13 F).toContinuousLinearEquiv.toContinuousLinearMap.comp
+    (A.comp (q13 E).symm.toContinuousLinearEquiv.toContinuousLinearMap)
 
 theorem coordOp_apply (A : E →L[ℂ] F) (x : Coord E) :
-    coordOp A x = coordinateEquiv F (A ((coordinateEquiv E).symm x)) := rfl
+    coordOp A x = q13 F (A ((q13 E).symm x)) := rfl
 
-theorem coordinate_iso_norm_le {G H : Type*} [NormedAddCommGroup G] [NormedAddCommGroup H]
+theorem q11 {G H : Type*} [NormedAddCommGroup G] [NormedAddCommGroup H]
     [InnerProductSpace ℂ G] [InnerProductSpace ℂ H] (u : G ≃ₗᵢ[ℂ] H) :
     ‖u.toContinuousLinearEquiv.toContinuousLinearMap‖ ≤ 1 := by
   apply ContinuousLinearMap.opNorm_le_bound _ zero_le_one
@@ -1118,8 +1047,8 @@ theorem coordinate_iso_norm_le {G H : Type*} [NormedAddCommGroup G] [NormedAddCo
 
 theorem schattenPower_coordOp (A : E →L[ℂ] F) (p : ℝ) :
     schattenPower p (coordOp A) = schattenPower p A := by
-  let e := coordinateEquiv E
-  let f := coordinateEquiv F
+  let e := q13 E
+  let f := q13 F
   let jE := e.toContinuousLinearEquiv.toContinuousLinearMap
   let pE := e.symm.toContinuousLinearEquiv.toContinuousLinearMap
   let jF := f.toContinuousLinearEquiv.toContinuousLinearMap
@@ -1132,25 +1061,25 @@ theorem schattenPower_coordOp (A : E →L[ℂ] F) (p : ℝ) :
     apply ContinuousLinearMap.ext
     intro x
     exact f.symm_apply_apply x
-  exact (SchattenApprox.schattenPower_comp_left_eq_of_retract (A.comp pE) jF pF
-    (coordinate_iso_norm_le f) (coordinate_iso_norm_le f.symm) hF p).trans
-    (SchattenApprox.schattenPower_comp_right_eq_of_retract A jE pE
-      (coordinate_iso_norm_le e) (coordinate_iso_norm_le e.symm) hE p)
+  exact (SchattenApprox.q7 (A.comp pE) jF pF
+    (q11 f) (q11 f.symm) hF p).trans
+    (SchattenApprox.q6 A jE pE
+      (q11 e) (q11 e.symm) hE p)
 
-noncomputable def asMatrix (A : E →L[ℂ] F) :
+noncomputable def q20 (A : E →L[ℂ] F) :
     Matrix (Fin (Module.finrank ℂ F)) (Fin (Module.finrank ℂ E)) ℂ :=
   (Matrix.toLpLin 2 2).symm (coordOp A).toLinearMap
 
-@[simp] theorem asMatrix_toEuclideanLin (A : E →L[ℂ] F) :
-    (asMatrix A).toEuclideanLin = (coordOp A).toLinearMap :=
+@[simp] theorem q8 (A : E →L[ℂ] F) :
+    (q20 A).toEuclideanLin = (coordOp A).toLinearMap :=
   (Matrix.toLpLin 2 2).apply_symm_apply _
 
 theorem asMatrix_finset_sum {ι : Type*} (A : ι → E →L[ℂ] F) (s : Finset ι) :
-    asMatrix (∑ i ∈ s, A i) = ∑ i ∈ s, asMatrix (A i) := by
+    q20 (∑ i ∈ s, A i) = ∑ i ∈ s, q20 (A i) := by
   apply (Matrix.toLpLin 2 2).injective
   rw [map_sum]
-  change (asMatrix (∑ i ∈ s, A i)).toEuclideanLin = ∑ i ∈ s, (asMatrix (A i)).toEuclideanLin
-  simp only [asMatrix_toEuclideanLin]
+  change (q20 (∑ i ∈ s, A i)).toEuclideanLin = ∑ i ∈ s, (q20 (A i)).toEuclideanLin
+  simp only [q8]
   apply LinearMap.ext
   intro x
   simp only [ContinuousLinearMap.coe_coe, LinearMap.sum_apply, coordOp_apply,
@@ -1158,11 +1087,11 @@ theorem asMatrix_finset_sum {ι : Type*} (A : ι → E →L[ℂ] F) (s : Finset 
 
 theorem asMatrix_orthogonal {A B : E →L[ℂ] F}
     (h : ∀ x y, ⟪A x, B y⟫_ℂ = 0) :
-    (asMatrix A)ᴴ * asMatrix B = 0 := by
+    (q20 A)ᴴ * q20 B = 0 := by
   apply (Matrix.toLpLin 2 2).injective
   rw [Matrix.toLpLin_mul_same, map_zero]
-  change (asMatrix A)ᴴ.toEuclideanLin ∘ₗ (asMatrix B).toEuclideanLin = 0
-  rw [Matrix.toEuclideanLin_conjTranspose_eq_adjoint, asMatrix_toEuclideanLin, asMatrix_toEuclideanLin]
+  change (q20 A)ᴴ.toEuclideanLin ∘ₗ (q20 B).toEuclideanLin = 0
+  rw [Matrix.toEuclideanLin_conjTranspose_eq_adjoint, q8, q8]
   apply LinearMap.ext
   intro x
   let v := (LinearMap.adjoint (coordOp A).toLinearMap) (coordOp B x)
@@ -1173,11 +1102,11 @@ theorem asMatrix_orthogonal {A B : E →L[ℂ] F}
   rw [hinner, coordOp_apply, coordOp_apply, LinearIsometryEquiv.inner_map_map]
   exact h _ _
 
-theorem schattenPower_eq_matrix_trace (A : E →L[ℂ] F) {p : ℝ} (hp : 0 < p) :
-    schattenPower p A = ENNReal.ofReal (traceR (((asMatrix A)ᴴ * asMatrix A) ^ (p/2))) := by
-  rw [← schattenPower_coordOp A p, SchattenApprox.schattenPower_eq_singularValue_tsum,
-    ← asMatrix_toEuclideanLin]
-  exact (ofReal_trace_gram_rpow_eq_singularValues_tsum (asMatrix A) hp).symm
+theorem q17 (A : E →L[ℂ] F) {p : ℝ} (hp : 0 < p) :
+    schattenPower p A = ENNReal.ofReal (q5 (((q20 A)ᴴ * q20 A) ^ (p/2))) := by
+  rw [← schattenPower_coordOp A p, SchattenApprox.q9,
+    ← q8]
+  exact (q14 (q20 A) hp).symm
 
 /-- The exact upstream p-power prefix estimate for arbitrary finite-dimensional complex
 Hilbert spaces, including the zero prefix. -/
@@ -1188,7 +1117,7 @@ theorem finite_schattenPower_prefixes (p : ℝ) (N : ℕ) (A : Fin N → E →L[
         ENNReal.ofReal (Real.rpow (k / (N : ℝ)) (min (p / 2) 1)) *
           schattenPower p (∑ i : Fin N, A i) := by
   have hp₀ : 0 < p := by linarith
-  let M (i : Fin N) := asMatrix (A i)
+  let M (i : Fin N) := q20 (A i)
   have hM : ∀ i j, i ≠ j → (M i)ᴴ * M j = 0 := fun i j hi =>
     asMatrix_orthogonal (horth i j hi)
   obtain ⟨σ, hσ⟩ := gram_trace_permutation_prefixes M hM (q := p/2) (by linarith)
@@ -1197,13 +1126,13 @@ theorem finite_schattenPower_prefixes (p : ℝ) (N : ℕ) (A : Fin N → E →L[
   · have h := hσ k hk hpos
     dsimp only [M] at h
     simp only [← asMatrix_finset_sum] at h
-    rw [schattenPower_eq_matrix_trace _ hp₀, schattenPower_eq_matrix_trace _ hp₀]
+    rw [q17 _ hp₀, q17 _ hp₀]
     exact (ENNReal.ofReal_le_ofReal h).trans_eq
       (ENNReal.ofReal_mul (Real.rpow_nonneg (div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)) _))
   · have hk₀ : k = 0 := by omega
     subst k
     have h0 : schattenPower p (0 : E →L[ℂ] F) = 0 := by
-      rw [SchattenApprox.schattenPower_eq_singularValue_tsum]
+      rw [SchattenApprox.q9]
       simp [LinearMap.singularValues_zero, Real.zero_rpow hp₀.ne']
     simp [h0]
 
@@ -1237,23 +1166,23 @@ theorem isClosed_schattenPower_le (p : ℝ) (hp : 0 ≤ p) (C : ℝ≥0∞) :
     IsClosed {A : E →L[ℂ] F | schattenPower p A ≤ C} :=
   (schattenPower_lsc p hp).isClosed_preimage C
 
-def prefixSum {N : ℕ} (A : Fin N → E →L[ℂ] F) (σ : Equiv.Perm (Fin N))
+def q24 {N : ℕ} (A : Fin N → E →L[ℂ] F) (σ : Equiv.Perm (Fin N))
     {k : ℕ} (hk : k ≤ N) : E →L[ℂ] F :=
   ∑ i : Fin k, A (σ (Fin.castLE hk i))
 
-noncomputable def prefixFactor (p : ℝ) (N k : ℕ) : ℝ≥0∞ :=
+noncomputable def q26 (p : ℝ) (N k : ℕ) : ℝ≥0∞ :=
   ENNReal.ofReal (Real.rpow (k / (N : ℝ)) (min (p / 2) 1))
 
 def Good {N : ℕ} (p : ℝ) (C : ℝ≥0∞) (σ : Equiv.Perm (Fin N)) :
     Set (Fin N → E →L[ℂ] F) :=
   {A | ∀ (k : ℕ) (hk : k ≤ N),
-    schattenPower p (prefixSum A σ hk) ≤ prefixFactor p N k * C}
+    schattenPower p (q24 A σ hk) ≤ q26 p N k * C}
 
 theorem isClosed_good {N : ℕ} (p : ℝ) (hp : 0 ≤ p) (C : ℝ≥0∞) (σ : Equiv.Perm (Fin N)) :
     IsClosed (Good (E := E) (F := F) p C σ) := by
   have hset : Good (E := E) (F := F) p C σ =
       ⋂ k : ℕ, ⋂ hk : k ≤ N,
-        {A | schattenPower p (prefixSum A σ hk) ≤ prefixFactor p N k * C} := by
+        {A | schattenPower p (q24 A σ hk) ≤ q26 p N k * C} := by
     ext A
     simp [Good]
   rw [hset]
@@ -1261,8 +1190,8 @@ theorem isClosed_good {N : ℕ} (p : ℝ) (hp : 0 ≤ p) (C : ℝ≥0∞) (σ : 
   intro k
   apply isClosed_iInter
   intro hk
-  have hcont : Continuous (fun A : Fin N → E →L[ℂ] F => prefixSum A σ hk) := by
-    unfold prefixSum
+  have hcont : Continuous (fun A : Fin N → E →L[ℂ] F => q24 A σ hk) := by
+    unfold q24
     fun_prop
   exact (isClosed_schattenPower_le p hp _).preimage hcont
 
@@ -1274,9 +1203,9 @@ theorem of_close_families {N : ℕ} (p : ℝ) (hp : 0 ≤ p) (A : Fin N → E �
       dist A B < ε ∧
       schattenPower p (∑ i, B i) ≤ schattenPower p (∑ i, A i) ∧
       (∃ σ, ∀ (k : ℕ) (hk : k ≤ N),
-        schattenPower p (prefixSum B σ hk) ≤ prefixFactor p N k * schattenPower p (∑ i, B i))) :
+        schattenPower p (q24 B σ hk) ≤ q26 p N k * schattenPower p (∑ i, B i))) :
     ∃ σ : Equiv.Perm (Fin N), ∀ (k : ℕ) (hk : k ≤ N),
-      schattenPower p (prefixSum A σ hk) ≤ prefixFactor p N k * schattenPower p (∑ i, A i) := by
+      schattenPower p (q24 A σ hk) ≤ q26 p N k * schattenPower p (∑ i, A i) := by
   let C := schattenPower p (∑ i, A i)
   let S := ⋃ σ : Equiv.Perm (Fin N), Good (E := E) (F := F) p C σ
   have hc : IsClosed S := isClosed_iUnion_of_finite (fun σ => isClosed_good p hp C σ)
@@ -1299,7 +1228,7 @@ def FiniteMain : Prop :=
       (∀ i, schattenPower p (A i) ≠ ⊤) →
       (∀ i j, i ≠ j → ∀ x y, ⟪A i x, A j y⟫_ℂ = 0) →
       ∃ σ : Equiv.Perm (Fin N), ∀ (k : ℕ) (hk : k ≤ N),
-        schattenPower p (prefixSum A σ hk) ≤ prefixFactor p N k * schattenPower p (∑ i, A i)
+        schattenPower p (q24 A σ hk) ≤ q26 p N k * schattenPower p (∑ i, A i)
 
 theorem from_finite_dimensional (hFin : FiniteMain.{u,v})
     [CompleteSpace E] [CompleteSpace F]
@@ -1308,15 +1237,15 @@ theorem from_finite_dimensional (hFin : FiniteMain.{u,v})
     (hfinite : ∀ i, schattenPower p (A i) ≠ ⊤)
     (horth : ∀ i j, i ≠ j → ∀ x y, ⟪A i x, A j y⟫_ℂ = 0) :
     ∃ σ : Equiv.Perm (Fin N), ∀ (k : ℕ) (hk : k ≤ N),
-      schattenPower p (prefixSum A σ hk) ≤ prefixFactor p N k * schattenPower p (∑ i, A i) := by
+      schattenPower p (q24 A σ hk) ≤ q26 p N k * schattenPower p (∑ i, A i) := by
   classical
   have hp0 : 0 < p := by linarith
   apply of_close_families p hp0.le A
   intro ε hε
-  obtain ⟨U, hU, hnear⟩ := exists_finite_common_compression A hp0 hε hfinite
+  obtain ⟨U, hU, hnear⟩ := q31 A hp0 hε hfinite
   let := hU
   let B := fun i => (A i).comp U.starProjection
-  let C := finiteCompression A U
+  let C := q21 A U
   have hdist : dist A B < ε := (dist_pi_lt_iff hε).2 (fun i => by
     simpa [B, dist_eq_norm] using hnear i)
   have hsum : schattenPower p (∑ i, B i) ≤ schattenPower p (∑ i, A i) := by
@@ -1324,22 +1253,22 @@ theorem from_finite_dimensional (hFin : FiniteMain.{u,v})
       ext x
       simp [B]
     rw [heq]
-    exact schattenPower_comp_right_le _ _ U.starProjection_norm_le hp0.le
+    exact q19 _ _ U.starProjection_norm_le hp0.le
   have hfc (i : Fin N) : schattenPower p (C i) ≠ ⊤ := by
     have heq : schattenPower p (B i) = schattenPower p (C i) := by
-      simpa [B, C] using schattenPower_finiteCompression_sum A U ({i} : Finset (Fin N)) id p
+      simpa [B, C] using q1 A U ({i} : Finset (Fin N)) id p
     rw [← heq]
     exact ne_top_of_le_ne_top (hfinite i)
-      (schattenPower_comp_right_le _ _ U.starProjection_norm_le hp0.le)
+      (q19 _ _ U.starProjection_norm_le hp0.le)
   obtain ⟨σ, hprefix⟩ := hFin p N C hp hN hfc (finiteCompression_orthogonal A U horth)
   have htotal : schattenPower p (∑ i, B i) = schattenPower p (∑ i, C i) := by
     simpa [B, C] using
-      schattenPower_finiteCompression_sum A U Finset.univ (id : Fin N → Fin N) p
+      q1 A U Finset.univ (id : Fin N → Fin N) p
   refine ⟨B, hdist, hsum, σ, ?_⟩
   intro k hk
-  rw [prefixSum, show schattenPower p (∑ i : Fin k, B (σ (Fin.castLE hk i))) =
-      schattenPower p (prefixSum C σ hk) from
-        schattenPower_finiteCompression_sum A U Finset.univ (fun i => σ (Fin.castLE hk i)) p,
+  rw [q24, show schattenPower p (∑ i : Fin k, B (σ (Fin.castLE hk i))) =
+      schattenPower p (q24 C σ hk) from
+        q1 A U Finset.univ (fun i => σ (Fin.castLE hk i)) p,
     htotal]
   exact hprefix k hk
 

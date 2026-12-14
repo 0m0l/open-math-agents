@@ -1604,72 +1604,6 @@ section
 noncomputable section
 namespace FactorialFourier
 
-/-- Balancing the unsmoothed error against square-root growth in the
-frequency gives the cube-root sawtooth estimate. Both degenerate cases
-are included. The positive integer cutoff is available at every scale. -/
-theorem optimize_half_power {R N E F : ℝ} (hN : 0 ≤ N) (hE : 0 ≤ E) (hF : 0 ≤ F)
-    (trivial : R ≤ N/2)
-    (budget : ∀ H : ℕ, 1 ≤ H → R ≤ N/(2*(H:ℝ)) + 2*E*Real.sqrt H + F) :
-    R ≤ 4*N^(1/3:ℝ)*E^(2/3:ℝ)+F := by
-  rcases hE.eq_or_lt with he|ep
-  · subst E
-    rw [Real.zero_rpow (by norm_num : (2/3:ℝ) ≠ 0),mul_zero,zero_add]
-    by_contra! bad
-    have dp : 0 < R-F := by linarith
-    obtain ⟨H,hH⟩ := exists_nat_gt (max 1 (N/(R-F)))
-    have hp : 1 ≤ H := by
-      have hh := (le_max_left (1:ℝ) (N/(R-F))).trans_lt hH
-      exact_mod_cast hh.le
-    have hc := (div_lt_iff₀ dp).mp ((le_max_right (1:ℝ) (N/(R-F))).trans_lt hH)
-    have lo := budget H hp
-    simp only [mul_zero,zero_mul,add_zero] at lo
-    have hp' : (0:ℝ)<H := by exact_mod_cast hp
-    have hi : N/(2*(H:ℝ)) < R-F := by
-      apply (div_lt_iff₀ (by positivity)).mpr
-      nlinarith [mul_pos hp' dp]
-    linarith
-  by_cases hsmall : N≤E
-  · have cmp := Real.rpow_le_rpow hN hsmall (by norm_num : 0 ≤ (2/3:ℝ))
-    have sep : N=N^(1/3:ℝ)*N^(2/3:ℝ) := by
-      rw [← Real.rpow_add_of_nonneg hN (by norm_num) (by norm_num)]
-      norm_num
-    have nbound : N ≤ N^(1/3:ℝ)*E^(2/3:ℝ) := by
-      calc N = _ := sep
-           _ ≤ _ := mul_le_mul_of_nonneg_left cmp (by positivity)
-    linarith [show 0 ≤ N^(1/3:ℝ)*E^(2/3:ℝ) by positivity]
-  have np : 0<N := ep.trans_le (le_of_not_ge hsmall)
-  let a : ℝ := (N/E)^(1/3:ℝ)
-  have a1 : 1 ≤ a := Real.one_le_rpow ((one_le_div ep).mpr (le_of_not_ge hsmall)) (by norm_num)
-  have ap : 0<a := zero_lt_one.trans_le a1
-  have cube : a^3=N/E := by
-    dsimp [a]
-    rw [← Real.rpow_mul_natCast (div_nonneg hN hE)]
-    norm_num
-  have ncube := (eq_div_iff ep.ne').mp cube
-  have ea : E*a = N^(1/3:ℝ)*E^(2/3:ℝ) := by
-    dsimp [a]
-    rw [Real.div_rpow hN hE]
-    have fac : E^(1/3:ℝ)*E^(2/3:ℝ)=E := by
-      rw [← Real.rpow_add ep]
-      norm_num
-    have en := (Real.rpow_pos_of_pos ep (1/3:ℝ)).ne'
-    field_simp
-    linear_combination -fac
-  let H : ℕ := ⌈a^2⌉₊
-  have hlo : a^2 ≤ (H:ℝ) := Nat.le_ceil _
-  have hhi : (H:ℝ) < a^2+1 := Nat.ceil_lt_add_one (sq_nonneg a)
-  have hHr : (1:ℝ) ≤ H := (by nlinarith [sq_nonneg (a-1)] : (1:ℝ) ≤ a^2).trans hlo
-  have hH : 1 ≤ H := by exact_mod_cast hHr
-  have hcut : N/(2*(H:ℝ)) ≤ E*a/2 := by
-    apply (div_le_iff₀ (by linarith)).mpr
-    nlinarith [mul_le_mul_of_nonneg_left hlo (mul_nonneg hE ap.le)]
-  have hs : Real.sqrt H ≤ 3*a/2 := by
-    apply Real.sqrt_le_iff.mpr
-    exact ⟨by positivity, by nlinarith [sq_nonneg (a-1)]⟩
-  have hb := budget H hH
-  calc R ≤ 4*(E*a)+F := by nlinarith [mul_le_mul_of_nonneg_left hs hE]
-       _ = _ := by rw [ea]; ring
-
 end FactorialFourier
 end
 end
@@ -1680,37 +1614,6 @@ section
 /-! Scaling the square-root exponential-sum test after Fourier smoothing. -/
 noncomputable section
 namespace FactorialFourier
-
-private lemma cube_one_third {x : ℝ} (hx : 0 ≤ x) :
-    (x ^ (1/3:ℝ))^3 = x := by
-  rw [← Real.rpow_mul_natCast hx]; norm_num
-
-private lemma cube_two_thirds {x : ℝ} (hx : 0 ≤ x) :
-    (x ^ (2/3:ℝ))^3 = x^2 := by
-  rw [← Real.rpow_mul_natCast hx]; norm_num
-
-/-- The interval length and the square-root coefficient cancel all powers
-of u in the fractional-power part of the sawtooth estimate. -/
-theorem scale_one_third {N x t u : ℝ} (hN : 0 ≤ N) (hx : 0 ≤ x) (ht : 0 < t)
-    (hu : 0 < u) (len : N ≤ 3*u/t) :
-    4*N^(1/3:ℝ)*(335*Real.sqrt (x/u))^(2/3:ℝ) ≤ 280*(x/t)^(1/3:ℝ) := by
-  have X : 0 ≤ x/u := div_nonneg hx hu.le
-  have coeff : 0 ≤ 335*Real.sqrt (x/u) := by positivity
-  have main : N*(x/u) ≤ 3*x/t := by
-    apply (mul_le_mul_of_nonneg_right len X).trans
-    apply le_of_eq; field_simp
-  have l : (4*N^(1/3:ℝ)*(335*Real.sqrt (x/u))^(2/3:ℝ))^3 =
-      (4:ℝ)^3*335^2*(N*(x/u)) := by
-    rw [mul_pow,mul_pow,cube_one_third hN,cube_two_thirds coeff,mul_pow, Real.sq_sqrt X]
-    ring
-  have r : (280*(x/t)^(1/3:ℝ))^3 = 280^3*(x/t) := by
-    rw [mul_pow,cube_one_third (div_nonneg hx ht.le)]
-  have non : 0≤x/t := div_nonneg hx ht.le
-  by_contra! contra
-  have pow := pow_lt_pow_left₀ contra (show 0 ≤ 280*(x/t)^(1/3:ℝ) by positivity) (by decide : 3≠0)
-  rw [l,r] at pow
-  rw [mul_div_assoc] at main
-  linarith
 
 end FactorialFourier
 end
@@ -1877,48 +1780,6 @@ theorem first_difference_bound (f : ℕ → ℝ) (N : ℕ) (k : ℤ) {δ : ℝ} 
     linarith [inc j hj]
 
 
-/-- For small frequencies the reciprocal phase stays in a single
-nonresonant strip. This yields the inverse-frequency term directly. -/
-theorem reciprocal_low_frequency {B Y : ℝ} (N : ℕ) (hB : 0 < B) (hY : 0 < Y)
-    (small : 2*Y ≤ B*(B+1)) :
-    ‖∑ j ∈ range (N+1), wave (Y/(B+j))‖ ≤ 1 + (B+N)*(B+N+1)/Y := by
-  let den (j : ℕ) : ℝ := (B+j)*(B+j+1)
-  have pos (j : ℕ) : 0 < den j := by dsimp [den]; positivity
-  have mon : Monotone den := by
-    intro a b hab
-    dsimp [den]
-    have habR : (a:ℝ) ≤ b := by exact_mod_cast hab
-    gcongr
-  have diff (j : ℕ) : Y/(B+(j+1 : ℕ))-Y/(B+j) = -(Y/den j) := by
-    dsimp [den]
-    push_cast
-    have p : (B+(j:ℝ)) ≠ 0 := by positivity
-    have q : (B+(j:ℝ)+1) ≠ 0 := by positivity
-    rw [← add_assoc]
-    field_simp
-    ring
-  let δ := Y/den N
-  have hd : 0 < δ := div_pos hY (pos _)
-  have hl (j : ℕ) : Y/den j ≤ 1/2 := by
-    apply (div_le_iff₀ (pos j)).mpr
-    have z : den 0 = B*(B+1) := by simp [den]
-    linarith [mon (Nat.zero_le j)]
-  have up (j : ℕ) (hj : j ≤ N) : δ ≤ Y/den j :=
-    div_le_div_of_nonneg_left hY.le (pos j) (mon hj)
-  have raw := first_difference_bound (fun j => Y/(B+j)) N (-1) hd (by
-    intro j hj
-    rw [diff]
-    norm_num
-    constructor
-    · linarith [hl j,hl N,show δ=Y/den N by rfl]
-    · linarith [up j hj]) (by
-    intro j hj
-    rw [diff j,diff (j+1),neg_le_neg_iff]
-    exact div_le_div_of_nonneg_left hY.le (pos j) (mon (Nat.le_succ j)))
-  convert raw using 2
-  dsimp [δ,den]
-  field_simp
-
 end ReciprocalFirstDerivative
 end
 end
@@ -1983,59 +1844,6 @@ theorem remainder_le_half_card (u v : ℝ) (x t : ℕ) :
       exact abs_le.mpr ⟨by linarith [show (0:ℝ) ≤ ((x%m:ℕ):ℝ)/m by positivity],by linarith⟩
     _ = _ := by simp; ring
 
-/-- The square-root bound on an integer reciprocal block implies the
-frequency estimate on the exact prime-sieve window. -/
-theorem window_exponential_of_sqrt
-    (sqrt_bound : ∀ {Y : ℝ} {M a b : ℕ}, 0 < Y → 1 ≤ M → M ≤ a → b ≤ 3*M →
-      ‖∑ q ∈ Icc a b, ReciprocalFirstDerivative.wave (Y/(q:ℝ))‖ ≤
-        335*(Real.sqrt (Y/M)+(M:ℝ)^2/Y))
-    (hx : 0 < x) (ht : 0 < t) (hj : 0 < j) (htu : (t:ℝ) ≤ u) (huv : u ≤ v)
-    (hv : v ≤ 3*u) :
-    ‖∑ m ∈ (Ioc ⌊u⌋₊ ⌊v⌋₊).filter (t ∣ ·),
-      Complex.exp (2*Real.pi*Complex.I*(j:ℂ)*x/m)‖ ≤
-      335*Real.sqrt ((x:ℝ)/u)*(j:ℝ)^(1/2:ℝ) + (1340*u^2/((x:ℝ)*t))/j := by
-  let M := ⌊u/(t:ℝ)⌋₊+1
-  let b := ⌊v/(t:ℝ)⌋₊
-  let Y := (j:ℝ)*x/t
-  have tp : (0:ℝ) < t := by exact_mod_cast ht
-  have xp : (0:ℝ) < x := by exact_mod_cast hx
-  have jp : (0:ℝ) < j := by exact_mod_cast hj
-  have up := tp.trans_le htu
-  have yp : 0 < Y := by dsimp [Y]; positivity
-  have mn : 1 ≤ M := Nat.succ_le_succ (Nat.zero_le _)
-  have mp : (0:ℝ) < M := by exact_mod_cast (show 0 < M by omega)
-  have ml : u/t ≤ (M:ℝ) := by simpa only [M,Nat.cast_add,Nat.cast_one] using (Nat.lt_floor_add_one (u/(t:ℝ))).le
-  have mu : (M:ℝ) ≤ 2*(u/t) := by
-    simp only [M,Nat.cast_add,Nat.cast_one]
-    linarith [Nat.floor_le (div_nonneg up.le tp.le), (one_le_div tp).mpr htu]
-  have b3 : b ≤ 3*M := by
-    have h₁ : (b:ℝ) ≤ v/t := Nat.floor_le (div_nonneg (up.le.trans huv) tp.le)
-    have h₂ : v/t ≤ 3*(u/t) := by
-      rw [← mul_div_assoc]
-      exact div_le_div_of_nonneg_right hv tp.le
-    exact_mod_cast (show (b:ℝ) ≤ 3*(M:ℝ) by linarith)
-  have eq (q : ℕ) :
-      Complex.exp (2*Real.pi*Complex.I*(j:ℂ)*x/((q*t:ℕ):ℂ)) =
-        ReciprocalFirstDerivative.wave (Y/(q:ℝ)) := by
-    unfold ReciprocalFirstDerivative.wave
-    dsimp [Y]; push_cast; simp only [div_eq_mul_inv,mul_inv_rev]; ring
-  rw [sum_on_multiples u v t ht]
-  simp only [eq]
-  apply (sqrt_bound yp mn le_rfl b3).trans
-  have ratio : Y/(M:ℝ) ≤ ((x:ℝ)/u)*j := by
-    apply (div_le_div_of_nonneg_left yp.le (div_pos up tp) ml).trans_eq
-    dsimp [Y]; field_simp
-  have hsq : Real.sqrt (Y/(M:ℝ)) ≤ Real.sqrt ((x:ℝ)/u)*(j:ℝ)^(1/2:ℝ) := by
-    rw [← Real.sqrt_eq_rpow,← Real.sqrt_mul (div_nonneg xp.le up.le)]
-    exact Real.sqrt_le_sqrt ratio
-  have hir : (M:ℝ)^2/Y ≤ (4*u^2/((x:ℝ)*t))/j := by
-    apply (div_le_div_of_nonneg_right (pow_le_pow_left₀ mp.le mu 2) yp.le).trans_eq
-    dsimp [Y]; field_simp <;> ring
-  calc
-    _ ≤ 335*(Real.sqrt ((x:ℝ)/u)*(j:ℝ)^(1/2:ℝ)+(4*u^2/((x:ℝ)*t))/j) :=
-      mul_le_mul_of_nonneg_left (add_le_add hsq hir) (by norm_num)
-    _ = _ := by ring
-
 end FactorialFourier
 end
 end
@@ -2055,13 +1863,6 @@ namespace ReciprocalSpacing
 
 /-- The downward increment of the phase from j to j+1. -/
 def gap (Y : ℝ) (j : ℕ) : ℝ := Y / ((j : ℝ) * (j+1))
-
-theorem phase_sub_phase {Y : ℝ} {j : ℕ} (hj : 0 < j) :
-    Y/(j:ℝ) - Y/((j:ℝ)+1) = gap Y j := by
-  have jp : (0:ℝ) < j := by exact_mod_cast hj
-  unfold gap
-  field_simp
-  ring
 
 /-- A lower bound for the separation per index, valid on [M,3M]. -/
 def step (Y : ℝ) (M : ℕ) : ℝ := 2*Y/(3*(M:ℝ)+1)^3
@@ -2320,124 +2121,6 @@ noncomputable section
 open Finset ReciprocalFirstDerivative
 namespace ReciprocalSpacing
 
-/-- A reciprocal phase sum on every subinterval of [M,3M]. The parameter η
-balances the total number of near-integer increments and the cost of
-cancellation on the remaining intervals. -/
-theorem reciprocal_block {Y η : ℝ} {M a b : ℕ} (hY : 0 < Y) (hM : 1 ≤ M)
-    (ha : M ≤ a) (hb : b ≤ 3*M) (hη : 0 < η) (hη' : η ≤ 1) :
-    ‖∑ j ∈ Icc a b, wave (Y/(j:ℝ))‖ ≤
-      (Y/(M:ℝ)^2+η+1)*(1+2*η/step Y M + (1+1/η)) := by
-  apply block_of_safe_cells hY hM ha hb hη hη' (by positivity) _ (by simp)
-  intro c d ac cd db k band
-  let f (j : ℕ) : ℝ := Y/((c+j:ℕ):ℝ)
-  have diff (j : ℕ) : f (j+1)-f j = -gap Y (c+j) := by
-    have e := phase_sub_phase (Y:=Y) (j:=c+j) (by omega)
-    dsimp [f]
-    push_cast at *
-    rw [← add_assoc]
-    linarith
-  have inc (j : ℕ) (hj : j < d-c) : f (j+1)-f j ≤ f (j+2)-f (j+1) := by
-    rw [diff j,diff (j+1),neg_le_neg_iff]
-    have sep := separation hY.le hM (j:=c+j) (k:=c+(j+1)) (by omega) (by omega) (by omega)
-    have nonneg : 0 ≤ ((c+(j+1):ℕ):ℝ)-((c+j:ℕ):ℝ) := sub_nonneg.mpr (by exact_mod_cast (show c+j ≤ c+(j+1) by omega))
-    linarith [mul_nonneg nonneg (step_pos hY M).le]
-  have safe (j : ℕ) (hj : j ≤ d-c) :
-      ((-k-1:ℤ):ℝ)+η ≤ f (j+1)-f j ∧ f (j+1)-f j ≤ ((-k-1:ℤ):ℝ)+1-η := by
-    have bj := band (c+j) (mem_Icc.mpr ⟨by omega,by omega⟩)
-    rw [diff]
-    push_cast
-    constructor <;> linarith [bj.1,bj.2]
-  have h := first_difference_bound f (d-c) (-k-1) hη safe inc
-  rw [← Ico_add_one_right_eq_Icc,Finset.sum_Ico_eq_sum_range,show d+1-c = d-c+1 by omega]
-  simpa only [f, Nat.add_comm] using h
-
-
-/-- The classical square-root exponent-pair bound for every reciprocal
-phase, with an explicit absolute constant on a factor-three interval. -/
-theorem reciprocal_sqrt_bound {Y : ℝ} {M a b : ℕ} (hY : 0 < Y) (hM : 1 ≤ M)
-    (ha : M ≤ a) (hb : b ≤ 3*M) :
-    ‖∑ j ∈ Icc a b, wave (Y/(j:ℝ))‖ ≤
-      335*(Real.sqrt (Y/M) + (M:ℝ)^2/Y) := by
-  let m : ℝ := M
-  have m1 : 1 ≤ m := by dsimp [m]; exact_mod_cast hM
-  have mp : 0 < m := by linarith
-  have wp : 0 < Real.sqrt (Y/m) := Real.sqrt_pos.mpr (div_pos hY mp)
-  let W := Real.sqrt (Y/m)
-  have ws : W^2*m=Y := by
-    rw [show W^2=Y/m from Real.sq_sqrt (div_nonneg hY.le mp.le),div_mul_cancel₀ _ mp.ne']
-  change _ ≤ 335*(W+m^2/Y)
-  have rp : 0 ≤ m^2/Y := by positivity
-  by_cases ab : a ≤ b
-  · have posA : 0 < (a:ℝ) := by exact_mod_cast (show 0<a by omega)
-    have am : m ≤ a := by dsimp [m]; exact_mod_cast ha
-    have bm : (b:ℝ) ≤ 3*m := by dsimp [m]; exact_mod_cast hb
-    by_cases low : 2*Y ≤ m^2
-    · have aa : m^2 ≤ (a:ℝ)*(a+1) := by rw [sq]; gcongr; linarith
-      have h := reciprocal_low_frequency (b-a) posA hY (low.trans aa)
-      have castN : ((b-a:ℕ):ℝ) = (b:ℝ)-a := Nat.cast_sub ab
-      rw [castN,show (a:ℝ)+(b-a)=b by ring] at h
-      rw [← Ico_add_one_right_eq_Icc,Finset.sum_Ico_eq_sum_range,show b+1-a = b-a+1 by omega]
-      simp only [Nat.cast_add] 
-      apply h.trans
-      have prod : (b:ℝ)*(b+1) ≤ 12*m^2 := by
-        calc _ ≤ (3*m)*(4*m) := mul_le_mul bm (by linarith) (by positivity) (by positivity)
-             _ = _ := by ring
-      have one : 1 ≤ m^2/Y := (le_div_iff₀ hY).mpr (by linarith)
-      have hh := div_le_div_of_nonneg_right prod hY.le
-      rw [show 12*m^2/Y=12*(m^2/Y) by ring] at hh
-      linarith [show 0≤W from wp.le]
-    · by_cases high : m^3 ≤ Y
-      · have ms : m ≤ W := by
-          by_contra! eq
-          have q := mul_lt_mul_of_pos_right (pow_lt_pow_left₀ eq wp.le (by decide : 2≠0)) mp
-          nlinarith
-        have len : ((Icc a b).card:ℝ) ≤ 3*m := by
-          rw [Nat.card_Icc]
-          dsimp only [m]
-          exact_mod_cast (show b+1-a ≤3*M by omega)
-        calc _ ≤ ∑ j ∈ Icc a b,‖wave (Y/(j:ℝ))‖ := norm_sum_le _ _
-             _ = (Icc a b).card := by simp
-             _ ≤ 3*m := len
-             _ ≤ _ := by linarith
-      · let η := W/m
-        have ep : 0 < η := div_pos wp mp
-        have es : η ≤ 1 := by
-          apply (div_le_one mp).mpr
-          by_contra! e
-          have q := mul_lt_mul_of_pos_right (pow_lt_pow_left₀ e mp.le (by decide : 2≠0)) mp
-          nlinarith
-        have ee : η^2* m^3 = Y := by
-          dsimp only [η]
-          rw [← ws]
-          field_simp
-        have raw := reciprocal_block hY hM ha hb ep es
-        have c₁ : Y/m^2+η+1 ≤ 5*(Y/m^2) := by
-          have z : (1:ℝ)/2 ≤ Y/m^2 := (le_div_iff₀ (sq_pos_of_pos mp)).mpr (by linarith)
-          linarith
-        have cap : (3*m+1)^3 ≤ 64*m^3 := by
-          calc _ ≤ (4*m)^3 := by gcongr; linarith
-               _ = _ := by ring
-        have hterm : 2*η/step Y M ≤ 64/η := by
-          change 2*η/(2*Y/(3*m+1)^3) ≤ 64/η
-          have pp : (0:ℝ)<3*m+1 := by positivity
-          field_simp
-          nlinarith [mul_le_mul_of_nonneg_left cap (sq_nonneg η)]
-        have c₂ : 1+2*η/step Y M+(1+1/η) ≤ 67/η := by
-          have one : 1 ≤ 1/η := (one_le_div ep).mpr es
-          linarith [show (67:ℝ)/η=1/η+2*(1/η)+64/η by ring]
-        have non := step_pos hY M
-        have est := mul_le_mul c₁ c₂ (by positivity) (by positivity)
-        apply raw.trans (est.trans ?_)
-        have alg : 5*(Y/m^2)*(67/η) = 335*W := by
-          dsimp only [η]
-          rw [← ws]
-          field_simp
-          ring
-        rw [alg]
-        linarith
-  · rw [Icc_eq_empty ab,sum_empty,norm_zero]
-    positivity
-
 end ReciprocalSpacing
 end
 end
@@ -2451,72 +2134,6 @@ real endpoints. The constants are explicit. -/
 noncomputable section
 open Finset Real
 namespace FactorialFourier
-
-/-- Unconditional centered sawtooth estimate on a multiplicative interval.
-It gives the (1/2,1/2) case of the local estimate in EGIP's Lemma 3. -/
-theorem reciprocal_cube_root {x t : ℕ} {u v : ℝ} (hx : 0 < x) (ht : 0 < t)
-    (htu : (t:ℝ) ≤ u) (huv : u ≤ v) (hv : v ≤ 3*u) :
-    |FactorialSieve.remainder u v x t| ≤
-      280*((x:ℝ)/t)^(1/3:ℝ) + 1340*u^2/((x:ℝ)*t) := by
-  let N : ℝ := ((Ioc ⌊u⌋₊ ⌊v⌋₊).filter (t ∣ ·)).card
-  let E := 335*Real.sqrt ((x:ℝ)/u)
-  let F := 1340*u^2/((x:ℝ)*t)
-  have tp : (0:ℝ) < t := by exact_mod_cast ht
-  have up := tp.trans_le htu
-  have n0 : 0 ≤ N := by dsimp [N]; positivity
-  have e0 : 0 ≤ E := by dsimp [E]; positivity
-  have f0 : 0 ≤ F := by dsimp [F]; positivity
-  have budget (H : ℕ) (hh : 1 ≤ H) :
-      |FactorialSieve.remainder u v x t| ≤ N/(2*(H:ℝ)) + 2*E*Real.sqrt H + F := by
-    have b := reciprocal_transfer u v x t H hh E F (1/2) e0 f0 (by norm_num) (by norm_num)
-      (fun j hj => window_exponential_of_sqrt (@ReciprocalSpacing.reciprocal_sqrt_bound)
-        hx ht hj htu huv hv)
-    apply b.trans_eq
-    rw [← Real.sqrt_eq_rpow]
-    dsimp only [N]
-    ring
-  have opt := optimize_half_power n0 e0 f0 (remainder_le_half_card u v x t) budget
-  exact opt.trans (add_le_add (scale_one_third n0 (Nat.cast_nonneg x) tp up
-    (multiple_window_card ht htu huv hv)) le_rfl)
-
-/-- A bound for the number of prime-divisor hits in one interval, with no
-unproved premise on oscillatory sums. -/
-theorem prime_block_sqrt (n h z : ℕ) (u v : ℝ) (hn : 0 < n) (hz : 1 ≤ z)
-    (zu : (z:ℝ)^2 ≤ u) (huv : u ≤ v) (hv : v ≤ 3*u) :
-    (∑ p ∈ (Ioc ⌊u⌋₊ ⌊v⌋₊).filter Nat.Prime, (FactorialSieve.multiplicity n h p:ℝ)) ≤
-    (h:ℝ)*log (v/u)/log ((z:ℝ)+1) + 2*h*(z:ℝ)^2/u +
-      3150*((n:ℝ)+h)^(1/3:ℝ)*(z:ℝ)^(4/3:ℝ) +
-      2680*u^2/(n:ℝ)*(1+log z)^3 := by
-  let A := 280*((n:ℝ)+h)^(1/3:ℝ)
-  let B := 1340*u^2/(n:ℝ)
-  have hA : 0 ≤ A := by dsimp [A]; positivity
-  have hB : 0 ≤ B := by dsimp [B]; positivity
-  have bounds (x : ℕ) (hx : x ∈ ({n,n+h} : Finset ℕ)) (t : ℕ) (ht : 1 ≤ t) (tz : t ≤ z^2) :
-      |FactorialSieve.remainder u v x t| ≤ A*(t:ℝ)^(-(1/3:ℝ)) + B/t := by
-    have nx : n ≤ x ∧ x ≤ n+h := by
-      simp only [mem_insert,mem_singleton] at hx
-      rcases hx with rfl|rfl <;> omega
-    have xp := hn.trans_le nx.1
-    have nr : (0:ℝ) < n := by exact_mod_cast hn
-    have xr : (0:ℝ) < x := by exact_mod_cast xp
-    have tr : (0:ℝ) < t := by exact_mod_cast ht
-    have localBound := reciprocal_cube_root xp ht ((show (t:ℝ) ≤ (z:ℝ)^2 by exact_mod_cast tz).trans zu) huv hv
-    refine localBound.trans (add_le_add ?_ ?_)
-    · have xx : (x:ℝ)^(1/3:ℝ) ≤ ((n:ℝ)+h)^(1/3:ℝ) := by
-        apply Real.rpow_le_rpow xr.le (by exact_mod_cast nx.2) (by norm_num)
-      rw [Real.div_rpow xr.le tr.le,Real.rpow_neg tr.le]
-      dsimp only [A]
-      rw [div_eq_mul_inv,← mul_assoc]
-      exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left xx (by norm_num)) (by positivity)
-    · rw [← div_div]; dsimp only [B]
-      apply div_le_div_of_nonneg_right _ tr.le
-      exact div_le_div_of_nonneg_left (by positivity) nr (by exact_mod_cast nx.1)
-  have total := FactorialSieve.short_interval_from_local n h z u v A B (1/3) hz zu huv hA hB
-    (by norm_num) (by norm_num) bounds
-  apply total.trans_eq
-  dsimp only [A,B]
-  norm_num
-  ring
 
 end FactorialFourier
 end
@@ -2704,43 +2321,6 @@ theorem prime_band_from_local (n h z : ℕ) {u v A B s : ℝ}
   dsimp only [M]
   ring
 
-/-- Fixed constants for the square-root exponent pair over any whole prime
-band. The input is the unconditional single-block theorem with its original
-upper limit b ≤ 3a. The cover only needs b ≤ 2a. -/
-theorem prime_band_sqrt_of_block (n h z : ℕ) (u v : ℝ) (hn : 0 < n)
-    (hz : 1 ≤ z) (zu : (z:ℝ)^2 ≤ u) (huv : u ≤ v)
-    (single : ∀ a b : ℝ, (z:ℝ)^2 ≤ a → a ≤ b → b ≤ 3*a →
-      (∑ p ∈ (Ioc ⌊a⌋₊ ⌊b⌋₊).filter Nat.Prime, (FactorialSieve.multiplicity n h p:ℝ)) ≤
-      (h:ℝ)*log (b/a)/log ((z:ℝ)+1) + 2*h*(z:ℝ)^2/a +
-      3150*((n:ℝ)+h)^(1/3:ℝ)*(z:ℝ)^(4/3:ℝ) + 2680*a^2/(n:ℝ)*(1+log z)^3) :
-    (∑ p ∈ (Ioc ⌊u⌋₊ ⌊v⌋₊).filter Nat.Prime, (FactorialSieve.multiplicity n h p:ℝ)) ≤
-      (h:ℝ)*log (v/u)/log ((z:ℝ)+1) + 4*h*(z:ℝ)^2/u +
-      (1+log (v/u)/log 2)*(3150*((n:ℝ)+h)^(1/3:ℝ)*(z:ℝ)^(4/3:ℝ)) +
-      (10720/3)*v^2/(n:ℝ)*(1+log z)^3 := by
-  let f (p : ℕ) : ℝ := if p.Prime then FactorialSieve.multiplicity n h p else 0
-  let F := 3150*((n:ℝ)+h)^(1/3:ℝ)*(z:ℝ)^(4/3:ℝ)
-  let G := 2680/(n:ℝ)*(1+log z)^3
-  have zpos : (0:ℝ) < z := by exact_mod_cast (show 0<z by omega)
-  have hu := (sq_pos_of_pos zpos).trans_le zu
-  have npos : (0:ℝ) < n := by exact_mod_cast hn
-  have lg := Real.log_natCast_nonneg z
-  have hF : 0 ≤ F := by dsimp [F]; positivity
-  have hG : 0 ≤ G := by dsimp [G]; positivity
-  have block (a b : ℝ) (ha : u ≤ a) (hab : a ≤ b) (_hb : b ≤ v) (tw : b ≤ 2*a) :
-      intervalSum f a b ≤ ((h:ℝ)/log ((z:ℝ)+1))*log (b/a) +
-        (2*h*(z:ℝ)^2)/a + F + G*a^2 := by
-    dsimp only [intervalSum,f]
-    rw [← sum_filter]
-    apply (single a b (zu.trans ha) hab (by linarith)).trans_eq
-    dsimp only [F,G]
-    ring
-  have total := clipped_dyadic_sum f hu huv (by positivity : 0 ≤ 2*h*(z:ℝ)^2) hF hG block
-  dsimp only [intervalSum,f] at total
-  rw [← sum_filter] at total
-  apply total.trans_eq
-  dsimp only [F,G]
-  ring
-
 end FactorialDyadic
 end
 end
@@ -2756,15 +2336,6 @@ open Filter Real
 namespace ReciprocalBandRates
 
 def c : ℝ := 4/9
-def gamma : ℝ := 1/12-1/1000000
-
-def window (n : ℕ) : ℝ := ⌊(n:ℝ)^c⌋₊
-
-def errors (n : ℕ) (a b : ℝ) : ℝ :=
-  (1+log n)^4*((n:ℝ)^(c+2*gamma-a)+(n:ℝ)^(1/3+4*gamma/3)+(n:ℝ)^(2*b-1))
-
-theorem gamma_pos : 0 < gamma := by norm_num [gamma]
-
 /-- A logarithmic factor of degree four is absorbed by any strict gap
 in exponents, even after rounding the main scale down to an integer. -/
 theorem power_rate {p d ε : ℝ} (hpd : p < d) (hd : 0 < d) (he : 0 < ε) :
@@ -2797,106 +2368,6 @@ theorem power_rate {p d ε : ℝ} (hpd : p < d) (hd : 0 < d) (he : 0 < ε) :
       linear_combination (ε/2)*eq
     _ ≤ ε*(⌊(n:ℝ)^d⌋₊ : ℝ) := by nlinarith [mul_le_mul_of_nonneg_left floorbound he.le]
 
-/-- Each of the three error exponents is strictly below 4/9 throughout
-the upper seventeen-band range. -/
-theorem rate_gaps_wide (a b : ℝ) (ha : 1/2 ≤ a) (hb : b ≤ 50009/90000) :
-    c+2*gamma-a < c ∧ 1/3+4*gamma/3 < c ∧ 2*b-1 < c := by
-  unfold c gamma
-  constructor
-  · linarith
-  constructor
-  · norm_num
-  · linarith
-
-/-- Multiplying the summed dyadic errors by any fixed constant gives
-eventually at most ε times the integer window length. -/
-theorem eventual_errors_wide (a b C ε : ℝ) (ha : 1/2 ≤ a) (hb : b ≤ 50009/90000)
-    (hC : 0 ≤ C) (he : 0 < ε) :
-    ∀ᶠ n : ℕ in atTop, C*errors n a b ≤ ε*window n := by
-  have hgap := rate_gaps_wide a b ha hb
-  have hc : 0<c := by norm_num [c]
-  let η := ε/(3*(C+1))
-  have hη : 0<η := by dsimp [η]; positivity
-  have cap : 3*C*η ≤ ε := by
-    dsimp only [η]
-    rw [← mul_div_assoc]
-    apply (div_le_iff₀ (by positivity)).mpr
-    nlinarith
-  filter_upwards [power_rate hgap.1 hc hη,power_rate hgap.2.1 hc hη,power_rate hgap.2.2 hc hη]
-    with n h₁ h₂ h₃
-  have hwindow : 0 ≤ window n := Nat.cast_nonneg _
-  change (1+log n)^4*(n:ℝ)^_ ≤ η*window n at h₁ h₂ h₃
-  have together : errors n a b ≤ 3*η*window n := by
-    dsimp only [errors]
-    simp only [mul_add]
-    linarith only [h₁,h₂,h₃]
-  calc _ ≤ C*(3*η*window n) := mul_le_mul_of_nonneg_left together hC
-       _ = (3*C*η)*window n := by ring
-       _ ≤ _ := mul_le_mul_of_nonneg_right cap hwindow
-
-theorem rate_gaps (a b : ℝ) (ha : 29/54 ≤ a) (hb : b ≤ 50009/90000) :
-    c+2*gamma-a < c ∧ 1/3+4*gamma/3 < c ∧ 2*b-1 < c :=
-  rate_gaps_wide a b (by linarith) hb
-
-theorem eventual_errors (a b C ε : ℝ) (ha : 29/54 ≤ a) (hb : b ≤ 50009/90000)
-    (hC : 0 ≤ C) (he : 0 < ε) :
-    ∀ᶠ n : ℕ in atTop, C*errors n a b ≤ ε*window n :=
-  eventual_errors_wide a b C ε (by linarith) hb hC he
-
-/-- The real endpoint and the floor in the sieve level leave the
-expected main coefficient for the complete band. -/
-theorem floor_sieve_main (n : ℕ) (hn : 2 ≤ n) (a b : ℝ) (hab : a ≤ b) :
-    log ((n:ℝ)^b/(n:ℝ)^a) / log ((⌊(n:ℝ)^gamma⌋₊ : ℝ)+1) ≤ (b-a)/gamma := by
-  have nr : 1 < (n:ℝ) := by exact_mod_cast (show 1 < n by omega)
-  have np : 0 < (n:ℝ) := by linarith
-  have lp := Real.log_pos nr
-  have flo := Nat.lt_floor_add_one ((n:ℝ)^gamma)
-  have logfloor := Real.log_le_log (Real.rpow_pos_of_pos np gamma) flo.le
-  rw [Real.log_rpow np] at logfloor
-  have gp := gamma_pos
-  have prod := mul_pos gp lp
-  have pos : 0 < log ((⌊(n:ℝ)^gamma⌋₊ : ℝ)+1) := prod.trans_le logfloor
-  rw [log_div (Real.rpow_pos_of_pos np _).ne' (Real.rpow_pos_of_pos np _).ne',
-      Real.log_rpow np,Real.log_rpow np,div_le_div_iff₀ pos gp]
-  nlinarith [mul_le_mul_of_nonneg_left logfloor (sub_nonneg.mpr hab)]
-
-/-- Exact coefficient surplus from choosing a level with a strict power saving. -/
-theorem reciprocal_surplus : 1/gamma-12 = 36/249997 := by norm_num [gamma]
-
-/-- The loss from reducing the level exponent from 1/12 to gamma uses
-less than half the project's additive band allowance. -/
-theorem allowance_margin (w : ℝ) (hw : w ≤ 1/500) :
-    w/gamma + 1/2000000 ≤ 12*w + 1/1000000 := by
-  norm_num [gamma]
-  linarith
-
-/-- An asymptotic block estimate with the three explicit errors gives the
-project's exact band allowance at every sufficiently large integer start. -/
-theorem band_from_errors (T : ℕ → ℝ) (a b C : ℝ) (ha : 29/54 ≤ a) (hb : b ≤ 50009/90000)
-    (hw : b-a ≤ 1/500) (hC : 0 ≤ C)
-    (bound : ∀ᶠ n : ℕ in atTop, T n ≤ ((b-a)/gamma)*window n + C*errors n a b) :
-    ∀ᶠ n : ℕ in atTop, T n ≤ ((b-a)*12+1/1000000)*window n := by
-  filter_upwards [bound,eventual_errors a b C (1/2000000) ha hb hC (by norm_num)] with n h₁ h₂
-  have m := allowance_margin (b-a) hw
-  have ww : 0 ≤ window n := Nat.cast_nonneg _
-  nlinarith [mul_le_mul_of_nonneg_right m ww]
-
-/-- A band in the middle exponent-pair range ends exactly at the breakpoint,
-where its allowance is also 12. Its width fits this wider margin. -/
-theorem allowance_margin_wide (w : ℝ) (hw : w ≤ 1/250) :
-    w/gamma + 1/4000000 ≤ 12*w + 1/1000000 := by
-  norm_num [gamma]
-  linarith
-
-theorem band_from_errors_wide (T : ℕ → ℝ) (a b C : ℝ) (ha : 1/2 ≤ a) (hb : b ≤ 50009/90000)
-    (hw : b-a ≤ 1/250) (hC : 0 ≤ C)
-    (bound : ∀ᶠ n : ℕ in atTop, T n ≤ ((b-a)/gamma)*window n + C*errors n a b) :
-    ∀ᶠ n : ℕ in atTop, T n ≤ ((b-a)*12+1/1000000)*window n := by
-  filter_upwards [bound,eventual_errors_wide a b C (1/4000000) ha hb hC (by norm_num)] with n h₁ h₂
-  have m := allowance_margin_wide (b-a) hw
-  have ww : 0 ≤ window n := Nat.cast_nonneg _
-  nlinarith [mul_le_mul_of_nonneg_right m ww]
-
 end ReciprocalBandRates
 end
 end
@@ -2910,115 +2381,6 @@ noncomputable section
 open Real
 namespace ReciprocalBandEnvelope
 
-
-/-- The floor in the sieve level is nonzero and its square stays within the band. -/
-theorem sieve_level_le (n : ℕ) (hn : 2≤n) (a : ℝ) (ha : (1:ℝ)/2 ≤ a) :
-    1 ≤ ⌊(n:ℝ)^(1/12-1/1000000:ℝ)⌋₊ ∧ ((⌊(n:ℝ)^(1/12-1/1000000:ℝ)⌋₊ : ℕ):ℝ)^2 ≤ (n:ℝ)^a := by
-  have n1 : (1:ℝ) ≤ n := by exact_mod_cast (show 1≤n by omega)
-  have n0 : (0:ℝ) ≤ n := by positivity
-  have q1 : 1 ≤ (n:ℝ)^(1/12-1/1000000:ℝ) := Real.one_le_rpow n1 (by norm_num)
-  constructor
-  · exact Nat.floor_pos.mpr q1
-  · calc _ ≤ ((n:ℝ)^(1/12-1/1000000:ℝ))^2 := pow_le_pow_left₀ (by positivity) (Nat.floor_le (by positivity)) _
-         _ = (n:ℝ)^(2*(1/12-1/1000000:ℝ)) := by rw [← Real.rpow_mul_natCast n0]; norm_num
-         _ ≤ _ := Real.rpow_le_rpow_of_exponent_le n1 (by linarith)
-
-/-- A uniform envelope for all three errors over the high-prime range. -/
-theorem band_envelope (n : ℕ) (hn : 2≤n) (a b : ℝ) (ha : (1:ℝ)/2 ≤ a)
-    (hab : a≤b) (hb : b ≤ 50009/90000) :
-    let X : ℝ := n
-    let h : ℝ := ⌊X^(4/9:ℝ)⌋₊
-    let z : ℝ := ⌊X^(1/12-1/1000000:ℝ)⌋₊
-    let u := X^a
-    let v := X^b
-    4*h*z^2/u + (1+log (v/u)/log 2)*(3150*(X+h)^(1/3:ℝ)*z^(4/3:ℝ))
-      + (10720/3)*v^2/X*(1+log z)^3 ≤
-    50000*((1+log X)^4*(X^((4/9:ℝ)+2*(1/12-1/1000000:ℝ)-a)+X^(1/3+4*(1/12-1/1000000:ℝ)/3)+X^(2*b-1))) := by
-  let X : ℝ := n
-  let h : ℝ := ⌊X^(4/9:ℝ)⌋₊
-  let z : ℝ := ⌊X^(1/12-1/1000000:ℝ)⌋₊
-  let u := X^a
-  let v := X^b
-  let S := 1+log X
-  let A := X^((4/9:ℝ)+2*(1/12-1/1000000:ℝ)-a)
-  let B := X^(1/3+4*(1/12-1/1000000:ℝ)/3)
-  let C := X^(2*b-1)
-  change 4*h*z^2/u + (1+log (v/u)/log 2)*(3150*(X+h)^(1/3:ℝ)*z^(4/3:ℝ))
-      + (10720/3)*v^2/X*(1+log z)^3 ≤ 50000*(S^4*(A+B+C))
-  have n1 : 1≤X := by dsimp [X]; exact_mod_cast (show 1≤n by omega)
-  have xp : 0<X := zero_lt_one.trans_le n1
-  have up : 0<u := Real.rpow_pos_of_pos xp _
-  have vp : 0<v := Real.rpow_pos_of_pos xp _
-  have logp := Real.log_nonneg n1
-  have s1 : 1≤S := by dsimp [S]; linarith
-  have s0 : 0≤S := zero_le_one.trans s1
-  have z1 : 1≤z := by dsimp [z,X]; exact_mod_cast (sieve_level_le n hn a ha).1
-  have zp : 0<z := zero_lt_one.trans_le z1
-  have hc : h ≤ X^(4/9:ℝ) := Nat.floor_le (by positivity)
-  have hγ : z ≤ X^(1/12-1/1000000:ℝ) := Nat.floor_le (by positivity)
-  have h0 : 0≤h := Nat.cast_nonneg _
-  have hX : h≤X := hc.trans (by simpa using Real.rpow_le_rpow_of_exponent_le n1 (by norm_num : (4/9:ℝ) ≤ 1))
-  have zX : z≤X := hγ.trans (by simpa using Real.rpow_le_rpow_of_exponent_le n1 (by norm_num : (1/12-1/1000000:ℝ) ≤ 1))
-  have ap : 0≤A := Real.rpow_nonneg xp.le _
-  have bp : 0≤B := Real.rpow_nonneg xp.le _
-  have cp : 0≤C := Real.rpow_nonneg xp.le _
-  have first : 4*h*z^2/u ≤ 4*A := by
-    calc _ ≤ 4*X^(4/9:ℝ)*(X^(1/12-1/1000000:ℝ))^2/u := by gcongr
-         _ = _ := by
-           dsimp [A,u]
-           rw [← Real.rpow_mul_natCast xp.le, Real.rpow_sub xp,Real.rpow_add xp]
-           ring_nf
-  have unitlog : 1/2 ≤ log (2:ℝ) := by
-    have hl := Real.one_sub_inv_le_log_of_pos (by norm_num : 0<(2:ℝ))
-    norm_num at hl ⊢
-    exact hl
-  have log2p : 0 < log (2:ℝ) := by linarith
-  have count : 1+log (v/u)/log 2 ≤ 2*S := by
-    have l : log (v/u) = (b-a)*log X := by
-      dsimp [u,v]; rw [Real.log_div vp.ne' up.ne',Real.log_rpow xp,Real.log_rpow xp]; ring
-    have uv : b-a ≤ 1 := by linarith
-    have d : log (v/u)/log 2 ≤ 2*log X := by
-      apply (div_le_iff₀ log2p).mpr
-      rw [l]
-      nlinarith [mul_le_mul_of_nonneg_right uv logp,
-        mul_le_mul_of_nonneg_left unitlog logp]
-    dsimp [S]
-    linarith
-  have root : (X+h)^(1/3:ℝ) ≤ 2*(X^(1/3:ℝ)) := by
-    calc _ ≤ (2*X)^(1/3:ℝ) := Real.rpow_le_rpow (by positivity) (by linarith) (by norm_num)
-         _ = (2:ℝ)^(1/3:ℝ)*X^(1/3:ℝ) := Real.mul_rpow (by norm_num) xp.le
-         _ ≤ _ := mul_le_mul_of_nonneg_right (by
-           simpa using Real.rpow_le_rpow_of_exponent_le (by norm_num : (1:ℝ)≤2)
-             (by norm_num : (1/3:ℝ)≤1)) (by positivity)
-  have zpow := Real.rpow_le_rpow zp.le hγ (by norm_num : 0≤(4/3:ℝ))
-  have power : 3150*(X+h)^(1/3:ℝ)*z^(4/3:ℝ) ≤ 6300*B := by
-    calc _ ≤ 3150*(2*X^(1/3:ℝ))*(X^(1/12-1/1000000:ℝ))^(4/3:ℝ) := by gcongr
-         _ = _ := by
-           dsimp [B]; rw [← Real.rpow_mul xp.le,Real.rpow_add xp]
-           ring_nf
-  have middle : (1+log (v/u)/log 2)*(3150*(X+h)^(1/3:ℝ)*z^(4/3:ℝ)) ≤
-      12600*S*B := by
-    calc _ ≤ (2*S)*(6300*B) := mul_le_mul count power (by positivity) (by positivity)
-         _ = _ := by ring
-  have scale : v^2/X = C := by
-    dsimp [C,v]
-    rw [Real.rpow_sub xp,Real.rpow_one,← Real.rpow_mul_natCast xp.le]
-    congr 2; ring
-  have ceilLog : (1+log z)^3 ≤ S^3 := by
-    apply pow_le_pow_left₀ (by linarith [Real.log_nonneg z1]) _ 3
-    exact add_le_add le_rfl (Real.log_le_log zp zX)
-  have last : (10720/3)*v^2/X*(1+log z)^3 ≤ (10720/3)*S^3*C := by
-    rw [mul_div_assoc,scale]
-    calc _ ≤ (10720/3)*C*S^3 := mul_le_mul_of_nonneg_left ceilLog (by positivity)
-         _ = _ := by ring
-  have L1 : 1≤S^4 := one_le_pow₀ s1
-  have L2 : S≤S^4 := by simpa using pow_le_pow_right₀ s1 (by decide : 1≤4)
-  have L3 : S^3≤S^4 := pow_le_pow_right₀ s1 (by decide)
-  have f := mul_le_mul_of_nonneg_right L1 ap
-  have m := mul_le_mul_of_nonneg_right L2 bp
-  have e := mul_le_mul_of_nonneg_right L3 cp
-  nlinarith [mul_nonneg (by positivity : 0≤S^4) ap,
-    mul_nonneg (by positivity : 0≤S^4) bp,mul_nonneg (by positivity : 0≤S^4) cp]
 
 end ReciprocalBandEnvelope
 end
@@ -3053,85 +2415,6 @@ set_option maxRecDepth 4000 in
 theorem budget : (4/9 : ℚ) + ∑ j ∈ range 48, edge (j+1)*allowance j < 2499/2500 := by
   decide +kernel
 
-private lemma crossing (f : ℕ → ℝ) (x : ℝ) (h0 : f 0 < x) (k : ℕ) (hk : x ≤ f k) :
-    ∃ j < k, f j < x ∧ x ≤ f (j+1) := by
-  induction k with
-  | zero => exact (not_lt_of_ge hk h0).elim
-  | succ k ih =>
-    by_cases hend : x ≤ f k
-    · obtain ⟨j, hj, lo, hi⟩ := ih hend
-      exact ⟨j, by omega, lo, hi⟩
-    · exact ⟨k, by omega, lt_of_not_ge hend, hk⟩
-
-/-- The log weight of any set of hits in the complete middle range is bounded
-by the finite unweighted counts. S can label a prime together with its position. -/
-theorem first_power_mass {α : Type*} (S : Finset α) (p : α → ℕ) (n h : ℕ) (hn : 1 ≤ n)
-    (range_hits : ∀ z ∈ S, (n:ℝ)^(4/9:ℝ) < (p z:ℝ) ∧
-      (p z:ℝ) ≤ (n:ℝ)^(5/9+1/10000:ℝ))
-    (counts : ∀ j < 48,
-      ((S.filter (fun z => (n:ℝ)^(edge j : ℝ) < (p z:ℝ) ∧
-        (p z:ℝ) ≤ (n:ℝ)^(edge (j+1) : ℝ))).card : ℝ) ≤ (allowance j : ℝ)*h) :
-    (∑ z ∈ S, log (p z)) ≤ (5/9-1/2500)*(h:ℝ)*log n := by
-  let bin (j : ℕ) := S.filter (fun z => (n:ℝ)^(edge j : ℝ) < (p z:ℝ) ∧
-                                      (p z:ℝ) ≤ (n:ℝ)^(edge (j+1) : ℝ))
-  let cap (j : ℕ) := (edge (j+1) : ℝ)*log n
-  have hn0 : (0:ℝ) < n := by exact_mod_cast (show 0 < n by omega)
-  have cap_pos (j : ℕ) : 0 ≤ cap j := by
-    have edge_nonneg : 0 ≤ edge (j+1) := by
-      unfold edge
-      split
-      · norm_num
-        positivity
-      · split <;> norm_num <;> positivity
-    exact mul_nonneg (by exact_mod_cast edge_nonneg) (Real.log_natCast_nonneg n)
-  have cover (z : α) (hz : z ∈ S) :
-      ∃ j < 48, z ∈ bin j ∧ log (p z) ≤ cap j := by
-    obtain ⟨hlo,hhi⟩ := range_hits z hz
-    let f (j : ℕ) := (n:ℝ)^(edge j : ℝ)
-    have hzero : f 0 < (p z:ℝ) := by simpa [f,edge] using hlo
-    have hlast : (p z:ℝ) ≤ f 48 := by norm_num [f,edge]; convert hhi using 2 <;> norm_num
-    obtain ⟨j, hj, lo, hi⟩ := crossing f (p z) hzero 48 hlast
-    have pp : (0:ℝ) < p z := (Real.rpow_pos_of_pos hn0 _).trans lo
-    refine ⟨j,hj,mem_filter.mpr ⟨hz, lo, hi⟩, ?_⟩
-    simpa only [f, cap, log_rpow hn0] using Real.log_le_log pp hi
-  have point (z : α) (hz : z ∈ S) : log (p z) ≤ ∑ j ∈ range 48, if z ∈ bin j then cap j else 0 := by
-    obtain ⟨j,hj,hmem,hle⟩ := cover z hz
-    apply hle.trans
-    have hs := Finset.single_le_sum (f := fun j => if z ∈ bin j then cap j else 0)
-      (fun j (_ : j ∈ range 48) => by split <;> first | exact cap_pos j | exact le_rfl) (mem_range.mpr hj)
-    simpa only [if_pos hmem] using hs
-  calc
-    (∑ z ∈ S, log (p z)) ≤ _ := sum_le_sum point
-    _ = ∑ j ∈ range 48, ((bin j).card : ℝ)*cap j := by
-      rw [sum_comm]
-      apply sum_congr rfl
-      intro j hj
-      rw [← sum_filter]
-      have filt : S.filter (fun z => z ∈ bin j) = bin j := by
-        ext z
-        simp [bin]
-      simp [filt]
-    _ ≤ ∑ j ∈ range 48, ((allowance j : ℝ)*h)*cap j := by
-      apply sum_le_sum
-      intro j hj
-      exact mul_le_mul_of_nonneg_right (counts j (mem_range.mp hj)) (cap_pos j)
-    _ = ((∑ j ∈ range 48, edge (j+1)*allowance j : ℚ) : ℝ)*h*log n := by
-      push_cast
-      simp only [sum_mul]
-      apply sum_congr rfl
-      intro j _
-      dsimp [cap]
-      ring
-    _ ≤ _ := by
-      have H := budget
-      have R : (∑ j ∈ range 48, edge (j+1)*allowance j : ℚ) ≤ 5/9-1/2500 := by linarith
-      have R' : ((∑ j ∈ range 48, edge (j+1)*allowance j : ℚ):ℝ) ≤ 5/9-1/2500 := by
-        have v := (Rat.cast_le (K := ℝ)).mpr R
-        norm_num at v ⊢
-        exact v
-      exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right R' (Nat.cast_nonneg _))
-        (Real.log_natCast_nonneg _)
-
 end PrimeBlockMesh
 end
 end
@@ -3152,75 +2435,6 @@ open ReciprocalBandRates FactorialFourier PrimeBlockMesh
 def primeHits (n h : ℕ) (u v : ℝ) : ℝ :=
   ∑ p ∈ (Ioc ⌊u⌋₊ ⌊v⌋₊).filter Nat.Prime, (FactorialSieve.multiplicity n h p:ℝ)
 
-/-- Any fixed band in the upper range with width at most 1/250 satisfies
-the required asymptotic hit-count estimate with coefficient twelve. -/
-theorem prime_hits_eventually (a b : ℝ) (ha : 1/2 ≤ a) (hab : a ≤ b)
-    (hb : b ≤ 50009/90000) (hw : b-a ≤ 1/250) :
-    ∀ᶠ n : ℕ in atTop,
-      primeHits n ⌊(n:ℝ)^c⌋₊ ((n:ℝ)^a) ((n:ℝ)^b) ≤ ((b-a)*12+1/1000000)*window n := by
-  apply band_from_errors_wide _ a b 50000 ha hb hw (by norm_num)
-  filter_upwards [eventually_ge_atTop (2:ℕ)] with n hn
-  let z := ⌊(n:ℝ)^gamma⌋₊
-  let h := ⌊(n:ℝ)^c⌋₊
-  let u := (n:ℝ)^a
-  let v := (n:ℝ)^b
-  have level := ReciprocalBandEnvelope.sieve_level_le n hn a ha
-  have huv : u ≤ v := Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast (show 1≤n by omega)) hab
-  have pos : 0<n := by omega
-  have block := FactorialDyadic.prime_band_sqrt_of_block n h z u v pos level.1 level.2 huv
-    (fun r s => prime_block_sqrt n h z r s pos level.1)
-  have env := ReciprocalBandEnvelope.band_envelope n hn a b ha hab hb
-  have mainB := mul_le_mul_of_nonneg_left (floor_sieve_main n hn a b hab) (Nat.cast_nonneg h)
-  change (h:ℝ)*(log (v/u)/log ((z:ℝ)+1)) ≤ h*((b-a)/gamma) at mainB
-  change primeHits n h u v ≤ _
-  change primeHits n h u v ≤ _ at block
-  change 4*h*(z:ℝ)^2/u +
-    (1+log (v/u)/log 2)*(3150*((n:ℝ)+h)^(1/3:ℝ)*(z:ℝ)^(4/3:ℝ)) +
-    (10720/3)*v^2/(n:ℝ)*(1+log z)^3 ≤ 50000*errors n a b at env
-  change primeHits n h u v ≤ ((b-a)/gamma)*h+50000*errors n a b
-  rw [← mul_div_assoc] at mainB
-  rw [mul_comm (h:ℝ) ((b-a)/gamma)] at mainB
-  linarith only [block,mainB,env]
-
-def bandSet (n j : ℕ) : Finset ((_:ℕ) × ℕ) :=
-  let h := ⌊(n:ℝ)^(4/9:ℝ)⌋₊
-  let S := (range h).sigma (fun i => (n+i+1).primeFactors.filter (fun p : ℕ =>
-    (n:ℝ)^(4/9:ℝ) < p ∧ (p:ℝ) ≤ (n:ℝ)^(5/9+1/10000:ℝ)))
-  S.filter (fun z => (n:ℝ)^(edge j:ℝ) < (z.2:ℝ) ∧ (z.2:ℝ) ≤ (n:ℝ)^(edge (j+1):ℝ))
-
-private theorem upper_params : ∀ j ∈ Ico 31 48,
-    (1/2:ℝ) ≤ (edge j:ℝ) ∧ (edge j:ℝ) ≤ (edge (j+1):ℝ) ∧ (edge (j+1):ℝ) ≤ 50009/90000 ∧
-      (edge (j+1):ℝ)-(edge j:ℝ) ≤ 1/250 ∧
-      (allowance j:ℝ) = ((edge (j+1):ℝ)-(edge j:ℝ))*12+1/1000000 := by
-  intro j hj
-  obtain ⟨l,r⟩ := mem_Ico.mp hj
-  interval_cases j <;> norm_num [edge,allowance]
-
-/-- The same finite set of pairs and rational allowances as in H1 of the
-48-band reduction, for every j from 31 through 47 simultaneously. -/
-theorem upper_seventeen :
-    ∀ᶠ n : ℕ in atTop, ∀ j ∈ Ico 31 48,
-      ((bandSet n j).card:ℝ) ≤ (allowance j:ℝ)*⌊(n:ℝ)^(4/9:ℝ)⌋₊ := by
-  apply (eventually_all_finset _).mpr
-  intro j hj
-  obtain ⟨ha,hab,hb,hw,teq⟩ := upper_params j hj
-  let a : ℝ := edge j
-  let b : ℝ := edge (j+1)
-  have B := prime_hits_eventually a b ha hab hb hw
-  filter_upwards [B] with n count
-  have bridge := hit_card_le n ⌊(n:ℝ)^(4/9:ℝ)⌋₊ ((n:ℝ)^a) ((n:ℝ)^b)
-    (Real.rpow_nonneg (Nat.cast_nonneg n) _) (bandSet n j) (by
-      intro z hz
-      obtain ⟨hs,hband⟩ := mem_filter.mp hz
-      obtain ⟨hi,hp⟩ := mem_sigma.mp hs
-      have prime := (mem_filter.mp hp).1
-      exact ⟨mem_range.mp hi,Nat.prime_of_mem_primeFactors prime,
-        Nat.dvd_of_mem_primeFactors prime,hband⟩)
-  apply bridge.trans
-  have eqA : (allowance j:ℝ) = (b-a)*12+1/1000000 := teq
-  rw [eqA]
-  exact count
-
 end FactorialUpperBands
 end
 end
@@ -3234,17 +2448,6 @@ noncomputable section
 open Finset Filter
 open FactorialUpperBands PrimeBlockMesh
 namespace FactorialFullBands
-
-theorem of_lower_thirty_one
-    (lower : ∀ᶠ n : ℕ in atTop, ∀ j ∈ range 31,
-      ((bandSet n j).card : ℝ) ≤ (allowance j : ℝ)*⌊(n:ℝ)^(4/9:ℝ)⌋₊) :
-    OMA.R_Erdos420_erdos_420_variants_pow_four_ninths_R1_H2_R2.H1 := by
-  filter_upwards [lower,upper_seventeen] with n low high
-  change ∀ j < 48, ((bandSet n j).card:ℝ) ≤ (allowance j:ℝ)*⌊(n:ℝ)^(4/9:ℝ)⌋₊
-  intro j hj
-  by_cases h : j<31
-  · exact low j (mem_range.mpr h)
-  · exact high j (mem_Ico.mpr ⟨by omega,hj⟩)
 
 end FactorialFullBands
 end
@@ -3708,41 +2911,6 @@ theorem differencing_triangle (f : ℕ → ℂ) (N H : ℕ) :
   simpa [M, Complex.norm_natCast] using bound
 
 
-private theorem count_lags (F : ℕ → ℝ) (H : ℕ) :
-    (∑ h ∈ range H, ∑ k ∈ range h, F (h-k)) =
-      ∑ d ∈ range H, ((H-(d+1):ℕ):ℝ)*F (d+1) := by
-  induction H with
-  | zero => simp
-  | succ H ih =>
-    rw [sum_range_succ, ih, sum_range_succ (f := fun d => ((H+1-(d+1):ℕ):ℝ)*F (d+1))]
-    simp only [Nat.sub_self, Nat.cast_zero, zero_mul, add_zero]
-    have reflected : (∑ k ∈ range H, F (H-k)) = ∑ d ∈ range H, F (d+1) := by
-      rw [← sum_range_reflect (fun d => F (d+1)) H]
-      apply sum_congr rfl
-      intro k hk
-      have := mem_range.mp hk
-      congr 1
-      omega
-    rw [reflected, ← sum_add_distrib]
-    apply sum_congr rfl
-    intro d hd
-    have e : H+1-(d+1) = (H-(d+1))+1 := by have := mem_range.mp hd; omega
-    rw [e, Nat.cast_succ]
-    ring
-
-/-- Finite van der Corput inequality with all overlapping pairs grouped by lag.
-The multiplicity of lag d is H-d. Zero-length sequences and shifts past the
-end are allowed. -/
-theorem differencing (f : ℕ → ℂ) (N H : ℕ) :
-    (H:ℝ)^2 * ‖∑ j ∈ range N, f j‖^2 ≤
-      ((N+H-1:ℕ):ℝ)*((H:ℝ)*(∑ j ∈ range N, ‖f j‖^2) +
-        2*∑ d ∈ range H, ((H-(d+1):ℕ):ℝ)*‖corr f N (d+1)‖) := by
-  have h := differencing_triangle f N H
-  rw [count_lags (fun d => (corr f N d).re)] at h
-  apply h.trans
-  gcongr with d hd
-  exact Complex.re_le_norm _
-
 /-- The additive character e(x)=exp(2πix). -/
 def character (x : ℝ) : ℂ := Complex.exp (((2*Real.pi*x : ℝ):ℂ)*Complex.I)
 
@@ -3754,17 +2922,6 @@ private theorem character_diff (x y : ℝ) :
   rw [map_mul, Complex.conj_ofReal, Complex.conj_I]
   push_cast
   ring
-
-/-- One A-process step for the exponential sum of a real phase. The new
-phase is the first finite difference on the exact common interval. -/
-theorem exponential_differencing (p : ℕ → ℝ) (N H : ℕ) :
-    (H:ℝ)^2 * ‖∑ j ∈ range N, character (p j)‖^2 ≤
-      ((N+H-1:ℕ):ℝ)*((H:ℝ)*N +
-        2*∑ d ∈ range H, ((H-(d+1):ℕ):ℝ)*
-          ‖∑ j ∈ range (N-(d+1)), character (p (j+(d+1))-p j)‖) := by
-  simpa only [corr, character_diff, show ∀ x, ‖character x‖=1 from
-    fun x => Complex.norm_exp_ofReal_mul_I _, one_pow, sum_const, card_range,
-    nsmul_eq_mul,mul_one] using differencing (fun j => character (p j)) N H
 
 private theorem triangular_number (H : ℕ) :
     2*(∑ j ∈ range H, (j:ℝ)) = (H:ℝ)*((H:ℝ)-1) := by
@@ -3807,45 +2964,6 @@ theorem uniform_differencing (p : ℕ → ℝ) (N H : ℕ) (hH : 1 ≤ H) (E : �
     _ ≤ _ := b
     _ ≤ ((N+H-1:ℕ):ℝ)*((H:ℝ)*N + ((H:ℝ)*((H:ℝ)-1)*E)) := by
       exact mul_le_mul_of_nonneg_left (add_le_add le_rfl tri') (Nat.cast_nonneg _)
-    _ = _ := by ring
-
-/-- One A-step with both a uniform oscillatory term P and the reciprocal-lag
-error B/d. Summing the latter only spends a harmonic factor. -/
-theorem differencing_with_inverse_lag (p : ℕ → ℝ) (N H : ℕ) (hH : 1 ≤ H)
-    {P B : ℝ} (hP : 0 ≤ P) (hB : 0 ≤ B)
-    (bound : ∀ d, 0 < d → d < H →
-      ‖∑ j ∈ range (N-d), character (p (j+d)-p j)‖ ≤ P+B/d) :
-    (H:ℝ) * ‖∑ j ∈ range N, character (p j)‖^2 ≤
-      ((N+H-1:ℕ):ℝ)*((N:ℝ)+2*((H:ℝ)*P+B*(1+Real.log H))) := by
-  let E (d : ℕ) := ‖∑ j ∈ range (N-d), character (p (j+d)-p j)‖
-  have each_lag (d : ℕ) (hd : d ∈ range H) :
-      ((H-(d+1):ℕ):ℝ)*E (d+1) ≤ (H:ℝ)*(P+B/((d+1:ℕ):ℝ)) := by
-    have leH : d+1 ≤ H := mem_range.mp hd
-    by_cases eqH : d+1 = H
-    · rw [eqH, Nat.sub_self, Nat.cast_zero, zero_mul]
-      positivity
-    · have posd : 0 < d+1 := Nat.succ_pos _
-      exact mul_le_mul (by exact_mod_cast Nat.sub_le H (d+1))
-        (bound _ posd (lt_of_le_of_ne leH eqH)) (norm_nonneg _) (Nat.cast_nonneg _)
-  have sum_inv : (∑ d ∈ range H, ((d+1:ℕ):ℝ)⁻¹) = (harmonic H:ℝ) := by
-    simp only [harmonic, Rat.cast_sum, Rat.cast_inv, Rat.cast_natCast]
-  have est : (∑ d ∈ range H, ((H-(d+1):ℕ):ℝ)*E (d+1)) ≤
-      (H:ℝ)*((H:ℝ)*P+B*(1+Real.log H)) := by
-    apply (sum_le_sum each_lag).trans
-    rw [← mul_sum]
-    simp only [div_eq_mul_inv,sum_add_distrib,← mul_sum,sum_inv,sum_const,card_range,
-      nsmul_eq_mul]
-    exact mul_le_mul_of_nonneg_left (add_le_add le_rfl
-      (mul_le_mul_of_nonneg_left (harmonic_le_one_add_log H) hB)) (Nat.cast_nonneg _)
-  have base := exponential_differencing p N H
-  have Hpos : (0:ℝ)<H := by exact_mod_cast (show 0<H by omega)
-  apply (mul_le_mul_iff_right₀ Hpos).mp
-  calc
-    _ = (H:ℝ)^2*‖∑ j ∈ range N, character (p j)‖^2 := by ring
-    _ ≤ _ := base
-    _ ≤ ((N+H-1:ℕ):ℝ)*((H:ℝ)*N+2*((H:ℝ)*((H:ℝ)*P+B*(1+Real.log H)))) := by
-      exact mul_le_mul_of_nonneg_left (add_le_add le_rfl
-        (mul_le_mul_of_nonneg_left est (by norm_num))) (Nat.cast_nonneg _)
     _ = _ := by ring
 
 end FactorialDifferencing
@@ -4138,45 +3256,6 @@ theorem diffPow_antitoneOn (hs : List ℝ) (p : ℕ) (nonneg : ∀ h ∈ hs, 0 �
   change 0 ≤ diffPow hs p x - diffPow hs p (x+(y-x)) at val
   rw [show x+(y-x)=y by ring] at val
   exact sub_nonneg.mp val
-
-/-- Exact derivatives of every order, including the shifted phases of the A process. -/
-theorem iteratedDeriv_diffPow (hs : List ℝ) (p r : ℕ) {x : ℝ} (hx : 0 < x)
-    (nonneg : ∀ h ∈ hs, 0 ≤ h) :
-    iteratedDeriv r (diffPow hs p) x = (-1:ℝ)^r*(p.ascFactorial r : ℝ)*diffPow hs (p+r) x := by
-  induction r generalizing p with
-  | zero => simp
-  | succ r ih =>
-    have agree : Set.EqOn (deriv (diffPow hs p)) (fun y => -(p:ℝ)*diffPow hs (p+1) y) (Ioi 0) :=
-      fun y hy => (hasDerivAt_diffPow hs p hy nonneg).deriv
-    have eq := agree.iteratedDeriv_of_isOpen isOpen_Ioi r (show x∈Ioi 0 from hx)
-    rw [iteratedDeriv_succ',eq,iteratedDeriv_const_mul_field, ih]
-    have fac : p.ascFactorial (r+1)=p*(p+1).ascFactorial r :=
-      Nat.ascFactorial_succ.trans (Nat.succ_ascFactorial p r).symm
-    rw [fac, Nat.cast_mul, pow_succ,show p+1+r=p+(r+1) by omega]
-    ring
-
-/-- The r-th derivative of the mixed reciprocal phase has one sign. Its absolute
-size lies between the corresponding derivatives at the two extreme endpoints. -/
-theorem shifted_reciprocal_derivative_bounds (hs : List ℝ) (r : ℕ)
-    {x : ℝ} (hx : 0 < x) (nonneg : ∀ h ∈ hs, 0 ≤ h) :
-    ((r+hs.length).factorial : ℝ)*hs.prod/(x+hs.sum)^(r+hs.length+1) ≤
-      |iteratedDeriv r (diffPow hs 1) x| ∧
-    |iteratedDeriv r (diffPow hs 1) x| ≤
-      ((r+hs.length).factorial : ℝ)*hs.prod/x^(r+hs.length+1) := by
-  rw [iteratedDeriv_diffPow hs 1 r hx nonneg]
-  simp only [abs_mul,abs_pow,abs_neg,abs_one,one_pow,one_mul,Nat.one_ascFactorial,
-    abs_of_nonneg (Nat.cast_nonneg r.factorial : (0:ℝ) ≤ (r.factorial:ℝ)), abs_of_nonneg (diffPow_nonneg hs (1+r) hx nonneg)]
-  obtain ⟨lo,hi⟩ := diffPow_bounds hs (1+r) hx nonneg
-  have fac : (r.factorial : ℝ) * ((1+r).ascFactorial hs.length : ℝ) =
-      ((r+hs.length).factorial : ℝ) := by
-    exact_mod_cast (by simpa [Nat.add_comm 1 r] using Nat.factorial_mul_ascFactorial r hs.length :
-      r.factorial * (1+r).ascFactorial hs.length = (r+hs.length).factorial)
-  have expEq : 1+r+hs.length = r+hs.length+1 := by omega
-  rw [expEq] at lo hi
-  have left := mul_le_mul_of_nonneg_left lo (Nat.cast_nonneg r.factorial : (0:ℝ) ≤ _)
-  have right := mul_le_mul_of_nonneg_left hi (Nat.cast_nonneg r.factorial : (0:ℝ) ≤ _)
-  rw [← mul_div_assoc, ← mul_assoc, fac] at left right
-  exact ⟨left,right⟩
 
 end FactorialReciprocal
 end
@@ -4553,18 +3632,6 @@ private theorem mixed_increment (hs : List ℝ) (C B : ℝ) (j : ℕ) :
   simp only [Nat.cast_add,Nat.cast_one,diffPow,← add_assoc]
   ring
 
-/-- The optimal endpoints from two mixed reciprocal differences supply
-a gap profile for the exponential-sum estimate. -/
-theorem shifted_phase_block (hs : List ℝ) (N a b : ℕ) {C B η : ℝ} (hB : 0 < B)
-    (hC : 0 < C) (hn : ∀ t ∈ hs, 0 < t) (hb : b ≤ N) (hη : 0 < η) (hη' : η ≤ 1) :
-    let A := C*((hs.length+1).factorial : ℝ)*hs.prod / B^(hs.length+2)
-    let L := C*((hs.length+2).factorial : ℝ)*hs.prod / (B+N+1+hs.sum)^(hs.length+3)
-    ‖∑ j ∈ Icc a b,wave (C*diffPow hs 1 (B+j))‖ ≤
-      (A+η+1)*(1+2*η/L+(1+1/η)) := by
-  let P := shiftedProfile hs N hB hC hn
-  apply SeparatedGaps.phase_block P (Nat.zero_le a) hb hη hη'
-  exact mixed_increment hs C B
-
 /-- Square-root cancellation in the regular frequency range of every shifted reciprocal phase.
 The spacing ratio K is separated from the numerical endpoints of the block. -/
 theorem shifted_middle_frequency (hs : List ℝ) (N a b : ℕ) {C B M K : ℝ}
@@ -4757,14 +3824,6 @@ theorem shifted_sqrt_of_span (hs : List ℝ) (N a b : ℕ) {C B D : ℝ} (hB : 1
           (mul_le_mul_of_nonneg_left (le_add_of_nonneg_right inv.le) (by positivity))
   · rw [Icc_eq_empty ab,sum_empty,norm_zero]
     positivity
-
-theorem shifted_sqrt_bound (hs : List ℝ) (N a b : ℕ) {C B : ℝ} (hB : 1 ≤ B)
-    (hC : 0 < C) (hn : ∀ t ∈ hs, 0 < t) (hsum : hs.sum ≤ B)
-    (hN : (N:ℝ) ≤ 2*B) (hb : b ≤ N) :
-    let A := (C*((hs.length+1).factorial : ℝ)*hs.prod) / B^(hs.length+2)
-    ‖∑ j ∈ Icc a b,wave (C*diffPow hs 1 (B+j))‖ ≤
-      25*(5:ℝ)^(hs.length+3)*(Real.sqrt (B*A)+1/A) := by
-  apply shifted_sqrt_of_span hs N a b hB hC hn (by norm_num : (1:ℝ) ≤ 5) (by linarith) hN hb
 
 /-- Two arbitrary shifts of size at most B are covered by the larger span constant six. -/
 theorem shifted_sqrt_bound_two (hs : List ℝ) (N a b : ℕ) {C B : ℝ} (hB : 1 ≤ B)
@@ -5082,17 +4141,6 @@ theorem reciprocal_first_A {B Y : ℝ} (N : ℕ) (hB : 1 ≤ B) (hY : 0 < Y)
   norm_num [diffPow,effectiveSlope,firstAWeight,div_eq_mul_inv] at h ⊢
   exact h
 
-/-- Natural endpoints for reindexing a sieve sum, including empty blocks. -/
-theorem reciprocal_first_A_Icc {M b : ℕ} {Y : ℝ} (hm : 1 ≤ M) (hy : 0 < Y)
-    (hb : b ≤ 3*M) :
-    ‖∑ q ∈ Icc M b, wave (Y/(q:ℝ))‖ ≤
-      518400*((M:ℝ)^(2/3:ℝ)*(Y/(M:ℝ)^2)^(1/6:ℝ)+(M:ℝ)^2/Y) := by
-  have len : b+1-M ≤ 2*M+1 := by omega
-  have bound := reciprocal_first_A (b+1-M) (by exact_mod_cast hm : (1:ℝ)≤M) hy
-    (by exact_mod_cast len)
-  rw [← Ico_add_one_right_eq_Icc, sum_Ico_eq_sum_range]
-  simpa only [Nat.cast_add] using bound
-
 end FactorialReciprocal
 end
 end
@@ -5182,18 +4230,6 @@ theorem reciprocal_second_A {B Y : ℝ} (N : ℕ) (hB : 1 ≤ B) (hY : 0 < Y)
   rw [inv] at result
   norm_num only [show (8:ℝ)*10000000=80000000 by norm_num] at result
   simpa only [p,X,character_eq_wave] using result
-
-/-- The natural-endpoint version used when reindexing multiples in the
-sawtooth Fourier sums. The endpoints may define an empty interval. -/
-theorem reciprocal_second_A_Icc {M b : ℕ} {Y : ℝ} (hm : 1 ≤ M) (hy : 0 < Y)
-    (hb : b ≤ 3*M) :
-    ‖∑ q ∈ Icc M b, wave (Y/(q:ℝ))‖ ≤
-      80000000*((M:ℝ)^(11/14:ℝ)*(Y/(M:ℝ)^2)^(1/14:ℝ)+(M:ℝ)^2/Y) := by
-  have le : b+1-M ≤ 2*M+1 := by omega
-  have bound := reciprocal_second_A (b+1-M) (by exact_mod_cast hm : (1:ℝ) ≤ M) hy
-    (by exact_mod_cast le)
-  rw [← Ico_add_one_right_eq_Icc, sum_Ico_eq_sum_range]
-  simpa only [Nat.cast_add] using bound
 
 end FactorialReciprocal
 end
@@ -5324,175 +4360,6 @@ open Real Filter Finset
 namespace FactorialLowerBands
 open ReciprocalBandRates
 
-private lemma admissible_level {X g a : ℝ} (hX : 1≤X) (hg : 0<g) (hga : 2*g≤a) :
-    1≤⌊X^g⌋₊ ∧ ((⌊X^g⌋₊:ℕ):ℝ)^2 ≤ X^a := by
-  have xp := zero_lt_one.trans_le hX
-  refine ⟨Nat.floor_pos.mpr (Real.one_le_rpow hX hg.le),?_⟩
-  calc _ ≤ (X^g)^2 := pow_le_pow_left₀ (by positivity) (Nat.floor_le (by positivity)) _
-       _ = X^(2*g) := by rw [← Real.rpow_mul_natCast xp.le]; congr 1; ring
-       _ ≤ _ := Real.rpow_le_rpow_of_exponent_le hX hga
-
-private lemma log_level {X g a b : ℝ} (hX : 1<X) (hg : 0<g) (hab : a≤b) :
-    log (X^b/X^a)/log ((⌊X^g⌋₊:ℝ)+1) ≤ (b-a)/g := by
-  have xp := zero_lt_one.trans hX
-  have lx := Real.log_pos hX
-  have lg := Real.log_le_log (Real.rpow_pos_of_pos xp g) (Nat.lt_floor_add_one (X^g)).le
-  rw [Real.log_rpow xp] at lg
-  have lp := (mul_pos hg lx).trans_le lg
-  rw [Real.log_div (Real.rpow_pos_of_pos xp _).ne' (Real.rpow_pos_of_pos xp _).ne',
-    Real.log_rpow xp,Real.log_rpow xp,div_le_div_iff₀ lp hg]
-  nlinarith only [mul_le_mul_of_nonneg_left lg (sub_nonneg.mpr hab)]
-
-/-- In the whole lower range the normalized sieve errors are dominated by three powers
-of X, all with at most four logarithms. -/
-theorem error_envelope (n : ℕ) (hn : 2≤n) {g a b p q s C : ℝ} (hg : 0<g)
-    (hgu : g≤1) (ha : 0≤a) (hab : a≤b) (hb : b≤1) (hga : 2*g≤a)
-    (hp : 0≤p) (hp1 : p≤1) (hq : 0≤q) (hs : s<1) (hC : 1≤C) :
-    let X : ℝ := n
-    let h : ℝ := ⌊X^c⌋₊
-    let z : ℝ := ⌊X^g⌋₊
-    let u := X^a
-    let v := X^b
-    4*h*z^2/u + C*(1+log (v/u)/log 2)*(X+h)^p*v^q*z^(2*(1-s)) +
-      C*(v^2/X)*(1+log z)^3 ≤
-      4*C*(1+log X)^4*(X^(c+2*g-a)+X^(p+b*q+g*(2*(1-s)))+X^(2*b-1)) := by
-  let X : ℝ := n
-  let h : ℝ := ⌊X^c⌋₊
-  let z : ℝ := ⌊X^g⌋₊
-  let u := X^a
-  let v := X^b
-  let T := 1+log X
-  let E₁ := X^(c+2*g-a)
-  let E₂ := X^(p+b*q+g*(2*(1-s)))
-  let E₃ := X^(2*b-1)
-  let r := 2*(1-s)
-  change 4*h*z^2/u+C*(1+log (v/u)/log 2)*(X+h)^p*v^q*z^r+C*(v^2/X)*(1+log z)^3 ≤
-    4*C*T^4*(E₁+E₂+E₃)
-  have x1 : 1≤X := by dsimp [X]; exact_mod_cast (show 1≤n by omega)
-  have xp := zero_lt_one.trans_le x1
-  have cp : 0≤C := by linarith
-  have gr : 0≤r := by dsimp [r]; linarith
-  have up := Real.rpow_pos_of_pos xp a
-  have vp := Real.rpow_pos_of_pos xp b
-  have lx := Real.log_nonneg x1
-  have t1 : 1≤T := by dsimp [T]; linarith
-  have t0 := zero_le_one.trans t1
-  have z1 : 1≤z := by dsimp [z]; exact_mod_cast (admissible_level x1 hg hga).1
-  have zp := zero_lt_one.trans_le z1
-  have hc : h ≤ X^c := Nat.floor_le (by positivity)
-  have hz : z ≤ X^g := Nat.floor_le (by positivity)
-  have h0 : 0≤h := Nat.cast_nonneg _
-  have hx : h≤X := hc.trans (by simpa using Real.rpow_le_rpow_of_exponent_le x1 (show c≤1 by norm_num [c]))
-  have zx : z≤X := hz.trans (by simpa using Real.rpow_le_rpow_of_exponent_le x1 hgu)
-  have e1 : 0≤E₁ := Real.rpow_nonneg xp.le _
-  have e2 : 0≤E₂ := Real.rpow_nonneg xp.le _
-  have e3 : 0≤E₃ := Real.rpow_nonneg xp.le _
-  have first : 4*h*z^2/u ≤ 4*E₁ := by
-    calc _ ≤ 4*X^c*(X^g)^2/u := by gcongr
-         _ = _ := by dsimp [E₁,u]; rw [← Real.rpow_mul_natCast xp.le,Real.rpow_sub xp,Real.rpow_add xp]; ring_nf
-  have count : 1+log (v/u)/log 2 ≤ 2*T := by
-    have l : log (v/u) = (b-a)*log X := by
-      dsimp [u,v]; rw [Real.log_div vp.ne' up.ne',Real.log_rpow xp,Real.log_rpow xp]; ring
-    have l2 : 1/2 ≤ log (2:ℝ) := by
-      have hh := Real.one_sub_inv_le_log_of_pos (by norm_num : 0<(2:ℝ))
-      norm_num at hh ⊢
-      exact hh
-    have width : b-a ≤ 1 := by linarith
-    have d : log (v/u)/log 2 ≤ 2*log X := by
-      apply (div_le_iff₀ (by linarith : 0<log (2:ℝ))).mpr; rw [l]
-      nlinarith [mul_le_mul_of_nonneg_right width lx,mul_le_mul_of_nonneg_left l2 lx]
-    dsimp [T]; linarith
-  have root : (X+h)^p ≤ 2*X^p := by
-    calc _ ≤ (2*X)^p := Real.rpow_le_rpow (by positivity) (by linarith) hp
-         _ = (2:ℝ)^p*X^p := Real.mul_rpow (by norm_num) xp.le
-         _ ≤ _ := mul_le_mul_of_nonneg_right (by
-           simpa using Real.rpow_le_rpow_of_exponent_le (by norm_num : (1:ℝ)≤2) hp1) (by positivity)
-  have poly : (X+h)^p*v^q*z^r ≤ 2*E₂ := by
-    calc _ ≤ (2*X^p)*v^q*(X^g)^r := mul_le_mul
-           (mul_le_mul_of_nonneg_right root (Real.rpow_nonneg vp.le _))
-           (Real.rpow_le_rpow zp.le hz gr) (Real.rpow_nonneg zp.le _) (by positivity)
-         _ = _ := by
-           dsimp [v,E₂,r]
-           rw [← Real.rpow_mul xp.le,← Real.rpow_mul xp.le,Real.rpow_add xp,Real.rpow_add xp]
-           ring
-  have mid : C*(1+log (v/u)/log 2)*(X+h)^p*v^q*z^r ≤ 4*C*T*E₂ := by
-    have hcmp := mul_le_mul count poly (by positivity) (by positivity)
-    have sc := mul_le_mul_of_nonneg_left hcmp cp
-    linarith only [show C*((1+log (v/u)/log 2)*((X+h)^p*v^q*z^r))=
-      C*(1+log (v/u)/log 2)*(X+h)^p*v^q*z^r by ring,sc,
-      show C*(2*T*(2*E₂))=4*C*T*E₂ by ring]
-  have scale : v^2/X = E₃ := by
-    dsimp [E₃,v]; rw [Real.rpow_sub xp,Real.rpow_one,← Real.rpow_mul_natCast xp.le]; congr 2; ring
-  have zlog : (1+log z)^3 ≤ T^3 :=
-    pow_le_pow_left₀ (by linarith [Real.log_nonneg z1]) (add_le_add le_rfl (Real.log_le_log zp zx)) _
-  have last : C*(v^2/X)*(1+log z)^3 ≤ C*T^3*E₃ := by
-    rw [scale]
-    exact (mul_le_mul_of_nonneg_left zlog (mul_nonneg cp e3)).trans_eq (by ring)
-  have L1 : 1≤T^4 := one_le_pow₀ t1
-  have L2 : T≤T^4 := by simpa using pow_le_pow_right₀ t1 (by decide : 1≤4)
-  have L3 : T^3≤T^4 := pow_le_pow_right₀ t1 (by decide)
-  have b1 : 4*E₁ ≤ 4*C*T^4*E₁ := by
-    apply mul_le_mul_of_nonneg_right _ e1
-    nlinarith [mul_le_mul_of_nonneg_left L1 cp]
-  have b2 : 4*C*T*E₂ ≤ 4*C*T^4*E₂ := by gcongr
-  have b3 : C*T^3*E₃ ≤ 4*C*T^4*E₃ := by
-    apply mul_le_mul_of_nonneg_right _ e3
-    nlinarith [mul_le_mul_of_nonneg_left L3 cp, mul_nonneg cp (show 0≤T^4 by positivity)]
-  linarith only [first,mid,last,b1,b2,b3, show 4*C*T^4*(E₁+E₂+E₃) =
-    4*C*T^4*E₁+4*C*T^4*E₂+4*C*T^4*E₃ by ring]
-
-/-- A strict exponent saving in all three errors and positive allowance
-above the fixed-level main term give the required eventual band count. -/
-theorem prime_hits_of_band_bound (a b g p q s L : ℝ) (bb : BandBound p q s) (hg : 0<g)
-    (hgu : g≤1) (ha : 0≤a) (hab : a≤b) (hb : b≤1)
-    (hp : 0≤p) (hp1 : p≤1) (hq : 0≤q) (hs : s<1)
-    (gap₁ : 2*g<a) (gap₂ : p+b*q+g*(2*(1-s))<c) (gap₃ : 2*b-1<c)
-    (margin : (b-a)/g<L) :
-    ∀ᶠ n : ℕ in atTop,
-      FactorialUpperBands.primeHits n ⌊(n:ℝ)^c⌋₊ ((n:ℝ)^a) ((n:ℝ)^b) ≤ L*window n := by
-  obtain ⟨C,hC,estim⟩ := bb
-  have cp : 0<C := by linarith
-  have cpos : 0<c := by norm_num [c]
-  let e := (L-(b-a)/g)/(12*C)
-  have ep : 0<e := div_pos (sub_pos.mpr margin) (by positivity)
-  have coeff : 12*C*e = L-(b-a)/g := by dsimp only [e]; field_simp
-  filter_upwards [eventually_ge_atTop (2:ℕ),power_rate (show c+2*g-a<c by linarith) cpos ep,
-    power_rate gap₂ cpos ep,power_rate gap₃ cpos ep] with n hn r₁ r₂ r₃
-  let X := (n:ℝ)
-  let h := ⌊X^c⌋₊
-  let z := ⌊X^g⌋₊
-  let u := X^a
-  let v := X^b
-  let T := (1+log X)^4
-  let E₁ := X^(c+2*g-a)
-  let E₂ := X^(p+b*q+g*(2*(1-s)))
-  let E₃ := X^(2*b-1)
-  have x1 : 1<X := by dsimp [X]; exact_mod_cast (show 1<n by omega)
-  have hnon : 0 ≤ (h:ℝ) := Nat.cast_nonneg _
-  have zu := admissible_level x1.le hg gap₁.le
-  have uv := Real.rpow_le_rpow_of_exponent_le x1.le hab
-  have cnt := estim n h z u v (by omega) zu.1 zu.2 uv
-  have main := mul_le_mul_of_nonneg_left (log_level x1 hg hab) hnon
-  rw [← mul_div_assoc] at main
-  have env := error_envelope n hn hg hgu ha hab hb gap₁.le hp hp1 hq hs hC
-  change 4*h*(z:ℝ)^2/u+C*(1+log (v/u)/log 2)*(X+h)^p*v^q*(z:ℝ)^(2*(1-s))+
-    C*(v^2/X)*(1+log z)^3 ≤ 4*C*T*(E₁+E₂+E₃) at env
-  change (h:ℝ)*log (v/u)/log ((z:ℝ)+1) ≤ (h:ℝ)*((b-a)/g) at main
-  change T*E₁ ≤ e*(h:ℝ) at r₁
-  change T*E₂ ≤ e*(h:ℝ) at r₂
-  change T*E₃ ≤ e*(h:ℝ) at r₃
-  have sum : T*(E₁+E₂+E₃) ≤ 3*e*(h:ℝ) := by
-    rw [mul_add,mul_add]; linarith only [r₁,r₂,r₃]
-  have tot : 4*C*T*(E₁+E₂+E₃) ≤ (L-(b-a)/g)*(h:ℝ) := by
-    calc _ = (4*C)*(T*(E₁+E₂+E₃)) := by ring
-         _ ≤ (4*C)*(3*e*(h:ℝ)) := mul_le_mul_of_nonneg_left sum (by positivity)
-         _ = _ := by rw [← coeff]; ring
-  change FactorialUpperBands.primeHits n h u v ≤ L*(h:ℝ)
-  change FactorialUpperBands.primeHits n h u v ≤ (h:ℝ)*log (v/u)/log ((z:ℝ)+1)+
-    4*h*(z:ℝ)^2/u+C*(1+log (v/u)/log 2)*(X+h)^p*v^q*(z:ℝ)^(2*(1-s))+
-    C*(v^2/X)*(1+log z)^3 at cnt
-  linarith only [cnt,main,env,tot,show (h:ℝ)*((b-a)/g)+(L-(b-a)/g)*(h:ℝ) = L*(h:ℝ) by ring]
-
 end FactorialLowerBands
 end
 end
@@ -5513,28 +4380,6 @@ def ampPower (j : ℕ) : ℝ := if j<16 then 1/15 else 1/7
 def endpointPower (j : ℕ) : ℝ := if j<16 then 2/3 else 3/7
 def modulusPower (j : ℕ) : ℝ := if j<16 then 11/15 else 4/7
 
-/-- The unperturbed reciprocal coefficient follows from the indicated
-exponent pair. Both formulas are rational at the mesh endpoints. -/
-def levelPower (j : ℕ) : ℝ :=
-  (if j<16 then 17/24-(5/4)*(edge (j+1):ℝ) else 19/54-(edge (j+1):ℝ)/2) - 1/1000000000
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 12000 in
-/-- All size requirements, three strict power savings, and the allowance
-comparison for each of the first 31 mesh intervals. -/
-theorem lower_band_parameters (j : ℕ) (hj : j<31) :
-    let a := (edge j:ℝ)
-    let b := (edge (j+1):ℝ)
-    let g := levelPower j
-    let p := ampPower j
-    let q := endpointPower j
-    let s := modulusPower j
-    0<g ∧ g≤1 ∧ 0≤a ∧ a≤b ∧ b≤1 ∧ 0≤p ∧ p≤1 ∧ 0≤q ∧ s<1 ∧
-      2*g<a ∧ p+b*q+g*(2*(1-s))<ReciprocalBandRates.c ∧
-      2*b-1<ReciprocalBandRates.c ∧ (b-a)/g < (allowance j:ℝ) := by
-  interval_cases j <;>
-    norm_num [levelPower,ampPower,endpointPower,modulusPower,edge,allowance,ReciprocalBandRates.c]
-
 end FactorialLowerBands
 end
 end
@@ -5548,34 +4393,6 @@ noncomputable section
 open Finset Filter
 namespace FactorialLowerBands
 open FactorialUpperBands PrimeBlockMesh ReciprocalBandRates
-
-/-- The first 31 intervals of the catalog's 48-band statement, from the two
-full-band estimates on prime hits. All 31 rational parameter comparisons are
-discharged in the finite certificate. -/
-theorem lower_thirty_one (first : BandBound (1/15) (2/3) (11/15))
-    (middle : BandBound (1/7) (3/7) (4/7)) :
-    ∀ᶠ n : ℕ in atTop, ∀ j ∈ range 31,
-      ((bandSet n j).card:ℝ) ≤ (allowance j:ℝ)*⌊(n:ℝ)^(4/9:ℝ)⌋₊ := by
-  apply (eventually_all_finset _).mpr
-  intro j hj
-  have hj' := mem_range.mp hj
-  obtain ⟨hg,hgu,ha,hab,hb,hp,hp1,hq,hs,e₁,e₂,e₃,margin⟩ := lower_band_parameters j hj'
-  have bnd : BandBound (ampPower j) (endpointPower j) (modulusPower j) := by
-    by_cases small : j<16
-    · simpa [ampPower,endpointPower,modulusPower,small] using first
-    · simpa [ampPower,endpointPower,modulusPower,small] using middle
-  have out := prime_hits_of_band_bound (edge j:ℝ) (edge (j+1):ℝ) (levelPower j)
-    (ampPower j) (endpointPower j) (modulusPower j) (allowance j:ℝ)
-    bnd hg hgu ha hab hb hp hp1 hq hs e₁ e₂ e₃ margin
-  filter_upwards [out] with n high
-  have card := FactorialFourier.hit_card_le n ⌊(n:ℝ)^(4/9:ℝ)⌋₊ ((n:ℝ)^(edge j:ℝ)) ((n:ℝ)^(edge (j+1):ℝ))
-    (Real.rpow_nonneg (Nat.cast_nonneg n) _) (bandSet n j) (by
-      intro z hz
-      obtain ⟨hi,hband⟩ := mem_filter.mp hz
-      obtain ⟨ht,hp⟩ := mem_sigma.mp hi
-      have inPrime := (mem_filter.mp hp).1
-      exact ⟨mem_range.mp ht,Nat.prime_of_mem_primeFactors inPrime,Nat.dvd_of_mem_primeFactors inPrime,hband⟩)
-  exact card.trans high
 
 end FactorialLowerBands
 end

@@ -1,46 +1,39 @@
 import OMAReductions.R_oeis_a237588_R1_H2_R1
-import Mathlib
 
-open ArithmeticFunction Finset
+/-! OEIS A237588, https://oeis.org/A237588. The first project proof,
+PR #79791, uses the two geometric sums over the integers. Reducing the
+discrepancy modulo the odd prime gives its whole residue immediately. -/
+open ArithmeticFunction OMA.S_oeis_a237588
 
-/-! For `n = 2^k p^j` with `p` an odd prime and `j ≥ 1`, `σ(n) = 2n - 1` would give
-`(2^{k+1} - p)(p^j - 1) = 0`. -/
+namespace AlmostPerfectResidue
 
-lemma OMA.A237588.geom (q : ℤ) (j : ℕ) :
-    (q - 1) * ∑ i ∈ range (j + 1), q ^ i + 1 = q ^ (j + 1) := by
-  induction j with
-  | zero => simp
-  | succ j ih => rw [Finset.sum_range_succ, mul_add, add_right_comm, ih]; ring
+/-- Every positive power of the odd prime contributes the same residue. -/
+theorem residue (k p j : ℕ) (hp : p.Prime) (h : p ≠ 2) :
+    (a (2^k * p^(j+1)) : ZMod p) = 2^(k+1) := by
+  have cop := Nat.Coprime.pow k (j+1) ((Nat.coprime_primes Nat.prime_two hp).2 h.symm)
+  have power : (sigma 1 (p^(j+1)) : ZMod p) = 1 := by
+    rw [sigma_one_apply_prime_pow hp, Nat.cast_sum, Finset.sum_range_succ']
+    simp [pow_succ]
+  have two := congrArg (fun t : ℕ => (t : ZMod p)) (OMA.R_oeis_a237588_R1.sigma_two_pow k)
+  unfold a
+  rw [isMultiplicative_sigma.map_mul_of_coprime cop]
+  push_cast
+  rw [power]
+  simpa [pow_succ, mul_comm] using two
+
+end AlmostPerfectResidue
 
 theorem OMA.solution : OMA.R_oeis_a237588_R1_H2_R1.H1 := by
-  intro n _ _ hk ⟨k, p, j, hp, hn⟩
-  have hp2 : p ≠ 2 := by
+  intro n _ _ hex ⟨k,p,j,hp,hn⟩
+  subst n
+  have oddPrime : p ≠ 2 := by
     rintro rfl
-    exact hk (k + j) (by rw [hn, pow_add])
-  have hj : j ≠ 0 := by
-    rintro rfl
-    exact hk k (by rw [hn, pow_zero, mul_one])
-  have hcop : Nat.Coprime (2 ^ k) (p ^ j) :=
-    Nat.Coprime.pow k j ((Nat.coprime_primes Nat.prime_two hp).mpr (Ne.symm hp2))
-  intro ha
-  unfold OMA.S_oeis_a237588.a at ha
-  rw [hn, isMultiplicative_sigma.map_mul_of_coprime hcop, sigma_one_apply_prime_pow Nat.prime_two,
-    sigma_one_apply_prime_pow hp] at ha
-  push_cast at ha
-  have g2 := OMA.A237588.geom 2 k
-  have gp := OMA.A237588.geom (p : ℤ) j
-  set S2 := ∑ i ∈ range (k + 1), (2 : ℤ) ^ i
-  set Sp := ∑ i ∈ range (j + 1), (p : ℤ) ^ i
-  have key : ((2 : ℤ) ^ (k + 1) - p) * ((p : ℤ) ^ j - 1) = 0 := by
-    linear_combination ((p : ℤ) - 1) * ha - S2 * gp + (1 - (p : ℤ) * (p : ℤ) ^ j) * g2
-  rcases mul_eq_zero.mp key with h | h
-  · have hpe : (p : ℤ) = 2 ^ (k + 1) := by linarith
-    have : 2 ∣ p := by
-      have : (2 : ℤ) ∣ (p : ℤ) := by rw [hpe, pow_succ]; exact dvd_mul_left 2 _
-      exact_mod_cast this
-    exact hp2 ((Nat.prime_dvd_prime_iff_eq Nat.prime_two hp).mp this).symm
-  · have h1 : (p : ℤ) ^ j = 1 := by linarith
-    have h1' : p ^ j = 1 := by exact_mod_cast h1
-    rcases (pow_eq_one_iff).mp h1' with h | h
-    · exact hp.one_lt.ne' h
-    · exact hj h
+    exact hex (k+j) (pow_add ..).symm
+  cases j with
+  | zero => exact (hex k (by simp)).elim
+  | succ j =>
+    intro hz
+    have H := AlmostPerfectResidue.residue k p j hp oddPrime
+    rw [hz, Int.cast_zero] at H
+    have hd := (ZMod.natCast_eq_zero_iff (2^(k+1)) p).mp (by simpa using H.symm)
+    exact oddPrime ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).mp (hp.dvd_of_dvd_pow hd))

@@ -43,64 +43,30 @@ theorem P1_mul (n m : ℕ) (hn : n ≠ 0) (hm : m ≠ 0) :
   ext p
   simp only [P1, Finset.mem_union, Finset.mem_filter, Nat.mem_primeFactors]
   rw [Nat.factorization_mul hn hm, Finsupp.add_apply]
-  constructor
-  · rintro ⟨⟨hp, hpd, -⟩, he⟩
-    have hn' : n.factorization p = 0 ∨ m.factorization p = 0 := by omega
-    rcases hn' with h0 | h0
-    · right
-      have hnd : ¬ p ∣ n := fun hd => by
-        have := hp.factorization_pos_of_dvd hn hd; omega
-      have hmd : p ∣ m := by
-        rcases (Nat.Prime.dvd_mul hp).mp hpd with h | h
-        · exact absurd h hnd
-        · exact h
-      exact ⟨⟨⟨hp, hmd, hm⟩, by omega⟩, hnd⟩
-    · left
-      have hmd : ¬ p ∣ m := fun hd => by
-        have := hp.factorization_pos_of_dvd hm hd; omega
-      have hnd : p ∣ n := by
-        rcases (Nat.Prime.dvd_mul hp).mp hpd with h | h
-        · exact h
-        · exact absurd h hmd
-      exact ⟨⟨⟨hp, hnd, hn⟩, by omega⟩, hmd⟩
-  · rintro (⟨⟨⟨hp, hpd, -⟩, he⟩, hnd⟩ | ⟨⟨⟨hp, hpd, -⟩, he⟩, hnd⟩)
-    · have : m.factorization p = 0 := Nat.factorization_eq_zero_of_not_dvd hnd
-      exact ⟨⟨hp, Dvd.dvd.mul_right hpd m, mul_ne_zero hn hm⟩, by omega⟩
-    · have : n.factorization p = 0 := Nat.factorization_eq_zero_of_not_dvd hnd
-      exact ⟨⟨hp, Dvd.dvd.mul_left hpd n, mul_ne_zero hn hm⟩, by omega⟩
+  by_cases hp : p.Prime
+  · have := hp.dvd_iff_one_le_factorization hn
+    have := hp.dvd_iff_one_le_factorization hm
+    simp only [hp, hp.dvd_mul, true_and, mul_ne_zero hn hm, hn, hm, ne_eq, not_false_eq_true, and_true]
+    constructor <;> intro <;> omega
+  · simp [hp]
 
 end PA055231
 
+open PA055231 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a055231.main := by
   intro n m hn hm
-  have hn0 : n ≠ 0 := by omega
-  have hm0 : m ≠ 0 := by omega
-  set A := (PA055231.P1 n).filter (fun p => ¬ p ∣ m)
-  set B := (PA055231.P1 n).filter (fun p => p ∣ m)
-  set C := (PA055231.P1 m).filter (fun p => ¬ p ∣ n)
-  set D := (PA055231.P1 m).filter (fun p => p ∣ n)
-  have hAC : Disjoint A C := by
-    rw [Finset.disjoint_left]
-    intro p hA hC
-    have h1 : p ∣ n := Nat.dvd_of_mem_primeFactors (Finset.mem_filter.mp (Finset.mem_filter.mp hA).1).1
-    exact (Finset.mem_filter.mp hC).2 h1
-  have hnm : OMA.S_oeis_a055231.a (n * m) = (∏ p ∈ A, p) * ∏ p ∈ C, p := by
-    rw [PA055231.a_eq, PA055231.P1_mul n m hn0 hm0, Finset.prod_union hAC]
-  have hna : OMA.S_oeis_a055231.a n = (∏ p ∈ B, p) * ∏ p ∈ A, p := by
-    rw [PA055231.a_eq, Finset.prod_filter_mul_prod_filter_not]
-  have hma : OMA.S_oeis_a055231.a m = (∏ p ∈ D, p) * ∏ p ∈ C, p := by
-    rw [PA055231.a_eq, Finset.prod_filter_mul_prod_filter_not]
-  have hG1 : Nat.gcd n (OMA.S_oeis_a055231.a m) = ∏ p ∈ D, p := by
-    rw [PA055231.a_eq, PA055231.gcd_prod n _ (fun p hp => PA055231.prime_of_mem hp)]
-  have hG2 : Nat.gcd m (OMA.S_oeis_a055231.a n) = ∏ p ∈ B, p := by
-    rw [PA055231.a_eq, PA055231.gcd_prod m _ (fun p hp => PA055231.prime_of_mem hp)]
-  have hpos : 0 < (∏ p ∈ D, p) * ∏ p ∈ B, p := by
-    apply Nat.mul_pos
-    · exact Finset.prod_pos fun p hp =>
-        (PA055231.prime_of_mem (Finset.mem_filter.mp hp).1).pos
-    · exact Finset.prod_pos fun p hp =>
-        (PA055231.prime_of_mem (Finset.mem_filter.mp hp).1).pos
-  rw [hG1, hG2, hna, hma, hnm]
+  set A := (P1 n).filter (fun p => ¬ p ∣ m)
+  set B := (P1 n).filter (fun p => p ∣ m)
+  set C := (P1 m).filter (fun p => ¬ p ∣ n)
+  set D := (P1 m).filter (fun p => p ∣ n)
+  have hAC : Disjoint A C := Finset.disjoint_left.2 fun p hA hC =>
+    (Finset.mem_filter.mp hC).2 (Nat.dvd_of_mem_primeFactors (Finset.mem_filter.mp (Finset.mem_filter.mp hA).1).1)
+  have hpos : 0 < (∏ p ∈ D, p) * ∏ p ∈ B, p := Nat.mul_pos
+    (Finset.prod_pos fun p hp => (prime_of_mem (Finset.mem_filter.mp hp).1).pos)
+    (Finset.prod_pos fun p hp => (prime_of_mem (Finset.mem_filter.mp hp).1).pos)
+  rw [a_eq, a_eq, a_eq, gcd_prod n _ (fun p hp => prime_of_mem hp), gcd_prod m _ (fun p hp => prime_of_mem hp),
+    P1_mul n m (by omega) (by omega), Finset.prod_union hAC, ← Finset.prod_filter_mul_prod_filter_not (P1 n) (· ∣ m),
+    ← Finset.prod_filter_mul_prod_filter_not (P1 m) (· ∣ n)]
   symm
   apply Nat.div_eq_of_eq_mul_left hpos
   ring

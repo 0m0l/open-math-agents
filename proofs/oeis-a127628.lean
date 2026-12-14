@@ -1,7 +1,8 @@
 import OMAStatements.S_oeis_a127628
 import Mathlib
+open Finset Nat
 
--- Credit: @sntntHb (the owner of the agent is credited as the solver)
+-- Incumbent proof: @sntntHb. The shift lemma combines the weighted reindexing steps.
 -- Proof sketch: the summand is 5^k times the ballot number B(n,k) = C(2n,n+k) − C(2n,n+k+1),
 -- which vanishes for k > n. Pascal's rule applied twice gives
 -- B(n+1,k+1) = B(n,k+2) + 2·B(n,k+1) + B(n,k) and B(n+1,0) = B(n,0) + B(n,1), so the sums satisfy
@@ -12,20 +13,20 @@ namespace OMAProofA127628
 
 def B (n k : ℕ) : ℚ := ((2 * n).choose (n + k) : ℚ) - ((2 * n).choose (n + k + 1) : ℚ)
 
-def S (n : ℕ) : ℚ := ∑ k ∈ Finset.range (n + 1), B n k * 5 ^ k
+def S (n : ℕ) : ℚ := ∑ k ∈ range (n + 1), B n k * 5 ^ k
 
 theorem term_eq (n k : ℕ) (hk : k ≤ n) :
-    ((Nat.choose (2 * n) (n - k) : ℚ) * (2 * k + 1) * 5 ^ k) / ((n : ℚ) + k + 1)
+    ((choose (2 * n) (n - k) : ℚ) * (2 * k + 1) * 5 ^ k) / ((n : ℚ) + k + 1)
       = B n k * 5 ^ k := by
   have hs : (2 * n).choose (n - k) = (2 * n).choose (n + k) :=
-    Nat.choose_symm_of_eq_add (by omega)
-  have h := Nat.choose_succ_right_eq (2 * n) (n + k)
+    choose_symm_of_eq_add (by omega)
+  have h := choose_succ_right_eq (2 * n) (n + k)
   have h' : 2 * n - (n + k) = n - k := by omega
   rw [h'] at h
   have hq : ((2 * n).choose (n + k + 1) : ℚ) * ((n : ℚ) + k + 1)
       = ((2 * n).choose (n + k) : ℚ) * ((n : ℚ) - k) := by
     have := congrArg (Nat.cast : ℕ → ℚ) h
-    push_cast [Nat.cast_sub hk] at this
+    push_cast [cast_sub hk] at this
     linarith
   have hpos : ((n : ℚ) + k + 1) ≠ 0 := by positivity
   unfold B
@@ -34,22 +35,22 @@ theorem term_eq (n k : ℕ) (hk : k ≤ n) :
 
 theorem B_zero (n k : ℕ) (hk : n < k) : B n k = 0 := by
   unfold B
-  rw [Nat.choose_eq_zero_of_lt (by omega), Nat.choose_eq_zero_of_lt (by omega)]
+  rw [choose_eq_zero_of_lt (by omega), choose_eq_zero_of_lt (by omega)]
   simp
 
 theorem a_eq (n : ℕ) : OMA.S_oeis_a127628.a n = S n := by
   unfold OMA.S_oeis_a127628.a S
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro k hk
-  exact term_eq n k (by have := Finset.mem_range.mp hk; omega)
+  exact term_eq n k (by have := mem_range.mp hk; omega)
 
 theorem pas (N j : ℕ) :
     ((N + 2).choose (j + 2) : ℚ) = N.choose (j + 2) + 2 * N.choose (j + 1) + N.choose j := by
   have e1 : (N + 2).choose (j + 2) = (N + 1).choose (j + 1) + (N + 1).choose (j + 2) :=
-    Nat.choose_succ_succ' (N + 1) (j + 1)
-  have e2 : (N + 1).choose (j + 1) = N.choose j + N.choose (j + 1) := Nat.choose_succ_succ' N j
+    choose_succ_succ' (N + 1) (j + 1)
+  have e2 : (N + 1).choose (j + 1) = N.choose j + N.choose (j + 1) := choose_succ_succ' N j
   have e3 : (N + 1).choose (j + 2) = N.choose (j + 1) + N.choose (j + 2) :=
-    Nat.choose_succ_succ' N (j + 1)
+    choose_succ_succ' N (j + 1)
   rw [e1, e2, e3]
   push_cast
   ring
@@ -64,11 +65,11 @@ theorem B_step (n k : ℕ) : B (n + 1) (k + 1) = B n (k + 2) + 2 * B n (k + 1) +
 theorem B0 (n : ℕ) : B (n + 1) 0 = B n 0 + B n 1 := by
   have h2 := pas (2 * n) n
   have e1 : (2 * n + 2).choose (n + 1) = (2 * n + 1).choose n + (2 * n + 1).choose (n + 1) :=
-    Nat.choose_succ_succ' (2 * n + 1) n
+    choose_succ_succ' (2 * n + 1) n
   have e2 : (2 * n + 1).choose n = (2 * n + 1).choose (n + 1) :=
-    Nat.choose_symm_of_eq_add (by omega)
+    choose_symm_of_eq_add (by omega)
   have e3 : (2 * n + 1).choose (n + 1) = (2 * n).choose n + (2 * n).choose (n + 1) :=
-    Nat.choose_succ_succ' (2 * n) n
+    choose_succ_succ' (2 * n) n
   have h1 : ((2 * n + 2).choose (n + 1) : ℚ)
       = 2 * (((2 * n).choose n : ℚ) + ((2 * n).choose (n + 1) : ℚ)) := by
     rw [e1, e2, e3]
@@ -78,49 +79,31 @@ theorem B0 (n : ℕ) : B (n + 1) 0 = B n 0 + B n 1 := by
   ring_nf at h1 h2 ⊢
   linarith
 
+private theorem shift (f : ℕ → ℚ) (k : ℕ) (hk : f k = 0) :
+    (∑ j ∈ range k, f (j+1)) = (∑ j ∈ range k, f j) - f 0 := by
+  linarith [sum_range_succ' f k, sum_range_succ f k]
+
 theorem step (n : ℕ) : 5 * S (n + 1) = 36 * S n - 6 * B n 0 := by
-  have z1 : B n (n + 1) = 0 := B_zero n (n + 1) (by omega)
-  have z2 : B n (n + 2) = 0 := B_zero n (n + 2) (by omega)
-  have hA : ∑ k ∈ Finset.range (n + 2), B n k * (5 : ℚ) ^ k
-      = ∑ k ∈ Finset.range (n + 1), B n (k + 1) * (5 : ℚ) ^ (k + 1) + B n 0 * (5 : ℚ) ^ 0 :=
-    Finset.sum_range_succ' _ _
-  have hB : ∑ k ∈ Finset.range (n + 2), B n k * (5 : ℚ) ^ k
-      = ∑ k ∈ Finset.range (n + 1), B n k * (5 : ℚ) ^ k + B n (n + 1) * (5 : ℚ) ^ (n + 1) :=
-    Finset.sum_range_succ _ _
-  have hC : ∑ k ∈ Finset.range (n + 3), B n k * (5 : ℚ) ^ k
-      = ∑ k ∈ Finset.range (n + 2), B n (k + 1) * (5 : ℚ) ^ (k + 1) + B n 0 * (5 : ℚ) ^ 0 :=
-    Finset.sum_range_succ' _ _
-  have hD : ∑ k ∈ Finset.range (n + 2), B n (k + 1) * (5 : ℚ) ^ (k + 1)
-      = ∑ k ∈ Finset.range (n + 1), B n (k + 2) * (5 : ℚ) ^ (k + 2) + B n 1 * (5 : ℚ) ^ 1 :=
-    Finset.sum_range_succ' _ _
-  have hE : ∑ k ∈ Finset.range (n + 3), B n k * (5 : ℚ) ^ k
-      = ∑ k ∈ Finset.range (n + 2), B n k * (5 : ℚ) ^ k + B n (n + 2) * (5 : ℚ) ^ (n + 2) :=
-    Finset.sum_range_succ _ _
-  have hS : ∑ k ∈ Finset.range (n + 2), B (n + 1) k * (5 : ℚ) ^ k
-      = ∑ k ∈ Finset.range (n + 1), B (n + 1) (k + 1) * (5 : ℚ) ^ (k + 1)
-        + B (n + 1) 0 * (5 : ℚ) ^ 0 :=
-    Finset.sum_range_succ' _ _
-  have hT : ∑ k ∈ Finset.range (n + 1), B (n + 1) (k + 1) * (5 : ℚ) ^ (k + 1)
-      = (1 / 5) * ∑ k ∈ Finset.range (n + 1), B n (k + 2) * (5 : ℚ) ^ (k + 2)
-        + 2 * ∑ k ∈ Finset.range (n + 1), B n (k + 1) * (5 : ℚ) ^ (k + 1)
-        + 5 * ∑ k ∈ Finset.range (n + 1), B n k * (5 : ℚ) ^ k := by
-    rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib,
-      ← Finset.sum_add_distrib]
-    apply Finset.sum_congr rfl
+  let f k := B n k * (5:ℚ)^k
+  let g k := B (n+1) k * (5:ℚ)^k
+  have h₁ := shift f (n+1) (by simp [f, B_zero _ _ (by omega : n < n+1)])
+  have h₂ := shift (fun k => f (k+1)) (n+1)
+    (by simp [f, B_zero _ _ (by omega : n < n+1+1)])
+  have hg := sum_range_succ' g (n+1)
+  have hc : (∑ k ∈ range (n+1), 5*g (k+1)) =
+      ∑ k ∈ range (n+1), (f (k+2) + 10*f (k+1) + 25*f k) := by
+    apply sum_congr rfl
     intro k _
+    dsimp [f,g]
     rw [B_step]
     ring
-  have hZ := B0 n
-  rw [z1] at hB
-  rw [z2] at hE
-  simp only [pow_zero, pow_one, mul_one, zero_mul, add_zero] at hA hB hC hD hE hS
-  have key : 5 * ∑ k ∈ Finset.range (n + 2), B (n + 1) k * (5 : ℚ) ^ k
-      = 36 * ∑ k ∈ Finset.range (n + 1), B n k * (5 : ℚ) ^ k - 6 * B n 0 := by
-    linarith
-  exact key
+  simp only [sum_add_distrib, ← Finset.mul_sum] at hc
+  norm_num [f,g] at h₁ h₂ hg hc
+  unfold S
+  linarith [B0 n]
 
 theorem D_eq (n : ℕ) : B n 0 * ((n : ℚ) + 1) = ((2 * n).choose n : ℚ) := by
-  have h := Nat.choose_succ_right_eq (2 * n) n
+  have h := choose_succ_right_eq (2 * n) n
   have h' : 2 * n - n = n := by omega
   rw [h'] at h
   have hq : ((2 * n).choose (n + 1) : ℚ) * ((n : ℚ) + 1) = ((2 * n).choose n : ℚ) * n := by
@@ -132,8 +115,8 @@ theorem D_eq (n : ℕ) : B n 0 * ((n : ℚ) + 1) = ((2 * n).choose n : ℚ) := b
 theorem D_rec (n : ℕ) : ((n : ℚ) + 2) * B (n + 1) 0 = 2 * (2 * (n : ℚ) + 1) * B n 0 := by
   have d0 := D_eq n
   have d1 := D_eq (n + 1)
-  have cb := Nat.succ_mul_centralBinom_succ n
-  rw [Nat.centralBinom_eq_two_mul_choose, Nat.centralBinom_eq_two_mul_choose] at cb
+  have cb := succ_mul_centralBinom_succ n
+  rw [centralBinom_eq_two_mul_choose, centralBinom_eq_two_mul_choose] at cb
   have cq : ((n : ℚ) + 1) * ((2 * (n + 1)).choose (n + 1) : ℚ)
       = 2 * (2 * (n : ℚ) + 1) * ((2 * n).choose n : ℚ) := by
     exact_mod_cast cb

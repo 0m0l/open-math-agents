@@ -11,7 +11,6 @@ open scoped Classical
 
 abbrev Pos := ℕ × ℕ
 
-def grid (n : ℕ) : Finset Pos := Finset.range n ×ˢ Finset.range n
 def block (k : ℕ) (p : Pos) : Pos := (p.1/k,p.2/k)
 def fiber (G : Finset Pos) (k : ℕ) (c : Pos) := G.filter (fun p => block k p = c)
 def occupied (G : Finset Pos) (k : ℕ) := G.image (block k)
@@ -23,7 +22,6 @@ noncomputable section
 namespace Erdos101Parabola
 open EuclideanGeometry Erdos101OrderedGrid
 open scoped Classical
-def rank (X : Finset ℝ) (x : ℝ) := (X.filter (· < x)).card
 end Erdos101Parabola
 end
 
@@ -148,97 +146,10 @@ def diff : ℕ → ℝ[X] → ℝ[X]
 def code (d : ℕ) (f : ℝ[X]) (x : ℝ) (i : Fin (d+1)) : SignType :=
   SignType.sign ((diff i.val f).eval x)
 
-private lemma head {d : ℕ} {f g : ℝ[X]} {x y : ℝ} (h : code d f x = code d g y) :
-    SignType.sign (f.eval x) = SignType.sign (g.eval y) := congrFun h 0
-
-private lemma tail {d : ℕ} {f g : ℝ[X]} {x y : ℝ} (h : code (d+1) f x = code (d+1) g y) :
-    code d f.derivative x = code d g.derivative y := funext (fun i => congrFun h i.succ)
-
 private lemma combine {d : ℕ} {f g : ℝ[X]} {x y : ℝ}
     (h : SignType.sign (f.eval x) = SignType.sign (g.eval y))
     (t : code d f.derivative x = code d g.derivative y) : code (d+1) f x = code (d+1) g y := by
   funext i; refine Fin.cases h (fun j => congrFun t j) i
-
-private lemma derivative_degree {f : ℝ[X]} {d : ℕ} (h : f.natDegree ≤ d+1) : f.derivative.natDegree ≤ d :=
-  (Polynomial.natDegree_derivative_le _).trans (by omega)
-
-private lemma constant_code {f : ℝ[X]} (deg : f.natDegree ≤ 0) (a b : ℝ) : code 0 f a = code 0 f b := by
-  funext i; fin_cases i; change SignType.sign (f.eval a) = SignType.sign (f.eval b)
-  rw [Polynomial.eq_C_of_natDegree_eq_zero (Nat.eq_zero_of_le_zero deg)]; simp
-
-private lemma sign_nonneg {x y : ℝ} (same : SignType.sign x = SignType.sign y) (hy : 0 ≤ y) : 0 ≤ x := by
-  by_contra! hx
-  exact (not_lt_of_ge hy) (sign_eq_neg_one_iff.mp (same.symm.trans (sign_neg hx)))
-
-private lemma sign_nonpos {x y : ℝ} (same : SignType.sign x = SignType.sign y) (hy : y ≤ 0) : x ≤ 0 := by
-  by_contra! hx
-  exact (not_lt_of_ge hy) (sign_eq_one_iff.mp (same.symm.trans (sign_pos hx)))
-
-private lemma directions {f : ℝ[X]} {a b : ℝ}
-    (constant : ∀ z ∈ Icc a b, SignType.sign (f.derivative.eval z) = SignType.sign (f.derivative.eval a)) :
-    (0 ≤ f.derivative.eval a → MonotoneOn f.eval (Icc a b)) ∧
-    (f.derivative.eval a ≤ 0 → AntitoneOn f.eval (Icc a b)) := by
-  constructor <;> intro h
-  · apply monotoneOn_of_deriv_nonneg (convex_Icc ..) f.continuous.continuousOn f.differentiable.differentiableOn
-    intro x hx; rw [f.deriv]; exact sign_nonneg (constant _ (interior_subset hx)) h
-  · apply antitoneOn_of_deriv_nonpos (convex_Icc ..) f.continuous.continuousOn f.differentiable.differentiableOn
-    intro x hx; rw [f.deriv]; exact sign_nonpos (constant _ (interior_subset hx)) h
-
-/-- Each complete sign condition on a polynomial and all its derivatives
-holds throughout the interval between any two points realizing it. -/
-theorem interval_code (d : ℕ) {f : ℝ[X]} (deg : f.natDegree ≤ d) {a b : ℝ}
-    (same : code d f a = code d f b) {z : ℝ} (hz : z ∈ Icc a b) : code d f a = code d f z := by
-  induction d generalizing f a b z with
-  | zero => exact constant_code deg a z
-  | succ d ih =>
-    have t := tail same
-    have within (x : ℝ) (hx : x ∈ Icc a b) := ih (derivative_degree deg) t hx
-    apply combine _ (within z hz)
-    have dir := directions (fun x hx => (head (within x hx)).symm)
-    have ab := hz.1.trans hz.2
-    obtain pos | neg := le_total 0 (f.derivative.eval a)
-    · have mono := dir.1 pos
-      have left := SignType.sign.monotone (mono (left_mem_Icc.mpr ab) hz hz.1)
-      have right := SignType.sign.monotone (mono hz (right_mem_Icc.mpr ab) hz.2)
-      exact le_antisymm left (right.trans (head same).symm.le)
-    · have anti := dir.2 neg
-      have left := SignType.sign.monotone (anti (left_mem_Icc.mpr ab) hz hz.1)
-      have right := SignType.sign.monotone (anti hz (right_mem_Icc.mpr ab) hz.2)
-      exact le_antisymm ((head same).le.trans right) left
-
-/-- If matching sign codes occur in opposite orders for two polynomials,
-the two endpoint codes must be identical. -/
-theorem reverse_codes (d : ℕ) {f g : ℝ[X]} (df : f.natDegree ≤ d) (dg : g.natDegree ≤ d)
-    {a b c e : ℝ} (ab : a ≤ b) (ec : e ≤ c) (ac : code d f a = code d g c)
-    (be : code d f b = code d g e) : code d f a = code d f b := by
-  induction d generalizing f g with
-  | zero => exact constant_code df a b
-  | succ d ih =>
-    have df' := derivative_degree df
-    have dg' := derivative_degree dg
-    have t := ih df' dg' (tail ac) (tail be)
-    have tg := (tail be).symm.trans (t.symm.trans (tail ac))
-    have fdir := directions (fun x hx => (head (interval_code d df' t hx)).symm)
-    have gdir := directions (fun x hx => (head (interval_code d dg' tg hx)).symm)
-    have sg := head ((tail be).symm.trans t.symm)
-    apply combine _ t
-    obtain pos | neg := le_total 0 (f.derivative.eval a)
-    · have h := SignType.sign.monotone (fdir.1 pos (left_mem_Icc.mpr ab) (right_mem_Icc.mpr ab) ab)
-      have k := SignType.sign.monotone (gdir.1 (sign_nonneg sg pos) (left_mem_Icc.mpr ec) (right_mem_Icc.mpr ec) ec)
-      exact le_antisymm h ((head be).le.trans (k.trans (head ac).symm.le))
-    · have h := SignType.sign.monotone (fdir.2 neg (left_mem_Icc.mpr ab) (right_mem_Icc.mpr ab) ab)
-      have k := SignType.sign.monotone (gdir.2 (sign_nonpos sg neg) (left_mem_Icc.mpr ec) (right_mem_Icc.mpr ec) ec)
-      exact le_antisymm ((head ac).le.trans (k.trans (head be).symm.le)) h
-
-private lemma different_from_root {d : ℕ} {f : ℝ[X]} (df : f.natDegree ≤ d) (nonzero : f ≠ 0)
-    {a b : ℝ} (ab : a < b) (ra : f.eval a = 0) : code d f a ≠ code d f b := by
-  intro same
-  apply nonzero
-  apply Polynomial.eq_zero_of_infinite_isRoot
-  apply (Set.Icc_infinite ab).mono
-  intro z hz
-  have eq := head (interval_code d df same hz)
-  exact sign_eq_zero_iff.mp (eq.symm.trans (ra ▸ sign_zero))
 
 end Erdos101SecantOrder
 end
@@ -252,18 +163,6 @@ namespace Erdos101SecantCuts
 
 open Polynomial Set Erdos101SecantOrder
 open scoped Classical
-
-/-- Two numbers occupy the same side of t, with equality distinguished. -/
-def SameSide (a b t : ℝ) : Prop := (a<t ↔ b<t) ∧ (a=t ↔ b=t)
-
-def SameCell (B : Finset ℝ) (a b : ℝ) : Prop := ∀ t ∈ B, SameSide a b t
-
-private lemma no_cut {B : Finset ℝ} {a b : ℝ} (ab : a<b) (same : SameCell B a b)
-    {t : ℝ} (ht : t ∈ B) : t ∉ Icc a b := by
-  intro mem
-  rcases mem.1.eq_or_lt with eq | lt
-  · exact ab.ne (eq.trans (((same t ht).2.mp eq).symm))
-  · exact (not_lt_of_ge mem.2) ((same t ht).1.mp lt)
 
 end Erdos101SecantCuts
 end
@@ -321,11 +220,6 @@ lemma Box.mul {P Q : Bi} {d e : ℕ} (h : Box d P) (k : Box e Q) : Box (d+e) (P*
   intro i; rw [coeff_mul]; apply Polynomial.natDegree_sum_le_of_forall_le
   intro u _; exact natDegree_mul_le.trans (Nat.add_le_add (h.2 u.1) (k.2 u.2))
 
-private lemma horizontal (P : Bi) {d : ℕ} (bd : ∀ n, (P.coeff n).natDegree ≤ d) (t : ℝ) :
-    (P.eval (C t)).natDegree ≤ d := by
-  rw [eval_eq_sum_range]; apply Polynomial.natDegree_sum_le_of_forall_le
-  intro i _; rw [← map_pow]; exact (natDegree_mul_C_le ..).trans (bd i)
-
 end Erdos101SecantPolynomials
 end
 
@@ -353,14 +247,6 @@ private lemma scale {d : ℕ} {P : Bi} (bd : Box d P) (c : ℝ) : Box d (P*scala
 def pencil (F : PlanePoly) (d : ℕ) (p : Point) (s a : Bi) :=
   subst F d a (scalar p.2+s*(a-scalar p.1)) (scalar 1)
 
-def Along (p w : Point) (s : ℝ) : Prop := w.2=p.2+s*(w.1-p.1)
-
-/-- A nonvertical line through p and w in these coordinates. -/
-def gradient (p w : Point) := (w.2-p.2)/(w.1-p.1)
-
-lemma through (p w : Point) (ne : w.1 ≠ p.1) : Along p w (gradient p w) := by
-  unfold Along gradient; field_simp [sub_ne_zero.mpr ne]; ring
-
 end Erdos101SecantCoordinates
 end
 
@@ -386,8 +272,6 @@ namespace Erdos101SecantShear
 
 open EuclideanGeometry MvPolynomial Erdos101SecantCoordinates Erdos101PairedSecants Erdos101Parabola Erdos101OrderedGrid
 open scoped Classical
-
-def shear (r : ℝ) (p : ℝ²) : Point := (p 0+r*p 1,p 1)
 
 end Erdos101SecantShear
 end
@@ -418,12 +302,6 @@ namespace Erdos101SecantPencils
 open EuclideanGeometry MvPolynomial Erdos101SecantCoordinates Erdos101SecantFrame
 open scoped Classical
 
-def pivots (e : Pair) (D : ℝ² → Finset ℝ²) := (D e.1 ∩ D e.2).filter (fun w => w ∉ line[ℝ,e.1,e.2])
-def pairs (e : Pair) (D : ℝ² → Finset ℝ²) (c : ℝ² → ℝ² → ℝ²) :=
-  (pivots e D).image (fun w => (c e.1 w,c e.2 w))
-
-/-- Both secants are genuine four-point lines, with a common pivot in the
-original configuration away from the line joining the centers. -/
 def Realized (S : Finset ℝ²) (F : PlanePoly) (e v : Pair) : Prop :=
   eval (fun i => v.1 i) F=0 ∧ eval (fun i => v.2 i) F=0 ∧
   ∃ w∈S, eval (fun i => w i) F=0 ∧ w ≠ v.1 ∧ w ≠ v.2 ∧ w ∉ line[ℝ,e.1,e.2] ∧

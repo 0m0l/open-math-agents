@@ -1,97 +1,66 @@
 import FormalConjectures.GreensOpenProblems.«14»
-import Mathlib.Combinatorics.HalesJewett
 
-/-! Lower bound `W(3,39) > 1418` from the certificate colouring of Ahmed, Kullmann and Snevily,
-https://arxiv.org/abs/1102.5433, Appendix A.
-Reused from the incumbent (adapted from Dominic Dabish's Apache-2.0 Green14 proofs,
-revision 013a0f04de0057d2bd1034c7cc4caf10ac8dc2cf of https://github.com/DomTheDeveloper/formal-conjectures,
-credit: @Deldor14): the certificate `red`, the Hales-Jewett existence argument (words map to
-1 + digit sum, a monochromatic line gives an arithmetic progression, sub-progressions via castLE),
-the bit-parallel AP check `starts`/`start_bit` and the soundness argument of `noAP`.
-Changes: existence is specialised to (3,39) with the bound written as a sum so no arithmetic
-is needed, the line is linearised coordinatewise from its values at 0 and 1, the checked
-differences run over all d < N (the second AP term bounds d), and helper defs are inlined. -/
+/-!
+# `W 3 39` lower bound
 
-open Set
+Certificate: the good partition of {1..1418} for w(2;3,39) of Ahmed, Kullmann and Snevily
+(https://arxiv.org/abs/1102.5433, Appendix A), as in the earlier proof of this problem (credited to @Deldor14, adapted
+from Dominic Dabish's Apache-2.0 Green14 proofs, https://github.com/DomTheDeveloper/formal-conjectures, revision
+013a0f04de0057d2bd1034c7cc4caf10ac8dc2cf), here as a red mask in hexadecimal shifted by one bit.
+The argument follows the published proof of the sibling Green14.W_3_23_lower: nonemptiness from
+`Combinatorics.exists_mono_homothetic_copy` on an antidiagonal, and the check with big-number bit operations, where `M v`
+is the bit mask of colour `v` and `F (M v) d L` the intersection of its shifts by 0, d, ..., (L-1)d.
+-/
 
-theorem nonempty : (Green14.mixedMonoAPGuaranteeSet 3 39).Nonempty := by
-  obtain ⟨ι, _, hι⟩ := Combinatorics.Line.exists_mono_in_high_dimension (Fin 39) (Fin 2)
-  let N := 1 + ∑ _i : ι, 38
-  let w (v : ι → Fin 39) : Icc 1 N :=
-    ⟨1 + ∑ i, (v i : ℕ), Nat.le_add_right .., Nat.add_le_add_left (Finset.sum_le_sum fun i _ => (v i).is_le) 1⟩
-  refine ⟨N, fun C => ?_⟩
-  obtain ⟨l, c, hl⟩ := hι fun v => C (w v)
-  let b := ∑ i, (l 0 i : ℕ)
-  let d := ∑ i, ((l 1 i : ℕ) - l 0 i)
-  have hd : 0 < d := by
-    obtain ⟨i, hi⟩ := l.proper
-    exact Finset.sum_pos' (by simp) ⟨i, by simp, by simp [hi]⟩
-  have lin (x : Fin 39) : (w (l x) : ℕ) = 1 + b + x * d := by
-    have (i : ι) : (l x i : ℕ) = l 0 i + x * (l 1 i - l 0 i) := by cases h : l.idxFun i <;> simp [h]
-    simp only [w, b, d, this, Finset.sum_add_distrib, Finset.mul_sum, add_assoc]
-  have build (q : ℕ) (hq : q ≤ 39) : ∃ s : Finset (Icc 1 N),
-      {(z : ℕ) | z ∈ s}.IsAPOfLength q ∧ ∀ z ∈ s, C z = c := by
-    let s := Finset.univ.image fun i : Fin q => w (l (Fin.castLE hq i))
-    have e : {(z : ℕ) | z ∈ s} =
-        range fun i : Fin q => 1 + b + i * d := by
+open Finset
+
+def D (x : ℕ) : Fin 2 := .ofNat 2 (0x10008000000042000004020000000840420002419000000008c180000002040000002000001001800001000000000d0000401128000000800080000048008080220002000104810000000008000001000000002800204000201000000800000000420440000090400400020220000800000100002048480000006100000021000082000000040808008000100000010400200000100c800004000000002404000040000100000a00000000400108 >>> x + 1)
+
+def M v := Nat.ofBits fun i : Fin 1419 => 0 < i.1 ∧ D i = v
+
+def F (M d : ℕ) : ℕ → ℕ
+  | 0 => M
+  | n + 1 => F M d n &&& M >>> (n * d)
+
+def A (N L : ℕ) (c : Set.Icc 1 N → Fin 2) v := ∃ s : Finset (Set.Icc 1 N), {(x : ℕ) | x ∈ s}.IsAPOfLength L ∧ ∀ x ∈ s, c x = v
+
+theorem OMA.solution : type_of% @Green14.W_3_39_lower := by
+  show 1419 ≤ sInf _
+  refine le_csInf (by_contra fun h => ?_) fun N h => not_lt.1 fun o => ?_
+  · choose c q using fun N => not_forall.1 fun q => h ⟨N, q⟩
+    obtain ⟨a, p, b, v, g⟩ := Combinatorics.exists_mono_homothetic_copy (antidiagonal 38) fun x => c (x.1 + x.2 + 1) ⟨x.1 + 1, by simp⟩
+    let N := 38 * a + b.1 + b.2 + 1
+    have k {L} (l : L < 40) : A N L (c N) v := by
+      let f n := a * n + b.1 + 1
+      have k n (h : n < L) : ∃ w, c N ⟨f n, w⟩ = v := by
+        obtain ⟨j, y⟩ := Nat.le.dest (by omega : n ≤ 38)
+        exact (by grind : a * n + b.1 + (a * j + b.2) + 1 = N) ▸ ⟨_, g (n, j) (by simpa)⟩
+      have j : f.Injective := fun _ => by simp [f, p.ne']
+      obtain ⟨s, e, k⟩ : ∃ s : Finset (Set.Icc 1 N), {(x : ℕ) | x ∈ s} = f '' Set.Iio L ∧ ∀ x ∈ s, c N x = v :=
+        ⟨.subtype _ ((range L).image f), by ext; simp; grind, by simp; grind⟩
+      refine ⟨s, ⟨b.1 + 1, a, e ▸ ⟨(j.encard_image _).trans ?_, ?_⟩⟩, k⟩
+      simp [Set.encard]
       ext
-      simp [s, lin]
-    have inj : Function.Injective fun i : Fin q => 1 + b + i * d := fun i j h =>
-      Fin.ext <| by simpa [hd.ne'] using h
-    refine ⟨s, ⟨1 + b, d, ?_, ?_⟩, fun z hz => ?_⟩
-    · rw [e, ENat.card_coe_set_eq, ← image_univ, inj.encard_image]
-      simp
-    · rw [e]
-      ext
-      simp [Fin.exists_iff]
-    obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 hz
-    exact hl _
-  fin_cases c
-  exacts [.inl (build 3 (by omega)), .inr (build 39 le_rfl)]
-
-/-- Bit i of starts m d j records that i through i+j*d all belong to m. -/
-def starts (m d : ℕ) : ℕ → ℕ
-  | 0 => m
-  | j+1 => starts m d j &&& m >>> ((j+1)*d)
-
-theorem start_bit {m d a j : ℕ} (h : ∀ i ≤ j, m.testBit (i*d + a)) :
-    (starts m d j).testBit a := by
-  induction j with
-  | zero => simpa [starts] using h 0
-  | succ j ih => simpa [starts, ih fun i hi => h i (by omega)] using h (j+1)
-
-theorem noAP {M N k m : ℕ} {f : ℕ → Fin 2} {c : Fin 2} (hMN : M ≤ N) (hk : 2 ≤ k)
-    (hc : (List.range N).all fun d => starts m (d+1) (k-1) == 0)
-    (hm : ∀ i < N, f i = c → m.testBit i) :
-    ¬ ∃ s : Finset (Icc 1 M), {(x : ℕ) | x ∈ s}.IsAPOfLength k ∧ ∀ x ∈ s, f (x - 1) = c := by
-  rintro ⟨s, ⟨a, d, h1, h2⟩, hs⟩
-  have mem (i) (hi : i < k) : ∃ x ∈ s, (x : ℕ) = a + i * d := by
-    simpa using h2.ge ⟨i, by exact_mod_cast hi, rfl⟩
-  obtain ⟨x, y, hx, hy, hxy⟩ := one_lt_encard_iff.1
-    (by rw [← ENat.card_coe_set_eq, h1]; exact_mod_cast hk)
-  rw [h2] at hx hy
-  obtain ⟨i, -, rfl⟩ := hx
-  obtain ⟨j, -, rfl⟩ := hy
-  have hd : 0 < d := Nat.pos_of_ne_zero fun h => hxy (by simp [h])
-  obtain ⟨x, -, e0⟩ := mem 0 (by omega)
-  obtain ⟨y, -, e1⟩ := mem 1 (by omega)
-  have := x.2.1
-  have := y.2.2
-  have := start_bit (m := m) (a := a-1) (j := k-1) (d := d) fun i hi => by
-    obtain ⟨x, hx, e⟩ := mem i (by omega)
-    have := x.2.2
-    exact hm _ (by omega) (by convert hs x hx using 2; omega)
-  have hz := List.all_eq_true.1 hc (d-1) (List.mem_range.2 (by omega))
-  simp [Nat.sub_add_cancel hd] at hz
-  simp [hz] at this
-
-def red : ℕ := 0x800400000002100000201000000042021000120c80000000460c0000001020000001000000800c00000800000000680002008940000004000400000240040401100010000824080000000040000008000000014001020001008000004000000002102200000482002000101100004000000800010242400000030800000108000410000000204040040000800000082001000000806400002000000001202000020000080000500000000200084
-def f (i : ℕ) : Fin 2 := if red.testBit i then 0 else 1
-
-theorem OMA.solution : type_of% @Green14.W_3_39_lower :=
-  Nat.lt_of_succ_le <| le_csInf nonempty fun M hM => not_lt.1 fun _ => by
-    rcases hM fun x => f (x - 1) with h | h
-    · exact noAP (N := 1418) (m := red) (by omega) (by decide) (by decide +kernel)
-        (fun i _ h => by simpa [f] using h) h
-    · exact noAP (N := 1418) (m := (2^1418-1) ^^^ red) (by omega) (by decide) (by decide +kernel)
-        (fun i hi h => by simpa [f, Nat.testBit_xor, hi] using h) h
+      simp [f]
+      ring_nf
+    apply q N
+    fin_cases v
+    exacts [.inl (k (by simp)), .inr (k (by simp))]
+  have P {l v} (K : ∀ d < 1419, F (M v) (d + 1) (l + 2) = 0) : ¬A N (l + 2) (D ·) v := by
+    rintro ⟨s, ⟨a, d, c, e⟩, k⟩
+    have t n (h : n < l + 2) : (M v).testBit (a + n * d) := by
+      obtain ⟨⟨_, w⟩, p, rfl⟩ : ∃ y ∈ s, y.1 = a + n * d := e.ge ⟨n, mod_cast h, rfl⟩
+      simpa [M, Nat.testBit_ofBits, k _ p] using ⟨w.2.trans_lt o, w.1⟩
+    have q n (j : n ≤ l + 2) : (F (M v) d n).testBit a := by
+      induction' n with n h
+      · simpa [F] using t 0
+      simpa [F, h (by omega), add_comm] using t n j
+    obtain _ | d := d
+    · rw [e] at c
+      simp [show ∃ x : ℕ, (x : ℕ∞) < l + 2 from ⟨0, by simp⟩] at c
+      norm_cast at c
+      omega
+    have r := t 1
+    simp [M, Nat.testBit_ofBits] at r
+    simpa [K d (by grind)] using q _ le_rfl
+  obtain h | h := h (D ·) <;> exact P (by decide +kernel) h

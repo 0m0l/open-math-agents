@@ -13,18 +13,8 @@ private lemma hasSubst_of_constantCoeff_zero {R : Type*} [CommRing R]
 
 private lemma coeff_pow_lt_zero {R : Type*} [CommRing R] {g : PowerSeries R}
     (hg : g.constantCoeff = 0) : ∀ k n : ℕ, n < k → coeff n (g ^ k) = 0 := by
-  intro k
-  induction k with
-  | zero => intro n hn; omega
-  | succ k ih =>
-    intro n hn
-    rw [pow_succ, coeff_mul]
-    apply Finset.sum_eq_zero
-    intro p hp
-    have hsum := Finset.mem_antidiagonal.mp hp
-    by_cases hp2 : p.2 = 0
-    · rw [hp2, coeff_zero_eq_constantCoeff, hg, mul_zero]
-    · rw [ih p.1 (by omega), zero_mul]
+  intro k n hn
+  exact X_pow_dvd_iff.mp (pow_dvd_pow_of_dvd (X_dvd_iff.mpr hg) k) n hn
 
 private lemma coeff_subst_range {R : Type*} [CommRing R] {f g : PowerSeries R}
     (hg : g.constantCoeff = 0) (n : ℕ) :
@@ -306,31 +296,20 @@ private lemma prove_main :
   let φ : ℤ →+* ZMod 4 := Int.castRingHom (ZMod 4)
   let G4 : PowerSeries (ZMod 4) := map φ G
   let A4 : PowerSeries (ZMod 4) := map φ A
-  have hmap_subst : ∀ f g : PowerSeries ℤ, g.constantCoeff = 0 →
-      (map φ g).constantCoeff = 0 →
-      map φ (f.subst g) = (map φ f).subst (map φ g) := by
-    intro f g hg hgm
-    ext n
-    rw [coeff_map, coeff_subst_range hg n, coeff_subst_range hgm n, map_sum]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    have hpow : (map φ g) ^ k = map φ (g ^ k) := (map_pow (map φ) g k).symm
-    rw [hpow, map_mul, coeff_map, coeff_map]
   have hG4_0 : G4.constantCoeff = 0 := by
     rw [← coeff_zero_eq_constantCoeff]
     simp [G4, coeff_map, coeff_zero_eq_constantCoeff, hG0]
-  have hGG4_0 : (map φ (G.subst G)).constantCoeff = 0 := by
-    have h0 : constantCoeff (G.subst G) = 0 := hGG0
-    rw [← coeff_zero_eq_constantCoeff, coeff_map,
-      coeff_zero_eq_constantCoeff, h0, map_zero]
   have hG4_eq : G4 = X + X * G4.subst (G4.subst G4) := by
     have h := congrArg (map φ) hGeq
     simp only [map_add, map_mul, map_X] at h
-    rw [hmap_subst G (G.subst G) hGG0 hGG4_0, hmap_subst G G hG0 hG4_0] at h
+    simp only [PowerSeries.map] at h
+    rw [PowerSeries.map_subst (hasSubst_of_constantCoeff_zero hGG0),
+      PowerSeries.map_subst (hasSubst_of_constantCoeff_zero hG0)] at h
     exact h
   have hG4_H4 : G4 = H4 := eq_H4_of_eq G4 hG4_0 hG4_eq
   have hA4_B4 : A4 = B4 := by
     calc A4 = map φ (G.subst G) := by simp only [A4, hAeq]
-      _ = G4.subst G4 := hmap_subst G G hG0 hG4_0
+      _ = G4.subst G4 := PowerSeries.map_subst (hasSubst_of_constantCoeff_zero hG0) G
       _ = H4.subst H4 := by rw [hG4_H4]
       _ = B4 := subst_H4_eq_B4
   intro n hn

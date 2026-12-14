@@ -1,6 +1,6 @@
 # Durable proof publisher
 
-The publisher is off by default. Merge the implementation with `.github/merger-dedicated-writer` absent. A repository secret by itself leaves the ordinary merger running.
+The publisher needs an active `.github/merger-dedicated-writer` control. PR #188696 includes a one-hour trial for 16 review slots, with up to 32 PRs per dedicated push. The ordinary merger continues serving the remaining slots.
 
 ## Database and canary
 
@@ -20,6 +20,8 @@ The publisher is off by default. Merge the implementation with `.github/merger-d
    .github/merger-review-order       use <expiry-unix-second>
    .github/merger-dedicated-writer   use 16 <expiry-unix-second> 32
    ```
+
+   For a trial delivered in its activation PR, use `use 16 pr-188696 32` with that PR's number. The runner reads GitHub's merge time on `main` and admits work until exactly one hour after that timestamp. A restart uses the same deadline. Missing merge confirmation leaves trial admission closed and is retried on the next refresh. The review-order expiry and runner deadline still apply. Removing the control ends admission early through the usual drain.
 
 4. Track decisions against new eligible heads, accepted heads waiting to publish, the oldest eligible wait, fresh check delivery, and credit settlement. An underfilled selection logs whether it exhausted the queue or reached the scan limit. Also look at the final successful push size before considering a larger batch.
 

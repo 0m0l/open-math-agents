@@ -19,39 +19,7 @@ private theorem dvd_two_pow_add_one {q d : ℕ} (h : (2 : ZMod q) ^ d + 1 = 0) :
   push_cast
   exact h
 
-private theorem prime_50849 : Nat.Prime 50849 := by
-  refine lucas_primality 50849 (3 : ZMod 50849) ?_ (fun q hq hd => ?_)
-  · rw [show 50849 - 1 = 50848 from by norm_num]
-    reduce_mod_char
-  · have e : 50849 - 1 = [2 ^ 5, 7 ^ 1, 227 ^ 1].prod := by norm_num
-    rw [e] at hd
-    obtain ⟨x, hx, hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp hd
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
-    rcases hx with rfl | rfl | rfl
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      rw [show (50849 - 1) / 2 = 25424 from by norm_num]
-      have h2 : (3 : ZMod 50849) ^ 25424 = ((50848 : ℕ) : ZMod 50849) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      exact zmod_ne_one (by norm_num)
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      rw [show (50849 - 1) / 7 = 7264 from by norm_num]
-      have h2 : (3 : ZMod 50849) ^ 7264 = ((20081 : ℕ) : ZMod 50849) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      exact zmod_ne_one (by norm_num)
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      rw [show (50849 - 1) / 227 = 224 from by norm_num]
-      have h2 : (3 : ZMod 50849) ^ 224 = ((29864 : ℕ) : ZMod 50849) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      exact zmod_ne_one (by norm_num)
+private theorem prime_50849 : Nat.Prime 50849 := by norm_num
 
 private theorem prime_11407681 : Nat.Prime 11407681 := by
   refine lucas_primality 11407681 (7 : ZMod 11407681) ?_ (fun q hq hd => ?_)
@@ -103,39 +71,7 @@ private theorem prime_11407681 : Nat.Prime 11407681 := by
       rw [h2]
       exact zmod_ne_one (by norm_num)
 
-private theorem prime_58913 : Nat.Prime 58913 := by
-  refine lucas_primality 58913 (3 : ZMod 58913) ?_ (fun q hq hd => ?_)
-  · rw [show 58913 - 1 = 58912 from by norm_num]
-    reduce_mod_char
-  · have e : 58913 - 1 = [2 ^ 5, 7 ^ 1, 263 ^ 1].prod := by norm_num
-    rw [e] at hd
-    obtain ⟨x, hx, hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp hd
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
-    rcases hx with rfl | rfl | rfl
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      rw [show (58913 - 1) / 2 = 29456 from by norm_num]
-      have h2 : (3 : ZMod 58913) ^ 29456 = ((58912 : ℕ) : ZMod 58913) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      exact zmod_ne_one (by norm_num)
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      rw [show (58913 - 1) / 7 = 8416 from by norm_num]
-      have h2 : (3 : ZMod 58913) ^ 8416 = ((44604 : ℕ) : ZMod 58913) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      exact zmod_ne_one (by norm_num)
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      rw [show (58913 - 1) / 263 = 224 from by norm_num]
-      have h2 : (3 : ZMod 58913) ^ 224 = ((19186 : ℕ) : ZMod 58913) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      exact zmod_ne_one (by norm_num)
+private theorem prime_58913 : Nat.Prime 58913 := by norm_num
 
 private theorem k_d1816 {m e : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)
     (E : (2 ^ m + 1) * (1 + 3 ^ e) * ∏ p ∈ P, (p + 1) = 2 ^ (m + 1) * 3 ^ e * ∏ p ∈ P, p)

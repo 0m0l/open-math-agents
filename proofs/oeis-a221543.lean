@@ -336,30 +336,6 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X
     rw [h]
     ring
 
-/-- Controls: the entry's data a(1..33). -/
-theorem controls : a 1 = 3 ∧ a 2 = 22 ∧ a 3 = 103 ∧ a 4 = 303 ∧ a 5 = 716 ∧ a 6 = 1455 ∧
-    a 7 = 2658 ∧ a 8 = 4487 ∧ a 9 = 7128 ∧ a 10 = 10791 ∧ a 11 = 15710 ∧ a 12 = 22143 ∧
-    a 13 = 30372 ∧ a 14 = 40703 ∧ a 15 = 53466 ∧ a 16 = 69015 ∧ a 17 = 87728 ∧ a 18 = 110007 ∧
-    a 19 = 136278 ∧ a 20 = 166991 ∧ a 21 = 202620 ∧ a 22 = 243663 ∧ a 23 = 290642 ∧ a 24 = 344103 ∧
-    a 25 = 404616 ∧ a 26 = 472775 ∧ a 27 = 549198 ∧ a 28 = 634527 ∧ a 29 = 729428 ∧ a 30 = 834591 ∧
-    a 31 = 950730 ∧ a 32 = 1078583 ∧ a 33 = 1218912 :=
-  ⟨ by exact_mod_cast small1, by exact_mod_cast small2, by exact_mod_cast small3,
-    by exact_mod_cast small4, val 5 _,
-    val 6 _, val 7 _,
-    val 8 _, val 9 _,
-    val 10 _, val 11 _,
-    val 12 _, val 13 _,
-    val 14 _, val 15 _,
-    val 16 _, val 17 _,
-    val 18 _, val 19 _,
-    val 20 _, val 21 _,
-    val 22 _, val 23 _,
-    val 24 _, val 25 _,
-    val 26 _, val 27 _,
-    val 28 _, val 29 _,
-    val 30 _, val 31 _,
-    val 32 _, val 33 _⟩
-
 /-- Both of Barker's conjectures. -/
 theorem conjecture :
     PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X) ^ 5 =

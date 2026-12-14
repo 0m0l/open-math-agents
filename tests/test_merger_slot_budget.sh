@@ -44,3 +44,53 @@ echo "use 54 $(( NOW + 3600 ))" > "$policy"
 ! review_slot_budget "$B" unknown 1420
 ! review_slot_budget "$B" 51450 800     # a "sparse" copy no smaller than a full one
 echo "slot budget: sparse sizes, mixed slots, existing slots, ceiling and fallbacks passed."
+
+# A cold checkout with a real, immutable 10 MiB pack. A full copy costs 100
+# MiB and a sparse copy 24 MiB before the normal per-slot growth allowance.
+du() { printf '24\t%s\n' "${!#}"; }
+mkdir -p "$B/.git/objects/pack"
+pack=pack-1111111111111111111111111111111111111111.pack
+dd if=/dev/urandom of="$B/.git/objects/pack/$pack" bs=1048576 count=10 status=none
+shares="$B/.github/merger-pack-slots"
+[[ $(review_slot_budget "$B" 5452 100) == 37 ]]
+echo "use 48 $(( NOW + 3600 ))" > "$shares"
+[[ $(review_slot_budget "$B" 5452 100) == 37 ]]
+echo "use 48 $(( NOW + 3600 )) budget" > "$shares"
+[[ $(review_linkable_pack_mib "$B") == 10 ]]
+[[ $(review_slot_budget "$B" 5452 100) == 46 ]]
+echo "use 42 $(( NOW + 3600 )) budget" > "$shares"
+[[ $(review_slot_budget "$B" 5452 100) == 42 ]]
+ln() { return 1; }
+[[ $(review_slot_budget "$B" 5452 100) == 37 ]]
+unset -f ln
+! review_slot_budget "$B" 3200 100
+rm "$shares"
+# Even after the trial expires, six old links must never be counted as six
+# additional reclaimable packs on a warm restart.
+for s in {1..6}; do
+  mkdir -p "$ROOT/base_$s/.git/objects/pack"
+  ln "$B/.git/objects/pack/$pack" "$ROOT/base_$s/.git/objects/pack/$pack"
+done
+[[ $(review_slot_budget "$B" 4300 100) == 18 ]]
+echo "slot budget: observed links, independent limits, reserve, failed links and warm restart passed."
+
+# Cold runner at production scale. Price 1920 MiB of sparse data, of
+# which 960 is immutable. 960 private + 256 growth costs 1216 vs 1440.
+rm -rf "$ROOT"/base_*
+du() { printf '1900\t%s\n' "${!#}"; }
+review_linkable_pack_mib() { echo 960; }
+echo "use 54 $(( NOW + 3600 )) budget" > "$shares"
+[[ $(review_slot_budget "$B" 83194 5557) == 51 ]]
+# Exactly 50 prices must fit after the three full copies, 3 GiB and retired pack.
+boundary=$(( 3072 + 3 * 5557 + 960 + 50 * 1216 ))
+[[ $(review_slot_budget "$B" "$boundary" 5557) == 50 ]]
+[[ $(review_slot_budget "$B" "$(( boundary - 1 ))" 5557) == 49 ]]
+# A larger private tree still gets the full 25 percent growth allowance.
+review_linkable_pack_mib() { echo 640; }
+[[ $(review_slot_budget "$B" 83194 5557) == 39 ]]
+# Inconsistent du and pack measurements cannot authorize extra slots.
+review_linkable_pack_mib() { echo 2300; }
+[[ $(review_slot_budget "$B" 83194 5557) == 26 ]]
+review_linkable_pack_mib() { return 1; }
+[[ $(review_slot_budget "$B" 83194 5557) == 26 ]]
+echo "slot budget: shared pack growth, cold reserve boundary and link failure passed."

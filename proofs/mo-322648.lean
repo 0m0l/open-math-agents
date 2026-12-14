@@ -1,34 +1,15 @@
 import OMAStatements.S_mo_322648
-import Mathlib
 
-open OMA.S_mo_322648
+-- E = cos with phi, psi the shifts by pi; the chain rule c gives the covariance of P,
+-- and the shift identities are closed by ring.
+open OMA.S_mo_322648 Real
 
-theorem OMA.solution : type_of% @OMA.S_mo_322648.main := by
-  refine ⟨Real.cos, (fun x : ℝ => x + Real.pi), (fun x : ℝ => x - Real.pi), Real.contDiff_cos, Real.cos_periodic, ?_, contDiff_id.add contDiff_const, contDiff_id.sub contDiff_const, ?_, ?_, ?_, ?_, ?_⟩
-  · intro h u hh hn hu
-    have chain (v : ℝ → ℝ) (hv : Differentiable ℝ v) : D (deriv h) (v ∘ h) = deriv v ∘ h := by
-      funext x
-      unfold D
-      rw [deriv_comp x (hv _) ((hh.differentiable (by simp)) _), mul_div_cancel_right₀ _ (hn x)]
-      rfl
-    have hd : Differentiable ℝ (deriv u) :=
-      (contDiff_infty_iff_deriv.mp hu).2.differentiable (by simp)
-    have h₁ := chain u (hu.differentiable (by simp))
-    have h₂ := chain (deriv u) hd
-    have h₃ : D (fun _ => 1) u = deriv u := by
-      funext x
-      simp [D]
-    have h₄ : D (fun _ => 1) (D (fun _ => 1) u) = deriv (deriv u) := by
-      rw [h₃]
-      funext x
-      simp [D]
+theorem OMA.solution : type_of% @OMA.S_mo_322648.main :=
+  ⟨cos, (· + π), (· - π), contDiff_cos, cos_periodic, fun h u hh hn hu => by
+    have c (v : ℝ → ℝ) (hv : Differentiable ℝ v) : D (deriv h) (v ∘ h) = deriv v ∘ h := funext fun x => by
+      simp [D, deriv_comp x (hv _) (hh.differentiable (by simp) _), hn]
     funext x
-    simp only [P, Function.comp_apply]
-    rw [h₁, h₂, h₄]
-    rfl
-  · intro x; dsimp; ring
-  · intro x; dsimp; ring
-  · intro x; dsimp; ring
-  · intro x; dsimp; ring
-  · refine ⟨0, ?_⟩
-    norm_num
+    simp [P, c u (hu.differentiable (by simp)), c (deriv u) ((hu.iterate_deriv 1).differentiable (by simp))]
+    unfold D
+    simp,
+   by fun_prop, by fun_prop, fun _ => by ring, fun _ => by ring, fun _ => by ring, fun _ => by ring, 0, by norm_num⟩

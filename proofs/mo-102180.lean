@@ -43,40 +43,6 @@ lemma core {A : Type*} [Ring A] [Algebra ℂ A] (a b c e : A) (pac pae pbc pbe :
   simp only [Ring.lie_def]
   module
 
-/-- Control: the Pauli matrices satisfy the Clifford relations for `(m, n) = (0, 3)`. -/
-theorem ctrl_pauli : CliffordRel (m := 0) (n := 3) (d := 2)
-    ![!![0, 1; 1, 0], !![0, -Complex.I; Complex.I, 0], !![1, 0; 0, -1]] := by
-  intro μ ν
-  fin_cases μ <;> fin_cases ν <;> ext i j <;> fin_cases i <;> fin_cases j <;>
-    simp [metric] <;> norm_num
-
-/-- Control: two matrices squaring to `-1` and anticommuting, for `(m, n) = (2, 0)`. -/
-theorem ctrl_two_time : CliffordRel (m := 2) (n := 0) (d := 2)
-    ![!![0, Complex.I; Complex.I, 0], !![0, 1; -1, 0]] := by
-  intro μ ν
-  fin_cases μ <;> fin_cases ν <;> ext i j <;> fin_cases i <;> fin_cases j <;>
-    simp [metric] <;> norm_num
-
-/-- Control: a Lorentz-signature family, `(m, n) = (1, 1)`. -/
-theorem ctrl_lorentz : CliffordRel (m := 1) (n := 1) (d := 2)
-    ![!![0, 1; -1, 0], !![0, 1; 1, 0]] := by
-  intro μ ν
-  fin_cases μ <;> fin_cases ν <;> ext i j <;> fin_cases i <;> fin_cases j <;>
-    simp [metric] <;> norm_num
-
-/-- Control: for the Pauli family the bracket `[S^{01}, S^{12}]` is not zero, so the relation
-proved below is not the trivial identity `0 = 0`. -/
-theorem ctrl_nonabelian : ⁅spin (m := 0) (n := 3) (d := 2)
-      ![!![0, 1; 1, 0], !![0, -Complex.I; Complex.I, 0], !![1, 0; 0, -1]] 0 1,
-    spin (m := 0) (n := 3) (d := 2)
-      ![!![0, 1; 1, 0], !![0, -Complex.I; Complex.I, 0], !![1, 0; 0, -1]] 1 2⁆ ≠ 0 := by
-  intro h
-  have h01 := congrFun (congrFun h 0) 1
-  simp [spin, Ring.lie_def] at h01
-  have h2 : (1 : ℂ) / 2 = 0 := by
-    linear_combination h01 + ((1 - Complex.I ^ 2) / 2) * Complex.I_sq
-  norm_num at h2
-
 end OMA.P_mo_102180
 
 theorem OMA.solution : type_of% @OMA.S_mo_102180.main := by

@@ -262,13 +262,7 @@ private theorem firstPrime7 : Nat.Prime 7 := by norm_num
 
 private theorem firstPrime13 : Nat.Prime 13 := by norm_num
 
-private theorem firstPrime17 : Nat.Prime 17 := by norm_num
-
 private theorem firstPrime19 : Nat.Prime 19 := by norm_num
-
-private theorem firstPrime59 : Nat.Prime 59 := by norm_num
-
-private theorem firstPrime67 : Nat.Prime 67 := by norm_num
 
 private theorem firstPrime1259 : Nat.Prime 1259 := by norm_num
 
@@ -387,49 +381,6 @@ private theorem firstPrime13562889751591 : Nat.Prime 13562889751591 := by
 
 private theorem firstPrime449 : Nat.Prime 449 := by norm_num
 
-private theorem firstPrime1571 : Nat.Prime 1571 := by norm_num
-
-set_option maxRecDepth 32768 in
-private theorem firstPrime2821517 : Nat.Prime 2821517 := by
-  let fs : List ℕ := [2,2,449,1571]
-  refine Pratt.certify (p:=2821517) (g:=2) fs (by decide +kernel) ?_ ?_
-  · exact Pratt.binary_pow (p:=2821517) (g:=2) (r:=1) 22 (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have which : ∀ q∈fs, q=2 ∨ q=449 ∨ q=1571 := by decide +kernel
-    rcases which q hq with rfl|rfl|rfl
-    · refine ⟨firstPrime2,?_⟩
-      rw [Pratt.binary_pow (p:=2821517) (g:=2) (r:=2821516) 21 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨firstPrime449,?_⟩
-      rw [Pratt.binary_pow (p:=2821517) (g:=2) (r:=2204251) 13 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨firstPrime1571,?_⟩
-      rw [Pratt.binary_pow (p:=2821517) (g:=2) (r:=2248667) 11 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-
-set_option maxRecDepth 32768 in
-private theorem firstPrime31065037602817 : Nat.Prime 31065037602817 := by
-  let fs : List ℕ := [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,7,2821517]
-  refine Pratt.certify (p:=31065037602817) (g:=5) fs (by decide +kernel) ?_ ?_
-  · exact Pratt.binary_pow (p:=31065037602817) (g:=5) (r:=1) 45 (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have which : ∀ q∈fs, q=2 ∨ q=3 ∨ q=7 ∨ q=2821517 := by decide +kernel
-    rcases which q hq with rfl|rfl|rfl|rfl
-    · refine ⟨firstPrime2,?_⟩
-      rw [Pratt.binary_pow (p:=31065037602817) (g:=5) (r:=31065037602816) 44 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨firstPrime3,?_⟩
-      rw [Pratt.binary_pow (p:=31065037602817) (g:=5) (r:=8563864821674) 44 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨firstPrime7,?_⟩
-      rw [Pratt.binary_pow (p:=31065037602817) (g:=5) (r:=8857347445025) 43 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨firstPrime2821517,?_⟩
-      rw [Pratt.binary_pow (p:=31065037602817) (g:=5) (r:=23804604093954) 24 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-
-private theorem firstPrime71 : Nat.Prime 71 := by norm_num
-
 private theorem firstPrime181 : Nat.Prime 181 := by norm_num
 
 private theorem firstPrime823 : Nat.Prime 823 := by norm_num
@@ -545,33 +496,10 @@ private theorem no11 {a : ℕ} {U : Finset ℕ} (pr : ∀p∈U, Allowed p) (bal 
   have h1 := child_mem pr bal firstPrime5 (by decide) h0 (by decide)
   exact (pr _ h1).2.2.2.2 (by decide)
 
-private theorem no17 {a : ℕ} {U : Finset ℕ} (pr : ∀p∈U, Allowed p) (bal : Balance a U) : a%(2*2^17)≠2^17 := by
-  intro residue
-  have h0 := seed_mem pr bal firstPrime31065037602817 (by decide) (odd_seed residue (fermat_witness (q:=31065037602817) (k:=17) (by decide +kernel)))
-  have h1 := child_mem pr bal firstPrime67 (by decide) h0 (by decide)
-  have h2 := child_mem pr bal firstPrime17 (by decide) h1 (by decide)
-  exact (pr _ h2).2.2.2.2 (by decide)
-
 end OMA.Thirteen43
 
 namespace OMA.Thirteen43
 open Finset
-
-private theorem fourteenPrime2 : Nat.Prime 2 := by norm_num
-
-private theorem fourteenPrime3 : Nat.Prime 3 := by norm_num
-
-private theorem fourteenPrime5 : Nat.Prime 5 := by norm_num
-
-private theorem fourteenPrime47 : Nat.Prime 47 := by norm_num
-
-private theorem fourteenPrime1103 : Nat.Prime 1103 := by norm_num
-
-private theorem fourteenPrime6269 : Nat.Prime 6269 := by norm_num
-
-private theorem fourteenPrime179 : Nat.Prime 179 := by norm_num
-
-private theorem fourteenPrime5227 : Nat.Prime 5227 := by norm_num
 
 end OMA.Thirteen43
 
@@ -612,7 +540,6 @@ end Forest43Gap
 /- A one-charge Graham forest cannot have mass between 129/128 and 128/127. -/
 namespace Forest43Gap
 open Finset
-
 
 set_option maxRecDepth 8192 in
 private theorem cons_covered {S V : Finset ℕ} {p : ℕ} {L : List ℕ}
@@ -1198,7 +1125,6 @@ end OMA.Thirteen43
 /- A quantitative gap for Graham forests with one occurrence of 3 and one of 43. -/
 namespace Forest43Gap
 open Finset OMA.R_Erdos1052_erdos_1052_R1_H2_R1
-
 
 set_option maxRecDepth 12000 in
 private def B (n : ℕ) : ℚ := ((n:ℚ)+1)/(n-1)
@@ -1815,8 +1741,6 @@ open Finset
 
 abbrev mass (S : Finset ℕ) : ℚ := ∏p∈S,(1+1/(p:ℚ))
 
-private def possible : Finset ℕ := {1531,2251,3061,6007,6091,6121,8191,9007,9187,12241,16381,18013,24481,24571,26947,48991,72031,73327,73483,97927,98047}
-
 theorem mass_mono {T S : Finset ℕ} (sub : T⊆S) : mass T≤ mass S := by
   apply Finset.prod_le_prod_of_subset_of_one_le sub
   · intro p _; positivity
@@ -2244,9 +2168,6 @@ end Thirteen43Component
 
 /- A large even exponent having an odd cofactor requires a Fermat prime. The
 known divisors for F5 to F19 force its two-adic valuation to at least 2^20. -/
-namespace Thirteen43Component
-
-end Thirteen43Component
 
 /- The thirteen inherited residues used in the phase proof are already
 impossible from the bare normalized balance. Each displayed prime is a
@@ -2367,7 +2288,6 @@ private theorem sievePrime6700417 : Nat.Prime 6700417 := by
     · refine ⟨sievePrime17449,?_⟩
       rw [OMA.Thirteen43.Pratt.binary_pow (p:=6700417) (g:=5) (r:=1909498) 9 (by decide +kernel) (by decide +kernel)]
       decide +kernel
-
 
 set_option maxRecDepth 32768 in
 set_option maxHeartbeats 3000000 in
@@ -2526,16 +2446,6 @@ private theorem restored {a s k : ℕ} {V : Finset ℕ}
         _ = 387*((2^a+1)*2^20*(∏r∈V,(r+1))) := by ring
         _ = _ := by rw [bal];ring
 
-theorem h2_odd {a : ℕ} {V : Finset ℕ} (floor : 16≤a) (odd : Odd a) (pr : ∀r∈V,permitted r)
-    (bal : (2^a+1)*2^20*(∏r∈V,(r+1))=2^(a+1)*(3^7*257)*(∏r∈V,r)) : a.Prime := by
-  obtain ⟨all,eq⟩ := restored (Or.inl ⟨rfl,rfl⟩) pr bal
-  exact Thirteen43Component.raw_odd_prime floor odd all eq
-
-theorem h3_odd {a : ℕ} {V : Finset ℕ} (floor : 16≤a) (odd : Odd a) (pr : ∀r∈V,permitted r)
-    (bal : (2^a+1)*2^20*(∏r∈V,(r+1))=2^(a+1)*(3^6*773)*(∏r∈V,r)) : a.Prime := by
-  obtain ⟨all,eq⟩ := restored (Or.inr ⟨rfl,rfl⟩) pr bal
-  exact Thirteen43Component.raw_odd_prime floor odd all eq
-
 end OMA.Thirteen43ResidualPhases
 end
 
@@ -2544,22 +2454,6 @@ section
 namespace OMA.Thirteen43Odd
 open Finset
 open Thirteen43ResidualPhases (permitted)
-
-abbrev residual (a k q : ℕ) (V : Finset ℕ) :=
-  (2^a+1)*2^20*(∏r∈V,(r+1)) = 2^(a+1)*(3^k*q)*(∏r∈V,r)
-
-theorem primitive_mod8 {a r : ℕ} (ao : Odd a) (rp : r.Prime) (rt : r≠2) (seed : r∣2^a+1) :
-    r%8=1 ∨ r%8=3 := by
-  have : Fact r.Prime := ⟨rp⟩
-  obtain ⟨k,hk⟩ := ao
-  have aeq : a=2*k+1 := by omega
-  have z : (2:ZMod r)^a+1=0 := by
-    exact_mod_cast (ZMod.natCast_eq_zero_iff (2^a+1) r).mpr seed
-  have n : (2:ZMod r)^(2*k+1) = -1 := by rw [←aeq]; linear_combination z
-  apply (ZMod.exists_sq_eq_neg_two_iff rt).mp
-  refine ⟨(2:ZMod r)^(k+1),?_⟩
-  rw [←pow_add,show k+1+(k+1)=(2*k+1)+1 by omega,pow_succ,n]
-  ring
 
 theorem source_charge {a : ℕ} (floor : 16≤a) (ao : Odd a) (ap : a.Prime) :
     3∣2^a+1 ∧ ¬9∣2^a+1 := by
@@ -2584,20 +2478,6 @@ theorem source_charge {a : ℕ} (floor : 16≤a) (ao : Odd a) (ap : a.Prime) :
     change (2^a+1)%9=6%9 at mod9
     omega
 
-theorem member_of_seed {a k q r : ℕ} {V : Finset ℕ} (qp : q.Prime)
-    (pr : ∀p∈V,p.Prime) (eqn : residual a k q V) (rp : r.Prime)
-    (r2 : r≠2) (r3 : r≠3) (rq : r≠q) (seed : r∣2^a+1) : r∈V := by
-  have all : r∣(2^a+1)*2^20*(∏p∈V,(p+1)) := (seed.mul_right _).mul_right _
-  rw [eqn] at all
-  rcases rp.dvd_mul.mp all with pot|prod
-  · rcases rp.dvd_mul.mp pot with two|odd
-    · exact (r2 ((Nat.prime_dvd_prime_iff_eq rp Nat.prime_two).mp (rp.dvd_of_dvd_pow two))).elim
-    rcases rp.dvd_mul.mp odd with three|sup
-    · exact (r3 ((Nat.prime_dvd_prime_iff_eq rp Nat.prime_three).mp (rp.dvd_of_dvd_pow three))).elim
-    · exact (rq ((Nat.prime_dvd_prime_iff_eq rp qp).mp sup)).elim
-  · obtain ⟨p,hp,div⟩ := rp.prime.exists_mem_finset_dvd prod
-    exact ((Nat.prime_dvd_prime_iff_eq rp (pr p hp)).mp div).symm ▸ hp
-
 end OMA.Thirteen43Odd
 end
 
@@ -2605,70 +2485,6 @@ section
 /- The primitive divisor of the 53rd source forces a forbidden 11-edge. -/
 namespace OMA.Thirteen43Odd
 open Finset OMA.Thirteen43
-
-private theorem prime67254877 : Nat.Prime 67254877 := by
-  let fs : List ℕ := [2,2,3,3,13,131,1097]
-  refine Pratt.certify (p:=67254877) (g:=2) fs (by decide +kernel) ?_ ?_
-  · exact Pratt.binary_pow (p:=67254877) (g:=2) (r:=1) 27 (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have cases : ∀ z∈fs, z=2 ∨ z=3 ∨ z=13 ∨ z=131 ∨ z=1097 := by decide +kernel
-    rcases cases q hq with rfl|rfl|rfl|rfl|rfl
-    · refine ⟨(by decide +kernel),?_⟩
-      rw [Pratt.binary_pow (p:=67254877) (g:=2) (r:=67254876) 26 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨(by decide +kernel),?_⟩
-      rw [Pratt.binary_pow (p:=67254877) (g:=2) (r:=32183595) 25 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨(by decide +kernel),?_⟩
-      rw [Pratt.binary_pow (p:=67254877) (g:=2) (r:=19873645) 23 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨(by decide +kernel),?_⟩
-      rw [Pratt.binary_pow (p:=67254877) (g:=2) (r:=18959693) 19 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨(by decide +kernel),?_⟩
-      rw [Pratt.binary_pow (p:=67254877) (g:=2) (r:=36918246) 16 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-
-private theorem prime28059810762433 : Nat.Prime 28059810762433 := by
-  let fs : List ℕ := [2,2,2,2,2,2,3,41,53,67254877]
-  refine Pratt.certify (p:=28059810762433) (g:=5) fs (by decide +kernel) ?_ ?_
-  · exact Pratt.binary_pow (p:=28059810762433) (g:=5) (r:=1) 45 (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have cases : ∀ z∈fs, z=2 ∨ z=3 ∨ z=41 ∨ z=53 ∨ z=67254877 := by decide +kernel
-    rcases cases q hq with rfl|rfl|rfl|rfl|rfl
-    · refine ⟨(by decide +kernel),?_⟩
-      rw [Pratt.binary_pow (p:=28059810762433) (g:=5) (r:=28059810762432) 44 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨(by decide +kernel),?_⟩
-      rw [Pratt.binary_pow (p:=28059810762433) (g:=5) (r:=25962592041197) 44 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨(by decide +kernel),?_⟩
-      rw [Pratt.binary_pow (p:=28059810762433) (g:=5) (r:=2428815610770) 40 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨(by decide +kernel),?_⟩
-      rw [Pratt.binary_pow (p:=28059810762433) (g:=5) (r:=28059810762305) 39 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨prime67254877,?_⟩
-      rw [Pratt.binary_pow (p:=28059810762433) (g:=5) (r:=27349741008203) 19 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-
-/-- The single forbidden shift at 11 excludes the whole residue class 53 modulo 106. -/
-theorem no_residue53 {a k q : ℕ} {V : Finset ℕ} (whereq : q=257 ∨ q=773)
-    (pr : ∀p∈V,p.Prime) (eleven : ∀p∈V,¬11∣p+1) (eqn : residual a k q V) :
-    a%106≠53 := by
-  intro hit
-  have e : a=106*(a/106)+53 := by omega
-  have block : (2:ℕ)^(106*(a/106))≡1 [MOD 28059810762433] := by
-    simpa only [pow_mul,one_pow] using
-      (show (2:ℕ)^106≡1 [MOD 28059810762433] by decide +kernel).pow (a/106)
-  have div : 28059810762433∣2^a+1 := by
-    apply Nat.modEq_zero_iff_dvd.mp
-    conv_lhs => rw [e,pow_add]
-    exact ((block.mul_right (2^53)).add_right 1).trans (by decide +kernel)
-  have pq : q.Prime := by rcases whereq with rfl|rfl <;> decide +kernel
-  have notq : 28059810762433≠q := by rcases whereq with rfl|rfl <;> decide
-  have forced := member_of_seed pq pr eqn prime28059810762433 (by decide) (by decide) notq div
-  exact eleven _ forced (by decide +kernel)
 
 end OMA.Thirteen43Odd
 end
@@ -2678,46 +2494,6 @@ section
 namespace OMA.Thirteen43Odd
 open Finset
 
-theorem reduced_eq {a k q : ℕ} {V : Finset ℕ} (charge : 3∣2^a+1)
-    (eqn : residual a (k+1) q V) :
-    ((2^a+1)/3)*2^20*(∏p∈V,(p+1))=2^(a+1)*(3^k*q)*(∏p∈V,p) := by
-  have restored := Nat.mul_div_cancel' charge
-  apply Nat.eq_of_mul_eq_mul_left (by decide : 0<3)
-  calc
-    3*(((2^a+1)/3)*2^20*(∏p∈V,(p+1))) =
-        (3*((2^a+1)/3))*2^20*(∏p∈V,(p+1)) := by ring
-    _ = (2^a+1)*2^20*(∏p∈V,(p+1)) := by rw [restored]
-    _ = 2^(a+1)*(3^(k+1)*q)*(∏p∈V,p) := eqn
-    _ = 3*(2^(a+1)*(3^k*q)*(∏p∈V,p)) := by ring
-
-theorem odd_part_shape {a k q r : ℕ} {V : Finset ℕ} (floor : 16≤a) (ao : Odd a)
-    (ap : a.Prime) (qp : q.Prime) (pr : ∀p∈V,p.Prime) (rm : r∈V) (rt : r≠2)
-    (seed : r∣2^a+1) (eqn : residual a (k+1) q V) (isolated : ∀s∈V,¬s∣r+1) :
-    ∃d∈({2,4}:Finset ℕ), ∃i≤k, ∃b∈({1,q}:Finset ℕ), r+1=d*3^i*b := by
-  have shifted : r+1∣∏p∈V,(p+1) := Finset.dvd_prod_of_mem _ rm
-  have eq := reduced_eq (source_charge floor ao ap).1 eqn
-  have dv : r+1∣2^(a+1)*(3^k*q)*(∏p∈V,p) := eq ▸ dvd_mul_of_dvd_right shifted _
-  have cop : Nat.Coprime (r+1) (∏p∈V,p) :=
-    Nat.coprime_prod_right_iff.mpr fun p m => ((pr p m).coprime_iff_not_dvd.mpr (isolated p m)).symm
-  have bound : r+1∣2^(a+1)*(3^k*q) := cop.dvd_of_dvd_mul_right dv
-  have parts : ∃d∈({2,4}:Finset ℕ), ∃v : ℕ, Odd v ∧ r+1=d*v := by
-    rcases primitive_mod8 ao (pr r rm) rt seed with z|z
-    · exact ⟨2,by decide,(r+1)/2,⟨(r+1)/4,by omega⟩,by omega⟩
-    · exact ⟨4,by decide,(r+1)/4,⟨(r+1)/8,by omega⟩,by omega⟩
-  obtain ⟨d,dm,v,vo,rv⟩ := parts
-  have vdiv : v∣2^(a+1)*(3^k*q) := (rv ▸ dvd_mul_left v d).trans bound
-  have oddcop : Nat.Coprime v (2^(a+1)) := (Nat.coprime_two_right.mpr vo).pow_right _
-  have odddiv : v∣3^k*q := oddcop.dvd_of_dvd_mul_left vdiv
-  by_cases qv : q∣v
-  · obtain ⟨w,eqw⟩ := qv
-    have multiplied : q*w∣q*3^k := by simpa only [eqw,mul_comm (3^k) q] using odddiv
-    have wd : w∣3^k := Nat.dvd_of_mul_dvd_mul_left qp.pos multiplied
-    obtain ⟨i,le,iw⟩ := (Nat.dvd_prime_pow Nat.prime_three).mp wd
-    exact ⟨d,dm,i,le,q,by simp,by rw [rv,eqw,iw]; ring⟩
-  · have c : Nat.Coprime v q := (qp.coprime_iff_not_dvd.mpr qv).symm
-    obtain ⟨i,le,iv⟩ := (Nat.dvd_prime_pow Nat.prime_three).mp (c.dvd_of_dvd_mul_right odddiv)
-    exact ⟨d,dm,i,le,1,by simp,by rw [rv,iv,mul_one]⟩
-
 end OMA.Thirteen43Odd
 end
 
@@ -2725,56 +2501,6 @@ section
 /- Primitive source factors are unshared terminal vertices; at least one is 3 modulo 8. -/
 namespace OMA.Thirteen43Odd
 open Finset Thirteen43ResidualPhases
-
-theorem seed_off_supplier {a r q : ℕ} (floor : 16≤a) (ao : Odd a) (ap : a.Prime)
-    (qp : q=257 ∨ q=773) (rp : r.Prime) (r2 : r≠2) (r3 : r≠3) (seed : r∣2^a+1) :
-    r≠q := by
-  rintro rfl
-  have idx := Thirteen43Component.large_seed_primes ap rp r2 r3 seed
-  rcases qp with rfl|rfl
-  · have dp : a∣(2:ℕ)^8 := (dvd_mul_left a 2).trans idx.2.1
-    have two := (Nat.prime_dvd_prime_iff_eq ap Nat.prime_two).mp (ap.dvd_of_dvd_pow dp)
-    omega
-  · have m := primitive_mod8 ao rp r2 seed
-    omega
-
-private theorem excluded_rhs {n k q r : ℕ} {S : Finset ℕ} (qp : q.Prime) (pr : ∀p∈S,p.Prime)
-    (rp : r.Prime) (r2 : r≠2) (r3 : r≠3) (rq : r≠q) (rm : r∉S) :
-    ¬r∣2^n*(3^k*q)*(∏p∈S,p) := by
-  intro all
-  rcases rp.dvd_mul.mp all with pot|prod
-  · rcases rp.dvd_mul.mp pot with two|odd
-    · exact r2 ((Nat.prime_dvd_prime_iff_eq rp Nat.prime_two).mp (rp.dvd_of_dvd_pow two))
-    rcases rp.dvd_mul.mp odd with three|sup
-    · exact r3 ((Nat.prime_dvd_prime_iff_eq rp Nat.prime_three).mp (rp.dvd_of_dvd_pow three))
-    · exact rq ((Nat.prime_dvd_prime_iff_eq rp qp).mp sup)
-  · obtain ⟨p,hp,div⟩ := rp.prime.exists_mem_finset_dvd prod
-    exact rm (((Nat.prime_dvd_prime_iff_eq rp (pr p hp)).mp div).symm ▸ hp)
-
-theorem seed_terminal {a k q r : ℕ} {V : Finset ℕ} (qp : q.Prime) (pr : ∀p∈V,p.Prime)
-    (eqn : residual a k q V) (rp : r.Prime) (r2 : r≠2) (r3 : r≠3) (rq : r≠q)
-    (seed : r∣2^a+1) : r∈V ∧ ¬r^2∣2^a+1 ∧ ∀v∈V,¬r∣v+1 := by
-  have rm := member_of_seed qp pr eqn rp r2 r3 rq seed
-  let B := (2^a+1)/r
-  have val : r*B=2^a+1 := Nat.mul_div_cancel' seed
-  have den : r*(∏p∈V.erase r,p)=∏p∈V,p := Finset.mul_prod_erase V (fun x:ℕ => x) rm
-  have cut : B*2^20*(∏p∈V,(p+1))=2^(a+1)*(3^k*q)*(∏p∈V.erase r,p) := by
-    apply Nat.eq_of_mul_eq_mul_left rp.pos
-    calc
-      r*(B*2^20*(∏p∈V,(p+1))) = (r*B)*2^20*(∏p∈V,(p+1)) := by ring
-      _ = (2^a+1)*2^20*(∏p∈V,(p+1)) := by rw [val]
-      _ = 2^(a+1)*(3^k*q)*(∏p∈V,p) := eqn
-      _ = r*(2^(a+1)*(3^k*q)*(∏p∈V.erase r,p)) := by rw [←den];ring
-  have off := excluded_rhs (n:=a+1) (k:=k) qp (fun p m => pr p (mem_of_mem_erase m))
-    rp r2 r3 rq (notMem_erase r V)
-  refine ⟨rm,?_,?_⟩
-  · intro sq
-    have canc : r*r∣r*B := by simpa only [val,pow_two] using sq
-    have d := Nat.dvd_of_mul_dvd_mul_left rp.pos canc
-    exact off (cut ▸ (d.mul_right _).mul_right _)
-  · intro v vm div
-    have d := div.trans (Finset.dvd_prod_of_mem (fun p:ℕ=>p+1) vm)
-    exact off (cut ▸ dvd_mul_of_dvd_right d _)
 
 end OMA.Thirteen43Odd
 end
@@ -2784,97 +2510,6 @@ section
 namespace OMA.Thirteen43Odd
 open Finset Thirteen43ResidualPhases
 
-private def smooth257 : Finset ℕ := {11,17,107,971,3083,83267}
-private def smooth773 : Finset ℕ := {11,17,107,971,13913,27827,250451}
-
-private theorem table257 :
-    ∀d∈({2,4}:Finset ℕ), ∀i∈range 7, ∀b∈({1,257}:Finset ℕ),
-      let r:=d*3^i*b-1
-      r≤3 ∨ (r%8≠1 ∧ r%8≠3) ∨ r∈smooth257 ∨
-      ∃t∈({3,5,7,11,13,17,23,31}:Finset ℕ), 1<t ∧ t<r ∧ t∣r := by decide +kernel
-
-private theorem table773 :
-    ∀d∈({2,4}:Finset ℕ), ∀i∈range 6, ∀b∈({1,773}:Finset ℕ),
-      let r:=d*3^i*b-1
-      r≤3 ∨ (r%8≠1 ∧ r%8≠3) ∨ r∈smooth773 ∨
-      ∃t∈({3,5,7,11,17,31}:Finset ℕ), 1<t ∧ t<r ∧ t∣r := by decide +kernel
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 1500000 in
-private theorem indices257 :
-    ∀r∈smooth257, ∀a∈(r-1).primeFactors, 16≤a → r∣2^a+1 →
-      (a=53 ∧ r=107) ∨ (a=97 ∧ r=971) := by decide +kernel
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 1500000 in
-private theorem indices773 :
-    ∀r∈smooth773, ∀a∈(r-1).primeFactors, 16≤a → r∣2^a+1 →
-      (a=53 ∧ r=107) ∨ (a=97 ∧ r=971) ∨ (a=13913 ∧ r=27827) := by decide +kernel
-
-private theorem force_table {r : ℕ} {F D : Finset ℕ} (rp : r.Prime) (_r2 : r≠2)
-    (r3 : r≠3) (modr : r%8=1 ∨ r%8=3)
-    (record : r≤3 ∨ (r%8≠1 ∧ r%8≠3) ∨ r∈F ∨ ∃t∈D,1<t ∧ t<r ∧ t∣r) : r∈F := by
-  rcases record with little|wrong|m|⟨t,_,large,small,div⟩
-  · have := rp.two_le
-    omega
-  · exact (modr.elim wrong.1 wrong.2).elim
-  · exact m
-  · rcases (Nat.dvd_prime rp).mp div with h|h <;> omega
-
-theorem isolated_cases {a k q r : ℕ} {V : Finset ℕ}
-    (route : (q=257 ∧ k=6) ∨ (q=773 ∧ k=5))
-    (floor : 16≤a) (ao : Odd a) (ap : a.Prime) (pr : ∀p∈V,p.Prime) (rm : r∈V)
-    (r2 : r≠2) (r3 : r≠3) (seed : r∣2^a+1) (eqn : residual a (k+1) q V)
-    (isolated : ∀s∈V,¬s∣r+1) :
-    (a=53 ∧ r=107) ∨ (a=97 ∧ r=971) ∨ (q=773 ∧ a=13913 ∧ r=27827) := by
-  have qprime : q.Prime := by rcases route with ⟨rfl,_⟩|⟨rfl,_⟩ <;> decide +kernel
-  obtain ⟨d,dm,i,ik,b,bm,shape⟩ := odd_part_shape floor ao ap qprime pr rm r2 seed eqn isolated
-  have re : d*3^i*b-1=r := by omega
-  have congr := primitive_mod8 ao (pr r rm) r2 seed
-  have ord := Thirteen43Component.large_seed_primes ap (pr r rm) r2 r3 seed
-  have amin : a∈(r-1).primeFactors :=
-    ap.mem_primeFactors ((dvd_mul_left a 2).trans ord.2.1) (by have := (pr r rm).two_le;omega)
-  rcases route with ⟨rfl,rfl⟩|⟨rfl,rfl⟩
-  · have comp := table257 d dm i (mem_range.mpr (by omega)) b bm
-    dsimp only at comp
-    rw [re] at comp
-    rcases indices257 r (force_table (pr r rm) r2 r3 congr comp) a amin floor seed with h|h
-    · exact .inl h
-    · exact .inr (.inl h)
-  · have comp := table773 d dm i (mem_range.mpr (by omega)) b bm
-    dsimp only at comp
-    rw [re] at comp
-    rcases indices773 r (force_table (pr r rm) r2 r3 congr comp) a amin floor seed with h|h|h
-    · exact .inl h
-    · exact .inr (.inl h)
-    · exact .inr (.inr ⟨rfl,h⟩)
-
-theorem forbidden_shift {a k q v t : ℕ} {V : Finset ℕ} (qp : q.Prime) (pr : ∀p∈V,p.Prime)
-    (eqn : residual a k q V) (tp : t.Prime) (t2 : t≠2) (t3 : t≠3) (tq : t≠q)
-    (tv : t∉V) (vm : v∈V) : ¬t∣v+1 := by
-  intro hit
-  have pd := hit.trans (Finset.dvd_prod_of_mem (fun p:ℕ => p+1) vm)
-  have all : t∣(2^a+1)*2^20*(∏p∈V,(p+1)) := dvd_mul_of_dvd_right pd _
-  rw [eqn] at all
-  rcases tp.dvd_mul.mp all with pot|prod
-  · rcases tp.dvd_mul.mp pot with two|odd
-    · exact t2 ((Nat.prime_dvd_prime_iff_eq tp Nat.prime_two).mp (tp.dvd_of_dvd_pow two))
-    rcases tp.dvd_mul.mp odd with three|sup
-    · exact t3 ((Nat.prime_dvd_prime_iff_eq tp Nat.prime_three).mp (tp.dvd_of_dvd_pow three))
-    · exact tq ((Nat.prime_dvd_prime_iff_eq tp qp).mp sup)
-  · obtain ⟨p,hp,div⟩ := tp.prime.exists_mem_finset_dvd prod
-    exact tv (((Nat.prime_dvd_prime_iff_eq tp (pr p hp)).mp div).symm ▸ hp)
-
-theorem no_97 {k q : ℕ} {V : Finset ℕ} (sup : q=257 ∨ q=773)
-    (pr : ∀p∈V,permitted p) (eqn : residual 97 k q V) : False := by
-  have prime : ∀p∈V,p.Prime := fun p m => (pr p m).1
-  have qp : q.Prime := by rcases sup with rfl|rfl <;> decide +kernel
-  have rq : 1553≠q := by rcases sup with rfl|rfl <;> decide
-  have no7 : 7∉V := fun h => (pr 7 h).2 (by decide)
-  have sq : 7≠q := by rcases sup with rfl|rfl <;> decide
-  have forced := member_of_seed qp prime eqn (r:=1553) (by decide +kernel) (by decide) (by decide) rq (by decide +kernel)
-  exact forbidden_shift qp prime eqn (t:=7) (by decide) (by decide) (by decide) sq no7 forced (by decide)
-
 end OMA.Thirteen43Odd
 end
 
@@ -2882,53 +2517,6 @@ section
 /- Every odd source forces a terminal with a non-doubling edge, with one explicit exceptional terminal. -/
 namespace OMA.Thirteen43Odd
 open Finset Thirteen43ResidualPhases
-
-private theorem basic {a q k : ℕ} {V : Finset ℕ} (route : (q=257 ∧ k=6) ∨ (q=773 ∧ k=5))
-    (floor : 16≤a) (ao : Odd a) (pr : ∀p∈V,permitted p) (eqn : residual a (k+1) q V) :
-    a.Prime ∧ (q=257 ∨ q=773) ∧ q.Prime ∧ a≠53 ∧ a≠97 := by
-  have sup : q=257 ∨ q=773 := route.elim (fun h => Or.inl h.1) (fun h => Or.inr h.1)
-  have qp : q.Prime := by rcases sup with rfl|rfl <;> decide +kernel
-  have ap : a.Prime := by
-    rcases route with ⟨rfl,rfl⟩|⟨rfl,rfl⟩
-    · exact h2_odd floor ao pr eqn
-    · exact h3_odd floor ao pr eqn
-  have prime : ∀p∈V,p.Prime := fun p m => (pr p m).1
-  have no11 : 11∉V := fun m => (pr 11 m).2 (by decide)
-  have sq : 11≠q := by rcases sup with rfl|rfl <;> decide
-  have hm := no_residue53 sup prime (fun p m => forbidden_shift qp prime eqn (t:=11)
-    (by decide) (by decide) (by decide) sq no11 m) eqn
-  refine ⟨ap,sup,qp,?_,?_⟩
-  · intro h
-    subst a
-    exact hm (by decide)
-  · rintro rfl
-    exact no_97 sup pr eqn
-
-/-- Every primitive factor occurs exactly once in the source and is absent from every
-shift. Its own shift has a vertex predecessor except for the indicated pair. -/
-theorem primitive_terminal {a k q r : ℕ} {V : Finset ℕ}
-    (route : (q=257 ∧ k=6) ∨ (q=773 ∧ k=5)) (floor : 16≤a) (ao : Odd a)
-    (pr : ∀p∈V,permitted p) (eqn : residual a (k+1) q V)
-    (rp : r.Prime) (r3 : r≠3) (seed : r∣2^a+1) :
-    r∈V ∧ (r%8=1 ∨ r%8=3) ∧ 2*a∣r-1 ∧ ¬r^2∣2^a+1 ∧
-    (∀v∈V,¬r∣v+1) ∧ ((∃s∈V,s∣r+1) ∨ (q=773 ∧ a=13913 ∧ r=27827)) := by
-  obtain ⟨ap,sup,qp,no53,no97⟩ := basic route floor ao pr eqn
-  have r2 : r≠2 := by
-    rintro rfl
-    have pd : 2∣2^a := dvd_pow_self _ (by omega)
-    omega
-  have rq := seed_off_supplier floor ao ap sup rp r2 r3 seed
-  have primes : ∀p∈V,p.Prime := fun p m => (pr p m).1
-  obtain ⟨rm,sq,term⟩ := seed_terminal qp primes eqn rp r2 r3 rq seed
-  have ord := (Thirteen43Component.large_seed_primes ap rp r2 r3 seed).2.1
-  refine ⟨rm,primitive_mod8 ao rp r2 seed,ord,sq,term,?_⟩
-  by_cases some : ∃s∈V,s∣r+1
-  · exact .inl some
-  · have iso : ∀s∈V,¬s∣r+1 := fun s sm edge => some ⟨s,sm,edge⟩
-    rcases isolated_cases route floor ao ap primes rm r2 r3 seed eqn iso with h|h|h
-    · exact (no53 h.1).elim
-    · exact (no97 h.1).elim
-    · exact .inr h
 
 end OMA.Thirteen43Odd
 end
@@ -2939,104 +2527,6 @@ https://factordb.com/index.php?query=2%5E13913%2B1
 The Lucas certificates and the modular divisibility checks below verify it independently. -/
 namespace OMA.Thirteen43Odd
 open Finset OMA.Thirteen43 Thirteen43ResidualPhases
-
-private theorem prime13913 : Nat.Prime 13913 := by
-  let fs : List ℕ := [2,2,2,37,47]
-  refine Pratt.certify (p:=13913) (g:=3) fs (by decide +kernel) ?_ ?_
-  · exact Pratt.binary_pow (p:=13913) (g:=3) (r:=1) 14 (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have cases : ∀ z∈fs, z=2 ∨ z=37 ∨ z=47 := by decide +kernel
-    rcases cases q hq with rfl|rfl|rfl
-    · refine ⟨(by decide +kernel),?_⟩
-      rw [Pratt.binary_pow (p:=13913) (g:=3) (r:=13912) 13 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨(by decide +kernel),?_⟩
-      rw [Pratt.binary_pow (p:=13913) (g:=3) (r:=12638) 9 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨(by decide +kernel),?_⟩
-      rw [Pratt.binary_pow (p:=13913) (g:=3) (r:=12845) 9 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-
-private theorem prime407437 : Nat.Prime 407437 := by
-  let fs : List ℕ := [2,2,3,19,1787]
-  refine Pratt.certify (p:=407437) (g:=5) fs (by decide +kernel) ?_ ?_
-  · exact Pratt.binary_pow (p:=407437) (g:=5) (r:=1) 19 (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have cases : ∀ z∈fs, z=2 ∨ z=3 ∨ z=19 ∨ z=1787 := by decide +kernel
-    rcases cases q hq with rfl|rfl|rfl|rfl
-    · refine ⟨(by decide +kernel),?_⟩
-      rw [Pratt.binary_pow (p:=407437) (g:=5) (r:=407436) 18 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨(by decide +kernel),?_⟩
-      rw [Pratt.binary_pow (p:=407437) (g:=5) (r:=341320) 18 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨(by decide +kernel),?_⟩
-      rw [Pratt.binary_pow (p:=407437) (g:=5) (r:=257084) 15 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨(by decide +kernel),?_⟩
-      rw [Pratt.binary_pow (p:=407437) (g:=5) (r:=2479) 8 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-
-private theorem prime1131859987 : Nat.Prime 1131859987 := by
-  let fs : List ℕ := [2,3,463,407437]
-  refine Pratt.certify (p:=1131859987) (g:=3) fs (by decide +kernel) ?_ ?_
-  · exact Pratt.binary_pow (p:=1131859987) (g:=3) (r:=1) 31 (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have cases : ∀ z∈fs, z=2 ∨ z=3 ∨ z=463 ∨ z=407437 := by decide +kernel
-    rcases cases q hq with rfl|rfl|rfl|rfl
-    · refine ⟨(by decide +kernel),?_⟩
-      rw [Pratt.binary_pow (p:=1131859987) (g:=3) (r:=1131859986) 30 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨(by decide +kernel),?_⟩
-      rw [Pratt.binary_pow (p:=1131859987) (g:=3) (r:=428851828) 29 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨(by decide +kernel),?_⟩
-      rw [Pratt.binary_pow (p:=1131859987) (g:=3) (r:=733738903) 22 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨prime407437,?_⟩
-      rw [Pratt.binary_pow (p:=1131859987) (g:=3) (r:=1094424629) 12 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-
-private theorem prime94485407994787 : Nat.Prime 94485407994787 := by
-  let fs : List ℕ := [2,3,13913,1131859987]
-  refine Pratt.certify (p:=94485407994787) (g:=3) fs (by decide +kernel) ?_ ?_
-  · exact Pratt.binary_pow (p:=94485407994787) (g:=3) (r:=1) 47 (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have cases : ∀ z∈fs, z=2 ∨ z=3 ∨ z=13913 ∨ z=1131859987 := by decide +kernel
-    rcases cases q hq with rfl|rfl|rfl|rfl
-    · refine ⟨(by decide +kernel),?_⟩
-      rw [Pratt.binary_pow (p:=94485407994787) (g:=3) (r:=94485407994786) 46 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨(by decide +kernel),?_⟩
-      rw [Pratt.binary_pow (p:=94485407994787) (g:=3) (r:=51100338849430) 45 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨prime13913,?_⟩
-      rw [Pratt.binary_pow (p:=94485407994787) (g:=3) (r:=55313949771703) 33 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨prime1131859987,?_⟩
-      rw [Pratt.binary_pow (p:=94485407994787) (g:=3) (r:=65366396900841) 17 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-
-/-- An excluded factor 17 of the terminal shift forbids every index
-congruent to 13913 modulo 27826 in either supplier balance. -/
-theorem no_residue13913 {a k q : ℕ} {V : Finset ℕ} (sup : q=257 ∨ q=773)
-    (pr : ∀p∈V,permitted p) (eqn : residual a k q V) : a%27826≠13913 := by
-  intro hit
-  have e : a=27826*(a/27826)+13913 := by omega
-  have block : (2:ℕ)^(27826*(a/27826))≡1 [MOD 94485407994787] := by
-    simpa only [pow_mul,one_pow] using
-      (show (2:ℕ)^27826≡1 [MOD 94485407994787] by decide +kernel).pow (a/27826)
-  have div : 94485407994787∣2^a+1 := by
-    apply Nat.modEq_zero_iff_dvd.mp
-    conv_lhs => rw [e,pow_add]
-    exact ((block.mul_right (2^13913)).add_right 1).trans (by decide +kernel)
-  have qp : q.Prime := by rcases sup with rfl|rfl <;> decide +kernel
-  have rq : 94485407994787≠q := by rcases sup with rfl|rfl <;> decide
-  have sq : 17≠q := by rcases sup with rfl|rfl <;> decide
-  have pp : ∀p∈V,p.Prime := fun p m => (pr p m).1
-  have no17 : 17∉V := fun h => (pr 17 h).2 (by decide)
-  have forced := member_of_seed qp pp eqn prime94485407994787 (by decide) (by decide) rq div
-  exact forbidden_shift qp pp eqn (t:=17) (by decide) (by decide) (by decide) sq no17 forced (by decide)
 
 end OMA.Thirteen43Odd
 end
@@ -3171,12 +2661,6 @@ private inductive Path (V : Finset ℕ) : ℕ → ℕ → Prop where
   | nil (c : ℕ) : Path V c c
   | cons {c x r : ℕ} (m : x∈V) (e : c∣x+1) (tail : Path V x r) : Path V c r
 
-private theorem Path.extend {V : Finset ℕ} {c x r : ℕ} (p : Path V c x) (m : r∈V) (e : x∣r+1) :
-    Path V c r := by
-  induction p with
-  | nil => exact .cons m e (.nil _)
-  | cons mx ex _ ih => exact .cons mx ex (ih e)
-
 end OMA.Thirteen43Odd
 end
 section
@@ -3265,12 +2749,6 @@ open Finset Thirteen43ResidualPhases
 private inductive root_path (V : Finset ℕ) : ℕ → ℕ → Prop where
   | nil (c : ℕ) : root_path V c c
   | cons {c x r : ℕ} (m : x∈V) (edge : c∣x+1) (tail : root_path V x r) : root_path V c r
-
-private theorem root_path.extend {V : Finset ℕ} {c s r : ℕ} (w : root_path V c s)
-    (m : r∈V) (edge : s∣r+1) : root_path V c r := by
-  induction w with
-  | nil => exact .cons m edge (.nil _)
-  | cons sm e _ ih => exact .cons sm e (ih edge)
 
 end OMA.Thirteen43Odd
 end
@@ -3707,7 +3185,6 @@ theorem forced_nonpure_class {a q : ℕ} (qp : q.Prime) (qmin : 1031≤q) (edge 
   have yp : y∈P := mem_filter.mpr ⟨ym,path.tail ⟨ym,h,e⟩⟩
   exact (not_le.mpr up) (le_max' P y yp)
 
-
 end OMA.Thirteen43Other
 end
 
@@ -3804,7 +3281,6 @@ theorem forced_fork_class {a q : ℕ} (qp : q.Prime) (qmin : 1031≤q) (edge : 4
         omega
     · exact done
   exact Or.inr ⟨p,pV,px,product⟩
-
 
 end OMA.Thirteen43Other
 end

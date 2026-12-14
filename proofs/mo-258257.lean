@@ -1,7 +1,6 @@
 import OMAStatements.S_mo_258257
-import Mathlib
 
-namespace OMA.P_mo_258257
+namespace G
 
 open OMA.S_mo_258257
 
@@ -31,10 +30,11 @@ lemma joint_lt : jointAbove pi0 P0 2 1 < probAbove pi0 2 * probAbove pi0 1 := by
   simp [jointAbove, probAbove, pi0, P0, Fin.sum_univ_three]
   norm_num
 
-end OMA.P_mo_258257
+end G
 
-open OMA.S_mo_258257 OMA.P_mo_258257 in
+open OMA.S_mo_258257 G in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_258257.main) := by
   intro h
   have := h 3 P0 pi0 stoch stat cov_pos 2 1
   linarith [joint_lt]
+

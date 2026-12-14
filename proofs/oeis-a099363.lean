@@ -49,12 +49,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a099363.main := by
   have rel : ∀ n : ℕ, 2 * OMA.S_oeis_a099363.a n = coeff (n + 3) P - coeff (n + 2) P := by
     intro n
     have h := congrArg (coeff (n + 3)) hF
-    have e1 : coeff (n + 1) (1 : ℚ⟦X⟧) = 0 := by rw [coeff_one]; simp
-    have e2 : coeff (n + 2) (1 : ℚ⟦X⟧) = 0 := by rw [coeff_one]; simp
-    have e3 : coeff (n + 3) (1 : ℚ⟦X⟧) = 0 := by rw [coeff_one]; simp
     simp only [OMA.S_oeis_a099363.a, ← hC2def]
-    simp only [coeff_succ_X_mul, map_sub, map_add] at h ⊢
-    simp only [e1, e2, e3] at h ⊢
+    simp only [coeff_succ_X_mul, map_sub, map_add, coeff_one] at h ⊢
+    simp at h ⊢
     linarith
   intro n hn
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 3 := ⟨n - 3, by omega⟩

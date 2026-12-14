@@ -44,23 +44,16 @@ theorem disproof_aux :
   intro h
   obtain ⟨-, -, -, -, H⟩ := h (1 / 2) (by norm_num) le_rfl
   obtain ⟨δ, hδ, R, C, hC, H⟩ := H 2 (by norm_num)
-  set m : ℕ := ⌈(R : ℝ) / δ⌉₊ + 1 with hmdef
-  set N : ℕ := ⌈2 * C⌉₊ + 13 with hNdef
-  have hm1 : 1 ≤ m := by omega
+  obtain ⟨m, hm⟩ := exists_nat_gt (max 1 ((R : ℝ) / δ))
+  obtain ⟨N, hN⟩ := exists_nat_gt (max 13 (2 * C))
+  have hm1' : (1 : ℝ) ≤ m := (le_max_left _ _).trans hm.le
+  have hm1 : 1 ≤ m := by exact_mod_cast hm1'
   have hmR : (R : ℝ) ≤ δ * m := by
-    have h1 : (R : ℝ) / δ ≤ m := by
-      have := Nat.le_ceil ((R : ℝ) / δ)
-      have h2 : ((⌈(R : ℝ) / δ⌉₊ : ℕ) : ℝ) ≤ (m : ℝ) := by
-        rw [hmdef]; push_cast; linarith
-      linarith
-    rw [div_le_iff₀ hδ] at h1
-    linarith
-  have hN13 : (13 : ℝ) ≤ N := by rw [hNdef]; push_cast; linarith [Nat.cast_nonneg (α := ℝ) ⌈2 * C⌉₊]
-  have hNC : 2 * C ≤ N := by
-    have := Nat.le_ceil (2 * C)
-    rw [hNdef]; push_cast; linarith
-  have hm0 : (0 : ℝ) < m := by exact_mod_cast hm1
-  have hm1' : (1 : ℝ) ≤ m := by exact_mod_cast hm1
+    rw [mul_comm, ← div_le_iff₀ hδ]
+    exact (le_max_right _ _).trans hm.le
+  have hN13 : (13 : ℝ) ≤ N := (le_max_left _ _).trans hN.le
+  have hNC : 2 * C ≤ N := (le_max_right _ _).trans hN.le
+  have hm0 : (0 : ℝ) < m := by linarith
   set c : ℝ := -(((m : ℝ) + 1) / m) with hc
   set f : ℝ → ℝ := fun y : ℝ => c * y ^ (-(m : ℤ)) with hf
   have hadm : OMA.S_wp_exponent_pair_conjecture.Admissible R ((m : ℝ) + 1) 1 δ N f := by
@@ -99,10 +92,8 @@ theorem disproof_aux :
   have hb := H N 1 ((m : ℝ) + 1) (N : ℤ) (2 * (N : ℤ)) f hN1 le_rfl (by positivity)
     (by simp) (by push_cast; exact le_rfl) (by omega) hadm
   have hrhs : C * (1 / (N : ℝ) ^ (2 : ℝ)) ^ ((1 : ℝ) / 2) * (N : ℝ) ^ ((1 : ℝ) / 2 + 1 / 2) = C := by
-    have h2 : ((1 : ℝ) / 2 + 1 / 2) = 1 := by norm_num
-    rw [h2, Real.rpow_one, Real.rpow_two, ← Real.sqrt_eq_rpow]
-    have h3 : (1 / (N : ℝ) ^ 2) = ((N : ℝ)⁻¹) ^ 2 := by field_simp
-    rw [h3, Real.sqrt_sq (by positivity)]
+    rw [show (1 : ℝ) / 2 + 1 / 2 = 1 by norm_num, Real.rpow_one, Real.rpow_two,
+      ← Real.sqrt_eq_rpow, Real.sqrt_div zero_le_one, Real.sqrt_one, Real.sqrt_sq hN0.le]
     field_simp
   rw [hrhs] at hb
   have hterm : ∀ n ∈ Finset.Icc (N : ℤ) (2 * (N : ℤ)),
@@ -110,20 +101,15 @@ theorem disproof_aux :
     intro n hn
     have hnN : (N : ℝ) ≤ (n : ℝ) := by exact_mod_cast (Finset.mem_Icc.mp hn).1
     have hn1 : (1 : ℝ) ≤ (n : ℝ) := by linarith
-    have hpow : (N : ℝ) ≤ (n : ℝ) ^ m := le_trans hnN (le_self_pow₀ hn1 (by omega))
-    have hinv : ((n : ℝ) ^ m)⁻¹ ≤ 1 / 13 := by
-      rw [inv_le_comm₀ (by positivity) (by norm_num)]
-      linarith
+    have hinv : ((n : ℝ) ^ m)⁻¹ ≤ (13 : ℝ)⁻¹ :=
+      inv_anti₀ (by norm_num) (hN13.trans (hnN.trans (le_self_pow₀ hn1 (by omega))))
     have hinv0 : 0 ≤ ((n : ℝ) ^ m)⁻¹ := by positivity
     have hcabs : |c| ≤ 2 := by
       rw [hc, abs_neg, abs_of_nonneg (by positivity), div_le_iff₀ hm0]
       linarith
     have hfn : |f n| ≤ 2 / 13 := by
-      have : f n = c * ((n : ℝ) ^ m)⁻¹ := by simp [hf, zpow_neg]
-      rw [this, abs_mul, abs_of_nonneg hinv0]
-      calc |c| * ((n : ℝ) ^ m)⁻¹ ≤ 2 * (1 / 13) :=
-            mul_le_mul hcabs hinv hinv0 (by norm_num)
-        _ = 2 / 13 := by norm_num
+      simpa only [hf, zpow_neg, zpow_natCast, abs_mul, abs_of_nonneg hinv0, div_eq_mul_inv] using
+        mul_le_mul hcabs hinv hinv0 (by norm_num)
     have hre : (OMA.S_wp_exponent_pair_conjecture.e (f n)).re = Real.cos (2 * Real.pi * f n) := by
       unfold OMA.S_wp_exponent_pair_conjecture.e
       rw [← Complex.exp_ofReal_mul_I_re]
@@ -137,10 +123,7 @@ theorem disproof_aux :
       rw [abs_mul, abs_of_nonneg (by positivity)]
       have := abs_nonneg (f n)
       nlinarith
-    have hy2 : (2 * Real.pi * f n) ^ 2 ≤ 1 := by
-      rw [sq_le_one_iff_abs_le_one]; exact hy
-    have := Real.one_sub_sq_div_two_le_cos (x := 2 * Real.pi * f n)
-    linarith
+    linarith [Real.one_sub_sq_div_two_le_cos (x := 2 * Real.pi * f n), (sq_le_one_iff_abs_le_one _).2 hy]
   have hcard : ((Finset.Icc (N : ℤ) (2 * (N : ℤ))).card : ℝ) = (N : ℝ) + 1 := by
     rw [Int.card_Icc]
     have : (2 * (N : ℤ) + 1 - (N : ℤ)).toNat = N + 1 := by omega

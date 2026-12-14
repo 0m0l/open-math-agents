@@ -59,11 +59,11 @@ theorem A177431_expLog (b : ℕ → ℚ) :
       (b 1 ^ 4 + 6 * b 1 ^ 2 * b 2 + 3 * b 2 ^ 2 + 8 * b 1 * b 3 + 6 * b 4) / 24 := by
   unfold expLog
   generalize hfdef : (mk fun n => if n = 0 then (0 : ℚ) else b n / n) = f
-  have hf0 : coeff 0 f = 0 := by rw [← hfdef, coeff_mk]; simp
-  have hf1 : coeff 1 f = b 1 := by rw [← hfdef, coeff_mk]; simp
-  have hf2 : coeff 2 f = b 2 / 2 := by rw [← hfdef, coeff_mk]; simp
-  have hf3 : coeff 3 f = b 3 / 3 := by rw [← hfdef, coeff_mk]; simp
-  have hf4 : coeff 4 f = b 4 / 4 := by rw [← hfdef, coeff_mk]; simp
+  have hf0 : coeff 0 f = 0 := by simp [← hfdef]
+  have hf1 : coeff 1 f = b 1 := by simp [← hfdef]
+  have hf2 : coeff 2 f = b 2 / 2 := by simp [← hfdef]
+  have hf3 : coeff 3 f = b 3 / 3 := by simp [← hfdef]
+  have hf4 : coeff 4 f = b 4 / 4 := by simp [← hfdef]
   have hc : constantCoeff f = 0 := by rw [← coeff_zero_eq_constantCoeff_apply]; exact hf0
   obtain ⟨p20, p21, p22, p23, p24⟩ := A177431_mul f f hf0
   obtain ⟨p30, p31, p32, p33, p34⟩ := A177431_mul f (f * f) hf0
@@ -74,30 +74,14 @@ theorem A177431_expLog (b : ℕ → ℚ) :
   simp only [hf0, hf1, hf2, hf3, hf4, mul_zero, add_zero] at p21 p22 p23 p24
   simp only [p20, p21, p22, p23, hf1, hf2, hf3, hf4, mul_zero, add_zero] at p31 p32 p33 p34
   simp only [p30, p31, p32, p33, hf1, hf2, hf3, hf4, mul_zero, add_zero] at p41 p42 p43 p44
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · rw [A177431_coeff_subst f hc]
-    simp only [Finset.sum_range_succ, Finset.sum_range_zero, pow_zero, pow_one, coeff_one, hf1]
-    norm_num [Nat.factorial]
-  · rw [A177431_coeff_subst f hc]
-    simp only [Finset.sum_range_succ, Finset.sum_range_zero, pow_zero, pow_one, coeff_one, hf2,
-      e2, p22]
-    norm_num [Nat.factorial]
-    ring
-  · rw [A177431_coeff_subst f hc]
-    simp only [Finset.sum_range_succ, Finset.sum_range_zero, pow_zero, pow_one, coeff_one, hf3,
-      e2, e3, p23, p33]
-    norm_num [Nat.factorial]
-    ring
-  · rw [A177431_coeff_subst f hc]
-    simp only [Finset.sum_range_succ, Finset.sum_range_zero, pow_zero, pow_one, coeff_one, hf4,
-      e2, e3, e4, p24, p34, p44]
-    norm_num [Nat.factorial]
-    ring
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> rw [A177431_coeff_subst f hc] <;>
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero, pow_zero, pow_one, coeff_one, hf1,
+      hf2, hf3, hf4, e2, e3, e4, p22, p23, p33, p24, p34, p44] <;>
+    norm_num [Nat.factorial] <;> ring
 
 theorem A177431_a1 : a 1 = 1 := by
-  rw [show a 1 = sInf _ from a.eq_2 0]
-  apply IsLeast.csInf_eq
-  constructor
+  rw [a.eq_2 0]
+  refine IsLeast.csInf_eq ⟨?_, ?_⟩
   · refine ⟨?_, 1, ?_⟩
     · rw [a.eq_1]; norm_num
     · rw [(A177431_expLog _).1]; simp
@@ -105,9 +89,8 @@ theorem A177431_a1 : a 1 = 1 := by
     rw [a.eq_1] at hm; omega
 
 theorem A177431_a2 : a 2 = 3 := by
-  rw [show a 2 = sInf _ from a.eq_2 1]
-  apply IsLeast.csInf_eq
-  constructor
+  rw [a.eq_2 1]
+  refine IsLeast.csInf_eq ⟨?_, ?_⟩
   · refine ⟨?_, 5, ?_⟩
     · rw [A177431_a1]; norm_num
     · rw [(A177431_expLog _).2.1]; simp [A177431_a1]; norm_num
@@ -123,9 +106,8 @@ theorem A177431_a2 : a 2 = 3 := by
     omega
 
 theorem A177431_a3 : a 3 = 4 := by
-  rw [show a 3 = sInf _ from a.eq_2 2]
-  apply IsLeast.csInf_eq
-  constructor
+  rw [a.eq_2 2]
+  refine IsLeast.csInf_eq ⟨?_, ?_⟩
   · refine ⟨?_, 10, ?_⟩
     · rw [A177431_a2]; norm_num
     · rw [(A177431_expLog _).2.2.1]; simp [A177431_a1, A177431_a2]; norm_num
@@ -133,24 +115,18 @@ theorem A177431_a3 : a 3 = 4 := by
     rw [A177431_a2] at hm; omega
 
 theorem A177431_a4 : a 4 = 5 := by
-  rw [show a 4 = sInf _ from a.eq_2 3]
-  apply IsLeast.csInf_eq
-  constructor
+  rw [a.eq_2 3]
+  refine IsLeast.csInf_eq ⟨?_, ?_⟩
   · refine ⟨?_, 24, ?_⟩
     · rw [A177431_a3]; norm_num
     · rw [(A177431_expLog _).2.2.2]; simp [A177431_a1, A177431_a2, A177431_a3]; norm_num
   · rintro m ⟨hm, -⟩
     rw [A177431_a3] at hm; omega
 
-theorem A177431_pow9 (i : ℕ) : (9 : ℤ) ^ i % 8 = 1 := by
+theorem A177431_pow (i : ℕ) : (9 : ℤ) ^ i % 8 = 1 ∧ (25 : ℤ) ^ i % 8 = 1 := by
   induction i with
-  | zero => rfl
-  | succ k ih => rw [pow_succ]; omega
-
-theorem A177431_pow25 (i : ℕ) : (25 : ℤ) ^ i % 8 = 1 := by
-  induction i with
-  | zero => rfl
-  | succ k ih => rw [pow_succ]; omega
+  | zero => norm_num
+  | succ k ih => rw [pow_succ, pow_succ]; omega
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a177431.main := by
   intro m h
@@ -186,10 +162,10 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a177431.main := by
       rw [← hz4]; ring
     exact_mod_cast e'
   have h3 : (3 : ℤ) ^ (2 * i + 1) % 8 = 3 := by
-    have := A177431_pow9 i
+    have := (A177431_pow i).1
     rw [pow_succ, pow_mul]; norm_num; omega
   have h5 : (5 : ℤ) ^ (2 * i + 1) % 8 = 5 := by
-    have := A177431_pow25 i
+    have := (A177431_pow i).2
     rw [pow_succ, pow_mul]; norm_num; omega
   generalize (3 : ℤ) ^ (2 * i + 1) = x at e h3
   generalize (5 : ℤ) ^ (2 * i + 1) = y at e h5

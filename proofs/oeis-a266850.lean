@@ -47,16 +47,10 @@ lemma R (n : ℕ) (hn : 5 < n) : (a n : ℤ) = 21 * a (n - 2) - 84 * a (n - 4) +
 theorem OMA.solution : type_of% @OMA.S_oeis_a266850.main := by
   refine ⟨R, ?_⟩
   have v : a 0 = 1 ∧ a 1 = 6 ∧ a 2 = 4 ∧ a 3 = 123 ∧ a 4 = 16 ∧ a 5 = 2031 := by decide
-  set F := mk fun n => (a n : ℤ)
-  rw [show F * ((1 - X) * (1 + X) * (1 - 2 * X) * (1 + 2 * X) * (1 - 4 * X) * (1 + 4 * X)) =
-      F - (21 : ℤ) • (F * X ^ 2) + (84 : ℤ) • (F * X ^ 4) - (64 : ℤ) • (F * X ^ 6) by
-      simp only [zsmul_eq_mul]; push_cast; ring,
-    show (1 + 6 * X - 17 * X ^ 2 - 3 * X ^ 3 + 16 * X ^ 4 - 48 * X ^ 5 : ℤ⟦X⟧) =
-      X ^ 0 + (6 : ℤ) • X ^ 1 - (17 : ℤ) • X ^ 2 - (3 : ℤ) • X ^ 3 + (16 : ℤ) • X ^ 4 - (48 : ℤ) • X ^ 5 by
-      simp only [zsmul_eq_mul]; push_cast; ring]
+  rw [show (((1 - X) * (1 + X) * (1 - 2 * X) * (1 + 2 * X) * (1 - 4 * X) * (1 + 4 * X)) : ℤ⟦X⟧) = 1 - 21 * X ^ 2 + 84 * X ^ 4 - 64 * X ^ 6 by ring, show (1 + 6 * X - 17 * X ^ 2 - 3 * X ^ 3 + 16 * X ^ 4 - 48 * X ^ 5 : ℤ⟦X⟧) = X ^ 0 + 6 * X ^ 1 - 17 * X ^ 2 - 3 * X ^ 3 + 16 * X ^ 4 - 48 * X ^ 5 by ring]
   ext n
-  simp only [map_add, map_sub, map_zsmul, coeff_mul_X_pow', F, coeff_mk, coeff_X_pow, smul_eq_mul]
+  simp [mul_add, mul_sub, ← mul_assoc, coeff_mul_X_pow', coeff_X, coeff_C, ← map_ofNat (C : ℤ →+* _), -eq_intCast, -pow_one]
   rcases Nat.lt_or_ge n 6 with h | h
-  · interval_cases n <;> simp [v.1, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2.1, v.2.2.2.2.2]
+  · interval_cases n <;> simp [v]
   · have := R n (by omega)
     split_ifs <;> first | omega | linarith

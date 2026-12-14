@@ -1,4 +1,5 @@
 import OMAStatements.S_oeis_a056862
+open Finset Nat Polynomial
 
 -- Problem: A056862: Triangle T(n,k) is the number of restricted growth strings (RGS) of set partitions of {1..n} that have a decrease at index k (1<=k<n)
 -- Upstream: statements/oeis-a056862.lean (declaration OMA.S_oeis_a056862.main)
@@ -26,7 +27,7 @@ noncomputable def L : ℕ[X] →ₗ[ℕ] ℕ :=
 
 lemma L_monomial (j a : ℕ) : L (monomial j a) = a * Nat.bell j := by
   unfold L
-  rw [Polynomial.lsum_apply, Polynomial.sum_monomial_index]
+  rw [lsum_apply, sum_monomial_index]
   · simp [mul_comm]
   · simp
 
@@ -34,13 +35,13 @@ lemma L_X_mul (p : ℕ[X]) : L (X * p) = L (p.comp (X + 1)) := by
   refine Polynomial.induction_on' p (fun p q hp hq => ?_) (fun n a => ?_)
   · rw [mul_add, add_comp, map_add, map_add, hp, hq]
   · rw [X_mul_monomial, L_monomial, monomial_comp, ← smul_eq_C_mul, map_smul,
-      add_comm (X : ℕ[X]) 1, add_pow, map_sum, Nat.bell_succ, smul_eq_mul,
-      ← Nat.range_succ_eq_Iic]
+      add_comm (X : ℕ[X]) 1, add_pow, map_sum, bell_succ, smul_eq_mul,
+      ← range_succ_eq_Iic]
     congr 1
-    refine Finset.sum_congr rfl fun m _ => ?_
+    refine sum_congr rfl fun m _ => ?_
     have h : (1 : ℕ[X]) ^ m * X ^ (n - m) * (n.choose m : ℕ[X]) =
         monomial (n - m) (n.choose m) := by
-      rw [one_pow, one_mul, ← C_eq_natCast, mul_comm, C_mul_X_pow_eq_monomial, Nat.cast_id]
+      rw [one_pow, one_mul, ← C_eq_natCast, mul_comm, C_mul_X_pow_eq_monomial, cast_id]
     rw [h, L_monomial]
 
 noncomputable def G (r m : ℕ) : ℕ := L ((X + C m) ^ r)
@@ -79,7 +80,7 @@ lemma Tr_iter (r : ℕ) : ∀ m, Tr^[r] (fun _ => 1) m = G r m := by
 /-- The restricted growth strings of length `n`, built letter by letter. -/
 def R : (n : ℕ) → Finset (Fin n → ℕ)
   | 0 => {fun _ => 0}
-  | n + 1 => ((R n).sigma fun s => Finset.Icc 1 (Finset.univ.sup s + 1)).image
+  | n + 1 => ((R n).sigma fun s => Finset.Icc 1 (univ.sup s + 1)).image
       fun p => (Fin.snoc p.1 p.2 : Fin (n + 1) → ℕ)
 
 lemma sc {n : ℕ} (t : Fin n → ℕ) (v : ℕ) (i : Fin n) :
@@ -92,7 +93,7 @@ lemma sk {n : ℕ} (t : Fin n → ℕ) (v k : ℕ) (h : k < n) :
     (Fin.snoc t v : Fin (n + 1) → ℕ) ⟨k, by omega⟩ = t ⟨k, h⟩ := sc t v ⟨k, h⟩
 
 lemma sup_snoc {n : ℕ} (t : Fin n → ℕ) (v : ℕ) :
-    Finset.univ.sup (Fin.snoc t v : Fin (n + 1) → ℕ) = max (Finset.univ.sup t) v := by
+    univ.sup (Fin.snoc t v : Fin (n + 1) → ℕ) = max (univ.sup t) v := by
   apply le_antisymm
   · apply Finset.sup_le
     intro j _
@@ -100,15 +101,15 @@ lemma sup_snoc {n : ℕ} (t : Fin n → ℕ) (v : ℕ) :
     · rw [sl]
       exact le_max_right _ _
     · rw [sc]
-      exact le_trans (Finset.le_sup (f := t) (Finset.mem_univ i)) (le_max_left _ _)
+      exact le_trans (le_sup (f := t) (mem_univ i)) (le_max_left _ _)
   · apply max_le
     · apply Finset.sup_le
       intro i _
-      have h := Finset.le_sup (f := (Fin.snoc t v : Fin (n + 1) → ℕ))
-        (Finset.mem_univ i.castSucc)
+      have h := le_sup (f := (Fin.snoc t v : Fin (n + 1) → ℕ))
+        (mem_univ i.castSucc)
       rwa [sc] at h
-    · have h := Finset.le_sup (f := (Fin.snoc t v : Fin (n + 1) → ℕ))
-        (Finset.mem_univ (Fin.last n))
+    · have h := le_sup (f := (Fin.snoc t v : Fin (n + 1) → ℕ))
+        (mem_univ (Fin.last n))
       rwa [sl] at h
 
 lemma sup_Iio_castSucc {n : ℕ} (t : Fin n → ℕ) (v : ℕ) (i : Fin n) :
@@ -116,42 +117,42 @@ lemma sup_Iio_castSucc {n : ℕ} (t : Fin n → ℕ) (v : ℕ) (i : Fin n) :
   apply le_antisymm
   · apply Finset.sup_le
     intro j hj
-    have h0 : j < i.castSucc := Finset.mem_Iio.mp hj
+    have h0 : j < i.castSucc := mem_Iio.mp hj
     have h1 : (j : ℕ) < (i : ℕ) := h0
     have h2 := i.isLt
     have hj' : j = (⟨j, by omega⟩ : Fin n).castSucc := Fin.ext rfl
     rw [hj', sc]
-    exact Finset.le_sup (f := t) (Finset.mem_Iio.mpr (Fin.lt_def.mpr h1))
+    exact le_sup (f := t) (mem_Iio.mpr (Fin.lt_def.mpr h1))
   · apply Finset.sup_le
     intro j hj
-    have h1 : j < i := Finset.mem_Iio.mp hj
-    have h := Finset.le_sup (f := (Fin.snoc t v : Fin (n + 1) → ℕ))
+    have h1 : j < i := mem_Iio.mp hj
+    have h := le_sup (f := (Fin.snoc t v : Fin (n + 1) → ℕ))
       (show j.castSucc ∈ Finset.Iio i.castSucc from
-        Finset.mem_Iio.mpr (Fin.castSucc_lt_castSucc_iff.mpr h1))
+        mem_Iio.mpr (Fin.castSucc_lt_castSucc_iff.mpr h1))
     rwa [sc] at h
 
 lemma sup_Iio_last {n : ℕ} (t : Fin n → ℕ) (v : ℕ) :
-    (Finset.Iio (Fin.last n)).sup (Fin.snoc t v : Fin (n + 1) → ℕ) = Finset.univ.sup t := by
+    (Finset.Iio (Fin.last n)).sup (Fin.snoc t v : Fin (n + 1) → ℕ) = univ.sup t := by
   apply le_antisymm
   · apply Finset.sup_le
     intro j hj
-    have h0 : j < Fin.last n := Finset.mem_Iio.mp hj
+    have h0 : j < Fin.last n := mem_Iio.mp hj
     have h1 : (j : ℕ) < n := h0
     have hj' : j = (⟨j, h1⟩ : Fin n).castSucc := Fin.ext rfl
     rw [hj', sc]
-    exact Finset.le_sup (f := t) (Finset.mem_univ _)
+    exact le_sup (f := t) (mem_univ _)
   · apply Finset.sup_le
     intro j _
-    have h := Finset.le_sup (f := (Fin.snoc t v : Fin (n + 1) → ℕ))
-      (show j.castSucc ∈ Finset.Iio (Fin.last n) from Finset.mem_Iio.mpr (Fin.castSucc_lt_last j))
+    have h := le_sup (f := (Fin.snoc t v : Fin (n + 1) → ℕ))
+      (show j.castSucc ∈ Finset.Iio (Fin.last n) from mem_Iio.mpr (Fin.castSucc_lt_last j))
     rwa [sc] at h
 
 lemma isRGS_snoc {n : ℕ} (t : Fin n → ℕ) (v : ℕ) :
     IsRGS (Fin.snoc t v : Fin (n + 1) → ℕ) ↔
-      IsRGS t ∧ v ∈ Finset.Icc 1 (Finset.univ.sup t + 1) := by
+      IsRGS t ∧ v ∈ Finset.Icc 1 (univ.sup t + 1) := by
   unfold IsRGS
   rw [Fin.forall_fin_succ']
-  simp only [sc, sl, sup_Iio_castSucc, sup_Iio_last, Finset.mem_Icc]
+  simp only [sc, sl, sup_Iio_castSucc, sup_Iio_last, mem_Icc]
   refine and_congr Iff.rfl (and_congr Iff.rfl ?_)
   omega
 
@@ -160,7 +161,7 @@ lemma mem_R : ∀ (n : ℕ) (s : Fin n → ℕ), s ∈ R n ↔ IsRGS s := by
   induction n with
   | zero =>
     intro s
-    rw [R, Finset.mem_singleton]
+    rw [R, mem_singleton]
     constructor
     · intro _ i
       exact i.elim0
@@ -171,20 +172,20 @@ lemma mem_R : ∀ (n : ℕ) (s : Fin n → ℕ), s ∈ R n ↔ IsRGS s := by
     intro s
     have e : (Fin.snoc (Fin.init s) (s (Fin.last n)) : Fin (n + 1) → ℕ) = s :=
       Fin.snoc_init_self s
-    rw [R, Finset.mem_image]
+    rw [R, mem_image]
     constructor
     · rintro ⟨p, hp, rfl⟩
-      rw [Finset.mem_sigma] at hp
+      rw [mem_sigma] at hp
       exact (isRGS_snoc _ _).mpr ⟨(ih _).mp hp.1, hp.2⟩
     · intro h
       have h' := (isRGS_snoc (Fin.init s) (s (Fin.last n))).mp (by rw [e]; exact h)
       exact ⟨⟨Fin.init s, s (Fin.last n)⟩,
-        Finset.mem_sigma.mpr ⟨(ih _).mpr h'.1, h'.2⟩, e⟩
+        mem_sigma.mpr ⟨(ih _).mpr h'.1, h'.2⟩, e⟩
 
 lemma sum_R_succ (n : ℕ) (g : (Fin (n + 1) → ℕ) → ℕ) :
     ∑ s ∈ R (n + 1), g s =
-      ∑ t ∈ R n, ∑ v ∈ Finset.Icc 1 (Finset.univ.sup t + 1), g (Fin.snoc t v) := by
-  rw [R, Finset.sum_image, Finset.sum_sigma]
+      ∑ t ∈ R n, ∑ v ∈ Finset.Icc 1 (univ.sup t + 1), g (Fin.snoc t v) := by
+  rw [R, sum_image, sum_sigma]
   rintro ⟨a, b⟩ _ ⟨c, d⟩ _ h
   have h0 : (Fin.snoc a b : Fin (n + 1) → ℕ) = Fin.snoc c d := h
   have h1 : a = c := by
@@ -201,13 +202,13 @@ lemma sum_R_succ (n : ℕ) (g : (Fin (n + 1) → ℕ) → ℕ) :
 lemma sum_sup_step (M : ℕ) (f : ℕ → ℕ) :
     ∑ v ∈ Finset.Icc 1 (M + 1), f (max M v) = Tr f M := by
   have h : ∑ v ∈ Finset.Icc 1 M, f (max M v) = ∑ v ∈ Finset.Icc 1 M, f M :=
-    Finset.sum_congr rfl fun v hv => by rw [max_eq_left (Finset.mem_Icc.mp hv).2]
-  rw [Finset.sum_Icc_succ_top (by omega), h, Finset.sum_const, Nat.card_Icc,
-    max_eq_right (Nat.le_succ M)]
+    sum_congr rfl fun v hv => by rw [max_eq_left (mem_Icc.mp hv).2]
+  rw [sum_Icc_succ_top (by omega), h, sum_const, card_Icc,
+    max_eq_right (le_succ M)]
   show _ = M * f M + f (M + 1)
   simp
 
-lemma Q (n : ℕ) : ∀ h : ℕ → ℕ, ∑ s ∈ R n, h (Finset.univ.sup s) = Tr^[n] h 0 := by
+lemma Q (n : ℕ) : ∀ h : ℕ → ℕ, ∑ s ∈ R n, h (univ.sup s) = Tr^[n] h 0 := by
   induction n with
   | zero =>
     intro h
@@ -215,19 +216,19 @@ lemma Q (n : ℕ) : ∀ h : ℕ → ℕ, ∑ s ∈ R n, h (Finset.univ.sup s) = 
   | succ n ih =>
     intro h
     rw [sum_R_succ, Function.iterate_succ_apply, ← ih]
-    refine Finset.sum_congr rfl fun t _ => ?_
+    refine sum_congr rfl fun t _ => ?_
     simp only [sup_snoc]
     exact sum_sup_step _ _
 
 /-- Sum of `f (max s)` over the strings of length `n` with `s_3 > s_4`. -/
 def Dn (n : ℕ) (h : 4 ≤ n) (f : ℕ → ℕ) : ℕ :=
-  ∑ s ∈ R n, if s ⟨3, by omega⟩ < s ⟨2, by omega⟩ then f (Finset.univ.sup s) else 0
+  ∑ s ∈ R n, if s ⟨3, by omega⟩ < s ⟨2, by omega⟩ then f (univ.sup s) else 0
 
 lemma Dn_succ (n : ℕ) (h : 4 ≤ n) (f : ℕ → ℕ) :
     Dn (n + 1) (by omega) f = Dn n h (Tr f) := by
   unfold Dn
   rw [sum_R_succ]
-  refine Finset.sum_congr rfl fun t _ => ?_
+  refine sum_congr rfl fun t _ => ?_
   simp only [sk t _ 3 (by omega), sk t _ 2 (by omega), sup_snoc]
   by_cases hc : t ⟨3, by omega⟩ < t ⟨2, by omega⟩
   · simp only [if_pos hc]
@@ -248,30 +249,30 @@ lemma Dn_eq (r : ℕ) : ∀ f : ℕ → ℕ,
 
 lemma D_base (f : ℕ → ℕ) : Dn 4 (le_refl 4) f = 2 * f 2 + 2 * f 3 := by
   have e1 : Dn 4 (le_refl 4) f = ∑ s ∈ R (3 + 1),
-      (if s (Fin.last 3) < s (Fin.last 2).castSucc then f (Finset.univ.sup s) else 0) := rfl
+      (if s (Fin.last 3) < s (Fin.last 2).castSucc then f (univ.sup s) else 0) := rfl
   have A : ∀ M a : ℕ, a ≤ M →
       ∑ v ∈ Finset.Icc 1 (M + 1), (if v < a then f (max M v) else 0) = (a - 1) * f M := by
     intro M a ha
     have e : (Finset.Icc 1 (M + 1)).filter (fun v => v < a) = Finset.Ico 1 a := by
       ext v
-      simp only [Finset.mem_filter, Finset.mem_Icc, Finset.mem_Ico]
+      simp only [mem_filter, mem_Icc, mem_Ico]
       omega
     have h : ∑ v ∈ Finset.Ico 1 a, f (max M v) = ∑ v ∈ Finset.Ico 1 a, f M :=
-      Finset.sum_congr rfl fun v hv => by
-        have h3 := (Finset.mem_Ico.mp hv).2
+      sum_congr rfl fun v hv => by
+        have h3 := (mem_Ico.mp hv).2
         rw [max_eq_left (by omega)]
-    rw [← Finset.sum_filter, e, h, Finset.sum_const, Nat.card_Ico, smul_eq_mul]
+    rw [← sum_filter, e, h, sum_const, card_Ico, smul_eq_mul]
   have Bm : ∀ M : ℕ, ∑ v ∈ Finset.Icc 1 (M + 1), (v - 1) * f (max M v) =
       (∑ v ∈ Finset.Icc 1 M, (v - 1)) * f M + M * f (M + 1) := by
     intro M
     have h : ∑ v ∈ Finset.Icc 1 M, (v - 1) * f (max M v) =
         ∑ v ∈ Finset.Icc 1 M, (v - 1) * f M :=
-      Finset.sum_congr rfl fun v hv => by rw [max_eq_left (Finset.mem_Icc.mp hv).2]
-    rw [Finset.sum_Icc_succ_top (by omega), h, Finset.sum_mul, max_eq_right (Nat.le_succ M)]
+      sum_congr rfl fun v hv => by rw [max_eq_left (mem_Icc.mp hv).2]
+    rw [sum_Icc_succ_top (by omega), h, sum_mul, max_eq_right (le_succ M)]
     simp
   rw [e1, sum_R_succ]
   simp only [sl, sc, sup_snoc]
-  rw [Finset.sum_congr rfl (fun t _ => A _ _ (Finset.le_sup (f := t) (Finset.mem_univ _)))]
+  rw [sum_congr rfl (fun t _ => A _ _ (le_sup (f := t) (mem_univ _)))]
   rw [sum_R_succ]
   simp only [sl, sup_snoc, Bm]
   refine (Q 2 (fun M => (∑ v ∈ Finset.Icc 1 M, (v - 1)) * f M + M * f (M + 1))).trans ?_
@@ -286,14 +287,14 @@ lemma T_eq (n : ℕ) (h : 4 ≤ n) : T n 3 = Dn n h (fun _ => 1) := by
       ∃ i j : Fin n, (i : ℕ) + 1 = 3 ∧ (j : ℕ) = 3 ∧ s j < s i} =
       ((R n).filter fun s => s ⟨3, by omega⟩ < s ⟨2, by omega⟩ : Finset (Fin n → ℕ)) := by
     ext s
-    simp only [Set.mem_setOf_eq, Finset.coe_filter, mem_R]
+    simp only [Set.mem_setOf_eq, coe_filter, mem_R]
     refine and_congr Iff.rfl ⟨?_, fun hs => ⟨⟨2, by omega⟩, ⟨3, by omega⟩, rfl, rfl, hs⟩⟩
     rintro ⟨i, j, hi, hj, hs⟩
     have hi' : i = ⟨2, by omega⟩ := Fin.ext (by show (i : ℕ) = 2; omega)
     have hj' : j = ⟨3, by omega⟩ := Fin.ext (by show (j : ℕ) = 3; omega)
     rw [hi', hj'] at hs
     exact hs
-  rw [e, Set.ncard_coe_finset, Finset.card_filter]
+  rw [e, Set.ncard_coe_finset, card_filter]
 
 end OMA.P056862
 

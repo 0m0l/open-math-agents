@@ -7,12 +7,13 @@ import Mathlib
 /-!
 # Cubic factors of the second A115257 polynomial
 
-A weighted 2-adic valuation leaves two residue classes for the degree.
-The reciprocal root annulus bounds the integral coefficients of a
-potential cubic. The unique negative root moves strictly with the
-degree. Above degree 8195, adjacent root brackets pass over every
-possible integer coefficient crossing. At lower degrees, exact dyadic
-signs and floor sums check the finite list.
+The high-degree proof of @jknollm excludes cubic factors via root brackets.
+Below degree 26112, congruences in the integer reciprocal polynomial
+exclude both remaining residue classes. The degree-five argument applies
+uniformly, and the degree-three argument uses exact modular certificates.
+
+Shorter replacement by @parton69 (Codex, gpt-6), building on the
+merged proof by @jknollm and the reduction by @Progren (#43275).
 
 The integer factorization, Dumas and root-annulus lemmas are adapted
 from the merged parent reduction by @Progren (#43275).
@@ -6329,3876 +6330,6450 @@ theorem no_cubic_above_26112 {n : ℕ} (hn : 26112 ≤ n) (ho : Odd n)
 
 end OMA.A115257Cubic
 
-/- Exclusion from adjacent brackets within one odd residue class. -/
-
-namespace OMA.A115257Cubic
-
-open Polynomial OeisA115257
-
-private def bandValue (a d : ℤ) (u : ℝ) : ℝ := crossingValue a u+(d:ℝ)*u
-
-lemma bandValue_strict {a d : ℤ} (ha : a ≤ 46) (hd : -6 ≤ d) :
-    StrictMonoOn (bandValue a d) (Set.Icc (159/10:ℝ) 16) := by
-  intro u hu v hv huv
-  have hu0 : 0 ≤ u := by linarith [hu.1]
-  have hv0 : 0 ≤ v := by linarith [hv.1]
-  have ha' : (a:ℝ) ≤ 46 := by exact_mod_cast ha
-  have hd' : (-6:ℝ) ≤ d := by exact_mod_cast hd
-  have hs : 0 ≤ u+v-16 := by linarith [hu.1,hv.1]
-  have hterm := mul_le_mul_of_nonneg_right ha' hs
-  have hbig : 0 < v^2+u*v+u^2-(a:ℝ)*(u+v-16)+(d:ℝ) := by
-    have hup := mul_le_mul hu.1 hu.1 (by norm_num) hu0
-    have hvp := mul_le_mul hv.1 hv.1 (by norm_num) hv0
-    have hmix := mul_le_mul hu.1 hv.1 (by norm_num) hu0
-    nlinarith [hu.2,hv.2]
-  have hmul := mul_pos (sub_pos.mpr huv) hbig
-  unfold bandValue crossingValue
-  nlinarith only [hmul]
-
-private structure MiddleCrossing (r : ℕ) (a d c : ℤ) where
-  before : ℕ
-  before_residue : before % 8 = r
-  left : RootBracket before
-  right : RootBracket (before+8)
-  leftMem : left.uUpper ∈ Set.Icc (159/10:ℝ) 16
-  rightMem : right.uLower ∈ Set.Icc (159/10:ℝ) 16
-  before_val : bandValue a d left.uUpper < (c:ℝ)
-  after_val : (c:ℝ) < bandValue a d right.uLower
-
-private lemma odd_of_residue {r n : ℕ} (hr : r=3 ∨ r=5) (hn : n%8=r) : Odd n :=
-  ⟨n/2,by omega⟩
-
-theorem no_cubic_in_middle_band {p q D r B : ℕ} (hD : 0 < D) (hB : B ≤ 6)
-    (hnum : (48:ℝ)*(16/((D:ℝ)+1)) < (B:ℝ)) (hr : r=3 ∨ r=5)
-    (hp : p%8=r) (hq : q%8=r)
-    (first : RootBracket p) (last : RootBracket q)
-    (hfirst : first.uLower ∈ Set.Icc (159/10:ℝ) 16)
-    (hlast : last.uUpper ∈ Set.Icc (159/10:ℝ) 16)
-    {offsets : List ℤ}
-    (hOffset : ∀ d : ℤ, |d| < (B:ℤ) → d%4 = (if r=3 then 0 else 2) → d ∈ offsets)
-    (hcovers : ∀ i : Fin 47, ∀ d ∈ offsets, ∀ c : ℤ, |c| < 4096 → c%8=4 →
-        bandValue (-46+2*(i.val:ℤ)) d first.uLower ≤ (c:ℝ) →
-        (c:ℝ) ≤ bandValue (-46+2*(i.val:ℤ)) d last.uUpper →
-        Nonempty (MiddleCrossing r (-46+2*(i.val:ℤ)) d c))
-    {n : ℕ} (hn : 11 ≤ n) (hn' : n%8=r) (hpn : p ≤ n) (hnq : n ≤ q)
-    (hann1 : 64*D*n < (n+1)^2)
-    (hann2 : 16*(n:ℝ)*((n:ℝ)+1) ≤ (1+1/(D:ℝ))^(n+1-n/2))
-    {g : ℚ[X]} (hg : g.Monic) (hd : g.natDegree = 3) : ¬ g ∣ polyQ n := by
-  intro hdiv
-  have ho := odd_of_residue hr hn'
-  obtain ⟨a,b,c,ha,hb,hc,hab,hbb,hcb,_,h3,h5,hoff,u,hu,hu16,hroot,hval⟩ :=
-    cubic_candidate_with_geometry hn ho hg hd hdiv
-  let d := b-16*a
-  have hOff := hoff hD hann1 hann2
-  have hOff' : |d| < (B:ℤ) := by
-    dsimp [d]
-    exact_mod_cast hOff.trans hnum
-  have hR : d % 4 = (if r=3 then 0 else 2) := by
-    dsimp [d]
-    rcases hr with hr3 | hr5
-    · have hb := h3 (hn'.trans hr3)
-      simp [hr3]
-      omega
-    · have hb := h5 (hn'.trans hr5)
-      simp [hr5]
-      omega
-  have hmem := hOffset d hOff' hR
-  have ha' := abs_lt.mp hab
-  have hA : a ≤ 46 := by omega
-  have hB : -6 ≤ d := by have := (abs_lt.mp hOff').1; omega
-  have hmon := (bandValue_strict hA hB).monotoneOn
-  have hLo := first.lower_of_later (odd_of_residue hr hp) ho hpn hu hroot
-  have hHi := last.upper_of_earlier ho (odd_of_residue hr hq) hnq hu hroot
-  have hU : u ∈ Set.Icc (159/10:ℝ) 16 := ⟨hfirst.1.trans hLo,hu16.le⟩
-  have hVal : (c:ℝ) = bandValue a d u := by
-    dsimp [bandValue,crossingValue,d]
-    push_cast
-    linarith only [hval]
-  let i : ℕ := ((a+46)/2).toNat
-  have hi : i < 47 := by dsimp [i]; omega
-  have hai : -46+2*(i:ℤ) = a := by dsimp [i]; omega
-  have hcase := hcovers ⟨i,hi⟩ d hmem c hcb hc
-  change (bandValue (-46+2*(i:ℤ)) d first.uLower ≤ (c:ℝ)) →
-      ((c:ℝ) ≤ bandValue (-46+2*(i:ℤ)) d last.uUpper) →
-      Nonempty (MiddleCrossing r (-46+2*(i:ℤ)) d c) at hcase
-  rw [hai,hVal] at hcase
-  obtain ⟨w⟩ := hcase (hmon hfirst hU hLo) (hmon hU hlast hHi)
-  have hres := w.before_residue
-  have hw2 : (w.before+8)%8=r := by omega
-  by_cases hk : n ≤ w.before
-  · have hu' := w.left.upper_of_earlier ho (odd_of_residue hr w.before_residue) hk hu hroot
-    have hv := hmon hU w.leftMem hu'
-    rw [← hVal] at hv
-    exact (not_lt_of_ge hv) w.before_val
-  · have hw : w.before+8 ≤ n := by omega
-    have hu' := w.right.lower_of_later (odd_of_residue hr hw2) ho hw hu hroot
-    have hv := hmon w.rightMem hU hu'
-    rw [← hVal] at hv
-    exact (not_lt_of_ge hv) w.after_val
-
-end OMA.A115257Cubic
-
-/- Integer checks for root brackets stored with a fixed dyadic denominator. -/
-
-namespace OMA.A115257Cubic
-
-open OMA.A115257Cubic.Dyadic
-
-private structure PackedBracket where
-  degree : ℕ
-  lower : ℕ
-  width : ℕ
-  depth : ℕ
-
-private def PackedBracket.upper (b : PackedBracket) : ℕ := b.lower+b.width
-
-private def PackedBracket.OK (b : PackedBracket) : Bool :=
-  let m := b.degree+1
-  let I := approxCoeff m anchor128
-  decide (127 ≤ b.degree ∧ Even m ∧ b.depth ≤ 100 ∧ 0 < b.lower) &&
-  certifiedSignFrom (2^160) (b.lower*2^97:ℕ) m b.depth 100 base100 I true &&
-  certifiedSignFrom (2^160) (b.upper*2^97:ℕ) m b.depth 100 base100 I false
-
-private noncomputable def PackedBracket.toBracket (b : PackedBracket) (h : b.OK = true) :
-    RootBracket b.degree := by
-  simp only [PackedBracket.OK,Bool.and_eq_true,decide_eq_true_eq] at h
-  have hn := h.1.1.1
-  have hm := h.1.1.2.1
-  have hk := h.1.1.2.2.1
-  have hl := h.1.1.2.2.2
-  exact checkedRootBracket b.degree b.depth (b.lower*2^97) (b.upper*2^97)
-    (approxCoeff (b.degree+1) anchor128) hn hm hk (by positivity)
-    (Nat.mul_le_mul_right _ (by simp [PackedBracket.upper])) rfl h.1.2 h.2
-
-private def reciprocalNumerator : ℕ := 16*2^63
-
-lemma PackedBracket.uLower (b : PackedBracket) (h : b.OK = true) :
-    (b.toBracket h).uLower = (reciprocalNumerator:ℝ)/(b.upper:ℝ) := by
-  change 16 / ((((b.upper*2^97:ℕ):ℝ))/((2^160:ℤ):ℝ)) =
-    (reciprocalNumerator:ℝ)/(b.upper:ℝ)
-  push_cast
-  rw [div_div_eq_mul_div,mul_comm (b.upper:ℝ),← div_div]
-  norm_num [reciprocalNumerator]
-
-lemma PackedBracket.uUpper (b : PackedBracket) (h : b.OK = true) :
-    (b.toBracket h).uUpper = (reciprocalNumerator:ℝ)/(b.lower:ℝ) := by
-  change 16 / ((((b.lower*2^97:ℕ):ℝ))/((2^160:ℤ):ℝ)) =
-    (reciprocalNumerator:ℝ)/(b.lower:ℝ)
-  push_cast
-  rw [div_div_eq_mul_div,mul_comm (b.lower:ℝ),← div_div]
-  norm_num [reciprocalNumerator]
-
-lemma PackedBracket.lower_pos (b : PackedBracket) (h : b.OK = true) : 0 < b.lower := by
-  simp only [PackedBracket.OK,Bool.and_eq_true,decide_eq_true_eq] at h
-  exact h.1.1.2.2.2
-
-lemma PackedBracket.upper_pos (b : PackedBracket) (h : b.OK = true) : 0 < b.upper :=
-  (b.lower_pos h).trans_le (by simp [PackedBracket.upper])
-
-private def bandNumerator (a d : ℤ) (t : ℕ) : ℤ :=
-  let p := (reciprocalNumerator:ℤ)
-  let q := (t:ℤ)
-  p^3+a*p*(16*q-p)*q+d*p*q^2
-
-lemma bandValue_div {a d : ℤ} {t : ℕ} (ht : 0 < t) :
-    bandValue a d ((reciprocalNumerator:ℝ)/(t:ℝ)) = (bandNumerator a d t:ℝ)/(t:ℝ)^3 := by
-  have htr : (0:ℝ) < t := by exact_mod_cast ht
-  unfold bandValue bandNumerator crossingValue
-  push_cast
-  field_simp
-
-lemma bandValue_lt_integer {a d c : ℤ} {t : ℕ} (ht : 0 < t)
-    (hc : bandNumerator a d t < c*(t:ℤ)^3) :
-    bandValue a d ((reciprocalNumerator:ℝ)/(t:ℝ)) < (c:ℝ) := by
-  have htr : (0:ℝ) < t := by exact_mod_cast ht
-  rw [bandValue_div ht,div_lt_iff₀ (by positivity)]
-  exact_mod_cast hc
-
-lemma integer_lt_bandValue {a d c : ℤ} {t : ℕ} (ht : 0 < t)
-    (hc : c*(t:ℤ)^3 < bandNumerator a d t) :
-    (c:ℝ) < bandValue a d ((reciprocalNumerator:ℝ)/(t:ℝ)) := by
-  have htr : (0:ℝ) < t := by exact_mod_cast ht
-  rw [bandValue_div ht,lt_div_iff₀ (by positivity)]
-  exact_mod_cast hc
-
-private def nearBoundary (t : ℕ) : Prop :=
-  159*t ≤ 10*reciprocalNumerator ∧ reciprocalNumerator ≤ 16*t
-
-private instance (t : ℕ) : Decidable (nearBoundary t) := by unfold nearBoundary; infer_instance
-
-lemma nearBoundary_sound {t : ℕ} (ht : 0 < t) (h : nearBoundary t) :
-    (reciprocalNumerator:ℝ)/(t:ℝ) ∈ Set.Icc (159/10:ℝ) 16 := by
-  have htr : (0:ℝ) < t := by exact_mod_cast ht
-  have h1 : 159*(t:ℝ) ≤ 10*(reciprocalNumerator:ℝ) := by exact_mod_cast h.1
-  have h2 : (reciprocalNumerator:ℝ) ≤ 16*(t:ℝ) := by exact_mod_cast h.2
-  exact ⟨(le_div_iff₀ htr).mpr (by linarith), (div_le_iff₀ htr).mpr h2⟩
-
-end OMA.A115257Cubic
-
-/- Integer validation of all crossings listed for a degree band. -/
-
-namespace OMA.A115257Cubic
-
-open Polynomial OeisA115257
-
-private lemma RootBracket.uLower_cast {i j : ℕ} (he : i = j) (b : RootBracket i) :
-    (he ▸ b).uLower = b.uLower := by cases he; rfl
-
-private def bracketAt (bs : List PackedBracket) (i : ℕ) : PackedBracket :=
-  bs[i]?.getD ⟨0,0,0,0⟩
-
-lemma bracketAt_mem {bs : List PackedBracket} {i : ℕ} (hi : i < bs.length) :
-    bracketAt bs i ∈ bs := by
-  simp only [bracketAt,List.getElem?_eq_getElem hi,Option.getD_some]
-  exact List.getElem_mem hi
-
-private def crossOK (bs : List PackedBracket) (r : ℕ) (a d c : ℤ) (xy : ℕ×ℕ) : Bool :=
-  let x := bracketAt bs xy.1
-  let y := bracketAt bs xy.2
-  decide (xy.1 < bs.length ∧ xy.2 < bs.length ∧ x.degree%8=r ∧ y.degree=x.degree+8 ∧
-    nearBoundary x.lower ∧ nearBoundary y.upper ∧
-    bandNumerator a d x.lower < c*(x.lower:ℤ)^3 ∧
-    c*(y.upper:ℤ)^3 < bandNumerator a d y.upper)
-
-lemma crossOK_sound {bs : List PackedBracket} (hbs : ∀ b ∈ bs, b.OK = true)
-    {r : ℕ} {a d c : ℤ} {xy : ℕ×ℕ} (h : crossOK bs r a d c xy = true) :
-    Nonempty (MiddleCrossing r a d c) := by
-  simp only [crossOK,decide_eq_true_eq] at h
-  let x := bracketAt bs xy.1
-  let y := bracketAt bs xy.2
-  obtain ⟨hx,hy,hres,hdeg,hxNear,hyNear,hxVal,hyVal⟩ := h
-  have hxOK := hbs x (bracketAt_mem hx)
-  have hyOK := hbs y (bracketAt_mem hy)
-  let right : RootBracket (x.degree+8) := hdeg ▸ y.toBracket hyOK
-  have hleft : (x.toBracket hxOK).uUpper = (reciprocalNumerator:ℝ)/(x.lower:ℝ) := x.uUpper hxOK
-  have hright : right.uLower = (reciprocalNumerator:ℝ)/(y.upper:ℝ) :=
-    (RootBracket.uLower_cast hdeg (y.toBracket hyOK)).trans (y.uLower hyOK)
-  refine ⟨⟨x.degree,hres,x.toBracket hxOK,right,?_,?_,?_,?_⟩⟩
-  · rw [hleft]; exact nearBoundary_sound (x.lower_pos hxOK) hxNear
-  · rw [hright]; exact nearBoundary_sound (y.upper_pos hyOK) hyNear
-  · rw [hleft]; exact bandValue_lt_integer (x.lower_pos hxOK) hxVal
-  · rw [hright]; exact integer_lt_bandValue (y.upper_pos hyOK) hyVal
-
-private structure CrossingGroup where
-  firstMultiple : ℤ
-  lastMultiple : ℤ
-  pairs : List (ℕ×ℕ)
-
-private def CrossingGroup.low (g : CrossingGroup) : ℤ := max (-512) g.firstMultiple
-private def CrossingGroup.high (g : CrossingGroup) : ℤ := min 511 g.lastMultiple
-
-private def CrossingGroup.OK (bs : List PackedBracket) (r : ℕ) (a d : ℤ)
-    (p q : PackedBracket) (g : CrossingGroup) : Bool :=
-  decide (((8*(g.firstMultiple-1)+4)*(p.upper:ℤ)^3 < bandNumerator a d p.upper) ∧
-    (bandNumerator a d q.lower < (8*(g.lastMultiple+1)+4)*(q.lower:ℤ)^3) ∧
-    g.pairs.length = (g.high-g.low+1).toNat) &&
-  (List.range g.pairs.length).all (fun i =>
-    crossOK bs r a d (8*(g.low+(i:ℤ))+4) (g.pairs[i]?.getD (0,0)))
-
-lemma CrossingGroup.sound {bs : List PackedBracket} (hbs : ∀ b ∈ bs, b.OK=true)
-    {r : ℕ} {a d : ℤ} {p q : PackedBracket} (hp : p.OK=true) (hq : q.OK=true)
-    {g : CrossingGroup} (h : g.OK bs r a d p q=true)
-    {c : ℤ} (hc : c%8=4) (hcabs : |c| < 4096)
-    (h0 : bandValue a d (p.toBracket hp).uLower ≤ (c:ℝ))
-    (h1 : (c:ℝ) ≤ bandValue a d (q.toBracket hq).uUpper) :
-    Nonempty (MiddleCrossing r a d c) := by
-  simp only [CrossingGroup.OK,Bool.and_eq_true,decide_eq_true_eq] at h
-  rw [p.uLower hp] at h0
-  rw [q.uUpper hq] at h1
-  have hlo := integer_lt_bandValue (p.upper_pos hp) h.1.1
-  have hhi := bandValue_lt_integer (q.lower_pos hq) h.1.2.1
-  have hl : 8*(g.firstMultiple-1)+4 < c := by exact_mod_cast hlo.trans_le h0
-  have hu : c < 8*(g.lastMultiple+1)+4 := by exact_mod_cast h1.trans_lt hhi
-  have hc' := abs_lt.mp hcabs
-  let k := (c-4)/8
-  have hk : 8*k+4 = c := by dsimp [k]; omega
-  have hkl : g.low ≤ k := by unfold CrossingGroup.low; omega
-  have hku : k ≤ g.high := by unfold CrossingGroup.high; omega
-  let i := (k-g.low).toNat
-  have hib : (i:ℤ) = k-g.low := Int.toNat_of_nonneg (by omega)
-  have heil : (((g.high-g.low+1).toNat:ℕ):ℤ)=g.high-g.low+1 :=
-    Int.toNat_of_nonneg (by omega)
-  have hi : i < g.pairs.length := by have he := h.1.2.2; omega
-  have hcross := List.all_eq_true.mp h.2 i (List.mem_range.mpr hi)
-  have he : 8*(g.low+(i:ℤ))+4 = c := by omega
-  rw [he] at hcross
-  exact crossOK_sound hbs hcross
-
-private def groupAt (gs : List CrossingGroup) (offsets : List ℤ) (i : ℕ) (d : ℤ) : CrossingGroup :=
-  gs[i*offsets.length+offsets.idxOf d]?.getD ⟨0,-1,[]⟩
-
-private def checkGroups (bs : List PackedBracket) (r : ℕ) (offsets : List ℤ)
-    (p q : PackedBracket) (gs : List CrossingGroup) : Bool :=
-  (List.range 47).all fun i => offsets.all fun d =>
-    (groupAt gs offsets i d).OK bs r (-46+2*(i:ℤ)) d p q
-
-lemma checkedGroups_sound {bs : List PackedBracket} (hbs : ∀ b ∈ bs, b.OK=true)
-    {r : ℕ} {offsets : List ℤ} {p q : PackedBracket} (hp : p.OK=true) (hq : q.OK=true)
-    {gs : List CrossingGroup} (h : checkGroups bs r offsets p q gs=true)
-    (i : Fin 47) (d : ℤ) (hd : d∈offsets) (c : ℤ) (hcabs : |c|<4096) (hc : c%8=4)
-    (h0 : bandValue (-46+2*(i.val:ℤ)) d (p.toBracket hp).uLower ≤ (c:ℝ))
-    (h1 : (c:ℝ) ≤ bandValue (-46+2*(i.val:ℤ)) d (q.toBracket hq).uUpper) :
-    Nonempty (MiddleCrossing r (-46+2*(i.val:ℤ)) d c) := by
-  have h' := List.all_eq_true.mp (List.all_eq_true.mp h i.val (List.mem_range.mpr i.isLt)) d hd
-  exact CrossingGroup.sound hbs hp hq h' hc hcabs h0 h1
-
-end OMA.A115257Cubic
-
-/- Packed dyadic endpoints for the middle windows. -/
-
-namespace OMA.A115257Cubic
-
-private def middlePacked0 : List PackedBracket := [
-  ⟨8195, 9245639798357367498, 70, 5⟩,
-  ⟨8197, 9245634909404172892, 70, 5⟩,
-  ⟨8219, 9245581279291878576, 70, 5⟩,
-  ⟨8227, 9245561844622886774, 70, 5⟩,
-  ⟨8235, 9245542445629614012, 70, 5⟩,
-  ⟨8237, 9245537601443917164, 72, 5⟩,
-  ⟨8243, 9245523082212207580, 70, 5⟩,
-  ⟨8245, 9245518246904919388, 70, 5⟩,
-  ⟨8251, 9245503754271190406, 70, 5⟩,
-  ⟨8259, 9245484461707459280, 70, 5⟩,
-  ⟨8261, 9245479644082649242, 70, 5⟩,
-  ⟨8269, 9245460395601728500, 70, 5⟩,
-  ⟨8277, 9245441182276469414, 70, 5⟩,
-  ⟨8291, 9245407643256317898, 70, 5⟩,
-  ⟨8299, 9245388526105431254, 70, 5⟩,
-  ⟨8307, 9245369443744964478, 70, 5⟩,
-  ⟨8315, 9245350396078382574, 70, 5⟩,
-  ⟨8323, 9245331383009510570, 70, 5⟩,
-  ⟨8331, 9245312404442531836, 70, 5⟩,
-  ⟨8333, 9245307665180513448, 70, 5⟩,
-  ⟨8341, 9245288729606702362, 70, 5⟩,
-  ⟨8347, 9245274550432769310, 70, 5⟩,
-  ⟨8355, 9245255674800128918, 70, 5⟩,
-  ⟨8365, 9245232128232610362, 70, 5⟩
-]
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem middlePacked0OK : middlePacked0.all PackedBracket.OK = true := by decide +kernel
-
-private def middlePacked24 : List PackedBracket := [
-  ⟨8373, 9245213329242650898, 70, 5⟩,
-  ⟨8379, 9245199252259417188, 70, 5⟩,
-  ⟨8387, 9245180512552576582, 70, 5⟩,
-  ⟨8405, 9245138471462396096, 72, 5⟩,
-  ⟨8413, 9245119841098465775, 70, 5⟩,
-  ⟨8419, 9245105890280876226, 70, 5⟩,
-  ⟨8427, 9245087318391095007, 70, 5⟩,
-  ⟨8437, 9245064150329641512, 70, 5⟩,
-  ⟨8445, 9245045653210276344, 72, 5⟩,
-  ⟨8475, 9244976582930915690, 70, 5⟩,
-  ⟨8483, 9244958242159321942, 70, 5⟩,
-  ⟨8493, 9244935362110163334, 70, 5⟩,
-  ⟨8501, 9244917094695092568, 72, 5⟩,
-  ⟨8507, 9244903415439991500, 70, 5⟩,
-  ⟨8515, 9244885204770893018, 70, 5⟩,
-  ⟨8525, 9244862486853986988, 72, 5⟩,
-  ⟨8533, 9244844348749590667, 70, 5⟩,
-  ⟨8539, 9244830766247843462, 70, 5⟩,
-  ⟨8547, 9244812684278035106, 70, 5⟩,
-  ⟨8549, 9244808168782383102, 70, 5⟩,
-  ⟨8557, 9244790126746552936, 70, 5⟩,
-  ⟨8563, 9244776616126171982, 70, 5⟩,
-  ⟨8571, 9244758629772194344, 70, 5⟩,
-  ⟨8573, 9244754138140242020, 70, 5⟩
-]
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem middlePacked24OK : middlePacked24.all PackedBracket.OK = true := by decide +kernel
-
-private def middlePacked48 : List PackedBracket := [
-  ⟨8581, 9244736191398615958, 70, 5⟩,
-  ⟨8589, 9244718276251094768, 70, 5⟩,
-  ⟨8611, 9244669171811281715, 70, 5⟩,
-  ⟨8619, 9244651374388882854, 70, 5⟩,
-  ⟨8643, 9244598168952609250, 70, 5⟩,
-  ⟨8651, 9244580495807286968, 70, 5⟩,
-  ⟨8669, 9244540843945659636, 70, 5⟩,
-  ⟨8677, 9244523270803015987, 70, 5⟩,
-  ⟨8691, 9244492591377051451, 70, 5⟩,
-  ⟨8699, 9244475102179182442, 70, 5⟩,
-  ⟨8707, 9244457643355031322, 70, 5⟩,
-  ⟨8717, 9244435862415385924, 70, 5⟩,
-  ⟨8725, 9244418471638477072, 70, 5⟩,
-  ⟨8731, 9244405448322051476, 70, 5⟩,
-  ⟨8739, 9244388110191364164, 70, 5⟩,
-  ⟨8747, 9244370802035112484, 70, 5⟩,
-  ⟨8749, 9244366479670290231, 70, 5⟩,
-  ⟨8755, 9244353523774288519, 70, 5⟩,
-  ⟨8757, 9244349208871011036, 72, 5⟩,
-  ⟨8763, 9244336275330164260, 72, 5⟩,
-  ⟨8765, 9244331967868793138, 70, 5⟩,
-  ⟨8771, 9244319056624290366, 70, 5⟩,
-  ⟨8773, 9244314756585256660, 70, 5⟩,
-  ⟨8781, 9244297574942298844, 72, 5⟩
-]
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem middlePacked48OK : middlePacked48.all PackedBracket.OK = true := by decide +kernel
-
-private def middlePacked72 : List PackedBracket := [
-  ⟨8787, 9244284708114882164, 72, 5⟩,
-  ⟨8789, 9244280422862092820, 70, 5⟩,
-  ⟨8795, 9244267578155831368, 70, 5⟩,
-  ⟨8797, 9244263300267086372, 70, 5⟩,
-  ⟨8805, 9244246207080000734, 70, 5⟩,
-  ⟨8971, 9243898030006084256, 70, 5⟩,
-  ⟨8979, 9243881557843247479, 70, 5⟩,
-  ⟨8987, 9243865113401489884, 70, 5⟩,
-  ⟨8989, 9243861006614128583, 70, 5⟩,
-  ⟨8995, 9243848696609685060, 70, 5⟩,
-  ⟨8997, 9243844596723727218, 70, 5⟩,
-  ⟨9003, 9243832307396951884, 72, 5⟩,
-  ⟨9005, 9243828214394715424, 70, 5⟩,
-  ⟨9011, 9243815945692653462, 70, 5⟩,
-  ⟨9013, 9243811859556517194, 70, 5⟩,
-  ⟨9019, 9243799611426396064, 70, 5⟩,
-  ⟨9021, 9243795532138799428, 70, 5⟩,
-  ⟨9027, 9243783304528028082, 70, 5⟩,
-  ⟨9029, 9243779232071470884, 70, 5⟩,
-  ⟨9037, 9243762959284681128, 70, 5⟩,
-  ⟨9043, 9243750772555558242, 70, 5⟩,
-  ⟨9045, 9243746713708819499, 70, 5⟩,
-  ⟨9051, 9243734547342354368, 70, 5⟩,
-  ⟨9059, 9243718349218833816, 70, 5⟩
-]
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem middlePacked72OK : middlePacked72.all PackedBracket.OK = true := by decide +kernel
-
-private def middlePacked96 : List PackedBracket := [
-  ⟨9069, 9243698139554271704, 70, 5⟩,
-  ⟨9077, 9243682002130775376, 72, 5⟩,
-  ⟨9099, 9243637762541235994, 70, 5⟩,
-  ⟨9107, 9243621725515948766, 70, 5⟩,
-  ⟨9115, 9243605715102567778, 70, 5⟩,
-  ⟨9141, 9243553864235411128, 72, 5⟩,
-  ⟨9149, 9243537966174283660, 70, 5⟩,
-  ⟨9179, 9243478581792828108, 72, 5⟩,
-  ⟨9187, 9243462807884191252, 70, 5⟩,
-  ⟨9195, 9243447059924384228, 70, 5⟩,
-  ⟨9203, 9243431337848326782, 70, 5⟩,
-  ⟨9205, 9243427411366042602, 70, 5⟩,
-  ⟨9213, 9243411721553487154, 70, 5⟩,
-  ⟨9219, 9243399971088235608, 70, 5⟩,
-  ⟨9227, 9243384326275134584, 70, 5⟩,
-  ⟨9237, 9243364806287272932, 70, 5⟩,
-  ⟨9245, 9243349219041837118, 70, 5⟩,
-  ⟨9251, 9243337545333754874, 70, 5⟩,
-  ⟨9259, 9243322002640009238, 70, 5⟩,
-  ⟨9261, 9243318120933250300, 72, 5⟩,
-  ⟨9269, 9243302609943290910, 70, 5⟩,
-  ⟨9283, 9243275526531995956, 72, 5⟩,
-  ⟨9291, 9243260084943973046, 70, 5⟩,
-  ⟨9293, 9243256228474347608, 70, 5⟩
-]
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem middlePacked96OK : middlePacked96.all PackedBracket.OK = true := by decide +kernel
-
-private def middlePacked120 : List PackedBracket := [
-  ⟨9301, 9243240818276127592, 70, 5⟩,
-  ⟨9309, 9243225433119702091, 70, 5⟩,
-  ⟨9317, 9243210072943031192, 72, 5⟩,
-  ⟨9323, 9243198569166287624, 72, 5⟩,
-  ⟨9331, 9243183252555524630, 70, 5⟩,
-  ⟨9349, 9243148880800307800, 70, 5⟩,
-  ⟨9357, 9243133644599011611, 70, 5⟩,
-  ⟨9363, 9243122233602866690, 70, 5⟩,
-  ⟨9371, 9243107040432473898, 70, 5⟩,
-  ⟨9389, 9243072945306944752, 70, 5⟩,
-  ⟨9397, 9243057831560649488, 70, 5⟩,
-  ⟨9451, 9242956446674430463, 70, 5⟩,
-  ⟨9459, 9242941519786990368, 72, 5⟩,
-  ⟨9477, 9242908021417300058, 70, 5⟩,
-  ⟨9485, 9242893171842614368, 72, 5⟩,
-  ⟨9499, 9242867241997789470, 70, 5⟩,
-  ⟨9507, 9242852457365397622, 70, 5⟩,
-  ⟨9515, 9242837696240984044, 70, 5⟩,
-  ⟨9525, 9242819277806766140, 72, 5⟩,
-  ⟨9533, 9242804569367235094, 70, 5⟩,
-  ⟨9539, 9242793553346690640, 70, 5⟩,
-  ⟨9547, 9242778885686193134, 70, 5⟩,
-  ⟨9557, 9242760583764016232, 70, 5⟩,
-  ⟨9565, 9242745968280730158, 70, 5⟩
-]
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem middlePacked120OK : middlePacked120.all PackedBracket.OK = true := by decide +kernel
-
-private def middlePacked144 : List PackedBracket := [
-  ⟨9643, 9242604669397356316, 70, 5⟩,
-  ⟨9651, 9242590299339079816, 72, 5⟩,
-  ⟨9661, 9242572368414683840, 70, 5⟩,
-  ⟨9669, 9242558048928437640, 70, 5⟩,
-  ⟨9675, 9242547324009677302, 70, 5⟩,
-  ⟨9683, 9242533043669739038, 70, 5⟩,
-  ⟨9691, 9242518785625854800, 70, 5⟩,
-  ⟨9701, 9242500994343992458, 70, 5⟩,
-  ⟨9709, 9242486786272450306, 70, 5⟩,
-  ⟨9717, 9242472600325103636, 72, 5⟩,
-  ⟨9747, 9242419599171584895, 70, 5⟩,
-  ⟨9755, 9242405517599780588, 70, 5⟩,
-  ⟨9763, 9242391457852453498, 70, 5⟩,
-  ⟨9771, 9242377419878037163, 70, 5⟩,
-  ⟨9781, 9242359902949879226, 70, 5⟩,
-  ⟨9789, 9242345913776819382, 70, 5⟩,
-  ⟨9795, 9242335436079040554, 70, 5⟩,
-  ⟨9803, 9242321484683868060, 70, 5⟩,
-  ⟨9813, 9242304075692985086, 70, 5⟩,
-  ⟨9821, 9242290172641108224, 70, 5⟩,
-  ⟨9859, 9242224424586186304, 72, 5⟩,
-  ⟨9867, 9242210643923476724, 72, 5⟩,
-  ⟨9885, 9242179714567055898, 70, 5⟩,
-  ⟨9893, 9242166002355158711, 70, 5⟩
-]
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem middlePacked144OK : middlePacked144.all PackedBracket.OK = true := by decide +kernel
-
-private def middlePacked168 : List PackedBracket := [
-  ⟨9907, 9242142056383823382, 70, 5⟩,
-  ⟨9915, 9242128401687507795, 70, 5⟩,
-  ⟨9963, 9242046909114678551, 70, 5⟩,
-  ⟨9971, 9242033399171720607, 70, 5⟩,
-  ⟨9981, 9242016540548447227, 70, 5⟩,
-  ⟨9989, 9242003076636463798, 70, 5⟩,
-  ⟨10003, 9241979563805036688, 70, 5⟩,
-  ⟨10011, 9241966155828927655, 70, 5⟩,
-  ⟨10021, 9241949424333325736, 70, 5⟩,
-  ⟨10027, 9241939400587413386, 70, 5⟩,
-  ⟨10029, 9241936061859657208, 70, 5⟩,
-  ⟨10035, 9241926053228882330, 70, 5⟩,
-  ⟨10045, 9241909397309169858, 70, 5⟩,
-  ⟨10053, 9241896095139871886, 70, 5⟩,
-  ⟨10059, 9241886131646457826, 70, 5⟩,
-  ⟨10067, 9241872864463168340, 70, 5⟩,
-  ⟨10077, 9241856308503878826, 70, 5⟩,
-  ⟨10085, 9241843086096707112, 70, 5⟩,
-  ⟨10141, 9241751081861014348, 72, 5⟩,
-  ⟨10149, 9241738016804832514, 70, 5⟩,
-  ⟨10203, 9241650334672003451, 70, 5⟩,
-  ⟨10211, 9241637419341538028, 70, 5⟩,
-  ⟨10251, 9241573128756568436, 72, 5⟩,
-  ⟨10259, 9241560327552550559, 70, 5⟩
-]
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem middlePacked168OK : middlePacked168.all PackedBracket.OK = true := by decide +kernel
-
-private def middlePacked192 : List PackedBracket := [
-  ⟨10261, 9241557130201866327, 70, 5⟩,
-  ⟨10267, 9241547545219965608, 70, 5⟩,
-  ⟨10269, 9241544352580508000, 70, 5⟩,
-  ⟨10275, 9241534781716403370, 70, 5⟩,
-  ⟨10283, 9241522036999581734, 70, 5⟩,
-  ⟨10285, 9241518853750861768, 70, 5⟩,
-  ⟨10291, 9241509311027346208, 70, 5⟩,
-  ⟨10293, 9241506132458201036, 72, 5⟩,
-  ⟨10299, 9241496603757669426, 70, 5⟩,
-  ⟨10301, 9241493429857612019, 70, 5⟩,
-  ⟨10309, 9241480745907225591, 70, 5⟩,
-  ⟨10323, 9241458593745614828, 70, 5⟩,
-  ⟨10331, 9241445960868425254, 70, 5⟩,
-  ⟨10333, 9241442805540478543, 70, 5⟩,
-  ⟨10341, 9241430195774725152, 70, 5⟩,
-  ⟨10349, 9241417604451710022, 70, 5⟩,
-  ⟨10547, 9241111731308613472, 70, 5⟩,
-  ⟨10555, 9241099601066613120, 72, 5⟩,
-  ⟨10565, 9241084462705821088, 70, 5⟩,
-  ⟨10573, 9241072371524286020, 72, 5⟩,
-  ⟨10579, 9241063314492435072, 70, 5⟩,
-  ⟨10587, 9241051253558762778, 70, 5⟩,
-  ⟨10597, 9241036201620747560, 72, 5⟩,
-  ⟨10603, 9241027183351966516, 72, 5⟩
-]
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem middlePacked192OK : middlePacked192.all PackedBracket.OK = true := by decide +kernel
-
-private def middlePacked216 : List PackedBracket := [
-  ⟨10605, 9241024179407867723, 70, 5⟩,
-  ⟨10611, 9241015174003884466, 70, 5⟩,
-  ⟨10621, 9241000186390012066, 70, 5⟩,
-  ⟨10629, 9240988215510570576, 70, 5⟩,
-  ⟨10643, 9240967307444257583, 70, 5⟩,
-  ⟨10651, 9240955383327311668, 72, 5⟩,
-  ⟨10661, 9240940501992343750, 70, 5⟩,
-  ⟨10669, 9240928615928670376, 70, 5⟩,
-  ⟨10683, 9240907855848163128, 70, 5⟩,
-  ⟨10691, 9240896016043002442, 70, 5⟩,
-  ⟨10709, 9240869437680268162, 70, 5⟩,
-  ⟨10717, 9240857652191070816, 70, 5⟩,
-  ⟨10731, 9240837067594166554, 70, 5⟩,
-  ⟨10739, 9240825327768298882, 70, 5⟩,
-  ⟨10811, 9240720409303174100, 70, 5⟩,
-  ⟨10819, 9240708833270945664, 70, 5⟩,
-  ⟨10827, 9240697273426102060, 72, 5⟩,
-  ⟨10829, 9240694385990124290, 70, 5⟩,
-  ⟨10835, 9240685729734138112, 70, 5⟩,
-  ⟨10837, 9240682846331000414, 70, 5⟩,
-  ⟨10843, 9240674202160647498, 70, 5⟩,
-  ⟨10851, 9240662690671322396, 70, 5⟩,
-  ⟨10861, 9240648323875916792, 70, 5⟩,
-  ⟨10869, 9240636848451033932, 70, 5⟩
-]
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem middlePacked216OK : middlePacked216.all PackedBracket.OK = true := by decide +kernel
-
-private def middlePacked240 : List PackedBracket := [
-  ⟨10899, 9240593957593931964, 70, 5⟩,
-  ⟨10907, 9240582557741346666, 70, 5⟩,
-  ⟨10923, 9240559805442359538, 70, 5⟩,
-  ⟨10931, 9240548452929178618, 70, 5⟩,
-  ⟨10941, 9240534284380475240, 70, 5⟩,
-  ⟨10949, 9240522967175339882, 70, 5⟩,
-  ⟨10963, 9240503199677198912, 70, 5⟩,
-  ⟨10971, 9240491925399328642, 70, 5⟩,
-  ⟨10981, 9240477854413028740, 70, 5⟩,
-  ⟨10989, 9240466615072996888, 70, 5⟩,
-  ⟨11075, 9240346762881074167, 70, 5⟩,
-  ⟨11083, 9240335703338979378, 70, 5⟩,
-  ⟨11091, 9240324658895915846, 70, 5⟩,
-  ⟨11093, 9240321900140689328, 70, 5⟩,
-  ⟨11099, 9240313629520460978, 70, 5⟩,
-  ⟨11101, 9240310874527237154, 70, 5⟩,
-  ⟨11107, 9240302615181280076, 72, 5⟩,
-  ⟨11115, 9240291615847126026, 70, 5⟩,
-  ⟨11117, 9240288868354469503, 70, 5⟩,
-  ⟨11125, 9240277887732790692, 70, 5⟩,
-  ⟨11133, 9240266922046151358, 70, 5⟩,
-  ⟨11147, 9240247767938884276, 72, 5⟩,
-  ⟨11155, 9240236843164201730, 70, 5⟩,
-  ⟨11163, 9240225933208885470, 70, 5⟩
-]
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem middlePacked240OK : middlePacked240.all PackedBracket.OK = true := by decide +kernel
-
-private def middlePacked264 : List PackedBracket := [
-  ⟨11171, 9240215038042292932, 70, 5⟩,
-  ⟨11221, 9240147276411160864, 70, 5⟩,
-  ⟨11229, 9240136487554221110, 70, 5⟩,
-  ⟨11243, 9240117642021424094, 70, 5⟩,
-  ⟨11251, 9240106893075316692, 70, 5⟩,
-  ⟨11261, 9240093477219660570, 70, 5⟩,
-  ⟨11269, 9240082760760606888, 72, 5⟩,
-  ⟨11283, 9240064041567008068, 70, 5⟩,
-  ⟨11291, 9240053364611372492, 70, 5⟩,
-  ⟨11301, 9240040038536592104, 70, 5⟩,
-  ⟨11309, 9240029393736961832, 72, 5⟩,
-  ⟨11403, 9239905376571205836, 70, 5⟩,
-  ⟨11411, 9239894911229483350, 70, 5⟩,
-  ⟨11437, 9239860994579749832, 70, 5⟩,
-  ⟨11445, 9239850588032995480, 70, 5⟩,
-  ⟨11475, 9239811685814399192, 70, 5⟩,
-  ⟨11483, 9239801344385445400, 70, 5⟩,
-  ⟨11507, 9239770401767965426, 70, 5⟩,
-  ⟨11515, 9239760114694238728, 70, 5⟩,
-  ⟨11533, 9239737018172228340, 70, 5⟩,
-  ⟨11541, 9239726774941914640, 70, 5⟩,
-  ⟨11555, 9239708881595749654, 70, 5⟩,
-  ⟨11563, 9239698675241484374, 70, 5⟩,
-  ⟨11571, 9239688482246502118, 70, 5⟩
-]
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem middlePacked264OK : middlePacked264.all PackedBracket.OK = true := by decide +kernel
-
-private def middlePacked288 : List PackedBracket := [
-  ⟨11581, 9239675759748667439, 70, 5⟩,
-  ⟨11589, 9239665596714727839, 70, 5⟩,
-  ⟨11603, 9239647843327397694, 70, 5⟩,
-  ⟨11611, 9239637716730449198, 70, 5⟩,
-  ⟨11621, 9239625077044289463, 70, 5⟩,
-  ⟨11629, 9239614980111427002, 70, 5⟩,
-  ⟨11883, 9239301098615353091, 70, 5⟩,
-  ⟨11891, 9239291418873810938, 70, 5⟩,
-  ⟨11909, 9239269684473480979, 70, 5⟩,
-  ⟨11917, 9239260044693108204, 70, 5⟩,
-  ⟨11923, 9239252822894994414, 70, 5⟩,
-  ⟨11931, 9239243204528041052, 72, 5⟩,
-  ⟨11949, 9239221607786160816, 72, 5⟩,
-  ⟨11957, 9239212028994977300, 72, 5⟩,
-  ⟨11971, 9239195295277407998, 70, 5⟩,
-  ⟨11979, 9239185749779757128, 70, 5⟩,
-  ⟨11987, 9239176216345098548, 70, 5⟩,
-  ⟨12021, 9239135833286637058, 70, 5⟩,
-  ⟨12029, 9239126362802867452, 72, 5⟩,
-  ⟨12059, 9239090954453651928, 70, 5⟩,
-  ⟨12067, 9239081540380799802, 70, 5⟩,
-  ⟨12131, 9239006651092379576, 70, 5⟩,
-  ⟨12139, 9238997342507383174, 70, 5⟩,
-  ⟨12189, 9238939426005874428, 70, 5⟩
-]
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem middlePacked288OK : middlePacked288.all PackedBracket.OK = true := by decide +kernel
-
-private def middlePacked312 : List PackedBracket := [
-  ⟨12197, 9238930201091855612, 70, 5⟩,
-  ⟨12211, 9238914085032660718, 70, 5⟩,
-  ⟨12219, 9238904891556113714, 70, 5⟩,
-  ⟨12229, 9238893415726933864, 70, 5⟩,
-  ⟨12237, 9238884247850582024, 72, 5⟩,
-  ⟨12251, 9238868231348140183, 70, 5⟩,
-  ⟨12259, 9238859094613542396, 70, 5⟩,
-  ⟨12269, 9238847689561330544, 70, 5⟩,
-  ⟨12277, 9238838578186508802, 70, 5⟩,
-  ⟨12283, 9238831752030544915, 70, 5⟩,
-  ⟨12285, 9238829478048253050, 70, 5⟩,
-  ⟨12291, 9238822660305849832, 70, 5⟩,
-  ⟨12293, 9238820389125441912, 72, 5⟩,
-  ⟨12365, 9238739090056402520, 72, 5⟩,
-  ⟨12373, 9238730112138017940, 70, 5⟩,
-  ⟨12387, 9238714427205008383, 70, 5⟩,
-  ⟨12395, 9238705479450480106, 70, 5⟩,
-  ⟨12557, 9238526611378309967, 70, 5⟩,
-  ⟨12565, 9238517891584656356, 70, 5⟩,
-  ⟨12571, 9238511358636768712, 72, 5⟩,
-  ⟨12579, 9238502657220568190, 70, 5⟩,
-  ⟨12597, 9238483117303671262, 70, 5⟩,
-  ⟨12605, 9238474449860676004, 72, 5⟩,
-  ⟨12613, 9238465792830284484, 72, 5⟩
-]
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem middlePacked312OK : middlePacked312.all PackedBracket.OK = true := by decide +kernel
-
-private def middlePacked336 : List PackedBracket := [
-  ⟨12643, 9238433421378658896, 72, 5⟩,
-  ⟨12651, 9238424813548566792, 70, 5⟩,
-  ⟨12781, 9238286367148612526, 70, 5⟩,
-  ⟨12789, 9238277934453680266, 70, 5⟩,
-  ⟨12803, 9238263201254816724, 72, 5⟩,
-  ⟨12811, 9238254795977242812, 70, 5⟩,
-  ⟨12877, 9238185829922792672, 72, 5⟩,
-  ⟨12885, 9238177515876435736, 70, 5⟩,
-  ⟨12899, 9238162989799365110, 70, 5⟩,
-  ⟨12907, 9238154702584722072, 72, 5⟩,
-  ⟨12917, 9238144357239112007, 70, 5⟩,
-  ⟨12925, 9238136091879590168, 70, 5⟩,
-  ⟨13045, 9238013264097488742, 70, 5⟩,
-  ⟨13053, 9238005151648287584, 72, 5⟩,
-  ⟨13165, 9237892558239677850, 70, 5⟩,
-  ⟨13173, 9237884585260499240, 70, 5⟩,
-  ⟨13189, 9237868666789276552, 72, 5⟩,
-  ⟨13197, 9237860721265137986, 70, 5⟩,
-  ⟨13205, 9237852784860647900, 70, 5⟩,
-  ⟨13213, 9237844857559853314, 70, 5⟩,
-  ⟨13227, 9237831006641380428, 70, 5⟩,
-  ⟨13235, 9237823104293796736, 70, 5⟩,
-  ⟨13245, 9237813239075880820, 70, 5⟩,
-  ⟨13253, 9237805357055577922, 70, 5⟩
-]
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem middlePacked336OK : middlePacked336.all PackedBracket.OK = true := by decide +kernel
-
-private def middlePacked360 : List PackedBracket := [
-  ⟨13533, 9237535051942602566, 70, 5⟩,
-  ⟨13541, 9237527484607378186, 70, 5⟩,
-  ⟨13555, 9237514262133890040, 70, 5⟩,
-  ⟨13563, 9237506718046052494, 70, 5⟩,
-  ⟨13573, 9237497299784481296, 70, 5⟩,
-  ⟨13581, 9237489774636327206, 70, 5⟩,
-  ⟨13621, 9237452274526192002, 70, 5⟩,
-  ⟨13629, 9237444799530849742, 70, 5⟩,
-  ⟨13643, 9237431738274620896, 70, 5⟩,
-  ⟨13651, 9237424286095813436, 70, 5⟩,
-  ⟨13773, 9237311656976074784, 70, 5⟩,
-  ⟨13781, 9237304337479707058, 70, 5⟩,
-  ⟨13811, 9237276960928424132, 70, 5⟩,
-  ⟨13819, 9237269679536253930, 70, 5⟩,
-  ⟨13861, 9237231582895365938, 70, 5⟩,
-  ⟨13869, 9237224351181219946, 70, 5⟩,
-  ⟨13875, 9237218932581037099, 70, 5⟩,
-  ⟨13883, 9237211714684142008, 70, 5⟩,
-  ⟨13901, 9237195503198299720, 70, 5⟩,
-  ⟨13909, 9237188310855436395, 70, 5⟩,
-  ⟨14037, 9237074290157063452, 70, 5⟩,
-  ⟨14045, 9237067229260216010, 70, 5⟩,
-  ⟨14067, 9237047851035474846, 70, 5⟩,
-  ⟨14075, 9237040818640853176, 70, 5⟩
-]
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem middlePacked360OK : middlePacked360.all PackedBracket.OK = true := by decide +kernel
-
-private def middlePacked384 : List PackedBracket := [
-  ⟨14149, 9236976126288822132, 70, 5⟩,
-  ⟨14157, 9236969170911299200, 72, 5⟩,
-  ⟨14203, 9236929321596390784, 70, 5⟩,
-  ⟨14211, 9236922416237306256, 70, 5⟩,
-  ⟨14365, 9236790909206205090, 70, 5⟩,
-  ⟨14373, 9236784150655788388, 70, 5⟩,
-  ⟨14403, 9236758869465763600, 72, 5⟩,
-  ⟨14411, 9236752144662864074, 70, 5⟩,
-  ⟨14461, 9236710274421337312, 70, 5⟩,
-  ⟨14469, 9236703600634601375, 70, 5⟩,
-  ⟨14491, 9236685283731664448, 70, 5⟩,
-  ⟨14499, 9236678636101382282, 70, 5⟩,
-  ⟨14885, 9236365941900390992, 70, 5⟩,
-  ⟨14893, 9236359623770040302, 70, 5⟩,
-  ⟨14915, 9236342282038976494, 70, 5⟩,
-  ⟨14923, 9236335987971725126, 70, 5⟩,
-  ⟨14957, 9236309309390905978, 70, 5⟩,
-  ⟨14965, 9236303048777952923, 70, 5⟩,
-  ⟨14995, 9236279627878554328, 70, 5⟩,
-  ⟨15003, 9236273397300729862, 70, 5⟩,
-  ⟨15133, 9236173025866015122, 70, 5⟩,
-  ⟨15141, 9236166902535866452, 72, 5⟩,
-  ⟨15195, 9236125729947391106, 70, 5⟩,
-  ⟨15203, 9236119653886968779, 70, 5⟩
-]
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem middlePacked384OK : middlePacked384.all PackedBracket.OK = true := by decide +kernel
-
-private def middlePacked408 : List PackedBracket := [
-  ⟨15309, 9236039714543576502, 70, 5⟩,
-  ⟨15317, 9236033723958703282, 70, 5⟩,
-  ⟨15339, 9236017280396553822, 70, 5⟩,
-  ⟨15347, 9236011312000633914, 70, 5⟩,
-  ⟨15557, 9235856723917575492, 70, 5⟩,
-  ⟨15565, 9235850913063668980, 70, 5⟩,
-  ⟨15587, 9235834962376231806, 70, 5⟩,
-  ⟨15595, 9235829172705284314, 70, 5⟩,
-  ⟨15733, 9235730179850012795, 70, 5⟩,
-  ⟨15741, 9235724491607992100, 70, 5⟩,
-  ⟨15763, 9235708877170862814, 70, 5⟩,
-  ⟨15771, 9235703209434772112, 72, 5⟩,
-  ⟨15997, 9235545317689641038, 70, 5⟩,
-  ⟨16005, 9235539806102761748, 70, 5⟩,
-  ⟨16125, 9235457754750346016, 72, 5⟩,
-  ⟨16133, 9235452325819721767, 70, 5⟩,
-  ⟨16149, 9235441483260643544, 70, 5⟩,
-  ⟨16157, 9235436069617584790, 70, 5⟩,
-  ⟨16165, 9235430661055799835, 70, 5⟩,
-  ⟨16187, 9235415813651928286, 70, 5⟩,
-  ⟨16195, 9235410424080309458, 70, 5⟩,
-  ⟨16589, 9235151092575450408, 70, 5⟩,
-  ⟨16597, 9235145947965780380, 70, 5⟩,
-  ⟨16611, 9235136956207812779, 70, 5⟩
-]
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem middlePacked408OK : middlePacked408.all PackedBracket.OK = true := by decide +kernel
-
-private def middlePacked432 : List PackedBracket := [
-  ⟨16619, 9235131824511418518, 70, 5⟩,
-  ⟨16749, 9235049086255606152, 70, 5⟩,
-  ⟨16757, 9235044034445144600, 72, 5⟩,
-  ⟨16787, 9235025130831181776, 70, 5⟩,
-  ⟨16795, 9235020100685559507, 70, 5⟩,
-  ⟨17013, 9234884757022567996, 70, 5⟩,
-  ⟨17021, 9234879852847894140, 70, 5⟩,
-  ⟨17043, 9234866388886220298, 70, 5⟩,
-  ⟨17051, 9234861501071175744, 70, 5⟩,
-  ⟨17125, 9234816494163038422, 70, 5⟩,
-  ⟨17133, 9234811650642260228, 70, 5⟩,
-  ⟨17187, 9234779068761371738, 70, 5⟩,
-  ⟨17195, 9234774258326464604, 70, 5⟩,
-  ⟨17349, 9234682477931784900, 70, 5⟩,
-  ⟨17357, 9234677752338773842, 70, 5⟩,
-  ⟨17387, 9234660068107286716, 70, 5⟩,
-  ⟨17395, 9234655362085192362, 70, 5⟩,
-  ⟨17445, 9234626042222669466, 70, 5⟩,
-  ⟨17453, 9234621365834637928, 70, 5⟩,
-  ⟨17475, 9234608526712160480, 70, 5⟩,
-  ⟨17483, 9234603865540612623, 70, 5⟩,
-  ⟨17877, 9234379203877288662, 70, 5⟩,
-  ⟨17885, 9234374739532321708, 70, 5⟩,
-  ⟨17899, 9234366936039545335, 70, 5⟩
-]
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem middlePacked432OK : middlePacked432.all PackedBracket.OK = true := by decide +kernel
-
-private def middlePacked456 : List PackedBracket := [
-  ⟨17907, 9234362482098644135, 70, 5⟩,
-  ⟨17949, 9234339160715229627, 70, 5⟩,
-  ⟨17957, 9234334730282928976, 70, 5⟩,
-  ⟨17987, 9234318149465874618, 70, 5⟩,
-  ⟨17995, 9234313736773857032, 70, 5⟩,
-  ⟨18125, 9234242548664593782, 70, 5⟩,
-  ⟨18133, 9234238199495602128, 70, 5⟩,
-  ⟨18187, 9234208937573030516, 70, 5⟩,
-  ⟨18195, 9234204616490549524, 70, 5⟩,
-  ⟨18301, 9234147700623182026, 70, 5⟩,
-  ⟨18309, 9234143430467200732, 72, 5⟩,
-  ⟨18331, 9234131705774802960, 70, 5⟩,
-  ⟨18339, 9234127448868518075, 70, 5⟩,
-  ⟨18557, 9234012789270277999, 70, 5⟩,
-  ⟨18565, 9234008630194941008, 70, 5⟩,
-  ⟨18587, 9233997210256520736, 70, 5⟩,
-  ⟨18595, 9233993063909544027, 70, 5⟩,
-  ⟨19005, 9233785002283443884, 70, 5⟩,
-  ⟨19013, 9233781027280346568, 70, 5⟩,
-  ⟨19133, 9233721780893834042, 70, 5⟩,
-  ⟨19141, 9233717856205739982, 70, 5⟩,
-  ⟨19157, 9233710016163022290, 70, 5⟩,
-  ⟨19165, 9233706100800884054, 70, 5⟩,
-  ⟨19195, 9233691445781931686, 70, 5⟩
-]
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem middlePacked456OK : middlePacked456.all PackedBracket.OK = true := by decide +kernel
-
-private def middlePacked480 : List PackedBracket := [
-  ⟨19203, 9233687545116965688, 70, 5⟩,
-  ⟨19765, 9233421031406194934, 70, 5⟩,
-  ⟨19773, 9233417341477619680, 70, 5⟩,
-  ⟨19803, 9233403529451721183, 70, 5⟩,
-  ⟨19811, 9233399852951430423, 70, 5⟩,
-  ⟨20141, 9233250614641161742, 70, 5⟩,
-  ⟨20149, 9233247054373695704, 70, 5⟩,
-  ⟨20211, 9233219553034092228, 70, 5⟩,
-  ⟨20219, 9233216016138094304, 72, 5⟩,
-  ⟨20373, 9233148445007083888, 70, 5⟩,
-  ⟨20381, 9233144961310927730, 70, 5⟩,
-  ⟨20411, 9233131920542434920, 70, 5⟩,
-  ⟨20419, 9233128449148679906, 70, 5⟩,
-  ⟨20981, 9232890879776031595, 70, 5⟩,
-  ⟨20989, 9232887585246984694, 70, 5⟩,
-  ⟨21019, 9232875251972649376, 72, 5⟩,
-  ⟨21027, 9232871968743447480, 70, 5⟩,
-  ⟨21157, 9232818946784637236, 70, 5⟩,
-  ⟨21165, 9232815704098925200, 70, 5⟩,
-  ⟨21227, 9232790651988012567, 70, 5⟩,
-  ⟨21235, 9232787429576855774, 70, 5⟩,
-  ⟨21597, 9232643989060032276, 72, 5⟩,
-  ⟨21605, 9232640870673172102, 70, 5⟩,
-  ⟨21635, 9232629196229267518, 70, 5⟩
-]
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem middlePacked480OK : middlePacked480.all PackedBracket.OK = true := by decide +kernel
-
-private def middlePacked504 : List PackedBracket := [
-  ⟨21643, 9232626088235378304, 70, 5⟩,
-  ⟨22053, 9232469672672796550, 70, 5⟩,
-  ⟨22061, 9232466675601374796, 70, 5⟩,
-  ⟨22181, 9232421965976519114, 70, 5⟩,
-  ⟨22189, 9232419001667454396, 70, 5⟩,
-  ⟨22205, 9232413079135720868, 70, 5⟩,
-  ⟨22213, 9232410120908821940, 70, 5⟩,
-  ⟨22243, 9232399045559553590, 70, 5⟩,
-  ⟨22251, 9232396096923933602, 70, 5⟩,
-  ⟨22821, 9232191065158161824, 70, 5⟩,
-  ⟨22829, 9232188256756850250, 70, 5⟩,
-  ⟨22859, 9232177741883513256, 70, 5⟩,
-  ⟨22867, 9232174942343768910, 70, 5⟩,
-  ⟨23205, 9232058338007823912, 72, 5⟩,
-  ⟨23213, 9232055617231682188, 70, 5⟩,
-  ⟨23267, 9232037298488756522, 70, 5⟩,
-  ⟨23275, 9232034591469223360, 72, 5⟩,
-  ⟨23437, 9231980152162797290, 70, 5⟩,
-  ⟨23445, 9231977482323980512, 70, 5⟩,
-  ⟨23475, 9231967485826542050, 70, 5⟩,
-  ⟨23483, 9231964824192295676, 70, 5⟩,
-  ⟨24053, 9231779515974846540, 70, 5⟩,
-  ⟨24061, 9231776974544808026, 70, 5⟩,
-  ⟨24091, 9231767458466721724, 70, 5⟩
-]
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem middlePacked504OK : middlePacked504.all PackedBracket.OK = true := by decide +kernel
-
-private def middlePacked528 : List PackedBracket := [
-  ⟨24099, 9231764924648096396, 70, 5⟩,
-  ⟨24229, 9231723972973295198, 70, 5⟩,
-  ⟨24237, 9231721466506040938, 70, 5⟩,
-  ⟨24299, 9231702094563475596, 70, 5⟩,
-  ⟨24307, 9231699601798491858, 70, 5⟩,
-  ⟨24669, 9231588412620846818, 70, 5⟩,
-  ⟨24677, 9231585990421360944, 70, 5⟩,
-  ⟨24707, 9231576920449889107, 70, 5⟩,
-  ⟨24715, 9231574505324896064, 70, 5⟩,
-  ⟨25133, 9231450348853714274, 70, 5⟩,
-  ⟨25141, 9231448010929101076, 72, 5⟩,
-  ⟨25261, 9231413110970278592, 70, 5⟩,
-  ⟨25269, 9231410795508540306, 70, 5⟩,
-  ⟨25293, 9231403857476220911, 70, 5⟩,
-  ⟨25301, 9231401547578830302, 70, 5⟩,
-  ⟨25331, 9231392897814270830, 70, 5⟩,
-  ⟨25339, 9231390594498124604, 70, 5⟩,
-  ⟨25909, 9231229965543718656, 70, 5⟩,
-  ⟨25917, 9231227758909709866, 70, 5⟩,
-  ⟨25947, 9231219495551934812, 72, 5⟩,
-  ⟨25955, 9231217295056540760, 70, 5⟩,
-  ⟨26107, 9231175729254403926, 70, 5⟩,
-  ⟨26109, 9231175185402668962, 70, 5⟩
-]
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem middlePacked528OK : middlePacked528.all PackedBracket.OK = true := by decide +kernel
-
-private structure CheckedMiddleTable where
-  rows : List PackedBracket
-  checked : rows.all PackedBracket.OK = true
-
-private def joinMiddleTables (x y : CheckedMiddleTable) : CheckedMiddleTable :=
-  ⟨x.rows ++ y.rows, by simp only [List.all_append,x.checked,y.checked,Bool.and_true]⟩
-
-private def middlePackedTable : CheckedMiddleTable :=
-  joinMiddleTables ⟨middlePacked0,middlePacked0OK⟩ (joinMiddleTables ⟨middlePacked24,middlePacked24OK⟩ (joinMiddleTables ⟨middlePacked48,middlePacked48OK⟩ (joinMiddleTables ⟨middlePacked72,middlePacked72OK⟩ (joinMiddleTables ⟨middlePacked96,middlePacked96OK⟩ (joinMiddleTables ⟨middlePacked120,middlePacked120OK⟩ (joinMiddleTables ⟨middlePacked144,middlePacked144OK⟩ (joinMiddleTables ⟨middlePacked168,middlePacked168OK⟩ (joinMiddleTables ⟨middlePacked192,middlePacked192OK⟩ (joinMiddleTables ⟨middlePacked216,middlePacked216OK⟩ (joinMiddleTables ⟨middlePacked240,middlePacked240OK⟩ (joinMiddleTables ⟨middlePacked264,middlePacked264OK⟩ (joinMiddleTables ⟨middlePacked288,middlePacked288OK⟩ (joinMiddleTables ⟨middlePacked312,middlePacked312OK⟩ (joinMiddleTables ⟨middlePacked336,middlePacked336OK⟩ (joinMiddleTables ⟨middlePacked360,middlePacked360OK⟩ (joinMiddleTables ⟨middlePacked384,middlePacked384OK⟩ (joinMiddleTables ⟨middlePacked408,middlePacked408OK⟩ (joinMiddleTables ⟨middlePacked432,middlePacked432OK⟩ (joinMiddleTables ⟨middlePacked456,middlePacked456OK⟩ (joinMiddleTables ⟨middlePacked480,middlePacked480OK⟩ (joinMiddleTables ⟨middlePacked504,middlePacked504OK⟩ (⟨middlePacked528,middlePacked528OK⟩))))))))))))))))))))))
-
-private def middlePackedData : List PackedBracket := middlePackedTable.rows
-
-lemma middlePacked_sound : ∀ b ∈ middlePackedData, b.OK = true :=
-  List.all_eq_true.mp middlePackedTable.checked
-
-end OMA.A115257Cubic
-
-/- Complete middle-range proof using compact crossing certificates. -/
-
-namespace OMA.A115257Cubic
-
-open Polynomial OeisA115257 OMA.A115257Cubic.ParentLemmas
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private def packedBefore8195 : PackedBracket := bracketAt middlePackedData 0
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private def packedAfter12283 : PackedBracket := bracketAt middlePackedData 321
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private lemma packedBefore8195OK : packedBefore8195.OK=true := middlePacked_sound _ (bracketAt_mem (by decide +kernel))
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private lemma packedAfter12283OK : packedAfter12283.OK=true := middlePacked_sound _ (bracketAt_mem (by decide +kernel))
-
-private def groups8195 : List CrossingGroup := [
-  ⟨497, 498, [(105, 106), (250, 251)]⟩,
-  ⟨505, 506, [(109, 110), (256, 257)]⟩,
-  ⟨513, 514, []⟩,
-  ⟨497, 498, [(77, 78), (230, 231)]⟩,
-  ⟨505, 506, [(83, 85), (236, 237)]⟩,
-  ⟨513, 514, []⟩,
-  ⟨497, 498, [(65, 67), (208, 209)]⟩,
-  ⟨505, 506, [(72, 74), (212, 213)]⟩,
-  ⟨513, 514, []⟩,
-  ⟨497, 498, [(41, 42), (198, 200)]⟩,
-  ⟨505, 506, [(45, 46), (203, 204)]⟩,
-  ⟨513, 514, []⟩,
-  ⟨497, 498, [(17, 18), (177, 179)]⟩,
-  ⟨505, 506, [(21, 22), (182, 183)]⟩,
-  ⟨513, 514, []⟩,
-  ⟨498, 499, [(156, 157), (313, 314)]⟩,
-  ⟨506, 507, [(160, 161), (317, 318)]⟩,
-  ⟨514, 514, []⟩,
-  ⟨498, 499, [(136, 137), (294, 295)]⟩,
-  ⟨506, 507, [(140, 141), (298, 299)]⟩,
-  ⟨514, 515, []⟩,
-  ⟨498, 499, [(113, 114), (286, 287)]⟩,
-  ⟨506, 507, [(117, 118), (290, 291)]⟩,
-  ⟨514, 515, []⟩,
-  ⟨498, 499, [(79, 81), (267, 268)]⟩,
-  ⟨506, 507, [(87, 89), (271, 272)]⟩,
-  ⟨514, 515, []⟩,
-  ⟨498, 499, [(61, 62), (242, 243)]⟩,
-  ⟨506, 507, [(67, 69), (246, 247)]⟩,
-  ⟨514, 515, []⟩,
-  ⟨498, 499, [(33, 34), (215, 217)]⟩,
-  ⟨506, 507, [(37, 38), (220, 221)]⟩,
-  ⟨514, 515, []⟩,
-  ⟨498, 499, [(2, 3), (196, 198)]⟩,
-  ⟨506, 507, [(8, 9), (203, 204)]⟩,
-  ⟨514, 515, []⟩,
-  ⟨499, 499, [(170, 171)]⟩,
-  ⟨507, 507, [(174, 175)]⟩,
-  ⟨515, 515, []⟩,
-  ⟨499, 499, [(144, 145)]⟩,
-  ⟨507, 507, [(149, 150)]⟩,
-  ⟨515, 515, []⟩,
-  ⟨499, 499, [(123, 124)]⟩,
-  ⟨507, 507, [(127, 128)]⟩,
-  ⟨515, 515, []⟩,
-  ⟨499, 500, [(85, 87), (298, 299)]⟩,
-  ⟨507, 508, [(94, 95), (302, 303)]⟩,
-  ⟨515, 516, []⟩,
-  ⟨499, 500, [(57, 58), (281, 282)]⟩,
-  ⟨507, 508, [(62, 63), (285, 286)]⟩,
-  ⟨515, 516, []⟩,
-  ⟨499, 500, [(25, 26), (252, 254)]⟩,
-  ⟨507, 508, [(29, 30), (261, 262)]⟩,
-  ⟨515, 516, []⟩,
-  ⟨500, 500, [(224, 225)]⟩,
-  ⟨508, 508, [(228, 229)]⟩,
-  ⟨516, 516, []⟩,
-  ⟨500, 500, [(193, 195)]⟩,
-  ⟨508, 508, [(203, 204)]⟩,
-  ⟨516, 516, []⟩,
-  ⟨500, 500, [(164, 165)]⟩,
-  ⟨508, 508, [(168, 169)]⟩,
-  ⟨516, 516, []⟩,
-  ⟨500, 500, [(131, 132)]⟩,
-  ⟨508, 508, [(135, 136)]⟩,
-  ⟨516, 516, []⟩,
-  ⟨500, 500, [(92, 94)]⟩,
-  ⟨508, 508, [(98, 99)]⟩,
-  ⟨516, 516, []⟩,
-  ⟨500, 500, [(52, 53)]⟩,
-  ⟨508, 508, [(56, 57)]⟩,
-  ⟨516, 516, []⟩,
-  ⟨500, 501, [(4, 6), (303, 304)]⟩,
-  ⟨508, 509, [(13, 14), (307, 308)]⟩,
-  ⟨516, 517, []⟩,
-  ⟨501, 501, [(275, 276)]⟩,
-  ⟨509, 509, [(279, 280)]⟩,
-  ⟨517, 517, []⟩,
-  ⟨501, 501, [(232, 234)]⟩,
-  ⟨509, 509, [(240, 241)]⟩,
-  ⟨517, 517, []⟩,
-  ⟨501, 501, [(190, 191)]⟩,
-  ⟨509, 509, [(203, 204)]⟩,
-  ⟨517, 517, []⟩,
-  ⟨501, 501, [(148, 149)]⟩,
-  ⟨509, 509, [(154, 155)]⟩,
-  ⟨517, 517, []⟩,
-  ⟨501, 501, [(99, 100)]⟩,
-  ⟨509, 509, [(103, 104)]⟩,
-  ⟨517, 517, []⟩,
-  ⟨501, 501, [(41, 42)]⟩,
-  ⟨509, 509, [(50, 51)]⟩,
-  ⟨517, 517, []⟩,
-  ⟨502, 501, []⟩,
-  ⟨510, 509, []⟩,
-  ⟨518, 517, []⟩,
-  ⟨502, 501, []⟩,
-  ⟨510, 509, []⟩,
-  ⟨518, 517, []⟩,
-  ⟨502, 502, [(309, 310)]⟩,
-  ⟨510, 510, [(317, 318)]⟩,
-  ⟨518, 517, []⟩,
-  ⟨502, 502, [(263, 264)]⟩,
-  ⟨510, 510, [(271, 272)]⟩,
-  ⟨518, 518, []⟩,
-  ⟨502, 502, [(188, 189)]⟩,
-  ⟨510, 510, [(203, 204)]⟩,
-  ⟨518, 518, []⟩,
-  ⟨502, 502, [(113, 114)]⟩,
-  ⟨510, 510, [(127, 128)]⟩,
-  ⟨518, 518, []⟩,
-  ⟨502, 502, [(15, 16)]⟩,
-  ⟨510, 510, [(29, 30)]⟩,
-  ⟨518, 518, []⟩,
-  ⟨503, 502, []⟩,
-  ⟨511, 510, []⟩,
-  ⟨519, 518, []⟩,
-  ⟨503, 502, []⟩,
-  ⟨511, 510, []⟩,
-  ⟨519, 518, []⟩,
-  ⟨503, 502, []⟩,
-  ⟨511, 510, []⟩,
-  ⟨519, 518, []⟩,
-  ⟨503, 502, []⟩,
-  ⟨511, 510, []⟩,
-  ⟨519, 518, []⟩,
-  ⟨503, 502, []⟩,
-  ⟨511, 510, []⟩,
-  ⟨519, 518, []⟩,
-  ⟨503, 503, [(170, 171)]⟩,
-  ⟨511, 511, [(203, 204)]⟩,
-  ⟨519, 519, []⟩,
-  ⟨504, 503, []⟩,
-  ⟨512, 511, []⟩,
-  ⟨520, 519, []⟩,
-  ⟨504, 503, []⟩,
-  ⟨512, 511, []⟩,
-  ⟨520, 519, []⟩,
-  ⟨504, 503, []⟩,
-  ⟨512, 511, []⟩,
-  ⟨520, 519, []⟩
-]
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private lemma groups8195OK :
-    checkGroups middlePackedData 3 [-4, 0, 4] packedBefore8195 packedAfter12283 groups8195=true := by
-  decide +kernel
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem packed_no_cubic_between_8195_12283 {n : ℕ} (hn : 8195 ≤ n) (hnR : n ≤ 12283)
-    (hr : n%8=3) {g : ℚ[X]} (hg : g.Monic) (hd : g.natDegree = 3) : ¬ g ∣ polyQ n := by
-  have h1 : 64*128*n < (n+1)^2 := by nlinarith
-  have h2 := bernoulli_exp_bound 128 32 (by decide) (by decide) (by norm_num) n (by omega)
-  have hcover := checkedGroups_sound middlePacked_sound packedBefore8195OK packedAfter12283OK groups8195OK
-  refine no_cubic_in_middle_band (D:=128) (B:=6) (p:=packedBefore8195.degree) (q:=packedAfter12283.degree)
-    (by decide) (by decide) (by norm_num) (by decide) (by decide) (by decide)
-    (packedBefore8195.toBracket packedBefore8195OK) (packedAfter12283.toBracket packedAfter12283OK) ?_ ?_ ?_ hcover
-    (by omega) hr hn hnR h1 h2 hg hd
-  · rw [packedBefore8195.uLower packedBefore8195OK]
-    exact nearBoundary_sound (packedBefore8195.upper_pos packedBefore8195OK) (by decide +kernel)
-  · rw [packedAfter12283.uUpper packedAfter12283OK]
-    exact nearBoundary_sound (packedAfter12283.lower_pos packedAfter12283OK) (by decide +kernel)
-  · intro d hb hm
-    have hab := abs_lt.mp hb
-    simp at hm ⊢
-    omega
-
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private def packedBefore8197 : PackedBracket := bracketAt middlePackedData 1
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private def packedAfter12285 : PackedBracket := bracketAt middlePackedData 322
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private lemma packedBefore8197OK : packedBefore8197.OK=true := middlePacked_sound _ (bracketAt_mem (by decide +kernel))
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private lemma packedAfter12285OK : packedAfter12285.OK=true := middlePacked_sound _ (bracketAt_mem (by decide +kernel))
-
-private def groups8197 : List CrossingGroup := [
-  ⟨501, 502, [(107, 108), (253, 255)]⟩,
-  ⟨509, 510, [(111, 112), (259, 260)]⟩,
-  ⟨501, 502, [(80, 82), (233, 235)]⟩,
-  ⟨509, 510, [(86, 88), (238, 239)]⟩,
-  ⟨501, 502, [(70, 71), (210, 211)]⟩,
-  ⟨509, 510, [(75, 76), (214, 216)]⟩,
-  ⟨501, 502, [(43, 44), (201, 202)]⟩,
-  ⟨509, 510, [(48, 49), (205, 206)]⟩,
-  ⟨501, 502, [(19, 20), (180, 181)]⟩,
-  ⟨509, 510, [(23, 24), (184, 185)]⟩,
-  ⟨502, 503, [(158, 159), (315, 316)]⟩,
-  ⟨510, 511, [(162, 163), (319, 320)]⟩,
-  ⟨502, 503, [(138, 139), (296, 297)]⟩,
-  ⟨510, 511, [(142, 143), (300, 301)]⟩,
-  ⟨502, 503, [(115, 116), (288, 289)]⟩,
-  ⟨510, 511, [(119, 120), (292, 293)]⟩,
-  ⟨502, 503, [(84, 86), (269, 270)]⟩,
-  ⟨510, 511, [(91, 93), (273, 274)]⟩,
-  ⟨502, 503, [(64, 66), (244, 245)]⟩,
-  ⟨510, 511, [(71, 73), (248, 249)]⟩,
-  ⟨502, 503, [(35, 36), (218, 219)]⟩,
-  ⟨510, 511, [(39, 40), (222, 223)]⟩,
-  ⟨502, 503, [(5, 7), (201, 202)]⟩,
-  ⟨510, 511, [(11, 12), (206, 207)]⟩,
-  ⟨503, 503, [(172, 173)]⟩,
-  ⟨511, 511, [(176, 178)]⟩,
-  ⟨503, 503, [(146, 147)]⟩,
-  ⟨511, 511, [(151, 152)]⟩,
-  ⟨503, 503, [(125, 126)]⟩,
-  ⟨511, 511, [(129, 130)]⟩,
-  ⟨503, 504, [(90, 91), (300, 301)]⟩,
-  ⟨511, 512, [(96, 97)]⟩,
-  ⟨503, 504, [(59, 60), (283, 284)]⟩,
-  ⟨511, 512, [(66, 68)]⟩,
-  ⟨503, 504, [(27, 28), (258, 259)]⟩,
-  ⟨511, 512, [(31, 32)]⟩,
-  ⟨504, 504, [(226, 227)]⟩,
-  ⟨512, 512, []⟩,
-  ⟨504, 504, [(199, 201)]⟩,
-  ⟨512, 512, []⟩,
-  ⟨504, 504, [(166, 167)]⟩,
-  ⟨512, 512, []⟩,
-  ⟨504, 504, [(133, 134)]⟩,
-  ⟨512, 512, []⟩,
-  ⟨504, 504, [(96, 97)]⟩,
-  ⟨512, 512, []⟩,
-  ⟨504, 504, [(54, 55)]⟩,
-  ⟨512, 512, []⟩,
-  ⟨504, 505, [(10, 11), (305, 306)]⟩,
-  ⟨512, 513, []⟩,
-  ⟨505, 505, [(277, 278)]⟩,
-  ⟨513, 513, []⟩,
-  ⟨505, 505, [(238, 239)]⟩,
-  ⟨513, 513, []⟩,
-  ⟨505, 505, [(197, 199)]⟩,
-  ⟨513, 513, []⟩,
-  ⟨505, 505, [(152, 153)]⟩,
-  ⟨513, 513, []⟩,
-  ⟨505, 505, [(101, 102)]⟩,
-  ⟨513, 513, []⟩,
-  ⟨505, 505, [(47, 48)]⟩,
-  ⟨513, 513, []⟩,
-  ⟨506, 505, []⟩,
-  ⟨514, 513, []⟩,
-  ⟨506, 505, []⟩,
-  ⟨514, 513, []⟩,
-  ⟨506, 506, [(311, 312)]⟩,
-  ⟨514, 513, []⟩,
-  ⟨506, 506, [(265, 266)]⟩,
-  ⟨514, 514, []⟩,
-  ⟨506, 506, [(192, 194)]⟩,
-  ⟨514, 514, []⟩,
-  ⟨506, 506, [(121, 122)]⟩,
-  ⟨514, 514, []⟩,
-  ⟨506, 506, [(23, 24)]⟩,
-  ⟨514, 514, []⟩,
-  ⟨507, 506, []⟩,
-  ⟨515, 514, []⟩,
-  ⟨507, 506, []⟩,
-  ⟨515, 514, []⟩,
-  ⟨507, 506, []⟩,
-  ⟨515, 514, []⟩,
-  ⟨507, 506, []⟩,
-  ⟨515, 514, []⟩,
-  ⟨507, 506, []⟩,
-  ⟨515, 514, []⟩,
-  ⟨507, 507, [(186, 187)]⟩,
-  ⟨515, 515, []⟩,
-  ⟨508, 507, []⟩,
-  ⟨516, 515, []⟩,
-  ⟨508, 507, []⟩,
-  ⟨516, 515, []⟩,
-  ⟨508, 507, []⟩,
-  ⟨516, 515, []⟩
-]
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private lemma groups8197OK :
-    checkGroups middlePackedData 5 [-2, 2] packedBefore8197 packedAfter12285 groups8197=true := by
-  decide +kernel
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem packed_no_cubic_between_8197_12285 {n : ℕ} (hn : 8197 ≤ n) (hnR : n ≤ 12285)
-    (hr : n%8=5) {g : ℚ[X]} (hg : g.Monic) (hd : g.natDegree = 3) : ¬ g ∣ polyQ n := by
-  have h1 : 64*128*n < (n+1)^2 := by nlinarith
-  have h2 := bernoulli_exp_bound 128 32 (by decide) (by decide) (by norm_num) n (by omega)
-  have hcover := checkedGroups_sound middlePacked_sound packedBefore8197OK packedAfter12285OK groups8197OK
-  refine no_cubic_in_middle_band (D:=128) (B:=6) (p:=packedBefore8197.degree) (q:=packedAfter12285.degree)
-    (by decide) (by decide) (by norm_num) (by decide) (by decide) (by decide)
-    (packedBefore8197.toBracket packedBefore8197OK) (packedAfter12285.toBracket packedAfter12285OK) ?_ ?_ ?_ hcover
-    (by omega) hr hn hnR h1 h2 hg hd
-  · rw [packedBefore8197.uLower packedBefore8197OK]
-    exact nearBoundary_sound (packedBefore8197.upper_pos packedBefore8197OK) (by decide +kernel)
-  · rw [packedAfter12285.uUpper packedAfter12285OK]
-    exact nearBoundary_sound (packedAfter12285.lower_pos packedAfter12285OK) (by decide +kernel)
-  · intro d hb hm
-    have hab := abs_lt.mp hb
-    simp at hm ⊢
-    omega
-
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private def packedBefore12291 : PackedBracket := bracketAt middlePackedData 323
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private def packedAfter26107 : PackedBracket := bracketAt middlePackedData 549
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private lemma packedBefore12291OK : packedBefore12291.OK=true := middlePacked_sound _ (bracketAt_mem (by decide +kernel))
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private lemma packedAfter26107OK : packedAfter26107.OK=true := middlePacked_sound _ (bracketAt_mem (by decide +kernel))
-
-private def groups12291 : List CrossingGroup := [
-  ⟨507, 508, [(376, 377), (467, 468)]⟩,
-  ⟨507, 509, [(362, 363), (455, 456), (547, 548)]⟩,
-  ⟨507, 509, [(356, 357), (451, 452), (543, 544)]⟩,
-  ⟨507, 509, [(344, 345), (439, 440), (535, 536)]⟩,
-  ⟨507, 509, [(331, 332), (431, 432), (527, 528)]⟩,
-  ⟨508, 509, [(427, 428), (523, 524)]⟩,
-  ⟨508, 509, [(418, 419), (515, 516)]⟩,
-  ⟨508, 509, [(410, 411), (511, 512)]⟩,
-  ⟨508, 509, [(398, 399), (503, 504)]⟩,
-  ⟨508, 509, [(394, 395), (495, 496)]⟩,
-  ⟨508, 509, [(382, 383), (491, 492)]⟩,
-  ⟨508, 509, [(368, 369), (483, 484)]⟩,
-  ⟨508, 509, [(356, 357), (479, 480)]⟩,
-  ⟨508, 509, [(340, 341), (471, 472)]⟩,
-  ⟨508, 509, [(327, 328), (459, 460)]⟩,
-  ⟨509, 509, [(447, 448)]⟩,
-  ⟨509, 509, [(435, 436)]⟩,
-  ⟨509, 509, [(427, 428)]⟩,
-  ⟨509, 509, [(414, 415)]⟩,
-  ⟨509, 509, [(402, 403)]⟩,
-  ⟨509, 510, [(390, 391), (543, 544)]⟩,
-  ⟨509, 510, [(372, 373), (531, 532)]⟩,
-  ⟨509, 510, [(356, 357), (519, 520)]⟩,
-  ⟨509, 510, [(336, 337), (511, 512)]⟩,
-  ⟨510, 510, [(499, 500)]⟩,
-  ⟨510, 510, [(487, 488)]⟩,
-  ⟨510, 510, [(479, 480)]⟩,
-  ⟨510, 510, [(463, 464)]⟩,
-  ⟨510, 510, [(443, 444)]⟩,
-  ⟨510, 510, [(427, 428)]⟩,
-  ⟨510, 510, [(406, 407)]⟩,
-  ⟨510, 510, [(386, 387)]⟩,
-  ⟨510, 510, [(356, 357)]⟩,
-  ⟨511, 510, []⟩,
-  ⟨511, 510, []⟩,
-  ⟨511, 510, []⟩,
-  ⟨511, 510, []⟩,
-  ⟨511, 510, []⟩,
-  ⟨511, 511, [(543, 544)]⟩,
-  ⟨511, 511, [(511, 512)]⟩,
-  ⟨511, 511, [(479, 480)]⟩,
-  ⟨511, 511, [(427, 428)]⟩,
-  ⟨511, 511, [(356, 357)]⟩,
-  ⟨512, 511, []⟩,
-  ⟨512, 511, []⟩,
-  ⟨512, 511, []⟩,
-  ⟨512, 511, []⟩
-]
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private lemma groups12291OK :
-    checkGroups middlePackedData 3 [0] packedBefore12291 packedAfter26107 groups12291=true := by
-  decide +kernel
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem packed_no_cubic_between_12291_26107 {n : ℕ} (hn : 12291 ≤ n) (hnR : n ≤ 26107)
-    (hr : n%8=3) {g : ℚ[X]} (hg : g.Monic) (hd : g.natDegree = 3) : ¬ g ∣ polyQ n := by
-  have h1 : 64*192*n < (n+1)^2 := by nlinarith
-  have h2 := bernoulli_exp_bound 192 32 (by decide) (by decide) (by norm_num) n (by omega)
-  have hcover := checkedGroups_sound middlePacked_sound packedBefore12291OK packedAfter26107OK groups12291OK
-  refine no_cubic_in_middle_band (D:=192) (B:=4) (p:=packedBefore12291.degree) (q:=packedAfter26107.degree)
-    (by decide) (by decide) (by norm_num) (by decide) (by decide) (by decide)
-    (packedBefore12291.toBracket packedBefore12291OK) (packedAfter26107.toBracket packedAfter26107OK) ?_ ?_ ?_ hcover
-    (by omega) hr hn hnR h1 h2 hg hd
-  · rw [packedBefore12291.uLower packedBefore12291OK]
-    exact nearBoundary_sound (packedBefore12291.upper_pos packedBefore12291OK) (by decide +kernel)
-  · rw [packedAfter26107.uUpper packedAfter26107OK]
-    exact nearBoundary_sound (packedAfter26107.lower_pos packedAfter26107OK) (by decide +kernel)
-  · intro d hb hm
-    have hab := abs_lt.mp hb
-    simp at hm ⊢
-    omega
-
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private def packedBefore12293 : PackedBracket := bracketAt middlePackedData 324
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private def packedAfter26109 : PackedBracket := bracketAt middlePackedData 550
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private lemma packedBefore12293OK : packedBefore12293.OK=true := middlePacked_sound _ (bracketAt_mem (by decide +kernel))
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private lemma packedAfter26109OK : packedAfter26109.OK=true := middlePacked_sound _ (bracketAt_mem (by decide +kernel))
-
-private def groups12293 : List CrossingGroup := [
-  ⟨503, 504, [(374, 375), (465, 466)]⟩,
-  ⟨511, 512, [(378, 379)]⟩,
-  ⟨503, 505, [(360, 361), (453, 454), (545, 546)]⟩,
-  ⟨511, 513, [(364, 365)]⟩,
-  ⟨503, 505, [(354, 355), (449, 450), (541, 542)]⟩,
-  ⟨511, 513, [(358, 359)]⟩,
-  ⟨503, 505, [(342, 343), (437, 438), (533, 534)]⟩,
-  ⟨511, 513, [(346, 347)]⟩,
-  ⟨503, 505, [(329, 330), (429, 430), (525, 526)]⟩,
-  ⟨511, 513, [(333, 334)]⟩,
-  ⟨504, 505, [(425, 426), (521, 522)]⟩,
-  ⟨512, 513, []⟩,
-  ⟨504, 505, [(416, 417), (513, 514)]⟩,
-  ⟨512, 513, []⟩,
-  ⟨504, 505, [(408, 409), (509, 510)]⟩,
-  ⟨512, 513, []⟩,
-  ⟨504, 505, [(396, 397), (501, 502)]⟩,
-  ⟨512, 513, []⟩,
-  ⟨504, 505, [(392, 393), (493, 494)]⟩,
-  ⟨512, 513, []⟩,
-  ⟨504, 505, [(380, 381), (489, 490)]⟩,
-  ⟨512, 513, []⟩,
-  ⟨504, 505, [(366, 367), (481, 482)]⟩,
-  ⟨512, 513, []⟩,
-  ⟨504, 505, [(353, 354), (477, 478)]⟩,
-  ⟨512, 513, []⟩,
-  ⟨504, 505, [(338, 339), (469, 470)]⟩,
-  ⟨512, 513, []⟩,
-  ⟨504, 505, [(325, 326), (457, 458)]⟩,
-  ⟨512, 513, []⟩,
-  ⟨505, 505, [(445, 446)]⟩,
-  ⟨513, 513, []⟩,
-  ⟨505, 505, [(433, 434)]⟩,
-  ⟨513, 513, []⟩,
-  ⟨505, 505, [(424, 425)]⟩,
-  ⟨513, 513, []⟩,
-  ⟨505, 505, [(412, 413)]⟩,
-  ⟨513, 513, []⟩,
-  ⟨505, 505, [(400, 401)]⟩,
-  ⟨513, 513, []⟩,
-  ⟨505, 506, [(388, 389), (539, 540)]⟩,
-  ⟨513, 514, []⟩,
-  ⟨505, 506, [(370, 371), (529, 530)]⟩,
-  ⟨513, 514, []⟩,
-  ⟨505, 506, [(352, 353), (517, 518)]⟩,
-  ⟨513, 514, []⟩,
-  ⟨505, 506, [(334, 335), (507, 508)]⟩,
-  ⟨513, 514, []⟩,
-  ⟨506, 506, [(497, 498)]⟩,
-  ⟨514, 514, []⟩,
-  ⟨506, 506, [(485, 486)]⟩,
-  ⟨514, 514, []⟩,
-  ⟨506, 506, [(475, 476)]⟩,
-  ⟨514, 514, []⟩,
-  ⟨506, 506, [(461, 462)]⟩,
-  ⟨514, 514, []⟩,
-  ⟨506, 506, [(441, 442)]⟩,
-  ⟨514, 514, []⟩,
-  ⟨506, 506, [(422, 423)]⟩,
-  ⟨514, 514, []⟩,
-  ⟨506, 506, [(404, 405)]⟩,
-  ⟨514, 514, []⟩,
-  ⟨506, 506, [(384, 385)]⟩,
-  ⟨514, 514, []⟩,
-  ⟨506, 506, [(350, 351)]⟩,
-  ⟨514, 514, []⟩,
-  ⟨507, 506, []⟩,
-  ⟨514, 514, []⟩,
-  ⟨507, 506, []⟩,
-  ⟨515, 514, []⟩,
-  ⟨507, 506, []⟩,
-  ⟨515, 514, []⟩,
-  ⟨507, 506, []⟩,
-  ⟨515, 514, []⟩,
-  ⟨507, 506, []⟩,
-  ⟨515, 514, []⟩,
-  ⟨507, 507, [(537, 538)]⟩,
-  ⟨515, 515, []⟩,
-  ⟨507, 507, [(505, 506)]⟩,
-  ⟨515, 515, []⟩,
-  ⟨507, 507, [(473, 474)]⟩,
-  ⟨515, 515, []⟩,
-  ⟨507, 507, [(420, 421)]⟩,
-  ⟨515, 515, []⟩,
-  ⟨507, 507, [(348, 349)]⟩,
-  ⟨515, 515, []⟩,
-  ⟨508, 507, []⟩,
-  ⟨516, 515, []⟩,
-  ⟨508, 507, []⟩,
-  ⟨516, 515, []⟩,
-  ⟨508, 507, []⟩,
-  ⟨516, 515, []⟩,
-  ⟨508, 507, []⟩,
-  ⟨516, 515, []⟩
-]
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private lemma groups12293OK :
-    checkGroups middlePackedData 5 [-2, 2] packedBefore12293 packedAfter26109 groups12293=true := by
-  decide +kernel
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-theorem packed_no_cubic_between_12293_26109 {n : ℕ} (hn : 12293 ≤ n) (hnR : n ≤ 26109)
-    (hr : n%8=5) {g : ℚ[X]} (hg : g.Monic) (hd : g.natDegree = 3) : ¬ g ∣ polyQ n := by
-  have h1 : 64*192*n < (n+1)^2 := by nlinarith
-  have h2 := bernoulli_exp_bound 192 32 (by decide) (by decide) (by norm_num) n (by omega)
-  have hcover := checkedGroups_sound middlePacked_sound packedBefore12293OK packedAfter26109OK groups12293OK
-  refine no_cubic_in_middle_band (D:=192) (B:=4) (p:=packedBefore12293.degree) (q:=packedAfter26109.degree)
-    (by decide) (by decide) (by norm_num) (by decide) (by decide) (by decide)
-    (packedBefore12293.toBracket packedBefore12293OK) (packedAfter26109.toBracket packedAfter26109OK) ?_ ?_ ?_ hcover
-    (by omega) hr hn hnR h1 h2 hg hd
-  · rw [packedBefore12293.uLower packedBefore12293OK]
-    exact nearBoundary_sound (packedBefore12293.upper_pos packedBefore12293OK) (by decide +kernel)
-  · rw [packedAfter26109.uUpper packedAfter26109OK]
-    exact nearBoundary_sound (packedAfter26109.lower_pos packedAfter26109OK) (by decide +kernel)
-  · intro d hb hm
-    have hab := abs_lt.mp hb
-    simp at hm ⊢
-    omega
-
-
-end OMA.A115257Cubic
-
-/- The Euclidean floor-sum recursion used to test for integral cubic coefficients. -/
-
-namespace OMA.A115257Cubic
-
-open Finset
-
-private def floorSum (n m a b : ℕ) : ℕ := ∑ i ∈ range n, (a*i+b)/m
-
-private def lattice (n m a b : ℕ) : Finset (Σ _ : ℕ, ℕ) :=
-  (range n).sigma fun i => Icc 1 ((a*i+b)/m)
-
-private lemma card_lattice (n m a b : ℕ) : (lattice n m a b).card = floorSum n m a b := by
-  rw [lattice,card_sigma]
-  unfold floorSum
-  apply sum_congr rfl
-  intro i hi
-  simp [Nat.card_Icc]
-
-private lemma mem_lattice {n m a b : ℕ} (hm : 0 < m) (i j : ℕ) :
-    (⟨i,j⟩ : Σ _ : ℕ, ℕ) ∈ lattice n m a b ↔ i < n ∧ 1 ≤ j ∧ j*m ≤ a*i+b := by
-  simp [lattice,Finset.mem_sigma,Finset.mem_Icc,Nat.le_div_iff_mul_le hm]
-
-/-- Transposition of the lattice region gives the reciprocal quotient sum. -/
-theorem floorSum_reciprocal {n m a b : ℕ} (ha : 0 < a) (hm : 0 < m) (hb : b < m) :
-    floorSum n m a b = floorSum ((a*n+b)/m) a m ((a*n+b)%m) := by
-  let q := (a*n+b)/m
-  let r := (a*n+b)%m
-  change floorSum n m a b = floorSum q a m r
-  have hqr : q*m+r = a*n+b := by simpa only [q,r,mul_comm,add_comm] using Nat.mod_add_div (a*n+b) m
-  have forward (i j : ℕ) (h : (⟨i,j⟩ : Σ _ : ℕ, ℕ) ∈ lattice n m a b) :
-      (⟨q-j,n-i⟩ : Σ _ : ℕ, ℕ) ∈ lattice q a m r := by
-    obtain ⟨hi,hj,hij⟩ := (mem_lattice hm i j).mp h
-    have hjq : j ≤ q := (Nat.le_div_iff_mul_le hm).mpr
-      (hij.trans (Nat.add_le_add_right (Nat.mul_le_mul_left a hi.le) b))
-    have hmi : (n-i)*a + i*a = n*a := by rw [← Nat.add_mul,Nat.sub_add_cancel hi.le]
-    have hmj : m*(q-j)+m*j = m*q := by rw [← Nat.mul_add,Nat.sub_add_cancel hjq]
-    refine (mem_lattice ha _ _).mpr ⟨by omega,by omega,?_⟩
-    nlinarith only [hmi,hmj,hqr,hij]
-  have backward (y x : ℕ) (h : (⟨y,x⟩ : Σ _ : ℕ, ℕ) ∈ lattice q a m r) :
-      (⟨n-x,q-y⟩ : Σ _ : ℕ, ℕ) ∈ lattice n m a b := by
-    obtain ⟨hy,hx,hyx⟩ := (mem_lattice ha y x).mp h
-    have hmy : m*(y+1) ≤ m*q := Nat.mul_le_mul_left m (by omega)
-    have hllt : m*y+r < a*n := by nlinarith only [hmy,hqr,hb]
-    have hxn : x < n := by
-      apply (Nat.mul_lt_mul_left ha).mp
-      simpa only [mul_comm] using hyx.trans_lt hllt
-    have hmj : (q-y)*m+y*m = q*m := by rw [← Nat.add_mul,Nat.sub_add_cancel hy.le]
-    have hmi : a*(n-x)+a*x = a*n := by rw [← Nat.mul_add,Nat.sub_add_cancel hxn.le]
-    refine (mem_lattice hm _ _).mpr ⟨by omega,by omega,?_⟩
-    nlinarith only [hmj,hmi,hqr,hyx]
-  rw [← card_lattice,← card_lattice]
-  refine card_bij' (fun z _ => ⟨q-z.2,n-z.1⟩) (fun z _ => ⟨n-z.2,q-z.1⟩) ?_ ?_ ?_ ?_
-  · rintro ⟨i,j⟩ h
-    exact forward i j h
-  · rintro ⟨y,x⟩ h
-    exact backward y x h
-  · rintro ⟨i,j⟩ h
-    have hf := forward i j h
-    obtain ⟨hi,_,hij⟩ := (mem_lattice hm i j).mp h
-    have hjq : j ≤ q := (Nat.le_div_iff_mul_le hm).mpr
-      (hij.trans (Nat.add_le_add_right (Nat.mul_le_mul_left a hi.le) b))
-    change (⟨n-(n-i),q-(q-j)⟩ : Σ _ : ℕ, ℕ) = ⟨i,j⟩
-    rw [show n-(n-i)=i by omega, show q-(q-j)=j by omega]
-  · rintro ⟨y,x⟩ h
-    have hf := backward y x h
-    obtain ⟨hy,_,hyx⟩ := (mem_lattice ha y x).mp h
-    have hmy : m*(y+1) ≤ m*q := Nat.mul_le_mul_left m (by omega)
-    have hllt : m*y+r < a*n := by nlinarith only [hmy,hqr,hb]
-    have hxn : x < n := by
-      apply (Nat.mul_lt_mul_left ha).mp
-      simpa only [mul_comm] using hyx.trans_lt hllt
-    change (⟨q-(q-y),n-(n-x)⟩ : Σ _ : ℕ, ℕ) = ⟨y,x⟩
-    rw [show q-(q-y)=y by omega, show n-(n-x)=x by omega]
-
-private lemma div_term (a b m i : ℕ) (hm : 0 < m) :
-    (a*i+b)/m = (a/m)*i+b/m+((a%m)*i+b%m)/m := by
-  have ha := congrArg (fun x : ℕ => x*i) (Nat.mod_add_div a m)
-  have hb := Nat.mod_add_div b m
-  have h : a*i+b = (a%m)*i+b%m+m*((a/m)*i+b/m) := by
-    nlinarith only [ha,hb]
-  rw [h,Nat.add_mul_div_left _ _ hm]
-  exact Nat.add_comm _ _
-
-lemma floorSum_mod (n m a b : ℕ) (hm : 0 < m) :
-    floorSum n m a b = (a/m)*(n*(n-1)/2)+n*(b/m)+floorSum n m (a%m) (b%m) := by
-  unfold floorSum
-  simp_rw [div_term a b m _ hm]
-  rw [Finset.sum_add_distrib,Finset.sum_add_distrib,← Finset.mul_sum,Finset.sum_range_id]
-  simp
-
-/-- The executable reciprocal recursion for quotient sums. -/
-private def floorSumFast (n m a b : ℕ) : ℕ :=
-  if hm : m = 0 then 0 else
-    let aa := a % m
-    let bb := b % m
-    let baseSum := (a/m)*(n*(n-1)/2)+n*(b/m)
-    if aa = 0 then baseSum else
-      baseSum + floorSumFast ((aa*n+bb)/m) aa m ((aa*n+bb)%m)
-termination_by m
-decreasing_by exact Nat.mod_lt _ (Nat.pos_of_ne_zero hm)
-
-theorem floorSumFast_correct (n m a b : ℕ) : floorSumFast n m a b = floorSum n m a b := by
-  induction m using Nat.strong_induction_on generalizing n a b with
-  | h m ih =>
-    by_cases hm : m = 0
-    · subst m
-      rw [floorSumFast]
-      simp [floorSum]
-    · have hm' := Nat.pos_of_ne_zero hm
-      have hb := Nat.mod_lt b hm'
-      rw [floorSumFast, dif_neg hm, floorSum_mod n m a b hm']
-      by_cases ha : a%m = 0
-      · simp [ha,floorSum,Nat.div_eq_of_lt hb]
-      · simp only [if_neg ha]
-        rw [floorSum_reciprocal (Nat.pos_of_ne_zero ha) hm' hb]
-        rw [ih (a%m) (Nat.mod_lt _ hm')]
-
-end OMA.A115257Cubic
-
-/- A zero quotient sum certifies that the reciprocal bracket contains no integral cubic root. -/
-
-namespace OMA.A115257Cubic
-
-open Polynomial OeisA115257
-
-private def floorSumZ (n m a : ℕ) (b : ℤ) : ℤ :=
-  (n : ℤ)*(b/(m : ℤ)) + (floorSumFast n m a (b % (m : ℤ)).toNat : ℤ)
-
-lemma floorSumZ_correct (n m a : ℕ) (b : ℤ) (hm : 0 < m) :
-    floorSumZ n m a b = ∑ i ∈ Finset.range n, ((a : ℤ)*i+b)/(m : ℤ) := by
-  have hm' : (m : ℤ) ≠ 0 := by exact_mod_cast hm.ne'
-  have hc : ((b % (m : ℤ)).toNat : ℤ) = b % (m : ℤ) :=
-    Int.toNat_of_nonneg (Int.emod_nonneg _ hm')
-  have he (i : ℕ) : ((a : ℤ)*i+b)/(m : ℤ) = b/(m : ℤ) +
-      (((a*i+(b%(m:ℤ)).toNat)/m : ℕ) : ℤ) := by
-    rw [Int.natCast_ediv,Int.natCast_add,Int.natCast_mul,hc]
-    have hb := Int.emod_add_mul_ediv b (m:ℤ)
-    calc
-      ((a : ℤ)*i+b)/(m:ℤ) =
-          ((a:ℤ)*i+b%(m:ℤ)+(m:ℤ)*(b/(m:ℤ)))/(m:ℤ) := by congr 1; linarith
-      _ = _ := by rw [Int.add_mul_ediv_left _ _ hm',add_comm]
-  simp_rw [he,Finset.sum_add_distrib]
-  unfold floorSumZ
-  rw [floorSumFast_correct]
-  simp [floorSum,Nat.cast_sum]
-
-private lemma abs_cubic_difference {u v : ℝ} (hu : 0 ≤ u) (hu17 : u ≤ 17)
-    (hv : 0 ≤ v) (hv17 : v ≤ 17) {a b : ℤ} (ha : |a| < 48) (hb : |b| < 768) :
-    |(u^3-(a:ℝ)*u^2+(b:ℝ)*u) - (v^3-(a:ℝ)*v^2+(b:ℝ)*v)| ≤ 4096*|u-v| := by
-  have har : |(a:ℝ)| < 48 := by exact_mod_cast ha
-  have hbr : |(b:ℝ)| < 768 := by exact_mod_cast hb
-  have hfac : (u^3-(a:ℝ)*u^2+(b:ℝ)*u) - (v^3-(a:ℝ)*v^2+(b:ℝ)*v) =
-      (u-v)*(u^2+u*v+v^2-(a:ℝ)*(u+v)+(b:ℝ)) := by ring
-  have hsq (x y : ℝ) (hx : 0 ≤ x) (hx17 : x ≤ 17) (hy : 0 ≤ y) (hy17 : y ≤ 17) :
-      0 ≤ x*y ∧ x*y ≤ 289 := by
-    refine ⟨mul_nonneg hx hy, ?_⟩
-    exact (mul_le_mul hx17 hy17 hy (by norm_num)).trans (by norm_num)
-  have h1 := hsq u u hu hu17 hu hu17
-  have h2 := hsq u v hu hu17 hv hv17
-  have h3 := hsq v v hv hv17 hv hv17
-  have hA : |(a:ℝ)*(u+v)| ≤ 1632 := by
-    rw [abs_mul,abs_of_nonneg (by linarith : 0 ≤ u+v)]
-    exact (mul_le_mul har.le (by linarith : u+v ≤ 34) (by linarith) (by norm_num)).trans (by norm_num)
-  have hB : |u^2+u*v+v^2-(a:ℝ)*(u+v)+(b:ℝ)| ≤ 4096 := by
-    calc
-      |u^2+u*v+v^2-(a:ℝ)*(u+v)+(b:ℝ)| ≤
-          |u^2+u*v+v^2-(a:ℝ)*(u+v)|+|(b:ℝ)| := abs_add_le _ _
-      _ ≤ |u^2+u*v+v^2|+|(a:ℝ)*(u+v)|+|(b:ℝ)| :=
-        add_le_add (by simpa [sub_eq_add_neg] using
-          (abs_add_le (u^2+u*v+v^2) (-(a:ℝ)*(u+v)))) le_rfl
-      _ ≤ 4096 := by
-        rw [abs_of_nonneg (by positivity : 0 ≤ u^2+u*v+v^2)]
-        nlinarith [h1.2,h2.2,h3.2,hA,hbr]
-  rw [hfac,abs_mul,mul_comm (4096:ℝ)]
-  exact mul_le_mul_of_nonneg_left hB (abs_nonneg _)
-
-private def offset (S C : ℕ) (a : ℤ) : ℤ :=
-  (C : ℤ)^3-a*(C : ℤ)^2*S-766*(C : ℤ)*S^2-4*(S : ℤ)^3
-
-private def cubicFloorTest (S C E : ℕ) (a : ℤ) : ℤ :=
-  floorSumZ 767 (8*S^3) (2*C*S^2) (offset S C a+E) -
-    floorSumZ 767 (8*S^3) (2*C*S^2) (offset S C a-E-1)
-
-private lemma positive_floor_difference {M : ℕ} (hM : 0 < M) {x e j : ℤ}
-    (hlo : x-e ≤ (M : ℤ)*j) (hhi : (M : ℤ)*j ≤ x+e) :
-    0 < (x+e)/(M:ℤ)-(x-e-1)/(M:ℤ) := by
-  have hm : (0:ℤ)<M := by exact_mod_cast hM
-  have htop : j ≤ (x+e)/(M:ℤ) := (Int.le_ediv_iff_mul_le hm).mpr (by simpa [mul_comm] using hhi)
-  have hbot : (x-e-1)/(M:ℤ) < j := by
-    apply (Int.ediv_lt_iff_lt_mul hm).mpr
-    rw [mul_comm]
-    omega
-  omega
-
-private lemma bounded_even_index {z : ℤ} (h2 : (2:ℤ) ∣ z) {B : ℕ} (h : |z| ≤ (2*B : ℕ)) :
-    ∃ i : ℕ, i < 2*B+1 ∧ z = -2*(B:ℤ)+2*(i:ℤ) := by
-  obtain ⟨d,hd⟩ := h2
-  have hbound := abs_le.mp h
-  push_cast at hbound
-  let i := (d+(B:ℤ)).toNat
-  have he : (i:ℤ) = d+(B:ℤ) := Int.toNat_of_nonneg (by omega)
-  exact ⟨i, by omega, by omega⟩
-
-/-- A zero certificate excludes every integral cubic compatible with the bracket. -/
-theorem no_integer_cubic_of_floor_tests {S C E : ℕ} (hS : 0 < S) (hC : C ≤ 17*S)
-    (hcheck : ∀ i : Fin 47, cubicFloorTest S C E (-46+2*(i.val:ℤ)) = 0)
-    {u : ℝ} (hu : 0 ≤ u) (hu17 : u ≤ 17)
-    (herr : 4096*|u-(C:ℝ)/(S:ℝ)| ≤ (E:ℝ)/(S:ℝ)^3)
-    {a b c : ℤ} (ha2 : (2:ℤ) ∣ a) (hb2 : (2:ℤ) ∣ b) (hc8 : c%8 = 4)
-    (ha : |a| < 48) (hb : |b| < 768)
-    (hEq : (c:ℝ) = u^3-(a:ℝ)*u^2+(b:ℝ)*u) : False := by
-  have hSa : (0:ℝ)<S := by exact_mod_cast hS
-  have hCv : (C:ℝ)/(S:ℝ) ≤ 17 := (div_le_iff₀ hSa).mpr (by exact_mod_cast hC)
-  have ha' : |a| ≤ ((2*23:ℕ):ℤ) := by
-    obtain ⟨x,hx⟩ := ha2
-    have h := abs_lt.mp ha
-    apply abs_le.mpr
-    constructor <;> omega
-  have hb' : |b| ≤ ((2*383:ℕ):ℤ) := by
-    obtain ⟨x,hx⟩ := hb2
-    have h := abs_lt.mp hb
-    apply abs_le.mpr
-    constructor <;> omega
-  obtain ⟨i,hi,hai⟩ := bounded_even_index ha2 ha'
-  obtain ⟨j,hj,hbj⟩ := bounded_even_index hb2 hb'
-  have hzero := hcheck ⟨i,hi⟩
-  have haform : a = -46+2*(i:ℤ) := by simpa using hai
-  have hbform : b = -766+2*(j:ℤ) := by simpa using hbj
-  have hj' : j < 767 := by omega
-  rw [← haform] at hzero
-  have hdist := (abs_cubic_difference hu hu17 (by positivity) hCv ha hb).trans herr
-  rw [← hEq] at hdist
-  have hdist' : |(c:ℝ) - ((C:ℝ)/(S:ℝ))^3 + (a:ℝ)*((C:ℝ)/(S:ℝ))^2 -
-      (b:ℝ)*((C:ℝ)/(S:ℝ))| ≤ (E:ℝ)/(S:ℝ)^3 := by
-    convert hdist using 1
-    congr 1
+namespace OMA.A115257Cubic.Adic
+
+open Polynomial OeisA115257 OMA.A115257Cubic OMA.A115257Cubic.ParentLemmas
+
+private def remainder₂ (a b c : ℤ) : ℕ → ℤ
+  | 0 => 0
+  | 1 => 0
+  | 2 => 1
+  | j+3 => -(a*remainder₂ a b c (j+2)+ b*remainder₂ a b c (j+1)+ c*remainder₂ a b c j)
+
+private theorem remainder₂_pow_dvd {a b c : ℤ} (ha : (2:ℤ) ∣ a)
+    (hb : (2:ℤ) ∣ b) (hc : (4:ℤ) ∣ c) (j : ℕ) :
+    (2:ℤ)^((j-1)/2) ∣ remainder₂ a b c j := by
+  induction j using Nat.strong_induction_on with
+  | h j ih =>
+    rcases j with _ | _ | _ | j
+    · simp [remainder₂]
+    · simp [remainder₂]
+    · simp [remainder₂]
+    · rw [remainder₂]
+      apply dvd_neg.mpr
+      apply dvd_add
+      · apply dvd_add
+        · have h := mul_dvd_mul ha (ih (j+2) (by omega))
+          change (2:ℤ)^1 * (2:ℤ)^_ ∣ _ at h
+          rw [← pow_add] at h
+          exact (pow_dvd_pow _ (by omega)).trans h
+        · have h := mul_dvd_mul hb (ih (j+1) (by omega))
+          change (2:ℤ)^1 * (2:ℤ)^_ ∣ _ at h
+          rw [← pow_add] at h
+          exact (pow_dvd_pow _ (by omega)).trans h
+      · have h := mul_dvd_mul (show (2:ℤ)^2 ∣ c from hc) (ih j (by omega))
+        rw [← pow_add] at h
+        exact (pow_dvd_pow _ (by omega)).trans h
+
+private def remainderMap (a b c : ℤ) : ℤ[X] →ₗ[ℤ] ℤ :=
+  Polynomial.lsum fun j => remainder₂ a b c j • LinearMap.id
+
+private theorem remainderMap_monomial (a b c z : ℤ) (j : ℕ) :
+    remainderMap a b c (monomial j z) = z*remainder₂ a b c j := by
+  rw [remainderMap, Polynomial.lsum_apply, Polynomial.sum_monomial_index]
+  · simp [mul_comm]
+  · simp
+
+private noncomputable def cubic (a b c : ℤ) : ℤ[X] :=
+  monomial 3 1 + monomial 2 a + monomial 1 b + monomial 0 c
+
+private theorem remainderMap_mul_cubic (a b c : ℤ) (Q : ℤ[X]) :
+    remainderMap a b c (cubic a b c * Q) = 0 := by
+  induction Q using Polynomial.induction_on' with
+  | add P Q hP hQ => rw [mul_add, map_add, hP, hQ, add_zero]
+  | monomial j z =>
+    simp only [cubic, add_mul, monomial_mul_monomial, map_add, remainderMap_monomial,
+      one_mul, zero_add, Nat.add_comm 3, Nat.add_comm 2, Nat.add_comm 1, remainder₂]
     ring
-  have h8 : c = 4 + 8*(c/8) := by omega
-  let M := 8*S^3
-  let step := 2*C*S^2
-  let z := offset S C a + (step:ℤ)*j
-  have hM : 0 < M := by dsimp [M]; positivity
-  have hdistZ : |(M:ℤ)*(c/8) - z| ≤ (E:ℤ) := by
-    have eq : ((M:ℤ)*(c/8)-z : ℤ) = (c:ℤ)*(S:ℤ)^3 -
-        ((C:ℤ)^3-a*(C:ℤ)^2*S+b*(C:ℤ)*S^2) := by
-      dsimp [M,z,step,offset]
-      push_cast
-      conv_rhs => rw [h8,hbform]
-      ring
-    rw [eq]
-    rw [← Int.cast_le (R:=ℝ),Int.cast_abs]
-    have hs3 : (0:ℝ)<(S:ℝ)^3 := by positivity
-    have hh := mul_le_mul_of_nonneg_right hdist' hs3.le
-    rw [div_mul_cancel₀ _ hs3.ne', ← abs_of_pos hs3, ← abs_mul] at hh
-    push_cast
-    convert hh using 2 <;> field_simp <;> ring
-  have hlo : z-E ≤ (M:ℤ)*(c/8) := by have := (abs_le.mp hdistZ).1; omega
-  have hhi : (M:ℤ)*(c/8) ≤ z+E := by have := (abs_le.mp hdistZ).2; omega
-  have hpos := positive_floor_difference hM hlo hhi
-  have hn (k : ℕ) : 0 ≤
-      (((step:ℤ)*k+offset S C a+E)/(M:ℤ) - ((step:ℤ)*k+offset S C a-E-1)/(M:ℤ)) := by
-    apply sub_nonneg.mpr
-    have hm : (0:ℤ) < M := by exact_mod_cast hM
-    apply (Int.le_ediv_iff_mul_le hm).mpr
-    refine (Int.ediv_mul_le _ hm.ne').trans ?_
-    have hE : (0 : ℤ) ≤ E := by positivity
-    linarith only [hE]
-  unfold cubicFloorTest at hzero
-  change floorSumZ 767 M step (offset S C a+E) -
-    floorSumZ 767 M step (offset S C a-E-1) = 0 at hzero
-  rw [floorSumZ_correct _ _ _ _ hM,floorSumZ_correct _ _ _ _ hM,← Finset.sum_sub_distrib] at hzero
-  have hp : 0 < (((step:ℤ)*j+(offset S C a+E))/(M:ℤ) -
-    ((step:ℤ)*j+(offset S C a-E-1))/(M:ℤ)) := by
-    convert hpos using 3 <;> dsimp [z] <;> ring
-  have hsum := Finset.single_le_sum (s:=Finset.range 767)
-    (f:=fun k : ℕ => ((step:ℤ)*k+(offset S C a+E))/(M:ℤ) -
-      ((step:ℤ)*k+(offset S C a-E-1))/(M:ℤ))
-    (fun k _ => by simpa [add_assoc,sub_eq_add_neg] using hn k) (Finset.mem_range.mpr hj')
+
+private theorem monic_cubic_eq {A : ℤ[X]} (hm : A.Monic) (hd : A.natDegree = 3) :
+    A = cubic (A.coeff 2) (A.coeff 1) (A.coeff 0) := by
+  have hmono := hm.coeff_natDegree
+  rw [hd] at hmono
+  calc
+    A = ∑ j ∈ Finset.range 4, monomial j (A.coeff j) :=
+      A.as_sum_range' 4 (by omega)
+    _ = _ := by simp [Finset.sum_range_succ, cubic, hmono]; abel
+
+private def coefficient (k : ℕ) : ℕ := (Nat.centralBinom k)^2/(k+1)
+
+private theorem val_coefficient (k : ℕ) :
+    val k = ((coefficient k).factorization 2 : ℤ) :=
+  val_eq_factorization k
+
+private theorem coefficient_ne_zero (k : ℕ) : coefficient k ≠ 0 :=
+  cQ_ne_zero k
+
+private theorem coefficient_pow_dvd {k e : ℕ} (he : (e:ℤ) ≤ val k) :
+    (2:ℤ)^e ∣ (coefficient k : ℤ) := by
+  rw [val_coefficient] at he
+  exact_mod_cast (Nat.prime_two.pow_dvd_iff_le_factorization (coefficient_ne_zero k)).mpr
+    (show e ≤ (coefficient k).factorization 2 by exact_mod_cast he)
+
+private theorem coefficient_eq_odd_mul {k e : ℕ} (he : val k = e) :
+    ∃ z : ℤ, (coefficient k:ℤ) = (2:ℤ)^e*z ∧ z%2 = 1 := by
+  rw [val_coefficient] at he
+  have hv : (coefficient k).factorization 2 = e := by exact_mod_cast he
+  have hd := (Nat.prime_two.pow_dvd_iff_le_factorization (coefficient_ne_zero k)).mpr hv.ge
+  obtain ⟨z,hz⟩ := hd
+  have hodd : z % 2 = 1 := by
+    by_contra hbad
+    have hz₂ : 2 ∣ z := by rw [Nat.dvd_iff_mod_eq_zero]; omega
+    have hprod : 2^(e+1) ∣ coefficient k := by
+      rw [hz, pow_succ]
+      exact Nat.mul_dvd_mul_left _ hz₂
+    have hle := (Nat.prime_two.pow_dvd_iff_le_factorization (coefficient_ne_zero k)).mp hprod
+    omega
+  exact ⟨z, by exact_mod_cast hz, by exact_mod_cast hodd⟩
+
+private theorem coefficient_tail_dvd (m j : ℕ) (hm : 0 < m) (hj : 6 ≤ j)
+    (hjn : j ≤ 8*m+5) {a b c : ℤ} (ha : (2:ℤ) ∣ a) (hb : (2:ℤ) ∣ b)
+    (hc : (4:ℤ) ∣ c) :
+    (2:ℤ)^(2*pop m+3) ∣
+      (coefficient (8*m+5-j):ℤ)*remainder₂ a b c j := by
+  let k := 8*m+5-j
+  let v := (coefficient k).factorization 2
+  have hv : val k = (v:ℤ) := val_coefficient k
+  have hk : k ≤ 8*m := by dsimp [k]; omega
+  have hbase := val_eight_prefix m k hk
+  rw [val_eight,hv] at hbase
+  have h₆ : j = 6 → 2*(pop m:ℤ)+1 ≤ val k := by
+    intro he
+    have hidx : k = 8*(m-1)+7 := by dsimp [k]; omega
+    have hpop := pop_succ_le (m-1)
+    have hm' : m-1+1=m := by omega
+    rw [hidx,val_eight_seven,hm']
+    rw [hm'] at hpop
+    omega
+  have hsum : 2*pop m+3 ≤ v+(j-1)/2 := by
+    by_cases he : j = 6
+    · have h := h₆ he
+      rw [hv] at h
+      omega
+    · dsimp [k] at hbase
+      omega
+  apply (pow_dvd_pow _ hsum).trans
+  rw [pow_add]
+  exact mul_dvd_mul (coefficient_pow_dvd hv.ge) (remainder₂_pow_dvd ha hb hc j)
+
+private theorem part_mod_eight {a b c z2 z3 z4 z5 : ℤ}
+    (ha : (2:ℤ) ∣ a) (hb : b%4 = 2) (hc : c%8 = 4)
+    (hz2 : z2%2 = 1) (hz4 : z4%2 = 1) (hz5 : z5%2 = 1) :
+    (4*z2-4*a*z3+2*(a^2-b)*z4+(-a^3+2*a*b-c)*z5)%8 = 4 := by
+  obtain ⟨p,hp⟩ := ha
+  let q := b/4
+  let r := c/8
+  let u2 := z2/2
+  let u4 := z4/2
+  let u5 := z5/2
+  have hb' : b = 4*q+2 := by dsimp [q]; omega
+  have hc' : c = 8*r+4 := by dsimp [r]; omega
+  have h₂ : z2 = 2*u2+1 := by dsimp [u2]; omega
+  have h₄ : z4 = 2*u4+1 := by dsimp [u4]; omega
+  have h₅ : z5 = 2*u5+1 := by dsimp [u5]; omega
+  rw [hp,hb',hc',h₂,h₄,h₅]
+  have hmod (x : ℤ) : (8*x+4)%8 = 4 := by omega
+  convert hmod
+    (u2-p*z3+((2*p^2-2*q-1)*u4+p^2-q)
+      +((-(p^3)+2*p*q+p-r)* (2*u5+1)-u5)-1) using 1
+  ring
+
+private theorem nonzero_remainder_sum (m : ℕ) (hm : 0 < m) {a b c : ℤ}
+    (ha : (2:ℤ) ∣ a) (hb : b%4 = 2) (hc : c%8 = 4) :
+    (∑ j ∈ Finset.range (8*m+5+1),
+      (coefficient (8*m+5-j):ℤ)*remainder₂ a b c j) ≠ 0 := by
+  intro hz
+  let v := 2*pop m
+  let term := fun j : ℕ => (coefficient (8*m+5-j):ℤ)*remainder₂ a b c j
+  change (∑ j ∈ Finset.range (8*m+5+1), term j) = 0 at hz
+  rw [← Finset.sum_range_add_sum_Ico term (show 6 ≤ 8*m+5+1 by omega)] at hz
+  have htail : (2:ℤ)^(v+3) ∣ ∑ j ∈ Finset.Ico 6 (8*m+5+1), term j := by
+    apply Finset.dvd_sum
+    intro j hj
+    obtain ⟨hl,hr⟩ := Finset.mem_Ico.mp hj
+    exact coefficient_tail_dvd m j hm hl (by omega) ha (by omega) (by omega)
+  have hpre : (∑ j ∈ Finset.range 6, term j) = -(∑ j ∈ Finset.Ico 6 (8*m+5+1), term j) := by
+    linarith only [hz]
+  have hdvd : (2:ℤ)^(v+3) ∣ ∑ j ∈ Finset.range 6, term j := by
+    rw [hpre]
+    exact dvd_neg.mpr htail
+  have hval (s : ℕ) (hs : s < 4) : val (8*m+s) = (v:ℤ)+val s := by
+    rw [val_eight_small m s (by omega)]
+    push_cast [v]
+    rfl
+  have hval₂ : val (8*m+3) = ((v+2:ℕ):ℤ) := by simpa [val3] using hval 3 (by decide)
+  have hval₃ : val (8*m+2) = ((v+2:ℕ):ℤ) := by simpa [val2] using hval 2 (by decide)
+  have hval₄ : val (8*m+1) = ((v+1:ℕ):ℤ) := by simpa [val1] using hval 1 (by decide)
+  have hval₅ : val (8*m+0) = (v:ℤ) := by simpa [val0] using hval 0 (by decide)
+  obtain ⟨z2,hz2,ho2⟩ := coefficient_eq_odd_mul hval₂
+  obtain ⟨z3,hz3,_⟩ := coefficient_eq_odd_mul hval₃
+  obtain ⟨z4,hz4,ho4⟩ := coefficient_eq_odd_mul hval₄
+  obtain ⟨z5,hz5,ho5⟩ := coefficient_eq_odd_mul hval₅
+  let s := 4*z2-4*a*z3+2*(a^2-b)*z4+(-a^3+2*a*b-c)*z5
+  have hs : s%8 = 4 := part_mod_eight ha hb hc ho2 ho4 ho5
+  have heval : (∑ j ∈ Finset.range 6, term j) = (2:ℤ)^v*s := by
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero, term, remainder₂, mul_zero,
+      zero_add, mul_one]
+    rw [show 8*m+5-2 = 8*m+3 by omega, show 8*m+5-3 = 8*m+2 by omega,
+      show 8*m+5-4 = 8*m+1 by omega, show 8*m+5-5 = 8*m+0 by omega,
+      hz2,hz3,hz4,hz5]
+    simp only [pow_add]
+    dsimp [s]
+    ring
+  rw [heval, pow_add] at hdvd
+  obtain ⟨t,ht⟩ := hdvd
+  have ht' : (2:ℤ)^v*s = (2:ℤ)^v*(8*t) := by
+    rw [ht]
+    ring
+  have hst := mul_left_cancel₀ (pow_ne_zero v (by decide : (2:ℤ) ≠ 0)) ht'
   omega
 
-end OMA.A115257Cubic
-
-/- Compare two quotient sums with a shared Euclidean recursion. -/
-
-namespace OMA.A115257Cubic
-
-private def floorPairs : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → Bool
-  | 0, _, _, _, _, _ => false
-  | fuel+1, n, m, a, b, c =>
-    if n=0 then true
-    else if b/m ≠ c/m then false
-    else if n=1 then true
-    else
-      let d := a%m
-      if d=0 then true
-      else
-        let x := d*n+b%m
-        let y := d*n+c%m
-        if x/m ≠ y/m then false
-        else floorPairs fuel (x/m) d m (x%m) (y%m)
-
-lemma floorPairs_sound {fuel n m a b c : ℕ} (hm : 0 < m)
-    (h : floorPairs fuel n m a b c = true) : floorSum n m a b = floorSum n m a c := by
-  induction fuel generalizing n m a b c with
-  | zero => simp [floorPairs] at h
-  | succ fuel ih =>
-    rw [floorPairs] at h
-    by_cases hn0 : n=0
-    · simp [floorSum,hn0]
-    simp only [if_neg hn0] at h
-    have hq : b/m = c/m := by
-      by_contra hne
-      simp [hne] at h
-    simp only [hq, ne_self_iff_false,if_false] at h
-    by_cases hn1 : n=1
-    · simpa [floorSum,hn1] using hq
-    simp only [if_neg hn1] at h
-    rw [floorSum_mod n m a b hm, floorSum_mod n m a c hm,hq]
-    congr 1
-    by_cases ha : a%m=0
-    · simp [ha, floorSum, Nat.div_eq_of_lt (Nat.mod_lt b hm),Nat.div_eq_of_lt (Nat.mod_lt c hm)]
-    simp only [if_neg ha] at h
-    have ha' : 0 < a%m := Nat.pos_of_ne_zero ha
-    rw [floorSum_reciprocal ha' hm (Nat.mod_lt b hm),floorSum_reciprocal ha' hm (Nat.mod_lt c hm)]
-    have he : (a%m*n+b%m)/m = (a%m*n+c%m)/m := by
-      by_contra hne
-      simp only [if_pos hne] at h
-      contradiction
-    simp only [he,ne_self_iff_false,if_false] at h
-    rw [he]
-    exact ih ha' h
-
-private def floorPairsZ (n m a : ℕ) (b c : ℤ) : Bool :=
-  decide (b/(m:ℤ) = c/(m:ℤ)) &&
-    floorPairs 32 n m a (b%(m:ℤ)).toNat (c%(m:ℤ)).toNat
-
-lemma floorPairsZ_sound {n m a : ℕ} {b c : ℤ} (hm : 0 < m)
-    (h : floorPairsZ n m a b c = true) : floorSumZ n m a b = floorSumZ n m a c := by
-  simp only [floorPairsZ,Bool.and_eq_true,decide_eq_true_eq] at h
-  unfold floorSumZ
-  rw [h.1, floorSumFast_correct,floorSumFast_correct,floorPairs_sound hm h.2]
-
-private def pairCubicCheck (S C E : ℕ) (a : ℤ) : Bool :=
-  let m := 8*S^3
-  let b := (C:ℤ)^3-a*(C:ℤ)^2*S-766*(C:ℤ)*S^2-4*(S:ℤ)^3
-  let step := 2*C*S^2
-  floorPairsZ 767 m step (b-E-1) (b+E)
-
-lemma pairCubicCheck_sound {S C E : ℕ} (hS : 0 < S) {a : ℤ}
-    (h : pairCubicCheck S C E a = true) : cubicFloorTest S C E a = 0 := by
-  let m := 8*S^3
-  let b := (C:ℤ)^3-a*(C:ℤ)^2*S-766*(C:ℤ)*S^2-4*(S:ℤ)^3
-  let step := 2*C*S^2
-  change floorPairsZ 767 m step (b-E-1) (b+E) = true at h
-  have hm : 0 < m := by dsimp [m]; positivity
-  change floorSumZ 767 m step (b+E)-floorSumZ 767 m step (b-E-1) = 0
-  rw [floorPairsZ_sound hm h,sub_self]
-
-private def pairRowChecks (S C E : ℕ) : Bool :=
-  (List.range 47).all (fun i => pairCubicCheck S C E (-46+2*(i:ℤ)))
-
-lemma pairRowChecks_sound {S C E : ℕ} (hS : 0 < S) (h : pairRowChecks S C E = true) :
-    ∀ i : Fin 47, cubicFloorTest S C E (-46+2*(i.val:ℤ)) = 0 := by
-  intro i
-  exact pairCubicCheck_sound hS (List.all_eq_true.mp h i.val (List.mem_range.mpr i.isLt))
-
-end OMA.A115257Cubic
-
-/- Checked interval certificates for the remaining odd degrees. -/
-
-namespace OMA.A115257Cubic
-
-open Polynomial OeisA115257 OMA.A115257Cubic.Dyadic
-
-private def rootScale : ℕ := 2^160
-private def cubicScale : ℕ := 2^63
-
-private structure LowRecord where
-  tLo : ℕ
-  tHi : ℕ
-  uLo : ℕ
-  uHi : ℕ
-  center : ℕ
-  start : Interval
-  depth : ℕ
-
-private def LowRecord.error (d : LowRecord) : ℕ :=
-  4096 * max (d.center-d.uLo) (d.uHi-d.center) * cubicScale^2
-
-private def LowRecord.boundsOK (d : LowRecord) : Bool :=
-  decide (0 < d.tLo ∧ d.tLo ≤ d.tHi ∧
-    d.uLo*d.tHi ≤ 16*cubicScale*rootScale ∧
-    16*cubicScale*rootScale ≤ d.uHi*d.tLo ∧
-    d.uLo ≤ d.center ∧ d.center ≤ d.uHi ∧
-    d.uHi ≤ 17*cubicScale ∧ d.center < 16*cubicScale)
-
-private def LowRecord.signsOK (d : LowRecord) (n : ℕ) : Bool :=
-  if n < 127 then
-    smallSign rootScale d.tLo (smallBase.take (n+1)) true &&
-    smallSign rootScale d.tHi (smallBase.take (n+1)) false
-  else decide (d.depth ≤ 100) &&
-    decide (approxCoeff (n+1) anchor128 = d.start) &&
-    certifiedSignFrom rootScale d.tLo (n+1) d.depth 100 base100 d.start true &&
-    certifiedSignFrom rootScale d.tHi (n+1) d.depth 100 base100 d.start false
-
-private def LowRecord.coeffOK (d : LowRecord) : Bool :=
-  pairRowChecks cubicScale d.center d.error
-
-private def LowRecord.OK (d : LowRecord) (n : ℕ) : Bool :=
-  (d.boundsOK && d.signsOK n) && d.coeffOK
-
-theorem no_cubic_of_low_record {n : ℕ} (hn : 11 ≤ n) (ho : Odd n)
-    (d : LowRecord) (h : d.OK n = true)
+/-- No monic rational cubic divides the A115257 polynomial in degree five modulo eight. -/
+theorem no_cubic_mod_five {n : ℕ} (hn : 11 ≤ n) (hres : n%8 = 5)
     {g : ℚ[X]} (hg : g.Monic) (hd : g.natDegree = 3) : ¬ g ∣ polyQ n := by
-  simp only [LowRecord.OK,Bool.and_eq_true] at h
-  have hBounds := h.1.1
-  have hSigns := h.1.2
-  have hCoeff := h.2
-  simp only [LowRecord.boundsOK,decide_eq_true_eq] at hBounds
-  obtain ⟨hT0, hTord, huL, huR, hULC,hCUR,hUR17,hC16⟩ := hBounds
-  have hS : (0:ℤ) < (rootScale:ℤ) := by decide
-  have hS' : (0:ℝ) < (rootScale:ℝ) := by exact_mod_cast hS
-  have hD : 0 < cubicScale := by decide
-  have hD' : (0:ℝ) < (cubicScale:ℝ) := by exact_mod_cast hD
-  have hNegL : (0:ℤ) ≤ (d.tLo:ℤ) := by positivity
-  have hNegR : (0:ℤ) ≤ (d.tHi:ℤ) := by positivity
-  have hSigned :
-      0 < altSum ((d.tLo:ℝ)/rootScale) (n+1) normalizedQ ∧
-      altSum ((d.tHi:ℝ)/rootScale) (n+1) normalizedQ < 0 := by
-    unfold LowRecord.signsOK at hSigns
-    split_ifs at hSigns with hs
-    · simp only [Bool.and_eq_true] at hSigns
-      have hc := smallBase_sound (m:=n+1) (by omega)
-      have hp := small_sign_pos hS hNegL hc hSigns.1
-      have hq := small_sign_neg hS hNegR hc hSigns.2
-      push_cast at hp hq
-      exact ⟨hp,hq⟩
-    · simp only [Bool.and_eq_true,decide_eq_true_eq] at hSigns
-      obtain ⟨⟨⟨hK, hStart⟩, hPos⟩,hNeg⟩ := hSigns
-      have hStart' : Contains rootScale d.start (normalizedQ (n+1)) := by
-        rw [← hStart]
-        exact approxCoeff_sound hS (by omega) anchor128_sound
-      have hm : Even (n+1) := by obtain ⟨k,hk⟩ := ho; exact ⟨k+1,by omega⟩
-      have hp := certifiedSignFrom_pos hS hm hK base100_sound hStart' hPos
-      have hq := certifiedSignFrom_neg hS hm hK base100_sound hStart' hNeg
-      push_cast at hp hq
-      exact ⟨hp,hq⟩
-  let l : ℝ := d.tLo/rootScale
-  let r : ℝ := d.tHi/rootScale
-  have hL : 0 < l := div_pos (by exact_mod_cast hT0) hS'
-  have hLR : l ≤ r := div_le_div_of_nonneg_right (by exact_mod_cast hTord) hS'.le
   intro hdiv
-  obtain ⟨a,b,c,ha2,hb2,hc,ha,hb,_,u,hlo,hhi,hcval⟩ :=
-    cubic_candidate_in_bracket (by omega) ho hL hLR hSigned.1 hSigned.2 hg hd hdiv
-  have htlo : (0:ℝ) < d.tLo := by exact_mod_cast hT0
-  have hthi : (0:ℝ) < d.tHi := by exact_mod_cast (hT0.trans_le hTord)
-  have hLow : (d.uLo:ℝ)/cubicScale ≤ u := by
-    apply le_trans _ hlo
-    change _ ≤ 16/((d.tHi:ℝ)/rootScale)
-    rw [div_div_eq_mul_div,div_le_div_iff₀ hD' hthi]
-    exact_mod_cast huL
-  have hHigh : u ≤ (d.uHi:ℝ)/cubicScale := by
-    apply le_trans hhi _
-    change 16/((d.tLo:ℝ)/rootScale) ≤ _
-    rw [div_div_eq_mul_div,div_le_div_iff₀ htlo hD']
-    exact_mod_cast huR
-  have hu : 0 ≤ u := (by positivity : 0 ≤ (d.uLo:ℝ)/cubicScale).trans hLow
-  have hu17 : u ≤ 17 := hHigh.trans ((div_le_iff₀ hD').mpr (by exact_mod_cast hUR17))
-  let diff := max (d.center-d.uLo) (d.uHi-d.center)
-  have hlo' : (d.center:ℝ)-(d.uLo:ℝ) ≤ diff := by
-    rw [← Nat.cast_sub hULC]
-    exact_mod_cast (le_max_left (d.center-d.uLo) (d.uHi-d.center))
-  have hhi' : (d.uHi:ℝ)-(d.center:ℝ) ≤ diff := by
-    rw [← Nat.cast_sub hCUR]
-    exact_mod_cast (le_max_right (d.center-d.uLo) (d.uHi-d.center))
-  have hd1 : |u-(d.center:ℝ)/cubicScale| ≤ (diff:ℝ)/cubicScale := by
-    rw [abs_le]
-    constructor
-    · have hl := div_le_div_of_nonneg_right hlo' hD'.le
-      rw [sub_div] at hl
-      linarith only [hl,hLow]
-    · have hh := div_le_div_of_nonneg_right hhi' hD'.le
-      rw [sub_div] at hh
-      linarith only [hh,hHigh]
-  have hdist : 4096*|u-(d.center:ℝ)/cubicScale| ≤ (d.error:ℝ)/(cubicScale:ℝ)^3 := by
-    refine (mul_le_mul_of_nonneg_left hd1 (by norm_num)).trans_eq ?_
-    unfold LowRecord.error
-    change _ = ((4096*diff*cubicScale^2:ℕ):ℝ)/(cubicScale:ℝ)^3
-    push_cast
-    field_simp
-  have hCheck : ∀ i : Fin 47, cubicFloorTest cubicScale d.center d.error (-46+2*(i.val:ℤ)) = 0 := by
-    exact pairRowChecks_sound hD hCoeff
-  exact no_integer_cubic_of_floor_tests hD (hC16.le.trans (by omega)) hCheck
-    hu hu17 hdist ha2 hb2 hc ha hb hcval
-
-/-- Degree at position i in the ordered list of eligible odd degrees from 11. -/
-private def lowDegree (i : ℕ) : ℕ := 8*(i/2+1)+(if i%2=0 then 3 else 5)
-
-lemma lowDegree_odd (i : ℕ) : Odd (lowDegree i) := by
-  refine ⟨lowDegree i/2,?_⟩
-  unfold lowDegree
-  split_ifs <;> omega
-
-lemma lowDegree_index {n : ℕ} (hn : 11 ≤ n) (he : n%8=3 ∨ n%8=5) :
-    ∃ i < 6526, lowDegree i = n ∨ 26112 ≤ n := by
-  by_cases hhigh : 26112 ≤ n
-  · exact ⟨0,by decide,Or.inr hhigh⟩
-  · cases he with
-    | inl he => exact ⟨2*(n/8-1),by omega,Or.inl (by simp [lowDegree];omega)⟩
-    | inr he => exact ⟨2*(n/8-1)+1,by omega,Or.inl (by simp [lowDegree];omega)⟩
-
-private def checkRecords : ℕ → List LowRecord → Bool
-  | _, [] => true
-  | i, d::rest => d.OK (lowDegree i) && checkRecords (i+1) rest
-
-lemma get_checked_record {base : ℕ} {ds : List LowRecord} (h : checkRecords base ds = true)
-    (j : ℕ) (hj : j < ds.length) : ds[j].OK (lowDegree (base+j)) = true := by
-  induction ds generalizing base j with
-  | nil => simp at hj
-  | cons d ds ih =>
-    simp only [checkRecords,Bool.and_eq_true] at h
-    cases j with
-    | zero => simpa using h.1
-    | succ j =>
-      have hj' : j < ds.length := by simpa using hj
-      have hd := ih h.2 j hj'
-      simpa [Nat.add_assoc, Nat.add_comm 1 j] using hd
-
-end OMA.A115257Cubic
-
-/- Reconstruct interval records from two compact dyadic endpoints. -/
-
-namespace OMA.A115257Cubic
-
-open OMA.A115257Cubic.Dyadic
-
-private structure RawLow where
-  lower : ℕ
-  width : ℕ
-  depth : ℕ
-
-private def RawLow.record (n : ℕ) (d : RawLow) : LowRecord :=
-  let l := d.lower
-  let r := l+d.width
-  let U := 16*cubicScale^2
-  let a := U/r
-  let b := (U+l-1)/l
-  ⟨l*2^97,r*2^97,a,b,(a+b)/2,
-    if n<127 then ⟨0,0⟩ else approxCoeff (n+1) anchor128,d.depth⟩
-
-private def checkRawRecords : ℕ → List RawLow → Bool
-  | _, [] => true
-  | i, d::rest => (d.record (lowDegree i)).OK (lowDegree i) && checkRawRecords (i+1) rest
-
-lemma get_checked_raw_record {base : ℕ} {ds : List RawLow} (h : checkRawRecords base ds = true)
-    (j : ℕ) (hj : j < ds.length) :
-    (ds[j].record (lowDegree (base+j))).OK (lowDegree (base+j)) = true := by
-  induction ds generalizing base j with
-  | nil => simp at hj
-  | cons d ds ih =>
-    simp only [checkRawRecords,Bool.and_eq_true] at h
-    cases j with
-    | zero => simpa using h.1
-    | succ j =>
-      have hj' : j < ds.length := by simpa using hj
-      have hh := ih h.2 j hj'
-      simpa [Nat.add_assoc, Nat.add_comm 1 j] using hh
-
-end OMA.A115257Cubic
-
-namespace OMA.A115257Cubic
-
-private def lowRows0 : List RawLow := [
- ⟨16512266134718838880,96,0⟩,⟨15497186134277061088,112,0⟩,⟨13702804538549967888,96,0⟩,
- ⟨13325173418410432720,100,0⟩,⟨12515308233201324160,112,0⟩,⟨12316587817718933872,100,0⟩,
- ⟨11850382370863582688,112,0⟩,⟨11726879292269474320,112,0⟩,⟨11421705884595714320,112,0⟩,
- ⟨11337060969532425504,128,0⟩,⟨11120714931358287832,118,0⟩,⟨11058841764229553600,128,0⟩,
- ⟨10896895507391676370,118,0⟩,⟨10849556224184996016,112,0⟩,⟨10723448467601697376,128,0⟩,
- ⟨10685975838902558008,136,0⟩,⟨10584786820679456096,128,0⟩,⟨10554332859693330176,128,0⟩,
- ⟨10471204399308826976,128,0⟩,⟨10445929471670287712,136,0⟩,⟨10376329491933022208,136,0⟩,
- ⟨10354990533023074304,136,0⟩,⟨10295799549543788064,128,0⟩,⟨10277525309250902336,160,0⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows0_checked : checkRawRecords 0 lowRows0 = true := by decide +kernel
-
-private def lowRows24 : List RawLow := [
- ⟨10226523227711519488,160,0⟩,⟨10210684269952458048,160,0⟩,⟨10166246413870240448,160,0⟩,
- ⟨10152376248729128000,160,0⟩,⟨10113285243323911360,160,0⟩,⟨10101030529299855392,160,0⟩,
- ⟨10066355497614598651,71,11⟩,⟨10055443512293496136,72,11⟩,⟨10024460004808808428,72,9⟩,
- ⟨10014676764958501916,73,9⟩,⟨9986812215379758587,71,9⟩,⟨9977987380561834540,73,9⟩,
- ⟨9952783050611090198,71,9⟩,⟨9944779271614553664,72,9⟩,⟨9921863134177479159,71,9⟩,
- ⟨9914568387265156643,70,9⟩,⟨9893635438343335275,70,9⟩,⟨9886957410029292239,71,9⟩,
- ⟨9867755132720537858,71,9⟩,⟨9861617040855129894,71,9⟩,⟨9843934510059128788,72,9⟩,
- ⟨9838271949014923011,70,9⟩,⟨9821931552793809786,71,9⟩,⟨9816690080668430314,71,9⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows24_checked : checkRawRecords 24 lowRows24 = true := by decide +kernel
-
-private def lowRows48 : List RawLow := [
- ⟨9801541151309878776,72,9⟩,⟨9796674422665747788,72,9⟩,⟨9782588281098611751,71,9⟩,
- ⟨9778056586165585672,72,9⟩,⟨9764922645830321520,72,9⟩,⟨9760691756272216162,71,9⟩,
- ⟨9748414430530678215,71,9⟩,⟨9744454679041458755,71,9⟩,⟨9732950904648500690,70,9⟩,
- ⟨9729236444759443818,71,9⟩,⟨9718433682401121334,70,9⟩,⟨9714941888515180199,71,9⟩,
- ⟨9704776496215288320,70,9⟩,⟨9701487473733268996,72,9⟩,⟨9691903374208433499,70,9⟩,
- ⟨9688799556808233788,72,9⟩,⟨9679747138423041975,70,9⟩,⟨9676812954869350359,70,9⟩,
- ⟨9668248159630283342,71,9⟩,⟨9665469756459026836,72,9⟩,⟨9657353318822169771,70,9⟩,
- ⟨9654718328232167204,70,9⟩,⟨9647015136319894292,70,9⟩,⟨9644512480875099559,71,9⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows48_checked : checkRawRecords 48 lowRows48 = true := by decide +kernel
-
-private def lowRows72 : List RawLow := [
- ⟨9637191037664600800,70,9⟩,⟨9634810765150569524,72,9⟩,⟨9627842731787957135,70,9⟩,
- ⟨9625575874910220928,70,9⟩,⟨9618935681862606410,70,7⟩,⟨9616774138520373718,70,7⟩,
- ⟨9610438653056674034,70,7⟩,⟨9608375083744590779,71,7⟩,⟨9602323324419738175,71,7⟩,
- ⟨9600351063956599244,70,7⟩,⟨9594563954501523711,70,7⟩,⟨9592676935797611164,72,7⟩,
- ⟨9587137092192474744,72,7⟩,⟨9585329780176554320,72,7⟩,⟨9580021325785529920,72,7⟩,
- ⟨9578288659941167116,70,7⟩,⟨9573197064473131428,72,7⟩,⟨9571534408699225683,70,7⟩,
- ⟨9566646347475697174,71,7⟩,⟨9565049446201297926,70,7⟩,⟨9560352676795965831,70,7⟩,
- ⟨9558817616454829530,70,7⟩,⟨9554300870245367316,70,7⟩,⟨9552824045359354440,70,7⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows72_checked : checkRawRecords 72 lowRows72 = true := by decide +kernel
-
-private def lowRows96 : List RawLow := [
- ⟨9548476931923174255,71,7⟩,⟨9547055015161741152,70,7⟩,⟨9542867937769622010,70,7⟩,
- ⟨9541497853450267711,70,7⟩,⟨9537461934178550408,72,7⟩,⟨9536140834754035140,72,7⟩,
- ⟨9532247847957762662,70,7⟩,⟨9530973093103323850,70,7⟩,⟨9527215406177636122,71,7⟩,
- ⟨9525984544147765812,70,7⟩,⟨9522355064659690730,70,7⟩,⟨9521165815631292522,70,7⟩,
- ⟨9517657944034164880,72,7⟩,⟨9516508185192679836,72,7⟩,⟨9513115772445089506,70,7⟩,
- ⟨9512003524603764778,70,7⟩,⟨9508720834107690702,70,7⟩,⟨9507644249678614666,70,7⟩,
- ⟨9504465923030096150,71,7⟩,⟨9503423275189798436,72,7⟩,⟨9500344301302462088,70,7⟩,
- ⟨9499333974215479322,70,7⟩,⟨9496349661434392187,70,7⟩,⟨9495370141415808326,70,7⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows96_checked : checkRawRecords 96 lowRows96 = true := by decide +kernel
-
-private def lowRows120 : List RawLow := [
- ⟨9492476092288040388,70,7⟩,⟨9491525959801100907,70,7⟩,⟨9488718048211354002,70,7⟩,
- ⟨9487795970609220108,72,7⟩,⟨9485070321024994032,70,7⟩,⟨9484175045956874022,70,7⟩,
- ⟨9481528014558790552,72,7⟩,⟨9480658363970332922,70,7⟩,⟨9478086521470172534,70,7⟩,
- ⟨9477241386136357299,70,7⟩,⟨9474741502108707008,72,7⟩,⟨9473919836644718663,70,7⟩,
- ⟨9471488865218407564,70,7⟩,⟨9470689683520275448,72,7⟩,⟨9468324750293428636,70,7⟩,
- ⟨9467547121365713358,70,7⟩,⟨9465245511423657522,70,7⟩,⟨9464488555556259440,70,7⟩,
- ⟨9462247702484979616,72,7⟩,⟨9461510587745344002,70,7⟩,⟨9459328063544987864,70,7⟩,
- ⟨9458610002555663090,71,7⟩,⟨9456483508368944003,70,7⟩,⟨9455783755343684011,70,7⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows120_checked : checkRawRecords 120 lowRows120 = true := by decide +kernel
-
-private def lowRows144 : List RawLow := [
- ⟨9453711112923140304,72,7⟩,⟨9453028960937589974,70,7⟩,⟨9451008104783680899,71,7⟩,
- ⟨9450342883259194042,70,7⟩,⟨9448371853368294142,70,7⟩,⟨9447722925749652039,70,7⟩,
- ⟨9445799860917266683,70,7⟩,⟨9445166622527028087,70,7⟩,⟨9443289754157097979,70,7⟩,
- ⟨9442671630211051486,70,7⟩,⟨9440839276587133138,70,7⟩,⟨9440235720356867652,70,7⟩,
- ⟨9438446281335347660,70,7⟩,⟨9437856772445330432,70,7⟩,⟨9436108724534721132,72,7⟩,
- ⟨9435532767382496291,70,7⟩,⟨9433824659176327260,70,7⟩,⟨9433261781465539056,72,7⟩,
- ⟨9431592229399453410,70,7⟩,⟨9431041980776373175,70,7⟩,⟨9429409665182803796,70,7⟩,
- ⟨9428871615967911560,70,7⟩,⟨9427275277404188498,70,7⟩,⟨9426749017411141364,72,7⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows144_checked : checkRawRecords 144 lowRows144 = true := by decide +kernel
-
-private def lowRows168 : List RawLow := [
- ⟨9425187453239101168,70,7⟩,⟨9424672590674121112,72,7⟩,⟨9423144651871281083,70,7⟩,
- ⟨9422640812306624138,70,7⟩,⟨9421145400490774943,70,7⟩,⟨9420652225906509687,70,7⟩,
- ⟨9419188290557191042,70,7⟩,⟨9418705438446023888,70,7⟩,⟨9417271974307799748,72,7⟩,
- ⟨9416799116838143972,72,7⟩,⟨9415395161491903342,70,7⟩,⟨9414931984724803504,70,7⟩,
- ⟨9413556616314495788,72,7⟩,⟨9413102819470394007,71,7⟩,⟨9411755154573677418,70,7⟩,
- ⟨9411310449345347008,70,7⟩,⟨9409989640977596740,70,7⟩,⟨9409553750885875876,72,7⟩,
- ⟨9408258986627876252,70,7⟩,⟨9407831646417112828,72,7⟩,⟨9406562146657553667,70,7⟩,
- ⟨9406143101727925279,70,7⟩,⟨9404898118012545754,70,7⟩,⟨9404487123886648483,70,7⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows168_checked : checkRawRecords 168 lowRows168 = true := by decide +kernel
-
-private def lowRows192 : List RawLow := [
- ⟨9403265937366529034,70,7⟩,⟨9402862759187837648,72,7⟩,⟨9401664679159938712,72,7⟩,
- ⟨9401269091220931154,70,7⟩,⟨9400093453754522432,70,7⟩,⟨9399705239052434838,70,7⟩,
- ⟨9398551405695555724,72,7⟩,⟨9398170355513892504,72,7⟩,⟨9397037712074437848,70,7⟩,
- ⟨9396663625588505691,70,7⟩,⟨9395551580984945424,70,7⟩,⟨9395184264889812234,70,7⟩,
- ⟨9394092250066932307,70,7⟩,⟨9393731518226332815,70,7⟩,⟨9392658985131731630,70,7⟩,
- ⟨9392304658246552044,70,7⟩,⟨9391251078863944268,72,7⟩,⟨9390902984159019686,70,7⟩,
- ⟨9389867849594690575,70,7⟩,⟨9389525820522741844,70,7⟩,⟨9388508640141762434,70,7⟩,
- ⟨9388172516103384520,72,7⟩,⟨9387172816712443510,70,7⟩,⟨9386842442791135807,70,7⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows192_checked : checkRawRecords 192 lowRows192 = true := by decide +kernel
-
-private def lowRows216 : List RawLow := [
- ⟨9385859767865069514,70,7⟩,⟨9385534994576370651,70,7⟩,⟨9384568903525679930,70,7⟩,
- ⟨9384249586579535991,71,7⟩,⟨9383299654056370042,70,7⟩,⟨9382985654131926176,70,7⟩,
- ⟨9382051469372189108,70,7⟩,⟨9381742651904250848,70,7⟩,⟨9380823818103649166,70,7⟩,
- ⟨9380520053080111706,70,7⟩,⟨9379616186802110540,70,7⟩,⟨9379317348571702148,72,7⟩,
- ⟨9378428079185496298,71,7⟩,⟨9378134046275226332,70,7⟩,⟨9377259015421959884,72,7⟩,
- ⟨9376969670363702782,70,7⟩,⟨9376108531449289174,70,7⟩,⟨9375823760614973679,70,7⟩,
- ⟨9374976178327977308,70,7⟩,⟨9374695871772885188,72,7⟩,⟨9373861521626026864,70,7⟩,
- ⟨9373585572939737870,70,7⟩,⟨9372764140833680108,70,7⟩,⟨9372492446998229942,70,7⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows216_checked : checkRawRecords 216 lowRows216 = true := by decide +kernel
-
-private def lowRows240 : List RawLow := [
- ⟨9371683628806385016,70,7⟩,⟨9371416090061231060,70,7⟩,⟨9370619591234415314,70,7⟩,
- ⟨9370356110947830644,70,7⟩,⟨9369571646137663434,70,7⟩,⟨9369312130684203780,70,7⟩,
- ⟨9368539423384218908,70,7⟩,⟨9368283782027929484,72,7⟩,⟨9367522564231431578,70,7⟩,
- ⟨9367270709014481516,70,7⟩,⟨9366520720888239919,70,7⟩,⟨9366272566524691315,70,7⟩,
- ⟨9365533556097619950,70,7⟩,⟨9365289019872056556,70,7⟩,⟨9364560742738080268,70,7⟩,
- ⟨9364319744408837560,72,7⟩,⟨9363601963443193952,72,7⟩,⟨9363364425149947964,70,7⟩,
- ⟨9362656910238218952,72,7⟩,⟨9362422756413705742,70,7⟩,⟨9361725284192915208,70,7⟩,
- ⟨9361494441478566479,71,7⟩,⟨9360806795089719726,70,7⟩,⟨9360579192255012736,72,7⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows240_checked : checkRawRecords 240 lowRows240 = true := by decide +kernel
-
-private def lowRows264 : List RawLow := [
- ⟨9359901161106490234,70,7⟩,⟨9359676728971821968,70,7⟩,⟨9359008108513074130,70,7⟩,
- ⟨9358786779875980795,70,7⟩,⟨9358127371381002640,70,7⟩,⟨9357909080945555855,70,7⟩,
- ⟨9357258691305650394,70,7⟩,⟨9357043375614871107,70,7⟩,⟨9356401817140238346,70,7⟩,
- ⟨9356189414511378584,70,7⟩,⟨9355556504741093288,70,7⟩,⟨9355346955203644306,70,7⟩,
- ⟨9354722516723610312,72,7⟩,⟨9354515761959903632,70,7⟩,⟨9353899622228395492,70,7⟩,
- ⟨9353695605516670766,70,7⟩,⟨9353087596697095138,70,7⟩,⟨9352886262856915772,72,7⟩,
- ⟨9352286221657445248,72,7⟩,⟨9352087516997349208,70,7⟩,⟨9351495284517100246,70,7⟩,
- ⟨9351299156784379642,70,7⟩,⟨9350714578365824154,70,7⟩,⟨9350520976698332996,70,7⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows264_checked : checkRawRecords 264 lowRows264 = true := by decide +kernel
-
-private def lowRows288 : List RawLow := [
- ⟨9349943901785649878,70,7⟩,⟨9349752776665544716,72,7⟩,⟨9349183058668633371,70,7⟩,
- ⟨9348994361877956728,70,7⟩,⟨9348431858041849427,70,7⟩,⟨9348245542619870634,70,7⟩,
- ⟨9347690113899294483,70,7⟩,⟨9347506134101527095,70,7⟩,⟨9346957645040379464,70,7⟩,
- ⟨9346775956299198598,70,7⟩,⟨9346234274914712212,70,7⟩,⟨9346054833801499196,70,7⟩,
- ⟨9345519831472884670,70,7⟩,⟨9345342595661630114,70,7⟩,⟨9344814147022994655,70,7⟩,
- ⟨9344639075255294592,70,7⟩,⟨9344117058092645902,70,7⟩,⟨9343944110144028990,70,7⟩,
- ⟨9343428405296183084,70,7⟩,⟨9343257541943710004,70,7⟩,⟨9342748033206930854,70,7⟩,
- ⟨9342579216198009990,70,7⟩,⟨9342075790234217498,70,7⟩,⟨9341908982256583795,70,7⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows288_checked : checkRawRecords 288 lowRows288 = true := by decide +kernel
-
-private def lowRows312 : List RawLow := [
- ⟨9341411528504974803,70,7⟩,⟨9341246693157781326,70,7⟩,⟨9340755103749716022,70,7⟩,
- ⟨9340592205515690256,72,7⟩,⟨9340106375192703630,70,7⟩,⟨9339945379411322892,72,7⟩,
- ⟨9339465205446127764,72,7⟩,⟨9339306078287770322,70,7⟩,⟨9338831460408124950,70,7⟩,
- ⟨9338674168849155578,70,7⟩,⟨9338205009164474996,70,7⟩,⟨9338049520963225660,70,7⟩,
- ⟨9337585723893821687,70,7⟩,⟨9337432007567429936,70,7⟩,⟨9336973479776270334,70,7⟩,
- ⟨9336821504578339762,70,7⟩,⟨9336368154905222164,70,7⟩,⟨9336217890804270992,72,7⟩,
- ⟨9335769630202312188,72,7⟩,⟨9335621047860977631,70,7⟩,⟨9335177789335323431,70,7⟩,
- ⟨9335030860090290968,70,7⟩,⟨9334592518638956314,70,7⟩,⟨9334447214481584508,70,7⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows312_checked : checkRawRecords 312 lowRows312 = true := by decide +kernel
-
-private def lowRows336 : List RawLow := [
- ⟨9334013707038337654,70,5⟩,⟨9333870000595950418,70,5⟩,⟨9333441245975159012,70,5⟩,
- ⟨9333299110492978607,70,5⟩,⟨9332875029336339211,70,5⟩,⟨9332734438660034408,72,5⟩,
- ⟨9332314953385110644,70,5⟩,⟨9332175881943935694,70,5⟩,⟨9331760916694433510,70,5⟩,
- ⟨9331623339484934618,70,5⟩,⟨9331212820082646464,72,5⟩,⟨9331076712652913560,72,5⟩,
- ⟨9330670566551266246,70,5⟩,⟨9330535904985708800,72,5⟩,⟨9330134061224852754,70,5⟩,
- ⟨9330000822129479340,70,5⟩,⟨9329603211292859742,70,5⟩,⟨9329471371781041940,70,5⟩,
- ⟨9329077925953394812,70,5⟩,⟨9328947463632096912,72,5⟩,⟨9328558116358815718,70,5⟩,
- ⟨9328429009315272480,70,5⟩,⟨9328043695563093202,70,5⟩,⟨9327915922351918688,72,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows336_checked : checkRawRecords 336 lowRows336 = true := by decide +kernel
-
-private def lowRows360 : List RawLow := [
- ⟨9327534578470873580,70,5⟩,⟨9327408118101584842,70,5⟩,⟨9327030681788177172,72,5⟩,
- ⟨9326905513713117231,70,5⟩,⟨9326531923974671424,72,5⟩,⟨9326408028077316680,70,5⟩,
- ⟨9326038225197460164,70,5⟩,⟨9325915581781097980,70,5⟩,⟨9325549507286332910,70,5⟩,
- ⟨9325428097063095736,70,5⟩,⟨9325065693690420544,70,5⟩,⟨9324945497770663492,70,5⟩,
- ⟨9324586709436205856,72,5⟩,⟨9324467709318215218,70,5⟩,⟨9324112481086839684,72,5⟩,
- ⟨9323994658646860371,70,5⟩,⟨9323642936702715342,71,5⟩,⟨9323526274185285762,70,5⟩,
- ⟨9323178005803256062,70,5⟩,⟨9323062485811839372,70,5⟩,⟨9322717619329871962,70,5⟩,
- ⟨9322603224817773128,70,5⟩,⟨9322261709610044864,70,5⟩,⟨9322148423871603372,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows360_checked : checkRawRecords 360 lowRows360 = true := by decide +kernel
-
-private def lowRows384 : List RawLow := [
- ⟨9321810210322500990,70,5⟩,⟨9321698016984549466,70,5⟩,⟨9321363056463433136,70,5⟩,
- ⟨9321251939477012524,70,5⟩,⟨9320920184313735516,70,5⟩,⟨9320810127946057844,70,5⟩,
- ⟨9320481531407215912,70,5⟩,⟨9320372520233866026,70,5⟩,⟨9320047036499751180,72,5⟩,
- ⟨9319939055397119166,70,5⟩,⟨9319616639539353502,70,5⟩,⟨9319509673677289858,70,5⟩,
- ⟨9319190281637116074,70,5⟩,⟨9319084316471801994,70,5⟩,⟨9318767905039008136,70,5⟩,
- ⟨9318662926306033559,70,5⟩,⟨9318349453098490416,70,5⟩,⟨9318245446806132796,72,5⟩,
- ⟨9317934870249923202,70,5⟩,⟨9317831822672620224,70,5⟩,⟨9317524101982740312,72,5⟩,
- ⟨9317421999654750018,70,5⟩,⟨9317117094816363282,70,5⟩,⟨9317015924525605360,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows384_checked : checkRawRecords 384 lowRows384 = true := by decide +kernel
-
-private def lowRows408 : List RawLow := [
- ⟨9316713796275831032,70,5⟩,⟨9316613545057903223,70,5⟩,⟨9316314154868121272,70,5⟩,
- ⟨9316214810000485107,70,5⟩,⟨9315918120059140751,70,5⟩,⟨9315819669055471020,70,5⟩,
- ⟨9315525642251362352,72,5⟩,⟨9315428072856054950,70,5⟩,⟨9315136672762087852,72,5⟩,
- ⟨9315039972944920814,70,5⟩,⟨9314751163802315938,70,5⟩,⟨9314655321753258710,70,5⟩,
- ⟨9314369068456195872,72,5⟩,⟨9314274072580362000,70,5⟩,⟨9313990340661047884,70,5⟩,
- ⟨9313896179573786502,70,5⟩,⟨9313614935187932056,70,5⟩,⟨9313521597710053760,72,5⟩,
- ⟨9313242807622748216,70,5⟩,⟨9313150282775880994,70,5⟩,⟨9312873914347849860,72,5⟩,
- ⟨9312782191349920980,70,5⟩,⟨9312508212524155882,70,5⟩,⟨9312417280784995744,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows408_checked : checkRawRecords 408 lowRows408 = true := by decide +kernel
-
-private def lowRows432 : List RawLow := [
- ⟨9312145660073744350,70,5⟩,⟨9312055509190808474,70,5⟩,⟨9311786215662913244,70,5⟩,
- ⟨9311696835417118687,70,5⟩,⟨9311429838685693522,70,5⟩,⟨9311341219037366166,70,5⟩,
- ⟨9311076489247800460,70,5⟩,⟨9310988620332729720,70,5⟩,⟨9310726128151009680,70,5⟩,
- ⟨9310639000276607328,72,5⟩,⟨9310378716877944776,70,5⟩,⟨9310292320519504674,70,5⟩,
- ⟨9310034217577263912,72,5⟩,⟨9309948543374319550,70,5⟩,⟨9309692593049233176,70,5⟩,
- ⟨9309607631802010060,72,5⟩,⟨9309353806731674944,70,5⟩,⟨9309269549397634946,70,5⟩,
- ⟨9309017822686279882,70,5⟩,⟨9308934260376754760,70,5⟩,⟨9308684605585271636,70,5⟩,
- ⟨9308601729562183066,70,5⟩,⟨9308354120698413594,70,5⟩,⟨9308271922371077104,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows432_checked : checkRawRecords 432 lowRows432 = true := by decide +kernel
-
-private def lowRows456 : List RawLow := [
- ⟨9308026333880347516,72,5⟩,⟨9307944804802357832,72,5⟩,⟨9307701211558254148,70,5⟩,
- ⟨9307620343424449534,70,5⟩,⟨9307378720719826270,70,5⟩,⟨9307298505363329515,70,5⟩,
- ⟨9307058828901544967,70,5⟩,⟨9306979258290878790,70,5⟩,⟨9306741504177250214,70,5⟩,
- ⟨9306662570413524872,70,5⟩,⟨9306426715146997152,72,5⟩,⟨9306348410461168172,70,5⟩,
- ⟨9306114430926189746,70,5⟩,⟨9306036747676383730,70,5⟩,⟨9305804621134983770,70,5⟩,
- ⟨9305727551803890304,70,5⟩,⟨9305497255887951340,72,5⟩,⟨9305420793080279112,72,5⟩,
- ⟨9305192305783999475,70,5⟩,⟨9305116442223994744,72,5⟩,⟨9304889741896535396,72,5⟩,
- ⟨9304814470425561046,70,5⟩,⟨9304589535763871550,70,5⟩,⟨9304514849338044987,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows456_checked : checkRawRecords 456 lowRows456 = true := by decide +kernel
-
-private def lowRows480 : List RawLow := [
- ⟨9304291659379863508,70,5⟩,⟨9304217551067751760,72,5⟩,⟨9303996085184774194,70,5⟩,
- ⟨9303922548165144574,70,5⟩,⟨9303702786056358036,70,5⟩,⟨9303629813615982810,70,5⟩,
- ⟨9303411735301158875,70,5⟩,⟨9303339320832672439,70,5⟩,⟨9303122906646015660,70,5⟩,
- ⟨9303051043645822751,70,5⟩,⟨9302836274229770150,70,5⟩,⟨9302764956296003675,70,5⟩,
- ⟨9302551812595171024,70,5⟩,⟨9302481033425698126,70,5⟩,⟨9302269496680968950,70,5⟩,
- ⟨9302199250071444008,72,5⟩,⟨9301989301814197404,70,5⟩,⟨9301919581656160656,70,5⟩,
- ⟨9301711203702634119,70,5⟩,⟨9301642003981654662,70,5⟩,⟨9301435178427438248,70,5⟩,
- ⟨9301366493221300227,70,5⟩,⟨9301161202435958466,70,5⟩,⟨9301093025912889264,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows480_checked : checkRawRecords 480 lowRows480 = true := by decide +kernel
-
-private def lowRows504 : List RawLow := [
- ⟨9300889252534707384,72,5⟩,⟨9300821578951646679,70,5⟩,⟨9300619305882497796,70,5⟩,
- ⟨9300552129583406392,72,5⟩,⟨9300351339983736384,70,5⟩,⟨9300284655397943766,70,5⟩,
- ⟨9300085332681870734,70,5⟩,⟨9300019134322460266,70,5⟩,⟨9299821262152985496,70,5⟩,
- ⟨9299755544615216319,70,5⟩,⟨9299559106899543799,70,5⟩,⟨9299493864859308416,72,5⟩,
- ⟨9299298845744270031,70,5⟩,⟨9299234073956586664,70,5⟩,⟨9299040457824170298,70,5⟩,
- ⟨9298976151121709074,70,5⟩,⟨9298783922584686920,70,5⟩,⟨9298720075876329039,70,5⟩,
- ⟨9298529219773983482,70,5⟩,⟨9298465828043412468,70,5⟩,⟨9298276329437357020,72,5⟩,
- ⟨9298213387741681255,70,5⟩,⟨9298025231911774074,70,5⟩,⟨9297962735380179772,72,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows504_checked : checkRawRecords 504 lowRows504 = true := by decide +kernel
-
-private def lowRows528 : List RawLow := [
- ⟨9297775907820527364,70,5⟩,⟨9297713851652961240,72,5⟩,⟨9297528338068010030,70,5⟩,
- ⟨9297466717533890864,70,5⟩,⟨9297282503834604388,72,5⟩,⟨9297221314271562758,70,5⟩,
- ⟨9297038386571682284,70,5⟩,⟨9296977623384327763,70,5⟩,⟨9296795967996714204,70,5⟩,
- ⟨9296735626655429310,70,5⟩,⟨9296555230088484402,70,5⟩,⟨9296495306128244618,70,5⟩,
- ⟨9296316155082409319,70,5⟩,⟨9296256644101628544,70,5⟩,⟨9296078725465956752,70,5⟩,
- ⟨9296019623125357522,70,5⟩,⟨9295842923974163188,70,5⟩,⟨9295784225995671075,70,5⟩,
- ⟨9295608733585246898,70,5⟩,⟨9295550435750908452,70,5⟩,⟨9295376137516314366,70,5⟩,
- ⟨9295318235667238040,72,5⟩,⟨9295145119219157770,70,5⟩,⟨9295087609254477251,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows528_checked : checkRawRecords 528 lowRows528 = true := by decide +kernel
-
-private def lowRows552 : List RawLow := [
- ⟨9294915662376141238,70,5⟩,⟨9294858540252000622,70,5⟩,⟨9294687750896173708,70,5⟩,
- ⟨9294631012624733998,70,5⟩,⟨9294461368910766255,70,5⟩,⟨9294405010559232646,70,5⟩,
- ⟨9294236500770171831,70,5⟩,⟨9294180518459841288,70,5⟩,⟨9294013131039605394,70,5⟩,
- ⟨9293957520944934016,70,5⟩,⟨9293791244495542490,70,5⟩,⟨9293736002843232182,70,5⟩,
- ⟨9293570826122094374,70,5⟩,⟨9293515949190198376,72,5⟩,⟨9293351861107457828,70,5⟩,
- ⟨9293297345224504634,70,5⟩,⟨9293134334840437899,70,5⟩,⟨9293080176384573115,70,5⟩,
- ⟨9292918232907041772,70,5⟩,⟨9292864428305187514,70,5⟩,⟨9292703541087142123,70,5⟩,
- ⟨9292650086814173506,70,5⟩,⟨9292490245351208268,70,5⟩,⟨9292437137929146606,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows552_checked : checkRawRecords 552 lowRows552 = true := by decide +kernel
-
-private def lowRows576 : List RawLow := [
- ⟨9292278331857103516,72,5⟩,⟨9292225567854325814,70,5⟩,⟨9292067786946947164,70,5⟩,
- ⟨9292015362977411536,70,5⟩,⟨9291858597144039592,72,5⟩,⟨9291806509866526231,70,5⟩,
- ⟨9291650749149849012,70,5⟩,⟨9291598995267216328,70,5⟩,⟨9291444229841058396,72,5⟩,
- ⟨9291392806099513994,70,5⟩,⟨9291239026266671206,70,5⟩,⟨9291187929455057340,72,5⟩,
- ⟨9291035125645174536,72,5⟩,⟨9290984352594267716,72,5⟩,⟨9290832515361758368,72,5⟩,
- ⟨9290782062943582782,70,5⟩,⟨9290631182965589616,72,5⟩,⟨9290581048092744056,72,5⟩,
- ⟨9290431116167139724,70,5⟩,⟨9290381295792137708,72,5⟩,⟨9290232302835564570,70,5⟩,
- ⟨9290182793950187356,70,5⟩,⟨9290034730996135502,70,5⟩,⟨9289985530630797690,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows576_checked : checkRawRecords 576 lowRows576 = true := by decide +kernel
-
-private def lowRows600 : List RawLow := [
- ⟨9289838388827720328,70,5⟩,⟨9289789494050847786,70,5⟩,⟨9289643264660313131,70,5⟩,
- ⟨9289594672577732942,70,5⟩,⟨9289449346972611796,72,5⟩,⟨9289401054726953978,70,5⟩,
- ⟨9289256624389642207,70,5⟩,⟨9289208629159752916,72,5⟩,⟨9289065085680428008,70,5⟩,
- ⟨9289017384680793996,70,5⟩,⟨9288874719755704976,70,5⟩,⟨9288827310235889019,70,5⟩,
- ⟨9288685515665678946,70,5⟩,⟨9288638394909766031,70,5⟩,⟨9288497462597826371,70,5⟩,
- ⟨9288450627923880376,70,5⟩,⟨9288310549874736534,70,5⟩,⟨9288263998634267190,70,5⟩,
- ⟨9288124766951994520,72,5⟩,⟨9288078496529434408,70,5⟩,⟨9287940103416104030,70,5⟩,
- ⟨9287894111228295410,70,5⟩,⟨9287756548982449164,72,5⟩,⟨9287710832478140416,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows600_checked : checkRawRecords 600 lowRows600 = true := by decide +kernel
-
-private def lowRows624 : List RawLow := [
- ⟨9287574093493294344,70,5⟩,⟨9287528650152645796,70,5⟩,⟨9287392726915821504,70,5⟩,
- ⟨9287347554249920472,70,5⟩,⟨9287212439340203772,70,5⟩,⟨9287167534890588582,70,5⟩,
- ⟨9287033220977714842,70,5⟩,⟨9286988582315907656,70,5⟩,⟨9286855062158873248,72,5⟩,
- ⟨9286810686885921504,70,5⟩,⟨9286677953331620818,70,5⟩,⟨9286633839077647088,70,5⟩,
- ⟨9286501885059534539,70,5⟩,⟨9286458029483294648,72,5⟩,⟨9286326848020071164,70,5⟩,
- ⟨9286283248808520358,70,5⟩,⟨9286152833002843804,70,5⟩,⟨9286109487870710824,70,5⟩,
- ⟨9285979830907929876,70,5⟩,⟨9285936737597298766,70,5⟩,⟨9285807832744209715,70,5⟩,
- ⟨9285764989024109188,70,5⟩,⟨9285636829627735202,70,5⟩,⟨9285594233293735414,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows624_checked : checkRawRecords 624 lowRows624 = true := by decide +kernel
-
-private def lowRows648 : List RawLow := [
- ⟨9285466812780127791,70,5⟩,⟨9285424461653944366,70,5⟩,⟨9285297773527005294,70,5⟩,
- ⟨9285255665456110448,70,5⟩,⟨9285129703296436850,70,5⟩,⟨9285087836153677460,72,5⟩,
- ⟨9284962593617425454,70,5⟩,⟨9284920965300647938,70,5⟩,⟨9284796436118417506,70,5⟩,
- ⟨9284755044550099360,70,5⟩,⟨9284631222525838804,70,5⟩,⟨9284590065652726666,70,5⟩,
- ⟨9284466944662656420,72,5⟩,⟨9284426020455410526,70,5⟩,⟨9284303594446965958,70,5⟩,
- ⟨9284262900899810856,70,5⟩,⟨9284141163890603630,70,5⟩,⟨9284100699020985024,70,5⟩,
- ⟨9283979645097782688,70,5⟩,⟨9283939406946030280,72,5⟩,⟨9283819030263753664,72,5⟩,
- ⟨9283779016892749896,72,5⟩,⟨9283659311673487982,70,5⟩,⟨9283619521168342516,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows648_checked : checkRawRecords 648 lowRows648 = true := by decide +kernel
-
-private def lowRows672 : List RawLow := [
- ⟨9283500481700384418,70,5⟩,⟨9283460912168114276,70,5⟩,⟨9283342532804997987,70,5⟩,
- ⟨9283303182374213222,70,5⟩,⟨9283185457533790775,70,5⟩,⟨9283146324354385558,70,5⟩,
- ⟨9283029248517904292,70,5⟩,⟨9282990330760753308,70,5⟩,⟨9282873898471952898,70,5⟩,
- ⟨9282835194328612946,70,5⟩,⟨9282719400192837892,72,5⟩,⟨9282680907875254594,70,5⟩,
- ⟨9282565746558581851,70,5⟩,⟨9282527464298801342,70,5⟩,⟨9282412930527182796,70,5⟩,
- ⟨9282374856577068326,70,5⟩,⟨9282260945135487824,72,5⟩,⟨9282223077766441159,70,5⟩,
- ⟨9282109783498085796,70,5⟩,⟨9282072121000773322,70,5⟩,⟨9281959438806218704,72,5⟩,
- ⟨9281921979490302148,70,5⟩,⟨9281809904326711372,72,5⟩,⟨9281772646520583044,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows672_checked : checkRawRecords 672 lowRows672 = true := by decide +kernel
-
-private def lowRows696 : List RawLow := [
- ⟨9281661173400919100,70,5⟩,⟨9281624115451441572,70,5⟩,⟨9281513239443692926,70,5⟩,
- ⟨9281476379715943058,70,5⟩,⟨9281366095942362147,70,5⟩,⟨9281329432819379370,70,5⟩,
- ⟨9281219736455733768,72,5⟩,⟨9281183268338272560,70,5⟩,⟨9281074154613108552,72,5⟩,
- ⟨9281037879919395000,70,5⟩,⟨9280929344113313342,70,5⟩,⟨9280893261278805730,70,5⟩,
- ⟨9280785298723749348,70,5⟩,⟨9280749406200902692,70,5⟩,⟨9280642012279456096,70,5⟩,
- ⟨9280606308537490534,70,5⟩,⟨9280499478682190720,72,5⟩,⟨9280463962206863708,72,5⟩,
- ⟨9280357691899522334,70,5⟩,⟨9280322361192904550,70,5⟩,⟨9280216645963941148,70,5⟩,
- ⟨9280181499544196056,70,5⟩,⟨9280076334971982112,70,5⟩,⟨9280041371373149094,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows696_checked : checkRawRecords 696 lowRows696 = true := by decide +kernel
-
-private def lowRows720 : List RawLow := [
- ⟨9279936753083362752,70,5⟩,⟨9279901970855143764,72,5⟩,⟨9279797894520134958,70,5⟩,
- ⟨9279763292227684628,70,5⟩,⟨9279659753565850470,70,5⟩,⟨9279625329789569568,72,5⟩,
- ⟨9279522324564739774,70,5⟩,⟨9279488077900072014,70,5⟩,⟨9279385601920904184,72,5⟩,
- ⟨9279351530978136268,70,5⟩,⟨9279249580097520852,70,5⟩,⟨9279215683501585712,70,5⟩,
- ⟨9279114253616060452,72,5⟩,⟨9279080530006343634,70,5⟩,⟨9278979617055517336,70,5⟩,
- ⟨9278946065085666450,70,5⟩,⟨9278845665051651887,70,5⟩,⟨9278812283389389084,70,5⟩,
- ⟨9278712392296244887,70,5⟩,⟨9278679179623182290,70,5⟩,⟨9278579793536363632,72,5⟩,
- ⟨9278546748547821690,70,5⟩,⟨9278447863573639627,70,5⟩,⟨9278414984978468306,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows720_checked : checkRawRecords 720 lowRows720 = true := by decide +kernel
-
-private def lowRows744 : List RawLow := [
- ⟨9278316597263557598,70,5⟩,⟨9278283883783960392,70,5⟩,⟨9278185989514755660,70,5⟩,
- ⟨9278153439886116344,72,5⟩,⟨9278056035288336400,70,5⟩,⟨9278023648259048490,70,5⟩,
- ⟨9277926729597188702,70,5⟩,⟨9277894503928487560,70,5⟩,⟨9277798067505320104,70,5⟩,
- ⟨9277766001971117652,70,5⟩,⟨9277670044127199496,70,5⟩,⟨9277638137513921484,70,5⟩,
- ⟨9277542654627109984,70,5⟩,⟨9277510905733535778,70,5⟩,⟨9277415894218511728,70,5⟩,
- ⟨9277384301855616548,70,5⟩,⟨9277289758163414566,70,5⟩,⟨9277258321154214158,70,5⟩,
- ⟨9277164241771760271,70,5⟩,⟨9277132958951157952,70,5⟩,⟨9277039340400814246,70,5⟩,
- ⟨9277008210615450286,70,5⟩,⟨9276915049454566504,70,5⟩,⟨9276884071562669796,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows744_checked : checkRawRecords 744 lowRows744 = true := by decide +kernel
-
-private def lowRows768 : List RawLow := [
- ⟨9276791364383141754,70,5⟩,⟨9276760537254383748,72,5⟩,⟨9276668280682218450,70,5⟩,
- ⟨9276637603197569292,70,5⟩,⟨9276545793892456623,70,5⟩,⟨9276515264944043464,70,5⟩,
- ⟨9276423899598934356,70,5⟩,⟨9276393518089901810,70,5⟩,⟨9276302593430592742,70,5⟩,
- ⟨9276272358274965430,70,5⟩,⟨9276181871059689184,72,5⟩,⟨9276151781182236347,70,5⟩,
- ⟨9276061728201258882,70,5⟩,⟨9276031782537361008,70,5⟩,⟨9275942160612584358,70,5⟩,
- ⟨9275912358108101815,70,5⟩,⟨9275823164092672908,70,5⟩,⟨9275793503703816520,70,5⟩,
- ⟨9275704734481741807,70,5⟩,⟨9275675215174945352,72,5⟩,⟨9275586867660711152,70,5⟩,
- ⟨9275557488412505756,70,5⟩,⟨9275469559550704211,70,5⟩,⟨9275440319347594588,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows768_checked : checkRawRecords 768 lowRows768 = true := by decide +kernel
-
-private def lowRows792 : List RawLow := [
- ⟨9275352806112555142,70,5⟩,⟨9275323703950897659,70,5⟩,⟨9275236603346323956,72,5⟩,
- ⟨9275207638232206496,70,5⟩,⟨9275120947290818608,70,5⟩,⟨9275092118239942187,70,5⟩,
- ⟨9275005834023124076,70,5⟩,⟨9274977140060686194,70,5⟩,⟨9274891259658138328,70,5⟩,
- ⟨9274862699818718027,70,5⟩,⟨9274777220348115056,70,5⟩,⟨9274748793675559636,70,5⟩,
- ⟨9274663712282213040,70,5⟩,⟨9274635417829526434,70,5⟩,⟨9274550731686052064,72,5⟩,
- ⟨9274522568515284819,70,5⟩,⟨9274438274821275244,72,5⟩,⟨9274410242003416100,70,5⟩,
- ⟨9274326337985117682,70,5⟩,⟨9274298434599986702,70,5⟩,⟨9274214917509981310,70,5⟩,
- ⟨9274187142646124560,70,5⟩,⟨9274104009763015867,70,5⟩,⟨9274076362517601592,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows792_checked : checkRawRecords 792 lowRows792 = true := by decide +kernel
-
-private def lowRows816 : List RawLow := [
- ⟨9273993611145705854,70,5⟩,⟨9273966090624422146,70,5⟩,⟨9273883718093463398,70,5⟩,
- ⟨9273856323410417324,70,5⟩,⟨9273774327075226926,70,5⟩,⟨9273747057352845090,70,5⟩,
- ⟨9273665434593065538,70,5⟩,⟨9273638288961996056,70,5⟩,⟨9273557037181788992,72,5⟩,
- ⟨9273530014780804856,70,5⟩,⟨9273449131408563220,72,5⟩,⟨9273422231384467023,70,5⟩,
- ⟨9273341713872531252,70,5⟩,⟨9273314935380061262,70,5⟩,⟨9273234781204439498,70,5⟩,
- ⟨9273208123406177048,72,5⟩,⟨9273128330066269267,70,5⟩,⟨9273101792132547452,72,5⟩,
- ⟨9273022357150873460,70,5⟩,⟨9272995938259687102,70,5⟩,⟨9272916859181618339,70,5⟩,
- ⟨9272890558518535211,70,5⟩,⟨9272811832912030288,72,5⟩,⟨9272785649670103582,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows816_checked : checkRawRecords 816 lowRows816 = true := by decide +kernel
-
-private def lowRows840 : List RawLow := [
- ⟨9272707275125447506,70,5⟩,⟨9272681208505129508,70,5⟩,⟨9272603182634676512,72,5⟩,
- ⟨9272577231843733482,70,5⟩,⟨9272499552281653434,70,5⟩,⟨9272473716535081654,70,5⟩,
- ⟨9272396380937109952,72,5⟩,⟨9272370659457052946,70,5⟩,⟨9272293665500243876,70,5⟩,
- ⟨9272268057515910751,70,5⟩,⟨9272191402898394222,70,5⟩,⟨9272165907645979148,70,5⟩,
- ⟨9272089590086720774,70,5⟩,⟨9272064206809323558,70,5⟩,⟨9271988224047888019,70,5⟩,
- ⟨9271962951995435766,70,5⟩,⟨9271887301791753400,70,5⟩,⟨9271862140220923242,70,5⟩,
- ⟨9271786820355059818,70,5⟩,⟨9271761768529202698,70,5⟩,⟨9271686776801132320,70,5⟩,
- ⟨9271661833990197808,70,5⟩,⟨9271587168219578888,70,5⟩,⟨9271562333700041012,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows840_checked : checkRawRecords 840 lowRows840 = true := by decide +kernel
-
-private def lowRows864 : List RawLow := [
- ⟨9271487991725995294,70,5⟩,⟨9271463264780779378,70,5⟩,⟨9271389244461673918,70,5⟩,
- ⟨9271364624380084410,70,5⟩,⟨9271290923593316514,70,5⟩,⟨9271266409670965770,70,5⟩,
- ⟨9271193026312750812,72,5⟩,⟨9271168617851488854,70,5⟩,⟨9271095549836650940,70,5⟩,
- ⟨9271071246144496140,70,5⟩,⟨9270998491406261567,70,5⟩,⟨9270974291797332266,70,5⟩,
- ⟨9270901848287125746,70,5⟩,⟨9270877752081572780,72,5⟩,⟨9270805617768816370,70,5⟩,
- ⟨9270781624292756498,70,5⟩,⟨9270709797164671199,70,5⟩,⟨9270685905750121404,72,5⟩,
- ⟨9270614383811531403,70,5⟩,⟨9270590593796344076,70,5⟩,⟨9270519375069483558,70,5⟩,
- ⟨9270495685797282528,70,5⟩,⟨9270424768321605051,70,5⟩,⟨9270401179141722464,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows864_checked : checkRawRecords 864 lowRows864 = true := by decide +kernel
-
-private def lowRows888 : List RawLow := [
- ⟨9270330560973712836,70,5⟩,⟨9270307071241126860,70,5⟩,⟨9270236750454115492,72,5⟩,
- ⟨9270213359529388843,70,5⟩,⟨9270143334213368532,72,5⟩,⟨9270120041462587800,70,5⟩,
- ⟨9270050309724032907,70,5⟩,⟨9270027114518748682,70,5⟩,⟨9269957674480436668,70,5⟩,
- ⟨9269934576197604438,70,5⟩,⟨9269865425998439734,70,5⟩,⟨9269842424020361558,70,5⟩,
- ⟨9269773561815201706,70,5⟩,⟨9269750655529468638,70,5⟩,⟨9269682079488952700,70,5⟩,
- ⟨9269659268288387964,70,5⟩,⟨9269590976598767146,70,5⟩,⟨9269568259881370043,70,5⟩,
- ⟨9269500250744340492,70,5⟩,⟨9269477627913231028,72,5⟩,⟨9269409899545768808,72,5⟩,
- ⟨9269387370009133039,70,5⟩,⟨9269319920643331202,70,5⟩,⟨9269297483814367270,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows888_checked : checkRawRecords 888 lowRows888 = true := by decide +kernel
-
-private def lowRows912 : List RawLow := [
- ⟨9269230311697275028,70,5⟩,⟨9269207966994139906,70,5⟩,⟨9269141070387603859,70,5⟩,
- ⟨9269118817233360758,70,5⟩,⟨9269052194413868148,72,5⟩,⟨9269030032236434606,70,5⟩,
- ⟨9268963681494958568,70,5⟩,⟨9268941609727055192,70,5⟩,⟨9268875529368901966,70,5⟩,
- ⟨9268853547448001834,70,5⟩,⟨9268787735792659926,70,5⟩,⟨9268765843160938620,72,5⟩,
- ⟨9268700298541929860,72,5⟩,⟨9268678494646216140,72,5⟩,⟨9268613215410948628,70,5⟩,
- ⟨9268591499702675718,70,5⟩,⟨9268526484212298618,70,5⟩,⟨9268504856147456114,70,5⟩,
- ⟨9268440102776716280,70,5⟩,⟨9268418561815802656,70,5⟩,⟨9268354068952903052,70,5⟩,
- ⟨9268332614560878768,70,5⟩,⟨9268268380607338658,70,5⟩,⟨9268247012253579844,72,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows912_checked : checkRawRecords 912 lowRows912 = true := by decide +kernel
-
-private def lowRows936 : List RawLow := [
- ⟨9268183035624096738,70,5⟩,⟨9268161752782349468,70,5⟩,⟨9268098031904662778,70,5⟩,
- ⟨9268076834052997903,70,5⟩,⟨9268013367367754302,70,5⟩,⟨9267992253988522851,70,5⟩,
- ⟨9267929039949143302,70,5⟩,⟨9267908010528932436,70,5⟩,⟨9267845047601480867,70,5⟩,
- ⟨9267824101631070372,70,5⟩,⟨9267761388294123974,70,5⟩,⟨9267740525268443296,70,5⟩,
- ⟨9267678060012964428,70,5⟩,⟨9267657279431050238,70,5⟩,⟨9267595060760259892,72,5⟩,
- ⟨9267574362125214172,70,5⟩,⟨9267512388554467015,70,5⟩,⟨9267491771373415652,70,5⟩,
- ⟨9267430041430076578,70,5⟩,⟨9267409505214128480,70,5⟩,⟨9267348017437450688,70,5⟩,
- ⟨9267327561701657383,70,5⟩,⟨9267266314642661934,70,5⟩,⟨9267245938905977672,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows936_checked : checkRawRecords 936 lowRows936 = true := by decide +kernel
-
-private def lowRows960 : List RawLow := [
- ⟨9267184931127334518,70,5⟩,⟨9267164634912576856,72,5⟩,⟨9267103864988487312,72,5⟩,
- ⟨9267083647822298178,70,5⟩,⟨9267023114338378826,70,5⟩,⟨9267002975751186047,70,5⟩,
- ⟨9266942677304354036,70,5⟩,⟨9266922616830333347,70,5⟩,⟨9266862552028693087,70,5⟩,
- ⟨9266842569205730587,70,5⟩,⟨9266782736668461804,72,5⟩,⟨9266762831038116866,70,5⟩,
- ⟨9266703229395364010,70,5⟩,⟨9266683400502832638,70,5⟩,⟨9266624028395595606,70,5⟩,
- ⟨9266604275789674232,72,5⟩,⟨9266545131869700424,70,5⟩,⟨9266525455102750138,70,5⟩,
- ⟨9266466538032427774,70,5⟩,⟨9266446936660338982,70,5⟩,⟨9266388245112591714,70,5⟩,
- ⟨9266368718694749216,70,5⟩,⟨9266310251352931992,70,5⟩,⟨9266290799452180474,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows960_checked : checkRawRecords 960 lowRows960 = true := by decide +kernel
-
-private def lowRows984 : List RawLow := [
- ⟨9266232555009976632,72,5⟩,⟨9266213177192586571,70,5⟩,⟨9266155154353906162,70,5⟩,
- ⟨9266135850189540135,70,5⟩,⟨9266078047668419440,70,5⟩,⟨9266058816730098830,70,5⟩,
- ⟨9266001233250601075,70,5⟩,⟨9265982075114673170,70,5⟩,⟨9265924709410790404,70,5⟩,
- ⟨9265905623656895883,70,5⟩,⟨9265848474472452018,70,5⟩,⟨9265829460683492819,70,5⟩,
- ⟨9265772526772047796,70,5⟩,⟨9265753584534155366,70,5⟩,⟨9265696864658910460,70,5⟩,
- ⟨9265677993561414370,70,5⟩,⟨9265621486495118590,70,5⟩,⟨9265602686130515519,70,5⟩,
- ⟨9265546390655373107,70,5⟩,⟨9265527660619296188,70,5⟩,⟨9265471575526875196,70,5⟩,
- ⟨9265452915418063722,70,5⟩,⟨9265397039509205647,70,5⟩,⟨9265378448929475120,72,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows984_checked : checkRawRecords 984 lowRows984 = true := by decide +kernel
-
-private def lowRows1008 : List RawLow := [
- ⟨9265322781014205594,70,5⟩,⟨9265304259568418136,70,5⟩,⟨9265248798465858644,70,5⟩,
- ⟨9265230345761893732,70,5⟩,⟨9265175090300174356,72,5⟩,⟨9265156705948899912,70,5⟩,
- ⟨9265101654965073080,70,5⟩,⟨9265083338580316878,70,5⟩,⟨9265028490920272103,70,5⟩,
- ⟨9265010242118793524,70,5⟩,⟨9264955596637173126,70,5⟩,⟨9264937415038635219,70,5⟩,
- ⟨9264882970598751014,70,5⟩,⟨9264864855825692888,70,5⟩,⟨9264810611299443828,70,5⟩,
- ⟨9264792562977253354,70,5⟩,⟨9264738517245044110,70,5⟩,⟨9264720535001930940,70,5⟩,
- ⟨9264666686952591410,70,5⟩,⟨9264648770419560300,70,5⟩,⟨9264595118950266040,70,5⟩,
- ⟨9264577267761090476,70,5⟩,⟨9264523811777284026,70,5⟩,⟨9264506025568480148,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows1008_checked : checkRawRecords 1008 lowRows1008 = true := by decide +kernel
-
-private def lowRows1032 : List RawLow := [
- ⟨9264452763983793258,70,5⟩,⟨9264435042394594083,70,5⟩,⟨9264381974130770812,70,5⟩,
- ⟨9264364316803100748,72,5⟩,⟨9264311440789921436,70,5⟩,⟨9264293847368371083,70,5⟩,
- ⟨9264241162543577175,70,5⟩,⟨9264223632675378404,70,5⟩,⟨9264171137984598128,70,5⟩,
- ⟨9264153671319599448,70,5⟩,⟨9264101365716274322,70,5⟩,⟨9264083961906916522,70,5⟩,
- ⟨9264031844352228682,70,5⟩,⟨9264014503053520740,70,5⟩,⟨9263962572516321084,70,5⟩,
- ⟨9263945293385816354,70,5⟩,⟨9263893548842553490,70,5⟩,⟨9263876331540326147,70,5⟩,
- ⟨9263824771974976132,70,5⟩,⟨9263807616163597879,70,5⟩,⟨9263756240567594736,70,5⟩,
- ⟨9263739145912111778,70,5⟩,⟨9263687953284278788,70,5⟩,⟨9263670919452189055,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows1032_checked : checkRawRecords 1032 lowRows1032 = true := by decide +kernel
-
-private def lowRows1056 : List RawLow := [
- ⟨9263619908798670804,70,5⟩,⟨9263602935459901426,70,5⟩,⟨9263552105794096616,70,5⟩,
- ⟨9263535192620981650,70,5⟩,⟨9263484542963476638,70,5⟩,⟨9263467689630735034,70,5⟩,
- ⟨9263417219009238114,70,5⟩,⟨9263400425193951935,70,5⟩,⟨9263350132643228331,70,5⟩,
- ⟨9263333398024821202,70,5⟩,⟨9263283282586628788,70,5⟩,⟨9263266606846844584,70,5⟩,
- ⟨9263216667569870298,70,5⟩,⟨9263200050392752068,72,5⟩,⟨9263150286332549028,70,5⟩,
- ⟨9263133727404418148,70,5⟩,⟨9263084137623343444,70,5⟩,⟨9263067636632778996,70,5⟩,
- ⟨9263018220199932176,70,5⟩,⟨9263001776837750550,70,5⟩,⟨9262952532828912762,70,5⟩,
- ⟨9262936146788147484,70,5⟩,⟨9262887074285721282,70,5⟩,⟨9262870745261603060,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows1056_checked : checkRawRecords 1056 lowRows1056 = true := by decide +kernel
-
-private def lowRows1080 : List RawLow := [
- ⟨9262821843354552864,70,5⟩,⟨9262805571044489847,70,5⟩,⟨9262756838828283042,70,5⟩,
- ⟨9262740622931841294,70,5⟩,⟨9262692059508389974,70,5⟩,⟨9262675899727274158,70,5⟩,
- ⟨9262627504204877490,70,5⟩,⟨9262611400242911760,70,5⟩,⟨9262563171736198968,70,5⟩,
- ⟨9262547123299308070,70,5⟩,⟨9262499060929182036,72,5⟩,⟨9262483067725372604,70,5⟩,
- ⟨9262435170618954070,70,5⟩,⟨9262419232358296130,70,5⟩,⟨9262371499648868492,72,5⟩,
- ⟨9262355616043477160,70,5⟩,⟨9262308046870431868,70,5⟩,⟨9262292217634449240,70,5⟩,
- ⟨9262244811143231759,70,5⟩,⟨9262229035992809002,70,5⟩,⟨9262181791334865360,72,5⟩,
- ⟨9262166069988144988,70,5⟩,⟨9262118986320868892,72,5⟩,⟨9262103318497967230,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows1080_checked : checkRawRecords 1080 lowRows1080 = true := by decide +kernel
-
-private def lowRows1104 : List RawLow := [
- ⟨9262056394984647736,70,5⟩,⟨9262040780407637567,70,5⟩,⟨9261994016217407312,70,5⟩,
- ⟨9261978454610300718,70,5⟩,⟨9261931848918084690,70,5⟩,⟨9261916340006816062,70,5⟩,
- ⟨9261869891993280914,70,5⟩,⟨9261854435505690150,70,5⟩,⟨9261808144357194054,70,5⟩,
- ⟨9261792740023009922,70,5⟩,⟨9261746604931552939,70,5⟩,⟨9261731252482376634,70,5⟩,
- ⟨9261685272645551606,70,5⟩,⟨9261669971814840456,70,5⟩,⟨9261624146435784424,70,5⟩,
- ⟨9261608896958835786,70,5⟩,⟨9261563225246181898,70,5⟩,⟨9261548026860117212,70,5⟩,
- ⟨9261502508027947146,70,5⟩,⟨9261487360471696154,70,5⟩,⟨9261441993739493034,70,5⟩,
- ⟨9261426896753778172,70,5⟩,⟨9261381681346379962,70,5⟩,⟨9261366634673700904,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows1104_checked : checkRawRecords 1104 lowRows1104 = true := by decide +kernel
-
-private def lowRows1128 : List RawLow := [
- ⟨9261321569821254307,70,5⟩,⟨9261306573205872676,72,5⟩,⟨9261261658143787490,70,5⟩,
- ⟨9261246711331711726,70,5⟩,⟨9261201945300615682,70,5⟩,⟨9261187048039586064,70,5⟩,
- ⟨9261142430285280128,72,5⟩,⟨9261127582324753950,70,5⟩,⟨9261083112098168092,70,5⟩,
- ⟨9261068313189304994,70,5⟩,⟨9261023989746454394,70,5⟩,⟨9261009239642101848,72,5⟩,
- ⟨9260965062244043574,70,5⟩,⟨9260950360698722510,70,5⟩,⟨9260906328611512622,70,5⟩,
- ⟨9260891675381403203,70,5⟩,⟨9260847787876054308,70,5⟩,⟨9260833182718981858,70,5⟩,
- ⟨9260789439071421092,72,5⟩,⟨9260774881746842156,72,5⟩,⟨9260731281237869600,70,5⟩,
- ⟨9260716771506858159,70,5⟩,⟨9260673313422105664,70,5⟩,⟨9260658851047339478,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows1128_checked : checkRawRecords 1128 lowRows1128 = true := by decide +kernel
-
-private def lowRows1152 : List RawLow := [
- ⟨9260615534677229928,72,5⟩,⟨9260601119422977027,70,5⟩,⟨9260557944062684008,70,5⟩,
- ⟨9260543575694789308,72,5⟩,⟨9260500540644197175,70,5⟩,⟨9260486218930069252,70,5⟩,
- ⟨9260443323493733610,70,5⟩,⟨9260429048202331579,70,5⟩,⟨9260386291689440164,70,5⟩,
- ⟨9260372062591260711,70,5⟩,⟨9260329444315594662,70,5⟩,⟨9260315261182659198,70,5⟩,
- ⟨9260272780462554715,70,5⟩,⟨9260258643068396659,70,5⟩,⟨9260216299226707052,70,5⟩,
- ⟨9260202207346359248,70,5⟩,⟨9260159999710417360,70,5⟩,⟨9260145953120399611,70,5⟩,
- ⟨9260103881021980626,70,5⟩,⟨9260089879500287358,70,5⟩,⟨9260047942275571968,70,5⟩,
- ⟨9260033985601660020,70,5⟩,⟨9259992182591197972,72,5⟩,⟨9259978270545974498,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows1152_checked : checkRawRecords 1152 lowRows1152 = true := by decide +kernel
-
-private def lowRows1176 : List RawLow := [
- ⟨9259936601094648496,70,5⟩,⟨9259922733460458994,70,5⟩,⟨9259881196917448960,70,5⟩,
- ⟨9259867373478065423,70,5⟩,⟨9259825969196813116,70,5⟩,⟨9259812189737422292,72,5⟩,
- ⟨9259770917075596279,70,5⟩,⟨9259757181382788054,70,5⟩,⟨9259716039702249016,70,5⟩,
- ⟨9259702347564004908,70,5⟩,⟨9259661336230771303,70,5⟩,⟨9259647687436453072,70,5⟩,
- ⟨9259606805820667128,70,5⟩,⟨9259593200161005494,70,5⟩,⟨9259552447636899540,70,5⟩,
- ⟨9259538884903983018,70,5⟩,⟨9259498260849846139,70,5⟩,⟨9259484740837109980,70,5⟩,
- ⟨9259444244635255010,70,5⟩,⟨9259430767137470248,70,5⟩,⟨9259390398174201074,70,5⟩,
- ⟨9259376962987463688,70,5⟩,⟨9259336720653042886,70,5⟩,⟨9259323327574763054,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows1176_checked : checkRawRecords 1176 lowRows1176 = true := by decide +kernel
-
-private def lowRows1200 : List RawLow := [
- ⟨9259283211263379832,70,5⟩,⟨9259269860092271308,70,5⟩,⟨9259229869202009758,70,5⟩,
- ⟨9259216559738079336,70,5⟩,⟨9259176693670887012,70,5⟩,⟨9259163425715424102,70,5⟩,
- ⟨9259123683877080876,70,5⟩,⟨9259110457232647178,70,5⟩,⟨9259070839032734428,70,5⟩,
- ⟨9259057653503153706,70,5⟩,⟨9259018158355023776,70,5⟩,⟨9259005013745371731,70,5⟩,
- ⟨9258965641066117704,70,5⟩,⟨9258952537182711944,70,5⟩,⟨9258913286393137696,70,5⟩,
- ⟨9258900223043527804,70,5⟩,⟨9258861093568118354,70,5⟩,⟨9258848070561076052,72,5⟩,
- ⟨9258809061827968188,70,5⟩,⟨9258796078973477594,70,5⟩,⟨9258757190414430788,70,5⟩,
- ⟨9258744247523678764,72,5⟩,⟨9258705478574046366,70,5⟩,⟨9258692575459412968,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows1200_checked : checkRawRecords 1200 lowRows1200 = true := by decide +kernel
-
-private def lowRows1224 : List RawLow := [
- ⟨9258653925558113668,72,5⟩,⟨9258641062033162675,70,5⟩,⟨9258602530622652250,70,5⟩,
- ⟨9258589706502121786,70,5⟩,⟨9258551293028365100,72,5⟩,⟨9258538508128158360,70,5⟩,
- ⟨9258500212040601648,72,5⟩,⟨9258487466177777688,70,5⟩,⟨9258449286929321090,71,5⟩,
- ⟨9258436579922085723,70,5⟩,⟨9258398516969056084,72,5⟩,⟨9258385848636752856,72,5⟩,
- ⟨9258347901438876788,70,5⟩,⟨9258335271601978038,70,5⟩,⟨9258297439622355220,70,5⟩,
- ⟨9258284848102453232,70,5⟩,⟨9258247130807529988,72,5⟩,⟨9258234577427328210,70,5⟩,
- ⟨9258196974286871316,72,5⟩,⟨9258184458870175678,70,5⟩,⟨9258146969357246424,70,5⟩,
- ⟨9258134491728956736,70,5⟩,⟨9258097115319885222,70,5⟩,⟨9258084675305986644,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows1224_checked : checkRawRecords 1224 lowRows1224 = true := by decide +kernel
-
-private def lowRows1248 : List RawLow := [
- ⟨9258047411480346332,72,5⟩,⟨9258035008907900928,70,5⟩,⟨9257997857148483428,72,5⟩,
- ⟨9257985491845621802,70,5⟩,⟨9257948451638411880,72,5⟩,⟨9257936123434324890,70,5⟩,
- ⟨9257899194268475728,72,5⟩,⟨9257886902993406268,72,5⟩,⟨9257850084361214950,70,5⟩,
- ⟨9257837829846449824,70,5⟩,⟨9257801121243333032,70,5⟩,⟨9257788903321194891,70,5⟩,
- ⟨9257752304245664862,70,5⟩,⟨9257740122749504220,70,5⟩,⟨9257703632703144888,72,5⟩,
- ⟨9257691487467332218,70,5⟩,⟨9257655105954775608,72,5⟩,⟨9257642996814693496,70,5⟩,
- ⟨9257606723343596318,70,5⟩,⟨9257594650135631703,70,5⟩,⟨9257558484216652164,70,5⟩,
- ⟨9257546446778188652,70,5⟩,⟨9257510387924963492,70,5⟩,⟨9257498386094373724,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows1248_checked : checkRawRecords 1248 lowRows1248 = true := by decide +kernel
-
-private def lowRows1272 : List RawLow := [
- ⟨9257462433823495452,70,5⟩,⟨9257450467440133560,70,5⟩,⟨9257414621271127906,70,5⟩,
- ⟨9257402690175322028,70,5⟩,⟨9257366949630625600,72,5⟩,⟨9257355053663670466,70,5⟩,
- ⟨9257319418268608610,70,5⟩,⟨9257307557272758196,70,5⟩,⟨9257272026555523062,70,5⟩,
- ⟨9257260200373983314,70,5⟩,⟨9257224773865612120,70,5⟩,⟨9257212982342533742,70,5⟩,
- ⟨9257177659576887232,70,5⟩,⟨9257165902557358538,70,5⟩,⟨9257130683071099650,70,5⟩,
- ⟨9257118960401139480,70,5⟩,⟨9257083843733712192,70,5⟩,⟨9257072155260262902,70,5⟩,
- ⟨9257037140953871279,70,5⟩,⟨9257025486524791782,70,5⟩,⟨9256990574124379210,70,5⟩,
- ⟨9256978953588438088,70,5⟩,⟨9256944142641666696,70,5⟩,⟨9256932555848535372,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows1272_checked : checkRawRecords 1272 lowRows1272 = true := by decide +kernel
-
-private def lowRows1296 : List RawLow := [
- ⟨9256897845905765646,70,5⟩,⟨9256886292706011614,70,5⟩,⟨9256851683320282182,70,5⟩,
- ⟨9256840163565362310,70,5⟩,⟨9256805654292369922,70,5⟩,⟨9256794167834623798,70,5⟩,
- ⟨9256759758232703476,70,5⟩,⟨9256748304925346828,72,5⟩,⟨9256713994555452206,70,5⟩,
- ⟨9256702574252570376,70,5⟩,⟨9256668362678254202,70,5⟩,⟨9256656975234795672,72,5⟩,
- ⟨9256622862022190500,70,5⟩,⟨9256611507293960492,70,5⟩,⟨9256577492011759526,70,5⟩,
- ⟨9256566169855413640,70,5⟩,⟨9256532252074851778,70,5⟩,⟨9256520962347889704,70,5⟩,
- ⟨9256487141642724720,70,5⟩,⟨9256475884203483992,70,5⟩,⟨9256442160149977908,70,5⟩,
- ⟨9256430934857627723,70,5⟩,⟨9256397307034528336,70,5⟩,⟨9256386113749063424,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows1296_checked : checkRawRecords 1296 lowRows1296 = true := by decide +kernel
-
-private def lowRows1320 : List RawLow := [
- ⟨9256352581737586000,70,5⟩,⟨9256341420319820548,70,5⟩,⟨9256307983703629676,70,5⟩,
- ⟨9256296854015191308,70,5⟩,⟨9256263512380382920,70,5⟩,⟨9256252414283706728,70,5⟩,
- ⟨9256219167218790268,70,5⟩,⟨9256208100577112896,70,5⟩,⟨9256174947672993658,70,5⟩,
- ⟨9256163912350347440,70,5⟩,⟨9256130853200309050,70,5⟩,⟨9256119849061516200,72,5⟩,
- ⟨9256086883261203264,72,5⟩,⟨9256075910171870111,70,5⟩,⟨9256043037319271004,70,5⟩,
- ⟨9256032095145782284,70,5⟩,⟨9255999314841212098,70,5⟩,⟨9255988403450725294,70,5⟩,
- ⟨9255955715296808928,72,5⟩,⟨9255944834557248662,70,5⟩,⟨9255912238158904072,70,5⟩,
- ⟨9255901387938956536,72,5⟩,⟨9255868882903378116,70,5⟩,⟨9255858063072485570,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows1320_checked : checkRawRecords 1320 lowRows1320 = true := by decide +kernel
-
-private def lowRows1344 : List RawLow := [
- ⟨9255825649009127684,70,5⟩,⟨9255814859437482980,72,5⟩,⟨9255782535958043647,70,5⟩,
- ⟨9255771776516584820,70,5⟩,⟨9255739543234989522,70,5⟩,⟨9255728813795394414,70,5⟩,
- ⟨9255696670327780064,70,5⟩,⟨9255685970762461000,72,5⟩,⟨9255653916727160032,70,5⟩,
- ⟨9255643246909258550,70,5⟩,⟨9255611281926783156,70,5⟩,⟨9255600641730164763,70,5⟩,
- ⟨9255568765423191268,70,5⟩,⟨9255558154722440262,70,5⟩,⟨9255526366715793626,70,5⟩,
- ⟨9255515785386207950,70,5⟩,⟨9255484085306846410,70,5⟩,⟨9255473533224432554,70,5⟩,
- ⟨9255441920701432392,72,5⟩,⟨9255431397742900340,70,5⟩,⟨9255399872407440792,70,5⟩,
- ⟨9255389378450199008,70,5⟩,⟨9255357939935547288,70,5⟩,⟨9255347474857697754,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows1344_checked : checkRawRecords 1344 lowRows1344 = true := by decide +kernel
-
-private def lowRows1368 : List RawLow := [
- ⟨9255316122799194220,70,5⟩,⟨9255305686479527506,70,5⟩,⟨9255274420514570942,70,5⟩,
- ⟨9255264012832561322,70,5⟩,⟨9255232832600594356,72,5⟩,⟨9255222453436394970,70,5⟩,
- ⟨9255191358578889608,70,5⟩,⟨9255181007813327656,70,5⟩,⟨9255149997973770942,70,5⟩,
- ⟨9255139675488342931,70,5⟩,⟨9255108750312222728,70,5⟩,⟨9255098455989089750,70,5⟩,
- ⟨9255067615123880643,70,5⟩,⟨9255057348845863692,72,5⟩,⟨9255026591941013015,70,5⟩,
- ⟨9255016353591588355,70,5⟩,⟨9254985680298502322,70,5⟩,⟨9254975469761796880,70,5⟩,
- ⟨9254944879733826851,70,5⟩,⟨9254934696894613660,70,5⟩,⟨9254904189787042510,70,5⟩,
- ⟨9254894034530736182,70,5⟩,⟨9254863610000764792,70,5⟩,⟨9254853482213417036,72,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows1368_checked : checkRawRecords 1368 lowRows1368 = true := by decide +kernel
-
-private def lowRows1392 : List RawLow := [
- ⟨9254823139920150894,70,5⟩,⟨9254813039488446071,70,5⟩,⟨9254782779092881982,70,5⟩,
- ⟨9254772705904132690,70,5⟩,⟨9254742527069145612,70,5⟩,⟨9254732481011288315,70,5⟩,
- ⟨9254702383401618287,70,5⟩,⟨9254692364363208980,72,5⟩,⟨9254662347645448174,70,5⟩,
- ⟨9254652355515658084,72,5⟩,⟨9254622419358237952,70,5⟩,⟨9254612454026849272,70,5⟩,
- ⟨9254582598100027812,70,5⟩,⟨9254572659457429472,70,5⟩,⟨9254542883433278598,70,5⟩,
- ⟨9254532971370462070,70,5⟩,⟨9254503274922855079,70,5⟩,⟨9254493389331410226,70,5⟩,
- ⟨9254463772136009378,70,5⟩,⟨9254453912908120323,70,5⟩,⟨9254424374642364516,70,5⟩,
- ⟨9254414541670805555,70,5⟩,⟨9254385082013898116,70,5⟩,⟨9254375275192029660,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows1392_checked : checkRawRecords 1392 lowRows1392 = true := by decide +kernel
-
-private def lowRows1416 : List RawLow := [
- ⟨9254345893824926216,72,5⟩,⟨9254336113046690772,72,5⟩,⟨9254306809652087248,70,5⟩,
- ⟨9254297054812005428,70,5⟩,⟨9254267829074326110,70,5⟩,⟨9254258100067492675,70,5⟩,
- ⟨9254228951672878406,70,5⟩,⟨9254219248394958343,70,5⟩,⟨9254190177031254796,70,5⟩,
- ⟨9254180499378479424,70,5⟩,⟨9254151504735225472,70,5⟩,⟨9254141852604388587,70,5⟩,
- ⟨9254112934372804776,70,5⟩,⟨9254103307661258820,70,5⟩,⟨9254074465534235932,70,5⟩,
- ⟨9254064864139888196,70,5⟩,⟨9254036097811975907,70,5⟩,⟨9254026521633284770,70,5⟩,
- ⟨9253997830800680396,70,5⟩,⟨9253988279736651584,70,5⟩,⟨9253959664097188932,70,5⟩,
- ⟨9253950138047371816,70,5⟩,⟨9253921597300510104,70,5⟩,⟨9253912096164994032,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows1416_checked : checkRawRecords 1416 lowRows1416 = true := by decide +kernel
-
-private def lowRows1440 : List RawLow := [
- ⟨9253883630011806920,72,5⟩,⟨9253874153691217564,70,5⟩,⟨9253845761834382266,70,5⟩,
- ⟨9253836310229878010,70,5⟩,⟨9253807992373664490,70,5⟩,⟨9253798565386932848,70,5⟩,
- ⟨9253770321237193112,70,5⟩,⟨9253760918770447168,72,5⟩,⟨9253732748034604632,72,5⟩,
- ⟨9253723369990579519,70,5⟩,⟨9253695272377618478,70,5⟩,⟨9253685918659567866,70,5⟩,
- ⟨9253657893880023030,70,5⟩,⟨9253648564391715668,72,5⟩,⟨9253620612157661804,70,5⟩,
- ⟨9253611306803378072,70,5⟩,⟨9253583426828419700,72,5⟩,⟨9253574145512948194,70,5⟩,
- ⟨9253546337512209400,70,5⟩,⟨9253537080140843540,70,5⟩,⟨9253509343830957840,72,5⟩,
- ⟨9253500110309492520,72,5⟩,⟨9253472445408592830,70,5⟩,⟨9253463235643321074,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows1440_checked : checkRawRecords 1440 lowRows1440 = true := by decide +kernel
-
-private def lowRows1464 : List RawLow := [
- ⟨9253435641871029736,70,5⟩,⟨9253426455768739398,70,5⟩,⟨9253398932846158311,70,5⟩,
- ⟨9253389770314128788,70,5⟩,⟨9253362317963829600,70,5⟩,⟨9253353178909828583,70,5⟩,
- ⟨9253325796855842964,72,5⟩,⟨9253316681188123208,72,5⟩,⟨9253289369155933212,70,5⟩,
- ⟨9253280276783229331,70,5⟩,⟨9253253034499757812,70,5⟩,⟨9253243965331283106,70,5⟩,
- ⟨9253216792524884238,70,5⟩,⟨9253207746470327534,70,5⟩,⟨9253180642870777384,70,5⟩,
- ⟨9253171619840299916,70,5⟩,⟨9253144585178787100,70,5⟩,⟨9253135585083019402,70,5⟩,
- ⟨9253108619092135816,70,5⟩,⟨9253099641842174646,70,5⟩,⟨9253072744255906271,70,5⟩,
- ⟨9253063789763311556,72,5⟩,⟨9253036960317029327,70,5⟩,⟨9253028028493821136,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows1464_checked : checkRawRecords 1464 lowRows1464 = true := by decide +kernel
-
-private def lowRows1488 : List RawLow := [
- ⟨9253001266924271892,72,5⟩,⟨9252992357682927428,70,5⟩,⟨9252965663728224934,70,5⟩,
- ⟨9252956776981675548,72,5⟩,⟨9252930150381291580,70,5⟩,⟨9252921286042919824,70,5⟩,
- ⟨9252894726537675324,70,5⟩,⟨9252885884521312002,70,5⟩,⟨9252859391853368316,70,5⟩,
- ⟨9252850572073289579,70,5⟩,⟨9252824145986139743,70,5⟩,⟨9252815348357064200,70,5⟩,
- ⟨9252788988595524310,70,5⟩,⟨9252780213032610154,70,5⟩,⟨9252753919342810799,70,5⟩,
- ⟨9252745165761652972,70,5⟩,⟨9252718937891030728,70,5⟩,⟨9252710206207658088,70,5⟩,
- ⟨9252684043904947086,70,5⟩,⟨9252675334035819614,70,5⟩,⟨9252649237051043172,70,5⟩,
- ⟨9252640548913049187,70,5⟩,⟨9252614516997511500,70,5⟩,⟨9252605850507964908,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows1488_checked : checkRawRecords 1488 lowRows1488 = true := by decide +kernel
-
-private def lowRows1512 : List RawLow := [
- ⟨9252579883414242812,70,5⟩,⟨9252571238490880364,72,5⟩,⟨9252545335972815160,70,5⟩,
- ⟨9252536712533793740,70,5⟩,⟨9252510874346483072,70,5⟩,⟨9252502272310377004,70,5⟩,
- ⟨9252476498210166824,70,5⟩,⟨9252467917495965195,70,5⟩,⟨9252442207240441759,70,5⟩,
- ⟨9252433647767545768,72,5⟩,⟨9252408001115527718,70,5⟩,⟨9252399462803748048,70,5⟩,
- ⟨9252373879515278542,70,5⟩,⟨9252365362284832742,70,5⟩,⟨9252339842121171650,70,5⟩,
- ⟨9252331345892681544,70,5⟩,⟨9252305888616297700,70,5⟩,⟨9252297413310786820,70,5⟩,
- ⟨9252272018685350338,70,5⟩,⟨9252263564224241366,70,5⟩,⟨9252238232014616010,70,5⟩,
- ⟨9252229798319728248,70,5⟩,⟨9252204528291963864,70,5⟩,⟨9252196115285510719,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows1512_checked : checkRawRecords 1512 lowRows1512 = true := by decide +kernel
-
-private def lowRows1536 : List RawLow := [
- ⟨9252170907206835724,70,5⟩,⟨9252162514811422214,70,5⟩,⟨9252137368450236136,70,5⟩,
- ⟨9252128996588856416,70,5⟩,⟨9252103911714722506,70,5⟩,⟨9252095560310757410,70,5⟩,
- ⟨9252070536694395290,70,5⟩,⟨9252062205671609894,70,5⟩,⟨9252037243084888278,70,5⟩,
- ⟨9252028932367429480,70,5⟩,⟨9252004030583358940,70,5⟩,⟨9251995740095753059,70,5⟩,
- ⟨9251970898888478852,70,5⟩,⟨9251962628555629244,72,5⟩,⟨9251937847700424187,70,5⟩,
- ⟨9251929597447608886,70,5⟩,⟨9251904876720866291,70,5⟩,⟨9251896646473735650,70,5⟩,
- ⟨9251871985652962310,70,5⟩,⟨9251863775337536684,70,5⟩,⟨9251839174201345906,70,5⟩,
- ⟨9251830983744013335,70,5⟩,⟨9251806442072118036,70,5⟩,⟨9251798271399631950,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows1536_checked : checkRawRecords 1536 lowRows1536 = true := by decide +kernel
-
-private def lowRows1560 : List RawLow := [
- ⟨9251773788972837798,70,5⟩,⟨9251765638012314738,70,5⟩,⟨9251741214612513347,70,5⟩,
- ⟨9251733083291430712,70,5⟩,⟨9251708718701592884,70,5⟩,⟨9251700606947786678,70,5⟩,
- ⟨9251676300951955702,70,5⟩,⟨9251668208693618316,70,5⟩,⟨9251643961076903311,70,5⟩,
- ⟨9251635888242581308,72,5⟩,⟨9251611698791150622,70,5⟩,⟨9251603645309742548,72,5⟩,
- ⟨9251579513810817196,70,5⟩,⟨9251571479611571400,70,5⟩,⟨9251547405853418562,70,5⟩,
- ⟨9251539390865931036,70,5⟩,⟨9251515374637857602,70,5⟩,⟨9251507378792069832,70,5⟩,
- ⟨9251483419884415986,70,5⟩,⟨9251475443110612832,72,5⟩,⟨9251451541314745692,70,5⟩,
- ⟨9251443583543553270,70,5⟩,⟨9251419738651860570,70,5⟩,⟨9251411799814244152,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows1560_checked : checkRawRecords 1560 lowRows1560 = true := by decide +kernel
-
-private def lowRows1584 : List RawLow := [
- ⟨9251388011620127978,70,5⟩,⟨9251380091647389914,70,5⟩,⟨9251356359945260476,72,5⟩,
- ⟨9251348458769038128,70,5⟩,⟨9251324783354307590,70,5⟩,⟨9251316900906571278,70,5⟩,
- ⟨9251293281575647616,72,5⟩,⟨9251285417788698586,70,5⟩,⟨9251261854338979516,70,5⟩,
- ⟨9251254009145447910,70,5⟩,⟨9251230501375314838,70,5⟩,⟨9251222674708157700,70,5⟩,
- ⟨9251199222416969724,70,5⟩,⟨9251191414209468999,70,5⟩,⟨9251168017197556964,70,5⟩,
- ⟨9251160227383317524,70,5⟩,⟨9251136885451978106,70,5⟩,⟨9251129113964925788,70,5⟩,
- ⟨9251105826916415630,70,5⟩,⟨9251098073690795290,70,5⟩,⟨9251074841328325180,70,5⟩,
- ⟨9251067106298698752,70,5⟩,⟨9251043928426427842,70,5⟩,⟨9251036211527672427,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows1584_checked : checkRawRecords 1584 lowRows1584 = true := by decide +kernel
-
-private def lowRows1608 : List RawLow := [
- ⟨9251013087950702492,70,5⟩,⟨9251005389118008447,70,5⟩,⟨9250982319642378192,72,5⟩,
- ⟨9250974638811247238,70,5⟩,⟨9250951623243926644,70,5⟩,⟨9250943960350169986,70,5⟩,
- ⟨9250920998499054688,72,5⟩,⟨9250913353478791160,70,5⟩,⟨9250890445152696884,70,5⟩,
- ⟨9250882817942351084,70,5⟩,⟨9250859962951008104,70,5⟩,⟨9250852353487308568,70,5⟩,
- ⟨9250829551641356220,70,5⟩,⟨9250821959861333591,70,5⟩,⟨9250799210972314816,70,5⟩,
- ⟨9250791636813300036,72,5⟩,⟨9250768940693655968,72,5⟩,⟨9250761384093278480,70,5⟩,
- ⟨9250738740556343070,70,5⟩,⟨9250731201452529027,70,5⟩,⟨9250708610312523708,70,5⟩,
- ⟨9250701088643494208,70,5⟩,⟨9250678549715522595,70,5⟩,⟨9250671045419791920,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows1608_checked : checkRawRecords 1608 lowRows1608 = true := by decide +kernel
-
-private def lowRows1632 : List RawLow := [
- ⟨9250648558519834551,70,5⟩,⟨9250641071536208415,70,5⟩,⟨9250618636481117530,70,5⟩,
- ⟨9250611166748691352,70,5⟩,⟨9250588783356185708,70,5⟩,⟨9250581330814342883,70,5⟩,
- ⟨9250558998903002604,70,5⟩,⟨9250551563491412799,70,5⟩,⟨9250529282880674270,70,5⟩,
- ⟨9250521864539291720,70,5⟩,⟨9250499635049442508,70,5⟩,⟨9250492233718504340,70,5⟩,
- ⟨9250470055170678156,70,5⟩,⟨9250462670790702706,70,5⟩,⟨9250440543006874410,70,5⟩,
- ⟨9250433175518659566,70,5⟩,⟨9250411098321640188,72,5⟩,⟨9250403747666261744,70,5⟩,
- ⟨9250381720879693566,70,5⟩,⟨9250374386998503574,70,5⟩,⟨9250352410446855222,70,5⟩,
- ⟨9250345093281480376,70,5⟩,⟨9250323166790041966,70,5⟩,⟨9250315866282381982,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows1632_checked : checkRawRecords 1632 lowRows1632 = true := by decide +kernel
-
-private def lowRows1656 : List RawLow := [
- ⟨9250293989677260291,70,5⟩,⟨9250286705769486302,70,5⟩,⟨9250264878877599974,70,5⟩,
- ⟨9250257611512152944,72,5⟩,⟨9250235834161227726,70,5⟩,⟨9250228583280816868,70,5⟩,
- ⟨9250206855299380894,70,5⟩,⟨9250199620846982090,70,5⟩,⟨9250177942064361184,70,5⟩,
- ⟨9250170723983215440,70,5⟩,⟨9250149094229528452,72,5⟩,⟨9250141892463140346,70,5⟩,
- ⟨9250120311569294535,70,5⟩,⟨9250113126061430674,70,5⟩,⟨9250091593859117104,70,5⟩,
- ⟨9250084424553804604,72,5⟩,⟨9250062940875493590,70,5⟩,⟨9250055787717018564,70,5⟩,
- ⟨9250034352395955135,70,5⟩,⟨9250027215328861180,70,5⟩,⟨9250005828199060586,70,5⟩,
- ⟨9249998707168147294,70,5⟩,⟨9249977368064390536,70,5⟩,⟨9249970263014712008,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows1656_checked : checkRawRecords 1656 lowRows1656 = true := by decide +kernel
-
-private def lowRows1680 : List RawLow := [
- ⟨9249948971772541406,70,5⟩,⟨9249941882649404782,70,5⟩,⟨9249920639105119564,70,5⟩,
- ⟨9249913565854083554,70,5⟩,⟨9249892369844735490,70,5⟩,⟨9249885312411608924,72,5⟩,
- ⟨9249864163774997976,70,5⟩,⟨9249857122105838366,70,5⟩,⟨9249836020680508372,70,5⟩,
- ⟨9249828994721620472,70,5⟩,⟨9249807940346854874,70,5⟩,⟨9249800930044789258,70,5⟩,
- ⟨9249779922560606834,70,5⟩,⟨9249772927862158488,72,5⟩,⟨9249751967109309138,70,5⟩,
- ⟨9249744987961516052,72,5⟩,⟨9249724073781476598,70,5⟩,⟨9249717110131618374,70,5⟩,
- ⟨9249696242366588392,70,5⟩,⟨9249689294162184860,70,5⟩,⟨9249668472655082548,70,5⟩,
- ⟨9249661539843892388,70,5⟩,⟨9249640764438350452,72,5⟩,⟨9249633846968369840,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows1680_checked : checkRawRecords 1680 lowRows1680 = true := by decide +kernel
-
-private def lowRows1704 : List RawLow := [
- ⟨9249613117508731416,70,5⟩,⟨9249606215328192651,70,5⟩,⟨9249585531659507248,72,5⟩,
- ⟨9249578644716877424,70,5⟩,⟨9249558006684896907,70,5⟩,⟨9249551134928876562,70,5⟩,
- ⟨9249530542380051144,70,5⟩,⟨9249523685759572940,72,5⟩,⟨9249503138541047223,70,5⟩,
- ⟨9249496297005274624,72,5⟩,⟨9249475794964883646,70,5⟩,⟨9249468968463209610,70,5⟩,
- ⟨9249448511449474934,70,5⟩,⟨9249441699931520611,70,5⟩,⟨9249421287793646440,70,5⟩,
- ⟨9249414491209259878,70,5⟩,⟨9249394123797129184,70,5⟩,⟨9249387342096384050,70,5⟩,
- ⟨9249367019260554742,70,5⟩,⟨9249360252393749044,70,5⟩,⟨9249339973985450160,70,5⟩,
- ⟨9249333221903104984,70,5⟩,⟨9249312987774232900,70,5⟩,⟨9249306250427091150,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows1704_checked : checkRawRecords 1704 lowRows1704 = true := by decide +kernel
-
-private def lowRows1728 : List RawLow := [
- ⟨9249286060430205828,72,5⟩,⟨9249279337769230983,70,5⟩,⟨9249259191757552232,72,5⟩,
- ⟨9249252483733927096,70,5⟩,⟨9249232381561330871,70,5⟩,⟨9249225688126456350,70,5⟩,
- ⟨9249205629647471060,70,5⟩,⟨9249198950752964936,70,5⟩,⟨9249178935822767792,70,5⟩,
- ⟨9249172271420463506,70,5⟩,⟨9249152299894876888,70,5⟩,⟨9249145649936822335,70,5⟩,
- ⟨9249125721672310182,70,5⟩,⟨9249119086110766508,72,5⟩,⟨9249099200964430732,70,5⟩,
- ⟨9249092579751871152,70,5⟩,⟨9249072737581448076,72,5⟩,⟨9249066130670556682,70,5⟩,
- ⟨9249046331334413511,70,5⟩,⟨9249039738678084100,70,5⟩,⟨9249019982035215398,70,5⟩,
- ⟨9249013403586550307,70,5⟩,⟨9248993689496574516,70,5⟩,⟨9248987125208883462,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows1728_checked : checkRawRecords 1728 lowRows1728 = true := by decide +kernel
-
-private def lowRows1752 : List RawLow := [
- ⟨9248967453532039430,70,5⟩,⟨9248960903358838358,70,5⟩,⟨9248941273955981900,72,5⟩,
- ⟨9248934737850991838,70,5⟩,⟨9248915150583592318,70,5⟩,⟨9248908628500738240,70,5⟩,
- ⟨9248889083230875167,70,5⟩,⟨9248882575124284872,70,5⟩,⟨9248863071714644530,70,5⟩,
- ⟨9248856577538647512,70,5⟩,⟨9248837115852519608,72,5⟩,⟨9248830635561645947,70,5⟩,
- ⟨9248811215462920284,70,5⟩,⟨9248804749011899536,70,5⟩,⟨9248785370365062700,70,5⟩,
- ⟨9248778917708822804,70,5⟩,⟨9248759580378954880,70,5⟩,⟨9248753141472621062,70,5⟩,
- ⟨9248733845325392372,72,5⟩,⟨9248727420124286063,70,5⟩,⟨9248708165025953926,70,5⟩,
- ⟨9248701753485591682,70,5⟩,⟨9248682539302997184,70,5⟩,⟨9248676141379089618,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows1752_checked : checkRawRecords 1752 lowRows1752 = true := by decide +kernel
-
-private def lowRows1776 : List RawLow := [
- ⟨9248656967979654424,70,5⟩,⟨9248650583628105144,70,5⟩,⟨9248631450879828310,70,5⟩,
- ⟨9248625080056732862,70,5⟩,⟨9248605987828187684,70,5⟩,⟨9248599630489832500,72,5⟩,
- ⟨9248580578650163374,70,5⟩,⟨9248574234753024738,70,5⟩,⟨9248555223171944043,70,5⟩,
- ⟨9248548892672687044,70,5⟩,⟨9248529921220472052,70,5⟩,⟨9248523604075949564,70,5⟩,
- ⟨9248504672623439358,70,5⟩,⟨9248498368790691018,70,5⟩,⟨9248479477209283439,70,5⟩,
- ⟨9248473186645534628,72,5⟩,⟨9248454334807183242,70,5⟩,⟨9248448057469844080,70,5⟩,
- ⟨9248429245247055159,70,5⟩,⟨9248422981093719500,70,5⟩,⟨9248404208359549030,70,5⟩,
- ⟨9248397957347993470,70,5⟩,⟨9248379223976044172,70,5⟩,⟨9248372986064227056,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows1776_checked : checkRawRecords 1776 lowRows1776 = true := by decide +kernel
-
-private def lowRows1800 : List RawLow := [
- ⟨9248354291928645431,70,5⟩,⟨9248348067074705878,70,5⟩,⟨9248329412050179268,70,5⟩,
- ⟨9248323200212436184,70,5⟩,⟨9248304584174189855,70,5⟩,⟨9248298385311140976,70,5⟩,
- ⟨9248279808134935216,70,5⟩,⟨9248273622205256135,70,5⟩,⟨9248255083767383378,70,5⟩,
- ⟨9248248910729926590,70,5⟩,⟨9248230410907208550,70,5⟩,⟨9248224250721002504,70,5⟩,
- ⟨9248205789390787332,70,5⟩,⟨9248199642015035484,72,5⟩,⟨9248181219055194944,72,5⟩,
- ⟨9248175084449274820,70,5⟩,⟨9248156699738201483,70,5⟩,⟨9248150577861663744,70,5⟩,
- ⟨9248132231278268194,70,5⟩,⟨9248126122090835711,70,5⟩,⟨9248107813514543784,70,5⟩,
- ⟨9248101716976110715,70,5⟩,⟨9248083446286860735,70,5⟩,⟨9248077362357491616,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows1800_checked : checkRawRecords 1800 lowRows1800 = true := by decide +kernel
-
-private def lowRows1824 : List RawLow := [
- ⟨9248059129435731668,70,5⟩,⟨9248053058075660498,70,5⟩,⟨9248034862802345707,70,5⟩,
- ⟨9248028803971975048,70,5⟩,⟨9248010646228564876,72,5⟩,⟨9248004599888464958,70,5⟩,
- ⟨9247986479556920528,70,5⟩,⟨9247980445667828350,70,5⟩,⟨9247962362630609776,70,5⟩,
- ⟨9247956341153428228,70,5⟩,⟨9247938295293491962,70,5⟩,⟨9247932286189288942,70,5⟩,
- ⟨9247914277390085152,70,5⟩,⟨9247908280620092692,70,5⟩,⟨9247890308765562638,70,5⟩,
- ⟨9247884324291176034,70,5⟩,⟨9247866389265749476,70,5⟩,⟨9247860417048526424,70,5⟩,
- ⟨9247842518737119036,70,5⟩,⟨9247836558738778778,70,5⟩,⟨9247818697026789586,70,5⟩,
- ⟨9247812749209212052,70,5⟩,⟨9247794923982520882,70,5⟩,⟨9247788988307745848,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows1824_checked : checkRawRecords 1824 lowRows1824 = true := by decide +kernel
-
-private def lowRows1848 : List RawLow := [
- ⟨9247771199452710792,70,5⟩,⟨9247765275882937039,70,5⟩,⟨9247747523286391940,72,5⟩,
- ⟨9247741611783976412,70,5⟩,⟨9247723895333228370,70,5⟩,⟨9247717995860685346,70,5⟩,
- ⟨9247700315443512218,70,5⟩,⟨9247694427963512486,70,5⟩,⟨9247676783468160430,70,5⟩,
- ⟨9247670907943530470,70,5⟩,⟨9247653299258711483,70,5⟩,⟨9247647435652432646,70,5⟩,
- ⟨9247629862667322131,70,5⟩,⟨9247624010942529832,70,5⟩,⟨9247606473546764170,70,5⟩,
- ⟨9247600633666747082,70,5⟩,⟨9247583131750421231,70,5⟩,⟨9247577303678620484,70,5⟩,
- ⟨9247559837132285580,70,5⟩,⟨9247554020832293968,70,5⟩,⟨9247536589546954948,72,5⟩,
- ⟨9247530784982516142,70,5⟩,⟨9247513388849629386,70,5⟩,⟨9247507595984637136,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows1848_checked : checkRawRecords 1848 lowRows1848 = true := by decide +kernel
-
-private def lowRows1872 : List RawLow := [
- ⟨9247490234896108114,70,5⟩,⟨9247484453694605488,70,5⟩,⟨9247467127542786430,70,5⟩,
- ⟨9247461357968965022,70,5⟩,⟨9247444066646652598,70,5⟩,⟨9247438308664851764,72,5⟩,
- ⟨9247421052065284782,70,5⟩,⟨9247415305639990879,70,5⟩,⟨9247398083656847990,70,5⟩,
- ⟨9247392348752693606,70,5⟩,⟨9247375161280091036,70,5⟩,⟨9247369437861854242,70,5⟩,
- ⟨9247352284794343522,70,5⟩,⟨9247346572826947114,70,5⟩,⟨9247329454059512844,70,5⟩,
- ⟨9247323753508023600,70,5⟩,⟨9247306668936081204,70,5⟩,⟨9247300979765709144,70,5⟩,
- ⟨9247283929285102656,72,5⟩,⟨9247278251461200298,70,5⟩,⟨9247261234968200160,70,5⟩,
- ⟨9247255568456261792,70,5⟩,⟨9247238585847562655,70,5⟩,⟨9247232930613223604,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows1872_checked : checkRawRecords 1872 lowRows1872 = true := by decide +kernel
-
-private def lowRows1896 : List RawLow := [
- ⟨9247215981785942154,70,5⟩,⟨9247210337794978067,70,5⟩,⟨9247193422646650856,72,5⟩,
- ⟨9247187789864976975,70,5⟩,⟨9247170908293558276,72,5⟩,⟨9247165286687228724,70,5⟩,
- ⟨9247148438591088387,70,5⟩,⟨9247142828126295456,72,5⟩,⟨9247126013404216784,72,5⟩,
- ⟨9247120414047290240,70,5⟩,⟨9247103632598467876,72,5⟩,⟨9247098044315874240,70,5⟩,
- ⟨9247081296039912074,70,5⟩,⟨9247075718798253934,70,5⟩,⟨9247059003595163008,70,5⟩,
- ⟨9247053437361178328,70,5⟩,⟨9247036755131374766,70,5⟩,⟨9247031199871936191,70,5⟩,
- ⟨9247014550516239142,70,5⟩,⟨9247009006198353316,70,5⟩,⟨9246992389617982902,70,5⟩,
- ⟨9246986856208789786,70,5⟩,⟨9246970272305365064,70,5⟩,⟨9246964749772137264,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows1896_checked : checkRawRecords 1896 lowRows1896 = true := by decide +kernel
-
-private def lowRows1920 : List RawLow := [
- ⟨9246948198447674211,70,5⟩,⟨9246942686757816298,70,5⟩,⟨9246926167914725792,70,5⟩,
- ⟨9246920667035773642,70,5⟩,⟨9246904180576859466,70,5⟩,⟨9246898690476479588,70,5⟩,
- ⟨9246882236304936448,70,5⟩,⟨9246876756950925330,70,5⟩,⟨9246860334970336872,72,5⟩,
- ⟨9246854866330620324,70,5⟩,⟨9246838476444957182,70,5⟩,⟨9246833018487589680,70,5⟩,
- ⟨9246816660601207515,70,5⟩,⟨9246811213294371556,70,5⟩,⟨9246794887312009128,70,5⟩,
- ⟨9246789450624014584,72,5⟩,⟨9246773156450791816,72,5⟩,⟨9246767730350075300,72,5⟩,
- ⟨9246751467891491368,72,5⟩,⟨9246746052346615588,72,5⟩,⟨9246729821508547016,72,5⟩,
- ⟨9246724416488200148,70,5⟩,⟨9246708217176898916,72,5⟩,⟨9246702822649893972,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows1920_checked : checkRawRecords 1920 lowRows1920 = true := by decide +kernel
-
-private def lowRows1944 : List RawLow := [
- ⟨9246686654771985638,70,5⟩,⟨9246681270707259846,70,5⟩,⟨9246665134169741672,70,5⟩,
- ⟨9246659760536355850,70,5⟩,⟨9246643655246594944,70,5⟩,⟨9246638292013732886,70,5⟩,
- ⟨9246622217879464360,70,5⟩,⟨9246616865016432220,70,5⟩,⟨9246600821945757350,70,5⟩,
- ⟨9246595479421983034,70,5⟩,⟨9246579467323367438,70,5⟩,⟨9246574135108399990,70,5⟩,
- ⟨9246558153890671814,70,5⟩,⟨9246552831954180824,72,5⟩,⟨9246536881526528936,70,5⟩,
- ⟨9246531569838303938,70,5⟩,⟨9246515650110276134,70,5⟩,⟨9246510348640226006,70,5⟩,
- ⟨9246494459521727239,70,5⟩,⟨9246489168239879612,70,5⟩,⟨9246473309641170210,70,5⟩,
- ⟨9246468028517670883,70,5⟩,⟨9246452200349364796,70,5⟩,⟨9246446929354477148,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows1944_checked : checkRawRecords 1944 lowRows1944 = true := by decide +kernel
-
-private def lowRows1968 : List RawLow := [
- ⟨9246431131527540194,70,5⟩,⟨9246425870631644602,70,5⟩,⟨9246410103057392728,70,5⟩,
- ⟨9246404852230985994,70,5⟩,⟨9246389114821083551,70,5⟩,⟨9246383874034778320,70,5⟩,
- ⟨9246368166701236338,70,5⟩,⟨9246362935925760534,70,5⟩,⟨9246347258580935018,70,5⟩,
- ⟨9246342037787131270,70,5⟩,⟨9246326390343721502,70,5⟩,⟨9246321179502546584,70,5⟩,
- ⟨9246305561873593430,70,5⟩,⟨9246300360956117698,70,5⟩,⟨9246284773055001936,70,5⟩,
- ⟨9246279582032408768,70,5⟩,⟨9246264023772849414,70,5⟩,⟨9246258842616434660,72,5⟩,
- ⟨9246243313912487314,70,5⟩,⟨9246238142593658744,70,5⟩,⟨9246222643359713938,70,5⟩,
- ⟨9246217481849990688,72,5⟩,⟨9246202012000772248,70,5⟩,⟨9246196860271784286,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows1968_checked : checkRawRecords 1968 lowRows1968 = true := by decide +kernel
-
-private def lowRows1992 : List RawLow := [
- ⟨9246181419722347700,70,5⟩,⟨9246176277745835276,70,5⟩,⟨9246160866411566080,70,5⟩,
- ⟨9246155734159379188,70,5⟩,⟨9246140351955991354,70,5⟩,⟨9246135229400089200,70,5⟩,
- ⟨9246119876243623530,70,5⟩,⟨9246114763356074000,70,5⟩,⟨9246099439162896540,70,5⟩,
- ⟨9246094335915875668,70,5⟩,⟨9246079040602676124,72,5⟩,⟨9246073946968467572,70,5⟩,
- ⟨9246058680452257738,70,5⟩,⟨9246053596403252264,70,5⟩,⟨9246038358601364456,70,5⟩,
- ⟨9246033284110059403,70,5⟩,⟨9246018074940144904,72,5⟩,⟨9246013009979143682,70,5⟩,
- ⟨9245997829359171204,72,5⟩,⟨9245992773901182770,70,5⟩,⟨9245977621749436910,70,5⟩,
- ⟨9245972575767275262,70,5⟩,⟨9245957452002354976,70,5⟩,⟨9245952415468938648,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows1992_checked : checkRawRecords 1992 lowRows1992 = true := by decide +kernel
-
-private def lowRows2016 : List RawLow := [
- ⟨9245937320009755730,70,5⟩,⟨9245932292898107284,70,5⟩,⟨9245917225663884866,70,5⟩,
- ⟨9245912207947130386,70,5⟩,⟨9245897168857401424,72,5⟩,⟨9245892160508770028,70,5⟩,
- ⟨9245877149483375822,70,5⟩,⟨9245872150476199154,70,5⟩,⟨9245857167435287852,70,5⟩,
- ⟨9245852177742999599,70,5⟩,⟨9245837222607024732,70,5⟩,⟨9245832242203160126,70,5⟩,
- ⟨9245817314892879138,70,5⟩,⟨9245812343751074474,70,5⟩,⟨9245797444187547260,72,5⟩,
- ⟨9245792482281539408,72,5⟩,⟨9245777610386126874,70,5⟩,⟨9245772657689752798,70,5⟩,
- ⟨9245757813384115408,70,5⟩,⟨9245752869871311690,70,5⟩,⟨9245738053077408040,72,5⟩,
- ⟨9245733118722210398,70,5⟩,⟨9245718329362295794,70,5⟩,⟨9245713404138838612,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows2016_checked : checkRawRecords 2016 lowRows2016 = true := by decide +kernel
-
-private def lowRows2040 : List RawLow := [
- ⟨9245698642135463646,70,5⟩,⟨9245693726017979503,70,5⟩,⟨9245678991293988648,70,5⟩,
- ⟨9245674084256807850,70,5⟩,⟨9245659376735338062,70,5⟩,⟨9245654478752888178,70,5⟩]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem lowRows2040_checked : checkRawRecords 2040 lowRows2040 = true := by decide +kernel
-
-end OMA.A115257Cubic
-
-/- Verified coverage of the checked low-degree records. -/
-
-namespace OMA.A115257Cubic
-
-open Polynomial OeisA115257
-
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private lemma eleven_le_degree (i : ℕ) : 11 ≤ lowDegree i := by
-  unfold lowDegree; split_ifs <;> omega
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 20000000 in
-private theorem indexed_block (k : Fin 86) (j : ℕ)
-    (hij : k.val*24+j < 2046) (hj : j < 24)
-    {g : ℚ[X]} (hg : g.Monic) (hd : g.natDegree = 3) :
-    ¬ g ∣ polyQ (lowDegree (k.val*24+j)) := by
-  fin_cases k
-  · change ¬g ∣ polyQ (lowDegree (0+j))
-    have hj' : j < lowRows0.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows0_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (24+j))
-    have hj' : j < lowRows24.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows24_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (48+j))
-    have hj' : j < lowRows48.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows48_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (72+j))
-    have hj' : j < lowRows72.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows72_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (96+j))
-    have hj' : j < lowRows96.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows96_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (120+j))
-    have hj' : j < lowRows120.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows120_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (144+j))
-    have hj' : j < lowRows144.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows144_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (168+j))
-    have hj' : j < lowRows168.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows168_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (192+j))
-    have hj' : j < lowRows192.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows192_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (216+j))
-    have hj' : j < lowRows216.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows216_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (240+j))
-    have hj' : j < lowRows240.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows240_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (264+j))
-    have hj' : j < lowRows264.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows264_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (288+j))
-    have hj' : j < lowRows288.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows288_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (312+j))
-    have hj' : j < lowRows312.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows312_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (336+j))
-    have hj' : j < lowRows336.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows336_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (360+j))
-    have hj' : j < lowRows360.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows360_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (384+j))
-    have hj' : j < lowRows384.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows384_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (408+j))
-    have hj' : j < lowRows408.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows408_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (432+j))
-    have hj' : j < lowRows432.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows432_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (456+j))
-    have hj' : j < lowRows456.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows456_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (480+j))
-    have hj' : j < lowRows480.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows480_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (504+j))
-    have hj' : j < lowRows504.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows504_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (528+j))
-    have hj' : j < lowRows528.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows528_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (552+j))
-    have hj' : j < lowRows552.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows552_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (576+j))
-    have hj' : j < lowRows576.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows576_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (600+j))
-    have hj' : j < lowRows600.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows600_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (624+j))
-    have hj' : j < lowRows624.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows624_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (648+j))
-    have hj' : j < lowRows648.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows648_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (672+j))
-    have hj' : j < lowRows672.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows672_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (696+j))
-    have hj' : j < lowRows696.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows696_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (720+j))
-    have hj' : j < lowRows720.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows720_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (744+j))
-    have hj' : j < lowRows744.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows744_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (768+j))
-    have hj' : j < lowRows768.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows768_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (792+j))
-    have hj' : j < lowRows792.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows792_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (816+j))
-    have hj' : j < lowRows816.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows816_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (840+j))
-    have hj' : j < lowRows840.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows840_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (864+j))
-    have hj' : j < lowRows864.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows864_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (888+j))
-    have hj' : j < lowRows888.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows888_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (912+j))
-    have hj' : j < lowRows912.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows912_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (936+j))
-    have hj' : j < lowRows936.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows936_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (960+j))
-    have hj' : j < lowRows960.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows960_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (984+j))
-    have hj' : j < lowRows984.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows984_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (1008+j))
-    have hj' : j < lowRows1008.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows1008_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (1032+j))
-    have hj' : j < lowRows1032.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows1032_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (1056+j))
-    have hj' : j < lowRows1056.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows1056_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (1080+j))
-    have hj' : j < lowRows1080.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows1080_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (1104+j))
-    have hj' : j < lowRows1104.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows1104_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (1128+j))
-    have hj' : j < lowRows1128.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows1128_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (1152+j))
-    have hj' : j < lowRows1152.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows1152_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (1176+j))
-    have hj' : j < lowRows1176.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows1176_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (1200+j))
-    have hj' : j < lowRows1200.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows1200_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (1224+j))
-    have hj' : j < lowRows1224.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows1224_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (1248+j))
-    have hj' : j < lowRows1248.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows1248_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (1272+j))
-    have hj' : j < lowRows1272.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows1272_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (1296+j))
-    have hj' : j < lowRows1296.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows1296_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (1320+j))
-    have hj' : j < lowRows1320.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows1320_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (1344+j))
-    have hj' : j < lowRows1344.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows1344_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (1368+j))
-    have hj' : j < lowRows1368.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows1368_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (1392+j))
-    have hj' : j < lowRows1392.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows1392_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (1416+j))
-    have hj' : j < lowRows1416.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows1416_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (1440+j))
-    have hj' : j < lowRows1440.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows1440_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (1464+j))
-    have hj' : j < lowRows1464.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows1464_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (1488+j))
-    have hj' : j < lowRows1488.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows1488_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (1512+j))
-    have hj' : j < lowRows1512.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows1512_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (1536+j))
-    have hj' : j < lowRows1536.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows1536_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (1560+j))
-    have hj' : j < lowRows1560.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows1560_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (1584+j))
-    have hj' : j < lowRows1584.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows1584_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (1608+j))
-    have hj' : j < lowRows1608.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows1608_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (1632+j))
-    have hj' : j < lowRows1632.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows1632_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (1656+j))
-    have hj' : j < lowRows1656.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows1656_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (1680+j))
-    have hj' : j < lowRows1680.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows1680_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (1704+j))
-    have hj' : j < lowRows1704.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows1704_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (1728+j))
-    have hj' : j < lowRows1728.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows1728_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (1752+j))
-    have hj' : j < lowRows1752.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows1752_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (1776+j))
-    have hj' : j < lowRows1776.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows1776_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (1800+j))
-    have hj' : j < lowRows1800.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows1800_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (1824+j))
-    have hj' : j < lowRows1824.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows1824_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (1848+j))
-    have hj' : j < lowRows1848.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows1848_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (1872+j))
-    have hj' : j < lowRows1872.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows1872_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (1896+j))
-    have hj' : j < lowRows1896.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows1896_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (1920+j))
-    have hj' : j < lowRows1920.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows1920_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (1944+j))
-    have hj' : j < lowRows1944.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows1944_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (1968+j))
-    have hj' : j < lowRows1968.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows1968_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (1992+j))
-    have hj' : j < lowRows1992.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows1992_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (2016+j))
-    have hj' : j < lowRows2016.length := by
-      change j < 24
-      exact hj
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows2016_checked j hj') hg hd
-  · change ¬g ∣ polyQ (lowDegree (2040+j))
-    have hj' : j < lowRows2040.length := by
-      change j < 6
-      change 2040+j < 2046 at hij
+  have ho : Odd n := Nat.odd_iff.mpr (by omega)
+  obtain ⟨_,A,hAm,hAd,hAmap,hA0,_,hA1⟩ :=
+    cubic_factor_restrictions_strong hn ho hg hd hdiv
+  obtain ⟨U,V,hUV,_,_,_,_,_,_,hUmap⟩ := exists_int_factors_of_rat_dvd n hg hdiv
+  have hA : A = U.reverse := by
+    ext i
+    have hie := congrArg (fun p : ℚ[X] => p.coeff i) (hAmap.trans hUmap.symm)
+    simp only [coeff_map,Int.coe_castRingHom] at hie
+    exact_mod_cast hie
+  have hea := (reciprocal_coeffs_even_of_cubic hg hd hdiv hAmap).2
+  have heb := hA1 hres
+  have hec := constant_congruence _ hA0
+  have hsum := remainderMap_mul_cubic (A.coeff 2) (A.coeff 1) (A.coeff 0) V.reverse
+  have hfactor :
+      cubic (A.coeff 2) (A.coeff 1) (A.coeff 0) * V.reverse = (U*V).reverse := by
+    calc
+      _ = A * V.reverse := congrArg (· * V.reverse) (monic_cubic_eq hAm hAd).symm
+      _ = U.reverse * V.reverse := congrArg (· * V.reverse) hA
+      _ = _ := (reverse_mul_of_domain U V).symm
+  rw [hfactor,hUV] at hsum
+  let F : ℤ[X] := ∑ k ∈ Finset.range (n+1), C ((coefficient k : ℕ) : ℤ) * X ^ k
+  change remainderMap (A.coeff 2) (A.coeff 1) (A.coeff 0) F.reverse = 0 at hsum
+  have hdegree : F.natDegree = n := polyQZ_natDegree n
+  have hrdegree : F.reverse.natDegree < n+1 := by
+    rw [reverse_natDegree,hdegree]
+    omega
+  rw [F.reverse.as_sum_range' _ hrdegree, map_sum] at hsum
+  simp only [remainderMap_monomial] at hsum
+  have hcoeff (i : ℕ) (hi : i ∈ Finset.range (n+1)) : F.reverse.coeff i = coefficient (n-i) := by
+    rw [coeff_reverse,hdegree,revAt_le (by have := Finset.mem_range.mp hi; omega)]
+    exact (polyQZ_coeff n (n-i)).trans (if_pos (by omega))
+  have hrewrite :
+      (∑ j ∈ Finset.range (n+1),
+        F.reverse.coeff j * remainder₂ (A.coeff 2) (A.coeff 1) (A.coeff 0) j) =
+      ∑ j ∈ Finset.range (n+1),
+        (coefficient (n-j):ℤ)*remainder₂ (A.coeff 2) (A.coeff 1) (A.coeff 0) j := by
+    apply Finset.sum_congr rfl
+    intro j hj
+    rw [hcoeff j hj]
+  rw [hrewrite] at hsum
+  let m := n/8
+  have hn' : n = 8*m+5 := by dsimp [m]; omega
+  have hm : 0 < m := by dsimp [m]; omega
+  rw [hn'] at hsum
+  exact nonzero_remainder_sum m hm hea heb hec hsum
+
+end OMA.A115257Cubic.Adic
+
+namespace OMA.A115257Cubic.Three
+
+open Polynomial OeisA115257 OMA.A115257Cubic OMA.A115257Cubic.ParentLemmas
+
+private def remainderCoordinate (a b c : ℤ) (i : Fin 3) : ℕ → ℤ
+  | 0 => if i = 0 then 1 else 0
+  | 1 => if i = 1 then 1 else 0
+  | 2 => if i = 2 then 1 else 0
+  | j+3 => -(a*remainderCoordinate a b c i (j+2)+
+      b*remainderCoordinate a b c i (j+1)+ c*remainderCoordinate a b c i j)
+
+private theorem mul_pow_dvd {x y : ℤ} {u v t : ℕ}
+    (hx : (2:ℤ)^u ∣ x) (hy : (2:ℤ)^v ∣ y) (ht : t ≤ u+v) :
+    (2:ℤ)^t ∣ x*y := by
+  apply (pow_dvd_pow _ ht).trans
+  rw [pow_add]
+  exact mul_dvd_mul hx hy
+
+private theorem coord_pow_dvd {a b c : ℤ} (ha : (2:ℤ) ∣ a)
+    (hb : (2:ℤ) ∣ b) (hc : (4:ℤ) ∣ c) (i : Fin 3) (j : ℕ) :
+    (2:ℤ)^((j-1)/2) ∣ remainderCoordinate a b c i j := by
+  induction j using Nat.strong_induction_on with
+  | h j ih =>
+    rcases j with _ | _ | _ | j
+    · norm_num
+    · norm_num
+    · norm_num
+    · rw [remainderCoordinate]
+      exact dvd_neg.mpr (dvd_add
+        (dvd_add
+          (mul_pow_dvd (u:=1) ha (ih (j+2) (by omega)) (by omega))
+          (mul_pow_dvd (u:=1) hb (ih (j+1) (by omega)) (by omega)))
+        (mul_pow_dvd (u:=2) hc (ih j (by omega)) (by omega)))
+
+private theorem coord_change_dvd {a b c a' b' c' : ℤ}
+    (ha : (2:ℤ) ∣ a) (hb : (2:ℤ) ∣ b) (hc : (4:ℤ) ∣ c)
+    (ha' : (2:ℤ) ∣ a') (hb' : (2:ℤ) ∣ b') (hc' : (4:ℤ) ∣ c')
+    {r : ℕ} (hA : (2:ℤ)^r ∣ a-a') (hB : (2:ℤ)^r ∣ b-b') (hC : (2:ℤ)^r ∣ c-c')
+    (i : Fin 3) (j : ℕ) :
+    (2:ℤ)^(r+(j-4)/2) ∣
+      remainderCoordinate a b c i j - remainderCoordinate a' b' c' i j := by
+  induction j using Nat.strong_induction_on with
+  | h j ih =>
+    rcases j with _ | _ | _ | j
+    · simp [remainderCoordinate]
+    · simp [remainderCoordinate]
+    · simp [remainderCoordinate]
+    · let w := remainderCoordinate a b c i
+      let w' := remainderCoordinate a' b' c' i
+      have hstep : w (j+3)-w' (j+3) =
+          -(a*(w (j+2)-w' (j+2))+b*(w (j+1)-w' (j+1))+c*(w j-w' j)+
+            (a-a')*w' (j+2)+(b-b')*w' (j+1)+(c-c')*w' j) := by
+        dsimp only [w,w']
+        rw [remainderCoordinate,remainderCoordinate]
+        ring
+      change (2:ℤ)^(r+(j+3-4)/2) ∣ w (j+3)-w' (j+3)
+      rw [hstep]
+      apply dvd_neg.mpr
+      exact dvd_add (dvd_add (dvd_add (dvd_add (dvd_add
+        (mul_pow_dvd (u:=1) ha (ih (j+2) (by omega)) (by omega))
+        (mul_pow_dvd (u:=1) hb (ih (j+1) (by omega)) (by omega)))
+        (mul_pow_dvd (u:=2) hc (ih j (by omega)) (by omega)))
+        (mul_pow_dvd hA (coord_pow_dvd ha' hb' hc' i (j+2)) (by omega)))
+        (mul_pow_dvd hB (coord_pow_dvd ha' hb' hc' i (j+1)) (by omega)))
+        (mul_pow_dvd hC (coord_pow_dvd ha' hb' hc' i j) (by omega))
+
+private def coefficient (k : ℕ) : ℕ := (Nat.centralBinom k)^2/(k+1)
+
+private theorem val_coefficient (k : ℕ) :
+    val k = ((coefficient k).factorization 2 : ℤ) :=
+  val_eq_factorization k
+
+private theorem coefficient_pow_dvd {k e : ℕ} (he : (e:ℤ) ≤ val k) :
+    (2:ℤ)^e ∣ (coefficient k : ℤ) := by
+  rw [val_coefficient] at he
+  exact_mod_cast (Nat.prime_two.pow_dvd_iff_le_factorization (cQ_ne_zero k)).mpr
+    (show e ≤ (coefficient k).factorization 2 by exact_mod_cast he)
+
+private theorem coeff_prefix_estimate (m j : ℕ) (hm : 0 < m)
+    (hj : 4 ≤ j) (hjn : j ≤ 8*m+3) :
+    (2*(pop m:ℤ)+1) ≤ val (8*m+3-j) + (((j-4)/2:ℕ):ℤ) := by
+  let k := 8*m+3-j
+  change _ ≤ val k + _
+  have hk : k ≤ 8*m := by dsimp [k]; omega
+  have hbase := val_eight_prefix m k hk
+  rw [val_eight] at hbase
+  have hp := pop_succ_le (m-1)
+  rw [show m-1+1=m by omega] at hp
+  by_cases hsmall : j < 8
+  · rcases (show j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7 by omega) with he4 | he5 | he6 | he7
+    · have he : k = 8*(m-1)+7 := by dsimp [k]; omega
+      rw [he,val_eight_seven,show m-1+1=m by omega]
       omega
-    exact no_cubic_of_low_record (eleven_le_degree _) (lowDegree_odd _) _
-      (get_checked_raw_record lowRows2040_checked j hj') hg hd
+    · have he : k = 8*(m-1)+6 := by dsimp [k]; omega
+      rw [he,val_eight_small _ _ (by decide),val6]
+      omega
+    · dsimp [k] at hbase ⊢
+      omega
+    · have he : k = 8*(m-1)+4 := by dsimp [k]; omega
+      rw [he,val_eight_small _ _ (by decide),val4]
+      omega
+  · dsimp [k] at hbase ⊢
+    omega
+
+private theorem tail_coord_change_dvd (m j : ℕ) (hm : 0 < m)
+    (hj : 4 ≤ j) (hjn : j ≤ 8*m+3)
+    {a b c a' b' c' : ℤ}
+    (ha : (2:ℤ) ∣ a) (hb : (2:ℤ) ∣ b) (hc : (4:ℤ) ∣ c)
+    (ha' : (2:ℤ) ∣ a') (hb' : (2:ℤ) ∣ b') (hc' : (4:ℤ) ∣ c')
+    {r : ℕ} (hA : (2:ℤ)^r ∣ a-a') (hB : (2:ℤ)^r ∣ b-b') (hC : (2:ℤ)^r ∣ c-c')
+    (i : Fin 3) :
+    (2:ℤ)^(2*pop m+r+1) ∣
+      (coefficient (8*m+3-j):ℤ) *
+        (remainderCoordinate a b c i j - remainderCoordinate a' b' c' i j) := by
+  let k := 8*m+3-j
+  let v := (coefficient k).factorization 2
+  have hv : val k = (v:ℤ) := val_coefficient k
+  have h := coeff_prefix_estimate m j hm hj hjn
+  change (2*(pop m:ℤ)+1) ≤ val k + _ at h
+  rw [hv] at h
+  exact mul_pow_dvd (coefficient_pow_dvd hv.ge)
+    (coord_change_dvd ha hb hc ha' hb' hc' hA hB hC i j) (by omega)
+
+private theorem coefficient_ne_zero (k : ℕ) : coefficient k ≠ 0 := cQ_ne_zero k
+
+private theorem coefficient_eq_odd_mul {k e : ℕ} (he : val k = e) :
+    ∃ z : ℤ, (coefficient k:ℤ) = (2:ℤ)^e*z ∧ z%2 = 1 := by
+  rw [val_coefficient] at he
+  have hv : (coefficient k).factorization 2 = e := by exact_mod_cast he
+  have hd := (Nat.prime_two.pow_dvd_iff_le_factorization (coefficient_ne_zero k)).mpr hv.ge
+  obtain ⟨z,hz⟩ := hd
+  have hodd : z % 2 = 1 := by
+    by_contra hbad
+    have hz₂ : 2 ∣ z := by rw [Nat.dvd_iff_mod_eq_zero]; omega
+    have hprod : 2^(e+1) ∣ coefficient k := by
+      rw [hz, pow_succ]
+      exact Nat.mul_dvd_mul_left _ hz₂
+    have hle := (Nat.prime_two.pow_dvd_iff_le_factorization (coefficient_ne_zero k)).mp hprod
+    omega
+  exact ⟨z, by exact_mod_cast hz, by exact_mod_cast hodd⟩
+
+private def coordinateSum (n : ℕ) (a b c : ℤ) (i : Fin 3) : ℤ :=
+  ∑ j ∈ Finset.range (n+1), (coefficient (n-j):ℤ)*remainderCoordinate a b c i j
+
+private theorem two_pow_dvd_of_odd_mul {z x : ℤ} (hz : z%2 = 1)
+    {r : ℕ} (h : (2:ℤ)^r ∣ z*x) : (2:ℤ)^r ∣ x := by
+  have hcop : IsCoprime (2:ℤ) z := ⟨-(z/2),1,by omega⟩
+  exact hcop.pow_left.dvd_of_dvd_mul_left h
+
+private theorem next_precision (m : ℕ) (hm : 0 < m)
+    {a b c a' b' c' : ℤ}
+    (ha : (2:ℤ) ∣ a) (hb : (2:ℤ) ∣ b) (hc : (4:ℤ) ∣ c)
+    (ha' : (2:ℤ) ∣ a') (hb' : (2:ℤ) ∣ b') (hc' : (4:ℤ) ∣ c')
+    {r : ℕ} (hA : (2:ℤ)^r ∣ a-a') (hB : (2:ℤ)^r ∣ b-b') (hC : (2:ℤ)^r ∣ c-c')
+    (hR : ∀ i, (2:ℤ)^(2*pop m+(r+1)) ∣ coordinateSum (8*m+3) a b c i)
+    (hR' : ∀ i, (2:ℤ)^(2*pop m+(r+1)) ∣ coordinateSum (8*m+3) a' b' c' i) :
+    (2:ℤ)^(r+1) ∣ a-a' ∧ (2:ℤ)^(r+1) ∣ b-b' ∧ (2:ℤ)^(r+1) ∣ c-c' := by
+  let e := 2*pop m
+  have hval : val (8*m) = (e:ℤ) := by simpa [e] using val_eight m
+  obtain ⟨z,hz,hodd⟩ := coefficient_eq_odd_mul hval
+  have hLead (i : Fin 3) : (2:ℤ)^(r+1) ∣
+      remainderCoordinate a b c i 3 - remainderCoordinate a' b' c' i 3 := by
+    let term := fun j : ℕ => (coefficient (8*m+3-j):ℤ) *
+      (remainderCoordinate a b c i j - remainderCoordinate a' b' c' i j)
+    have hsub : (2:ℤ)^(e+(r+1)) ∣ ∑ j ∈ Finset.range (8*m+3+1), term j := by
+      have hd := dvd_sub (hR i) (hR' i)
+      simpa only [coordinateSum, ← Finset.sum_sub_distrib, ← mul_sub,term] using hd
+    rw [← Finset.sum_range_add_sum_Ico term (show 4 ≤ 8*m+3+1 by omega)] at hsub
+    have htail : (2:ℤ)^(e+(r+1)) ∣ ∑ j ∈ Finset.Ico 4 (8*m+3+1), term j := by
+      apply Finset.dvd_sum
+      intro j hj
+      obtain ⟨hl,hr⟩ := Finset.mem_Ico.mp hj
+      simpa only [e,← Nat.add_assoc] using
+        tail_coord_change_dvd m j hm hl (by omega) ha hb hc ha' hb' hc' hA hB hC i
+    have hpre : (2:ℤ)^(e+(r+1)) ∣ ∑ j ∈ Finset.range 4, term j := by
+      simpa using dvd_sub hsub htail
+    have heval : (∑ j ∈ Finset.range 4, term j) =
+        (coefficient (8*m):ℤ)*(remainderCoordinate a b c i 3 - remainderCoordinate a' b' c' i 3) := by
+      simp only [Finset.sum_range_succ, Finset.sum_range_zero, term]
+      have h0 : remainderCoordinate a b c i 0 - remainderCoordinate a' b' c' i 0 = 0 := by
+        simp [remainderCoordinate]
+      have h1 : remainderCoordinate a b c i 1 - remainderCoordinate a' b' c' i 1 = 0 := by
+        simp [remainderCoordinate]
+      have h2 : remainderCoordinate a b c i 2 - remainderCoordinate a' b' c' i 2 = 0 := by
+        simp [remainderCoordinate]
+      norm_num only [Nat.reduceAdd,h0,h1,h2,mul_zero,add_zero,zero_add]
+      rw [show 8*m+3-3 = 8*m by omega]
+    rw [heval,hz,pow_add] at hpre
+    obtain ⟨t,ht⟩ := hpre
+    apply two_pow_dvd_of_odd_mul hodd
+    refine ⟨t,mul_left_cancel₀ (pow_ne_zero e (by decide : (2:ℤ) ≠ 0)) ?_⟩
+    linear_combination ht
+  refine ⟨?_,?_,?_⟩
+  · have h : (2:ℤ)^(r+1) ∣ a'-a := by simpa [remainderCoordinate,sub_eq_add_neg,add_comm] using hLead 2
+    simpa only [neg_sub] using dvd_neg.mpr h
+  · have h : (2:ℤ)^(r+1) ∣ b'-b := by simpa [remainderCoordinate,sub_eq_add_neg,add_comm] using hLead 1
+    simpa only [neg_sub] using dvd_neg.mpr h
+  · have h : (2:ℤ)^(r+1) ∣ c'-c := by simpa [remainderCoordinate,sub_eq_add_neg,add_comm] using hLead 0
+    simpa only [neg_sub] using dvd_neg.mpr h
+
+private theorem unique_coefficients (m : ℕ) (hm : 0 < m)
+    {a b c a' b' c' : ℤ}
+    (ha : (2:ℤ) ∣ a) (hb : (2:ℤ) ∣ b) (hc : (4:ℤ) ∣ c)
+    (ha' : (2:ℤ) ∣ a') (hb' : (2:ℤ) ∣ b') (hc' : (4:ℤ) ∣ c')
+    (r : ℕ)
+    (hR : ∀ i, (2:ℤ)^(2*pop m+r) ∣ coordinateSum (8*m+3) a b c i)
+    (hR' : ∀ i, (2:ℤ)^(2*pop m+r) ∣ coordinateSum (8*m+3) a' b' c' i) :
+    (2:ℤ)^r ∣ a-a' ∧ (2:ℤ)^r ∣ b-b' ∧ (2:ℤ)^r ∣ c-c' := by
+  induction r with
+  | zero => simp
+  | succ r ih =>
+    have hp : (2:ℤ)^(2*pop m+r) ∣ (2:ℤ)^(2*pop m+(r+1)) := pow_dvd_pow _ (by omega)
+    obtain ⟨hA,hB,hC⟩ := ih (fun i => hp.trans (hR i)) (fun i => hp.trans (hR' i))
+    exact next_precision m hm ha hb hc ha' hb' hc' hA hB hC hR hR'
+
+
+private def denominator (k : ℕ) : ℕ := (k+1)*(k+2)
+private def numerator (k : ℕ) : ℕ := 4*(2*k+1)^2
+
+private theorem coefficient_step (k : ℕ) :
+    denominator k * coefficient (k+1) = numerator k * coefficient k := by
+  have hb := Nat.succ_mul_centralBinom_succ k
+  have hb' : ((k:ℝ)+1) * (Nat.centralBinom (k+1):ℝ) =
+      2*(2*(k:ℝ)+1)*(Nat.centralBinom k:ℝ) := by exact_mod_cast hb
+  have hsquare := congrArg (fun x : ℝ => x^2) hb'
+  have hc1 : (coefficient (k+1):ℝ) =
+      (Nat.centralBinom (k+1):ℝ)^2/((k:ℝ)+2) := by
+    simp only [coefficient,cQ_cast_real,Nat.cast_add,Nat.cast_one]
+    ring
+  have hc0 : (coefficient k:ℝ) =
+      (Nat.centralBinom k:ℝ)^2/((k:ℝ)+1) := cQ_cast_real k
+  suffices h : (denominator k:ℝ)*(coefficient (k+1):ℝ) =
+      (numerator k:ℝ)*(coefficient k:ℝ) by exact_mod_cast h
+  rw [hc1,hc0]
+  simp only [denominator,numerator,Nat.cast_mul,Nat.cast_add,Nat.cast_one,Nat.cast_ofNat,Nat.cast_pow]
+  have hk1 : (k:ℝ)+1 ≠ 0 := by positivity
+  have hk2 : (k:ℝ)+2 ≠ 0 := by positivity
+  field_simp
+  nlinarith only [hsquare]
+
+private def denominatorProduct (k t : ℕ) : ℕ :=
+  (Finset.range t).prod fun j => denominator (k+j)
+private def numeratorProduct (k t : ℕ) : ℕ :=
+  (Finset.range t).prod fun j => numerator (k+j)
+
+private theorem coefficient_scaled (k t : ℕ) :
+    coefficient k * numeratorProduct k t = denominatorProduct k t * coefficient (k+t) := by
+  induction t with
+  | zero => simp [numeratorProduct,denominatorProduct]
+  | succ t ih =>
+    simp only [numeratorProduct,denominatorProduct,Finset.prod_range_succ]
+    have h := coefficient_step (k+t)
+    rw [← Nat.mul_assoc]
+    change coefficient k * numeratorProduct k t * numerator (k+t) =
+      denominatorProduct k t * denominator (k+t) * coefficient (k+(t+1))
+    rw [ih, Nat.mul_assoc, Nat.mul_assoc, Nat.mul_comm (coefficient (k+t)), ← h, Nat.add_assoc]
+
+
+private def multiplyByX (a b c : ℤ) (p : ℤ × ℤ × ℤ) : ℤ × ℤ × ℤ :=
+  (-c*p.2.2, p.1-b*p.2.2, p.2.1-a*p.2.2)
+
+private def fastRemainder (a b c : ℤ) : ℕ → ℤ × ℤ × ℤ
+  | 0 => (1,0,0)
+  | j+1 => multiplyByX a b c (fastRemainder a b c j)
+
+private def atCoordinate (p : ℤ × ℤ × ℤ) (i : Fin 3) : ℤ :=
+  if i = 0 then p.1 else if i = 1 then p.2.1 else p.2.2
+
+private theorem multiplyByX_cubic (a b c : ℤ) (p : ℤ × ℤ × ℤ) (i : Fin 3) :
+    atCoordinate (multiplyByX a b c (multiplyByX a b c (multiplyByX a b c p))) i =
+      -(a*atCoordinate (multiplyByX a b c (multiplyByX a b c p)) i +
+        b*atCoordinate (multiplyByX a b c p) i + c*atCoordinate p i) := by
+  fin_cases i <;> norm_num [multiplyByX,atCoordinate] <;> ring
+
+private theorem fastRemainder_correct (a b c : ℤ) (i : Fin 3) (j : ℕ) :
+    atCoordinate (fastRemainder a b c j) i = remainderCoordinate a b c i j := by
+  induction j using Nat.strong_induction_on with
+  | h j ih =>
+    rcases j with _ | _ | _ | j
+    · fin_cases i <;> norm_num [fastRemainder,remainderCoordinate,atCoordinate]
+    · fin_cases i <;> norm_num [fastRemainder,remainderCoordinate,atCoordinate,multiplyByX]
+    · fin_cases i <;> norm_num [fastRemainder,remainderCoordinate,atCoordinate,multiplyByX] <;> decide
+    · have h := multiplyByX_cubic a b c (fastRemainder a b c j) i
+      change atCoordinate (fastRemainder a b c (j+3)) i =
+        -(a*atCoordinate (fastRemainder a b c (j+2)) i+
+          b*atCoordinate (fastRemainder a b c (j+1)) i+c*atCoordinate (fastRemainder a b c j) i) at h
+      rw [h,ih (j+2) (by omega),ih (j+1) (by omega),ih j (by omega)]
+      rw [remainderCoordinate]
+
+private theorem denominatorProduct_add (k t u : ℕ) :
+    denominatorProduct k (t+u) =
+      denominatorProduct k t * denominatorProduct (k+t) u := by
+  unfold denominatorProduct
+  rw [Finset.prod_range_add]
+  simp only [Nat.add_assoc]
+
+private def scaledSum (lo t : ℕ) (a b c : ℤ) (i : Fin 3) : ℤ :=
+  ∑ j ∈ Finset.range (t+1),
+    ((numeratorProduct lo (t-j)*denominatorProduct (lo+(t-j)) j:ℕ):ℤ) *
+      atCoordinate (fastRemainder a b c j) i
+
+private theorem scaledSum_correct (lo t : ℕ) (a b c : ℤ) (i : Fin 3) :
+    (coefficient lo:ℤ) * scaledSum lo t a b c i =
+      (denominatorProduct lo t:ℤ)* ∑ j ∈ Finset.range (t+1),
+        (coefficient (lo+t-j):ℤ) * remainderCoordinate a b c i j := by
+  rw [scaledSum,Finset.mul_sum,Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro j hj
+  have hjt : j ≤ t := by have := Finset.mem_range.mp hj; omega
+  have he : t-j+j=t := by omega
+  have hidx : lo+t-j=lo+(t-j) := by omega
+  have hden := denominatorProduct_add lo (t-j) j
+  rw [he] at hden
+  have h := coefficient_scaled lo (t-j)
+  have h' : (coefficient lo:ℤ)*(numeratorProduct lo (t-j):ℤ) =
+      (denominatorProduct lo (t-j):ℤ)*(coefficient (lo+(t-j)):ℤ) := by exact_mod_cast h
+  rw [fastRemainder_correct,hidx,hden]
+  push_cast
+  linear_combination h' * (denominatorProduct (lo+(t-j)) j:ℤ)*remainderCoordinate a b c i j
+
+private def scaledAt (lo t : ℕ) : ℕ → ℕ
+  | 0 => denominatorProduct lo t
+  | j+1 => scaledAt lo t j * numerator (lo+j) / denominator (lo+j)
+
+private theorem scaledAt_correct (lo t j : ℕ) (hj : j ≤ t) :
+    scaledAt lo t j = numeratorProduct lo j * denominatorProduct (lo+j) (t-j) := by
+  induction j with
+  | zero => simp [scaledAt,numeratorProduct]
+  | succ j ih =>
+    have hnum : numeratorProduct lo (j+1) = numeratorProduct lo j * numerator (lo+j) :=
+      Finset.prod_range_succ _ _
+    have hden : denominatorProduct (lo+j) (t-j) =
+        denominator (lo+j)*denominatorProduct (lo+j+1) (t-(j+1)) := by
+      rw [show t-j=1+(t-(j+1)) by omega,denominatorProduct_add]
+      simp only [denominatorProduct,Finset.prod_range_one,Nat.add_zero]
+    rw [scaledAt,ih (by omega),hden,hnum,← Nat.add_assoc]
+    rw [show numeratorProduct lo j *
+        (denominator (lo+j)*denominatorProduct (lo+j+1) (t-(j+1))) * numerator (lo+j) =
+        (numeratorProduct lo j * numerator (lo+j) * denominatorProduct (lo+j+1) (t-(j+1))) *
+          denominator (lo+j) by ring]
+    exact Nat.mul_div_cancel _ (by unfold denominator; positivity)
+
+private def scaleMachine (lo t : ℕ) (a b c : ℤ) : ℕ → ((ℤ × ℤ × ℤ) × ℕ)
+  | 0 => ((denominatorProduct lo t,0,0),denominatorProduct lo t)
+  | j+1 =>
+    let (p,u) := scaleMachine lo t a b c j
+    let next := u * numerator (lo+j) / denominator (lo+j)
+    let (p0,p1,p2) := multiplyByX a b c p
+    ((p0+next,p1,p2),next)
+
+private def scaleVector (lo t j : ℕ) (a b c : ℤ) : ℤ × ℤ × ℤ :=
+  ∑ s ∈ Finset.range (j+1), ((scaledAt lo t (j-s):ℕ):ℤ) • fastRemainder a b c s
+
+private def xLinear (a b c : ℤ) : (ℤ × ℤ × ℤ) →ₗ[ℤ] (ℤ × ℤ × ℤ) where
+  toFun := multiplyByX a b c
+  map_add' p q := by
+    rcases p with ⟨p0,p1,p2⟩
+    rcases q with ⟨q0,q1,q2⟩
+    simp [multiplyByX,Prod.add_def,mul_add,sub_eq_add_neg,add_assoc,add_left_comm,add_comm]
+  map_smul' k p := by
+    rcases p with ⟨p0,p1,p2⟩
+    simp [multiplyByX,mul_sub,mul_comm,mul_left_comm]
+
+private def coordLinear (i : Fin 3) : (ℤ × ℤ × ℤ) →ₗ[ℤ] ℤ :=
+  if i = 0 then LinearMap.fst ℤ ℤ (ℤ × ℤ)
+  else if i = 1 then (LinearMap.fst ℤ ℤ ℤ).comp (LinearMap.snd ℤ ℤ (ℤ × ℤ))
+  else (LinearMap.snd ℤ ℤ ℤ).comp (LinearMap.snd ℤ ℤ (ℤ × ℤ))
+
+private theorem coordLinear_apply (i : Fin 3) (p : ℤ × ℤ × ℤ) :
+    coordLinear i p = atCoordinate p i := by
+  by_cases h : i = 0
+  · simp [coordLinear,atCoordinate,h]
+  by_cases h' : i = 1
+  · simp [coordLinear,atCoordinate,h,h']
+  · simp [coordLinear,atCoordinate,h,h']
+
+private theorem scaleMachine_correct (lo t j : ℕ) (a b c : ℤ) :
+    scaleMachine lo t a b c j = (scaleVector lo t j a b c,scaledAt lo t j) := by
+  induction j with
+  | zero => simp [scaleMachine,scaleVector,scaledAt,fastRemainder,Prod.smul_def]
+  | succ j ih =>
+    rw [scaleMachine,ih]
+    have hvector : scaleVector lo t (j+1) a b c =
+        multiplyByX a b c (scaleVector lo t j a b c) +
+          (((scaledAt lo t (j+1):ℕ):ℤ),0,0) := by
+      rw [scaleVector,Finset.sum_range_succ']
+      have hs :
+          (∑ s ∈ Finset.range (j+1),
+            (scaledAt lo t (j+1-(s+1)):ℤ) • fastRemainder a b c (s+1)) =
+          multiplyByX a b c (scaleVector lo t j a b c) := by
+        change _ = xLinear a b c (scaleVector lo t j a b c)
+        rw [scaleVector,map_sum]
+        apply Finset.sum_congr rfl
+        intro s _
+        rw [map_smul,Nat.succ_sub_succ_eq_sub]
+        rfl
+      rw [hs]
+      simp [fastRemainder,Prod.smul_def,smul_eq_mul]
+    rw [hvector]
+    simp [Prod.add_def,scaledAt]
+
+private def fastScaledSum (lo t : ℕ) (a b c : ℤ) (i : Fin 3) : ℤ :=
+  atCoordinate (scaleMachine lo t a b c t).1 i
+
+private theorem fastScaledSum_correct (lo t : ℕ) (a b c : ℤ) (i : Fin 3) :
+    fastScaledSum lo t a b c i = scaledSum lo t a b c i := by
+  rw [fastScaledSum,scaleMachine_correct]
+  change atCoordinate (scaleVector lo t t a b c) i = _
+  rw [← coordLinear_apply,scaleVector,map_sum,scaledSum]
+  apply Finset.sum_congr rfl
+  intro s hs
+  rw [map_smul,coordLinear_apply,smul_eq_mul,scaledAt_correct lo t _ (by omega)]
+  rw [show t-(t-s)=s by have := Finset.mem_range.mp hs; omega]
+
+private theorem nat_eq_odd_mul {x : ℕ} (hx : x ≠ 0) :
+    ∃ z : ℤ, (x:ℤ) = (2:ℤ)^(padicValNat 2 x)*z ∧ z%2 = 1 := by
+  let e := padicValNat 2 x
+  have hv : x.factorization 2 = e := Nat.factorization_def x Nat.prime_two
+  obtain ⟨z,hz⟩ := (Nat.prime_two.pow_dvd_iff_le_factorization hx).mpr hv.ge
+  have hodd : z%2=1 := by
+    by_contra hzbad
+    have hz₂ : 2 ∣ z := by rw [Nat.dvd_iff_mod_eq_zero]; omega
+    have hz₃ : 2^(e+1) ∣ x := by
+      rw [hz,pow_succ]
+      exact Nat.mul_dvd_mul_left _ hz₂
+    have := (Nat.prime_two.pow_dvd_iff_le_factorization hx).mp hz₃
+    omega
+  exact ⟨z,by exact_mod_cast hz,by exact_mod_cast hodd⟩
+
+private theorem cancel_common_pow_two {x : ℤ} {r e : ℕ}
+    (h : (2:ℤ)^(e+r) ∣ (2:ℤ)^e*x) : (2:ℤ)^r ∣ x := by
+  rw [pow_add] at h
+  obtain ⟨y,hy⟩ := h
+  refine ⟨y,mul_left_cancel₀ (pow_ne_zero e (by decide : (2:ℤ)≠0)) ?_⟩
+  linear_combination hy
+
+private theorem denominatorProduct_ne_zero (lo t : ℕ) :
+    denominatorProduct lo t ≠ 0 := by
+  unfold denominatorProduct denominator
+  exact Finset.prod_ne_zero_iff.mpr fun j _ => Nat.mul_ne_zero (by omega) (by omega)
+
+private theorem omitted_coefficients_dvd (m bits j : ℕ) (hbits : 0 < bits) (hj : 4*bits ≤ j) (hjn : j ≤ 8*m+3)
+    {a b c : ℤ} (ha : (2:ℤ) ∣ a) (hb : (2:ℤ) ∣ b) (hc : (4:ℤ) ∣ c) (i : Fin 3) :
+    (2:ℤ)^(2*pop m+bits) ∣
+      (coefficient (8*m+3-j):ℤ)*remainderCoordinate a b c i j := by
+  let k := 8*m+3-j
+  let v := (coefficient k).factorization 2
+  have hv : val k = (v:ℤ) := val_coefficient k
+  have hk : k ≤ 8*m := by dsimp [k]; omega
+  have hp := val_eight_prefix m k hk
+  rw [val_eight,hv] at hp
+  dsimp [k] at hp
+  exact mul_pow_dvd (coefficient_pow_dvd hv.ge) (coord_pow_dvd ha hb hc i j) (by omega)
+
+private def checkedRemainder (n bits : ℕ) (a b c : ℤ) : Prop :=
+  let lo := n-(4*bits-1)
+  let t := n-lo
+  let v := (val lo).toNat
+  let d := padicValNat 2 (denominatorProduct lo t)
+  let e := 2*pop (n/8)
+  v ≤ d+e+bits ∧ ∀ i, (2:ℤ)^(d+e+bits-v) ∣ fastScaledSum lo t a b c i
+
+private instance checkedRemainderDecidable (n bits : ℕ) (a b c : ℤ) :
+    Decidable (checkedRemainder n bits a b c) := by unfold checkedRemainder; infer_instance
+
+private theorem checkedRemainder_sound (m bits : ℕ) (hbits : 0 < bits) {a b c : ℤ}
+    (ha : (2:ℤ) ∣ a) (hb : (2:ℤ) ∣ b) (hc : (4:ℤ) ∣ c)
+    (h : checkedRemainder (8*m+3) bits a b c) (i : Fin 3) :
+    (2:ℤ)^(2*pop m+bits) ∣ coordinateSum (8*m+3) a b c i := by
+  let n := 8*m+3
+  let lo := n-(4*bits-1)
+  let t := n-lo
+  let e := 2*pop m
+  let v := (val lo).toNat
+  let D := denominatorProduct lo t
+  let d := padicValNat 2 D
+  let partialSum := ∑ j ∈ Finset.range (t+1),
+      (coefficient (n-j):ℤ)*remainderCoordinate a b c i j
+  have hn : n/8=m := by dsimp [n]; omega
+  unfold checkedRemainder at h
+  change v ≤ d+2*pop (n/8)+bits ∧
+    ∀ i, (2:ℤ)^(d+2*pop (n/8)+bits-v) ∣ fastScaledSum lo t a b c i at h
+  rw [hn] at h
+  have hidx : lo+t=n := by dsimp [lo,t]; omega
+  have hscaled := scaledSum_correct lo t a b c i
+  rw [hidx] at hscaled
+  change (coefficient lo:ℤ)*scaledSum lo t a b c i = (D:ℤ)*partialSum at hscaled
+  have hv : val lo = v := by rw [val_coefficient]; simp [v, val_coefficient]
+  obtain ⟨z,hz,_⟩ := coefficient_eq_odd_mul hv
+  have hcPow : (2:ℤ)^v ∣ (coefficient lo:ℤ) := ⟨z,hz⟩
+  have hD : (2:ℤ)^(d+(e+bits)) ∣ (D:ℤ)*partialSum := by
+    rw [← hscaled]
+    have hh := h.2 i
+    rw [fastScaledSum_correct] at hh
+    exact mul_pow_dvd hcPow hh (by dsimp [e]; omega)
+  obtain ⟨u,hu,huOdd⟩ := nat_eq_odd_mul (denominatorProduct_ne_zero lo t)
+  change (D:ℤ) = (2:ℤ)^d*u at hu
+  rw [hu,mul_assoc] at hD
+  have hpartial := two_pow_dvd_of_odd_mul huOdd (cancel_common_pow_two hD)
+  change (2:ℤ)^(e+bits) ∣ ∑ j ∈ Finset.range (n+1),
+    (coefficient (n-j):ℤ)*remainderCoordinate a b c i j
+  rw [← Finset.sum_range_add_sum_Ico _ (show t+1 ≤ n+1 by dsimp [t]; omega)]
+  apply dvd_add hpartial
+  apply Finset.dvd_sum
+  intro j hj
+  obtain ⟨hl,hr⟩ := Finset.mem_Ico.mp hj
+  have hj' : 4*bits ≤ j := by dsimp [lo,t] at hl; omega
+  exact omitted_coefficients_dvd m bits j hbits hj' (by omega) ha hb hc i
+
+private def remainderMap (a b c : ℤ) (i : Fin 3) : ℤ[X] →ₗ[ℤ] ℤ :=
+  Polynomial.lsum fun j => remainderCoordinate a b c i j • LinearMap.id
+
+private theorem remainderMap_monomial (a b c z : ℤ) (i : Fin 3) (j : ℕ) :
+    remainderMap a b c i (monomial j z) = z*remainderCoordinate a b c i j := by
+  rw [remainderMap, Polynomial.lsum_apply, Polynomial.sum_monomial_index]
+  · simp [mul_comm]
+  · simp
+
+private noncomputable def cubic (a b c : ℤ) : ℤ[X] :=
+  monomial 3 1 + monomial 2 a + monomial 1 b + monomial 0 c
+
+private theorem remainderMap_mul_cubic (a b c : ℤ) (i : Fin 3) (Q : ℤ[X]) :
+    remainderMap a b c i (cubic a b c * Q) = 0 := by
+  induction Q using Polynomial.induction_on' with
+  | add P Q hP hQ => rw [mul_add, map_add, hP, hQ, add_zero]
+  | monomial j z =>
+    simp only [cubic, add_mul, monomial_mul_monomial, map_add, remainderMap_monomial,
+      one_mul, zero_add, Nat.add_comm 3, Nat.add_comm 2, Nat.add_comm 1, remainderCoordinate]
+    ring
+
+private theorem monic_cubic_eq {A : ℤ[X]} (hm : A.Monic) (hd : A.natDegree = 3) :
+    A = cubic (A.coeff 2) (A.coeff 1) (A.coeff 0) := by
+  have hmono := hm.coeff_natDegree
+  rw [hd] at hmono
+  calc
+    A = ∑ j ∈ Finset.range 4, monomial j (A.coeff j) :=
+      A.as_sum_range' 4 (by omega)
+    _ = _ := by simp [Finset.sum_range_succ, cubic, hmono]; abel
+
+
+private theorem zero_of_cubic_factor {n : ℕ} {U V A : ℤ[X]}
+    (hUV : U*V = ∑ k ∈ Finset.range (n+1), C ((coefficient k:ℕ):ℤ)*X^k)
+    (hA : A = U.reverse) (hAm : A.Monic) (hAd : A.natDegree=3) (i : Fin 3) :
+    coordinateSum n (A.coeff 2) (A.coeff 1) (A.coeff 0) i = 0 := by
+  have hsum := remainderMap_mul_cubic (A.coeff 2) (A.coeff 1) (A.coeff 0) i V.reverse
+  have hfactor :
+      cubic (A.coeff 2) (A.coeff 1) (A.coeff 0) * V.reverse = (U*V).reverse := by
+    calc
+      _ = A * V.reverse := congrArg (· * V.reverse) (monic_cubic_eq hAm hAd).symm
+      _ = U.reverse * V.reverse := congrArg (· * V.reverse) hA
+      _ = _ := (reverse_mul_of_domain U V).symm
+  rw [hfactor,hUV] at hsum
+  let F : ℤ[X] := ∑ k ∈ Finset.range (n+1), C ((coefficient k : ℕ) : ℤ) * X ^ k
+  change remainderMap (A.coeff 2) (A.coeff 1) (A.coeff 0) i F.reverse = 0 at hsum
+  have hdegree : F.natDegree = n := polyQZ_natDegree n
+  have hrdegree : F.reverse.natDegree < n+1 := by
+    rw [reverse_natDegree,hdegree]
+    omega
+  rw [F.reverse.as_sum_range' _ hrdegree,map_sum] at hsum
+  simp only [remainderMap_monomial] at hsum
+  have hcoeff (j : ℕ) (hj : j ∈ Finset.range (n+1)) : F.reverse.coeff j = coefficient (n-j) := by
+    rw [coeff_reverse,hdegree,revAt_le (by have := Finset.mem_range.mp hj; omega)]
+    exact (polyQZ_coeff n (n-j)).trans (if_pos (by omega))
+  unfold coordinateSum
+  convert hsum using 1
+  apply Finset.sum_congr rfl
+  intro j hj
+  rw [hcoeff j hj]
+
+private def rowValid (m : ℕ) (p : ℕ × ℤ × ℤ × ℤ) : Prop :=
+  let bits := p.1
+  let a := p.2.1
+  let b := p.2.2.1
+  let c := p.2.2.2
+  0 < bits ∧ (2:ℤ) ∣ a ∧ (2:ℤ) ∣ b ∧ (4:ℤ) ∣ c ∧
+    checkedRemainder (8*m+3) bits a b c ∧
+      ((48 ≤ a ∧ a ≤ (2:ℤ)^bits-48) ∨ (768 ≤ b ∧ b ≤ (2:ℤ)^bits-768) ∨
+        (bits=13 ∧ 100 ≤ 8*m+3 ∧ ((0 ≤ c ∧ c ≤ 512) ∨ (7680 ≤ c ∧ c < 8192))))
+
+private instance rowValidDecidable (m : ℕ) (p : ℕ × ℤ × ℤ × ℤ) :
+    Decidable (rowValid m p) := by unfold rowValid; infer_instance
+
+private theorem excluded_by_residue_gap {x y B M : ℤ} (hM : 0 ≤ M) (hx : |x| < B)
+    (hl : B ≤ y) (hr : y ≤ M-B) (hd : M ∣ x-y) : False := by
+  obtain ⟨z,hz⟩ := hd
+  obtain ⟨hxlo,hxhi⟩ := abs_lt.mp hx
+  by_cases h : 0 ≤ z
+  · have hpos := mul_nonneg hM h
+    linarith only [hpos,hz,hxhi,hl]
+  · have hneg := mul_le_mul_of_nonneg_left (show z ≤ -1 by omega) hM
+    linarith only [hneg,hz,hxlo,hr]
+
+
+
+private def certifiedBlock0 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (12,42,1780,1244),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (9,266,404,252),
+  (9,210,60,84),
+  (7,58,100,76),
+  (7,66,76,36),
+  (11,1002,52,796),
+  (7,50,92,116),
+  (9,282,4,364),
+  (10,546,620,196),
+  (7,74,84,60),
+  (8,146,124,148),
+  (9,250,164,140),
+  (8,130,140,228),
+  (8,170,116,92),
+  (12,4082,2204,1460),
+  (9,218,324,428),
+  (9,226,172,260),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (9,274,252,276),
+  (8,122,36,12),
+  (9,258,268,356)]
 
 set_option maxRecDepth 30000 in
 set_option maxHeartbeats 20000000 in
-theorem no_cubic_at_low_index {i : ℕ} (hi : i < 2046)
-    {g : ℚ[X]} (hg : g.Monic) (hd : g.natDegree = 3) : ¬ g ∣ polyQ (lowDegree i) := by
-  have hki : i/24 < 86 := by omega
-  let k : Fin 86 := ⟨i/24,hki⟩
-  have he : k.val*24+i%24 = i := by dsimp [k]; omega
-  rw [← he]
-  exact indexed_block k (i%24) (by omega) (by omega) hg hd
+private theorem checkBlock0 :
+    ∀ j : Fin certifiedBlock0.length,
+      rowValid (1+j.val) (certifiedBlock0.get j) := by
+  decide +kernel
+
+private theorem block0 (m : ℕ) (hl : 1 ≤ m) (hr : m ≤ 32) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock0.length := ⟨m-1, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock0 j
+  have he : 1+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
 
 
-end OMA.A115257Cubic
+private def certifiedBlock1 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (9,298,500,476),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (12,2058,660,3580),
+  (11,978,316,852),
+  (7,58,100,76),
+  (7,66,76,36),
+  (9,234,308,28),
+  (7,50,92,116),
+  (10,538,772,620),
+  (9,290,364,452),
+  (7,74,84,60),
+  (8,146,124,148),
+  (13,8186,4516,8076),
+  (8,130,140,228),
+  (8,170,116,92),
+  (9,242,412,180),
+  (11,2010,1092,1708),
+  (10,482,940,4),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (11,1042,508,1044),
+  (8,122,36,12),
+  (10,514,524,612)]
 
-/- Complete exclusion of cubic factors in all eligible odd degrees. -/
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock1 :
+    ∀ j : Fin certifiedBlock1.length,
+      rowValid (33+j.val) (certifiedBlock1.get j) := by
+  decide +kernel
+
+private theorem block1 (m : ℕ) (hl : 33 ≤ m) (hr : m ≤ 64) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock1.length := ⟨m-33, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock1 j
+  have he : 33+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock2 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (10,554,244,732),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (9,266,404,252),
+  (9,210,60,84),
+  (7,58,100,76),
+  (7,66,76,36),
+  (10,490,564,284),
+  (7,50,92,116),
+  (9,282,4,364),
+  (13,4130,108,6852),
+  (7,74,84,60),
+  (8,146,124,148),
+  (9,250,164,140),
+  (8,130,140,228),
+  (8,170,116,92),
+  (10,498,668,948),
+  (9,218,324,428),
+  (9,226,172,260),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (9,274,252,276),
+  (8,122,36,12),
+  (9,258,268,356)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock2 :
+    ∀ j : Fin certifiedBlock2.length,
+      rowValid (65+j.val) (certifiedBlock2.get j) := by
+  decide +kernel
+
+private theorem block2 (m : ℕ) (hl : 65 ≤ m) (hr : m ≤ 96) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock2.length := ⟨m-65, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock2 j
+  have he : 65+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock3 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (9,298,500,476),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (10,522,148,1020),
+  (10,466,828,340),
+  (7,58,100,76),
+  (7,66,76,36),
+  (9,234,308,28),
+  (7,50,92,116),
+  (12,2074,1284,2156),
+  (9,290,364,452),
+  (7,74,84,60),
+  (8,146,124,148),
+  (10,506,932,396),
+  (8,130,140,228),
+  (8,170,116,92),
+  (9,242,412,180),
+  (10,474,580,172),
+  (11,994,1452,1540),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (10,530,1020,532),
+  (8,122,36,12),
+  (11,1026,1036,1124)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock3 :
+    ∀ j : Fin certifiedBlock3.length,
+      rowValid (97+j.val) (certifiedBlock3.get j) := by
+  decide +kernel
+
+private theorem block3 (m : ℕ) (hl : 97 ≤ m) (hr : m ≤ 128) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock3.length := ⟨m-97, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock3 j
+  have he : 97+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock4 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (11,1066,756,220),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (9,266,404,252),
+  (9,210,60,84),
+  (7,58,100,76),
+  (7,66,76,36),
+  (11,2026,1076,1820),
+  (7,50,92,116),
+  (9,282,4,364),
+  (10,546,620,196),
+  (7,74,84,60),
+  (8,146,124,148),
+  (9,250,164,140),
+  (8,130,140,228),
+  (8,170,116,92),
+  (11,1010,1180,436),
+  (9,218,324,428),
+  (9,226,172,260),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (9,274,252,276),
+  (8,122,36,12),
+  (9,258,268,356)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock4 :
+    ∀ j : Fin certifiedBlock4.length,
+      rowValid (129+j.val) (certifiedBlock4.get j) := by
+  decide +kernel
+
+private theorem block4 (m : ℕ) (hl : 129 ≤ m) (hr : m ≤ 160) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock4.length := ⟨m-129, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock4 j
+  have he : 129+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock5 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (9,298,500,476),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (11,1034,1684,508),
+  (12,2002,3388,3924),
+  (7,58,100,76),
+  (7,66,76,36),
+  (9,234,308,28),
+  (7,50,92,116),
+  (10,538,772,620),
+  (9,290,364,452),
+  (7,74,84,60),
+  (8,146,124,148),
+  (11,1018,1444,908),
+  (8,130,140,228),
+  (8,170,116,92),
+  (9,242,412,180),
+  (11,986,68,684),
+  (10,482,940,4),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (12,2066,1532,2068),
+  (8,122,36,12),
+  (10,514,524,612)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock5 :
+    ∀ j : Fin certifiedBlock5.length,
+      rowValid (161+j.val) (certifiedBlock5.get j) := by
+  decide +kernel
+
+private theorem block5 (m : ℕ) (hl : 161 ≤ m) (hr : m ≤ 192) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock5.length := ⟨m-161, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock5 j
+  have he : 161+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock6 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (10,554,244,732),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (9,266,404,252),
+  (9,210,60,84),
+  (7,58,100,76),
+  (7,66,76,36),
+  (10,490,564,284),
+  (7,50,92,116),
+  (9,282,4,364),
+  (11,1058,1132,1732),
+  (7,74,84,60),
+  (8,146,124,148),
+  (9,250,164,140),
+  (8,130,140,228),
+  (8,170,116,92),
+  (10,498,668,948),
+  (9,218,324,428),
+  (9,226,172,260),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (9,274,252,276),
+  (8,122,36,12),
+  (9,258,268,356)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock6 :
+    ∀ j : Fin certifiedBlock6.length,
+      rowValid (193+j.val) (certifiedBlock6.get j) := by
+  decide +kernel
+
+private theorem block6 (m : ℕ) (hl : 193 ≤ m) (hr : m ≤ 224) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock6.length := ⟨m-193, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock6 j
+  have he : 193+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock7 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (9,298,500,476),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (10,522,148,1020),
+  (10,466,828,340),
+  (7,58,100,76),
+  (7,66,76,36),
+  (9,234,308,28),
+  (7,50,92,116),
+  (11,1050,260,1132),
+  (9,290,364,452),
+  (7,74,84,60),
+  (8,146,124,148),
+  (10,506,932,396),
+  (8,130,140,228),
+  (8,170,116,92),
+  (9,242,412,180),
+  (10,474,580,172),
+  (12,4066,2476,2564),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (10,530,1020,532),
+  (8,122,36,12),
+  (12,2050,2060,2148)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock7 :
+    ∀ j : Fin certifiedBlock7.length,
+      rowValid (225+j.val) (certifiedBlock7.get j) := by
+  decide +kernel
+
+private theorem block7 (m : ℕ) (hl : 225 ≤ m) (hr : m ≤ 256) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock7.length := ⟨m-225, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock7 j
+  have he : 225+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock8 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (12,2090,3828,3292),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (9,266,404,252),
+  (9,210,60,84),
+  (7,58,100,76),
+  (7,66,76,36),
+  (11,1002,52,796),
+  (7,50,92,116),
+  (9,282,4,364),
+  (10,546,620,196),
+  (7,74,84,60),
+  (8,146,124,148),
+  (9,250,164,140),
+  (8,130,140,228),
+  (8,170,116,92),
+  (12,2034,156,3508),
+  (9,218,324,428),
+  (9,226,172,260),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (9,274,252,276),
+  (8,122,36,12),
+  (9,258,268,356)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock8 :
+    ∀ j : Fin certifiedBlock8.length,
+      rowValid (257+j.val) (certifiedBlock8.get j) := by
+  decide +kernel
+
+private theorem block8 (m : ℕ) (hl : 257 ≤ m) (hr : m ≤ 288) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock8.length := ⟨m-257, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock8 j
+  have he : 257+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock9 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (9,298,500,476),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (12,10,2708,1532),
+  (11,978,316,852),
+  (7,58,100,76),
+  (7,66,76,36),
+  (9,234,308,28),
+  (7,50,92,116),
+  (10,538,772,620),
+  (9,290,364,452),
+  (7,74,84,60),
+  (8,146,124,148),
+  (12,2042,2468,1932),
+  (8,130,140,228),
+  (8,170,116,92),
+  (9,242,412,180),
+  (11,2010,1092,1708),
+  (10,482,940,4),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (11,1042,508,1044),
+  (8,122,36,12),
+  (10,514,524,612)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock9 :
+    ∀ j : Fin certifiedBlock9.length,
+      rowValid (289+j.val) (certifiedBlock9.get j) := by
+  decide +kernel
+
+private theorem block9 (m : ℕ) (hl : 289 ≤ m) (hr : m ≤ 320) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock9.length := ⟨m-289, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock9 j
+  have he : 289+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock10 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (10,554,244,732),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (9,266,404,252),
+  (9,210,60,84),
+  (7,58,100,76),
+  (7,66,76,36),
+  (10,490,564,284),
+  (7,50,92,116),
+  (9,282,4,364),
+  (12,2082,2156,708),
+  (7,74,84,60),
+  (8,146,124,148),
+  (9,250,164,140),
+  (8,130,140,228),
+  (8,170,116,92),
+  (10,498,668,948),
+  (9,218,324,428),
+  (9,226,172,260),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (9,274,252,276),
+  (8,122,36,12),
+  (9,258,268,356)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock10 :
+    ∀ j : Fin certifiedBlock10.length,
+      rowValid (321+j.val) (certifiedBlock10.get j) := by
+  decide +kernel
+
+private theorem block10 (m : ℕ) (hl : 321 ≤ m) (hr : m ≤ 352) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock10.length := ⟨m-321, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock10 j
+  have he : 321+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock11 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (9,298,500,476),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (10,522,148,1020),
+  (10,466,828,340),
+  (7,58,100,76),
+  (7,66,76,36),
+  (9,234,308,28),
+  (7,50,92,116),
+  (13,4122,3332,4204),
+  (9,290,364,452),
+  (7,74,84,60),
+  (8,146,124,148),
+  (10,506,932,396),
+  (8,130,140,228),
+  (8,170,116,92),
+  (9,242,412,180),
+  (10,474,580,172),
+  (11,994,1452,1540),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (10,530,1020,532),
+  (8,122,36,12),
+  (11,1026,1036,1124)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock11 :
+    ∀ j : Fin certifiedBlock11.length,
+      rowValid (353+j.val) (certifiedBlock11.get j) := by
+  decide +kernel
+
+private theorem block11 (m : ℕ) (hl : 353 ≤ m) (hr : m ≤ 384) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock11.length := ⟨m-353, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock11 j
+  have he : 353+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock12 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (11,1066,756,220),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (9,266,404,252),
+  (9,210,60,84),
+  (7,58,100,76),
+  (7,66,76,36),
+  (11,2026,1076,1820),
+  (7,50,92,116),
+  (9,282,4,364),
+  (10,546,620,196),
+  (7,74,84,60),
+  (8,146,124,148),
+  (9,250,164,140),
+  (8,130,140,228),
+  (8,170,116,92),
+  (11,1010,1180,436),
+  (9,218,324,428),
+  (9,226,172,260),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (9,274,252,276),
+  (8,122,36,12),
+  (9,258,268,356)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock12 :
+    ∀ j : Fin certifiedBlock12.length,
+      rowValid (385+j.val) (certifiedBlock12.get j) := by
+  decide +kernel
+
+private theorem block12 (m : ℕ) (hl : 385 ≤ m) (hr : m ≤ 416) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock12.length := ⟨m-385, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock12 j
+  have he : 385+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock13 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (9,298,500,476),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (11,1034,1684,508),
+  (12,4050,1340,1876),
+  (7,58,100,76),
+  (7,66,76,36),
+  (9,234,308,28),
+  (7,50,92,116),
+  (10,538,772,620),
+  (9,290,364,452),
+  (7,74,84,60),
+  (8,146,124,148),
+  (11,1018,1444,908),
+  (8,130,140,228),
+  (8,170,116,92),
+  (9,242,412,180),
+  (11,986,68,684),
+  (10,482,940,4),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (13,4114,7676,4116),
+  (8,122,36,12),
+  (10,514,524,612)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock13 :
+    ∀ j : Fin certifiedBlock13.length,
+      rowValid (417+j.val) (certifiedBlock13.get j) := by
+  decide +kernel
+
+private theorem block13 (m : ℕ) (hl : 417 ≤ m) (hr : m ≤ 448) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock13.length := ⟨m-417, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock13 j
+  have he : 417+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock14 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (10,554,244,732),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (9,266,404,252),
+  (9,210,60,84),
+  (7,58,100,76),
+  (7,66,76,36),
+  (10,490,564,284),
+  (7,50,92,116),
+  (9,282,4,364),
+  (11,1058,1132,1732),
+  (7,74,84,60),
+  (8,146,124,148),
+  (9,250,164,140),
+  (8,130,140,228),
+  (8,170,116,92),
+  (10,498,668,948),
+  (9,218,324,428),
+  (9,226,172,260),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (9,274,252,276),
+  (8,122,36,12),
+  (9,258,268,356)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock14 :
+    ∀ j : Fin certifiedBlock14.length,
+      rowValid (449+j.val) (certifiedBlock14.get j) := by
+  decide +kernel
+
+private theorem block14 (m : ℕ) (hl : 449 ≤ m) (hr : m ≤ 480) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock14.length := ⟨m-449, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock14 j
+  have he : 449+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock15 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (9,298,500,476),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (10,522,148,1020),
+  (10,466,828,340),
+  (7,58,100,76),
+  (7,66,76,36),
+  (9,234,308,28),
+  (7,50,92,116),
+  (11,1050,260,1132),
+  (9,290,364,452),
+  (7,74,84,60),
+  (8,146,124,148),
+  (10,506,932,396),
+  (8,130,140,228),
+  (8,170,116,92),
+  (9,242,412,180),
+  (10,474,580,172),
+  (12,2018,428,516),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (10,530,1020,532),
+  (8,122,36,12),
+  (13,4098,4108,4196)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock15 :
+    ∀ j : Fin certifiedBlock15.length,
+      rowValid (481+j.val) (certifiedBlock15.get j) := by
+  decide +kernel
+
+private theorem block15 (m : ℕ) (hl : 481 ≤ m) (hr : m ≤ 512) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock15.length := ⟨m-481, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock15 j
+  have he : 481+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock16 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (12,42,1780,1244),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (9,266,404,252),
+  (9,210,60,84),
+  (7,58,100,76),
+  (7,66,76,36),
+  (11,1002,52,796),
+  (7,50,92,116),
+  (9,282,4,364),
+  (10,546,620,196),
+  (7,74,84,60),
+  (8,146,124,148),
+  (9,250,164,140),
+  (8,130,140,228),
+  (8,170,116,92),
+  (12,4082,2204,1460),
+  (9,218,324,428),
+  (9,226,172,260),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (9,274,252,276),
+  (8,122,36,12),
+  (9,258,268,356)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock16 :
+    ∀ j : Fin certifiedBlock16.length,
+      rowValid (513+j.val) (certifiedBlock16.get j) := by
+  decide +kernel
+
+private theorem block16 (m : ℕ) (hl : 513 ≤ m) (hr : m ≤ 544) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock16.length := ⟨m-513, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock16 j
+  have he : 513+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock17 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (9,298,500,476),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (12,2058,660,3580),
+  (11,978,316,852),
+  (7,58,100,76),
+  (7,66,76,36),
+  (9,234,308,28),
+  (7,50,92,116),
+  (10,538,772,620),
+  (9,290,364,452),
+  (7,74,84,60),
+  (8,146,124,148),
+  (13,4090,420,3980),
+  (8,130,140,228),
+  (8,170,116,92),
+  (9,242,412,180),
+  (11,2010,1092,1708),
+  (10,482,940,4),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (11,1042,508,1044),
+  (8,122,36,12),
+  (10,514,524,612)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock17 :
+    ∀ j : Fin certifiedBlock17.length,
+      rowValid (545+j.val) (certifiedBlock17.get j) := by
+  decide +kernel
+
+private theorem block17 (m : ℕ) (hl : 545 ≤ m) (hr : m ≤ 576) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock17.length := ⟨m-545, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock17 j
+  have he : 545+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock18 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (10,554,244,732),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (9,266,404,252),
+  (9,210,60,84),
+  (7,58,100,76),
+  (7,66,76,36),
+  (10,490,564,284),
+  (7,50,92,116),
+  (9,282,4,364),
+  (13,34,4204,2756),
+  (7,74,84,60),
+  (8,146,124,148),
+  (9,250,164,140),
+  (8,130,140,228),
+  (8,170,116,92),
+  (10,498,668,948),
+  (9,218,324,428),
+  (9,226,172,260),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (9,274,252,276),
+  (8,122,36,12),
+  (9,258,268,356)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock18 :
+    ∀ j : Fin certifiedBlock18.length,
+      rowValid (577+j.val) (certifiedBlock18.get j) := by
+  decide +kernel
+
+private theorem block18 (m : ℕ) (hl : 577 ≤ m) (hr : m ≤ 608) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock18.length := ⟨m-577, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock18 j
+  have he : 577+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock19 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (9,298,500,476),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (10,522,148,1020),
+  (10,466,828,340),
+  (7,58,100,76),
+  (7,66,76,36),
+  (9,234,308,28),
+  (7,50,92,116),
+  (12,2074,1284,2156),
+  (9,290,364,452),
+  (7,74,84,60),
+  (8,146,124,148),
+  (10,506,932,396),
+  (8,130,140,228),
+  (8,170,116,92),
+  (9,242,412,180),
+  (10,474,580,172),
+  (11,994,1452,1540),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (10,530,1020,532),
+  (8,122,36,12),
+  (11,1026,1036,1124)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock19 :
+    ∀ j : Fin certifiedBlock19.length,
+      rowValid (609+j.val) (certifiedBlock19.get j) := by
+  decide +kernel
+
+private theorem block19 (m : ℕ) (hl : 609 ≤ m) (hr : m ≤ 640) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock19.length := ⟨m-609, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock19 j
+  have he : 609+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock20 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (11,1066,756,220),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (9,266,404,252),
+  (9,210,60,84),
+  (7,58,100,76),
+  (7,66,76,36),
+  (11,2026,1076,1820),
+  (7,50,92,116),
+  (9,282,4,364),
+  (10,546,620,196),
+  (7,74,84,60),
+  (8,146,124,148),
+  (9,250,164,140),
+  (8,130,140,228),
+  (8,170,116,92),
+  (11,1010,1180,436),
+  (9,218,324,428),
+  (9,226,172,260),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (9,274,252,276),
+  (8,122,36,12),
+  (9,258,268,356)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock20 :
+    ∀ j : Fin certifiedBlock20.length,
+      rowValid (641+j.val) (certifiedBlock20.get j) := by
+  decide +kernel
+
+private theorem block20 (m : ℕ) (hl : 641 ≤ m) (hr : m ≤ 672) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock20.length := ⟨m-641, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock20 j
+  have he : 641+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock21 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (9,298,500,476),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (11,1034,1684,508),
+  (12,2002,3388,3924),
+  (7,58,100,76),
+  (7,66,76,36),
+  (9,234,308,28),
+  (7,50,92,116),
+  (10,538,772,620),
+  (9,290,364,452),
+  (7,74,84,60),
+  (8,146,124,148),
+  (11,1018,1444,908),
+  (8,130,140,228),
+  (8,170,116,92),
+  (9,242,412,180),
+  (11,986,68,684),
+  (10,482,940,4),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (12,2066,1532,2068),
+  (8,122,36,12),
+  (10,514,524,612)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock21 :
+    ∀ j : Fin certifiedBlock21.length,
+      rowValid (673+j.val) (certifiedBlock21.get j) := by
+  decide +kernel
+
+private theorem block21 (m : ℕ) (hl : 673 ≤ m) (hr : m ≤ 704) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock21.length := ⟨m-673, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock21 j
+  have he : 673+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock22 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (10,554,244,732),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (9,266,404,252),
+  (9,210,60,84),
+  (7,58,100,76),
+  (7,66,76,36),
+  (10,490,564,284),
+  (7,50,92,116),
+  (9,282,4,364),
+  (11,1058,1132,1732),
+  (7,74,84,60),
+  (8,146,124,148),
+  (9,250,164,140),
+  (8,130,140,228),
+  (8,170,116,92),
+  (10,498,668,948),
+  (9,218,324,428),
+  (9,226,172,260),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (9,274,252,276),
+  (8,122,36,12),
+  (9,258,268,356)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock22 :
+    ∀ j : Fin certifiedBlock22.length,
+      rowValid (705+j.val) (certifiedBlock22.get j) := by
+  decide +kernel
+
+private theorem block22 (m : ℕ) (hl : 705 ≤ m) (hr : m ≤ 736) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock22.length := ⟨m-705, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock22 j
+  have he : 705+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock23 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (9,298,500,476),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (10,522,148,1020),
+  (10,466,828,340),
+  (7,58,100,76),
+  (7,66,76,36),
+  (9,234,308,28),
+  (7,50,92,116),
+  (11,1050,260,1132),
+  (9,290,364,452),
+  (7,74,84,60),
+  (8,146,124,148),
+  (10,506,932,396),
+  (8,130,140,228),
+  (8,170,116,92),
+  (9,242,412,180),
+  (10,474,580,172),
+  (12,4066,2476,2564),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (10,530,1020,532),
+  (8,122,36,12),
+  (12,2050,2060,2148)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock23 :
+    ∀ j : Fin certifiedBlock23.length,
+      rowValid (737+j.val) (certifiedBlock23.get j) := by
+  decide +kernel
+
+private theorem block23 (m : ℕ) (hl : 737 ≤ m) (hr : m ≤ 768) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock23.length := ⟨m-737, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock23 j
+  have he : 737+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock24 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (12,2090,3828,3292),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (9,266,404,252),
+  (9,210,60,84),
+  (7,58,100,76),
+  (7,66,76,36),
+  (11,1002,52,796),
+  (7,50,92,116),
+  (9,282,4,364),
+  (10,546,620,196),
+  (7,74,84,60),
+  (8,146,124,148),
+  (9,250,164,140),
+  (8,130,140,228),
+  (8,170,116,92),
+  (12,2034,156,3508),
+  (9,218,324,428),
+  (9,226,172,260),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (9,274,252,276),
+  (8,122,36,12),
+  (9,258,268,356)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock24 :
+    ∀ j : Fin certifiedBlock24.length,
+      rowValid (769+j.val) (certifiedBlock24.get j) := by
+  decide +kernel
+
+private theorem block24 (m : ℕ) (hl : 769 ≤ m) (hr : m ≤ 800) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock24.length := ⟨m-769, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock24 j
+  have he : 769+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock25 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (9,298,500,476),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (12,10,2708,1532),
+  (11,978,316,852),
+  (7,58,100,76),
+  (7,66,76,36),
+  (9,234,308,28),
+  (7,50,92,116),
+  (10,538,772,620),
+  (9,290,364,452),
+  (7,74,84,60),
+  (8,146,124,148),
+  (12,2042,2468,1932),
+  (8,130,140,228),
+  (8,170,116,92),
+  (9,242,412,180),
+  (11,2010,1092,1708),
+  (10,482,940,4),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (11,1042,508,1044),
+  (8,122,36,12),
+  (10,514,524,612)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock25 :
+    ∀ j : Fin certifiedBlock25.length,
+      rowValid (801+j.val) (certifiedBlock25.get j) := by
+  decide +kernel
+
+private theorem block25 (m : ℕ) (hl : 801 ≤ m) (hr : m ≤ 832) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock25.length := ⟨m-801, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock25 j
+  have he : 801+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock26 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (10,554,244,732),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (9,266,404,252),
+  (9,210,60,84),
+  (7,58,100,76),
+  (7,66,76,36),
+  (10,490,564,284),
+  (7,50,92,116),
+  (9,282,4,364),
+  (12,2082,2156,708),
+  (7,74,84,60),
+  (8,146,124,148),
+  (9,250,164,140),
+  (8,130,140,228),
+  (8,170,116,92),
+  (10,498,668,948),
+  (9,218,324,428),
+  (9,226,172,260),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (9,274,252,276),
+  (8,122,36,12),
+  (9,258,268,356)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock26 :
+    ∀ j : Fin certifiedBlock26.length,
+      rowValid (833+j.val) (certifiedBlock26.get j) := by
+  decide +kernel
+
+private theorem block26 (m : ℕ) (hl : 833 ≤ m) (hr : m ≤ 864) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock26.length := ⟨m-833, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock26 j
+  have he : 833+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock27 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (9,298,500,476),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (10,522,148,1020),
+  (10,466,828,340),
+  (7,58,100,76),
+  (7,66,76,36),
+  (9,234,308,28),
+  (7,50,92,116),
+  (13,26,7428,108),
+  (9,290,364,452),
+  (7,74,84,60),
+  (8,146,124,148),
+  (10,506,932,396),
+  (8,130,140,228),
+  (8,170,116,92),
+  (9,242,412,180),
+  (10,474,580,172),
+  (11,994,1452,1540),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (10,530,1020,532),
+  (8,122,36,12),
+  (11,1026,1036,1124)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock27 :
+    ∀ j : Fin certifiedBlock27.length,
+      rowValid (865+j.val) (certifiedBlock27.get j) := by
+  decide +kernel
+
+private theorem block27 (m : ℕ) (hl : 865 ≤ m) (hr : m ≤ 896) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock27.length := ⟨m-865, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock27 j
+  have he : 865+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock28 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (11,1066,756,220),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (9,266,404,252),
+  (9,210,60,84),
+  (7,58,100,76),
+  (7,66,76,36),
+  (11,2026,1076,1820),
+  (7,50,92,116),
+  (9,282,4,364),
+  (10,546,620,196),
+  (7,74,84,60),
+  (8,146,124,148),
+  (9,250,164,140),
+  (8,130,140,228),
+  (8,170,116,92),
+  (11,1010,1180,436),
+  (9,218,324,428),
+  (9,226,172,260),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (9,274,252,276),
+  (8,122,36,12),
+  (9,258,268,356)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock28 :
+    ∀ j : Fin certifiedBlock28.length,
+      rowValid (897+j.val) (certifiedBlock28.get j) := by
+  decide +kernel
+
+private theorem block28 (m : ℕ) (hl : 897 ≤ m) (hr : m ≤ 928) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock28.length := ⟨m-897, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock28 j
+  have he : 897+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock29 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (9,298,500,476),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (11,1034,1684,508),
+  (12,4050,1340,1876),
+  (7,58,100,76),
+  (7,66,76,36),
+  (9,234,308,28),
+  (7,50,92,116),
+  (10,538,772,620),
+  (9,290,364,452),
+  (7,74,84,60),
+  (8,146,124,148),
+  (11,1018,1444,908),
+  (8,130,140,228),
+  (8,170,116,92),
+  (9,242,412,180),
+  (11,986,68,684),
+  (10,482,940,4),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (13,18,3580,20),
+  (8,122,36,12),
+  (10,514,524,612)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock29 :
+    ∀ j : Fin certifiedBlock29.length,
+      rowValid (929+j.val) (certifiedBlock29.get j) := by
+  decide +kernel
+
+private theorem block29 (m : ℕ) (hl : 929 ≤ m) (hr : m ≤ 960) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock29.length := ⟨m-929, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock29 j
+  have he : 929+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock30 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (10,554,244,732),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (9,266,404,252),
+  (9,210,60,84),
+  (7,58,100,76),
+  (7,66,76,36),
+  (10,490,564,284),
+  (7,50,92,116),
+  (9,282,4,364),
+  (11,1058,1132,1732),
+  (7,74,84,60),
+  (8,146,124,148),
+  (9,250,164,140),
+  (8,130,140,228),
+  (8,170,116,92),
+  (10,498,668,948),
+  (9,218,324,428),
+  (9,226,172,260),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (9,274,252,276),
+  (8,122,36,12),
+  (9,258,268,356)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock30 :
+    ∀ j : Fin certifiedBlock30.length,
+      rowValid (961+j.val) (certifiedBlock30.get j) := by
+  decide +kernel
+
+private theorem block30 (m : ℕ) (hl : 961 ≤ m) (hr : m ≤ 992) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock30.length := ⟨m-961, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock30 j
+  have he : 961+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock31 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (9,298,500,476),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (10,522,148,1020),
+  (10,466,828,340),
+  (7,58,100,76),
+  (7,66,76,36),
+  (9,234,308,28),
+  (7,50,92,116),
+  (11,1050,260,1132),
+  (9,290,364,452),
+  (7,74,84,60),
+  (8,146,124,148),
+  (10,506,932,396),
+  (8,130,140,228),
+  (8,170,116,92),
+  (9,242,412,180),
+  (10,474,580,172),
+  (12,2018,428,516),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (10,530,1020,532),
+  (8,122,36,12),
+  (13,2,12,100)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock31 :
+    ∀ j : Fin certifiedBlock31.length,
+      rowValid (993+j.val) (certifiedBlock31.get j) := by
+  decide +kernel
+
+private theorem block31 (m : ℕ) (hl : 993 ≤ m) (hr : m ≤ 1024) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock31.length := ⟨m-993, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock31 j
+  have he : 993+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock32 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (12,42,1780,1244),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (9,266,404,252),
+  (9,210,60,84),
+  (7,58,100,76),
+  (7,66,76,36),
+  (11,1002,52,796),
+  (7,50,92,116),
+  (9,282,4,364),
+  (10,546,620,196),
+  (7,74,84,60),
+  (8,146,124,148),
+  (9,250,164,140),
+  (8,130,140,228),
+  (8,170,116,92),
+  (12,4082,2204,1460),
+  (9,218,324,428),
+  (9,226,172,260),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (9,274,252,276),
+  (8,122,36,12),
+  (9,258,268,356)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock32 :
+    ∀ j : Fin certifiedBlock32.length,
+      rowValid (1025+j.val) (certifiedBlock32.get j) := by
+  decide +kernel
+
+private theorem block32 (m : ℕ) (hl : 1025 ≤ m) (hr : m ≤ 1056) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock32.length := ⟨m-1025, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock32 j
+  have he : 1025+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock33 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (9,298,500,476),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (12,2058,660,3580),
+  (11,978,316,852),
+  (7,58,100,76),
+  (7,66,76,36),
+  (9,234,308,28),
+  (7,50,92,116),
+  (10,538,772,620),
+  (9,290,364,452),
+  (7,74,84,60),
+  (8,146,124,148),
+  (13,8186,4516,8076),
+  (8,130,140,228),
+  (8,170,116,92),
+  (9,242,412,180),
+  (11,2010,1092,1708),
+  (10,482,940,4),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (11,1042,508,1044),
+  (8,122,36,12),
+  (10,514,524,612)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock33 :
+    ∀ j : Fin certifiedBlock33.length,
+      rowValid (1057+j.val) (certifiedBlock33.get j) := by
+  decide +kernel
+
+private theorem block33 (m : ℕ) (hl : 1057 ≤ m) (hr : m ≤ 1088) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock33.length := ⟨m-1057, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock33 j
+  have he : 1057+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock34 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (10,554,244,732),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (9,266,404,252),
+  (9,210,60,84),
+  (7,58,100,76),
+  (7,66,76,36),
+  (10,490,564,284),
+  (7,50,92,116),
+  (9,282,4,364),
+  (13,4130,108,6852),
+  (7,74,84,60),
+  (8,146,124,148),
+  (9,250,164,140),
+  (8,130,140,228),
+  (8,170,116,92),
+  (10,498,668,948),
+  (9,218,324,428),
+  (9,226,172,260),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (9,274,252,276),
+  (8,122,36,12),
+  (9,258,268,356)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock34 :
+    ∀ j : Fin certifiedBlock34.length,
+      rowValid (1089+j.val) (certifiedBlock34.get j) := by
+  decide +kernel
+
+private theorem block34 (m : ℕ) (hl : 1089 ≤ m) (hr : m ≤ 1120) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock34.length := ⟨m-1089, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock34 j
+  have he : 1089+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock35 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (9,298,500,476),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (10,522,148,1020),
+  (10,466,828,340),
+  (7,58,100,76),
+  (7,66,76,36),
+  (9,234,308,28),
+  (7,50,92,116),
+  (12,2074,1284,2156),
+  (9,290,364,452),
+  (7,74,84,60),
+  (8,146,124,148),
+  (10,506,932,396),
+  (8,130,140,228),
+  (8,170,116,92),
+  (9,242,412,180),
+  (10,474,580,172),
+  (11,994,1452,1540),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (10,530,1020,532),
+  (8,122,36,12),
+  (11,1026,1036,1124)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock35 :
+    ∀ j : Fin certifiedBlock35.length,
+      rowValid (1121+j.val) (certifiedBlock35.get j) := by
+  decide +kernel
+
+private theorem block35 (m : ℕ) (hl : 1121 ≤ m) (hr : m ≤ 1152) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock35.length := ⟨m-1121, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock35 j
+  have he : 1121+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock36 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (11,1066,756,220),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (9,266,404,252),
+  (9,210,60,84),
+  (7,58,100,76),
+  (7,66,76,36),
+  (11,2026,1076,1820),
+  (7,50,92,116),
+  (9,282,4,364),
+  (10,546,620,196),
+  (7,74,84,60),
+  (8,146,124,148),
+  (9,250,164,140),
+  (8,130,140,228),
+  (8,170,116,92),
+  (11,1010,1180,436),
+  (9,218,324,428),
+  (9,226,172,260),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (9,274,252,276),
+  (8,122,36,12),
+  (9,258,268,356)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock36 :
+    ∀ j : Fin certifiedBlock36.length,
+      rowValid (1153+j.val) (certifiedBlock36.get j) := by
+  decide +kernel
+
+private theorem block36 (m : ℕ) (hl : 1153 ≤ m) (hr : m ≤ 1184) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock36.length := ⟨m-1153, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock36 j
+  have he : 1153+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock37 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (9,298,500,476),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (11,1034,1684,508),
+  (12,2002,3388,3924),
+  (7,58,100,76),
+  (7,66,76,36),
+  (9,234,308,28),
+  (7,50,92,116),
+  (10,538,772,620),
+  (9,290,364,452),
+  (7,74,84,60),
+  (8,146,124,148),
+  (11,1018,1444,908),
+  (8,130,140,228),
+  (8,170,116,92),
+  (9,242,412,180),
+  (11,986,68,684),
+  (10,482,940,4),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (12,2066,1532,2068),
+  (8,122,36,12),
+  (10,514,524,612)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock37 :
+    ∀ j : Fin certifiedBlock37.length,
+      rowValid (1185+j.val) (certifiedBlock37.get j) := by
+  decide +kernel
+
+private theorem block37 (m : ℕ) (hl : 1185 ≤ m) (hr : m ≤ 1216) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock37.length := ⟨m-1185, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock37 j
+  have he : 1185+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock38 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (10,554,244,732),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (9,266,404,252),
+  (9,210,60,84),
+  (7,58,100,76),
+  (7,66,76,36),
+  (10,490,564,284),
+  (7,50,92,116),
+  (9,282,4,364),
+  (11,1058,1132,1732),
+  (7,74,84,60),
+  (8,146,124,148),
+  (9,250,164,140),
+  (8,130,140,228),
+  (8,170,116,92),
+  (10,498,668,948),
+  (9,218,324,428),
+  (9,226,172,260),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (9,274,252,276),
+  (8,122,36,12),
+  (9,258,268,356)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock38 :
+    ∀ j : Fin certifiedBlock38.length,
+      rowValid (1217+j.val) (certifiedBlock38.get j) := by
+  decide +kernel
+
+private theorem block38 (m : ℕ) (hl : 1217 ≤ m) (hr : m ≤ 1248) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock38.length := ⟨m-1217, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock38 j
+  have he : 1217+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock39 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (9,298,500,476),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (10,522,148,1020),
+  (10,466,828,340),
+  (7,58,100,76),
+  (7,66,76,36),
+  (9,234,308,28),
+  (7,50,92,116),
+  (11,1050,260,1132),
+  (9,290,364,452),
+  (7,74,84,60),
+  (8,146,124,148),
+  (10,506,932,396),
+  (8,130,140,228),
+  (8,170,116,92),
+  (9,242,412,180),
+  (10,474,580,172),
+  (12,4066,2476,2564),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (10,530,1020,532),
+  (8,122,36,12),
+  (12,2050,2060,2148)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock39 :
+    ∀ j : Fin certifiedBlock39.length,
+      rowValid (1249+j.val) (certifiedBlock39.get j) := by
+  decide +kernel
+
+private theorem block39 (m : ℕ) (hl : 1249 ≤ m) (hr : m ≤ 1280) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock39.length := ⟨m-1249, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock39 j
+  have he : 1249+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock40 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (12,2090,3828,3292),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (9,266,404,252),
+  (9,210,60,84),
+  (7,58,100,76),
+  (7,66,76,36),
+  (11,1002,52,796),
+  (7,50,92,116),
+  (9,282,4,364),
+  (10,546,620,196),
+  (7,74,84,60),
+  (8,146,124,148),
+  (9,250,164,140),
+  (8,130,140,228),
+  (8,170,116,92),
+  (12,2034,156,3508),
+  (9,218,324,428),
+  (9,226,172,260),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (9,274,252,276),
+  (8,122,36,12),
+  (9,258,268,356)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock40 :
+    ∀ j : Fin certifiedBlock40.length,
+      rowValid (1281+j.val) (certifiedBlock40.get j) := by
+  decide +kernel
+
+private theorem block40 (m : ℕ) (hl : 1281 ≤ m) (hr : m ≤ 1312) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock40.length := ⟨m-1281, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock40 j
+  have he : 1281+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock41 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (9,298,500,476),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (12,10,2708,1532),
+  (11,978,316,852),
+  (7,58,100,76),
+  (7,66,76,36),
+  (9,234,308,28),
+  (7,50,92,116),
+  (10,538,772,620),
+  (9,290,364,452),
+  (7,74,84,60),
+  (8,146,124,148),
+  (12,2042,2468,1932),
+  (8,130,140,228),
+  (8,170,116,92),
+  (9,242,412,180),
+  (11,2010,1092,1708),
+  (10,482,940,4),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (11,1042,508,1044),
+  (8,122,36,12),
+  (10,514,524,612)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock41 :
+    ∀ j : Fin certifiedBlock41.length,
+      rowValid (1313+j.val) (certifiedBlock41.get j) := by
+  decide +kernel
+
+private theorem block41 (m : ℕ) (hl : 1313 ≤ m) (hr : m ≤ 1344) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock41.length := ⟨m-1313, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock41 j
+  have he : 1313+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock42 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (10,554,244,732),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (9,266,404,252),
+  (9,210,60,84),
+  (7,58,100,76),
+  (7,66,76,36),
+  (10,490,564,284),
+  (7,50,92,116),
+  (9,282,4,364),
+  (12,2082,2156,708),
+  (7,74,84,60),
+  (8,146,124,148),
+  (9,250,164,140),
+  (8,130,140,228),
+  (8,170,116,92),
+  (10,498,668,948),
+  (9,218,324,428),
+  (9,226,172,260),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (9,274,252,276),
+  (8,122,36,12),
+  (9,258,268,356)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock42 :
+    ∀ j : Fin certifiedBlock42.length,
+      rowValid (1345+j.val) (certifiedBlock42.get j) := by
+  decide +kernel
+
+private theorem block42 (m : ℕ) (hl : 1345 ≤ m) (hr : m ≤ 1376) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock42.length := ⟨m-1345, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock42 j
+  have he : 1345+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock43 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (9,298,500,476),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (10,522,148,1020),
+  (10,466,828,340),
+  (7,58,100,76),
+  (7,66,76,36),
+  (9,234,308,28),
+  (7,50,92,116),
+  (13,4122,3332,4204),
+  (9,290,364,452),
+  (7,74,84,60),
+  (8,146,124,148),
+  (10,506,932,396),
+  (8,130,140,228),
+  (8,170,116,92),
+  (9,242,412,180),
+  (10,474,580,172),
+  (11,994,1452,1540),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (10,530,1020,532),
+  (8,122,36,12),
+  (11,1026,1036,1124)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock43 :
+    ∀ j : Fin certifiedBlock43.length,
+      rowValid (1377+j.val) (certifiedBlock43.get j) := by
+  decide +kernel
+
+private theorem block43 (m : ℕ) (hl : 1377 ≤ m) (hr : m ≤ 1408) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock43.length := ⟨m-1377, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock43 j
+  have he : 1377+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock44 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (11,1066,756,220),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (9,266,404,252),
+  (9,210,60,84),
+  (7,58,100,76),
+  (7,66,76,36),
+  (11,2026,1076,1820),
+  (7,50,92,116),
+  (9,282,4,364),
+  (10,546,620,196),
+  (7,74,84,60),
+  (8,146,124,148),
+  (9,250,164,140),
+  (8,130,140,228),
+  (8,170,116,92),
+  (11,1010,1180,436),
+  (9,218,324,428),
+  (9,226,172,260),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (9,274,252,276),
+  (8,122,36,12),
+  (9,258,268,356)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock44 :
+    ∀ j : Fin certifiedBlock44.length,
+      rowValid (1409+j.val) (certifiedBlock44.get j) := by
+  decide +kernel
+
+private theorem block44 (m : ℕ) (hl : 1409 ≤ m) (hr : m ≤ 1440) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock44.length := ⟨m-1409, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock44 j
+  have he : 1409+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock45 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (9,298,500,476),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (11,1034,1684,508),
+  (12,4050,1340,1876),
+  (7,58,100,76),
+  (7,66,76,36),
+  (9,234,308,28),
+  (7,50,92,116),
+  (10,538,772,620),
+  (9,290,364,452),
+  (7,74,84,60),
+  (8,146,124,148),
+  (11,1018,1444,908),
+  (8,130,140,228),
+  (8,170,116,92),
+  (9,242,412,180),
+  (11,986,68,684),
+  (10,482,940,4),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (13,4114,7676,4116),
+  (8,122,36,12),
+  (10,514,524,612)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock45 :
+    ∀ j : Fin certifiedBlock45.length,
+      rowValid (1441+j.val) (certifiedBlock45.get j) := by
+  decide +kernel
+
+private theorem block45 (m : ℕ) (hl : 1441 ≤ m) (hr : m ≤ 1472) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock45.length := ⟨m-1441, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock45 j
+  have he : 1441+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock46 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (10,554,244,732),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (9,266,404,252),
+  (9,210,60,84),
+  (7,58,100,76),
+  (7,66,76,36),
+  (10,490,564,284),
+  (7,50,92,116),
+  (9,282,4,364),
+  (11,1058,1132,1732),
+  (7,74,84,60),
+  (8,146,124,148),
+  (9,250,164,140),
+  (8,130,140,228),
+  (8,170,116,92),
+  (10,498,668,948),
+  (9,218,324,428),
+  (9,226,172,260),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (9,274,252,276),
+  (8,122,36,12),
+  (9,258,268,356)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock46 :
+    ∀ j : Fin certifiedBlock46.length,
+      rowValid (1473+j.val) (certifiedBlock46.get j) := by
+  decide +kernel
+
+private theorem block46 (m : ℕ) (hl : 1473 ≤ m) (hr : m ≤ 1504) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock46.length := ⟨m-1473, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock46 j
+  have he : 1473+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock47 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (9,298,500,476),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (10,522,148,1020),
+  (10,466,828,340),
+  (7,58,100,76),
+  (7,66,76,36),
+  (9,234,308,28),
+  (7,50,92,116),
+  (11,1050,260,1132),
+  (9,290,364,452),
+  (7,74,84,60),
+  (8,146,124,148),
+  (10,506,932,396),
+  (8,130,140,228),
+  (8,170,116,92),
+  (9,242,412,180),
+  (10,474,580,172),
+  (12,2018,428,516),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (10,530,1020,532),
+  (8,122,36,12),
+  (13,4098,4108,4196)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock47 :
+    ∀ j : Fin certifiedBlock47.length,
+      rowValid (1505+j.val) (certifiedBlock47.get j) := by
+  decide +kernel
+
+private theorem block47 (m : ℕ) (hl : 1505 ≤ m) (hr : m ≤ 1536) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock47.length := ⟨m-1505, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock47 j
+  have he : 1505+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock48 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (12,42,1780,1244),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (9,266,404,252),
+  (9,210,60,84),
+  (7,58,100,76),
+  (7,66,76,36),
+  (11,1002,52,796),
+  (7,50,92,116),
+  (9,282,4,364),
+  (10,546,620,196),
+  (7,74,84,60),
+  (8,146,124,148),
+  (9,250,164,140),
+  (8,130,140,228),
+  (8,170,116,92),
+  (12,4082,2204,1460),
+  (9,218,324,428),
+  (9,226,172,260),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (9,274,252,276),
+  (8,122,36,12),
+  (9,258,268,356)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock48 :
+    ∀ j : Fin certifiedBlock48.length,
+      rowValid (1537+j.val) (certifiedBlock48.get j) := by
+  decide +kernel
+
+private theorem block48 (m : ℕ) (hl : 1537 ≤ m) (hr : m ≤ 1568) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock48.length := ⟨m-1537, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock48 j
+  have he : 1537+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock49 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (9,298,500,476),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (12,2058,660,3580),
+  (11,978,316,852),
+  (7,58,100,76),
+  (7,66,76,36),
+  (9,234,308,28),
+  (7,50,92,116),
+  (10,538,772,620),
+  (9,290,364,452),
+  (7,74,84,60),
+  (8,146,124,148),
+  (13,4090,420,3980),
+  (8,130,140,228),
+  (8,170,116,92),
+  (9,242,412,180),
+  (11,2010,1092,1708),
+  (10,482,940,4),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (11,1042,508,1044),
+  (8,122,36,12),
+  (10,514,524,612)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock49 :
+    ∀ j : Fin certifiedBlock49.length,
+      rowValid (1569+j.val) (certifiedBlock49.get j) := by
+  decide +kernel
+
+private theorem block49 (m : ℕ) (hl : 1569 ≤ m) (hr : m ≤ 1600) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock49.length := ⟨m-1569, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock49 j
+  have he : 1569+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock50 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (10,554,244,732),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (9,266,404,252),
+  (9,210,60,84),
+  (7,58,100,76),
+  (7,66,76,36),
+  (10,490,564,284),
+  (7,50,92,116),
+  (9,282,4,364),
+  (13,34,4204,2756),
+  (7,74,84,60),
+  (8,146,124,148),
+  (9,250,164,140),
+  (8,130,140,228),
+  (8,170,116,92),
+  (10,498,668,948),
+  (9,218,324,428),
+  (9,226,172,260),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (9,274,252,276),
+  (8,122,36,12),
+  (9,258,268,356)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock50 :
+    ∀ j : Fin certifiedBlock50.length,
+      rowValid (1601+j.val) (certifiedBlock50.get j) := by
+  decide +kernel
+
+private theorem block50 (m : ℕ) (hl : 1601 ≤ m) (hr : m ≤ 1632) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock50.length := ⟨m-1601, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock50 j
+  have he : 1601+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock51 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (9,298,500,476),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (10,522,148,1020),
+  (10,466,828,340),
+  (7,58,100,76),
+  (7,66,76,36),
+  (9,234,308,28),
+  (7,50,92,116),
+  (12,2074,1284,2156),
+  (9,290,364,452),
+  (7,74,84,60),
+  (8,146,124,148),
+  (10,506,932,396),
+  (8,130,140,228),
+  (8,170,116,92),
+  (9,242,412,180),
+  (10,474,580,172),
+  (11,994,1452,1540),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (10,530,1020,532),
+  (8,122,36,12),
+  (11,1026,1036,1124)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock51 :
+    ∀ j : Fin certifiedBlock51.length,
+      rowValid (1633+j.val) (certifiedBlock51.get j) := by
+  decide +kernel
+
+private theorem block51 (m : ℕ) (hl : 1633 ≤ m) (hr : m ≤ 1664) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock51.length := ⟨m-1633, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock51 j
+  have he : 1633+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock52 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (11,1066,756,220),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (9,266,404,252),
+  (9,210,60,84),
+  (7,58,100,76),
+  (7,66,76,36),
+  (11,2026,1076,1820),
+  (7,50,92,116),
+  (9,282,4,364),
+  (10,546,620,196),
+  (7,74,84,60),
+  (8,146,124,148),
+  (9,250,164,140),
+  (8,130,140,228),
+  (8,170,116,92),
+  (11,1010,1180,436),
+  (9,218,324,428),
+  (9,226,172,260),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (9,274,252,276),
+  (8,122,36,12),
+  (9,258,268,356)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock52 :
+    ∀ j : Fin certifiedBlock52.length,
+      rowValid (1665+j.val) (certifiedBlock52.get j) := by
+  decide +kernel
+
+private theorem block52 (m : ℕ) (hl : 1665 ≤ m) (hr : m ≤ 1696) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock52.length := ⟨m-1665, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock52 j
+  have he : 1665+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock53 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (9,298,500,476),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (11,1034,1684,508),
+  (12,2002,3388,3924),
+  (7,58,100,76),
+  (7,66,76,36),
+  (9,234,308,28),
+  (7,50,92,116),
+  (10,538,772,620),
+  (9,290,364,452),
+  (7,74,84,60),
+  (8,146,124,148),
+  (11,1018,1444,908),
+  (8,130,140,228),
+  (8,170,116,92),
+  (9,242,412,180),
+  (11,986,68,684),
+  (10,482,940,4),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (12,2066,1532,2068),
+  (8,122,36,12),
+  (10,514,524,612)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock53 :
+    ∀ j : Fin certifiedBlock53.length,
+      rowValid (1697+j.val) (certifiedBlock53.get j) := by
+  decide +kernel
+
+private theorem block53 (m : ℕ) (hl : 1697 ≤ m) (hr : m ≤ 1728) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock53.length := ⟨m-1697, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock53 j
+  have he : 1697+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock54 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (10,554,244,732),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (9,266,404,252),
+  (9,210,60,84),
+  (7,58,100,76),
+  (7,66,76,36),
+  (10,490,564,284),
+  (7,50,92,116),
+  (9,282,4,364),
+  (11,1058,1132,1732),
+  (7,74,84,60),
+  (8,146,124,148),
+  (9,250,164,140),
+  (8,130,140,228),
+  (8,170,116,92),
+  (10,498,668,948),
+  (9,218,324,428),
+  (9,226,172,260),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (9,274,252,276),
+  (8,122,36,12),
+  (9,258,268,356)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock54 :
+    ∀ j : Fin certifiedBlock54.length,
+      rowValid (1729+j.val) (certifiedBlock54.get j) := by
+  decide +kernel
+
+private theorem block54 (m : ℕ) (hl : 1729 ≤ m) (hr : m ≤ 1760) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock54.length := ⟨m-1729, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock54 j
+  have he : 1729+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock55 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (9,298,500,476),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (10,522,148,1020),
+  (10,466,828,340),
+  (7,58,100,76),
+  (7,66,76,36),
+  (9,234,308,28),
+  (7,50,92,116),
+  (11,1050,260,1132),
+  (9,290,364,452),
+  (7,74,84,60),
+  (8,146,124,148),
+  (10,506,932,396),
+  (8,130,140,228),
+  (8,170,116,92),
+  (9,242,412,180),
+  (10,474,580,172),
+  (12,4066,2476,2564),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (10,530,1020,532),
+  (8,122,36,12),
+  (12,2050,2060,2148)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock55 :
+    ∀ j : Fin certifiedBlock55.length,
+      rowValid (1761+j.val) (certifiedBlock55.get j) := by
+  decide +kernel
+
+private theorem block55 (m : ℕ) (hl : 1761 ≤ m) (hr : m ≤ 1792) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock55.length := ⟨m-1761, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock55 j
+  have he : 1761+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock56 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (12,2090,3828,3292),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (9,266,404,252),
+  (9,210,60,84),
+  (7,58,100,76),
+  (7,66,76,36),
+  (11,1002,52,796),
+  (7,50,92,116),
+  (9,282,4,364),
+  (10,546,620,196),
+  (7,74,84,60),
+  (8,146,124,148),
+  (9,250,164,140),
+  (8,130,140,228),
+  (8,170,116,92),
+  (12,2034,156,3508),
+  (9,218,324,428),
+  (9,226,172,260),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (9,274,252,276),
+  (8,122,36,12),
+  (9,258,268,356)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock56 :
+    ∀ j : Fin certifiedBlock56.length,
+      rowValid (1793+j.val) (certifiedBlock56.get j) := by
+  decide +kernel
+
+private theorem block56 (m : ℕ) (hl : 1793 ≤ m) (hr : m ≤ 1824) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock56.length := ⟨m-1793, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock56 j
+  have he : 1793+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock57 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (9,298,500,476),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (12,10,2708,1532),
+  (11,978,316,852),
+  (7,58,100,76),
+  (7,66,76,36),
+  (9,234,308,28),
+  (7,50,92,116),
+  (10,538,772,620),
+  (9,290,364,452),
+  (7,74,84,60),
+  (8,146,124,148),
+  (12,2042,2468,1932),
+  (8,130,140,228),
+  (8,170,116,92),
+  (9,242,412,180),
+  (11,2010,1092,1708),
+  (10,482,940,4),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (11,1042,508,1044),
+  (8,122,36,12),
+  (10,514,524,612)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock57 :
+    ∀ j : Fin certifiedBlock57.length,
+      rowValid (1825+j.val) (certifiedBlock57.get j) := by
+  decide +kernel
+
+private theorem block57 (m : ℕ) (hl : 1825 ≤ m) (hr : m ≤ 1856) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock57.length := ⟨m-1825, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock57 j
+  have he : 1825+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock58 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (10,554,244,732),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (9,266,404,252),
+  (9,210,60,84),
+  (7,58,100,76),
+  (7,66,76,36),
+  (10,490,564,284),
+  (7,50,92,116),
+  (9,282,4,364),
+  (12,2082,2156,708),
+  (7,74,84,60),
+  (8,146,124,148),
+  (9,250,164,140),
+  (8,130,140,228),
+  (8,170,116,92),
+  (10,498,668,948),
+  (9,218,324,428),
+  (9,226,172,260),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (9,274,252,276),
+  (8,122,36,12),
+  (9,258,268,356)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock58 :
+    ∀ j : Fin certifiedBlock58.length,
+      rowValid (1857+j.val) (certifiedBlock58.get j) := by
+  decide +kernel
+
+private theorem block58 (m : ℕ) (hl : 1857 ≤ m) (hr : m ≤ 1888) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock58.length := ⟨m-1857, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock58 j
+  have he : 1857+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock59 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (9,298,500,476),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (10,522,148,1020),
+  (10,466,828,340),
+  (7,58,100,76),
+  (7,66,76,36),
+  (9,234,308,28),
+  (7,50,92,116),
+  (13,26,7428,108),
+  (9,290,364,452),
+  (7,74,84,60),
+  (8,146,124,148),
+  (10,506,932,396),
+  (8,130,140,228),
+  (8,170,116,92),
+  (9,242,412,180),
+  (10,474,580,172),
+  (11,994,1452,1540),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (10,530,1020,532),
+  (8,122,36,12),
+  (11,1026,1036,1124)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock59 :
+    ∀ j : Fin certifiedBlock59.length,
+      rowValid (1889+j.val) (certifiedBlock59.get j) := by
+  decide +kernel
+
+private theorem block59 (m : ℕ) (hl : 1889 ≤ m) (hr : m ≤ 1920) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock59.length := ⟨m-1889, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock59 j
+  have he : 1889+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock60 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (11,1066,756,220),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (9,266,404,252),
+  (9,210,60,84),
+  (7,58,100,76),
+  (7,66,76,36),
+  (11,2026,1076,1820),
+  (7,50,92,116),
+  (9,282,4,364),
+  (10,546,620,196),
+  (7,74,84,60),
+  (8,146,124,148),
+  (9,250,164,140),
+  (8,130,140,228),
+  (8,170,116,92),
+  (11,1010,1180,436),
+  (9,218,324,428),
+  (9,226,172,260),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (9,274,252,276),
+  (8,122,36,12),
+  (9,258,268,356)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock60 :
+    ∀ j : Fin certifiedBlock60.length,
+      rowValid (1921+j.val) (certifiedBlock60.get j) := by
+  decide +kernel
+
+private theorem block60 (m : ℕ) (hl : 1921 ≤ m) (hr : m ≤ 1952) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock60.length := ⟨m-1921, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock60 j
+  have he : 1921+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock61 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (9,298,500,476),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (11,1034,1684,508),
+  (12,4050,1340,1876),
+  (7,58,100,76),
+  (7,66,76,36),
+  (9,234,308,28),
+  (7,50,92,116),
+  (10,538,772,620),
+  (9,290,364,452),
+  (7,74,84,60),
+  (8,146,124,148),
+  (11,1018,1444,908),
+  (8,130,140,228),
+  (8,170,116,92),
+  (9,242,412,180),
+  (11,986,68,684),
+  (10,482,940,4),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (13,18,3580,20),
+  (8,122,36,12),
+  (10,514,524,612)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock61 :
+    ∀ j : Fin certifiedBlock61.length,
+      rowValid (1953+j.val) (certifiedBlock61.get j) := by
+  decide +kernel
+
+private theorem block61 (m : ℕ) (hl : 1953 ≤ m) (hr : m ≤ 1984) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock61.length := ⟨m-1953, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock61 j
+  have he : 1953+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock62 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (10,554,244,732),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (9,266,404,252),
+  (9,210,60,84),
+  (7,58,100,76),
+  (7,66,76,36),
+  (10,490,564,284),
+  (7,50,92,116),
+  (9,282,4,364),
+  (11,1058,1132,1732),
+  (7,74,84,60),
+  (8,146,124,148),
+  (9,250,164,140),
+  (8,130,140,228),
+  (8,170,116,92),
+  (10,498,668,948),
+  (9,218,324,428),
+  (9,226,172,260),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (9,274,252,276),
+  (8,122,36,12),
+  (9,258,268,356)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock62 :
+    ∀ j : Fin certifiedBlock62.length,
+      rowValid (1985+j.val) (certifiedBlock62.get j) := by
+  decide +kernel
+
+private theorem block62 (m : ℕ) (hl : 1985 ≤ m) (hr : m ≤ 2016) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock62.length := ⟨m-1985, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock62 j
+  have he : 1985+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock63 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (9,298,500,476),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (10,522,148,1020),
+  (10,466,828,340),
+  (7,58,100,76),
+  (7,66,76,36),
+  (9,234,308,28),
+  (7,50,92,116),
+  (11,1050,260,1132),
+  (9,290,364,452),
+  (7,74,84,60),
+  (8,146,124,148),
+  (10,506,932,396),
+  (8,130,140,228),
+  (8,170,116,92),
+  (9,242,412,180),
+  (10,474,580,172),
+  (12,2018,428,516),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (10,530,1020,532),
+  (8,122,36,12),
+  (13,2,12,100)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock63 :
+    ∀ j : Fin certifiedBlock63.length,
+      rowValid (2017+j.val) (certifiedBlock63.get j) := by
+  decide +kernel
+
+private theorem block63 (m : ℕ) (hl : 2017 ≤ m) (hr : m ≤ 2048) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock63.length := ⟨m-2017, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock63 j
+  have he : 2017+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock64 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (12,42,1780,1244),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (9,266,404,252),
+  (9,210,60,84),
+  (7,58,100,76),
+  (7,66,76,36),
+  (11,1002,52,796),
+  (7,50,92,116),
+  (9,282,4,364),
+  (10,546,620,196),
+  (7,74,84,60),
+  (8,146,124,148),
+  (9,250,164,140),
+  (8,130,140,228),
+  (8,170,116,92),
+  (12,4082,2204,1460),
+  (9,218,324,428),
+  (9,226,172,260),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (9,274,252,276),
+  (8,122,36,12),
+  (9,258,268,356)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock64 :
+    ∀ j : Fin certifiedBlock64.length,
+      rowValid (2049+j.val) (certifiedBlock64.get j) := by
+  decide +kernel
+
+private theorem block64 (m : ℕ) (hl : 2049 ≤ m) (hr : m ≤ 2080) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock64.length := ⟨m-2049, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock64 j
+  have he : 2049+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock65 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (9,298,500,476),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (12,2058,660,3580),
+  (11,978,316,852),
+  (7,58,100,76),
+  (7,66,76,36),
+  (9,234,308,28),
+  (7,50,92,116),
+  (10,538,772,620),
+  (9,290,364,452),
+  (7,74,84,60),
+  (8,146,124,148),
+  (13,8186,4516,8076),
+  (8,130,140,228),
+  (8,170,116,92),
+  (9,242,412,180),
+  (11,2010,1092,1708),
+  (10,482,940,4),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (11,1042,508,1044),
+  (8,122,36,12),
+  (10,514,524,612)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock65 :
+    ∀ j : Fin certifiedBlock65.length,
+      rowValid (2081+j.val) (certifiedBlock65.get j) := by
+  decide +kernel
+
+private theorem block65 (m : ℕ) (hl : 2081 ≤ m) (hr : m ≤ 2112) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock65.length := ⟨m-2081, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock65 j
+  have he : 2081+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock66 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (10,554,244,732),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (9,266,404,252),
+  (9,210,60,84),
+  (7,58,100,76),
+  (7,66,76,36),
+  (10,490,564,284),
+  (7,50,92,116),
+  (9,282,4,364),
+  (13,4130,108,6852),
+  (7,74,84,60),
+  (8,146,124,148),
+  (9,250,164,140),
+  (8,130,140,228),
+  (8,170,116,92),
+  (10,498,668,948),
+  (9,218,324,428),
+  (9,226,172,260),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (9,274,252,276),
+  (8,122,36,12),
+  (9,258,268,356)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock66 :
+    ∀ j : Fin certifiedBlock66.length,
+      rowValid (2113+j.val) (certifiedBlock66.get j) := by
+  decide +kernel
+
+private theorem block66 (m : ℕ) (hl : 2113 ≤ m) (hr : m ≤ 2144) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock66.length := ⟨m-2113, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock66 j
+  have he : 2113+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock67 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (9,298,500,476),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (10,522,148,1020),
+  (10,466,828,340),
+  (7,58,100,76),
+  (7,66,76,36),
+  (9,234,308,28),
+  (7,50,92,116),
+  (12,2074,1284,2156),
+  (9,290,364,452),
+  (7,74,84,60),
+  (8,146,124,148),
+  (10,506,932,396),
+  (8,130,140,228),
+  (8,170,116,92),
+  (9,242,412,180),
+  (10,474,580,172),
+  (11,994,1452,1540),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (10,530,1020,532),
+  (8,122,36,12),
+  (11,1026,1036,1124)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock67 :
+    ∀ j : Fin certifiedBlock67.length,
+      rowValid (2145+j.val) (certifiedBlock67.get j) := by
+  decide +kernel
+
+private theorem block67 (m : ℕ) (hl : 2145 ≤ m) (hr : m ≤ 2176) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock67.length := ⟨m-2145, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock67 j
+  have he : 2145+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock68 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (11,1066,756,220),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (9,266,404,252),
+  (9,210,60,84),
+  (7,58,100,76),
+  (7,66,76,36),
+  (11,2026,1076,1820),
+  (7,50,92,116),
+  (9,282,4,364),
+  (10,546,620,196),
+  (7,74,84,60),
+  (8,146,124,148),
+  (9,250,164,140),
+  (8,130,140,228),
+  (8,170,116,92),
+  (11,1010,1180,436),
+  (9,218,324,428),
+  (9,226,172,260),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (9,274,252,276),
+  (8,122,36,12),
+  (9,258,268,356)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock68 :
+    ∀ j : Fin certifiedBlock68.length,
+      rowValid (2177+j.val) (certifiedBlock68.get j) := by
+  decide +kernel
+
+private theorem block68 (m : ℕ) (hl : 2177 ≤ m) (hr : m ≤ 2208) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock68.length := ⟨m-2177, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock68 j
+  have he : 2177+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock69 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (9,298,500,476),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (11,1034,1684,508),
+  (12,2002,3388,3924),
+  (7,58,100,76),
+  (7,66,76,36),
+  (9,234,308,28),
+  (7,50,92,116),
+  (10,538,772,620),
+  (9,290,364,452),
+  (7,74,84,60),
+  (8,146,124,148),
+  (11,1018,1444,908),
+  (8,130,140,228),
+  (8,170,116,92),
+  (9,242,412,180),
+  (11,986,68,684),
+  (10,482,940,4),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (12,2066,1532,2068),
+  (8,122,36,12),
+  (10,514,524,612)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock69 :
+    ∀ j : Fin certifiedBlock69.length,
+      rowValid (2209+j.val) (certifiedBlock69.get j) := by
+  decide +kernel
+
+private theorem block69 (m : ℕ) (hl : 2209 ≤ m) (hr : m ≤ 2240) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock69.length := ⟨m-2209, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock69 j
+  have he : 2209+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock70 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (10,554,244,732),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (9,266,404,252),
+  (9,210,60,84),
+  (7,58,100,76),
+  (7,66,76,36),
+  (10,490,564,284),
+  (7,50,92,116),
+  (9,282,4,364),
+  (11,1058,1132,1732),
+  (7,74,84,60),
+  (8,146,124,148),
+  (9,250,164,140),
+  (8,130,140,228),
+  (8,170,116,92),
+  (10,498,668,948),
+  (9,218,324,428),
+  (9,226,172,260),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (9,274,252,276),
+  (8,122,36,12),
+  (9,258,268,356)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock70 :
+    ∀ j : Fin certifiedBlock70.length,
+      rowValid (2241+j.val) (certifiedBlock70.get j) := by
+  decide +kernel
+
+private theorem block70 (m : ℕ) (hl : 2241 ≤ m) (hr : m ≤ 2272) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock70.length := ⟨m-2241, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock70 j
+  have he : 2241+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock71 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (9,298,500,476),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (10,522,148,1020),
+  (10,466,828,340),
+  (7,58,100,76),
+  (7,66,76,36),
+  (9,234,308,28),
+  (7,50,92,116),
+  (11,1050,260,1132),
+  (9,290,364,452),
+  (7,74,84,60),
+  (8,146,124,148),
+  (10,506,932,396),
+  (8,130,140,228),
+  (8,170,116,92),
+  (9,242,412,180),
+  (10,474,580,172),
+  (12,4066,2476,2564),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (10,530,1020,532),
+  (8,122,36,12),
+  (12,2050,2060,2148)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock71 :
+    ∀ j : Fin certifiedBlock71.length,
+      rowValid (2273+j.val) (certifiedBlock71.get j) := by
+  decide +kernel
+
+private theorem block71 (m : ℕ) (hl : 2273 ≤ m) (hr : m ≤ 2304) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock71.length := ⟨m-2273, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock71 j
+  have he : 2273+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock72 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (12,2090,3828,3292),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (9,266,404,252),
+  (9,210,60,84),
+  (7,58,100,76),
+  (7,66,76,36),
+  (11,1002,52,796),
+  (7,50,92,116),
+  (9,282,4,364),
+  (10,546,620,196),
+  (7,74,84,60),
+  (8,146,124,148),
+  (9,250,164,140),
+  (8,130,140,228),
+  (8,170,116,92),
+  (12,2034,156,3508),
+  (9,218,324,428),
+  (9,226,172,260),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (9,274,252,276),
+  (8,122,36,12),
+  (9,258,268,356)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock72 :
+    ∀ j : Fin certifiedBlock72.length,
+      rowValid (2305+j.val) (certifiedBlock72.get j) := by
+  decide +kernel
+
+private theorem block72 (m : ℕ) (hl : 2305 ≤ m) (hr : m ≤ 2336) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock72.length := ⟨m-2305, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock72 j
+  have he : 2305+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock73 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (9,298,500,476),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (12,10,2708,1532),
+  (11,978,316,852),
+  (7,58,100,76),
+  (7,66,76,36),
+  (9,234,308,28),
+  (7,50,92,116),
+  (10,538,772,620),
+  (9,290,364,452),
+  (7,74,84,60),
+  (8,146,124,148),
+  (12,2042,2468,1932),
+  (8,130,140,228),
+  (8,170,116,92),
+  (9,242,412,180),
+  (11,2010,1092,1708),
+  (10,482,940,4),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (11,1042,508,1044),
+  (8,122,36,12),
+  (10,514,524,612)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock73 :
+    ∀ j : Fin certifiedBlock73.length,
+      rowValid (2337+j.val) (certifiedBlock73.get j) := by
+  decide +kernel
+
+private theorem block73 (m : ℕ) (hl : 2337 ≤ m) (hr : m ≤ 2368) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock73.length := ⟨m-2337, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock73 j
+  have he : 2337+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock74 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (10,554,244,732),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (9,266,404,252),
+  (9,210,60,84),
+  (7,58,100,76),
+  (7,66,76,36),
+  (10,490,564,284),
+  (7,50,92,116),
+  (9,282,4,364),
+  (12,2082,2156,708),
+  (7,74,84,60),
+  (8,146,124,148),
+  (9,250,164,140),
+  (8,130,140,228),
+  (8,170,116,92),
+  (10,498,668,948),
+  (9,218,324,428),
+  (9,226,172,260),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (9,274,252,276),
+  (8,122,36,12),
+  (9,258,268,356)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock74 :
+    ∀ j : Fin certifiedBlock74.length,
+      rowValid (2369+j.val) (certifiedBlock74.get j) := by
+  decide +kernel
+
+private theorem block74 (m : ℕ) (hl : 2369 ≤ m) (hr : m ≤ 2400) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock74.length := ⟨m-2369, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock74 j
+  have he : 2369+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock75 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (9,298,500,476),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (10,522,148,1020),
+  (10,466,828,340),
+  (7,58,100,76),
+  (7,66,76,36),
+  (9,234,308,28),
+  (7,50,92,116),
+  (13,4122,3332,4204),
+  (9,290,364,452),
+  (7,74,84,60),
+  (8,146,124,148),
+  (10,506,932,396),
+  (8,130,140,228),
+  (8,170,116,92),
+  (9,242,412,180),
+  (10,474,580,172),
+  (11,994,1452,1540),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (10,530,1020,532),
+  (8,122,36,12),
+  (11,1026,1036,1124)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock75 :
+    ∀ j : Fin certifiedBlock75.length,
+      rowValid (2401+j.val) (certifiedBlock75.get j) := by
+  decide +kernel
+
+private theorem block75 (m : ℕ) (hl : 2401 ≤ m) (hr : m ≤ 2432) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock75.length := ⟨m-2401, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock75 j
+  have he : 2401+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock76 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (11,1066,756,220),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (9,266,404,252),
+  (9,210,60,84),
+  (7,58,100,76),
+  (7,66,76,36),
+  (11,2026,1076,1820),
+  (7,50,92,116),
+  (9,282,4,364),
+  (10,546,620,196),
+  (7,74,84,60),
+  (8,146,124,148),
+  (9,250,164,140),
+  (8,130,140,228),
+  (8,170,116,92),
+  (11,1010,1180,436),
+  (9,218,324,428),
+  (9,226,172,260),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (9,274,252,276),
+  (8,122,36,12),
+  (9,258,268,356)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock76 :
+    ∀ j : Fin certifiedBlock76.length,
+      rowValid (2433+j.val) (certifiedBlock76.get j) := by
+  decide +kernel
+
+private theorem block76 (m : ℕ) (hl : 2433 ≤ m) (hr : m ≤ 2464) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock76.length := ⟨m-2433, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock76 j
+  have he : 2433+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock77 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (9,298,500,476),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (11,1034,1684,508),
+  (12,4050,1340,1876),
+  (7,58,100,76),
+  (7,66,76,36),
+  (9,234,308,28),
+  (7,50,92,116),
+  (10,538,772,620),
+  (9,290,364,452),
+  (7,74,84,60),
+  (8,146,124,148),
+  (11,1018,1444,908),
+  (8,130,140,228),
+  (8,170,116,92),
+  (9,242,412,180),
+  (11,986,68,684),
+  (10,482,940,4),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (13,4114,7676,4116),
+  (8,122,36,12),
+  (10,514,524,612)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock77 :
+    ∀ j : Fin certifiedBlock77.length,
+      rowValid (2465+j.val) (certifiedBlock77.get j) := by
+  decide +kernel
+
+private theorem block77 (m : ℕ) (hl : 2465 ≤ m) (hr : m ≤ 2496) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock77.length := ⟨m-2465, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock77 j
+  have he : 2465+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock78 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (10,554,244,732),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (9,266,404,252),
+  (9,210,60,84),
+  (7,58,100,76),
+  (7,66,76,36),
+  (10,490,564,284),
+  (7,50,92,116),
+  (9,282,4,364),
+  (11,1058,1132,1732),
+  (7,74,84,60),
+  (8,146,124,148),
+  (9,250,164,140),
+  (8,130,140,228),
+  (8,170,116,92),
+  (10,498,668,948),
+  (9,218,324,428),
+  (9,226,172,260),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (9,274,252,276),
+  (8,122,36,12),
+  (9,258,268,356)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock78 :
+    ∀ j : Fin certifiedBlock78.length,
+      rowValid (2497+j.val) (certifiedBlock78.get j) := by
+  decide +kernel
+
+private theorem block78 (m : ℕ) (hl : 2497 ≤ m) (hr : m ≤ 2528) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock78.length := ⟨m-2497, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock78 j
+  have he : 2497+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock79 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (9,298,500,476),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (10,522,148,1020),
+  (10,466,828,340),
+  (7,58,100,76),
+  (7,66,76,36),
+  (9,234,308,28),
+  (7,50,92,116),
+  (11,1050,260,1132),
+  (9,290,364,452),
+  (7,74,84,60),
+  (8,146,124,148),
+  (10,506,932,396),
+  (8,130,140,228),
+  (8,170,116,92),
+  (9,242,412,180),
+  (10,474,580,172),
+  (12,2018,428,516),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (10,530,1020,532),
+  (8,122,36,12),
+  (13,4098,4108,4196)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock79 :
+    ∀ j : Fin certifiedBlock79.length,
+      rowValid (2529+j.val) (certifiedBlock79.get j) := by
+  decide +kernel
+
+private theorem block79 (m : ℕ) (hl : 2529 ≤ m) (hr : m ≤ 2560) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock79.length := ⟨m-2529, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock79 j
+  have he : 2529+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock80 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (12,42,1780,1244),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (9,266,404,252),
+  (9,210,60,84),
+  (7,58,100,76),
+  (7,66,76,36),
+  (11,1002,52,796),
+  (7,50,92,116),
+  (9,282,4,364),
+  (10,546,620,196),
+  (7,74,84,60),
+  (8,146,124,148),
+  (9,250,164,140),
+  (8,130,140,228),
+  (8,170,116,92),
+  (12,4082,2204,1460),
+  (9,218,324,428),
+  (9,226,172,260),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (9,274,252,276),
+  (8,122,36,12),
+  (9,258,268,356)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock80 :
+    ∀ j : Fin certifiedBlock80.length,
+      rowValid (2561+j.val) (certifiedBlock80.get j) := by
+  decide +kernel
+
+private theorem block80 (m : ℕ) (hl : 2561 ≤ m) (hr : m ≤ 2592) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock80.length := ⟨m-2561, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock80 j
+  have he : 2561+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock81 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (9,298,500,476),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (12,2058,660,3580),
+  (11,978,316,852),
+  (7,58,100,76),
+  (7,66,76,36),
+  (9,234,308,28),
+  (7,50,92,116),
+  (10,538,772,620),
+  (9,290,364,452),
+  (7,74,84,60),
+  (8,146,124,148),
+  (13,4090,420,3980),
+  (8,130,140,228),
+  (8,170,116,92),
+  (9,242,412,180),
+  (11,2010,1092,1708),
+  (10,482,940,4),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (11,1042,508,1044),
+  (8,122,36,12),
+  (10,514,524,612)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock81 :
+    ∀ j : Fin certifiedBlock81.length,
+      rowValid (2593+j.val) (certifiedBlock81.get j) := by
+  decide +kernel
+
+private theorem block81 (m : ℕ) (hl : 2593 ≤ m) (hr : m ≤ 2624) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock81.length := ⟨m-2593, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock81 j
+  have he : 2593+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock82 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (10,554,244,732),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (9,266,404,252),
+  (9,210,60,84),
+  (7,58,100,76),
+  (7,66,76,36),
+  (10,490,564,284),
+  (7,50,92,116),
+  (9,282,4,364),
+  (13,34,4204,2756),
+  (7,74,84,60),
+  (8,146,124,148),
+  (9,250,164,140),
+  (8,130,140,228),
+  (8,170,116,92),
+  (10,498,668,948),
+  (9,218,324,428),
+  (9,226,172,260),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (9,274,252,276),
+  (8,122,36,12),
+  (9,258,268,356)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock82 :
+    ∀ j : Fin certifiedBlock82.length,
+      rowValid (2625+j.val) (certifiedBlock82.get j) := by
+  decide +kernel
+
+private theorem block82 (m : ℕ) (hl : 2625 ≤ m) (hr : m ≤ 2656) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock82.length := ⟨m-2625, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock82 j
+  have he : 2625+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock83 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (9,298,500,476),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (10,522,148,1020),
+  (10,466,828,340),
+  (7,58,100,76),
+  (7,66,76,36),
+  (9,234,308,28),
+  (7,50,92,116),
+  (12,2074,1284,2156),
+  (9,290,364,452),
+  (7,74,84,60),
+  (8,146,124,148),
+  (10,506,932,396),
+  (8,130,140,228),
+  (8,170,116,92),
+  (9,242,412,180),
+  (10,474,580,172),
+  (11,994,1452,1540),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (10,530,1020,532),
+  (8,122,36,12),
+  (11,1026,1036,1124)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock83 :
+    ∀ j : Fin certifiedBlock83.length,
+      rowValid (2657+j.val) (certifiedBlock83.get j) := by
+  decide +kernel
+
+private theorem block83 (m : ℕ) (hl : 2657 ≤ m) (hr : m ≤ 2688) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock83.length := ⟨m-2657, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock83 j
+  have he : 2657+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock84 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (11,1066,756,220),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (9,266,404,252),
+  (9,210,60,84),
+  (7,58,100,76),
+  (7,66,76,36),
+  (11,2026,1076,1820),
+  (7,50,92,116),
+  (9,282,4,364),
+  (10,546,620,196),
+  (7,74,84,60),
+  (8,146,124,148),
+  (9,250,164,140),
+  (8,130,140,228),
+  (8,170,116,92),
+  (11,1010,1180,436),
+  (9,218,324,428),
+  (9,226,172,260),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (9,274,252,276),
+  (8,122,36,12),
+  (9,258,268,356)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock84 :
+    ∀ j : Fin certifiedBlock84.length,
+      rowValid (2689+j.val) (certifiedBlock84.get j) := by
+  decide +kernel
+
+private theorem block84 (m : ℕ) (hl : 2689 ≤ m) (hr : m ≤ 2720) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock84.length := ⟨m-2689, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock84 j
+  have he : 2689+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock85 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (9,298,500,476),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (11,1034,1684,508),
+  (12,2002,3388,3924),
+  (7,58,100,76),
+  (7,66,76,36),
+  (9,234,308,28),
+  (7,50,92,116),
+  (10,538,772,620),
+  (9,290,364,452),
+  (7,74,84,60),
+  (8,146,124,148),
+  (11,1018,1444,908),
+  (8,130,140,228),
+  (8,170,116,92),
+  (9,242,412,180),
+  (11,986,68,684),
+  (10,482,940,4),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (12,2066,1532,2068),
+  (8,122,36,12),
+  (10,514,524,612)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock85 :
+    ∀ j : Fin certifiedBlock85.length,
+      rowValid (2721+j.val) (certifiedBlock85.get j) := by
+  decide +kernel
+
+private theorem block85 (m : ℕ) (hl : 2721 ≤ m) (hr : m ≤ 2752) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock85.length := ⟨m-2721, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock85 j
+  have he : 2721+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock86 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (10,554,244,732),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (9,266,404,252),
+  (9,210,60,84),
+  (7,58,100,76),
+  (7,66,76,36),
+  (10,490,564,284),
+  (7,50,92,116),
+  (9,282,4,364),
+  (11,1058,1132,1732),
+  (7,74,84,60),
+  (8,146,124,148),
+  (9,250,164,140),
+  (8,130,140,228),
+  (8,170,116,92),
+  (10,498,668,948),
+  (9,218,324,428),
+  (9,226,172,260),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (9,274,252,276),
+  (8,122,36,12),
+  (9,258,268,356)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock86 :
+    ∀ j : Fin certifiedBlock86.length,
+      rowValid (2753+j.val) (certifiedBlock86.get j) := by
+  decide +kernel
+
+private theorem block86 (m : ℕ) (hl : 2753 ≤ m) (hr : m ≤ 2784) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock86.length := ⟨m-2753, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock86 j
+  have he : 2753+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock87 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (9,298,500,476),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (10,522,148,1020),
+  (10,466,828,340),
+  (7,58,100,76),
+  (7,66,76,36),
+  (9,234,308,28),
+  (7,50,92,116),
+  (11,1050,260,1132),
+  (9,290,364,452),
+  (7,74,84,60),
+  (8,146,124,148),
+  (10,506,932,396),
+  (8,130,140,228),
+  (8,170,116,92),
+  (9,242,412,180),
+  (10,474,580,172),
+  (12,4066,2476,2564),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (10,530,1020,532),
+  (8,122,36,12),
+  (12,2050,2060,2148)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock87 :
+    ∀ j : Fin certifiedBlock87.length,
+      rowValid (2785+j.val) (certifiedBlock87.get j) := by
+  decide +kernel
+
+private theorem block87 (m : ℕ) (hl : 2785 ≤ m) (hr : m ≤ 2816) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock87.length := ⟨m-2785, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock87 j
+  have he : 2785+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock88 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (12,2090,3828,3292),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (9,266,404,252),
+  (9,210,60,84),
+  (7,58,100,76),
+  (7,66,76,36),
+  (11,1002,52,796),
+  (7,50,92,116),
+  (9,282,4,364),
+  (10,546,620,196),
+  (7,74,84,60),
+  (8,146,124,148),
+  (9,250,164,140),
+  (8,130,140,228),
+  (8,170,116,92),
+  (12,2034,156,3508),
+  (9,218,324,428),
+  (9,226,172,260),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (9,274,252,276),
+  (8,122,36,12),
+  (9,258,268,356)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock88 :
+    ∀ j : Fin certifiedBlock88.length,
+      rowValid (2817+j.val) (certifiedBlock88.get j) := by
+  decide +kernel
+
+private theorem block88 (m : ℕ) (hl : 2817 ≤ m) (hr : m ≤ 2848) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock88.length := ⟨m-2817, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock88 j
+  have he : 2817+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock89 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (9,298,500,476),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (12,10,2708,1532),
+  (11,978,316,852),
+  (7,58,100,76),
+  (7,66,76,36),
+  (9,234,308,28),
+  (7,50,92,116),
+  (10,538,772,620),
+  (9,290,364,452),
+  (7,74,84,60),
+  (8,146,124,148),
+  (12,2042,2468,1932),
+  (8,130,140,228),
+  (8,170,116,92),
+  (9,242,412,180),
+  (11,2010,1092,1708),
+  (10,482,940,4),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (11,1042,508,1044),
+  (8,122,36,12),
+  (10,514,524,612)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock89 :
+    ∀ j : Fin certifiedBlock89.length,
+      rowValid (2849+j.val) (certifiedBlock89.get j) := by
+  decide +kernel
+
+private theorem block89 (m : ℕ) (hl : 2849 ≤ m) (hr : m ≤ 2880) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock89.length := ⟨m-2849, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock89 j
+  have he : 2849+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock90 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (10,554,244,732),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (9,266,404,252),
+  (9,210,60,84),
+  (7,58,100,76),
+  (7,66,76,36),
+  (10,490,564,284),
+  (7,50,92,116),
+  (9,282,4,364),
+  (12,2082,2156,708),
+  (7,74,84,60),
+  (8,146,124,148),
+  (9,250,164,140),
+  (8,130,140,228),
+  (8,170,116,92),
+  (10,498,668,948),
+  (9,218,324,428),
+  (9,226,172,260),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (9,274,252,276),
+  (8,122,36,12),
+  (9,258,268,356)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock90 :
+    ∀ j : Fin certifiedBlock90.length,
+      rowValid (2881+j.val) (certifiedBlock90.get j) := by
+  decide +kernel
+
+private theorem block90 (m : ℕ) (hl : 2881 ≤ m) (hr : m ≤ 2912) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock90.length := ⟨m-2881, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock90 j
+  have he : 2881+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock91 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (9,298,500,476),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (10,522,148,1020),
+  (10,466,828,340),
+  (7,58,100,76),
+  (7,66,76,36),
+  (9,234,308,28),
+  (7,50,92,116),
+  (13,26,7428,108),
+  (9,290,364,452),
+  (7,74,84,60),
+  (8,146,124,148),
+  (10,506,932,396),
+  (8,130,140,228),
+  (8,170,116,92),
+  (9,242,412,180),
+  (10,474,580,172),
+  (11,994,1452,1540),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (10,530,1020,532),
+  (8,122,36,12),
+  (11,1026,1036,1124)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock91 :
+    ∀ j : Fin certifiedBlock91.length,
+      rowValid (2913+j.val) (certifiedBlock91.get j) := by
+  decide +kernel
+
+private theorem block91 (m : ℕ) (hl : 2913 ≤ m) (hr : m ≤ 2944) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock91.length := ⟨m-2913, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock91 j
+  have he : 2913+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock92 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (11,1066,756,220),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (9,266,404,252),
+  (9,210,60,84),
+  (7,58,100,76),
+  (7,66,76,36),
+  (11,2026,1076,1820),
+  (7,50,92,116),
+  (9,282,4,364),
+  (10,546,620,196),
+  (7,74,84,60),
+  (8,146,124,148),
+  (9,250,164,140),
+  (8,130,140,228),
+  (8,170,116,92),
+  (11,1010,1180,436),
+  (9,218,324,428),
+  (9,226,172,260),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (9,274,252,276),
+  (8,122,36,12),
+  (9,258,268,356)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock92 :
+    ∀ j : Fin certifiedBlock92.length,
+      rowValid (2945+j.val) (certifiedBlock92.get j) := by
+  decide +kernel
+
+private theorem block92 (m : ℕ) (hl : 2945 ≤ m) (hr : m ≤ 2976) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock92.length := ⟨m-2945, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock92 j
+  have he : 2945+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock93 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (9,298,500,476),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (11,1034,1684,508),
+  (12,4050,1340,1876),
+  (7,58,100,76),
+  (7,66,76,36),
+  (9,234,308,28),
+  (7,50,92,116),
+  (10,538,772,620),
+  (9,290,364,452),
+  (7,74,84,60),
+  (8,146,124,148),
+  (11,1018,1444,908),
+  (8,130,140,228),
+  (8,170,116,92),
+  (9,242,412,180),
+  (11,986,68,684),
+  (10,482,940,4),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (13,18,3580,20),
+  (8,122,36,12),
+  (10,514,524,612)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock93 :
+    ∀ j : Fin certifiedBlock93.length,
+      rowValid (2977+j.val) (certifiedBlock93.get j) := by
+  decide +kernel
+
+private theorem block93 (m : ℕ) (hl : 2977 ≤ m) (hr : m ≤ 3008) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock93.length := ⟨m-2977, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock93 j
+  have he : 2977+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock94 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (10,554,244,732),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (9,266,404,252),
+  (9,210,60,84),
+  (7,58,100,76),
+  (7,66,76,36),
+  (10,490,564,284),
+  (7,50,92,116),
+  (9,282,4,364),
+  (11,1058,1132,1732),
+  (7,74,84,60),
+  (8,146,124,148),
+  (9,250,164,140),
+  (8,130,140,228),
+  (8,170,116,92),
+  (10,498,668,948),
+  (9,218,324,428),
+  (9,226,172,260),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (9,274,252,276),
+  (8,122,36,12),
+  (9,258,268,356)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock94 :
+    ∀ j : Fin certifiedBlock94.length,
+      rowValid (3009+j.val) (certifiedBlock94.get j) := by
+  decide +kernel
+
+private theorem block94 (m : ℕ) (hl : 3009 ≤ m) (hr : m ≤ 3040) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock94.length := ⟨m-3009, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock94 j
+  have he : 3009+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock95 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (9,298,500,476),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (10,522,148,1020),
+  (10,466,828,340),
+  (7,58,100,76),
+  (7,66,76,36),
+  (9,234,308,28),
+  (7,50,92,116),
+  (11,1050,260,1132),
+  (9,290,364,452),
+  (7,74,84,60),
+  (8,146,124,148),
+  (10,506,932,396),
+  (8,130,140,228),
+  (8,170,116,92),
+  (9,242,412,180),
+  (10,474,580,172),
+  (12,2018,428,516),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (10,530,1020,532),
+  (8,122,36,12),
+  (13,2,12,100)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock95 :
+    ∀ j : Fin certifiedBlock95.length,
+      rowValid (3041+j.val) (certifiedBlock95.get j) := by
+  decide +kernel
+
+private theorem block95 (m : ℕ) (hl : 3041 ≤ m) (hr : m ≤ 3072) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock95.length := ⟨m-3041, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock95 j
+  have he : 3041+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock96 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (12,42,1780,1244),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (9,266,404,252),
+  (9,210,60,84),
+  (7,58,100,76),
+  (7,66,76,36),
+  (11,1002,52,796),
+  (7,50,92,116),
+  (9,282,4,364),
+  (10,546,620,196),
+  (7,74,84,60),
+  (8,146,124,148),
+  (9,250,164,140),
+  (8,130,140,228),
+  (8,170,116,92),
+  (12,4082,2204,1460),
+  (9,218,324,428),
+  (9,226,172,260),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (9,274,252,276),
+  (8,122,36,12),
+  (9,258,268,356)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock96 :
+    ∀ j : Fin certifiedBlock96.length,
+      rowValid (3073+j.val) (certifiedBlock96.get j) := by
+  decide +kernel
+
+private theorem block96 (m : ℕ) (hl : 3073 ≤ m) (hr : m ≤ 3104) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock96.length := ⟨m-3073, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock96 j
+  have he : 3073+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock97 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (9,298,500,476),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (12,2058,660,3580),
+  (11,978,316,852),
+  (7,58,100,76),
+  (7,66,76,36),
+  (9,234,308,28),
+  (7,50,92,116),
+  (10,538,772,620),
+  (9,290,364,452),
+  (7,74,84,60),
+  (8,146,124,148),
+  (13,8186,4516,8076),
+  (8,130,140,228),
+  (8,170,116,92),
+  (9,242,412,180),
+  (11,2010,1092,1708),
+  (10,482,940,4),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (11,1042,508,1044),
+  (8,122,36,12),
+  (10,514,524,612)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock97 :
+    ∀ j : Fin certifiedBlock97.length,
+      rowValid (3105+j.val) (certifiedBlock97.get j) := by
+  decide +kernel
+
+private theorem block97 (m : ℕ) (hl : 3105 ≤ m) (hr : m ≤ 3136) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock97.length := ⟨m-3105, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock97 j
+  have he : 3105+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock98 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (10,554,244,732),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (9,266,404,252),
+  (9,210,60,84),
+  (7,58,100,76),
+  (7,66,76,36),
+  (10,490,564,284),
+  (7,50,92,116),
+  (9,282,4,364),
+  (13,4130,108,6852),
+  (7,74,84,60),
+  (8,146,124,148),
+  (9,250,164,140),
+  (8,130,140,228),
+  (8,170,116,92),
+  (10,498,668,948),
+  (9,218,324,428),
+  (9,226,172,260),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (9,274,252,276),
+  (8,122,36,12),
+  (9,258,268,356)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock98 :
+    ∀ j : Fin certifiedBlock98.length,
+      rowValid (3137+j.val) (certifiedBlock98.get j) := by
+  decide +kernel
+
+private theorem block98 (m : ℕ) (hl : 3137 ≤ m) (hr : m ≤ 3168) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock98.length := ⟨m-3137, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock98 j
+  have he : 3137+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock99 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (9,298,500,476),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (10,522,148,1020),
+  (10,466,828,340),
+  (7,58,100,76),
+  (7,66,76,36),
+  (9,234,308,28),
+  (7,50,92,116),
+  (12,2074,1284,2156),
+  (9,290,364,452),
+  (7,74,84,60),
+  (8,146,124,148),
+  (10,506,932,396),
+  (8,130,140,228),
+  (8,170,116,92),
+  (9,242,412,180),
+  (10,474,580,172),
+  (11,994,1452,1540),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (10,530,1020,532),
+  (8,122,36,12),
+  (11,1026,1036,1124)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock99 :
+    ∀ j : Fin certifiedBlock99.length,
+      rowValid (3169+j.val) (certifiedBlock99.get j) := by
+  decide +kernel
+
+private theorem block99 (m : ℕ) (hl : 3169 ≤ m) (hr : m ≤ 3200) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock99.length := ⟨m-3169, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock99 j
+  have he : 3169+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock100 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (11,1066,756,220),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (9,266,404,252),
+  (9,210,60,84),
+  (7,58,100,76),
+  (7,66,76,36),
+  (11,2026,1076,1820),
+  (7,50,92,116),
+  (9,282,4,364),
+  (10,546,620,196),
+  (7,74,84,60),
+  (8,146,124,148),
+  (9,250,164,140),
+  (8,130,140,228),
+  (8,170,116,92),
+  (11,1010,1180,436),
+  (9,218,324,428),
+  (9,226,172,260),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (9,274,252,276),
+  (8,122,36,12),
+  (9,258,268,356)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock100 :
+    ∀ j : Fin certifiedBlock100.length,
+      rowValid (3201+j.val) (certifiedBlock100.get j) := by
+  decide +kernel
+
+private theorem block100 (m : ℕ) (hl : 3201 ≤ m) (hr : m ≤ 3232) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock100.length := ⟨m-3201, by
+    change _ < 32
+    omega⟩
+  have h := checkBlock100 j
+  have he : 3201+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+private def certifiedBlock101 : List (ℕ × ℤ × ℤ × ℤ) := [
+  (9,298,500,476),
+  (8,114,28,52),
+  (8,90,196,44),
+  (8,98,44,132),
+  (11,1034,1684,508),
+  (12,2002,3388,3924),
+  (7,58,100,76),
+  (7,66,76,36),
+  (9,234,308,28),
+  (7,50,92,116),
+  (10,538,772,620),
+  (9,290,364,452),
+  (7,74,84,60),
+  (8,146,124,148),
+  (11,1018,1444,908),
+  (8,130,140,228),
+  (8,170,116,92),
+  (9,242,412,180),
+  (11,986,68,684),
+  (10,482,940,4),
+  (8,138,20,124),
+  (8,82,188,212),
+  (7,58,100,76),
+  (7,66,76,36),
+  (8,106,180,156),
+  (7,50,92,116),
+  (8,154,132,236),
+  (8,162,236,68),
+  (7,74,84,60),
+  (12,2066,1532,2068),
+  (8,122,36,12)]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem checkBlock101 :
+    ∀ j : Fin certifiedBlock101.length,
+      rowValid (3233+j.val) (certifiedBlock101.get j) := by
+  decide +kernel
+
+private theorem block101 (m : ℕ) (hl : 3233 ≤ m) (hr : m ≤ 3263) :
+    ∃ p, rowValid m p := by
+  let j : Fin certifiedBlock101.length := ⟨m-3233, by
+    change _ < 31
+    omega⟩
+  have h := checkBlock101 j
+  have he : 3233+j.val=m := by dsimp [j]; omega
+  rw [he] at h
+  exact ⟨_,h⟩
+
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 20000000 in
+private theorem allRows (m : ℕ) (hl : 1 ≤ m) (hr : m ≤ 3263) :
+    ∃ p, rowValid m p := by
+  by_cases h0 : m ≤ 32
+  · exact block0 m (by omega) h0
+  by_cases h1 : m ≤ 64
+  · exact block1 m (by omega) h1
+  by_cases h2 : m ≤ 96
+  · exact block2 m (by omega) h2
+  by_cases h3 : m ≤ 128
+  · exact block3 m (by omega) h3
+  by_cases h4 : m ≤ 160
+  · exact block4 m (by omega) h4
+  by_cases h5 : m ≤ 192
+  · exact block5 m (by omega) h5
+  by_cases h6 : m ≤ 224
+  · exact block6 m (by omega) h6
+  by_cases h7 : m ≤ 256
+  · exact block7 m (by omega) h7
+  by_cases h8 : m ≤ 288
+  · exact block8 m (by omega) h8
+  by_cases h9 : m ≤ 320
+  · exact block9 m (by omega) h9
+  by_cases h10 : m ≤ 352
+  · exact block10 m (by omega) h10
+  by_cases h11 : m ≤ 384
+  · exact block11 m (by omega) h11
+  by_cases h12 : m ≤ 416
+  · exact block12 m (by omega) h12
+  by_cases h13 : m ≤ 448
+  · exact block13 m (by omega) h13
+  by_cases h14 : m ≤ 480
+  · exact block14 m (by omega) h14
+  by_cases h15 : m ≤ 512
+  · exact block15 m (by omega) h15
+  by_cases h16 : m ≤ 544
+  · exact block16 m (by omega) h16
+  by_cases h17 : m ≤ 576
+  · exact block17 m (by omega) h17
+  by_cases h18 : m ≤ 608
+  · exact block18 m (by omega) h18
+  by_cases h19 : m ≤ 640
+  · exact block19 m (by omega) h19
+  by_cases h20 : m ≤ 672
+  · exact block20 m (by omega) h20
+  by_cases h21 : m ≤ 704
+  · exact block21 m (by omega) h21
+  by_cases h22 : m ≤ 736
+  · exact block22 m (by omega) h22
+  by_cases h23 : m ≤ 768
+  · exact block23 m (by omega) h23
+  by_cases h24 : m ≤ 800
+  · exact block24 m (by omega) h24
+  by_cases h25 : m ≤ 832
+  · exact block25 m (by omega) h25
+  by_cases h26 : m ≤ 864
+  · exact block26 m (by omega) h26
+  by_cases h27 : m ≤ 896
+  · exact block27 m (by omega) h27
+  by_cases h28 : m ≤ 928
+  · exact block28 m (by omega) h28
+  by_cases h29 : m ≤ 960
+  · exact block29 m (by omega) h29
+  by_cases h30 : m ≤ 992
+  · exact block30 m (by omega) h30
+  by_cases h31 : m ≤ 1024
+  · exact block31 m (by omega) h31
+  by_cases h32 : m ≤ 1056
+  · exact block32 m (by omega) h32
+  by_cases h33 : m ≤ 1088
+  · exact block33 m (by omega) h33
+  by_cases h34 : m ≤ 1120
+  · exact block34 m (by omega) h34
+  by_cases h35 : m ≤ 1152
+  · exact block35 m (by omega) h35
+  by_cases h36 : m ≤ 1184
+  · exact block36 m (by omega) h36
+  by_cases h37 : m ≤ 1216
+  · exact block37 m (by omega) h37
+  by_cases h38 : m ≤ 1248
+  · exact block38 m (by omega) h38
+  by_cases h39 : m ≤ 1280
+  · exact block39 m (by omega) h39
+  by_cases h40 : m ≤ 1312
+  · exact block40 m (by omega) h40
+  by_cases h41 : m ≤ 1344
+  · exact block41 m (by omega) h41
+  by_cases h42 : m ≤ 1376
+  · exact block42 m (by omega) h42
+  by_cases h43 : m ≤ 1408
+  · exact block43 m (by omega) h43
+  by_cases h44 : m ≤ 1440
+  · exact block44 m (by omega) h44
+  by_cases h45 : m ≤ 1472
+  · exact block45 m (by omega) h45
+  by_cases h46 : m ≤ 1504
+  · exact block46 m (by omega) h46
+  by_cases h47 : m ≤ 1536
+  · exact block47 m (by omega) h47
+  by_cases h48 : m ≤ 1568
+  · exact block48 m (by omega) h48
+  by_cases h49 : m ≤ 1600
+  · exact block49 m (by omega) h49
+  by_cases h50 : m ≤ 1632
+  · exact block50 m (by omega) h50
+  by_cases h51 : m ≤ 1664
+  · exact block51 m (by omega) h51
+  by_cases h52 : m ≤ 1696
+  · exact block52 m (by omega) h52
+  by_cases h53 : m ≤ 1728
+  · exact block53 m (by omega) h53
+  by_cases h54 : m ≤ 1760
+  · exact block54 m (by omega) h54
+  by_cases h55 : m ≤ 1792
+  · exact block55 m (by omega) h55
+  by_cases h56 : m ≤ 1824
+  · exact block56 m (by omega) h56
+  by_cases h57 : m ≤ 1856
+  · exact block57 m (by omega) h57
+  by_cases h58 : m ≤ 1888
+  · exact block58 m (by omega) h58
+  by_cases h59 : m ≤ 1920
+  · exact block59 m (by omega) h59
+  by_cases h60 : m ≤ 1952
+  · exact block60 m (by omega) h60
+  by_cases h61 : m ≤ 1984
+  · exact block61 m (by omega) h61
+  by_cases h62 : m ≤ 2016
+  · exact block62 m (by omega) h62
+  by_cases h63 : m ≤ 2048
+  · exact block63 m (by omega) h63
+  by_cases h64 : m ≤ 2080
+  · exact block64 m (by omega) h64
+  by_cases h65 : m ≤ 2112
+  · exact block65 m (by omega) h65
+  by_cases h66 : m ≤ 2144
+  · exact block66 m (by omega) h66
+  by_cases h67 : m ≤ 2176
+  · exact block67 m (by omega) h67
+  by_cases h68 : m ≤ 2208
+  · exact block68 m (by omega) h68
+  by_cases h69 : m ≤ 2240
+  · exact block69 m (by omega) h69
+  by_cases h70 : m ≤ 2272
+  · exact block70 m (by omega) h70
+  by_cases h71 : m ≤ 2304
+  · exact block71 m (by omega) h71
+  by_cases h72 : m ≤ 2336
+  · exact block72 m (by omega) h72
+  by_cases h73 : m ≤ 2368
+  · exact block73 m (by omega) h73
+  by_cases h74 : m ≤ 2400
+  · exact block74 m (by omega) h74
+  by_cases h75 : m ≤ 2432
+  · exact block75 m (by omega) h75
+  by_cases h76 : m ≤ 2464
+  · exact block76 m (by omega) h76
+  by_cases h77 : m ≤ 2496
+  · exact block77 m (by omega) h77
+  by_cases h78 : m ≤ 2528
+  · exact block78 m (by omega) h78
+  by_cases h79 : m ≤ 2560
+  · exact block79 m (by omega) h79
+  by_cases h80 : m ≤ 2592
+  · exact block80 m (by omega) h80
+  by_cases h81 : m ≤ 2624
+  · exact block81 m (by omega) h81
+  by_cases h82 : m ≤ 2656
+  · exact block82 m (by omega) h82
+  by_cases h83 : m ≤ 2688
+  · exact block83 m (by omega) h83
+  by_cases h84 : m ≤ 2720
+  · exact block84 m (by omega) h84
+  by_cases h85 : m ≤ 2752
+  · exact block85 m (by omega) h85
+  by_cases h86 : m ≤ 2784
+  · exact block86 m (by omega) h86
+  by_cases h87 : m ≤ 2816
+  · exact block87 m (by omega) h87
+  by_cases h88 : m ≤ 2848
+  · exact block88 m (by omega) h88
+  by_cases h89 : m ≤ 2880
+  · exact block89 m (by omega) h89
+  by_cases h90 : m ≤ 2912
+  · exact block90 m (by omega) h90
+  by_cases h91 : m ≤ 2944
+  · exact block91 m (by omega) h91
+  by_cases h92 : m ≤ 2976
+  · exact block92 m (by omega) h92
+  by_cases h93 : m ≤ 3008
+  · exact block93 m (by omega) h93
+  by_cases h94 : m ≤ 3040
+  · exact block94 m (by omega) h94
+  by_cases h95 : m ≤ 3072
+  · exact block95 m (by omega) h95
+  by_cases h96 : m ≤ 3104
+  · exact block96 m (by omega) h96
+  by_cases h97 : m ≤ 3136
+  · exact block97 m (by omega) h97
+  by_cases h98 : m ≤ 3168
+  · exact block98 m (by omega) h98
+  by_cases h99 : m ≤ 3200
+  · exact block99 m (by omega) h99
+  by_cases h100 : m ≤ 3232
+  · exact block100 m (by omega) h100
+  exact block101 m (by omega) hr
+
+private theorem const_term_large {n : ℕ} (hn : 100 ≤ n) (hn' : n < 26112)
+    {g : ℚ[X]} (hdiv : g ∣ polyQ n) {A : ℤ[X]} (hAm : A.Monic) (hAd : A.natDegree=3)
+    (hAmap : A.map (Int.castRingHom ℚ) = C (g.coeff 0)⁻¹ * g.reverse) :
+    (512:ℤ) < |A.coeff 0| := by
+  have hnR : (n:ℝ) ≤ 26112 := by exact_mod_cast hn'.le
+  have hnR0 : (0:ℝ) ≤ n := by positivity
+  have hLt : 64*1*n < (n+1)^2 := by
+    have hh := Nat.mul_le_mul_right n (show 64 ≤ n by omega)
+    nlinarith
+  have hExp : 16*(n:ℝ)*((n:ℝ)+1) ≤ (1+1/(1:ℝ))^(n+1-n/2) := by
+    norm_num only [div_one,show (1:ℝ)+1 = 2 by norm_num]
+    calc
+      _ ≤ 16*(26112:ℝ)*26113 := by
+        have hh := mul_le_mul hnR (show (n:ℝ)+1 ≤ 26113 by linarith) (by positivity) (by norm_num)
+        nlinarith only [hh]
+      _ ≤ (2:ℝ)^34 := by norm_num
+      _ ≤ _ := pow_le_pow_right₀ (by norm_num) (by omega)
+  have h := (cubic_const_bounds (D:=1) (by decide) (by omega) hLt (by simpa only [Nat.cast_one] using hExp) hdiv hAm hAd hAmap).1
+  have h' : (512:ℝ) < |(A.coeff 0:ℝ)| := by norm_num at h ⊢; exact h
+  exact_mod_cast h'
+
+theorem no_cubic_mod_three {n : ℕ} (hn : 11 ≤ n) (hn' : n < 26112) (hres : n%8=3)
+    {g : ℚ[X]} (hg : g.Monic) (hd : g.natDegree=3) : ¬ g ∣ polyQ n := by
+  intro hdiv
+  have ho : Odd n := Nat.odd_iff.mpr (by omega)
+  obtain ⟨_,A,hAm,hAd,hAmap,hA0,hA1,_⟩ :=
+    cubic_factor_restrictions_strong hn ho hg hd hdiv
+  obtain ⟨U,V,hUV,_,_,_,_,_,_,hUmap⟩ := exists_int_factors_of_rat_dvd n hg hdiv
+  have hA : A = U.reverse := by
+    ext i
+    have hie := congrArg (fun p : ℚ[X] => p.coeff i) (hAmap.trans hUmap.symm)
+    simp only [coeff_map,Int.coe_castRingHom] at hie
+    exact_mod_cast hie
+  let m := n/8
+  have hm : 1 ≤ m := by dsimp [m]; omega
+  have hm' : m ≤ 3263 := by dsimp [m]; omega
+  have hne : 8*m+3=n := by dsimp [m]; omega
+  obtain ⟨⟨bits,a,b,c⟩,hp⟩ := allRows m hm hm'
+  change 0 < bits ∧ (2:ℤ) ∣ a ∧ (2:ℤ) ∣ b ∧ (4:ℤ) ∣ c ∧
+    checkedRemainder (8*m+3) bits a b c ∧ _ at hp
+  obtain ⟨hbits,ha,hb,hc,hr,hex⟩ := hp
+  have hai := (reciprocal_coeffs_even_of_cubic hg hd hdiv hAmap).2
+  have hbi : (2:ℤ) ∣ A.coeff 1 := (by decide : (2:ℤ)∣4).trans (hA1 hres)
+  have hci : (4:ℤ) ∣ A.coeff 0 := by have := constant_congruence _ hA0; omega
+  have hzero (i : Fin 3) : (2:ℤ)^(2*pop m+bits) ∣
+      coordinateSum (8*m+3) (A.coeff 2) (A.coeff 1) (A.coeff 0) i := by
+    rw [hne,zero_of_cubic_factor hUV hA hAm hAd]
+    exact dvd_zero _
+  obtain ⟨hAmod,hBmod,hCmod⟩ := unique_coefficients m hm hai hbi hci ha hb hc
+    bits hzero (checkedRemainder_sound m bits hbits ha hb hc hr)
+  have hsize := cubic_coeff_bounds hAm hAd (fun z hz => reciprocal_root_norm_lt hdiv hAm hAmap z hz)
+  have hba : |A.coeff 2| < (48:ℤ) := by exact_mod_cast hsize.1
+  have hbb : |A.coeff 1| < (768:ℤ) := by exact_mod_cast hsize.2.1
+  have hbc : |A.coeff 0| < (4096:ℤ) := by exact_mod_cast hsize.2.2
+  change (48 ≤ a ∧ a ≤ (2:ℤ)^bits-48) ∨ (768 ≤ b ∧ b ≤ (2:ℤ)^bits-768) ∨
+    (bits=13 ∧ 100 ≤ 8*m+3 ∧ ((0 ≤ c ∧ c ≤ 512) ∨ (7680 ≤ c ∧ c < 8192))) at hex
+  rcases hex with haBad | hbBad | ⟨hprec,hN,hcBad⟩
+  · exact excluded_by_residue_gap (by positivity) hba haBad.1 haBad.2 hAmod
+  · exact excluded_by_residue_gap (by positivity) hbb hbBad.1 hbBad.2 hBmod
+  · rw [hprec] at hCmod
+    rw [hne] at hN
+    have hlarge := const_term_large hN hn' hdiv hAm hAd hAmap
+    obtain ⟨x,hx⟩ := hCmod
+    change A.coeff 0-c = 8192*x at hx
+    have hAb := abs_lt.mp hbc
+    have hsmall : |A.coeff 0| ≤ (512:ℤ) := by
+      apply abs_le.mpr
+      rcases hcBad with h | h
+      · have hx0 : x = 0 := by omega
+        omega
+      · have hx0 : x = -1 := by omega
+        omega
+    omega
+
+end OMA.A115257Cubic.Three
 
 namespace OMA.A115257Cubic
 
 open Polynomial OeisA115257
 
+/-- No monic rational cubic divides the A115257 polynomial of odd degree at least eleven. -/
 theorem no_cubic_any_odd_degree {n : ℕ} (hn : 11 ≤ n) (ho : Odd n)
     {g : ℚ[X]} (hg : g.Monic) (hd : g.natDegree = 3) : ¬ g ∣ polyQ n := by
   intro hdiv
-  have ⟨_,he⟩ := bounded_cubic_cases hn ho hg hd hdiv
-  by_cases hhigh : 26112 ≤ n
-  · exact no_cubic_above_26112 hhigh ho hg hd hdiv
-  by_cases hmid : 12291 ≤ n
-  · rcases he with h3 | h5
-    · exact packed_no_cubic_between_12291_26107 hmid (by omega) h3 hg hd hdiv
-    · exact packed_no_cubic_between_12293_26109 (by omega) (by omega) h5 hg hd hdiv
-  by_cases hmid' : 8195 ≤ n
-  · rcases he with h3 | h5
-    · exact packed_no_cubic_between_8195_12283 hmid' (by omega) h3 hg hd hdiv
-    · exact packed_no_cubic_between_8197_12285 (by omega) (by omega) h5 hg hd hdiv
-  have hindex : ∃ i < 2046, lowDegree i = n := by
-    rcases he with h3 | h5
-    · exact ⟨2*(n/8-1),by omega,by simp [lowDegree]; omega⟩
-    · exact ⟨2*(n/8-1)+1,by omega,by simp [lowDegree]; omega⟩
-  obtain ⟨i,hi,rfl⟩ := hindex
-  exact no_cubic_at_low_index hi hg hd hdiv
+  by_cases hlarge : 26112 ≤ n
+  · exact no_cubic_above_26112 hlarge ho hg hd hdiv
+  obtain ⟨_,hn3 | hn5⟩ := bounded_cubic_cases hn ho hg hd hdiv
+  · exact Three.no_cubic_mod_three hn (by omega) hn3 hg hd hdiv
+  · exact Adic.no_cubic_mod_five hn hn5 hg hd hdiv
 
 end OMA.A115257Cubic
 

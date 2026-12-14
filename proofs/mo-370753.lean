@@ -1,46 +1,8 @@
 import OMAStatements.S_mo_370753
 
-
-private theorem fill : ∀ (m : ℕ) (capacity : Fin m → ℕ) (total : ℕ),
-    total ≤ ∑ i, capacity i →
-    ∃ count : Fin m → ℕ, (∑ i, count i) = total ∧ ∀ i, count i ≤ capacity i := by
-  intro m
-  induction m with
-  | zero =>
-    intro capacity total h
-    simp at h
-    subst total
-    exact ⟨capacity, by simp, fun _ ↦ le_rfl⟩
-  | succ m ih =>
-    intro capacity total h
-    let first := min total (capacity 0)
-    have hrest : total - first ≤ ∑ i : Fin m, capacity i.succ := by
-      rw [Fin.sum_univ_succ] at h
-      dsimp [first]
-      omega
-    obtain ⟨rest, hsum, hcap⟩ := ih (fun i ↦ capacity i.succ) (total - first) hrest
-    refine ⟨Fin.cons first rest, ?_, ?_⟩
-    · rw [Fin.sum_univ_succ]
-      simp only [Fin.cons_zero, Fin.cons_succ, hsum]
-      exact Nat.add_sub_of_le (min_le_left _ _)
-    · intro i
-      refine Fin.cases ?_ (fun j ↦ ?_) i
-      · simp [first]
-      · simpa using hcap j
-
-theorem OMA.solution : type_of% @OMA.S_mo_370753.main := by
-  intro m ants deadline length _
-  constructor
-  · rintro ⟨count, hsum, hbound⟩
-    rw [← hsum]
-    apply Finset.sum_le_sum
-    intro i _
-    by_cases hi : 0 < count i
-    · have := hbound i hi
-      omega
-    · omega
-  · intro h
-    obtain ⟨count, hsum, hcap⟩ := fill m (fun i ↦ deadline + 1 - length i) ants h
-    refine ⟨count, hsum, fun i hi ↦ ?_⟩
-    have := hcap i
-    omega
+-- Forward: termwise bound via gcongr. Backward: Finsupp.exists_le_degree_eq gives
+-- a count below the capacities d + 1 - l i with the required total.
+theorem OMA.solution : type_of% @OMA.S_mo_370753.main := fun m a d l _ =>
+  ⟨by rintro ⟨c, rfl, h⟩; gcongr with i; have := h i; omega,
+   fun h => let ⟨g, hg, e⟩ := (Finsupp.equivFunOnFinite.symm (d + 1 - l ·)).exists_le_degree_eq a (by rwa [Finsupp.degree_eq_sum])
+     ⟨g, g.degree_eq_sum ▸ e, fun i _ => by have := hg i; simp at this; omega⟩⟩

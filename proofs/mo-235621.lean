@@ -1,194 +1,121 @@
 import OMAStatements.S_mo_235621
+import Mathlib
 
-/-!
-# Proof of `mo-235621`: When is the torsion submodule of `V_T` a direct factor?
+open OMA.S_mo_235621
 
-1. **Counterexample in characteristic `0`**: Let `F = ℚ`, `V = ∀ n : ℕ, Fin (n + 1) → ℚ`, and
-   `T : V →ₗ[ℚ] V` be the coordinatewise right shift `(T w) n j = w n (j - 1)` (and `0` at `j = 0`).
-   Then `T^(n+1)` kills the `n`-th block. The vector `v n j = [j = n / 2]` is non-torsion
-   (for any nonzero `p` of degree `r`, `(p(T) v) (2r) (2r) = p.coeff r ≠ 0`), yet for every `k`
-   the vector `v - T^k u_k` (with `u_k n j = [2k ≤ n ∧ j = n/2 - k]`) is supported on `n < 2k`
-   and hence killed by `X^(2k)`. If `V_T = V_T^tors ⊕ C`, writing `v = t + c` forces `c` to be
-   divisible by `X^(n+1)` in `C` for every `n`, so `c n = 0` for all `n`, giving `c = 0` and
-   `v ∈ V_T^tors`, a contradiction.
-2. **Free quotient splits**: If `V_T ⧸ V_T^tors` is a free `F[X]`-module, it is projective, so
-   the quotient map `V_T →ₗ[F[X]] V_T ⧸ V_T^tors` admits an `F[X]`-linear section `s`, and
-   `LinearMap.range s` is a direct complement to `V_T^tors`.
--/
-
-namespace MO235621
-
+namespace Tor235621
 open Polynomial
 
-private abbrev V : Type := ∀ n : ℕ, Fin (n + 1) → ℚ
+def T : (ℕ → ℚ) →ₗ[ℚ] (ℕ → ℚ) where
+  toFun f n := (n : ℚ) * f n
+  map_add' f g := by ext n; simp [mul_add]
+  map_smul' a f := by ext n; simp; ring
 
-private def shiftT : V →ₗ[ℚ] V where
-  toFun w n j := if hj : 0 < j.val then w n ⟨j.val - 1, by omega⟩ else 0
-  map_add' w₁ w₂ := by
-    ext n j
-    dsimp only [Pi.add_apply]
-    split_ifs <;> simp
-  map_smul' c w := by
-    ext n j
-    dsimp only [Pi.smul_apply, RingHom.id_apply]
-    split_ifs <;> simp
+theorem aeval_T (p : ℚ[X]) (f : ℕ → ℚ) (n : ℕ) :
+    (aeval T p) f n = p.eval (n : ℚ) * f n := by
+  induction p using Polynomial.induction_on generalizing f with
+  | C a => simp [Algebra.algebraMap_eq_smul_one]
+  | add p q hp hq => simp [hp, hq, add_mul]
+  | monomial k a h =>
+    have e : (C a * X ^ (k + 1) : ℚ[X]) = (C a * X ^ k) * X := by ring
+    rw [e, map_mul, aeval_X, Module.End.mul_apply, h]
+    simp [T]; ring
 
-private lemma shiftT_pow : ∀ (k : ℕ) (w : V) (n : ℕ) (j : Fin (n + 1)),
-    ((shiftT ^ k) w) n j = if hk : k ≤ j.val then w n ⟨j.val - k, by omega⟩ else 0
-  | 0, w, n, j => by
-    simp [Module.End.one_apply]
-  | k + 1, w, n, j => by
-    rw [pow_succ, Module.End.mul_apply, shiftT_pow k (shiftT w) n j]
-    by_cases hk : k ≤ j.val
-    · rw [dif_pos hk]
-      change (if hj : 0 < j.val - k then w n ⟨j.val - k - 1, by omega⟩ else 0) = _
-      by_cases hk1 : k + 1 ≤ j.val
-      · rw [dif_pos (by omega), dif_pos hk1]
-        congr 1
-      · rw [dif_neg (by omega), dif_neg hk1]
-    · rw [dif_neg hk, dif_neg (by omega)]
+abbrev M := Module.AEval' T
 
-private lemma aeval_shiftT_apply (p : ℚ[X]) (w : V) (n : ℕ) (j : Fin (n + 1)) :
-    ((Polynomial.aeval shiftT p) w) n j =
-      ∑ d ∈ Finset.range (p.natDegree + 1), p.coeff d * ((shiftT ^ d) w) n j := by
-  conv_lhs => rw [Polynomial.as_sum_range_C_mul_X_pow p]
-  rw [map_sum, LinearMap.sum_apply, Finset.sum_apply, Finset.sum_apply]
-  refine Finset.sum_congr rfl fun d _ => ?_
-  rw [map_mul, Polynomial.aeval_C, Polynomial.aeval_X_pow, Module.End.mul_apply,
-    Algebra.algebraMap_eq_smul_one, LinearMap.smul_apply, Module.End.one_apply,
-    Pi.smul_apply, Pi.smul_apply, smul_eq_mul]
+theorem smul_apply (p : ℚ[X]) (f : ℕ → ℚ) (n : ℕ) :
+    (Module.AEval'.of T).symm (p • Module.AEval'.of T f) n = p.eval (n : ℚ) * f n := by
+  rw [← Module.AEval.of_aeval_smul]
+  simp [aeval_T]
 
-private def v0 : V := fun n j => if j.val = n / 2 then 1 else 0
+theorem smul_apply' (p : ℚ[X]) (v : M) (n : ℕ) :
+    (Module.AEval'.of T).symm (p • v) n = p.eval (n : ℚ) * (Module.AEval'.of T).symm v n := by
+  have := smul_apply p ((Module.AEval'.of T).symm v) n
+  simpa using this
 
-private def uVec (k : ℕ) : V :=
-  fun n j => if 2 * k ≤ n ∧ j.val = n / 2 - k then 1 else 0
+theorem not_direct : ¬ TorsionIsDirectFactor T := by
+  rintro ⟨K, hK⟩
+  set t := Submodule.torsion ℚ[X] M with ht
+  set e := Module.AEval'.of T with he
+  have hsup : ∀ v : M, ∃ s ∈ t, ∃ c ∈ K, s + c = v := by
+    intro v
+    have : v ∈ t ⊔ K := by rw [hK.sup_eq_top]; trivial
+    exact Submodule.mem_sup.mp this
+  have hdelta : ∀ m : ℕ, e (Pi.single m 1) ∈ t := by
+    intro m
+    rw [Submodule.mem_torsion_iff]
+    refine ⟨⟨X - C (m : ℚ), mem_nonZeroDivisors_of_ne_zero (X_sub_C_ne_zero _)⟩, ?_⟩
+    apply e.symm.injective
+    ext n
+    rw [Submonoid.mk_smul, smul_apply]
+    by_cases hn : n = m
+    · subst hn; simp
+    · simp [Pi.single_apply, hn]
+  obtain ⟨t0, ht0, c, hc, h1⟩ := hsup (e 1)
+  have key : ∀ m : ℕ, e.symm c m = 0 := by
+    intro m
+    set gm : ℕ → ℚ := fun n => if n = m then 0 else 1 / ((n : ℚ) - m) with hgm
+    have hg : (X - C (m : ℚ)) • e gm = e 1 - e (Pi.single m 1) := by
+      apply e.symm.injective
+      ext n
+      rw [smul_apply]
+      by_cases hn : n = m
+      · subst hn; simp [gm]
+      · have hne : (n : ℚ) - m ≠ 0 := sub_ne_zero.mpr (by exact_mod_cast hn)
+        simp [gm, hn, Pi.single_apply]
+        field_simp
+    obtain ⟨s, hs, c', hc', hsc⟩ := hsup (e gm)
+    have ec' : c' = e gm - s := by rw [← hsc]; abel
+    have ec : c = e 1 - t0 := by rw [← h1]; abel
+    have hmemt : (X - C (m : ℚ)) • c' - c ∈ t := by
+      have : (X - C (m : ℚ)) • c' - c = t0 - e (Pi.single m 1) - (X - C (m : ℚ)) • s := by
+        rw [ec', ec, smul_sub, hg]; abel
+      rw [this]
+      exact t.sub_mem (t.sub_mem ht0 (hdelta m)) (t.smul_mem _ hs)
+    have hmemK : (X - C (m : ℚ)) • c' - c ∈ K := K.sub_mem (K.smul_mem _ hc') hc
+    have h0 : (X - C (m : ℚ)) • c' - c = 0 :=
+      (Submodule.disjoint_def.mp hK.disjoint) _ hmemt hmemK
+    rw [← sub_eq_zero.mp h0, smul_apply']
+    simp
+  have hc0 : c = 0 := e.symm.injective (by ext m; simp [key m])
+  rw [hc0, add_zero] at h1
+  rw [h1] at ht0
+  rw [Submodule.mem_torsion_iff] at ht0
+  obtain ⟨⟨a, ha⟩, hae⟩ := ht0
+  have hroots : ∀ n : ℕ, a.eval (n : ℚ) = 0 := by
+    intro n
+    have := congrArg (fun v => e.symm v n) hae
+    simp only [Submonoid.mk_smul] at this
+    rw [smul_apply'] at this
+    simpa [he] using this
+  have ha0 : a = 0 := by
+    apply Polynomial.eq_zero_of_infinite_isRoot
+    apply Set.infinite_of_injective_forall_mem Nat.cast_injective
+    intro n; exact hroots n
+  exact nonZeroDivisors.coe_ne_zero ⟨a, ha⟩ ha0
 
-private lemma v0_not_torsion :
-    Module.AEval.of ℚ V shiftT v0 ∉ Submodule.torsion ℚ[X] (Module.AEval' shiftT) := by
-  intro hmem
-  rw [Submodule.mem_torsion_iff] at hmem
-  rcases hmem with ⟨⟨p, hp⟩, hzero⟩
-  have hp_ne : p ≠ 0 := nonZeroDivisors.ne_zero hp
-  have haev : (Polynomial.aeval shiftT p) v0 = 0 := by
-    have h := congrArg (Module.AEval.of ℚ V shiftT).symm hzero
-    simpa [Module.AEval.of_symm_smul] using h
-  set r := p.natDegree
-  have heval0 : ((Polynomial.aeval shiftT p) v0) (2 * r) ⟨2 * r, by omega⟩ = 0 := by
-    rw [haev]; rfl
-  rw [aeval_shiftT_apply] at heval0
-  have hsum : (∑ d ∈ Finset.range (r + 1),
-      p.coeff d * ((shiftT ^ d) v0) (2 * r) ⟨2 * r, by omega⟩) = p.coeff r := by
-    rw [Finset.sum_eq_single r]
-    · rw [shiftT_pow, dif_pos (show r ≤ (⟨2 * r, by omega⟩ : Fin (2 * r + 1)).val by dsimp; omega)]
-      simp only [v0]
-      rw [if_pos (by omega), mul_one]
-    · intro d hd hdr
-      have hdl : d < r + 1 := Finset.mem_range.mp hd
-      rw [shiftT_pow, dif_pos (show d ≤ (⟨2 * r, by omega⟩ : Fin (2 * r + 1)).val by dsimp; omega)]
-      simp only [v0]
-      rw [if_neg (by omega), mul_zero]
-    · intro hr
-      exact absurd (Finset.mem_range.mpr (Nat.lt_succ_self r)) hr
-  rw [hsum] at heval0
-  exact (Polynomial.leadingCoeff_ne_zero.mpr hp_ne) heval0
+end Tor235621
 
-private lemma sub_X_pow_mem_torsion (k : ℕ) :
-    Module.AEval.of ℚ V shiftT v0 - (X ^ k : ℚ[X]) • Module.AEval.of ℚ V shiftT (uVec k) ∈
-      Submodule.torsion ℚ[X] (Module.AEval' shiftT) := by
-  rw [Submodule.mem_torsion_iff]
-  refine ⟨⟨(X ^ (2 * k) : ℚ[X]), mem_nonZeroDivisors_of_ne_zero (pow_ne_zero _ Polynomial.X_ne_zero)⟩, ?_⟩
-  apply (Module.AEval.of ℚ V shiftT).symm.injective
-  simp only [Submonoid.mk_smul, map_zero, Module.AEval.of_symm_smul, map_sub,
-    Polynomial.aeval_X_pow, LinearEquiv.symm_apply_apply]
-  change (shiftT ^ (2 * k)) (v0 - (shiftT ^ k) (uVec k)) = 0
-  ext n j
-  rw [shiftT_pow]
-  by_cases h2k : 2 * k ≤ j.val
-  · rw [dif_pos h2k]
-    have h2kn : 2 * k ≤ n := by omega
-    simp only [Pi.sub_apply, v0, shiftT_pow]
-    change (if j.val - 2 * k = n / 2 then (1 : ℚ) else 0) -
-        (if hk : k ≤ j.val - 2 * k then uVec k n ⟨j.val - 2 * k - k, by omega⟩ else 0) = 0
-    have heq : (if hk : k ≤ j.val - 2 * k then uVec k n ⟨j.val - 2 * k - k, by omega⟩ else 0) =
-        (if j.val - 2 * k = n / 2 then (1 : ℚ) else 0) := by
-      by_cases hj : j.val - 2 * k = n / 2
-      · rw [if_pos hj, dif_pos (by omega)]
-        simp only [uVec]
-        rw [if_pos (by omega)]
-      · rw [if_neg hj]
-        by_cases hk : k ≤ j.val - 2 * k
-        · rw [dif_pos hk]
-          simp only [uVec]
-          rw [if_neg (by omega)]
-        · rw [dif_neg hk]
-    rw [heq, sub_self]
-  · rw [dif_neg h2k]
-    rfl
-
-private lemma not_torsionIsDirectFactor_shiftT :
-    ¬ OMA.S_mo_235621.TorsionIsDirectFactor shiftT := by
-  rintro ⟨C, hcompl⟩
-  set x0 : Module.AEval' shiftT := Module.AEval.of ℚ V shiftT v0
-  have htop : x0 ∈ Submodule.torsion ℚ[X] (Module.AEval' shiftT) ⊔ C := by
-    rw [hcompl.sup_eq_top]; trivial
-  obtain ⟨t, ht, c, hc, htc⟩ := Submodule.mem_sup.mp htop
-  have hc_zero : c = 0 := by
-    apply (Module.AEval.of ℚ V shiftT).symm.injective
-    rw [map_zero]
-    funext n j
-    let k : ℕ := n + 1
-    let yk : Module.AEval' shiftT := Module.AEval.of ℚ V shiftT (uVec k)
-    have hytop : yk ∈ Submodule.torsion ℚ[X] (Module.AEval' shiftT) ⊔ C := by
-      rw [hcompl.sup_eq_top]; trivial
-    obtain ⟨t', ht', c', hc', htc'⟩ := Submodule.mem_sup.mp hytop
-    have hdiff_C : c - (X ^ k : ℚ[X]) • c' ∈ C :=
-      C.sub_mem hc (C.smul_mem _ hc')
-    have hdiff_eq : c - (X ^ k : ℚ[X]) • c' =
-        (x0 - (X ^ k : ℚ[X]) • yk) - t + (X ^ k : ℚ[X]) • t' := by
-      rw [← htc, ← htc', smul_add]
-      abel
-    have hdiff_T : c - (X ^ k : ℚ[X]) • c' ∈ Submodule.torsion ℚ[X] (Module.AEval' shiftT) := by
-      rw [hdiff_eq]
-      exact Submodule.add_mem _ (Submodule.sub_mem _ (sub_X_pow_mem_torsion k) ht)
-        (Submodule.smul_mem _ _ ht')
-    have hbot : c - (X ^ k : ℚ[X]) • c' = 0 :=
-      Submodule.disjoint_def.mp hcompl.disjoint _ hdiff_T hdiff_C
-    have hceq : c = (X ^ k : ℚ[X]) • c' := sub_eq_zero.mp hbot
-    rw [hceq, Module.AEval.of_symm_smul, Polynomial.aeval_X_pow]
-    change ((shiftT ^ k) ((Module.AEval.of ℚ V shiftT).symm c')) n j = 0
-    rw [shiftT_pow, dif_neg (by omega)]
-  have hx0_mem : x0 ∈ Submodule.torsion ℚ[X] (Module.AEval' shiftT) := by
-    rw [← htc, hc_zero, add_zero]
-    exact ht
-  exact v0_not_torsion hx0_mem
-
-private lemma torsionIsDirectFactor_of_free_quotient
-    (F V : Type) [Field F] [AddCommGroup V] [Module F V] (T : V →ₗ[F] V)
-    (hfree : Module.Free F[X] (Module.AEval' T ⧸ Submodule.torsion F[X] (Module.AEval' T))) :
-    OMA.S_mo_235621.TorsionIsDirectFactor T := by
-  let M := Module.AEval' T
-  let N : Submodule F[X] M := Submodule.torsion F[X] M
-  have : Module.Free F[X] (M ⧸ N) := hfree
-  obtain ⟨s, hs⟩ := Module.projective_lifting_property N.mkQ LinearMap.id (Submodule.mkQ_surjective N)
-  refine ⟨LinearMap.range s, isCompl_iff.mpr ⟨?_, ?_⟩⟩
+open Polynomial in
+theorem OMA.solution : type_of% @OMA.S_mo_235621.main := by
+  refine ⟨⟨ℚ, ℕ → ℚ, inferInstance, inferInstance, inferInstance, inferInstance, Tor235621.T,
+    Tor235621.not_direct⟩, ?_⟩
+  intro F V _ _ _ T hfree
+  set t := Submodule.torsion F[X] (Module.AEval' T)
+  have : Module.Projective F[X] (Module.AEval' T ⧸ t) := Module.Projective.of_free
+  obtain ⟨h, hh⟩ := Module.projective_lifting_property t.mkQ LinearMap.id t.mkQ_surjective
+  have hq : ∀ y, t.mkQ (h y) = y := fun y => LinearMap.congr_fun hh y
+  refine ⟨LinearMap.range h, ⟨?_, ?_⟩⟩
   · rw [Submodule.disjoint_def]
-    intro x hxN hxC
-    obtain ⟨y, rfl⟩ := hxC
-    have hy0 : y = 0 := by
-      have h1 : N.mkQ (s y) = y := LinearMap.congr_fun hs y
-      have h2 : N.mkQ (s y) = 0 := (Submodule.Quotient.mk_eq_zero N).mpr hxN
-      rw [← h1, h2]
-    rw [hy0, map_zero]
-  · rw [codisjoint_iff, eq_top_iff]
-    intro x _
-    refine Submodule.mem_sup.mpr ⟨x - s (N.mkQ x), ?_, s (N.mkQ x), ⟨N.mkQ x, rfl⟩, sub_add_cancel _ _⟩
-    rw [← Submodule.Quotient.mk_eq_zero N]
-    change N.mkQ (x - s (N.mkQ x)) = 0
-    rw [map_sub, show N.mkQ (s (N.mkQ x)) = N.mkQ x from LinearMap.congr_fun hs (N.mkQ x), sub_self]
-
-end MO235621
-
-theorem OMA.solution : type_of% @OMA.S_mo_235621.main :=
-  ⟨⟨ℚ, MO235621.V, inferInstance, inferInstance, inferInstance, inferInstance, MO235621.shiftT,
-      MO235621.not_torsionIsDirectFactor_shiftT⟩,
-   MO235621.torsionIsDirectFactor_of_free_quotient⟩
+    rintro x hx ⟨y, rfl⟩
+    have : y = 0 := by
+      rw [← hq y]
+      exact (Submodule.Quotient.mk_eq_zero t).mpr hx
+    rw [this, map_zero]
+  · rw [codisjoint_iff, Submodule.eq_top_iff']
+    intro x
+    refine Submodule.mem_sup.mpr ⟨x - h (t.mkQ x), ?_, h (t.mkQ x), ⟨_, rfl⟩, sub_add_cancel _ _⟩
+    rw [← Submodule.Quotient.mk_eq_zero t]
+    have := hq (t.mkQ x)
+    simp only [Submodule.mkQ_apply] at this ⊢
+    rw [Submodule.Quotient.mk_sub, this, sub_self]

@@ -69,14 +69,7 @@ private theorem lower_bound (w : ℝ → ℝ) (b P : ℝ) (hP : 0 < P)
       rw [intervalIntegral.integral_of_le hc.2.le]
       exact setIntegral_le_integral hi (Eventually.of_forall fun _ ↦ abs_nonneg _)
 
-private theorem main : ∀ a b : ℝ, a ≤ b →
-    ¬ ∃ (T : ℝ) (C : ℕ → ℝ), 0 < T ∧ (∀ n, 0 < C n) ∧
-      ∀ᶠ P : ℝ in atTop, ∃ w : ℝ → ℝ,
-        ContDiff ℝ ⊤ w ∧
-        Function.support w ⊆ Set.Icc (a - 1 / P) (b + 1 / P) ∧
-        (∀ x ∈ Set.Icc a b, 1 ≤ w x) ∧
-        (∀ n, Integrable (fun x ↦ |iteratedDeriv n w x|) ∧
-          (∫ x : ℝ, |iteratedDeriv n w x|) ≤ C n * P ^ T) := by
+private theorem main : type_of% @OMA.S_mo_433049.main := by
   intro a b hab h
   obtain ⟨T, C, _, _, h⟩ := h
   obtain ⟨n, hn⟩ := exists_nat_gt T

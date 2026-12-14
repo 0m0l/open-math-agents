@@ -8,18 +8,9 @@ section
 open Finset Real
 open scoped Classical
 namespace PrimeTailWindow
-noncomputable def primes (z w : ℝ) := (Finset.Icc (⌊w^2⌋₊+1) ⌊z⌋₊).filter Nat.Prime
-
-
 noncomputable def ratio (z w : ℝ) := log z/log w
 noncomputable def gap (w : ℝ) (Y : ℕ) (s : Finset ℕ) :=
   log ((Y:ℝ)/(∏ p ∈ s,(p:ℝ)))/log w+2-1/100
-noncomputable def family (z w : ℝ) (Y : ℕ) : Finset (Finset ℕ) :=
-  let e (p : ℕ) := log p/log w
-  (primes z w).powerset.filter fun s => ∀ p ∈ s, let t := s.filter fun q => p ≤ q
-    Even t.card → max (2*e p) (e p+2) ≤ log ((Y:ℝ)/(∏ q ∈ t,(q:ℝ)))/log w+2-1/100
-noncomputable def coefficient (s : Finset ℕ) := |(-1:ℝ)^s.card/(∏ p ∈ s,(p:ℝ))|
-
 end PrimeTailWindow
 end
 section
@@ -27,27 +18,12 @@ open Finset Real
 open scoped Classical
 namespace SprintAudit
 noncomputable def primeExponent (w : ℝ) (p : ℕ) : ℝ := Real.log p / Real.log w
-noncomputable def logTest (w Y : ℝ) (s : Finset ℕ) := ∀ p ∈ s,
-    let A := s.filter (p ≤ ·)
-    let D := ∏ q ∈ A, (q:ℝ)
-    Even A.card → max (2*primeExponent w p) (primeExponent w p+2) ≤ Real.log (Y/D) / Real.log w + 2 - 1/100
-
 theorem cast_suffix (s : Finset ℕ) (p : ℕ) :
     (s.filter (fun q : ℝ => (p:ℝ) ≤ q)) =
       (s.filter (p ≤ ·)).image (fun n : ℕ => (n:ℝ)) := by
   change ((s.sup fun n => ({(n:ℝ)} : Finset ℝ)).filter (fun q => (p:ℝ) ≤ q)) = _
   rw [Finset.sup_eq_biUnion,Finset.biUnion_singleton,Finset.filter_image]
   simp
-
-theorem logTest_real_suffix (w Y : ℝ) (s : Finset ℕ) :
-    logTest w Y s ↔
-      ∀ p ∈ s, let t : Finset ℝ := s.filter fun q => (p:ℝ) ≤ q
-        Even t.card → max (2*primeExponent w p) (primeExponent w p+2) ≤
-          Real.log (Y/(∏ q ∈ t,q))/Real.log w+2-1/100 := by
-  unfold logTest
-  have hinj : Function.Injective (fun n : ℕ => (n:ℝ)) := Nat.cast_injective
-  simp only [cast_suffix, Finset.card_image_of_injective _ hinj, Finset.prod_image hinj.injOn]
-
 
 end SprintAudit
 end
@@ -2346,10 +2322,6 @@ noncomputable def buchstabStage : ℕ → ℝ → ℝ
 
 @[simp] theorem buchstabStage_zero (u : ℝ) : buchstabStage 0 u = 1 := rfl
 
-theorem buchstabStage_succ_eq_one {n : ℕ} {u : ℝ} (hu : u ≤ 2) :
-    buchstabStage (n + 1) u = 1 := by
-  simp [buchstabStage, hu]
-
 theorem buchstabStage_succ_eq_integral {n : ℕ} {u : ℝ} (hu : 2 < u) :
     buchstabStage (n + 1) u =
       1 + ∫ t in 1..u - 1, buchstabStage n t / t := by
@@ -3365,20 +3337,11 @@ theorem deficit_sum (s : ℝ) : lowerDeficit s + upperDeficit s = gap s := by
   unfold lowerDeficit upperDeficit gap
   ring
 
-theorem gap_eq_rho {s : ℝ} (hs : 1 ≤ s) : gap s = sieveA * Dickman.rho (s - 1) / s :=
-  gap_identity sieveA hs
-
 theorem lowerDeficit_continuous : Continuous lowerDeficit :=
   continuous_const.sub (f_continuous sieveA)
 
 theorem upperDeficit_continuousOn : ContinuousOn upperDeficit (Ici 1) :=
   ((F_continuousOn sieveA).mono (by intro s hs; change 0 < s; exact lt_of_lt_of_le zero_lt_one hs)).sub continuousOn_const
-
-theorem gap_continuousOn : ContinuousOn gap (Ici 1) := by
-  have h := lowerDeficit_continuous.continuousOn.add upperDeficit_continuousOn
-  have heq : gap = fun s => lowerDeficit s + upperDeficit s := funext (fun s => (deficit_sum s).symm)
-  rw [heq]
-  exact h
 
 theorem gap_pos {s : ℝ} (hs : 1 ≤ s) : 0 < gap s :=
   LinearSieveFunctions.gap_pos sieveA_pos hs
@@ -3401,15 +3364,6 @@ theorem upperDeficit_mass_deriv {s : ℝ} (hs : 2 < s) :
   · simp only [lowerDeficit]
     ring
 
-theorem gap_mass_deriv {s : ℝ} (hs : 2 < s) :
-    HasDerivAt (fun t => t * gap t) (-gap (s - 1)) s := by
-  convert! (mass_F_hasDerivAt sieveA hs).sub (mass_f_hasDerivAt sieveA hs) using 1
-  · ext t
-    change t * (F sieveA t - f sieveA t) = t * F sieveA t - t * f sieveA t
-    ring
-  · simp only [gap]
-    ring
-
 theorem lowerDeficit_tendsto_zero : Tendsto lowerDeficit atTop (𝓝 0) := by
   convert! normalized_f_tendsto_one.const_sub 1 using 1
   simp
@@ -3417,8 +3371,6 @@ theorem lowerDeficit_tendsto_zero : Tendsto lowerDeficit atTop (𝓝 0) := by
 theorem upperDeficit_tendsto_zero : Tendsto upperDeficit atTop (𝓝 0) := by
   convert! normalized_F_tendsto_one.sub_const 1 using 1
   simp
-
-theorem gap_tendsto_zero : Tendsto gap atTop (𝓝 0) := pair_gap_tendsto_zero sieveA
 
 theorem deficits_pos {s : ℝ} (hs : 1 ≤ s) : 0 < lowerDeficit s ∧ 0 < upperDeficit s := by
   apply PairedDeficitPositivity.paired_pos lowerDeficit_continuous.continuousOn
@@ -3594,96 +3546,6 @@ open Filter Set
 open scoped Topology
 open LinearSieveFunctions BuchstabBridge
 open scoped Classical
-theorem deficit_offsets_pos {δ : ℝ} (hhalf : δ < 1 / 2)
-    (hδA : δ * sieveA < 1) (hδA2 : δ * sieveA < sieveA - 2)
-    {s : ℝ} (hs : 1 ≤ s) :
-    0 < lowerDeficit s - δ * gap s ∧ 0 < upperDeficit s - δ * gap s := by
-  let a : ℝ → ℝ := fun t => lowerDeficit t - δ * gap t
-  let c : ℝ → ℝ := fun t => upperDeficit t - δ * gap t
-  have ha : ContinuousOn a (Ici 1) :=
-    lowerDeficit_continuous.continuousOn.sub (continuousOn_const.mul gap_continuousOn)
-  have hc : ContinuousOn c (Ici 1) :=
-    upperDeficit_continuousOn.sub (continuousOn_const.mul gap_continuousOn)
-  have hginit : ∀ t ∈ Icc 1 2, gap t = sieveA / t := by
-    intro t ht
-    simp only [gap, f_initial sieveA ht.2, sub_zero,
-      F_initial sieveA (s := t) (by linarith [ht.1]) (by linarith [ht.2])]
-  have hai : ∀ t ∈ Icc 1 2, 0 < a t := by
-    intro t ht
-    have ht0 : 0 < t := lt_of_lt_of_le zero_lt_one ht.1
-    have hdiv : δ * sieveA / t < 1 := (div_lt_one ht0).mpr (lt_of_lt_of_le hδA ht.1)
-    dsimp [a, lowerDeficit]
-    rw [f_initial sieveA ht.2, hginit t ht]
-    have heq : δ * (sieveA / t) = δ * sieveA / t := by ring
-    rw [heq]
-    linarith
-  have hci : ∀ t ∈ Icc 1 2, 0 < c t := by
-    intro t ht
-    have ht0 : 0 < t := lt_of_lt_of_le zero_lt_one ht.1
-    have hdiv : 0 < (sieveA - δ * sieveA - t) / t :=
-      div_pos (by linarith [ht.2]) ht0
-    dsimp [c, upperDeficit]
-    rw [F_initial sieveA ht0 (by linarith [ht.2]), hginit t ht]
-    convert! hdiv using 1
-    field_simp
-    ring
-  have hsum : ∀ t, 1 ≤ t → 0 < a t + c t := by
-    intro t ht
-    have heq : a t + c t = (1 - 2 * δ) * gap t := by
-      dsimp [a, c]
-      rw [← deficit_sum t]
-      ring
-    rw [heq]
-    exact mul_pos (by linarith) (gap_pos ht)
-  have hda : ∀ t, 2 < t → HasDerivAt (fun u => u * a u) (-c (t - 1)) t := by
-    intro t ht
-    convert! (lowerDeficit_mass_deriv ht).sub ((gap_mass_deriv ht).const_mul δ) using 1
-    · ext u
-      change u * (lowerDeficit u - δ * gap u) = u * lowerDeficit u - δ * (u * gap u)
-      ring
-    · dsimp [c]
-      ring
-  have hdc : ∀ t, 2 < t → HasDerivAt (fun u => u * c u) (-a (t - 1)) t := by
-    intro t ht
-    convert! (upperDeficit_mass_deriv ht).sub ((gap_mass_deriv ht).const_mul δ) using 1
-    · ext u
-      change u * (upperDeficit u - δ * gap u) = u * upperDeficit u - δ * (u * gap u)
-      ring
-    · dsimp [a]
-      ring
-  have hla : Tendsto a atTop (𝓝 0) := by
-    simpa only [mul_zero, sub_zero] using lowerDeficit_tendsto_zero.sub (gap_tendsto_zero.const_mul δ)
-  have hlc : Tendsto c atTop (𝓝 0) := by
-    simpa only [mul_zero, sub_zero] using upperDeficit_tendsto_zero.sub (gap_tendsto_zero.const_mul δ)
-  exact PairedDeficitPositivity.paired_pos ha hc hai hci hsum hda hdc hla hlc s hs
-
-theorem deficits_uniform_comparison : ∃ δ : ℝ, 0 < δ ∧ δ < 1 / 2 ∧
-    ∀ s : ℝ, 1 ≤ s →
-      δ * gap s < lowerDeficit s ∧ lowerDeficit s < (1 - δ) * gap s ∧
-      δ * gap s < upperDeficit s ∧ upperDeficit s < (1 - δ) * gap s := by
-  let δ : ℝ := min 1 (sieveA - 2) / (4 * sieveA)
-  have hδpos : 0 < δ := div_pos (lt_min zero_lt_one (sub_pos.mpr sieveA_gt_two))
-    (mul_pos (by norm_num) sieveA_pos)
-  have heq : δ * sieveA = min 1 (sieveA - 2) / 4 := by
-    dsimp [δ]
-    field_simp [ne_of_gt sieveA_pos]
-  have hδA : δ * sieveA < 1 := by rw [heq]; linarith [min_le_left (1 : ℝ) (sieveA - 2)]
-  have hδA2 : δ * sieveA < sieveA - 2 := by
-    rw [heq]
-    linarith [min_le_right (1 : ℝ) (sieveA - 2), sieveA_gt_two]
-  have hhalf : δ < 1 / 2 := by nlinarith [sieveA_gt_two]
-  refine ⟨δ, hδpos, hhalf, ?_⟩
-  intro s hs
-  obtain ⟨ha, hc⟩ := deficit_offsets_pos hhalf hδA hδA2 hs
-  have hsum := deficit_sum s
-  constructor
-  · linarith
-  constructor
-  · nlinarith
-  constructor
-  · linarith
-  · nlinarith
-
 end OAI.Erdos970.NumberTheoryLean.NormalizedDeficits
 end
 section
@@ -3952,48 +3814,6 @@ section
 namespace OAI.Erdos970.NumberTheoryLean.GlobalResidualScale
 open ReferenceProductErrorBounds
 open scoped Classical
-noncomputable def powerDecay (M B : ℝ) : ℝ := Real.exp (-M*Real.log B)
-
-theorem powerDecay_pos (M B : ℝ) : 0 < powerDecay M B := Real.exp_pos _
-
-theorem primeError_le_one {c : ℝ} (hc : 0 ≤ c) (w t : ℝ) : primeError c w t ≤ 1 :=
-  Real.exp_le_one_iff.mpr (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr hc) (Real.sqrt_nonneg _))
-
-theorem linear_log_cutoff_saving {c d M : ℝ} (hc : 0 < c) (hd : 0 < d) (hM : 0 < M) :
-    ∃ K : ℝ,1 ≤ K ∧ ∀ B w : ℝ,1 ≤ B → 1 < w → Real.log B ≤ d*Real.log w →
-      primeError c w (K*Real.log B) ≤ powerDecay M B := by
-  let q := M/c
-  let K := 1+d*q^2
-  have hq : 0 < q := div_pos hM hc
-  have hK : 1 ≤ K := by dsimp [K]; exact le_add_of_nonneg_right (mul_nonneg hd.le (sq_nonneg q))
-  have hKpos : 0 < K := zero_lt_one.trans_le hK
-  refine ⟨K,hK,?_⟩
-  intro B w hB hw hcomp
-  have hL : 0 ≤ Real.log B := Real.log_nonneg hB
-  have hW : 0 ≤ Real.log w := (Real.log_pos hw).le
-  have hm := mul_le_mul_of_nonneg_left hcomp (mul_nonneg (sq_nonneg q) hL)
-  have hsquare : (q*Real.log B)^2 ≤ (K*Real.log B)*Real.log w := by
-    dsimp only [K]
-    nlinarith only [hm,mul_nonneg hL hW]
-  have harg : 0 ≤ (K*Real.log B)*Real.log w := by positivity
-  have hsqrt : q*Real.log B ≤ Real.sqrt ((K*Real.log B)*Real.log w) := by
-    nlinarith only [hsquare,Real.sq_sqrt harg,Real.sqrt_nonneg ((K*Real.log B)*Real.log w),mul_nonneg hq.le hL]
-  have hcq : c*q=M := by dsimp [q]; field_simp
-  have hpay : M*Real.log B ≤ c*Real.sqrt ((K*Real.log B)*Real.log w) := by
-    calc
-      _ = c*(q*Real.log B) := by rw [← mul_assoc,hcq]
-      _ ≤ _ := mul_le_mul_of_nonneg_left hsqrt hc.le
-  change Real.exp (-c*Real.sqrt ((K*Real.log B)*Real.log w)) ≤ Real.exp (-M*Real.log B)
-  exact Real.exp_le_exp.mpr (by linarith)
-
-theorem gap_over_linear_cutoff {K L r b : ℝ} (hK : 0 < K) (hL : 0 ≤ L) (hb : 0 < b)
-    (hbK : b ≤ K*L) (hr : L^2/2 ≤ r) : L/(2*K) ≤ r/b := by
-  apply (le_div_iff₀ hb).mpr
-  have hm := mul_le_mul_of_nonneg_left hbK (div_nonneg hL (by positivity : 0 ≤ 2*K))
-  have he : L/(2*K)*(K*L)=L^2/2 := by field_simp
-  rw [he] at hm
-  exact hm.trans hr
-
 end OAI.Erdos970.NumberTheoryLean.GlobalResidualScale
 end
 section
@@ -4508,52 +4328,6 @@ open _root_.Set
 open FinitePathGeometry LinearSieveFunctions BuchstabBridge NormalizedDeficits DerivativeWeights
 open ReferenceBenchmarkDecay ReferenceDifferentiation ReferenceCancellation ReferenceWeightDomination ReferenceDeviationMonotonicity
 open scoped Classical
-theorem even_parent_deficit_antitone : AntitoneOn (fun s => 1-parentBenchmark .even s) (Ioi 1) := by
-  have hd : ∀ s : ℝ,1 < s → HasDerivAt (parentBenchmark .even)
-      ((benchmark .odd (s-1)-parentBenchmark .even s)/s) s := by
-    intro s hs
-    exact hasDerivAt_of_mass (by linarith) (parent_mass_derivative .even hs)
-  apply antitoneOn_of_deriv_nonpos (convex_Ioi 1)
-  · intro s hs
-    exact ((hd s hs).const_sub 1).continuousAt.continuousWithinAt
-  · intro s hs
-    rw [interior_Ioi] at hs
-    exact ((hd s hs).const_sub 1).differentiableAt.differentiableWithinAt
-  · intro s hs
-    rw [interior_Ioi] at hs
-    change 1 < s at hs
-    rw [((hd s hs).const_sub 1).deriv]
-    have hu := upper_deficit_pos_positive (s:=s-1) (by linarith)
-    have he := even_parent_le_one hs
-    have hnum : 0 ≤ benchmark .odd (s-1)-parentBenchmark .even s := by
-      change 0 < F sieveA (s-1)-1 at hu
-      change 0 ≤ F sieveA (s-1)-parentBenchmark .even s
-      linarith
-    exact neg_nonpos.mpr (div_nonneg hnum (by linarith))
-
-theorem parent_absolute_antitone (i : Side) {s t : ℝ} (hs : ParentDomain i s) (hst : s ≤ t) :
-    |parentBenchmark i t-1| ≤ |parentBenchmark i s-1| := by
-  cases i with
-  | even =>
-    change 1 < s at hs
-    rw [even_parent_abs (hs.trans_le hst),even_parent_abs hs]
-    exact even_parent_deficit_antitone hs (hs.trans_le hst) hst
-  | odd => exact benchmark_absolute_antitone .odd hs hst
-
-theorem interval_deviations_bound (i : Side) {r a b x : ℝ} (ha : 2 ≤ a) (hab : a ≤ b)
-    (hs : Valid i (r/b)) (hx : x ∈ Icc a b) :
-    |parentBenchmark i (r/a)-1|+|parentBenchmark i (r/b)-1|+
-      |benchmark i.flip (r/x-1)-1| ≤ 4*weight i (r/b) := by
-  have hb : 2 ≤ b := ha.trans hab
-  have hd := valid_parent_domain hs
-  have hr := positive_gap_of_parent_domain i (by linarith : 0 < b) hd
-  have hrat : r/b ≤ r/a := div_le_div_of_nonneg_left hr.le (by linarith) hab
-  have hleft := parent_absolute_antitone i hd hrat
-  have hmono := prospective_absolute_monotone i (u:=2) le_rfl hb hd
-  have hnext := hmono ⟨ha.trans hx.1,hx.2⟩ ⟨hb,le_rfl⟩ hx.2
-  have hsum := source_deviation_sum hs
-  linarith [abs_nonneg (benchmark i.flip (r/b-1)-1)]
-
 end OAI.Erdos970.NumberTheoryLean.ReferenceParentMonotonicity
 end
 section
@@ -4580,30 +4354,6 @@ open ReferenceBenchmarkDecay ReferenceDifferentiation ReferenceCancellation Refe
 open ReferenceMertens ReferenceResidualErrors ReferenceIntervalCutoff
 open ErdosPrimeInputs.HarmonicPrimeMeasure
 open scoped Classical
-theorem continuous_interval_cancellation (i : Side) {r a b : ℝ} (ha : 2 ≤ a) (hab : a ≤ b)
-    (hs : ParentDomain i (r/b)) :
-    (parentBenchmark i (r/a)-1)/a-(parentBenchmark i (r/b)-1)/b-
-      (∫ x in a..b,(benchmark i.flip (r/x-1)-1)/x^2)=0 := by
-  have hb : 2 ≤ b := ha.trans hab
-  have hi : IntervalIntegrable (fun x => (benchmark i.flip (r/x-1)-1)/x^2) volume a b := by
-    apply ContinuousOn.intervalIntegrable_of_Icc hab
-    intro x hx
-    exact (prospective_integrand_continuousAt i (by linarith [hx.1])
-      (parent_domain_interval i hb hs ⟨ha.trans hx.1,hx.2⟩)).continuousWithinAt
-  have hd : ∀ x ∈ uIcc a b,HasDerivAt (fun t => (parentBenchmark i (r/t)-1)/t)
-      (-(benchmark i.flip (r/x-1)-1)/x^2) x := by
-    intro x hx
-    rw [uIcc_of_le hab] at hx
-    exact reference_derivative i (by linarith [hx.1]) (parent_domain_interval i hb hs ⟨ha.trans hx.1,hx.2⟩)
-  have hin : IntervalIntegrable (fun x => -(benchmark i.flip (r/x-1)-1)/x^2) volume a b := by
-    convert! hi.neg using 1
-    funext x
-    exact neg_div _ _
-  have h := intervalIntegral.integral_eq_sub_of_hasDerivAt hd hin
-  simp_rw [neg_div] at h
-  rw [intervalIntegral.integral_neg] at h
-  linarith
-
 end OAI.Erdos970.NumberTheoryLean.ReferenceIntervalErrors
 end
 section
@@ -4909,31 +4659,6 @@ open ReferenceSourcePrimeSets ReferenceMertens ReferenceLocalResidual ReferenceH
 open ReferenceBenchmarkDecay ReferenceDifferentiation
 open ErdosPrimeInputs.HarmonicPrimeMeasure
 open scoped Classical
-noncomputable def primeInterval (a b : ℝ) (closed : Bool) : Set ℝ :=
-  {x | a<x ∧ capGuard closed b x}
-
-noncomputable def rebase (z : Node) (a : ℝ) : Node :=
-  {z with ratio := z.gap/a,cutoff := a,closed := true}
-
-theorem primeInterval_orderConnected (a b : ℝ) (closed : Bool) : (primeInterval a b closed).OrdConnected := by
-  cases closed
-  · exact ordConnected_Ioo
-  · exact ordConnected_Ioc
-
-theorem primeInterval_subset (a b : ℝ) (closed : Bool) : primeInterval a b closed ⊆ Icc a b := by
-  intro x hx
-  refine ⟨hx.1.le,?_⟩
-  cases closed
-  · exact hx.2.le
-  · exact hx.2
-
-theorem primeInterval_integral {a b : ℝ} (hab : a ≤ b) (closed : Bool) (F : ℝ → ℝ) :
-    (∫ x in primeInterval a b closed,F x)=∫ x in a..b,F x := by
-  cases closed
-  · change (∫ x in Ioo a b,F x)=_
-    rw [← integral_Ioc_eq_integral_Ioo,intervalIntegral.integral_of_le hab]
-  · exact (intervalIntegral.integral_of_le hab).symm
-
 end OAI.Erdos970.NumberTheoryLean.ReferenceIntervalCutoff
 end
 section
@@ -4971,19 +4696,6 @@ open ReferenceSourcePrimeSets ReferenceMertens ReferenceLocalResidual ReferenceH
 open ReferenceBenchmarkDecay ReferenceDifferentiation
 open ErdosPrimeInputs.HarmonicPrimeMeasure
 open scoped Classical
-theorem rebase_invariants {z : Node} (hs : Valid z.side z.ratio) (hr : 0 < z.gap) (hz : Consistent z)
-    {a : ℝ} (ha : 0 < a) (hab : a ≤ z.cutoff) :
-    Valid (rebase z a).side (rebase z a).ratio ∧ Consistent (rebase z a) := by
-  have hb : 0 < z.cutoff := ha.trans_le hab
-  have hrat := ratio_eq_gap_div_cutoff hs hz hb
-  have hdiv := div_le_div_of_nonneg_left hr.le ha hab
-  rw [← hrat] at hdiv
-  constructor
-  · change Valid z.side (z.gap/a)
-    cases hi : z.side <;> simp only [hi,Valid] at hs ⊢ <;> linarith
-  · change a=z.gap/(z.gap/a)
-    field_simp
-
 end OAI.Erdos970.NumberTheoryLean.ReferenceIntervalCutoff
 end
 section
@@ -5526,77 +5238,6 @@ open ReferenceSourcePrimeSets ReferenceMertens ReferenceLocalResidual ReferenceH
 open ReferenceBenchmarkDecay ReferenceDifferentiation
 open ErdosPrimeInputs.HarmonicPrimeMeasure
 open scoped Classical
-noncomputable def intervalPrimes (w a b : ℝ) (closed : Bool) : Finset ℕ :=
-  (highPrimes w b closed).filter (fun p => a<primeExponent w p)
-
-noncomputable def intervalResidual (w : ℝ) (z : Node) (a : ℝ) : ℝ :=
-  referenceProduct w a true*(parentBenchmark z.side (z.gap/a)-1)-
-    referenceProduct w z.cutoff z.closed*(parentBenchmark z.side z.ratio-1)-
-    ∑ p ∈ intervalPrimes w a z.cutoff z.closed,(p:ℝ)⁻¹*referenceProduct w (primeExponent w p) false*
-      (benchmark z.side.flip (childRatio w z.gap p)-1)
-
-theorem intervalPrimes_eq_filter {w a : ℝ} (hw : 1 < w) (ha : 2 ≤ a) (b : ℝ) (closed : Bool) :
-    intervalPrimes w a b closed=(Nat.primesLE ⌊w^b⌋₊).filter (fun p => primeExponent w p ∈ primeInterval a b closed) := by
-  rw [intervalPrimes,highPrimes_eq_filter hw,Finset.filter_filter]
-  apply Finset.filter_congr
-  intro p _hp
-  simp only [highInterval,primeInterval,Set.mem_ofPred_eq]
-  constructor
-  · rintro ⟨⟨_h2,hcap⟩,haP⟩
-    exact ⟨haP,hcap⟩
-  · rintro ⟨haP,hcap⟩
-    exact ⟨⟨ha.trans_lt haP,hcap⟩,haP⟩
-
-theorem intervalPrime_sum {w a : ℝ} (hw : 1 < w) (ha : 2 ≤ a) (b : ℝ) (closed : Bool) (F : ℕ → ℝ) :
-    (∑ p ∈ intervalPrimes w a b closed,F p)=
-      ∑ p ∈ Nat.primesLE ⌊w^b⌋₊,if primeExponent w p ∈ primeInterval a b closed then F p else 0 := by
-  rw [intervalPrimes_eq_filter hw ha,Finset.sum_filter]
-
-theorem lowerHigh_subset {w a b : ℝ} (hw : 1 < w) (hab : a < b) (closed : Bool) :
-    highPrimes w a true ⊆ highPrimes w b closed := by
-  intro p hp
-  obtain ⟨hpP,h2,ha⟩ := (highPrimes_membership hw a true p).mp hp
-  have ha' : primeExponent w p ≤ a := ha
-  apply (highPrimes_membership hw b closed p).mpr
-  refine ⟨hpP,h2,?_⟩
-  cases closed
-  · exact ha'.trans_lt hab
-  · exact ha'.trans hab.le
-
-theorem highPrimes_split {w a b : ℝ} (hw : 1 < w) (hab : a < b) (closed : Bool) :
-    highPrimes w b closed=highPrimes w a true ∪ intervalPrimes w a b closed := by
-  ext p
-  constructor
-  · intro hp
-    by_cases hx : a<primeExponent w p
-    · exact Finset.mem_union.mpr (Or.inr (Finset.mem_filter.mpr ⟨hp,hx⟩))
-    · obtain ⟨hpP,h2,_hcap⟩ := (highPrimes_membership hw b closed p).mp hp
-      exact Finset.mem_union.mpr (Or.inl ((highPrimes_membership hw a true p).mpr ⟨hpP,h2,le_of_not_gt hx⟩))
-  · intro hp
-    rcases Finset.mem_union.mp hp with hp | hp
-    · exact lowerHigh_subset hw hab closed hp
-    · exact (Finset.mem_filter.mp hp).1
-
-theorem highPrimes_split_disjoint {w a b : ℝ} (hw : 1 < w) (closed : Bool) :
-    Disjoint (highPrimes w a true) (intervalPrimes w a b closed) := by
-  apply Finset.disjoint_left.mpr
-  intro p hp hq
-  have hlow : primeExponent w p ≤ a := ((highPrimes_membership hw a true p).mp hp).2.2
-  have hhigh := (Finset.mem_filter.mp hq).2
-  exact (not_lt_of_ge hlow) hhigh
-
-theorem highPrime_sum_split {w a b : ℝ} (hw : 1 < w) (hab : a < b) (closed : Bool) (F : ℕ → ℝ) :
-    (∑ p ∈ highPrimes w b closed,F p)=
-      (∑ p ∈ highPrimes w a true,F p)+(∑ p ∈ intervalPrimes w a b closed,F p) := by
-  rw [highPrimes_split hw hab,Finset.sum_union (highPrimes_split_disjoint hw closed)]
-
-theorem residual_split {w : ℝ} (hw : 1 < w) (z : Node) {a : ℝ} (hab : a < z.cutoff) :
-    sourceResidual w z=sourceResidual w (rebase z a)+intervalResidual w z a := by
-  unfold sourceResidual intervalResidual
-  simp only [rebase]
-  rw [highPrime_sum_split hw hab z.closed]
-  ring
-
 end OAI.Erdos970.NumberTheoryLean.ReferenceIntervalCutoff
 end
 section
@@ -5607,49 +5248,6 @@ open ReferenceBenchmarkDecay ReferenceDifferentiation ReferenceCancellation Refe
 open ReferenceMertens ReferenceResidualErrors ReferenceIntervalCutoff
 open ErdosPrimeInputs.HarmonicPrimeMeasure
 open scoped Classical
-noncomputable def lowerProductError (w : ℝ) (z : Node) (a : ℝ) : ℝ :=
-  (referenceProduct w a true-normalization w/a)*(parentBenchmark z.side (z.gap/a)-1)
-
-noncomputable def intervalPrimeError (w : ℝ) (z : Node) (a : ℝ) : ℝ :=
-  ∑ p ∈ intervalPrimes w a z.cutoff z.closed,(p:ℝ)⁻¹*
-    (referenceProduct w (primeExponent w p) false-normalization w/primeExponent w p)*
-    (benchmark z.side.flip (childRatio w z.gap p)-1)
-
-noncomputable def intervalQuadratureError (w : ℝ) (z : Node) (a : ℝ) : ℝ :=
-  (∑ p ∈ intervalPrimes w a z.cutoff z.closed,(p:ℝ)⁻¹*
-    (benchmark z.side.flip (childRatio w z.gap p)-1)/primeExponent w p)-
-  ∫ x in primeInterval a z.cutoff z.closed,(benchmark z.side.flip (z.gap/x-1)-1)/x^2
-
-theorem normalized_interval_zero (w : ℝ) {z : Node} (hs : Valid z.side z.ratio) (hz : Consistent z)
-    {a : ℝ} (ha : 2 ≤ a) (hab : a ≤ z.cutoff) :
-    (normalization w/a)*(parentBenchmark z.side (z.gap/a)-1)-
-      (normalization w/z.cutoff)*(parentBenchmark z.side z.ratio-1)-
-      normalization w*(∫ x in primeInterval a z.cutoff z.closed,(benchmark z.side.flip (z.gap/x-1)-1)/x^2)=0 := by
-  have hr := ratio_eq_gap_div_cutoff hs hz (by linarith)
-  have hd : ParentDomain z.side (z.gap/z.cutoff) := by rw [← hr]; exact valid_parent_domain hs
-  have hc := continuous_interval_cancellation z.side ha hab hd
-  rw [← hr] at hc
-  rw [primeInterval_integral hab]
-  have hm := congrArg (fun t : ℝ => normalization w*t) hc
-  convert! hm using 1 <;> ring
-
-theorem interval_error_identity (w : ℝ) {z : Node} (hs : Valid z.side z.ratio) (hz : Consistent z)
-    {a : ℝ} (ha : 2 ≤ a) (hab : a ≤ z.cutoff) :
-    intervalResidual w z a=lowerProductError w z a-parentProductError w z-intervalPrimeError w z a-
-      normalization w*intervalQuadratureError w z a := by
-  have hc := normalized_interval_zero w hs hz ha hab
-  have hp : (∑ p ∈ intervalPrimes w a z.cutoff z.closed,(p:ℝ)⁻¹*referenceProduct w (primeExponent w p) false*
-      (benchmark z.side.flip (childRatio w z.gap p)-1))=
-    intervalPrimeError w z a+normalization w*(∑ p ∈ intervalPrimes w a z.cutoff z.closed,(p:ℝ)⁻¹*
-      (benchmark z.side.flip (childRatio w z.gap p)-1)/primeExponent w p) := by
-    rw [intervalPrimeError,Finset.mul_sum,← Finset.sum_add_distrib]
-    apply Finset.sum_congr rfl
-    intro p _hp
-    ring
-  unfold intervalResidual lowerProductError parentProductError intervalQuadratureError
-  rw [hp]
-  nlinarith
-
 end OAI.Erdos970.NumberTheoryLean.ReferenceIntervalErrors
 end
 section
@@ -5660,67 +5258,6 @@ open ReferenceMertens ReferenceSourcePrimeSets ReferenceBenchmarkDecay Reference
 open ReferenceResidualErrors ReferenceProductErrorBounds ReferenceIntervalCutoff ReferenceIntervalErrors ReferenceParentMonotonicity
 open ErdosPrimeInputs.HarmonicPrimeMeasure
 open scoped Classical
-theorem finite_interval_product_bounds {c C w : ℝ} (hc : 0 ≤ c) (hC : 0 ≤ C) (hw : 1 < w)
-    (hP : ∀ t : ℝ,2 ≤ t → ∀ closed : Bool,
-      |referenceProduct w t closed-normalization w/t| ≤ (C/t)*primeError c w t)
-    {z : Node} (hs : Valid z.side z.ratio) (hz : Consistent z) {a : ℝ} (ha : 2 ≤ a) (hab : a ≤ z.cutoff) :
-    |lowerProductError w z a| ≤ 2*C*weight z.side z.ratio*primeError c w a ∧
-    |parentProductError w z| ≤ 2*C*weight z.side z.ratio*primeError c w a ∧
-    |intervalPrimeError w z a| ≤ (2*C*weight z.side z.ratio*primeError c w a)*
-      (∑ p ∈ intervalPrimes w a z.cutoff z.closed,(p:ℝ)⁻¹) := by
-  have hφ := weight_pos hs
-  have hE := primeError_pos c w a
-  have hr := ratio_eq_gap_div_cutoff hs hz (by linarith)
-  have hs' : Valid z.side (z.gap/z.cutoff) := by rwa [← hr]
-  have hD := interval_deviations_bound z.side ha hab hs' ⟨hab,le_rfl⟩
-  rw [← hr] at hD
-  have hparent : |parentBenchmark z.side z.ratio-1| ≤ 4*weight z.side z.ratio := by
-    linarith [abs_nonneg (parentBenchmark z.side (z.gap/a)-1),abs_nonneg (benchmark z.side.flip (z.ratio-1)-1)]
-  have hlower : |parentBenchmark z.side (z.gap/a)-1| ≤ 4*weight z.side z.ratio := by
-    linarith [abs_nonneg (parentBenchmark z.side z.ratio-1),abs_nonneg (benchmark z.side.flip (z.ratio-1)-1)]
-  have hscale : ∀ t : ℝ,a ≤ t → ∀ closed : Bool,
-      |referenceProduct w t closed-normalization w/t| ≤ (C/2)*primeError c w a := by
-    intro t ht closed
-    apply (hP t (ha.trans ht) closed).trans
-    exact mul_le_mul (div_le_div_of_nonneg_left hC (by norm_num) (ha.trans ht))
-      (primeError_antitone hc hw ht) (primeError_pos _ _ _).le (by positivity)
-  constructor
-  · unfold lowerProductError
-    rw [abs_mul]
-    have h := mul_le_mul (hscale a le_rfl true) hlower (abs_nonneg _) (by positivity)
-    convert! h using 1
-    ring
-  constructor
-  · unfold parentProductError
-    rw [abs_mul]
-    have h := mul_le_mul (hscale z.cutoff hab z.closed) hparent (abs_nonneg _) (by positivity)
-    convert! h using 1
-    ring
-  · unfold intervalPrimeError
-    apply (Finset.abs_sum_le_sum_abs _ _).trans
-    rw [Finset.mul_sum]
-    apply Finset.sum_le_sum
-    intro p hp
-    have hpH := (Finset.mem_filter.mp hp).1
-    have hxa : a ≤ primeExponent w p := (Finset.mem_filter.mp hp).2.le
-    obtain ⟨_hprime,_hxp,hcap⟩ := (highPrimes_membership hw z.cutoff z.closed p).mp hpH
-    have hxb : primeExponent w p ≤ z.cutoff := by
-      cases hcl : z.closed with
-      | false => have h : primeExponent w p < z.cutoff := by simpa [capGuard,hcl] using hcap
-                 exact h.le
-      | true => simpa [capGuard,hcl] using hcap
-    have hchild0 := interval_deviations_bound z.side ha hab hs' ⟨hxa,hxb⟩
-    rw [← hr] at hchild0
-    have hchild : |benchmark z.side.flip (childRatio w z.gap p)-1| ≤ 4*weight z.side z.ratio := by
-      unfold childRatio
-      linarith [abs_nonneg (parentBenchmark z.side z.ratio-1),abs_nonneg (parentBenchmark z.side (z.gap/a)-1)]
-    rw [abs_mul,abs_mul,abs_of_nonneg (inv_nonneg.mpr (Nat.cast_nonneg p))]
-    have hleft := mul_le_mul_of_nonneg_left (hscale (primeExponent w p) hxa false)
-      (inv_nonneg.mpr (Nat.cast_nonneg p))
-    have h := mul_le_mul hleft hchild (abs_nonneg _) (by positivity)
-    convert! h using 1
-    ring
-
 end OAI.Erdos970.NumberTheoryLean.ReferenceIntervalProductBounds
 end
 section
@@ -5730,27 +5267,6 @@ open ReferenceProductErrorBounds ReferenceResidualErrors ReferenceIntervalCutoff
 open ReferenceWeightedQuadrature
 open scoped Classical
 variable [hprime : Fact (OAI.Erdos970.ErdosPrimeInputs.HarmonicPrimeMeasure.PrimeInput7)]
-theorem actual_interval_quadrature : ∃ c C w₀ : ℝ,0 < c ∧ 0 < C ∧ 1 < w₀ ∧
-    ∀ w : ℝ,w₀ ≤ w → ∀ z : Node,Valid z.side z.ratio → Consistent z →
-      ∀ a : ℝ,2 ≤ a → a ≤ z.cutoff →
-      |intervalQuadratureError w z a| ≤ (C*weight z.side z.ratio/2)*primeError c w a := by
-  obtain ⟨c,C,w₀,hc,hC,hw₀,h⟩ := source_weighted_quadrature
-  refine ⟨c,C,w₀,hc,hC,hw₀,?_⟩
-  intro w hw z hs hz a ha hab
-  have hw1 : 1 < w := hw₀.trans_le hw
-  have hr := ratio_eq_gap_div_cutoff hs hz (by linarith)
-  have hs' : Valid z.side (z.gap/z.cutoff) := by rwa [← hr]
-  have hh := h w hw a z.cutoff z.cutoff z.gap ha hab le_rfl z.side hs'
-    (primeInterval a z.cutoff z.closed) (primeInterval_orderConnected _ _ _) (primeInterval_subset _ _ _)
-  rw [← hr] at hh
-  have hφ := weight_pos hs
-  have hl : C*weight z.side z.ratio/a ≤ C*weight z.side z.ratio/2 :=
-    div_le_div_of_nonneg_left (by positivity) (by norm_num) ha
-  unfold intervalQuadratureError
-  rw [intervalPrime_sum hw1 ha]
-  apply le_trans (by simpa only [childRatio] using hh)
-  exact mul_le_mul_of_nonneg_right hl (primeError_pos _ _ _).le
-
 end OAI.Erdos970.NumberTheoryLean.ReferenceIntervalQuadrature
 end
 section
@@ -5761,17 +5277,6 @@ open ReferenceSourcePrimeSets ReferenceMertens ReferenceProductErrors ReferenceL
 open ReferenceResidualErrors ReferenceProductErrorBounds ReferenceIntervalCutoff ReferenceIntervalErrors
 open ReferenceIntervalProductBounds ReferenceIntervalQuadrature
 open scoped Classical
-theorem interval_abs_triangle (w : ℝ) {z : Node} (hs : Valid z.side z.ratio) (hz : Consistent z)
-    {a : ℝ} (ha : 2 ≤ a) (hab : a ≤ z.cutoff) :
-    |intervalResidual w z a| ≤ |lowerProductError w z a|+|parentProductError w z|+
-      |intervalPrimeError w z a|+|normalization w*intervalQuadratureError w z a| := by
-  rw [interval_error_identity w hs hz ha hab]
-  have h1 := abs_sub (lowerProductError w z a-parentProductError w z-intervalPrimeError w z a)
-    (normalization w*intervalQuadratureError w z a)
-  have h2 := abs_sub (lowerProductError w z a-parentProductError w z) (intervalPrimeError w z a)
-  have h3 := abs_sub (lowerProductError w z a) (parentProductError w z)
-  linarith
-
 end OAI.Erdos970.NumberTheoryLean.ReferenceIntervalBound
 end
 section
@@ -5784,72 +5289,6 @@ open ReferenceIntervalProductBounds ReferenceIntervalQuadrature
 open scoped Classical
 variable [hprime : Fact (OAI.Erdos970.ErdosPrimeInputs.HarmonicPrimeMeasure.PrimeInput7)]
 variable [hprod : Fact (OAI.Erdos970.ErdosPrimeInputs.MertensStrong.ProductInput7)]
-theorem actual_interval_residual_bound : ∃ c C w₀ : ℝ,0 < c ∧ 0 < C ∧ 1 < w₀ ∧
-    ∀ w : ℝ,w₀ ≤ w → ∀ z : Node,Valid z.side z.ratio → Consistent z →
-      ∀ a : ℝ,2 ≤ a → a ≤ z.cutoff →
-      |intervalResidual w z a| ≤ C*weight z.side z.ratio*(1+Real.log z.cutoff)*primeError c w a := by
-  obtain ⟨cP,CP,wP,hcP,hCP,hwP,hP⟩ := reference_product_absolute
-  obtain ⟨cQ,CQ,wQ,hcQ,hCQ,_hwQ,hQ⟩ := actual_interval_quadrature
-  obtain ⟨CH,wH,hCH,_hwH,hH⟩ := highPrime_mass_bound
-  let c := min cP cQ
-  let C := 4*CP+2*CP*CH+CQ
-  have hc : 0 < c := lt_min hcP hcQ
-  refine ⟨c,C,max wP (max wQ wH),hc,by dsimp [C]; positivity,hwP.trans_le (le_max_left _ _),?_⟩
-  intro w hw z hs hz a ha hab
-  have hwp : wP ≤ w := (le_max_left _ _).trans hw
-  have hwq : wQ ≤ w := ((le_max_left _ _).trans (le_max_right _ _)).trans hw
-  have hwh : wH ≤ w := ((le_max_right _ _).trans (le_max_right _ _)).trans hw
-  have hw1 : 1 < w := hwP.trans_le hwp
-  obtain ⟨_hNlo,hNhi,hProd⟩ := hP w hwp
-  have hP' : ∀ t : ℝ,2 ≤ t → ∀ closed : Bool,
-      |referenceProduct w t closed-normalization w/t| ≤ (CP/t)*primeError c w t := by
-    intro t ht closed
-    exact (hProd t ht closed).trans (mul_le_mul_of_nonneg_left
-      (exp_error_mono_rate (t:=t*Real.log w) (min_le_left cP cQ)) (by positivity))
-  obtain ⟨hLow,hPar,hPrime⟩ := finite_interval_product_bounds hc.le hCP.le hw1 hP' hs hz ha hab
-  have hφ := weight_pos hs
-  have hE := primeError_pos c w a
-  have hQ' : |intervalQuadratureError w z a| ≤ (CQ*weight z.side z.ratio/2)*primeError c w a := by
-    exact (hQ w hwq z hs hz a ha hab).trans (mul_le_mul_of_nonneg_left
-      (exp_error_mono_rate (t:=a*Real.log w) (min_le_right cP cQ)) (by positivity))
-  have hN : |normalization w| ≤ 2 := by rw [abs_of_pos (normalization_pos hw1)]; exact hNhi
-  have hNQ : |normalization w*intervalQuadratureError w z a| ≤ CQ*weight z.side z.ratio*primeError c w a := by
-    rw [abs_mul]
-    have hh := mul_le_mul hN hQ' (abs_nonneg _) (by norm_num : (0:ℝ) ≤ 2)
-    convert! hh using 1
-    ring
-  have hMass : (∑ p ∈ intervalPrimes w a z.cutoff z.closed,(p:ℝ)⁻¹) ≤ CH*(1+Real.log z.cutoff) := by
-    apply le_trans _ (hH w hwh z.cutoff (ha.trans hab) z.closed)
-    exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _) (fun p _ _ => by positivity)
-  have hPrime' : |intervalPrimeError w z a| ≤
-      (2*CP*weight z.side z.ratio*primeError c w a)*(CH*(1+Real.log z.cutoff)) :=
-    hPrime.trans (mul_le_mul_of_nonneg_left hMass (by positivity))
-  have htri := interval_abs_triangle w hs hz ha hab
-  have hL : 1 ≤ 1+Real.log z.cutoff := by
-    have hh := Real.log_nonneg (show 1 ≤ z.cutoff by linarith)
-    linarith
-  have hpay : (4*CP+CQ)*weight z.side z.ratio*primeError c w a ≤
-      (4*CP+CQ)*weight z.side z.ratio*primeError c w a*(1+Real.log z.cutoff) :=
-    le_mul_of_one_le_right (by positivity) hL
-  calc
-    _ ≤ (4*CP+CQ)*weight z.side z.ratio*primeError c w a+
-      (2*CP*weight z.side z.ratio*primeError c w a)*(CH*(1+Real.log z.cutoff)) := by
-        nlinarith only [htri,hLow,hPar,hPrime',hNQ]
-    _ ≤ (4*CP+CQ)*weight z.side z.ratio*primeError c w a*(1+Real.log z.cutoff)+
-      (2*CP*weight z.side z.ratio*primeError c w a)*(CH*(1+Real.log z.cutoff)) := add_le_add_left hpay _
-    _ = _ := by dsimp [C]; ring
-
-theorem source_residual_split_bound : ∃ c C w₀ : ℝ,0 < c ∧ 0 < C ∧ 1 < w₀ ∧
-    ∀ w : ℝ,w₀ ≤ w → ∀ z : Node,Valid z.side z.ratio → Consistent z →
-      ∀ a : ℝ,2 ≤ a → a < z.cutoff →
-      |sourceResidual w z| ≤ |sourceResidual w (rebase z a)|+
-        C*weight z.side z.ratio*(1+Real.log z.cutoff)*primeError c w a := by
-  obtain ⟨c,C,w₀,hc,hC,hw₀,h⟩ := actual_interval_residual_bound
-  refine ⟨c,C,w₀,hc,hC,hw₀,?_⟩
-  intro w hw z hs hz a ha hab
-  rw [residual_split (hw₀.trans_le hw) z hab]
-  exact (abs_add_le _ _).trans (add_le_add_right (h w hw z hs hz a ha hab.le) _)
-
 end OAI.Erdos970.NumberTheoryLean.ReferenceIntervalBound
 end
 section
@@ -5859,66 +5298,6 @@ open scoped Topology
 open LinearSieveFunctions BuchstabBridge NormalizedDeficits
 open DerivativeWeights WeightFutureIntegrals
 open scoped Classical
-theorem deficits_le_gap {s : ℝ} (hs : 1 ≤ s) :
-    lowerDeficit s ≤ gap s ∧ upperDeficit s ≤ gap s := by
-  have h := deficit_sum s
-  obtain ⟨ha, hc⟩ := deficits_pos hs
-  constructor <;> linarith
-
-theorem weights_dickman_bounds : ∃ c C : ℝ, 0 < c ∧ 0 < C ∧
-    ∀ s : ℝ, 2 ≤ s →
-      (c * Dickman.rho (s - 2) ≤ phiEven s ∧ phiEven s ≤ C * Dickman.rho (s - 2)) ∧
-      (c * Dickman.rho (s - 2) ≤ phiOdd s ∧ phiOdd s ≤ C * Dickman.rho (s - 2)) := by
-  obtain ⟨δ, hδ, _, hcomp⟩ := deficits_uniform_comparison
-  refine ⟨δ * sieveA, 3 * sieveA, mul_pos hδ sieveA_pos,
-    mul_pos (by norm_num) sieveA_pos, ?_⟩
-  intro s hs
-  have hs1 : 1 ≤ s := by linarith
-  have hp1 : 1 ≤ s - 1 := by linarith
-  have hs0 : 0 < s := by linarith
-  have hg : 0 < gap (s - 1) := gap_pos hp1
-  have hgprev : (s - 1) * gap (s - 1) = sieveA * Dickman.rho (s - 2) := by
-    rw [gap_eq_rho hp1, show s - 1 - 1 = s - 2 by ring]
-    field_simp
-  have hgcur : s * gap s = sieveA * Dickman.rho (s - 1) := by
-    rw [gap_eq_rho hs1]
-    field_simp
-  have hlow : (δ * sieveA) * Dickman.rho (s - 2) ≤ s * (δ * gap (s - 1)) := by
-    calc
-      _ = δ * ((s - 1) * gap (s - 1)) := by rw [hgprev]; ring
-      _ = (s - 1) * (δ * gap (s - 1)) := by ring
-      _ ≤ s * (δ * gap (s - 1)) := mul_le_mul_of_nonneg_right (by linarith) (mul_pos hδ hg).le
-  have hlowE : s * (δ * gap (s - 1)) ≤ phiEven s := by
-    rw [phiEven_eq_deficits hs]
-    apply mul_le_mul_of_nonneg_left _ hs0.le
-    have hc := (hcomp (s - 1) hp1).2.2.1
-    have ha := (deficits_pos hs1).1
-    linarith
-  have hlowO : s * (δ * gap (s - 1)) ≤ phiOdd s := by
-    rw [phiOdd_eq_deficits hs1]
-    apply mul_le_mul_of_nonneg_left _ hs0.le
-    have ha := (hcomp (s - 1) hp1).1
-    have hc := (deficits_pos hs1).2
-    linarith
-  have huppE : phiEven s ≤ s * (gap s + gap (s - 1)) := by
-    rw [phiEven_eq_deficits hs]
-    exact mul_le_mul_of_nonneg_left
-      (add_le_add (deficits_le_gap hs1).1 (deficits_le_gap hp1).2) hs0.le
-  have huppO : phiOdd s ≤ s * (gap s + gap (s - 1)) := by
-    rw [phiOdd_eq_deficits hs1]
-    exact mul_le_mul_of_nonneg_left
-      (add_le_add (deficits_le_gap hs1).2 (deficits_le_gap hp1).1) hs0.le
-  have hupp : s * (gap s + gap (s - 1)) ≤ (3 * sieveA) * Dickman.rho (s - 2) := by
-    have h1 : sieveA * Dickman.rho (s - 1) ≤ sieveA * Dickman.rho (s - 2) :=
-      mul_le_mul_of_nonneg_left (Dickman.rho_antitone (by linarith)) sieveA_pos.le
-    have h2 : s * gap (s - 1) ≤ 2 * ((s - 1) * gap (s - 1)) := by
-      nlinarith [mul_le_mul_of_nonneg_right (show s ≤ 2 * (s - 1) by linarith) hg.le]
-    rw [hgprev] at h2
-    rw [mul_add, hgcur]
-    nlinarith
-  exact ⟨⟨le_trans hlow hlowE, le_trans huppE hupp⟩,
-    ⟨le_trans hlow hlowO, le_trans huppO hupp⟩⟩
-
 end OAI.Erdos970.NumberTheoryLean.WeightDickmanComparison
 end
 section
@@ -5926,50 +5305,12 @@ namespace OAI.Erdos970.NumberTheoryLean.WeightDistantDecay
 open FinitePathGeometry DerivativeWeights WeightDickmanComparison TwoStepDensityBounds
 open Dickman DickmanDecay DickmanFiniteDecay
 open scoped Classical
-theorem sided_rho_bounds : ∃ c C : ℝ,0 < c ∧ 0 < C ∧ ∀ i : Side,∀ s : ℝ,2 ≤ s →
-    c*rho (s-2) ≤ weight i s ∧ weight i s ≤ C*rho (s-2) := by
-  obtain ⟨c,C,hc,hC,h⟩ := weights_dickman_bounds
-  refine ⟨c,C,hc,hC,?_⟩
-  intro i s hs
-  cases i with
-  | even => exact (h s hs).1
-  | odd => exact (h s hs).2
-
-theorem weight_exponential_majorant (rate : ℝ) : ∃ C T : ℝ,0 < C ∧ 4 ≤ T ∧
-    ∀ i : Side,∀ t : ℝ,T ≤ t → weight i t ≤ C*Real.exp (-rate*t) := by
-  obtain ⟨_c,C₀,_hc,hC₀,hρ⟩ := sided_rho_bounds
-  obtain ⟨A,hA,T,hT,h⟩ := rho_exponential_majorant rate
-  refine ⟨C₀*A*Real.exp (2*rate),T+2,by positivity,by linarith,?_⟩
-  intro i t ht
-  have hr := h (t-2) (by linarith)
-  calc
-    _ ≤ C₀*rho (t-2) := (hρ i t (by linarith)).2
-    _ ≤ C₀*(A*Real.exp (-rate*(t-2))) := mul_le_mul_of_nonneg_left hr hC₀.le
-    _ = _ := by rw [show -rate*(t-2)=2*rate+(-rate*t) by ring,Real.exp_add]; ring
-
 end OAI.Erdos970.NumberTheoryLean.WeightDistantDecay
 end
 section
 namespace OAI.Erdos970.NumberTheoryLean.WeightPowerBounds
 open FinitePathGeometry WeightDistantDecay GlobalResidualScale
 open scoped Classical
-theorem weight_power_at_ratio {K M : ℝ} (hK : 0 < K) (hM : 0 < M) :
-    ∃ C T : ℝ,0 < C ∧ 0 < T ∧ ∀ B : ℝ,T ≤ Real.log B → ∀ i : Side,∀ t : ℝ,
-      Real.log B/(2*K) ≤ t → weight i t ≤ C*powerDecay M B := by
-  obtain ⟨C,T,hC,hT,h⟩ := weight_exponential_majorant (2*K*M)
-  refine ⟨C,2*K*T,hC,mul_pos (by positivity) (by linarith),?_⟩
-  intro B hB i t ht
-  have hTt : T ≤ t := by
-    have hh := (div_le_iff₀ (by positivity : 0 < 2*K)).mp ht
-    nlinarith
-  have hpay : M*Real.log B ≤ (2*K*M)*t := by
-    have hh := mul_le_mul_of_nonneg_left ((div_le_iff₀ (by positivity : 0 < 2*K)).mp ht) hM.le
-    nlinarith only [hh]
-  apply (h i t hTt).trans
-  apply mul_le_mul_of_nonneg_left _ hC.le
-  change Real.exp (-(2*K*M)*t) ≤ Real.exp (-M*Real.log B)
-  exact Real.exp_le_exp.mpr (by linarith)
-
 end OAI.Erdos970.NumberTheoryLean.WeightPowerBounds
 end
 section
@@ -5980,75 +5321,6 @@ open ReferenceIntervalCutoff ReferenceIntervalBound ReferenceResidualSum GlobalR
 open scoped Classical
 variable [hprime : Fact (OAI.Erdos970.ErdosPrimeInputs.HarmonicPrimeMeasure.PrimeInput7)]
 variable [hprod : Fact (OAI.Erdos970.ErdosPrimeInputs.MertensStrong.ProductInput7)]
-theorem high_gap_residual_power (d M : ℝ) (hd : 0 < d) (hM : 0 < M) :
-    ∃ C T w₀ : ℝ,0 < C ∧ 2 ≤ T ∧ 1 < w₀ ∧ ∀ B w : ℝ,0 < B → T ≤ Real.log B → w₀ ≤ w →
-      Real.log B ≤ d*Real.log w → ∀ z : Node,Valid z.side z.ratio → Consistent z →
-        BoundaryDomain z.side z.gap → 2 ≤ z.cutoff → z.cutoff ≤ B → (Real.log B)^2/2 ≤ z.gap →
-        |sourceResidual w z| ≤ C*(1+Real.log B)*powerDecay M B := by
-  obtain ⟨cP,CP,wP,hcP,hCP,hwP,hP⟩ := source_residual_pointwise
-  obtain ⟨cI,CI,wI,hcI,hCI,_hwI,hI⟩ := source_residual_split_bound
-  obtain ⟨K,hK,hSave⟩ := linear_log_cutoff_saving hcI hd hM
-  have hKpos : 0 < K := by linarith
-  obtain ⟨CA,TA,hCA,_hTA,hAbs⟩ := weight_power_at_ratio hKpos hM
-  obtain ⟨W,hW,hWeight⟩ := uniform_weight_bound
-  let T := max 2 TA
-  refine ⟨CP*CA+CI*W,T,max wP wI,by positivity,le_max_left _ _,hwP.trans_le (le_max_left _ _),?_⟩
-  intro B w hB hBT hw hcomp z hs hz hdom hb hcap hgap
-  have hL2 : 2 ≤ Real.log B := (le_max_left _ _).trans hBT
-  have hL : 0 ≤ Real.log B := by linarith
-  have hLA : TA ≤ Real.log B := (le_max_right _ _).trans hBT
-  have hB1 : 1 ≤ B := (Real.log_nonneg_iff hB).mp hL
-  have hwp : wP ≤ w := (le_max_left _ _).trans hw
-  have hwi : wI ≤ w := (le_max_right _ _).trans hw
-  have hw1 : 1 < w := hwP.trans_le hwp
-  let a := K*Real.log B
-  have ha : 2 ≤ a := by dsimp [a]; nlinarith
-  have hr : 0 < z.gap := by nlinarith
-  have hφ := weight_pos hs
-  have hRat := ratio_eq_gap_div_cutoff hs hz (by linarith)
-  have hLogB : Real.log z.cutoff ≤ Real.log B := Real.log_le_log (by linarith) hcap
-  have hLb : 0 ≤ 1+Real.log z.cutoff := by have hh := Real.log_nonneg (show 1 ≤ z.cutoff by linarith); linarith
-  have hLB : 0 ≤ 1+Real.log B := by linarith
-  have hPow := powerDecay_pos M B
-  have hE2pos := primeError_pos cP w 2
-  have hEApos := primeError_pos cI w a
-  have hE2 := primeError_le_one hcP.le w 2
-  have hEA := hSave B w hB1 hw1 hcomp
-  by_cases hba : z.cutoff ≤ a
-  · have hRatio := gap_over_linear_cutoff hKpos hL (by linarith : 0 < z.cutoff) hba hgap
-    rw [← hRat] at hRatio
-    have hWt := hAbs B hLA z.side z.ratio hRatio
-    have hpoint := hP w hwp z hs hz hb hdom
-    have hBase : |sourceResidual w z| ≤ CP*CA*(1+Real.log B)*powerDecay M B := by
-      calc
-        _ ≤ CP*weight z.side z.ratio*(1+Real.log z.cutoff)*primeError cP w 2 := hpoint
-        _ ≤ CP*(CA*powerDecay M B)*(1+Real.log B)*1 := by gcongr
-        _ = _ := by ring
-    apply hBase.trans
-    apply mul_le_mul_of_nonneg_right _ hPow.le
-    exact mul_le_mul_of_nonneg_right (le_add_of_nonneg_right (mul_nonneg hCI.le hW.le)) hLB
-  · have hab : a < z.cutoff := lt_of_not_ge hba
-    obtain ⟨hvs,hzs⟩ := rebase_invariants hs hr hz (by linarith : 0 < a) hab.le
-    have hφa := weight_pos hvs
-    have hRatio := gap_over_linear_cutoff hKpos hL (by linarith : 0 < a) (le_refl a) hgap
-    have hWt := hAbs B hLA z.side (z.gap/a) hRatio
-    have hLogA : Real.log a ≤ Real.log B := Real.log_le_log (by linarith) (hab.le.trans hcap)
-    have hLa : 0 ≤ 1+Real.log a := by have hh := Real.log_nonneg (show 1 ≤ a by linarith); linarith
-    have hLow : |sourceResidual w (rebase z a)| ≤ CP*CA*(1+Real.log B)*powerDecay M B := by
-      have hpoint := hP w hwp (rebase z a) hvs hzs ha hdom
-      calc
-        _ ≤ CP*weight z.side (z.gap/a)*(1+Real.log a)*primeError cP w 2 := hpoint
-        _ ≤ CP*(CA*powerDecay M B)*(1+Real.log B)*1 := by gcongr
-        _ = _ := by ring
-    have hWsource := hWeight _ _ hs
-    have hHigh : CI*weight z.side z.ratio*(1+Real.log z.cutoff)*primeError cI w a ≤
-        CI*W*(1+Real.log B)*powerDecay M B := by gcongr
-    have hh := hI w hwi z hs hz a ha hab
-    calc
-      _ ≤ CP*CA*(1+Real.log B)*powerDecay M B+CI*W*(1+Real.log B)*powerDecay M B :=
-        hh.trans (add_le_add hLow hHigh)
-      _ = _ := by ring
-
 end OAI.Erdos970.NumberTheoryLean.HighGapResidual
 end
 section
@@ -6092,110 +5364,6 @@ open Filter Real Finset
 open scoped Topology Classical
 namespace SourceResidualSum
 
-
-theorem finite_low_high {α : Type*} (T : Finset α) (mass cost gap : α → ℝ)
-    {B X u v A D : ℝ} (mpos : ∀ j ∈ T, 0 ≤ mass j)
-    (hlow : B^2*(∑ j ∈ T.filter (fun j => gap j ≤ X), mass j) ≤ A)
-    (hall : ∑ j ∈ T,mass j ≤ D) (hu : 0 ≤ u) (hv : 0 ≤ v)
-    (lo : ∀ j ∈ T,gap j ≤ X → |cost j| ≤ u)
-    (hi : ∀ j ∈ T,X < gap j → |cost j| ≤ v) :
-    B^2*(∑ j ∈ T,mass j*|cost j|) ≤ A*u + B^2*D*v := by
-  let U := T.filter (fun j => gap j ≤ X)
-  let V := T.filter (fun j => ¬gap j ≤ X)
-  have hV : ∑ j ∈ V,mass j ≤ D := (sum_le_sum_of_subset_of_nonneg (filter_subset _ _) (fun j hj _ => mpos j hj)).trans hall
-  have limb {E : Finset α} {c : ℝ} (es : E ⊆ T) (he : ∀ j ∈ E, |cost j| ≤ c) :
-      (∑ j ∈ E, mass j*|cost j|) ≤ (∑ j ∈ E,mass j)*c := by
-    rw [sum_mul]
-    exact sum_le_sum (fun j h => mul_le_mul_of_nonneg_left (he j h) (mpos j (es h)))
-  have a := limb (E:=U) (filter_subset _ _) (fun j h => lo j (mem_filter.mp h).1 (mem_filter.mp h).2)
-  have b := limb (E:=V) (filter_subset _ _) (fun j h => hi j (mem_filter.mp h).1 (lt_of_not_ge (mem_filter.mp h).2))
-  have eqv : ∑ j ∈ T,mass j*|cost j| = (∑ j ∈ U,mass j*|cost j|)+(∑ j ∈ V,mass j*|cost j|) :=
-    (sum_filter_add_sum_filter_not ..).symm
-  rw [eqv,mul_add]
-  exact add_le_add ((mul_le_mul_of_nonneg_left a (sq_nonneg B)).trans
-    (by rw [← mul_assoc]; exact mul_le_mul_of_nonneg_right hlow hu))
-    ((mul_le_mul_of_nonneg_left b (sq_nonneg B)).trans
-    (by rw [← mul_assoc]; exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hV (sq_nonneg B)) hv))
-
-theorem aggregate {α : Type*} (T : ℝ → Finset α) (weight val : ℝ → α → ℝ)
-    (node : ℝ → α → Node) (B w : ℝ → ℝ)
-    (hw : Tendsto w atTop atTop) (hB : Tendsto B atTop atTop)
-    (hcomp : ∀ᶠ z in atTop, log (B z) ≤ 2*log (w z))
-    (geom : ∀ᶠ z in atTop, ∀ j ∈ T z,
-      Valid (node z j).side (node z j).ratio ∧ Consistent (node z j) ∧ BoundaryDomain (node z j).side (node z j).gap ∧
-      2 ≤ (node z j).cutoff ∧ (node z j).cutoff ≤ B z ∧ 0 ≤ weight z j ∧ |val z j| ≤ weight z j)
-    (mass : ∃ A : ℝ, 0 < A ∧ ∀ᶠ z in atTop, ∑ j ∈ T z,weight z j ≤ A*B z)
-    (low : ∃ D : ℝ, 0 < D ∧ ∀ᶠ z in atTop, B z^2 * (∑ j ∈ (T z).filter
-      (fun j => (node z j).gap ≤ (log (B z))^2/2), weight z j) ≤ D*(1+log (B z))^8)
-    [Fact OAI.Erdos970.ErdosPrimeInputs.HarmonicPrimeMeasure.PrimeInput7]
-    [Fact OAI.Erdos970.ErdosPrimeInputs.MertensStrong.ProductInput7] :
-    Tendsto (fun z => B z^2 * ∑ j ∈ T z,val z j*sourceResidual (w z) (node z j)) atTop (𝓝 0) := by
-  obtain ⟨A,hA,hall⟩ := mass
-  obtain ⟨D,hD,hlow⟩ := low
-  obtain ⟨c,P,w₀,hc,hP,hw₀,hp⟩ := source_residual_pointwise
-  obtain ⟨M,hM,hm⟩ := uniform_weight_bound
-  obtain ⟨Q,U,V,hQ,_,_,hh⟩ := high_gap_residual_power 2 10 (by norm_num) (by norm_num)
-  let L := fun z => log (B z)
-  have est : ∀ᶠ z : ℝ in atTop, |B z^2 * ∑ j ∈ T z,val z j*sourceResidual (w z) (node z j)| ≤
-      (D*(P*M)*3^9)*(log (w z))^9*primeError c (w z) 2 +
-      (A*Q)*(B z)^3*(1+L z)*powerDecay 10 (B z) := by
-    filter_upwards [hall,hlow,geom,hcomp,hB.eventually_ge_atTop 2,
-      (tendsto_log_atTop.comp hB).eventually_ge_atTop U,hw.eventually_ge_atTop (max V w₀),
-      (tendsto_log_atTop.comp hw).eventually_ge_atTop 1] with z hall hlo hg hhB hz hL hwp hwlog
-    have zp : 0 < B z := by linarith
-    have lp : 0 ≤ L z := log_nonneg (by linarith)
-    have Ep := primeError_pos c (w z) 2
-    have Bp := powerDecay_pos 10 (B z)
-    let up := P*M*(1+L z)*primeError c (w z) 2
-    let vp := Q*(1+L z)*powerDecay 10 (B z)
-    have hu : 0 ≤ up := by dsimp [up]; positivity
-    have hv : 0 ≤ vp := by dsimp [vp]; positivity
-    have terml (j) (hj : j ∈ T z) (_ : (node z j).gap ≤ (log (B z))^2/2) :
-        |sourceResidual (w z) (node z j)| ≤ up := by
-      obtain ⟨g1,g2,g3,g4,g5,_,_⟩ := hg j hj
-      have h := hp _ ((le_max_right _ _).trans hwp) _ g1 g2 g4 g3
-      apply h.trans
-      dsimp [up,L]
-      have hn : 0 ≤ 1+log (node z j).cutoff := by linarith [log_nonneg (show 1 ≤ (node z j).cutoff by linarith)]
-      exact mul_le_mul_of_nonneg_right (mul_le_mul (mul_le_mul_of_nonneg_left (hm _ _ g1) hP.le) (add_le_add le_rfl (log_le_log (by linarith) g5)) hn (mul_nonneg hP.le hM.le)) Ep.le
-    have termh (j) (hj : j ∈ T z) (hhg : (log (B z))^2/2 < (node z j).gap) :
-        |sourceResidual (w z) (node z j)| ≤ vp := by
-      obtain ⟨g1,g2,g3,g4,g5,_,_⟩ := hg j hj
-      exact hh _ _ zp hL ((le_max_left _ _).trans hwp) hhB _ g1 g2 g3 g4 g5 hhg.le
-    have hs := finite_low_high (T z) (weight z) (fun j => sourceResidual (w z) (node z j)) (fun j => (node z j).gap)
-      (fun j h => (hg j h).2.2.2.2.2.1) hlo hall hu hv terml termh
-    rw [abs_mul,abs_of_nonneg (sq_nonneg _)]
-    have triangle : |∑ j ∈ T z,val z j*sourceResidual (w z) (node z j)| ≤ ∑ j ∈ T z,weight z j*|sourceResidual (w z) (node z j)| := by
-      apply (Finset.abs_sum_le_sum_abs _ _).trans
-      apply Finset.sum_le_sum
-      intro j hj
-      rw [abs_mul]
-      exact mul_le_mul_of_nonneg_right (hg j hj).2.2.2.2.2.2 (abs_nonneg _)
-    apply ((mul_le_mul_of_nonneg_left triangle (sq_nonneg _)).trans hs).trans
-    change 1 ≤ log (w z) at hwlog
-    change L z ≤ 2*log (w z) at hhB
-    have hpow : (1+L z)^9 ≤ (3*log (w z))^9 := pow_le_pow_left₀ (by linarith) (by linarith only [hhB,hwlog]) 9
-    apply add_le_add
-    · calc
-        _ = D*(P*M)*(1+L z)^9 * primeError c (w z) 2 := by dsimp [up,L]; ring
-        _ ≤ D*(P*M)*(3*log (w z))^9 * primeError c (w z) 2 := by gcongr
-        _ = _ := by ring
-    · dsimp [vp]; ring_nf; rfl
-  have small := (log_power_primeError_tendsto (D*(P*M)*3^9) 9 hc).comp hw
-  have large : Tendsto (fun z => (A*Q)*(B z)^3*(1+L z)*powerDecay 10 (B z)) atTop (𝓝 0) := by
-    have hz := (tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero (1:ℝ) 7 (by norm_num)).add
-      (tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero (0:ℝ) 7 (by norm_num))
-    have hz' := (hz.const_mul (A*Q)).comp (tendsto_log_atTop.comp hB)
-    have hh : Tendsto (fun z => A*Q*(L z*exp (-(7*L z))+exp (-(7*L z)))) atTop (𝓝 0) := by simpa [Function.comp_def,L] using hz'
-    apply hh.congr'
-    filter_upwards [hB.eventually_gt_atTop 0] with z h
-    have hx : (B z)^3 = exp (3*L z) := by simpa only [L,Real.exp_log h,Nat.cast_ofNat] using (Real.exp_nat_mul (log (B z)) 3).symm
-    rw [hx]
-    unfold powerDecay
-    change _ = A*Q*exp (3*L z)*(1+L z)*exp (-(10:ℝ)*L z)
-    rw [show -(7*L z) = 3*L z + -(10:ℝ)*L z by ring,Real.exp_add]
-    ring
-  exact squeeze_zero_norm' est (by simpa only [Function.comp_apply,zero_add,add_zero] using small.add large)
 
 end SourceResidualSum
 end
@@ -6443,37 +5611,6 @@ theorem root_residual_factor (w Y z B main : ℝ) (hw : w ≤ w^2) (hz : w^2 ≤
   linear_combination B^2 * hf
 
 
-noncomputable def wZ (z : ℝ) := log z/(log (log z))^2
-noncomputable def yZ (z : ℝ) : ℕ := ⌊z^2/(log z)^2⌋₊
-noncomputable def bZ (z : ℝ) := log z/log (wZ z)
-
-private theorem root_band_eventually :
-    ∀ᶠ z : ℝ in atTop, wZ z ≤ (wZ z)^2 ∧ (wZ z)^2 ≤ z ∧ (yZ z:ℝ) ≠ 0 := by
-  have hlog : ∀ᶠ z : ℝ in atTop, (log z)^2 ≤ z := by
-    have h := (isLittleO_log_rpow_rpow_atTop (2:ℝ) (s:=1) (by norm_num)).bound (by norm_num : (0:ℝ)<1)
-    filter_upwards [h,eventually_gt_atTop (1:ℝ)] with z hz hz1
-    simpa only [Real.rpow_ofNat,rpow_one,Real.norm_eq_abs,abs_of_nonneg (sq_nonneg (log z)),
-      abs_of_nonneg (zero_le_one.trans hz1.le),one_mul] using hz
-  filter_upwards [hlog,tendsto_log_atTop.eventually hlog,eventually_gt_atTop (1:ℝ),
-    tendsto_log_atTop.eventually (tendsto_log_atTop.eventually (eventually_ge_atTop (1:ℝ)))]
-    with z h1 h2 hz hl
-  have hpos : 0 < log z := Real.log_pos hz
-  have hd : 0 < (log (log z))^2 := sq_pos_of_pos (by linarith)
-  have hw : 1 ≤ wZ z := by simpa only [wZ,le_div_iff₀ hd,one_mul] using h2
-  have hw' : wZ z ≤ log z := div_le_self hpos.le (by nlinarith : 1 ≤ (log (log z))^2)
-  have hsq : wZ z ^ 2 ≤ (log z)^2 := by nlinarith [mul_self_le_mul_self (by linarith : 0 ≤ wZ z) hw']
-  have hY : 1 ≤ z^2/(log z)^2 := (one_le_div₀ (sq_pos_of_pos hpos)).mpr (by nlinarith)
-  exact ⟨by nlinarith [sq_nonneg (wZ z-1)],hsq.trans h1,by exact_mod_cast (Nat.floor_pos.mpr hY).ne'⟩
-
-noncomputable def raw (m : Bool → ℝ → ℝ) (main : ℝ → ℝ) (z : ℝ) :=
-  let w := wZ z
-  let y : ℝ := yZ z
-  let B := bZ z
-  B^2 * rootSum w y (P w z) (fun _ _ => 1) - (B * V (P w z)) * (B * main z) -
-    B^2 * rootSum w y (P (w^2) z) (fun i r =>
-      lowPoly (fun p => log (p:ℝ)/log w) (P w (w^2)) i r-V (P w (w^2))*m i r)
-
-
 open MeasureTheory
 noncomputable def m0 (i : Bool) (r : ℝ) : ℝ :=
   let d (c u : ℝ) := Nat.rec (motive := fun _ => ℝ → ℝ) (fun _ => 1)
@@ -6483,28 +5620,6 @@ noncomputable def m0 (i : Bool) (r : ℝ) : ℝ :=
   if i then A*(d 1 (s-1)+d (-1) (s-1))/(2*s)
   else if s ≤ 2 then 0 else A*(d 1 (s-1)-d (-1) (s-1))/(2*s)
 
-noncomputable def main0 (z : ℝ) :=
-  let r := (log (yZ z:ℝ)/log (wZ z)+2-1/100)/bZ z
-  2*exp eulerMascheroniConstant*log (r-1)/r
-
-def HarmonicInput : Prop :=
-  ∃ c C w₀ : ℝ, 0 < c ∧ 0 < C ∧ 1 < w₀ ∧
-    ∀ w : ℝ, w₀ ≤ w → ∀ u v : ℝ, 1 / 2 ≤ u → u ≤ v → ∀ lc rc : Bool,
-      |(∑ p ∈ Nat.primesLE ⌊w ^ v⌋₊, let t := Real.log p / Real.log w
-        if (if lc then u ≤ t else u < t) ∧ (if rc then t ≤ v else t < v)
-        then (p : ℝ)⁻¹ else 0) - (Real.log v - Real.log u)| ≤
-        C * Real.exp (-c * Real.sqrt (u * Real.log w))
-def ProductInput : Prop :=
-  ∃ c C x₀ : ℝ, 0 < c ∧ 0 < C ∧ 2 ≤ x₀ ∧ ∀ x : ℝ, x₀ ≤ x →
-    |(∏ p ∈ (Finset.Ioc 0 ⌊x⌋₊).filter Nat.Prime, (1 - (1:ℝ) / p)) /
-      (Real.exp (-Real.eulerMascheroniConstant) / Real.log x) - 1| ≤
-      C * Real.exp (-c * Real.sqrt (Real.log x))
-
-
-def Residual : Prop :=
-  HarmonicInput → ProductInput → Tendsto (raw m0 main0) atTop (𝓝 0)
-
-
 end SourceBandCancellation
 
 
@@ -6512,48 +5627,7 @@ section
 open Filter Finset MeasureTheory Real
 open scoped Classical Topology ENNReal
 namespace SourceBandCancellation.Staged
-def H3 : Prop :=
-(∃ c C w₀ : ℝ, 0 < c ∧ 0 < C ∧ 1 < w₀ ∧
-    ∀ w : ℝ, w₀ ≤ w → ∀ u v : ℝ, 1/2 ≤ u → u ≤ v → ∀ lc rc : Bool,
-      |(∑ p ∈ Nat.primesLE ⌊w ^ v⌋₊, let t := log p/log w
-    if (if lc then u ≤ t else u < t) ∧ (if rc then t ≤ v else t < v)
-    then (p:ℝ)⁻¹ else 0)-(log v-log u)| ≤
-    C*exp (-c*sqrt (u*log w))) →
-  (∃ c C x₀ : ℝ, 0 < c ∧ 0 < C ∧ 2 ≤ x₀ ∧ ∀ x : ℝ, x₀ ≤ x →
-    |(∏ p ∈ (Finset.Ioc 0 ⌊x⌋₊).filter Nat.Prime, (1-(1:ℝ)/p)) /
-    (exp (-eulerMascheroniConstant)/log x)-1| ≤
-    C*exp (-c*sqrt (log x))) →
-  Tendsto (fun z : ℝ =>
-    let L := log z
-    let w := L/(log L)^2
-    let Y := ⌊z^2/L^2⌋₊
-    let B := L/log w
-    let P (a b : ℝ) := (Finset.Icc (⌊a⌋₊+1) ⌊b⌋₊).filter Nat.Prime
-    let e (p : ℕ) := log p/log w
-    let G (s : Finset ℕ) := log ((Y:ℝ)/(∏ p ∈ s,(p:ℝ)))/log w+2-1/100
-    let T (a : ℝ) (v : Bool → ℝ → ℝ) :=
-      let A := (P a z).powerset.filter fun s => ∀ p ∈ s, let t := s.filter fun q => p ≤ q
-        Even t.card → max (2*e p) (e p+2) ≤ log ((Y:ℝ)/(∏ q ∈ t,(q:ℝ)))/log w+2-1/100
-      ∑ s ∈ A, (-1:ℝ)^s.card/(∏ p ∈ s,(p:ℝ))*v (decide (Odd s.card)) (G s)
-    let d (c u : ℝ) := Nat.rec (motive := fun _ => ℝ → ℝ) (fun _ => 1)
-      (fun _ g v => 1+c*∫ t in (1:ℝ)..max 1 v, g (t-1)/max 1 t) ⌈u⌉₊ u
-    let A := 2*exp eulerMascheroniConstant
-    let m (i : Bool) (s : ℝ) := if i then A*(d 1 (s-1)+d (-1) (s-1))/(2*s)
-      else if s ≤ 2 then 0 else A*(d 1 (s-1)-d (-1) (s-1))/(2*s)
-    let u := P w (w^2)
-    let b (i : Bool) (r : ℝ) := (∑ s ∈ u.powerset.filter (fun s => ∀ p ∈ s,
-      let t : Finset ℕ := s.filter (p ≤ ·)
-      (if i then Odd t.card else Even t.card) → max (2*e p) (e p+2) ≤ r-∑ q ∈ t,e q),
-      (-1:ℝ)^s.card/(∏ p ∈ s,(p:ℝ))) -
-      (∏ p ∈ u,(1-(p:ℝ)⁻¹))*m i (r/2)
-    let r := (log (Y:ℝ)/log w+2-1/100)/B
-    B^2*T w (fun _ _ => 1)-(B*(∏ p ∈ P w z,(1-(p:ℝ)⁻¹)))*(B*(A*log (r-1)/r))-(B^2*T (w^2) b)) atTop (𝓝 0)
 end SourceBandCancellation.Staged
-theorem SourceBandCancellation.staged_residual_eq : SourceBandCancellation.Staged.H3 = SourceBandCancellation.Residual := by
-  unfold SourceBandCancellation.Staged.H3 SourceBandCancellation.Residual
-  congr! 4
-  dsimp only [SourceBandCancellation.raw, SourceBandCancellation.m0,SourceBandCancellation.main0,SourceBandCancellation.P,SourceBandCancellation.V,SourceBandCancellation.W,SourceBandCancellation.rootSum,SourceBandCancellation.realGate,SourceBandCancellation.lowPoly,SourceBandCancellation.wZ,SourceBandCancellation.bZ,SourceBandCancellation.yZ]
-  congr! 12
 end
 
 
@@ -7197,24 +6271,6 @@ theorem literal_lookup (n : ℕ) (g : ℝ) :
     simp only [m0,paritySide,ho,decide_true,decide_false,if_true,if_false,Bool.false_eq_true,
       benchmark,LinearSieveFunctions.F,LinearSieveFunctions.f,LinearSieveFunctions.plus,
       Dickman.rho,DelayConstruction.delay,BuchstabBridge.sieveA,hh]
-
-theorem weighted_frozen (z : ℝ) (hw : 1<wZ z) (hz : (wZ z)^2≤z)
-    (hy : (yZ z : ℝ)≠0) (hr :
-      (log (yZ z:ℝ)/log (wZ z)+2-1/100)/bZ z ≤ 4) :
-    let w := wZ z
-    let r := log (yZ z:ℝ)/log w+2-1/100
-    raw m0 main0 z = (bZ z)^2 * ∑ s ∈ forest (primeExponent w) r (P (w^2) z),
-      W s * sourceResidual w (state w r z s) := by
-  intro w r
-  have hm : parentBenchmark (state w r z ∅).side (state w r z ∅).ratio = main0 z := by
-    have hratio : (state w r z ∅).ratio = r/bZ z := by simp [state,gapS,cutPrime,bZ,w]
-    have hside : (state w r z ∅).side=.even := by simp [state,paritySide]
-    rw [hside,hratio,parentBenchmark]
-    split_ifs with h
-    · rfl
-    · rw [← LinearSieveFunctions.startingExtension_eq_f _ (le_of_lt (lt_of_not_ge h)) hr]
-      rfl
-  exact weighted_residual w (yZ z) z (bZ z) hw hz hy m0 (main0 z) literal_lookup hm
 
 end SourceBandCancellation.NodeBridge
 end

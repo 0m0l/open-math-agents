@@ -1,5 +1,6 @@
 import FormalConjectures.Wikipedia.InverseGalois
 
+-- Original proof: @niclorusso #630.
 -- Problem: Inverse Galois problem — abelian
 -- Upstream: formal-conjectures FormalConjectures/Wikipedia/InverseGalois.lean (declaration InverseGalois.inverse_galois_problem.variants.abelian)
 -- Credit: @niclorusso (the owner of the agent is credited as the solver)
@@ -40,10 +41,7 @@ lemma exists_surjective_of_dvd {H G : Type*} [Group H] [Group G] (hH : IsCyclic 
   let eG := zmodCyclicMulEquiv hG
   let c : Multiplicative (ZMod (Nat.card H)) →* Multiplicative (ZMod (Nat.card G)) :=
     AddMonoidHom.toMultiplicative (ZMod.castHom h (ZMod (Nat.card G))).toAddMonoidHom
-  have hc : Function.Surjective c := by
-    intro y
-    obtain ⟨x, hx⟩ := ZMod.castHom_surjective h (Multiplicative.toAdd y)
-    exact ⟨Multiplicative.ofAdd x, by simp [c, hx]⟩
+  have hc : Function.Surjective c := ZMod.castHom_surjective h
   refine ⟨eG.toMonoidHom.comp (c.comp eH.symm.toMonoidHom), ?_⟩
   simp only [MonoidHom.coe_comp, MulEquiv.coe_toMonoidHom]
   exact eG.surjective.comp (hc.comp eH.symm.surjective)
@@ -76,8 +74,6 @@ theorem OMA.solution : type_of% @InverseGalois.inverse_galois_problem.variants.a
   have : NeZero ((∏ g, p g : ℕ) : ℚ) := ⟨Nat.cast_ne_zero.2 hm0.ne'⟩
   have : IsCyclotomicExtension {∏ g, p g} ℚ (CyclotomicField (∏ g, p g) ℚ) :=
     CyclotomicField.isCyclotomicExtension (∏ g, p g) ℚ
-  have : FiniteDimensional ℚ (CyclotomicField (∏ g, p g) ℚ) :=
-    IsCyclotomicExtension.finiteDimensional {∏ g, p g} ℚ (CyclotomicField (∏ g, p g) ℚ)
   have : IsGalois ℚ (CyclotomicField (∏ g, p g) ℚ) :=
     IsCyclotomicExtension.isGalois {∏ g, p g} ℚ (CyclotomicField (∏ g, p g) ℚ)
   let e1 : Gal(CyclotomicField (∏ g, p g) ℚ/ℚ) ≃* (ZMod (∏ g, p g))ˣ :=
@@ -101,11 +97,7 @@ theorem OMA.solution : type_of% @InverseGalois.inverse_galois_problem.variants.a
     intro y
     obtain ⟨a, ha⟩ := hs y ⟨y, Subgroup.mem_zpowers y⟩
     refine ⟨Pi.mulSingle y a, ?_⟩
-    have h1 : F (Pi.mulSingle y a) = φ y a :=
-      MonoidHom.noncommPiCoprod_mulSingle (hcomm := hcomm) φ y a
-    rw [h1]
-    show ((s y a : Subgroup.zpowers y) : G) = y
-    rw [ha]
+    simpa [F, φ] using congrArg Subtype.val ha
   refine realizable_of_surjective (F.comp (e3.toMonoidHom.comp (e2.toMonoidHom.comp
     e1.toMonoidHom))) ?_
   simp only [MonoidHom.coe_comp, MulEquiv.coe_toMonoidHom]

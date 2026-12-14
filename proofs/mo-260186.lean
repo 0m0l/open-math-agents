@@ -2,16 +2,14 @@ import OMAStatements.S_mo_260186
 import Mathlib
 
 open Set MeasureTheory OMA.S_mo_260186
-open scoped ENNReal
-
 private noncomputable def mix (t : ℝ) : Measure ℝ :=
   ENNReal.ofReal (1 - t) • .dirac 0 + ENNReal.ofReal (t / 2) • .dirac 1 +
     ENNReal.ofReal (t / 2) • .dirac (-1)
 
-private lemma mix_int (g : ℝ → ℝ) (t : ℝ) : Integrable g (mix t) :=
-  (((integrable_dirac (by simp)).smul_measure ENNReal.ofReal_ne_top).add_measure
-    ((integrable_dirac (by simp)).smul_measure ENNReal.ofReal_ne_top)).add_measure
-    ((integrable_dirac (by simp)).smul_measure ENNReal.ofReal_ne_top)
+private lemma mix_int (g : ℝ → ℝ) (t : ℝ) : Integrable g (mix t) := by
+  unfold mix
+  repeat' apply Integrable.add_measure
+  all_goals exact (integrable_dirac (by simp)).smul_measure ENNReal.ofReal_ne_top
 
 private lemma mix_eval (g : ℝ → ℝ) {t : ℝ} (ht : 0 ≤ t) (ht' : t ≤ 1) :
     ∫ x, g x ∂mix t = (1 - t) * g 0 + t / 2 * g 1 + t / 2 * g (-1) := by
@@ -60,6 +58,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_260186.main := by
     integrable_dirac (by simp), mix_int f t, integrable_dirac (by simp),
     mix_int (fun x => (f x) ^ 2) t, hP.trans hQ.symm, by simp [testVariance, hP, P, f], ?_, htv⟩
   rw [testVariance, hQ, mix_eval _ ht.le ht']
-  have ha2 : a ^ 2 = C / t := Real.sq_sqrt (div_nonneg hC.le ht.le)
-  calc _ = t * a ^ 2 := by dsimp [f]; ring
-    _ = C := by rw [ha2]; field_simp
+  simp [f, a, Real.sq_sqrt (div_nonneg hC.le ht.le)]
+  field_simp <;> ring

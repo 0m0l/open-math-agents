@@ -524,168 +524,49 @@ private lemma pathConnected_compl_parabola :
       simp [real_smul]; ring_nf; norm_num
     exact (hj1.trans hj2).symm
 
-private lemma integral_jump_nonzero (t₀ : ℝ) :
-    ∫ u : ℝ, (2 : ℂ) / (((2 * (t₀ : ℂ) + Complex.I) * (u : ℂ)) ^ 2 - 1) ≠ 0 := by
-  let c : ℂ := 2 * (t₀ : ℂ) + Complex.I
-  have hc : c ≠ 0 := by
-    intro h
-    have := congrArg Complex.im h
-    simp [c] at this
-  let α : ℝ := (c⁻¹).re
-  let β : ℝ := -(c⁻¹).im
-  have hβ : 0 < β := by
-    have him : (c⁻¹).im = -c.im / Complex.normSq c := by simp [Complex.inv_im]
-    have hns : 0 < Complex.normSq c := Complex.normSq_pos.mpr hc
-    have hcim : c.im = 1 := by simp [c]
-    simp only [β, him, hcim, neg_div, neg_neg]
-    exact div_pos one_pos hns
-  have hc_inv : c⁻¹ = (α : ℂ) - β * Complex.I := by
-    apply Complex.ext <;> simp [α, β]
-  let h : ℝ → ℂ := fun u => ((u : ℂ) - c⁻¹)⁻¹ - ((u : ℂ) + c⁻¹)⁻¹
-  have h_eq : ∀ u : ℝ,
-      (2 : ℂ) / ((c * (u : ℂ)) ^ 2 - 1) = c⁻¹ * h u := by
-    intro u
-    have h1 : c * (u : ℂ) - 1 = c * ((u : ℂ) - c⁻¹) := by
-      rw [mul_sub, mul_inv_cancel₀ hc]
-    have h2 : c * (u : ℂ) + 1 = c * ((u : ℂ) + c⁻¹) := by
-      rw [mul_add, mul_inv_cancel₀ hc]
-    have hne1 : (u : ℂ) - c⁻¹ ≠ 0 := by
-      intro heq
-      have := congrArg Complex.im heq
-      simp only [sub_im, ofReal_im, zero_sub, zero_im, neg_eq_zero] at this
-      have : (c⁻¹).im = -β := by simp [β]
-      linarith
-    have hne2 : (u : ℂ) + c⁻¹ ≠ 0 := by
-      intro heq
-      have := congrArg Complex.im heq
-      simp only [add_im, ofReal_im, zero_add, zero_im] at this
-      have : (c⁻¹).im = -β := by simp [β]
-      linarith
-    have hne1' : c * (u : ℂ) - 1 ≠ 0 := by rw [h1]; exact mul_ne_zero hc hne1
-    have hne2' : c * (u : ℂ) + 1 ≠ 0 := by rw [h2]; exact mul_ne_zero hc hne2
-    have h_sq : (c * (u : ℂ)) ^ 2 - 1 = (c * (u : ℂ) - 1) * (c * (u : ℂ) + 1) := by ring
-    have h_pf : (2 : ℂ) / ((c * (u : ℂ)) ^ 2 - 1) =
-        (c * (u : ℂ) - 1)⁻¹ - (c * (u : ℂ) + 1)⁻¹ := by
-      rw [h_sq]
-      field_simp [hne1', hne2']
-      ring
-    rw [h_pf, h1, h2, mul_inv, mul_inv]
-    ring
-  have h_int : Integrable h := by
-    let C : ℝ := (1 + 2 * α ^ 2) / β ^ 2 + 2
-    have hC : 0 < C := by positivity
-    have h_bd : ∀ u : ℝ, ‖h u‖ ≤ 2 * ‖c⁻¹‖ * C * (1 + u ^ 2)⁻¹ := by
-      intro u
-      have hne1 : (u : ℂ) - c⁻¹ ≠ 0 := by
-        intro heq; have := congrArg Complex.im heq
-        simp only [sub_im, ofReal_im, zero_sub, zero_im, neg_eq_zero] at this
-        have : (c⁻¹).im = -β := by simp [β]
-        linarith
-      have hne2 : (u : ℂ) + c⁻¹ ≠ 0 := by
-        intro heq; have := congrArg Complex.im heq
-        simp only [add_im, ofReal_im, zero_add, zero_im] at this
-        have : (c⁻¹).im = -β := by simp [β]
-        linarith
-      have h_id : h u = (2 * c⁻¹) / (((u : ℂ) - c⁻¹) * ((u : ℂ) + c⁻¹)) := by
-        simp only [h]
-        have h_diff : ((u : ℂ) + c⁻¹) - ((u : ℂ) - c⁻¹) = 2 * c⁻¹ := by ring
-        rw [inv_sub_inv hne1 hne2, h_diff]
-      rw [h_id, norm_div, norm_mul, norm_mul, norm_ofNat]
-      have h_sq1 : 1 + u ^ 2 ≤ C * ((u - α) ^ 2 + β ^ 2) := by
-        have h_c_beta : C * β ^ 2 = 1 + 2 * α ^ 2 + 2 * β ^ 2 := by
-          simp only [C]; field_simp [hβ.ne']
-        have h_u_sq : u ^ 2 ≤ 2 * (u - α) ^ 2 + 2 * α ^ 2 := by nlinarith [sq_nonneg (u - 2 * α)]
-        have h_c_ge : 2 ≤ C := by
-          simp only [C]; linarith [show 0 ≤ (1 + 2 * α ^ 2) / β ^ 2 by positivity]
-        nlinarith [sq_nonneg (u - α), sq_nonneg β]
-      have h_sq2 : 1 + u ^ 2 ≤ C * ((u + α) ^ 2 + β ^ 2) := by
-        have h_c_beta : C * β ^ 2 = 1 + 2 * α ^ 2 + 2 * β ^ 2 := by
-          simp only [C]; field_simp [hβ.ne']
-        have h_u_sq : u ^ 2 ≤ 2 * (u + α) ^ 2 + 2 * α ^ 2 := by nlinarith [sq_nonneg (u + 2 * α)]
-        have h_c_ge : 2 ≤ C := by
-          simp only [C]; linarith [show 0 ≤ (1 + 2 * α ^ 2) / β ^ 2 by positivity]
-        nlinarith [sq_nonneg (u + α), sq_nonneg β]
-      have h_norm1 : ‖(u : ℂ) - c⁻¹‖ ^ 2 = (u - α) ^ 2 + β ^ 2 := by
-        rw [← Complex.normSq_eq_norm_sq, hc_inv]; simp [Complex.normSq_apply]; ring
-      have h_norm2 : ‖(u : ℂ) + c⁻¹‖ ^ 2 = (u + α) ^ 2 + β ^ 2 := by
-        rw [← Complex.normSq_eq_norm_sq, hc_inv]; simp [Complex.normSq_apply]; ring
-      have h_prod_sq : (1 + u ^ 2) ^ 2 ≤ (C * (‖(u : ℂ) - c⁻¹‖ * ‖(u : ℂ) + c⁻¹‖)) ^ 2 := by
-        calc
-          (1 + u ^ 2) ^ 2 = (1 + u ^ 2) * (1 + u ^ 2) := sq _
-          _ ≤ (C * ((u - α) ^ 2 + β ^ 2)) * (C * ((u + α) ^ 2 + β ^ 2)) :=
-            mul_le_mul h_sq1 h_sq2 (by positivity) (by positivity)
-          _ = (C * (‖(u : ℂ) - c⁻¹‖ * ‖(u : ℂ) + c⁻¹‖)) ^ 2 := by
-            rw [← h_norm1, ← h_norm2]; ring
-      have h_prod : 1 + u ^ 2 ≤ C * (‖(u : ℂ) - c⁻¹‖ * ‖(u : ℂ) + c⁻¹‖) := by
-        nlinarith [sq_nonneg (1 + u ^ 2 - C * (‖(u : ℂ) - c⁻¹‖ * ‖(u : ℂ) + c⁻¹‖)),
-          show 0 ≤ 1 + u ^ 2 by positivity,
-          show 0 ≤ C * (‖(u : ℂ) - c⁻¹‖ * ‖(u : ℂ) + c⁻¹‖) by positivity]
-      have h_pos_prod : 0 < ‖(u : ℂ) - c⁻¹‖ * ‖(u : ℂ) + c⁻¹‖ :=
-        mul_pos (norm_pos_iff.mpr hne1) (norm_pos_iff.mpr hne2)
-      rw [div_le_iff₀ h_pos_prod]
-      calc
-        2 * ‖c⁻¹‖ ≤ 2 * ‖c⁻¹‖ * (C * (‖(u : ℂ) - c⁻¹‖ * ‖(u : ℂ) + c⁻¹‖) * (1 + u ^ 2)⁻¹) := by
-          have h1 : 1 ≤ C * (‖(u : ℂ) - c⁻¹‖ * ‖(u : ℂ) + c⁻¹‖) * (1 + u ^ 2)⁻¹ := by
-            rw [← div_eq_mul_inv, one_le_div (by positivity)]
-            exact h_prod
-          exact le_mul_of_one_le_right (by positivity) h1
-        _ = 2 * ‖c⁻¹‖ * C * (1 + u ^ 2)⁻¹ * (‖(u : ℂ) - c⁻¹‖ * ‖(u : ℂ) + c⁻¹‖) := by ring
-    refine (integrable_inv_one_add_sq.const_mul (2 * ‖c⁻¹‖ * C)).mono' ?_ (Eventually.of_forall h_bd)
-    refine Continuous.aestronglyMeasurable ?_
-    refine Continuous.sub ?_ ?_
-    · refine Continuous.inv₀ (by fun_prop) fun u => ?_
-      intro heq; have := congrArg Complex.im heq
-      simp only [sub_im, ofReal_im, zero_sub, zero_im, neg_eq_zero] at this
-      have : (c⁻¹).im = -β := by simp [β]
-      linarith
-    · refine Continuous.inv₀ (by fun_prop) fun u => ?_
-      intro heq; have := congrArg Complex.im heq
-      simp only [add_im, ofReal_im, zero_add, zero_im] at this
-      have : (c⁻¹).im = -β := by simp [β]
-      linarith
-  have h_im_eq : ∀ u : ℝ, -(h u).im =
-      β / ((u - α) ^ 2 + β ^ 2) + β / ((u + α) ^ 2 + β ^ 2) := by
-    intro u
-    have h1 : ((u : ℂ) - c⁻¹)⁻¹.im = -β / ((u - α) ^ 2 + β ^ 2) := by
-      have heq : (u : ℂ) - c⁻¹ = ((u - α : ℝ) : ℂ) + (β : ℂ) * Complex.I := by
-        rw [hc_inv]; apply Complex.ext <;> simp
-      rw [heq, Complex.inv_im]
-      simp [Complex.normSq_apply, sq]
-    have h2 : ((u : ℂ) + c⁻¹)⁻¹.im = β / ((u + α) ^ 2 + β ^ 2) := by
-      have heq : (u : ℂ) + c⁻¹ = ((u + α : ℝ) : ℂ) - (β : ℂ) * Complex.I := by
-        rw [hc_inv]; apply Complex.ext <;> simp
-      rw [heq, Complex.inv_im]
-      simp [Complex.normSq_apply, sq]
-    simp only [h, sub_im, h1, h2]
-    ring
-  have h_im_pos : 0 < ∫ u : ℝ, -(h u).im := by
-    refine integral_pos_of_integrable_nonneg_nonzero (x := (0 : ℝ)) ?_
-      (Complex.imCLM.integrable_comp h_int).neg (fun u => ?_) ?_
-    · refine Continuous.neg (Complex.continuous_im.comp ?_)
-      refine Continuous.sub ?_ ?_
-      · refine Continuous.inv₀ (by fun_prop) fun u => ?_
-        intro heq; have := congrArg Complex.im heq
-        simp only [sub_im, ofReal_im, zero_sub, zero_im, neg_eq_zero] at this
-        have : (c⁻¹).im = -β := by simp [β]
-        linarith
-      · refine Continuous.inv₀ (by fun_prop) fun u => ?_
-        intro heq; have := congrArg Complex.im heq
-        simp only [add_im, ofReal_im, zero_add, zero_im] at this
-        have : (c⁻¹).im = -β := by simp [β]
-        linarith
-    · rw [h_im_eq u]; positivity
-    · exact ne_of_gt (by rw [h_im_eq 0]; positivity)
-  have h_int_ne : ∫ u : ℝ, h u ≠ 0 := by
-    intro h0
-    have h_im0 : -(∫ u : ℝ, h u).im = 0 := by rw [h0]; simp
-    have h_comm : (∫ u : ℝ, h u).im = ∫ u : ℝ, (h u).im :=
-      (Complex.imCLM.integral_comp_comm h_int).symm
-    rw [h_comm, ← integral_neg] at h_im0
-    linarith
-  have h_eq_int : (∫ u : ℝ, (2 : ℂ) / ((c * (u : ℂ)) ^ 2 - 1)) = c⁻¹ * ∫ u : ℝ, h u := by
-    simp_rw [h_eq, integral_const_mul]
-  rw [h_eq_int]
-  exact mul_ne_zero (inv_ne_zero hc) h_int_ne
+private lemma den_bound (q u : ℝ) :
+    1 + u ^ 2 ≤ ‖(q : ℂ) + Complex.I‖ * ‖(((q : ℂ) + Complex.I) * u) ^ 2 - 1‖ := by
+  have h := abs_im_le_norm (((q : ℂ) + Complex.I) * (starRingEnd ℂ) ((((q : ℂ) + Complex.I) * u) ^ 2 - 1))
+  rw [norm_mul, norm_conj] at h
+  have : (((q : ℂ) + Complex.I) * (starRingEnd ℂ) ((((q : ℂ) + Complex.I) * u) ^ 2 - 1)).im =
+      -((q ^ 2 + 1) * u ^ 2 + 1) := by simp [sq]; ring
+  rw [this, abs_neg, abs_of_pos (by positivity)] at h
+  nlinarith [mul_nonneg (sq_nonneg q) (sq_nonneg u)]
+
+private lemma den_ne (q u : ℝ) : (((q : ℂ) + Complex.I) * u) ^ 2 - 1 ≠ 0 := fun h => by
+  have := den_bound q u; rw [h, norm_zero, mul_zero] at this; nlinarith
+
+private lemma norm_frac_le (q u : ℝ) :
+    ‖(2 : ℂ) / ((((q : ℂ) + Complex.I) * u) ^ 2 - 1)‖ ≤
+      2 * ‖(q : ℂ) + Complex.I‖ * (1 + u ^ 2)⁻¹ := by
+  rw [norm_div, norm_ofNat, div_le_iff₀ (norm_pos_iff.2 (den_ne q u)), mul_right_comm,
+    ← div_eq_mul_inv, le_div_iff₀ (by positivity)]
+  linarith [den_bound q u]
+
+private lemma integral_jump_nonzero (q : ℝ) :
+    ∫ u : ℝ, (2 : ℂ) / ((((q : ℂ) + Complex.I) * u) ^ 2 - 1) ≠ 0 := by
+  set c : ℂ := (q : ℂ) + Complex.I
+  have hint : Integrable fun u : ℝ => (2 : ℂ) / ((c * u) ^ 2 - 1) :=
+    (integrable_inv_one_add_sq.const_mul (2 * ‖c‖)).mono'
+      (continuous_const.div (by fun_prop) (den_ne q)).aestronglyMeasurable
+      (Eventually.of_forall (norm_frac_le q))
+  have him : ∀ u : ℝ, 0 < -(c * ((2 : ℂ) / ((c * u) ^ 2 - 1))).im := fun u => by
+    have : (c * (starRingEnd ℂ) ((c * u) ^ 2 - 1)).im = -((q ^ 2 + 1) * u ^ 2 + 1) := by
+      simp [c, sq]; ring
+    rw [div_eq_mul_inv, inv_def, show c * (2 * ((starRingEnd ℂ) ((c * u) ^ 2 - 1) *
+      ((normSq ((c * u) ^ 2 - 1))⁻¹ : ℝ))) = ((2 * (normSq ((c * u) ^ 2 - 1))⁻¹ : ℝ) : ℂ) *
+      (c * (starRingEnd ℂ) ((c * u) ^ 2 - 1)) by push_cast; ring, im_ofReal_mul, this,
+      mul_neg, neg_neg]
+    exact mul_pos (mul_pos two_pos (inv_pos.2 (normSq_pos.2 (den_ne q u)))) (by positivity)
+  intro h0
+  have := integral_pos_of_integrable_nonneg_nonzero (x := 0)
+    (f := fun u : ℝ => -(c * ((2 : ℂ) / ((c * u) ^ 2 - 1))).im)
+    (by fun_prop (disch := exact den_ne q)) (hint.const_mul c).im.neg (fun u => (him u).le) (him 0).ne'
+  have e := integral_im (hint.const_mul c)
+  rw [integral_const_mul, h0, mul_zero] at e
+  change ∫ u : ℝ, (c * ((2 : ℂ) / ((c * u) ^ 2 - 1))).im = (0 : ℂ).im at e
+  rw [integral_neg, e] at this
+  simp at this
 
 end OMA.P_mo_425706
 
@@ -1043,9 +924,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_425706.main := by
       simp [γ, sq, ← ofReal_mul]
     have hγ_re : ∀ s : ℝ, (γ s).re = s ^ 2 := fun s => by
       simp [γ, sq]
-    have h_diff_eps : ∀ ε : ℝ, 0 < ε →
-        (∫ u : ℝ, f (t₀ + ε * u) *
-          ((2 : ℂ) / (((u : ℂ) * (2 * (t₀ : ℂ) + Complex.I + (ε : ℂ) * (u : ℂ))) ^ 2 - 1))) = 0 := by
+    let F_eps : ℝ → ℝ → ℂ := fun ε u => f (t₀ + ε * u) *
+      ((2 : ℂ) / (((((2 * t₀ + ε * u : ℝ) : ℂ) + Complex.I) * (u : ℂ)) ^ 2 - 1))
+    have h_diff_eps : ∀ ε : ℝ, 0 < ε → (∫ u : ℝ, F_eps ε u) = 0 := by
       intro ε hε
       let w₁ : ℂ := γ t₀ - ε
       let w₂ : ℂ := γ t₀ + ε
@@ -1101,8 +982,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_425706.main := by
         simp [hf_zero_icc t ht]
       rw [h_rw] at hR_sub
       have h_cov : (∫ t : ℝ, f t * ((2 * (ε : ℂ)) / ((γ t - γ t₀) ^ 2 - (ε : ℂ) ^ 2))) =
-          ∫ u : ℝ, f (t₀ + ε * u) *
-            ((2 : ℂ) / (((u : ℂ) * (2 * (t₀ : ℂ) + Complex.I + (ε : ℂ) * (u : ℂ))) ^ 2 - 1)) := by
+          ∫ u : ℝ, F_eps ε u := by
         let g : ℝ → ℂ := fun t => f t * ((2 * (ε : ℂ)) / ((γ t - γ t₀) ^ 2 - (ε : ℂ) ^ 2))
         have h_shift : (∫ t : ℝ, g t) = ∫ s : ℝ, g (t₀ + s) :=
           (integral_add_left_eq_self g t₀).symm
@@ -1113,169 +993,41 @@ theorem OMA.solution : type_of% @OMA.S_mo_425706.main := by
           rw [h_scale, ← smul_assoc, smul_eq_mul, mul_inv_cancel₀ hε.ne', one_smul]
         rw [h_shift, h_mul, ← integral_smul]
         refine integral_congr_ae (Eventually.of_forall fun u => ?_)
-        simp only [g]
-        let A : ℂ := (u : ℂ) * (2 * (t₀ : ℂ) + Complex.I + (ε : ℂ) * (u : ℂ))
+        let A : ℂ := (((2 * t₀ + ε * u : ℝ) : ℂ) + Complex.I) * (u : ℂ)
         have h_gdiff : γ (t₀ + ε * u) - γ t₀ = (ε : ℂ) * A := by
           simp only [γ, A]; push_cast; ring
-        have hA_im : A.im = u := by simp [A, mul_add]
-        have h_den : A ^ 2 - 1 ≠ 0 := by
-          intro h0
-          rcases sq_eq_one_iff.mp (sub_eq_zero.mp h0) with h1 | h1
-          · have h1_im := congrArg Complex.im h1
-            rw [hA_im, Complex.one_im] at h1_im
-            simp [A, h1_im] at h1
-          · have h1_im := congrArg Complex.im h1
-            rw [hA_im, Complex.neg_im, Complex.one_im, neg_zero] at h1_im
-            simp [A, h1_im] at h1
-        rw [h_gdiff]
-        have hεc : (ε : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hε.ne'
-        have h_den2 : ((ε : ℂ) * A) ^ 2 - (ε : ℂ) ^ 2 ≠ 0 := by
+        simp only [g, F_eps]
+        rw [h_gdiff, real_smul, mul_left_comm, ← mul_div_assoc]
+        congr 1
+        rw [div_eq_div_iff (by
           rw [show ((ε : ℂ) * A) ^ 2 - (ε : ℂ) ^ 2 = (ε : ℂ) ^ 2 * (A ^ 2 - 1) by ring]
-          exact mul_ne_zero (pow_ne_zero 2 hεc) h_den
-        rw [real_smul]
-        have h_eq_frac : (ε : ℂ) * (f (t₀ + ε * u) * ((2 * (ε : ℂ)) / (((ε : ℂ) * A) ^ 2 - (ε : ℂ) ^ 2))) =
-            f (t₀ + ε * u) * ((2 : ℂ) / (A ^ 2 - 1)) := by
-          rw [mul_left_comm (ε : ℂ), ← mul_div_assoc]
-          congr 1
-          rw [div_eq_div_iff h_den2 h_den]
-          ring
-        exact h_eq_frac
-      rw [h_cov] at hR_sub
+          exact mul_ne_zero (pow_ne_zero 2 (ofReal_ne_zero.mpr hε.ne')) (den_ne _ u)) (den_ne _ u)]
+        ring
+      rw [← h_cov]
       exact hR_sub
-    let F_eps : ℝ → ℝ → ℂ := fun ε u => f (t₀ + ε * u) *
-      ((2 : ℂ) / (((u : ℂ) * (2 * (t₀ : ℂ) + Complex.I + (ε : ℂ) * (u : ℂ))) ^ 2 - 1))
-    let F_lim : ℝ → ℂ := fun u => f t₀ *
-      ((2 : ℂ) / (((2 * (t₀ : ℂ) + Complex.I) * (u : ℂ)) ^ 2 - 1))
-    have h_bd_unif : ∀ ε : ℝ, 0 < ε → ε < 1 / 4 → ∀ u : ℝ,
-        ‖F_eps ε u‖ ≤ (2 * 37 * Cf) * (1 + u ^ 2)⁻¹ := by
-      intro ε hε0 hε1 u
-      let A : ℂ := (u : ℂ) * (2 * (t₀ : ℂ) + Complex.I + (ε : ℂ) * (u : ℂ))
-      have hA_im : A.im = u := by simp [A, mul_add]
-      have hA_re : A.re = u * (2 * t₀ + ε * u) := by simp [A, mul_add]
-      have h_norm_den : 1 + u ^ 2 ≤ 37 * ‖A ^ 2 - 1‖ := by
-        have h_fac : A ^ 2 - 1 = (A - 1) * (A + 1) := by ring
-        rw [h_fac, norm_mul]
-        by_cases hu : 1 / 6 ≤ |u|
-        · have h1 : |u| ≤ ‖A - 1‖ := by
-            have := Complex.abs_im_le_norm (A - 1)
-            simpa [hA_im] using this
-          have h2 : |u| ≤ ‖A + 1‖ := by
-            have := Complex.abs_im_le_norm (A + 1)
-            simpa [hA_im] using this
-          have h_u_sq : u ^ 2 ≤ ‖A - 1‖ * ‖A + 1‖ := by
-            calc
-              u ^ 2 = |u| * |u| := by rw [← sq, sq_abs]
-              _ ≤ ‖A - 1‖ * ‖A + 1‖ := mul_le_mul h1 h2 (abs_nonneg _) (norm_nonneg _)
-          have h36 : 1 ≤ 36 * u ^ 2 := by
-            have : (1 / 6 : ℝ) ^ 2 ≤ u ^ 2 := by
-              rw [← sq_abs u]; exact sq_le_sq' (by linarith [abs_nonneg u]) hu
-            linarith
-          nlinarith
-        · have hu_lt : |u| < 1 / 6 := not_le.mp hu
-          have ht₀_abs : |t₀| < 1 := abs_lt.mpr ht₀
-          have hA_re_abs : |A.re| < 1 / 2 := by
-            rw [hA_re, abs_mul]
-            have h_in : |2 * t₀ + ε * u| ≤ 2 * |t₀| + |ε| * |u| :=
-              (abs_add_le _ _).trans (by rw [abs_mul, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 2)])
-            have h_in2 : |2 * t₀ + ε * u| < 2 + 1 / 24 := by
-              rw [abs_of_pos hε0] at h_in
-              nlinarith
-            calc
-              |u| * |2 * t₀ + ε * u| ≤ (1 / 6) * (2 + 1 / 24) := by
-                gcongr
-              _ < 1 / 2 := by norm_num
-          have h1 : 1 / 2 ≤ ‖A - 1‖ := by
-            have := Complex.abs_re_le_norm (A - 1)
-            have h_re1 : (A - 1).re = A.re - 1 := by simp
-            rw [h_re1] at this
-            have h_low : 1 / 2 ≤ |A.re - 1| := by
-              rw [abs_sub_comm, abs_of_pos (by linarith [(abs_le.mp hA_re_abs.le).2])]
-              linarith [(abs_le.mp hA_re_abs.le).2]
-            exact h_low.trans this
-          have h2 : 1 / 2 ≤ ‖A + 1‖ := by
-            have := Complex.abs_re_le_norm (A + 1)
-            have h_re2 : (A + 1).re = A.re + 1 := by simp
-            rw [h_re2] at this
-            have h_low : 1 / 2 ≤ |A.re + 1| := by
-              rw [abs_of_pos (by linarith [(abs_le.mp hA_re_abs.le).1])]
-              linarith [(abs_le.mp hA_re_abs.le).1]
-            exact h_low.trans this
-          have h_u_sq : u ^ 2 < 1 / 36 := by
-            rw [← sq_abs u]
-            nlinarith [abs_nonneg u]
-          nlinarith
-      have h_den_pos : 0 < ‖A ^ 2 - 1‖ := by linarith [show 0 ≤ u ^ 2 by positivity]
-      by_cases hf0 : f (t₀ + ε * u) = 0
-      · simp only [F_eps, hf0, zero_mul, norm_zero]
-        positivity
-      · have h_mem : t₀ + ε * u ∈ Icc (-1 : ℝ) 1 := by
-          by_contra hnot
-          exact hf0 (hf_zero_icc _ hnot)
-        have h_ft : ‖f (t₀ + ε * u)‖ ≤ Cf := hCf _ h_mem
-        simp only [F_eps, norm_mul, norm_div, norm_ofNat]
-        calc
-          ‖f (t₀ + ε * u)‖ * (2 / ‖A ^ 2 - 1‖)
-              ≤ Cf * (2 / ((1 + u ^ 2) / 37)) := by
-            gcongr
-            rw [div_le_iff₀ (by positivity)]
-            linarith
-          _ = (2 * 37 * Cf) * (1 + u ^ 2)⁻¹ := by field_simp
-    have h_meas : ∀ᶠ ε in 𝓝[>] (0 : ℝ), AEStronglyMeasurable (F_eps ε) volume := by
-      filter_upwards [Ioo_mem_nhdsGT (by norm_num : (0 : ℝ) < 1 / 4)] with ε hε
-      refine Continuous.aestronglyMeasurable ?_
-      refine (hf_cont.comp (continuous_const.add (continuous_const.mul continuous_id))).mul ?_
-      refine Continuous.div continuous_const ?_ fun u => ?_
-      · fun_prop
-      · intro h0
-        let A : ℂ := (u : ℂ) * (2 * (t₀ : ℂ) + Complex.I + (ε : ℂ) * (u : ℂ))
-        have hA_im : A.im = u := by simp [A, mul_add]
-        rcases sq_eq_one_iff.mp (sub_eq_zero.mp h0) with h1 | h1
-        · have hu0 : u = 0 := by
-            have := congrArg Complex.im h1
-            rw [hA_im, Complex.one_im] at this
-            exact this
-          simp [hu0] at h1
-        · have hu0 : u = 0 := by
-            have := congrArg Complex.im h1
-            rw [hA_im, Complex.neg_im, Complex.one_im, neg_zero] at this
-            exact this
-          simp [hu0] at h1
-    have h_bound_ev : ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ᵐ u ∂volume,
-        ‖F_eps ε u‖ ≤ (2 * 37 * Cf) * (1 + u ^ 2)⁻¹ := by
-      filter_upwards [Ioo_mem_nhdsGT (by norm_num : (0 : ℝ) < 1 / 4)] with ε hε
-      exact Eventually.of_forall (h_bd_unif ε hε.1 hε.2)
-    have h_lim : ∀ᵐ u ∂volume, Tendsto (fun ε => F_eps ε u) (𝓝[>] 0) (𝓝 (F_lim u)) := by
-      refine Eventually.of_forall fun u => ?_
-      have h_den_ne : ((2 * (t₀ : ℂ) + Complex.I) * (u : ℂ)) ^ 2 - 1 ≠ 0 := by
-        intro h0
-        rcases sq_eq_one_iff.mp (sub_eq_zero.mp h0) with h1 | h1
-        · have h1im := congrArg Complex.im h1
-          have : ((2 * (t₀ : ℂ) + Complex.I) * (u : ℂ)).im = u := by simp
-          rw [this, Complex.one_im] at h1im
-          simp [h1im] at h1
-        · have h1im := congrArg Complex.im h1
-          have : ((2 * (t₀ : ℂ) + Complex.I) * (u : ℂ)).im = u := by simp
-          rw [this, Complex.neg_im, Complex.one_im, neg_zero] at h1im
-          simp [h1im] at h1
-      have h_cont_ε : ContinuousAt (fun ε : ℝ => F_eps ε u) 0 := by
-        refine (hf_cont.continuousAt.comp (by fun_prop)).mul ?_
-        refine continuousAt_const.div (by fun_prop) ?_
-        simpa [mul_comm (u : ℂ)] using h_den_ne
-      have h_lim_eq : F_eps 0 u = F_lim u := by
-        simp only [F_eps, F_lim, zero_mul, add_zero, ofReal_zero, mul_comm (u : ℂ)]
-      rw [← h_lim_eq]
-      exact h_cont_ε.tendsto.mono_left nhdsWithin_le_nhds
+    have h_bd : ∀ ε u : ℝ, ‖F_eps ε u‖ ≤ (6 * Cf) * (1 + u ^ 2)⁻¹ := by
+      intro ε u
+      by_cases h : t₀ + ε * u ∈ Icc (-1 : ℝ) 1
+      · have hq : ‖((2 * t₀ + ε * u : ℝ) : ℂ) + Complex.I‖ ≤ 3 := (norm_add_le _ _).trans (by
+          rw [norm_real, norm_I, Real.norm_eq_abs]
+          linarith [abs_le.2 (⟨by linarith [ht₀.1, h.1], by linarith [ht₀.2, h.2]⟩ :
+            -2 ≤ 2 * t₀ + ε * u ∧ 2 * t₀ + ε * u ≤ 2)])
+        rw [norm_mul]
+        calc _ ≤ Cf * (2 * 3 * (1 + u ^ 2)⁻¹) :=
+              mul_le_mul (hCf _ h) ((norm_frac_le _ u).trans (by gcongr)) (norm_nonneg _) hCf_nonneg
+          _ = _ := by ring
+      · simp only [F_eps, hf_zero_icc _ h, zero_mul, norm_zero]; positivity
+    have hc : ∀ u : ℝ, Continuous fun ε : ℝ => F_eps ε u := fun u =>
+      (hf_cont.comp (by fun_prop)).mul (continuous_const.div (by fun_prop) fun _ => den_ne _ u)
     have h_tend := tendsto_integral_filter_of_dominated_convergence
-      (fun u => (2 * 37 * Cf) * (1 + u ^ 2)⁻¹) h_meas h_bound_ev
-      (integrable_inv_one_add_sq.const_mul _) h_lim
-    have h_zero_ev : ∀ᶠ ε in 𝓝[>] (0 : ℝ), (∫ u : ℝ, F_eps ε u) = 0 := by
-      filter_upwards [self_mem_nhdsWithin] with ε hε
-      exact h_diff_eps ε hε
-    have h_lim_zero : (∫ u : ℝ, F_lim u) = 0 :=
-      tendsto_nhds_unique h_tend (tendsto_const_nhds.congr' (h_zero_ev.mono fun _ h => h.symm))
-    have h_pull_f : (∫ u : ℝ, F_lim u) =
-        f t₀ * ∫ u : ℝ, (2 : ℂ) / (((2 * (t₀ : ℂ) + Complex.I) * (u : ℂ)) ^ 2 - 1) := by
-      simp only [F_lim, integral_const_mul]
-    rw [h_pull_f, mul_eq_zero] at h_lim_zero
-    exact h_lim_zero.resolve_right (integral_jump_nonzero t₀)
+      (fun u => (6 * Cf) * (1 + u ^ 2)⁻¹) (l := 𝓝[>] (0 : ℝ)) (F := F_eps) (f := F_eps 0)
+      (Eventually.of_forall fun ε => ((hf_cont.comp (by fun_prop)).mul
+        (continuous_const.div (by fun_prop) fun u => den_ne _ u)).aestronglyMeasurable)
+      (Eventually.of_forall fun ε => Eventually.of_forall (h_bd ε))
+      (integrable_inv_one_add_sq.const_mul _)
+      (Eventually.of_forall fun u => (hc u).continuousAt.tendsto.mono_left nhdsWithin_le_nhds)
+    have h0 := tendsto_nhds_unique h_tend (tendsto_const_nhds.congr'
+      (eventually_nhdsWithin_of_forall fun ε hε => (h_diff_eps ε hε).symm))
+    simp only [F_eps, zero_mul, add_zero, integral_const_mul] at h0
+    exact (mul_eq_zero.1 h0).resolve_right (integral_jump_nonzero _)
   · exact hf_zero_out t₀ ht₀

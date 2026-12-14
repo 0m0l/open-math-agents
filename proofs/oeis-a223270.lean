@@ -80,10 +80,29 @@ theorem F_zero (s : R) : F 0 s = if ok s then 1 else 0 := by
       (Equiv.funUnique (Fin 1) R).symm r 0 = s then 1 else 0) = if r = s then (if ok s then 1 else 0) else 0 := by
     intro r
     simp only [Equiv.funUnique_symm_apply, Walk, IsEmpty.forall_iff, and_true]
-    by_cases hr : r = s
-    · subst hr; simp
-    · simp [hr]
+    by_cases hr : r = s <;> simp [hr]
   rw [Finset.sum_congr rfl (fun r _ => h r), Finset.sum_ite_eq']
+  simp
+
+private theorem fiber_count {X Y : Type} [Fintype X] [Fintype Y] [DecidableEq Y]
+    (tag : X → Y) (P : X → Prop) [DecidablePred P] (Q : Y → Prop) [DecidablePred Q] :
+    (∑ x : X, if Q (tag x) ∧ P x then (1 : ℕ) else 0) =
+      ∑ y : Y, if Q y then ∑ x : X, if P x ∧ tag x = y then 1 else 0 else 0 := by
+  have h (y : Y) :
+      (if Q y then ∑ x : X, if P x ∧ tag x = y then (1 : ℕ) else 0 else 0) =
+        ∑ x : X, if tag x = y then (if Q (tag x) ∧ P x then 1 else 0) else 0 := by
+    by_cases hQ : Q y
+    · simp only [hQ, if_true]
+      refine Finset.sum_congr rfl fun x _ => ?_
+      by_cases hx : tag x = y <;> simp [hx, hQ]
+    · simp only [hQ, if_false]
+      symm
+      refine Finset.sum_eq_zero fun x _ => ?_
+      by_cases hx : tag x = y <;> simp [hx, hQ]
+  symm
+  rw [Finset.sum_congr rfl (fun y _ => h y), Finset.sum_comm]
+  refine Finset.sum_congr rfl fun x _ => ?_
+  rw [Finset.sum_ite_eq]
   simp
 
 theorem F_succ (n : ℕ) (s : R) :
@@ -100,34 +119,12 @@ theorem F_succ (n : ℕ) (s : R) :
       rw [show (Fin.consEquiv (fun _ : Fin (n + 2) => R)) (r, y) = (Fin.cons r y : Fin (n + 2) → R)
         from rfl]
       simp only [walk_cons, Fin.cons_zero]
-      by_cases hr : r = s
-      · subst hr; simp
-      · simp [hr]
+      by_cases hr : r = s <;> simp [hr]
     rw [Finset.sum_congr rfl (fun r _ => h r), Finset.sum_ite_eq']
     simp
   rw [lhs]
-  unfold F
-  have h2 : ∀ t : R, (if ok s ∧ compat s t then
-      ∑ y : Fin (n + 1) → R, (if Walk y ∧ y 0 = t then 1 else 0) else 0) =
-      ∑ y : Fin (n + 1) → R, if y 0 = t then (if ok s ∧ compat s (y 0) ∧ Walk y then 1 else 0) else 0 := by
-    intro t
-    split_ifs with ht
-    · apply Finset.sum_congr rfl
-      intro y _
-      by_cases hy : y 0 = t
-      · subst hy; simp [ht]
-      · simp [hy]
-    · symm
-      apply Finset.sum_eq_zero
-      intro y _
-      by_cases hy : y 0 = t
-      · subst hy; rw [if_pos rfl, if_neg (fun h => ht ⟨h.1, h.2.1⟩)]
-      · rw [if_neg hy]
-  rw [Finset.sum_congr rfl (fun t _ => h2 t), Finset.sum_comm]
-  apply Finset.sum_congr rfl
-  intro y _
-  rw [Finset.sum_ite_eq]
-  simp
+  simpa only [F, and_assoc] using
+    fiber_count (fun y : Fin (n + 1) → R => y 0) Walk (fun t => ok s ∧ compat s t)
 
 def α : ℕ → ℕ
   | 0 => 1
@@ -153,16 +150,7 @@ theorem c0B : (Finset.univ.filter (fun t : R => t 0 = 0 ∧ ok t ∧ ¬ ¬ adjFa
 theorem split_V (n : ℕ) (P : Prop) [Decidable P] (t : R) :
     (if P then V n t else 0) = (if P ∧ ok t ∧ ¬ adjFace (t 0) (t 1) then α n else 0) +
       (if P ∧ ok t ∧ ¬ ¬ adjFace (t 0) (t 1) then α.β n else 0) := by
-  unfold V
-  by_cases h1 : P
-  · rw [if_pos h1]
-    by_cases h2 : ok t
-    · rw [if_pos h2]
-      by_cases h3 : ¬ adjFace (t 0) (t 1)
-      · rw [if_pos h3, if_pos ⟨h1, h2, h3⟩, if_neg (fun h => h.2.2 h3)]; ring
-      · rw [if_neg h3, if_neg (fun h => h3 h.2.2), if_pos ⟨h1, h2, h3⟩]; ring
-    · rw [if_neg h2, if_neg (fun h => h2 h.2.1), if_neg (fun h => h2 h.2.1)]
-  · rw [if_neg h1, if_neg (fun h => h1 h.1), if_neg (fun h => h1 h.1)]
+  by_cases hP : P <;> by_cases hA : adjFace (t 0) (t 1) <;> simp [V, ok, hP, hA]
 
 theorem F_eq (n : ℕ) : ∀ s : R, F n s = V n s := by
   induction n with
@@ -195,28 +183,8 @@ theorem a_succ (n : ℕ) : a (n + 1) = 2 * α n + 4 * α.β n := by
     Fintype.card_subtype, Finset.card_filter]
   have h1 : (∑ x : Fin (n + 1) → R, if Walk x ∧ x 0 0 = 0 then 1 else 0) =
       ∑ s : R, if s 0 = 0 then F n s else 0 := by
-    unfold F
-    have h2 : ∀ s : R, (if s 0 = 0 then ∑ y : Fin (n + 1) → R, (if Walk y ∧ y 0 = s then 1 else 0)
-        else 0) = ∑ y : Fin (n + 1) → R, if y 0 = s then (if Walk y ∧ y 0 0 = 0 then 1 else 0)
-          else 0 := by
-      intro s
-      split_ifs with hs
-      · apply Finset.sum_congr rfl
-        intro y _
-        by_cases hy : y 0 = s
-        · subst hy; simp [hs]
-        · simp [hy]
-      · symm
-        apply Finset.sum_eq_zero
-        intro y _
-        by_cases hy : y 0 = s
-        · subst hy; rw [if_pos rfl, if_neg (fun h => hs h.2)]
-        · rw [if_neg hy]
-    rw [Finset.sum_congr rfl (fun s _ => h2 s), Finset.sum_comm]
-    apply Finset.sum_congr rfl
-    intro y _
-    rw [Finset.sum_ite_eq]
-    simp
+    simpa only [F, and_comm] using
+      fiber_count (fun x : Fin (n + 1) → R => x 0) Walk (fun s => s 0 = 0)
   rw [h1]
   simp only [F_eq]
   rw [Finset.sum_congr rfl (fun t _ => split_V n (t 0 = 0) t), Finset.sum_add_distrib,

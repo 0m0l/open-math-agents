@@ -38,7 +38,7 @@ on:
         default: true
   push:
     branches: [main]
-    paths: [".github/workflows/batch-check.yml"]
+    paths: [".github/workflows/batch-check.yml", ".github/batch-check-restart"]
 permissions:
   contents: read
   actions: read   # the census: the previous run's artifacts and check-proof's rejections
@@ -67,6 +67,8 @@ jobs:
           MAX_SHARDS: "{MAX_SHARDS}"
           CENSUS_DISCOVERY_BUDGET: "420"
           CENSUS_HEAD_BUDGET: "600"   # 1 Dec: ~4,200 open pull requests had no merge ref; 300 s routed 571 a run
+          # (the census waits for the route discovery up to this long from its start, then stops it: tools/batch_census.sh)
+          CENSUS_DISCOVERY_WAIT: ${{{{ vars.CENSUS_DISCOVERY_WAIT || '480' }}}}
         run: bash tools/batch_census.sh
       - uses: actions/upload-artifact@v4
         with:
@@ -179,8 +181,15 @@ START = f"""\
       - name: Start the worker
         env:
           GH_TOKEN: ${{{{ github.token }}}}
+          # BATCH_REMOTE=1 (repository variable): each check goes first to the checking server, and only its clear
+          # accept is kept (tools/batch_check.sh remote_check); its own key, unset: checked here
+          BATCH_REMOTE: ${{{{ vars.BATCH_REMOTE || '0' }}}}
+          LEANFAST_URL: ${{{{ vars.LEANFAST_URL || '' }}}}
+          LEANFAST_KEY_ID: ${{{{ secrets.LEANFAST_BATCHCHECK_KEY_ID }}}}
+          LEANFAST_SECRET: ${{{{ secrets.LEANFAST_BATCHCHECK_SECRET }}}}
         run: |
           if [ ! -f /mnt/oma/census/rejection-gaps.tsv ]; then unset GH_TOKEN; fi
+          if [ "${{BATCH_REMOTE:-0}}" != 1 ]; then unset LEANFAST_KEY_ID LEANFAST_SECRET; fi
           export WS="$GITHUB_WORKSPACE"
           export BATCH_DEADLINE=$(( $(date -u +%s) + {JOB_MINUTES} * 60 ))
           nohup setsid bash "$BC/batch_check.sh" worker > "$BC/worker.log" 2>&1 < /dev/null &

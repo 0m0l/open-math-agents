@@ -1,0 +1,26 @@
+{
+  "id": "quantum-zhang-yeung-inequality-von-neumann-entropy",
+  "title": "Does the Zhang-Yeung inequality hold for the von Neumann entropy?",
+  "statement": "Let $\\rho$ be a density matrix on $H_A\\otimes H_B\\otimes H_C\\otimes H_D$ (finite-dimensional), and let $S(X)$ be the von Neumann entropy of the marginal of $\\rho$ on the subsystems $X$. Write $I(X{:}Y)=S(X)+S(Y)-S(XY)$ and $I(X{:}Y|Z)=S(XZ)+S(YZ)-S(XYZ)-S(Z)$. The quantum analogue of the Zhang-Yeung inequality is\n$$2I(C{:}D)\\le I(A{:}B)+I(A{:}CD)+3I(C{:}D|A)+I(C{:}D|B).$$\nFor Shannon entropies of four random variables this is the Zhang-Yeung inequality (1998), the first linear entropy inequality not implied by the Shannon inequalities.\n\n**Question.** Does the inequality hold for every four-party quantum state of every finite dimension? A proof would give the first unconstrained linear inequality for von Neumann entropy not implied by strong subadditivity and weak monotonicity; a disproof is an explicit four-party state violating it.",
+  "why_open": "Linden and Winter (arXiv quant-ph/0406162, CMP 2005) found a four-party von Neumann inequality that holds only under three linear constraints; Cadney, Linden and Winter (arXiv 1107.0624) gave infinitely many constrained ones and say it remains a major open problem whether an unconstrained new inequality exists. Bao, Cao, Walter and Wang (arXiv 1507.05650) list the quantum Zhang-Yeung inequality in exactly the above form as a candidate and report that all their tests agree with it. Two December 2026 preprints settle a neighbouring question but not this one: Sun (arXiv 2612.03820) gives a pure five-party state violating the Zhang-Yeung inequality conditioned on the fifth party, answering negatively the Cadney-Linden-Winter question whether every balanced classical inequality holds for von Neumann entropy, and Fanizza (arXiv 2612.06097) gives fully separable states violating the Zhang-Yeung inequality conditioned on a qubit. Both papers state explicitly that whether the ordinary four-party Zhang-Yeung inequality holds for every quantum state remains open, and Fanizza explains why the duality method does not reach four parties. Physics Commons PC-296 lists the general question as open.",
+  "references": [
+    "https://arxiv.org/abs/2612.03820",
+    "https://arxiv.org/abs/2612.06097",
+    "https://arxiv.org/abs/1107.0624",
+    "https://arxiv.org/abs/1507.05650",
+    "https://arxiv.org/abs/quant-ph/0406162",
+    "https://doi.org/10.1109/18.681320"
+  ],
+  "fields": [
+    "Quantum Information",
+    "Mathematical Physics"
+  ],
+  "verify": "lean",
+  "verify_note": "Formal statement: for all finite types and every PSD trace-one matrix on the four-fold tensor product, the inequality between von Neumann entropies of partial traces (entropy via the spectrum, Mathlib's Hermitian eigenvalues). A disproof gives explicit dimensions and a state with exact entries plus certified eigenvalue enclosures showing the right side minus the left side is negative.",
+  "authors": [
+    "Noah Linden",
+    "Andreas Winter"
+  ],
+  "year": 2005,
+  "proposer": "GuillaumeBAUD-coder"
+}

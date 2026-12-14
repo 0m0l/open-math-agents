@@ -1,255 +1,204 @@
 import OMAStatements.S_mo_249889
 import Mathlib
 
-open OMA.S_mo_249889
-
 namespace OMA.P249889
 
-lemma shift_sum (g : ℕ → ℝ) (e N : ℕ) :
-    ∑ i ∈ Finset.Icc (e + 1) (N + 1), g i = ∑ i ∈ Finset.Icc e N, g (i + 1) := by
-  refine Finset.sum_nbij' (fun i => i - 1) (fun i => i + 1) ?_ ?_ ?_ ?_ ?_
-  · intro i hi
-    simp only [Finset.mem_Icc] at hi ⊢
-    omega
-  · intro i hi
-    simp only [Finset.mem_Icc] at hi ⊢
-    omega
-  · intro i hi
-    simp only [Finset.mem_Icc] at hi
-    show i - 1 + 1 = i
-    omega
-  · intro i hi
-    show i + 1 - 1 = i
-    omega
-  · intro i hi
-    simp only [Finset.mem_Icc] at hi
-    have h : i - 1 + 1 = i := by omega
-    show g i = g (i - 1 + 1)
-    rw [h]
+noncomputable def tm (p : ℝ) (n e j : ℕ) : ℝ :=
+  ((n + e).choose (e + j) : ℝ) * (1 - p) ^ (e + j) * p ^ (n - j)
 
-lemma tail_nonneg (p : ℝ) (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (e N : ℕ) :
-    0 ≤ ∑ i ∈ Finset.Icc e N, (N.choose i : ℝ) * (1 - p) ^ i * p ^ (N - i) := by
-  have hq : 0 ≤ 1 - p := by linarith
-  apply Finset.sum_nonneg
-  intro i _
+lemma T_eq (p : ℝ) (n e : ℕ) :
+    (∑ i ∈ Finset.Icc e (n + e), ((n + e).choose i : ℝ) * (1 - p) ^ i * p ^ (n + e - i)) =
+      ∑ j ∈ Finset.range (n + 1), tm p n e j := by
+  rw [← Finset.Ico_add_one_right_eq_Icc, Finset.sum_Ico_eq_sum_range]
+  have h : n + e + 1 - e = n + 1 := by omega
+  rw [h]
+  apply Finset.sum_congr rfl
+  intro j _
+  unfold tm
+  rw [show n + e - (e + j) = n - j by omega]
+
+lemma tm_nonneg (p : ℝ) (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (n e j : ℕ) : 0 ≤ tm p n e j := by
+  unfold tm
+  have : 0 ≤ 1 - p := by linarith
   positivity
 
-lemma tail_step (p : ℝ) (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (e N : ℕ) :
-    ∑ i ∈ Finset.Icc (e + 1) (N + 1),
-        ((N + 1).choose i : ℝ) * (1 - p) ^ i * p ^ (N + 1 - i)
-      ≤ ∑ i ∈ Finset.Icc e N, (N.choose i : ℝ) * (1 - p) ^ i * p ^ (N - i) := by
-  have hq : 0 ≤ 1 - p := by linarith
-  have hfn : ∀ i : ℕ, 0 ≤ (N.choose i : ℝ) * (1 - p) ^ i * p ^ (N - i) := by
-    intro i
-    positivity
-  have hz : (N.choose (N + 1) : ℝ) * (1 - p) ^ (N + 1) * p ^ (N - (N + 1)) = 0 := by
-    rw [Nat.choose_succ_self]
-    simp
-  rw [shift_sum (fun i => ((N + 1).choose i : ℝ) * (1 - p) ^ i * p ^ (N + 1 - i)) e N]
-  have h1 : ∀ i ∈ Finset.Icc e N,
-      ((N + 1).choose (i + 1) : ℝ) * (1 - p) ^ (i + 1) * p ^ (N + 1 - (i + 1))
-        = (1 - p) * ((N.choose i : ℝ) * (1 - p) ^ i * p ^ (N - i))
-          + p * ((N.choose (i + 1) : ℝ) * (1 - p) ^ (i + 1) * p ^ (N - (i + 1))) := by
-    intro i hi
-    simp only [Finset.mem_Icc] at hi
-    rw [Nat.choose_succ_succ, Nat.cast_add]
-    have e1 : N + 1 - (i + 1) = N - i := by omega
-    rw [e1]
-    rcases Nat.lt_or_ge i N with h | h
-    · have e2 : N - i = (N - (i + 1)) + 1 := by omega
-      rw [e2, pow_succ, pow_succ]
-      ring
-    · have e3 : i = N := by omega
-      rw [e3, Nat.choose_succ_self, Nat.choose_self, Nat.sub_self]
-      simp
-      ring
-  rw [Finset.sum_congr rfl h1, Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum]
-  have h2 : ∑ i ∈ Finset.Icc e N,
-        (N.choose (i + 1) : ℝ) * (1 - p) ^ (i + 1) * p ^ (N - (i + 1))
-      ≤ ∑ i ∈ Finset.Icc e N, (N.choose i : ℝ) * (1 - p) ^ i * p ^ (N - i) := by
-    rw [← shift_sum (fun i => (N.choose i : ℝ) * (1 - p) ^ i * p ^ (N - i)) e N]
-    have h3 : ∑ i ∈ Finset.Icc e N, (N.choose i : ℝ) * (1 - p) ^ i * p ^ (N - i)
-        = ∑ i ∈ Finset.Icc e (N + 1), (N.choose i : ℝ) * (1 - p) ^ i * p ^ (N - i) := by
-      apply Finset.sum_subset
-      · intro x hx
-        simp only [Finset.mem_Icc] at hx ⊢
-        omega
-      · intro x hx hx'
-        simp only [Finset.mem_Icc] at hx hx'
-        have hxN : x = N + 1 := by omega
-        rw [hxN]
-        exact hz
-    rw [h3]
-    apply Finset.sum_le_sum_of_subset_of_nonneg
-    · intro x hx
-      simp only [Finset.mem_Icc] at hx ⊢
-      omega
-    · intro i _ _
-      exact hfn i
-  have h4 := mul_le_mul_of_nonneg_left h2 hp0
-  nlinarith [h4]
-
-lemma charge_nonneg (a b p : ℝ) (n e : ℕ) (ha : 0 < a) (hb : 0 < b) (hp0 : 0 ≤ p)
-    (hp1 : p ≤ 1) : 0 ≤ charge a b p n e := by
-  unfold charge
-  have ht := tail_nonneg p hp0 hp1 e (n + e)
-  have hn : (0 : ℝ) ≤ (n : ℝ) := Nat.cast_nonneg n
-  have he : (0 : ℝ) ≤ (e : ℝ) := Nat.cast_nonneg e
-  apply div_nonneg
-  · exact mul_nonneg hb.le ht
-  · apply mul_nonneg <;> linarith
-
-lemma charge_step (a b p : ℝ) (n e : ℕ) (ha : 0 < a) (hb : 0 < b) (hp0 : 0 ≤ p)
-    (hp1 : p ≤ 1) (hen : 0 < e + n) : charge a b p n (e + 1) ≤ charge a b p n e := by
-  unfold charge
-  have ht := tail_nonneg p hp0 hp1 e (n + e)
-  have ht' := tail_nonneg p hp0 hp1 (e + 1) (n + e + 1)
-  have hs := tail_step p hp0 hp1 e (n + e)
-  have hn : (0 : ℝ) ≤ (n : ℝ) := Nat.cast_nonneg n
-  have he : (0 : ℝ) ≤ (e : ℝ) := Nat.cast_nonneg e
-  have hen' : (0 : ℝ) < (e : ℝ) + (n : ℝ) := by exact_mod_cast hen
-  have hD : 0 < ((e : ℝ) + a) * ((e : ℝ) + (n : ℝ)) := by
-    apply mul_pos <;> linarith
-  have hD' : ((e : ℝ) + a) * ((e : ℝ) + (n : ℝ))
-      ≤ (((e + 1 : ℕ) : ℝ) + a) * (((e + 1 : ℕ) : ℝ) + (n : ℝ)) := by
+lemma T_succ_le (p : ℝ) (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (n e : ℕ) :
+    ∑ j ∈ Finset.range (n + 1), tm p n (e + 1) j ≤ ∑ j ∈ Finset.range (n + 1), tm p n e j := by
+  set q := 1 - p with hq
+  have hq0 : 0 ≤ q := by linarith
+  let u : ℕ → ℝ := fun j => ((n + e).choose (e + j + 1) : ℝ) * q ^ (e + j + 1) * p ^ (n - j)
+  have hsplit : ∀ j, tm p n (e + 1) j = q * tm p n e j + u j := by
+    intro j
+    unfold tm
+    simp only [u]
+    rw [show n + (e + 1) = (n + e) + 1 by ring, show e + 1 + j = (e + j) + 1 by ring,
+      Nat.choose_succ_succ']
     push_cast
-    nlinarith
-  rw [show n + (e + 1) = n + e + 1 from rfl]
-  calc b * (∑ i ∈ Finset.Icc (e + 1) (n + e + 1),
-          ((n + e + 1).choose i : ℝ) * (1 - p) ^ i * p ^ (n + e + 1 - i))
-          / ((((e + 1 : ℕ) : ℝ) + a) * (((e + 1 : ℕ) : ℝ) + (n : ℝ)))
-        ≤ b * (∑ i ∈ Finset.Icc e (n + e),
-          ((n + e).choose i : ℝ) * (1 - p) ^ i * p ^ (n + e - i))
-          / ((((e + 1 : ℕ) : ℝ) + a) * (((e + 1 : ℕ) : ℝ) + (n : ℝ))) := by
-        apply div_le_div_of_nonneg_right
-        · exact mul_le_mul_of_nonneg_left hs hb.le
-        · exact le_trans hD.le hD'
-    _ ≤ b * (∑ i ∈ Finset.Icc e (n + e),
-          ((n + e).choose i : ℝ) * (1 - p) ^ i * p ^ (n + e - i))
-          / (((e : ℝ) + a) * ((e : ℝ) + (n : ℝ))) := by
-        apply div_le_div_of_nonneg_left
-        · exact mul_nonneg hb.le ht
-        · exact hD
-        · exact hD'
+    ring
+  have hu : ∑ j ∈ Finset.range (n + 1), u j = p * ∑ j ∈ Finset.range n, tm p n e (j + 1) := by
+    rw [Finset.sum_range_succ, Finset.mul_sum]
+    have h0 : u n = 0 := by
+      simp only [u]
+      rw [Nat.choose_eq_zero_of_lt (by omega)]
+      simp
+    rw [h0, add_zero]
+    apply Finset.sum_congr rfl
+    intro j hj
+    rw [Finset.mem_range] at hj
+    simp only [u]
+    unfold tm
+    rw [show n - j = (n - (j + 1)) + 1 by omega, show e + (j + 1) = e + j + 1 by ring]
+    ring
+  have hT : ∑ j ∈ Finset.range (n + 1), tm p n e j =
+      (∑ j ∈ Finset.range n, tm p n e (j + 1)) + tm p n e 0 := Finset.sum_range_succ' _ _
+  have hnn : 0 ≤ ∑ j ∈ Finset.range n, tm p n e (j + 1) :=
+    Finset.sum_nonneg (fun j _ => tm_nonneg p hp0 hp1 n e (j + 1))
+  have h0 := tm_nonneg p hp0 hp1 n e 0
+  calc ∑ j ∈ Finset.range (n + 1), tm p n (e + 1) j
+      = q * ∑ j ∈ Finset.range (n + 1), tm p n e j + ∑ j ∈ Finset.range (n + 1), u j := by
+        rw [Finset.mul_sum, ← Finset.sum_add_distrib]
+        exact Finset.sum_congr rfl (fun j _ => hsplit j)
+    _ ≤ ∑ j ∈ Finset.range (n + 1), tm p n e j := by
+        rw [hu]
+        rw [hT]
+        rw [hq]
+        nlinarith
 
-lemma charge_anti (a b p : ℝ) (n : ℕ) (ha : 0 < a) (hb : 0 < b) (hp0 : 0 ≤ p)
-    (hp1 : p ≤ 1) (e₁ e₂ : ℕ) (hen : 0 < e₁ + n) (h : e₁ ≤ e₂) :
-    charge a b p n e₂ ≤ charge a b p n e₁ := by
-  induction e₂, h using Nat.le_induction with
-  | base => exact le_refl _
-  | succ m hm ih =>
-    exact le_trans (charge_step a b p n m ha hb hp0 hp1 (by omega)) ih
+lemma T_nonneg (p : ℝ) (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (n e : ℕ) :
+    0 ≤ (∑ i ∈ Finset.Icc e (n + e), ((n + e).choose i : ℝ) * (1 - p) ^ i * p ^ (n + e - i)) := by
+  rw [T_eq]
+  exact Finset.sum_nonneg (fun j _ => tm_nonneg p hp0 hp1 n e j)
 
-lemma grid_pt (k m U : ℕ) (hk : 0 < k) (hm : m ≤ U) :
-    ∃ r ∈ grid k (Nat.log 2 U + 1), m ≤ r ∧ k * r ≤ (k + 1) * m := by
-  by_cases h : m < 2 * k + 2
-  · refine ⟨m, ?_, le_refl _, by nlinarith⟩
-    unfold grid
-    simp only [Finset.mem_image, Finset.mem_product, Finset.mem_range]
-    exact ⟨(0, m), ⟨by omega, h⟩, by simp⟩
-  · rw [not_lt] at h
-    have hkm : k ≤ m := by omega
-    have hmk : 0 < m / k := Nat.div_pos hkm hk
-    obtain ⟨i, hi⟩ : ∃ i, i = Nat.log 2 (m / k) := ⟨_, rfl⟩
-    have h1 : 2 ^ i ≤ m / k := by
-      rw [hi]
-      exact Nat.pow_log_le_self 2 (by omega)
-    have h2 : m / k < 2 ^ (i + 1) := by
-      rw [hi]
-      exact Nat.lt_pow_succ_log_self (by norm_num) _
-    have h3 : k * 2 ^ i ≤ m :=
-      le_trans (Nat.mul_le_mul_left k h1) (Nat.mul_div_le m k)
-    have h4 : m < 2 ^ (i + 1) * k := (Nat.div_lt_iff_lt_mul hk).mp h2
-    have hpos : 0 < 2 ^ i := by positivity
-    obtain ⟨j, hj⟩ : ∃ j, j = (m + 2 ^ i - 1) / 2 ^ i := ⟨_, rfl⟩
-    have h5 : m + 2 ^ i - 1 < 2 ^ i * (j + 1) := by
-      rw [hj]
-      exact Nat.lt_mul_div_succ (m + 2 ^ i - 1) hpos
-    have h6 : 2 ^ i * j ≤ m + 2 ^ i - 1 := by
-      rw [hj]
-      exact Nat.mul_div_le _ _
-    have e5 : 2 ^ i * (j + 1) = 2 ^ i * j + 2 ^ i := by ring
-    have e4 : 2 ^ (i + 1) * k = 2 * (k * 2 ^ i) := by ring
-    have h7 : j < 2 * k + 2 := by
-      by_contra hc
-      rw [not_lt] at hc
-      have h8 : 2 ^ i * (2 * k + 2) ≤ 2 ^ i * j := Nat.mul_le_mul_left _ hc
-      have e6 : 2 ^ i * (2 * k + 2) = 2 * (k * 2 ^ i) + 2 * 2 ^ i := by ring
-      omega
-    have h9 : 2 ^ i ≤ U := by
-      have : 2 ^ i ≤ k * 2 ^ i := Nat.le_mul_of_pos_left _ hk
-      omega
-    have h10 : i ≤ Nat.log 2 U := Nat.le_log_of_pow_le (by norm_num) h9
-    refine ⟨2 ^ i * j, ?_, by omega, ?_⟩
-    · unfold grid
-      simp only [Finset.mem_image, Finset.mem_product, Finset.mem_range]
-      exact ⟨(i, j), ⟨by omega, h7⟩, rfl⟩
-    · have h11 : 2 ^ i * j + 1 ≤ m + 2 ^ i := by omega
+lemma charge_nonneg (a b p : ℝ) (n e : ℕ) (ha : 0 < a) (hb : 0 < b) (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
+    0 ≤ OMA.S_mo_249889.charge a b p n e := by
+  unfold OMA.S_mo_249889.charge
+  have := T_nonneg p hp0 hp1 n e
+  apply div_nonneg
+  · positivity
+  · positivity
+
+lemma charge_succ (a b p : ℝ) (n e : ℕ) (ha : 0 < a) (hb : 0 < b) (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
+    (hen : 0 < e + n) :
+    OMA.S_mo_249889.charge a b p n (e + 1) ≤ OMA.S_mo_249889.charge a b p n e := by
+  unfold OMA.S_mo_249889.charge
+  rw [T_eq, T_eq]
+  have h1 := T_succ_le p hp0 hp1 n e
+  have h2 : 0 ≤ ∑ j ∈ Finset.range (n + 1), tm p n (e + 1) j :=
+    Finset.sum_nonneg (fun j _ => tm_nonneg p hp0 hp1 n (e + 1) j)
+  have hen' : (0 : ℝ) < e + n := by exact_mod_cast hen
+  have he : (0 : ℝ) ≤ e := Nat.cast_nonneg e
+  have hD0 : 0 < ((e : ℝ) + a) * ((e : ℝ) + n) := by positivity
+  have hD1 : 0 < (((e + 1 : ℕ) : ℝ) + a) * (((e + 1 : ℕ) : ℝ) + n) := by push_cast; positivity
+  rw [div_le_div_iff₀ hD1 hD0]
+  have hDle : ((e : ℝ) + a) * ((e : ℝ) + n) ≤ (((e + 1 : ℕ) : ℝ) + a) * (((e + 1 : ℕ) : ℝ) + n) := by
+    push_cast; nlinarith
+  set A := ∑ j ∈ Finset.range (n + 1), tm p n (e + 1) j
+  set B := ∑ j ∈ Finset.range (n + 1), tm p n e j
+  have := mul_le_mul h1 hDle hD0.le (by linarith)
+  nlinarith
+
+lemma charge_anti (a b p : ℝ) (n L : ℕ) (ha : 0 < a) (hb : 0 < b) (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
+    (hLn : 0 < L + n) (m r : ℕ) (hm : L ≤ m) (hmr : m ≤ r) :
+    OMA.S_mo_249889.charge a b p n r ≤ OMA.S_mo_249889.charge a b p n m := by
+  induction r, hmr using Nat.le_induction with
+  | base => exact le_rfl
+  | succ r hr ih =>
+    exact (charge_succ a b p n r ha hb hp0 hp1 (by omega)).trans ih
+
+lemma grid_approx (k U m : ℕ) (hk : 0 < k) (hmU : m ≤ U) :
+    ∃ r ∈ OMA.S_mo_249889.grid k (Nat.log 2 U + 1), m ≤ r ∧ k * r ≤ (k + 1) * m := by
+  unfold OMA.S_mo_249889.grid
+  by_cases hsmall : m ≤ 2 * k + 1
+  · refine ⟨m, ?_, le_rfl, by nlinarith⟩
+    rw [Finset.mem_image]
+    refine ⟨(0, m), ?_, by simp⟩
+    rw [Finset.mem_product, Finset.mem_range, Finset.mem_range]
+    exact ⟨by omega, by omega⟩
+  · push Not at hsmall
+    have hmk : m / k ≠ 0 := (Nat.div_pos (by omega) hk).ne'
+    set P := 2 ^ Nat.log 2 (m / k) with hPdef
+    have hP1 : P ≤ m / k := Nat.pow_log_le_self 2 hmk
+    have hP2 : m / k < P * 2 := by
+      have := Nat.lt_pow_succ_log_self (b := 2) (by norm_num) (m / k)
+      rw [pow_succ] at this
+      exact this
+    have hPpos : 0 < P := by positivity
+    have hkP : k * P ≤ m := (Nat.mul_le_mul_left k hP1).trans (Nat.mul_div_le m k)
+    have hm2 : m < P * 2 * k := (Nat.div_lt_iff_lt_mul hk).mp hP2
+    set Q := m / P with hQ
+    have hdm : P * Q + m % P = m := Nat.div_add_mod m P
+    have hmod : m % P < P := Nat.mod_lt m hPpos
+    have hQ2 : Q < 2 * k := by
+      rw [hQ, Nat.div_lt_iff_lt_mul hPpos]
       nlinarith
+    have hlog : Nat.log 2 (m / k) ≤ Nat.log 2 U :=
+      Nat.log_mono_right ((Nat.div_le_self m k).trans hmU)
+    refine ⟨P * (Q + 1), ?_, ?_, ?_⟩
+    · rw [Finset.mem_image]
+      refine ⟨(Nat.log 2 (m / k), Q + 1), ?_, rfl⟩
+      rw [Finset.mem_product, Finset.mem_range, Finset.mem_range]
+      exact ⟨by omega, by omega⟩
+    · have : P * (Q + 1) = P * Q + P := by ring
+      omega
+    · have e1 : k * (P * (Q + 1)) = k * (P * Q) + k * P := by ring
+      have e2 : k * (P * Q) ≤ k * m := Nat.mul_le_mul_left k (by omega)
+      have e3 : (k + 1) * m = k * m + m := by ring
+      rw [e1, e3]
+      omega
 
 end OMA.P249889
 
 open OMA.P249889 in
 theorem OMA.solution : type_of% @OMA.S_mo_249889.main := by
   intro a b p s c n L k ha hb hp0 hp1 hs hLn hk F U d
-  have hF : ∀ e, F e = charge a b p n e + s * e + c := fun e => rfl
-  have hU : U = L + ⌊charge a b p n L / s⌋₊ := rfl
-  have hd : d = Nat.log 2 U + 1 := rfl
-  have hC0 : ∀ e, 0 ≤ charge a b p n e := fun e =>
-    charge_nonneg a b p n e ha hb hp0 hp1
-  have hLU : L ≤ U := by omega
+  have hFdef : ∀ e, F e = OMA.S_mo_249889.charge a b p n e + s * e + c := fun e => rfl
+  have cnn : ∀ e, 0 ≤ OMA.S_mo_249889.charge a b p n e :=
+    fun e => charge_nonneg a b p n e ha hb hp0 hp1
   have part2 : ∀ e > U, F L < F e := by
     intro e he
-    have h1 : charge a b p n L / s < (⌊charge a b p n L / s⌋₊ : ℝ) + 1 :=
-      Nat.lt_floor_add_one _
-    have h2 : charge a b p n L < ((⌊charge a b p n L / s⌋₊ : ℝ) + 1) * s :=
-      (div_lt_iff₀ hs).mp h1
-    have h3 : (U : ℝ) + 1 ≤ (e : ℝ) := by exact_mod_cast he
-    have h4 : (U : ℝ) = (L : ℝ) + (⌊charge a b p n L / s⌋₊ : ℝ) := by
-      rw [hU]
-      push_cast
-      ring
-    have h5 : s * ((U : ℝ) + 1) ≤ s * (e : ℝ) := mul_le_mul_of_nonneg_left h3 hs.le
-    rw [hF, hF]
-    rw [h4] at h5
-    nlinarith [hC0 e]
-  obtain ⟨m, hm, hmin⟩ := Finset.exists_min_image (Finset.Icc L U) F
-    ⟨L, Finset.mem_Icc.mpr ⟨le_refl _, hLU⟩⟩
-  have hmL : L ≤ m := (Finset.mem_Icc.mp hm).1
-  have hmU : m ≤ U := (Finset.mem_Icc.mp hm).2
-  have hglob : ∀ e ≥ L, F m ≤ F e := by
-    intro e he
-    rcases le_or_gt e U with h | h
-    · exact hmin e (Finset.mem_Icc.mpr ⟨he, h⟩)
-    · exact le_of_lt (lt_of_le_of_lt
-        (hmin L (Finset.mem_Icc.mpr ⟨le_refl _, hLU⟩)) (part2 e h))
-  refine ⟨⟨m, hm, hglob⟩, part2, ?_, ?_⟩
-  · unfold grid
-    refine le_trans Finset.card_image_le ?_
-    rw [Finset.card_product, Finset.card_range, Finset.card_range]
-  · obtain ⟨r, hr, hmr, hkr⟩ := grid_pt k m U hk hmU
-    rw [hd]
-    refine ⟨r, hr, le_trans hmL hmr, ?_⟩
-    intro e he
-    have hCr : charge a b p n r ≤ charge a b p n m :=
-      charge_anti a b p n ha hb hp0 hp1 m r (by omega) hmr
-    have hk' : (0 : ℝ) < (k : ℝ) := by exact_mod_cast hk
-    have hkr' : (k : ℝ) * (r : ℝ) ≤ ((k : ℝ) + 1) * (m : ℝ) := by exact_mod_cast hkr
-    have hm0 : (0 : ℝ) ≤ (m : ℝ) := Nat.cast_nonneg m
-    have hik : (0 : ℝ) < 1 / (k : ℝ) := by positivity
-    have hr' : (r : ℝ) ≤ (1 + 1 / (k : ℝ)) * (m : ℝ) := by
-      have e1 : (1 + 1 / (k : ℝ)) * (m : ℝ) = (((k : ℝ) + 1) * (m : ℝ)) / (k : ℝ) := by
-        field_simp
-      rw [e1, le_div_iff₀ hk']
+    have hfl := Nat.lt_floor_add_one (OMA.S_mo_249889.charge a b p n L / s)
+    have hU : (U : ℝ) = L + ⌊OMA.S_mo_249889.charge a b p n L / s⌋₊ := by
+      simp only [U]; push_cast; ring
+    have he' : (U : ℝ) + 1 ≤ e := by exact_mod_cast he
+    have hx : OMA.S_mo_249889.charge a b p n L < s * (e - L) := by
+      have h1 : OMA.S_mo_249889.charge a b p n L / s < e - L := by linarith
+      rw [div_lt_iff₀ hs] at h1
       linarith
-    have h1 : F m ≤ F e := hglob e he
-    have h2 : (1 + 1 / (k : ℝ)) * (F m - c) ≤ (1 + 1 / (k : ℝ)) * (F e - c) := by
-      apply mul_le_mul_of_nonneg_left
-      · linarith
-      · linarith
-    have h3 : s * (r : ℝ) ≤ s * ((1 + 1 / (k : ℝ)) * (m : ℝ)) :=
-      mul_le_mul_of_nonneg_left hr' hs.le
-    have h4 : 0 ≤ 1 / (k : ℝ) * charge a b p n m := mul_nonneg hik.le (hC0 m)
-    refine le_trans ?_ h2
-    rw [hF, hF]
+    rw [hFdef, hFdef]
+    have := cnn e
     nlinarith
+  have hLU : L ≤ U := Nat.le_add_right _ _
+  obtain ⟨m, hm, hmin⟩ := Finset.exists_min_image (Finset.Icc L U) F
+    (Finset.nonempty_Icc.mpr hLU)
+  have part1 : ∀ e ≥ L, F m ≤ F e := by
+    intro e he
+    by_cases heU : e ≤ U
+    · exact hmin e (Finset.mem_Icc.mpr ⟨he, heU⟩)
+    · push Not at heU
+      exact (hmin L (Finset.mem_Icc.mpr ⟨le_rfl, hLU⟩)).trans (part2 e heU).le
+  rw [Finset.mem_Icc] at hm
+  refine ⟨⟨m, Finset.mem_Icc.mpr hm, part1⟩, part2, ?_, ?_⟩
+  · calc (OMA.S_mo_249889.grid k d).card
+        ≤ ((Finset.range (d + 1)) ×ˢ (Finset.range (2 * k + 2))).card := Finset.card_image_le
+      _ = (d + 1) * (2 * k + 2) := by rw [Finset.card_product, Finset.card_range, Finset.card_range]
+  · obtain ⟨r, hr, hmr, hkr⟩ := grid_approx k U m hk hm.2
+    refine ⟨r, hr, hm.1.trans hmr, ?_⟩
+    intro e he
+    have hc := charge_anti a b p n L ha hb hp0 hp1 hLn m r hm.1 hmr
+    have hkpos : (0 : ℝ) < k := by exact_mod_cast hk
+    have hkr' : (k : ℝ) * r ≤ (k + 1) * m := by exact_mod_cast hkr
+    have hsr : s * r ≤ (1 + 1 / (k : ℝ)) * (s * m) := by
+      rw [show (1 + 1 / (k : ℝ)) = (k + 1) / k by field_simp, div_mul_eq_mul_div,
+        le_div_iff₀ hkpos]
+      nlinarith
+    have hme := part1 e he
+    rw [hFdef, hFdef] at hme
+    rw [hFdef, hFdef]
+    have hcm := cnn m
+    have hm0 : (0 : ℝ) ≤ m := Nat.cast_nonneg m
+    have hk1 : (0 : ℝ) ≤ 1 / (k : ℝ) := by positivity
+    have : OMA.S_mo_249889.charge a b p n m + s * r ≤
+        (1 + 1 / (k : ℝ)) * (OMA.S_mo_249889.charge a b p n m + s * m) := by
+      nlinarith [mul_nonneg hk1 hcm]
+    nlinarith [mul_le_mul_of_nonneg_left (show OMA.S_mo_249889.charge a b p n m + s * m ≤
+      OMA.S_mo_249889.charge a b p n e + s * e by linarith) (show (0:ℝ) ≤ 1 + 1 / (k : ℝ) by linarith)]

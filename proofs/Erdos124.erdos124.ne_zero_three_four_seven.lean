@@ -1,58 +1,64 @@
 import FormalConjectures.ErdosProblems.«124»
 
-lemma Z (p q) (hq : 7 ≤ q) : 3^(p+1) + 3501 ≤ 4^q ∨ 4^q + 2334 ≤ 3^(p+1) := by
-  have h := (by decide +kernel : ∀ i < 64, ∀ j < 64, let u := 3*(3^(64*i+j) % 82713067520); let k := (u+3500)/16384; 16384*k+2334 ≤ u ∨ k^116 % 15145215 + k % 3 ≠ 2) (p%4096/64) (by omega) (p%4096%64) (by omega)
-  simp only [Nat.div_add_mod] at h
-  have := ((by decide +kernel : 3^4096 ≡ 1 [MOD 82713067520]).pow (p/4096)).mul_left (3^(p%4096))
-  rw [Nat.ModEq, one_pow, mul_one, ← pow_mul, ← pow_add, Nat.mod_add_div] at this
-  have e2 := pow_mul_pow_sub 4 hq
-  have h3 : 4^(q-7) % 3 = 1 := by simp [Nat.pow_mod]
-  have h4 : (4^(q-7) % 15145215)^116 % 15145215 = 1 := by rw [← Nat.pow_mod, pow_right_comm, Nat.pow_mod]; norm_num
-  have := lt_trichotomy (3^p/82713067520) (4^(q-7)/15145215)
-  by_cases e : 4^(q-7) % 15145215 = (3*(3^(p%4096) % 82713067520)+3500)/16384
-  · rw [e] at h4; omega
-  · omega
+/-!
+The powers of 3, 4 and 7 are added in increasing order (`D e` is the base of the smallest unused
+power, `G` keeps the next exponents and a bit mask of the sums found so far). `T`: every bit of the
+mask is a sum of the required shape. `C`: from step 17 on, the mask contains all `n` with
+`582 ≤ n` and `6 n + 3516 ≤ 3 * 3^a + 2 * 4^b + 7^c`.
 
-def B (d e x : ℕ) := ∃ s, (∀ i ∈ s, i ≤ e) ∧ (∀ i ∈ s, 1 ≤ i) ∧ ∑ i ∈ s, d^i = x
+Reused from the incumbent proof: the overall plan (greedy extension of an interval starting at 582
+by the smallest next power, the invariant `6 U + 3516 ≤ 3 * 3^(a+1) + 2 * 4^(b+1) + 7^(c+1)`, the
+initial interval checked by kernel evaluation of a bit mask built by shifts and compared with
+`2^k - 1`), the required gap `3^a + 3501 ≤ 4^b ∨ 4^b + 2334 ≤ 3^a`, its proof by a finite check of
+the residues of powers of 3 modulo a power of 2 times auxiliary primes including 59393, with the
+power test by exponent 116 and the rewriting chain through `Nat.pow_mod` and `pow_right_comm`,
+the extension of a representation by inserting a new exponent, and the final assembly.
+New here: one recursive function replaces the mask functions and all separate extension lemmas, so
+that the base case and the induction share one step; the gap check needs only exponents below 2048,
+modulus 8192 * 296965, and the remainder modulo 3 (with a shift by 5000 that makes a bound on the
+remainder unnecessary); periodicity comes from `Function.Periodic.map_mod_nat`.
+-/
 
-lemma W {d e x} : B d e x → B d (e+1) x
-  | ⟨s,h⟩ => ⟨s, by grind⟩
+def D (e : ℕ → ℕ) := if 3^e 3 ≤ min (4^e 4) (7^e 7) then 3 else if 4^e 4 ≤ 7^e 7 then 4 else 7
 
-lemma N {d e x} : B d e x → B d (e+1) (d^(e+1) + x)
-  | ⟨s,h⟩ => ⟨insert (e+1) s, by grind [Finset.sum_insert]⟩
+def G : ℕ → (ℕ → ℕ) × ℕ
+  | 0 => (1, 1)
+  | t+1 => let (e, M) := G t
+    (e + Pi.single (D e) 1, M ||| M <<< D e^e (D e))
 
-def A (d b : ℕ) : ℕ → ℕ
-  | 0 => b
-  | e+1 => A d b e ||| A d b e <<< d^(e+1)
+lemma C : ∀ t ≥ 17, let e := (G t).1; let S := 3*3^e 3+2*4^e 4+7^e 7; (t ≤ S ∧ 3^e 3%6 = 3 ∧ 4^e 4%24576 = 16384) ∧ ∀ n, 582 ≤ n → 6*n+3516 ≤ S → (G t).2.testBit n := by
+  refine Nat.le_induction ⟨by decide +kernel, fun n k g => ?_⟩ fun t _ ⟨⟨d, a, b⟩, H⟩ => ?_
+  · have := g.trans (by decide +kernel : _ ≤ 69258)
+    have := congrArg (·.testBit (n-582)) (by decide +kernel : (G 17).2 >>> 582%2^10376 = 2^10376-1)
+    simp at this
+    grind
+  simp [G, D]
+  generalize (G t).1 = e, (G t).2 = M at *
+  have : 3^e 3+3501 ≤ 4^e 4 ∨ 4^e 4+2334 ≤ 3^e 3 := by
+    by_contra
+    have h := (by decide +kernel : ∀ i < 2048, let r := (3^i+5000)%8192; r%3 = 1 → (3^i+5000-r)^116%296965 ≠ 1) (e 3%2048) (by omega)
+    have u := Function.Periodic.map_mod_nat (f := (3^·%2432737280)) (a := 2048) (fun x => by simp [pow_add, Nat.mul_mod _ (3^2048), (by decide +kernel : 3^2048%2432737280 = 1)]) (e 3)
+    have k x (h : x%296965 = 4^e 4%296965) : x^116%296965 = 1 := by rw [Nat.pow_mod, h, ← Nat.pow_mod, pow_right_comm, Nat.pow_mod]; norm_num
+    have r : 3^e 3+5000 = 4^e 4+(3^(e 3%2048)+5000)%8192 := by omega
+    refine h (by omega) (k _ ?_)
+    clear h
+    grind
+  split_ifs <;> simp [pow_succ] <;> grind
 
-lemma S {d b e n} (h : (A d b e).testBit n) : ∃ t u, b.testBit t ∧ B d e u ∧ t+u = n := by
-  induction e generalizing n
-  · exact ⟨n, 0, h, ⟨∅, by simp⟩, rfl⟩
-  next e ih =>
-    simp [A] at h
-    rcases h with h | ⟨g, h⟩ <;> obtain ⟨t,u,a,c,f⟩ := ih h
-    exacts [⟨t,u,a,W c,f⟩, ⟨t,_,a,N c,by omega⟩]
-
-def C (U) (P : ℕ → Prop) := ∀ n, 582 ≤ n → n ≤ U → P n
-
-lemma E (w) {U P Q} (H : C U P) (g : w+581 ≤ U) (k : ∀ n, P n → Q n ∧ Q (n+w)) : C (U+w) Q := fun n h h' =>
-  if o : n ≤ U then (k n (H n h o)).1 else (by omega : n-w+w = n) ▸ (k _ (H (n-w) (by omega) (by omega))).2
-
-lemma X (t) : ∃ a b c U, (t ≤ U ∧ 6 ≤ b ∧ 0 < 3^a ∧ 0 < 4^b ∧ 0 < 7^c ∧ 3*3^(a+1)+2*4^(b+1)+7^(c+1) ≤ 6*U+3516) ∧ C U fun n => ∃ x y z, B 3 a x ∧ B 4 b y ∧ B 7 c z ∧ x+y+z = n :=
-  Nat.rec ⟨7,6,3,8556,by decide,fun n h h' => by
-    have := congrArg (·.testBit n) (by decide +kernel : let I := (2^7975-1) <<< 582; A 7 (A 4 (A 3 1 7) 6) 3 &&& I = I)
-    simp [h, show n-582 < 7975 by omega] at this
-    exact let ⟨s,z,hs,hz,e⟩ := S this; let ⟨r,y,hr,hy,f⟩ := S hs; let ⟨t,x,ht,hx,g⟩ := S hr
-      ⟨x,y,z,hx,hy,hz,by grind [Nat.testBit_one_eq_true_iff_self_eq_zero]⟩⟩ (fun t ⟨a,b,c,U,h0,H⟩ => by
-    have := Z a (b+1) (by omega)
-    by_cases h1 : 3^(a+1) ≤ min (4^(b+1)) (7^(c+1))
-    · refine ⟨a+1,b,c,_,?_,E (3^(a+1)) H ?_ fun n ⟨x,y,z,hx,hy,hz,e⟩ => ⟨⟨x,y,z,W hx,hy,hz,e⟩,_,y,z,N hx,hy,hz,?_⟩⟩ <;> omega
-    by_cases h2 : 4^(b+1) ≤ 7^(c+1)
-    · refine ⟨a,b+1,c,_,?_,E (4^(b+1)) H ?_ fun n ⟨x,y,z,hx,hy,hz,e⟩ => ⟨⟨x,y,z,hx,W hy,hz,e⟩,x,_,z,hx,N hy,hz,?_⟩⟩ <;> omega
-    refine ⟨a,b,c+1,_,?_,E (7^(c+1)) H ?_ fun n ⟨x,y,z,hx,hy,hz,e⟩ => ⟨⟨x,y,z,hx,hy,W hz,e⟩,x,y,_,hx,hy,N hz,?_⟩⟩ <;> omega) t
+lemma T (t) : ∀ n, (G t).2.testBit n → ∃ s : ℕ → Finset ℕ, (∀ d, (∀ i ∈ s d, 1 ≤ i) ∧ 0 < (G t).1 d ∧ ∀ i ∈ s d, i < (G t).1 d) ∧ ∑ i ∈ s 3, 3^i + ∑ i ∈ s 4, 4^i + ∑ i ∈ s 7, 7^i = n := by
+  refine t.rec (fun n h => ⟨fun _ => ∅, by cases n <;> simp_all [G, Nat.testBit_succ]⟩) fun t i n h => ?_
+  simp [G] at h ⊢
+  generalize (G t).1 = e, (G t).2 = M at *
+  have q : D e = 3 ∨ D e = 4 ∨ D e = 7 := by grind [D]
+  generalize D e = d at *
+  rcases h with h | ⟨l, h⟩ <;> obtain ⟨s, a, b⟩ := i _ h
+  · exact ⟨s, by grind, b⟩
+  refine ⟨fun j => if j = d then insert (e j) (s j) else s j, by grind, ?_⟩
+  have k j : e j ∉ s j := fun h => ((a j).2.2 _ h).false
+  rcases q with rfl|rfl|rfl <;> simp [k] <;> grind
 
 theorem OMA.solution : type_of% @Erdos124.erdos124.ne_zero_three_four_seven :=
-  Filter.eventually_atTop.2 ⟨582, fun n hn =>
-    let ⟨_,_,_,_,⟨h,_⟩,H⟩ := X n
-    let ⟨_,_,_,⟨r,_,hr⟩,⟨s,_,hs⟩,⟨u,_,hu⟩,e⟩ := H n hn h
-    ⟨_, ⟨_, ⟨r,hr⟩, _, ⟨s,hs⟩, rfl⟩, _, ⟨u,hu⟩, e⟩⟩
+  Filter.eventually_atTop.2 ⟨582, fun n h =>
+    let ⟨⟨k, _⟩, H⟩ := C (6*n+3516) (by omega)
+    let ⟨s, a, b⟩ := T _ n (H n h k)
+    ⟨_, ⟨_, ⟨s 3, (a 3).1, rfl⟩, _, ⟨s 4, (a 4).1, rfl⟩, rfl⟩, _, ⟨s 7, (a 7).1, rfl⟩, b⟩⟩

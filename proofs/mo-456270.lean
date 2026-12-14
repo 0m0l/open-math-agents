@@ -8,9 +8,7 @@ on `|x| < 1 / (2 * (K + 1))`.
 theorem OMA.solution : type_of% @OMA.S_mo_456270.main := by
   constructor
   · intro x
-    have hd := (hasDerivAt_const x (1 : ℝ)).add (hasDerivAt_pow 2 x)
-    simp only [zero_add, Nat.cast_ofNat, Nat.add_one_sub_one, pow_one] at hd
-    exact hd
+    simpa using (hasDerivAt_pow 2 x)
   · intro K _hK
     refine ⟨1 / (2 * (K + 1)), by positivity, fun x hx => ?_⟩
     have h1 : 2 * (K + 1) * |x| < 1 := by

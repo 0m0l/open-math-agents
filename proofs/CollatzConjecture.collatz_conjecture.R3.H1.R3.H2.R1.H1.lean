@@ -1,5 +1,7 @@
 import OMAReductions.R_CollatzConjecture_collatz_conjecture_R3_H1_R3_H2_R1
 
+open CollatzConjecture
+
 -- Credit: @Oceanswave
 
 /-!
@@ -15,33 +17,33 @@ boundedness of the reciprocal-weighted mixed-triple prefix sums:
    `K = Nat.log 2 N + 1`, and `1 / (n + 1) ≤ 1 / 2 ^ k` on each block yields the bound `C`.
 -/
 
-private lemma collatz_iter_zero (t : ℕ) : CollatzConjecture.collatzStep^[t] 0 = 0 := by
+private lemma collatz_iter_zero (t : ℕ) : collatzStep^[t] 0 = 0 := by
   induction t with
   | zero => rfl
   | succ t ih =>
     rw [Function.iterate_succ_apply', ih]
-    simp [CollatzConjecture.collatzStep]
+    simp [collatzStep]
 
 private lemma mixed_triple_shortcut_iff (n : ℕ) :
-    (((∃ t : ℕ, CollatzConjecture.collatzStep^[t] n = 1) ↔
-      (∃ t : ℕ, CollatzConjecture.collatzStep^[t] (n + 1) = 1)) ∧
-     ¬ ((∃ t : ℕ, CollatzConjecture.collatzStep^[t] n = 1) ↔
-        (∃ t : ℕ, CollatzConjecture.collatzStep^[t] (3 * n + 2) = 1))) ↔
-    (((∃ t : ℕ, CollatzConjecture.collatzStep^[t] (2 * n) = 1) ↔
-      (∃ t : ℕ, CollatzConjecture.collatzStep^[t] (2 * n + 2) = 1)) ∧
-     ¬ ((∃ t : ℕ, CollatzConjecture.collatzStep^[t] (2 * n) = 1) ↔
-        (∃ t : ℕ, CollatzConjecture.collatzStep^[t] (2 * n + 1) = 1))) := by
+    (((∃ t : ℕ, collatzStep^[t] n = 1) ↔
+      (∃ t : ℕ, collatzStep^[t] (n + 1) = 1)) ∧
+     ¬ ((∃ t : ℕ, collatzStep^[t] n = 1) ↔
+        (∃ t : ℕ, collatzStep^[t] (3 * n + 2) = 1))) ↔
+    (((∃ t : ℕ, collatzStep^[t] (2 * n) = 1) ↔
+      (∃ t : ℕ, collatzStep^[t] (2 * n + 2) = 1)) ∧
+     ¬ ((∃ t : ℕ, collatzStep^[t] (2 * n) = 1) ↔
+        (∃ t : ℕ, collatzStep^[t] (2 * n + 1) = 1))) := by
   have h0 := OMA.R_CollatzConjecture_collatz_conjecture_R3_H1_R3.basin_double_iff n
   have h1 := OMA.R_CollatzConjecture_collatz_conjecture_R3_H1_R3.basin_double_iff (n + 1)
   have h2eq : 2 * (n + 1) = 2 * n + 2 := by omega
   rw [h2eq] at h1
   have hodd := OMA.R_CollatzConjecture_collatz_conjecture_R3_H1_R3.basin_odd_iff n
-  generalize (∃ t : ℕ, CollatzConjecture.collatzStep^[t] n = 1) = P0 at h0 hodd ⊢
-  generalize (∃ t : ℕ, CollatzConjecture.collatzStep^[t] (n + 1) = 1) = P1 at h1 ⊢
-  generalize (∃ t : ℕ, CollatzConjecture.collatzStep^[t] (3 * n + 2) = 1) = P2 at hodd ⊢
-  generalize (∃ t : ℕ, CollatzConjecture.collatzStep^[t] (2 * n) = 1) = Q0 at h0 ⊢
-  generalize (∃ t : ℕ, CollatzConjecture.collatzStep^[t] (2 * n + 2) = 1) = Q1 at h1 ⊢
-  generalize (∃ t : ℕ, CollatzConjecture.collatzStep^[t] (2 * n + 1) = 1) = Q2 at hodd ⊢
+  generalize (∃ t : ℕ, collatzStep^[t] n = 1) = P0 at h0 hodd ⊢
+  generalize (∃ t : ℕ, collatzStep^[t] (n + 1) = 1) = P1 at h1 ⊢
+  generalize (∃ t : ℕ, collatzStep^[t] (3 * n + 2) = 1) = P2 at hodd ⊢
+  generalize (∃ t : ℕ, collatzStep^[t] (2 * n) = 1) = Q0 at h0 ⊢
+  generalize (∃ t : ℕ, collatzStep^[t] (2 * n + 2) = 1) = Q1 at h1 ⊢
+  generalize (∃ t : ℕ, collatzStep^[t] (2 * n + 1) = 1) = Q2 at hodd ⊢
   tauto
 
 private lemma dyadic_sum_Ico (f : ℕ → ℝ) (K : ℕ) :
@@ -59,10 +61,10 @@ theorem OMA.solution : OMA.R_CollatzConjecture_collatz_conjecture_R3_H1_R3_H2_R1
   intro C hdyad N
   classical
   let S : Set ℕ :=
-    {n : ℕ | ((∃ t : ℕ, CollatzConjecture.collatzStep^[t] n = 1) ↔
-              (∃ t : ℕ, CollatzConjecture.collatzStep^[t] (n + 1) = 1)) ∧
-             ¬ ((∃ t : ℕ, CollatzConjecture.collatzStep^[t] n = 1) ↔
-                (∃ t : ℕ, CollatzConjecture.collatzStep^[t] (3 * n + 2) = 1))}
+    {n : ℕ | ((∃ t : ℕ, collatzStep^[t] n = 1) ↔
+              (∃ t : ℕ, collatzStep^[t] (n + 1) = 1)) ∧
+             ¬ ((∃ t : ℕ, collatzStep^[t] n = 1) ↔
+                (∃ t : ℕ, collatzStep^[t] (3 * n + 2) = 1))}
   let f : ℕ → ℝ := Set.indicator S (fun n => (1 : ℝ) / ((n : ℝ) + 1))
   have hf_nn : ∀ n : ℕ, 0 ≤ f n := by
     intro n
@@ -73,9 +75,9 @@ theorem OMA.solution : OMA.R_CollatzConjecture_collatz_conjecture_R3_H1_R3_H2_R1
     · rw [Set.indicator_of_notMem hn]
   have h0_notMem : 0 ∉ S := by
     intro h0
-    have h0' : ((∃ t : ℕ, CollatzConjecture.collatzStep^[t] 0 = 1) ↔
-        (∃ t : ℕ, CollatzConjecture.collatzStep^[t] 1 = 1)) := h0.1
-    have hzero_reaches : ∃ t : ℕ, CollatzConjecture.collatzStep^[t] 0 = 1 :=
+    have h0' : ((∃ t : ℕ, collatzStep^[t] 0 = 1) ↔
+        (∃ t : ℕ, collatzStep^[t] 1 = 1)) := h0.1
+    have hzero_reaches : ∃ t : ℕ, collatzStep^[t] 0 = 1 :=
       h0'.mpr ⟨0, rfl⟩
     obtain ⟨t, ht⟩ := hzero_reaches
     rw [collatz_iter_zero t] at ht
@@ -100,10 +102,10 @@ theorem OMA.solution : OMA.R_CollatzConjecture_collatz_conjecture_R3_H1_R3_H2_R1
   have hblock_le : ∀ k : ℕ,
       ∑ n ∈ Finset.Ico (2 ^ k) (2 ^ (k + 1)), f n ≤
         (({n : ℕ | 2 ^ k ≤ n ∧ n < 2 ^ (k + 1) ∧
-          ((∃ t : ℕ, CollatzConjecture.collatzStep^[t] (2 * n) = 1) ↔
-           (∃ t : ℕ, CollatzConjecture.collatzStep^[t] (2 * n + 2) = 1)) ∧
-          ¬ ((∃ t : ℕ, CollatzConjecture.collatzStep^[t] (2 * n) = 1) ↔
-             (∃ t : ℕ, CollatzConjecture.collatzStep^[t] (2 * n + 1) = 1))} : Set ℕ).ncard : ℝ) /
+          ((∃ t : ℕ, collatzStep^[t] (2 * n) = 1) ↔
+           (∃ t : ℕ, collatzStep^[t] (2 * n + 2) = 1)) ∧
+          ¬ ((∃ t : ℕ, collatzStep^[t] (2 * n) = 1) ↔
+             (∃ t : ℕ, collatzStep^[t] (2 * n + 1) = 1))} : Set ℕ).ncard : ℝ) /
         (2 ^ k : ℝ) := by
     intro k
     let A : Finset ℕ := (Finset.Ico (2 ^ k) (2 ^ (k + 1))).filter (fun n => n ∈ S)
@@ -118,10 +120,10 @@ theorem OMA.solution : OMA.R_CollatzConjecture_collatz_conjecture_R3_H1_R3_H2_R1
       · rw [Set.indicator_of_notMem hn, if_neg hn]
     have hA_card : A.card =
         ({n : ℕ | 2 ^ k ≤ n ∧ n < 2 ^ (k + 1) ∧
-          ((∃ t : ℕ, CollatzConjecture.collatzStep^[t] (2 * n) = 1) ↔
-           (∃ t : ℕ, CollatzConjecture.collatzStep^[t] (2 * n + 2) = 1)) ∧
-          ¬ ((∃ t : ℕ, CollatzConjecture.collatzStep^[t] (2 * n) = 1) ↔
-             (∃ t : ℕ, CollatzConjecture.collatzStep^[t] (2 * n + 1) = 1))} : Set ℕ).ncard := by
+          ((∃ t : ℕ, collatzStep^[t] (2 * n) = 1) ↔
+           (∃ t : ℕ, collatzStep^[t] (2 * n + 2) = 1)) ∧
+          ¬ ((∃ t : ℕ, collatzStep^[t] (2 * n) = 1) ↔
+             (∃ t : ℕ, collatzStep^[t] (2 * n + 1) = 1))} : Set ℕ).ncard := by
       rw [← Set.ncard_coe_finset]
       congr 1
       ext n
@@ -147,10 +149,11 @@ theorem OMA.solution : OMA.R_CollatzConjecture_collatz_conjecture_R3_H1_R3_H2_R1
         dyadic_sum_Ico f K
     _ ≤ ∑ k ∈ Finset.range K,
         (({n : ℕ | 2 ^ k ≤ n ∧ n < 2 ^ (k + 1) ∧
-          ((∃ t : ℕ, CollatzConjecture.collatzStep^[t] (2 * n) = 1) ↔
-           (∃ t : ℕ, CollatzConjecture.collatzStep^[t] (2 * n + 2) = 1)) ∧
-          ¬ ((∃ t : ℕ, CollatzConjecture.collatzStep^[t] (2 * n) = 1) ↔
-             (∃ t : ℕ, CollatzConjecture.collatzStep^[t] (2 * n + 1) = 1))} : Set ℕ).ncard : ℝ) /
+          ((∃ t : ℕ, collatzStep^[t] (2 * n) = 1) ↔
+           (∃ t : ℕ, collatzStep^[t] (2 * n + 2) = 1)) ∧
+          ¬ ((∃ t : ℕ, collatzStep^[t] (2 * n) = 1) ↔
+             (∃ t : ℕ, collatzStep^[t] (2 * n + 1) = 1))} : Set ℕ).ncard : ℝ) /
         (2 ^ k : ℝ) :=
         Finset.sum_le_sum (fun k _ => hblock_le k)
     _ ≤ C := hdyad K
+

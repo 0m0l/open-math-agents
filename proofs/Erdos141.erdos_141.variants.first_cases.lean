@@ -2,7 +2,14 @@ import FormalConjectures.ErdosProblems.«141»
 import Mathlib.Data.ZMod.Basic
 import Mathlib.FieldTheory.Finite.Basic
 
-/-! Toplic's ten consecutive primes in arithmetic progression via Pocklington certificates. -/
+/-! Toplic's ten consecutive primes in arithmetic progression via Pocklington certificates.
+
+Adapted from 0xa2d's Pocklington proof in lefttosolve2/open-math-agents PR #95002
+(Apache-2.0). First project formalization by PanPapag in PR #1596. This version
+verifies the small factors with Mathlib's minimum-factor primality test.
+
+Witness documented by Dubner, Forbes, Lygeros, Mizony, Nelson and Zimmermann in
+Ten Consecutive Primes in Arithmetic Progression, DOI 10.1090/S0025-5718-01-01374-6. -/
 
 namespace ConsecutivePrimes141
 
@@ -105,45 +112,12 @@ private theorem checkTargets_sound (k : List ℕ) (hk : ∀ p ∈ k, p.Prime) (t
     | succ j =>
       simpa [Nat.add_assoc, Nat.add_comm 1 j] using ih (i + 1) h.2 j (Nat.lt_of_succ_lt_succ hj)
 
-private def noDiv (n d : ℕ) : ℕ → Bool
-  | 0 => true
-  | k + 1 => decide (n < d * d) || (decide (n % d ≠ 0) && noDiv n (d + 2) k)
-
-private theorem noDiv_sound (n : ℕ) : ∀ k d, d % 2 = 1 → noDiv n d k = true →
-    ∀ m, d ≤ m → m < d + 2 * k → m % 2 = 1 → m * m ≤ n → ¬ m ∣ n := by
-  intro k; induction k with
-  | zero => intro d _ _ m h1 h2; omega
-  | succ k ih =>
-    intro d hd h m h1 h2 hodd hsq hdvd
-    simp only [noDiv, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at h
-    rcases h with hlt | ⟨hnd, hrec⟩
-    · have : d * d ≤ m * m := Nat.mul_le_mul h1 h1; omega
-    · by_cases hm : m = d
-      · exact hnd (hm ▸ Nat.mod_eq_zero_of_dvd hdvd)
-      · exact ih (d + 2) (by omega) hrec m (by omega) (by omega) hodd hsq hdvd
-
-private def smallPrime (n : ℕ) : Bool :=
-  decide (2 < n ∧ n % 2 = 1 ∧ n < 100000) && noDiv n 3 160
-
-private theorem smallPrime_sound (n : ℕ) (h : smallPrime n = true) : n.Prime := by
-  simp only [smallPrime, Bool.and_eq_true, decide_eq_true_eq] at h
-  rcases h with ⟨⟨h2, hodd, hlt⟩, hnd⟩
-  by_contra hnp
-  set r := n.minFac
-  have hr := Nat.minFac_prime (by omega : n ≠ 1)
-  have hrp : r ∣ n := Nat.minFac_dvd n
-  have hsq : r * r ≤ n := by simpa [sq] using Nat.minFac_sq_le_self (by omega) hnp
-  have hr2 : r ≠ 2 := by intro h; rw [h] at hrp; obtain ⟨t, ht⟩ := hrp; omega
-  have hrodd : r % 2 = 1 := by have := hr.eq_two_or_odd; omega
-  have hrlt : r < 3 + 2 * 160 := by nlinarith
-  exact noDiv_sound n 160 3 (by decide) hnd r (by have := hr.two_le; omega) hrlt hrodd hsq hrp
-
 private def checkCerts (ts : List (List ℕ)) : List ℕ → List (ℕ × List ℕ) → Bool
   | k, [] => checkTargets k 0 ts
   | k, (c, qs) :: cs =>
     let fs := decode k qs
     let p := c * fs.prod + 1
-    qs.all (fun x => decide (x < k.length) || smallPrime x) &&
+    qs.all (fun x => decide (x < k.length) || @decide x.Prime (Nat.decidablePrime' x)) &&
       pockOK p fs && checkCerts ts (p :: k) cs
 
 private theorem checkCerts_sound (ts : List (List ℕ)) (cs : List (ℕ × List ℕ)) :
@@ -161,7 +135,7 @@ private theorem checkCerts_sound (ts : List (List ℕ)) (cs : List (ℕ × List 
       obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hq
       split_ifs with hlt
       · rw [List.getD_eq_getElem _ _ hlt]; exact hk _ (List.getElem_mem hlt)
-      · exact smallPrime_sound y ((h.1.1 y hy).resolve_left hlt)
+      · exact (h.1.1 y hy).resolve_left hlt
     have hp := pockOK_sound _ _ h.1.2 hpr
     exact ih _ h.2 fun p hp' => (List.mem_cons.mp hp').elim (· ▸ hp) (hk p)
 

@@ -1,97 +1,82 @@
 import OMAStatements.S_mse_4265952
 
+/-!
+A symmetric counterexample to the pentagon inequality. The unchanged statement
+is due to @Dugongue in https://github.com/GuillaumeBAUD-coder/open-math-agents/pull/14938 .
+Vengy previously gave a different counterexample in
+https://math.stackexchange.com/questions/4265952#comment11107381_4265952 .
+The coordinates below give diameter √65, perimeter 2√65 + 2√10 + 2,
+and distance sums 30 and 4√65 for the vertex farthest from the origin.
+-/
+
+namespace OMA.S_mse_4265952
+open Real
+
+private noncomputable def v (x y : ℝ) : Point2 := WithLp.toLp 2 ![x,y]
+private noncomputable def P : Fin 5 → Point2 := ![v 6 0,v (-1) 4,v (-2) 1,v (-2) (-1),v (-1) (-4)]
+
+private theorem point_dist (x y z w : ℝ) : dist (v x y) (v z w) = √((x-z)^2+(y-w)^2) := by
+  simp [v,EuclideanSpace.dist_eq,Fin.sum_univ_succ,Real.dist_eq]
+private theorem point_norm (x y : ℝ) : ‖v x y‖ = √(x^2+y^2) := by
+  simp [v,EuclideanSpace.norm_eq,Fin.sum_univ_succ]
+private theorem point_proj (x y : ℝ) : projOnto (v 6 0) (v x y) = v x 0 := by
+  simp only [projOnto,point_norm]
+  ext i
+  fin_cases i <;> norm_num [v,PiLp.inner_apply,Fin.sum_univ_succ,real_inner_comm]; ring
+
+private lemma next_point (i : Fin 5) : P (i+1) =
+    ![v (-1) 4,v (-2) 1,v (-2) (-1),v (-1) (-4),v 6 0] i := by fin_cases i <;> rfl
+
+private lemma strict_convex : IsConvexPentagon P := by
+  left
+  intro i j hi hj
+  rw [next_point]
+  fin_cases i <;> fin_cases j <;> first | exact (hi (by decide)).elim | exact (hj (by decide)).elim | norm_num [P,cross2,v]
+
+private lemma centroid : ∑ i,P i=0 := by
+  ext i
+  fin_cases i <;> norm_num [Fin.sum_univ_succ,P,v]
+
+private lemma feasible : ∀ i j, dist (P i) (P j) < perimeter P/3 := by
+  have per : perimeter P = 2*√65+2*√10+2 := by
+    unfold perimeter
+    simp only [next_point]
+    norm_num [Fin.sum_univ_succ,P,point_dist]; ring
+  have h65u : √65 < 81/10 := (sqrt_lt' (by norm_num)).mpr (by norm_num)
+  have h10l : 31/10 < √10 := lt_sqrt_of_sq_lt (by norm_num)
+  have h8 : (8:ℝ) < √65 := lt_sqrt_of_sq_lt (by norm_num)
+  have hp : √65 < perimeter P/3 := by rw [per]; linarith
+  intro i j
+  apply lt_of_le_of_lt _ hp
+  fin_cases i <;> fin_cases j <;> norm_num [P,point_dist] <;> first | gcongr <;> norm_num | nlinarith
+
+private lemma apex : ∀ i, ‖P i‖ ≤ ‖P 0‖ := by
+  intro i
+  fin_cases i <;> norm_num [P,point_norm,Real.sqrt_le_iff]
+
+private lemma failure : ¬ (∑ i,dist (P 0) (projOnto (P 0) (P i)) ≤
+    (1/(2*sin (π/5)))*∑ i,dist (P 0) (P i)) := by
+  have hs : 0 < sin (π/5) := sin_pos_of_pos_of_lt_pi (by positivity) (by linarith [pi_pos])
+  have hsq := Real.sin_sq_add_cos_sq (π/5)
+  rw [cos_pi_div_five] at hsq
+  have h5 := Real.sq_sqrt (show (0:ℝ)≤5 by norm_num)
+  have h65 := Real.sq_sqrt (show (0:ℝ)≤65 by norm_num)
+  have h5u : √5 < 9/4 := (sqrt_lt' (by norm_num)).mpr (by norm_num)
+  have hf : 9/16 < sin (π/5) := (abs_lt_of_sq_lt_sq' (by nlinarith : (9/16:ℝ)^2 < sin (π/5)^2) hs.le).2
+  have hbad : 30 > (1/(2*sin (π/5)))*(4*√65) := by
+    rw [div_mul_eq_mul_div,gt_iff_lt,div_lt_iff₀ (by positivity)]
+    nlinarith [Real.sqrt_nonneg (65:ℝ)]
+  intro hh
+  have L : ∑ i,dist (P 0) (projOnto (P 0) (P i)) = 30 := by
+    norm_num [Fin.sum_univ_succ,P,point_proj,point_dist]
+  have R : ∑ i,dist (P 0) (P i) = 4*√65 := by
+    norm_num [Fin.sum_univ_succ,P,point_dist]; ring
+  rw [L,R] at hh
+  exact hbad.not_ge hh
+
+end OMA.S_mse_4265952
 open OMA.S_mse_4265952
-
-private def point (x y : ℝ) : Point2 := WithLp.toLp 2 ![x, y]
-
-private def pentagon : Fin 5 → Point2 :=
-  ![point 6 0, point (-1) 4, point (-2) 1, point (-2) (-1), point (-1) (-4)]
-
-private theorem distSq (u v : Point2) :
-    dist u v ^ 2 = (u 0 - v 0)^2 + (u 1 - v 1)^2 := by
-  simp [EuclideanSpace.dist_sq_eq, Fin.sum_univ_two, Real.dist_eq, sq_abs]
-
-private theorem distPoint (x y a b : ℝ) :
-    dist (point x y) (point a b) = Real.sqrt ((x-a)^2 + (y-b)^2) := by
-  rw [← Real.sqrt_sq (dist_nonneg (x := point x y) (y := point a b)), distSq]
-  rfl
-
-private theorem sinBound : (11 : ℝ) / 20 < Real.sin (Real.pi / 5) := by
-  have hp := Real.pi_gt_three
-  have h := Real.sin_gt_sub_cube (show (0 : ℝ) < 3 / 5 by norm_num)
-  have h' := Real.sin_lt_sin_of_lt_of_le_pi_div_two
-    (x := (3 : ℝ) / 5) (y := Real.pi / 5) (by linarith) (by linarith) (by linarith)
-  norm_num at h
-  linarith
-
-private theorem nextVertex (i : Fin 5) :
-    i + 1 = ![(1 : Fin 5), 2, 3, 4, 0] i := by
-  fin_cases i <;> decide
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mse_4265952.main) := by
   intro h
-  have hc : IsConvexPentagon pentagon := by
-    left
-    intro i j hij hj
-    have hnext (i : Fin 5) : pentagon (i + 1) =
-        ![point (-1) 4, point (-2) 1, point (-2) (-1), point (-1) (-4), point 6 0] i := by
-      fin_cases i <;> rfl
-    rw [hnext]
-    fin_cases i <;> fin_cases j <;> first
-      | exact (hij rfl).elim
-      | exact (hj rfl).elim
-      | norm_num [pentagon, point, cross2]
-  have hz : (∑ i : Fin 5, pentagon i) = 0 := by
-    ext j
-    fin_cases j <;> norm_num [Fin.sum_univ_succ, pentagon, point]
-  have hmax (i : Fin 5) : ‖pentagon i‖ ≤ ‖pentagon 0‖ := by
-    have hsq : ‖pentagon i‖^2 ≤ ‖pentagon 0‖^2 := by
-      fin_cases i <;> norm_num [EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_two,
-        pentagon, point]
-    nlinarith [norm_nonneg (pentagon i), norm_nonneg (pentagon 0)]
-  have hdist (i j : Fin 5) : dist (pentagon i) (pentagon j) ≤ Real.sqrt 65 := by
-    have hsq : dist (pentagon i) (pentagon j)^2 ≤ 65 := by
-      fin_cases i <;> fin_cases j <;>
-        norm_num [distSq, pentagon, point]
-    nlinarith [dist_nonneg (x := pentagon i) (y := pentagon j), Real.sqrt_nonneg 65,
-      Real.sq_sqrt (show (0 : ℝ) ≤ 65 by norm_num)]
-  have hp : perimeter pentagon = 2 * Real.sqrt 65 + 2 * Real.sqrt 10 + 2 := by
-    unfold perimeter
-    simp_rw [nextVertex]
-    simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero]
-    change dist (point 6 0) (point (-1) 4) + (dist (point (-1) 4) (point (-2) 1) +
-      (dist (point (-2) 1) (point (-2) (-1)) + (dist (point (-2) (-1)) (point (-1) (-4)) +
-        dist (point (-1) (-4)) (point 6 0)))) = _
-    norm_num [distPoint]
-    ring
-  have h2 : Real.sqrt 65 < (81 : ℝ) / 10 := by
-    nlinarith [Real.sq_sqrt (show (0 : ℝ) ≤ 65 by norm_num), Real.sqrt_nonneg 65]
-  have h3 : (63 : ℝ) / 20 < Real.sqrt 10 := by
-    nlinarith [Real.sq_sqrt (show (0 : ℝ) ≤ 10 by norm_num), Real.sqrt_nonneg 10]
-  have hs (i j : Fin 5) : dist (pentagon i) (pentagon j) < perimeter pentagon / 3 := by
-    rw [hp]
-    linarith [hdist i j]
-  have hr (x y : ℝ) : projOnto (point 6 0) (point x y) = point x 0 := by
-    have hn : ‖point 6 0‖^2 = 36 := by
-      norm_num [EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_two, point]
-    unfold projOnto
-    rw [hn]
-    ext j
-    fin_cases j <;> simp [EuclideanSpace.inner_eq_star_dotProduct, dotProduct,
-      Fin.sum_univ_two, point]
-    ring
-  have hleft : (∑ i : Fin 5, dist (pentagon 0) (projOnto (pentagon 0) (pentagon i))) = 30 := by
-    have h49 : Real.sqrt 49 = 7 := by norm_num
-    have h64 : Real.sqrt 64 = 8 := by norm_num
-    norm_num [Fin.sum_univ_succ, pentagon, hr, distPoint, h49, h64]
-  have hright : (∑ i : Fin 5, dist (pentagon 0) (pentagon i)) = 4 * Real.sqrt 65 := by
-    norm_num [Fin.sum_univ_succ, pentagon, distPoint]
-    ring
-  have hh := h pentagon 0 hc hz hs hmax
-  rw [hleft, hright] at hh
-  have hpos : 0 < 2 * Real.sin (Real.pi / 5) := by linarith [sinBound]
-  have hle : 30 ≤ 4 * Real.sqrt 65 / (2 * Real.sin (Real.pi / 5)) := by
-    convert hh using 1
-    ring
-  have hle' := (le_div_iff₀ hpos).mp hle
-  linarith [sinBound]
+  exact failure (h P 0 strict_convex centroid feasible apex)

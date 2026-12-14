@@ -194,47 +194,6 @@ open scoped Classical
 
 section Bridge
 
-/-- Non-diagonal unordered pairs of vertices in `Fin n`. -/
-abbrev NonDiagSym2 (n : ℕ) := {e : Sym2 (Fin n) // ¬ e.IsDiag}
-
-lemma card_nonDiagSym2 (n : ℕ) : Fintype.card (NonDiagSym2 n) = n.choose 2 := by
-  have h : Fintype.card (↥((Sym2.diagSet : Set (Sym2 (Fin n)))ᶜ)) = n.choose 2 := by
-    have h0 := @Sym2.card_diagSet_compl (Fin n) _ _
-    rwa [Fintype.card_fin] at h0
-  rw [← h]
-  refine Fintype.card_congr
-    { toFun := fun ⟨e, he⟩ => ⟨e, he⟩
-      invFun := fun ⟨e, he⟩ => ⟨e, he⟩
-      left_inv := fun _ => rfl
-      right_inv := fun _ => rfl }
-
-/-- Explicit equivalence between `SimpleGraph (Fin n)` and Boolean functions on `NonDiagSym2 n`. -/
-noncomputable def simpleGraphEquivEdgeFn (n : ℕ) :
-    SimpleGraph (Fin n) ≃ (NonDiagSym2 n → Bool) where
-  toFun G e := decide (e.1 ∈ G.edgeSet)
-  invFun f := SimpleGraph.fromEdgeSet {e : Sym2 (Fin n) | ∃ h : ¬ e.IsDiag, f ⟨e, h⟩ = true}
-  left_inv G := by
-    ext u v
-    simp only [SimpleGraph.fromEdgeSet_adj, Set.mem_ofPred_eq, SimpleGraph.mem_edgeSet,
-      decide_eq_true_eq]
-    constructor
-    · rintro ⟨⟨_, huv⟩, _⟩; exact huv
-    · intro huv
-      have hne : u ≠ v := G.ne_of_adj huv
-      refine ⟨⟨?_, huv⟩, hne⟩
-      simpa [Sym2.mk_isDiag_iff] using hne
-  right_inv f := by
-    funext ⟨e, he⟩
-    have hnd : e ∉ (Sym2.diagSet : Set (Sym2 (Fin n))) := he
-    simp only [SimpleGraph.edgeSet_fromEdgeSet, Set.mem_sdiff, Set.mem_ofPred_eq,
-      hnd, not_false_eq_true, and_true]
-    cases hf : f ⟨e, he⟩ <;> simp [he, hf]
-
-lemma card_simpleGraph (n : ℕ) :
-    Fintype.card (SimpleGraph (Fin n)) = 2 ^ n.choose 2 := by
-  rw [Fintype.card_congr (simpleGraphEquivEdgeFn n), Fintype.card_fun, Fintype.card_bool,
-    card_nonDiagSym2]
-
 lemma prob_eq_card_mul (n : ℕ) (P : SimpleGraph (Fin n) → Prop) :
     prob n P = ((Finset.univ.filter P).card : ENNReal) * ((1 / 2 : ENNReal) ^ n.choose 2) := by
   unfold prob

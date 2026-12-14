@@ -1,210 +1,68 @@
 import OMAStatements.S_oeis_a125445
 
-namespace OMA.CircularWords10
+namespace OMA.A125445Proof
+open OMA.S_oeis_a125445 PowerSeries
 
-open OMA.S_oeis_a125445 Finset PowerSeries
+abbrev K {n} (x : Fin 10) (w : Fin n → Fin 10) : Fin (n + 1) → Fin 10 := Fin.cons x w
 
-private abbrev Digit := Fin 10
+def A : Matrix (Fin 10) (Fin 10) ℕ := .of fun x y => if adjOk x y then 1 else 0
 
-private abbrev cons {n : ℕ} (u : Digit) (w : Fin n → Digit) : Fin (n + 1) → Digit :=
-  @Fin.cons n (fun _ ↦ Digit) u w
-
-private abbrev snoc {n : ℕ} (w : Fin n → Digit) (v : Digit) : Fin (n + 1) → Digit :=
-  @Fin.snoc n (fun _ ↦ Digit) w v
-
-private abbrev Edge := adjOk
-
-private def matrix : Matrix Digit Digit ℚ := fun u v ↦ if Edge u v then 1 else 0
-
-private def Path {n : ℕ} (u v : Digit) (w : Fin n → Digit) : Prop :=
-  ∀ i : Fin (n + 1),
-    Edge (snoc (cons u w) v i.castSucc) (snoc (cons u w) v i.succ)
-
-private instance {n : ℕ} (u v : Digit) (w : Fin n → Digit) : Decidable (Path u v w) := by
-  unfold Path
-  infer_instance
-
-private lemma path_empty (u v : Digit) (w : Fin 0 → Digit) : Path u v w ↔ Edge u v := by
-  have h0 : Edge (snoc (cons u w) v (0 : Fin 1).castSucc)
-      (snoc (cons u w) v (Fin.last 1)) ↔ Edge u v := by
-    rw [show snoc (cons u w) v (Fin.last 1) = v from Fin.snoc_last ..,
-      show snoc (cons u w) v (0 : Fin 1).castSucc = u from
-        (Fin.snoc_castSucc ..).trans (Fin.cons_zero ..)]
-  constructor
-  · intro h
-    exact h0.1 (h 0)
-  · intro h i
-    have hi : i = 0 := Fin.ext (by have hi := i.isLt; simp at hi; omega)
-    subst i
-    exact h0.2 h
-
-private lemma path_cons {n : ℕ} (u v x : Digit) (w : Fin n → Digit) :
-    Path u v (cons x w) ↔ Edge u x ∧ Path x v w := by
-  unfold Path
-  have hs : snoc (cons u (cons x w)) v = cons u (snoc (cons x w) v) :=
-    (Fin.cons_snoc_eq_snoc_cons u (cons x w) v).symm
-  rw [hs, Fin.forall_fin_succ]
-  have hcast (i : Fin (n + 1)) : i.succ.castSucc = i.castSucc.succ := Fin.ext rfl
-  have hzero : snoc (cons x w) v 0 = x := by
-    change snoc (cons x w) v (0 : Fin (n + 1)).castSucc = x
-    simp [snoc, cons]
-  simp only [Fin.castSucc_zero, cons, Fin.cons_zero, Fin.cons_succ, hcast]
-  change (Edge u (snoc (cons x w) v 0) ∧ _) ↔ _
-  rw [hzero]
-
-private lemma path_sum (n : ℕ) (u v : Digit) :
-    (∑ w : Fin n → Digit, (if Path u v w then 1 else 0 : ℚ)) = (matrix ^ (n + 1)) u v := by
-  induction n generalizing u v with
-  | zero =>
-    simp only [path_empty, Fintype.sum_unique, Nat.zero_add, pow_one, matrix]
+lemma pw (n : ℕ) (x y : Fin 10) : (A ^ n) x y = ∑ w : Fin n → Fin 10,
+    if K x w (Fin.last n) = y then ∏ i, A (K x w i.castSucc) (w i) else 0 := by
+  induction n generalizing x with
+  | zero => simp [Matrix.one_apply]
   | succ n ih =>
-    let e := Fin.consEquiv (fun _ : Fin (n + 1) ↦ Digit)
-    have hs :
-        (∑ w : Fin (n + 1) → Digit, (if Path u v w then 1 else 0 : ℚ)) =
-          ∑ p : Digit × (Fin n → Digit), (if Path u v (cons p.1 p.2) then 1 else 0 : ℚ) := by
-      exact (Fintype.sum_equiv e _ _ fun p ↦ rfl).symm
-    rw [hs, Fintype.sum_prod_type, pow_succ', Matrix.mul_apply]
-    apply Finset.sum_congr rfl
-    intro x _
-    simp only [path_cons]
-    by_cases hx : Edge u x
-    · simp only [hx, true_and, matrix, if_true, one_mul]
-      exact ih x v
-    · simp only [hx, false_and, if_false, sum_const_zero, matrix, zero_mul]
+    rw [pow_succ', Matrix.mul_apply, ← (Fin.consEquiv _).sum_comp, Fintype.sum_prod_type]
+    simp [ih, Finset.mul_sum, Fin.prod_univ_succ, ← Fin.succ_last, mul_ite]
 
-private lemma snoc_next {n : ℕ} (w : Fin (n + 1) → Digit) (i : Fin (n + 1)) :
-    snoc w (w 0) i.succ = w ⟨(i.val + 1) % (n + 1), Nat.mod_lt _ (by omega)⟩ := by
-  by_cases h : i.val + 1 < n + 1
-  · have heq : i.succ = (⟨(i.val + 1) % (n + 1), Nat.mod_lt _ (by omega)⟩ : Fin (n + 1)).castSucc :=
-      Fin.ext (by simp [Nat.mod_eq_of_lt h])
-    rw [heq]
-    exact Fin.snoc_castSucc ..
-  · have hv : i.val + 1 = n + 1 := by omega
-    have heq : i.succ = Fin.last (n + 1) := Fin.ext hv
-    rw [heq, show snoc w (w 0) (Fin.last (n + 1)) = w 0 from Fin.snoc_last ..]
-    congr 1
-    exact Fin.ext (by simp [hv])
+lemma tr (n : ℕ) : a (n + 1) = (A ^ (n + 1)).trace := by
+  simp only [Matrix.trace, Matrix.diag, pw, ← Fin.succ_last, Fin.cons_succ]
+  rw [Finset.sum_comm]
+  simp [A, Finset.prod_boole, a]
+  congr! 3
+  rw [isValid, Fin.forall_fin_succ']
+  simp [Fin.forall_fin_succ, Nat.mod_eq_of_lt, and_comm]
+  exact fun _ => .rfl
 
-private lemma path_cycle {n : ℕ} (u : Digit) (w : Fin n → Digit) :
-    Path u u w ↔ ∀ i : Fin (n + 1),
-      Edge ((cons u w) i)
-        ((cons u w) ⟨(i.val + 1) % (n + 1), Nat.mod_lt _ (by omega)⟩) := by
-  unfold Path
-  apply forall_congr'
-  intro i
-  have h0 : snoc (cons u w) u i.castSucc = (cons u w) i := Fin.snoc_castSucc ..
-  have hn : snoc (cons u w) u i.succ =
-      (cons u w) ⟨(i.val + 1) % (n + 1), Nat.mod_lt _ (by omega)⟩ := by
-    simpa only [cons, Fin.cons_zero] using snoc_next (cons u w) i
-  rw [h0, hn]
+lemma E : A ^ 4 + A ^ 2 + 8 • A = 10 • A ^ 3 := by decide +kernel
 
-private lemma count_as_trace (n : ℕ) :
-    (a (n + 1) : ℚ) = Matrix.trace (matrix ^ (n + 1)) := by
-  classical
-  let e := Fin.consEquiv (fun _ : Fin (n + 1) ↦ Digit)
-  have hs :
-      (∑ w : Fin (n + 1) → Digit, (if ∀ i : Fin (n + 1),
-        Edge (w i) (w ⟨(i.val + 1) % (n + 1), Nat.mod_lt _ (by omega)⟩) then 1 else 0 : ℚ)) =
-      ∑ p : Digit × (Fin n → Digit), (if Path p.1 p.1 p.2 then 1 else 0 : ℚ) := by
-    symm
-    apply Fintype.sum_equiv e
-    intro p
-    simp only [path_cycle]
-    rfl
-  rw [Fintype.sum_prod_type] at hs
-  simp_rw [path_sum] at hs
-  rw [Matrix.trace]
-  change _ = ∑ x, (matrix ^ (n + 1)) x x
-  rw [← hs]
-  simp only [a, isValid, Edge]
-  exact (Finset.sum_boole _ _).symm
-
-private lemma matrix_relation :
-    matrix ^ 4 = (10 : ℚ) • matrix ^ 3 - matrix ^ 2 - (8 : ℚ) • matrix := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> decide +kernel
-
-private lemma recurrence (n : ℕ) (hn : 4 ≤ n) :
-    (a n : ℚ) = 10 * a (n - 1) - a (n - 2) - 8 * a (n - 3) := by
+lemma R (n : ℕ) (h : 4 ≤ n) : a n + a (n - 2) + 8 * a (n - 3) = 10 * a (n - 1) := by
   obtain ⟨k, rfl⟩ : ∃ k, n = k + 4 := ⟨n - 4, by omega⟩
-  have H := congrArg (fun A : Matrix Digit Digit ℚ ↦ Matrix.trace (matrix ^ k * A)) matrix_relation
-  simp only [mul_sub, mul_smul_comm, ← pow_add, ← pow_succ,
-    Matrix.trace_sub, Matrix.trace_smul, smul_eq_mul] at H
-  rw [show k + 4 - 1 = k + 3 by omega, show k + 4 - 2 = k + 2 by omega,
-    show k + 4 - 3 = k + 1 by omega]
-  exact (count_as_trace (k + 3)).trans (H.trans (by
-    rw [count_as_trace (k + 2), count_as_trace (k + 1), count_as_trace k]))
+  have := congrArg (fun M => (A ^ k * M).trace) E
+  simp only [mul_add, Matrix.mul_smul, Matrix.trace_add, Matrix.trace_smul, ← pow_add, ← pow_succ] at this
+  simpa [tr] using this
 
-private lemma v0 : a 0 = 1 := by decide +kernel
-private lemma v1 : a 1 = 10 := by decide +kernel
-private lemma v2 : a 2 = 98 := by decide +kernel
-private lemma v3 : a 3 = 946 := by decide +kernel
+end OMA.A125445Proof
 
-private lemma gf :
-    (PowerSeries.mk (fun n => (a n : ℚ)) * ((1 - X) * (1 - 9 * X - 8 * X ^ 2)) =
-      1 - X ^ 2 - 16 * X ^ 3) := by
-  let F : PowerSeries ℚ := PowerSeries.mk (fun n => (a n : ℚ))
-  change F * _ = _
-  have hmul : F * ((1 - X) * (1 - 9 * X - 8 * X ^ 2)) =
-      F - C 10 * (X ^ 1 * F) + X ^ 2 * F + C 8 * (X ^ 3 * F) := by
-    simp only [map_ofNat]
-    ring
-  have hnum : (1 - X ^ 2 - 16 * X ^ 3 : PowerSeries ℚ) =
-      1 - X ^ 2 - C 16 * X ^ 3 := by simp only [map_ofNat]
-  rw [hmul, hnum]
-  ext n
-  simp only [map_add, map_sub, coeff_C_mul, coeff_X_pow_mul', coeff_X_pow, coeff_one, F, coeff_mk]
-  by_cases hn : 4 ≤ n
-  · simp only [if_pos (show 1 ≤ n by omega), if_pos (show 2 ≤ n by omega),
-      if_pos (show 3 ≤ n by omega), if_neg (show n ≠ 0 by omega),
-      if_neg (show n ≠ 2 by omega), if_neg (show n ≠ 3 by omega), mul_zero, sub_zero]
-    linarith [recurrence n hn]
-  · interval_cases n <;> norm_num [v0, v1, v2, v3]
-
-private noncomputable def alpha : ℝ := (9 - Real.sqrt 113) / 2
-private noncomputable def beta : ℝ := (9 + Real.sqrt 113) / 2
-
-private noncomputable def closed (n : ℕ) : ℝ := 1 + alpha ^ n + beta ^ n
-
-private lemma power_recurrence (r : ℝ) (hr : r ^ 3 - 10 * r ^ 2 + r + 8 = 0) (k : ℕ) :
-    r ^ (k + 3) = 10 * r ^ (k + 2) - r ^ (k + 1) - 8 * r ^ k := by
-  simp only [pow_add, pow_one]
-  linear_combination r ^ k * hr
-
-private lemma closed_recurrence (n : ℕ) (hn : 4 ≤ n) :
-    closed n = 10 * closed (n - 1) - closed (n - 2) - 8 * closed (n - 3) := by
-  have hs := Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 113)
-  have ha : alpha ^ 2 - 9 * alpha - 8 = 0 := by unfold alpha; nlinarith [hs]
-  have hb : beta ^ 2 - 9 * beta - 8 = 0 := by unfold beta; nlinarith [hs]
-  have har : alpha ^ 3 - 10 * alpha ^ 2 + alpha + 8 = 0 := by
-    linear_combination (alpha - 1) * ha
-  have hbr : beta ^ 3 - 10 * beta ^ 2 + beta + 8 = 0 := by
-    linear_combination (beta - 1) * hb
-  obtain ⟨k, rfl⟩ : ∃ k, n = k + 4 := ⟨n - 4, by omega⟩
-  rw [show k + 4 = (k + 1) + 3 by omega, show k + 1 + 3 - 1 = (k + 1) + 2 by omega,
-    show k + 1 + 3 - 2 = (k + 1) + 1 by omega, show k + 1 + 3 - 3 = k + 1 by omega]
-  unfold closed
-  linarith [power_recurrence alpha har (k + 1), power_recurrence beta hbr (k + 1)]
-
-private lemma integer_rec (n : ℕ) (hn : 4 ≤ n) :
-    (a n : ℤ) = 10 * a (n - 1) - a (n - 2) - 8 * a (n - 3) := by
-  exact_mod_cast recurrence n hn
-
-private lemma closed_formula (n : ℕ) (hn : 1 ≤ n) :
-    (a n : ℝ) = closed n := by
-  induction n using Nat.strong_induction_on with
-  | h n ih =>
-    by_cases h : 4 ≤ n
-    · have hr : (a n : ℝ) = 10 * a (n - 1) - a (n - 2) - 8 * a (n - 3) := by
-        exact_mod_cast integer_rec n h
-      rw [hr, closed_recurrence n h, ih (n - 1) (by omega) (by omega),
-        ih (n - 2) (by omega) (by omega), ih (n - 3) (by omega) (by omega)]
-    · have hs := Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 113)
-      interval_cases n <;> norm_num [v1, v2, v3, closed, alpha, beta] <;> nlinarith [hs]
-
-theorem result : type_of% @OMA.S_oeis_a125445.main :=
-  ⟨gf, closed_formula, integer_rec⟩
-
-end OMA.CircularWords10
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a125445.main := OMA.CircularWords10.result
+open OMA.A125445Proof OMA.S_oeis_a125445 PowerSeries in
+theorem OMA.solution : type_of% @OMA.S_oeis_a125445.main := by
+  have v : a 0 = 1 ∧ a 1 = 10 ∧ a 2 = 98 ∧ a 3 = 946 := by decide +kernel
+  refine ⟨?_, fun n hn => ?_, fun n hn => by have := R n hn; zify at this; linarith⟩
+  · ext n
+    rw [show ((1 - X) * (1 - 9 * X - 8 * X ^ 2) : ℚ⟦X⟧) = 1 - X ^ 1 * C 10 + X ^ 2 + X ^ 3 * C 8 by
+      simp only [map_ofNat]; ring, show (1 - X ^ 2 - 16 * X ^ 3 : ℚ⟦X⟧) = 1 - X ^ 2 - X ^ 3 * C 16 by
+      simp only [map_ofNat]; ring]
+    simp only [mul_add, mul_sub, ← mul_assoc, map_add, map_sub, coeff_mul_C, coeff_mul_X_pow',
+      mul_one, coeff_mk, coeff_X_pow, coeff_one]
+    rcases lt_or_ge n 4 with h | h
+    · interval_cases n <;> norm_num [v]
+    · have := congrArg (Nat.cast (R := ℚ)) (R n h)
+      push_cast at this
+      simp [show 1 ≤ n by omega, show 2 ≤ n by omega, show 3 ≤ n by omega, show n ≠ 0 by omega,
+        show n ≠ 2 by omega, show n ≠ 3 by omega]
+      linarith
+  · have s := Real.sq_sqrt (show (0 : ℝ) ≤ 113 by norm_num)
+    induction n using Nat.strong_induction_on with
+    | _ n ih =>
+    by_cases h : n < 4
+    · interval_cases n <;> simp [v] <;> linarith
+    · have := congrArg (Nat.cast (R := ℝ)) (R n (by omega))
+      push_cast at this
+      rw [ih (n - 1) (by omega) (by omega), ih (n - 2) (by omega) (by omega),
+        ih (n - 3) (by omega) (by omega)] at this
+      obtain ⟨k, rfl⟩ : ∃ k, n = k + 4 := ⟨n - 4, by omega⟩
+      simp at this
+      have hx : ((9 - √113) / 2) ^ 2 = 9 * ((9 - √113) / 2) + 8 := by linear_combination s / 4
+      have hy : ((9 + √113) / 2) ^ 2 = 9 * ((9 + √113) / 2) + 8 := by linear_combination s / 4
+      linear_combination this - ((9 - √113) / 2) ^ (k + 1) * ((9 - √113) / 2 - 1) * hx -
+        ((9 + √113) / 2) ^ (k + 1) * ((9 + √113) / 2 - 1) * hy

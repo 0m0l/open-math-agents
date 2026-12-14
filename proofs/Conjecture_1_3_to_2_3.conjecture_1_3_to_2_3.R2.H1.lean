@@ -9,24 +9,20 @@ lemma OMA.C13R2H1.exists_ext (P : Type) [Finite P] [PartialOrder P] :
     ∃ σ : P →o ℕ, Set.range σ = Set.Icc 1 (Nat.card P) := by
   letI : Fintype P := Fintype.ofFinite P
   letI : Fintype (LinearExtension P) := (inferInstance : Fintype P)
-  have hc : Fintype.card (LinearExtension P) = Nat.card P := by
-    rw [Fintype.card_eq_nat_card]; rfl
-  let e : LinearExtension P ≃o Fin (Nat.card P) := (Fintype.orderIsoFinOfCardEq _ hc).symm
-  refine ⟨⟨fun p => (e (toLinearExtension p) : ℕ) + 1, fun p q h => ?_⟩, ?_⟩
-  · have := e.monotone (toLinearExtension.monotone h)
-    exact Nat.add_le_add_right (Fin.le_def.mp this) 1
-  · ext m
-    constructor
-    · rintro ⟨p, rfl⟩
-      have := (e (toLinearExtension p)).isLt
-      show 1 ≤ (e (toLinearExtension p) : ℕ) + 1 ∧ (e (toLinearExtension p) : ℕ) + 1 ≤ Nat.card P
-      omega
-    · rintro ⟨h1, h2⟩
-      refine ⟨(e.symm ⟨m - 1, by omega⟩ : P), ?_⟩
-      show (e (e.symm ⟨m - 1, by omega⟩) : ℕ) + 1 = m
-      rw [OrderIso.apply_symm_apply]
-      simp only
-      omega
+  let e : LinearExtension P ≃o Fin (Nat.card P) :=
+    (Fintype.orderIsoFinOfCardEq _ (by rw [Fintype.card_eq_nat_card]; rfl)).symm
+  refine ⟨⟨fun p => (e (toLinearExtension p) : ℕ) + 1,
+    fun _ _ h => Nat.succ_le_succ (e.monotone (toLinearExtension.monotone h))⟩, ?_⟩
+  ext m
+  constructor
+  · rintro ⟨p, rfl⟩
+    exact ⟨Nat.succ_pos _, (e (toLinearExtension p)).isLt⟩
+  · rintro ⟨h1, h2⟩
+    let j : Fin (Nat.card P) := ⟨m - 1, by omega⟩
+    refine ⟨(e.symm j : P), ?_⟩
+    change (e (e.symm j) : ℕ) + 1 = m
+    rw [OrderIso.apply_symm_apply]
+    exact Nat.sub_add_cancel h1
 
 theorem OMA.solution :
     OMA.R_Conjecture_1_3_to_2_3_conjecture_1_3_to_2_3_R2.H1 := by
@@ -72,14 +68,10 @@ theorem OMA.solution :
   set S' := {σ ∈ T | σ y < σ x} with hS'
   have hSf : S.Finite := fin.subset (fun σ h => h.1)
   have hS'f : S'.Finite := fin.subset (fun σ h => h.1)
-  have hle1 : S.ncard ≤ S'.ncard := by
-    refine Set.ncard_le_ncard_of_injOn Φ (fun σ hσ => ⟨ΦT σ hσ.1, ?_⟩) Φinj.injOn hS'f
-    rw [hΦ, hΦ, hφx, hφy]
-    exact hσ.2
-  have hle2 : S'.ncard ≤ S.ncard := by
-    refine Set.ncard_le_ncard_of_injOn Φ (fun σ hσ => ⟨ΦT σ hσ.1, ?_⟩) Φinj.injOn hSf
-    rw [hΦ, hΦ, hφx, hφy]
-    exact hσ.2
+  have heq : S'.ncard = S.ncard := by
+    apply le_antisymm <;>
+      exact Set.ncard_le_ncard_of_injOn Φ
+        (fun σ hσ => ⟨ΦT σ hσ.1, by simpa [hΦ, hφx, hφy] using hσ.2⟩) Φinj.injOn (by assumption)
   have hunion : T = S ∪ S' := by
     ext σ
     constructor
@@ -98,10 +90,8 @@ theorem OMA.solution :
     rw [hunion]
     exact Set.ncard_union_eq hdisj hSf hS'f
   have hpos : 0 < T.ncard := (Set.ncard_pos fin).mpr ne
-  have heq : S'.ncard = S.ncard := le_antisymm hle2 hle1
   have hSpos : (0 : ℚ) < S.ncard := by
-    have : 0 < S.ncard := by omega
-    exact_mod_cast this
+    exact_mod_cast (show 0 < S.ncard by omega)
   have hhalf : ((S.ncard : ℚ) / T.ncard) = 1 / 2 := by
     rw [hTc, heq]
     push_cast

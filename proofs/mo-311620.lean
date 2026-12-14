@@ -1,185 +1,119 @@
 import OMAStatements.S_mo_311620
 
-namespace OMA.P_mo_311620
+namespace OMA.S_mo_311620
 
 open Matrix
+open scoped Matrix
 
-private lemma det_one_sub_eq_sum_minors {r : ℕ} (B : Matrix (Fin r) (Fin r) ℝ) :
-    (1 - B).det = ∑ T : Finset (Fin r),
-      (-1 : ℝ) ^ T.card *
-        (B.submatrix (fun i : T => (i : Fin r)) (fun j : T => (j : Fin r))).det := by
-  have h1 : (1 - B).det = B.charpoly.eval 1 := by
-    simp [Matrix.eval_charpoly, Matrix.scalar_apply]
-  rw [h1, Polynomial.eval_eq_sum_range, Matrix.charpoly_natDegree_eq_dim, Fintype.card_fin]
-  simp only [one_pow, mul_one]
-  rw [← Finset.sum_range_reflect]
-  have hfib : (∑ k ∈ Finset.range (r + 1),
-      ∑ T ∈ Finset.univ.filter (fun T : Finset (Fin r) => T.card = k),
-        (-1 : ℝ) ^ T.card *
-          (B.submatrix (fun i : T => (i : Fin r)) (fun j : T => (j : Fin r))).det) =
-      ∑ T : Finset (Fin r), (-1 : ℝ) ^ T.card *
-        (B.submatrix (fun i : T => (i : Fin r)) (fun j : T => (j : Fin r))).det := by
-    refine Finset.sum_fiberwise_of_maps_to (t := Finset.range (r + 1)) ?_ _
-    intro T _
-    rw [Finset.mem_range, Nat.lt_succ_iff]
-    simpa using Finset.card_le_univ T
-  rw [← hfib]
-  refine Finset.sum_congr rfl fun k hk => ?_
-  rw [Finset.mem_range, Nat.lt_succ_iff] at hk
-  have hsub : r + 1 - 1 - k = Fintype.card (Fin r) - k := by simp
-  rw [hsub, Matrix.charpoly_coeff_eq_sum_minors B k (by simpa using hk), Finset.mul_sum]
-  have hfilt : (Finset.univ.filter (fun T : Finset (Fin r) => T.card = k)) =
-      Finset.powersetCard k Finset.univ := by
-    ext T
-    simp [Finset.mem_powersetCard]
-  rw [hfilt]
-  refine Finset.sum_congr rfl fun T hT => ?_
-  rw [(Finset.mem_powersetCard.mp hT).2]
+private lemma det_one_add {ι : Type*} [Fintype ι] [DecidableEq ι] (M : Matrix ι ι ℝ) :
+    (1+M).det = ∑ s : Finset ι, (M.submatrix (fun i : s => i.val) (fun j : s => j.val)).det := by
+  rw [add_comm]
+  let D := (detRowAlternating : (ι → ℝ) [⋀^ι]→ₗ[ℝ] ℝ)
+  change D (M.row + (1 : Matrix ι ι ℝ).row) = _
+  rw [D.map_add_univ]
+  exact Finset.sum_congr rfl fun s _ ↦ det_piecewise_one_eq_submatrix_det M s
 
-private lemma det_submatrix_transpose_diagonal_mul {n r : ℕ}
-    (U : Matrix (Fin n) (Fin r) ℝ) (d : Fin n → ℝ) (T : Finset (Fin r)) :
-    ((U.transpose * Matrix.diagonal d * U).submatrix
-        (fun i : T => (i : Fin r)) (fun j : T => (j : Fin r))).det =
-      ∑ J : Finset (Fin n), S_mo_311620.minorSq U J T * ∏ j ∈ J, d j := by
-  let A : Matrix T (Fin n) ℝ := (U.submatrix id (fun j : T => (j : Fin r))).transpose
-  let C_mat : Matrix (Fin n) T ℝ :=
-    Matrix.diagonal d * U.submatrix id (fun j : T => (j : Fin r))
-  have hmul_sub :
-      (U.transpose * Matrix.diagonal d * U).submatrix
-        (fun i : T => (i : Fin r)) (fun j : T => (j : Fin r)) = A * C_mat := by
-    ext i j
-    simp [A, C_mat, Matrix.mul_apply, Matrix.diagonal_apply]
-    refine Finset.sum_congr rfl fun k _ => ?_
+private lemma det_offdiag_ne {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq ι]
+    [DecidableEq κ] (A : Matrix ι κ ℝ) (B : Matrix κ ι ℝ) (h : Fintype.card ι ≠ Fintype.card κ) :
+    (fromBlocks 0 A B 0).det = 0 := by
+  by_contra hh
+  let H := fromBlocks 0 A B 0
+  have hs : H*H = fromBlocks (A*B) 0 0 (B*A) := by simp [H,fromBlocks_multiply]
+  have hd := congrArg Matrix.det hs
+  rw [det_mul,det_fromBlocks_zero₂₁] at hd
+  have hp : (A*B).det * (B*A).det ≠ 0 := hd ▸ mul_ne_zero hh hh
+  have hAB := Matrix.rank_of_det_ne_zero (left_ne_zero_of_mul hp)
+  have hBA := Matrix.rank_of_det_ne_zero (right_ne_zero_of_mul hp)
+  exact h (le_antisymm (hAB ▸ (rank_mul_le_left A B).trans A.rank_le_card_width)
+    (hBA ▸ (rank_mul_le_left B A).trans B.rank_le_card_width))
+
+private lemma det_offdiag {ι : Type*} [Fintype ι] [DecidableEq ι] (A B : Matrix ι ι ℝ) :
+    (fromBlocks 0 A B 0).det = (-1 : ℝ)^Fintype.card ι * A.det * B.det := by
+  let I : Matrix ι ι ℝ := 1
+  let K := fromBlocks (0 : Matrix ι ι ℝ) I I 0
+  let L := fromBlocks I (0 : Matrix ι ι ℝ) I I
+  have hL : L.det=1 := by simp [L,I]
+  have hKL : K*L = fromBlocks I I I (0 : Matrix ι ι ℝ) := by simp [I,K,L,fromBlocks_multiply]
+  have hK := congrArg Matrix.det hKL
+  rw [det_mul,hL,mul_one] at hK
+  have hK' : K.det=(-1:ℝ)^Fintype.card ι := by simpa [I,det_neg] using hK
+  have hb : fromBlocks A 0 0 B * K = fromBlocks 0 A B 0 := by simp [K,I,fromBlocks_multiply]
+  rw [← hb,det_mul,hK',det_fromBlocks_zero₂₁]; ring
+
+private def splitEquiv {α β : Type*} (s : Finset α) (t : Finset β) :
+    (s ⊕ t) ≃ (s.disjSum t) where
+  toFun
+    | .inl i => ⟨.inl i.val, Finset.inl_mem_disjSum.mpr i.property⟩
+    | .inr j => ⟨.inr j.val, Finset.inr_mem_disjSum.mpr j.property⟩
+  invFun
+    | ⟨.inl i,h⟩ => .inl ⟨i, Finset.inl_mem_disjSum.mp h⟩
+    | ⟨.inr j,h⟩ => .inr ⟨j, Finset.inr_mem_disjSum.mp h⟩
+  left_inv := by rintro (i | j) <;> rfl
+  right_inv := by rintro ⟨(i | j), h⟩ <;> rfl
+
+private lemma det_restrict {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq ι]
+    [DecidableEq κ] (A : Matrix ι κ ℝ) (B : Matrix κ ι ℝ) (s : Finset ι) (t : Finset κ) :
+    ((fromBlocks 0 A B 0).submatrix (fun x : s.disjSum t => x.val) (fun x : s.disjSum t => x.val)).det =
+    (fromBlocks 0 (A.submatrix (fun i : s => i.val) (fun j : t => j.val))
+      (B.submatrix (fun i : t => i.val) (fun j : s => j.val)) 0).det := by
+  rw [← det_submatrix_equiv_self (splitEquiv s t)]
+  congr 1
+  ext (i | i) (j | j) <;> rfl
+
+end OMA.S_mo_311620
+namespace OMA.S_mo_311620
+
+open Matrix
+open scoped Matrix
+
+private lemma minor_term {n r : ℕ} (U : Matrix (Fin n) (Fin r) ℝ) (d : Fin n → ℝ)
+    (T : Finset (Fin r)) (J : Finset (Fin n)) :
+    ((fromBlocks 0 U.transpose (diagonal d * U) 0).submatrix
+      (fun x : T.disjSum J => x.val) (fun x : T.disjSum J => x.val)).det =
+    (-1 : ℝ)^T.card * minorSq U J T * ∏ j ∈ J, d j := by
+  rw [det_restrict]
+  by_cases h : T.card = J.card
+  · let e := rowEquiv T J h
+    let W := U.submatrix (fun i : T => (e i : Fin n)) (fun j : T => (j : Fin r))
+    let g : T → ℝ := fun i => d (e i).val
+    let E := Equiv.sumCongr (Equiv.refl T) e
+    have hre : ((fromBlocks 0
+        (U.transpose.submatrix (fun i : T => i.val) (fun j : J => j.val))
+        ((diagonal d * U).submatrix (fun i : J => i.val) (fun j : T => j.val)) 0).submatrix
+        E E) = fromBlocks 0 W.transpose (diagonal g * W) 0 := by
+      ext (i | i) (j | j)
+      · rfl
+      · rfl
+      · change (diagonal d * U) (e i).val j.val = (diagonal g * W) i j
+        simp [diagonal_mul,g,W]
+      · rfl
+    have hw : ∏ i : T, g i = ∏ j ∈ J, d j :=
+      (e.prod_comp (fun j : J => d j.val)).trans (Finset.prod_coe_sort J d)
+    rw [← det_submatrix_equiv_self E,hre,det_offdiag,det_transpose,det_mul,det_diagonal,hw]
+    simp only [minorSq,dif_pos h,Fintype.card_coe]
+    change (-1:ℝ)^T.card * W.det * ((∏ j ∈ J, d j)*W.det) = _ * W.det^2 * _
     ring
-  rw [hmul_sub]
-  let D := (Matrix.detRowAlternating : (T → ℝ) [⋀^T]→ₗ[ℝ] ℝ)
-  have hdet_eq : (A * C_mat).det =
-      D.toMultilinearMap (fun i : T => ∑ k : Fin n, A i k • C_mat k) := by
-    change D (A * C_mat) = D (fun i : T => ∑ k : Fin n, A i k • C_mat k)
-    congr 1
-    ext i j
-    simp [Matrix.mul_apply]
-  rw [hdet_eq, MultilinearMap.map_sum D.toMultilinearMap (fun i k => A i k • C_mat k)]
-  have hsmul : ∀ f : T → Fin n,
-      D.toMultilinearMap (fun i : T => A i (f i) • C_mat (f i)) =
-        (∏ i : T, A i (f i)) * D (fun i : T => C_mat (f i)) := fun f => by
-    simpa [smul_eq_mul] using D.toMultilinearMap.map_smul_univ (fun i => A i (f i)) (fun i => C_mat (f i))
-  simp_rw [hsmul]
-  have hinj : (∑ f : T → Fin n, (∏ i : T, A i (f i)) * D (fun i : T => C_mat (f i))) =
-      ∑ f ∈ Finset.univ.filter Function.Injective,
-        (∏ i : T, A i (f i)) * D (fun i : T => C_mat (f i)) := by
-    symm
-    refine Finset.sum_subset (Finset.filter_subset _ _) fun f _ hf => ?_
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hf
-    rw [Function.not_injective_iff] at hf
-    obtain ⟨i₁, i₂, hfeq, hne⟩ := hf
-    have hzero : D (fun i : T => C_mat (f i)) = 0 :=
-      D.map_eq_zero_of_eq (fun i : T => C_mat (f i)) (by simp [hfeq]) hne
-    simp [hzero]
-  rw [hinj, ← Finset.sum_fiberwise (Finset.univ.filter Function.Injective) (fun f => Finset.univ.image f)]
-  refine Finset.sum_congr rfl fun J _ => ?_
-  by_cases hTJ : T.card = J.card
-  · let e₀ := S_mo_311620.rowEquiv T J hTJ
-    let M : Matrix T T ℝ := U.submatrix (fun i : T => (e₀ i : Fin n)) (fun j : T => (j : Fin r))
-    have hbij : (∑ f ∈ (Finset.univ.filter Function.Injective).filter (fun f => Finset.univ.image f = J),
-        (∏ i : T, A i (f i)) * D (fun i : T => C_mat (f i))) =
-        ∑ σ : Equiv.Perm T,
-          (∏ i : T, M (σ i) i) * ((Equiv.Perm.sign σ : ℝ) * D (fun i : T => C_mat (e₀ i))) := by
-      refine Finset.sum_bij'
-        (fun f hf =>
-          have hmem : ∀ i : T, f i ∈ J := fun i => by
-            simp only [Finset.mem_filter] at hf
-            rw [← hf.2]
-            exact Finset.mem_image_of_mem f (Finset.mem_univ i)
-          have hfinj : Function.Injective f := (Finset.mem_filter.mp (Finset.mem_filter.mp hf).1).2
-          have hginj : Function.Injective (fun i : T => e₀.symm ⟨f i, hmem i⟩) := fun a b hab => by
-            apply hfinj
-            have h1 := congrArg (fun x => (e₀ x : Fin n)) hab
-            simpa using h1
-          Equiv.ofBijective (fun i : T => e₀.symm ⟨f i, hmem i⟩)
-            (Finite.injective_iff_bijective.mp hginj))
-        (fun σ _ i => (e₀ (σ i) : Fin n)) ?_ ?_ ?_ ?_ ?_
-      · intro f hf
-        simp
-      · intro σ _
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-        refine ⟨?_, ?_⟩
-        · intro a b hab
-          apply σ.injective
-          apply e₀.injective
-          exact Subtype.ext hab
-        · ext y
-          simp only [Finset.mem_image, Finset.mem_univ, true_and]
-          constructor
-          · rintro ⟨i, rfl⟩
-            exact (e₀ (σ i)).2
-          · intro hy
-            refine ⟨σ.symm (e₀.symm ⟨y, hy⟩), ?_⟩
-            simp
-      · intro f hf
-        ext i
-        dsimp only
-        simp
-      · intro σ _
-        ext i
-        dsimp only
-        simp
-      · intro f hf
-        dsimp only
-        have hcomp : (fun i : T => C_mat (f i)) =
-            (fun i : T => C_mat (e₀ i)) ∘
-              (Equiv.ofBijective (fun i : T => e₀.symm ⟨f i, by
-                simp only [Finset.mem_filter] at hf
-                rw [← hf.2]
-                exact Finset.mem_image_of_mem f (Finset.mem_univ i)⟩)
-              (Finite.injective_iff_bijective.mp (fun a b hab => by
-                apply (Finset.mem_filter.mp (Finset.mem_filter.mp hf).1).2
-                have h1 := congrArg (fun x => (e₀ x : Fin n)) hab
-                simpa using h1))) := by
-          ext i j
-          simp
-        rw [hcomp, D.map_perm]
-        simp [A, M, Units.smul_def, zsmul_eq_mul]
-    rw [hbij]
-    have hsum_perm : (∑ σ : Equiv.Perm T,
-        (∏ i : T, M (σ i) i) * ((Equiv.Perm.sign σ : ℝ) * D (fun i : T => C_mat (e₀ i)))) =
-        M.det * D (fun i : T => C_mat (e₀ i)) := by
-      rw [Matrix.det_apply', Finset.sum_mul]
-      refine Finset.sum_congr rfl fun σ _ => by ring
-    rw [hsum_perm]
-    have hC_det : D (fun i : T => C_mat (e₀ i)) = (∏ j ∈ J, d j) * M.det := by
-      have hmat : Matrix.of (fun i : T => C_mat (e₀ i)) =
-          Matrix.diagonal (fun i : T => d (e₀ i)) * M := by
-        ext i j
-        simp [C_mat, M, Matrix.mul_apply, Matrix.diagonal_apply]
-      change (Matrix.of (fun i : T => C_mat (e₀ i))).det = _
-      rw [hmat, Matrix.det_mul, Matrix.det_diagonal]
-      congr 1
-      refine Finset.prod_bij (fun i _ => (e₀ i : Fin n)) (fun i _ => (e₀ i).2)
-        (fun _ _ _ _ h => e₀.injective (Subtype.ext h))
-        (fun y hy => ⟨e₀.symm ⟨y, hy⟩, Finset.mem_univ _, by simp⟩)
-        (fun _ _ => rfl)
-    rw [hC_det]
-    simp only [S_mo_311620.minorSq, dif_pos hTJ]
-    change M.det * ((∏ j ∈ J, d j) * M.det) = M.det ^ 2 * ∏ j ∈ J, d j
-    ring
-  · have hemp : (Finset.univ.filter Function.Injective).filter (fun f : T → Fin n => Finset.univ.image f = J) = ∅ := by
-      rw [Finset.eq_empty_iff_forall_notMem]
-      intro f hf
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hf
-      have hcard := congrArg Finset.card hf.2
-      rw [Finset.card_image_of_injective Finset.univ hf.1, Finset.card_univ, Fintype.card_coe] at hcard
-      exact hTJ hcard
-    rw [hemp, Finset.sum_empty]
-    simp [S_mo_311620.minorSq, hTJ]
+  · rw [det_offdiag_ne _ _ (by simpa using h)]
+    simp [minorSq,h]
 
-end OMA.P_mo_311620
+private lemma det_weighted {n r : ℕ} (U : Matrix (Fin n) (Fin r) ℝ) (d : Fin n → ℝ) :
+    (1 - U.transpose * diagonal d * U).det =
+      ∑ T : Finset (Fin r), ∑ J : Finset (Fin n),
+        (-1 : ℝ)^T.card * minorSq U J T * ∏ j ∈ J, d j := by
+  let H := fromBlocks 0 U.transpose (diagonal d * U) 0
+  have hH : 1 + H = fromBlocks 1 U.transpose (diagonal d * U) 1 := by
+    dsimp only [H]
+    rw [← fromBlocks_one (l := Fin r) (m := Fin n), fromBlocks_add]
+    simp
+  rw [Matrix.mul_assoc,← det_fromBlocks_one₂₂,← hH,det_one_add]
+  let f (w : Finset (Fin r ⊕ Fin n)) := (H.submatrix (fun i : w => i.val) (fun j : w => j.val)).det
+  change ∑ w, f w = _
+  rw [← Finset.sumEquiv.symm.toEquiv.sum_comp f,Fintype.sum_prod_type]
+  exact Finset.sum_congr rfl fun T _ ↦ Finset.sum_congr rfl fun J _ ↦ minor_term U d T J
 
+end OMA.S_mo_311620
+
+open OMA.S_mo_311620 in
 theorem OMA.solution : type_of% @OMA.S_mo_311620.main := by
   intro n r U eigenvalue t _
-  rw [OMA.P_mo_311620.det_one_sub_eq_sum_minors]
-  refine Finset.sum_congr rfl fun T _ => ?_
-  rw [OMA.P_mo_311620.det_submatrix_transpose_diagonal_mul, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun J _ => ?_
-  rw [Finset.prod_inv_distrib, div_eq_mul_inv]
-  ring
+  simpa [div_eq_mul_inv,Finset.prod_inv_distrib] using det_weighted U (fun i => (t-eigenvalue i)⁻¹)

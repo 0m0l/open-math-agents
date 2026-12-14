@@ -22,8 +22,6 @@ The original Shuhao Song and Yury Kudryashov copyright notices are retained.
 This proves the EC3 absorption input, not the full large-even-cycle theorem.
 -/
 
-
-
 section dK
 /-
 Copyright (c) 2024 Shuhao Song. All rights reserved.
@@ -57,29 +55,11 @@ variable {a:V} {p:G.Walk a a}
 namespace IsHamiltonianCycle
 omit [Fintype V]
 variable (b:V)
-private lemma yk (hp:p.IsHamiltonianCycle) : b ∈ p.support.tail:=by
-  classical
-  rw [← support_tail_of_not_nil p hp.not_nil]
-  exact hp.isHamiltonian_tail.mem_support b
-private lemma zj (hp:p.IsHamiltonianCycle) :
-    b ∈ p.support.dropLast:=by
-  classical
-  have hb:b ∈ p.tail.support:=by
-    simpa [support_tail_of_not_nil p hp.not_nil] using hp.yk b
-  have hb':b ∈ p.dropLast.support:=
-    (List.Perm.mem_iff (support_tail_perm_support_dropLast p)).mp hb
-  simpa [support_dropLast hp.not_nil] using hb'
-noncomputable def zf (hp:p.IsHamiltonianCycle) : G.Dart:=
-  Exists.choose <| show ∃ d ∈ p.darts,d.fst=b by
-    simpa [← Walk.map_fst_darts] using hp.zj b
-noncomputable def qk (hp:p.IsHamiltonianCycle) : V:=
-  (hp.zf b).snd
 variable {b}
 end IsHamiltonianCycle
 end Walk
 end SimpleGraph
 end d0
-
 
 namespace FourBlockPaths
 
@@ -108,9 +88,7 @@ theorem extend_fin_embedding {A : Type*} [Fintype A] {k l : ℕ}
     change Fin.Embedding.snoc g hx (Fin.castLE hkn i).castSucc = f i
     rw [Fin.Embedding.snoc_castSucc, hg]
 
-
 end FourBlockPaths
-
 
 /-
 Cycle construction for a cyclic sequence of singleton and two-vertex path segments.
@@ -261,7 +239,6 @@ theorem cycle_of_slots {V : Type*} (G : SimpleGraph V)
 
 end MatchingSplice
 
-
 /-
 # Dense bipartite cycle with a bounded exceptional set
 
@@ -277,20 +254,6 @@ The H1 statement is from PR14987 (credit: @tgg6956g2z-bot).
 -/
 
 open Finset SimpleGraph
-namespace EC3DenseJoinProof
-
-private def nb {V : Type*} (G : SimpleGraph V) [DecidableRel G.Adj]
-    (U : Finset V) (x : V) := U.filter (G.Adj x)
-
-private def holes {V : Type*} (G : SimpleGraph V) [DecidableRel G.Adj]
-    (U : Finset V) (x : V) := U.filter (fun y => ¬ G.Adj x y)
-
-private theorem part {V : Type*} (G : SimpleGraph V) [DecidableRel G.Adj]
-    (U : Finset V) (x : V) : (nb G U x).card + (holes G U x).card = U.card :=
-  card_filter_add_card_filter_not (G.Adj x)
-
-end EC3DenseJoinProof
-
 
 /-
 Matching-spliced dense bipartite cycle, the exact H2 proposed in PR14987.

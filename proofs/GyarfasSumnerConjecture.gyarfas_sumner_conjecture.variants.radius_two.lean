@@ -15,6 +15,11 @@ self-contained Rodl-type base case and with all polynomial bookkeeping replaced 
   and the chain of 1-nice ... 8-nice reductions, each Hs-finding step ending in one embedding lemma.
 Credit: @peyton-thalman (agent claude-code / claude-opus-5-5).
 -/
+-- Shortening note: removed exists_enum, bridge_false, del_adj, consts; added lc_pw, del_r;
+-- statement and proof rewritten: embed_Hs, exists_anti_enum; proof rewritten: deg_col, outdeg_col,
+-- col_union, col_prod, exists_enum', embed_HsF, tree_le_Hs, noKPair_of_noCore, br_lemma, ma_lemma,
+-- exists_minDeg_of_not_col, base_S2, greedy, card_Q_lt, seq_choice, nice1_later, two_parts, nice1_two,
+-- nice3_four, nice5_six, nice5_seven, nice8_col, chain, step_S, thmA.
 
 
 /-! # Toolbox for the Kierstead–Penrice theorem (radius-two trees are χ-bounding). -/
@@ -51,29 +56,13 @@ theorem deg_col (E : α → α → Prop) [DecidableRel E] (hirr : ∀ x, ¬ E x 
       (fun Y hY hYne => hdeg Y (hY.trans (erase_subset _ _)) hYne)
     have himg : ((X.filter (E y)).image c).card < D := card_image_le.trans_lt hyd
     obtain ⟨m, hm, hmn⟩ : ∃ m ∈ range D, m ∉ (X.filter (E y)).image c := by
-      by_contra hcon
-      push_neg at hcon
+      by_contra! hcon
       have := card_le_card (show range D ⊆ (X.filter (E y)).image c from fun m hm => hcon m hm)
       simp only [card_range] at this
       omega
-    refine ⟨Function.update c y m, ?_, ?_⟩
-    · intro x hx
-      by_cases hxy : x = y
-      · subst hxy; simpa using hm
-      · rw [Function.update_of_ne hxy]; exact hc x (mem_erase.mpr ⟨hxy, hx⟩)
-    · intro x hx z hz hE
-      by_cases hxy : x = y
-      · subst hxy
-        have hzy : z ≠ x := fun h => hirr x (h ▸ hE)
-        rw [Function.update_self, Function.update_of_ne hzy]
-        intro h; apply hmn; exact mem_image.mpr ⟨z, mem_filter.mpr ⟨hz, hE⟩, h.symm⟩
-      · by_cases hzy : z = y
-        · subst hzy
-          rw [Function.update_self, Function.update_of_ne hxy]
-          intro h; apply hmn
-          exact mem_image.mpr ⟨x, mem_filter.mpr ⟨hx, hsym _ _ hE⟩, h⟩
-        · rw [Function.update_of_ne hxy, Function.update_of_ne hzy]
-          exact hp x (mem_erase.mpr ⟨hxy, hx⟩) z (mem_erase.mpr ⟨hzy, hz⟩) hE
+    refine ⟨Function.update c y m, fun x hx => ?_, fun x hx z hz hE => ?_⟩ <;>
+      simp only [Function.update_apply] <;> split_ifs <;>
+      simp_all [eq_comm]
 
 /-- Bounded degree colouring. -/
 theorem col_of_deg_lt (E : α → α → Prop) [DecidableRel E] (hirr : ∀ x, ¬ E x x)
@@ -91,8 +80,7 @@ theorem outdeg_col (A : α → α → Prop) [DecidableRel A] (D : ℕ) (X : Fins
   have hE : PCol E X (2 * D - 1) := by
     refine deg_col E (fun x h => h.1 rfl) (fun x y h => ⟨h.1.symm, h.2.symm⟩) _ X ?_
     intro Y hY hYne
-    by_contra hcon
-    push_neg at hcon
+    by_contra! hcon
     have hD : 1 ≤ D := by
       obtain ⟨y, hy⟩ := hYne
       have := h y (hY hy); omega
@@ -101,31 +89,19 @@ theorem outdeg_col (A : α → α → Prop) [DecidableRel A] (D : ℕ) (X : Fins
       have := (card_le_card (filter_subset_filter (fun z => z ≠ y ∧ A y z) hY)).trans_lt (h y (hY hy))
       omega
     have hsplit : ∀ y ∈ Y, (Y.filter (E y)).card ≤
-        (Y.filter (fun z => z ≠ y ∧ A y z)).card + (Y.filter (fun z => z ≠ y ∧ A z y)).card := by
-      intro y _
-      refine (card_le_card ?_).trans (card_union_le _ _)
-      intro z hz
-      obtain ⟨hzY, hne, hA⟩ := mem_filter.mp hz
-      rcases hA with hA | hA
-      · exact mem_union_left _ (mem_filter.mpr ⟨hzY, hne.symm, hA⟩)
-      · exact mem_union_right _ (mem_filter.mpr ⟨hzY, hne.symm, hA⟩)
+        (Y.filter (fun z => z ≠ y ∧ A y z)).card + (Y.filter (fun z => z ≠ y ∧ A z y)).card :=
+      fun y _ => (card_le_card fun z hz => by
+        simp only [E, mem_union, mem_filter] at hz ⊢; grind).trans (card_union_le _ _)
     have hswap : ∑ y ∈ Y, (Y.filter (fun z => z ≠ y ∧ A z y)).card =
         ∑ y ∈ Y, (Y.filter (fun z => z ≠ y ∧ A y z)).card := by
       simp only [card_filter]
       rw [Finset.sum_comm]
       refine sum_congr rfl fun y _ => sum_congr rfl fun z _ => ?_
       simp only [ne_comm]
-    have hsum : ∑ y ∈ Y, (Y.filter (E y)).card ≤ ∑ y ∈ Y, 2 * (D - 1) := by
-      calc ∑ y ∈ Y, (Y.filter (E y)).card
-          ≤ ∑ y ∈ Y, ((Y.filter (fun z => z ≠ y ∧ A y z)).card +
-              (Y.filter (fun z => z ≠ y ∧ A z y)).card) := sum_le_sum hsplit
-        _ = 2 * ∑ y ∈ Y, (Y.filter (fun z => z ≠ y ∧ A y z)).card := by
-              rw [sum_add_distrib, hswap]; ring
-        _ ≤ 2 * ∑ y ∈ Y, (D - 1) := Nat.mul_le_mul_left _ (sum_le_sum hout)
-        _ = ∑ y ∈ Y, 2 * (D - 1) := by rw [mul_sum]
-    have hlt : ∑ y ∈ Y, 2 * (D - 1) < ∑ y ∈ Y, (Y.filter (E y)).card :=
-      sum_lt_sum_of_nonempty hYne fun y hy => by have := hcon y hy; omega
-    omega
+    have h1 := sum_le_sum hsplit
+    have h4 := sum_lt_sum_of_nonempty hYne fun y (_ : y ∈ Y) => (by omega : 2 * (D - 1) < 2 * D - 1)
+    rw [sum_add_distrib, hswap] at h1; rw [← mul_sum] at h4
+    have := sum_le_sum hout; have := sum_le_sum hcon; omega
   obtain ⟨c, hc, hp⟩ := hE
   exact ⟨c, hc, fun x hx y hy hA => hp x hx y hy ⟨hA.1, Or.inl hA.2⟩⟩
 
@@ -178,20 +154,8 @@ theorem col_union {S T : Finset V} {a b : ℕ} (hS : col G S a) (hT : col G T b)
     col G (S ∪ T) (a + b) := by
   obtain ⟨c₁, h₁, p₁⟩ := hS
   obtain ⟨c₂, h₂, p₂⟩ := hT
-  refine ⟨fun v => if v ∈ S then c₁ v else a + c₂ v, ?_, ?_⟩
-  · intro v hv
-    by_cases hvS : v ∈ S
-    · simp only [hvS, if_true]; have := h₁ v hvS; omega
-    · simp only [hvS, if_false]
-      have := h₂ v ((mem_union.mp hv).resolve_left hvS); omega
-  · intro u hu v hv huv
-    by_cases huS : u ∈ S <;> by_cases hvS : v ∈ S <;> simp only [huS, hvS, if_true, if_false]
-    · exact p₁ u huS v hvS huv
-    · have := h₁ u huS; omega
-    · have := h₁ v hvS; omega
-    · have hu' := (mem_union.mp hu).resolve_left huS
-      have hv' := (mem_union.mp hv).resolve_left hvS
-      have := p₂ u hu' v hv' huv; omega
+  refine ⟨fun v => if v ∈ S then c₁ v else a + c₂ v, fun v hv => ?_, fun u hu v hv huv => ?_⟩ <;>
+    simp only [mem_union] at * <;> split_ifs <;> grind
 
 theorem col_empty (k : ℕ) : col G ∅ k := ⟨fun _ => 0, by simp, by simp⟩
 
@@ -206,6 +170,11 @@ theorem col_biUnion {ι : Type*} [DecidableEq ι] (I : Finset ι) (P : ι → Fi
 
 theorem col_singleton (x : V) : col G {x} 1 :=
   ⟨fun _ => 0, by simp, by simp⟩
+
+theorem lc_pw {β : Type*} {m : ℕ} (R : β → β → Prop) {x : β} {f : Fin m → β}
+    (h1 : ∀ i, R x (f i) ∧ R (f i) x) (h2 : ∀ i j, i ≠ j → R (f i) (f j)) :
+    ∀ i j, i ≠ j → R (Fin.lastCases (motive := fun _ => β) x f i) (Fin.lastCases (motive := fun _ => β) x f j) := by
+  intro i j; induction i using Fin.lastCases <;> induction j using Fin.lastCases <;> simp_all
 
 /-- Product colouring (T3): a colouring proper on "same block" edges and one proper on the others. -/
 theorem col_prod {S : Finset V} (same : V → V → Prop) {a b : ℕ}
@@ -224,13 +193,9 @@ theorem col_prod {S : Finset V} (same : V → V → Prop) {a b : ℕ}
     dsimp only at heq
     have e1 : c₁ u = c₁ v := by
       rcases lt_trichotomy (c₁ u) (c₁ v) with h | h | h
-      · exfalso
-        have : (c₁ u + 1) * b ≤ c₁ v * b := Nat.mul_le_mul_right _ h
-        nlinarith
+      · have := Nat.mul_le_mul_right b h; rw [Nat.succ_mul] at this; omega
       · exact h
-      · exfalso
-        have : (c₁ v + 1) * b ≤ c₁ u * b := Nat.mul_le_mul_right _ h
-        nlinarith
+      · have := Nat.mul_le_mul_right b h; rw [Nat.succ_mul] at this; omega
     have e2 : c₂ u = c₂ v := by rw [e1] at heq; omega
     by_cases hs : same u v
     · exact p₁ u hu v hv ⟨huv, hs⟩ e1
@@ -374,84 +339,22 @@ def embF {s : ℕ} (r : V) (a : Fin s → V) (y : Fin s → Fin s → V) : HV s 
 
 /-- T8, functional form. -/
 theorem embed_Hs {s : ℕ} (r : V) (a : Fin s → V) (y : Fin s → Fin s → V)
-    (h1 : ∀ i, G.Adj r (a i))
-    (h2 : ∀ i j, i ≠ j → ¬ G.Adj (a i) (a j))
-    (h2' : Function.Injective a)
-    (h3a : ∀ i j, G.Adj (a i) (y i j))
-    (h3b : ∀ i j, ¬ G.Adj r (y i j))
-    (h3c : ∀ i j, y i j ≠ r)
-    (h3d : ∀ i j k, ¬ G.Adj (y i j) (y i k))
-    (h3e : ∀ i, Function.Injective (y i))
-    (h4 : ∀ i j k, i ≠ j → ¬ G.Adj (a j) (y i k))
-    (h5 : ∀ i j k l, i ≠ j → ¬ G.Adj (y i k) (y j l)) : (Hs s).IsIndContained G := by
+    (h1 : ∀ i, G.Adj r (a i)) (h2 : ∀ i j, ¬ G.Adj (a i) (a j)) (h2' : Function.Injective a)
+    (h3 : ∀ i j k, G.Adj (a k) (y i j) ↔ k = i) (h3b : ∀ i j, ¬ G.Adj r (y i j) ∧ y i j ≠ r)
+    (h5 : ∀ i j k l, ¬ G.Adj (y i k) (y j l)) (hyy : ∀ i j k l, y i j = y k l ↔ i = k ∧ j = l) :
+    (Hs s).IsIndContained G := by
   have hra : ∀ i, a i ≠ r := fun i h => G.irrefl (h ▸ h1 i)
-  have hya : ∀ i j k, y i j ≠ a k := by
-    intro i j k h
-    by_cases hik : i = k
-    · subst hik; exact G.irrefl (h ▸ h3a i j)
-    · exact h2 i k hik (h ▸ h3a i j)
-  have hyy : ∀ i j i' k, i ≠ i' → y i j ≠ y i' k := by
-    intro i j i' k hii h
-    exact h4 i i' j hii (h ▸ h3a i' k)
-  have hiff : ∀ x z, G.Adj (embF r a y x) (embF r a y z) ↔ (Hs s).Adj x z := by
-    intro x z
+  have hya : ∀ i j k, y i j ≠ a k := fun i j k h => h2 i k (h ▸ (h3 i j i).2 rfl)
+  have hinj : (embF r a y).Injective := fun x z h => by
     rcases x with _ | i | ⟨i, j⟩ <;> rcases z with _ | k | ⟨k, l⟩ <;>
-      simp only [embF, Hs, HAdj]
-    · simp [G.irrefl]
-    · simp [h1 k]
-    · simp [h3b k l]
-    · simp [(h1 i).symm]
-    · simp only [iff_false]
-      by_cases hik : i = k
-      · subst hik; exact G.irrefl
-      · exact h2 i k hik
-    · constructor
-      · intro h
-        by_contra hki
-        exact h4 k i l hki h
-      · intro h; subst h; exact h3a k l
-    · simp only [iff_false]; exact fun h => h3b i j h.symm
-    · constructor
-      · intro h
-        by_contra hik
-        exact h4 i k j hik h.symm
-      · intro h; subst h; exact (h3a i j).symm
-    · simp only [iff_false]
-      by_cases hik : i = k
-      · subst hik; exact h3d i j l
-      · exact h5 i k j l hik
-  have hinj : Function.Injective (embF r a y) := by
-    intro x z hxz
-    rcases x with _ | i | ⟨i, j⟩ <;> rcases z with _ | k | ⟨k, l⟩ <;> simp only [embF] at hxz
-    · rfl
-    · exact absurd hxz.symm (hra k)
-    · exact absurd hxz.symm (h3c k l)
-    · exact absurd hxz (hra i)
-    · rw [h2' hxz]
-    · exact absurd hxz.symm (hya k l i)
-    · exact absurd hxz (h3c i j)
-    · exact absurd hxz (hya i j k)
-    · by_cases hik : i = k
-      · subst hik; rw [h3e i hxz]
-      · exact absurd hxz (hyy i j k l hik)
-  exact ⟨⟨⟨embF r a y, hinj⟩, fun {x z} => hiff x z⟩⟩
-
-theorem exists_enum {Y : Finset V} {s : ℕ} (h : Y.card = s) :
-    ∃ f : Fin s → V, Function.Injective f ∧ ∀ j, f j ∈ Y := by
-  refine ⟨fun j => (Y.equivFin.symm (Fin.cast h.symm j)).1, ?_, fun j => (Y.equivFin.symm _).2⟩
-  intro j k hjk
-  have := Subtype.val_injective hjk
-  have := Y.equivFin.symm.injective this
-  exact Fin.cast_injective _ this
+    simp_all [embF, h2'.eq_iff, fun i j => (h3b i j).2.symm, fun i j k => (hya i j k).symm]
+  refine ⟨⟨⟨_, hinj⟩, fun {x z} => (?_ : G.Adj (embF r a y x) (embF r a y z) ↔ _)⟩⟩
+  rcases x with _ | i | ⟨i, j⟩ <;> rcases z with _ | k | ⟨k, l⟩ <;>
+    simp_all [embF, Hs, HAdj, SimpleGraph.adj_comm, eq_comm]
 
 theorem exists_enum' {ι : Type*} {I : Finset ι} {s : ℕ} (h : I.card = s) :
     ∃ f : Fin s → ι, Function.Injective f ∧ ∀ j, f j ∈ I := by
-  classical
-  refine ⟨fun j => (I.equivFin.symm (Fin.cast h.symm j)).1, ?_, fun j => (I.equivFin.symm _).2⟩
-  intro j k hjk
-  have := Subtype.val_injective hjk
-  have := I.equivFin.symm.injective this
-  exact Fin.cast_injective _ this
+  subst h; classical exact ⟨_, Subtype.val_injective.comp I.equivFin.symm.injective, fun j => (I.equivFin.symm j).2⟩
 
 /-- T8, Finset form: root `r`, children `a i` (`i ∈ I`), leaf sets `Y i`. -/
 theorem embed_HsF {ι : Type*} [DecidableEq ι] {s : ℕ} (I : Finset ι) (hI : I.card = s)
@@ -464,21 +367,22 @@ theorem embed_HsF {ι : Type*} [DecidableEq ι] {s : ℕ} (I : Finset ι) (hI : 
     (h4 : ∀ i ∈ I, ∀ j ∈ I, i ≠ j → ∀ y ∈ Y i, ¬ G.Adj (a j) y)
     (h5 : ∀ i ∈ I, ∀ j ∈ I, i ≠ j → ∀ y ∈ Y i, ∀ z ∈ Y j, ¬ G.Adj y z) : (Hs s).IsIndContained G := by
   obtain ⟨e, he, heI⟩ := exists_enum' hI
-  have hy : ∀ i : Fin s, ∃ f : Fin s → V, Function.Injective f ∧ ∀ j, f j ∈ Y (e i) :=
-    fun i => exists_enum (hY (e i) (heI i))
-  choose y hyinj hyY using hy
+  choose y hyinj hyY using fun i => exists_enum' (hY (e i) (heI i))
   refine embed_Hs r (a ∘ e) y (fun i => h1 _ (heI i))
-    (fun i j hij => (h2 _ (heI i) _ (heI j) (he.ne hij)).1)
-    (fun i j hij => by
-      by_contra hne
-      exact (h2 _ (heI i) _ (heI j) (fun h => hne (he h))).2 hij)
-    (fun i j => (h3 _ (heI i) _ (hyY i j)).1)
-    (fun i j => (h3 _ (heI i) _ (hyY i j)).2.1)
-    (fun i j => (h3 _ (heI i) _ (hyY i j)).2.2)
-    (fun i j k => h3s _ (heI i) _ (hyY i j) _ (hyY i k))
-    hyinj
-    (fun i j k hij => h4 _ (heI i) _ (heI j) (he.ne hij) _ (hyY i k))
-    (fun i j k l hij => h5 _ (heI i) _ (heI j) (he.ne hij) _ (hyY i k) _ (hyY j l))
+    (fun i j => by
+      obtain rfl | hij := eq_or_ne i j
+      exacts [G.irrefl, (h2 _ (heI i) _ (heI j) (he.ne hij)).1])
+    (fun i j hij => by_contra fun hne => (h2 _ (heI i) _ (heI j) (he.ne hne)).2 hij)
+    (fun i j k => ⟨fun h => by_contra fun hki => h4 _ (heI i) _ (heI k) (he.ne (Ne.symm hki)) _ (hyY i j) h,
+      fun h => h ▸ (h3 _ (heI i) _ (hyY i j)).1⟩)
+    (fun i j => (h3 _ (heI i) _ (hyY i j)).2)
+    (fun i j k l => by
+      obtain rfl | hij := eq_or_ne i j
+      exacts [h3s _ (heI i) _ (hyY i k) _ (hyY i l), h5 _ (heI i) _ (heI j) (he.ne hij) _ (hyY i k) _ (hyY j l)])
+    fun i j k l => ⟨fun h => by
+      obtain rfl | hik := eq_or_ne i k
+      exacts [⟨rfl, hyinj i h⟩, absurd (h ▸ (h3 _ (heI i) _ (hyY i j)).1)
+        (h4 _ (heI k) _ (heI i) (he.ne hik.symm) _ (hyY k l))], by rintro ⟨rfl, rfl⟩; rfl⟩
 
 end Embed
 
@@ -487,158 +391,43 @@ end Embed
 section Tree
 variable {W : Type} [Fintype W] [DecidableEq W] {T : SimpleGraph W}
 
-theorem bridge_false (hT : T.IsAcyclic) {u v : W} (huv : T.Adj u v)
-    (h : (T.deleteEdges {s(u, v)}).Reachable u v) : False :=
-  (SimpleGraph.isAcyclic_iff_forall_adj_isBridge.mp hT huv) h
-
-theorem del_adj {u v a b : W} (hab : T.Adj a b)
-    (hne : ¬ ((a = u ∧ b = v) ∨ (a = v ∧ b = u))) :
-    (T.deleteEdges {s(u, v)}).Adj a b := by
-  rw [SimpleGraph.deleteEdges_adj]
-  refine ⟨hab, ?_⟩
-  rw [Set.mem_singleton_iff, Sym2.eq_iff]
-  exact hne
+theorem del_r {u v a b : W} (hab : T.Adj a b) (h1 : a ≠ u ∨ b ≠ v) (h2 : a ≠ v ∨ b ≠ u) :
+    (T.deleteEdges {s(u, v)}).Reachable a b :=
+  SimpleGraph.Adj.reachable (by rw [SimpleGraph.deleteEdges_adj, Set.mem_singleton_iff, Sym2.eq_iff]; tauto)
 
 theorem tree_le_Hs (hT : T.IsTree) (c : W) (hc : ∀ w, T.dist c w ≤ 2) (s : ℕ)
     (hs : Fintype.card W ≤ s) : T.IsIndContained (Hs s) := by
   classical
-  have hconn := hT.isConnected
-  have hacyc := hT.IsAcyclic
+  have hB := fun {u v : W} (h : T.Adj u v) => SimpleGraph.isAcyclic_iff_forall_adj_isBridge.mp hT.IsAcyclic h
   have hpar : ∀ w, w ≠ c → ¬ T.Adj c w → ∃ u, T.Adj c u ∧ T.Adj u w := by
     intro w hwc hcw
-    have hd : T.dist c w = 2 := by
-      have h0 : T.dist c w ≠ 0 := fun h => hwc ((hconn.dist_eq_zero_iff).mp h).symm
-      have h1 : T.dist c w ≠ 1 := fun h => hcw (SimpleGraph.dist_eq_one_iff_adj.mp h)
-      have := hc w; omega
-    obtain ⟨p, hp⟩ := hconn.exists_walk_length_eq_dist c w
-    rw [hd] at hp
-    cases p with
-    | nil => simp at hp
-    | cons h p =>
-      cases p with
-      | nil => simp at hp
-      | cons h' p =>
-        cases p with
-        | nil => exact ⟨_, h, h'⟩
-        | cons _ _ => simp at hp
-  let par : W → W := fun w => if h : w ≠ c ∧ ¬ T.Adj c w then Classical.choose (hpar w h.1 h.2) else c
-  have hpar1 : ∀ w, w ≠ c → ¬ T.Adj c w → T.Adj c (par w) ∧ T.Adj (par w) w := by
-    intro w h1 h2
-    have := Classical.choose_spec (hpar w h1 h2)
-    simp only [par, dif_pos (show w ≠ c ∧ ¬ T.Adj c w from ⟨h1, h2⟩)]
-    exact this
-  -- tree facts
-  have fa : ∀ u u', T.Adj c u → T.Adj c u' → ¬ T.Adj u u' := by
-    intro u u' hu hu' huu
-    apply bridge_false hacyc huu
-    have hcu : c ≠ u := T.ne_of_adj hu
-    have hcu' : c ≠ u' := T.ne_of_adj hu'
-    refine (SimpleGraph.Adj.reachable (del_adj hu.symm ?_)).trans
-      (SimpleGraph.Adj.reachable (del_adj hu' ?_))
-    · rintro (⟨_, h⟩ | ⟨h, _⟩)
-      · exact hcu' h
-      · exact (T.ne_of_adj huu) h
-    · rintro (⟨h, _⟩ | ⟨h, _⟩)
-      · exact hcu h
-      · exact hcu' h
-  have fb : ∀ w u, w ≠ c → ¬ T.Adj c w → T.Adj c u → T.Adj u w → u = par w := by
-    intro w u hwc hcw hcu huw
-    by_contra hne
-    obtain ⟨hp1, hp2⟩ := hpar1 w hwc hcw
-    apply bridge_false hacyc huw
-    have hcu' : c ≠ u := T.ne_of_adj hcu
-    refine (SimpleGraph.Adj.reachable (del_adj hcu.symm ?_)).trans
-      ((SimpleGraph.Adj.reachable (del_adj hp1 ?_)).trans
-        (SimpleGraph.Adj.reachable (del_adj hp2 ?_)))
-    · rintro (⟨_, h⟩ | ⟨h, _⟩)
-      · exact hwc h.symm
-      · exact (T.ne_of_adj huw) h
-    · rintro (⟨h, _⟩ | ⟨h, _⟩)
-      · exact hcu' h
-      · exact hwc h.symm
-    · rintro (⟨h, _⟩ | ⟨_, h⟩)
-      · exact hne h.symm
-      · exact (T.ne_of_adj huw) h.symm
-  have fc : ∀ w w', w ≠ c → ¬ T.Adj c w → w' ≠ c → ¬ T.Adj c w' → ¬ T.Adj w w' := by
-    intro w w' hwc hcw hwc' hcw' hww
-    obtain ⟨hp1, hp2⟩ := hpar1 w hwc hcw
-    obtain ⟨hq1, hq2⟩ := hpar1 w' hwc' hcw'
-    apply bridge_false hacyc hww
-    refine (SimpleGraph.Adj.reachable (del_adj hp2.symm ?_)).trans
-      ((SimpleGraph.Adj.reachable (del_adj hp1.symm ?_)).trans
-        ((SimpleGraph.Adj.reachable (del_adj hq1 ?_)).trans
-          (SimpleGraph.Adj.reachable (del_adj hq2 ?_))))
-    · rintro (⟨_, h⟩ | ⟨h, _⟩)
-      · exact hcw' (h ▸ hp1)
-      · exact (T.ne_of_adj hww) h
-    · rintro (⟨_, h⟩ | ⟨_, h⟩)
-      · exact hwc' h.symm
-      · exact hwc h.symm
-    · rintro (⟨h, _⟩ | ⟨h, _⟩)
-      · exact hwc h.symm
-      · exact hwc' h.symm
-    · rintro (⟨h, _⟩ | ⟨_, h⟩)
-      · exact hcw (h ▸ hq1)
-      · exact (T.ne_of_adj hww) h.symm
-  -- the embedding
+    obtain ⟨p, hp⟩ := hT.isConnected.exists_walk_length_eq_dist c w
+    have := hc w
+    rcases p with _ | ⟨h, _ | ⟨h', _ | ⟨_, _⟩⟩⟩
+    · exact absurd rfl hwc
+    · exact absurd h hcw
+    · exact ⟨_, h, h'⟩
+    · simp at hp; omega
+  have := Nonempty.intro c
+  choose! par hp1 hp2 using hpar
+  have fa : ∀ u u', T.Adj c u → T.Adj c u' → ¬ T.Adj u u' := fun u u' hu hu' huu =>
+    hB huu ((del_r hu.symm (.inr hu'.ne) (.inl huu.ne)).trans (del_r hu' (.inl hu.ne) (.inl hu'.ne)))
+  have fb : ∀ w u, w ≠ c → ¬ T.Adj c w → T.Adj c u → (par w = u ↔ T.Adj u w) :=
+    fun w u hwc hcw hcu => ⟨fun h => h ▸ hp2 w hwc hcw, fun huw => by_contra fun hne => hB huw
+      ((del_r hcu.symm (.inr hwc.symm) (.inl huw.ne)).trans ((del_r (hp1 w hwc hcw) (.inl hcu.ne)
+        (.inl hwc.symm)).trans (del_r (hp2 w hwc hcw) (.inl hne) (.inl (hp2 w hwc hcw).ne))))⟩
+  have fc : ∀ w w', w ≠ c → ¬ T.Adj c w → w' ≠ c → ¬ T.Adj c w' → ¬ T.Adj w w' :=
+    fun w w' hwc hcw hwc' hcw' hww => hB hww ((del_r (hp2 w hwc hcw).symm
+      (.inr fun h : par w = w' => hcw' (h ▸ hp1 w hwc hcw)) (.inl hww.ne)).trans ((del_r (hp1 w hwc hcw).symm
+        (.inr hwc'.symm) (.inr hwc.symm)).trans ((del_r (hp1 w' hwc' hcw') (.inl hwc.symm)
+          (.inl hwc'.symm)).trans (del_r (hp2 w' hwc' hcw') (.inl fun h : par w' = w => hcw (h ▸ hp1 w' hwc' hcw'))
+            (.inl (hp2 w' hwc' hcw').ne)))))
   let ι : W ↪ Fin s := (Fintype.equivFin W).toEmbedding.trans (Fin.castLEEmb hs)
-  let φ : W → HV s := fun w =>
-    if w = c then .inl () else if T.Adj c w then .inr (.inl (ι w)) else .inr (.inr (ι (par w), ι w))
-  have trich : ∀ x, x = c ∨ (x ≠ c ∧ T.Adj c x) ∨ (x ≠ c ∧ ¬ T.Adj c x) := by
-    intro x; by_cases h : x = c
-    · exact Or.inl h
-    · by_cases h' : T.Adj c x
-      · exact Or.inr (Or.inl ⟨h, h'⟩)
-      · exact Or.inr (Or.inr ⟨h, h'⟩)
-  have hφ0 : φ c = .inl () := by simp [φ]
-  have hφ1 : ∀ x, x ≠ c → T.Adj c x → φ x = .inr (.inl (ι x)) := by
-    intro x h1 h2; simp [φ, h1, h2]
-  have hφ2 : ∀ x, x ≠ c → ¬ T.Adj c x → φ x = .inr (.inr (ι (par x), ι x)) := by
-    intro x h1 h2; simp [φ, h1, h2]
-  have hinj : Function.Injective φ := by
-    intro x z hxz
-    rcases trich x with hx | ⟨hx, hx'⟩ | ⟨hx, hx'⟩ <;>
-    rcases trich z with hz | ⟨hz, hz'⟩ | ⟨hz, hz'⟩
-    · rw [hx, hz]
-    · rw [hx, hφ0, hφ1 z hz hz'] at hxz; cases hxz
-    · rw [hx, hφ0, hφ2 z hz hz'] at hxz; cases hxz
-    · rw [hz, hφ0, hφ1 x hx hx'] at hxz; cases hxz
-    · rw [hφ1 x hx hx', hφ1 z hz hz'] at hxz
-      simp only [Sum.inr.injEq, Sum.inl.injEq] at hxz
-      exact ι.injective hxz
-    · rw [hφ1 x hx hx', hφ2 z hz hz'] at hxz; simp at hxz
-    · rw [hz, hφ0, hφ2 x hx hx'] at hxz; cases hxz
-    · rw [hφ2 x hx hx', hφ1 z hz hz'] at hxz; simp at hxz
-    · rw [hφ2 x hx hx', hφ2 z hz hz'] at hxz
-      simp only [Sum.inr.injEq, Prod.mk.injEq] at hxz
-      exact ι.injective hxz.2
-  have hiff : ∀ x z, (Hs s).Adj (φ x) (φ z) ↔ T.Adj x z := by
-    intro x z
-    rcases trich x with hx | ⟨hx, hx'⟩ | ⟨hx, hx'⟩ <;>
-    rcases trich z with hz | ⟨hz, hz'⟩ | ⟨hz, hz'⟩
-    · rw [hx, hz, hφ0]; simp [Hs, HAdj, T.irrefl]
-    · rw [hx, hφ0, hφ1 z hz hz']; simp [Hs, HAdj, hz']
-    · rw [hx, hφ0, hφ2 z hz hz']; simp [Hs, HAdj, hz']
-    · rw [hz, hφ0, hφ1 x hx hx']; simp [Hs, HAdj, hx'.symm]
-    · rw [hφ1 x hx hx', hφ1 z hz hz']; simp only [Hs, HAdj, false_iff]; exact fa x z hx' hz'
-    · rw [hφ1 x hx hx', hφ2 z hz hz']; simp only [Hs, HAdj]
-      constructor
-      · intro h
-        have := ι.injective h
-        rw [← this]; exact (hpar1 z hz hz').2
-      · intro h
-        rw [fb z x hz hz' hx' h]
-    · rw [hz, hφ0, hφ2 x hx hx']; simp only [Hs, HAdj, false_iff]; exact fun h => hx' h.symm
-    · rw [hφ2 x hx hx', hφ1 z hz hz']; simp only [Hs, HAdj]
-      constructor
-      · intro h
-        have := ι.injective h
-        rw [← this]; exact (hpar1 x hx hx').2.symm
-      · intro h
-        rw [fb x z hx hx' hz' h.symm]
-    · rw [hφ2 x hx hx', hφ2 z hz hz']; simp only [Hs, HAdj, false_iff]
-      exact fc x z hx hx' hz hz'
-  exact ⟨⟨⟨φ, hinj⟩, fun {x z} => hiff x z⟩⟩
+  let φ : W → HV s := fun w => if w = c then .inl () else if T.Adj c w then .inr (.inl (ι w))
+    else .inr (.inr (ι (par w), ι w))
+  refine ⟨⟨⟨φ, fun x z h => ?_⟩, fun {x z} => (?_ : (Hs s).Adj (φ x) (φ z) ↔ _)⟩⟩
+  · simp only [φ] at h; split_ifs at h <;> simp_all
+  · simp only [Hs, φ]; split_ifs <;> simp_all [HAdj, SimpleGraph.adj_comm]
 
 end Tree
 
@@ -685,18 +474,11 @@ theorem noKPair_of_noCore {S : Finset V} {ω t : ℕ} (hS : Small G S ω) (hc : 
   obtain ⟨X', hX', hX'c, hX's⟩ := ramsey_stable hS hX hXc.ge
   obtain ⟨Y', hY', hY'c, hY's⟩ := ramsey_stable hS hY hYc.ge
   apply hc
-  refine ⟨![X', Y'], ?_, ?_⟩
-  · intro i
-    fin_cases i
-    · exact ⟨hX'.trans hX, hX'c, hX's⟩
-    · exact ⟨hY'.trans hY, hY'c, hY's⟩
-  · intro i j hij
-    fin_cases i <;> fin_cases j
-    · exact absurd rfl hij
-    · exact ⟨Disjoint.mono hX' hY' hXY, hcomp.mono hX' hY'⟩
-    · exact ⟨(Disjoint.mono hX' hY' hXY).symm,
-        fun y hy x hx => (hcomp x (hX' hx) y (hY' hy)).symm⟩
-    · exact absurd rfl hij
+  refine ⟨![X', Y'], Fin.forall_fin_two.mpr ⟨⟨hX'.trans hX, hX'c, hX's⟩, ⟨hY'.trans hY, hY'c, hY's⟩⟩,
+    Fin.forall_fin_two.mpr ⟨Fin.forall_fin_two.mpr ⟨(absurd rfl ·), fun _ =>
+      ⟨Disjoint.mono hX' hY' hXY, hcomp.mono hX' hY'⟩⟩, Fin.forall_fin_two.mpr ⟨fun _ =>
+        ⟨(Disjoint.mono hX' hY' hXY).symm, fun y hy x hx => (hcomp x (hX' hx) y (hY' hy)).symm⟩,
+          (absurd rfl ·)⟩⟩⟩
 
 /-- Lemma 5.1 (bipartite pure pair). -/
 theorem br_lemma {S X Y : Finset V} {T₀ p : ℕ} (hK : NoKPair G S T₀) (hX : X ⊆ S) (hY : Y ⊆ S)
@@ -714,8 +496,7 @@ theorem br_lemma {S X Y : Finset V} {T₀ p : ℕ} (hK : NoKPair G S T₀) (hX :
     have := (mem_filter.mp hy).2
     rw [← this]; simp [hx]
   have hWsmall : Wt.card < T₀ := by
-    by_contra hcon
-    push_neg at hcon
+    by_contra! hcon
     obtain ⟨W₁, hW₁, hW₁c⟩ := exists_subset_card_eq hcon
     obtain ⟨F₁, hF₁, hF₁c⟩ := exists_subset_card_eq ((le_max_right p T₀).trans hfib)
     apply hK W₁ ((hW₁.trans hWtX).trans hX) F₁ ((hF₁.trans (filter_subset _ _)).trans hY)
@@ -789,27 +570,11 @@ theorem ma_lemma (T₀ p : ℕ) (hT : 1 ≤ T₀) : ∀ k : ℕ, ∃ N : ℕ, �
       (fun i j hij => Disjoint.mono (hZ' i).1 (hZ' j).1 (hdisj _ _ (fun h => hij (Fin.castSucc_injective _ h))))
       (fun i => (le_max_left _ _).trans (hZ' i).2.1)
     obtain ⟨Yl, hYl, hYlc⟩ := exists_subset_card_eq ((le_max_right Nk p).trans hX'c)
-    refine ⟨Fin.lastCases Yl Y, ?_, ?_⟩
-    · intro i
-      induction i using Fin.lastCases with
-      | last => simp only [Fin.lastCases_last]; exact ⟨hYl.trans hX', hYlc⟩
-      | cast i => simp only [Fin.lastCases_castSucc]; exact ⟨(hY i).1.trans (hZ' i).1, (hY i).2⟩
-    · intro i j hij
-      induction i using Fin.lastCases with
-      | last =>
-        induction j using Fin.lastCases with
-        | last => exact absurd rfl hij
-        | cast j =>
-          simp only [Fin.lastCases_last, Fin.lastCases_castSucc]
-          exact (hZ' j).2.2.mono hYl (hY j).1
-      | cast i =>
-        induction j using Fin.lastCases with
-        | last =>
-          simp only [Fin.lastCases_last, Fin.lastCases_castSucc]
-          exact ((hZ' i).2.2.mono hYl (hY i).1).symm
-        | cast j =>
-          simp only [Fin.lastCases_castSucc]
-          exact hYa i j (fun h => hij (by rw [h]))
+    refine ⟨Fin.lastCases Yl Y, fun i => ?_, lc_pw (Anti G) (fun j =>
+      ⟨(hZ' j).2.2.mono hYl (hY j).1, ((hZ' j).2.2.mono hYl (hY j).1).symm⟩) hYa⟩
+    induction i using Fin.lastCases with
+    | last => simp only [Fin.lastCases_last]; exact ⟨hYl.trans hX', hYlc⟩
+    | cast i => simp only [Fin.lastCases_castSucc]; exact ⟨(hY i).1.trans (hZ' i).1, (hY i).2⟩
 
 end Lemmas
 
@@ -819,8 +584,7 @@ variable {V : Type} [Fintype V] [DecidableEq V] {G : SimpleGraph V} [DecidableRe
 /-- T4a: a set that is not `D`-colourable contains a nonempty subset of minimum degree `≥ D`. -/
 theorem exists_minDeg_of_not_col {S : Finset V} {D : ℕ} (h : ¬ col G S D) :
     ∃ S' ⊆ S, S'.Nonempty ∧ ∀ v ∈ S', D ≤ (S'.filter (G.Adj v)).card := by
-  by_contra hcon
-  push_neg at hcon
+  by_contra! hcon
   exact h (deg_col G.Adj (fun x => G.irrefl) (fun x y h => h.symm) D S hcon)
 
 end Base
@@ -860,8 +624,7 @@ theorem base_S2 (s ω t : ℕ) (hs : 2 ≤ s) (ht : 1 ≤ t) : ∃ g : ℕ, ∀ 
     refine ⟨fun hrz => h.2 (mem_insert_of_mem (mem_filter.mpr ⟨h.1 |> (mem_filter.mp ·) |>.1, hrz⟩)),
       fun hzr => h.2 (hzr ▸ mem_insert_self _ _)⟩
   have hbad : (C₀.filter (fun c => (Z c).card < K)).card < T₀ := by
-    by_contra hcon
-    push_neg at hcon
+    by_contra! hcon
     obtain ⟨X, hX, hXc⟩ := exists_subset_card_eq hcon
     have hXC : X ⊆ C₀ := hX.trans (filter_subset _ _)
     let Wt := Nr.filter (fun u => ∀ x ∈ X, G.Adj x u)
@@ -937,8 +700,7 @@ theorem base_S2 (s ω t : ℕ) (hs : 2 ≤ s) (ht : 1 ≤ t) : ∃ g : ℕ, ∀ 
   have hFsmall : ∀ c ∈ C, (F c).card < T₀ := by
     intro c hc
     obtain ⟨hZ2, hZ2c, -, hFC, hlab⟩ := hZF c hc
-    by_contra hcon
-    push_neg at hcon
+    by_contra! hcon
     obtain ⟨F₁, hF₁, hF₁c⟩ := exists_subset_card_eq hcon
     obtain ⟨Z₁, hZ₁, hZ₁c⟩ := exists_subset_card_eq ((le_max_right _ _).trans hZ2c : T₀ ≤ (Z2 c).card)
     have hZ₁S : Z₁ ⊆ S := (hZ₁.trans hZ2).trans ((hZS' c).trans hS'S)
@@ -1127,10 +889,7 @@ theorem greedy (S : Finset V) (d w κ μ : ℕ) (hw : 1 ≤ w) (hd : 1 ≤ d) :
             · exact hx0 (by simpa using hxi)
             · exact hx i (by omega) (by simpa using hxi)
         rw [heq]; exact h.left
-    · refine ⟨0, fun _ _ => ∅, fun _ => ∅, ⟨fun i hi => absurd hi (Nat.not_lt_zero _),
-        fun i hi => absurd hi (Nat.not_lt_zero _), fun i hi => absurd hi (Nat.not_lt_zero _),
-        fun i hi => absurd hi (Nat.not_lt_zero _), fun i hi => absurd hi (Nat.not_lt_zero _),
-        fun i hi => absurd hi (Nat.not_lt_zero _), by simpa using hc⟩⟩
+    · exact ⟨0, fun _ _ => ∅, fun _ => ∅, nofun, nofun, nofun, nofun, nofun, nofun, by simpa using hc⟩
 
 open scoped Classical in
 /-- Lemma 7.1: few vertices are nearly complete to a core. -/
@@ -1138,8 +897,7 @@ theorem card_Q_lt {S : Finset V} {ω t w d μ : ℕ} (hS : Small G S ω)
     (hcore : ¬ HasCore G S t (d + 1)) {A : Fin d → Finset V} (hA : IsCore G S w d A)
     (htw : t * μ ≤ w) (hμ : 1 ≤ μ) :
     (S.filter (fun v => v ∉ VC A ∧ InQ G μ A v)).card < rr ω t := by
-  by_contra hcon
-  push_neg at hcon
+  by_contra! hcon
   obtain ⟨T', hT', hT'c, hT's⟩ := ramsey_stable hS (filter_subset _ _) hcon
   have hgood : ∀ p, ∃ B ⊆ A p, B.card = t ∧ ∀ a ∈ B, ∀ x ∈ T', G.Adj x a := by
     intro p
@@ -1175,30 +933,10 @@ theorem card_Q_lt {S : Finset V} {ω t w d μ : ℕ} (hS : Small G S ω)
     | cast p =>
       simp only [Fin.lastCases_castSucc]
       exact ⟨(hB p).trans (hA.1 p).1, hBc p, (hA.1 p).2.2.mono (hB p)⟩
-  · intro i j hij
-    induction i using Fin.lastCases with
-    | last =>
-      induction j using Fin.lastCases with
-      | last => exact absurd rfl hij
-      | cast q =>
-        simp only [Fin.lastCases_last, Fin.lastCases_castSucc]
-        refine ⟨?_, fun x hx a ha => hBadj q a ha x hx⟩
-        rw [disjoint_left]
-        intro x hx hxB
-        exact hT'VC x hx (mem_VC.mpr ⟨q, hB q hxB⟩)
-    | cast p =>
-      induction j using Fin.lastCases with
-      | last =>
-        simp only [Fin.lastCases_last, Fin.lastCases_castSucc]
-        refine ⟨?_, fun a ha x hx => (hBadj p a ha x hx).symm⟩
-        rw [disjoint_left]
-        intro x hxB hx
-        exact hT'VC x hx (mem_VC.mpr ⟨p, hB p hxB⟩)
-      | cast q =>
-        simp only [Fin.lastCases_castSucc]
-        have hpq : p ≠ q := fun h => hij (by rw [h])
-        exact ⟨Disjoint.mono (hB p) (hB q) (hA.2 p q hpq).1,
-          (hA.2 p q hpq).2.mono (hB p) (hB q)⟩
+  · exact lc_pw (fun X Y => Disjoint X Y ∧ Compl G X Y) (fun q =>
+      have hd : Disjoint T' (B q) := disjoint_left.mpr fun x hx hxB => hT'VC x hx (mem_VC.mpr ⟨q, hB q hxB⟩)
+      ⟨⟨hd, fun x hx a ha => hBadj q a ha x hx⟩, hd.symm, fun a ha x hx => (hBadj q a ha x hx).symm⟩)
+      fun p q hpq => ⟨Disjoint.mono (hB p) (hB q) (hA.2 p q hpq).1, (hA.2 p q hpq).2.mono (hB p) (hB q)⟩
 
 /-- Counting indices whose (disjoint) sets meet `X`. -/
 theorem card_hits {ι : Type*} [DecidableEq ι] (J : Finset ι) (P : ι → Finset V) (X : Finset V)
@@ -1253,18 +991,7 @@ theorem seq_choice {β : Type*} (vs : β → Finset V) (Good : ℕ → β → Pr
       induction k using Fin.lastCases with
       | last => simpa using hgo
       | cast k => simpa using hgood k
-    · intro k k' hkk
-      induction k using Fin.lastCases with
-      | last =>
-        induction k' using Fin.lastCases with
-        | last => exact absurd rfl hkk
-        | cast k' => simpa using hao k'
-      | cast k =>
-        induction k' using Fin.lastCases with
-        | last => simpa using (hao k).symm
-        | cast k' =>
-          simp only [Fin.lastCases_castSucc]
-          exact hanti k k' (fun h => hkk (by rw [h]))
+    · exact lc_pw (fun a b => Anti G (vs a) (vs b)) (fun k => ⟨hao k, (hao k).symm⟩) hanti
 
 end Lemmas
 
@@ -1308,8 +1035,7 @@ theorem nice1_later (hseq : SeqP G S S d w κ μ n A P) {J : Finset ℕ} (hJ : J
     (hv : v ∈ P j) (p : Fin d) : ((A i p).filter (G.Adj v)).card < κ := by
   have hin := mem_range.mp (hJ hi)
   have hjn := mem_range.mp (hJ hj)
-  by_contra hcon
-  push_neg at hcon
+  by_contra! hcon
   have hvC := hseq.notin_VC hin hjn hij.ne hv
   exact hseq.noabs i hin j hjn hij v hv
     ⟨hvC, h1 i hi v (mem_biUnion.mpr ⟨j, hj, hv⟩) hvC, p, hcon⟩
@@ -1325,10 +1051,8 @@ theorem two_parts {S : Finset V} {B : Fin d → Finset V} (hB : IsCore G S w d B
   obtain ⟨q, hq⟩ := hq
   by_cases hpq : p = q
   · subst hpq
-    obtain ⟨p', hp'⟩ : ∃ p' : Fin d, p' ≠ p := by
-      by_cases h0 : p = ⟨0, by omega⟩
-      · exact ⟨⟨1, by omega⟩, by rw [h0]; simp [Fin.ext_iff]⟩
-      · exact ⟨⟨0, by omega⟩, fun h => h0 h.symm⟩
+    have := Fin.nontrivial_iff_two_le.mpr hd
+    obtain ⟨p', hp'⟩ := exists_ne p
     by_cases hk : κ₂ ≤ ((B p').filter (G.Adj v)).card
     · exact ⟨p', p, hp', hk, hq⟩
     · refine ⟨p, p', hp'.symm, hp, ?_⟩
@@ -1339,11 +1063,8 @@ theorem two_parts {S : Finset V} {B : Fin d → Finset V} (hB : IsCore G S w d B
 
 /-- The decreasing enumeration of a finite set of naturals. -/
 theorem exists_anti_enum {I : Finset ℕ} {s : ℕ} (h : I.card = s) :
-    ∃ e : Fin s → ℕ, (∀ k, e k ∈ I) ∧ ∀ k k', k < k' → e k' < e k := by
-  refine ⟨fun k => I.orderEmbOfFin h k.rev, fun k => orderEmbOfFin_mem _ _ _, ?_⟩
-  intro k k' hkk
-  apply (I.orderEmbOfFin h).strictMono
-  rw [Fin.rev_lt_rev]; exact hkk
+    ∃ e : Fin s → ℕ, (∀ k, e k ∈ I) ∧ StrictAnti e :=
+  ⟨_, fun k => orderEmbOfFin_mem I h k.rev, (I.orderEmbOfFin h).strictMono.comp_strictAnti Fin.rev_strictAnti⟩
 
 /-- Killing bound: a forbidden set whose members have `< κ` neighbours in `X` kills few of `X`. -/
 theorem card_kill (F X : Finset V) {κ : ℕ} (h : ∀ x ∈ F, (X.filter (G.Adj x)).card < κ) :
@@ -1356,18 +1077,12 @@ theorem nice1_two (s : ℕ) (hfree : ¬ (Hs s).IsIndContained G) (hseq : SeqP G 
     (hκ₂ : (s * s - 1) * (κ - 1) + 1 ≤ κ₂) (hμ : (s * s - 1) * (κ - 1) + s ≤ μ)
     (hw : κ₂ + μ ≤ w) {v : V} (hv : v ∈ J.biUnion P) :
     (J.filter (fun i => v ∉ VC (A i) ∧ ∃ p, κ₂ ≤ ((A i p).filter (G.Adj v)).card)).card < s := by
-  by_contra hcon
-  push_neg at hcon
+  by_contra! hcon
   obtain ⟨I, hI, hIc⟩ := exists_subset_card_eq hcon
   obtain ⟨e, heI, hanti⟩ := exists_anti_enum hIc
   have heJ : ∀ k, e k ∈ J := fun k => (mem_filter.mp (hI (heI k))).1
   have hen : ∀ k, e k < n := fun k => mem_range.mp (hJ (heJ k))
-  have heinj : Function.Injective e := by
-    intro k k' h
-    by_contra hne
-    rcases lt_or_gt_of_ne hne with hl | hl
-    · exact absurd h (hanti k k' hl).ne'
-    · exact absurd h (hanti k' k hl).ne
+  have heinj := hanti.injective
   have hvC : ∀ k, v ∉ VC (A (e k)) := fun k => (mem_filter.mp (hI (heI k))).2.1
   have hparts : ∀ k, ∃ α β, α ≠ β ∧ κ₂ ≤ ((A (e k) α).filter (G.Adj v)).card ∧
       μ ≤ ((A (e k) β).filter (fun a => ¬ G.Adj v a)).card := fun k =>
@@ -1406,7 +1121,7 @@ theorem nice1_two (s : ℕ) (hfree : ¬ (Hs s).IsIndContained G) (hseq : SeqP G 
         have hk'k : (⟨k', by omega⟩ : Fin s) < kk := by
           show (k' : ℕ) < k; exact k'.2
         have hxP := hvsP ⟨k', by omega⟩ (prev k') (hprev k') hxk
-        exact nice1_later hseq hJ h1 (heJ kk) (heJ _) (hanti _ _ hk'k) hxP p
+        exact nice1_later hseq hJ h1 (heJ kk) (heJ _) (hanti hk'k) hxP p
       -- choose a
       set Ca := (A (e kk) (α kk)).filter (G.Adj v)
       set KA := Fb.biUnion (fun x => Ca.filter (G.Adj x))
@@ -1512,8 +1227,7 @@ theorem nice3_four (s ω : ℕ) (hs : 1 ≤ s) (hfree : ¬ (Hs s).IsIndContained
     (hκ₂ : (s * s - 1) * (κ - 1) + 1 ≤ κ₂) (hμ : (s * s - 1) * (κ - 1) + s ≤ μ)
     (hw : κ₂ + μ ≤ w) (hw7 : κ₂ + s * κ₂ + s * s * κ + s ≤ w) {v : V} (hv : v ∈ J.biUnion P) :
     (J.filter (fun i => v ∉ P i ∧ ∃ x ∈ VC (A i), G.Adj v x)).card < rr ω s + s - 1 := by
-  by_contra hcon
-  push_neg at hcon
+  by_contra! hcon
   set I₀ := J.filter (fun i => v ∉ P i ∧ ∃ x ∈ VC (A i), G.Adj v x)
   set Ib := J.filter (fun i => v ∉ VC (A i) ∧ ∃ p, κ₂ ≤ ((A i p).filter (G.Adj v)).card)
   have hIb := nice1_two s hfree hseq hJ h3.1 hd hκ₂ hμ hw hv
@@ -1529,16 +1243,10 @@ theorem nice3_four (s ω : ℕ) (hs : 1 ≤ s) (hfree : ¬ (Hs s).IsIndContained
   have hvVC : ∀ i ∈ I₁, v ∉ VC (A i) := fun i hi h => hvP i hi (hseq.vcP i (hn i hi) h)
   have hfew : ∀ i ∈ I₁, ∀ p, ((A i p).filter (G.Adj v)).card < κ₂ := by
     intro i hi p
-    by_contra hc
-    push_neg at hc
+    by_contra! hc
     exact (mem_sdiff.mp hi).2 (mem_filter.mpr ⟨hI₁J hi, hvVC i hi, p, hc⟩)
-  have hex : ∀ i, ∃ x, i ∈ I₁ → x ∈ VC (A i) ∧ G.Adj v x := by
-    intro i
-    by_cases hi : i ∈ I₁
-    · obtain ⟨x, hx, hvx⟩ := (mem_filter.mp (mem_sdiff.mp hi).1).2.2
-      exact ⟨x, fun _ => ⟨hx, hvx⟩⟩
-    · exact ⟨v, fun h => absurd h hi⟩
-  choose a ha using hex
+  have := Nonempty.intro v
+  choose! a ha using fun i (hi : i ∈ I₁) => (mem_filter.mp (mem_sdiff.mp hi).1).2.2
   have haP : ∀ i ∈ I₁, a i ∈ P i := fun i hi => hseq.vcP i (hn i hi) (ha i hi).1
   have hainj : Set.InjOn a I₁ := by
     intro i hi j hj hij
@@ -1550,20 +1258,13 @@ theorem nice3_four (s ω : ℕ) (hs : 1 ≤ s) (hfree : ¬ (Hs s).IsIndContained
   have he1 : ∀ k, e k ∈ I₁ := fun k => hI₂ (heI k)
   have heJ : ∀ k, e k ∈ J := fun k => hI₁J (he1 k)
   have hen : ∀ k, e k < n := fun k => hn _ (he1 k)
-  have heinj : Function.Injective e := by
-    intro k k' h
-    by_contra hne
-    rcases lt_or_gt_of_ne hne with hl | hl
-    · exact absurd h (hanti k k' hl).ne'
-    · exact absurd h (hanti k' k hl).ne
+  have heinj := hanti.injective
   -- the part containing a and another part
   have hpart : ∀ k, ∃ q, a (e k) ∉ A (e k) q ∧ ∀ y ∈ A (e k) q, G.Adj (a (e k)) y := by
     intro k
     obtain ⟨p, hp⟩ := mem_VC.mp (ha _ (he1 k)).1
-    obtain ⟨q, hq⟩ : ∃ q : Fin d, q ≠ p := by
-      by_cases h0 : p = ⟨0, by omega⟩
-      · exact ⟨⟨1, by omega⟩, by rw [h0]; simp [Fin.ext_iff]⟩
-      · exact ⟨⟨0, by omega⟩, fun h => h0 h.symm⟩
+    have := Fin.nontrivial_iff_two_le.mpr hd
+    obtain ⟨q, hq⟩ := exists_ne p
     refine ⟨q, fun h => disjoint_left.mp ((hseq.core _ (hen k)).2 p q hq.symm).1 hp h,
       fun y hy => (hseq.core _ (hen k)).adj_of_ne hq.symm hp hy⟩
   choose q hq hqadj using hpart
@@ -1588,7 +1289,7 @@ theorem nice3_four (s ω : ℕ) (hs : 1 ≤ s) (hfree : ¬ (Hs s).IsIndContained
         (mem_filter.mp (mem_sdiff.mp hxC).1).1
       have hxP : x ∈ P (e ⟨k', by omega⟩) :=
         hseq.vcP _ (hen _) (mem_VC.mpr ⟨_, hxA⟩)
-      exact nice1_later hseq hJ h3.1 (heJ kk) (heJ _) (hanti _ _ hk'k) hxP _
+      exact nice1_later hseq hJ h3.1 (heJ kk) (heJ _) (hanti hk'k) hxP _
     set B := A (e kk) (q kk)
     set Kv := B.filter (G.Adj v)
     set Ka := (univ.filter (fun j : Fin s => j ≠ kk)).biUnion (fun j => B.filter (G.Adj (a (e j))))
@@ -1667,8 +1368,7 @@ theorem nice5_six (s ω : ℕ) (hs : 1 ≤ s) (hfree : ¬ (Hs s).IsIndContained 
   have hρ' : 1 ≤ ρ' := by have : 1 ≤ rr ω s := Nat.one_le_two_pow; omega
   have hfour := fun {u : V} (hu : u ∈ J.biUnion P) =>
     nice3_four s ω hs hfree hS hseq hJ h5.1 hd hκ₂ hμ hw hw7 hu
-  by_contra hcon
-  push_neg at hcon
+  by_contra! hcon
   set I₀ := J.filter (fun i => v ∉ P i ∧ ∃ x ∈ P i, G.Adj v x)
   set It := J.filter (fun i => v ∉ P i ∧ ∃ x ∈ VC (A i), G.Adj v x)
   have hIt : It.card < ρ' := hfour hv
@@ -1682,13 +1382,8 @@ theorem nice5_six (s ω : ℕ) (hs : 1 ≤ s) (hfree : ¬ (Hs s).IsIndContained 
   have hvP : ∀ i ∈ I₁, v ∉ P i := fun i hi => (mem_filter.mp (mem_sdiff.mp hi).1).2.1
   have hvanti : ∀ i ∈ I₁, ∀ x ∈ VC (A i), ¬ G.Adj v x := fun i hi x hx hvx =>
     (mem_sdiff.mp hi).2 (mem_filter.mpr ⟨hI₁J hi, hvP i hi, x, hx, hvx⟩)
-  have hex : ∀ i, ∃ x, i ∈ I₁ → x ∈ P i ∧ G.Adj v x := by
-    intro i
-    by_cases hi : i ∈ I₁
-    · obtain ⟨x, hx, hvx⟩ := (mem_filter.mp (mem_sdiff.mp hi).1).2.2
-      exact ⟨x, fun _ => ⟨hx, hvx⟩⟩
-    · exact ⟨v, fun h => absurd h hi⟩
-  choose a ha using hex
+  have := Nonempty.intro v
+  choose! a ha using fun i (hi : i ∈ I₁) => (mem_filter.mp (mem_sdiff.mp hi).1).2.2
   have haVC : ∀ i ∈ I₁, a i ∉ VC (A i) := fun i hi h => hvanti i hi _ h (ha i hi).2
   have haJ : ∀ i ∈ I₁, a i ∈ J.biUnion P := fun i hi => mem_biUnion.mpr ⟨i, hI₁J hi, (ha i hi).1⟩
   have hainj : Set.InjOn a I₁ := by
@@ -1707,14 +1402,12 @@ theorem nice5_six (s ω : ℕ) (hs : 1 ≤ s) (hfree : ¬ (Hs s).IsIndContained 
   obtain ⟨I₃, hI₃, hI₃c, hI₃s⟩ := stable_indices hS I₂ a (hainj.mono hI₂)
     (fun i hi => hseq.PR i (hn i (hI₂ hi)) (ha i (hI₂ hi)).1) (by rw [hI₂c])
   have hI₃₁ : I₃ ⊆ I₁ := hI₃.trans hI₂
-  have hY : ∀ i, ∃ Y : Finset V, i ∈ I₃ → ∃ p, Y ⊆ (A i p).filter (G.Adj (a i)) ∧ Y.card = s := by
-    intro i
-    by_cases hi : i ∈ I₃
-    · obtain ⟨-, -, p, hp⟩ := hseq.absorb i (hn i (hI₃₁ hi)) (a i) (ha i (hI₃₁ hi)).1 (haVC i (hI₃₁ hi))
-      obtain ⟨Y, hY, hYc⟩ := exists_subset_card_eq (hκs.trans hp)
-      exact ⟨Y, fun _ => ⟨p, hY, hYc⟩⟩
-    · exact ⟨∅, fun h => absurd h hi⟩
-  choose Y hYp using hY
+  have hY : ∀ i ∈ I₃, ∃ Y : Finset V, ∃ p, Y ⊆ (A i p).filter (G.Adj (a i)) ∧ Y.card = s := by
+    intro i hi
+    obtain ⟨-, -, p, hp⟩ := hseq.absorb i (hn i (hI₃₁ hi)) (a i) (ha i (hI₃₁ hi)).1 (haVC i (hI₃₁ hi))
+    obtain ⟨Y, hY, hYc⟩ := exists_subset_card_eq (hκs.trans hp)
+    exact ⟨Y, p, hY, hYc⟩
+  choose! Y hYp using hY
   have hYVC : ∀ i ∈ I₃, Y i ⊆ VC (A i) := by
     intro i hi y hy
     obtain ⟨p, hsub, -⟩ := hYp i hi
@@ -1755,21 +1448,14 @@ theorem nice5_seven (s ω : ℕ) (hs : 1 ≤ s) (hfree : ¬ (Hs s).IsIndContaine
   rw [← hlam] at hsix
   have hhn : h < n := mem_range.mp (hJ hh)
   have hcoreh := hseq.core h hhn
-  by_contra hcon
-  push_neg at hcon
+  by_contra! hcon
   set I₁ := J.filter (fun i => i ≠ h ∧ ∃ v ∈ P h, ρs ≤ ((P i).filter (G.Adj v)).card)
   have hI₁J : I₁ ⊆ J := filter_subset _ _
   have hn : ∀ i ∈ I₁, i < n := fun i hi => mem_range.mp (hJ (hI₁J hi))
   have hih : ∀ i ∈ I₁, i ≠ h := fun i hi => (mem_filter.mp hi).2.1
   have hVCne : (VC (A h)).Nonempty := hcoreh.VC_nonempty (by omega) (by omega)
-  obtain ⟨x0, -⟩ := id hVCne
-  have hex : ∀ i, ∃ x, i ∈ I₁ → x ∈ P h ∧ ρs ≤ ((P i).filter (G.Adj x)).card := by
-    intro i
-    by_cases hi : i ∈ I₁
-    · obtain ⟨x, hx, hc⟩ := (mem_filter.mp hi).2.2
-      exact ⟨x, fun _ => ⟨hx, hc⟩⟩
-    · exact ⟨x0, fun h' => absurd h' hi⟩
-  choose a ha using hex
+  have := Nonempty.intro hVCne.choose
+  choose! a ha using fun i (hi : i ∈ I₁) => (mem_filter.mp hi).2.2
   have haJ : ∀ i ∈ I₁, a i ∈ J.biUnion P := fun i hi => mem_biUnion.mpr ⟨h, hh, (ha i hi).1⟩
   have haPi : ∀ i ∈ I₁, a i ∉ P i := fun i hi hP =>
     disjoint_left.mp (hseq.disj h hhn i (hn i hi) (hih i hi).symm) (ha i hi).1 hP
@@ -1801,15 +1487,12 @@ theorem nice5_seven (s ω : ℕ) (hs : 1 ≤ s) (hfree : ¬ (Hs s).IsIndContaine
     have : I₃.card + (I₂.filter (fun i => ¬ a i ∉ VC (A h))).card = I₂.card := hsplit
     omega
   have hI₃₂ : I₃ ⊆ I₂ := filter_subset _ _
-  have hcex : ∀ i, ∃ c, i ∈ I₃ → c ∈ VC (A h) ∧ G.Adj (a i) c := by
-    intro i
-    by_cases hi : i ∈ I₃
-    · have hi2 := hI₃₂ hi
-      obtain ⟨-, -, p, hp⟩ := hseq.absorb h hhn (a i) (ha i (hI₂₁ hi2)).1 (mem_filter.mp hi).2
-      obtain ⟨c, hc⟩ := card_pos.mp (lt_of_lt_of_le (by omega : 0 < κ) hp)
-      exact ⟨c, fun _ => ⟨mem_VC.mpr ⟨p, (mem_filter.mp hc).1⟩, (mem_filter.mp hc).2⟩⟩
-    · exact ⟨a i, fun h' => absurd h' hi⟩
-  choose cc hcc using hcex
+  have hcex : ∀ i ∈ I₃, ∃ c ∈ VC (A h), G.Adj (a i) c := by
+    intro i hi
+    obtain ⟨-, -, p, hp⟩ := hseq.absorb h hhn (a i) (ha i (hI₂₁ (hI₃₂ hi))).1 (mem_filter.mp hi).2
+    obtain ⟨c, hc⟩ := card_pos.mp (lt_of_lt_of_le (by omega : 0 < κ) hp)
+    exact ⟨c, mem_VC.mpr ⟨p, (mem_filter.mp hc).1⟩, (mem_filter.mp hc).2⟩
+  choose! cc hcc using hcex
   -- Step 3
   obtain ⟨c, hcVC, hfib⟩ := exists_le_card_fiber_of_mul_le_card_of_maps_to
     (f := cc) (s := I₃) (t := VC (A h)) (n := σ + lam) (fun i hi => (hcc i hi).1) hVCne
@@ -1834,15 +1517,8 @@ theorem nice5_seven (s ω : ℕ) (hs : 1 ≤ s) (hfree : ¬ (Hs s).IsIndContaine
       disjoint_left.mp (hseq.disj h hhn i (hn i (hI₅₁ hi)) (hih i (hI₅₁ hi)).symm) hcP hP
     exact (mem_sdiff.mp hi).2 (mem_filter.mpr ⟨hI₁J (hI₅₁ hi), hcPi, x, hx, hcx⟩)
   -- Step 5
-  have hYex : ∀ i, ∃ Y : Finset V, i ∈ I₅ → Y ⊆ (P i).filter (G.Adj (a i)) ∧ Y.card = s ∧
-      IsStab G Y := by
-    intro i
-    by_cases hi : i ∈ I₅
-    · obtain ⟨Y, hY, hYc, hYs⟩ := ramsey_stable hS
-        ((filter_subset _ _).trans (hseq.PR i (hn i (hI₅₁ hi)))) (ha i (hI₅₁ hi)).2
-      exact ⟨Y, fun _ => ⟨hY, hYc, hYs⟩⟩
-    · exact ⟨∅, fun h' => absurd h' hi⟩
-  choose Y hY using hYex
+  choose! Y hY using fun i (hi : i ∈ I₅) => ramsey_stable hS
+    ((filter_subset _ _).trans (hseq.PR i (hn i (hI₅₁ hi)))) (ha i (hI₅₁ hi)).2
   have hYP : ∀ i ∈ I₅, Y i ⊆ P i := fun i hi => (hY i hi).1.trans (filter_subset _ _)
   obtain ⟨I₆, hI₆, hI₆c, hI₆free⟩ := outdeg_arcfree
     (fun i j => ∃ y ∈ Y i, ∃ x ∈ P j, G.Adj y x) (s * lam) ρs I₅ (Nat.mul_pos hs hlam1) (by
@@ -1903,26 +1579,13 @@ theorem nice8_col (J : Finset ℕ) (hdisj : ∀ i ∈ J, ∀ j ∈ J, i ≠ j �
     col G (J.biUnion P) (c₀ * L) := by
   classical
   let same : V → V → Prop := fun u v => ∃ i ∈ J, u ∈ P i ∧ v ∈ P i
-  have hidx : ∀ v, ∃ i, v ∈ J.biUnion P → i ∈ J ∧ v ∈ P i := by
-    intro v
-    by_cases hv : v ∈ J.biUnion P
-    · obtain ⟨i, hi, hvi⟩ := mem_biUnion.mp hv
-      exact ⟨i, fun _ => ⟨hi, hvi⟩⟩
-    · exact ⟨0, fun h => absurd h hv⟩
-  choose idx hidx using hidx
+  choose! idx hidx using fun v (hv : v ∈ J.biUnion P) => mem_biUnion.mp hv
   have huniq : ∀ i ∈ J, ∀ v ∈ P i, idx v = i := by
     intro i hi v hv
     have hvU : v ∈ J.biUnion P := mem_biUnion.mpr ⟨i, hi, hv⟩
     by_contra hne
     exact disjoint_left.mp (hdisj _ (hidx v hvU).1 i hi hne) (hidx v hvU).2 hv
-  have hc : ∀ i, ∃ c : V → ℕ, i ∈ J → (∀ x ∈ P i, c x < c₀) ∧
-      ∀ x ∈ P i, ∀ y ∈ P i, G.Adj x y → c x ≠ c y := by
-    intro i
-    by_cases hi : i ∈ J
-    · obtain ⟨c, h1, h2⟩ := hcol i hi
-      exact ⟨c, fun _ => ⟨h1, h2⟩⟩
-    · exact ⟨fun _ => 0, fun h => absurd h hi⟩
-  choose cs hcs using hc
+  choose! cs hcs using hcol
   refine col_prod same ⟨fun v => cs (idx v) v, ?_, ?_⟩ ?_
   · intro v hv
     exact (hcs _ (hidx v hv).1).1 v (hidx v hv).2
@@ -2042,8 +1705,7 @@ theorem chain (s ω ℓ t : ℕ) (hs : 1 ≤ s) (hfree : ¬ (Hs s).IsIndContaine
       · rw [(hseq.core i hin).card_VC]; omega
     · intro J' hJ' hfree'
       refine L78 J' (hJ'.trans hJ) ⟨h1.mono hJ', fun i hi j hj hij x hx p => ?_⟩
-      by_contra hc
-      push_neg at hc
+      by_contra! hc
       exact hfree' i hi j hj hij ⟨x, hx, p, hc⟩
   -- 7.3
   have Lall : col G ((range n).biUnion P) ((2 * rr ω t - 1) * k₂) := by
@@ -2065,42 +1727,9 @@ theorem chain (s ω ℓ t : ℕ) (hs : 1 ≤ s) (hfree : ¬ (Hs s).IsIndContaine
         exact (hseq.absorb j hjn v hvj hvC).2.1 hQ
       · exact hfree' i hi j hj (Ne.symm hji)
           ⟨v, mem_inter.mpr ⟨hvj, mem_filter.mpr ⟨hseq.PR j hjn hvj, hvC, hQ⟩⟩⟩
-  have hsub : S ⊆ (S \ (range n).biUnion P) ∪ (range n).biUnion P := by
-    intro v hv
-    by_cases h : v ∈ (range n).biUnion P
-    · exact mem_union_right _ h
-    · exact mem_union_left _ (mem_sdiff.mpr ⟨hv, h⟩)
-  exact (col_union hleft Lall).mono hsub le_rfl
+  exact (col_union hleft Lall).mono (by simp) le_rfl
 
 end Lemmas3
-
-theorem consts (s t : ℕ) (hs : 2 ≤ s) (ht : 1 ≤ t) :
-    (s * s - 1) * (s - 1) + 1 ≤ s * s * s ∧ (s * s - 1) * (s - 1) + s ≤ s * s * s * s * s ∧
-    s * s * s + s * s * s * s * s ≤ (t + 1) * (s * s * s * s * s) ∧
-    s * s * s + s * (s * s * s) + s * s * s + s ≤ (t + 1) * (s * s * s * s * s) ∧
-    t * (s * s * s * s * s) ≤ (t + 1) * (s * s * s * s * s) ∧ 1 ≤ s * s * s * s * s := by
-  obtain ⟨u, rfl⟩ : ∃ u, s = u + 2 := ⟨s - 2, by omega⟩
-  have e1 : (u + 2) * (u + 2) - 1 = u * u + 4 * u + 3 := Nat.sub_eq_of_eq_add (by ring)
-  have e2 : u + 2 - 1 = u + 1 := by omega
-  rw [e1, e2]
-  have hX : 2 * ((u + 2) * (u + 2) * (u + 2) * (u + 2) * (u + 2)) ≤
-      (t + 1) * ((u + 2) * (u + 2) * (u + 2) * (u + 2) * (u + 2)) := Nat.mul_le_mul_right _ (by omega)
-  refine ⟨?_, ?_, ?_, ?_, Nat.mul_le_mul_right _ (by omega), Nat.succ_le_of_lt (by positivity)⟩
-  · calc _ ≤ (u * u + 4 * u + 3) * (u + 1) + 1 + (u * u + 5 * u + 4) := Nat.le_add_right _ _
-      _ = _ := by ring
-  · calc _ ≤ (u * u + 4 * u + 3) * (u + 1) + (u + 2) +
-          (u ^ 5 + 10 * u ^ 4 + 39 * u ^ 3 + 75 * u ^ 2 + 72 * u + 27) := Nat.le_add_right _ _
-      _ = _ := by ring
-  · have h1 : (u + 2) * (u + 2) * (u + 2) ≤ (u + 2) * (u + 2) * (u + 2) * (u + 2) :=
-      Nat.le_mul_of_pos_right _ (by omega)
-    have h2 : (u + 2) * (u + 2) * (u + 2) * (u + 2) ≤ (u + 2) * (u + 2) * (u + 2) * (u + 2) * (u + 2) :=
-      Nat.le_mul_of_pos_right _ (by omega)
-    omega
-  · calc _ ≤ (u + 2) * (u + 2) * (u + 2) + (u + 2) * ((u + 2) * (u + 2) * (u + 2)) +
-          (u + 2) * (u + 2) * (u + 2) + (u + 2) +
-          (2 * u ^ 5 + 19 * u ^ 4 + 70 * u ^ 3 + 124 * u ^ 2 + 103 * u + 30) := Nat.le_add_right _ _
-      _ = 2 * ((u + 2) * (u + 2) * (u + 2) * (u + 2) * (u + 2)) := by ring
-      _ ≤ _ := hX
 
 /-- The template step S(d) ⇒ S(d+1). -/
 theorem step_S (s ω ℓ d : ℕ) (hs : 2 ≤ s) (hd : 2 ≤ d) (gd : ℕ → ℕ)
@@ -2111,17 +1740,20 @@ theorem step_S (s ω ℓ d : ℕ) (hs : 2 ≤ s) (hd : 2 ≤ d) (gd : ℕ → �
       [DecidableRel G.Adj], ¬ (Hs s).IsIndContained G → ∀ S : Finset V, Small G S ω →
       (∀ x ∈ S, col G (nb G x ∩ S) ℓ) → ¬ HasCore G S t (d + 1) → col G S g := by
   intro t ht
-  obtain ⟨c1, c2, c3, c4, c5, c6⟩ := consts s t hs ht
-  refine ⟨?_, ?_⟩
+  have h1 : (s * s - 1) * (s - 1) ≤ s * s * (s - 1) := Nat.mul_le_mul_right _ (Nat.sub_le _ _)
+  have h2 := Nat.mul_sub_one (s * s) s
+  have h3 := Nat.le_mul_self s
+  have h4 : s * s ≤ s * s * s := Nat.le_mul_of_pos_right _ (by omega)
+  have e : (t + s + 3) * (s * s * s) = t * (s * s * s) + s * (s * s * s) + 3 * (s * s * s) := by ring
+  refine ⟨?_, fun {V} _ _ G _ hfree S hS hOIH hcore => ?_⟩
   rotate_left
-  · intro V _ _ G _ hfree S hS hOIH hcore
-    have hw1 : 1 ≤ (t + 1) * (s * s * s * s * s) := le_trans c6 (Nat.le_mul_of_pos_left _ (by omega))
-    obtain ⟨n, A, P, hseq⟩ := greedy (G := G) S d ((t + 1) * (s * s * s * s * s)) s
-      (s * s * s * s * s) hw1 (by omega) S subset_rfl
-    have hleft := hgd _ hw1 G hfree (S \ (range n).biUnion P) (hS.mono sdiff_subset)
+  · obtain ⟨n, A, P, hseq⟩ := greedy (G := G) S d ((t + s + 3) * (s * s * s)) s (s * s * s)
+      (by omega) (by omega) S subset_rfl
+    have hleft := hgd _ (by omega) G hfree (S \ (range n).biUnion P) (hS.mono sdiff_subset)
       (fun x hx => (hOIH x (mem_sdiff.mp hx).1).mono (fun y hy =>
         mem_inter.mpr ⟨(mem_inter.mp hy).1, (mem_sdiff.mp (mem_inter.mp hy).2).1⟩) le_rfl) hseq.left
-    exact chain s ω ℓ t (by omega) hfree hS hOIH hcore hseq hd c1 c2 c3 c4 le_rfl c5 c6 hleft
+    exact chain s ω ℓ t (κ₂ := s * s * s) (by omega) hfree hS hOIH hcore hseq hd (by omega) (by omega)
+      (by omega) (by omega) le_rfl (by omega) (by omega) hleft
 
 /-- A stable `(1,d)`-core is a `d`-clique. -/
 theorem clique_of_core {V : Type} [Fintype V] [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.Adj]
@@ -2143,16 +1775,8 @@ theorem thmA (s : ℕ) (hs : 2 ≤ s) : ∀ ω : ℕ, ∃ F : ℕ, ∀ {V : Type
     ∀ S : Finset V, Small G S ω → col G S F := by
   intro ω
   induction ω with
-  | zero =>
-    refine ⟨0, ?_⟩
-    intro V _ _ G _ _ S hS
-    have hSe : S = ∅ := by
-      rw [eq_empty_iff_forall_notMem]
-      intro x hx
-      have := hS {x} (singleton_subset_iff.mpr hx) (fun u hu v hv huv => by
-        rw [mem_singleton.mp hu, mem_singleton.mp hv] at huv; exact absurd rfl huv)
-      simp at this
-    rw [hSe]; exact col_empty 0
+  | zero => exact ⟨0, fun G _ _ S hS => (col_empty 0).mono (fun x hx =>
+      absurd (hS {x} (by simpa) (by simp [IsClq])) (by simp)) le_rfl⟩
   | succ ω ih =>
     obtain ⟨ℓ, hℓ⟩ := ih
     have inner : ∀ d, 2 ≤ d → ∀ t, 1 ≤ t → ∃ g : ℕ, ∀ {V : Type} [Fintype V] [DecidableEq V]
@@ -2161,12 +1785,7 @@ theorem thmA (s : ℕ) (hs : 2 ≤ s) : ∀ ω : ℕ, ∃ F : ℕ, ∀ {V : Type
         ¬ HasCore G S t d → col G S g := by
       intro d hd
       induction d, hd using Nat.le_induction with
-      | base =>
-        intro t ht
-        obtain ⟨g, hg⟩ := base_S2 s (ω + 1) t hs ht
-        refine ⟨g, ?_⟩
-        intro V _ _ G _ hf S hS _ hc
-        exact hg G hf S hS hc
+      | base => exact fun t ht => (base_S2 s (ω + 1) t hs ht).imp fun g hg {V} _ _ G _ hf S hS _ hc => hg G hf S hS hc
       | succ d hd ih =>
         let gd : ℕ → ℕ := fun t => if ht : 1 ≤ t then Classical.choose (ih t ht) else 0
         refine step_S s (ω + 1) ℓ d hs hd gd (fun t ht => ?_)

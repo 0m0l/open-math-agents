@@ -4,61 +4,6 @@ import OMAReductions.R_erdos_451_R2_H2_R1
 open Finset
 namespace Erdos451Chains
 
-/-- Fill coordinates successively. Every rank up to the sum of widths occurs. -/
-theorem box_chain (S : Finset ℕ) (w : ℕ → ℕ) :
-    ∃ g : ℕ → ℕ → ℕ, (∀ i p, g i p≤w p) ∧ (∀ p, Monotone (fun i => g i p)) ∧
-      ∀ i, ∑ p ∈ S, g i p = min i (∑ p ∈ S, w p) := by
-  classical
-  induction S using Finset.induction_on with
-  | empty => exact ⟨fun _ _ => 0,by simp,fun _ => monotone_const,by simp⟩
-  | @insert a S ha ih =>
-    obtain ⟨g,bound,incr,total⟩ := ih
-    let h := fun i p => if p=a then min i (w a) else g (i-w a) p
-    refine ⟨h,?_,?_,?_⟩
-    · intro i p
-      by_cases eq : p=a
-      · subst p; simp [h]
-      · simpa [h,eq] using bound (i-w a) p
-    · intro p i j hij
-      by_cases eq : p=a
-      · simp [h,eq]; omega
-      · simpa [h,eq] using incr p (Nat.sub_le_sub_right hij (w a))
-    · intro i
-      rw [Finset.sum_insert ha,Finset.sum_insert ha]
-      have he : ∑ p ∈ S, h i p = ∑ p ∈ S, g (i-w a) p := by
-        apply Finset.sum_congr rfl
-        intro p hp
-        simp [h,show p≠a by rintro rfl; exact ha hp]
-      rw [he,total]
-      simp [h]
-      omega
-
-/-- Two of W+1 representatives lie in a common bin of width ceil(P/W). -/
-theorem spacing {P W : ℕ} (pp : 0<P) (ww : 0<W) (x : Fin (W+1) → ℕ) (bound : ∀ i, x i<P) :
-    ∃ i j : Fin (W+1), i<j ∧ x i ≤ x j + (P-1)/W ∧ x j ≤ x i + (P-1)/W := by
-  let d := (P-1)/W+1
-  have large : P ≤ W*d := by
-    have rr := Nat.mod_lt (P-1) ww
-    have div := Nat.div_add_mod (P-1) W
-    dsimp [d]
-    rw [Nat.mul_add,Nat.mul_one]
-    omega
-  let bin : Fin (W+1) → Fin W := fun i => ⟨x i/d, (Nat.div_lt_iff_lt_mul (Nat.succ_pos _)).mpr ((bound i).trans_le large)⟩
-  obtain ⟨i,j,ne,e⟩ := Fintype.exists_ne_map_eq_of_card_lt bin (by simp)
-  have he : x i/d=x j/d := congrArg Fin.val e
-  have a := Nat.div_add_mod (x i) d
-  have b := Nat.div_add_mod (x j) d
-  have r1 := Nat.mod_lt (x i) (show 0<d from Nat.succ_pos _)
-  have r2 := Nat.mod_lt (x j) (show 0<d from Nat.succ_pos _)
-  rw [he] at a
-  have r1' : x i % d ≤ (P-1)/W := Nat.le_of_lt_succ r1
-  have r2' : x j % d ≤ (P-1)/W := Nat.le_of_lt_succ r2
-  have clos : x i ≤ x j + (P-1)/W ∧ x j ≤ x i + (P-1)/W := by omega
-  rcases lt_or_gt_of_ne ne with h | h
-  · exact ⟨i,j,h,clos⟩
-  · exact ⟨j,i,h,clos.2,clos.1⟩
-
-/-- Divisibility of a preceding factor is equivalent to membership of its residue in [1,k]. -/
 theorem good_iff {k n : ℕ} (big : 2*k<n) : OMA.S_erdos_451.good k n ↔
     ∀ p : ℕ, p.Prime → k<p → p<2*k → n%p=0 ∨ k<n%p := by
   constructor
@@ -95,112 +40,6 @@ private lemma small_diffs {k n : ℕ} (big : 2*k<n)
     rw [Nat.mod_eq_of_lt lt] at lift
     omega
 
-/-- If the upward residue movement opposes the integer difference, that difference is already good. -/
-private lemma negative_diffs {k n : ℕ} (big : 2*k<n)
-    (tiny : ∀ p : ℕ, p.Prime → k<p → p<2*k → ∃ z, z≤p-k-1 ∧ p ∣ n+z) :
-    OMA.S_erdos_451.good k n := by
-  apply (good_iff big).mpr
-  intro p hp lo hi
-  obtain ⟨z,cap,div⟩ := tiny p hp lo hi
-  have lt : z<p := by omega
-  by_contra! h
-  have pos : 0<n%p+z := by omega
-  have small : n%p+z<p := by omega
-  have he := Nat.mod_eq_zero_of_dvd div
-  rw [Nat.add_mod, Nat.mod_eq_of_lt lt, Nat.mod_eq_of_lt small] at he
-  omega
-
-/-- A close pair of integers with coordinatewise increasing residues suffices, in either orientation. -/
-theorem from_pair {k X Y D : ℕ} (forward : ∀ p : ℕ, p.Prime → k<p → p<2*k →
-      X%p ≤ Y%p ∧ Y%p-X%p ≤ p-k-1)
-    (sep : 2*k < X-Y ∨ 2*k < Y-X) (closeX : X≤Y+D) (closeY : Y≤X+D) :
-    ∃ n : ℕ, OMA.S_erdos_451.good k n ∧ n≤D+k+1 := by
-  rcases sep with h | h
-  · refine ⟨X-Y,negative_diffs h ?_,by omega⟩
-    intro p hp lo hi
-    obtain ⟨fwd,cap⟩ := forward p hp lo hi
-    refine ⟨Y%p-X%p,cap,?_⟩
-    have le : Y≤X := by omega
-    have eq1 : X ≡ X%p [MOD p] := (Nat.mod_modEq X p).symm
-    have eq2 : Y ≡ Y%p [MOD p] := (Nat.mod_modEq Y p).symm
-    have step : Y + ((X-Y)+(Y%p-X%p)) ≡ Y%p [MOD p] := by
-      have rewrite : Y+((X-Y)+(Y%p-X%p)) = X+(Y%p-X%p) := by omega
-      rw [rewrite]
-      have tmp := eq1.add_right (Y%p-X%p)
-      simpa only [Nat.add_sub_of_le fwd] using tmp
-    have he := eq2.add_left_cancel (d := 0) (by simpa only [Nat.add_zero] using step)
-    exact Nat.modEq_zero_iff_dvd.mp he
-  · refine ⟨Y-X+k+1,small_diffs h ?_,by omega⟩
-    intro p hp lo hi
-    obtain ⟨fwd,cap⟩ := forward p hp lo hi
-    have he := Nat.ModEq.sub (show X≤Y by omega) fwd (Nat.mod_modEq Y p).symm (Nat.mod_modEq X p).symm
-    have small : Y%p-X%p<p := by have := hp.pos; omega
-    change (Y-X)%p=(Y%p-X%p)%p at he
-    rw [Nat.mod_eq_of_lt small] at he
-    exact he ▸ cap
-/-- The CRT period divided by the total free residue width controls the first good block.
-Two fixed prime coordinates ensure that distinct representatives differ by more than 2k. -/
-theorem period_bound {k a b : ℕ} (aPrime : a.Prime) (bPrime : b.Prime) (ne : a≠b)
-    (aLo : k<a) (aHi : a<2*k) (bLo : k<b) (bHi : b<2*k) :
-    let S := (Ioo k (2*k)).filter Nat.Prime
-    let w := fun p : ℕ => if p=a ∨ p=b then 0 else p-k-1
-    let W := ∑ p ∈ S, w p
-    let P := ∏ p ∈ S, p
-    0<W → ∃ n : ℕ, OMA.S_erdos_451.good k n ∧ n ≤ (P-1)/W + k+1 := by
-  classical
-  intro S w W P wpos
-  have smem {p : ℕ} (h : p∈S) : p.Prime ∧ k<p ∧ p<2*k := by
-    obtain ⟨hl,pr⟩ := Finset.mem_filter.mp h
-    exact ⟨pr,Finset.mem_Ioo.mp hl⟩
-  have amem : a∈S := Finset.mem_filter.mpr ⟨Finset.mem_Ioo.mpr ⟨aLo,aHi⟩,aPrime⟩
-  have bmem : b∈S := Finset.mem_filter.mpr ⟨Finset.mem_Ioo.mpr ⟨bLo,bHi⟩,bPrime⟩
-  have ppos : 0<P := Finset.prod_pos fun p hv => (smem hv).1.pos
-  have nz : ∀ p∈S, id p≠0 := fun p hp => (smem hp).1.ne_zero
-  have cop : Set.Pairwise (↑S : Set ℕ) (fun u v : ℕ => (id u).Coprime (id v)) :=
-    fun u hu v hv hne => (Nat.coprime_primes (smem hu).1 (smem hv).1).mpr hne
-  obtain ⟨g,limits,incr,ranks⟩ := box_chain S w
-  let crt := fun i : Fin (W+1) => Nat.chineseRemainderOfFinset (g i) id S nz cop
-  let x := fun i : Fin (W+1) => (crt i).val
-  have xb (i : Fin (W+1)) : x i<P := Nat.chineseRemainderOfFinset_lt_prod _ _ nz cop
-  have slim (p : ℕ) (hp : p∈S) : w p ≤ p-k-1 := by dsimp [w]; split_ifs <;> omega
-  have residues (i : Fin (W+1)) (p : ℕ) (hp : p∈S) : x i%p=g i p := by
-    have rel := (crt i).property p hp
-    have less : g i p<p := by
-      have := limits i p
-      have := slim p hp
-      have := (smem hp).2.1
-      omega
-    change x i%p=g i p%p at rel
-    exact rel.trans (Nat.mod_eq_of_lt less)
-  have distinct : Function.Injective x := by
-    intro i j eq
-    have same : ∑ p ∈ S, g i p = ∑ p ∈ S, g j p := Finset.sum_congr rfl
-      (fun p hp => by rw [←residues i p hp, ←residues j p hp, eq])
-    rw [ranks,ranks] at same
-    change min (i:ℕ) W = min (j:ℕ) W at same
-    exact Fin.ext (by simpa only [min_eq_left (Nat.le_of_lt_succ i.isLt), min_eq_left (Nat.le_of_lt_succ j.isLt)] using same)
-  have anch (i : Fin (W+1)) : a*b ∣ x i := by
-    apply ((Nat.coprime_primes aPrime bPrime).mpr ne).mul_dvd_of_dvd_of_dvd
-    · apply Nat.dvd_of_mod_eq_zero
-      rw [residues i a amem]
-      exact Nat.eq_zero_of_le_zero (by simpa [w] using limits i a)
-    · apply Nat.dvd_of_mod_eq_zero
-      rw [residues i b bmem]
-      exact Nat.eq_zero_of_le_zero (by simpa [w] using limits i b)
-  have huge : 2*k<a*b := by
-    have ba := Nat.mul_le_mul_right a bPrime.two_le
-    rw [Nat.mul_comm b a] at ba
-    omega
-  obtain ⟨i,j,lt,hi,hj⟩ := spacing ppos wpos x xb
-  have apart := distinct.ne lt.ne
-  apply from_pair (X:=x i) (Y:=x j) _ _ hi hj
-  · intro p hp lp up
-    have hv : p∈S := Finset.mem_filter.mpr ⟨Finset.mem_Ioo.mpr ⟨lp,up⟩,hp⟩
-    rw [residues i p hv,residues j p hv]
-    exact ⟨incr p (Nat.le_of_lt lt), (Nat.sub_le _ _).trans ((limits j p).trans (slim p hv))⟩
-  · rcases lt_or_gt_of_ne apart with h | h
-    · exact Or.inr (huge.trans_le (Nat.le_of_dvd (Nat.sub_pos_of_lt h) (Nat.dvd_sub (anch j) (anch i))))
-    · exact Or.inl (huge.trans_le (Nat.le_of_dvd (Nat.sub_pos_of_lt h) (Nat.dvd_sub (anch i) (anch j))))
 private lemma shifted_overlap {P : ℕ} (pos : 0<P) (A : Finset ℕ) (sub : A⊆range P)
     (many : P<2*A.card) (t : ℕ) : ∃ s∈A, (s+t)%P∈A := by
   classical
@@ -445,7 +284,6 @@ theorem moment_factors (S : Finset ℕ) (pr : ∀ p∈S,p.Prime)
 
 end Erdos451Moments
 
-
 namespace Erdos451Moments
 open Finset
 
@@ -492,7 +330,6 @@ theorem local_overlap {p H : ℕ} (small : H<p) (i j : ℕ) :
     simpa only [r,Nat.dist_eq_sub_of_le_right ji,and_comm] using oriented j i ji
 
 end Erdos451Moments
-
 
 namespace Erdos451Moments
 open Finset

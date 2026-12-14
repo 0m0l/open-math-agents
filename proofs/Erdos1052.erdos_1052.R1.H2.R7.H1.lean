@@ -1,5 +1,6 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R7
-import Mathlib
+
+/-! Shortened by @P46V using Codex. The square-reciprocal sum is bounded over all odd integers at least five. -/
 
 namespace OMA.E1052R7
 open Finset
@@ -16,20 +17,21 @@ lemma prod_mul_one_sub_sum_le (s : Finset ℕ) (x : ℕ → ℚ) (hx : ∀ i ∈
     have hT : 0 ≤ ∑ i ∈ s, x i := sum_nonneg hrest
     nlinarith [ih hrest, mul_nonneg (mul_nonneg hP hxa) (add_nonneg hxa hT)]
 
-lemma sum_range_le (N : ℕ) : ∑ j ∈ range N, (1 : ℚ) / (3 * (j : ℚ) + 4) ^ 2 ≤ 7 / 48 := by
-  rcases N with _ | M
-  · norm_num
-  · suffices (∑ j ∈ range (M + 1), (1 : ℚ) / (3 * (j : ℚ) + 4) ^ 2) + 1 / (3 * (3 * (M : ℚ) + 4)) ≤ 7 / 48 by
-      linarith [show (0 : ℚ) ≤ 1 / (3 * (3 * (M : ℚ) + 4)) by positivity]
-    induction M with
-    | zero => norm_num
-    | succ M ih =>
-      rw [sum_range_succ]; push_cast at ih ⊢
-      have : (1 : ℚ) / (3 * ((M : ℚ) + 1) + 4) ^ 2 + 1 / (3 * (3 * ((M : ℚ) + 1) + 4)) ≤
-          1 / (3 * (3 * (M : ℚ) + 4)) := by
-        rw [div_add_div _ _ (by positivity) (by positivity), div_le_div_iff₀ (by positivity) (by positivity)]
-        nlinarith [sq_nonneg (M : ℚ)]
-      linarith
+lemma sum_range_le (N : ℕ) : ∑ j ∈ range N, (1 : ℚ) / (5 + 2 * (j : ℚ)) ^ 2 ≤ 1 / 8 := by
+  suffices (∑ j ∈ range N, (1 : ℚ) / (5 + 2 * (j : ℚ)) ^ 2) +
+      1 / (2 * (4 + 2 * (N : ℚ))) ≤ 1 / 8 by
+    linarith [show (0 : ℚ) ≤ 1 / (2 * (4 + 2 * (N : ℚ))) by positivity]
+  induction N with
+  | zero => norm_num
+  | succ N ih =>
+    rw [sum_range_succ]
+    push_cast at ih ⊢
+    have : (1 : ℚ) / (5 + 2 * (N : ℚ)) ^ 2 + 1 / (2 * (4 + 2 * ((N : ℚ) + 1))) ≤
+        1 / (2 * (4 + 2 * (N : ℚ))) := by
+      have : (0 : ℚ) ≤ N := Nat.cast_nonneg N
+      field_simp
+      nlinarith [sq_nonneg (N : ℚ)]
+    linarith
 
 def F (c : ℕ) : ℚ := ∏ i ∈ range c, (1 + 1 / (6 * (i : ℚ) + 7))
 
@@ -54,9 +56,9 @@ lemma F_mono : Monotone F := monotone_nat_of_le_succ fun c => by
   rw [F, F, prod_range_succ]
   exact le_mul_of_one_le_right (prod_nonneg fun _ _ => by positivity) (by linarith [show (0 : ℚ) ≤ 1 / (6 * (c : ℚ) + 7) by positivity])
 
-lemma one_le_v2 (p : ℕ) (hp : p.Prime) (h7 : 7 ≤ p) : 1 ≤ (1 + p).factorization 2 := by
-  obtain ⟨k, hk⟩ := hp.odd_of_ne_two (by omega)
-  exact Nat.prime_two.factorization_pos_of_dvd (by omega) ⟨k + 1, by omega⟩
+lemma one_le_v2 (p : ℕ) (h : p % 6 = 1) : 1 ≤ (1 + p).factorization 2 := by
+  apply Nat.prime_two.factorization_pos_of_dvd (by omega)
+  omega
 
 end OMA.E1052R7
 
@@ -64,26 +66,32 @@ open Finset OMA.E1052R7 in
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R7.H1 := by
   refine ⟨fun R e hR => ?_, fun S hS => ⟨?_, ?_⟩⟩
   · set x : ℕ → ℚ := fun q => 1 / ((q ^ e q : ℕ) : ℚ)
-    have hq3 : ∀ q ∈ R, q % 3 ≠ 0 := fun q hq h => by
-      rcases (Nat.dvd_prime (hR q hq).1).mp (Nat.dvd_of_mod_eq_zero h) with h | h <;> have := (hR q hq).2.1 <;> omega
-    have hinj : Set.InjOn (fun q => q / 3 - 1) (R : Set ℕ) := fun q hq q' hq' h => by
-      have o1 := Nat.odd_iff.mp ((hR q hq).1.odd_of_ne_two (by have := (hR q hq).2.1; omega))
-      have o2 := Nat.odd_iff.mp ((hR q' hq').1.odd_of_ne_two (by have := (hR q' hq').2.1; omega))
-      have := hq3 q hq; have := hq3 q' hq'; have := (hR q hq).2.1; have := (hR q' hq').2.1
-      dsimp at h; omega
-    set S' : Finset ℕ := R.image (fun q => q / 3 - 1)
-    have hsum : ∑ q ∈ R, x q ≤ 7 / 48 :=
-      calc ∑ q ∈ R, x q ≤ ∑ q ∈ R, (1 : ℚ) / (3 * ((q / 3 - 1 : ℕ) : ℚ) + 4) ^ 2 := sum_le_sum fun q hq => by
-            obtain ⟨_, h5, he⟩ := hR q hq; have := hq3 q hq
-            have hle : (3 * (q / 3 - 1) + 4) ^ 2 ≤ q ^ e q :=
-              (Nat.pow_le_pow_left (by omega) 2).trans (Nat.pow_le_pow_right (by omega) he)
-            exact one_div_le_one_div_of_le (by positivity) (by exact_mod_cast hle)
-        _ = ∑ j ∈ S', (1 : ℚ) / (3 * (j : ℚ) + 4) ^ 2 :=
-            (sum_image (f := fun j : ℕ => (1 : ℚ) / (3 * (j : ℚ) + 4) ^ 2) hinj).symm
-        _ ≤ ∑ j ∈ range (S'.sup id + 1), (1 : ℚ) / (3 * (j : ℚ) + 4) ^ 2 :=
+    have ho : ∀ q ∈ R, q % 2 = 1 := fun q hq =>
+      Nat.odd_iff.mp ((hR q hq).1.odd_of_ne_two (by have := (hR q hq).2.1; omega))
+    have hinj : Set.InjOn (fun q => (q - 5) / 2) (R : Set ℕ) := by
+      intro q hq q' hq' h
+      have h1 := (hR q hq).2.1
+      have h2 := (hR q' hq').2.1
+      have h3 := ho q hq
+      have h4 := ho q' hq'
+      change (q - 5) / 2 = (q' - 5) / 2 at h
+      omega
+    set S' : Finset ℕ := R.image (fun q => (q - 5) / 2)
+    have hsum : ∑ q ∈ R, x q ≤ 1 / 8 :=
+      calc ∑ q ∈ R, x q ≤ ∑ q ∈ R, (1 : ℚ) / (5 + 2 * (((q - 5) / 2 : ℕ) : ℚ)) ^ 2 := sum_le_sum fun q hq => by
+            obtain ⟨_, h5, he⟩ := hR q hq
+            have hq' : q = 5 + 2 * ((q - 5) / 2) := by have := ho q hq; omega
+            have hq'' : (q : ℚ) = 5 + 2 * (((q - 5) / 2 : ℕ) : ℚ) := by exact_mod_cast hq'
+            rw [← hq'']
+            exact one_div_le_one_div_of_le (by positivity)
+              (by exact_mod_cast Nat.pow_le_pow_right (by omega : 0 < q) he)
+
+        _ = ∑ j ∈ S', (1 : ℚ) / (5 + 2 * (j : ℚ)) ^ 2 :=
+            (sum_image (f := fun j : ℕ => (1 : ℚ) / (5 + 2 * (j : ℚ)) ^ 2) hinj).symm
+        _ ≤ ∑ j ∈ range (S'.sup id + 1), (1 : ℚ) / (5 + 2 * (j : ℚ)) ^ 2 :=
             sum_le_sum_of_subset_of_nonneg (fun j hj => mem_range.mpr (Nat.lt_succ_of_le (le_sup (f := id) hj)))
               (fun _ _ _ => by positivity)
-        _ ≤ 7 / 48 := sum_range_le _
+        _ ≤ 1 / 8 := sum_range_le _
     have hP : 0 ≤ ∏ q ∈ R, (1 + x q) := prod_nonneg fun q _ => by positivity
     nlinarith [prod_mul_one_sub_sum_le R x (fun q _ => by positivity)]
   · rw [← prod_pow_eq_pow_sum]
@@ -93,14 +101,14 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R7.H1 := by
     · rw [show (1 + 7 : ℕ).factorization 2 = 3 by
         rw [show (1 + 7 : ℕ) = 2 ^ 3 by norm_num, Nat.prime_two.factorization_pow]; simp]
       norm_num
-    · have hv := one_le_v2 p hpp h7
+    · have hv := one_le_v2 p h6
       have h1 : (1 : ℚ) + 1 / (p : ℚ) ≤ 14 / 13 := by
         have : (1 : ℚ) / p ≤ 1 / 13 := one_div_le_one_div_of_le (by norm_num) (by exact_mod_cast h13)
         linarith
       exact h1.trans (le_self_pow₀ (by norm_num) (by omega))
   · intro hb
     have hcard : S.card ≤ 14 := by
-      have := card_nsmul_le_sum S _ 1 fun p hp => one_le_v2 p (hS p hp).1 (hS p hp).2.1
+      have := card_nsmul_le_sum S _ 1 fun p hp => one_le_v2 p (hS p hp).2.2
       simp only [smul_eq_mul, mul_one] at this; omega
     have h3 : F 14 < 28224 / 16705 := by norm_num [F, prod_range_succ]
     linarith [prod_le_F S (fun p hp => ⟨(hS p hp).2.1, (hS p hp).2.2⟩), F_mono hcard]

@@ -26,20 +26,20 @@ open OMA.S_mo_325992
 
 private noncomputable abbrev γ : Measure ℝ := ProbabilityTheory.gaussianReal 0 1
 
-private noncomputable abbrev γVec (k : ℕ) : Measure (Fin k → ℝ) :=
+private noncomputable abbrev q12 (k : ℕ) : Measure (Fin k → ℝ) :=
   Measure.pi (fun _ : Fin k => γ)
 
 private instance instIsProbWishart (n p : ℕ) : IsProbabilityMeasure (wishartDataMeasure n p) := by
   unfold wishartDataMeasure
   infer_instance
 
-private lemma finrank_submodule_le_n {p : ℕ} (K : Submodule ℝ (EuclideanSpace ℝ (Fin p))) :
+private lemma q6 {p : ℕ} (K : Submodule ℝ (EuclideanSpace ℝ (Fin p))) :
     Module.finrank ℝ K ≤ p := by
   simpa [finrank_euclideanSpace_fin] using Submodule.finrank_le K
 
 /-! ### Section 1: Matrix algebra and QR decomposition -/
 
-private lemma mul_transpose_eq_one {p : ℕ} {Q : Matrix (Fin p) (Fin p) ℝ}
+private lemma q37 {p : ℕ} {Q : Matrix (Fin p) (Fin p) ℝ}
     (hQ : Qᵀ * Q = 1) : Q * Qᵀ = 1 := by
   have hdet : Qᵀ.det * Q.det = 1 := by rw [← Matrix.det_mul, hQ, Matrix.det_one]
   have hu : IsUnit Q.det := isUnit_iff_ne_zero.mpr (right_ne_zero_of_mul_eq_one hdet)
@@ -48,7 +48,7 @@ private lemma mul_transpose_eq_one {p : ℕ} {Q : Matrix (Fin p) (Fin p) ℝ}
     _ = Q * Q⁻¹ := by rw [hQ, Matrix.one_mul]
     _ = 1 := Matrix.mul_nonsing_inv Q hu
 
-private lemma mul_inv_rev_of_isUnit {m : ℕ} {A B : Matrix (Fin m) (Fin m) ℝ}
+private lemma q14 {m : ℕ} {A B : Matrix (Fin m) (Fin m) ℝ}
     (hA : IsUnit A.det) (hB : IsUnit B.det) :
     (A * B)⁻¹ = B⁻¹ * A⁻¹ := by
   have hAB : IsUnit (A * B).det := by rw [Matrix.det_mul]; exact hA.mul hB
@@ -58,7 +58,7 @@ private lemma mul_inv_rev_of_isUnit {m : ℕ} {A B : Matrix (Fin m) (Fin m) ℝ}
     _ = ((A * B)⁻¹ * (A * B)) * (B⁻¹ * A⁻¹) := by simp only [Matrix.mul_assoc]
     _ = B⁻¹ * A⁻¹ := by rw [Matrix.nonsing_inv_mul (A * B) hAB, Matrix.one_mul]
 
-private lemma isUnit_det_of_injective_mulVec {m : ℕ} {R : Matrix (Fin m) (Fin m) ℝ}
+private lemma q16 {m : ℕ} {R : Matrix (Fin m) (Fin m) ℝ}
     (hR : Function.Injective R.mulVec) : IsUnit R.det := by
   have hlin : Function.Injective R.toLin' := by
     intro x y hxy; exact hR hxy
@@ -78,9 +78,9 @@ private lemma isUnit_det_of_injective_mulVec {m : ℕ} {R : Matrix (Fin m) (Fin 
   have hdet : R.det * S.det = 1 := by rw [← Matrix.det_mul, hRS, Matrix.det_one]
   exact isUnit_iff_ne_zero.mpr (left_ne_zero_of_mul_eq_one hdet)
 
-private lemma isUnit_gram_of_injective {n m : ℕ} {A : Matrix (Fin n) (Fin m) ℝ}
+private lemma q31 {n m : ℕ} {A : Matrix (Fin n) (Fin m) ℝ}
     (hA : Function.Injective A.mulVec) : IsUnit (Aᵀ * A).det := by
-  apply isUnit_det_of_injective_mulVec
+  apply q16
   intro x y hxy
   have h0 : (Aᵀ * A).mulVec (x - y) = 0 := by
     rw [Matrix.mulVec_sub, hxy, sub_self]
@@ -100,17 +100,17 @@ private lemma isUnit_gram_of_injective {n m : ℕ} {A : Matrix (Fin n) (Fin m) �
   have hxy0 : x - y = 0 := hA (by rw [hAv, Matrix.mulVec_zero])
   exact sub_eq_zero.mp hxy0
 
-private def splitEquiv {p m : ℕ} (hm : m ≤ p) : Fin m ⊕ Fin (p - m) ≃ Fin p :=
+private def q3 {p m : ℕ} (hm : m ≤ p) : Fin m ⊕ Fin (p - m) ≃ Fin p :=
   finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le hm))
 
-private lemma orthonormalBasis_split {p : ℕ} (K : Submodule ℝ (EuclideanSpace ℝ (Fin p))) :
+private lemma q20 {p : ℕ} (K : Submodule ℝ (EuclideanSpace ℝ (Fin p))) :
     ∃ (b : OrthonormalBasis (Fin p) ℝ (EuclideanSpace ℝ (Fin p))),
       (∀ i : Fin (Module.finrank ℝ K),
-        b (splitEquiv (finrank_submodule_le_n K) (Sum.inl i)) ∈ K) ∧
+        b (q3 (q6 K) (Sum.inl i)) ∈ K) ∧
       (∀ j : Fin (p - Module.finrank ℝ K),
-        b (splitEquiv (finrank_submodule_le_n K) (Sum.inr j)) ∈ Kᗮ) := by
+        b (q3 (q6 K) (Sum.inr j)) ∈ Kᗮ) := by
   let d := Module.finrank ℝ K
-  have hd : d ≤ p := finrank_submodule_le_n K
+  have hd : d ≤ p := q6 K
   have horth : Module.finrank ℝ Kᗮ = p - d := by
     have hsum := Submodule.finrank_add_finrank_orthogonal K
     rw [finrank_euclideanSpace_fin] at hsum
@@ -118,7 +118,7 @@ private lemma orthonormalBasis_split {p : ℕ} (K : Submodule ℝ (EuclideanSpac
   let b1 : OrthonormalBasis (Fin d) ℝ K := stdOrthonormalBasis ℝ K
   let b2 : OrthonormalBasis (Fin (p - d)) ℝ Kᗮ :=
     (stdOrthonormalBasis ℝ Kᗮ).reindex (finCongr horth)
-  let e : Fin d ⊕ Fin (p - d) ≃ Fin p := splitEquiv hd
+  let e : Fin d ⊕ Fin (p - d) ≃ Fin p := q3 hd
   let v : Fin p → EuclideanSpace ℝ (Fin p) := fun k =>
     match e.symm k with
     | Sum.inl i => (b1 i : EuclideanSpace ℝ (Fin p))
@@ -190,12 +190,12 @@ private lemma orthonormalBasis_split {p : ℕ} (K : Submodule ℝ (EuclideanSpac
       simp [b, v]
     rw [this]; exact (b2 j).2
 
-private lemma qr_decomp {p m : ℕ} (hm : m ≤ p) (X : Matrix (Fin p) (Fin m) ℝ)
+private lemma q41 {p m : ℕ} (hm : m ≤ p) (X : Matrix (Fin p) (Fin m) ℝ)
     (hX : Function.Injective X.mulVec) :
     ∃ (Q : Matrix (Fin p) (Fin p) ℝ) (R : Matrix (Fin m) (Fin m) ℝ),
       Qᵀ * Q = 1 ∧ Q * Qᵀ = 1 ∧ IsUnit R.det ∧
       ∀ (k : Fin p) (j : Fin m),
-        (Qᵀ * X) k j = match (splitEquiv hm).symm k with
+        (Qᵀ * X) k j = match (q3 hm).symm k with
           | Sum.inl a => R a j
           | Sum.inr _ => 0 := by
   let cols : Fin m → EuclideanSpace ℝ (Fin p) := fun j => WithLp.toLp 2 (X.col j)
@@ -211,10 +211,10 @@ private lemma qr_decomp {p m : ℕ} (hm : m ≤ p) (X : Matrix (Fin p) (Fin m) �
   let K : Submodule ℝ (EuclideanSpace ℝ (Fin p)) := Submodule.span ℝ (Set.range cols)
   have hdimK : Module.finrank ℝ K = m := by
     simpa [K, Fintype.card_fin] using finrank_span_eq_card hli
-  rcases orthonormalBasis_split K with ⟨b0, hb1, hb2⟩
+  rcases q20 K with ⟨b0, hb1, hb2⟩
   let eK : Fin (Module.finrank ℝ K) ⊕ Fin (p - Module.finrank ℝ K) ≃ Fin p :=
-    splitEquiv (finrank_submodule_le_n K)
-  let eM : Fin m ⊕ Fin (p - m) ≃ Fin p := splitEquiv hm
+    q3 (q6 K)
+  let eM : Fin m ⊕ Fin (p - m) ≃ Fin p := q3 hm
   let perm : Fin p ≃ Fin p :=
     eM.symm.trans ((Equiv.sumCongr (finCongr hdimK.symm) (finCongr (by omega))).trans eK)
   let b : OrthonormalBasis (Fin p) ℝ (EuclideanSpace ℝ (Fin p)) := b0.reindex perm.symm
@@ -233,7 +233,7 @@ private lemma qr_decomp {p m : ℕ} (hm : m ≤ p) (X : Matrix (Fin p) (Fin m) �
       rw [Matrix.mul_apply, EuclideanSpace.inner_eq_star_dotProduct]
       simp [Q, dotProduct, mul_comm]
     rw [hinner, orthonormal_iff_ite.mp b.orthonormal k l, Matrix.one_apply]
-  have hQ2 : Q * Qᵀ = 1 := mul_transpose_eq_one hQ1
+  have hQ2 : Q * Qᵀ = 1 := q37 hQ1
   let R : Matrix (Fin m) (Fin m) ℝ := Matrix.of (fun a j => (Qᵀ * X) (eM (Sum.inl a)) j)
   have hQX : ∀ (k : Fin p) (j : Fin m),
       (Qᵀ * X) k j = match eM.symm k with
@@ -254,7 +254,7 @@ private lemma qr_decomp {p m : ℕ} (hm : m ≤ p) (X : Matrix (Fin p) (Fin m) �
       exact (Submodule.mem_orthogonal K (b (eM (Sum.inr r)))).mp (hb_inr r)
         (cols j) (Submodule.subset_span ⟨j, rfl⟩)
   have hR_unit : IsUnit R.det := by
-    apply isUnit_det_of_injective_mulVec
+    apply q16
     intro x y hxy
     have hQX_mv : (Qᵀ * X).mulVec x = (Qᵀ * X).mulVec y := by
       ext k
@@ -268,93 +268,93 @@ private lemma qr_decomp {p m : ℕ} (hm : m ≤ p) (X : Matrix (Fin p) (Fin m) �
     exact hX hX_mv
   exact ⟨Q, R, hQ1, hQ2, hR_unit, hQX⟩
 
-private def blockMat {p m : ℕ} (hm : m ≤ p)
+private def q1 {p m : ℕ} (hm : m ≤ p)
     (A : Matrix (Fin m) (Fin m) ℝ) (B : Matrix (Fin (p - m)) (Fin m) ℝ) :
     Matrix (Fin p) (Fin m) ℝ :=
-  Matrix.of (fun k j => match (splitEquiv hm).symm k with
+  Matrix.of (fun k j => match (q3 hm).symm k with
     | Sum.inl a => A a j
     | Sum.inr r => B r j)
 
-private def splitZ1 {n p m : ℕ} (hm : m ≤ p) (Z : Fin n → Fin p → ℝ) : Fin n → Fin m → ℝ :=
-  fun i a => Z i (splitEquiv hm (Sum.inl a))
+private def q7 {n p m : ℕ} (hm : m ≤ p) (Z : Fin n → Fin p → ℝ) : Fin n → Fin m → ℝ :=
+  fun i a => Z i (q3 hm (Sum.inl a))
 
-private def splitZ2 {n p m : ℕ} (hm : m ≤ p) (Z : Fin n → Fin p → ℝ) :
+private def q11 {n p m : ℕ} (hm : m ≤ p) (Z : Fin n → Fin p → ℝ) :
     Fin n → Fin (p - m) → ℝ :=
-  fun i r => Z i (splitEquiv hm (Sum.inr r))
+  fun i r => Z i (q3 hm (Sum.inr r))
 
-private noncomputable def pseudoInv {n m : ℕ} (Z₁ : Fin n → Fin m → ℝ) : Matrix (Fin n) (Fin m) ℝ :=
+private noncomputable def q2 {n m : ℕ} (Z₁ : Fin n → Fin m → ℝ) : Matrix (Fin n) (Fin m) ℝ :=
   Matrix.of Z₁ * ((Matrix.of Z₁)ᵀ * Matrix.of Z₁)⁻¹
 
-private lemma block_wishart_identities {n p m : ℕ} (hm : m ≤ p)
+private lemma q32 {n p m : ℕ} (hm : m ≤ p)
     (X : Matrix (Fin p) (Fin m) ℝ)
     (Q : Matrix (Fin p) (Fin p) ℝ) (R : Matrix (Fin m) (Fin m) ℝ)
     (hQ1 : Qᵀ * Q = 1) (hQ2 : Q * Qᵀ = 1) (hR : IsUnit R.det)
-    (hQX : ∀ k j, (Qᵀ * X) k j = blockMat hm R 0 k j) :
-    (X * (Xᵀ * X)⁻¹ = Q * blockMat hm 1 0 * (Rᵀ)⁻¹) ∧
+    (hQX : ∀ k j, (Qᵀ * X) k j = q1 hm R 0 k j) :
+    (X * (Xᵀ * X)⁻¹ = Q * q1 hm 1 0 * (Rᵀ)⁻¹) ∧
     (∀ Z : Fin n → Fin p → ℝ,
       let ZQ : Fin n → Fin p → ℝ := fun i => Q.mulVec (Z i)
-      let Z₁ := splitZ1 hm Z
-      let Z₂ := splitZ2 hm Z
+      let Z₁ := q7 hm Z
+      let Z₂ := q11 hm Z
       Xᵀ * wishartMatrix ZQ * X = Rᵀ * ((Matrix.of Z₁)ᵀ * Matrix.of Z₁) * R ∧
       (IsUnit (Xᵀ * wishartMatrix ZQ * X).det ↔
         IsUnit ((Matrix.of Z₁)ᵀ * Matrix.of Z₁).det) ∧
       (IsUnit ((Matrix.of Z₁)ᵀ * Matrix.of Z₁).det →
         wishartMatrix ZQ * X * (Xᵀ * wishartMatrix ZQ * X)⁻¹ =
-          Q * blockMat hm 1 ((Matrix.of Z₂)ᵀ * pseudoInv Z₁) * (Rᵀ)⁻¹)) := by
-  have hY : Qᵀ * X = blockMat hm R 0 := Matrix.ext hQX
-  have hXeq : X = Q * blockMat hm R 0 := by
+          Q * q1 hm 1 ((Matrix.of Z₂)ᵀ * q2 Z₁) * (Rᵀ)⁻¹)) := by
+  have hY : Qᵀ * X = q1 hm R 0 := Matrix.ext hQX
+  have hXeq : X = Q * q1 hm R 0 := by
     calc X = (Q * Qᵀ) * X := by rw [hQ2, Matrix.one_mul]
       _ = Q * (Qᵀ * X) := Matrix.mul_assoc _ _ _
-      _ = Q * blockMat hm R 0 := by rw [hY]
+      _ = Q * q1 hm R 0 := by rw [hY]
   have hRt : IsUnit Rᵀ.det := by rwa [Matrix.det_transpose]
   have hblock_mul : ∀ (A : Matrix (Fin n) (Fin p) ℝ) (U : Matrix (Fin m) (Fin m) ℝ),
-      A * blockMat hm U 0 = Matrix.of (splitZ1 hm (fun i k => A i k)) * U := by
+      A * q1 hm U 0 = Matrix.of (q7 hm (fun i k => A i k)) * U := by
     intro A U
     ext i j
     rw [Matrix.mul_apply, Matrix.mul_apply]
-    rw [← Equiv.sum_comp (splitEquiv hm)]
-    simp [Fintype.sum_sum_type, blockMat, splitZ1]
+    rw [← Equiv.sum_comp (q3 hm)]
+    simp [Fintype.sum_sum_type, q1, q7]
   have hXTX : Xᵀ * X = Rᵀ * R := by
     rw [hXeq, Matrix.transpose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc Qᵀ Q, hQ1,
       Matrix.one_mul]
     ext a b
-    rw [Matrix.mul_apply, Matrix.mul_apply, ← Equiv.sum_comp (splitEquiv hm)]
-    simp [Fintype.sum_sum_type, blockMat]
-  have hRHS : X * (Xᵀ * X)⁻¹ = Q * blockMat hm 1 0 * (Rᵀ)⁻¹ := by
-    rw [hXTX, mul_inv_rev_of_isUnit hRt hR, hXeq]
-    have hBR : blockMat hm R 0 * R⁻¹ = blockMat hm 1 0 := by
+    rw [Matrix.mul_apply, Matrix.mul_apply, ← Equiv.sum_comp (q3 hm)]
+    simp [Fintype.sum_sum_type, q1]
+  have hRHS : X * (Xᵀ * X)⁻¹ = Q * q1 hm 1 0 * (Rᵀ)⁻¹ := by
+    rw [hXTX, q14 hRt hR, hXeq]
+    have hBR : q1 hm R 0 * R⁻¹ = q1 hm 1 0 := by
       ext k j
       rw [Matrix.mul_apply]
-      cases hk : (splitEquiv hm).symm k with
+      cases hk : (q3 hm).symm k with
       | inl a =>
-        have h1 : ∀ l, blockMat hm R 0 k l = R a l := fun l => by simp [blockMat, hk]
-        have h2 : blockMat hm 1 0 k j = (1 : Matrix (Fin m) (Fin m) ℝ) a j := by simp [blockMat, hk]
+        have h1 : ∀ l, q1 hm R 0 k l = R a l := fun l => by simp [q1, hk]
+        have h2 : q1 hm 1 0 k j = (1 : Matrix (Fin m) (Fin m) ℝ) a j := by simp [q1, hk]
         simp_rw [h1]
         rw [h2, ← Matrix.mul_apply, Matrix.mul_nonsing_inv R hR]
       | inr r =>
-        simp [blockMat, hk]
-    calc Q * blockMat hm R 0 * (R⁻¹ * (Rᵀ)⁻¹)
-        = Q * (blockMat hm R 0 * R⁻¹) * (Rᵀ)⁻¹ := by simp only [Matrix.mul_assoc]
-      _ = Q * blockMat hm 1 0 * (Rᵀ)⁻¹ := by rw [hBR]
+        simp [q1, hk]
+    calc Q * q1 hm R 0 * (R⁻¹ * (Rᵀ)⁻¹)
+        = Q * (q1 hm R 0 * R⁻¹) * (Rᵀ)⁻¹ := by simp only [Matrix.mul_assoc]
+      _ = Q * q1 hm 1 0 * (Rᵀ)⁻¹ := by rw [hBR]
   refine ⟨hRHS, fun Z => ?_⟩
   let ZQ : Fin n → Fin p → ℝ := fun i => Q.mulVec (Z i)
-  let Z₁ := splitZ1 hm Z
-  let Z₂ := splitZ2 hm Z
+  let Z₁ := q7 hm Z
+  let Z₂ := q11 hm Z
   have hofZQ : Matrix.of ZQ = Matrix.of Z * Qᵀ := by
     ext i k
     simp [ZQ, Matrix.mulVec, dotProduct, Matrix.mul_apply, mul_comm]
   have hW : wishartMatrix ZQ = Q * ((Matrix.of Z)ᵀ * Matrix.of Z) * Qᵀ := by
     simp only [wishartMatrix, hofZQ, Matrix.transpose_mul, Matrix.transpose_transpose,
       Matrix.mul_assoc]
-  have hZY : Matrix.of Z * blockMat hm R 0 = Matrix.of Z₁ * R :=
+  have hZY : Matrix.of Z * q1 hm R 0 = Matrix.of Z₁ * R :=
     hblock_mul (Matrix.of Z) R
   have hgram : Xᵀ * wishartMatrix ZQ * X = Rᵀ * ((Matrix.of Z₁)ᵀ * Matrix.of Z₁) * R := by
     calc Xᵀ * wishartMatrix ZQ * X
-        = (blockMat hm R 0)ᵀ * Qᵀ * (Q * ((Matrix.of Z)ᵀ * Matrix.of Z) * Qᵀ) *
-            (Q * blockMat hm R 0) := by rw [hXeq, hW, Matrix.transpose_mul]
-      _ = (blockMat hm R 0)ᵀ * (Qᵀ * Q) * ((Matrix.of Z)ᵀ * Matrix.of Z) * (Qᵀ * Q) *
-            blockMat hm R 0 := by simp only [Matrix.mul_assoc]
-      _ = (Matrix.of Z * blockMat hm R 0)ᵀ * (Matrix.of Z * blockMat hm R 0) := by
+        = (q1 hm R 0)ᵀ * Qᵀ * (Q * ((Matrix.of Z)ᵀ * Matrix.of Z) * Qᵀ) *
+            (Q * q1 hm R 0) := by rw [hXeq, hW, Matrix.transpose_mul]
+      _ = (q1 hm R 0)ᵀ * (Qᵀ * Q) * ((Matrix.of Z)ᵀ * Matrix.of Z) * (Qᵀ * Q) *
+            q1 hm R 0 := by simp only [Matrix.mul_assoc]
+      _ = (Matrix.of Z * q1 hm R 0)ᵀ * (Matrix.of Z * q1 hm R 0) := by
           rw [hQ1, Matrix.mul_one, Matrix.transpose_mul]
           simp only [Matrix.mul_assoc, Matrix.one_mul]
       _ = Rᵀ * ((Matrix.of Z₁)ᵀ * Matrix.of Z₁) * R := by
@@ -366,43 +366,43 @@ private lemma block_wishart_identities {n p m : ℕ} (hm : m ≤ p)
   refine ⟨hgram, hiff, fun hG => ?_⟩
   have hinv_gram : (Xᵀ * wishartMatrix ZQ * X)⁻¹ =
       R⁻¹ * ((Matrix.of Z₁)ᵀ * Matrix.of Z₁)⁻¹ * (Rᵀ)⁻¹ := by
-    rw [hgram, mul_inv_rev_of_isUnit (by rw [Matrix.det_mul]; exact hRt.mul hG) hR,
-      mul_inv_rev_of_isUnit hRt hG, Matrix.mul_assoc]
-  have hZM : (Matrix.of Z)ᵀ * pseudoInv Z₁ = blockMat hm 1 ((Matrix.of Z₂)ᵀ * pseudoInv Z₁) := by
+    rw [hgram, q14 (by rw [Matrix.det_mul]; exact hRt.mul hG) hR,
+      q14 hRt hG, Matrix.mul_assoc]
+  have hZM : (Matrix.of Z)ᵀ * q2 Z₁ = q1 hm 1 ((Matrix.of Z₂)ᵀ * q2 Z₁) := by
     ext k j
-    cases hk : (splitEquiv hm).symm k with
+    cases hk : (q3 hm).symm k with
     | inl a =>
-      have hk' : k = splitEquiv hm (Sum.inl a) := by
-        simpa [hk] using ((splitEquiv hm).apply_symm_apply k).symm
-      have hrow : ((Matrix.of Z)ᵀ * pseudoInv Z₁) k j =
-          ((Matrix.of Z₁)ᵀ * pseudoInv Z₁) a j := by
-        simp [Matrix.mul_apply, Z₁, splitZ1, hk']
-      have h1 : (Matrix.of Z₁)ᵀ * pseudoInv Z₁ = 1 := by
-        unfold pseudoInv
+      have hk' : k = q3 hm (Sum.inl a) := by
+        simpa [hk] using ((q3 hm).apply_symm_apply k).symm
+      have hrow : ((Matrix.of Z)ᵀ * q2 Z₁) k j =
+          ((Matrix.of Z₁)ᵀ * q2 Z₁) a j := by
+        simp [Matrix.mul_apply, Z₁, q7, hk']
+      have h1 : (Matrix.of Z₁)ᵀ * q2 Z₁ = 1 := by
+        unfold q2
         rw [← Matrix.mul_assoc, Matrix.mul_nonsing_inv _ hG]
       rw [hrow, h1]
-      simp [blockMat, hk]
+      simp [q1, hk]
     | inr r =>
-      have hk' : k = splitEquiv hm (Sum.inr r) := by
-        simpa [hk] using ((splitEquiv hm).apply_symm_apply k).symm
-      simp [Matrix.mul_apply, blockMat, hk', Z₂, splitZ2]
+      have hk' : k = q3 hm (Sum.inr r) := by
+        simpa [hk] using ((q3 hm).apply_symm_apply k).symm
+      simp [Matrix.mul_apply, q1, hk', Z₂, q11]
   calc wishartMatrix ZQ * X * (Xᵀ * wishartMatrix ZQ * X)⁻¹
-      = (Q * ((Matrix.of Z)ᵀ * Matrix.of Z) * Qᵀ) * (Q * blockMat hm R 0) *
+      = (Q * ((Matrix.of Z)ᵀ * Matrix.of Z) * Qᵀ) * (Q * q1 hm R 0) *
           (R⁻¹ * ((Matrix.of Z₁)ᵀ * Matrix.of Z₁)⁻¹ * (Rᵀ)⁻¹) := by
         rw [hinv_gram, hW, hXeq]
-    _ = Q * (Matrix.of Z)ᵀ * (Matrix.of Z * (Qᵀ * Q) * blockMat hm R 0) *
+    _ = Q * (Matrix.of Z)ᵀ * (Matrix.of Z * (Qᵀ * Q) * q1 hm R 0) *
           (R⁻¹ * ((Matrix.of Z₁)ᵀ * Matrix.of Z₁)⁻¹ * (Rᵀ)⁻¹) := by
         simp only [Matrix.mul_assoc]
     _ = Q * (Matrix.of Z)ᵀ * (Matrix.of Z₁ * (R * R⁻¹)) *
           (((Matrix.of Z₁)ᵀ * Matrix.of Z₁)⁻¹ * (Rᵀ)⁻¹) := by
         rw [hQ1, Matrix.mul_one, hZY]; simp only [Matrix.mul_assoc]
-    _ = Q * ((Matrix.of Z)ᵀ * pseudoInv Z₁) * (Rᵀ)⁻¹ := by
-        rw [Matrix.mul_nonsing_inv R hR, Matrix.mul_one]; simp only [pseudoInv, Matrix.mul_assoc]
-    _ = Q * blockMat hm 1 ((Matrix.of Z₂)ᵀ * pseudoInv Z₁) * (Rᵀ)⁻¹ := by rw [hZM]
+    _ = Q * ((Matrix.of Z)ᵀ * q2 Z₁) * (Rᵀ)⁻¹ := by
+        rw [Matrix.mul_nonsing_inv R hR, Matrix.mul_one]; simp only [q2, Matrix.mul_assoc]
+    _ = Q * q1 hm 1 ((Matrix.of Z₂)ᵀ * q2 Z₁) * (Rᵀ)⁻¹ := by rw [hZM]
 
 /-! ### Section 2: Measure-preserving transformations on `wishartDataMeasure` -/
 
-private lemma mp_curry (n p : ℕ) :
+private lemma q40 (n p : ℕ) :
     MeasurePreserving (MeasurableEquiv.curry (Fin n) (Fin p) ℝ)
       (Measure.pi (fun _ : Fin n × Fin p => γ)) (wishartDataMeasure n p) := by
   have hsymm : MeasurePreserving (MeasurableEquiv.curry (Fin n) (Fin p) ℝ).symm
@@ -421,23 +421,23 @@ private lemma mp_curry (n p : ℕ) :
     rw [Fintype.prod_prod_type]
   exact hsymm.symm
 
-private def transposeEquiv (n p : ℕ) : (Fin n → Fin p → ℝ) ≃ᵐ (Fin p → Fin n → ℝ) :=
+private def q9 (n p : ℕ) : (Fin n → Fin p → ℝ) ≃ᵐ (Fin p → Fin n → ℝ) :=
   (MeasurableEquiv.curry (Fin n) (Fin p) ℝ).symm.trans
     ((MeasurableEquiv.piCongrLeft (fun _ : Fin p × Fin n => ℝ) (Equiv.prodComm (Fin n) (Fin p))).trans
       (MeasurableEquiv.curry (Fin p) (Fin n) ℝ))
 
 private lemma transposeEquiv_apply {n p : ℕ} (Z : Fin n → Fin p → ℝ) (j : Fin p) (i : Fin n) :
-    transposeEquiv n p Z j i = Z i j := rfl
+    q9 n p Z j i = Z i j := rfl
 
-private lemma mp_transpose (n p : ℕ) :
-    MeasurePreserving (transposeEquiv n p) (wishartDataMeasure n p) (wishartDataMeasure p n) := by
-  have h1 := (mp_curry n p).symm
+private lemma q17 (n p : ℕ) :
+    MeasurePreserving (q9 n p) (wishartDataMeasure n p) (wishartDataMeasure p n) := by
+  have h1 := (q40 n p).symm
   have h2 := measurePreserving_piCongrLeft (fun _ : Fin p × Fin n => γ)
     (Equiv.prodComm (Fin n) (Fin p))
-  have h3 := mp_curry p n
+  have h3 := q40 p n
   exact h3.comp (h2.comp h1)
 
-private noncomputable def orthLinearIsometryEquiv {p : ℕ}
+private noncomputable def q33 {p : ℕ}
     (Q : Matrix (Fin p) (Fin p) ℝ) (hQ1 : Qᵀ * Q = 1) (hQ2 : Q * Qᵀ = 1) :
     EuclideanSpace ℝ (Fin p) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin p) :=
   LinearIsometryEquiv.ofBounds
@@ -470,19 +470,19 @@ private noncomputable def orthLinearIsometryEquiv {p : ℕ}
         simpa [dotProduct, sq] using hdot
       exact le_of_eq (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _) |>.mp hsq))
 
-private lemma map_mulVec_orth_γVec {p : ℕ} (Q : Matrix (Fin p) (Fin p) ℝ)
+private lemma q22 {p : ℕ} (Q : Matrix (Fin p) (Fin p) ℝ)
     (hQ1 : Qᵀ * Q = 1) (hQ2 : Q * Qᵀ = 1) :
-    (γVec p).map (fun v : Fin p → ℝ => Q.mulVec v) = γVec p := by
-  let L := orthLinearIsometryEquiv Q hQ1 hQ2
-  have h1 : (γVec p).map (WithLp.toLp 2) = stdGaussian (EuclideanSpace ℝ (Fin p)) :=
+    (q12 p).map (fun v : Fin p → ℝ => Q.mulVec v) = q12 p := by
+  let L := q33 Q hQ1 hQ2
+  have h1 : (q12 p).map (WithLp.toLp 2) = stdGaussian (EuclideanSpace ℝ (Fin p)) :=
     map_pi_eq_stdGaussian
-  have h2 : ((γVec p).map (WithLp.toLp 2)).map (⇑L) = stdGaussian (EuclideanSpace ℝ (Fin p)) := by
+  have h2 : ((q12 p).map (WithLp.toLp 2)).map (⇑L) = stdGaussian (EuclideanSpace ℝ (Fin p)) := by
     rw [h1, stdGaussian_map L]
   have htoLp_meas : Measurable (WithLp.toLp 2 : (Fin p → ℝ) → EuclideanSpace ℝ (Fin p)) := by
     fun_prop
   have hofLp_meas : Measurable (WithLp.ofLp : EuclideanSpace ℝ (Fin p) → Fin p → ℝ) := by
     fun_prop
-  have h3 : (γVec p).map (⇑L ∘ WithLp.toLp 2) = (γVec p).map (WithLp.toLp 2) := by
+  have h3 : (q12 p).map (⇑L ∘ WithLp.toLp 2) = (q12 p).map (WithLp.toLp 2) := by
     rw [← Measure.map_map L.continuous.measurable htoLp_meas, h2, h1]
   have h4 := congrArg (Measure.map (WithLp.ofLp (p := 2))) h3
   rw [Measure.map_map hofLp_meas (L.continuous.measurable.comp htoLp_meas),
@@ -494,7 +494,7 @@ private lemma map_mulVec_orth_γVec {p : ℕ} (Q : Matrix (Fin p) (Fin p) ℝ)
   rw [hcomp_eq, hid_eq, Measure.map_id] at h4
   exact h4
 
-private def rightMulEquiv {n p : ℕ} (Q : Matrix (Fin p) (Fin p) ℝ)
+private def q10 {n p : ℕ} (Q : Matrix (Fin p) (Fin p) ℝ)
     (hQ1 : Qᵀ * Q = 1) (hQ2 : Q * Qᵀ = 1) :
     (Fin n → Fin p → ℝ) ≃ᵐ (Fin n → Fin p → ℝ) where
   toFun := fun Z i => Q.mulVec (Z i)
@@ -512,81 +512,81 @@ private def rightMulEquiv {n p : ℕ} (Q : Matrix (Fin p) (Fin p) ℝ)
       exact Finset.measurable_sum _ (fun l _ =>
         measurable_const.mul ((measurable_pi_apply l).comp (measurable_pi_apply i)))))
 
-private lemma mp_rightMulOrth {n p : ℕ} (Q : Matrix (Fin p) (Fin p) ℝ)
+private lemma q39 {n p : ℕ} (Q : Matrix (Fin p) (Fin p) ℝ)
     (hQ1 : Qᵀ * Q = 1) (hQ2 : Q * Qᵀ = 1) :
-    MeasurePreserving (rightMulEquiv (n := n) Q hQ1 hQ2)
+    MeasurePreserving (q10 (n := n) Q hQ1 hQ2)
       (wishartDataMeasure n p) (wishartDataMeasure n p) := by
-  refine ⟨(rightMulEquiv Q hQ1 hQ2).measurable, ?_⟩
+  refine ⟨(q10 Q hQ1 hQ2).measurable, ?_⟩
   have hmap : Measure.map (fun Z : Fin n → Fin p → ℝ => fun i => Q.mulVec (Z i))
       (wishartDataMeasure n p) =
-      Measure.pi (fun _ : Fin n => (γVec p).map (fun v => Q.mulVec v)) := by
-    have : ∀ _ : Fin n, SigmaFinite ((γVec p).map (fun v => Q.mulVec v)) := fun _ => by
-      rw [map_mulVec_orth_γVec Q hQ1 hQ2]; infer_instance
+      Measure.pi (fun _ : Fin n => (q12 p).map (fun v => Q.mulVec v)) := by
+    have : ∀ _ : Fin n, SigmaFinite ((q12 p).map (fun v => Q.mulVec v)) := fun _ => by
+      rw [q22 Q hQ1 hQ2]; infer_instance
     exact Measure.pi_map_pi (fun _ => (measurable_pi_lambda _ (fun k => by
       simp only [Matrix.mulVec, dotProduct]; fun_prop)).aemeasurable)
-  rw [show ⇑(rightMulEquiv (n := n) Q hQ1 hQ2) = fun Z i => Q.mulVec (Z i) from rfl, hmap]
-  simp_rw [map_mulVec_orth_γVec Q hQ1 hQ2]
+  rw [show ⇑(q10 (n := n) Q hQ1 hQ2) = fun Z i => Q.mulVec (Z i) from rfl, hmap]
+  simp_rw [q22 Q hQ1 hQ2]
   rfl
 
-private def splitColsEquiv {n p m : ℕ} (hm : m ≤ p) :
+private def q13 {n p m : ℕ} (hm : m ≤ p) :
     (Fin n → Fin p → ℝ) ≃ᵐ (Fin n → Fin m → ℝ) × (Fin n → Fin (p - m) → ℝ) :=
-  (transposeEquiv n p).trans
-    (((MeasurableEquiv.piCongrLeft (fun _ : Fin p => Fin n → ℝ) (splitEquiv hm)).symm).trans
+  (q9 n p).trans
+    (((MeasurableEquiv.piCongrLeft (fun _ : Fin p => Fin n → ℝ) (q3 hm)).symm).trans
       ((MeasurableEquiv.sumPiEquivProdPi (fun _ : Fin m ⊕ Fin (p - m) => Fin n → ℝ)).trans
-        (MeasurableEquiv.prodCongr (transposeEquiv m n) (transposeEquiv (p - m) n))))
+        (MeasurableEquiv.prodCongr (q9 m n) (q9 (p - m) n))))
 
-private lemma splitColsEquiv_apply {n p m : ℕ} (hm : m ≤ p) (Z : Fin n → Fin p → ℝ) :
-    splitColsEquiv hm Z = (splitZ1 hm Z, splitZ2 hm Z) := by
+private lemma q21 {n p m : ℕ} (hm : m ≤ p) (Z : Fin n → Fin p → ℝ) :
+    q13 hm Z = (q7 hm Z, q11 hm Z) := by
   apply Prod.ext <;> funext i a <;> rfl
 
-private lemma mp_splitCols {n p m : ℕ} (hm : m ≤ p) :
-    MeasurePreserving (splitColsEquiv (n := n) hm)
+private lemma q34 {n p m : ℕ} (hm : m ≤ p) :
+    MeasurePreserving (q13 (n := n) hm)
       (wishartDataMeasure n p)
       ((wishartDataMeasure n m).prod (wishartDataMeasure n (p - m))) := by
-  have h1 := mp_transpose n p
-  have h2 := (measurePreserving_piCongrLeft (fun _ : Fin p => γVec n) (splitEquiv hm)).symm
-  have h3 := measurePreserving_sumPiEquivProdPi (fun _ : Fin m ⊕ Fin (p - m) => γVec n)
-  have h4 := (mp_transpose m n).prod (mp_transpose (p - m) n)
+  have h1 := q17 n p
+  have h2 := (measurePreserving_piCongrLeft (fun _ : Fin p => q12 n) (q3 hm)).symm
+  have h3 := measurePreserving_sumPiEquivProdPi (fun _ : Fin m ⊕ Fin (p - m) => q12 n)
+  have h4 := (q17 m n).prod (q17 (p - m) n)
   exact h4.comp (h3.comp (h2.comp h1))
 
-private def splitColJEquiv {n m : ℕ} (j : Fin m) :
+private def q4 {n m : ℕ} (j : Fin m) :
     (Fin n → Fin m → ℝ) ≃ᵐ (Fin n → ℝ) × ({k : Fin m // k ≠ j} → Fin n → ℝ) :=
-  (transposeEquiv n m).trans
+  (q9 n m).trans
     ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : Fin m => Fin n → ℝ) (fun k => k = j)).trans
       (MeasurableEquiv.prodCongr
         (MeasurableEquiv.piUnique (fun _ : {k : Fin m // k = j} => Fin n → ℝ))
         (MeasurableEquiv.refl _)))
 
-private lemma splitColJEquiv_apply_fst {n m : ℕ} (j : Fin m) (Z₁ : Fin n → Fin m → ℝ) :
-    (splitColJEquiv j Z₁).1 = (Matrix.of Z₁).col j := rfl
+private lemma q30 {n m : ℕ} (j : Fin m) (Z₁ : Fin n → Fin m → ℝ) :
+    (q4 j Z₁).1 = (Matrix.of Z₁).col j := rfl
 
-private lemma splitColJEquiv_apply_snd {n m : ℕ} (j : Fin m) (Z₁ : Fin n → Fin m → ℝ)
+private lemma q29 {n m : ℕ} (j : Fin m) (Z₁ : Fin n → Fin m → ℝ)
     (k : {k : Fin m // k ≠ j}) :
-    (splitColJEquiv j Z₁).2 k = (Matrix.of Z₁).col k.1 := rfl
+    (q4 j Z₁).2 k = (Matrix.of Z₁).col k.1 := rfl
 
-private lemma mp_splitColJ {n m : ℕ} (j : Fin m) :
-    MeasurePreserving (splitColJEquiv (n := n) j)
+private lemma q35 {n m : ℕ} (j : Fin m) :
+    MeasurePreserving (q4 (n := n) j)
       (wishartDataMeasure n m)
-      ((γVec n).prod (Measure.pi (fun _ : {k : Fin m // k ≠ j} => γVec n))) := by
-  have h1 := mp_transpose n m
-  have h2 := measurePreserving_piEquivPiSubtypeProd (fun _ : Fin m => γVec n) (fun k => k = j)
+      ((q12 n).prod (Measure.pi (fun _ : {k : Fin m // k ≠ j} => q12 n))) := by
+  have h1 := q17 n m
+  have h2 := measurePreserving_piEquivPiSubtypeProd (fun _ : Fin m => q12 n) (fun k => k = j)
   have h3 : MeasurePreserving
       (MeasurableEquiv.piUnique (fun _ : {k : Fin m // k = j} => Fin n → ℝ))
       (@Measure.pi {k : Fin m // k = j} (fun _ => Fin n → ℝ) (Subtype.fintype _) _
-        (fun _ => γVec n))
-      (γVec n) := by
-    convert measurePreserving_piUnique (fun _ : {k : Fin m // k = j} => γVec n)
+        (fun _ => q12 n))
+      (q12 n) := by
+    convert measurePreserving_piUnique (fun _ : {k : Fin m // k = j} => q12 n)
   exact (h3.prod (MeasurePreserving.id _)).comp (h2.comp h1)
 
 /-! ### Section 3: 1D and 2D Gaussian inverse-square-root integrability (AM-GM) -/
 
-private lemma γ_singleton_zero : γ ({0} : Set ℝ) = 0 := by
+private lemma q15 : γ ({0} : Set ℝ) = 0 := by
   have hac : γ ≪ volume := by
     rw [γ, gaussianReal_of_var_ne_zero 0 (by norm_num : (1 : ℝ≥0) ≠ 0)]
     exact withDensity_absolutelyContinuous _ _
   exact hac Real.volume_singleton
 
-private lemma gaussianPDFReal_le_one (x : ℝ) : gaussianPDFReal 0 1 x ≤ 1 := by
+private lemma q36 (x : ℝ) : gaussianPDFReal 0 1 x ≤ 1 := by
   rw [gaussianPDFReal]
   have hsqrt : (1 : ℝ) ≤ √(2 * Real.pi * (1 : ℝ≥0)) := by
     rw [NNReal.coe_one, mul_one]
@@ -602,7 +602,7 @@ private lemma gaussianPDFReal_le_one (x : ℝ) : gaussianPDFReal 0 1 x ≤ 1 := 
       ≤ 1 * 1 := mul_le_mul hinv hexp (Real.exp_nonneg _) zero_le_one
     _ = 1 := one_mul 1
 
-private lemma integrable_inv_sqrt_abs_γ :
+private lemma q28 :
     Integrable (fun x : ℝ => (Real.sqrt |x|)⁻¹) γ := by
   rw [γ, gaussianReal_of_var_ne_zero 0 (by norm_num : (1 : ℝ≥0) ≠ 0)]
   rw [integrable_withDensity_iff (measurable_gaussianPDF 0 1)
@@ -628,7 +628,7 @@ private lemma integrable_inv_sqrt_abs_γ :
     rw [hpow]
     calc x ^ (-(1 / 2 : ℝ)) * gaussianPDFReal 0 1 x
         ≤ x ^ (-(1 / 2 : ℝ)) * 1 :=
-          mul_le_mul_of_nonneg_left (gaussianPDFReal_le_one x) (Real.rpow_nonneg hxpos.le _)
+          mul_le_mul_of_nonneg_left (q36 x) (Real.rpow_nonneg hxpos.le _)
       _ = x ^ (-(1 / 2 : ℝ)) := mul_one _
   have hIco_neg : IntegrableOn g (Set.Ico (-1) 0) volume := by
     have hcomp : IntegrableOn (fun x : ℝ => g (-x)) (Set.Ioc 0 1) volume := by
@@ -677,16 +677,16 @@ private lemma integrable_inv_sqrt_abs_γ :
 private noncomputable def C2 : ℝ≥0∞ :=
   ∫⁻ p : ℝ × ℝ, ENNReal.ofReal ((Real.sqrt (p.1 ^ 2 + p.2 ^ 2))⁻¹) ∂(γ.prod γ)
 
-private lemma C2_lt_top : C2 < ⊤ := by
+private lemma q42 : C2 < ⊤ := by
   have hae : ∀ᵐ p : ℝ × ℝ ∂(γ.prod γ), p.1 ≠ 0 ∧ p.2 ≠ 0 := by
     have h1 : ∀ᵐ p : ℝ × ℝ ∂(γ.prod γ), p.1 ≠ 0 := by
       rw [ae_iff]
       have hset : {p : ℝ × ℝ | ¬ p.1 ≠ 0} = ({0} : Set ℝ) ×ˢ Set.univ := by ext p; simp
-      rw [hset, Measure.prod_prod, γ_singleton_zero, zero_mul]
+      rw [hset, Measure.prod_prod, q15, zero_mul]
     have h2 : ∀ᵐ p : ℝ × ℝ ∂(γ.prod γ), p.2 ≠ 0 := by
       rw [ae_iff]
       have hset : {p : ℝ × ℝ | ¬ p.2 ≠ 0} = Set.univ ×ˢ ({0} : Set ℝ) := by ext p; simp
-      rw [hset, Measure.prod_prod, γ_singleton_zero, mul_zero]
+      rw [hset, Measure.prod_prod, q15, mul_zero]
     exact h1.and h2
   have hle : C2 ≤ ∫⁻ p : ℝ × ℝ,
       ENNReal.ofReal ((Real.sqrt |p.1|)⁻¹) * ENNReal.ofReal ((Real.sqrt |p.2|)⁻¹) ∂(γ.prod γ) := by
@@ -715,22 +715,22 @@ private lemma C2_lt_top : C2 < ⊤ := by
       (g := fun b : ℝ => ENNReal.ofReal ((Real.sqrt |b|)⁻¹))
       (by fun_prop) (by fun_prop)
   have hfin : ∫⁻ a : ℝ, ENNReal.ofReal ((Real.sqrt |a|)⁻¹) ∂γ < ⊤ := by
-    have h := integrable_inv_sqrt_abs_γ.2
+    have h := q28.2
     refine lt_of_le_of_lt (lintegral_mono (fun a => ?_)) h
     rw [Real.enorm_eq_ofReal_abs, abs_of_nonneg (inv_nonneg.mpr (Real.sqrt_nonneg _))]
   exact lt_of_le_of_lt (hle.trans_eq hprod) (ENNReal.mul_lt_top hfin hfin)
 
-private lemma proj_measure_and_lintegral {n : ℕ}
+private lemma q18 {n : ℕ}
     (V : Submodule ℝ (EuclideanSpace ℝ (Fin n))) (hdim : 2 ≤ Module.finrank ℝ Vᗮ) :
-    (γVec n) {x : Fin n → ℝ | Vᗮ.starProjection (WithLp.toLp 2 x) = 0} = 0 ∧
-    ∫⁻ x : Fin n → ℝ, ENNReal.ofReal (‖Vᗮ.starProjection (WithLp.toLp 2 x)‖⁻¹) ∂(γVec n) ≤ C2 := by
-  rcases orthonormalBasis_split Vᗮ with ⟨b, hb1, _⟩
+    (q12 n) {x : Fin n → ℝ | Vᗮ.starProjection (WithLp.toLp 2 x) = 0} = 0 ∧
+    ∫⁻ x : Fin n → ℝ, ENNReal.ofReal (‖Vᗮ.starProjection (WithLp.toLp 2 x)‖⁻¹) ∂(q12 n) ≤ C2 := by
+  rcases q20 Vᗮ with ⟨b, hb1, _⟩
   have hn : 2 ≤ n := by
     have := Submodule.finrank_le Vᗮ
     rw [finrank_euclideanSpace_fin] at this
     omega
   let eV : Fin (Module.finrank ℝ Vᗮ) ⊕ Fin (n - Module.finrank ℝ Vᗮ) ≃ Fin n :=
-    splitEquiv (finrank_submodule_le_n Vᗮ)
+    q3 (q6 Vᗮ)
   let k0 : Fin n := eV (Sum.inl ⟨0, by omega⟩)
   let k1 : Fin n := eV (Sum.inl ⟨1, by omega⟩)
   have hk01 : k0 ≠ k1 := by
@@ -741,7 +741,7 @@ private lemma proj_measure_and_lintegral {n : ℕ}
   have hb1' : b k1 ∈ Vᗮ := hb1 ⟨1, by omega⟩
   let φ : (Fin n → ℝ) → EuclideanSpace ℝ (Fin n) := fun y => ∑ k : Fin n, y k • b k
   have hφ_meas : Measurable φ := by unfold φ; fun_prop
-  have hstd : (γVec n).map (WithLp.toLp 2) = (γVec n).map φ := by
+  have hstd : (q12 n).map (WithLp.toLp 2) = (q12 n).map φ := by
     rw [map_pi_eq_stdGaussian, stdGaussian_eq_map_pi_orthonormalBasis b]
   have hproj_ge : ∀ y : Fin n → ℝ,
       Real.sqrt (y k0 ^ 2 + y k1 ^ 2) ≤ ‖Vᗮ.starProjection (φ y)‖ := by
@@ -774,8 +774,8 @@ private lemma proj_measure_and_lintegral {n : ℕ}
             Finset.sum_le_sum_of_subset_of_nonneg hpair (fun _ _ _ => sq_nonneg _)
     rw [hinner k0 hb0, hinner k1 hb1', ← hparseval] at htwo
     exact (Real.sqrt_le_iff).mpr ⟨norm_nonneg w, htwo⟩
-  -- Push forward `(γVec n)` to `(y k0, y k1) : ℝ × ℝ` has law `γ.prod γ`
-  have hmp_pair : MeasurePreserving (fun y : Fin n → ℝ => (y k0, y k1)) (γVec n) (γ.prod γ) := by
+  -- Push forward `(q12 n)` to `(y k0, y k1) : ℝ × ℝ` has law `γ.prod γ`
+  have hmp_pair : MeasurePreserving (fun y : Fin n → ℝ => (y k0, y k1)) (q12 n) (γ.prod γ) := by
     let p : Fin n → Prop := fun k => k = k0 ∨ k = k1
     have h1 := measurePreserving_piEquivPiSubtypeProd (fun _ : Fin n => γ) p
     let e2 : {k : Fin n // p k} ≃ Fin 2 :=
@@ -827,26 +827,26 @@ private lemma proj_measure_and_lintegral {n : ℕ}
       exact ⟨hy0, trivial⟩
     refine measure_mono_null hsub ?_
     rw [hmp_pair.measure_preimage (MeasurableSet.prod (measurableSet_singleton 0) MeasurableSet.univ).nullMeasurableSet,
-      Measure.prod_prod, γ_singleton_zero, zero_mul]
+      Measure.prod_prod, q15, zero_mul]
   · have hmeas_f : Measurable (fun u : EuclideanSpace ℝ (Fin n) =>
         ENNReal.ofReal (‖Vᗮ.starProjection u‖⁻¹)) := by
       have : Continuous (fun u : EuclideanSpace ℝ (Fin n) => ‖Vᗮ.starProjection u‖) :=
         continuous_norm.comp (ContinuousLinearMap.continuous _)
       exact ENNReal.measurable_ofReal.comp (this.measurable.inv)
-    have hLHS : ∫⁻ x : Fin n → ℝ, ENNReal.ofReal (‖Vᗮ.starProjection (WithLp.toLp 2 x)‖⁻¹) ∂(γVec n) =
-        ∫⁻ y : Fin n → ℝ, ENNReal.ofReal (‖Vᗮ.starProjection (φ y)‖⁻¹) ∂(γVec n) := by
+    have hLHS : ∫⁻ x : Fin n → ℝ, ENNReal.ofReal (‖Vᗮ.starProjection (WithLp.toLp 2 x)‖⁻¹) ∂(q12 n) =
+        ∫⁻ y : Fin n → ℝ, ENNReal.ofReal (‖Vᗮ.starProjection (φ y)‖⁻¹) ∂(q12 n) := by
       rw [← lintegral_map hmeas_f (by fun_prop), hstd, lintegral_map hmeas_f hφ_meas]
     rw [hLHS]
-    have hae : ∀ᵐ y : Fin n → ℝ ∂(γVec n), y k0 ≠ 0 ∨ y k1 ≠ 0 := by
+    have hae : ∀ᵐ y : Fin n → ℝ ∂(q12 n), y k0 ≠ 0 ∨ y k1 ≠ 0 := by
       rw [ae_iff]
       have hsub : {y : Fin n → ℝ | ¬ (y k0 ≠ 0 ∨ y k1 ≠ 0)} ⊆
           (fun y : Fin n → ℝ => (y k0, y k1)) ⁻¹' (({0} : Set ℝ) ×ˢ Set.univ) := by
         intro y hy; push Not at hy; exact ⟨hy.1, trivial⟩
       refine measure_mono_null hsub ?_
       rw [hmp_pair.measure_preimage (MeasurableSet.prod (measurableSet_singleton 0) MeasurableSet.univ).nullMeasurableSet,
-        Measure.prod_prod, γ_singleton_zero, zero_mul]
-    calc ∫⁻ y : Fin n → ℝ, ENNReal.ofReal (‖Vᗮ.starProjection (φ y)‖⁻¹) ∂(γVec n)
-        ≤ ∫⁻ y : Fin n → ℝ, ENNReal.ofReal ((Real.sqrt (y k0 ^ 2 + y k1 ^ 2))⁻¹) ∂(γVec n) := by
+        Measure.prod_prod, q15, zero_mul]
+    calc ∫⁻ y : Fin n → ℝ, ENNReal.ofReal (‖Vᗮ.starProjection (φ y)‖⁻¹) ∂(q12 n)
+        ≤ ∫⁻ y : Fin n → ℝ, ENNReal.ofReal ((Real.sqrt (y k0 ^ 2 + y k1 ^ 2))⁻¹) ∂(q12 n) := by
           refine lintegral_mono_ae ?_
           filter_upwards [hae] with y hy
           refine ENNReal.ofReal_le_ofReal ?_
@@ -860,18 +860,18 @@ private lemma proj_measure_and_lintegral {n : ℕ}
           unfold C2
           rw [← hmp_pair.lintegral_comp (by fun_prop)]
 
-/-! ### Section 4: Pointwise projection bound, a.s. invertibility, and integrability of `pseudoInv` -/
+/-! ### Section 4: Pointwise projection bound, a.s. invertibility, and integrability of `q2` -/
 
-private def otherColsSpan {n m : ℕ} (j : Fin m) (Z₁ : Fin n → Fin m → ℝ) :
+private def q8 {n m : ℕ} (j : Fin m) (Z₁ : Fin n → Fin m → ℝ) :
     Submodule ℝ (EuclideanSpace ℝ (Fin n)) :=
   Submodule.span ℝ (Set.range (fun k : {k : Fin m // k ≠ j} =>
     WithLp.toLp 2 ((Matrix.of Z₁).col k.1)))
 
 private lemma finrank_otherColsSpan_orth {n m : ℕ} (hnm : m + 2 ≤ n) (j : Fin m)
     (Z₁ : Fin n → Fin m → ℝ) :
-    2 ≤ Module.finrank ℝ (otherColsSpan j Z₁)ᗮ := by
-  have hle : Module.finrank ℝ (otherColsSpan j Z₁) ≤ m - 1 := by
-    have h1 : Module.finrank ℝ (otherColsSpan j Z₁) ≤
+    2 ≤ Module.finrank ℝ (q8 j Z₁)ᗮ := by
+  have hle : Module.finrank ℝ (q8 j Z₁) ≤ m - 1 := by
+    have h1 : Module.finrank ℝ (q8 j Z₁) ≤
         (Set.range (fun k : {k : Fin m // k ≠ j} =>
           WithLp.toLp 2 ((Matrix.of Z₁).col k.1))).toFinset.card :=
       finrank_span_le_card _
@@ -886,22 +886,22 @@ private lemma finrank_otherColsSpan_orth {n m : ℕ} (hnm : m + 2 ≤ n) (j : Fi
       rw [hto]
       exact Finset.card_image_le.trans_eq (Finset.card_univ.trans hcard)
     exact h1.trans h2
-  have hsum := Submodule.finrank_add_finrank_orthogonal (otherColsSpan j Z₁)
+  have hsum := Submodule.finrank_add_finrank_orthogonal (q8 j Z₁)
   rw [finrank_euclideanSpace_fin] at hsum
   omega
 
-private lemma pseudoInv_entry_le {n m : ℕ} (Z₁ : Fin n → Fin m → ℝ) (i : Fin n) (j : Fin m) :
-    |pseudoInv Z₁ i j| ≤
-      ‖(otherColsSpan j Z₁)ᗮ.starProjection (WithLp.toLp 2 ((Matrix.of Z₁).col j))‖⁻¹ := by
+private lemma q38 {n m : ℕ} (Z₁ : Fin n → Fin m → ℝ) (i : Fin n) (j : Fin m) :
+    |q2 Z₁ i j| ≤
+      ‖(q8 j Z₁)ᗮ.starProjection (WithLp.toLp 2 ((Matrix.of Z₁).col j))‖⁻¹ := by
   by_cases hG : IsUnit ((Matrix.of Z₁)ᵀ * Matrix.of Z₁).det
-  · let M := pseudoInv Z₁
-    let V := otherColsSpan j Z₁
+  · let M := q2 Z₁
+    let V := q8 j Z₁
     let u : EuclideanSpace ℝ (Fin n) := WithLp.toLp 2 (M.col j)
     let cj : EuclideanSpace ℝ (Fin n) := WithLp.toLp 2 ((Matrix.of Z₁).col j)
     let w : EuclideanSpace ℝ (Fin n) := Vᗮ.starProjection cj
     let v' : EuclideanSpace ℝ (Fin n) := V.starProjection cj
     have hZM : (Matrix.of Z₁)ᵀ * M = 1 := by
-      dsimp only [M, pseudoInv]
+      dsimp only [M, q2]
       rw [← Matrix.mul_assoc, Matrix.mul_nonsing_inv _ hG]
     have hu_orth : u ∈ Vᗮ := by
       rw [Submodule.mem_orthogonal]
@@ -989,13 +989,13 @@ private lemma pseudoInv_entry_le {n m : ℕ} (Z₁ : Fin n → Fin m → ℝ) (i
     exact hentry.trans_eq hu_norm
   · have hdet0 : ((Matrix.of Z₁)ᵀ * Matrix.of Z₁).det = 0 := by
       rwa [isUnit_iff_ne_zero, not_not] at hG
-    have hM0 : pseudoInv Z₁ = 0 := by
-      simp [pseudoInv, Matrix.inv_def, hdet0]
+    have hM0 : q2 Z₁ = 0 := by
+      simp [q2, Matrix.inv_def, hdet0]
     rw [hM0]
     simp [inv_nonneg.mpr (norm_nonneg _)]
 
-private lemma measurable_pseudoInv_entry {n m : ℕ} (i : Fin n) (j : Fin m) :
-    Measurable (fun Z₁ : Fin n → Fin m → ℝ => pseudoInv Z₁ i j) := by
+private lemma q19 {n m : ℕ} (i : Fin n) (j : Fin m) :
+    Measurable (fun Z₁ : Fin n → Fin m → ℝ => q2 Z₁ i j) := by
   have hZ : ∀ a b, Measurable (fun Z₁ : Fin n → Fin m → ℝ => Z₁ a b) := fun a b =>
     (measurable_pi_apply b).comp (measurable_pi_apply a)
   have hG : ∀ a b, Measurable (fun Z₁ : Fin n → Fin m → ℝ =>
@@ -1020,14 +1020,14 @@ private lemma measurable_pseudoInv_entry {n m : ℕ} (i : Fin n) (j : Fin m) :
       (((Matrix.of Z₁)ᵀ * Matrix.of Z₁)⁻¹) a b) := fun a b => by
     simp only [Matrix.inv_def, Matrix.smul_apply, smul_eq_mul, Ring.inverse_eq_inv']
     exact hdet.inv.mul (hadj a b)
-  simp only [pseudoInv, Matrix.mul_apply, Matrix.of_apply]
+  simp only [q2, Matrix.mul_apply, Matrix.of_apply]
   exact Finset.measurable_sum _ (fun k _ => (hZ i k).mul (hinv k j))
 
-private lemma det_gram_zero_of_not_injective {n m : ℕ} (A : Matrix (Fin n) (Fin m) ℝ)
+private lemma q24 {n m : ℕ} (A : Matrix (Fin n) (Fin m) ℝ)
     (h : ¬ IsUnit (Aᵀ * A).det) : ¬ Function.Injective A.mulVec := fun hinj =>
-  h (isUnit_gram_of_injective hinj)
+  h (q31 hinj)
 
-private lemma ae_isUnit_gram_aux {n : ℕ} :
+private lemma q23 {n : ℕ} :
     ∀ (m : ℕ), m + 2 ≤ n →
       ∀ᵐ Z₁ ∂(wishartDataMeasure n m), IsUnit ((Matrix.of Z₁)ᵀ * Matrix.of Z₁).det
   | 0, _ => by
@@ -1036,7 +1036,7 @@ private lemma ae_isUnit_gram_aux {n : ℕ} :
     exact isUnit_one
   | m + 1, hnm => by
     have ih : ∀ᵐ Y ∂(wishartDataMeasure n m), IsUnit ((Matrix.of Y)ᵀ * Matrix.of Y).det :=
-      ae_isUnit_gram_aux m (by omega)
+      q23 m (by omega)
     let j : Fin (m + 1) := Fin.last m
     let eCast : Fin m ≃ {k : Fin (m + 1) // k ≠ j} :=
       { toFun := fun a => ⟨a.castSucc, Fin.castSucc_ne_last a⟩
@@ -1047,16 +1047,16 @@ private lemma ae_isUnit_gram_aux {n : ℕ} :
         left_inv := fun a => by ext; rfl
         right_inv := fun ⟨k, hk⟩ => by ext; rfl }
     let eSplit : (Fin n → Fin (m + 1) → ℝ) ≃ᵐ (Fin n → ℝ) × (Fin n → Fin m → ℝ) :=
-      (splitColJEquiv j).trans
+      (q4 j).trans
         (MeasurableEquiv.prodCongr (MeasurableEquiv.refl _)
           ((MeasurableEquiv.piCongrLeft (fun _ : {k : Fin (m + 1) // k ≠ j} => Fin n → ℝ)
-              eCast).symm.trans (transposeEquiv m n)))
+              eCast).symm.trans (q9 m n)))
     have hmp : MeasurePreserving eSplit (wishartDataMeasure n (m + 1))
-        ((γVec n).prod (wishartDataMeasure n m)) := by
-      have h1 := mp_splitColJ (n := n) j
+        ((q12 n).prod (wishartDataMeasure n m)) := by
+      have h1 := q35 (n := n) j
       have h2 := (measurePreserving_piCongrLeft
-        (fun _ : {k : Fin (m + 1) // k ≠ j} => γVec n) eCast).symm
-      have h3 := mp_transpose m n
+        (fun _ : {k : Fin (m + 1) // k ≠ j} => q12 n) eCast).symm
+      have h3 := q17 m n
       exact ((MeasurePreserving.id _).prod (h3.comp h2)).comp h1
     let bad : Set ((Fin n → ℝ) × (Fin n → Fin m → ℝ)) :=
       {p | ((Matrix.of (eSplit.symm p))ᵀ * Matrix.of (eSplit.symm p)).det = 0}
@@ -1073,7 +1073,7 @@ private lemma ae_isUnit_gram_aux {n : ℕ} :
         exact Finset.measurable_sum _ (fun σ _ =>
           measurable_const.mul (Finset.measurable_prod _ (fun a _ => hG (σ a) a)))
       exact (measurableSet_singleton 0).preimage (hdet_meas.comp eSplit.symm.measurable)
-    have hzero : ((γVec n).prod (wishartDataMeasure n m)) bad = 0 := by
+    have hzero : ((q12 n).prod (wishartDataMeasure n m)) bad = 0 := by
       rw [Measure.prod_apply_symm hmeas_bad]
       refine lintegral_eq_zero_iff (measurable_measure_prodMk_right hmeas_bad) |>.mpr ?_
       filter_upwards [ih] with Y hY
@@ -1099,7 +1099,7 @@ private lemma ae_isUnit_gram_aux {n : ℕ} :
         intro x hx
         change ((Matrix.of (eSplit.symm (x, Y)))ᵀ * Matrix.of (eSplit.symm (x, Y))).det = 0 at hx
         have hnotinj : ¬ Function.Injective (Matrix.of (eSplit.symm (x, Y))).mulVec :=
-          det_gram_zero_of_not_injective _ (by simp [isUnit_iff_ne_zero, hx])
+          q24 _ (by simp [isUnit_iff_ne_zero, hx])
         have hcol_last : (Matrix.of (eSplit.symm (x, Y))).col j = x := by
           have h1 := congrArg Prod.fst (eSplit.apply_symm_apply (x, Y))
           exact h1
@@ -1183,7 +1183,7 @@ private lemma ae_isUnit_gram_aux {n : ℕ} :
             exact Submodule.sub_mem V hxV (Submodule.starProjection_apply_mem V _)
           exact (Submodule.mem_orthogonal V _).mp (Submodule.starProjection_apply_mem Vᗮ _) _ hsub_mem
         exact inner_self_eq_zero.mp h0
-      exact measure_mono_null hsub (proj_measure_and_lintegral V hdimV).1
+      exact measure_mono_null hsub (q18 V hdimV).1
     rw [ae_iff]
     have hpre : {Z₁ : Fin n → Fin (m + 1) → ℝ |
         ¬ IsUnit ((Matrix.of Z₁)ᵀ * Matrix.of Z₁).det} = eSplit ⁻¹' bad := by
@@ -1191,28 +1191,28 @@ private lemma ae_isUnit_gram_aux {n : ℕ} :
       simp [bad, isUnit_iff_ne_zero]
     rw [hpre, hmp.measure_preimage hmeas_bad.nullMeasurableSet, hzero]
 
-private lemma integrable_pseudoInv_entry {n m : ℕ} (hnm : m + 2 ≤ n) (i : Fin n) (j : Fin m) :
-    Integrable (fun Z₁ : Fin n → Fin m → ℝ => pseudoInv Z₁ i j) (wishartDataMeasure n m) := by
-  refine ⟨(measurable_pseudoInv_entry i j).aestronglyMeasurable, ?_⟩
+private lemma q27 {n m : ℕ} (hnm : m + 2 ≤ n) (i : Fin n) (j : Fin m) :
+    Integrable (fun Z₁ : Fin n → Fin m → ℝ => q2 Z₁ i j) (wishartDataMeasure n m) := by
+  refine ⟨(q19 i j).aestronglyMeasurable, ?_⟩
   rw [HasFiniteIntegral]
   let νj : Measure ({k : Fin m // k ≠ j} → Fin n → ℝ) :=
-    Measure.pi (fun _ : {k : Fin m // k ≠ j} => γVec n)
+    Measure.pi (fun _ : {k : Fin m // k ≠ j} => q12 n)
   have : IsProbabilityMeasure νj := inferInstance
-  have hmp := mp_splitColJ (n := n) j
+  have hmp := q35 (n := n) j
   let g : (Fin n → ℝ) × ({k : Fin m // k ≠ j} → Fin n → ℝ) → ℝ≥0∞ :=
-    fun p => ENNReal.ofReal |pseudoInv ((splitColJEquiv j).symm p) i j|
+    fun p => ENNReal.ofReal |q2 ((q4 j).symm p) i j|
   have hg_meas : Measurable g :=
-    ENNReal.measurable_ofReal.comp ((measurable_pseudoInv_entry i j).comp
-      (splitColJEquiv j).symm.measurable).abs
-  have h1 : ∫⁻ Z₁ : Fin n → Fin m → ℝ, ‖pseudoInv Z₁ i j‖ₑ ∂(wishartDataMeasure n m) =
-      ∫⁻ p, g p ∂((γVec n).prod νj) := by
-    have heq : ∀ Z₁, ‖pseudoInv Z₁ i j‖ₑ = g (splitColJEquiv j Z₁) := fun Z₁ => by
+    ENNReal.measurable_ofReal.comp ((q19 i j).comp
+      (q4 j).symm.measurable).abs
+  have h1 : ∫⁻ Z₁ : Fin n → Fin m → ℝ, ‖q2 Z₁ i j‖ₑ ∂(wishartDataMeasure n m) =
+      ∫⁻ p, g p ∂((q12 n).prod νj) := by
+    have heq : ∀ Z₁, ‖q2 Z₁ i j‖ₑ = g (q4 j Z₁) := fun Z₁ => by
       simp [g, Real.enorm_eq_ofReal_abs]
     simp_rw [heq]
     exact hmp.lintegral_comp hg_meas
   rw [h1, lintegral_prod_symm _ hg_meas.aemeasurable]
   have hbound : ∀ y : {k : Fin m // k ≠ j} → Fin n → ℝ,
-      ∫⁻ x : Fin n → ℝ, g (x, y) ∂(γVec n) ≤ C2 := by
+      ∫⁻ x : Fin n → ℝ, g (x, y) ∂(q12 n) ≤ C2 := by
     intro y
     let V : Submodule ℝ (EuclideanSpace ℝ (Fin n)) :=
       Submodule.span ℝ (Set.range (fun k : {k : Fin m // k ≠ j} => WithLp.toLp 2 (y k)))
@@ -1237,32 +1237,32 @@ private lemma integrable_pseudoInv_entry {n m : ℕ} (hnm : m + 2 ≤ n) (i : Fi
         g (x, y) ≤ ENNReal.ofReal (‖Vᗮ.starProjection (WithLp.toLp 2 x)‖⁻¹) := by
       intro x
       refine ENNReal.ofReal_le_ofReal ?_
-      have hle := pseudoInv_entry_le ((splitColJEquiv j).symm (x, y)) i j
-      have hfst : (Matrix.of ((splitColJEquiv j).symm (x, y))).col j = x := by
-        rw [← splitColJEquiv_apply_fst]
-        exact congrArg Prod.fst ((splitColJEquiv j).apply_symm_apply (x, y))
-      have hsnd : otherColsSpan j ((splitColJEquiv j).symm (x, y)) = V := by
+      have hle := q38 ((q4 j).symm (x, y)) i j
+      have hfst : (Matrix.of ((q4 j).symm (x, y))).col j = x := by
+        rw [← q30]
+        exact congrArg Prod.fst ((q4 j).apply_symm_apply (x, y))
+      have hsnd : q8 j ((q4 j).symm (x, y)) = V := by
         have hcol : ∀ k : {k : Fin m // k ≠ j},
-            (Matrix.of ((splitColJEquiv j).symm (x, y))).col k.1 = y k := fun k => by
-          rw [← splitColJEquiv_apply_snd]
-          exact congrArg (fun p => p.2 k) ((splitColJEquiv j).apply_symm_apply (x, y))
-        simp only [otherColsSpan, V, hcol]
+            (Matrix.of ((q4 j).symm (x, y))).col k.1 = y k := fun k => by
+          rw [← q29]
+          exact congrArg (fun p => p.2 k) ((q4 j).apply_symm_apply (x, y))
+        simp only [q8, V, hcol]
       rwa [hfst, hsnd] at hle
-    exact (lintegral_mono hmono).trans (proj_measure_and_lintegral V hdimV).2
-  calc ∫⁻ y, ∫⁻ x, g (x, y) ∂(γVec n) ∂νj
+    exact (lintegral_mono hmono).trans (q18 V hdimV).2
+  calc ∫⁻ y, ∫⁻ x, g (x, y) ∂(q12 n) ∂νj
       ≤ ∫⁻ _, C2 ∂νj := lintegral_mono hbound
     _ = C2 := by simp
-    _ < ⊤ := C2_lt_top
+    _ < ⊤ := q42
 
-/-! ### Section 5: Expectation of `Z₂ᵀ * pseudoInv Z₁` and final theorem -/
+/-! ### Section 5: Expectation of `Z₂ᵀ * q2 Z₁` and final theorem -/
 
-private lemma integrable_and_integral_coord {n q : ℕ} (i : Fin n) (r : Fin q) :
+private lemma q25 {n q : ℕ} (i : Fin n) (r : Fin q) :
     Integrable (fun Z₂ : Fin n → Fin q → ℝ => Z₂ i r) (wishartDataMeasure n q) ∧
     ∫ Z₂ : Fin n → Fin q → ℝ, Z₂ i r ∂(wishartDataMeasure n q) = 0 := by
   have hmp_row : MeasurePreserving (fun Z₂ : Fin n → Fin q → ℝ => Z₂ i)
-      (wishartDataMeasure n q) (γVec q) :=
-    measurePreserving_eval (fun _ : Fin n => γVec q) i
-  have hmp_col : MeasurePreserving (fun v : Fin q → ℝ => v r) (γVec q) γ :=
+      (wishartDataMeasure n q) (q12 q) :=
+    measurePreserving_eval (fun _ : Fin n => q12 q) i
+  have hmp_col : MeasurePreserving (fun v : Fin q → ℝ => v r) (q12 q) γ :=
     measurePreserving_eval (fun _ : Fin q => γ) r
   have hmp : MeasurePreserving (fun Z₂ : Fin n → Fin q → ℝ => Z₂ i r)
       (wishartDataMeasure n q) γ := hmp_col.comp hmp_row
@@ -1279,38 +1279,38 @@ private lemma integrable_and_integral_coord {n q : ℕ} (i : Fin n) (r : Fin q) 
       _ = ∫ x : ℝ, x ∂γ := by rw [hmp.map_eq]
       _ = 0 := integral_id_gaussianReal
 
-private lemma integrable_and_integral_Z2tM {n p m : ℕ} (hm : m ≤ p) (hnm : m + 2 ≤ n)
+private lemma q26 {n p m : ℕ} (hm : m ≤ p) (hnm : m + 2 ≤ n)
     (r : Fin (p - m)) (j : Fin m) :
     Integrable
       (fun Z : Fin n → Fin p → ℝ =>
-        ((Matrix.of (splitZ2 hm Z))ᵀ * pseudoInv (splitZ1 hm Z)) r j)
+        ((Matrix.of (q11 hm Z))ᵀ * q2 (q7 hm Z)) r j)
       (wishartDataMeasure n p) ∧
     ∫ Z : Fin n → Fin p → ℝ,
-        ((Matrix.of (splitZ2 hm Z))ᵀ * pseudoInv (splitZ1 hm Z)) r j
+        ((Matrix.of (q11 hm Z))ᵀ * q2 (q7 hm Z)) r j
           ∂(wishartDataMeasure n p) = 0 := by
   let μ₁ := wishartDataMeasure n m
   let μ₂ := wishartDataMeasure n (p - m)
-  let hmp := mp_splitCols (n := n) hm
+  let hmp := q34 (n := n) hm
   let F : (Fin n → Fin m → ℝ) × (Fin n → Fin (p - m) → ℝ) → ℝ :=
-    fun p => ((Matrix.of p.2)ᵀ * pseudoInv p.1) r j
+    fun p => ((Matrix.of p.2)ᵀ * q2 p.1) r j
   have hcomp : (fun Z : Fin n → Fin p → ℝ =>
-      ((Matrix.of (splitZ2 hm Z))ᵀ * pseudoInv (splitZ1 hm Z)) r j) =
-      F ∘ splitColsEquiv hm := by
+      ((Matrix.of (q11 hm Z))ᵀ * q2 (q7 hm Z)) r j) =
+      F ∘ q13 hm := by
     funext Z
-    simp [F, splitColsEquiv_apply]
+    simp [F, q21]
   have hF_term : ∀ i : Fin n,
       Integrable (fun p : (Fin n → Fin m → ℝ) × (Fin n → Fin (p - m) → ℝ) =>
-        pseudoInv p.1 i j * p.2 i r) (μ₁.prod μ₂) ∧
+        q2 p.1 i j * p.2 i r) (μ₁.prod μ₂) ∧
       ∫ p : (Fin n → Fin m → ℝ) × (Fin n → Fin (p - m) → ℝ),
-        pseudoInv p.1 i j * p.2 i r ∂(μ₁.prod μ₂) = 0 := by
+        q2 p.1 i j * p.2 i r ∂(μ₁.prod μ₂) = 0 := by
     intro i
-    have hM := integrable_pseudoInv_entry hnm i j
-    have hZ2 := integrable_and_integral_coord (n := n) (q := p - m) i r
+    have hM := q27 hnm i j
+    have hZ2 := q25 (n := n) (q := p - m) i r
     refine ⟨hM.mul_prod hZ2.1, ?_⟩
     exact (integral_prod_mul (μ := μ₁) (ν := μ₂)
-      (f := fun Z₁ : Fin n → Fin m → ℝ => pseudoInv Z₁ i j)
+      (f := fun Z₁ : Fin n → Fin m → ℝ => q2 Z₁ i j)
       (g := fun Z₂ : Fin n → Fin (p - m) → ℝ => Z₂ i r)).trans (by rw [hZ2.2, mul_zero])
-  have hF_eq : F = fun p => ∑ i : Fin n, pseudoInv p.1 i j * p.2 i r := by
+  have hF_eq : F = fun p => ∑ i : Fin n, q2 p.1 i j * p.2 i r := by
     funext p
     simp [F, Matrix.mul_apply, mul_comm]
   have hF_int : Integrable F (μ₁.prod μ₂) := by
@@ -1320,38 +1320,38 @@ private lemma integrable_and_integral_Z2tM {n p m : ℕ} (hm : m ≤ p) (hnm : m
     rw [hF_eq, integral_finsetSum _ (fun i _ => (hF_term i).1)]
     exact Finset.sum_eq_zero (fun i _ => (hF_term i).2)
   rw [hcomp]
-  refine ⟨(hmp.integrable_comp_emb (splitColsEquiv hm).measurableEmbedding).mpr hF_int, ?_⟩
-  change ∫ Z, F (splitColsEquiv hm Z) ∂(wishartDataMeasure n p) = 0
+  refine ⟨(hmp.integrable_comp_emb (q13 hm).measurableEmbedding).mpr hF_int, ?_⟩
+  change ∫ Z, F (q13 hm Z) ∂(wishartDataMeasure n p) = 0
   rw [hmp.integral_comp', hF_zero]
 
-private lemma integrable_and_integral_block {n p m : ℕ} (hm : m ≤ p) (hnm : m + 2 ≤ n)
+private lemma q5 {n p m : ℕ} (hm : m ≤ p) (hnm : m + 2 ≤ n)
     (k : Fin p) (j : Fin m) :
     Integrable
       (fun Z : Fin n → Fin p → ℝ =>
-        blockMat hm 1 ((Matrix.of (splitZ2 hm Z))ᵀ * pseudoInv (splitZ1 hm Z)) k j)
+        q1 hm 1 ((Matrix.of (q11 hm Z))ᵀ * q2 (q7 hm Z)) k j)
       (wishartDataMeasure n p) ∧
     ∫ Z : Fin n → Fin p → ℝ,
-        blockMat hm 1 ((Matrix.of (splitZ2 hm Z))ᵀ * pseudoInv (splitZ1 hm Z)) k j
+        q1 hm 1 ((Matrix.of (q11 hm Z))ᵀ * q2 (q7 hm Z)) k j
           ∂(wishartDataMeasure n p) =
-      blockMat hm 1 0 k j := by
-  cases hk : (splitEquiv hm).symm k with
+      q1 hm 1 0 k j := by
+  cases hk : (q3 hm).symm k with
   | inl a =>
     have hconst : (fun Z : Fin n → Fin p → ℝ =>
-        blockMat hm 1 ((Matrix.of (splitZ2 hm Z))ᵀ * pseudoInv (splitZ1 hm Z)) k j) =
+        q1 hm 1 ((Matrix.of (q11 hm Z))ᵀ * q2 (q7 hm Z)) k j) =
         fun _ => (1 : Matrix (Fin m) (Fin m) ℝ) a j := by
-      funext Z; simp [blockMat, hk]
+      funext Z; simp [q1, hk]
     rw [hconst]
     refine ⟨integrable_const _, ?_⟩
-    simp [blockMat, hk]
+    simp [q1, hk]
   | inr r =>
     have heq : (fun Z : Fin n → Fin p → ℝ =>
-        blockMat hm 1 ((Matrix.of (splitZ2 hm Z))ᵀ * pseudoInv (splitZ1 hm Z)) k j) =
-        fun Z => ((Matrix.of (splitZ2 hm Z))ᵀ * pseudoInv (splitZ1 hm Z)) r j := by
-      funext Z; simp [blockMat, hk]
+        q1 hm 1 ((Matrix.of (q11 hm Z))ᵀ * q2 (q7 hm Z)) k j) =
+        fun Z => ((Matrix.of (q11 hm Z))ᵀ * q2 (q7 hm Z)) r j := by
+      funext Z; simp [q1, hk]
     rw [heq]
-    have h0 := integrable_and_integral_Z2tM hm hnm r j
+    have h0 := q26 hm hnm r j
     refine ⟨h0.1, ?_⟩
-    simp [h0.2, blockMat, hk]
+    simp [h0.2, q1, hk]
 
 end OMA.Mo325992
 
@@ -1360,24 +1360,24 @@ theorem OMA.solution : type_of% @OMA.S_mo_325992.main := by
   intro n p m hm1 hmp hpn X hX
   have hm : m ≤ p := hmp.le
   have hnm : m + 2 ≤ n := by omega
-  rcases OMA.Mo325992.qr_decomp hm X hX with ⟨Q, R, hQ1, hQ2, hR, hQX⟩
-  have hQX_block : ∀ k j, (Qᵀ * X) k j = OMA.Mo325992.blockMat hm R 0 k j := hQX
-  rcases OMA.Mo325992.block_wishart_identities (n := n) hm X Q R hQ1 hQ2 hR hQX_block with
+  rcases OMA.Mo325992.q41 hm X hX with ⟨Q, R, hQ1, hQ2, hR, hQX⟩
+  have hQX_block : ∀ k j, (Qᵀ * X) k j = OMA.Mo325992.q1 hm R 0 k j := hQX
+  rcases OMA.Mo325992.q32 (n := n) hm X Q R hQ1 hQ2 hR hQX_block with
     ⟨hRHS, hblk⟩
-  have hmpQ := OMA.Mo325992.mp_rightMulOrth (n := n) Q hQ1 hQ2
+  have hmpQ := OMA.Mo325992.q39 (n := n) Q hQ1 hQ2
   have hae_Z1 : ∀ᵐ Z : Fin n → Fin p → ℝ ∂(OMA.S_mo_325992.wishartDataMeasure n p),
-      IsUnit ((Matrix.of (OMA.Mo325992.splitZ1 hm Z))ᵀ *
-        Matrix.of (OMA.Mo325992.splitZ1 hm Z)).det := by
+      IsUnit ((Matrix.of (OMA.Mo325992.q7 hm Z))ᵀ *
+        Matrix.of (OMA.Mo325992.q7 hm Z)).det := by
     have h1 : ∀ᵐ p : (Fin n → Fin m → ℝ) × (Fin n → Fin (p - m) → ℝ)
         ∂((OMA.S_mo_325992.wishartDataMeasure n m).prod
           (OMA.S_mo_325992.wishartDataMeasure n (p - m))),
         IsUnit ((Matrix.of p.1)ᵀ * Matrix.of p.1).det :=
-      measurePreserving_fst.quasiMeasurePreserving.ae (OMA.Mo325992.ae_isUnit_gram_aux m hnm)
-    have h2 := (OMA.Mo325992.mp_splitCols (n := n) hm).quasiMeasurePreserving.ae h1
+      measurePreserving_fst.quasiMeasurePreserving.ae (OMA.Mo325992.q23 m hnm)
+    have h2 := (OMA.Mo325992.q34 (n := n) hm).quasiMeasurePreserving.ae h1
     filter_upwards [h2] with Z hZ
-    simpa [OMA.Mo325992.splitColsEquiv_apply] using hZ
+    simpa [OMA.Mo325992.q21] using hZ
   have hae_ZQ : ∀ᵐ Z : Fin n → Fin p → ℝ ∂(OMA.S_mo_325992.wishartDataMeasure n p),
-      IsUnit (Xᵀ * OMA.S_mo_325992.wishartMatrix (OMA.Mo325992.rightMulEquiv Q hQ1 hQ2 Z) * X).det := by
+      IsUnit (Xᵀ * OMA.S_mo_325992.wishartMatrix (OMA.Mo325992.q10 Q hQ1 hQ2 Z) * X).det := by
     filter_upwards [hae_Z1] with Z hZ
     exact (hblk Z).2.1.mpr hZ
   have hae_Z : ∀ᵐ Z : Fin n → Fin p → ℝ ∂(OMA.S_mo_325992.wishartDataMeasure n p),
@@ -1401,19 +1401,19 @@ theorem OMA.solution : type_of% @OMA.S_mo_325992.main := by
       (OMA.S_mo_325992.wishartMatrix Z * X *
         (Xᵀ * OMA.S_mo_325992.wishartMatrix Z * X)⁻¹) i j
     let g : (Fin n → Fin p → ℝ) → ℝ := fun Z =>
-      (Q * OMA.Mo325992.blockMat hm 1
-        ((Matrix.of (OMA.Mo325992.splitZ2 hm Z))ᵀ *
-          OMA.Mo325992.pseudoInv (OMA.Mo325992.splitZ1 hm Z)) * (Rᵀ)⁻¹) i j
-    have hae_eq : (fun Z => f (OMA.Mo325992.rightMulEquiv Q hQ1 hQ2 Z)) =ᵐ[
+      (Q * OMA.Mo325992.q1 hm 1
+        ((Matrix.of (OMA.Mo325992.q11 hm Z))ᵀ *
+          OMA.Mo325992.q2 (OMA.Mo325992.q7 hm Z)) * (Rᵀ)⁻¹) i j
+    have hae_eq : (fun Z => f (OMA.Mo325992.q10 Q hQ1 hQ2 Z)) =ᵐ[
         OMA.S_mo_325992.wishartDataMeasure n p] g := by
       filter_upwards [hae_Z1] with Z hZ
       exact congrArg (fun M => M i j) ((hblk Z).2.2 hZ)
     have hg_expand : g = fun Z =>
         ∑ k : Fin p, ∑ l : Fin m,
           (Q i k * ((Rᵀ)⁻¹ l j)) *
-            OMA.Mo325992.blockMat hm 1
-              ((Matrix.of (OMA.Mo325992.splitZ2 hm Z))ᵀ *
-                OMA.Mo325992.pseudoInv (OMA.Mo325992.splitZ1 hm Z)) k l := by
+            OMA.Mo325992.q1 hm 1
+              ((Matrix.of (OMA.Mo325992.q11 hm Z))ᵀ *
+                OMA.Mo325992.q2 (OMA.Mo325992.q7 hm Z)) k l := by
       funext Z
       simp only [g, Matrix.mul_apply, Finset.sum_mul]
       rw [Finset.sum_comm]
@@ -1422,37 +1422,37 @@ theorem OMA.solution : type_of% @OMA.S_mo_325992.main := by
     have hg_int : Integrable g (OMA.S_mo_325992.wishartDataMeasure n p) := by
       rw [hg_expand]
       refine integrable_finsetSum _ (fun k _ => integrable_finsetSum _ (fun l _ => ?_))
-      exact (OMA.Mo325992.integrable_and_integral_block hm hnm k l).1.const_mul _
+      exact (OMA.Mo325992.q5 hm hnm k l).1.const_mul _
     have hg_val : ∫ Z, g Z ∂(OMA.S_mo_325992.wishartDataMeasure n p) = (X * (Xᵀ * X)⁻¹) i j := by
       rw [hg_expand, integral_finsetSum _ (fun k _ =>
         integrable_finsetSum _ (fun l _ =>
-          (OMA.Mo325992.integrable_and_integral_block hm hnm k l).1.const_mul _))]
+          (OMA.Mo325992.q5 hm hnm k l).1.const_mul _))]
       have hinner : ∀ k : Fin p,
           ∫ Z, (∑ l : Fin m, (Q i k * (Rᵀ)⁻¹ l j) *
-            OMA.Mo325992.blockMat hm 1
-              ((Matrix.of (OMA.Mo325992.splitZ2 hm Z))ᵀ *
-                OMA.Mo325992.pseudoInv (OMA.Mo325992.splitZ1 hm Z)) k l)
+            OMA.Mo325992.q1 hm 1
+              ((Matrix.of (OMA.Mo325992.q11 hm Z))ᵀ *
+                OMA.Mo325992.q2 (OMA.Mo325992.q7 hm Z)) k l)
             ∂(OMA.S_mo_325992.wishartDataMeasure n p) =
-          ∑ l : Fin m, (Q i k * (Rᵀ)⁻¹ l j) * OMA.Mo325992.blockMat hm 1 0 k l := by
+          ∑ l : Fin m, (Q i k * (Rᵀ)⁻¹ l j) * OMA.Mo325992.q1 hm 1 0 k l := by
         intro k
         rw [integral_finsetSum _ (fun l _ =>
-          (OMA.Mo325992.integrable_and_integral_block hm hnm k l).1.const_mul _)]
+          (OMA.Mo325992.q5 hm hnm k l).1.const_mul _)]
         refine Finset.sum_congr rfl (fun l _ => ?_)
-        rw [integral_const_mul, (OMA.Mo325992.integrable_and_integral_block hm hnm k l).2]
+        rw [integral_const_mul, (OMA.Mo325992.q5 hm hnm k l).2]
       simp_rw [hinner]
       rw [hRHS]
-      have hcalc : (Q * OMA.Mo325992.blockMat hm 1 0 * (Rᵀ)⁻¹) i j =
+      have hcalc : (Q * OMA.Mo325992.q1 hm 1 0 * (Rᵀ)⁻¹) i j =
           ∑ k : Fin p, ∑ l : Fin m,
-            (Q i k * (Rᵀ)⁻¹ l j) * OMA.Mo325992.blockMat hm 1 0 k l := by
+            (Q i k * (Rᵀ)⁻¹ l j) * OMA.Mo325992.q1 hm 1 0 k l := by
         simp only [Matrix.mul_apply, Finset.sum_mul]
         rw [Finset.sum_comm]
         refine Finset.sum_congr rfl (fun k _ => Finset.sum_congr rfl (fun l _ => by ring))
       exact hcalc.symm
-    have hfQ_int : Integrable (f ∘ OMA.Mo325992.rightMulEquiv Q hQ1 hQ2)
+    have hfQ_int : Integrable (f ∘ OMA.Mo325992.q10 Q hQ1 hQ2)
         (OMA.S_mo_325992.wishartDataMeasure n p) :=
       hg_int.congr hae_eq.symm
     have hf_int : Integrable f (OMA.S_mo_325992.wishartDataMeasure n p) :=
-      (hmpQ.integrable_comp_emb (OMA.Mo325992.rightMulEquiv Q hQ1 hQ2).measurableEmbedding).mp
+      (hmpQ.integrable_comp_emb (OMA.Mo325992.q10 Q hQ1 hQ2).measurableEmbedding).mp
         hfQ_int
     have hf_val : ∫ Z, f Z ∂(OMA.S_mo_325992.wishartDataMeasure n p) = (X * (Xᵀ * X)⁻¹) i j := by
       rw [← hmpQ.integral_comp' (g := f), integral_congr_ae hae_eq, hg_val]
