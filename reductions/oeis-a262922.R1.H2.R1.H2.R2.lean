@@ -2372,6 +2372,95 @@ theorem chain_step_advance (hu : 0 < u) (hT : 0 < T)
     hflatL hlanes' hres
   omega
 
+/-- **The reset identity relating the excursion to the reset data.**  At a reset lane the
+slope is `(T / m') * p` (`reset_structure`) and also `T * S1 / P` (`excursion_scaled`), so
+
+`p * P = m' * S1`
+
+where `P` is the product of all the lane divisors of the excursion, `S1` the sum of the
+`P i` over its addition lanes, `p` the reduced reset value and `m'` the reduced reset modulus.
+In particular `m' ∣ p * P`, and since `p` is coprime to `m'`, `m' ∣ P`. -/
+theorem reset_scaled_identity (hu : 0 < u) (hT : 0 < T)
+    (hper : ∀ n, d (n+T) = d n)
+    (haff : ∀ n, sequence R u (N+n+T) = sequence R u (N+n) + (d n).val)
+    {x0 n : ℕ} (hflat : (d x0).val = 0)
+    (hlanes : ∀ j, j < n → (∃ g, 2 ≤ g ∧
+        ∀ i, (sequence R u (N+(x0+j)+i*T)).gcd (N+(x0+j)+i*T+2) = g) ∨
+      (∀ i, (sequence R u (N+(x0+j)+i*T)).gcd (N+(x0+j)+i*T+2) = 1))
+    (hres : T * sequence R u (N+(x0+n)) = (d (x0+n)).val * (N+(x0+n)+2))
+    (hpos : 0 < (d (x0+n)).val) :
+    (sequence R u (N+(x0+n)) / ((sequence R u (N+(x0+n))).gcd (N+(x0+n)+2)))
+      * ((Finset.range n).prod (fun i =>
+          (sequence R u (N+(x0+i))).gcd (N+(x0+i)+2)))
+    = ((N+(x0+n)+2) / ((sequence R u (N+(x0+n))).gcd (N+(x0+n)+2)))
+      * ((Finset.range n).sum (fun i =>
+          if (sequence R u (N+(x0+i))).gcd (N+(x0+i)+2) = 1 then
+            (Finset.range i).prod (fun j =>
+              (sequence R u (N+(x0+j))).gcd (N+(x0+j)+2))
+          else 0)) := by
+  set g := (sequence R u (N+(x0+n))).gcd (N+(x0+n)+2)
+  set p := sequence R u (N+(x0+n)) / g
+  set m := (N+(x0+n)+2) / g
+  set P := (Finset.range n).prod (fun i =>
+    (sequence R u (N+(x0+i))).gcd (N+(x0+i)+2))
+  set S1 := (Finset.range n).sum (fun i =>
+    if (sequence R u (N+(x0+i))).gcd (N+(x0+i)+2) = 1 then
+      (Finset.range i).prod (fun j =>
+        (sequence R u (N+(x0+j))).gcd (N+(x0+j)+2))
+    else 0)
+  obtain ⟨_, hG, _, _⟩ := excursion_scaled (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hu hT hper haff
+    hflat hlanes hres
+  have hGn : (d (x0+n)).val * P = T * S1 := hG n le_rfl
+  obtain ⟨hcop, _, hmT, hB⟩ := reset_structure (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hT hu hpos hres
+  have hB' : (d (x0+n)).val = (T / m) * p := hB
+  obtain ⟨t, ht⟩ := hmT
+  have htpos : 0 < t := by
+    by_contra h0
+    have h0' : t = 0 := Nat.eq_zero_of_not_pos h0
+    rw [h0', mul_zero] at ht
+    omega
+  have hmpos : 0 < m := Nat.div_pos (Nat.le_of_dvd (by omega) (Nat.gcd_dvd_right _ _))
+    (Nat.gcd_pos_of_pos_right _ (by omega))
+  have hTm : T / m = t := by rw [ht]; exact Nat.mul_div_right t hmpos
+  have key : t * (p * P) = t * (m * S1) := by
+    calc t * (p * P) = (t * p) * P := by ring
+      _ = ((T / m) * p) * P := by rw [hTm]
+      _ = (d (x0+n)).val * P := by rw [← hB']
+      _ = T * S1 := hGn
+      _ = (m * t) * S1 := by rw [ht]
+      _ = t * (m * S1) := by ring
+  exact Nat.eq_of_mul_eq_mul_left htpos key
+
+/-- **The reduced reset modulus divides the product of the excursion divisors.**  Immediate
+from `reset_scaled_identity` and `p ⊥ m'`. -/
+theorem reduced_modulus_dvd_divisor_product (hu : 0 < u) (hT : 0 < T)
+    (hper : ∀ n, d (n+T) = d n)
+    (haff : ∀ n, sequence R u (N+n+T) = sequence R u (N+n) + (d n).val)
+    {x0 n : ℕ} (hflat : (d x0).val = 0)
+    (hlanes : ∀ j, j < n → (∃ g, 2 ≤ g ∧
+        ∀ i, (sequence R u (N+(x0+j)+i*T)).gcd (N+(x0+j)+i*T+2) = g) ∨
+      (∀ i, (sequence R u (N+(x0+j)+i*T)).gcd (N+(x0+j)+i*T+2) = 1))
+    (hres : T * sequence R u (N+(x0+n)) = (d (x0+n)).val * (N+(x0+n)+2))
+    (hpos : 0 < (d (x0+n)).val) :
+    (N+(x0+n)+2) / ((sequence R u (N+(x0+n))).gcd (N+(x0+n)+2)) ∣
+      (Finset.range n).prod (fun i =>
+        (sequence R u (N+(x0+i))).gcd (N+(x0+i)+2)) := by
+  set g := (sequence R u (N+(x0+n))).gcd (N+(x0+n)+2)
+  set p := sequence R u (N+(x0+n)) / g
+  set m := (N+(x0+n)+2) / g
+  have hid := reset_scaled_identity (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hu hT hper haff
+    hflat hlanes hres hpos
+  obtain ⟨hcop, _, _, _⟩ := reset_structure (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hT hu hpos hres
+  have hm : m ∣ p * ((Finset.range n).prod (fun i =>
+      (sequence R u (N+(x0+i))).gcd (N+(x0+i)+2))) :=
+    ⟨(Finset.range n).sum (fun i =>
+      if (sequence R u (N+(x0+i))).gcd (N+(x0+i)+2) = 1 then
+        (Finset.range i).prod (fun j =>
+          (sequence R u (N+(x0+j))).gcd (N+(x0+j)+2))
+      else 0), hid⟩
+  have hcop2 : Nat.Coprime m p := by rw [Nat.Coprime, Nat.gcd_comm]; exact hcop
+  exact Nat.Coprime.dvd_of_dvd_mul_left hcop2 hm
+
 end A262922.ResetLag
 
 namespace OMA.R_oeis_a262922_R1_H2_R1_H2_R2
