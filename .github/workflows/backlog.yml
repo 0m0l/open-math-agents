@@ -55,9 +55,57 @@ jobs:
             echo "::error title=Rented runner::only a schedule, a dispatch or a push on refs/heads/main of lefttosolve2/open-math-agents runs here (this run: $EVENT on $REF of $REPOSITORY): stopped"; exit 1
           fi
           echo "rented runner: $EVENT on $REF of $REPOSITORY"
+      # Pre-checkout standby gate (scheduled runs only; fail-open):
+      # This workflow fires every 20 minutes (72x/day) so a standby can take over seamlessly, so ~66 runs/day only
+      # verify another merger has >75 min left and exit immediately. Checking before actions/checkout@v4 avoids ~66
+      # full 150k+ file checkouts/day (~164 s each seen 13 Dec) against a gitmon-throttled repository. Any API error,
+      # manual dispatch, restart push, or active tools/merger_takeover falls through to the full checkout and
+      # tools/merger_loop.sh unchanged.
+      - name: Pre-checkout standby check
+        id: preflight
+        if: ${{ github.event_name == 'schedule' && inputs.writer_database_preflight != true }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -u
+          needed=true
+          if runs=$(timeout 30 gh api "repos/$REPO/actions/workflows/backlog.yml/runs?status=in_progress&per_page=30" \
+              --jq '.workflow_runs[] | [.id, (.run_started_at // .created_at)] | @tsv' 2>/dev/null) && [[ -n "$runs" ]]; then
+            MINE=$(awk -F'\t' -v me="$GITHUB_RUN_ID" '$1 == me {print $2}' <<< "$runs")
+            MINE=${MINE:-$(date -u +%FT%TZ)}
+            OLDEST=$(awk -F'\t' -v me="$GITHUB_RUN_ID" '$1 != me' <<< "$runs" | sort -t$'\t' -k2 | head -n 1)
+            if [[ -n "$OLDEST" ]]; then
+              OSTART=$(printf '%s' "$OLDEST" | cut -f2)
+              if [[ "$OSTART" < "$MINE" || "$OSTART" == "$MINE" ]]; then
+                OEP=$(date -u -d "$OSTART" +%s 2>/dev/null || echo "")
+                MEP=$(date -u -d "$MINE" +%s 2>/dev/null || echo "")
+                NOW=$(date -u +%s)
+                if [[ "$OEP" =~ ^[0-9]+$ && "$MEP" =~ ^[0-9]+$ ]]; then
+                  LEFT=$(( OEP + 19500 + 300 - NOW ))
+                  OTHERS=$(awk -F'\t' -v me="$GITHUB_RUN_ID" -v o="$OSTART" -v m="$MINE" '$1 != me && $2 > o && $2 < m' <<< "$runs" | wc -l)
+                  # Read tools/merger_takeover (11 bytes) so an operator-requested takeover is never skipped here.
+                  # Fail-open: only skip checkout if BOTH API calls succeed; any read error falls through to merger_loop.sh.
+                  if TKO_RAW=$(timeout 15 gh api -H "Accept: application/vnd.github.raw+json" "repos/$REPO/contents/tools/merger_takeover?ref=main" 2>/dev/null); then
+                    TKO=$(printf '%s' "$TKO_RAW" | tr -cd '0-9')
+                    if [[ -n "$TKO" && "$OEP" -lt "$TKO" && "$MEP" -ge "$TKO" && "$OTHERS" -eq 0 ]]; then
+                      LEFT=1
+                    fi
+                    if (( OTHERS > 0 || LEFT > 4500 )); then
+                      echo "merger preflight: another merger is running (${LEFT}s left, $OTHERS on standby): skipping checkout"
+                      needed=false
+                    fi
+                  fi
+                fi
+              fi
+            fi
+          fi
+          echo "needed=$needed" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
+        if: ${{ steps.preflight.outputs.needed != 'false' }}
         with: { ref: main, path: base }
       - name: Verdicts and backlog, in a loop
+        if: ${{ steps.preflight.outputs.needed != 'false' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
@@ -87,6 +135,6 @@ jobs:
             bash base/tools/merger_loop.sh
           fi
       - name: Upload merger_out.txt
-        if: always()
+        if: always() && steps.preflight.outputs.needed != 'false'
         uses: actions/upload-artifact@v4
         with: { name: "merger_out-${{ github.run_id }}-${{ github.run_attempt }}", path: "${{ github.workspace }}/merger_out.txt", retention-days: 7, if-no-files-found: ignore }

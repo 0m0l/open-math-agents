@@ -68,10 +68,11 @@ Finding the pull request that added a file walks main's history. Successful hist
 commit are reused across candidates in one sweep. Build the changed-path index once in --base to make it fast: git commit-graph write --reachable --changed-paths
 
 Exit status 1 when a run stopped early (listing failed, rate limited, hold list unreadable); 0 otherwise, including
-a stop at --limit.
+a stop at --limit or --run-seconds (soft wall-clock budget).
 
 Usage: REPO=owner/name python3 -I tools/sweep_dead.py --base <checkout of main> [--ref HEAD] [--apply] [--limit 200]
        [--no-comment] [--max-pages N] [--newest-first] [--thorough] [--source auto|git|api] [--closed-cache FILE]
+       [--cursor FILE] [--run-seconds S]
 """
 import argparse
 from functools import lru_cache
@@ -91,6 +92,18 @@ CHUNK = 400            # heads fetched per git fetch (tools/batch_check.sh fetch
 META_BATCH = 50        # pull requests per GraphQL metadata read
 META_REST_MAX = 200    # REST reads per run for pull requests GraphQL did not answer
 LIVE_TTL = 60.0        # seconds a live main read serves the file reads (main_still_agrees always reads it afresh)
+RUN_SECONDS = 0        # default --run-seconds (0: unlimited; RUN_SECONDS env overrides in scheduled workflows)
+# Distinguishes permanent missing/force-pushed refs (safe to bisect in fetch_oids) from GitHub load/throttle errors
+# (HTTP 429/502/503/504, gitmon, timeouts, transport EOF), where bisecting into 400 individual fetches amplifies load.
+GIT_MISSING_REF_RE = re.compile(
+    r"not our ref|couldn't find remote ref|no such ref|invalid refspec|unadvertised object|want [0-9a-f]{40} not valid",
+    re.I,
+)
+GIT_THROTTLE_RE = re.compile(
+    r"\b(?:429|502|503|504)\b|gitmon|rate.?limit|too many requests|heavy server load|timed out"
+    r"|unable to access|failed to connect|the remote end hung up|early eof|rpc failed",
+    re.I,
+)
 PATH_RE = re.compile(r"(proofs|reductions|statements)/[A-Za-z0-9_.'\-]+\.lean")
 ID_RE = re.compile(r"[A-Za-z0-9_.'\-]+")
 HOLD_LABELS = {"needs-human-review", "filed-early-reopened"}   # the second: reopened by the owner (12 Dec)
@@ -358,14 +371,23 @@ GIT = {}
 STATUS = {"A": "added", "M": "modified", "D": "removed", "T": "changed"}
 
 
-def git_run(base, *args, inp=None, timeout=300, lazy=True):
-    """git in base, bytes in and out; None on a failure or a timeout. lazy=False: no on-demand fetch (no_lazy_env)."""
+def git_run_result(base, *args, inp=None, timeout=300, lazy=True):
+    """git in base, returning (stdout_bytes_or_None, stderr_text). lazy=False: no on-demand fetch (no_lazy_env)."""
     try:
         r = subprocess.run(["git", *NO_GC, "-C", base, *args], input=inp, capture_output=True, timeout=timeout,
                            env=None if lazy else no_lazy_env())
-    except (subprocess.TimeoutExpired, OSError):
-        return None
-    return r.stdout if r.returncode == 0 else None
+    except subprocess.TimeoutExpired:
+        return None, "git command timed out"
+    except OSError as e:
+        return None, str(e)
+    if r.returncode == 0:
+        return r.stdout, ""
+    return None, (r.stderr or b"").decode("utf-8", "replace")
+
+
+def git_run(base, *args, inp=None, timeout=300, lazy=True):
+    """git in base, bytes in and out; None on a failure or a timeout. lazy=False: no on-demand fetch (no_lazy_env)."""
+    return git_run_result(base, *args, inp=inp, timeout=timeout, lazy=lazy)[0]
 
 
 def git_retry(base, *args, inp=None, timeout=300, tries=3):
@@ -488,20 +510,52 @@ def drop_head_refs(base):
 
 
 def fetch_oids(repo, opts, remote, oids, prefix=None):
-    """Fetch objects by id (each under prefix<id> when prefix is given). One id the server no longer serves (a head
-    force-pushed since the listing) fails the whole fetch: then in parts of 50, then one by one for a part that still
-    fails. A missing object is the caller's doubt."""
+    """Fetch objects by id (each under prefix<id> when prefix is given).
+
+    One id the server no longer serves (a head force-pushed since the listing) fails the whole fetch: then bisect in
+    parts of 50, then one by one for a part that still fails. However, when the server is throttling or timing out
+    (HTTP 429/502/503/504, gitmon, timeout, transport EOF), bisecting would turn 1 failed 400-OID fetch into 411
+    sequential fetches and guarantee a job timeout — so stop immediately and record GIT["throttled"] instead.
+    A missing object is the caller's doubt."""
     def fetch(part, tries):
-        specs = "".join((f"+{o}:{prefix}{o}" if prefix else o) + "\n" for o in part)
-        return git_retry(repo, "fetch", "-q", "--no-tags", "--no-write-fetch-head", *opts, "--stdin", remote,
-                         inp=specs.encode(), timeout=600, tries=tries) is not None
-    if not oids or fetch(oids, 3) or len(oids) == 1:
+        specs = "".join((f"+{o}:{prefix}{o}" if prefix else o) + "\n" for o in part).encode()
+        last_err = ""
+        for attempt in range(tries):
+            if attempt:
+                time.sleep(2 ** attempt)
+            out, err = git_run_result(repo, "fetch", "-q", "--no-tags", "--no-write-fetch-head", *opts, "--stdin",
+                                      remote, inp=specs, timeout=600)
+            if out is not None:
+                return "ok"
+            last_err = err
+            # A missing/force-pushed ref is permanent for this batch: skip redundant retries and bisect directly.
+            if GIT_MISSING_REF_RE.search(err) and not GIT_THROTTLE_RE.search(err):
+                return "missing"
+        if GIT_THROTTLE_RE.search(last_err):
+            GIT["throttled"] = last_err.strip().splitlines()[-1][:200] if last_err.strip() else "git fetch throttled"
+            return "throttled"
+        return "other"
+
+    GIT.pop("throttled", None)
+    if not oids:
+        return
+    status = fetch(oids, 3)
+    if status in ("ok", "throttled") or len(oids) == 1:
+        return
+    if len(oids) <= 50:
+        for oid in oids:
+            if fetch([oid], 1) == "throttled":
+                return
         return
     for i in range(0, len(oids), 50):
         part = oids[i:i + 50]
-        if not fetch(part, 1) and len(part) > 1:
+        sub = fetch(part, 1)
+        if sub == "throttled":
+            return
+        if sub != "ok" and len(part) > 1:
             for oid in part:
-                fetch([oid], 1)
+                if fetch([oid], 1) == "throttled":
+                    return
 
 
 def git_files(sha):
@@ -639,6 +693,43 @@ def write_cache(path, known):
         os.replace(tmp, path)
     except OSError as e:
         print(f"closed cache not written: {e}", file=sys.stderr)
+
+
+def read_cursor(path):
+    """The last pull request number fully decided by an earlier run (0 when absent or unreadable)."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                m = re.fullmatch(r"([1-9][0-9]*)", line.strip())
+                if m:
+                    return int(m.group(1))
+    except OSError:
+        pass
+    return 0
+
+
+def write_cursor(path, n):
+    tmp = path + ".tmp"
+    try:
+        with open(tmp, "w", encoding="utf-8") as f:
+            f.write(f"{int(n)}\n")
+        os.replace(tmp, path)
+    except OSError as e:
+        print(f"cursor not written: {e}", file=sys.stderr)
+
+
+def resume_order(rows, cursor, newest_first=False):
+    """Reorder rows to resume strictly past cursor, then wrap around so every pull request is still visited."""
+    if not cursor:
+        return rows
+    if newest_first:
+        return [r for r in rows if r["number"] < cursor] + [r for r in rows if r["number"] >= cursor]
+    return [r for r in rows if r["number"] > cursor] + [r for r in rows if r["number"] <= cursor]
+
+
+def time_exceeded(run):
+    deadline = run.get("deadline") or 0.0
+    return bool(deadline and time.monotonic() >= deadline)
 
 
 # The same comparison from git when --base can reach the live main: one fetch of main, then local reads. GitHub's
@@ -1027,6 +1118,11 @@ def main(argv=None):
                     "api (GitHub's REST API), auto (git when --base's origin answers, default)")
     ap.add_argument("--closed-cache", help="file of pull requests known closed (\"pr<TAB>head\" rows), read and "
                     "updated: the git source does not read them again while their head is unchanged")
+    ap.add_argument("--cursor", help="file of the last pull request number fully decided, read and updated: the next "
+                    "--source git run resumes past it (wrapping around) instead of restarting at the oldest pull request")
+    ap.add_argument("--run-seconds", type=int, default=int(os.environ.get("RUN_SECONDS") or RUN_SECONDS),
+                    help="soft wall-clock budget in seconds (0: unlimited; default RUN_SECONDS env or 0); stops cleanly "
+                    "before starting a new chunk or close so caches, cursor and report are saved")
     a = ap.parse_args(argv)
     _cached_history_read.cache_clear()
     _main_delta.clear()
@@ -1070,7 +1166,11 @@ def main(argv=None):
     GIT["on"] = heads is not None
     if GIT["on"]:
         GIT.pop("no_ls_remote", None)
-    run = {"a": a, "ref": refsha, "counts": {}, "closed": 0, "known": {}, "seen_closed": {}}
+    run = {
+        "a": a, "ref": refsha, "counts": {}, "closed": 0, "known": {}, "seen_closed": {},
+        "cursor": read_cursor(a.cursor) if a.cursor else 0,
+        "deadline": (time.monotonic() + a.run_seconds) if a.run_seconds > 0 else 0.0,
+    }
     if a.closed_cache:
         run["known"] = read_cache(a.closed_cache)
     STOP.clear()
@@ -1086,6 +1186,7 @@ def main(argv=None):
     else:
         sweep_api(run, on_main)
     save_cache(run)
+    save_cursor(run)
     counts = run["counts"]
     if run.get("early"):
         return counts
@@ -1182,6 +1283,9 @@ def sweep_api(run, on_main):
             break
         if at_limit(run):
             break
+        if time_exceeded(run):
+            counts["stopped: time bound reached"] = 1
+            break
         decision, path, reason = judged(pr, on_main, a.base, run["ref"], a.thorough)
         if not settle(run, pr, decision, path, reason):
             break
@@ -1204,11 +1308,19 @@ def sweep_git(run, on_main, heads):
             counts["excluded: known closed"] = counts.get("excluded: known closed", 0) + 1
         else:
             rows.append({"number": n, "head": {"sha": heads[n]}, "meta": False})
+    rows = resume_order(rows, run.get("cursor", 0), a.newest_first)
     if a.max_pages:
         rows = rows[:a.max_pages * 100]
     for i in range(0, len(rows), CHUNK):
+        if time_exceeded(run):
+            counts["stopped: time bound reached"] = 1
+            break
+        GIT.pop("throttled", None)
+        chunk = rows[i:i + CHUNK]
         try:
-            going = sweep_chunk(run, on_main, rows[i:i + CHUNK])
+            going = sweep_chunk(run, on_main, chunk)
+            if going and chunk:
+                run["cursor"] = chunk[-1]["number"]
         except RateLimited as e:   # live main read through the API (ls-remote failing) outside judge(): a clean stop
             print(f"stopped: {e.args[0]}", file=sys.stderr)
             counts["stopped: rate limited"], going = 1, False
@@ -1217,6 +1329,7 @@ def sweep_git(run, on_main, heads):
             counts["stopped: main could not be read"], going = 1, False
         finally:
             save_cache(run)   # after every chunk: a cancelled or stopped run keeps what it learned
+            save_cursor(run)
         if not going:
             return
 
@@ -1228,11 +1341,27 @@ def save_cache(run):
         run["saved"] = len(run["seen_closed"])
 
 
+def save_cursor(run):
+    path = run["a"].cursor
+    cur = run.get("cursor", 0)
+    if path and cur and (cur != run.get("saved_cursor", -1) or not os.path.exists(path)):
+        write_cursor(path, cur)
+        run["saved_cursor"] = cur
+
+
 def sweep_chunk(run, on_main, prs):
     """One chunk of git-listed pull requests; False when the run stops."""
     a, ref, counts, base = run["a"], run["ref"], run["counts"], run["a"].base
-    def emit(pr, *verdict):   # the --limit stop comes before the next pull request is reported, as in sweep_api()
-        return not at_limit(run) and settle(run, pr, *verdict)
+    def emit(pr, *verdict, advance=False):   # the --limit and --run-seconds stops come before the next pull request is reported
+        if at_limit(run):
+            return False
+        if time_exceeded(run):
+            counts["stopped: time bound reached"] = 1
+            return False
+        ok = settle(run, pr, *verdict)
+        if ok and advance:
+            run["cursor"] = pr["number"]
+        return ok
     todo = []
     for pr in prs:
         if pr["number"] in HELD:
@@ -1243,6 +1372,10 @@ def sweep_chunk(run, on_main, prs):
     if todo and not a.thorough:
         # the head commit's subject ("proof: <id>") stands for the title: read for every head, commits only
         subjects = head_subjects(base, [pr["head"]["sha"] for pr in todo])
+        if GIT.get("throttled"):
+            print(f"listing stopped: head commit fetch throttled ({GIT['throttled']})", file=sys.stderr)
+            counts["stopped: git fetch throttled"] = 1
+            return False
         if not subjects:
             print("listing stopped: head commits could not be fetched", file=sys.stderr)
             counts["stopped: git fetch failed"] = 1
@@ -1258,7 +1391,12 @@ def sweep_chunk(run, on_main, prs):
     if not todo:
         return True
     shas = [pr["head"]["sha"] for pr in todo]
-    if not fetch_heads(base, shas) and not any(have_commit(base, h) for h in shas):
+    ok_heads = fetch_heads(base, shas)
+    if GIT.get("throttled"):
+        print(f"listing stopped: head fetch throttled ({GIT['throttled']})", file=sys.stderr)
+        counts["stopped: git fetch throttled"] = 1
+        return False
+    if not ok_heads and not any(have_commit(base, h) for h in shas):
         print("listing stopped: heads could not be fetched", file=sys.stderr)
         counts["stopped: git fetch failed"] = 1
         return False
@@ -1301,7 +1439,7 @@ def sweep_chunk(run, on_main, prs):
         else:
             verdict = meta_verdict(meta) or ("dead", path, reason)
             pr = {**meta, "number": n}
-        if not emit(pr, *verdict):
+        if not emit(pr, *verdict, advance=True):
             return False
     return True
 
@@ -1312,8 +1450,10 @@ def tsv(x):
 
 
 def failed(counts):
-    """A run that stopped early (listing, rate limit, hold list) is a failure for cron; the --limit stop is not."""
-    return bool(counts.get("closed?")) or any(k.startswith("stopped") and k != "stopped at limit" for k in counts)
+    """A run that stopped early (listing, rate limit, hold list) is a failure for cron; --limit and --run-seconds are not."""
+    return bool(counts.get("closed?")) or any(
+        k.startswith("stopped") and k not in ("stopped at limit", "stopped: time bound reached") for k in counts
+    )
 
 
 if __name__ == "__main__":

@@ -31,8 +31,17 @@ jobs:
   analyze:
     name: Analyze (javascript-typescript)
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
+      # Exclude the 150k+ Lean proof/statement/reduction trees that CodeQL JS/TS never scans.
       - uses: actions/checkout@v6
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/proofs/
+            !/statements/
+            !/reductions/
       - uses: github/codeql-action/init@v4
         with:
           languages: javascript-typescript

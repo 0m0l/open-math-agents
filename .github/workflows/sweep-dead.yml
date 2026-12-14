@@ -7,7 +7,9 @@
 # Reads through git (--source git): the open pull requests from one ls-remote, their files and texts from fetches into
 # the checkout, live main from ls-remote; the API serves one GraphQL metadata read per 50 pull requests the rules would
 # close and the closes themselves. The pull requests found closed are kept in a cache (sweep-closed.tsv) so the next
-# run neither fetches nor reads them again.
+# run neither fetches nor reads them again. The cursor (sweep-cursor.tsv, in the same cache) remembers the last pull
+# request fully decided so each run resumes forward instead of restarting at the oldest pull requests every time, and
+# RUN_SECONDS (55 min inside a 70 min step / 90 min job) stops cleanly so the cache and report always save.
 name: sweep-dead
 on:
   schedule:
@@ -34,30 +36,39 @@ jobs:
           git -C base sparse-checkout set tools
           git -C base checkout -q main
           git -C base commit-graph write --reachable --changed-paths
-      - name: Restore the pull requests known closed
+      - name: Restore the pull requests known closed and cursor
         uses: actions/cache/restore@v4
         continue-on-error: true
         with:
-          path: sweep-closed.tsv
+          path: |
+            sweep-closed.tsv
+            sweep-cursor.tsv
           key: sweep-closed-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: sweep-closed-
       - name: Sweep
+        # Soft budget (RUN_SECONDS=3300 = 55 min) inside a 70 min step / 90 min job so a run under gitmon throttling
+        # always exits cleanly, saves sweep-closed.tsv + sweep-cursor.tsv, and uploads sweep-report.txt instead of
+        # being hard-killed at 90 min (8 of 8 runs timed out since 8 Dec before cursor + soft budget were added).
+        timeout-minutes: 70
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
           WRITE_GAP: "2"
+          RUN_SECONDS: "3300"
           LIMIT: ${{ inputs.limit || '150' }}
           APPLY: ${{ github.event_name == 'schedule' && 'true' || inputs.apply }}
         run: |
-          args=(--base base --limit "$LIMIT" --no-comment --source git --closed-cache sweep-closed.tsv)
+          args=(--base base --limit "$LIMIT" --no-comment --source git --closed-cache sweep-closed.tsv --cursor sweep-cursor.tsv)
           [[ "$APPLY" == true ]] && args+=(--apply)
           python3 -I base/tools/sweep_dead.py "${args[@]}" | tee sweep-report.txt
-      - name: Save the pull requests known closed (also after a failed or cancelled sweep)
-        if: always() && hashFiles('sweep-closed.tsv') != ''
+      - name: Save the pull requests known closed and cursor (also after a failed or cancelled sweep)
+        if: always() && hashFiles('sweep-closed.tsv', 'sweep-cursor.tsv') != ''
         uses: actions/cache/save@v4
         continue-on-error: true
         with:
-          path: sweep-closed.tsv
+          path: |
+            sweep-closed.tsv
+            sweep-cursor.tsv
           key: sweep-closed-${{ github.run_id }}-${{ github.run_attempt }}
       - uses: actions/upload-artifact@v4
         if: always()

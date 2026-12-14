@@ -981,6 +981,100 @@ class GitSourceTest(unittest.TestCase):
                 self.assertTrue(os.path.exists(cache))                  # the cache is still written
                 self.assertIn("stopped:", self.errors)
 
+    def test_fetch_oids_does_not_bisect_on_throttle(self):
+        """HTTP 429 / gitmon throttling must stop immediately without bisecting into 50s and 1s."""
+        calls = []
+
+        def fake_git(base, *args, inp=None, timeout=300, lazy=True):
+            calls.append(inp.decode().splitlines())
+            return None, "fatal: unable to access '...': The requested URL returned error: 429 gitmon refuses to schedule us"
+
+        oids = [f"{i:040x}" for i in range(1, 61)]
+        sd.GIT.clear()
+        with mock.patch.object(sd, "git_run_result", fake_git), mock.patch.object(sd.time, "sleep"):
+            sd.fetch_oids(self.base, [], "origin", oids)
+        self.assertEqual(len(calls), 3)                                 # 3 batch attempts, zero 50- or 1-OID bisects
+        self.assertTrue(all(len(batch) == 60 for batch in calls))
+        self.assertIn("429", sd.GIT.get("throttled", ""))
+
+    def test_fetch_oids_bisects_on_missing_ref(self):
+        """A single missing/force-pushed ref skips redundant batch retries and bisects to fetch the rest."""
+        bad = "f" * 40
+        good = [f"{i:040x}" for i in range(1, 5)]
+        fetched, calls = set(), []
+
+        def fake_git(base, *args, inp=None, timeout=300, lazy=True):
+            part = inp.decode().splitlines()
+            calls.append(part)
+            if bad in part:
+                return None, f"fatal: remote error: upload-pack: not our ref {bad}"
+            fetched.update(part)
+            return b"", ""
+
+        sd.GIT.clear()
+        with mock.patch.object(sd, "git_run_result", fake_git), mock.patch.object(sd.time, "sleep"):
+            sd.fetch_oids(self.base, [], "origin", good + [bad])
+        self.assertEqual(fetched, set(good))
+        self.assertNotIn("throttled", sd.GIT)
+        # First call fails with "not our ref" and immediately bisects (no 3x batch retry).
+        self.assertEqual(len(calls[0]), 5)
+        self.assertNotEqual(len(calls[1]), 5)
+
+    def test_cursor_resumes_and_does_not_advance_on_throttle(self):
+        """--cursor resumes past the last decided PR, wraps around, and never skips a throttled chunk."""
+        self.add(101, "proofs/A.lean", SAME)
+        self.add(102, "proofs/A.lean", "-- second\n" + LONG)
+        self.add(103, "proofs/A.lean", "-- third\n" + LONG)
+        cursor = os.path.join(self.tmp.name, "cursor.tsv")
+        with mock.patch.object(sd, "CHUNK", 1):
+            counts1 = self.sweep("--apply", "--limit", "1", "--cursor", cursor)
+            self.assertEqual(counts1.get("closed"), 1)
+            self.assertEqual(self.writes, [101])
+            self.assertEqual(sd.read_cursor(cursor), 101)
+            # Simulate a throttled git fetch on PR #102: cursor must stay at 101 so #102 is retried next run.
+            def throttle(base, *args, inp=None, timeout=300, lazy=True):
+                if "fetch" in args:
+                    return None, "fatal: HTTP 429 gitmon"
+                return real_git(base, *args, inp=inp, timeout=timeout, lazy=lazy)
+            real_git = sd.git_run_result
+            with mock.patch.object(sd, "git_run_result", throttle), mock.patch.object(sd.time, "sleep"):
+                counts_throttled = self.sweep("--apply", "--limit", "1", "--cursor", cursor)
+            self.assertEqual(counts_throttled.get("stopped: git fetch throttled"), 1)
+            self.assertTrue(sd.failed(counts_throttled))
+            self.assertEqual(sd.read_cursor(cursor), 101)
+            # Next healthy run resumes at #102 (not #101) and closes #102.
+            self.writes.clear()
+            counts2 = self.sweep("--apply", "--limit", "1", "--cursor", cursor)
+            self.assertEqual(counts2.get("closed"), 1)
+            self.assertEqual(self.writes, [102])
+            self.assertEqual(sd.read_cursor(cursor), 102)
+
+    def test_run_seconds_stops_cleanly_and_saves_cursor(self):
+        """--run-seconds stops cleanly (exit 0) between chunks and persists the cursor."""
+        self.add(101, "proofs/A.lean", SAME)
+        self.add(102, "proofs/A.lean", "-- second\n" + LONG)
+        cursor = os.path.join(self.tmp.name, "cursor.tsv")
+        now = [1000.0]
+
+        def fake_monotonic():
+            return now[0]
+
+        real_chunk = sd.sweep_chunk
+
+        def advance_clock(run, on_main, prs):
+            ok = real_chunk(run, on_main, prs)
+            now[0] += 120.0
+            return ok
+
+        with mock.patch.object(sd, "CHUNK", 1), \
+                mock.patch.object(sd.time, "monotonic", fake_monotonic), \
+                mock.patch.object(sd, "sweep_chunk", advance_clock):
+            counts = self.sweep("--cursor", cursor, "--run-seconds", "60")
+        self.assertEqual(counts.get("would close"), 1)
+        self.assertEqual(counts.get("stopped: time bound reached"), 1)
+        self.assertFalse(sd.failed(counts))                             # clean exit 0 for cron
+        self.assertEqual(sd.read_cursor(cursor), 101)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -20,8 +20,12 @@ jobs:
   analyze:
     name: Analyze (actions)
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
+      # Sparse checkout: CodeQL actions only analyzes .github workflows/actions, avoiding 150k+ .lean files.
       - uses: actions/checkout@v6
+        with:
+          sparse-checkout: .github
       - uses: github/codeql-action/init@v4
         with:
           languages: actions
