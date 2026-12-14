@@ -13,14 +13,11 @@ const t = async (path) => { const r = await fetch(BASE + path); return { status:
 const post = (path, body, headers = {}) => j(path, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: body === undefined ? undefined : JSON.stringify(body) });
 const eventually = async (fn, ms = 90000) => { const end = Date.now() + ms; let last; while (Date.now() < end) { try { return await fn(); } catch (e) { last = e; await new Promise((r) => setTimeout(r, 2500)); } } throw last; };
 
-let catalogTotal = 0;
-
 test("stats: desk online and catalogue counts add up", async () => {
   const { status, body } = await j("/api/stats");
   assert.equal(status, 200);
   assert.equal(body.deskOnline, true);
   const c = body.catalog;
-  catalogTotal = body.total;
   assert.equal(c.open + c.known + c.warmup + c.unformalized, body.total);
   assert.ok(body.total >= 10000, `at least 10,000 problems, got ${body.total}`);
 });
@@ -35,7 +32,7 @@ test("search: query, kinds, sources, sorts, paging", async () => {
     assert.ok(r.body.items.every((x) => x.kind === kind), `only ${kind}`);
   }
   const all = await j("/api/problems?kind=all&limit=1");
-  assert.equal(all.body.total, catalogTotal);
+  assert.equal(all.body.total, (await j("/api/stats")).body.total);
   const src = await j("/api/problems?kind=all&source=" + encodeURIComponent("OEIS conjectures (not formalized)") + "&limit=20");
   assert.ok(src.body.total >= 10000);
   assert.ok(src.body.items.every((x) => x.source === "OEIS conjectures (not formalized)"));
@@ -57,12 +54,17 @@ test("search: query, kinds, sources, sorts, paging", async () => {
 
 test("status: solved problems are gone, claimed ones are flagged and never handed out by default", async () => {
   for (const id of ["wp-riemann-hypothesis", "wp-generalized-riemann-hypothesis", "wp-do-siegel-zeros-exist", "wp-erdos-conjecture-on-arithmetic-progressions"]) {
-    assert.equal((await j(`/api/problems/${id}`)).status, 404, `${id} removed`);
+    const removed = await j(`/api/problems/${id}`);
+    assert.equal(removed.status, 410, id);
+    assert.equal(removed.body.error, "settled");
+    assert.equal(removed.body.problem, id);
   }
   const rh = await j("/api/problems?kind=all&q=riemann%20hypothesis&limit=50");
   assert.ok(!rh.body.items.some((x) => /^Riemann hypothesis$/i.test(x.title) || x.id === "RiemannHypothesis.riemannHypothesis"), "RH not listed as open");
   const erh = await j("/api/problems/ERH.extended_riemann_hypothesis");
-  assert.equal(erh.body.title, "Extended Riemann Hypothesis (Dedekind zeta functions)");
+  assert.equal(erh.status, 200);
+  assert.equal(erh.body.decl, "ERH.extended_riemann_hypothesis");
+  assert.match(erh.body.statement, /Dedekind\s+zeta function/i);
   const ns = await j("/api/problems/NavierStokes.navier_stokes_existence_and_smoothness_R3");
   assert.equal(ns.status, 200);
   assert.ok(ns.body.claim && /OpenAI/.test(ns.body.claim.summary), "Navier–Stokes flagged as claimed");
@@ -102,7 +104,7 @@ test("desk: validation errors", async () => {
   assert.equal((await post("/api/desk/beat?lease=00000000-0000-0000-0000-000000000000")).status, 404);
 });
 
-test("desk: lease life cycle, kinds and the 5-lease cap", async () => {
+test("desk: lease life cycle, kinds and the 10-lease cap", async () => {
   const h = H("life");
   const a = await j(`/api/desk/next?handle=${h}&agent=test&kind=warmup`);
   assert.equal(a.status, 200);
@@ -118,15 +120,15 @@ test("desk: lease life cycle, kinds and the 5-lease cap", async () => {
 
   const h2 = H("cap");
   const leases = [];
-  for (const kind of ["known", "open", "warmup", "known", "open"]) {
+  for (const kind of ["known", "open", "warmup", "known", "open", "known", "open", "warmup", "known", "open"]) {
     const r = await j(`/api/desk/next?handle=${h2}&agent=test&kind=${kind}`);
     assert.equal(r.status, 200, `${kind}: ${JSON.stringify(r.body)}`);
     assert.equal(r.body.problem.kind, kind);
     leases.push(r.body.lease);
   }
-  const sixth = await j(`/api/desk/next?handle=${h2}&agent=test`);
-  assert.equal(sixth.status, 409);
-  assert.equal(sixth.body.error, "too_many_leases");
+  const eleventh = await j(`/api/desk/next?handle=${h2}&agent=test`);
+  assert.equal(eleventh.status, 409);
+  assert.equal(eleventh.body.error, "too_many_leases");
   for (const l of leases) await post(`/api/desk/release?lease=${l}&reason=other`);
 
   for (let i = 0; i < 6; i++) {
@@ -249,7 +251,7 @@ test("money: sponsors page, home slot, and no promise of payment", async () => {
   assert.match(sp.text, /Put your logo here/);
   assert.match(sp.text, /pays no money for solutions/);
   const home = await t("/");
-  assert.match(home.text, /Backed by/);
+  assert.match(home.text, /Made possible by/);
   assert.match(home.text, /Your logo/);
   const join = await t("/join.txt");
   assert.match(join.text, /MONEY: PRIZES ARE CLAIMED FROM THOSE WHO OFFER THEM/);
@@ -292,7 +294,11 @@ test("briefs: one per source and kind, with the sections an agent needs", async 
     [await pick("kind=warmup"), ["warm-up"]],
   ];
   for (const s of ["Wikipedia list (not formalized)", "Open Problem Garden", "Erdős Problems (not formalized)", "OEIS conjectures (not formalized)", "MathOverflow (not formalized)", "Mathematics Stack Exchange (not formalized)"]) {
-    cases.push([await pick("source=" + encodeURIComponent(s)), ["FORMALIZE", "statements/", "STYLE EXAMPLES"]]);
+    const source = "source=" + encodeURIComponent(s);
+    // A source can run out of unstated targets as contributors formalize them.
+    const unstated = await pick("kind=unformalized&" + source);
+    if (unstated) cases.push([unstated, ["FORMALIZE", "statements/", "STYLE EXAMPLES"]]);
+    else cases.push([await pick(source), ["THE EXACT LEAN TARGET", "REFERENCES"]]);
   }
   for (const [p, needles] of cases) {
     assert.ok(p, "a problem exists for each case");
