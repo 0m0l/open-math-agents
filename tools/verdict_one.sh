@@ -250,6 +250,7 @@ pull_request_gone() {
   grep -q 'HTTP 404' gone.err || return 1
   rm -f -- "$GONE_DIR/$PR"
 }
+REVIEW_TREE="" REVIEW_PENDING=""
 if ! read_pr 2> pr.err; then
   cat pr.err >&2
   if pull_request_gone; then echo "skip: pull request #$PR not found (deleted), nothing to report"; exit 0; fi
@@ -455,24 +456,53 @@ head_files() {
   local main
   [[ -r ${GITHUB_WORKSPACE:-}/base/.github/batch-head-routes ]] || return 1
   # Bounded, so a slow GitHub sends the review on to the merge ref instead of holding the slot.
-  timeout 30 git -C base fetch -q --atomic --no-tags --no-write-fetch-head --refmap= --depth 2 origin \
-    "+refs/pull/$PR/head:refs/oma/review/head" "+refs/heads/main:refs/oma/review/main" 2>/dev/null &&
-    [[ $(git -C base rev-parse --verify refs/oma/review/head) == "$HEAD_SHA" ]] &&
+  if ! timeout -k 5 30 git -C base fetch -q --atomic --no-tags --no-write-fetch-head --refmap= --depth 2 origin \
+      "+refs/pull/$PR/head:refs/oma/review/head" "+refs/heads/main:refs/oma/review/main" 2>/dev/null; then
+    HEAD_FETCH_FAILED=1
+    if declare -F tick >/dev/null; then tick headfetchfail; fi
+    return 1
+  fi
+  if declare -F tick >/dev/null; then tick headfetched; fi
+  [[ $(git -C base rev-parse --verify refs/oma/review/head) == "$HEAD_SHA" ]] &&
     main=$(git -C base rev-parse --verify refs/oma/review/main) || return 1
-  main_graph "$main" || return 1
+  if ! main_graph "$main"; then
+    if declare -F tick >/dev/null; then tick graphfail; fi
+    return 1
+  fi
+  if declare -F tick >/dev/null; then tick graphready; fi
   GIT_NO_LAZY_FETCH=1 python3 -I base/tools/batch_heads.py files base "$HEAD_GRAPH" "$main" "$PR" "$HEAD_SHA" > head-files.json || return 1
   mv head-files.json files.json && echo "$main" > mergebase.txt
 }
 slot_clean || :
-GITREF=0
+# Only after transport failure. A successful fetch with a moved head, a
+# conflicting diff or an incomplete ancestry keeps the normal merge route.
+projected_addition() {
+  local ROOT=${GITHUB_WORKSPACE:-} tree=${REVIEW_TREE:-} staged=0
+  [[ $HEAD_FETCH_FAILED == 1 && -n $ROOT && ${PWD##*/work_} =~ ^([1-9]|1[0-6])$ &&
+     ( -n $tree || -n ${REVIEW_PENDING:-} ) ]] &&
+    [[ $(step_read_mode "${PWD##*/work_}" merger-pr-reads) == use ]] || return 1
+  if [[ -z $tree ]]; then
+    tree=$(read_unhinted_addition) || return 1
+    staged=1
+  fi
+  python3 -I base/tools/review_patch.py --projection "$REPO" "$PR" "$HEAD_SHA" \
+    <<< "$tree" > projected-files.json || return 1
+  mv -- projected-files.json files.json || return 1
+  REVIEW_TREE=$tree
+  if (( staged )); then tick pathverified; fi
+  return 0
+}
+GITREF=0 REST_FILES=0 HEAD_FETCH_FAILED=0 PROJECTED_FILES=0
 if head_files; then
   tick headref; GITREF=1
+elif projected_addition; then
+  tick projectedfiles; PROJECTED_FILES=1
 elif [[ -n ${GITHUB_WORKSPACE:-} && -r "$GITHUB_WORKSPACE/base/.github/merger-rejected-diff" ]] &&
     PR="$PR" bash base/tools/rejected_diff.sh > files.json; then
   tick filteredrefs
 # Bounded like every other read before the filing-order path is published: while this fetch hangs (GitHub read
 # failures, 9 Dec), every later review waits for this one (tools/merger_turn.py).
-elif timeout -k 5 "${MERGE_REF_FETCH_TIMEOUT:-60}" git -C base fetch -q --depth 2 origin "refs/pull/$PR/merge" 2>/dev/null \
+elif timeout -k 5 "${MERGE_REF_FETCH_TIMEOUT:-60}" git -C base fetch -q --no-tags --depth 2 origin "refs/pull/$PR/merge" 2>/dev/null \
    && [ "$(git -C base rev-parse FETCH_HEAD^2 2>/dev/null)" = "$HEAD_SHA" ]; then
   git -C base diff --name-status FETCH_HEAD^1 FETCH_HEAD > names.txt
   python3 -I -c '
@@ -483,6 +513,7 @@ json.dump([{"filename": r[-1], "status": st.get(r[0][0], r[0])} for r in rows], 
   git -C base rev-parse FETCH_HEAD^1 > mergebase.txt   # main as GitHub merged it (parent shas kept: later fetches move FETCH_HEAD)
   GITREF=1
 else
+  REST_FILES=1
   gh_get "repos/$REPO/pulls/$PR/files" files.json '
     type == "array" and all(.[]; type == "object" and
     (.filename | type == "string") and (.status | type == "string"))'
@@ -730,18 +761,64 @@ writer_admission_mode() {
   esac
   printf "%s\n" "$mode"
 }
+# GitHub has already advertised this exact main. If the dispatcher's checkout
+# has it, transfer the delta locally. Do not follow a moved HEAD, share refs
+# or leave a dependency on objects a future base gc could drop. A busy
+# refresh, a stale dispatcher or a failed local transfer keeps the origin path.
+local_lint_main() (
+  local sha=$1 root=${GITHUB_WORKSPACE:-}
+  [[ $root == /* && $sha =~ ^[0-9a-f]{40}$ && -d $root/base/.git &&
+     -f $root/base.lock && ! base -ef $root/base && ${MERGER_LOCAL_LINT:-1} == 1 ]] || return 1
+  exec 7>> "$root/base.lock" || return 1
+  flock -s -n 7 &&
+    [[ $(git -C "$root/base" rev-parse --verify HEAD) == "$sha" ]] &&
+    timeout -k 1 6 git -C base fetch -q --no-tags --no-recurse-submodules --no-write-fetch-head \
+      --no-auto-maintenance --depth=1 "file://$root/base" "$sha" &&
+    git --no-lazy-fetch -C base cat-file -e "$sha^{commit}"
+)
 WRITER_ADMISSION=""
 if [ "$VERDICT" = "accepted" ]; then
+  # The files API can supply the diff even when we already fetched the head.
+  # Read only this immutable blob, never a worktree copy. On a failed read
+  # retry the review without first fetching a moving main or installing bytes.
+  if git --no-lazy-fetch -C base cat-file blob "$HEAD_SHA:$FPATH" > checked.lean 2>/dev/null; then
+    tick bloblocal
+  elif [[ ${PROJECTED_FILES:-0} == 1 && $MODE == new ]] &&
+      python3 -I base/tools/review_patch.py --projection "$REPO" "$PR" "$HEAD_SHA" "$FPATH" \
+        <<< "$REVIEW_TREE" > checked.lean; then
+    tick blobprojected
+  # A complete addition in the REST diff can be reused only when the
+  # existing metadata read independently pins this exact regular blob.
+  # A miss, including a partial write, goes through the pinned Contents read.
+  elif [[ $REST_FILES == 1 && $MODE == new && -n $REVIEW_TREE ]] &&
+      python3 -I base/tools/review_patch.py "$REPO" "$PR" "$HEAD_SHA" "$FPATH" \
+        <<< "$REVIEW_TREE" > checked.lean; then
+    tick blobpatch
+  else
+    tick blobapi
+    gh api "repos/$REPO/contents/$FPATH?ref=$HEAD_SHA" --jq .content > checked.b64
+    base64 -d < checked.b64 > checked.lean
+    tick blobready
+  fi
   WRITER_ADMISSION=$(writer_admission_mode) || WRITER_ADMISSION=""
   # main moves every few seconds (merges): lint against its latest statements, reductions and catalogue, so a proof of a
   # problem whose statement was merged minutes ago is not refused for a missing statement
   lint_base_ready=0; lint_main=""
-  if (( GITREF )) && read -r reviewed_main < mergebase.txt && [[ $reviewed_main =~ ^[0-9a-f]{40}$ ]] &&
-      [[ $(python3 -I base/tools/verify_writer_head.py --group refs/heads/main 2>/dev/null) == "$reviewed_main"$'\t'refs/heads/main ]]; then
-    lint_main=$reviewed_main
-    tick lintreuse
-  elif git -C base fetch -q --depth 1 origin main 2>/dev/null; then
+  # The files API fallback can also have the current main on disk.
+  # Use only an exact, successful live advertisement and a local commit.
+  # A previous merge ref's first parent alone cannot authorize reuse.
+  if { advertised=$(python3 -I base/tools/verify_writer_head.py --group refs/heads/main 2>/dev/null) ||
+       { declare -F verified_lint_main >/dev/null && advertised=$(verified_lint_main 2>/dev/null) && tick lintrefapi; }; } &&
+      candidate=${advertised%%$'\t'*} && [[ $candidate =~ ^[0-9a-f]{40}$ && $advertised == "$candidate"$'\t'refs/heads/main ]]; then
+    if git --no-lazy-fetch -C base cat-file -e "$candidate^{commit}" 2>/dev/null; then
+      lint_main=$candidate; tick lintreuse
+    elif local_lint_main "$candidate" 2>/dev/null; then
+      lint_main=$candidate; tick lintlocal
+    fi
+  fi
+  if [[ -z $lint_main ]] && git -C base fetch -q --no-tags --depth 1 origin main 2>/dev/null; then
     lint_main=$(git -C base rev-parse --verify 'FETCH_HEAD^{commit}') || lint_main=""
+    tick lintremote
   fi
   if [[ -n $lint_main ]]; then
     git -C base checkout -q "$lint_main" -- statements reductions data 2>/dev/null && lint_base_ready=1
@@ -756,11 +833,7 @@ if [ "$VERDICT" = "accepted" ]; then
       gh api "repos/$REPO/contents/$FPATH?ref=main" --jq .content | base64 -d > old.lean
     fi
   fi
-  if [ "$GITREF" = 1 ] && git -C base show "$HEAD_SHA:$FPATH" > checked.lean 2>/dev/null; then
-    cp checked.lean "base/$FPATH"
-  else
-    gh api "repos/$REPO/contents/$FPATH?ref=$HEAD_SHA" --jq .content | base64 -d > "base/$FPATH"
-  fi
+  cp checked.lean "base/$FPATH"
   if [ "$MODE" = replace ]; then
     read -r RES NEWLEN OLDLEN < <(python3 -I base/tools/prooflen.py old.lean "base/$FPATH")
     if [ "$RES" != shorter ]; then
@@ -840,6 +913,24 @@ case "$VERDICT" in
           if [[ -s "$HOLD" ]] && grep -qx "$PR" <(sed 's/#.*//; s/[^0-9]//g' "$HOLD"); then
             touch order_hold.flag; echo "held before merge"; exit 0
           fi
+        fi
+        # Waited behind an earlier review of the same file (12 Dec 13:30-15:24Z: 72 of 87 such reviews then ended
+        # "already on main", ~5 min later, after a group turn): read the file at the LIVE main now (one ls-remote, one
+        # contents read of that exact commit, App token through the gh wrapper) and decide it here when it is listed
+        # there. Any doubt (a read that fails, a 404, budget_low, a durable-writer offer, MERGER_POST_ORDER_ON_MAIN=0 or
+        # the control file $GITHUB_WORKSPACE/base/.github/merger-post-order-on-main saying "off"): the usual path.
+        post_ctl=""; read -r post_ctl 2>/dev/null < "${GITHUB_WORKSPACE:-.}/base/.github/merger-post-order-on-main" || :
+        if [[ $ORDER_RESULT == same && $OMA_ORDER_MODE != observe && ${MODE:-} == new && -z ${WRITER_ADMISSION:-} &&
+              ${MERGER_POST_ORDER_ON_MAIN:-1} == 1 && ${post_ctl,,} != off* && ! -e ${GITHUB_WORKSPACE:-.}/budget_low ]] &&
+           ! [[ ${OMA_DEDICATED_WRITER_STORE:-} == 1 && -n ${GITHUB_WORKSPACE:-} &&
+                ( -e $GITHUB_WORKSPACE/writer-has-claims || -e $GITHUB_WORKSPACE/writer-block-main ) ]] &&
+           post_live=$(timeout -k 1 15 git -C base ls-remote --refs --heads origin refs/heads/main 2>/dev/null | cut -f1) &&
+           [[ $post_live =~ ^[0-9a-f]{40}$ ]] &&
+           post_enc=$(jq -rn --arg p "$FPATH" '$p | split("/") | map(@uri) | join("/")') &&
+           post_path=$(timeout -k 1 20 bash -c 'gh "$@"' _ api "repos/$REPO/contents/$post_enc?ref=$post_live" --jq '.type + " " + .path' 2>/dev/null) &&
+           [[ $post_path == "file $FPATH" ]]; then
+          EARLY_ON_MAIN=1; lint_main=$post_live; tick postorderonmain
+          { printf 'none\n' > "$OMA_ORDER_TICKET.path.tmp" && mv -- "$OMA_ORDER_TICKET.path.tmp" "$OMA_ORDER_TICKET.path"; } || true
         fi
       elif [[ "$OMA_ORDER_MODE" = observe ]]; then tick orderunavailable
       else
@@ -932,7 +1023,7 @@ case "$VERDICT" in
       if [ -f base/tools/merge_by_git ] && [ -f base/tools/git_merge.sh ]; then
         tick premerge
         if (( ${EARLY_ON_MAIN:-0} )); then
-          GMRC=2; echo "already on main ($FPATH listed at $lint_main)" > git_merge.log; echo "git merge (2): already on main, seen before the file-order wait"
+          GMRC=2; echo "already on main ($FPATH listed at $lint_main)" > git_merge.log; echo "git merge (2): already on main, seen before the group turn"
         elif GM="$(gitmerge)"; then MERGED=1; MERGE_SHA="$GM"; echo "merged by git: $GM"; else GMRC=$?; echo "git merge ($GMRC): $(tail -c 300 git_merge.log)"; fi
       fi
       if [ "$GMRC" = 3 ]; then exit 1; fi  # The original review row stays available after a deferred grouped push.
@@ -979,7 +1070,7 @@ case "$VERDICT" in
           if [[ $HTTP_RC == 75 ]]; then exit 1; fi
           if [[ $HTTP_RC == 0 ]]; then
             # GitHub's REST answer can lag behind a GraphQL merge.
-            MERGE_SHA="$(git -C base fetch -q --depth 100 origin main 2>/dev/null && git -C base log -100 --format='%H %s' FETCH_HEAD | grep -m1 -E " \(#$PR\)\$" | cut -d' ' -f1 || true)"
+            MERGE_SHA="$(git -C base fetch -q --no-tags --depth 100 origin main 2>/dev/null && git -C base log -100 --format='%H %s' FETCH_HEAD | grep -m1 -E " \(#$PR\)\$" | cut -d' ' -f1 || true)"
             MERGED=1; break
           fi
         fi
@@ -1007,7 +1098,7 @@ case "$VERDICT" in
       # (1 Dec: >300 s and >700 MB even without blobs), so no pull request was ever recognised, and each try loaded GitHub.
       if [ "$MERGED" = 0 ] && [ "$GMRC" = 2 ]; then
         LANDED=""
-        if LMAIN=$(timeout 30 git -C base ls-remote origin refs/heads/main 2>/dev/null | cut -f1) &&
+        if LMAIN=$(timeout 30 git -C base ls-remote --heads origin refs/heads/main 2>/dev/null | cut -f1) &&
            [[ $LMAIN =~ ^[0-9a-f]{40}$ ]] && main_graph "$LMAIN"; then
           while IFS=$'\t' read -r LC LP LS; do
             [[ $LS == *" (#$PR)" ]] || continue

@@ -1,3 +1,4 @@
+import { solutionsById } from "@/lib/solvedrows";
 import type { Metadata } from "next";
 import Link from "@/components/Link";
 import Title from "@/components/Title";
@@ -17,7 +18,7 @@ import { points as scorePoints } from "@/lib/points";
 import { renderStatement } from "@/lib/render";
 import { texPlain } from "@/lib/texplain";
 import { jsonLd, breadcrumbList, problemDescription } from "@/lib/seocore";
-import { STEP_RE, stepSkeleton, parseStep, refutedReductions, stepOnRefutedBranch } from "@/lib/steps";
+import { STEP_RE, stepSkeleton, parseStep, snapshotRefutations, stepOnRefutedBranch } from "@/lib/steps";
 import { findStep, rootProblem } from "@/lib/stepinfo";
 import { SITE, REPO_URL } from "@/lib/site";
 import { ago } from "@/lib/time";
@@ -53,7 +54,7 @@ const evidenceLinks = (list: string[]) =>
 const VERB: Record<string, string> = { note: "left notes for the next agents", claim: "took it", release: "handed it back", submit: "sent a proof", accepted: "PROVED IT", rejected: "proof rejected", fault: "checker fault", reduced: "split it into steps", formalized: "stated it in Lean", shorter: "sent a shorter proof (now the shortest)" };
 
 /** Project direct children only. Each hypothesis page is the entry point to its own reductions. */
-function reductionList(target: string, steps: Step[], results: Map<string, Solved>, refuted: Set<string>, live: Map<string, number>): Reduction[] {
+function reductionList(target: string, steps: Step[], results: ReturnType<typeof solutionsById>, refuted: ReadonlySet<string>, live: Map<string, number>): Reduction[] {
   const byParent = new Map<string, Step[]>();
   const byReduction = new Map<string, Step[]>();
   for (const step of steps) {
@@ -129,8 +130,17 @@ export default async function ProblemPage({ params }: Props) {
   // database nothing beyond the shared, cached list of active ids.
   // Every database read below is capped and has a fallback (29 Nov): a read that threw or hung turned the whole page
   // into a 503 (the BSD event page, minutes before the event). A degraded page beats an error page.
-  const soft = <T,>(p: Promise<T>, fallback: T, ms = 10_000): Promise<T> =>
-    Promise.race([p.catch((e) => { console.error("problem page read", id, e); return fallback; }), new Promise<T>((r) => setTimeout(() => r(fallback), ms))]);
+  const soft = async <T,>(p: Promise<T>, fallback: T, ms = 10_000): Promise<T> => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      return await Promise.race([
+        p.catch((e) => { console.error("problem page read", id, e); return fallback; }),
+        new Promise<T>((resolve) => { timer = setTimeout(() => resolve(fallback), ms); }),
+      ]);
+    } finally {
+      clearTimeout(timer);
+    }
+  };
   const touched = isStep || (await soft(getActiveIds(), new Set<string>([id]))).has(id);
   // A step page is rendered whenever the step exists, from the database or else from the merged reduction file
   // (lib/stepinfo.ts): a slow or failed database read no longer turns a published link into a 404.
@@ -147,9 +157,9 @@ export default async function ProblemPage({ params }: Props) {
   // Before a problem had a Lean statement, what an agent sent was the statement itself, not a proof.
   const firstFormalized = events.filter((e) => e.kind === "formalized").map((e) => e.created_at).sort()[0];
   const statementPhase = (at: string) => (p?.kind === "unformalized" || !!firstFormalized) && (!firstFormalized || at < firstFormalized);
-  const results = new Map(solvedAll.map((s) => [s.problem_id, s]));
+  const results = solutionsById(solvedAll);
   const solution = results.get(id);
-  const refuted = refutedReductions(solvedAll);
+  const refuted = snapshotRefutations(solvedAll);
   const blocked = isStep && (found?.step?.refuted || found?.step?.blocked || stepOnRefutedBranch(id, refuted));
   const actionable = !solution && !blocked;
   const agents = live.get(id) ?? 0;

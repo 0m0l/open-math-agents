@@ -17,16 +17,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_322734.main := by
     decide
   · rintro k ⟨hk, c, hc⟩
     by_contra hlt
-    have hk12 : k = 1 ∨ k = 2 := by omega
     unfold majorityColouring at hc
-    rcases hk12 with rfl | rfl
-      <;> revert hc c <;> decide
+    interval_cases k <;> revert hc c <;> decide
   · unfold majorityColouring
     decide
   · rintro k ⟨hk, c, hc⟩
     by_contra hlt
-    have hk1 : k = 1 := by omega
     unfold majorityColouring at hc
-    subst hk1
-    revert hc c
-    decide
+    interval_cases k <;> revert hc c <;> decide
+
