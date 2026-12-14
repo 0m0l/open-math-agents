@@ -13,7 +13,8 @@ For the two larger primes we check the resulting progressions directly.
 For 200723 we split the cofactor at its largest divisor u at most 51.
 If the quotient is prime q, then q divides 2^(200723*u-1)-1 and belongs
 to a progression. We bound their common divisors by taking gcds with
-products of consecutive terms. Otherwise the least prime divisor of the
+products of progression terms, skipping indices divisible by 3, 5 or 7
+where the window starts at a multiple of 105. Otherwise the least prime divisor of the
 quotient gives a small divisor of the cofactor. Its order at base 2
 further restricts the progression of possible pseudoprimes.
 -/
@@ -504,11 +505,11 @@ theorem divblocks (m d c w l i : ℕ) (hi : i < 2^(l+(w+7))) (hc : m+i*d ∣ c) 
       rw [he] at ht
       exact dvd_mul_of_dvd_right ht _
 
-def good (m d c g n : ℕ) := ∀ i < n, m + i*d ∣ c → m + i*d ∣ g
+def good (m d c g n : ℕ) := ∀ i < n, (m+i*d).Prime → m + i*d ∣ c → m + i*d ∣ g
 
 theorem branch {m d c g w l : ℕ}
     (h : Nat.mod g (Nat.gcd (blocks m d c w l) c) = 0) : good m d c g (2^(l+(w+7))) := by
-  exact fun i hi hc => (Nat.dvd_gcd (divblocks m d c w l i hi hc) hc).trans
+  exact fun i hi _ hc => (Nat.dvd_gcd (divblocks m d c w l i hi hc) hc).trans
     (Nat.dvd_of_mod_eq_zero h)
 
 theorem extend {m d c g a b : ℕ} (hl : good m d c g a) (hr : good (m + a*d) d c g b) :
@@ -528,6 +529,180 @@ theorem overlap {m d c g a b k : ℕ} (hl : good m d c g a) (hr : good (m + k*d)
   · have hs := hr (i-k) (by omega)
     rw [add_assoc, ← Nat.add_mul, Nat.add_sub_of_le (by omega)] at hs
     exact hs
+
+-- Start each window at a multiple of 3, 5 and 7. Of the 105 indices,
+-- only 48 can yield primes. Pair them by reflection in the window.
+def wheelPoly (x y : ℕ) : ℕ :=
+  (Nat.mul (Nat.mul (Nat.mul (Nat.mul (Nat.add x (Nat.mul 104 y)) (Nat.mul (Nat.add x (Nat.mul 206 y)) (Nat.add x (Nat.mul 404 y)))) (Nat.mul (Nat.add x (Nat.mul 776 y)) (Nat.mul (Nat.add x (Nat.mul 1034 y)) (Nat.add x (Nat.mul 1196 y))))) (Nat.mul (Nat.mul (Nat.add x (Nat.mul 1424 y)) (Nat.mul (Nat.add x (Nat.mul 1496 y)) (Nat.add x (Nat.mul 1634 y)))) (Nat.mul (Nat.add x (Nat.mul 1826 y)) (Nat.mul (Nat.add x (Nat.mul 1886 y)) (Nat.add x (Nat.mul 2054 y)))))) (Nat.mul (Nat.mul (Nat.mul (Nat.add x (Nat.mul 2204 y)) (Nat.mul (Nat.add x (Nat.mul 2294 y)) (Nat.add x (Nat.mul 2336 y)))) (Nat.mul (Nat.add x (Nat.mul 2414 y)) (Nat.mul (Nat.add x (Nat.mul 2516 y)) (Nat.add x (Nat.mul 2546 y))))) (Nat.mul (Nat.mul (Nat.add x (Nat.mul 2624 y)) (Nat.mul (Nat.add x (Nat.mul 2666 y)) (Nat.add x (Nat.mul 2684 y)))) (Nat.mul (Nat.add x (Nat.mul 2714 y)) (Nat.mul (Nat.add x (Nat.mul 2726 y)) (Nat.add x (Nat.mul 2756 y)))))))
+
+set_option maxHeartbeats 3000000 in
+theorem wheelIndex (x y i : ℕ) (hi : i < 105) (hc : Nat.gcd i 105 = 1) :
+    x + i * (105-i) * y ∣ wheelPoly x y := by
+  unfold wheelPoly
+  interval_cases i
+  · exact False.elim ((by decide : ¬ Nat.gcd 0 105 = 1) hc)
+  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _)
+  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _)
+  · exact False.elim ((by decide : ¬ Nat.gcd 3 105 = 1) hc)
+  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _)
+  · exact False.elim ((by decide : ¬ Nat.gcd 5 105 = 1) hc)
+  · exact False.elim ((by decide : ¬ Nat.gcd 6 105 = 1) hc)
+  · exact False.elim ((by decide : ¬ Nat.gcd 7 105 = 1) hc)
+  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _)
+  · exact False.elim ((by decide : ¬ Nat.gcd 9 105 = 1) hc)
+  · exact False.elim ((by decide : ¬ Nat.gcd 10 105 = 1) hc)
+  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _)
+  · exact False.elim ((by decide : ¬ Nat.gcd 12 105 = 1) hc)
+  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _)
+  · exact False.elim ((by decide : ¬ Nat.gcd 14 105 = 1) hc)
+  · exact False.elim ((by decide : ¬ Nat.gcd 15 105 = 1) hc)
+  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _)
+  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _)
+  · exact False.elim ((by decide : ¬ Nat.gcd 18 105 = 1) hc)
+  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _)
+  · exact False.elim ((by decide : ¬ Nat.gcd 20 105 = 1) hc)
+  · exact False.elim ((by decide : ¬ Nat.gcd 21 105 = 1) hc)
+  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _)
+  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _)
+  · exact False.elim ((by decide : ¬ Nat.gcd 24 105 = 1) hc)
+  · exact False.elim ((by decide : ¬ Nat.gcd 25 105 = 1) hc)
+  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _)
+  · exact False.elim ((by decide : ¬ Nat.gcd 27 105 = 1) hc)
+  · exact False.elim ((by decide : ¬ Nat.gcd 28 105 = 1) hc)
+  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _)
+  · exact False.elim ((by decide : ¬ Nat.gcd 30 105 = 1) hc)
+  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _)
+  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _)
+  · exact False.elim ((by decide : ¬ Nat.gcd 33 105 = 1) hc)
+  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _)
+  · exact False.elim ((by decide : ¬ Nat.gcd 35 105 = 1) hc)
+  · exact False.elim ((by decide : ¬ Nat.gcd 36 105 = 1) hc)
+  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _)
+  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _)
+  · exact False.elim ((by decide : ¬ Nat.gcd 39 105 = 1) hc)
+  · exact False.elim ((by decide : ¬ Nat.gcd 40 105 = 1) hc)
+  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _)
+  · exact False.elim ((by decide : ¬ Nat.gcd 42 105 = 1) hc)
+  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _)
+  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _)
+  · exact False.elim ((by decide : ¬ Nat.gcd 45 105 = 1) hc)
+  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _)
+  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _)
+  · exact False.elim ((by decide : ¬ Nat.gcd 48 105 = 1) hc)
+  · exact False.elim ((by decide : ¬ Nat.gcd 49 105 = 1) hc)
+  · exact False.elim ((by decide : ¬ Nat.gcd 50 105 = 1) hc)
+  · exact False.elim ((by decide : ¬ Nat.gcd 51 105 = 1) hc)
+  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _)
+  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _)
+  · exact False.elim ((by decide : ¬ Nat.gcd 54 105 = 1) hc)
+  · exact False.elim ((by decide : ¬ Nat.gcd 55 105 = 1) hc)
+  · exact False.elim ((by decide : ¬ Nat.gcd 56 105 = 1) hc)
+  · exact False.elim ((by decide : ¬ Nat.gcd 57 105 = 1) hc)
+  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _)
+  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _)
+  · exact False.elim ((by decide : ¬ Nat.gcd 60 105 = 1) hc)
+  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _)
+  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _)
+  · exact False.elim ((by decide : ¬ Nat.gcd 63 105 = 1) hc)
+  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _)
+  · exact False.elim ((by decide : ¬ Nat.gcd 65 105 = 1) hc)
+  · exact False.elim ((by decide : ¬ Nat.gcd 66 105 = 1) hc)
+  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _)
+  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _)
+  · exact False.elim ((by decide : ¬ Nat.gcd 69 105 = 1) hc)
+  · exact False.elim ((by decide : ¬ Nat.gcd 70 105 = 1) hc)
+  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _)
+  · exact False.elim ((by decide : ¬ Nat.gcd 72 105 = 1) hc)
+  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _)
+  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _)
+  · exact False.elim ((by decide : ¬ Nat.gcd 75 105 = 1) hc)
+  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _)
+  · exact False.elim ((by decide : ¬ Nat.gcd 77 105 = 1) hc)
+  · exact False.elim ((by decide : ¬ Nat.gcd 78 105 = 1) hc)
+  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _)
+  · exact False.elim ((by decide : ¬ Nat.gcd 80 105 = 1) hc)
+  · exact False.elim ((by decide : ¬ Nat.gcd 81 105 = 1) hc)
+  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _)
+  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _)
+  · exact False.elim ((by decide : ¬ Nat.gcd 84 105 = 1) hc)
+  · exact False.elim ((by decide : ¬ Nat.gcd 85 105 = 1) hc)
+  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _)
+  · exact False.elim ((by decide : ¬ Nat.gcd 87 105 = 1) hc)
+  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _)
+  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _)
+  · exact False.elim ((by decide : ¬ Nat.gcd 90 105 = 1) hc)
+  · exact False.elim ((by decide : ¬ Nat.gcd 91 105 = 1) hc)
+  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _)
+  · exact False.elim ((by decide : ¬ Nat.gcd 93 105 = 1) hc)
+  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _)
+  · exact False.elim ((by decide : ¬ Nat.gcd 95 105 = 1) hc)
+  · exact False.elim ((by decide : ¬ Nat.gcd 96 105 = 1) hc)
+  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _)
+  · exact False.elim ((by decide : ¬ Nat.gcd 98 105 = 1) hc)
+  · exact False.elim ((by decide : ¬ Nat.gcd 99 105 = 1) hc)
+  · exact False.elim ((by decide : ¬ Nat.gcd 100 105 = 1) hc)
+  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _)
+  · exact False.elim ((by decide : ¬ Nat.gcd 102 105 = 1) hc)
+  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _)
+  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _)
+
+def wheelProduct (m d c w : ℕ) : ℕ → ℕ
+  | 0 => wheelPoly (Nat.mul m (Nat.add m (Nat.mul 105 d))) (Nat.mul d d)
+  | n+1 =>
+    let z := Nat.mul (wheelProduct m d c w n)
+      (wheelProduct (Nat.add m (Nat.shiftLeft (Nat.mul 105 d) n)) d c w n)
+    bif Nat.ble n w then z else Nat.mod z c
+
+theorem wheelDiv (m d c w n i : ℕ) (hm : 105 < m) (hm' : 105 ∣ m)
+    (hi : i < 105 * 2^n) (hp : (m+i*d).Prime) (hc : m+i*d ∣ c) :
+    m+i*d ∣ wheelProduct m d c w n := by
+  induction n generalizing m i with
+  | zero =>
+    have hi' : i < 105 := by simpa using hi
+    have he : Nat.gcd i 105 = 1 := by
+      have hu := Nat.gcd_dvd_right i 105
+      have ht : Nat.gcd i 105 ∣ m+i*d :=
+        dvd_add (hu.trans hm') (dvd_mul_of_dvd_left (Nat.gcd_dvd_left i 105) d)
+      rcases (Nat.dvd_prime hp).mp ht with h|h
+      · exact h
+      · have := Nat.le_of_dvd (by decide : 0 < 105) hu
+        omega
+    have hh : (m+i*d)*(m+(105-i)*d) ∣
+        wheelPoly (m*(m+105*d)) (d*d) := by
+      have hx : (m+i*d)*(m+(105-i)*d) =
+          m*(m+105*d) + i*(105-i)*(d*d) := by
+        have h : 105 = i + (105-i) := by omega
+        conv => rhs; lhs; rhs; rhs; lhs; rw [h]
+        ring
+      rw [hx]
+      exact wheelIndex _ _ i hi' he
+    exact (dvd_mul_right _ _).trans hh
+  | succ n ih =>
+    let a := 105 * 2^n
+    rw [pow_succ, ← mul_assoc] at hi
+    have ht : m+i*d ∣ wheelProduct m d c w n * wheelProduct (m+a*d) d c w n := by
+      by_cases h : i < a
+      · exact dvd_mul_of_dvd_left (ih m i hm hm' h hp hc) _
+      have hx : m+a*d+(i-a)*d = m+i*d := by
+        rw [add_assoc, ← Nat.add_mul, Nat.add_sub_of_le (by omega)]
+      have ha : 105 ∣ m+a*d := dvd_add hm' (dvd_mul_of_dvd_left (dvd_mul_right _ _) _)
+      have hb := ih (m+a*d) (i-a) (by omega) ha (by unfold a at *; omega)
+        (by rw [hx]; exact hp) (by rw [hx]; exact hc)
+      rw [hx] at hb
+      exact dvd_mul_of_dvd_right hb _
+    have hs : Nat.shiftLeft (Nat.mul 105 d) n = a*d := by
+      change (105*d) <<< n = a*d
+      rw [Nat.shiftLeft_eq, Nat.mul_right_comm]
+    rw [wheelProduct, hs]
+    cases Nat.ble n w
+    · exact (Nat.dvd_mod_iff hc).mpr ht
+    · exact ht
+
+theorem wheelBranch {m d c g w n : ℕ} (hm : 105 < m) (hm' : 105 ∣ m)
+    (h : Nat.mod g (Nat.gcd (wheelProduct m d c w n) c) = 0) :
+    good m d c g (105 * 2^n) := by
+  exact fun i hi hp hc => (Nat.dvd_gcd (wheelDiv m d c w n i hm hm' hi hp hc) hc).trans
+    (Nat.dvd_of_mod_eq_zero h)
 
 def K : Nat := 13372477493552802137730694707478973075249077111924625039725420082740961528278551284828276796015813181527539752988792824104161576841170718606614004916024991273932827667649317762976694850388846845885246766695024417056792411109964873116302652161774413274847634875486760316355655986853321514456545223162769857594978170273159745394056908418453710941377288018909842114696199761393094958194818952796364555607538598879051704793840139426034830786085702324408925503526119558196480836003984069137558719954346064731884316864278068816476675464140758404497328799453094965104083755300333907358786890460784613647553680495470537374341059849790345153270402888688217036859196817547278437096892402463658647299463696779426677383358307999402427728850709528225482386272312057225599453250791747547007474654805928181905824658752817376534978078632405527402899573507025949546155246193792773350395163364364480858911536040970462045306911215814804383220096747582211554527874220927850604104145580216012429989076742011921698973741675973190
 
@@ -1505,7 +1680,7 @@ theorem stop_prime {v d x g count q e : ℕ}
   rw [← hl] at ht
   have hd := necessary hq hm
   rw [heq] at hd
-  have hdiv := ht hd
+  have hdiv := ht hq hd
   rw [← hfs] at hdiv
   exact reject_gcd hq hx he fs hf hdiv
 
@@ -1837,249 +2012,171 @@ theorem reduced (hu : ∀ u, u ≤ 51 → u%2=1 → primeTail u)
     rw [show 2378+(2*((s-2379)/2)+1)=s by omega] at hh
     exact large_ok hp (by omega) hl hh hm (Nat.mul_dvd_mul_left 200723 hs) hn
 
-def z1_0 : PLift (good 401445 200722 num1 602169 1048576) := ⟨ branch (m:=401445) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_1 : PLift (good 210472673317 200722 num1 602169 1048576) := ⟨ branch (m:=210472673317) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_2 : PLift (good 420944945189 200722 num1 602169 1048576) := ⟨ branch (m:=420944945189) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_3 : PLift (good 631417217061 200722 num1 602169 1048576) := ⟨ branch (m:=631417217061) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_4 : PLift (good 841889488933 200722 num1 602169 1048576) := ⟨ branch (m:=841889488933) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_5 : PLift (good 1052361760805 200722 num1 602169 1048576) := ⟨ branch (m:=1052361760805) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_6 : PLift (good 1262834032677 200722 num1 602169 1048576) := ⟨ branch (m:=1262834032677) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_7 : PLift (good 1473306304549 200722 num1 602169 1048576) := ⟨ branch (m:=1473306304549) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_8 : PLift (good 1683778576421 200722 num1 602169 1048576) := ⟨ branch (m:=1683778576421) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_9 : PLift (good 1894250848293 200722 num1 602169 1048576) := ⟨ branch (m:=1894250848293) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_10 : PLift (good 2104723120165 200722 num1 602169 1048576) := ⟨ branch (m:=2104723120165) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_11 : PLift (good 2315195392037 200722 num1 602169 1048576) := ⟨ branch (m:=2315195392037) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_12 : PLift (good 2525667663909 200722 num1 602169 1048576) := ⟨ branch (m:=2525667663909) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_13 : PLift (good 2736139935781 200722 num1 602169 1048576) := ⟨ branch (m:=2736139935781) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_14 : PLift (good 2946612207653 200722 num1 602169 1048576) := ⟨ branch (m:=2946612207653) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_15 : PLift (good 3157084479525 200722 num1 602169 1048576) := ⟨ branch (m:=3157084479525) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_16 : PLift (good 3367556751397 200722 num1 602169 1048576) := ⟨ branch (m:=3367556751397) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_17 : PLift (good 3578029023269 200722 num1 602169 1048576) := ⟨ branch (m:=3578029023269) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_18 : PLift (good 3788501295141 200722 num1 602169 1048576) := ⟨ branch (m:=3788501295141) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_19 : PLift (good 3998973567013 200722 num1 602169 1048576) := ⟨ branch (m:=3998973567013) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_20 : PLift (good 4209445838885 200722 num1 602169 1048576) := ⟨ branch (m:=4209445838885) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_21 : PLift (good 4419918110757 200722 num1 602169 1048576) := ⟨ branch (m:=4419918110757) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_22 : PLift (good 4630390382629 200722 num1 602169 1048576) := ⟨ branch (m:=4630390382629) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_23 : PLift (good 4840862654501 200722 num1 602169 1048576) := ⟨ branch (m:=4840862654501) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_24 : PLift (good 5051334926373 200722 num1 602169 1048576) := ⟨ branch (m:=5051334926373) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_25 : PLift (good 5261807198245 200722 num1 602169 1048576) := ⟨ branch (m:=5261807198245) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_26 : PLift (good 5472279470117 200722 num1 602169 1048576) := ⟨ branch (m:=5472279470117) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_27 : PLift (good 5682751741989 200722 num1 602169 1048576) := ⟨ branch (m:=5682751741989) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_28 : PLift (good 5893224013861 200722 num1 602169 1048576) := ⟨ branch (m:=5893224013861) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_29 : PLift (good 6103696285733 200722 num1 602169 1048576) := ⟨ branch (m:=6103696285733) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_30 : PLift (good 6314168557605 200722 num1 602169 1048576) := ⟨ branch (m:=6314168557605) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_31 : PLift (good 6524640829477 200722 num1 602169 1048576) := ⟨ branch (m:=6524640829477) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_32 : PLift (good 6735113101349 200722 num1 602169 1048576) := ⟨ branch (m:=6735113101349) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_33 : PLift (good 6945585373221 200722 num1 602169 1048576) := ⟨ branch (m:=6945585373221) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_34 : PLift (good 7156057645093 200722 num1 602169 1048576) := ⟨ branch (m:=7156057645093) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_35 : PLift (good 7366529916965 200722 num1 602169 1048576) := ⟨ branch (m:=7366529916965) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_36 : PLift (good 7577002188837 200722 num1 602169 1048576) := ⟨ branch (m:=7577002188837) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_37 : PLift (good 7787474460709 200722 num1 602169 1048576) := ⟨ branch (m:=7787474460709) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_38 : PLift (good 7997946732581 200722 num1 602169 1048576) := ⟨ branch (m:=7997946732581) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_39 : PLift (good 8208419004453 200722 num1 602169 1048576) := ⟨ branch (m:=8208419004453) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_40 : PLift (good 8418891276325 200722 num1 602169 1048576) := ⟨ branch (m:=8418891276325) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_41 : PLift (good 8629363548197 200722 num1 602169 1048576) := ⟨ branch (m:=8629363548197) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_42 : PLift (good 8839835820069 200722 num1 602169 1048576) := ⟨ branch (m:=8839835820069) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_43 : PLift (good 9050308091941 200722 num1 602169 1048576) := ⟨ branch (m:=9050308091941) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_44 : PLift (good 9260780363813 200722 num1 602169 1048576) := ⟨ branch (m:=9260780363813) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_45 : PLift (good 9471252635685 200722 num1 602169 1048576) := ⟨ branch (m:=9471252635685) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_46 : PLift (good 9681724907557 200722 num1 602169 1048576) := ⟨ branch (m:=9681724907557) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_47 : PLift (good 9892197179429 200722 num1 602169 1048576) := ⟨ branch (m:=9892197179429) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_48 : PLift (good 10102669451301 200722 num1 602169 1048576) := ⟨ branch (m:=10102669451301) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_49 : PLift (good 10313141723173 200722 num1 602169 1048576) := ⟨ branch (m:=10313141723173) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_50 : PLift (good 10523613995045 200722 num1 602169 1048576) := ⟨ branch (m:=10523613995045) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_51 : PLift (good 10734086266917 200722 num1 602169 1048576) := ⟨ branch (m:=10734086266917) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_52 : PLift (good 10944558538789 200722 num1 602169 1048576) := ⟨ branch (m:=10944558538789) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_53 : PLift (good 11155030810661 200722 num1 602169 1048576) := ⟨ branch (m:=11155030810661) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_54 : PLift (good 11365503082533 200722 num1 602169 1048576) := ⟨ branch (m:=11365503082533) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_55 : PLift (good 11575975354405 200722 num1 602169 1048576) := ⟨ branch (m:=11575975354405) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_56 : PLift (good 11786447626277 200722 num1 602169 1048576) := ⟨ branch (m:=11786447626277) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_57 : PLift (good 11996919898149 200722 num1 602169 1048576) := ⟨ branch (m:=11996919898149) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_58 : PLift (good 12207392170021 200722 num1 602169 1048576) := ⟨ branch (m:=12207392170021) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_59 : PLift (good 12417864441893 200722 num1 602169 1048576) := ⟨ branch (m:=12417864441893) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_60 : PLift (good 12628336713765 200722 num1 602169 1048576) := ⟨ branch (m:=12628336713765) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_61 : PLift (good 12838808985637 200722 num1 602169 1048576) := ⟨ branch (m:=12838808985637) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_62 : PLift (good 13049281257509 200722 num1 602169 1048576) := ⟨ branch (m:=13049281257509) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_63 : PLift (good 13259753529381 200722 num1 602169 1048576) := ⟨ branch (m:=13259753529381) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_64 : PLift (good 13470225801253 200722 num1 602169 1048576) := ⟨ branch (m:=13470225801253) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_65 : PLift (good 13680698073125 200722 num1 602169 1048576) := ⟨ branch (m:=13680698073125) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_66 : PLift (good 13891170344997 200722 num1 602169 1048576) := ⟨ branch (m:=13891170344997) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_67 : PLift (good 14101642616869 200722 num1 602169 1048576) := ⟨ branch (m:=14101642616869) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_68 : PLift (good 14312114888741 200722 num1 602169 1048576) := ⟨ branch (m:=14312114888741) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_69 : PLift (good 14522587160613 200722 num1 602169 1048576) := ⟨ branch (m:=14522587160613) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_70 : PLift (good 14733059432485 200722 num1 602169 1048576) := ⟨ branch (m:=14733059432485) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_71 : PLift (good 14943531704357 200722 num1 602169 1048576) := ⟨ branch (m:=14943531704357) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_72 : PLift (good 15154003976229 200722 num1 602169 1048576) := ⟨ branch (m:=15154003976229) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_73 : PLift (good 15364476248101 200722 num1 602169 1048576) := ⟨ branch (m:=15364476248101) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_74 : PLift (good 15574948519973 200722 num1 602169 1048576) := ⟨ branch (m:=15574948519973) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_75 : PLift (good 15785420791845 200722 num1 602169 1048576) := ⟨ branch (m:=15785420791845) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_76 : PLift (good 15995893063717 200722 num1 602169 1048576) := ⟨ branch (m:=15995893063717) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_77 : PLift (good 16206365335589 200722 num1 602169 1048576) := ⟨ branch (m:=16206365335589) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_78 : PLift (good 16416837607461 200722 num1 602169 1048576) := ⟨ branch (m:=16416837607461) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_79 : PLift (good 16627309879333 200722 num1 602169 1048576) := ⟨ branch (m:=16627309879333) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_80 : PLift (good 16837782151205 200722 num1 602169 1048576) := ⟨ branch (m:=16837782151205) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_81 : PLift (good 17048254423077 200722 num1 602169 1048576) := ⟨ branch (m:=17048254423077) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_82 : PLift (good 17258726694949 200722 num1 602169 1048576) := ⟨ branch (m:=17258726694949) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_83 : PLift (good 17469198966821 200722 num1 602169 1048576) := ⟨ branch (m:=17469198966821) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_84 : PLift (good 17679671238693 200722 num1 602169 1048576) := ⟨ branch (m:=17679671238693) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_85 : PLift (good 17890143510565 200722 num1 602169 1048576) := ⟨ branch (m:=17890143510565) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_86 : PLift (good 18100615782437 200722 num1 602169 1048576) := ⟨ branch (m:=18100615782437) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_87 : PLift (good 18311088054309 200722 num1 602169 1048576) := ⟨ branch (m:=18311088054309) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_88 : PLift (good 18521560326181 200722 num1 602169 1048576) := ⟨ branch (m:=18521560326181) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_89 : PLift (good 18732032598053 200722 num1 602169 1048576) := ⟨ branch (m:=18732032598053) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_90 : PLift (good 18942504869925 200722 num1 602169 1048576) := ⟨ branch (m:=18942504869925) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_91 : PLift (good 19152977141797 200722 num1 602169 1048576) := ⟨ branch (m:=19152977141797) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_92 : PLift (good 19363449413669 200722 num1 602169 1048576) := ⟨ branch (m:=19363449413669) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_93 : PLift (good 19573921685541 200722 num1 602169 1048576) := ⟨ branch (m:=19573921685541) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_94 : PLift (good 19784393957413 200722 num1 602169 1048576) := ⟨ branch (m:=19784393957413) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_95 : PLift (good 19994866229285 200722 num1 602169 1048576) := ⟨ branch (m:=19994866229285) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_96 : PLift (good 20205338501157 200722 num1 602169 1048576) := ⟨ branch (m:=20205338501157) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_97 : PLift (good 20415810773029 200722 num1 602169 1048576) := ⟨ branch (m:=20415810773029) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_98 : PLift (good 20626283044901 200722 num1 602169 1048576) := ⟨ branch (m:=20626283044901) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_99 : PLift (good 20836755316773 200722 num1 602169 1048576) := ⟨ branch (m:=20836755316773) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_100 : PLift (good 21047227588645 200722 num1 602169 1048576) := ⟨ branch (m:=21047227588645) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_101 : PLift (good 21257699860517 200722 num1 602169 1048576) := ⟨ branch (m:=21257699860517) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_102 : PLift (good 21468172132389 200722 num1 602169 1048576) := ⟨ branch (m:=21468172132389) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_103 : PLift (good 21678644404261 200722 num1 602169 1048576) := ⟨ branch (m:=21678644404261) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_104 : PLift (good 21889116676133 200722 num1 602169 1048576) := ⟨ branch (m:=21889116676133) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_105 : PLift (good 22099588948005 200722 num1 602169 1048576) := ⟨ branch (m:=22099588948005) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_106 : PLift (good 22310061219877 200722 num1 602169 1048576) := ⟨ branch (m:=22310061219877) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_107 : PLift (good 22520533491749 200722 num1 602169 1048576) := ⟨ branch (m:=22520533491749) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_108 : PLift (good 22731005763621 200722 num1 602169 1048576) := ⟨ branch (m:=22731005763621) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_109 : PLift (good 22941478035493 200722 num1 602169 1048576) := ⟨ branch (m:=22941478035493) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_110 : PLift (good 23151950307365 200722 num1 602169 1048576) := ⟨ branch (m:=23151950307365) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_111 : PLift (good 23362422579237 200722 num1 602169 1048576) := ⟨ branch (m:=23362422579237) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_112 : PLift (good 23572894851109 200722 num1 602169 1048576) := ⟨ branch (m:=23572894851109) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_113 : PLift (good 23783367122981 200722 num1 602169 1048576) := ⟨ branch (m:=23783367122981) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_114 : PLift (good 23993839394853 200722 num1 602169 1048576) := ⟨ branch (m:=23993839394853) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_115 : PLift (good 24204311666725 200722 num1 602169 1048576) := ⟨ branch (m:=24204311666725) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_116 : PLift (good 24414783938597 200722 num1 602169 1048576) := ⟨ branch (m:=24414783938597) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_117 : PLift (good 24625256210469 200722 num1 602169 1048576) := ⟨ branch (m:=24625256210469) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_118 : PLift (good 24835728482341 200722 num1 602169 1048576) := ⟨ branch (m:=24835728482341) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_119 : PLift (good 25046200754213 200722 num1 602169 1048576) := ⟨ branch (m:=25046200754213) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_120 : PLift (good 25256673026085 200722 num1 602169 1048576) := ⟨ branch (m:=25256673026085) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_121 : PLift (good 25467145297957 200722 num1 602169 1048576) := ⟨ branch (m:=25467145297957) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_122 : PLift (good 25677617569829 200722 num1 602169 1048576) := ⟨ branch (m:=25677617569829) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_123 : PLift (good 25888089841701 200722 num1 602169 1048576) := ⟨ branch (m:=25888089841701) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_124 : PLift (good 26098562113573 200722 num1 602169 1048576) := ⟨ branch (m:=26098562113573) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_125 : PLift (good 26309034385445 200722 num1 602169 1048576) := ⟨ branch (m:=26309034385445) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_126 : PLift (good 26519506657317 200722 num1 602169 1048576) := ⟨ branch (m:=26519506657317) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_127 : PLift (good 26729978929189 200722 num1 602169 1048576) := ⟨ branch (m:=26729978929189) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_128 : PLift (good 26940451201061 200722 num1 602169 1048576) := ⟨ branch (m:=26940451201061) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_129 : PLift (good 27150923472933 200722 num1 602169 1048576) := ⟨ branch (m:=27150923472933) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_130 : PLift (good 27361395744805 200722 num1 602169 1048576) := ⟨ branch (m:=27361395744805) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_131 : PLift (good 27571868016677 200722 num1 602169 1048576) := ⟨ branch (m:=27571868016677) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_132 : PLift (good 27782340288549 200722 num1 602169 1048576) := ⟨ branch (m:=27782340288549) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_133 : PLift (good 27992812560421 200722 num1 602169 1048576) := ⟨ branch (m:=27992812560421) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_134 : PLift (good 28203284832293 200722 num1 602169 1048576) := ⟨ branch (m:=28203284832293) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_135 : PLift (good 28413757104165 200722 num1 602169 1048576) := ⟨ branch (m:=28413757104165) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_136 : PLift (good 28624229376037 200722 num1 602169 1048576) := ⟨ branch (m:=28624229376037) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_137 : PLift (good 28834701647909 200722 num1 602169 1048576) := ⟨ branch (m:=28834701647909) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_138 : PLift (good 29045173919781 200722 num1 602169 1048576) := ⟨ branch (m:=29045173919781) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_139 : PLift (good 29255646191653 200722 num1 602169 1048576) := ⟨ branch (m:=29255646191653) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_140 : PLift (good 29466118463525 200722 num1 602169 1048576) := ⟨ branch (m:=29466118463525) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_141 : PLift (good 29676590735397 200722 num1 602169 1048576) := ⟨ branch (m:=29676590735397) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_142 : PLift (good 29887063007269 200722 num1 602169 1048576) := ⟨ branch (m:=29887063007269) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_143 : PLift (good 30097535279141 200722 num1 602169 1048576) := ⟨ branch (m:=30097535279141) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_144 : PLift (good 30308007551013 200722 num1 602169 1048576) := ⟨ branch (m:=30308007551013) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_145 : PLift (good 30518479822885 200722 num1 602169 1048576) := ⟨ branch (m:=30518479822885) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_146 : PLift (good 30728952094757 200722 num1 602169 1048576) := ⟨ branch (m:=30728952094757) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_147 : PLift (good 30939424366629 200722 num1 602169 1048576) := ⟨ branch (m:=30939424366629) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_148 : PLift (good 31149896638501 200722 num1 602169 1048576) := ⟨ branch (m:=31149896638501) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_149 : PLift (good 31360368910373 200722 num1 602169 1048576) := ⟨ branch (m:=31360368910373) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-def z1_150 : PLift (good 31570841182245 200722 num1 602169 128) := ⟨ branch (m:=31570841182245) (d:=200722) (c:=num1) (g:=602169) (w:=0) (l:=0) (by decide +kernel)⟩
-def z1_151 : PLift (good 31570844193075 200722 num1 602169 2048) := ⟨ branch (m:=31570844193075) (d:=200722) (c:=num1) (g:=602169) (w:=4) (l:=0) (by decide +kernel)⟩
-def z1_152 : PLift (good 31571255271731 200722 num1 602169 4096) := ⟨ branch (m:=31571255271731) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=0) (by decide +kernel)⟩
-def z1_153 : PLift (good 31572077429043 200722 num1 602169 8192) := ⟨ branch (m:=31572077429043) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=1) (by decide +kernel)⟩
-def z1_154 : PLift (good 31573721743667 200722 num1 602169 32768) := ⟨ branch (m:=31573721743667) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=3) (by decide +kernel)⟩
-def z1_155 : PLift (good 31580299002163 200722 num1 602169 65536) := ⟨ branch (m:=31580299002163) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=4) (by decide +kernel)⟩
-def z1_156 : PLift (good 31593453519155 200722 num1 602169 524288) := ⟨ branch (m:=31593453519155) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=7) (by decide +kernel)⟩
-def z1_157 : PLift (good 31698689655091 200722 num1 602169 1048576) := ⟨ branch (m:=31698689655091) (d:=200722) (c:=num1) (g:=602169) (w:=5) (l:=8) (by decide +kernel)⟩
-set_option maxHeartbeats 6000000 in
+def z1_0 : PLift (good 401445 200722 num1 602169 128) := ⟨ branch (m:=401445) (d:=200722) (c:=num1) (g:=602169) (w:=0) (l:=0) (by decide +kernel)⟩
+def z1_1 : PLift (good 9433935 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=9433935) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_2 : PLift (good 345315504975 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=345315504975) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_3 : PLift (good 690621576015 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=690621576015) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_4 : PLift (good 1035927647055 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=1035927647055) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_5 : PLift (good 1381233718095 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=1381233718095) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_6 : PLift (good 1726539789135 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=1726539789135) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_7 : PLift (good 2071845860175 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=2071845860175) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_8 : PLift (good 2417151931215 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=2417151931215) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_9 : PLift (good 2762458002255 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=2762458002255) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_10 : PLift (good 3107764073295 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=3107764073295) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_11 : PLift (good 3453070144335 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=3453070144335) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_12 : PLift (good 3798376215375 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=3798376215375) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_13 : PLift (good 4143682286415 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=4143682286415) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_14 : PLift (good 4488988357455 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=4488988357455) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_15 : PLift (good 4834294428495 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=4834294428495) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_16 : PLift (good 5179600499535 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=5179600499535) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_17 : PLift (good 5524906570575 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=5524906570575) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_18 : PLift (good 5870212641615 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=5870212641615) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_19 : PLift (good 6215518712655 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=6215518712655) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_20 : PLift (good 6560824783695 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=6560824783695) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_21 : PLift (good 6906130854735 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=6906130854735) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_22 : PLift (good 7251436925775 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=7251436925775) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_23 : PLift (good 7596742996815 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=7596742996815) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_24 : PLift (good 7942049067855 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=7942049067855) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_25 : PLift (good 8287355138895 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=8287355138895) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_26 : PLift (good 8632661209935 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=8632661209935) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_27 : PLift (good 8977967280975 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=8977967280975) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_28 : PLift (good 9323273352015 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=9323273352015) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_29 : PLift (good 9668579423055 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=9668579423055) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_30 : PLift (good 10013885494095 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=10013885494095) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_31 : PLift (good 10359191565135 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=10359191565135) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_32 : PLift (good 10704497636175 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=10704497636175) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_33 : PLift (good 11049803707215 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=11049803707215) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_34 : PLift (good 11395109778255 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=11395109778255) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_35 : PLift (good 11740415849295 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=11740415849295) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_36 : PLift (good 12085721920335 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=12085721920335) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_37 : PLift (good 12431027991375 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=12431027991375) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_38 : PLift (good 12776334062415 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=12776334062415) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_39 : PLift (good 13121640133455 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=13121640133455) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_40 : PLift (good 13466946204495 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=13466946204495) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_41 : PLift (good 13812252275535 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=13812252275535) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_42 : PLift (good 14157558346575 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=14157558346575) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_43 : PLift (good 14502864417615 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=14502864417615) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_44 : PLift (good 14848170488655 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=14848170488655) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_45 : PLift (good 15193476559695 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=15193476559695) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_46 : PLift (good 15538782630735 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=15538782630735) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_47 : PLift (good 15884088701775 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=15884088701775) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_48 : PLift (good 16229394772815 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=16229394772815) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_49 : PLift (good 16574700843855 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=16574700843855) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_50 : PLift (good 16920006914895 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=16920006914895) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_51 : PLift (good 17265312985935 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=17265312985935) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_52 : PLift (good 17610619056975 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=17610619056975) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_53 : PLift (good 17955925128015 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=17955925128015) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_54 : PLift (good 18301231199055 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=18301231199055) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_55 : PLift (good 18646537270095 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=18646537270095) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_56 : PLift (good 18991843341135 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=18991843341135) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_57 : PLift (good 19337149412175 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=19337149412175) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_58 : PLift (good 19682455483215 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=19682455483215) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_59 : PLift (good 20027761554255 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=20027761554255) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_60 : PLift (good 20373067625295 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=20373067625295) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_61 : PLift (good 20718373696335 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=20718373696335) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_62 : PLift (good 21063679767375 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=21063679767375) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_63 : PLift (good 21408985838415 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=21408985838415) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_64 : PLift (good 21754291909455 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=21754291909455) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_65 : PLift (good 22099597980495 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=22099597980495) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_66 : PLift (good 22444904051535 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=22444904051535) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_67 : PLift (good 22790210122575 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=22790210122575) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_68 : PLift (good 23135516193615 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=23135516193615) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_69 : PLift (good 23480822264655 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=23480822264655) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_70 : PLift (good 23826128335695 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=23826128335695) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_71 : PLift (good 24171434406735 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=24171434406735) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_72 : PLift (good 24516740477775 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=24516740477775) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_73 : PLift (good 24862046548815 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=24862046548815) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_74 : PLift (good 25207352619855 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=25207352619855) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_75 : PLift (good 25552658690895 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=25552658690895) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_76 : PLift (good 25897964761935 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=25897964761935) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_77 : PLift (good 26243270832975 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=26243270832975) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_78 : PLift (good 26588576904015 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=26588576904015) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_79 : PLift (good 26933882975055 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=26933882975055) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_80 : PLift (good 27279189046095 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=27279189046095) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_81 : PLift (good 27624495117135 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=27624495117135) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_82 : PLift (good 27969801188175 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=27969801188175) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_83 : PLift (good 28315107259215 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=28315107259215) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_84 : PLift (good 28660413330255 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=28660413330255) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_85 : PLift (good 29005719401295 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=29005719401295) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_86 : PLift (good 29351025472335 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=29351025472335) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_87 : PLift (good 29696331543375 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=29696331543375) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_88 : PLift (good 30041637614415 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=30041637614415) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_89 : PLift (good 30386943685455 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=30386943685455) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_90 : PLift (good 30732249756495 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=30732249756495) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_91 : PLift (good 31077555827535 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=31077555827535) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_92 : PLift (good 31422861898575 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=31422861898575) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z1_93 : PLift (good 31768167969615 200722 num1 602169 430080) := ⟨ wheelBranch (m:=31768167969615) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=12) (by decide) (by decide) (by decide +kernel)⟩
+def z1_94 : PLift (good 31854494487375 200722 num1 602169 215040) := ⟨ wheelBranch (m:=31854494487375) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=11) (by decide) (by decide) (by decide +kernel)⟩
+def z1_95 : PLift (good 31897657746255 200722 num1 602169 53760) := ⟨ wheelBranch (m:=31897657746255) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=9) (by decide) (by decide) (by decide +kernel)⟩
+def z1_96 : PLift (good 31908448560975 200722 num1 602169 3360) := ⟨ wheelBranch (m:=31908448560975) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=5) (by decide) (by decide) (by decide +kernel)⟩
+def z1_97 : PLift (good 31909122986895 200722 num1 602169 105) := ⟨ wheelBranch (m:=31909122986895) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=0) (by decide) (by decide) (by decide +kernel)⟩
+def z1_98 : PLift (good 31909136234547 200722 num1 602169 128) := ⟨ branch (m:=31909136234547) (d:=200722) (c:=num1) (g:=602169) (w:=0) (l:=0) (by decide +kernel)⟩
+set_option maxHeartbeats 8000000 in
 theorem range1 : good 401445 200722 num1 602169 158971919 :=
-  (extend (extend (extend (extend (extend (extend (extend z1_0.down z1_1.down) (extend z1_2.down z1_3.down)) (extend (extend z1_4.down z1_5.down) (extend z1_6.down (extend z1_7.down z1_8.down)))) (extend (extend (extend z1_9.down z1_10.down) (extend z1_11.down z1_12.down)) (extend (extend z1_13.down z1_14.down) (extend z1_15.down (extend z1_16.down z1_17.down))))) (extend (extend (extend (extend z1_18.down z1_19.down) (extend z1_20.down z1_21.down)) (extend (extend z1_22.down z1_23.down) (extend z1_24.down (extend z1_25.down z1_26.down)))) (extend (extend (extend z1_27.down z1_28.down) (extend z1_29.down (extend z1_30.down z1_31.down))) (extend (extend z1_32.down z1_33.down) (extend z1_34.down (extend z1_35.down z1_36.down)))))) (extend (extend (extend (extend (extend z1_37.down z1_38.down) (extend z1_39.down z1_40.down)) (extend (extend z1_41.down z1_42.down) (extend z1_43.down (extend z1_44.down z1_45.down)))) (extend (extend (extend z1_46.down z1_47.down) (extend z1_48.down (extend z1_49.down z1_50.down))) (extend (extend z1_51.down z1_52.down) (extend z1_53.down (extend z1_54.down z1_55.down))))) (extend (extend (extend (extend z1_56.down z1_57.down) (extend z1_58.down z1_59.down)) (extend (extend z1_60.down z1_61.down) (extend z1_62.down (extend z1_63.down z1_64.down)))) (extend (extend (extend z1_65.down z1_66.down) (extend z1_67.down (extend z1_68.down z1_69.down))) (extend (extend z1_70.down z1_71.down) (extend z1_72.down (extend z1_73.down z1_74.down))))))) (extend (extend (extend (extend (extend (extend z1_75.down z1_76.down) (extend z1_77.down z1_78.down)) (extend (extend z1_79.down z1_80.down) (extend z1_81.down (extend z1_82.down z1_83.down)))) (extend (extend (extend z1_84.down z1_85.down) (extend z1_86.down (extend z1_87.down z1_88.down))) (extend (extend z1_89.down z1_90.down) (extend z1_91.down (extend z1_92.down z1_93.down))))) (extend (extend (extend (extend z1_94.down z1_95.down) (extend z1_96.down z1_97.down)) (extend (extend z1_98.down z1_99.down) (extend z1_100.down (extend z1_101.down z1_102.down)))) (extend (extend (extend z1_103.down z1_104.down) (extend z1_105.down (extend z1_106.down z1_107.down))) (extend (extend z1_108.down z1_109.down) (extend z1_110.down (extend z1_111.down z1_112.down)))))) (extend (extend (extend (extend (extend z1_113.down z1_114.down) (extend z1_115.down z1_116.down)) (extend (extend z1_117.down z1_118.down) (extend z1_119.down (extend z1_120.down z1_121.down)))) (extend (extend (extend z1_122.down z1_123.down) (extend z1_124.down (extend z1_125.down z1_126.down))) (extend (extend z1_127.down z1_128.down) (extend z1_129.down (extend z1_130.down z1_131.down))))) (extend (extend (extend (extend z1_132.down z1_133.down) (extend z1_134.down z1_135.down)) (extend (extend z1_136.down z1_137.down) (extend z1_138.down (extend z1_139.down z1_140.down)))) (extend (extend (extend z1_141.down z1_142.down) (extend z1_143.down (extend z1_144.down z1_145.down))) (extend (extend z1_146.down z1_147.down) (extend z1_148.down (extend z1_149.down (extend (extend (extend (extend (extend (extend (overlap (k:=15) z1_150.down z1_151.down (by decide)) z1_152.down) z1_153.down) z1_154.down) z1_155.down) z1_156.down) z1_157.down)))))))))
-def z3_0 : PLift (good 133815 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1048576) := ⟨ branch (m:=133815) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=6) (l:=7) (by decide +kernel)⟩
-def z3_1 : PLift (good 210472405687 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1048576) := ⟨ branch (m:=210472405687) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=6) (l:=7) (by decide +kernel)⟩
-def z3_2 : PLift (good 420944677559 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1048576) := ⟨ branch (m:=420944677559) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=6) (l:=7) (by decide +kernel)⟩
-def z3_3 : PLift (good 631416949431 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1048576) := ⟨ branch (m:=631416949431) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=6) (l:=7) (by decide +kernel)⟩
-def z3_4 : PLift (good 841889221303 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1048576) := ⟨ branch (m:=841889221303) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=6) (l:=7) (by decide +kernel)⟩
-def z3_5 : PLift (good 1052361493175 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1048576) := ⟨ branch (m:=1052361493175) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=6) (l:=7) (by decide +kernel)⟩
-def z3_6 : PLift (good 1262833765047 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1048576) := ⟨ branch (m:=1262833765047) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=6) (l:=7) (by decide +kernel)⟩
-def z3_7 : PLift (good 1473306036919 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1048576) := ⟨ branch (m:=1473306036919) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=6) (l:=7) (by decide +kernel)⟩
-def z3_8 : PLift (good 1683778308791 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1048576) := ⟨ branch (m:=1683778308791) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=6) (l:=7) (by decide +kernel)⟩
-def z3_9 : PLift (good 1894250580663 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1048576) := ⟨ branch (m:=1894250580663) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=6) (l:=7) (by decide +kernel)⟩
-def z3_10 : PLift (good 2104722852535 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1048576) := ⟨ branch (m:=2104722852535) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=6) (l:=7) (by decide +kernel)⟩
-def z3_11 : PLift (good 2315195124407 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1048576) := ⟨ branch (m:=2315195124407) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=6) (l:=7) (by decide +kernel)⟩
-def z3_12 : PLift (good 2525667396279 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1048576) := ⟨ branch (m:=2525667396279) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=6) (l:=7) (by decide +kernel)⟩
-def z3_13 : PLift (good 2736139668151 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1048576) := ⟨ branch (m:=2736139668151) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=6) (l:=7) (by decide +kernel)⟩
-def z3_14 : PLift (good 2946611940023 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1048576) := ⟨ branch (m:=2946611940023) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=6) (l:=7) (by decide +kernel)⟩
-def z3_15 : PLift (good 3157084211895 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1048576) := ⟨ branch (m:=3157084211895) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=6) (l:=7) (by decide +kernel)⟩
-def z3_16 : PLift (good 3367556483767 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1048576) := ⟨ branch (m:=3367556483767) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=6) (l:=7) (by decide +kernel)⟩
-def z3_17 : PLift (good 3578028755639 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1048576) := ⟨ branch (m:=3578028755639) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=6) (l:=7) (by decide +kernel)⟩
-def z3_18 : PLift (good 3788501027511 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1048576) := ⟨ branch (m:=3788501027511) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=6) (l:=7) (by decide +kernel)⟩
-def z3_19 : PLift (good 3998973299383 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1048576) := ⟨ branch (m:=3998973299383) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=6) (l:=7) (by decide +kernel)⟩
-def z3_20 : PLift (good 4209445571255 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1048576) := ⟨ branch (m:=4209445571255) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=6) (l:=7) (by decide +kernel)⟩
-def z3_21 : PLift (good 4419917843127 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1048576) := ⟨ branch (m:=4419917843127) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=6) (l:=7) (by decide +kernel)⟩
-def z3_22 : PLift (good 4630390114999 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1048576) := ⟨ branch (m:=4630390114999) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=6) (l:=7) (by decide +kernel)⟩
-def z3_23 : PLift (good 4840862386871 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1048576) := ⟨ branch (m:=4840862386871) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=6) (l:=7) (by decide +kernel)⟩
-def z3_24 : PLift (good 5051334658743 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1048576) := ⟨ branch (m:=5051334658743) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=6) (l:=7) (by decide +kernel)⟩
-def z3_25 : PLift (good 5261806930615 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1048576) := ⟨ branch (m:=5261806930615) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=6) (l:=7) (by decide +kernel)⟩
-def z3_26 : PLift (good 5472279202487 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1048576) := ⟨ branch (m:=5472279202487) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=6) (l:=7) (by decide +kernel)⟩
-def z3_27 : PLift (good 5682751474359 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1048576) := ⟨ branch (m:=5682751474359) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=6) (l:=7) (by decide +kernel)⟩
-def z3_28 : PLift (good 5893223746231 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1048576) := ⟨ branch (m:=5893223746231) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=6) (l:=7) (by decide +kernel)⟩
-def z3_29 : PLift (good 6103696018103 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1048576) := ⟨ branch (m:=6103696018103) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=6) (l:=7) (by decide +kernel)⟩
-def z3_30 : PLift (good 6314168289975 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1048576) := ⟨ branch (m:=6314168289975) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=6) (l:=7) (by decide +kernel)⟩
-def z3_31 : PLift (good 6524640561847 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1048576) := ⟨ branch (m:=6524640561847) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=6) (l:=7) (by decide +kernel)⟩
-def z3_32 : PLift (good 6735112833719 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1048576) := ⟨ branch (m:=6735112833719) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=6) (l:=7) (by decide +kernel)⟩
-def z3_33 : PLift (good 6945585105591 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1048576) := ⟨ branch (m:=6945585105591) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=6) (l:=7) (by decide +kernel)⟩
-def z3_34 : PLift (good 7156057377463 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1048576) := ⟨ branch (m:=7156057377463) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=6) (l:=7) (by decide +kernel)⟩
-def z3_35 : PLift (good 7366529649335 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1048576) := ⟨ branch (m:=7366529649335) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=6) (l:=7) (by decide +kernel)⟩
-def z3_36 : PLift (good 7577001921207 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1048576) := ⟨ branch (m:=7577001921207) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=6) (l:=7) (by decide +kernel)⟩
-def z3_37 : PLift (good 7787474193079 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1048576) := ⟨ branch (m:=7787474193079) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=6) (l:=7) (by decide +kernel)⟩
-def z3_38 : PLift (good 7997946464951 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1048576) := ⟨ branch (m:=7997946464951) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=6) (l:=7) (by decide +kernel)⟩
-def z3_39 : PLift (good 8208418736823 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1048576) := ⟨ branch (m:=8208418736823) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=6) (l:=7) (by decide +kernel)⟩
-def z3_40 : PLift (good 8418891008695 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1048576) := ⟨ branch (m:=8418891008695) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=6) (l:=7) (by decide +kernel)⟩
-def z3_41 : PLift (good 8629363280567 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1048576) := ⟨ branch (m:=8629363280567) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=6) (l:=7) (by decide +kernel)⟩
-def z3_42 : PLift (good 8839835552439 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1048576) := ⟨ branch (m:=8839835552439) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=6) (l:=7) (by decide +kernel)⟩
-def z3_43 : PLift (good 9050307824311 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1048576) := ⟨ branch (m:=9050307824311) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=6) (l:=7) (by decide +kernel)⟩
-def z3_44 : PLift (good 9260780096183 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1048576) := ⟨ branch (m:=9260780096183) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=6) (l:=7) (by decide +kernel)⟩
-def z3_45 : PLift (good 9471252368055 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1048576) := ⟨ branch (m:=9471252368055) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=6) (l:=7) (by decide +kernel)⟩
-def z3_46 : PLift (good 9681724639927 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1048576) := ⟨ branch (m:=9681724639927) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=6) (l:=7) (by decide +kernel)⟩
-def z3_47 : PLift (good 9892196911799 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1048576) := ⟨ branch (m:=9892196911799) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=6) (l:=7) (by decide +kernel)⟩
-def z3_48 : PLift (good 10102669183671 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1048576) := ⟨ branch (m:=10102669183671) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=6) (l:=7) (by decide +kernel)⟩
-def z3_49 : PLift (good 10313141455543 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 128) := ⟨ branch (m:=10313141455543) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=0) (l:=0) (by decide +kernel)⟩
-def z3_50 : PLift (good 10313151090199 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 128) := ⟨ branch (m:=10313151090199) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=0) (l:=0) (by decide +kernel)⟩
-def z3_51 : PLift (good 10313176782615 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 512) := ⟨ branch (m:=10313176782615) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=2) (l:=0) (by decide +kernel)⟩
-def z3_52 : PLift (good 10313279552279 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 4096) := ⟨ branch (m:=10313279552279) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=5) (l:=0) (by decide +kernel)⟩
-def z3_53 : PLift (good 10314101709591 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 32768) := ⟨ branch (m:=10314101709591) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=6) (l:=2) (by decide +kernel)⟩
-def z3_54 : PLift (good 10320678968087 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 524288) := ⟨ branch (m:=10320678968087) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=6) (l:=6) (by decide +kernel)⟩
-def z3_55 : PLift (good 10425915104023 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1048576) := ⟨ branch (m:=10425915104023) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=6) (l:=7) (by decide +kernel)⟩
-set_option maxHeartbeats 6000000 in
+  (overlap (k:=158971791) (overlap (k:=45) z1_0.down (extend (extend (extend (extend (extend (extend z1_1.down z1_2.down) (extend z1_3.down (extend z1_4.down z1_5.down))) (extend (extend z1_6.down (extend z1_7.down z1_8.down)) (extend z1_9.down (extend z1_10.down z1_11.down)))) (extend (extend (extend z1_12.down (extend z1_13.down z1_14.down)) (extend z1_15.down (extend z1_16.down z1_17.down))) (extend (extend z1_18.down (extend z1_19.down z1_20.down)) (extend z1_21.down (extend z1_22.down z1_23.down))))) (extend (extend (extend (extend z1_24.down z1_25.down) (extend z1_26.down (extend z1_27.down z1_28.down))) (extend (extend z1_29.down (extend z1_30.down z1_31.down)) (extend z1_32.down (extend z1_33.down z1_34.down)))) (extend (extend (extend z1_35.down (extend z1_36.down z1_37.down)) (extend z1_38.down (extend z1_39.down z1_40.down))) (extend (extend z1_41.down (extend z1_42.down z1_43.down)) (extend z1_44.down (extend z1_45.down z1_46.down)))))) (extend (extend (extend (extend (extend z1_47.down z1_48.down) (extend z1_49.down (extend z1_50.down z1_51.down))) (extend (extend z1_52.down (extend z1_53.down z1_54.down)) (extend z1_55.down (extend z1_56.down z1_57.down)))) (extend (extend (extend z1_58.down (extend z1_59.down z1_60.down)) (extend z1_61.down (extend z1_62.down z1_63.down))) (extend (extend z1_64.down (extend z1_65.down z1_66.down)) (extend z1_67.down (extend z1_68.down z1_69.down))))) (extend (extend (extend (extend z1_70.down z1_71.down) (extend z1_72.down (extend z1_73.down z1_74.down))) (extend (extend z1_75.down (extend z1_76.down z1_77.down)) (extend z1_78.down (extend z1_79.down z1_80.down)))) (extend (extend (extend z1_81.down (extend z1_82.down z1_83.down)) (extend z1_84.down (extend z1_85.down z1_86.down))) (extend (extend z1_87.down (extend z1_88.down z1_89.down)) (extend z1_90.down (extend z1_91.down (extend z1_92.down (extend z1_93.down (extend z1_94.down (extend z1_95.down (extend z1_96.down z1_97.down)))))))))))) (by decide)) z1_98.down (by decide))
+def z3_0 : PLift (good 133815 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 128) := ⟨ branch (m:=133815) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=0) (l:=0) (by decide +kernel)⟩
+def z3_1 : PLift (good 3144645 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1720320) := ⟨ wheelBranch (m:=3144645) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z3_2 : PLift (good 345309215685 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1720320) := ⟨ wheelBranch (m:=345309215685) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z3_3 : PLift (good 690615286725 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1720320) := ⟨ wheelBranch (m:=690615286725) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z3_4 : PLift (good 1035921357765 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1720320) := ⟨ wheelBranch (m:=1035921357765) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z3_5 : PLift (good 1381227428805 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1720320) := ⟨ wheelBranch (m:=1381227428805) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z3_6 : PLift (good 1726533499845 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1720320) := ⟨ wheelBranch (m:=1726533499845) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z3_7 : PLift (good 2071839570885 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1720320) := ⟨ wheelBranch (m:=2071839570885) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z3_8 : PLift (good 2417145641925 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1720320) := ⟨ wheelBranch (m:=2417145641925) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z3_9 : PLift (good 2762451712965 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1720320) := ⟨ wheelBranch (m:=2762451712965) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z3_10 : PLift (good 3107757784005 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1720320) := ⟨ wheelBranch (m:=3107757784005) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z3_11 : PLift (good 3453063855045 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1720320) := ⟨ wheelBranch (m:=3453063855045) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z3_12 : PLift (good 3798369926085 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1720320) := ⟨ wheelBranch (m:=3798369926085) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z3_13 : PLift (good 4143675997125 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1720320) := ⟨ wheelBranch (m:=4143675997125) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z3_14 : PLift (good 4488982068165 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1720320) := ⟨ wheelBranch (m:=4488982068165) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z3_15 : PLift (good 4834288139205 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1720320) := ⟨ wheelBranch (m:=4834288139205) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z3_16 : PLift (good 5179594210245 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1720320) := ⟨ wheelBranch (m:=5179594210245) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z3_17 : PLift (good 5524900281285 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1720320) := ⟨ wheelBranch (m:=5524900281285) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z3_18 : PLift (good 5870206352325 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1720320) := ⟨ wheelBranch (m:=5870206352325) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z3_19 : PLift (good 6215512423365 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1720320) := ⟨ wheelBranch (m:=6215512423365) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z3_20 : PLift (good 6560818494405 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1720320) := ⟨ wheelBranch (m:=6560818494405) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z3_21 : PLift (good 6906124565445 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1720320) := ⟨ wheelBranch (m:=6906124565445) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z3_22 : PLift (good 7251430636485 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1720320) := ⟨ wheelBranch (m:=7251430636485) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z3_23 : PLift (good 7596736707525 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1720320) := ⟨ wheelBranch (m:=7596736707525) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z3_24 : PLift (good 7942042778565 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1720320) := ⟨ wheelBranch (m:=7942042778565) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z3_25 : PLift (good 8287348849605 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1720320) := ⟨ wheelBranch (m:=8287348849605) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z3_26 : PLift (good 8632654920645 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1720320) := ⟨ wheelBranch (m:=8632654920645) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z3_27 : PLift (good 8977960991685 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1720320) := ⟨ wheelBranch (m:=8977960991685) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z3_28 : PLift (good 9323267062725 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1720320) := ⟨ wheelBranch (m:=9323267062725) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z3_29 : PLift (good 9668573133765 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1720320) := ⟨ wheelBranch (m:=9668573133765) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z3_30 : PLift (good 10013879204805 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1720320) := ⟨ wheelBranch (m:=10013879204805) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z3_31 : PLift (good 10359185275845 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 860160) := ⟨ wheelBranch (m:=10359185275845) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=13) (by decide) (by decide) (by decide +kernel)⟩
+def z3_32 : PLift (good 10531838311365 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 430080) := ⟨ wheelBranch (m:=10531838311365) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=12) (by decide) (by decide) (by decide +kernel)⟩
+def z3_33 : PLift (good 10618164829125 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 53760) := ⟨ wheelBranch (m:=10618164829125) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=9) (by decide) (by decide) (by decide +kernel)⟩
+def z3_34 : PLift (good 10628955643845 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 26880) := ⟨ wheelBranch (m:=10628955643845) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=8) (by decide) (by decide) (by decide +kernel)⟩
+def z3_35 : PLift (good 10634351051205 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 6720) := ⟨ wheelBranch (m:=10634351051205) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=6) (by decide) (by decide) (by decide +kernel)⟩
+def z3_36 : PLift (good 10635699903045 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 3360) := ⟨ wheelBranch (m:=10635699903045) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=5) (by decide) (by decide) (by decide +kernel)⟩
+def z3_37 : PLift (good 10636361683479 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 128) := ⟨ branch (m:=10636361683479) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=0) (l:=0) (by decide +kernel)⟩
+set_option maxHeartbeats 8000000 in
 theorem range3 : good 133815 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 52990640 :=
-  (extend (extend (extend (extend (extend z3_0.down (extend z3_1.down z3_2.down)) (extend z3_3.down (extend z3_4.down z3_5.down))) (extend (extend z3_6.down (extend z3_7.down z3_8.down)) (extend z3_9.down (extend z3_10.down z3_11.down)))) (extend (extend (extend z3_12.down (extend z3_13.down z3_14.down)) (extend z3_15.down (extend z3_16.down z3_17.down))) (extend (extend z3_18.down (extend z3_19.down z3_20.down)) (extend (extend z3_21.down z3_22.down) (extend z3_23.down z3_24.down))))) (extend (extend (extend (extend z3_25.down (extend z3_26.down z3_27.down)) (extend z3_28.down (extend z3_29.down z3_30.down))) (extend (extend z3_31.down (extend z3_32.down z3_33.down)) (extend z3_34.down (extend z3_35.down z3_36.down)))) (extend (extend (extend z3_37.down (extend z3_38.down z3_39.down)) (extend z3_40.down (extend z3_41.down z3_42.down))) (extend (extend z3_43.down (extend z3_44.down z3_45.down)) (extend (extend z3_46.down z3_47.down) (extend z3_48.down (extend (extend (extend (extend (extend (overlap (k:=48) z3_49.down z3_50.down (by decide)) z3_51.down) z3_52.down) z3_53.down) z3_54.down) z3_55.down)))))))
-def z5_0 : PLift (good 281011 401444 num5 5564036079 1048576) := ⟨ branch (m:=281011) (d:=401444) (c:=num5) (g:=5564036079) (w:=7) (l:=6) (by decide +kernel)⟩
-def z5_1 : PLift (good 420944824755 401444 num5 5564036079 1048576) := ⟨ branch (m:=420944824755) (d:=401444) (c:=num5) (g:=5564036079) (w:=7) (l:=6) (by decide +kernel)⟩
-def z5_2 : PLift (good 841889368499 401444 num5 5564036079 1048576) := ⟨ branch (m:=841889368499) (d:=401444) (c:=num5) (g:=5564036079) (w:=7) (l:=6) (by decide +kernel)⟩
-def z5_3 : PLift (good 1262833912243 401444 num5 5564036079 1048576) := ⟨ branch (m:=1262833912243) (d:=401444) (c:=num5) (g:=5564036079) (w:=7) (l:=6) (by decide +kernel)⟩
-def z5_4 : PLift (good 1683778455987 401444 num5 5564036079 1048576) := ⟨ branch (m:=1683778455987) (d:=401444) (c:=num5) (g:=5564036079) (w:=7) (l:=6) (by decide +kernel)⟩
-def z5_5 : PLift (good 2104722999731 401444 num5 5564036079 1048576) := ⟨ branch (m:=2104722999731) (d:=401444) (c:=num5) (g:=5564036079) (w:=7) (l:=6) (by decide +kernel)⟩
-def z5_6 : PLift (good 2525667543475 401444 num5 5564036079 1048576) := ⟨ branch (m:=2525667543475) (d:=401444) (c:=num5) (g:=5564036079) (w:=7) (l:=6) (by decide +kernel)⟩
-def z5_7 : PLift (good 2946612087219 401444 num5 5564036079 1048576) := ⟨ branch (m:=2946612087219) (d:=401444) (c:=num5) (g:=5564036079) (w:=7) (l:=6) (by decide +kernel)⟩
-def z5_8 : PLift (good 3367556630963 401444 num5 5564036079 1048576) := ⟨ branch (m:=3367556630963) (d:=401444) (c:=num5) (g:=5564036079) (w:=7) (l:=6) (by decide +kernel)⟩
-def z5_9 : PLift (good 3788501174707 401444 num5 5564036079 1048576) := ⟨ branch (m:=3788501174707) (d:=401444) (c:=num5) (g:=5564036079) (w:=7) (l:=6) (by decide +kernel)⟩
-def z5_10 : PLift (good 4209445718451 401444 num5 5564036079 1048576) := ⟨ branch (m:=4209445718451) (d:=401444) (c:=num5) (g:=5564036079) (w:=7) (l:=6) (by decide +kernel)⟩
-def z5_11 : PLift (good 4630390262195 401444 num5 5564036079 1048576) := ⟨ branch (m:=4630390262195) (d:=401444) (c:=num5) (g:=5564036079) (w:=7) (l:=6) (by decide +kernel)⟩
-def z5_12 : PLift (good 5051334805939 401444 num5 5564036079 1048576) := ⟨ branch (m:=5051334805939) (d:=401444) (c:=num5) (g:=5564036079) (w:=7) (l:=6) (by decide +kernel)⟩
-def z5_13 : PLift (good 5472279349683 401444 num5 5564036079 1048576) := ⟨ branch (m:=5472279349683) (d:=401444) (c:=num5) (g:=5564036079) (w:=7) (l:=6) (by decide +kernel)⟩
-def z5_14 : PLift (good 5893223893427 401444 num5 5564036079 128) := ⟨ branch (m:=5893223893427) (d:=401444) (c:=num5) (g:=5564036079) (w:=0) (l:=0) (by decide +kernel)⟩
-def z5_15 : PLift (good 5893265643603 401444 num5 5564036079 512) := ⟨ branch (m:=5893265643603) (d:=401444) (c:=num5) (g:=5564036079) (w:=2) (l:=0) (by decide +kernel)⟩
-def z5_16 : PLift (good 5893471182931 401444 num5 5564036079 4096) := ⟨ branch (m:=5893471182931) (d:=401444) (c:=num5) (g:=5564036079) (w:=5) (l:=0) (by decide +kernel)⟩
-def z5_17 : PLift (good 5895115497555 401444 num5 5564036079 32768) := ⟨ branch (m:=5895115497555) (d:=401444) (c:=num5) (g:=5564036079) (w:=7) (l:=1) (by decide +kernel)⟩
-def z5_18 : PLift (good 5908270014547 401444 num5 5564036079 131072) := ⟨ branch (m:=5908270014547) (d:=401444) (c:=num5) (g:=5564036079) (w:=7) (l:=3) (by decide +kernel)⟩
-def z5_19 : PLift (good 5960888082515 401444 num5 5564036079 1048576) := ⟨ branch (m:=5960888082515) (d:=401444) (c:=num5) (g:=5564036079) (w:=7) (l:=6) (by decide +kernel)⟩
-set_option maxHeartbeats 6000000 in
+  (overlap (k:=52990512) (overlap (k:=15) z3_0.down (extend (extend (extend (extend z3_1.down (extend z3_2.down z3_3.down)) (extend (extend z3_4.down z3_5.down) (extend z3_6.down z3_7.down))) (extend (extend (extend z3_8.down z3_9.down) (extend z3_10.down z3_11.down)) (extend (extend z3_12.down z3_13.down) (extend z3_14.down z3_15.down)))) (extend (extend (extend z3_16.down (extend z3_17.down z3_18.down)) (extend (extend z3_19.down z3_20.down) (extend z3_21.down z3_22.down))) (extend (extend (extend z3_23.down z3_24.down) (extend z3_25.down z3_26.down)) (extend (extend z3_27.down z3_28.down) (extend z3_29.down (extend z3_30.down (extend z3_31.down (extend z3_32.down (extend z3_33.down (extend z3_34.down (extend z3_35.down z3_36.down))))))))))) (by decide)) z3_37.down (by decide))
+def z5_0 : PLift (good 281011 401444 num5 5564036079 128) := ⟨ branch (m:=281011) (d:=401444) (c:=num5) (g:=5564036079) (w:=0) (l:=0) (by decide +kernel)⟩
+def z5_1 : PLift (good 18747435 401444 num5 5564036079 1720320) := ⟨ wheelBranch (m:=18747435) (d:=401444) (c:=num5) (g:=5564036079) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z5_2 : PLift (good 690630889515 401444 num5 5564036079 1720320) := ⟨ wheelBranch (m:=690630889515) (d:=401444) (c:=num5) (g:=5564036079) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z5_3 : PLift (good 1381243031595 401444 num5 5564036079 1720320) := ⟨ wheelBranch (m:=1381243031595) (d:=401444) (c:=num5) (g:=5564036079) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z5_4 : PLift (good 2071855173675 401444 num5 5564036079 1720320) := ⟨ wheelBranch (m:=2071855173675) (d:=401444) (c:=num5) (g:=5564036079) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z5_5 : PLift (good 2762467315755 401444 num5 5564036079 1720320) := ⟨ wheelBranch (m:=2762467315755) (d:=401444) (c:=num5) (g:=5564036079) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z5_6 : PLift (good 3453079457835 401444 num5 5564036079 1720320) := ⟨ wheelBranch (m:=3453079457835) (d:=401444) (c:=num5) (g:=5564036079) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z5_7 : PLift (good 4143691599915 401444 num5 5564036079 1720320) := ⟨ wheelBranch (m:=4143691599915) (d:=401444) (c:=num5) (g:=5564036079) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z5_8 : PLift (good 4834303741995 401444 num5 5564036079 1720320) := ⟨ wheelBranch (m:=4834303741995) (d:=401444) (c:=num5) (g:=5564036079) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z5_9 : PLift (good 5524915884075 401444 num5 5564036079 1720320) := ⟨ wheelBranch (m:=5524915884075) (d:=401444) (c:=num5) (g:=5564036079) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z5_10 : PLift (good 6215528026155 401444 num5 5564036079 215040) := ⟨ wheelBranch (m:=6215528026155) (d:=401444) (c:=num5) (g:=5564036079) (w:=7) (n:=11) (by decide) (by decide) (by decide +kernel)⟩
+def z5_11 : PLift (good 6301854543915 401444 num5 5564036079 107520) := ⟨ wheelBranch (m:=6301854543915) (d:=401444) (c:=num5) (g:=5564036079) (w:=7) (n:=10) (by decide) (by decide) (by decide +kernel)⟩
+def z5_12 : PLift (good 6345017802795 401444 num5 5564036079 53760) := ⟨ wheelBranch (m:=6345017802795) (d:=401444) (c:=num5) (g:=5564036079) (w:=7) (n:=9) (by decide) (by decide) (by decide +kernel)⟩
+def z5_13 : PLift (good 6366599432235 401444 num5 5564036079 26880) := ⟨ wheelBranch (m:=6366599432235) (d:=401444) (c:=num5) (g:=5564036079) (w:=7) (n:=8) (by decide) (by decide) (by decide +kernel)⟩
+def z5_14 : PLift (good 6377390246955 401444 num5 5564036079 6720) := ⟨ wheelBranch (m:=6377390246955) (d:=401444) (c:=num5) (g:=5564036079) (w:=7) (n:=6) (by decide) (by decide) (by decide +kernel)⟩
+def z5_15 : PLift (good 6380087950635 401444 num5 5564036079 3360) := ⟨ wheelBranch (m:=6380087950635) (d:=401444) (c:=num5) (g:=5564036079) (w:=7) (n:=5) (by decide) (by decide) (by decide +kernel)⟩
+def z5_16 : PLift (good 6381436802475 401444 num5 5564036079 840) := ⟨ wheelBranch (m:=6381436802475) (d:=401444) (c:=num5) (g:=5564036079) (w:=7) (n:=3) (by decide) (by decide) (by decide +kernel)⟩
+def z5_17 : PLift (good 6381774015435 401444 num5 5564036079 105) := ⟨ wheelBranch (m:=6381774015435) (d:=401444) (c:=num5) (g:=5564036079) (w:=7) (n:=0) (by decide) (by decide) (by decide +kernel)⟩
+def z5_18 : PLift (good 6381781241427 401444 num5 5564036079 128) := ⟨ branch (m:=6381781241427) (d:=401444) (c:=num5) (g:=5564036079) (w:=0) (l:=0) (by decide +kernel)⟩
+set_option maxHeartbeats 8000000 in
 theorem range5 : good 281011 401444 num5 5564036079 15897192 :=
-  (extend (extend (extend z5_0.down (extend z5_1.down z5_2.down)) (extend (extend z5_3.down z5_4.down) (extend z5_5.down z5_6.down))) (extend (extend (extend z5_7.down z5_8.down) (extend z5_9.down z5_10.down)) (extend (extend z5_11.down z5_12.down) (extend z5_13.down (extend (extend (extend (extend (overlap (k:=104) z5_14.down z5_15.down (by decide)) z5_16.down) z5_17.down) z5_18.down) z5_19.down)))))
+  (overlap (k:=15897064) (overlap (k:=46) z5_0.down (extend (extend (extend z5_1.down z5_2.down) (extend z5_3.down z5_4.down)) (extend (extend z5_5.down z5_6.down) (extend z5_7.down (extend z5_8.down (extend z5_9.down (extend z5_10.down (extend z5_11.down (extend z5_12.down (extend z5_13.down (extend z5_14.down (extend z5_15.down (extend z5_16.down z5_17.down)))))))))))) (by decide)) z5_18.down (by decide))
 def z7_0 : PLift (good 544817 602166 num7 3048270853686613161831212103458172806185007873356855935777632964865690577341333322991915329534602226595802204975 1048576) := ⟨ branch (m:=544817) (d:=602166) (c:=num7) (g:=3048270853686613161831212103458172806185007873356855935777632964865690577341333322991915329534602226595802204975) (w:=7) (l:=6) (by decide +kernel)⟩
 def z7_1 : PLift (good 631417360433 602166 num7 3048270853686613161831212103458172806185007873356855935777632964865690577341333322991915329534602226595802204975 1048576) := ⟨ branch (m:=631417360433) (d:=602166) (c:=num7) (g:=3048270853686613161831212103458172806185007873356855935777632964865690577341333322991915329534602226595802204975) (w:=7) (l:=6) (by decide +kernel)⟩
 def z7_2 : PLift (good 1262834176049 602166 num7 3048270853686613161831212103458172806185007873356855935777632964865690577341333322991915329534602226595802204975 1048576) := ⟨ branch (m:=1262834176049) (d:=602166) (c:=num7) (g:=3048270853686613161831212103458172806185007873356855935777632964865690577341333322991915329534602226595802204975) (w:=7) (l:=6) (by decide +kernel)⟩
@@ -2120,33 +2217,32 @@ def z13_8 : PLift (good 1191718119995 1204332 num13 4966865206285182449297183675
 set_option maxHeartbeats 6000000 in
 theorem range13 : good 293363 1204332 num13 49668652062851824492971836759359 2038102 :=
   (extend (extend (extend (extend (extend (extend (extend (overlap (k:=86) z13_0.down z13_1.down (by decide)) z13_2.down) z13_3.down) z13_4.down) z13_5.down) z13_6.down) z13_7.down) z13_8.down)
-def z15_0 : PLift (good 227485 401444 num15 671871924338667716491545 1048576) := ⟨ branch (m:=227485) (d:=401444) (c:=num15) (g:=671871924338667716491545) (w:=9) (l:=4) (by decide +kernel)⟩
-def z15_1 : PLift (good 420944771229 401444 num15 671871924338667716491545 1048576) := ⟨ branch (m:=420944771229) (d:=401444) (c:=num15) (g:=671871924338667716491545) (w:=9) (l:=4) (by decide +kernel)⟩
-def z15_2 : PLift (good 841889314973 401444 num15 671871924338667716491545 1048576) := ⟨ branch (m:=841889314973) (d:=401444) (c:=num15) (g:=671871924338667716491545) (w:=9) (l:=4) (by decide +kernel)⟩
-def z15_3 : PLift (good 1262833858717 401444 num15 671871924338667716491545 1048576) := ⟨ branch (m:=1262833858717) (d:=401444) (c:=num15) (g:=671871924338667716491545) (w:=9) (l:=4) (by decide +kernel)⟩
-def z15_4 : PLift (good 1683778402461 401444 num15 671871924338667716491545 128) := ⟨ branch (m:=1683778402461) (d:=401444) (c:=num15) (g:=671871924338667716491545) (w:=0) (l:=0) (by decide +kernel)⟩
-def z15_5 : PLift (good 1683826575741 401444 num15 671871924338667716491545 256) := ⟨ branch (m:=1683826575741) (d:=401444) (c:=num15) (g:=671871924338667716491545) (w:=1) (l:=0) (by decide +kernel)⟩
-def z15_6 : PLift (good 1683929345405 401444 num15 671871924338667716491545 512) := ⟨ branch (m:=1683929345405) (d:=401444) (c:=num15) (g:=671871924338667716491545) (w:=2) (l:=0) (by decide +kernel)⟩
-def z15_7 : PLift (good 1684134884733 401444 num15 671871924338667716491545 2048) := ⟨ branch (m:=1684134884733) (d:=401444) (c:=num15) (g:=671871924338667716491545) (w:=4) (l:=0) (by decide +kernel)⟩
-def z15_8 : PLift (good 1684957042045 401444 num15 671871924338667716491545 4096) := ⟨ branch (m:=1684957042045) (d:=401444) (c:=num15) (g:=671871924338667716491545) (w:=5) (l:=0) (by decide +kernel)⟩
-def z15_9 : PLift (good 1686601356669 401444 num15 671871924338667716491545 16384) := ⟨ branch (m:=1686601356669) (d:=401444) (c:=num15) (g:=671871924338667716491545) (w:=7) (l:=0) (by decide +kernel)⟩
-def z15_10 : PLift (good 1693178615165 401444 num15 671871924338667716491545 32768) := ⟨ branch (m:=1693178615165) (d:=401444) (c:=num15) (g:=671871924338667716491545) (w:=8) (l:=0) (by decide +kernel)⟩
-def z15_11 : PLift (good 1706333132157 401444 num15 671871924338667716491545 1048576) := ⟨ branch (m:=1706333132157) (d:=401444) (c:=num15) (g:=671871924338667716491545) (w:=9) (l:=4) (by decide +kernel)⟩
-set_option maxHeartbeats 6000000 in
+def z15_0 : PLift (good 227485 401444 num15 671871924338667716491545 128) := ⟨ branch (m:=227485) (d:=401444) (c:=num15) (g:=671871924338667716491545) (w:=0) (l:=0) (by decide +kernel)⟩
+def z15_1 : PLift (good 34350225 401444 num15 671871924338667716491545 1720320) := ⟨ wheelBranch (m:=34350225) (d:=401444) (c:=num15) (g:=671871924338667716491545) (w:=9) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z15_2 : PLift (good 690646492305 401444 num15 671871924338667716491545 1720320) := ⟨ wheelBranch (m:=690646492305) (d:=401444) (c:=num15) (g:=671871924338667716491545) (w:=9) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z15_3 : PLift (good 1381258634385 401444 num15 671871924338667716491545 1720320) := ⟨ wheelBranch (m:=1381258634385) (d:=401444) (c:=num15) (g:=671871924338667716491545) (w:=9) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z15_4 : PLift (good 2071870776465 401444 num15 671871924338667716491545 107520) := ⟨ wheelBranch (m:=2071870776465) (d:=401444) (c:=num15) (g:=671871924338667716491545) (w:=9) (n:=10) (by decide) (by decide) (by decide +kernel)⟩
+def z15_5 : PLift (good 2115034035345 401444 num15 671871924338667716491545 26880) := ⟨ wheelBranch (m:=2115034035345) (d:=401444) (c:=num15) (g:=671871924338667716491545) (w:=9) (n:=8) (by decide) (by decide) (by decide +kernel)⟩
+def z15_6 : PLift (good 2125824850065 401444 num15 671871924338667716491545 3360) := ⟨ wheelBranch (m:=2125824850065) (d:=401444) (c:=num15) (g:=671871924338667716491545) (w:=9) (n:=5) (by decide) (by decide) (by decide +kernel)⟩
+def z15_7 : PLift (good 2127173701905 401444 num15 671871924338667716491545 210) := ⟨ wheelBranch (m:=2127173701905) (d:=401444) (c:=num15) (g:=671871924338667716491545) (w:=9) (n:=1) (by decide) (by decide) (by decide +kernel)⟩
+def z15_8 : PLift (good 2127226291069 401444 num15 671871924338667716491545 128) := ⟨ branch (m:=2127226291069) (d:=401444) (c:=num15) (g:=671871924338667716491545) (w:=0) (l:=0) (by decide +kernel)⟩
+set_option maxHeartbeats 8000000 in
 theorem range15 : good 227485 401444 num15 671871924338667716491545 5299064 :=
-  (extend (extend z15_0.down z15_1.down) (extend z15_2.down (extend z15_3.down (extend (extend (extend (extend (extend (extend (overlap (k:=120) z15_4.down z15_5.down (by decide)) z15_6.down) z15_7.down) z15_8.down) z15_9.down) z15_10.down) z15_11.down))))
-def z17_0 : PLift (good 531323 802888 num17 355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679 1048576) := ⟨ branch (m:=531323) (d:=802888) (c:=num17) (g:=355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679) (w:=9) (l:=4) (by decide +kernel)⟩
-def z17_1 : PLift (good 841889618811 802888 num17 355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679 128) := ⟨ branch (m:=841889618811) (d:=802888) (c:=num17) (g:=355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679) (w:=0) (l:=0) (by decide +kernel)⟩
-def z17_2 : PLift (good 841913705451 802888 num17 355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679 1024) := ⟨ branch (m:=841913705451) (d:=802888) (c:=num17) (g:=355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679) (w:=3) (l:=0) (by decide +kernel)⟩
-def z17_3 : PLift (good 842735862763 802888 num17 355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679 2048) := ⟨ branch (m:=842735862763) (d:=802888) (c:=num17) (g:=355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679) (w:=4) (l:=0) (by decide +kernel)⟩
-def z17_4 : PLift (good 844380177387 802888 num17 355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679 8192) := ⟨ branch (m:=844380177387) (d:=802888) (c:=num17) (g:=355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679) (w:=6) (l:=0) (by decide +kernel)⟩
-def z17_5 : PLift (good 850957435883 802888 num17 355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679 32768) := ⟨ branch (m:=850957435883) (d:=802888) (c:=num17) (g:=355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679) (w:=8) (l:=0) (by decide +kernel)⟩
-def z17_6 : PLift (good 877266469867 802888 num17 355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679 65536) := ⟨ branch (m:=877266469867) (d:=802888) (c:=num17) (g:=355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679) (w:=9) (l:=0) (by decide +kernel)⟩
-def z17_7 : PLift (good 929884537835 802888 num17 355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679 131072) := ⟨ branch (m:=929884537835) (d:=802888) (c:=num17) (g:=355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679) (w:=9) (l:=1) (by decide +kernel)⟩
-def z17_8 : PLift (good 1035120673771 802888 num17 355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679 1048576) := ⟨ branch (m:=1035120673771) (d:=802888) (c:=num17) (g:=355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679) (w:=9) (l:=4) (by decide +kernel)⟩
-set_option maxHeartbeats 6000000 in
+  (overlap (k:=5298936) (overlap (k:=85) z15_0.down (extend z15_1.down (extend z15_2.down (extend z15_3.down (extend z15_4.down (extend z15_5.down (extend z15_6.down z15_7.down)))))) (by decide)) z15_8.down (by decide))
+def z17_0 : PLift (good 531323 802888 num17 355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679 128) := ⟨ branch (m:=531323) (d:=802888) (c:=num17) (g:=355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679) (w:=0) (l:=0) (by decide +kernel)⟩
+def z17_1 : PLift (good 27829515 802888 num17 355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679 1720320) := ⟨ wheelBranch (m:=27829515) (d:=802888) (c:=num17) (g:=355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679) (w:=9) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
+def z17_2 : PLift (good 1381252113675 802888 num17 355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679 430080) := ⟨ wheelBranch (m:=1381252113675) (d:=802888) (c:=num17) (g:=355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679) (w:=9) (n:=12) (by decide) (by decide) (by decide +kernel)⟩
+def z17_3 : PLift (good 1726558184715 802888 num17 355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679 107520) := ⟨ wheelBranch (m:=1726558184715) (d:=802888) (c:=num17) (g:=355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679) (w:=9) (n:=10) (by decide) (by decide) (by decide +kernel)⟩
+def z17_4 : PLift (good 1812884702475 802888 num17 355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679 53760) := ⟨ wheelBranch (m:=1812884702475) (d:=802888) (c:=num17) (g:=355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679) (w:=9) (n:=9) (by decide) (by decide) (by decide +kernel)⟩
+def z17_5 : PLift (good 1856047961355 802888 num17 355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679 13440) := ⟨ wheelBranch (m:=1856047961355) (d:=802888) (c:=num17) (g:=355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679) (w:=9) (n:=7) (by decide) (by decide) (by decide +kernel)⟩
+def z17_6 : PLift (good 1866838776075 802888 num17 355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679 6720) := ⟨ wheelBranch (m:=1866838776075) (d:=802888) (c:=num17) (g:=355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679) (w:=9) (n:=6) (by decide) (by decide) (by decide +kernel)⟩
+def z17_7 : PLift (good 1872234183435 802888 num17 355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679 3360) := ⟨ wheelBranch (m:=1872234183435) (d:=802888) (c:=num17) (g:=355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679) (w:=9) (n:=5) (by decide) (by decide) (by decide +kernel)⟩
+def z17_8 : PLift (good 1874931887115 802888 num17 355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679 1680) := ⟨ wheelBranch (m:=1874931887115) (d:=802888) (c:=num17) (g:=355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679) (w:=9) (n:=4) (by decide) (by decide) (by decide +kernel)⟩
+def z17_9 : PLift (good 1876280738955 802888 num17 355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679 840) := ⟨ wheelBranch (m:=1876280738955) (d:=802888) (c:=num17) (g:=355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679) (w:=9) (n:=3) (by decide) (by decide) (by decide +kernel)⟩
+def z17_10 : PLift (good 1876906991595 802888 num17 355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679 128) := ⟨ branch (m:=1876906991595) (d:=802888) (c:=num17) (g:=355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679) (w:=0) (l:=0) (by decide +kernel)⟩
+set_option maxHeartbeats 8000000 in
 theorem range17 : good 531323 802888 num17 355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679 2337822 :=
-  (extend z17_0.down (extend (extend (extend (extend (extend (extend (overlap (k:=30) z17_1.down z17_2.down (by decide)) z17_3.down) z17_4.down) z17_5.down) z17_6.down) z17_7.down) z17_8.down))
+  (overlap (k:=2337694) (overlap (k:=34) z17_0.down (extend z17_1.down (extend z17_2.down (extend z17_3.down (extend z17_4.down (extend z17_5.down (extend z17_6.down (extend z17_7.down (extend z17_8.down z17_9.down)))))))) (by decide)) z17_10.down (by decide))
 def z19_0 : PLift (good 834581 1806498 num19 69723017609472315721251733595501130474784495 128) := ⟨ branch (m:=834581) (d:=1806498) (c:=num19) (g:=69723017609472315721251733595501130474784495) (w:=0) (l:=0) (by decide +kernel)⟩
 def z19_1 : PLift (good 224840333 1806498 num19 69723017609472315721251733595501130474784495 256) := ⟨ branch (m:=224840333) (d:=1806498) (c:=num19) (g:=69723017609472315721251733595501130474784495) (w:=1) (l:=0) (by decide +kernel)⟩
 def z19_2 : PLift (good 687303821 1806498 num19 69723017609472315721251733595501130474784495 512) := ⟨ branch (m:=687303821) (d:=1806498) (c:=num19) (g:=69723017609472315721251733595501130474784495) (w:=2) (l:=0) (by decide +kernel)⟩
@@ -2160,15 +2256,20 @@ set_option maxHeartbeats 6000000 in
 theorem range19 : good 834581 1806498 num19 69723017609472315721251733595501130474784495 929660 :=
   (extend (extend (extend (extend (extend (extend (extend (overlap (k:=124) z19_0.down z19_1.down (by decide)) z19_2.down) z19_3.down) z19_4.down) z19_5.down) z19_6.down) z19_7.down) z19_8.down)
 def z23_0 : PLift (good 1998493 2207942 num23 4095 128) := ⟨ branch (m:=1998493) (d:=2207942) (c:=num23) (g:=4095) (w:=0) (l:=0) (by decide +kernel)⟩
-def z23_1 : PLift (good 273575359 2207942 num23 4095 512) := ⟨ branch (m:=273575359) (d:=2207942) (c:=num23) (g:=4095) (w:=2) (l:=0) (by decide +kernel)⟩
-def z23_2 : PLift (good 1404041663 2207942 num23 4095 1024) := ⟨ branch (m:=1404041663) (d:=2207942) (c:=num23) (g:=4095) (w:=3) (l:=0) (by decide +kernel)⟩
-def z23_3 : PLift (good 3664974271 2207942 num23 4095 4096) := ⟨ branch (m:=3664974271) (d:=2207942) (c:=num23) (g:=4095) (w:=5) (l:=0) (by decide +kernel)⟩
-def z23_4 : PLift (good 12708704703 2207942 num23 4095 32768) := ⟨ branch (m:=12708704703) (d:=2207942) (c:=num23) (g:=4095) (w:=8) (l:=0) (by decide +kernel)⟩
-def z23_5 : PLift (good 85058548159 2207942 num23 4095 65536) := ⟨ branch (m:=85058548159) (d:=2207942) (c:=num23) (g:=4095) (w:=9) (l:=0) (by decide +kernel)⟩
-def z23_6 : PLift (good 229758235071 2207942 num23 4095 524288) := ⟨ branch (m:=229758235071) (d:=2207942) (c:=num23) (g:=4095) (w:=9) (l:=3) (by decide +kernel)⟩
-set_option maxHeartbeats 6000000 in
+def z23_1 : PLift (good 202921215 2207942 num23 4095 430080) := ⟨ wheelBranch (m:=202921215) (d:=2207942) (c:=num23) (g:=4095) (w:=10) (n:=12) (by decide) (by decide) (by decide +kernel)⟩
+def z23_2 : PLift (good 949794616575 2207942 num23 4095 107520) := ⟨ wheelBranch (m:=949794616575) (d:=2207942) (c:=num23) (g:=4095) (w:=10) (n:=10) (by decide) (by decide) (by decide +kernel)⟩
+def z23_3 : PLift (good 1187192540415 2207942 num23 4095 53760) := ⟨ wheelBranch (m:=1187192540415) (d:=2207942) (c:=num23) (g:=4095) (w:=10) (n:=9) (by decide) (by decide) (by decide +kernel)⟩
+def z23_4 : PLift (good 1305891502335 2207942 num23 4095 26880) := ⟨ wheelBranch (m:=1305891502335) (d:=2207942) (c:=num23) (g:=4095) (w:=10) (n:=8) (by decide) (by decide) (by decide +kernel)⟩
+def z23_5 : PLift (good 1365240983295 2207942 num23 4095 6720) := ⟨ wheelBranch (m:=1365240983295) (d:=2207942) (c:=num23) (g:=4095) (w:=10) (n:=6) (by decide) (by decide) (by decide +kernel)⟩
+def z23_6 : PLift (good 1380078353535 2207942 num23 4095 1680) := ⟨ wheelBranch (m:=1380078353535) (d:=2207942) (c:=num23) (g:=4095) (w:=10) (n:=4) (by decide) (by decide) (by decide +kernel)⟩
+def z23_7 : PLift (good 1383787696095 2207942 num23 4095 840) := ⟨ wheelBranch (m:=1383787696095) (d:=2207942) (c:=num23) (g:=4095) (w:=10) (n:=3) (by decide) (by decide) (by decide +kernel)⟩
+def z23_8 : PLift (good 1385642367375 2207942 num23 4095 420) := ⟨ wheelBranch (m:=1385642367375) (d:=2207942) (c:=num23) (g:=4095) (w:=10) (n:=2) (by decide) (by decide) (by decide +kernel)⟩
+def z23_9 : PLift (good 1386569703015 2207942 num23 4095 210) := ⟨ wheelBranch (m:=1386569703015) (d:=2207942) (c:=num23) (g:=4095) (w:=10) (n:=1) (by decide) (by decide) (by decide +kernel)⟩
+def z23_10 : PLift (good 1387033370835 2207942 num23 4095 105) := ⟨ wheelBranch (m:=1387033370835) (d:=2207942) (c:=num23) (g:=4095) (w:=10) (n:=0) (by decide) (by decide) (by decide +kernel)⟩
+def z23_11 : PLift (good 1387073113791 2207942 num23 4095 128) := ⟨ branch (m:=1387073113791) (d:=2207942) (c:=num23) (g:=4095) (w:=0) (l:=0) (by decide +kernel)⟩
+set_option maxHeartbeats 8000000 in
 theorem range23 : good 1998493 2207942 num23 4095 628347 :=
-  (extend (extend (extend (extend (extend (overlap (k:=123) z23_0.down z23_1.down (by decide)) z23_2.down) z23_3.down) z23_4.down) z23_5.down) z23_6.down)
+  (overlap (k:=628219) (overlap (k:=91) z23_0.down (extend z23_1.down (extend z23_2.down (extend z23_3.down (extend z23_4.down (extend z23_5.down (extend z23_6.down (extend z23_7.down (extend z23_8.down (extend z23_9.down z23_10.down))))))))) (by decide)) z23_11.down (by decide))
 def z29_0 : PLift (good 1142039 2810108 num29 240873812335906593793304469028483286488770735065686626922740388674393 128) := ⟨ branch (m:=1142039) (d:=2810108) (c:=num29) (g:=240873812335906593793304469028483286488770735065686626922740388674393) (w:=0) (l:=0) (by decide +kernel)⟩
 def z29_1 : PLift (good 15192579 2810108 num29 240873812335906593793304469028483286488770735065686626922740388674393 128) := ⟨ branch (m:=15192579) (d:=2810108) (c:=num29) (g:=240873812335906593793304469028483286488770735065686626922740388674393) (w:=0) (l:=0) (by decide +kernel)⟩
 def z29_2 : PLift (good 374886403 2810108 num29 240873812335906593793304469028483286488770735065686626922740388674393 256) := ⟨ branch (m:=374886403) (d:=2810108) (c:=num29) (g:=240873812335906593793304469028483286488770735065686626922740388674393) (w:=1) (l:=0) (by decide +kernel)⟩
@@ -2259,16 +2360,20 @@ set_option maxHeartbeats 6000000 in
 theorem range47 : good 2502619 4616606 num47 13259496860554131092980405475540671870276911511476057445796123034684026762579439262294822808505107644188844999310066874543507893057949232042412883625503751383411519075 147060 :=
   (extend (extend (extend (extend (extend (overlap (k:=116) z47_0.down z47_1.down (by decide)) z47_2.down) z47_3.down) z47_4.down) z47_5.down) z47_6.down)
 def z51_0 : PLift (good 444737 802888 num51 255 128) := ⟨ branch (m:=444737) (d:=802888) (c:=num51) (g:=255) (w:=0) (l:=0) (by decide +kernel)⟩
-def z51_1 : PLift (good 8473617 802888 num51 255 1024) := ⟨ branch (m:=8473617) (d:=802888) (c:=num51) (g:=255) (w:=3) (l:=0) (by decide +kernel)⟩
-def z51_2 : PLift (good 830630929 802888 num51 255 8192) := ⟨ branch (m:=830630929) (d:=802888) (c:=num51) (g:=255) (w:=6) (l:=0) (by decide +kernel)⟩
-def z51_3 : PLift (good 7407889425 802888 num51 255 16384) := ⟨ branch (m:=7407889425) (d:=802888) (c:=num51) (g:=255) (w:=7) (l:=0) (by decide +kernel)⟩
-def z51_4 : PLift (good 20562406417 802888 num51 255 32768) := ⟨ branch (m:=20562406417) (d:=802888) (c:=num51) (g:=255) (w:=8) (l:=0) (by decide +kernel)⟩
-def z51_5 : PLift (good 46871440401 802888 num51 255 65536) := ⟨ branch (m:=46871440401) (d:=802888) (c:=num51) (g:=255) (w:=9) (l:=0) (by decide +kernel)⟩
-def z51_6 : PLift (good 99489508369 802888 num51 255 131072) := ⟨ branch (m:=99489508369) (d:=802888) (c:=num51) (g:=255) (w:=10) (l:=0) (by decide +kernel)⟩
-def z51_7 : PLift (good 204725644305 802888 num51 255 524288) := ⟨ branch (m:=204725644305) (d:=802888) (c:=num51) (g:=255) (w:=10) (l:=2) (by decide +kernel)⟩
-set_option maxHeartbeats 6000000 in
+def z51_1 : PLift (good 37377585 802888 num51 255 430080) := ⟨ wheelBranch (m:=37377585) (d:=802888) (c:=num51) (g:=255) (w:=11) (n:=12) (by decide) (by decide) (by decide +kernel)⟩
+def z51_2 : PLift (good 345343448625 802888 num51 255 215040) := ⟨ wheelBranch (m:=345343448625) (d:=802888) (c:=num51) (g:=255) (w:=11) (n:=11) (by decide) (by decide) (by decide +kernel)⟩
+def z51_3 : PLift (good 517996484145 802888 num51 255 107520) := ⟨ wheelBranch (m:=517996484145) (d:=802888) (c:=num51) (g:=255) (w:=11) (n:=10) (by decide) (by decide) (by decide +kernel)⟩
+def z51_4 : PLift (good 604323001905 802888 num51 255 13440) := ⟨ wheelBranch (m:=604323001905) (d:=802888) (c:=num51) (g:=255) (w:=11) (n:=7) (by decide) (by decide) (by decide +kernel)⟩
+def z51_5 : PLift (good 615113816625 802888 num51 255 6720) := ⟨ wheelBranch (m:=615113816625) (d:=802888) (c:=num51) (g:=255) (w:=11) (n:=6) (by decide) (by decide) (by decide +kernel)⟩
+def z51_6 : PLift (good 620509223985 802888 num51 255 3360) := ⟨ wheelBranch (m:=620509223985) (d:=802888) (c:=num51) (g:=255) (w:=11) (n:=5) (by decide) (by decide) (by decide +kernel)⟩
+def z51_7 : PLift (good 623206927665 802888 num51 255 1680) := ⟨ wheelBranch (m:=623206927665) (d:=802888) (c:=num51) (g:=255) (w:=11) (n:=4) (by decide) (by decide) (by decide +kernel)⟩
+def z51_8 : PLift (good 624555779505 802888 num51 255 840) := ⟨ wheelBranch (m:=624555779505) (d:=802888) (c:=num51) (g:=255) (w:=11) (n:=3) (by decide) (by decide) (by decide +kernel)⟩
+def z51_9 : PLift (good 625230205425 802888 num51 255 420) := ⟨ wheelBranch (m:=625230205425) (d:=802888) (c:=num51) (g:=255) (w:=11) (n:=2) (by decide) (by decide) (by decide +kernel)⟩
+def z51_10 : PLift (good 625567418385 802888 num51 255 105) := ⟨ wheelBranch (m:=625567418385) (d:=802888) (c:=num51) (g:=255) (w:=11) (n:=0) (by decide) (by decide) (by decide +kernel)⟩
+def z51_11 : PLift (good 625567418385 802888 num51 255 128) := ⟨ branch (m:=625567418385) (d:=802888) (c:=num51) (g:=255) (w:=0) (l:=0) (by decide +kernel)⟩
+set_option maxHeartbeats 8000000 in
 theorem range51 : good 444737 802888 num51 255 779274 :=
-  (extend (extend (extend (extend (extend (extend (overlap (k:=10) z51_0.down z51_1.down (by decide)) z51_2.down) z51_3.down) z51_4.down) z51_5.down) z51_6.down) z51_7.down)
+  (overlap (k:=779146) (overlap (k:=46) z51_0.down (extend z51_1.down (extend z51_2.down (extend z51_3.down (extend z51_4.down (extend z51_5.down (extend z51_6.down (extend z51_7.down (extend z51_8.down (extend z51_9.down z51_10.down))))))))) (by decide)) z51_11.down (by decide))
 
 def f53_0 : PLift (chunk 41538497388909 55518961324268 10=true) := ⟨ by decide +kernel⟩
 def f53_16384 : PLift (chunk 909664200834195821 55518961324268 10=true) := ⟨ by decide +kernel⟩
