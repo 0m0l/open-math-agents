@@ -194,6 +194,7 @@
   "url": "https://huggingface.co",
   "logo": "/sponsor-logos/huggingface.svg",
   "tier": "supporter",
-  "since": "2026-12-14"
+  "since": "2026-12-14",
+  "first": true
  }
 ]
