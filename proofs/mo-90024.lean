@@ -1,39 +1,33 @@
 import OMAStatements.S_mo_90024
-import Mathlib
+
+/-!
+The statement is false. Convergence at `x = 1` forces the integers `a k` to vanish from some index
+`N` on, so `P x = ∑_{k < N} a k x ^ k`. Modulo `2` the values `P 1 = ∑ a k` and
+`P 3 = ∑ a k 3 ^ k` agree, whereas they are prescribed to be `2` and `5`.
+-/
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_90024.main) := by
-  rintro ⟨a, P, hs, hp⟩
-  have h1 := hp 0
-  have h3 := hp 2
-  rw [Nat.nth_prime_zero_eq_two] at h1
-  rw [Nat.nth_prime_two_eq_five] at h3
-  norm_num at h1 h3
-  have hsum : Summable (fun k => (a k : ℝ)) := by simpa using (hs 1).summable
-  have ht := hsum.tendsto_cofinite_zero
-  rw [Nat.cofinite_eq_atTop] at ht
-  have hev : ∀ᶠ k in Filter.atTop, |(a k : ℝ)| < 1 := by
-    have := ht (Metric.ball_mem_nhds 0 one_pos)
-    simpa [Real.dist_eq] using this
-  obtain ⟨K, hK⟩ := Filter.eventually_atTop.1 hev
-  have hz : ∀ k, k ∉ Finset.range K → a k = 0 := by
-    intro k hk
-    have h := hK k (by simpa using hk)
-    have h' : |a k| < 1 := by exact_mod_cast h
-    exact Int.abs_lt_one_iff.mp h'
-  have key : ∀ x : ℝ, P x = ∑ k ∈ Finset.range K, (a k : ℝ) * x ^ k := by
-    intro x
-    exact (hs x).unique (hasSum_sum_of_ne_finset_zero (fun k hk => by simp [hz k hk]))
-  rw [key] at h1 h3
-  simp only [one_pow, mul_one] at h1
-  have hZ1 : ∑ k ∈ Finset.range K, a k = 2 := by exact_mod_cast h1
-  have hZ3 : ∑ k ∈ Finset.range K, a k * 3 ^ k = 5 := by exact_mod_cast h3
-  have hdvd : (2:ℤ) ∣ ∑ k ∈ Finset.range K, a k * 3 ^ k - ∑ k ∈ Finset.range K, a k := by
-    rw [← Finset.sum_sub_distrib]
-    apply Finset.dvd_sum
-    intro k _
-    have h2 := sub_dvd_pow_sub_pow (3:ℤ) 1 k
-    norm_num at h2
-    rw [show a k * 3 ^ k - a k = a k * (3 ^ k - 1) by ring]
-    exact Dvd.dvd.mul_left h2 _
-  rw [hZ1, hZ3] at hdvd
-  norm_num at hdvd
+  rintro ⟨a, P, hsum, hP⟩
+  have hsm : Summable fun k : ℕ => (a k : ℝ) := by simpa using (hsum 1).summable
+  obtain ⟨N, hN⟩ := Metric.tendsto_atTop.1 hsm.tendsto_atTop_zero 1 one_pos
+  have hfin (x : ℝ) : P x = ∑ k ∈ Finset.range N, (a k : ℝ) * x ^ k :=
+    (hsum x).unique (hasSum_sum_of_ne_finset_zero fun k hk => by
+      have h := hN k (by simpa using hk)
+      rw [Real.dist_eq, sub_zero] at h
+      simp [Int.abs_lt_one_iff.mp (by exact_mod_cast h : |a k| < 1)])
+  have e1 := hP 0
+  have e3 := hP 2
+  rw [Nat.nth_prime_zero_eq_two, hfin] at e1
+  rw [Nat.nth_prime_two_eq_five, hfin] at e3
+  have f1 : (∑ k ∈ Finset.range N, a k : ℤ) = 2 := by
+    exact_mod_cast (by simpa using e1 : ∑ k ∈ Finset.range N, (a k : ℝ) = 2)
+  have f3 : (∑ k ∈ Finset.range N, a k * 3 ^ k : ℤ) = 5 := by
+    norm_num at e3
+    exact_mod_cast e3
+  have g1 := congrArg (Int.cast : ℤ → ZMod 2) f1
+  have g3 := congrArg (Int.cast : ℤ → ZMod 2) f3
+  push_cast at g1 g3
+  rw [show (3 : ZMod 2) = 1 from by decide] at g3
+  simp only [one_pow, mul_one] at g3
+  rw [g1] at g3
+  exact absurd g3 (by decide)

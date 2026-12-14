@@ -14,8 +14,7 @@ theorem OMA.solution : OMA.R_Brocard_brocard_conjecture_ferreira_large_n_R2_H2_R
   induction m with
   | zero =>
     change 1 ≤ 4 * (3 : ℝ) * (∏ r ∈ Nat.primesLE 3, (1 - 1 / (r : ℝ))) ^ 2
-    have hset : Nat.primesLE 3 = {2, 3} := by decide
-    norm_num [hset]
+    norm_num [show Nat.primesLE 3 = {2, 3} by decide]
   | succ m ih =>
     let u := 2 * m + 3
     let P := ∏ r ∈ Nat.primesLE u, (1 - 1 / (r : ℝ))
@@ -41,9 +40,8 @@ theorem OMA.solution : OMA.R_Brocard_brocard_conjecture_ferreira_large_n_R2_H2_R
         field_simp
         nlinarith
       nlinarith only [ih, mul_le_mul_of_nonneg_right hstep (sq_nonneg P)]
-    · have hset : Nat.primesLE (u + 2) = Nat.primesLE u := by
-        rw [Nat.primesLE_succ, if_neg hp, hsame]
-      rw [hset]
+    · rw [Nat.primesLE_succ, if_neg hp, hsame]
       push_cast
       change 1 ≤ 4 * ((u : ℝ) + 2) * P ^ 2
       nlinarith [sq_nonneg P]
+

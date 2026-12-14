@@ -25,8 +25,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a117436.main := by
         intro i _
         ring
       _ = _ := by rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_range]
-  have hk : (k.factorial : ℚ) ≠ 0 := by positivity
-  have hd : (d.factorial : ℚ) ≠ 0 := by positivity
   have hs : ((-1 : ℚ)^d) * (-1)^d = 1 := by rw [← mul_pow]; norm_num
   have hl : coeff (k+d) (X^k * sec2) = coeff d sec2 := by
     rw [mul_comm, coeff_mul_X_pow', if_pos (by omega), show k+d-k=d by omega]

@@ -1459,121 +1459,8 @@ theorem a_eq_b (n : ℕ) : a n = b n := by
     rw [S_eq_b n h] at h1
     exact_mod_cast h1
 
-/-- The step a(n + 20) = a(n) + dv (n - 1) for n ≥ 1. -/
-theorem a_step (n : ℕ) (hn : 1 ≤ n) : a (n + 20) = a n + dv (n - 1) := by
-  rw [a_eq_b, a_eq_b]
-  exact b_step n hn
 
-/-- The closed form per residue of n mod 20, for n ≥ 1. -/
-theorem a_closed (k : ℕ) :
-    a (20 * k + 1) = 82 * k + 4 ∧
-    a (20 * k + 2) = 92 * k + 8 ∧
-    a (20 * k + 3) = 82 * k + 14 ∧
-    a (20 * k + 4) = 92 * k + 18 ∧
-    a (20 * k + 5) = 82 * k + 20 ∧
-    a (20 * k + 6) = 92 * k + 26 ∧
-    a (20 * k + 7) = 82 * k + 30 ∧
-    a (20 * k + 8) = 92 * k + 38 ∧
-    a (20 * k + 9) = 82 * k + 36 ∧
-    a (20 * k + 10) = 92 * k + 44 ∧
-    a (20 * k + 11) = 82 * k + 46 ∧
-    a (20 * k + 12) = 92 * k + 56 ∧
-    a (20 * k + 13) = 82 * k + 54 ∧
-    a (20 * k + 14) = 92 * k + 62 ∧
-    a (20 * k + 15) = 82 * k + 62 ∧
-    a (20 * k + 16) = 92 * k + 74 ∧
-    a (20 * k + 17) = 82 * k + 70 ∧
-    a (20 * k + 18) = 92 * k + 82 ∧
-    a (20 * k + 19) = 82 * k + 78 ∧
-    a (20 * k + 20) = 92 * k + 92 := by
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [b, if_neg (show ¬ (20 * k + 1 < 1) by omega),
-      show 20 * k + 1 - 1 = 20 * k by omega, dv, show (20 * k) / 20 = k by omega,
-      show (20 * k) % 20 = 0 by omega]
-    rfl
-  · rw [b, if_neg (show ¬ (20 * k + 2 < 1) by omega),
-      show 20 * k + 2 - 1 = 20 * k + 1 by omega, dv, show (20 * k + 1) / 20 = k by omega,
-      show (20 * k + 1) % 20 = 1 by omega]
-    rfl
-  · rw [b, if_neg (show ¬ (20 * k + 3 < 1) by omega),
-      show 20 * k + 3 - 1 = 20 * k + 2 by omega, dv, show (20 * k + 2) / 20 = k by omega,
-      show (20 * k + 2) % 20 = 2 by omega]
-    rfl
-  · rw [b, if_neg (show ¬ (20 * k + 4 < 1) by omega),
-      show 20 * k + 4 - 1 = 20 * k + 3 by omega, dv, show (20 * k + 3) / 20 = k by omega,
-      show (20 * k + 3) % 20 = 3 by omega]
-    rfl
-  · rw [b, if_neg (show ¬ (20 * k + 5 < 1) by omega),
-      show 20 * k + 5 - 1 = 20 * k + 4 by omega, dv, show (20 * k + 4) / 20 = k by omega,
-      show (20 * k + 4) % 20 = 4 by omega]
-    rfl
-  · rw [b, if_neg (show ¬ (20 * k + 6 < 1) by omega),
-      show 20 * k + 6 - 1 = 20 * k + 5 by omega, dv, show (20 * k + 5) / 20 = k by omega,
-      show (20 * k + 5) % 20 = 5 by omega]
-    rfl
-  · rw [b, if_neg (show ¬ (20 * k + 7 < 1) by omega),
-      show 20 * k + 7 - 1 = 20 * k + 6 by omega, dv, show (20 * k + 6) / 20 = k by omega,
-      show (20 * k + 6) % 20 = 6 by omega]
-    rfl
-  · rw [b, if_neg (show ¬ (20 * k + 8 < 1) by omega),
-      show 20 * k + 8 - 1 = 20 * k + 7 by omega, dv, show (20 * k + 7) / 20 = k by omega,
-      show (20 * k + 7) % 20 = 7 by omega]
-    rfl
-  · rw [b, if_neg (show ¬ (20 * k + 9 < 1) by omega),
-      show 20 * k + 9 - 1 = 20 * k + 8 by omega, dv, show (20 * k + 8) / 20 = k by omega,
-      show (20 * k + 8) % 20 = 8 by omega]
-    rfl
-  · rw [b, if_neg (show ¬ (20 * k + 10 < 1) by omega),
-      show 20 * k + 10 - 1 = 20 * k + 9 by omega, dv, show (20 * k + 9) / 20 = k by omega,
-      show (20 * k + 9) % 20 = 9 by omega]
-    rfl
-  · rw [b, if_neg (show ¬ (20 * k + 11 < 1) by omega),
-      show 20 * k + 11 - 1 = 20 * k + 10 by omega, dv, show (20 * k + 10) / 20 = k by omega,
-      show (20 * k + 10) % 20 = 10 by omega]
-    rfl
-  · rw [b, if_neg (show ¬ (20 * k + 12 < 1) by omega),
-      show 20 * k + 12 - 1 = 20 * k + 11 by omega, dv, show (20 * k + 11) / 20 = k by omega,
-      show (20 * k + 11) % 20 = 11 by omega]
-    rfl
-  · rw [b, if_neg (show ¬ (20 * k + 13 < 1) by omega),
-      show 20 * k + 13 - 1 = 20 * k + 12 by omega, dv, show (20 * k + 12) / 20 = k by omega,
-      show (20 * k + 12) % 20 = 12 by omega]
-    rfl
-  · rw [b, if_neg (show ¬ (20 * k + 14 < 1) by omega),
-      show 20 * k + 14 - 1 = 20 * k + 13 by omega, dv, show (20 * k + 13) / 20 = k by omega,
-      show (20 * k + 13) % 20 = 13 by omega]
-    rfl
-  · rw [b, if_neg (show ¬ (20 * k + 15 < 1) by omega),
-      show 20 * k + 15 - 1 = 20 * k + 14 by omega, dv, show (20 * k + 14) / 20 = k by omega,
-      show (20 * k + 14) % 20 = 14 by omega]
-    rfl
-  · rw [b, if_neg (show ¬ (20 * k + 16 < 1) by omega),
-      show 20 * k + 16 - 1 = 20 * k + 15 by omega, dv, show (20 * k + 15) / 20 = k by omega,
-      show (20 * k + 15) % 20 = 15 by omega]
-    rfl
-  · rw [b, if_neg (show ¬ (20 * k + 17 < 1) by omega),
-      show 20 * k + 17 - 1 = 20 * k + 16 by omega, dv, show (20 * k + 16) / 20 = k by omega,
-      show (20 * k + 16) % 20 = 16 by omega]
-    rfl
-  · rw [b, if_neg (show ¬ (20 * k + 18 < 1) by omega),
-      show 20 * k + 18 - 1 = 20 * k + 17 by omega, dv, show (20 * k + 17) / 20 = k by omega,
-      show (20 * k + 17) % 20 = 17 by omega]
-    rfl
-  · rw [b, if_neg (show ¬ (20 * k + 19 < 1) by omega),
-      show 20 * k + 19 - 1 = 20 * k + 18 by omega, dv, show (20 * k + 18) / 20 = k by omega,
-      show (20 * k + 18) % 20 = 18 by omega]
-    rfl
-  · rw [b, if_neg (show ¬ (20 * k + 20 < 1) by omega),
-      show 20 * k + 20 - 1 = 20 * k + 19 by omega, dv, show (20 * k + 19) / 20 = k by omega,
-      show (20 * k + 19) % 20 = 19 by omega]
-    rfl
 
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 4, 8, 14, 18, 20, 26, 30, 38, 36, 44, 46, 56, 54, 62, 62, 74, 70, 82, 78, 92, 86, 100, 96, 110, 102, 118, 112, 130, 118, 136, 128, 148, 136, 154, 144, 166, 152, 174, 160, 184, 168, 192, 178, 202, 184, 210, 194, 222, 200] := by
-  rw [show a = b from funext a_eq_b]
-  decide +kernel
 
 /-- The steps satisfy the recurrence, on one period of the residues. -/
 theorem drec_base : ∀ t : ℕ, t < 20 → (dv (t + 10) : ℤ) = -(dv (t + 9) : ℤ) + (dv (t + 6) : ℤ) + 2 * (dv (t + 5) : ℤ) + (dv (t + 4) : ℤ) - (dv (t + 1) : ℤ) - (dv (t + 0) : ℤ) := by
@@ -1700,35 +1587,8 @@ theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) * (X ^ 10 + X ^ 9 - X ^ 6 - 2
 /-- The recurrence. -/
 theorem recur : ∀ n : ℕ, 10 < n → (a n : ℤ) = -a (n - 1) + a (n - 4) + 2 * a (n - 5) + a (n - 6) - a (n - 9) - a (n - 10) := Count.recur
 
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 4, 8, 14, 18, 20, 26, 30, 38, 36, 44, 46, 56, 54, 62, 62, 74, 70, 82, 78, 92, 86, 100, 96, 110, 102, 118, 112, 130, 118, 136, 128, 148, 136, 154, 144, 166, 152, 174, 160, 184, 168, 192, 178, 202, 184, 210, 194, 222, 200] := Count.controls
 
-/-- The step a(n + 20) = a(n) + Count.dv (n - 1) for n ≥ 1. -/
-theorem a_step (n : ℕ) (hn : 1 ≤ n) : a (n + 20) = a n + Count.dv (n - 1) := Count.a_step n hn
 
-/-- The closed form per residue of n mod 20, for n ≥ 1. -/
-theorem a_closed (k : ℕ) :
-    a (20 * k + 1) = 82 * k + 4 ∧
-    a (20 * k + 2) = 92 * k + 8 ∧
-    a (20 * k + 3) = 82 * k + 14 ∧
-    a (20 * k + 4) = 92 * k + 18 ∧
-    a (20 * k + 5) = 82 * k + 20 ∧
-    a (20 * k + 6) = 92 * k + 26 ∧
-    a (20 * k + 7) = 82 * k + 30 ∧
-    a (20 * k + 8) = 92 * k + 38 ∧
-    a (20 * k + 9) = 82 * k + 36 ∧
-    a (20 * k + 10) = 92 * k + 44 ∧
-    a (20 * k + 11) = 82 * k + 46 ∧
-    a (20 * k + 12) = 92 * k + 56 ∧
-    a (20 * k + 13) = 82 * k + 54 ∧
-    a (20 * k + 14) = 92 * k + 62 ∧
-    a (20 * k + 15) = 82 * k + 62 ∧
-    a (20 * k + 16) = 92 * k + 74 ∧
-    a (20 * k + 17) = 82 * k + 70 ∧
-    a (20 * k + 18) = 92 * k + 82 ∧
-    a (20 * k + 19) = 82 * k + 78 ∧
-    a (20 * k + 20) = 92 * k + 92 := Count.a_closed k
 
 open PowerSeries in
 /-- main of the statement, word for word. -/

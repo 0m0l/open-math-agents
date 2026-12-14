@@ -134,64 +134,7 @@ theorem coprime_fibres {b m d e : ℕ} (hb : 1 < b) (hm : Odd m)
   apply Finset.prod_dvd_prod_of_subset
   exact Finset.insert_subset hd (Finset.singleton_subset_iff.mpr he)
 
-/-- Every prime in the seed has exactly one divisor label. -/
-theorem unique_fibre {b m p : ℕ} (hb : 1 < b) (hm : Odd m) (hs : Squarefree (b^m+1))
-    (hp : p.Prime) (hdiv : p ∣ b^m+1) : ∃! d, d ∈ m.divisors ∧ p ∣ fibre b d := by
-  rw [product_fibres hb hm] at hdiv
-  obtain ⟨d,hd,pd⟩ := (hp.prime.dvd_finsetProd_iff (fibre b)).mp hdiv
-  refine ⟨d,⟨hd,pd⟩,?_⟩
-  rintro e ⟨he,pe⟩
-  by_contra ne
-  exact hp.not_dvd_one ((coprime_fibres hb hm hs he hd ne).gcd_eq_one ▸ Nat.dvd_gcd pe pd)
 
-/-- Under squarefreeness every odd prime of a fibre has its exact order,
-not only the representative supplied by `divisor_order_witness`. -/
-theorem order_of_fibre_prime {b m d p : ℕ} (hb : 1 < b) (hm : Odd m)
-    (hs : Squarefree (b^m+1)) (hd : d ∈ m.divisors) (hp : p.Prime) (hp2 : p≠2)
-    (hf : p ∣ fibre b d) : orderOf (b : ZMod p) = 2*d := by
-  have : Fact p.Prime := ⟨hp⟩
-  have dd := Nat.dvd_of_mem_divisors hd
-  have od := Odd.of_dvd_nat hm dd
-  have dp := Nat.pos_of_mem_divisors hd
-  have pd : p ∣ b^d+1 := by
-    rw [product_fibres hb od]
-    exact hf.trans (Finset.dvd_prod_of_mem (fibre b) (Nat.mem_divisors.mpr ⟨dvd_refl _,dp.ne'⟩))
-  have away : ¬p∣2*d := by
-    intro bad
-    rcases hp.dvd_mul.mp bad with h | ⟨k,h⟩
-    · exact hp2 ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).mp h)
-    · have kd : k∣d := by rw [h]; exact dvd_mul_left k p
-      have ok := Odd.of_dvd_nat od kd
-      have kp : 0 < k := by by_contra! small; simp [Nat.eq_zero_of_le_zero small] at h; omega
-      have less : k < d := by rw [h]; simpa using Nat.mul_lt_mul_of_pos_right hp.one_lt kp
-      have z := (ZMod.natCast_eq_zero_iff _ _).mpr pd
-      push_cast at z
-      rw [h,Nat.mul_comm p k,pow_mul,ZMod.pow_card] at z
-      have pk : p ∣ b^k+1 := (ZMod.natCast_eq_zero_iff _ _).mp (by push_cast; exact z)
-      rw [product_fibres hb ok] at pk
-      obtain ⟨e,he,pe⟩ := (hp.prime.dvd_finsetProd_iff (fibre b)).mp pk
-      have em : e ∈ m.divisors := Nat.mem_divisors.mpr
-        ⟨(Nat.dvd_of_mem_divisors he).trans (kd.trans dd),(Nat.mem_divisors.mp hd).2⟩
-      have ne : e≠d := (lt_of_le_of_lt (Nat.divisor_le he) less).ne
-      exact hp.not_dvd_one ((coprime_fibres hb hm hs em hd ne).gcd_eq_one ▸ Nat.dvd_gcd pe hf)
-  have : NeZero ((2*d:ℕ):ZMod p) := ⟨fun h => away ((ZMod.natCast_eq_zero_iff _ _).mp h)⟩
-  let f := (cyclotomic (2*d) ℤ).eval (b:ℤ)
-  have pi : (p:ℤ) ∣ f := Int.natAbs_dvd_natAbs.mp (by simpa [fibre, f] using hf)
-  have root : (cyclotomic (2*d) (ZMod p)).IsRoot (b:ZMod p) := by
-    change (cyclotomic (2*d) (ZMod p)).eval (b:ZMod p)=0
-    have changeRing := cyclotomic.eval_apply (b:ℤ) (2*d) (Int.castRingHom (ZMod p))
-    simpa [f] using changeRing.trans (show (f:ZMod p)=0 from (ZMod.intCast_zmod_eq_zero_iff_dvd f p).mpr pi)
-  exact (isRoot_cyclotomic_iff.mp root).eq_orderOf.symm
-
-theorem dvd_fibre_iff_order {b m d p : ℕ} (hb : 1 < b) (hm : Odd m)
-    (hs : Squarefree (b^m+1)) (hd : d ∈ m.divisors) (hp : p.Prime) (hp2 : p≠2)
-    (hseed : p ∣ b^m+1) : p ∣ fibre b d ↔ orderOf (b : ZMod p) = 2*d := by
-  refine ⟨order_of_fibre_prime hb hm hs hd hp hp2,?_⟩
-  intro h
-  obtain ⟨e,⟨he,pe⟩,_⟩ := unique_fibre hb hm hs hp hseed
-  have eqn := (order_of_fibre_prime hb hm hs he hp hp2 pe).symm.trans h
-  have eq : e=d := by omega
-  simpa [eq] using pe
 
 end BinaryFibreFactorization
 end
@@ -270,28 +213,6 @@ theorem normalized_fibre_radical (b : ℕ) {d : ℕ} (odd : Odd d) :
   have deg : d.totient = d/radical d * (radical d).totient := degree.trans (Nat.mul_comm ..)
   rw [fibre_radical b hd, deg, Nat.cast_pow, pow_mul]
 
-/-- The same evaluation formula using just the finite product of distinct primes. -/
-theorem fibre_primeFactors_prod (b : ℕ) {d : ℕ} (hd : 0 < d) :
-    fibre b d = fibre (b^(d/(∏ p ∈ d.primeFactors, p))) (∏ p ∈ d.primeFactors, p) := by
-  simpa only [Nat.radical_eq_prod_primeFactors] using fibre_radical b hd
-
-/-- When `d` is nonsquarefree, its radical quotient is at least the stated lower
-bound on prime divisors of `d`. The assignment's threshold is `L = 5`. -/
-theorem le_radical_quotient {d L : ℕ} (hd : 0 < d) (hs : ¬Squarefree d)
-    (low : ∀ p : ℕ, p.Prime → p∣d → L ≤ p) : L ≤ d/radical d := by
-  let k := d/radical d
-  have factor : k*radical d=d := Nat.div_mul_cancel radical_dvd_self
-  have kp : 0 < k := by
-    by_contra! h
-    simp [Nat.eq_zero_of_le_zero h] at factor
-    omega
-  have ne : k≠1 := by
-    intro one
-    rw [one,one_mul] at factor
-    exact hs (factor ▸ squarefree_radical)
-  obtain ⟨p,hp,pk⟩ := Nat.exists_prime_and_dvd ne
-  have kd : k∣d := by rw [←factor]; exact dvd_mul_right k (radical d)
-  exact (low p hp (pk.trans kd)).trans (Nat.le_of_dvd kp pk)
 
 end BinaryFibreFactorization
 
@@ -607,10 +528,6 @@ theorem actual_radical_sign {b d : ℕ} (base : 256 ≤ b) (odd : Odd d)
   · exact upperPlus sign
   · exact (below sign).trans (by norm_num)
 
-theorem gamma_lt_257_div_256 {b d : ℕ} (base : 256 ≤ b) (odd : Odd d)
-    (hd : 1 < d) (five : 5 ≤ d.minFac) :
-    (fibre b d : ℚ)/(b:ℚ)^d.totient < 257/256 :=
-  (actual_radical_sign base odd hd five).2.2
 
 end FibreEnvelope
 end
@@ -1102,22 +1019,6 @@ theorem divisor_count {m e : ℕ} (hm : m≠0) (C : ℕ → ℕ) (M γ : ℕ →
   change 1+∑d∈F,C d ≤ e at budget
   omega
 
-/-- Actual finite disjoint charge labels supply the seed-plus-fibres budget. -/
-theorem disjoint_budget (F pool : Finset ℕ) (seed : ℕ) (hs : seed∈pool)
-    (credits : ℕ → Finset ℕ) (disj : (F : Set ℕ).PairwiseDisjoint credits)
-    (available : ∀ d∈F, credits d ⊆ pool.erase seed) :
-    1+∑d∈F,(credits d).card ≤ pool.card := by
-  have sub : F.biUnion credits ⊆ pool.erase seed := by
-    intro i hi
-    obtain ⟨d,hd,hdi⟩ := mem_biUnion.mp hi
-    exact available d hd hdi
-  have total := Finset.card_le_card sub
-  rw [Finset.card_biUnion disj] at total
-  have slots := Finset.card_erase_add_one hs
-  omega
-
-/-- An uncharged positive-even-support fibre has γ>1. The integer binary
-exponent must then be positive, forcing Euler mass above 2/(257/256). -/
 theorem high_zero {γ M : ℚ} {b : ℤ} (glo : 1<γ) (ghi : γ<257/256)
     (lo : 1 < M) (eq : M=(2:ℚ)^b/γ) : 2/(257/256:ℚ) < M := by
   have gp : 0<γ := by linarith
@@ -1661,61 +1562,6 @@ end
 section
 namespace BinaryPathEstimate
 open Finset
-/-- A unary path whose successive shifts have dyadic multipliers stays
-within one unit of its base when scaled by its cumulative dyadic exponent. -/
-theorem path_bracket {X s n : ℕ} (xs : 1 < X) (sp : 0 < s)
-    (v t b : ℕ → ℕ) (start : v 0+1=2^s*X) (index : t 0=s)
-    (step : ∀ i,i+1 < n → 0 < b i ∧ v (i+1)+1=2^(b i)*v i ∧ t (i+1)=b i+t i)
-    {i : ℕ} (hi : i < n) :
-    2^(t i)*(X-1)+1 ≤ v i ∧ v i ≤ 2^(t i)*X := by
-  induction i with
-  | zero =>
-    rw [index]
-    have two : 2 ≤ 2^s := Nat.pow_le_pow_right (n:=2) (i:=1) (by decide) sp
-    have eq : 2^s*(X-1)+2^s=2^s*X := by
-      rw [← Nat.mul_succ]
-      congr 1
-      omega
-    omega
-  | succ i ih =>
-    obtain ⟨lo,up⟩ := ih (by omega)
-    obtain ⟨bp,succ,idx⟩ := step i hi
-    have two : 2 ≤ 2^(b i) := Nat.pow_le_pow_right (n:=2) (i:=1) (by decide) bp
-    rw [idx,pow_add]
-    constructor
-    · have h := Nat.mul_le_mul_left (2^(b i)) lo
-      rw [Nat.mul_add,Nat.mul_one] at h
-      simpa only [Nat.mul_assoc] using
-        (by omega : 2^(b i)*(2^(t i)*(X-1))+1 ≤ v (i+1))
-    · have h := Nat.mul_le_mul_left (2^(b i)) up
-      simpa only [Nat.mul_assoc] using
-        (by omega : v (i+1) ≤ 2^(b i)*(2^(t i)*X))
-
-/-- Per-vertex reciprocal inequalities add directly over all pre-merge
-labels; the caller can choose the index type of its forest partition. -/
-theorem sum_bracket {ι : Type*} (S : Finset ι) (v t : ι → ℕ) {X : ℕ} (xs : 1 < X)
-    (bracket : ∀ j∈S, 2^(t j)*(X-1)+1 ≤ v j ∧ v j ≤ 2^(t j)*X) :
-    (∑j∈S,(1:ℚ)/2^(t j))/(X:ℚ) ≤ ∑j∈S,(1:ℚ)/(v j) ∧
-    (∑j∈S,(1:ℚ)/(v j))*((X:ℚ)-1) ≤ ∑j∈S,(1:ℚ)/2^(t j) := by
-  rw [Finset.sum_div,Finset.sum_mul]
-  constructor
-  · apply sum_le_sum
-    intro j hj
-    have h := bracket j hj
-    have pos : 0 < (v j:ℚ) := by exact_mod_cast (show 0 < v j by omega)
-    rw [div_div]
-    apply one_div_le_one_div_of_le pos
-    exact_mod_cast h.2
-  · apply sum_le_sum
-    intro j hj
-    have h := (bracket j hj).1
-    have pos : 0 < (v j:ℚ) := by exact_mod_cast (show 0 < v j by omega)
-    have lo : (2:ℚ)^(t j)*((X:ℚ)-1) ≤ v j := by
-      have casted : (2:ℚ)^(t j)*((X-1:ℕ):ℚ) ≤ v j := by exact_mod_cast (show 2^(t j)*(X-1) ≤ v j by omega)
-      simpa [Nat.cast_sub (show 1 ≤ X by omega)] using casted
-    rw [one_div_mul_eq_div]
-    apply (div_le_div_iff₀ pos (by positivity)).mpr
-    linarith only [lo,mul_comm ((X:ℚ)-1) ((2:ℚ)^(t j)),one_mul (v j:ℚ)]
 
 end BinaryPathEstimate
 
@@ -1732,21 +1578,6 @@ private theorem tail (S : Finset ℕ) (lo : ∀ s∈S, 1 ≤ s) :
     _ = _ := by norm_num
 
 
-/-- Two distinct ordinary children of a merge give a quadratic starting
-size for every path rising from that merge. -/
-theorem first_merge {X s leaf child other q : ℕ} (large : X < other)
-    (seed : leaf+1=2^s*X) (sp : 0 < s) (xs : 1 < X)
-    (before : leaf ≤ child) (branch : 2*child*other ≤ q+1) :
-    (2*X*(X-1))*2^s < q := by
-  have pow2 : 2 ≤ 2^s := Nat.pow_le_pow_right (n:=2) (i:=1) (by decide) sp
-  have rem : X-1+1=X := by omega
-  have shift : 2^s*(X-1)+2^s=2^s*X := by rw [← Nat.mul_succ]; exact congrArg _ rem
-  have lc : 2^s*(X-1)+1 ≤ child := by omega
-  have t := Nat.mul_le_mul (Nat.mul_le_mul_left 2 lc) large.le
-  nlinarith [t,branch]
-
-/-- Covering the merged vertices by their upward paths may count a vertex
-several times. The dyadic tail still gives a uniform reciprocal bound. -/
 theorem merged_sum {P L : Finset ℕ} {n : ℕ → ℕ} {v : ℕ → ℕ → ℕ}
     {B : ℕ} (bp : 0 < B) (lo : ∀ s∈L, 1 ≤ s)
     (start : ∀ s∈L, 0 < n s → B*2^s < v s 0)
@@ -1861,9 +1692,6 @@ def possibleV : List ℕ := [2,5,8,11,14]
 
 theorem period : 256^15%modulus=1 := by decide +kernel
 
-theorem entire_table : (possibleV.all fun v =>
-    ((choices v 1).all fun x => [0,128,129,132,192,194,195,200,224,228,230,240,242,243].contains x) &&
-    ((choices v 3).all fun x => [0,32,33,48].contains x))=true := by decide +kernel
 
 theorem byte_gap : (possibleV.all fun v => (choices v 1).all fun x =>
     (choices v 3).all fun y => decide (x+y≤248 ∨ 256 ≤ x+y))=true := by decide +kernel
@@ -2183,15 +2011,6 @@ theorem full_integer_gap (v : ℕ) (rem : v%3≠0) (p : ℕ → Option (List ℕ
     norm_num [delta] at bound
     linarith
 
-theorem incompatible_near_one (v : ℕ) (vbig : 5 ≤ v) (rem : v%3≠0)
-    (p : ℕ → Option (List ℕ)) (ok : ∀s, integerLeaf v s (p s)) (n : ℕ)
-    (below : later p 1 (n+3)<1) : ¬ (1-12/(256:ℚ)^v ≤ later p 1 (n+3)) := by
-  have upper := full_integer_gap v rem p ok n below
-  have xp : (0:ℚ)<256^v := by positivity
-  have xl : (256:ℚ)^5≤256^v := pow_le_pow_right₀ (by norm_num) vbig
-  norm_num at xl
-  have small : 12/(256:ℚ)^v < 1/384 := (div_lt_iff₀ xp).mpr (by linarith)
-  linarith
 
 end FibreByteTable
 end
@@ -2470,9 +2289,6 @@ theorem canonical_gap {T v} (F : Data T v) (rem : v%3≠0) (below : weight T v<1
     weight T v ≤ 383/384 :=
   full_integer_gap v rem (slot T v) (slot_integer F) (T.sup id) below
 
-theorem canonical_exclusion {T v} (F : Data T v) (big : 5 ≤ v) (rem : v%3≠0)
-    (below : weight T v<1) : ¬(1-12/(256:ℚ)^v ≤ weight T v) :=
-  incompatible_near_one v big rem (slot T v) (slot_integer F) (T.sup id) below
 
 end CanonicalPremerge
 
@@ -2640,60 +2456,6 @@ end PremergeFibreCopy
 namespace CanonicalPremerge
 open PremergeFibreCopy
 
-/-- The original balance supplies all forest hypotheses. The only analytic input
-here is that every ordinary fibre prime is larger than X. Zero actual 257 charge
-rules out the distinguished prime in every local shift. -/
-theorem data_of_unmarked_balance {a e G v : ℕ} {P : Finset ℕ}
-    (hP : ∀p∈P,p.Prime ∧ p≠2 ∧ p≠257)
-    (bal : (2^a+1)*(1+257^e)*(∏p∈P,(p+1))=2^(a+1)*257^e*(∏p∈P,p))
-    (big : 5 ≤ v) (size : ∀q∈descendants P G,256^v < q)
-    (uncharged : (∑q∈descendants P G,(q+1).factorization 257)=0) :
-    Data (descendants P G) v := by
-  classical
-  let T := descendants P G
-  have sub : T⊆P := Finset.filter_subset _ _
-  have hz : Nat.Prime 257 := by norm_num
-  have core (q : ℕ) (hq : q.Prime) (hd : q∣257^e) : q∈({257}:Finset ℕ) :=
-    mem_singleton.mpr ((Nat.prime_dvd_prime_iff_eq hq hz).mp (hq.dvd_of_dvd_pow hd))
-  have primeP (p : ℕ) (hp : p∈P) : p.Prime ∧ p≠2 := ⟨(hP p hp).1,(hP p hp).2.1⟩
-  have excl {p : ℕ} (hp : p∈P) : p∉({257}:Finset ℕ) := by simpa using (hP p hp).2.2
-  obtain ⟨shift,_,own,_,_,sq,_,_⟩ := PremergeSupplyCopy.facts primeP core bal
-  have no257 (q : ℕ) (hq : q∈T) : ¬257∣q+1 := by
-    intro dvd
-    have one := (hz.dvd_iff_one_le_factorization (Nat.succ_ne_zero q)).mp dvd
-    change 1≤(q+1).factorization 257 at one
-    have bound := Finset.single_le_sum (s:=T) (f:=fun q : ℕ => (q+1).factorization 257)
-      (fun _ _ => Nat.zero_le _) hq
-    change (∑q∈T,(q+1).factorization 257)=0 at uncharged
-    omega
-  have closure (p : ℕ) (hp : p∈T) (r : ℕ) (hr : r.Prime) (r2 : r≠2)
-      (dv : r∣p+1) : r∈T := by
-    have r257 : r≠257 := fun eq => no257 p hp (eq ▸ dv)
-    have rP := shift r hr r2 (by simpa using r257) p (sub hp) dv
-    obtain ⟨pP,b,hb,bG,walk⟩ := Finset.mem_filter.mp hp
-    exact Finset.mem_filter.mpr ⟨rP,b,hb,bG,walk.tail ⟨pP,rP,dv⟩⟩
-  have xbig : 15015<256^v := by
-    have pow := Nat.pow_le_pow_right (by decide : 0<256) big
-    norm_num at pow
-    omega
-  refine ⟨?_,closure,?_,?_⟩
-  · intro p hp
-    have prime := (hP p (sub hp)).1
-    have above := size p hp
-    refine ⟨prime,by omega,above,?_⟩
-    have no0 : p%3≠0 := by
-      intro h
-      have eq := (Nat.prime_dvd_prime_iff_eq (by decide : Nat.Prime 3) prime).mp (Nat.dvd_of_mod_eq_zero h)
-      omega
-    by_contra! h
-    have dz : 3∣p+1 := Nat.dvd_of_mod_eq_zero (by omega)
-    have inside := closure p hp 3 (by decide) (by decide) dz
-    have small := size 3 inside
-    omega
-  · intro q hq p hp
-    exact sq q (hP q (sub hq)).1 (hP q (sub hq)).2.1 (excl (sub hq)) p (sub hp)
-  · intro q hq p hp z hz' d1 d2
-    exact own q (hP q (sub hq)).1 (hP q (sub hq)).2.1 (excl (sub hq)) p (sub hp) z (sub hz') d1 d2
 
 end CanonicalPremerge
 

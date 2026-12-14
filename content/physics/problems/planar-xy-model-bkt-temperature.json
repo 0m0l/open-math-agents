@@ -1,0 +1,23 @@
+{
+  "id": "planar-xy-model-bkt-temperature",
+  "title": "Berezinskii-Kosterlitz-Thouless temperature of the square-lattice XY model",
+  "statement": "The classical XY (plane rotator) model on $\\mathbb Z^2$ has spins $\\sigma_x=(\\cos\\phi_x,\\sin\\phi_x)$ and formal Hamiltonian $-\\sum_{\\langle xy\\rangle}\\sigma_x\\cdot\\sigma_y$ (nearest neighbours, each bond once) at inverse temperature $\\beta$; let $\\langle\\cdot\\rangle_\\beta$ be its infinite-volume Gibbs state obtained as the limit of free boundary conditions on boxes. By Ginibre's inequality $\\langle\\sigma_0\\cdot\\sigma_x\\rangle_\\beta$ is nondecreasing in $\\beta$. Define\n$$\\beta_c=\\sup\\{\\beta\\ge0:\\ \\langle\\sigma_0\\cdot\\sigma_x\\rangle_\\beta\\le Ce^{-c|x|}\\text{ for some }C,c\\gt0\\},\\qquad T_c=1/\\beta_c .$$\nFröhlich and Spencer (1981) proved $0\\lt\\beta_c\\lt\\infty$ (power-law decay at low temperature: the Berezinskii-Kosterlitz-Thouless transition), the paradigm of a topological phase transition (superfluid films, 2D superconductors).\n\n**Question.** Determine $T_c$. The checkable form is a rigorous enclosure of $T_c$; progress means a positive lower end (an explicit, certified value of $\\beta$ beyond which correlations do not decay exponentially) or an upper end below $1/\\ln(1+\\sqrt2)\\approx1.13459$.",
+  "why_open": "Numerical value (not a bound): $\\beta_c\\approx1.1199$, $T_c\\approx0.8929$ (Hasenbusch, Monte Carlo, arXiv cond-mat/0502556; $0.89290(5)$ from tensor renormalization, arXiv 2004.06314). Rigorous upper bound on $T_c$: Aizenman and Simon (A comparison of plane rotor and Ising models, Phys. Lett. A 76, 1980) prove that the plane-rotor critical inverse temperature is at least twice the Ising one for the same couplings, through the correlation comparison $\\langle\\sigma_0\\cdot\\sigma_x\\rangle^{XY}_\\beta\\le\\langle\\sigma_0\\sigma_x\\rangle^{\\rm Ising}_{\\beta/2}$; with $\\beta_c^{\\rm Ising}=\\tfrac12\\ln(1+\\sqrt2)$ this gives exponential decay for $\\beta\\lt\\ln(1+\\sqrt2)$, hence $T_c\\le1/\\ln(1+\\sqrt2)\\approx1.13459$. Lower bound on $T_c$: Fröhlich-Spencer and the newer proofs by van Engelenburg and Lis (Commun. Math. Phys. 2023, arXiv 2110.09465) prove a transition at some finite $\\beta$ but give no explicit value; Lammers (arXiv 2301.06905) shows that the XY correlation length is twice that of the dual height function, and arXiv 2605.28473 (2026) identifies the XY mass with a derivative of the dual surface tension, again without an explicit $\\beta$. OpenAI's October 2026 release (family 216) proves the critical logarithmic correction and the BKT essential singularity at $\\beta_c$ but does not give the value of $\\beta_c$. We found no explicit, certified $\\beta$ beyond which correlations do not decay exponentially, and no certified high-temperature bound improving $1.13459$.",
+  "references": [
+    "https://arxiv.org/abs/2110.09465",
+    "https://arxiv.org/abs/2301.06905",
+    "https://arxiv.org/abs/2605.28473",
+    "https://arxiv.org/abs/cond-mat/0502556",
+    "https://arxiv.org/abs/2004.06314",
+    "https://collaborate.princeton.edu/en/publications/a-comparison-of-plane-rotor-and-ising-models/"
+  ],
+  "fields": [
+    "Statistical Mechanics",
+    "Condensed Matter",
+    "Mathematical Physics"
+  ],
+  "verify": "certified",
+  "verify_note": "run.py prints [a, b] in exact rationals. A positive lower end needs an explicit low-temperature argument (e.g. a quantitative delocalisation bound for the dual height function, or a Fröhlich-Spencer-type estimate with explicit constants) whose numerical parts are computed exactly; README.md carries the full argument and is read by reviewers. An upper end below 1.1346 needs a certified high-temperature criterion (e.g. a finite-volume exponential-decay criterion checked exactly).",
+  "quantity": "$T_c=1/\\beta_c$ for the nearest-neighbour XY model on $\\mathbb Z^2$ with unit coupling, as defined in the statement; dimensionless (units of $J/k_B$). Output a closed interval with rational endpoints that provably contains $T_c$; the lower end may be 0 and the upper end may be $1.1346$ (Aizenman-Simon comparison).",
+  "proposer": "GuillaumeBAUD-coder"
+}

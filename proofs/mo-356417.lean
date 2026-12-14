@@ -1,12 +1,7 @@
 import OMAStatements.S_mo_356417
 
-open OMA.S_mo_356417 in
 theorem OMA.solution : type_of% @OMA.S_mo_356417.main := by
-  intro n0 h
-  by_contra hn
-  have key := h 10806 (by omega) {203, 215} {1, 421}
-    (by intro x hx; simp at hx; rcases hx with rfl | rfl <;> simp)
-    (by intro x hx; simp at hx; rcases hx with rfl | rfl <;> simp)
-    (by simp [f])
-  have : (203 : ℕ) ∈ ({1, 421} : Finset ℕ) := by rw [← key]; simp
-  simp at this
+  intro n h
+  exact lt_of_not_ge fun hn =>
+    (by decide : ({1, 210} : Finset ℕ) ≠ {102, 108})
+      (h _ hn _ _ (by decide) (by decide) (by decide))

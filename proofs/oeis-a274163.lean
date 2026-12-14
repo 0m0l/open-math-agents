@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a274163
 import Mathlib
+open Finset Nat Int Polynomial
 
 /-!
 OEIS A274163. With `x = k * i` and `y = x ^ 2 = -k ^ 2`, every element of the tree is
@@ -50,64 +51,64 @@ lemma val_f2 (k : ℕ) (q : ℕ[X] × ℕ[X]) :
 
 lemma gen_eq (k n : ℕ) : gen ⟨0, (k : ℤ)⟩ n = (Q n).image (val k) := by
   classical
-  induction n using Nat.twoStepInduction with
+  induction n using twoStepInduction with
   | zero =>
-    rw [Q_zero, Finset.image_singleton]
+    rw [Q_zero, image_singleton]
     show ({0} : Finset GaussianInt) = _
     congr 1
     apply Zsqrtd.ext <;> simp [val, ev, Zsqrtd.re_zero, Zsqrtd.im_zero]
   | one =>
-    rw [Q_one, Finset.image_singleton]
+    rw [Q_one, image_singleton]
     show ({1} : Finset GaussianInt) = _
     congr 1
     apply Zsqrtd.ext <;> simp [val, ev, Zsqrtd.re_one, Zsqrtd.im_one]
   | more n _ ih =>
     show (gen ⟨0, (k : ℤ)⟩ (n + 1)).image (fun p => p + 1) ∪
       (gen ⟨0, (k : ℤ)⟩ (n + 1)).image (fun p => ⟨0, (k : ℤ)⟩ * p) = _
-    rw [Q_succ_succ, ih, Finset.image_union, Finset.image_image, Finset.image_image,
-      Finset.image_image, Finset.image_image]
+    rw [Q_succ_succ, ih, image_union, image_image, image_image,
+      image_image, image_image]
     congr 1
-    · apply Finset.image_congr
+    · apply image_congr
       intro q _
       exact (val_f1 k q).symm
-    · apply Finset.image_congr
+    · apply image_congr
       intro q _
       exact (val_f2 k q).symm
 
 lemma coeff_le (n : ℕ) :
     ∀ q ∈ Q n, (∀ j, q.1.coeff j ≤ n) ∧ (∀ j, q.2.coeff j ≤ n) := by
   classical
-  induction n using Nat.twoStepInduction with
+  induction n using twoStepInduction with
   | zero =>
     intro q hq
-    rw [Q_zero, Finset.mem_singleton] at hq
+    rw [Q_zero, mem_singleton] at hq
     subst hq
     simp
   | one =>
     intro q hq
-    rw [Q_one, Finset.mem_singleton] at hq
+    rw [Q_one, mem_singleton] at hq
     subst hq
     refine ⟨fun j => ?_, fun j => by simp⟩
     show (1 : ℕ[X]).coeff j ≤ 1
-    rw [Polynomial.coeff_one]
+    rw [coeff_one]
     split_ifs <;> omega
   | more n _ ih =>
     intro q hq
-    rw [Q_succ_succ, Finset.mem_union, Finset.mem_image, Finset.mem_image] at hq
+    rw [Q_succ_succ, mem_union, mem_image, mem_image] at hq
     rcases hq with ⟨p, hp, rfl⟩ | ⟨p, hp, rfl⟩
     · obtain ⟨h1, h2⟩ := ih p hp
       refine ⟨fun j => ?_, fun j => (h2 j).trans (by omega)⟩
       show (p.1 + 1).coeff j ≤ n + 2
-      rw [Polynomial.coeff_add, Polynomial.coeff_one]
+      rw [coeff_add, coeff_one]
       have := h1 j
       split_ifs <;> omega
     · obtain ⟨h1, h2⟩ := ih p hp
       refine ⟨fun j => ?_, fun j => (h1 j).trans (by omega)⟩
       show (X * p.2).coeff j ≤ n + 2
       rcases j with _ | j
-      · rw [Polynomial.coeff_X_mul_zero]
+      · rw [coeff_X_mul_zero]
         omega
-      · rw [Polynomial.coeff_X_mul]
+      · rw [coeff_X_mul]
         exact (h2 j).trans (by omega)
 
 lemma eval_zero_imp (y : ℤ) : ∀ (d : ℕ) (q : ℤ[X]), q.natDegree ≤ d →
@@ -116,19 +117,19 @@ lemma eval_zero_imp (y : ℤ) : ∀ (d : ℕ) (q : ℤ[X]), q.natDegree ≤ d �
   induction d with
   | zero =>
     intro q hd _ h0
-    rw [Polynomial.eq_C_of_natDegree_le_zero hd] at h0 ⊢
-    rw [Polynomial.eval_C] at h0
+    rw [eq_C_of_natDegree_le_zero hd] at h0 ⊢
+    rw [eval_C] at h0
     rw [h0, map_zero]
   | succ d ih =>
     intro q hd hq h0
-    have hdecomp := Polynomial.divX_mul_X_add q
+    have hdecomp := divX_mul_X_add q
     have hy : y ≠ 0 := by
       intro hy0
       have h := hq 0
       rw [hy0, abs_zero] at h
       exact absurd h (not_lt.mpr (abs_nonneg _))
     have h1 : q.divX.eval y * y + q.coeff 0 = 0 := by
-      have h := congrArg (Polynomial.eval y) hdecomp
+      have h := congrArg (eval y) hdecomp
       rw [h0] at h
       simpa using h
     have hc0 : q.coeff 0 = 0 := by
@@ -141,15 +142,15 @@ lemma eval_zero_imp (y : ℤ) : ∀ (d : ℕ) (q : ℤ[X]), q.natDegree ≤ d �
           simp at e
           exact hne e
         rw [e, abs_mul, abs_neg]
-        have h1' : 1 ≤ |q.divX.eval y| := Int.one_le_abs ht
+        have h1' : 1 ≤ |q.divX.eval y| := one_le_abs ht
         nlinarith [abs_nonneg y]
       exact absurd (hq 0) (not_lt.mpr hle)
     have h2 : q.divX.eval y = 0 := by
       rw [hc0, add_zero] at h1
       exact (mul_eq_zero.mp h1).resolve_right hy
     have hdiv : q.divX = 0 :=
-      ih q.divX (by rw [Polynomial.natDegree_divX_eq_natDegree_tsub_one]; omega)
-        (fun j => by rw [Polynomial.coeff_divX]; exact hq (j + 1)) h2
+      ih q.divX (by rw [natDegree_divX_eq_natDegree_tsub_one]; omega)
+        (fun j => by rw [coeff_divX]; exact hq (j + 1)) h2
     rw [← hdecomp, hdiv, hc0]
     simp
 
@@ -157,19 +158,19 @@ lemma ev_inj (k n : ℕ) (hk : n < k) (A B : ℕ[X]) (hA : ∀ j, A.coeff j ≤ 
     (hB : ∀ j, B.coeff j ≤ n) (h : ev k A = ev k B) : A = B := by
   have hnk : (n : ℤ) < k := by exact_mod_cast hk
   have hkk : (n : ℤ) < |(-(k : ℤ) ^ 2)| := by
-    rw [abs_neg, abs_pow, Nat.abs_cast]
-    nlinarith [Int.natCast_nonneg n]
+    rw [abs_neg, abs_pow, abs_cast]
+    nlinarith [natCast_nonneg n]
   have hq := eval_zero_imp (-(k : ℤ) ^ 2) _
     (A.map (Nat.castRingHom ℤ) - B.map (Nat.castRingHom ℤ)) le_rfl ?_ ?_
   · exact Polynomial.map_injective _ Nat.cast_injective (sub_eq_zero.mp hq)
   · intro j
-    rw [Polynomial.coeff_sub, Polynomial.coeff_map, Polynomial.coeff_map]
+    rw [coeff_sub, coeff_map, coeff_map]
     have h1 : ((A.coeff j : ℕ) : ℤ) ≤ n := by exact_mod_cast hA j
     have h2 : ((B.coeff j : ℕ) : ℤ) ≤ n := by exact_mod_cast hB j
     simp only [eq_natCast]
     rw [abs_lt]
-    constructor <;> linarith [Int.natCast_nonneg (A.coeff j), Int.natCast_nonneg (B.coeff j)]
-  · rw [Polynomial.eval_sub]
+    constructor <;> linarith [natCast_nonneg (A.coeff j), natCast_nonneg (B.coeff j)]
+  · rw [eval_sub]
     unfold ev at h
     linarith
 
@@ -206,10 +207,10 @@ lemma s_eq (k n : ℕ) (hk : n < k) :
   unfold s
   rw [gen_eq, Finset.filter_image, Finset.card_image_of_injOn]
   · congr 1
-    apply Finset.filter_congr
+    apply filter_congr
     intro q hq
     exact val_im k n hk q hq
-  · exact (val_injOn k n hk).mono (Finset.coe_subset.mpr (Finset.filter_subset _ _))
+  · exact (val_injOn k n hk).mono (coe_subset.mpr (filter_subset _ _))
 
 lemma cnt (m : ℕ) :
     ((Q (m + 1)).filter (fun q => q.2 = 0)).card = Nat.fib (m + 1) ∧
@@ -231,12 +232,12 @@ lemma cnt (m : ℕ) :
       refine Prod.ext ?_ h.2
       ext j
       have := congrArg (fun p : ℕ[X] => p.coeff j) h.1
-      simpa [Polynomial.coeff_add] using this
+      simpa [coeff_add] using this
     have hXc : ∀ a b : ℕ[X], X * a = X * b → a = b := by
       intro a b h
       ext j
       have := congrArg (fun p : ℕ[X] => p.coeff (j + 1)) h
-      simpa [Polynomial.coeff_X_mul] using this
+      simpa [coeff_X_mul] using this
     have hf2 : Function.Injective (fun q : ℕ[X] × ℕ[X] => (X * q.2, q.1)) := by
       intro a b h
       simp only [Prod.mk.injEq] at h
@@ -246,28 +247,28 @@ lemma cnt (m : ℕ) :
       have := congrArg (fun p : ℕ[X] => p.coeff 0) h
       simp at this
     constructor
-    · rw [Q_succ_succ, Finset.filter_union, Finset.filter_image, Finset.filter_image,
-        Finset.card_union_of_disjoint, Finset.card_image_of_injective _ hf1,
-        Finset.card_image_of_injective _ hf2]
+    · rw [Q_succ_succ, filter_union, filter_image, filter_image,
+        card_union_of_disjoint, card_image_of_injective _ hf1,
+        card_image_of_injective _ hf2]
       · show ((Q (m + 1)).filter (fun q => q.2 = 0)).card +
           ((Q (m + 1)).filter (fun q => q.1 = 0)).card = Nat.fib (m + 1 + 1)
         rw [he, hz, Nat.fib_add_two, add_comm]
-      · rw [Finset.disjoint_left]
+      · rw [disjoint_left]
         intro x hx1 hx2
-        rw [Finset.mem_image] at hx1 hx2
+        rw [mem_image] at hx1 hx2
         obtain ⟨a, _, rfl⟩ := hx1
         obtain ⟨b, _, hb⟩ := hx2
         have h1 : X * b.2 = a.1 + 1 := congrArg Prod.fst hb
         have := congrArg (fun p : ℕ[X] => p.coeff 0) h1
         simp at this
-    · rw [Q_succ_succ, Finset.filter_union, Finset.filter_image, Finset.filter_image]
+    · rw [Q_succ_succ, filter_union, filter_image, filter_image]
       have e1 : (Q (m + 1)).filter (fun a => (fun q : ℕ[X] × ℕ[X] => q.1 = 0) (a.1 + 1, a.2)) = ∅ := by
-        apply Finset.filter_false_of_mem
+        apply filter_false_of_mem
         intro a _
         exact hne a.1
       have e2 : (Q (m + 1)).filter (fun a => (fun q : ℕ[X] × ℕ[X] => q.1 = 0) (X * a.2, a.1)) =
           (Q (m + 1)).filter (fun q => q.2 = 0) := by
-        apply Finset.filter_congr
+        apply filter_congr
         intro a _
         constructor
         · intro h
@@ -275,7 +276,7 @@ lemma cnt (m : ℕ) :
         · intro h
           show X * a.2 = 0
           rw [h, mul_zero]
-      rw [e1, e2, Finset.image_empty, Finset.empty_union, Finset.card_image_of_injective _ hf2, he]
+      rw [e1, e2, image_empty, empty_union, card_image_of_injective _ hf2, he]
 
 end OMA.A274163
 

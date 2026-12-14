@@ -107,17 +107,6 @@ private def mpAtt : Mat :=
     -75472, -48537, -48537, -48537, -2644, 70544, 46233, 63081, 46233;
     -75472, -48537, -48537, -48537, -2644, 70544, 46233, 46233, 63081] : Mat) i j / 73008
 
-private def groupAtt : Mat :=
-  fun i j => (!![455728, 224757, 224757, 224757, 3952, -386672, -249093, -249093, -249093;
-    399568, 363267, 266067, 266067, -10088, -442832, -280683, -280683, -280683;
-    399568, 266067, 363267, 266067, -10088, -442832, -280683, -280683, -280683;
-    399568, 266067, 266067, 363267, -10088, -442832, -280683, -280683, -280683;
-    15808, -22698, -22698, -22698, 104572, 15808, -22698, -22698, -22698;
-    -386672, -249093, -249093, -249093, 3952, 455728, 224757, 224757, 224757;
-    -442832, -280683, -280683, -280683, -10088, 399568, 363267, 266067, 266067;
-    -442832, -280683, -280683, -280683, -10088, 399568, 266067, 363267, 266067;
-    -442832, -280683, -280683, -280683, -10088, 399568, 266067, 266067, 363267] : Mat) i j / 421200
-
 private def L : Bias → Mat
   | .repelling => lapRep
   | .ordinary => lapOrd
@@ -149,13 +138,6 @@ private theorem weights :
 the commuting group inverse. It too violates the proposed ordering. -/
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 8000000 in
-private theorem group_certificate :
-    lapAtt * groupAtt * lapAtt = lapAtt ∧
-    groupAtt * lapAtt * groupAtt = groupAtt ∧
-    lapAtt * groupAtt = groupAtt * lapAtt ∧
-    index groupAtt = 35507 / 520 ∧ index mpOrd < index groupAtt := by
-  decide +kernel
-
 private theorem cast_penrose {A B : Mat} (h : Penrose A B) :
     Penrose (A.map (Rat.castHom ℝ)) (B.map (Rat.castHom ℝ)) := by
   rcases h with ⟨h₁, h₂, h₃, h₄⟩

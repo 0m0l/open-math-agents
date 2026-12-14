@@ -50,11 +50,8 @@ private lemma scan_encode (bs : List (Fin 3)) :
   | cons b bs ih =>
     rcases b with ⟨v, hv⟩
     interval_cases v
-    · simp only [encode, block, step, stepBlock, List.cons_append, List.nil_append, scan]
-      rw [ih]
-    · simp only [encode, block, step, stepBlock, List.cons_append, List.nil_append, scan]
-      rw [ih]
-    · simp only [encode, block, step, stepBlock, List.cons_append, List.nil_append, scan]
+    all_goals
+      simp only [encode, block, step, stepBlock, List.cons_append, List.nil_append, scan]
       rw [ih]
 
 private def seq : ℕ → List (Fin 3)

@@ -47,40 +47,6 @@ private theorem blockSum_single_zero {A : Type*} [Ring A] {n m : ℕ} (i j : Fin
     EmbeddingLike.apply_eq_iff_eq]
   cases x <;> cases y <;> simp
 
-theorem invertIdempotent_universal {R : Type*} [Ring R] (e : R)
-    (he : IsIdempotentElem e) :
-    let I : TwoSidedIdeal R := TwoSidedIdeal.span {1 - e}
-    IsUnit (I.ringCon.mk' e) ∧
-      ∀ (S : Type*) [Ring S] (f : R →+* S), IsUnit (f e) →
-        ∃! g : InvertIdempotent e →+* S, g.comp I.ringCon.mk' = f := by
-  let I : TwoSidedIdeal R := TwoSidedIdeal.span {1 - e}
-  change IsUnit (I.ringCon.mk' e) ∧ _
-  constructor
-  · have hz : I.ringCon.mk' (1 - e) = 0 := Quotient.sound
-      ((I.mem_iff _).mp (TwoSidedIdeal.subset_span (Set.mem_singleton _)))
-    rw [map_sub, map_one] at hz
-    rw [← sub_eq_zero.mp hz]
-    exact isUnit_one
-  · intro S _ f hf
-    have hi : IsIdempotentElem (f e) := by
-      change f e * f e = f e
-      rw [← map_mul, he.eq]
-    have hOne := (IsIdempotentElem.iff_eq_one_of_isUnit hf).mp hi
-    have hKer : I ≤ TwoSidedIdeal.ker f := by
-      apply TwoSidedIdeal.span_le.mpr
-      intro x hx
-      have hx' : x = 1 - e := hx
-      change x ∈ TwoSidedIdeal.ker f
-      exact (TwoSidedIdeal.mem_ker f).mpr (by rw [hx', map_sub, map_one, hOne, sub_self])
-    have hCon : I.ringCon ≤ RingCon.ker f := by
-      intro x y hxy
-      change f x = f y
-      apply sub_eq_zero.mp
-      rw [← map_sub]
-      exact (TwoSidedIdeal.mem_ker f).mp (hKer ((I.rel_iff x y).mp hxy))
-    exact ⟨I.ringCon.lift f hCon, RingCon.lift_comp_mk' hCon,
-      fun g hg => RingCon.lift_unique hCon g hg⟩
-
 private theorem localization_pad_subsingleton {A : Type*} [Ring A] {n k : ℕ}
     (e : Idem A n) (hk : 0 < k) :
     Subsingleton (InvertIdempotent (pad e k).1) := by
@@ -595,48 +561,6 @@ theorem automorphism_not_preserved : ¬ Preserved.{0} .automorphism := by
   exact no_conjugate_extension (h Glue 2 (by decide) glueIdem conjugateIdem ⟨conjugate, rfl⟩)
 
 end
-
-private def boolSum (ι : Type*) : Bool × ι ≃ ι ⊕ ι where
-  toFun p := if p.1 then Sum.inr p.2 else Sum.inl p.2
-  invFun := Sum.elim (fun i => (false, i)) (fun i => (true, i))
-  left_inv := by rintro ⟨b, i⟩; cases b <;> rfl
-  right_inv := by intro s; cases s <;> rfl
-
-private def doubleEquiv (A : Type*) [Ring A] (n : ℕ) :
-    Matrix Bool Bool (Mat A n) ≃+* Mat A (n + n) :=
-  (Matrix.compRingEquiv Bool (Fin n) A).trans
-    (Matrix.reindexRingEquiv A ((boolSum (Fin n)).trans finSumFinEquiv))
-
-private theorem doubleEquiv_single {A : Type*} [Ring A] {n : ℕ} (M : Mat A n) :
-    doubleEquiv A n (Matrix.single false false M) = blockSum M (0 : Mat A n) := by
-  apply Matrix.ext
-  intro i j
-  obtain ⟨i, rfl⟩ := finSumFinEquiv.surjective i
-  obtain ⟨j, rfl⟩ := finSumFinEquiv.surjective j
-  have h (k : Fin n ⊕ Fin n) :
-      ((boolSum (Fin n)).trans finSumFinEquiv).symm (finSumFinEquiv k) =
-        (boolSum (Fin n)).symm k := by
-    change (boolSum (Fin n)).symm (finSumFinEquiv.symm (finSumFinEquiv k)) = _
-    rw [Equiv.symm_apply_apply]
-  simp only [doubleEquiv, blockSum, RingEquiv.trans_apply, Matrix.compRingEquiv_apply,
-    Matrix.coe_reindexRingEquiv, Matrix.reindex_apply, Matrix.submatrix_apply,
-    h, Equiv.symm_apply_apply]
-  cases i <;> cases j <;> rfl
-
-theorem automorphism_preserved_by_doubling {A : Type*} [Ring A] {n : ℕ}
-    {e f : Idem A n} (h : Same .automorphism e f) :
-    Same .automorphism (pad e n) (pad f n) := by
-  obtain ⟨φ, hφ⟩ := h
-  let β := doubleEquiv A n
-  refine ⟨β.symm.trans (φ.mapMatrix.trans β), ?_⟩
-  change β (φ.mapMatrix (β.symm (blockSum e.1 (0 : Mat A n)))) = blockSum f.1 (0 : Mat A n)
-  rw [← doubleEquiv_single e.1, ← doubleEquiv_single f.1]
-  change β (φ.mapMatrix (β.symm (β (Matrix.single false false e.1)))) =
-    β (Matrix.single false false f.1)
-  rw [RingEquiv.symm_apply_apply]
-  congr 1
-  change (Matrix.single false false e.1).map φ = Matrix.single false false f.1
-  rw [Matrix.map_single, hφ]
 
 theorem answers : ¬ Preserved.{0} .automorphism ∧ Preserved.{0} .localization ∧
     ∀ (t : Tower) (r : Kind), ¬ GivesKTheory.{0} t r := by

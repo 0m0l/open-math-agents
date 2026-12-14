@@ -191,25 +191,13 @@ theorem U_succ (m : ℕ) (u v : T) :
         obtain ⟨hG, h0, h1⟩ := (Finset.mem_filter.1 hp'.2).2
         have c0 : (Fin.cons (α := fun _ => T) u p.2 : Fin (m + 3) → T) 0 = u := rfl
         have c1 : (Fin.cons (α := fun _ => T) u p.2 : Fin (m + 3) → T) 1 = v := by
-          rw [← Fin.succ_zero_eq_one, Fin.cons_succ]
-          exact h0
+          simpa only [← Fin.succ_zero_eq_one, Fin.cons_succ] using h0
         have c2 : (Fin.cons (α := fun _ => T) u p.2 : Fin (m + 3) → T) 2 = p.1 := by
-          rw [← Fin.succ_one_eq_two, Fin.cons_succ]
-          exact h1
+          simpa only [← Fin.succ_one_eq_two, Fin.cons_succ] using h1
         refine Finset.mem_coe.2 (Finset.mem_filter.2 ⟨Finset.mem_univ _,
-          (good_peel _).2 ⟨?_, ?_, ?_, ?_⟩, c0, c1⟩)
-        · beta_reduce
-          rw [c0]
-          exact hc.1
-        · beta_reduce
-          rw [c0, c1]
-          exact hc.2
-        · beta_reduce
-          rw [c0, c1, c2]
-          exact hT
-        · beta_reduce
-          rw [Fin.tail_cons]
-          exact hG
+          (good_peel _).2 ?_, c0, c1⟩)
+        exact ⟨by simpa only [c0] using hc.1, by simpa only [c0, c1] using hc.2,
+          by simpa only [c0, c1, c2] using hT, by simpa only [Fin.tail_cons] using hG⟩
       · intro y hy
         obtain ⟨hg, h0, h1⟩ := (Finset.mem_filter.1 (Finset.mem_coe.1 hy)).2
         show Fin.cons (α := fun _ => T) u (Fin.tail y) = y
@@ -402,64 +390,53 @@ theorem ch2 (m : ℕ) : ((m.choose 2 : ℕ) : ℚ) = (m : ℚ) * ((m : ℚ) - 1)
   induction m with
   | zero => simp
   | succ m ih =>
-    have p2 : (m + 1).choose 2 = m.choose 1 + m.choose 2 := Nat.choose_succ_succ m 1
-    rw [p2, Nat.choose_one_right]
+    rw [Nat.choose_succ_succ m 1, Nat.choose_one_right, Nat.cast_add, ih]
     push_cast
-    rw [ih]
     ring
 
 theorem ch3 (m : ℕ) : ((m.choose 3 : ℕ) : ℚ) = (m : ℚ) * ((m : ℚ) - 1) * ((m : ℚ) - 2) / 6 := by
   induction m with
   | zero => simp
   | succ m ih =>
-    have p3 : (m + 1).choose 3 = m.choose 2 + m.choose 3 := Nat.choose_succ_succ m 2
-    rw [p3]
+    rw [Nat.choose_succ_succ m 2, Nat.cast_add, ih, ch2]
     push_cast
-    rw [ih, ch2]
     ring
 
 theorem closed (n : ℕ) (hn : 1 ≤ n) : (a n : ℚ)
     = (2 / 3) * (n : ℚ) ^ 3 + (3 / 2) * (n : ℚ) ^ 2 + (35 / 6) * (n : ℚ) - 1 := by
-  by_cases h1 : n = 1
-  · subst h1
-    rw [a_one]
-    norm_num
-  by_cases h2 : n = 2
-  · subst h2
-    rw [a_two]
-    norm_num
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 3 := ⟨n - 3, by omega⟩
-  rw [a_ge3 m]
-  push_cast
-  rw [ch2, ch3]
-  ring
+  rcases n with _ | _ | _ | m
+  · omega
+  · norm_num [a_one]
+  · norm_num [a_two]
+  · change (a (m + 3) : ℚ) = _
+    rw [a_ge3]
+    push_cast
+    rw [ch2, ch3]
+    ring
 
+open PowerSeries in
 theorem gf_aux (f : ℕ → ℚ) (h0 : f 0 = 0) (h1 : f 1 = 7) (h2 : f 2 = 22) (h3 : f 3 = 48)
     (h4 : f 4 = 89)
     (hr : ∀ n, f (n + 5) = 4 * f (n + 4) - 6 * f (n + 3) + 4 * f (n + 2) - f (n + 1)) :
-    PowerSeries.mk f * (1 - PowerSeries.X) ^ 4
-      = PowerSeries.X * (7 - 6 * PowerSeries.X + 2 * PowerSeries.X ^ 2 + PowerSeries.X ^ 3) := by
-  have k2 : (PowerSeries.C (2 : ℚ) : PowerSeries ℚ) = 2 := map_ofNat _ 2
-  have k4 : (PowerSeries.C (4 : ℚ) : PowerSeries ℚ) = 4 := map_ofNat _ 4
-  have k6 : (PowerSeries.C (6 : ℚ) : PowerSeries ℚ) = 6 := map_ofNat _ 6
-  have k7 : (PowerSeries.C (7 : ℚ) : PowerSeries ℚ) = 7 := map_ofNat _ 7
-  have e1 : PowerSeries.mk f * (1 - PowerSeries.X) ^ 4
-      = PowerSeries.mk f - PowerSeries.C (4 : ℚ) * (PowerSeries.X ^ 1 * PowerSeries.mk f)
-        + PowerSeries.C (6 : ℚ) * (PowerSeries.X ^ 2 * PowerSeries.mk f)
-        - PowerSeries.C (4 : ℚ) * (PowerSeries.X ^ 3 * PowerSeries.mk f)
-        + PowerSeries.X ^ 4 * PowerSeries.mk f := by
-    rw [k4, k6]
+    mk f * (1 - X) ^ 4
+      = X * (7 - 6 * X + 2 * X ^ 2 + X ^ 3) := by
+  have e1 : mk f * (1 - X) ^ 4
+      = mk f - C (4 : ℚ) * (X ^ 1 * mk f)
+        + C (6 : ℚ) * (X ^ 2 * mk f)
+        - C (4 : ℚ) * (X ^ 3 * mk f)
+        + X ^ 4 * mk f := by
+    simp only [map_ofNat]
     ring
-  have e2 : (PowerSeries.X : PowerSeries ℚ)
-        * (7 - 6 * PowerSeries.X + 2 * PowerSeries.X ^ 2 + PowerSeries.X ^ 3)
-      = PowerSeries.C (7 : ℚ) * PowerSeries.X ^ 1 - PowerSeries.C (6 : ℚ) * PowerSeries.X ^ 2
-        + PowerSeries.C (2 : ℚ) * PowerSeries.X ^ 3 + PowerSeries.X ^ 4 := by
-    rw [k2, k6, k7]
+  have e2 : (X : PowerSeries ℚ)
+        * (7 - 6 * X + 2 * X ^ 2 + X ^ 3)
+      = C (7 : ℚ) * X ^ 1 - C (6 : ℚ) * X ^ 2
+        + C (2 : ℚ) * X ^ 3 + X ^ 4 := by
+    simp only [map_ofNat]
     ring
   rw [e1, e2]
   ext n
-  simp only [map_sub, map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow_mul',
-    PowerSeries.coeff_mk, PowerSeries.coeff_X_pow]
+  simp only [map_sub, map_add, coeff_C_mul, coeff_X_pow_mul',
+    coeff_mk, coeff_X_pow]
   rcases n with _ | _ | _ | _ | _ | n
   · norm_num [h0]
   · norm_num [h0, h1]

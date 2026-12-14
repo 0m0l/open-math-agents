@@ -4,7 +4,7 @@ open MeasureTheory OMA.S_mo_449460
  theorem OMA.solution : type_of% @OMA.S_mo_449460.main := by
   intro f g hf hg
   let G := fun z : ℝ => ∫ y in (0 : ℝ)..z, g y
-  have hG (z : ℝ) : HasDerivAt G (g z) z := intervalIntegral.integral_hasDerivAt_right (hg.continuous.intervalIntegrable _ _) (hg.continuous.stronglyMeasurableAtFilter _ _) hg.continuous.continuousAt
+  have hG (z) : HasDerivAt G (g z) z := (hg.continuous.integral_hasStrictDerivAt 0 z).hasDerivAt
   let A := fun z => f z + G z
   let B := fun z => f z - G z
   let a := fun z => deriv f z + g z
@@ -12,8 +12,8 @@ open MeasureTheory OMA.S_mo_449460
   have hA (z) : HasDerivAt A (a z) z := ((hf.differentiable (by norm_num) z).hasDerivAt).add (hG z)
   have hB (z) : HasDerivAt B (b z) z := ((hf.differentiable (by norm_num) z).hasDerivAt).sub (hG z)
   have hdf : ContDiff ℝ 1 (deriv f) := ContDiff.deriv' (by simpa only [one_add_one_eq_two] using hf)
-  have ha : Differentiable ℝ a := (hdf.differentiable (by norm_num)).add (hg.differentiable (by norm_num))
-  have hb : Differentiable ℝ b := (hdf.differentiable (by norm_num)).sub (hg.differentiable (by norm_num))
+  have ha : Differentiable ℝ a := (hdf.differentiable (by simp)).add (hg.differentiable (by simp))
+  have hb : Differentiable ℝ b := (hdf.differentiable (by simp)).sub (hg.differentiable (by simp))
   have W (t x) : wave f g t x = (A (x+t) + B (x-t))/2 := by
     unfold wave rays
     rw [integral_add_measure (integrable_dirac (by simp)) (integrable_dirac (by simp))]

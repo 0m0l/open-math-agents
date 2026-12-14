@@ -14,13 +14,9 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_158441.main) := by
   letI : Infinite Q := (QuotientAddGroup.quotientBot : Q ≃+ ℤ).toEquiv.infinite_iff.mpr inferInstance
   let τ : Measure Q := Measure.addHaar
   have hi : OMA.S_mo_158441.QuotientInvariant ℤ Q τ := by
-    refine ⟨inferInstanceAs (Measure.addHaar (G := Q)).Regular, ?_, ?_⟩
-    · change Measure.IsOpenPosMeasure (Measure.addHaar : Measure Q)
-      infer_instance
-    · constructor
-      intro n s hs
-      change τ ((fun x : Q => (n : Q) + x) ⁻¹' s) = τ s
-      exact measure_preimage_add _ _ _
+    refine ⟨inferInstance, inferInstance, ⟨fun n s _ => ?_⟩⟩
+    change τ ((fun x : Q => (n : Q) + x) ⁻¹' s) = τ s
+    exact measure_preimage_add _ _ _
   obtain ⟨σ, hσ, χ, _, _, hχ⟩ :=
     h ℤ Measure.addHaar H (isClosed_discrete _) ⟨τ, hi⟩
   letI : σ.Regular := hσ.1

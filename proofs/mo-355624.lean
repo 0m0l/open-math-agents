@@ -1,196 +1,304 @@
 import OMAStatements.S_mo_355624
 
-/-- carrier: scalar, vector, tensor -/
-abbrev TP : Type := ℚ × (Fin 4 → ℚ) × (Fin 4 → Fin 4 → ℚ)
+/-!
+Counterexample: the exterior algebra of `V = ℚ⁴` truncated in degree `≥ 3`,
+`A = ℚ ⊕ V ⊕ Λ²V`, of dimension `1 + 4 + 6 = 11`, with
+`(s, v, w) (s', v', w') = (s s', s v' + s' v, s w' + s' w + v ∧ v')`.
 
-def tmul (x y : TP) : TP :=
-  (x.1 * y.1, fun i => x.1 * y.2.1 i + y.1 * x.2.1 i,
-    fun i j => x.1 * y.2.2 i j + y.1 * x.2.2 i j + x.2.1 i * y.2.1 j)
+* Every element `(s, 0, w)` is central, so the centre has dimension at least `7`.
+* The commutator of the basis vectors `eᵢ`, `eⱼ` of `V` is `2 eᵢ ∧ eⱼ`, so the span `C` of the
+  commutators contains `Λ²V` and has dimension at least `6`; hence `A / C` has dimension at
+  most `5`.
+-/
 
-theorem tmul_assoc (x y z : TP) : tmul (tmul x y) z = tmul x (tmul y z) := by
-  refine Prod.ext ?_ (Prod.ext ?_ ?_)
-  · simp only [tmul]; ring
-  · funext i; simp only [tmul]; ring
-  · funext i j; simp only [tmul]; ring
+namespace MO355624
 
-theorem tmul_add (x y z : TP) : tmul x (y + z) = tmul x y + tmul x z := by
-  refine Prod.ext ?_ (Prod.ext ?_ ?_)
-  · simp only [tmul, Prod.fst_add]; ring
-  · funext i; simp only [tmul, Prod.fst_add, Prod.snd_add, Pi.add_apply]; ring
-  · funext i j; simp only [tmul, Prod.fst_add, Prod.snd_add, Pi.add_apply]; ring
+/-- The truncated exterior algebra `ℚ ⊕ V ⊕ Λ²V` with `V = ℚ⁴`. -/
+def A : Type := ℚ × (Fin 4 → ℚ) × (Fin 6 → ℚ)
 
-theorem tadd_mul (x y z : TP) : tmul (x + y) z = tmul x z + tmul y z := by
-  refine Prod.ext ?_ (Prod.ext ?_ ?_)
-  · simp only [tmul, Prod.fst_add]; ring
-  · funext i; simp only [tmul, Prod.fst_add, Prod.snd_add, Pi.add_apply]; ring
-  · funext i j; simp only [tmul, Prod.fst_add, Prod.snd_add, Pi.add_apply]; ring
+instance : AddCommGroup A := inferInstanceAs (AddCommGroup (ℚ × (Fin 4 → ℚ) × (Fin 6 → ℚ)))
 
-theorem tzero_mul (x : TP) : tmul 0 x = 0 := by
-  refine Prod.ext ?_ (Prod.ext ?_ ?_)
-  · simp [tmul]
-  · funext i; simp [tmul]
-  · funext i j; simp [tmul]
+instance : Module ℚ A := inferInstanceAs (Module ℚ (ℚ × (Fin 4 → ℚ) × (Fin 6 → ℚ)))
 
-theorem tmul_zero (x : TP) : tmul x 0 = 0 := by
-  refine Prod.ext ?_ (Prod.ext ?_ ?_)
-  · simp [tmul]
-  · funext i; simp [tmul]
-  · funext i j; simp [tmul]
+instance : Module.Finite ℚ A :=
+  inferInstanceAs (Module.Finite ℚ (ℚ × (Fin 4 → ℚ) × (Fin 6 → ℚ)))
 
-theorem tone_mul (x : TP) : tmul (1, 0, 0) x = x := by
-  refine Prod.ext ?_ (Prod.ext ?_ ?_)
-  · simp [tmul]
-  · funext i; simp [tmul]
-  · funext i j; simp [tmul]
+/-- First index of the `k`-th pair `i < j`. -/
+def pi₁ : Fin 6 → Fin 4 := ![0, 0, 0, 1, 1, 2]
 
-theorem tmul_one (x : TP) : tmul x (1, 0, 0) = x := by
-  refine Prod.ext ?_ (Prod.ext ?_ ?_)
-  · simp [tmul]
-  · funext i; simp [tmul]
-  · funext i j; simp [tmul]
+/-- Second index of the `k`-th pair `i < j`. -/
+def pi₂ : Fin 6 → Fin 4 := ![1, 2, 3, 2, 3, 3]
 
-theorem tsmul_mul (r : ℚ) (x y : TP) : tmul (r • x) y = r • tmul x y := by
-  refine Prod.ext ?_ (Prod.ext ?_ ?_)
-  · simp only [tmul, Prod.smul_fst, smul_eq_mul]; ring
-  · funext i; simp only [tmul, Prod.smul_fst, Prod.smul_snd, Pi.smul_apply, smul_eq_mul]; ring
-  · funext i j; simp only [tmul, Prod.smul_fst, Prod.smul_snd, Pi.smul_apply, smul_eq_mul]; ring
+/-- The wedge product `V × V → Λ²V` in coordinates. -/
+def β (v v' : Fin 4 → ℚ) : Fin 6 → ℚ :=
+  fun k => v (pi₁ k) * v' (pi₂ k) - v (pi₂ k) * v' (pi₁ k)
 
-theorem tmul_smul (r : ℚ) (x y : TP) : tmul x (r • y) = r • tmul x y := by
-  refine Prod.ext ?_ (Prod.ext ?_ ?_)
-  · simp only [tmul, Prod.smul_fst, smul_eq_mul]; ring
-  · funext i; simp only [tmul, Prod.smul_fst, Prod.smul_snd, Pi.smul_apply, smul_eq_mul]; ring
-  · funext i j; simp only [tmul, Prod.smul_fst, Prod.smul_snd, Pi.smul_apply, smul_eq_mul]; ring
+instance : Mul A :=
+  ⟨fun a b => (a.1 * b.1, a.1 • b.2.1 + b.1 • a.2.1, a.1 • b.2.2 + b.1 • a.2.2 + β a.2.1 b.2.1)⟩
 
-theorem tmul_central (a : ℚ) (w : Fin 4 → Fin 4 → ℚ) (y : TP) :
-    tmul y (a, 0, w) = tmul (a, 0, w) y := by
-  refine Prod.ext ?_ (Prod.ext ?_ ?_)
-  · simp only [tmul]; ring
-  · funext i; simp only [tmul, Pi.zero_apply]; ring
-  · funext i j; simp only [tmul, Pi.zero_apply]; ring
+instance : One A := ⟨((1 : ℚ), 0, 0)⟩
 
-theorem anti_sum (ω : Fin 4 → Fin 4 → ℚ) (h : ∀ i j, ω i j = -ω j i) :
-    ((0, 0, ω) : TP) = ∑ i : Fin 4,
-      (tmul (0, Pi.single i 1, 0) (0, fun j => ω i j / 2, 0)
-        - tmul (0, fun j => ω i j / 2, 0) (0, Pi.single i 1, 0)) := by
-  refine Prod.ext ?_ (Prod.ext ?_ ?_)
-  · simp [tmul, Prod.fst_sum]
-  · funext k
-    simp [tmul, Prod.fst_sum, Prod.snd_sum]
-  · funext k l
-    simp only [tmul, Prod.fst_sum, Prod.snd_sum, Prod.fst_sub, Prod.snd_sub, Finset.sum_apply,
-      Pi.sub_apply, zero_mul, zero_add, Pi.zero_apply, mul_zero, Pi.single_apply]
-    simp only [ite_mul, mul_ite, one_mul, mul_one, zero_mul, mul_zero]
-    rw [Finset.sum_sub_distrib, Finset.sum_ite_eq, Finset.sum_ite_eq]
-    simp only [Finset.mem_univ, if_true]
-    rw [h l k]
+theorem ext3 {a b : A} (h1 : a.1 = b.1) (h2 : a.2.1 = b.2.1) (h3 : a.2.2 = b.2.2) : a = b :=
+  Prod.ext h1 (Prod.ext h2 h3)
+
+@[simp] theorem mul_fst (a b : A) : (a * b).1 = a.1 * b.1 := rfl
+
+@[simp] theorem mul_snd_fst (a b : A) : (a * b).2.1 = a.1 • b.2.1 + b.1 • a.2.1 := rfl
+
+@[simp] theorem mul_snd_snd (a b : A) :
+    (a * b).2.2 = a.1 • b.2.2 + b.1 • a.2.2 + β a.2.1 b.2.1 := rfl
+
+@[simp] theorem add_fst (a b : A) : (a + b).1 = a.1 + b.1 := rfl
+
+@[simp] theorem add_snd_fst (a b : A) : (a + b).2.1 = a.2.1 + b.2.1 := rfl
+
+@[simp] theorem add_snd_snd (a b : A) : (a + b).2.2 = a.2.2 + b.2.2 := rfl
+
+@[simp] theorem sub_fst (a b : A) : (a - b).1 = a.1 - b.1 := rfl
+
+@[simp] theorem sub_snd_fst (a b : A) : (a - b).2.1 = a.2.1 - b.2.1 := rfl
+
+@[simp] theorem sub_snd_snd (a b : A) : (a - b).2.2 = a.2.2 - b.2.2 := rfl
+
+@[simp] theorem zero_fst : (0 : A).1 = 0 := rfl
+
+@[simp] theorem zero_snd_fst : (0 : A).2.1 = 0 := rfl
+
+@[simp] theorem zero_snd_snd : (0 : A).2.2 = 0 := rfl
+
+@[simp] theorem one_fst : (1 : A).1 = 1 := rfl
+
+@[simp] theorem one_snd_fst : (1 : A).2.1 = 0 := rfl
+
+@[simp] theorem one_snd_snd : (1 : A).2.2 = 0 := rfl
+
+@[simp] theorem smul_fst (r : ℚ) (a : A) : (r • a).1 = r * a.1 := rfl
+
+@[simp] theorem smul_snd_fst (r : ℚ) (a : A) : (r • a).2.1 = r • a.2.1 := rfl
+
+@[simp] theorem smul_snd_snd (r : ℚ) (a : A) : (r • a).2.2 = r • a.2.2 := rfl
+
+instance : Ring A where
+  __ := (inferInstance : AddCommGroup A)
+  mul := (· * ·)
+  one := 1
+  left_distrib a b c := by
+    apply ext3
+    · simp
+      ring
+    · ext i
+      simp
+      ring
+    · ext i
+      simp [β]
+      ring
+  right_distrib a b c := by
+    apply ext3
+    · simp
+      ring
+    · ext i
+      simp
+      ring
+    · ext i
+      simp [β]
+      ring
+  zero_mul a := by
+    apply ext3
+    · simp
+    · ext i
+      simp
+    · ext i
+      simp [β]
+  mul_zero a := by
+    apply ext3
+    · simp
+    · ext i
+      simp
+    · ext i
+      simp [β]
+  mul_assoc a b c := by
+    apply ext3
+    · simp
+      ring
+    · ext i
+      simp
+      ring
+    · ext i
+      simp [β]
+      ring
+  one_mul a := by
+    apply ext3
+    · simp
+    · ext i
+      simp
+    · ext i
+      simp [β]
+  mul_one a := by
+    apply ext3
+    · simp
+    · ext i
+      simp
+    · ext i
+      simp [β]
+
+instance : Algebra ℚ A :=
+  Algebra.ofModule
+    (fun r a b => by
+      apply ext3
+      · simp
+        ring
+      · ext i
+        simp
+        ring
+      · ext i
+        simp [β]
+        ring)
+    (fun r a b => by
+      apply ext3
+      · simp
+        ring
+      · ext i
+        simp
+        ring
+      · ext i
+        simp [β]
+        ring)
+
+/-! ### Dimensions -/
+
+theorem finrank_A : Module.finrank ℚ A = 11 := by
+  show Module.finrank ℚ (ℚ × (Fin 4 → ℚ) × (Fin 6 → ℚ)) = 11
+  simp
+
+/-- The central elements `(s, 0, w)`. -/
+def cen : ℚ × (Fin 6 → ℚ) →ₗ[ℚ] A where
+  toFun x := (x.1, 0, x.2)
+  map_add' x y := by
+    apply ext3
+    · rfl
+    · show (0 : Fin 4 → ℚ) = 0 + 0
+      simp
+    · rfl
+  map_smul' r x := by
+    apply ext3
+    · rfl
+    · show (0 : Fin 4 → ℚ) = r • (0 : Fin 4 → ℚ)
+      simp
+    · rfl
+
+theorem cen_fst (x : ℚ × (Fin 6 → ℚ)) : (cen x).1 = x.1 := rfl
+
+theorem cen_snd_fst (x : ℚ × (Fin 6 → ℚ)) : (cen x).2.1 = 0 := rfl
+
+theorem cen_snd_snd (x : ℚ × (Fin 6 → ℚ)) : (cen x).2.2 = x.2 := rfl
+
+theorem cen_mem (x : ℚ × (Fin 6 → ℚ)) : cen x ∈ Subalgebra.center ℚ A := by
+  rw [Subalgebra.mem_center_iff]
+  intro b
+  apply ext3
+  · simp [cen_fst]
+    ring
+  · ext i
+    simp [cen_fst, cen_snd_fst]
+  · ext i
+    simp [cen_fst, cen_snd_fst, cen_snd_snd, β]
     ring
 
-def TA : Type := TP
+theorem cen_injective : Function.Injective cen := by
+  intro x y h
+  exact Prod.ext (congrArg (fun a : A => a.1) h) (congrArg (fun a : A => a.2.2) h)
 
-instance : Ring TA :=
-  { (inferInstanceAs (AddCommGroup TP) : AddCommGroup TA) with
-    mul := tmul
-    one := ((1, 0, 0) : TP)
-    mul_assoc := tmul_assoc
-    left_distrib := tmul_add
-    right_distrib := tadd_mul
-    zero_mul := tzero_mul
-    mul_zero := tmul_zero
-    one_mul := tone_mul
-    mul_one := tmul_one }
+theorem center_ge : 7 ≤ Module.finrank ℚ (Subalgebra.center ℚ A) := by
+  have hg : Function.Injective
+      (cen.codRestrict (Subalgebra.toSubmodule (Subalgebra.center ℚ A)) cen_mem) :=
+    fun x y h => cen_injective (congrArg Subtype.val h)
+  have h := LinearMap.finrank_le_finrank_of_injective hg
+  have e : Module.finrank ℚ (ℚ × (Fin 6 → ℚ)) = 7 := by simp
+  rw [e] at h
+  exact h
 
-instance : Module ℚ TA := inferInstanceAs (Module ℚ TP)
+/-- The elements `(0, 0, w)`. -/
+def lam : (Fin 6 → ℚ) →ₗ[ℚ] A where
+  toFun w := (0, 0, w)
+  map_add' x y := by
+    apply ext3
+    · show (0 : ℚ) = 0 + 0
+      simp
+    · show (0 : Fin 4 → ℚ) = 0 + 0
+      simp
+    · rfl
+  map_smul' r x := by
+    apply ext3
+    · show (0 : ℚ) = r * 0
+      simp
+    · show (0 : Fin 4 → ℚ) = r • (0 : Fin 4 → ℚ)
+      simp
+    · rfl
 
-instance : Algebra ℚ TA := Algebra.ofModule tsmul_mul tmul_smul
+theorem lam_injective : Function.Injective lam := by
+  intro x y h
+  exact congrArg (fun a : A => a.2.2) h
 
-instance : FiniteDimensional ℚ TA := inferInstanceAs (FiniteDimensional ℚ TP)
+/-- The basis vectors of `V`. -/
+def E (i : Fin 4) : A := (0, Pi.single i 1, 0)
 
-theorem ta_mul (x y : TA) : x * y = tmul x y := rfl
+theorem E_fst (i : Fin 4) : (E i).1 = 0 := rfl
 
-theorem ta_finrank : Module.finrank ℚ TA = 21 := by
-  show Module.finrank ℚ TP = 21
-  simp [Module.finrank_prod, Module.finrank_pi_fintype]
+theorem E_snd_fst (i : Fin 4) : (E i).2.1 = Pi.single i 1 := rfl
 
-def antiM (c : Fin 6 → ℚ) : Fin 4 → Fin 4 → ℚ :=
-  ![![0, c 0, c 1, c 2], ![-c 0, 0, c 3, c 4], ![-c 1, -c 3, 0, c 5], ![-c 2, -c 4, -c 5, 0]]
+theorem E_snd_snd (i : Fin 4) : (E i).2.2 = 0 := rfl
 
-theorem antiM_anti (c : Fin 6 → ℚ) : ∀ i j, antiM c i j = -antiM c j i := by
-  intro i j
-  fin_cases i <;> fin_cases j <;> simp [antiM]
+theorem wedge_basis (k : Fin 6) :
+    β (Pi.single (pi₁ k) 1) (Pi.single (pi₂ k) 1) - β (Pi.single (pi₂ k) 1) (Pi.single (pi₁ k) 1)
+      = (2 : ℚ) • Pi.single k 1 := by
+  ext m
+  fin_cases k <;> fin_cases m <;> simp [β, pi₁, pi₂] <;> norm_num
 
-def antiL : (Fin 6 → ℚ) →ₗ[ℚ] TA where
-  toFun c := ((0, 0, antiM c) : TP)
-  map_add' c d := by
-    show ((0, 0, antiM (c + d)) : TP) = ((0, 0, antiM c) : TP) + ((0, 0, antiM d) : TP)
-    refine Prod.ext (by simp) (Prod.ext (by simp) ?_)
-    funext i j
-    fin_cases i <;> fin_cases j <;> simp [antiM] <;> ring
-  map_smul' r c := by
-    show ((0, 0, antiM (r • c)) : TP) = r • ((0, 0, antiM c) : TP)
-    refine Prod.ext (by simp) (Prod.ext (by simp) ?_)
-    funext i j
-    fin_cases i <;> fin_cases j <;> simp [antiM]
+theorem lam_single (k : Fin 6) :
+    lam (Pi.single k 1)
+      = (1 / 2 : ℚ) • (E (pi₁ k) * E (pi₂ k) - E (pi₂ k) * E (pi₁ k)) := by
+  apply ext3
+  · simp [E_fst]
+    rfl
+  · ext i
+    simp [E_fst]
+    rfl
+  · show (Pi.single k 1 : Fin 6 → ℚ) = _
+    simp only [smul_snd_snd, sub_snd_snd, mul_snd_snd, E_fst, E_snd_fst, E_snd_snd, zero_smul,
+      add_zero, zero_add]
+    rw [wedge_basis, smul_smul]
+    norm_num
 
-theorem antiL_inj : Function.Injective antiL := by
-  rw [injective_iff_map_eq_zero]
-  intro c hc
-  have h : antiM c = 0 := congrArg (fun x : TP => x.2.2) hc
-  funext m
-  fin_cases m
-  · simpa [antiM] using congrFun (congrFun h 0) 1
-  · simpa [antiM] using congrFun (congrFun h 0) 2
-  · simpa [antiM] using congrFun (congrFun h 0) 3
-  · simpa [antiM] using congrFun (congrFun h 1) 2
-  · simpa [antiM] using congrFun (congrFun h 1) 3
-  · simpa [antiM] using congrFun (congrFun h 2) 3
+theorem lam_mem (w : Fin 6 → ℚ) :
+    lam w ∈ Submodule.span ℚ {x : A | ∃ a b : A, x = a * b - b * a} := by
+  have hw : w = ∑ k, w k • (Pi.single k 1 : Fin 6 → ℚ) := by
+    ext m
+    simp [Finset.sum_apply, Pi.single_apply]
+  rw [hw, map_sum]
+  refine Submodule.sum_mem _ (fun k _ => ?_)
+  rw [map_smul, lam_single]
+  exact Submodule.smul_mem _ _ (Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, _, rfl⟩))
 
-def toTA (x : TP) : TA := x
+theorem quot_le : Module.finrank ℚ
+    (A ⧸ Submodule.span ℚ {x : A | ∃ a b : A, x = a * b - b * a}) ≤ 5 := by
+  have h1 := Submodule.finrank_quotient_add_finrank
+    (Submodule.span ℚ {x : A | ∃ a b : A, x = a * b - b * a})
+  have h2 : LinearMap.range lam ≤ Submodule.span ℚ {x : A | ∃ a b : A, x = a * b - b * a} := by
+    rintro _ ⟨w, rfl⟩
+    exact lam_mem w
+  have h3 := Submodule.finrank_mono h2
+  rw [LinearMap.finrank_range_of_inj lam_injective] at h3
+  have e : Module.finrank ℚ (Fin 6 → ℚ) = 6 := by simp
+  rw [e] at h3
+  rw [finrank_A] at h1
+  omega
 
-theorem antiL_range :
-    LinearMap.range antiL ≤ Submodule.span ℚ {x : TA | ∃ a b : TA, x = a * b - b * a} := by
-  rintro _ ⟨c, rfl⟩
-  have e : antiL c = ∑ i : Fin 4,
-      (toTA (0, Pi.single i 1, 0) * toTA (0, fun j => antiM c i j / 2, 0)
-        - toTA (0, fun j => antiM c i j / 2, 0) * toTA (0, Pi.single i 1, 0)) :=
-    anti_sum (antiM c) (antiM_anti c)
-  rw [e]
-  exact Submodule.sum_mem _ fun i _ => Submodule.subset_span ⟨_, _, rfl⟩
+end MO355624
 
-def cenL : (ℚ × (Fin 4 → Fin 4 → ℚ)) →ₗ[ℚ] TA where
-  toFun p := ((p.1, 0, p.2) : TP)
-  map_add' p q := by
-    show (((p + q).1, 0, (p + q).2) : TP) = ((p.1, 0, p.2) : TP) + ((q.1, 0, q.2) : TP)
-    refine Prod.ext (by simp) (Prod.ext (by simp) (by simp))
-  map_smul' r p := by
-    show (((r • p).1, 0, (r • p).2) : TP) = r • ((p.1, 0, p.2) : TP)
-    refine Prod.ext (by simp) (Prod.ext (by simp) (by simp))
-
-theorem cenL_inj : Function.Injective cenL := by
-  intro p q h
-  have h1 : p.1 = q.1 := congrArg (fun x : TP => x.1) h
-  have h2 : p.2 = q.2 := congrArg (fun x : TP => x.2.2) h
-  exact Prod.ext h1 h2
-
-theorem cenL_range : LinearMap.range cenL ≤ Subalgebra.toSubmodule (Subalgebra.center ℚ TA) := by
-  rintro _ ⟨p, rfl⟩
-  show cenL p ∈ Subalgebra.center ℚ TA
-  rw [Subalgebra.mem_center_iff]
-  intro y
-  exact tmul_central p.1 p.2 y
-
+open MO355624 in
 theorem OMA.solution : type_of% @OMA.S_mo_355624.main := by
   intro h
-  have h1 := h ℚ TA
-  have h2 := Submodule.finrank_quotient_add_finrank
-    (Submodule.span ℚ {x : TA | ∃ a b : TA, x = a * b - b * a})
-  rw [ta_finrank] at h2
-  have h3 := Submodule.finrank_mono antiL_range
-  rw [LinearMap.finrank_range_of_inj antiL_inj, Module.finrank_fin_fun] at h3
-  have h4 := Submodule.finrank_mono cenL_range
-  rw [LinearMap.finrank_range_of_inj cenL_inj] at h4
-  have h5 : Module.finrank ℚ (ℚ × (Fin 4 → Fin 4 → ℚ)) = 17 := by
-    simp [Module.finrank_prod, Module.finrank_pi_fintype]
-  rw [h5] at h4
-  have h6 : Module.finrank ℚ (Subalgebra.toSubmodule (Subalgebra.center ℚ TA))
-      = Module.finrank ℚ (Subalgebra.center ℚ TA) := rfl
+  have h1 := h ℚ A
+  have h2 := center_ge
+  have h3 := quot_le
   omega

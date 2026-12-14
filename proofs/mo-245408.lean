@@ -137,27 +137,6 @@ theorem wedge_pullback {K : Type} [Field K] {V : Type} [AddCommGroup V] [Module 
     simp only [wedgeProd, hb]
   rw [w1, w2, iota_comp b, LinearMap.det_dualMap]
 
-/-- The wedge product of a dual basis, in any order, is nonzero. -/
-theorem wedge_ne_zero {K : Type} [Field K] {V : Type} [AddCommGroup V] [Module K V]
-    {ι : Type} [Fintype ι] [DecidableEq ι] (e : Module.Basis ι K V)
-    (τ : Fin (Fintype.card ι) ≃ ι) :
-    wedgeProd K (fun k => e.coord (τ k)) ≠ 0 := by
-  intro h
-  have h1 : exteriorPower.ιMulti K (Fintype.card ι) (fun k => e.coord (τ k)) = 0 := by
-    apply Subtype.ext
-    rw [exteriorPower.ιMulti_apply_coe, ExteriorAlgebra.ιMulti_apply]
-    exact h
-  have h3 := exteriorPower.pairingDual_ιMulti_ιMulti (R := K) (M := V)
-    (fun k => e.coord (τ k)) (fun k => e (τ k))
-  rw [h1] at h3
-  have h4 : (Matrix.of fun i j : Fin (Fintype.card ι) => e.coord (τ j) (e (τ i))) = 1 := by
-    ext i j
-    simp [Matrix.one_apply, Module.Basis.coord_apply, Finsupp.single_apply, τ.injective.eq_iff]
-  rw [h4, Matrix.det_one] at h3
-  simp at h3
-
-/-! Part 3: all matrices, `A ↦ U A`. -/
-
 section FullPart
 
 variable (K : Type) [Field K] (n : ℕ)
@@ -248,27 +227,6 @@ theorem part1 (U : Matrix (Fin n) (Fin n) K)
     (fun k => (coord_eq_full K n e he (τ k)).symm)
     (fun k => LinearMap.ext fun A => rfl)
   rw [h, det_phiL]
-
-theorem nonzero_full (τ : Fin (Fintype.card (Fin n × Fin n)) ≃ Fin n × Fin n) :
-    wedgeProd K (fun k => fullEntryForm K n (τ k).1 (τ k).2) ≠ 0 := by
-  obtain ⟨e, he⟩ := exists_basis_full K n
-  have h := wedge_ne_zero e τ
-  have h2 : (fun k => e.coord (τ k)) = fun k => fullEntryForm K n (τ k).1 (τ k).2 :=
-    funext fun k => coord_eq_full K n e he (τ k)
-  rwa [h2] at h
-
-/-- Control: the identity of part 1 determines the factor, `(det U)^n` is the only scalar `c`
-with `ω(U A) = c ω(A)`. -/
-theorem controls_unique_full (U : Matrix (Fin n) (Fin n) K)
-    (τ : Fin (Fintype.card (Fin n × Fin n)) ≃ Fin n × Fin n) (c : K) :
-    wedgeProd K (fun k => leftForm K n U (τ k).1 (τ k).2) =
-        c • wedgeProd K (fun k => fullEntryForm K n (τ k).1 (τ k).2) ↔ c = U.det ^ n := by
-  rw [part1 K n U τ]
-  constructor
-  · intro h
-    exact (smul_left_injective K (nonzero_full K n τ) h).symm
-  · intro h
-    rw [h]
 
 end FullPart
 
@@ -418,27 +376,6 @@ theorem part2 (U : Matrix (Fin n) (Fin n) K) (σ : Fin (Fintype.card (Idx n)) �
     (fun k => (coord_eq K n e he (σ k)).symm)
     (fun k => LinearMap.ext fun A => rfl)
   rw [h, det_phi]
-
-theorem nonzero_sym (σ : Fin (Fintype.card (Idx n)) ≃ Idx n) :
-    wedgeProd K (fun k => entryForm K n (σ k).1.1 (σ k).1.2) ≠ 0 := by
-  obtain ⟨e, he⟩ := exists_basis K n
-  have h := wedge_ne_zero e σ
-  have h2 : (fun k => e.coord (σ k)) = fun k => entryForm K n (σ k).1.1 (σ k).1.2 :=
-    funext fun k => coord_eq K n e he (σ k)
-  rwa [h2] at h
-
-/-- Control: the identity of part 2 determines the factor, `(det U)^(n+1)` is the only scalar `c`
-with `ω(U A Uᵀ) = c ω(A)`. -/
-theorem controls_unique_sym (U : Matrix (Fin n) (Fin n) K) (σ : Fin (Fintype.card (Idx n)) ≃ Idx n)
-    (c : K) :
-    wedgeProd K (fun k => sandwichForm K n U (σ k).1.1 (σ k).1.2) =
-        c • wedgeProd K (fun k => entryForm K n (σ k).1.1 (σ k).1.2) ↔ c = U.det ^ (n + 1) := by
-  rw [part2 K n U σ]
-  constructor
-  · intro h
-    exact (smul_left_injective K (nonzero_sym K n σ) h).symm
-  · intro h
-    rw [h]
 
 end SymPart
 

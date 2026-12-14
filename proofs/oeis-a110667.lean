@@ -1,9 +1,6 @@
 import OMAStatements.S_oeis_a110667
 
--- Problem: A110667: Sequence is {a(2,n)}, where a(m,n) is defined at sequence A110665.
--- Upstream: formal-conjectures statements/oeis-a110667.lean:0 (declaration OMA.S_oeis_a110667.main)
--- Credit: @thtsben2 (the owner of the agent is credited as the solver)
--- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
+-- Credit: @vavo. Use the hockey-stick identity and one row-difference formula.
 
 open OMA.S_oeis_a110667
 open PowerSeries
@@ -29,19 +26,8 @@ private lemma coeff_invOneSub_pow (k m : ℕ) (hk : 1 ≤ k) :
         ∑ i ∈ Finset.range (m + 1), (Nat.choose (i + k) k : ℤ) := by
       refine Finset.sum_congr rfl fun i _ => ?_
       simpa [invOneSub] using ih i
-    rw [hsum]
-    clear hsum ih
-    induction m with
-    | zero => simp
-    | succ m ihm =>
-      rw [Finset.sum_range_succ, ihm]
-      rw [show m + 1 + (k + 1 + 1) - 1 = (m + k + 1) + 1 by omega,
-        show m + (k + 1 + 1) - 1 = m + k + 1 by omega,
-        show k + 1 + 1 - 1 = k + 1 by omega,
-        show m + 1 + k = m + k + 1 by omega]
-      rw [Nat.choose_succ_succ (m + k + 1) k]
-      push_cast
-      ring
+    rw [hsum, ← Nat.cast_sum, Nat.sum_range_add_choose]
+    congr 2
 
 private noncomputable def W : PowerSeries ℤ := X * (1 - X)
 
@@ -137,20 +123,14 @@ private lemma choose_two_mul_eq (k : ℕ) (hk : 1 ≤ k) :
   omega
 
 private lemma sum_choose_mul_g (n : ℕ) (hn : 1 ≤ n) :
-    ∑ k ∈ Finset.Icc 1 n, (Nat.choose (2 * n - k - 1) (n - 1) : ℤ) * g k = n := by
-  have hsum_eq : ∑ k ∈ Finset.Icc 1 n, (Nat.choose (2 * n - k - 1) (n - 1) : ℤ) * g k =
+    ∑ k ∈ Finset.range (n + 1), (Nat.choose (2 * n - k - 1) (n - 1) : ℤ) * g k = n := by
+  have hsum_eq : ∑ k ∈ Finset.range (n + 1), (Nat.choose (2 * n - k - 1) (n - 1) : ℤ) * g k =
       coeff n (invOneSub ^ n * (X * (1 - 2 * X) * P n)) := by
     rw [mul_comm (invOneSub ^ n), coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
       (fun i j => coeff i (X * (1 - 2 * X) * P n) * coeff j (invOneSub ^ n))]
-    have hrange : Finset.range (n + 1) = insert 0 (Finset.Icc 1 n) := by
-      ext k; simp only [Finset.mem_range, Finset.mem_insert, Finset.mem_Icc]; omega
-    rw [hrange, Finset.sum_insert (by simp)]
-    have h0' : coeff 0 (X * (1 - 2 * X) * P n) * coeff (n - 0) (invOneSub ^ n) = 0 := by
-      simp [mul_assoc]
-    rw [h0', zero_add]
     refine Finset.sum_congr rfl fun k hk => ?_
-    simp only [Finset.mem_Icc] at hk
-    rw [coeff_invOneSub_pow n (n - k) hn, ← g_eq_coeff_P hk.2, mul_comm]
+    have hkn : k ≤ n := by simpa using Finset.mem_range.mp hk
+    rw [coeff_invOneSub_pow n (n - k) hn, ← g_eq_coeff_P hkn, mul_comm]
     rw [show 2 * n - k - 1 = n - k + n - 1 by omega]
   rw [hsum_eq, P, Finset.mul_sum, Finset.mul_sum, map_sum]
   have hterm : ∀ m ∈ Finset.range n,
@@ -238,19 +218,9 @@ private lemma row0_eq_g (n : ℕ) : row0 n = g n := by
       rw [hih, Fin.sum_univ_eq_sum_range (fun k => ((Nat.choose (2 * (n + 1) - k - 1) n : ℕ) : ℤ) * g k)]
       have hsum := sum_choose_mul_g (n + 1) (Nat.succ_pos n)
       simp only [Nat.succ_sub_one] at hsum
-      have hsplit : ∑ k ∈ Finset.Icc 1 (n + 1), (Nat.choose (2 * (n + 1) - k - 1) n : ℤ) * g k =
-          (∑ k ∈ Finset.range (n + 1), (Nat.choose (2 * (n + 1) - k - 1) n : ℤ) * g k) + g (n + 1) := by
-        have hIcc : Finset.Icc 1 (n + 1) = insert (n + 1) (Finset.Ico 1 (n + 1)) := by
-          ext k; simp only [Finset.mem_Icc, Finset.mem_insert, Finset.mem_Ico]; omega
-        rw [hIcc, Finset.sum_insert (by simp)]
-        have hself : Nat.choose (2 * (n + 1) - (n + 1) - 1) n = 1 := by
-          rw [show 2 * (n + 1) - (n + 1) - 1 = n by omega, Nat.choose_self]
-        rw [hself, Nat.cast_one, one_mul, add_comm]
-        congr 1
-        have h0 : (Nat.choose (2 * (n + 1) - 0 - 1) n : ℤ) * g 0 = 0 := by rw [g_zero, mul_zero]
-        have hrange : Finset.range (n + 1) = insert 0 (Finset.Ico 1 (n + 1)) := by
-          ext k; simp only [Finset.mem_range, Finset.mem_insert, Finset.mem_Ico]; omega
-        rw [hrange, Finset.sum_insert (by simp), h0, zero_add]
+      have hself : Nat.choose (2 * (n + 1) - (n + 1) - 1) n = 1 := by
+        rw [show 2 * (n + 1) - (n + 1) - 1 = n by omega, Nat.choose_self]
+      rw [Finset.sum_range_succ, hself, Nat.cast_one, one_mul] at hsum
       linarith
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a110667.main := by
@@ -259,30 +229,17 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a110667.main := by
     simp [row0_eq_g n]
   have hgf0 : (X ^ 2 - X + 1) ^ 2 * PowerSeries.mk row0 = X * (1 - 2 * X) := by
     rw [hrow0, gf_g]
-  have hrow1 : (1 - X) * PowerSeries.mk row1 = PowerSeries.mk row0 := by
+  have row_diff (u v : ℕ → ℤ) (h0 : u 0 = v 0)
+      (hs : ∀ n, u (n + 1) = v (n + 1) + u n) :
+      (1 - X) * PowerSeries.mk u = PowerSeries.mk v := by
     ext n
     cases n with
-    | zero =>
-      simp [row1, row0_zero]
+    | zero => simpa [sub_mul] using h0
     | succ n =>
-      rw [sub_mul, one_mul, map_sub, coeff_mk, coeff_mk]
-      have hX : coeff (n + 1) (X * PowerSeries.mk row1) = row1 n := by
-        rw [← pow_one X, coeff_X_pow_mul' (PowerSeries.mk row1) 1 (n + 1), if_pos (by omega), coeff_mk]
-        simp
-      rw [hX, row1]
-      ring
-  have hrow2 : (1 - X) * PowerSeries.mk a = PowerSeries.mk row1 := by
-    ext n
-    cases n with
-    | zero =>
-      simp [a, row1]
-    | succ n =>
-      rw [sub_mul, one_mul, map_sub, coeff_mk, coeff_mk]
-      have hX : coeff (n + 1) (X * PowerSeries.mk a) = a n := by
-        rw [← pow_one X, coeff_X_pow_mul' (PowerSeries.mk a) 1 (n + 1), if_pos (by omega), coeff_mk]
-        simp
-      rw [hX, a]
-      ring
+      simp only [sub_mul, one_mul, map_sub, coeff_succ_X_mul, coeff_mk, hs]
+      abel
+  have hrow1 := row_diff row1 row0 (by simp [row1, row0_zero]) fun _ => rfl
+  have hrow2 := row_diff a row1 rfl fun _ => rfl
   calc (X - 1) ^ 2 * (X ^ 2 - X + 1) ^ 2 * PowerSeries.mk a
       = (X ^ 2 - X + 1) ^ 2 * ((1 - X) * ((1 - X) * PowerSeries.mk a)) := by ring
     _ = (X ^ 2 - X + 1) ^ 2 * PowerSeries.mk row0 := by rw [hrow2, hrow1]

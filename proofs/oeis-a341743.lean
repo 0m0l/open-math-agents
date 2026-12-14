@@ -1,1770 +1,819 @@
 import OMAStatements.S_oeis_a341743
 
-namespace OEISA341743Proof
+namespace OeisA341743Proof
 
-open Classical OMA.S_oeis_a341743
+open SimpleGraph
 
-section Helpers
+private def IsGood (n : ℕ) (G : SimpleGraph (Fin n)) : Prop :=
+  G.Connected ∧ (∀ v, Even (G.neighborSet v).ncard) ∧ G.edgeSet.ncard = n + 1
 
-lemma T_eq_card_S (n : ℕ) :
-    T n (n + 1) =
-      (Finset.univ.filter (fun G : SimpleGraph (Fin n) =>
-        G.Connected ∧ (∀ v, Even (G.degree v)) ∧ G.edgeFinset.card = n + 1)).card := by
-  unfold T
-  rw [← Set.ncard_coe_finset]
-  congr 1
-  ext G
-  simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq]
-  have hdeg : ∀ v : Fin n, (G.neighborSet v).ncard = G.degree v := fun v =>
-    (congrArg Set.ncard (G.coe_neighborFinset v).symm).trans
-      ((Set.ncard_coe_finset _).trans (G.card_neighborFinset_eq_degree v))
-  have hedge : G.edgeSet.ncard = G.edgeFinset.card :=
-    (congrArg Set.ncard G.coe_edgeFinset.symm).trans (Set.ncard_coe_finset _)
-  simp_rw [hdeg, hedge]
+private lemma ncard_nbr {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj] (v : Fin n) :
+    (G.neighborSet v).ncard = G.degree v := by
+  rw [← G.card_neighborFinset_eq_degree, ← Set.ncard_coe_finset, G.coe_neighborFinset]
 
-lemma T_four : T 4 5 = 0 := by
-  rw [T_eq_card_S, Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]
-  intro G hG
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hG
-  rcases hG with ⟨_, heven, hedges⟩
-  have hle : ∀ v : Fin 4, G.degree v ≤ 2 := by
-    intro v
-    have hlt : G.degree v < 4 := G.degree_lt_card_verts v
-    rcases heven v with ⟨k, hk⟩
-    omega
-  have hsum : ∑ v : Fin 4, G.degree v ≤ 8 := by
-    calc ∑ v : Fin 4, G.degree v ≤ ∑ _v : Fin 4, 2 := Finset.sum_le_sum (fun v _ => hle v)
-      _ = 8 := by decide
-  have hhand := G.sum_degrees_eq_twice_card_edges
-  omega
+private lemma ncard_edge {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj] :
+    G.edgeSet.ncard = G.edgeFinset.card := by
+  rw [← Set.ncard_coe_finset, G.coe_edgeFinset]
 
-lemma degree_pos_of_connected {n : ℕ} (hn : 2 ≤ n) {G : SimpleGraph (Fin n)}
-    (hconn : G.Connected) (v : Fin n) : 0 < G.degree v := by
-  have : NeZero n := ⟨by omega⟩
-  have ⟨w, hw⟩ : ∃ w : Fin n, w ≠ v := by
-    by_cases hv : v = 0
-    · exact ⟨⟨1, by omega⟩, fun h => by rw [hv, Fin.ext_iff] at h; simp at h⟩
-    · exact ⟨0, Ne.symm hv⟩
-  obtain ⟨walk⟩ := hconn v w
-  cases walk with
-  | nil => exact absurd rfl hw
-  | @cons _ b _ hadj _ =>
-    rw [← G.card_neighborFinset_eq_degree]
-    exact Finset.card_pos.mpr ⟨b, (G.mem_neighborFinset _ _).mpr hadj⟩
-
-lemma degree_structure {n : ℕ} (hn : 5 ≤ n) {G : SimpleGraph (Fin n)}
-    (hconn : G.Connected) (heven : ∀ v, Even (G.degree v)) (hedges : G.edgeFinset.card = n + 1) :
-    ∃ h : Fin n, G.degree h = 4 ∧ ∀ v, v ≠ h → G.degree v = 2 := by
-  have hge2 : ∀ v : Fin n, 2 ≤ G.degree v := by
-    intro v
-    have hpos := degree_pos_of_connected (by omega) hconn v
-    rcases heven v with ⟨k, hk⟩
-    omega
-  have hsum_sub : ∑ v : Fin n, (G.degree v - 2) = 2 := by
-    have h1 : ∑ v : Fin n, (G.degree v - 2 + 2) = ∑ v : Fin n, G.degree v := by
-      refine Finset.sum_congr rfl (fun v _ => Nat.sub_add_cancel (hge2 v))
-    rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_fin, smul_eq_mul,
-      G.sum_degrees_eq_twice_card_edges, hedges] at h1
-    omega
-  have hgt : ∃ h : Fin n, 0 < G.degree h - 2 := by
-    by_contra hnone
-    push Not at hnone
-    have hz : ∑ v : Fin n, (G.degree v - 2) = 0 :=
-      Finset.sum_eq_zero (fun v _ => Nat.eq_zero_of_le_zero (hnone v))
-    omega
-  rcases hgt with ⟨h, hh⟩
-  have hev_sub : ∀ v, Even (G.degree v - 2) := by
-    intro v
-    rcases heven v with ⟨k, hk⟩
-    have := hge2 v
-    exact ⟨k - 1, by omega⟩
-  have hh2 : 2 ≤ G.degree h - 2 := by
-    rcases hev_sub h with ⟨k, hk⟩
-    omega
-  have hsplit : ∑ v ∈ Finset.univ.erase h, (G.degree v - 2) + (G.degree h - 2) = 2 := by
-    rw [Finset.sum_erase_add _ _ (Finset.mem_univ h)]
-    exact hsum_sub
-  have hrest0 : ∑ v ∈ Finset.univ.erase h, (G.degree v - 2) = 0 := by omega
-  have hdeg_h : G.degree h = 4 := by omega
-  refine ⟨h, hdeg_h, fun v hv => ?_⟩
-  have hvmem : v ∈ Finset.univ.erase h := Finset.mem_erase.mpr ⟨hv, Finset.mem_univ v⟩
-  have hv0 := Nat.eq_zero_of_le_zero ((Finset.sum_eq_zero_iff.mp hrest0 v hvmem).le)
-  have := hge2 v
-  omega
-
-end Helpers
-
-section BaseAndMap
-
-def mapPerm {n : ℕ} (π : Equiv.Perm (Fin n)) (G : SimpleGraph (Fin n)) : SimpleGraph (Fin n) where
-  Adj u v := G.Adj (π.symm u) (π.symm v)
-  symm := ⟨fun _ _ h => SimpleGraph.Adj.symm h⟩
-  loopless := ⟨fun _ h => G.ne_of_adj h rfl⟩
-
-lemma mapPerm_adj {n : ℕ} (π : Equiv.Perm (Fin n)) (G : SimpleGraph (Fin n)) (u v : Fin n) :
-    (mapPerm π G).Adj (π u) (π v) ↔ G.Adj u v := by
-  simp [mapPerm]
-
-lemma mapPerm_one {n : ℕ} (G : SimpleGraph (Fin n)) : mapPerm (1 : Equiv.Perm (Fin n)) G = G := by
-  ext u v
-  simp [mapPerm]
-  rfl
-
-lemma mapPerm_mul {n : ℕ} (π₁ π₂ : Equiv.Perm (Fin n)) (G : SimpleGraph (Fin n)) :
-    mapPerm (π₁ * π₂) G = mapPerm π₁ (mapPerm π₂ G) := by
-  ext u v
-  simp [mapPerm]
-  rfl
-
-lemma mapPerm_neighborFinset {n : ℕ} (π : Equiv.Perm (Fin n)) (G : SimpleGraph (Fin n))
-    (v : Fin n) :
-    (mapPerm π G).neighborFinset (π v) = (G.neighborFinset v).map π.toEmbedding := by
-  ext w
-  rw [Finset.mem_map, SimpleGraph.mem_neighborFinset]
-  constructor
-  · intro hw
-    refine ⟨π.symm w, (G.mem_neighborFinset _ _).mpr ?_, by simp⟩
-    simpa [mapPerm] using hw
-  · rintro ⟨x, hx, rfl⟩
-    rw [G.mem_neighborFinset] at hx
-    simpa [mapPerm] using hx
-
-lemma mapPerm_degree {n : ℕ} (π : Equiv.Perm (Fin n)) (G : SimpleGraph (Fin n)) (v : Fin n) :
-    (mapPerm π G).degree (π v) = G.degree v := by
-  rw [← SimpleGraph.card_neighborFinset_eq_degree, mapPerm_neighborFinset, Finset.card_map,
-    G.card_neighborFinset_eq_degree]
-
-lemma mapPerm_connected {n : ℕ} (π : Equiv.Perm (Fin n)) {G : SimpleGraph (Fin n)}
-    (hc : G.Connected) : (mapPerm π G).Connected := by
-  have : Nonempty (Fin n) := hc.nonempty
-  refine ⟨fun u v => ?_⟩
-  obtain ⟨w⟩ := hc (π.symm u) (π.symm v)
-  have hw : ∀ x y : Fin n, G.Walk x y → (mapPerm π G).Reachable (π x) (π y) := by
-    intro x y w'
-    induction w' with
-    | nil => exact .refl _
-    | cons hadj _ ih =>
-      exact SimpleGraph.Adj.reachable ((mapPerm_adj π G _ _).mpr hadj) |>.trans ih
-  simpa using hw (π.symm u) (π.symm v) w
-
-lemma mapPerm_edges {n : ℕ} (π : Equiv.Perm (Fin n)) (G : SimpleGraph (Fin n)) :
-    (mapPerm π G).edgeFinset.card = G.edgeFinset.card := by
-  have h1 := (mapPerm π G).sum_degrees_eq_twice_card_edges
-  have h2 := G.sum_degrees_eq_twice_card_edges
-  have hsum : ∑ v : Fin n, (mapPerm π G).degree v = ∑ v : Fin n, G.degree v := by
-    calc ∑ v : Fin n, (mapPerm π G).degree v
-        = ∑ v : Fin n, (mapPerm π G).degree (π v) := by
-          rw [← Equiv.sum_comp π]
-      _ = ∑ v : Fin n, G.degree v := Finset.sum_congr rfl (fun v _ => mapPerm_degree π G v)
-  omega
-
-def baseDir (n a u v : ℕ) : Prop :=
-  (u = 0 ∧ (v = 1 ∨ v = max 1 a ∨ v = a + 1 ∨ v = max 1 (n - 1))) ∨
-  (1 ≤ u ∧ u < a ∧ v = u + 1) ∨
-  (a + 1 ≤ u ∧ u + 1 < n ∧ v = u + 1)
-
-def baseGraph (n a : ℕ) : SimpleGraph (Fin n) where
-  Adj u v := baseDir n a u.1 v.1 ∨ baseDir n a v.1 u.1
-  symm := ⟨fun _ _ h => h.symm⟩
-  loopless := ⟨fun u h => by
-    rcases h with h | h <;> rcases h with ⟨h0, h1⟩ | ⟨_, _, h1⟩ | ⟨_, _, h1⟩ <;> omega⟩
-
-lemma baseGraph_adj_zero {n a : ℕ} [NeZero n] (ha1 : 2 ≤ a) (ha2 : a ≤ n - 3) (v : Fin n) :
-    (baseGraph n a).Adj 0 v ↔ v.1 = 1 ∨ v.1 = a ∨ v.1 = a + 1 ∨ v.1 = n - 1 := by
-  simp only [baseGraph, baseDir, Fin.val_zero]
-  constructor
-  · rintro (⟨⟨_, hv⟩ | ⟨h1, _, _⟩ | ⟨h1, _, _⟩⟩ | ⟨⟨_, h0⟩ | ⟨_, _, hv⟩ | ⟨_, _, hv⟩⟩)
-    · rcases hv with h | h | h | h
-      · exact Or.inl h
-      · exact Or.inr (Or.inl (by omega))
-      · exact Or.inr (Or.inr (Or.inl h))
-      · exact Or.inr (Or.inr (Or.inr (by omega)))
-    · omega
-    · omega
-    · rcases h0 with h | h | h | h <;> omega
-    · omega
-    · omega
-  · intro hv
-    rcases hv with h | h | h | h
-    · exact Or.inl (Or.inl ⟨trivial, Or.inl h⟩)
-    · exact Or.inl (Or.inl ⟨trivial, Or.inr (Or.inl (by omega))⟩)
-    · exact Or.inl (Or.inl ⟨trivial, Or.inr (Or.inr (Or.inl h))⟩)
-    · exact Or.inl (Or.inl ⟨trivial, Or.inr (Or.inr (Or.inr (by omega)))⟩)
-
-lemma baseGraph_adj_cyc1_mid {n a : ℕ} (ha1 : 2 ≤ a) (ha2 : a ≤ n - 3) {k : ℕ}
-    (hk1 : 1 < k) (hk2 : k < a) (v : Fin n) :
-    (baseGraph n a).Adj ⟨k, by omega⟩ v ↔ v.1 = k - 1 ∨ v.1 = k + 1 := by
-  dsimp [baseGraph, baseDir]
-  constructor
-  · rintro (⟨⟨h0, _⟩ | ⟨_, _, hv⟩ | ⟨h1, _, _⟩⟩ | ⟨⟨h0, hv⟩ | ⟨_, _, hv⟩ | ⟨h1, _, hv⟩⟩)
-    · omega
-    · exact Or.inr hv
-    · omega
-    · omega
-    · exact Or.inl (by omega)
-    · omega
-  · rintro (h | h)
-    · exact Or.inr (Or.inr (Or.inl ⟨by omega, by omega, by omega⟩))
-    · exact Or.inl (Or.inr (Or.inl ⟨by omega, hk2, h⟩))
-
-lemma baseGraph_adj_one {n a : ℕ} (ha1 : 2 ≤ a) (ha2 : a ≤ n - 3) (v : Fin n) :
-    (baseGraph n a).Adj ⟨1, by omega⟩ v ↔ v.1 = 0 ∨ v.1 = 2 := by
-  dsimp [baseGraph, baseDir]
-  constructor
-  · rintro (⟨⟨h0, _⟩ | ⟨_, _, hv⟩ | ⟨h1, _, _⟩⟩ | ⟨⟨h0, _⟩ | ⟨_, _, hv⟩ | ⟨h1, _, hv⟩⟩)
-    · omega
-    · exact Or.inr hv
-    · omega
-    · exact Or.inl h0
-    · omega
-    · omega
-  · rintro (h | h)
-    · exact Or.inr (Or.inl ⟨h, Or.inl rfl⟩)
-    · exact Or.inl (Or.inr (Or.inl ⟨le_rfl, by omega, h⟩))
-
-lemma baseGraph_adj_a {n a : ℕ} (ha1 : 2 ≤ a) (ha2 : a ≤ n - 3) (v : Fin n) :
-    (baseGraph n a).Adj ⟨a, by omega⟩ v ↔ v.1 = a - 1 ∨ v.1 = 0 := by
-  dsimp [baseGraph, baseDir]
-  constructor
-  · rintro (⟨⟨h0, _⟩ | ⟨_, _, hv⟩ | ⟨h1, _, _⟩⟩ | ⟨⟨h0, _⟩ | ⟨_, _, hv⟩ | ⟨h1, _, hv⟩⟩)
-    · omega
-    · omega
-    · omega
-    · exact Or.inr h0
-    · exact Or.inl (by omega)
-    · omega
-  · rintro (h | h)
-    · exact Or.inr (Or.inr (Or.inl ⟨by omega, by omega, by omega⟩))
-    · exact Or.inr (Or.inl ⟨h, Or.inr (Or.inl (by omega))⟩)
-
-lemma baseGraph_adj_a1 {n a : ℕ} (ha1 : 2 ≤ a) (ha2 : a ≤ n - 3) (v : Fin n) :
-    (baseGraph n a).Adj ⟨a + 1, by omega⟩ v ↔ v.1 = 0 ∨ v.1 = a + 2 := by
-  dsimp [baseGraph, baseDir]
-  constructor
-  · rintro (⟨⟨h0, _⟩ | ⟨_, _, hv⟩ | ⟨_, _, hv⟩⟩ | ⟨⟨h0, _⟩ | ⟨_, _, hv⟩ | ⟨_, _, hv⟩⟩)
-    · omega
-    · omega
-    · exact Or.inr hv
-    · exact Or.inl h0
-    · omega
-    · omega
-  · rintro (h | h)
-    · exact Or.inr (Or.inl ⟨h, Or.inr (Or.inr (Or.inl rfl))⟩)
-    · exact Or.inl (Or.inr (Or.inr ⟨le_rfl, by omega, h⟩))
-
-lemma baseGraph_adj_cyc2_mid {n a : ℕ} (_ha1 : 2 ≤ a) (_ha2 : a ≤ n - 3) {k : ℕ}
-    (hk1 : a + 1 < k) (hk2 : k + 1 < n) (v : Fin n) :
-    (baseGraph n a).Adj ⟨k, by omega⟩ v ↔ v.1 = k - 1 ∨ v.1 = k + 1 := by
-  dsimp [baseGraph, baseDir]
-  constructor
-  · rintro (⟨⟨h0, _⟩ | ⟨_, _, hv⟩ | ⟨_, _, hv⟩⟩ | ⟨⟨h0, _⟩ | ⟨_, _, hv⟩ | ⟨_, _, hv⟩⟩)
-    · omega
-    · omega
-    · exact Or.inr hv
-    · omega
-    · omega
-    · exact Or.inl (by omega)
-  · rintro (h | h)
-    · exact Or.inr (Or.inr (Or.inr ⟨by omega, by omega, by omega⟩))
-    · exact Or.inl (Or.inr (Or.inr ⟨by omega, hk2, h⟩))
-
-lemma baseGraph_adj_last {n a : ℕ} (ha1 : 2 ≤ a) (ha2 : a ≤ n - 3) (v : Fin n) :
-    (baseGraph n a).Adj ⟨n - 1, by omega⟩ v ↔ v.1 = n - 2 ∨ v.1 = 0 := by
-  dsimp [baseGraph, baseDir]
-  constructor
-  · rintro (⟨⟨h0, _⟩ | ⟨_, _, hv⟩ | ⟨_, _, hv⟩⟩ | ⟨⟨h0, _⟩ | ⟨_, _, hv⟩ | ⟨_, _, hv⟩⟩)
-    · omega
-    · omega
-    · omega
-    · exact Or.inr h0
-    · omega
-    · exact Or.inl (by omega)
-  · rintro (h | h)
-    · exact Or.inr (Or.inr (Or.inr ⟨by omega, by omega, by omega⟩))
-    · exact Or.inr (Or.inl ⟨h, Or.inr (Or.inr (Or.inr (by omega)))⟩)
-
-lemma baseGraph_deg_zero {n a : ℕ} [NeZero n] (ha1 : 2 ≤ a) (ha2 : a ≤ n - 3) :
-    (baseGraph n a).degree 0 = 4 := by
-  rw [← SimpleGraph.card_neighborFinset_eq_degree]
-  have hset : (baseGraph n a).neighborFinset 0 =
-      {⟨1, by omega⟩, ⟨a, by omega⟩, ⟨a + 1, by omega⟩, ⟨n - 1, by omega⟩} := by
-    ext v
-    rw [SimpleGraph.mem_neighborFinset, baseGraph_adj_zero ha1 ha2]
-    simp only [Finset.mem_insert, Finset.mem_singleton, Fin.ext_iff]
-  rw [hset]
-  have h12 : (⟨1, by omega⟩ : Fin n) ≠ ⟨a, by omega⟩ := Fin.ne_of_val_ne (by dsimp; omega)
-  have h13 : (⟨1, by omega⟩ : Fin n) ≠ ⟨a + 1, by omega⟩ := Fin.ne_of_val_ne (by dsimp; omega)
-  have h14 : (⟨1, by omega⟩ : Fin n) ≠ ⟨n - 1, by omega⟩ := Fin.ne_of_val_ne (by dsimp; omega)
-  have h23 : (⟨a, by omega⟩ : Fin n) ≠ ⟨a + 1, by omega⟩ := Fin.ne_of_val_ne (by dsimp; omega)
-  have h24 : (⟨a, by omega⟩ : Fin n) ≠ ⟨n - 1, by omega⟩ := Fin.ne_of_val_ne (by dsimp; omega)
-  have h34 : (⟨a + 1, by omega⟩ : Fin n) ≠ ⟨n - 1, by omega⟩ := Fin.ne_of_val_ne (by dsimp; omega)
-  simp [Finset.card_insert_of_notMem, h12, h13, h14, h23, h24, h34]
-
-lemma baseGraph_deg_pos {n a : ℕ} [NeZero n] (ha1 : 2 ≤ a) (ha2 : a ≤ n - 3) {v : Fin n} (hv : v ≠ 0) :
-    (baseGraph n a).degree v = 2 := by
-  have hv1 : 1 ≤ v.1 := by
-    by_contra hlt
-    apply hv
-    ext
-    simp only [Fin.val_zero]
-    omega
-  rw [← SimpleGraph.card_neighborFinset_eq_degree]
-  rcases lt_trichotomy v.1 a with hlt | heq | hgt
-  · by_cases hv_one : v.1 = 1
-    · have hveq : v = ⟨1, by omega⟩ := Fin.ext hv_one
-      rw [hveq]
-      have hset : (baseGraph n a).neighborFinset ⟨1, by omega⟩ = {0, ⟨2, by omega⟩} := by
-        ext w
-        rw [SimpleGraph.mem_neighborFinset, baseGraph_adj_one ha1 ha2]
-        simp only [Finset.mem_insert, Finset.mem_singleton, Fin.ext_iff, Fin.val_zero]
-      rw [hset, Finset.card_pair (Fin.ne_of_val_ne (by dsimp; omega))]
-    · have hveq : v = ⟨v.1, v.2⟩ := rfl
-      have hset : (baseGraph n a).neighborFinset v =
-          {⟨v.1 - 1, by omega⟩, ⟨v.1 + 1, by omega⟩} := by
-        ext w
-        rw [SimpleGraph.mem_neighborFinset]
-        have := baseGraph_adj_cyc1_mid ha1 ha2 (k := v.1) (by omega) hlt w
-        simp only [Finset.mem_insert, Finset.mem_singleton, Fin.ext_iff]
-        exact this
-      rw [hset, Finset.card_pair (Fin.ne_of_val_ne (by dsimp; omega))]
-  · have hveq : v = ⟨a, by omega⟩ := Fin.ext heq
-    rw [hveq]
-    have hset : (baseGraph n a).neighborFinset ⟨a, by omega⟩ = {⟨a - 1, by omega⟩, 0} := by
-      ext w
-      rw [SimpleGraph.mem_neighborFinset, baseGraph_adj_a ha1 ha2]
-      simp only [Finset.mem_insert, Finset.mem_singleton, Fin.ext_iff, Fin.val_zero]
-    rw [hset, Finset.card_pair (Fin.ne_of_val_ne (by dsimp; omega))]
-  · by_cases hv_a1 : v.1 = a + 1
-    · have hveq : v = ⟨a + 1, by omega⟩ := Fin.ext hv_a1
-      rw [hveq]
-      have hset : (baseGraph n a).neighborFinset ⟨a + 1, by omega⟩ = {0, ⟨a + 2, by omega⟩} := by
-        ext w
-        rw [SimpleGraph.mem_neighborFinset, baseGraph_adj_a1 ha1 ha2]
-        simp only [Finset.mem_insert, Finset.mem_singleton, Fin.ext_iff, Fin.val_zero]
-      rw [hset, Finset.card_pair (Fin.ne_of_val_ne (by dsimp; omega))]
-    · by_cases hv_last : v.1 = n - 1
-      · have hveq : v = ⟨n - 1, by omega⟩ := Fin.ext hv_last
-        rw [hveq]
-        have hset : (baseGraph n a).neighborFinset ⟨n - 1, by omega⟩ =
-            {⟨n - 2, by omega⟩, 0} := by
-          ext w
-          rw [SimpleGraph.mem_neighborFinset, baseGraph_adj_last ha1 ha2]
-          simp only [Finset.mem_insert, Finset.mem_singleton, Fin.ext_iff, Fin.val_zero]
-        rw [hset, Finset.card_pair (Fin.ne_of_val_ne (by dsimp; omega))]
-      · have hset : (baseGraph n a).neighborFinset v =
-            {⟨v.1 - 1, by omega⟩, ⟨v.1 + 1, by omega⟩} := by
-          ext w
-          rw [SimpleGraph.mem_neighborFinset]
-          have := baseGraph_adj_cyc2_mid ha1 ha2 (k := v.1) (by omega) (by omega) w
-          simp only [Finset.mem_insert, Finset.mem_singleton, Fin.ext_iff]
-          exact this
-        rw [hset, Finset.card_pair (Fin.ne_of_val_ne (by dsimp; omega))]
-
-lemma baseGraph_connected {n a : ℕ} [NeZero n] (ha1 : 2 ≤ a) (ha2 : a ≤ n - 3) :
-    (baseGraph n a).Connected := by
-  have hreach0 : ∀ (k : ℕ) (hk : k < n), (baseGraph n a).Reachable ⟨k, hk⟩ 0 := by
-    intro k hk
-    by_cases hka : k ≤ a
-    · induction k with
-      | zero => exact .refl 0
-      | succ k ih =>
-        have hstep : (baseGraph n a).Adj ⟨k + 1, hk⟩ ⟨k, by omega⟩ := by
-          by_cases hk0 : k = 0
-          · subst hk0
-            exact (baseGraph_adj_one ha1 ha2 0).mpr (Or.inl rfl)
-          · dsimp [baseGraph, baseDir]
-            exact Or.inr (Or.inr (Or.inl ⟨by omega, by omega, rfl⟩))
-        exact hstep.reachable.trans (ih (by omega) (by omega))
-    · have hkge : a + 1 ≤ k := by omega
-      have hdown : ∀ (d m : ℕ) (hm1 : a + 1 ≤ m) (hm2 : m < n) (hd : n - 1 - m = d),
-          (baseGraph n a).Reachable ⟨m, hm2⟩ ⟨n - 1, by omega⟩ := by
-        intro d
-        induction d with
-        | zero =>
-          intro m _ hm h0
-          have hmn : m = n - 1 := by omega
-          subst hmn
-          exact .refl _
-        | succ d ih =>
-          intro m hm1 hm2 hd
-          have hstep : (baseGraph n a).Adj ⟨m, hm2⟩ ⟨m + 1, by omega⟩ := by
-            dsimp [baseGraph, baseDir]
-            exact Or.inl (Or.inr (Or.inr ⟨hm1, by omega, rfl⟩))
-          exact hstep.reachable.trans (ih (m + 1) (by omega) (by omega) (by omega))
-      have hlast : (baseGraph n a).Adj ⟨n - 1, by omega⟩ 0 :=
-        (baseGraph_adj_last ha1 ha2 0).mpr (Or.inr rfl)
-      exact (hdown (n - 1 - k) k hkge hk rfl).trans hlast.reachable
-  exact { preconnected := fun u v => (hreach0 u.1 u.2).trans (hreach0 v.1 v.2).symm, nonempty := ⟨0⟩ }
-
-lemma baseGraph_edges {n a : ℕ} [NeZero n] (ha1 : 2 ≤ a) (ha2 : a ≤ n - 3) :
-    (baseGraph n a).edgeFinset.card = n + 1 := by
-  have hhand := (baseGraph n a).sum_degrees_eq_twice_card_edges
-  have hsum : ∑ v : Fin n, (baseGraph n a).degree v = 2 * n + 2 := by
-    have hsplit := Finset.add_sum_erase Finset.univ (fun v : Fin n => (baseGraph n a).degree v)
-      (Finset.mem_univ (0 : Fin n))
-    have h0 : (baseGraph n a).degree 0 = 4 := baseGraph_deg_zero ha1 ha2
-    have hrest : ∑ v ∈ Finset.univ.erase (0 : Fin n), (baseGraph n a).degree v =
-        2 * (n - 1) := by
-      have hconst : ∀ v ∈ Finset.univ.erase (0 : Fin n),
-          (baseGraph n a).degree v = 2 := fun v hv =>
-        baseGraph_deg_pos ha1 ha2 (Finset.mem_erase.mp hv).1
-      rw [Finset.sum_congr rfl hconst, Finset.sum_const, Finset.card_erase_of_mem (Finset.mem_univ _),
-        Finset.card_fin, smul_eq_mul]
-      ring
-    rw [← hsplit, h0, hrest]
-    omega
-  omega
-
-end BaseAndMap
-
-section Automorphisms
-
-def rev1Perm (n a : ℕ) (ha2 : a ≤ n - 3) : Equiv.Perm (Fin n) where
-  toFun k := if hk : 1 ≤ k.1 ∧ k.1 ≤ a then ⟨a + 1 - k.1, by omega⟩ else k
-  invFun k := if hk : 1 ≤ k.1 ∧ k.1 ≤ a then ⟨a + 1 - k.1, by omega⟩ else k
-  left_inv k := by
-    dsimp
-    by_cases hk : 1 ≤ k.1 ∧ k.1 ≤ a
-    · rw [dif_pos hk, dif_pos (by simp; omega)]
-      ext; simp; omega
-    · rw [dif_neg hk, dif_neg hk]
-  right_inv k := by
-    dsimp
-    by_cases hk : 1 ≤ k.1 ∧ k.1 ≤ a
-    · rw [dif_pos hk, dif_pos (by simp; omega)]
-      ext; simp; omega
-    · rw [dif_neg hk, dif_neg hk]
-
-lemma rev1Perm_val {n a : ℕ} (ha2 : a ≤ n - 3) (k : Fin n) :
-    (rev1Perm n a ha2 k).1 = if 1 ≤ k.1 ∧ k.1 ≤ a then a + 1 - k.1 else k.1 := by
-  dsimp [rev1Perm]; split_ifs <;> rfl
-
-def rev2Perm (n a : ℕ) (_ha2 : a ≤ n - 3) : Equiv.Perm (Fin n) where
-  toFun k := if hk : a + 1 ≤ k.1 then ⟨a + n - k.1, by omega⟩ else k
-  invFun k := if hk : a + 1 ≤ k.1 then ⟨a + n - k.1, by omega⟩ else k
-  left_inv k := by
-    dsimp
-    by_cases hk : a + 1 ≤ k.1
-    · rw [dif_pos hk, dif_pos (by simp; omega)]
-      ext; simp; omega
-    · rw [dif_neg hk, dif_neg hk]
-  right_inv k := by
-    dsimp
-    by_cases hk : a + 1 ≤ k.1
-    · rw [dif_pos hk, dif_pos (by simp; omega)]
-      ext; simp; omega
-    · rw [dif_neg hk, dif_neg hk]
-
-lemma rev2Perm_val {n a : ℕ} (ha2 : a ≤ n - 3) (k : Fin n) :
-    (rev2Perm n a ha2 k).1 = if a + 1 ≤ k.1 then a + n - k.1 else k.1 := by
-  dsimp [rev2Perm]; split_ifs <;> rfl
-
-def swapPerm (n a : ℕ) (ha1 : 2 ≤ a) (_ha2 : a ≤ n - 3) : Equiv.Perm (Fin n) where
-  toFun k :=
-    if h0 : k.1 = 0 then k
-    else if hle : k.1 ≤ n - 1 - a then ⟨a + k.1, by omega⟩
-    else ⟨k.1 - (n - 1 - a), by omega⟩
-  invFun k :=
-    if h0 : k.1 = 0 then k
-    else if hle : k.1 ≤ a then ⟨n - 1 - a + k.1, by omega⟩
-    else ⟨k.1 - a, by omega⟩
-  left_inv k := by
-    dsimp
-    by_cases h0 : k.1 = 0
-    · simp [h0]
-    · by_cases hle : k.1 ≤ n - 1 - a
-      · simp [h0, hle]
-      · simp [h0, hle]; split_ifs; all_goals (ext; dsimp; omega)
-  right_inv k := by
-    dsimp
-    by_cases h0 : k.1 = 0
-    · simp [h0]
-    · by_cases hle : k.1 ≤ a
-      · simp [h0, hle]
-      · simp [h0, hle]; split_ifs; all_goals (ext; dsimp; omega)
-
-lemma swapPerm_val {n a : ℕ} (ha1 : 2 ≤ a) (ha2 : a ≤ n - 3) (k : Fin n) :
-    (swapPerm n a ha1 ha2 k).1 =
-      if k.1 = 0 then k.1
-      else if k.1 ≤ n - 1 - a then a + k.1
-      else k.1 - (n - 1 - a) := by
-  dsimp [swapPerm]; split_ifs <;> rfl
-
-lemma mapPerm_eq_of_dir {n a₁ a₂ : ℕ} (σ : Equiv.Perm (Fin n))
-    (h1 : ∀ x y : Fin n, baseDir n a₁ x.1 y.1 → (baseGraph n a₂).Adj (σ x) (σ y))
-    (h2 : ∀ x y : Fin n, baseDir n a₂ x.1 y.1 → (baseGraph n a₁).Adj (σ.symm x) (σ.symm y)) :
-    mapPerm σ (baseGraph n a₁) = baseGraph n a₂ := by
-  ext u v
-  simp only [mapPerm]
-  constructor
-  · intro h
-    simp only [baseGraph] at h
-    rcases h with h | h
-    · have := h1 (σ.symm u) (σ.symm v) h
-      simpa using this
-    · have := (h1 (σ.symm v) (σ.symm u) h).symm
-      simpa using this
-  · intro h
-    simp only [baseGraph] at h
-    rcases h with h | h
-    · exact h2 u v h
-    · exact (h2 v u h).symm
-
-lemma rev1_symm {n a : ℕ} (ha2 : a ≤ n - 3) : (rev1Perm n a ha2).symm = rev1Perm n a ha2 := by
-  ext k
-  rfl
-
-lemma rev2_symm {n a : ℕ} (ha2 : a ≤ n - 3) : (rev2Perm n a ha2).symm = rev2Perm n a ha2 := by
-  ext k
-  rfl
-
-lemma swap_symm {n a : ℕ} (ha1 : 2 ≤ a) (ha2 : a ≤ n - 3) :
-    (swapPerm n a ha1 ha2).symm = swapPerm n (n - 1 - a) (by omega) (by omega) := by
-  ext k
-  simp only [swapPerm, Equiv.coe_fn_symm_mk, Equiv.coe_fn_mk]
-  by_cases h0 : k.1 = 0
-  · simp [h0]
-  · by_cases hle : k.1 ≤ a
-    · rw [dif_neg h0, dif_pos hle, dif_neg h0, dif_pos (show k.1 ≤ n - 1 - (n - 1 - a) by omega)]
-    · rw [dif_neg h0, dif_neg hle, dif_neg h0, dif_neg (show ¬ k.1 ≤ n - 1 - (n - 1 - a) by omega)]
-      simp; omega
-
-lemma rev1_dir {n a : ℕ} (ha1 : 2 ≤ a) (ha2 : a ≤ n - 3) (x y : Fin n)
-    (h : baseDir n a x.1 y.1) :
-    (baseGraph n a).Adj (rev1Perm n a ha2 x) (rev1Perm n a ha2 y) := by
-  simp only [rev1Perm, Equiv.coe_fn_mk, baseGraph, baseDir]
-  rcases h with ⟨hx0, hy⟩ | ⟨h1, ha, hy⟩ | ⟨h1, hn, hy⟩
-  · have hnx : ¬ (1 ≤ x.1 ∧ x.1 ≤ a) := by omega
-    rw [dif_neg hnx]
-    rcases hy with hy | hy | hy | hy
-    · rw [dif_pos (show 1 ≤ y.1 ∧ y.1 ≤ a by omega)]
-      exact Or.inl (Or.inl ⟨hx0, Or.inr (Or.inl (by simp; omega))⟩)
-    · rw [dif_pos (show 1 ≤ y.1 ∧ y.1 ≤ a by omega)]
-      exact Or.inl (Or.inl ⟨hx0, Or.inl (by simp; omega)⟩)
-    · rw [dif_neg (show ¬ (1 ≤ y.1 ∧ y.1 ≤ a) by omega)]
-      exact Or.inl (Or.inl ⟨hx0, Or.inr (Or.inr (Or.inl hy))⟩)
-    · rw [dif_neg (show ¬ (1 ≤ y.1 ∧ y.1 ≤ a) by omega)]
-      exact Or.inl (Or.inl ⟨hx0, Or.inr (Or.inr (Or.inr hy))⟩)
-  · rw [dif_pos (show 1 ≤ x.1 ∧ x.1 ≤ a by omega), dif_pos (show 1 ≤ y.1 ∧ y.1 ≤ a by omega)]
-    exact Or.inr (Or.inr (Or.inl ⟨by simp; omega, by simp; omega, by simp; omega⟩))
-  · rw [dif_neg (show ¬ (1 ≤ x.1 ∧ x.1 ≤ a) by omega), dif_neg (show ¬ (1 ≤ y.1 ∧ y.1 ≤ a) by omega)]
-    exact Or.inl (Or.inr (Or.inr ⟨h1, hn, hy⟩))
-
-lemma mapPerm_rev1 {n a : ℕ} (ha1 : 2 ≤ a) (ha2 : a ≤ n - 3) :
-    mapPerm (rev1Perm n a ha2) (baseGraph n a) = baseGraph n a := by
-  refine mapPerm_eq_of_dir (rev1Perm n a ha2) (rev1_dir ha1 ha2) (fun x y h => ?_)
-  rw [rev1_symm ha2]
-  exact rev1_dir ha1 ha2 x y h
-
-lemma rev2_dir {n a : ℕ} (ha1 : 2 ≤ a) (ha2 : a ≤ n - 3) (x y : Fin n)
-    (h : baseDir n a x.1 y.1) :
-    (baseGraph n a).Adj (rev2Perm n a ha2 x) (rev2Perm n a ha2 y) := by
-  simp only [rev2Perm, Equiv.coe_fn_mk, baseGraph, baseDir]
-  rcases h with ⟨hx0, hy⟩ | ⟨h1, ha, hy⟩ | ⟨h1, hn, hy⟩
-  · have hnx : ¬ (a + 1 ≤ x.1) := by omega
-    rw [dif_neg hnx]
-    rcases hy with hy | hy | hy | hy
-    · rw [dif_neg (show ¬ (a + 1 ≤ y.1) by omega)]
-      exact Or.inl (Or.inl ⟨hx0, Or.inl hy⟩)
-    · rw [dif_neg (show ¬ (a + 1 ≤ y.1) by omega)]
-      exact Or.inl (Or.inl ⟨hx0, Or.inr (Or.inl hy)⟩)
-    · rw [dif_pos (show a + 1 ≤ y.1 by omega)]
-      exact Or.inl (Or.inl ⟨hx0, Or.inr (Or.inr (Or.inr (by simp; omega)))⟩)
-    · rw [dif_pos (show a + 1 ≤ y.1 by omega)]
-      exact Or.inl (Or.inl ⟨hx0, Or.inr (Or.inr (Or.inl (by simp; omega)))⟩)
-  · rw [dif_neg (show ¬ (a + 1 ≤ x.1) by omega), dif_neg (show ¬ (a + 1 ≤ y.1) by omega)]
-    exact Or.inl (Or.inr (Or.inl ⟨h1, ha, hy⟩))
-  · rw [dif_pos h1, dif_pos (show a + 1 ≤ y.1 by omega)]
-    exact Or.inr (Or.inr (Or.inr ⟨by simp; omega, by simp; omega, by simp; omega⟩))
-
-lemma mapPerm_rev2 {n a : ℕ} (ha1 : 2 ≤ a) (ha2 : a ≤ n - 3) :
-    mapPerm (rev2Perm n a ha2) (baseGraph n a) = baseGraph n a := by
-  refine mapPerm_eq_of_dir (rev2Perm n a ha2) (rev2_dir ha1 ha2) (fun x y h => ?_)
-  rw [rev2_symm ha2]
-  exact rev2_dir ha1 ha2 x y h
-
-lemma swap_dir {n a : ℕ} (ha1 : 2 ≤ a) (ha2 : a ≤ n - 3) (x y : Fin n)
-    (h : baseDir n (n - 1 - a) x.1 y.1) :
-    (baseGraph n a).Adj (swapPerm n a ha1 ha2 x) (swapPerm n a ha1 ha2 y) := by
-  simp only [swapPerm, Equiv.coe_fn_mk, baseGraph, baseDir]
-  rcases h with ⟨hx0, hy⟩ | ⟨h1, ha, hy⟩ | ⟨h1, hn, hy⟩
-  · rw [dif_pos hx0]
-    rcases hy with hy | hy | hy | hy
-    · rw [dif_neg (show ¬ y.1 = 0 by omega), dif_pos (show y.1 ≤ n - 1 - a by omega)]
-      exact Or.inl (Or.inl ⟨hx0, Or.inr (Or.inr (Or.inl (by simp; omega)))⟩)
-    · rw [dif_neg (show ¬ y.1 = 0 by omega), dif_pos (show y.1 ≤ n - 1 - a by omega)]
-      exact Or.inl (Or.inl ⟨hx0, Or.inr (Or.inr (Or.inr (by simp; omega)))⟩)
-    · rw [dif_neg (show ¬ y.1 = 0 by omega), dif_neg (show ¬ y.1 ≤ n - 1 - a by omega)]
-      exact Or.inl (Or.inl ⟨hx0, Or.inl (by simp; omega)⟩)
-    · rw [dif_neg (show ¬ y.1 = 0 by omega), dif_neg (show ¬ y.1 ≤ n - 1 - a by omega)]
-      exact Or.inl (Or.inl ⟨hx0, Or.inr (Or.inl (by simp; omega))⟩)
-  · rw [dif_neg (show ¬ x.1 = 0 by omega), dif_pos (show x.1 ≤ n - 1 - a by omega),
-      dif_neg (show ¬ y.1 = 0 by omega), dif_pos (show y.1 ≤ n - 1 - a by omega)]
-    exact Or.inl (Or.inr (Or.inr ⟨by simp; omega, by simp; omega, by simp; omega⟩))
-  · rw [dif_neg (show ¬ x.1 = 0 by omega), dif_neg (show ¬ x.1 ≤ n - 1 - a by omega),
-      dif_neg (show ¬ y.1 = 0 by omega), dif_neg (show ¬ y.1 ≤ n - 1 - a by omega)]
-    exact Or.inl (Or.inr (Or.inl ⟨by simp; omega, by simp; omega, by simp; omega⟩))
-
-lemma mapPerm_swap {n a : ℕ} (ha1 : 2 ≤ a) (ha2 : a ≤ n - 3) :
-    mapPerm (swapPerm n a ha1 ha2) (baseGraph n (n - 1 - a)) = baseGraph n a := by
-  refine mapPerm_eq_of_dir (swapPerm n a ha1 ha2) (swap_dir ha1 ha2) (fun x y h => ?_)
-  rw [swap_symm ha1 ha2]
-  have h1 : n - 1 - (n - 1 - a) = a := by omega
-  have hdir := swap_dir (n := n) (a := n - 1 - a) (by omega) (by omega) x y
-  rw [h1] at hdir
-  exact hdir h
-
-def autoPerm (n a : ℕ) (ha1 : 2 ≤ a) (ha2 : a ≤ n - 3) (b₀ b₁ b₂ : Fin 2) : Equiv.Perm (Fin n) :=
-  if b₀ = 0 then
-    (if b₁ = 0 then 1 else rev1Perm n a ha2) *
-    (if b₂ = 0 then 1 else rev2Perm n a ha2)
-  else
-    swapPerm n a ha1 ha2 *
-    (if b₁ = 0 then 1 else rev1Perm n (n - 1 - a) (by omega)) *
-    (if b₂ = 0 then 1 else rev2Perm n (n - 1 - a) (by omega))
-
-lemma mapPerm_auto {n a : ℕ} (ha1 : 2 ≤ a) (ha2 : a ≤ n - 3) (b₀ b₁ b₂ : Fin 2) :
-    mapPerm (autoPerm n a ha1 ha2 b₀ b₁ b₂) (baseGraph n (if b₀ = 0 then a else n - 1 - a)) =
-      baseGraph n a := by
-  unfold autoPerm
-  have h2 : ∀ (c : Fin 2) (a' : ℕ) (ha1' : 2 ≤ a') (ha2' : a' ≤ n - 3),
-      mapPerm (if c = 0 then 1 else rev2Perm n a' ha2') (baseGraph n a') = baseGraph n a' := by
-    intro c a' ha1' ha2'
-    by_cases hc : c = 0
-    · simp [hc, mapPerm_one]
-    · simp [hc, mapPerm_rev2 ha1' ha2']
-  have h1 : ∀ (c : Fin 2) (a' : ℕ) (ha1' : 2 ≤ a') (ha2' : a' ≤ n - 3),
-      mapPerm (if c = 0 then 1 else rev1Perm n a' ha2') (baseGraph n a') = baseGraph n a' := by
-    intro c a' ha1' ha2'
-    by_cases hc : c = 0
-    · simp [hc, mapPerm_one]
-    · simp [hc, mapPerm_rev1 ha1' ha2']
-  by_cases hb0 : b₀ = 0
-  · simp only [hb0, ↓reduceIte]
-    rw [mapPerm_mul, h2 b₂ a ha1 ha2, h1 b₁ a ha1 ha2]
-  · simp only [hb0, ↓reduceIte]
-    rw [mapPerm_mul, mapPerm_mul, h2 b₂ (n - 1 - a) (by omega) (by omega),
-      h1 b₁ (n - 1 - a) (by omega) (by omega), mapPerm_swap ha1 ha2]
-
-lemma autoPerm_zero {n a : ℕ} [NeZero n] (ha1 : 2 ≤ a) (ha2 : a ≤ n - 3) (b₀ b₁ b₂ : Fin 2) :
-    autoPerm n a ha1 ha2 b₀ b₁ b₂ 0 = 0 := by
-  have hrev1 : ∀ a' (ha2' : a' ≤ n - 3), rev1Perm n a' ha2' 0 = 0 := fun _ _ => by
-    ext; simp [rev1Perm_val]
-  have hrev2 : ∀ a' (ha2' : a' ≤ n - 3), rev2Perm n a' ha2' 0 = 0 := fun _ _ => by
-    ext; simp [rev2Perm_val]
-  have hswap : swapPerm n a ha1 ha2 0 = 0 := by
-    ext; simp [swapPerm_val]
-  unfold autoPerm
-  by_cases hb0 : b₀ = 0 <;> by_cases hb1 : b₁ = 0 <;> by_cases hb2 : b₂ = 0 <;>
-    simp [hb0, hb1, hb2, Equiv.Perm.mul_apply, hrev1, hrev2, hswap]
-
-lemma autoPerm_one {n a : ℕ} (ha1 : 2 ≤ a) (ha2 : a ≤ n - 3) (b₀ b₁ b₂ : Fin 2) :
-    (autoPerm n a ha1 ha2 b₀ b₁ b₂ ⟨1, by omega⟩).1 =
-      if b₀ = 0 then (if b₁ = 0 then 1 else a)
-      else (if b₁ = 0 then a + 1 else n - 1) := by
-  unfold autoPerm
-  by_cases hb0 : b₀ = 0 <;> by_cases hb1 : b₁ = 0 <;> by_cases hb2 : b₂ = 0 <;>
-    simp only [hb0, hb1, hb2, ↓reduceIte, Equiv.Perm.mul_apply,
-      Equiv.Perm.one_apply, rev1Perm_val, rev2Perm_val, swapPerm_val] <;>
-    repeat (first | omega | split_ifs at *)
-
-lemma autoPerm_mid {n a : ℕ} (ha1 : 2 ≤ a) (ha2 : a ≤ n - 3) (b₀ b₁ b₂ : Fin 2) :
-    (autoPerm n a ha1 ha2 b₀ b₁ b₂ ⟨(if b₀ = 0 then a else n - 1 - a) + 1, by split_ifs <;> omega⟩).1 =
-      if b₀ = 0 then (if b₂ = 0 then a + 1 else n - 1)
-      else (if b₂ = 0 then 1 else a) := by
-  unfold autoPerm
-  by_cases hb0 : b₀ = 0 <;> by_cases hb1 : b₁ = 0 <;> by_cases hb2 : b₂ = 0 <;>
-    simp only [hb0, hb1, hb2, ↓reduceIte, Equiv.Perm.mul_apply,
-      Equiv.Perm.one_apply, rev1Perm_val, rev2Perm_val, swapPerm_val] <;>
-    repeat (first | omega | split_ifs at *)
-
-lemma auto_inj {n a : ℕ} (ha1 : 2 ≤ a) (ha2 : a ≤ n - 3) :
-    Function.Injective (fun b : Fin 2 × Fin 2 × Fin 2 =>
-      ((if b.1 = 0 then a else n - 1 - a), autoPerm n a ha1 ha2 b.1 b.2.1 b.2.2)) := by
-  rintro ⟨b₀, b₁, b₂⟩ ⟨c₀, c₁, c₂⟩ h
-  have hperm : autoPerm n a ha1 ha2 b₀ b₁ b₂ = autoPerm n a ha1 ha2 c₀ c₁ c₂ := congrArg Prod.snd h
-  have h1 := congrArg (fun σ => (σ ⟨1, by omega⟩).1) hperm
-  rw [autoPerm_one ha1 ha2, autoPerm_one ha1 ha2] at h1
-  have hb0c0 : b₀ = c₀ := by
-    fin_cases b₀ <;> fin_cases c₀ <;> fin_cases b₁ <;> fin_cases c₁ <;>
-      simp at h1 <;> first | rfl | omega
-  subst hb0c0
-  have hb1c1 : b₁ = c₁ := by
-    fin_cases b₀ <;> fin_cases b₁ <;> fin_cases c₁ <;>
-      simp at h1 <;> first | rfl | omega
-  subst hb1c1
-  have h2 := congrArg
-    (fun σ => (σ ⟨(if b₀ = 0 then a else n - 1 - a) + 1, by split_ifs <;> omega⟩).1) hperm
-  rw [autoPerm_mid ha1 ha2, autoPerm_mid ha1 ha2] at h2
-  have hb2c2 : b₂ = c₂ := by
-    fin_cases b₀ <;> fin_cases b₂ <;> fin_cases c₂ <;>
-      simp at h2 <;> first | rfl | omega
-  subst hb2c2
-  rfl
-
-lemma cycle_pin {n a : ℕ} [NeZero n] (ha1 : 2 ≤ a) (ha2 : a ≤ n - 3)
-    (x g : ℕ → Fin n) (M L : ℕ) (hM : 2 ≤ M) (hL : 2 ≤ L)
-    (hx0 : x 0 = 0) (hg0 : g 0 = 0)
-    (hx1 : x 1 = g 1)
-    (hxadj : ∀ k, k < M → (baseGraph n a).Adj (x k) (x (k + 1)))
-    (hgadj : ∀ k, k < L → (baseGraph n a).Adj (g k) (g (k + 1)))
-    (hxlast : (baseGraph n a).Adj (x M) 0)
-    (hglast : (baseGraph n a).Adj (g L) 0)
-    (hxinj : ∀ i j, i ≤ M → j ≤ M → x i = x j → i = j)
-    (hginj : ∀ i j, i ≤ L → j ≤ L → g i = g j → i = j) :
-    M = L ∧ ∀ k, k ≤ L → x k = g k := by
-  have hagree : ∀ k, k ≤ M → k ≤ L → x k = g k := by
-    intro k
-    induction k using Nat.strong_induction_on with
-    | h k ih =>
-      intro hkM hkL
-      rcases k with _ | _ | k
-      · exact hx0.trans hg0.symm
-      · exact hx1
-      · have hxk : x (k + 1) = g (k + 1) := ih (k + 1) (by omega) (by omega) (by omega)
-        have hxk0 : x k = g k := ih k (by omega) (by omega) (by omega)
-        have hgne0 : g (k + 1) ≠ 0 := by
-          intro h0
-          have := hginj (k + 1) 0 (by omega) (by omega) (h0.trans hg0.symm)
-          omega
-        have hdeg : (baseGraph n a).degree (g (k + 1)) = 2 := baseGraph_deg_pos ha1 ha2 hgne0
-        rw [← SimpleGraph.card_neighborFinset_eq_degree] at hdeg
-        have hmem1 : g k ∈ (baseGraph n a).neighborFinset (g (k + 1)) :=
-          (SimpleGraph.mem_neighborFinset _ _ _).mpr (hgadj k (by omega)).symm
-        have hmem2 : g (k + 2) ∈ (baseGraph n a).neighborFinset (g (k + 1)) :=
-          (SimpleGraph.mem_neighborFinset _ _ _).mpr (hgadj (k + 1) (by omega))
-        have hne_g : g k ≠ g (k + 2) := fun h => by
-          have := hginj k (k + 2) (by omega) (by omega) h
-          omega
-        have hset : (baseGraph n a).neighborFinset (g (k + 1)) = {g k, g (k + 2)} := by
-          refine (Finset.eq_of_subset_of_card_le ?_ ?_).symm
-          · intro w hw
-            simp only [Finset.mem_insert, Finset.mem_singleton] at hw
-            rcases hw with rfl | rfl <;> assumption
-          · rw [hdeg, Finset.card_pair hne_g]
-        have hxmem : x (k + 2) ∈ (baseGraph n a).neighborFinset (g (k + 1)) := by
-          rw [SimpleGraph.mem_neighborFinset, ← hxk]
-          exact hxadj (k + 1) (by omega)
-        rw [hset, Finset.mem_insert, Finset.mem_singleton] at hxmem
-        rcases hxmem with h | h
-        · exfalso
-          have := hxinj (k + 2) k (by omega) (by omega) (h.trans hxk0.symm)
-          omega
-        · exact h
-  have hML : M = L := by
-    by_contra hne
-    rcases lt_or_gt_of_ne hne with hlt | hgt
-    · have hM_eq := hagree M le_rfl hlt.le
-      have hgne0 : g M ≠ 0 := fun h0 => by
-        have := hginj M 0 (by omega) (by omega) (h0.trans hg0.symm)
-        omega
-      have hdeg := baseGraph_deg_pos ha1 ha2 hgne0
-      rw [← SimpleGraph.card_neighborFinset_eq_degree] at hdeg
-      have hmem1 : g (M - 1) ∈ (baseGraph n a).neighborFinset (g M) := by
-        rw [SimpleGraph.mem_neighborFinset]
-        have := (hgadj (M - 1) (by omega)).symm
-        rwa [Nat.sub_add_cancel (by omega)] at this
-      have hmem2 : g (M + 1) ∈ (baseGraph n a).neighborFinset (g M) :=
-        (SimpleGraph.mem_neighborFinset _ _ _).mpr (hgadj M hlt)
-      have hne_g : g (M - 1) ≠ g (M + 1) := fun h => by
-        have := hginj (M - 1) (M + 1) (by omega) (by omega) h
-        omega
-      have hset : (baseGraph n a).neighborFinset (g M) = {g (M - 1), g (M + 1)} := by
-        refine (Finset.eq_of_subset_of_card_le ?_ ?_).symm
-        · intro w hw
-          simp only [Finset.mem_insert, Finset.mem_singleton] at hw
-          rcases hw with rfl | rfl <;> assumption
-        · rw [hdeg, Finset.card_pair hne_g]
-      have h0mem : (0 : Fin n) ∈ (baseGraph n a).neighborFinset (g M) := by
-        rw [SimpleGraph.mem_neighborFinset, ← hM_eq]
-        exact hxlast
-      rw [hset, Finset.mem_insert, Finset.mem_singleton, ← hg0] at h0mem
-      rcases h0mem with h | h
-      · have := hginj 0 (M - 1) (by omega) (by omega) h
-        omega
-      · have := hginj 0 (M + 1) (by omega) (by omega) h
-        omega
-    · have hL_eq := hagree L hgt.le le_rfl
-      have hne0 : x L ≠ 0 := fun h0 => by
-        have := hxinj L 0 (by omega) (by omega) (h0.trans hx0.symm)
-        omega
-      have hdeg := baseGraph_deg_pos ha1 ha2 hne0
-      rw [← SimpleGraph.card_neighborFinset_eq_degree] at hdeg
-      have hmem1 : x (L - 1) ∈ (baseGraph n a).neighborFinset (x L) := by
-        rw [SimpleGraph.mem_neighborFinset]
-        have := (hxadj (L - 1) (by omega)).symm
-        rwa [Nat.sub_add_cancel (by omega)] at this
-      have hmem2 : x (L + 1) ∈ (baseGraph n a).neighborFinset (x L) :=
-        (SimpleGraph.mem_neighborFinset _ _ _).mpr (hxadj L hgt)
-      have hne_x : x (L - 1) ≠ x (L + 1) := fun h => by
-        have := hxinj (L - 1) (L + 1) (by omega) (by omega) h
-        omega
-      have hset : (baseGraph n a).neighborFinset (x L) = {x (L - 1), x (L + 1)} := by
-        refine (Finset.eq_of_subset_of_card_le ?_ ?_).symm
-        · intro w hw
-          simp only [Finset.mem_insert, Finset.mem_singleton] at hw
-          rcases hw with rfl | rfl <;> assumption
-        · rw [hdeg, Finset.card_pair hne_x]
-      have h0mem : (0 : Fin n) ∈ (baseGraph n a).neighborFinset (x L) := by
-        rw [SimpleGraph.mem_neighborFinset, hL_eq]
-        exact hglast
-      rw [hset, Finset.mem_insert, Finset.mem_singleton, ← hx0] at h0mem
-      rcases h0mem with h | h
-      · have := hxinj 0 (L - 1) (by omega) (by omega) h
-        omega
-      · have := hxinj 0 (L + 1) (by omega) (by omega) h
-        omega
-  subst hML
-  exact ⟨rfl, fun k hk => hagree k hk hk⟩
-
-lemma baseGraph_cyc1_adj {n a' : ℕ} [NeZero n] (ha1' : 2 ≤ a') (ha2' : a' ≤ n - 3) :
-    (∀ k (hk : k < a'), (baseGraph n a').Adj ⟨k, by omega⟩ ⟨k + 1, by omega⟩) ∧
-    (baseGraph n a').Adj ⟨a', by omega⟩ 0 := by
-  constructor
-  · intro k hk
-    by_cases hk0 : k = 0
-    · subst hk0
-      exact (baseGraph_adj_zero ha1' ha2' ⟨1, by omega⟩).mpr (Or.inl rfl)
-    · dsimp [baseGraph, baseDir]
-      exact Or.inl (Or.inr (Or.inl ⟨by omega, hk, rfl⟩))
-  · exact (baseGraph_adj_a ha1' ha2' 0).mpr (Or.inr rfl)
-
-lemma baseGraph_cyc2_adj {n a' : ℕ} [NeZero n] (ha1' : 2 ≤ a') (ha2' : a' ≤ n - 3) :
-    (∀ k (hk : k < n - 1 - a'), (baseGraph n a').Adj
-      (if k = 0 then 0 else ⟨a' + k, by omega⟩)
-      ⟨a' + k + 1, by omega⟩) ∧
-    (baseGraph n a').Adj ⟨n - 1, by omega⟩ 0 := by
-  constructor
-  · intro k hk
-    by_cases hk0 : k = 0
-    · subst hk0
-      simpa using (baseGraph_adj_zero ha1' ha2' ⟨a' + 1, by omega⟩).mpr
-        (Or.inr (Or.inr (Or.inl rfl)))
-    · simp only [hk0, ↓reduceIte]
-      dsimp [baseGraph, baseDir]
-      exact Or.inl (Or.inr (Or.inr ⟨by omega, by omega, rfl⟩))
-  · exact (baseGraph_adj_last ha1' ha2' 0).mpr (Or.inr rfl)
-
-lemma fiber_baseGraph_eq {n a a' : ℕ} [NeZero n] (ha1 : 2 ≤ a) (ha2 : a ≤ n - 3)
-    (ha1' : 2 ≤ a') (ha2' : a' ≤ n - 3) (σ : Equiv.Perm (Fin n))
-    (hmap : mapPerm σ (baseGraph n a') = baseGraph n a) :
-    ∃ b₀ b₁ b₂ : Fin 2,
-      a' = (if b₀ = 0 then a else n - 1 - a) ∧ σ = autoPerm n a ha1 ha2 b₀ b₁ b₂ := by
-  have hσ0 : σ 0 = 0 := by
-    by_contra hne
-    have h1 := mapPerm_degree σ (baseGraph n a') 0
-    rw [hmap, baseGraph_deg_pos ha1 ha2 hne, baseGraph_deg_zero ha1' ha2'] at h1
-    omega
-  have hadj1 : (baseGraph n a).Adj 0 (σ ⟨1, by omega⟩) := by
-    have : (baseGraph n a').Adj 0 ⟨1, by omega⟩ :=
-      (baseGraph_adj_zero ha1' ha2' ⟨1, by omega⟩).mpr (Or.inl rfl)
-    rw [← mapPerm_adj σ (baseGraph n a'), hmap, hσ0] at this
-    exact this
-  rw [baseGraph_adj_zero ha1 ha2] at hadj1
-  have hauto_cyc1 : ∀ b₀ b₁ : Fin 2,
-      let L := if b₀ = 0 then a else n - 1 - a
-      let τ := autoPerm n a ha1 ha2 b₀ b₁ 0
-      mapPerm τ (baseGraph n L) = baseGraph n a := by
-    intro b₀ b₁
-    exact mapPerm_auto ha1 ha2 b₀ b₁ 0
-  have hchoose1 : ∃ b₀ b₁ : Fin 2,
-      (σ ⟨1, by omega⟩).1 = (autoPerm n a ha1 ha2 b₀ b₁ 0 ⟨1, by omega⟩).1 := by
-    rcases hadj1 with h | h | h | h
-    · exact ⟨0, 0, by rw [autoPerm_one ha1 ha2]; simp [h]⟩
-    · exact ⟨0, 1, by rw [autoPerm_one ha1 ha2]; simp [h]⟩
-    · exact ⟨1, 0, by rw [autoPerm_one ha1 ha2]; simp [h]⟩
-    · exact ⟨1, 1, by rw [autoPerm_one ha1 ha2]; simp [h]⟩
-  rcases hchoose1 with ⟨b₀, b₁, hb1_eq⟩
-  let L := if b₀ = 0 then a else n - 1 - a
-  have hL1 : 2 ≤ L := by dsimp [L]; split_ifs <;> omega
-  have hL2 : L ≤ n - 3 := by dsimp [L]; split_ifs <;> omega
-  let x : ℕ → Fin n := fun k => σ ⟨min k a', by omega⟩
-  let g : ℕ → Fin n := fun k => autoPerm n a ha1 ha2 b₀ b₁ 0 ⟨min k L, by omega⟩
-  have hx0 : x 0 = 0 := by simpa [x] using hσ0
-  have hg0 : g 0 = 0 := by simpa [g] using autoPerm_zero ha1 ha2 b₀ b₁ 0
-  have hx1 : x 1 = g 1 := by
-    ext
-    dsimp [x, g]
-    have hm1 : min 1 a' = 1 := min_eq_left (by omega)
-    have hm2 : min 1 L = 1 := min_eq_left (by omega)
-    simp only [hm1, hm2]
-    exact hb1_eq
-  have hxadj : ∀ k, k < a' → (baseGraph n a).Adj (x k) (x (k + 1)) := by
-    intro k hk
-    dsimp [x]
-    simp only [min_eq_left hk.le, min_eq_left (by omega : k + 1 ≤ a')]
-    rw [← hmap, mapPerm_adj]
-    exact (baseGraph_cyc1_adj ha1' ha2').1 k hk
-  have hgadj : ∀ k, k < L → (baseGraph n a).Adj (g k) (g (k + 1)) := by
-    intro k hk
-    dsimp [g]
-    simp only [min_eq_left hk.le, min_eq_left (by omega : k + 1 ≤ L)]
-    rw [← hauto_cyc1 b₀ b₁, mapPerm_adj]
-    exact (baseGraph_cyc1_adj hL1 hL2).1 k hk
-  have hxlast : (baseGraph n a).Adj (x a') 0 := by
-    dsimp [x]
-    simp only [min_eq_left le_rfl]
-    rw [← hσ0, ← hmap, mapPerm_adj]
-    exact (baseGraph_cyc1_adj ha1' ha2').2
-  have hglast : (baseGraph n a).Adj (g L) 0 := by
-    dsimp [g]
-    simp only [min_eq_left le_rfl]
-    rw [← autoPerm_zero ha1 ha2 b₀ b₁ 0, ← hauto_cyc1 b₀ b₁, mapPerm_adj]
-    exact (baseGraph_cyc1_adj hL1 hL2).2
-  have hxinj : ∀ i j, i ≤ a' → j ≤ a' → x i = x j → i = j := by
-    intro i j hi hj heq
-    dsimp [x] at heq
-    have := congrArg Fin.val (σ.injective heq)
-    simp only [min_eq_left hi, min_eq_left hj] at this
-    exact this
-  have hginj : ∀ i j, i ≤ L → j ≤ L → g i = g j → i = j := by
-    intro i j hi hj heq
-    dsimp [g] at heq
-    have := congrArg Fin.val ((autoPerm n a ha1 ha2 b₀ b₁ 0).injective heq)
-    simp only [min_eq_left hi, min_eq_left hj] at this
-    exact this
-  rcases cycle_pin ha1 ha2 x g a' L ha1' hL1 hx0 hg0 hx1 hxadj hgadj hxlast hglast hxinj hginj with
-    ⟨ha'L, hpin1⟩
-  subst ha'L
-  have hadj2 : (baseGraph n a).Adj 0 (σ ⟨L + 1, by omega⟩) := by
-    have : (baseGraph n L).Adj 0 ⟨L + 1, by omega⟩ :=
-      (baseGraph_adj_zero hL1 hL2 ⟨L + 1, by omega⟩).mpr (Or.inr (Or.inr (Or.inl rfl)))
-    rw [← mapPerm_adj σ (baseGraph n L), hmap, hσ0] at this
-    exact this
-  rw [baseGraph_adj_zero ha1 ha2] at hadj2
-  have hne_1 : σ ⟨L + 1, by omega⟩ ≠ σ ⟨1, by omega⟩ := fun h => by
-    have := congrArg Fin.val (σ.injective h)
-    simp at this
-    omega
-  have hne_L : σ ⟨L + 1, by omega⟩ ≠ σ ⟨L, by omega⟩ := fun h => by
-    have := congrArg Fin.val (σ.injective h)
-    simp at this
-  have h1_val : (σ ⟨1, by omega⟩).1 = (autoPerm n a ha1 ha2 b₀ b₁ 0 ⟨1, by omega⟩).1 := hb1_eq
-  have hL_val : (σ ⟨L, by omega⟩).1 = (autoPerm n a ha1 ha2 b₀ b₁ 0 ⟨L, by omega⟩).1 := by
-    have := hpin1 L le_rfl
-    dsimp [x, g] at this
-    simp only [min_eq_left le_rfl] at this
-    exact congrArg Fin.val this
-  have hchoose2 : ∃ b₂ : Fin 2,
-      (σ ⟨L + 1, by omega⟩).1 = (autoPerm n a ha1 ha2 b₀ b₁ b₂ ⟨L + 1, by omega⟩).1 := by
-    have hmid_val : ∀ b₂ : Fin 2,
-        (autoPerm n a ha1 ha2 b₀ b₁ b₂ ⟨L + 1, by omega⟩).1 =
-        if b₀ = 0 then (if b₂ = 0 then a + 1 else n - 1) else (if b₂ = 0 then 1 else a) := by
-      intro b₂
-      simpa [L] using autoPerm_mid ha1 ha2 b₀ b₁ b₂
-    have hL_auto : (autoPerm n a ha1 ha2 b₀ b₁ 0 ⟨L, by omega⟩).1 =
-        if b₀ = 0 then (if b₁ = 0 then a else 1) else (if b₁ = 0 then n - 1 else a + 1) := by
-      unfold autoPerm
-      by_cases hb0 : b₀ = 0 <;> by_cases hb1 : b₁ = 0 <;>
-        simp [L, hb0, hb1, Equiv.Perm.mul_apply, rev1Perm_val, swapPerm_val] <;>
-        repeat (first | omega | split_ifs at *)
-    rw [autoPerm_one ha1 ha2] at h1_val
-    rw [hL_auto] at hL_val
-    fin_cases b₀ <;> fin_cases b₁
-    · rcases hadj2 with h | h | h | h
-      · exact absurd (Fin.ext (h.trans h1_val.symm)) hne_1
-      · exact absurd (Fin.ext (h.trans hL_val.symm)) hne_L
-      · exact ⟨0, by rw [hmid_val]; simp [h]⟩
-      · exact ⟨1, by rw [hmid_val]; simp [h]⟩
-    · rcases hadj2 with h | h | h | h
-      · exact absurd (Fin.ext (h.trans hL_val.symm)) hne_L
-      · exact absurd (Fin.ext (h.trans h1_val.symm)) hne_1
-      · exact ⟨0, by rw [hmid_val]; simp [h]⟩
-      · exact ⟨1, by rw [hmid_val]; simp [h]⟩
-    · rcases hadj2 with h | h | h | h
-      · exact ⟨0, by rw [hmid_val]; simp [h]⟩
-      · exact ⟨1, by rw [hmid_val]; simp [h]⟩
-      · exact absurd (Fin.ext (h.trans h1_val.symm)) hne_1
-      · exact absurd (Fin.ext (h.trans hL_val.symm)) hne_L
-    · rcases hadj2 with h | h | h | h
-      · exact ⟨0, by rw [hmid_val]; simp [h]⟩
-      · exact ⟨1, by rw [hmid_val]; simp [h]⟩
-      · exact absurd (Fin.ext (h.trans hL_val.symm)) hne_L
-      · exact absurd (Fin.ext (h.trans h1_val.symm)) hne_1
-  rcases hchoose2 with ⟨b₂, hb2_eq⟩
-  let τ := autoPerm n a ha1 ha2 b₀ b₁ b₂
-  have hτ_map : mapPerm τ (baseGraph n L) = baseGraph n a := mapPerm_auto ha1 ha2 b₀ b₁ b₂
-  let R := n - 1 - L
-  have hR1 : 2 ≤ R := by dsimp [R, L]; split_ifs <;> omega
-  let x2 : ℕ → Fin n := fun k => if k = 0 then 0 else σ ⟨min (L + k) (n - 1), by omega⟩
-  let g2 : ℕ → Fin n := fun k => if k = 0 then 0 else τ ⟨min (L + k) (n - 1), by omega⟩
-  have hx2_0 : x2 0 = 0 := rfl
-  have hg2_0 : g2 0 = 0 := rfl
-  have hx2_1 : x2 1 = g2 1 := by
-    ext
-    dsimp [x2, g2]
-    have hm : min (L + 1) (n - 1) = L + 1 := min_eq_left (by omega)
-    simp only [hm]
-    exact hb2_eq
-  have hx2_adj : ∀ k, k < R → (baseGraph n a).Adj (x2 k) (x2 (k + 1)) := by
-    intro k hk
-    dsimp [x2]
-    by_cases hk0 : k = 0
-    · subst hk0
-      simp only [↓reduceIte, min_eq_left (by omega : L + 1 ≤ n - 1)]
-      rw [← hσ0, ← hmap, mapPerm_adj]
-      exact (baseGraph_adj_zero hL1 hL2 ⟨L + 1, by omega⟩).mpr (Or.inr (Or.inr (Or.inl rfl)))
-    · simp only [hk0, ↓reduceIte,
-        min_eq_left (by omega : L + k ≤ n - 1), min_eq_left (by omega : L + (k + 1) ≤ n - 1)]
-      rw [← hmap, mapPerm_adj]
-      dsimp [baseGraph, baseDir]
-      exact Or.inl (Or.inr (Or.inr ⟨by omega, by omega, rfl⟩))
-  have hg2_adj : ∀ k, k < R → (baseGraph n a).Adj (g2 k) (g2 (k + 1)) := by
-    intro k hk
-    dsimp [g2]
-    by_cases hk0 : k = 0
-    · subst hk0
-      simp only [↓reduceIte, min_eq_left (by omega : L + 1 ≤ n - 1)]
-      rw [← autoPerm_zero ha1 ha2 b₀ b₁ b₂, ← hτ_map, mapPerm_adj]
-      exact (baseGraph_adj_zero hL1 hL2 ⟨L + 1, by omega⟩).mpr (Or.inr (Or.inr (Or.inl rfl)))
-    · simp only [hk0, ↓reduceIte,
-        min_eq_left (by omega : L + k ≤ n - 1), min_eq_left (by omega : L + (k + 1) ≤ n - 1)]
-      rw [← hτ_map, mapPerm_adj]
-      dsimp [baseGraph, baseDir]
-      exact Or.inl (Or.inr (Or.inr ⟨by omega, by omega, rfl⟩))
-  have hx2_last : (baseGraph n a).Adj (x2 R) 0 := by
-    dsimp [x2]
-    have hR0 : R ≠ 0 := by omega
-    have hm : min (L + R) (n - 1) = n - 1 := by simp [R]; omega
-    simp only [hR0, ↓reduceIte, hm]
-    rw [← hσ0, ← hmap, mapPerm_adj]
-    exact (baseGraph_adj_last hL1 hL2 0).mpr (Or.inr rfl)
-  have hg2_last : (baseGraph n a).Adj (g2 R) 0 := by
-    dsimp [g2]
-    have hR0 : R ≠ 0 := by omega
-    have hm : min (L + R) (n - 1) = n - 1 := by simp [R]; omega
-    simp only [hR0, ↓reduceIte, hm]
-    rw [← autoPerm_zero ha1 ha2 b₀ b₁ b₂, ← hτ_map, mapPerm_adj]
-    exact (baseGraph_adj_last hL1 hL2 0).mpr (Or.inr rfl)
-  have hx2_inj : ∀ i j, i ≤ R → j ≤ R → x2 i = x2 j → i = j := by
-    intro i j hi hj heq
-    dsimp [x2] at heq
-    by_cases hi0 : i = 0 <;> by_cases hj0 : j = 0
-    · omega
-    · simp only [hi0, ↓reduceIte, hj0] at heq
-      rw [← hσ0] at heq
-      have := congrArg Fin.val (σ.injective heq)
-      simp only [Fin.val_zero, min_eq_left (by omega : L + j ≤ n - 1)] at this
-      omega
-    · simp only [hi0, ↓reduceIte, hj0] at heq
-      rw [← hσ0] at heq
-      have := congrArg Fin.val (σ.injective heq)
-      simp only [Fin.val_zero, min_eq_left (by omega : L + i ≤ n - 1)] at this
-      omega
-    · simp only [hi0, ↓reduceIte, hj0] at heq
-      have := congrArg Fin.val (σ.injective heq)
-      simp only [min_eq_left (by omega : L + i ≤ n - 1),
-        min_eq_left (by omega : L + j ≤ n - 1)] at this
-      omega
-  have hg2_inj : ∀ i j, i ≤ R → j ≤ R → g2 i = g2 j → i = j := by
-    intro i j hi hj heq
-    dsimp [g2] at heq
-    by_cases hi0 : i = 0 <;> by_cases hj0 : j = 0
-    · omega
-    · simp only [hi0, ↓reduceIte, hj0] at heq
-      rw [← autoPerm_zero ha1 ha2 b₀ b₁ b₂] at heq
-      have := congrArg Fin.val (τ.injective heq)
-      simp only [Fin.val_zero, min_eq_left (by omega : L + j ≤ n - 1)] at this
-      omega
-    · simp only [hi0, ↓reduceIte, hj0] at heq
-      rw [← autoPerm_zero ha1 ha2 b₀ b₁ b₂] at heq
-      have := congrArg Fin.val (τ.injective heq)
-      simp only [Fin.val_zero, min_eq_left (by omega : L + i ≤ n - 1)] at this
-      omega
-    · simp only [hi0, ↓reduceIte, hj0] at heq
-      have := congrArg Fin.val (τ.injective heq)
-      simp only [min_eq_left (by omega : L + i ≤ n - 1),
-        min_eq_left (by omega : L + j ≤ n - 1)] at this
-      omega
-  have hpin2 := (cycle_pin ha1 ha2 x2 g2 R R hR1 hR1 hx2_0 hg2_0 hx2_1 hx2_adj hg2_adj
-    hx2_last hg2_last hx2_inj hg2_inj).2
-  refine ⟨b₀, b₁, b₂, rfl, ?_⟩
-  ext k
-  by_cases hkL : k.1 ≤ L
-  · have := hpin1 k.1 hkL
-    dsimp [x, g] at this
-    simp only [min_eq_left hkL] at this
-    have hτ1 : autoPerm n a ha1 ha2 b₀ b₁ 0 ⟨k.1, by omega⟩ =
-        autoPerm n a ha1 ha2 b₀ b₁ b₂ ⟨k.1, by omega⟩ := by
-      unfold autoPerm
-      by_cases hb0 : b₀ = 0
-      · simp only [hb0, ↓reduceIte, Equiv.Perm.mul_apply]
-        by_cases hb2 : b₂ = 0
-        · simp [hb2]
-        · have hrev2 : rev2Perm n a ha2 ⟨k.1, by omega⟩ = ⟨k.1, by omega⟩ := by
-            ext
-            simp only [rev2Perm_val]
-            have : a = L := by simp [L, hb0]
-            split_ifs <;> omega
-          simp [hb2, hrev2]
-      · simp only [hb0, ↓reduceIte, Equiv.Perm.mul_apply]
-        by_cases hb2 : b₂ = 0
-        · simp [hb2]
-        · have hrev2 : rev2Perm n (n - 1 - a) (by omega) ⟨k.1, by omega⟩ = ⟨k.1, by omega⟩ := by
-            ext
-            simp only [rev2Perm_val]
-            have : n - 1 - a = L := by simp [L, hb0]
-            split_ifs <;> omega
-          simp [hb2, hrev2]
-    rw [this, hτ1]
-  · have := hpin2 (k.1 - L) (by omega)
-    have hknz : k.1 - L ≠ 0 := by omega
-    have hmin : min (L + (k.1 - L)) (n - 1) = k.1 := by omega
-    dsimp [x2, g2] at this
-    simp only [hknz, ↓reduceIte, hmin] at this
-    exact congrArg Fin.val this
-
-lemma fiber_card_eight {n : ℕ} [NeZero n] (_hn : 5 ≤ n) {a : ℕ} (ha1 : 2 ≤ a) (ha2 : a ≤ n - 3)
-    (π : Equiv.Perm (Fin n)) :
-    (((Finset.Icc 2 (n - 3)) ×ˢ (Finset.univ : Finset (Equiv.Perm (Fin n)))).filter
-      (fun p => mapPerm p.2 (baseGraph n p.1) = mapPerm π (baseGraph n a))).card = 8 := by
-  let f : Fin 2 × Fin 2 × Fin 2 → ℕ × Equiv.Perm (Fin n) :=
-    fun b => ((if b.1 = 0 then a else n - 1 - a), π * autoPerm n a ha1 ha2 b.1 b.2.1 b.2.2)
-  have hinj : Function.Injective f := by
-    intro b c h
-    change ((if b.1 = 0 then a else n - 1 - a), π * autoPerm n a ha1 ha2 b.1 b.2.1 b.2.2) =
-        ((if c.1 = 0 then a else n - 1 - a), π * autoPerm n a ha1 ha2 c.1 c.2.1 c.2.2) at h
-    have hfst : (if b.1 = 0 then a else n - 1 - a) = if c.1 = 0 then a else n - 1 - a :=
-      congrArg Prod.fst h
-    have hsnd : autoPerm n a ha1 ha2 b.1 b.2.1 b.2.2 = autoPerm n a ha1 ha2 c.1 c.2.1 c.2.2 :=
-      mul_left_cancel (congrArg Prod.snd h)
-    exact auto_inj ha1 ha2 (Prod.ext hfst hsnd)
-  have hset :
-      ((Finset.Icc 2 (n - 3)) ×ˢ (Finset.univ : Finset (Equiv.Perm (Fin n)))).filter
-        (fun p => mapPerm p.2 (baseGraph n p.1) = mapPerm π (baseGraph n a)) =
-      Finset.univ.image f := by
-    ext ⟨a', π'⟩
-    simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_Icc, Finset.mem_univ,
-      and_true, Finset.mem_image, true_and]
-    constructor
-    · rintro ⟨⟨ha1', ha2'⟩, hmap⟩
-      have hmap' : mapPerm (π⁻¹ * π') (baseGraph n a') = baseGraph n a := by
-        rw [mapPerm_mul, hmap, ← mapPerm_mul, inv_mul_cancel, mapPerm_one]
-      rcases fiber_baseGraph_eq ha1 ha2 ha1' ha2' (π⁻¹ * π') hmap' with ⟨b₀, b₁, b₂, rfl, hσ⟩
-      refine ⟨(b₀, b₁, b₂), Prod.ext rfl ?_⟩
-      dsimp [f]
-      rw [← hσ]
-      group
-    · rintro ⟨⟨b₀, b₁, b₂⟩, heq⟩
-      have ha_eq : a' = if b₀ = 0 then a else n - 1 - a := (congrArg Prod.fst heq).symm
-      have hπ_eq : π' = π * autoPerm n a ha1 ha2 b₀ b₁ b₂ := (congrArg Prod.snd heq).symm
-      subst ha_eq hπ_eq
-      refine ⟨⟨by split_ifs <;> omega, by split_ifs <;> omega⟩, ?_⟩
-      rw [mapPerm_mul, mapPerm_auto ha1 ha2]
-  rw [hset, Finset.card_image_of_injective _ hinj, Finset.card_univ]
-  decide
-
-end Automorphisms
-
-section Surjectivity
-
-lemma extract_cycle {n : ℕ} (_hn : 5 ≤ n) {G : SimpleGraph (Fin n)}
-    (h : Fin n) (hdeg_other : ∀ v, v ≠ h → G.degree v = 2)
-    (v₁ : Fin n) (hadj1 : G.Adj h v₁) :
-    ∃ (a : ℕ) (u : ℕ → Fin n), 2 ≤ a ∧ a < n ∧
-      u 0 = h ∧ u 1 = v₁ ∧
-      (∀ k, k < a → G.Adj (u k) (u (k + 1))) ∧
-      G.Adj (u a) h ∧
-      (∀ i j, i ≤ a → j ≤ a → u i = u j → i = j) := by
+private lemma T_four : OMA.S_oeis_a341743.T 4 5 = 0 := by
   classical
-  let nextVert : Fin n × Fin n → Fin n := fun p =>
-    if hcond : p.2 ≠ h ∧ G.Adj p.1 p.2 then
-      have hdeg2 : G.degree p.2 = 2 := hdeg_other p.2 hcond.1
-      have hcard1 : ((G.neighborFinset p.2).erase p.1).card = 1 := by
-        rw [Finset.card_erase_of_mem ((G.mem_neighborFinset _ _).mpr hcond.2.symm),
-          G.card_neighborFinset_eq_degree, hdeg2]
-      Classical.choose (Finset.card_eq_one.mp hcard1)
-    else h
-  have hnext : ∀ prev curr : Fin n, curr ≠ h → G.Adj prev curr →
-      G.Adj curr (nextVert (prev, curr)) ∧ nextVert (prev, curr) ≠ prev := by
-    intro prev curr hne hadj
-    dsimp [nextVert]
-    rw [dif_pos ⟨hne, hadj⟩]
-    set s := (G.neighborFinset curr).erase prev
-    have hcard1 : s.card = 1 := by
-      rw [Finset.card_erase_of_mem ((G.mem_neighborFinset _ _).mpr hadj.symm),
-        G.card_neighborFinset_eq_degree, hdeg_other curr hne]
-    have hmem : Classical.choose (Finset.card_eq_one.mp hcard1) ∈ s := by
-      have : ∀ t : Finset (Fin n), t = {Classical.choose (Finset.card_eq_one.mp hcard1)} →
-          Classical.choose (Finset.card_eq_one.mp hcard1) ∈ t :=
-        fun _ ht => ht ▸ Finset.mem_singleton_self _
-      exact this s (Classical.choose_spec (Finset.card_eq_one.mp hcard1))
-    have hmem' := Finset.mem_erase.mp hmem
-    exact ⟨(G.mem_neighborFinset _ _).mp hmem'.2, hmem'.1⟩
-  let stepFn : Fin n × Fin n → Fin n × Fin n := fun p => (p.2, nextVert p)
-  let seq : ℕ → Fin n × Fin n := fun k => stepFn^[k] (h, v₁)
-  let u : ℕ → Fin n := fun k => if k = 0 then h else (seq (k - 1)).2
-  have hu0 : u 0 = h := rfl
-  have hu1 : u 1 = v₁ := rfl
-  have hseq_pair : ∀ k, 1 ≤ k → seq (k - 1) = (u (k - 1), u k) := by
-    intro k hk
-    induction k with
-    | zero => omega
-    | succ k ih =>
-      rcases k with _ | k
-      · rfl
-      · have ih' := ih (by omega)
-        have hstep_seq : seq (k + 1) = stepFn (seq k) :=
-          Function.iterate_succ_apply' stepFn k (h, v₁)
-        simp only [Nat.add_sub_cancel] at ih' ⊢
-        rw [hstep_seq]
-        refine Prod.ext (by dsimp [stepFn]; rw [ih']) ?_
-        dsimp [u]
-        rw [hstep_seq]
-  have hu_step : ∀ k, 1 ≤ k → u k ≠ h → G.Adj (u (k - 1)) (u k) →
-      G.Adj (u k) (u (k + 1)) ∧ u (k + 1) ≠ u (k - 1) := by
-    intro k hk hne hadj
-    have hsp := hseq_pair k hk
-    have hu_next : u (k + 1) = nextVert (u (k - 1), u k) := by
-      have h1 : seq k = stepFn (seq (k - 1)) := by
-        have hk1 : k = (k - 1) + 1 := by omega
-        conv_lhs => rw [hk1]
-        exact Function.iterate_succ_apply' stepFn (k - 1) (h, v₁)
-      change (seq k).2 = nextVert (u (k - 1), u k)
-      rw [h1, hsp]
-    rw [hu_next]
-    exact hnext (u (k - 1)) (u k) hne hadj
-  have hstop_ex : ∃ j : ℕ, 1 ≤ j ∧ (u j = h ∨ ∃ i, 1 ≤ i ∧ i < j ∧ u i = u j) := by
-    by_contra hnone
-    push Not at hnone
-    have hinj : Set.InjOn u (Finset.range (n + 1)) := by
-      intro i hi j hj hij
-      rw [Finset.coe_range, Set.mem_Iio] at hi hj
-      rcases lt_trichotomy i j with hlt | rfl | hgt
-      · rcases i with _ | i
-        · have := hnone j (by omega)
-          exact absurd (hij.symm.trans hu0) this.1
-        · exact absurd hij ((hnone j (by omega)).2 (i + 1) (by omega) hlt)
-      · rfl
-      · rcases j with _ | j
-        · have := hnone i (by omega)
-          exact absurd (hij.trans hu0) this.1
-        · exact absurd hij.symm ((hnone i (by omega)).2 (j + 1) (by omega) hgt)
-    have hcard := Finset.card_le_card_of_injOn u (fun _ _ => Finset.mem_univ _) hinj
-    simp at hcard
-  let j := Nat.find hstop_ex
-  have hj_spec := Nat.find_spec hstop_ex
-  have hj1 : 1 ≤ j := hj_spec.1
-  have hlt_j : ∀ k, 1 ≤ k → k < j → u k ≠ h ∧ ∀ i, 1 ≤ i → i < k → u i ≠ u k := by
-    intro k hk1 hkj
-    have := Nat.find_min hstop_ex hkj
-    push Not at this
-    exact this hk1
-  have h_adj_prefix : ∀ k, k < j → G.Adj (u k) (u (k + 1)) := by
-    intro k hk
-    induction k with
-    | zero => simpa [hu0, hu1] using hadj1
-    | succ k ih =>
-      have hk1 : k + 1 < j := hk
-      have hne := (hlt_j (k + 1) (by omega) hk1).1
-      exact (hu_step (k + 1) (by omega) hne (ih (by omega))).1
-  have hj_h : u j = h := by
-    rcases hj_spec.2 with hEq | ⟨i, hi1, hij, huij⟩
-    · exact hEq
-    · exfalso
-      have hji : i + 1 < j := by
-        by_contra hle
-        have hj_eq : j = i + 1 := by omega
-        have hadj := h_adj_prefix i (by omega)
-        rw [← hj_eq, huij] at hadj
-        exact G.ne_of_adj hadj rfl
-      have hui_ne : u i ≠ h := (hlt_j i hi1 (by omega)).1
-      have hdeg2 : G.degree (u i) = 2 := hdeg_other (u i) hui_ne
-      rw [← SimpleGraph.card_neighborFinset_eq_degree] at hdeg2
-      have hadj_prev : G.Adj (u i) (u (i - 1)) := by
-        simpa [Nat.sub_add_cancel hi1] using (h_adj_prefix (i - 1) (by omega)).symm
-      have hadj_next : G.Adj (u i) (u (i + 1)) := h_adj_prefix i (by omega)
-      have hne_pn : u (i - 1) ≠ u (i + 1) := by
-        rcases eq_or_lt_of_le hi1 with rfl | hi2
-        · rw [hu0]
-          exact Ne.symm (hlt_j 2 (by omega) (by omega)).1
-        · exact (hlt_j (i + 1) (by omega) (by omega)).2 (i - 1) (by omega) (by omega)
-      have hset : G.neighborFinset (u i) = {u (i - 1), u (i + 1)} := by
-        refine (Finset.eq_of_subset_of_card_le ?_ ?_).symm
-        · intro w hw
-          simp only [Finset.mem_insert, Finset.mem_singleton] at hw
-          rcases hw with rfl | rfl
-          · exact (G.mem_neighborFinset _ _).mpr hadj_prev
-          · exact (G.mem_neighborFinset _ _).mpr hadj_next
-        · rw [hdeg2, Finset.card_pair hne_pn]
-      have hadj_j1 : G.Adj (u i) (u (j - 1)) := by
-        rw [huij]
-        have := (h_adj_prefix (j - 1) (by omega)).symm
-        rwa [Nat.sub_add_cancel hj1] at this
-      have hmem_j1 : u (j - 1) ∈ G.neighborFinset (u i) := (G.mem_neighborFinset _ _).mpr hadj_j1
-      rw [hset, Finset.mem_insert, Finset.mem_singleton] at hmem_j1
-      rcases hmem_j1 with heq | heq
-      · rcases eq_or_lt_of_le hi1 with rfl | hi2
-        · rw [hu0] at heq
-          exact (hlt_j (j - 1) (by omega) (by omega)).1 heq
-        · exact (hlt_j (j - 1) (by omega) (by omega)).2 (i - 1) (by omega) (by omega) heq.symm
-      · rcases eq_or_lt_of_le (by omega : i + 1 ≤ j - 1) with hEq2 | hlt2
-        · have hj_eq : j = i + 2 := by omega
-          have hstep2 := (hu_step (i + 1) (by omega)
-            (hlt_j (i + 1) (by omega) (by omega)).1
-            (h_adj_prefix i (by omega))).2
-          rw [Nat.add_sub_cancel, ← hj_eq] at hstep2
-          exact hstep2 huij.symm
-        · exact (hlt_j (j - 1) (by omega) (by omega)).2 (i + 1) (by omega) hlt2 heq.symm
-  have hj2 : 2 ≤ j := by
-    by_contra hlt
-    have hj_eq : j = 1 := by omega
-    rw [hj_eq, hu1] at hj_h
-    rw [hj_h] at hadj1
-    exact G.ne_of_adj hadj1 rfl
-  have hj3 : 3 ≤ j := by
-    by_contra hlt
-    have hj_eq : j = 2 := by omega
-    have hstep1 := (hu_step 1 le_rfl (hlt_j 1 le_rfl (by omega)).1
-      (by simpa [hu0, hu1] using hadj1)).2
-    rw [show (1 + 1 : ℕ) = 2 from rfl, Nat.sub_self, hu0, ← hj_eq, hj_h] at hstep1
-    exact hstep1 rfl
-  let a := j - 1
-  have ha_def : a = j - 1 := rfl
-  have ha2 : 2 ≤ a := by omega
-  have hinj_a : ∀ i k, i ≤ a → k ≤ a → u i = u k → i = k := by
-    intro i k hi hk hik
-    rcases lt_trichotomy i k with hlt | rfl | hgt
-    · rcases i with _ | i
-      · rw [hu0] at hik
-        exact absurd hik.symm (hlt_j k (by omega) (by omega)).1
-      · exact absurd hik ((hlt_j k (by omega) (by omega)).2 (i + 1) (by omega) hlt)
-    · rfl
-    · rcases k with _ | k
-      · rw [hu0] at hik
-        exact absurd hik (hlt_j i (by omega) (by omega)).1
-      · exact absurd hik.symm ((hlt_j i (by omega) (by omega)).2 (k + 1) (by omega) hgt)
-  have han : a < n := by
-    have hinj_fin : Set.InjOn u (Finset.range (a + 1)) := fun i hi k hk hik =>
-      hinj_a i k (by simpa [Finset.mem_range] using hi)
-        (by simpa [Finset.mem_range] using hk) hik
-    have hcard := Finset.card_le_card_of_injOn u (fun _ _ => Finset.mem_univ _) hinj_fin
-    simp at hcard
-    omega
-  refine ⟨a, u, ha2, han, hu0, hu1, fun k hk => h_adj_prefix k (by omega), ?_, hinj_a⟩
-  have := h_adj_prefix a (by omega)
-  rwa [show a + 1 = j by omega, hj_h] at this
+  have h : {G : SimpleGraph (Fin 4) | IsGood 4 G} = ∅ := by
+    ext G; simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
+    rintro ⟨_, hev, hed⟩
+    rw [ncard_edge] at hed
+    have hsum := G.sum_degrees_eq_twice_card_edges
+    have hle : ∀ v : Fin 4, G.degree v ≤ 2 := fun v => by
+      have : G.degree v < 4 := G.degree_lt_card_verts v
+      rcases (ncard_nbr G v ▸ hev v) with ⟨r, hr⟩; omega
+    have := Finset.sum_le_sum fun v (_ : v ∈ Finset.univ) => hle v
+    simp at this; omega
+  change {G : SimpleGraph (Fin 4) | IsGood 4 G}.ncard = 0
+  rw [h, Set.ncard_empty]
 
-lemma surjective_to_S {n : ℕ} (hn : 5 ≤ n) {G : SimpleGraph (Fin n)}
-    (hconn : G.Connected) (heven : ∀ v, Even (G.degree v)) (hedges : G.edgeFinset.card = n + 1) :
-    ∃ a : ℕ, 2 ≤ a ∧ a ≤ n - 3 ∧ ∃ π : Equiv.Perm (Fin n),
-      mapPerm π (baseGraph n a) = G := by
+/-! ### Embedded cycles and figure-eight graphs -/
+
+private lemma fin_add_one_ne {m : ℕ} (i : Fin (m + 3)) : i + 1 ≠ i := by
+  intro h
+  have h1 : (1 : Fin (m + 3)) = 0 := by rw [← add_sub_cancel_left i 1, h, sub_self]
+  have hv := congrArg Fin.val h1
+  rw [show (1 : Fin (m + 3)).val = 1 % (m + 3) from rfl, Fin.val_zero,
+    Nat.mod_eq_of_lt (by omega : 1 < m + 3)] at hv; omega
+
+private lemma fin_sub_ne_add {m : ℕ} (i : Fin (m + 3)) : i - 1 ≠ i + 1 := by
+  intro h
+  have h2 : (1 : Fin (m + 3)) + 1 = 0 := by
+    have h0 : (i + 1) - (i - 1) = 0 := by rw [h, sub_self]
+    rwa [sub_sub_eq_add_sub, add_assoc, add_sub_cancel_left] at h0
+  have hv := congrArg Fin.val h2
+  rw [Fin.val_add, show (1 : Fin (m + 3)).val = 1 % (m + 3) from rfl, Fin.val_zero,
+    Nat.mod_eq_of_lt (by omega : 1 < m + 3), Nat.mod_eq_of_lt (by omega : 1 + 1 < m + 3)] at hv; omega
+
+private lemma fin_mk_add_one {m t : ℕ} (ht : t + 1 < m + 3) :
+    (⟨t, by omega⟩ : Fin (m + 3)) + 1 = ⟨t + 1, ht⟩ := by
+  ext; rw [Fin.val_add, show (1 : Fin (m + 3)).val = 1 % (m + 3) from rfl,
+    Nat.mod_eq_of_lt (by omega : 1 < m + 3)]; dsimp only; exact Nat.mod_eq_of_lt ht
+
+private lemma fin_last_add_one (m : ℕ) : (⟨m + 2, by omega⟩ : Fin (m + 3)) + 1 = 0 := by
+  ext; rw [Fin.val_add, show (1 : Fin (m + 3)).val = 1 % (m + 3) from rfl, Fin.val_zero,
+    Nat.mod_eq_of_lt (by omega : 1 < m + 3)]; dsimp only; exact Nat.mod_self (m + 3)
+
+private lemma fin_mk_sub_one {m t : ℕ} (ht1 : 1 ≤ t) (htm : t < m + 3) :
+    (⟨t, htm⟩ : Fin (m + 3)) - 1 = ⟨t - 1, by omega⟩ := by
+  symm; apply eq_sub_iff_add_eq.mpr
+  convert fin_mk_add_one (m := m) (t := t - 1) (by omega) using 1; ext; dsimp; omega
+
+private def cyc {n m : ℕ} (a : Fin (m + 3) ↪ Fin n) : SimpleGraph (Fin n) where
+  Adj u v := ∃ i : Fin (m + 3), (u = a i ∧ v = a (i + 1)) ∨ (u = a (i + 1) ∧ v = a i)
+  symm := ⟨fun _ _ ⟨i, h⟩ => ⟨i, h.elim (fun ⟨h1, h2⟩ => Or.inr ⟨h2, h1⟩) (fun ⟨h1, h2⟩ => Or.inl ⟨h2, h1⟩)⟩⟩
+  loopless := ⟨fun _ ⟨i, h⟩ => by
+    rcases h with ⟨rfl, h⟩ | ⟨rfl, h⟩
+    · exact fin_add_one_ne i (a.injective h.symm)
+    · exact fin_add_one_ne i (a.injective h)⟩
+
+private lemma cyc_adj_apply {n m : ℕ} (a : Fin (m + 3) ↪ Fin n) (i : Fin (m + 3)) (v : Fin n) :
+    (cyc a).Adj (a i) v ↔ v = a (i - 1) ∨ v = a (i + 1) := by
+  constructor
+  · rintro ⟨j, ⟨h1, rfl⟩ | ⟨h1, rfl⟩⟩
+    · right; rw [a.injective h1]
+    · left; congr 1; exact eq_sub_iff_add_eq.mpr (a.injective h1).symm
+  · rintro (rfl | rfl)
+    · exact ⟨i - 1, Or.inr ⟨by rw [sub_add_cancel], rfl⟩⟩
+    · exact ⟨i, Or.inl ⟨rfl, rfl⟩⟩
+
+private lemma cyc_nbr_apply {n m : ℕ} (a : Fin (m + 3) ↪ Fin n) [DecidableRel (cyc a).Adj]
+    (i : Fin (m + 3)) : (cyc a).neighborFinset (a i) = {a (i - 1), a (i + 1)} := by
+  ext v; simp [mem_neighborFinset, cyc_adj_apply]
+
+private lemma cyc_nbr_notMem {n m : ℕ} (a : Fin (m + 3) ↪ Fin n) [DecidableRel (cyc a).Adj]
+    {x : Fin n} (hx : ∀ i, a i ≠ x) : (cyc a).neighborFinset x = ∅ := by
+  ext v; simp only [mem_neighborFinset, Finset.notMem_empty, iff_false]
+  rintro ⟨i, ⟨h, _⟩ | ⟨h, _⟩⟩
+  · exact hx i h.symm
+  · exact hx (i + 1) h.symm
+
+private lemma cyc_reach {n m : ℕ} (a : Fin (m + 3) ↪ Fin n) (i : Fin (m + 3)) :
+    (cyc a).Reachable (a 0) (a i) := by
+  suffices ∀ t (ht : t < m + 3), (cyc a).Reachable (a 0) (a ⟨t, ht⟩) from this i.val i.isLt
+  intro t
+  induction t with
+  | zero => intro _; exact Reachable.refl _
+  | succ t ih =>
+    intro ht
+    refine (ih (by omega)).trans (Adj.reachable ⟨⟨t, by omega⟩, Or.inl ⟨rfl, ?_⟩⟩)
+    rw [fin_mk_add_one ht]
+
+private def emb1 {n : ℕ} (hn : 5 ≤ n) (σ : Equiv.Perm (Fin n)) (k : Fin (n - 4)) :
+    Fin (k.val + 3) ↪ Fin n :=
+  ⟨fun i => σ ⟨i.val, by have := k.isLt; omega⟩, fun i j h =>
+    Fin.ext (by simpa using congrArg Fin.val (σ.injective h))⟩
+
+private def emb2 {n : ℕ} (hn : 5 ≤ n) (σ : Equiv.Perm (Fin n)) (k : Fin (n - 4)) :
+    Fin (n - 5 - k.val + 3) ↪ Fin n :=
+  ⟨fun j => if j.val = 0 then σ ⟨0, by omega⟩
+      else σ ⟨k.val + 2 + j.val, by have := k.isLt; have := j.isLt; omega⟩,
+   fun i j h => by
+    have hk := k.isLt; have hi := i.isLt; have hj := j.isLt
+    by_cases h1 : i.val = 0 <;> by_cases h2 : j.val = 0
+    · exact Fin.ext (by omega)
+    · simp only [h1, h2, ↓reduceIte] at h
+      have := congrArg Fin.val (σ.injective h); dsimp at this; omega
+    · simp only [h1, h2, ↓reduceIte] at h
+      have := congrArg Fin.val (σ.injective h); dsimp at this; omega
+    · simp only [h1, h2, ↓reduceIte] at h
+      have := congrArg Fin.val (σ.injective h); dsimp at this; exact Fin.ext (by omega)⟩
+
+private lemma emb1_apply {n : ℕ} (hn : 5 ≤ n) (σ : Equiv.Perm (Fin n)) (k : Fin (n - 4))
+    (i : Fin (k.val + 3)) : emb1 hn σ k i = σ ⟨i.val, by have := k.isLt; omega⟩ := rfl
+
+private lemma emb2_apply {n : ℕ} (hn : 5 ≤ n) (σ : Equiv.Perm (Fin n)) (k : Fin (n - 4))
+    (j : Fin (n - 5 - k.val + 3)) :
+    emb2 hn σ k j = if j.val = 0 then σ ⟨0, by omega⟩
+      else σ ⟨k.val + 2 + j.val, by have := k.isLt; have := j.isLt; omega⟩ := rfl
+
+private lemma emb1_one {n : ℕ} (hn : 5 ≤ n) (σ : Equiv.Perm (Fin n)) (k : Fin (n - 4)) :
+    emb1 hn σ k 1 = σ ⟨1, by omega⟩ := by
+  rw [emb1_apply]; exact congrArg σ (Fin.ext (Nat.mod_eq_of_lt (by omega : 1 < k.val + 3)))
+
+private lemma emb2_one {n : ℕ} (hn : 5 ≤ n) (σ : Equiv.Perm (Fin n)) (k : Fin (n - 4)) :
+    emb2 hn σ k 1 = σ ⟨k.val + 3, by have := k.isLt; omega⟩ := by
+  rw [emb2_apply]
+  have h1 : (1 : Fin (n - 5 - k.val + 3)).val = 1 := Nat.mod_eq_of_lt (by omega : 1 < n - 5 - k.val + 3)
+  simp only [h1, one_ne_zero, ↓reduceIte]
+
+private def buildGraph {n : ℕ} (hn : 5 ≤ n) (σ : Equiv.Perm (Fin n)) (k : Fin (n - 4)) :
+    SimpleGraph (Fin n) :=
+  cyc (emb1 hn σ k) ⊔ cyc (emb2 hn σ k)
+
+private lemma emb1_ne_emb2 {n : ℕ} (hn : 5 ≤ n) (σ : Equiv.Perm (Fin n)) (k : Fin (n - 4))
+    {i : Fin (k.val + 3)} {j : Fin (n - 5 - k.val + 3)} (h : i ≠ 0 ∨ j ≠ 0) :
+    emb1 hn σ k i ≠ emb2 hn σ k j := by
+  intro heq; have hk := k.isLt; have hi := i.isLt; have hj := j.isLt
+  rw [emb1_apply, emb2_apply] at heq
+  split_ifs at heq with hj0
+  · have := congrArg Fin.val (σ.injective heq); dsimp at this
+    rcases h with hi0 | hj0'
+    · exact hi0 (Fin.ext this)
+    · exact hj0' (Fin.ext hj0)
+  · have := congrArg Fin.val (σ.injective heq); dsimp at this; omega
+
+private lemma buildGraph_nbr_zero {n : ℕ} (hn : 5 ≤ n) (σ : Equiv.Perm (Fin n)) (k : Fin (n - 4))
+    [DecidableRel (buildGraph hn σ k).Adj] :
+    (buildGraph hn σ k).neighborFinset (σ ⟨0, by omega⟩) =
+      {emb1 hn σ k (-1), emb1 hn σ k 1, emb2 hn σ k (-1), emb2 hn σ k 1} := by
   classical
-  have : NeZero n := ⟨by omega⟩
-  obtain ⟨h, hdeg_h, hdeg_other⟩ := degree_structure hn hconn heven hedges
-  have hNh_pos : (G.neighborFinset h).Nonempty := by
-    rw [← Finset.card_pos, G.card_neighborFinset_eq_degree, hdeg_h]
+  have h1 : emb1 hn σ k 0 = σ ⟨0, by omega⟩ := rfl
+  have h2 : emb2 hn σ k 0 = σ ⟨0, by omega⟩ := rfl
+  ext v; rw [mem_neighborFinset]; simp only [buildGraph, sup_adj]
+  rw [← h1, cyc_adj_apply, h1, ← h2, cyc_adj_apply]
+  simp only [Finset.mem_insert, Finset.mem_singleton, zero_sub, zero_add]; tauto
+
+private lemma buildGraph_nbr_emb1 {n : ℕ} (hn : 5 ≤ n) (σ : Equiv.Perm (Fin n)) (k : Fin (n - 4))
+    [DecidableRel (buildGraph hn σ k).Adj] {i : Fin (k.val + 3)} (hi : i ≠ 0) :
+    (buildGraph hn σ k).neighborFinset (emb1 hn σ k i) =
+      {emb1 hn σ k (i - 1), emb1 hn σ k (i + 1)} := by
+  classical
+  ext v; rw [mem_neighborFinset]
+  have hno : ¬ (cyc (emb2 hn σ k)).Adj (emb1 hn σ k i) v := by
+    have := cyc_nbr_notMem (emb2 hn σ k) (fun j => (emb1_ne_emb2 hn σ k (Or.inl hi)).symm)
+    rw [← mem_neighborFinset, this]; exact Finset.notMem_empty v
+  simp only [buildGraph, sup_adj, hno, or_false, cyc_adj_apply, Finset.mem_insert, Finset.mem_singleton]
+
+private lemma buildGraph_nbr_emb2 {n : ℕ} (hn : 5 ≤ n) (σ : Equiv.Perm (Fin n)) (k : Fin (n - 4))
+    [DecidableRel (buildGraph hn σ k).Adj] {j : Fin (n - 5 - k.val + 3)} (hj : j ≠ 0) :
+    (buildGraph hn σ k).neighborFinset (emb2 hn σ k j) =
+      {emb2 hn σ k (j - 1), emb2 hn σ k (j + 1)} := by
+  classical
+  ext v; rw [mem_neighborFinset]
+  have hno : ¬ (cyc (emb1 hn σ k)).Adj (emb2 hn σ k j) v := by
+    have := cyc_nbr_notMem (emb1 hn σ k) (fun i => emb1_ne_emb2 hn σ k (Or.inr hj))
+    rw [← mem_neighborFinset, this]; exact Finset.notMem_empty v
+  simp only [buildGraph, sup_adj, hno, false_or, cyc_adj_apply, Finset.mem_insert, Finset.mem_singleton]
+
+private lemma buildGraph_deg_zero {n : ℕ} (hn : 5 ≤ n) (σ : Equiv.Perm (Fin n)) (k : Fin (n - 4))
+    [DecidableRel (buildGraph hn σ k).Adj] :
+    (buildGraph hn σ k).degree (σ ⟨0, by omega⟩) = 4 := by
+  rw [← card_neighborFinset_eq_degree, buildGraph_nbr_zero]
+  have h1ne : (-1 : Fin (k.val + 3)) ≠ 1 := by simpa only [zero_sub, zero_add] using fin_sub_ne_add (0 : Fin (k.val + 3))
+  have h2ne : (-1 : Fin (n - 5 - k.val + 3)) ≠ 1 := by
+    simpa only [zero_sub, zero_add] using fin_sub_ne_add (0 : Fin (n - 5 - k.val + 3))
+  have h1n0 : (1 : Fin (k.val + 3)) ≠ 0 := by simpa only [zero_add] using fin_add_one_ne (0 : Fin (k.val + 3))
+  have hm1n0 : (-1 : Fin (k.val + 3)) ≠ 0 := fun h => h1n0 (by rw [← neg_neg (1 : Fin (k.val + 3)), h, neg_zero])
+  rw [Finset.card_insert_of_notMem, Finset.card_insert_of_notMem, Finset.card_insert_of_notMem,
+    Finset.card_singleton]
+  · simp [h2ne]
+  · simp [emb1_ne_emb2 hn σ k (Or.inl h1n0)]
+  · simp [h1ne, emb1_ne_emb2 hn σ k (Or.inl hm1n0)]
+
+private lemma buildGraph_deg_ne_zero {n : ℕ} (hn : 5 ≤ n) (σ : Equiv.Perm (Fin n)) (k : Fin (n - 4))
+    [DecidableRel (buildGraph hn σ k).Adj] {v : Fin n} (hv : v ≠ σ ⟨0, by omega⟩) :
+    (buildGraph hn σ k).degree v = 2 := by
+  have hk := k.isLt; set x := σ.symm v
+  have hx0 : x.val ≠ 0 := fun h => hv (by rw [show v = σ x from (σ.apply_symm_apply v).symm]; congr 1; exact Fin.ext h)
+  rw [← card_neighborFinset_eq_degree]
+  by_cases hx : x.val < k.val + 3
+  · have hv1 : v = emb1 hn σ k ⟨x.val, hx⟩ := by rw [emb1_apply]; exact (σ.apply_symm_apply v).symm
+    rw [hv1, buildGraph_nbr_emb1 hn σ k (fun h => hx0 (congrArg Fin.val h)), Finset.card_pair]
+    exact fun h => fin_sub_ne_add _ ((emb1 hn σ k).injective h)
+  · have hv2 : v = emb2 hn σ k ⟨x.val - (k.val + 2), by have := x.isLt; omega⟩ := by
+      rw [emb2_apply, if_neg (by dsimp; omega)]
+      have : (⟨k.val + 2 + (x.val - (k.val + 2)), by have := x.isLt; omega⟩ : Fin n) = x :=
+        Fin.ext (by dsimp; omega)
+      rw [this, σ.apply_symm_apply]
+    rw [hv2, buildGraph_nbr_emb2 hn σ k (fun h => by have := congrArg Fin.val h; dsimp at this; omega),
+      Finset.card_pair]
+    exact fun h => fin_sub_ne_add _ ((emb2 hn σ k).injective h)
+
+private lemma buildGraph_isGood {n : ℕ} (hn : 5 ≤ n) (σ : Equiv.Perm (Fin n)) (k : Fin (n - 4)) :
+    IsGood n (buildGraph hn σ k) := by
+  classical
+  have hk := k.isLt; have : Nonempty (Fin n) := ⟨⟨0, by omega⟩⟩
+  refine ⟨⟨fun u v => ?_⟩, fun v => ?_, ?_⟩
+  · have hr : ∀ w : Fin n, (buildGraph hn σ k).Reachable (σ ⟨0, by omega⟩) w := fun w => by
+      set x := σ.symm w
+      by_cases hx : x.val < k.val + 3
+      · have hw : w = emb1 hn σ k ⟨x.val, hx⟩ := by rw [emb1_apply]; exact (σ.apply_symm_apply w).symm
+        rw [hw]; exact (cyc_reach (emb1 hn σ k) _).mono le_sup_left
+      · have hw : w = emb2 hn σ k ⟨x.val - (k.val + 2), by have := x.isLt; omega⟩ := by
+          rw [emb2_apply, if_neg (by dsimp; omega)]
+          have : (⟨k.val + 2 + (x.val - (k.val + 2)), by have := x.isLt; omega⟩ : Fin n) = x :=
+            Fin.ext (by dsimp; omega)
+          rw [this, σ.apply_symm_apply]
+        rw [hw]; exact (cyc_reach (emb2 hn σ k) _).mono le_sup_right
+    exact (hr u).symm.trans (hr v)
+  · rw [ncard_nbr]
+    by_cases hv : v = σ ⟨0, by omega⟩
+    · rw [hv, buildGraph_deg_zero]; exact ⟨2, rfl⟩
+    · rw [buildGraph_deg_ne_zero hn σ k hv]; exact ⟨1, rfl⟩
+  · rw [ncard_edge]
+    have hsum := (buildGraph hn σ k).sum_degrees_eq_twice_card_edges
+    rw [← Finset.add_sum_erase _ _ (Finset.mem_univ (σ ⟨0, by omega⟩)), buildGraph_deg_zero] at hsum
+    have her : ∑ x ∈ Finset.univ.erase (σ ⟨0, by omega⟩), (buildGraph hn σ k).degree x =
+        ∑ _x ∈ Finset.univ.erase (σ ⟨0, by omega⟩), 2 :=
+      Finset.sum_congr rfl fun x hx => buildGraph_deg_ne_zero hn σ k (Finset.mem_erase.mp hx).1
+    rw [her, Finset.sum_const, Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ,
+      Fintype.card_fin, smul_eq_mul] at hsum
     omega
-  rcases hNh_pos with ⟨v₁, hv₁⟩
-  obtain ⟨a, u, ha2, _han, hu0, hu1, huadj, hulast, huinj⟩ :=
-    extract_cycle hn h hdeg_other v₁ ((G.mem_neighborFinset _ _).mp hv₁)
-  have hu1_mem : u 1 ∈ G.neighborFinset h := (G.mem_neighborFinset _ _).mpr (hu0 ▸ huadj 0 (by omega))
-  have hua_mem : u a ∈ G.neighborFinset h := (G.mem_neighborFinset _ _).mpr hulast.symm
-  have hu1a_ne : u 1 ≠ u a := fun heq => by
-    have := huinj 1 a (by omega) le_rfl heq
-    omega
-  have hrem_card : (((G.neighborFinset h).erase (u 1)).erase (u a)).card = 2 := by
-    rw [Finset.card_erase_of_mem, Finset.card_erase_of_mem hu1_mem,
-      G.card_neighborFinset_eq_degree, hdeg_h]
-    exact Finset.mem_erase.mpr ⟨hu1a_ne.symm, hua_mem⟩
-  have hrem_ne : (((G.neighborFinset h).erase (u 1)).erase (u a)).Nonempty := by
-    rw [← Finset.card_pos, hrem_card]
-    omega
-  rcases hrem_ne with ⟨w₁, hw₁⟩
-  have hw₁_er := Finset.mem_erase.mp hw₁
-  have hw₁_er2 := Finset.mem_erase.mp hw₁_er.2
-  have hw₁_ne_ua : w₁ ≠ u a := hw₁_er.1
-  have hw₁_ne_u1 : w₁ ≠ u 1 := hw₁_er2.1
-  have hw₁_adj : G.Adj h w₁ := (G.mem_neighborFinset _ _).mp hw₁_er2.2
-  obtain ⟨b, w, hb2, _hbn, hw0, hw1, hwadj, hwlast, hwinj⟩ :=
-    extract_cycle hn h hdeg_other w₁ hw₁_adj
-  have hdisj : ∀ i k, 1 ≤ i → i ≤ a → 1 ≤ k → k ≤ b → u i ≠ w k := by
-    intro i k hi1 hia hk1 hkb heq
-    have hex : ∃ k₀, 1 ≤ k₀ ∧ k₀ ≤ b ∧ ∃ i₀, 1 ≤ i₀ ∧ i₀ ≤ a ∧ w k₀ = u i₀ :=
-      ⟨k, hk1, hkb, i, hi1, hia, heq.symm⟩
-    let k₀ := Nat.find hex
-    have hk₀ := Nat.find_spec hex
-    rcases hk₀ with ⟨hk₀1, hk₀b, i₀, hi₀1, hi₀a, hwu⟩
-    have hui₀_ne : u i₀ ≠ h := fun hh => by
-      have := huinj i₀ 0 (by omega) (by omega) (hh.trans hu0.symm)
-      omega
-    have hdeg2 : G.degree (u i₀) = 2 := hdeg_other (u i₀) hui₀_ne
-    rw [← SimpleGraph.card_neighborFinset_eq_degree] at hdeg2
-    let nxt := if i₀ < a then u (i₀ + 1) else h
-    have hadj_prev : G.Adj (u i₀) (u (i₀ - 1)) := by
-      simpa [Nat.sub_add_cancel hi₀1] using (huadj (i₀ - 1) (by omega)).symm
-    have hadj_nxt : G.Adj (u i₀) nxt := by
-      dsimp [nxt]
-      split_ifs with hlt
-      · exact huadj i₀ hlt
-      · have : i₀ = a := by omega
-        subst this
-        exact hulast
-    have hne_pn : u (i₀ - 1) ≠ nxt := by
-      dsimp [nxt]
-      split_ifs with hlt
-      · intro hh
-        have := huinj (i₀ - 1) (i₀ + 1) (by omega) (by omega) hh
-        omega
-      · intro hh
-        have : i₀ = a := by omega
-        have := huinj (i₀ - 1) 0 (by omega) (by omega) (hh.trans hu0.symm)
-        omega
-    have hset : G.neighborFinset (u i₀) = {u (i₀ - 1), nxt} := by
-      refine (Finset.eq_of_subset_of_card_le ?_ ?_).symm
-      · intro z hz
-        simp only [Finset.mem_insert, Finset.mem_singleton] at hz
-        rcases hz with rfl | rfl
-        · exact (G.mem_neighborFinset _ _).mpr hadj_prev
-        · exact (G.mem_neighborFinset _ _).mpr hadj_nxt
-      · rw [hdeg2, Finset.card_pair hne_pn]
-    have hadj_wk : G.Adj (u i₀) (w (k₀ - 1)) := by
-      rw [← hwu]
-      convert (hwadj (k₀ - 1) (by omega)).symm using 2
-      exact (Nat.sub_add_cancel hk₀1).symm
-    have hmem_wk : w (k₀ - 1) ∈ G.neighborFinset (u i₀) := (G.mem_neighborFinset _ _).mpr hadj_wk
-    rw [hset, Finset.mem_insert, Finset.mem_singleton] at hmem_wk
-    rcases eq_or_lt_of_le hk₀1 with hk1_eq | hk1_gt
-    · have hk₀_def : k₀ = 1 := hk1_eq.symm
-      rw [hk₀_def, Nat.sub_self, hw0] at hmem_wk
-      rcases hmem_wk with hp | hn_eq
-      · have hi₀_eq1 : i₀ = 1 := by
-          by_contra hne1
-          have := huinj (i₀ - 1) 0 (by omega) (by omega) (hp.symm.trans hu0.symm)
-          omega
-        subst hi₀_eq1
-        have hw1' : w 1 = u 1 := by
-          have : w 1 = w k₀ := congrArg w hk₀_def.symm
-          exact this.trans hwu
-        rw [hw1] at hw1'
-        exact hw₁_ne_u1 hw1'
-      · dsimp [nxt] at hn_eq
-        split_ifs at hn_eq with hlt
-        · have := huinj (i₀ + 1) 0 (by omega) (by omega) (hn_eq.symm.trans hu0.symm)
-          omega
-        · have hi₀_eqa : i₀ = a := by omega
-          have hwa' : w 1 = u a := by
-            have : w 1 = w k₀ := congrArg w hk₀_def.symm
-            exact this.trans (hwu.trans (congrArg u hi₀_eqa))
-          rw [hw1] at hwa'
-          exact hw₁_ne_ua hwa'
-    · have hmin : ¬ (∃ i', 1 ≤ i' ∧ i' ≤ a ∧ w (k₀ - 1) = u i') := by
-        have := Nat.find_min hex (show k₀ - 1 < k₀ by omega)
-        push Not at this
-        rintro ⟨i', hi'1, hi'a, heq'⟩
-        exact this (by omega) (by omega) i' hi'1 hi'a heq'
-      rcases hmem_wk with hp | hn_eq
-      · rcases eq_or_lt_of_le hi₀1 with rfl | hi2
-        · rw [Nat.sub_self, hu0] at hp
-          have := hwinj (k₀ - 1) 0 (by omega) (by omega) (hp.trans hw0.symm)
-          omega
-        · exact hmin ⟨i₀ - 1, by omega, by omega, hp⟩
-      · dsimp [nxt] at hn_eq
-        split_ifs at hn_eq with hlt
-        · exact hmin ⟨i₀ + 1, by omega, by omega, hn_eq⟩
-        · have := hwinj (k₀ - 1) 0 (by omega) (by omega) (hn_eq.trans hw0.symm)
-          omega
-  let U1 := (Finset.range (a + 1)).image u
-  let U2 := (Finset.Icc 1 b).image w
-  let U := U1 ∪ U2
-  have hU_closed : ∀ x ∈ U, ∀ y, G.Adj x y → y ∈ U := by
-    intro x hx y hadj
-    have mem_U1 : ∀ i, i ≤ a → u i ∈ U := fun i hi =>
-      Finset.mem_union_left _ (Finset.mem_image.mpr ⟨i, Finset.mem_range.mpr (by omega), rfl⟩)
-    have mem_U2 : ∀ k, 1 ≤ k → k ≤ b → w k ∈ U := fun k hk1 hkb =>
-      Finset.mem_union_right _ (Finset.mem_image.mpr ⟨k, Finset.mem_Icc.mpr ⟨hk1, hkb⟩, rfl⟩)
-    have hhU : h ∈ U := hu0 ▸ mem_U1 0 (by omega)
-    rcases Finset.mem_union.mp hx with hx1 | hx2
-    · rcases Finset.mem_image.mp hx1 with ⟨i, hi, rfl⟩
-      rw [Finset.mem_range] at hi
-      rcases Nat.eq_zero_or_pos i with rfl | hi1
-      · rw [hu0] at hadj
-        have hw1_mem : w 1 ∈ G.neighborFinset h :=
-          (G.mem_neighborFinset _ _).mpr (hw0 ▸ hwadj 0 (by omega))
-        have hwb_mem : w b ∈ G.neighborFinset h := (G.mem_neighborFinset _ _).mpr hwlast.symm
-        have hw1b_ne : w 1 ≠ w b := fun heq => by
-          have := hwinj 1 b (by omega) le_rfl heq
-          omega
-        have h4 : G.neighborFinset h = {u 1, u a, w 1, w b} := by
-          refine (Finset.eq_of_subset_of_card_le ?_ ?_).symm
-          · intro z hz
-            simp only [Finset.mem_insert, Finset.mem_singleton] at hz
-            rcases hz with rfl | rfl | rfl | rfl <;> assumption
-          · rw [G.card_neighborFinset_eq_degree, hdeg_h]
-            have h13 : u 1 ≠ w 1 := hdisj 1 1 (by omega) (by omega) (by omega) (by omega)
-            have h14 : u 1 ≠ w b := hdisj 1 b (by omega) (by omega) (by omega) (by omega)
-            have h23 : u a ≠ w 1 := hdisj a 1 (by omega) (by omega) (by omega) (by omega)
-            have h24 : u a ≠ w b := hdisj a b (by omega) (by omega) (by omega) (by omega)
-            rw [Finset.card_insert_of_notMem, Finset.card_insert_of_notMem,
-              Finset.card_insert_of_notMem, Finset.card_singleton] <;>
-              simp [hu1a_ne, h13, h14, h23, h24, hw1b_ne]
-        have hymem : y ∈ G.neighborFinset h := (G.mem_neighborFinset _ _).mpr hadj
-        rw [h4, Finset.mem_insert, Finset.mem_insert, Finset.mem_insert, Finset.mem_singleton] at hymem
-        rcases hymem with rfl | rfl | rfl | rfl
-        · exact mem_U1 1 (by omega)
-        · exact mem_U1 a (by omega)
-        · exact mem_U2 1 (by omega) (by omega)
-        · exact mem_U2 b (by omega) (by omega)
-      · have hui_ne : u i ≠ h := fun hh => by
-          have := huinj i 0 (by omega) (by omega) (hh.trans hu0.symm)
-          omega
-        have hdeg2 := hdeg_other (u i) hui_ne
-        rw [← SimpleGraph.card_neighborFinset_eq_degree] at hdeg2
-        let nxt := if i < a then u (i + 1) else h
-        have hadj_prev : G.Adj (u i) (u (i - 1)) := by
-          simpa [Nat.sub_add_cancel hi1] using (huadj (i - 1) (by omega)).symm
-        have hadj_nxt : G.Adj (u i) nxt := by
-          dsimp [nxt]
-          split_ifs with hlt
-          · exact huadj i hlt
-          · have : i = a := by omega
-            subst this
-            exact hulast
-        have hne_pn : u (i - 1) ≠ nxt := by
-          dsimp [nxt]
-          split_ifs with hlt
-          · intro hh
-            have := huinj (i - 1) (i + 1) (by omega) (by omega) hh
-            omega
-          · intro hh
-            have : i = a := by omega
-            have := huinj (i - 1) 0 (by omega) (by omega) (hh.trans hu0.symm)
-            omega
-        have hset : G.neighborFinset (u i) = {u (i - 1), nxt} := by
-          refine (Finset.eq_of_subset_of_card_le ?_ ?_).symm
-          · intro z hz
-            simp only [Finset.mem_insert, Finset.mem_singleton] at hz
-            rcases hz with rfl | rfl
-            · exact (G.mem_neighborFinset _ _).mpr hadj_prev
-            · exact (G.mem_neighborFinset _ _).mpr hadj_nxt
-          · rw [hdeg2, Finset.card_pair hne_pn]
-        have hymem : y ∈ G.neighborFinset (u i) := (G.mem_neighborFinset _ _).mpr hadj
-        rw [hset, Finset.mem_insert, Finset.mem_singleton] at hymem
-        rcases hymem with rfl | rfl
-        · exact mem_U1 (i - 1) (by omega)
-        · dsimp [nxt]
-          split_ifs with hlt
-          · exact mem_U1 (i + 1) (by omega)
-          · exact hhU
-    · rcases Finset.mem_image.mp hx2 with ⟨k, hk, rfl⟩
-      rw [Finset.mem_Icc] at hk
-      have hwk_ne : w k ≠ h := fun hh => by
-        have := hwinj k 0 (by omega) (by omega) (hh.trans hw0.symm)
-        omega
-      have hdeg2 := hdeg_other (w k) hwk_ne
-      rw [← SimpleGraph.card_neighborFinset_eq_degree] at hdeg2
-      let nxt := if k < b then w (k + 1) else h
-      have hadj_prev : G.Adj (w k) (w (k - 1)) := by
-        simpa [Nat.sub_add_cancel hk.1] using (hwadj (k - 1) (by omega)).symm
-      have hadj_nxt : G.Adj (w k) nxt := by
-        dsimp [nxt]
-        split_ifs with hlt
-        · exact hwadj k hlt
-        · have : k = b := by omega
-          subst this
-          exact hwlast
-      have hne_pn : w (k - 1) ≠ nxt := by
-        dsimp [nxt]
-        split_ifs with hlt
-        · intro hh
-          have := hwinj (k - 1) (k + 1) (by omega) (by omega) hh
-          omega
-        · intro hh
-          have : k = b := by omega
-          have := hwinj (k - 1) 0 (by omega) (by omega) (hh.trans hw0.symm)
-          omega
-      have hset : G.neighborFinset (w k) = {w (k - 1), nxt} := by
-        refine (Finset.eq_of_subset_of_card_le ?_ ?_).symm
-        · intro z hz
-          simp only [Finset.mem_insert, Finset.mem_singleton] at hz
-          rcases hz with rfl | rfl
-          · exact (G.mem_neighborFinset _ _).mpr hadj_prev
-          · exact (G.mem_neighborFinset _ _).mpr hadj_nxt
-        · rw [hdeg2, Finset.card_pair hne_pn]
-      have hymem : y ∈ G.neighborFinset (w k) := (G.mem_neighborFinset _ _).mpr hadj
-      rw [hset, Finset.mem_insert, Finset.mem_singleton] at hymem
-      rcases hymem with rfl | rfl
-      · rcases eq_or_lt_of_le hk.1 with rfl | hk2
-        · rw [Nat.sub_self, hw0]
-          exact hhU
-        · exact mem_U2 (k - 1) (by omega) (by omega)
-      · dsimp [nxt]
-        split_ifs with hlt
-        · exact mem_U2 (k + 1) (by omega) (by omega)
-        · exact hhU
-  have hU_univ : U = Finset.univ := by
-    rw [Finset.eq_univ_iff_forall]
-    intro y
-    obtain ⟨walk⟩ := hconn h y
-    have hhU : h ∈ U := hu0 ▸ Finset.mem_union_left _
-      (Finset.mem_image.mpr ⟨0, Finset.mem_range.mpr (by omega), rfl⟩)
-    have hwalk : ∀ p q : Fin n, G.Walk p q → p ∈ U → q ∈ U := by
-      intro p q walk'
-      induction walk' with
+
+/-! ### Cycle tracing in figure-eight graphs -/
+
+private lemma exists_unique_deg_four {n : ℕ} (hn : 5 ≤ n) (G : SimpleGraph (Fin n))
+    [DecidableRel G.Adj] (hG : IsGood n G) :
+    ∃ v₀ : Fin n, G.degree v₀ = 4 ∧ ∀ v : Fin n, v ≠ v₀ → G.degree v = 2 := by
+  rcases hG with ⟨hconn, hev, hed⟩; rw [ncard_edge] at hed
+  have hge2 : ∀ v : Fin n, 2 ≤ G.degree v := fun v => by
+    obtain ⟨w, hw⟩ : ∃ w : Fin n, w ≠ v := by
+      by_cases h0 : v.val = 0
+      · exact ⟨⟨1, by omega⟩, fun h => by have := congrArg Fin.val h; dsimp at this; omega⟩
+      · exact ⟨⟨0, by omega⟩, fun h => by have := congrArg Fin.val h; dsimp at this; omega⟩
+    obtain ⟨p⟩ := hconn.preconnected v w
+    have hpos : 1 ≤ G.degree v := by
+      cases p with
+      | nil => exact absurd rfl hw.symm
+      | @cons _ u _ hadj _ =>
+        rw [← card_neighborFinset_eq_degree]; exact Finset.card_pos.mpr ⟨u, (mem_neighborFinset G v u).mpr hadj⟩
+    rcases (ncard_nbr G v ▸ hev v) with ⟨r, hr⟩; omega
+  have hsum := G.sum_degrees_eq_twice_card_edges
+  have hsub : ∑ v : Fin n, (G.degree v - 2) = 2 := by
+    have hadd : ∑ v : Fin n, (G.degree v - 2) + ∑ _v : Fin n, 2 = ∑ v : Fin n, G.degree v := by
+      rw [← Finset.sum_add_distrib]
+      exact Finset.sum_congr rfl fun v _ => by have := hge2 v; omega
+    simp at hadd; omega
+  obtain ⟨v₀, hv₀⟩ : ∃ v₀ : Fin n, 0 < G.degree v₀ - 2 := by
+    by_contra hall; push Not at hall
+    have := Finset.sum_eq_zero fun v (_ : v ∈ Finset.univ) => Nat.le_zero.mp (hall v); omega
+  rcases (ncard_nbr G v₀ ▸ hev v₀) with ⟨r, hr⟩
+  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ v₀)] at hsub
+  refine ⟨v₀, by omega, fun v hv => ?_⟩
+  have := Finset.sum_eq_zero_iff.mp (show ∑ x ∈ Finset.univ.erase v₀, (G.degree x - 2) = 0 by omega)
+    v (Finset.mem_erase.mpr ⟨hv, Finset.mem_univ v⟩)
+  have := hge2 v; omega
+
+private noncomputable def otherNbr {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
+    (v₀ prev curr : Fin n) : Fin n :=
+  if h : ((G.neighborFinset curr).erase prev).Nonempty then h.choose else v₀
+
+private lemma otherNbr_spec {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
+    (v₀ prev curr : Fin n) (hdeg : G.degree curr = 2) (hadj : G.Adj prev curr) :
+    G.Adj curr (otherNbr G v₀ prev curr) ∧ otherNbr G v₀ prev curr ≠ prev := by
+  have hmem : prev ∈ G.neighborFinset curr := (mem_neighborFinset G curr prev).mpr hadj.symm
+  have hne : ((G.neighborFinset curr).erase prev).Nonempty := Finset.card_pos.mp (by
+    rw [Finset.card_erase_of_mem hmem, card_neighborFinset_eq_degree, hdeg]; omega)
+  have hsp := hne.choose_spec; rw [Finset.mem_erase, mem_neighborFinset] at hsp
+  simpa [otherNbr, dif_pos hne] using hsp.symm
+
+private lemma otherNbr_eq {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
+    {v₀ x y z : Fin n} (h : G.neighborFinset x = {y, z}) (hne : y ≠ z) :
+    otherNbr G v₀ y x = z := by
+  have he : (G.neighborFinset x).erase y = {z} := by rw [h, Finset.erase_insert (by simp [hne])]
+  have hne' : ((G.neighborFinset x).erase y).Nonempty := by rw [he]; exact Finset.singleton_nonempty z
+  have hmem : hne'.choose ∈ ({z} : Finset (Fin n)) := he ▸ hne'.choose_spec
+  rw [Finset.mem_singleton] at hmem
+  simpa [otherNbr, dif_pos hne'] using hmem
+
+private noncomputable def traceSeq {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
+    (v₀ u : Fin n) : ℕ → Fin n
+  | 0 => v₀
+  | 1 => u
+  | t + 2 =>
+    let cur := traceSeq G v₀ u (t + 1)
+    if cur = v₀ then v₀ else otherNbr G v₀ (traceSeq G v₀ u t) cur
+
+private noncomputable def traceLen {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
+    (v₀ u : Fin n) : ℕ := by
+  classical exact if h : ∃ t, 0 < t ∧ traceSeq G v₀ u t = v₀ then Nat.find h else 0
+
+private lemma deg2_nbr {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
+    {x y z : Fin n} (hdeg : G.degree x = 2) (hy : G.Adj x y) (hz : G.Adj x z) (hne : y ≠ z) :
+    G.neighborFinset x = {y, z} := by
+  refine (Finset.eq_of_subset_of_card_le (fun w hw => ?_) (by
+    rw [card_neighborFinset_eq_degree, hdeg, Finset.card_pair hne])).symm
+  simp only [Finset.mem_insert, Finset.mem_singleton] at hw
+  rw [mem_neighborFinset]; rcases hw with rfl | rfl <;> assumption
+
+private lemma trace_no_repeat {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
+    (v₀ u : Fin n) (hdeg2 : ∀ v, v ≠ v₀ → G.degree v = 2) (hu : G.Adj v₀ u)
+    (J : ℕ) (hno : ∀ t, 0 < t → t ≤ J → traceSeq G v₀ u t ≠ v₀) :
+    (∀ t, t ≤ J → G.Adj (traceSeq G v₀ u t) (traceSeq G v₀ u (t + 1))) ∧
+    (∀ t, t + 1 ≤ J → traceSeq G v₀ u (t + 2) ≠ traceSeq G v₀ u t) ∧
+    (∀ i j, i < j → j ≤ J → traceSeq G v₀ u i ≠ traceSeq G v₀ u j) := by
+  set f := traceSeq G v₀ u
+  have hstep : ∀ t, t ≤ J → G.Adj (f t) (f (t + 1)) ∧ (t + 1 ≤ J → f (t + 2) ≠ f t) := by
+    intro t; induction t with
+    | zero =>
+      intro _; refine ⟨hu, fun h1 => ?_⟩
+      have hne1 : u ≠ v₀ := hno 1 (by omega) h1
+      change (if u = v₀ then v₀ else otherNbr G v₀ v₀ u) ≠ v₀
+      rw [if_neg hne1]; exact (otherNbr_spec G v₀ v₀ u (hdeg2 u hne1) hu).2
+    | succ t ih =>
+      intro ht; have hp := ih (by omega); have hne1 := hno (t + 1) (by omega) ht
+      have hsp1 := otherNbr_spec G v₀ (f t) (f (t + 1)) (hdeg2 _ hne1) hp.1
+      have hf2 : f (t + 2) = otherNbr G v₀ (f t) (f (t + 1)) := by
+        change (if f (t + 1) = v₀ then v₀ else otherNbr G v₀ (f t) (f (t + 1))) = _
+        rw [if_neg hne1]
+      have hadj : G.Adj (f (t + 1)) (f (t + 2)) := hf2 ▸ hsp1.1
+      refine ⟨hadj, fun h2 => ?_⟩
+      have hne2 := hno (t + 2) (by omega) h2
+      change (if f (t + 2) = v₀ then v₀ else otherNbr G v₀ (f (t + 1)) (f (t + 2))) ≠ f (t + 1)
+      rw [if_neg hne2]; exact (otherNbr_spec G v₀ (f (t + 1)) (f (t + 2)) (hdeg2 _ hne2) hadj).2
+  have hadj := fun t ht => (hstep t ht).1
+  have hne2 := fun t ht => (hstep t (by omega)).2 ht
+  refine ⟨hadj, hne2, ?_⟩
+  by_contra hrep; push Not at hrep
+  have hex : ∃ j, j ≤ J ∧ ∃ i, i < j ∧ f i = f j := by rcases hrep with ⟨i, j, h⟩; exact ⟨j, h.2.1, i, h.1, h.2.2⟩
+  rcases Nat.find_spec hex with ⟨hjJ, i, hij, heq⟩
+  set j := Nat.find hex
+  have hmin : ∀ j' < j, ¬ (j' ≤ J ∧ ∃ i, i < j' ∧ f i = f j') := fun j' hlt => Nat.find_min hex hlt
+  have hi0 : i ≠ 0 := fun h0 => by subst h0; exact hno j (by omega) hjJ heq.symm
+  have hj1 : j ≠ i + 1 := fun h1 => (hadj i (by omega)).ne (by rwa [h1] at heq)
+  have hj2 : j ≠ i + 2 := fun h2 => hne2 i (by omega) (show f (i + 2) = f i by rw [← h2]; exact heq.symm)
+  have hpair := deg2_nbr G (hdeg2 (f i) (hno i (by omega) (by omega)))
+    (by have := hadj (i - 1) (by omega); rw [show i - 1 + 1 = i by omega] at this; exact this.symm)
+    (hadj i (by omega))
+    (by have := hne2 (i - 1) (by omega); rw [show i - 1 + 2 = i + 1 by omega] at this; exact this.symm)
+  have hmem : f (j - 1) ∈ ({f (i - 1), f (i + 1)} : Finset (Fin n)) := by
+    rw [← hpair, mem_neighborFinset, heq]
+    have := hadj (j - 1) (by omega); rw [show j - 1 + 1 = j by omega] at this; exact this.symm
+  simp only [Finset.mem_insert, Finset.mem_singleton] at hmem
+  rcases hmem with h | h
+  · exact hmin (j - 1) (by omega) ⟨by omega, i - 1, by omega, h.symm⟩
+  · exact hmin (j - 1) (by omega) ⟨by omega, i + 1, by omega, h.symm⟩
+
+private lemma trace_cycle {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
+    (v₀ u : Fin n) (hdeg2 : ∀ v, v ≠ v₀ → G.degree v = 2) (hu : G.Adj v₀ u) :
+    let m := traceLen G v₀ u
+    3 ≤ m ∧ traceSeq G v₀ u m = v₀ ∧
+    (∀ t, 0 < t → t < m → traceSeq G v₀ u t ≠ v₀) ∧
+    (∀ i j, i < j → j < m → traceSeq G v₀ u i ≠ traceSeq G v₀ u j) ∧
+    (∀ t, 1 ≤ t → t < m → G.neighborFinset (traceSeq G v₀ u t) =
+      {traceSeq G v₀ u (t - 1), traceSeq G v₀ u (t + 1)}) ∧
+    G.Adj v₀ (traceSeq G v₀ u (m - 1)) := by
+  classical
+  set f := traceSeq G v₀ u
+  have hex : ∃ t, 0 < t ∧ f t = v₀ := by
+    by_contra hno; push Not at hno
+    have hrep := (trace_no_repeat G v₀ u hdeg2 hu n (fun t ht _ => hno t ht)).2.2
+    have hcard := Fintype.card_le_of_injective (fun x : Fin (n + 1) => f x.val) fun x y hxy => by
+      by_contra hne; rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with h | h
+      · exact hrep x.val y.val h (by omega) hxy
+      · exact hrep y.val x.val h (by omega) hxy.symm
+    simp at hcard
+  have hm_eq : traceLen G v₀ u = Nat.find hex := dif_pos hex
+  rw [hm_eq]; set m := Nat.find hex
+  have hsp : 0 < m ∧ f m = v₀ := Nat.find_spec hex
+  have hmin : ∀ t, 0 < t → t < m → f t ≠ v₀ := fun t ht hlt h => Nat.find_min hex hlt ⟨ht, h⟩
+  have hm2 : 2 ≤ m := by
+    by_contra hlt; have : m = 1 := by omega
+    exact hu.ne (show f 1 = v₀ by rw [← this]; exact hsp.2).symm
+  have hp := trace_no_repeat G v₀ u hdeg2 hu (m - 1) (fun t ht hle => hmin t ht (by omega))
+  have hm3 : 3 ≤ m := by
+    by_contra hlt; have hm' : m = 2 := by omega
+    exact hp.2.1 0 (by omega) (show f 2 = v₀ by rw [← hm']; exact hsp.2)
+  refine ⟨hm3, hsp.2, hmin, fun i j hij hj => hp.2.2 i j hij (by omega), fun t ht1 htm => ?_, ?_⟩
+  · refine deg2_nbr G (hdeg2 _ (hmin t (by omega) htm))
+      (by have := hp.1 (t - 1) (by omega); rw [show t - 1 + 1 = t by omega] at this; exact this.symm)
+      (hp.1 t (by omega)) ?_
+    by_cases hlt : t + 1 < m
+    · have := hp.2.1 (t - 1) (by omega); rw [show t - 1 + 2 = t + 1 by omega] at this; exact this.symm
+    · rw [show t + 1 = m by omega, hsp.2]; exact hmin (t - 1) (by omega) (by omega)
+  · have hlast : G.Adj (f (m - 1)) (f m) := by
+      have := hp.1 (m - 1) (by omega); rwa [show m - 1 + 1 = m by omega] at this
+    rw [hsp.2] at hlast; exact hlast.symm
+
+private lemma trace_of_cyc {n m : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
+    (a : Fin (m + 3) ↪ Fin n)
+    (hnbr : ∀ i : Fin (m + 3), i ≠ 0 → G.neighborFinset (a i) = {a (i - 1), a (i + 1)}) :
+    (∀ t (ht : t < m + 3), traceSeq G (a 0) (a 1) t = a ⟨t, ht⟩) ∧
+    traceLen G (a 0) (a 1) = m + 3 := by
+  classical
+  have hseq : ∀ t (ht : t < m + 3), traceSeq G (a 0) (a 1) t = a ⟨t, ht⟩ := by
+    intro t; induction t using Nat.strong_induction_on with
+    | h t ih =>
+      intro ht; match t with
+      | 0 => rfl
+      | 1 => exact congrArg a (Fin.ext (Nat.mod_eq_of_lt (by omega : 1 < m + 3)))
+      | t + 2 =>
+        have h0 := ih t (by omega) (by omega); have h1 := ih (t + 1) (by omega) (by omega)
+        have hne : a ⟨t + 1, by omega⟩ ≠ a 0 := fun h => by
+          have := congrArg Fin.val (a.injective h); simp at this
+        have hsp := hnbr ⟨t + 1, by omega⟩ (fun h => by have := congrArg Fin.val h; simp at this)
+        rw [fin_mk_sub_one (by omega) (by omega), fin_mk_add_one ht] at hsp
+        simp only [traceSeq, h1, h0, if_neg hne]
+        exact otherNbr_eq G hsp fun h => by have := congrArg Fin.val (a.injective h); dsimp at this; omega
+  have hclose : traceSeq G (a 0) (a 1) (m + 3) = a 0 := by
+    have h0 := hseq (m + 1) (by omega); have h1 := hseq (m + 2) (by omega)
+    have hne : a ⟨m + 2, by omega⟩ ≠ a 0 := fun h => by
+      have := congrArg Fin.val (a.injective h); simp at this
+    have hsp := hnbr ⟨m + 2, by omega⟩ (fun h => by have := congrArg Fin.val h; simp at this)
+    rw [fin_mk_sub_one (by omega) (by omega), fin_last_add_one m] at hsp
+    show (if traceSeq G (a 0) (a 1) (m + 2) = a 0 then a 0
+      else otherNbr G (a 0) (traceSeq G (a 0) (a 1) (m + 1)) (traceSeq G (a 0) (a 1) (m + 2))) = a 0
+    rw [h1, h0, if_neg hne]
+    exact otherNbr_eq G hsp fun h => by have := congrArg Fin.val (a.injective h); simp at this
+  refine ⟨hseq, ?_⟩
+  have hex : ∃ t, 0 < t ∧ traceSeq G (a 0) (a 1) t = a 0 := ⟨m + 3, by omega, hclose⟩
+  rw [traceLen, dif_pos hex]
+  apply le_antisymm (Nat.find_le ⟨by omega, hclose⟩)
+  by_contra hlt; push Not at hlt
+  have hsp := Nat.find_spec hex
+  rw [hseq _ hlt] at hsp
+  have h0 : Nat.find hex = 0 := congrArg Fin.val (a.injective hsp.2)
+  have := hsp.1; omega
+
+/-! ### Decomposition of a good graph with an ordered pair of cycle starts -/
+
+private lemma decompose_good {n : ℕ} (hn : 5 ≤ n) (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
+    (hG : IsGood n G) {v₀ u₁ u₂ : Fin n} (hd4 : G.degree v₀ = 4)
+    (hu₁ : G.Adj v₀ u₁) (hu₂ : G.Adj v₀ u₂) (hne12 : u₂ ≠ u₁)
+    (hneEnd : u₂ ≠ traceSeq G v₀ u₁ (traceLen G v₀ u₁ - 1)) :
+    ∃ (σ : Equiv.Perm (Fin n)) (k : Fin (n - 4)),
+      buildGraph hn σ k = G ∧ σ ⟨1, by omega⟩ = u₁ ∧ σ ⟨k.val + 3, by have := k.isLt; omega⟩ = u₂ := by
+  classical
+  obtain ⟨v₀', hd4', hd2'⟩ := exists_unique_deg_four hn G hG
+  have hv0eq : v₀ = v₀' := by by_contra hne; have := hd2' v₀ hne; omega
+  subst hv0eq
+  obtain ⟨hm₁, hfm, hf_ne0, hf_inj, hf_nbr, hf_last⟩ := trace_cycle G v₀ u₁ hd2' hu₁
+  obtain ⟨hm₂, hgm, hg_ne0, hg_inj, hg_nbr, hg_last⟩ := trace_cycle G v₀ u₂ hd2' hu₂
+  set m₁ := traceLen G v₀ u₁; set m₂ := traceLen G v₀ u₂
+  set f := traceSeq G v₀ u₁; set g := traceSeq G v₀ u₂
+  have hdisj : ∀ i j, 1 ≤ i → i < m₁ → 1 ≤ j → j < m₂ → f i ≠ g j := by
+    intro i j hi1 hi2 hj1 hj2
+    induction j using Nat.strong_induction_on generalizing i with
+    | h j ih =>
+      intro heq
+      by_cases hj_one : j = 1
+      · subst hj_one
+        have hmem : v₀ ∈ ({f (i - 1), f (i + 1)} : Finset (Fin n)) := by
+          rw [← hf_nbr i hi1 hi2, mem_neighborFinset, heq]; exact hu₂.symm
+        simp only [Finset.mem_insert, Finset.mem_singleton] at hmem
+        rcases hmem with hp | hn'
+        · have hi1' : i = 1 := by by_contra h; exact hf_ne0 (i - 1) (by omega) (by omega) hp.symm
+          exact hne12 (show g 1 = f 1 by rw [← heq, hi1'])
+        · have hil : i = m₁ - 1 := by by_contra h; exact hf_ne0 (i + 1) (by omega) (by omega) hn'.symm
+          exact hneEnd (show g 1 = f (m₁ - 1) by rw [← heq, hil])
+      · have hgm1 : G.Adj (f i) (g (j - 1)) := by
+          rw [heq, ← mem_neighborFinset, hg_nbr j hj1 hj2]; simp
+        have hmem : g (j - 1) ∈ ({f (i - 1), f (i + 1)} : Finset (Fin n)) := by
+          rw [← hf_nbr i hi1 hi2, mem_neighborFinset]; exact hgm1
+        simp only [Finset.mem_insert, Finset.mem_singleton] at hmem
+        rcases hmem with hp | hn'
+        · by_cases hi_one : i = 1
+          · subst hi_one; exact hg_ne0 (j - 1) (by omega) (by omega) hp
+          · exact ih (j - 1) (by omega) (i - 1) (by omega) (by omega) (by omega) (by omega) hp.symm
+        · by_cases hi_last : i = m₁ - 1
+          · subst hi_last; rw [show m₁ - 1 + 1 = m₁ by omega, hfm] at hn'
+            exact hg_ne0 (j - 1) (by omega) (by omega) hn'
+          · exact ih (j - 1) (by omega) (i + 1) (by omega) (by omega) (by omega) (by omega) hn'.symm
+  have hnbr0 : G.neighborFinset v₀ = {f 1, f (m₁ - 1), g 1, g (m₂ - 1)} := by
+    refine (Finset.eq_of_subset_of_card_le (fun x hx => ?_) ?_).symm
+    · simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+      rw [mem_neighborFinset]; rcases hx with rfl | rfl | rfl | rfl
+      · exact hu₁
+      · exact hf_last
+      · exact hu₂
+      · exact hg_last
+    · rw [card_neighborFinset_eq_degree, hd4, Finset.card_insert_of_notMem,
+        Finset.card_insert_of_notMem, Finset.card_insert_of_notMem, Finset.card_singleton]
+      · simp [hg_inj 1 (m₂ - 1) (by omega) (by omega)]
+      · simp [hdisj (m₁ - 1) 1 (by omega) (by omega) (by omega) (by omega),
+          hdisj (m₁ - 1) (m₂ - 1) (by omega) (by omega) (by omega) (by omega)]
+      · simp [hf_inj 1 (m₁ - 1) (by omega) (by omega),
+          hdisj 1 1 (by omega) (by omega) (by omega) (by omega),
+          hdisj 1 (m₂ - 1) (by omega) (by omega) (by omega) (by omega)]
+  let InV : Fin n → Prop := fun x =>
+    x = v₀ ∨ (∃ i, 1 ≤ i ∧ i < m₁ ∧ x = f i) ∨ (∃ j, 1 ≤ j ∧ j < m₂ ∧ x = g j)
+  have hclosed : ∀ x y, InV x → G.Adj x y → InV y := by
+    intro x y hx hadj
+    rcases hx with rfl | ⟨i, hi1, hi2, rfl⟩ | ⟨j, hj1, hj2, rfl⟩
+    · rw [← mem_neighborFinset, hnbr0] at hadj
+      simp only [Finset.mem_insert, Finset.mem_singleton] at hadj
+      rcases hadj with rfl | rfl | rfl | rfl
+      · exact Or.inr (Or.inl ⟨1, by omega, by omega, rfl⟩)
+      · exact Or.inr (Or.inl ⟨m₁ - 1, by omega, by omega, rfl⟩)
+      · exact Or.inr (Or.inr ⟨1, by omega, by omega, rfl⟩)
+      · exact Or.inr (Or.inr ⟨m₂ - 1, by omega, by omega, rfl⟩)
+    · rw [← mem_neighborFinset, hf_nbr i hi1 hi2] at hadj
+      simp only [Finset.mem_insert, Finset.mem_singleton] at hadj
+      rcases hadj with rfl | rfl
+      · by_cases h1 : i = 1
+        · subst h1; exact Or.inl rfl
+        · exact Or.inr (Or.inl ⟨i - 1, by omega, by omega, rfl⟩)
+      · by_cases hl : i + 1 = m₁
+        · rw [hl]; exact Or.inl hfm
+        · exact Or.inr (Or.inl ⟨i + 1, by omega, by omega, rfl⟩)
+    · rw [← mem_neighborFinset, hg_nbr j hj1 hj2] at hadj
+      simp only [Finset.mem_insert, Finset.mem_singleton] at hadj
+      rcases hadj with rfl | rfl
+      · by_cases h1 : j = 1
+        · subst h1; exact Or.inl rfl
+        · exact Or.inr (Or.inr ⟨j - 1, by omega, by omega, rfl⟩)
+      · by_cases hl : j + 1 = m₂
+        · rw [hl]; exact Or.inl hgm
+        · exact Or.inr (Or.inr ⟨j + 1, by omega, by omega, rfl⟩)
+  have hcover : ∀ w : Fin n, InV w := fun w => by
+    obtain ⟨p⟩ := hG.1.preconnected v₀ w
+    have hw : ∀ {a b : Fin n}, G.Walk a b → InV a → InV b := fun q => by
+      induction q with
       | nil => exact id
-      | cons hadj' _ ih => exact fun hp => ih (hU_closed _ hp _ hadj')
-    exact hwalk h y walk hhU
-  have hU1_card : U1.card = a + 1 := by
+      | cons ha _ ih => exact fun h => ih (hclosed _ _ h ha)
+    exact hw p (Or.inl rfl)
+  let s0 : Finset (Fin n) := {v₀}
+  let s1 : Finset (Fin n) := (Finset.Ico 1 m₁).image f
+  let s2 : Finset (Fin n) := (Finset.Ico 1 m₂).image g
+  have hs1 : s1.card = m₁ - 1 := by
     rw [Finset.card_image_of_injOn]
     · simp
-    · intro i hi j hj hij
-      rw [Finset.coe_range, Set.mem_Iio] at hi hj
-      exact huinj i j (by omega) (by omega) hij
-  have hU2_card : U2.card = b := by
+    · intro i hi j hj hij; simp only [Finset.coe_Ico, Set.mem_Ico] at hi hj
+      by_contra hne; rcases lt_or_gt_of_ne hne with h | h
+      · exact hf_inj i j h hj.2 hij
+      · exact hf_inj j i h hi.2 hij.symm
+  have hs2 : s2.card = m₂ - 1 := by
     rw [Finset.card_image_of_injOn]
     · simp
-    · intro i hi j hj hij
-      rw [Finset.coe_Icc, Set.mem_Icc] at hi hj
-      exact hwinj i j hi.2 hj.2 hij
-  have hdisjU : Disjoint U1 U2 := by
-    rw [Finset.disjoint_left]
-    intro x hx1 hx2
-    rcases Finset.mem_image.mp hx1 with ⟨i, hi, rfl⟩
-    rcases Finset.mem_image.mp hx2 with ⟨k, hk, heq⟩
-    rw [Finset.mem_range] at hi
-    rw [Finset.mem_Icc] at hk
-    rcases Nat.eq_zero_or_pos i with rfl | hi1
-    · rw [hu0] at heq
-      have := hwinj 0 k (by omega) hk.2 (hw0.trans heq.symm)
-      omega
-    · exact hdisj i k hi1 (by omega) hk.1 hk.2 heq.symm
-  have hcard_U : n = a + 1 + b := by
-    have h1 := congrArg Finset.card hU_univ
-    rw [Finset.card_univ, Fintype.card_fin, Finset.card_union_of_disjoint hdisjU,
-      hU1_card, hU2_card] at h1
-    exact h1.symm
-  have ha_le : a ≤ n - 3 := by omega
-  have hb_eq : b = n - 1 - a := by omega
-  let π_fun : Fin n → Fin n := fun k => if k.1 ≤ a then u k.1 else w (k.1 - a)
-  have hinj_π : Function.Injective π_fun := by
-    intro k₁ k₂ heq
-    dsimp [π_fun] at heq
-    by_cases hk1 : k₁.1 ≤ a <;> by_cases hk2 : k₂.1 ≤ a
-    · simp only [hk1, hk2, ↓reduceIte] at heq
-      exact Fin.ext (huinj k₁.1 k₂.1 hk1 hk2 heq)
-    · simp only [hk1, hk2, ↓reduceIte] at heq
-      exfalso
-      rcases Nat.eq_zero_or_pos k₁.1 with hk1_0 | hk1_pos
-      · rw [hk1_0, hu0] at heq
-        have := hwinj 0 (k₂.1 - a) (by omega) (by omega) (hw0.trans heq)
-        omega
-      · exact hdisj k₁.1 (k₂.1 - a) hk1_pos hk1 (by omega) (by omega) heq
-    · simp only [hk1, hk2, ↓reduceIte] at heq
-      exfalso
-      rcases Nat.eq_zero_or_pos k₂.1 with hk2_0 | hk2_pos
-      · rw [hk2_0, hu0] at heq
-        have := hwinj 0 (k₁.1 - a) (by omega) (by omega) (hw0.trans heq.symm)
-        omega
-      · exact hdisj k₂.1 (k₁.1 - a) hk2_pos hk2 (by omega) (by omega) heq.symm
-    · simp only [hk1, hk2, ↓reduceIte] at heq
-      have hsub := hwinj (k₁.1 - a) (k₂.1 - a) (by omega) (by omega) heq
-      exact Fin.ext (by omega)
-  let π : Equiv.Perm (Fin n) := Equiv.ofBijective π_fun
-    ((Fintype.bijective_iff_injective_and_card π_fun).mpr ⟨hinj_π, rfl⟩)
-  have hπ_def : ∀ k : Fin n, π k = π_fun k := fun _ => rfl
-  have hdir : ∀ x y : Fin n, baseDir n a x.1 y.1 → G.Adj (π x) (π y) := by
-    intro x y hxy
-    rw [hπ_def, hπ_def]
-    dsimp [π_fun]
-    rcases hxy with ⟨hx0, hy⟩ | ⟨h1, ha, hy⟩ | ⟨h1, hn', hy⟩
-    · rw [if_pos (by omega), hx0, hu0]
-      rcases hy with hy | hy | hy | hy
-      · rw [if_pos (by omega), hy]
-        simpa [hu0] using huadj 0 (by omega)
-      · have hya : y.1 = a := by omega
-        rw [if_pos (by omega), hya]
-        exact hulast.symm
-      · rw [if_neg (by omega), hy, show a + 1 - a = 1 by omega]
-        simpa [hw0] using hwadj 0 (by omega)
-      · have hyn : y.1 = n - 1 := by omega
-        rw [if_neg (by omega), hyn, show n - 1 - a = b by omega]
-        exact hwlast.symm
-    · rw [if_pos (by omega), if_pos (by omega), hy]
-      exact huadj x.1 ha
-    · rw [if_neg (by omega), if_neg (by omega), hy, show x.1 + 1 - a = (x.1 - a) + 1 by omega]
-      exact hwadj (x.1 - a) (by omega)
-  have hadj_sub : ∀ v w : Fin n, (mapPerm π (baseGraph n a)).Adj v w → G.Adj v w := by
-    intro v w hvw
-    rw [← Equiv.apply_symm_apply π v, ← Equiv.apply_symm_apply π w] at hvw ⊢
-    rw [mapPerm_adj] at hvw
-    rcases hvw with h | h
-    · exact hdir _ _ h
-    · exact (hdir _ _ h).symm
-  have hsub_nf : ∀ v : Fin n, (mapPerm π (baseGraph n a)).neighborFinset v ⊆ G.neighborFinset v := by
-    intro v w hw
-    rw [SimpleGraph.mem_neighborFinset] at hw ⊢
-    exact hadj_sub v w hw
-  have hdeg_le : ∀ v ∈ Finset.univ, (mapPerm π (baseGraph n a)).degree v ≤ G.degree v := by
-    intro v _
-    rw [← SimpleGraph.card_neighborFinset_eq_degree, ← G.card_neighborFinset_eq_degree]
-    exact Finset.card_le_card (hsub_nf v)
-  have hdeg_sum_eq : ∑ v ∈ Finset.univ, (mapPerm π (baseGraph n a)).degree v =
-      ∑ v ∈ Finset.univ, G.degree v := by
-    rw [(mapPerm π (baseGraph n a)).sum_degrees_eq_twice_card_edges,
-      G.sum_degrees_eq_twice_card_edges, mapPerm_edges, baseGraph_edges ha2 ha_le, hedges]
-  have hdeg_eq := (Finset.sum_eq_sum_iff_of_le hdeg_le).mp hdeg_sum_eq
-  have hmap_eq : mapPerm π (baseGraph n a) = G := by
-    ext v w
-    rw [← SimpleGraph.mem_neighborFinset, ← G.mem_neighborFinset]
-    have hnf_eq : (mapPerm π (baseGraph n a)).neighborFinset v = G.neighborFinset v := by
-      apply Finset.eq_of_subset_of_card_le (hsub_nf v)
-      rw [G.card_neighborFinset_eq_degree, SimpleGraph.card_neighborFinset_eq_degree,
-        hdeg_eq v (Finset.mem_univ v)]
-    rw [hnf_eq]
-  exact ⟨a, ha2, ha_le, π, hmap_eq⟩
+    · intro i hi j hj hij; simp only [Finset.coe_Ico, Set.mem_Ico] at hi hj
+      by_contra hne; rcases lt_or_gt_of_ne hne with h | h
+      · exact hg_inj i j h hj.2 hij
+      · exact hg_inj j i h hi.2 hij.symm
+  have hd01 : Disjoint s0 s1 := Finset.disjoint_left.mpr fun x h0 h1 => by
+    simp only [s0, s1, Finset.mem_singleton, Finset.mem_image, Finset.mem_Ico] at h0 h1
+    rcases h1 with ⟨i, ⟨hi1, hi2⟩, rfl⟩; exact hf_ne0 i (by omega) hi2 h0
+  have hd02 : Disjoint s0 s2 := Finset.disjoint_left.mpr fun x h0 h2 => by
+    simp only [s0, s2, Finset.mem_singleton, Finset.mem_image, Finset.mem_Ico] at h0 h2
+    rcases h2 with ⟨j, ⟨hj1, hj2⟩, rfl⟩; exact hg_ne0 j (by omega) hj2 h0
+  have hd12 : Disjoint s1 s2 := Finset.disjoint_left.mpr fun x h1 h2 => by
+    simp only [s1, s2, Finset.mem_image, Finset.mem_Ico] at h1 h2
+    rcases h1 with ⟨i, ⟨hi1, hi2⟩, rfl⟩; rcases h2 with ⟨j, ⟨hj1, hj2⟩, he⟩
+    exact hdisj i j hi1 hi2 hj1 hj2 he.symm
+  have hsum : 1 + (m₁ - 1) + (m₂ - 1) = n := by
+    have hu : s0 ∪ (s1 ∪ s2) = Finset.univ := by
+      ext x; simp only [Finset.mem_union, Finset.mem_univ, iff_true, s0, s1, s2,
+        Finset.mem_singleton, Finset.mem_image, Finset.mem_Ico]
+      rcases hcover x with rfl | ⟨i, hi1, hi2, rfl⟩ | ⟨j, hj1, hj2, rfl⟩
+      · left; rfl
+      · right; left; exact ⟨i, ⟨hi1, hi2⟩, rfl⟩
+      · right; right; exact ⟨j, ⟨hj1, hj2⟩, rfl⟩
+    have hc : (s0 ∪ (s1 ∪ s2)).card = n := by rw [hu, Finset.card_univ, Fintype.card_fin]
+    rw [Finset.card_union_of_disjoint (Finset.disjoint_union_right.mpr ⟨hd01, hd02⟩),
+      Finset.card_union_of_disjoint hd12, Finset.card_singleton, hs1, hs2] at hc; omega
+  let k : Fin (n - 4) := ⟨m₁ - 3, by omega⟩
+  have hkval : k.val = m₁ - 3 := rfl
+  let σFun : Fin n → Fin n := fun x =>
+    if x.val = 0 then v₀ else if x.val < m₁ then f x.val else g (x.val - (m₁ - 1))
+  have hσ_inj : Function.Injective σFun := fun x y hxy => by
+    dsimp only [σFun] at hxy
+    by_cases hx0 : x.val = 0 <;> by_cases hy0 : y.val = 0
+    · exact Fin.ext (by omega)
+    · simp only [hx0, hy0, ↓reduceIte] at hxy
+      split_ifs at hxy with hy1
+      · exact absurd hxy.symm (hf_ne0 y.val (by omega) hy1)
+      · exact absurd hxy.symm (hg_ne0 (y.val - (m₁ - 1)) (by omega) (by omega))
+    · simp only [hx0, hy0, ↓reduceIte] at hxy
+      split_ifs at hxy with hx1
+      · exact absurd hxy (hf_ne0 x.val (by omega) hx1)
+      · exact absurd hxy (hg_ne0 (x.val - (m₁ - 1)) (by omega) (by omega))
+    · simp only [hx0, hy0, ↓reduceIte] at hxy
+      by_cases hx1 : x.val < m₁ <;> by_cases hy1 : y.val < m₁
+      · simp only [hx1, hy1, ↓reduceIte] at hxy
+        by_contra hne; rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with h | h
+        · exact hf_inj x.val y.val h hy1 hxy
+        · exact hf_inj y.val x.val h hx1 hxy.symm
+      · simp only [hx1, hy1, ↓reduceIte] at hxy
+        exact absurd hxy (hdisj x.val (y.val - (m₁ - 1)) (by omega) hx1 (by omega) (by omega))
+      · simp only [hx1, hy1, ↓reduceIte] at hxy
+        exact absurd hxy.symm (hdisj y.val (x.val - (m₁ - 1)) (by omega) hy1 (by omega) (by omega))
+      · simp only [hx1, hy1, ↓reduceIte] at hxy
+        by_contra hne; rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with h | h
+        · exact hg_inj (x.val - (m₁ - 1)) (y.val - (m₁ - 1)) (by omega) (by omega) hxy
+        · exact hg_inj (y.val - (m₁ - 1)) (x.val - (m₁ - 1)) (by omega) (by omega) hxy.symm
+  let σ : Equiv.Perm (Fin n) := Equiv.ofBijective σFun (Finite.injective_iff_bijective.mp hσ_inj)
+  have he1 : ∀ i : Fin (k.val + 3), emb1 hn σ k i = f i.val := fun i => by
+    rw [emb1_apply]; change σFun ⟨i.val, _⟩ = f i.val; dsimp only [σFun]
+    by_cases hi0 : i.val = 0
+    · simp [hi0, f, traceSeq]
+    · simp [hi0, show i.val < m₁ by have := i.isLt; omega]
+  have he2 : ∀ j : Fin (n - 5 - k.val + 3), emb2 hn σ k j = g j.val := fun j => by
+    rw [emb2_apply]
+    by_cases hj0 : j.val = 0
+    · rw [if_pos hj0]; change σFun ⟨0, by omega⟩ = g j.val; simp [hj0, σFun, g, traceSeq]
+    · rw [if_neg hj0]; change σFun ⟨k.val + 2 + j.val, by have := j.isLt; omega⟩ = g j.val
+      simp only [σFun, show k.val + 2 + j.val ≠ 0 by omega, ↓reduceIte,
+        show ¬ (k.val + 2 + j.val < m₁) by omega]
+      congr 1; omega
+  refine ⟨σ, k, ?_, ?_, ?_⟩
+  · ext u v
+    rw [← mem_neighborFinset, ← mem_neighborFinset]
+    suffices hne : (buildGraph hn σ k).neighborFinset u = G.neighborFinset u by rw [hne]
+    by_cases hu0 : u = σ ⟨0, by omega⟩
+    · rw [hu0, buildGraph_nbr_zero, show σ ⟨0, by omega⟩ = v₀ from rfl, hnbr0,
+        he1, he1, he2, he2]
+      have ha1 : (-1 : Fin (k.val + 3)).val = m₁ - 1 := by
+        rw [show (-1 : Fin (k.val + 3)) = ⟨k.val + 2, by omega⟩ from
+          by rw [← zero_sub, eq_comm]; exact eq_sub_iff_add_eq.mpr (fin_last_add_one k.val)]
+        dsimp; omega
+      have hb1 : (1 : Fin (k.val + 3)).val = 1 := Nat.mod_eq_of_lt (by omega : 1 < k.val + 3)
+      have ha2 : (-1 : Fin (n - 5 - k.val + 3)).val = m₂ - 1 := by
+        rw [show (-1 : Fin (n - 5 - k.val + 3)) = ⟨n - 5 - k.val + 2, by omega⟩ from
+          by rw [← zero_sub, eq_comm]; exact eq_sub_iff_add_eq.mpr (fin_last_add_one _)]
+        dsimp; omega
+      have hb2 : (1 : Fin (n - 5 - k.val + 3)).val = 1 := Nat.mod_eq_of_lt (by omega : 1 < n - 5 - k.val + 3)
+      rw [ha1, hb1, ha2, hb2]; ext x; simp; tauto
+    · set x := σ.symm u
+      have hx0 : x.val ≠ 0 := fun h => hu0 (by rw [show u = σ x from (σ.apply_symm_apply u).symm]; congr 1; exact Fin.ext h)
+      by_cases hx : x.val < k.val + 3
+      · have hu1 : u = emb1 hn σ k ⟨x.val, hx⟩ := by rw [emb1_apply]; exact (σ.apply_symm_apply u).symm
+        have hi0 : (⟨x.val, hx⟩ : Fin (k.val + 3)) ≠ 0 := fun h => hx0 (congrArg Fin.val h)
+        rw [hu1, buildGraph_nbr_emb1 hn σ k hi0, he1, he1, he1,
+          hf_nbr x.val (by omega) (by omega), fin_mk_sub_one (by omega) hx]
+        by_cases hlast : x.val + 1 < k.val + 3
+        · rw [fin_mk_add_one hlast]
+        · have hxlast : (⟨x.val, hx⟩ : Fin (k.val + 3)) = ⟨k.val + 2, by omega⟩ := Fin.ext (by dsimp; omega)
+          rw [hxlast, fin_last_add_one, Fin.val_zero, show x.val + 1 = m₁ by omega, hfm]; rfl
+      · have hu2 : u = emb2 hn σ k ⟨x.val - (k.val + 2), by have := x.isLt; omega⟩ := by
+          rw [emb2_apply, if_neg (by dsimp; omega)]
+          have : (⟨k.val + 2 + (x.val - (k.val + 2)), by have := x.isLt; omega⟩ : Fin n) = x :=
+            Fin.ext (by dsimp; omega)
+          rw [this, σ.apply_symm_apply]
+        set t := x.val - (k.val + 2)
+        have hj0 : (⟨t, by have := x.isLt; omega⟩ : Fin (n - 5 - k.val + 3)) ≠ 0 := fun h => by
+          have := congrArg Fin.val h; dsimp at this; omega
+        rw [hu2, buildGraph_nbr_emb2 hn σ k hj0, he2, he2, he2,
+          hg_nbr t (by omega) (by have := x.isLt; omega),
+          fin_mk_sub_one (by omega) (by have := x.isLt; omega)]
+        by_cases hlast : t + 1 < n - 5 - k.val + 3
+        · rw [fin_mk_add_one hlast]
+        · have htlast : (⟨t, by have := x.isLt; omega⟩ : Fin (n - 5 - k.val + 3)) =
+              ⟨n - 5 - k.val + 2, by omega⟩ := Fin.ext (by dsimp; omega)
+          rw [htlast, fin_last_add_one, Fin.val_zero, show t + 1 = m₂ by omega, hgm]; rfl
+  · change σFun ⟨1, by omega⟩ = u₁; simp [σFun, show 1 < m₁ by omega, f, traceSeq]
+  · change σFun ⟨k.val + 3, _⟩ = u₂
+    simp only [σFun, show k.val + 3 ≠ 0 by omega, ↓reduceIte,
+      show ¬ (k.val + 3 < m₁) by omega, show k.val + 3 - (m₁ - 1) = 1 by omega]
+    rfl
 
-end Surjectivity
+/-! ### Double counting via (G, u₁, u₂) ↔ (σ, k) -/
 
-theorem main : ∀ n : ℕ, 4 ≤ n → (T n (n + 1) : ℚ) = (n.factorial : ℚ) * ((n : ℚ) - 4) / 8 := by
+private lemma T_mul_eight {n : ℕ} (hn : 5 ≤ n) :
+    OMA.S_oeis_a341743.T n (n + 1) * 8 = n.factorial * (n - 4) := by
+  classical
+  have : Finite (SimpleGraph (Fin n)) :=
+    Finite.of_injective (fun G : SimpleGraph (Fin n) => G.Adj) fun _ _ h => SimpleGraph.ext h
+  let S : Set (SimpleGraph (Fin n)) := {G : SimpleGraph (Fin n) | IsGood n G}
+  let Gset : Finset (SimpleGraph (Fin n)) := (Set.toFinite S).toFinset
+  have hT : OMA.S_oeis_a341743.T n (n + 1) = Gset.card :=
+    Set.ncard_eq_toFinset_card S (Set.toFinite S)
+  rw [hT]
+  let P : SimpleGraph (Fin n) → Finset (Fin n × Fin n) := fun G =>
+    Finset.univ.filter fun p =>
+      ∃ v₀, G.degree v₀ = 4 ∧ G.Adj v₀ p.1 ∧ G.Adj v₀ p.2 ∧
+        p.2 ≠ p.1 ∧ p.2 ≠ traceSeq G v₀ p.1 (traceLen G v₀ p.1 - 1)
+  have hP8 : ∀ G ∈ Gset, (P G).card = 8 := fun G hG => by
+    rw [Set.Finite.mem_toFinset] at hG
+    obtain ⟨v₀, hd4, hd2⟩ := exists_unique_deg_four hn G hG
+    let Q := (G.neighborFinset v₀).sigma fun u₁ =>
+      ((G.neighborFinset v₀).erase u₁).erase (traceSeq G v₀ u₁ (traceLen G v₀ u₁ - 1))
+    have hcardQ : Q.card = 8 := by
+      rw [Finset.card_sigma]
+      have heach : ∀ u₁ ∈ G.neighborFinset v₀,
+          (((G.neighborFinset v₀).erase u₁).erase (traceSeq G v₀ u₁ (traceLen G v₀ u₁ - 1))).card = 2 := by
+        intro u₁ hu₁
+        have hu₁a : G.Adj v₀ u₁ := (mem_neighborFinset G v₀ u₁).mp hu₁
+        obtain ⟨hm, _, _, hinj, _, hlast⟩ := trace_cycle G v₀ u₁ hd2 hu₁a
+        have hend_mem : traceSeq G v₀ u₁ (traceLen G v₀ u₁ - 1) ∈ (G.neighborFinset v₀).erase u₁ :=
+          Finset.mem_erase.mpr ⟨(hinj 1 _ (by omega) (by omega)).symm, (mem_neighborFinset G v₀ _).mpr hlast⟩
+        rw [Finset.card_erase_of_mem hend_mem, Finset.card_erase_of_mem hu₁,
+          card_neighborFinset_eq_degree, hd4]
+      rw [Finset.sum_congr rfl heach, Finset.sum_const, card_neighborFinset_eq_degree, hd4]; rfl
+    rw [← hcardQ]
+    refine Finset.card_bij (fun p _ => ⟨p.1, p.2⟩) ?_ ?_ ?_
+    · rintro ⟨u₁, u₂⟩ hp
+      simp only [P, Finset.mem_filter, Finset.mem_univ, true_and] at hp
+      rcases hp with ⟨v, hv4, h1, h2, h12, hend⟩
+      have hvv : v = v₀ := by by_contra h; have := hd2 v h; omega
+      subst hvv
+      simp only [Q, Finset.mem_sigma, Finset.mem_erase, mem_neighborFinset]
+      exact ⟨h1, hend, h12, h2⟩
+    · rintro ⟨a, b⟩ _ ⟨c, d⟩ _ h; cases h; rfl
+    · rintro ⟨u₁, u₂⟩ hq
+      simp only [Q, Finset.mem_sigma, Finset.mem_erase, mem_neighborFinset] at hq
+      refine ⟨(u₁, u₂), ?_, rfl⟩
+      simp only [P, Finset.mem_filter, Finset.mem_univ, true_and]
+      exact ⟨v₀, hd4, hq.1, hq.2.2.2, hq.2.2.1, hq.2.1⟩
+  have hTriples : (Gset.sigma P).card = Gset.card * 8 := by
+    rw [Finset.card_sigma, Finset.sum_congr rfl hP8, Finset.sum_const, smul_eq_mul]
+  have hbij : (Finset.univ : Finset (Equiv.Perm (Fin n) × Fin (n - 4))).card = (Gset.sigma P).card := by
+    refine Finset.card_bij
+      (fun q _ => ⟨buildGraph hn q.1 q.2, (q.1 ⟨1, by omega⟩, q.1 ⟨q.2.val + 3, by have := q.2.isLt; omega⟩)⟩)
+      ?_ ?_ ?_
+    · rintro ⟨σ, k⟩ _
+      have hk := k.isLt
+      simp only [Finset.mem_sigma, P, Finset.mem_filter, Finset.mem_univ, true_and]
+      refine ⟨(Set.Finite.mem_toFinset _).mpr (buildGraph_isGood hn σ k), σ ⟨0, by omega⟩,
+        buildGraph_deg_zero hn σ k, ?_, ?_, ?_, ?_⟩
+      · rw [← mem_neighborFinset, buildGraph_nbr_zero, ← emb1_one hn σ k]; simp
+      · rw [← mem_neighborFinset, buildGraph_nbr_zero, ← emb2_one hn σ k]; simp
+      · intro h; have := congrArg Fin.val (σ.injective h); dsimp at this; omega
+      · obtain ⟨hseq, hlen⟩ := trace_of_cyc (buildGraph hn σ k) (emb1 hn σ k)
+          (fun i hi => buildGraph_nbr_emb1 hn σ k hi)
+        have he10 : σ ⟨0, by omega⟩ = emb1 hn σ k 0 := rfl
+        rw [he10, ← emb1_one hn σ k, hlen, show k.val + 3 - 1 = k.val + 2 by omega, hseq (k.val + 2) (by omega),
+          emb1_apply]
+        intro h; have := congrArg Fin.val (σ.injective h); dsimp at this; omega
+    · rintro ⟨σ₁, k₁⟩ _ ⟨σ₂, k₂⟩ _ heq
+      have hG : buildGraph hn σ₁ k₁ = buildGraph hn σ₂ k₂ := congrArg Sigma.fst heq
+      have hp : (σ₁ ⟨1, by omega⟩, σ₁ ⟨k₁.val + 3, by have := k₁.isLt; omega⟩) =
+          (σ₂ ⟨1, by omega⟩, σ₂ ⟨k₂.val + 3, by have := k₂.isLt; omega⟩) :=
+        heq_iff_eq.mp (Sigma.mk.inj_iff.mp heq).2
+      have hu1 : σ₁ ⟨1, by omega⟩ = σ₂ ⟨1, by omega⟩ := (Prod.mk.inj hp).1
+      have hu2 : σ₁ ⟨k₁.val + 3, by have := k₁.isLt; omega⟩ =
+          σ₂ ⟨k₂.val + 3, by have := k₂.isLt; omega⟩ := (Prod.mk.inj hp).2
+      have hv0 : σ₁ ⟨0, by omega⟩ = σ₂ ⟨0, by omega⟩ := by
+        by_contra hne
+        have h4 := buildGraph_deg_zero hn σ₁ k₁
+        rw [hG, buildGraph_deg_ne_zero hn σ₂ k₂ hne] at h4; omega
+      obtain ⟨hs1, hl1⟩ := trace_of_cyc (buildGraph hn σ₁ k₁) (emb1 hn σ₁ k₁)
+        (fun i hi => buildGraph_nbr_emb1 hn σ₁ k₁ hi)
+      obtain ⟨hs2, hl2⟩ := trace_of_cyc (buildGraph hn σ₂ k₂) (emb1 hn σ₂ k₂)
+        (fun i hi => buildGraph_nbr_emb1 hn σ₂ k₂ hi)
+      have hk_eq : k₁ = k₂ := by
+        have : k₁.val + 3 = k₂.val + 3 := by
+          rw [← hl1, ← hl2, hG, show emb1 hn σ₁ k₁ 0 = σ₁ ⟨0, by omega⟩ from rfl,
+            show emb1 hn σ₂ k₂ 0 = σ₂ ⟨0, by omega⟩ from rfl, hv0, emb1_one, emb1_one, hu1]
+        exact Fin.ext (by omega)
+      subst hk_eq
+      obtain ⟨gt1, _⟩ := trace_of_cyc (buildGraph hn σ₁ k₁) (emb2 hn σ₁ k₁)
+        (fun j hj => buildGraph_nbr_emb2 hn σ₁ k₁ hj)
+      obtain ⟨gt2, _⟩ := trace_of_cyc (buildGraph hn σ₂ k₁) (emb2 hn σ₂ k₁)
+        (fun j hj => buildGraph_nbr_emb2 hn σ₂ k₁ hj)
+      have hσ : σ₁ = σ₂ := by
+        apply Equiv.ext; intro x
+        by_cases hx : x.val < k₁.val + 3
+        · have h1 := hs1 x.val hx; have h2 := hs2 x.val hx
+          rw [hG, show emb1 hn σ₁ k₁ 0 = σ₁ ⟨0, by omega⟩ from rfl, hv0, emb1_one, hu1, ← emb1_one hn] at h1
+          exact h1.symm.trans h2
+        · have h1 := gt1 (x.val - (k₁.val + 2)) (by have := k₁.isLt; have := x.isLt; omega)
+          have h2 := gt2 (x.val - (k₁.val + 2)) (by have := k₁.isLt; have := x.isLt; omega)
+          rw [hG, show emb2 hn σ₁ k₁ 0 = σ₁ ⟨0, by omega⟩ from rfl, hv0, emb2_one, hu2, ← emb2_one hn] at h1
+          have h12 := h1.symm.trans h2
+          rw [emb2_apply, emb2_apply, if_neg (by dsimp; omega), if_neg (by dsimp; omega)] at h12
+          have hx' : (⟨k₁.val + 2 + (x.val - (k₁.val + 2)), by have := k₁.isLt; have := x.isLt; omega⟩ : Fin n) = x :=
+            Fin.ext (by dsimp; omega)
+          rwa [hx'] at h12
+      exact Prod.ext hσ rfl
+    · rintro ⟨G, u₁, u₂⟩ hmem
+      simp only [Finset.mem_sigma, P, Finset.mem_filter, Finset.mem_univ, true_and] at hmem
+      rcases hmem with ⟨hG, v₀, hd4, hu₁, hu₂, h12, hend⟩
+      rw [Set.Finite.mem_toFinset] at hG
+      obtain ⟨σ, k, hbg, h1, h2⟩ := decompose_good hn G hG hd4 hu₁ hu₂ h12 hend
+      exact ⟨(σ, k), Finset.mem_univ _, by simp [hbg, h1, h2]⟩
+  have hdom : (Finset.univ : Finset (Equiv.Perm (Fin n) × Fin (n - 4))).card = n.factorial * (n - 4) := by
+    simp [Fintype.card_perm]
+  omega
+
+end OeisA341743Proof
+
+theorem OMA.solution : type_of% @OMA.S_oeis_a341743.main := by
   intro n hn
-  rcases eq_or_lt_of_le hn with rfl | hn5
-  · rw [T_four]
-    norm_num
-  have hn5' : 5 ≤ n := hn5
-  have : NeZero n := ⟨by omega⟩
-  let S : Finset (SimpleGraph (Fin n)) := Finset.univ.filter (fun G =>
-    G.Connected ∧ (∀ v, Even (G.degree v)) ∧ G.edgeFinset.card = n + 1)
-  let P : Finset (ℕ × Equiv.Perm (Fin n)) :=
-    (Finset.Icc 2 (n - 3)) ×ˢ (Finset.univ : Finset (Equiv.Perm (Fin n)))
-  let Φ : ℕ × Equiv.Perm (Fin n) → SimpleGraph (Fin n) := fun p => mapPerm p.2 (baseGraph n p.1)
-  have hmaps : ∀ p ∈ P, Φ p ∈ S := by
-    rintro ⟨a, π⟩ hp
-    simp only [P, Finset.mem_product, Finset.mem_Icc, Finset.mem_univ, and_true] at hp
-    rcases hp with ⟨ha1, ha2⟩
-    simp only [S, Φ, Finset.mem_filter, Finset.mem_univ, true_and]
-    refine ⟨mapPerm_connected π (baseGraph_connected ha1 ha2), fun v => ?_, ?_⟩
-    · rw [← Equiv.apply_symm_apply π v, mapPerm_degree]
-      by_cases hv0 : π.symm v = 0
-      · rw [hv0, baseGraph_deg_zero ha1 ha2]
-        exact ⟨2, rfl⟩
-      · rw [baseGraph_deg_pos ha1 ha2 hv0]
-        exact ⟨1, rfl⟩
-    · rw [mapPerm_edges, baseGraph_edges ha1 ha2]
-  have hfiber : ∀ G ∈ S, (P.filter (fun p => Φ p = G)).card = 8 := by
-    intro G hG
-    simp only [S, Finset.mem_filter, Finset.mem_univ, true_and] at hG
-    rcases hG with ⟨hconn, heven, hedges⟩
-    rcases surjective_to_S hn5' hconn heven hedges with ⟨a, ha1, ha2, π, rfl⟩
-    exact fiber_card_eight hn5' ha1 ha2 π
-  have hcount := Finset.card_eq_sum_card_fiberwise (f := Φ) (s := P) (t := S) hmaps
-  have hsum8 : ∑ G ∈ S, (P.filter (fun p => Φ p = G)).card = ∑ _G ∈ S, 8 :=
-    Finset.sum_congr rfl hfiber
-  rw [hsum8, Finset.sum_const, smul_eq_mul] at hcount
-  have hP_card : P.card = (n - 4) * n.factorial := by
-    simp only [P, Finset.card_product, Nat.card_Icc, Finset.card_univ, Fintype.card_perm,
-      Fintype.card_fin]
-    congr 1
-  have hnat : S.card * 8 = (n - 4) * n.factorial := by
-    rw [← hcount, hP_card]
-  have hTS : T n (n + 1) = S.card := T_eq_card_S n
-  rw [hTS]
-  have hQ : (S.card : ℚ) * 8 = ((n - 4 : ℕ) : ℚ) * (n.factorial : ℚ) := by exact_mod_cast hnat
-  have hsub : ((n - 4 : ℕ) : ℚ) = (n : ℚ) - 4 := by
-    rw [Nat.cast_sub (by omega)]
-    norm_num
-  rw [hsub] at hQ
-  linarith
-
-end OEISA341743Proof
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a341743.main := @OEISA341743Proof.main
+  by_cases h4 : n = 4
+  · subst h4; rw [OeisA341743Proof.T_four]; norm_num
+  · have hq : ((OMA.S_oeis_a341743.T n (n + 1) * 8 : ℕ) : ℚ) =
+        ((n.factorial * (n - 4) : ℕ) : ℚ) := congrArg Nat.cast (OeisA341743Proof.T_mul_eight (by omega))
+    push_cast [Nat.cast_sub (by omega : 4 ≤ n)] at hq; linarith

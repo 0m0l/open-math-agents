@@ -1,24 +1,9 @@
 import OMAStatements.S_mo_446400
-import Mathlib
 open OMA.S_mo_446400
-private lemma qneg {K : Type*} [Field K] [CharZero K] (x : K) : Q (-x) = Q x := by
-  unfold Q
-  congr 1
-  ext n
-  simp [neg_div, pow_mul]
-private lemma qc {K : Type*} [Field K] [CharZero K] (x : K) : PowerSeries.constantCoeff (Q x) = 1 := by
-  simp [Q, PowerSeries.constantCoeff_mk]
+
+-- Unfold Q so Q (-x) and Q x coincide, rewrite a^2 = P^2 as a = P or a = -P, and let aesop
+-- rule out a = -P via the constant coefficient (-1 = 1 is impossible in characteristic zero).
 theorem OMA.solution : type_of% @OMA.S_mo_446400.main := by
   intro K _ _ r x a
-  have h : PowerSeries.constantCoeff (∏ i, Q (x i)) = 1 := by simp [qc]
-  simp only [qneg, Finset.prod_mul_distrib]
-  rw [← sq]
-  constructor
-  · rintro ⟨ha, hs⟩
-    rcases sq_eq_sq_iff_eq_or_eq_neg.mp hs with e | e
-    · exact e
-    · rw [e, map_neg, h] at ha
-      exfalso
-      exact (by norm_num : (-1 : K) ≠ 1) ha
-  · rintro rfl
-    exact ⟨h, rfl⟩
+  simp only [Q, neg_div, pow_mul, neg_sq, ← sq, Finset.prod_pow, sq_eq_sq_iff_eq_or_eq_neg]
+  aesop (add simp neg_one_eq_one_iff)

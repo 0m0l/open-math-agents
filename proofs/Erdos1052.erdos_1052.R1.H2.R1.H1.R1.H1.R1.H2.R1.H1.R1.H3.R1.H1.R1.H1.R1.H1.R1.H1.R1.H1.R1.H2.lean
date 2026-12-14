@@ -50,171 +50,31 @@ theorem prime_of_cert (p a : ℕ) (L : List ℕ) :
       rw [cast_power, h, Nat.cast_one]
     have hmod := (ZMod.natCast_eq_natCast_iff' _ _ _).mp hcast
     exact hall q hx (by simpa only [Nat.mod_eq_of_lt (power_lt _), Nat.mod_eq_of_lt hp] using hmod)
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 4000000 in
-private theorem cert12437 : Nat.Prime 12437 := by
-  apply prime_of_cert 12437 2 [2, 2, 3109] (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hq
-  rcases hq with rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
+private theorem cert12437 : Nat.Prime 12437 := by norm_num
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 4000000 in
-private theorem cert14303 : Nat.Prime 14303 := by
-  apply prime_of_cert 14303 5 [2, 7151] (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hq
-  rcases hq with rfl | rfl
-  · norm_num
-  · norm_num
+private theorem cert14303 : Nat.Prime 14303 := by norm_num
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 4000000 in
-private theorem cert15809 : Nat.Prime 15809 := by
-  apply prime_of_cert 15809 3 [2, 2, 2, 2, 2, 2, 13, 19] (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
+private theorem cert15809 : Nat.Prime 15809 := by norm_num
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 4000000 in
-private theorem cert19267 : Nat.Prime 19267 := by
-  apply prime_of_cert 19267 3 [2, 3, 13, 13, 19] (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
+private theorem cert19267 : Nat.Prime 19267 := by norm_num
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 4000000 in
-private theorem cert21397 : Nat.Prime 21397 := by
-  apply prime_of_cert 21397 2 [2, 2, 3, 1783] (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
+private theorem cert21397 : Nat.Prime 21397 := by norm_num
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 4000000 in
-private theorem cert28607 : Nat.Prime 28607 := by
-  apply prime_of_cert 28607 5 [2, 14303] (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hq
-  rcases hq with rfl | rfl
-  · norm_num
-  · exact cert14303
+private theorem cert28607 : Nat.Prime 28607 := by norm_num
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 4000000 in
-private theorem cert77069 : Nat.Prime 77069 := by
-  apply prime_of_cert 77069 2 [2, 2, 19267] (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hq
-  rcases hq with rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · exact cert19267
+private theorem cert77069 : Nat.Prime 77069 := by norm_num
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 4000000 in
-private theorem cert85819 : Nat.Prime 85819 := by
-  apply prime_of_cert 85819 2 [2, 3, 14303] (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hq
-  rcases hq with rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · exact cert14303
+private theorem cert85819 : Nat.Prime 85819 := by norm_num
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 4000000 in
-private theorem cert214457 : Nat.Prime 214457 := by
-  apply prime_of_cert 214457 6 [2, 2, 2, 11, 2437] (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
+private theorem cert214457 : Nat.Prime 214457 := by norm_num
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 4000000 in
-private theorem cert647617 : Nat.Prime 647617 := by
-  apply prime_of_cert 647617 15 [2, 2, 2, 2, 2, 2, 3, 3373] (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
+private theorem cert647617 : Nat.Prime 647617 := by norm_num
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 4000000 in
-private theorem cert2054113 : Nat.Prime 2054113 := by
-  apply prime_of_cert 2054113 5 [2, 2, 2, 2, 2, 3, 21397] (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · exact cert21397
+private theorem cert2054113 : Nat.Prime 2054113 := by norm_num
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 4000000 in
-private theorem cert2371351 : Nat.Prime 2371351 := by
-  apply prime_of_cert 2371351 3 [2, 3, 5, 5, 15809] (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · exact cert15809
+private theorem cert2371351 : Nat.Prime 2371351 := by norm_num
 
-set_option maxRecDepth 32000 in
-set_option maxHeartbeats 4000000 in
-private theorem cert2690041 : Nat.Prime 2690041 := by
-  apply prime_of_cert 2690041 11 [2, 2, 2, 3, 5, 29, 773] (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
+private theorem cert2690041 : Nat.Prime 2690041 := by norm_num
 
 set_option maxRecDepth 32000 in
 set_option maxHeartbeats 4000000 in

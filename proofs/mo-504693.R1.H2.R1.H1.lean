@@ -68,9 +68,7 @@ private theorem coprime_wheel {p w B : ℕ} (hp : p.Prime) (h : B < p)
     (hw : w ∣ B.factorial) : p.gcd w = 1 :=
   hp.coprime_iff_not_dvd.mpr fun hd => (not_le.mpr h) (hp.dvd_factorial.mp (hd.trans hw))
 
-set_option maxRecDepth 12000 in
 private theorem small_wheel : primeProduct43 ∣ Nat.factorial 43 := by decide +kernel
-set_option maxRecDepth 12000 in
 private theorem large_wheel : primeProduct1830 ∣ Nat.factorial 1830 := by decide +kernel
 
 private theorem possible_of_prime {p : ℕ} (hp : p.Prime) : possiblePrime p = true := by
@@ -303,158 +301,96 @@ private theorem checkFirstPrimeRanges {d : ℕ} (hd : (d/1).sqrt+1-3 ≤ 2045)
   apply restrictRange hd
   exact (joinRanges h0 (joinRanges h1 (joinRanges h2 (joinRanges h3 (joinRanges h4 (joinRanges h5 (joinRanges h6 (joinRanges h7 (joinRanges h8 (joinRanges h9 (joinRanges h10 h11)))))))))))
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 8000000 in
 private theorem rejects3340304 : checkCore 3340304 16 1 1 3 = false := by
   apply checkFirstPrimeRanges <;> decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 8000000 in
 private theorem rejects1670152 : checkCore 1670152 16 1 1 3 = false := by
   apply checkFirstPrimeRanges <;> decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 8000000 in
 private theorem rejects835076 : checkCore 835076 16 1 1 3 = false := by
   apply checkFirstPrimeRanges <;> decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 8000000 in
 private theorem rejects417538 : checkCore 417538 16 1 1 3 = false := by
   apply checkFirstPrimeRanges <;> decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 8000000 in
 private theorem rejects208769 : checkCore 208769 16 1 1 3 = false := by
   apply checkFirstPrimeRanges <;> decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 8000000 in
 private theorem rejects3340306 : checkCore 3340306 16 1 1 3 = false := by
   apply checkFirstPrimeRanges <;> decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 8000000 in
 private theorem rejects1670153 : checkCore 1670153 16 1 1 3 = false := by
   apply checkFirstPrimeRanges <;> decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 8000000 in
 private theorem rejects3340308 : checkCore 3340308 16 1 1 3 = false := by
   apply checkFirstPrimeRanges <;> decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 8000000 in
 private theorem rejects1670154 : checkCore 1670154 16 1 1 3 = false := by
   apply checkFirstPrimeRanges <;> decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 8000000 in
 private theorem rejects835077 : checkCore 835077 16 1 1 3 = false := by
   apply checkFirstPrimeRanges <;> decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 8000000 in
 private theorem rejects3340310 : checkCore 3340310 16 1 1 3 = false := by
   apply checkFirstPrimeRanges <;> decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 8000000 in
 private theorem rejects1670155 : checkCore 1670155 16 1 1 3 = false := by
   apply checkFirstPrimeRanges <;> decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 8000000 in
 private theorem rejects3340312 : checkCore 3340312 16 1 1 3 = false := by
   apply checkFirstPrimeRanges <;> decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 8000000 in
 private theorem rejects1670156 : checkCore 1670156 16 1 1 3 = false := by
   apply checkFirstPrimeRanges <;> decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 8000000 in
 private theorem rejects835078 : checkCore 835078 16 1 1 3 = false := by
   apply checkFirstPrimeRanges <;> decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 8000000 in
 private theorem rejects417539 : checkCore 417539 16 1 1 3 = false := by
   apply checkFirstPrimeRanges <;> decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 8000000 in
 private theorem rejects3340314 : checkCore 3340314 16 1 1 3 = false := by
   apply checkFirstPrimeRanges <;> decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 8000000 in
 private theorem rejects1670157 : checkCore 1670157 16 1 1 3 = false := by
   apply checkFirstPrimeRanges <;> decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 8000000 in
 private theorem rejects3340316 : checkCore 3340316 16 1 1 3 = false := by
   apply checkFirstPrimeRanges <;> decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 8000000 in
 private theorem rejects1670158 : checkCore 1670158 16 1 1 3 = false := by
   apply checkFirstPrimeRanges <;> decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 8000000 in
 private theorem rejects835079 : checkCore 835079 16 1 1 3 = false := by
   apply checkFirstPrimeRanges <;> decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 8000000 in
 private theorem rejects3340318 : checkCore 3340318 16 1 1 3 = false := by
   apply checkFirstPrimeRanges <;> decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 8000000 in
 private theorem rejects1670159 : checkCore 1670159 16 1 1 3 = false := by
   apply checkFirstPrimeRanges <;> decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 8000000 in
 private theorem rejects3340320 : checkCore 3340320 16 1 1 3 = false := by
   apply checkFirstPrimeRanges <;> decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 8000000 in
 private theorem rejects1670160 : checkCore 1670160 16 1 1 3 = false := by
   apply checkFirstPrimeRanges <;> decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 8000000 in
 private theorem rejects835080 : checkCore 835080 16 1 1 3 = false := by
   apply checkFirstPrimeRanges <;> decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 8000000 in
 private theorem rejects417540 : checkCore 417540 16 1 1 3 = false := by
   apply checkFirstPrimeRanges <;> decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 8000000 in
 private theorem rejects208770 : checkCore 208770 16 1 1 3 = false := by
   apply checkFirstPrimeRanges <;> decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 8000000 in
 private theorem rejects104385 : checkCore 104385 16 1 1 3 = false := by
   apply checkFirstPrimeRanges <;> decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 8000000 in
 private theorem rejects3340322 : checkCore 3340322 16 1 1 3 = false := by
   apply checkFirstPrimeRanges <;> decide +kernel
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 8000000 in
 private theorem rejects1670161 : checkCore 1670161 16 1 1 3 = false := by
   apply checkFirstPrimeRanges <;> decide +kernel
 

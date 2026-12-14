@@ -2,17 +2,6 @@ import OMAReductions.R_mo_178849_R1
 /- Adapted from the OpenAI proof in openai/math@3344da59991ed94f9ba711217b29c1d760badfa6. -/
 section
 -- OAI.Compat
-theorem ite_eq_left {c : Prop} {h : Decidable c} (hc : c) {α : Sort*} {t e : α} : (ite c t e) = t := if_pos hc
-theorem ite_eq_right {c : Prop} {h : Decidable c} (hc : ¬c) {α : Sort*} {t e : α} : (ite c t e) = e := if_neg hc
-theorem dite_eq_left {c : Prop} {h : Decidable c} (hc : c) {α : Sort*} {t : c → α} {e : ¬c → α} : (dite c t e) = t hc := dif_pos hc
-theorem dite_eq_right {c : Prop} {h : Decidable c} (hc : ¬c) {α : Sort*} {t : c → α} {e : ¬c → α} : (dite c t e) = e hc := dif_neg hc
-theorem Finsupp.mapDomain_apply_of_injective {α β M : Type*} [AddCommMonoid M] {f : α → β} (hf : f.Injective) (x : α →₀ M) (a : α) : Finsupp.mapDomain f x (f a) = x a := Finsupp.mapDomain_apply hf x a
-theorem Measurable.of_eval {α δ : Type*} {X : δ → Type*} [MeasurableSpace α] [∀ a, MeasurableSpace (X a)] {f : α → ∀ a, X a} (hf : ∀ a, Measurable fun c => f c a) : Measurable f := measurable_pi_lambda f hf
-def Set.equivOfEq {α : Type*} {s t : Set α} (h : s = t) : s ≃ t := Equiv.setCongr h
-theorem AffineBasis.setFinite {ι k V P : Type*} [DivisionRing k] [AddCommGroup V] [Module k V] [AddTorsor V P] [FiniteDimensional k V] {s : Set ι} (b : AffineBasis s k P) : s.Finite := b.finite_set
-theorem Isometry.lipschitzWith {α β : Type*} [PseudoEMetricSpace α] [PseudoEMetricSpace β] {f : α → β} (h : Isometry f) : LipschitzWith 1 f := h.lipschitz
-@[simp] theorem SimpleGraph.ncard_neighborSet {V : Type*} (G : SimpleGraph V) (v : V) [Fintype (G.neighborSet v)] : (G.neighborSet v).ncard = G.degree v := by
-  simp [← Set.fintypeCard_eq_ncard, SimpleGraph.card_neighborSet_eq_degree]
 end
 
 section
@@ -21,75 +10,8 @@ namespace OAI
 namespace BassTrace
 open scoped Classical
 noncomputable def classCoefficient {G : Type*} [Group G]
-    (g : G) (a : MonoidAlgebra ℂ G) : ℂ := by
-  classical
-  exact a.coeff.sum fun h z => if IsConj h g then z else 0
-noncomputable def idempotentTraceCoefficient {G : Type*} [Group G]
-    {q : ℕ} (e : Matrix (Fin q) (Fin q) (MonoidAlgebra ℂ G)) (g : G) : ℂ :=
-  classCoefficient g (Matrix.trace e)
-variable {G : Type*} [Group G]
-@[simp] theorem classCoefficient_zero (g : G) :
-    classCoefficient g 0 = 0 := by
-  simp [classCoefficient]
-@[simp] theorem classCoefficient_single (g h : G) (z : ℂ) :
-    classCoefficient g (MonoidAlgebra.single h z) = if IsConj h g then z else 0 := by
-  classical
-  simp [classCoefficient, Finsupp.sum_single_index]
-@[simp] theorem classCoefficient_add (g : G) (a b : MonoidAlgebra ℂ G) :
-    classCoefficient g (a + b) = classCoefficient g a + classCoefficient g b := by
-  classical
-  apply Finsupp.sum_add_index
-  · intro h _
-    simp
-  · intro h _ z w
-    split_ifs <;> simp
-@[simp] theorem classCoefficient_smul (g : G) (z : ℂ) (a : MonoidAlgebra ℂ G) :
-    classCoefficient g (z • a) = z * classCoefficient g a := by
-  classical
-  unfold classCoefficient
-  rw [MonoidAlgebra.coeff_smul, Finsupp.sum_smul_index (fun _ => by simp)]
-  rw [Finsupp.sum, Finsupp.sum, Finset.mul_sum]
-  apply Finset.sum_congr rfl
-  intro h _
-  split_ifs <;> simp
-@[simp] theorem classCoefficient_sum {ι : Type*} (g : G) (s : Finset ι)
-    (f : ι → MonoidAlgebra ℂ G) :
-    classCoefficient g (∑ i ∈ s, f i) = ∑ i ∈ s, classCoefficient g (f i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | @insert a s ha ih => simp [ha, ih]
-theorem classCoefficient_mul_comm (g : G) (a b : MonoidAlgebra ℂ G) :
-    classCoefficient g (a * b) = classCoefficient g (b * a) := by
-  induction a using MonoidAlgebra.induction_on with
-  | of h =>
-      induction b using MonoidAlgebra.induction_on with
-      | of k =>
-          have hconj : IsConj (h * k) (k * h) := by
-            apply isConj_iff.mpr
-            exact ⟨k, by simp [mul_assoc]⟩
-          have hiff : IsConj (h * k) g ↔ IsConj (k * h) g :=
-            ⟨hconj.symm.trans, hconj.trans⟩
-          change classCoefficient g (MonoidAlgebra.single h 1 * MonoidAlgebra.single k 1) =
-            classCoefficient g (MonoidAlgebra.single k 1 * MonoidAlgebra.single h 1)
-          simp only [MonoidAlgebra.single_mul_single, classCoefficient_single, hiff]
-      | add b c hb hc => simp only [mul_add, add_mul, classCoefficient_add, hb, hc]
-      | smul z b hb => simp only [mul_smul_comm, smul_mul_assoc, classCoefficient_smul, hb]
-  | add a c ha hc => simp only [add_mul, mul_add, classCoefficient_add, ha, hc]
-  | smul z a ha => simp only [mul_smul_comm, smul_mul_assoc, classCoefficient_smul, ha]
-theorem classCoefficient_matrix_mul_comm {ι κ : Type*} [Fintype ι] [Fintype κ]
-    (g : G) (a : Matrix ι κ (MonoidAlgebra ℂ G))
-    (b : Matrix κ ι (MonoidAlgebra ℂ G)) :
-    classCoefficient g (Matrix.trace (a * b)) =
-      classCoefficient g (Matrix.trace (b * a)) := by
-  classical
-  simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply, classCoefficient_sum]
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
-  intro i _
-  apply Finset.sum_congr rfl
-  intro j _
-  exact classCoefficient_mul_comm g _ _
+    (g : G) (a : MonoidAlgebra ℂ G) : ℂ :=
+  a.coeff.sum fun h z => if IsConj h g then z else 0
 end BassTrace
 end OAI
 
@@ -101,7 +23,6 @@ namespace OAI
 noncomputable section
 namespace BassTrace
 namespace Chains
-open scoped BigOperators
 variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
   [AddCommGroup N] [Module R N]
 abbrev contraction (α : M →ₗ[R] R) : ExteriorAlgebra R M →ₗ[R] ExteriorAlgebra R M :=
@@ -112,9 +33,6 @@ lemma contraction_square (α : M →ₗ[R] R) (x : ExteriorAlgebra R M) :
 @[simp] lemma contraction_one (α : M →ₗ[R] R) :
     contraction α (1 : ExteriorAlgebra R M) = 0 :=
   CliffordAlgebra.contractLeft_one _ α
-@[simp] lemma contraction_ι (α : M →ₗ[R] R) (v : M) :
-    contraction α (ExteriorAlgebra.ι R v) = algebraMap R _ (α v) :=
-  CliffordAlgebra.contractLeft_ι _ α v
 lemma contraction_ι_mul (α : M →ₗ[R] R) (v : M) (x : ExteriorAlgebra R M) :
     contraction α (ExteriorAlgebra.ι R v * x) =
       α v • x - ExteriorAlgebra.ι R v * contraction α x :=
@@ -200,7 +118,6 @@ lemma boundary_square (x : Algebra Y) : boundary Y (boundary Y x) = 0 :=
   contraction_square _ x
 end Chains
 namespace Oriented
-open scoped BigOperators
 variable {Y A : Type*} [AddCommGroup A] [Module ℂ A]
 abbrev Degree (Y : Type*) (n : ℕ) := ⋀[ℂ]^n (Y →₀ ℂ)
 def wedge (n : ℕ) (v : Fin n → Y) : Degree Y n :=
@@ -273,7 +190,6 @@ lemma span_wedges (n : ℕ) :
   exact ⟨_, (basis_eq_wedge n s).symm⟩
 end Oriented
 namespace ChainHomotopy
-open scoped BigOperators
 open Oriented
 variable {Y : Type*}
 def average (n : ℕ) (v : Fin n → Y) : Y →₀ ℂ :=
@@ -350,7 +266,6 @@ namespace OAI
 noncomputable section
 namespace BassTrace
 namespace ChainHomotopy
-open scoped BigOperators
 open Oriented
 variable {Y Z W : Type*}
 def vertexMap (f : Y → Z) : (Y →₀ ℂ) →ₗ[ℂ] (Z →₀ ℂ) := Finsupp.lmapDomain ℂ ℂ f
@@ -364,25 +279,8 @@ def relabel (n : ℕ) (f : Y → Z) : Degree Y n →ₗ[ℂ] Degree Z n :=
   simp only [relabel, wedge, exteriorPower.map_apply_ιMulti, Function.comp_def,
     vertexMap_single]
 end ChainHomotopy
-namespace Fundamental
-open scoped BigOperators Classical
-variable {V W : Type*} [LinearOrder V] [LinearOrder W]
-end Fundamental
-namespace Sparse
-variable {E : Type*} [AddCommGroup E] [Module ℝ E]
-end Sparse
-namespace Fundamental
-open scoped BigOperators Classical
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [LinearOrder E]
-end Fundamental
-namespace Oriented
-open scoped BigOperators
-variable {Y A : Type*} [AddCommGroup A] [Module ℂ A]
-variable [LinearOrder Y]
-end Oriented
 namespace ChainHomotopy
 section
-open scoped BigOperators
 open Oriented
 variable {Y : Type*}
 variable [LinearOrder Y]
@@ -456,7 +354,6 @@ lemma homotopy_equation (K : Complex Y)
     exact congrArg Subtype.val hz
 end
 section
-open scoped BigOperators
 open Oriented
 variable {Y Z W : Type*}
 lemma vertexMap_average (n : ℕ) (f : Y → Z) (v : Fin n → Y) :
@@ -491,10 +388,6 @@ lemma d_relabel (n : ℕ) (f : Y → Z) (x : Degree Y (n+1)) :
   simp only [d_coe, relabel_coe]
   exact Chains.contraction_map (Chains.augmentation Y) (Chains.augmentation Z)
     (vertexMap f) (augmentation_vertexMap f) x
-@[simp] lemma relabel_id (n : ℕ) : relabel n (id : Y → Y) = LinearMap.id := by
-  apply linearMap_ext_wedge
-  intro v
-  simp only [relabel_wedge, Function.id_comp, LinearMap.id_apply]
 lemma coneLift_natural [LinearOrder Z] {n : ℕ}
     (r : Degree Y n →ₗ[ℂ] Degree Y n) (s : Degree Z n →ₗ[ℂ] Degree Z n)
     (f : Y → Z) (hf : ∀ x, relabel n f (r x) = s (relabel n f x)) (x : Degree Y n) :
@@ -519,7 +412,6 @@ lemma homotopy_natural [LinearOrder Z]
     simp only [LinearMap.sub_apply, LinearMap.id_apply, LinearMap.comp_apply,
       map_sub, hf, ih, d_relabel]
 end
-open scoped BigOperators
 open Oriented
 variable {Y H : Type*} [LinearOrder Y] [Monoid H] [MulAction H Y]
 def Complex.IsInvariant (K : Complex Y) : Prop :=
@@ -582,7 +474,6 @@ namespace OAI
 noncomputable section
 namespace BassTrace
 namespace ChainHomotopy
-open scoped BigOperators
 open Oriented
 variable {Y H : Type*} [LinearOrder Y]
 lemma tuple_image_perm {n : ℕ} (v : Fin n → Y) (σ : Equiv.Perm (Fin n)) :
@@ -600,10 +491,10 @@ def Complex.projectionValues (K : Complex Y) (n : ℕ) : AltFunction Y n (K.chai
   · intro v σ
     have he := tuple_image_perm v σ
     by_cases hv : Finset.univ.image v ∈ K.faces
-    · simp only [he, dite_eq_left hv]
+    · simp only [he, dif_pos hv]
       apply Subtype.ext
       exact wedge_perm n v σ
-    · simp only [he, dite_eq_right hv, smul_zero]
+    · simp only [he, dif_neg hv, smul_zero]
   · intro v hv
     split_ifs
     · apply Subtype.ext
@@ -625,7 +516,7 @@ lemma Complex.projection_self (K : Complex Y) (n : ℕ) {x : Degree Y n}
   induction hx using Submodule.span_induction with
   | mem x hx =>
     obtain ⟨v, hv, rfl⟩ := hx
-    rw [K.projection_wedge, ite_eq_left hv]
+    rw [K.projection_wedge, if_pos hv]
   | zero => simp only [map_zero, Submodule.coe_zero]
   | add x y _ _ hx hy => simp only [map_add, Submodule.coe_add, hx, hy]
   | smul a x _ hx => simp only [map_smul, Submodule.coe_smul, hx]
@@ -661,8 +552,8 @@ lemma Complex.projection_relabel (K : Complex Y) (hK : K.IsInvariant (H := H))
       rw [← Finset.image_image]
       exact K.image_mem_iff hK h _
     by_cases hv : Finset.univ.image v ∈ K.faces
-    · rw [ite_eq_left (he.mpr hv), ite_eq_left hv, relabel_wedge]
-    · rw [ite_eq_right (mt he.mp hv), ite_eq_right hv, map_zero]
+    · rw [if_pos (he.mpr hv), if_pos hv, relabel_wedge]
+    · rw [if_neg (mt he.mp hv), if_neg hv, map_zero]
   exact LinearMap.congr_fun he x
 lemma source_coinvariant_comparison (K : Complex Y) (hK : K.IsInvariant (H := H))
     (F : ∀ n, K.chains n →ₗ[ℂ] Degree Y n)
@@ -706,11 +597,6 @@ lemma source_coinvariant_comparison (K : Complex Y) (hK : K.IsInvariant (H := H)
   rw [hGK] at he
   exact he
 end ChainHomotopy
-namespace BarycentricChains
-open scoped BigOperators
-open Oriented ChainHomotopy
-variable {V Y : Type*} [LinearOrder V]
-end BarycentricChains
 end BassTrace
 end
 end OAI
@@ -723,11 +609,6 @@ namespace OAI
 noncomputable section
 namespace BassTrace
 namespace Sparse
-section
-open Set Finset MeasureTheory
-open scoped BassTrace.Sparse ENNReal Classical
-variable {Y Z : Type*} [DecidableEq Y] [DecidableEq Z]
-end
 open Finset Set
 open scoped Pointwise Classical
 variable {H Y : Type*} [Group H] [MulAction H Y] [DecidableEq Y]
@@ -739,22 +620,6 @@ lemma smul_finset_eq_map (h : H) (s : Finset Y) :
   simp only [Finset.mem_smul_finset,Finset.mem_map]
   rfl
 end Sparse
-namespace Sparse.OrbitAreas
-section
-open scoped BigOperators Pointwise ENNReal
-variable {H T : Type*} [Group H] [MulAction H T]
-end
-section
-open MeasureTheory Set
-open scoped ENNReal
-variable {H T X : Type*} [Group H] [MulAction H T] [MulAction H X]
-  [Countable H] [Countable T] [MeasurableSpace X]
-end
-open Set Finset MeasureTheory
-open scoped Pointwise ENNReal Classical
-variable {H T : Type*} [Group H] [MulAction H T]
-variable [Finite (MulAction.orbitRel.Quotient H T)]
-end Sparse.OrbitAreas
 end BassTrace
 end
 end OAI
@@ -771,36 +636,6 @@ open Finset MeasureTheory intervalIntegral
 namespace Sparse
 def volumeThreshold (D : ℕ) : ℕ := (4 * D ^ 3 + D + 3) ^ 2
 end Sparse
-namespace Sparse.GraphGeometry
-open Set Finset MeasureTheory
-open scoped BassTrace.Sparse Classical ENNReal
-variable {H Y X : Type*} [Group H] [MulAction H Y] [DecidableEq Y]
-  [TopologicalSpace X] [MulAction H X] [MeasurableSpace X]
-variable {K : PreAbstractSimplicialComplex Y} {n : ℕ}
-variable (Γ : SimpleGraph Y) [Γ.LocallyFinite] (hΓ : Γ.Connected)
-variable (hn : 0<n)
-variable (hK : ∀ s∈K.faces,∃ σ∈K.faces,s⊆σ ∧ σ.card=n+1 ∧
-  (Γ.induce (σ : Set Y)).Connected)
-end Sparse.GraphGeometry
-namespace Sparse
-open Set MeasureTheory
-open scoped ENNReal
-end Sparse
-namespace Sparse.GraphGeometry
-open Set Finset MeasureTheory
-open scoped BassTrace.Sparse Classical ENNReal
-variable {H Y X : Type*} [Group H] [MulAction H Y] [DecidableEq Y] [Countable Y]
-  [Countable H] [IsCancelSMul H Y]
-  [TopologicalSpace X] [CompactSpace X] [MulAction H X] [ContinuousConstSMul H X]
-  [MeasurableSpace X] [BorelSpace X]
-variable {K : PreAbstractSimplicialComplex Y} {n : ℕ}
-variable [hact : Fact (∀ (h : H) s,s∈K.faces → s.map (MulAction.toPerm h).toEmbedding∈K.faces)]
-variable (Γ : SimpleGraph Y) [Γ.LocallyFinite] (hΓ : Γ.Connected)
-variable (hΓaut : ∀ (h : H) u v,Γ.Adj (h•u) (h•v) ↔ Γ.Adj u v)
-variable (hn : 0<n)
-variable (hK : ∀ s∈K.faces,∃ σ∈K.faces,s⊆σ ∧ σ.card=n+1 ∧
-  (Γ.induce (σ : Set Y)).Connected)
-end Sparse.GraphGeometry
 end BassTrace
 end
 end OAI
@@ -814,7 +649,6 @@ noncomputable section
 open Set MeasureTheory
 open Finset MeasureTheory intervalIntegral
 namespace BassTrace.Paths
-open scoped BigOperators
 section
 variable {G ι : Type*} [Group G] [Fintype ι]
 abbrev GroupMatrix := Matrix ι ι (MonoidAlgebra ℂ G)
@@ -861,10 +695,6 @@ lemma coefficient_mul (e f : GroupMatrix (G := G) (ι := ι)) (t : G) :
   rw [Finsupp.notMem_support_iff.mp hs, zero_mul]
 def kernel (e : GroupMatrix (G := G) (ι := ι)) (h k : G) : ScalarMatrix (ι := ι) :=
   coefficient e (h⁻¹*k)
-omit [Fintype ι] in
-lemma kernel_left_invariant (e : GroupMatrix (G := G) (ι := ι)) (c h k : G) :
-    kernel e (c*h) (c*k) = kernel e h k := by
-  simp [kernel, mul_assoc]
 lemma kernel_row_finite (e : GroupMatrix (G := G) (ι := ι)) (h : G) :
     Function.HasFiniteSupport (kernel e h) := by
   classical
@@ -1100,7 +930,6 @@ noncomputable section
 open Set MeasureTheory
 open Finset MeasureTheory intervalIntegral
 namespace BassTrace.Paths
-open scoped BigOperators
 section
 lemma mapDomain_apply_of_fibre {A B C M : Type*} [AddCommMonoid M]
     (v : A →₀ M) (d : A → B) (b : B) (j : C → A)
@@ -1278,7 +1107,7 @@ lemma pathVector_twist (e : GroupMatrix (G := G) (ι := ι)) (g : G) (n : ℕ) :
     (pathVector e g n).mapDomain (orbitTwist g n) = pathVector e g n := by
   ext q
   obtain ⟨p,rfl⟩ := orbitTwist_surjective g n q
-  rw [Finsupp.mapDomain_apply_of_injective (orbitTwist_injective g n)]
+  rw [Finsupp.mapDomain_apply (orbitTwist_injective g n)]
   exact (orbitWeight_twist e g n p).symm
 omit [Fintype ι] in
 lemma delete_twist_tuple (g : G) (n : ℕ) (h : Fin (n+2) → G) (i : Fin (n+1)) :
@@ -1336,7 +1165,6 @@ open Set MeasureTheory
 open Finset MeasureTheory intervalIntegral
 namespace BassTrace.Detector
 section
-open scoped BigOperators
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
 lemma ι_mul_ι_neg (u v : M) :
     ExteriorAlgebra.ι R u * ExteriorAlgebra.ι R v =
@@ -1384,7 +1212,6 @@ lemma gauge_invariance (u v : M) {b : ExteriorAlgebra R M}
     simp only [mul_assoc] at hz ⊢
     rw [hz, add_zero]
 end
-open scoped BigOperators
 section
 variable {I : Type*} [Fintype I]
 abbrev CoordinateSpace (I : Type*) := I →₀ ℂ
@@ -1653,7 +1480,6 @@ namespace BassTrace
 open Set MeasureTheory
 open Finset MeasureTheory intervalIntegral
 namespace Detector
-open scoped BigOperators
 lemma rawTwoForm_map {I J : Type*} [Fintype I] (f : I → J) (B : I → I → ℂ) :
     ExteriorAlgebra.map (coordinateMap f) (rawTwoForm B) =
       ∑ i, ∑ j, B i j • (ExteriorAlgebra.ι ℂ (coordinate (f i)) *
@@ -1728,14 +1554,12 @@ lemma detector_pfaffian_sum (m : ℕ)
   rfl
 end Detector
 namespace Oriented
-open scoped BigOperators
 variable {Y A : Type*} [AddCommGroup A] [Module ℂ A]
 instance {n : ℕ} : CoeFun (AltFunction Y n A) (fun _ => (Fin n → Y) → A) :=
   ⟨AltFunction.toFun⟩
 variable [LinearOrder Y]
 end Oriented
 namespace Detector
-open scoped BigOperators
 lemma scalar_alt_zero {Y : Type*} {n : ℕ} (f : (Fin n → Y) → ℂ)
     (hf : ∀ v (σ : Equiv.Perm (Fin n)), f (v ∘ σ) = σ.sign • f v)
     (v : Fin n → Y) (hv : ¬ Function.Injective v) : f v = 0 := by
@@ -1765,7 +1589,6 @@ def detectorAlt {Y : Type*} (m : ℕ) (β : Y → Y → ℂ) :
   perm v σ := detector_perm m (fun i j => β (v i) (v j)) σ
   zero v hv := scalar_alt_zero (fun w => detector m (fun i j => β (w i) (w j)))
     (fun w σ => detector_perm m (fun i j => β (w i) (w j)) σ) v hv
-open scoped BigOperators
 open Oriented ChainHomotopy
 variable {Y : Type*} [LinearOrder Y]
 def cocycle (m : ℕ) (β : Y → Y → ℂ) : Degree Y (2*m+1) →ₗ[ℂ] ℂ :=
@@ -1897,7 +1720,6 @@ theorem exists_beta (g : G) (hg : ¬ IsOfFinOrder g) :
 end RelativeExponents
 namespace Detector
 section
-open scoped BigOperators
 open Oriented ChainHomotopy
 variable {G : Type*} [Group G]
 def Vertex (g : G) := Quotient (QuotientGroup.rightRel (Subgroup.zpowers g))
@@ -2036,7 +1858,6 @@ lemma cosetCocycle_invariant (g : G) (m : ℕ) (β : G → G → ℂ)
     exact detector_section_invariant g β hc hl m c v
   exact LinearMap.congr_fun he x
 end
-open scoped BigOperators
 lemma square_decomposable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
     (u v : M) :
     (ExteriorAlgebra.ι R u * ExteriorAlgebra.ι R v) *
@@ -2152,7 +1973,6 @@ namespace BassTrace
 open Set MeasureTheory
 open Finset MeasureTheory intervalIntegral
 namespace Detector
-open scoped BigOperators
 variable {G : Type*} [Group G]
 def twistedRotation (g : G) (n : ℕ) (h : Fin (n+1) → G) (i : Fin (n+1)) : G :=
   g ^ (if i = Fin.last n then (1 : ℤ) else 0) * h (finRotate (n+1) i)
@@ -2204,7 +2024,6 @@ lemma twisted_pfaffian (g : G) (β : G → G → ℂ)
   exact congrArg (fun z => z + _) (rotation_pfaffian m (fun i j => β (h i) (h j)))
 end Detector
 namespace Paths
-open scoped BigOperators
 def weightedSum {A : Type*} (v : A →₀ ℂ) (f : A → ℂ) : ℂ :=
   v.sum fun a z => z*f a
 lemma weightedSum_congr {A : Type*} (v : A →₀ ℂ) {f g : A → ℂ}
@@ -2241,7 +2060,6 @@ lemma weightedSum_deleteEntry (e : GroupMatrix (G := G) (ι := ι)) (he : e*e=e)
   rw [← weightedSum_mapDomain,pathVector_deleteEntry e he]
 end Paths
 namespace Detector
-open scoped BigOperators
 open BassTrace.Paths
 section
 variable {G : Type*} [Group G]
@@ -2386,7 +2204,6 @@ open Set MeasureTheory
 open Finset MeasureTheory intervalIntegral
 namespace BassTrace.PathChains
 section
-open scoped BigOperators
 open Oriented ChainHomotopy Paths Detector
 variable {G : Type*} [Group G]
 def relations (g : G) (n : ℕ) : Submodule ℂ (Degree (Vertex g) n) :=
@@ -2474,7 +2291,6 @@ lemma pathChain_odd (e : GroupMatrix (G := G) (ι := ι)) (g : G) (m : ℕ) :
     exact eq_neg_iff_add_eq_zero.mp ht
   exact (smul_eq_zero.mp hz).resolve_left (by norm_num)
 end
-open scoped BigOperators
 open Oriented ChainHomotopy Paths Detector
 variable {G : Type*} [Group G]
 lemma pathProjection_boundary (g : G) (n : ℕ) (q : Orbit g (n+1)) :
@@ -2550,15 +2366,12 @@ open Finset MeasureTheory intervalIntegral
 namespace BassTrace.Detector
 section
 variable {G : Type*} [Group G]
-lemma SubtypeCentralizer_commutes (g : G) (c : Subgroup.centralizer ({g} : Set G)) :
-    Commute g (c : G) := (Subgroup.mem_centralizer_singleton_iff.mp c.property).symm
 abbrev Centralizer (g : G) := Subgroup.centralizer ({g} : Set G)
 def generator (g : G) : Centralizer g :=
   ⟨g, Subgroup.mem_centralizer_singleton_iff.mpr rfl⟩
-@[simp] lemma generator_coe (g : G) : (generator g : G) = g := rfl
 lemma generator_commutes (g : G) (c : Centralizer g) : Commute (generator g) c := by
   apply Subtype.ext
-  exact (SubtypeCentralizer_commutes g c).eq
+  exact (RelativeExponents.centralizer_commutes g c).eq
 def cyclic (g : G) : Subgroup (Centralizer g) := Subgroup.zpowers (generator g)
 instance cyclic_normal (g : G) : (cyclic g).Normal where
   conj_mem a ha c := by
@@ -2589,8 +2402,6 @@ def quotientPerm (g : G) : ActingGroup g →* Equiv.Perm (Vertex g) :=
   QuotientGroup.lift (cyclic g) (centralizerPerm g) (cyclic_le_ker g)
 instance vertexAction (g : G) : MulAction (ActingGroup g) (Vertex g) :=
   MulAction.compHom (Vertex g) (quotientPerm g)
-@[simp] lemma quotient_smul_project (g : G) (c : Centralizer g) (h : G) :
-    (QuotientGroup.mk c : ActingGroup g) • project g h = project g (c*h) := rfl
 lemma vertex_action_free (g : G) (a : ActingGroup g) (y : Vertex g)
     (ha : a • y = y) : a = 1 := by
   induction a using Quotient.inductionOn with | _ c =>
@@ -2658,15 +2469,10 @@ lemma supportGraph_smul (g : G) (S : Finset G) (hS : ∀ s ∈ S, s⁻¹ ∈ S)
     exact ⟨hne,s,hs,(MulAction.injective a) (by change a • rightMul g s y = a • z; rw [smul_rightMul]; exact he)⟩
   · rintro ⟨hne,s,hs,he⟩
     exact ⟨hne,s,hs,by rw [← smul_rightMul,he]⟩
-lemma supportGraph_finite_neighbors (g : G) (S : Finset G) (hS : ∀ s ∈ S, s⁻¹ ∈ S)
-    (y : Vertex g) : ((supportGraph g S hS).neighborSet y).Finite := by
-  classical
-  apply (S.image (fun s => rightMul g s y)).finite_toSet.subset
-  rintro z ⟨_,s,hs,rfl⟩
-  exact Finset.mem_image_of_mem _ hs
 scoped instance supportGraphLocallyFinite (g : G) (S : Finset G)
     (hS : ∀ s ∈ S, s⁻¹ ∈ S) : (supportGraph g S hS).LocallyFinite :=
-  fun y => (supportGraph_finite_neighbors g S hS y).fintype
+  fun y => by classical exact ((S.image (rightMul g · y)).finite_toSet.subset
+    (by rintro _ ⟨_,s,hs,rfl⟩; exact Finset.mem_image_of_mem _ hs)).fintype
 open scoped BassTrace.Detector
 lemma supportGraph_degree_le (g : G) (S : Finset G) (hS : ∀ s ∈ S, s⁻¹ ∈ S)
     (y : Vertex g) : (supportGraph g S hS).degree y ≤ S.card := by
@@ -2721,21 +2527,6 @@ namespace OAI
 open Set MeasureTheory
 open Finset MeasureTheory intervalIntegral
 noncomputable section
-namespace BassTrace.FreeParameter
-open Set MeasureTheory
-open scoped Pointwise
-universe u v
-variable {H : Type u} [Group H] (S : Subgroup H)
-variable {C : Type v} [Group C] (χ : S →* C)
-section Probability
-variable [Fintype C] [MeasurableSpace C] [MeasurableSingletonClass C]
-end Probability
-namespace Character
-end Character
-variable (H)
-instance quotientCountable [Countable H] (S : Subgroup H) : Countable (H ⧸ S) :=
-  (QuotientGroup.mk_surjective (s := S)).countable
-end BassTrace.FreeParameter
 end
 end OAI
 
@@ -2749,7 +2540,7 @@ open Finset MeasureTheory intervalIntegral
 noncomputable section
 namespace BassTrace
 section
-open scoped Classical BigOperators
+open scoped Classical
 variable {G : Type*} [Group G]
 omit [Group G] in
 lemma trace_coeff {ι : Type*} [Fintype ι] (e : Paths.GroupMatrix (G := G) (ι := ι)) (s : G) :
@@ -2789,7 +2580,7 @@ lemma sum_conjugacy_invariant_zero (a : MonoidAlgebra ℂ G) (P : G→Prop)
       intro i _
       simp only [ConjClasses.mk_eq_mk_iff_isConj]
       by_cases hc : IsConj i h
-      · simp only [hc,ite_eq_left,(hinv i h hc).mpr hp]
+      · simp only [hc,if_pos,(hinv i h hc).mpr hp]
       · simp only [hc,ite_false]
     rw [he,hz h hp]
   · apply Finset.sum_eq_zero
@@ -2797,7 +2588,7 @@ lemma sum_conjugacy_invariant_zero (a : MonoidAlgebra ℂ G) (P : G→Prop)
     have hc := ConjClasses.mk_eq_mk_iff_isConj.mp (Finset.mem_filter.mp hi).2
     simp only [(hinv i h hc).not.mpr hp,ite_false]
 end
-open scoped Classical BigOperators
+open scoped Classical
 variable {G : Type*} [Group G] {ι : Type*} [Fintype ι]
 lemma exists_symmetric_generators [Group.FG G] (e : Paths.GroupMatrix (G := G) (ι := ι)) :
     ∃S : Finset G,(∀s∈S,s⁻¹∈S) ∧ Subgroup.closure (S : Set G)=⊤ ∧ Paths.support e⊆S := by
@@ -2911,18 +2702,6 @@ lemma generatedComplex_pure (T : Finset (Finset Y)) (n : ℕ) (Γ : SimpleGraph 
   refine ⟨h•t,⟨hne.mono hst,h,t,ht,subset_rfl⟩,hst,?_,connected_smul Γ ha h t (hT t ht).2⟩
   simpa only [Finset.card_smul_finset] using (hT t ht).1
 end
-section
-open Set Finset
-open scoped BassTrace.Sparse Classical
-variable {Y : Type*}
-variable {H X : Type*} [Group H] [MulAction H Y] [DecidableEq Y]
-  [TopologicalSpace X] [MulAction H X]
-variable {K : PreAbstractSimplicialComplex Y} {n : ℕ} {R : ℝ}
-variable (Γ : SimpleGraph Y) [Γ.LocallyFinite] (hΓ : Γ.Connected)
-variable (hK : ∀ s∈K.faces,∃ σ∈K.faces,s⊆σ ∧ σ.card=n+1 ∧
-  (Γ.induce (σ : Set Y)).Connected)
-variable (hn : 0<n) (hR : 0≤R)
-end
 open Set Finset
 open scoped BassTrace.Sparse Classical
 variable {H Y X : Type*} [Group H] [MulAction H Y] [DecidableEq Y]
@@ -2933,18 +2712,6 @@ variable (hK : ∀ s∈K.faces,∃ σ∈K.faces,s⊆σ ∧ σ.card=n+1 ∧
   (Γ.induce (σ : Set Y)).Connected)
 variable (hn : 0<n) (hR : 0≤R) (y₀ : Y)
 end BassTrace.Sparse
-namespace BassTrace.SubdivisionChains
-section
-open Set Finset
-open scoped BassTrace.Sparse Classical
-variable {Y : Type*} [LinearOrder Y] [LinearOrder (Y →₀ ℝ)]
-variable {K : PreAbstractSimplicialComplex Y}
-end
-open Set Finset
-open scoped BassTrace.Sparse Classical
-variable {Y : Type*} [LinearOrder Y] [LinearOrder (Y →₀ ℝ)]
-variable {K : PreAbstractSimplicialComplex Y}
-end BassTrace.SubdivisionChains
 end
 end OAI
 
@@ -2956,15 +2723,10 @@ namespace OAI
 open Set MeasureTheory
 open Finset MeasureTheory intervalIntegral
 noncomputable section
-namespace BassTrace.BarycentricChains
-open scoped BigOperators
-open Oriented ChainHomotopy
-variable {V W Y Z : Type*} [LinearOrder V] [LinearOrder W] [LinearOrder Y]
-end BassTrace.BarycentricChains
 namespace BassTrace.Sparse
 open Set Finset MeasureTheory
 open scoped BassTrace.Sparse Classical
-open Oriented ChainHomotopy Fundamental BarycentricChains SubdivisionChains
+open Oriented ChainHomotopy
 variable {H Y X : Type*} [Group H] [MulAction H Y] [LinearOrder Y]
   [LinearOrder (Y →₀ ℝ)] [TopologicalSpace X] [MulAction H X]
 variable {K : PreAbstractSimplicialComplex Y} {n : ℕ} {R : ℝ}
@@ -2985,7 +2747,7 @@ def augmentedComplex (K : PreAbstractSimplicialComplex Y) : ChainHomotopy.Comple
 end BassTrace.Sparse
 namespace BassTrace.PathChains
 section
-open Set Finset Oriented ChainHomotopy Paths Detector Sparse BarycentricChains
+open Set Finset Oriented ChainHomotopy Paths Detector Sparse
 open scoped Classical Pointwise BassTrace.Detector
 variable {G : Type*} [Group G] {ι : Type*} [Fintype ι]
 lemma tuple_connected {Y : Type*} (Γ : SimpleGraph Y) (n : ℕ) (v : Fin (n+1) → Y)
@@ -3082,7 +2844,7 @@ lemma liftPath_mem (e : GroupMatrix (G := G) (ι := ι)) (g : G) (n : ℕ) [Line
   · simp only [wedge_eq_zero_of_not_injective _ hi,smul_zero]
     exact Submodule.zero_mem _
 end
-open Oriented ChainHomotopy Paths Detector Sparse BarycentricChains
+open Oriented ChainHomotopy Paths Detector Sparse
 open scoped Classical BassTrace.Detector
 variable {G : Type*} [Group G]
 lemma projection_path_relations (g : G) [LinearOrder (Vertex g)]
@@ -3112,11 +2874,9 @@ lemma internal_path_cycle {ι : Type*} [Fintype ι]
       (augmentedComplex (pathSupport e g (2*(m+1)))).chains (2*(m+1)))∈
       (augmentedComplex (pathSupport e g (2*(m+1)))).relations hInv (2*(m+1)) := by
   let K := augmentedComplex (pathSupport e g (2*(m+1)))
-  have hcycle : quotientD g (2*(m+1)) (pathChain e g (2*(m+1)))=0 := by
-    first | exact pathChain_even_cycle e he g m | (convert pathChain_even_cycle e he g m using 1; rfl)
   have hz : quotientMap g (2*(m+1)) (d (2*(m+1)) (liftPath e g (2*(m+1))))=0 := by
     rw [←quotientD_mk,liftPath_quotient]
-    exact hcycle
+    exact pathChain_even_cycle e he g m
   have hx := (Submodule.Quotient.mk_eq_zero _).mp hz
   have hp := projection_path_relations g K hInv (2*(m+1)) _ hx
   have hm := K.d_mem (2*(m+1)) (liftPath_mem e g _)
@@ -3135,51 +2895,6 @@ namespace OAI
 open Set MeasureTheory
 open Finset MeasureTheory intervalIntegral
 noncomputable section
-namespace BassTrace.Sparse
-section
-open Set Finset MeasureTheory
-open scoped BassTrace.Sparse Classical
-open Oriented ChainHomotopy Fundamental BarycentricChains SubdivisionChains
-variable {H Y X : Type*} [Group H] [MulAction H Y] [LinearOrder Y]
-  [LinearOrder (Y →₀ ℝ)] [TopologicalSpace X] [MulAction H X]
-variable {K : PreAbstractSimplicialComplex Y} {n : ℕ} {R : ℝ}
-variable (Γ : SimpleGraph Y) [Γ.LocallyFinite] (hΓ : Γ.Connected)
-variable (hK : ∀ s∈K.faces,∃ σ∈K.faces,s⊆σ ∧ σ.card=n+1 ∧
-  (Γ.induce (σ : Set Y)).Connected)
-variable (hn : 0<n) (hR : 0≤R) (y₀ : Y)
-end
-open Set Finset MeasureTheory
-open scoped BassTrace.Sparse Classical
-open Oriented ChainHomotopy Fundamental BarycentricChains SubdivisionChains
-variable {H Y X : Type*} [Group H] [MulAction H Y] [LinearOrder Y]
-  [LinearOrder (Y →₀ ℝ)] [TopologicalSpace X] [MulAction H X]
-  [CompactSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
-variable {K : PreAbstractSimplicialComplex Y} {n : ℕ} {R : ℝ}
-variable (Γ : SimpleGraph Y) [Γ.LocallyFinite] (hΓ : Γ.Connected)
-variable (hK : ∀ s∈K.faces,∃ σ∈K.faces,s⊆σ ∧ σ.card=n+1 ∧
-  (Γ.induce (σ : Set Y)).Connected)
-variable (hn : 0<n) (hR : 0≤R) (y₀ : Y)
-variable (μ : Measure X) [IsProbabilityMeasure μ]
-end BassTrace.Sparse
-namespace BassTrace.BarycentricChains
-open Set Finset
-open scoped Classical
-open Oriented ChainHomotopy
-end BassTrace.BarycentricChains
-namespace BassTrace.Sparse
-open Set Finset MeasureTheory
-open scoped BassTrace.Sparse Classical
-open Oriented ChainHomotopy Fundamental BarycentricChains SubdivisionChains GraphGeometry
-variable {H Y X : Type*} [Group H] [MulAction H Y] [LinearOrder Y]
-  [LinearOrder (Y →₀ ℝ)] [TopologicalSpace X] [MulAction H X]
-  [CompactSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
-variable {K : PreAbstractSimplicialComplex Y} {n : ℕ} {R : ℝ}
-variable (Γ : SimpleGraph Y) [Γ.LocallyFinite] (hΓ : Γ.Connected)
-variable (hK : ∀ s∈K.faces,∃ σ∈K.faces,s⊆σ ∧ σ.card=n+1 ∧
-  (Γ.induce (σ : Set Y)).Connected)
-variable (hn : 0<n) (hR : 0≤R) (y₀ : Y)
-variable (μ : Measure X) [IsProbabilityMeasure μ]
-end BassTrace.Sparse
 namespace BassTrace.Sparse.GraphGeometry
 section
 open Set Finset MeasureTheory
@@ -3215,105 +2930,9 @@ end OAI
 end
 
 section
--- OAI.RingTheory.BassTrace.Definitions
-namespace OAI
-noncomputable section
-namespace BassTrace
-open scoped Classical
-namespace K0
-open scoped Classical BigOperators
-section
-variable {R : Type*} [Ring R]
-variable {G : Type*} [_root_.Group G]
-end
-variable {G : Type*} [_root_.Group G]
-def classTrace (a : MonoidAlgebra ℂ G) : ConjClasses G →₀ ℂ :=
-  Finsupp.mapDomain ConjClasses.mk a.coeff
-end K0
-namespace RightProjective
-open scoped Classical BigOperators
-open MulOpposite
-section
-variable {R : Type*} [Ring R]
-variable {M N : Type*} [AddCommGroup M] [Module Rᵐᵒᵖ M]
-  [AddCommGroup N] [Module Rᵐᵒᵖ N]
-end
-open scoped Classical
-universe u v
-variable {R : Type u} [Ring R]
-variable {G : Type u} [_root_.Group G]
-end RightProjective
-end BassTrace
-end
-end OAI
-
-end
-
-section
--- OAI.RingTheory.BassTrace.MatrixK0
-namespace OAI
-open Set MeasureTheory
-open Finset MeasureTheory intervalIntegral
-noncomputable section
-namespace BassTrace.K0
-section
-open scoped Classical BigOperators
-variable {R : Type*} [Ring R]
-variable {G : Type*} [_root_.Group G]
-end
-section
-open scoped Classical BigOperators
-variable {G : Type*} [_root_.Group G]
-lemma classTrace_apply (a : MonoidAlgebra ℂ G) (g : G) :
-    classTrace a (ConjClasses.mk g)=classCoefficient g a := by
-  unfold classTrace classCoefficient
-  simp only [Finsupp.mapDomain,Finsupp.sum_apply,Finsupp.single_apply,
-    ConjClasses.mk_eq_mk_iff_isConj]
-end
-open scoped Classical
-end BassTrace.K0
-end
-end OAI
-
-end
-
-section
--- OAI.RingTheory.BassTrace.TraceRank
-namespace OAI
-open scoped Classical BigOperators
-noncomputable section
-namespace TorsionFreeBass
-def TorsionFree (G : Type*) [Group G] : Prop := ∀ g : G, IsOfFinOrder g → g = 1
-variable {G : Type*} [Group G]
-def augmentation : MonoidAlgebra ℂ G →+* ℂ :=
-  (MonoidAlgebra.lift ℂ ℂ G (1 : G →* ℂ)).toRingHom
-lemma augmentation_apply (a : MonoidAlgebra ℂ G) :
-    augmentation a = a.coeff.sum (fun _ z => z) := by
-  simp [augmentation, MonoidAlgebra.lift_apply]
-def canonicalTrace (a : MonoidAlgebra ℂ G) : ℂ := a.coeff 1
-def matrixTrace {q : ℕ} (e : Matrix (Fin q) (Fin q) (MonoidAlgebra ℂ G)) : ℂ :=
-  ∑ i, canonicalTrace (e i i)
-lemma canonicalTrace_eq_classCoefficient (a : MonoidAlgebra ℂ G) :
-    canonicalTrace a = BassTrace.classCoefficient 1 a := by
-  simp [canonicalTrace, BassTrace.classCoefficient]
-lemma matrixTrace_eq_classCoefficient {q : ℕ}
-    (e : Matrix (Fin q) (Fin q) (MonoidAlgebra ℂ G)) :
-    matrixTrace e = BassTrace.classCoefficient 1 (Matrix.trace e) := by
-  simp [matrixTrace, Matrix.trace, Matrix.diag, canonicalTrace_eq_classCoefficient]
-lemma classTrace_sum (a : MonoidAlgebra ℂ G) :
-    (BassTrace.K0.classTrace a).sum (fun _ z => z) = augmentation a := by
-  rw [augmentation_apply]
-  simp [BassTrace.K0.classTrace, Finsupp.sum_mapDomain_index]
-end TorsionFreeBass
-end
-end OAI
-
-end
-
-section
 -- OAI.RingTheory.BassTrace.RegularRepresentation
 namespace OAI
-open scoped Classical BigOperators ComplexInnerProductSpace
+open scoped Classical ComplexInnerProductSpace
 noncomputable section
 namespace TorsionFreeBass.Regular
 abbrev Hilbert (G : Type*) := lp (fun _ : G => ℂ) 2
@@ -3330,8 +2949,6 @@ def permute {X : Type*} (s : Equiv.Perm X) : Hilbert X ≃ₗᵢ[ℂ] Hilbert X 
     rw [lp.norm_eq_tsum_rpow (by norm_num), lp.norm_eq_tsum_rpow (by norm_num)]
     congr 1
     exact s.symm.tsum_eq (fun i => ‖x i‖ ^ (2 : ENNReal).toReal)
-@[simp] lemma permute_apply {X : Type*} (s : Equiv.Perm X) (x : Hilbert X) (i : X) :
-    permute s x i = x (s.symm i) := rfl
 variable {G : Type*} [Group G]
 def leftShift (g : G) : Hilbert G ≃ₗᵢ[ℂ] Hilbert G := permute (Equiv.mulLeft g)
 def rightShift (g : G) : Hilbert G ≃ₗᵢ[ℂ] Hilbert G := permute (Equiv.mulRight g)
@@ -3397,7 +3014,7 @@ lemma trace_commute (a : MonoidAlgebra ℂ G) (T : Hilbert G →L[ℂ] Hilbert G
   simp only [lp.coeFn_sum, Finset.sum_apply, lp.coeFn_smul, Pi.smul_apply, heq]
 end TorsionFreeBass.Regular
 end
-open scoped Classical BigOperators ComplexInnerProductSpace
+open scoped Classical ComplexInnerProductSpace
 noncomputable section
 namespace TorsionFreeBass.Regular
 variable {G : Type*} [Group G]
@@ -3470,24 +3087,7 @@ section
 -- Public
 open scoped Pointwise Classical
 namespace Width
-def H1 : Prop :=
-  ∀ (H Y : Type) [Group H] [Countable H] [Countable Y] [LinearOrder Y]
-    [MulAction H Y] [IsCancelSMul H Y] (_ : Y) (G : SimpleGraph Y) [G.LocallyFinite],
-  G.Connected → (∀ (h : H) u v, G.Adj (h•u) (h•v) ↔ G.Adj u v) →
-  ∀ (D n : ℕ), 2≤D → (∀ y, Fintype.card (G.neighborSet y)≤D) →
-  (4*D^3+D+3)^2≤n → ∀ T : Finset (Finset Y),
-  (∀ t∈T, t.card=n+1 ∧ (G.induce (t : Set Y)).Connected) →
-  let E := fun k => ⋀[ℂ]^k (Y →₀ ℂ)
-  let w := fun k (v : Fin k → Y) => exteriorPower.ιMulti ℂ k (fun i => Finsupp.single (v i) (1:ℂ))
-  let S := fun k => Submodule.span ℂ {x | ∃ v : Fin k → Y,
-    (Finset.univ.image v ∈ insert ∅ {s : Finset Y | s.Nonempty ∧ ∃ h : H, ∃ t∈T,s⊆h•t}) ∧ w k v=x}
-  let a := fun k (h : H) => exteriorPower.map k (Finsupp.lmapDomain ℂ ℂ (fun y : Y => h•y))
-  ∀ (d : ∀ k, E (k+1) →ₗ[ℂ] E k),
-  (∀ k v, d k (w (k+1) v)=∑ i : Fin (k+1), (-1:ℂ)^i.val • w k (v ∘ i.succAbove)) →
-  ∀ (c : S (n+1)) (ψ : E (n+1) →ₗ[ℂ] ℂ) (δ : ℝ), 0<δ →
-  ∃ A : ∀ k, E k →ₗ[ℂ] E k, (∀ x, A 0 x=x) ∧
-    (∀ k x, x∈S (k+1) → d k (A (k+1) x)=A k (d k x)) ∧
-    (∀ k h x, x∈S k → a k h (A k x)=A k (a k h x)) ∧ ‖ψ (A (n+1) c)‖<δ
+def H1 {A B : Prop} (_ : OMA.R_mo_178849_R1.H4 = (A → B)) : Prop := A
 end Width
 end
 
@@ -3499,7 +3099,7 @@ open OAI.BassTrace.Sparse.GraphGeometry
 open scoped Pointwise Classical
 namespace Width
 set_option maxHeartbeats 1000000 in
-theorem consume (hh : H1) {H Y : Type} [Group H] [Countable H] [Countable Y] [LinearOrder Y]
+theorem consume (hh : H1 rfl) {H Y : Type} [Group H] [Countable H] [Countable Y] [LinearOrder Y]
     [MulAction H Y] [IsCancelSMul H Y] (y : Y) (G : SimpleGraph Y) [G.LocallyFinite]
     (hg : G.Connected) (ha : ∀ (h : H) u v,G.Adj (h•u) (h•v) ↔ G.Adj u v)
     (D n : ℕ) (hD : 2≤D) (hd : ∀ y,Fintype.card (G.neighborSet y)≤D)
@@ -3537,17 +3137,17 @@ open Set MeasureTheory
 open Finset MeasureTheory intervalIntegral
 noncomputable section
 namespace BassTrace.PathChains
-open Set Finset Oriented ChainHomotopy Paths Detector Sparse BarycentricChains Sparse.GraphGeometry
+open Set Finset Oriented ChainHomotopy Paths Detector Sparse Sparse.GraphGeometry
 open scoped Classical Pointwise BassTrace.Detector
 variable {G : Type} [Group G] [Countable G] {ι : Type} [Fintype ι]
-lemma totalWeight_zero_of_finite_generatorsWidth (hh : Width.H1)
+lemma totalWeight_zero_of_finite_generatorsWidth (hh : Width.H1 rfl)
     (e : GroupMatrix (G := G) (ι := ι)) (he : e*e=e)
     (S : Finset G) (hS : ∀s∈S,s⁻¹∈S) (hgen : Subgroup.closure (S : Set G)=⊤)
     (heS : support e⊆S) (g : G) (hg : ¬IsOfFinOrder g) : totalWeight e g 0=0 := by
   let H := ActingGroup g
   let Y := Vertex g
-  have : Countable Y := inferInstanceAs (Countable (Quotient (QuotientGroup.rightRel (Subgroup.zpowers g))))
-  have : Countable H := inferInstanceAs (Countable (ActingGroup g))
+  have : Countable Y := inferInstanceAs (Countable (Quot _))
+  have : Countable H := inferInstanceAs (Countable (Quot _))
   let _ : LinearOrder Y := linearOrderOfSTO WellOrderingRel
   let D := max 2 S.card
   let M := volumeThreshold D
@@ -3581,18 +3181,18 @@ lemma totalWeight_zero_of_finite_generatorsWidth (hh : Width.H1)
   exact (mul_eq_zero.mp hp).resolve_left (pow_ne_zero _ (inv_ne_zero (by norm_num)))
 end BassTrace.PathChains
 namespace BassTrace
-open scoped Classical BigOperators
-lemma classCoefficient_zero_finitely_generatedWidth (hh : Width.H1) {G : Type} [Group G] [Countable G] [Group.FG G]
+open scoped Classical
+lemma classCoefficient_zero_finitely_generatedWidth (hh : Width.H1 rfl) {G : Type} [Group G] [Countable G] [Group.FG G]
     {ι : Type} [Fintype ι] (e : Paths.GroupMatrix (G := G) (ι := ι))
     (he : e*e=e) (g : G) (hg : ¬IsOfFinOrder g) :
     classCoefficient g (Matrix.trace e)=0 := by
   obtain ⟨S,hS,hgen,heS⟩ := exists_symmetric_generators e
   rw [←totalWeight_eq_classCoefficient e he]
   exact PathChains.totalWeight_zero_of_finite_generatorsWidth hh e he S hS hgen heS g hg
-theorem bassTraceWidth (hh : Width.H1) {G : Type} [Group G] {q : ℕ}
+theorem bassTraceWidth (hh : Width.H1 rfl) {G : Type} [Group G] {q : ℕ}
     (e : Matrix (Fin q) (Fin q) (MonoidAlgebra ℂ G))
     (he : e*e=e) (g : G) (hg : ¬IsOfFinOrder g) :
-    idempotentTraceCoefficient e g=0 := by
+    classCoefficient g (Matrix.trace e)=0 := by
   let K := Subgroup.closure (Paths.support e : Set G)
   have hs : ∀s∈Paths.support e,s∈K := fun _ hs=>Subgroup.subset_closure hs
   let _ : Group.FG K := Group.closure_finset_fg (Paths.support e)
@@ -3601,7 +3201,6 @@ theorem bassTraceWidth (hh : Width.H1) {G : Type} [Group G] {q : ℕ}
     rw [FreeGroup.closure_eq_range]
     exact (MonoidHom.rangeRestrict_surjective _).countable
   let a := Matrix.trace (restrictMatrix K e)
-  change classCoefficient g (Matrix.trace e)=0
   rw [←map_trace_restrict K e hs,classCoefficient_map_subgroup]
   apply sum_conjugacy_invariant_zero a (fun h=>IsConj (h : G) g)
   · intro h k hc
@@ -3620,50 +3219,32 @@ end
 section
 -- RootWidth
 namespace OAI
-open scoped Classical BigOperators
+open scoped Classical
 noncomputable section
 namespace TorsionFreeBass
 variable {G : Type} [Group G]
-lemma matrix_trace_eq_augmentationWidth (hh : Width.H1) (hG : TorsionFree G) {q : ℕ}
-    (e : Matrix (Fin q) (Fin q) (MonoidAlgebra ℂ G)) (he : e * e = e) :
-    matrixTrace e = augmentation (Matrix.trace e) := by
-  let tr := BassTrace.K0.classTrace (Matrix.trace e)
-  have htr (c : ConjClasses G) (hc : c ≠ ConjClasses.mk 1) : tr c = 0 := by
+def augmentation : MonoidAlgebra ℂ G →+* ℂ := (MonoidAlgebra.lift ℂ ℂ G 1).toRingHom
+theorem complex_idempotentWidth (hh : Width.H1 rfl) (hG : OMA.S_mo_178849.TorsionFree G)
+    (e : MonoidAlgebra ℂ G) (he : IsIdempotentElem e) : e = 0 ∨ e = 1 := by
+  have k (f : MonoidAlgebra ℂ G) (hf : IsIdempotentElem f) (h0 : augmentation f = 0) : f = 0 := by
+    refine Regular.idempotent_eq_zero_of_coeff_one_eq_zero f hf (h0 ▸ ?_)
+    have hc (g : G) : Finsupp.mapDomain ConjClasses.mk f.coeff (ConjClasses.mk g) =
+        BassTrace.classCoefficient g f := by
+      simp only [BassTrace.classCoefficient, Finsupp.mapDomain, Finsupp.sum_apply,
+        Finsupp.single_apply, ConjClasses.mk_eq_mk_iff_isConj]
+    have ha : augmentation f = f.coeff.sum fun _ z => z := by simp [augmentation, MonoidAlgebra.lift_apply]
+    rw [show f.coeff 1 = BassTrace.classCoefficient 1 f by simp [BassTrace.classCoefficient], ← hc, ha,
+      ← Finsupp.sum_mapDomain_index (f := ConjClasses.mk) (h := fun _ z => z) (fun _ => rfl) (fun _ _ _ => rfl),
+      Finsupp.sum_eq_single (ConjClasses.mk 1) _ (by simp)]
+    intro c _ hc1
     obtain ⟨g, rfl⟩ := ConjClasses.mk_surjective c
-    rw [BassTrace.K0.classTrace_apply]
-    apply BassTrace.bassTraceWidth hh e he g
-    intro hg
-    exact hc (congrArg ConjClasses.mk (hG g hg))
-  rw [matrixTrace_eq_classCoefficient, ← BassTrace.K0.classTrace_apply,
-    ← classTrace_sum]
-  symm
-  apply Finsupp.sum_eq_single (ConjClasses.mk (1 : G))
-  · intro c _ hc
-    exact htr c hc
-  · simp
-lemma scalar_trace_eq_augmentationWidth (hh : Width.H1) (hG : TorsionFree G)
-    (e : MonoidAlgebra ℂ G) (he : e * e = e) : canonicalTrace e = augmentation e := by
-  let b : Matrix (Fin 1) (Fin 1) (MonoidAlgebra ℂ G) := fun _ _ => e
-  have hb : b * b = b := by
-    apply Matrix.ext
-    intro i j
-    change (∑ _ : Fin 1, e * e) = e
-    simpa using he
-  simpa [matrixTrace, Matrix.trace, Matrix.diag, b] using matrix_trace_eq_augmentationWidth hh hG b hb
-theorem complex_idempotentWidth (hh : Width.H1) (hG : TorsionFree G)
-    (e : MonoidAlgebra ℂ G) (he : e * e = e) : e = 0 ∨ e = 1 := by
-  have ht : e.coeff 1 = augmentation e := scalar_trace_eq_augmentationWidth hh hG e he
-  have haug : augmentation e * (augmentation e - 1) = 0 := by
-    rw [mul_sub, mul_one, ← map_mul, he, sub_self]
-  rcases mul_eq_zero.mp haug with hz | ho
-  · exact Or.inl (Regular.idempotent_eq_zero_of_coeff_one_eq_zero e he (ht.trans hz))
-  · have ht' : e.coeff 1 = 1 := ht.trans (sub_eq_zero.mp ho)
-    have hc : (1 - e) * (1 - e) = 1 - e := by
-      rw [sub_mul, mul_sub, mul_sub, one_mul, one_mul, mul_one, he]
-      abel
-    have hz : (1 - e).coeff 1 = 0 := by simp [ht']
-    exact Or.inr (sub_eq_zero.mp
-      (Regular.idempotent_eq_zero_of_coeff_one_eq_zero (1 - e) hc hz)).symm
+    rw [hc]
+    simpa [Matrix.trace, Matrix.diag] using BassTrace.bassTraceWidth hh (q := 1) (fun _ _ => f)
+      (Matrix.ext fun _ _ => by change ∑ _ : Fin 1, f * f = f; simpa using hf.eq) g fun ho => hc1 (by rw [hG g ho])
+  rcases mul_eq_zero.mp (show augmentation e * (augmentation e - 1) = 0 by
+    rw [mul_sub, mul_one, ← map_mul, he.eq, sub_self]) with hz | ho
+  · exact .inl (k e he hz)
+  · exact .inr (sub_eq_zero.mp (k (1 - e) he.one_sub (by simp [sub_eq_zero.mp ho]))).symm
 end TorsionFreeBass
 end
 end OAI

@@ -1,44 +1,14 @@
 import OMAReductions.R_Erdos282_erdos_282_R1
-
--- The absorption lemma follows LD’s merged proof of this step.
-
-open Filter Real
-
-namespace LD282
-
-theorem absorb : ∀ (t : ℕ) (A : Set ℕ) (x : ℚ),
-    Erdos282.greedyUnitFractionRem A x t = 0 →
-      Erdos282.greedyUnitFractionRem A x (t + 1) = 0 := by
-  intro t
-  induction t with
-  | zero =>
-    intro A x h
-    rw [Erdos282.greedyUnitFractionRem] at h ⊢
-    split_ifs at h ⊢ with hx
-    · rfl
-    · simp only at h ⊢
-      rw [Erdos282.greedyUnitFractionRem, if_pos (le_of_eq h)]
-  | succ s ih =>
-    intro A x h
-    rw [Erdos282.greedyUnitFractionRem] at h ⊢
-    split_ifs at h ⊢ with hx
-    · rfl
-    · exact ih _ _ h
-
-end LD282
-
+open Erdos282 in
 theorem OMA.solution : OMA.R_Erdos282_erdos_282_R1.H1 := by
-  intro hyp x hx hodd
-  have pos := Rat.num_pos.mpr hx.1
-  have repr : (x.num.natAbs:ℚ) / x.den = x := by
-    rw [Nat.cast_natAbs, abs_of_pos pos, Rat.num_div_den]
-  have small : x.num.natAbs < x.den := by
-    have v := (div_lt_one (Nat.cast_pos.mpr x.den_pos : (0:ℚ)<x.den)).mp (repr.trans_lt hx.2)
-    exact_mod_cast v
-  obtain ⟨t, ht⟩ := hyp _ _ (Int.natAbs_pos.mpr pos.ne') small hodd x.reduced
-  rw [repr] at ht
-  apply eventually_atTop.mpr
-  refine ⟨t, fun s hs => ?_⟩
-  induction s, hs using Nat.le_induction with
-  | base => exact ht
-  | succ s _ ih => exact LD282.absorb s _ x ih
+  intro hyp x ⟨h0, h1⟩ hodd
+  have a (t) : ∀ A x, greedyUnitFractionRem A x t = 0 → greedyUnitFractionRem A x (t + 1) = 0 := by
+    induction t with
+    | zero => intro A x h; rw [greedyUnitFractionRem] at h ⊢; split_ifs at h ⊢; · rfl
+              simp only at h ⊢; rw [greedyUnitFractionRem, if_pos h.le]
+    | succ s ih => intro A x h; rw [greedyUnitFractionRem] at h ⊢; split_ifs at h ⊢; · rfl
+                   exact ih _ _ h
+  have p := Rat.num_pos.2 h0
+  obtain ⟨t, ht⟩ := hyp _ _ (by omega) (by have := Rat.lt_one_iff_num_lt_denom.2 h1; omega) hodd x.reduced
+  rw [Nat.cast_natAbs, abs_of_pos p, Rat.num_div_den] at ht
+  exact Filter.eventually_atTop.2 ⟨t, fun s hs => by induction s, hs using Nat.le_induction with | base => exact ht | succ s _ ih => exact a s _ x ih⟩

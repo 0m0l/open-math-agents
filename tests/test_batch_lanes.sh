@@ -4,6 +4,7 @@ set -euo pipefail
 repo=$(cd "$(dirname "$0")/.." && pwd)
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
+unset CHECK_MEM_ALONE
 export WS="$scratch/main" BC="$scratch/batch" CHECK_MEM=6G SHARD=7 LANES=2
 export GITHUB_RUN_ID=123 GITHUB_RUN_ATTEMPT=1
 mkdir -p "$WS/.github"
@@ -72,7 +73,8 @@ prepare() { mkdir -p "$1"; echo "$2" > "$1/pr"; return 1; }
 sandbox() {
   local pr; pr=$(cat "$1/pr")
   if [[ $1 == "$BC/w0" ]]; then
-    [[ $CHECK_MEM == 6G && -z ${2:-} && $(busy) == 0 ]] || return 1
+    # (alone on the runner: CHECK_MEM_ALONE, 13G by default, not the lanes' 6G)
+    [[ $CHECK_MEM == 13G && -z ${2:-} && $(busy) == 0 ]] || return 1
     printf '{"verdict":"accepted"}\n' > "$1/verdict.json"
     echo "$pr" >> "$BC/solo"
   else

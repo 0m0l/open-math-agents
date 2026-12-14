@@ -1,19 +1,7 @@
 import OMAStatements.S_oeis_a094291
-import Mathlib
 
-/-!
-# OEIS A094291: the maximum of C(i,j)*C(n-j,n-i) is reached at i = n-k with k = j or j+1
-
-Credit: @Squee451. The proof was found with Claude (claude-fable-5-2) and Codex; the Lean text was
-written by Codex.
-
-Outline. With k = n-i the domain is j, k >= 0, j+k <= n and the product is W(j,k) = C(n-k,j)*C(n-j,k),
-symmetric in j and k. If k >= j+2, moving to (j+1,k-1) keeps j+k and multiplies W by
-k(n-k+1)/((j+1)(n-j)), and k(n-k+1) - (j+1)(n-j) = (k-j-1)(n-j-k) >= 0, so W does not decrease; in
-cross-multiplied form (j+1)(n-j)*W(j+1,k-1) = k(n-k+1)*W(j,k). Start from a maximizing pair, swap so
-that k >= j, and repeat the move while k >= j+2: the value stays maximal and k-j drops by 2 each
-time, ending with k = j or k = j+1.
--/
+-- Credit: @vavo. Keeps @Squee451's balancing step and applies it directly to
+-- an attained maximum, using symmetry to handle the order of its coordinates.
 
 open OMA.S_oeis_a094291
 
@@ -57,12 +45,10 @@ lemma balance_step (n j k : ℕ) (hgap : j + 2 ≤ k) (h : j + k ≤ n) :
     W n j k ≤ W n (j + 1) (k - 1) := by
   have hid := balance_identity n j k (by omega) h
   have hfactor : (j + 1) * (n - j) ≤ k * (n - k + 1) := by
-    have hn : n = j + k + (n - j - k) := by omega
-    have hk : k = j + 2 + (k - j - 2) := by omega
     have hjsub : n - j = k + (n - j - k) := by omega
     have hksub : n - k = j + (n - j - k) := by omega
     rw [hjsub, hksub]
-    nlinarith
+    nlinarith [Nat.mul_le_mul_right (n - j - k) (show j + 1 ≤ k by omega)]
   have hpos : 0 < (j + 1) * (n - j) := Nat.mul_pos (by omega) (by omega)
   refine Nat.le_of_mul_le_mul_left ?_ hpos
   rw [hid]
@@ -95,24 +81,16 @@ lemma exists_max (n : ℕ) : ∃ j k : ℕ, j + k ≤ n ∧ W n j k = a n := by
   rw [← value_eq_W n j (n - i) hdom, Nat.sub_sub_self (by omega : i ≤ n)]
   exact hmax.symm
 
-lemma balanced_max (n : ℕ) :
-    ∃ j k : ℕ, (k = j ∨ k = j + 1) ∧ j + k ≤ n ∧ W n j k = a n := by
-  obtain ⟨j, k, hdom, hmax⟩ := exists_max n
-  have hex : ∃ r s : ℕ,
-      (s = r ∨ s = r + 1) ∧ r + s ≤ n ∧ a n ≤ W n r s := by
-    by_cases horder : j ≤ k
-    · obtain ⟨r, s, hrs, hsum, hval⟩ := balanced_above n j k horder hdom
-      exact ⟨r, s, hrs, hsum, hmax ▸ hval⟩
-    · obtain ⟨r, s, hrs, hsum, hval⟩ :=
-        balanced_above n k j (by omega) (by omega)
-      rw [W_symm n k j, hmax] at hval
-      exact ⟨r, s, hrs, hsum, hval⟩
-  obtain ⟨r, s, hrs, hsum, hval⟩ := hex
-  exact ⟨r, s, hrs, hsum, le_antisymm (W_le_a n r s hsum) hval⟩
-
 end OMA.A094291Proof
 
+open OMA.A094291Proof in
 theorem OMA.solution : type_of% @OMA.S_oeis_a094291.main := by
   intro n _
-  obtain ⟨j, k, hbal, hdom, hmax⟩ := OMA.A094291Proof.balanced_max n
-  exact ⟨j, k, hbal, hdom, (OMA.A094291Proof.value_eq_W n j k hdom).trans hmax⟩
+  obtain ⟨j, k, hdom, hmax⟩ := exists_max n
+  have balanced : ∃ r s, (s = r ∨ s = r + 1) ∧ r + s ≤ n ∧ W n j k ≤ W n r s := by
+    by_cases h : j ≤ k
+    · exact balanced_above n j k h hdom
+    · simpa only [W_symm n k j] using balanced_above n k j (by omega) (by omega)
+  obtain ⟨r, s, hr, hs, hv⟩ := balanced
+  refine ⟨r, s, hr, hs, (value_eq_W n r s hs).trans (le_antisymm (W_le_a n r s hs) ?_)⟩
+  rwa [hmax] at hv

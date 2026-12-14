@@ -22,33 +22,28 @@ theorem prime_14254355329 : Nat.Prime 14254355329 := by
     obtain ⟨x, hx, hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp hd
     simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
+    all_goals
+      have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
       subst h1
-      rw [show (14254355329 - 1) / 2 = 7127177664 from by norm_num]
+    · rw [show (14254355329 - 1) / 2 = 7127177664 from by norm_num]
       have h2 : (13 : ZMod 14254355329) ^ 7127177664 = ((14254355328 : ℕ) : ZMod 14254355329) := by
         push_cast
         reduce_mod_char
       rw [h2]
       exact zmod_ne_one (by norm_num)
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      rw [show (14254355329 - 1) / 3 = 4751451776 from by norm_num]
+    · rw [show (14254355329 - 1) / 3 = 4751451776 from by norm_num]
       have h2 : (13 : ZMod 14254355329) ^ 4751451776 = ((6219795169 : ℕ) : ZMod 14254355329) := by
         push_cast
         reduce_mod_char
       rw [h2]
       exact zmod_ne_one (by norm_num)
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      rw [show (14254355329 - 1) / 71 = 200765568 from by norm_num]
+    · rw [show (14254355329 - 1) / 71 = 200765568 from by norm_num]
       have h2 : (13 : ZMod 14254355329) ^ 200765568 = ((12313507476 : ℕ) : ZMod 14254355329) := by
         push_cast
         reduce_mod_char
       rw [h2]
       exact zmod_ne_one (by norm_num)
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      rw [show (14254355329 - 1) / 522827 = 27264 from by norm_num]
+    · rw [show (14254355329 - 1) / 522827 = 27264 from by norm_num]
       have h2 : (13 : ZMod 14254355329) ^ 27264 = ((835828774 : ℕ) : ZMod 14254355329) := by
         push_cast
         reduce_mod_char

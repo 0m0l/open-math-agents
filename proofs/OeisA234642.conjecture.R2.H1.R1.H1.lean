@@ -1,107 +1,75 @@
 import OMAReductions.R_OeisA234642_conjecture_R2_H1_R1
-import Mathlib
 
-namespace OMA.Auto
+/-! Each case is settled by a bounded search evaluated in the kernel: witnesses are found by scanning and primality is decided by trial division, so no witness table is stored. The range is cut into chunks to bound kernel memory. -/
 
-def pl : ℕ → ℕ → ℕ → Bool
-  | 0, x, d => Nat.blt x (d * d)
-  | f + 1, x, d => Nat.blt x (d * d) || (Nat.blt 0 (x % d) && pl f x (d + 2))
+def OMA.f (p : ℕ) : ℕ → ℕ → Bool
+  | 0, _ => false
+  | k + 1, d => p < d * d || p % d != 0 && f p k (d + 1)
 
-theorem pl_sound : ∀ f x d, pl f x d = true → ∀ m, d ≤ m → m * m ≤ x → m % 2 = d % 2 → x % m ≠ 0 := by
-  intro f
-  induction f with
-  | zero =>
-    intro x d h m hm hmx _
-    simp only [pl, Nat.blt_eq] at h
-    nlinarith [Nat.mul_le_mul hm hm]
-  | succ f ih =>
-    intro x d h m hm hmx hpar
-    simp only [pl, Bool.or_eq_true, Nat.blt_eq, Bool.and_eq_true] at h
-    rcases h with h | ⟨h1, h2⟩
-    · nlinarith [Nat.mul_le_mul hm hm]
-    · rcases Nat.eq_or_lt_of_le hm with rfl | hlt
-      · omega
-      · exact ih x (d + 2) h2 m (by omega) hmx (by omega)
+theorem OMA.hf {p} : ∀ {k d}, f p k d → ∀ m, d ≤ m → m * m ≤ p → ¬m ∣ p
+  | 0, _, h => by simp [f] at h
+  | k + 1, d, h => fun m a b c => by
+    simp only [f, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq, bne_iff_ne] at h
+    rcases h with h | h
+    · nlinarith
+    · rcases a.eq_or_lt with rfl | a
+      · exact h.1 (Nat.mod_eq_zero_of_dvd c)
+      · exact hf h.2 m a b c
 
-theorem pl_complete : ∀ f x d, x < (d + 2 * f) * (d + 2 * f) →
-    (∀ m, d ≤ m → m * m ≤ x → x % m ≠ 0) → pl f x d = true := by
-  intro f
-  induction f with
-  | zero => intro x d h _; simp only [pl, Nat.blt_eq]; simpa using h
-  | succ f ih =>
-    intro x d h hm
-    simp only [pl, Bool.or_eq_true, Nat.blt_eq, Bool.and_eq_true]
-    by_cases hx : x < d * d
-    · exact Or.inl hx
-    · refine Or.inr ⟨Nat.pos_of_ne_zero (hm d le_rfl (by omega)), ih x (d + 2) (by nlinarith) ?_⟩
-      intro m hm' hmx
-      exact hm m (by omega) hmx
+theorem OMA.hp {p} (h : 1 < p ∧ f p p 2) : p.Prime :=
+  Nat.prime_def_le_sqrt.2 ⟨h.1, fun m a b => hf h.2 m a (Nat.le_sqrt.1 b)⟩
 
-def pr (x : ℕ) : Bool := Nat.beq x 2 || (Nat.blt 2 x && Nat.blt 0 (x % 2) && pl x x 3)
+def OMA.A (f : ℕ → Bool) : ℕ → Bool
+  | 0 => true
+  | k + 1 => f k && A f k
 
-theorem pr_iff (x : ℕ) : pr x = true ↔ x.Prime := by
-  simp only [pr, Bool.or_eq_true, Nat.beq_eq, Bool.and_eq_true, Nat.blt_eq]
-  constructor
-  · rintro (rfl | ⟨⟨h1, h2⟩, h3⟩)
-    · exact Nat.prime_two
-    · by_contra hp
-      have h4 := Nat.minFac_prime (show x ≠ 1 by omega)
-      have hs := Nat.minFac_sq_le_self (show 0 < x by omega) hp
-      have hd := Nat.minFac_dvd x
-      have hodd : x.minFac % 2 = 1 := by
-        rcases h4.eq_two_or_odd with h5 | h5
-        · rw [h5] at hd; omega
-        · exact h5
-      rcases Nat.eq_or_lt_of_le h4.two_le with h5 | h5
-      · omega
-      · exact pl_sound _ _ _ h3 _ (by omega) (by nlinarith) (by omega) (Nat.mod_eq_zero_of_dvd hd)
-  · intro hp
-    rcases hp.eq_two_or_odd with h | h
-    · exact Or.inl h
-    · refine Or.inr ⟨⟨by have := hp.two_le; omega, by omega⟩, pl_complete _ _ _ (by nlinarith) ?_⟩
-      intro m hm hmx h0
-      rcases (Nat.dvd_prime hp).1 (Nat.dvd_of_mod_eq_zero h0) with h1 | h1
-      · omega
-      · subst h1; nlinarith [hp.two_le]
+theorem OMA.hA {f} : ∀ {k}, A f k → ∀ n < k, f n
+  | k + 1, h, n, a => by
+    simp only [A, Bool.and_eq_true] at h
+    rcases Nat.lt_succ_iff_lt_or_eq.1 a with a | rfl
+    exacts [hA h.2 n a, h.1]
 
-instance (priority := high) decPrime : DecidablePred Nat.Prime := fun x => decidable_of_iff _ (pr_iff x)
+def OMA.E (f : ℕ → Bool) : ℕ → Bool
+  | 0 => false
+  | k + 1 => E f k || f k
 
-def goW (P : ℕ → ℕ → Bool) (B : ℕ) : ℕ → ℕ → ℕ → Bool
-  | 0, _, _ => true
-  | c + 1, N, n => P n (N % B) && goW P B c (N / B) (n + 1)
+theorem OMA.hE {f} : ∀ {k}, E f k → ∃ n, f n
+  | k + 1, h => by
+    simp only [E, Bool.or_eq_true] at h
+    exact h.elim hE (⟨k, ·⟩)
 
-theorem goWS (P : ℕ → ℕ → Bool) (B : ℕ) : ∀ c N n, goW P B c N n = true → ∀ i < c, ∃ e, P (n + i) e = true := by
-  intro c
-  induction c with
-  | zero => intro _ _ i hi; omega
-  | succ c ih =>
-    intro N n h i hi
-    simp only [goW, Bool.and_eq_true] at h
-    rcases i with _ | i
-    · exact ⟨_, h.1⟩
-    · rw [show n + (i + 1) = n + 1 + i by omega]; exact ih _ _ h.2 i (by omega)
+def OMA.g (n : ℕ) : Bool := E (fun x => 4 < x && x ≤ n && 1 < x && f (x) (x) 2 && 1 < 2 * n - x && f (2 * n - x) (2 * n - x) 2) 300
 
-def P (t e : ℕ) : Bool := decide (¬ ((8 ≤ t) ∧ (¬ t.Prime) ∧ (t ≤ 2000))) || decide (5 ≤ ((e % 80 : ℕ)) ∧ ((e % 80 : ℕ)) ≤ (2 * t - ((e % 80 : ℕ))) ∧ ((e % 80 : ℕ)).Prime ∧ (2 * t - ((e % 80 : ℕ))).Prime ∧ ((e % 80 : ℕ)) + (2 * t - ((e % 80 : ℕ))) = 2*t)
+theorem OMA.hg {n} (h : g n) : ∃ p q : ℕ, 5 ≤ p ∧ p ≤ q ∧ p.Prime ∧ q.Prime ∧ p + q = 2 * n := by
+  obtain ⟨x, h⟩ := hE h
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+  exact ⟨x, 2 * n - x, h.1.1.1.1.1, by omega, hp ⟨h.1.1.1.2, h.1.1.2⟩, hp ⟨h.1.2, h.2⟩, by omega⟩
+
+theorem OMA.hB {a b} (h : A (fun n => n < a || g n) b) (n) (u : a ≤ n) (v : n < b) : g n := by
+  have := hA h n v
+  simpa [Nat.not_lt.2 u] using this
 
 set_option maxRecDepth 100000 in
-theorem hgo : goW P 80 900 1065242670478872532793247155639128610447828759951284198597650198706636777345504045174914870944465396034345723376412537855796728456698689270056020188478433422346786665475436488115234593012180766151576551425992733621767151744801813287418590967164633779315334023833627598243516921806587920970242701194168618681465875818312725828397230244021654622953371099193060662942238115770186300794548285291607109194662358232009036289477482773443790302360423560144700186665663722381650613886713344882654069971276913442724115227746780687049599369192056744987175488790955169012178870807256135958401973539132054567305604855680919337946989657074400716899700712804114013545895219666438523488186673747661157630613650152782374913483756288485137814538551310591716914322675647421370288004507585144570192220538739328730699316515882101784179369330940452904707212211522462624758325626879101509338642357653452232712427988326882029389512778640964903196963959133841466949885605093487522359509596534338513178103518282959412441577660699185782235886110692604587133866498947349725610039023023806756172680347396150193531413958308525449333874376489676445491863997431348823210489296073703928139520941044207348582605936302248827262789314487482283010074329308550667663885418573751947151264584298308028410508569208166532683741748575241242824530062724953976240884269669813126308972310941284872289545779384051685520926235600725866569346327440937547977542492461774470792306931792025698485213633643076909843768788815445692939440838564582063121539614373392786268346025229606774424205462645604358988377957262249072256450933552392001088849291092779094393843037621047944385636034741722054141654709900415566760536972522309726984601957616161282820345692364845205 8 = true ∧ goW P 80 900 53336503091062392284477906070640191257942595121693853350308200861090688960242873478866609991487328029268073011762246114594197178853573721298402247394499433839196163197430838314471371878436471458373573601418496475633205230536193018306478147893683071195451780349853477396782415228539818085856793770710233064368394835239503699633874858983846751630420589592852388436820041234166688867716980451646328463080530344002470438824283789115379177198647447162181127827341069608374790114000344123109813077748800786940399773506957443977995173425857272444782073190562361746973913205460470347154440583970821410455259711694910011247499005184952423822520890913979095920181810616131378504113449837182082752941991468626916266447361201903435218072151305994365509172036373866674868172901524817366658569839669507182026500086895704238107752604221634418029418826135383738835479354961035908276395440723792861537141145599070768573395802346379017119298936058968427818911377215415151960385958313870605806119472478734620560389639033642831893021180286721142062168834195804139117643850976511767461291754798136490101582796855361317363451696499100178940212025627227615376832373799245239035455225798463866726933761871412370321742281790305634493884326486800182669974549796091644161876249513714822196022827219181756633858916326674271210947668967093171806583046141609147880130697397673852375164999260683560364862882670552231260784718337814113793967918311221580756416110312558434062144302180551591385828815854839627381095585925771446176288959634209399643530330381871050846626040307254472872846047930681043497278674259235129574146517024258531925890497902295499067176283605688603204654681570380903085904991062915468956481832184323282876139035810734202165 908 = true ∧ goW P 80 193 2720905303944202179720084036802908407308939998030816358780906250230721373002128803563121888969534237118676203857936071068516931739743893620793453572126456692874913244440489607739149202294147390227521898929942698505775132146761192350611299284026544253266690859307558310418294461685316079730980372458359490335937605008671897798583393867149888292910110121437472645165223 1808 = true := by
-  decide +kernel
+theorem OMA.c0 : A (fun n => n < 8 || g n) 508 = true := by decide +kernel
 
-end OMA.Auto
+set_option maxRecDepth 100000 in
+theorem OMA.c1 : A (fun n => n < 508 || g n) 1008 = true := by decide +kernel
 
-open OMA.Auto in
+set_option maxRecDepth 100000 in
+theorem OMA.c2 : A (fun n => n < 1008 || g n) 1508 = true := by decide +kernel
+
+set_option maxRecDepth 100000 in
+theorem OMA.c3 : A (fun n => n < 1508 || g n) 2001 = true := by decide +kernel
+
+open OMA in
 theorem OMA.solution : OMA.R_OeisA234642_conjecture_R2_H1_R1.H1 := by
-  intro t h0_ h1_ h2_
-  obtain ⟨e, he⟩ : ∃ e, P t e = true := by
-    by_cases h0 : t < 908
-    · have := goWS _ _ _ _ _ hgo.1 (t - 8) (by omega)
-      rwa [show 8 + (t - 8) = t by omega] at this
-    by_cases h1 : t < 1808
-    · have := goWS _ _ _ _ _ hgo.2.1 (t - 908) (by omega)
-      rwa [show 908 + (t - 908) = t by omega] at this
-    · have := goWS _ _ _ _ _ hgo.2.2 (t - 1808) (by omega)
-      rwa [show 1808 + (t - 1808) = t by omega] at this
-  simp only [P, Bool.or_eq_true, decide_eq_true_eq] at he
-  rcases he with he | he
-  · exact absurd ⟨h0_, h1_, h2_⟩ he
-  · exact ⟨_, _, he⟩
+  intro n a _ b
+  have H : g n := by
+    rcases lt_or_ge n 508 with u | u
+    · exact hB c0 n (by omega) (by omega)
+    rcases lt_or_ge n 1008 with u | u
+    · exact hB c1 n (by omega) (by omega)
+    rcases lt_or_ge n 1508 with u | u
+    · exact hB c2 n (by omega) (by omega)
+    exact hB c3 n (by omega) (by omega)
+  exact hg H

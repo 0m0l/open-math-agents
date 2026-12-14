@@ -1,23 +1,9 @@
 import OMAStatements.S_mo_241530
-import Mathlib
 open OMA.S_mo_241530
 
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_241530.main) := by
-  have h (p v w : Plane) (hv : 0 < g p v v) (hw : 0 < g p w w) : bisec p v w = gaussian p := by
-    unfold bisec
-    apply (div_eq_iff (mul_ne_zero hv.ne' hw.ne')).2
-    unfold g J
-    dsimp
-    ring
-  have eqs : {k : ℝ | ∃ p v w : Plane, 0 < g p v v ∧ 0 < g p w w ∧ k = bisec p v w} = Set.range gaussian := by
-    ext k
-    constructor
-    · rintro ⟨p,v,w,hv,hw,rfl⟩
-      exact ⟨p,(h p v w hv hw).symm⟩
-    · rintro ⟨p,rfl⟩
-      have hp : 0 < g p (1,0) (1,0) := by
-        simp [g,scale]
-        positivity
-      exact ⟨p,(1,0),(1,0),hp,hp,(h p _ _ hp hp).symm⟩
-  rw [eqs]
-  exact lt_irrefl _
+-- gaussian equals bisec whenever both g-values are positive, so the two sets coincide and the strict inequality fails.
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_241530.main) :=
+  have h p v w (a : 0 < g p v v) (b : 0 < g p w w) : gaussian p = bisec p v w := by
+    rw [bisec, eq_div_iff (mul_pos a b).ne']; unfold g J; ring
+  have hp p : 0 < g p (1,0) (1,0) := by simp [g, scale]; positivity
+  (·.ne (congrArg sSup (Set.ext fun k => ⟨fun ⟨p, e⟩ => ⟨p, _, _, hp p, hp p, e ▸ h p _ _ (hp p) (hp p)⟩, fun ⟨p, v, w, a, b, e⟩ => ⟨p, e ▸ h p v w a b⟩⟩)))

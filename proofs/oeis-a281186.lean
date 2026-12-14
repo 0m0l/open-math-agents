@@ -41,13 +41,13 @@ private lemma φ_zero : φ 0 = 0 := by
   unfold φ
   norm_num
 
-private lemma φ_neg_one : φ (-1) = -r0 := by
+private lemma q26 : φ (-1) = -r0 := by
   unfold φ r0
   have h : -(5 / 3 : ℝ) * (-1) = 5 / 3 := by norm_num
   rw [h]
   ring
 
-private lemma hasDerivAt_φ (y : ℝ) :
+private lemma q21 (y : ℝ) :
     HasDerivAt φ ((1 + y) * Real.exp (-(5 / 3) * y)) y := by
   have h1 : HasDerivAt (fun t : ℝ => 15 * t + 24) 15 y := by
     simpa using ((hasDerivAt_id y).const_mul 15).add_const 24
@@ -60,9 +60,9 @@ private lemma hasDerivAt_φ (y : ℝ) :
   exact h3.congr_deriv (by ring)
 
 private lemma continuous_φ : Continuous φ :=
-  continuous_iff_continuousAt.mpr fun y => (hasDerivAt_φ y).continuousAt
+  continuous_iff_continuousAt.mpr fun y => (q21 y).continuousAt
 
-private lemma analyticAt_φ (y : ℝ) : AnalyticAt ℝ φ y := by
+private lemma q19 (y : ℝ) : AnalyticAt ℝ φ y := by
   unfold φ
   have hlin : AnalyticAt ℝ (fun t : ℝ => 15 * t + 24) y :=
     (analyticAt_const.fun_mul analyticAt_id).fun_add analyticAt_const
@@ -75,7 +75,7 @@ private lemma strictMonoOn_φ : StrictMonoOn φ (Set.Ici (-1)) := by
   · exact continuous_φ.continuousOn
   · intro y hy
     rw [interior_Ici] at hy
-    rw [(hasDerivAt_φ y).deriv]
+    rw [(q21 y).deriv]
     exact mul_pos (by linarith [Set.mem_Ioi.mp hy]) (Real.exp_pos _)
 
 private lemma tendsto_φ_atTop : Tendsto φ atTop (𝓝 R) := by
@@ -101,7 +101,7 @@ private lemma tendsto_φ_atTop : Tendsto φ atTop (𝓝 R) := by
   rw [hEq] at hcomb
   simpa [R] using hcomb
 
-private lemma exp_five_thirds_bounds :
+private lemma q9 :
     (8 : ℝ) / 3 < Real.exp (5 / 3) ∧ Real.exp (5 / 3) < 16 / 3 := by
   have hexp5 : Real.exp (5 / 3 : ℝ) ^ 3 = Real.exp 5 := by
     rw [← Real.exp_nat_mul]
@@ -126,54 +126,54 @@ private lemma exp_five_thirds_bounds :
 
 private lemma r0_pos : 0 < r0 := by
   unfold r0
-  linarith [exp_five_thirds_bounds.1]
+  linarith [q9.1]
 
-private lemma r0_lt_R : r0 < R := by
+private lemma q31 : r0 < R := by
   unfold r0 R
-  linarith [exp_five_thirds_bounds.2]
+  linarith [q9.2]
 
-private lemma exists_preimage_φ {x : ℝ} (hx : x ∈ Set.Ioo (-r0) R) :
+private lemma q13 {x : ℝ} (hx : x ∈ Set.Ioo (-r0) R) :
     ∃ y : ℝ, -1 < y ∧ φ y = x := by
   have hlt : ∀ᶠ y in atTop, x < φ y :=
     tendsto_φ_atTop.eventually (eventually_gt_nhds hx.2)
   obtain ⟨M, hM1, hMx⟩ := ((eventually_gt_atTop (-1 : ℝ)).and hlt).exists
   have hcont : ContinuousOn φ (Set.Icc (-1) M) := continuous_φ.continuousOn
   have hmem : x ∈ Set.Icc (φ (-1)) (φ M) := by
-    rw [φ_neg_one]
+    rw [q26]
     exact ⟨le_of_lt hx.1, le_of_lt hMx⟩
   obtain ⟨y, hyIcc, hyEq⟩ := intermediate_value_Icc (le_of_lt hM1) hcont hmem
   refine ⟨y, ?_, hyEq⟩
   rcases eq_or_lt_of_le hyIcc.1 with rfl | hgt
-  · rw [φ_neg_one] at hyEq
+  · rw [q26] at hyEq
     linarith [hx.1]
   · exact hgt
 
 private noncomputable def ψ (x : ℝ) : ℝ :=
-  if h : x ∈ Set.Ioo (-r0) R then (exists_preimage_φ h).choose else 0
+  if h : x ∈ Set.Ioo (-r0) R then (q13 h).choose else 0
 
-private lemma neg_one_lt_ψ {x : ℝ} (hx : x ∈ Set.Ioo (-r0) R) : -1 < ψ x := by
+private lemma q22 {x : ℝ} (hx : x ∈ Set.Ioo (-r0) R) : -1 < ψ x := by
   simp only [ψ, dif_pos hx]
-  exact (exists_preimage_φ hx).choose_spec.1
+  exact (q13 hx).choose_spec.1
 
 private lemma φ_ψ {x : ℝ} (hx : x ∈ Set.Ioo (-r0) R) : φ (ψ x) = x := by
   simp only [ψ, dif_pos hx]
-  exact (exists_preimage_φ hx).choose_spec.2
+  exact (q13 hx).choose_spec.2
 
-private lemma zero_mem_Ioo_r0_R : (0 : ℝ) ∈ Set.Ioo (-r0) R :=
+private lemma q14 : (0 : ℝ) ∈ Set.Ioo (-r0) R :=
   ⟨by linarith [r0_pos], by unfold R; norm_num⟩
 
 private lemma ψ_zero : ψ 0 = 0 := by
-  have h0 := zero_mem_Ioo_r0_R
-  apply strictMonoOn_φ.injOn (le_of_lt (neg_one_lt_ψ h0)) (by norm_num : (-1 : ℝ) ≤ 0)
+  have h0 := q14
+  apply strictMonoOn_φ.injOn (le_of_lt (q22 h0)) (by norm_num : (-1 : ℝ) ≤ 0)
   rw [φ_ψ h0, φ_zero]
 
-private lemma analyticAt_ψ {x : ℝ} (hx : x ∈ Set.Ioo (-r0) R) : AnalyticAt ℝ ψ x := by
+private lemma q20 {x : ℝ} (hx : x ∈ Set.Ioo (-r0) R) : AnalyticAt ℝ ψ x := by
   set y := ψ x
-  have hy : -1 < y := neg_one_lt_ψ hx
+  have hy : -1 < y := q22 hx
   have hφx : φ y = x := φ_ψ hx
-  have hφ : AnalyticAt ℝ φ y := analyticAt_φ y
+  have hφ : AnalyticAt ℝ φ y := q19 y
   have hφ' : deriv φ y ≠ 0 := by
-    rw [(hasDerivAt_φ y).deriv]
+    rw [(q21 y).deriv]
     exact ne_of_gt (mul_pos (by linarith) (Real.exp_pos _))
   let r := hφ.hasStrictDerivAt.localInverse φ (deriv φ y) y hφ'
   have hr_an : AnalyticAt ℝ r x := hφx ▸ hφ.analyticAt_localInverse hφ'
@@ -188,7 +188,7 @@ private lemma analyticAt_ψ {x : ℝ} (hx : x ∈ Set.Ioo (-r0) R) : AnalyticAt 
     isOpen_Ioo.mem_nhds hx
   have heq : ψ =ᶠ[𝓝 x] r := by
     filter_upwards [hr_right, hr_gt, hu_mem] with u hru hgt hu
-    exact strictMonoOn_φ.injOn (le_of_lt (neg_one_lt_ψ hu)) (le_of_lt hgt) (by rw [φ_ψ hu, hru])
+    exact strictMonoOn_φ.injOn (le_of_lt (q22 hu)) (le_of_lt hgt) (by rw [φ_ψ hu, hru])
   exact hr_an.congr heq.symm
 
 private noncomputable def F (x : ℝ) : ℝ := Real.exp (ψ x)
@@ -196,14 +196,14 @@ private noncomputable def F (x : ℝ) : ℝ := Real.exp (ψ x)
 private lemma F_zero : F 0 = 1 := by
   simp [F, ψ_zero]
 
-private lemma analyticAt_F {x : ℝ} (hx : x ∈ Set.Ioo (-r0) R) : AnalyticAt ℝ F x :=
-  (analyticAt_ψ hx).rexp
+private lemma q18 {x : ℝ} (hx : x ∈ Set.Ioo (-r0) R) : AnalyticAt ℝ F x :=
+  (q20 hx).rexp
 
-private lemma deriv_ψ_mul {x : ℝ} (hx : x ∈ Set.Ioo (-r0) R) :
+private lemma q23 {x : ℝ} (hx : x ∈ Set.Ioo (-r0) R) :
     ((1 + ψ x) * Real.exp (-(5 / 3) * ψ x)) * deriv ψ x = 1 := by
-  have hψ : HasDerivAt ψ (deriv ψ x) x := (analyticAt_ψ hx).differentiableAt.hasDerivAt
+  have hψ : HasDerivAt ψ (deriv ψ x) x := (q20 hx).differentiableAt.hasDerivAt
   have hcomp : HasDerivAt (φ ∘ ψ) (((1 + ψ x) * Real.exp (-(5 / 3) * ψ x)) * deriv ψ x) x :=
-    (hasDerivAt_φ (ψ x)).comp x hψ
+    (q21 (ψ x)).comp x hψ
   have hid : (φ ∘ ψ) =ᶠ[𝓝 x] id := by
     filter_upwards [isOpen_Ioo.mem_nhds hx] with u hu
     exact φ_ψ hu
@@ -212,10 +212,10 @@ private lemma deriv_ψ_mul {x : ℝ} (hx : x ∈ Set.Ioo (-r0) R) :
 
 private lemma F_ode {x : ℝ} (hx : x ∈ Set.Ioo (-r0) R) :
     (1 + ψ x) * deriv F x = Real.exp ((8 / 3) * ψ x) := by
-  have hψ : HasDerivAt ψ (deriv ψ x) x := (analyticAt_ψ hx).differentiableAt.hasDerivAt
+  have hψ : HasDerivAt ψ (deriv ψ x) x := (q20 hx).differentiableAt.hasDerivAt
   have hF : HasDerivAt F (Real.exp (ψ x) * deriv ψ x) x := hψ.exp
   rw [hF.deriv]
-  have hmul := deriv_ψ_mul hx
+  have hmul := q23 hx
   have h1 : ((1 + ψ x) * Real.exp (-(5 / 3) * ψ x)) * deriv ψ x * Real.exp ((8 / 3) * ψ x) =
       Real.exp ((8 / 3) * ψ x) := by
     rw [hmul, one_mul]
@@ -230,9 +230,9 @@ private lemma F_ode {x : ℝ} (hx : x ∈ Set.Ioo (-r0) R) :
     _ = ((1 + ψ x) * Real.exp (-(5 / 3) * ψ x)) * deriv ψ x * Real.exp ((8 / 3) * ψ x) := by ring
     _ = Real.exp ((8 / 3) * ψ x) := h1
 
-private lemma deriv_F_mul_ψ {x : ℝ} (hx : x ∈ Set.Ioo (-r0) R) :
+private lemma q16 {x : ℝ} (hx : x ∈ Set.Ioo (-r0) R) :
     deriv (fun t => F t * ψ t) x = Real.exp ((8 / 3) * ψ x) := by
-  have hψ : HasDerivAt ψ (deriv ψ x) x := (analyticAt_ψ hx).differentiableAt.hasDerivAt
+  have hψ : HasDerivAt ψ (deriv ψ x) x := (q20 hx).differentiableAt.hasDerivAt
   have hF : HasDerivAt F (Real.exp (ψ x) * deriv ψ x) x := hψ.exp
   have hprod : HasDerivAt (fun t => F t * ψ t)
       (Real.exp (ψ x) * deriv ψ x * ψ x + F x * deriv ψ x) x := hF.mul hψ
@@ -245,53 +245,53 @@ private lemma deriv_F_mul_ψ {x : ℝ} (hx : x ∈ Set.Ioo (-r0) R) :
 private noncomputable def fps (f : ℝ → ℝ) : PowerSeries ℝ :=
   PowerSeries.mk fun n => iteratedDeriv n f 0 / (n.factorial : ℝ)
 
-private lemma coeff_fps (f : ℝ → ℝ) (n : ℕ) :
+private lemma q24 (f : ℝ → ℝ) (n : ℕ) :
     PowerSeries.coeff n (fps f) = iteratedDeriv n f 0 / (n.factorial : ℝ) :=
   PowerSeries.coeff_mk _ _
 
-private lemma constantCoeff_fps (f : ℝ → ℝ) :
+private lemma q12 (f : ℝ → ℝ) :
     PowerSeries.constantCoeff (fps f) = f 0 := by
-  rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, coeff_fps]
+  rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, q24]
   simp
 
-private lemma fps_congr {f g : ℝ → ℝ} (h : f =ᶠ[𝓝 0] g) : fps f = fps g := by
+private lemma q25 {f g : ℝ → ℝ} (h : f =ᶠ[𝓝 0] g) : fps f = fps g := by
   ext n
-  rw [coeff_fps, coeff_fps, h.iteratedDeriv_eq n]
+  rw [q24, q24, h.iteratedDeriv_eq n]
 
-private lemma derivative_fps (f : ℝ → ℝ) :
+private lemma q15 (f : ℝ → ℝ) :
     PowerSeries.derivative ℝ (fps f) = fps (deriv f) := by
   ext n
-  rw [PowerSeries.coeff_derivative, coeff_fps, coeff_fps, iteratedDeriv_succ',
+  rw [PowerSeries.coeff_derivative, q24, q24, iteratedDeriv_succ',
     Nat.factorial_succ, Nat.cast_mul, Nat.cast_add_one]
   have hne : ((n : ℝ) + 1) ≠ 0 := by positivity
   field_simp
 
-private lemma fps_add {f g : ℝ → ℝ} (hf : AnalyticAt ℝ f 0) (hg : AnalyticAt ℝ g 0) :
+private lemma q27 {f g : ℝ → ℝ} (hf : AnalyticAt ℝ f 0) (hg : AnalyticAt ℝ g 0) :
     fps (fun x => f x + g x) = fps f + fps g := by
   ext n
-  rw [coeff_fps, map_add, coeff_fps, coeff_fps]
+  rw [q24, map_add, q24, q24]
   have h : iteratedDeriv n (fun x => f x + g x) 0 =
       iteratedDeriv n f 0 + iteratedDeriv n g 0 :=
     iteratedDeriv_add (x := (0 : ℝ)) (n := n)
       (hf.contDiffAt.of_le le_top) (hg.contDiffAt.of_le le_top)
   rw [h, add_div]
 
-private lemma fps_const_mul (c : ℝ) (f : ℝ → ℝ) :
+private lemma q17 (c : ℝ) (f : ℝ → ℝ) :
     fps (fun x => c * f x) = PowerSeries.C c * fps f := by
   ext n
-  rw [coeff_fps, PowerSeries.coeff_C_mul, coeff_fps]
+  rw [q24, PowerSeries.coeff_C_mul, q24]
   have h : iteratedDeriv n (fun x => c * f x) 0 = c * iteratedDeriv n f 0 := by
     simp [iteratedDeriv_const_mul_field]
   rw [h, mul_div_assoc]
 
-private lemma coeff_fps_mul_aux :
+private lemma q11 :
     ∀ n : ℕ, ∀ f g : ℝ → ℝ, AnalyticAt ℝ f 0 → AnalyticAt ℝ g 0 →
       PowerSeries.coeff n (fps (fun x => f x * g x)) = PowerSeries.coeff n (fps f * fps g) := by
   intro n
   induction n with
   | zero =>
     intro f g _ _
-    simp [coeff_fps, PowerSeries.coeff_zero_eq_constantCoeff, constantCoeff_fps]
+    simp [q24, PowerSeries.coeff_zero_eq_constantCoeff, q12]
   | succ n ih =>
     intro f g hf hg
     have hmul_deriv : deriv (fun x => f x * g x) =ᶠ[𝓝 0]
@@ -302,39 +302,39 @@ private lemma coeff_fps_mul_aux :
     have hdg : AnalyticAt ℝ (deriv g) 0 := hg.deriv
     have hstep1 : PowerSeries.coeff n (PowerSeries.derivative ℝ (fps (fun x => f x * g x))) =
         PowerSeries.coeff n (PowerSeries.derivative ℝ (fps f * fps g)) := by
-      rw [derivative_fps, fps_congr hmul_deriv,
-        fps_add (hdf.fun_mul hg) (hf.fun_mul hdg),
+      rw [q15, q25 hmul_deriv,
+        q27 (hdf.fun_mul hg) (hf.fun_mul hdg),
         map_add, ih _ _ hdf hg, ih _ _ hf hdg]
-      rw [Derivation.leibniz, map_add, derivative_fps, derivative_fps]
+      rw [Derivation.leibniz, map_add, q15, q15]
       ring
     rw [PowerSeries.coeff_derivative, PowerSeries.coeff_derivative] at hstep1
     have hne : ((n : ℝ) + 1) ≠ 0 := by positivity
     exact mul_right_cancel₀ hne hstep1
 
-private lemma fps_mul {f g : ℝ → ℝ} (hf : AnalyticAt ℝ f 0) (hg : AnalyticAt ℝ g 0) :
+private lemma q30 {f g : ℝ → ℝ} (hf : AnalyticAt ℝ f 0) (hg : AnalyticAt ℝ g 0) :
     fps (fun x => f x * g x) = fps f * fps g := by
   ext n
-  exact coeff_fps_mul_aux n f g hf hg
+  exact q11 n f g hf hg
 
-private lemma hasSubst_of_constantCoeff_zero {u : PowerSeries ℝ}
+private lemma q2 {u : PowerSeries ℝ}
     (hu : PowerSeries.constantCoeff u = 0) : PowerSeries.HasSubst u :=
   PowerSeries.HasSubst.of_constantCoeff_zero' hu
 
-private lemma powerSeries_mul_inv_cancel {f : PowerSeries ℝ}
+private lemma q7 {f : PowerSeries ℝ}
     (hf : PowerSeries.constantCoeff f = 1) : f * f⁻¹ = 1 := by
   apply PowerSeries.mul_inv_cancel
   rw [hf]
   exact one_ne_zero
 
-private lemma powerSeries_inv_mul_cancel {f : PowerSeries ℝ}
+private lemma q6 {f : PowerSeries ℝ}
     (hf : PowerSeries.constantCoeff f = 1) : f⁻¹ * f = 1 := by
   rw [mul_comm]
-  exact powerSeries_mul_inv_cancel hf
+  exact q7 hf
 
-private lemma constantCoeff_subst_of_zero {f u : PowerSeries ℝ}
+private lemma q5 {f u : PowerSeries ℝ}
     (hu : PowerSeries.constantCoeff u = 0) :
     PowerSeries.constantCoeff (f.subst u) = PowerSeries.constantCoeff f := by
-  have hsub : PowerSeries.HasSubst u := hasSubst_of_constantCoeff_zero hu
+  have hsub : PowerSeries.HasSubst u := q2 hu
   rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.coeff_subst' hsub]
   rw [finsum_eq_single _ 0]
   · simp [PowerSeries.coeff_zero_eq_constantCoeff]
@@ -343,27 +343,27 @@ private lemma constantCoeff_subst_of_zero {f u : PowerSeries ℝ}
       rw [PowerSeries.coeff_zero_eq_constantCoeff, map_pow, hu, zero_pow hd]
     rw [h0, smul_zero]
 
-private lemma fps_exp {u : ℝ → ℝ} (hu : AnalyticAt ℝ u 0) (hu0 : u 0 = 0) :
+private lemma q28 {u : ℝ → ℝ} (hu : AnalyticAt ℝ u 0) (hu0 : u 0 = 0) :
     fps (fun x => Real.exp (u x)) = expOf (fps u) := by
   set E := fps (fun x => Real.exp (u x))
   set E' := expOf (fps u)
-  have hu_c : PowerSeries.constantCoeff (fps u) = 0 := by rw [constantCoeff_fps, hu0]
-  have hsub : PowerSeries.HasSubst (fps u) := hasSubst_of_constantCoeff_zero hu_c
-  have hE_c : PowerSeries.constantCoeff E = 1 := by simp [E, constantCoeff_fps, hu0]
+  have hu_c : PowerSeries.constantCoeff (fps u) = 0 := by rw [q12, hu0]
+  have hsub : PowerSeries.HasSubst (fps u) := q2 hu_c
+  have hE_c : PowerSeries.constantCoeff E = 1 := by simp [E, q12, hu0]
   have hE'_c : PowerSeries.constantCoeff E' = 1 := by
     unfold E' expOf
-    rw [constantCoeff_subst_of_zero hu_c, PowerSeries.constantCoeff_exp]
+    rw [q5 hu_c, PowerSeries.constantCoeff_exp]
   have hdE : PowerSeries.derivative ℝ E = E * PowerSeries.derivative ℝ (fps u) := by
     have hderiv : deriv (fun x => Real.exp (u x)) =ᶠ[𝓝 0]
         fun x => Real.exp (u x) * deriv u x := by
       filter_upwards [hu.eventually_analyticAt] with x hux
       exact hux.differentiableAt.hasDerivAt.exp.deriv
     have hrexp : AnalyticAt ℝ (fun x => Real.exp (u x)) 0 := hu.rexp
-    rw [derivative_fps, fps_congr hderiv, fps_mul hrexp hu.deriv, derivative_fps]
+    rw [q15, q25 hderiv, q30 hrexp hu.deriv, q15]
   have hdE' : PowerSeries.derivative ℝ E' = E' * PowerSeries.derivative ℝ (fps u) := by
     unfold E' expOf
     rw [PowerSeries.derivative_subst hsub, PowerSeries.derivative_exp]
-  have hinv : E' * E'⁻¹ = 1 := powerSeries_mul_inv_cancel hE'_c
+  have hinv : E' * E'⁻¹ = 1 := q7 hE'_c
   have hd_prod : PowerSeries.derivative ℝ (E * E'⁻¹) = 0 := by
     rw [Derivation.leibniz, hdE, PowerSeries.derivative_inv', hdE']
     calc
@@ -383,18 +383,18 @@ private lemma fps_exp {u : ℝ → ℝ} (hu : AnalyticAt ℝ u 0) (hu0 : u 0 = 0
       rw [map_mul, hE'_c, one_mul, map_one] at this
       exact this
   calc
-    E = E * (E'⁻¹ * E') := by rw [powerSeries_inv_mul_cancel hE'_c, mul_one]
+    E = E * (E'⁻¹ * E') := by rw [q6 hE'_c, mul_one]
     _ = (E * E'⁻¹) * E' := by ring
     _ = E' := by rw [hprod_eq, one_mul]
 
-private lemma fps_log {f : ℝ → ℝ} (hf : AnalyticAt ℝ f 0) (hf0 : f 0 = 1) :
+private lemma q29 {f : ℝ → ℝ} (hf : AnalyticAt ℝ f 0) (hf0 : f 0 = 1) :
     fps (fun x => Real.log (f x)) = PowerSeries.logOf (fps f) := by
   set L := fps (fun x => Real.log (f x))
   set L' := PowerSeries.logOf (fps f)
-  have hf_c : PowerSeries.constantCoeff (fps f) = 1 := by rw [constantCoeff_fps, hf0]
+  have hf_c : PowerSeries.constantCoeff (fps f) = 1 := by rw [q12, hf0]
   have hfm1_c : PowerSeries.constantCoeff (fps f - 1) = 0 := by
     rw [map_sub, hf_c, map_one, sub_self]
-  have hsub : PowerSeries.HasSubst (fps f - 1) := hasSubst_of_constantCoeff_zero hfm1_c
+  have hsub : PowerSeries.HasSubst (fps f - 1) := q2 hfm1_c
   have hdL : PowerSeries.derivative ℝ L * fps f = PowerSeries.derivative ℝ (fps f) := by
     have hpos : ∀ᶠ x in 𝓝 (0 : ℝ), 0 < f x :=
       hf.continuousAt.eventually (by rw [hf0]; exact isOpen_Ioi.mem_nhds (Set.mem_Ioi.mpr zero_lt_one))
@@ -405,7 +405,7 @@ private lemma fps_log {f : ℝ → ℝ} (hf : AnalyticAt ℝ f 0) (hf0 : f 0 = 1
       have h1 : HasDerivAt (fun t => Real.log (f t)) (deriv f x / f x) x :=
         hfx.differentiableAt.hasDerivAt.log hfxpos.ne'
       rw [h1.deriv, div_mul_cancel₀ _ hfxpos.ne']
-    rw [derivative_fps, ← fps_mul hlog_an.deriv hf, fps_congr hderiv, derivative_fps]
+    rw [q15, ← q30 hlog_an.deriv hf, q25 hderiv, q15]
   have hgeom : (PowerSeries.mk fun n => (-1 : ℝ) ^ n) * (1 + PowerSeries.X) = 1 := by
     ext n
     cases n with
@@ -445,14 +445,14 @@ private lemma fps_log {f : ℝ → ℝ} (hf : AnalyticAt ℝ f 0) (hf0 : f 0 = 1
     calc
       PowerSeries.derivative ℝ L
           = (PowerSeries.derivative ℝ L * fps f) * (fps f)⁻¹ := by
-              rw [mul_assoc, powerSeries_mul_inv_cancel hf_c, mul_one]
+              rw [mul_assoc, q7 hf_c, mul_one]
       _ = (PowerSeries.derivative ℝ L' * fps f) * (fps f)⁻¹ := by rw [hdL, hdL']
       _ = PowerSeries.derivative ℝ L' := by
-              rw [mul_assoc, powerSeries_mul_inv_cancel hf_c, mul_one]
+              rw [mul_assoc, q7 hf_c, mul_one]
   apply PowerSeries.derivative.ext hd_eq
-  rw [constantCoeff_fps, hf0, Real.log_one, PowerSeries.constantCoeff_logOf hf_c]
+  rw [q12, hf0, Real.log_one, PowerSeries.constantCoeff_logOf hf_c]
 
-private lemma derivative_formalIntegral (f : PowerSeries ℝ) :
+private lemma q8 (f : PowerSeries ℝ) :
     PowerSeries.derivative ℝ (formalIntegral f) = f := by
   ext n
   rw [PowerSeries.coeff_derivative, formalIntegral, PowerSeries.coeff_mk]
@@ -460,7 +460,7 @@ private lemma derivative_formalIntegral (f : PowerSeries ℝ) :
   have hne : ((n : ℝ) + 1) ≠ 0 := by positivity
   exact div_mul_cancel₀ _ hne
 
-private lemma constantCoeff_formalIntegral (f : PowerSeries ℝ) :
+private lemma q4 (f : PowerSeries ℝ) :
     PowerSeries.constantCoeff (formalIntegral f) = 0 := by
   rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, formalIntegral, PowerSeries.coeff_mk]
   simp
@@ -468,35 +468,35 @@ private lemma constantCoeff_formalIntegral (f : PowerSeries ℝ) :
 private lemma fps_F_solves :
     PowerSeries.constantCoeff (fps F) = 1 ∧
       fps F = expOf ((fps F)⁻¹ * formalIntegral (rpowOf (fps F) ((8 : ℝ) / 3))) := by
-  have h0 := zero_mem_Ioo_r0_R
-  have hF0 : AnalyticAt ℝ F 0 := analyticAt_F h0
-  have hψ0 : AnalyticAt ℝ ψ 0 := analyticAt_ψ h0
-  have hFc : PowerSeries.constantCoeff (fps F) = 1 := by rw [constantCoeff_fps, F_zero]
+  have h0 := q14
+  have hF0 : AnalyticAt ℝ F 0 := q18 h0
+  have hψ0 : AnalyticAt ℝ ψ 0 := q20 h0
+  have hFc : PowerSeries.constantCoeff (fps F) = 1 := by rw [q12, F_zero]
   refine ⟨hFc, ?_⟩
   have hlogG : PowerSeries.logOf (fps F) = fps ψ := by
-    rw [← fps_log hF0 F_zero]
+    rw [← q29 hF0 F_zero]
     congr 1
     funext x
     exact Real.log_exp (ψ x)
   have hrpow : rpowOf (fps F) ((8 : ℝ) / 3) = fps (fun x => Real.exp ((8 / 3) * ψ x)) := by
     unfold rpowOf
-    rw [hlogG, ← fps_const_mul, ← fps_exp (analyticAt_const.fun_mul hψ0) (by simp [ψ_zero])]
+    rw [hlogG, ← q17, ← q28 (analyticAt_const.fun_mul hψ0) (by simp [ψ_zero])]
   have hd_prod : PowerSeries.derivative ℝ (fps F * PowerSeries.logOf (fps F)) =
       rpowOf (fps F) ((8 : ℝ) / 3) := by
-    rw [hlogG, ← fps_mul hF0 hψ0, derivative_fps, hrpow]
-    apply fps_congr
+    rw [hlogG, ← q30 hF0 hψ0, q15, hrpow]
+    apply q25
     filter_upwards [isOpen_Ioo.mem_nhds h0] with x hx
-    exact deriv_F_mul_ψ hx
+    exact q16 hx
   have hint_eq : fps F * PowerSeries.logOf (fps F) =
       formalIntegral (rpowOf (fps F) ((8 : ℝ) / 3)) := by
     apply PowerSeries.derivative.ext
-    · rw [hd_prod, derivative_formalIntegral]
-    · rw [map_mul, hlogG, constantCoeff_fps, constantCoeff_fps, ψ_zero, mul_zero,
-        constantCoeff_formalIntegral]
+    · rw [hd_prod, q8]
+    · rw [map_mul, hlogG, q12, q12, ψ_zero, mul_zero,
+        q4]
   have hlog_eq : PowerSeries.logOf (fps F) =
       (fps F)⁻¹ * formalIntegral (rpowOf (fps F) ((8 : ℝ) / 3)) := by
-    rw [← hint_eq, ← mul_assoc, powerSeries_inv_mul_cancel hFc, one_mul]
-  rw [← hlog_eq, hlogG, ← fps_exp hψ0 ψ_zero]
+    rw [← hint_eq, ← mul_assoc, q6 hFc, one_mul]
+  rw [← hlog_eq, hlogG, ← q28 hψ0 ψ_zero]
   rfl
 
 /-! ### Part 3: Pringsheim / Tonelli radius-of-convergence lower bound -/
@@ -507,16 +507,16 @@ private noncomputable def pF : FormalMultilinearSeries ℝ ℝ ℝ :=
   FormalMultilinearSeries.ofScalars ℝ g
 
 private lemma hasFPowerSeriesAt_F_zero : HasFPowerSeriesAt F pF 0 := by
-  have h := (analyticAt_F zero_mem_Ioo_r0_R).hasFPowerSeriesAt
+  have h := (q18 q14).hasFPowerSeriesAt
   have hp : FormalMultilinearSeries.ofScalars ℝ (fun n => iteratedDeriv n F 0 / (n.factorial : ℝ)) =
       pF := by
     unfold pF
     congr 1
     funext n
-    simp [g, coeff_fps]
+    simp [g, q24]
   exact hp ▸ h
 
-private lemma changeOriginSeries_ofScalars_apply_one (c : ℕ → ℝ) (x0 : ℝ) (k l : ℕ) :
+private lemma q0 (c : ℕ → ℝ) (x0 : ℝ) (k l : ℕ) :
     ((FormalMultilinearSeries.ofScalars ℝ c).changeOriginSeries k l (fun _ => x0)) (fun _ => 1) =
       ((k + l).choose l : ℝ) * c (k + l) * x0 ^ l := by
   set p := FormalMultilinearSeries.ofScalars ℝ c
@@ -540,7 +540,7 @@ private lemma changeOriginSeries_ofScalars_apply_one (c : ℕ → ℝ) (x0 : ℝ
   rw [hcard, nsmul_eq_mul]
   ring
 
-private lemma changeOrigin_ofScalars_apply_one' (c : ℕ → ℝ) (x0 : ℝ) (k : ℕ)
+private lemma q1 (c : ℕ → ℝ) (x0 : ℝ) (k : ℕ)
     (hs : Summable fun l =>
       (FormalMultilinearSeries.ofScalars ℝ c).changeOriginSeries k l (fun _ => x0)) :
     ((FormalMultilinearSeries.ofScalars ℝ c).changeOrigin x0 k) (fun _ => 1) =
@@ -552,9 +552,9 @@ private lemma changeOrigin_ofScalars_apply_one' (c : ℕ → ℝ) (x0 : ℝ) (k 
       ∑' l : ℕ, (p.changeOriginSeries k l (fun _ => x0)) (fun _ => 1) :=
     (hs.hasSum.map ev ev.continuous).tsum_eq.symm
   rw [FormalMultilinearSeries.changeOrigin, heval]
-  exact tsum_congr fun l => changeOriginSeries_ofScalars_apply_one c x0 k l
+  exact tsum_congr fun l => q0 c x0 k l
 
-private lemma tsum_ofReal_binomial_rearrange (c : ℕ → ℝ) (hc : ∀ n, 0 ≤ c n)
+private lemma q3 (c : ℕ → ℝ) (hc : ∀ n, 0 ≤ c n)
     {x0 h : ℝ} (hx0 : 0 ≤ x0) (hh : 0 ≤ h) :
     (∑' n : ℕ, ENNReal.ofReal (c n * (x0 + h) ^ n)) =
       ∑' k : ℕ, ∑' l : ℕ, ENNReal.ofReal (((k + l).choose l : ℝ) * c (k + l) * x0 ^ l * h ^ k) := by
@@ -595,7 +595,7 @@ private lemma tsum_ofReal_binomial_rearrange (c : ℕ → ℝ) (hc : ∀ n, 0 �
   have hkn : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
   simp only [e, f2, Equiv.coe_fn_mk, Nat.add_sub_of_le hkn]
 
-private lemma radius_ge_R_of_nonneg (hnn : ∀ n : ℕ, 0 ≤ g n) :
+private lemma q10 (hnn : ∀ n : ℕ, 0 ≤ g n) :
     ENNReal.ofReal R ≤ pF.radius := by
   by_contra hlt
   push Not at hlt
@@ -608,7 +608,7 @@ private lemma radius_ge_R_of_nonneg (hnn : ∀ n : ℕ, 0 ≤ g n) :
     rw [← hρ_eq] at hlt
     exact (ENNReal.ofReal_lt_ofReal_iff (by unfold R; norm_num)).mp hlt
   have hρ_mem : ρ ∈ Set.Ioo (-r0) R := ⟨by linarith [r0_pos], hρ_lt_R⟩
-  obtain ⟨q, δ_e, hq⟩ := analyticAt_F hρ_mem
+  obtain ⟨q, δ_e, hq⟩ := q18 hρ_mem
   have hδ_pos : 0 < δ_e := hq.r_pos
   have hex_δ : ∃ δ : ℝ, 0 < δ ∧ δ < ρ ∧ ENNReal.ofReal δ < δ_e := by
     by_cases htop : δ_e = ⊤
@@ -638,7 +638,7 @@ private lemma radius_ge_R_of_nonneg (hnn : ∀ n : ℕ, 0 ≤ g n) :
       exact (ENNReal.ofReal_lt_ofReal_iff hρ_pos).mpr habs
     exact pF.analyticOnNhd x hball
   have hF_an : AnalyticOnNhd ℝ F (Set.Ioo (-min r0 ρ) ρ) := fun x hx =>
-    analyticAt_F ⟨by linarith [min_le_left r0 ρ, hx.1], lt_trans hx.2 hρ_lt_R⟩
+    q18 ⟨by linarith [min_le_left r0 ρ, hx.1], lt_trans hx.2 hρ_lt_R⟩
   have h0_mem : (0 : ℝ) ∈ Set.Ioo (-min r0 ρ) ρ :=
     ⟨by linarith [lt_min r0_pos hρ_pos], hρ_pos⟩
   have hF_eq_pF : Set.EqOn F pF.sum (Set.Ioo (-min r0 ρ) ρ) := by
@@ -716,7 +716,7 @@ private lemma radius_ge_R_of_nonneg (hnn : ∀ n : ℕ, 0 ≤ g n) :
       have : (fun _ : Fin k => h) = fun _ => h • (1 : ℝ) := by funext _; simp
       rw [this, ContinuousMultilinearMap.map_smul_univ]
       simp [Finset.prod_const]
-    have h1 := changeOrigin_ofScalars_apply_one' g x0 k (hs_change k)
+    have h1 := q1 g x0 k (hs_change k)
     rw [hsmul, show (pF.changeOrigin x0 k) (fun _ => 1) =
         ∑' l : ℕ, ((k + l).choose l : ℝ) * g (k + l) * x0 ^ l from h1, ← tsum_mul_left]
     refine tsum_congr fun l => by ring
@@ -734,12 +734,12 @@ private lemma radius_ge_R_of_nonneg (hnn : ∀ n : ℕ, 0 ≤ g n) :
     have hs1 : Summable fun l => (pF.changeOriginSeries k l (fun _ => x0)) (fun _ => 1) :=
       (hs_change k).map ev ev.continuous
     have hs2 : Summable fun l => ((k + l).choose l : ℝ) * g (k + l) * x0 ^ l :=
-      hs1.congr fun l => changeOriginSeries_ofScalars_apply_one g x0 k l
+      hs1.congr fun l => q0 g x0 k l
     exact hs2.mul_right (h ^ k)
   have hdouble :
       (∑' n : ℕ, ENNReal.ofReal (g n * (x0 + h) ^ n)) =
         ∑' k : ℕ, ENNReal.ofReal ((pF.changeOrigin x0 k) (fun _ => h)) := by
-    rw [tsum_ofReal_binomial_rearrange g hnn hx0_pos.le hh_pos.le]
+    rw [q3 g hnn hx0_pos.le hh_pos.le]
     refine tsum_congr fun k => ?_
     rw [hterm_eq k, ENNReal.ofReal_tsum_of_nonneg (fun l => by positivity [hnn (k + l)])
       (hinner_summable k)]
@@ -768,7 +768,7 @@ private lemma radius_ge_R_of_nonneg (hnn : ∀ n : ℕ, 0 ≤ g n) :
 
 private lemma not_all_nonneg_g : ¬ ∀ n : ℕ, 0 ≤ g n := by
   intro hnn
-  have hrad : ENNReal.ofReal R ≤ pF.radius := radius_ge_R_of_nonneg hnn
+  have hrad : ENNReal.ofReal R ≤ pF.radius := q10 hnn
   have hR_pos : (0 : ℝ) < R := by unfold R; norm_num
   have hp_pos : 0 < pF.radius := lt_of_lt_of_le (ENNReal.ofReal_pos.mpr hR_pos) hrad
   have hS_ball : HasFPowerSeriesOnBall pF.sum pF 0 (ENNReal.ofReal R) :=
@@ -781,10 +781,10 @@ private lemma not_all_nonneg_g : ¬ ∀ n : ℕ, 0 ≤ g n := by
       exact (ENNReal.ofReal_lt_ofReal_iff hR_pos).mpr (abs_lt.mpr hx)
     exact hS_ball.analyticAt_of_mem hx_ball
   have hIoo_sub : Set.Ioo (-r0) R ⊆ Set.Ioo (-R) R :=
-    fun x hx => ⟨by linarith [r0_lt_R, hx.1], hx.2⟩
+    fun x hx => ⟨by linarith [q31, hx.1], hx.2⟩
   have hS_eq_F : Set.EqOn S F (Set.Ioo (-r0) R) := by
     apply (hS_an.mono hIoo_sub).eqOn_of_preconnected_of_eventuallyEq
-      (fun x hx => analyticAt_F hx) isPreconnected_Ioo zero_mem_Ioo_r0_R
+      (fun x hx => q18 hx) isPreconnected_Ioo q14
     obtain ⟨ε, hε⟩ := hasFPowerSeriesAt_F_zero
     have hεS : HasFPowerSeriesOnBall S pF 0 ε :=
       (pF.hasFPowerSeriesOnBall hp_pos).mono hε.r_pos hε.r_le
@@ -792,16 +792,16 @@ private lemma not_all_nonneg_g : ¬ ∀ n : ℕ, 0 ≤ g n := by
     have h1 := hεS.hasSum (by simpa using hx)
     have h2 := hε.hasSum (by simpa using hx)
     simpa using h1.unique h2
-  have hnegr0_mem : -r0 ∈ Set.Ioo (-R) R := ⟨by linarith [r0_lt_R], by linarith [r0_pos, r0_lt_R]⟩
+  have hnegr0_mem : -r0 ∈ Set.Ioo (-R) R := ⟨by linarith [q31], by linarith [r0_pos, q31]⟩
   have hS_an_neg : AnalyticAt ℝ S (-r0) := hS_an (-r0) hnegr0_mem
   have hS_cont : ContinuousAt S (-r0) := hS_an_neg.continuousAt
   have hdS_cont : ContinuousAt (deriv S) (-r0) := hS_an_neg.deriv.continuousAt
   have hS_ge_exp : ∀ x ∈ Set.Ioo (-r0) R, Real.exp (-1) ≤ S x := by
     intro x hx
     rw [hS_eq_F hx, F]
-    exact Real.exp_le_exp.mpr (le_of_lt (neg_one_lt_ψ hx))
+    exact Real.exp_le_exp.mpr (le_of_lt (q22 hx))
   have hmem_nhdsWithin : Set.Ioo (-r0) R ∈ 𝓝[>] (-r0) :=
-    Ioo_mem_nhdsGT (by linarith [r0_pos, r0_lt_R])
+    Ioo_mem_nhdsGT (by linarith [r0_pos, q31])
   have _ : (𝓝[>] (-r0)).NeBot := nhdsGT_neBot (-r0)
   have hS_gt : Tendsto S (𝓝[>] (-r0)) (𝓝 (S (-r0))) :=
     hS_cont.tendsto.mono_left nhdsWithin_le_nhds
@@ -815,7 +815,7 @@ private lemma not_all_nonneg_g : ¬ ∀ n : ℕ, 0 ≤ g n := by
     ((Real.continuousAt_log hS_neg_pos.ne').comp hS_cont).tendsto.mono_left nhdsWithin_le_nhds
   have hφlogS_tendsto : Tendsto (fun x => φ (Real.log (S x))) (𝓝[>] (-r0))
       (𝓝 (φ (Real.log (S (-r0))))) :=
-    ((hasDerivAt_φ _).continuousAt.tendsto).comp hlogS_tendsto
+    ((q21 _).continuousAt.tendsto).comp hlogS_tendsto
   have hφlogS_eq_id : (fun x => φ (Real.log (S x))) =ᶠ[𝓝[>] (-r0)] id := by
     filter_upwards [hmem_nhdsWithin] with x hx
     rw [hS_eq_F hx, F, Real.log_exp, φ_ψ hx]
@@ -825,7 +825,7 @@ private lemma not_all_nonneg_g : ¬ ∀ n : ℕ, 0 ≤ g n := by
       ((tendsto_id.mono_left nhdsWithin_le_nhds).congr' hφlogS_eq_id.symm)
   have hlog_neg_eq : Real.log (S (-r0)) = -1 := by
     apply strictMonoOn_φ.injOn (Set.mem_Ici.mpr hlog_neg_ge) (Set.mem_Ici.mpr le_rfl)
-    rw [hφlogS_val, φ_neg_one]
+    rw [hφlogS_val, q26]
   have hode_ev : (fun x => (1 + Real.log (S x)) * deriv S x) =ᶠ[𝓝[>] (-r0)]
       fun x => Real.exp ((8 / 3) * Real.log (S x)) := by
     filter_upwards [hmem_nhdsWithin] with x hx

@@ -740,100 +740,49 @@ set_option maxRecDepth 100000 in
 theorem c3_ok : c3 = true := by
   decide +kernel
 
-def cval0 : Bool :=
-    (if rgsC 0 0 = true then tab0 (enc 0 0 (limC 0 0) 0) else 0) +
-    (if rgsC 0 1 = true then tab0 (enc 0 1 (limC 0 1) 0) else 0) +
-    (if rgsC 0 2 = true then tab0 (enc 0 2 (limC 0 2) 0) else 0) +
-    (if rgsC 0 3 = true then tab0 (enc 0 3 (limC 0 3) 0) else 0) +
-    (if rgsC 0 4 = true then tab0 (enc 0 4 (limC 0 4) 0) else 0) +
-    (if rgsC 0 5 = true then tab0 (enc 0 5 (limC 0 5) 0) else 0) +
-    (if rgsC 0 6 = true then tab0 (enc 0 6 (limC 0 6) 0) else 0) +
-    (if rgsC 0 7 = true then tab0 (enc 0 7 (limC 0 7) 0) else 0) +
-    (if rgsC 0 8 = true then tab0 (enc 0 8 (limC 0 8) 0) else 0) +
-    (if rgsC 0 9 = true then tab0 (enc 0 9 (limC 0 9) 0) else 0) +
-    (if rgsC 0 10 = true then tab0 (enc 0 10 (limC 0 10) 0) else 0) +
-    (if rgsC 0 11 = true then tab0 (enc 0 11 (limC 0 11) 0) else 0) +
-    (if rgsC 0 12 = true then tab0 (enc 0 12 (limC 0 12) 0) else 0) +
-    (if rgsC 0 13 = true then tab0 (enc 0 13 (limC 0 13) 0) else 0) +
-    (if rgsC 0 14 = true then tab0 (enc 0 14 (limC 0 14) 0) else 0) +
-    (if rgsC 0 15 = true then tab0 (enc 0 15 (limC 0 15) 0) else 0) +
-    (if rgsC 0 16 = true then tab0 (enc 0 16 (limC 0 16) 0) else 0) +
-    (if rgsC 0 17 = true then tab0 (enc 0 17 (limC 0 17) 0) else 0) +
-    (if rgsC 0 18 = true then tab0 (enc 0 18 (limC 0 18) 0) else 0) +
-    (if rgsC 0 19 = true then tab0 (enc 0 19 (limC 0 19) 0) else 0) +
-    (if rgsC 0 20 = true then tab0 (enc 0 20 (limC 0 20) 0) else 0) +
-    (if rgsC 0 21 = true then tab0 (enc 0 21 (limC 0 21) 0) else 0) +
-    (if rgsC 0 22 = true then tab0 (enc 0 22 (limC 0 22) 0) else 0) +
-    (if rgsC 0 23 = true then tab0 (enc 0 23 (limC 0 23) 0) else 0) +
-    (if rgsC 0 24 = true then tab0 (enc 0 24 (limC 0 24) 0) else 0) +
-    (if rgsC 0 25 = true then tab0 (enc 0 25 (limC 0 25) 0) else 0) +
-    (if rgsC 0 26 = true then tab0 (enc 0 26 (limC 0 26) 0) else 0) == 4
+/-- The sum of a table over the first-row starting states. -/
+def cvalT (t : ℕ → ℕ) : ℕ :=
+    (if rgsC 0 0 = true then t 0 else 0) +
+    (if rgsC 0 1 = true then t 1 else 0) +
+    (if rgsC 0 2 = true then t 2 else 0) +
+    (if rgsC 0 3 = true then t 3 else 0) +
+    (if rgsC 0 4 = true then t 4 else 0) +
+    (if rgsC 0 5 = true then t 5 else 0) +
+    (if rgsC 0 6 = true then t 6 else 0) +
+    (if rgsC 0 7 = true then t 7 else 0) +
+    (if rgsC 0 8 = true then t 8 else 0) +
+    (if rgsC 0 9 = true then t 9 else 0) +
+    (if rgsC 0 10 = true then t 10 else 0) +
+    (if rgsC 0 11 = true then t 11 else 0) +
+    (if rgsC 0 12 = true then t 12 else 0) +
+    (if rgsC 0 13 = true then t 13 else 0) +
+    (if rgsC 0 14 = true then t 14 else 0) +
+    (if rgsC 0 15 = true then t 15 else 0) +
+    (if rgsC 0 16 = true then t 16 else 0) +
+    (if rgsC 0 17 = true then t 17 else 0) +
+    (if rgsC 0 18 = true then t 18 else 0) +
+    (if rgsC 0 19 = true then t 19 else 0) +
+    (if rgsC 0 20 = true then t 20 else 0) +
+    (if rgsC 0 21 = true then t 21 else 0) +
+    (if rgsC 0 22 = true then t 22 else 0) +
+    (if rgsC 0 23 = true then t 23 else 0) +
+    (if rgsC 0 24 = true then t 24 else 0) +
+    (if rgsC 0 25 = true then t 25 else 0) +
+    (if rgsC 0 26 = true then t 26 else 0) 
+
+def cval0 : Bool := cvalT (fun i => tab0 (enc 0 i (limC 0 i) 0)) == 4
 
 set_option maxRecDepth 100000 in
 theorem cval0_ok : cval0 = true := by
   decide +kernel
 
-def cval1 : Bool :=
-    (if rgsC 0 0 = true then tab1 (enc 0 0 (limC 0 0) 0) else 0) +
-    (if rgsC 0 1 = true then tab1 (enc 0 1 (limC 0 1) 0) else 0) +
-    (if rgsC 0 2 = true then tab1 (enc 0 2 (limC 0 2) 0) else 0) +
-    (if rgsC 0 3 = true then tab1 (enc 0 3 (limC 0 3) 0) else 0) +
-    (if rgsC 0 4 = true then tab1 (enc 0 4 (limC 0 4) 0) else 0) +
-    (if rgsC 0 5 = true then tab1 (enc 0 5 (limC 0 5) 0) else 0) +
-    (if rgsC 0 6 = true then tab1 (enc 0 6 (limC 0 6) 0) else 0) +
-    (if rgsC 0 7 = true then tab1 (enc 0 7 (limC 0 7) 0) else 0) +
-    (if rgsC 0 8 = true then tab1 (enc 0 8 (limC 0 8) 0) else 0) +
-    (if rgsC 0 9 = true then tab1 (enc 0 9 (limC 0 9) 0) else 0) +
-    (if rgsC 0 10 = true then tab1 (enc 0 10 (limC 0 10) 0) else 0) +
-    (if rgsC 0 11 = true then tab1 (enc 0 11 (limC 0 11) 0) else 0) +
-    (if rgsC 0 12 = true then tab1 (enc 0 12 (limC 0 12) 0) else 0) +
-    (if rgsC 0 13 = true then tab1 (enc 0 13 (limC 0 13) 0) else 0) +
-    (if rgsC 0 14 = true then tab1 (enc 0 14 (limC 0 14) 0) else 0) +
-    (if rgsC 0 15 = true then tab1 (enc 0 15 (limC 0 15) 0) else 0) +
-    (if rgsC 0 16 = true then tab1 (enc 0 16 (limC 0 16) 0) else 0) +
-    (if rgsC 0 17 = true then tab1 (enc 0 17 (limC 0 17) 0) else 0) +
-    (if rgsC 0 18 = true then tab1 (enc 0 18 (limC 0 18) 0) else 0) +
-    (if rgsC 0 19 = true then tab1 (enc 0 19 (limC 0 19) 0) else 0) +
-    (if rgsC 0 20 = true then tab1 (enc 0 20 (limC 0 20) 0) else 0) +
-    (if rgsC 0 21 = true then tab1 (enc 0 21 (limC 0 21) 0) else 0) +
-    (if rgsC 0 22 = true then tab1 (enc 0 22 (limC 0 22) 0) else 0) +
-    (if rgsC 0 23 = true then tab1 (enc 0 23 (limC 0 23) 0) else 0) +
-    (if rgsC 0 24 = true then tab1 (enc 0 24 (limC 0 24) 0) else 0) +
-    (if rgsC 0 25 = true then tab1 (enc 0 25 (limC 0 25) 0) else 0) +
-    (if rgsC 0 26 = true then tab1 (enc 0 26 (limC 0 26) 0) else 0) == 59
+def cval1 : Bool := cvalT (fun i => tab1 (enc 0 i (limC 0 i) 0)) == 59
 
 set_option maxRecDepth 100000 in
 theorem cval1_ok : cval1 = true := by
   decide +kernel
 
-def cval2 : Bool :=
-    (if rgsC 0 0 = true then tab2 (enc 0 0 (limC 0 0) 0) else 0) +
-    (if rgsC 0 1 = true then tab2 (enc 0 1 (limC 0 1) 0) else 0) +
-    (if rgsC 0 2 = true then tab2 (enc 0 2 (limC 0 2) 0) else 0) +
-    (if rgsC 0 3 = true then tab2 (enc 0 3 (limC 0 3) 0) else 0) +
-    (if rgsC 0 4 = true then tab2 (enc 0 4 (limC 0 4) 0) else 0) +
-    (if rgsC 0 5 = true then tab2 (enc 0 5 (limC 0 5) 0) else 0) +
-    (if rgsC 0 6 = true then tab2 (enc 0 6 (limC 0 6) 0) else 0) +
-    (if rgsC 0 7 = true then tab2 (enc 0 7 (limC 0 7) 0) else 0) +
-    (if rgsC 0 8 = true then tab2 (enc 0 8 (limC 0 8) 0) else 0) +
-    (if rgsC 0 9 = true then tab2 (enc 0 9 (limC 0 9) 0) else 0) +
-    (if rgsC 0 10 = true then tab2 (enc 0 10 (limC 0 10) 0) else 0) +
-    (if rgsC 0 11 = true then tab2 (enc 0 11 (limC 0 11) 0) else 0) +
-    (if rgsC 0 12 = true then tab2 (enc 0 12 (limC 0 12) 0) else 0) +
-    (if rgsC 0 13 = true then tab2 (enc 0 13 (limC 0 13) 0) else 0) +
-    (if rgsC 0 14 = true then tab2 (enc 0 14 (limC 0 14) 0) else 0) +
-    (if rgsC 0 15 = true then tab2 (enc 0 15 (limC 0 15) 0) else 0) +
-    (if rgsC 0 16 = true then tab2 (enc 0 16 (limC 0 16) 0) else 0) +
-    (if rgsC 0 17 = true then tab2 (enc 0 17 (limC 0 17) 0) else 0) +
-    (if rgsC 0 18 = true then tab2 (enc 0 18 (limC 0 18) 0) else 0) +
-    (if rgsC 0 19 = true then tab2 (enc 0 19 (limC 0 19) 0) else 0) +
-    (if rgsC 0 20 = true then tab2 (enc 0 20 (limC 0 20) 0) else 0) +
-    (if rgsC 0 21 = true then tab2 (enc 0 21 (limC 0 21) 0) else 0) +
-    (if rgsC 0 22 = true then tab2 (enc 0 22 (limC 0 22) 0) else 0) +
-    (if rgsC 0 23 = true then tab2 (enc 0 23 (limC 0 23) 0) else 0) +
-    (if rgsC 0 24 = true then tab2 (enc 0 24 (limC 0 24) 0) else 0) +
-    (if rgsC 0 25 = true then tab2 (enc 0 25 (limC 0 25) 0) else 0) +
-    (if rgsC 0 26 = true then tab2 (enc 0 26 (limC 0 26) 0) else 0) == 858
+def cval2 : Bool := cvalT (fun i => tab2 (enc 0 i (limC 0 i) 0)) == 858
 
 set_option maxRecDepth 100000 in
 theorem cval2_ok : cval2 = true := by
@@ -1043,7 +992,8 @@ theorem v1 : a 1 = 4 := by
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
   have h := cval0_ok
   unfold cval0 at h
-  exact beq_iff_eq.mp h
+  simp only [cvalT, beq_iff_eq] at h
+  exact h
 
 theorem v2 : a 2 = 59 := by
   rw [show (2 : ℕ) = 1 + 1 from rfl, a_code]
@@ -1057,7 +1007,8 @@ theorem v2 : a 2 = 59 := by
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
   have h := cval1_ok
   unfold cval1 at h
-  exact beq_iff_eq.mp h
+  simp only [cvalT, beq_iff_eq] at h
+  exact h
 
 theorem v3 : a 3 = 858 := by
   rw [show (3 : ℕ) = 2 + 1 from rfl, a_code]
@@ -1071,7 +1022,8 @@ theorem v3 : a 3 = 858 := by
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
   have h := cval2_ok
   unfold cval2 at h
-  exact beq_iff_eq.mp h
+  simp only [cvalT, beq_iff_eq] at h
+  exact h
 
 /-- Barker's g.f., as A(x) (1 - 14 * X - 8 * X ^ 2) = X * (4 + 3 * X) in Z[[x]], with A(x) = Sum_{n >= 1} a(n) x^n. -/
 theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - 14 * X - 8 * X ^ 2) = X * (4 + 3 * X) := by
@@ -1129,62 +1081,6 @@ theorem closed (n : ℕ) (hn : 1 ≤ n) : (a n : ℝ) = ((7 - Real.sqrt 57) ^ n 
       rw [hR, ih (k + 3) (by omega) (by omega), ih (k + 2) (by omega) (by omega)]
       push_cast
       linear_combination ((-1 / 304 : ℝ) * Real.sqrt 57 ^ 4 * (7 - Real.sqrt 57) ^ k + (-1 / 304 : ℝ) * Real.sqrt 57 ^ 4 * (7 + Real.sqrt 57) ^ k + (53 / 912 : ℝ) * Real.sqrt 57 ^ 3 * (7 - Real.sqrt 57) ^ k + (-53 / 912 : ℝ) * Real.sqrt 57 ^ 3 * (7 + Real.sqrt 57) ^ k + (-301 / 912 : ℝ) * Real.sqrt 57 ^ 2 * (7 - Real.sqrt 57) ^ k + (-301 / 912 : ℝ) * Real.sqrt 57 ^ 2 * (7 + Real.sqrt 57) ^ k + (539 / 912 : ℝ) * Real.sqrt 57 * (7 - Real.sqrt 57) ^ k + (-539 / 912 : ℝ) * Real.sqrt 57 * (7 + Real.sqrt 57) ^ k) * hs
-
-/-- Controls: the entry's data a(1..16). -/
-theorem controls : a 1 = 4 ∧ a 2 = 59 ∧ a 3 = 858 ∧ a 4 = 12484 ∧ a 5 = 181640 ∧ a 6 = 2642832 ∧ a 7 = 38452768 ∧ a 8 = 559481408 ∧ a 9 = 8140361856 ∧ a 10 = 118440917248 ∧ a 11 = 1723295736320 ∧ a 12 = 25073667646464 ∧ a 13 = 364817712941056 ∧ a 14 = 5308037322346496 ∧ a 15 = 77231064216379392 ∧ a 16 = 1123699197608083456 := by
-  have v4 : a 4 = 12484 := by
-    have h : (a 4 : ℤ) = (14 : ℤ) * (a 3 : ℤ) + (8 : ℤ) * (a 2 : ℤ) := a_rec 0
-    rw [v3, v2] at h
-    omega
-  have v5 : a 5 = 181640 := by
-    have h : (a 5 : ℤ) = (14 : ℤ) * (a 4 : ℤ) + (8 : ℤ) * (a 3 : ℤ) := a_rec 1
-    rw [v4, v3] at h
-    omega
-  have v6 : a 6 = 2642832 := by
-    have h : (a 6 : ℤ) = (14 : ℤ) * (a 5 : ℤ) + (8 : ℤ) * (a 4 : ℤ) := a_rec 2
-    rw [v5, v4] at h
-    omega
-  have v7 : a 7 = 38452768 := by
-    have h : (a 7 : ℤ) = (14 : ℤ) * (a 6 : ℤ) + (8 : ℤ) * (a 5 : ℤ) := a_rec 3
-    rw [v6, v5] at h
-    omega
-  have v8 : a 8 = 559481408 := by
-    have h : (a 8 : ℤ) = (14 : ℤ) * (a 7 : ℤ) + (8 : ℤ) * (a 6 : ℤ) := a_rec 4
-    rw [v7, v6] at h
-    omega
-  have v9 : a 9 = 8140361856 := by
-    have h : (a 9 : ℤ) = (14 : ℤ) * (a 8 : ℤ) + (8 : ℤ) * (a 7 : ℤ) := a_rec 5
-    rw [v8, v7] at h
-    omega
-  have v10 : a 10 = 118440917248 := by
-    have h : (a 10 : ℤ) = (14 : ℤ) * (a 9 : ℤ) + (8 : ℤ) * (a 8 : ℤ) := a_rec 6
-    rw [v9, v8] at h
-    omega
-  have v11 : a 11 = 1723295736320 := by
-    have h : (a 11 : ℤ) = (14 : ℤ) * (a 10 : ℤ) + (8 : ℤ) * (a 9 : ℤ) := a_rec 7
-    rw [v10, v9] at h
-    omega
-  have v12 : a 12 = 25073667646464 := by
-    have h : (a 12 : ℤ) = (14 : ℤ) * (a 11 : ℤ) + (8 : ℤ) * (a 10 : ℤ) := a_rec 8
-    rw [v11, v10] at h
-    omega
-  have v13 : a 13 = 364817712941056 := by
-    have h : (a 13 : ℤ) = (14 : ℤ) * (a 12 : ℤ) + (8 : ℤ) * (a 11 : ℤ) := a_rec 9
-    rw [v12, v11] at h
-    omega
-  have v14 : a 14 = 5308037322346496 := by
-    have h : (a 14 : ℤ) = (14 : ℤ) * (a 13 : ℤ) + (8 : ℤ) * (a 12 : ℤ) := a_rec 10
-    rw [v13, v12] at h
-    omega
-  have v15 : a 15 = 77231064216379392 := by
-    have h : (a 15 : ℤ) = (14 : ℤ) * (a 14 : ℤ) + (8 : ℤ) * (a 13 : ℤ) := a_rec 11
-    rw [v14, v13] at h
-    omega
-  have v16 : a 16 = 1123699197608083456 := by
-    have h : (a 16 : ℤ) = (14 : ℤ) * (a 15 : ℤ) + (8 : ℤ) * (a 14 : ℤ) := a_rec 12
-    rw [v15, v14] at h
-    omega
-  exact ⟨v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15, v16⟩
 
 /-- Both of Barker's conjectures. -/
 theorem conjecture :

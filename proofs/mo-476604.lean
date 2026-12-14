@@ -1,13 +1,8 @@
 import OMAStatements.S_mo_476604
 
-namespace OMA.P_mo_476604
-
 open OMA.S_mo_476604
 
-theorem main :
-    ¬ ∀ (U I J : Type) [TopologicalSpace U] [TopologicalSpace I] [TopologicalSpace J]
-      [DiscreteTopology I] [DiscreteTopology J] (f : U × I → U × J),
-      Continuous f → (∀ p, (f p).1 = p.1) → IsCoveringMap f := by
+theorem OMA.solution : type_of% @OMA.S_mo_476604.main := by
   intro h
   let f : (ℕ → Bool) × ℕ → (ℕ → Bool) × Bool := fun p => (p.1, p.1 p.2)
   have hc : Continuous f := continuous_prod_of_discrete_right.mpr fun i =>
@@ -34,6 +29,3 @@ theorem main :
   change u i = true at hi
   simp [hu, zeroSeq] at hi
 
-end OMA.P_mo_476604
-
-theorem OMA.solution : type_of% @OMA.S_mo_476604.main := OMA.P_mo_476604.main

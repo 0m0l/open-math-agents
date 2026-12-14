@@ -1,20 +1,23 @@
 import OMAStatements.S_oeis_a132864
 import Mathlib
-open PowerSeries
+
+open PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a132864.main := by
   intro S c G h1 _ h2 h3 n hn
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
-  have z (k : ℕ) [k.AtLeastTwo] : d⁄dX ℚ (OfNat.ofNat k) = 0 := Derivation.map_natCast _ k
-  have hD : (20*X^2 + 320*X^3)*G = 60*X^2 + (-40*X^2)*S := by
-    linear_combination (60*X^2 - 40*X^2*S)*h3 + (24*X^2*G - 16*X^2*S*G)*h2 + (16*X^2*G)*h1
-  have e1 := congrArg (d⁄dX ℚ) h1
-  have e2 := congrArg (d⁄dX ℚ) hD
-  simp [Derivation.leibniz, Derivation.leibniz_pow, z] at e1 e2
-  have h : d⁄dX ℚ G * (1 - 4*X - 320*X^2) + G * (26 - 160*X) = 30 :=
-    mul_left_cancel₀ (show (X^4*(-1600) : ℚ⟦X⟧) ≠ 0 from mul_ne_zero (pow_ne_zero _ X_ne_zero) (fun h => by simpa [← map_ofNat (C : ℚ →+* _)] using congrArg constantCoeff h)) (by linear_combination (-80*X^2 + 1600*X^3)*e2 - (-160*X + 4000*X^2)*hD + (1600*X^4)*(S*e1 - 2*d⁄dX ℚ S*h1))
-  have h : d⁄dX ℚ G * (X - 4*X^2 - 320*X^3) + G * (26*X - 160*X^2) = 30*X :=
-    by linear_combination (X)*h
-  have h := congrArg (coeff (m+2)) h
-  rcases m with _|m <;>
-  simp [pow_succ, mul_sub, mul_add, ← mul_assoc, coeff_succ_mul_X, coeff_X, coeff_derivative, ← map_ofNat (C : ℚ →+* _)] at h ⊢ <;>
-  linarith
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by omega⟩
+  have d : ∀ (k : ℕ) [k.AtLeastTwo], d⁄dX ℚ (OfNat.ofNat k : ℚ⟦X⟧) = 0 := fun k _ => by
+    rw [← Nat.cast_ofNat (R := ℚ⟦X⟧)]; exact Derivation.map_natCast _ k
+  have e1 : (5 + 80 * X) * G = 15 - 10 * S := by
+    linear_combination (15 - 10 * S) * h3 + (6 * G - 4 * S * G) * h2 + 4 * G * h1
+  have t1 := congrArg (d⁄dX ℚ) e1
+  have t2 := congrArg (d⁄dX ℚ) h1
+  simp [Derivation.leibniz, Derivation.leibniz_pow, d] at t1 t2
+  have e2 : (2 - 40 * X) * d⁄dX ℚ S = -20 * S := by
+    linear_combination S * t2 - 2 * d⁄dX ℚ S * h1
+  have key : -5 * G + 5 * d⁄dX ℚ (X * G) + 150 * (X * G) - 20 * (X * d⁄dX ℚ (X * G)) + 800 * (X * (X * G)) - 1600 * (X * (X * d⁄dX ℚ (X * G))) = 150 * X := by
+    simp only [Derivation.leibniz, derivative_X, smul_eq_mul, mul_one, map_add]
+    linear_combination (X - 20 * X ^ 2) * t1 - 5 * X * e2 + 10 * X * e1
+  have := congrArg (coeff (m + 2)) key
+  simp [← map_ofNat (C (R := ℚ)), coeff_derivative, coeff_X, -Derivation.leibniz] at this
+  push_cast at this ⊢
+  linear_combination (1 / 5 : ℚ) * this

@@ -12,24 +12,13 @@ theorem OMA.solution : type_of% @OMA.S_mo_459829.main := by
     ⟨fun j => x j i, fun {j k} f => hcomp j k f i⟩
   let S := s.biUnion (fun j => (x j).support)
   have vanish (i : ι) (hi : i ∉ S) : v i = 0 := by
-    apply Subtype.ext
-    funext j
+    ext j
     obtain ⟨k, hk, ⟨f⟩⟩ := hs j
-    have hz : x k i = 0 := by
-      by_contra hn
-      exact hi (Finset.mem_biUnion.mpr ⟨k, hk, DFinsupp.mem_support_iff.mpr hn⟩)
-    change x j i = 0
-    rw [← hcomp k j f i, hz]
-    exact map_zero _
+    simp [v, ← hcomp k j f i, (by_contra (fun hn => hi (Finset.mem_biUnion.2 ⟨k, hk, DFinsupp.mem_support_iff.2 hn⟩)) : x k i = 0)]
   let y : Π₀ i, ModuleCat.sectionsSubmodule (F i) :=
-    ⟨v, Trunc.mk ⟨S.val, fun i => by
-      by_cases h : i ∈ S
-      · exact Or.inl h
-      · exact Or.inr (vanish i h)⟩⟩
+    ⟨v, Trunc.mk ⟨S.val, fun i => (Classical.em _).elim Or.inl (fun h => Or.inr (vanish i h))⟩⟩
   refine ⟨y, fun _ _ => rfl, ?_⟩
   intro z hz
-  apply DFinsupp.ext
-  intro i
-  apply Subtype.ext
-  funext j
+  ext i j
   exact hz j i
+

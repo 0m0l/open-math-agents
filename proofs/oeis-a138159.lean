@@ -14,18 +14,15 @@ namespace OMA.P138159
 open OMA.S_oeis_a138159 Finset
 
 theorem part1 {n : ℕ} (p : Equiv.Perm (Fin n)) : occ321 p = ∑ i, L p i * R p i := by
-  classical
   unfold occ321
   rw [card_eq_sum_card_fiberwise (f := fun t : Fin n × Fin n × Fin n => t.2.1)
     (t := univ) (fun _ _ => mem_univ _)]
   refine sum_congr rfl (fun j _ => ?_)
   rw [L, R, ← card_product]
   refine card_bij' (fun t _ => (t.1, t.2.2)) (fun x _ => (x.1, j, x.2)) ?_ ?_ ?_ ?_
-  · intro t ht
-    obtain ⟨a, b, c⟩ := t
+  · rintro ⟨a, b, c⟩ ht
     simp at ht
-    obtain ⟨⟨h1, h2, h3, h4⟩, hj⟩ := ht
-    subst hj
+    obtain ⟨⟨h1, h2, h3, h4⟩, rfl⟩ := ht
     simp only [mem_product, mem_filter, mem_univ, true_and]
     exact ⟨⟨h1, h4⟩, ⟨h2, h3⟩⟩
   · intro x hx
@@ -33,8 +30,7 @@ theorem part1 {n : ℕ} (p : Equiv.Perm (Fin n)) : occ321 p = ∑ i, L p i * R p
     obtain ⟨⟨h1, h4⟩, ⟨h2, h3⟩⟩ := hx
     simp only [mem_filter, mem_univ, true_and]
     exact ⟨⟨h1, h2, h3, h4⟩, by trivial⟩
-  · intro t ht
-    obtain ⟨a, b, c⟩ := t
+  · rintro ⟨a, b, c⟩ ht
     simp only [mem_filter, mem_univ, true_and] at ht
     rw [ht.2]
   · intro x _
@@ -42,13 +38,10 @@ theorem part1 {n : ℕ} (p : Equiv.Perm (Fin n)) : occ321 p = ∑ i, L p i * R p
 
 theorem part2 {n : ℕ} (p : Equiv.Perm (Fin n)) (i : Fin n) :
     R p i + i.val = (p i).val + L p i := by
-  classical
-  have hlt : (univ.filter (fun j : Fin n => j < i)).card = i.val := by
-    have h : (univ.filter (fun j : Fin n => j < i)) = Iio i := by
-      ext j; simp
-    rw [h, Fin.card_Iio]
-  have hp : (univ.filter (fun j : Fin n => p j < p i)).card = (p i).val := by
-    have h : (univ.filter (fun j : Fin n => p j < p i)).map p.toEmbedding =
+  have hlt : (univ.filter (fun j => j < i)).card = i.val := by
+    rw [show univ.filter (fun j => j < i) = Iio i by ext; simp, Fin.card_Iio]
+  have hp : (univ.filter (fun j => p j < p i)).card = (p i).val := by
+    have h : (univ.filter (fun j => p j < p i)).map p.toEmbedding =
         Iio (p i) := by
       ext x
       simp only [mem_map, mem_filter, mem_univ, true_and, mem_Iio,
@@ -59,13 +52,13 @@ theorem part2 {n : ℕ} (p : Equiv.Perm (Fin n)) (i : Fin n) :
       · intro hx
         exact ⟨p.symm x, by simpa using hx, by simp⟩
     rw [← card_map p.toEmbedding, h, Fin.card_Iio]
-  have hs1 : (univ.filter (fun j : Fin n => j < i)).card =
-      (univ.filter (fun j : Fin n => j < i ∧ p j < p i)).card + L p i := by
+  have hs1 : (univ.filter (fun j => j < i)).card =
+      (univ.filter (fun j => j < i ∧ p j < p i)).card + L p i := by
     rw [L, ← card_filter_add_card_filter_not
-      (s := univ.filter (fun j : Fin n => j < i)) (fun j => p j < p i),
+      (s := univ.filter (fun j => j < i)) (fun j => p j < p i),
       filter_filter, filter_filter]
     congr 2
-    ext j
+    ext
     simp only [mem_filter, mem_univ, true_and]
     constructor
     · rintro ⟨hj, hn⟩
@@ -74,16 +67,15 @@ theorem part2 {n : ℕ} (p : Equiv.Perm (Fin n)) (i : Fin n) :
       exact (ne_of_lt hj) (p.injective he.symm)
     · rintro ⟨hj, hl⟩
       exact ⟨hj, not_lt.mpr hl.le⟩
-  have hs2 : (univ.filter (fun j : Fin n => p j < p i)).card =
-      (univ.filter (fun j : Fin n => j < i ∧ p j < p i)).card + R p i := by
+  have hs2 : (univ.filter (fun j => p j < p i)).card =
+      (univ.filter (fun j => j < i ∧ p j < p i)).card + R p i := by
     rw [R, ← card_filter_add_card_filter_not
-      (s := univ.filter (fun j : Fin n => p j < p i)) (fun j => j < i),
+      (s := univ.filter (fun j => p j < p i)) (fun j => j < i),
       filter_filter, filter_filter]
     congr 2
-    · ext j
-      simp
-      exact and_comm
-    · ext j
+    · ext
+      simp [and_comm]
+    · ext
       simp only [mem_filter, mem_univ, true_and]
       constructor
       · rintro ⟨hp', hn⟩
@@ -97,8 +89,5 @@ theorem part2 {n : ℕ} (p : Equiv.Perm (Fin n)) (i : Fin n) :
 end OMA.P138159
 
 open OMA.S_oeis_a138159 OMA.P138159 in
-theorem OMA.solution : type_of% @OMA.S_oeis_a138159.main := by
-  intro n p
-  refine ⟨part1 p, fun i => ?_⟩
-  have := part2 p i
-  omega
+theorem OMA.solution : type_of% @OMA.S_oeis_a138159.main := fun n p =>
+  ⟨part1 p, fun i => by have := part2 p i; omega⟩

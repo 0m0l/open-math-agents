@@ -100,19 +100,6 @@ theorem H5_shift (V : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ) (m : ℕ) :
   rw [show m + 5 - (t + 1 + 1) = m - (t + 1) + 4 by omega]
   exact H4L_shift (V (t + 1 + 1)) (m - (t + 1)) (t + 1)
 
-theorem H3_congr (w w' : ℕ → ℕ → ℕ → ℕ) (r k : ℕ) (h : ∀ x y z, w x y z = w' x y z) :
-    H3 w r k = H3 w' r k := by
-  rw [show w = w' from funext fun x => funext fun y => funext fun z => h x y z]
-
-theorem H4L_congr (W W' : ℕ → ℕ → ℕ → ℕ → ℕ) (r l : ℕ)
-    (h : ∀ k x y z, W k x y z = W' k x y z) : H4L W r l = H4L W' r l := by
-  rw [show W = W' from funext fun k => funext fun x => funext fun y => funext fun z => h k x y z]
-
-theorem H5_congr (V V' : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ) (m : ℕ)
-    (h : ∀ l k x y z, V l k x y z = V' l k x y z) : H5 V m = H5 V' m := by
-  rw [show V = V' from funext fun l => funext fun k => funext fun x => funext fun y =>
-    funext fun z => h l k x y z]
-
 theorem H3_add (f g : ℕ → ℕ → ℕ → ℕ) (r k : ℕ) :
     H3 (fun x y z => f x y z + g x y z) r k = H3 f r k + H3 g r k := by
   unfold H3 I3
@@ -131,10 +118,6 @@ theorem H5_add (F G : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ) (m : ℕ) :
   unfold H5
   rw [← Finset.sum_add_distrib]
   exact Finset.sum_congr rfl fun t _ => H4L_add (F (t + 1)) (G (t + 1)) _ _
-
-theorem H3_zero (r k : ℕ) : H3 (fun _ _ _ => 0) r k = 0 := by
-  unfold H3 I3
-  simp only [Finset.sum_const_zero]
 
 def N5 (m : ℕ) : ℕ := H5 (fun _ _ _ _ _ => 1) m
 

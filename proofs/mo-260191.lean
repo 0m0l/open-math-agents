@@ -1,6 +1,4 @@
 import OMAStatements.S_mo_260191
-import Mathlib
-set_option maxRecDepth 10000 in
 set_option maxHeartbeats 0 in
 theorem OMA.solution : type_of% @OMA.S_mo_260191.main := by
   let r : Fin (2 + 1) → Fin 3 → Fin 3 → Bool := fun i x y =>

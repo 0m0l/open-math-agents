@@ -14,15 +14,6 @@ lemma key {a b : ℕ} {MA : SimpleGraph (Fin a)} {MB : SimpleGraph (Fin b)}
   · exact hA _ _ _ hxy hxz
   · exact hB _ _ _ hxy hxz
 
-lemma wa (i : Fin 4) : wheelFive.Adj none (some i) := by
-  simp [wheelFive]
-
-lemma wb (i : Fin 4) : wheelFive.Adj (some i) (some (i + 1)) := by
-  rw [wheelFive, SimpleGraph.fromRel_adj]
-  fin_cases i <;> decide
-
-lemma wc (i : Fin 4) : wheelFive.Adj (some (i + 1)) (some i) := (wb i).symm
-
 end S4W5
 
 private def Edge : Option (Fin 4) → Option (Fin 4) → Prop := fun x y => x ≠ y ∧

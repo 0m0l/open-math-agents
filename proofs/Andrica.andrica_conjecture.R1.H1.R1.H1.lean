@@ -17,15 +17,7 @@ We prove:
 theorem OMA.solution : OMA.R_Andrica_andrica_conjecture_R1_H1_R1.H1 := by
   refine ⟨?_, ?_⟩
   · intro x hx2 hx9
-    interval_cases x
-    · exact ⟨3, by simp, by norm_num⟩
-    · exact ⟨7, by simp, by norm_num⟩
-    · exact ⟨13, by simp, by norm_num⟩
-    · exact ⟨23, by simp, by norm_num⟩
-    · exact ⟨31, by simp, by norm_num⟩
-    · exact ⟨43, by simp, by norm_num⟩
-    · exact ⟨59, by simp, by norm_num⟩
-    · exact ⟨73, by simp, by norm_num⟩
+    interval_cases x <;> decide
   · intro k p hk hlo hhi hmod6 hsieve
     have hp_gt1 : 1 < p := by nlinarith
     by_contra hnp
@@ -49,3 +41,4 @@ theorem OMA.solution : OMA.R_Andrica_andrica_conjecture_R1_H1_R1.H1 := by
     have hq2 : 2 ≤ q := hqp.two_le
     have hq5 : 5 ≤ q := by omega
     exact hsieve q hqp hq5 hq_le_k hqdvd
+

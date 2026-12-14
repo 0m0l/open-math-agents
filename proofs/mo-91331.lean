@@ -1,105 +1,94 @@
 import OMAStatements.S_mo_91331
 import Mathlib
 
-namespace OMA.P_mo_91331
+namespace OMA.W278C
 
-open Finset OMA.S_mo_91331
+open Finset
 
-private lemma packingRec_isGreatest {X : Type} [DecidableEq X] :
-    ∀ (L : List (Finset X)), L.Nodup → ∀ (s : Finset X),
-      IsGreatest {m : ℕ | ∃ P : Finset (Finset X), P.card = m ∧
-        (∀ a ∈ P, a ∈ L ∧ a ⊆ s) ∧ (P : Set (Finset X)).PairwiseDisjoint id}
-        (packingRec L s) := by
-  intro L hnodup
-  induction L with
-  | nil =>
-    intro s
-    refine ⟨⟨∅, rfl, by simp, by simp⟩, ?_⟩
-    rintro m ⟨P, rfl, hP, _⟩
-    have hPe : P = ∅ := by
-      ext a
-      simp only [notMem_empty, iff_false]
-      intro ha
-      exact (List.not_mem_nil (hP a ha).1)
-    simp [hPe, packingRec]
+lemma achieve {X : Type} [DecidableEq X] (L : List (Finset X)) (hL : L.Nodup) (s : Finset X) :
+    ∃ P : Finset (Finset X), P.card = OMA.S_mo_91331.packingRec L s ∧ (∀ a ∈ P, a ∈ L) ∧
+      (∀ a ∈ P, a ⊆ s) ∧ (P : Set (Finset X)).PairwiseDisjoint id := by
+  induction L generalizing s with
+  | nil => exact ⟨∅, by simp [OMA.S_mo_91331.packingRec], by simp, by simp, by simp⟩
   | cons a rest ih =>
-    intro s
-    rw [List.nodup_cons] at hnodup
-    rcases hnodup with ⟨ha_not, hrest_nodup⟩
-    have ih_s := ih hrest_nodup s
+    have hnd := (List.nodup_cons.mp hL)
+    obtain ⟨har, hrest⟩ := hnd
     by_cases has : a ⊆ s
-    · simp only [packingRec, if_pos has]
-      have ih_diff := ih hrest_nodup (s \ a)
-      constructor
-      · rcases le_total (packingRec rest s) (packingRec rest (s \ a) + 1) with hle | hle
-        · rw [max_eq_right hle]
-          obtain ⟨P₂, hP₂_card, hP₂_mem, hP₂_disj⟩ := ih_diff.1
-          have ha_not_P₂ : a ∉ P₂ := fun haP => ha_not (hP₂_mem a haP).1
-          refine ⟨insert a P₂, ?_, ?_, ?_⟩
-          · rw [card_insert_of_notMem ha_not_P₂, hP₂_card]
-          · intro b hb
-            rw [mem_insert] at hb
-            rcases hb with rfl | hbP₂
-            · exact ⟨List.mem_cons_self, has⟩
-            · exact ⟨List.mem_cons_of_mem a (hP₂_mem b hbP₂).1,
-                (hP₂_mem b hbP₂).2.trans sdiff_subset⟩
-          · rw [coe_insert]
-            refine hP₂_disj.insert fun b hbP₂ _ => ?_
-            have hb_sub : b ⊆ s \ a := (hP₂_mem b hbP₂).2
-            rw [Finset.disjoint_left]
-            intro x hxa hxb
-            exact (mem_sdiff.mp (hb_sub hxb)).2 hxa
-        · rw [max_eq_left hle]
-          obtain ⟨P₁, hP₁_card, hP₁_mem, hP₁_disj⟩ := ih_s.1
-          exact ⟨P₁, hP₁_card, fun b hb => ⟨List.mem_cons_of_mem a (hP₁_mem b hb).1, (hP₁_mem b hb).2⟩,
-            hP₁_disj⟩
-      · rintro m ⟨P, rfl, hP_mem, hP_disj⟩
-        by_cases haP : a ∈ P
-        · let P' := P.erase a
-          have hP'_valid : P'.card ∈ {m : ℕ | ∃ Q : Finset (Finset X), Q.card = m ∧
-              (∀ b ∈ Q, b ∈ rest ∧ b ⊆ s \ a) ∧ (Q : Set (Finset X)).PairwiseDisjoint id} := by
-            refine ⟨P', rfl, ?_, ?_⟩
-            · intro b hb
-              rw [mem_erase] at hb
-              rcases hb with ⟨hba, hbP⟩
-              have hb_mem := hP_mem b hbP
-              have hb_rest : b ∈ rest := (List.mem_cons.mp hb_mem.1).resolve_left hba
-              have hdisj : Disjoint b a := hP_disj hbP haP hba
-              refine ⟨hb_rest, fun x hxb => mem_sdiff.mpr ⟨hb_mem.2 hxb, ?_⟩⟩
-              exact fun hxa => Finset.disjoint_left.mp hdisj hxb hxa
-            · exact hP_disj.subset (by simp [P'])
-          have hle := ih_diff.2 hP'_valid
-          have hcard : P.card = P'.card + 1 := (card_erase_add_one haP).symm
-          exact le_trans (by omega) (le_max_right _ _)
-        · have hP_valid : P.card ∈ {m : ℕ | ∃ Q : Finset (Finset X), Q.card = m ∧
-              (∀ b ∈ Q, b ∈ rest ∧ b ⊆ s) ∧ (Q : Set (Finset X)).PairwiseDisjoint id} := by
-            refine ⟨P, rfl, fun b hb => ?_, hP_disj⟩
-            have hb_mem := hP_mem b hb
-            have hba : b ≠ a := fun h => haP (h ▸ hb)
-            exact ⟨(List.mem_cons.mp hb_mem.1).resolve_left hba, hb_mem.2⟩
-          exact le_trans (ih_s.2 hP_valid) (le_max_left _ _)
-    · simp only [packingRec, if_neg has]
-      constructor
-      · obtain ⟨P₁, hP₁_card, hP₁_mem, hP₁_disj⟩ := ih_s.1
-        exact ⟨P₁, hP₁_card, fun b hb => ⟨List.mem_cons_of_mem a (hP₁_mem b hb).1, (hP₁_mem b hb).2⟩,
-          hP₁_disj⟩
-      · rintro m ⟨P, rfl, hP_mem, hP_disj⟩
-        have hP_valid : P.card ∈ {m : ℕ | ∃ Q : Finset (Finset X), Q.card = m ∧
-            (∀ b ∈ Q, b ∈ rest ∧ b ⊆ s) ∧ (Q : Set (Finset X)).PairwiseDisjoint id} := by
-          refine ⟨P, rfl, fun b hb => ?_, hP_disj⟩
-          have hb_mem := hP_mem b hb
-          have hba : b ≠ a := fun h => has (h ▸ hb_mem.2)
-          exact ⟨(List.mem_cons.mp hb_mem.1).resolve_left hba, hb_mem.2⟩
-        exact ih_s.2 hP_valid
+    · by_cases hle : OMA.S_mo_91331.packingRec rest (s \ a) + 1 ≤ OMA.S_mo_91331.packingRec rest s
+      · obtain ⟨P, h1, h2, h3, h4⟩ := ih hrest s
+        refine ⟨P, ?_, fun b hb => List.mem_cons_of_mem _ (h2 b hb), h3, h4⟩
+        simp only [OMA.S_mo_91331.packingRec, has, if_true]
+        rw [h1]; omega
+      · obtain ⟨P, h1, h2, h3, h4⟩ := ih hrest (s \ a)
+        have haP : a ∉ P := fun h => har (h2 a h)
+        refine ⟨insert a P, ?_, ?_, ?_, ?_⟩
+        · simp only [OMA.S_mo_91331.packingRec, has, if_true]
+          rw [card_insert_of_notMem haP, h1]; omega
+        · intro b hb
+          rcases mem_insert.mp hb with rfl | hb
+          · exact List.mem_cons_self
+          · exact List.mem_cons_of_mem _ (h2 b hb)
+        · intro b hb
+          rcases mem_insert.mp hb with rfl | hb
+          · exact has
+          · exact (h3 b hb).trans sdiff_subset
+        · rw [coe_insert, Set.pairwiseDisjoint_insert_of_notMem (by simpa using haP)]
+          refine ⟨h4, fun j hj => ?_⟩
+          exact ((subset_sdiff.mp (h3 j hj)).2).symm
+    · obtain ⟨P, h1, h2, h3, h4⟩ := ih hrest s
+      refine ⟨P, ?_, fun b hb => List.mem_cons_of_mem _ (h2 b hb), h3, h4⟩
+      simp only [OMA.S_mo_91331.packingRec, has, if_false]
+      exact h1
 
-end OMA.P_mo_91331
+lemma bound {X : Type} [DecidableEq X] (L : List (Finset X)) (hL : L.Nodup) (s : Finset X)
+    (P : Finset (Finset X)) (h2 : ∀ a ∈ P, a ∈ L) (h3 : ∀ a ∈ P, a ⊆ s)
+    (h4 : (P : Set (Finset X)).PairwiseDisjoint id) :
+    P.card ≤ OMA.S_mo_91331.packingRec L s := by
+  induction L generalizing s P with
+  | nil =>
+    have : P = ∅ := eq_empty_of_forall_notMem (fun a ha => by simpa using h2 a ha)
+    subst this; simp
+  | cons a rest ih =>
+    obtain ⟨har, hrest⟩ := List.nodup_cons.mp hL
+    by_cases haP : a ∈ P
+    · have has : a ⊆ s := h3 a haP
+      simp only [OMA.S_mo_91331.packingRec, has, if_true]
+      have := ih hrest (s \ a) (P.erase a)
+        (fun b hb => by
+          obtain ⟨hba, hbP⟩ := mem_erase.mp hb
+          rcases List.mem_cons.mp (h2 b hbP) with h | h
+          · exact absurd h hba
+          · exact h)
+        (fun b hb => by
+          obtain ⟨hba, hbP⟩ := mem_erase.mp hb
+          exact subset_sdiff.mpr ⟨h3 b hbP, h4 (by simpa using hbP) (by simpa using haP) hba⟩)
+        (h4.subset (by simp))
+      rw [← card_erase_add_one haP]
+      omega
+    · have := ih hrest s P
+        (fun b hb => by
+          rcases List.mem_cons.mp (h2 b hb) with h | h
+          · subst h; exact absurd hb haP
+          · exact h) h3 h4
+      simp only [OMA.S_mo_91331.packingRec]
+      split_ifs <;> omega
 
-open Finset OMA.S_mo_91331 OMA.P_mo_91331 in
+end OMA.W278C
+
 theorem OMA.solution : type_of% @OMA.S_mo_91331.main := by
-  intro X _ _ _ k α _ _ exactDiameter _
-  have h := packingRec_isGreatest (candidates (X := X) k α exactDiameter).toList
-    (Finset.nodup_toList _) univ
-  convert h using 1
-  ext m
-  simp only [Set.mem_ofPred_eq, Finset.mem_toList, candidates, Finset.mem_filter,
-    Finset.mem_univ, true_and, Finset.subset_univ, and_true]
+  intro X _ _ _ k α _ _ ed _
+  have hnd := Finset.nodup_toList (OMA.S_mo_91331.candidates (X := X) k α ed)
+  constructor
+  · obtain ⟨P, h1, h2, h3, h4⟩ := OMA.W278C.achieve _ hnd Finset.univ
+    refine ⟨P, h1, fun a ha => ?_, h4⟩
+    have := Finset.mem_toList.mp (h2 a ha)
+    classical
+    unfold OMA.S_mo_91331.candidates at this
+    simpa using this
+  · rintro m ⟨P, rfl, h2, h4⟩
+    apply OMA.W278C.bound _ hnd _ P _ (fun a _ => Finset.subset_univ a) h4
+    intro a ha
+    rw [Finset.mem_toList]
+    classical
+    unfold OMA.S_mo_91331.candidates
+    simpa using h2 a ha

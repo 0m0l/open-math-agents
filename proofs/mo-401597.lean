@@ -1,5 +1,12 @@
 import OMAStatements.S_mo_401597
 
+/-!
+The border-rank argument is from Kay0k1 and Claude Opus 5.5, PR #170875.
+The rank bound below uses a direct factorization through the value of the
+only potentially active row coordinate among the first three. Its left
+factor also enforces the fixed fourth coordinate when that is on the row side.
+-/
+
 open scoped BigOperators
 open Matrix
 
@@ -11,44 +18,36 @@ private def fullFlatten (mask : Fin 4 → Bool) : Matrix (Fin 4 → Fin 3) (Fin 
 private theorem full_flatten_row_bound (mask : Fin 4 → Bool) (a : Fin 3)
     (hrow : ∀ i : Fin 3, mask i.castSucc = true → i = a) :
     (fullFlatten mask).rank ≤ 3 := by
-  classical
-  let L : Matrix (Fin 4 → Fin 3) (Fin 3) ℂ := Matrix.of fun row k =>
-    if k = (if mask a.castSucc then row a.castSucc else 0) then
-      (if mask 3 then if row 3 = 0 then 1 else 0 else 1)
-    else 0
-  let R : Matrix (Fin 3) (Fin 4 → Fin 3) ℂ := Matrix.of fun k col =>
-    (if mask 3 then 1 else if col 3 = 0 then 1 else 0) *
-      (let value (i : Fin 4) := if mask i then k else col i
-       threeSlices (value 0) (value 1) (value 2))
-  have factored : fullFlatten mask = L * R := by
+  let L : Matrix (Fin 4 → Fin 3) (Fin 3) ℂ :=
+    fun row k => if k = row a.castSucc ∧ (mask 3 = true → row 3 = 0) then 1 else 0
+  let R : Matrix (Fin 3) (Fin 4 → Fin 3) ℂ := fun k col =>
+    exampleTensor (fun i => if mask i then (if i = 3 then 0 else k) else col i)
+  have h : fullFlatten mask = L * R := by
     ext row col
     let x (i : Fin 4) : Fin 3 := if mask i then row i else col i
-    let k₀ : Fin 3 := if mask a.castSucc then row a.castSucc else 0
-    let value (i : Fin 4) : Fin 3 := if mask i then k₀ else col i
-    have hvalue (i : Fin 3) : value i.castSucc = x i.castSucc := by
+    let y (i : Fin 4) : Fin 3 :=
+      if mask i then (if i = 3 then 0 else row a.castSucc) else col i
+    have hh (i : Fin 3) : y i.castSucc = x i.castSucc := by
       by_cases hi : mask i.castSucc = true
-      · have hai := hrow i hi
-        subst i
-        simp [value, x, k₀, hi]
-      · simp [value, x, hi]
-    have hL (k : Fin 3) : L row k =
-        if k = k₀ then (if mask 3 then if row 3 = 0 then 1 else 0 else 1)
-        else 0 := rfl
+      · have := hrow i hi
+        subst a
+        simp [x, y, hi, show i.castSucc ≠ (3 : Fin 4) from Fin.castSucc_ne_last i]
+      · simp [x, y, hi]
     change exampleTensor x = (L * R) row col
     rw [Matrix.mul_apply]
-    simp only [hL, ite_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ, if_true]
-    have hr : R k₀ col =
-        (if mask 3 then 1 else if col 3 = 0 then 1 else 0) *
-          threeSlices (value 0) (value 1) (value 2) := rfl
-    have h0 : value 0 = x 0 := hvalue 0
-    have h1 : value 1 = x 1 := hvalue 1
-    have h2 : value 2 = x 2 := hvalue 2
-    rw [hr]
-    rw [h0, h1, h2]
-    by_cases h3 : mask 3 = true
-    · by_cases hrow3 : row 3 = 0 <;> simp [exampleTensor, x, h3, hrow3]
-    · by_cases hc : col 3 = 0 <;> simp [exampleTensor, x, h3, hc]
-  rw [factored]
+    by_cases hz : mask 3 = true → row 3 = 0
+    · simp [L, and_iff_left hz, ite_mul]
+      change exampleTensor x = exampleTensor y
+      congr 1
+      funext i
+      refine Fin.lastCases ?_ (fun j => (hh j).symm) i
+      change x 3 = y 3
+      by_cases ht : mask 3 = true
+      · simp [x, y, ht, hz ht]
+      · simp [x, y, ht]
+    · push Not at hz
+      simp [L, exampleTensor, x, hz.1, hz.2]
+  rw [h]
   exact (rank_mul_le_left L R).trans (by simpa using L.rank_le_card_width)
 
 private theorem flatten_bound (mask : Fin 4 → Bool) :
@@ -151,5 +150,5 @@ end OMA.S_mo_401597
 
 open OMA.S_mo_401597
 
-theorem OMA.solution : type_of% @OMA.S_mo_401597.main := by
-  exact ⟨flatten_bound, border_bound⟩
+theorem OMA.solution : type_of% @OMA.S_mo_401597.main :=
+  ⟨flatten_bound, border_bound⟩

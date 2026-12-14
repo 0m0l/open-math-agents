@@ -1,12 +1,15 @@
+-- Credit: @zhibuzhibu
 import OMAStatements.S_mo_272626
-import Mathlib
+
+namespace OMA.Work
+
+end OMA.Work
 
 theorem OMA.solution : type_of% @OMA.S_mo_272626.main := by
-  refine ⟨?_, ?_⟩
+  constructor
   · intro V _ H e
-    ext v
     rfl
-  · refine ⟨{{0, 1}, {1, 2}, {0, 2}}, {{0, 1, 2}}, by decide, ?_⟩
-    ext a b
-    simp only [OMA.S_mo_272626.twoSection]
-    fin_cases a <;> fin_cases b <;> decide
+  · refine ⟨∅, {∅}, ?_, ?_⟩
+    · simp
+    · ext a b
+      simp [OMA.S_mo_272626.twoSection]

@@ -19,6 +19,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a073610.main := fun k => by
   unfold a
   split_ifs with hq
   · rw [show (Finset.range (2*k+1)).filter (fun p => p.Prime ∧ (2*k+1-p).Prime) = {2, 2*k-1} by
-      ext p; simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_insert, Finset.mem_singleton, e, hq, true_and]]
+      ext p; simpa [hq] using e p]
     exact Finset.card_pair (by have := hq.two_le; omega)
   · exact Finset.card_eq_zero.2 (Finset.filter_eq_empty_iff.2 fun p hp h => hq ((e p).1 ⟨by simpa using hp, h⟩).1)

@@ -1,0 +1,22 @@
+{
+  "id": "spin-two-heisenberg-chain-haldane-gap",
+  "title": "Haldane gap of the spin-2 Heisenberg antiferromagnetic chain",
+  "statement": "For even $L$ let $H_L=\\sum_{i=1}^{L}\\mathbf S_i\\cdot\\mathbf S_{i+1}$ on the periodic ring $\\mathbb Z/L\\mathbb Z$, with spin-2 operators ($\\mathbf S_i^2=6$) and $J=1$. Let $E_0(L)\\lt E_1(L)\\le\\dots$ be its distinct eigenvalues and define the gap $\\Delta(L)=E_1(L)-E_0(L)$ and\n$$\\Delta=\\liminf_{L\\to\\infty,\\ L\\ \\rm even}\\Delta(L).$$\nHaldane's conjecture (1983) says integer-spin Heisenberg chains are gapped ($\\Delta\\gt0$) while half-integer ones are gapless. For spin 1 a computer-assisted proof of a uniform gap was announced in 2026 (see why it is open); for spin 2 nothing is proved, and the gap is very small, about $0.09$, with a correlation length of about 50 sites, which makes finite-size methods much harder.\n\n**Question.** Is $\\Delta\\gt0$ for spin 2, and what is $\\Delta$? The checkable form is a rigorous enclosure $\\Delta\\in[a,b]$; progress means any positive lower end $a$.",
+  "why_open": "Numerical estimates (not bounds): $\\Delta=0.0876(13)$ (Wang, Qin and Yu, DMRG, arXiv cond-mat/9903035), $0.0878(16)$ (IRF-DMRG), and Nakano and Sakai (arXiv 1809.01393) revisit the disagreement with twisted boundary conditions. For spin 1, a computer-assisted proof of a unique ground state and a uniform gap for all large even periodic rings was announced in 2026 and verified and sharpened in Lean by Lu (arXiv 2611.11049, $\\Delta_L\\gt0.0729$ for even $L\\ge36$, as reported; preprints), with extensions discussed by Grover (arXiv 2611.07400); standard finite-size criteria fail because the model is not frustration free. Physics Commons Problem 87 lists the spin-2 gap as open and also accepts progress along a path from a solvable chain. No rigorous bound $\\Delta\\gt0$ is known for spin 2 as far as we found. This problem is theorem-like (it would prove the spin-2 case of Haldane's conjecture) but its natural route is a certified finite computation, which is why it is proposed under the certified contract.",
+  "references": [
+    "https://arxiv.org/abs/cond-mat/9903035",
+    "https://arxiv.org/abs/1809.01393",
+    "https://arxiv.org/abs/2611.11049",
+    "https://arxiv.org/abs/2611.07400",
+    "https://github.com/OpenRSI-Foundation/physics-commons"
+  ],
+  "fields": [
+    "Condensed Matter",
+    "Quantum Mechanics",
+    "Mathematical Physics"
+  ],
+  "verify": "certified",
+  "verify_note": "run.py prints [a, b] in exact rationals. A positive lower end needs a rigorous reduction to a finite computation (e.g. a finite-size criterion valid for this non-frustration-free model, as in the 2026 spin-1 proofs) whose numerical part is redone with interval or exact arithmetic within 10 minutes; README.md gives the reduction, read by reviewers. The upper end needs an explicit trial-state argument with exactly evaluated energies.",
+  "quantity": "$\\Delta=\\liminf_{L\\to\\infty}(E_1(L)-E_0(L))$ over even periodic rings of the spin-2 Heisenberg chain with $J=1$, as defined in the statement; dimensionless (units of $J$). Output a closed interval with rational endpoints that provably contains $\\Delta$; the lower end may be 0, and the upper end must be proved (e.g. by an explicit variational excitation).",
+  "proposer": "GuillaumeBAUD-coder"
+}

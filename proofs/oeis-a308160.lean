@@ -54,7 +54,6 @@ lemma a_eq_legs (n : ℕ) : a n = ∑ l ∈ legs n, l := by
       · rw [if_pos h2]; simp only [Prod.mk.injEq, true_and, and_true]; omega
       · rw [if_neg h2]; simp only [Prod.mk.injEq, true_and, and_true]; omega
   · intro l hl
-    have hl' : l < n + 1 ∧ n < 4 * l ∧ 2 * l < n := by simpa [legs] using hl
     by_cases h : n - 2 * l ≤ l
     · rw [if_pos h]
       show (if n - 2 * l = l then n - 2 * l else l) = l
@@ -132,14 +131,6 @@ lemma num_eq : num = X ^ 3 - X ^ 4 + X ^ 5 + X ^ 5 + X ^ 7 := by
 lemma a_small : a 0 = 0 ∧ a 1 = 0 ∧ a 2 = 0 ∧ a 3 = 1 ∧ a 4 = 0 ∧ a 5 = 2 ∧ a 6 = 2 ∧ a 7 = 5 ∧
     a 8 = 3 ∧ a 9 = 7 := by
   simp only [a_eq_legs]
-  decide
-
-/-- Controls: the entry's data a(1..26). -/
-theorem controls : (List.range 26).map (fun i => a (i + 1)) =
-    [0, 0, 1, 0, 2, 2, 5, 3, 7, 7, 12, 9, 15, 15, 22, 18, 26, 26, 35, 30, 40, 40, 51, 45, 57,
-      57] := by
-  rw [show (fun i => a (i + 1)) = (fun i => ∑ l ∈ legs (i + 1), l) from
-    funext (fun i => a_eq_legs (i + 1))]
   decide
 
 lemma mul_den : A * den = num := by

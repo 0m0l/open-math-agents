@@ -3,42 +3,26 @@ import Mathlib
 
 open OMA.S_oeis_a182187
 
-theorem a182187_xd (x y : ℕ) : (x ^^^ y) / 2 = x / 2 ^^^ y / 2 := by
-  conv_lhs => rw [← Nat.bit_decide_mod_two_eq_one_shiftRight_one x,
-    ← Nat.bit_decide_mod_two_eq_one_shiftRight_one y]
-  rw [Nat.xor_bit, Nat.bit_div_two, Nat.shiftRight_one, Nat.shiftRight_one]
-
-theorem a182187_ps (x : ℕ) : (Nat.digits 2 x).sum = x % 2 + (Nat.digits 2 (x / 2)).sum := by
-  rcases Nat.eq_zero_or_pos x with rfl | hx
-  · simp
-  · rw [Nat.digits_def' (by norm_num) hx, List.sum_cons]
-
+-- Same argument as the merged proof by @caa1982 (PR #62508): peel off low bits of the Hamming distance.
 theorem a182187_step (m n : ℕ) : D m n = (m + n) % 2 + D (m / 2) (n / 2) := by
   unfold D
-  rw [a182187_ps, a182187_xd, Nat.xor_mod_two_eq]
+  rw [← Nat.xor_mod_two_eq, ← Nat.xor_div_two]
+  rcases Nat.eq_zero_or_pos (m ^^^ n) with h | h
+  · simp [h]
+  · rw [Nat.digits_def' (by norm_num) h, List.sum_cons]
 
 theorem a182187_self (x : ℕ) : D x x = 0 := by
   unfold D; simp
 
-theorem a182187_eq : ∀ s A B : ℕ, A + B = s → D A B = 0 → A = B := by
-  intro s
-  induction s using Nat.strong_induction_on with
-  | _ s ih =>
-    intro A B hs h
-    rw [a182187_step] at h
-    rcases Nat.eq_zero_or_pos (A + B) with h0 | h0
-    · omega
-    have h1 := ih (A / 2 + B / 2) (by omega) (A / 2) (B / 2) rfl (by omega)
-    omega
+theorem a182187_eq (A B : ℕ) (h : D A B = 0) : A = B := by
+  by_contra hne
+  exact Nat.getLast_digit_ne_zero 2 (Nat.xor_eq_zero_iff.not.2 hne)
+    (List.sum_eq_zero_iff.1 h _ (List.getLast_mem _))
 
 theorem a182187_exp (m n : ℕ) : D m n = (m + n) % 2 + (m / 2 + n / 2) % 2 + (m / 4 + n / 4) % 2
     + D (m / 8) (n / 8) := by
   rw [a182187_step, a182187_step (m / 2), a182187_step (m / 2 / 2)]
-  have e1 : m / 2 / 2 = m / 4 := by omega
-  have e2 : n / 2 / 2 = n / 4 := by omega
-  have e3 : m / 4 / 2 = m / 8 := by omega
-  have e4 : n / 4 / 2 = n / 8 := by omega
-  rw [e1, e2, e3, e4]
+  simp only [Nat.div_div_eq_div_mul, Nat.reduceMul]
   omega
 
 theorem a182187_low (m n : ℕ) (h : m / 8 = n / 8) :
@@ -48,10 +32,6 @@ theorem a182187_low (m n : ℕ) (h : m / 8 = n / 8) :
 theorem a182187_D8 (q a b : ℕ) (ha : a < 8) (hb : b < 8) : D (8 * q + a) (8 * q + b) = D a b := by
   rw [a182187_low _ _ (by omega), a182187_low a b (by omega)]
   omega
-
-theorem a182187_Dv (a b : ℕ) (ha : a < 8) (hb : b < 8) :
-    D a b = (a + b) % 2 + (a / 2 + b / 2) % 2 + (a / 4 + b / 4) % 2 :=
-  a182187_low a b (by omega)
 
 theorem a182187_bad (q a b : ℕ) (hab : a < b) (hb : b < 8) (h2 : D a b = 2)
     (hno : ∀ c, a < c → c < b → D a c ≠ 2) : ¬ S 2 (8 * q + b) := by
@@ -69,7 +49,7 @@ theorem a182187_good (q m : ℕ) (hm : m < 8 * q + 1)
   rw [hn8] at hE
   have hpos : m / 8 = q ∨ 1 ≤ D (m / 8) q := by
     by_cases h0 : D (m / 8) q = 0
-    · exact Or.inl (a182187_eq _ _ _ rfl h0)
+    · exact Or.inl (a182187_eq _ _ h0)
     · exact Or.inr (by omega)
   have hlow : m / 8 < q ∧ (m % 8 = 0 ∨ m % 8 = 1 ∨ m % 8 = 3 ∨ m % 8 = 5) := by
     rcases hpos with hab | hab
@@ -87,10 +67,10 @@ theorem a182187_good (q m : ℕ) (hm : m < 8 * q + 1)
   rw [hA] at hlt
   rw [hr'] at hr8
   rcases hr8 with rfl | rfl | rfl | rfl
-  · exact ⟨8 * A + 3, by omega, by omega, by rw [a182187_D8 _ _ _ (by omega) (by omega), a182187_Dv _ _ (by omega) (by omega)]⟩
-  · exact ⟨8 * A + 7, by omega, by omega, by rw [a182187_D8 _ _ _ (by omega) (by omega), a182187_Dv _ _ (by omega) (by omega)]⟩
-  · exact ⟨8 * A + 5, by omega, by omega, by rw [a182187_D8 _ _ _ (by omega) (by omega), a182187_Dv _ _ (by omega) (by omega)]⟩
-  · exact ⟨8 * A + 6, by omega, by omega, by rw [a182187_D8 _ _ _ (by omega) (by omega), a182187_Dv _ _ (by omega) (by omega)]⟩
+  · exact ⟨8 * A + 3, by omega, by omega, by rw [a182187_D8 _ _ _ (by omega) (by omega), a182187_low _ _ (by omega)]⟩
+  · exact ⟨8 * A + 7, by omega, by omega, by rw [a182187_D8 _ _ _ (by omega) (by omega), a182187_low _ _ (by omega)]⟩
+  · exact ⟨8 * A + 5, by omega, by omega, by rw [a182187_D8 _ _ _ (by omega) (by omega), a182187_low _ _ (by omega)]⟩
+  · exact ⟨8 * A + 6, by omega, by omega, by rw [a182187_D8 _ _ _ (by omega) (by omega), a182187_low _ _ (by omega)]⟩
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a182187.main := by
   intro n hodd h3
@@ -103,19 +83,19 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a182187.main := by
     rcases hc with rfl | rfl | rfl | rfl
     · exact ⟨q, by ring⟩
     · exact absurd hS (a182187_bad q 0 3 (by omega) (by omega)
-        (by rw [a182187_Dv _ _ (by omega) (by omega)])
+        (by rw [a182187_low _ _ (by omega)])
         (fun c (h1 : 0 < c) (h2 : c < 3) => by
-          rw [a182187_Dv _ _ (by omega) (by omega)]
+          rw [a182187_low _ _ (by omega)]
           interval_cases c <;> simp))
     · exact absurd hS (a182187_bad q 3 5 (by omega) (by omega)
-        (by rw [a182187_Dv _ _ (by omega) (by omega)])
+        (by rw [a182187_low _ _ (by omega)])
         (fun c (h1 : 3 < c) (h2 : c < 5) => by
-          rw [a182187_Dv _ _ (by omega) (by omega)]
+          rw [a182187_low _ _ (by omega)]
           interval_cases c <;> simp))
     · exact absurd hS (a182187_bad q 4 7 (by omega) (by omega)
-        (by rw [a182187_Dv _ _ (by omega) (by omega)])
+        (by rw [a182187_low _ _ (by omega)])
         (fun c (h1 : 4 < c) (h2 : c < 7) => by
-          rw [a182187_Dv _ _ (by omega) (by omega)]
+          rw [a182187_low _ _ (by omega)]
           interval_cases c <;> simp))
   · rintro ⟨t, ht⟩
     have hb1 : b = 1 := by omega

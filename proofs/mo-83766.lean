@@ -1,51 +1,61 @@
+-- Credit: @zhibuzhibu
 import OMAStatements.S_mo_83766
 import Mathlib.Algebra.CharP.Two
-import Mathlib.Algebra.MvPolynomial.Eval
+import Mathlib.Algebra.Polynomial.Coeff
 import Mathlib.Algebra.Ring.ULift
-import Mathlib.Algebra.TrivSqZeroExt.Basic
 import Mathlib.Data.ZMod.Basic
 import Mathlib.LinearAlgebra.Matrix.Trace
+import Mathlib.Tactic.Ring
 
-private abbrev DualNumbers := TrivSqZeroExt (ZMod 2) (ZMod 2)
-private abbrev PolynomialRing := MvPolynomial (Fin 2 × Fin 2) ℤ
+namespace OMA.Work
 
-/-- The trace of a square has zero coefficient of the square-zero variable. -/
-private theorem snd_trace_square (M : Matrix (Fin 2) (Fin 2) DualNumbers) :
-    (Matrix.trace (M ^ 2)).snd = 0 := by
-  have snd_square (x : DualNumbers) : (x * x).snd = 0 := by
-    rw [TrivSqZeroExt.snd_mul, op_smul_eq_smul]
-    exact CharTwo.add_self_eq_zero _
-  simp only [pow_two, Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, Fin.sum_univ_two,
-    TrivSqZeroExt.snd_add, snd_square, zero_add, add_zero]
-  rw [mul_comm (M 1 0) (M 0 1)]
-  exact CharTwo.add_self_eq_zero _
+open scoped BigOperators
 
-/-- This matrix has determinant minus one and trace equal to a polynomial variable. -/
-private noncomputable def counterexample : Matrix (Fin 2) (Fin 2) PolynomialRing :=
-  !![MvPolynomial.X (0, 0), 1; 1, 0]
+lemma trace_square_two {R : Type*} [CommRing R] [CharP R 2]
+    (B : Matrix (Fin 2) (Fin 2) R) :
+    Matrix.trace (B ^ 2) = B 0 0 ^ 2 + B 1 1 ^ 2 := by
+  simp only [pow_two, Matrix.trace_fin_two, Matrix.mul_apply, Fin.sum_univ_two]
+  calc
+    _ = (B 0 0 * B 0 0 + B 1 1 * B 1 1) +
+        (B 0 1 * B 1 0 + B 0 1 * B 1 0) := by ring
+    _ = _ := by rw [CharTwo.add_self_eq_zero, add_zero]
 
-private theorem no_square_decomposition {ι : Type*} [Fintype ι]
-    (B : ι → Matrix (Fin 2) (Fin 2) PolynomialRing) :
-    counterexample ≠ ∑ b, (B b) ^ 2 := by
+lemma square_coeff_one {R : Type*} [CommRing R] [CharP R 2]
+    (p : Polynomial R) : (p ^ 2).coeff 1 = 0 := by
+  rw [pow_two, Polynomial.mul_coeff_one,
+    mul_comm (p.coeff 1) (p.coeff 0), CharTwo.add_self_eq_zero]
+
+lemma trace_square_coeff_one {R : Type*} [CommRing R] [CharP R 2]
+    (B : Matrix (Fin 2) (Fin 2) (Polynomial R)) :
+    (Matrix.trace (B ^ 2)).coeff 1 = 0 := by
+  rw [trace_square_two, Polynomial.coeff_add, square_coeff_one, square_coeff_one,
+    zero_add]
+
+noncomputable def witness (R : Type*) [CommRing R] :
+    Matrix (Fin 2) (Fin 2) (Polynomial R) :=
+  Matrix.diagonal (fun i => if i = 0 then Polynomial.X else 0)
+
+lemma trace_witness {R : Type*} [CommRing R] :
+    Matrix.trace (witness R) = Polynomial.X := by
+  simp [witness]
+
+lemma witness_not_sum_squares {R : Type*} [CommRing R] [CharP R 2] [Nontrivial R]
+    (B : Fin 7 → Matrix (Fin 2) (Fin 2) (Polynomial R)) :
+    witness R ≠ ∑ b : Fin 7, B b ^ 2 := by
   intro h
-  let ε : DualNumbers := TrivSqZeroExt.inr 1
-  let specialize : PolynomialRing →+* DualNumbers :=
-    MvPolynomial.eval₂Hom (Int.castRingHom _) fun _ => ε
-  let mapped : Matrix (Fin 2) (Fin 2) PolynomialRing →+*
-      Matrix (Fin 2) (Fin 2) DualNumbers := specialize.mapMatrix
-  have lhs : (Matrix.trace (mapped counterexample)).snd = 1 := by
-    simp [mapped, counterexample, Matrix.trace, Fin.sum_univ_two, specialize, ε]
-  have rhs : (Matrix.trace (mapped (∑ b, (B b) ^ 2))).snd = 0 := by
-    simp only [map_sum, map_pow, Matrix.trace_sum, TrivSqZeroExt.snd_sum, snd_trace_square,
-      Finset.sum_const_zero]
-  have htrace := congrArg (fun M => (Matrix.trace (mapped M)).snd) h
-  exact one_ne_zero (lhs.symm.trans (htrace.trans rhs))
+  have hcoeff := congrArg
+    (fun M : Matrix (Fin 2) (Fin 2) (Polynomial R) =>
+      (Matrix.trace M).coeff 1) h
+  have hbad : (1 : R) = 0 := by
+    simpa only [trace_witness, Polynomial.coeff_X_one, Matrix.trace_sum,
+      Polynomial.finsetSum_coeff, trace_square_coeff_one, Finset.sum_const_zero]
+      using hcoeff
+  exact one_ne_zero hbad
+
+end OMA.Work
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_83766.main) := by
-  rintro ⟨_, _, correct⟩
-  let lift : Matrix (Fin 2) (Fin 2) PolynomialRing ≃+*
-      Matrix (Fin 2) (Fin 2) (ULift PolynomialRing) := ULift.ringEquiv.symm.mapMatrix
-  have result := correct 2 2 (by decide) le_rfl _ (lift counterexample)
-  have lowered := congrArg lift.symm result
-  simp only [RingEquiv.symm_apply_apply, map_sum, map_pow] at lowered
-  exact no_square_decomposition _ lowered
+  rintro ⟨generate, _, hcorrect⟩
+  have h := hcorrect 2 2 (by decide) (by decide)
+    (Polynomial (ULift (ZMod 2))) (OMA.Work.witness _)
+  exact OMA.Work.witness_not_sum_squares _ h

@@ -10,256 +10,49 @@ section BasicField
 
 variable {K : Type*} [Field K]
 
-lemma char_ge_five (hchar : 3 < ringChar K) : 5 ≤ ringChar K := by
-  have hp : Nat.Prime (ringChar K) := by
-    have h0 : ringChar K ≠ 0 := by omega
-    exact (CharP.char_is_prime_or_zero K (ringChar K)).resolve_right h0
-  have hne4 : ringChar K ≠ 4 := by
-    intro h4
-    rw [h4] at hp
-    exact absurd hp (by decide)
-  omega
+lemma two_ne_zero (hchar : 3 < ringChar K) : (2 : K) ≠ 0 := fun h => by
+  have := Nat.le_of_dvd (by decide) ((ringChar.spec K 2).1 (by exact_mod_cast h)); omega
 
-lemma two_ne_zero (hchar : 3 < ringChar K) : (2 : K) ≠ 0 := by
-  have h5 := char_ge_five hchar
-  intro h
-  have hdiv : ringChar K ∣ 2 := by
-    rw [← CharP.cast_eq_zero_iff K (ringChar K) 2]
-    simpa using h
-  have := Nat.le_of_dvd (by decide) hdiv
-  omega
-
-lemma three_ne_zero (hchar : 3 < ringChar K) : (3 : K) ≠ 0 := by
-  have h5 := char_ge_five hchar
-  intro h
-  have hdiv : ringChar K ∣ 3 := by
-    rw [← CharP.cast_eq_zero_iff K (ringChar K) 3]
-    simpa using h
-  have := Nat.le_of_dvd (by decide) hdiv
-  omega
+lemma three_ne_zero (hchar : 3 < ringChar K) : (3 : K) ≠ 0 := fun h => by
+  have := Nat.le_of_dvd (by decide) ((ringChar.spec K 3).1 (by exact_mod_cast h)); omega
 
 lemma four_ne_zero (hchar : 3 < ringChar K) : (4 : K) ≠ 0 := by
-  have h2 := two_ne_zero hchar
-  have h4 : (4 : K) = 2 * 2 := by norm_num
-  rw [h4]
-  exact mul_ne_zero h2 h2
+  rw [show (4 : K) = 2 * 2 by norm_num]; exact mul_ne_zero (two_ne_zero hchar) (two_ne_zero hchar)
 
 lemma six_ne_zero (hchar : 3 < ringChar K) : (6 : K) ≠ 0 := by
-  have h2 := two_ne_zero hchar
-  have h3 := three_ne_zero hchar
-  have h6 : (6 : K) = 2 * 3 := by norm_num
-  rw [h6]
-  exact mul_ne_zero h2 h3
+  rw [show (6 : K) = 2 * 3 by norm_num]; exact mul_ne_zero (two_ne_zero hchar) (three_ne_zero hchar)
 
 lemma fiftyfour_ne_zero (hchar : 3 < ringChar K) : (54 : K) ≠ 0 := by
-  have h2 := two_ne_zero hchar
-  have h3 := three_ne_zero hchar
-  have h54 : (54 : K) = 2 * 3 * 3 * 3 := by norm_num
-  rw [h54]
-  exact mul_ne_zero (mul_ne_zero (mul_ne_zero h2 h3) h3) h3
+  rw [show (54 : K) = 6 * 3 ^ 2 by norm_num]
+  exact mul_ne_zero (six_ne_zero hchar) (pow_ne_zero 2 (three_ne_zero hchar))
 
 variable [Fintype K]
 
 lemma card_ge_five (hchar : 3 < ringChar K) : 5 ≤ Fintype.card K := by
-  have h5 := char_ge_five hchar
-  have hdvd : ringChar K ∣ Fintype.card K := by
-    have h0 : (Fintype.card K : K) = 0 := by
-      have h1 : Fintype.card K • (1 : K) = 0 := card_nsmul_eq_zero
-      rw [nsmul_one] at h1
-      exact h1
-    exact (CharP.cast_eq_zero_iff K (ringChar K) (Fintype.card K)).1 h0
-  have hpos : 0 < Fintype.card K := Fintype.card_pos
-  have := Nat.le_of_dvd hpos hdvd
+  have := FiniteField.odd_card_of_char_ne_two (F := K) (by omega)
+  have := Nat.le_of_dvd Fintype.card_pos ((ringChar.spec K _).1 (Nat.cast_card_eq_zero K))
   omega
 
-lemma two_mul_card_unit_squares [DecidableEq K] (hchar : 3 < ringChar K) :
-    2 * (Finset.univ.image (fun u : Kˣ => u ^ 2)).card = Fintype.card Kˣ := by
-  have h2 := two_ne_zero hchar
-  let S : Finset Kˣ := Finset.univ.image (fun u : Kˣ => u ^ 2)
-  have hfib : ∀ y ∈ S, (Finset.univ.filter (fun u : Kˣ => u ^ 2 = y)).card = 2 := by
-    intro y hy
-    rcases Finset.mem_image.1 hy with ⟨u, -, rfl⟩
-    have hset : Finset.univ.filter (fun v : Kˣ => v ^ 2 = u ^ 2) = {u, -u} := by
-      ext v
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
-        Finset.mem_singleton]
-      constructor
-      · intro hv
-        have hv' : (v : K) ^ 2 = (u : K) ^ 2 := by exact_mod_cast hv
-        rcases sq_eq_sq_iff_eq_or_eq_neg.1 hv' with h | h
-        · left; exact Units.ext h
-        · right; exact Units.ext h
-      · rintro (rfl | rfl) <;> simp
-    rw [hset, Finset.card_pair]
-    intro hne
-    have hval : (u : K) = -(u : K) := congrArg Units.val hne
-    have : (2 : K) * (u : K) = 0 := by
-      calc (2 : K) * (u : K) = (u : K) + (u : K) := by ring
-        _ = -(u : K) + (u : K) := by rw [← hval]
-        _ = 0 := by ring
-    rcases mul_eq_zero.1 this with h | h
-    · exact h2 h
-    · exact u.ne_zero h
-  have hsum := Finset.card_eq_sum_card_fiberwise (f := fun u : Kˣ => u ^ 2)
-    (s := (Finset.univ : Finset Kˣ)) (t := S)
-    (fun u _ => Finset.mem_image_of_mem _ (Finset.mem_univ u))
-  rw [Finset.card_univ] at hsum
-  rw [hsum, Finset.sum_congr rfl hfib, Finset.sum_const, smul_eq_mul, mul_comm]
-
 lemma exists_nonsquare (hchar : 3 < ringChar K) :
-    ∃ η : K, η ≠ 0 ∧ ¬ IsSquare η := by
-  classical
-  let S : Finset Kˣ := Finset.univ.image (fun u : Kˣ => u ^ 2)
-  have hcard : 2 * S.card = Fintype.card Kˣ := two_mul_card_unit_squares hchar
-  have hpos : 0 < Fintype.card Kˣ := Fintype.card_pos
-  have hlt : S.card < (Finset.univ : Finset Kˣ).card := by
-    rw [Finset.card_univ]; omega
-  obtain ⟨η, -, hηS⟩ := Finset.exists_mem_notMem_of_card_lt_card hlt
-  refine ⟨(η : K), η.ne_zero, ?_⟩
-  rintro ⟨a, ha⟩
-  have ha0 : a ≠ 0 := by
-    intro h0; subst h0; simp at ha
-  apply hηS
-  refine Finset.mem_image.2 ⟨Units.mk0 a ha0, Finset.mem_univ _, ?_⟩
-  ext
-  simp [sq, ha]
+    ∃ η : K, η ≠ 0 ∧ ¬ IsSquare η ∧ ¬ IsSquare η⁻¹ := by
+  obtain ⟨η, hη⟩ := FiniteField.exists_nonsquare (F := K) (by omega)
+  exact ⟨η, by rintro rfl; exact hη ⟨0, by simp⟩, hη, fun h => hη (by simpa using h.inv)⟩
 
-lemma isSquare_mul_nonsquare (hchar : 3 < ringChar K) {η x : K}
-    (hη0 : η ≠ 0) (hη : ¬ IsSquare η) (hx : x ≠ 0) :
-    IsSquare (η * x) ↔ ¬ IsSquare x := by
-  classical
-  constructor
-  · rintro ⟨a, ha⟩ ⟨b, hb⟩
-    have hb0 : b ≠ 0 := by
-      intro h0; subst h0; simp at hb; exact hx hb
-    apply hη
-    refine ⟨a / b, ?_⟩
-    field_simp [hb0]
-    linear_combination ha - η * hb
-  · intro hnx
-    let S : Finset Kˣ := Finset.univ.image (fun u : Kˣ => u ^ 2)
-    let ηu : Kˣ := Units.mk0 η hη0
-    let xu : Kˣ := Units.mk0 x hx
-    let T : Finset Kˣ := S.image (ηu * ·)
-    have hdisj : Disjoint S T := by
-      rw [Finset.disjoint_left]
-      intro z hzS hzT
-      rcases Finset.mem_image.1 hzS with ⟨a, -, rfl⟩
-      rcases Finset.mem_image.1 hzT with ⟨w, hwS, hw⟩
-      rcases Finset.mem_image.1 hwS with ⟨b, -, rfl⟩
-      apply hη
-      refine ⟨(a : K) / (b : K), ?_⟩
-      have hval : η * (b : K) ^ 2 = (a : K) ^ 2 := by
-        have := congrArg Units.val hw
-        simpa [ηu] using this
-      field_simp [b.ne_zero]
-      linear_combination hval
-    have hTcard : T.card = S.card :=
-      Finset.card_image_of_injective S (mul_right_injective ηu)
-    have hunion : (S ∪ T).card = Fintype.card Kˣ := by
-      rw [Finset.card_union_of_disjoint hdisj, hTcard, ← two_mul, two_mul_card_unit_squares hchar]
-    have hST : S ∪ T = Finset.univ := Finset.eq_univ_of_card _ hunion
-    have hxu_notS : xu ∉ S := by
-      intro hmem
-      rcases Finset.mem_image.1 hmem with ⟨a, -, ha⟩
-      apply hnx
-      refine ⟨(a : K), ?_⟩
-      have := congrArg Units.val ha
-      simpa [xu, sq] using this.symm
-    have hxu_T : xu ∈ T := by
-      have : xu ∈ S ∪ T := by rw [hST]; exact Finset.mem_univ xu
-      exact (Finset.mem_union.1 this).resolve_left hxu_notS
-    rcases Finset.mem_image.1 hxu_T with ⟨w, hwS, hw⟩
-    rcases Finset.mem_image.1 hwS with ⟨b, -, rfl⟩
-    refine ⟨η * (b : K), ?_⟩
-    have hval : η * (b : K) ^ 2 = x := by
-      have := congrArg Units.val hw
-      simpa [ηu, xu] using this
-    linear_combination -η * hval
-
-lemma isSquare_cube_mul_nonsquare (hchar : 3 < ringChar K) {η x : K}
+lemma isSquare_cube_mul_nonsquare {η x : K}
     (hη0 : η ≠ 0) (hη : ¬ IsSquare η) (hx : x ≠ 0) :
     IsSquare (η ^ 3 * x) ↔ ¬ IsSquare x := by
-  have h1 : IsSquare (η ^ 3 * x) ↔ IsSquare (η * x) := by
-    constructor
-    · rintro ⟨a, ha⟩
-      refine ⟨a / η, ?_⟩
-      field_simp [hη0]
-      linear_combination ha
-    · rintro ⟨a, ha⟩
-      refine ⟨η * a, ?_⟩
-      linear_combination η ^ 2 * ha
-  rw [h1]
-  exact isSquare_mul_nonsquare hchar hη0 hη hx
+  classical
+  rw [← quadraticChar_neg_one_iff_not_isSquare] at hη ⊢
+  rw [← quadraticChar_one_iff_isSquare (by positivity), map_mul, map_pow, hη]
+  constructor <;> intro h <;> linear_combination -h
 
 lemma exists_sum_sq (hchar : 3 < ringChar K) {a b : K} (ha : a ≠ 0) (hb : b ≠ 0) (t : K) :
     ∃ x y : K, a * x ^ 2 + b * y ^ 2 = t := by
-  classical
-  let SqU : Finset Kˣ := Finset.univ.image (fun u : Kˣ => u ^ 2)
-  have hSqU : 2 * SqU.card = Fintype.card K - 1 := by
-    rw [two_mul_card_unit_squares hchar, Fintype.card_units]
-  let S1 : Finset K := Finset.univ.image (fun x : K => a * x ^ 2)
-  let S2 : Finset K := Finset.univ.image (fun y : K => t - b * y ^ 2)
-  have hS1_eq : S1 = insert 0 (SqU.image (fun u : Kˣ => a * (u : K))) := by
-    ext z
-    simp only [S1, SqU, Finset.mem_image, Finset.mem_univ, true_and, Finset.mem_insert]
-    constructor
-    · rintro ⟨x, rfl⟩
-      by_cases hx : x = 0
-      · left; simp [hx]
-      · right
-        refine ⟨(Units.mk0 x hx) ^ 2, ⟨Units.mk0 x hx, rfl⟩, ?_⟩
-        simp
-    · rintro (rfl | ⟨u, ⟨v, rfl⟩, rfl⟩)
-      · exact ⟨0, by simp⟩
-      · exact ⟨(v : K), by simp⟩
-  have h0_not_S1 : (0 : K) ∉ SqU.image (fun u : Kˣ => a * (u : K)) := by
-    simp only [Finset.mem_image, not_exists, not_and]
-    intro u _ h
-    exact mul_ne_zero ha u.ne_zero h
-  have hS1_card : 2 * S1.card = Fintype.card K + 1 := by
-    rw [hS1_eq, Finset.card_insert_of_notMem h0_not_S1,
-      Finset.card_image_of_injective _ (fun u v huv => Units.ext (mul_left_cancel₀ ha huv))]
-    have hq := card_ge_five hchar
-    omega
-  have hS2_eq : S2 = insert t (SqU.image (fun u : Kˣ => t - b * (u : K))) := by
-    ext z
-    simp only [S2, SqU, Finset.mem_image, Finset.mem_univ, true_and, Finset.mem_insert]
-    constructor
-    · rintro ⟨y, rfl⟩
-      by_cases hy : y = 0
-      · left; simp [hy]
-      · right
-        refine ⟨(Units.mk0 y hy) ^ 2, ⟨Units.mk0 y hy, rfl⟩, ?_⟩
-        simp
-    · rintro (rfl | ⟨u, ⟨v, rfl⟩, rfl⟩)
-      · exact ⟨0, by simp⟩
-      · exact ⟨(v : K), by simp⟩
-  have ht_not_S2 : t ∉ SqU.image (fun u : Kˣ => t - b * (u : K)) := by
-    simp only [Finset.mem_image, not_exists, not_and]
-    intro u _ h
-    have : b * (u : K) = 0 := by linear_combination -h
-    exact mul_ne_zero hb u.ne_zero this
-  have hinj2 : Function.Injective (fun u : Kˣ => t - b * (u : K)) := by
-    intro u v huv
-    apply Units.ext
-    have : b * (u : K) = b * (v : K) := by linear_combination -huv
-    exact mul_left_cancel₀ hb this
-  have hS2_card : 2 * S2.card = Fintype.card K + 1 := by
-    rw [hS2_eq, Finset.card_insert_of_notMem ht_not_S2, Finset.card_image_of_injective _ hinj2]
-    have hq := card_ge_five hchar
-    omega
-  have hndisj : ¬ Disjoint S1 S2 := by
-    intro hd
-    have hle : (S1 ∪ S2).card ≤ Fintype.card K := Finset.card_le_univ _
-    rw [Finset.card_union_of_disjoint hd] at hle
-    omega
-  rw [Finset.not_disjoint_iff] at hndisj
-  rcases hndisj with ⟨z, hz1, hz2⟩
-  rcases Finset.mem_image.1 hz1 with ⟨x, -, hx⟩
-  rcases Finset.mem_image.1 hz2 with ⟨y, -, hy⟩
-  refine ⟨x, y, ?_⟩
-  linear_combination hx - hy
+  obtain ⟨x, y, h⟩ := FiniteField.exists_root_sum_quadratic (g := C b * X ^ 2 - C t)
+    (degree_C_mul_X_pow 2 ha)
+    (by rw [degree_sub_C] <;> rw [degree_C_mul_X_pow 2 hb] <;> decide)
+    (FiniteField.odd_card_of_char_ne_two (F := K) (by omega))
+  exact ⟨x, y, by simp at h; linear_combination h⟩
 
 end BasicField
 
@@ -289,6 +82,12 @@ private lemma isSymm_congruent {M P : ConicMatrix K} (hS : M.IsSymm) :
   change (Pᵀ * M * P)ᵀ = Pᵀ * M * P
   rw [Matrix.transpose_mul, Matrix.transpose_mul, Matrix.transpose_transpose, hS.eq,
     Matrix.mul_assoc]
+
+private lemma gram_mul {X Y : ConicMatrix K} (Z : ConicMatrix K) (h : Xᵀ * X = Yᵀ * Y) :
+    (X * Z)ᵀ * (X * Z) = (Y * Z)ᵀ * (Y * Z) := by
+  have e (X : ConicMatrix K) : (X * Z)ᵀ * (X * Z) = Zᵀ * (Xᵀ * X) * Z := by
+    simp [Matrix.transpose_mul, Matrix.mul_assoc]
+  rw [e, e, h]
 
 private lemma det_congruent {M P : ConicMatrix K} :
     (Pᵀ * M * P).det = P.det * P.det * M.det := by
@@ -901,184 +700,8 @@ lemma card_GL3 [DecidableEq K] :
     Fintype.card (GL (Fin 3) K) =
       (Fintype.card K ^ 3 - 1) * (Fintype.card K ^ 3 - Fintype.card K) *
       (Fintype.card K ^ 3 - Fintype.card K ^ 2) := by
-  set q := Fintype.card K
-  let V := Fin 3 → K
-  have hV : Fintype.card V = q ^ 3 := by simp [V, q]
-  let rows : ConicMatrix K → V × V × V := fun M => (M 0, M 1, M 2)
-  let ofRows : V × V × V → ConicMatrix K := fun r => ![r.1, r.2.1, r.2.2]
-  have hGL_bij : Fintype.card (GL (Fin 3) K) =
-      (Finset.univ.filter fun r : V × V × V =>
-        r.1 ≠ 0 ∧ (∀ a : K, r.2.1 ≠ a • r.1) ∧ (∀ a b : K, r.2.2 ≠ a • r.1 + b • r.2.1)).card := by
-    rw [← Finset.card_univ]
-    refine Finset.card_bij (fun P _ => rows P.1) ?_ ?_ ?_
-    · intro P _
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-      have hd : P.1.det ≠ 0 := Matrix.GeneralLinearGroup.det_ne_zero P
-      have hM : ofRows (rows P.1) = P.1 := by
-        ext i j; fin_cases i <;> rfl
-      refine ⟨?_, ?_, ?_⟩
-      · intro h0
-        apply hd; rw [← hM, Matrix.det_fin_three]
-        have h00 : P.1 0 0 = 0 := congrFun h0 0
-        have h01 : P.1 0 1 = 0 := congrFun h0 1
-        have h02 : P.1 0 2 = 0 := congrFun h0 2
-        simp [ofRows, rows, h00, h01, h02]
-      · intro a ha
-        apply hd; rw [← hM, Matrix.det_fin_three]
-        have h10 : P.1 1 0 = a * P.1 0 0 := congrFun ha 0
-        have h11 : P.1 1 1 = a * P.1 0 1 := congrFun ha 1
-        have h12 : P.1 1 2 = a * P.1 0 2 := congrFun ha 2
-        simp [ofRows, rows, h10, h11, h12]; ring
-      · intro a b hab
-        apply hd; rw [← hM, Matrix.det_fin_three]
-        have h20 : P.1 2 0 = a * P.1 0 0 + b * P.1 1 0 := congrFun hab 0
-        have h21 : P.1 2 1 = a * P.1 0 1 + b * P.1 1 1 := congrFun hab 1
-        have h22 : P.1 2 2 = a * P.1 0 2 + b * P.1 1 2 := congrFun hab 2
-        simp [ofRows, rows, h20, h21, h22]; ring
-    · intro P1 _ P2 _ heq
-      apply Units.ext
-      ext i j
-      simp only [rows, Prod.mk.injEq] at heq
-      fin_cases i
-      · exact congrFun heq.1 j
-      · exact congrFun heq.2.1 j
-      · exact congrFun heq.2.2 j
-    · intro r hr
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hr
-      have hd : (ofRows r).det ≠ 0 := by
-        intro h0
-        have h0T : (ofRows r)ᵀ.det = 0 := by rw [Matrix.det_transpose, h0]
-        obtain ⟨c, hc0, hmul⟩ := Matrix.exists_mulVec_eq_zero_iff.2 h0T
-        have hlin : ∀ j : Fin 3, c 0 * r.1 j + c 1 * r.2.1 j + c 2 * r.2.2 j = 0 := by
-          intro j
-          have hj := congrFun hmul j
-          rw [Matrix.mulVec, dotProduct, Fin.sum_univ_three] at hj
-          rw [Matrix.transpose_apply, Matrix.transpose_apply, Matrix.transpose_apply] at hj
-          simp only [ofRows, Matrix.cons_val_zero, Matrix.cons_val_one,
-            Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons, Pi.zero_apply] at hj
-          linear_combination hj
-        by_cases hc2 : c 2 ≠ 0
-        · apply hr.2.2 (-(c 0 / c 2)) (-(c 1 / c 2))
-          ext j
-          have hj := hlin j
-          apply mul_left_cancel₀ hc2
-          have h1 : c 2 * (-(c 0 / c 2) * r.1 j + -(c 1 / c 2) * r.2.1 j) =
-              -(c 0 * r.1 j + c 1 * r.2.1 j) := by
-            field_simp [hc2]; ring
-          change c 2 * r.2.2 j = c 2 * (-(c 0 / c 2) * r.1 j + -(c 1 / c 2) * r.2.1 j)
-          rw [h1]; linear_combination hj
-        push Not at hc2
-        by_cases hc1 : c 1 ≠ 0
-        · apply hr.2.1 (-(c 0 / c 1))
-          ext j
-          have hj := hlin j
-          rw [hc2, zero_mul, add_zero] at hj
-          apply mul_left_cancel₀ hc1
-          have h1 : c 1 * (-(c 0 / c 1) * r.1 j) = -(c 0 * r.1 j) := by
-            field_simp [hc1]
-          change c 1 * r.2.1 j = c 1 * (-(c 0 / c 1) * r.1 j)
-          rw [h1]; linear_combination hj
-        push Not at hc1
-        have hc0' : c 0 ≠ 0 := by
-          intro h; apply hc0; ext i; fin_cases i <;> simp [h, hc1, hc2]
-        apply hr.1
-        ext j
-        have hj := hlin j
-        rw [hc1, hc2, zero_mul, zero_mul, add_zero, add_zero] at hj
-        exact (mul_eq_zero.1 hj).resolve_left hc0'
-      refine ⟨mkGL3 (ofRows r) hd, Finset.mem_univ _, ?_⟩
-      change rows (ofRows r) = r
-      simp [rows, ofRows]
-  rw [hGL_bij]
-  let S0 : Finset V := Finset.univ.erase 0
-  let S1 : V → Finset V := fun r0 => Finset.univ \ (Finset.univ.image (fun a : K => a • r0))
-  let S2 : V → V → Finset V := fun r0 r1 =>
-    Finset.univ \ (Finset.univ.image (fun p : K × K => p.1 • r0 + p.2 • r1))
-  have hS0 : S0.card = q ^ 3 - 1 := by
-    rw [Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ, hV]
-  have hS1 : ∀ r0 ∈ S0, (S1 r0).card = q ^ 3 - q := by
-    intro r0 hr0
-    have hr0' : r0 ≠ 0 := (Finset.mem_erase.1 hr0).1
-    have hinj : Function.Injective (fun a : K => a • r0) := by
-      intro a b hab
-      dsimp only at hab
-      have : (a - b) • r0 = 0 := by rw [sub_smul, hab, sub_self]
-      rcases smul_eq_zero.1 this with h | h
-      · exact sub_eq_zero.1 h
-      · exact absurd h hr0'
-    rw [Finset.card_sdiff_of_subset (Finset.subset_univ _), Finset.card_univ, hV,
-      Finset.card_image_of_injective _ hinj, Finset.card_univ]
-  have hS2 : ∀ r0 ∈ S0, ∀ r1 ∈ S1 r0, (S2 r0 r1).card = q ^ 3 - q ^ 2 := by
-    intro r0 hr0 r1 hr1
-    have hr0' : r0 ≠ 0 := (Finset.mem_erase.1 hr0).1
-    have hr1' : ∀ a : K, r1 ≠ a • r0 := by
-      intro a ha
-      have hmem : r1 ∈ Finset.univ.image (fun a : K => a • r0) :=
-        Finset.mem_image.2 ⟨a, Finset.mem_univ _, ha.symm⟩
-      exact (Finset.mem_sdiff.1 hr1).2 hmem
-    have hinj : Function.Injective (fun p : K × K => p.1 • r0 + p.2 • r1) := by
-      intro p1 p2 hp
-      dsimp only at hp
-      have hsub : ∀ j : Fin 3, (p1.1 - p2.1) * r0 j + (p1.2 - p2.2) * r1 j = 0 := by
-        intro j
-        have hj := congrFun hp j
-        change p1.1 * r0 j + p1.2 * r1 j = p2.1 * r0 j + p2.2 * r1 j at hj
-        linear_combination hj
-      have hb : p1.2 = p2.2 := by
-        by_contra hne
-        have hne' : p1.2 - p2.2 ≠ 0 := sub_ne_zero.2 hne
-        apply hr1' (-((p1.1 - p2.1) / (p1.2 - p2.2)))
-        ext j
-        have hj := hsub j
-        apply mul_left_cancel₀ hne'
-        have h1 : (p1.2 - p2.2) * (-((p1.1 - p2.1) / (p1.2 - p2.2)) * r0 j) =
-            -((p1.1 - p2.1) * r0 j) := by
-          field_simp [hne']
-        change (p1.2 - p2.2) * r1 j = (p1.2 - p2.2) * (-((p1.1 - p2.1) / (p1.2 - p2.2)) * r0 j)
-        rw [h1]; linear_combination hj
-      have ha : p1.1 = p2.1 := by
-        by_contra hne
-        have hne' : p1.1 - p2.1 ≠ 0 := sub_ne_zero.2 hne
-        apply hr0'
-        ext j
-        have hj := hsub j
-        rw [hb, sub_self, zero_mul, add_zero] at hj
-        exact (mul_eq_zero.1 hj).resolve_left hne'
-      exact Prod.ext ha hb
-    rw [Finset.card_sdiff_of_subset (Finset.subset_univ _), Finset.card_univ, hV,
-      Finset.card_image_of_injective _ hinj, Finset.card_univ, Fintype.card_prod, sq]
-  let Sig := (S0.sigma fun r0 => (S1 r0).sigma fun r1 => S2 r0 r1)
-  have hbij2 : (Finset.univ.filter fun r : V × V × V =>
-      r.1 ≠ 0 ∧ (∀ a : K, r.2.1 ≠ a • r.1) ∧ (∀ a b : K, r.2.2 ≠ a • r.1 + b • r.2.1)).card =
-      Sig.card := by
-    refine Finset.card_bij (fun r _ => ⟨r.1, ⟨r.2.1, r.2.2⟩⟩) ?_ ?_ ?_
-    · intro r hr
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hr
-      simp only [Sig, S0, S1, S2, Finset.mem_sigma, Finset.mem_erase, Finset.mem_sdiff,
-        Finset.mem_univ, Finset.mem_image, true_and, and_true, not_exists]
-      exact ⟨hr.1, fun a ha => hr.2.1 a ha.symm, fun p hp => hr.2.2 p.1 p.2 hp.symm⟩
-    · intro r1 _ r2 _ heq
-      rcases r1 with ⟨a1, b1, c1⟩; rcases r2 with ⟨a2, b2, c2⟩
-      simp only [Sigma.mk.inj_iff, heq_eq_eq] at heq
-      rcases heq with ⟨rfl, rfl, rfl⟩; rfl
-    · intro x hx
-      simp only [Sig, S0, S1, S2, Finset.mem_sigma, Finset.mem_erase, Finset.mem_sdiff,
-        Finset.mem_univ, Finset.mem_image, true_and, and_true, not_exists] at hx
-      refine ⟨(x.1, x.2.1, x.2.2), ?_, rfl⟩
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-      exact ⟨hx.1, fun a ha => hx.2.1 a ha.symm, fun a b hab => hx.2.2 (a, b) hab.symm⟩
-  rw [hbij2]
-  simp only [Sig, Finset.card_sigma]
-  calc ∑ r0 ∈ S0, ∑ r1 ∈ S1 r0, (S2 r0 r1).card
-      = ∑ r0 ∈ S0, ∑ _r1 ∈ S1 r0, (q ^ 3 - q ^ 2) := by
-          refine Finset.sum_congr rfl fun r0 hr0 => Finset.sum_congr rfl fun r1 hr1 => hS2 r0 hr0 r1 hr1
-    _ = ∑ r0 ∈ S0, (S1 r0).card * (q ^ 3 - q ^ 2) := by
-          simp [Finset.sum_const, smul_eq_mul]
-    _ = ∑ _r0 ∈ S0, (q ^ 3 - q) * (q ^ 3 - q ^ 2) := by
-          refine Finset.sum_congr rfl fun r0 hr0 => by rw [hS1 r0 hr0]
-    _ = S0.card * ((q ^ 3 - q) * (q ^ 3 - q ^ 2)) := by
-          simp [Finset.sum_const, smul_eq_mul]
-    _ = (q ^ 3 - 1) * (q ^ 3 - q) * (q ^ 3 - q ^ 2) := by rw [hS0]; ring
+  rw [← Nat.card_eq_fintype_card, Matrix.card_GL_field]
+  simp [Fin.prod_univ_three]
 
 lemma card_O3 [DecidableEq K] (hchar : 3 < ringChar K) :
     (Finset.univ.filter fun P : GL (Fin 3) K => P.1ᵀ * P.1 = 1).card =
@@ -1088,115 +711,41 @@ lemma card_O3 [DecidableEq K] (hchar : 3 < ringChar K) :
   let O3 := Finset.univ.filter fun P : GL (Fin 3) K => P.1ᵀ * P.1 = 1
   let Sinv := Finset.univ.filter fun M : ConicMatrix K => M.IsSymm ∧ M.det ≠ 0
   let Ssq := Sinv.filter fun M => IsSquare M.det
-  let Snsq := Sinv.filter fun M => ¬ IsSquare M.det
-  obtain ⟨η, hη0, hη⟩ := exists_nonsquare hchar
-  have hSsq_eq_Snsq : Ssq.card = Snsq.card := by
-    refine Finset.card_bij (fun M _ => η • M) ?_ ?_ ?_
-    · intro M hM
-      simp only [Ssq, Snsq, Sinv, Finset.mem_filter, Finset.mem_univ, true_and] at hM ⊢
-      have hdet : (η • M).det = η ^ 3 * M.det := by simp [Fintype.card_fin]
-      refine ⟨⟨?_, ?_⟩, ?_⟩
-      · change (η • M)ᵀ = η • M; rw [Matrix.transpose_smul, hM.1.1.eq]
-      · rw [hdet]; exact mul_ne_zero (pow_ne_zero 3 hη0) hM.1.2
-      · rw [hdet, isSquare_cube_mul_nonsquare hchar hη0 hη hM.1.2]
-        exact not_not.2 hM.2
-    · intro M1 _ M2 _ heq
-      simpa [smul_smul, inv_mul_cancel₀ hη0] using congrArg (fun M => η⁻¹ • M) heq
-    · intro M hM
-      simp only [Ssq, Snsq, Sinv, Finset.mem_filter, Finset.mem_univ, true_and] at hM ⊢
-      refine ⟨η⁻¹ • M, ?_, by simp [smul_smul, mul_inv_cancel₀ hη0]⟩
-      have hdet : (η⁻¹ • M).det = (η⁻¹) ^ 3 * M.det := by simp [Fintype.card_fin]
-      refine ⟨⟨?_, ?_⟩, ?_⟩
-      · change (η⁻¹ • M)ᵀ = η⁻¹ • M; rw [Matrix.transpose_smul, hM.1.1.eq]
-      · rw [hdet]; exact mul_ne_zero (pow_ne_zero 3 (inv_ne_zero hη0)) hM.1.2
-      · have hηinv : ¬ IsSquare η⁻¹ := by
-          rintro ⟨a, ha⟩
-          apply hη
-          have ha0 : a ≠ 0 := by intro h; subst h; simp at ha; exact hη0 ha
-          refine ⟨a⁻¹, ?_⟩
-          have : η * η⁻¹ = 1 := mul_inv_cancel₀ hη0
-          rw [ha] at this
-          field_simp [ha0] at this ⊢
-          linear_combination this
-        rw [hdet, isSquare_cube_mul_nonsquare hchar (inv_ne_zero hη0) hηinv hM.1.2]
-        exact hM.2
+  obtain ⟨η, hη0, hη, hηinv⟩ := exists_nonsquare hchar
   have h2Ssq : 2 * Ssq.card = Sinv.card := by
-    have hdisj : Disjoint Ssq Snsq := by
-      rw [Finset.disjoint_left]; intro M h1 h2
-      simp only [Ssq, Snsq, Finset.mem_filter] at h1 h2; exact h2.2 h1.2
-    have hunion : Ssq ∪ Snsq = Sinv := by
-      ext M; simp only [Ssq, Snsq, Finset.mem_union, Finset.mem_filter]; tauto
-    rw [← hunion, Finset.card_union_of_disjoint hdisj, ← hSsq_eq_Snsq, two_mul]
+    rw [← Finset.card_filter_add_card_filter_not (s := Sinv) (fun M : ConicMatrix K => IsSquare M.det),
+      two_mul]
+    congr 1
+    refine Finset.card_nbij' (fun M : ConicMatrix K => η • M) (η⁻¹ • ·) ?_ ?_ ?_ ?_ <;> intro M hM <;>
+      simp only [Ssq, Sinv, Finset.coe_filter, Finset.mem_filter, Finset.mem_univ, true_and,
+        Set.mem_ofPred_eq] at hM ⊢
+    · rw [Matrix.det_smul, Fintype.card_fin, isSquare_cube_mul_nonsquare hη0 hη hM.1.2]
+      exact ⟨⟨hM.1.1.smul η, mul_ne_zero (pow_ne_zero 3 hη0) hM.1.2⟩, not_not.2 hM.2⟩
+    · rw [Matrix.det_smul, Fintype.card_fin, isSquare_cube_mul_nonsquare (inv_ne_zero hη0) hηinv hM.1.2]
+      exact ⟨⟨hM.1.1.smul _, mul_ne_zero (pow_ne_zero 3 (inv_ne_zero hη0)) hM.1.2⟩, hM.2⟩
+    all_goals simp [smul_smul, hη0]
   have hfib : ∀ M ∈ Ssq, (Finset.univ.filter fun P : GL (Fin 3) K => P.1ᵀ * P.1 = M).card = O3.card := by
     intro M hM
     simp only [Ssq, Sinv, Finset.mem_filter, Finset.mem_univ, true_and] at hM
-    obtain ⟨P0, hP0⟩ := (symm_congruent_one_iff_isSquare_det hchar M hM.1.1 hM.1.2).2 hM.2
-    symm
-    refine Finset.card_bij (fun Q _ => Q * P0) ?_ ?_ ?_
-    · intro Q hQ
-      simp only [O3, Finset.mem_filter, Finset.mem_univ, true_and] at hQ ⊢
-      calc (Q * P0).1ᵀ * (Q * P0).1
-          = P0.1ᵀ * (Q.1ᵀ * Q.1) * P0.1 := by simp [Matrix.transpose_mul, Matrix.mul_assoc]
-        _ = P0.1ᵀ * 1 * P0.1 := by rw [hQ]
-        _ = M := by simpa using hP0
-    · intro Q1 _ Q2 _ heq
-      exact mul_right_cancel heq
-    · intro P hP
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hP
-      refine ⟨P * P0⁻¹, ?_, by simp⟩
-      simp only [O3, Finset.mem_filter, Finset.mem_univ, true_and]
-      have h2 : P0.1 * (P0⁻¹ : GL (Fin 3) K).1 = 1 := Units.mul_inv P0
-      have h1 : (P0⁻¹ : GL (Fin 3) K).1ᵀ * P0.1ᵀ = 1 := by
-        rw [← Matrix.transpose_mul, h2, Matrix.transpose_one]
-      calc (P * P0⁻¹).1ᵀ * (P * P0⁻¹).1
-          = (P0⁻¹ : GL (Fin 3) K).1ᵀ * (P.1ᵀ * P.1) * (P0⁻¹ : GL (Fin 3) K).1 := by
-              simp [Matrix.transpose_mul, Matrix.mul_assoc]
-        _ = (P0⁻¹ : GL (Fin 3) K).1ᵀ * (P0.1ᵀ * P0.1) * (P0⁻¹ : GL (Fin 3) K).1 := by rw [hP, hP0]
-        _ = ((P0⁻¹ : GL (Fin 3) K).1ᵀ * P0.1ᵀ) * (P0.1 * (P0⁻¹ : GL (Fin 3) K).1) := by
-              simp [Matrix.mul_assoc]
-        _ = 1 := by rw [h1, h2, mul_one]
-  have hGL_eq : Fintype.card (GL (Fin 3) K) = Ssq.card * O3.card := by
-    have hmaps : ∀ P ∈ (Finset.univ : Finset (GL (Fin 3) K)), P.1ᵀ * P.1 ∈ Ssq := by
-      intro P _
-      rw [Finset.mem_filter, Finset.mem_filter]
-      refine ⟨⟨Finset.mem_univ _, ?_, ?_⟩, ?_⟩
-      · change (P.1ᵀ * P.1)ᵀ = P.1ᵀ * P.1
-        rw [Matrix.transpose_mul, Matrix.transpose_transpose]
-      · rw [Matrix.det_mul, Matrix.det_transpose]
-        exact mul_ne_zero (Matrix.GeneralLinearGroup.det_ne_zero P)
-          (Matrix.GeneralLinearGroup.det_ne_zero P)
-      · exact ⟨P.1.det, by rw [Matrix.det_mul, Matrix.det_transpose]⟩
-    have hsum := Finset.card_eq_sum_card_fiberwise (f := fun P : GL (Fin 3) K => P.1ᵀ * P.1)
-      (s := (Finset.univ : Finset (GL (Fin 3) K))) (t := Ssq) hmaps
-    rw [Finset.card_univ] at hsum
-    rw [hsum, Finset.sum_congr rfl hfib, Finset.sum_const, smul_eq_mul]
+    obtain ⟨P0, rfl⟩ := (symm_congruent_one_iff_isSquare_det hchar M hM.1.1 hM.1.2).2 hM.2
+    refine Finset.card_nbij' (· * P0⁻¹) (· * P0) ?_ ?_ (fun _ _ => by simp) (fun _ _ => by simp) <;>
+      intro P hP <;> simp only [O3, Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq] at hP ⊢
+    · simpa using gram_mul (P0⁻¹).1 hP
+    · simpa using gram_mul P0.1 (hP.trans (by simp : (1 : ConicMatrix K) = 1ᵀ * 1))
   have hmul : 2 * Fintype.card (GL (Fin 3) K) = Sinv.card * O3.card := by
-    rw [hGL_eq, ← mul_assoc, h2Ssq]
+    rw [← h2Ssq, mul_assoc, ← Finset.card_univ, Finset.card_eq_sum_card_fiberwise
+      (f := fun P : GL (Fin 3) K => P.1ᵀ * P.1) (t := Ssq) fun P _ => ?_,
+      Finset.sum_congr rfl hfib, Finset.sum_const, smul_eq_mul]
+    simp [Ssq, Sinv, Matrix.isSymm_transpose_mul_self, Matrix.GeneralLinearGroup.det_ne_zero]
   rw [card_GL3, card_symm_inv hchar] at hmul
-  have hSinv_pos : 0 < (q - 1) * (q ^ 5 - q ^ 2) := by
-    have hq3 : 1 < q ^ 3 := by
-      have : q ^ 3 = q * q * q := by ring
-      nlinarith
-    have hq2pos : 0 < q ^ 2 := by nlinarith
-    have h2 : q ^ 2 < q ^ 5 := by
-      have hlt : q ^ 2 * 1 < q ^ 2 * q ^ 3 := Nat.mul_lt_mul_of_pos_left hq3 hq2pos
-      have hpow : q ^ 2 * q ^ 3 = q ^ 5 := by ring
-      omega
-    exact Nat.mul_pos (by omega) (by omega)
-  have halg : 2 * ((q ^ 3 - 1) * (q ^ 3 - q) * (q ^ 3 - q ^ 2)) =
-      (q - 1) * (q ^ 5 - q ^ 2) * (2 * q * (q ^ 2 - 1)) := by
-    have hq1 : 1 ≤ q := by omega
-    have hq2 : 1 ≤ q ^ 2 := by nlinarith
-    have hq3_eq : q ^ 3 = q * q * q := by ring
-    have hq3_eq2 : q ^ 3 = q ^ 2 * q := by ring
-    have hq3 : 1 ≤ q ^ 3 := by nlinarith
-    have hqq3 : q ≤ q ^ 3 := by nlinarith
-    have hq2q3 : q ^ 2 ≤ q ^ 3 := by nlinarith
-    have hq2q5 : q ^ 2 ≤ q ^ 5 := Nat.pow_le_pow_right (by omega) (by decide)
-    zify [hq1, hq2, hq3, hqq3, hq2q3, hq2q5]
-    ring
-  rw [halg] at hmul
-  exact (Nat.eq_of_mul_eq_mul_left hSinv_pos hmul).symm
+  change 2 * ((q ^ 3 - 1) * (q ^ 3 - q) * (q ^ 3 - q ^ 2)) = (q - 1) * (q ^ 5 - q ^ 2) * O3.card at hmul
+  have hp {a b : ℕ} (h : a ≤ b) : q ^ a ≤ q ^ b := Nat.pow_le_pow_right (by omega) h
+  refine Nat.eq_of_mul_eq_mul_left (Nat.mul_pos (by omega) (Nat.sub_pos_of_lt
+    (Nat.pow_lt_pow_right (by omega) (by omega : 2 < 5)))) (hmul.symm.trans ?_)
+  zify [(by simpa using hp (by omega : 0 ≤ 2) : 1 ≤ q ^ 2), (by simpa using hp (by omega : 0 ≤ 3) : 1 ≤ q ^ 3),
+    hp (by omega : 2 ≤ 5), (by simpa using hp (by omega : 1 ≤ 3) : q ≤ q ^ 3), hp (by omega : 2 ≤ 3),
+    (by omega : 1 ≤ q)]
+  ring
 
 end SymmCongruence
 
@@ -3004,7 +2553,7 @@ lemma card_symm_charpoly_eq [DecidableEq K] (hchar : 3 < ringChar K)
     rw [hsum, Finset.sum_congr rfl hfib, Finset.sum_const, smul_eq_mul]
   -- 2. 2 * |Gsq| = |G|
   have h2Gsq : 2 * Gsq.card = G.card := by
-    obtain ⟨η, hη0, hη⟩ := exists_nonsquare hchar
+    obtain ⟨η, hη0, hη, hηinv⟩ := exists_nonsquare hchar
     let Em : ConicMatrix K := η • (1 : ConicMatrix K)
     have hEdet : Em.det = η ^ 3 := by simp [Em, Fintype.card_fin]
     have hEdet0 : Em.det ≠ 0 := by rw [hEdet]; exact pow_ne_zero 3 hη0
@@ -3022,7 +2571,7 @@ lemma card_symm_charpoly_eq [DecidableEq K] (hchar : 3 < ringChar K)
         refine ⟨?_, ?_⟩
         · change (Em * U.1) * C0 = C0 * (Em * U.1)
           simp [Em, hUG]
-        · rw [hdetEU, isSquare_cube_mul_nonsquare hchar hη0 hη hdetU]
+        · rw [hdetEU, isSquare_cube_mul_nonsquare hη0 hη hdetU]
           exact not_not.2 hUsq
       · intro U1 _ U2 _ heq
         exact mul_left_cancel heq
@@ -3045,19 +2594,10 @@ lemma card_symm_charpoly_eq [DecidableEq K] (hchar : 3 < ringChar K)
           change -((E⁻¹ : GL (Fin 3) K).1 * U.1).det = _
           rw [hEinv_val, Matrix.det_mul, Matrix.det_smul, Fintype.card_fin, Matrix.det_one, mul_one]
           ring
-        have hηinv : ¬ IsSquare η⁻¹ := by
-          rintro ⟨a, ha⟩
-          apply hη
-          have ha0 : a ≠ 0 := by intro h; subst h; simp at ha; exact hη0 ha
-          refine ⟨a⁻¹, ?_⟩
-          have : η * η⁻¹ = 1 := mul_inv_cancel₀ hη0
-          rw [ha] at this
-          field_simp [ha0] at this ⊢
-          linear_combination this
         refine ⟨?_, ?_⟩
         · change ((E⁻¹ : GL (Fin 3) K).1 * U.1) * C0 = C0 * ((E⁻¹ : GL (Fin 3) K).1 * U.1)
           rw [hEinv_val]; simp [hUG]
-        · rw [hdetEU, isSquare_cube_mul_nonsquare hchar (inv_ne_zero hη0) hηinv hdetU]
+        · rw [hdetEU, isSquare_cube_mul_nonsquare (inv_ne_zero hη0) hηinv hdetU]
           exact hUnsq
     have hdisj : Disjoint Gsq Gnsq := by
       rw [Finset.disjoint_left]; intro U h1 h2

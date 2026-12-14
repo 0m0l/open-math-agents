@@ -75,37 +75,9 @@ theorem c_comm : all14 (fun i => all14 fun j => all14 fun k =>
 def assocRow (i : ℕ) : Bool := all14 fun j => all14 fun k => all14 fun l =>
     decide (S (fun m => Nn i j m * Nn m k l) = S (fun m => Nn j k m * Nn i m l))
 
-theorem c_a0 : assocRow 0 = true := by decide +kernel
-theorem c_a1 : assocRow 1 = true := by decide +kernel
-theorem c_a2 : assocRow 2 = true := by decide +kernel
-theorem c_a3 : assocRow 3 = true := by decide +kernel
-theorem c_a4 : assocRow 4 = true := by decide +kernel
-theorem c_a5 : assocRow 5 = true := by decide +kernel
-theorem c_a6 : assocRow 6 = true := by decide +kernel
-theorem c_a7 : assocRow 7 = true := by decide +kernel
-theorem c_a8 : assocRow 8 = true := by decide +kernel
-theorem c_a9 : assocRow 9 = true := by decide +kernel
-theorem c_a10 : assocRow 10 = true := by decide +kernel
-theorem c_a11 : assocRow 11 = true := by decide +kernel
-theorem c_a12 : assocRow 12 = true := by decide +kernel
-theorem c_a13 : assocRow 13 = true := by decide +kernel
 
 theorem c_assoc (i : Fin 14) : assocRow i.val = true := by
-  fin_cases i
-  · exact c_a0
-  · exact c_a1
-  · exact c_a2
-  · exact c_a3
-  · exact c_a4
-  · exact c_a5
-  · exact c_a6
-  · exact c_a7
-  · exact c_a8
-  · exact c_a9
-  · exact c_a10
-  · exact c_a11
-  · exact c_a12
-  · exact c_a13
+  fin_cases i <;> decide +kernel
 
 theorem c_unit : all14 (fun i => all14 fun k =>
     decide (Nn 0 i k = if i = k then 1 else 0)) = true := by decide +kernel

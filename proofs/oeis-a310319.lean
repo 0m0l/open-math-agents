@@ -1484,13 +1484,6 @@ theorem b_shift (n : ℕ) (hn : 1 ≤ n) : b (n + 28) = b n + 1 * dv (n - 1) := 
     Nat.add_mul_div_left _ _ (by norm_num : 0 < 28)]
   ring
 
-/-- b on the residue class of 1 + j mod 28. -/
-theorem b_res (k j : ℕ) (hj : j < 28) : b (28 * k + (1 + j)) = dv j * k + tblV j := by
-  rw [b, if_neg (show ¬ (28 * k + (1 + j) < 1) by omega),
-    show 28 * k + (1 + j) - 1 = j + 28 * k by omega, dv, dv, Nat.add_mul_mod_self_left,
-    Nat.add_mul_div_left _ _ (by norm_num : 0 < 28), Nat.mod_eq_of_lt hj, Nat.div_eq_of_lt hj]
-  ring
-
 /-- The growth of S over one period at each residue mod 1. -/
 def GsT : List ℤ := [108]
 
@@ -1692,89 +1685,6 @@ theorem a_eq_b (n : ℕ) : a n = b n := by
     rw [S_eq_b n h] at h1
     exact_mod_cast h1
 
-theorem dconst_base : ∀ r : ℕ, r < 28 → dtabV r = 108 := by
-  decide +kernel
-theorem dv_const : ∀ t : ℕ, dv t = 108 := by
-  intro t
-  rw [dv]
-  exact dconst_base _ (Nat.mod_lt _ (by norm_num))
-
-/-- The step a(n + 28) = a(n) + 108 for n ≥ 1. -/
-theorem a_step (n : ℕ) (hn : 1 ≤ n) : a (n + 28) = a n + 108 := by
-  rw [a_eq_b, a_eq_b, b_step n hn, dv_const]
-
-/-- The steps and the values on one period, by the kernel. -/
-theorem closed_vals : dv 0 = 108 ∧ tblV 0 = 3 ∧ dv 1 = 108 ∧ tblV 1 = 9 ∧ dv 2 = 108 ∧ tblV 2 = 12 ∧ dv 3 = 108 ∧ tblV 3 = 12 ∧ dv 4 = 108 ∧ tblV 4 = 21 ∧ dv 5 = 108 ∧ tblV 5 = 27 ∧ dv 6 = 108 ∧ tblV 6 = 24 ∧ dv 7 = 108 ∧ tblV 7 = 27 ∧ dv 8 = 108 ∧ tblV 8 = 39 ∧ dv 9 = 108 ∧ tblV 9 = 42 ∧ dv 10 = 108 ∧ tblV 10 = 36 ∧ dv 11 = 108 ∧ tblV 11 = 45 ∧ dv 12 = 108 ∧ tblV 12 = 57 ∧ dv 13 = 108 ∧ tblV 13 = 54 ∧ dv 14 = 108 ∧ tblV 14 = 51 ∧ dv 15 = 108 ∧ tblV 15 = 63 ∧ dv 16 = 108 ∧ tblV 16 = 72 ∧ dv 17 = 108 ∧ tblV 17 = 66 ∧ dv 18 = 108 ∧ tblV 18 = 69 ∧ dv 19 = 108 ∧ tblV 19 = 81 ∧ dv 20 = 108 ∧ tblV 20 = 84 ∧ dv 21 = 108 ∧ tblV 21 = 81 ∧ dv 22 = 108 ∧ tblV 22 = 87 ∧ dv 23 = 108 ∧ tblV 23 = 96 ∧ dv 24 = 108 ∧ tblV 24 = 96 ∧ dv 25 = 108 ∧ tblV 25 = 99 ∧ dv 26 = 108 ∧ tblV 26 = 105 ∧ dv 27 = 108 ∧ tblV 27 = 108 := by
-  decide +kernel
-
-/-- The closed form per residue of n mod 28, for n ≥ 1. -/
-theorem a_closed (k : ℕ) :
-    a (28 * k + 1) = 108 * k + 3 ∧
-    a (28 * k + 2) = 108 * k + 9 ∧
-    a (28 * k + 3) = 108 * k + 12 ∧
-    a (28 * k + 4) = 108 * k + 12 ∧
-    a (28 * k + 5) = 108 * k + 21 ∧
-    a (28 * k + 6) = 108 * k + 27 ∧
-    a (28 * k + 7) = 108 * k + 24 ∧
-    a (28 * k + 8) = 108 * k + 27 ∧
-    a (28 * k + 9) = 108 * k + 39 ∧
-    a (28 * k + 10) = 108 * k + 42 ∧
-    a (28 * k + 11) = 108 * k + 36 ∧
-    a (28 * k + 12) = 108 * k + 45 ∧
-    a (28 * k + 13) = 108 * k + 57 ∧
-    a (28 * k + 14) = 108 * k + 54 ∧
-    a (28 * k + 15) = 108 * k + 51 ∧
-    a (28 * k + 16) = 108 * k + 63 ∧
-    a (28 * k + 17) = 108 * k + 72 ∧
-    a (28 * k + 18) = 108 * k + 66 ∧
-    a (28 * k + 19) = 108 * k + 69 ∧
-    a (28 * k + 20) = 108 * k + 81 ∧
-    a (28 * k + 21) = 108 * k + 84 ∧
-    a (28 * k + 22) = 108 * k + 81 ∧
-    a (28 * k + 23) = 108 * k + 87 ∧
-    a (28 * k + 24) = 108 * k + 96 ∧
-    a (28 * k + 25) = 108 * k + 96 ∧
-    a (28 * k + 26) = 108 * k + 99 ∧
-    a (28 * k + 27) = 108 * k + 105 ∧
-    a (28 * k + 28) = 108 * k + 108 := by
-  obtain ⟨c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, c15, c16, c17, c18, c19, c20, c21, c22, c23, c24, c25, c26, c27, c28, c29, c30, c31, c32, c33, c34, c35, c36, c37, c38, c39, c40, c41, c42, c43, c44, c45, c46, c47, c48, c49, c50, c51, c52, c53, c54, c55⟩ := closed_vals
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [show 28 * k + 1 = 28 * k + (1 + 0) from rfl, b_res k 0 (by norm_num), c0, c1]
-  · rw [show 28 * k + 2 = 28 * k + (1 + 1) from rfl, b_res k 1 (by norm_num), c2, c3]
-  · rw [show 28 * k + 3 = 28 * k + (1 + 2) from rfl, b_res k 2 (by norm_num), c4, c5]
-  · rw [show 28 * k + 4 = 28 * k + (1 + 3) from rfl, b_res k 3 (by norm_num), c6, c7]
-  · rw [show 28 * k + 5 = 28 * k + (1 + 4) from rfl, b_res k 4 (by norm_num), c8, c9]
-  · rw [show 28 * k + 6 = 28 * k + (1 + 5) from rfl, b_res k 5 (by norm_num), c10, c11]
-  · rw [show 28 * k + 7 = 28 * k + (1 + 6) from rfl, b_res k 6 (by norm_num), c12, c13]
-  · rw [show 28 * k + 8 = 28 * k + (1 + 7) from rfl, b_res k 7 (by norm_num), c14, c15]
-  · rw [show 28 * k + 9 = 28 * k + (1 + 8) from rfl, b_res k 8 (by norm_num), c16, c17]
-  · rw [show 28 * k + 10 = 28 * k + (1 + 9) from rfl, b_res k 9 (by norm_num), c18, c19]
-  · rw [show 28 * k + 11 = 28 * k + (1 + 10) from rfl, b_res k 10 (by norm_num), c20, c21]
-  · rw [show 28 * k + 12 = 28 * k + (1 + 11) from rfl, b_res k 11 (by norm_num), c22, c23]
-  · rw [show 28 * k + 13 = 28 * k + (1 + 12) from rfl, b_res k 12 (by norm_num), c24, c25]
-  · rw [show 28 * k + 14 = 28 * k + (1 + 13) from rfl, b_res k 13 (by norm_num), c26, c27]
-  · rw [show 28 * k + 15 = 28 * k + (1 + 14) from rfl, b_res k 14 (by norm_num), c28, c29]
-  · rw [show 28 * k + 16 = 28 * k + (1 + 15) from rfl, b_res k 15 (by norm_num), c30, c31]
-  · rw [show 28 * k + 17 = 28 * k + (1 + 16) from rfl, b_res k 16 (by norm_num), c32, c33]
-  · rw [show 28 * k + 18 = 28 * k + (1 + 17) from rfl, b_res k 17 (by norm_num), c34, c35]
-  · rw [show 28 * k + 19 = 28 * k + (1 + 18) from rfl, b_res k 18 (by norm_num), c36, c37]
-  · rw [show 28 * k + 20 = 28 * k + (1 + 19) from rfl, b_res k 19 (by norm_num), c38, c39]
-  · rw [show 28 * k + 21 = 28 * k + (1 + 20) from rfl, b_res k 20 (by norm_num), c40, c41]
-  · rw [show 28 * k + 22 = 28 * k + (1 + 21) from rfl, b_res k 21 (by norm_num), c42, c43]
-  · rw [show 28 * k + 23 = 28 * k + (1 + 22) from rfl, b_res k 22 (by norm_num), c44, c45]
-  · rw [show 28 * k + 24 = 28 * k + (1 + 23) from rfl, b_res k 23 (by norm_num), c46, c47]
-  · rw [show 28 * k + 25 = 28 * k + (1 + 24) from rfl, b_res k 24 (by norm_num), c48, c49]
-  · rw [show 28 * k + 26 = 28 * k + (1 + 25) from rfl, b_res k 25 (by norm_num), c50, c51]
-  · rw [show 28 * k + 27 = 28 * k + (1 + 26) from rfl, b_res k 26 (by norm_num), c52, c53]
-  · rw [show 28 * k + 28 = 28 * k + (1 + 27) from rfl, b_res k 27 (by norm_num), c54, c55]
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 3, 9, 12, 12, 21, 27, 24, 27, 39, 42, 36, 45, 57, 54, 51, 63, 72, 66, 69, 81, 84, 81, 87, 96, 96, 99, 105, 108, 111, 117, 120, 120, 129, 135, 132, 135, 147, 150, 144, 153, 165, 162, 159, 171, 180, 174, 177, 189, 192] := by
-  rw [show a = b from funext a_eq_b]
-  decide +kernel
-
 /-- The steps satisfy the recurrence, on one period of the residues. -/
 theorem drec_base : ∀ t : ℕ, t < 28 → (dv (t + 10) : ℤ) = (dv (t + 9) : ℤ) - (dv (t + 8) : ℤ) + (dv (t + 7) : ℤ) + (dv (t + 3) : ℤ) - (dv (t + 2) : ℤ) + (dv (t + 1) : ℤ) - (dv (t + 0) : ℤ) := by
   decide +kernel
@@ -1888,44 +1798,6 @@ theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) * (X ^ 10 - X ^ 9 + X ^ 8 - X
 
 /-- The recurrence. -/
 theorem recur : ∀ n : ℕ, 10 < n → (a n : ℤ) = a (n - 1) - a (n - 2) + a (n - 3) + a (n - 7) - a (n - 8) + a (n - 9) - a (n - 10) := Count.recur
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 3, 9, 12, 12, 21, 27, 24, 27, 39, 42, 36, 45, 57, 54, 51, 63, 72, 66, 69, 81, 84, 81, 87, 96, 96, 99, 105, 108, 111, 117, 120, 120, 129, 135, 132, 135, 147, 150, 144, 153, 165, 162, 159, 171, 180, 174, 177, 189, 192] := Count.controls
-
-/-- The step a(n + 28) = a(n) + 108 for n ≥ 1. -/
-theorem a_step (n : ℕ) (hn : 1 ≤ n) : a (n + 28) = a n + 108 := Count.a_step n hn
-
-/-- The closed form per residue of n mod 28, for n ≥ 1. -/
-theorem a_closed (k : ℕ) :
-    a (28 * k + 1) = 108 * k + 3 ∧
-    a (28 * k + 2) = 108 * k + 9 ∧
-    a (28 * k + 3) = 108 * k + 12 ∧
-    a (28 * k + 4) = 108 * k + 12 ∧
-    a (28 * k + 5) = 108 * k + 21 ∧
-    a (28 * k + 6) = 108 * k + 27 ∧
-    a (28 * k + 7) = 108 * k + 24 ∧
-    a (28 * k + 8) = 108 * k + 27 ∧
-    a (28 * k + 9) = 108 * k + 39 ∧
-    a (28 * k + 10) = 108 * k + 42 ∧
-    a (28 * k + 11) = 108 * k + 36 ∧
-    a (28 * k + 12) = 108 * k + 45 ∧
-    a (28 * k + 13) = 108 * k + 57 ∧
-    a (28 * k + 14) = 108 * k + 54 ∧
-    a (28 * k + 15) = 108 * k + 51 ∧
-    a (28 * k + 16) = 108 * k + 63 ∧
-    a (28 * k + 17) = 108 * k + 72 ∧
-    a (28 * k + 18) = 108 * k + 66 ∧
-    a (28 * k + 19) = 108 * k + 69 ∧
-    a (28 * k + 20) = 108 * k + 81 ∧
-    a (28 * k + 21) = 108 * k + 84 ∧
-    a (28 * k + 22) = 108 * k + 81 ∧
-    a (28 * k + 23) = 108 * k + 87 ∧
-    a (28 * k + 24) = 108 * k + 96 ∧
-    a (28 * k + 25) = 108 * k + 96 ∧
-    a (28 * k + 26) = 108 * k + 99 ∧
-    a (28 * k + 27) = 108 * k + 105 ∧
-    a (28 * k + 28) = 108 * k + 108 := Count.a_closed k
 
 open PowerSeries in
 /-- main of the statement, word for word. -/

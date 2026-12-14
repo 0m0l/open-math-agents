@@ -12,7 +12,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_373897.main := by
   refine (norm_sum_le _ _).trans (Finset.sum_le_sum ?_)
   intro n hn
   have hn' : n ≤ k := by simpa using Finset.mem_range.mp hn
-  simp only [norm_div, norm_mul, Complex.norm_natCast]
+  simp
   apply div_le_div_of_nonneg_right _ (by positivity)
   exact mul_le_mul (bA z hz n hn') (bB z hz (k - n) (Nat.sub_le _ _))
     (norm_nonneg _) ((norm_nonneg _).trans (bA z hz n hn'))

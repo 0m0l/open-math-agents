@@ -61,113 +61,6 @@ def diff (x : ℕ → ℤ) : ℕ → ℕ → ℤ
   | 0, j => x j
   | k + 1, j => diff x k j - diff x k (j + 1)
 
-private theorem difference_equation (x : ℕ → ℤ) (a q h : ℤ) (N : ℕ)
-    (rec : ∀ i < N, (q + (i : ℤ) * h) * x i + x (i + 1) = a) :
-    ∀ k j : ℕ, j + k + 1 < N →
-      (q + (j : ℤ) * h) * diff x (k + 1) j + diff x (k + 1) (j + 1) =
-        ((k : ℤ) + 1) * h * diff x k (j + 1) := by
-  intro k
-  induction k with
-  | zero =>
-    intro j hj
-    have A := rec j (by omega)
-    have B := rec (j + 1) (by omega)
-    simp only [Nat.cast_add, Nat.cast_one] at B
-    simp only [diff, Nat.cast_zero, zero_add, one_mul]
-    linear_combination A - B
-  | succ k ih =>
-    intro j hj
-    have A := ih j (by omega)
-    have B := ih (j + 1) (by omega)
-    simp only [Nat.cast_add, Nat.cast_one] at B
-    simp only [Nat.cast_succ]
-    change (q + (j : ℤ) * h) * (diff x (k + 1) j - diff x (k + 1) (j + 1)) +
-      (diff x (k + 1) (j + 1) - diff x (k + 1) (j + 1 + 1)) =
-      ((k : ℤ) + 1 + 1) * h * (diff x k (j + 1) - diff x k (j + 1 + 1))
-    have C : diff x (k + 1) (j + 1) = diff x k (j + 1) - diff x k (j + 1 + 1) := rfl
-    linear_combination A - B + h * C
-
-/-- Every high-order difference of an affine quotient block is a positive
-weighted combination of lower-order differences, divided by the quotient. -/
-theorem positive_recurrence (x : ℕ → ℤ) (a q h : ℤ) (N : ℕ)
-    (rec : ∀ i < N, (q + (i : ℤ) * h) * x i + x (i + 1) = a)
-    (k j : ℕ) (inside : j + k + 1 < N) :
-    (q + (j : ℤ) * h) * diff x (k + 1) j =
-      (((k : ℤ) + 1) * h - 1) * diff x k (j + 1) + diff x k (j + 2) := by
-  have A := difference_equation x a q h N rec k j inside
-  change (q + (j : ℤ) * h) * diff x (k + 1) j +
-    (diff x k (j + 1) - diff x k (j + 2)) = _ at A
-  linear_combination A
-
-/-- Positivity propagates along the finite-difference triangle while the block continues. -/
-private theorem positive_differences (x : ℕ → ℤ) (a q h : ℤ) (N : ℕ)
-    (hq : 0 < q) (hh : 0 < h) (pos : ∀ i < N, 0 < x i)
-    (rec : ∀ i < N, (q + (i : ℤ) * h) * x i + x (i + 1) = a) :
-    ∀ k j : ℕ, j + 2 * k < N → 0 < diff x k j := by
-  intro k
-  induction k with
-  | zero =>
-    intro j hj
-    exact pos j (by omega)
-  | succ k ih =>
-    intro j hj
-    have lower := ih (j + 1) (by omega)
-    have next := ih (j + 2) (by omega)
-    have digit : 0 < q + (j : ℤ) * h := by positivity
-    have coefficient : 0 ≤ ((k : ℤ) + 1) * h - 1 := by
-      have hp : 0 < ((k : ℤ) + 1) * h := mul_pos (by positivity) hh
-      omega
-    have eqn := positive_recurrence x a q h N rec k j (by omega)
-    by_contra! nonpos
-    have lhs := mul_nonpos_of_nonneg_of_nonpos digit.le nonpos
-    have rhs := mul_nonneg coefficient lower.le
-    linarith
-/-- The Pascal recurrence propagates integral positivity through a triangular
-domain whose two successor steps cost one and two units. -/
-theorem fibonacci_of_positive_differences (x : ℕ → ℤ) (N : ℕ)
-    (pos : ∀ k j : ℕ, j + 2 * k < N → 0 < diff x k j) :
-    ∀ t j k : ℕ, j + 2 * k + t < N → (Nat.fib (t + 1) : ℤ) ≤ diff x k j := by
-  intro t
-  induction t using Nat.strong_induction_on with
-  | h t ih =>
-    intro j k inside
-    rcases t with _ | _ | t
-    · simpa using (show (1 : ℤ) ≤ diff x k j from by have := pos k j (by omega); omega)
-    · simpa using (show (1 : ℤ) ≤ diff x k j from by have := pos k j (by omega); omega)
-    · have A := ih (t + 1) (by omega) (j + 1) k (by omega)
-      have B := ih t (by omega) j (k + 1) (by omega)
-      have E : diff x k j = diff x (k + 1) j + diff x k (j + 1) := by simp [diff]
-      rw [show t + 1 + 1 + 1 = (t + 1) + 2 by omega, Nat.fib_add_two, Nat.cast_add]
-      linarith
-
-/-- An arithmetic-progression block of `N` consecutive positive Pierce quotients
-has starting remainder at least the `N`th Fibonacci number. -/
-theorem affine_progression_fibonacci (x : ℕ → ℤ) (a q h : ℤ) (N : ℕ)
-    (hq : 0 < q) (hh : 0 < h) (pos : ∀ i < N, 0 < x i)
-    (rec : ∀ i < N, (q + (i : ℤ) * h) * x i + x (i + 1) = a)
-    (nonempty : 0 < N) : (Nat.fib N : ℤ) ≤ x 0 := by
-  have P := positive_differences x a q h N hq hh pos rec
-  have B := fibonacci_of_positive_differences x N P (N - 1) 0 0 (by omega)
-  simpa [show N - 1 + 1 = N by omega, diff] using B
-
-private theorem two_pow_le_fibonacci (m : ℕ) : 2 ^ m ≤ Nat.fib (2 * m + 1) := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    have B := Nat.fib_le_fib_succ (n := 2 * m + 1)
-    rw [show 2 * (m + 1) + 1 = (2 * m + 1) + 2 by omega, Nat.fib_add_two, pow_succ]
-    omega
-
-/-- A block of `2k+1` positive affine quotients requires a starting remainder at
-least `2^k`. In particular its length is at most `2 log₂(x₀)+2`. -/
-theorem affine_progression_length (x : ℕ → ℤ) (a q h : ℤ) (N k : ℕ)
-    (hq : 0 < q) (hh : 0 < h) (pos : ∀ i < N, 0 < x i)
-    (rec : ∀ i < N, (q + (i : ℤ) * h) * x i + x (i + 1) = a)
-    (inside : 2 * k < N) : (2 : ℤ) ^ k ≤ x 0 := by
-  have F := affine_progression_fibonacci x a q h N hq hh pos rec (by omega)
-  have T : 2 ^ k ≤ Nat.fib N := (two_pow_le_fibonacci k).trans (Nat.fib_mono (by omega))
-  exact (show (2 : ℤ) ^ k ≤ (Nat.fib N : ℤ) by exact_mod_cast T).trans F
-
 end OMA.PierceAffineBand
 
 namespace OMA
@@ -444,12 +337,6 @@ private noncomputable def scaleBound (P : ℝ[X]) (d : ℕ) : ℝ :=
   ∑ m ∈ range (P.natDegree+1), |P.coeff m| *
     ∑ r ∈ range (d+1), |monomialDifference m r|
 
-private theorem scaleBound_nonneg (P : ℝ[X]) (d : ℕ) : 0 ≤ scaleBound P d := by
-  unfold scaleBound
-  exact sum_nonneg (fun _ _ => mul_nonneg (abs_nonneg _) (sum_nonneg (fun _ _ => abs_nonneg _)))
-
-/-- Shrinking the argument of a fixed polynomial by M shrinks its r-th
-forward difference at least as fast as M to the power -r. -/
 private theorem scale_difference (P : ℝ[X]) (d r : ℕ) (hr : r ≤ d) (M : ℝ) (hM : 1 ≤ |M|) :
     |M| ^ r * |((fwdDiff (1 : ℝ))^[r] (fun x : ℝ => P.eval (x/M))) 0| ≤ scaleBound P d := by
   have Mpos : 0 < |M| := by linarith
@@ -766,32 +653,6 @@ end OMA.PiercePolynomialOrbit
 
 open OMA.R_opg_a_discrete_iteration_related_to_pierce_expansions_R1_H2_R1
 open OMA.S_opg_a_discrete_iteration_related_to_pierce_expansions
-
-theorem OMA.PiercePolynomialOrbit.affine_quotient_band_length :
-  ∃ C : ℕ, ∀ a b length k : ℕ, 0 < b → b < a → length ≤ pierceLength a b →
-    let q (i : ℕ) := a / (((a % ·)^[i]) b)
-    (∀ i < length, Nat.log 2 (q i) = k) →
-    (∃ d : ℕ, 0 < d ∧ ∀ i < length, q i = q 0 + i * d) →
-    length ≤ C * Nat.log 2 a := by
-  obtain ⟨C, bound⟩ := OMA.PiercePolynomialOrbit.polynomial_quotient_block_length 1 (by decide)
-  refine ⟨2*C, ?_⟩
-  intro a b length k hb hba fits q band affine
-  obtain ⟨h, hp, digits⟩ := affine
-  let P : Polynomial ℝ := Polynomial.C (h:ℝ) * Polynomial.X + Polynomial.C (q 0:ℝ)
-  have degree : P.natDegree = 1 := Polynomial.natDegree_linear (by exact_mod_cast hp.ne')
-  have vals (i : ℕ) (hi : i < length) :
-      ((a / (((a % ·)^[0+i]) b) : ℕ) : ℝ) = P.eval (i:ℝ) := by
-    simp only [Nat.zero_add, P, Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_X]
-    change (q i:ℝ) = _
-    rw [digits i hi]
-    push_cast
-    ring
-  have hlen := bound a b 0 length P (by simpa using fits) degree vals
-  have logle := Nat.log_mono_right (b := 2) hba.le
-  have positive : 0 < Nat.log 2 a := Nat.log_pos (by decide) (by omega)
-  simp only [Function.iterate_zero_apply] at hlen
-  have : Nat.log 2 b + 1 ≤ 2*Nat.log 2 a := by omega
-  exact hlen.trans <| (Nat.mul_le_mul_left C this).trans_eq (by ring)
 
 namespace PierceSquareBlocks
 open Finset
@@ -1243,13 +1104,6 @@ theorem scaled_difference_signed (P : ℝ[X]) (M : ℝ) (r : ℕ) (hM : M ≠ 0)
                 pow_le_pow_of_le_one (by positivity) ((div_le_one hp).mpr small) (by omega)
               exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hpow (by positivity)) (abs_nonneg _)
 
-
-theorem scaled_difference (P : ℝ[X]) (M : ℝ) (r : ℕ) (hM : 0 < M) (small : (r:ℝ) ≤ M) :
-    |((fwdDiff (1:ℝ))^[r] (fun t : ℝ => P.eval (t/M))) 0| ≤
-      (∑ m ∈ range (P.natDegree+1), |P.coeff m|) * (2^r*(r/M)^r) := by
-  simpa only [abs_of_pos hM] using scaled_difference_signed P M r hM.ne'
-    (by rwa [abs_of_pos hM])
-
 end PierceDegree
 
 namespace PierceDegree
@@ -1404,7 +1258,6 @@ private theorem inflation_bound (n : ℕ) : inflation n ≤ 4 := by
     rw [div_le_iff₀ (by positivity)]
     linarith
 
-
 private noncomputable def kernelTerm (i k : ℕ) : ℝ :=
   if k=i then 1 else (1+(k:ℝ)^2)/|(k:ℝ)^2-(i:ℝ)^2|
 
@@ -1555,7 +1408,6 @@ theorem square_grid_difference_signed (P : ℝ[X]) (d r : ℕ) (hd : P.natDegree
        _ = (∑ i ∈ range (d+1), ∑ m ∈ range ((gridBasis d i).natDegree+1), |(gridBasis d i).coeff m|)*B*W := by
             rw [← Finset.sum_mul,← Finset.sum_mul]
        _ ≤ _ := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (grid_mass_universal d) hB) wPos
-
 
 theorem square_grid_difference (P : ℝ[X]) (d r : ℕ) (hd : P.natDegree ≤ d)
     (u M B : ℝ) (hM : 0 < M) (hr : (r:ℝ) ≤ M) (hB : 0 ≤ B)
@@ -1781,7 +1633,6 @@ theorem uniform_quotient_block (d : ℕ) (hd : 0 < d) (a b u N : ℕ) (P : ℝ[X
     (fun i _ => by exact_mod_cast division i)
   simpa [x] using result
 
-
 end PierceDegree
 
 namespace PierceDegree
@@ -1790,83 +1641,7 @@ open Polynomial Finset
 open OMA.S_opg_a_discrete_iteration_related_to_pierce_expansions
 open OMA.R_opg_a_discrete_iteration_related_to_pierce_expansions_R1_H2_R1
 
-/-- The weighted consecutive polynomial partition used by the public reduction. -/
-def HasPolynomialPartition (a b : ℕ) : Prop :=
-  ∃ (pieces : ℕ) (cut : ℕ → ℕ) (P : ℕ → Polynomial ℝ),
-    cut 0 = 0 ∧ cut pieces = pierceLength a b ∧ Monotone cut ∧
-    (∀ j < pieces, 0 < (P j).natDegree ∧ ∀ i < cut (j+1)-cut j,
-      ((a / (((a % ·)^[cut j+i]) b) : ℕ) : ℝ) = (P j).eval (i:ℝ)) ∧
-    (∑ j ∈ Finset.range pieces, (P j).natDegree^2 * (Nat.log 2 (((a % ·)^[cut j]) b)+1)) ≤
-      (Nat.log 2 a+1)^2
-
-/-- A single actual block of degree squared at most its initial logarithmic
-height already satisfies a squared logarithmic length bound. -/
-theorem growing_degree_block (d : ℕ) (hd : 0 < d) (a b u N : ℕ) (P : ℝ[X])
-    (fits : u+N ≤ pierceLength a b) (deg : P.natDegree = d)
-    (values : ∀ i < N, ((a / (((a % ·)^[u+i]) b) : ℕ) : ℝ) = P.eval (i:ℝ))
-    (budget : d^2 ≤ Nat.log 2 (((a % ·)^[u]) b)+1) :
-    N ≤ 2059*(Nat.log 2 (((a % ·)^[u]) b)+1)^2 := by
-  have term : 2048*d^2+d+10 ≤ 2059*d^2 := by nlinarith [Nat.le_mul_self d]
-  calc _ ≤ _ := uniform_quotient_block d hd a b u N P fits deg values
-       _ ≤ (2059*d^2)*(Nat.log 2 (((a % ·)^[u]) b)+1) := Nat.mul_le_mul_right _ term
-       _ ≤ (2059*(Nat.log 2 (((a % ·)^[u]) b)+1))*(Nat.log 2 (((a % ·)^[u]) b)+1) :=
-           Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ budget)
-       _ = _ := by ring
-
-/-- Sum the bounds for disjoint consecutive pieces, retaining the actual
-starting remainder of each one even after crossing a dyadic band boundary. -/
-theorem partition_length (a b : ℕ) (partition : HasPolynomialPartition a b) :
-    pierceLength a b ≤ 2059*(Nat.log 2 a+1)^2 := by
-  obtain ⟨s,cut,P,first,last,mono,pieces,budget⟩ := partition
-  let cost (j : ℕ) := (P j).natDegree^2*(Nat.log 2 (((a % ·)^[cut j]) b)+1)
-  have telescopes (m : ℕ) : cut m = ∑ j ∈ range m, (cut (j+1)-cut j) := by
-    induction m with
-    | zero => simpa using first
-    | succ m ih =>
-      rw [sum_range_succ,←ih]
-      change cut (m+1) = cut m + (cut (m+1)-cut m)
-      have adj : cut m ≤ cut (m+1) := mono (by omega)
-      omega
-  have bound (j : ℕ) (hj : j ∈ range s) : cut (j+1)-cut j ≤ 2059*cost j := by
-    have lim : j < s := mem_range.mp hj
-    obtain ⟨pos,values⟩ := pieces j lim
-    have rangeEnd := mono (show j+1 ≤ s by omega)
-    rw [last] at rangeEnd
-    have adj : cut j ≤ cut (j+1) := mono (by omega)
-    have result := uniform_quotient_block (P j).natDegree pos a b (cut j) (cut (j+1)-cut j)
-      (P j) (by omega) rfl values
-    have c : 2048*(P j).natDegree^2+(P j).natDegree+10 ≤ 2059*(P j).natDegree^2 := by
-      nlinarith [Nat.le_mul_self (P j).natDegree]
-    exact result.trans <| (Nat.mul_le_mul_right _ c).trans_eq (by dsimp [cost]; ring)
-  calc pierceLength a b = ∑ j ∈ range s, (cut (j+1)-cut j) := last.symm.trans (telescopes s)
-       _ ≤ ∑ j ∈ range s, 2059*cost j := sum_le_sum bound
-       _ = 2059 * ∑ j ∈ range s, cost j := (Finset.mul_sum ..).symm
-       _ ≤ _ := Nat.mul_le_mul_left _ budget
-
-/-- A simpler sufficient condition uses only the sum of squared degrees. -/
-theorem partition_length_of_degree_sum (a b s : ℕ) (hba : b ≤ a)
-    (cut : ℕ → ℕ) (P : ℕ → ℝ[X])
-    (first : cut 0 = 0) (last : cut s = pierceLength a b) (mono : Monotone cut)
-    (pieces : ∀ j < s, 0 < (P j).natDegree ∧ ∀ i < cut (j+1)-cut j,
-      ((a / (((a % ·)^[cut j+i]) b) : ℕ) : ℝ) = (P j).eval (i:ℝ))
-    (budget : (∑ j ∈ range s, (P j).natDegree^2) ≤ Nat.log 2 a+1) :
-    pierceLength a b ≤ 2059*(Nat.log 2 a+1)^2 := by
-  apply partition_length a b
-  refine ⟨s,cut,P,first,last,mono,pieces,?_⟩
-  have remLe (j : ℕ) : (((a % ·)^[j]) b) ≤ a := by
-    cases j with
-    | zero => simpa using hba
-    | succ j => rw [remainder_succ]; exact Nat.mod_le _ _
-  calc _ ≤ ∑ j ∈ range s, (P j).natDegree^2*(Nat.log 2 a+1) := by
-            apply sum_le_sum
-            intro j _
-            exact Nat.mul_le_mul_left _ (Nat.add_le_add_right (Nat.log_mono_right (remLe _)) 1)
-       _ = (∑ j ∈ range s, (P j).natDegree^2)*(Nat.log 2 a+1) := (Finset.sum_mul ..).symm
-       _ ≤ (Nat.log 2 a+1)*(Nat.log 2 a+1) := Nat.mul_le_mul_right _ budget
-       _ = _ := by ring
-
 end PierceDegree
-
 
 namespace OMA.PierceSmooth
 open Finset
@@ -1936,47 +1711,6 @@ theorem no_double_flat (x q : ℕ → ℤ) (a : ℤ) (K R : ℕ)
       rw [z,mul_zero,zero_mul]
   · exact fun h => False.elim (h (mem_range.mpr (by dsimp [k]; omega)))
 
-
-/-- With no polynomial hypothesis, every window of 3K+2 consecutive states
-contains a failure of the weighted smoothness inequality when 2^K exceeds
-both the quotients and the absolute remainders on the window. -/
-theorem high_variation_in_window (x q : ℕ → ℤ) (a B : ℤ) (N K : ℕ)
-    (Kpos : 0 < K) (height : B < (2:ℤ)^K) (room : 3*K+2 ≤ N)
-    (rec : ∀ i < N, q i*x i+x (i+1)=a)
-    (xb : ∀ i < N, |x i| ≤ B) (qb : ∀ i < N, q i ≤ B)
-    (xp : x 0 ≠ 0) (qp : q 0 ≠ 0) (rise : q 0 < q 1) :
-    ∃ k < K, ∃ j, j+2*(k+1) < N ∧ q j < 4+variation q k j := by
-  by_contra! none
-  have smooth (k : ℕ) (small : k<K) (j : ℕ) (_ : 0 ≤ j) (inside : j+2*(k+1) < N) :
-      4+variation q k j ≤ q j := none k small j inside
-  let R := 2*K+1
-  apply no_double_flat x q a K R (by rfl) (fun i hi => rec i (by dsimp [R] at hi; omega)) xp qp rise
-  · intro j _ hi
-    have bound := smooth_contraction x q a B 0 N K rec (fun i _ hin => xb i hin) smooth K le_rfl j (by omega) (by dsimp [R] at hi; omega)
-    by_contra h
-    have pos : 1 ≤ |diff x K j| := by have := abs_pos.mpr h; omega
-    have lower := mul_le_mul_of_nonneg_left pos (show 0 ≤ (2:ℤ)^K by positivity)
-    rw [mul_one] at lower
-    omega
-  · intro j _ hi
-    obtain ⟨v,eqv⟩ := Nat.exists_eq_succ_of_ne_zero Kpos.ne'
-    have bound := smooth v (by omega) j (by omega) (by dsimp [R] at hi; omega)
-    let w (r : ℕ) := (2:ℤ)^(r+1)*((v+1).choose (r+1):ℤ)*|diff q (r+1) j|
-    have term := Finset.single_le_sum (f:=w) (fun r (_ : r ∈ range (v+1)) => by dsimp [w]; positivity)
-      (show v ∈ range (v+1) from self_mem_range_succ _)
-    change w v ≤ variation q v j at term
-    simp only [w,Nat.choose_self,Nat.cast_one,mul_one] at term
-    rw [show v+1=K by omega] at term
-    by_contra h
-    have pos : 1 ≤ |diff q K j| := by have := abs_pos.mpr h; omega
-    have lower := mul_le_mul_of_nonneg_left pos (show 0 ≤ (2:ℤ)^K by positivity)
-    rw [mul_one] at lower
-    have qcap := qb j (by dsimp [R] at hi; omega)
-    omega
-
-
-/-- The differentiated division equations isolate the weighted sum of
-quotient differences of positive order. -/
 theorem reversed_difference (x q : ℕ → ℤ) (a : ℤ) (N k j : ℕ)
     (rec : ∀ i < N, q i*x i + x (i+1) = a) (inside : j+k+1 < N) :
     x j*diff q (k+1) j + diff x (k+1) (j+1) +
@@ -2045,7 +1779,6 @@ theorem quotient_contraction (x q : ℕ → ℤ) (a B : ℤ) (N K : ℕ) (Btwo :
            _ ≤ (2:ℤ)^(k+1)*(|diff x (k+1) (j+1)| + ∑ r ∈ range (k+1),|t r|) :=
               mul_le_mul_of_nonneg_left tri (by positivity)
            _ ≤ _ := by rw [mul_add]; nlinarith only [S,tail,sub,hxb]
-
 
 end OMA.PierceSmooth
 
@@ -2130,7 +1863,6 @@ theorem remainder_polynomial_block (d : ℕ) (P : ℝ[X]) (x q : ℕ → ℤ) (a
     exact window_order values (by dsimp [R]; omega) (by dsimp [T,R] at *; omega)
   · exact OMA.PierceSmooth.flat_higher fl R (by dsimp [R]; omega)
 
-
 open OMA.S_opg_a_discrete_iteration_related_to_pierce_expansions
 open OMA.R_opg_a_discrete_iteration_related_to_pierce_expansions_R1_H2_R1
 
@@ -2180,8 +1912,6 @@ theorem actual_remainder_polynomial_bound (a b u N d : ℕ) (P : ℝ[X]) (hba : 
     (by exact_mod_cast qpos.ne') (by exact_mod_cast qrise) (fun i hi => by exact_mod_cast pos i hi)
     (fun i k le hk => by exact_mod_cast dec i k le hk) (fun i _ => by exact_mod_cast div i)
 
-
-
 end PierceDegree
 
 namespace PierceDegree
@@ -2200,15 +1930,6 @@ def HasMixedPolynomialPartition (a b : ℕ) : Prop :=
       (Nat.log 2 (if useRemainder j then max 2 (a / (((a % ·)^[cut j+(cut (j+1)-cut j-1)]) b))
         else (((a % ·)^[cut j]) b))+1)) ≤ (Nat.log 2 a+1)^2
 
-theorem mixed_of_quotient_partition (a b : ℕ) (h : HasPolynomialPartition a b) :
-    HasMixedPolynomialPartition a b := by
-  obtain ⟨s,cut,P,first,last,mono,pieces,budget⟩ := h
-  refine ⟨s,cut,P,fun _ => false,first,last,mono,?_,?_⟩
-  · simpa using pieces
-  · simpa using budget
-
-/-- Choosing a polynomial model separately for each quotient or remainder
-piece preserves the same global length constant as for all-quotient partitions. -/
 theorem mixed_partition_length (a b : ℕ) (hba : b ≤ a) (partition : HasMixedPolynomialPartition a b) :
     pierceLength a b ≤ 2059*(Nat.log 2 a+1)^2 := by
   obtain ⟨s,cut,P,useRemainder,first,last,mono,pieces,budget⟩ := partition

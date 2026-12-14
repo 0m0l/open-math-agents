@@ -90,7 +90,6 @@ private theorem double_bound {C N x a b : ℕ} (hx : x ≤ a+b)
     _ ≤ N+N := Nat.add_le_add ha hb
     _ = 2*N := (two_mul _).symm
 
-
 /-- A high digit of the cofactor forces a carry one place further up in the multiple. -/
 private theorem high_digit {p x : ℕ} (hp : p.Prime) (i : ℕ)
     (hi : p ≤ 2*((x/p/p^i)%p)) : p ∣ x.centralBinom := by
@@ -487,7 +486,6 @@ private theorem small_tail_bound (X h : ℕ) (hX : 2 ≤ X) (hh : 2 ≤ h) :
     _ ≤ 8*X*r^(h-1)*(1-r)⁻¹ := mul_le_mul_of_nonneg_left hg (by dsimp [r]; positivity)
     _ = _ := by dsimp [r]; ring
 
-
 private def Fixed (x : ℕ) : Prop := ∃ p < 18, Failure p x
 
 private noncomputable def exceptions (X k : ℕ) :=
@@ -641,14 +639,11 @@ private theorem at_crossing {a i p L : ℕ} (hp : p.Prime) (hcut : 2*L < p)
     zero_add, valuation_at_hit (i := i) (by omega) (by omega) hit] at eq
   exact eq
 
-
 def Moving (L r N a : ℕ) : Prop := ∀ i ∈ range L, ∀ p : ℕ, p.Prime →
   p ∣ a+i+1 → N < p^r → p ∣ (a+i+1).centralBinom
 
 def Anchor (L a : ℕ) : Prop := ∀ p : ℕ, p.Prime → 2*L < p →
   2*((a+L).descFactorial L).factorization p ≤ a.centralBinom.factorization p
-
-def FullRun (L a : ℕ) : Prop := ∀ i ∈ range L, a+i+1 ∣ (a+i+1).centralBinom
 
 private theorem deficient_site {a L N k r i p : ℕ} (ha : a<N) (hk : k≤r)
     (hi : i<L) (hp : p.Prime) (hd : p ∣ a+i+1)
@@ -672,20 +667,6 @@ private theorem deficient_site {a L N k r i p : ℕ} (ha : a<N) (hk : k≤r)
   have small : p^r ≤ N := le_of_not_gt (fun h => hno (hpass i (mem_range.mpr hi) p hp hd h))
   have cutoff : p^k ≤ N+L := (Nat.pow_le_pow_right hp.pos hk).trans (by omega)
   exact mem_union_left _ (mem_union_left _ (mem_filter.mpr ⟨htN,p,hp,by omega,cutoff,hd,hno⟩))
-
-
-private theorem failed_full {a L N k r : ℕ} (ha : a<N) (hk : k≤r)
-    (hpass : Moving L r N a) (hfail : ¬FullRun L a) :
-    ∃ i ∈ range L, a+i+1 ∈ exceptions (N+L) k := by
-  unfold FullRun at hfail
-  push Not at hfail
-  obtain ⟨i,hi,hdiv⟩ := hfail
-  have hn : a+i+1 ≠ 0 := by omega
-  have hval := mt (Nat.factorization_prime_le_iff_dvd hn (Nat.centralBinom_ne_zero _)).mp hdiv
-  push Not at hval
-  obtain ⟨p,hp,hv⟩ := hval
-  have hd := (hp.dvd_iff_one_le_factorization hn).mpr (by omega : 1 ≤ (a+i+1).factorization p)
-  exact ⟨i,hi,deficient_site ha hk (mem_range.mp hi) hp hd hv hpass⟩
 
 private theorem failed_shift {a L N k r : ℕ} (ha : a<N) (hk : k≤r)
     (hpass : Moving L r N a) (hfail : ¬Anchor L a) :
@@ -735,152 +716,6 @@ private theorem moving_loss (L D : ℕ) : ∃ k ≥ 1, ∃ M : ℕ, ∀ N ≥ M,
     D*((range N).filter fun a => Moving L r N a ∧ ¬Anchor L a).card ≤ N := by
   obtain ⟨k,hk,hc⟩ := cutoff_exists (6*(D*L))
   exact ⟨k,by omega,moving_loss_at Anchor L D k failed_shift hk hc⟩
-
-/-- The explicit loss budget involves only the width, the claimed density
-denominator and the fixed exponent. -/
-def Fits (L d r : ℕ) : Prop :=
-  12*(d:ℝ)*L*(152/9)*(10/19:ℝ)^(r-1) ≤ 1
-
-/-- Integer arithmetic verifies each proposed cutoff, including large widths
-and density denominators. -/
-theorem fits_iff_integer (L d r : ℕ) : Fits L d r ↔
-    12*d*L*152*10^(r-1) ≤ 9*19^(r-1) := by
-  have he : 12*(d:ℝ)*L*(152/9)*(10/19:ℝ)^(r-1) =
-      ((12*d*L*152*10^(r-1):ℕ):ℝ) / ((9*19^(r-1):ℕ):ℝ) := by
-    push_cast
-    rw [div_pow]
-    ring
-  rw [Fits, he, div_le_iff₀ (by positivity), one_mul]
-  exact_mod_cast Iff.rfl
-
-/-- Positive upper density in integer counting form. -/
-def Upper (P : ℕ → Prop) : Prop := ∃ d : ℕ, 0 < d ∧ ∀ M : ℕ, ∃ N ≥ M,
-  N ≤ d*((range N).filter P).card
-
-/-- The same pair (d,r) works at arbitrarily large heights N. -/
-def FixedCutoff (L : ℕ) : Prop := ∃ d r : ℕ, 0 < d ∧ 2 ≤ r ∧ Fits L d r ∧
-  ∀ M : ℕ, ∃ N ≥ M, N ≤ d*((range N).filter (Moving L r N)).card
-
-private theorem upper_iff_fixed (P : ℕ → ℕ → Prop) (L : ℕ)
-    (back : ∀ {a N k r}, a<N → k≤r → Moving L r N a → ¬P L a →
-      ∃ i ∈ range L, a+i+1 ∈ exceptions (N+L) k)
-    (forward : ∀ r, ∃ X, ∀ N ≥ X, ∀ a, P L a → Moving L r N a) :
-    Upper (P L) ↔ FixedCutoff L := by
-  constructor
-  · rintro ⟨d,hd,hm⟩
-    obtain ⟨r,hr,hc⟩ := cutoff_exists (6*((2*d)*L))
-    have cf : Fits L d r := by
-      unfold Fits
-      push_cast at hc
-      convert hc using 1; ring
-    obtain ⟨X,hX⟩ := forward r
-    refine ⟨d,r,hd,hr,cf,fun M => ?_⟩
-    obtain ⟨N,hN,hn⟩ := hm (max M X)
-    refine ⟨N,by omega,hn.trans (Nat.mul_le_mul_left _ (card_le_card ?_))⟩
-    intro a ha
-    obtain ⟨haN,hP⟩ := mem_filter.mp ha
-    exact mem_filter.mpr ⟨haN,hX N (by omega) a hP⟩
-  · rintro ⟨d,r,hd,hr,cf,hm⟩
-    have hc : (((6*((2*d)*L):ℕ):ℝ)*(152/9))*(10/19:ℝ)^(r-1) ≤ 1 := by
-      unfold Fits at cf
-      push_cast
-      convert cf using 1; ring
-    obtain ⟨X,hX⟩ := moving_loss_at P L (2*d) r back hr hc
-    refine ⟨2*d,by omega,fun M => ?_⟩
-    obtain ⟨N,hN,hn⟩ := hm (max M X)
-    let G := (range N).filter (P L)
-    let B := (range N).filter (fun a => Moving L r N a ∧ ¬P L a)
-    have cover : (range N).filter (Moving L r N) ⊆ G ∪ B := by
-      intro a ha
-      obtain ⟨haN,ha⟩ := mem_filter.mp ha
-      by_cases h : P L a
-      · exact mem_union_left _ (mem_filter.mpr ⟨haN,h⟩)
-      · exact mem_union_right _ (mem_filter.mpr ⟨haN,ha,h⟩)
-    have hsum := hn.trans (Nat.mul_le_mul_left d ((card_le_card cover).trans (card_union_le _ _)))
-    have hb : 2*d*B.card ≤ N := hX N (by omega) r le_rfl
-    rw [Nat.mul_assoc] at hb
-    rw [Nat.mul_add] at hsum
-    refine ⟨N,by omega,?_⟩
-    change N ≤ 2*d*G.card
-    rw [Nat.mul_assoc]
-    omega
-
-/-- At a fixed width, a single sufficiently deep cutoff is equivalent to
-positive upper density of the whole anchored large-prime square inequalities. -/
-theorem anchor_iff_fixed_cutoff (L : ℕ) : Upper (Anchor L) ↔ FixedCutoff L := by
-  apply upper_iff_fixed Anchor L failed_shift
-  intro r
-  refine ⟨(2*L)^r,fun N hN a hA i hi p hp hit hpow => ?_⟩
-  have hcut : 2*L < p := by
-    by_contra! h
-    exact (Nat.not_le_of_gt hpow) ((Nat.pow_le_pow_left h _).trans hN)
-  have hval := hA p hp hcut
-  change 2*(newFactors a L).factorization p ≤ a.centralBinom.factorization p at hval
-  rw [valuation_at_hit (i:=i) (by omega) (mem_range.mp hi) hit] at hval
-  have hcross := at_crossing hp hcut (mem_range.mp hi) hit
-  have hpos := hp.factorization_pos_of_dvd (by omega : a+i+1 ≠ 0) hit
-  exact (hp.dvd_iff_one_le_factorization (Nat.centralBinom_ne_zero _)).mpr (by omega)
-
-/-- The same single fixed cutoff characterizes positive upper density of
-ordinary runs in which each term divides its own central binomial coefficient. -/
-theorem fullRun_iff_fixed_cutoff (L : ℕ) : Upper (FullRun L) ↔ FixedCutoff L := by
-  apply upper_iff_fixed FullRun L failed_full
-  exact fun _ => ⟨0,fun _ _ _ h i hi _ _ hit _ => hit.trans (h i hi)⟩
-
-/-- The registered seeded sibling is equivalent to finding just one pair
-(d,r) at each seeded next width. -/
-theorem seeded_iff_fixed_cutoff :
-    OMA.R_Erdos396_erdos_396_R1_H2_R1_H3_R3_H1_R3_H3_R1.H2 ↔
-    ∀ k : ℕ, 17 ≤ k → (∃ n : ℕ, n.descFactorial (k+1) ∣ n.centralBinom) →
-      FixedCutoff (k+2) := by
-  have h (L N : ℕ) : (range N).filter (Anchor L) =
-      (range N).filter (fun a => ∀ p : ℕ, p.Prime → 2*L < p →
-        2*((a+L).descFactorial L).factorization p ≤ a.centralBinom.factorization p) := by
-    ext a; simp [Anchor]
-  constructor
-  · intro hyp k hk seed
-    apply (anchor_iff_fixed_cutoff _).mp
-    obtain ⟨d,hd,hm⟩ := hyp k hk seed
-    refine ⟨d,hd,fun M => ?_⟩
-    obtain ⟨N,hN,hn⟩ := hm M
-    exact ⟨N,hN,(h (k+2) N).symm ▸ hn⟩
-  · intro hyp k hk seed
-    obtain ⟨d,hd,hm⟩ := (anchor_iff_fixed_cutoff _).mpr (hyp k hk seed)
-    refine ⟨d,hd,fun M => ?_⟩
-    obtain ⟨N,hN,hn⟩ := hm M
-    exact ⟨N,hN,(h (k+2) N) ▸ hn⟩
-
-/-- At width 19 and density denominator one trillion, r=57 works and 56
-fails the displayed numerical budget. -/
-theorem cutoff_at_nineteen : Fits 19 (10^12) 57 ∧ ¬ Fits 19 (10^12) 56 := by
-  norm_num [Fits]
-
-/-- Even at the last shifted sites up to twice the height, at most r distinct
-prime divisors can remain to be tested at a fixed exponent r. -/
-theorem remaining_prime_count {t N r : ℕ} (ht : 0 < t) (hN : 0 < N)
-    (hr : 0 < r) (htN : t ≤ 2*N) :
-    (t.primeFactors.filter (fun p => N<p^r)).card ≤ r := by
-  let S := t.primeFactors.filter (fun p => N<p^r)
-  change S.card ≤ r
-  by_contra! hcard
-  obtain ⟨s,hs,he⟩ := exists_subset_card_eq hcard.le
-  obtain ⟨q,hq,hqs⟩ := exists_mem_notMem_of_card_lt_card (s:=s) (t:=S) (by omega)
-  have hnon : s.Nonempty := card_pos.mp (by omega)
-  have hprod : N^r < (∏ p ∈ s,p)^r := by
-    have hh := prod_lt_prod_of_nonempty (f:=fun _ : ℕ => N) (g:=fun p : ℕ => p^r)
-      (fun _ _ => hN) (fun p hp => (mem_filter.mp (hs hp)).2) hnon
-    simpa only [prod_const,he,prod_pow] using hh
-  have large := (Nat.pow_lt_pow_iff_left hr.ne').mp hprod
-  have incl : insert q s ⊆ t.primeFactors := by
-    intro p hp
-    exact (mem_filter.mp ((mem_insert.mp hp).elim (fun e => e ▸ hq) (fun h => hs h))).1
-  have hd := (prod_dvd_prod_of_subset (insert q s) t.primeFactors id incl).trans (Nat.prod_primeFactors_dvd t)
-  rw [prod_insert hqs] at hd
-  have hle := Nat.le_of_dvd ht hd
-  have hp : 2 ≤ q := (Nat.prime_of_mem_primeFactors (mem_filter.mp hq).1).two_le
-  have hb := Nat.mul_le_mul_right (∏ p ∈ s,p) hp
-  dsimp only [id_eq] at hle
-  omega
 
 end OMA.SeededMovingPrime
 

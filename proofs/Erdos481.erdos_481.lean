@@ -1,6 +1,11 @@
 import FormalConjectures.ErdosProblems.«481»
 import Mathlib
 
+/-!
+Shortens the proof from mariabitsch in pull request 145790 by using
+a single quadratic bound in the comparison with exponential growth.
+-/
+
 open Finset Filter Real
 
 def pairs {r : ℕ} (a b : Fin r → ℕ) : ℕ → List (ℕ × ℕ)
@@ -14,7 +19,7 @@ lemma pairs_fst {r : ℕ} (a b : Fin r → ℕ) (k : ℕ) :
   | succ k ih => simp [Function.iterate_succ_apply', ← ih, pairs, Erdos481.T, List.map_flatMap, Function.comp_def]
 
 lemma pairs_bound {r : ℕ} (a b : Fin r → ℕ) (ha : ∀ i, 0 < a i) (k : ℕ) : ∀ p ∈ pairs a b k,
-    1 ≤ p.1 ∧ 0 < p.2 ∧ p.1 ≤ p.2 * (1 + k * ∑ i, b i) ∧ p.2 ≤ (∑ i, a i) ^ k := by
+    1 ≤ p.1 ∧ 0 < p.2 ∧ p.1 ≤ p.2 * (1 + k * ∑ i, b i) ∧ p.2 ≤ ((∑ i, a i) + 1) ^ k := by
   induction k with
   | zero => simp [pairs]
   | succ k ih =>
@@ -45,13 +50,10 @@ theorem OMA.solution : type_of% @Erdos481.erdos_481 := by
   intro r a b ha hab
   by_contra! h
   set S := ∑ i, (1 : ℝ) / a i
-  set A := ∑ i, a i
+  set A := (∑ i, a i) + 1
   set B := ∑ i, b i
-  have hA : 0 < A := by
-    rcases Nat.eq_zero_or_pos r with rfl | hr
-    · simp [S] at hab; linarith
-    · exact (ha ⟨0, hr⟩).trans_le (single_le_sum (fun j _ => Nat.zero_le (a j)) (mem_univ _))
-  have key (k : ℕ) : S ^ k ≤ (1 + k * B) * (1 + k * B + k * A) := by
+  let C : ℝ := 1 + A + B
+  have key (k : ℕ) (hk : 1 ≤ k) : S ^ k ≤ (k * C) ^ 2 := by
     have hpos : (0 : ℝ) < 1 + k * B := by positivity
     have hl : S ^ k / (1 + k * B) ≤ (((Erdos481.T a b)^[k] [1]).map fun x : ℕ => (1 : ℝ) / x).sum := by
       rw [← pairs_fst, List.map_map, ← inv_sum a b k, div_eq_mul_inv, mul_comm, ← List.sum_map_mul_left]
@@ -72,16 +74,19 @@ theorem OMA.solution : type_of% @Erdos481.erdos_481 := by
     have := (hl.trans hu).trans (harmonic_le_one_add_log _)
     push_cast at this
     rw [log_mul (by positivity) hpos.ne', log_pow, div_le_iff₀ hpos] at this
-    have hlogA := log_le_sub_one_of_pos (show (0 : ℝ) < A by exact_mod_cast hA)
-    have hlogB := log_le_sub_one_of_pos hpos
-    have : 1 + (k * log A + log (1 + k * B)) ≤ 1 + k * B + k * A := by
-      nlinarith [mul_le_mul_of_nonneg_left hlogA (Nat.cast_nonneg k)]
-    nlinarith [mul_le_mul_of_nonneg_right this hpos.le]
-  obtain ⟨k, hk, hk1⟩ := (((tendsto_pow_const_div_const_pow_of_one_lt 2 hab).eventually
-    (gt_mem_nhds (show (0 : ℝ) < 1 / ((1 + B) * (1 + A + B)) by positivity))).and
+    have hA : (0 : ℝ) < A := by positivity
+    have hk' : (1 : ℝ) ≤ k := by exact_mod_cast hk
+    have h₁ : 1 + k * (B : ℝ) ≤ k * C := by
+      dsimp [C]
+      nlinarith
+    have h₂ : 1 + (k * log A + log (1 + k * B)) ≤ k * C := by
+      dsimp [C]
+      nlinarith [mul_le_mul_of_nonneg_left (log_le_sub_one_of_pos hA) (Nat.cast_nonneg k),
+        log_le_sub_one_of_pos hpos]
+    rw [sq]
+    exact this.trans (mul_le_mul h₂ h₁ hpos.le (by positivity))
+  obtain ⟨k, hk, h₁⟩ := (((tendsto_pow_const_div_const_pow_of_one_lt 2 hab).eventually
+    (gt_mem_nhds (show (0 : ℝ) < 1 / C ^ 2 by positivity))).and
     (eventually_ge_atTop 1)).exists
-  have := key k
-  have hk' : (1 : ℝ) ≤ k := by exact_mod_cast hk1
   rw [div_lt_div_iff₀ (by positivity) (by positivity)] at hk
-  nlinarith [mul_le_mul (show 1 + k * (B : ℝ) ≤ k * (1 + B) by nlinarith)
-    (show 1 + k * (B : ℝ) + k * A ≤ k * (1 + A + B) by nlinarith) (by positivity) (by positivity)]
+  nlinarith [key k h₁, mul_pow (k : ℝ) C 2]

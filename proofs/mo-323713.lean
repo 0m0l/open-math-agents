@@ -1,829 +1,409 @@
 import OMAStatements.S_mo_323713
+import Mathlib
 
--- Credit: @Oceanswave
+namespace OMA.W252V
 
-/-!
-Disproof of MathOverflow 323713.
+def S : Setoid ℝ where
+  r a b := ∃ α β : ℚ, α ≠ 0 ∧ a = α * b + β
+  iseqv := by
+    refine ⟨fun a => ⟨1, 0, one_ne_zero, by simp⟩, ?_, ?_⟩
+    · rintro a b ⟨α, β, hα, h⟩
+      refine ⟨α⁻¹, -(β / α), inv_ne_zero hα, ?_⟩
+      have : (α : ℝ) ≠ 0 := by exact_mod_cast hα
+      rw [h]; push_cast; field_simp; ring
+    · rintro a b c ⟨α, β, hα, h⟩ ⟨α', β', hα', h'⟩
+      refine ⟨α * α', α * β' + β, mul_ne_zero hα hα', ?_⟩
+      rw [h, h']; push_cast; ring
 
-For every finite ternary word `w : List (Fin 3)` and every `x ∈ [0, 1]`, we encode `(w, x)` into a
-point `base3 w x ∈ [0, 1]` whose ternary expansion is `w`, followed by the separator digit `2`,
-followed by the binary digits of `x` written in `{0, 1}`. Because no digit `2` occurs after position
-`w.length`, the map `(w, x) ↦ base3 w x` is injective on `List (Fin 3) × [0, 1]`; for every `x`,
-`{base3 w x | w}` is dense in `[0, 1]`; and for every `w`, `x ↦ base3 w x` is continuous at every
-non-dyadic point `x ∈ (0, 1)`.
+theorem card_le : Cardinal.mk ℝ ≤ Cardinal.mk (Quotient S) := by
+  have h1 : Cardinal.mk ℝ ≤ Cardinal.mk (Quotient S) * Cardinal.aleph0 := by
+    apply Cardinal.mk_le_mk_mul_of_mk_preimage_le (Quotient.mk S)
+    intro c
+    induction c using Quotient.inductionOn with
+    | h a =>
+      have hsub : (Quotient.mk S ⁻¹' {Quotient.mk S a}) ⊆
+          Set.range (fun p : ℚ × ℚ => (p.1 : ℝ) * a + p.2) := by
+        intro b hb
+        have : S b a := Quotient.exact hb
+        obtain ⟨α, β, -, h⟩ := this
+        exact ⟨(α, β), h.symm⟩
+      calc Cardinal.mk (Quotient.mk S ⁻¹' {Quotient.mk S a})
+          ≤ Cardinal.mk (Set.range (fun p : ℚ × ℚ => (p.1 : ℝ) * a + p.2)) :=
+            Cardinal.mk_le_mk_of_subset hsub
+        _ ≤ Cardinal.aleph0 := by
+            rw [Cardinal.mk_le_aleph0_iff]
+            exact Set.countable_coe_iff.mpr (Set.countable_range _)
+  by_contra hlt
+  push Not at hlt
+  have : Cardinal.mk (Quotient S) * Cardinal.aleph0 < Cardinal.mk ℝ := by
+    apply Cardinal.mul_lt_of_lt
+    · rw [Cardinal.mk_real]; exact Cardinal.aleph0_le_continuum
+    · exact hlt
+    · rw [Cardinal.mk_real]; exact Cardinal.aleph0_lt_continuum
+  exact absurd h1 (not_le.mpr this)
 
-Assigning `f t x = 2 ^ -(encode3 w + 1)` when `t = base3 w x` and `f t t = 1` on the remaining
-indices `t ∉ range base3`, all three hypotheses hold. Yet for every `r ∈ (0, 1)` and every
-non-dyadic `x ∈ (r, 1)` outside the at-most-one point satisfying `∃ w, base3 w x = r`, the partial
-sum `y ↦ ∑'_{t ≤ r} f t y` agrees on `(r, 1)` with the uniformly convergent series
-`∑'_w (if base3 w y ≤ r then wt w else 0)` of locally constant functions near `x`, hence is
-continuous at `x`. This gives a positive-measure set of continuity points for every `r ∈ (0, 1)`,
-refuting the almost-everywhere discontinuity claim.
--/
-
-namespace OMA.P_mo_323713
-
-open MeasureTheory
-
-private def I : Set ℝ := Set.Icc 0 1
-
-private noncomputable def pSum (f : I → ℝ → ℝ) (r x : ℝ) : ℝ :=
-  ∑' t : I, if (t : ℝ) ≤ r then f t x else 0
-
-private noncomputable def bit (j : ℕ) (x : ℝ) : Bool :=
-  if x = 1 then true else decide (Nat.floor ((2 : ℝ) ^ (j + 1) * x) % 2 = 1)
-
-private lemma floor_two_pow_succ_div_two {x : ℝ} (hx : 0 ≤ x) (n : ℕ) :
-    Nat.floor ((2 : ℝ) ^ (n + 1) * x) / 2 = Nat.floor ((2 : ℝ) ^ n * x) := by
-  set k := Nat.floor ((2 : ℝ) ^ n * x)
-  have h1 : (k : ℝ) ≤ (2 : ℝ) ^ n * x := Nat.floor_le (by positivity)
-  have h2 : (2 : ℝ) ^ n * x < (k : ℝ) + 1 := Nat.lt_floor_add_one _
-  have hlo : 2 * k ≤ Nat.floor ((2 : ℝ) ^ (n + 1) * x) := by
-    apply Nat.le_floor
-    push_cast
-    rw [pow_succ']
-    linarith
-  have hhi : Nat.floor ((2 : ℝ) ^ (n + 1) * x) < 2 * k + 2 := by
-    rw [Nat.floor_lt (by positivity)]
-    push_cast
-    rw [pow_succ']
-    linarith
-  omega
-
-private lemma not_all_bit_true_of_lt_one {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x < 1) :
-    ¬ ∀ j : ℕ, bit j x = true := by
-  intro hall
-  have hmod : ∀ j : ℕ, Nat.floor ((2 : ℝ) ^ (j + 1) * x) % 2 = 1 := by
-    intro j
-    have hj := hall j
-    unfold bit at hj
-    rw [if_neg (ne_of_lt hx1)] at hj
-    exact of_decide_eq_true hj
-  have hfl : ∀ n : ℕ, Nat.floor ((2 : ℝ) ^ n * x) = 2 ^ n - 1 := by
-    intro n
-    induction n with
-    | zero =>
-      simp only [pow_zero, one_mul, Nat.sub_self]
-      exact Nat.floor_eq_zero.mpr hx1
-    | succ n ih =>
-      have hdiv := floor_two_pow_succ_div_two hx0 n
-      have hm := hmod n
-      have hpos : 1 ≤ 2 ^ n := Nat.one_le_two_pow
-      rw [ih] at hdiv
-      have : 2 ^ (n + 1) = 2 * 2 ^ n := by ring
-      omega
-  obtain ⟨n, hn⟩ := exists_nat_gt (1 / (1 - x))
-  have hlt : (n : ℝ) < (2 : ℝ) ^ n := by exact_mod_cast Nat.lt_two_pow_self
-  have hbig : 1 < (2 : ℝ) ^ n * (1 - x) := by
-    have hpos : 0 < 1 - x := by linarith
-    have h1 : 1 / (1 - x) < (2 : ℝ) ^ n := lt_trans hn hlt
-    have h2 := (div_lt_iff₀ hpos).mp h1
-    linarith
-  have hle : ((2 ^ n - 1 : ℕ) : ℝ) ≤ (2 : ℝ) ^ n * x := by
-    rw [← hfl n]
-    exact Nat.floor_le (by positivity)
-  have hcast : ((2 ^ n - 1 : ℕ) : ℝ) = (2 : ℝ) ^ n - 1 := by
-    rw [Nat.cast_sub (Nat.one_le_two_pow : 1 ≤ 2 ^ n)]
-    simp
-  rw [hcast] at hle
-  linarith
-
-private lemma bit_injective {x y : ℝ} (hx : x ∈ I) (hy : y ∈ I)
-    (h : ∀ j : ℕ, bit j x = bit j y) : x = y := by
-  by_cases hx1 : x = 1
-  · by_contra hne
-    have hy1 : y < 1 := lt_of_le_of_ne hy.2 (fun h1 => hne (hx1.trans h1.symm))
-    apply not_all_bit_true_of_lt_one hy.1 hy1
-    intro j
-    rw [← h j, bit, if_pos hx1]
-  · by_cases hy1 : y = 1
-    · exfalso
-      have hxlt : x < 1 := lt_of_le_of_ne hx.2 hx1
-      apply not_all_bit_true_of_lt_one hx.1 hxlt
-      intro j
-      rw [h j, bit, if_pos hy1]
-    · have hxlt : x < 1 := lt_of_le_of_ne hx.2 hx1
-      have hylt : y < 1 := lt_of_le_of_ne hy.2 hy1
-      have hfl : ∀ n : ℕ, Nat.floor ((2 : ℝ) ^ n * x) = Nat.floor ((2 : ℝ) ^ n * y) := by
-        intro n
-        induction n with
-        | zero =>
-          simp only [pow_zero, one_mul]
-          rw [Nat.floor_eq_zero.mpr hxlt, Nat.floor_eq_zero.mpr hylt]
-        | succ n ih =>
-          have hdx := floor_two_pow_succ_div_two hx.1 n
-          have hdy := floor_two_pow_succ_div_two hy.1 n
-          have hbit := h n
-          unfold bit at hbit
-          rw [if_neg hx1, if_neg hy1] at hbit
-          have hmod : Nat.floor ((2 : ℝ) ^ (n + 1) * x) % 2 =
-              Nat.floor ((2 : ℝ) ^ (n + 1) * y) % 2 := by
-            by_cases h1 : Nat.floor ((2 : ℝ) ^ (n + 1) * x) % 2 = 1
-            · rw [decide_eq_true h1] at hbit
-              have h2 := of_decide_eq_true hbit.symm
-              omega
-            · rw [decide_eq_false h1] at hbit
-              have h2 := of_decide_eq_false hbit.symm
-              omega
-          omega
-      by_contra hne
-      have hpos : 0 < |x - y| := abs_pos.mpr (sub_ne_zero.mpr hne)
-      obtain ⟨n, hn⟩ := exists_nat_gt (1 / |x - y|)
-      have hlt : (n : ℝ) < (2 : ℝ) ^ n := by exact_mod_cast Nat.lt_two_pow_self
-      have hbig : 1 < (2 : ℝ) ^ n * |x - y| := by
-        have h1 := (div_lt_iff₀ hpos).mp (lt_trans hn hlt)
-        linarith
-      have hxlo : (Nat.floor ((2 : ℝ) ^ n * x) : ℝ) ≤ (2 : ℝ) ^ n * x :=
-        Nat.floor_le (mul_nonneg (by positivity) hx.1)
-      have hxhi : (2 : ℝ) ^ n * x < (Nat.floor ((2 : ℝ) ^ n * x) : ℝ) + 1 :=
-        Nat.lt_floor_add_one _
-      have hylo : (Nat.floor ((2 : ℝ) ^ n * x) : ℝ) ≤ (2 : ℝ) ^ n * y := by
-        rw [hfl n]
-        exact Nat.floor_le (mul_nonneg (by positivity) hy.1)
-      have hyhi : (2 : ℝ) ^ n * y < (Nat.floor ((2 : ℝ) ^ n * x) : ℝ) + 1 := by
-        rw [hfl n]
-        exact Nat.lt_floor_add_one _
-      have habs : |(2 : ℝ) ^ n * x - (2 : ℝ) ^ n * y| ≤ 1 := by
-        rw [abs_le]
-        constructor <;> linarith
-      have hfactor : |(2 : ℝ) ^ n * x - (2 : ℝ) ^ n * y| = (2 : ℝ) ^ n * |x - y| := by
-        rw [← mul_sub, abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ (2 : ℝ) ^ n)]
-      linarith
-
-private noncomputable def digit (w : List (Fin 3)) (x : ℝ) (i : ℕ) : ℕ :=
-  if h : i < w.length then (w[i]'h).val
-  else if i = w.length then 2
-  else if bit (i - w.length - 1) x then 1 else 0
-
-private lemma digit_le_two (w : List (Fin 3)) (x : ℝ) (i : ℕ) : digit w x i ≤ 2 := by
-  unfold digit
-  split_ifs with h1 h2 h3
-  · exact Nat.le_of_lt_succ (w[i]'h1).isLt
-  · exact le_rfl
-  · norm_num
-  · norm_num
-
-private lemma digit_le_one_of_gt (w : List (Fin 3)) (x : ℝ) {i : ℕ} (hi : w.length < i) :
-    digit w x i ≤ 1 := by
-  unfold digit
-  rw [dif_neg (not_lt.mpr (le_of_lt hi)), if_neg (ne_of_gt hi)]
-  split_ifs <;> norm_num
-
-private noncomputable def base3 (w : List (Fin 3)) (x : ℝ) : ℝ :=
-  ∑' i : ℕ, (digit w x i : ℝ) * (1 / 3 : ℝ) ^ (i + 1)
-
-private lemma summable_two_mul_third_pow :
-    Summable (fun i : ℕ => (2 : ℝ) * (1 / 3 : ℝ) ^ (i + 1)) := by
-  have h := summable_geometric_of_lt_one (by norm_num : (0 : ℝ) ≤ 1 / 3)
-    (by norm_num : (1 / 3 : ℝ) < 1)
-  have h2 := h.mul_left ((2 : ℝ) * (1 / 3))
-  refine h2.congr fun i => ?_
-  rw [pow_succ', mul_assoc]
-
-private lemma tsum_two_mul_third_pow_shift (k : ℕ) :
-    ∑' j : ℕ, (2 : ℝ) * (1 / 3 : ℝ) ^ (j + k + 1) = (1 / 3 : ℝ) ^ k := by
-  have hgeom : ∑' j : ℕ, (1 / 3 : ℝ) ^ j = (1 - (1 / 3 : ℝ))⁻¹ :=
-    tsum_geometric_of_lt_one (by norm_num) (by norm_num)
-  have hrewrite : (fun j : ℕ => (2 : ℝ) * (1 / 3 : ℝ) ^ (j + k + 1)) =
-      fun j : ℕ => ((2 : ℝ) * (1 / 3 : ℝ) ^ (k + 1)) * (1 / 3 : ℝ) ^ j := by
-    ext j
-    rw [mul_assoc, ← pow_add]
-    congr 2
-    omega
-  rw [hrewrite, tsum_mul_left, hgeom, pow_succ]
-  ring
-
-private lemma summable_two_mul_third_pow_shift (k : ℕ) :
-    Summable (fun j : ℕ => (2 : ℝ) * (1 / 3 : ℝ) ^ (j + k + 1)) := by
-  have hrew : (fun j : ℕ => (2 : ℝ) * (1 / 3 : ℝ) ^ (j + k + 1)) =
-      fun j : ℕ => ((2 : ℝ) * (1 / 3 : ℝ) ^ (k + 1)) * (1 / 3 : ℝ) ^ j := by
-    funext j
-    rw [mul_assoc, ← pow_add]
-    congr 2
-    omega
-  rw [hrew]
-  exact (summable_geometric_of_lt_one (by positivity) (by norm_num : (1 / 3 : ℝ) < 1)).mul_left _
-
-private lemma summable_base3_shift (w : List (Fin 3)) (x : ℝ) (k : ℕ) :
-    Summable (fun j : ℕ => (digit w x (j + k) : ℝ) * (1 / 3 : ℝ) ^ (j + k + 1)) := by
-  refine Summable.of_nonneg_of_le (fun j => by positivity) (fun j => ?_)
-    (summable_two_mul_third_pow_shift k)
-  have hd : (digit w x (j + k) : ℝ) ≤ 2 := by exact_mod_cast digit_le_two w x (j + k)
-  gcongr
-
-private lemma summable_base3 (w : List (Fin 3)) (x : ℝ) :
-    Summable (fun i : ℕ => (digit w x i : ℝ) * (1 / 3 : ℝ) ^ (i + 1)) := by
-  refine Summable.of_nonneg_of_le (fun i => by positivity) (fun i => ?_) summable_two_mul_third_pow
-  have hd : (digit w x i : ℝ) ≤ 2 := by exact_mod_cast digit_le_two w x i
-  gcongr
-
-private lemma base3_mem (w : List (Fin 3)) (x : ℝ) : base3 w x ∈ I := by
-  refine ⟨tsum_nonneg (fun i => by positivity), ?_⟩
-  calc
-    base3 w x ≤ ∑' i : ℕ, (2 : ℝ) * (1 / 3 : ℝ) ^ (i + 1) := by
-      refine (summable_base3 w x).tsum_le_tsum (fun i => ?_) summable_two_mul_third_pow
-      have hd : (digit w x i : ℝ) ≤ 2 := by exact_mod_cast digit_le_two w x i
-      gcongr
-    _ = 1 := by
-      have h := tsum_two_mul_third_pow_shift 0
-      simp only [add_zero, pow_zero] at h
-      exact h
-
-private lemma base3_lt_of_first_diff {w₁ w₂ : List (Fin 3)} {x₁ x₂ : ℝ} {k : ℕ}
-    (hagree : ∀ i < k, digit w₁ x₁ i = digit w₂ x₂ i)
-    (hlt : digit w₂ x₂ k < digit w₁ x₁ k) :
-    base3 w₂ x₂ < base3 w₁ x₁ := by
-  have hs1 := summable_base3 w₁ x₁
-  have hs2 := summable_base3 w₂ x₂
-  have hsp1 := (hs1.sum_add_tsum_nat_add (k + 1)).symm
-  have hsp2 := (hs2.sum_add_tsum_nat_add (k + 1)).symm
-  unfold base3
-  rw [hsp1, hsp2, Finset.sum_range_succ, Finset.sum_range_succ]
-  have hpref : ∑ i ∈ Finset.range k, (digit w₁ x₁ i : ℝ) * (1 / 3 : ℝ) ^ (i + 1) =
-      ∑ i ∈ Finset.range k, (digit w₂ x₂ i : ℝ) * (1 / 3 : ℝ) ^ (i + 1) := by
-    refine Finset.sum_congr rfl fun i hi => ?_
-    rw [hagree i (Finset.mem_range.mp hi)]
-  have htail1 : 0 ≤ ∑' j : ℕ, (digit w₁ x₁ (j + (k + 1)) : ℝ) * (1 / 3 : ℝ) ^ (j + (k + 1) + 1) :=
-    tsum_nonneg fun j => by positivity
-  have htail2_dom : Summable (fun j : ℕ => (2 : ℝ) * (1 / 3 : ℝ) ^ (j + (k + 1) + 1)) := by
-    have hrew : (fun j : ℕ => (2 : ℝ) * (1 / 3 : ℝ) ^ (j + (k + 1) + 1)) =
-        fun j : ℕ => ((2 : ℝ) * (1 / 3 : ℝ) ^ (k + 2)) * (1 / 3 : ℝ) ^ j := by
-      funext j
-      rw [mul_assoc, ← pow_add]
-      congr 2
-      omega
-    rw [hrew]
-    exact (summable_geometric_of_lt_one (by positivity) (by norm_num : (1 / 3 : ℝ) < 1)).mul_left _
-  have htail2_lt : ∑' j : ℕ, (digit w₂ x₂ (j + (k + 1)) : ℝ) * (1 / 3 : ℝ) ^ (j + (k + 1) + 1) <
-      (1 / 3 : ℝ) ^ (k + 1) := by
-    rw [← tsum_two_mul_third_pow_shift (k + 1)]
-    refine Summable.tsum_lt_tsum_of_nonneg (i := w₂.length) (fun j => by positivity)
-      (fun j => ?_) ?_ htail2_dom
-    · have hd : (digit w₂ x₂ (j + (k + 1)) : ℝ) ≤ 2 := by
-        exact_mod_cast digit_le_two w₂ x₂ (j + (k + 1))
-      gcongr
-    · have hd : (digit w₂ x₂ (w₂.length + (k + 1)) : ℝ) < 2 := by
-        have h1 : digit w₂ x₂ (w₂.length + (k + 1)) ≤ 1 :=
-          digit_le_one_of_gt w₂ x₂ (by omega)
-        exact_mod_cast (by omega : digit w₂ x₂ (w₂.length + (k + 1)) < 2)
-      exact mul_lt_mul_of_pos_right hd (by positivity)
-  have hstep : (digit w₂ x₂ k : ℝ) * (1 / 3 : ℝ) ^ (k + 1) + (1 / 3 : ℝ) ^ (k + 1) ≤
-      (digit w₁ x₁ k : ℝ) * (1 / 3 : ℝ) ^ (k + 1) := by
-    have hd : (digit w₂ x₂ k : ℝ) + 1 ≤ (digit w₁ x₁ k : ℝ) := by exact_mod_cast hlt
-    nlinarith [pow_pos (by norm_num : (0 : ℝ) < 1 / 3) (k + 1)]
-  linarith
-
-private lemma base3_injective {w₁ w₂ : List (Fin 3)} {x₁ x₂ : ℝ}
-    (hx₁ : x₁ ∈ I) (hx₂ : x₂ ∈ I) (heq : base3 w₁ x₁ = base3 w₂ x₂) :
-    w₁ = w₂ ∧ x₁ = x₂ := by
+theorem exists_u : ∃ u : ℝ → ℝ, (∀ x, 0 ≤ u x ∧ u x ≤ 1) ∧ (∀ x, Irrational (u x)) ∧
+    ∀ x x' : ℝ, x ∈ Set.Icc (0:ℝ) 1 → x' ∈ Set.Icc (0:ℝ) 1 → ∀ α β : ℚ,
+      u x = α * u x' + β → x = x' := by
   classical
-  have hdig : ∀ i : ℕ, digit w₁ x₁ i = digit w₂ x₂ i := by
-    by_contra hne
-    have hex : ∃ i : ℕ, digit w₁ x₁ i ≠ digit w₂ x₂ i := by
-      by_contra hall
-      exact hne fun i => by
-        by_contra hi
-        exact hall ⟨i, hi⟩
-    set k := Nat.find hex
-    have hk : digit w₁ x₁ k ≠ digit w₂ x₂ k := Nat.find_spec hex
-    have hmin : ∀ i < k, digit w₁ x₁ i = digit w₂ x₂ i := fun i hi => by
-      by_contra hdiff
-      exact Nat.find_min hex hi hdiff
-    rcases lt_or_gt_of_ne hk with hlt | hgt
-    · exact absurd heq (ne_of_lt (base3_lt_of_first_diff (fun i hi => (hmin i hi).symm) hlt))
-    · exact absurd heq.symm (ne_of_lt (base3_lt_of_first_diff hmin hgt))
-  have hlen : w₁.length = w₂.length := by
-    by_contra hne
-    rcases lt_or_gt_of_ne hne with hlt | hgt
-    · have h1 := digit_le_one_of_gt w₁ x₁ hlt
-      have h2 : digit w₂ x₂ w₂.length = 2 := by
-        unfold digit
-        rw [dif_neg (lt_irrefl _), if_pos rfl]
-      have he := hdig w₂.length
-      omega
-    · have h2 := digit_le_one_of_gt w₂ x₂ hgt
-      have h1 : digit w₁ x₁ w₁.length = 2 := by
-        unfold digit
-        rw [dif_neg (lt_irrefl _), if_pos rfl]
-      have he := hdig w₁.length
-      omega
-  have hw : w₁ = w₂ := by
-    refine List.ext_getElem hlen fun i hi₁ hi₂ => ?_
-    have he := hdig i
-    unfold digit at he
-    rw [dif_pos hi₁, dif_pos hi₂] at he
-    exact Fin.ext he
-  have hx : x₁ = x₂ := by
-    refine bit_injective hx₁ hx₂ fun j => ?_
-    have he := hdig (w₁.length + 1 + j)
-    unfold digit at he
-    have hnot1 : ¬ (w₁.length + 1 + j < w₁.length) := by omega
-    have hnot2 : ¬ (w₁.length + 1 + j < w₂.length) := by omega
-    have hne1 : w₁.length + 1 + j ≠ w₁.length := by omega
-    have hne2 : w₁.length + 1 + j ≠ w₂.length := by omega
-    rw [dif_neg hnot1, if_neg hne1, dif_neg hnot2, if_neg hne2] at he
-    rw [← hlen] at he
-    have hidx : w₁.length + 1 + j - w₁.length - 1 = j := by omega
-    rw [hidx] at he
-    cases h1 : bit j x₁ <;> cases h2 : bit j x₂ <;> simp [h1, h2] at he ⊢
-  exact ⟨hw, hx⟩
+  obtain ⟨g⟩ := card_le
+  let e : ℝ → Quotient S := fun x => if g x = Quotient.mk S 0 then g (x + 2) else g x
+  have he0 : ∀ x, e x ≠ Quotient.mk S 0 := by
+    intro x
+    simp only [e]
+    split_ifs with h
+    · intro h'; have := g.injective (h'.trans h.symm); linarith
+    · exact h
+  have hinj : ∀ x x', x ∈ Set.Icc (0:ℝ) 1 → x' ∈ Set.Icc (0:ℝ) 1 → e x = e x' → x = x' := by
+    intro x x' hx hx' h
+    simp only [e] at h
+    split_ifs at h with h1 h2 h2
+    · have := g.injective h; linarith [hx.1, hx.2, hx'.1, hx'.2]
+    · have := g.injective h; linarith [hx.1, hx.2, hx'.1, hx'.2]
+    · have := g.injective h; linarith [hx.1, hx.2, hx'.1, hx'.2]
+    · exact g.injective h
+  have hirr : ∀ x, Irrational (Quotient.out (e x)) := by
+    intro x ⟨q, hq⟩
+    apply he0 x
+    rw [← Quotient.out_eq (e x)]
+    exact Quotient.sound ⟨1, q, one_ne_zero, by rw [← hq]; simp⟩
+  refine ⟨fun x => Int.fract (Quotient.out (e x)), fun x => ⟨Int.fract_nonneg _, (Int.fract_lt_one _).le⟩,
+    fun x => ?_, ?_⟩
+  · dsimp only
+    rw [← Int.self_sub_floor]
+    exact (hirr x).sub_intCast _
+  · intro x x' hx hx' α β h
+    by_cases hα : α = 0
+    · subst hα
+      exfalso
+      apply hirr x
+      refine ⟨β + ⌊Quotient.out (e x)⌋, ?_⟩
+      dsimp only at h
+      rw [← Int.self_sub_floor] at h
+      push_cast at h ⊢; linarith
+    apply hinj x x' hx hx'
+    rw [← Quotient.out_eq (e x), ← Quotient.out_eq (e x')]
+    apply Quotient.sound
+    refine ⟨α, β + ⌊Quotient.out (e x)⌋ - α * ⌊Quotient.out (e x')⌋, hα, ?_⟩
+    dsimp only at h
+    rw [← Int.self_sub_floor, ← Int.self_sub_floor] at h
+    push_cast at h ⊢; linarith
 
-private def toBase3 : ℕ → ℕ → List (Fin 3)
-  | 0, _ => []
-  | k + 1, m => toBase3 k (m / 3) ++ [⟨m % 3, Nat.mod_lt m (by norm_num)⟩]
+end OMA.W252V
 
-private lemma toBase3_length (k m : ℕ) : (toBase3 k m).length = k := by
-  induction k generalizing m with
-  | zero => rfl
-  | succ k ih =>
-    simp [toBase3, ih]
+namespace OMA.W252V
 
-private lemma toBase3_prefix_sum (k m : ℕ) (x : ℝ) :
-    ∑ i ∈ Finset.range k, (digit (toBase3 k m) x i : ℝ) * (1 / 3 : ℝ) ^ (i + 1) =
-      ((m % 3 ^ k : ℕ) : ℝ) * (1 / 3 : ℝ) ^ k := by
-  induction k generalizing m with
-  | zero =>
-    simp [pow_zero, Nat.mod_one]
-  | succ k ih =>
-    rw [Finset.sum_range_succ]
-    have hlen : (toBase3 k (m / 3)).length = k := toBase3_length k (m / 3)
-    have hlen1 : (toBase3 (k + 1) m).length = k + 1 := toBase3_length (k + 1) m
-    have hpre : ∑ i ∈ Finset.range k, (digit (toBase3 (k + 1) m) x i : ℝ) * (1 / 3 : ℝ) ^ (i + 1) =
-        ∑ i ∈ Finset.range k, (digit (toBase3 k (m / 3)) x i : ℝ) * (1 / 3 : ℝ) ^ (i + 1) := by
-      refine Finset.sum_congr rfl fun i hi => ?_
-      have hik : i < k := Finset.mem_range.mp hi
-      have hi1 : i < (toBase3 (k + 1) m).length := by omega
-      have hi2 : i < (toBase3 k (m / 3)).length := by omega
-      unfold digit
-      rw [dif_pos hi1, dif_pos hi2]
-      congr 2
-      simp only [toBase3]
-      rw [List.getElem_append_left hi2]
-    have hlast : digit (toBase3 (k + 1) m) x k = m % 3 := by
-      have hk1 : k < (toBase3 (k + 1) m).length := by omega
-      unfold digit
-      rw [dif_pos hk1]
-      simp only [toBase3]
-      rw [List.getElem_append_right (by omega : (toBase3 k (m / 3)).length ≤ k)]
-      simp [hlen]
-    rw [hpre, ih (m / 3), hlast]
-    have hmod_nat : 3 * ((m / 3) % 3 ^ k) + m % 3 = m % 3 ^ (k + 1) := by
-      have hdiv : m / 3 = 3 ^ k * ((m / 3) / 3 ^ k) + (m / 3) % 3 ^ k :=
-        (Nat.div_add_mod (m / 3) (3 ^ k)).symm
-      have hm : m = 3 ^ (k + 1) * ((m / 3) / 3 ^ k) + (3 * ((m / 3) % 3 ^ k) + m % 3) := by
-        calc
-          m = 3 * (m / 3) + m % 3 := (Nat.div_add_mod m 3).symm
-          _ = 3 * (3 ^ k * ((m / 3) / 3 ^ k) + (m / 3) % 3 ^ k) + m % 3 := by rw [← hdiv]
-          _ = 3 ^ (k + 1) * ((m / 3) / 3 ^ k) + (3 * ((m / 3) % 3 ^ k) + m % 3) := by
-            rw [pow_succ']
-            ring
-      have hlt : 3 * ((m / 3) % 3 ^ k) + m % 3 < 3 ^ (k + 1) := by
-        have h1 : (m / 3) % 3 ^ k < 3 ^ k := Nat.mod_lt _ (by positivity)
-        have h2 : m % 3 < 3 := Nat.mod_lt _ (by norm_num)
-        rw [pow_succ']
-        omega
-      conv_rhs => rw [hm]
-      rw [Nat.mul_add_mod, Nat.mod_eq_of_lt hlt]
-    have hmod_real : ((m % 3 ^ (k + 1) : ℕ) : ℝ) =
-        3 * (((m / 3) % 3 ^ k : ℕ) : ℝ) + ((m % 3 : ℕ) : ℝ) := by
-      exact_mod_cast hmod_nat.symm
-    rw [hmod_real, pow_succ]
-    ring
+theorem exists_phi : ∃ φ : ℝ → ℝ, Function.Injective φ ∧ ∀ t, φ t ∈ Set.Ioc (1/2 : ℝ) 1 := by
+  have h : Cardinal.mk ℝ ≤ Cardinal.mk (Set.Ioc (1/2 : ℝ) 1) := by
+    rw [Cardinal.mk_real, Cardinal.mk_Ioc_real (by norm_num)]
+  obtain ⟨g⟩ := h
+  exact ⟨fun t => (g t : ℝ), fun a b hab => g.injective (Subtype.ext hab), fun t => (g t).2⟩
 
-private lemma base3_dense (x : ℝ) {y : ℝ} (hy : y ∈ I) {ε : ℝ} (hε : 0 < ε) :
-    ∃ w : List (Fin 3), |base3 w x - y| < ε := by
-  obtain ⟨k, hk⟩ := exists_pow_lt_of_lt_one hε (by norm_num : (1 / 3 : ℝ) < 1)
-  set m := min (3 ^ k - 1) (Nat.floor ((3 : ℝ) ^ k * y))
-  have hm_lt : m < 3 ^ k := by
-    have hpos : 1 ≤ 3 ^ k := Nat.one_le_pow k 3 (by norm_num)
-    have hle : m ≤ 3 ^ k - 1 := min_le_left _ _
-    omega
-  refine ⟨toBase3 k m, ?_⟩
-  have hsplit := ((summable_base3 (toBase3 k m) x).sum_add_tsum_nat_add k).symm
-  have htail_nonneg :
-      0 ≤ ∑' j : ℕ, (digit (toBase3 k m) x (j + k) : ℝ) * (1 / 3 : ℝ) ^ (j + k + 1) :=
-    tsum_nonneg fun j => by positivity
-  have htail_le :
-      ∑' j : ℕ, (digit (toBase3 k m) x (j + k) : ℝ) * (1 / 3 : ℝ) ^ (j + k + 1) ≤
-        (1 / 3 : ℝ) ^ k := by
-    rw [← tsum_two_mul_third_pow_shift k]
-    refine (summable_base3_shift (toBase3 k m) x k).tsum_le_tsum
-      (fun j => ?_) (summable_two_mul_third_pow_shift k)
-    have hd : (digit (toBase3 k m) x (j + k) : ℝ) ≤ 2 := by
-      exact_mod_cast digit_le_two (toBase3 k m) x (j + k)
-    gcongr
-  have hval : base3 (toBase3 k m) x =
-      (m : ℝ) * (1 / 3 : ℝ) ^ k +
-        ∑' j : ℕ, (digit (toBase3 k m) x (j + k) : ℝ) * (1 / 3 : ℝ) ^ (j + k + 1) := by
-    unfold base3
-    rw [hsplit, toBase3_prefix_sum, Nat.mod_eq_of_lt hm_lt]
-  have hy_lo : (m : ℝ) * (1 / 3 : ℝ) ^ k ≤ y := by
-    have hm1_nat : m ≤ Nat.floor ((3 : ℝ) ^ k * y) := min_le_right _ _
-    have hm1 : (m : ℝ) ≤ (Nat.floor ((3 : ℝ) ^ k * y) : ℝ) := by
-      exact_mod_cast hm1_nat
-    have hfl : (Nat.floor ((3 : ℝ) ^ k * y) : ℝ) ≤ (3 : ℝ) ^ k * y :=
-      Nat.floor_le (by have := hy.1; positivity)
-    have h3 : (m : ℝ) ≤ (3 : ℝ) ^ k * y := le_trans hm1 hfl
-    have hpow : (0 : ℝ) ≤ (1 / 3 : ℝ) ^ k := by positivity
-    have hmul := mul_le_mul_of_nonneg_right h3 hpow
-    have hcancel : (3 : ℝ) ^ k * y * (1 / 3 : ℝ) ^ k = y := by
-      rw [mul_right_comm, ← mul_pow]
-      norm_num
+noncomputable def U : ℝ → ℝ := Classical.choose exists_u
+theorem U_mem (x : ℝ) : 0 ≤ U x ∧ U x ≤ 1 := (Classical.choose_spec exists_u).1 x
+theorem U_irr (x : ℝ) : Irrational (U x) := (Classical.choose_spec exists_u).2.1 x
+theorem U_ind : ∀ x x' : ℝ, x ∈ Set.Icc (0:ℝ) 1 → x' ∈ Set.Icc (0:ℝ) 1 → ∀ α β : ℚ,
+      U x = α * U x' + β → x = x' := (Classical.choose_spec exists_u).2.2
+
+noncomputable def Φ : ℝ → ℝ := Classical.choose exists_phi
+theorem Φ_inj : Function.Injective Φ := (Classical.choose_spec exists_phi).1
+theorem Φ_mem (t : ℝ) : Φ t ∈ Set.Ioc (1/2 : ℝ) 1 := (Classical.choose_spec exists_phi).2 t
+
+def δ (n : ℕ) : ℚ := 1 / 8 * (1 / 2) ^ n
+def qq (n : ℕ) : ℚ := min ((n.unpair.1 : ℚ) / (n.unpair.2 + 1)) 1
+def aa (n : ℕ) : ℚ := qq n * (1 - δ n)
+noncomputable def ρ (n : ℕ) (x : ℝ) : ℝ := (aa n : ℝ) + (δ n : ℝ) * U x
+
+theorem δ_cast (n : ℕ) : (δ n : ℝ) = 1 / 8 * (1 / 2) ^ n := by simp [δ]
+
+theorem δ_pos (n : ℕ) : 0 < (δ n : ℝ) := by rw [δ_cast]; positivity
+
+theorem δ_le (n : ℕ) : (δ n : ℝ) ≤ 1 / 8 := by
+  rw [δ_cast]
+  have : ((1:ℝ) / 2) ^ n ≤ 1 := pow_le_one₀ (by norm_num) (by norm_num)
+  linarith
+
+theorem qq_mem (n : ℕ) : 0 ≤ (qq n : ℝ) ∧ (qq n : ℝ) ≤ 1 := by
+  have h1 : (0 : ℚ) ≤ qq n := by unfold qq; apply le_min (by positivity) (by norm_num)
+  have h2 : qq n ≤ 1 := min_le_right _ _
+  exact ⟨by exact_mod_cast h1, by exact_mod_cast h2⟩
+
+theorem aa_cast (n : ℕ) : (aa n : ℝ) = (qq n : ℝ) * (1 - (δ n : ℝ)) := by simp [aa]
+
+theorem ρ_bounds (n : ℕ) (x : ℝ) : (aa n : ℝ) ≤ ρ n x ∧ ρ n x ≤ (aa n : ℝ) + δ n := by
+  have := U_mem x; have := δ_pos n
+  unfold ρ
+  constructor <;> nlinarith
+
+theorem ρ_mem (n : ℕ) (x : ℝ) : ρ n x ∈ Set.Icc (0:ℝ) 1 := by
+  obtain ⟨h1, h2⟩ := ρ_bounds n x
+  have := qq_mem n; have := δ_pos n; have := δ_le n
+  rw [aa_cast] at h1 h2
+  constructor <;> nlinarith
+
+theorem ρ_inj {n m : ℕ} {x x' : ℝ} (hx : x ∈ Set.Icc (0:ℝ) 1) (hx' : x' ∈ Set.Icc (0:ℝ) 1)
+    (h : ρ n x = ρ m x') : n = m ∧ x = x' := by
+  have hn : (δ n : ℝ) ≠ 0 := (δ_pos n).ne'
+  have hnq : δ n ≠ 0 := by exact_mod_cast hn
+  have hxx : x = x' := by
+    apply U_ind x x' hx hx' (δ m / δ n) ((aa m - aa n) / δ n)
+    unfold ρ at h
+    push_cast
+    field_simp
     linarith
-  have hy_hi : y ≤ ((m : ℝ) + 1) * (1 / 3 : ℝ) ^ k := by
-    by_cases hcase : Nat.floor ((3 : ℝ) ^ k * y) ≤ 3 ^ k - 1
-    · have hm_eq : m = Nat.floor ((3 : ℝ) ^ k * y) := min_eq_right hcase
-      have hfl : (3 : ℝ) ^ k * y < (m : ℝ) + 1 := by
-        rw [hm_eq]
-        exact Nat.lt_floor_add_one _
-      have hmul := mul_le_mul_of_nonneg_right (le_of_lt hfl) (by positivity : (0 : ℝ) ≤ (1 / 3 : ℝ) ^ k)
-      have hcancel : (3 : ℝ) ^ k * y * (1 / 3 : ℝ) ^ k = y := by
-        rw [mul_right_comm, ← mul_pow]
-        norm_num
-      linarith
-    · have hm_eq : m = 3 ^ k - 1 := min_eq_left (by omega)
-      have h1 : ((m : ℝ) + 1) = (3 : ℝ) ^ k := by
-        rw [hm_eq, Nat.cast_sub (Nat.one_le_pow k 3 (by norm_num))]
-        push_cast
-        ring
-      rw [h1, ← mul_pow]
-      have hy2 := hy.2
-      norm_num
-      exact hy2
-  have habs : |base3 (toBase3 k m) x - y| ≤ (1 / 3 : ℝ) ^ k := by
-    rw [abs_le]
-    constructor <;> linarith
-  exact lt_of_le_of_lt habs hk
+  subst hxx
+  refine ⟨?_, rfl⟩
+  by_contra hnm
+  have hd : δ n ≠ δ m := by
+    intro e
+    apply hnm
+    unfold δ at e
+    have : ((1:ℚ) / 2) ^ n = (1 / 2) ^ m := by linarith
+    exact pow_right_injective₀ (by norm_num) (by norm_num) this
+  have hd' : ((δ n : ℝ) - δ m) ≠ 0 := by
+    intro e; apply hd; exact_mod_cast (sub_eq_zero.mp e)
+  apply U_irr x
+  refine ⟨(aa m - aa n) / (δ n - δ m), ?_⟩
+  unfold ρ at h
+  push_cast
+  field_simp
+  linarith
 
-private def Dyadics : Set ℝ :=
-  ⋃ (k : ℕ) (m : ℕ), {(m : ℝ) / (2 : ℝ) ^ k}
+def P (t : ℝ) : Prop := ∃ n, ∃ x ∈ Set.Icc (0:ℝ) 1, ρ n x = t
 
-private lemma dyadics_countable : Dyadics.Countable :=
-  Set.countable_iUnion fun _ => Set.countable_iUnion fun _ => Set.countable_singleton _
+open Classical in
+noncomputable def F (t x : ℝ) : ℝ :=
+  if h : (x ∈ Set.Icc (0:ℝ) 1 ∧ ∃ n, ρ n x = t) then (1 / 2) ^ (Nat.find h.2)
+  else if (¬ P t ∧ Φ t = x) then 1 else 0
 
-private lemma eventually_bit_eq {x : ℝ} (hx : x ∈ Set.Ioo (0 : ℝ) 1) (hnd : x ∉ Dyadics)
-    (j : ℕ) : ∀ᶠ y in nhds x, bit j y = bit j x := by
-  set m := Nat.floor ((2 : ℝ) ^ (j + 1) * x)
-  have hpos : (0 : ℝ) < (2 : ℝ) ^ (j + 1) := by positivity
-  have hle : (m : ℝ) ≤ (2 : ℝ) ^ (j + 1) * x := Nat.floor_le (by have := hx.1; positivity)
-  have hne : (m : ℝ) ≠ (2 : ℝ) ^ (j + 1) * x := by
-    intro heq
-    apply hnd
-    refine Set.mem_iUnion.mpr ⟨j + 1, Set.mem_iUnion.mpr ⟨m, ?_⟩⟩
-    rw [Set.mem_singleton_iff, eq_div_iff (ne_of_gt hpos)]
-    linarith
-  have hlt1 : (m : ℝ) < (2 : ℝ) ^ (j + 1) * x := lt_of_le_of_ne hle hne
-  have hlt2 : (2 : ℝ) ^ (j + 1) * x < (m : ℝ) + 1 := Nat.lt_floor_add_one _
-  have hU_open : IsOpen ({y : ℝ | y < 1} ∩
-      ({y : ℝ | (m : ℝ) < (2 : ℝ) ^ (j + 1) * y} ∩
-       {y : ℝ | (2 : ℝ) ^ (j + 1) * y < (m : ℝ) + 1})) := by
-    refine (isOpen_lt continuous_id continuous_const).inter ?_
-    refine (isOpen_lt continuous_const (continuous_const.mul continuous_id)).inter ?_
-    exact isOpen_lt (continuous_const.mul continuous_id) continuous_const
-  have hxU : x ∈ {y : ℝ | y < 1} ∩
-      ({y : ℝ | (m : ℝ) < (2 : ℝ) ^ (j + 1) * y} ∩
-       {y : ℝ | (2 : ℝ) ^ (j + 1) * y < (m : ℝ) + 1}) := ⟨hx.2, hlt1, hlt2⟩
-  filter_upwards [hU_open.mem_nhds hxU] with y hy
-  have hy_fl : Nat.floor ((2 : ℝ) ^ (j + 1) * y) = m := by
-    have hy_gt : (m : ℝ) < (2 : ℝ) ^ (j + 1) * y := hy.2.1
-    have hy_lt : (2 : ℝ) ^ (j + 1) * y < (m : ℝ) + 1 := hy.2.2
-    rw [Nat.floor_eq_iff (by have hm0 : (0 : ℝ) ≤ (m : ℝ) := Nat.cast_nonneg m; linarith)]
-    exact ⟨le_of_lt hy_gt, hy_lt⟩
-  unfold bit
-  rw [if_neg (ne_of_lt hy.1), if_neg (ne_of_lt hx.2), hy_fl]
+theorem F_rho {n : ℕ} {x : ℝ} (hx : x ∈ Set.Icc (0:ℝ) 1) : F (ρ n x) x = (1 / 2) ^ n := by
+  have h : (x ∈ Set.Icc (0:ℝ) 1 ∧ ∃ m, ρ m x = ρ n x) := ⟨hx, n, rfl⟩
+  unfold F
+  rw [dif_pos h]
+  congr 1
+  exact (ρ_inj hx hx (Nat.find_spec h.2)).1
 
-private lemma continuousAt_base3 (w : List (Fin 3)) {x : ℝ}
-    (hx : x ∈ Set.Ioo (0 : ℝ) 1) (hnd : x ∉ Dyadics) : ContinuousAt (base3 w) x := by
-  rw [Metric.continuousAt_iff]
-  intro ε hε
-  obtain ⟨N, hN⟩ := exists_pow_lt_of_lt_one hε (by norm_num : (1 / 3 : ℝ) < 1)
-  have hev_i : ∀ i ∈ Finset.range N, ∀ᶠ y in nhds x, digit w y i = digit w x i := by
-    intro i _
-    by_cases h1 : i < w.length
-    · refine Filter.Eventually.of_forall fun y => ?_
-      unfold digit
-      rw [dif_pos h1, dif_pos h1]
-    · by_cases h2 : i = w.length
-      · refine Filter.Eventually.of_forall fun y => ?_
-        unfold digit
-        rw [dif_neg h1, if_pos h2, dif_neg h1, if_pos h2]
-      · filter_upwards [eventually_bit_eq hx hnd (i - w.length - 1)] with y hy
-        unfold digit
-        rw [dif_neg h1, if_neg h2, dif_neg h1, if_neg h2, hy]
-  have hev : ∀ᶠ y in nhds x, ∀ i ∈ Finset.range N, digit w y i = digit w x i :=
-    (Filter.eventually_all_finset (Finset.range N)).mpr hev_i
-  obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff.mp hev
-  refine ⟨δ, hδ, fun y hy => ?_⟩
-  have hagree := hball hy
-  have hsx := ((summable_base3 w x).sum_add_tsum_nat_add N).symm
-  have hsy := ((summable_base3 w y).sum_add_tsum_nat_add N).symm
-  have hpref : ∑ i ∈ Finset.range N, (digit w y i : ℝ) * (1 / 3 : ℝ) ^ (i + 1) =
-      ∑ i ∈ Finset.range N, (digit w x i : ℝ) * (1 / 3 : ℝ) ^ (i + 1) := by
-    refine Finset.sum_congr rfl fun i hi => ?_
-    rw [hagree i hi]
-  have htx0 : 0 ≤ ∑' j : ℕ, (digit w x (j + N) : ℝ) * (1 / 3 : ℝ) ^ (j + N + 1) :=
-    tsum_nonneg fun j => by positivity
-  have hty0 : 0 ≤ ∑' j : ℕ, (digit w y (j + N) : ℝ) * (1 / 3 : ℝ) ^ (j + N + 1) :=
-    tsum_nonneg fun j => by positivity
-  have htx1 : ∑' j : ℕ, (digit w x (j + N) : ℝ) * (1 / 3 : ℝ) ^ (j + N + 1) ≤
-      (1 / 3 : ℝ) ^ N := by
-    rw [← tsum_two_mul_third_pow_shift N]
-    refine (summable_base3_shift w x N).tsum_le_tsum (fun j => ?_)
-      (summable_two_mul_third_pow_shift N)
-    have hd : (digit w x (j + N) : ℝ) ≤ 2 := by exact_mod_cast digit_le_two w x (j + N)
-    gcongr
-  have hty1 : ∑' j : ℕ, (digit w y (j + N) : ℝ) * (1 / 3 : ℝ) ^ (j + N + 1) ≤
-      (1 / 3 : ℝ) ^ N := by
-    rw [← tsum_two_mul_third_pow_shift N]
-    refine (summable_base3_shift w y N).tsum_le_tsum (fun j => ?_)
-      (summable_two_mul_third_pow_shift N)
-    have hd : (digit w y (j + N) : ℝ) ≤ 2 := by exact_mod_cast digit_le_two w y (j + N)
-    gcongr
-  rw [Real.dist_eq]
-  have hdiff : base3 w y - base3 w x =
-      (∑' j : ℕ, (digit w y (j + N) : ℝ) * (1 / 3 : ℝ) ^ (j + N + 1)) -
-      (∑' j : ℕ, (digit w x (j + N) : ℝ) * (1 / 3 : ℝ) ^ (j + N + 1)) := by
-    unfold base3
-    rw [hsy, hsx, hpref]
-    ring
-  rw [hdiff]
-  have habs : |(∑' j : ℕ, (digit w y (j + N) : ℝ) * (1 / 3 : ℝ) ^ (j + N + 1)) -
-      (∑' j : ℕ, (digit w x (j + N) : ℝ) * (1 / 3 : ℝ) ^ (j + N + 1))| ≤ (1 / 3 : ℝ) ^ N := by
-    rw [abs_le]
-    constructor <;> linarith
-  exact lt_of_le_of_lt habs hN
+theorem F_nonneg (t x : ℝ) : 0 ≤ F t x := by
+  unfold F; split_ifs <;> positivity
 
-private def encode3 : List (Fin 3) → ℕ
-  | [] => 0
-  | a :: l => 3 * encode3 l + a.val + 1
+theorem F_zero_of_lt {t x : ℝ} (hx : x < 1 / 2) (h : ¬ ∃ n, ρ n x = t) : F t x = 0 := by
+  unfold F
+  rw [dif_neg (fun h' => h h'.2), if_neg]
+  rintro ⟨-, e⟩
+  have := (Φ_mem t).1
+  linarith
 
-private lemma encode3_injective : Function.Injective encode3 := by
-  intro l₁
-  induction l₁ with
-  | nil =>
-    intro l₂ h
-    cases l₂ with
-    | nil => rfl
-    | cons b l₂ =>
-      simp only [encode3] at h
-      omega
-  | cons a l₁ ih =>
-    intro l₂ h
-    cases l₂ with
-    | nil =>
-      simp only [encode3] at h
-      omega
-    | cons b l₂ =>
-      simp only [encode3] at h
-      have ha : a.val < 3 := a.isLt
-      have hb : b.val < 3 := b.isLt
-      have hv : a.val = b.val := by omega
-      have he : encode3 l₁ = encode3 l₂ := by omega
-      rw [Fin.ext hv, ih he]
-
-private noncomputable def wt (w : List (Fin 3)) : ℝ :=
-  (1 / 2 : ℝ) ^ (encode3 w + 1)
-
-private lemma wt_pos (w : List (Fin 3)) : 0 < wt w := by
-  unfold wt
-  positivity
-
-private lemma summable_wt : Summable wt := by
-  have hgeom : Summable (fun n : ℕ => (1 / 2 : ℝ) ^ n) :=
-    summable_geometric_of_lt_one (by norm_num) (by norm_num)
-  have hinj : Function.Injective (fun w : List (Fin 3) => encode3 w + 1) :=
-    fun _ _ h => encode3_injective (Nat.succ.inj h)
-  exact hgeom.comp_injective hinj
-
-private noncomputable def f (t : I) (y : ℝ) : ℝ :=
-  @dite ℝ (∃ p : List (Fin 3) × I, base3 p.1 p.2.1 = t.1) (Classical.propDecidable _)
-    (fun h => if y = (Classical.choose h).2.1 then wt (Classical.choose h).1 else 0)
-    (fun _ => if y = t.1 then 1 else 0)
-
-private lemma f_base3 (w : List (Fin 3)) (x : I) (y : ℝ) :
-    f ⟨base3 w x.1, base3_mem w x.1⟩ y = if y = x.1 then wt w else 0 := by
-  have hex : ∃ p : List (Fin 3) × I, base3 p.1 p.2.1 = base3 w x.1 := ⟨(w, x), rfl⟩
-  unfold f
-  rw [dif_pos hex]
-  have heq := base3_injective (Classical.choose hex).2.2 x.2 (Classical.choose_spec hex)
-  rw [heq.1, heq.2]
-
-private lemma f_eq_zero_of_ne (t : I) {x : ℝ} (_hx : x ∈ I)
-    (hnb : ∀ w : List (Fin 3), base3 w x ≠ t.1) (hne : t.1 ≠ x) : f t x = 0 := by
-  by_cases hex : ∃ p : List (Fin 3) × I, base3 p.1 p.2.1 = t.1
-  · unfold f
-    rw [dif_pos hex, if_neg]
-    intro hxeq
-    exact hnb (Classical.choose hex).1 (by rw [hxeq]; exact Classical.choose_spec hex)
-  · unfold f
-    rw [dif_neg hex, if_neg hne.symm]
-
-private lemma f_hyp1 :
-    ∀ t : I, ∃ x ∈ I, 0 < f t x ∧ ∀ y ∈ I, y ≠ x → f t y = 0 := by
-  intro t
-  by_cases hex : ∃ p : List (Fin 3) × I, base3 p.1 p.2.1 = t.1
-  · refine ⟨(Classical.choose hex).2.1, (Classical.choose hex).2.2, ?_, ?_⟩
-    · unfold f
-      rw [dif_pos hex, if_pos rfl]
-      exact wt_pos _
-    · intro y _ hy
-      unfold f
-      rw [dif_pos hex, if_neg hy]
-  · refine ⟨t.1, t.2, ?_, ?_⟩
-    · unfold f
-      rw [dif_neg hex, if_pos rfl]
-      norm_num
-    · intro y _ hy
-      unfold f
-      rw [dif_neg hex, if_neg hy]
-
-private lemma f_hyp2 : ∀ x ∈ I, Summable (fun t : I => f t x) := by
-  intro x hx
-  have hdecomp : (fun t : I => f t x) =
-      (fun t : I => (if t = ⟨x, hx⟩ then f t x else 0) +
-        (if t ≠ ⟨x, hx⟩ then f t x else 0)) := by
-    ext t
-    by_cases ht : t = ⟨x, hx⟩ <;> simp [ht]
-  rw [hdecomp]
-  refine Summable.add ?_ ?_
-  · refine summable_of_ne_finset_zero (s := {⟨x, hx⟩}) fun t ht => ?_
-    rw [Finset.mem_singleton] at ht
-    exact if_neg ht
-  · let g : List (Fin 3) → I := fun w => ⟨base3 w x, base3_mem w x⟩
-    have hg : Function.Injective g := fun w₁ w₂ h =>
-      (base3_injective hx hx (congrArg Subtype.val h)).1
-    have hsupp : ∀ t : I, t ∉ Set.range g → (if t ≠ ⟨x, hx⟩ then f t x else 0) = 0 := by
-      intro t ht
-      by_cases hteq : t = ⟨x, hx⟩
-      · simp [hteq]
-      · rw [if_pos hteq]
-        refine f_eq_zero_of_ne t hx (fun w hw => ht ⟨w, Subtype.ext hw⟩) ?_
-        intro hval
-        exact hteq (Subtype.ext hval)
-    refine (hg.summable_iff hsupp).mp ?_
-    refine Summable.of_nonneg_of_le (fun w => ?_) (fun w => ?_) summable_wt
-    · dsimp only [Function.comp_def, g]
-      split_ifs
-      · rw [f_base3 w ⟨x, hx⟩ x, if_pos rfl]
-        exact le_of_lt (wt_pos w)
-      · exact le_rfl
-    · dsimp only [Function.comp_def, g]
-      split_ifs
-      · rw [f_base3 w ⟨x, hx⟩ x, if_pos rfl]
-      · exact le_of_lt (wt_pos w)
-
-private lemma f_hyp3 :
-    ∀ x ∈ I, I ⊆ closure {r : ℝ | ∃ t : I, (t : ℝ) = r ∧ 0 < f t x} := by
-  intro x hx y hy
-  rw [Metric.mem_closure_iff]
-  intro ε hε
-  obtain ⟨w, hw⟩ := base3_dense x hy hε
-  refine ⟨base3 w x, ⟨⟨base3 w x, base3_mem w x⟩, rfl, ?_⟩, ?_⟩
-  · rw [f_base3 w ⟨x, hx⟩ x, if_pos rfl]
-    exact wt_pos w
-  · rw [Real.dist_eq, abs_sub_comm]
-    exact hw
-
-private lemma pSum_eq_of_gt {r y : ℝ} (hy : y ∈ I) (hry : r < y) :
-    pSum f r y = ∑' w : List (Fin 3), if base3 w y ≤ r then wt w else 0 := by
-  let g : List (Fin 3) → I := fun w => ⟨base3 w y, base3_mem w y⟩
-  have hg : Function.Injective g := fun w₁ w₂ h =>
-    (base3_injective hy hy (congrArg Subtype.val h)).1
-  have hsupp : Function.support (fun t : I => if (t : ℝ) ≤ r then f t y else 0) ⊆ Set.range g := by
-    intro t ht
+theorem tsum_const {x r : ℝ} (hx : x ∈ Set.Icc (0:ℝ) 1) (hx2 : x < 1 / 2)
+    (hr : ∀ n, r ∉ Set.Icc (aa n : ℝ) (aa n + δ n)) :
+    (∑' t : Set.Icc (0:ℝ) 1, if (t : ℝ) ≤ r then F t x else 0) =
+      ∑' n : ℕ, if (aa n : ℝ) ≤ r then ((1:ℝ) / 2) ^ n else 0 := by
+  let g : ℕ → Set.Icc (0:ℝ) 1 := fun n => ⟨ρ n x, ρ_mem n x⟩
+  have hg : Function.Injective g := fun a b e => (ρ_inj hx hx (congrArg Subtype.val e)).1
+  rw [← hg.tsum_eq]
+  · congr 1
+    funext n
+    simp only [g, F_rho hx]
+    obtain ⟨b1, b2⟩ := ρ_bounds n x
+    by_cases ha : (aa n : ℝ) ≤ r
+    · have : ρ n x ≤ r := by
+        by_contra hc
+        exact hr n ⟨ha, by linarith⟩
+      rw [if_pos this, if_pos ha]
+    · rw [if_neg (by intro h; exact ha (le_trans b1 h)), if_neg ha]
+  · intro t ht
     rw [Function.mem_support] at ht
-    have htr : (t : ℝ) ≤ r := by
-      by_contra hnot
-      exact ht (if_neg hnot)
-    rw [if_pos htr] at ht
-    by_contra hnot
-    have hnb : ∀ w : List (Fin 3), base3 w y ≠ t.1 := fun w hw => hnot ⟨w, Subtype.ext hw⟩
-    exact ht (f_eq_zero_of_ne t hy hnb (ne_of_lt (lt_of_le_of_lt htr hry)))
-  unfold pSum
-  rw [← hg.tsum_eq hsupp]
-  refine tsum_congr fun w => ?_
-  dsimp only [g]
-  by_cases hle : base3 w y ≤ r
-  · rw [if_pos hle, if_pos hle, f_base3 w ⟨y, hy⟩ y, if_pos rfl]
-  · rw [if_neg hle, if_neg hle]
+    by_contra hc
+    apply ht
+    have : ¬ ∃ n, ρ n x = t := by
+      rintro ⟨n, hn⟩
+      exact hc ⟨n, Subtype.ext hn⟩
+    rw [F_zero_of_lt hx2 this]
+    simp
 
-private lemma continuousWithinAt_pSum {r x : ℝ} (hr : r ∈ Set.Ioo (0 : ℝ) 1)
-    (hx : x ∈ Set.Ioo r 1) (hnd : x ∉ Dyadics)
-    (havoid : ∀ w : List (Fin 3), base3 w x ≠ r) :
-    ContinuousWithinAt (pSum f r) I x := by
-  have hx01 : x ∈ Set.Ioo (0 : ℝ) 1 := ⟨lt_trans hr.1 hx.1, hx.2⟩
-  have hxI : x ∈ I := ⟨le_of_lt hx01.1, le_of_lt hx01.2⟩
-  apply ContinuousAt.continuousWithinAt
-  rw [Metric.continuousAt_iff]
-  intro ε hε
-  obtain ⟨S, hS⟩ := Metric.tendsto_atTop.mp summable_wt.hasSum (ε / 2) (half_pos hε)
-  have hS_dist : dist (∑ w ∈ S, wt w) (∑' w, wt w) < ε / 2 := hS S le_rfl
-  have htail_lt : ∑' w : ↑(S : Set (List (Fin 3)))ᶜ, wt w < ε / 2 := by
-    have hsplit := summable_wt.sum_add_tsum_compl (s := S)
-    have h0 : 0 ≤ ∑' w : ↑(S : Set (List (Fin 3)))ᶜ, wt w :=
-      tsum_nonneg fun w => le_of_lt (wt_pos w.1)
-    rw [Real.dist_eq] at hS_dist
-    have hsub : (∑' w, wt w) - ∑ w ∈ S, wt w = ∑' w : ↑(S : Set (List (Fin 3)))ᶜ, wt w := by
-      linarith
-    rw [abs_sub_comm, hsub, abs_of_nonneg h0] at hS_dist
-    exact hS_dist
-  let term : List (Fin 3) → ℝ → ℝ := fun w y => if base3 w y ≤ r then wt w else 0
-  have hterm_ev : ∀ w ∈ S, ∀ᶠ y in nhds x, term w y = term w x := by
-    intro w _
-    have hc := continuousAt_base3 w hx01 hnd
-    rcases lt_or_gt_of_ne (havoid w) with hlt | hgt
-    · have hopen : Set.Iio r ∈ nhds (base3 w x) := isOpen_Iio.mem_nhds hlt
-      filter_upwards [hc.preimage_mem_nhds hopen] with y hy
-      dsimp only [term]
-      rw [if_pos (le_of_lt hy), if_pos (le_of_lt hlt)]
-    · have hopen : Set.Ioi r ∈ nhds (base3 w x) := isOpen_Ioi.mem_nhds hgt
-      filter_upwards [hc.preimage_mem_nhds hopen] with y hy
-      dsimp only [term]
-      rw [if_neg (not_le.mpr hy), if_neg (not_le.mpr hgt)]
-  have hev_ioo : ∀ᶠ y in nhds x, y ∈ Set.Ioo r 1 := isOpen_Ioo.mem_nhds hx
-  have hev_all : ∀ᶠ y in nhds x, y ∈ Set.Ioo r 1 ∧ ∀ w ∈ S, term w y = term w x :=
-    hev_ioo.and ((Filter.eventually_all_finset S).mpr hterm_ev)
-  obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff.mp hev_all
-  refine ⟨δ, hδ, fun y hy => ?_⟩
-  obtain ⟨hy_ioo, hy_agree⟩ := hball hy
-  have hyI : y ∈ I := ⟨le_of_lt (lt_trans hr.1 hy_ioo.1), le_of_lt hy_ioo.2⟩
-  have hsum_term : ∀ z : ℝ, Summable (fun w => term w z) := fun z =>
-    Summable.of_nonneg_of_le (fun w => by dsimp only [term]; split_ifs <;> [exact le_of_lt (wt_pos w); exact le_rfl])
-      (fun w => by dsimp only [term]; split_ifs <;> [exact le_rfl; exact le_of_lt (wt_pos w)])
-      summable_wt
-  have hpx : pSum f r x = (∑ w ∈ S, term w x) + ∑' w : ↑(S : Set (List (Fin 3)))ᶜ, term w.1 x := by
-    rw [pSum_eq_of_gt hxI hx.1, ← (hsum_term x).sum_add_tsum_compl (s := S)]
-  have hpy : pSum f r y = (∑ w ∈ S, term w y) + ∑' w : ↑(S : Set (List (Fin 3)))ᶜ, term w.1 y := by
-    rw [pSum_eq_of_gt hyI hy_ioo.1, ← (hsum_term y).sum_add_tsum_compl (s := S)]
-  have hfin_eq : ∑ w ∈ S, term w y = ∑ w ∈ S, term w x := Finset.sum_congr rfl hy_agree
-  have htx0 : 0 ≤ ∑' w : ↑(S : Set (List (Fin 3)))ᶜ, term w.1 x :=
-    tsum_nonneg fun w => by dsimp only [term]; split_ifs <;> [exact le_of_lt (wt_pos w.1); exact le_rfl]
-  have hty0 : 0 ≤ ∑' w : ↑(S : Set (List (Fin 3)))ᶜ, term w.1 y :=
-    tsum_nonneg fun w => by dsimp only [term]; split_ifs <;> [exact le_of_lt (wt_pos w.1); exact le_rfl]
-  have htx_le : ∑' w : ↑(S : Set (List (Fin 3)))ᶜ, term w.1 x ≤
-      ∑' w : ↑(S : Set (List (Fin 3)))ᶜ, wt w.1 :=
-    ((hsum_term x).subtype _).tsum_le_tsum
-      (fun w => by dsimp only [term]; split_ifs <;> [exact le_rfl; exact le_of_lt (wt_pos w.1)])
-      (summable_wt.subtype _)
-  have hty_le : ∑' w : ↑(S : Set (List (Fin 3)))ᶜ, term w.1 y ≤
-      ∑' w : ↑(S : Set (List (Fin 3)))ᶜ, wt w.1 :=
-    ((hsum_term y).subtype _).tsum_le_tsum
-      (fun w => by dsimp only [term]; split_ifs <;> [exact le_rfl; exact le_of_lt (wt_pos w.1)])
-      (summable_wt.subtype _)
-  rw [Real.dist_eq, hpy, hpx, hfin_eq]
-  have hsub_eq :
-      (∑ w ∈ S, term w x) + (∑' w : ↑(S : Set (List (Fin 3)))ᶜ, term w.1 y) -
-      ((∑ w ∈ S, term w x) + (∑' w : ↑(S : Set (List (Fin 3)))ᶜ, term w.1 x)) =
-      (∑' w : ↑(S : Set (List (Fin 3)))ᶜ, term w.1 y) -
-      (∑' w : ↑(S : Set (List (Fin 3)))ᶜ, term w.1 x) := by ring
-  rw [hsub_eq, abs_lt]
-  constructor <;> linarith
+end OMA.W252V
 
-private lemma not_ae_discontinuous {r : ℝ} (hr : r ∈ Set.Ioo (0 : ℝ) 1) :
-    ¬ (∀ᵐ x ∂(volume.restrict I), ¬ ContinuousWithinAt (pSum f r) I x) := by
-  intro hae
-  have hI_meas : MeasurableSet I := measurableSet_Icc
-  rw [ae_restrict_iff' hI_meas, ae_iff] at hae
-  let hitSet : Set ℝ := {x : ℝ | x ∈ I ∧ ∃ w : List (Fin 3), base3 w x = r}
-  have hhit_sub : hitSet.Subsingleton := by
-    intro x₁ hx₁ x₂ hx₂
-    rcases hx₁.2 with ⟨w₁, hw₁⟩
-    rcases hx₂.2 with ⟨w₂, hw₂⟩
-    exact (base3_injective hx₁.1 hx₂.1 (hw₁.trans hw₂.symm)).2
-  let bad : Set ℝ := Dyadics ∪ hitSet
-  have hbad_null : volume bad = 0 :=
-    (dyadics_countable.union hhit_sub.countable).measure_zero volume
-  have hsub : Set.Ioo r 1 \ bad ⊆ {x : ℝ | ¬ (x ∈ I → ¬ ContinuousWithinAt (pSum f r) I x)} := by
-    intro x hx
-    have hx_ioo : x ∈ Set.Ioo r 1 := hx.1
-    have hx_I : x ∈ I := ⟨le_of_lt (lt_trans hr.1 hx_ioo.1), le_of_lt hx_ioo.2⟩
-    have hnd : x ∉ Dyadics := fun h => hx.2 (Or.inl h)
-    have havoid : ∀ w : List (Fin 3), base3 w x ≠ r := fun w hw => hx.2 (Or.inr ⟨hx_I, w, hw⟩)
-    intro hnot
-    exact hnot hx_I (continuousWithinAt_pSum hr hx_ioo hnd havoid)
-  have hvol_zero : volume (Set.Ioo r 1) = 0 := by
-    rw [← measure_sdiff_null hbad_null]
-    exact measure_mono_null hsub hae
-  rw [Real.volume_Ioo] at hvol_zero
-  have hpos : 0 < ENNReal.ofReal (1 - r) := ENNReal.ofReal_pos.mpr (by linarith [hr.2])
-  exact ne_of_gt hpos hvol_zero
-
-end OMA.P_mo_323713
-
-open OMA.P_mo_323713 MeasureTheory in
+open MeasureTheory in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_323713.main) := by
-  intro h
-  have hae := h f f_hyp1 f_hyp2 f_hyp3
-  change ∀ᵐ r ∂(volume.restrict I), ∀ᵐ x ∂(volume.restrict I),
-    ¬ ContinuousWithinAt (pSum f r) I x at hae
-  have hI_meas : MeasurableSet I := measurableSet_Icc
-  rw [ae_restrict_iff' hI_meas, ae_iff] at hae
-  have hsub : Set.Ioo (0 : ℝ) 1 ⊆
-      {r : ℝ | ¬ (r ∈ I → ∀ᵐ x ∂(volume.restrict I), ¬ ContinuousWithinAt (pSum f r) I x)} := by
-    intro r hr hnot
-    exact not_ae_discontinuous hr (hnot ⟨le_of_lt hr.1, le_of_lt hr.2⟩)
-  have hvol_zero : volume (Set.Ioo (0 : ℝ) 1) = 0 :=
-    measure_mono_null hsub hae
-  rw [Real.volume_Ioo] at hvol_zero
-  have hpos : (0 : ENNReal) < ENNReal.ofReal (1 - 0) := ENNReal.ofReal_pos.mpr (by norm_num)
-  exact ne_of_gt hpos hvol_zero
+  intro hmain
+  have H1 : ∀ r : Set.Icc (0:ℝ) 1, ∃ x ∈ Set.Icc (0:ℝ) 1,
+      0 < OMA.W252V.F r x ∧ ∀ y ∈ Set.Icc (0:ℝ) 1, y ≠ x → OMA.W252V.F r y = 0 := by
+    intro r
+    by_cases hP : OMA.W252V.P r
+    · obtain ⟨n, x, hx, hρ⟩ := hP
+      refine ⟨x, hx, ?_, ?_⟩
+      · rw [← hρ, OMA.W252V.F_rho hx]; positivity
+      · intro y hy hyx
+        unfold OMA.W252V.F
+        rw [dif_neg, if_neg]
+        · rintro ⟨h, -⟩; exact h ⟨n, x, hx, hρ⟩
+        · rintro ⟨-, m, hm⟩
+          exact hyx (OMA.W252V.ρ_inj hy hx (hm.trans hρ.symm)).2
+    · have hm := OMA.W252V.Φ_mem r
+      refine ⟨OMA.W252V.Φ r, ⟨by linarith [hm.1], hm.2⟩, ?_, ?_⟩
+      · unfold OMA.W252V.F
+        rw [dif_neg, if_pos ⟨hP, rfl⟩]
+        · norm_num
+        · rintro ⟨h1, m, hm⟩; exact hP ⟨m, _, h1, hm⟩
+      · intro y hy hyx
+        unfold OMA.W252V.F
+        rw [dif_neg, if_neg]
+        · rintro ⟨-, e⟩; exact hyx e.symm
+        · rintro ⟨-, m, hm⟩; exact hP ⟨m, y, hy, hm⟩
+  have H2 : ∀ x ∈ Set.Icc (0:ℝ) 1, Summable (fun r : Set.Icc (0:ℝ) 1 => OMA.W252V.F r x) := by
+    intro x hx
+    classical
+    let A : Set.Icc (0:ℝ) 1 → ℝ := fun t =>
+      if h : ∃ n, OMA.W252V.ρ n x = t then (1 / 2) ^ (Nat.find h) else 0
+    let B : Set.Icc (0:ℝ) 1 → ℝ := fun t =>
+      if (¬ OMA.W252V.P t ∧ OMA.W252V.Φ t = x) then 1 else 0
+    have hAB : (fun r : Set.Icc (0:ℝ) 1 => OMA.W252V.F r x) = fun t => A t + B t := by
+      funext t
+      simp only [A, B]
+      by_cases h : ∃ n, OMA.W252V.ρ n x = t
+      · have hP : OMA.W252V.P t := by obtain ⟨n, hn⟩ := h; exact ⟨n, x, hx, hn⟩
+        unfold OMA.W252V.F
+        rw [dif_pos ⟨hx, h⟩, dif_pos h, if_neg (fun h' => h'.1 hP)]
+        simp
+      · unfold OMA.W252V.F
+        rw [dif_neg (fun h' => h h'.2), dif_neg h]
+        simp
+    rw [hAB]
+    apply Summable.add
+    · let g : ℕ → Set.Icc (0:ℝ) 1 := fun n => ⟨OMA.W252V.ρ n x, OMA.W252V.ρ_mem n x⟩
+      have hg : Function.Injective g := fun a b e =>
+        (OMA.W252V.ρ_inj hx hx (congrArg Subtype.val e)).1
+      rw [← hg.summable_iff]
+      · have : A ∘ g = fun n => ((1:ℝ) / 2) ^ n := by
+          funext n
+          simp only [Function.comp, A, g]
+          have h : ∃ m, OMA.W252V.ρ m x = OMA.W252V.ρ n x := ⟨n, rfl⟩
+          rw [dif_pos h]
+          congr 1
+          exact (OMA.W252V.ρ_inj hx hx (Nat.find_spec h)).1
+        rw [this]
+        exact summable_geometric_two
+      · intro t ht
+        simp only [A]
+        rw [dif_neg]
+        rintro ⟨n, hn⟩
+        exact ht ⟨n, Subtype.ext hn⟩
+    · apply summable_of_finite_support
+      apply Set.Subsingleton.finite
+      intro a ha b hb
+      simp only [Function.mem_support, B] at ha hb
+      split_ifs at ha hb with h1 h2
+      · exact Subtype.ext (OMA.W252V.Φ_inj (h1.2.trans h2.2.symm))
+      all_goals simp_all
+  have H3 : ∀ x ∈ Set.Icc (0:ℝ) 1, Set.Icc (0:ℝ) 1 ⊆
+      closure {r : ℝ | ∃ t : Set.Icc (0:ℝ) 1, (t : ℝ) = r ∧ 0 < OMA.W252V.F t x} := by
+    intro x hx y hy
+    rw [Metric.mem_closure_iff]
+    intro ε hε
+    obtain ⟨k, hk⟩ := exists_nat_one_div_lt (half_pos hε)
+    set j := ⌊y * (k + 1)⌋₊ with hj
+    have hk1 : (0:ℝ) < k + 1 := by positivity
+    have hj1 : (j : ℝ) ≤ y * (k + 1) := Nat.floor_le (by nlinarith [hy.1])
+    have hj2 : y * (k + 1) < j + 1 := Nat.lt_floor_add_one _
+    let n := Nat.pair j k
+    have hun : n.unpair = (j, k) := Nat.unpair_pair j k
+    have hq : (OMA.W252V.qq n : ℝ) = j / (k + 1) := by
+      unfold OMA.W252V.qq
+      rw [hun]
+      have : (j : ℚ) / (k + 1) ≤ 1 := by
+        rw [div_le_one (by positivity)]
+        have : (j : ℝ) ≤ k + 1 := by nlinarith [hy.2]
+        exact_mod_cast this
+      rw [min_eq_left this]
+      push_cast; ring
+    have hkn : k ≤ n := Nat.right_le_pair j k
+    have hδ : (OMA.W252V.δ n : ℝ) ≤ 1 / (k + 1) := by
+      rw [OMA.W252V.δ_cast]
+      have h2 : (n : ℝ) + 1 ≤ 2 ^ n := by
+        have : n + 1 ≤ 2 ^ n := Nat.lt_two_pow_self
+        exact_mod_cast this
+      have h3 : (1:ℝ) / 8 * ((1:ℝ) / 2) ^ n = 1 / (8 * 2 ^ n) := by
+        rw [div_pow, one_pow]; ring
+      rw [h3, div_le_div_iff₀ (by positivity) hk1]
+      have : (k : ℝ) ≤ n := by exact_mod_cast hkn
+      nlinarith
+    refine ⟨OMA.W252V.ρ n x, ⟨⟨_, OMA.W252V.ρ_mem n x⟩, rfl, ?_⟩, ?_⟩
+    · show 0 < OMA.W252V.F (OMA.W252V.ρ n x) x
+      rw [OMA.W252V.F_rho hx]; positivity
+    · have hu := OMA.W252V.U_mem x
+      have hρ : OMA.W252V.ρ n x - j / (k + 1) =
+          (OMA.W252V.δ n : ℝ) * (OMA.W252V.U x - j / (k + 1)) := by
+        unfold OMA.W252V.ρ
+        rw [OMA.W252V.aa_cast, hq]; ring
+      have hqm := OMA.W252V.qq_mem n
+      rw [hq] at hqm
+      have hδp := OMA.W252V.δ_pos n
+      have e1 : |OMA.W252V.ρ n x - j / (k + 1)| ≤ 1 / (k + 1) := by
+        rw [hρ, abs_mul, abs_of_pos hδp]
+        have : |OMA.W252V.U x - j / (k + 1)| ≤ 1 := by
+          rw [abs_le]; constructor <;> linarith [hqm.1, hqm.2]
+        nlinarith [abs_nonneg (OMA.W252V.U x - j / (k + 1))]
+      have e2 : |y - j / (k + 1)| ≤ 1 / (k + 1) := by
+        have e : y - j / (k + 1) = (y * (k + 1) - j) / (k + 1) := by field_simp
+        rw [e, abs_div, abs_of_pos hk1, div_le_div_iff_of_pos_right hk1, abs_le]
+        constructor <;> linarith
+      rw [Real.dist_eq]
+      calc |y - OMA.W252V.ρ n x| ≤ |y - j / (k + 1)| + |OMA.W252V.ρ n x - j / (k + 1)| := by
+            rw [abs_sub_comm (OMA.W252V.ρ n x)]; exact abs_sub_le _ _ _
+        _ < ε := by linarith
+  have hconc := hmain (fun t x => OMA.W252V.F t x) H1 H2 H3
+  have hc : ∀ᵐ r ∂(volume.restrict (Set.Icc (0:ℝ) 1)), ∀ᵐ x ∂(volume.restrict (Set.Icc (0:ℝ) 1)),
+      ¬ ContinuousWithinAt (fun x => ∑' t : Set.Icc (0:ℝ) 1,
+        if (t : ℝ) ≤ r then OMA.W252V.F t x else 0) (Set.Icc (0:ℝ) 1) x := hconc
+  set R := {r : ℝ | ∀ n, r ∉ Set.Icc (OMA.W252V.aa n : ℝ) (OMA.W252V.aa n + OMA.W252V.δ n)}
+  have hRsub : R ⊆ {r | ¬ ∀ᵐ x ∂(volume.restrict (Set.Icc (0:ℝ) 1)),
+      ¬ ContinuousWithinAt (fun x => ∑' t : Set.Icc (0:ℝ) 1,
+        if (t : ℝ) ≤ r then OMA.W252V.F t x else 0) (Set.Icc (0:ℝ) 1) x} := by
+    intro r hr hae
+    rw [ae_iff] at hae
+    simp only [not_not] at hae
+    have hsub : Set.Ioo (0:ℝ) (1 / 2) ⊆ {x | ContinuousWithinAt (fun x => ∑' t : Set.Icc (0:ℝ) 1,
+        if (t : ℝ) ≤ r then OMA.W252V.F t x else 0) (Set.Icc (0:ℝ) 1) x} := by
+      intro x hx
+      have hxI : x ∈ Set.Icc (0:ℝ) 1 := ⟨hx.1.le, by linarith [hx.2]⟩
+      refine Set.mem_setOf.mpr ?_
+      apply ContinuousWithinAt.congr_of_eventuallyEq
+        (continuousWithinAt_const (α := ℝ) (s := Set.Icc (0:ℝ) 1) (x := x)
+          (b := ∑' n : ℕ, if (OMA.W252V.aa n : ℝ) ≤ r then ((1:ℝ) / 2) ^ n else 0))
+      · have : Set.Iio (1 / 2 : ℝ) ∈ nhdsWithin x (Set.Icc (0:ℝ) 1) :=
+          mem_nhdsWithin_of_mem_nhds (Iio_mem_nhds hx.2)
+        filter_upwards [this, self_mem_nhdsWithin] with z hz hzI
+        exact OMA.W252V.tsum_const hzI hz hr
+      · exact OMA.W252V.tsum_const hxI hx.2 hr
+    have := measure_mono (μ := volume.restrict (Set.Icc (0:ℝ) 1)) hsub
+    rw [hae, Measure.restrict_apply' measurableSet_Icc,
+      Set.inter_eq_left.mpr (show Set.Ioo (0:ℝ) (1 / 2) ⊆ Set.Icc 0 1 from
+        fun z hz => ⟨hz.1.le, by linarith [hz.2]⟩), Real.volume_Ioo] at this
+    norm_num at this
+  rw [ae_iff] at hc
+  have h0 := measure_mono_null hRsub hc
+  rw [Measure.restrict_apply' measurableSet_Icc] at h0
+  have hcov : Set.Icc (0:ℝ) 1 ⊆ (R ∩ Set.Icc (0:ℝ) 1) ∪
+      ⋃ n, Set.Icc (OMA.W252V.aa n : ℝ) (OMA.W252V.aa n + OMA.W252V.δ n) := by
+    intro z hz
+    by_cases h : z ∈ R
+    · exact Or.inl ⟨h, hz⟩
+    · right
+      simp only [R, Set.mem_ofPred_eq, not_forall, not_not] at h
+      exact Set.mem_iUnion.mpr h
+  have h1 := measure_mono (μ := volume) hcov
+  have h2 := measure_union_le (μ := volume) (R ∩ Set.Icc (0:ℝ) 1)
+    (⋃ n, Set.Icc (OMA.W252V.aa n : ℝ) (OMA.W252V.aa n + OMA.W252V.δ n))
+  have h3 := measure_iUnion_le (μ := volume)
+    (fun n => Set.Icc (OMA.W252V.aa n : ℝ) (OMA.W252V.aa n + OMA.W252V.δ n))
+  simp only [Real.volume_Icc, add_sub_cancel_left] at h1 h3
+  rw [h0, zero_add] at h2
+  have hsum : ∑' n, ENNReal.ofReal (OMA.W252V.δ n : ℝ) = ENNReal.ofReal (1 / 4) := by
+    rw [← ENNReal.ofReal_tsum_of_nonneg (fun n => (OMA.W252V.δ_pos n).le)]
+    · congr 1
+      simp only [OMA.W252V.δ_cast]
+      rw [tsum_mul_left, tsum_geometric_two]; norm_num
+    · simp only [OMA.W252V.δ_cast]
+      exact summable_geometric_two.mul_left _
+  have := h1.trans (h2.trans (h3.trans hsum.le))
+  norm_num at this
+

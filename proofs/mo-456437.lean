@@ -13,17 +13,10 @@ private theorem traceClosed {Y : Type} [TopologicalSpace Y] [CompactSpace Y] (f 
   have hc : IsClosed (e '' K) := OnePoint.isClosed_image_coe.mpr ⟨hk.isClosed, hk⟩
   let D := s ∩ f ⁻¹' (e '' K)
   have hd : IsCompact (f '' D) := (hs.inter (hc.preimage f.continuous)).isCompact.image f.continuous
-  have hsub : f '' D ⊆ range e := by
-    rintro _ ⟨y, hy, rfl⟩
-    obtain ⟨k, -, h⟩ := hy.2
-    exact ⟨k, h⟩
-  have heq : e '' (e ⁻¹' (f '' D)) = f '' D := by rw [image_preimage_eq_inter_range, inter_eq_self_of_subset_left hsub]
-  have hcompact : IsCompact (e ⁻¹' (f '' D)) := OnePoint.isOpenEmbedding_coe.isEmbedding.isCompact_iff.mpr (heq.symm ▸ hd : IsCompact (e '' (e ⁻¹' (f '' D))))
-  have hmem : b ∈ e ⁻¹' (f '' D) := hcompact.isClosed.mem_of_tendsto hlim (Eventually.of_forall (fun n => by
+  have hcompact : IsCompact (e ⁻¹' (f '' D)) := OnePoint.isOpenEmbedding_coe.isEmbedding.isCompact_iff.mpr (by rwa [image_preimage_eq_of_subset]; rintro _ ⟨y, hy, rfl⟩; exact hy.2.imp fun _ h ↦ h.2)
+  exact image_mono inter_subset_left (hcompact.isClosed.mem_of_tendsto hlim (Eventually.of_forall (fun n => by
     obtain ⟨y, hy, h⟩ := hv n
-    exact ⟨y, ⟨hy, ⟨v n, Or.inr ⟨n,rfl⟩, h.symm⟩⟩, h⟩))
-  obtain ⟨y, hy, h⟩ := hmem
-  exact ⟨y,hy.1,h⟩
+    exact ⟨y, ⟨hy, ⟨v n, Or.inr ⟨n,rfl⟩, h.symm⟩⟩, h⟩)))
 
 private theorem impossible {Y : Type} [TopologicalSpace Y] [CompactSpace Y] [T2Space Y] (f : C(Y, OnePoint B)) (sur : Function.Surjective f) : False := by
   let z : B := fun _ => 0
@@ -32,14 +25,7 @@ private theorem impossible {Y : Type} [TopologicalSpace Y] [CompactSpace Y] [T2S
   have hopen : IsOpen V := (traceClosed f hU.isClosed_compl).isOpen_compl
   have hzV : z ∈ V := by rintro ⟨y,hy,h⟩; exact hy (hz h)
   let L := e ⁻¹' (f '' closure U)
-  have heq : e '' L = f '' closure U := by
-    ext t
-    constructor
-    · rintro ⟨_,h,rfl⟩; exact h
-    · rintro ⟨y,hy,rfl⟩
-      obtain ⟨b,h⟩ := hcl hy
-      exact ⟨b, ⟨y,hy,h.symm⟩, h⟩
-  have hL : IsCompact L := OnePoint.isOpenEmbedding_coe.isEmbedding.isCompact_iff.mpr (heq ▸ isClosed_closure.isCompact.image f.continuous)
+  have hL : IsCompact L := OnePoint.isOpenEmbedding_coe.isEmbedding.isCompact_iff.mpr (by rw [image_preimage_eq_of_subset]; exacts [isClosed_closure.isCompact.image f.continuous, by rintro _ ⟨y, hy, rfl⟩; exact hcl hy])
   have hVL : V ⊆ L := by
     intro b hb
     obtain ⟨y,hy⟩ := sur (e b)

@@ -1,24 +1,8 @@
 import OMAStatements.S_mo_236183
-import Mathlib
-
 open MeasureTheory Set
-
-theorem OMA.solution : type_of% @OMA.S_mo_236183.main := by
-  intro m hm μ hμ Y hY hsel A hA
-  let P := Measure.pi (fun _ : Fin m => μ)
-  have lower (B : Set ℝ) : (μ B)^m ≤ P (Y ⁻¹' B) := by
-    have hs : (univ.pi (fun _ : Fin m => B)) ⊆ Y ⁻¹' B := by
-      intro x hx
-      obtain ⟨i, hi⟩ := hsel x
-      change Y x ∈ B
-      rw [hi]
-      exact hx i (mem_univ i)
-    have h := measure_mono (μ := P) hs
-    simpa [P, Measure.pi_pi] using h
-  rw [Measure.map_apply hY hA]
-  refine ⟨lower A, ?_⟩
-  have h := tsub_le_tsub_left (lower Aᶜ) (1 : ENNReal)
-  rw [prob_compl_eq_one_sub hA] at h
-  calc P (Y ⁻¹' A) = P (Y ⁻¹' Aᶜ)ᶜ := by simp
-       _ = 1 - P (Y ⁻¹' Aᶜ) := prob_compl_eq_one_sub (hY hA.compl)
-       _ ≤ _ := h
+-- Lower bound: the box univ.pi B lies in the preimage (Measure.pi_pi is simp). Upper bound: apply the lower
+-- bound to the complement and use prob_compl_le_one_sub_of_le_prob.
+theorem OMA.solution : type_of% @OMA.S_mo_236183.main := fun m _ μ _ Y hY hsel A hA =>
+  have L (B : Set ℝ) : μ B ^ m ≤ Measure.pi (fun _ => μ) (Y ⁻¹' B) :=
+    le_of_eq_of_le (by simp) (measure_mono (s := univ.pi fun _ => B) fun x hx => by cases hsel x; simp_all)
+  Measure.map_apply hY hA ▸ ⟨L A, by simpa [prob_compl_eq_one_sub hA] using prob_compl_le_one_sub_of_le_prob (L Aᶜ) (hY hA.compl)⟩
