@@ -795,22 +795,56 @@ confirm_oldest_paced_refs() {
   prefix_tried=1
   n=$((count / 2))
   (( n <= 8 )) || n=8
-  python3 -I base/tools/verify_writer_head.py --group "${group_refs[@]:0:n+1}" > gm_live_prefix || return 1
+  # One final Git advertisement in the existing eight-second window. For
+  # ordinary waves larger than twice the old prefix, ask for the remaining
+  # exact refs too. A missing or changed head ends the prefix. Never join
+  # partial advertisements or let a newer request jump past a gap.
+  local probe=$n minimum=$n i recovered=0
+  if (( count >= 17 && count <= 47 && ${#group_refs[@]} == count + 1 )) &&
+     [[ ${OMA_WRITER_SPACING:-} == 1 && -n ${GITHUB_WORKSPACE:-} &&
+        ! -e $GITHUB_WORKSPACE/budget_low && ! -e $GITHUB_WORKSPACE/writer-block-main ]] &&
+     group_builder_enabled 4; then
+    probe=$count
+  fi
+  if ! python3 -I base/tools/verify_writer_head.py --group "${group_refs[@]:0:probe+1}" > gm_live_prefix; then
+    if (( probe > minimum )); then log_prefix_probe "$count" 0 unavailable; fi
+    return 1
+  fi
   while read -r sha ref; do
-    [[ $sha =~ ^[0-9a-f]{40}$ && $ref =~ ^(refs/heads/main|refs/pull/[1-9][0-9]*/head)$ ]] || return 1
+    [[ $sha =~ ^[0-9a-f]{40}$ && $sha != 0000000000000000000000000000000000000000 &&
+       $ref =~ ^(refs/heads/main|refs/pull/[1-9][0-9]*/head)$ && -z ${live[$ref]+set} ]] || return 1
     live[$ref]=$sha
   done < gm_live_prefix
   [[ -n ${live[refs/heads/main]:-} ]] || return 1
-  local -a prefix=("${REQS[@]:0:n}") tail=("${REQS[@]:n}")
-  for r in "${prefix[@]}"; do
+  for (( i=0; i<probe; i++ )); do
+    r=${REQS[i]}
     IFS=$'\t' read -r pr head rest < "$Q/req/$r" &&
-      [[ $head =~ ^[0-9a-f]{40}$ && ${live[refs/pull/$pr/head]:-} == "$head" ]] || return 1
+      [[ $pr =~ ^[1-9][0-9]*$ && $head =~ ^[0-9a-f]{40}$ &&
+         ${group_refs[i+1]:-} == "refs/pull/$pr/head" && ${live[refs/pull/$pr/head]:-} == "$head" ]] || break
   done
-  REQS=("${tail[@]}")
-  retry_shared_group full-refs-unavailable
+  if (( probe > minimum )); then
+    if (( i >= minimum )); then recovered=$i; fi
+    log_prefix_probe "$count" "$recovered" answered
+  fi
+  (( i >= minimum )) || return 1
+  n=$i
+  local -a prefix=("${REQS[@]:0:n}") tail=("${REQS[@]:n}")
+  if (( ${#tail[@]} )); then
+    REQS=("${tail[@]}")
+    retry_shared_group full-refs-unavailable
+  fi
   REQS=("${prefix[@]}")
   MAIN=${live[refs/heads/main]}
   transfer_note=" verified-prefix=$n/$count"
+}
+
+# Only counts from this one response. Subsequent object and publication
+# checks still apply. Never write a probe diagnostic to the worker result.
+log_prefix_probe() {
+  local log="${GITHUB_WORKSPACE:-}/merger_out.txt"
+  [[ -n ${GITHUB_WORKSPACE:-} && -f $log ]] || return 0
+  printf '%s group recovery: requests=%d matched=%d result=%s\n' \
+    "$(date -u +%H:%M:%S)" "$1" "$2" "$3" >> "$log" || :
 }
 
 # An unavailable alternate ref defers only that review. Rebuild its peers
