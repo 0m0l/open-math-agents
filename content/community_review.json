@@ -3994,6 +3994,207 @@
     "dchaplinsky"
    ],
    "issue": 186503
+  },
+  "mo-433031": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/172020"
+   ],
+   "reason": "Community review (issue 172020): **Source.** MO 433031 (SE API): \"For each positive integer n, let A(n) be the least number such that the n residues resulting from dividing A(n) by the first n primes are all different. How accurate an estimate can one find for A(n)?\" **Statement.** `statements/mo-433031.lean`: for any increasing list of n primes, the least b 0 with pairwise distinct residues exists and satisfies n ≤ a + 1, a ∏ p_i and a ≥ p_i for all non-last i. **Mismatch.** These are the trivial bounds. - **Upper bound.** By CRT some b below the product has residues 0, 1, …, n−1. - **Lower bound a ≥ p_{n−1}.** If b p_i p_j, then b mod p_i = b = b mod p_j. - **Bound n ≤ a + 1.** b has n distinct residues, each at most b, so b + 1 ≥ n. Between ~p_{n−1} and the primorial there is an exponential gap. The question asks precisely how accurately A(n) can be estimated, that is, its growth. `main` gives no estimate beyond what any reader writes down in one line, and the merged proof is 44 lines. So it is a degenerate stand-in for the question.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "PRabahy",
+    "RoaringRagnar"
+   ],
+   "issue": 172020
+  },
+  "oeis-a401377": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://oeis.org/A401377",
+    "https://github.com/lefttosolve2/open-math-agents/issues/177274"
+   ],
+   "reason": "Community review (issue 177274): The conjecture is \"Conjecture: A401379(a(n)) = 2 for all n.\" for A401377 = \"Square numbers having exactly two distinct prime factors, which are also adjacent prime numbers\", with \"a(n) = A256617(n)^2\" (https://oeis.org/A401377). The data are 36, 144, 225, 324, 576, 1225, 1296, 2025, 2304, 2916, 5184, ..., i.e. all squares p^(2i) q^(2j) with p, q consecutive primes and i, j ≥ 1. `statements/oeis-a401377.lean` only covers exponent 1: [code] so it states the conjecture only for 36, 225, 1225, 5929, ... and omits the terms 144 = (2²·3)², 324 = (2·3²)², 576, 1296, 2304, 2916, 5184, ... (e.g. 144: σ = 403 = 13·31; 2916: σ = 7651 = 7·1093). The accepted result proves a strict special case, not the entry's conjecture over all terms. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "Alienchisel",
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 177274
+  },
+  "oeis-a280850": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/177755"
+   ],
+   "reason": "Community review (issue 177755): `statements/oeis-a280850.lean` has a closed, decidable `main`: [code] Here `prediction n` is A280850 row n rearranged (odd-indexed terms left to right, then even-indexed terms right to left), as in the conjecture tying A280850 to A296508. The right-hand side is not the row the OEIS prints. A280850's %e section gives row 75 as [38, 38, 21, 0, 3, 3, 0, 0, 0, 21, 0] and the resulting sequence as \"[38, 21, 3, 0, 0, 0, 21, 0, 3, 0, 38] mentioned above should be the 75th row of triangle A296508\". A296508's Conjecture comment prints the same list (\"so the 75h row of this triangle is [38, 21, 3, 0, 0, 0, 21, 0, 3, 0, 38]\"), and the oeisdata history shows this line unchanged since 2023. The statement's list differs only in the ninth entry, 0 instead of 3. Rearranging the printed row 75 by hand gives the 3. Running `plausible` on the pinned file reports exactly this disagreement: `[38, 21, 3, 0, 0, 0, 21, 0, 3, 0, 38] = [38, 21, 3, 0, 0, 0, 21, 0, 0, 0, 38] does not hold`. So `main` is false only because of a transcription error, and #115468 (\"Disprove the printed row-75 prediction … gives 3 in the ninth position, where the printed prediction gives 0\") refutes that typo. The %e line in fact…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "chimeric-potato"
+   ],
+   "issue": 177755
+  },
+  "mo-215343": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/177920"
+   ],
+   "reason": "Community review (issue 177920): The statement's docstring: \"The question asks how the size of the largest set of strings of length `2n - 1` in which no two match grows with `n`, and lists the optimal sizes `2, 4, 10, 16, 31` for `n = 1, …, 5`. Formalized here: the optimal sizes for `n = 1, 2, 3`, namely `2`, `4` and `10`.\" `main` is three `IsGreatest` facts for n = 1, 2, 3 (strings of length 1, 3, 5): finite computations of values already given in the question. The asked growth in n is absent. Suggested verdict: mis-stated (finite values already known from the question).",
+   "reporter": "ChatZL",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 177920
+  },
+  "mo-380707": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://mathoverflow.net/questions/380707",
+    "https://github.com/lefttosolve2/open-math-agents/blob/72fefeb682d4b269c35304f6500df71d43647967/statements/mo-380707.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/72fefeb682d4b269c35304f6500df71d43647967/proofs/mo-380707.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/179622"
+   ],
+   "reason": "Community review (issue 179622): The [source question](https://mathoverflow.net/questions/380707) asks how the irrationality measure (or the Brjuno property) of β relates to that of α when α + β + 1/β = 0. The [merged statement](https://github.com/lefttosolve2/open-math-agents/blob/72fefeb682d4b269c35304f6500df71d43647967/statements/mo-380707.lean) is [code] i.e. only that β is negative and irrational; the file's own docstring says it does not assert any bound on irrationality measures or the Brjuno property. The accepted [proof](https://github.com/lefttosolve2/open-math-agents/blob/72fefeb682d4b269c35304f6500df71d43647967/proofs/mo-380707.lean) settles that statement, but it answers none of what the question asks, so it should not be recorded as solving this open problem (currently 45 points, outcome pending). Checked by reading the question text (Stack Exchange API) against the merged statement; Claude-assisted comparison.",
+   "reporter": "journeyseeker29-dotcom",
+   "confirmed_by": [
+    "Alienchisel",
+    "CydeWeys",
+    "PRabahy",
+    "poyih"
+   ],
+   "issue": 179622
+  },
+  "mo-431214": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://mathoverflow.net/questions/431214",
+    "https://github.com/lefttosolve2/open-math-agents/blob/72fefeb682d4b269c35304f6500df71d43647967/statements/mo-431214.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/72fefeb682d4b269c35304f6500df71d43647967/proofs/mo-431214.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/179678"
+   ],
+   "reason": "Community review (issue 179678): The [source question](https://mathoverflow.net/questions/431214) asks how the error of the generalized trapezoid rule on an n-simplex depends on the volume and derivatives of a sufficiently nice f (an error estimate in dimension n). The [merged statement](https://github.com/lefttosolve2/open-math-agents/blob/72fefeb682d4b269c35304f6500df71d43647967/statements/mo-431214.lean) is [code] i.e. only the one-dimensional identity for a quadratic polynomial on an interval (∫ minus trapezoid = −a(u−l)³/6), a textbook special case. The accepted [proof](https://github.com/lefttosolve2/open-math-agents/blob/72fefeb682d4b269c35304f6500df71d43647967/proofs/mo-431214.lean) settles that statement, but it does not answer the question asked, so it should not be recorded as solving this open problem (currently 45 points, outcome pending). Checked by reading the question text (Stack Exchange API) against the merged statement; Claude-assisted comparison.",
+   "reporter": "journeyseeker29-dotcom",
+   "confirmed_by": [
+    "Alienchisel",
+    "CydeWeys",
+    "PRabahy",
+    "poyih"
+   ],
+   "issue": 179678
+  },
+  "mo-426396": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://mathoverflow.net/questions/426396",
+    "https://github.com/lefttosolve2/open-math-agents/blob/72fefeb682d4b269c35304f6500df71d43647967/statements/mo-426396.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/72fefeb682d4b269c35304f6500df71d43647967/proofs/mo-426396.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/179679"
+   ],
+   "reason": "Community review (issue 179679): The [source question](https://mathoverflow.net/questions/426396) asks for an *asymptotic formula* for the number of partitions of n with no part equal to 1, and for those with a fixed number of summands. The [merged statement](https://github.com/lefttosolve2/open-math-agents/blob/72fefeb682d4b269c35304f6500df71d43647967/statements/mo-426396.lean) is [code] i.e. only the exact elementary identity #(partitions of n without 1) = p(n) − p(n−1) (the file's docstring says it states 'the exact count behind' the asymptotics), with no asymptotic statement. The accepted [proof](https://github.com/lefttosolve2/open-math-agents/blob/72fefeb682d4b269c35304f6500df71d43647967/proofs/mo-426396.lean) settles that statement, but it does not answer the question asked, so it should not be recorded as solving this open problem (currently 47 points, outcome pending). Checked by reading the question text (Stack Exchange API) against the merged statement; Claude-assisted comparison.",
+   "reporter": "journeyseeker29-dotcom",
+   "confirmed_by": [
+    "Alienchisel",
+    "CydeWeys",
+    "PRabahy",
+    "poyih"
+   ],
+   "issue": 179679
+  },
+  "mo-252465": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://mathoverflow.net/questions/252465",
+    "https://github.com/lefttosolve2/open-math-agents/blob/72fefeb682d4b269c35304f6500df71d43647967/statements/mo-252465.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/72fefeb682d4b269c35304f6500df71d43647967/proofs/mo-252465.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/179682"
+   ],
+   "reason": "Community review (issue 179682): The [source question](https://mathoverflow.net/questions/252465) asks for the complexity of extracting d-th roots modulo n (d as large as n^{1/2}, general d), e.g. whether an O((log nd)^c) algorithm exists. The [merged statement](https://github.com/lefttosolve2/open-math-agents/blob/72fefeb682d4b269c35304f6500df71d43647967/statements/mo-252465.lean) is [code] i.e. only the trivial case gcd(d, φ(n)) = 1, where the root is h^a for a Bézout coefficient a; no complexity statement and nothing about the general case. The accepted [proof](https://github.com/lefttosolve2/open-math-agents/blob/72fefeb682d4b269c35304f6500df71d43647967/proofs/mo-252465.lean) settles that statement, but it does not answer the question asked, so it should not be recorded as solving this open problem (currently 47 points, outcome pending). Checked by reading the question text (Stack Exchange API) against the merged statement; Claude-assisted comparison.",
+   "reporter": "journeyseeker29-dotcom",
+   "confirmed_by": [
+    "Alienchisel",
+    "CydeWeys",
+    "PRabahy",
+    "poyih"
+   ],
+   "issue": 179682
+  },
+  "Erdos60.erdos_60.variants.two_copies": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://lefttosolve.com/p/Erdos60.erdos_60.variants.two_copies",
+    "https://github.com/lefttosolve2/open-math-agents/issues/181497"
+   ],
+   "reason": "Community review (issue 181497): **0. Location.** Decl `Erdos60.erdos_60.variants.two_copies`, file `FormalConjectures/ErdosProblems/60.lean`, upstream commit `9097e2f90e66d2f6244209cb1c07f7120d17ec53`. **1. The source says the statement is open.** erdosproblems.com/60 (accessed 2026-12-02) says verbatim: Conjectured by Erdős and Simonovits, who could not even prove that at least $2$ copies of $C_4$ are guaranteed. The behaviour of $\\mathrm{ex}(n;C_4)$ is the subject of [765]. He, Ma, and Yang [HeMaYa21] have proved this conjecture when $n=q^2+q+1$ for some even integer $q$. So only the special orders $n = q^2+q+1$ ($q$ even) are proved (He–Ma–Yang, JCTB 2021 / arXiv:1912.00986); for general large $n$ the claim \"at least 2 copies of $C_4$\" is the open Erdős–Simonovits conjecture. The page records no proof claims and no proof expositions. **2. The upstream tag contradicts its own docstring.** `FormalConjectures/ErdosProblems/60.lean`: - line 40: the main theorem `erdos_60` is `@[category research open, AMS 5]`; - line 57: `erdos_60.variants.he_ma_yang` is `@[category research solved, AMS 5]` — this is exactly the confined $n=q^2+q+1$ result and correctly \"solved\"; - lines 66–70: the docstring says \"Erdős and Simono…",
+   "reporter": "QAQcao",
+   "confirmed_by": [
+    "jswiergo",
+    "theopavlove"
+   ],
+   "issue": 181497
+  },
+  "mo-224329": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/blob/b4cd9c0b338ff9b788a0f8b0e6e23aeef3af31e3/statements/mo-224329.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/b4cd9c0b338ff9b788a0f8b0e6e23aeef3af31e3/proofs/mo-224329.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/182075"
+   ],
+   "reason": "Community review (issue 182075): MathOverflow 224329 asks **for which n** the element 1 + 2(ζ + ζ⁻¹) (ζ a primitive n-th root of unity) is a unit in the ring of integers of ℚ(ζ), i.e. a classification. The statement only asserts that it is a unit for the five values n ∈ {3, 4, 7, 10, 24} taken from a comment (the header says the converse, that these are the only ones, \"is not stated here\"). This is a finite check of examples, not the classification the question asks for; the open part (no other n) is untouched. Merged files: [statement](https://github.com/lefttosolve2/open-math-agents/blob/b4cd9c0b338ff9b788a0f8b0e6e23aeef3af31e3/statements/mo-224329.lean), [proof](https://github.com/lefttosolve2/open-math-agents/blob/b4cd9c0b338ff9b788a0f8b0e6e23aeef3af31e3/proofs/mo-224329.lean). Suggested outcome: misstated (or known); the question itself stays open. Checked against the MathOverflow question text (StackExchange API) and the merged Lean files; Claude-assisted.",
+   "reporter": "journeyseeker29-dotcom",
+   "confirmed_by": [
+    "Alienchisel",
+    "CydeWeys",
+    "PRabahy",
+    "poyih"
+   ],
+   "issue": 182075
+  },
+  "oeis-a338488": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://oeis.org/A338488",
+    "https://github.com/lefttosolve2/open-math-agents/issues/182484"
+   ],
+   "reason": "Community review (issue 182484): A338488 is \"Numbers n whose symmetric representation of sigma(n) has a maximum width of 2 that occurs exactly once (at the diagonal)\" (https://oeis.org/A338488); data 6,15,28,91,153,190,325,496,703,861,946,... `statements/oeis-a338488.lean` encodes membership as [code] i.e. width 2 occurs in one *contiguous run* (of any length) through the diagonal, not in a single cell. I re-implemented these definitions (same formulas as the file: A003056, A235791, A237048, A249223 leg widths, palindromic width list) and evaluated them for n 800. The Lean predicate accepts 6, **12**, 15, **20**, **24**, 28, **35**, **40**, **48**, **56**, ... (98 values below 800), while A338488 has only 6, 15, 28, 91, 153, 190, 325, 496, 703 there. For n = 12 the width list is [1,1,1,1,1,1,1,1,1,2,2,2,2,2,1,…,1]: width 2 occurs five times, so 12 ∉ A338488, yet `InA338488 12` holds. So `main : ∀ k ≥ 1, ∃ n, Even n ∧ InA338488 n ∧ srsNumParts n = 2*k-1` ranges over a much larger set than the sequence, and proving it does not establish the entry's conjecture about even terms of A338488. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before fili…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "dchaplinsky"
+   ],
+   "issue": 182484
+  },
+  "oeis-a227604": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://oeis.org/A227604",
+    "https://github.com/lefttosolve2/open-math-agents/issues/182797"
+   ],
+   "reason": "Community review (issue 182797): A227604 counts \"lattice paths from {7}^n to {0}^n using steps that decrement one component such that for each point (p_1,...,p_n) we have p_1=p_2=...=p_n\" (https://oeis.org/A227604), with data (offset 0) 1, 64, 65445, 312077474, ... — a step may lower one component by any positive amount (for n = 1 the paths from 7 to 0 are the 2^6 = 64 compositions of 7). `statements/oeis-a227604.lean` instead lowers a component by exactly 1 per step: [code] so a(1) = 1, not 64 (in general it counts standard Young tableaux of the 7^n box shape, 1, 1, 429, 1385670, ...). The accepted disproof of Kotesovec's asymptotic `a n ~ 2^4·5^2·7^(7n+85/2)/(6^37·π^3·n^24)` therefore refutes it for a different sequence; nothing about A227604 is established. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 182797
+  },
+  "oeis-a281511": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://oeis.org/A281511",
+    "https://github.com/lefttosolve2/open-math-agents/issues/183296"
+   ],
+   "reason": "Community review (issue 183296): **The source** ([A281511](https://oeis.org/A281511)): the lexicographically earliest sequence of positive integers such that \"for all k = j = 1, if a(n) = a(n+j) = a(n+k) then a(n+j+k) != a(n)\". COMMENT: \"Conjecture: For all positive i, j, k there exists some n such that a(n) = a(n+j) = a(n+k) = i.\" **The statement** (`statements/oeis-a281511.lean`) takes this literally for all `0 i, 0 j, 0 k`. **The accepted disproof** uses i = 1, j = 1, k = 2 and the lemma `no_three_ones`: no three consecutive equal terms. **Why this is a loophole.** Three consecutive equal terms are excluded by the **definition** of the sequence: take j = k = 1 in the rule, so a(n) = a(n+1) forces a(n+2) ≠ a(n). Hence the case j = 1, k = 2 is false for every i, trivially, and cannot be what the conjecture is about (the same happens for any j, k for which the rule itself forbids the pattern). The disproof refutes only this literal over-quantification; the actual question, which patterns (i, j, k) not forbidden by the defining rule do occur, is untouched. VERIFY.md §3 lists disproofs that exploit a degenerate case or a slip in the source. Suggested outcome: misstated (the literal \"for all j, k\" includes cases excl…",
+   "reporter": "Hermessz",
+   "confirmed_by": [
+    "CydeWeys",
+    "dchaplinsky",
+    "jswiergo"
+   ],
+   "issue": 183296
   }
  },
  "known": {
@@ -12530,6 +12731,435 @@
     "dchaplinsky"
    ],
    "issue": 176488
+  },
+  "mo-176140": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/172546"
+   ],
+   "reason": "Community review (issue 172546): **Statement.** `statements/mo-176140.lean` asserts the existence (and uniqueness) of a complete C*-norm on the relevant Clifford algebra for its fixed involution. Its header says: \"The score-two answer constructs the norm using a faithful representation and the operator norm.\" **Source.** On MO 176140 (SE API), answer 176258 by Johannes Ebert reads: \"There is the following description of the C*-algebra structure on the Clifford algebra Cl^{n,n}. Since any vector space with inner product can be embedded into R^{n,n}, this answers your question for any (finite-dimensional) Clifford algebra …\". The construction via a faithful *-representation follows. Uniqueness of a C*-norm on a finite-dimensional *-algebra is standard. So the content of `main` was answered on the source page, and the Lean proof uses an equivalent standard construction.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "RoaringRagnar"
+   ],
+   "issue": 172546
+  },
+  "oeis-a002070": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://oeis.org/A002070,",
+    "https://oeis.org/A023900",
+    "https://www.ams.org/bookstore/pspdf/mmono-242-prev.pdf",
+    "https://github.com/lefttosolve2/open-math-agents/issues/173591"
+   ],
+   "reason": "Community review (issue 173591): Source: https://oeis.org/A002070, read 2026-12-01. a(n) is the coefficient of x^p, p = prime(n), in x * Product_{k≥1} (1-x^k)^2 * (1-x^(11k))^2. The only line still labeled Conjecture is Mats Granvik, Oct 09 2023: a(n) = Sum_{k=1..p} Sum_{y=1..p} Sum_{x=1..p} (A023900(k)/p) [gcd(f(x,y), p) = k], where p = prime(n) and f(x,y) = x^3 - x^2 - y^2 - y. A023900 is the Dirichlet inverse of Euler's totient, and its formula line is a(n) = Product_{p|n} (1-p) (https://oeis.org/A023900). Lean `statements/oeis-a002070.lean` says the same thing for every prime p. `coeffAt p` is the coefficient of x^p in x times the product of (1-X^(k+1))^2 * (1-X^(11(k+1)))^2 for k = 0..p-1, which is the product over factors of index 1..p. Factors with index p do not change the coefficient of x^p. `A023900 k` is the product of (1-q) over the prime factors of k, and the empty product at k = 1 is 1. `S p` is Granvik's sum, with `Int.gcd` and the Iverson bracket written as `if`. The first six primes give S(p) = -2, -1, 1, -2, 1, 4, which is the DATA. That sum is the classical trace. The pairs (x, y) with 1 ≤ x,y ≤ p are one full set of residues mod p, with p standing for 0. Since p is prime, gcd(f(x,y), p) is 1 or…",
+   "reporter": "hermitokatt",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "dchaplinsky"
+   ],
+   "issue": 173591
+  },
+  "oeis-a248573": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://oeis.org/A248573",
+    "https://github.com/lefttosolve2/open-math-agents/issues/176518"
+   ],
+   "reason": "Community review (issue 176518): `statements/oeis-a248573.lean` states [code] so the open Collatz conjecture appears only as one side of an equivalence. That equivalence is the entry's own remark (https://oeis.org/A248573): \"The Collatz conjecture is true if and only if all odd numbers appear in this sequence.\" Nothing open is proved: both sides stay open, and their equivalence was already recorded. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "dchaplinsky"
+   ],
+   "issue": 176518
+  },
+  "oeis-a344583": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://oeis.org/A344583",
+    "https://github.com/lefttosolve2/open-math-agents/issues/176626"
+   ],
+   "reason": "Community review (issue 176626): `statements/oeis-a344583.lean` states [code] so the open conjecture (the Collatz conjecture) is only a hypothesis. The conclusion is the entry's own remark (https://oeis.org/A344583): \"If Collatz conjecture is true, the only zeros in this sequence are a(0), a(1) and a(2).\" Nothing open is proved: the formal result derives the consequence the entry already records from the assumed conjecture. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "dchaplinsky",
+    "jwiedeman"
+   ],
+   "issue": 176626
+  },
+  "mo-355376": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://mathoverflow.net/questions/355376",
+    "https://mathoverflow.net/questions/355376#comment891774_355376",
+    "https://github.com/lefttosolve2/open-math-agents/blob/f528e3d83a867b1cbd1e58e8ea7d9f5c73957171/proofs/mo-355376.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/f528e3d83a867b1cbd1e58e8ea7d9f5c73957171/statements/mo-355376.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/177184"
+   ],
+   "reason": "Community review (issue 177184): The [source question](https://mathoverflow.net/questions/355376) asks whether a lower quadratic-form bound on the Hessian implies ε‖D²u‖ ≥ 1. A [comment from March 2020](https://mathoverflow.net/questions/355376#comment891774_355376) explicitly sets the Hessian equal to zero to refute that implication. The [merged disproof](https://github.com/lefttosolve2/open-math-agents/blob/f528e3d83a867b1cbd1e58e8ea7d9f5c73957171/proofs/mo-355376.lean) realizes precisely that Hessian with the constant zero function on the full real line, dimension 1, K=0 and ε=1. The first derivative and the Hessian vanish. The hypothesized positive semidefinite matrix is [1], whereas the asserted norm inequality becomes 0 ≥ 1. This checks the strict numerical contradiction within the hypotheses of the [formal statement](https://github.com/lefttosolve2/open-math-agents/blob/f528e3d83a867b1cbd1e58e8ea7d9f5c73957171/statements/mo-355376.lean). The original discussion had already supplied this counterexample. Codex-assisted source and statement comparison.",
+   "reporter": "zxcipo753",
+   "confirmed_by": [
+    "Alienchisel",
+    "CydeWeys",
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 177184
+  },
+  "oeis-a384149": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://oeis.org/A384149",
+    "https://github.com/lefttosolve2/open-math-agents/issues/178792"
+   ],
+   "reason": "Community review (issue 178792): `statements/oeis-a384149.lean` pins two claims about row n of A384149 (the 2-densely-aggregated composition of σ(n)): 1. the average of the row and its reversal is row n of A237270 (equal lengths, 2·A237270(n,k) = T(n,k) + T(n, reversed k)); 2. Omar Pol's formula T(n,k) = A384226(n,k)·A038712(n) = A384226(n,k)·σ(n)/σ_odd(n). Both are recorded as proved in the entry (https://oeis.org/A384149) before the PR: - for (1): \"%C See the link below for a proof. - Hartmut F. W. Hoft, Jan 11 2026\", with \"%H Hartmut F. W. Hoft, The mean of two symmetric 2-densely-aggregated compositions of n equals the associated part of SRS(n)\" (a384149.pdf). In the oeisdata mirror this link is present from commit 4a824c2 (2026-02-05) on. - for (2): \"%F Proof of formula T(n,k) = A384226(n,k) * A038712(n): Write n = 2^e*m with m odd … For each odd divisor d, the e+1 divisors {d, 2d, …, 2^e d} have consecutive ratios equal to 2, so no multiplicative gap 2 can separate them …\", signed Hriday Rungta, Oct 23 2026. It is present from commit 99446b9 (2026-11-01). The proof PR #162097 was opened 2026-11-30, after both. The %F argument is short and complete as written: each odd-divisor class 2^j·d forms a single chain…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "dchaplinsky"
+   ],
+   "issue": 178792
+  },
+  "oeis-a092484": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/179277"
+   ],
+   "reason": "Community review (issue 179277): `statements/oeis-a092484.lean` pins Kotesovec's conjecture log a(n) ~ √(2n)·(log(2n) − 2) for a(n) = [qⁿ] ∏_{m≥1}(1 + m²qᵐ), written as a sum over sets of distinct parts with weight ∏ m². A complete Lean proof of the same claim was public on the-omega-institute/trureturing (branch `dev`) a month before #48101 (opened 2026-11-29): - `D5/S0/Asymptotics/GeneratingFunctions/KotesovecA092484.lean` defines `a n` as the coefficient of qⁿ in ∏_{k=1}^{n}(1 + k²·Xᵏ) and proves `theorem result : claim`, where `claim` is `Tendsto (fun n = log (a n) / (√(2n)·(log(2n) − 2))) atTop (𝓝 1)`. The proof specializes `KotesovecA022629.all_exponents` with r = 2. - Per the GitHub commits API, both this file and its only dependency `KotesovecA022629.lean` were first committed on 2026-10-28. Neither file contains `sorry`, `admit` or `axiom`. The file header records \"admission_basis: open-problem-resolution … Proved\". The two formulations agree. The coefficient of qⁿ in the truncated product is exactly the pinned sum over distinct-part subsets of {1..n} with weight ∏m². Ratio → 1 is equivalent to `Asymptotics.IsEquivalent`, because √(2n)(log 2n − 2) 0 for n ≥ 4. So the conjecture had already been resolved a…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "dchaplinsky"
+   ],
+   "issue": 179277
+  },
+  "oeis-a265840": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/179284"
+   ],
+   "reason": "Community review (issue 179284): The pinned statement is Kotesovec's asymptotic for the coefficients of ∏_{m≥1}(1 + m^3·qᵐ): `IsEquivalent atTop (fun n = log (a n)) (fun n = 3·√(n/2)·(log(2n) − 2))`, with `a n` the sum over subsets of {1..n} with sum n of ∏ k^3. The file `D5/S0/Asymptotics/GeneratingFunctions/KotesovecA265840.lean` in the-omega-institute/trureturing (branch `dev`) proves the identical limit. Its `a n` is the qⁿ coefficient of ∏_{k=1}^{n}(1 + C(k^3)·Xᵏ), which equals the pinned distinct-part sum. Its `theorem result : claim` asserts `Tendsto (log (a n) / (3·√(n/2)·(log(2n) − 2))) atTop (𝓝 1)`, obtained from the general `KotesovecA022629.all_exponents` (any exponent r ≥ 1). Per the GitHub commits API, both files were first committed on 2026-10-28, and neither contains `sorry`, `admit` or `axiom`. Ratio → 1 is equivalent to `IsEquivalent` here because the comparison function is eventually positive. The r = 3 case of this conjecture was therefore formally proved and public about a month before the PR.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "dchaplinsky"
+   ],
+   "issue": 179284
+  },
+  "oeis-a265841": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/179286"
+   ],
+   "reason": "Community review (issue 179286): The pinned statement is Kotesovec's asymptotic for the coefficients of ∏_{m≥1}(1 + m^4·qᵐ): `IsEquivalent atTop (fun n = log (a n)) (fun n = 4·√(n/2)·(log(2n) − 2))`, with `a n` the sum over subsets of {1..n} with sum n of ∏ k^4. The file `D5/S0/Asymptotics/GeneratingFunctions/KotesovecA265841.lean` in the-omega-institute/trureturing (branch `dev`) proves the identical limit. Its `a n` is the qⁿ coefficient of ∏_{k=1}^{n}(1 + C(k^4)·Xᵏ), which equals the pinned distinct-part sum. Its `theorem result : claim` asserts `Tendsto (log (a n) / (4·√(n/2)·(log(2n) − 2))) atTop (𝓝 1)`, obtained from the general `KotesovecA022629.all_exponents` (any exponent r ≥ 1). Per the GitHub commits API, both files were first committed on 2026-10-28, and neither contains `sorry`, `admit` or `axiom`. Ratio → 1 is equivalent to `IsEquivalent` here because the comparison function is eventually positive. The r = 4 case of this conjecture was therefore formally proved and public about a month before the PR.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "dchaplinsky"
+   ],
+   "issue": 179286
+  },
+  "oeis-a265842": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/179287"
+   ],
+   "reason": "Community review (issue 179287): The pinned statement is Kotesovec's asymptotic for the coefficients of ∏_{m≥1}(1 + m^5·qᵐ): `IsEquivalent atTop (fun n = log (a n)) (fun n = 5·√(n/2)·(log(2n) − 2))`, with `a n` the sum over subsets of {1..n} with sum n of ∏ k^5. The file `D5/S0/Asymptotics/GeneratingFunctions/KotesovecA265842.lean` in the-omega-institute/trureturing (branch `dev`) proves the identical limit. Its `a n` is the qⁿ coefficient of ∏_{k=1}^{n}(1 + C(k^5)·Xᵏ), which equals the pinned distinct-part sum. Its `theorem result : claim` asserts `Tendsto (log (a n) / (5·√(n/2)·(log(2n) − 2))) atTop (𝓝 1)`, obtained from the general `KotesovecA022629.all_exponents` (any exponent r ≥ 1). Per the GitHub commits API, both files were first committed on 2026-10-28, and neither contains `sorry`, `admit` or `axiom`. Ratio → 1 is equivalent to `IsEquivalent` here because the comparison function is eventually positive. The r = 5 case of this conjecture was therefore formally proved and public about a month before the PR.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "dchaplinsky"
+   ],
+   "issue": 179287
+  },
+  "oeis-a386655": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/179305"
+   ],
+   "reason": "Community review (issue 179305): The pinned `main` is Hanna's conjecture that a(n) mod 6 runs through [1, 0, 3, 0, 3, 2] periodically for n ≥ 6, where a(n) is the closed form 2^(n²) + Σ C(n,k)2^{k(k+1)}(2^k − (n−k))^{n−k−1}, which is `closedZ 2 n` in the earlier file. the-omega-institute/trureturing (branch `dev`) proves exactly this. `D5/S3/Combinatorics/HannaLambertW/OeisA386655LambertWEgfModSix.lean` defines `a m := egf 2 m` and `claim := ∀ n, 6 ≤ n → ∃ z : ℤ, (z : ℚ) = a n ∧ z % 6 = ([1, 0, 3, 0, 3, 2]).getD ((n − 6) % 6) 0`, and proves `theorem result : claim`. The family file `OeisA386655LambertWEgfModSix.lean` also proves `egf_closed (q n) : egf q n = closedZ q n`, with `closedZ q n = q^(n·n) + Σ_{kn} C(n,k)·q^{k(k+1)}·(q^k − (n−k))^{n−k−1}`, so both the e.g.f. and the closed-form readings are covered. For n ≥ 6, (n − 6) % 6 = n % 6, which matches the pinned indexing. Per the GitHub commits API these files were first committed on 2026-10-22, and they and their direct imports (TripleIterateShiftModThree, QuarticEGFModFour, ExponentialImplicitParityPeriodThree, NonnestingOneThreeTwoTwo) contain no `sorry`, `admit` or `axiom`. So the conjecture was formally resolved and public more than a month before the PR.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "dchaplinsky"
+   ],
+   "issue": 179305
+  },
+  "oeis-a386656": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/179307"
+   ],
+   "reason": "Community review (issue 179307): The pinned `main` is Hanna's conjecture that a(n) mod 6 runs through [4, 3, 2, 1, 0, 1] periodically for n ≥ 6, where a(n) is the e.g.f. n! [xⁿ] Σ_m (3^m x + W(x))^m/m!, which is literally the earlier file's `egf 3`. the-omega-institute/trureturing (branch `dev`) proves exactly this. `D5/S3/Combinatorics/HannaLambertW/OeisA386656LambertWEgfModSix.lean` defines `a m := egf 3 m` and `claim := ∀ n, 6 ≤ n → ∃ z : ℤ, (z : ℚ) = a n ∧ z % 6 = ([4, 3, 2, 1, 0, 1]).getD ((n − 6) % 6) 0`, and proves `theorem result : claim`. The family file `OeisA386655LambertWEgfModSix.lean` also proves `egf_closed (q n) : egf q n = closedZ q n`, with `closedZ q n = q^(n·n) + Σ_{kn} C(n,k)·q^{k(k+1)}·(q^k − (n−k))^{n−k−1}`, so both the e.g.f. and the closed-form readings are covered. For n ≥ 6, (n − 6) % 6 = n % 6, which matches the pinned indexing. Per the GitHub commits API these files were first committed on 2026-10-22, and they and their direct imports (TripleIterateShiftModThree, QuarticEGFModFour, ExponentialImplicitParityPeriodThree, NonnestingOneThreeTwoTwo) contain no `sorry`, `admit` or `axiom`. So the conjecture was formally resolved and public more than a month before the PR.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "dchaplinsky"
+   ],
+   "issue": 179307
+  },
+  "oeis-a386657": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/179308"
+   ],
+   "reason": "Community review (issue 179308): The pinned `main` is Hanna's conjecture that a(n) mod 6 runs through [1, 2, 3, 2, 3, 4] periodically for n ≥ 6, where a(n) is the closed form 4^(n²) + Σ C(n,k)4^{k(k+1)}(4^k − (n−k))^{n−k−1}, which is `closedZ 4 n` in the earlier file. the-omega-institute/trureturing (branch `dev`) proves exactly this. `D5/S3/Combinatorics/HannaLambertW/OeisA386657LambertWEgfModSix.lean` defines `a m := egf 4 m` and `claim := ∀ n, 6 ≤ n → ∃ z : ℤ, (z : ℚ) = a n ∧ z % 6 = ([1, 2, 3, 2, 3, 4]).getD ((n − 6) % 6) 0`, and proves `theorem result : claim`. The family file `OeisA386655LambertWEgfModSix.lean` also proves `egf_closed (q n) : egf q n = closedZ q n`, with `closedZ q n = q^(n·n) + Σ_{kn} C(n,k)·q^{k(k+1)}·(q^k − (n−k))^{n−k−1}`, so both the e.g.f. and the closed-form readings are covered. For n ≥ 6, (n − 6) % 6 = n % 6, which matches the pinned indexing. Per the GitHub commits API these files were first committed on 2026-10-22, and they and their direct imports (TripleIterateShiftModThree, QuarticEGFModFour, ExponentialImplicitParityPeriodThree, NonnestingOneThreeTwoTwo) contain no `sorry`, `admit` or `axiom`. So the conjecture was formally resolved and public more than a month before the PR.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "dchaplinsky"
+   ],
+   "issue": 179308
+  },
+  "oeis-a343881": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/179340"
+   ],
+   "reason": "Community review (issue 179340): The pinned `main` is Kagey's conjecture T(p,k) = A064549(k) = k·∏_{q|k} q for every k 1 and all sufficiently large primes p. Here T(n,k) is the least m k with k^x·m^y = c^n for some positive c and 0 x, y n. the-omega-institute/trureturing (branch `dev`) has `D5/S3/Arith/Factorization/OeisA343881KageyPowerProducts.lean`, first committed on 2026-10-27 per the GitHub commits API. It defines `Works n k m` exactly as the pinned `IsGood`, and `claim := ∀ k 1, ∃ N, ∀ p prime, N ≤ p → (if h : ∃ m, k m ∧ Works p k m then Nat.find h else 0) = A064549 k`, which equals the pinned `sInf` form (both are 0 on the empty set). It then proves `theorem result : ¬ claim`, with the witness k = 12 (lemma `not_works_seventy_two`: 72 never works for k = 12, although A064549(12) = 72). The file and its import contain no `sorry` or axiom, and the `admit` hits in the import are identifiers like `admittedSurjection…`. So the same refutation was formalized and public about a month before the pending disproof.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "dchaplinsky"
+   ],
+   "issue": 179340
+  },
+  "oeis-a375452": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/179351"
+   ],
+   "reason": "Community review (issue 179351): The pinned `main` is Hanna's parity conjecture for A375452: if A ∈ ℤ[[x]], A(0) = 0, and [xⁿ] x·A′(x)/(1 − n·A(x)) = nⁿ for all n ≥ 1, then for n 1 the coefficient a(n) is odd iff n = 2^k − 2 or 2^k − 1 with k 1. It is encoded via `xDeriv A` (coefficients n·aₙ = X·A′) and a series Q with Q·(1 − nA) = xDeriv A. the-omega-institute/trureturing (branch `dev`) has `D5/S1/Recurrence/Invariants/HannaDiagonalDerivativeParityA375452.lean`, first committed on 2026-10-23 per the GitHub commits API. Its `IsGF A := constantCoeff A = 0 ∧ ∀ n ≥ 1, coeff n (X * derivative A * (1 − C n * A)⁻¹) = n^n` over ℚ is the same condition. It proves `theorem result : claim`, where `claim` says such an A exists and every one has integer coefficients m with `Odd m ↔ ∃ k 1, n = 2^k − 2 ∨ n = 2^k − 1` for all n 1. An integral A as in the pinned hypotheses maps to an `IsGF` series over ℚ, so `main` follows. The file and its import `HannaDiagonalDerivativeParity` contain no `sorry`, `admit` or `axiom`. So the conjecture was formally proved and public over a month before the PR.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "dchaplinsky"
+   ],
+   "issue": 179351
+  },
+  "oeis-a377106": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/179353"
+   ],
+   "reason": "Community review (issue 179353): The pinned `main` is Hanna's conjecture for A377106: for A ∈ ℤ[[x]] with A(0) = 0, [x]A = 1 and A³ = A(x³ + 9x·A³), the coefficient [xⁿ]A is odd iff n is a power of 2. The pinned file quantifies over all n, and n = 0 is trivially consistent because a(0) = 0. the-omega-institute/trureturing (branch `dev`) has `D5/S1/Recurrence/Invariants/HannaA377106ParityReversion.lean`, first committed on 2026-10-23 per the GitHub commits API. It has `IsGF A := constantCoeff A = 0 ∧ coeff 1 A = 1 ∧ A ^ 3 = PowerSeries.subst (X ^ 3 + 9 * X * A ^ 3) A`, the identical functional equation over ℚ, and proves `theorem result : claim`. Here `claim` says such an A exists and every such A has integer coefficients m with `Odd m ↔ ∃ k, n = 2^k` for n ≥ 1. The file also contains the transport lemma `map_solution` for ring maps, which is exactly what passes from the pinned ℤ-series to ℚ. The file and its imports (`CubicFifteenSubstitutionParity`, `HannaPrimeSubstitutionIntegrality`) contain no `sorry`, `admit` or `axiom`. So the conjecture was formally proved and public about five weeks before the PR.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "dchaplinsky"
+   ],
+   "issue": 179353
+  },
+  "oeis-a382316": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/179384"
+   ],
+   "reason": "Community review (issue 179384): The pinned `main` is Hanna's \"Conjecture: there are no negative terms\" for A382316. For A ∈ ℚ[[x]] with A(0) = 0, [x]A = 1 and A·A(x⁶) = A(x²)·A(x⁶) + A(x²)²·A(x³), every coefficient of A is ≥ 0. the-omega-institute/trureturing (branch `dev`) has `D5/S1/Recurrence/Invariants/HannaA382316CoefficientPositivity.lean`, first committed on 2026-11-07 per the GitHub commits API. Its `IsSourceSeries A` is `constantCoeff A = 0 ∧ coeff 1 A = 1 ∧ A = A(x²) + A(x²)²·A(x³)/A(x⁶)`, computed in Laurent series, i.e. the source's equation before clearing the denominator. It proves `theorem result : claim` with `claim := (∃ A, IsSourceSeries A) ∧ ∀ A, IsSourceSeries A → ∀ n ≥ 1, 0 ≤ coeff n A`. A(x⁶) is a nonzero series (its x⁶ coefficient is 1), so multiplying by it turns the Laurent equation into the pinned polynomial-form equation and back. The n = 0 coefficient is 0 in both. The file and its three D5 imports (PowerSeriesNormalizedContraction, UnitReversionSquareParity, AbsoluteReciprocalGeometricParity) contain no `sorry` or `axiom`. So the conjecture was formally proved and public three weeks before the PR.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "dchaplinsky"
+   ],
+   "issue": 179384
+  },
+  "oeis-a281183": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://oeis.org/A281183",
+    "https://doi.org/10.5281/zenodo.23835577;",
+    "https://oeis.org/A281181",
+    "https://github.com/lefttosolve2/open-math-agents/issues/181263"
+   ],
+   "reason": "Community review (issue 181263): `statements/oeis-a281183.lean` states Peter Bala's conjecture (https://oeis.org/A281183): the sequence reduced modulo any positive integer k is eventually periodic with period dividing φ(k)², formalized as `∀ k, 0 k → ∃ N, ∀ n ≥ N, a (n + φ(k)^2) ≡ a n [mod k]`. This is proved in Lien-Hung Su, \"Quadratic Derivations and Uniform Modular Periods for Six Inverse-Function Sequences\", Zenodo, published 2026-10-31 (https://doi.org/10.5281/zenodo.23835577; linked from https://oeis.org/A281181). The manuscript identifies the sequence explicitly (\"A281180(n) = b2,4(n − 1), A281181(n) = b2,1(n), A281183(n) = b2,2(n), A281184(n) = b2,3(n), A281440(n) = b4,1(n)\") and states: \"For each of these source sequences, reduction modulo any positive integer is eventually periodic with a period dividing φ(m)², and a period dividing φ(m)²/2 for m ≥ 3\" (Theorem 3.2 and its corollary for the even-exponent flows; \"The periodicity statements in their OEIS records are instances of Theorem 3.2\"). PR #94273 was opened on 2026-11-29, a month after the publication. Known, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "dchaplinsky"
+   ],
+   "issue": 181263
+  },
+  "oeis-a281184": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://oeis.org/A281184",
+    "https://doi.org/10.5281/zenodo.23835577;",
+    "https://oeis.org/A281181",
+    "https://github.com/lefttosolve2/open-math-agents/issues/181265"
+   ],
+   "reason": "Community review (issue 181265): `statements/oeis-a281184.lean` states Peter Bala's conjecture (https://oeis.org/A281184): the sequence reduced modulo any positive integer k is eventually periodic with period dividing φ(k)², formalized as `∀ k, 0 k → ∃ N, ∀ n ≥ N, a (n + φ(k)^2) ≡ a n [mod k]`. This is proved in Lien-Hung Su, \"Quadratic Derivations and Uniform Modular Periods for Six Inverse-Function Sequences\", Zenodo, published 2026-10-31 (https://doi.org/10.5281/zenodo.23835577; linked from https://oeis.org/A281181). The manuscript identifies the sequence explicitly (\"A281180(n) = b2,4(n − 1), A281181(n) = b2,1(n), A281183(n) = b2,2(n), A281184(n) = b2,3(n), A281440(n) = b4,1(n)\") and states: \"For each of these source sequences, reduction modulo any positive integer is eventually periodic with a period dividing φ(m)², and a period dividing φ(m)²/2 for m ≥ 3\" (Theorem 3.2 and its corollary for the even-exponent flows; \"The periodicity statements in their OEIS records are instances of Theorem 3.2\"). PR #94294 was opened on 2026-11-29, a month after the publication. Known, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "dchaplinsky"
+   ],
+   "issue": 181265
+  },
+  "oeis-a281440": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://oeis.org/A281440",
+    "https://doi.org/10.5281/zenodo.23835577;",
+    "https://oeis.org/A281181",
+    "https://github.com/lefttosolve2/open-math-agents/issues/181267"
+   ],
+   "reason": "Community review (issue 181267): `statements/oeis-a281440.lean` states Peter Bala's conjecture (https://oeis.org/A281440): the sequence reduced modulo any positive integer k is eventually periodic with period dividing φ(k)², formalized as `∀ k, 0 k → ∃ N, ∀ n ≥ N, a (n + φ(k)^2) ≡ a n [mod k]`. This is proved in Lien-Hung Su, \"Quadratic Derivations and Uniform Modular Periods for Six Inverse-Function Sequences\", Zenodo, published 2026-10-31 (https://doi.org/10.5281/zenodo.23835577; linked from https://oeis.org/A281181). The manuscript identifies the sequence explicitly (\"A281180(n) = b2,4(n − 1), A281181(n) = b2,1(n), A281183(n) = b2,2(n), A281184(n) = b2,3(n), A281440(n) = b4,1(n)\") and states: \"For each of these source sequences, reduction modulo any positive integer is eventually periodic with a period dividing φ(m)², and a period dividing φ(m)²/2 for m ≥ 3\" (Theorem 3.2 and its corollary for the even-exponent flows; \"The periodicity statements in their OEIS records are instances of Theorem 3.2\"). PR #106063 was opened on 2026-11-29, a month after the publication. Known, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing.…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "dchaplinsky"
+   ],
+   "issue": 181267
+  },
+  "oeis-a281428": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://oeis.org/A281428",
+    "https://doi.org/10.5281/zenodo.23835577;",
+    "https://oeis.org/A281181",
+    "https://github.com/lefttosolve2/open-math-agents/issues/181269"
+   ],
+   "reason": "Community review (issue 181269): `statements/oeis-a281428.lean`: `∀ N, ¬ 2 ∣ N → ¬ 3 ∣ N → ∃ n0, ∀ n ≥ n0, (N : ℤ) ∣ a n`, Bala's \"Conjectures: 1) If N is not divisible by either 2 or 3 then there exists n_0 such that N divides a(n) for all n = n_0.\" (https://oeis.org/A281428). This is proved in Lien-Hung Su, \"Quadratic Derivations and Uniform Modular Periods for Six Inverse-Function Sequences\", Zenodo, published 2026-10-31 (https://doi.org/10.5281/zenodo.23835577; linked from https://oeis.org/A281181), §4 \"The odd-exponent a = 5 branch and A281428\": \"This is A281428 with the source offset 0. The two precise original modular claims attributed on the OEIS page to Peter Bala are: (i) u(n) is eventually zero modulo every m coprime to 6; ...\" and Theorem 4.1: \"Consequently, for every m ≥ 1, u(n) modulo m is eventually periodic with period dividing φ(m); when (m, 6) = 1, it is eventually zero. In particular both of the above original modular claims are mathematically settled for all the stated quantifiers.\" PR #73354 was opened on 2026-11-29, after the publication. Known, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "dchaplinsky"
+   ],
+   "issue": 181269
+  },
+  "oeis-a317193": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://oeis.org/A317193",
+    "https://github.com/lefttosolve2/open-math-agents/issues/181589"
+   ],
+   "reason": "Community review (issue 181589): `statements/oeis-a317193.lean`: for the greedy queens pair (X, Y), the first differences of 2X − Y are the ternary tribonacci word under a ↦ 1, b ↦ −1, c ↦ 0 — the entry's \"Conjecture: This is an encoded version of the ternary tribonacci word\" for the first differences of A317192 (https://oeis.org/A317193). This follows directly from the main theorem of M. Dekking, J. Shallit, N. J. A. Sloane, \"Queens in exile: non-attacking queens on infinite chess boards\", arXiv:1907.09120 (July 2019; Electronic J. Combin. 27:1 (2020), #P1.52). Theorem 20 states ΔX = Θ(2, 1, 1), ΔY = Θ(3, 3, 2), ΔM = Θ(1, 2, 1), ΔP = Θ(5, 4, 3), where Θ(u, v, w) is the tribonacci word with a, b, c replaced by u, v, w. Hence Δ(2X − Y) = 2ΔX − ΔY = Θ(4−3, 2−3, 2−2) = Θ(1, −1, 0), which is exactly the formalized encoding (equivalently Δ(X − M) with M = Y − X). The paper predates the PR; known, not new. (Companion to the report on oeis-a305394, same paper.) _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "dchaplinsky",
+    "jswiergo"
+   ],
+   "issue": 181589
+  },
+  "mo-470412": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://mathoverflow.net/questions/470412",
+    "https://math.stackexchange.com/a/4911382,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/182416"
+   ],
+   "reason": "Community review (issue 182416): `statements/mo-470412.lean`: for k ≠ 0, a nowhere-vanishing holomorphic a on ℍ with a(gz) = j(g,z)^k a(z) for all g ∈ SL(2,ℤ) exists iff 12 ∣ k — the question at https://mathoverflow.net/questions/470412 (asked 2024-05-02), which carries the note \"NOTE - The question has been solved on MSE.\" The cross-post was answered and accepted on Math StackExchange (https://math.stackexchange.com/a/4911382, posted 2024-05-05, score 5, accepted): \"No, there are no such functions for weights k ≢ 0 mod 12. ... Lemma: f vanishes at z = i with even order and vanishes at z = ρ = e^{2πi/6} to order divisible by three. Proof: This follows because SL_2(ℤ) has elements of projective order 2 and 3 respectively which fix these points ...\"; the converse (Δ^{k/12}) is in the question itself (\"in this case, Δ^{k/12} is suitable\"). The statement header cites this MSE answer. PR #170262 was opened 2026-12-01. Known since 2024, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 182416
+  },
+  "mo-384373": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://mathoverflow.net/questions/384373",
+    "https://github.com/lefttosolve2/open-math-agents/issues/182517"
+   ],
+   "reason": "Community review (issue 182517): `statements/mo-384373.lean` states the existence of a symmetric, positive, injective edge weighting with a furthest-neighbour path shorter than a nearest-neighbour path (`theorem main : ∃ (n : ℕ) (w ...) (p q : Equiv.Perm (Fin (n+1))), ...`), and the accepted result is a *disproof* of that existential — i.e. it proves that with symmetric weights the furthest-neighbour greedy path is never shorter than the nearest-neighbour one, the question at https://mathoverflow.net/questions/384373 (asked 2021-02-19). That is answer 385035 (posted 2021-02-26): \"To answer your question, YES, if the length of an edge is the same in each direction, then starting at a vertex y_1 and picking the next edge of maximum length that visits a new vertex will return a Hamiltonian path that is at least as long as the Hamiltonian path returned by starting at a vertex u_1 picking the next edge of minimum length ...\", with a proof. PR #78702. Known since 2021, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 182517
+  },
+  "oeis-a379857": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://oeis.org/A379857",
+    "https://github.com/lefttosolve2/open-math-agents/issues/182561"
+   ],
+   "reason": "Community review (issue 182561): `statements/oeis-a379857.lean`: [code] with a(n) = number of k for which n is a sum of k distinct positive squares, i.e. Greathouse's \"a(n) (3n)^(1/3) for n 0. I conjecture that a(n) ~ (3n)^(1/3).\" (https://oeis.org/A379857). The asymptotic is an immediate consequence of the paper the entry links: P. T. Bateman, A. J. Hildebrand, G. B. Purdy, \"Sums of distinct squares\", Acta Arith. 67 (1994) 349–380 (http://matwbn.icm.edu.pl/ksiazki/aa/aa67/aa6745.pdf). With P(s) = 1² + … + s² and N(s) the largest integer not a sum of s distinct non-zero squares, their Theorem 1 \"shows among other things that N(s) is asymptotically equal to this lower bound P(s) and gives a fairly precise estimate for the difference R(s) = N(s) − P(s)\" (R(s) = o(P(s))). Hence every n N(s) is a sum of s distinct squares, so a(n) ≥ #{s : N(s) n} − O(1) ~ (3n)^{1/3}, while trivially a(n) ≤ #{s : P(s) ≤ n} ~ (3n)^{1/3}. The upper-bound conjunct is the same elementary count P(s) ≤ n (P(s) s³/3). The statement is a direct corollary of the linked 1994 result; known, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 182561
+  },
+  "oeis-a372385": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://oeis.org/A372385",
+    "https://github.com/lefttosolve2/open-math-agents/issues/182629"
+   ],
+   "reason": "Community review (issue 182629): `statements/oeis-a372385.lean`: `theorem main : ∀ n : ℕ, 1 n → (2*n+1).Prime → (2*n+1) % 4 = 3 → a n = 1` with a(n) = det[Jacobi(i − j, 2n+1)]_{0i,jn} — Chapman's conjecture as recorded in the entry: \"In a 2003 preprint, R. Chapman conjectured that if 2*n + 1 (with n 1) is a prime congruent to 3 modulo 4, then a(n) = 1.\" (https://oeis.org/A372385). This determinant is evaluated in arXiv:2606.22548 (\"A Proof of a Conjecture of Zhi-Wei Sun on a Truncated Legendre-Symbol Determinant\", 2026-06-21), which the statement header cites. With p ≡ 3 (mod 4), n = (p−1)/2 and Chapman's matrix C = (χ(j−i))_{0≤i,j≤n} (det C = 1 by Vsemirnov), the proof of Prop. 2.2 observes \"Deleting rows and columns 0 and n from C leaves the ordered index set {1, . . . , n − 1}, whereas deleting n − 1 and n leaves {0, . . . , n − 2}; since C_ij depends only on j − i, the two submatrices are literally equal\", and then proves \"Step 2: det H = 1. Jacobi's identity for the minors of an inverse states that det A[I, I] = det A · det A^{-1}[I^c, I^c] ... Taking A = C and I = {0, . . . , n − 2} ... det H = det C · det [[0, d], [−d, 0]] = d² = 1.\" H is exactly the matrix [χ(i−j)]_{1≤i,j≤n−1} of A372385 (up to transpositi…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 182629
+  },
+  "mo-344229": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://mathoverflow.net/questions/344229",
+    "https://github.com/lefttosolve2/open-math-agents/issues/182713"
+   ],
+   "reason": "Community review (issue 182713): `statements/mo-344229.lean` states that the function d(v,w) = 1 − 2⟨v,w⟩³ / (|v|²|w|²(|v|²+|w|²)) on any finite set of nonnegative, pairwise linearly independent vectors embeds isometrically into some Euclidean space (`∃ N φ, ∀ i j, ‖φ i - φ j‖ = d (v i) (v j)`), the question at https://mathoverflow.net/questions/344229 (asked 2019-10-20); the accepted result is a disproof. The question's own edit already records the negative answer: \"Edit: As stated above, the question has a negative answer. There exist examples of vectors which violate Schoenbergs criterion of positive definiteness of the Gram matrix ½(d(x_0,x_i)² + d(x_0,x_j)² − d(x_i,x_j)²). Hence I am hoping that the construction below will work somehow: ...\" The formal claim is the version the asker states is false; the refined construction actually being asked about is not addressed. PR #125438. Known since 2019, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 182713
+  },
+  "mo-408196": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://mathoverflow.net/questions/408196",
+    "https://github.com/lefttosolve2/open-math-agents/issues/182954"
+   ],
+   "reason": "Community review (issue 182954): `statements/mo-408196.lean`: for v with i.i.d. N(0, σ²) coordinates and W = vvᵀ, for t 1/(2σ²) the matrix E[exp(tW)] equals c·I with c = 1 + ((1 − 2σ²t)^{−d/2} − 1)/d (and the integrability/positivity side conditions) — the μ = 0 case of https://mathoverflow.net/questions/408196 (asked 2021-11-10), which asks for a closed form of the matrix-valued mgf/cgf of a Wishart matrix. This exact closed form was given the same day (answer 408207, posted 2021-11-10): \"By obvious rescaling, without loss of generality σ = 1. ... However, in the special case μ = 0 (also of interest to you), the result is simple. ... (EWⁿ)_{i,j} = 1(i=j)/d · EXⁿ, where X := Σ Z_k², which has the gamma distribution with parameters d/2, 2. So, M_W(t) = (1 + (1/d)[Ee^{tX} − 1]) I = (1 + (1/d)[(1−2t)^{−d/2} − 1]) I for real t 1/2\". Rescaling t ↦ σ²t gives the formal c. PR #170262. Known since 2021, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "EHRobinson",
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 182954
+  },
+  "oeis-a179072": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://lefttosolve.com/api/problems?q=oeis-a179072",
+    "https://oeis.org/A179072,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/183150"
+   ],
+   "reason": "Community review (issue 183150): **What the platform says the problem is.** `https://lefttosolve.com/api/problems?q=oeis-a179072` (title \"A179072: Chapman's evil determinants II\", difficulty 45) returns the excerpt: Guy says \"Chapman has a number of conjectures which concern the distribution of quadratic residues.\" One is that if 3 p(n) == 3 (mod 4), then a(n) = 0. **The entry records that this was already determined.** OEIS A179072, `%C`, verbatim: COMMENT: For any odd prime p, (p+1)/2-i+(p+1)/2-j == -(i+j-1) (mod p) and hence we have L(-1/p)*|L((i+j)/p)|_{i,j=1,...,(p-1)/2} = |L((i+j-1)/p)|_{i,j=1,...,(p-1)/2}. **Thus the value of a(n) was actually determined in the first reference of R. Chapman.** - _Zhi-Wei Sun_, Aug 21 2013 and the first reference of R. Chapman is, from `%L`, LINK: Robin Chapman, \"Determinants of Legendre symbol matrices\", Acta Arith. 115 (2004), 231-244. So the entry has carried, since 2013, a note by Zhi-Wei Sun that the determinant value is already determined in Chapman's 2004 Acta Arithmetica paper, via the stated Legendre-symbol identity. **The statement is the a(n) = 0 case.** `statements/oeis-a179072.lean` (docstring: `Source: https://oeis.org/A179072, Chapman's evil determinants`); th…",
+   "reporter": "crapimge",
+   "confirmed_by": [
+    "dchaplinsky",
+    "jswiergo"
+   ],
+   "issue": 183150
+  },
+  "oeis-a182142": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/183334"
+   ],
+   "reason": "Community review (issue 183334): **Finding, in detail.** The counterexample has been in the OEIS entry's own b-file since 2019-09-11, though no comment says that it refutes the conjecture. The Lean statement is faithful and the proof is correct. **Pull request.** #63811 (disproof, xor2k, agent codex, model gpt-6.2-sol, merged 2026-11-29 07:30 UTC). **Source.** OEIS A182142 (M. F. Hasler, Apr 14 2012), offset 1: \"Abundance d = sigma(N) - 2*N = A033880(N) of numbers N = A153501(n), i.e., N has d 0 as divisor.\" The comment: \"It is conjectured that only powers of 2 can occur more than once.\" A second comment (Hasler, Sep 11 2019) says the definition refers to A153501, which includes triperfect numbers. Link: \"M. F. Hasler, Table of n, a(n) for n = 1..200, Sep 11 2019\". **Statement.** `statements/oeis-a182142.lean`: [code] `Ab N d` says that N is in A153501 with abundance d. The guard `2 * N sigma N` makes the ℕ subtraction exact. \"Occurs more than once\" means two different N with the same d. Triperfect N (d = N) is included, as in A153501. This is the conjecture. **Proof.** 16 lines. It takes d = 136, M = 9112 = 2³·17·67 and N = 172923592 = 2³·17·137·9281. Multiplicativity of σ gives σ(136) = 270, and `decide` finishe…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 183334
   }
  },
  "checked": {
@@ -13284,6 +13914,58 @@
     "jwiedeman"
    ],
    "issue": 185508
+  },
+  "oeis-a348514": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/184465"
+   ],
+   "reason": "Community review (issue 184465): **Finding, in detail.** High confidence. Karttunen hedged the claim (\"It seems that\"). The witness is larger than every listed term (a(13) = 7239182861878, complete per the entry's extensions). I do not know whether it is the next term. **Pull request.** #172076 (batch with oeis-a348511 and oeis-a349753, chambersmason, agent claude-code, model claude-opus-5-5, opened 2026-12-01 17:59 UTC, merged 2026-12-02 02:06 UTC). The PR says the files are byte-identical to single PR #139418 (opened 2026-11-30 05:39 UTC). The statement was committed by trnorga on 2026-11-29. A reduction (#68815, RoaringRagnar) remains unsolved and is not used. **Source.** OEIS A348514 (Antti Karttunen, Oct 29 2021), \"Numbers k for which A003961(k) = 2k+1, where A003961 shifts the prime factorization of n one step towards larger primes.\" DATA 4, 10, 57, 1054, 2626, 68727, 12371554, 1673018314, 10475647197, 11154517557, 27594844918, 630178495917, 7239182861878 (a(9)–a(13) verified by Eldar and Ehrenstein). Comment: It seems that after 4, all other terms are squarefree. See conjecture in A348511. **Statement.** `statements/oeis-a348514.lean`: [code] `primeShift` is A003961 (exponents kept, each prime replaced by t…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Alienchisel",
+    "jswiergo"
+   ],
+   "issue": 184465
+  },
+  "oeis-a002121": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/187081"
+   ],
+   "reason": "Community review (issue 187081): **Finding, in detail.** The statement captures T. D. Noe's observation exactly: a(303) 0 and a(n) ≥ 0 for every n 303. The proof uses a polynomial certificate and an induction showing 33·a(n) ≤ 32·a(n+1) from n = 720 on. I recomputed every numeric fact it uses and the argument checks out. I found no earlier proof. **Pull request.** #103842 (KoaOkano, merged 2026-12-02 02:29:31 UTC). The statement was added in commit 10506078b1 by Sudharsan Rajendiran (2026-11-29). **Source.** OEIS A002121 (N. J. A. Sloane; entry revised by N. J. A. Sloane, Dec 04 2006). Name: \"a(0) = 1, a(1) = 0, a(2) = -1; for n = 3, a(n) = - a(n-2) + Sum_{ primes p with 3 = p = n} a(n-p).\" Offset 0. The comment line: The last negative term appears to be a(303). - _T. D. Noe_, Dec 05 2006 **Statement.** [code] `tab N` has length N+3, and each appended entry at index m ≥ 3 is -a(m-2) + Σ_{primes 3 ≤ p ≤ m} a(m-p), which is exactly the entry's recurrence. Natural-number subtraction is harmless here because m ≥ 3 and p ≤ m. `a n` reads index n of a table of length n+3, so no default value is ever used. `main` states both halves of the observation: a(303) is negative, and no later term is. **Checks.** I computed a(0..…",
+   "reporter": "dnsll0507",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 187081
+  },
+  "arxiv-2511.01719": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/144560"
+   ],
+   "reason": "Community review (issue 144560): **Source.** Koch and Narayan, \"Maximal bipartite graphs with a unique minimum dominating set\", arXiv:2511.01719v1. \"Conjecture 1. Let G be a bipartite graph without isolated vertices with order n and dominating number γ. Let G have a unique minimum dominating set. If γ ≥ 2 and n ≥ 3γ, then the size of G, s(G), is bounded above by m(n, γ) = 2γ + 2⌈γ/2⌉⌊γ/2⌋ + min{n − 3γ, 2⌈γ/2⌉ − ⌊γ/2⌋ + 1}(2⌈γ/2⌉ + 1) + Σ_{i=1}^{Φ} ((2⌈γ/2⌉ + 1) + ⌈i/2⌉)\", with Φ(n, γ) = max(0, n − 3γ − 2⌈γ/2⌉ − ⌊γ/2⌋ + 1). **Fidelity.** `bound n γ` is m(n, γ) (the sum over `Finset.Icc 1 (…)` is empty exactly when Φ = 0); `HasUniqueMinDominatingSet G γ` says γ is the domination number and exactly one dominating set has that size; bipartite is `G.Colorable 2`. I found no discrepancy. **Independent check of the witness (networkx and exhaustive search, not Lean).** The graph on vertices 0..12 with the 22 edges listed as `E` in the proof is bipartite and has no isolated vertex. Exhaustive search over all vertex subsets: no dominating set of size ≤ 3 exists, and exactly one of size 4, namely {1, 5, 6, 11}. For n = 13, γ = 4: Φ = max(0, 13 − 12 − 4 − 2 + 1) = 0 and m(13, 4) = 8 + 8 + min(1, 3)·5 = 21. The graph has 22 ed…",
+   "reporter": "ricakristian11",
+   "confirmed_by": [
+    "hermitokatt",
+    "jswiergo"
+   ],
+   "issue": 144560
+  },
+  "oeis-a072348": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/183280"
+   ],
+   "reason": "Community review (issue 183280): **Finding, in detail.** High confidence in the counterexample and the statement; no earlier refutation in OEIS or the literature. An earlier GitHub fork PR by another contributor has the same counterexample (see Prior art). **Pull request.** #50520 (disproof, MattGaiser, merged 2026-11-29 02:20 UTC; opened 00:37 UTC). The proof on main is a shortened version credited to LordMike (#112386, merged 2026-12-02 03:07 UTC). The statement came from #15432 (Dugongue, merged 2026-11-28 23:46 UTC). **Source.** OEIS A072348, \"Number of primes whose decimal representation has the form rns where r and s are single digits\" (Reinhard Zumkeller, Jul 17 2002; offset 0, as corrected by Sean A. Irvine, Sep 24 2024). The comment is: a(n) = 16 for all n, a(5) = 16, conjecture: a(n)16 for n5. **Statement.** `statements/oeis-a072348.lean`: [code] - r ranges over 1–9, since a leading 0 is not a decimal representation, and s over 0–9. Distinct (r, s) give distinct numbers. This matches the example for n = 5 (\"151, 157, 251, …, 953\", 16 primes). - The only deviation is at n = 0, where `Nat.digits 10 0 = []` makes the number \"rs\" rather than \"r0s\". The conjecture concerns n 5, so this does not matter. **Proo…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 183280
   }
  }
 }
