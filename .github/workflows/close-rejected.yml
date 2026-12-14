@@ -34,7 +34,7 @@ jobs:
       - name: Read the switch
         id: mode
         run: |
-          git clone -q --depth 1 --filter=blob:none --no-checkout --single-branch --branch main "https://github.com/${{ github.repository }}" sw
+          git clone -q --depth 1 --filter=blob:none --no-checkout --single-branch --branch main --no-tags "https://github.com/${{ github.repository }}" sw
           git -C sw sparse-checkout set --no-cone /.github/close-rejected
           git -C sw checkout -q main
           first=$(grep -v '^\s*\(#\|$\)' sw/.github/close-rejected 2>/dev/null | head -n 1 | tr -d '\r' || true)
@@ -47,14 +47,14 @@ jobs:
       - name: Checkout of main with history (no file contents beyond what is read)
         if: steps.mode.outputs.mode != 'off'
         run: |
-          git clone -q --filter=blob:none --no-checkout --single-branch --branch main "https://github.com/${{ github.repository }}" base
+          git clone -q --filter=blob:none --no-checkout --single-branch --branch main --no-tags "https://github.com/${{ github.repository }}" base
           git -C base sparse-checkout set tools .github
           git -C base checkout -q main
       - name: Merger state (rejected.txt and done.list from the branch merger-state)
         if: steps.mode.outputs.mode != 'off'
         run: |
           git init -q --bare ms.git
-          git -C ms.git fetch -q --depth 1 "https://github.com/${{ github.repository }}" refs/heads/merger-state
+          git -C ms.git fetch -q --no-tags --depth 1 "https://github.com/${{ github.repository }}" refs/heads/merger-state
           mkdir state
           for f in rejected.txt done.list saved; do git -C ms.git show "FETCH_HEAD:$f" > "state/$f"; done
           wc -l state/rejected.txt state/done.list
