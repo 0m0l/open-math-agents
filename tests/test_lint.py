@@ -214,48 +214,31 @@ lint(RF, GOOD_RED.replace("def H1 : Prop :=", "private def Small (k : ℕ) : Pro
 # a step of that reduction needs the reduction merged first
 SPF = f"proofs/{RED}.H2.lean"
 GOOD_STEP = f"import OMAReductions.R_{SAN(RED)}\n\ntheorem OMA.solution : {RNS}.H2 := by\n  intro n\n  rfl\n"
-# Count the original bytes, including CRLF, UTF-8 and comments. The fixture
-# has no exception file until the direct-proof overrides below.
-def sized(src, n):
-    prefix = (src.replace("\n", "\r\n") + "-- explanation ∀ ").encode()
-    return prefix.ljust(n, b" ")
 
 
-def boundary(rel, src, kib):
-    n = kib * 1024
-    for delta in (-1, 0, 1):
-        out = lint(rel, sized(src, n + delta), delta <= 0, name=f"{rel}: {n + delta} bytes")
-        if delta > 0:
-            error, = out["errors"]
-            assert f"file larger than {kib} KiB ({n + 1} bytes, limit {n} bytes" in error
-            assert "CONTRIBUTING.md#file-size" in error
+# Check raw bytes before decoding. A valid prefix must never hide an extra byte.
+def check_size(rel, source, kib):
+    prefix = (source.replace("\n", "\r\n") + "-- ∀ ").encode("utf-8")
+    exact = prefix.ljust(kib * 1024)
+    lint(rel, exact, True, name=f"{rel}: exactly {kib} KiB")
+    lint(rel, exact + b"\xff", False, f"file larger than {kib} KiB", f"{rel}: one byte over {kib} KiB")
 
 
-boundary(SF, GOOD_ST, 512)
-boundary(RF, GOOD_RED, 512)
-for n in (524287, 524288, 524289):
-    lint(PF, sized(GOOD_PROOF, n), True, name=f"proof: former boundary {n}")
-boundary(PF, GOOD_PROOF, 1024)
-lint(PF, sized(GOOD_PROOF, 1048577), False, "Request a per-problem exception")
-lint(PF, sized(GOOD_PROOF, 4194305), False, "Ask maintainers")
-lint(PF, sized(GOOD_PROOF, 1048575) + b"\xff", False, "not UTF-8")
-lint(PF, sized(GOOD_PROOF, 1048576) + b"\xff", False, "file larger than")
+check_size(PF, GOOD_PROOF, 512)
+check_size(SF, GOOD_ST, 512)
+check_size(RF, GOOD_RED, 512)
 limits = test_tools / "large_proofs.txt"
-pid = P["id"]
-limits.write_text(f"{pid} 12\n{pid} 4096 extra\n{pid} -2\n{pid} ²\nother 4096\n")
-lint(PF, sized(GOOD_PROOF, 1048577), False, "file larger than 1024")
-limits.write_text(f"{pid} 2048 # allowed\n{pid} 1024\n")
-boundary(PF, GOOD_PROOF, 2048)
-limits.write_text(f"{pid} 4097\n{RED}.H2 4096\n")
-boundary(PF, GOOD_PROOF, 4096)
+limits.write_text(f"{P['id']} 1024\n{RED}.H2 1024\n")
+check_size(PF, GOOD_PROOF, 1024)
 
 missing_step = lint(SPF, GOOD_STEP, False, "reduction merged first", "step: before its reduction is merged")
 assert missing_step["missingPrerequisite"] == RF
 open(os.path.join(tmp, RF), "w").write(GOOD_RED)
 ready_step = lint(SPF, GOOD_STEP, True, name="step: valid once the reduction is merged")
 assert ready_step["prerequisite"] == RF
-boundary(SPF, GOOD_STEP, 1024)
+check_size(SPF, GOOD_STEP, 512)
 limits.unlink()
+
 STEP_DISPROOF = f"import OMAReductions.R_{SAN(RED)}\n\ntheorem OMA.disproof : ¬ ({RNS}.H2) := by\n  exact?\n"
 lint(SPF, STEP_DISPROOF, False, "not enabled", "step: disproof disabled during rollout")
 (test_tools / "step-disproofs-enabled").touch()

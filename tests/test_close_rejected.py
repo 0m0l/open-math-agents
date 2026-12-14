@@ -62,7 +62,7 @@ class ClassifyTest(unittest.TestCase):
          "lint: H2 is trivially true or false (True, False, x = x, … → True): a reduction must split the target into real lemmas",
          "lint: first line must be: import FormalConjectures.ErdosProblems.1; imports must come first",
          "lint: exactly one sorry is allowed: the body of main (definitions must be complete)"]
-    KEEP = ["", None, "lint: file larger than 512 KiB", "lint (trusted re-check): file larger than 1024 KiB (1048577 bytes)", "filed before its prerequisite `statements/mo-1.lean` statement/reduction was merged; open a new "
+    KEEP = ["", None, "filed before its prerequisite `statements/mo-1.lean` statement/reduction was merged; open a new "
             "pull request once it is on main", "filed before its statement/reduction was merged; open a new pull request once it is on main",
             "timeout: over 30 minutes", "does not compile (exit 124)", "does not compile", "checker produced no verdict (exit 137)",
             "checker produced no verdict: out of memory (over 12G)", "could not read the submitted file",

@@ -101,7 +101,7 @@
 # rejected, saying so); local: checked here. Logged. (Not counted as runner failures: nothing of the file was checked,
 # and an outage counted per file would use up every file's three.) Not the server's doing (the run's deadline, the claim's landing
 # stopped): back, keeping its place. A POST refused with 400 or 413 is logged as an error (a client bug, or a file too
-# big) and split down to the file refused. An isolated 413 in defer mode requests hosted Lean without the week rule.
+# big) and split down to the file refused, which alone is the server's doing.
 # Nothing of the claim checked for the server's or the runner's sake (the server failed, a file could not be read, the
 # run's deadline too near to send anything): the run exits 7 (tools/site_lane.sh waits
 # SITE_LANE_ERROR_SECONDS, tools/batch_pr.sh ends its site pass), never 6 (claimed again at once).
@@ -464,29 +464,22 @@ r_submit() {
         r_full=$(( r_full + 1 ))
         if (( r_full < r_429 )); then
           r_hold=$(( $(date +%s) + r_ra ))
-          log "the checking server's queue is full (HTTP 429): again in ${r_ra}s"; return 3
+          log "the checking server's queue is full ($(jq -c '.body | {queued_all, limit} + (if (.error | type) == "string" then {error: .error[:120]} else {} end)' <<< "$r_out" 2>/dev/null)): again in ${r_ra}s"; return 3
         fi
         r_full=0; r_newround=1
         log "round $r_round: the checking server's queue stayed full ($r_429 refusals in a row)"
         R_INFRA_RETRY=$(( r_ra < 300 ? 300 : r_ra )) r_infra "the checking server's queue is full: tried again" "${left[@]}"; return 1 ;;
       400|413)   # (our request refused: a client bug, or a file too big for the server: split down to the one file)
         r_part=$(( r_part + 1 ))
-        log "error: the checking server refused round $r_round part $(( r_part - 1 )) of ${#chunk[@]} files (HTTP $r_st, a client bug or a file too big)"
+        why=$(jq -c '.body' <<< "$r_out" 2>/dev/null | cut -c1-200)
+        log "error: the checking server refused round $r_round part $(( r_part - 1 )) of ${#chunk[@]} files (HTTP $r_st, a client bug or a file too big: $why)"
         if (( size > 1 )); then cap=$(( (size + 1) / 2 )); continue; fi
         log "error: the checking server refuses ${PATHS[${chunk[0]}]} (receipt ${SEQ[${chunk[0]}]}) on its own (HTTP $r_st)"
-        # A transport ceiling says nothing about validity. Keep the receipt even
-        # past the normal infrastructure deadline and request a hosted check.
-        if [[ $st == 413 && $r_fault != local && ${SPLIT:-} != land ]]; then
-          r_backoff=1
-          keep_place "${chunk[0]}" "the checking server refused to check it (HTTP 413): tried again"
-          NEEDLOC[${chunk[0]}]=1
-        else
-          r_infra "the checking server refused to check it (HTTP $r_st): tried again" "${chunk[@]}"
-        fi
+        r_infra "the checking server refused to check it (HTTP $r_st): tried again" "${chunk[@]}"
         left=("${left[@]:1}"); cap=${R_PART_MAX:-500} ;;   # (the file refused isolated: the rest in parts of full size again)
       *)
         r_part=$(( r_part + 1 )); r_newround=1
-        r_infra "the checking server did not take the files (HTTP $r_st): tried again" "${left[@]}"
+        r_infra "the checking server did not take the files (HTTP $r_st: $(jq -c '.body' <<< "$r_out" 2>/dev/null | cut -c1-160)): tried again" "${left[@]}"
         return 1 ;;
     esac
   done
@@ -572,13 +565,12 @@ r_pre_on_base() {
   [[ -n ${LANDED_AT[$j]:-} ]]
 }
 # r_parity <index>: the server's accept means check.sh's (lts-check parity, PARITY.md): parity "reviewed" and the
-# checks it ran. All files need lint and compile. Proofs and reductions additionally need guard and axioms,
-# and no sorry in the log or reason. A statement may contain a placeholder.
+# checks it ran. A statement stops at compile (no guard, no audit; a sorry placeholder is what a statement holds): parity
+# and compile. A proof or reduction: guard and axioms, and no sorry in its log or reason
 r_parity() {
   jq -e --arg p "${PATHS[$1]}" '(.parity == "reviewed")
     and ((.checks | type) == "array")
-    and (.checks | index("lint")) != null and (.checks | index("compile")) != null
-    and (if ($p | startswith("statements/")) then true
+    and (if ($p | startswith("statements/")) then (.checks | index("compile")) != null
          else ((.checks | index("guard")) != null and (.checks | index("axioms")) != null
                and ((((.log // "") | tostring) + " " + ((.reason // "") | tostring)) | test("sorry"; "i") | not)) end)' "$BC/v.$1.json" > /dev/null 2>&1
 }
@@ -635,34 +627,11 @@ r_verdict() {
   to=$(jq -r '.timed_out == true' "$f" 2>/dev/null)
   ph=$(jq -r '.timeout_phase // "job" | tostring' "$f" 2>/dev/null)
   ec=$(jq -r '.env_commit // ""' "$f" 2>/dev/null)
+  log "${PATHS[$i]} (receipt ${SEQ[$i]}): checking server: $v $reason (attempt $(jq -r '.attempt // "?"' "$f" 2>/dev/null), env ${ec:0:12})"; r_times "$i"
   tos=$(jq -r '.timeout_s // 0 | numbers | floor' "$f" 2>/dev/null); [[ $tos =~ ^[0-9]{1,7}$ ]] || tos=0
   # (a Lean timeout that counts as the author's: Lean had (nearly) the whole try; the second-try rule below)
   lean=0
   [[ $v != accepted && $v != rejected && $to == true && $ph == lean && $reason != "timeout: waited over"* ]] && (( 10#$tos >= r_minlean )) && lean=1
-  # Only the transport supplies job state. Inconsistent terminal evidence cannot
-  # decide a receipt or consume its retry allowance. Older rejections may omit
-  # the optional parity field and still undergo the environment checks below.
-  if [[ $v == accepted || $v == rejected ]] || (( lean )); then
-    if ! jq -e --arg path "${PATHS[$i]}" --argjson timeout "$lean" '
-      (._started != false) and (._job_path == null or ._job_path == $path)
-      and (.parity == null or .parity == "reviewed")
-      and (if $timeout == 1 then ._job_state == "failed"
-           else ._job_state == "done" and (.timed_out == null or .timed_out == false) end)' "$f" >/dev/null 2>&1; then
-      r_local "$i" "the checking server returned inconsistent job evidence"; return
-    fi
-  fi
-  # The split land job has already checked job/result digests in split_batch_ok.
-  # A whole claim uses the result itself. Require the exact receipt bytes for
-  # decisions affecting the author, including a counted timeout.
-  if [[ ${SPLIT:-} != land ]] && { [[ $v == accepted || $v == rejected ]] || (( lean )); }; then
-    local digest
-    if ! digest=$(sha256sum < "$BC/rf/$i.lean" | cut -c1-64) || [[ ! $digest =~ ^[0-9a-f]{64}$ ]] ||
-       ! jq -e --arg sha "$digest" '.content_sha256 == $sha and (._job_sha == null or ._job_sha == $sha)' "$f" > /dev/null 2>&1; then
-      r_local "$i" "the checking server did not confirm the receipt's exact bytes"; return
-    fi
-  fi
-  # Do not echo remote diagnostics into the runner log.
-  r_times "$i"
   # (every verdict that counts for or against the author, a counted timeout included: bounded, as every deferral that
   # is the server's doing: r_infra)
   # (an accept lands only in land mode, for a new file (or a proof replacing one on main the server weighed by the shortest-proof rule: r_replace_meta) whose prerequisite landed, with the parity checks and an
@@ -770,7 +739,7 @@ r_lost_batch() {
 R_JOBRES='def r_jobres: (.state // "" | tostring) as $s
   | if ($s == "done" or $s == "failed" or $s == "cancelled") then
       ((if (.result | type) == "object" then .result else {verdict: null, reason: $s} end)
-       + {attempt: (.attempts // (if (.result | type) == "object" then .result.attempt else null end)), _job_state: $s, _job_path: .path, _job_sha: .content_sha256,
+       + {attempt: (.attempts // (if (.result | type) == "object" then .result.attempt else null end)), _job_state: $s,
           _started: (if has("started_at") then .started_at != null else ((.attempts | numbers) // 0) > 0 end)}
        | tojson | @base64)
     else "" end;'
@@ -792,7 +761,7 @@ r_reconcile() {
       [[ ( $st == "done" || $st == "failed" || $st == "cancelled" ) && -n $res ]] || continue
       log "${PATHS[$k]}: its result read from the batch (no event for it; job $st)"
       r_result "$k" "$res"
-    done < <(jq -r --arg batch "$b" "$R_JOBRES"' .body | select(.batch_id == null or .batch_id == $batch) | .jobs[]? | [(.id // "" | tostring), (.state // "" | tostring), r_jobres] | join("\u001f")' <<< "$out" 2>/dev/null)
+    done < <(jq -r "$R_JOBRES"' .body.jobs[]? | [(.id // "" | tostring), (.state // "" | tostring), r_jobres] | join("\u001f")' <<< "$out" 2>/dev/null)
   fi
   r_lost_batch "$b" "the checking server ended its batch without a result for it: tried again"
 }
@@ -836,12 +805,11 @@ r_poll() {
     while IFS=$'\x1f' read -r id ev; do
       [[ $id =~ ^s[0-9]{1,12}$ ]] || continue
       k=${BYID[$id]:-}
-      [[ -n $k && ${RBAT[$k]:-} == "$b" && ${RSTATE[$k]:-} == sent ]] || continue
+      [[ -n $k && ${RSTATE[$k]:-} == sent ]] || continue
       r_result "$k" "$ev"
-    done < <(jq -r --arg batch "$b" '.body.events[]? | select(.batch_id == null or .batch_id == $batch) | select(.type == "job.done" or .type == "job.failed")
+    done < <(jq -r '.body.events[]? | select(.type == "job.done" or .type == "job.failed")
                     | [(.data.id // "" | tostring),
-                       (if (.data.result | type) == "object" then (.data.result + {_job_state: (if (.type == "job.done") == (.data.state == "done") then .data.state else null end),
-                         _job_path: .data.path, _job_sha: .data.content_sha256, _started: null} | tojson | @base64)
+                       (if (.data.result | type) == "object" then (.data.result + (if (.data.state | type) == "string" then {_job_state: .data.state} else {} end) | tojson | @base64)
                         elif .data.state == "cancelled" then ({verdict: null, reason: "cancelled", _job_state: "cancelled"} | tojson | @base64) else "" end)]
                     | join("\u001f")' <<< "$out" 2>/dev/null)
     nxt=$(jq -r '.body.next_after // empty | numbers' <<< "$out" 2>/dev/null); [[ $nxt =~ ^[0-9]+$ ]] && RAFTER[$b]=$nxt

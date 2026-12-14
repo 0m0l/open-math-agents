@@ -218,25 +218,6 @@ class CheckTest(unittest.TestCase):
             data["_src"] = (work / "compiled.src").read_text(encoding="utf-8")
             return data
 
-    def test_proof_size_before_batch_setup(self):
-        path = self.root / self.proof
-        original = path.read_bytes()
-        self.addCleanup(path.write_bytes, original)
-        for size in (1048576, 1048577):
-            path.write_bytes((original + b"-- ").ljust(size))
-            with tempfile.TemporaryDirectory() as tmp:
-                output = Path(tmp) / "lint.json"
-                result = subprocess.run(
-                    ["bash", "tools/check.sh", self.proof, str(output), "--batch-lint-only"],
-                    cwd=self.root, capture_output=True, timeout=20,
-                )
-                data = json.loads(output.read_text())
-                self.assertEqual(result.returncode, int(size > 1048576))
-                self.assertEqual(data["ok"], size == 1048576)
-                if size > 1048576:
-                    self.assertEqual(data["verdict"], "rejected")
-                    self.assertIn("lint: file larger than 1024 KiB (1048577 bytes", data["reason"])
-
     def test_lint_failure_skips_batch_project_setup(self):
         with tempfile.TemporaryDirectory() as tmp:
             scratch = Path(tmp)

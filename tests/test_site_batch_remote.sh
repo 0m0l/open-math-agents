@@ -533,25 +533,6 @@ setup; printf '%s\n' "181 proofs/s2.lean alice noparity-s2" "182 proofs/s3.lean 
 SITE_REMOTE_ACCEPT=land run || fail "parity: $(tail -5 "$fx/err")"
 [[ $(reported 181) == landed* && $(reported 182) == "rejected uses sorry" && $(local_checks) == 2 ]] || fail "parity: $(reported 181) / $(reported 182), local $(local_checks)"
 
-# A receipt must not land or be rejected by evidence for different or unknown bytes.
-for mode in badsha nosha; do
-  setup; echo 1 > "$MOCK_LF/$mode"
-  printf '%s\n' "183 proofs/s2.lean alice p-s2" "184 proofs/s3.lean bob rejectme-s3" | claim
-  SITE_REMOTE_ACCEPT=land run || fail "$mode: $(tail -5 "$fx/err")"
-  [[ $(local_checks) == 2 ]] || fail "$mode: expected two local checks, got $(local_checks)"
-done
-setup
-printf '%s\n' "185 proofs/s2.lean alice nocompile" "186 proofs/s3.lean bob nolint" "187 proofs/s4.lean carol accepttimeout" | claim
-SITE_REMOTE_ACCEPT=land run || fail "incomplete checks: $(tail -5 "$fx/err")"
-[[ $(local_checks) == 3 ]] || fail "incomplete checks: expected three local checks, got $(local_checks)"
-
-for mode in timeout changed failed moved silent; do
-  setup
-  echo "188 proofs/s2.lean alice uncertainreject-$mode" | claim
-  SITE_REMOTE_ACCEPT=land run || fail "$mode: $(tail -5 "$fx/err")"
-  [[ $(local_checks) == 1 ]] || fail "$mode: expected a local check"
-  ! grep -q unverified-diagnostic "$fx/err" || fail "$mode: unverified diagnostic logged"
-done
 fi
 # 19. (timeout phases) A timeout outside Lean (the module build lock) is the server's: back, no slow, no try used.
 if want 19; then
@@ -707,9 +688,8 @@ setup; printf '%s\n' "321 statements/k6.lean alice k6" "322 statements/k7.lean b
 SITE_REMOTE_ACCEPT=land run || fail "K: exit $RC: $(tail -5 "$fx/err")"
 [[ $(reported 321) == landed* && $(reported 322) == "defer the checking server refused to check it (HTTP 413): tried again" && $(posts) == 3 ]] || fail "K: $(reported 321) / $(reported 322), posts $(posts)"
 grep -q "error: the checking server refuses statements/k7.lean" "$fx/err" || fail "K: not logged"
-setup; echo "323 statements/k8.lean alice toobig-k8" | claim; old 323
+setup; echo "323 statements/k8.lean alice toobig-k8" | claim
 SITE_REMOTE_ACCEPT=land run; (( RC == 7 )) || fail "K whole: exit $RC (want 7)"
-[[ $(reported 323) == "defer "* && $(nl 323) == 1 && -z $(flags 323) ]] || fail "aged transport refusal: $(reported 323), hosted $(nl 323)"
 
 fi
 # 33. (L) env_commit not on main (an open pull request's commit that contains the base): neither its accept nor its

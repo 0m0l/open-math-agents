@@ -752,28 +752,18 @@ if [ "$VERDICT" = "accepted" ]; then
   mkdir -p "base/$(dirname "$FPATH")"
   if [ "$MODE" = replace ]; then
     # Shortest-proof rule, re-checked here with trusted code: the proof on main right now against the checked one.
-    [[ $lint_main =~ ^[0-9a-f]{40}$ ]] || exit 1
-    if ! git -C base show "$lint_main:$FPATH" > old.lean 2>/dev/null; then
-      old_blob=$(git -C base rev-parse --verify "$lint_main:$FPATH")
-      gh_checked_file "$lint_main" "$FPATH" "$old_blob" old.lean || exit 1
+    if [ "$GITREF" = 1 ] && git -C base show "$(cat mergebase.txt):$FPATH" > old.lean 2>/dev/null; then :; else
+      gh api "repos/$REPO/contents/$FPATH?ref=main" --jq .content | base64 -d > old.lean
     fi
-    [[ -s old.lean ]] || exit 1
   fi
-  if [ "$GITREF" != 1 ] || ! git -C base show "$HEAD_SHA:$FPATH" > checked.lean 2>/dev/null; then
-    if [ "$GITREF" = 1 ]; then
-      checked_blob=$(git -C base rev-parse --verify "$HEAD_SHA:$FPATH")
-    else
-      checked_blob=$(jq -er '.[0].sha' files.json)
-    fi
-    gh_checked_file "$HEAD_SHA" "$FPATH" "$checked_blob" checked.lean || exit 1
+  if [ "$GITREF" = 1 ] && git -C base show "$HEAD_SHA:$FPATH" > checked.lean 2>/dev/null; then
+    cp checked.lean "base/$FPATH"
+  else
+    gh api "repos/$REPO/contents/$FPATH?ref=$HEAD_SHA" --jq .content | base64 -d > "base/$FPATH"
   fi
-  [[ -s checked.lean ]] || exit 1
-  cp checked.lean "base/$FPATH"
   if [ "$MODE" = replace ]; then
     read -r RES NEWLEN OLDLEN < <(python3 -I base/tools/prooflen.py old.lean "base/$FPATH")
-    if [ "$RES" = oversize ]; then
-      VERDICT=rejected; REASON="Replacement has $NEWLEN bytes, above the $OLDLEN byte proof ceiling. Ask maintainers about options. See CONTRIBUTING.md#file-size."
-    elif [ "$RES" != shorter ]; then
+    if [ "$RES" != shorter ]; then
       VERDICT=rejected; REASON="already proved: \`$FPATH\` is on main; a new proof replaces it only if it is at least 5% and 20 characters shorter, comments and spaces not counted (yours: $NEWLEN, current: $OLDLEN)"
     fi
   fi

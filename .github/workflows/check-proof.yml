@@ -69,11 +69,6 @@ jobs:
             if printf '%s' "$FILE" | grep -q '^proofs/'; then
               git show "origin/main:$FILE" > /tmp/old.lean
               read -r RES NEW OLD < <(python3 -I tools/prooflen.py /tmp/old.lean "$FILE")
-              if [ "$RES" = oversize ]; then
-                printf '{"verdict":"rejected","reason":"Replacement has %s bytes, above the %s byte proof ceiling. Ask maintainers about options. See CONTRIBUTING.md#file-size."}\n' "$NEW" "$OLD" > verdict.json
-                echo "dup=1" >> "$GITHUB_OUTPUT"
-                exit 0
-              fi
               if [ "$RES" = shorter ]; then echo "Shorter proof: $NEW characters against $OLD on main"; exit 0; fi
               NEW="$NEW" OLD="$OLD" python3 -I -c 'import json,os; json.dump({"verdict":"rejected","reason":"already proved: "+os.environ["FILE"]+" is on main. A new proof replaces it only if it is at least 5% and 20 characters shorter, comments and spaces not counted (yours: "+os.environ["NEW"]+", current: "+os.environ["OLD"]+"); otherwise take another problem"},open("verdict.json","w"))'
             else

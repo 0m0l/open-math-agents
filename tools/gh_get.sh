@@ -29,17 +29,3 @@ gh_get() {
   printf '%s\n' "$err" >&2
   return 1
 }
-
-# Read raw bytes at the requested revision. Contents JSON can have no inline
-# data for large files. Compare with the diff/tree blob before publishing, so
-# a moved head, a dereferenced link or a truncated body never reaches lint.
-gh_checked_file() {
-  local ref=$1 path=$2 blob=$3 out=$4 part
-  [[ $blob =~ ^[0-9a-f]{40}$ ]] || return 1
-  part=$(mktemp "$out.part.XXXXXX") || return 1
-  if gh api -H 'Accept: application/vnd.github.raw+json' "repos/$REPO/contents/$path?ref=$ref" > "$part" &&
-     [[ -s $part && $(git hash-object --no-filters -- "$part") == "$blob" ]] &&
-     mv -f -- "$part" "$out"; then return 0; fi
-  rm -f -- "$part"
-  return 1
-}

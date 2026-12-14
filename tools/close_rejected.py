@@ -164,10 +164,9 @@ MAIN_DEPENDENT = ("has no lean statement yet", "a step needs its reduction merge
                   "unknown problem or step id", "does not declare h", "is not a problem waiting for a statement",
                   "step disproof submissions are not enabled", "wait for", "filed before", "filed early",
                   "prerequisite", "held", "flagged", "review")
-# Size depends on the current policy and per-problem exceptions. Keep old size rejections open for re-check.
 # Lint errors about the file's own text (tools/lint.py): the file is wrong whatever main holds.
 INTRINSIC_LINT = (
-    "unterminated", "file is not utf-8", "no double-quote characters", "nul byte", "forbidden: ",
+    "unterminated", "file larger than", "file is not utf-8", "no double-quote characters", "nul byte", "forbidden: ",
     "attribute @[", "set_option ", "a statement imports mathlib only", "first line must be: ",
     "only mathlib imports may follow", "imports must come first", "the file must not use the upstream declaration",
     "this problem asks for an explicit asymptotic formula", "this problem asks for a value: ",

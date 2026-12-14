@@ -11,7 +11,6 @@ if [ -e base/tools/merger.v3 ] && [ -z "${MERGER_V3:-}" ]; then exit 0; fi   # t
 LANES=${LANES:-3}
 # flagged statements (content/open_review.json "flagged" on main, no proof on main yet): their proofs are left open
 source "$(dirname "${BASH_SOURCE[0]}")/flagged_hold.sh" || exit 1
-source "$(dirname "${BASH_SOURCE[0]}")/gh_get.sh" || exit 1
 gh api --paginate "repos/$REPO/issues?state=open&labels=needs-human-review&per_page=100&sort=created&direction=asc" \
   --jq '.[] | select(.pull_request) | .number' > all.txt || true
 # shared API budget: stop before it runs low (the verdicts of new proofs come first)
@@ -65,15 +64,12 @@ lane() {  # $1 = lane number; works in lane_$1/ with its own base/ checkout and 
     gh pr edit "$PR" --repo "$REPO" --remove-label needs-human-review >/dev/null 2>&1; echo "#$PR: latest check rejected, label removed"; continue
   fi
   [ "$V" = accepted ] || { echo "#$PR: check verdict is $V"; continue; }
-  BLOB=$(jq -er '.[0].sha' files.json) || continue
-  # Above 1 MB the Contents API supports only object metadata or raw bytes.
-  if gh api -H 'Accept: application/vnd.github.object+json' "repos/$REPO/contents/$FPATH?ref=main" > incumbent.json 2> incumbent.err; then
-    OLD_BLOB=$(jq -er --arg p "$FPATH" 'select(.type == "file" and .path == $p) | .sha' incumbent.json) || continue
+  if gh api -H 'Accept: application/vnd.github.raw+json' "repos/$REPO/contents/$FPATH?ref=main" > incumbent.lean 2> incumbent.err; then
     if [[ "$FPATH" == proofs/* ]]; then
       # A proof filed as an addition can qualify as a replacement after another proof lands.
       # Leave eligible or unreadable proofs open for the normal shortest-proof review.
-      gh_checked_file main "$FPATH" "$OLD_BLOB" incumbent.lean || continue
-      gh_checked_file "$SHA" "$FPATH" "$BLOB" submitted.lean || continue
+      gh api -H 'Accept: application/vnd.github.raw+json' "repos/$REPO/contents/$FPATH?ref=$SHA" > submitted.lean || continue
+      [[ -s incumbent.lean && -s submitted.lean ]] || continue
       LENGTHS=$(python3 -I base/tools/prooflen.py incumbent.lean submitted.lean) || continue
       case "$LENGTHS" in
         "not_shorter "*) ;;
@@ -92,7 +88,7 @@ lane() {  # $1 = lane number; works in lane_$1/ with its own base/ checkout and 
   fi
   # the linter from main, on the exact file of the checked commit
   mkdir -p "base/$(dirname "$FPATH")"
-  gh_checked_file "$SHA" "$FPATH" "$BLOB" "base/$FPATH" || continue
+  gh api "repos/$REPO/contents/$FPATH?ref=$SHA" --jq .content | base64 -d > "base/$FPATH" || continue
   if ! (cd base && python3 -I tools/lint.py "$FPATH" data/catalog.json > "${RELINT:-/tmp/relint.json}"); then
     echo "#$PR: trusted lint refused: $(jq -c .errors "${RELINT:-/tmp/relint.json}")"; rm -f "base/$FPATH"; continue
   fi

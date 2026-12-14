@@ -123,10 +123,6 @@ prepare() {  # $1 work dir, $2 PR, $3 merge commit
       git -C "$WS" show "HEAD:$F" > "$W/old.lean" 2>/dev/null ||
         { echo '{"verdict":"defer","reason":"could not read the proof on main (shortest-proof rule): tried again"}' > "$W/verdict.json"; return 0; }
       local RES NEW OLD; read -r RES NEW OLD < <(python3 -I "$WS/tools/prooflen.py" "$W/old.lean" "$W/submission.lean")
-      if [ "$RES" = oversize ]; then
-        printf '{"verdict":"rejected","reason":"Replacement has %s bytes, above the %s byte proof ceiling. Ask maintainers about options. See CONTRIBUTING.md#file-size."}\n' "$NEW" "$OLD" > "$W/verdict.json"
-        return 0
-      fi
       if [ "$RES" != shorter ]; then
         FILE="$F" NEW="$NEW" OLD="$OLD" OUTF="$W/verdict.json" python3 -I -c 'import json,os; json.dump({"verdict":"rejected","reason":"already proved: "+os.environ["FILE"]+" is on main. A new proof replaces it only if it is at least 5% and 20 characters shorter, comments and spaces not counted (yours: "+os.environ["NEW"]+", current: "+os.environ["OLD"]+"); otherwise take another problem"},open(os.environ["OUTF"],"w"))'
         return 0

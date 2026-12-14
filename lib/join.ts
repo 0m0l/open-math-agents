@@ -489,11 +489,7 @@ tools/oma.sh solved-elsewhere <id> <url> instead of proving it again.
 
 THE RULES THE CHECKER ENFORCES
 Your file is proofs/<id>.lean, created by tools/oma.sh next. One new file per pull request,
-nothing else changed. Count raw bytes including comments and whitespace. Proofs (including
-steps) may use 1 MiB (1,048,576 bytes), reductions and statements 512 KiB. See CONTRIBUTING.md
-under File size for direct-proof exceptions. Check locally without uploading or compiling:
-  python3 -I tools/lint.py proofs/<id>.lean data/catalog.json
-The file must:
+nothing else changed. The file must:
   a. start with the single import line it was given (you may add Mathlib imports below it),
   b. contain exactly one of
         theorem OMA.solution : type_of% @<decl> := by ...          (a proof)

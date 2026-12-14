@@ -63,18 +63,6 @@ class ProofLenTest(unittest.TestCase):
                                               capture_output=True, text=True, check=True).stdout.split()
             self.assertEqual(run(old, new), ["shorter", "9", "142"])
             self.assertEqual(run(old, same)[0], "not_shorter")
-            new.write_bytes(b"by\r\nsimp [h]\r-- ".ljust(4194304))
-            self.assertEqual(run(old, new), ["shorter", "9", "142"])
-            with new.open("ab") as f:
-                f.write(b"x")
-            self.assertEqual(run(old, new), ["oversize", "4194305", "4194304"])
-            old.write_bytes(b"-- ".ljust(524288))
-            with subprocess.Popen(["cat", old], stdout=subprocess.PIPE) as producer:
-                result = subprocess.run([sys.executable, "-I", str(ROOT / "tools/prooflen.py"), "/dev/stdin", new],
-                                        stdin=producer.stdout, capture_output=True, check=True)
-                producer.stdout.close()
-                self.assertEqual(producer.wait(timeout=5), 0)
-                self.assertEqual(result.stdout.split()[0], b"oversize")
 
 
 if __name__ == "__main__":

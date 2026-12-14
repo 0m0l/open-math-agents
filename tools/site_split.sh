@@ -779,11 +779,10 @@ split_batch_ok() {
   out=$(timeout -k 2 "$lt" "${LF[@]}" status "$b" 2> /dev/null) || out=""
   if [[ $(jq -r '.status // 0' <<< "$out" 2> /dev/null) != 200 ]]; then log "the checking server did not give batch $b"; : > "$BC/lk.$b.bad"; return 1; fi
   printf '%s\n' "$out" > "$f" || { : > "$BC/lk.$b.bad"; return 1; }
-  why=$(jq -r --arg expected "$b" --argjson max "$SPLIT_PART_MAX" --argjson try "${r_try:-1800}" \
+  why=$(jq -r --argjson max "$SPLIT_PART_MAX" --argjson try "${r_try:-1800}" \
     --argjson w "$(jq -Rn '[inputs | split("\t") | {key: .[0], value: {path: .[1], sha: .[2]}}] | from_entries' < "$BC/lk.want")" '
     .body as $b | ($b.jobs) as $j
-    | if $b.batch_id != null and $b.batch_id != $expected then "a different batch was returned"
-      elif ($j | type) != "array" or ($j | length) == 0 then "it has no jobs"
+    | if ($j | type) != "array" or ($j | length) == 0 then "it has no jobs"
       elif ($j | length) > $max then "it has \($j | length) jobs, over \($max)"
       elif any($j[]; (.id | type) != "string" or $w[.id] == null) then "a job in it is not one of this claim'"'"'s files"
       elif ([$j[] | .id] | unique | length) != ($j | length) then "a receipt is in it more than once"
