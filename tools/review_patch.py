@@ -40,8 +40,8 @@ def pinned(repo, number, head, path, metadata):
     return entry
 
 
-def projected(repo, number, head, metadata):
-    """Only one added file, corroborated by the immutable commit's tree and Git hash."""
+def addition(metadata):
+    """Extract one complete addition. This alone never authorizes a file read."""
     pr = metadata["data"]["repository"]["pullRequest"]
     files = pr["files"]
     if (type(pr["changedFiles"]) is not int or pr["changedFiles"] != 1
@@ -50,9 +50,35 @@ def projected(repo, number, head, metadata):
             or not isinstance(files["nodes"], list) or len(files["nodes"]) != 1):
         return None
     row = files["nodes"][0]
-    entry = pinned(repo, number, head, row["path"], metadata)
-    if (not entry or row["changeType"] != "ADDED" or type(row["deletions"]) is not int
+    if (row["changeType"] != "ADDED" or type(row["deletions"]) is not int
             or row["deletions"] != 0 or type(row["additions"]) is not int or not 1 <= row["additions"] <= 4096):
+        return None
+    return row
+
+
+def addition_key(repo, number, head, metadata):
+    """Match both live PR reads before using a path missing from the verdict."""
+    project = metadata["data"]["repository"]
+    pr = project["pullRequest"]
+    if ("errors" in metadata and metadata["errors"] != [] or project["nameWithOwner"] != repo
+            or pr["url"] != f"https://github.com/{repo}/pull/{number}"
+            or type(pr["number"]) is not int or pr["number"] != int(number)
+            or pr["headRefOid"] != head or head == "0" * 40
+            or pr["state"] != "OPEN" or pr["isDraft"] is not False or pr["baseRefName"] != "main"):
+        return None
+    row = addition(metadata)
+    if row and re.fullmatch(r"proofs/[A-Za-z0-9_][A-Za-z0-9_.-]{0,239}\.lean", row["path"]):
+        return f'{row["path"]} {row["additions"]}'
+    return None
+
+
+def projected(repo, number, head, metadata):
+    """Only one added file, corroborated by the immutable commit's tree and Git hash."""
+    row = addition(metadata)
+    if not row:
+        return None
+    entry = pinned(repo, number, head, row["path"], metadata)
+    if not entry:
         return None
     blob = entry["object"]
     if (blob["isBinary"] is not False or blob["isTruncated"] is not False
@@ -101,8 +127,63 @@ def recover(repo, number, head, path, metadata, files):
     return body if oid == entry["oid"] else None
 
 
+def pending_hint(database, repo, number, head):
+    """Offer one safe path, never a verdict or an input to the checker."""
+    import sqlite3
+    from contextlib import closing
+    from pathlib import Path
+
+    if not re.fullmatch(r"[1-9][0-9]{0,8}", number) or not re.fullmatch(r"[a-f0-9]{40}", head):
+        return None
+    path = Path(database)
+    if path.is_symlink() or not path.is_file():
+        return None
+    try:
+        with closing(sqlite3.connect(path.absolute().as_uri() + "?mode=ro", uri=True, timeout=0)) as db:
+            db.execute("PRAGMA trusted_schema=OFF")
+            found = db.execute("""
+                SELECT l.body, f.problem, f.kind FROM live l
+                JOIN meta m ON m.name='repo' AND m.value=?
+                LEFT JOIN file_titles f ON f.pr=l.pr AND f.head=?
+                WHERE l.pr=? AND length(l.body) <= 8192
+            """, (repo, head, int(number))).fetchone()
+    except sqlite3.Error:
+        return None
+    if not found:
+        return None
+    body, problem, kind = found
+    row = json.loads(body, object_pairs_hook=unique)
+    if type(row["number"]) is not int or row["number"] != int(number) or row["head"] != head:
+        return None
+    if problem is None:
+        # The publisher skips file lookups for canonical titles.
+        title = re.fullmatch(r"(proof|disproof|step|reduction|reduce|statement|formalize) *: *(.+)",
+                             row["title"], re.I | re.ASCII)
+        if not title:
+            return None
+        kind, problem = title[1].lower(), title[2]
+    folder = {"proof": "proofs", "disproof": "proofs", "step": "proofs",
+              "reduction": "reductions", "reduce": "reductions",
+              "statement": "statements", "formalize": "statements"}.get(kind)
+    if folder and re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,199}", problem):
+        return f"{folder}/{problem}.lean"
+    return None
+
+
 def main():
     try:
+        if sys.argv[1] == "--hint":
+            hint = pending_hint(*sys.argv[2:])
+            if not hint:
+                return 1
+            print(hint)
+            return 0
+        if sys.argv[1] == "--addition-key" and len(sys.argv) == 5:
+            key = addition_key(*sys.argv[2:], bounded_json(sys.stdin.buffer))
+            if not key:
+                return 1
+            print(key)
+            return 0
         if sys.argv[1] == "--projection":
             path, body = projected(*sys.argv[2:5], bounded_json(sys.stdin.buffer))
             if len(sys.argv) == 5:
