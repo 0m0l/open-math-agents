@@ -1394,6 +1394,191 @@ theorem prime_power_flat_run (hu : 0 < u)
     have : 0 < (d y).val := hpos
     omega
 
+/-- An addition run from a flat lane has length at most `6`: the slope grows by `T` per
+addition and stays below `6T+1`.  Together with `div_run_pow_two` this bounds the trailing
+division run before a reset by `log₂(6T)`, and it says that the smoothness family of
+`add_run_smooth` has at most `6` members. -/
+theorem add_run_le_six (hT : 0 < T)
+    (hper : ∀ n, d (n+T) = d n)
+    (haff : ∀ n, sequence R u (N+n+T) = sequence R u (N+n) + (d n).val)
+    {x0 k : ℕ} (hflat : (d x0).val = 0)
+    (hadd : ∀ j, j < k → ∀ i, (sequence R u (N+(x0+j)+i*T)).gcd (N+(x0+j)+i*T+2) = 1) :
+    k ≤ 6 := by
+  have hB : ∀ j, j ≤ k → (d (x0+j)).val = j * T := by
+    intro j
+    induction j with
+    | zero =>
+      intro _
+      have e : x0 + 0 = x0 := by ring
+      rw [e, Nat.zero_mul]; exact hflat
+    | succ j ih =>
+      intro hj
+      obtain ⟨hB', _⟩ := lane_add (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hper haff
+        (x := x0+j) (hadd j (by omega))
+      have e : x0 + (j+1) = (x0 + j) + 1 := by ring
+      rw [e, hB', ih (by omega)]; ring
+  have hkT : (d (x0+k)).val = k * T := hB k le_rfl
+  have hlt : (d (x0+k)).val < 6 * T + 1 := (d (x0+k)).isLt
+  have hle : k * T ≤ 6 * T := by
+    have h1 : k * T < 6 * T + 1 := by rw [← hkT]; exact hlt
+    omega
+  exact Nat.le_of_mul_le_mul_right hle hT
+
+/-- A division run from a lane of positive slope has length at most `log₂` of the slope: after
+`k` divisions the slope is divided by at least `2^k` and stays positive. -/
+theorem div_run_pow_two (hper : ∀ n, d (n+T) = d n)
+    (haff : ∀ n, sequence R u (N+n+T) = sequence R u (N+n) + (d n).val)
+    {x0 k : ℕ} (hpos : 0 < (d x0).val)
+    (hdiv : ∀ j, j < k → ∃ g, 2 ≤ g ∧
+      ∀ i, (sequence R u (N+(x0+j)+i*T)).gcd (N+(x0+j)+i*T+2) = g) :
+    2 ^ k ≤ (d x0).val ∧ 0 < (d (x0+k)).val := by
+  have hB : ∀ j, j ≤ k → 0 < (d (x0+j)).val ∧
+      2 ^ j * (d (x0+j)).val ≤ (d x0).val := by
+    intro j
+    induction j with
+    | zero =>
+      intro _
+      have e : x0 + 0 = x0 := by ring
+      rw [e]
+      exact ⟨hpos, by simp⟩
+    | succ j ih =>
+      intro hj
+      obtain ⟨hb0, hb1⟩ := ih (by omega)
+      obtain ⟨g, hg2, hg⟩ := hdiv j (by omega)
+      obtain ⟨_, hB'⟩ := lane_div_step (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hper haff (x := x0+j) hg2 hg
+      have e : x0 + (j+1) = (x0 + j) + 1 := by ring
+      rw [e, hB']
+      have hdvd : g ∣ (d (x0+j)).val := by
+        obtain ⟨hgd, _⟩ := lane_div_step (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hper haff
+          (x := x0+j) hg2 hg
+        exact hgd
+      have hpos' : 0 < (d (x0+j)).val / g := Nat.div_pos (Nat.le_of_dvd hb0 hdvd) (by omega)
+      refine ⟨hpos', ?_⟩
+      have hmul : 2 ^ (j+1) * ((d (x0+j)).val / g) ≤ 2 ^ j * (d (x0+j)).val := by
+        have h1 : 2 ^ (j+1) = 2 * 2 ^ j := by ring
+        rw [h1]
+        have h2 : (d (x0+j)).val / g * g = (d (x0+j)).val := Nat.div_mul_cancel hdvd
+        have h3 : 2 * 2 ^ j * ((d (x0+j)).val / g) = 2 ^ j * (2 * ((d (x0+j)).val / g)) := by ring
+        rw [h3]
+        have h4 : 2 * ((d (x0+j)).val / g) ≤ (d (x0+j)).val := by
+          have : 2 ≤ g := hg2
+          calc 2 * ((d (x0+j)).val / g) ≤ g * ((d (x0+j)).val / g) :=
+                Nat.mul_le_mul_right _ this
+            _ = (d (x0+j)).val := by rw [mul_comm]; exact h2
+        exact Nat.mul_le_mul_left _ h4
+      exact hmul.trans hb1
+  obtain ⟨hp, hb⟩ := hB k le_rfl
+  refine ⟨?_, hp⟩
+  have h1 : 2 ^ k ≤ 2 ^ k * (d (x0+k)).val := Nat.le_mul_of_pos_right _ hp
+  exact h1.trans hb
+
+/-- The denominator `T / gcd (slope, T)` is **invariant** along an addition lane, and
+`denominator_dvd_div` shows that it can only gain divisors along a division lane, so its
+`2`-adic valuation is non-decreasing along an excursion. -/
+theorem denominator_add_inv (hT : 0 < T)
+    (hper : ∀ n, d (n+T) = d n)
+    (haff : ∀ n, sequence R u (N+n+T) = sequence R u (N+n) + (d n).val)
+    {x : ℕ} (hadd : ∀ k, (sequence R u (N+x+k*T)).gcd (N+x+k*T+2) = 1) :
+    T / ((d (x+1)).val).gcd T = T / ((d x).val).gcd T := by
+  obtain ⟨hB, _⟩ := lane_add (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hper haff hadd
+  let b := (d x).val
+  let h := b.gcd T
+  have hhb : h ∣ b := Nat.gcd_dvd_left b T
+  have hhT : h ∣ T := Nat.gcd_dvd_right b T
+  have hpos : 0 < h := Nat.gcd_pos_of_pos_right b hT
+  have hcop : (b / h).gcd (T / h) = 1 := by
+    have hh := Nat.coprime_div_gcd_div_gcd (m := b) (n := T) hpos
+    simpa [h] using hh
+  have e1 : b = h * (b / h) := (Nat.div_mul_cancel hhb).symm.trans (mul_comm _ _)
+  have e2 : T = h * (T / h) := (Nat.div_mul_cancel hhT).symm.trans (mul_comm _ _)
+  have hkey : (b + T).gcd T = h := by
+    rw [e1, e2, ← mul_add, Nat.gcd_mul_left, Nat.gcd_add_self_left, hcop, mul_one]
+  rw [hB]
+  change T / (b + T).gcd T = T / b.gcd T
+  rw [hkey]
+
+/-- Along a division lane the denominator `T / gcd (slope, T)` can only gain divisors. -/
+theorem denominator_dvd_div (hT : 0 < T)
+    (hper : ∀ n, d (n+T) = d n)
+    (haff : ∀ n, sequence R u (N+n+T) = sequence R u (N+n) + (d n).val)
+    {x g : ℕ} (hg : 2 ≤ g)
+    (hx : ∀ k, (sequence R u (N+x+k*T)).gcd (N+x+k*T+2) = g) :
+    T / ((d x).val).gcd T ∣ T / ((d (x+1)).val).gcd T := by
+  obtain ⟨hgd, hB⟩ := lane_div_step (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hper haff hg hx
+  have key : ∀ {h' h : ℕ}, h' ∣ h → h ∣ T → T / h ∣ T / h' := by
+    intro h' h hd1 hd2
+    have hd1' : h' ∣ h := hd1
+    have hd2' : h ∣ T := hd2
+    obtain ⟨a, ha⟩ := hd1
+    obtain ⟨b, hb⟩ := hd2
+    have h1 : T = h' * (a * b) := by rw [hb, ha]; ring
+    have hp1 : 0 < h' := Nat.pos_of_dvd_of_pos (dvd_trans hd1' hd2') hT
+    have hp2 : 0 < h := Nat.pos_of_dvd_of_pos hd2' hT
+    have e1 : T / h' = a * b := by rw [h1]; exact Nat.mul_div_right (a * b) hp1
+    have e2 : T / h = b := by rw [hb]; exact Nat.mul_div_right b hp2
+    rw [e1, e2]
+    exact ⟨a, by ring⟩
+  have hdvd : ((d (x+1)).val).gcd T ∣ ((d x).val).gcd T := by
+    rw [hB]
+    have h1 : ((d x).val / g).gcd T ∣ (d x).val :=
+      (Nat.gcd_dvd_left _ _).trans (Nat.div_dvd_of_dvd hgd)
+    have h2 : ((d x).val / g).gcd T ∣ T := Nat.gcd_dvd_right _ _
+    exact Nat.dvd_gcd h1 h2
+  exact key hdvd (Nat.gcd_dvd_right ((d x).val) T)
+
+/-- **The reset denominator is the reduced reset modulus**: `q = m'`.  With
+`reset_structure` (`slope = (T / m') * p`, `p ⊥ m'`) the gcd of the slope with `T` is
+exactly `T / m'`. -/
+theorem reset_denominator_eq (hT : 0 < T) (hu : 0 < u)
+    {x : ℕ} (hpos : 0 < (d x).val)
+    (hres : T * sequence R u (N+x) = (d x).val * (N+x+2)) :
+    T / ((d x).val).gcd T = (N+x+2) / ((sequence R u (N+x)).gcd (N+x+2)) := by
+  obtain ⟨hcop, _, hmT, hB⟩ := reset_structure hT hu hpos hres
+  let g := (sequence R u (N+x)).gcd (N+x+2)
+  let p := sequence R u (N+x) / g
+  let m := (N+x+2) / g
+  obtain ⟨t, ht⟩ := hmT
+  have htpos : 0 < t := by
+    by_contra h0
+    have h0' : t = 0 := Nat.eq_zero_of_not_pos h0
+    rw [h0', mul_zero] at ht
+    omega
+  have hmpos : 0 < m := Nat.div_pos (Nat.le_of_dvd (by omega) (Nat.gcd_dvd_right _ _))
+    (Nat.gcd_pos_of_pos_right _ (by omega))
+  have hTm : T / m = t := by rw [ht]; exact Nat.mul_div_right t hmpos
+  have e : (d x).val = t * p := by rw [hB, hTm]
+  have hgcd : ((d x).val).gcd T = t := by
+    calc ((d x).val).gcd T = (t * p).gcd T := by rw [e]
+      _ = (t * p).gcd (m * t) := by rw [ht]
+      _ = t * p.gcd m := by
+          calc (t * p).gcd (m * t) = (t * p).gcd (t * m) := by rw [mul_comm m t]
+            _ = t * p.gcd m := Nat.gcd_mul_left t p m
+      _ = t := by
+          have hcop' : p.gcd m = 1 := hcop
+          rw [hcop', mul_one]
+  rw [hgcd]
+  have hTdiv : T / t = m := by rw [ht]; exact Nat.mul_div_left m htpos
+  exact hTdiv
+
+/-- **In the even phase the reset value is odd.**  If the reset denominator `q` is even, then
+the reduced modulus `m'` is even (they are equal), and `p ⊥ m'` forces `p` to be odd. -/
+theorem reset_value_odd_of_even_denominator (hT : 0 < T) (hu : 0 < u)
+    {x : ℕ} (hpos : 0 < (d x).val)
+    (hres : T * sequence R u (N+x) = (d x).val * (N+x+2))
+    (heven : 2 ∣ T / ((d x).val).gcd T) :
+    Odd (sequence R u (N+x) / ((sequence R u (N+x)).gcd (N+x+2))) := by
+  obtain ⟨hcop, _, _, _⟩ := reset_structure hT hu hpos hres
+  have heq := reset_denominator_eq (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hT hu hpos hres
+  rw [heq] at heven
+  by_contra hodd
+  have h2p : 2 ∣ sequence R u (N+x) / ((sequence R u (N+x)).gcd (N+x+2)) := by
+    rw [Nat.dvd_iff_mod_eq_zero]
+    exact Nat.even_iff.mp (Nat.not_odd_iff_even.mp hodd)
+  have h2 : 2 ∣ (sequence R u (N+x) / ((sequence R u (N+x)).gcd (N+x+2))).gcd
+      ((N+x+2) / ((sequence R u (N+x)).gcd (N+x+2))) := Nat.dvd_gcd h2p heven
+  rw [hcop] at h2
+  omega
+
 end A262922.ResetLag
 
 namespace OMA.R_oeis_a262922_R1_H2_R1_H2_R2
