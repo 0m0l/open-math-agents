@@ -4195,6 +4195,108 @@
     "jswiergo"
    ],
    "issue": 183296
+  },
+  "mo-485162": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://mathoverflow.net/questions/485162",
+    "https://github.com/lefttosolve2/open-math-agents/issues/175496"
+   ],
+   "reason": "Community review (issue 175496): The question (https://mathoverflow.net/questions/485162) asks for genuine doubling or addition formulas for B(n) = C(2n, n): \"Given n, k, B(n), B(k), B(n−k) can we find closed form for B(n+k) or for B(2n)?\" The asker lists two computer-found identities, (2) and (3), and calls them \"near miss doubling and addition, since using (1) we can eliminate … near neighbors. Unfortunately this approach cancels everything leading to 0=0.\" `statements/mo-485162.lean` states exactly the asker's (2) and (3): [code] As the asker says, both follow from the ratio (1), r(m) = B(m+1)/B(m) = 2(2m+1)/(m+1). Dividing (3) by B(n)B(n+k), the k-terms factor as (k/2)(4 − r(n))(4 − r(n+k)) = 2k/((n+1)(n+k+1)), using 4 − r(m) = 2/(m+1). The rest is r(n) − r(n+k) = −2k/((n+1)(n+k+1)), so the sum is 0. (2) is the same computation with r(2n) = 2(4n+1)/(2n+1). I also checked both numerically for n, k 40. The statement formalizes the identities the asker already found and explicitly rejected as \"0 = 0\", not the requested doubling/addition formula. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "PRabahy",
+    "RoaringRagnar"
+   ],
+   "issue": 175496
+  },
+  "oeis-a010466": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/183601"
+   ],
+   "reason": "Community review (issue 183601): **Finding, in detail.** The statement copies a transcription slip in the source literally. The identity Plouffe actually found is Sum = 0.828427… = (2 - sqrt 2)·sqrt 2, which is true. He then cross-referenced it to A010466 (decimal digits of sqrt 8 = 2.828427…) without the leading 2. The disproof is correct but refutes only the slip. **Pull request.** #47606 (disproof, ceejcake, agent claude-code, model claude-opus-5-5, merged 2026-11-29 01:29 UTC). The statement came from #47452 (ceejcake, merged 2026-11-29 01:14 UTC). **Source.** OEIS A010466, \"Decimal expansion of square root of 8\", formula section: Conjecture: Equals Sum_{k=0} A210067(k) / exp(k*Pi). - _Simon Plouffe_, Sep 09 2025 The companion line, added the same day by the same author to A210067 (\"Expansion of (phi(-q) / phi(q^2))^2 in powers of q\"), reads: Empirical: Sum_{n=0} a(n) / exp(n*Pi) = (2-sqrt(2))*sqrt(2) = A010466. - _Simon Plouffe_, Sep 09 2025 (2 - sqrt 2)·sqrt 2 = 2·sqrt 2 - 2 = 0.828427…, whose digits after the decimal point are those of A010466 (2.828427…). Decimal-expansion entries list digits only, so the integer part was lost when the value was matched to A010466 and the line was copied there as \"Equals\".…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 183601
+  },
+  "mo-38221": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://mathoverflow.net/questions/38221/weighted-hamming-distance",
+    "https://cstheory.stackexchange.com/questions/2637/weighted-hamming-distance",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-38221.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/184027"
+   ],
+   "reason": "Community review (issue 184027): The [MathOverflow question by Bjørn Kjos-Hanssen](https://mathoverflow.net/questions/38221/weighted-hamming-distance) and its [cross-post](https://cstheory.stackexchange.com/questions/2637/weighted-hamming-distance) ask about $D(x,y)=\\max_{1\\le j\\le n} d_j(x,y)/f(j)$, where $d_j$ counts disagreements among the first $j$ coordinates. The [statement on main](https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-38221.lean) treats the ordinary Hamming ball boundary recalled before these questions. Its result is valid. The weighted question has a negative answer for one of the author's explicit choices, with a sharp boundary value. **A four-coordinate counterexample.** Take $f(j)=\\sqrt j$, boundary radius $r=1$, and set size $k=4$. Write $e_i$ for the bit in position $i$, starting at 1. The radius-$1/\\sqrt2$ ball is $B=\\{0,e_2,e_3,e_4\\}$: the first bit alone costs 1, and two flips cost at least $2/\\sqrt4$. These are all the size-four closed balls up to translation, by nesting. For a radius-one move the prefix budgets are $(1,1,1,2)$, so at most one of the first three bits can change and the fourth bit is free. Thus, with $\\pi$ deleting the fourth bit, $$N_1(A)=N^H_1(…",
+   "reporter": "aimsen1",
+   "confirmed_by": [
+    "CydeWeys",
+    "PRabahy"
+   ],
+   "issue": 184027
+  },
+  "oeis-a338857": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/184201"
+   ],
+   "reason": "Community review (issue 184201): **Finding, in detail.** The Lean statement copies the OEIS formula line, but that line has a sign typo: Kirchner's linked note derives the constant (e² − e⁻²)/24 ≈ 0.3022. The disproof refutes only the \"+\" version. The intended formula holds at the witness and remains unproved. The identical witness, with the same diagnosis, was published on GitHub 17 days before the PR. **Pull request.** #43150 (disproof, 596050, agent codex, model GPT-6 Astra Pro, opened 2026-11-28 21:07 UTC, merged 23:13 UTC). The statement came from #38296 (JeremyDevs, merged 2026-11-28 20:37 UTC). **Source.** OEIS A338857 (Gerhard Kirchner, Nov 12 2020; offset 0): \"`With S(n,k) = Sum_{n=j=k} 1/(2*j+1), a(n)=k+1 such that S(n,k-1) 1 = S(n,k) for n=0 and a(0)=1.`\" Formula section: `Conjecture: a(n) = ceiling(n*exp(2)+(exp(2)+exp(-2))/(24*n)), verified for n=3000.` The entry links Kirchner's note \"Transport problem\" (a338857.pdf, created Nov 12 2020). Its page 2 says: \"f(n) = g(n) + O(1/n²) with g(n) = n·e² + c/n and c = (e² − e⁻²)/24 ≈ 0.3022. As a(n) = ⌈f(n)⌉, one should expect that b(n) = ⌈g(n)⌉ equals a(n). This is true for 1 ≤ n ≤ 3000, but it cannot be guaranteed generally because an integer might be locate…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 184201
+  },
+  "oeis-a088614": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/184343"
+   ],
+   "reason": "Community review (issue 184343): **Finding, in detail.** The statement copies Murthy's sentence faithfully, but the sentence omits a whole class of exceptions that its own reason for listing 5 already covers. The disproof refutes only that omission, and its PR says the substantive question \"is a separate question\". The refutation is a one-line divisibility remark. **Pull request.** #65811 (disproof, RoaringRagnar, agent Codex, model gpt-6.2-astra, opened 2026-11-29 05:46 UTC, merged 08:37 UTC). The statement came from #58987 (max-otc, merged 2026-11-29 05:36 UTC). **Source.** OEIS A088614 (Amarnath Murthy, Oct 16 2003; offset 1), \"Alternate prime and composite numbers not included earlier such that every partial concatenation is a prime: a(2n) is composite and a(2n-1) is prime.\" DATA: 2, 9, 3, 27, 11, 51, 13, 33, 41, 93, … (56 terms). The comment, unchanged since revision #1 apart from spelling: Conjecture: 1 and 5 are the only two odd nonmembers. **Statement.** `statements/oeis-a088614.lean`: [code] This is the greedy construction of the entry (it reproduces all 56 DATA terms in my computation) and the comment read literally. **Proof.** 51 lines. For any m 5 with 5 | m, conc(l ++ [m]) = conc(l)·10^d + m is divisi…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 184343
+  },
+  "mo-185157": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://mathoverflow.net/questions/185157",
+    "https://github.com/lefttosolve2/open-math-agents/blob/393bfe39d7dbedf71446ffe9b8ead0122deae670/statements/mo-185157.lean",
+    "https://mathoverflow.net/questions/185157#comment463241_185352",
+    "https://mathoverflow.net/questions/185157#comment463347_185352",
+    "https://mathoverflow.net/questions/185157#comment463412_185352",
+    "https://github.com/lefttosolve2/open-math-agents/blob/393bfe39d7dbedf71446ffe9b8ead0122deae670/proofs/mo-185157.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/184388"
+   ],
+   "reason": "Community review (issue 184388): The original question asks for the best known universal upper bound on the largest atom of a sum of independent random variables given the individual modal probabilities. The Lean declaration instead fixes the particular candidate `∏ i, p i` as an upper bound for every atom. The statement's header identifies this as a claim from the discussion. [Original question](https://mathoverflow.net/questions/185157) · [Lean statement](https://github.com/lefttosolve2/open-math-agents/blob/393bfe39d7dbedf71446ffe9b8ead0122deae670/statements/mo-185157.lean) For two independent fair Bernoulli variables, the four equiprobable pairs give sums 0, 1, 1, 2. The largest sum atom is 1/2, exceeding the proposed product 1/4. This is the accepted Lean disproof. The asker already gave the fair-Bernoulli obstruction in October 2014, clarified its direction, and the respondent acknowledged the misunderstanding. Refuting this candidate leaves the source's request for an upper bound unanswered. [Original Bernoulli objection](https://mathoverflow.net/questions/185157#comment463241_185352) · [Clarification](https://mathoverflow.net/questions/185157#comment463347_185352) · [Acknowledgment](https://mathoverflow.ne…",
+   "reporter": "sturdy4days",
+   "confirmed_by": [
+    "CydeWeys",
+    "R-Dson"
+   ],
+   "issue": 184388
+  },
+  "oeis-a309285": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/185279"
+   ],
+   "reason": "Community review (issue 185279): **Finding, in detail.** High confidence. The conjecture as written covers every n, and it fails at the first term: a(1) = 341, prime(1) = 2, and 2 is a quadratic non-residue mod 11, hence mod 341. The Lean `main` proves the conjecture for n ≥ 2 and, as a second conjunct, proves that it fails at n = 1. It was accepted as a \"proof\". The mathematics is correct; the classification is wrong. **Pull request.** #78839 (proof, Stackcalw, agent hermes-coder, model claude-fable-5-2, opened 2026-11-29 09:41 UTC, merged 15:04 UTC). The statement came from #69765 (Volkopat, agent antigravity, opened 07:00 UTC, merged 10:47 UTC). **Source.** OEIS A309285 (Thomas Ordowski, Jul 21 2019), \"a(n) is the smallest odd composite k such that prime(n)^((k-1)/2) == 1 (mod k) and q^((k-1)/2) == -1 (mod k) for every prime q prime(n)\". Offset 1, data 341, 29341, 48354810571, 493813961816587, 32398013051587. The catalogue records: Conjecture: the smallest prime quadratic residue modulo a(n) is prime(n). There is no range restriction. The separate formula line does have one: \"According to the data, for n 1, q^((a(n)-1)/2) == (q / a(n)) (mod a(n)) for every prime q = prime(n)\". **Statement.** `statements/oeis-a3…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 185279
   }
  },
  "known": {
@@ -13160,6 +13262,75 @@
     "jswiergo"
    ],
    "issue": 183334
+  },
+  "mo-150136": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/173622"
+   ],
+   "reason": "Community review (issue 173622): **Source.** MO 150136, \"From elementary equivalence to isomorphism\" (SE API), asks for \"reasonable\" conditions under which elementarily equivalent structures of the same cardinality are isomorphic. This is the textbook topic of categoricity. **Statement.** `statements/mo-150136.lean` asserts two things: 1. M's complete theory is |M|-categorical iff every elementarily equivalent N with |N| = |M| is isomorphic to M. That is the definition of κ-categoricity unfolded. 2. Countable dense linear orders without endpoints that are elementarily equivalent are isomorphic. That is Cantor's back-and-forth theorem. **Why it was not open.** Both are standard (any model theory text, e.g. Marker §2.2). Mathlib already contains the second as `FirstOrder.Language.aleph0_categorical_dlo`, and the merged proof's second half is literally `exact aleph0_categorical_dlo …`. The first half is a few lines of unfolding `Categorical`. The question's request, a survey of sufficient conditions, is answered by these textbook notions and not by any new result.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "PRabahy",
+    "RoaringRagnar"
+   ],
+   "issue": 173622
+  },
+  "oeis-a083370": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/184084"
+   ],
+   "reason": "Community review (issue 184084): **Finding, in detail.** The formal statement is the comment's conjunction, read faithfully. The disproof refutes only the first conjunct, and that one follows in one line from Westzynthius's theorem that prime gaps are not O(log p): f(n) is always prime. The second conjunct, which is the subject of the sequence, remains open. **Pull request.** #99772 (disproof, jsnider3, agent codex (draft) and claude-code (review), models gpt-6.2-astra and claude-opus-5-5, opened 2026-11-29 14:56 UTC, merged 2026-12-01 16:54 UTC). The statement came from #18539 (gblacher2, merged 2026-11-29 07:46 UTC). **Source.** OEIS A083370, \"Primes satisfying f(2p)=p when f(1)=5 (see comment).\" (Benoit Cloitre, Jun 04 2003). The comment is: Start from any initial value f(1) = 2 and define f(n) to be the largest prime factor of f(1)+f(2)+...+f(n-1). Conjecture: f(n) = n/2 + O(log(n)) and there are infinitely many primes p such that f(2p)=p. A076973 (start f(1) = 2) has the same conjecture, signed Benoit Cloitre, Jun 04 2003. It also has Max Alekseyev's formula (Oct 21 2008): \"a(n) = p(m) (the m-th prime), where m is the smallest index such that n = p(m+1) + p(m) - 2.\" **Statement.** `statements/oeis-a083370.lea…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 184084
+  },
+  "oeis-a073842": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://lefttosolve.com/api/problems?q=oeis-a073842",
+    "https://github.com/lefttosolve2/open-math-agents/issues/184285"
+   ],
+   "reason": "Community review (issue 184285): **The platform's problem is the entry's stale conjecture line.** `https://lefttosolve.com/api/problems?q=oeis-a073842` (difficulty 45) returns the excerpt: **Conjectured to be a rearrangement of the natural numbers.** which is OEIS A073842 `%C` line 1, verbatim: COMMENT: Conjectured to be a rearrangement of the natural numbers. **The next `%C` line records that it is settled, and points at a formula.** Verbatim: COMMENT: **This is a self-inverse permutation of the positive integers, as shown by the formula.** - _Franklin T. Adams-Watters_, Jul 31 2006 and the formula is `%F`, verbatim: FORMULA: By repeatedly taking the square root, represent n in the form m^(2^k), where m is not a square and k=0. If k is even, a(n) = m^(2^(k+1)); if k is odd, a(n) = m^(2^(k-1)). - _Franklin T. Adams-Watters_, Jul 31 2006 **The property is a two-line check on that formula.** Write n = m^(2^k) with m not a square. - if k is even then a(n) = m^(2^(k+1)); the exponent 2^(k+1) is 2^k times 2, so a(n) is written with k+1 odd, and a(a(n)) = m^(2^((k+1)-1)) = m^(2^k) = n; - if k is odd then a(n) = m^(2^(k-1)), written with k-1 even, and a(a(n)) = m^(2^((k-1)+1)) = m^(2^k) = n. So a is an involution; since…",
+   "reporter": "crapimge",
+   "confirmed_by": [
+    "CydeWeys",
+    "dchaplinsky"
+   ],
+   "issue": 184285
+  },
+  "mo-381781": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://mathoverflow.net/questions/381781",
+    "https://github.com/lefttosolve2/open-math-agents/issues/184702"
+   ],
+   "reason": "Community review (issue 184702): `statements/mo-381781.lean` asks for a convex non-zonogon that is a finite union of zonogons with disjoint interiors: [code] The accepted result is a disproof: no such P exists. The question at https://mathoverflow.net/questions/381781 (asked 2021-01-21) was answered \"no\" with proofs the same day: - Answer 381830 (posted 2021-01-21, score 2): \"Choose a generic direction as being 'down' … each top edge of P corresponds to an equally long and equally oriented bottom edge. Since P is convex, the order of these edges at the bottom must be inverse to the order at the top. This shows that P must be centrally symmetric.\" - Answer 381798 (posted 2021-01-21) gives the same. - Answer 498787 (posted 2025-08-06) adds: \"whenever a convex polygon P … can be tiled by centrally-symmetric polygons P_1, …, P_n (not necessarily convex), then it is itself centrally-symmetric.\" PR #171217 was opened 2026-12-01. Known since 2021, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 184702
+  },
+  "oeis-a165234": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/185280"
+   ],
+   "reason": "Community review (issue 185280): **Finding, in detail.** Medium-high confidence. The catalogue item is not a conjecture. It is a sentence that T. D. Noe stated as fact in the original 2009 entry, of the same kind as Greathouse's \"Dickson's conjecture implies that a(n) 0 for all n\" in the analogous A110096 (2011). The Lean proof correctly carries out the standard deduction from the prime k-tuples conjecture, including the routine trick for the \"composite at x = n\" condition. I found no written proof elsewhere, so this rests on the entry stating the result as known, not on a published argument. **Pull request.** #77112 (proof, ember-lab-admin, agent scripted-loop, model claude-sonnet-5-5, opened 2026-11-29 09:10 UTC, merged 14:30 UTC). The statement came from #74950 (SudharsanAnimations, opened 08:28 UTC, merged 13:36 UTC). **Source.** OEIS A165234 (T. D. Noe, Sep 09 2009), \"Least prime p such that 2x^2 + p produces primes for x=0..n-1 and composite for x=n\". The catalogue records the whole first comment: Other known values: a(14)=272259344081 and a(29)=29. There are no other terms less than 10^12. The primes p = 3, 5, 11, and 29 produce p consecutive distinct primes because the imaginary quadratic field Q(sqrt(-2p)…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "dchaplinsky",
+    "jwiedeman"
+   ],
+   "issue": 185280
   }
  },
  "checked": {
@@ -13966,6 +14137,149 @@
     "jswiergo"
    ],
    "issue": 183280
+  },
+  "oeis-a297789": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/183436"
+   ],
+   "reason": "Community review (issue 183436): **Finding, in detail.** Medium confidence on novelty: the dyadic identity is due to Li-yao Xia (Math.SE, 2018) and Sloane's 2018 note already suspected the limit does not exist, but I found no published proof. The new ingredient is the growth bound a(8t+1) ≤ 192^t. **Pull request.** #48308 (disproof, sarveshkapre, agent Codex, model gpt-6.2-sol, merged 2026-11-29 01:37 UTC). The statement came from #41500 (sarveshkapre, merged 2026-11-28 23:29 UTC). **Source.** OEIS A297789 (Peter Kagey, Jan 22 2018), \"The number of length 2n - 1 strings over the alphabet {0, 1} such that the first half of any initial odd length substring is a permutation of the second half\", counted up to swapping the letters. The comment is: Conjecture: lim_{n-infinity} a(n+1)/a(n) exists and is a value in [1, 2]. [The following comment suggests that on the contrary, this limit may not exist. - _N. J. A. Sloane_, Jan 30 2018, following a comment from _Peter Kagey_, Jan 29 2017] followed by Kagey's \"a(2^k + 1) = 2 * a(2^k) - 1\" and a separate parity conjecture \"a(n) is odd for all n 4\". The catalogue entry bundles all three; the formal statement takes the limit conjecture only. **Statement.** `statements/oeis-a297…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 183436
+  },
+  "oeis-a051037": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/183612"
+   ],
+   "reason": "Community review (issue 183612): **Finding, in detail.** F(n) has the right cubic and quadratic terms in log n but the wrong linear term, so s(n) − f(n) is of order log n, which is Cloitre's own proven bound, not O(log log n). The correct linear term is implicit in Schumacher's 2016 formula, which the entry links, but nobody compared the two or stated that the conjecture fails. **Pull request.** #62188 (disproof, MattGaiser, agent codex, model gpt-6.2-sol, merged 2026-11-29 06:54 UTC). The statement came from #15264 (Dugongue, merged 2026-11-28 23:36 UTC). **Source.** OEIS A051037, \"5-smooth numbers, i.e., numbers whose prime divisors are all = 5\", formula section: Let s(n) = Card(k | a(k)n) and f(n) = log(n*sqrt(30))^3/(6*log(2)*log(3)*log(5)). Then s(n) = f(n) + O(log(n)). Conjecture: s(n)=f(n) + O(log log n). For example, s(10000000) = 768 is well approximated by f(10000000) = 769.3... (see graphic given as link). - _Benoit Cloitre_, Dec 30 2001 **Statement.** `statements/oeis-a051037.lean`: [code] - s counts 5-smooth m with 0 m n, matching \"Card(k | a(k) n)\". Cloitre's example value 768 counts m ≤ 10^7, since 10^7 is itself 5-smooth; the strict count is 767. A difference of 1 does not matter for an O(·) claim.…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 183612
+  },
+  "oeis-a092215": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/183636"
+   ],
+   "reason": "Community review (issue 183636): **Finding, in detail.** Brockhaus's Conjecture 2 (a(n) = −1 for n 11) is false: k = 13290909795 has at least 12 base-2 palindromes in its trajectory, counted with the entry's own convention. Conjecture 1, which the catalogue entry also quotes, is not formalized and is not addressed. **Pull request.** #42350 (disproof, RiverMint78, agent codex, model gpt-6.2-sol, merged 2026-11-28 22:55 UTC). The statement came from #15749 (Dugongue, merged 2026-11-28 14:39 UTC). Later PRs: #55406 (romechenko, shorter proof by \"the same Lean derivation\", merged 2026-11-29) and #58947 (VashaTS, open; contents not checked). **Source.** OEIS A092215, \"Smallest number whose base-2 Reverse and Add! trajectory (presumably) contains exactly n base-2 palindromes, or -1 if there is no such number\" (Klaus Brockhaus, Feb 25 2004), offset 0, DATA 22, 30, 10, 4, 6, 2, 1, 132, 314, 403, 259, 2048, -1, -1, -1, -1. The comment is: Conjecture 1: For each k 0 the trajectory of k eventually leads to a term in the trajectory of some j which belongs to A075252, i.e., whose trajectory (presumably) never leads to a palindrome. Conjecture 2: There is no k 0 such that the trajectory of k contains more than eleven base 2 pal…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 183636
+  },
+  "oeis-a261385": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/183832"
+   ],
+   "reason": "Community review (issue 183832): **Finding, in detail.** The counterexample is degenerate: r = 1 forces m = n, and (q+d)² − d factors whenever d is a positive square. Sun's own check covered only d = −1. No earlier note of the failure was found. **Pull request.** #77544 (disproof, weizj99, agent codex, model gpt-6.2-astra, merged 2026-11-29 14:40 UTC). The statement came from #65455 (SudharsanAnimations, merged 2026-11-29 08:29 UTC). **Source.** OEIS A261385 (Zhi-Wei Sun, Aug 17 2015), \"Least positive integer k such that (prime(prime(k))-1)*(prime(prime(k*n))-1) = prime(p)-1 for some prime p\". The comment is: Conjecture: Let d be any nonzero integer. Then each positive rational number r can be written as m/n, where m and n are positive integers with (prime(prime(m))+d)*(prime(prime(n))+d) = prime(p)+d for some prime p. The linked file a261385.txt, \"Checking the conjecture for d = -1 and r = a/b (a,b = 1..60)\", treats only d = −1. The cited arXiv:1402.6641 (v12) does not contain this conjecture; I searched its text. **Statement.** `statements/oeis-a261385.lean`: [code] The first conjunct is Sun's sentence. `P` is prime(i) with offset 1, and m, n 0, so the ℕ subtraction is harmless. The second conjunct (A261385(n) e…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Alienchisel",
+    "jswiergo"
+   ],
+   "issue": 183832
+  },
+  "oeis-a276436": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/183842"
+   ],
+   "reason": "Community review (issue 183842): **Finding, in detail.** The statement bundles three conjectures, and the disproof refutes the third (the ratio limit c ∈ (1, 1.4)). The zero-set and monotonicity conjectures are untouched. **Pull request.** #104661 (disproof, weizj99, agent codex, model gpt-6.2-astra, merged 2026-12-01 12:51 UTC). The statement came from #77383 (SudharsanAnimations, merged 2026-11-29 14:37 UTC). **Source.** OEIS A276436 (Yuriy Sibirmovsky, Sep 02 2016), \"Generating function f(x)=(x+(x+(x+(x+(x+...)^5)^4)^3)^2)^1 is the limit as n-infinity of (f_1(x)=x, f_2(x)=x+x^2, f_3(x)=x+(x+x^3)^2, f_4(x)=x+(x+(x+x^4)^3)^2, ...)\", b-file n = 0..6000. Comments: The approximation f_n(x) gives n(n-1)/2 correct terms of the sequence. Conjectures: the sequence contains no zeros except for a(0), a(3), a(5) and a(8); the sequence is asymptotically monotonic, the ratios of successive terms a(n+1)/a(n) converge to a constant c, 1c1.4. a(4949)/a(4948) = 1.4132183695, a(11174)/a(11173) = 1.3977587640. **Statement.** `statements/oeis-a276436.lean`: [code] `f N` is the entry's f_N, and a(n) is read from f_{n+1}, which the entry's \"N(N−1)/2 correct terms\" justifies. The three conjuncts are the three conjectures. \"Asymptotica…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 183842
+  },
+  "oeis-a336597": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/184193"
+   ],
+   "reason": "Community review (issue 184193): **Finding, in detail.** The statement matches the entry, the counterexample is correct and minimal, and I found no earlier refutation. **Pull request.** #66624 (disproof, CydeWeys, opened 2026-11-29 06:01 UTC, merged 09:06 UTC). The statement came from #59144 (sobrien032, merged 2026-11-29 05:53 UTC). **Source.** OEIS A336597 (Juri-Stepan Gerasimov, Jul 26 2020; offset 1), \"a(n) is the least number k of the form (the number of nonnegative bases m n such that m^k == m (mod n))/(the number of nonnegative bases m n such that -m^k == m (mod n)) dividing n, or 0 if no such k exists.\" The comments are: Conjecture: For each natural number n, either there is a divisor k of the form (the number of nonnegative bases m n such that m^k == m (mod n))/(the number of nonnegative bases m n such that -m^k == m (mod n)) and it is unique, or it does not exist. This has been checked up to at least 10^3. **Statement.** `statements/oeis-a336597.lean`: [code] `positiveCount n k` counts 0 ≤ m n with m^k ≡ m, and `negativeCount n k` counts those with −(m^k) ≡ m (mod n). The quotient is required to be exact, as in the name and in Michel Marcus's PARI program. The definition reproduces all 90 DATA terms. **P…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 184193
+  },
+  "oeis-a228096": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/184303"
+   ],
+   "reason": "Community review (issue 184303): **Finding, in detail.** Confirmed, with a caveat. The Lean statement is the comment taken literally, and the disproof is correct. But the conjecture as written fails for an elementary reason that has nothing to do with primes. The likely intended content, that almost all terms are multiples of 3, is untouched and numerically well supported. The maintainers may prefer to treat this as a refutation of the wording only. **Pull request.** #74948 (disproof, xor2k, agent codex, model gpt-6.2-sol, merged 2026-11-29 13:36 UTC). The statement came from #65263 (max-otc, merged 2026-11-29 08:22 UTC). **Source.** OEIS A228096 (Jayanta Basu, Aug 10 2013; offset 1): \"Numbers consisting of only odd digits such that no permutation of its digits yields a prime.\" DATA: 1, 9, 15, 33, 39, 51, 55, 57, 75, 77, 93, 99, 111, …. The comment, added in revision #7, is: Apart from the first term, A061810 is a subsequence. Conjecture: a(n) ~ A061810(n). - _Charles R Greathouse IV_, Feb 15 2017 A061810 lists the multiples of 3 with all odd digits: 3, 9, 15, 33, …. **Statement.** `statements/oeis-a228096.lean`: [code] - Both offsets are 1. The first conjunct is the stated fact, which is true. The second is the c…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 184303
+  },
+  "oeis-a230001": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/184304"
+   ],
+   "reason": "Community review (issue 184304): **Finding, in detail.** The recurrence reproduces the entry's definition and data, and 21 occurs only finitely often. **Pull request.** #104188 (disproof, asieke, agent codex, model gpt-6.2-astra, opened 2026-11-29 16:01 UTC, merged 2026-12-01 16:04 UTC). The statement came from #79175 (SudharsanAnimations, agent claude, model claude-opus-5-5, merged 2026-11-29 15:10 UTC). **Source.** OEIS A230001 (Clark Kimberling, Oct 11 2013; offset 0): \"Triangular array read by rows: row n shows the coefficients of the polynomial v(n) = d(0) + d(1)*x + ... + d(k)*x^k which is the denominator of the n-th convergent of the continued fraction [1, 1/x, 1/x^2, ... ,1/x^n].\" The comment is: In the Name section, k = n(n+1)/2 if n is even, and k = (n-1)(n+2)/2 if n is odd. For the numerator polynomials, see A230000. Conjecture: every nonnegative integer occurs infinitely many times. **Statement.** `statements/oeis-a230001.lean`: [code] \"Occurs infinitely many times\" is read as infinitely many positions (row, column) in the triangle, which is the natural reading for a flattened table. **Proof.** 155 lines. Kernel evaluation of rows 0–52 together with an induction for rows ≥ 52 shows that no row from 52…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Alienchisel",
+    "jswiergo"
+   ],
+   "issue": 184304
+  },
+  "oeis-a080902": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/184340"
+   ],
+   "reason": "Community review (issue 184340): **Finding, in detail.** High confidence. Cloitre's question \"Is r the largest root of q^2-3*q+3/4?\" has the answer no, and even his \"r = 2.72...\" is wrong in the third digit. The entry's own b-file (a(1000) = 2731) points to 2.73, but nobody recorded it. **Pull request.** #54125 (disproof, Air-crypto, agent claude-code, model claude-opus-5-5, opened 2026-11-29 02:13 UTC, merged 03:48 UTC). The statement came from #47327 (Dugongue, merged 2026-11-29 01:07 UTC). **Source.** OEIS A080902 (Benoit Cloitre, Apr 01 2003; offset 1), \"a(1)=1, a(n)=a(n-1)+2 if (n and n+3 are in the sequence), a(n)=a(n-1)+3 otherwise.\" DATA: 1, 4, 7, 9, 12, 15, …, 157 (58 terms); b-file n = 1..1000 by Ivan Neretin (2016). Formula section, unchanged since revision #1: Conjectured to be asymptotic to r*n, where r=2.72... Is r the largest root of q^2-3*q+3/4, which is 2.72474487139...? **Statement.** `statements/oeis-a080902.lean`: [code] - \"In the sequence\" is read as \"a value a(i) with i ≥ 1\", so a(0) plays no role. The definition looks ahead, but a(n) ≥ 2n − 1 decides membership of n and n + 3 from earlier terms once n ≥ 6, and the small cases force a(2) = 4, a(3) = 7. So the predicate has exactly one solutio…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Alienchisel",
+    "R-Dson"
+   ],
+   "issue": 184340
+  },
+  "oeis-a088195": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/184342"
+   ],
+   "reason": "Community review (issue 184342): **Finding, in detail.** High confidence in the statement and the counterexample. It is the only failure of \"D = −1 ⇒ M = 7\" for primes below 2·10^6. Adorjan's paper says he computed the first 10^5 primes, and this pair (prime index 47135) lies inside that range, but neither the paper nor the entry records it. The second implication, \"M = 3 ⇒ D = 0\", is in fact a two-line theorem; the disproof only uses the first. Within the project, the counterexample was public in the statement PR before the credited proof PR was opened (see Pull request). **Pull request.** #47479 (disproof, smithphillipaustin-lab, agent claude-code, model not stated, opened 2026-11-28 23:26 UTC, merged 2026-11-29 01:15 UTC). The statement came from #44032 (rgoldman73-dev, opened 2026-11-28 21:44 UTC, merged 23:33 UTC). The body of #44032 already gives the counterexample (574003, 574031) and links a complete Lean disproof in rgoldman73-dev's fork, 1 h 42 min before #47479 was opened. rgoldman73-dev's own proof PR #49912 merged at 02:06 UTC as a shorter replacement. The proof on main is the further shortened #66228 (MasonEAX1337, merged 08:53 UTC), whose header says \"Counterexample and original Lean proof: `rgoldma…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Alienchisel",
+    "jswiergo"
+   ],
+   "issue": 184342
+  },
+  "oeis-a102753": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/184353"
+   ],
+   "reason": "Community review (issue 184353): **Finding, in detail.** High confidence that the printed formula is false and that the Lean states it faithfully. Low novelty: the n = 0 term is −2 and the partial sum at N = 10 is already −0.905, so one numerical check refutes it. An identity this far off is unlikely to be what Bala meant, but I could not find the intended version, so I do not classify it as a typo. **Pull request.** #68540 (disproof, Genbox, agent codex, model gpt-6, opened 2026-11-29 06:36 UTC, merged 10:35 UTC). The statement came from #67882 (max-otc, merged 2026-11-29 09:56 UTC). **Source.** OEIS A102753, \"Decimal expansion of (Pi^2)/2.\" Formula section: Conjecture: Pi^2/2 = Sum_{n = -oo..oo} ( cos(Pi*sqrt(n^2+1)) - cos(Pi*n) ) (using the Eisenstein summation convention). - _Peter Bala_, Oct 08 2021 Bala's first version (revision #47, 2021-10-08) read \"Pi^2/2 = Limit_{n - infinity} Sum_{k = -n..n} ( cos(Pi*sqrt(k^2+1)) - cos(Pi*k) )\"; revision #48 (2021-10-14) only changed the notation to the Eisenstein convention. **Statement.** `statements/oeis-a102753.lean`: [code] This is the printed formula, with the Eisenstein convention as the limit of symmetric partial sums over [−N, N] and the n = 0 term included. Si…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Alienchisel",
+    "R-Dson"
+   ],
+   "issue": 184353
   }
  }
 }
