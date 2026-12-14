@@ -12,8 +12,9 @@ either algebraic (with the moment order at most its degree) or transcendental of
 exponent at most two, the normalized `2k`-th moment of `ζ(α, 1/2 + it)` over `[T, 2T]` tends to
 `k!`. The target splits along the moment order `k` and the class of the shift.
 
-* H1: the low moments `k = 1` and `k = 2`, for both classes of shifts. The second moment is
-  classical and the fourth moment is the theorem of the paper.
+* H1: the low moments `k = 1` and `k = 2`, for both classes of shifts. For these two orders the
+  paper proves the order of magnitude of the moments; the exact constant `k!` is part of the
+  conjecture for every `k ≥ 1`.
 * H2: the higher moments `k ≥ 3` for algebraic shifts, with `k` at most the degree.
 * H3: the higher moments `k ≥ 3` for transcendental shifts of irrationality exponent at most two.
 
