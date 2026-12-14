@@ -84,6 +84,29 @@ class PacedReads(unittest.TestCase):
                 self.assertEqual(request.read_bytes(), expected)
             return (root / "log").read_text().splitlines()
 
+    def test_only_a_completely_unanswered_head_can_use_the_group_probe(self):
+        ref = "refs/pull/1/head"
+        valid = packet(f"{FIRST} {ref}\n") + END
+        for rc, data, expected in ((0, valid, 0), (28, b"", 75), (*TIMEOUT, 75),
+                                   (28, valid, 1), (28, b"0000", 1), (22, b"\n429 text/plain", 1),
+                                   (0, packet(f"{SECOND} {ref}\n") + END, 1),
+                                   (0, END, 1), (0, valid[:-4], 1), (7, b"", 1)):
+            for mode in ([], ["--classify-head"]):
+                with self.subTest(rc=rc, data=data, mode=mode), tempfile.TemporaryDirectory() as d:
+                    root = Path(d)
+                    (root / "git").write_text('#!/bin/sh\necho https://github.com/o/r.git\n')
+                    (root / "curl").write_text(CURL)
+                    for name in ("curl", "git"):
+                        (root / name).chmod(0o755)
+                    (root / "reply1").write_bytes(data)
+                    (root / "rc1").write_text(str(rc))
+                    env = dict(PATH=str(root) + ":" + os.environ["PATH"], REPO="o/r", PR="1", HEAD_SHA=FIRST)
+                    run = subprocess.run(["python3", "-I", TOOLS / "verify_writer_head.py", *mode],
+                                         cwd=d, capture_output=True, env=env)
+                    self.assertEqual(run.returncode, 1 if not mode and expected == 75 else expected)
+                    self.assertEqual((run.stdout, run.stderr), (b"", b""))
+                    self.assertEqual((root / "log").read_text().splitlines(), ["curl 3"])
+
     def test_only_unanswered_timeout_substitutes_second_read(self):
         self.assertEqual(self.run_group((0, FULL)), ["curl 8"])
         self.assertEqual(self.run_group(TIMEOUT), ["curl 8", "curl 12"])

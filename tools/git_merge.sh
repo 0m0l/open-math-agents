@@ -47,14 +47,15 @@ printf '%s' "$FPATH" | grep -Eq "^(proofs|reductions|statements)/[A-Za-z0-9_.'-]
 alternate_head=0 current_seen=""
 verify_current_head() {
   local policy="${GITHUB_WORKSPACE:-}/base/.github/merger-head-reads"
-  local slot="${PWD##*/work_}" mode limit expiry extra start matched=no current
+  local slot="${PWD##*/work_}" mode limit expiry extra start matched=no current narrow=0
   if [[ -n ${GITHUB_WORKSPACE:-} && -r $policy && $slot =~ ^[1-9][0-9]*$ ]] &&
       read -r mode limit expiry extra < "$policy" &&
       [[ ( $mode == use || $mode == shadow ) && -z $extra && $limit =~ ^[1-9][0-9]?$ &&
          $expiry =~ ^[1-9][0-9]{9}$ ]] &&
       (( slot <= limit && ${EPOCHSECONDS:-$(date -u +%s)} < expiry )); then
     start=$(date +%s%3N)
-    python3 -I base/tools/verify_writer_head.py && matched=yes
+    python3 -I base/tools/verify_writer_head.py --classify-head || narrow=$?
+    (( narrow != 0 )) || matched=yes
     if [[ $PR == *0 || $matched == no ]]; then
       echo "$(date -u +%H:%M:%S) writer head: $mode #$PR matched=$matched ms=$(( $(date +%s%3N) - start ))" >> "$GITHUB_WORKSPACE/merger_out.txt"
     fi
@@ -64,7 +65,13 @@ verify_current_head() {
   fi
   # Bounded: an unbounded ls-remote held a slot up to 300 s while GitHub throttled (13 Dec). A timeout is a failed
   # read (exit 1, retried), never a moved head.
-  current=$(timeout -k 2 30 $G ls-remote origin "refs/pull/$PR/head" 2>/dev/null | cut -f1) || return 1
+  if [[ $mode == use && $narrow == 75 && $slot =~ ^([1-9]|1[0-6])$ &&
+        ${GH_HOST:-github.com} == github.com && -r base/tools/merger_step_read.sh ]] &&
+     (pool_checked_addition); then
+    read_slow_group_head || return 1
+  else
+    current=$(timeout -k 2 30 $G ls-remote origin "refs/pull/$PR/head" 2>/dev/null | cut -f1) || return 1
+  fi
   if [[ $mode == shadow && $matched == yes && $current != "$HEAD_SHA" ]]; then
     echo "$(date -u +%H:%M:%S) writer head: shadow disagreement for #$PR" >> "$GITHUB_WORKSPACE/merger_out.txt"
   fi
@@ -77,7 +84,6 @@ verify_current_head() {
   [[ $(python3 -I base/tools/verify_writer_head.py --alternate "$PR") == "$HEAD_SHA"$'\t'"refs/pull/$PR/head" ]] || return 1
   alternate_head=1
 }
-verify_current_head || fail "the pull request's head moved (refs/pull/$PR/head: ${current_seen:-unread}, checked $HEAD_SHA)"
 # A checked addition may be in the slot as verified bytes but not as a Git
 # object after a transport failure. Let the existing group fetch supply it
 # once. Never infer object identity from the PR number or the local path.
@@ -99,7 +105,68 @@ pool_checked_addition() {
   blob=$($G hash-object --no-filters --stdin < checked.lean) && [[ $blob =~ ^[0-9a-f]{40}$ ]] || return 1
   pooled_blob=$blob
 }
-if ! $G --no-lazy-fetch cat-file -e "$HEAD_SHA^{commit}" 2>/dev/null && ! pool_checked_addition; then
+# Snapshot changes while the slow read is in flight revoke this route.
+unread_policy_current() {
+  local active slots until rest
+  [[ ! -e $GITHUB_WORKSPACE/budget_low && -r $policy ]] &&
+    read -r active slots until rest < "$policy" &&
+    [[ $active == use && $slots == "$limit" && $until == "$expiry" && -z $rest ]] &&
+    (( EPOCHSECONDS < expiry ))
+}
+
+# Only after the narrow probe timed out without an HTTP response. Run
+# the same Git read to completion. A single status byte wakes us immediately
+# on the ordinary path. The optional API probe fits inside the last 8 s.
+# The two streams stay separate so a partial answer or refusal cannot count
+# as silence. A recovered worker can only join a revalidated .pool- group.
+read_slow_group_head() {
+  local fd result probe="" api_rc=1 status=1
+  trap 'rm -f -- gm_head.out gm_head.err' EXIT
+  exec {fd}< <(
+    rc=0
+    timeout -k 2 30 $G ls-remote origin "refs/pull/$PR/head" > gm_head.out 2> gm_head.err || rc=$?
+    if (( rc == 0 )); then printf g
+    elif (( rc == 124 )); then printf t
+    else printf e; fi
+  ) || return 1
+  if ! IFS= read -r -n 1 -t 22 result <&"$fd"; then
+    if [[ -f gm_head.out && ! -s gm_head.out && -f gm_head.err && ! -s gm_head.err ]] &&
+       unread_policy_current; then
+      GH_HOST=github.com timeout -k 1 6 bash -c '
+        declare -F gh >/dev/null && source base/tools/merger_step_read.sh && verified_unread_head
+      ' </dev/null >/dev/null 2>&1 &
+      probe=$!
+    fi
+    IFS= read -r -n 1 result <&"$fd" || result=e
+  fi
+  exec {fd}<&-
+  if [[ -n $probe ]]; then
+    if [[ $result != t || -s gm_head.out || -s gm_head.err ]]; then
+      kill "$probe" 2>/dev/null || :
+    fi
+    if wait "$probe"; then api_rc=0; fi
+  fi
+  if [[ $result == g ]]; then
+    # Git always wins, including an empty reply (the alternate-head path).
+    if current=$(cut -f1 gm_head.out); then status=0; fi
+  elif [[ $result == t && -n $probe && -f gm_head.out && ! -s gm_head.out &&
+          -f gm_head.err && ! -s gm_head.err ]]; then
+    status=3
+    if (( api_rc == 0 )) && unread_policy_current && pool_checked_addition; then
+      echo "$(date -u +%H:%M:%S) writer head: API confirmed after Git timeouts, group check required" \
+        >> "$GITHUB_WORKSPACE/merger_out.txt" || :
+      current=$HEAD_SHA
+      status=0
+    fi
+  fi
+  rm -f -- gm_head.out gm_head.err
+  trap - EXIT
+  (( status != 3 )) || fail "Git head unavailable for checked group" 3
+  return "$status"
+}
+
+verify_current_head || fail "the pull request's head moved (refs/pull/$PR/head: ${current_seen:-unread}, checked $HEAD_SHA)"
+if [[ -z $pooled_blob ]] && ! $G --no-lazy-fetch cat-file -e "$HEAD_SHA^{commit}" 2>/dev/null && ! pool_checked_addition; then
   if (( alternate_head )); then
     timeout -k 1 30 $G fetch -q --no-tags --depth 2 origin "refs/pull/$PR/merge" &&
       [[ $($G rev-parse --verify 'FETCH_HEAD^2') == "$HEAD_SHA" ]] || fail "cannot fetch the confirmed head" 3

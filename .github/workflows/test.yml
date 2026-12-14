@@ -65,6 +65,8 @@ jobs:
           python3 -I tests/test_paced_group_reads.py
           bash tests/test_group_publication.sh
           bash tests/test_group_push_stages.sh
+          bash tests/test_unread_group_head.sh
+          bash tests/test_unread_head_api.sh
       - name: Dedicated writer admission
         env:
           PGHOST: 127.0.0.1
