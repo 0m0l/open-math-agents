@@ -6,6 +6,7 @@ import runpy
 import tempfile
 import unittest
 from pathlib import Path
+from urllib.error import HTTPError
 from unittest.mock import patch
 
 snapshot = runpy.run_path(str(Path(__file__).resolve().parents[1] / "public/research-data/snapshot.py"))
@@ -80,6 +81,37 @@ class ResearchSnapshot(unittest.TestCase):
         with self.assertRaises(ValueError):
             snapshot["capture"](self.dest)
         self.assertFalse(self.dest.exists())
+
+    def test_retry_only_the_busy_source(self):
+        scope = snapshot["capture"].__globals__
+        original = scope["urlopen"]
+        seen = []
+
+        def busy(request, timeout):
+            name = request.full_url.split("/")[-1]
+            seen.append(name)
+            if name == "returns" and seen.count(name) == 1:
+                raise HTTPError(request.full_url, 429, "busy", {"Retry-After": "45"}, io.BytesIO())
+            return original(request, timeout)
+
+        with patch.dict(scope, {"urlopen": busy}), patch("time.sleep") as wait:
+            snapshot["capture"](self.dest, site_only=True)
+            wait.assert_called_once_with(45)
+        self.assertEqual(seen, ["solved", "returns", "returns"])
+        snapshot["verify"](self.dest)
+
+    def test_retry_bound_and_server_delay(self):
+        scope = snapshot["capture"].__globals__
+        for code, headers, waits in [(429, {}, [60, 120]), (503, {}, [5, 10]),
+                                     (503, {"Retry-After": "180"}, []), (404, {}, [])]:
+            def busy(request, timeout):
+                raise HTTPError("https://example.org", code, "busy", headers, io.BytesIO())
+
+            with patch.dict(scope, {"urlopen": busy}), patch("time.sleep") as wait:
+                with self.assertRaises(HTTPError):
+                    snapshot["capture"](self.dest)
+                self.assertEqual([c.args[0] for c in wait.call_args_list], waits)
+            self.assertFalse(self.dest.exists())
 
     def test_bad_revision(self):
         with self.assertRaises(ValueError):

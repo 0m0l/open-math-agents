@@ -5,9 +5,11 @@ import hashlib
 import json
 import re
 import tempfile
+import time
 from datetime import datetime, timezone
 from http.client import HTTPException
 from pathlib import Path
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 REPO = "lefttosolve2/open-math-agents"
@@ -72,9 +74,29 @@ def transfer(source, output=None):
     return {"bytes": size, "sha256": digest.hexdigest()}
 
 
+def open_source(request, timeout):
+    # Retry only the refused GET. Retain the already downloaded files in the private staging directory.
+    for attempt in range(3):
+        try:
+            return urlopen(request, timeout=timeout)
+        except HTTPError as error:
+            error.close()
+            if error.code not in (429, 502, 503, 504) or attempt == 2:
+                raise
+            delay = error.headers.get("Retry-After")
+            if delay is None:
+                seconds = (60 if error.code == 429 else 5) * (attempt + 1)
+            elif re.fullmatch(r"[0-9]{1,3}", delay.strip()) and int(delay) <= 120:
+                seconds = max(1, int(delay))
+            else:
+                raise  # Never shorten a longer or unrecognized server delay.
+            print(f"HTTP {error.code}, retrying this file in {seconds} s", flush=True)
+            time.sleep(seconds)
+
+
 def download(url, path):
     request = Request(url, headers={"Accept-Encoding": "gzip", "User-Agent": "LTS-public-snapshot/1"})
-    with urlopen(request, timeout=90) as response, path.open("xb") as output:
+    with open_source(request, timeout=90) as response, path.open("xb") as output:
         encoding = response.headers.get("Content-Encoding", "identity").lower()
         require(response.status == 200 and encoding in ("gzip", "identity"), url)
         source = gzip.GzipFile(fileobj=response) if encoding == "gzip" else response
@@ -87,7 +109,7 @@ def capture(dest, site_only=False, without_returns=False, commit=None):
     if dest.exists() or dest.is_symlink():
         raise FileExistsError(f"Choose a new directory, {dest} already exists")
     if not site_only and commit is None:
-        with urlopen(f"https://api.github.com/repos/{REPO}/git/ref/heads/main", timeout=30) as response:
+        with open_source(f"https://api.github.com/repos/{REPO}/git/ref/heads/main", timeout=30) as response:
             commit = json.load(response)["object"]["sha"]
         require(isinstance(commit, str), "Missing GitHub revision")
     urls = sources(commit, not without_returns)

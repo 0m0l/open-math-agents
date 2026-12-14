@@ -7,7 +7,7 @@ python3 -I snapshot.py lts-snapshot
 python3 -I snapshot.py --verify lts-snapshot
 ```
 
-On Windows use `py -3` in place of `python3`. The first command requests compressed transfers, checks each JSON document and saves the snapshot only when all requested sources have passed. The second checks the saved files offline. Keep the directory together. Archive its manifest separately if you need to detect later changes. Checksums measure integrity against this manifest and do not authenticate its author.
+On Windows use `py -3` in place of `python3`. The first command requests compressed transfers, checks each JSON document and saves the snapshot only when all requested sources have passed. A temporary HTTP 429, 502, 503 or 504 can trigger up to two retries of the affected file. If the server requests a delay over 120 seconds or gives a date instead of seconds, the command stops. The second command checks the saved files offline. Keep the directory together. Archive its manifest separately if you need to detect later changes. Checksums measure integrity against this manifest and do not authenticate its author.
 
 ## What the files measure
 
