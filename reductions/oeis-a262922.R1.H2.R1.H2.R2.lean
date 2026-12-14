@@ -3157,6 +3157,63 @@ theorem head_one_divisor_two_or_four (hT : 0 < T)
   · left; omega
   · right; omega
 
+
+/-- **A prime dividing the modulus and the period divides the slope at a non-reset lane.**
+If the lane gcd is the constant `g` and a prime `p` divides both `T` and `M = N + x + 2`,
+then `p` divides the slope `B`.  Equivalently `rad (gcd M T) ∣ B` at every constant-gcd lane.
+This strengthens condition (i): when `p ∤ g`, `p` divides both reduced data `M/g`, `T/g`,
+and `prime_dvd_reduced_slope_of_gcd_mt` makes it divide the reduced slope `B/g`. -/
+theorem prime_dvd_slope_of_dvd_modulus
+    (hu : 0 < u) (hT : 0 < T)
+    (hper : ∀ n, d (n+T) = d n)
+    (haff : ∀ n, sequence R u (N+n+T) = sequence R u (N+n) + (d n).val)
+    {x g p : ℕ}
+    (hx : ∀ k, (sequence R u (N+x+k*T)).gcd (N+x+k*T+2) = g)
+    (hp : p.Prime) (hpT : p ∣ T) (hpM : p ∣ N+x+2) :
+    p ∣ (d x).val := by
+  let A := sequence R u (N+x)
+  let B := (d x).val
+  let M := N+x+2
+  have hAff : ∀ k, A + k*B = sequence R u (N+x+k*T) := by
+    intro k
+    dsimp [A, B]
+    rw [affine (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hper haff x k]
+  have hconst : ∀ k, (A + k*B).gcd (M + k*T) = g := by
+    intro k
+    rw [hAff k]
+    have hm : M + k*T = N+x+k*T+2 := by dsimp [M]; ring
+    rw [hm]
+    exact hx k
+  have hfix : g = (A.gcd M).gcd (B.gcd T) :=
+    fixed_divisor_eq (A:=A) (B:=B) (M:=M) (T:=T) (g:=g) hconst
+  have hgB : g ∣ B := by
+    rw [hfix]
+    exact (Nat.gcd_dvd_right (A.gcd M) (B.gcd T)).trans (Nat.gcd_dvd_left B T)
+  by_cases hpg : p ∣ g
+  · exact hpg.trans hgB
+  · have hMg : g ∣ M := by
+      rw [hfix]
+      exact (Nat.gcd_dvd_left (A.gcd M) (B.gcd T)).trans (Nat.gcd_dvd_right A M)
+    have hTg : g ∣ T := by
+      rw [hfix]
+      exact (Nat.gcd_dvd_right (A.gcd M) (B.gcd T)).trans (Nat.gcd_dvd_right B T)
+    have hpMg : p ∣ M/g := by
+      have hmul : p ∣ g * (M/g) := by
+        rw [Nat.mul_div_cancel' hMg]
+        exact hpM
+      exact (hp.dvd_mul.mp hmul).resolve_left hpg
+    have hpTg : p ∣ T/g := by
+      have hmul : p ∣ g * (T/g) := by
+        rw [Nat.mul_div_cancel' hTg]
+        exact hpT
+      exact (hp.dvd_mul.mp hmul).resolve_left hpg
+    have hred := prime_dvd_reduced_slope_of_gcd_mt (A:=A) (B:=B) (M:=M) (T:=T) (d:=g)
+      hT hfix hconst hp hpMg hpTg
+    have hB : p ∣ B/g := hred.1
+    change p ∣ B
+    rw [← Nat.mul_div_cancel' hgB]
+    exact dvd_mul_of_dvd_right hB g
+
 end A262922.ResetLag
 
 namespace OMA.R_oeis_a262922_R1_H2_R1_H2_R2
