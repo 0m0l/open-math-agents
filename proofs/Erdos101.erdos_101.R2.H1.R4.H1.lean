@@ -32,19 +32,7 @@ private lemma line_through {S : Finset ℝ²} {L : AffineSubspace ℝ ℝ²}
   obtain ⟨⟨a, _, b, _, _, rfl⟩, _⟩ := hL
   exact affineSpan_pair_eq_of_mem_of_mem_of_ne hp hq hne
 
-theorem h1 :
-    ∀ τ : ℝ, 0 < τ → ∃ ρ : ℝ, 0 < ρ ∧ ∃ N : ℕ,
-      ∀ V : Finset ℝ², N ≤ V.card → NonCollinearFor 5 (V : Set ℝ²) →
-      (∀ p ∈ V, τ * (V.card : ℝ) ≤
-        {L ∈ linesWithPointsFor 4 (V : Set ℝ²) | p ∈ L}.ncard) →
-      ∃ V0 V1 V2 : Finset ℝ²,
-        V0 ⊆ V ∧ V1 ⊆ V ∧ V2 ⊆ V ∧
-        Disjoint V0 V1 ∧ Disjoint V0 V2 ∧ Disjoint V1 V2 ∧
-        ∃ T : Finset (V × V × V), ρ * (V.card : ℝ) ^ 2 ≤ T.card ∧
-          (T : Set (V × V × V)).InjOn (fun e => line[ℝ, (e.1 : ℝ²), (e.2.1 : ℝ²)]) ∧
-          ∀ e ∈ T, (e.1 : ℝ²) ∈ V0 ∧ (e.2.1 : ℝ²) ∈ V1 ∧ (e.2.2 : ℝ²) ∈ V2 ∧
-            line[ℝ, (e.1 : ℝ²), (e.2.1 : ℝ²)] ∈ linesWithPointsFor 4 (V : Set ℝ²) ∧
-            (e.2.2 : ℝ²) ∈ line[ℝ, (e.1 : ℝ²), (e.2.1 : ℝ²)] := by
+theorem h1 : OMA.R_Erdos101_erdos_101_R2_H1_R4.H1 := by
   intro τ hτ
   refine ⟨τ / 108, by positivity, 0, ?_⟩
   intro V _ _ hdeg
