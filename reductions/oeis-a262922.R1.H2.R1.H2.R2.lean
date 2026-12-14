@@ -3062,6 +3062,101 @@ theorem next_flat_odd_of_value_one (hT : 0 < T) (hu : 0 < u)
   rw [he]
   exact ⟨(N+(x0+n)+2) / 2, by omega⟩
 
+
+
+/-- **Two lanes whose divisors share a prime are at a distance divisible by that prime.**
+
+If a prime `p` divides the divisor of the lane `x` and also the divisor of the lane `x + D`
+(at their first representatives), then `p` divides both moduli `N + x + 2` and
+`N + x + D + 2`, hence `p ∣ D`.  In particular the lanes whose divisor is divisible by `p`
+all lie in one residue class modulo `p`. -/
+theorem lane_distance_prime {p x D : ℕ}
+    (hx : p ∣ (sequence R u (N+x)).gcd (N+x+2))
+    (hD : p ∣ (sequence R u (N+x+D)).gcd (N+x+D+2)) :
+    p ∣ D := by
+  have h1 : p ∣ N+x+2 := hx.trans (Nat.gcd_dvd_right _ _)
+  have h2 : p ∣ N+x+D+2 := hD.trans (Nat.gcd_dvd_right _ _)
+  have h3 : p ∣ (N+x+D+2) - (N+x+2) := Nat.dvd_sub h2 h1
+  have h4 : (N+x+D+2) - (N+x+2) = D := by omega
+  rwa [h4] at h3
+
+/-- **The mod-7 obstruction for `R = 4`.**  Two lanes at distance `8` cannot both have the
+constant divisor `7`.  In the `c = 1` chain for `R = 4` the excursion from an odd modulus is
+the word `+ *2 + *2 + *2 *7`: its sixth lane carries the divisor `7`, and the next excursion
+starts eight lanes later, so its sixth lane is at distance `8` from the first one.  Hence two
+such excursions cannot follow each other. -/
+theorem no_two_seven_lanes {x0 : ℕ}
+    (hseven1 : ∀ k, (sequence R u (N+(x0+6)+k*T)).gcd (N+(x0+6)+k*T+2) = 7)
+    (hseven2 : ∀ k, (sequence R u (N+(x0+6+8)+k*T)).gcd (N+(x0+6+8)+k*T+2) = 7) :
+    False := by
+  have h1 : 7 ∣ (sequence R u (N+(x0+6))).gcd (N+(x0+6)+2) := by
+    have h := hseven1 0
+    simp only [zero_mul, add_zero] at h
+    rw [h]
+  have h2 : 7 ∣ (sequence R u (N+(x0+6+8))).gcd (N+(x0+6+8)+2) := by
+    have h := hseven2 0
+    simp only [zero_mul, add_zero] at h
+    rw [h]
+  have hD : 7 ∣ 8 := lane_distance_prime (R:=R) (u:=u) (N:=N) (p := 7) (x := x0+6) (D := 8)
+    h1 h2
+  omega
+
+/-- **The first lane after a flat lane of value one and `R = 4` has divisor `2` or `4`.**
+With `M₀ = N + x0 + 2` odd, the lane `x0+1` has value `M₀ + 5`, modulus `M₀ + 1` and slope
+`T`, so its constant gcd is `gcd (4, M₀ + 1, T)`, which is even and divides `4`. -/
+theorem head_one_divisor_two_or_four (hT : 0 < T)
+    (hper : ∀ n, d (n+T) = d n)
+    (haff : ∀ n, sequence R u (N+n+T) = sequence R u (N+n) + (d n).val)
+    {x0 : ℕ} (hflat : (d x0).val = 0)
+    (hadd0 : ∀ k, (sequence R u (N+x0+k*T)).gcd (N+x0+k*T+2) = 1)
+    (hval : sequence R u (N+x0) = 1)
+    (hR4 : R = 4) (hTeven : Even T) (hodd : Odd (N + x0 + 2))
+    {g : ℕ} (hconst : ∀ k, (sequence R u (N+(x0+1)+k*T)).gcd (N+(x0+1)+k*T+2) = g) :
+    (g = 2 ∨ g = 4) ∧ 2 ∣ g ∧ g ∣ 4 := by
+  obtain ⟨hB, hA⟩ := lane_add (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hper haff (x := x0) hadd0
+  rw [hflat, zero_add] at hB
+  have hA' : sequence R u (N+(x0+1)) = (N+(x0+1)+2) + 4 := by
+    have e : N + (x0+1) = N + x0 + 1 := by ring
+    rw [e, hA, hval, hR4]; ring
+  have hfix : g = ((sequence R u (N+(x0+1))).gcd (N+(x0+1)+2)).gcd
+      (((d (x0+1)).val).gcd T) := by
+    apply fixed_divisor_eq
+    intro k
+    have h1 : sequence R u (N+(x0+1)+k*T) = sequence R u (N+(x0+1)) + k*(d (x0+1)).val :=
+      affine (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hper haff (x0+1) k
+    have h2 : N+(x0+1)+k*T+2 = N+(x0+1)+2 + k*T := by ring
+    rw [← h1, ← h2]
+    exact hconst k
+  rw [hB, Nat.gcd_self] at hfix
+  have hgdA : g ∣ sequence R u (N+(x0+1)) := by
+    rw [hfix]; exact (Nat.gcd_dvd_left _ _).trans (Nat.gcd_dvd_left _ _)
+  have hgdM : g ∣ N+(x0+1)+2 := by
+    rw [hfix]; exact (Nat.gcd_dvd_left _ _).trans (Nat.gcd_dvd_right _ _)
+  have hgd4 : g ∣ 4 := by
+    have h3 : g ∣ sequence R u (N+(x0+1)) - (N+(x0+1)+2) := Nat.dvd_sub hgdA hgdM
+    have h4 : sequence R u (N+(x0+1)) - (N+(x0+1)+2) = 4 := by
+      rw [hA']; omega
+    rwa [h4] at h3
+  have h2g : 2 ∣ g := by
+    rw [hfix]
+    refine Nat.dvd_gcd ?_ hTeven.two_dvd
+    refine Nat.dvd_gcd ?_ ?_
+    · rw [hA']
+      have e : (N+(x0+1)+2) + 4 = ((N + x0 + 2) + 1) + 4 := by ring
+      rw [e]; exact dvd_add hodd.add_one.two_dvd (by norm_num)
+    · have e : N + (x0+1) + 2 = (N + x0 + 2) + 1 := by ring
+      rw [e]; exact hodd.add_one.two_dvd
+  have hgle : g ≤ 4 := Nat.le_of_dvd (by norm_num) hgd4
+  have hgpos : 0 < g := by
+    rw [hfix]
+    exact Nat.gcd_pos_of_pos_right _ hT
+  refine ⟨?_, h2g, hgd4⟩
+  obtain ⟨b, hb⟩ := h2g
+  have hb1 : b = 1 ∨ b = 2 := by omega
+  rcases hb1 with rfl | rfl
+  · left; omega
+  · right; omega
+
 end A262922.ResetLag
 
 namespace OMA.R_oeis_a262922_R1_H2_R1_H2_R2
