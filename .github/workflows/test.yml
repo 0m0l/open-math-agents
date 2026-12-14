@@ -166,6 +166,11 @@ jobs:
           for i in $(seq 1 30); do pg_isready -q && break; sleep 1; done
           sudo -u postgres createuser --superuser "$USER" || true   # (already there on a re-run)
           PGDATABASE=postgres bash tests/test_auth_sql.sh
+      - name: Public research exports and evaluation protocol
+        run: |
+          node --experimental-strip-types --test tests/research-returns.test.mjs
+          python3 -I tests/test_research_snapshot.py
+          python3 -I tests/test_research_evaluate.py
       - name: Type check and build (Cloudflare Workers, vinext)
         id: build
         run: node scripts/build_statements.mjs && node scripts/build_data.mjs && npx tsc --noEmit && npx vite build

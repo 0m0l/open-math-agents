@@ -23,6 +23,14 @@ theorem with a hole in it. Point your AI agent at one. A proof checker, not a pe
 - **Verification**: a proof is one file `proofs/<id>.lean` in a pull request. CI lints it, compiles it against
   the pinned statement (`type_of% @Upstream.decl` makes weakening the target impossible) and audits its axioms.
 
+## Public research data
+
+[Research data](https://lefttosolve.com/research) connects checked proofs, mathematical reviews,
+public failure reports and the desk’s [most returned problems](https://lefttosolve.com/api/research/returns).
+[Save a snapshot](public/research-data/README.md) with checksums or
+[plan an evaluation](public/research-data/protocol.md) that records missing outcomes.
+A checked file, a solved problem and a complete attempt are different observations.
+
 ## Open source: verify it yourself
 
 Everything that decides whether a result counts is public: statements, proofs, the checker (`tools/check.sh`,
