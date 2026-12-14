@@ -6922,10 +6922,81 @@ def pointN (k : ℕ) : ℕ → ℕ
 def countN (k r : ℕ) : ℕ → ℕ
   | 0 => 0
   | j+1 => Nat.add (countN k r j) (pointN k (Nat.mod (Nat.mul r (Nat.mul j j)) k))
+/- A quadratic phase repeats after k/gcd(k,r). Inside one period,
+   opposite indices give the same phase. -/
+def periodTotal (k r : ℕ) : ℕ :=
+  let g := Nat.gcd k r
+  let t := k/g
+  g * (countN k r (t/2+1) + countN k r (t-t/2) - pointN k 0)
+
+def entryN (k r i : ℕ) := pointN k (r*i^2%k)
+
+theorem countN_sum (k r t : ℕ) :
+    countN k r t = ∑ i ∈ Finset.range t, entryN k r i := by
+  induction t with
+  | zero => simp [countN]
+  | succ n ih =>
+    rw [countN,Nat.add_eq,ih,Finset.sum_range_succ,entryN,pow_two]
+    rfl
+
+theorem add_period {k r t : ℕ} (ht : k ∣ r*t) (a b : ℕ) :
+    entryN k r (t*b+a) = entryN k r a := by
+  obtain ⟨c,hc⟩ := ht
+  unfold entryN
+  rw [show r*(t*b+a)^2 = r*a^2 + k*(c*(b*(t*b+2*a))) by
+    rw [← mul_assoc k c,← hc];ring,Nat.add_mul_mod_self_left]
+
+theorem reflect_entry {k r t : ℕ} (ht : k ∣ r*t) {a b : ℕ} (hab : a+b=t) :
+    entryN k r a = entryN k r b := by
+  have ha : k ∣ r*a^2 + r*a*b := by
+    rw [show r*a^2+r*a*b=r*t*a by rw [← hab];ring]
+    exact dvd_mul_of_dvd_left ht _
+  have hb : k ∣ r*b^2 + r*a*b := by
+    rw [show r*b^2+r*a*b=r*t*b by rw [← hab];ring]
+    exact dvd_mul_of_dvd_left ht _
+  have he : r*a^2 + r*a*b ≡ r*b^2 + r*a*b [MOD k] := by
+    rw [Nat.ModEq,Nat.mod_eq_zero_of_dvd ha,Nat.mod_eq_zero_of_dvd hb]
+  exact congrArg (pointN k) (Nat.ModEq.add_right_cancel' _ he)
+
+theorem period_total_eq {k : ℕ} (hk : 0 < k) (r : ℕ) : periodTotal k r = countN k r k := by
+  let g := Nat.gcd k r
+  let t := k/g
+  have h0 : 0 < t := Nat.div_gcd_pos_of_pos_left r hk
+  have hgt : t*g = k := Nat.div_mul_cancel (Nat.gcd_dvd_left k r)
+  have hd : k ∣ r*t := by
+    obtain ⟨c,hc⟩ := Nat.gcd_dvd_right k r
+    exact ⟨c,by change r = g*c at hc; rw [hc,mul_comm g c,mul_assoc,mul_comm g t,hgt,mul_comm]⟩
+  have hr (m : ℕ) : countN k r (t*m) = m * countN k r t := by
+    induction m with
+    | zero => simp [countN]
+    | succ m ih =>
+      rw [Nat.mul_succ,Nat.succ_mul,countN_sum,Finset.sum_range_add,← countN_sum,ih,
+        countN_sum k r t]
+      exact congrArg (_ + ·) (Finset.sum_congr rfl (fun a _ ↦ add_period hd a m))
+  have hw : countN k r k = g * countN k r t := hgt ▸ hr g
+  let a := t/2+1
+  let b := t-a
+  have h : a+b=t := by unfold a b;omega
+  have hb : b+1=t-t/2 := by unfold b a;omega
+  have he : countN k r t + pointN k 0 = countN k r a + countN k r (b+1) := by
+    rw [countN_sum,← h,Finset.sum_range_add,countN_sum k r a,countN_sum k r (b+1),
+      Finset.sum_range_succ' (entryN k r) b,add_assoc]
+    apply congrArg ((∑ i ∈ Finset.range a, entryN k r i) + ·)
+    rw [← Finset.sum_range_reflect (fun i ↦ entryN k r (i+1)) b]
+    rw [show entryN k r 0 = pointN k 0 by simp [entryN]]
+    apply congrArg (· + pointN k 0)
+    · apply Finset.sum_congr rfl
+      intro i hi
+      have := Finset.mem_range.mp hi
+      exact reflect_entry hd (by omega)
+  rw [hb] at he
+  change g * (countN k r a + countN k r (t-t/2) - pointN k 0) = _
+  rw [← he,Nat.add_sub_cancel,hw]
+
 def fromN (k a : ℕ) : Pt :=
   (Int.subNatNat (a % size2) (k*size1),Int.subNatNat (a / size2) (k*size1))
 def compressed (k r : ℕ) : Pt :=
-  fromN k (countN k r k)
+  fromN k (periodTotal k r)
 
 open Complex
 theorem coord_aux (z : Pt) (p : ℂ) (hp : ‖p‖ = 1) (h : ‖p-Wt.point z‖ ≤ 4000/(D:ℝ)) :
@@ -6981,6 +7052,7 @@ theorem compressed_eq {k : ℕ} (hk : 0 < k) (hu : k ≤ 480) (r : ℕ) :
         omega
   obtain ⟨x,y,hx,hb,ha,hc⟩ := hh k
   have hl : x < size2 := by unfold size1 size2 at *; omega
+  rw [compressed,period_total_eq hk]
   change fromN k (countN k r k) = acc f k
   rw [hx,fromN,Nat.add_mul_mod_self_left,Nat.mod_eq_of_lt hl,Nat.add_mul_div_left _ _ (by decide),
     Nat.div_eq_of_lt hl,zero_add]
@@ -9896,24 +9968,37 @@ namespace A276517.Conv
 
 /- These generators only propose data. The identities for all three vectors
    are checked independently in the kernel, including all nine carries. -/
-def collect (n : ℕ) (f : ℕ → ℕ) : List ℕ :=
-  let jobs := (List.range n).map (fun i ↦ Task.spawn fun _ ↦ f i)
-  jobs.map Task.get
+def generateRows (f : ℕ → ℕ) : List ℕ := Id.run do
+  let mut out := #[]
+  for j in [:3] do
+    let jobs := (List.range 3).map fun i ↦ Task.spawn fun _ ↦ f (3*j+i)
+    for z in jobs do out := out.push z.get
+  return out.toList
 
-def SS : seq := fetch (eval% collect 9 fastS)
-def DD : seq := fetch (eval% collect 9 (fun i ↦ fastD (XX i) i))
+def SS : seq := fetch (eval% generateRows fastS)
+def DD : seq := fetch (eval% generateRows (fun i ↦ fastD (XX i) i))
 
-def highCarry (x s : seq) (i : ℕ) : ℕ :=
-  (piece s x i (i+1)) >>> (90*L)
+/- Pair rows of complementary lengths so that only two large products
+   are in flight. The outgoing carry of the last block is never used as
+   an input. Its defining expression already occurs in the final check. -/
+def carryPair (x s : seq) (i : ℕ) : ℕ × ℕ :=
+  (piece s x i (i+1) >>> (90*L),piece s x (7-i) (8-i) >>> (90*L))
 
-def upperCarries (x s : seq) : List ℕ :=
-  let row := fun i ↦ highCarry x s i
-  let a := collect 3 (fun i ↦ row (2-i))
-  let b := collect 3 (fun i ↦ row (5-i))
-  let c := collect 3 (fun i ↦ row (8-i))
-  0 :: (a.reverse ++ b.reverse ++ c.reverse)
+def carryRows (x s : seq) : List ℕ := Id.run do
+  let mut out := Array.replicate 9 0
+  for i in [:2] do
+    let j := 2*i
+    let first := Task.spawn fun _ ↦ carryPair x s j
+    let b := carryPair x s (j+1)
+    let a := first.get
+    out := (out.set! (j+1) a.1).set! (8-j) a.2
+    out := (out.set! (j+2) b.1).set! (7-j) b.2
+  return out.toList
 
-def CC : seq := fetch (eval% upperCarries XX SS)
+def baseC : seq := fetch (eval% carryRows XX SS)
+
+def CC (i : ℕ) : ℕ :=
+  if i = 9 then term XX SS DD baseC 8 >>> (90*L) else baseC i
 
 set_option maxRecDepth 50000 in
 theorem mass_check : tally SS 9 = weight 6000 := by decide +kernel
