@@ -6,16 +6,12 @@ ROOT=$(mktemp -d); trap 'rm -rf -- "$ROOT"' EXIT
 REPO=sample/test; export ROOT REPO
 mkdir -p "$ROOT/work" "$ROOT/base/tools" "$ROOT/done"; cd "$ROOT/work"
 cp "$repo/tools/pending_states.py" "$repo/tools/pending_items.py" "$ROOT/base/tools/"
-sed -n '/^list_pending_pulls()/,/^}/p; /^pending_workflow_token()/,/^}/p; /^publish_pending()/,/^}/p;
-        /^publish_pending_once()/,/^}/p; /^pending_poll()/,/^}/p' "$repo/tools/merger_loop.sh" > publish.sh
+sed -n '/^list_pending_pulls()/,/^}/p; /^publish_pending()/,/^}/p' "$repo/tools/merger_loop.sh" > publish.sh
 source publish.sh
-RELOAD=0 CHECK_RELOAD=0
 iso() { echo '2020-01-01T00:00:00Z'; }
 gh() {
   case "$2" in
     graphql)
-      if [[ ${PENDING_ORDERED_PUBLICATION:-} == 1 ]]; then echo listing >> "$ROOT/ordering"; fi
-      if [[ $RELOAD == 1 ]]; then touch "$ROOT/reload-listed"; return 1; fi
       local first=1
       [[ " $* " != *" after=p100 "* ]] || first=0
       if (( first )); then
@@ -24,11 +20,11 @@ gh() {
       elif [[ ${FLAKY_PAGE:-0} == 1 && ! -e "$ROOT/retried" ]]; then
         touch "$ROOT/retried"; echo 'HTTP 503' >&2; return 1
       else tail -n +101 "$ROOT/open"; fi > "$ROOT/page"
-      jq -s --argjson reopened "${REOPENED:-0}" --argjson first "$first" --argjson remaining "${GRAPH_BUDGET:-1000}" '{
+      jq -s --argjson first "$first" --argjson remaining "${GRAPH_BUDGET:-1000}" '{
         data:{rateLimit:{remaining:$remaining}, repository:{pullRequests:{
           pageInfo:{hasNextPage:($first == 1),endCursor:"p100"},
-          nodes:map({number,title,baseRefName:"main",headRefOid:.head,createdAt:.created_at,author:{login:.by,__typename:"User"},
-            labels:{nodes:(if .number==$reopened then [{name:"filed-early-reopened"}] else [] end),pageInfo:{hasNextPage:.review}}})
+          nodes:map({number,title,headRefOid:.head,createdAt:.created_at,author:{login:.by,__typename:"User"},
+            labels:{nodes:[],pageInfo:{hasNextPage:.review}}})
         }}}}' "$ROOT/page" ;;
     */issues/103/labels*) printf 'false\ntrue\n' ;;   # two pages of labels; never pulls/<n> (it computes mergeability)
     *'status=queued'*) echo 123 ;;
@@ -38,25 +34,10 @@ gh() {
 curl() {
   case " $* " in
     *"audience=lefttosolve.com"*) echo '{"value":"fixture"}' ;;
-    *" @reserve_post.json "*)
-      jq -e '.reservePublication == true and .oidc == "fixture"' reserve_post.json >/dev/null || return 1
-      echo reserve >> "$ROOT/ordering"
-      [[ ${DENY_RESERVATION:-} == 1 ]] && return 1
-      echo '{"ticket":"local-test"}' ;;
     *" @recover_post.json "*)
       echo call >> "$ROOT/recovery_calls"
       cp "$ROOT/old_publication" recovered.jsonl ;;
-    *)
-      if [[ ${PENDING_ORDERED_PUBLICATION:-} == 1 ]]; then
-        echo '{"ok":true,"ordered":true}'
-      elif [[ $CHECK_RELOAD == 1 ]]; then
-        # A replacement poller starts in a separate work directory during the POST.
-        ( RELOAD=1; pending_poll )
-        echo '{"ok":true,"mirrored":false}'
-      else
-        echo '{"ok":true}'
-      fi
-      cp pending_post.json "$ROOT/posted" ;;
+    *) cp pending_post.json "$ROOT/posted"; echo '{"ok":true}' ;;
   esac
 }
 awk 'BEGIN {for (i=1;i<=103;i++) printf "{\"number\":%d,\"title\":\"proof: p-%d\",\"created_at\":\"2021-01-01\",\"by\":\"submitter\",\"review\":%s}\n",i,i,(i==103?"true":"false")}' > "$ROOT/open"
@@ -150,65 +131,3 @@ printf 'exit 1\n' > "$ROOT/base/tools/taken_batches.sh"
 publish_pending
 jq -e '(has("batchesAt")|not) and ([.items[] | select(.pr == 200)] == [])' "$ROOT/posted" >/dev/null
 echo 'Complete paginated reports, status precedence, large rejection sets and failed reads passed.'
-
-rm -f "$ROOT/budget_low"
-now=$(date -u +%s)
-for i in {1..10}; do echo "$now $i"; done > "$ROOT/verdicts.log"
-publish_pending
-jq -e '.queue.perHour == null and (.prs[0]|has("kind")|not)' "$ROOT/posted" >/dev/null
-for i in {1..6} 6; do echo "$now $i.$sha"; done > "$ROOT/profile-verdicts.log"
-echo "$now 22.a" >> "$ROOT/profile-verdicts.log"
-echo "$now 23.$sha extra" >> "$ROOT/profile-verdicts.log"
-echo "$((now+60)) 20.$sha" >> "$ROOT/profile-verdicts.log"
-echo "$((now-3601)) 21.$sha" >> "$ROOT/profile-verdicts.log"
-PROFILE_SINCE=$((now-120))
-publish_pending
-jq -e '.queue.perHour == null' "$ROOT/posted" >/dev/null
-PROFILE_SINCE=$((now-3601))
-publish_pending
-jq -e '.queue.perHour == 6 and .queue.verdictsOnly == true' "$ROOT/posted" >/dev/null
-# A previous rejection can survive reopening on the very same head.
-# The shared st remains unchanged, the profile receives uncertainty.
-touch "$ROOT/done/pr.3.$third"
-jq -cn --arg h "$third" '{pr:3,head:$h,reason:"historical refusal"}' >> "$ROOT/reasons.jsonl"
-REOPENED=3
-publish_pending
-jq -e '.prs[2].st == "rejected" and .prs[2].uncertain and .prs[2].reason == "historical refusal" and
-       (.items|map(.pr)|index(3)) == null' "$ROOT/posted" >/dev/null
-
-echo '2 # held' > "$ROOT/base/tools/merger_hold.txt"
-publish_pending
-jq -e '.prs[1].uncertain and .prs[1].st == "verdict"' "$ROOT/posted" >/dev/null
-
-# Test the real loop with one iteration per poller, without timers or network.
-sleep() {
-  echo "$1" >> "$ROOT/intervals"
-  END=0
-  # A competing poller still has the lock during the nested retry.
-  if [[ $RELOAD != 1 ]]; then ( flock -n 8 ) 8>>"$ROOT/pending-publish.lock"; fi
-}
-END=$(( $(date -u +%s) + 3600 ))
-rm "$ROOT/posted"
-( CHECK_RELOAD=1; pending_poll )
-[[ ! -e "$ROOT/reload-listed" && -s "$ROOT/posted" ]]
-grep -q 'publication lock unavailable' "$ROOT/merger_out.txt"
-rm "$ROOT/posted"
-( FAIL_PAGE=1; pending_poll )
-[[ ! -e "$ROOT/posted" ]]
-( pending_poll )
-[[ -s "$ROOT/posted" ]]
-[[ $(grep -c 'legacy desk mirror failed' "$ROOT/merger_out.txt") == 1 ]]
-printf '180\n900\n180\n900\n' | cmp - "$ROOT/intervals"
-echo 'Reload contention, mirror warning, retry and publication lock release passed.'
-
-# A shared reservation fences older pollers before any listing. Failure
-# must neither consume a listing nor downgrade to an unreserved POST.
-ACTIONS_ID_TOKEN_REQUEST_URL=https://fixture.invalid
-ACTIONS_ID_TOKEN_REQUEST_TOKEN=fixture
-rm "$ROOT/posted"
-if DENY_RESERVATION=1 PENDING_ORDERED_PUBLICATION=1 publish_pending_once; then exit 1; fi
-[[ ! -e "$ROOT/posted" && $(cat "$ROOT/ordering") == reserve ]]
-PENDING_ORDERED_PUBLICATION=1 publish_pending_once
-jq -e '.publicationTicket == "local-test"' "$ROOT/posted" >/dev/null
-printf 'reserve\nreserve\nlisting\n' | cmp - <(head -3 "$ROOT/ordering")
-echo 'Reservation before listing and refusal without downgrade passed.'

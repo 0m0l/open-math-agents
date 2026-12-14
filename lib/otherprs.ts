@@ -9,8 +9,8 @@ import type { OtherPr } from "@/lib/otherprs-core";
  * section of /a/<handle>. Display only: nothing here holds a problem back from the desk.
  */
 export const OTHERS_KEY = "pending:others:v1";
-export type OtherList = { at: string; publication?: string; others: OtherPr[] };
-export type OthersFeed = { at: string; publication?: string; rows: OtherPr[] };
+export type OtherList = { at: string; others: OtherPr[] };
+export type OthersFeed = { at: string; rows: OtherPr[] };
 
 let mem: { at: number; list: OtherList | null } | null = null;
 const fresh = (l: OtherList | null | undefined): l is OtherList => !!l && Array.isArray(l.others) && Date.now() - Date.parse(l.at) < 7200_000;
@@ -43,5 +43,5 @@ export async function othersOf(handle: string): Promise<OthersFeed | null> {
     }
     byHandle.set(list, index);
   }
-  return { at: list.at, publication: list.publication, rows: index.get(handle.toLowerCase()) ?? [] };
+  return { at: list.at, rows: index.get(handle.toLowerCase()) ?? [] };
 }

@@ -55,15 +55,10 @@ export default async function Person({ params, searchParams }: Props) {
     const qs = q.toString();
     redirect(`/a/${encodeURIComponent(to)}${qs ? `?${qs}` : ""}`);
   }
-  const [subs, notes] = await Promise.all([
+  const [subs, others] = await Promise.all([
     submissionsOf(h, p, "profile").catch(() => ({ items: [] as Submission[], list: null, now: null, ledgerAvailable: false })),
     othersOf(h).catch(() => null),
   ]);
-  // The optional titles can arrive later. Never mix them with a different
-  // publication or duplicate a submission that changed classification.
-  const aligned = notes && subs.list && notes.at === subs.list.at && notes.publication === subs.list.publication ? notes : null;
-  const accepted = new Set(subs.items.filter(row => row.state === "accepted").map(row => row.pr));
-  const others = aligned && { ...aligned, rows: aligned.rows.filter(row => !accepted.has(row.pr)) };
   // Structured data for search engines (invisible): a ProfilePage, only for a profile with something on record.
   const ld = hasActivity(p) ? jsonLd(profilePageLd(SITE, h, p!)) : null;
   return (

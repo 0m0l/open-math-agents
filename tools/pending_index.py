@@ -8,7 +8,6 @@ import sqlite3
 import subprocess
 import sys
 import time
-from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -64,14 +63,10 @@ class GitHub:
         }} rateLimit{remaining}}"""
         result = self.request("graphql", "--input", "-", timeout=8, attempts=1, body=json.dumps(
             {"query": query, "variables": {"ids": node_ids}}))
-        if not isinstance(result, dict) or result.get("errors"):
+        if result.get("errors"):
             raise Deferred("partial file lookup")
-        remaining = result["data"]["rateLimit"]["remaining"]
-        nodes = result["data"]["nodes"]
-        if type(remaining) is not int or not isinstance(nodes, list):
-            raise Deferred("incomplete file metadata")
-        self.remaining = remaining
-        return nodes
+        self.remaining = result["data"]["rateLimit"]["remaining"]
+        return result["data"]["nodes"]
 
     def review_label(self, number):
         # The issue's labels, never pulls/<n>: reading a pull request makes GitHub compute its mergeability (a test
@@ -98,9 +93,6 @@ def open_index(path, repo):
     with db:
         db.execute("CREATE TABLE IF NOT EXISTS meta(name TEXT PRIMARY KEY, value TEXT NOT NULL)")
         db.execute("CREATE TABLE IF NOT EXISTS file_titles(pr INTEGER PRIMARY KEY, head TEXT NOT NULL, problem TEXT, kind TEXT)")
-        # Standard-title lookups are display-only. Never use their results
-        # to rewrite a desk title, even after an edit on the same head.
-        db.execute("CREATE TABLE IF NOT EXISTS profile_files(pr INTEGER PRIMARY KEY, head TEXT NOT NULL, problem TEXT, kind TEXT)")
         cols = {row[1] for row in db.execute("PRAGMA table_info(file_titles)")}
         if "kind" not in cols:
             db.execute("ALTER TABLE file_titles ADD COLUMN kind TEXT")
@@ -112,7 +104,7 @@ def open_index(path, repo):
     return db
 
 
-def apply_page(db, table, api, page, cutoff=None, seen=None):
+def apply_page(db, table, api, page, cutoff=None):
     nodes = page["nodes"]
     info = page["pageInfo"]
     if not isinstance(nodes, list) or not isinstance(info["hasNextPage"], bool):
@@ -121,16 +113,11 @@ def apply_page(db, table, api, page, cutoff=None, seen=None):
     if info["hasNextPage"] and (not nodes or not isinstance(next_cursor, str) or not next_cursor):
         raise ValueError("unfinished GitHub cursor")
 
-    if seen is None:
-        seen = set()
     for row in nodes:
         if cutoff and row["updatedAt"] < cutoff:
             # GitHub orders this connection by descending update time. Include all ties.
             return None
         n = row["number"]
-        if type(n) is not int or n <= 0 or n in seen:
-            raise ValueError("invalid or duplicate pull request")
-        seen.add(n)
         if row["state"] in ("CLOSED", "MERGED"):
             db.execute(f"DELETE FROM {table} WHERE pr=?", (n,))
             continue
@@ -143,23 +130,20 @@ def apply_page(db, table, api, page, cutoff=None, seen=None):
         labels = row["labels"]
         review = any(label["name"] == "needs-human-review" for label in labels["nodes"])
         more = labels["pageInfo"]["hasNextPage"]
-        reopened = any(label["name"] == "filed-early-reopened" for label in labels["nodes"])
         if more and not review:
             review = api.review_label(n)
             if not isinstance(review, bool):
                 raise ValueError("incomplete GitHub labels")
         record = {"number": n, "title": row["title"], "created_at": row["createdAt"], "head": row.get("headRefOid"), "by": by,
                   "review": review, "moreLabels": more}
-        # Keep the existing desk title and lookup priority. Standard titles
-        # are only routing hints. A profile kind requires a matching file.
-        if any(label["name"] == "filed-early" for label in labels["nodes"]):
-            record["filedEarly"] = True
-        if reopened:
-            record["reopened"] = True
-        main = row.get("baseRefName") == "main"
-        record["offQueue"] = not main or bool(re.match(r"^[\s\x00-\x1f\x7f-\x9f]*\[(infra|site|batch)\]", row["title"], re.I))
-        if main and row.get("id") and record["head"]:
-            record["profile_node" if title_kind(row["title"]) else "file_node"] = row["id"]
+        # A standard title (Proof:, Disproof:, Statement:, Reduction:, Step:, …) already names the kind,
+        # including a proof or disproof whose id is a hypothesis step (….R<n>.H<m>). oma.sh titles are only
+        # the problem id, so those pull requests into main still need one file lookup.
+        kind = title_kind(row.get("title"))
+        if kind:
+            record["kind"] = kind
+        elif row.get("baseRefName") == "main" and row.get("id") and record["head"]:
+            record["file_node"] = row["id"]
         db.execute(f"INSERT OR REPLACE INTO {table} VALUES (?,?,?,?)",
                    (n, row["createdAt"], int(row["fullDatabaseId"]), json.dumps(record, separators=(",", ":"), ensure_ascii=False)))
     return next_cursor
@@ -191,9 +175,8 @@ def apply_changes(db, api, table, watermark, seconds):
     deadline = time.monotonic() + seconds
     cursor = None
     cursors = set()
-    seen = set()
     while time.monotonic() < deadline:
-        cursor = apply_page(db, table, api, api.page(False, cursor), cutoff, seen)
+        cursor = apply_page(db, table, api, api.page(False, cursor), cutoff)
         if cursor is None:
             return
         if cursor in cursors:
@@ -260,8 +243,8 @@ def file_kind(path, title=""):
     if folder == "statements":
         return "statement"
     if folder == "reductions":
-        return "reduction" if re.search(r"^.+\.R(?!0+$)[0-9]{1,2}$", name) else None
-    if re.search(r"^.+\.R[0-9]{1,2}\.H[1-4]$", name):
+        return "reduction"
+    if re.search(r"\.R\d+\.H\d+$", name):
         return "step"
     if re.match(r"^disproof\s*:", title or "", re.I):
         return "disproof"
@@ -273,80 +256,48 @@ def refresh_file_titles(db, api):
     deadline = time.monotonic() + 25
     with db:
         db.execute("DELETE FROM file_titles WHERE pr NOT IN (SELECT pr FROM live)")
-        db.execute("DELETE FROM profile_files WHERE pr NOT IN (SELECT pr FROM live)")
     if api.remaining < 200:
         return
-    groups_left = 8
-    for table, field in (("file_titles", "file_node"), ("profile_files", "profile_node")):
-        # An operator can allow one separate profile request when the desk
-        # used all eight groups. Never extend the deadline or borrow a desk slot.
-        if table == "profile_files" and not groups_left and os.getenv("PENDING_INDEX_PROFILE_HEADROOM") == "1":
-            groups_left = 1
-        if not groups_left or api.remaining < 200 or time.monotonic() + 8 > deadline:
-            return
-        # Only the existing desk lookup may serve both projections, never the reverse.
-        query = f"""
-            SELECT l.pr, json_extract(l.body, '$.head'), json_extract(l.body, '$.{field}'), l.github_id
-            FROM live l LEFT JOIN {table} f ON f.pr=l.pr AND f.head=json_extract(l.body, '$.head')
-            WHERE (f.pr IS NULL OR f.kind IS NULL) AND json_extract(l.body, '$.{field}') IS NOT NULL"""
-        if table == "profile_files":
-            query += """ AND NOT EXISTS (SELECT 1 FROM file_titles d WHERE d.pr=l.pr
-                          AND d.head=json_extract(l.body, '$.head') AND d.kind IS NOT NULL)"""
-        # Rotate the oldest reservation even on an incomplete response. The
-        # next seven desk groups still fill in the most recent submissions.
-        key = table + "_cursor"
-        cursor = int(meta(db, key) or 0)
-        pending = db.execute(query + " ORDER BY l.github_id <= ?, l.created, l.github_id LIMIT 35", (cursor,)).fetchall()
-        if groups_left > 1 and len(pending) == 35:
-            newest = db.execute(query + " ORDER BY l.created DESC, l.github_id DESC LIMIT 280").fetchall()
-            seen = set(pending)
-            pending.extend([r for r in newest if r not in seen][:245])
-        for start in range(0, len(pending), 35):
-            if not groups_left or api.remaining < 200 or time.monotonic() + 8 > deadline:
-                return
-            group = pending[start:start+35]
-            if start == 0:
-                with db:
-                    put(db, key, group[-1][3])
-            groups_left -= 1
-            expected = {node: (n, head) for n, head, node, _ in group}
-            try:
-                replies = api.files(list(expected))
-                with db:
-                    save_files(db, table, replies, expected)
-            except (Deferred, KeyError, TypeError, ValueError, OSError, subprocess.TimeoutExpired) as exc:
-                print(f"pending index: file lookups will resume ({exc})", file=sys.stderr)
-                return
-
-
-def save_files(db, table, replies, expected):
-    if not isinstance(replies, list):
-        return
-    counts = Counter(r["id"] for r in replies if isinstance(r, dict) and isinstance(r.get("id"), str))
-    for row in replies:
-        if not isinstance(row, dict) or not isinstance(row.get("id"), str) or counts[row["id"]] != 1:
-            continue
-        got = expected.get(row["id"])
-        if type(row.get("number")) is not int or not got or got != (row.get("number"), row.get("headRefOid")):
-            continue
-        count = row.get("changedFiles")
-        if row.get("state") != "OPEN" or row.get("baseRefName") != "main" or type(count) is not int or count < 0:
-            continue
-        problem = None
-        kind = ""
-        if count == 1:
-            connection = row.get("files")
-            files = connection.get("nodes") if isinstance(connection, dict) else None
-            if not isinstance(files, list) or len(files) != 1 or not isinstance(files[0], dict):
-                continue
-            path, change = files[0].get("path"), files[0].get("changeType")
-            if not isinstance(path, str) or change not in ("ADDED","MODIFIED","DELETED","RENAMED","COPIED","CHANGED","UNCHANGED"):
-                continue
-            match = re.fullmatch(r"(proofs|reductions|statements)/([A-Za-z0-9_.'-]{1,200})\.lean", path)
-            if match and (change == "ADDED" or (match[1] == "proofs" and change == "MODIFIED")):
-                problem = match[2]
-                kind = file_kind(path) or ""
-        db.execute(f"INSERT OR REPLACE INTO {table} VALUES (?,?,?,?)", (row["number"], row["headRefOid"], problem, kind))
+    query = """
+        SELECT l.pr, json_extract(l.body, '$.head'), json_extract(l.body, '$.file_node'), json_extract(l.body, '$.title')
+        FROM live l LEFT JOIN file_titles f ON f.pr=l.pr AND f.head=json_extract(l.body, '$.head')
+        WHERE (f.pr IS NULL OR f.kind IS NULL) AND json_extract(l.body, '$.file_node') IS NOT NULL"""
+    # Reserve the first group for older filings even during a sustained surge.
+    # The other seven groups fill in the newest entries used by the desk.
+    oldest = db.execute(query + " ORDER BY l.created, l.github_id LIMIT 35").fetchall()
+    pending = oldest
+    if len(oldest) == 35:
+        newest = db.execute(query + " ORDER BY l.created DESC, l.github_id DESC LIMIT 280").fetchall()
+        seen = set(oldest)
+        pending += [r for r in newest if r not in seen][:245]
+    for start in range(0, len(pending), 35):
+        if api.remaining < 200 or time.monotonic() + 8 > deadline:
+            break
+        group = pending[start:start+35]
+        expected = {node: (n, head, title) for n, head, node, title in group}
+        try:
+            with db:
+                for row in api.files(list(expected)):
+                    got = expected.get(row["id"]) if row else None
+                    if not got or got[:2] != (row["number"], row["headRefOid"]):
+                        continue
+                    if row["state"] != "OPEN" or row["baseRefName"] != "main" or type(row["changedFiles"]) is not int:
+                        continue
+                    problem = None
+                    kind = ""
+                    if row["changedFiles"] == 1:
+                        files = row["files"]["nodes"]
+                        if len(files) != 1:
+                            continue
+                        file = files[0]
+                        match = re.fullmatch(r"(proofs|reductions|statements)/([A-Za-z0-9_.'-]{1,200})\.lean", file["path"])
+                        if match and (file["changeType"] == "ADDED" or (match[1] == "proofs" and file["changeType"] == "MODIFIED")):
+                            problem = match[2]
+                            kind = file_kind(file["path"], got[2] or "") or ""
+                    db.execute("INSERT OR REPLACE INTO file_titles VALUES (?,?,?,?)", (row["number"], row["headRefOid"], problem, kind))
+        except (Deferred, KeyError, TypeError, ValueError, OSError, subprocess.TimeoutExpired) as exc:
+            print(f"pending index: file lookups will resume ({exc})", file=sys.stderr)
+            break
 
 
 def write_rows(db, path):
@@ -354,32 +305,19 @@ def write_rows(db, path):
     with temp.open("w") as output:
         # GitHub orders equal creation timestamps by the underlying PR database ID.
         # Concurrently opened PRs can receive repository numbers in a different order.
-        for body, problem, kind, profile_problem, profile_kind in db.execute("""
-                SELECT l.body, f.problem, f.kind, p.problem, p.kind FROM live l
-                LEFT JOIN file_titles f ON f.pr=l.pr AND f.head=json_extract(l.body, '$.head')
-                LEFT JOIN profile_files p ON p.pr=l.pr AND p.head=json_extract(l.body, '$.head')
+        for body, problem, kind in db.execute("""
+                SELECT l.body, f.problem, f.kind FROM live l LEFT JOIN file_titles f
+                ON f.pr=l.pr AND json_extract(l.body, '$.file_node') IS NOT NULL AND f.head=json_extract(l.body, '$.head')
                 ORDER BY l.created DESC, l.github_id DESC"""):
+            # The publisher reads title as a problem ID. Kind comes from the file path, before that overwrite.
             row = json.loads(body)
-            # Strip legacy title-derived kinds. Older rows without base
-            # evidence regain their kind on the next change or full census.
-            changed = row.pop("kind", None) is not None
-            if problem is not None and row.get("file_node"):
+            changed = False
+            if kind:
+                row["kind"] = kind
+                changed = True
+            if problem is not None:
                 row["title"] = problem
                 changed = True
-            if row.get("profile_node") and kind is None:
-                problem, kind = profile_problem, profile_kind
-            if problem and kind and row.get("offQueue") is False:
-                # The path is stable for this head. Polarity is a title hint
-                # only and may change without a new commit.
-                if kind in ("proof", "step", "disproof"):
-                    kind = file_kind(f"proofs/{problem}.lean", row["title"])
-                elif kind == "reduction":
-                    kind = file_kind(f"reductions/{problem}.lean")
-                if kind in ("proof", "step", "disproof", "statement", "reduction"):
-                    row["kind"] = kind
-                    if row.get("profile_node"):
-                        row["profileId"] = problem
-                    changed = True
             if changed:
                 body = json.dumps(row, separators=(",", ":"), ensure_ascii=False)
             output.write(body + "\n")

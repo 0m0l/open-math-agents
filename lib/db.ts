@@ -777,7 +777,7 @@ function publishSlices(b: LedgerBase) {
   if (!b.solved.length || !b.world.entries) return;
   inBackground((async () => {
     const led = await b.L.readLedger();
-    if (led.version === "none" || led.incomplete || !led.list.length) return;
+    if (led.version === "none" || !led.list.length) return;
     const K = await import("@/lib/profileslicekv");
     await K.publishProfileSlices(b.world, b.solved, b.extra, led.list);
   })(), "profile slices");

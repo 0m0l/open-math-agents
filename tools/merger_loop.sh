@@ -745,7 +745,7 @@ list_pending_pulls() {
   query='query($owner:String!, $repo:String!, $after:String) {
     repository(owner:$owner,name:$repo) {
       pullRequests(first:100,states:OPEN,orderBy:{field:CREATED_AT,direction:DESC},after:$after) {
-        nodes {number title baseRefName headRefOid createdAt author{login __typename} labels(first:100){nodes{name} pageInfo{hasNextPage}}}
+        nodes {number title headRefOid createdAt author{login __typename} labels(first:100){nodes{name} pageInfo{hasNextPage}}}
         pageInfo {hasNextPage endCursor}
       }
     }
@@ -766,10 +766,8 @@ list_pending_pulls() {
       (.data.repository.pullRequests | (.nodes | type) == "array" and
        (.pageInfo.hasNextPage | type) == "boolean")' open_page.json >/dev/null || return 1
     jq -c '.data.repository.pullRequests.nodes[] |
-      {number, title, offQueue: (.baseRefName != "main" or (.title | test("^[\\s\\p{Cc}]*\\[(infra|batch|site)\\]"; "i"))), head: .headRefOid, created_at: .createdAt, by: (if .author.__typename == "Bot" and
+      {number, title, head: .headRefOid, created_at: .createdAt, by: (if .author.__typename == "Bot" and
        (.author.login | endswith("[bot]") | not) then (.author.login + "[bot]") else .author.login end),
-       filedEarly: any(.labels.nodes[]; .name == "filed-early"),
-       reopened: any(.labels.nodes[]; .name == "filed-early-reopened"),
        review: any(.labels.nodes[]; .name == "needs-human-review"),
        moreLabels: .labels.pageInfo.hasNextPage}' open_page.json > open_page.jsonl || return 1
     # A heavily labelled PR is rare. Resolve its complete label list via REST: the issue's labels, never pulls/<n>,
@@ -793,10 +791,6 @@ list_pending_pulls() {
   done
   return 1
 }
-pending_workflow_token() {
-  curl -fsS -m 30 -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=lefttosolve.com" |
-    jq -er '.value | strings | select(length>0)'
-}
 publish_pending() {  # the open pull requests, by problem id (their title), to the site: the desk stops handing them out
   # only those opened in the last 36 hours (12 until 30 Nov: the merger runs about a day behind, #162632) and not rejected by this merger: an abandoned or rejected pull request must
   # not keep a problem away from everyone
@@ -806,20 +800,12 @@ publish_pending() {  # the open pull requests, by problem id (their title), to t
   # listing of the open pull requests as before, plus one call for the number of queued checks.
   local CUT PID reply; CUT=$(iso $(( $(date -u +%s) - 129600 )))
   PID='def pid: .title | sub("^(proof|disproof|statement|reduction|reduce|step|formalize|Proof)\\s*:\\s*"; "") | gsub("^\\s+|\\s+$"; "");'
-  # Optional shared ordering. Reserve before the listing, then obtain a
-  # fresh workflow token below because a full listing can outlive a token.
-  local ticket="" reserve_token
-  if [[ ${PENDING_ORDERED_PUBLICATION:-} == 1 ]]; then
-    [[ -n ${ACTIONS_ID_TOKEN_REQUEST_URL:-} ]] || return 1
-    reserve_token=$(pending_workflow_token) || return 1
-    jq -n --arg oidc "$reserve_token" '{oidc:$oidc,reservePublication:true}' > reserve_post.json || return 1
-    ticket=$(curl -fsS -m 20 -X POST "${OMA_SITE:-https://lefttosolve.com}/api/pending" \
-      -H 'Content-Type: application/json' --data-binary @reserve_post.json | jq -er '.ticket | strings | select(length>0)') || return 1
-  fi
   list_pending_pulls || { echo "$(date -u +%H:%M:%S) pending: incomplete GitHub listing, retaining published snapshot" >> "$ROOT/merger_out.txt"; return 1; }
   local OIDC=""
-  if [[ -n ${ACTIONS_ID_TOKEN_REQUEST_URL:-} && ! -e "$ROOT/reasons.recovered.jsonl" ]]; then
-    OIDC=$(pending_workflow_token) || return 1
+  if [ -n "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ]; then
+    OIDC=$(curl -sS -m 30 -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=lefttosolve.com" | jq -r '.value // ""')
+  fi
+  if [[ -n $OIDC && ! -e "$ROOT/reasons.recovered.jsonl" ]]; then
     # This cache belongs solely to the contributor feed. Keep it across in-place reloads.
     local lines
     if jq -n --arg oidc "$OIDC" '{oidc:$oidc,recoverReasons:true}' > recover_post.json &&
@@ -850,56 +836,36 @@ publish_pending() {  # the open pull requests, by problem id (their title), to t
   fi
   python3 -I "$ROOT/base/tools/pending_items.py" open_all.jsonl "$CUT" open_batches > open_prs.json || return 1
   local QUEUED RUNNING PERHOUR
-  # Read the same explicit holds as verdict(), without disclosing their reason.
-  echo '{}' > st_held.json
-  if [[ -s "$ROOT/base/tools/merger_hold.txt" ]]; then
-    sed 's/#.*//; s/[^0-9]//g; /^$/d' "$ROOT/base/tools/merger_hold.txt" |
-      jq -Rn 'reduce inputs as $n ({}; .[$n] = true)' > st_held.json || return 1
-  fi
-  jq -c --slurpfile held st_held.json --slurpfile rej st_rejected.json --slurpfile chk st_checking.json --slurpfile ver st_verdict.json --slurpfile why st_reasons.json "$PID"'
-    # Do not infer a kind from a title when the file lookup is unavailable.
+  jq -c --slurpfile rej st_rejected.json --slurpfile chk st_checking.json --slurpfile ver st_verdict.json --slurpfile why st_reasons.json "$PID"'
+    def kind:
+      if (.kind | type) == "string" and ((.kind == "proof") or (.kind == "disproof") or (.kind == "statement") or (.kind == "reduction") or (.kind == "step")) then .kind
+      else
+        (.title | ascii_downcase) as $t
+        | if ($t | test("^(statement|formalize)[[:space:]]*:")) then "statement"
+          elif ($t | test("^(reduction|reduce)[[:space:]]*:")) then "reduction"
+          elif ($t | test("^step[[:space:]]*:")) then "step"
+          elif ($t | test("^disproof[[:space:]]*:")) then "disproof"
+          elif ($t | test("^proof[[:space:]]*:")) then "proof"
+          else null end
+      end;
     (.number|tostring) as $key | {pr: .number, id: pid, by: .by, since: .created_at} +
-    (if .offQueue then {offQueue:true} else {} end) +
-    (if .profileId then {profileId} else {} end) +
-    # Keep the operational status and open-number contract. A prior refusal
-    # can survive reopening on the same head or overlap an old queue file.
-    # Older SQLite records lack base and reopening evidence until refreshed.
-    (if (.offQueue == null or .head == null or .moreLabels or $held[0][$key] or
-          ($chk[0][$key] and $ver[0][$key]) or (.filedEarly and (.reopened | not) and ($rej[0][$key] | not)) or
-          ($rej[0][$key] and (.reopened or $chk[0][$key] or $ver[0][$key] or
-          ($why[0][$key].reasonHead | not)))) then {uncertain:true} else {} end) +
-    (if .kind then {kind} else {} end) +
+    (if kind == null then {} else {kind: kind} end) +
     (if $chk[0][$key] then {st: "checking"} elif $ver[0][$key] then {st: "verdict"}
      elif $rej[0][$key] then {st: "rejected"} + ($why[0][$key] // {})
      elif .review then {st: "review"} else {} end)' open_all.jsonl | jq -s '.' > open_states.json || return 1
   QUEUED=$(gh api "repos/$REPO/actions/workflows/check-proof.yml/runs?status=queued&per_page=1" --jq '.total_count' 2>/dev/null)
   [[ "$QUEUED" =~ ^[0-9]+$ ]] || QUEUED=null
   RUNNING=$(awk 'END { print NR }' "$ROOT/prev_inprog.tsv" 2>/dev/null); [[ "$RUNNING" =~ ^[0-9]+$ ]] || RUNNING=0
-  # Operational completions include skips and restored work. Count only
-  # recorded decisions, once per revision. No journal means unknown pace.
-  PERHOUR=null
-  local sampled; sampled=$(date -u +%s)
-  if [[ ${PROFILE_SINCE:-} =~ ^[0-9]+$ ]] && (( sampled - PROFILE_SINCE >= 3600 )); then
-    PERHOUR=$(awk -v now="$sampled" '
-    NF == 2 && $1 ~ /^[0-9]+$/ && $1 > now-3600 && $1 <= now && $2 ~ /^[1-9][0-9]*[.][0-9a-f]+$/ && length($2)-index($2,".") == 40 && !seen[$2]++ { n++ }
-    END { print n+0 }' "$ROOT/profile-verdicts.log" 2>/dev/null) || PERHOUR=null
-  fi
+  # verdicts given in the last hour (one done/pr.<n>.<head> per verdict): the pace that the site's wait estimates use
+  PERHOUR=$(awk -v t=$(( $(date -u +%s) - 3600 )) '$1 >= t' "$ROOT/verdicts.log" 2>/dev/null | wc -l); [[ "$PERHOUR" =~ ^[0-9]+$ ]] || PERHOUR=0
   [[ $BATCHES_AT =~ ^[1-9][0-9]{8,10}$ ]] || BATCHES_AT=""
-  # Batch collection alone can take five minutes. Authenticate the upload last.
-  if [[ -n ${ACTIONS_ID_TOKEN_REQUEST_URL:-} ]]; then
-    OIDC=$(pending_workflow_token) || return 1
-  fi
   jq -n --slurpfile items open_prs.json --slurpfile prs open_states.json --arg oidc "$OIDC" --argjson running "$RUNNING" --argjson queued "$QUEUED" --argjson perhour "$PERHOUR" \
-    --arg bat "$BATCHES_AT" --arg ticket "$ticket" \
-    '{oidc: $oidc, items: $items[0], prs: ($prs[0] // []), queue: {running: $running, queued: $queued, perHour: $perhour, verdictsOnly: true}} +
-     (if $ticket == "" then {} else {publicationTicket:$ticket} end) +
+    --arg bat "$BATCHES_AT" \
+    '{oidc: $oidc, items: $items[0], prs: ($prs[0] // []), queue: {running: $running, queued: $queued, perHour: $perhour}} +
      (if $bat == "" then {} else {batchesAt: ($bat | tonumber | todate)} end)' > pending_post.json || return 1
   reply=$(curl -fsS -m 60 -X POST "${OMA_SITE:-https://lefttosolve.com}/api/pending" \
     -H 'Content-Type: application/json' --data-binary @pending_post.json) || return 1
-  jq -e --arg ticket "$ticket" '.ok == true and ($ticket == "" or .ordered == true)' <<< "$reply" >/dev/null || return 1
-  if jq -e '.mirrored == false' <<< "$reply" >/dev/null; then
-    echo "$(date -u +%H:%M:%S) pending: publication committed but legacy desk mirror failed" >> "$ROOT/merger_out.txt"
-  fi
+  jq -e '.ok == true' <<< "$reply" >/dev/null || return 1
   echo "$(date -u +%H:%M:%S) pending: published $(jq -c '{items,prs}' <<< "$reply")" >> "$ROOT/merger_out.txt"
 }
 # site_hold_save <pr> <head> <worker dir>: after a worker, the wait before the site is asked again about a head that
@@ -1120,12 +1086,7 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
     echo "$(date -u +%H:%M:%S) #$PR run $ID.$ATT: worker failed before a decision, retained for retry" >> "$ROOT/vlog.txt"
   elif [[ ! -e "$W/remerge.flag" && ! -e "$W/rerun.flag" ]]; then
     touch "$ROOT/done/pr.$PR.$SHA" || { ORDER_RETRY=1; return 1; }
-    local finished
-    finished=$(date -u +%s)
-    echo "$finished $PR" >> "$ROOT/verdicts.log"
-    if [[ -s "$W/reason.txt" || -e "$W/profile-merged.flag" ]]; then
-      echo "$finished $PR.$SHA" >> "$ROOT/profile-verdicts.log" || true
-    fi
+    echo "$(date -u +%s) $PR" >> "$ROOT/verdicts.log"
   fi
   git -C "$B" clean -fdq -- proofs reductions statements 2>/dev/null || true
 }
@@ -1457,16 +1418,6 @@ slow_poll() {
     sleep 10
   done
 }
-publish_pending_once() {
-  # A child can outlive its poller during an in-place reload. Share the
-  # lock across work directories from the first listing through the POST.
-  ( flock -n 9 || {
-      echo "$(date -u +%H:%M:%S) pending: publication lock unavailable, retrying later" >> "$ROOT/merger_out.txt"
-      exit 1
-    }
-    publish_pending
-  ) 9>>"$ROOT/pending-publish.lock"
-}
 pending_poll() {
   # Keep slow listings off the checkpoint and artifact poller. On restart the
   # poller is stopped with its peers. Its temporary files belong to this run.
@@ -1475,11 +1426,9 @@ pending_poll() {
   trap 'rm -rf -- "$PENDING_WORK"' EXIT
   cd "$PENDING_WORK" || return
   while (( $(date -u +%s) < END )); do
-    if publish_pending_once; then sleep 900; else sleep 180; fi
+    if publish_pending; then sleep 900; else sleep 180; fi
   done
 }
-# A cold or restored poller has no complete rate window yet.
-PROFILE_SINCE=$(date -u +%s)
 pending_poll & PNPID=$!
 fast_poll & FPID=$!
 slow_poll & SPPID=$!

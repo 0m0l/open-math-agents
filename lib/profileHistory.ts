@@ -5,7 +5,7 @@ import type { Submission, SubmissionState } from "@/lib/submissions";
 
 export const states: Record<SubmissionState, string> = {
   sent: "Sent", queued: "Queued", checking: "Checking", verdict: "Awaiting verdict",
-  checked: "Check complete", review: "Awaiting review", accepted: "Merged",
+  checked: "Check complete", review: "Awaiting merge", accepted: "Merged",
   rejected: "Rejected", fault: "Checker fault",
 };
 

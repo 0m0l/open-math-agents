@@ -198,201 +198,30 @@ function wellFormed(src: string): string {
     : src.replace(/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g, "�");
 }
 
-// Mirror prooflen.py lean_scan up to its first ambiguous or malformed token.
-// We only need the comment ranges. After an issue (except a plain character
-// literal), prooflen.py counts the entire suffix, even apparent comments.
-const OPEN = "([{⟨,", CLOSE = ")]}⟩", WS = " \t\r\n";
-const FIRST = /(?![λΠΣ×÷])[a-zA-Z_α-ωΑ-Ω\u03ca-\u03fb\u1f00-\u1ffe\u2100-\u214f\u{1d49c}-\u{1d59f}\u00c0-\u017f]/u;
-const REST = new RegExp(FIRST.source + "|[0-9'!?₀-₉\u2090-\u209c\u1d62-\u1d6a\u2c7c]", "u");
-const NUMERAL = /0[bB][01_]*|0[oO][0-7_]*|0[xX][0-9a-fA-F_]*|[0-9][0-9_]*(?:\.(?!\.)[0-9_]*)?(?:[eE][+-]?[0-9][0-9_]*)?/y;
-const HEX = /[a-fA-F0-9]/;
-const SPECIAL = /--|\/-|["'«]|r#*"/g;
-const END_COMMENT = /\/-|-\//g;
-const next = (s: string, i: number) => i + (s.codePointAt(i)! > 0xffff ? 2 : 1);
-const prior = (s: string, i: number) => i - (s.charCodeAt(i - 1) >= 0xdc00 && s.charCodeAt(i - 1) <= 0xdfff ? 2 : 1);
-const point = (s: string, i: number) => s.slice(i, next(s, i));
-
-function numberEnd(s: string, i: number) {
-  NUMERAL.lastIndex = i;
-  return NUMERAL.test(s) ? NUMERAL.lastIndex : i;
-}
-
-type Before = "space" | "ident" | "symbol" | "number";
-
-// What immediately precedes a potential comment, quote or raw string?
-function leanBefore(s: string, i: number, p: number, prev: Before): Before {
-  if (!p || WS.includes(s[p - 1])) return "space";
-  if (p === i) return prev;
-  let j = p;
-  while (j > i) {
-    const k = prior(s, j);
-    if (s[k] !== "." && !REST.test(s.slice(k, j))) break;
-    j = k;
-  }
-  let last: Before = "symbol";
-  while (j < p) {
-    if (FIRST.test(point(s, j))) {
-      j = next(s, j);
-      while (j < p && (REST.test(point(s, j)) || (s[j] === "." && FIRST.test(point(s, j + 1))))) j = next(s, j);
-      last = "ident";
-    } else if (/[0-9]/.test(s[j])) {
-      j = numberEnd(s, j);
-      last = "number";
-    } else {
-      j = next(s, j);
-      last = "symbol";
-    }
-  }
-  return last;
-}
-
-// The end of an escape, or the first invalid position. String gaps are
-// handled separately since character literals never allow them.
-function escapeEnd(s: string, i: number) {
-  let j = i + 1;
-  if (j === s.length) return -j;
-  if ("\\\"'rnt".includes(s[j])) return j + 1;
-  if (s[j] !== "x" && s[j] !== "u") return -j;
-  const end = j + (s[j] === "x" ? 3 : 5);
-  for (j++; j < end; j++) if (j === s.length || !HEX.test(s[j])) return -j;
-  return j;
-}
-
-// Positive for a character literal, negative for where a failed one ends.
-function charEnd(s: string, p: number) {
-  if (p + 1 >= s.length) return -s.length;
-  const j = s[p + 1] === "\\" ? escapeEnd(s, p + 1) : next(s, p + 1);
-  if (j < 0) return j;
-  return s[j] === "'" ? j + 1 : -Math.min(s.length, next(s, j));
-}
-
-// A quote following a symbol could end a token (∑') or start an invalid
-// character literal. Match _lean_same_after's bounded resynchronization.
-function sameAfter(s: string, p: number, end: number, budget = { left: 64 }): boolean {
-  while (budget.left-- > 0) {
-    for (let q = p + 1; q < end; q++) {
-      if ("'\"«»\x60".includes(s[q]) || s.startsWith("--", q) || s.startsWith("/-", q)) return false;
-      if (s[q] === "r") {
-        let j = q + 1;
-        while (s[j] === "#") j++;
-        if (s[j] === '"') return false;
-      }
-    }
-    if (end >= s.length || !REST.test(point(s, prior(s, end))) || !REST.test(point(s, end))) return true;
-    if (s[end] === "'") {
-      if (s.startsWith("''", end)) {
-        const j = charEnd(s, end + 1);
-        return sameAfter(s, end + 1, end + 2, budget) && j < 0 && sameAfter(s, end + 1, -j, budget);
-      }
-      const j = charEnd(s, end);
-      if (j > 0) return false;
-      p = end;
-      end = -j;
-    } else if (s[end] === "r" && (s[end + 1] === "#" || s[end + 1] === '"')) return false;
-    else if (FIRST.test(point(s, end))) return true;
-    else if (/[0-9]/.test(s[end])) {
-      end = numberEnd(s, end);
-      p = end - 1;
-    } else {
-      p = end;
-      end = next(s, end);
-    }
-  }
-  return false;
-}
-
-function stringEnd(s: string, start: number) {
-  let depth = 0;
-  for (let j = start + 1; j < s.length;) {
-    const c = s[j];
-    if (c === '"') return depth ? -1 : j + 1;
-    if (c === "\\") {
-      if (depth) return -1;
-      if (s[j + 1] === "\n") {
-        j += 2;
-        while (j < s.length && " \t\r".includes(s[j])) j++;
-        if (s[j] === "\n") return -1;
-      } else {
-        j = escapeEnd(s, j);
-        if (j < 0) return -1;
-      }
+/** prooflen.py strip(): the code without comments, and (unless keepWhitespace) without whitespace. */
+export function stripLean(src: string, keepWhitespace = false): string {
+  src = wellFormed(src).replace(/\r\n?/g, "\n");
+  const out: string[] = [];   // (runs of code, as slices: not one string a character)
+  const n = src.length;
+  let i = 0, depth = 0, from = 0;
+  const flush = (to: number) => { if (to > from) out.push(src.slice(from, to)); };
+  while (i < n) {
+    if (depth) {
+      if (src.startsWith("/-", i)) { depth++; i += 2; } else if (src.startsWith("-/", i)) { depth--; i += 2; } else i++;
+      if (!depth) from = i;
       continue;
     }
-    if (c === "{") depth++;
-    else if (depth && c === "}") depth--;
-    else if (depth && (c === "'" || c === "«" || s.startsWith("--", j) || s.startsWith("/-", j))) return -1;
-    j++;
-  }
-  return -1;
-}
-
-/** prooflen.py strip(): remove known comments and, unless keepWhitespace, Python whitespace. */
-export function stripLean(src: string, keepWhitespace = false): string {
-  const s = wellFormed(src).replace(/\r\n?/g, "\n");
-  const out: string[] = [];
-  let i = 0, from = 0, prev: Before = "space";
-  while (i < s.length) {
-    SPECIAL.lastIndex = i;
-    const match = SPECIAL.exec(s);
-    if (!match) break;
-    const p = match.index, t = match[0];
-    const before = leanBefore(s, i, p, prev);
-    prev = "space";
-    if (t === "--" || t === "/-") {
-      if (before === "symbol" && !(OPEN + CLOSE).includes(s[p - 1])) break;
-      if (t === "--") {
-        const j = s.indexOf("\n", p);
-        i = j < 0 ? s.length : j;
-      } else {
-        // Lean skips a third character after /- before testing for nesting.
-        END_COMMENT.lastIndex = next(s, p + 2);
-        let depth = 1;
-        for (let m; depth && (m = END_COMMENT.exec(s));) depth += m[0] === "/-" ? 1 : -1;
-        if (depth) break;
-        i = END_COMMENT.lastIndex;
-      }
-      if (from < p) out.push(s.slice(from, p));
-      from = i;
-    } else if (t === "«") {
-      i = s.indexOf("»", p + 1) + 1;
-      if (!i) break;
-    } else if ((t === "'" || t[0] === "r") && before === "ident") {
-      i = p + 1;
-      while (i < s.length && REST.test(point(s, i))) i = next(s, i);
-      prev = "ident";
-    } else if (t === "'") {
-      prev = "symbol";
-      if (s[p + 1] === "'") {
-        const j = charEnd(s, p + 1);
-        if (j > 0 || !sameAfter(s, p + 1, -j)) break;
-        i = p + 2;
-      } else if (before === "symbol" && s[p - 1] === "]") {
-        i = p + 1;
-      } else {
-        const spaced = before === "space" || (before === "symbol" && OPEN.includes(s[p - 1]));
-        const j = charEnd(s, p);
-        if (j < 0) {
-          if (spaced || !sameAfter(s, p, -j)) break;
-          i = p + 1;
-        } else {
-          const plain = before === "symbol" && FIRST.test(point(s, p + 1)) && j < s.length && (WS + CLOSE + ",").includes(s[j]);
-          if (!spaced && !plain) break;
-          i = j;
-          prev = "space";
-        }
-      }
-    } else if (t[0] === "r") {
-      if (before !== "space") break;
-      const close = '"' + t.slice(1, -1);
-      const j = s.indexOf(close, p + t.length);
-      if (j < 0) break;
-      i = j + close.length;
-    } else {
-      i = stringEnd(s, p);
-      if (i < 0) break;
+    if (src.startsWith("/-", i)) { flush(i); depth++; i += 2; continue; }
+    if (src.startsWith("--", i)) { flush(i); const j = src.indexOf("\n", i); i = j < 0 ? n : j; from = i; continue; }
+    if (src.charCodeAt(i) === 34) {   // '"'
+      // (UTF-16 units here, code points in Python: the markers are ASCII, so the same text is kept)
+      let j = i + 1;
+      while (j < n && src.charCodeAt(j) !== 34) j += src.charCodeAt(j) === 92 ? 2 : 1;
+      i = Math.min(j + 1, n); continue;
     }
+    i++;
   }
-  out.push(s.slice(from));
+  if (!depth) flush(n);
   const code = out.join("");
   return keepWhitespace ? code : code.replace(PY_SPACE, "");
 }

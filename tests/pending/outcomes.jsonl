@@ -1,5 +1,0 @@
-{"revision":"r1","event":"merged","time_s":1720,"interrupted":false}
-{"revision":"r2","event":"rejected","time_s":1180,"interrupted":false}
-{"revision":"r3","event":"withdrawn","time_s":1300,"interrupted":false}
-{"revision":"r4","event":"unresolved","time_s":3000,"interrupted":true}
-{"revision":"r5","event":"superseded","time_s":1250,"interrupted":false}

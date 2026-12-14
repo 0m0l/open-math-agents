@@ -1036,7 +1036,7 @@ html { scroll-padding-block-start: 76px; }
   .profile .list-pagination { font-size: .8rem; gap: 8px; }
 }
 .profile .section-links .btn { font-size: .85rem; padding: 8px 11px; }
-@media (min-width: 561px) { .profile .history-row a[href^="https://github.com/"] { white-space: nowrap; } }
+.profile .history-row a[href^="https://github.com/"] { white-space: nowrap; }
 
 /* "Submit a problem" (app/submit, app/owner/proposals; behind NEXT_PUBLIC_SUBMIT). Light only, like the rest. */
 .pp { display: flex; gap: 56px; align-items: flex-start; padding-top: 48px; padding-bottom: 64px; }

@@ -12,8 +12,6 @@
 import { env as cfEnv } from "cloudflare:workers";
 import { getEvents, type Event } from "@/lib/db";
 
-import { publicationOrder, type PendingDb } from "@/lib/pending-order";
-import type { PrList } from "@/lib/submissions";
 import { readSnapshot, type PendingKv } from "@/lib/pending-snapshot";
 import { buildTaken, overCap, takenRows, SUBMIT_HOURS, type Taken } from "@/lib/taken-core";
 
@@ -25,24 +23,13 @@ const SUBMIT_PAGES = 12;
 
 export function pendingKv(): PendingKv | null {
   try {
-    const env = cfEnv as unknown as {
-      DESK_KV?: PendingKv; PENDING_PUBLICATIONS?: PendingDb; PENDING_ORDERED_PUBLICATION?: string;
-    };
-    const kv = env.DESK_KV;
-    if (env.PENDING_ORDERED_PUBLICATION !== "1") return kv ?? null;
-    if (!kv || !env.PENDING_PUBLICATIONS) return null;
-    return {
-      get: (key, options) => kv.get(key, options),
-      put: (key, value, options) => kv.put(key, value, options),
-      order: publicationOrder(env.PENDING_PUBLICATIONS),
-    };
+    return ((cfEnv as unknown as { DESK_KV?: PendingKv }).DESK_KV) ?? null;
   } catch {
     return null;
   }
 }
 
-let mem: { at: number; publishedAt: number; publication?: string; map: Map<string, Pending> } | null = null;
-const caps = new WeakMap<Map<string, Pending>, Set<string>>();
+let mem: { at: number; publishedAt: number; map: Map<string, Pending>; capped: Set<string> } | null = null;
 
 /** The desk's submit events of the last SUBMIT_HOURS, newest first (a failed page keeps what was read). */
 async function recentSubmits(now: number): Promise<Event[]> {
@@ -65,39 +52,40 @@ async function recentSubmits(now: number): Promise<Event[]> {
 }
 
 /** Problem id -> the pending pull request (cached 5 minutes per isolate). */
-export async function getPending(status: PrList | null): Promise<Map<string, Pending>> {
+export async function getPending(): Promise<Map<string, Pending>> {
+  if (mem && Date.now() - mem.at < 300_000) return mem.map;  // 5 min (was 30 s): CPU cost
   const now = Date.now();
-  const publication = status?.publication;
-  if (mem && mem.publication === publication && now - mem.at < 300_000 &&
-      (!status || mem.publishedAt === Date.parse(status.at)) && now - mem.publishedAt < 7200_000) return mem.map;
-  // A versioned list includes the exact desk rows used for this request.
-  // Never combine a legacy status with a newer compatibility copy, even
-  // when replication delivers that copy before the authoritative record.
-  let list = status?.desk;
-  if (!publication) {
+  let publishedAt = 0;
+  let batchesAt: number | null = null;
+  let rows: ReturnType<typeof takenRows> | null = null;
+  try {
     const kv = pendingKv();
-    const legacy = kv && await readSnapshot<unknown, "items", {
-      at: string; publication?: string; batchesAt?: string; items: unknown[];
-    }>(kv, PENDING_KEY, "items");
-    if (legacy && !legacy.publication) list = legacy;
+    type DeskRow = { id: string; pr: number; since: string; by?: string; f?: string; ok?: boolean };
+    const list = kv && await readSnapshot<DeskRow, "items", { at: string; batchesAt?: string; items: DeskRow[] }>(kv, PENDING_KEY, "items");
+    if (list) {
+      publishedAt = Date.parse(list.at);
+      const b = typeof list.batchesAt === "string" ? Date.parse(list.batchesAt) : NaN;
+      batchesAt = Number.isFinite(b) ? b : null;
+      rows = takenRows(list.items ?? []);
+    }
+  } catch {
+    // the merger's list unreadable: keep the last one read, for up to 2 hours
+    if (mem && now - mem.publishedAt < 7200_000) {
+      publishedAt = mem.publishedAt;
+      rows = [];
+      for (const t of mem.map.values()) for (const r of t.rows) if (r.src !== "submit") rows.push(r);
+    }
   }
-  if (!list || (status && list.at !== status.at)) throw new Error("Missing matching desk snapshot");
-  const publishedAt = Date.parse(list.at);
-  if (!(publishedAt <= now && now - publishedAt < 7200_000)) throw new Error("Expired desk snapshot");
-  const b = typeof list.batchesAt === "string" ? Date.parse(list.batchesAt) : NaN;
-  const batchesAt = Number.isFinite(b) ? b : null;
-  const rows = takenRows(list.items);
   const events = await recentSubmits(now);
   const map = buildTaken(rows, publishedAt, batchesAt, events, now);
-  caps.set(map, overCap(events, now));
-  mem = { at: now, publishedAt, publication, map };
+  mem = { at: now, publishedAt, map, capped: overCap(events, now) };
   return map;
 }
 
-/** The handles over the desk's cap (lib/taken-core.ts overCap) for this specific pending map: their site receipts are
+/** The handles over the desk's cap (lib/taken-core.ts overCap) as of the last getPending(): their site receipts are
  * not reported as taken either (GET /api/desk/taken). */
-export function pendingCapped(map: Map<string, Pending>): ReadonlySet<string> {
-  return caps.get(map) ?? new Set();
+export function pendingCapped(): ReadonlySet<string> {
+  return mem?.capped ?? new Set();
 }
 
 /** The answer the desk gives when an agent asks for a problem that already has a proof waiting. */

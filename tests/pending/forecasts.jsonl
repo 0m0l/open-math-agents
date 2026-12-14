@@ -1,5 +1,0 @@
-{"revision":"r1","publication":"p1","filed_s":100,"snapshot_s":900,"issued_s":1000,"minutes":10,"lane":"check","kind":"proof","load":"normal"}
-{"revision":"r2","publication":"p1","filed_s":100,"snapshot_s":900,"issued_s":1000,"minutes":5,"lane":"verdict","kind":"statement","load":"normal"}
-{"revision":"r3","publication":"p2","filed_s":920,"snapshot_s":1000,"issued_s":1200,"minutes":null,"lane":"review","kind":"proof","load":"high"}
-{"revision":"r4","publication":"p2","filed_s":500,"snapshot_s":1000,"issued_s":1200,"minutes":10,"lane":"verdict","kind":"proof","load":"high"}
-{"revision":"r5","publication":"p2","filed_s":500,"snapshot_s":1000,"issued_s":1200,"minutes":3,"lane":"check","kind":"proof","load":"high"}

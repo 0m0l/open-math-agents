@@ -686,38 +686,15 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
     const r = await this.db.prepare("SELECT * FROM sub_receipts WHERE seq > ? ORDER BY seq LIMIT ?").bind(after, limit).all<ReceiptRow>();
     return r.results.map(toReceipt);
   }
-  // Profile and tracker reads skip init(): schema setup and backfills belong to
-  // the existing store, never a page view. A missing schema means unavailable.
   async recentReceipts(handle: string) {
+    await this.init();
     const rows = await this.db.prepare(
       `SELECT r.seq, r.path, q.state FROM
-       (SELECT id FROM sub_submissions WHERE handle = ? COLLATE NOCASE ORDER BY received_at DESC, rowid DESC LIMIT 20) s
+       (SELECT id FROM sub_submissions WHERE handle = ? COLLATE NOCASE ORDER BY received_at DESC LIMIT 20) s
        JOIN sub_receipts r ON r.submission = s.id LEFT JOIN sub_queue q ON q.seq = r.seq
        ORDER BY r.seq DESC LIMIT 20`,
     ).bind(handle).all<{ seq: number; path: string; state: string | null }>();
     return rows.results;
-  }
-
-  async trackReceipts(key: number | string) {
-    const receipts = await this.publicReceipts(key);
-    if (receipts.length) return { id: receipts[0].submission, receipts };
-    // A submission may exist with all files excluded at intake.
-    if (typeof key === "number" || !await this.db.prepare("SELECT id FROM sub_submissions WHERE id = ?").bind(key).first()) return null;
-    return { id: key, receipts };
-  }
-
-  // Keep the tracker and the public submission endpoint on one state projection.
-  private async publicReceipts(key: number | string) {
-    const r = await this.db.prepare(
-      `SELECT r.*, q.state AS q_state, q.reason AS q_reason, q.landed_sha AS q_sha, COALESCE(sl.n, 0) AS q_slow FROM sub_receipts r
-       LEFT JOIN sub_queue q ON q.seq = r.seq LEFT JOIN sub_slow sl ON sl.seq = r.seq
-       WHERE ${typeof key === "number" ? "r.seq" : "r.submission"} = ? ORDER BY r.seq`,
-    ).bind(key).all<ReceiptRow & { q_state: string | null; q_reason: string | null; q_sha: string | null; q_slow: number | null }>();
-    return r.results.map((x) => ({
-      ...toReceipt(x),
-      ...(x.q_state ? { state: x.q_state === "claimed" ? "queued" : x.q_state, ...(x.q_sha ? { landed: x.q_sha } : {}), ...(x.q_state === "rejected" || x.q_state === "quarantined" ? { reason: x.q_reason ?? "" }
-        : (x.q_state === "queued" || x.q_state === "claimed") && Number(x.q_slow ?? 0) > 0 ? { reason: SECOND_TRY_NOTE } : {}) } : {}),
-    }));
   }
 
   async submission(id: string, now = new Date()) {
@@ -727,8 +704,18 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
       "SELECT id, handle, received_at, agent, model, key_type, files, accepted, state, rejected, manifest, signature FROM sub_submissions WHERE id = ?",
     ).bind(id).first<Record<string, unknown>>();
     if (!s) return null;
-    const [receipts, waste] = await Promise.all([this.publicReceipts(id), this.waste(String(s.handle), now)]);
-    return { ...s, rejected: JSON.parse(String(s.rejected ?? "[]")), waste, receipts };
+    const [r, waste] = await Promise.all([this.db.prepare(
+      `SELECT r.*, q.state AS q_state, q.reason AS q_reason, q.landed_sha AS q_sha, COALESCE(sl.n, 0) AS q_slow FROM sub_receipts r
+       LEFT JOIN sub_queue q ON q.seq = r.seq LEFT JOIN sub_slow sl ON sl.seq = r.seq WHERE r.submission = ? ORDER BY r.seq`,
+    ).bind(id).all<ReceiptRow & { q_state: string | null; q_reason: string | null; q_sha: string | null; q_slow: number | null }>(), this.waste(String(s.handle), now)]);
+    return {
+      ...s, rejected: JSON.parse(String(s.rejected ?? "[]")), waste,
+      receipts: r.results.map((x) => ({
+        ...toReceipt(x),
+        ...(x.q_state ? { state: x.q_state === "claimed" ? "queued" : x.q_state, ...(x.q_sha ? { landed: x.q_sha } : {}), ...(x.q_state === "rejected" || x.q_state === "quarantined" ? { reason: x.q_reason ?? "" }
+          : (x.q_state === "queued" || x.q_state === "claimed") && Number(x.q_slow ?? 0) > 0 ? { reason: SECOND_TRY_NOTE } : {}) } : {}),
+      })),
+    };
   }
 
   // --- the queue (phase 2) -------------------------------------------------------------------------------------------

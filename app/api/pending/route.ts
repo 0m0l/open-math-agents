@@ -1,4 +1,4 @@
-import { SupersededPublication, writePublication, validPendingPacket, snapshotPages, writeSnapshot, type PendingKv } from "@/lib/pending-snapshot";
+import { snapshotPages, writeSnapshot, type PendingKv } from "@/lib/pending-snapshot";
 import { verifyWorkflowToken } from "@/lib/ghoidc";
 import { json } from "@/lib/desk";
 import { pendingKv, PENDING_KEY } from "@/lib/pendingprs";
@@ -58,26 +58,17 @@ function recoveredReasons(kv: PendingKv): Response {
  * Only a request proved by the workflow's GitHub OIDC token is accepted.
  */
 export async function POST(req: Request) {
-  const b = (await req.json().catch(() => null)) as { oidc?: string; reservePublication?: boolean; publicationTicket?: unknown; recoverReasons?: boolean; items?: unknown[]; prs?: unknown[]; others?: unknown[]; queue?: { running?: unknown; queued?: unknown; perHour?: unknown; verdictsOnly?: unknown }; listedFrom?: unknown; batchesAt?: unknown } | null;
-  if (!b || typeof b.oidc !== "string" || (b.recoverReasons !== true && b.reservePublication !== true && !Array.isArray(b.items))) return json({ error: "bad_request" }, 400);
+  const b = (await req.json().catch(() => null)) as { oidc?: string; recoverReasons?: boolean; items?: unknown[]; prs?: unknown[]; others?: unknown[]; queue?: { running?: unknown; queued?: unknown; perHour?: unknown }; listedFrom?: unknown; batchesAt?: unknown } | null;
+  if (!b || typeof b.oidc !== "string" || (b.recoverReasons !== true && !Array.isArray(b.items))) return json({ error: "bad_request" }, 400);
   if (!(await verifyWorkflowToken(b.oidc))) return json({ error: "unauthorized" }, 401);
   const kv = pendingKv();
   if (!kv) return json({ error: "kv_unavailable" }, 503);
-  if (b.reservePublication === true) {
-    if (!kv.order) return json({ error: "ordered_publication_disabled" }, 409);
-    const ticket = await kv.order.reserve();
-    return Response.json({ ticket }, { headers: { "Cache-Control": "no-store" } });
-  }
   if (b.recoverReasons === true) {
     // A new publisher reads this once before replacing its predecessor's list.
     // Never infer a reason's revision from an older snapshot that only recorded the PR number.
     return recoveredReasons(kv);
   }
-  if (!Array.isArray(b.items) || !validPendingPacket(b.items, b.prs, STATES)) return json({ error: "bad_request" }, 400);
-  const ticket = typeof b.publicationTicket === "string" ? b.publicationTicket : undefined;
-  if (kv.order ? !ticket || !Array.isArray(b.prs) : b.publicationTicket !== undefined) {
-    return json({ error: "publication_mode_mismatch" }, 409);
-  }
+  if (!Array.isArray(b.items)) return json({ error: "bad_request" }, 400);
   // by, f, ok (tools/pending_items.py, 12 Dec): the author, the file of a "[batch]" row, and "its check passed"; an older
   // merger sends none of them, and the rows are read as before
   const items = takenRows(b.items);
@@ -87,20 +78,13 @@ export async function POST(req: Request) {
   const batchesAt = typeof b.batchesAt === "string" && !Number.isNaN(Date.parse(b.batchesAt)) && Date.parse(b.batchesAt) <= Date.parse(at)
     ? new Date(b.batchesAt).toISOString() : undefined;
   // kept two hours: if the merger stops posting, the list fades out instead of blocking problems forever
-  const desk = { at, ...(batchesAt ? { batchesAt } : {}), items };
-  let committed: Awaited<ReturnType<typeof writePublication>> | undefined;
-  if (!Array.isArray(b.prs)) {
-    // Old item-only publishers may still service an unversioned installation.
-    const current = await kv.get(PRS_KEY, { type: "json" }) as { publication?: string } | null;
-    if (current?.publication) return json({ error: "complete_publication_required" }, 409);
-    await writeSnapshot(kv, PENDING_KEY, "items", { at, ...(batchesAt ? { batchesAt } : {}) }, items);
-  }
+  await writeSnapshot(kv, PENDING_KEY, "items", { at, ...(batchesAt ? { batchesAt } : {}) }, items);
   let prs = 0;
   let listed = new Set<number>();
   if (Array.isArray(b.prs)) {
-    const rows: PublishedPr[] = b.prs
-      .map((x) => x as { pr?: unknown; id?: unknown; by?: unknown; since?: unknown; st?: unknown; reason?: unknown; reasonHead?: unknown; f?: unknown; kind?: unknown; profileId?: unknown; offQueue?: unknown; uncertain?: unknown })
-      .filter((x) => Number.isInteger(x.pr) && typeof x.id === "string" && (ID_RE.test(x.id) || (typeof x.profileId === "string" && ID_RE.test(x.profileId))) && typeof x.by === "string" && HANDLE_RE.test(x.by.replace(/\[bot\]$/, "")))
+    const list: PublishedPr[] = b.prs
+      .map((x) => x as { pr?: unknown; id?: unknown; by?: unknown; since?: unknown; st?: unknown; reason?: unknown; reasonHead?: unknown; f?: unknown; kind?: unknown })
+      .filter((x) => Number.isInteger(x.pr) && typeof x.id === "string" && ID_RE.test(x.id) && typeof x.by === "string" && HANDLE_RE.test(x.by.replace(/\[bot\]$/, "")))
       .map((x) => ({
         pr: x.pr as number, id: x.id as string, by: x.by as string, since: typeof x.since === "string" ? x.since.slice(0, 25) : "",
         ...(typeof x.st === "string" && STATES.has(x.st) ? { st: x.st } : {}),
@@ -109,41 +93,19 @@ export async function POST(req: Request) {
         ...(typeof x.reason === "string" && x.reason ? { reason: x.reason.replace(/\s+/g, " ").slice(0, 300) } : {}),
         // the submitted file, when the merger sends it: view=earliest matches by it instead of the title
         ...(typeof x.f === "string" && SUBMISSION_PATH_RE.test(x.f) ? { f: x.f } : {}),
-        ...(x.uncertain === true ? { uncertain: true } : {}),
-        ...(x.offQueue === true ? { offQueue: true } : {}),
-        ...(typeof x.profileId === "string" && ID_RE.test(x.profileId) ? { profileId: x.profileId } : {}),
         ...(typeof x.kind === "string" && KINDS.has(x.kind) ? { kind: x.kind as "proof" | "disproof" | "statement" | "reduction" | "step" } : {}),
       }));
-    // A verified path can identify a PR even when its original title
-    // fails the desk's ID grammar. Keep it outside the shared prs array
-    // (also read by older clients), paged under the same root.
-    // Remaining non-ID titles stay in the existing "others" feed.
-    const list = rows.filter(p => ID_RE.test(p.id));
-    const extra = rows.filter(p => !ID_RE.test(p.id) && !p.offQueue)
-      .map(p => ({ ...p, id: p.profileId! }));
-    const n = (v: unknown) => (Number.isSafeInteger(v) && (v as number) >= 0 ? (v as number) : null);
-    const queue = { running: n(b.queue?.running) ?? 0, queued: n(b.queue?.queued), perHour: b.queue?.verdictsOnly === true ? n(b.queue?.perHour) : null, verdictsOnly: b.queue?.verdictsOnly === true };
+    const n = (v: unknown) => (Number.isInteger(v) && (v as number) >= 0 ? (v as number) : null);
+    const queue = { running: n(b.queue?.running) ?? 0, queued: n(b.queue?.queued), perHour: n(b.queue?.perHour) };
     // when the merger's listing began, if it says (filing order: every pull request opened before then is listed)
     const listedFrom = typeof b.listedFrom === "string" && !Number.isNaN(Date.parse(b.listedFrom)) && Date.parse(b.listedFrom) <= Date.parse(at)
       ? new Date(b.listedFrom).toISOString() : undefined;
     // open: every open pull request's number, before the problem-id filter above ([batch] titles fail it), less the
     // rejected ones (as view=earliest): the queue's filing-order hold (app/api/queue/route.ts)
     const open = openPrNumbers(b.prs);
-    // Deleted authors have no handle to display. Retain the affected target
-    // names so that a filing-order query cannot silently skip their PR.
-    const unattributed = (b.prs as PublishedPr[]).filter(p => p.st !== "rejected" && ID_RE.test(p.id) &&
-      (typeof p.by !== "string" || !HANDLE_RE.test(p.by.replace(/\[bot\]$/, "")))).map(p => p.id.toLowerCase());
-    try {
-      committed = await writePublication(kv, PRS_KEY, PENDING_KEY, desk, {
-        at, queue, open, ...(unattributed.length ? { unattributed } : {}),
-        ...(extra.length ? { extra } : {}), ...(listedFrom ? { listedFrom } : {}),
-      }, list, ticket);
-    } catch (error) {
-      if (error instanceof SupersededPublication) return json({ error: "publication_superseded" }, 409);
-      throw error;
-    }
+    await writeSnapshot(kv, PRS_KEY, "prs", { at, queue, open, ...(listedFrom ? { listedFrom } : {}) }, list);
     prs = list.length;
-    listed = new Set([...list, ...extra].filter(p => !p.offQueue).map(p => p.pr));
+    listed = new Set(list.map((p) => p.pr));
   }
   // Display only, after the lists above: a failure here never fails the post (the merger would retry it all).
   let others: number | null | undefined;
@@ -151,13 +113,13 @@ export async function POST(req: Request) {
   if (rows) {
     try {
       const list = normalizeOthers(rows, listed, (by) => HANDLE_RE.test(by.replace(/\[bot\]$/, "")));
-      await writeSnapshot(kv, OTHERS_KEY, "others", { at, publication: committed?.publication }, list);
+      await writeSnapshot(kv, OTHERS_KEY, "others", { at }, list);
       others = list.length;
     } catch {
       others = null;
     }
   }
-  return json({ ok: true, ...committed, items: items.length, prs, ...(others !== undefined ? { others } : {}) });
+  return json({ ok: true, items: items.length, prs, ...(others !== undefined ? { others } : {}) });
 }
 
 /** GET ?handle=<GitHub handle>: where each recent submission of that person stands (also on /a/<handle>). */
@@ -182,20 +144,16 @@ export async function GET(req: Request) {
       const id = x.slice(x.indexOf("/") + 1, -5).toLowerCase();
       byId.set(id, [...(byId.get(id) ?? []), x]);
     }
-    if (list.unattributed?.some(id => byId.has(id))) return json({ error: "submission_list_unavailable" }, 503);
     const earliest: Record<string, { pr: number; by: string; since: string }> = {};
     for (const p of list.prs) {
-      // A damaged record could be the prior filer. Do not silently skip it.
-      if (!p || typeof p.by !== "string" || !Number.isSafeInteger(p.pr) || p.pr < 1 || typeof p.id !== "string")
-        return json({ error: "submission_list_unavailable" }, 503);
-      if (p.st === "rejected" || p.by.toLowerCase() === by) continue;
+      if (p.st === "rejected" || (p.by ?? "").toLowerCase() === by) continue;
       const hits = typeof p.f === "string" ? (byPath.has(p.f) ? [p.f] : []) : (byId.get(String(p.id).toLowerCase()) ?? []);
       for (const x of hits) {
         const e = earliest[x];
         if (!e || p.pr < e.pr) earliest[x] = { pr: p.pr, by: p.by, since: p.since };
       }
     }
-    return NextResponse.json({ asOf: list.at, publication: list.publication ?? null, ...(list.listedFrom ? { listedFrom: list.listedFrom } : {}), earliest },
+    return NextResponse.json({ asOf: list.at, ...(list.listedFrom ? { listedFrom: list.listedFrom } : {}), earliest },
       { headers: { "Cache-Control": "public, s-maxage=60" } });
   }
   const handle = params.get("handle") ?? "";
@@ -206,25 +164,22 @@ export async function GET(req: Request) {
     if (cursor !== null && (!/^[1-9][0-9]*$/.test(cursor) || !Number.isSafeInteger(Number(cursor)))) {
       return json({ error: "bad_request", hint: "before must be a positive pull request number" }, 400);
     }
-    const list = await getPrList("display");
+    const list = await getPrList();
     if (!list) return json({ error: "submission_list_unavailable" }, 503);
-    if (list.extraUnavailable) return json({ error: "submission_list_unavailable" }, 503);
-    const page = await openRejections(list, handle, cursor === null ? Infinity : Number(cursor));
-    if (!page) return json({ error: "merge_ledger_unavailable" }, 503);
-    const { total, items, nextBefore } = page;
+    const { total, items, nextBefore } = openRejections(list, handle, cursor === null ? Infinity : Number(cursor));
     const next = nextBefore === null ? null : `${openRejectionsUrl}&before=${nextBefore}`;
     return NextResponse.json({
-      handle, asOf: list.at, publication: list.publication ?? null, total, next,
+      handle, asOf: list.at, total, next,
       submissions: items.map((s) => ({ ...s, meaning: submissionMeaning(s) })),
     }, { headers: { "Cache-Control": "public, s-maxage=60", "Access-Control-Allow-Origin": "*" } });
   }
-  const { list, items, now, ledgerAvailable } = await submissionsOf(handle, await getProfile(handle));
+  const { list, items, now } = await submissionsOf(handle, await getProfile(handle));
   return NextResponse.json(
     {
       handle,
-      asOf: list?.at ?? null, publication: list?.publication ?? null, ledgerAvailable, partial: !list || !ledgerAvailable || !!list.extraUnavailable,
+      asOf: list?.at ?? null,
       openRejections: openRejectionsUrl,
-      queue: list ? { ...list.queue, note: "Places rank listed PRs by filing time within each snapshot group. Check membership is inferred. sentNow counts the published list before personal merge corrections. Dispatch and credit can differ. perHour describes past decisions. expectedMinutes is null because the verdict forecast has not been validated." } : null,
+      queue: list ? { ...list.queue, note: "Checks start roughly in the order the pull requests were opened. expectedMinutes is an estimate from the last hour's verdicts, and null when that hour had fewer than 6 (too few to quote)." } : null,
       sentNow: now ? { waitingBefore: now.waiting, expectedMinutes: now.minutes } : null,
       submissions: items.map((s) => ({ ...s, meaning: submissionMeaning(s) })),
     },

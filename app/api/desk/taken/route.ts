@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { json } from "@/lib/desk";
 import { HANDLE_RE } from "@/lib/params";
 import { REPO } from "@/lib/site";
-import { getPrList } from "@/lib/submissions";
 import { getPending, pendingCapped } from "@/lib/pendingprs";
 import { takenView, twinOf, type Queued } from "@/lib/taken-core";
 import { submitLive, submitStore } from "@/lib/submitenv";
@@ -39,8 +38,7 @@ export async function GET(req: Request) {
     return json({ error: "bad_request", hint: "GET /api/desk/taken?ids=<problem id>,... (1 to 100)&by=<your GitHub handle>" }, 400);
   }
   const sources: string[] = [];
-  const list = await getPrList().catch(() => null);
-  const pending = await getPending(list).then((m) => { sources.push("pending"); return m; }, () => new Map());
+  const pending = await getPending().then((m) => { sources.push("pending"); return m; }, () => new Map());
   // the problems asked about and their twin listings (lib/taken-core.ts twinOf)
   const all = [...new Set(ids.flatMap((id) => { const t = twinOf(id); return t ? [id, t] : [id]; }))];
   let onMain = new Set<string>();
@@ -63,6 +61,6 @@ export async function GET(req: Request) {
       sources.push("queue");
     }
   } catch { /* the queue cannot tell: nothing added */ }
-  return NextResponse.json({ by, sources, publication: sources.includes("pending") ? list?.publication ?? null : null, taken: takenView(ids, by, pending, onMain, REPO, queued, Date.now(), pendingCapped(pending)) },
+  return NextResponse.json({ by, sources, taken: takenView(ids, by, pending, onMain, REPO, queued, Date.now(), pendingCapped()) },
     { headers: { "Cache-Control": "public, s-maxage=60", "Access-Control-Allow-Origin": "*" } });
 }

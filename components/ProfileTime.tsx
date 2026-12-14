@@ -1,22 +1,21 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { SNAPSHOT_FRESH_MS } from "@/lib/queueplace";
+import { snapshotRemaining } from "@/lib/queueplace";
 
 const Local = createContext(false);
 
-/** Cached HTML can outlive a verdict snapshot. Show instructions only after
- * checking the clock in the viewer, and retire them even on an open page. */
-export function SnapshotAdvice({ at, children }: { at: string; children: ReactNode }) {
-  const [checked, setChecked] = useState<{ at: string; fresh: boolean } | null>(null);
+/** Cached and already open pages can outlive a rejection. Never offer an
+ * action until the browser has checked this snapshot against its clock. */
+export function SnapshotAdvice({ at, children }: { at?: string; children: ReactNode }) {
+  const [fresh, setFresh] = useState<string | null>(null);
   useEffect(() => {
     let timer: number | undefined;
     const check = () => {
       window.clearTimeout(timer);
-      const age = Date.now() - Date.parse(at);
-      const fresh = age >= 0 && age < SNAPSHOT_FRESH_MS;
-      setChecked({ at, fresh });
-      if (fresh) timer = window.setTimeout(check, SNAPSHOT_FRESH_MS - age);
+      const remaining = at ? snapshotRemaining(at) : 0;
+      setFresh(at && remaining ? at : null);
+      if (remaining) timer = window.setTimeout(check, remaining);
     };
     check();
     window.addEventListener("pageshow", check);
@@ -27,8 +26,7 @@ export function SnapshotAdvice({ at, children }: { at: string; children: ReactNo
       document.removeEventListener("visibilitychange", check);
     };
   }, [at]);
-  if (checked?.at !== at) return <small>Check the latest PR decision on GitHub before acting.</small>;
-  return checked.fresh ? children : <small>Older snapshot. Check the latest PR decision on GitHub before acting.</small>;
+  return at && fresh === at ? children : <small>Check the latest PR decision on GitHub before acting.</small>;
 }
 
 export function ProfileClock({ children }: { children: ReactNode }) {

@@ -1,14 +1,13 @@
 import "server-only";
 import { readSnapshot } from "@/lib/pending-snapshot";
 import { pendingKv } from "@/lib/pendingprs";
-import * as Ledger from "@/lib/ledger";
-import type { LedgerEntry } from "@/lib/ledger";
+import { readLedger, type LedgerEntry } from "@/lib/ledger";
 import { mergedOrder } from "@/lib/profileslice";
 import type { Profile } from "@/lib/db";
 import { mergedBatches } from "@/lib/profileHistory";
 import { REPO, SITE } from "@/lib/site";
 import { getProblem } from "@/lib/catalog";
-import { queuePlace, indexQueue, recentQueue, filedEarly, FILED_ACTION, type QueueKind } from "@/lib/queueplace";
+import { recentQueue, etaMinutes, queuePlace, type QueueKind } from "@/lib/queueplace";
 
 /**
  * Where each submission of one contributor stands, from data the site already has (no GitHub call from here):
@@ -16,20 +15,15 @@ import { queuePlace, indexQueue, recentQueue, filedEarly, FILED_ACTION, type Que
  *    opened each one, whether its check is running, done and waiting for the verdict, or rejected (with the reason);
  *  - the credit ledger (lib/ledger.ts): every merged pull request, that is every accepted submission;
  *  - the desk's own events: "submit" (sent, before the pull request is listed), "rejected" and "fault".
- * Position and blockers are in lib/queueplace.ts. Historical verdict counts do not predict a PR's wait.
+ * The wait is an estimate from the last hour's verdicts (`perHour`), and only when that hour had at least six.
+ * Fewer than that is reported as no estimate. Position and blockers are lib/queueplace.ts.
  */
 export const PRS_KEY = "pending:prs:v1";
-export type PublishedPr = { pr: number; id: string; by: string; since: string; st?: string; reason?: string; reasonHead?: string; f?: string; kind?: QueueKind; profileId?: string; offQueue?: boolean; uncertain?: boolean };
+export type PublishedPr = { pr: number; id: string; by: string; since: string; st?: string; reason?: string; reasonHead?: string; f?: string; kind?: QueueKind };
 /** `listedFrom`: when the merger's listing began (when it sends it): every pull request opened before then is on the list. */
 /** `open`: the number of every open pull request not rejected ([batch] ones included: `prs` lists only those whose
  *  title is a problem id), for the queue's filing-order hold (app/api/queue/route.ts). */
-export type PrList = {
-  at: string; listedFrom?: string; publication?: string;
-  desk?: { at: string; batchesAt?: string; items: unknown[] };
-  open?: number[]; unattributed?: string[]; extraUnavailable?: boolean;
-  queue: { running: number; queued: number | null; perHour?: number | null; verdictsOnly?: boolean };
-  prs: PublishedPr[]; extra?: PublishedPr[];
-};
+export type PrList = { at: string; listedFrom?: string; open?: number[]; queue: { running: number; queued: number | null; perHour?: number | null }; prs: PublishedPr[] };
 export type SubmissionState = "sent" | "queued" | "checking" | "verdict" | "review" | "accepted" | "rejected" | "checked" | "fault";
 export type Submission = {
   state: SubmissionState;
@@ -40,14 +34,13 @@ export type Submission = {
   at: string;
   /** Reason of a rejection, when the merger recorded it. */
   reason?: string;
-  /** Historical decision only. Do not replay old resubmission instructions. */
-  stale?: true;
-  /** Earlier filings in the inferred check queue. */
+  /** Queued: checks ahead of it. `waitMin` is set only when the last hour had at least six verdicts. */
   ahead?: number;
-  /** 1-based filing position in the check, verdict, or review queue. */
+  waitMin?: number;
+  /** 1-based place in the check, merge, or review queue. */
   place?: number;
   queueSize?: number;
-  /** Filing position or latest observed status. */
+  /** Position and estimate, or a short note that there is no estimate. */
   line?: string;
   /** Set when the submission is blocked rather than waiting its turn. */
   blocker?: string;
@@ -68,186 +61,141 @@ function placeOf(list: PrList, p: PublishedPr) {
   };
 }
 
-let mem: { at: number; list: PrList } | null = null;
-const CACHE_MS = 300_000;
-let lastPairAt = -Infinity;
+let mem: { at: number; list: PrList | null } | null = null;
 
 /** A list under two hours old: older ones no longer stand for the open pull requests. */
-const fresh = (l: PrList | null | undefined): l is PrList => !!l && Array.isArray(l.prs) && Date.parse(l.at) <= Date.now() && Date.now() - Date.parse(l.at) < 7200_000;
+const fresh = (l: PrList | null | undefined): l is PrList => !!l && Date.now() - Date.parse(l.at) < 7200_000;
 
 /** The merger's latest list (cached 5 minutes per isolate, never past its own two hours), or the last good one this
  *  isolate read while that is under two hours old, or null. */
-export async function getPrList(mode: "paired" | "display" = "paired"): Promise<PrList | null> {
-  const usable = (v: PrList | null | undefined): v is PrList =>
-    fresh(v) && (mode === "display" || !v.publication || !!v.desk);
-  if (mem && Date.now() - mem.at < CACHE_MS && usable(mem.list)) return mem.list;  // 5 min: the parse of ~60k rows dominated CPU
+export async function getPrList(): Promise<PrList | null> {
+  if (mem && Date.now() - mem.at < 300_000 && fresh(mem.list)) return mem.list;  // 5 min: the parse of ~60k rows dominated CPU
   let list: PrList | null = null;
   try {
     const kv = pendingKv();
-    list = kv && await readSnapshot<PublishedPr, "prs", PrList>(kv, PRS_KEY, "prs", mode);
+    list = kv && await readSnapshot<PublishedPr, "prs", PrList>(kv, PRS_KEY, "prs");
   } catch {
     // Immutable overflow pages can reach a colo after their root: the last good list below, while it is fresh.
   }
-  // KV fallback and overlapping reads can return an older complete generation.
-  // Recheck the cache after I/O. A concurrent read may have filled it.
-  const current = mem?.list;
-  if (!usable(list)) return usable(current) ? current : null;
-  // A display read can be newer than the last complete pair. Never hand a
-  // display-only record to assignment, even during propagation or failure.
-  const newer = fresh(current) && Date.parse(current.at) > Date.parse(list.at);
-  if (newer && usable(current)) return current;
-  if (mode === "paired") {
-    // A newer profile may occupy the single cache after the last pair
-    // expires. Do not lose an observed hold by going further back in KV.
-    if (Date.parse(list.at) < lastPairAt) return usable(current) ? current : null;
-    if (list.desk) lastPairAt = Date.parse(list.at);
-  }
-  if (list.queue?.verdictsOnly !== true) {
-    // Pre-upgrade publishers knew neither reopening labels nor the source
-    // of a kind. Preserve the desk keys, but withhold these display claims.
-    const legacy = (p: PublishedPr) => {
-      if (!p) return p; // the projection ignores absent rows
-      const uncertain = p.uncertain || (p.st === "rejected" && filedEarly(p.reason));
-      return p.kind || uncertain ? { ...p, kind: undefined, uncertain } : p;
-    };
-    list = { ...list, prs: list.prs.map(legacy), extra: list.extra?.map(legacy),
-      queue: { ...(list.queue ?? { running: 0, queued: null }), perHour: null } };
-  }
-  // A concurrent profile read must not evict a still-warm complete pair.
-  // Reuse the desk only for the identical immutable publication.
-  if (mode === "display" && mem && fresh(current) && current.desk) {
-    if (current.publication && current.publication === list.publication) list = { ...list, desk: current.desk };
-    else if (Date.now() - mem.at < CACHE_MS) return list;
-  }
-  if (!newer) mem = { at: Date.now(), list };
+  if (!fresh(list)) list = fresh(mem?.list) ? mem!.list : null;
+  mem = { at: Date.now(), list };
   return list;
 }
 
 const prUrl = (n: number) => `https://github.com/${REPO}/pull/${n}`;
 const prOf = (detail: string | null) => Number(/\/pull\/(\d+)/.exec(detail ?? "")?.[1]) || null;
 
-/** Exclude known merges only in the display projection. */
-function displayList(list: PrList, merged: Set<number>, h: string): PrList | null {
-  const { unique, byHandle } = indexQueue(list);
-  for (const pr of merged) {
-    if (!unique.has(pr)) continue;
-    // Filtering whole PR numbers preserves the winner of every other duplicate.
-    // Skip rebuilding the global index if this contributor has no rows left.
-    if (!byHandle.get(h)?.some(p => !merged.has(p.pr))) return null;
-    return { ...list, prs: list.prs.filter(p => p && !merged.has(p.pr)),
-      extra: list.extra?.filter(p => p && !merged.has(p.pr)) };
+/** How long a submission sent now waits (minutes), and how many are waiting before it. Minutes is null when the last hour had fewer than six verdicts. */
+export function waitNow(states: Map<number, Submission>, list: PrList): { waiting: number; minutes: number | null } {
+  const waiting = [...states.values()].filter((s) => s.state === "queued").length;
+  return waitEstimate(waiting, list);
+}
+
+function waitEstimate(waiting: number, list: PrList): { waiting: number; minutes: number | null } {
+  const minutes = recentQueue(list) ? etaMinutes(list.queue.perHour, waiting) : null;
+  return { waiting, minutes };
+}
+
+type QueueIndex = {
+  byHandle: Map<string, PublishedPr[]>;
+  place: Map<number, number>;
+  waiting: number;
+};
+const indexes = new WeakMap<PrList, QueueIndex>();
+
+function queueIndex(list: PrList): QueueIndex {
+  const cached = indexes.get(list);
+  if (cached) return cached;
+  // The median filing time among running checks estimates the front of the queue. An older submission can
+  // still be waiting for its first result. Without running checks, estimate places for the last three hours.
+  const running = list.prs.filter((p) => p.st === "checking").map((p) => p.since).sort();
+  const head = running.length ? running[Math.floor(running.length / 2)] : new Date(Date.parse(list.at) - 3 * 3600_000).toISOString();
+  const waiting = list.prs.filter((p) => !p.st && p.since >= head).sort((a, b) => a.since.localeCompare(b.since) || a.pr - b.pr);
+  const place = new Map(waiting.map((p, i) => [p.pr, i]));
+  // The last record for a PR wins, as in openStates. Keep references to the
+  // published rows so a profile request creates URLs and status objects only for that author.
+  const unique = new Map<number, PublishedPr>();
+  for (const p of list.prs) unique.set(p.pr, p);
+  const byHandle = new Map<string, PublishedPr[]>();
+  let queued = 0;
+  for (const p of unique.values()) {
+    const handle = p.by.toLowerCase();
+    const bucket = byHandle.get(handle);
+    if (bucket) bucket.push(p);
+    else byHandle.set(handle, [p]);
+    if (!p.st && place.has(p.pr)) queued++;
   }
-  return list;
+  const index = { byHandle, place, waiting: queued };
+  indexes.set(list, index);
+  return index;
 }
 
 function publishedSubmission(p: PublishedPr) {
   return { id: p.id, pr: p.pr, url: prUrl(p.pr), at: p.since, by: p.by };
 }
 
-function rejectedSubmission(p: PublishedPr, recent: boolean) {
-  return { ...publishedSubmission(p), state: "rejected" as const,
-    ...(!recent ? { stale: true as const } : p.reason ? { reason: p.reason } : {}) };
+function rejectedSubmission(p: PublishedPr) {
+  return { ...publishedSubmission(p), state: "rejected" as const, ...(p.reason ? { reason: p.reason } : {}) };
 }
 
 // Each author bucket belongs to one published snapshot. Sort it once on demand.
 const rejectedByBucket = new WeakMap<PublishedPr[], PublishedPr[]>();
 
 /** Page through the open PRs the publisher currently reports as rejected for this contributor. */
-export async function openRejections(list: PrList, handle: string, before: number) {
-  const rows = indexQueue(list).byHandle.get(handle.toLowerCase());
+export function openRejections(list: PrList, handle: string, before: number) {
+  const rows = queueIndex(list).byHandle.get(handle.toLowerCase());
   if (!rows) return { total: 0, items: [], nextBefore: null };
   let rejected = rejectedByBucket.get(rows);
   if (!rejected) {
-    rejected = rows.filter((p) => p.st === "rejected" && !p.uncertain).sort((a, b) => b.pr - a.pr);
+    rejected = rows.filter((p) => p.st === "rejected").sort((a, b) => b.pr - a.pr);
     rejectedByBucket.set(rows, rejected);
-  }
-  if (rejected.length) {
-    const own = await mergedOf(handle.toLowerCase());
-    if (!own.available) return null;
-    const merged = new Set(own.merged.map(e => e.pr));
-    rejected = rejected.filter(p => !merged.has(p.pr));
   }
   const start = rejected.findIndex((p) => p.pr < before);
   const page = start < 0 ? [] : rejected.slice(start, start + 100);
   const more = start >= 0 && start + page.length < rejected.length;
-  const recent = recentQueue(list);
-  return { total: rejected.length, items: page.map(p => rejectedSubmission(p, recent)), nextBefore: more ? page[page.length - 1].pr : null };
+  return { total: rejected.length, items: page.map(rejectedSubmission), nextBefore: more ? page[page.length - 1].pr : null };
 }
 
 /** The open pull requests of the list with their state; queued ones with their global place in the queue. */
-export function openStates(list: PrList, handle?: string, ledgerAvailable = true, onlyPr?: number): Map<number, Submission & { by: string }> {
+export function openStates(list: PrList, handle?: string, onlyPr?: number): Map<number, Submission & { by: string }> {
   const out = new Map<number, Submission & { by: string }>();
-  const { byHandle, unique } = indexQueue(list);
-  const recent = recentQueue(list);
-  let rows: Iterable<PublishedPr> = handle === undefined ? unique.values() : (byHandle.get(handle.toLowerCase()) ?? []);
-  if (onlyPr != null) {
-    const single = unique.get(onlyPr);
-    if (!single || (handle !== undefined && single.by.toLowerCase() !== handle.toLowerCase())) return out;
-    rows = [single];
-  }
+  const { place, byHandle } = queueIndex(list);
+  const rows = handle === undefined ? list.prs : (byHandle.get(handle.toLowerCase()) ?? []);
   for (const p of rows) {
-    if (!ledgerAvailable && p.st === "rejected") {
-      out.set(p.pr, { ...publishedSubmission(p), state: "sent", line: "The merge ledger is unavailable. Check the latest PR decision before acting." });
-      continue;
-    }
-    if (p.uncertain) {
-      out.set(p.pr, { ...publishedSubmission(p), state: "sent", ...placeOf(list, p) });
-      continue;
-    }
+    if (onlyPr != null && p.pr !== onlyPr) continue;
     if (p.st === "rejected") {
-      out.set(p.pr, { ...rejectedSubmission(p, recent), ...(recent ? placeOf(list, p) : {}) });
+      out.set(p.pr, { ...rejectedSubmission(p), ...placeOf(list, p) });
       continue;
     }
     const base = publishedSubmission(p);
-    const q = placeOf(list, p);
-    if (p.st === "checking" || p.st === "verdict" || p.st === "review") out.set(p.pr, { ...base, state: p.st, ...q });
-    else if (!p.st && q.place != null) {
-      out.set(p.pr, { ...base, state: "queued", ahead: q.place - 1, ...q });
-    } else out.set(p.pr, { ...base, state: "sent", ...q });
+    if (p.st === "checking" || p.st === "verdict" || p.st === "review") out.set(p.pr, { ...base, state: p.st, ...placeOf(list, p) });
+    else if (place.has(p.pr)) {
+      const ahead = place.get(p.pr)!;
+      const info = placeOf(list, p);
+      const waitMin = !info.blocker && recentQueue(list) ? etaMinutes(list.queue.perHour, ahead) : null;
+      out.set(p.pr, { ...base, state: "queued", ahead, ...(waitMin != null ? { waitMin } : {}), ...info });
+    } else out.set(p.pr, { ...base, state: "sent", ...placeOf(list, p) });
   }
   return out;
 }
 
-// A worker can already have both a per-person slice and the full ledger.
-// Reuse that evidence without fetching the whole ledger on a slice hit or
-// scanning it per profile. Retain only references to existing entries.
-type Merge = Pick<LedgerEntry, "pr" | "id" | "merged_at">;
-const byAuthor = new WeakMap<LedgerEntry[], Map<string, Merge[]>>();
-function forAuthor(list: LedgerEntry[], h: string): Merge[] {
-  let index = byAuthor.get(list);
-  if (!index) {
-    index = new Map();
-    for (const e of list) {
-      const key = e.handle.toLowerCase();
-      const bucket = index.get(key);
-      if (bucket) bucket.push(e);
-      else index.set(key, [e]);
-    }
-    byAuthor.set(list, index);
-  }
-  return index.get(h) ?? [];
-}
-
-async function mergedOf(h: string): Promise<{ merged: Merge[]; available: boolean }> {
+/** The pull requests of `h` (lower case) the ledger has, newest merge first: from the person's profile slice
+ * (lib/profileslicekv.ts), or else from the whole ledger (11 Dec 2026: reading the whole ledger for one profile, 147k
+ * entries, made crawled profiles exceed the Worker's memory). */
+async function mergedOf(h: string): Promise<{ merged: Pick<LedgerEntry, "pr" | "id" | "merged_at">[]; available: boolean }> {
   const slice = await import("@/lib/profileslicekv").then((K) => K.readProfileSlice(h)).catch(() => null);
-  const ledger = slice ? Ledger.cachedLedger?.() : await Ledger.readLedger().catch(() => null);
-  if (!ledger || ledger.version === "none") return { merged: slice?.merged ?? [], available: !!slice };
-  const own = forAuthor(ledger.list, h);
-  // Missing data cannot undo a positive merge from either source, nor
-  // establish that an old refusal is still the operative decision.
-  // A later slice published from a complete ledger supersedes a cached
-  // partial read without forcing another full-ledger fetch.
-  const available = !ledger.incomplete || !!slice && slice.at > ledger.at && slice.at <= Date.now();
-  if (!slice?.merged.length) return { merged: mergedOrder(own), available };
-  const known = new Map(slice.merged.map(e => [e.pr, e]));
-  for (const e of own) known.set(e.pr, e);
-  return { merged: mergedOrder([...known.values()]), available };
+  if (slice) return { merged: slice.merged, available: true };
+  const ledger = await readLedger().catch(() => null);
+  return {
+    merged: mergedOrder((ledger?.list ?? []).filter((e) => e.handle.toLowerCase() === h)),
+    available: !!ledger && ledger.version !== "none",
+  };
 }
 
 /** Every recent submission of `handle`, newest first. */
-export async function submissionsOf(handle: string, profile: Profile | null, limit: number | "profile" = 40): Promise<{ list: PrList | null; items: Submission[]; ledgerAvailable: boolean; now: { waiting: number; minutes: null } | null }> {
+export async function submissionsOf(handle: string, profile: Profile | null, limit: number | "profile" = 40): Promise<{ list: PrList | null; items: Submission[]; ledgerAvailable: boolean; now: { waiting: number; minutes: number | null } | null }> {
   const h = handle.toLowerCase();
-  const [list, own] = await Promise.all([getPrList("display"), mergedOf(h)]);
+  const [list, own] = await Promise.all([getPrList(), mergedOf(h)]);
   const items: Submission[] = [];
   const seenPr = new Set<number>();
   const seenId = new Set<string>();
@@ -257,12 +205,12 @@ export async function submissionsOf(handle: string, profile: Profile | null, lim
     items.push(s);
   };
   const merged = own.merged;
-  // Exclude known merges before deriving blockers and ranks in either view.
-  // Never remove rows from the shared snapshot used for assignment and filing holds.
+  // The public pending API keeps its bounded, open-first view. The profile counts all known PRs
+  // before pagination, with the ledger taking precedence over a stale open snapshot.
   const batches = limit === "profile" ? mergedBatches(merged, profile?.solutions) : null;
-  const knownMerged = new Set(merged.map(e => e.pr));
-  const display = list ? displayList(list, knownMerged, h) : null;
-  if (display) for (const s of openStates(display, h, own.available).values()) add(s);
+  if (list) for (const s of openStates(list, h).values()) {
+    if (!s.pr || !batches?.has(s.pr)) add(s);
+  }
   for (const e of typeof limit === "number" ? merged.slice(0, limit) : merged) {
     const ids = batches?.get(e.pr);
     if (ids) {
@@ -277,25 +225,22 @@ export async function submissionsOf(handle: string, profile: Profile | null, lim
   for (const e of profile?.events ?? []) {
     if (e.kind === "rejected" || e.kind === "fault") {
       const pr = prOf(e.detail);
-      if (pr && knownMerged.has(pr)) continue;
       add({ state: e.kind, id: e.problem_id, pr, url: pr ? prUrl(pr) : null, at: e.created_at });
     } else if (e.kind === "submit" && Date.parse(e.created_at) >= recent && !seenId.has(e.problem_id)) {
       add({ state: "sent", id: e.problem_id, pr: null, url: null, at: e.created_at });
     }
   }
-  items.sort((a, b) => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0) || (b.pr ?? 0) - (a.pr ?? 0));
-  // Keep the site-wide count independent of personal merge corrections.
-  const now = list && !list.extraUnavailable ? { waiting: indexQueue(list).check.size, minutes: null } : null;
-  return { list, ledgerAvailable: own.available, items: typeof limit === "number" ? items.slice(0, limit) : items, now };
+  items.sort((a, b) => b.at.localeCompare(a.at));
+  return { list, ledgerAvailable: own.available, items: typeof limit === "number" ? items.slice(0, limit) : items, now: list ? waitEstimate(queueIndex(list).waiting, list) : null };
 }
 
 export const STATE_TEXT: Record<SubmissionState, string> = {
   sent: "Sent from the desk: no open pull request for it in the checker's latest list (refreshed every 15 minutes)",
-  queued: "Possible check queue based on filing time. Runner assignment is unknown",
-  checking: "The snapshot recorded a check in progress",
-  verdict: "A check was listed for a verdict. Priority, holds and parallel workers affect order",
-  review: "Labelled for review at the snapshot. The label alone does not establish acceptance",
-  accepted: "Merged. See the separate proof and credit records for the outcome",
+  queued: "Queued: waiting for a GitHub runner to check it",
+  checking: "Being checked by Lean now",
+  verdict: "Checked: waiting for the merger to write its verdict (merge or rejection), oldest pull requests first",
+  review: "Accepted by Lean, waiting to be merged (older submissions labelled needs-human-review are merged in batches)",
+  accepted: "Accepted: merged and credited",
   rejected: "Rejected: push a fixed file to the same pull request, or close it if you will not fix it",
   checked: "Checked: the verdict is in a comment on the pull request",
   fault: "Checker fault (our side): re-run automatically",
@@ -304,15 +249,7 @@ export const STATE_TEXT: Record<SubmissionState, string> = {
 const CLIENT_UPDATE_HINT = `If your agent is using an older copy of tools/oma.sh, sync its checkout with upstream main before filing again. See ${SITE}/join.txt.`;
 
 export function submissionMeaning(s: Submission): string {
-  if (s.stale) return "Older snapshot. Check the latest PR decision on GitHub before acting.";
-  if (s.state === "sent" && s.line) return s.line;
-  if (s.state !== "rejected" && s.blocker) return s.blocker;
-  if (s.state === "rejected" && filedEarly(s.reason)) return FILED_ACTION;
-  if (s.state === "rejected" && (s.reason?.startsWith("already on main:") || s.reason === "a shorter proof was merged first"))
-    return "Another contribution landed first. Check the PR verdict before taking further action.";
   if (s.state === "sent" && s.pr != null) return "Submission recorded. Check the existing pull request for updates";
-  if (s.state === "rejected" && (s.reason?.startsWith("filed before") || (s.reason?.length ?? 0) >= 300))
-    return "Check the full PR verdict and any reopening before deciding whether to update or resubmit.";
   if (s.state === "rejected" && !s.reason) return "Check the pull request and its check logs for the rejection reason before pushing a correction";
   if (s.state === "rejected" && s.reason?.startsWith("already proved: "))
     return `This submission did not meet the shortest-proof threshold against upstream main. ${CLIENT_UPDATE_HINT} If you have a qualifying replacement, update this pull request.`;

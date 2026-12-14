@@ -35,21 +35,6 @@ test("normLen is tools/prooflen.py's length: fixed cases", () => {
   assert.equal(stripLean('s := "-- x /- y" ++ t'), 's:="--x/-y"++t');
 });
 
-test("stripLean matches the shared Lean lexer on literals, nested comments and uncertain suffixes", () => {
-  const cases = [
-    "a /- outer /- inner -/ done -/ b", "/--/ -/x", "/-/-/x", "/-𝔽-/x", "«a -- b»",
-    "h₁' xs[i]'h' f '' s", "∑' t", "if tag='D' then", "'«'", "'\"'", "'𝔽'", "'\\x41'",
-    'r"\\"', 'r#"""#', 'x.r"\\""', '"a\\\n   b\\x41"', 's!"{x} {y + 1}"',
-    's!"{x /- c -/}"', '"\\q"', "0x1F'«'", "1.e5'«'", "2e--x", "a +-- b", "/- open",
-  ].map(s => "a -- first\r\n" + s + " -- last\nend");
-  const prog = `import json, sys; sys.path.insert(0, sys.argv[1]); import prooflen
-print(json.dumps([[prooflen.strip(s, keep_whitespace=k) for k in (False, True)] for s in json.load(sys.stdin)]))`;
-  const expected = JSON.parse(execFileSync("python3", ["-I", "-c", prog, TOOLS], {
-    input: JSON.stringify(cases.map(s => s.replace(/\r\n?/g, "\n"))),
-  }).toString());
-  assert.deepEqual(cases.map(s => [stripLean(s), stripLean(s, true)]), expected);
-});
-
 test("normLen is tools/prooflen.py's length: random sources", () => {
   const alphabet = ["-", "-", "/", "/", '"', "\\", " ", "\n", "\r", "\t", "a", "b", "λ", "𝔽", "\u00a0", "\u0085", "\u001f", "\ufeff", "\u3000", "{", "}"];
   let seed = 12345;
