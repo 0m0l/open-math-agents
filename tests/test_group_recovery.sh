@@ -102,10 +102,17 @@ for mode in limited timeout malformed; do check 29 0 29 "$mode"; done
 check 29 11 29 remapped
 git --git-dir="$SERVER" update-ref refs/pull/24/head "$main"
 check 46 23 46 moved
+git --git-dir="$SERVER" update-ref refs/pull/24/head "${heads[24]}"
+git --git-dir="$SERVER" update-ref refs/pull/46/head "$main"
+check 46 45 46 changed_last
+git --git-dir="$SERVER" update-ref refs/pull/46/head "${heads[46]}"
+git --git-dir="$SERVER" update-ref refs/pull/8/head "$main"
+check 46 0 46 insufficient
+git --git-dir="$SERVER" update-ref refs/pull/8/head "${heads[8]}"
 git --git-dir="$SERVER" update-ref -d refs/pull/9/head
 check 46 8 46 missing
 git --git-dir="$SERVER" update-ref -d refs/pull/5/head
 check 46 0 46 oldest
 git --git-dir="$SERVER" update-ref -d refs/heads/main
 check 29 0 29 absent
-echo 'ok: bounded oldest-prefix recovery, 20 cases, exact live Git v2 refs and ordered suffix'
+echo 'ok: bounded oldest-prefix recovery, 22 cases, exact live Git v2 refs and ordered suffix'
