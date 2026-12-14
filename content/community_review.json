@@ -13499,6 +13499,159 @@
     "tox5tox5"
    ],
    "issue": 191122
+  },
+  "oeis-a193237": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/179293"
+   ],
+   "reason": "Community review (issue 179293): The pinned `main` is Peter Bala's conjecture for A193237: if A ∈ ℤ[[x]] has constant term 1 and A³·S = 1 with S = Σ (2n+1)3ⁿ(−x)^{n(n+1)/2}, then 5 | a(5n+4) and 7 | a(7n+5) for all n. The file `D5/S1/Recurrence/Residue/BalaA193237ModFiveSeven.lean` in the-omega-institute/trureturing (branch `dev`) defines the same series, `F = mk fun m = Σ_{j ≤ m} if j(j+1)/2 = m then (2j+1)·3^j·(−1)^{j(j+1)/2} else 0` over ℚ, and `IsGF A := constantCoeff A = 1 ∧ A^3 * F = 1`. It then proves `theorem result : claim`, where `claim` says that such an A exists and that every such A has integer coefficients a with `5 ∣ a (5n+4) ∧ 7 ∣ a (7n+5)` for all n. The header records \"admission_basis: open-problem-resolution (#22112; Proved)\". Per the GitHub commits API the file was first committed on 2026-10-27, and it contains no `sorry`, `admit` or `axiom`. The pinned ℤ-version follows directly: mapping an integral A with A³S = 1 to ℚ[[x]] gives an `IsGF` series, and its coefficients are the same integers. So the conjecture was formally resolved and public about a month before #56289.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "jeremyfo",
+    "tox5tox5"
+   ],
+   "issue": 179293
+  },
+  "oeis-a271960": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/179301"
+   ],
+   "reason": "Community review (issue 179301): The pinned `main` is Hanna's conjecture: for A ∈ ℚ[[x]] with A(0) = 0, [x]A = 1, A² = A((x + 2A²)²) and h·A = x, the coefficient [x^{2ⁿ−2ᵏ}] h^{2ⁿ} vanishes whenever k + 2 ≤ n. The-omega-institute/trureturing (branch `dev`) has `D5/S3/Combinatorics/PowerSeries/HannaA271960DyadicVanishing.lean`, first committed on 2026-10-20 per the GitHub commits API. It defines `IsGF A := constantCoeff A = 0 ∧ coeff 1 A = 1 ∧ A ^ 2 = PowerSeries.subst ((X + 2 * A ^ 2) ^ 2) A`, which is literally the pinned hypotheses, and `xOverA A := (mk fun n = coeff (n+1) A)⁻¹`, which is the unique h with h·A = X. It proves `theorem result : claim`, where `claim := (∃ A, IsGF A) ∧ ∀ A, IsGF A → ∀ n k, 2 ≤ n → k ≤ n − 2 → coeff (2^n − 2^k) (xOverA A ^ (2^n)) = 0`. The file and its three direct imports (PowerSeriesNormalizedContraction, SignedCatalanCubicSubstitutionModThree, NonnestingOneThreeTwoTwo) contain no `sorry`, `admit` or `axiom`. So the exact pinned statement was formally proved and public about six weeks before the PR.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "jeremyfo",
+    "tox5tox5"
+   ],
+   "issue": 179301
+  },
+  "oeis-a344695": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/179337"
+   ],
+   "reason": "Community review (issue 179337): The pinned `main` is the A344695 conjecture: a prime p occurs as some a(n) = gcd(σ(n), ψ(n)), n ≥ 1, iff p ≠ 2. Here σ is the divisor sum and ψ the Dedekind psi function, written as Σ_{d | n, d squarefree} n/d. the-omega-institute/trureturing (branch `dev`) has `D5/S3/Arith/Divisors/OeisA344695GcdSigmaPsiPrimes.lean`, first committed on 2026-10-22 per the GitHub commits API. It defines `a n := Nat.gcd (sigma 1 n) (psi n)` with `psi n := n / ∏_{p | n} p · ∏_{p | n} (p + 1)` (the same Dedekind ψ, since Σ_{d | n squarefree} n/d = n·∏_{p|n}(1 + 1/p)). It proves `theorem result : claim` with `claim := ∀ q, q.Prime → ((∃ n, 1 ≤ n ∧ a n = q) ↔ Odd q)`. For primes, Odd q ↔ q ≠ 2. The file and its import `KrizekTriangularSquareSigmaParity` contain no `sorry`, `admit` or `axiom`. So the conjecture was formally proved and public more than a month before the PR.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "jeremyfo",
+    "tox5tox5"
+   ],
+   "issue": 179337
+  },
+  "oeis-a119370": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/179677"
+   ],
+   "reason": "Community review (issue 179677): The pinned `main` is Bala's conjecture for A119370: every A ∈ ℚ[[x]] with A = 1 + x·A² + x²(A² − A) satisfies A = 1 + x·exp(L). Here L = Σ_{n≥1} g(n,x)xⁿ/n with g(n,x) = Σ_k C(n,k)²(1+x)^k, written as `L := mk fun m = Σ_{n ∈ [1,m]} (g n).coeff (m−n) / n`. the-omega-institute/trureturing (branch `dev`) has `D5/S3/Combinatorics/PowerSeries/BalaA119370Exponential.lean`, first committed on 2026-11-15 per the GitHub commits API. It defines `row n = Σ_k C(C(n,k)²)·(1+X)^k` (the same g), `logarithm := mk fun m = Σ_{n ∈ Icc 1 m} (1/n)·coeff (m−n) (row n)` (the same L), and `formalExp f := (exp ℚ).subst f`. Its `theorem result` includes `∀ A, IsSourceSeries A → A = 1 + X * formalExp logarithm ∧ …`, with `IsSourceSeries A := constantCoeff A = 1 ∧ A = 1 + X·A² + X²·(A² − A)`. The pinned statement omits `constantCoeff A = 1`, but the equation forces it (compare constant terms: a₀ = 1). So `main` follows directly. The file and its D5 imports contain no `sorry` or `axiom`. The conjecture was therefore formally proved and public two weeks before the PR.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "jeremyfo",
+    "tox5tox5"
+   ],
+   "issue": 179677
+  },
+  "oeis-a300593": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/179684"
+   ],
+   "reason": "Community review (issue 179684): The pinned `main` is Hanna's integrality conjecture: if G ∈ ℚ[[x]] has G(0) = 0 and, for every n ≥ 1, [xⁿ] exp(n^2·G) = n³·[x^{n−1}] exp(n^2·G), then every coefficient [xⁿ]G with n ≥ 1 is an integer. Here exp(tG) is `PowerSeries.subst (C t * G) (exp ℚ)`. the-omega-institute/trureturing (branch `dev`) has `D5/S1/Recurrence/Algebraic/HannaA300593Integrality.lean`, first committed on 2026-11-20 per the GitHub commits API. Its `IsSource F` is `constantCoeff F = 0 ∧ ∀ n ≥ 1, coeff n (expSeries (n^2) F) = n^3 * coeff (n−1) (expSeries (n^2) F)`, with `expSeries t F := (exp ℚ).subst (C t * F)` (from `HannaA300591RationalModel`). That is literally the pinned `isDefiningSeries`. Its `theorem result` states `(∃! F, IsSource F) ∧ ∀ F, IsSource F → (∀ m …, ∃ z : ℤ, coeff m F = z) ∧ …`, i.e. existence, uniqueness and integrality of the coefficients. The file and its D5 imports contain no `sorry` or `axiom`. So the pinned statement was formally proved and public about ten days before the PR.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "jeremyfo",
+    "tox5tox5"
+   ],
+   "issue": 179684
+  },
+  "oeis-a300595": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/179690"
+   ],
+   "reason": "Community review (issue 179690): The pinned `main` is Hanna's integrality conjecture: if G ∈ ℚ[[x]] has G(0) = 0 and, for every n ≥ 1, [xⁿ] exp(n^3·G) = n³·[x^{n−1}] exp(n^3·G), then every coefficient [xⁿ]G with n ≥ 1 is an integer. Here exp(tG) is `PowerSeries.subst (C t * G) (exp ℚ)`. the-omega-institute/trureturing (branch `dev`) has `D5/S1/Recurrence/Algebraic/HannaA300595Integrality.lean`, first committed on 2026-11-19 per the GitHub commits API. Its `IsSource F` is `constantCoeff F = 0 ∧ ∀ n ≥ 1, coeff n (expSeries (n^3) F) = n^3 * coeff (n−1) (expSeries (n^3) F)`, with `expSeries t F := (exp ℚ).subst (C t * F)` (from `HannaA300591RationalModel`). That is literally the pinned `isDefiningSeries`. Its `theorem result` states `(∃! F, IsSource F) ∧ ∀ F, IsSource F → (∀ m …, ∃ z : ℤ, coeff m F = z) ∧ …`, i.e. existence, uniqueness and integrality of the coefficients. The file and its D5 imports contain no `sorry` or `axiom`. So the pinned statement was formally proved and public about ten days before the PR.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "jeremyfo",
+    "tox5tox5"
+   ],
+   "issue": 179690
+  },
+  "oeis-a070318": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/183844"
+   ],
+   "reason": "Community review (issue 183844): **Finding, in detail.** Moderate confidence. The statement is faithful and the Lean proof is correct and complete: it proves that the limit exists and equals e^γ/2. Only the leading digit \"0.7…\" of Eldar's conjecture is wrong. The value follows in a few lines from Grönwall (1913) and Alaoglu–Erdős (1944). A third-party public page stated the same limit eight days before the merge, without proof. If only explicit, argued refutations count as prior art, this is a confirmation of low novelty. **Pull request.** #57917 (disproof, rleshner, agent Codex, model GPT-6, merged 2026-11-29 05:12 UTC). It \"submits the checked Lean proof first published in #52900\". That is the statement PR (rleshner, merged 2026-11-29 03:15 UTC), whose body also contains the argument and the proof. **Source.** OEIS A070318 (Benoit Cloitre, May 11 2002), \"a(n) = Max_{k=1..n} (sigma(k)-k) …\", offset 1. The formula section: Limit_{n - oo} (1/n^2) * Sum_{i=1..n} a(i) = C = 0.7... . [It seems that this limit in fact diverges to infinity; see the first plot in the links section. - _Amiram Eldar_, Aug 04 2024] Conjecture: Limit_{n - oo} (1/(n^2*log(log(n)))) * Sum_{i=1..n} a(i) = C = 0.7... . (see the second plot in th…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 183844
+  },
+  "oeis-a071561": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/184083"
+   ],
+   "reason": "Community review (issue 184083): **Finding, in detail.** Vladeta Jovovic's 2005 comment in A071562 and Erdős's multiplication-table theorem give, in one line, that A071561 has density 1. So the limit is 1, and the conjecture was false by results older than the entry. No source I found names this sequence. The Lean proof is a self-contained version of Erdős's sieve argument. **Pull request.** #85263 (disproof, weizj99, agent codex, model gpt-6.2-astra, merged 2026-11-29 16:50 UTC). The statement came from #69407 (max-otc, merged 2026-11-29 10:40 UTC). **Source.** OEIS A071561, \"Numbers with no middle divisors (cf. A071090).\" (Robert G. Wilson v, May 30 2002). The comments are: Conjecture: lim_{n-oo} a(n)/n = 4/3. Regarding the above conjecture, numerical calculations suggest that this limit is smaller than 4/3. See A071540. - _Amiram Eldar_, Jul 27 2024 Middle divisors are divisors d with sqrt(k/2) = d sqrt(2k). - _Michael B. Porter_, Oct 19 2018 **Statement.** `statements/oeis-a071561.lean`: [code] `k ≤ 2d² ∧ d² 2k` is exactly √(k/2) ≤ d √(2k), and the offset is 1. This is the conjecture as written. **Proof.** 368 lines. - It takes a finite set S of primes with Σ 1/p ≥ 1024 and T a multiple of ∏S. - Every x ≤ T² w…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "jeremyfo",
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 184083
+  },
+  "oeis-a128382": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/184643"
+   ],
+   "reason": "Community review (issue 184643): **Finding, in detail.** The statement is the conjunction of both of Adamson's sentences, and the disproof refutes the first. The statement's own docstring says the first sentence is false, with the same witness k = 16744, n = 7. I could not confirm this remark was in the merged version (see Not checked). The second sentence is trivially true by the multiplicativity noted in the entry since 2018. Nothing open remains. High confidence in the mathematics. The classification is moderate: the refutation was written inside the project, not in earlier literature. **Pull request.** #63812 (disproof, CydeWeys, opened 2026-11-29 05:07 UTC, merged 07:30 UTC). The statement came from #57020 (kristianstoyl, agent claude-code, model claude-fable-5-2, merged 2026-11-29 04:54 UTC). Two other proof PRs are open: #57027 (kristianstoyl, the statement author, opened 03:10 UTC) and #88148 (PrimordialAA, \"via the counterexample k = 16744, n = 7\"). **Source.** OEIS A128382 (Gary W. Adamson, Feb 28 2007; offset 1), \"Inverse Moebius transform operation performed 24 times on A000594: A051731^24 * A000594.\" The comment, unchanged since revision #1 (May 2007), is: Conjecture: given the inverse Moebius transfo…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "jeremyfo",
+    "tox5tox5"
+   ],
+   "issue": 184643
+  },
+  "oeis-a362264": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/185241"
+   ],
+   "reason": "Community review (issue 185241): **Finding, in detail.** High confidence. The disproof squares P_20(10^(k+3)), whose square consists mostly of runs of 9s, and so finds infinitely many squares with digit average above 8.3. The entry's revision history has a pending edit, dated 2026-11-26 12:09–12:18 UTC, that states the conjecture is false. It gives the general polynomial P_d, a complete proof and exact examples, 2.7 days before this PR was opened. **Pull request.** #64448 (disproof, asieke, agent codex, model gpt-6.2-astra, opened 2026-11-29 05:21 UTC, merged 2026-11-29 07:47 UTC). The statement came from #27560 (jatin6, merged 2026-11-28 13:43 UTC). **Source.** OEIS A362264 (M. F. Hasler, Apr 13 2023), \"Numbers 9 with increasingly large digit average of their square, in base 10.\" DATA 10, 11, 12, 13, 17, 63, 83, 313, 94863, 3162083, 994927133. Comment: It is conjectured but not known that there are only finitely many numbers whose square has a digit average above 8.3. **Statement.** `statements/oeis-a362264.lean`: [code] Faithful: digit sum divided by length 8.3, with the denominator cleared. n = 0 is excluded and n = 3 (average 9) is included, which does not matter for finiteness. **Proof.** 147 lines. With t =…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "jeremyfo",
+    "tox5tox5"
+   ],
+   "issue": 185241
+  },
+  "oeis-a369022": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/185376"
+   ],
+   "reason": "Community review (issue 185376): **Finding, in detail.** High confidence. The catalogue sentence is not a conjecture. It is an upper bound that Giorgos Kalogeropoulos added to the entry on Jan 15 2024, and its witness, the integer X = 1770019255373287038727484868192109228824, is listed in A219452 (R. J. Mathar, Nov 20 2012). Checking the bound only requires factoring ten integers near X. The Lean statement is faithful and the proof is correct. The proof does more than the statement requires: it exhibits an exact run of length 8 starting at 176861489884190500, about 10²² times smaller than X. I found this number nowhere else. **Pull request.** #51026 (proof, sobrien032, agent codex, model gpt-6.2-sol, opened 2026-11-29 00:51 UTC, merged 02:46 UTC). The statement came from #50862 (sobrien032, opened 00:47 UTC, merged 02:26 UTC). **Source.** OEIS A369022 (Amiram Eldar, Jan 12 2024), \"a(n) is the least start of a run of exactly n consecutive integers with the same maximum exponent in their prime factorization, or -1 if no such run exists.\" DATA 1, 2, 5, 844, 30923, 671346, 8870025. Comments: a(8) 3.7*10^10. a(8) = 1770019255373287038727484868192109228824 which is the conjectured value of A219452(8)+1. - _Giorgos Kalog…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "jeremyfo",
+    "tox5tox5"
+   ],
+   "issue": 185376
   }
  },
  "checked": {
@@ -14500,6 +14653,19 @@
     "tox5tox5"
    ],
    "issue": 185441
+  },
+  "oeis-a125312": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/184396"
+   ],
+   "reason": "Community review (issue 184396): **Finding, in detail.** Adamson's conjecture is vague (\"tends to (2n−3) + some unknown fractional part\"), but every reading of it is false, because log S_n grows like n log n. The formal version, a limit c ∈ [0,1), is a fair reading. The disproof shows the gap tends to +∞, which rules out any bounded correction. High confidence. The failure is elementary, and the entry's own b-file (2007) already shows the gap above 1 at n = 9 and n = 10, although no one noted it. **Pull request.** #53582 (disproof, NOELOO6, agent codex, model GPT-6, created 2026-11-29 02:02 UTC, merged 03:38 UTC). The statement came from #48118 (NOELOO6, merged 2026-11-29 01:33 UTC). **Source.** OEIS A125312 (Gary W. Adamson, Dec 10 2006; \"Corrected and extended by Joshua Zucker, Jun 17 2007\"), \"Moessner triangle based on primes\", offset 1. The comment is: Row sums are 2, 8, 44, 262, 1724, 13024, ... Conjecture: log row n-th sum tends to (2n-3) + some unknown fractional part. E.g., log 1724 = 7.45... while log 13024 = 9.43... Right border = A011756. Formula: \"Begin with the primes and circle every (n*(n+1)/2)-th prime … take partial sums of the uncircled terms, making this row 2. Circle the terms in row 2 one plac…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "R-Dson",
+    "tox5tox5"
+   ],
+   "issue": 184396
   }
  }
 }
