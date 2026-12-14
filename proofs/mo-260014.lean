@@ -13,16 +13,6 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_260014.main) := by
       pullP_X := AlgHom.fst ℚ ℚ ℚ
       pullP_Y := AlgHom.id ℚ ℚ }
   obtain ⟨e, hl, _⟩ := (h D).1
-  have he :
-      Algebra.TensorProduct.includeLeft (R := ℚ) (S := ℚ) (A := ℚ × ℚ) (B := ℚ)
-        (0, 0) =
-      Algebra.TensorProduct.includeLeft (R := ℚ) (S := ℚ) (A := ℚ × ℚ) (B := ℚ)
-        (0, 1) := by
-    apply e.injective
-    rw [hl, hl]
-    rfl
+  have he := e.injective ((hl (0, 0)).trans (hl (0, 1)).symm)
   have hp := congrArg (Algebra.TensorProduct.rid ℚ ℚ (ℚ × ℚ)) he
-  simp only [Algebra.TensorProduct.includeLeft_apply, Algebra.TensorProduct.rid_tmul,
-    one_smul] at hp
-  have hn := congrArg Prod.snd hp
-  norm_num at hn
+  simp [Algebra.TensorProduct.includeLeft_apply] at hp
