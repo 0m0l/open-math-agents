@@ -84,15 +84,8 @@ lemma rw_P (w : List Bool) : rewrite (P ++ w) = P ++ blk 1 (true :: true :: rewr
   exact e
 
 open OMA.S_oeis_a289060 in
-lemma word7' : word 7
-    = [false, false, true, false, false, true, true, false, true, false, false, true, true, false,
-      true, true, false, true, false, false, true, true, true, false, true, true, false, true, true,
-      false, true, false, true, false, true, true, true, false, true, true, true, false, true, true,
-      false, true, true, true, true, true, true] := by
-  simp [word, rewrite]
-
-open OMA.S_oeis_a289060 in
-lemma word7 : word 7 = P ++ List.replicate 6 true := word7'.trans (by decide +kernel)
+lemma word7 : word 7 = P ++ List.replicate 6 true := by
+  simp [word, rewrite, P]
 
 open OMA.S_oeis_a289060 in
 lemma word_ge (n : ℕ) : word (n + 7) = P ++ U 1 n (2 * n + 6) := by

@@ -5,14 +5,15 @@ import OMAStatements.S_arxiv_2308_02186
 -- S_l = a + D is Finset.sum_Ioc_consecutive; then split on floor(a) = floor(a + D) or floor(a) < floor(a + D)
 -- and close every implication with omega or linarith.
 
-open OMA.S_arxiv_2308_02186 in
+open OMA.S_arxiv_2308_02186 Finset Int in
 theorem OMA.solution : type_of% @OMA.S_arxiv_2308_02186.main := by
   intro M w hw _ p l _ hpl hl
-  have hD : 0 ≤ ∑ i ∈ Finset.Ioc p l, w i := Finset.sum_nonneg fun i hi => (hw i (by simp at hi ⊢; omega)).le
-  unfold μ u Int.fract
-  rw [show partialSum w l = partialSum w p + _ from (Finset.sum_Ioc_consecutive w p.zero_le hpl.le).symm]
-  generalize ∑ i ∈ Finset.Ioc p l, w i = D at hD ⊢
+  have hD : 0 ≤ ∑ i ∈ Ioc p l, w i := sum_nonneg fun i hi => (hw i (by simp at hi ⊢; omega)).le
+  unfold μ u fract
+  rw [show partialSum w l = partialSum w p + _ from (sum_Ioc_consecutive w p.zero_le hpl.le).symm]
+  generalize ∑ i ∈ Ioc p l, w i = D at hD ⊢
   generalize partialSum w p = a
-  have h1 := Int.floor_le (a + D)
-  have h2 := Int.lt_floor_add_one (a + D)
-  obtain h | h := (Int.floor_mono (by linarith : a ≤ a + D)).eq_or_lt <;> [rw [← h] at h2 ⊢; have : (⌊a⌋ : ℝ) + 1 ≤ ⌊a + D⌋ := by exact_mod_cast h] <;> split_ands <;> constructor <;> intro <;> first | omega | linarith
+  have h1 := floor_le (a + D)
+  have h2 := lt_floor_add_one (a + D)
+  obtain h | h := (floor_mono (by linarith : a ≤ a + D)).eq_or_lt <;> [rw [← h] at h2 ⊢; have : (⌊a⌋ : ℝ) + 1 ≤ ⌊a + D⌋ := by exact_mod_cast h] <;> split_ands <;> constructor <;> intro <;> first | omega | linarith
+

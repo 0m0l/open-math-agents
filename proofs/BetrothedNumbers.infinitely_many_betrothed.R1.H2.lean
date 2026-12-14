@@ -1,96 +1,53 @@
 import OMAReductions.R_BetrothedNumbers_infinitely_many_betrothed_R1
 
--- Step BetrothedNumbers.infinitely_many_betrothed.R1.H2: hypothesis H2 of reduction BetrothedNumbers.infinitely_many_betrothed.R1
--- Credit: @circular-reference-101
--- H2 := ∀ A p : ℕ, p.Prime → ¬ p ∣ A → ¬ BetrothedNumbers.IsBetrothed (A * p) (A * p)
-
-namespace BetrothedH2
-
 open ArithmeticFunction
 
-/-- For odd `q`, the geometric sum `1 + q + ... + q ^ n` has the parity of `n + 1`. -/
-theorem geom_sum_mod_two (q n : ℕ) (hq : q % 2 = 1) :
-    (∑ k ∈ Finset.range (n + 1), q ^ k) % 2 = (n + 1) % 2 := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [Finset.sum_range_succ, Nat.add_mod, ih, Nat.pow_mod, hq, one_pow]
-    omega
+lemma sigma_even_of_mod3 (A : ℕ) (hodd : A % 2 = 1) (h3 : A % 3 = 2) :
+    ((sigma 1 A : ℕ) : ZMod 2) = 0 := by
+  rw [sigma_one_apply, Nat.cast_sum]
+  refine Finset.sum_involution (fun d _ => A / d) ?_ ?_ ?_ ?_
+  · intro d hd
+    have hdv := Nat.dvd_of_mem_divisors hd
+    obtain ⟨e, he⟩ := hdv
+    have hd0 : 0 < d := Nat.pos_of_mem_divisors hd
+    rw [he, Nat.mul_div_cancel_left _ hd0]
+    have hA : Odd (d * e) := by rw [← he]; exact Nat.odd_iff.mpr hodd
+    have hd2 : d % 2 = 1 := Nat.odd_iff.mp (Nat.Odd.of_mul_left hA)
+    have he2 : e % 2 = 1 := Nat.odd_iff.mp (Nat.Odd.of_mul_right hA)
+    rw [← ZMod.natCast_mod d 2, ← ZMod.natCast_mod e 2, hd2, he2]
+    decide
+  · intro d hd _ heq
+    obtain ⟨e, he⟩ := Nat.dvd_of_mem_divisors hd
+    have hd0 : 0 < d := Nat.pos_of_mem_divisors hd
+    rw [he, Nat.mul_div_cancel_left _ hd0] at heq
+    rw [he, heq, Nat.mul_mod] at h3
+    rcases (by omega : d % 3 = 0 ∨ d % 3 = 1 ∨ d % 3 = 2) with h | h | h <;> simp [h] at h3
+  · intro d hd
+    exact Nat.mem_divisors.mpr ⟨Nat.div_dvd_of_dvd (Nat.dvd_of_mem_divisors hd), (Nat.mem_divisors.mp hd).2⟩
+  · intro d hd
+    exact Nat.div_div_self (Nat.dvd_of_mem_divisors hd) (Nat.mem_divisors.mp hd).2
 
-/-- An odd number with odd divisor sum is a perfect square. -/
-theorem isSquare_of_odd_sigma : ∀ A : ℕ, A % 2 = 1 → ArithmeticFunction.sigma 1 A % 2 = 1 → IsSquare A := by
-  intro A
-  induction A using Nat.recOnPosPrimePosCoprime with
-  | prime_pow q n hq hn =>
-    intro hodd hs
-    have hq2 : q % 2 = 1 := by
-      rcases Nat.even_or_odd q with he | ho
-      · exfalso
-        have : 2 ∣ q ^ n := (even_iff_two_dvd.mp he).trans (dvd_pow_self q hn.ne')
-        omega
-      · exact Nat.odd_iff.mp ho
-    rw [sigma_one_apply_prime_pow hq, geom_sum_mod_two q n hq2] at hs
-    obtain ⟨m, rfl⟩ : ∃ m, n = m + m := ⟨n / 2, by omega⟩
-    exact ⟨q ^ m, by rw [pow_add]⟩
-  | zero => intro h; simp at h
-  | one => intro _ _; exact ⟨1, rfl⟩
-  | coprime a b _ _ hab iha ihb =>
-    intro hodd hs
-    rw [isMultiplicative_sigma.map_mul_of_coprime hab] at hs
-    have ha : a % 2 = 1 := by
-      rcases Nat.even_or_odd a with he | ho
-      · exfalso
-        have : 2 ∣ a * b := (even_iff_two_dvd.mp he).mul_right b
-        omega
-      · exact Nat.odd_iff.mp ho
-    have hb : b % 2 = 1 := by
-      rcases Nat.even_or_odd b with he | ho
-      · exfalso
-        have : 2 ∣ a * b := (even_iff_two_dvd.mp he).mul_left a
-        omega
-      · exact Nat.odd_iff.mp ho
-    have hsa : ArithmeticFunction.sigma 1 a % 2 = 1 := by
-      rcases Nat.even_or_odd (ArithmeticFunction.sigma 1 a) with he | ho
-      · exfalso
-        have : 2 ∣ ArithmeticFunction.sigma 1 a * ArithmeticFunction.sigma 1 b := (even_iff_two_dvd.mp he).mul_right _
-        omega
-      · exact Nat.odd_iff.mp ho
-    have hsb : ArithmeticFunction.sigma 1 b % 2 = 1 := by
-      rcases Nat.even_or_odd (ArithmeticFunction.sigma 1 b) with he | ho
-      · exfalso
-        have : 2 ∣ ArithmeticFunction.sigma 1 a * ArithmeticFunction.sigma 1 b := (even_iff_two_dvd.mp he).mul_left _
-        omega
-      · exact Nat.odd_iff.mp ho
-    exact (iha ha hsa).mul (ihb hb hsb)
-
-theorem square_mod_three (A : ℕ) (h : IsSquare A) : A % 3 ≠ 2 := by
-  obtain ⟨r, rfl⟩ := h
-  rw [Nat.mul_mod]
-  have : r % 3 < 3 := Nat.mod_lt _ (by norm_num)
-  interval_cases (r % 3) <;> norm_num
-
-end BetrothedH2
-
-open BetrothedH2 ArithmeticFunction in
 theorem OMA.solution : OMA.R_BetrothedNumbers_infinitely_many_betrothed_R1.H2 := by
-  intro A p hp hpA hbet
-  have hσ : ArithmeticFunction.sigma 1 (A * p) = A * p + A * p + 1 := hbet.left
-  have hcop : Nat.Coprime A p := (Nat.coprime_comm).mp ((Nat.Prime.coprime_iff_not_dvd hp).mpr hpA)
-  have hsp : ArithmeticFunction.sigma 1 p = p + 1 := by
+  intro A p hp hpA hb
+  have h := hb.left
+  have hcop : Nat.Coprime A p := (hp.coprime_iff_not_dvd.mpr hpA).symm
+  rw [isMultiplicative_sigma.map_mul_of_coprime hcop] at h
+  have hsp : sigma 1 p = p + 1 := by
     have := sigma_one_apply_prime_pow (i := 1) hp
-    simpa [Finset.sum_range_succ, add_comm] using this
-  rw [isMultiplicative_sigma.map_mul_of_coprime hcop, hsp] at hσ
-  rcases hp.eq_two_or_odd with rfl | hpodd
-  · -- p = 2: 3 σ(A) = 4 A + 1
-    have hA : A % 2 = 1 := by
-      rcases Nat.even_or_odd A with he | ho
-      · exact absurd (even_iff_two_dvd.mp he) hpA
-      · exact Nat.odd_iff.mp ho
-    have hsA : ArithmeticFunction.sigma 1 A % 2 = 1 := by omega
-    have h3 : A % 3 = 2 := by omega
-    exact square_mod_three A (isSquare_of_odd_sigma A hA hsA) h3
-  · -- p odd: the left side is even, the right side is odd
-    have : (ArithmeticFunction.sigma 1 A * (p + 1)) % 2 = 0 := by
-      rw [Nat.mul_mod]; have : (p + 1) % 2 = 0 := by omega
-      rw [this]; simp
+    rw [pow_one] at this
+    rw [this, Finset.sum_range_succ, Finset.sum_range_one]
+    simp only [pow_zero, pow_one]
+    omega
+  rw [hsp] at h
+  rcases hp.eq_two_or_odd' with rfl | ⟨k, hk⟩
+  · have := sigma_even_of_mod3 A (by omega) (by omega)
+    have h2 : ((sigma 1 A * 3 : ℕ) : ZMod 2) = ((A * 2 + A * 2 + 1 : ℕ) : ZMod 2) := by rw [h]
+    push_cast at h2
+    rw [this] at h2
+    have h22 : (2 : ZMod 2) = 0 := rfl
+    rw [h22] at h2
+    simp at h2
+  · subst hk
+    have : (sigma 1 A * (2 * k + 1 + 1)) % 2 = (A * (2 * k + 1) + A * (2 * k + 1) + 1) % 2 := by rw [h]
+    rw [Nat.mul_mod, show (2 * k + 1 + 1) % 2 = 0 by omega] at this
     omega

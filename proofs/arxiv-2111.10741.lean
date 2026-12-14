@@ -1,57 +1,49 @@
 import OMAStatements.S_arxiv_2111_10741
 import Mathlib
-
-namespace OMA.P_arxiv_2111_10741
-
-open Set Filter
-open scoped Topology
-
-theorem solution_main : type_of% @OMA.S_arxiv_2111_10741.main := by
+open OMA.S_arxiv_2111_10741 in
+theorem OMA.solution : type_of% @OMA.S_arxiv_2111_10741.main := by
   intro K _ _ _ π hπ hsmall
-  have hpos : 0 < ‖π‖ := norm_pos_iff.mpr hπ
-  have hP : ProperSpace K :=
-    ProperSpace.of_nontriviallyNormedField_of_weaklyLocallyCompactSpace K
-  have hzpos : ∀ k : ℤ, 0 < ‖π‖ ^ k := fun k => zpow_pos hpos k
+  have hr0 : 0 < ‖π‖ := norm_pos_iff.2 hπ
+  haveI : ProperSpace K := ProperSpace.of_locallyCompactSpace K
+  have hpos : ∀ k : ℤ, 0 < ‖π‖ ^ k := fun k => zpow_pos hr0 k
+  have hsmallk : ∀ ε : ℝ, 0 < ε → ∃ k : ℤ, ‖π‖ ^ k ≤ ε := by
+    intro ε hε
+    obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one hε hsmall
+    exact ⟨n, by rw [zpow_natCast]; exact hn.le⟩
+  have hbigk : ∀ M : ℝ, ∃ k : ℤ, M ≤ ‖π‖ ^ k := by
+    intro M
+    obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt M (one_lt_inv_iff₀.2 ⟨hr0, hsmall⟩)
+    refine ⟨-(n : ℤ), ?_⟩
+    rw [zpow_neg, zpow_natCast, ← inv_pow]; exact hn.le
+  have hanti : ∀ k : ℤ, ‖π‖ ^ (k + 1) ≤ ‖π‖ ^ k := by
+    intro k
+    rw [zpow_add_one₀ hr0.ne']
+    exact mul_le_of_le_one_right (hpos k).le hsmall.le
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · refine Metric.nhds_basis_closedBall.to_hasBasis ?_ ?_
-    · intro ε hε
-      obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one hε hsmall
-      refine ⟨(n : ℤ), trivial, ?_⟩
-      apply Metric.closedBall_subset_closedBall
-      rw [zpow_natCast]
-      exact hn.le
-    · intro k _
-      exact ⟨‖π‖ ^ k, hzpos k, le_rfl⟩
+  · exact Metric.nhds_basis_closedBall.to_hasBasis
+      (fun ε hε => by
+        obtain ⟨k, hk⟩ := hsmallk ε hε
+        exact ⟨k, trivial, Metric.closedBall_subset_closedBall hk⟩)
+      (fun k _ => ⟨‖π‖ ^ k, hpos k, subset_rfl⟩)
   · intro k
-    apply Metric.closedBall_subset_closedBall
-    exact zpow_le_zpow_right_of_le_one₀ hpos hsmall.le (by omega)
+    exact Metric.closedBall_subset_closedBall (hanti k)
   · intro k
-    refine ⟨IsUltrametricDist.isOpen_closedBall _ (hzpos k).ne', Metric.isClosed_closedBall,
+    exact ⟨IsUltrametricDist.isOpen_closedBall _ (hpos k).ne', Metric.isClosed_closedBall,
       isCompact_closedBall _ _⟩
-  · apply eq_univ_of_forall
-    intro x
-    obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt ‖x‖ (one_lt_inv₀ hpos |>.mpr hsmall)
-    refine mem_iUnion.mpr ⟨-(n : ℤ), ?_⟩
-    rw [OMA.S_arxiv_2111_10741.fractionalBall, Metric.mem_closedBall, dist_zero_right, zpow_neg, zpow_natCast,
-      ← inv_pow]
-    exact hn.le
-  · apply Subset.antisymm
-    · intro x hx
-      rw [mem_singleton_iff]
-      by_contra hx0
-      have hxpos : 0 < ‖x‖ := norm_pos_iff.mpr hx0
-      obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one hxpos hsmall
-      have := mem_iInter.mp hx (n : ℤ)
-      rw [OMA.S_arxiv_2111_10741.fractionalBall, Metric.mem_closedBall, dist_zero_right, zpow_natCast] at this
+  · ext x
+    simp only [Set.mem_iUnion, Set.mem_univ, iff_true]
+    obtain ⟨k, hk⟩ := hbigk ‖x‖
+    exact ⟨k, by unfold fractionalBall; rw [mem_closedBall_zero_iff]; exact hk⟩
+  · ext x
+    simp only [Set.mem_iInter, Set.mem_singleton_iff]
+    constructor
+    · intro h
+      by_contra hx
+      have hx0 : 0 < ‖x‖ := norm_pos_iff.2 hx
+      obtain ⟨k, hk⟩ := hsmallk (‖x‖ / 2) (by positivity)
+      have := h k
+      unfold fractionalBall at this
+      rw [mem_closedBall_zero_iff] at this
       linarith
-    · intro x hx
-      rw [mem_singleton_iff] at hx
-      subst hx
-      refine mem_iInter.mpr fun k => ?_
-      rw [OMA.S_arxiv_2111_10741.fractionalBall, Metric.mem_closedBall, dist_self]
-      exact (hzpos k).le
-
-end OMA.P_arxiv_2111_10741
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_2111_10741.main :=
-  OMA.P_arxiv_2111_10741.solution_main
+    · rintro rfl k
+      exact Metric.mem_closedBall_self (hpos k).le

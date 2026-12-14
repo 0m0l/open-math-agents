@@ -1,32 +1,22 @@
 import OMAReductions.R_Erdos917_erdos_917_parts_ii_R2
-import Mathlib
 
-/-! Two-sided bounds `(1 - ε) g ≤ f ≤ (1 + ε) g` for every `ε > 0`, with `g ≥ 0` eventually,
-give `f ~ g`. -/
+/-!
+# Real-analytic squeeze for Erdős Problem 917(ii)
 
-namespace Erdos917Step
+We prove hypothesis `H3` of reduction `Erdos917.erdos_917.parts.ii.R2`: if for every
+`ε > 0` we eventually have `(1/4 - ε) * n^2 ≤ f 6 n ≤ (1/4 + ε) * n^2`, then
+`(fun n => (Erdos917.f 6 n : ℝ)) ~[atTop] (fun n => (n : ℝ)^2 / 4)`.
 
-lemma equiv_of_bounds (f g : ℕ → ℝ) (hg : ∀ᶠ n in Filter.atTop, 0 ≤ g n)
-    (hu : ∀ ε : ℝ, 0 < ε → ∀ᶠ n in Filter.atTop, f n ≤ (1 + ε) * g n)
-    (hl : ∀ ε : ℝ, 0 < ε → ∀ᶠ n in Filter.atTop, (1 - ε) * g n ≤ f n) :
-    Asymptotics.IsEquivalent Filter.atTop f g := by
+For any `c > 0`, instantiating the upper and lower hypotheses at `ε = c / 4` yields
+`‖f 6 n - n^2 / 4‖ ≤ c * ‖n^2 / 4‖` eventually, which is the definition of `IsEquivalent`.
+-/
+
+theorem OMA.solution : OMA.R_Erdos917_erdos_917_parts_ii_R2.H3 := by
+  intro hUpper hLower
   rw [Asymptotics.IsEquivalent, Asymptotics.isLittleO_iff]
   intro c hc
-  filter_upwards [hg, hu c hc, hl c hc] with n h0 h1 h2
-  simp only [Pi.sub_apply, Real.norm_eq_abs]
-  rw [abs_of_nonneg h0, abs_sub_le_iff]
-  constructor <;> nlinarith
-
-end Erdos917Step
-
-open Filter Asymptotics in
-theorem OMA.solution : OMA.R_Erdos917_erdos_917_parts_ii_R2.H3 := by
-  intro hu hl
-  apply Erdos917Step.equiv_of_bounds
-  · exact Filter.Eventually.of_forall (fun n => by positivity)
-  · intro ε hε
-    filter_upwards [hu (ε / 4) (by positivity)] with n hn
-    linarith
-  · intro ε hε
-    filter_upwards [hl (ε / 4) (by positivity)] with n hn
-    linarith
+  have hε : 0 < c / 4 := by linarith
+  filter_upwards [hUpper (c / 4) hε, hLower (c / 4) hε] with n hU hL
+  rw [Pi.sub_apply, Real.norm_eq_abs, Real.norm_eq_abs,
+    abs_of_nonneg (show (0 : ℝ) ≤ (n : ℝ) ^ 2 / 4 by positivity), abs_le]
+  constructor <;> linarith

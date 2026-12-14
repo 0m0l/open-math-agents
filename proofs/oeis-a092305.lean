@@ -1,103 +1,25 @@
 import OMAStatements.S_oeis_a092305
-import Mathlib
--- oeis-a092305: shorter proof (unused auxiliary lemmas removed)
--- Credit: @yongukpark
 
 /-!
-Disproof of the A092305 conjecture. Proved unconditionally from the definitions:
-3 is a period of the Genocchi numbers modulo 3 (period_mod3), 21 is a period modulo 7
-(period_mod7), hence 21 is a period modulo 21 (period_mod21), so a(10) is at most 21
-(a10_le_21), it divides 21 (a10_dvd_21), and a(10) is not 63 (a10_ne_63), while the formula gives 63 at n = 10.
-
-Route: let f be the integer sequence f 0 = 1, f (n+1) = - sum_(j <= n) C(n+1,j) 2^(n-j) f j, so
-e n = f n / 2^n are the values E_n(0) of the Euler polynomials (e.g.f. 2/(e^x+1)). Power series
-identities (from the e.g.f. of the Bernoulli numbers in Mathlib) give
-2 (1 - 2^(n+1)) B_(n+1) = (n+1) e n and E_n(x+1) + E_n(x) = 2 x^n. Telescoping to x = p (odd)
-and reducing modulo p gives f n = 2^n s_n mod p with s_n the alternating power sum over i < p.
-With integrality of the Genocchi numbers (von Staudt-Clausen, in Mathlib) one gets
-G(m+1) = 2 (m+1) s_(2m+1) mod p, which is periodic in m with period 3 for p = 3 (Fermat,
-x^7 = x) and 21 for p = 7 (x^43 = x).
+Benoit Cloitre's A092305. The original disproof (#53413) and its shortening
+(#116840) give modulus 21. The Genocchi polynomial calculation below adapts
+those arguments and the related disproofs of A090780 (#71489, #141602).
+We prove that the proposed period can exceed the least period by an arbitrarily
+large factor, and prove the proposed Möbius identity for every index.
+https://oeis.org/A092305
 -/
 
-namespace OMA.P_oeis_a092305
+namespace GenocchiResidues
 
-open PowerSeries Finset
+open OMA.S_oeis_a092305 Finset PowerSeries
+noncomputable def allG (n : ℕ) : ℚ := 2*(1-2^n)*bernoulli n
 
-/-- integer sequence f n = 2^n E_n(0) -/
-def fs : ℕ → ℤ
-  | 0 => 1
-  | n + 1 => - ∑ j : Fin (n + 1), (((n + 1).choose j : ℕ) : ℤ) * 2 ^ (n - j) * fs j
-
-noncomputable def ee (n : ℕ) : ℚ := (fs n : ℚ) / 2 ^ n
-
-theorem fs_succ (n : ℕ) : fs (n + 1) =
-    - ∑ j ∈ range (n + 1), (((n + 1).choose j : ℕ) : ℤ) * 2 ^ (n - j) * fs j := by
-  rw [fs, Fin.sum_univ_eq_sum_range (fun j => (((n + 1).choose j : ℕ) : ℤ) * 2 ^ (n - j) * fs j)]
-
-theorem ee_rec (n : ℕ) :
-    ∑ i ∈ range (n + 1), (n.choose i : ℚ) * ee i + ee n = if n = 0 then 2 else 0 := by
-  rcases n with _ | m
-  · simp [ee, fs]; norm_num
-  · rw [if_neg (by omega), sum_range_succ]
-    have h : ee (m + 1) = -(1 / 2) * ∑ j ∈ range (m + 1), ((m + 1).choose j : ℚ) * ee j := by
-      rw [ee, fs_succ]
-      push_cast
-      rw [neg_div, sum_div, mul_sum, ← sum_neg_distrib]
-      apply sum_congr rfl
-      intro j hj
-      have hj' : j ≤ m := by simp at hj; omega
-      have h2 : (2 : ℚ) ^ (m - j) * 2 ^ j = 2 ^ m := by rw [← pow_add]; congr 1; omega
-      unfold ee
-      field_simp
-      rw [pow_succ, ← h2]
-      ring
-    rw [h]
-    simp
-    ring
-
-theorem coeff_ee_mul (x : ℚ) (n : ℕ) :
-    coeff n (mk (fun i => ee i / i.factorial) * rescale x (exp ℚ)) * n.factorial =
-      ∑ i ∈ range (n + 1), (n.choose i : ℚ) * ee i * x ^ (n - i) := by
-  rw [coeff_mul, Nat.sum_antidiagonal_eq_sum_range_succ_mk, sum_mul]
-  apply sum_congr rfl
-  intro i hi
-  have hi' : i ≤ n := by simp at hi; omega
-  simp only [coeff_mk, coeff_rescale, coeff_exp]
-  rw [Nat.cast_choose ℚ hi']
-  simp
-  field_simp
-
-
-noncomputable def Es : PowerSeries ℚ := mk (fun i => ee i / i.factorial)
-
-theorem Es_mul : Es * (exp ℚ + 1) = 2 := by
-  ext n
-  have h := coeff_ee_mul 1 n
-  rw [rescale_one] at h
-  simp only [RingHom.id_apply, one_pow, mul_one] at h
-  rw [mul_add, map_add, mul_one]
-  have hf : (n.factorial : ℚ) ≠ 0 := by positivity
-  have h2 : coeff n (2 : PowerSeries ℚ) = if n = 0 then 2 else 0 := by
-    rw [← map_ofNat C 2, coeff_C]
-  have key := ee_rec n
-  rw [← h] at key
-  rw [h2]
-  simp only [Es, coeff_mk] at key ⊢
-  rcases n with _ | m
-  · simp at key ⊢
-    linarith
-  · rw [if_neg (by omega)] at key ⊢
-    field_simp
-    linarith
+private theorem allG_even (k : ℕ) : allG (2*k) = genocchi k := by
+  norm_num [allG, genocchi, pow_mul]
 
 theorem exp_sub_one_ne : (exp ℚ - 1 : PowerSeries ℚ) ≠ 0 := by
   intro h
   have := congrArg (coeff 1) h
-  simp at this
-
-theorem exp_add_one_ne : (exp ℚ + 1 : PowerSeries ℚ) ≠ 0 := by
-  intro h
-  have := congrArg (coeff 0) h
   simp at this
 
 noncomputable def Gs : PowerSeries ℚ :=
@@ -118,127 +40,12 @@ theorem Gs_mul : Gs * (exp ℚ + 1) = 2 * X := by
   unfold Gs
   linear_combination (2 * (exp ℚ + 1)) * h1 - 2 * h2
 
-theorem Gs_eq : Gs = X * Es := by
-  apply mul_right_cancel₀ exp_add_one_ne
-  rw [Gs_mul, mul_assoc, Es_mul, mul_comm]
-
-theorem genocchi_all (n : ℕ) :
-    2 * (1 - 2 ^ (n + 1)) * bernoulli (n + 1) = (n + 1) * ee n := by
-  have h := congrArg (coeff (n + 1)) Gs_eq
-  rw [coeff_succ_X_mul] at h
-  simp only [Gs, Es, coeff_mk, map_sub, bernoulliPowerSeries] at h
-  have h3 : (2 : PowerSeries ℚ) = C (2 : ℚ) := (map_ofNat C 2).symm
-  rw [h3, coeff_C_mul, coeff_C_mul, coeff_mk] at h
-  simp only [coeff_rescale, coeff_mk] at h
-  simp only [Algebra.algebraMap_self, RingHom.id_apply] at h
-  have hf : ((n + 1).factorial : ℚ) ≠ 0 := by positivity
-  rw [Nat.factorial_succ] at h hf
-  push_cast at h hf
-  have hf2 : (n.factorial : ℚ) ≠ 0 := by positivity
-  field_simp at h
-  linear_combination h
-
-
-noncomputable def PP (n : ℕ) (x : ℚ) : ℚ := ∑ i ∈ range (n + 1), (n.choose i : ℚ) * ee i * x ^ (n - i)
-
-theorem PP_shift (n : ℕ) (x : ℚ) : PP n (x + 1) + PP n x = 2 * x ^ n := by
-  have he : rescale (x + 1) (exp ℚ) = rescale x (exp ℚ) * exp ℚ := by
-    have := exp_mul_exp_eq_exp_add (A := ℚ) x 1
-    rw [rescale_one, RingHom.id_apply] at this
-    exact this.symm
-  have hs : Es * rescale (x + 1) (exp ℚ) + Es * rescale x (exp ℚ) =
-      C (2 : ℚ) * rescale x (exp ℚ) := by
-    rw [he, map_ofNat C 2, ← Es_mul]
-    ring
-  have h := congrArg (fun f => coeff n f * (n.factorial : ℚ)) hs
-  simp only [map_add, add_mul] at h
-  unfold Es at h
-  rw [coeff_ee_mul, coeff_ee_mul, coeff_C_mul, coeff_rescale, coeff_exp] at h
-  unfold PP
-  rw [h]
-  have hf : (n.factorial : ℚ) ≠ 0 := by positivity
-  simp
-  field_simp
-
-theorem PP_zero (n : ℕ) : PP n 0 = ee n := by
-  unfold PP
-  rw [sum_range_succ, sum_eq_zero]
-  · simp
-  · intro i hi
-    simp at hi
-    rw [zero_pow (by omega)]
-    simp
-
-theorem PP_tele (n x : ℕ) :
-    (-1) ^ x * PP n x = PP n 0 - 2 * ∑ i ∈ range x, (-1 : ℚ) ^ i * (i : ℚ) ^ n := by
-  induction x with
-  | zero => simp
-  | succ x ih =>
-    have h := PP_shift n x
-    rw [sum_range_succ, pow_succ]
-    push_cast
-    linear_combination (-(-1 : ℚ) ^ x) * h + ih
-
-/-- the alternating power sum -/
-def ss (p n : ℕ) : ℤ := ∑ i ∈ range p, (-1) ^ i * (i : ℤ) ^ n
-
-theorem cong_fs (p : ℕ) (hp : Odd p) (n : ℕ) :
-    ((2 * fs n : ℤ) : ZMod p) = ((2 ^ (n + 1) * ss p n : ℤ) : ZMod p) := by
-  have h1 := PP_tele n p
-  rw [PP_zero, Odd.neg_one_pow hp] at h1
-  have hq : (∑ i ∈ range (n + 1), ((n.choose i : ℤ) * fs i * 2 ^ (n - i) * (p : ℤ) ^ (n - i) : ℤ)
-      + fs n : ℚ) = ((2 ^ (n + 1) * ss p n : ℤ) : ℚ) := by
-    have h2 : (2 : ℚ) ^ n * PP n p = ∑ i ∈ range (n + 1),
-        ((n.choose i : ℤ) * fs i * 2 ^ (n - i) * (p : ℤ) ^ (n - i) : ℤ) := by
-      unfold PP
-      rw [mul_sum]
-      push_cast
-      apply sum_congr rfl
-      intro i hi
-      have hi' : i ≤ n := by simp at hi; omega
-      have h2 : (2 : ℚ) ^ (n - i) * 2 ^ i = 2 ^ n := by rw [← pow_add]; congr 1; omega
-      unfold ee
-      rw [← h2]
-      field_simp
-    have h3 : (2 : ℚ) ^ n * ee n = fs n := by unfold ee; field_simp
-    rw [← h2, ss]
-    push_cast
-    rw [← h3]
-    linear_combination (-(2 : ℚ) ^ n) * h1
-  have hz := congrArg (Int.cast : ℤ → ZMod p) (Int.cast_injective (α := ℚ) (by exact_mod_cast hq))
-  push_cast at hz
-  rw [ZMod.natCast_self, sum_range_succ, sum_eq_zero] at hz
-  · push_cast
-    rw [← hz]
-    simp
-    ring
-  · intro i hi
-    simp at hi
-    rw [zero_pow (by omega)]
-    simp
-
-
-open OMA.S_oeis_a092305
-
 theorem dvd_two_mul (k q : ℕ) (hq : q.Prime) (hd : (q - 1) ∣ 2 * k) :
     (q : ℤ) ∣ 2 * (1 - 4 ^ k) := by
-  have := Fact.mk hq
-  rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
-  push_cast
-  by_cases h2 : q = 2
-  · subst h2
-    rw [show (2 : ZMod 2) = 0 from rfl, zero_mul]
-  · have hne : (2 : ZMod q) ≠ 0 := by
-      intro h
-      have : ((2 : ℕ) : ZMod q) = 0 := by exact_mod_cast h
-      rw [ZMod.natCast_eq_zero_iff] at this
-      exact h2 ((Nat.prime_dvd_prime_iff_eq hq Nat.prime_two).1 this)
-    obtain ⟨c, hc⟩ := hd
-    have h4 : (4 : ZMod q) ^ k = 1 := by
-      rw [show (4 : ZMod q) = 2 ^ 2 by norm_num, ← pow_mul, hc, pow_mul,
-        ZMod.pow_card_sub_one_eq_one hne, one_pow]
-    rw [h4]
-    simp
+  have dvd := (Int.ModEq.pow_eq_pow hq (x := 2*k+1) (y := 1)
+    (by simpa using hd) (by omega) (by decide) 2).dvd
+  rw [show (4:ℤ)^k = 2^k * 2^k by rw [← mul_pow]; norm_num]
+  simpa [pow_succ, pow_mul, mul_sub, mul_comm] using dvd
 
 theorem genocchi_int (k : ℕ) : ∃ g : ℤ, genocchi k = g := by
   obtain ⟨z, hz⟩ := Bernoulli.vonStaudt_clausen k
@@ -260,134 +67,214 @@ theorem genocchi_int (k : ℕ) : ∃ g : ℤ, genocchi k = g := by
   intro q _
   ring
 
-theorem genocchi_mod (p : ℕ) [Fact p.Prime] (hp2 : p ≠ 2) (m : ℕ) (g : ℤ)
-    (hg : genocchi (m + 1) = g) :
-    (g : ZMod p) = (2 * (m + 1) : ZMod p) * ((ss p (2 * m + 1) : ℤ) : ZMod p) := by
-  have hodd : Odd p := (Fact.out : p.Prime).odd_of_ne_two hp2
-  have hne : (2 : ZMod p) ≠ 0 := by
-    intro h
-    have : ((2 : ℕ) : ZMod p) = 0 := by exact_mod_cast h
-    rw [ZMod.natCast_eq_zero_iff] at this
-    exact hp2 ((Nat.prime_dvd_prime_iff_eq Fact.out Nat.prime_two).1 this)
-  have h1 := genocchi_all (2 * m + 1)
-  have hq : ((2 ^ (2 * m + 1) * g : ℤ) : ℚ) = ((2 * (m + 1) * fs (2 * m + 1) : ℤ) : ℚ) := by
-    push_cast
-    rw [← hg]
-    unfold genocchi ee at *
-    push_cast at *
-    rw [show (4 : ℚ) ^ (m + 1) = 2 ^ (2 * m + 1 + 1) by
-      rw [show 2 * m + 1 + 1 = 2 * (m + 1) by ring, pow_mul]; norm_num,
-      show 2 * (m + 1) = 2 * m + 1 + 1 by ring, h1]
-    field_simp
-    ring
-  have hz := congrArg (Int.cast : ℤ → ZMod p) (Int.cast_injective hq)
-  have hc := cong_fs p hodd (2 * m + 1)
-  push_cast at hz hc
-  apply mul_left_cancel₀ (pow_ne_zero (2 * m + 1 + 1) hne)
-  linear_combination (2 : ZMod p) * hz + (2 * (m + 1) : ZMod p) * hc
+private theorem integral (n : ℕ) : ∃ z : ℤ, allG n = z := by
+  rcases Nat.even_or_odd n with ⟨k, rfl⟩ | ho
+  · rw [← two_mul, allG_even]
+    exact genocchi_int k
+  · by_cases hn : n = 1
+    · subst n
+      exact ⟨1, by norm_num [allG, bernoulli_one]⟩
+    · refine ⟨0, ?_⟩
+      have := ho.pos
+      simp [allG, bernoulli_eq_zero_of_odd ho (by omega)]
 
-theorem ss_period (p t n : ℕ) (hn : 1 ≤ n) (hx : ∀ x : ZMod p, x ^ (2 * t + 1) = x) :
-    ((ss p (n + 2 * t) : ℤ) : ZMod p) = ((ss p n : ℤ) : ZMod p) := by
-  unfold ss
-  push_cast
-  apply sum_congr rfl
-  intro i _
-  congr 1
-  obtain ⟨r, rfl⟩ : ∃ r, n = r + 1 := ⟨n - 1, by omega⟩
-  rw [show r + 1 + 2 * t = r + (2 * t + 1) by ring, pow_add, hx, pow_succ]
+noncomputable def g (n : ℕ) : ℤ := (integral n).choose
 
-theorem period_gen (p t : ℕ) [Fact p.Prime] (hp2 : p ≠ 2)
-    (hx : ∀ x : ZMod p, x ^ (2 * t + 1) = x) (ht : (2 * t : ZMod p) = 0) : IsPeriod p t := by
-  refine ⟨1, fun k hk => ?_⟩
-  obtain ⟨m, rfl⟩ : ∃ m, k = m + 1 := ⟨k - 1, by omega⟩
-  obtain ⟨g1, hg1⟩ := genocchi_int (m + 1)
-  obtain ⟨g2, hg2⟩ := genocchi_int (m + 1 + t)
-  have e1 := genocchi_mod p hp2 m g1 hg1
-  have e2 := genocchi_mod p hp2 (m + t) g2 (by rw [← hg2]; congr 1; ring)
-  rw [show 2 * (m + t) + 1 = 2 * m + 1 + 2 * t by ring, ss_period p t _ (by omega) hx] at e2
-  have hd : ((g1 - g2 : ℤ) : ZMod p) = 0 := by
-    push_cast
-    rw [e1, e2]
-    push_cast
-    linear_combination (-(ss p (2 * m + 1) : ZMod p)) * ht
-  obtain ⟨z, hz⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).1 hd
-  refine AddCommGroup.modEq_iff_zsmul'.2 ⟨z, ?_⟩
-  rw [hg1, hg2, zsmul_eq_mul]
-  have := congrArg (Int.cast : ℤ → ℚ) hz
-  push_cast at this
-  linear_combination this
+private theorem cast_g (n : ℕ) : (g n : ℚ) = allG n := (integral n).choose_spec.symm
 
-theorem pow3 : ∀ x : ZMod 3, x ^ (2 * 3 + 1) = x := by decide
-
-theorem pow7 : ∀ x : ZMod 7, x ^ (2 * 21 + 1) = x := by decide
-
-theorem t3 : (2 * ((3 : ℕ) : ZMod 3)) = 0 := by decide
-
-theorem t7 : (2 * ((21 : ℕ) : ZMod 7)) = 0 := by decide
-
-theorem period_mod3 : IsPeriod 3 3 := by
-  have : Fact (Nat.Prime 3) := ⟨by norm_num⟩
-  exact period_gen 3 3 (by norm_num) pow3 t3
-
-theorem period_mod7 : IsPeriod 7 21 := by
-  have : Fact (Nat.Prime 7) := ⟨by norm_num⟩
-  exact period_gen 7 21 (by norm_num) pow7 t7
-
-theorem formula_ten : formula 10 = 63 := by
-  have h : (2 * 10 + 1).primeFactors = {3, 7} := by
-    rw [show 2 * 10 + 1 = 3 * 7 by norm_num, Nat.primeFactors_mul (by norm_num) (by norm_num),
-      Nat.Prime.primeFactors (by norm_num), Nat.Prime.primeFactors (by norm_num)]
-    rfl
-  simp [formula, h]
-
-theorem period_mul {m t : ℕ} (h : IsPeriod m t) (j : ℕ) : IsPeriod m (t * j) := by
-  obtain ⟨k₀, hk⟩ := h
-  refine ⟨k₀, fun k hk' => ?_⟩
-  induction j with
-  | zero => simp
-  | succ j ih =>
-    have := hk (k + t * j) (by omega)
-    rw [show k + t * (j + 1) = k + t * j + t by ring]
-    exact this.trans ih
-
-theorem crt {x y : ℚ} (h3 : x ≡ y [PMOD (3 : ℚ)]) (h7 : x ≡ y [PMOD (7 : ℚ)]) :
-    x ≡ y [PMOD (21 : ℚ)] := by
-  obtain ⟨z₁, hz₁⟩ := AddCommGroup.modEq_iff_zsmul'.1 h3
-  obtain ⟨z₂, hz₂⟩ := AddCommGroup.modEq_iff_zsmul'.1 h7
-  have hz : (z₁ * 3 : ℤ) = z₂ * 7 := by
-    have : ((z₁ * 3 : ℤ) : ℚ) = ((z₂ * 7 : ℤ) : ℚ) := by
-      push_cast
-      simp only [zsmul_eq_mul] at hz₁ hz₂
-      linarith
-    exact_mod_cast this
-  have h7d : (7 : ℤ) ∣ z₁ := by omega
-  obtain ⟨w, hw⟩ := h7d
-  refine AddCommGroup.modEq_iff_zsmul'.2 ⟨w, ?_⟩
-  rw [hz₁, hw]
-  simp only [zsmul_eq_mul]
-  push_cast
+private theorem coefficient (n : ℕ) : coeff n Gs = (g n : ℚ) / n.factorial := by
+  rw [cast_g]
+  simp only [Gs, ← map_ofNat C 2, map_sub, coeff_C_mul, coeff_rescale,
+    bernoulliPowerSeries, coeff_mk, Algebra.algebraMap_self, RingHom.id_apply, allG]
   ring
 
+/-- The integer-valued Genocchi polynomial at x. -/
+noncomputable def poly (n x : ℕ) : ℤ :=
+  ∑ i ∈ range (n+1), (n.choose i : ℤ)*g i*(x : ℤ)^(n-i)
 
-theorem period_mod21 : IsPeriod 21 21 := by
-  obtain ⟨k₁, hk₁⟩ := period_mul period_mod3 7
-  obtain ⟨k₂, hk₂⟩ := period_mod7
-  refine ⟨max k₁ k₂, fun k hk => ?_⟩
-  have a3 := hk₁ k (le_of_max_le_left hk)
-  have a7 := hk₂ k (le_of_max_le_right hk)
-  norm_num at a3 a7 ⊢
-  exact crt a3 a7
+private theorem translate (n x : ℕ) :
+    coeff n (Gs * rescale (x : ℚ) (exp ℚ)) * n.factorial = (poly n x : ℚ) := by
+  rw [coeff_mul, Nat.sum_antidiagonal_eq_sum_range_succ_mk, Finset.sum_mul]
+  unfold poly
+  push_cast
+  apply sum_congr rfl
+  intro i hi
+  have hi' : i ≤ n := by simpa using hi
+  rw [coefficient, coeff_rescale, coeff_exp, Nat.cast_choose ℚ hi']
+  simp
+  field_simp
 
-theorem a10_le_21 : a 10 ≤ 21 :=
-  Nat.sInf_le ⟨by norm_num, show IsPeriod 21 21 from period_mod21⟩
+private theorem shift (n x : ℕ) :
+    poly (n+1) (x+1) + poly (n+1) x = 2*(n+1 : ℤ)*x^n := by
+  have he : rescale ((x : ℚ) + 1) (exp ℚ) = rescale (x : ℚ) (exp ℚ) * exp ℚ := by
+    simpa only [rescale_one, RingHom.id_apply] using (exp_mul_exp_eq_exp_add (A := ℚ) (x : ℚ) 1).symm
+  have hs : Gs * rescale ((x : ℚ)+1) (exp ℚ) + Gs * rescale (x : ℚ) (exp ℚ) =
+      (2 : PowerSeries ℚ)* (X * rescale (x : ℚ) (exp ℚ)) := by
+    rw [he, show (2 : PowerSeries ℚ)*(X * rescale (x : ℚ) (exp ℚ)) =
+      (Gs*(exp ℚ+1))*rescale (x : ℚ) (exp ℚ) by rw [Gs_mul]; ring]
+    ring
+  have hh := congrArg (fun F => coeff (n+1) F * ((n+1).factorial : ℚ)) hs
+  change coeff (n+1) _ * _ = coeff (n+1) _ * _ at hh
+  rw [map_add, add_mul, ← Nat.cast_succ, translate, translate,
+    ← map_ofNat C 2, coeff_C_mul, coeff_succ_X_mul, coeff_rescale, coeff_exp,
+    Nat.factorial_succ] at hh
+  push_cast at hh
+  have hf : (n.factorial : ℚ) ≠ 0 := by positivity
+  field_simp at hh
+  exact_mod_cast (show (poly (n+1) (x+1) : ℚ) + poly (n+1) x =
+    2*((n : ℚ)+1)*x^n by linear_combination hh)
 
-theorem a10_ne_63 : a 10 ≠ 63 := by
-  have := a10_le_21
-  omega
+def alternating (m n : ℕ) : ℤ := ∑ i ∈ range m, (-1)^i*(i : ℤ)^n
 
-end OMA.P_oeis_a092305
+private theorem telescope (n m : ℕ) :
+    (-1 : ℤ)^m * poly (n+1) m =
+      poly (n+1) 0 - 2*(n+1)*alternating m n := by
+  induction m with
+  | zero => simp [alternating]
+  | succ m ih =>
+    simp only [alternating, sum_range_succ, pow_succ] at *
+    linear_combination ih - (-1 : ℤ)^m * shift n m
 
-open OMA.S_oeis_a092305 OMA.P_oeis_a092305 in
+private theorem at_multiple (n m : ℕ) : (poly n m : ZMod m) = (g n : ZMod m) := by
+  unfold poly
+  push_cast
+  rw [ZMod.natCast_self, sum_range_succ, sum_eq_zero]
+  · simp
+  · intro i hi
+    simp [zero_pow (by have := mem_range.mp hi; omega : n-i ≠ 0)]
+
+private theorem at_zero (n : ℕ) : poly n 0 = g n := by
+  unfold poly
+  rw [sum_range_succ, sum_eq_zero]
+  · simp
+  · intro i hi
+    simp [zero_pow (by have := mem_range.mp hi; omega : n-i ≠ 0)]
+
+private theorem residue (p n : ℕ) [Fact p.Prime] (oddp : Odd p) :
+    (g (n+1) : ZMod p) = (n+1)*(alternating p n : ZMod p) := by
+  have h := telescope n p
+  rw [oddp.neg_one_pow, at_zero] at h
+  have hc := congrArg (Int.cast : ℤ → ZMod p) h
+  push_cast at hc
+  rw [at_multiple] at hc
+  have nz : (2 : ZMod p) ≠ 0 := by
+    exact_mod_cast (ZMod.natCast_eq_zero_iff 2 p).not.mpr
+      (fun h => (by decide : ¬ Odd 2) (((Nat.prime_dvd_prime_iff_eq Fact.out Nat.prime_two).mp h) ▸ oddp))
+  apply mul_left_cancel₀ nz
+  linear_combination -hc
+
+/-- Both the coefficient and every power in the alternating sum repeat. -/
+private theorem prime_shift {p t : ℕ} (hp : p.Prime) (ho : Odd p)
+    (pt : p ∣ t) (ht : p-1 ∣ 2*t) (k : ℕ) (hk : 0 < k) :
+    g (2*(k+t)) ≡ g (2*k) [ZMOD (p:ℤ)] := by
+  let _ : Fact p.Prime := ⟨hp⟩
+  let n := 2*k-1
+  have power (i : ℕ) : (i:ZMod p)^(n+2*t) = (i:ZMod p)^n := by
+    have h := Int.ModEq.pow_eq_pow hp (x:=n+2*t) (y:=n) (by simpa using ht)
+      (by omega) (by dsimp [n]; omega) (i:ℤ)
+    simpa using (ZMod.intCast_eq_intCast_iff _ _ p).mpr h
+  have sums : (alternating p (n+2*t) : ZMod p) = alternating p n := by simp [alternating,power]
+  rw [← ZMod.intCast_eq_intCast_iff, show 2*(k+t)=n+2*t+1 by dsimp [n]; omega,
+    show 2*k=n+1 by dsimp [n]; omega, residue _ _ ho, residue _ _ ho, sums]
+  simp [(ZMod.natCast_eq_zero_iff t p).mpr pt]
+
+
+open ArithmeticFunction in
+private theorem divisor_product (m : ℕ) (hm : m ≠ 0) :
+    ∑ d ∈ m.divisors, (d : ℚ) * moebius d = ∏ p ∈ m.primeFactors, (1-(p : ℚ)) := by
+  classical
+  rw [← sum_filter_of_ne (p := Squarefree) (fun d _ hn => by
+    contrapose! hn; simp [moebius_eq_zero_of_not_squarefree hn]),
+    Nat.sum_divisors_filter_squarefree hm, Nat.factors_eq]
+  conv_rhs => enter [2,p]; rw [sub_eq_neg_add]
+  rw [prod_add]
+  apply sum_congr rfl
+  intro s hs
+  simp only [s.prod_val, id_eq] at *
+  change ((∏ p ∈ s, p : ℕ) : ℚ) * (moebius (∏ p ∈ s, p) : ℚ) = _
+  rw [isMultiplicative_moebius.map_prod_of_subset_primeFactors m s (mem_powerset.mp hs)]
+  push_cast
+  simp only [prod_const_one, mul_one, ← prod_mul_distrib]
+  apply prod_congr rfl
+  intro p hp
+  simp [moebius_apply_prime (Nat.prime_of_mem_primeFactors (mem_powerset.mp hs hp))]
+
+/-- The divisor-sum half of Cloitre's conjecture holds for every index. -/
+theorem divisor_formula (n : ℕ) :
+    (formula n : ℚ) = (2*n+1)/(-2)^ArithmeticFunction.cardDistinctFactors (2*n+1) *
+      ∑ d ∈ (2*n+1).divisors, (d : ℚ)*ArithmeticFunction.moebius d := by
+  let m := 2*n+1
+  rw [divisor_product _ (by omega)]
+  have card : ArithmeticFunction.cardDistinctFactors m = m.primeFactors.card := by
+    rw [ArithmeticFunction.cardDistinctFactors_apply, ← List.card_toFinset, Nat.toFinset_factors]
+  have prodEq : ∏ p ∈ m.primeFactors, (1-(p:ℚ)) =
+      (-2 : ℚ)^m.primeFactors.card * ∏ p ∈ m.primeFactors, (((p-1)/2 : ℕ) : ℚ) := by
+    rw [← prod_const, ← prod_mul_distrib]
+    apply prod_congr rfl
+    intro p hp
+    have hv := Nat.dvd_of_mem_primeFactors hp
+    have pr := Nat.prime_of_mem_primeFactors hp
+    have odd := pr.eq_two_or_odd
+    obtain ⟨k,hk⟩ : Odd p := Nat.odd_iff.mpr <| odd.resolve_left (by rintro rfl; dsimp [m] at hv; omega)
+    rw [show (p-1)/2=k by omega,hk]
+    push_cast
+    ring
+  change ((m * ∏ p ∈ m.primeFactors, (p-1)/2 : ℕ) : ℚ) =
+    (2*(n:ℚ)+1)/(-2)^ArithmeticFunction.cardDistinctFactors m * _
+  rw [prodEq,card]
+  push_cast
+  dsimp [m]
+  push_cast
+  field_simp
+
+/-- Choose q ≡ 1 modulo twice a period modulo p. Then the prime period for q
+works at pq as well, whereas the conjectured value multiplies both periods. -/
+theorem unbounded_factor (B : ℕ) : ∃ n, B < n ∧ B * a n < formula n := by
+  obtain ⟨p, hp, hbig, hmod⟩ := Nat.exists_prime_gt_modEq_one (B+2) (by decide : 2 ≠ 0)
+  let h := p/2
+  have pe : p=2*h+1 := by change p%2=1%2 at hmod; dsimp [h]; omega
+  have hpos : 0 < h := by omega
+  let t := p*h
+  have tpos : 0 < t := Nat.mul_pos hp.pos hpos
+  obtain ⟨q, hq, hqp, hcong⟩ := Nat.exists_prime_gt_modEq_one p
+    (show 2*t ≠ 0 by positivity)
+  obtain ⟨c, hc⟩ : 2*t ∣ q-1 := (Nat.modEq_iff_dvd' (by omega : 1 ≤ q)).mp hcong.symm
+  have qe : q = 2*(t*c)+1 := by rw [← mul_assoc]; omega
+  let n := (p*q)/2
+  have modulus : 2*n+1=p*q := by
+    dsimp [n]
+    have odd : Odd (p*q) := (show Odd p from ⟨h,pe⟩).mul ⟨t*c,qe⟩
+    obtain ⟨k,hk⟩ := odd
+    omega
+  let T := q*(t*c)
+  have hT : 0 < T := by dsimp [T]; exact Nat.mul_pos hq.pos (by omega)
+  have cop : p.Coprime q := (Nat.coprime_primes hp hq).mpr (by omega)
+  have bound : a n ≤ T := by
+    apply Nat.sInf_le
+    refine ⟨hT,1,fun k hk => ?_⟩
+    have P := prime_shift (t:=T) hp ⟨h,pe⟩ (by dsimp [T,t]; exact ⟨q*h*c,by ring⟩)
+      (by rw [show p-1=2*h by omega]; exact ⟨q*p*c,by dsimp [T,t]; ring⟩) k hk
+    have Q := prime_shift (t:=T) hq ⟨t*c,qe⟩ (dvd_mul_right ..)
+      (by rw [show q-1=2*(t*c) by omega]; exact ⟨q,by dsimp [T]; ring⟩) k hk
+    obtain ⟨z,hz⟩ := ((Int.modEq_and_modEq_iff_modEq_mul (m:=(p:ℤ)) (n:=(q:ℤ)) cop).mp ⟨P,Q⟩).dvd
+    have cast := congrArg (Int.cast : ℤ → ℚ) hz
+    push_cast at cast
+    rw [cast_g,cast_g,allG_even,allG_even] at cast
+    rw [modulus]
+    exact AddCommGroup.modEq_iff_zsmul'.mpr ⟨z,by push_cast; simpa [zsmul_eq_mul,mul_comm] using cast⟩
+  have value : formula n = t*T := by
+    rw [formula, modulus, Nat.primeFactors_mul hp.ne_zero hq.ne_zero, hp.primeFactors,
+      hq.primeFactors]
+    simp [show p ≠ q by omega, show (p-1)/2=h by omega,
+      show (q-1)/2=t*c by omega, T, t]
+    ring
+  have bt : B < t := lt_of_lt_of_le (by omega : B<p) (Nat.le_mul_of_pos_right p hpos)
+  have bn : B < n := by nlinarith [show 3 ≤ p by omega, show p < q from hqp]
+  exact ⟨n,bn,value ▸ (Nat.mul_le_mul_left B bound).trans_lt (Nat.mul_lt_mul_of_pos_right bt hT)⟩
+
+end GenocchiResidues
+
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a092305.main) := by
   intro h
-  exact a10_ne_63 ((h 10).1.trans formula_ten)
+  obtain ⟨n, _, hn⟩ := GenocchiResidues.unbounded_factor 1
+  simp [(h n).1] at hn

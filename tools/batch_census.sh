@@ -98,19 +98,28 @@ for K in $(seq 0 $(( MAX_SHARDS - 1 ))); do
     if [[ -s "$T/s$K/routes.tsv" ]]; then cat "$T/s$K/routes.tsv" >> "$OUT/routes.tsv"; fi
   fi
 done
-DISCOVERY_PID=""
+DISCOVERY_PID=""; DISCOVERY_T0=$EPOCHSECONDS   # (the clock itself: the wait below counts real seconds)
 if (( ${CENSUS_DISCOVERY_BUDGET:-0} > 0 )); then
   OLD_DISCOVERY="$T/prev/discovery.tsv"
   [[ -f "$OLD_DISCOVERY" ]] || OLD_DISCOVERY=/dev/null
   : > "$T/discovery.tsv"
-  # Pull requests with no merge ref are described from their heads first (batch_check.sh discover_heads, its own
-  # budget on top), each head once: heads.tsv carries the answers to the next census.
+  # Exact routes first, then the pull requests with no merge ref, described from their heads (batch_check.sh
+  # discover_heads, its own budget; the heads answered before first), each head once: heads.tsv carries the answers
+  # to the next census (the previous census's kept for the heads not reached, below).
   HEAD_CACHE="$T/prev/heads.tsv"
   [[ -f "$HEAD_CACHE" ]] || HEAD_CACHE=/dev/null
   : > "$T/heads.tsv"; : > "$T/head-routes.tsv"
+  # (BATCH_DEADLINE: no new chunk of merge refs is fetched after it, so the discovery ends by itself with what it
+  # described, the wait below; CENSUS_DISCOVERY_WAIT from the discovery's start, 0: none, as before)
+  # (at least 60 s when set, so its deadline is never already past; the outer timeout at least the wait)
+  dwait=${CENSUS_DISCOVERY_WAIT:-0}; [[ $dwait =~ ^[0-9]{1,5}$ ]] && dwait=$(( 10#$dwait )) || dwait=0
+  (( dwait == 0 || dwait >= 60 )) || dwait=60
+  (( dwait <= 1500 )) || dwait=1500   # (the census job's 30 minutes)
+  ddl=0; (( dwait > 0 )) && ddl=$(( DISCOVERY_T0 + dwait - 30 ))
+  dlimit=$(( CENSUS_DISCOVERY_BUDGET + ${CENSUS_HEAD_BUDGET:-300} )); (( dlimit >= dwait )) || dlimit=$dwait
   WS="$GITHUB_WORKSPACE" BC="$T/discovery" HEAD_CACHE="$HEAD_CACHE" HEAD_CACHE_OUT="$T/heads.tsv" \
-    HEAD_ROUTES_OUT="$T/head-routes.tsv" HEAD_BUDGET="${CENSUS_HEAD_BUDGET:-300}" \
-    timeout -k 5 $(( CENSUS_DISCOVERY_BUDGET + ${CENSUS_HEAD_BUDGET:-300} )) \
+    HEAD_ROUTES_OUT="$T/head-routes.tsv" HEAD_BUDGET="${CENSUS_HEAD_BUDGET:-300}" BATCH_DEADLINE="$ddl" \
+    timeout -k 5 "$dlimit" \
     bash "$GITHUB_WORKSPACE/tools/batch_check.sh" discover \
     "$OUT/routes.tsv" "$T/done.tsv" "$OLD_DISCOVERY" "$T/discovery.tsv" &
   DISCOVERY_PID=$!
@@ -332,10 +341,27 @@ if [[ "$REJECTION_FILE" == rej-partial.tsv ]]; then
   mv "$T/rejection-gaps.tsv" "$OUT/rejection-gaps.tsv" || exit 1
 fi
 if [[ -n "$DISCOVERY_PID" ]]; then
+  # The discovery gets until CENSUS_DISCOVERY_WAIT after its start to end by itself (its own deadline above), then is
+  # stopped as before. The exact routes come first (the previous census's at once), the heads after them
+  # (tools/batch_check.sh discover). 10-11 Dec: stopped as soon as the census ended (under a minute after it started,
+  # still in its heads part), it published "0 shared exact routes" every run, so all 64 shards described the same ~16,300 open merge refs (one
+  # spent 38 of its 45 minutes on it). What it publishes is reused by the next census (prev/discovery.tsv, only the
+  # still-open refs), so the routes add up from run to run.
+  while (( EPOCHSECONDS < DISCOVERY_T0 + ${dwait:-0} )) && kill -0 "$DISCOVERY_PID" 2>/dev/null; do sleep 1; done
+  kill -0 "$DISCOVERY_PID" 2>/dev/null && echo "census: route discovery still running after $(( EPOCHSECONDS - DISCOVERY_T0 ))s: stopped"
   kill -TERM "$DISCOVERY_PID" 2>/dev/null || true
   wait "$DISCOVERY_PID" 2>/dev/null || true
   mv "$T/discovery.tsv" "$OUT/discovery.tsv" || exit 1
   echo "census: $(wc -l < "$OUT/discovery.tsv") shared exact routes"
+  # (the previous census's head answers for heads this one did not reach (stopped, skipped, or a listing cut short):
+  # kept, newest last, at most CENSUS_HEAD_CACHE_MAX (60000) rows. A head's answer is its own files, fixed for that
+  # commit, so an old row is never wrong, only unused. Head routes are not carried: only what this discovery described
+  # is published, as before)
+  if [[ -s $HEAD_CACHE ]]; then
+    hmax=${CENSUS_HEAD_CACHE_MAX:-60000}; [[ $hmax =~ ^[0-9]{1,7}$ ]] || hmax=60000
+    awk -F'\t' 'FILENAME == ARGV[1] {have[$1] = 1; next} !($1 in have)' "$T/heads.tsv" "$HEAD_CACHE" > "$T/heads.prev" &&
+      cat "$T/heads.tsv" >> "$T/heads.prev" && tail -n "$hmax" "$T/heads.prev" > "$T/heads.tsv" || exit 1
+  fi
   mv "$T/heads.tsv" "$OUT/heads.tsv" && mv "$T/head-routes.tsv" "$OUT/head-routes.tsv" || exit 1
   echo "census: $(wc -l < "$OUT/head-routes.tsv") pull requests with no merge ref described from their heads"
 fi

@@ -13,5 +13,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_283378.main := by
   refine ⟨_, fun j => F (e.symm j), fun M _ _ _ _ p => ⟨e fun b => ∃ y : Fin n → M, p.Realize y ∧ ∀ i, (g i).Realize y ↔ b i, fun x => ?_⟩⟩
   have (b : Fin k → Prop) (y : Fin n → M) : (∀ i, (if b i then g i else (g i).not).Realize y) ↔ ∀ i, ((g i).Realize y ↔ b i) :=
     forall_congr' fun i => by by_cases b i <;> simp [*]
-  simp only [Equiv.symm_apply_apply, F, Formula.realize_iSup, Formula.realize_iInf, this]
-  exact ⟨fun ⟨⟨b, y, hy, h1⟩, h2⟩ => (hg M y x (fun i => (h1 i).trans (h2 i).symm) p).1 hy, fun hx => ⟨⟨_, x, hx, fun _ => Iff.rfl⟩, fun _ => Iff.rfl⟩⟩
+  simp [F, this]
+  exact ⟨fun ⟨b, ⟨y, hy, h1⟩, h2⟩ => (hg M y x (fun i => (h1 i).trans (h2 i).symm) p).1 hy, fun hx => ⟨_, ⟨x, hx, fun _ => Iff.rfl⟩, fun _ => Iff.rfl⟩⟩

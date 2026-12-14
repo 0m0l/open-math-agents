@@ -1,12 +1,10 @@
 import OMAReductions.R_oeis_a155860_R1
 import Mathlib
 
--- A kernel-checked search: for odd 10 < m ≤ 300, exponents x, y and a prime p = m - 2^x - 3 * 2^y.
-
 theorem OMA.solution : OMA.R_oeis_a155860_R1.H1 := by
-  have h : ∀ m < 301, 10 < m ∧ m % 2 = 1 → ∃ x < 9, ∃ y < 8, ∃ p ∈ [m - 2 ^ x - 3 * 2 ^ y],
-      0 < x ∧ 0 < y ∧ 2 < p ∧ p.minFac = p ∧ p + 2 ^ x + 3 * 2 ^ y = m := by
+  have h : ∀ m, m ≤ 300 → 10 < m → m % 2 = 1 → ∃ x < 9, ∃ y < 8, 1 ≤ x ∧ 1 ≤ y ∧
+      2 ^ x + 3 * 2 ^ y ≤ m ∧ (m - (2 ^ x + 3 * 2 ^ y)).Prime ∧ m - (2 ^ x + 3 * 2 ^ y) ≠ 2 := by
     decide +kernel
-  intro m hm ho h10
-  obtain ⟨x, -, y, -, p, -, hx, hy, h2, hp, he⟩ := h m (by omega) ⟨h10, Nat.odd_iff.1 ho⟩
-  exact ⟨p, x, y, Nat.prime_def_minFac.2 ⟨by omega, hp⟩, by omega, hx, hy, he⟩
+  intro m a o b
+  obtain ⟨x, -, y, -, c, d, e, f, g⟩ := h m a b (Nat.odd_iff.1 o)
+  exact ⟨_, x, y, f, g, c, d, by rw [add_assoc]; exact Nat.sub_add_cancel e⟩

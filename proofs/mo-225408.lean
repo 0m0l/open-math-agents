@@ -1,21 +1,22 @@
 import OMAStatements.S_mo_225408
-import Mathlib
+
+/-- The closure of the image is the least closed subalgebra through which the map factors. -/
 theorem OMA.solution : type_of% @OMA.S_mo_225408.main := by
   intro R A B _ _ _ _ _ _ _ _ _ f
   constructor
-  · rintro hd S hS ⟨g, hg⟩
-    have hsub : Set.range f ⊆ (S : Set B) := by
+  · rintro hDense S hClosed ⟨g, hg⟩
+    have hRange : Set.range f ⊆ (S : Set B) := by
+      rw [← hg]
       rintro _ ⟨a, rfl⟩
-      rw [← hg]; exact (g a).2
-    have hcl : closure (Set.range f) ⊆ (S : Set B) := closure_minimal hsub hS
-    rw [hd.closure_eq] at hcl
-    exact eq_top_iff.mpr (fun x _ => hcl (Set.mem_univ x))
+      exact (g a).property
+    exact top_unique fun b _ => closure_minimal hRange hClosed (hDense b)
   · intro h
-    set S := (f : A →ₐ[R] B).range.topologicalClosure with hSdef
-    have hmem : ∀ a, f a ∈ S := fun a =>
-      Subalgebra.le_topologicalClosure _ ((f : A →ₐ[R] B).mem_range_self a)
-    have hS := h S (Subalgebra.isClosed_topologicalClosure _)
-      ⟨f.codRestrict S hmem, by ext a; rfl⟩
-    rw [DenseRange, dense_iff_closure_eq]
-    have := congrArg (fun T : Subalgebra R B => (T : Set B)) hS
-    simpa [hSdef] using this
+    let T := f.toAlgHom.range
+    have hmem (a : A) : f a ∈ T.topologicalClosure :=
+      T.le_topologicalClosure (f.toAlgHom.mem_range_self a)
+    have htop : T.topologicalClosure = ⊤ :=
+      h T.topologicalClosure T.isClosed_topologicalClosure
+        ⟨f.codRestrict T.topologicalClosure hmem, ContinuousAlgHom.ext fun _ => rfl⟩
+    change Dense (T : Set B)
+    rw [dense_iff_closure_eq, ← Subalgebra.topologicalClosure_coe, htop]
+    rfl

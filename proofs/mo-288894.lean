@@ -1,64 +1,46 @@
 import OMAStatements.S_mo_288894
-import Mathlib
 
-open OMA.S_mo_288894
-
-private lemma sum_toFinset_le_map_sum (l : List ℕ) (f : ℕ → ℕ) :
-    ∑ a ∈ l.toFinset, f a ≤ (l.map f).sum := by
-  induction l with
-  | nil => simp
-  | cons x xs ih =>
-    rw [List.toFinset_cons, List.map_cons, List.sum_cons]
-    by_cases hx : x ∈ xs.toFinset
-    · rw [Finset.insert_eq_of_mem hx]
-      exact ih.trans (Nat.le_add_left _ _)
-    · rw [Finset.sum_insert hx]
-      exact Nat.add_le_add_left ih _
+open OMA.S_mo_288894 Finset
 
 theorem OMA.solution : type_of% @OMA.S_mo_288894.main := by
-  intro rate hunb ⟨C, D, B, N, h⟩
-  set k := C * D * B
-  set L := 2 * k
-  obtain ⟨n, hn, hlt⟩ := hunb (D * (B * (2 * 2 ^ L))) N
-  obtain ⟨out, hbits, hrate, hlen⟩ := h n hn
-  set P := primes out
-  set M := P.card
-  set S := P.filter (fun a => digits a ≤ L)
-  set T := P.filter (fun a => ¬ digits a ≤ L)
-  have hsumP : ∑ a ∈ P, digits a ≤ k * M := by
-    calc ∑ a ∈ P, digits a
-        ≤ ∑ a ∈ out.toFinset, digits a :=
-          Finset.sum_le_sum_of_subset (Finset.filter_subset _ _)
-      _ ≤ bits out := sum_toFinset_le_map_sum out digits
-      _ ≤ C * rate n := hbits
-      _ ≤ C * (D * out.length) := Nat.mul_le_mul_left C hrate
-      _ ≤ C * (D * (B * M)) := Nat.mul_le_mul_left C (Nat.mul_le_mul_left D hlen)
-      _ = k * M := by simp [k, mul_assoc]
-  have hT : T.card * (L + 1) ≤ k * M := by
-    calc T.card * (L + 1)
-        = ∑ _a ∈ T, (L + 1) := by simp
-      _ ≤ ∑ a ∈ T, digits a := Finset.sum_le_sum fun a ha => by
-          have := (Finset.mem_filter.mp ha).2
-          omega
-      _ ≤ ∑ a ∈ P, digits a :=
-          Finset.sum_le_sum_of_subset (Finset.filter_subset _ _)
-      _ ≤ k * M := hsumP
-  have h2T : 2 * T.card ≤ M := by
-    by_contra hgt
-    have : M + 1 ≤ 2 * T.card := by omega
-    have : L = 2 * k := rfl
-    nlinarith
-  have hST : S.card + T.card = M := Finset.card_filter_add_card_filter_not _
-  have hS_sub : S ⊆ Finset.range (2 ^ L) := by
-    intro a ha
-    rw [Finset.mem_range]
-    have hdig : Nat.log 2 a + 1 ≤ L := (Finset.mem_filter.mp ha).2
-    exact (Nat.lt_pow_succ_log_self (by norm_num) a).trans_le
-      (Nat.pow_le_pow_right (by norm_num) hdig)
-  have hS_card : S.card ≤ 2 ^ L :=
-    (Finset.card_le_card hS_sub).trans_eq (Finset.card_range _)
-  have hM : M ≤ 2 * 2 ^ L := by omega
-  have hrate_le : rate n ≤ D * (B * (2 * 2 ^ L)) :=
-    hrate.trans ((Nat.mul_le_mul_left D hlen).trans
-      (Nat.mul_le_mul_left D (Nat.mul_le_mul_left B hM)))
-  omega
+  intro rate hr h
+  obtain ⟨C,D,B,N,h⟩ := h
+  let M := C*D*B
+  let T := 2^M
+  let long (out : List ℕ) := out.toFinset.filter (fun a => T ≤ a)
+  have lower (out : List ℕ) : (M+1)*(long out).card ≤ bits out := by
+    induction out with
+    | nil => simp [bits, long]
+    | cons a out ih =>
+      simp only [long, List.toFinset_cons, bits, List.map_cons, List.sum_cons]
+      rw [filter_insert]
+      split_ifs with ha
+      · have hcard := card_insert_le a (long out)
+        have hda : M+1 ≤ digits a := Nat.succ_le_succ (Nat.le_log_of_pow_le (by decide) ha)
+        have hm := Nat.mul_le_mul_left (M+1) hcard
+        rw [Nat.mul_add, mul_one] at hm
+        exact hm.trans (by simpa [bits, add_comm] using Nat.add_le_add ih hda)
+      · exact ih.trans (Nat.le_add_left _ _)
+  have upper (out : List ℕ) : (primes out).card ≤ T + (long out).card := by
+    have hs : primes out ⊆ range T ∪ long out := by
+      intro a ha
+      have hmem := (mem_filter.mp ha).1
+      by_cases h : a < T
+      · exact mem_union_left _ (mem_range.mpr h)
+      · exact mem_union_right _ (mem_filter.mpr ⟨hmem, le_of_not_gt h⟩)
+    exact (card_le_card hs).trans (by simpa using card_union_le (range T) (long out))
+  obtain ⟨n,hn,hK⟩ := hr (D*B*(T+M*T)) N
+  obtain ⟨out,hbits,hrate,hfrac⟩ := h n hn
+  have hlen : out.length ≤ B*(T+(long out).card) :=
+    hfrac.trans (Nat.mul_le_mul_left _ (upper out))
+  have hcost : bits out ≤ M*(T+(long out).card) :=
+    hbits.trans ((Nat.mul_le_mul_left C hrate).trans (by
+      simpa [M, mul_assoc] using Nat.mul_le_mul_left (C*D) hlen))
+  have hlong : (long out).card ≤ M*T := by
+    have e := (lower out).trans hcost
+    rw [Nat.add_mul, Nat.mul_add, one_mul] at e
+    omega
+  have ht : rate n ≤ D*B*(T+M*T) := by
+    have e := hlen.trans (Nat.mul_le_mul_left B (Nat.add_le_add_left hlong T))
+    simpa [mul_assoc] using hrate.trans (Nat.mul_le_mul_left D e)
+  exact hK.not_ge ht

@@ -366,164 +366,18 @@ private def blCount (r0 : Fin 32) (fb : Bool) : ℕ :=
 private def wFinal (ft fb : Bool) : ℕ :=
   ((List.finRange 32).map fun r0 => w3 r0 ft * blCount r0 fb).sum
 
-private def w1Tbl (r : Fin 32) (ft : Bool) : ℕ :=
-  if ft then
-    match r.1 with
-    | 0 => 1
-    | 16 => 4
-    | 17 => 1
-    | 18 => 1
-    | 20 => 2
-    | 21 => 1
-    | _ => 0
-  else
-    match r.1 with
-    | 0 => 4
-    | 1 => 1
-    | 2 => 1
-    | 4 => 2
-    | 5 => 1
-    | 8 => 3
-    | 9 => 1
-    | 10 => 1
-    | 16 => 1
-    | 24 => 4
-    | 25 => 1
-    | 26 => 1
-    | 28 => 3
-    | 29 => 1
-    | 30 => 2
-    | 31 => 1
-    | _ => 0
-private def w2Tbl (r : Fin 32) (ft : Bool) : ℕ :=
-  if ft then
-    match r.1 with
-    | 0 => 1
-    | 16 => 6
-    | 17 => 1
-    | 18 => 1
-    | 20 => 3
-    | 21 => 1
-    | 24 => 1
-    | 28 => 1
-    | 30 => 1
-    | 31 => 1
-    | _ => 0
-  else
-    match r.1 with
-    | 0 => 6
-    | 1 => 1
-    | 2 => 1
-    | 4 => 3
-    | 5 => 1
-    | 8 => 4
-    | 9 => 1
-    | 10 => 1
-    | 16 => 6
-    | 17 => 1
-    | 18 => 1
-    | 20 => 3
-    | 21 => 1
-    | 24 => 5
-    | 25 => 1
-    | 26 => 1
-    | 28 => 5
-    | 29 => 1
-    | 30 => 5
-    | 31 => 4
-    | _ => 0
-private def w3Tbl (r : Fin 32) (ft : Bool) : ℕ :=
-  if ft then
-    match r.1 with
-    | 0 => 2
-    | 16 => 8
-    | 17 => 1
-    | 18 => 1
-    | 20 => 4
-    | 21 => 1
-    | 24 => 1
-    | 28 => 1
-    | 30 => 1
-    | 31 => 1
-    | _ => 0
-  else
-    match r.1 with
-    | 0 => 11
-    | 1 => 1
-    | 2 => 1
-    | 4 => 4
-    | 5 => 1
-    | 8 => 5
-    | 9 => 1
-    | 10 => 1
-    | 16 => 14
-    | 17 => 2
-    | 18 => 2
-    | 20 => 8
-    | 21 => 2
-    | 24 => 7
-    | 25 => 1
-    | 26 => 1
-    | 28 => 7
-    | 29 => 1
-    | 30 => 7
-    | 31 => 6
-    | _ => 0
-private def blCountTbl (r0 : Fin 32) (fb : Bool) : ℕ :=
-  if fb then
-    match r0.1 with
-    | 0 => 1
-    | 1 => 4
-    | 5 => 2
-    | 9 => 1
-    | 17 => 1
-    | 21 => 1
-    | _ => 0
-  else
-    match r0.1 with
-    | 0 => 4
-    | 1 => 1
-    | 2 => 3
-    | 3 => 4
-    | 4 => 2
-    | 7 => 3
-    | 8 => 1
-    | 10 => 1
-    | 11 => 1
-    | 15 => 2
-    | 16 => 1
-    | 18 => 1
-    | 19 => 1
-    | 20 => 1
-    | 23 => 1
-    | 31 => 1
-    | _ => 0
-
-private lemma w1_eq_tbl : ∀ r : Fin 32, ∀ ft : Bool, w1 r ft = w1Tbl r ft := by decide
-private lemma w2_eq_tbl : ∀ r : Fin 32, ∀ ft : Bool, w2 r ft = w2Tbl r ft := by
-  intro r ft; unfold w2
-  have h : (fun r0 : Fin 32 => if adjRow r0 r then w1 r0 ft else 0) =
-           (fun r0 : Fin 32 => if adjRow r0 r then w1Tbl r0 ft else 0) := by
-    funext r0; rw [w1_eq_tbl]
-  rw [h]; revert r ft; decide
-private lemma w3_eq_tbl : ∀ r : Fin 32, ∀ ft : Bool, w3 r ft = w3Tbl r ft := by
-  intro r ft; unfold w3
-  have h : (fun r0 : Fin 32 => if adjRow r0 r then w2 r0 ft else 0) =
-           (fun r0 : Fin 32 => if adjRow r0 r then w2Tbl r0 ft else 0) := by
-    funext r0; rw [w2_eq_tbl]
-  rw [h]; revert r ft; decide
-private lemma blCount_eq_tbl : ∀ r0 : Fin 32, ∀ fb : Bool, blCount r0 fb = blCountTbl r0 fb := by decide
+private def tb (v : ℕ) (r : Fin 32) : ℕ := (v >>> (4 * r.1)) &&& 15
+private def a1 (r : Fin 32) (ft : Bool) : ℕ := tb (if ft then 0x1201140000000000000001 else 0x12130114000000010000011300120114) r
+private def a2 (r : Fin 32) (ft : Bool) : ℕ := tb (if ft then 0x11010001001301160000000000000001 else 0x45150115001301160000011400130116) r
+private def a3 (r : Fin 32) (ft : Bool) : ℕ := tb (if ft then 0x11010001001401180000000000000002 else 0x671701170028022e000001150014011b) r
+private def a0 (r : Fin 32) (ft : Bool) : ℕ := tb (if ft then 0x1000100000001000200041 else 0x10000000100111012000110130024314) r
+private lemma w1_eq_tbl : ∀ r : Fin 32, ∀ ft : Bool, w1 r ft = a1 r ft := by decide
+private lemma w2_eq_tbl : ∀ r : Fin 32, ∀ ft : Bool, w2 r ft = a2 r ft := by decide
+private lemma w3_eq_tbl : ∀ r : Fin 32, ∀ ft : Bool, w3 r ft = a3 r ft := by decide
+private lemma blCount_eq_tbl : ∀ r0 : Fin 32, ∀ fb : Bool, blCount r0 fb = a0 r0 fb := by decide
 private lemma wFinal_vals :
     wFinal false false = 92 ∧ wFinal false true = 22 ∧
-    wFinal true false = 22 ∧ wFinal true true = 4 := by
-  have h : ∀ ft fb : Bool, wFinal ft fb = ((List.finRange 32).map fun r0 => w3Tbl r0 ft * blCountTbl r0 fb).sum := by
-    intro ft fb; unfold wFinal
-    have hfun : (fun r0 : Fin 32 => w3 r0 ft * blCount r0 fb) =
-                (fun r0 : Fin 32 => w3Tbl r0 ft * blCountTbl r0 fb) := by
-      funext r0; rw [w3_eq_tbl, blCount_eq_tbl]
-    rw [hfun]
-  simp only [h]; decide
-
+    wFinal true false = 22 ∧ wFinal true true = 4 := by decide
 private lemma sum_fin_eq_list {M : ℕ} (f : Fin M → ℕ) :
     (∑ i : Fin M, f i) = ((List.finRange M).map f).sum := by
   rw [Fin.sum_univ_def]

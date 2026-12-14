@@ -4,7 +4,7 @@ export type PendingKv = {
   put(key: string, value: string, options: { expirationTtl: number }): Promise<void>;
 };
 
-type Feed = "items" | "prs";
+type Feed = "items" | "prs" | "others";
 type Overflow = { generation: string; count: number };
 type Snapshot<T, F extends Feed> = { at: string; overflow?: Overflow } & Record<F, T[]>;
 const ROOT_ROWS = 20_000;
@@ -12,7 +12,7 @@ const PAGE_ROWS = 4_000;
 const ROOT_TTL = 7_200;
 
 export async function writeSnapshot<T>(
-  kv: PendingKv, key: string, field: Feed, metadata: { at: string; queue?: unknown }, rows: T[],
+  kv: PendingKv, key: string, field: Feed, metadata: { at: string; queue?: unknown; [k: string]: unknown }, rows: T[],
 ) {
   // Existing readers expect the first 20,000 entries in the root. KV accepts
   // 25 MiB per value. Long, escaped rejection reasons can exceed it even below 20,000.

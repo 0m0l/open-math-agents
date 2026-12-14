@@ -1,143 +1,109 @@
 import OMAStatements.S_mo_387210
 
-open CategoryTheory Opposite
-
-namespace OMA.P387210
-
+open CategoryTheory CategoryTheory.Functor
 universe u v
+variable {C D : Type u} [Category.{v} C] [Category.{v} D] (L : C ⥤ D) (R : D ⥤ C)
+private theorem post :
+    Nonempty (L ⊣ R) ↔ ∀ (K : Type (v + 1)) [Category.{v} K],
+      Nonempty ((whiskeringRight K C D).obj L ⊣ (whiskeringRight K D C).obj R) := by
+  constructor
+  · rintro ⟨a⟩ K _
+    exact ⟨a.whiskerRight K⟩
+  · intro h
+    let K := PUnit.{v+2}
+    let : Category.{v} K :=
+      { Hom := fun _ _ => PUnit.{v+1}, id := fun _ => PUnit.unit,
+        comp := fun _ _ => PUnit.unit }
+    let k : K := PUnit.unit
+    obtain ⟨a⟩ := h K
+    let η : 𝟭 C ⟶ L ⋙ R :=
+      { app := fun c => (a.unit.app ((Functor.const K).obj c)).app k
+        naturality := fun c c' f => NatTrans.congr_app (a.unit.naturality ((Functor.const K).map f)) k }
+    let ε : R ⋙ L ⟶ 𝟭 D :=
+      { app := fun d => (a.counit.app ((Functor.const K).obj d)).app k
+        naturality := fun d d' f => NatTrans.congr_app (a.counit.naturality ((Functor.const K).map f)) k }
+    refine ⟨Adjunction.mkOfUnitCounit {unit := η, counit := ε, left_triangle := ?_, right_triangle := ?_}⟩
+    · ext c
+      let e := Functor.constComp K c L
+      have h := NatTrans.congr_app (a.counit.naturality e.hom) k
+      have he : (a.counit.app (((Functor.const K).obj c) ⋙ L)).app k = ε.app (L.obj c) := by
+        simpa [e, ε] using h.symm
+      simpa [η, he] using NatTrans.congr_app (a.left_triangle_components ((Functor.const K).obj c)) k
+    · ext d
+      let e := Functor.constComp K d R
+      have h := NatTrans.congr_app (a.unit.naturality e.hom) k
+      have he : (a.unit.app (((Functor.const K).obj d) ⋙ R)).app k = η.app (R.obj d) := by
+        simpa [e, η] using h.symm
+      simpa [ε, he] using NatTrans.congr_app (a.right_triangle_components ((Functor.const K).obj d)) k
 
-def unitCat : Category.{v} PUnit.{v + 2} where
-  Hom _ _ := PUnit.{v + 1}
-  id _ := PUnit.unit
-  comp _ _ := PUnit.unit
-
-theorem part2 (C D : Type u) [Category.{v} C] [Category.{v} D] (L : C ⥤ D) (R : D ⥤ C)
-    [Category.{v} PUnit.{v + 2}]
-    (A : (Functor.whiskeringRight PUnit.{v + 2} C D).obj L ⊣
-      (Functor.whiskeringRight PUnit.{v + 2} D C).obj R) :
-    Nonempty (L ⊣ R) := by
-  let tc : ∀ {c : C} {d : D}, (L.obj c ⟶ d) →
-      (((Functor.whiskeringRight PUnit.{v + 2} C D).obj L).obj
-        ((Functor.const PUnit.{v + 2}).obj c) ⟶ (Functor.const PUnit.{v + 2}).obj d) :=
-    fun g => { app := fun _ => g, naturality := by intros; simp }
-  let tc' : ∀ {c : C} {d : D}, (c ⟶ R.obj d) →
-      ((Functor.const PUnit.{v + 2}).obj c ⟶
-        ((Functor.whiskeringRight PUnit.{v + 2} D C).obj R).obj
-          ((Functor.const PUnit.{v + 2}).obj d)) :=
-    fun g => { app := fun _ => g, naturality := by intros; simp }
-  have eta1 : ∀ {c : C} {d : D} (α : ((Functor.whiskeringRight PUnit.{v + 2} C D).obj L).obj
-        ((Functor.const PUnit.{v + 2}).obj c) ⟶ (Functor.const PUnit.{v + 2}).obj d),
-      tc (α.app PUnit.unit) = α := by
-    intro c d α; ext ⟨⟩; rfl
-  have eta2 : ∀ {c : C} {d : D} (α : (Functor.const PUnit.{v + 2}).obj c ⟶
-        ((Functor.whiskeringRight PUnit.{v + 2} D C).obj R).obj
-          ((Functor.const PUnit.{v + 2}).obj d)),
-      tc' (α.app PUnit.unit) = α := by
-    intro c d α; ext ⟨⟩; rfl
-  refine ⟨Adjunction.mkOfHomEquiv
-    { homEquiv := fun c d =>
-        { toFun := fun g => (A.homEquiv _ _ (tc g)).app PUnit.unit
-          invFun := fun f => ((A.homEquiv _ _).symm (tc' f)).app PUnit.unit
-          left_inv := fun g => by
-            simp only [eta2, Equiv.symm_apply_apply]
-            rfl
-          right_inv := fun f => by
-            simp only [eta1, Equiv.apply_symm_apply]
-            rfl }
-      homEquiv_naturality_left_symm := ?_
-      homEquiv_naturality_right := ?_ }⟩
-  · intro c' c d f g
-    dsimp only [Equiv.coe_fn_symm_mk]
-    have h1 : tc' (f ≫ g) = (Functor.const PUnit.{v + 2}).map f ≫ tc' g := by
-      ext ⟨⟩; simp [tc']
-    rw [h1, Adjunction.homEquiv_naturality_left_symm]
-    simp
-  · intro c d d' f g
-    dsimp only [Equiv.coe_fn_mk]
-    have h1 : tc (f ≫ g) = tc f ≫ (Functor.const PUnit.{v + 2}).map g := by
-      ext ⟨⟩; simp [tc]
-    rw [h1, Adjunction.homEquiv_naturality_right]
-    simp
-
-theorem part3 (C D : Type u) [Category.{v} C] [Category.{v} D] (L : C ⥤ D) (R : D ⥤ C)
-    (A : (Functor.whiskeringLeft D C (Type v)).obj R ⊣
-      (Functor.whiskeringLeft C D (Type v)).obj L) :
-    Nonempty (L ⊣ R) := by
-  -- the unit-like maps
-  let eta : ∀ c : C, c ⟶ R.obj (L.obj c) := fun c =>
-    coyonedaEquiv (A.unit.app (coyoneda.obj (op c)))
-  -- the corepresenting maps
-  let th : ∀ c : C, R ⋙ coyoneda.obj (op c) ⟶ coyoneda.obj (op (L.obj c)) := fun c =>
-    (A.homEquiv _ _).symm (coyonedaEquiv.symm (𝟙 (L.obj c) : (L ⋙ coyoneda.obj (op (L.obj c))).obj c))
-  have K1 : ∀ (c : C) {G G' : D ⥤ Type v} (α : R ⋙ coyoneda.obj (op c) ⟶ G) (β : G ⟶ G'),
-      coyonedaEquiv (F := L ⋙ G') (A.homEquiv _ _ (α ≫ β)) =
-        β.app (L.obj c) (coyonedaEquiv (F := L ⋙ G) (A.homEquiv _ _ α)) := by
-    intro c G G' α β
-    rw [Adjunction.homEquiv_naturality_right, coyonedaEquiv_comp]
-    rfl
-  have K2 : ∀ c : C, coyonedaEquiv (A.homEquiv _ _ (𝟙 (R ⋙ coyoneda.obj (op c)))) = eta c := by
-    intro c
-    simp only [eta, Adjunction.homEquiv_id]
-    rfl
-  have K3 : ∀ c : C, coyonedaEquiv (A.homEquiv _ _ (th c)) = 𝟙 (L.obj c) := by
-    intro c
-    simp only [th, Equiv.apply_symm_apply]
-  have K4 : ∀ c : C, (th c).app (L.obj c) (eta c) = 𝟙 (L.obj c) := by
-    intro c
-    have := K1 c (𝟙 _) (th c)
-    rw [K2] at this
-    erw [Category.id_comp] at this
-    rw [K3] at this
-    exact this.symm
-  have K5 : ∀ (c : C) (d : D) (f : c ⟶ R.obj d), eta c ≫ R.map ((th c).app d f) = f := by
-    intro c d f
-    let κ : coyoneda.obj (op (L.obj c)) ⟶ R ⋙ coyoneda.obj (op c) :=
-      coyonedaEquiv.symm (eta c : (R ⋙ coyoneda.obj (op c)).obj (L.obj c))
-    have hk : th c ≫ κ = 𝟙 _ := by
-      apply ((A.homEquiv _ _).trans coyonedaEquiv).injective
-      simp only [Equiv.trans_apply]
-      rw [K1, K2, K3]
-      exact Equiv.apply_symm_apply
-        (coyonedaEquiv (F := R ⋙ coyoneda.obj (op c)) (X := L.obj c)) (eta c)
-    have := congrArg (fun t => t.app d f) hk
-    simp only [NatTrans.comp_app_apply, NatTrans.id_app, types_id_apply] at this
-    refine Eq.trans ?_ this
-    rfl
-  have K6 : ∀ (c : C) (d : D) (g : L.obj c ⟶ d), (th c).app d (eta c ≫ R.map g) = g := by
-    intro c d g
-    show (th c).app d ((R ⋙ coyoneda.obj (op c)).map g (eta c)) = g
-    rw [NatTrans.naturality_apply, K4]
-    simp
-  have K7 : ∀ (c' c : C) (f : c' ⟶ c), eta c' ≫ R.map (L.map f) = f ≫ eta c := by
-    intro c' c f
-    have h := congrArg (fun t => t.app c (𝟙 c)) (A.unit.naturality (coyoneda.map f.op))
-    simp at h
-    have h2 := map_coyonedaEquiv (A.unit.app (coyoneda.obj (op c'))) f
-    simp at h2
-    exact h2.trans h
-  refine ⟨Adjunction.mkOfHomEquiv
-    { homEquiv := fun c d =>
-        { toFun := fun g => eta c ≫ R.map g
-          invFun := fun f => (th c).app d f
-          left_inv := fun g => K6 c d g
-          right_inv := fun f => K5 c d f }
-      homEquiv_naturality_left_symm := ?_
-      homEquiv_naturality_right := ?_ }⟩
-  · intro c' c d f g
-    simp only [Equiv.coe_fn_symm_mk]
-    apply (show Function.Injective (fun h : L.obj c' ⟶ d => eta c' ≫ R.map h) from
-      fun x y hxy => by rw [← K6 c' d x, ← K6 c' d y]; exact congrArg _ hxy)
-    simp only
-    rw [K5, R.map_comp, ← Category.assoc, K7, Category.assoc, K5]
-  · intro c d d' f g
-    simp
-
-end OMA.P387210
+open Opposite
+private theorem pre :
+    Nonempty (L ⊣ R) ↔ ∀ (E : Type (v + 1)) [Category.{v} E],
+      Nonempty ((whiskeringLeft D C E).obj R ⊣ (whiskeringLeft C D E).obj L) := by
+  constructor
+  · rintro ⟨a⟩ E _
+    exact ⟨a.whiskerLeft E⟩
+  · intro h
+    obtain ⟨a⟩ := h (Type v)
+    let A (c : C) : C ⥤ Type v := coyoneda.obj (op c)
+    let B (c : C) : D ⥤ Type v := coyoneda.obj (op (L.obj c))
+    let e (c : C) (G : D ⥤ Type v) : (R ⋙ A c ⟶ G) ≃ G.obj (L.obj c) :=
+      (a.homEquiv (A c) G).trans coyonedaEquiv
+    let η (c : C) : c ⟶ R.obj (L.obj c) := e c (R ⋙ A c) (𝟙 _)
+    have ee (c : C) (G : D ⥤ Type v) (f : R ⋙ A c ⟶ G) :
+        e c G f = f.app (L.obj c) (η c) := by
+      change coyonedaEquiv (a.homEquiv (A c) G f) =
+        f.app (L.obj c) (coyonedaEquiv (X := c) (a.homEquiv (A c) (R ⋙ A c) (𝟙 _)))
+      simp only [Adjunction.homEquiv_unit, coyonedaEquiv_comp]
+      rfl
+    let α (c : C) : R ⋙ A c ⟶ B c := (e c (B c)).symm (𝟙 (L.obj c))
+    let β (c : C) : B c ⟶ R ⋙ A c := coyonedaEquiv.symm (η c)
+    have hα (c : C) : (α c).app (L.obj c) (η c) = 𝟙 (L.obj c) := by
+      rw [← ee]
+      exact (e c (B c)).apply_symm_apply _
+    have hβ (c : C) : (β c).app (L.obj c) (𝟙 (L.obj c)) = η c :=
+      (coyonedaEquiv (X := L.obj c) (F := R ⋙ A c)).apply_symm_apply _
+    have ab (c : C) : α c ≫ β c = 𝟙 _ := by
+      apply (e c (R ⋙ A c)).injective
+      rw [ee, NatTrans.comp_app, types_comp_apply, hα, hβ]
+    have ba (c : C) : β c ≫ α c = 𝟙 _ := by
+      apply (coyonedaEquiv (X := L.obj c)).injective
+      rw [coyonedaEquiv_apply, NatTrans.comp_app, types_comp_apply, hβ, hα]
+      rfl
+    let iso (c : C) : B c ≅ R ⋙ A c := ⟨β c, α c, ba c, ab c⟩
+    let E (c : C) (d : D) : (L.obj c ⟶ d) ≃ (c ⟶ R.obj d) :=
+      (iso c).app d |>.toEquiv
+    have formula (c : C) (d : D) (f : L.obj c ⟶ d) :
+        E c d f = η c ≫ R.map f := rfl
+    have enat {c c' : C} (f : c ⟶ c') :
+        f ≫ η c' = η c ≫ R.map (L.map f) := by
+      have hh := NatTrans.congr_app (a.unit.naturality (coyoneda.map f.op)) c'
+      have hh' := congrArg (fun g => g (𝟙 c')) hh
+      change (a.unit.app (A c)).app c' (f ≫ 𝟙 c') =
+        f ≫ (a.unit.app (A c')).app c' (𝟙 c') at hh'
+      have hn := (a.unit.app (A c)).naturality f
+      have hn' := congrArg (fun g => g (𝟙 c)) hn
+      change (a.unit.app (A c)).app c' (𝟙 c ≫ f) =
+        (a.unit.app (A c)).app c (𝟙 c) ≫ R.map (L.map f) at hn'
+      simp only [Category.comp_id] at hh'
+      simp only [Category.id_comp] at hn'
+      have unit_eq (x : C) : η x = (a.unit.app (A x)).app x (𝟙 x) := by
+        simp [η, e]
+        rfl
+      rw [unit_eq, unit_eq]
+      exact hh'.symm.trans hn'
+    refine ⟨Adjunction.mkOfHomEquiv
+      { homEquiv := E
+        homEquiv_naturality_left_symm := ?_
+        homEquiv_naturality_right := ?_ }⟩
+    · intro c' c d f g
+      apply (E c' d).injective
+      rw [Equiv.apply_symm_apply, formula]
+      rw [R.map_comp, ← Category.assoc, ← enat, Category.assoc, ← formula, Equiv.apply_symm_apply]
+    · intro c d d' f g
+      simp only [formula, R.map_comp, Category.assoc]
 
 theorem OMA.solution : type_of% @OMA.S_mo_387210.main := by
   intro C D _ _ L R
-  refine ⟨⟨fun ⟨adj⟩ K _ => ⟨adj.whiskerRight K⟩, fun h => ?_⟩,
-    ⟨fun ⟨adj⟩ E _ => ⟨adj.whiskerLeft E⟩, fun h => ?_⟩⟩
-  · letI : Category.{_} PUnit := OMA.P387210.unitCat
-    exact OMA.P387210.part2 C D L R (h _).some
-  · exact OMA.P387210.part3 C D L R (h (Type _)).some
+  exact ⟨post L R, pre L R⟩
+

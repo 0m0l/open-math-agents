@@ -1,368 +1,324 @@
 import OMAReductions.R_mse_4987006_R1_H2_R1
 
-/-!
-# Proof of `mse-4987006.R1.H2.R1.H1`
-
-Every `(r, 4)`-cage `G` on `Fin n` with `r ≥ 3` is Hamiltonian:
-1. The balanced complete bipartite graph `K_{r, r}` on `Fin (2 * r)` is `r`-regular and has
-   extended girth `4` (it is bipartite so every cycle has even length `≥ 4`, and `0-r-1-(r+1)-0`
-   is a `4`-cycle). By cage minimality, `n ≤ 2 * r`.
-2. Since `G.egirth = 4`, `G` has a cycle (hence an edge `u ~ v`) and is triangle-free.
-   Thus `N(u)` and `N(v)` are disjoint independent sets of size `r`, forcing `n = 2 * r`,
-   `N(u) ∪ N(v) = univ`, and every vertex in `N(u)` to be adjacent to every vertex in `N(v)`.
-3. Mapping the explicit alternating Hamiltonian cycle of `K_{r, r}` along the bijection
-   identifying the two parts with `N(u)` and `N(v)` yields a Hamiltonian cycle in `G`.
--/
-
-namespace OMA.Proof_mse_4987006_R1_H2_R1_H1
-
 open SimpleGraph OMA.S_mse_4987006
 
-/-- Balanced complete bipartite graph `K_{r, r}` on `Fin (2 * r)`. -/
-private def krr (r : ℕ) : SimpleGraph (Fin (2 * r)) where
-  Adj i j := (i.val < r ∧ r ≤ j.val) ∨ (r ≤ i.val ∧ j.val < r)
-  symm := ⟨fun _ _ h => by rcases h with h | h <;> [exact Or.inr ⟨h.2, h.1⟩; exact Or.inl ⟨h.2, h.1⟩]⟩
-  loopless := ⟨fun i h => by rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> omega⟩
+namespace MSE4987006H1
 
-private lemma krr_adj_iff {r : ℕ} {i j : Fin (2 * r)} :
-    (krr r).Adj i j ↔ (i.val < r ∧ r ≤ j.val) ∨ (r ≤ i.val ∧ j.val < r) := Iff.rfl
+/-- Complete bipartite graph `K_{r,r}` on `Fin (2 * r)` partitioned by parity. -/
+def krr (r : ℕ) : SimpleGraph (Fin (2 * r)) where
+  Adj i j := i.val % 2 ≠ j.val % 2
+  symm := ⟨fun _ _ h => h.symm⟩
+  loopless := ⟨fun _ h => h rfl⟩
 
-private instance (r : ℕ) : DecidableRel (krr r).Adj := fun i j => by
-  unfold krr
-  infer_instance
-
+open Classical in
 private lemma krr_regular (r : ℕ) : (krr r).IsRegularOfDegree r := by
   intro i
-  rw [SimpleGraph.degree]
-  have hnb : (krr r).neighborFinset i = Finset.univ.filter (fun j : Fin (2 * r) => (krr r).Adj i j) := by
+  change ((krr r).neighborFinset i).card = r
+  let f : Fin r ↪ Fin (2 * r) :=
+    ⟨fun k => ⟨2 * k.val + (1 - i.val % 2), by omega⟩, by
+      intro a b hab
+      simp only [Fin.mk.injEq] at hab
+      exact Fin.ext (by omega)⟩
+  have hmap : (krr r).neighborFinset i = Finset.univ.map f := by
     ext j
-    simp [SimpleGraph.mem_neighborFinset]
-  rw [hnb]
-  by_cases hi : i.val < r
-  · have hfilt : Finset.univ.filter (fun j : Fin (2 * r) => (krr r).Adj i j) =
-        Finset.univ.filter (fun j : Fin (2 * r) => r ≤ j.val) := by
-      ext j
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, krr_adj_iff]
-      constructor
-      · rintro (⟨_, h⟩ | ⟨h, _⟩) <;> omega
-      · intro h; exact Or.inl ⟨hi, h⟩
-    rw [hfilt]
-    have hcard : (Finset.univ.filter (fun j : Fin (2 * r) => r ≤ j.val)).card =
-        (Finset.univ : Finset (Fin r)).card := by
-      refine Finset.card_bij (fun j hj => ⟨j.val - r, by
-        have h1 := (Finset.mem_filter.mp hj).2
-        omega⟩) ?_ ?_ ?_
-      · intro _ _; exact Finset.mem_univ _
-      · intro a ha b hb hab
-        have ha' := (Finset.mem_filter.mp ha).2
-        have hb' := (Finset.mem_filter.mp hb).2
-        have hval := congrArg Fin.val hab
-        dsimp at hval
-        ext; omega
-      · intro k _
-        refine ⟨⟨r + k.val, by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by dsimp; omega⟩, ?_⟩
-        ext; simp
-    simpa using hcard
-  · have hfilt : Finset.univ.filter (fun j : Fin (2 * r) => (krr r).Adj i j) =
-        Finset.univ.filter (fun j : Fin (2 * r) => j.val < r) := by
-      ext j
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, krr_adj_iff]
-      constructor
-      · rintro (⟨h, _⟩ | ⟨_, h⟩) <;> omega
-      · intro h; exact Or.inr ⟨by omega, h⟩
-    rw [hfilt]
-    have hcard : (Finset.univ.filter (fun j : Fin (2 * r) => j.val < r)).card =
-        (Finset.univ : Finset (Fin r)).card := by
-      refine Finset.card_bij (fun j hj => ⟨j.val, (Finset.mem_filter.mp hj).2⟩) ?_ ?_ ?_
-      · intro _ _; exact Finset.mem_univ _
-      · intro a _ b _ hab
-        have hval := congrArg Fin.val hab
-        ext; exact hval
-      · intro k _
-        refine ⟨⟨k.val, by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, k.isLt⟩, ?_⟩
-        ext; rfl
-    simpa using hcard
+    simp only [SimpleGraph.mem_neighborFinset, Finset.mem_map, Finset.mem_univ, true_and]
+    constructor
+    · intro hne
+      have hne' : i.val % 2 ≠ j.val % 2 := hne
+      refine ⟨⟨j.val / 2, by omega⟩, Fin.ext ?_⟩
+      change 2 * (j.val / 2) + (1 - i.val % 2) = j.val
+      omega
+    · rintro ⟨k, rfl⟩
+      change i.val % 2 ≠ (2 * k.val + (1 - i.val % 2)) % 2
+      omega
+  rw [hmap, Finset.card_map, Finset.card_fin]
 
-private lemma krr_walk_parity {r : ℕ} {a b : Fin (2 * r)} (w : (krr r).Walk a b) :
-    (a.val < r ↔ b.val < r) ↔ Even w.length := by
-  induction w with
-  | nil => simp
-  | @cons u v c huv p ih =>
-    simp only [Walk.length_cons, Nat.even_add_one]
-    have hflip : ¬ (u.val < r ↔ v.val < r) := by
-      rcases huv with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> omega
-    tauto
+private lemma krr_adj_mod {r : ℕ} {i j : Fin (2 * r)} (h : (krr r).Adj i j) :
+    j.val % 2 = 1 - i.val % 2 := by
+  change i.val % 2 ≠ j.val % 2 at h
+  omega
 
-private lemma krr_egirth (r : ℕ) (hr : 2 ≤ r) : (krr r).egirth = 4 := by
+private lemma krr_walk_parity {r : ℕ} {u v : Fin (2 * r)} (p : (krr r).Walk u v) :
+    (v.val % 2 = u.val % 2 ∧ p.length % 2 = 0) ∨
+    (v.val % 2 ≠ u.val % 2 ∧ p.length % 2 = 1) := by
+  induction p with
+  | nil => left; exact ⟨rfl, rfl⟩
+  | @cons a b c hab p ih =>
+    have h1 := krr_adj_mod hab
+    rcases ih with ⟨hbc, hlen⟩ | ⟨hbc, hlen⟩
+    · right
+      refine ⟨by omega, ?_⟩
+      simp only [SimpleGraph.Walk.length_cons]
+      omega
+    · left
+      refine ⟨by omega, ?_⟩
+      simp only [SimpleGraph.Walk.length_cons]
+      omega
+
+private lemma krr_egirth (r : ℕ) (hr : 2 ≤ r) : (krr r).egirth = (4 : ℕ) := by
   apply le_antisymm
   · let v0 : Fin (2 * r) := ⟨0, by omega⟩
-    let v1 : Fin (2 * r) := ⟨r, by omega⟩
-    let v2 : Fin (2 * r) := ⟨1, by omega⟩
-    let v3 : Fin (2 * r) := ⟨r + 1, by omega⟩
-    have h01 : (krr r).Adj v0 v1 := Or.inl ⟨by dsimp [v0]; omega, by dsimp [v1]; omega⟩
-    have h12 : (krr r).Adj v1 v2 := Or.inr ⟨by dsimp [v1]; omega, by dsimp [v2]; omega⟩
-    have h23 : (krr r).Adj v2 v3 := Or.inl ⟨by dsimp [v2]; omega, by dsimp [v3]; omega⟩
-    have h30 : (krr r).Adj v3 v0 := Or.inr ⟨by dsimp [v3]; omega, by dsimp [v0]; omega⟩
-    let p : (krr r).Walk v1 v0 :=
-      Walk.cons h12 (Walk.cons h23 (Walk.cons h30 Walk.nil))
-    have hp_path : p.IsPath := by
-      rw [Walk.isPath_def]
-      simp only [p, Walk.support_cons, Walk.support_nil, List.nodup_cons, List.mem_cons,
-        List.not_mem_nil, or_false, not_false_eq_true, List.nodup_nil, and_true]
-      refine ⟨?_, ?_, ?_⟩
-      · rintro (h | h | h) <;> (have := congrArg Fin.val h; dsimp [v0, v1, v2, v3] at this; omega)
-      · rintro (h | h) <;> (have := congrArg Fin.val h; dsimp [v0, v1, v2, v3] at this; omega)
-      · intro h; have := congrArg Fin.val h; dsimp [v0, v1, v2, v3] at this; omega
-    have hnot : s(v0, v1) ∉ p.edges := by
-      simp only [p, Walk.edges_cons, Walk.edges_nil, List.mem_cons, List.not_mem_nil, or_false,
-        Sym2.eq_iff]
-      rintro ((⟨h, _⟩ | ⟨h, _⟩) | (⟨h, _⟩ | ⟨h, _⟩) | (⟨h, _⟩ | ⟨_, h⟩)) <;>
-        (have := congrArg Fin.val h; dsimp [v0, v1, v2, v3] at this; omega)
-    have hcyc : (Walk.cons h01 p).IsCycle := (Walk.cons_isCycle_iff p h01).mpr ⟨hp_path, hnot⟩
-    have hle := SimpleGraph.egirth_le_length hcyc
-    simpa [p] using hle
+    let v1 : Fin (2 * r) := ⟨1, by omega⟩
+    let v2 : Fin (2 * r) := ⟨2, by omega⟩
+    let v3 : Fin (2 * r) := ⟨3, by omega⟩
+    have h01 : (krr r).Adj v0 v1 := by change 0 % 2 ≠ 1 % 2; decide
+    have h12 : (krr r).Adj v1 v2 := by change 1 % 2 ≠ 2 % 2; decide
+    have h23 : (krr r).Adj v2 v3 := by change 2 % 2 ≠ 3 % 2; decide
+    have h30 : (krr r).Adj v3 v0 := by change 3 % 2 ≠ 0 % 2; decide
+    let p : (krr r).Walk v0 v0 :=
+      .cons h01 (.cons h12 (.cons h23 (.cons h30 .nil)))
+    have hp : p.IsCycle :=
+      { edges_nodup := by
+          simp [p, SimpleGraph.Walk.edges, Sym2.eq_iff, v0, v1, v2, v3, Fin.ext_iff]
+        ne_nil := by simp [p]
+        support_nodup := by
+          simp [p, SimpleGraph.Walk.support, v0, v1, v2, v3, Fin.ext_iff] }
+    exact (SimpleGraph.egirth_le_length hp).trans (by simp [p])
   · rw [SimpleGraph.le_egirth]
-    intro a w hw
-    have h3 : 3 ≤ w.length := hw.three_le_length
-    have hev : Even w.length := (krr_walk_parity w).mp Iff.rfl
-    rcases hev with ⟨k, hk⟩
-    have h4 : 4 ≤ w.length := by omega
-    exact_mod_cast h4
+    intro v p hp
+    have hge3 : 3 ≤ p.length := hp.three_le_length
+    have hpar := krr_walk_parity p
+    rcases hpar with ⟨_, heven⟩ | ⟨hne, _⟩
+    · exact_mod_cast (show 4 ≤ p.length by omega)
+    · exact absurd rfl hne
 
-/-- Alternating path in `krr r` from `k` through `r + k, k + 1, ..., r - 1, 2 * r - 1`. -/
-private def krrPath (r : ℕ) (hr : 1 ≤ r) :
-    (d : ℕ) → (hd : d < r) → (krr r).Walk ⟨r - 1 - d, by omega⟩ ⟨2 * r - 1, by omega⟩
-  | 0, _ =>
-    Walk.cons (krr_adj_iff.mpr (Or.inl ⟨by dsimp; omega, by dsimp; omega⟩)) Walk.nil
-  | d + 1, hd =>
-    let a : Fin (2 * r) := ⟨r - 1 - (d + 1), by omega⟩
-    let b : Fin (2 * r) := ⟨2 * r - 1 - (d + 1), by omega⟩
-    let c : Fin (2 * r) := ⟨r - 1 - d, by omega⟩
-    have hab : (krr r).Adj a b := krr_adj_iff.mpr (Or.inl ⟨by dsimp [a]; omega, by dsimp [b]; omega⟩)
-    have hbc : (krr r).Adj b c := krr_adj_iff.mpr (Or.inr ⟨by dsimp [b]; omega, by dsimp [c]; omega⟩)
-    Walk.cons hab (Walk.cons hbc (krrPath r hr d (by omega)))
-
-private lemma krrPath_mem_support {r : ℕ} (hr : 1 ≤ r) (d : ℕ) (hd : d < r) (x : Fin (2 * r)) :
-    x ∈ (krrPath r hr d hd).support ↔
-      (r - 1 - d ≤ x.val ∧ x.val < r) ∨ (2 * r - 1 - d ≤ x.val ∧ x.val < 2 * r) := by
-  induction d with
-  | zero =>
-    simp only [krrPath, Walk.support_cons, Walk.support_nil, List.mem_cons, List.not_mem_nil,
-      or_false]
-    constructor
-    · rintro (rfl | rfl) <;> dsimp <;> omega
-    · intro h
-      have hval : x.val = r - 1 ∨ x.val = 2 * r - 1 := by omega
-      rcases hval with h1 | h2
-      · left; ext; exact h1
-      · right; ext; exact h2
-  | succ d ih =>
-    simp only [krrPath, Walk.support_cons, List.mem_cons]
-    rw [ih (by omega)]
-    constructor
-    · rintro (rfl | rfl | h)
-      · left; dsimp; omega
-      · right; dsimp; omega
-      · rcases h with h | h <;> [left; right] <;> omega
-    · intro h
-      by_cases hx1 : x.val = r - 1 - (d + 1)
-      · left; ext; exact hx1
-      · by_cases hx2 : x.val = 2 * r - 1 - (d + 1)
-        · right; left; ext; exact hx2
-        · right; right; rcases h with h | h <;> [left; right] <;> omega
-
-private lemma krrPath_isPath {r : ℕ} (hr : 1 ≤ r) (d : ℕ) (hd : d < r) :
-    (krrPath r hr d hd).IsPath := by
-  induction d with
-  | zero =>
-    rw [Walk.isPath_def]
-    simp only [krrPath, Walk.support_cons, Walk.support_nil, List.nodup_cons, List.mem_cons,
-      List.not_mem_nil, or_false, not_false_eq_true, List.nodup_nil, and_true]
-    intro h
-    have := congrArg Fin.val h
-    dsimp at this
-    omega
-  | succ d ih =>
-    have ih' := ih (by omega)
-    rw [Walk.isPath_def] at ih' ⊢
-    simp only [krrPath, Walk.support_cons, List.nodup_cons, List.mem_cons]
-    refine ⟨?_, ?_, ih'⟩
-    · rintro (h | h)
-      · have := congrArg Fin.val h; dsimp at this; omega
-      · have hm := (krrPath_mem_support hr d (by omega) _).mp h
-        dsimp at hm; omega
-    · intro h
-      have hm := (krrPath_mem_support hr d (by omega) _).mp h
-      dsimp at hm; omega
-
-private lemma krrPath_length {r : ℕ} (hr : 1 ≤ r) (d : ℕ) (hd : d < r) :
-    (krrPath r hr d hd).length = 2 * d + 1 := by
-  induction d with
-  | zero => rfl
-  | succ d ih =>
-    simp only [krrPath, Walk.length_cons, ih (by omega)]
-    omega
-
-private lemma krr_isHamiltonianCycle (r : ℕ) (hr : 2 ≤ r) :
-    ∃ a : Fin (2 * r), ∃ c : (krr r).Walk a a, c.IsHamiltonianCycle := by
-  have hr1 : 1 ≤ r := by omega
-  let p0 := krrPath r hr1 (r - 1) (by omega)
-  have hstart : (⟨r - 1 - (r - 1), by omega⟩ : Fin (2 * r)) = ⟨0, by omega⟩ := by
-    ext; dsimp; omega
-  let p : (krr r).Walk ⟨0, by omega⟩ ⟨2 * r - 1, by omega⟩ := p0.copy hstart rfl
-  have hp_path : p.IsPath := (Walk.isPath_copy _ _ _).mpr (krrPath_isPath hr1 (r - 1) (by omega))
-  have hp_len : p.length = 2 * r - 1 := by
-    rw [Walk.length_copy, krrPath_length hr1 (r - 1) (by omega)]
-    omega
-  have hp_ham : p.IsHamiltonian := by
-    rw [Walk.isHamiltonian_iff_isPath_and_length_eq]
-    exact ⟨hp_path, by simp [hp_len]⟩
-  have hback : (krr r).Adj ⟨2 * r - 1, by omega⟩ ⟨0, by omega⟩ :=
-    krr_adj_iff.mpr (Or.inr ⟨by dsimp; omega, by dsimp; omega⟩)
-  let c : (krr r).Walk ⟨2 * r - 1, by omega⟩ ⟨2 * r - 1, by omega⟩ := Walk.cons hback p
-  have hnot_edge : s(⟨2 * r - 1, by omega⟩, ⟨0, by omega⟩) ∉ p.edges := by
-    intro hmem
-    rw [Walk.edges_copy] at hmem
-    have hno_edge_gen : ∀ (d : ℕ) (hd : d < r),
-        s(⟨2 * r - 1, by omega⟩, ⟨0, by omega⟩) ∉ (krrPath r hr1 d hd).edges := by
-      intro d hd
-      induction d with
-      | zero =>
-        simp only [krrPath, Walk.edges_cons, Walk.edges_nil, List.mem_singleton, Sym2.eq_iff]
-        rintro (⟨_, h2⟩ | ⟨_, h2⟩) <;>
-          (have := congrArg Fin.val h2; dsimp at *; omega)
-      | succ d ih =>
-        simp only [krrPath, Walk.edges_cons, List.mem_cons, Sym2.eq_iff]
-        rintro ((⟨h1, _⟩ | ⟨h1, _⟩) | (⟨h1, _⟩ | ⟨_, h2⟩) | hrest)
-        · have := congrArg Fin.val h1; dsimp at this; omega
-        · have := congrArg Fin.val h1; dsimp at this; omega
-        · have := congrArg Fin.val h1; dsimp at this; omega
-        · have := congrArg Fin.val h2; dsimp at this; omega
-        · exact ih (by omega) hrest
-    exact hno_edge_gen (r - 1) (by omega) hmem
-  have hc_cyc : c.IsCycle := (Walk.cons_isCycle_iff p hback).mpr ⟨hp_path, hnot_edge⟩
-  exact ⟨⟨2 * r - 1, by omega⟩, c, ⟨hc_cyc, fun v => by simpa [c] using hp_ham v⟩⟩
-
-private lemma no_triangle_of_egirth_four {n : ℕ} {G : SimpleGraph (Fin n)}
-    (hg : G.egirth = 4) {a b c : Fin n} (hab : G.Adj a b) (hbc : G.Adj b c) (hca : G.Adj c a) :
+private lemma not_triangle_of_egirth_four {V : Type*} {G : SimpleGraph V}
+    (hg : G.egirth = (4 : ℕ)) {u v w : V} (huv : G.Adj u v) (hvw : G.Adj v w) (hwu : G.Adj w u) :
     False := by
-  have hab_ne : a ≠ b := hab.ne
-  have hbc_ne : b ≠ c := hbc.ne
-  have hca_ne : c ≠ a := hca.ne
-  let p : G.Walk b a := Walk.cons hbc (Walk.cons hca Walk.nil)
-  have hp_path : p.IsPath := by
-    rw [Walk.isPath_def]
-    simp only [p, Walk.support_cons, Walk.support_nil, List.nodup_cons, List.mem_cons,
-      List.not_mem_nil, or_false, not_false_eq_true, List.nodup_nil, and_true]
-    exact ⟨fun h => h.elim hbc_ne hab_ne.symm, hca_ne⟩
-  have hnot : s(a, b) ∉ p.edges := by
-    simp only [p, Walk.edges_cons, Walk.edges_nil, List.mem_cons, List.not_mem_nil, or_false,
-      Sym2.eq_iff]
-    rintro ((⟨h1, _⟩ | ⟨h1, _⟩) | (⟨h1, _⟩ | ⟨_, h2⟩))
-    · exact hab_ne h1
-    · exact hca_ne.symm h1
-    · exact hca_ne.symm h1
-    · exact hbc_ne h2
-  have hcyc : (Walk.cons hab p).IsCycle := (Walk.cons_isCycle_iff p hab).mpr ⟨hp_path, hnot⟩
-  have hle : G.egirth ≤ 3 := by
-    simpa [p] using SimpleGraph.egirth_le_length hcyc
+  let p : G.Walk u u := .cons huv (.cons hvw (.cons hwu .nil))
+  have hne_uv : u ≠ v := huv.ne
+  have hne_vw : v ≠ w := hvw.ne
+  have hne_wu : w ≠ u := hwu.ne
+  have hp : p.IsCycle :=
+    { edges_nodup := by
+        simp [p, SimpleGraph.Walk.edges, Sym2.eq_iff, hne_uv, hne_vw, hne_wu,
+          hne_uv.symm, hne_vw.symm, hne_wu.symm]
+      ne_nil := by simp [p]
+      support_nodup := by
+        simp [p, SimpleGraph.Walk.support, hne_vw, hne_uv.symm, hne_wu] }
+  have hle : G.egirth ≤ (3 : ℕ) := (SimpleGraph.egirth_le_length hp).trans (by simp [p])
   rw [hg] at hle
-  exact absurd hle (by decide)
+  exact absurd (ENat.natCast_le_natCast.mp hle) (by omega)
 
-end OMA.Proof_mse_4987006_R1_H2_R1_H1
+/-- Walk along `0 → 1 → ... → m` in `krr r`. -/
+private def krrChain (r : ℕ) : ∀ (m : ℕ) (hm : m < 2 * r),
+    (krr r).Walk ⟨0, by omega⟩ ⟨m, hm⟩
+  | 0, _ => .nil
+  | m + 1, hm =>
+    (krrChain r m (by omega)).append
+      (.cons (show (krr r).Adj ⟨m, by omega⟩ ⟨m + 1, hm⟩ by change m % 2 ≠ (m + 1) % 2; omega) .nil)
 
-open SimpleGraph OMA.S_mse_4987006 OMA.Proof_mse_4987006_R1_H2_R1_H1
+private lemma krrChain_length (r : ℕ) : ∀ (m : ℕ) (hm : m < 2 * r),
+    (krrChain r m hm).length = m
+  | 0, _ => rfl
+  | m + 1, hm => by
+    simp [krrChain, krrChain_length r m (by omega)]
+
+private lemma krrChain_mem_support_le (r : ℕ) : ∀ (m : ℕ) (hm : m < 2 * r) (x : Fin (2 * r)),
+    x ∈ (krrChain r m hm).support → x.val ≤ m
+  | 0, _, x, hx => by
+    simp only [krrChain, SimpleGraph.Walk.support_nil, List.mem_singleton] at hx
+    subst hx; exact Nat.zero_le _
+  | m + 1, hm, x, hx => by
+    simp only [krrChain, SimpleGraph.Walk.support_append, SimpleGraph.Walk.support_cons,
+      SimpleGraph.Walk.support_nil, List.tail_cons, List.mem_append, List.mem_singleton] at hx
+    rcases hx with hx | rfl
+    · exact Nat.le_succ_of_le (krrChain_mem_support_le r m (by omega) x hx)
+    · exact le_rfl
+
+private lemma krrChain_support_nodup (r : ℕ) : ∀ (m : ℕ) (hm : m < 2 * r),
+    (krrChain r m hm).support.Nodup
+  | 0, _ => by simp [krrChain]
+  | m + 1, hm => by
+    simp only [krrChain, SimpleGraph.Walk.support_append, SimpleGraph.Walk.support_cons,
+      SimpleGraph.Walk.support_nil, List.tail_cons]
+    rw [List.nodup_append]
+    refine ⟨krrChain_support_nodup r m (by omega), List.nodup_singleton _, ?_⟩
+    intro x hx y hy hxy
+    simp only [List.mem_singleton] at hy
+    subst hy; subst hxy
+    have hle := krrChain_mem_support_le r m (by omega) ⟨m + 1, hm⟩ hx
+    exact absurd hle (by change ¬ m + 1 ≤ m; omega)
+
+private lemma krr_isHamiltonian (r : ℕ) (hr : 2 ≤ r) : (krr r).IsHamiltonian := by
+  intro _
+  let v0 : Fin (2 * r) := ⟨0, by omega⟩
+  let vlast : Fin (2 * r) := ⟨2 * r - 1, by omega⟩
+  have hlast0 : (krr r).Adj vlast v0 := by
+    change (2 * r - 1) % 2 ≠ 0 % 2
+    omega
+  let p : (krr r).Walk v0 v0 :=
+    (krrChain r (2 * r - 1) (by omega)).append (.cons hlast0 .nil)
+  refine ⟨v0, p, ?_⟩
+  rw [SimpleGraph.Walk.isHamiltonianCycle_iff_isCycle_and_length_eq]
+  have hlen : p.length = 2 * r := by
+    simp only [p, SimpleGraph.Walk.length_append, krrChain_length, SimpleGraph.Walk.length_cons,
+      SimpleGraph.Walk.length_nil]
+    omega
+  have hpath : (krrChain r (2 * r - 1) (by omega)).IsPath :=
+    SimpleGraph.Walk.IsPath.mk' (krrChain_support_nodup r (2 * r - 1) (by omega))
+  have hcyc : p.IsCycle := by
+    have htail : p.support.tail.Nodup := by
+      have hsup : p.support = (krrChain r (2 * r - 1) (by omega)).support ++ [v0] := by
+        simp [p, SimpleGraph.Walk.support_append]
+      have hnotnil : (krrChain r (2 * r - 1) (by omega)).support ≠ [] :=
+        SimpleGraph.Walk.support_ne_nil _
+      have hhead : (krrChain r (2 * r - 1) (by omega)).support.head hnotnil = v0 := by
+        simp [SimpleGraph.Walk.head_support, v0]
+      have hnd := krrChain_support_nodup r (2 * r - 1) (by omega)
+      cases hs : (krrChain r (2 * r - 1) (by omega)).support with
+      | nil => exact absurd hs hnotnil
+      | cons a l =>
+        have ha : a = v0 := Option.some.inj (by
+          have h1 : (a :: l).head? = some a := rfl
+          have h2 : (krrChain r (2 * r - 1) (by omega)).support.head? = some v0 := by
+            rw [List.head?_eq_some_head hnotnil, hhead]
+          rw [← hs, h2] at h1
+          exact h1.symm)
+        subst ha
+        rw [hs] at hnd hsup
+        rw [hsup, List.cons_append, List.tail_cons, List.nodup_append]
+        rw [List.nodup_cons] at hnd
+        refine ⟨hnd.2, List.nodup_singleton _, ?_⟩
+        intro x hx y hy hxy
+        simp only [List.mem_singleton] at hy
+        subst hy; subst hxy
+        exact hnd.1 hx
+    have hnot_nil : p ≠ SimpleGraph.Walk.nil := by
+      intro hn
+      have : p.length = 0 := by rw [hn]; rfl
+      omega
+    have hedges : p.edges.Nodup := by
+      have hnd := hpath.isTrail.edges_nodup
+      simp only [p, SimpleGraph.Walk.edges_append, SimpleGraph.Walk.edges_cons,
+        SimpleGraph.Walk.edges_nil]
+      rw [List.nodup_append]
+      refine ⟨hnd, List.nodup_singleton _, ?_⟩
+      intro e he1 e2 he2 hEq
+      simp only [List.mem_singleton] at he2
+      subst he2; subst hEq
+      have hmem : ∀ (m : ℕ) (hm : m < 2 * r),
+          s(vlast, v0) ∉ (krrChain r m hm).edges := by
+        intro m hm
+        induction m with
+        | zero => simp [krrChain]
+        | succ m ih =>
+          simp only [krrChain, SimpleGraph.Walk.edges_append, SimpleGraph.Walk.edges_cons,
+            SimpleGraph.Walk.edges_nil, List.mem_append, List.mem_singleton, not_or]
+          refine ⟨ih (by omega), ?_⟩
+          intro h
+          rw [Sym2.eq_iff] at h
+          rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩
+          · have : m = 2 * r - 1 := congrArg Fin.val h1.symm
+            omega
+          · have h1' : m = 0 := congrArg Fin.val h2.symm
+            have h2' : m + 1 = 2 * r - 1 := congrArg Fin.val h1.symm
+            omega
+      exact hmem (2 * r - 1) (by omega) he1
+    exact { edges_nodup := hedges, ne_nil := hnot_nil, support_nodup := htail }
+  exact ⟨hcyc, by simpa [Fintype.card_fin] using hlen⟩
+
+end MSE4987006H1
 
 theorem OMA.solution : OMA.R_mse_4987006_R1_H2_R1.H1 := by
   classical
   intro r n hr G hG
-  rcases hG with ⟨hreg, hgirth, hmin⟩
-  -- Step 1: n ≤ 2 * r since krr r is r-regular of girth 4
+  obtain ⟨hreg, hgirth, hmin⟩ := hG
   have hn_le : n ≤ 2 * r := by
     by_contra hlt
     push Not at hlt
-    exact hmin (2 * r) hlt (krr r) ⟨by convert krr_regular r, krr_egirth r (by omega)⟩
-  -- Step 2: G has a cycle (since egirth = 4 ≠ ⊤), hence an edge u ~ v
-  have hnot_acyc : ¬ G.IsAcyclic := by
-    intro hacyc
-    have := hacyc.egirth_eq_top
-    rw [hgirth] at this
-    exact absurd this (by decide)
-  obtain ⟨a0, w0, hw0, _⟩ := SimpleGraph.exists_egirth_eq_length.mpr hnot_acyc
-  have hedge : ∃ u v : Fin n, G.Adj u v := by
-    cases w0 with
-    | nil => exact absurd rfl hw0.ne_nil
-    | @cons _ b _ hab _ => exact ⟨a0, b, hab⟩
-  obtain ⟨u, v, huv⟩ := hedge
-  -- Step 3: N(u) and N(v) are disjoint of cardinality r
-  let A : Finset (Fin n) := G.neighborFinset u
-  let B : Finset (Fin n) := G.neighborFinset v
-  have hA_card : A.card = r := hreg u
-  have hB_card : B.card = r := hreg v
+    exact hmin (2 * r) hlt (MSE4987006H1.krr r)
+      ⟨MSE4987006H1.krr_regular r, MSE4987006H1.krr_egirth r (by omega)⟩
+  have hn_pos : 0 < n := by
+    by_contra h0
+    have hn0 : n = 0 := by omega
+    subst hn0
+    have hacyc : G.IsAcyclic := fun v p hp => Fin.elim0 v
+    have htop : G.egirth = ⊤ := hacyc.egirth_eq_top
+    rw [htop] at hgirth
+    exact ENat.top_ne_natCast _ hgirth
+  let u : Fin n := ⟨0, hn_pos⟩
+  have hdeg_u : (G.neighborFinset u).card = r := hreg u
+  have hne_u : (G.neighborFinset u).Nonempty := Finset.card_pos.mp (by omega)
+  obtain ⟨v, hv⟩ := hne_u
+  have huv : G.Adj u v := (SimpleGraph.mem_neighborFinset G u v).mp hv
+  let A : Finset (Fin n) := G.neighborFinset v
+  let B : Finset (Fin n) := G.neighborFinset u
+  have hAcard : A.card = r := hreg v
+  have hBcard : B.card = r := hreg u
   have hdisj : Disjoint A B := by
     rw [Finset.disjoint_left]
     intro w hwA hwB
-    exact no_triangle_of_egirth_four hgirth huv
-      ((G.mem_neighborFinset v w).mp hwB) ((G.mem_neighborFinset u w).mp hwA).symm
+    have hvw : G.Adj v w := (SimpleGraph.mem_neighborFinset G v w).mp hwA
+    have huw : G.Adj u w := (SimpleGraph.mem_neighborFinset G u w).mp hwB
+    exact MSE4987006H1.not_triangle_of_egirth_four hgirth huv hvw huw.symm
   have hunion_card : (A ∪ B).card = 2 * r := by
-    rw [Finset.card_union_of_disjoint hdisj, hA_card, hB_card]
+    rw [Finset.card_union_of_disjoint hdisj, hAcard, hBcard]
     omega
-  have hn_eq : n = 2 * r := by
-    have hle : (A ∪ B).card ≤ Fintype.card (Fin n) := Finset.card_le_univ _
-    simp only [hunion_card, Fintype.card_fin] at hle
-    omega
+  have hn_ge : 2 * r ≤ n := by
+    have hle := Finset.card_le_univ (A ∪ B)
+    rw [hunion_card, Fintype.card_fin] at hle
+    exact hle
+  have hn_eq : n = 2 * r := le_antisymm hn_le hn_ge
   have hunion_univ : A ∪ B = Finset.univ := by
     apply Finset.eq_univ_of_card
     rw [hunion_card, Fintype.card_fin, hn_eq]
-  -- Step 4: A and B are independent sets, so every a ∈ A is adjacent to every b ∈ B
-  have hA_indep : ∀ a₁ ∈ A, ∀ a₂ ∈ A, ¬ G.Adj a₁ a₂ := fun a₁ h1 a₂ h2 hadj =>
-    no_triangle_of_egirth_four hgirth
-      ((G.mem_neighborFinset u a₁).mp h1) hadj ((G.mem_neighborFinset u a₂).mp h2).symm
-  have hcross : ∀ a ∈ A, ∀ b ∈ B, G.Adj a b := by
-    intro a ha b hb
-    have hsub : G.neighborFinset a ⊆ B := by
-      intro x hx
-      have hx_mem : x ∈ A ∪ B := hunion_univ ▸ Finset.mem_univ x
-      rcases Finset.mem_union.mp hx_mem with hxA | hxB
-      · exact False.elim (hA_indep a ha x hxA ((G.mem_neighborFinset a x).mp hx))
-      · exact hxB
-    have heq : G.neighborFinset a = B :=
-      Finset.eq_of_subset_of_card_le hsub (by rw [hB_card]; exact (hreg a).ge)
-    exact (G.mem_neighborFinset a b).mp (heq ▸ hb)
-  -- Step 5: Bijection Fin (2 * r) ≃ Fin n sending krr r into G
-  let eA : Fin r ≃ A := (Fintype.equivFinOfCardEq (by rw [Fintype.card_coe, hA_card])).symm
-  let eB : Fin r ≃ B := (Fintype.equivFinOfCardEq (by rw [Fintype.card_coe, hB_card])).symm
-  let fFun : Fin (2 * r) → Fin n := fun i =>
-    if h : i.val < r then (eA ⟨i.val, h⟩).val else (eB ⟨i.val - r, by omega⟩).val
-  have hf_memA : ∀ i : Fin (2 * r), i.val < r → fFun i ∈ A := fun i h => by
-    simp only [fFun, dif_pos h]; exact (eA ⟨i.val, h⟩).property
-  have hf_memB : ∀ i : Fin (2 * r), ¬ i.val < r → fFun i ∈ B := fun i h => by
-    simp only [fFun, dif_neg h]; exact (eB ⟨i.val - r, by omega⟩).property
-  have hf_inj : Function.Injective fFun := by
+  have hA_indep : ∀ x ∈ A, ∀ y ∈ A, ¬ G.Adj x y := by
+    intro x hx y hy hxy
+    have hvx : G.Adj v x := (SimpleGraph.mem_neighborFinset G v x).mp hx
+    have hvy : G.Adj v y := (SimpleGraph.mem_neighborFinset G v y).mp hy
+    exact MSE4987006H1.not_triangle_of_egirth_four hgirth hvx hxy hvy.symm
+  have hAB : ∀ x ∈ A, ∀ y ∈ B, G.Adj x y := by
+    intro x hx y hy
+    have hsub : G.neighborFinset x ⊆ B := by
+      intro z hz
+      have hxz : G.Adj x z := (SimpleGraph.mem_neighborFinset G x z).mp hz
+      have hmem : z ∈ A ∪ B := by rw [hunion_univ]; exact Finset.mem_univ z
+      rcases Finset.mem_union.mp hmem with hzA | hzB
+      · exact absurd hxz (hA_indep x hx z hzA)
+      · exact hzB
+    have hdx : (G.neighborFinset x).card = r := hreg x
+    have heq : G.neighborFinset x = B :=
+      Finset.eq_of_subset_of_card_le hsub (by rw [hBcard, hdx])
+    rw [← SimpleGraph.mem_neighborFinset, heq]
+    exact hy
+  have eA : Fin r ≃ A := (Fintype.equivFinOfCardEq (by simpa [Fintype.card_coe] using hAcard)).symm
+  have eB : Fin r ≃ B := (Fintype.equivFinOfCardEq (by simpa [Fintype.card_coe] using hBcard)).symm
+  let toV : Fin (2 * r) → Fin n := fun i =>
+    if i.val % 2 = 0 then (eA ⟨i.val / 2, by omega⟩).val
+    else (eB ⟨i.val / 2, by omega⟩).val
+  have htoV_memA : ∀ (i : Fin (2 * r)), i.val % 2 = 0 → toV i ∈ A := by
+    intro i hi
+    simp only [toV, if_pos hi]
+    exact (eA ⟨i.val / 2, by omega⟩).property
+  have htoV_memB : ∀ (i : Fin (2 * r)), i.val % 2 ≠ 0 → toV i ∈ B := by
+    intro i hi
+    simp only [toV, if_neg hi]
+    exact (eB ⟨i.val / 2, by omega⟩).property
+  have htoV_inj : Function.Injective toV := by
     intro i j hij
-    by_cases hi : i.val < r <;> by_cases hj : j.val < r
-    · simp only [fFun, dif_pos hi, dif_pos hj] at hij
-      have hsub : eA ⟨i.val, hi⟩ = eA ⟨j.val, hj⟩ := Subtype.ext hij
-      have hidx := congrArg Fin.val (eA.injective hsub)
-      ext; exact hidx
-    · exact False.elim (Finset.disjoint_left.mp hdisj (hf_memA i hi) (hij ▸ hf_memB j hj))
-    · exact False.elim (Finset.disjoint_left.mp hdisj (hij ▸ hf_memA j hj) (hf_memB i hi))
-    · simp only [fFun, dif_neg hi, dif_neg hj] at hij
-      have hsub : eB ⟨i.val - r, by omega⟩ = eB ⟨j.val - r, by omega⟩ := Subtype.ext hij
-      have hidx := congrArg Fin.val (eB.injective hsub)
-      dsimp at hidx
-      ext; omega
-  have hf_bij : Function.Bijective fFun := by
-    have hcard : Fintype.card (Fin (2 * r)) = Fintype.card (Fin n) := by simp [hn_eq]
-    exact ⟨hf_inj, (Fintype.bijective_iff_injective_and_card fFun).mpr ⟨hf_inj, hcard⟩ |>.2⟩
-  let fHom : krr r →g G :=
-    { toFun := fFun
-      map_rel' := by
-        intro i j hij
-        rcases krr_adj_iff.mp hij with ⟨hi, hj⟩ | ⟨hi, hj⟩
-        · exact hcross _ (hf_memA i hi) _ (hf_memB j (by omega))
-        · exact (hcross _ (hf_memA j hj) _ (hf_memB i (by omega))).symm }
-  -- Step 6: Map the Hamiltonian cycle of krr r into G
+    by_cases hi : i.val % 2 = 0 <;> by_cases hj : j.val % 2 = 0
+    · simp only [toV, if_pos hi, if_pos hj] at hij
+      have hsub := eA.injective (Subtype.ext hij)
+      have hval : i.val / 2 = j.val / 2 := congrArg Fin.val hsub
+      exact Fin.ext (by omega)
+    · exact absurd (hij ▸ htoV_memA i hi) (Finset.disjoint_left.mp hdisj.symm (htoV_memB j hj))
+    · exact absurd (hij ▸ htoV_memB i hi) (Finset.disjoint_left.mp hdisj (htoV_memA j hj))
+    · simp only [toV, if_neg hi, if_neg hj] at hij
+      have hsub := eB.injective (Subtype.ext hij)
+      have hval : i.val / 2 = j.val / 2 := congrArg Fin.val hsub
+      exact Fin.ext (by omega)
+  have htoV_bij : Function.Bijective toV :=
+    (Fintype.bijective_iff_injective_and_card toV).mpr ⟨htoV_inj, by simp [hn_eq]⟩
+  let hom : MSE4987006H1.krr r →g G :=
+    ⟨toV, by
+      intro i j hij
+      have hij' : i.val % 2 ≠ j.val % 2 := hij
+      by_cases hi : i.val % 2 = 0
+      · have hj : j.val % 2 ≠ 0 := by omega
+        exact hAB (toV i) (htoV_memA i hi) (toV j) (htoV_memB j hj)
+      · have hj : j.val % 2 = 0 := by omega
+        exact (hAB (toV j) (htoV_memA j hj) (toV i) (htoV_memB i hi)).symm⟩
   intro _
-  obtain ⟨a, c, hc⟩ := krr_isHamiltonianCycle r (by omega)
-  exact ⟨fHom a, c.map fHom, hc.map hf_bij⟩
+  obtain ⟨v0, p, hp⟩ := MSE4987006H1.krr_isHamiltonian r (by omega) (by simp)
+  exact ⟨hom v0, p.map hom, hp.map htoV_bij⟩

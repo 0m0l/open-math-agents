@@ -137,25 +137,6 @@ private lemma factorial_mul_ring_choose (r : ℤ) (n : ℕ) :
     simp only [Polynomial.smeval_mul, Polynomial.smeval_sub, Polynomial.smeval_X,
       Polynomial.smeval_natCast, pow_one, pow_zero, nsmul_eq_mul, mul_one]
 
-private lemma ring_choose_succ_mul (r : ℤ) (n : ℕ) :
-    ((n + 1 : ℕ) : ℤ) * Ring.choose (r + 1) (n + 1) = (r + 1) * Ring.choose r n := by
-  have hf0 : (n.factorial : ℤ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
-  apply mul_left_cancel₀ hf0
-  have h1 := factorial_mul_ring_choose (r + 1) (n + 1)
-  have h2 := factorial_mul_ring_choose r n
-  rw [Nat.factorial_succ, Nat.cast_mul, mul_comm ((n + 1 : ℕ) : ℤ) (n.factorial : ℤ), mul_assoc] at h1
-  have hprod : (∏ i ∈ Finset.range (n + 1), (r + 1 - (i : ℤ))) =
-      (r + 1) * ∏ i ∈ Finset.range n, (r - (i : ℤ)) := by
-    rw [Finset.prod_range_succ']
-    simp only [Nat.cast_zero, sub_zero, mul_comm (r + 1)]
-    congr 1
-    refine Finset.prod_congr rfl fun i _ => by push_cast; ring
-  calc (n.factorial : ℤ) * (((n + 1 : ℕ) : ℤ) * Ring.choose (r + 1) (n + 1))
-      = ∏ i ∈ Finset.range (n + 1), (r + 1 - (i : ℤ)) := h1
-    _ = (r + 1) * ∏ i ∈ Finset.range n, (r - (i : ℤ)) := hprod
-    _ = (r + 1) * ((n.factorial : ℤ) * Ring.choose r n) := by rw [← h2]
-    _ = (n.factorial : ℤ) * ((r + 1) * Ring.choose r n) := by ring
-
 private lemma ring_choose_add_sub_one_eq_prod (X : ℤ) (l : ℕ) :
     (l.factorial : ℤ) * Ring.choose (X + (l : ℤ) - 1) l = ∏ t ∈ Finset.range l, (X + (t : ℤ)) := by
   rw [factorial_mul_ring_choose]
@@ -1622,44 +1603,6 @@ private lemma logDeriv_unique_up_to {E₁ E₂ G₁ G₂ : PowerSeries ℚ} (N :
         rw [hq2, hG1z, hG2z, mul_zero, mul_zero]
       · rw [ih q.1 (by omega) (by omega), hGeq q.2 (by omega)]
 
-private lemma negBinomSeries_pow (c : ℤ) (k N : ℕ) (hk : 1 ≤ k) :
-    negBinomSeries c k ^ N = negBinomSeries ((N : ℤ) * c) k := by
-  ext m
-  have hD1 : PowerSeries.X * PowerSeries.derivative ℚ (negBinomSeries c k ^ N) =
-      negBinomSeries c k ^ N *
-        PowerSeries.mk (fun j => if j > 0 ∧ k ∣ j then (((k : ℤ) * ((N : ℤ) * c) : ℤ) : ℚ) else 0) := by
-    by_cases hN : N = 0
-    · subst hN
-      simp only [pow_zero, mul_zero, one_mul, Nat.cast_zero, zero_mul, Int.cast_zero, ite_self]
-      ext j; simp
-    · rw [PowerSeries.derivative_pow]
-      have h1 := negBinomSeries_logDeriv c k hk
-      have hrew : PowerSeries.X * ((N : PowerSeries ℚ) * negBinomSeries c k ^ (N - 1) *
-            PowerSeries.derivative ℚ (negBinomSeries c k)) =
-          PowerSeries.C (N : ℚ) * (negBinomSeries c k ^ (N - 1) *
-            (PowerSeries.X * PowerSeries.derivative ℚ (negBinomSeries c k))) := by
-        rw [← map_natCast PowerSeries.C N]; ring
-      rw [hrew, h1]
-      have hpow : negBinomSeries c k ^ (N - 1) * negBinomSeries c k = negBinomSeries c k ^ N := by
-        rw [← pow_succ, Nat.sub_add_cancel (by omega)]
-      have hsc : PowerSeries.C (N : ℚ) *
-            PowerSeries.mk (fun j => if j > 0 ∧ k ∣ j then (((k : ℤ) * c : ℤ) : ℚ) else 0) =
-          PowerSeries.mk (fun j => if j > 0 ∧ k ∣ j then (((k : ℤ) * ((N : ℤ) * c) : ℤ) : ℚ) else 0) := by
-        ext j
-        simp only [PowerSeries.coeff_C_mul, PowerSeries.coeff_mk]
-        split_ifs <;> push_cast <;> ring
-      rw [← hsc]
-      calc PowerSeries.C (N : ℚ) * (negBinomSeries c k ^ (N - 1) *
-              (negBinomSeries c k * PowerSeries.mk fun j => if j > 0 ∧ k ∣ j then (((k : ℤ) * c : ℤ) : ℚ) else 0))
-          = (negBinomSeries c k ^ (N - 1) * negBinomSeries c k) *
-              (PowerSeries.C (N : ℚ) * PowerSeries.mk fun j => if j > 0 ∧ k ∣ j then (((k : ℤ) * c : ℤ) : ℚ) else 0) := by ring
-        _ = _ := by rw [hpow]
-  have hD2 := negBinomSeries_logDeriv ((N : ℤ) * c) k hk
-  refine logDeriv_unique_up_to m ?_ ?_ hD1 hD2 ?_ (fun _ _ => rfl) m le_rfl
-  · rw [map_pow, negBinomSeries_constantCoeff, one_pow]
-  · exact negBinomSeries_constantCoeff _ _
-  · rw [← PowerSeries.coeff_zero_eq_constantCoeff, PowerSeries.coeff_mk]; simp
-
 private lemma derivative_finset_prod {ι : Type*} [DecidableEq ι] (s : Finset ι)
     (f : ι → PowerSeries ℚ) (g : ι → PowerSeries ℚ)
     (h : ∀ i ∈ s, PowerSeries.X * PowerSeries.derivative ℚ (f i) = f i * g i) :
@@ -1802,57 +1745,6 @@ private lemma zpowS_eq_partition_sum {A : PowerSeries ℚ}
   simp only [Q, partSum, PowerSeries.coeff_prod, Int.cast_sum, Int.cast_prod]
   refine Finset.sum_congr rfl fun l _ => ?_
   refine Finset.prod_congr rfl fun k _ => ?_
-  simp only [negBinomSeries, PowerSeries.coeff_mk]
-  split_ifs <;> simp
-
-private lemma A_eq_euler_up_to {A : PowerSeries ℚ}
-    (hc : constantCoeff A = 1)
-    (hD : X * derivative ℚ A = A * PowerSeries.mk fun k => if k = 0 then 0 else (d4 k : ℚ))
-    (N : ℕ) :
-    ∀ m ≤ N, coeff m A = coeff m (∏ k ∈ Finset.Icc 1 N, negBinomSeries (b k) k) := by
-  let L : PowerSeries ℚ := PowerSeries.mk fun k => if k = 0 then 0 else (d4 k : ℚ)
-  let Q : PowerSeries ℚ := ∏ k ∈ Finset.Icc 1 N, negBinomSeries (b k) k
-  have hQ_c : constantCoeff Q = 1 := by
-    simp only [Q, map_prod]
-    exact Finset.prod_eq_one fun k _ => negBinomSeries_constantCoeff _ _
-  let GQ : PowerSeries ℚ :=
-    ∑ k ∈ Finset.Icc 1 N,
-      PowerSeries.mk (fun m => if m > 0 ∧ k ∣ m then (((k : ℤ) * b k : ℤ) : ℚ) else 0)
-  have hQ_D : X * derivative ℚ Q = Q * GQ :=
-    derivative_finset_prod (Finset.Icc 1 N) _ _ fun k hk =>
-      negBinomSeries_logDeriv (b k) k (Finset.mem_Icc.mp hk).1
-  have hG_match : ∀ m ≤ N, coeff m L = coeff m GQ := by
-    intro m hm
-    simp only [L, GQ, map_sum, coeff_mk]
-    by_cases hm0 : m = 0
-    · subst hm0; simp
-    · rw [if_neg hm0]
-      have hdiv_sub : m.divisors ⊆ Finset.Icc 1 N := fun d hd => by
-        rw [Finset.mem_Icc]
-        exact ⟨Nat.pos_of_mem_divisors hd, le_trans (Nat.le_of_dvd (by omega) (Nat.dvd_of_mem_divisors hd)) hm⟩
-      have hsum_eq : (∑ k ∈ Finset.Icc 1 N,
-            if m > 0 ∧ k ∣ m then (((k : ℤ) * b k : ℤ) : ℚ) else 0) =
-          ∑ k ∈ m.divisors, (((k : ℤ) * b k : ℤ) : ℚ) := by
-        rw [← Finset.sum_subset hdiv_sub]
-        · refine Finset.sum_congr rfl fun k hk => by rw [if_pos ⟨by omega, Nat.dvd_of_mem_divisors hk⟩]
-        · intro k _ hk_not
-          rw [if_neg]
-          intro ⟨_, hdiv⟩
-          exact hk_not (Nat.mem_divisors.mpr ⟨hdiv, hm0⟩)
-      rw [hsum_eq, ← Int.cast_sum, sum_divisors_mul_b m (by omega)]
-      simp
-  exact logDeriv_unique_up_to N hc hQ_c hD hQ_D (by simp) hG_match
-
-private lemma A_coeff_int {A : PowerSeries ℚ}
-    (hc : constantCoeff A = 1)
-    (hD : X * derivative ℚ A = A * PowerSeries.mk fun k => if k = 0 then 0 else (d4 k : ℚ))
-    (N : ℕ) : ∃ z : ℤ, coeff N A = (z : ℚ) := by
-  rw [A_eq_euler_up_to hc hD N N (le_refl N), PowerSeries.coeff_prod]
-  refine ⟨∑ l ∈ Finset.finsuppAntidiag (Finset.Icc 1 N) N,
-      ∏ k ∈ Finset.Icc 1 N,
-        if k ∣ l k then Ring.choose (b k + ((l k / k : ℕ) : ℤ) - 1) (l k / k) else 0, ?_⟩
-  simp only [Int.cast_sum, Int.cast_prod]
-  refine Finset.sum_congr rfl fun l _ => Finset.prod_congr rfl fun k _ => ?_
   simp only [negBinomSeries, PowerSeries.coeff_mk]
   split_ifs <;> simp
 

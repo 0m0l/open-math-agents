@@ -1,74 +1,80 @@
 import OMAStatements.S_mo_324703
-import Mathlib
 
-open MeasureTheory in
-open scoped ENNReal in
-theorem OMA.solution : type_of% @OMA.S_mo_324703.main := by
+/-!
+The empirical marginals vanish outside the two finite sample sets.
+Restricting a coupling to their product therefore leaves the measure unchanged,
+and restriction to each singleton gives the corresponding table entry.
+-/
+
+namespace OMA.S_mo_324703
+
+open MeasureTheory
+open scoped ENNReal BigOperators
+
+private theorem empirical_compl {X : Type} [MeasurableSpace X] [MeasurableSingletonClass X]
+    {n : ℕ} (x : Fin n → X) : empirical x (↑(sampleValues x) : Set X)ᶜ = 0 := by
   classical
+  have singleton_mass (i : Fin n) :
+      Measure.dirac (x i) (↑(sampleValues x) : Set X)ᶜ = 0 := by
+    have hi : x i ∈ sampleValues x := by simp [sampleValues]
+    simp [hi]
+  simp [empirical, Measure.smul_apply, Measure.finsetSum_apply, singleton_mass]
+
+private theorem restrict_to_finset {X : Type} [MeasurableSpace X] [MeasurableSingletonClass X]
+    (μ : Measure X) (s : Finset X) :
+    μ.restrict (s : Set X) = ∑ x ∈ s, μ {x} • Measure.dirac x := by
+  have hUnion : (⋃ x ∈ s, ({x} : Set X)) = (s : Set X) := by
+    ext x
+    simp
+  have hDisjoint : (s : Set X).Pairwise (fun x y => Disjoint ({x} : Set X) {y}) := by
+    intro x _ y _ hxy
+    exact Set.disjoint_singleton.mpr hxy
+  rw [← hUnion, Measure.restrict_biUnion_finset hDisjoint (fun x => measurableSet_singleton x),
+    ← Measure.sum_coe_finset]
+  simp only [Measure.restrict_singleton]
+
+private theorem map_atoms {X Y : Type} [MeasurableSpace X] [MeasurableSpace Y]
+    (s : Finset X) (w : X → ℝ≥0∞) {f : X → Y} (hf : Measurable f) :
+    (∑ x ∈ s, w x • Measure.dirac x).map f = ∑ x ∈ s, w x • Measure.dirac (f x) := by
+  rw [Measure.map_finset_sum hf.aemeasurable]
+  simp only [Measure.map_smul, Measure.map_dirac' hf]
+
+theorem empirical_couplings : type_of% @main := by
   intro X Y _ _ _ _ n m _ _ x y γ
-  set A := OMA.S_mo_324703.sampleValues x with hA
-  set B := OMA.S_mo_324703.sampleValues y with hB
-  have L1 : ∀ w : X × Y → ℝ≥0∞, (∑ z ∈ A ×ˢ B, w z • Measure.dirac z).map Prod.fst =
-      ∑ z ∈ A ×ˢ B, w z • Measure.dirac z.1 := by
-    intro w; ext s hs
-    rw [Measure.map_apply measurable_fst hs]
-    simp only [Measure.coe_finset_sum, Finset.sum_apply, Measure.smul_apply, smul_eq_mul,
-      Measure.dirac_apply' _ (measurable_fst hs), Measure.dirac_apply' _ hs, Set.indicator_apply,
-      Set.mem_preimage, Pi.one_apply]
-  have L2 : ∀ w : X × Y → ℝ≥0∞, (∑ z ∈ A ×ˢ B, w z • Measure.dirac z).map Prod.snd =
-      ∑ z ∈ A ×ˢ B, w z • Measure.dirac z.2 := by
-    intro w; ext s hs
-    rw [Measure.map_apply measurable_snd hs]
-    simp only [Measure.coe_finset_sum, Finset.sum_apply, Measure.smul_apply, smul_eq_mul,
-      Measure.dirac_apply' _ (measurable_snd hs), Measure.dirac_apply' _ hs, Set.indicator_apply,
-      Set.mem_preimage, Pi.one_apply]
+  classical
+  set F := sampleValues x ×ˢ sampleValues y
   constructor
-  · rintro ⟨h1, h2⟩
-    have Z1 : γ (Prod.fst ⁻¹' (↑A : Set X)ᶜ) = 0 := by
-      have hm : MeasurableSet ((↑A : Set X)ᶜ) := (A.finite_toSet.measurableSet).compl
-      rw [← Measure.map_apply measurable_fst hm, h1]
-      unfold OMA.S_mo_324703.empirical
-      simp only [Measure.smul_apply, Measure.coe_finset_sum, Finset.sum_apply, smul_eq_mul,
-        Measure.dirac_apply' _ hm]
-      apply mul_eq_zero_of_right
-      apply Finset.sum_eq_zero
-      intro i _
-      have : x i ∈ A := by
-        rw [hA]; unfold OMA.S_mo_324703.sampleValues
-        exact Finset.mem_image.2 ⟨i, Finset.mem_univ _, rfl⟩
-      simp [this]
-    have Z2 : γ (Prod.snd ⁻¹' (↑B : Set Y)ᶜ) = 0 := by
-      have hm : MeasurableSet ((↑B : Set Y)ᶜ) := (B.finite_toSet.measurableSet).compl
-      rw [← Measure.map_apply measurable_snd hm, h2]
-      unfold OMA.S_mo_324703.empirical
-      simp only [Measure.smul_apply, Measure.coe_finset_sum, Finset.sum_apply, smul_eq_mul,
-        Measure.dirac_apply' _ hm]
-      apply mul_eq_zero_of_right
-      apply Finset.sum_eq_zero
-      intro i _
-      have : y i ∈ B := by
-        rw [hB]; unfold OMA.S_mo_324703.sampleValues
-        exact Finset.mem_image.2 ⟨i, Finset.mem_univ _, rfl⟩
-      simp [this]
-    have hc : γ ((↑(A ×ˢ B) : Set (X × Y))ᶜ) = 0 := by
-      apply measure_mono_null _ (measure_union_null Z1 Z2)
-      intro z hz
-      simp only [Finset.coe_product, Set.mem_compl_iff, Set.mem_prod, not_and_or] at hz
-      rcases hz with hz | hz
-      · exact Or.inl hz
-      · exact Or.inr hz
-    have hγ : γ = ∑ z ∈ A ×ˢ B, γ {z} • Measure.dirac z := by
-      ext s hs
-      rw [← measure_inter_conull hc]
-      rw [show s ∩ ↑(A ×ˢ B) = ↑((A ×ˢ B).filter (· ∈ s)) by ext; simp; tauto]
-      rw [← MeasureTheory.sum_measure_singleton]
-      simp only [Measure.coe_finset_sum, Finset.sum_apply, Measure.smul_apply, smul_eq_mul,
-        Measure.dirac_apply' _ hs, Set.indicator_apply, Pi.one_apply, Finset.sum_filter]
-      apply Finset.sum_congr rfl
-      intro z _
-      split_ifs <;> simp
-    refine ⟨fun z => γ {z}, hγ, ?_, ?_⟩
-    · rw [← L1, ← hγ, h1]
-    · rw [← L2, ← hγ, h2]
-  · rintro ⟨w, hw, h1, h2⟩
-    rw [hw, L1, L2]; exact ⟨h1, h2⟩
+  · rintro ⟨hx, hy⟩
+    let s : Set X := sampleValues x
+    let t : Set Y := sampleValues y
+    have hs : MeasurableSet s := (sampleValues x).finite_toSet.measurableSet
+    have ht : MeasurableSet t := (sampleValues y).finite_toSet.measurableSet
+    have hxs : γ (Prod.fst ⁻¹' sᶜ) = 0 := by
+      rw [← Measure.map_apply measurable_fst hs.compl, hx]
+      exact empirical_compl x
+    have hyt : γ (Prod.snd ⁻¹' tᶜ) = 0 := by
+      rw [← Measure.map_apply measurable_snd ht.compl, hy]
+      exact empirical_compl y
+    have hset : (F : Set (X × Y))ᶜ = (Prod.fst ⁻¹' sᶜ) ∪ (Prod.snd ⁻¹' tᶜ) := by
+      ext z
+      simp [F, s, t]
+      tauto
+    have hzero : γ (F : Set (X × Y))ᶜ = 0 := by
+      rw [hset, ← nonpos_iff_eq_zero]
+      exact (measure_union_le _ _).trans_eq (by rw [hxs, hyt, add_zero])
+    have htable : γ = ∑ z ∈ F, γ {z} • Measure.dirac z :=
+      (Measure.restrict_eq_self_of_ae_mem (ae_iff.mpr hzero)).symm.trans
+        (restrict_to_finset γ F)
+    refine ⟨fun z => γ {z}, htable, ?_, ?_⟩
+    · rw [htable, map_atoms F _ measurable_fst] at hx
+      exact hx
+    · rw [htable, map_atoms F _ measurable_snd] at hy
+      exact hy
+  · rintro ⟨w, hw, hx, hy⟩
+    exact ⟨by rw [hw, map_atoms F _ measurable_fst, hx],
+      by rw [hw, map_atoms F _ measurable_snd, hy]⟩
+
+end OMA.S_mo_324703
+
+theorem OMA.solution : type_of% @OMA.S_mo_324703.main :=
+  OMA.S_mo_324703.empirical_couplings

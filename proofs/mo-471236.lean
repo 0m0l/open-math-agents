@@ -1,39 +1,31 @@
 import OMAStatements.S_mo_471236
-import Mathlib
-
-open MeasureTheory in
+open MeasureTheory Set Filter
+open scoped BoundedContinuousFunction
 theorem OMA.solution : type_of% @OMA.S_mo_471236.main := by
-  intro X Y Z _ _ _ _ _ _ _ _ _ ν ρ _ _ F hF g hg hcont hFg μ K
-  have hgy : ∀ y, Measurable (fun z => g (y, z)) := fun y => hg.comp measurable_prodMk_left
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · show ((ν.prod ρ).map g).map F = ν
-    rw [Measure.map_map hF hg]
-    have e : F ∘ g = Prod.fst := funext (fun p => hFg p.1 p.2)
-    rw [e, Measure.map_fst_prod, measure_univ, one_smul]
+  intro X Y Z _ _ _ _ _ _ _ _ _ ν ρ _ _ F hF g hg hc hFg
+  dsimp only
+  have hs (y : Y) : Measurable (fun z : Z => g (y,z)) :=
+    hg.comp (measurable_const.prodMk measurable_id)
+  have hsec {A : Set X} (hA : MeasurableSet A) (y : Y) :
+      (ρ.map (fun z => g (y,z))) A = ρ (Prod.mk y ⁻¹' (g ⁻¹' A)) := Measure.map_apply (hs y) hA
+  refine ⟨?_,?_,?_,?_⟩
+  · rw [Measure.map_map hF hg]
+    have he : F ∘ g = Prod.fst := funext (fun p => hFg p.1 p.2)
+    simp [he,Measure.map_fst_prod]
   · intro A hA
-    have hK : ∀ y, K y A = ρ (Prod.mk y ⁻¹' (g ⁻¹' A)) := fun y =>
-      Measure.map_apply (hgy y) hA
-    refine ⟨?_, ?_⟩
-    · have e : (fun y => K y A) = fun y => ρ (Prod.mk y ⁻¹' (g ⁻¹' A)) := funext hK
-      rw [e]
-      exact measurable_measure_prodMk_left (hg hA)
-    · show (ν.prod ρ).map g A = _
-      rw [Measure.map_apply hg hA, Measure.prod_apply (hg hA)]
-      exact lintegral_congr (fun y => (hK y).symm)
+    simp only [hsec hA]
+    exact ⟨measurable_measure_prodMk_left (hg hA),
+      (Measure.map_apply hg hA).trans (Measure.prod_apply (hg hA))⟩
   · intro y
-    show ρ.map (fun z => g (y, z)) (F ⁻¹' {y}) = 1
-    rw [Measure.map_apply (hgy y) (hF (measurableSet_singleton y))]
-    have e : (fun z => g (y, z)) ⁻¹' (F ⁻¹' {y}) = Set.univ := by
-      ext z
-      simp [hFg]
-    rw [e, measure_univ]
+    rw [Measure.map_apply (hs y) (hF (measurableSet_singleton y))]
+    have he : (fun z => g (y,z)) ⁻¹' (F ⁻¹' {y}) = univ := by ext z; simp [hFg]
+    simp [he]
   · intro f
-    have e : (fun y => ∫ x, f x ∂K y) = fun y => ∫ z, f (g (y, z)) ∂ρ :=
-      funext (fun y => integral_map (hgy y).aemeasurable
-        f.continuous.measurable.aestronglyMeasurable)
-    rw [e]
-    exact continuous_of_dominated
-      (fun y => (f.continuous.measurable.comp (hgy y)).aestronglyMeasurable)
-      (fun y => Filter.Eventually.of_forall (fun z => f.norm_coe_le_norm _))
-      (integrable_const ‖f‖)
-      (Filter.Eventually.of_forall (fun z => f.continuous.comp (hcont z)))
+    have he (y : Y) : (∫ x, f x ∂ρ.map (fun z => g (y,z))) = ∫ z, f (g (y,z)) ∂ρ :=
+      integral_map (hs y).aemeasurable f.continuous.aestronglyMeasurable
+    simp only [he]
+    apply continuous_of_dominated (bound := fun _ => ‖f‖)
+    · exact fun y => (f.continuous.measurable.comp (hs y)).aestronglyMeasurable
+    · exact fun y => Eventually.of_forall fun z => f.norm_coe_le_norm _
+    · exact integrable_const _
+    · exact Eventually.of_forall fun z => f.continuous.comp (hc z)

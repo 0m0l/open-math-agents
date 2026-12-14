@@ -97,34 +97,6 @@ theorem atBlock_injective (i : Fin 26) : Function.Injective (atBlock i) := by
     congrArg Fin.val (Sum.inr.inj h)
   exact Fin.ext (by simpa [block] using h')
 
-theorem adj_of_local {i : Fin 26} {u v : Local} (h : localG.Adj u v) :
-    G.Adj (atBlock i u) (atBlock i v) := by
-  have lift (a b : Local) (hab : (a, b) ∈ localEdges) :
-      (atBlock i a, atBlock i b) ∈ allEdges := by
-    apply edge_at (i := i)
-    have member : (atBlock i a, atBlock i b) ∈
-        localEdges.map (fun (u, v) => (atBlock i u, atBlock i v)) :=
-      List.mem_map.mpr ⟨(a, b), hab, rfl⟩
-    simp only [edgesAt, List.mem_append]
-    tauto
-  exact ⟨fun hv => h.1 (atBlock_injective i hv), h.2.imp (lift u v) (lift v u)⟩
-
-theorem hub_upper_adj {i : Fin 26} {j : Local} (h : j ∈ upper) :
-    G.Adj (hub 0) (atBlock i j) := by
-  refine ⟨(atBlock_ne_hub i j 0).symm, Or.inl (edge_at (i := i) ?_)⟩
-  have member : (hub 0, atBlock i j) ∈ upper.map (fun j => (hub 0, atBlock i j)) :=
-    List.mem_map.mpr ⟨j, h, rfl⟩
-  simp only [edgesAt, List.mem_append]
-  tauto
-
-theorem hub_lower_adj {i : Fin 26} {j : Local} (h : j ∈ lower) :
-    G.Adj (hub 1) (atBlock i j) := by
-  refine ⟨(atBlock_ne_hub i j 1).symm, Or.inl (edge_at (i := i) ?_)⟩
-  have member : (hub 1, atBlock i j) ∈ lower.map (fun j => (hub 1, atBlock i j)) :=
-    List.mem_map.mpr ⟨j, h, rfl⟩
-  simp only [edgesAt, List.mem_append]
-  tauto
-
 end PrismCounterexample
 
 namespace PrismCounterexample
@@ -2332,37 +2304,6 @@ def cycleStates : List Signature := [
   ([2, 1, 1, 2], [0, 0, 0, 0]),
   ([2, 2, 1, 1], [0, 0, 0, 0])]
 
-def stateTest (n : ℕ) (table : List Signature) (es : List Edge) : Bool :=
-  let value := status n es
-  !value.2 || table.contains (normalized value.1)
-
-theorem status_good {n : ℕ} {es : List Edge}
-    (h : ∀ v, v < n → ∃ p ∈ ports n, deg es p < 2 ∧ (labels n es)[v]! = (labels n es)[p]!) :
-    (status n es).2 = true := by
-  simp only [status, List.all_eq_true]
-  intro x hx
-  obtain ⟨i, hi, he⟩ := Array.mem_iff_getElem.mp (Array.mem_toList_iff.mp hx)
-  obtain ⟨p, hp, hdegree, hsame⟩ := h i (by simpa only [labels_size] using hi)
-  apply List.contains_iff_mem.mpr
-  refine List.mem_map.mpr ⟨p, List.mem_filter.mpr ⟨hp, by simpa using hdegree⟩, ?_⟩
-  rw [getElem!_pos (labels n es) i hi] at hsame
-  rw [← he]
-  exact hsame.symm
-
-theorem state_mem {n : ℕ} {table : List Signature} {es : List Edge}
-    (hcheck : stateTest n table es = true) (hgood : (status n es).2 = true) :
-    normalized (status n es).1 ∈ table := by
-  simpa [stateTest, hgood, List.contains_iff_mem] using hcheck
-
-theorem side_order : ∀ e ∈ sideEdges, e.1 < e.2 := by decide +kernel
-theorem cycle_order : ∀ e ∈ cycleEdges, e.1 < e.2 := by decide +kernel
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-theorem cycle_certificate :
-    check cycleEdges (isPort 10) (stateTest 10 cycleStates) 0 [] 10 = true := by
-  decide +kernel
-
 theorem check_append (allowed : List Edge) (port : ℕ → Bool) (test : List Edge → Bool)
     (a b i : ℕ) (prior : List Edge) :
     check allowed port test i prior (a+b) =
@@ -3065,21 +3006,6 @@ private theorem degree_lt_two_transfer (hA : A ≤ C.comap e)
   have := hdeg w hw
   omega
 
-/-- A proper restriction of a connected cycle has a deficient vertex in every closed part. -/
-theorem degree_lt_two_of_closed (hA : A ≤ C.comap e)
-    (hC : C.Connected) (degC : ∀ x, C.degree x = 2)
-    (out : V) (hout : out ∉ Set.range e) (S : Finset W) (hS : S.Nonempty)
-    (closed : ∀ v ∈ S, ∀ w, A.Adj v w → w ∈ S) : ∃ v ∈ S, A.degree v < 2 := by
-  apply degree_lt_two_transfer C e A hA (fun v => (degC v).le) ?_ S hS closed
-  intro T hT within step
-  obtain ⟨v,hv⟩ := hT
-  obtain ⟨walk⟩ := hC v out
-  have carry {x y : V} (p : C.Walk x y) : x ∈ T → y ∈ T := by
-    induction p with
-    | nil => exact id
-    | cons h _ ih => exact fun hw => ih (step _ hw _ h)
-  exact (hout (within (carry walk hv))).elim
-
 private theorem color_has_open_port_aux {T : Type*} [DecidableEq T]
     (openColor : ∀ S : Finset W, S.Nonempty →
       (∀ u ∈ S, ∀ v, A.Adj u v → v ∈ S) → ∃ v ∈ S, A.degree v < 2)
@@ -3096,16 +3022,6 @@ private theorem color_has_open_port_aux {T : Type*} [DecidableEq T]
     rw [degreeInterior p h] at hdeg
     omega
   exact ⟨p,hport,(hs p).mp hp,hdeg⟩
-
-/-- Every color represented by an actual vertex must occur at a deficient port. -/
-theorem color_has_open_port {T : Type*} [DecidableEq T]
-    (hA : A ≤ C.comap e) (hC : C.Connected) (degC : ∀ x, C.degree x = 2)
-    (out : V) (hout : out ∉ Set.range e) (ports : Finset W)
-    (degreeInterior : ∀ v, v ∉ ports → A.degree v = 2)
-    (color : W → T) (colorAdj : ∀ ⦃u v⦄, A.Adj u v → color u = color v) (v : W) :
-    ∃ p ∈ ports, color p = color v ∧ A.degree p < 2 :=
-  color_has_open_port_aux A (degree_lt_two_of_closed C e A hA hC degC out hout)
-    ports degreeInterior color colorAdj v
 
 /-- The same property holds across a restriction when the ambient graph already has a
 low-degree vertex in every nonempty closed set. -/
@@ -3342,30 +3258,6 @@ theorem joint_contribution_of
   simp only [contribution_via_lookup d f at_piece absent]
   exact joint_contribution_sum f i l
 
-theorem single_piece_contribution_of
-    (d : Piece → PairPoint → ℕ) (f : (p : Piece) → PiecePoint p → ℕ)
-    (at_piece : ∀ p v, d p (pieceEmbed p v) = f p v)
-    (absent : ∀ p w, w ∉ Set.range (pieceEmbed p) → d p w = 0)
-    (p : Piece) (v : PiecePoint p) (h : ¬ pieceIsPort p v) :
-    ((List.finRange 10).map (fun q => d q (pieceEmbed p v))).sum = f p v := by
-  have only_p (q : Piece) (hne : q ≠ p) : d q (pieceEmbed p v) = 0 := by
-    apply absent
-    rintro ⟨w, hw⟩
-    obtain ⟨a, _, ha, _⟩ := piece_overlap hne.symm hw.symm
-    exact h (ha ▸ piecePort_isPort p a)
-  rw [List.sum_map_eq_nsmul_single p _ (fun q hne _ => only_p q hne)]
-  rw [List.count_eq_one_of_mem (List.nodup_finRange 10) (List.mem_finRange p),
-    one_nsmul, at_piece]
-
-private theorem piece_joint_port_check :
-    ∀ (i : Fin 7) (l : Fin 2) (p : Piece) (v : PiecePoint p),
-      pieceMap p v = jointVertex i l → pieceIsPort p v := by
-  decide +kernel
-
-theorem piece_joint_isPort (i : Fin 7) (l : Fin 2) (p : Piece) (v : PiecePoint p)
-    (h : pieceEmbed p v = jointVertex i l) : pieceIsPort p v :=
-  piece_joint_port_check i l p v h
-
 /-- Exactly one of the seven possible joining rungs can be incident at a fixed joint. -/
 theorem joint_positions_count (i : Fin 7) (f : PairVertex → Bool) :
     jointPositions.countP (fun x => (x == (jointVertex i 0).1) && f x) =
@@ -3512,41 +3404,8 @@ def projected (d : List ℕ) (tagArray : Array ℕ) (outer : List ℕ) : Option 
 def parallelTags (s t : Signature) : Array ℕ :=
   labels 4 (sameLabelEdges 0 s.2 ++ sameLabelEdges 0 t.2)
 
-def parallel (s t : Signature) : Option Signature :=
-  let d := (List.range 4).map fun i => s.1[i]! + t.1[i]!
-  if d.all (· ≤ 2) then projected d (parallelTags s t) [0,1,2,3] else none
-
-def serialTags (s t : Signature) (rung : Bool) : Array ℕ :=
-  labels 6 (sameLabelEdges 0 s.2 ++ sameLabelEdges 2 t.2 ++ if rung then [(2,3)] else [])
-
-def serial (s t : Signature) (rung : Bool) : Option Signature :=
-  let r := if rung then 1 else 0
-  if s.1[2]! + t.1[0]! + r = 2 ∧ s.1[3]! + t.1[1]! + r = 2 then
-    projected [s.1[0]!,s.1[1]!,t.1[2]!,t.1[3]!] (serialTags s t rung) [0,1,4,5]
-  else none
-
 def swapSides (s : Signature) : Signature :=
   normalized (s.1.drop 2 ++ s.1.take 2, s.2.drop 2 ++ s.2.take 2)
-
-def parallelStates : List Signature :=
-  (sideStates.flatMap fun s => sideStates.filterMap (parallel s)).eraseDups
-
-def mirroredStates : List Signature := parallelStates.map swapSides
-
-def advance (left right : List Signature) : List Signature :=
-  (left.flatMap fun s => right.flatMap fun t =>
-    [false,true].filterMap (serial s t)).eraseDups
-
-def firstTwoStates : List Signature := advance parallelStates mirroredStates
-def firstBlockStates : List Signature := advance firstTwoStates cycleStates
-def firstFourStates : List Signature := advance firstBlockStates parallelStates
-def firstFiveStates : List Signature := advance firstFourStates mirroredStates
-def allStates : List Signature := advance firstFiveStates cycleStates
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-theorem all_states_empty : allStates = [] := by
-  decide +kernel
 
 end PrismCounterexample.Gadget
 
@@ -3576,48 +3435,6 @@ def wholeTags (states : Fin 10 → Signature) (rungs : Fin 5 → Bool) : Array �
 
 @[simp] theorem wholeTags_size (states : Fin 10 → Signature) (rungs : Fin 5 → Bool) :
     (wholeTags states rungs).size = 14 := by simp [wholeTags]
-
-theorem principalTagEdge (states : Fin 10 → Signature) (rungs : Fin 5 → Bool)
-    (p : Fin 10) (i j : Fin 4) (h : (i : ℕ) < j.val)
-    (hc : (states p).2[i.val]! = (states p).2[j.val]!) :
-    ((portSlot p i).val, (portSlot p j).val) ∈ wholeTagEdges states rungs := by
-  apply List.mem_append.mpr
-  left
-  apply List.mem_flatMap.mpr
-  refine ⟨p, by simp, ?_⟩
-  apply List.mem_map.mpr
-  refine ⟨(i.val,j.val), ?_, ?_⟩
-  · simp only [sameLabelEdges, List.mem_flatMap, List.mem_range, List.mem_map, List.mem_filter,
-      Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq, Prod.mk.injEq, zero_add]
-    exact ⟨i.val,i.isLt,j.val,⟨j.isLt,h,hc⟩,rfl,rfl⟩
-  · simp [slotEdge, Nat.mod_eq_of_lt i.isLt, Nat.mod_eq_of_lt j.isLt]
-
-private theorem wholeEdgeBounds (states : Fin 10 → Signature) (rungs : Fin 5 → Bool)
-    (e : Edge) (he : e ∈ wholeTagEdges states rungs) : e.1 < 14 ∧ e.2 < 14 := by
-  rcases List.mem_append.mp he with he | he
-  · obtain ⟨p,_,hp⟩ := List.mem_flatMap.mp he
-    obtain ⟨q,_,rfl⟩ := List.mem_map.mp hp
-    exact ⟨(portSlot p _).isLt,(portSlot p _).isLt⟩
-  · obtain ⟨i,_,rfl⟩ := List.mem_map.mp he
-    exact ⟨(rungLeft i).isLt,(rungRight i).isLt⟩
-
-theorem wholeTags_port_eq (states : Fin 10 → Signature) (rungs : Fin 5 → Bool)
-    (p : Fin 10) (i j : Fin 4) (hc : (states p).2[i.val]! = (states p).2[j.val]!) :
-    (wholeTags states rungs)[(portSlot p i).val]! = (wholeTags states rungs)[(portSlot p j).val]! := by
-  rcases lt_trichotomy i.val j.val with hi | eq | hj
-  · exact labels_eq_of_mem 14 _ (wholeEdgeBounds states rungs) _
-      (principalTagEdge states rungs p i j hi hc)
-  · rw [Fin.ext eq]
-  · exact (labels_eq_of_mem 14 _ (wholeEdgeBounds states rungs) _
-      (principalTagEdge states rungs p j i hj hc.symm)).symm
-
-theorem wholeTags_rung_eq (states : Fin 10 → Signature) (rungs : Fin 5 → Bool)
-    (i : Fin 5) (h : rungs i = true) :
-    (wholeTags states rungs)[(rungLeft i).val]! = (wholeTags states rungs)[(rungRight i).val]! := by
-  apply labels_eq_of_mem 14 _ (wholeEdgeBounds states rungs) ((rungLeft i).val,(rungRight i).val)
-  apply List.mem_append.mpr
-  right
-  exact List.mem_map.mpr ⟨i, by simp [h], rfl⟩
 
 end PrismCounterexample.Gadget
 
@@ -3670,31 +3487,6 @@ theorem parallelTags_right (s t : Signature) (i j : Fin 4) (h : t.2[i.val]! = t.
     (parallelTags s t)[i.val]! = (parallelTags s t)[j.val]! := by
   simpa [parallelTags] using tags_identify 4 0 t.2 _
     (fun e he => List.mem_append.mpr (Or.inr he)) (parallelEdgeBounds s t) i j h
-
-private theorem serialEdgeBounds (s t : Signature) (rung : Bool) (e : Edge)
-    (h : e ∈ sameLabelEdges 0 s.2 ++ sameLabelEdges 2 t.2 ++ if rung then [(2,3)] else []) :
-    e.1 < 6 ∧ e.2 < 6 := by
-  rcases List.mem_append.mp h with h | h
-  · rcases List.mem_append.mp h with h | h
-    · exact sameLabelEdges_bounds 0 s.2 (by decide) _ h
-    · exact sameLabelEdges_bounds 2 t.2 (by decide) _ h
-  · cases rung <;> simp_all
-
-theorem serialTags_left (s t : Signature) (rung : Bool) (i j : Fin 4)
-    (h : s.2[i.val]! = s.2[j.val]!) :
-    (serialTags s t rung)[i.val]! = (serialTags s t rung)[j.val]! := by
-  simpa [serialTags] using tags_identify 6 0 s.2 _
-    (fun e he => by simp [he]) (serialEdgeBounds s t rung) i j h
-
-theorem serialTags_right (s t : Signature) (rung : Bool) (i j : Fin 4)
-    (h : t.2[i.val]! = t.2[j.val]!) :
-    (serialTags s t rung)[2+i.val]! = (serialTags s t rung)[2+j.val]! := by
-  exact tags_identify 6 2 t.2 _ (fun e he => by simp [he]) (serialEdgeBounds s t rung) i j h
-
-theorem serialTags_rung (s t : Signature) :
-    (serialTags s t true)[2]! = (serialTags s t true)[3]! := by
-  apply labels_eq_of_mem 6 _ (serialEdgeBounds s t true) (2,3)
-  simp
 
 /-- Normalization preserves the equality relation of any two in-range labels. -/
 theorem normalized_eq_iff (d cs : List ℕ) (i j : Fin cs.length) :
@@ -3795,22 +3587,6 @@ theorem glueColorFromTags {W I : Type*} (A : SimpleGraph W) (tags : Array ℕ)
     rcases edgeSource u v h with ⟨i,a,b,rfl,rfl,e⟩ | ⟨a,b,rfl,rfl,e⟩
     · exact sourceColor i a b e
     · rw [siteColor, siteColor, e], siteColor⟩
-
-/-- A projected state's normalized port list records the equality relation of its outer tags. -/
-theorem projected_outerTags_eq_iff (d : List ℕ) (tagArray : Array ℕ) (outer : List ℕ)
-    (i j : Fin outer.length) :
-    (normalized (d, outer.map fun o => tagArray[o]!)).2[i.val]! =
-      (normalized (d, outer.map fun o => tagArray[o]!)).2[j.val]! ↔
-      tagArray[outer[i.val]!]! = tagArray[outer[j.val]!]! := by
-  let tags := outer.map fun o => tagArray[o]!
-  have hi : i.val < tags.length := by simp [tags, i.isLt]
-  have hj : j.val < tags.length := by simp [tags, j.isLt]
-  change (normalized (d,tags)).2[i.val]! = (normalized (d,tags)).2[j.val]! ↔ _
-  rw [normalized_eq_iff d tags ⟨i.val,hi⟩ ⟨j.val,hj⟩]
-  change tags[i.val]! = tags[j.val]! ↔ _
-  rw [getElem!_pos tags i.val hi, getElem!_pos tags j.val hj,
-    getElem!_pos outer i.val i.isLt, getElem!_pos outer j.val j.isLt]
-  simp only [tags, List.getElem_map]
 
 end PrismCounterexample.Gadget
 
@@ -4027,10 +3803,6 @@ private theorem slot_value (p : Fin 10) (i : Fin 4) :
 private theorem range4_map_at (f : ℕ → ℕ) (i : Fin 4) :
     ((List.range 4).map f)[i.val]! = f i.val := by fin_cases i <;> rfl
 
-theorem rawParallel_degree_at (s t : Signature) (i : Fin 4) :
-    (rawParallel s t).1[i.val]! = s.1[i.val]! + t.1[i.val]! :=
-  range4_map_at (fun k => s.1[k]! + t.1[k]!) i
-
 private theorem rawParallel_label_eq_iff (s t : Signature) (i j : Fin 4) :
     (rawParallel s t).2[i.val]! = (rawParallel s t).2[j.val]! ↔
       (parallelTags s t)[i.val]! = (parallelTags s t)[j.val]! := by
@@ -4066,17 +3838,8 @@ private theorem rotate_at (cs : List ℕ) (h : cs.length = 4) (i : Fin 4) :
   | nil => fin_cases i <;> rfl
   | cons e cs => simp at h
 
-private theorem rawParallel_degs_len (s t : Signature) : (rawParallel s t).1.length = 4 := by
-  simp [rawParallel, normalized, rawParallelDegrees]
-
 private theorem rawParallel_labs_len (s t : Signature) : (rawParallel s t).2.length = 4 := by
   simp [rawParallel, normalized]
-
-theorem mirror_degree_at (s t : Signature) (i : Fin 4) :
-    (swapSides (rawParallel s t)).1[(i+2 : Fin 4).val]! = s.1[i.val]! + t.1[i.val]! := by
-  rw [show (swapSides (rawParallel s t)).1 =
-    ((rawParallel s t).1.drop 2 ++ (rawParallel s t).1.take 2) from rfl,
-    rotate_at _ (rawParallel_degs_len _ _), rawParallel_degree_at]
 
 private theorem mirror_label_eq (s t : Signature) (i j : Fin 4)
     (h : (rawParallel s t).2[i.val]! = (rawParallel s t).2[j.val]!) :
@@ -5095,9 +4858,6 @@ theorem raw_parallel_mem {s t : Signature} (hs : s ∈ sideStates) (ht : t ∈ s
   have h := List.all_eq_true.mp (List.all_eq_true.mp raw_parallel_check s hs) t ht
   simp only [if_pos hd] at h
   exact List.contains_iff_mem.mp h
-
-theorem raw_mirror_mem {s : Signature} (hs : s ∈ rawStates) : swapSides s ∈ mirroredRawStates :=
-  List.mem_map.mpr ⟨s,hs,rfl⟩
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 0 in

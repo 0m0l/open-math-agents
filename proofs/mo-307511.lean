@@ -6,7 +6,7 @@ open OMA.S_mo_307511
 private lemma hder (t : ℝ) : HasDerivAt (fun s : ℝ => (equator s : ℂ)) ((equator t : ℂ) * Complex.I) t := by
   change HasDerivAt (fun s : ℝ => Complex.exp ((s : ℂ) * Complex.I)) (Complex.exp ((t : ℂ) * Complex.I) * Complex.I) t
   have h := ((Complex.ofRealCLM.hasDerivAt (x := t)).mul_const Complex.I).cexp
-  simp only [Complex.ofRealCLM_apply, Complex.ofReal_one, one_mul] at h
+  simp at h
   exact h
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_307511.main) := by

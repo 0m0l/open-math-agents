@@ -1,33 +1,38 @@
 import OMAReductions.R_oeis_a075248_R1_H2_R1
 
-theorem OMA.solution : OMA.R_oeis_a075248_R1_H2_R1.H1 := by
-  intro n d u v hn hd hfive hu hv huv
-  let x := (n + d) / 5
-  have hx : 5 * x = n + d := by
-    rw [mul_comm]
-    exact Nat.div_mul_cancel hfive
-  have hxpos : 0 < x := by omega
-  obtain ⟨U, hU⟩ := hu
-  obtain ⟨V, hV⟩ := hv
-  change n * x = u * U at hU
-  change n * x = v * V at hV
-  have huU : 0 < u * U := hU ▸ Nat.mul_pos hn hxpos
-  have hvV : 0 < v * V := hV ▸ Nat.mul_pos hn hxpos
-  have hu0 : 0 < u := Nat.pos_of_ne_zero (fun h => by simp [h] at huU)
-  have hU0 : 0 < U := Nat.pos_of_ne_zero (fun h => by simp [h] at huU)
-  have hV0 : 0 < V := Nat.pos_of_ne_zero (fun h => by simp [h] at hvV)
-  obtain ⟨t, ht⟩ := huv
-  have ht0 : 0 < t := Nat.pos_of_ne_zero (fun h => by simp [h] at ht; omega)
-  have hcombine : d * t * U * V = (n * x) * V + (n * x) * U := calc
-    _ = (u + v) * U * V := by rw [← ht]
-    _ = (u * U) * V + (v * V) * U := by ring
-    _ = _ := by rw [← hU, ← hV]
-  have hbalance : d * (U * t) * (V * t) = n * x * (U * t + V * t) := calc
-    _ = (d * t * U * V) * t := by ring
-    _ = ((n * x) * V + (n * x) * U) * t := by rw [hcombine]
-    _ = _ := by ring
-  refine ⟨x, U * t, V * t, hxpos, Nat.mul_pos hU0 ht0, Nat.mul_pos hV0 ht0, ?_⟩
-  calc
-    5 * x * (U * t) * (V * t) =
-        n * (U * t) * (V * t) + d * (U * t) * (V * t) := by rw [hx]; ring
-    _ = n * (x * (U * t) + (U * t) * (V * t) + (V * t) * x) := by rw [hbalance]; ring
+namespace OMA.F1A075248
+
+theorem H1_holds : OMA.R_oeis_a075248_R1_H2_R1.H1 := by
+  intro n d u v hn hd h5 hu hv hdk
+  obtain ⟨m, hm⟩ := h5
+  have hm5 : (n + d) / 5 = m := by omega
+  rw [hm5] at hu hv
+  have hmpos : 0 < m := by omega
+  have hN : 0 < n * m := Nat.mul_pos hn hmpos
+  obtain ⟨a, ha⟩ := hu
+  obtain ⟨b, hb⟩ := hv
+  obtain ⟨k, hk⟩ := hdk
+  have hapos : 0 < a := by
+    rcases Nat.eq_zero_or_pos a with h | h
+    · rw [h, mul_zero] at ha; omega
+    · exact h
+  have hbpos : 0 < b := by
+    rcases Nat.eq_zero_or_pos b with h | h
+    · rw [h, mul_zero] at hb; omega
+    · exact h
+  have hupos : 0 < u := by
+    rcases Nat.eq_zero_or_pos u with h | h
+    · rw [h, zero_mul] at ha; omega
+    · exact h
+  have hkpos : 0 < k := by
+    rcases Nat.eq_zero_or_pos k with h | h
+    · rw [h, mul_zero] at hk; omega
+    · exact h
+  refine ⟨m, a * k, b * k, hmpos, Nat.mul_pos hapos hkpos, Nat.mul_pos hbpos hkpos, ?_⟩
+  zify at hm ha hb hk ⊢
+  linear_combination (-(↑a * ↑b * ↑k ^ 2 : ℤ)) * hm + (-(↑a * ↑b * ↑k : ℤ)) * hk +
+    (-(↑k * ↑a : ℤ)) * hb + (-(↑k * ↑b : ℤ)) * ha
+
+end OMA.F1A075248
+
+theorem OMA.solution : OMA.R_oeis_a075248_R1_H2_R1.H1 := OMA.F1A075248.H1_holds

@@ -1,11 +1,10 @@
 import OMAStatements.S_mo_302996
 import Mathlib
 open OMA.S_mo_302996
-private def M (y x : Bool) := y = false ∧ x = true
-private def T (i : Ordinal) (x : Bool) := (i = 1 ∧ x = false) ∨ 2 ≤ i
-private lemma inds {i : Ordinal} (h : i < 3) : i = 0 ∨ i = 1 ∨ i = 2 := by
-  have ho : i < Ordinal.omega0 := h.trans (Ordinal.natCast_lt_omega0 3)
-  obtain ⟨n, rfl⟩ := Ordinal.lt_omega0.mp ho
+def M (y x) := y = false ∧ x = true
+def T (i : Ordinal) (x) := (i = 1 ∧ x = false) ∨ 2 ≤ i
+lemma inds {i : Ordinal} (h : i < 3) : i = 0 ∨ i = 1 ∨ i = 2 := by
+  obtain ⟨n, rfl⟩ := Ordinal.lt_omega0.mp (h.trans (Ordinal.natCast_lt_omega0 3))
   have hn : n < 3 := by exact_mod_cast h
   interval_cases n <;> norm_num
  theorem OMA.solution : type_of% @OMA.S_mo_302996.main := by
@@ -25,15 +24,14 @@ private lemma inds {i : Ordinal} (h : i < 3) : i = 0 ∨ i = 1 ∨ i = 2 := by
     have r2 : t 2 r := by norm_num at hr; exact hr
     have ru := (U r).2 ⟨r2,rfl⟩
     have r1 := (H.member 1 h2 u r ru).1 u2
-    have rr : m r r ↔ t 1 r ∧ ¬ m r r := R r
+    have rr := R r
     tauto
   · intro h
     refine ⟨Bool, inferInstance, M, T, ?_⟩
     constructor
     · intro x y H; cases x <;> cases y <;> specialize H false <;> simp_all [M]
     · intro i hi p e
-      have hi' := inds (lt_of_le_of_lt (le_self_add) (lt_of_lt_of_le hi h))
-      rcases hi' with rfl|rfl|rfl
+      rcases inds (lt_of_le_of_lt le_self_add (lt_of_lt_of_le hi h)) with rfl|rfl|rfl
       · exact ⟨false, by norm_num [T], by intro y; norm_num [M,T]⟩
       · by_cases hp : val M T p (fun n => Nat.casesOn n false e)
         · refine ⟨true, by norm_num [T], ?_⟩; intro y; cases y <;> simp_all [M,T] <;> norm_num at *
@@ -43,5 +41,7 @@ private lemma inds {i : Ordinal} (h : i < 3) : i = 0 ∨ i = 1 ∨ i = 2 := by
       obtain ⟨rfl,rfl⟩ := hm
       rcases inds (lt_of_le_of_lt le_self_add (lt_of_lt_of_le hi h)) with rfl|rfl|rfl <;> norm_num [T] at *
     · intro i j ij hj x hx
-      rcases inds (ij.trans_le (hj.trans_le h).le) with rfl|rfl|rfl <;> rcases inds (hj.trans_le h) with rfl|rfl|rfl <;> norm_num [T] at *
+      have hj3 := hj.trans_le h
+      rcases inds (ij.trans_le hj3.le) with rfl|rfl|rfl <;> rcases inds hj3 with rfl|rfl|rfl <;> norm_num [T] at *
     · intro _ x hx; norm_num [T] at hx
+

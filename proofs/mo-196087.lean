@@ -1,74 +1,98 @@
 import OMAStatements.S_mo_196087
 import Mathlib
 
-theorem OMA.mo196087.summ (x : ℝ) (hx : |x| < 1) : Summable (fun i : ℕ => x ^ (2 ^ i)) := by
-  refine Summable.of_norm_bounded (summable_geometric_of_lt_one (abs_nonneg x) hx) (fun i => ?_)
-  rw [Real.norm_eq_abs, abs_pow]
-  exact pow_le_pow_of_le_one (abs_nonneg x) hx.le (Nat.lt_two_pow_self).le
+namespace OMA.P_mo_196087
 
-theorem OMA.mo196087.inj : Function.Injective (fun p : ℕ × ℕ => (2 * p.1 + 1) * 2 ^ p.2) := by
-  have key : ∀ m i m' k : ℕ, (2 * m + 1) * 2 ^ i = (2 * m' + 1) * 2 ^ (i + k) → k = 0 ∧ m = m' := by
-    intro m i m' k h
-    have h' : 2 ^ i * (2 * m + 1) = 2 ^ i * ((2 * m' + 1) * 2 ^ k) := by
-      calc 2 ^ i * (2 * m + 1) = (2 * m + 1) * 2 ^ i := by ring
-        _ = (2 * m' + 1) * 2 ^ (i + k) := h
-        _ = _ := by rw [pow_add]; ring
-    have h2 := Nat.eq_of_mul_eq_mul_left (pow_pos two_pos i) h'
-    rcases Nat.eq_zero_or_pos k with hk | hk
-    · subst hk; simp at h2; omega
-    · exfalso
-      have he : Even ((2 * m' + 1) * 2 ^ k) := (Nat.even_pow.mpr ⟨even_two, hk.ne'⟩).mul_left _
-      rw [← h2] at he
-      exact (Nat.not_even_iff_odd.mpr ⟨m, rfl⟩) he
-  rintro ⟨m, i⟩ ⟨m', i'⟩ h
-  simp only at h
-  rcases le_total i i' with hii | hii
-  · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hii
-    obtain ⟨hk, hm⟩ := key m i m' k h
-    subst hk hm; rfl
-  · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hii
-    obtain ⟨hk, hm⟩ := key m' i' m k h.symm
-    subst hk hm; rfl
+theorem inj_aux : ∀ (i j a b : ℕ), (2 * a + 1) * 2 ^ i = (2 * b + 1) * 2 ^ j → a = b ∧ i = j := by
+  intro i
+  induction i with
+  | zero =>
+    intro j a b h
+    cases j with
+    | zero => simp at h; omega
+    | succ k =>
+      have : (2 * b + 1) * 2 ^ (k + 1) = 2 * ((2 * b + 1) * 2 ^ k) := by ring
+      rw [this] at h
+      simp at h
+      omega
+  | succ k ih =>
+    intro j a b h
+    cases j with
+    | zero =>
+      have : (2 * a + 1) * 2 ^ (k + 1) = 2 * ((2 * a + 1) * 2 ^ k) := by ring
+      rw [this] at h
+      simp at h
+      omega
+    | succ l =>
+      have e1 : (2 * a + 1) * 2 ^ (k + 1) = 2 * ((2 * a + 1) * 2 ^ k) := by ring
+      have e2 : (2 * b + 1) * 2 ^ (l + 1) = 2 * ((2 * b + 1) * 2 ^ l) := by ring
+      rw [e1, e2] at h
+      have h' := ih l a b (by omega)
+      omega
+
+def phi (p : ℕ × ℕ) : ℕ := (2 * p.1 + 1) * 2 ^ p.2 - 1
+
+theorem phi_pos (p : ℕ × ℕ) : 1 ≤ (2 * p.1 + 1) * 2 ^ p.2 :=
+  Nat.one_le_iff_ne_zero.mpr (by positivity)
+
+theorem phi_bij : Function.Bijective phi := by
+  constructor
+  · rintro ⟨a, i⟩ ⟨b, j⟩ h
+    unfold phi at h
+    have h1 := phi_pos (a, i)
+    have h2 := phi_pos (b, j)
+    simp only at h h1 h2
+    have := inj_aux i j a b (by omega)
+    rw [this.1, this.2]
+  · intro n
+    obtain ⟨k, m, hm, hn⟩ := Nat.exists_eq_two_pow_mul_odd (n := n + 1) (by omega)
+    obtain ⟨a, rfl⟩ := hm
+    refine ⟨(a, k), ?_⟩
+    unfold phi
+    simp only
+    rw [mul_comm]
+    omega
+
+end OMA.P_mo_196087
 
 theorem OMA.solution : type_of% @OMA.S_mo_196087.main := by
   intro x hx
-  have hs := OMA.mo196087.summ x hx
-  refine ⟨hs, ?_, ?_⟩
-  · rw [hs.tsum_eq_zero_add]
-    simp only [pow_zero, pow_one]
+  have hF : Summable (fun i : ℕ => x ^ (2 ^ i)) := by
+    refine Summable.of_norm_bounded (summable_geometric_of_lt_one (abs_nonneg x) hx) ?_
+    intro i
+    rw [Real.norm_eq_abs, abs_pow]
+    exact pow_le_pow_of_le_one (abs_nonneg x) hx.le (Nat.lt_two_pow_self).le
+  refine ⟨hF, ?_, ?_⟩
+  · rw [hF.tsum_eq_zero_add]
     have : ∀ i : ℕ, (x ^ 2) ^ (2 ^ i) = x ^ (2 ^ (i + 1)) := by
-      intro i; rw [← pow_mul, pow_succ, mul_comm]
-    simp only [this]
-    ring
-  · -- the double series is a reindexing of `∑_{n ≥ 1} x^n`
-    set f : ℕ → ℝ := fun n => if n = 0 then 0 else x ^ n with hf
-    have hgeo : HasSum (fun n : ℕ => x ^ n) (1 - x)⁻¹ := hasSum_geometric_of_abs_lt_one hx
-    have hfs : HasSum f (x / (1 - x)) := by
-      have h1 : HasSum (fun n : ℕ => x ^ (n + 1)) (x / (1 - x)) := by
-        have := hgeo.mul_left x
-        simp only [← pow_succ'] at this
-        rwa [div_eq_mul_inv]
-      rw [← hasSum_nat_add_iff' 1]
-      simpa [hf] using h1
-    set φ : ℕ × ℕ → ℕ := fun p => (2 * p.1 + 1) * 2 ^ p.2 with hφ
-    have hrange : ∀ n, n ∉ Set.range φ → f n = 0 := by
-      intro n hn
-      rcases Nat.eq_zero_or_pos n with h0 | hpos
-      · simp [hf, h0]
-      · exfalso
-        obtain ⟨k, m, ⟨j, rfl⟩, hnk⟩ := Nat.exists_eq_two_pow_mul_odd hpos.ne'
-        exact hn ⟨(j, k), by simp only [hφ]; rw [hnk]; ring⟩
-    have hg : HasSum (f ∘ φ) (x / (1 - x)) := (OMA.mo196087.inj.hasSum_iff hrange).mpr hfs
-    have hg' : HasSum (fun p : ℕ × ℕ => x ^ ((2 * p.1 + 1) * 2 ^ p.2)) (x / (1 - x)) := by
-      refine hg.congr_fun (fun p => ?_)
-      simp only [Function.comp, hf, hφ]
-      rw [if_neg (by positivity)]
-    have hin : ∀ m : ℕ, HasSum (fun i : ℕ => x ^ ((2 * m + 1) * 2 ^ i))
-        (∑' i : ℕ, (x ^ (2 * m + 1)) ^ (2 ^ i)) := by
-      intro m
-      have hy : |x ^ (2 * m + 1)| < 1 := by
-        rw [abs_pow]; exact pow_lt_one₀ (abs_nonneg x) hx (by omega)
-      have := (OMA.mo196087.summ _ hy).hasSum
-      simpa only [← pow_mul] using this
-    have htot := hg'.prod_fiberwise hin
-    exact ⟨htot.summable, htot.tsum_eq⟩
+      intro i
+      rw [← pow_mul, pow_succ, mul_comm]
+    rw [tsum_congr this]
+    simp
+  · set f : ℕ → ℝ := fun n => x ^ (n + 1) with hfdef
+    have hf : Summable f := by
+      have := (summable_geometric_of_abs_lt_one hx).mul_left x
+      refine this.congr ?_
+      intro n
+      simp [hfdef, pow_succ, mul_comm]
+    have hfs : ∑' n, f n = x / (1 - x) := by
+      have : ∀ n, f n = x * x ^ n := by intro n; simp [hfdef, pow_succ, mul_comm]
+      rw [tsum_congr this, tsum_mul_left, tsum_geometric_of_abs_lt_one hx, div_eq_mul_inv]
+    set e : ℕ × ℕ ≃ ℕ := Equiv.ofBijective _ OMA.P_mo_196087.phi_bij with hedef
+    set G : ℕ × ℕ → ℝ := fun p => (x ^ (2 * p.1 + 1)) ^ (2 ^ p.2) with hGdef
+    have hGe : G = fun p => f (e p) := by
+      funext p
+      simp only [hGdef, hfdef, hedef, Equiv.ofBijective_apply, OMA.P_mo_196087.phi]
+      rw [← pow_mul]
+      congr 1
+      have := OMA.P_mo_196087.phi_pos p
+      omega
+    have hG : Summable G := by
+      rw [hGe]
+      exact (e.summable_iff (f := f)).mpr hf
+    refine ⟨hG.prod, ?_⟩
+    have h1 := hG.tsum_prod
+    have h2 : ∑' p, G p = ∑' n, f n := by
+      rw [hGe]
+      exact e.tsum_eq f
+    rw [← hfs, ← h2, h1]

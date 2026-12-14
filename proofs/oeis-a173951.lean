@@ -1,8 +1,6 @@
 import OMAStatements.S_oeis_a173951
 import Mathlib
 
-namespace OMA.S_oeis_a173951.Sol
-
 open OMA.S_oeis_a173951
 
 lemma b_eq (n : ℕ) : b n + 4 = 4 * 9 ^ n := by
@@ -63,7 +61,7 @@ lemma rev_val (m : ℕ) : Nat.ofDigits 3 (L m).reverse = 2 * b (m + 1) := by
   rw [h5]
   nlinarith
 
-theorem sol : ∀ n : ℕ, 1 ≤ n → b n ∈ A173951 := by
+theorem OMA.solution : type_of% @OMA.S_oeis_a173951.main := by
   intro n hn
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
   refine ⟨?_, ?_⟩
@@ -73,7 +71,3 @@ theorem sol : ∀ n : ℕ, 1 ≤ n → b n ∈ A173951 := by
       omega
     omega
   · rw [digits_b, rev_val]
-
-end OMA.S_oeis_a173951.Sol
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a173951.main := OMA.S_oeis_a173951.Sol.sol

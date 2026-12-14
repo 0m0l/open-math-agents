@@ -1,148 +1,93 @@
 import OMAStatements.S_mo_300048
-import Mathlib
 
-namespace OMA.P300048
+open OMA.S_mo_300048 (Space)
 
-open OMA.S_mo_300048
+private theorem vertex_le {V : Type} {p : V → Space} {s : Finset V}
+    {l : Space →ₗ[ℝ] ℝ} {b : ℝ} (heq : ∀ k ∈ s, l (p k) = b)
+    (hlt : ∀ k ∉ s, l (p k) < b) (k : V) : l (p k) ≤ b := by
+  by_cases hk : k ∈ s
+  · exact (heq k hk).le
+  · exact (hlt k hk).le
 
-theorem hull_le {V : Type} (p : V → Space) (S : Set Space) (l : Space →ₗ[ℝ] ℝ) (b : ℝ)
-    (h : ∀ x ∈ S, l x ≤ b) : ∀ x ∈ convexHull ℝ S, l x ≤ b := by
-  intro x hx
-  have hc : Convex ℝ {y : Space | l y ≤ b} := convex_halfSpace_le l.isLinear b
-  exact convexHull_min h hc hx
+private theorem hull_le {V : Type} {p : V → Space} {l : Space →ₗ[ℝ] ℝ} {b : ℝ}
+    (h : ∀ k, l (p k) ≤ b) {x : Space} (hx : x ∈ convexHull ℝ (Set.range p)) :
+    l x ≤ b :=
+  convexHull_min (by rintro _ ⟨k, rfl⟩; exact h k) (convex_halfSpace_le l.isLinear b) hx
 
-theorem hull_ge {V : Type} (p : V → Space) (S : Set Space) (l : Space →ₗ[ℝ] ℝ) (b : ℝ)
-    (h : ∀ x ∈ S, b ≤ l x) : ∀ x ∈ convexHull ℝ S, b ≤ l x := by
-  intro x hx
-  have hc : Convex ℝ {y : Space | b ≤ l y} := convex_halfSpace_ge l.isLinear b
-  exact convexHull_min h hc hx
-
-theorem interior_lt {V : Type} (p : V → Space) (o : Space)
-    (ho : o ∈ interior (convexHull ℝ (Set.range p))) (l : Space →ₗ[ℝ] ℝ) (b : ℝ) (hl : l ≠ 0)
-    (hle : ∀ k, l (p k) ≤ b) : l o < b := by
-  have hall : ∀ x ∈ convexHull ℝ (Set.range p), l x ≤ b :=
-    hull_le p _ l b (by rintro _ ⟨k, rfl⟩; exact hle k)
-  obtain ⟨v0, hv0⟩ : ∃ v, l v ≠ 0 := by
-    by_contra hc
-    push Not at hc
-    exact hl (LinearMap.ext hc)
-  obtain ⟨v, hv⟩ : ∃ v, 0 < l v := by
-    rcases lt_or_gt_of_ne hv0 with h | h
-    · exact ⟨-v0, by rw [map_neg]; linarith⟩
-    · exact ⟨v0, h⟩
-  obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.1 (mem_interior_iff_mem_nhds.1 ho)
-  have hv1 : 0 < ‖v‖ + 1 := by positivity
-  set c : ℝ := ε / 2 / (‖v‖ + 1) with hc
-  have hc0 : 0 < c := by positivity
-  set w : Space := c • v with hw
-  have hwn : ‖w‖ < ε := by
-    rw [hw, norm_smul, Real.norm_of_nonneg hc0.le, hc, div_mul_eq_mul_div, div_lt_iff₀ hv1]
-    nlinarith [norm_nonneg v]
-  have hmem : o + w ∈ convexHull ℝ (Set.range p) := by
-    apply hball
-    rw [Metric.mem_ball, dist_eq_norm, add_sub_cancel_left]
-    exact hwn
-  have h1 := hall _ hmem
-  have hlw : 0 < l w := by
-    rw [hw, map_smul, smul_eq_mul]
-    exact mul_pos hc0 hv
-  have h2 := hall o (interior_subset ho)
-  rw [map_add] at h1
-  by_contra hcon
-  push Not at hcon
-  linarith
-
-end OMA.P300048
-
-open OMA.S_mo_300048 OMA.P300048 in
 theorem OMA.solution : type_of% @OMA.S_mo_300048.main := by
-  intro V _ _ p hp F hvert hF hsecond o ho hplane hcones i j
+  intro V _ _ p _ F _ _ hsecond o ho hplane hcones i j
   constructor
-  · rintro ⟨hij, s, hs, hi, hj⟩
-    obtain ⟨u, hu, hsu⟩ := hsecond s hs i hi j hj hij
-    obtain ⟨l1, b1, ho1, hs1, hn1⟩ := hplane s hs
-    obtain ⟨l2, b2, ho2, hs2, hn2⟩ := hplane u hu
-    have hiu : i ∈ u := by
-      have : i ∈ s ∩ u := by rw [hsu]; simp
-      exact (Finset.mem_inter.1 this).2
-    have hju : j ∈ u := by
-      have : j ∈ s ∩ u := by rw [hsu]; simp
-      exact (Finset.mem_inter.1 this).2
-    refine ⟨hij, l1 + l2, b1 + b2, ?_, ?_, ?_, ?_⟩
-    · intro h0
-      have e1 : (l1 + l2) (p i) = b1 + b2 := by
-        rw [LinearMap.add_apply, hs1 i hi, hs2 i hiu]
-      have e2 : (l1 + l2) o = l1 o + l2 o := LinearMap.add_apply _ _ _
-      rw [h0] at e1 e2
-      simp at e1 e2
-      linarith
-    · rw [LinearMap.add_apply, hs1 i hi, hs2 i hiu]
-    · rw [LinearMap.add_apply, hs1 j hj, hs2 j hju]
+  · rintro ⟨hij, s, hs, his, hjs⟩
+    obtain ⟨u, hu, hsu⟩ := hsecond s hs i his j hjs hij
+    have mem_both (k : V) : k ∈ s ∧ k ∈ u ↔ k = i ∨ k = j := by
+      simpa only [Finset.mem_inter, Finset.mem_insert, Finset.mem_singleton] using
+        Finset.ext_iff.mp hsu k
+    obtain ⟨l, a, hlo, hls, hlt⟩ := hplane s hs
+    obtain ⟨m, b, hmo, hmu, hmt⟩ := hplane u hu
+    have sum_i : (l + m) (p i) = a + b := by
+      rw [LinearMap.add_apply, hls i his, hmu i ((mem_both i).mpr (Or.inl rfl)).2]
+    have sum_j : (l + m) (p j) = a + b := by
+      rw [LinearMap.add_apply, hls j hjs, hmu j ((mem_both j).mpr (Or.inr rfl)).2]
+    refine ⟨hij, l + m, a + b, ?_, sum_i, sum_j, ?_⟩
+    · intro hzero
+      have sum_o : (l + m) o < a + b := add_lt_add hlo hmo
+      simp only [hzero, LinearMap.zero_apply] at sum_o sum_i
+      exact sum_o.ne sum_i
     · intro k hki hkj
       rw [LinearMap.add_apply]
-      have hk : k ∉ s ∩ u := by rw [hsu]; simp [hki, hkj]
-      have le1 : l1 (p k) ≤ b1 := by
-        by_cases h : k ∈ s
-        · exact (hs1 k h).le
-        · exact (hn1 k h).le
-      have le2 : l2 (p k) ≤ b2 := by
-        by_cases h : k ∈ u
-        · exact (hs2 k h).le
-        · exact (hn2 k h).le
-      by_cases h : k ∈ s
-      · have h' : k ∉ u := fun h' => hk (Finset.mem_inter.2 ⟨h, h'⟩)
-        have := hn2 k h'
-        linarith
-      · have := hn1 k h
-        linarith
-  · rintro ⟨hij, l, b, hl0, hli, hlj, hlk⟩
-    refine ⟨hij, ?_⟩
-    have hle : ∀ k, l (p k) ≤ b := by
-      intro k
-      by_cases hk1 : k = i
-      · rw [hk1, hli]
-      by_cases hk2 : k = j
-      · rw [hk2, hlj]
-      exact (hlk k hk1 hk2).le
-    have hlo := interior_lt p o ho l b hl0 hle
-    set m : Space := (1/2 : ℝ) • (p i + p j) with hm
-    have hlm : l m = b := by
-      rw [hm, map_smul, map_add, hli, hlj, smul_eq_mul]; ring
-    have hd : m - o ≠ 0 := by
-      intro h
-      have : l (m - o) = 0 := by rw [h, map_zero]
-      rw [map_sub, hlm] at this
+      by_cases hks : k ∈ s
+      · have hku : k ∉ u := fun hku => ((mem_both k).mp ⟨hks, hku⟩).elim hki hkj
+        exact add_lt_add_of_le_of_lt (hls k hks).le (hmt k hku)
+      · exact add_lt_add_of_lt_of_le (hlt k hks) (vertex_le hmu hmt k)
+  · rintro ⟨hij, l, a, hl, hli, hlj, hlt⟩
+    have hle (k : V) : l (p k) ≤ a := by
+      by_cases hki : k = i
+      · simpa only [hki] using hli.le
+      by_cases hkj : k = j
+      · simpa only [hkj] using hlj.le
+      · exact (hlt k hki hkj).le
+    have hlo : l o < a := by
+      have hopen : IsOpen (l '' interior (convexHull ℝ (Set.range p))) :=
+        l.isOpenMap_of_finiteDimensional (LinearMap.surjective hl) _ isOpen_interior
+      have hsub : l '' interior (convexHull ℝ (Set.range p)) ⊆ Set.Iic a := by
+        rintro _ ⟨x, hx, rfl⟩
+        exact hull_le hle (interior_subset hx)
+      have hmem : l o ∈ interior (Set.Iic a) :=
+        interior_maximal hsub hopen ⟨o, ho, rfl⟩
+      simpa only [interior_Iic, Set.mem_Iio] using hmem
+    let mid := midpoint ℝ (p i) (p j)
+    have map_mid (f : Space →ₗ[ℝ] ℝ) : f mid + f mid = f (p i) + f (p j) := by
+      simpa only [map_add] using congrArg f (midpoint_add_self (R := ℝ) (p i) (p j))
+    have hlmid : l mid = a := by linarith [map_mid l]
+    have hdir : mid - o ≠ 0 := by
+      intro heq
+      have h := congrArg l (sub_eq_zero.mp heq)
       linarith
-    obtain ⟨s, hs, t, ht, hq⟩ := hcones (m - o) hd
-    obtain ⟨ls, bs, hos, hss, hns⟩ := hplane s hs
-    have hqs : ls (o + t • (m - o)) = bs := by
-      apply le_antisymm
-      · exact hull_le p _ ls bs (by rintro _ ⟨k, hk, rfl⟩; exact (hss k hk).le) _ hq
-      · exact hull_ge p _ ls bs (by rintro _ ⟨k, hk, rfl⟩; exact (hss k hk).ge) _ hq
-    have hsub : convexHull ℝ (p '' (↑s : Set V)) ⊆ convexHull ℝ (Set.range p) :=
-      convexHull_mono (by rintro _ ⟨k, _, rfl⟩; exact ⟨k, rfl⟩)
-    have hlq : l (o + t • (m - o)) ≤ b :=
-      hull_le p _ l b (by rintro _ ⟨k, rfl⟩; exact hle k) _ (hsub hq)
-    rw [map_add, map_smul, map_sub, hlm, smul_eq_mul] at hlq
-    have ht1 : t ≤ 1 := by nlinarith
-    have hlsle : ∀ k, ls (p k) ≤ bs := by
-      intro k
-      by_cases hk : k ∈ s
-      · exact (hss k hk).le
-      · exact (hns k hk).le
-    have hlsm : ls m ≤ bs := by
-      rw [hm, map_smul, map_add, smul_eq_mul]
-      have := hlsle i; have := hlsle j
+    obtain ⟨s, hs, t, ht, hx⟩ := hcones (mid - o) hdir
+    obtain ⟨m, b, hmo, hms, hmt⟩ := hplane s hs
+    have hlx : l (o + t • (mid - o)) ≤ a :=
+      hull_le hle (convexHull_mono (Set.image_subset_range p _) hx)
+    have hmx : m (o + t • (mid - o)) = b :=
+      convexHull_min (by rintro _ ⟨k, hk, rfl⟩; exact hms k hk)
+        (convex_hyperplane m.isLinear b) hx
+    have hmi := vertex_le hms hmt i
+    have hmj := vertex_le hms hmt j
+    have hmmid : m mid ≤ b := by linarith [map_mid m]
+    -- The edge and triangle supporting planes give opposite bounds on the ray parameter.
+    simp only [map_add, map_smul, map_sub, smul_eq_mul] at hlx hmx
+    rw [hlmid] at hlx
+    have hupper : t * (a - l o) ≤ 1 * (a - l o) := by linarith
+    have hlower : 1 * (b - m o) ≤ t * (b - m o) := by
+      have h := mul_le_mul_of_nonneg_left (sub_le_sub_right hmmid (m o)) ht.le
       linarith
-    rw [map_add, map_smul, map_sub, smul_eq_mul] at hqs
-    have hlsm' : ls m = bs := by
-      apply le_antisymm hlsm
-      nlinarith
-    have hsum : ls (p i) + ls (p j) = 2 * bs := by
-      rw [hm, map_smul, map_add, smul_eq_mul] at hlsm'
-      linarith
-    have hi : ls (p i) = bs := by have := hlsle i; have := hlsle j; linarith
-    have hj : ls (p j) = bs := by have := hlsle i; have := hlsle j; linarith
-    refine ⟨s, hs, ?_, ?_⟩
-    · by_contra h; have := hns i h; linarith
-    · by_contra h; have := hns j h; linarith
+    have ht_eq : t = 1 := le_antisymm
+      ((mul_le_mul_iff_left₀ (sub_pos.mpr hlo)).mp hupper)
+      ((mul_le_mul_iff_left₀ (sub_pos.mpr hmo)).mp hlower)
+    rw [ht_eq] at hmx
+    have hmi_eq : m (p i) = b := by linarith [map_mid m]
+    have hmj_eq : m (p j) = b := by linarith [map_mid m]
+    refine ⟨hij, s, hs, ?_, ?_⟩
+    · by_contra hi
+      exact (hmt i hi).ne hmi_eq
+    · by_contra hj
+      exact (hmt j hj).ne hmj_eq

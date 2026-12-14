@@ -12,21 +12,9 @@ theorem OMA.M31767.bij_of {α : Type} [Fintype α] [DecidableEq α] (p : α → 
     (hI : (Finset.univ.filter p).image f = Finset.Icc 1 c)
     (hC : (Finset.univ.filter p).card = c) :
     Set.BijOn f {x | p x} (Set.Icc 1 c) := by
-  have hinj : Set.InjOn f ↑(Finset.univ.filter p) := by
-    rw [← Finset.card_image_iff, hI, Nat.card_Icc, hC]
-    simp
-  refine ⟨?_, ?_, ?_⟩
-  · intro x hx
-    have : f x ∈ (Finset.univ.filter p).image f :=
-      Finset.mem_image_of_mem f (by simpa using hx)
-    rw [hI] at this
-    simpa using this
-  · intro x hx y hy hxy
-    exact hinj (by simpa using hx) (by simpa using hy) hxy
-  · intro y hy
-    have : y ∈ (Finset.univ.filter p).image f := by rw [hI]; simpa using hy
-    obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp this
-    exact ⟨x, by simpa using hx, rfl⟩
+  have := (Finset.card_image_iff.1 (by rw [hI, Nat.card_Icc, hC]; simp)).bijOn_image
+  rw [← Finset.coe_image, hI] at this
+  simpa using this
 
 theorem OMA.solution : type_of% @OMA.S_mo_31767.main := by
   intro n hn k hk

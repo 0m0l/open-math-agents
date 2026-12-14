@@ -1,416 +1,336 @@
 import OMAReductions.R_SumnerUniversalTournamentConjecture_sumner_conjecture_R5
 
+-- Step SumnerUniversalTournamentConjecture.sumner_conjecture.R5.H1: hypothesis H1 of reduction SumnerUniversalTournamentConjecture.sumner_conjecture.R5
+-- Credit: @longvvy
+
 /-!
-# Existence of local median orders in finite tournaments
+# Local median orders of finite tournaments (Havet–Thomassé, property (M2))
 
-Proves `OMA.R_SumnerUniversalTournamentConjecture_sumner_conjecture_R5.H1` (Havet–Thomassé 2000,
-property (M2)): every finite nonempty tournament admits an ordering `σ` of its vertices in which
-for all `i < j < |V|`, `σ i` beats at least half of `σ ((i, j])` and is beaten by at least half
-of `σ ([i, j))` at the right endpoint `σ j`.
+Every finite nonempty tournament `G` on `n` vertices admits a vertex ordering
+`σ 0, σ 1, …, σ (n - 1)` such that for every `0 ≤ i < j < n`:
+1. `σ i` beats at least half of `{σ (i + 1), …, σ j}`, and
+2. `σ j` is beaten by at least half of `{σ i, …, σ (j - 1)}`.
 
-Proof: choose an ordering `e : Fin n ≃ V` maximizing the number of forward arcs
-`fwdScore G e = #{(p, q) : Fin n × Fin n | p < q ∧ G.Adj (e p) (e q)}`. Moving `e i` right
-past `(i, j]` to position `j` preserves the relative order of all pairs not of the form `(i, k)`
-with `k ∈ (i, j]`, while reversing each such pair; maximality gives the first half-density bound.
-Applying the same lemma to the reversed tournament and reversed ordering `e ∘ Fin.rev`
-(which has the exact same forward-arc count) yields the second bound.
+Proof: choose a bijection `e : Fin n ≃ V` maximizing the number of forward arcs
+`#{(a, b) | a < b ∧ G.Adj (e a) (e b)}`. Moving `e i` to position `j` (shifting
+`i+1..j` left by 1) only reverses the relative order between `e i` and `e k` for
+`k ∈ (i, j]`, so maximality yields the first inequality; moving `e j` to position `i`
+(shifting `i..j-1` right by 1) only reverses the relative order between `e k` and `e j`
+for `k ∈ [i, j)`, yielding the second inequality.
 -/
 
-open Finset SumnerUniversalTournamentConjecture
+namespace OMA.SumnerR5H1
 
-namespace LocalMedianProof
+open Finset
 
-private def fwdSet {V : Type} [Fintype V] [DecidableEq V] (G : Digraph V) [DecidableRel G.Adj]
-    (e : Fin (Fintype.card V) ≃ V) : Finset (Fin (Fintype.card V) × Fin (Fintype.card V)) :=
-  Finset.univ.filter (fun p => p.1 < p.2 ∧ G.Adj (e p.1) (e p.2))
+/-- Number of forward arcs of `G` under an ordering `e : Fin n ≃ V`. -/
+private def forwardScore {V : Type} {n : ℕ} (G : Digraph V) [DecidableRel G.Adj]
+    (e : Fin n ≃ V) : ℕ :=
+  ∑ u : Fin n, ∑ v : Fin n, if u < v ∧ G.Adj (e u) (e v) then 1 else 0
 
-private def fwdScore {V : Type} [Fintype V] [DecidableEq V] (G : Digraph V) [DecidableRel G.Adj]
-    (e : Fin (Fintype.card V) ≃ V) : ℕ :=
-  (fwdSet G e).card
-
-private def rotL {n : ℕ} (i j : ℕ) (hij : i < j) (hj : j < n) : Equiv.Perm (Fin n) where
-  toFun k :=
-    if h1 : i ≤ k.val ∧ k.val < j then ⟨k.val + 1, by omega⟩
-    else if h2 : k.val = j then ⟨i, by omega⟩
-    else k
-  invFun k :=
-    if h1 : k.val = i then ⟨j, by omega⟩
-    else if h2 : i < k.val ∧ k.val ≤ j then ⟨k.val - 1, by omega⟩
-    else k
-  left_inv k := by
+/-- Cyclic left-shift on the interval `[i, j]` inside `Fin n`:
+maps `i..j-1` up by `1`, maps `j` to `i`, and fixes everything outside `[i, j]`. -/
+private def shiftLeft {n : ℕ} (i j : ℕ) (hij : i < j) (hj : j < n) : Fin n ≃ Fin n where
+  toFun x :=
+    if h1 : i ≤ x.1 ∧ x.1 < j then ⟨x.1 + 1, by omega⟩
+    else if x.1 = j then ⟨i, by omega⟩
+    else x
+  invFun y :=
+    if y.1 = i then ⟨j, hj⟩
+    else if h2 : i < y.1 ∧ y.1 ≤ j then ⟨y.1 - 1, by omega⟩
+    else y
+  left_inv x := by
     ext
     dsimp only
-    split_ifs <;> simp_all <;> omega
-  right_inv k := by
-    ext
-    by_cases h1 : k.val = i
+    by_cases h1 : i ≤ x.1 ∧ x.1 < j
     · simp only [dif_pos h1]
-      have hn : ¬ (i ≤ j ∧ j < j) := by omega
-      simp only [dif_neg hn, ↓reduceDIte]
-      exact h1.symm
-    · by_cases h2 : i < k.val ∧ k.val ≤ j
-      · simp only [dif_neg h1, dif_pos h2]
-        have hp : i ≤ k.val - 1 ∧ k.val - 1 < j := by omega
-        simp only [dif_pos hp]
+      have hne : x.1 + 1 ≠ i := by omega
+      have h2 : i < x.1 + 1 ∧ x.1 + 1 ≤ j := by omega
+      simp only [if_neg hne, dif_pos h2]
+      omega
+    · simp only [dif_neg h1]
+      by_cases h2 : x.1 = j
+      · simp [h2]
+      · simp only [if_neg h2]
+        have h3 : x.1 ≠ i := by omega
+        have h4 : ¬ (i < x.1 ∧ x.1 ≤ j) := by omega
+        simp only [if_neg h3, dif_neg h4]
+  right_inv y := by
+    ext
+    dsimp only
+    by_cases h1 : y.1 = i
+    · simp [h1]
+    · simp only [if_neg h1]
+      by_cases h2 : i < y.1 ∧ y.1 ≤ j
+      · simp only [dif_pos h2]
+        have h3 : i ≤ y.1 - 1 ∧ y.1 - 1 < j := by omega
+        simp only [dif_pos h3]
         omega
-      · simp only [dif_neg h1, dif_neg h2]
-        have hn1 : ¬ (i ≤ k.val ∧ k.val < j) := by omega
-        have hn2 : k.val ≠ j := by omega
-        simp only [dif_neg hn1, dif_neg hn2]
+      · simp only [dif_neg h2]
+        have h3 : ¬ (i ≤ y.1 ∧ y.1 < j) := by omega
+        have h4 : y.1 ≠ j := by omega
+        simp only [dif_neg h3, if_neg h4]
 
-private lemma rotL_val {n : ℕ} {i j : ℕ} (hij : i < j) (hj : j < n) (k : Fin n) :
-    (rotL i j hij hj k).val =
-      if i ≤ k.val ∧ k.val < j then k.val + 1
-      else if k.val = j then i
-      else k.val := by
-  dsimp only [rotL, Equiv.coe_fn_mk]
-  split_ifs <;> rfl
+private lemma shiftLeft_val {n : ℕ} (i j : ℕ) (hij : i < j) (hj : j < n) (x : Fin n) :
+    ((shiftLeft i j hij hj) x).1 =
+      if i ≤ x.1 ∧ x.1 < j then x.1 + 1 else if x.1 = j then i else x.1 := by
+  simp only [shiftLeft, Equiv.coe_fn_mk]
+  by_cases h1 : i ≤ x.1 ∧ x.1 < j
+  · simp [h1]
+  · by_cases h2 : x.1 = j <;> simp [h1, h2]
 
-private lemma rotL_symm_val {n : ℕ} {i j : ℕ} (hij : i < j) (hj : j < n) (k : Fin n) :
-    ((rotL i j hij hj).symm k).val =
-      if k.val = i then j
-      else if i < k.val ∧ k.val ≤ j then k.val - 1
-      else k.val := by
-  dsimp only [rotL, Equiv.coe_fn_symm_mk]
-  split_ifs <;> rfl
+private lemma shiftLeft_symm_val {n : ℕ} (i j : ℕ) (hij : i < j) (hj : j < n) (y : Fin n) :
+    ((shiftLeft i j hij hj).symm y).1 =
+      if y.1 = i then j else if i < y.1 ∧ y.1 ≤ j then y.1 - 1 else y.1 := by
+  simp only [shiftLeft, Equiv.coe_fn_symm_mk]
+  by_cases h1 : y.1 = i
+  · simp [h1]
+  · by_cases h2 : i < y.1 ∧ y.1 ≤ j <;> simp [h1, h2]
 
-private lemma rotL_val_lt {n : ℕ} {i j : ℕ} (hij : i < j) (hj : j < n)
-    (a b : Fin n) (hnot : ¬ (a.val = i ∧ i < b.val ∧ b.val ≤ j))
-    (hnot' : ¬ (b.val = i ∧ i < a.val ∧ a.val ≤ j)) :
-    (rotL i j hij hj).symm a < (rotL i j hij hj).symm b ↔ a < b := by
-  simp only [Fin.lt_def, rotL_symm_val]
+private lemma forwardScore_comp {V : Type} {n : ℕ} (G : Digraph V) [DecidableRel G.Adj]
+    (e : Fin n ≃ V) (π : Fin n ≃ Fin n) :
+    forwardScore G (π.trans e) =
+      ∑ u : Fin n, ∑ v : Fin n, if π.symm u < π.symm v ∧ G.Adj (e u) (e v) then 1 else 0 := by
+  unfold forwardScore
+  rw [← Equiv.sum_comp π.symm]
+  refine Finset.sum_congr rfl fun u _ => ?_
+  rw [← Equiv.sum_comp π.symm]
+  refine Finset.sum_congr rfl fun v _ => ?_
+  simp only [Equiv.trans_apply, Equiv.apply_symm_apply]
+
+/-- General score comparison identity for a reindexing `φ : Fin n ≃ Fin n`. -/
+private lemma score_diff_eq {V : Type} {n : ℕ} (G : Digraph V) [DecidableRel G.Adj]
+    (e : Fin n ≃ V) (φ : Fin n ≃ Fin n) :
+    (∑ u : Fin n, ∑ v : Fin n, if φ u < φ v ∧ G.Adj (e u) (e v) then 1 else 0) +
+      (∑ u : Fin n, ∑ v : Fin n, if u < v ∧ ¬ (φ u < φ v) ∧ G.Adj (e u) (e v) then 1 else 0) =
+    forwardScore G e +
+      (∑ u : Fin n, ∑ v : Fin n, if ¬ (u < v) ∧ φ u < φ v ∧ G.Adj (e u) (e v) then 1 else 0) := by
+  unfold forwardScore
+  rw [← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun u _ => ?_
+  rw [← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun v _ => ?_
+  by_cases h1 : u < v <;> by_cases h2 : φ u < φ v <;> by_cases h3 : G.Adj (e u) (e v) <;>
+    simp [h1, h2, h3]
+
+private lemma shiftLeft_symm_drop {n : ℕ} (i j : ℕ) (hij : i < j) (hj : j < n) (u v : Fin n) :
+    (u < v ∧ ¬ ((shiftLeft i j hij hj).symm u < (shiftLeft i j hij hj).symm v)) ↔
+      (u.1 = i ∧ i < v.1 ∧ v.1 ≤ j) := by
+  simp only [Fin.lt_def, shiftLeft_symm_val]
   split_ifs <;> omega
 
-private lemma max_left_bound {V : Type} [Fintype V] [DecidableEq V]
-    (G : Digraph V) [DecidableRel G.Adj] (hG : G.IsTournament)
-    (e : Fin (Fintype.card V) ≃ V) (hmax : ∀ e' : Fin (Fintype.card V) ≃ V, fwdScore G e' ≤ fwdScore G e)
-    (i j : ℕ) (hij : i < j) (hj : j < Fintype.card V) :
-    j - i ≤ 2 * #((Ioc i j).filter (fun k =>
-      ∃ hk : k < Fintype.card V, G.Adj (e ⟨i, by omega⟩) (e ⟨k, hk⟩))) := by
-  let n := Fintype.card V
-  let ρ : Equiv.Perm (Fin n) := rotL i j hij hj
-  let e' : Fin n ≃ V := ρ.trans e
-  have hle : (fwdSet G e').card ≤ (fwdSet G e).card := hmax e'
-  let P : Fin n × Fin n → Prop := fun p => p.1.val = i ∧ i < p.2.val ∧ p.2.val ≤ j
-  let Q : Fin n × Fin n → Prop := fun q => i ≤ q.1.val ∧ q.1.val < j ∧ q.2.val = j
-  let S_same := (fwdSet G e).filter (fun p => ¬ P p)
-  let S_flip := (fwdSet G e).filter P
-  let S'_same := (fwdSet G e').filter (fun q => ¬ Q q)
-  let S'_flip := (fwdSet G e').filter Q
-  have hS : (fwdSet G e).card = S_same.card + S_flip.card := by
-    rw [add_comm]
-    exact (Finset.card_filter_add_card_filter_not (s := fwdSet G e) P).symm
-  have hS' : (fwdSet G e').card = S'_same.card + S'_flip.card := by
-    rw [add_comm]
-    exact (Finset.card_filter_add_card_filter_not (s := fwdSet G e') Q).symm
-  have hsame : S_same.card = S'_same.card := by
-    refine Finset.card_bij (fun p _ => (ρ.symm p.1, ρ.symm p.2)) ?_ ?_ ?_
-    · intro p hp
-      rw [Finset.mem_filter] at hp
-      obtain ⟨hpf, hnP⟩ := hp
-      rw [fwdSet, Finset.mem_filter] at hpf
-      obtain ⟨_, hlt, hadj⟩ := hpf
-      have hnot' : ¬ (p.2.val = i ∧ i < p.1.val ∧ p.1.val ≤ j) := by
-        intro h; have : p.1.val < p.2.val := hlt; omega
-      have hlt' : ρ.symm p.1 < ρ.symm p.2 :=
-        (rotL_val_lt hij hj p.1 p.2 hnP hnot').mpr hlt
-      have hadj' : G.Adj (e' (ρ.symm p.1)) (e' (ρ.symm p.2)) := by
-        simpa [e'] using hadj
-      have hnQ : ¬ Q (ρ.symm p.1, ρ.symm p.2) := by
-        intro hQ
-        dsimp only [Q] at hQ
-        obtain ⟨h1, h2, h3⟩ := hQ
-        have hq2 : p.2.val = i := by
-          have := congrArg Fin.val (ρ.apply_symm_apply p.2)
-          rw [rotL_val] at this
-          split_ifs at this <;> omega
-        have hq1 : i < p.1.val ∧ p.1.val ≤ j := by
-          have := congrArg Fin.val (ρ.apply_symm_apply p.1)
-          rw [rotL_val] at this
-          split_ifs at this <;> omega
-        exact hnot' ⟨hq2, hq1.1, hq1.2⟩
-      exact Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt', hadj'⟩, hnQ⟩
-    · intro p₁ _ p₂ _ heq
-      have h1 : p₁.1 = p₂.1 := ρ.symm.injective (congrArg Prod.fst heq)
-      have h2 : p₁.2 = p₂.2 := ρ.symm.injective (congrArg Prod.snd heq)
-      exact Prod.ext h1 h2
-    · intro q hq
-      rw [Finset.mem_filter] at hq
-      obtain ⟨hqf, hnQ⟩ := hq
-      rw [fwdSet, Finset.mem_filter] at hqf
-      obtain ⟨_, hlt, hadj⟩ := hqf
-      refine ⟨(ρ q.1, ρ q.2), ?_, by simp⟩
-      have hnotP : ¬ P (ρ q.1, ρ q.2) := by
-        intro hP
-        dsimp only [P] at hP
-        obtain ⟨hp1, hp2l, hp2u⟩ := hP
-        have hq1_val : q.1.val = j := by
-          have := congrArg Fin.val (ρ.symm_apply_apply q.1)
-          rw [rotL_symm_val] at this
-          split_ifs at this <;> omega
-        have hq2_val : q.2.val = (ρ q.2).val - 1 := by
-          have := congrArg Fin.val (ρ.symm_apply_apply q.2)
-          rw [rotL_symm_val] at this
-          split_ifs at this <;> omega
-        have : q.1.val < q.2.val := hlt
-        omega
-      have hnotP' : ¬ ((ρ q.2).val = i ∧ i < (ρ q.1).val ∧ (ρ q.1).val ≤ j) := by
-        intro hP'
-        obtain ⟨hp2, hp1l, hp1u⟩ := hP'
-        have hq2_val : q.2.val = j := by
-          have := congrArg Fin.val (ρ.symm_apply_apply q.2)
-          rw [rotL_symm_val] at this
-          split_ifs at this <;> omega
-        have hq1_val : q.1.val = (ρ q.1).val - 1 := by
-          have := congrArg Fin.val (ρ.symm_apply_apply q.1)
-          rw [rotL_symm_val] at this
-          split_ifs at this <;> omega
-        exact hnQ ⟨by omega, by omega, hq2_val⟩
-      have hlt' : ρ q.1 < ρ q.2 := by
-        rw [← rotL_val_lt hij hj (ρ q.1) (ρ q.2) hnotP hnotP']
-        simpa [ρ] using hlt
-      exact Finset.mem_filter.mpr
-        ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt', hadj⟩, hnotP⟩
-  let F := (Ioc i j).filter (fun k =>
-    ∃ hk : k < Fintype.card V, G.Adj (e ⟨i, by omega⟩) (e ⟨k, hk⟩))
-  let B := (Ioc i j).filter (fun k =>
-    ∃ hk : k < Fintype.card V, G.Adj (e ⟨k, hk⟩) (e ⟨i, by omega⟩))
-  have hF_card : S_flip.card = F.card := by
-    refine Finset.card_bij (fun p _ => p.2.val) ?_ ?_ ?_
-    · intro p hp
-      rw [Finset.mem_filter] at hp
-      obtain ⟨hpf, hp1, hp2l, hp2u⟩ := hp
-      rw [fwdSet, Finset.mem_filter] at hpf
-      have hp1eq : p.1 = ⟨i, by omega⟩ := Fin.ext hp1
-      refine Finset.mem_filter.mpr ⟨Finset.mem_Ioc.mpr ⟨hp2l, hp2u⟩, p.2.isLt, ?_⟩
-      simpa [hp1eq] using hpf.2.2
-    · intro p₁ hp₁ p₂ hp₂ heq
-      rw [Finset.mem_filter] at hp₁ hp₂
-      exact Prod.ext (Fin.ext (hp₁.2.1.trans hp₂.2.1.symm)) (Fin.ext heq)
-    · intro k hk
-      rw [Finset.mem_filter] at hk
-      obtain ⟨hkI, hkl, hadj⟩ := hk
-      rw [Finset.mem_Ioc] at hkI
-      refine ⟨(⟨i, by omega⟩, ⟨k, hkl⟩), ?_, rfl⟩
-      exact Finset.mem_filter.mpr
-        ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hkI.1, hadj⟩, rfl, hkI.1, hkI.2⟩
-  have hB_card : S'_flip.card = B.card := by
-    refine Finset.card_bij (fun q _ => q.1.val + 1) ?_ ?_ ?_
-    · intro q hq
-      rw [Finset.mem_filter] at hq
-      obtain ⟨hqf, hq1l, hq1u, hq2⟩ := hq
-      rw [fwdSet, Finset.mem_filter] at hqf
-      have hρ1 : ρ q.1 = ⟨q.1.val + 1, by omega⟩ := by
-        ext
-        rw [rotL_val]
-        dsimp only
-        split_ifs <;> omega
-      have hρ2 : ρ q.2 = ⟨i, by omega⟩ := by
-        ext
-        rw [rotL_val]
-        dsimp only
-        split_ifs <;> omega
-      refine Finset.mem_filter.mpr ⟨Finset.mem_Ioc.mpr ⟨by omega, by omega⟩, by omega, ?_⟩
-      have hadj : G.Adj (e (ρ q.1)) (e (ρ q.2)) := hqf.2.2
-      rwa [hρ1, hρ2] at hadj
-    · intro q₁ hq₁ q₂ hq₂ heq
-      rw [Finset.mem_filter] at hq₁ hq₂
-      exact Prod.ext (Fin.ext (by omega)) (Fin.ext (hq₁.2.2.2.trans hq₂.2.2.2.symm))
-    · intro k hk
-      rw [Finset.mem_filter] at hk
-      obtain ⟨hkI, hkl, hadj⟩ := hk
-      rw [Finset.mem_Ioc] at hkI
-      let q : Fin n × Fin n := (⟨k - 1, by omega⟩, ⟨j, hj⟩)
-      refine ⟨q, ?_, by dsimp [q]; omega⟩
-      have hρ1 : ρ q.1 = ⟨k, hkl⟩ := by
-        ext
-        rw [rotL_val]
-        dsimp only [q]
-        split_ifs <;> omega
-      have hρ2 : ρ q.2 = ⟨i, by omega⟩ := by
-        ext
-        rw [rotL_val]
-        dsimp only [q]
-        split_ifs <;> omega
-      have hadj' : G.Adj (e' q.1) (e' q.2) := by
-        change G.Adj (e (ρ q.1)) (e (ρ q.2))
-        rw [hρ1, hρ2]
-        exact hadj
-      exact Finset.mem_filter.mpr
-        ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, by change k - 1 < j; omega, hadj'⟩,
-          by change i ≤ k - 1; omega, by change k - 1 < j; omega, rfl⟩
-  have hFB : F.card + B.card = j - i := by
-    have hdisj : Disjoint F B := by
-      refine Finset.disjoint_left.mpr fun k hkF hkB => ?_
-      obtain ⟨_, h1, ha1⟩ := Finset.mem_filter.mp hkF
-      obtain ⟨_, h2, ha2⟩ := Finset.mem_filter.mp hkB
-      have hne : e ⟨i, by omega⟩ ≠ e ⟨k, h1⟩ := by
-        intro h
-        have hv : i = k := congrArg Fin.val (e.injective h)
-        have hlt := (Finset.mem_Ioc.mp (Finset.mem_filter.mp hkF).1).1
-        omega
-      exact (hG.2 _ _ hne).mp ha1 ha2
-    have hunion : F ∪ B = Ioc i j := by
-      ext k
-      simp only [Finset.mem_union, F, B, Finset.mem_filter]
-      constructor
-      · rintro (⟨h, _⟩ | ⟨h, _⟩) <;> exact h
-      · intro hk
-        have hkl : k < Fintype.card V := by
-          have := (Finset.mem_Ioc.mp hk).2
-          omega
-        have hne : e ⟨i, by omega⟩ ≠ e ⟨k, hkl⟩ := by
-          intro h
-          have hv : i = k := congrArg Fin.val (e.injective h)
-          have hlt := (Finset.mem_Ioc.mp hk).1
-          omega
-        by_cases ha : G.Adj (e ⟨i, by omega⟩) (e ⟨k, hkl⟩)
-        · exact Or.inl ⟨hk, hkl, ha⟩
-        · exact Or.inr ⟨hk, hkl, not_not.mp ((hG.2 _ _ hne).not.mp ha)⟩
-    rw [← Finset.card_union_of_disjoint hdisj, hunion, Nat.card_Ioc]
-  change j - i ≤ 2 * F.card
-  omega
+private lemma shiftLeft_symm_gain {n : ℕ} (i j : ℕ) (hij : i < j) (hj : j < n) (u v : Fin n) :
+    (¬ (u < v) ∧ (shiftLeft i j hij hj).symm u < (shiftLeft i j hij hj).symm v) ↔
+      (v.1 = i ∧ i < u.1 ∧ u.1 ≤ j) := by
+  simp only [Fin.lt_def, shiftLeft_symm_val]
+  split_ifs <;> omega
 
-private lemma fwdScore_reverse {V : Type} [Fintype V] [DecidableEq V]
-    (G : Digraph V) [DecidableRel G.Adj] (e : Fin (Fintype.card V) ≃ V) :
-    let Grev : Digraph V := ⟨fun u v => G.Adj v u⟩
-    fwdScore Grev (Fin.revPerm.trans e) = fwdScore G e := by
-  intro Grev
-  dsimp only [fwdScore, fwdSet]
-  refine Finset.card_bij (fun p _ => (Fin.rev p.2, Fin.rev p.1)) ?_ ?_ ?_
-  · intro p hp
-    rw [Finset.mem_filter] at hp
-    refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, Fin.rev_lt_rev.mpr hp.2.1, ?_⟩
-    simpa [Grev, Fin.revPerm_apply] using hp.2.2
-  · intro p₁ _ p₂ _ heq
-    exact Prod.ext (Fin.rev_injective (congrArg Prod.snd heq))
-      (Fin.rev_injective (congrArg Prod.fst heq))
-  · intro q hq
-    rw [Finset.mem_filter] at hq
-    refine ⟨(Fin.rev q.2, Fin.rev q.1), ?_, by simp⟩
-    refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, Fin.rev_lt_rev.mpr hq.2.1, ?_⟩
-    simpa [Grev, Fin.revPerm_apply] using hq.2.2
+private lemma shiftLeft_drop {n : ℕ} (i j : ℕ) (hij : i < j) (hj : j < n) (u v : Fin n) :
+    (u < v ∧ ¬ ((shiftLeft i j hij hj) u < (shiftLeft i j hij hj) v)) ↔
+      (v.1 = j ∧ i ≤ u.1 ∧ u.1 < j) := by
+  simp only [Fin.lt_def, shiftLeft_val]
+  split_ifs <;> omega
 
-end LocalMedianProof
+private lemma shiftLeft_gain {n : ℕ} (i j : ℕ) (hij : i < j) (hj : j < n) (u v : Fin n) :
+    (¬ (u < v) ∧ (shiftLeft i j hij hj) u < (shiftLeft i j hij hj) v) ↔
+      (u.1 = j ∧ i ≤ v.1 ∧ v.1 < j) := by
+  simp only [Fin.lt_def, shiftLeft_val]
+  split_ifs <;> omega
 
-theorem OMA.solution :
-    OMA.R_SumnerUniversalTournamentConjecture_sumner_conjecture_R5.H1 := by
-  intro V _ _ G _ hpos hG
-  classical
-  let n := Fintype.card V
+private lemma sum_fin_Ioc_eq {n : ℕ} (i j : ℕ) (hj : j < n) (P : ℕ → Prop) [DecidablePred P] :
+    (∑ v : Fin n, if i < v.1 ∧ v.1 ≤ j ∧ P v.1 then 1 else 0) =
+      #((Finset.Ioc i j).filter P) := by
+  rw [← Finset.card_filter]
+  refine Finset.card_bij (fun v _ => v.1) ?_ ?_ ?_
+  · intro v hv
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_Ioc] at hv ⊢
+    exact ⟨⟨hv.1, hv.2.1⟩, hv.2.2⟩
+  · intro a _ b _ hab
+    exact Fin.ext hab
+  · intro k hk
+    simp only [Finset.mem_filter, Finset.mem_Ioc] at hk
+    refine ⟨⟨k, by omega⟩, ?_, rfl⟩
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    exact ⟨hk.1.1, hk.1.2, hk.2⟩
+
+private lemma sum_fin_Ico_eq {n : ℕ} (i j : ℕ) (hj : j < n) (P : ℕ → Prop) [DecidablePred P] :
+    (∑ v : Fin n, if i ≤ v.1 ∧ v.1 < j ∧ P v.1 then 1 else 0) =
+      #((Finset.Ico i j).filter P) := by
+  rw [← Finset.card_filter]
+  refine Finset.card_bij (fun v _ => v.1) ?_ ?_ ?_
+  · intro v hv
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_Ico] at hv ⊢
+    exact ⟨⟨hv.1, hv.2.1⟩, hv.2.2⟩
+  · intro a _ b _ hab
+    exact Fin.ext hab
+  · intro k hk
+    simp only [Finset.mem_filter, Finset.mem_Ico] at hk
+    refine ⟨⟨k, by omega⟩, ?_, rfl⟩
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    exact ⟨hk.1.1, hk.1.2, hk.2⟩
+
+private lemma card_filter_add_compl {α : Type*} [DecidableEq α] (s : Finset α)
+    (P Q : α → Prop) [DecidablePred P] [DecidablePred Q]
+    (hPQ : ∀ x ∈ s, Q x ↔ ¬ P x) :
+    #(s.filter P) + #(s.filter Q) = #s := by
+  have hdisj : Disjoint (s.filter P) (s.filter Q) := by
+    rw [Finset.disjoint_left]
+    intro x hP hQ
+    exact (hPQ x (Finset.mem_filter.mp hP).1).mp (Finset.mem_filter.mp hQ).2
+      (Finset.mem_filter.mp hP).2
+  have hunion : s.filter P ∪ s.filter Q = s := by
+    ext x
+    simp only [Finset.mem_union, Finset.mem_filter]
+    constructor
+    · rintro (⟨hx, _⟩ | ⟨hx, _⟩) <;> exact hx
+    · intro hx
+      by_cases hp : P x
+      · exact Or.inl ⟨hx, hp⟩
+      · exact Or.inr ⟨hx, (hPQ x hx).mpr hp⟩
+  rw [← Finset.card_union_of_disjoint hdisj, hunion]
+
+theorem main : OMA.R_SumnerUniversalTournamentConjecture_sumner_conjecture_R5.H1 := by
+  intro V _ _ G _ hcard hG
+  set n := Fintype.card V
   have hne : (Finset.univ : Finset (Fin n ≃ V)).Nonempty :=
     ⟨(Fintype.equivFin V).symm, Finset.mem_univ _⟩
-  obtain ⟨e, _, hmax_mem⟩ :=
-    Finset.exists_max_image Finset.univ (LocalMedianProof.fwdScore G) hne
-  have hmax : ∀ e' : Fin n ≃ V, LocalMedianProof.fwdScore G e' ≤ LocalMedianProof.fwdScore G e :=
-    fun e' => hmax_mem e' (Finset.mem_univ e')
-  let v₀ : V := e ⟨0, hpos⟩
-  let σ : ℕ → V := fun k => if h : k < n then e ⟨k, h⟩ else v₀
+  obtain ⟨e, _, hmax⟩ := Finset.exists_max_image Finset.univ (forwardScore G) hne
+  let σ : ℕ → V := fun k => if hk : k < n then e ⟨k, hk⟩ else e ⟨0, hcard⟩
+  have hσ_val : ∀ (k : ℕ) (hk : k < n), σ k = e ⟨k, hk⟩ := fun k hk => dif_pos hk
   refine ⟨σ, ?_, ?_⟩
   · intro a ha b hb hab
     have ha' : a < n := ha
     have hb' : b < n := hb
-    dsimp only [σ] at hab
-    rw [dif_pos ha', dif_pos hb'] at hab
+    rw [hσ_val a ha', hσ_val b hb'] at hab
     exact congrArg Fin.val (e.injective hab)
   · intro i j hij hj
+    have hi : i < n := lt_trans hij hj
+    let π := shiftLeft i j hij hj
     constructor
-    · have h1 := LocalMedianProof.max_left_bound G hG e hmax i j hij hj
-      have hcard1 :
-          #((Ioc i j).filter (fun k =>
-            ∃ hk : k < Fintype.card V, G.Adj (e ⟨i, by omega⟩) (e ⟨k, hk⟩))) =
-          #((Ioc i j).filter (fun k => G.Adj (σ i) (σ k))) := by
-        refine Finset.card_bij (fun k _ => k) ?_ (fun _ _ _ _ h => h) ?_
-        · intro k hk
-          rw [Finset.mem_filter] at hk
-          obtain ⟨hkI, hkl, hadj⟩ := hk
-          refine Finset.mem_filter.mpr ⟨hkI, ?_⟩
-          dsimp only [σ]
-          rw [dif_pos (by omega), dif_pos hkl]
-          exact hadj
-        · intro k hk
-          rw [Finset.mem_filter] at hk
-          obtain ⟨hkI, hadj⟩ := hk
-          have hkl : k < Fintype.card V := by
-            have := (Finset.mem_Ioc.mp hkI).2; omega
-          refine ⟨k, Finset.mem_filter.mpr ⟨hkI, hkl, ?_⟩, rfl⟩
-          dsimp only [σ] at hadj
-          rw [dif_pos (by omega), dif_pos hkl] at hadj
-          exact hadj
+    · -- First inequality: move `e i` right to position `j` using `π = shiftLeft i j`
+      have hle : forwardScore G (π.trans e) ≤ forwardScore G e := hmax (π.trans e) (Finset.mem_univ _)
+      have hdiff := score_diff_eq G e π.symm
+      rw [← forwardScore_comp G e π] at hdiff
+      have hdrop :
+          (∑ u : Fin n, ∑ v : Fin n,
+            if u < v ∧ ¬ (π.symm u < π.symm v) ∧ G.Adj (e u) (e v) then 1 else 0) =
+          #((Finset.Ioc i j).filter (fun k => G.Adj (σ i) (σ k))) := by
+        rw [Finset.sum_eq_single ⟨i, hi⟩]
+        · rw [← sum_fin_Ioc_eq i j hj (fun k => G.Adj (σ i) (σ k))]
+          refine Finset.sum_congr rfl fun v _ => ?_
+          have hiff : (⟨i, hi⟩ < v ∧ ¬ (π.symm ⟨i, hi⟩ < π.symm v) ∧ G.Adj (e ⟨i, hi⟩) (e v)) ↔
+              (i < v.1 ∧ v.1 ≤ j ∧ G.Adj (σ i) (σ v.1)) := by
+            rw [← and_assoc, shiftLeft_symm_drop i j hij hj ⟨i, hi⟩ v]
+            simp [hσ_val i hi, hσ_val v.1 v.2, and_assoc]
+          simp only [hiff]
+        · intro u _ hu
+          refine Finset.sum_eq_zero fun v _ => ?_
+          rw [if_neg]
+          intro h
+          have := (shiftLeft_symm_drop i j hij hj u v).mp ⟨h.1, h.2.1⟩
+          exact hu (Fin.ext this.1)
+        · intro h; exact absurd (Finset.mem_univ _) h
+      have hgain :
+          (∑ u : Fin n, ∑ v : Fin n,
+            if ¬ (u < v) ∧ π.symm u < π.symm v ∧ G.Adj (e u) (e v) then 1 else 0) =
+          #((Finset.Ioc i j).filter (fun k => G.Adj (σ k) (σ i))) := by
+        rw [Finset.sum_comm, Finset.sum_eq_single ⟨i, hi⟩]
+        · rw [← sum_fin_Ioc_eq i j hj (fun k => G.Adj (σ k) (σ i))]
+          refine Finset.sum_congr rfl fun u _ => ?_
+          have hiff : (¬ (u < ⟨i, hi⟩) ∧ π.symm u < π.symm ⟨i, hi⟩ ∧ G.Adj (e u) (e ⟨i, hi⟩)) ↔
+              (i < u.1 ∧ u.1 ≤ j ∧ G.Adj (σ u.1) (σ i)) := by
+            rw [← and_assoc, shiftLeft_symm_gain i j hij hj u ⟨i, hi⟩]
+            simp [hσ_val i hi, hσ_val u.1 u.2, and_assoc]
+          simp only [hiff]
+        · intro v _ hv
+          refine Finset.sum_eq_zero fun u _ => ?_
+          rw [if_neg]
+          intro h
+          have := (shiftLeft_symm_gain i j hij hj u v).mp ⟨h.1, h.2.1⟩
+          exact hv (Fin.ext this.1)
+        · intro h; exact absurd (Finset.mem_univ _) h
+      rw [hdrop, hgain] at hdiff
+      have hsum :
+          #((Finset.Ioc i j).filter (fun k => G.Adj (σ i) (σ k))) +
+            #((Finset.Ioc i j).filter (fun k => G.Adj (σ k) (σ i))) = j - i := by
+        have hc := card_filter_add_compl (Finset.Ioc i j)
+          (fun k => G.Adj (σ i) (σ k)) (fun k => G.Adj (σ k) (σ i)) (fun k hk => by
+            rw [Finset.mem_Ioc] at hk
+            have hk_lt : k < n := by omega
+            have hne_ik : σ k ≠ σ i := by
+              rw [hσ_val k hk_lt, hσ_val i hi]
+              intro heq
+              have := congrArg Fin.val (e.injective heq)
+              dsimp at this
+              omega
+            exact hG.2 (σ k) (σ i) hne_ik)
+        simpa [Nat.card_Ioc] using hc
       omega
-    · let Grev : Digraph V := ⟨fun u v => G.Adj v u⟩
-      have hGrev : Grev.IsTournament :=
-        ⟨fun v => hG.1 v, fun u v huv => hG.2 v u huv.symm⟩
-      let erev : Fin n ≃ V := Fin.revPerm.trans e
-      have hmax_rev : ∀ e' : Fin n ≃ V,
-          LocalMedianProof.fwdScore Grev e' ≤ LocalMedianProof.fwdScore Grev erev := by
-        intro e'
-        have h1 : LocalMedianProof.fwdScore Grev erev = LocalMedianProof.fwdScore G e :=
-          LocalMedianProof.fwdScore_reverse G e
-        have h2 : LocalMedianProof.fwdScore Grev e' =
-            LocalMedianProof.fwdScore G (Fin.revPerm.trans e') := by
-          have := LocalMedianProof.fwdScore_reverse G (Fin.revPerm.trans e')
-          have heq : Fin.revPerm.trans (Fin.revPerm.trans e') = e' := by
-            ext k
-            simp [Fin.revPerm_apply]
-          rw [heq] at this
-          exact this
-        rw [h1, h2]
-        exact hmax _
-      have h2 := LocalMedianProof.max_left_bound Grev hGrev erev hmax_rev
-        (n - 1 - j) (n - 1 - i) (by omega) (by omega)
-      have hsub : n - 1 - i - (n - 1 - j) = j - i := by omega
-      rw [hsub] at h2
-      have hcard :
-          #((Ioc (n - 1 - j) (n - 1 - i)).filter (fun k =>
-            ∃ hk : k < Fintype.card V, Grev.Adj (erev ⟨n - 1 - j, by omega⟩) (erev ⟨k, hk⟩))) =
-          #((Ico i j).filter (fun k => G.Adj (σ k) (σ j))) := by
-        refine Finset.card_bij (fun k _ => n - 1 - k) ?_ ?_ ?_
-        · intro k hk
-          rw [Finset.mem_filter] at hk
-          obtain ⟨hkI, hkl, hadj⟩ := hk
-          rw [Finset.mem_Ioc] at hkI
-          refine Finset.mem_filter.mpr ⟨Finset.mem_Ico.mpr ⟨by omega, by omega⟩, ?_⟩
-          have h1 : erev ⟨n - 1 - j, by omega⟩ = e ⟨j, hj⟩ := by
-            simp only [erev, Equiv.trans_apply, Fin.revPerm_apply]
-            congr 1
-            ext
-            simp only [Fin.val_rev]
-            omega
-          have h2' : erev ⟨k, hkl⟩ = e ⟨n - 1 - k, by omega⟩ := by
-            simp only [erev, Equiv.trans_apply, Fin.revPerm_apply]
-            congr 1
-            ext
-            simp only [Fin.val_rev]
-            omega
-          rw [h1, h2'] at hadj
-          dsimp only [σ]
-          rw [dif_pos (by omega), dif_pos hj]
-          exact hadj
-        · intro k₁ hk₁ k₂ hk₂ heq
-          have h1 := (Finset.mem_Ioc.mp (Finset.mem_filter.mp hk₁).1).2
-          have h2' := (Finset.mem_Ioc.mp (Finset.mem_filter.mp hk₂).1).2
-          omega
-        · intro m hm
-          rw [Finset.mem_filter] at hm
-          obtain ⟨hmI, hadj⟩ := hm
-          rw [Finset.mem_Ico] at hmI
-          refine ⟨n - 1 - m, ?_, by omega⟩
-          refine Finset.mem_filter.mpr ⟨Finset.mem_Ioc.mpr ⟨by omega, by omega⟩, by omega, ?_⟩
-          have h1 : erev ⟨n - 1 - j, by omega⟩ = e ⟨j, hj⟩ := by
-            simp only [erev, Equiv.trans_apply, Fin.revPerm_apply]
-            congr 1
-            ext
-            simp only [Fin.val_rev]
-            omega
-          have h2' : erev ⟨n - 1 - m, by omega⟩ = e ⟨m, by omega⟩ := by
-            simp only [erev, Equiv.trans_apply, Fin.revPerm_apply]
-            congr 1
-            ext
-            simp only [Fin.val_rev]
-            omega
-          rw [h1, h2']
-          dsimp only [σ] at hadj
-          rw [dif_pos (by omega), dif_pos hj] at hadj
-          exact hadj
+    · -- Second inequality: move `e j` left to position `i` using `π.symm`
+      have hle : forwardScore G (π.symm.trans e) ≤ forwardScore G e :=
+        hmax (π.symm.trans e) (Finset.mem_univ _)
+      have hdiff := score_diff_eq G e π
+      have hcomp : forwardScore G (π.symm.trans e) =
+          ∑ u : Fin n, ∑ v : Fin n, if π u < π v ∧ G.Adj (e u) (e v) then 1 else 0 := by
+        simpa using forwardScore_comp G e π.symm
+      rw [← hcomp] at hdiff
+      have hdrop :
+          (∑ u : Fin n, ∑ v : Fin n,
+            if u < v ∧ ¬ (π u < π v) ∧ G.Adj (e u) (e v) then 1 else 0) =
+          #((Finset.Ico i j).filter (fun k => G.Adj (σ k) (σ j))) := by
+        rw [Finset.sum_comm, Finset.sum_eq_single ⟨j, hj⟩]
+        · rw [← sum_fin_Ico_eq i j hj (fun k => G.Adj (σ k) (σ j))]
+          refine Finset.sum_congr rfl fun u _ => ?_
+          have hiff : (u < ⟨j, hj⟩ ∧ ¬ (π u < π ⟨j, hj⟩) ∧ G.Adj (e u) (e ⟨j, hj⟩)) ↔
+              (i ≤ u.1 ∧ u.1 < j ∧ G.Adj (σ u.1) (σ j)) := by
+            rw [← and_assoc, shiftLeft_drop i j hij hj u ⟨j, hj⟩]
+            simp [hσ_val j hj, hσ_val u.1 u.2, and_assoc]
+          simp only [hiff]
+        · intro v _ hv
+          refine Finset.sum_eq_zero fun u _ => ?_
+          rw [if_neg]
+          intro h
+          have := (shiftLeft_drop i j hij hj u v).mp ⟨h.1, h.2.1⟩
+          exact hv (Fin.ext this.1)
+        · intro h; exact absurd (Finset.mem_univ _) h
+      have hgain :
+          (∑ u : Fin n, ∑ v : Fin n,
+            if ¬ (u < v) ∧ π u < π v ∧ G.Adj (e u) (e v) then 1 else 0) =
+          #((Finset.Ico i j).filter (fun k => G.Adj (σ j) (σ k))) := by
+        rw [Finset.sum_eq_single ⟨j, hj⟩]
+        · rw [← sum_fin_Ico_eq i j hj (fun k => G.Adj (σ j) (σ k))]
+          refine Finset.sum_congr rfl fun v _ => ?_
+          have hiff : (¬ (⟨j, hj⟩ < v) ∧ π ⟨j, hj⟩ < π v ∧ G.Adj (e ⟨j, hj⟩) (e v)) ↔
+              (i ≤ v.1 ∧ v.1 < j ∧ G.Adj (σ j) (σ v.1)) := by
+            rw [← and_assoc, shiftLeft_gain i j hij hj ⟨j, hj⟩ v]
+            simp [hσ_val j hj, hσ_val v.1 v.2, and_assoc]
+          simp only [hiff]
+        · intro u _ hu
+          refine Finset.sum_eq_zero fun v _ => ?_
+          rw [if_neg]
+          intro h
+          have := (shiftLeft_gain i j hij hj u v).mp ⟨h.1, h.2.1⟩
+          exact hu (Fin.ext this.1)
+        · intro h; exact absurd (Finset.mem_univ _) h
+      rw [hdrop, hgain] at hdiff
+      have hsum :
+          #((Finset.Ico i j).filter (fun k => G.Adj (σ k) (σ j))) +
+            #((Finset.Ico i j).filter (fun k => G.Adj (σ j) (σ k))) = j - i := by
+        have hc := card_filter_add_compl (Finset.Ico i j)
+          (fun k => G.Adj (σ k) (σ j)) (fun k => G.Adj (σ j) (σ k)) (fun k hk => by
+            rw [Finset.mem_Ico] at hk
+            have hk_lt : k < n := by omega
+            have hne_jk : σ j ≠ σ k := by
+              rw [hσ_val j hj, hσ_val k hk_lt]
+              intro heq
+              have := congrArg Fin.val (e.injective heq)
+              dsimp at this
+              omega
+            exact hG.2 (σ j) (σ k) hne_jk)
+        simpa [Nat.card_Ico] using hc
       omega
+
+end OMA.SumnerR5H1
+
+theorem OMA.solution : OMA.R_SumnerUniversalTournamentConjecture_sumner_conjecture_R5.H1 :=
+  OMA.SumnerR5H1.main

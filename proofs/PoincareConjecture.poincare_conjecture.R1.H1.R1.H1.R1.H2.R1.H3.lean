@@ -41,11 +41,8 @@ theorem isZero_contractible (X : Type) [TopologicalSpace X] [ContractibleSpace X
       (TopCat.of X)).homology k) := by
   obtain ⟨e⟩ := ContractibleSpace.hequiv_unit X
   obtain ⟨φ⟩ := homology_iso_of_hequiv k e
-  have h0 : IsZero (((singularHomologyFunctor AddCommGrpCat k).obj (AddCommGrpCat.of ℤ)).obj
-      (TopCat.of Unit)) :=
-    isZero_singularHomologyFunctor_of_totallyDisconnectedSpace AddCommGrpCat k
-      (AddCommGrpCat.of ℤ) (TopCat.of Unit) hk
-  exact h0.of_iso φ
+  exact (isZero_singularHomologyFunctor_of_totallyDisconnectedSpace AddCommGrpCat k
+    (AddCommGrpCat.of ℤ) (TopCat.of Unit) hk).of_iso φ
 
 
 theorem OMA.solution :

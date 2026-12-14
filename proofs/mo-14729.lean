@@ -1,68 +1,37 @@
 import OMAStatements.S_mo_14729
 import Mathlib
-
-open OMA.S_mo_14729 Matrix
-
-namespace MO14729
-
-lemma exp_idem {n : ℕ} (P : Matrix (Fin n) (Fin n) ℝ) (hP : P * P = P) (s : ℝ) :
-    NormedSpace.exp (s • P) = 1 + (Real.exp s - 1) • P := by
-  have hPp : ∀ m : ℕ, P ^ (m + 1) = P := by
-    intro m
-    induction m with
-    | zero => simp
-    | succ m ih => rw [pow_succ, ih, hP]
-  have hpow : ∀ m : ℕ, (s • P) ^ m = (0 : ℝ) ^ m • (1 - P) + s ^ m • P := by
-    intro m
-    cases m with
-    | zero => simp
-    | succ m => rw [smul_pow, hPp]; simp
-  have hs : Summable fun m : ℕ => ((m.factorial : ℝ)⁻¹ * s ^ m) :=
-    (Real.summable_pow_div_factorial s).congr fun m => by rw [div_eq_inv_mul]
-  have h0 : Summable fun m : ℕ => ((m.factorial : ℝ)⁻¹ * (0 : ℝ) ^ m) :=
-    (Real.summable_pow_div_factorial 0).congr fun m => by rw [div_eq_inv_mul]
-  have e0 : ∑' m : ℕ, ((m.factorial : ℝ)⁻¹ * (0 : ℝ) ^ m) = 1 := by
-    rw [tsum_eq_single 0]
-    · simp
-    · intro m hm; simp [zero_pow hm]
-  have es : ∑' m : ℕ, ((m.factorial : ℝ)⁻¹ * s ^ m) = Real.exp s := by
-    rw [Real.exp_eq_exp_ℝ, NormedSpace.exp_eq_tsum ℝ]
-    simp [smul_eq_mul]
-  rw [NormedSpace.exp_eq_tsum ℝ]
-  simp only [hpow, smul_add, smul_smul]
-  rw [(h0.smul_const _).tsum_add (hs.smul_const _), h0.tsum_smul_const, hs.tsum_smul_const,
-    e0, es, one_smul, sub_smul, one_smul]
-  abel
-
-end MO14729
-
-open MO14729
+open OMA.S_mo_14729 Matrix Finset
 
 theorem OMA.solution : type_of% @OMA.S_mo_14729.main := by
-  intro n π j k hπ hj hk hl C
-  set u : Fin (n + 1) → ℝ := Pi.single j 1 - (π j / π (Fin.last n)) • Pi.single (Fin.last n) 1
-  set v : Fin (n + 1) → ℝ := Pi.single k 1 - Pi.single (Fin.last n) 1
-  have hE : E π j k = vecMulVec u v := by
+  intro n π j k _ hj hk hl C
+  set A := E π j k; set L := lam π j k; set s := C * L
+  have hAA : A * A = L • A := by
     ext a b
-    simp only [E, vecMulVec_apply, u, v, Pi.sub_apply, Pi.smul_apply, Pi.single_apply,
-      smul_eq_mul, mul_one]
-  have hvu : v ⬝ᵥ u = lam π j k := by
-    simp only [u, v, lam, dotProduct_sub, sub_dotProduct, dotProduct_smul,
-      single_dotProduct, one_mul, Pi.single_apply, smul_eq_mul]
-    have h1 : (Fin.last n = j) = False := propext ⟨fun h => hj h.symm, False.elim⟩
-    have h2 : (k = Fin.last n) = False := propext ⟨hk, False.elim⟩
-    simp only [h1, h2, if_false, if_true, eq_comm (a := k) (b := j)]
-    ring
-  have hEE : E π j k * E π j k = lam π j k • E π j k := by
-    rw [hE, vecMulVec_mul_vecMulVec, hvu]
-    ext a b
-    simp [vecMulVec_apply]
-    ring
-  set P := (lam π j k)⁻¹ • E π j k with hPdef
-  have hP : P * P = P := by
-    rw [hPdef, smul_mul_smul_comm, hEE, smul_smul]
+    have h1 : ∀ x, A a x * A x b =
+        (((if x = k then 1 else 0) - if x = Fin.last n then 1 else 0) *
+         ((if x = j then 1 else 0) - π j / π (Fin.last n) * if x = Fin.last n then 1 else 0)) *
+        A a b := fun x => by simp only [A, E]; ring
+    simp only [mul_apply, h1, ← sum_mul, Matrix.smul_apply, smul_eq_mul]
     congr 1
-    field_simp
-  have hCE : C • E π j k = (C * lam π j k) • P := by
-    rw [hPdef, smul_smul, mul_assoc, mul_inv_cancel₀ hl, mul_one]
-  rw [hCE, exp_idem P hP, hPdef, smul_smul, div_eq_mul_inv]
+    simp [L, lam, sub_mul, mul_sub, sum_sub_distrib, hk, hj, eq_comm]
+    ring
+  have hp : ∀ m, (C • A) ^ (m + 1) = (s ^ (m + 1) / L) • A := by
+    intro m; induction m with
+    | zero => simp [s, mul_div_cancel_right₀ C hl]
+    | succ m ih =>
+      rw [pow_succ, ih, smul_mul_smul_comm, hAA, smul_smul]; congr 1
+      simp only [s, pow_succ]; field_simp
+  have hS : Summable fun m : ℕ => (m.factorial : ℝ)⁻¹ * s ^ m :=
+    (Real.summable_pow_div_factorial s).congr fun m => by rw [div_eq_inv_mul]
+  have he : Real.exp s - 1 = ∑' m : ℕ, ((m + 1).factorial : ℝ)⁻¹ * s ^ (m + 1) := by
+    have := hS.tsum_eq_zero_add
+    rw [Real.exp_eq_exp_ℝ, NormedSpace.exp_eq_tsum ℝ]
+    simp only [smul_eq_mul] at this ⊢
+    linarith [show ((0 : ℕ).factorial : ℝ)⁻¹ * s ^ 0 = 1 by simp]
+  have hT : Summable fun m : ℕ => (((m + 1).factorial : ℝ)⁻¹ * s ^ (m + 1)) / L :=
+    (hS.comp_injective Nat.succ_injective).div_const L
+  have hA : Summable fun m : ℕ => (m.factorial : ℝ)⁻¹ • (C • A) ^ m :=
+    (summable_nat_add_iff 1).1 ((hT.smul_const A).congr fun m => by rw [hp, smul_smul, mul_div_assoc])
+  rw [NormedSpace.exp_eq_tsum ℝ]; dsimp only; rw [hA.tsum_eq_zero_add]
+  simp only [Nat.factorial_zero, Nat.cast_one, inv_one, pow_zero, one_smul, hp, smul_smul, ← mul_div_assoc]
+  rw [hT.tsum_smul_const, tsum_div_const, ← he]

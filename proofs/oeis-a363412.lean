@@ -20,7 +20,7 @@ private theorem fieldCriterion (p : ℕ) [Fact p.Prime]
     have hx1 : x ≠ 1 := by
       intro h
       apply h3
-      linear_combination (hx : x^2+x+1=0) - (x+2)*h
+      linear_combination hx - (x+2)*h
     have hc : x^3=1 := by linear_combination (x-1)*hx
     have ho : orderOf x = 3 := orderOf_eq_prime hc hx1
     simpa [ho] using ZMod.orderOf_dvd_card_sub_one hx0
@@ -31,8 +31,8 @@ private theorem fieldCriterion (p : ℕ) [Fact p.Prime]
     let x : ZMod p := u
     have hc' : x^3=1 := by simpa only [x, Units.val_pow_eq_pow_val, Units.val_one] using congrArg Units.val hc
     have hn' : x≠1 := by intro h; exact hn (Units.ext h)
-    have hprod : (x-1)*(x^2+x+1)=0 := by linear_combination hc'
-    have hq := (mul_eq_zero.mp hprod).resolve_left (sub_ne_zero.mpr hn')
+    have hq : x^2+x+1=0 := (mul_eq_zero.mp (show (x-1)*(x^2+x+1)=0 by
+      linear_combination hc')).resolve_left (sub_ne_zero.mpr hn')
     have hs : (2*x+1)^2 = -3 := by linear_combination 4*hq
     have hs0 : 2*x+1 ≠ 0 := by
       intro h
@@ -47,23 +47,15 @@ theorem normCriterion (p : ℕ) [Fact p.Prime] (hp : p ≠ 2) :
   have hprime : p.Prime := Fact.out
   by_cases e : p=3
   · subst p
-    constructor
-    · exact fun _ => Or.inl rfl
-    · intro _ j
-      have hz : (3 : ZMod 3) = 0 := (ZMod.natCast_eq_zero_iff 3 3).2 (dvd_refl 3)
-      simp [hz]
+    have hz : (3 : ZMod 3) = 0 := (ZMod.natCast_eq_zero_iff 3 3).2 dvd_rfl
+    simp [hz]
   have lo : 3 < p := by have := hprime.two_le; omega
-  have h2 : (2 : ZMod p) ≠ 0 := by
-    exact fun h => Nat.not_dvd_of_pos_of_lt (by decide : 0 < 2) (by omega : 2 < p)
-      ((ZMod.natCast_eq_zero_iff 2 p).mp h)
-  have h3 : (3 : ZMod p) ≠ 0 := by
-    exact fun h => Nat.not_dvd_of_pos_of_lt (by decide : 0 < 3) lo
-      ((ZMod.natCast_eq_zero_iff 3 p).mp h)
+  have hn (n : ℕ) (hn : 0 < n) (hlt : n < p) : (n : ZMod p) ≠ 0 :=
+    fun h => Nat.not_dvd_of_pos_of_lt hn hlt ((ZMod.natCast_eq_zero_iff n p).mp h)
   have ho := hprime.eq_two_or_odd.resolve_left hp
-  have hnd3 : ¬3 ∣ p := by
-    intro h
-    exact e ((Nat.dvd_prime hprime).mp h |>.resolve_left (by decide)).symm
-  rw [← not_exists, fieldCriterion p h2 h3]
+  have hnd3 : ¬3 ∣ p := fun h =>
+    e (((Nat.dvd_prime hprime).mp h).resolve_left (by decide)).symm
+  rw [← not_exists, fieldCriterion p (hn 2 (by decide) (by omega)) (hn 3 (by decide) lo)]
   have hrem2 : (p%6)%2 = p%2 := Nat.mod_mod_of_dvd _ (by decide)
   have hrem3 : (p%6)%3 = p%3 := Nat.mod_mod_of_dvd _ (by decide)
   have hh : p%6 < 6 := Nat.mod_lt _ (by decide)
@@ -112,22 +104,17 @@ private lemma pair (N : ℕ) (hN : Odd N) : (N : ℤ) ∣ b (N-1) := by
 private lemma norm_factor (j : ℕ) : (factor j).norm = 1+3*(j:ℤ)^2 := by
   simp [factor, Zsqrtd.norm]; ring
 
+private lemma norm_product (n : ℕ) : (P n).norm = ∏ j ∈ Finset.range n, (factor (j+1)).norm := by
+  exact map_prod Zsqrtd.normMonoidHom _ _
+
 private lemma norm_pos (n : ℕ) : 0 < (P n).norm := by
-  induction n with
-  | zero => simp [P]
-  | succ n ih =>
-    rw [succ_prod, Zsqrtd.norm_mul, norm_factor]
-    exact mul_pos ih (by positivity)
+  rw [norm_product]
+  exact Finset.prod_pos fun _ _ => by rw [norm_factor]; positivity
 
 private lemma norm_unit (p : ℕ) [Fact p.Prime]
     (hf : ∀ j : ZMod p, 1+3*j^2 ≠ 0) (n : ℕ) : ((P n).norm : ZMod p) ≠ 0 := by
-  induction n with
-  | zero => simp [P]
-  | succ n ih =>
-    rw [succ_prod, Zsqrtd.norm_mul, Int.cast_mul, norm_factor]
-    apply mul_ne_zero ih
-    push_cast
-    exact hf _
+  rw [norm_product, Int.cast_prod]
+  exact Finset.prod_ne_zero_iff.mpr fun j _ => by rw [norm_factor]; push_cast; exact hf _
 
 private lemma adj_nonzero (n : ℕ) : b n ≠ 0 ∨ b (n+1) ≠ 0 := by
   by_contra! h
@@ -151,9 +138,10 @@ private lemma inert_local (p e : ℕ) [Fact p.Prime] (ho : Odd p)
   have hm : m+1=N := Nat.sub_add_cancel hn
   have hpN : p ∣ N := dvd_pow_self _ (by omega)
   have hz : (N : ZMod p)=0 := (ZMod.natCast_eq_zero_iff _ _).2 hpN
+  have hzero (x : ℤ) (hx : (N:ℤ) ∣ x) : (x : ZMod p) = 0 :=
+    (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).2 ((by exact_mod_cast hpN : (p:ℤ) ∣ (N:ℤ)).trans hx)
   have hb : (N:ℤ) ∣ b m := pair N (ho.pow)
-  have hbi : (b m : ZMod p) = 0 := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).2
-    ((by exact_mod_cast hpN : (p:ℤ) ∣ (N:ℤ)).trans hb)
+  have hbi := hzero _ hb
   have hr : ((P m).re : ZMod p) ≠ 0 := by
     have hu := norm_unit p hf m
     rw [Zsqrtd.norm_def] at hu
@@ -161,22 +149,15 @@ private lemma inert_local (p e : ℕ) [Fact p.Prime] (ho : Odd p)
     change ((P m).im : ZMod p) = 0 at hbi
     intro h
     simp [h,hbi] at hu
-  have hstep : b (m+1) = b m + (N:ℤ)*(P m).re := by
-    simpa only [← hm, Nat.cast_add, Nat.cast_one] using succ_im m
-  have hbn : (N:ℤ) ∣ b (m+1) := hstep ▸ dvd_add hb (dvd_mul_right _ _)
-  have hnr : ((P (m+1)).re : ZMod p) = ((P m).re : ZMod p) := by
-    rw [succ_re]
-    push_cast
-    have hmn : (m : ZMod p)+1 = 0 := by simpa only [← hm, Nat.cast_add, Nat.cast_one] using hz
-    rw [hmn]; ring
-  have hbnz : (b (m+1) : ZMod p)=0 := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).2
-    ((by exact_mod_cast hpN : (p:ℤ) ∣ (N:ℤ)).trans hbn)
+  have hbn : (N:ℤ) ∣ b (m+1) := by
+    rw [succ_im, ← Nat.cast_succ, show m.succ = N from hm]
+    exact dvd_add hb (dvd_mul_right _ _)
+  have hbnz := hzero _ hbn
   constructor
-  · rw [← ZMod.intCast_zmod_eq_zero_iff_dvd, succ_im (m+1)]
+  · rw [← ZMod.intCast_zmod_eq_zero_iff_dvd, succ_im (m+1), succ_re]
     push_cast
-    have hmz : (((m+1 : ℕ) : ZMod p))=0 := by rw [hm,hz]
-    push_cast at hmz
-    simpa only [hbnz, hnr, hmz, zero_add, one_mul] using hr
+    have hmz : (m : ZMod p)+1 = 0 := by simpa only [← hm, Nat.cast_add, Nat.cast_one] using hz
+    simpa [hbnz, hbi, hmz] using hr
   · obtain h | h := adj_nonzero m
     · exact ⟨m, le_rfl, h, by simpa [N] using hb⟩
     · exact ⟨m+1, Nat.le_succ _, h, by simpa [N] using hbn⟩
@@ -197,22 +178,12 @@ private lemma inert_osc (p : ℕ) [Fact p.Prime] (ho : Odd p)
 
 private lemma scalar_dvd (d : ℕ) (z : Q) :
     ((d:Q) ∣ z) ↔ ((d:ℤ) ∣ z.re ∧ (d:ℤ) ∣ z.im) := by
-  constructor
-  · rintro ⟨y, rfl⟩
-    simp [Zsqrtd.re_mul, Zsqrtd.im_mul]
-  · rintro ⟨⟨a,ha⟩,⟨b',hb⟩⟩
-    refine ⟨⟨a,b'⟩, ?_⟩
-    ext <;> simp [ha, hb]
+  simpa only [Int.cast_natCast] using Zsqrtd.intCast_dvd (d:ℤ) z
 
 private lemma norm_dvd (j m : ℕ) (hj : 0 < j) (hm : j ≤ m) :
     (factor j).norm ∣ (P m).norm := by
-  induction m with
-  | zero => omega
-  | succ m ih =>
-    rw [succ_prod, Zsqrtd.norm_mul]
-    rcases Nat.eq_or_lt_of_le hm with h | h
-    · subst j; exact dvd_mul_left _ _
-    · exact dvd_mul_of_dvd_left (ih (by omega)) _
+  rw [norm_product, ← show j-1+1=j from Nat.sub_add_cancel hj]
+  exact Finset.dvd_prod_of_mem _ (Finset.mem_range.mpr (by omega))
 
 private lemma split_block (p : ℕ) [Fact p.Prime] (ho : Odd p)
     (hr : ∃ j : ZMod p, 1+3*j^2 = 0) : (p:Q) ∣ P p := by
@@ -223,20 +194,18 @@ private lemma split_block (p : ℕ) [Fact p.Prime] (ho : Odd p)
   have hj0 : j≠0 := by intro hz; simp [hz] at hj
   have hjv : 0 < j.val := Nat.pos_of_ne_zero (fun h => hj0 ((ZMod.val_eq_zero j).mp h))
   have hfac : (p:ℤ) ∣ (factor j.val).norm := by
-    rw [← ZMod.intCast_zmod_eq_zero_iff_dvd,norm_factor]
+    rw [← ZMod.intCast_zmod_eq_zero_iff_dvd, norm_factor]
     push_cast
     simpa using hj
-  have hN := hfac.trans (norm_dvd j.val m hjv (by have := j.val_lt; dsimp [m]; omega))
+  have hN := hfac.trans (norm_dvd j.val m hjv (by have := j.val_lt; omega))
   have hi : (p:ℤ) ∣ (P m).im := pair p ho
   have hr0 : (p:ℤ) ∣ (P m).re := by
     rw [← ZMod.intCast_zmod_eq_zero_iff_dvd] at hi hN ⊢
     rw [Zsqrtd.norm_def] at hN
     push_cast at hN
     simpa [hi] using hN
-  have hfinal : (p:Q) ∣ P (m+1) := by
-    rw [succ_prod]
-    exact dvd_mul_of_dvd_left ((scalar_dvd _ _).2 ⟨hr0,hi⟩) _
-  simpa only [hm] using hfinal
+  conv_rhs => rw [← hm, succ_prod]
+  exact dvd_mul_of_dvd_left ((scalar_dvd _ _).2 ⟨hr0,hi⟩) _
 
 private lemma block_exists (p : ℕ) [Fact p.Prime] (hf : ¬(p=3 ∨ p%6=5)) :
     ∃ M : ℕ, p ∣ M ∧ (p:Q) ∣ P M := by
@@ -258,8 +227,7 @@ private lemma block_translate (p M t : ℕ) (ht : p ∣ t) (hM : (p:Q) ∣ P M) 
   have hp0 : φ (p:Q)=0 := Ideal.Quotient.mk_singleton_self _
   have hfactor (i : ℕ) : φ (factor (p*s+i+1))=φ (factor (i+1)) := by
     have h : factor (p*s+i+1) = factor (i+1) + (p:Q)*(⟨0,s⟩ : Q) := by
-      ext <;> simp [factor]
-      ring
+      ext <;> simp [factor] <;> ring
     rw [h,map_add,map_mul,hp0,zero_mul,add_zero]
   apply (Ideal.Quotient.eq_zero_iff_dvd _ _).mp
   change φ _ = 0
@@ -298,15 +266,13 @@ theorem classification (p : ℕ) (hp : p.Prime) :
   · have h2 : p ≠ 2 := by rintro rfl; norm_num at h
     have hosc := inert_osc p (hp.odd_of_ne_two h2) ((BalaField.normCriterion p h2).mpr h)
     obtain ⟨n,_,hn,hd⟩ := hosc.2 1 1
-    exact ⟨⟨n,hn,by simpa using hd⟩, ⟨fun _ => h, fun _ => hosc⟩,
-      fun hf => False.elim (h.elim hf.1 hf.2)⟩
+    exact ⟨⟨n,hn,by simpa using hd⟩, by simp [h, hosc], fun hf => (h.elim hf.1 hf.2).elim⟩
   · obtain ⟨t,ht⟩ := eventual p h 1
     have htail (n) (hn : t ≤ n) : (p:ℤ) ∣ b n := by simpa using ht n hn
-    have hnosc : ¬Oscillates p := by
-      intro hh
-      obtain ⟨n,hn,hd⟩ := hh.1 t
-      exact hd (htail n hn)
-    refine ⟨?_, ⟨fun ho => (hnosc ho).elim, fun hh => (h hh).elim⟩, fun _ => eventual p h⟩
+    have hnosc : ¬Oscillates p := fun hh =>
+      let ⟨n,hn,hd⟩ := hh.1 t
+      hd (htail n hn)
+    refine ⟨?_, by simp [hnosc,h], fun _ => eventual p h⟩
     rcases adj_nonzero t with hb | hb
     · exact ⟨t,hb,htail t le_rfl⟩
     · exact ⟨t+1,hb,htail _ (Nat.le_succ _)⟩

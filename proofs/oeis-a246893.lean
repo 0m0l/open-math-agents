@@ -322,21 +322,7 @@ lemma gf : PowerSeries.mk (fun n => if n < 1 then 0 else (a n : ℚ)) *
   rcases (by omega : k < 9 ∨ 9 ≤ k) with hk | hk
   · interval_cases k <;> norm_num [a_closed]
   · obtain ⟨j, rfl⟩ : ∃ j, k = j + 9 := ⟨k - 9, by omega⟩
-    simp only [show (1 : ℕ) ≤ j + 9 by omega, show (2 : ℕ) ≤ j + 9 by omega,
-      show (3 : ℕ) ≤ j + 9 by omega, show (5 : ℕ) ≤ j + 9 by omega,
-      show (6 : ℕ) ≤ j + 9 by omega, show (7 : ℕ) ≤ j + 9 by omega,
-      show (8 : ℕ) ≤ j + 9 by omega,
-      show j + 9 - 1 = j + 8 by omega, show j + 9 - 2 = j + 7 by omega,
-      show j + 9 - 3 = j + 6 by omega, show j + 9 - 5 = j + 4 by omega,
-      show j + 9 - 6 = j + 3 by omega, show j + 9 - 7 = j + 2 by omega,
-      show j + 9 - 8 = j + 1 by omega,
-      show ¬ (j + 9 < 1) by omega, show ¬ (j + 8 < 1) by omega, show ¬ (j + 7 < 1) by omega,
-      show ¬ (j + 6 < 1) by omega, show ¬ (j + 4 < 1) by omega, show ¬ (j + 3 < 1) by omega,
-      show ¬ (j + 2 < 1) by omega, show ¬ (j + 1 < 1) by omega,
-      show ¬ (j + 9 = 1) by omega, show ¬ (j + 9 = 2) by omega, show ¬ (j + 9 = 3) by omega,
-      show ¬ (j + 9 = 4) by omega, show ¬ (j + 9 = 5) by omega, show ¬ (j + 9 = 6) by omega,
-      show ¬ (j + 9 = 7) by omega, show ¬ (j + 9 = 8) by omega,
-      if_true, if_false, a_closed]
+    simp (disch := omega) only [a_closed, if_pos, if_neg, Nat.add_sub_assoc, Nat.reduceSub, Nat.add_zero]
     push_cast
     ring
 

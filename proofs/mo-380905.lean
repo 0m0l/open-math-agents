@@ -9,5 +9,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_380905.main := fun n => by
     by rintro (⟨i,h⟩|⟨⟨a,b⟩,h⟩) <;> dsimp only <;> split_ifs <;> simp_all <;> omega,
     by rintro ⟨⟨a,b⟩,h⟩; dsimp only; split_ifs <;> simp_all <;> omega⟩, fun _ => rfl, ?_⟩
   rintro ε ⟨k,hk⟩ ⟨⟨a,b⟩,h⟩
-  simp only [Equiv.coe_fn_symm_mk, cross, between, key, Xor, Prod.mk.injEq, ne_eq] at h ⊢
+  simp [cross, between, key, Xor] at h ⊢
   split_ifs <;> simp [coord] <;> omega

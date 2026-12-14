@@ -1,47 +1,51 @@
 import OMAReductions.R_oeis_a269234_R1
 
-open OMA.S_oeis_a269234
+-- Step oeis-a269234.R1.H1: hypothesis H1 of reduction oeis-a269234.R1
+-- Nat.log 3 x is at most Real.log x, so the integer property implies the real one pointwise,
+-- and a property implied by a density-one property has density one (squeeze between the counts and N).
 
-theorem OMA.solution :
-    OMA.R_oeis_a269234_R1.H1 := by
-  intro hcore
-  have himp : ∀ n : ℕ, a n < 4 * Nat.log 3 (e n) ^ 2 → (a n : ℝ) < 4 * Real.log (e n) ^ 2 := by
-    intro n hn
-    have hlog_pos : 0 < Nat.log 3 (e n) := by
-      by_contra h0; push_neg at h0
-      have : Nat.log 3 (e n) = 0 := by omega
-      rw [this] at hn; simp at hn
-    have he_ne : e n ≠ 0 := by
-      intro h0; rw [h0] at hlog_pos; simp at hlog_pos
-    have hlog3_le : (Nat.log 3 (e n) : ℝ) ≤ Real.log (e n) := by
-      have hpow : (3 : ℝ) ^ Nat.log 3 (e n) ≤ (e n : ℝ) := by
-        exact_mod_cast Nat.pow_log_le_self 3 he_ne
-      have hlog := Real.log_le_log (by positivity) hpow
-      rw [Real.log_pow] at hlog
-      have h1 : 1 ≤ Real.log 3 := by
-        rw [Real.le_log_iff_exp_le (by norm_num)]
-        exact Real.exp_one_lt_three.le
-      nlinarith [Nat.cast_nonneg (α := ℝ) (Nat.log 3 (e n))]
-    have hnR : (a n : ℝ) < 4 * (Nat.log 3 (e n) : ℝ) ^ 2 := by exact_mod_cast hn
-    have hsq : (Nat.log 3 (e n) : ℝ) ^ 2 ≤ Real.log (e n) ^ 2 :=
-      pow_le_pow_left₀ (Nat.cast_nonneg _) hlog3_le 2
+namespace OMAHelp_a269234
+
+lemma natlog_le (x : ℕ) : (Nat.log 3 x : ℝ) ≤ Real.log x := by
+  rcases Nat.eq_zero_or_pos x with rfl | hx
+  · simp
+  have h3 : 3 ^ Nat.log 3 x ≤ x := Nat.pow_log_le_self 3 hx.ne'
+  have hl3 : 1 < Real.log 3 := by
+    rw [Real.lt_log_iff_exp_lt (by norm_num)]
+    have := Real.exp_one_lt_d9
     linarith
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hcore tendsto_const_nhds ?_ ?_
-  · refine Filter.Eventually.of_forall fun N => ?_
-    apply div_le_div_of_nonneg_right _ (Nat.cast_nonneg N)
-    have hsub1 : {n : ℕ | 1 ≤ n ∧ n ≤ N ∧ a n < 4 * Nat.log 3 (e n) ^ 2} ⊆
-        {n : ℕ | 1 ≤ n ∧ n ≤ N ∧ (a n : ℝ) < 4 * Real.log (e n) ^ 2} :=
-      fun n hn => ⟨hn.1, hn.2.1, himp n hn.2.2⟩
-    have hfin : {n : ℕ | 1 ≤ n ∧ n ≤ N ∧ (a n : ℝ) < 4 * Real.log (e n) ^ 2}.Finite :=
-      (Set.finite_Icc 1 N).subset fun n hn => ⟨hn.1, hn.2.1⟩
-    exact_mod_cast Set.ncard_le_ncard hsub1 hfin
-  · refine Filter.eventually_atTop.mpr ⟨1, fun N hN => ?_⟩
-    have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (show 0 < N by omega)
-    rw [div_le_one hNpos]
-    have hsub : {n : ℕ | 1 ≤ n ∧ n ≤ N ∧ (a n : ℝ) < 4 * Real.log (e n) ^ 2} ⊆ Set.Icc 1 N :=
-      fun n hn => ⟨hn.1, hn.2.1⟩
-    have hle := Set.ncard_le_ncard hsub (Set.finite_Icc 1 N)
-    have hIcc : (Set.Icc 1 N).ncard = N := by
-      rw [← Finset.coe_Icc, Set.ncard_coe_finset, Nat.card_Icc]; omega
-    rw [hIcc] at hle
-    exact_mod_cast hle
+  have h3r : ((3 : ℝ) ^ Nat.log 3 x) ≤ (x : ℝ) := by exact_mod_cast h3
+  have hlog := Real.log_le_log (by positivity) h3r
+  rw [Real.log_pow] at hlog
+  have hL : (0 : ℝ) ≤ Nat.log 3 x := Nat.cast_nonneg _
+  nlinarith
+
+lemma dens (Q Q' : ℕ → Prop) (hQ : ∀ n, Q n → Q' n)
+    (h : Filter.Tendsto (fun N : ℕ => (Set.ncard {n : ℕ | 1 ≤ n ∧ n ≤ N ∧ Q n} : ℝ) / N)
+      Filter.atTop (nhds 1)) :
+    Filter.Tendsto (fun N : ℕ => (Set.ncard {n : ℕ | 1 ≤ n ∧ n ≤ N ∧ Q' n} : ℝ) / N)
+      Filter.atTop (nhds 1) := by
+  have sub : ∀ N : ℕ, {n : ℕ | 1 ≤ n ∧ n ≤ N ∧ Q' n} ⊆ ((Finset.Icc 1 N : Finset ℕ) : Set ℕ) := by
+    intro N n hn
+    simp only [Set.mem_setOf_eq] at hn
+    simp [hn.1, hn.2.1]
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le h tendsto_const_nhds (fun N => ?_) (fun N => ?_)
+  · apply div_le_div_of_nonneg_right _ (Nat.cast_nonneg _)
+    have hs : {n : ℕ | 1 ≤ n ∧ n ≤ N ∧ Q n} ⊆ {n : ℕ | 1 ≤ n ∧ n ≤ N ∧ Q' n} :=
+      fun n hn => ⟨hn.1, hn.2.1, hQ n hn.2.2⟩
+    exact Nat.cast_le.mpr (Set.ncard_le_ncard hs ((Finset.finite_toSet _).subset (sub N)))
+  · apply div_le_one_of_le₀ _ (Nat.cast_nonneg _)
+    have := Set.ncard_le_ncard (sub N) (Finset.finite_toSet _)
+    rw [Set.ncard_coe_finset, Nat.card_Icc] at this
+    exact Nat.cast_le.mpr (by omega)
+
+end OMAHelp_a269234
+
+open OMA.S_oeis_a269234 OMAHelp_a269234 in
+theorem OMA.solution : OMA.R_oeis_a269234_R1.H1 := by
+  intro h
+  refine dens _ _ (fun n hn => ?_) h
+  have h1 := natlog_le (e n)
+  have h0 : (0 : ℝ) ≤ Nat.log 3 (e n) := Nat.cast_nonneg _
+  have hn' : (a n : ℝ) < 4 * (Nat.log 3 (e n) : ℝ) ^ 2 := by exact_mod_cast hn
+  nlinarith

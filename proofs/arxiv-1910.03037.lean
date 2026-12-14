@@ -1,75 +1,87 @@
 import OMAStatements.S_arxiv_1910_03037
-import Mathlib
 
-theorem OMA.ar191003_sqrt {k : Type*} [Field k] (h2 : (2 : k) ≠ 0) (u : PowerSeries k) (c : k)
-    (hc : c ≠ 0) (hu : PowerSeries.constantCoeff u = c ^ 2) : ∃ a : PowerSeries k, a ^ 2 = u := by
-  let f : Polynomial (PowerSeries k) := Polynomial.X ^ 2 - Polynomial.C u
-  have hmon : f.Monic := by
-    apply Polynomial.monic_X_pow_sub_C
-    norm_num
-  have h1 : f.eval (PowerSeries.C c) ∈ (Ideal.span {PowerSeries.X} : Ideal (PowerSeries k)) := by
-    rw [Ideal.mem_span_singleton, PowerSeries.X_dvd_iff]
-    simp [f, hu]
-  have h3 : IsUnit (Ideal.Quotient.mk (Ideal.span {PowerSeries.X} : Ideal (PowerSeries k))
-      (f.derivative.eval (PowerSeries.C c))) := by
-    apply IsUnit.map
-    have : f.derivative.eval (PowerSeries.C c) = PowerSeries.C (2 * c) := by
-      simp [f, Polynomial.derivative_X_pow, map_mul]
-      left
-      rw [map_ofNat]
-      norm_num
-    rw [this, PowerSeries.isUnit_iff_constantCoeff]
-    simp only [PowerSeries.constantCoeff_C]
-    exact (mul_ne_zero h2 hc).isUnit
-  obtain ⟨a, ha, _⟩ := HenselianRing.is_henselian f hmon (PowerSeries.C c) h1 h3
-  refine ⟨a, ?_⟩
-  have := ha
-  simp only [Polynomial.IsRoot, f, Polynomial.eval_sub, Polynomial.eval_pow, Polynomial.eval_X,
-    Polynomial.eval_C, sub_eq_zero] at this
-  exact this
+namespace OMA.Aux
+
+open PowerSeries
+
+variable {k : Type*} [Field k]
+
+noncomputable def sq (a : PowerSeries k) : ℕ → k
+  | 0 => 1
+  | 1 => coeff 1 a / 2
+  | m + 2 => (coeff (m + 2) a -
+      ∑ p ∈ (Finset.antidiagonal m).attach,
+        have := Finset.mem_antidiagonal.mp p.2
+        sq a (p.1.1 + 1) * sq a (p.1.2 + 1)) / 2
+  decreasing_by all_goals omega
+
+lemma sum_aux (f : ℕ → k) (m : ℕ) :
+    ∑ p ∈ Finset.antidiagonal (m + 2), f p.1 * f p.2 =
+      2 * f 0 * f (m + 2) + ∑ p ∈ Finset.antidiagonal m, f (p.1 + 1) * f (p.2 + 1) := by
+  rw [Finset.Nat.sum_antidiagonal_succ, Finset.Nat.sum_antidiagonal_succ']
+  simp; ring
+
+lemma exists_sqrt (a : PowerSeries k) (h2 : (2 : k) ≠ 0) (ha : constantCoeff a = 1) :
+    ∃ g : PowerSeries k, g * g = a := by
+  refine ⟨PowerSeries.mk (sq a), ?_⟩
+  ext n
+  rcases n with _ | _ | m
+  · simp [sq, ha]
+  · rw [coeff_mul, Finset.Nat.antidiagonal_succ]
+    simp [sq]
+    field_simp
+    ring
+  · rw [coeff_mul]
+    simp only [coeff_mk]
+    rw [sum_aux (sq a) m]
+    have e : sq a (m + 2) = (coeff (m + 2) a -
+        ∑ p ∈ Finset.antidiagonal m, sq a (p.1 + 1) * sq a (p.2 + 1)) / 2 := by
+      rw [sq]
+      congr 2
+      exact Finset.sum_attach (Finset.antidiagonal m) (fun p => sq a (p.1 + 1) * sq a (p.2 + 1))
+    rw [e, show sq a 0 = 1 by simp [sq]]
+    field_simp
+    ring
+
+end OMA.Aux
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_1910_03037.main := by
   intro k _ _ hk
   have h2 : (2 : k) ≠ 0 := Ring.two_ne_zero hk
-  intro squares seriesSquares reduction
-  have hred : ∀ v : (PowerSeries k)ˣ, ((reduction v : kˣ) : k) = PowerSeries.constantCoeff (v : PowerSeries k) := fun v => rfl
-  have hEq : seriesSquares = squares.comap reduction := by
-    ext v
-    simp only [seriesSquares, squares, Subgroup.mem_comap, MonoidHom.mem_range, powMonoidHom_apply]
+  have h1 : (powMonoidHom 2 : (PowerSeries k)ˣ →* (PowerSeries k)ˣ).range =
+      (powMonoidHom 2 : kˣ →* kˣ).range.comap
+        (Units.map ((PowerSeries.constantCoeff (R := k)).toMonoidHom)) := by
+    ext u
+    simp only [MonoidHom.mem_range, Subgroup.mem_comap, powMonoidHom_apply]
     constructor
-    · rintro ⟨w, rfl⟩
-      exact ⟨reduction w, by rw [map_pow]⟩
+    · rintro ⟨v, rfl⟩
+      exact ⟨Units.map ((PowerSeries.constantCoeff (R := k)).toMonoidHom) v, by simp⟩
     · rintro ⟨c, hc⟩
-      have hcv : PowerSeries.constantCoeff (v : PowerSeries k) = (c : k) ^ 2 := by
-        rw [← hred, ← hc]; rfl
-      obtain ⟨a, ha⟩ := OMA.ar191003_sqrt h2 (v : PowerSeries k) (c : k) c.ne_zero hcv
-      have hau : IsUnit a := by
-        have : IsUnit (a ^ 2) := by rw [ha]; exact v.isUnit
-        exact isUnit_of_mul_isUnit_left (by rw [← pow_two]; exact this)
-      refine ⟨hau.unit, ?_⟩
+      have hc' : ((c : k)) ^ 2 = PowerSeries.constantCoeff (u : PowerSeries k) := by
+        have := congrArg Units.val hc
+        simpa using this
+      obtain ⟨g, hg⟩ := OMA.Aux.exists_sqrt ((u : PowerSeries k) * PowerSeries.C ((c : k)⁻¹ ^ 2))
+        h2 (by simp [← hc'])
+      have key : (PowerSeries.C (c : k) * g) ^ 2 = (u : PowerSeries k) := by
+        rw [mul_pow, sq g, hg, ← mul_assoc, mul_comm _ (u : PowerSeries k), mul_assoc,
+          ← map_pow, ← map_mul]
+        simp
+      have hu : IsUnit (PowerSeries.C (c : k) * g) := by
+        have : IsUnit ((PowerSeries.C (c : k) * g) ^ 2) := key ▸ u.isUnit
+        exact (isUnit_pow_iff (by norm_num)).mp this
+      refine ⟨hu.unit, ?_⟩
       ext
-      simp [ha]
-  refine ⟨hEq, ?_⟩
-  have hsurj : Function.Surjective reduction := by
-    intro c
+      simp [key]
+  refine ⟨h1, ?_⟩
+  rw [h1, Subgroup.index_comap_of_surjective]
+  · rw [IsCyclic.index_powMonoidHom_range]
+    haveI := Fintype.ofFinite k
+    have hodd := FiniteField.odd_card_of_char_ne_two hk
+    have hc := Nat.card_eq_card_units_add_one (α := k)
+    rw [Nat.card_eq_fintype_card (α := k)] at hc
+    have : 2 ∣ Nat.card kˣ := by omega
+    exact Nat.gcd_eq_right this
+  · intro c
     refine ⟨Units.map (PowerSeries.C (R := k)).toMonoidHom c, ?_⟩
     ext
-    simp [reduction]
-  rw [hEq, Subgroup.index_comap_of_surjective _ hsurj]
-  show (powMonoidHom 2 : kˣ →* kˣ).range.index = 2
-  rw [Subgroup.index_range]
-  rw [Nat.card_eq_two_iff]
-  have hne : (-1 : kˣ) ≠ 1 := by
-    intro h
-    apply Ring.neg_one_ne_one_of_char_ne_two hk
-    have := congrArg Units.val h
-    simpa using this
-  refine ⟨⟨1, by simp⟩, ⟨-1, by simp⟩, fun h => hne (congrArg Subtype.val h).symm, ?_⟩
-  ext ⟨x, hx⟩
-  simp only [Set.mem_insert_iff, Set.mem_singleton_iff, Set.mem_univ, iff_true, Subtype.mk.injEq]
-  have hx2 : (x : k) * x = 1 := by
-    have := congrArg Units.val (MonoidHom.mem_ker.1 hx)
-    simpa [pow_two] using this
-  rcases mul_self_eq_one_iff.1 hx2 with h | h
-  · left; ext; simpa using h
-  · right; ext; simpa using h
+    simp

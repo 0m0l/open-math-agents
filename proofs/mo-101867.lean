@@ -2,51 +2,34 @@ import OMAStatements.S_mo_101867
 import Mathlib
 
 open MeasureTheory
-theorem OMAH101867.jen {X : Type} [MeasurableSpace X] (μ : Measure X) [IsProbabilityMeasure μ] (f : X → ℝ)
-    (h1 : Integrable f μ) (h2 : Integrable (fun x => f x ^ 2) μ) :
-    (∫ x, f x ∂μ) ^ 2 ≤ ∫ x, f x ^ 2 ∂μ := by
-  set c := ∫ x, f x ∂μ
-  have hnn : 0 ≤ ∫ x, (f x - c) ^ 2 ∂μ := integral_nonneg fun x => sq_nonneg _
-  have e : ∫ x, (f x - c) ^ 2 ∂μ = ∫ x, f x ^ 2 ∂μ - c ^ 2 := by
-    have : (fun x => (f x - c) ^ 2) = fun x => f x ^ 2 + ((-2 * c) * f x + c ^ 2) := by
-      funext x; ring
-    have hI : Integrable (fun x => -2 * c * f x + c ^ 2) μ := (h1.const_mul _).add (integrable_const _)
-    have hJ : Integrable (fun x => -2 * c * f x) μ := h1.const_mul _
-    rw [this, integral_add h2 hI, integral_add hJ (integrable_const _), integral_const_mul, integral_const]
-    simp [c]; ring
-  linarith
 
-theorem OMAH101867.aeconst {X : Type} [MeasurableSpace X] (μ : Measure X) [IsProbabilityMeasure μ] (f : X → ℝ)
-    (c : ℝ) (h : f =ᵐ[μ] fun _ => c) :
-    (∫ x, f x ∂μ) = c ∧ (∫ x, f x ^ 2 ∂μ) = c ^ 2 := by
-  constructor
-  · rw [integral_congr_ae h]; simp
-  · have h' : (fun x => f x ^ 2) =ᵐ[μ] fun _ => c ^ 2 := h.mono fun x hx => by simp only [hx]
-    rw [integral_congr_ae h']; simp
+private lemma bound {X : Type} [MeasurableSpace X] (μ : Measure X) [IsProbabilityMeasure μ]
+    (f : X → ℝ) (h : Integrable f μ) (hs : Integrable (fun x => f x ^ 2) μ) :
+    (∫ x, f x ∂μ)^2 ≤ ∫ x, f x ^ 2 ∂μ := by
+  let m := ∫ x, f x ∂μ
+  have ht := h.const_mul (2*m)
+  have hn : 0 ≤ ∫ x, ((f x ^ 2 - (2*m)*f x) + m^2) ∂μ := integral_nonneg (fun x => by change 0 ≤ f x ^ 2 - 2*m*f x + m^2; nlinarith [sq_nonneg (f x - m)])
+  have hu : Integrable (fun x => f x ^ 2 - (2*m)*f x) μ := hs.sub ht
+  rw [integral_add hu (integrable_const (m^2)), integral_sub hs ht, integral_const_mul] at hn
+  simp at hn
+  change m^2 ≤ _
+  dsimp [m] at *
+  linarith only [hn]
 
 theorem OMA.solution : type_of% @OMA.S_mo_101867.main := by
-  intro X A _ μ _ L hi hi2 hnn hex hconst a
-  have pos : ∀ b, 0 ≤ ∫ x, L b x ∂μ := fun b => integral_nonneg_of_ae (hnn b)
+  intro X A _ μ _ L hi hs hn hmin hc a
+  have eqsq (b : A) (hb : ∀ d, (∫ x, L b x ∂μ) ≤ ∫ x, L d x ∂μ) :
+      (∫ x, L b x ^ 2 ∂μ) = (∫ x, L b x ∂μ)^2 := by
+    obtain ⟨c, he⟩ := hc b hb
+    have he' : (fun x => L b x ^ 2) =ᵐ[μ] fun _ => c^2 := he.mono (fun x hx => congrArg (fun t : ℝ => t^2) hx)
+    simp [integral_congr_ae he', integral_congr_ae he]
   constructor
   · intro ha b
-    obtain ⟨c, hc⟩ := hconst a ha
-    obtain ⟨e1, e2⟩ := OMAH101867.aeconst μ (L a) c hc
-    rw [e2]
-    have := OMAH101867.jen μ (L b) (hi b) (hi2 b)
-    have hab := ha b
-    rw [e1] at hab
-    have hc0 : 0 ≤ c := e1 ▸ pos a
-    nlinarith
+    rw [eqsq a ha]
+    exact (pow_le_pow_left₀ (integral_nonneg_of_ae (hn a)) (ha b) 2).trans (bound μ _ (hi b) (hs b))
   · intro ha b
-    obtain ⟨a0, h0⟩ := hex
-    obtain ⟨c, hc⟩ := hconst a0 h0
-    obtain ⟨e1, e2⟩ := OMAH101867.aeconst μ (L a0) c hc
-    have h1 := ha a0
-    rw [e2] at h1
-    have h2 := OMAH101867.jen μ (L a) (hi a) (hi2 a)
-    have h3 := h0 a
-    have h4 := h0 b
-    rw [e1] at h3 h4
-    have hc0 : 0 ≤ c := e1 ▸ pos a0
-    have : (∫ x, L a x ∂μ) ≤ c := by nlinarith [pos a]
-    linarith
+    obtain ⟨d, hd⟩ := hmin
+    have h := (bound μ _ (hi a) (hs a)).trans (ha d)
+    rw [eqsq d hd] at h
+    have hp := integral_nonneg_of_ae (hn d)
+    exact le_trans (by nlinarith [sq_nonneg ((∫ x, L a x ∂μ) - ∫ x, L d x ∂μ)] : (∫ x, L a x ∂μ) ≤ ∫ x, L d x ∂μ) (hd b)

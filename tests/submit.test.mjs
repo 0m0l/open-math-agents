@@ -11,11 +11,11 @@ import {
   CONSENT_V1, MANIFEST_HEADER, NAMESPACE, LIMITS, acceptSubmission, gitBlobId, parseKeys, parseManifest, parseSshSig,
   receiptLine, sha256hex, verifyChain, verifySshSig, parseResults, parseCredits, receiptAsPr, receiptUrl, githubKeyLookup, earliestView,
   readLimited, QUEUE_BODY_MAX, parseRestoreGuard, restoreGate, checkpointState, restoreGuardReader, GUARD_KEYS, GUARD_TTL_MS, GUARD_STALE_MS,
-  kvSeqMark, SEQ_MARK_KEY, earliestCacheKey, EARLIEST_TTL,
+  kvSeqMark, SEQ_MARK_KEY, earliestCacheKey, EARLIEST_TTL, openPrNumbers, openPrSet,
 } from "../lib/submitcore.ts";
 import { isShorter, normLen } from "../lib/mainindex.ts";
-import { D1SubmitStore, SECOND_TRY_NOTE, KEEP_HOURS, KEEP_LONE_HOURS, KEEP_MAX, KEEP_MAX_HOURS, MAX_ATTEMPTS, LAPSES_ALONE, LAPSES_ALONE_MAX,
-  WASTE_MIN_DECIDED, WASTE_PENALTY_HOURS, WASTE_WINDOW_DAYS, isWaste } from "../lib/submitstore.ts";
+import { D1SubmitStore, DEPENDENT_WAIT_RE, HOLD_RANGES, claimTimeBad, ORDER_HOLD_SECONDS, SECOND_TRY_NOTE, KEEP_HOURS, KEEP_LONE_HOURS, KEEP_MAX, KEEP_MAX_HOURS, MAX_ATTEMPTS, LAPSES_ALONE, LAPSES_ALONE_MAX,
+  WASTE_MIN_DECIDED, WASTE_PENALTY_HOURS, WASTE_WINDOW_DAYS, isWaste, BLOCKER_RE } from "../lib/submitstore.ts";
 
 const dir = mkdtempSync(join(tmpdir(), "oma-submit-"));
 test.after(() => rmSync(dir, { recursive: true, force: true }));
@@ -796,6 +796,11 @@ test("the queue: claims never overlap, whole submissions, leases, reports, credi
   // retrying the same claim returns what it holds, nothing more
   assert.deepEqual((await s.claim(10, 8e6, "claimdddddd", 3600, later, FAR)).map((f) => f.seq), [1, 2, 3, 4]);
   assert.deepEqual(await s.renew("claimdddddd", 3600, later), [1, 2, 3, 4]);
+  // the give-back's read: each held receipt's path, blob and the claims that held it; nothing for a claim not holding
+  const det = await s.heldDetail("claimdddddd", later);
+  assert.deepEqual(det.map((f) => [f.seq, f.needsLocal]), [[1, false], [2, false], [3, false], [4, false]]);
+  assert.ok(det.every((f) => typeof f.path === "string" && /^[0-9a-f]{40}$/.test(f.gitBlob) && f.claims.includes("claimdddddd")), JSON.stringify(det));
+  assert.deepEqual(await s.heldDetail("claimzzzzzz", later), []);
   const r2 = await s.report("claimdddddd", [{ seq: 1, outcome: "landed", sha }, { seq: 2, outcome: "landed", sha }, { seq: 3, outcome: "rejected", reason: "no statement" }, { seq: 4, outcome: "fault", reason: "timeout" }], later);
   assert.ok(r2.every((r) => r.ok === true || r.seq === 4), JSON.stringify(r2));
   assert.deepEqual(await s.report("claimdddddd", [{ seq: 1, outcome: "landed", sha }], later), [{ seq: 1, ok: true }]);
@@ -822,6 +827,9 @@ test("the queue: claims never overlap, whole submissions, leases, reports, credi
   assert.equal(db.prepare("SELECT credit FROM sub_queue WHERE seq = 1").get().credit, "ok");
   const rec = await s.receiptForCredit(2);
   assert.equal(rec.landedSha, sha);
+  // when the landing was recorded: the verdict route scores the credit at that time (lib/points.ts pointsAtMerge)
+  assert.equal(rec.landedAt, db.prepare("SELECT landed_at FROM sub_queue WHERE seq = 2").get().landed_at);
+  assert.ok(Number.isFinite(Date.parse(rec.landedAt)));
   const pr = receiptAsPr(rec, "https://lefttosolve.com/", "added");
   assert.equal(pr.url, "https://lefttosolve.com/r/2#statements/q1.lean");   // (manifest order: by path)
   assert.equal(pr.handle, "alice");
@@ -2302,6 +2310,186 @@ test("the door checks replays and the handle's limits before it reads or hashes 
   assert.deepEqual([d.status, d.error, day.hashed], [429, "rate_limited", false]);
 });
 
+test("blocking batches: the open batches queued receipts wait behind, from their filing-order reasons, most first", { skip: !sqlite && "node:sqlite unavailable" }, async () => {
+  const db = new sqlite.DatabaseSync(":memory:");
+  const s = new D1SubmitStore(d1(db));
+  const t0 = new Date();
+  for (let i = 0; i < 7; i++) {
+    assert.ok((await acceptSubmission(s, lookup, await body("alice", { [`proofs/b${i}.lean`]: `b${i}` }), t0, { live: true })).ok);
+  }
+  const has = (n) => `an earlier open batch from another author (#${n}) has this file: it goes first`;
+  const unread = (n) => `an open batch from another author opened before this file was received (#${n}) could not be read yet (filing order)`;
+  const set = (seq, state, reason) => db.prepare("UPDATE sub_queue SET state = ?, reason = ? WHERE seq = ?").run(state, reason, seq);
+  set(1, "queued", has(178733)); set(2, "queued", has(178733)); set(3, "claimed", unread(179075));
+  set(4, "queued", "an earlier open pull request from another author (#5000) is waiting with this problem: it goes first");
+  set(5, "rejected", has(42));   // decided: holds nothing back
+  set(6, "queued", has(179075)); set(7, "queued", "second try: no verdict");
+  // 178733: alice twice (2 receipts, 1 author); 179075: alice under both reasons, one claimed "unread" + one queued
+  // "has" (2 receipts, still 1 author: counted once across the two reasons)
+  assert.deepEqual(await s.blockingBatches(10), [{ pr: 178733, files: 2, authors: 1 }, { pr: 179075, files: 2, authors: 1 }]);
+  // more authors rank first, then more receipts
+  for (const [h, k] of [["bob", OTHER], ["carol", OTHER]]) {
+    assert.ok((await acceptSubmission(s, lookup, await body(h, { [`proofs/c${h}.lean`]: h }, k.key), t0, { live: true })).ok);
+  }
+  db.prepare("UPDATE sub_queue SET state = 'queued', reason = ? WHERE seq IN (8, 9)").run(has(5));
+  // (bob and carol behind #5 outrank alice behind #179075 under both reasons: 2 authors against 1, the same receipts)
+  assert.deepEqual((await s.blockingBatches(10)).map((x) => [x.pr, x.files, x.authors]), [[5, 2, 2], [178733, 2, 1], [179075, 2, 1]]);
+  assert.deepEqual((await s.blockingBatches(1)).map((x) => x.pr), [5]);
+  // anchored: only the two filing-order reasons, the number right after them
+  assert.equal(BLOCKER_RE.exec("an earlier open pull request from another author (#7) is waiting"), null);
+  assert.equal(BLOCKER_RE.exec("second try: " + has(7)), null);
+  assert.equal(BLOCKER_RE.exec(has(12))[1], "12");
+  assert.equal(BLOCKER_RE.exec(unread(13))[1], "13");
+  // the read uses the partial index (no scan of every queued row)
+  const plan = db.prepare("EXPLAIN QUERY PLAN SELECT q.reason FROM sub_queue q INDEXED BY sub_queue_waiting_reason WHERE q.state IN ('queued', 'claimed') AND q.reason >= ? AND q.reason < ?").all("a", "b");
+  assert.ok(plan.some((r) => /sub_queue_waiting_reason/.test(String(r.detail))), JSON.stringify(plan));
+});
+
+test("filing-order hold: a deferral due again while its pull request or batch is still open waits, not claimed again", { skip: !sqlite && "node:sqlite unavailable" }, async () => {
+  const db = new sqlite.DatabaseSync(":memory:");
+  const s = new D1SubmitStore(d1(db));
+  const ta = new Date();
+  for (let i = 0; i < 6; i++) {
+    assert.ok((await acceptSubmission(s, lookup, await body("alice", { [`proofs/h${i}.lean`]: `h${i}` }), ta, { live: true })).ok);
+  }
+  const t0 = new Date(ta.getTime() + 120_000), past = ta.toISOString(), later = new Date(t0.getTime() + 600_000).toISOString();
+  const has = (n) => `an earlier open batch from another author (#${n}) has this file: it goes first`;
+  const pr = (n) => `an earlier open pull request from another author (#${n}) is waiting with this problem: it goes first`;
+  const unread = (n) => `an open batch from another author opened before this file was received (#${n}) could not be read yet (filing order)`;
+  const set = (seq, reason, retry) => db.prepare("UPDATE sub_queue SET state = 'queued', reason = ?, retry_at = ? WHERE seq = ?").run(reason, retry, seq);
+  set(1, has(100), past);      // behind open batch #100: held
+  set(2, pr(200), past);       // behind open pull request #200: held
+  set(3, has(300), past);      // #300 closed (not on the list): claimable
+  set(4, unread(100), past);   // not read yet: never held by the open list
+  set(5, has(100), later);     // not due yet: untouched
+  set(6, "second try: no verdict", past);
+  const open = new Set([100, 200]);
+  const got = (await s.claim(10, 8e6, "claimhold001", 3600, t0, FAR, { openPrs: open })).map((f) => f.seq).sort((a, b) => a - b);
+  assert.deepEqual(got, [3, 4, 6]);
+  const retry = (seq) => db.prepare("SELECT retry_at AS r FROM sub_queue WHERE seq = ?").get(seq).r;
+  const want = new Date(t0.getTime() + ORDER_HOLD_SECONDS * 1000).toISOString();
+  assert.deepEqual([retry(1), retry(2), retry(5)], [want, want, later]);
+  // once the blocker leaves the list (merged or closed), the file is claimed at the next claim after its hold
+  const t1 = new Date(t0.getTime() + (ORDER_HOLD_SECONDS + 60) * 1000);
+  const got2 = (await s.claim(10, 8e6, "claimhold002", 3600, t1, FAR, { openPrs: new Set([200]) })).map((f) => f.seq).sort((a, b) => a - b);
+  // (3, 4 and 6 again too: the first claim's lease ran out)
+  assert.deepEqual(got2, [1, 3, 4, 5, 6]);
+  // no list (or an empty one): nothing held, as before
+  set(2, pr(200), past);
+  const got3 = (await s.claim(10, 8e6, "claimhold003", 3600, t1, FAR, {})).map((f) => f.seq);
+  assert.deepEqual(got3, [2]);
+  // the read searches the hold index by due time (never a scan of every waiting row)
+  const q = HOLD_RANGES.replace(/reason/g, "q.reason");
+  const plan = db.prepare(`EXPLAIN QUERY PLAN SELECT q.seq FROM sub_queue q INDEXED BY sub_queue_hold WHERE q.state = 'queued' AND ${q} AND q.retry_at <= ? ORDER BY q.retry_at, q.seq LIMIT 5`).all("c");
+  assert.ok(plan.some((r) => /SEARCH .*sub_queue_hold/.test(String(r.detail))), JSON.stringify(plan));
+});
+
+test("filing-order hold: the open list ([batch] included, rejected not), siblings, the week rule, many rows at once", { skip: !sqlite && "node:sqlite unavailable" }, async () => {
+  // the published open list: every open pull request, [batch] titles included; rejected ones, repeats and junk left out
+  assert.deepEqual(openPrNumbers([{ pr: 9, id: "[batch] 12 files from @a" }, { pr: 3, id: "x", st: "rejected" }, { pr: 4, id: "y", st: "verdict" },
+    { pr: 9 }, { pr: 0 }, { pr: -2 }, { pr: 1.5 }, { pr: "7" }, null, { pr: 2 ** 60 }]), [4, 9]);
+  assert.deepEqual([...openPrSet([5, 5, 0, "6", 7.5, 8])], [5, 8]);
+  assert.deepEqual([...openPrSet(undefined)], []);
+  const db = new sqlite.DatabaseSync(":memory:");
+  const s = new D1SubmitStore(d1(db));
+  const ta = new Date();
+  // 1, 2: a submission of two files (1 blocked, 2 free); 3: blocked, first claimed 8 days ago; 4..123: one submission, blocked
+  assert.ok((await acceptSubmission(s, lookup, await body("alice", { "proofs/s1.lean": "s1", "proofs/s2.lean": "s2" }), ta, { live: true })).ok);
+  assert.ok((await acceptSubmission(s, lookup, await body("alice", { "proofs/m3.lean": "m3" }), ta, { live: true })).ok);
+  const many = {};
+  for (let i = 4; i <= 123; i++) many[`proofs/m${i}.lean`] = `m${i}`;
+  assert.ok((await acceptSubmission(s, lookup, await body("alice", many), ta, { live: true })).ok);
+  const t0 = new Date(ta.getTime() + 120_000), past = ta.toISOString();
+  const has = (n) => `an earlier open batch from another author (#${n}) has this file: it goes first`;
+  const set = (seq, reason) => db.prepare("UPDATE sub_queue SET state = 'queued', reason = ?, retry_at = ? WHERE seq = ?").run(reason, past, seq);
+  set(1, has(100)); set(2, "second try: no verdict");
+  for (let i = 3; i <= 123; i++) set(i, has(100));
+  const old = new Date(t0.getTime() - 8 * 86400_000).toISOString().replace(/[-:T]/g, "").slice(0, 14);
+  db.prepare("INSERT INTO sub_claim_files (claim, seq) VALUES (?, 3)").run(`c${old}000000001`);
+  const fresh = new Date(t0.getTime() - 86400_000).toISOString().replace(/[-:T]/g, "").slice(0, 14);
+  db.prepare("INSERT INTO sub_claim_files (claim, seq) VALUES (?, 4)").run(`c${fresh}000000001`);
+  // held: 4..123 (120 rows, one statement); not 1 (its sibling 2 is due), not 3 (first claimed over a week ago)
+  assert.equal((await s.holdBlocked(new Set([100]), t0)).held, 120);
+  const retry = (seq) => db.prepare("SELECT retry_at AS r FROM sub_queue WHERE seq = ?").get(seq).r;
+  const want = new Date(t0.getTime() + ORDER_HOLD_SECONDS * 1000).toISOString();
+  assert.deepEqual([retry(1), retry(2), retry(3), retry(4), retry(123)], [past, past, past, want, want]);
+  // held already: a second pass changes nothing
+  assert.equal((await s.holdBlocked(new Set([100]), t0)).held, 0);
+  // the claim takes the submission of 1 and 2 whole, and 3 (for the job's week rule), none of 4..123
+  const got = (await s.claim(200, 8e6, "claimhold010", 3600, t0, FAR, { openPrs: new Set([100]) })).map((f) => f.seq).sort((a, b) => a - b);
+  assert.deepEqual(got, [1, 2, 3]);
+  // a receipt a claim of another id held (its first try unreadable here): never held
+  db.prepare("UPDATE sub_queue SET state = 'queued', retry_at = ? WHERE seq = 4").run(past);
+  db.prepare("INSERT INTO sub_claim_files (claim, seq) VALUES ('legacy-claim-001', 4)").run();
+  assert.equal((await s.holdBlocked(new Set([100]), new Date(t0.getTime() + 60_000))).held, 0);
+  // ids shaped as a time but no real one, or in the future: never held either
+  const y = t0.getUTCFullYear();
+  // the time test alone, on fixed ids: no real time (normalized away or unparsed) is bad, a real one (a leap day) is not
+  const bad = (id) => db.prepare(`SELECT (${claimTimeBad("?1")}) AS b`).get(id).b === 1;
+  for (const id of ["c20260229000000001", "c20260230000000001", "c20260431000000001", "c20261208240000001", "c20261208245959001",
+    "c20261208236000001", "c20261208235960001", "c20261232000000001", "c20261300000000001", "c20260001000000001", "c99999999999999001"]) {
+    assert.ok(bad(id), id);
+  }
+  for (const id of ["c20240229000000001", "c20261208235959001", "c20261208000000001", "c202612091014293140529494"]) assert.ok(!bad(id), id);
+  // (hour 24, minute 60, second 60 of yesterday: inside the week, so only the time test keeps them out)
+  for (const bad of [`c${fresh.slice(0, 8)}240000001`, `c${fresh.slice(0, 8)}245959001`, `c${fresh.slice(0, 10)}6000001`, `c${fresh.slice(0, 12)}60001`,
+    `c${y}1301101429001`, "c99999999999999001", `c${y + 1}0101101429001`]) {
+    db.prepare("DELETE FROM sub_claim_files WHERE seq = 4").run();
+    db.prepare("INSERT INTO sub_claim_files (claim, seq) VALUES (?, 4)").run(bad);
+    assert.equal((await s.holdBlocked(new Set([100]), new Date(t0.getTime() + 60_000))).held, 0, bad);
+  }
+  db.prepare("DELETE FROM sub_claim_files WHERE seq = 4").run();
+  db.prepare("INSERT INTO sub_claim_files (claim, seq) VALUES (?, 4)").run(`c${fresh}000000001`);
+  assert.equal((await s.holdBlocked(new Set([100]), new Date(t0.getTime() + 60_000))).held, 1);
+  // the plans: the sibling read driven by the candidates (sub_queue_submission), the write by primary key
+  const sib = db.prepare(`EXPLAIN QUERY PLAN SELECT q.seq FROM json_each(?) s CROSS JOIN sub_queue q INDEXED BY sub_queue_submission ON q.submission = s.value
+    WHERE (q.state = 'queued' AND (q.retry_at IS NULL OR q.retry_at <= ?)) OR (q.state = 'claimed' AND q.claim_until < ?)`).all("[]", "x", "x");
+  assert.ok(sib.some((r) => /SEARCH q USING INDEX sub_queue_submission/.test(String(r.detail))), JSON.stringify(sib));
+  const upd = db.prepare(`EXPLAIN QUERY PLAN WITH j(seq, reason) AS MATERIALIZED (SELECT json_extract(value, '$[0]'), json_extract(value, '$[1]') FROM json_each(?))
+    UPDATE sub_queue SET retry_at = ? FROM j WHERE sub_queue.seq = j.seq AND sub_queue.reason = j.reason AND sub_queue.state = 'queued' AND sub_queue.retry_at <= ?`).all("[]", "x", "x");
+  assert.ok(upd.some((r) => /SEARCH sub_queue USING INTEGER PRIMARY KEY/.test(String(r.detail))) && !upd.some((r) => /CORRELATED/.test(String(r.detail))), JSON.stringify(upd));
+});
+
+
+test("filing-order hold: a dependent waiting on a held file of its own submission waits with it; any other due file frees it", { skip: !sqlite && "node:sqlite unavailable" }, async () => {
+  assert.equal(DEPENDENT_WAIT_RE.exec("its statements/a.b_c'd-1.lean waits")[1], "statements/a.b_c'd-1.lean");
+  assert.equal(DEPENDENT_WAIT_RE.exec("its reductions/x.R1.H2.lean waits")[1], "reductions/x.R1.H2.lean");
+  for (const no of ["its proofs/x.lean waits", "its statements/a/b.lean waits", "its statements/x.lean waits!", "second try: its statements/x.lean waits", "its statements/x y.lean waits"]) {
+    assert.equal(DEPENDENT_WAIT_RE.exec(no), null, no);
+  }
+  const db = new sqlite.DatabaseSync(":memory:");
+  const s = new D1SubmitStore(d1(db));
+  const ta = new Date();
+  const sub = async (files) => assert.ok((await acceptSubmission(s, lookup, await body("alice", files), ta, { live: true })).ok);
+  await sub({ "statements/t1.lean": "a", "proofs/t1.lean": "b" });                                   // 1, 2: held together
+  await sub({ "statements/t2.lean": "c", "proofs/t2.lean": "d" });                                   // 3, 4: names another submission's file: frees
+  await sub({ "statements/t3.lean": "e", "reductions/t3.R1.lean": "f", "proofs/t3.R1.H1.lean": "g" }); // 5, 6, 7: a chain, held
+  await sub({ "statements/t4.lean": "h", "proofs/t4.lean": "i", "reductions/t4.R1.lean": "j" });    // 8, 9, 10: a free third: frees
+  const seqOf = (p) => db.prepare("SELECT seq FROM sub_receipts WHERE path = ?").get(p).seq;
+  const t0 = new Date(ta.getTime() + 120_000), past = ta.toISOString();
+  const has = (n) => `an earlier open batch from another author (#${n}) has this file: it goes first`;
+  const set = (p, reason) => db.prepare("UPDATE sub_queue SET state = 'queued', reason = ?, retry_at = ? WHERE seq = ?").run(reason, past, seqOf(p));
+  set("statements/t1.lean", has(100)); set("proofs/t1.lean", "its statements/t1.lean waits");
+  set("statements/t2.lean", has(100)); set("proofs/t2.lean", "its statements/t1.lean waits");
+  set("statements/t3.lean", has(100)); set("reductions/t3.R1.lean", "its statements/t3.lean waits"); set("proofs/t3.R1.H1.lean", "its reductions/t3.R1.lean waits");
+  set("statements/t4.lean", has(100)); set("proofs/t4.lean", "its statements/t4.lean waits"); set("reductions/t4.R1.lean", "second try: no verdict");
+  const st = await s.holdBlocked(new Set([100]), t0);
+  assert.deepEqual(st, { held: 2, due: 4, open: 4, freed: 2 });
+  const retry = (p) => db.prepare("SELECT retry_at AS r FROM sub_queue WHERE seq = ?").get(seqOf(p)).r;
+  const want = new Date(t0.getTime() + ORDER_HOLD_SECONDS * 1000).toISOString();
+  assert.deepEqual(["statements/t1.lean", "statements/t2.lean", "statements/t3.lean", "statements/t4.lean"].map(retry), [want, past, want, past]);
+  // the claim: t2 and t4 whole; neither t1 nor t3 (each waits with its held statement)
+  const paths = async (claim, at, open) => (await s.claim(200, 8e6, claim, 3600, at, FAR, { openPrs: open })).map((f) => f.path).sort();
+  assert.deepEqual(await paths("claimdep0001", t0, new Set([100])),
+    ["proofs/t2.lean", "proofs/t4.lean", "reductions/t4.R1.lean", "statements/t2.lean", "statements/t4.lean"]);
+  // #100 closed and the hold over: t1 and t3 whole (t2 and t4 again too: the first claim's lease ran out)
+  const t1 = new Date(t0.getTime() + (ORDER_HOLD_SECONDS + 60) * 1000);
+  const second = await paths("claimdep0002", t1, new Set([999]));
+  for (const p of ["proofs/t1.lean", "proofs/t3.R1.H1.lean", "reductions/t3.R1.lean", "statements/t1.lean", "statements/t3.lean"]) assert.ok(second.includes(p), p);
+  // nothing behind an open one: open 0
+  assert.deepEqual(await s.holdBlocked(new Set([999]), t1), { held: 0, due: 0, open: 0, freed: 0 });
+});
+
 test("the earliest view without an author: per path the earliest receipt and the earliest from another handle, one read for every author", { skip: !sqlite && "node:sqlite unavailable" }, async () => {
   const db = new sqlite.DatabaseSync(":memory:");
   const s = new D1SubmitStore(d1(db));
@@ -2795,6 +2983,118 @@ test("the queue: second tries (sub_slow): counted from a slow deferral, given in
   await s.report(`claimslow0${k}`, [{ seq: 1, outcome: "rejected", reason: "timeout: checked alone, in a later batch, it ran over its time limit" }], t);
   view = await s.submission(a.submission);
   assert.deepEqual([view.receipts[0].state, view.receipts[0].reason], ["rejected", "timeout: checked alone, in a later batch, it ran over its time limit"]);
+});
+
+test("the queue: needsLocal (a job without Lean gave a file back for a hosted runner): a claim with noLocal leaves its submission out, any other claim takes it, a deferral without it clears the mark", { skip: !sqlite && "node:sqlite unavailable" }, async () => {
+  const db = new sqlite.DatabaseSync(":memory:");
+  const s = new D1SubmitStore(d1(db));
+  const t0 = new Date();
+  // alice: a statement and its proof (one submission); bob: a proof of another problem
+  const a = await acceptSubmission(s, lookup, await body("alice", { "statements/nl.lean": "alice's nl", "proofs/nl.lean": "alice's p-nl" }), t0, { live: true });
+  const b = await acceptSubmission(s, lookup, await body("bob", { "proofs/q.lean": "bob's q" }, OTHER.key), t0, { live: true });
+  assert.ok(a.ok && b.ok);
+  const [st, pr] = a.receipts.map((r) => r.seq).sort((x, y) => x - y), bq = b.receipts[0].seq;
+  const H = (h) => new Date(t0.getTime() + h * 3600_000);
+  const c1 = await s.claim(10, 8e6, "claimnl01", 3600, t0, FAR, { noLocal: true });
+  assert.deepEqual(c1.map((f) => f.seq).sort((x, y) => x - y), [st, pr, bq], "nothing marked yet: noLocal takes everything");
+  // the statement needs a check on a hosted runner; its proof waits with it (no mark); bob's file too, unmarked
+  const att = c1.find((f) => f.seq === st).attempts;
+  const res = parseResults([
+    { seq: st, outcome: "defer", retryAt: H(1).toISOString(), reason: "needs hosted runner: 3 runner failures already", needsLocal: true },
+    { seq: pr, outcome: "defer", retryAt: H(1).toISOString(), reason: "its statements/nl.lean waits" },
+    { seq: bq, outcome: "defer", retryAt: H(1).toISOString(), reason: "an earlier pull request" },
+  ]);
+  assert.deepEqual(res.map((r) => r.needsLocal), [true, undefined, undefined]);
+  assert.deepEqual(await s.report("claimnl01", res, t0), [{ seq: st, ok: true }, { seq: pr, ok: true }, { seq: bq, ok: true }]);
+  assert.deepEqual(db.prepare("SELECT seq FROM sub_needs_local").all().map((r) => r.seq), [st], "only the file reported needsLocal is marked");
+  // a claim with noLocal: alice's whole submission is left out (its statement is marked), bob's is taken
+  const c2 = await s.claim(10, 8e6, "claimnl02", 3600, H(1.1), FAR, { noLocal: true });
+  assert.deepEqual(c2.map((f) => f.seq), [bq], "noLocal: the marked submission left out, whole");
+  await s.report("claimnl02", parseResults([{ seq: bq, outcome: "landed", sha: "f".repeat(40) }]), H(1.1));
+  // a claim without noLocal (a hosted runner) takes it, whole; no try was spent by the deferral
+  const c3 = await s.claim(10, 8e6, "claimnl03", 3600, H(1.2), FAR);
+  assert.deepEqual(c3.map((f) => f.seq).sort((x, y) => x - y), [st, pr], "a claim without noLocal takes the marked submission");
+  assert.equal(c3.find((f) => f.seq === st).attempts, att, "a needsLocal deferral spends no attempt");
+  // the claim's answer carries each file's stored mark (the job keeps it on a deferral unless it checks the file)
+  assert.equal(c3.find((f) => f.seq === st).needsLocal, true, "the marked file carries needsLocal");
+  assert.equal(c3.find((f) => f.seq === pr).needsLocal, undefined, "its unmarked proof does not");
+  // the hosted runner defers it for another reason (no needsLocal): the mark is cleared, noLocal takes it again
+  await s.report("claimnl03", parseResults([
+    { seq: st, outcome: "defer", retryAt: H(1.3).toISOString(), reason: "the push to main was refused" },
+    { seq: pr, outcome: "defer", retryAt: H(1.3).toISOString(), reason: "its statements/nl.lean waits" },
+  ]), H(1.2));
+  assert.equal(db.prepare("SELECT COUNT(*) AS c FROM sub_needs_local").get().c, 0, "a deferral without needsLocal clears the mark");
+  const c4 = await s.claim(10, 8e6, "claimnl04", 3600, H(1.4), FAR, { noLocal: true });
+  assert.deepEqual(c4.map((f) => f.seq).sort((x, y) => x - y), [st, pr]);
+  assert.ok(c4.every((f) => f.needsLocal === undefined), "the mark cleared: no longer in the claim's answer");
+  // a report from a claim that does not hold the file marks nothing
+  await s.report("claimother9", parseResults([{ seq: st, outcome: "defer", retryAt: H(2).toISOString(), reason: "x", needsLocal: true }]), H(1.4));
+  assert.equal(db.prepare("SELECT COUNT(*) AS c FROM sub_needs_local").get().c, 0);
+  // only literal true, only on a deferral
+  assert.equal(parseResults([{ seq: st, outcome: "defer", retryAt: H(2).toISOString(), reason: "x", needsLocal: "true" }])[0].needsLocal, undefined);
+  assert.equal(parseResults([{ seq: st, outcome: "fault", reason: "x", needsLocal: true }])[0].needsLocal, undefined);
+});
+
+test("the queue: needsLocalOnly (a job with Lean whose checking server is down or full): only the submissions with a file marked needsLocal, whole, oldest first, within n; nothing else", { skip: !sqlite && "node:sqlite unavailable" }, async () => {
+  const db = new sqlite.DatabaseSync(":memory:");
+  const s = new D1SubmitStore(d1(db));
+  const t0 = new Date();
+  // alice: a statement and its proof (one submission); bob: a proof; carol: a statement
+  const a = await acceptSubmission(s, lookup, await body("alice", { "statements/nlo.lean": "alice's nlo", "proofs/nlo.lean": "alice's p-nlo" }), t0, { live: true });
+  const b = await acceptSubmission(s, lookup, await body("bob", { "proofs/q2.lean": "bob's q2" }, OTHER.key), t0, { live: true });
+  assert.ok(a.ok && b.ok);
+  const [st, pr] = a.receipts.map((r) => r.seq).sort((x, y) => x - y), bq = b.receipts[0].seq;
+  const H = (h) => new Date(t0.getTime() + h * 3600_000);
+  // nothing marked: a needsLocalOnly claim takes nothing (the rest waits for the checking server)
+  assert.deepEqual(await s.claim(10, 8e6, "claimlo00", 3600, t0, FAR, { needsLocalOnly: true }), [], "nothing marked: nothing taken");
+  const c1 = await s.claim(10, 8e6, "claimlo01", 3600, t0, FAR, { noLocal: true });
+  assert.equal(c1.length, 3);
+  await s.report("claimlo01", parseResults([
+    { seq: st, outcome: "defer", retryAt: H(1).toISOString(), reason: "needs hosted runner: owed a check alone", needsLocal: true },
+    { seq: pr, outcome: "defer", retryAt: H(1).toISOString(), reason: "its statements/nlo.lean waits" },
+    { seq: bq, outcome: "defer", retryAt: H(1).toISOString(), reason: "an earlier pull request" },
+  ]), t0);
+  // before the retry time: nothing (the deferral's retryAt holds for this claim too)
+  assert.deepEqual(await s.claim(10, 8e6, "claimlo02", 3600, H(0.5), FAR, { needsLocalOnly: true }), []);
+  // after it: alice's whole submission (the marked statement and its proof), never bob's unmarked one
+  const c3 = await s.claim(10, 8e6, "claimlo03", 3600, H(1.1), FAR, { needsLocalOnly: true });
+  assert.deepEqual(c3.map((f) => f.seq).sort((x, y) => x - y), [st, pr], "needsLocalOnly: the marked submission, whole");
+  assert.deepEqual(c3.map((f) => [f.seq, f.needsLocal]).sort((x, y) => x[0] - y[0]), [[st, true], [pr, undefined]], "needsLocalOnly: the stored mark in the answer");
+  // checked there (landed): the mark no longer counts; bob's file stays for an ordinary claim
+  await s.report("claimlo03", parseResults([{ seq: st, outcome: "landed", sha: "e".repeat(40) }, { seq: pr, outcome: "landed", sha: "e".repeat(40) }]), H(1.1));
+  assert.deepEqual(await s.claim(10, 8e6, "claimlo04", 3600, H(1.2), FAR, { needsLocalOnly: true }), [], "landed: no longer taken");
+  const c5 = await s.claim(10, 8e6, "claimlo05", 3600, H(1.2), FAR);
+  assert.deepEqual(c5.map((f) => f.seq), [bq]);
+});
+
+test("the queue: needsLocalOnly claims take turns between authors (round 13, Antigravity 2: SITE_NEEDS_LOCAL_MAX equals CLAIM_SHARE_MIN, so the share never binds)", { skip: !sqlite && "node:sqlite unavailable" }, async () => {
+  const db = new sqlite.DatabaseSync(":memory:");
+  const s = new D1SubmitStore(d1(db));
+  const t0 = new Date();
+  // alice: three marked submissions, received first; bob: one, received after them
+  const subs = [];
+  for (const k of [1, 2, 3]) subs.push(await acceptSubmission(s, lookup, await body("alice", { [`statements/ta${k}.lean`]: `alice's ta${k}` }), t0, { live: true }));
+  subs.push(await acceptSubmission(s, lookup, await body("bob", { "statements/tb1.lean": "bob's tb1" }, OTHER.key), t0, { live: true }));
+  assert.ok(subs.every((x) => x.ok));
+  const [a1, a2, a3, b1] = subs.map((x) => x.receipts[0].seq);
+  const H = (h) => new Date(t0.getTime() + h * 3600_000);
+  const c1 = await s.claim(10, 8e6, "claimtu01", 3600, t0, FAR, { noLocal: true });
+  assert.equal(c1.length, 4);
+  await s.report("claimtu01", parseResults([a1, a2, a3, b1].map((seq) => ({ seq, outcome: "defer", retryAt: H(1).toISOString(), reason: "needs hosted runner: owed a check alone", needsLocal: true }))), t0);
+  // a claim of 2: alice's oldest, then bob's (his turn), not alice's second
+  const c2 = await s.claim(2, 8e6, "claimtu02", 3600, H(1.1), FAR, { needsLocalOnly: true });
+  assert.deepEqual(c2.map((f) => f.seq).sort((x, y) => x - y), [a1, b1], "needsLocalOnly: one submission an author while another author has marked work");
+  // only alice's left: she takes the rest of the claim (no turn to wait for)
+  const c3 = await s.claim(10, 8e6, "claimtu03", 3600, H(1.2), FAR, { needsLocalOnly: true });
+  assert.deepEqual(c3.map((f) => f.seq).sort((x, y) => x - y), [a2, a3], "needsLocalOnly: a lone author is not held back");
+  // an ordinary claim is not touched by the rule: main's fair share (#202397) already orders the window in turns
+  // (alice's first, bob's first, alice's second), so a claim of 2 takes one of each there too
+  const d = new sqlite.DatabaseSync(":memory:"), s2 = new D1SubmitStore(d1(d));
+  const o = [];
+  for (const k of [1, 2]) o.push(await acceptSubmission(s2, lookup, await body("alice", { [`statements/oa${k}.lean`]: `alice's oa${k}` }), t0, { live: true }));
+  o.push(await acceptSubmission(s2, lookup, await body("bob", { "statements/ob1.lean": "bob's ob1" }, OTHER.key), t0, { live: true }));
+  const c4 = await s2.claim(2, 8e6, "claimtu04", 3600, t0, FAR);
+  assert.deepEqual(c4.map((f) => f.seq).sort((x, y) => x - y), [o[0], o[2]].map((x) => x.receipts[0].seq), "an ordinary claim: main's turns");
 });
 
 // --- the purge after a main sync (lib/submitstore.ts purgeDead, lib/mainpurge.ts) --------------------------------------
@@ -3576,4 +3876,44 @@ test("the purge's tail: cut by its share of the scan, it is not drained (tailDon
   assert.deepEqual([r2.rejected.map((x) => x.seq), r2.tailDone], [[seqs[1]], false]);
   const r3 = await purge(s, later, { scan: 4 });
   assert.deepEqual([r3.rejected.map((x) => x.seq), r3.tailDone], [[seqs[2]], true], "then drained");
+});
+
+test("D1 refuses long GLOB/LIKE patterns (\"LIKE or GLOB pattern too complex\"): no SQL pattern in lib/submitstore.ts has more than 8 character classes", () => {
+  // (node:sqlite accepts them, production D1 does not: the filing-order hold failed open on every claim because of one)
+  const src = readFileSync(new URL("../lib/submitstore.ts", import.meta.url), "utf8");
+  for (const m of src.matchAll(/(?:GLOB|LIKE)\s+'([^']*)'/g)) {
+    const classes = (m[1].match(/\[[^\]]*\]/g) ?? []).length;
+    assert.ok(classes <= 8, `pattern too complex for D1: ${m[1]}`);
+  }
+});
+
+test("a failed first selection can retry the same claim id; a completed id cannot take another lot", { skip: !sqlite }, async () => {
+  const db = new sqlite.DatabaseSync(":memory:");
+  const base = d1(db);
+  let fail = true, replayed = 0;
+  const store = new D1SubmitStore({ ...base, prepare(sql) {
+    if (fail && sql.includes("WITH c AS MATERIALIZED")) {
+      fail = false;
+      throw new Error("simulated D1 timeout");
+    }
+    return base.prepare(sql);
+  } });
+  const now = new Date();
+  for (const id of ["one", "two"]) {
+    assert.ok((await acceptSubmission(store, lookup, await body("alice", { [`proofs/${id}.lean`]: id }), now, { live: true })).ok);
+  }
+  const acquire = () => store.claim(1, 8e6, "retrytimeout01", 3600, now, FAR, { onReplay: () => { replayed++; } });
+  await assert.rejects(acquire(), /simulated D1 timeout/);
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM sub_claim_ids").get().n, 0);
+  assert.deepEqual((await acquire()).map(f => f.seq), [1]);
+  assert.equal(replayed, 0);
+  assert.deepEqual((await acquire()).map(f => f.seq), [1]);
+  assert.equal(replayed, 1);
+  assert.equal(db.prepare("SELECT sum(attempts) n FROM sub_queue").get().n, 1);
+  assert.equal(db.prepare("SELECT count(*) n FROM sub_claim_files").get().n, 1);
+  assert.deepEqual(await store.claim(1, 8e6, "earlyempty01", 3600, now, "2000-01-01T00:00:00Z"), []);
+  assert.deepEqual(await store.claim(1, 8e6, "earlyempty01", 3600, now, FAR, { onReplay: () => { replayed++; } }), []);
+  assert.equal(replayed, 2);
+  assert.deepEqual((await store.claim(1, 8e6, "newrequest02", 3600, now, FAR)).map(f => f.seq), [2]);
+  db.close();
 });

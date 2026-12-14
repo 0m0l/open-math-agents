@@ -16,10 +16,11 @@ lemma ent_of_cuts (w : List ℕ)
   exact hd ha hb
 
 theorem OMA.solution : type_of% @OMA.S_mo_71022.main := by
-  refine ⟨⟨⟨by decide, by decide, by decide, by decide⟩, ?_⟩,
-    ⟨⟨by decide, by decide, by decide, by decide⟩, ?_⟩,
-    ⟨⟨by decide, by decide, by decide, by decide⟩, ?_⟩,
-    ⟨⟨by decide, by decide, by decide, by decide⟩, ?_⟩⟩
+  refine ⟨⟨⟨?_, ?_, ?_, ?_⟩, ?_⟩,
+    ⟨⟨?_, ?_, ?_, ?_⟩, ?_⟩,
+    ⟨⟨?_, ?_, ?_, ?_⟩, ?_⟩,
+    ⟨⟨?_, ?_, ?_, ?_⟩, ?_⟩⟩
+  all_goals try decide
   · intro h
     refine h [1, 2, 2, 1, 2] [3, 3, 3, 3] (by decide) (by decide) rfl ?_
     intro a ha hb
@@ -32,3 +33,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_71022.main := by
     omega
   · exact ent_of_cuts _ (by decide)
   · exact ent_of_cuts _ (by decide)
+

@@ -42,7 +42,7 @@ def git(repo, *args, data=None, timeout=25):
 
 def remote_tips(repo, *, require_owner=True):
     tips = dict.fromkeys(REFS)
-    for line in git(repo, 'ls-remote', '--refs', 'origin', *REFS).splitlines():
+    for line in git(repo, 'ls-remote', '--refs', '--heads', 'origin', *REFS).splitlines():
         oid, ref = line.split('\t')
         if ref not in tips or tips[ref] is not None or not OID.fullmatch(oid):
             raise ValueError('invalid remote publication refs')

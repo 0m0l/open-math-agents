@@ -1495,19 +1495,6 @@ def tablesOf (v bits : Nat) : List (List (Nat × Nat) × Nat) :=
 def cfgOf (s v bits : Nat) (tabs : List (List (Nat × Nat) × Nat)) : Cfg :=
   { s, v, bits, P := 2 ^ (bits + 40), pm := pmOf bits, leaf := SharpCheck.leafOf tabs }
 
-def run (C : Cfg) (fr : SharpCheck.Frontier) : Nat → Nat → Nat → List Nat → Nat → Nat → Nat
-  | 0, _, _, _, _, _ => 0
-  | f+1, num, den, tops, H, sp =>
-    cond (fr.contains (num, den, tops, H, sp)) 1 <|
-    cond (Nat.ble (C.tnum * den) (num * C.tden)) 1 <|
-    cond (Nat.ble (C.lnum * den) (num * C.lden)) 0 <|
-    let D := Nat.max H (num * C.tden / (C.tnum * den - num * C.tden))
-    match SharpCheck.findEnd C num den tops.length sp 128 (Nat.max D (2 * tops.length + 1)) with
-    | none => 0
-    | some E =>
-      SharpCheck.body C (run C fr f) num den sp tops E
-        (SharpCheck.sortCands (successors tops D (Nat.min (C.B - 1) (8 * E)) (C.v - sp)))
-
 def rootState : TernaryCheck.State := (1, 1, [], 4, 0)
 
 end FeCheck
@@ -1932,179 +1919,6 @@ theorem tops_insert {X K U : Finset ℕ} (hprime : ∀ r ∈ X, r.Prime ∧ 3 < 
           exact htU (this ▸ hu)
       · exact hno r hr hdvd
 
-theorem run_sound {C : Cfg} {X : Finset ℕ} (c : Data C.s C.v C.B X) (hv : 1 ≤ C.v)
-    (cut : CutOK C X) (fr : SharpCheck.Frontier)
-    (hfr : ∀ st ∈ fr, Inv X st.1 st.2.1 st.2.2.1 st.2.2.2.1 st.2.2.2.2 → False) :
-    ∀ f num den (ts : List ℕ) H sp, FeCheck.run C fr f num den ts H sp ≠ 0 → Inv X num den ts H sp →
-      False := by
-  intro f
-  induction f with
-  | zero => intro num den ts H sp h; exact absurd rfl h
-  | succ f ih =>
-    intro num den ts H sp hrun hI
-    classical
-    obtain ⟨hden, hw, hnd, hts, hsp⟩ := hI
-    set K := X.filter (· ≤ H) with hKdef
-    have hKX : K ⊆ X := Finset.filter_subset _ _
-    have hdq : (0 : ℚ) < den := by exact_mod_cast hden
-    have h2s : (0 : ℚ) < 2 ^ C.s := by positivity
-    have hupper : weight X < (3 : ℚ) ^ C.v / 2 ^ C.s := c.window.2
-    rw [FeCheck.run] at hrun
-    by_cases h0 : fr.contains (num, den, ts, H, sp) = true
-    · exact hfr _ (List.contains_iff_mem.mp h0) ⟨hden, hw, hnd, hts, hsp⟩
-    rw [Bool.not_eq_true] at h0
-    rw [h0, cond_false] at hrun
-
-    by_cases h1 : C.tnum * den ≤ num * C.tden
-    · have h1q : ((3 ^ C.v * den : ℕ) : ℚ) ≤ ((num * 2 ^ C.s : ℕ) : ℚ) := by exact_mod_cast h1
-      push_cast at h1q
-      have hK : (3 : ℚ) ^ C.v / 2 ^ C.s ≤ weight K := by
-        rw [← hw, div_le_div_iff₀ h2s hdq]; linarith
-      linarith [weight_mono' hKX]
-    rw [ble_false h1, cond_false] at hrun
-
-    by_cases h2 : C.lnum * den ≤ num * C.lden
-    · rw [ble_iff.mpr h2, cond_true] at hrun; exact hrun rfl
-    rw [ble_false h2, cond_false] at hrun
-    dsimp only at hrun
-    generalize hD : Nat.max H (num * C.tden / (C.tnum * den - num * C.tden)) = D at hrun
-    cases hEq : SharpCheck.findEnd C num den ts.length sp 128 (Nat.max D (2 * ts.length + 1)) with
-    | none => rw [hEq] at hrun; exact hrun rfl
-    | some E =>
-      rw [hEq] at hrun
-      dsimp only at hrun
-      obtain ⟨hfE, hEB, hE0⟩ := SharpCheck.findEnd_spec _ _ _ hEq
-      have hDE : D ≤ E := le_trans (Nat.le_max_left _ _) hE0
-      have hHD : H ≤ D := by rw [← hD]; exact Nat.le_max_left _ _
-      set PE := Nat.min (C.B - 1) (8 * E) with hPE
-      have hPEB : PE < C.B := by
-        have := B_pos C; rw [hPE]; exact lt_of_le_of_lt (Nat.min_le_left _ _) (by omega)
-      have hEPE : E ≤ PE := by rw [hPE]; exact Nat.le_min.mpr ⟨by omega, by omega⟩
-      set cs := SharpCheck.sortCands (FeCheck.successors ts D PE (C.v - sp)) with hcs
-      rw [SharpCheck.body] at hrun
-
-      have hcut : ∀ n, D ≤ n → n < C.B → (∀ p ∈ X, H < p → n < p) →
-          (SharpCheck.attachCut C num den sp (ts.map (fun t => SharpCheck.parentsOf t cs)) PE n ||
-            SharpCheck.forcesNext C num den ts.length sp n) = true → False := by
-        intro n hDn hnB hmiss hc
-        have hI' := inv_shift ⟨hden, hw, hnd, hts, hsp⟩ (hHD.trans hDn) hmiss
-        rcases Bool.or_eq_true_iff.mp hc with ha | hf
-        · exact cut.attach num den ts n sp D PE hI' hDn hnB hPEB ha
-        · exact cut.forces num den ts n sp hI' hnB hf
-      by_cases hex : ∃ p ∈ X, H < p ∧ p ≤ E
-      ·
-        have hne : (X.filter (fun x => H < x)).Nonempty :=
-          let ⟨p, hp, hHp, _⟩ := hex; ⟨p, Finset.mem_filter.mpr ⟨hp, hHp⟩⟩
-        obtain ⟨p, hpdef⟩ : ∃ p, p = (X.filter (fun x => H < x)).min' hne := ⟨_, rfl⟩
-        have hpmem : p ∈ X.filter (fun x => H < x) := hpdef ▸ Finset.min'_mem _ hne
-        have hpmin : ∀ x ∈ X, H < x → p ≤ x := fun x hx hHx =>
-          hpdef ▸ Finset.min'_le _ _ (Finset.mem_filter.mpr ⟨hx, hHx⟩)
-        obtain ⟨hpX, hHp⟩ := Finset.mem_filter.mp hpmem
-        have hpE : p ≤ E := let ⟨r, hr, hHr, hrE⟩ := hex; (hpmin r hr hHr).trans hrE
-        have hpK : p ∉ K := fun h => by have := (Finset.mem_filter.mp h).2; omega
-        have hlt : ∀ t ∈ K, t < p := fun t ht => by have := (Finset.mem_filter.mp ht).2; omega
-        have hmin' : ∀ t ∈ X \ K, p ≤ t := fun t ht => by
-          obtain ⟨htX, htK⟩ := Finset.mem_sdiff.mp ht
-          exact hpmin t htX (by
-            by_contra h
-            exact htK (Finset.mem_filter.mpr ⟨htX, by omega⟩))
-
-        have hpD : D < p := by
-          rw [← hD]
-          refine Nat.max_lt.mpr ⟨hHp, ?_⟩
-          by_contra hle
-          push Not at hle
-          have hmul : p * (C.tnum * den - num * C.tden) ≤ num * C.tden :=
-            (Nat.le_div_iff_mul_le (by omega)).mp hle
-          have hle2 : num * C.tden ≤ C.tnum * den := by omega
-          have hmq : (p : ℚ) * (3 ^ C.v * den - num * 2 ^ C.s) ≤ num * 2 ^ C.s := by
-            have : ((p * (C.tnum * den - num * C.tden) : ℕ) : ℚ) ≤ ((num * C.tden : ℕ) : ℚ) := by
-              exact_mod_cast hmul
-            simp only [Cfg.tnum, Cfg.tden] at this hle2
-            push_cast [Nat.cast_sub hle2] at this
-            linarith
-          have hins := weight_mono' (Finset.insert_subset hpX hKX)
-          rw [weight_insert' hpK, ← hw] at hins
-          have hp0 : (0 : ℚ) < p := by exact_mod_cast (show 0 < p by omega)
-          have hge : (3 : ℚ) ^ C.v / 2 ^ C.s ≤ (1 + 1 / (p : ℚ)) * (num / den) := by
-            rw [show (1 + 1 / (p : ℚ)) * (num / den) = (num * (p + 1)) / (den * p) by field_simp,
-              div_le_div_iff₀ h2s (by positivity)]
-            nlinarith
-          linarith
-
-        obtain ⟨j, hj, U, hU, hshift⟩ := c.least_shift hKX (Finset.mem_sdiff.mpr ⟨hpX, hpK⟩) hmin'
-        set w := (p + 1).factorization 3 with hwdef
-        have hpB : p < C.B := lt_of_le_of_lt hpE hEB
-        have hcap : sp + w + 1 ≤ C.v := by
-          have hsub : insert p K ⊆ X := Finset.insert_subset hpX hKX
-          have hle := (Finset.sum_le_sum_of_subset (f := fun r => (r+1).factorization 3) hsub).trans
-            c.budget
-          rw [Finset.sum_insert hpK] at hle
-          rw [hsp]
-          unfold spent
-          omega
-        have hpo := c.prime p hpX
-        have hkeep := FeCheck.keep_of_prime hpo.1 hpo.2 (c.excl p hpX)
-        have hUts : U ⊆ ts.toFinset := by rw [hts]; exact hU
-        have hpos : ∀ t ∈ ts, 1 ≤ t := fun t ht => by
-          have h := List.mem_toFinset.mpr ht
-          rw [hts] at h
-          exact (c.prime t (hKX (Finset.mem_filter.mp h).1)).1.one_lt.le
-        obtain ⟨g, hg, hgU⟩ := FeCheck.successors_mem hnd hpos hUts hj hshift hpD
-          (hpE.trans hEPE) (show w < C.v - sp by omega) hkeep
-        have hgc : (p, g, w) ∈ cs := SharpCheck.mem_sortCands.mpr hg
-        rcases SharpCheck.loop_spec cs 1 (SharpCheck.sorted_sortCands _) hrun (p, g, w) hgc with
-          ⟨y, hy, hyp, hyc⟩ | hchild
-        ·
-          have hyD : D < y.1 := FeCheck.successors_gt (SharpCheck.mem_sortCands.mp hy)
-          rcases hyc with hyE | hyc
-          · simp only at hyp; omega
-          · exact hcut (y.1 - 1) (by omega) (by simp only at hyp; omega)
-              (fun q hq hHq => by have := hpmin q hq hHq; simp only at hyp; omega) hyc
-        ·
-          have hK' : X.filter (· ≤ p) = insert p K := by
-            ext x
-            simp only [Finset.mem_filter, Finset.mem_insert, hKdef]
-            constructor
-            · rintro ⟨hxX, hxp⟩
-              by_cases hxH : x ≤ H
-              · exact Or.inr ⟨hxX, hxH⟩
-              · left; have := hpmin x hxX (by omega); omega
-            · rintro (rfl | ⟨hxX, hxH⟩)
-              · exact ⟨hpX, le_rfl⟩
-              · exact ⟨hxX, by omega⟩
-          refine ih _ _ _ _ _ hchild ⟨Nat.mul_pos hden (by omega), ?_, ?_, ?_, ?_⟩
-          · simp only
-            rw [hK', weight_insert' hpK, ← hw]
-            have hp0 : (p : ℚ) ≠ 0 := by exact_mod_cast (show p ≠ 0 by omega)
-            push_cast
-            field_simp
-          · simp only [update]
-            refine List.nodup_cons.mpr ⟨?_, hnd.filter _⟩
-            intro hm
-            have h := List.mem_toFinset.mpr (List.mem_of_mem_filter hm)
-            rw [hts] at h
-            exact hpK (Finset.mem_filter.mp h).1
-          · simp only
-            rw [hK']
-            have ht := tops_insert c.prime hKX hpX hpK hlt hU hshift
-            change tops (insert p K) = _ at ht
-            rw [ht]
-            ext t
-            have hm : t ∈ ts ↔ t ∈ tops K := by
-              rw [← List.mem_toFinset, hts]
-            simp only [update, List.toFinset_cons, List.toFinset_filter, Finset.mem_insert,
-              Finset.mem_filter, List.mem_toFinset, Bool.not_eq_true', List.contains_eq_mem,
-              decide_eq_false_iff_not, hgU, hm]
-          · simp only
-            rw [hK']
-            unfold spent at hsp ⊢
-            rw [Finset.sum_insert hpK]
-            omega
-      ·
-        push Not at hex
-        exact hcut E hDE hEB (fun q hq hHq => hex q hq hHq) (by rw [hfE, Bool.or_true])
-
 theorem root_inv {s v B : ℕ} {X : Finset ℕ} (c : Data s v B X) : Inv X 1 1 [] 4 0 := by
   have hK : X.filter (· ≤ 4) = ∅ := by
     ext x
@@ -2117,19 +1931,6 @@ theorem root_inv {s v B : ℕ} {X : Finset ℕ} (c : Data s v B X) : Inv X 1 1 [
   · rw [hK, weight, Finset.prod_empty]; norm_num
   · rw [hK]; rfl
   · rw [hK]; rfl
-
-def Refuted (C : Cfg) (st : TernaryCheck.State) : Prop :=
-  ∀ X : Finset ℕ, Data C.s C.v C.B X → CutOK C X →
-    Inv X st.1 st.2.1 st.2.2.1 st.2.2.2.1 st.2.2.2.2 → False
-
-theorem refuted_of_run {C : Cfg} (hv : 1 ≤ C.v) {fr : SharpCheck.Frontier}
-    (hfr : ∀ st ∈ fr, Refuted C st) {st : TernaryCheck.State}
-    (h : FeCheck.run C fr 96 st.1 st.2.1 st.2.2.1 st.2.2.2.1 st.2.2.2.2 ≠ 0) : Refuted C st :=
-  fun X c cut hI => run_sound c hv cut fr (fun st' hs => hfr st' hs X c cut) 96 _ _ _ _ _ h hI
-
-theorem false_of_refuted {C : Cfg} (hcut : ∀ X, Data C.s C.v C.B X → CutOK C X)
-    (h : Refuted C FeCheck.rootState) {X : Finset ℕ} (c : Data C.s C.v C.B X) : False :=
-  h X c (hcut X c) (root_inv c)
 
 end FeCert
 
@@ -2358,102 +2159,6 @@ theorem leafOf_eq {s v bits sp n : ℕ} (hsp : sp ≤ v - 1) (hv : 1 ≤ v) :
   rw [SharpLeafSound.suffixTab_eq]
   exact hval
 
-theorem leaf_sound {s v bits n sp : ℕ} {X : Finset ℕ} (c : Data s v (2^bits) X)
-    (hv : 1 ≤ v) (hn : n ≤ 2^bits) (hsp : sp ≤ spent (X.filter (· ≤ n))) :
-    ((2^(bits+40) : ℕ) : ℚ) * ∑ q ∈ (bottoms X n).filter (fun q => ¬ bigChild q ≠ 0), mass X q ≤
-      ((FeCheck.cfgOf s v bits (FeCheck.tablesOf v bits)).leaf sp n : ℚ) := by
-  classical
-  set spK := spent (X.filter (· ≤ n)) with hspK
-  have cs : Support X := c.support
-  have hK : spK ≤ v - 1 := by
-    refine le_trans ?_ c.budget
-    exact Finset.sum_le_sum_of_subset (Finset.filter_subset _ _)
-  have hkeep : ∀ y ∈ X, FeCheck.keep y = true := fun y hy =>
-    FeCheck.keep_of_prime (c.prime y hy).1 (c.prime y hy).2 (c.excl y hy)
-  have hw : ∀ q ∈ X, ((2^(bits+40) : ℕ) : ℚ) * mass X q ≤ FeCheck.pmOf bits q := fun q hq =>
-    FeCheck.pm_le cs hkeep bits (by have := (c.prime q hq).2; omega)
-  obtain ⟨ℓ', hsub, hval⟩ := leafOf_eq (s := s) (bits := bits) (n := n) (show sp ≤ v - 1 by omega) hv
-  have hcov : ∀ q ∈ X, n < q → q ≤ 2^bits → bigChild q = 0 →
-      spK + (q+1).factorization 3 + 1 ≤ v → (q, (q+1).factorization 3) ∈ ℓ' := by
-    intro q hq hnq hqB h0 hcost
-    refine hsub _ ?_ hnq
-    have hsh := shift_eq cs hq
-    rw [odd3_eq_empty h0, Finset.prod_empty, mul_one] at hsh
-    have hqo := c.prime q hq
-    have h2 : 2 ∣ q + 1 := even_iff_two_dvd.mp ((hqo.1.odd_of_ne_two (by omega)).add_one)
-    have ha : 1 ≤ (q+1).factorization 2 :=
-      (Nat.prime_two.dvd_iff_one_le_factorization (by omega)).mp h2
-    exact FeCheck.mem_leaves ha hsh hqB (hkeep q hq) (by omega)
-  have hnode := leaf_sum_le cs hv c.budget hn hw hcov
-  have hmono : knapBest (FeCheck.pmOf bits) (v - 1 - spK) ℓ' +
-      beyond (2^(bits+40)) (2^bits) (v - 1 - spK) ≤
-      beyond (2^(bits+40)) (2^bits) (v - 1 - sp) + knapBest (FeCheck.pmOf bits) (v - 1 - sp) ℓ' := by
-    have h1 := SharpLeafSound.knapBest_mono (FeCheck.pmOf bits)
-      (show v - 1 - spK ≤ v - 1 - sp by omega) ℓ'
-    have h2 := SharpLeafSound.beyond_mono (2^(bits+40)) (2^bits)
-      (show v - 1 - spK ≤ v - 1 - sp by omega)
-    omega
-  rw [hval]
-  refine hnode.trans ?_
-  exact_mod_cast hmono
-
-private theorem shift_even_cost {q : ℕ} (hq : q.Prime) (h3 : 3 < q) :
-    1 ≤ (q+1).factorization 2 :=
-  Nat.prime_two.factorization_pos_of_dvd (by omega)
-    (even_iff_two_dvd.mp ((hq.odd_of_ne_two (by omega)).add_one))
-
-theorem attach_cover_of_spent_le {s v B D n E q sp : ℕ} {X : Finset ℕ} (c : Data s v B X)
-    (hv : 1 ≤ v) (hn : n ≤ B) (hD : D ≤ n) (hE : E ≤ B)
-    (hsp : sp ≤ spent (X.filter (· ≤ n)))
-    {ts : List ℕ} (hnd : ts.Nodup) (hts : ts.toFinset = tops (X.filter (· ≤ n)))
-    (hq : q ∈ bottoms X n) (h0 : bigChild q ≠ 0) (hsmall : q ≤ E) :
-    ∃ g : List ℕ, (q, g, (q+1).factorization 3) ∈
-      FeCheck.successors ts D E (v - sp) ∧
-      g.max? = some (bigChild q) := by
-  classical
-  let support : Support X := c.support
-  obtain ⟨qx, hnq, _⟩ := mem_bottoms hq
-  obtain ⟨hb, hmax, hsub, hshift⟩ := bottom_attach support hq h0
-  have cost := bottom_cost_le hv c.budget hq
-  have hpos (t : ℕ) (ht : t ∈ ts) : 1 ≤ t := by
-    have h := List.mem_toFinset.mpr ht
-    rw [hts] at h
-    have hxp := (c.prime t (Finset.mem_filter.mp (Finset.mem_filter.mp h).1).1).2
-    omega
-  have keep := FeCheck.keep_of_prime (c.prime q qx).1 (c.prime q qx).2 (c.excl q qx)
-  obtain ⟨g, hm, hg⟩ := FeCheck.successors_mem hnd hpos (hts.symm ▸ hsub)
-    (shift_even_cost (c.prime q qx).1 (c.prime q qx).2) hshift (hD.trans_lt hnq) hsmall
-    (by omega : (q+1).factorization 3 < v - sp) keep
-  refine ⟨g, hm, List.max?_eq_some_iff.mpr ⟨(hg _).mpr hb, ?_⟩⟩
-  exact fun t ht => hmax t ((hg t).mp ht)
-
-theorem sharp_attach_sum {s v B D n E P sp : ℕ} {X : Finset ℕ} (c : Data s v B X)
-    (hv : 1 ≤ v) (hn : n ≤ B) (hD : D ≤ n) (hE : E ≤ B)
-    (hsp : sp ≤ spent (X.filter (· ≤ n)))
-    {ts : List ℕ} (hd : ts.Nodup) (hts : ts.toFinset = tops (X.filter (· ≤ n)))
-    {pm : ℕ → ℕ} (hw : ∀ q ∈ X, (P:ℚ) * mass X q ≤ pm q) :
-    (P:ℚ) * ∑ q ∈ (bottoms X n).filter (fun q => bigChild q ≠ 0), mass X q ≤
-      attachSum P pm E n (ts.map (fun t => parentsOf t
-        (sortCands (FeCheck.successors ts D E (v - sp))))) := by
-  classical
-  let cands := FeCheck.successors ts D E (v - sp)
-  let M (t : ℕ) := bestAt P pm n (parentsOf t (sortCands cands)) (SharpCheck.cdiv (2*P) (E+2))
-  let support : Support X := c.support
-  have hbound (q : ℕ) (hq : q ∈ bottoms X n) (h0 : bigChild q ≠ 0) :
-      (P:ℚ) * mass X q ≤ M (bigChild q) := by
-    have qx := (mem_bottoms hq).1
-    by_cases hsmall : q ≤ E
-    · obtain ⟨g, hm, hmax⟩ := attach_cover_of_spent_le c hv hn hD hE hsp hd hts hq h0 hsmall
-      apply BalanceProfile.bestAt_covers support qx (mem_bottoms hq).2.1 (hw q qx) _
-        (BalanceProfile.pairwise_parentsOf _ (SharpCheck.sorted_sortCands cands))
-      exact BalanceProfile.mem_parentsOf (SharpCheck.mem_sortCands.mpr hm) hmax
-    · exact (mass_le_free support qx (by omega : E < q)).trans (by
-        exact_mod_cast BalanceProfile.bestAt_ge_start P pm n (parentsOf (bigChild q) (sortCands cands))
-          (SharpCheck.cdiv (2*P) (E+2)))
-  rw [Finset.mul_sum, BalanceProfile.attachSum_eq _ _ _ _ _ hd, hts, Nat.cast_sum]
-  exact attach_sum_le support n (f := fun q => (P:ℚ) * mass X q) (M := fun t => (M t : ℚ))
-    (fun _ => by positivity) hbound
-
 theorem refute_massCut {C : Cfg} {X : Finset ℕ} (c : Data C.s C.v C.B X)
     {num den n m : ℕ} (hd : 0 < den) (hw : (num:ℚ)/den = weight (X.filter (· ≤ n)))
     (hm : (C.P:ℚ) * ∑ q ∈ bottoms X n, mass X q ≤ m)
@@ -2509,54 +2214,6 @@ theorem refute_forcesNext {C : Cfg} {X : Finset ℕ} (c : Data C.s C.v C.B X)
   push_cast
   field_simp
   nlinarith only [hiq]
-
-theorem refute_attachCut {C : Cfg} {X : Finset ℕ} (c : Data C.s C.v C.B X)
-    {num den D n E sp : ℕ} (hd : 0 < den) (hw : (num:ℚ)/den = weight (X.filter (· ≤ n)))
-    (hv : 1 ≤ C.v) (hn : n ≤ C.B) (hD : D ≤ n) (hE : E ≤ C.B)
-    (hsp : sp ≤ TernarySupport.spent (X.filter (· ≤ n)))
-    {ts : List ℕ} (hnd : ts.Nodup) (hts : ts.toFinset = tops (X.filter (· ≤ n)))
-    (hpm : ∀ q ∈ X, (C.P:ℚ) * mass X q ≤ C.pm q)
-    (hleaf : (C.P:ℚ) * ∑ q ∈ (bottoms X n).filter (fun q => ¬ bigChild q ≠ 0), mass X q ≤
-      C.leaf sp n)
-    (hcut : SharpCheck.attachCut C num den sp
-      (ts.map (fun t => SharpCheck.parentsOf t (SharpCheck.sortCands
-        (FeCheck.successors ts D E (C.v - sp)))))
-      E n = true) : False := by
-  apply refute_massCut c hd hw _ hcut
-  have ha := sharp_attach_sum c hv hn hD hE hsp hnd hts hpm
-  rw [← Finset.sum_filter_add_sum_filter_not (bottoms X n) (fun q => bigChild q ≠ 0), mul_add]
-  push_cast
-  linarith only [ha, hleaf]
-
-theorem cutOK_of_bounds {C : Cfg} {X : Finset ℕ} (c : Data C.s C.v C.B X) (hv : 1 ≤ C.v)
-    (hpm : ∀ q ∈ X, (C.P:ℚ) * mass X q ≤ C.pm q)
-    (hL : ∀ n < C.B, (C.P:ℚ) *
-      ∑ q ∈ (bottoms X n).filter (fun q => ¬ bigChild q ≠ 0), mass X q ≤
-      C.leaf (spent (X.filter (· ≤ n))) n) : CutOK C X := by
-  constructor
-  · intro num den ts n sp hi hn hcut
-    obtain ⟨hd, hw, hnd, ht, rfl⟩ := hi
-    apply refute_forcesNext c hd hw _ (hL n hn) hcut
-    rw [← ht, List.toFinset_card_of_nodup hnd]
-  · intro num den ts n sp D E hi hD hn hE hcut
-    obtain ⟨hd, hw, hnd, ht, rfl⟩ := hi
-    exact refute_attachCut c hd hw hv hn.le hD hE.le le_rfl hnd ht hpm (hL n hn) hcut
-
-abbrev oddCfg (s v bits : ℕ) : Cfg := FeCheck.cfgOf s v bits (FeCheck.tablesOf v bits)
-
-theorem odd_cuts {s v bits : ℕ} {X : Finset ℕ} (c : Data s v (2^bits) X) (hv : 1 ≤ v) :
-    CutOK (oddCfg s v bits) X := by
-  refine cutOK_of_bounds c hv (fun q hq => ?_) (fun _ hn => leaf_sound c hv hn.le le_rfl)
-  apply FeCheck.pm_le (X := X) c.support
-  · intro y hy
-    exact FeCheck.keep_of_prime (c.prime y hy).1 (c.prime y hy).2 (c.excl y hy)
-  · have := (c.prime q hq).2
-    omega
-
-theorem false_of_odd {s v bits : ℕ} (hv : 1 ≤ v)
-    (hr : Refuted (oddCfg s v bits) FeCheck.rootState) {X : Finset ℕ}
-    (c : Data s v (2^bits) X) : False :=
-  false_of_refuted (C := oddCfg s v bits) (fun _ c => odd_cuts c hv) hr c
 
 end FeCert
 
@@ -2765,33 +2422,10 @@ def body (k : K) (pm : Nat → Nat) (leaf : Nat → Nat → Nat)
       rec num den sp tops cs 1)
     (minF (Nat.sub k.B 1) (Nat.mul 8 E)) (lenL tops)
 
-def node (k : K) (pm : Nat → Nat) (leaf : Nat → Nat → Nat) (fr : List State)
-    (rec : Nat → Nat → List Nat → Nat → Nat → Nat) (num den : Nat) (tops : List Nat) (H sp : Nat) :
-    Nat :=
-  sel (memState fr (num, den, tops, H, sp)) 1
-    (sel (Nat.ble (Nat.mul k.tnum den) (Nat.mul num k.tden)) 1
-      (sel (Nat.ble (Nat.mul k.lnum den) (Nat.mul num k.lden)) 0
-        ((fun D t => Option.rec (motive := fun _ => Nat) 0
-            (fun E => body k pm leaf rec num den sp tops E
-              (sortCands (successors tops D (minF (Nat.sub k.B 1) (Nat.mul 8 E))
-                (Nat.sub k.v sp))))
-            (findEnd k leaf num den t sp 128 (maxF D (Nat.add (Nat.mul 2 t) 1))))
-          (maxF H (Nat.div (Nat.mul num k.tden) (Nat.sub (Nat.mul k.tnum den) (Nat.mul num k.tden))))
-          (lenL tops))))
-
-def run (k : K) (pm : Nat → Nat) (leaf : Nat → Nat → Nat) (fr : List State) (f : Nat) :
-    Nat → Nat → List Nat → Nat → Nat → Nat :=
-  Nat.rec (motive := fun _ => Nat → Nat → List Nat → Nat → Nat → Nat)
-    (fun _ _ _ _ _ => 0) (fun _ ih => node k pm leaf fr ih) f
-
 def kOf (s v bits : Nat) : K :=
   { P := Nat.pow 2 (Nat.add bits 40), B := Nat.pow 2 bits, tnum := Nat.pow 3 v,
     tden := Nat.pow 2 s, lnum := Nat.mul (Nat.pow 3 v) (Nat.pow 2 bits),
     lden := Nat.mul (Nat.pow 2 s) (Nat.add (Nat.pow 2 bits) 1), v := v }
-
-def runOf (s v bits : Nat) (tabs : List (List (Nat × Nat) × Nat)) (fr : List State)
-    (num den : Nat) (tops : List Nat) (H sp : Nat) : Nat :=
-  run (kOf s v bits) (pmLit (Nat.pow 2 (Nat.add bits 40))) (leafF tabs) fr 96 num den tops H sp
 
 end
 
@@ -3215,74 +2849,15 @@ theorem body_eq {k : K} {C : SharpCheck.Cfg} (hk : Match k C) {pm : ℕ → ℕ}
     natMin_eq]
   cases SharpCheck.massCut C num den _ <;> rfl
 
-theorem run_eq {k : K} {C : SharpCheck.Cfg} (hk : Match k C) {pm : ℕ → ℕ}
-    (hpm : ∀ r, pm r = C.pm r) {leaf : ℕ → ℕ → ℕ} (hleaf : ∀ sp n, leaf sp n = C.leaf sp n)
-    (fr : List State) : ∀ f num den tops H sp,
-      run k pm leaf fr f num den tops H sp = FeCheck.run C fr f num den tops H sp := by
-  intro f
-  induction f with
-  | zero => intro num den tops H sp; rw [FeCheck.run]; rfl
-  | succ f ih =>
-    intro num den tops H sp
-    rw [FeCheck.run]
-    obtain ⟨hP, hB, htn, htd, hln, hld, hv⟩ := hk
-    show Bool.rec (motive := fun _ => ℕ)
-      (Bool.rec (motive := fun _ => ℕ)
-        (Bool.rec (motive := fun _ => ℕ)
-          (Option.rec (motive := fun _ => ℕ) 0
-            (fun E => body k pm leaf (run k pm leaf fr f) num den sp tops E
-              (sortCands (successors tops
-                (maxF H (num * k.tden / (k.tnum * den - num * k.tden)))
-                (minF (k.B - 1) (8 * E)) (k.v - sp))))
-            (findEnd k leaf num den (lenL tops) sp 128
-              (maxF (maxF H (num * k.tden / (k.tnum * den - num * k.tden)))
-                (2 * lenL tops + 1))))
-          0 (Nat.ble (k.lnum * den) (num * k.lden)))
-        1 (Nat.ble (k.tnum * den) (num * k.tden)))
-      1 (memState fr (num, den, tops, H, sp)) = _
-    rw [memState_eq, htn, htd, hln, hld, hB, hv, lenL_eq, maxF_eq, maxF_eq, findEnd_eq
-      ⟨hP, hB, htn, htd, hln, hld, hv⟩ hleaf]
-    simp only [sel_eq, minF_eq, natMax_eq, natMin_eq, successors_eq, sortCands_eq]
-    cases fr.contains (num, den, tops, H, sp) <;> try rfl
-    cases Nat.ble (C.tnum * den) (num * C.tden) <;> try rfl
-    cases Nat.ble (C.lnum * den) (num * C.lden) <;> try rfl
-    cases SharpCheck.findEnd C num den tops.length sp 128
-      (max (max H (num * C.tden / (C.tnum * den - num * C.tden))) (2 * tops.length + 1)) with
-    | none => rfl
-    | some E =>
-      exact body_eq ⟨hP, hB, htn, htd, hln, hld, hv⟩ hpm hleaf ih num den sp tops E _
-
 theorem kOf_match (s v bits : ℕ) (tabs : List (List (ℕ × ℕ) × ℕ)) :
     Match (kOf s v bits) (FeCheck.cfgOf s v bits tabs) :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-
-theorem runOf_eq (s v bits : ℕ) (tabs : List (List (ℕ × ℕ) × ℕ)) (fr : List State)
-    (num den : ℕ) (tops : List ℕ) (H sp : ℕ) :
-    runOf s v bits tabs fr num den tops H sp =
-      FeCheck.run (FeCheck.cfgOf s v bits tabs) fr 96 num den tops H sp :=
-  run_eq (kOf_match s v bits tabs) (fun r => pmLit_eq _ r) (fun sp n => leafF_eq tabs sp n) fr
-    96 num den tops H sp
 
 end FeFast
 
 namespace FeCert
 
 open SharpCheck (Cfg Frontier)
-def FrontierOK (C : Cfg) : Frontier → Prop
-  | [] => True
-  | st :: rest => Refuted C st ∧ FrontierOK C rest
-
-theorem forall_of_frontierOK {C : Cfg} : ∀ {fr : Frontier}, FrontierOK C fr →
-    ∀ st ∈ fr, Refuted C st := by
-  intro fr
-  induction fr with
-  | nil => intro _ st h; simp at h
-  | cons a rest ih =>
-    intro h st hs
-    rcases List.mem_cons.mp hs with rfl | hs
-    · exact h.1
-    · exact ih h.2 st hs
-
 end FeCert
 
 open scoped BigOperators
@@ -3301,8 +2876,6 @@ def tab_7_5_75 : List (List (Nat × Nat) × Nat) := [
   ([(7, 10782636028752695047353513877176330), (31, 2474961055096970841704719750424176), (127, 398042311683039790292521218736136), (8191, 8620047292927718152733994044627), (131071, 507083451467049983155093530219), (524287, 126788271398581162706082568605), (2147483647, 23211375758222556412248065), (2305843009213693951, 21621676257889485)],
    4398046511104)]
 
-theorem tab_7_5_75_ok : FeCheck.tablesOf 5 75 = tab_7_5_75 := by decide +kernel
-
 end FeTab
 
 open scoped BigOperators
@@ -3311,112 +2884,6 @@ namespace FermatErase
 
 open OddIndexData (weight spent)
 open OddIndexStructure (target)
-
-theorem erase_core {s v a r B : ℕ} {Q : Finset ℕ} (hQ : ∀ q ∈ Q, q.Prime ∧ 3 < q)
-    (E : (2^a+1) * 2^(s+1) * ∏ q ∈ Q, (q+1) = 2^(a+1) * 3^v * ∏ q ∈ Q, q)
-    (ha0 : 0 < a) (hr : r.Prime) (hra : r ∣ 2^a+1) (hr3 : r % 3 = 2) (hB : B < r)
-    (ha : B * (B+2) < 2^a) :
-    Odd23Bridge.Core s v B (Q.erase r) := by
-  classical
-  have hK : ∀ c : ℕ, c.Prime → c ∣ 3^v → c ∈ ({3} : Finset ℕ) := fun c hc hd =>
-    Finset.mem_singleton.mpr ((Nat.prime_dvd_prime_iff_eq hc Nat.prime_three).mp
-      (hc.dvd_of_dvd_pow hd))
-  obtain ⟨F1, F2, F3, F4, -, F6, -, -⟩ := OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.facts
-    (fun q hq => ⟨(hQ q hq).1, by have := (hQ q hq).2; omega⟩) hK E
-  have hn3 {t : ℕ} (ht : t ≠ 3) : t ∉ ({3} : Finset ℕ) := by simpa using ht
-  have hr2 : r ≠ 2 := by
-    rintro rfl
-    have : 2 ∣ 2^a := dvd_pow_self 2 ha0.ne'
-    omega
-  have hr3' : r ≠ 3 := by omega
-
-  have hrQ : r ∈ Q := F2 r hr hr2 (hn3 hr3') hra
-  have hfresh : ∀ q ∈ Q, ¬ r ∣ q+1 := F4 r hr hr2 (hn3 hr3') hra
-  have hX {q : ℕ} (hq : q ∈ Q.erase r) : q ∈ Q := Finset.mem_of_mem_erase hq
-
-  have hA0 : ∀ q ∈ Q, q+1 ≠ 0 := fun _ _ => Nat.succ_ne_zero _
-  have hP0 : (∏ q ∈ Q, (q+1)) ≠ 0 := Finset.prod_ne_zero_iff.mpr hA0
-  have hD0 : (∏ q ∈ Q, q) ≠ 0 := Finset.prod_ne_zero_iff.mpr (fun q hq => (hQ q hq).1.ne_zero)
-  have hA3 : (∏ q ∈ Q, (q+1)).factorization 3 = spent Q := by
-    rw [Nat.factorization_prod hA0, Finsupp.finsetSum_apply]; rfl
-  have hD3 : (∏ q ∈ Q, q).factorization 3 = 0 := by
-    apply Nat.factorization_eq_zero_of_not_dvd
-    intro h
-    obtain ⟨q, hq, hd⟩ := (Nat.prime_three.prime.dvd_finsetProd_iff _).mp h
-    have := (Nat.prime_dvd_prime_iff_eq Nat.prime_three (hQ q hq).1).mp hd
-    have := (hQ q hq).2
-    omega
-  have hcount : (2^a+1).factorization 3 + spent Q = v := by
-    have h := congrArg (fun n => n.factorization 3) E
-    rw [Nat.factorization_mul (by positivity) hP0, Nat.factorization_mul (by positivity) hD0,
-      Nat.factorization_mul (by positivity) (by positivity),
-      Nat.factorization_mul (by positivity) (by positivity)] at h
-    simp only [Finsupp.coe_add, Pi.add_apply, hA3, hD3, Nat.factorization_pow,
-      Nat.prime_two.factorization, Nat.prime_three.factorization, Finsupp.smul_apply,
-      Finsupp.single_apply, smul_eq_mul] at h
-    norm_num at h
-    omega
-
-  have hrs : 1 ≤ (r+1).factorization 3 :=
-    (Nat.prime_three.dvd_iff_one_le_factorization (by omega)).mp (by omega)
-  have hsplit3 : (r+1).factorization 3 + spent (Q.erase r) = spent Q :=
-    Finset.add_sum_erase Q (fun p => (p+1).factorization 3) hrQ
-
-  have hEq : ((2:ℚ)^a+1) * 2^(s+1) * ∏ q ∈ Q, ((q:ℚ)+1) = 2^(a+1) * 3^v * ∏ q ∈ Q, (q:ℚ) := by
-    have h := congrArg (Nat.cast : ℕ → ℚ) E
-    push_cast at h
-    exact h
-  have hDpos : (0:ℚ) < ∏ q ∈ Q, (q:ℚ) :=
-    Finset.prod_pos (fun q hq => by exact_mod_cast (hQ q hq).1.pos)
-  have hw : weight Q * ∏ q ∈ Q, (q:ℚ) = ∏ q ∈ Q, ((q:ℚ)+1) := by
-    rw [weight, ← Finset.prod_mul_distrib]
-    refine Finset.prod_congr rfl (fun q hq => ?_)
-    have : (q:ℚ) ≠ 0 := by exact_mod_cast (hQ q hq).1.ne_zero
-    field_simp
-  have key : ((2:ℚ)^a+1) * weight Q = target s v * 2^a := by
-    have h2 : (0:ℚ) < 2^(s+1) * ∏ q ∈ Q, (q:ℚ) := mul_pos (by positivity) hDpos
-    apply mul_right_cancel₀ h2.ne'
-    calc ((2:ℚ)^a+1) * weight Q * (2^(s+1) * ∏ q ∈ Q, (q:ℚ))
-        = ((2:ℚ)^a+1) * 2^(s+1) * (weight Q * ∏ q ∈ Q, (q:ℚ)) := by ring
-      _ = 2^(a+1) * 3^v * ∏ q ∈ Q, (q:ℚ) := by rw [hw, hEq]
-      _ = target s v * 2^a * (2^(s+1) * ∏ q ∈ Q, (q:ℚ)) := by
-        rw [target]; field_simp; ring
-  have hsplit : (r:ℚ) * weight Q = ((r:ℚ)+1) * weight (Q.erase r) := by
-    rw [weight, ← Finset.mul_prod_erase Q (fun p => 1 + 1/(p:ℚ)) hrQ, weight]
-    have hr0 : (r:ℚ) ≠ 0 := by exact_mod_cast hr.ne_zero
-    field_simp
-  have key2 : ((2:ℚ)^a+1) * ((r:ℚ)+1) * weight (Q.erase r) = target s v * (2^a * r) := by
-    linear_combination (r:ℚ) * key - ((2:ℚ)^a+1) * hsplit
-
-  have hBr : (B:ℚ) + 1 ≤ r := by exact_mod_cast (hB : B + 1 ≤ r)
-  have haQ : (B:ℚ) * ((B:ℚ) + 2) < 2^a := by exact_mod_cast ha
-  have hBa : (B:ℚ) ≤ 2^a := by
-    have : B ≤ 2^a := (Nat.le_mul_of_pos_right B (by omega)).trans ha.le
-    exact_mod_cast this
-  have hint : (B:ℚ) * (((2:ℚ)^a+1) * ((r:ℚ)+1)) < ((B:ℚ)+1) * (2^a * r) := by
-    nlinarith [mul_nonneg (sub_nonneg.mpr hBa) (show (0:ℚ) ≤ r - B - 1 by linarith)]
-  have htg : 0 < target s v := by unfold target; positivity
-  have hDp : (0:ℚ) < ((2:ℚ)^a+1) * ((r:ℚ)+1) := by positivity
-  refine ⟨fun q hq => hQ q (hX hq),
-    fun q hq t ht ht2 ht3 hd => ⟨Finset.mem_erase.mpr ⟨fun htr => hfresh q (hX hq) (htr ▸ hd),
-      F1 t ht ht2 (hn3 ht3) q (hX hq) hd⟩, F6 t ht ht2 (hn3 ht3) q (hX hq)⟩,
-    fun t htX q hq u hu hd hd' => F3 t (hQ t (hX htX)).1 (by have := (hQ t (hX htX)).2; omega)
-      (hn3 (by have := (hQ t (hX htX)).2; omega)) q (hX hq) u (hX hu) hd hd',
-    by omega, ?_, ?_⟩
-  · apply lt_of_mul_lt_mul_right _ hDp.le
-    calc (B:ℚ) * target s v * (((2:ℚ)^a+1) * ((r:ℚ)+1))
-        = target s v * ((B:ℚ) * (((2:ℚ)^a+1) * ((r:ℚ)+1))) := by ring
-      _ < target s v * (((B:ℚ)+1) * (2^a * r)) := mul_lt_mul_of_pos_left hint htg
-      _ = ((B:ℚ)+1) * weight (Q.erase r) * (((2:ℚ)^a+1) * ((r:ℚ)+1)) := by
-        linear_combination (-((B:ℚ)+1)) * key2
-  · have h0 : (0:ℚ) ≤ 2^a := by positivity
-    have h1 : (0:ℚ) ≤ r := Nat.cast_nonneg r
-    apply lt_of_mul_lt_mul_right _ hDp.le
-    calc weight (Q.erase r) * (((2:ℚ)^a+1) * ((r:ℚ)+1)) = target s v * (2^a * r) := by
-          linear_combination key2
-      _ < target s v * (((2:ℚ)^a+1) * ((r:ℚ)+1)) :=
-          mul_lt_mul_of_pos_left (by nlinarith) htg
-
 
 end FermatErase
 

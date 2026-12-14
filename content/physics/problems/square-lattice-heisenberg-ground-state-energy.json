@@ -1,0 +1,23 @@
+{
+  "id": "square-lattice-heisenberg-ground-state-energy",
+  "title": "Ground-state energy per site of the spin-1/2 Heisenberg antiferromagnet on the square lattice",
+  "statement": "Let $\\Lambda_L=(\\mathbb Z/L\\mathbb Z)^2$ and $H_L=\\sum_{\\langle ij\\rangle}\\mathbf S_i\\cdot\\mathbf S_j$ over the $2L^2$ nearest-neighbour bonds, spin 1/2 ($\\mathbf S=\\boldsymbol\\sigma/2$), $J=1$. The ground-state energy per site $\\epsilon_0=\\lim_{L\\to\\infty}E_0(L)/L^2$ exists. This is the parent model of the cuprate antiferromagnets and the best-studied quantum many-body model; quantum Monte Carlo is sign-free here and gives $\\epsilon_0$ to about nine digits, but no exact value is known.\n\nElementary bounds: Anderson's star bound gives $\\epsilon_0\\ge-3/4$; the Néel state gives $\\epsilon_0\\le-1/2$.\n\n**Question.** Determine $\\epsilon_0$. Since QMC already gives many digits, the target is a *certified* enclosure: progress means a rigorous upper end below $-0.668047$ or a rigorous thermodynamic-limit lower end above $-0.68$, the goal being an enclosure of width $10^{-3}$.",
+  "why_open": "QMC value (not a proof): $\\epsilon_0=-0.669441857(7)$ (Sandvik, arXiv 2601.20189). Upper bounds: Chadha, Wang, Nosov, Scheer and Khalaf (arXiv 2611.03241, November 2026, preprint) prove $\\epsilon_0\\le-0.668047$ with infinite MPS strips joined by a seam circuit, all numerical errors converted to exact rational certificates; they quote $-0.66068$ (fermionic mean-field ansatz) as the best previous rigorous bound and use their energy bound in a bootstrap proof of Néel order. Lower bounds: SDP relaxations directly in the thermodynamic limit (Barthel and Hübener, Phys. Rev. Lett. 108, 2012, arXiv 1106.4966, reported only in figures), renormalisation-type relaxations (Kull, Schuch, Dive and Navascués, Phys. Rev. X 14, 2024, demonstrated in one dimension) and finite-torus SDP bounds (arXiv 2310.05844: about $-0.68003$ on the $10\\times10$ torus; arXiv 2604.01555 reaches $16\\times16$), which bound those tori, not the limit. We found no certified thermodynamic-limit lower bound above $-0.68$, which is why that value is the progress threshold for the lower end. The site lists the triangular and pyrochlore lattices, not the square lattice.",
+  "references": [
+    "https://arxiv.org/abs/2611.03241",
+    "https://arxiv.org/abs/2601.20189",
+    "https://arxiv.org/abs/1106.4966",
+    "https://arxiv.org/abs/2212.03014",
+    "https://arxiv.org/abs/2310.05844",
+    "https://arxiv.org/abs/2604.01555"
+  ],
+  "fields": [
+    "Condensed Matter",
+    "Quantum Mechanics",
+    "Mathematical Physics"
+  ],
+  "verify": "certified",
+  "verify_note": "run.py prints [a, b] in exact rationals. Lower end: a translation-invariant (thermodynamic-limit) relaxation with a dual certificate verified exactly, or a cluster bound; a finite-torus bound alone is not accepted. Upper end: an explicit infinite-lattice state whose energy is evaluated with rigorous error control. Progress: b below -0.668047 or a above -0.68.",
+  "quantity": "$\\epsilon_0$, the thermodynamic-limit ground-state energy per site of the spin-1/2 nearest-neighbour Heisenberg antiferromagnet on $\\mathbb Z^2$, $J=1$, dimensionless. Output a closed interval with rational endpoints that provably contains $\\epsilon_0$; one-sided claims may use $-3/4$ below or $-1/2$ above.",
+  "proposer": "GuillaumeBAUD-coder"
+}

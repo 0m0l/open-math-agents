@@ -3,32 +3,28 @@ import Mathlib
 open Filter
  theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_285278.main) := by
   intro H
-  let α : ℕ → ℝ := fun n => ((n : ℝ) + 1)⁻¹
+  let α := fun n : ℕ => ((n : ℝ) + 1)⁻¹
   have hsum : Summable (fun n => (α n)^2) := by
-    have hf : Summable (fun n : ℕ => ((n : ℝ)^2)⁻¹) :=
-      Real.summable_nat_pow_inv.2 (by norm_num)
-    have hs := (summable_nat_add_iff 1).mpr hf
-    simpa [α, Nat.cast_add, Nat.cast_one, inv_pow] using hs
+    simpa [α, Nat.cast_add, Nat.cast_one, inv_pow] using
+      (summable_nat_add_iff 1).mpr ((Real.summable_nat_pow_inv (p := 2)).2 (by norm_num))
   have hαnot : ¬ Summable α := by
     intro hs
-    have hf : Summable (fun n : ℕ => ((n : ℝ)⁻¹)) := by
+    exact Real.not_summable_natCast_inv (by
       rw [← summable_nat_add_iff 1]
-      simpa [α, Nat.cast_add, Nat.cast_one] using hs
-    exact Real.not_summable_natCast_inv hf
+      simpa [α, Nat.cast_add, Nat.cast_one] using hs)
   have hdiv : Tendsto (fun n => ∑ k ∈ Finset.range n, α k) atTop atTop := by
-    apply (not_summable_iff_tendsto_nat_atTop_of_nonneg (fun n => by
+    exact (not_summable_iff_tendsto_nat_atTop_of_nonneg (fun n => by
       dsimp [α]
-      positivity)).mp
-    exact hαnot
-  obtain ⟨z, hz, ht⟩ := H (fun x : ℝ => max x 0) α (fun n => (n : ℝ) + 1)
+      positivity)).mp hαnot
+  obtain ⟨z, hz, ht⟩ := H (fun x => max x 0) α (fun n => n + 1)
     ⟨1, by
       simpa using (LipschitzWith.id.max (LipschitzWith.const (0 : ℝ)))⟩
-    ⟨-1, 0, by norm_num, by norm_num, by norm_num⟩
+    ⟨-1, 0, by norm_num, by simp, by simp⟩
     (by intro n; dsimp [α]; positivity) hdiv hsum
     (by
       intro n
       dsimp [α]
-      rw [max_eq_left (by positivity : (0 : ℝ) ≤ (n : ℝ) + 1)]
+      rw [max_eq_left (by positivity)]
       have hn : (n : ℝ) + 1 ≠ 0 := by positivity
       simp [hn])
   have hlow : ∀ᶠ n : ℕ in atTop, (1 : ℝ) ≤ (n : ℝ) + 1 :=

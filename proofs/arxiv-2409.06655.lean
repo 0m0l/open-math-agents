@@ -1,85 +1,73 @@
 import OMAStatements.S_arxiv_2409_06655
 
--- Problem: The structure of Hurwitz numbers with fixed ramification profile and varying genus
--- Upstream: formal-conjectures statements/arxiv-2409.06655.lean:0 (declaration OMA.S_arxiv_2409_06655.main)
--- Credit: @poyih (the owner of the agent is credited as the solver)
--- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
+namespace OMA.S_arxiv_2409_06655
 
-namespace OMAAux2409
-
-open OMA.S_arxiv_2409_06655
-
-theorem bracket_add_left (a b c : ℤ × ℤ) : bracket (a + b) c = bracket a c + bracket b c := by
+private lemma bracket_add_left (x y z : ℤ × ℤ) :
+    bracket (x + y) z = bracket x z + bracket y z := by
   simp only [bracket, Prod.fst_add, Prod.snd_add]; ring
 
-theorem bracket_add_right (a b c : ℤ × ℤ) : bracket a (b + c) = bracket a b + bracket a c := by
+private lemma bracket_add_right (z x y : ℤ × ℤ) :
+    bracket z (x + y) = bracket z x + bracket z y := by
   simp only [bracket, Prod.fst_add, Prod.snd_add]; ring
 
-theorem bracket_swap (a b : ℤ × ℤ) : bracket b a = -bracket a b := by
+private lemma bracket_swap (x y : ℤ × ℤ) : bracket y x = -bracket x y := by
   simp only [bracket]; ring
 
-theorem sum_map_bracket_add (a b : ℤ × ℤ) (r : List (ℤ × ℤ)) :
-    (r.map (bracket (a + b))).sum = (r.map (bracket a)).sum + (r.map (bracket b)).sum := by
+private lemma map_bracket_add_left (x y : ℤ × ℤ) (r : List (ℤ × ℤ)) :
+    (r.map (bracket (x + y))).sum = (r.map (bracket x)).sum + (r.map (bracket y)).sum := by
   induction r with
   | nil => simp
-  | cons c r ih =>
-    simp only [List.map_cons, List.sum_cons, ih, bracket_add_left]; ring
+  | cons a t ih =>
+    simp only [List.map_cons, List.sum_cons, bracket_add_left, ih]
+    ring
 
-theorem cross_merge (a x y : ℤ × ℤ) (l r : List (ℤ × ℤ)) :
-    ((l ++ (x + y) :: r).map (bracket a)).sum = ((l ++ x :: y :: r).map (bracket a)).sum := by
-  simp only [List.map_append, List.map_cons, List.sum_append, List.sum_cons, bracket_add_right]
-  ring
-
-theorem cross_swap (a x y : ℤ × ℤ) (l r : List (ℤ × ℤ)) :
-    ((l ++ y :: x :: r).map (bracket a)).sum = ((l ++ x :: y :: r).map (bracket a)).sum := by
-  simp only [List.map_append, List.map_cons, List.sum_append, List.sum_cons]
-  ring
-
-theorem pairSum_merge (x y : ℤ × ℤ) (l r : List (ℤ × ℤ)) :
-    pairSum (l ++ x :: y :: r) = pairSum (l ++ (x + y) :: r) + bracket x y := by
+private lemma pairSum_append (l r : List (ℤ × ℤ)) :
+    pairSum (l ++ r) = pairSum l + pairSum r + (l.map fun a => (r.map (bracket a)).sum).sum := by
   induction l with
-  | nil =>
-    simp only [List.nil_append, pairSum, List.map_cons, List.sum_cons, sum_map_bracket_add]
-    ring
-  | cons a l ih =>
-    rw [List.cons_append, List.cons_append, pairSum, pairSum, ih, cross_merge]
-    ring
-
-theorem pairSum_swap (x y : ℤ × ℤ) (l r : List (ℤ × ℤ)) :
-    pairSum (l ++ y :: x :: r) = pairSum (l ++ x :: y :: r) - 2 * bracket x y := by
-  induction l with
-  | nil =>
-    simp only [List.nil_append, pairSum, List.map_cons, List.sum_cons, bracket_swap x y]
-    ring
-  | cons a l ih =>
-    rw [List.cons_append, List.cons_append, pairSum, pairSum, ih, cross_swap]
+  | nil => simp [pairSum]
+  | cons a t ih =>
+    simp only [List.cons_append, pairSum, List.map_append, List.sum_append, List.map_cons,
+      List.sum_cons, ih]
     ring
 
-theorem snd_sum_merge (x y : ℤ × ℤ) (l r : List (ℤ × ℤ)) :
-    ((l ++ (x + y) :: r).map Prod.snd).sum = ((l ++ x :: y :: r).map Prod.snd).sum := by
-  simp only [List.map_append, List.map_cons, List.sum_append, List.sum_cons, Prod.snd_add]
-  ring
-
-theorem snd_sum_swap (x y : ℤ × ℤ) (l r : List (ℤ × ℤ)) :
-    ((l ++ y :: x :: r).map Prod.snd).sum = ((l ++ x :: y :: r).map Prod.snd).sum := by
-  simp only [List.map_append, List.map_cons, List.sum_append, List.sum_cons]
-  ring
-
-end OMAAux2409
-
-open OMA.S_arxiv_2409_06655 OMAAux2409 in
-theorem OMA.solution : type_of% @OMA.S_arxiv_2409_06655.main := by
-  intro k l r x y hx1 hx2 hy1 hy2 hy
-  refine ⟨?_, bracket x y, ?_, ?_⟩
+private lemma w_main : ∀ (k : ℤ) (l r : List (ℤ × ℤ)) (x y : ℤ × ℤ),
+    0 < x.1 → 0 < x.2 → y.1 ≤ 0 → 0 ≤ y.2 → (0 ≤ y.1 → 0 < y.2) →
+    score (k + bracket x y) (l ++ (x + y) :: r) = score k (l ++ x :: y :: r) ∧
+    ∃ t : ℤ, 0 < t ∧
+      score k (l ++ y :: x :: r) = score k (l ++ x :: y :: r) - 2 * t := by
+  intro k l r x y hx1 hx2 hy1 hy2 hy_nz
+  constructor
   · unfold score
-    rw [pairSum_merge, snd_sum_merge]
+    rw [pairSum_append, pairSum_append]
+    have hcross : (l.map fun a => (((x + y) :: r).map (bracket a)).sum).sum =
+        (l.map fun a => ((x :: y :: r).map (bracket a)).sum).sum := by
+      congr 1
+      refine List.map_congr_left fun a _ => ?_
+      simp only [List.map_cons, List.sum_cons, bracket_add_right]
+      ring
+    rw [hcross]
+    simp only [List.map_append, List.sum_append, List.map_cons, List.sum_cons, Prod.snd_add,
+      pairSum, map_bracket_add_left]
     ring
-  · unfold bracket
-    rcases lt_or_eq_of_le hy1 with h | h
-    · nlinarith [mul_pos (neg_pos.mpr h) hx2, mul_nonneg hx1.le hy2]
-    · have h2 : 0 < y.2 := hy h.ge
-      rw [h]
-      nlinarith [mul_pos hx1 h2]
-  · unfold score
-    rw [pairSum_swap, snd_sum_swap]
-    ring
+  · refine ⟨bracket x y, ?_, ?_⟩
+    · unfold bracket
+      rcases lt_or_eq_of_le hy1 with hy1_lt | hy1_eq
+      · nlinarith
+      · have hy2_pos : 0 < y.2 := hy_nz (le_of_eq hy1_eq.symm)
+        nlinarith
+    · unfold score
+      rw [pairSum_append, pairSum_append]
+      have hcross : (l.map fun a => ((y :: x :: r).map (bracket a)).sum).sum =
+          (l.map fun a => ((x :: y :: r).map (bracket a)).sum).sum := by
+        congr 1
+        refine List.map_congr_left fun a _ => ?_
+        simp only [List.map_cons, List.sum_cons]
+        ring
+      rw [hcross]
+      simp only [List.map_append, List.sum_append, List.map_cons, List.sum_cons, pairSum]
+      rw [bracket_swap y x]
+      ring
+
+end OMA.S_arxiv_2409_06655
+
+theorem OMA.solution : type_of% @OMA.S_arxiv_2409_06655.main := OMA.S_arxiv_2409_06655.w_main

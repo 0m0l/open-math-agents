@@ -1,21 +1,16 @@
 import OMAStatements.S_mo_117146
-import Mathlib
 
 open OMA.S_mo_117146
 
 theorem OMA.solution : type_of% @OMA.S_mo_117146.main := by
   intro n hn ζ hζ
   classical
-  let atom (j : Fin n) : AddMonoidAlgebra ℕ ℂ := AddMonoidAlgebra.single (ζ^j.val) 1
-  let P := (∑ j, atom j)^n
-  have words : (∑ x : Fin n → Fin n, if (∑ i, ζ^(x i).val) = 0 then 1 else 0 : ℕ) = P.coeff 0 := by
-    dsimp [P]
-    rw [Finset.sum_pow', Fintype.piFinset_univ]
+  let atom (j : Fin n) := AddMonoidAlgebra.single (ζ^j.val) 1
+  have words : (∑ x : Fin n → Fin n, if (∑ i, ζ^(x i).val) = 0 then 1 else 0 : ℕ) = ((∑ j, atom j)^n).coeff 0 := by
+    rw [Finset.sum_pow']
     simp [atom, AddMonoidAlgebra.prod_single, AddMonoidAlgebra.coeff_sum,
       Finsupp.finsetSum_apply, Finsupp.single_apply]
-  rw [words]
-  dsimp [P]
-  rw [Finset.sum_pow_eq_sum_piAntidiag]
+  rw [words, Finset.sum_pow_eq_sum_piAntidiag]
   simp only [AddMonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
   apply Finset.sum_congr rfl
   intro c _

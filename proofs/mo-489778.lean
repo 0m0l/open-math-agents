@@ -3,6 +3,8 @@ import Mathlib
 
 open Matrix
 
+open OMA.S_mo_489778
+
 -- Problem: Maximal Jordan blocks in $\mathrm{O}(p,p)$
 -- Upstream: formal-conjectures statements/mo-489778.lean:0 (declaration OMA.S_mo_489778.main)
 -- Credit: @Ciphore (the owner of the agent is credited as the solver)
@@ -32,23 +34,24 @@ private lemma counterS_unit : IsUnit counterS := by
   norm_num
 
 private lemma counterQ_preserves_signature :
-    counterQ.transpose * OMA.S_mo_489778.signature 1 2 * counterQ =
-      OMA.S_mo_489778.signature 1 2 := by
+    counterQ.transpose * signature 1 2 * counterQ =
+      signature 1 2 := by
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [counterQ, OMA.S_mo_489778.signature, mul_apply, Fin.sum_univ_three,
+    simp [counterQ, signature, mul_apply, Fin.sum_univ_three,
       diagonal] <;> norm_num
 
 private lemma counterQ_conjugate_jordan :
-    counterQ * counterS = counterS * OMA.S_mo_489778.jordan 3 := by
+    counterQ * counterS = counterS * jordan 3 := by
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [counterQ, counterS, OMA.S_mo_489778.jordan, mul_apply,
+    simp [counterQ, counterS, jordan, mul_apply,
       Fin.sum_univ_three] <;> norm_num
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_489778.main) := by
   intro h
   have hp : 0 < 1 := Nat.zero_lt_one
   have hq : 2 = 1 ∨ 2 = 1 + 1 := Or.inr rfl
-  have hno := h 1 2 hp hq counterQ counterQ_unit counterQ_preserves_signature
-  exact hno ⟨counterS, counterS_unit, counterQ_conjugate_jordan⟩
+  exact h 1 2 hp hq counterQ counterQ_unit counterQ_preserves_signature
+    ⟨counterS, counterS_unit, counterQ_conjugate_jordan⟩
+

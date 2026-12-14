@@ -1,224 +1,176 @@
 import OMAReductions.R_TotalColoringConjecture_total_coloring_conjecture_R1_H3_R2
-import Mathlib
 
--- Step TotalColoringConjecture.total_coloring_conjecture.R1.H3.R2.H1
--- Credit: @YevhenDiachenko0
--- Proof: take a (D+2)-total colouring of G with the edges at v deleted. Each neighbour u of v sees at
--- most D colours (its own and those of its other edges), so the edges at v (at most two) get distinct
--- free colours greedily; then v gets a colour avoiding its at most two neighbours and two edges.
-
-namespace OMA.P_TotalColoringR1H3R2H1
+/-! Extend a total coloring across a vertex of degree one or two. -/
 
 open SimpleGraph
 
-lemma exists_avoid {n : ℕ} (S : Finset (Fin n)) (h : S.card < n) : ∃ x, x ∉ S := by
-  by_contra hc
-  push_neg at hc
-  have h1 : (Finset.univ : Finset (Fin n)) ⊆ S := fun x _ => hc x
-  have h2 := Finset.card_le_card h1
-  simp only [Finset.card_univ, Fintype.card_fin] at h2
-  omega
+namespace TotalExtension
 
-lemma totalColorable_mono {V : Type} (G : SimpleGraph V) {n m : ℕ} (h : G.TotalColorable n)
-    (hnm : n ≤ m) : G.TotalColorable m := by
-  obtain ⟨c, h1, h2, h3⟩ := h
-  exact ⟨fun z => Fin.castLE hnm (c z),
-    fun u w huw heq => h1 u w huw (Fin.castLE_injective hnm heq),
-    fun e f hef hs heq => h2 e f hef hs (Fin.castLE_injective hnm heq),
-    fun w e hw heq => h3 w e hw (Fin.castLE_injective hnm heq)⟩
-
-theorem h1 : OMA.R_TotalColoringConjecture_total_coloring_conjecture_R1_H3_R2.H1 := by
-  intro V _ _ G _ D v hD hmax hpos hdeg hG'
+lemma unpack {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+    {n : ℕ} [NeZero n] (h : G.totalChromaticNumber ≤ n) :
+    ∃ (vc : V → Fin n) (ec : Sym2 V → Fin n),
+      (∀ x y, G.Adj x y → vc x ≠ vc y) ∧
+      (∀ x y z, G.Adj x y → G.Adj x z → y ≠ z → ec s(x,y) ≠ ec s(x,z)) ∧
+      (∀ x y, G.Adj x y → vc x ≠ ec s(x,y)) := by
   classical
-  have hcol : (G.deleteIncidenceSet v).TotalColorable (D + 2) := by
-    have hne : (G.deleteIncidenceSet v).TotalColorable
-        (Fintype.card V + Fintype.card (G.deleteIncidenceSet v).edgeSet) :=
-      (G.deleteIncidenceSet v).totalColorable_card_add_card
-    have hmem := Nat.sInf_mem (s := {n | (G.deleteIncidenceSet v).TotalColorable n}) ⟨_, hne⟩
-    exact totalColorable_mono _ hmem hG'
-  obtain ⟨c', hc1, hc2, hc3⟩ := hcol
-  have hD2 : 0 < D + 2 := by omega
-  let c'' : Sym2 V → Fin (D + 2) := fun e =>
-    if h : e ∈ (G.deleteIncidenceSet v).edgeSet then c' (Sum.inr ⟨e, h⟩) else ⟨0, hD2⟩
-  have hc''_def : ∀ e (h : e ∈ (G.deleteIncidenceSet v).edgeSet),
-      c'' e = c' (Sum.inr ⟨e, h⟩) := fun e h => dif_pos h
-  have hG'edge : ∀ e : Sym2 V, e ∈ G.edgeSet → v ∉ e →
-      e ∈ (G.deleteIncidenceSet v).edgeSet := by
-    intro e he hv
-    rw [edgeSet_deleteIncidenceSet]
-    exact ⟨he, fun h => hv h.2⟩
-  obtain ⟨A, hA⟩ : ∃ A : V → Finset (Fin (D + 2)), A = fun u =>
-      insert (c' (Sum.inl u)) (((G.neighborFinset u).erase v).image (fun w => c'' s(u, w))) :=
-    ⟨_, rfl⟩
-  have hA_card : ∀ u, G.Adj v u → (A u).card ≤ D := by
-    intro u hu
-    have hvu : v ∈ G.neighborFinset u := (G.mem_neighborFinset u v).2 hu.symm
-    have hdu : 0 < G.degree u := by
-      rw [← card_neighborFinset_eq_degree]; exact Finset.card_pos.2 ⟨v, hvu⟩
-    rw [hA]
-    calc (insert (c' (Sum.inl u))
-          (((G.neighborFinset u).erase v).image (fun w => c'' s(u, w)))).card
-        ≤ (((G.neighborFinset u).erase v).image (fun w => c'' s(u, w))).card + 1 :=
-          Finset.card_insert_le _ _
-      _ ≤ ((G.neighborFinset u).erase v).card + 1 := by
-          have := Finset.card_image_le (s := (G.neighborFinset u).erase v)
-            (f := fun w => c'' s(u, w))
-          omega
-      _ = G.degree u := by
-          rw [Finset.card_erase_of_mem hvu, card_neighborFinset_eq_degree]
-          omega
-      _ ≤ D := (G.degree_le_maxDegree u).trans hmax
-  have hA_edge : ∀ u (f : Sym2 V), u ≠ v → f ∈ G.edgeSet → v ∉ f → u ∈ f → c'' f ∈ A u := by
-    intro u f huv hf hvf huf
-    obtain ⟨w, rfl⟩ := Sym2.mem_iff_exists.1 huf
-    have hadj : G.Adj u w := hf
-    have hwv : w ≠ v := fun h => hvf (h ▸ Sym2.mem_mk_right u w)
-    rw [hA]
-    apply Finset.mem_insert_of_mem
-    exact Finset.mem_image.2 ⟨w, Finset.mem_erase.2 ⟨hwv, (G.mem_neighborFinset u w).2 hadj⟩, rfl⟩
-  have hA_self : ∀ u, c' (Sum.inl u) ∈ A u := fun u => by
-    rw [hA]; exact Finset.mem_insert_self _ _
-  obtain ⟨u1, hu1⟩ := Finset.card_pos.1
-    (by rwa [card_neighborFinset_eq_degree] : 0 < (G.neighborFinset v).card)
-  have hvu1 : G.Adj v u1 := (G.mem_neighborFinset v u1).1 hu1
-  have hu1v : u1 ≠ v := (G.ne_of_adj hvu1).symm
-  obtain ⟨N', hN'⟩ : ∃ N' : Finset V, N' = (G.neighborFinset v).erase u1 := ⟨_, rfl⟩
-  have hN'card : N'.card ≤ 1 := by
-    rw [hN', Finset.card_erase_of_mem hu1, card_neighborFinset_eq_degree]; omega
-  have hN'mem : ∀ a, G.Adj v a → a ≠ u1 → a ∈ N' := fun a ha h1 => by
-    rw [hN']; exact Finset.mem_erase.2 ⟨h1, (G.mem_neighborFinset v a).2 ha⟩
-  have hN'adj : ∀ a ∈ N', G.Adj v a := fun a ha => by
-    rw [hN'] at ha; exact (G.mem_neighborFinset v a).1 (Finset.mem_of_mem_erase ha)
-  obtain ⟨x1, hx1⟩ := exists_avoid (A u1) (by have := hA_card u1 hvu1; omega)
-  obtain ⟨x2, hx2⟩ := exists_avoid (insert x1 (N'.biUnion A)) (by
-    have hb : (N'.biUnion A).card ≤ D := by
-      calc (N'.biUnion A).card ≤ ∑ u ∈ N', (A u).card := Finset.card_biUnion_le
-        _ ≤ ∑ _u ∈ N', D := Finset.sum_le_sum fun u hu => hA_card u (hN'adj u hu)
-        _ = N'.card * D := by rw [Finset.sum_const, smul_eq_mul]
-        _ ≤ 1 * D := Nat.mul_le_mul_right _ hN'card
-        _ = D := one_mul D
-    have := Finset.card_insert_le x1 (N'.biUnion A)
-    omega)
-  have hx2x1 : x2 ≠ x1 := fun h => hx2 (h ▸ Finset.mem_insert_self _ _)
-  have hx2A : ∀ u ∈ N', x2 ∉ A u := fun u hu h =>
-    hx2 (Finset.mem_insert_of_mem (Finset.mem_biUnion.2 ⟨u, hu, h⟩))
-  obtain ⟨y, hy⟩ := exists_avoid
-    ({x1, x2} ∪ (G.neighborFinset v).image (fun u => c' (Sum.inl u))) (by
-    have h1 := Finset.card_union_le ({x1, x2} : Finset (Fin (D + 2)))
-      ((G.neighborFinset v).image (fun u => c' (Sum.inl u)))
-    have h2 : ({x1, x2} : Finset (Fin (D + 2))).card ≤ 2 := Finset.card_le_two
-    have h3 := Finset.card_image_le (s := G.neighborFinset v) (f := fun u => c' (Sum.inl u))
-    rw [card_neighborFinset_eq_degree] at h3
-    omega)
-  have hyx1 : y ≠ x1 := fun h => hy (Finset.mem_union_left _ (by rw [h]; simp))
-  have hyx2 : y ≠ x2 := fun h => hy (Finset.mem_union_left _ (by rw [h]; simp))
-  have hyN : ∀ u, G.Adj v u → y ≠ c' (Sum.inl u) := fun u hu h =>
-    hy (Finset.mem_union_right _
-      (Finset.mem_image.2 ⟨u, (G.mem_neighborFinset v u).2 hu, h.symm⟩))
-  obtain ⟨ec, hec_def⟩ : ∃ ec : Sym2 V → Fin (D + 2), ec = fun e => if u1 ∈ e then x1 else x2 :=
-    ⟨_, rfl⟩
-  have hec1 : ec s(v, u1) = x1 := by rw [hec_def]; exact if_pos (Sym2.mem_mk_right v u1)
-  have hec2 : ∀ a, a ≠ u1 → ec s(v, a) = x2 := by
-    intro a ha
-    rw [hec_def]
-    apply if_neg
-    rw [Sym2.mem_iff]; rintro (h' | h')
-    · exact hu1v h'
-    · exact ha h'.symm
-  have hec : ∀ a, G.Adj v a → ec s(v, a) ∉ A a := by
-    intro a ha
-    by_cases h : a = u1
-    · rw [h, hec1]; exact hx1
-    · rw [hec2 a h]; exact hx2A a (hN'mem a ha h)
-  have hec_ne_y : ∀ e, ec e ≠ y := by
-    intro e
-    rw [hec_def]
-    dsimp only
-    split_ifs
-    · exact hyx1.symm
-    · exact hyx2.symm
-  let c : V ⊕ G.edgeSet → Fin (D + 2) :=
-    Sum.elim (fun w => if w = v then y else c' (Sum.inl w))
-      (fun e => if v ∈ (e : Sym2 V) then ec e else c'' e)
-  have hcl : ∀ w, c (Sum.inl w) = if w = v then y else c' (Sum.inl w) := fun _ => rfl
-  have hcr : ∀ (e : Sym2 V) (he : e ∈ G.edgeSet),
-      c (Sum.inr ⟨e, he⟩) = if v ∈ e then ec e else c'' e := fun _ _ => rfl
-  refine Nat.sInf_le (show G.TotalColorable (D + 2) from ⟨c, ?_, ?_, ?_⟩)
-  · intro x w hxw
-    rw [hcl, hcl]
+  have hmin : G.TotalColorable G.totalChromaticNumber :=
+    Nat.sInf_mem (s := {k | G.TotalColorable k}) ⟨_, G.totalColorable_card_add_card⟩
+  obtain ⟨c, hv, he, hi⟩ := hmin
+  let f := Fin.castLEEmb h
+  let edge (e : Sym2 V) : Fin n := if he : e ∈ G.edgeSet then f (c (.inr ⟨e, he⟩)) else 0
+  refine ⟨fun x => f (c (.inl x)), edge, fun x y hxy => f.injective.ne (hv x y hxy), ?_, ?_⟩
+  · intro x y z hxy hxz hyz
+    have h₁ : s(x,y) ∈ G.edgeSet := hxy
+    have h₂ : s(x,z) ∈ G.edgeSet := hxz
+    simp only [edge, dif_pos h₁, dif_pos h₂]
+    apply f.injective.ne
+    apply he _ _ _ ⟨x, Sym2.mem_mk_left x y, Sym2.mem_mk_left x z⟩
+    exact fun eq => hyz (Sym2.congr_right.mp (congrArg Subtype.val eq))
+  · intro x y hxy
+    have h₁ : s(x,y) ∈ G.edgeSet := hxy
+    simp only [edge, dif_pos h₁]
+    exact f.injective.ne (hi x _ (Sym2.mem_mk_left x y))
+
+lemma pack {V : Type} (G : SimpleGraph V) {n : ℕ} (vc : V → Fin n)
+    (ec : V → V → Fin n) (hs : ∀ x y, ec x y = ec y x)
+    (hv : ∀ x y, G.Adj x y → vc x ≠ vc y)
+    (he : ∀ x y z, G.Adj x y → G.Adj x z → y ≠ z → ec x y ≠ ec x z)
+    (hi : ∀ x y, G.Adj x y → vc x ≠ ec x y) : G.totalChromaticNumber ≤ n := by
+  let edge : Sym2 V → Fin n := Sym2.lift ⟨ec, hs⟩
+  apply Nat.sInf_le (s := {k | G.TotalColorable k})
+  refine ⟨Sum.elim vc (fun e => edge e.val), hv, ?_, ?_⟩
+  · rintro ⟨e, h₁⟩ ⟨f, h₂⟩ hef ⟨x, hxe, hxf⟩
+    obtain ⟨y, rfl⟩ := Sym2.mem_iff_exists.mp hxe
+    obtain ⟨z, rfl⟩ := Sym2.mem_iff_exists.mp hxf
+    apply he x y z h₁ h₂
+    rintro rfl
+    exact hef rfl
+  · rintro x ⟨e, h₁⟩ hxe
+    obtain ⟨y, rfl⟩ := Sym2.mem_iff_exists.mp hxe
+    exact hi x y h₁
+
+/-- Choose distinct colors for the edges at v, respecting the old coloring at each far endpoint. -/
+lemma starColors {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
+    [DecidableRel G.Adj] (D : ℕ) (v : V) (hmax : G.maxDegree ≤ D)
+    (hpos : 0 < G.degree v) (hsmall : G.degree v ≤ 2)
+    (vc : V → Fin (D + 2)) (ec : Sym2 V → Fin (D + 2)) :
+    ∃ f : V → Fin (D + 2), (∀ u, G.Adj v u → f u ≠ vc u) ∧
+      (∀ u w, G.Adj v u → G.Adj u w → w ≠ v → f u ≠ ec s(u,w)) ∧
+      (∀ u w, G.Adj v u → G.Adj v w → u ≠ w → f u ≠ f w) := by
+  classical
+  let legal (u : V) (c : Fin (D + 2)) : Prop :=
+    c ≠ vc u ∧ ∀ w, G.Adj u w → w ≠ v → c ≠ ec s(u,w)
+  -- Even after reserving one extra color, at most D + 1 colors are forbidden.
+  have pick (u : V) (extra : Fin (D + 2)) (hu : G.Adj v u) :
+      ∃ c, legal u c ∧ c ≠ extra := by
+    let near := (G.neighborFinset u).erase v
+    let used := near.image (fun w => ec s(u,w))
+    let banned := insert extra (insert (vc u) used)
+    have hv : v ∈ G.neighborFinset u := (G.mem_neighborFinset _ _).mpr hu.symm
+    have hnear : near.card = G.degree u - 1 := Finset.card_erase_of_mem hv
+    have hdeg := (G.degree_le_maxDegree u).trans hmax
+    have hpos_u := hu.symm.degree_pos_left
+    have hused : used.card ≤ near.card := Finset.card_image_le
+    have hcard := Finset.card_insert_le (vc u) used
+    have hbanned : banned.card ≤ (insert (vc u) used).card + 1 := Finset.card_insert_le _ _
+    have hlt : banned.card < (Finset.univ : Finset (Fin (D + 2))).card := by
+      rw [Finset.card_univ, Fintype.card_fin]
+      omega
+    obtain ⟨c, _, hc⟩ := Finset.exists_mem_notMem_of_card_lt_card hlt
+    have avoid : c ≠ extra ∧ c ≠ vc u ∧ c ∉ used := by
+      simpa [banned, not_or] using hc
+    refine ⟨c, ⟨avoid.2.1, ?_⟩, avoid.1⟩
+    intro w hw hn heq
+    apply avoid.2.2
+    rw [heq]
+    exact Finset.mem_image.mpr ⟨w, Finset.mem_erase.mpr ⟨hn, (G.mem_neighborFinset _ _).mpr hw⟩, rfl⟩
+  choose f hf using pick
+  obtain ⟨a, ha⟩ := (G.degree_pos_iff_exists_adj v).mp hpos
+  -- Reserve the first edge color at every remaining neighbor. There is at most one.
+  let ca := f a 0 ha
+  let col (u : V) := if h : G.Adj v u then (if u = a then ca else f u ca h) else 0
+  have hcol (u : V) (hu : G.Adj v u) : legal u (col u) := by
+    by_cases he : u = a
+    · subst u
+      simpa [col, ca, ha] using (hf a 0 ha).1
+    · simpa [col, he, hu] using (hf u ca hu).1
+  refine ⟨col, fun u hu => (hcol u hu).1, fun u w hu => (hcol u hu).2 w, ?_⟩
+  intro u w hu hw huw
+  by_cases h₁ : u = a
+  · subst u
+    simpa [col, huw.symm, ha, hw] using (hf w ca hw).2.symm
+  by_cases h₂ : w = a
+  · subst w
+    simpa [col, huw, ha, hu] using (hf u ca hu).2
+  have hthree : 2 < (G.neighborFinset v).card :=
+    Finset.two_lt_card_iff.mpr ⟨u, w, a, (G.mem_neighborFinset _ _).mpr hu,
+      (G.mem_neighborFinset _ _).mpr hw, (G.mem_neighborFinset _ _).mpr ha, huw, h₁, h₂⟩
+  exact False.elim (Nat.not_lt_of_ge hsmall hthree)
+
+/-- The colors on the neighbors and on the incident edges forbid at most four colors at v. -/
+lemma vertexColor {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
+    [DecidableRel G.Adj] (D : ℕ) (v : V) (hD : 6 ≤ D) (hs : G.degree v ≤ 2)
+    (vc f : V → Fin (D + 2)) :
+    ∃ a : Fin (D + 2), ∀ u, G.Adj v u → a ≠ vc u ∧ a ≠ f u := by
+  classical
+  let N := G.neighborFinset v
+  let used := N.image vc ∪ N.image f
+  have hN : N.card ≤ 2 := hs
+  have hcard : used.card ≤ 2 + 2 :=
+    (Finset.card_union_le _ _).trans
+      (Nat.add_le_add (Finset.card_image_le.trans hN) (Finset.card_image_le.trans hN))
+  have hlt : used.card < (Finset.univ : Finset (Fin (D + 2))).card := by
+    rw [Finset.card_univ, Fintype.card_fin]
+    omega
+  obtain ⟨a, _, ha⟩ := Finset.exists_mem_notMem_of_card_lt_card hlt
+  refine ⟨a, fun u hu => ?_⟩
+  have hu' : u ∈ N := (G.mem_neighborFinset v u).mpr hu
+  exact ⟨fun e => ha (e ▸ Finset.mem_union_left _ (Finset.mem_image_of_mem vc hu')),
+    fun e => ha (e ▸ Finset.mem_union_right _ (Finset.mem_image_of_mem f hu'))⟩
+
+end TotalExtension
+
+open TotalExtension
+
+theorem OMA.solution :
+    OMA.R_TotalColoringConjecture_total_coloring_conjecture_R1_H3_R2.H1 := by
+  intro V _ _ G _ D v hD hmax hpos hsmall hcolor
+  classical
+  obtain ⟨vc, ec, oldV, oldE, oldI⟩ := unpack (G.deleteIncidenceSet v) hcolor
+  obtain ⟨f, otherVertex, otherEdge, starDistinct⟩ := starColors G D v hmax hpos hsmall vc ec
+  obtain ⟨a, fresh⟩ := vertexColor G D v hD hsmall vc f
+  let vertex (x : V) := if x = v then a else vc x
+  let edge (x y : V) := if x = v then f y else if y = v then f x else ec s(x,y)
+  have oldAdj {x y : V} (h : G.Adj x y) (hx : x ≠ v) (hy : y ≠ v) :
+      (G.deleteIncidenceSet v).Adj x y := deleteIncidenceSet_adj.mpr ⟨h, hx, hy⟩
+  apply pack G vertex edge
+  · intro x y
+    by_cases hx : x = v <;> by_cases hy : y = v <;> simp [edge, hx, hy, Sym2.eq_swap]
+  · intro x y hxy
     by_cases hx : x = v
-    · have hw : w ≠ v := fun h => G.ne_of_adj hxw (hx.trans h.symm)
-      rw [if_pos hx, if_neg hw]
-      rw [hx] at hxw
-      exact hyN w hxw
-    · by_cases hw : w = v
-      · rw [if_neg hx, if_pos hw]
-        rw [hw] at hxw
-        exact (hyN x hxw.symm).symm
-      · rw [if_neg hx, if_neg hw]
-        exact hc1 x w (deleteIncidenceSet_adj.2 ⟨hxw, hx, hw⟩)
-  · rintro ⟨e, he⟩ ⟨f, hf⟩ hef ⟨w, hwe, hwf⟩
-    simp only at hwe hwf
-    have hef' : e ≠ f := fun h => hef (Subtype.ext h)
-    rw [hcr e he, hcr f hf]
-    by_cases hve : v ∈ e <;> by_cases hvf : v ∈ f
-    · rw [if_pos hve, if_pos hvf]
-      obtain ⟨a, rfl⟩ := Sym2.mem_iff_exists.1 hve
-      obtain ⟨b, rfl⟩ := Sym2.mem_iff_exists.1 hvf
-      have ha : G.Adj v a := he
-      have hb : G.Adj v b := hf
-      have hab : a ≠ b := fun h => hef' (by rw [h])
-      by_cases h1 : a = u1 <;> by_cases h2 : b = u1
-      · exact absurd (h1.trans h2.symm) hab
-      · rw [h1, hec1, hec2 b h2]; exact hx2x1.symm
-      · rw [h2, hec1, hec2 a h1]; exact hx2x1
-      · exact absurd (Finset.card_le_one.1 hN'card a (hN'mem a ha h1) b (hN'mem b hb h2)) hab
-    · rw [if_pos hve, if_neg hvf]
-      obtain ⟨a, rfl⟩ := Sym2.mem_iff_exists.1 hve
-      have ha : G.Adj v a := he
-      have hwv : w ≠ v := fun h => hvf (h ▸ hwf)
-      have hwa : w = a := by
-        rcases Sym2.mem_iff.1 hwe with h | h
-        · exact absurd h hwv
-        · exact h
-      rw [hwa] at hwf
-      intro heq
-      exact hec a ha (by rw [heq]; exact hA_edge a f (G.ne_of_adj ha).symm hf hvf hwf)
-    · rw [if_neg hve, if_pos hvf]
-      obtain ⟨b, rfl⟩ := Sym2.mem_iff_exists.1 hvf
-      have hb : G.Adj v b := hf
-      have hwv : w ≠ v := fun h => hve (h ▸ hwe)
-      have hwb : w = b := by
-        rcases Sym2.mem_iff.1 hwf with h | h
-        · exact absurd h hwv
-        · exact h
-      rw [hwb] at hwe
-      intro heq
-      exact hec b hb (by rw [← heq]; exact hA_edge b e (G.ne_of_adj hb).symm he hve hwe)
-    · rw [if_neg hve, if_neg hvf, hc''_def e (hG'edge e he hve), hc''_def f (hG'edge f hf hvf)]
-      exact hc2 ⟨e, _⟩ ⟨f, _⟩ (fun h => hef' (congrArg Subtype.val h)) ⟨w, hwe, hwf⟩
-  · rintro w ⟨e, he⟩ hwe
-    simp only at hwe
-    rw [hcl, hcr e he]
-    by_cases hve : v ∈ e
-    · rw [if_pos hve]
-      obtain ⟨a, rfl⟩ := Sym2.mem_iff_exists.1 hve
-      have ha : G.Adj v a := he
-      by_cases hwv : w = v
-      · rw [if_pos hwv]; exact (hec_ne_y _).symm
-      · rw [if_neg hwv]
-        have hwa : w = a := by
-          rcases Sym2.mem_iff.1 hwe with h | h
-          · exact absurd h hwv
-          · exact h
-        rw [hwa]
-        intro heq
-        exact hec a ha (by rw [← heq]; exact hA_self a)
-    · have hwv : w ≠ v := fun h => hve (h ▸ hwe)
-      rw [if_neg hve, if_neg hwv, hc''_def e (hG'edge e he hve)]
-      exact hc3 w ⟨e, _⟩ hwe
-
-end OMA.P_TotalColoringR1H3R2H1
-
-theorem OMA.solution : OMA.R_TotalColoringConjecture_total_coloring_conjecture_R1_H3_R2.H1 :=
-  OMA.P_TotalColoringR1H3R2H1.h1
+    · subst x
+      simpa [vertex, hxy.ne.symm] using (fresh y hxy).1
+    · by_cases hy : y = v
+      · subst y
+        simpa [vertex, hx] using (fresh x hxy.symm).1.symm
+      · simpa [vertex, hx, hy] using oldV x y (oldAdj hxy hx hy)
+  · intro x y z hxy hxz hyz
+    by_cases hx : x = v
+    · subst x
+      simpa [edge] using starDistinct y z hxy hxz hyz
+    · by_cases hy : y = v
+      · subst y
+        simpa [edge, hx, hyz.symm] using otherEdge x z hxy.symm hxz hyz.symm
+      · by_cases hz : z = v
+        · subst z
+          simpa [edge, hx, hy] using (otherEdge x y hxz.symm hxy hy).symm
+        · simpa [edge, hx, hy, hz] using
+            oldE x y z (oldAdj hxy hx hy) (oldAdj hxz hx hz) hyz
+  · intro x y hxy
+    by_cases hx : x = v
+    · subst x
+      simpa [vertex, edge] using (fresh y hxy).2
+    · by_cases hy : y = v
+      · subst y
+        simpa [vertex, edge, hx] using (otherVertex x hxy.symm).symm
+      · simpa [vertex, edge, hx, hy] using oldI x y (oldAdj hxy hx hy)

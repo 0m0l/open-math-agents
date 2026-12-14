@@ -7,8 +7,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_406968.main := by
   constructor
   · intro κ hκ L _ hsize hchain hanti
     by_contra! hlarge
-    have hc : #(κ.ord.ToType) ≤ #L := (mk_ord_toType κ).le.trans hlarge
-    obtain ⟨f⟩ := (Cardinal.le_def _ _).mp hc
+    obtain ⟨f⟩ := (Cardinal.le_def _ _).mp ((mk_ord_toType κ).le.trans hlarge)
     let color := fun i j : κ.ord.ToType => decide (f i ≤ f j ∨ f j ≤ f i)
     obtain ⟨H, hH, b, hb⟩ := hκ.2 color
     have hcomp (i j : κ.ord.ToType) (hi : i ∈ H) (hj : j ∈ H) (hne : i ≠ j) :
@@ -22,17 +21,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_406968.main := by
     cases b
     · have hA : IsAntichain (· ≤ ·) (f '' H) := by
         rintro _ ⟨i, hi, rfl⟩ _ ⟨j, hj, rfl⟩ hne hij
-        have h := (hcomp i j hi hj (fun h => hne (congrArg f h))).mp (Or.inl hij)
-        contradiction
-      have h := hanti _ hA
-      rw [hcard] at h
-      exact (lt_irrefl κ) h
+        exact Bool.noConfusion ((hcomp i j hi hj (mt (congrArg f) hne)).mp (Or.inl hij))
+      exact (hanti _ hA).ne hcard
     · have hC : IsChain (· ≤ ·) (f '' H) := by
         rintro _ ⟨i, hi, rfl⟩ _ ⟨j, hj, rfl⟩ hne
-        exact (hcomp i j hi hj (fun h => hne (congrArg f h))).mpr rfl
-      have h := hchain _ hC
-      rw [hcard] at h
-      exact (lt_irrefl κ) h
+        exact (hcomp i j hi hj (mt (congrArg f) hne)).mpr rfl
+      exact (hchain _ hC).ne hcard
   · intro κ hκ
     let : Infinite κ.ord.ToType := aleph0_le_mk_iff.mp
       ((mk_ord_toType κ).ge.trans' hκ.aleph0_lt.le)

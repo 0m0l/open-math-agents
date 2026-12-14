@@ -109,153 +109,81 @@ def chkW (p i : ℕ) : Bool :=
     f (p + 2 * i) (p + 2 * j) (p + 2 * l)
       ((p + 2 * i) * (p + 2 * i) + (p + 2 * j) * (p + 2 * j) + (p + 2 * l) * (p + 2 * l))
 
-lemma c_0_0 : chkW 0 0 = true := by decide +kernel
 
-lemma c_0_1 : chkW 0 1 = true := by decide +kernel
 
-lemma c_0_2 : chkW 0 2 = true := by decide +kernel
 
-lemma c_0_3 : chkW 0 3 = true := by decide +kernel
 
-lemma c_0_4 : chkW 0 4 = true := by decide +kernel
 
-lemma c_0_5 : chkW 0 5 = true := by decide +kernel
 
-lemma c_0_6 : chkW 0 6 = true := by decide +kernel
 
-lemma c_0_7 : chkW 0 7 = true := by decide +kernel
 
-lemma c_0_8 : chkW 0 8 = true := by decide +kernel
 
-lemma c_0_9 : chkW 0 9 = true := by decide +kernel
 
-lemma c_0_10 : chkW 0 10 = true := by decide +kernel
 
-lemma c_0_11 : chkW 0 11 = true := by decide +kernel
 
-lemma c_0_12 : chkW 0 12 = true := by decide +kernel
 
-lemma c_0_13 : chkW 0 13 = true := by decide +kernel
 
-lemma c_0_14 : chkW 0 14 = true := by decide +kernel
 
-lemma c_0_15 : chkW 0 15 = true := by decide +kernel
 
-lemma c_0_16 : chkW 0 16 = true := by decide +kernel
 
-lemma c_0_17 : chkW 0 17 = true := by decide +kernel
 
-lemma c_0_18 : chkW 0 18 = true := by decide +kernel
 
-lemma c_0_19 : chkW 0 19 = true := by decide +kernel
 
-lemma c_0_20 : chkW 0 20 = true := by decide +kernel
 
-lemma c_0_21 : chkW 0 21 = true := by decide +kernel
 
-lemma c_0_22 : chkW 0 22 = true := by decide +kernel
 
-lemma c_0_23 : chkW 0 23 = true := by decide +kernel
 
-lemma c_0_24 : chkW 0 24 = true := by decide +kernel
 
-lemma c_0_25 : chkW 0 25 = true := by decide +kernel
 
-lemma c_0_26 : chkW 0 26 = true := by decide +kernel
 
-lemma c_0_27 : chkW 0 27 = true := by decide +kernel
 
-lemma c_0_28 : chkW 0 28 = true := by decide +kernel
 
-lemma c_0_29 : chkW 0 29 = true := by decide +kernel
 
-lemma c_0_30 : chkW 0 30 = true := by decide +kernel
 
-lemma c_0_31 : chkW 0 31 = true := by decide +kernel
 
-lemma c_0_32 : chkW 0 32 = true := by decide +kernel
 
-lemma c_0_33 : chkW 0 33 = true := by decide +kernel
 
-lemma c_0_34 : chkW 0 34 = true := by decide +kernel
 
-lemma c_0_35 : chkW 0 35 = true := by decide +kernel
 
-lemma c_1_0 : chkW 1 0 = true := by decide +kernel
 
-lemma c_1_1 : chkW 1 1 = true := by decide +kernel
 
-lemma c_1_2 : chkW 1 2 = true := by decide +kernel
 
-lemma c_1_3 : chkW 1 3 = true := by decide +kernel
 
-lemma c_1_4 : chkW 1 4 = true := by decide +kernel
 
-lemma c_1_5 : chkW 1 5 = true := by decide +kernel
 
-lemma c_1_6 : chkW 1 6 = true := by decide +kernel
 
-lemma c_1_7 : chkW 1 7 = true := by decide +kernel
 
-lemma c_1_8 : chkW 1 8 = true := by decide +kernel
 
-lemma c_1_9 : chkW 1 9 = true := by decide +kernel
 
-lemma c_1_10 : chkW 1 10 = true := by decide +kernel
 
-lemma c_1_11 : chkW 1 11 = true := by decide +kernel
 
-lemma c_1_12 : chkW 1 12 = true := by decide +kernel
 
-lemma c_1_13 : chkW 1 13 = true := by decide +kernel
 
-lemma c_1_14 : chkW 1 14 = true := by decide +kernel
 
-lemma c_1_15 : chkW 1 15 = true := by decide +kernel
 
-lemma c_1_16 : chkW 1 16 = true := by decide +kernel
 
-lemma c_1_17 : chkW 1 17 = true := by decide +kernel
 
-lemma c_1_18 : chkW 1 18 = true := by decide +kernel
 
-lemma c_1_19 : chkW 1 19 = true := by decide +kernel
 
-lemma c_1_20 : chkW 1 20 = true := by decide +kernel
 
-lemma c_1_21 : chkW 1 21 = true := by decide +kernel
 
-lemma c_1_22 : chkW 1 22 = true := by decide +kernel
 
-lemma c_1_23 : chkW 1 23 = true := by decide +kernel
 
-lemma c_1_24 : chkW 1 24 = true := by decide +kernel
 
-lemma c_1_25 : chkW 1 25 = true := by decide +kernel
 
-lemma c_1_26 : chkW 1 26 = true := by decide +kernel
 
-lemma c_1_27 : chkW 1 27 = true := by decide +kernel
 
-lemma c_1_28 : chkW 1 28 = true := by decide +kernel
 
-lemma c_1_29 : chkW 1 29 = true := by decide +kernel
 
-lemma c_1_30 : chkW 1 30 = true := by decide +kernel
 
-lemma c_1_31 : chkW 1 31 = true := by decide +kernel
 
-lemma c_1_32 : chkW 1 32 = true := by decide +kernel
 
-lemma c_1_33 : chkW 1 33 = true := by decide +kernel
 
-lemma c_1_34 : chkW 1 34 = true := by decide +kernel
 
-lemma c_1_35 : chkW 1 35 = true := by decide +kernel
 
+set_option maxHeartbeats 400000000 in
 lemma chk_all (p i : ℕ) (hp : p < 2) (hi : i < 36) : chkW p i = true := by
-  interval_cases p <;> interval_cases i
-  exacts [c_0_0, c_0_1, c_0_2, c_0_3, c_0_4, c_0_5, c_0_6, c_0_7, c_0_8, c_0_9, c_0_10, c_0_11, c_0_12, c_0_13, c_0_14, c_0_15, c_0_16, c_0_17, c_0_18, c_0_19, c_0_20, c_0_21, c_0_22, c_0_23, c_0_24, c_0_25, c_0_26, c_0_27, c_0_28, c_0_29, c_0_30, c_0_31, c_0_32, c_0_33, c_0_34, c_0_35, c_1_0, c_1_1, c_1_2, c_1_3, c_1_4, c_1_5, c_1_6, c_1_7, c_1_8, c_1_9, c_1_10, c_1_11, c_1_12, c_1_13, c_1_14, c_1_15, c_1_16, c_1_17, c_1_18, c_1_19, c_1_20, c_1_21, c_1_22, c_1_23, c_1_24, c_1_25, c_1_26, c_1_27, c_1_28, c_1_29, c_1_30, c_1_31, c_1_32, c_1_33, c_1_34, c_1_35]
+  interval_cases p <;> interval_cases i <;> decide +kernel
 
 lemma f_true (w x y : ℕ) (hw : w < 72) (hx : x < 72) (hy : y < 72)
     (hpx : w % 2 = x % 2) (hpy : w % 2 = y % 2) :

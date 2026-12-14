@@ -591,53 +591,49 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check7_x3x2x5x5 : check 26 7 30 24 0 1715 2401 416493127 = true := by decide +kernel
     have check7_x3x2x5x6 : check 26 7 30 29 5 0 2401 416493127 = true := by decide +kernel
     have check7_x3x2x5 : check 27 7 30 23 5 0 343 2915451895 = true := by
-      apply check_step 26 7 30 23 5 0 343 2915451895 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check7_x3x2x5x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check7_x3x2x5x1
+      · exact check7_x3x2x5x0
+      · exact check7_x3x2x5x1
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check7_x3x2x5x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check7_x3x2x5x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check7_x3x2x5x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check7_x3x2x5x6
+      · exact check7_x3x2x5x3
+      · exact check7_x3x2x5x4
+      · exact check7_x3x2x5x5
+      · exact check7_x3x2x5x6
     have check7_x3x2x6 : check 27 7 30 27 3 98 343 2915451895 = true := by decide +kernel
     have check7_x3x2 : check 28 7 30 11 5 0 49 20408163265 = true := by
-      apply check_step 27 7 30 11 5 0 49 20408163265 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check7_x3x2x0
+      · exact check7_x3x2x0
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check7_x3x2x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check7_x3x2x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check7_x3x2x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check7_x3x2x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check7_x3x2x6
+      · exact check7_x3x2x2
+      · exact check7_x3x2x3
+      · exact check7_x3x2x4
+      · exact check7_x3x2x5
+      · exact check7_x3x2x6
     have check7_x3x3 : check 28 7 30 15 3 14 49 20408163265 = true := by decide +kernel
     have check7_x3x4 : check 28 7 30 19 1 28 49 20408163265 = true := by decide +kernel
     have check7_x3x6 : check 28 7 30 28 4 7 49 20408163265 = true := by decide +kernel
     have check7_x3 : check 29 7 30 17 5 0 7 142857142857 = true := by
-      apply check_step 28 7 30 17 5 0 7 142857142857 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check7_x3x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check7_x3x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check7_x3x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check7_x3x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check7_x3x4
+      · exact check7_x3x0
+      · exact check7_x3x1
+      · exact check7_x3x2
+      · exact check7_x3x3
+      · exact check7_x3x4
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check7_x3x6
+      · exact check7_x3x6
     have check7_x4 : check 29 7 30 21 3 2 7 142857142857 = true := by decide +kernel
     have check7_x5 : check 29 7 30 25 1 4 7 142857142857 = true := by decide +kernel
-    apply check_step 29 7 30 29 5 0 1 999999999999 (by norm_num) (by norm_num)
-    intro t ht hb
+    refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
     interval_cases t
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check7_x0
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check7_x1
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check7_x2
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check7_x3
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check7_x4
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check7_x5
+    · exact check7_x0
+    · exact check7_x1
+    · exact check7_x2
+    · exact check7_x3
+    · exact check7_x4
+    · exact check7_x5
     · norm_num at hb
   have check11 : check 30 11 210 209 9 0 1 999999999999 = true := by
     have check11_x0x0 : check 28 11 210 1 1 88 121 8264462809 = true := by decide +kernel
@@ -662,20 +658,19 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check11_x0x3x7x4x8 : check 25 11 210 160 0 131769 161051 6209213 = true := by decide +kernel
     have check11_x0x3x7x4x10 : check 25 11 210 199 9 0 161051 6209213 = true := by decide +kernel
     have check11_x0x3x7x4 : check 26 11 210 89 9 0 14641 68301345 = true := by
-      apply check_step 25 11 210 89 9 0 14641 68301345 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x7x4x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x7x4x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x7x4x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x7x4x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x7x4x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x7x4x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x7x4x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x7x4x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x7x4x8
+      · exact check11_x0x3x7x4x0
+      · exact check11_x0x3x7x4x1
+      · exact check11_x0x3x7x4x2
+      · exact check11_x0x3x7x4x3
+      · exact check11_x0x3x7x4x4
+      · exact check11_x0x3x7x4x5
+      · exact check11_x0x3x7x4x6
+      · exact check11_x0x3x7x4x7
+      · exact check11_x0x3x7x4x8
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x7x4x10
+      · exact check11_x0x3x7x4x10
     have check11_x0x3x7x5x2 : check 25 11 210 48 8 1331 161051 6209213 = true := by decide +kernel
     have check11_x0x3x7x5x3 : check 25 11 210 67 7 15972 161051 6209213 = true := by decide +kernel
     have check11_x0x3x7x5x4 : check 25 11 210 86 6 30613 161051 6209213 = true := by decide +kernel
@@ -686,40 +681,38 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check11_x0x3x7x5x9 : check 25 11 210 181 1 103818 161051 6209213 = true := by decide +kernel
     have check11_x0x3x7x5x10 : check 25 11 210 200 0 118459 161051 6209213 = true := by decide +kernel
     have check11_x0x3x7x5 : check 26 11 210 108 8 1331 14641 68301345 = true := by
-      apply check_step 25 11 210 108 8 1331 14641 68301345 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
       · norm_num at hb
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x7x5x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x7x5x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x7x5x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x7x5x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x7x5x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x7x5x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x7x5x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x7x5x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x7x5x10
+      · exact check11_x0x3x7x5x2
+      · exact check11_x0x3x7x5x3
+      · exact check11_x0x3x7x5x4
+      · exact check11_x0x3x7x5x5
+      · exact check11_x0x3x7x5x6
+      · exact check11_x0x3x7x5x7
+      · exact check11_x0x3x7x5x8
+      · exact check11_x0x3x7x5x9
+      · exact check11_x0x3x7x5x10
     have check11_x0x3x7x6 : check 26 11 210 127 7 2662 14641 68301345 = true := by decide +kernel
     have check11_x0x3x7x7 : check 26 11 210 146 6 3993 14641 68301345 = true := by decide +kernel
     have check11_x0x3x7x8 : check 26 11 210 165 5 5324 14641 68301345 = true := by decide +kernel
     have check11_x0x3x7x9 : check 26 11 210 184 4 6655 14641 68301345 = true := by decide +kernel
     have check11_x0x3x7x10 : check 26 11 210 203 3 7986 14641 68301345 = true := by decide +kernel
     have check11_x0x3x7 : check 27 11 210 139 9 0 1331 751314800 = true := by
-      apply check_step 26 11 210 139 9 0 1331 751314800 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x7x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x7x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x7x2
+      · exact check11_x0x3x7x0
+      · exact check11_x0x3x7x1
+      · exact check11_x0x3x7x2
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x7x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x7x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x7x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x7x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x7x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x7x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x7x10
+      · exact check11_x0x3x7x4
+      · exact check11_x0x3x7x5
+      · exact check11_x0x3x7x6
+      · exact check11_x0x3x7x7
+      · exact check11_x0x3x7x8
+      · exact check11_x0x3x7x9
+      · exact check11_x0x3x7x10
     have check11_x0x3x8x0 : check 26 11 210 14 4 5445 14641 68301345 = true := by decide +kernel
     have check11_x0x3x8x1 : check 26 11 210 33 3 6776 14641 68301345 = true := by decide +kernel
     have check11_x0x3x8x2 : check 26 11 210 52 2 8107 14641 68301345 = true := by decide +kernel
@@ -735,38 +728,36 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check11_x0x3x8x7x9 : check 25 11 210 185 5 44044 161051 6209213 = true := by decide +kernel
     have check11_x0x3x8x7x10 : check 25 11 210 204 4 58685 161051 6209213 = true := by decide +kernel
     have check11_x0x3x8x7 : check 26 11 210 148 8 121 14641 68301345 = true := by
-      apply check_step 25 11 210 148 8 121 14641 68301345 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x8x7x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x8x7x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x8x7x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x8x7x3
+      · exact check11_x0x3x8x7x0
+      · exact check11_x0x3x8x7x1
+      · exact check11_x0x3x8x7x2
+      · exact check11_x0x3x8x7x3
       · norm_num at hb
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x8x7x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x8x7x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x8x7x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x8x7x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x8x7x10
+      · exact check11_x0x3x8x7x6
+      · exact check11_x0x3x8x7x7
+      · exact check11_x0x3x8x7x8
+      · exact check11_x0x3x8x7x9
+      · exact check11_x0x3x8x7x10
     have check11_x0x3x8x8 : check 26 11 210 167 7 1452 14641 68301345 = true := by decide +kernel
     have check11_x0x3x8x9 : check 26 11 210 186 6 2783 14641 68301345 = true := by decide +kernel
     have check11_x0x3x8x10 : check 26 11 210 205 5 4114 14641 68301345 = true := by decide +kernel
     have check11_x0x3x8 : check 27 11 210 158 8 121 1331 751314800 = true := by
-      apply check_step 26 11 210 158 8 121 1331 751314800 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x8x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x8x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x8x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x8x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x8x4
+      · exact check11_x0x3x8x0
+      · exact check11_x0x3x8x1
+      · exact check11_x0x3x8x2
+      · exact check11_x0x3x8x3
+      · exact check11_x0x3x8x4
       · norm_num at hb
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x8x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x8x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x8x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x8x10
+      · exact check11_x0x3x8x7
+      · exact check11_x0x3x8x8
+      · exact check11_x0x3x8x9
+      · exact check11_x0x3x8x10
     have check11_x0x3x9x0 : check 26 11 210 16 6 1573 14641 68301345 = true := by decide +kernel
     have check11_x0x3x9x1 : check 26 11 210 35 5 2904 14641 68301345 = true := by decide +kernel
     have check11_x0x3x9x2 : check 26 11 210 54 4 4235 14641 68301345 = true := by decide +kernel
@@ -776,36 +767,34 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check11_x0x3x9x6 : check 26 11 210 130 0 9559 14641 68301345 = true := by decide +kernel
     have check11_x0x3x9x10 : check 26 11 210 207 7 242 14641 68301345 = true := by decide +kernel
     have check11_x0x3x9 : check 27 11 210 177 7 242 1331 751314800 = true := by
-      apply check_step 26 11 210 177 7 242 1331 751314800 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x9x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x9x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x9x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x9x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x9x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x9x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x9x6
+      · exact check11_x0x3x9x0
+      · exact check11_x0x3x9x1
+      · exact check11_x0x3x9x2
+      · exact check11_x0x3x9x3
+      · exact check11_x0x3x9x4
+      · exact check11_x0x3x9x5
+      · exact check11_x0x3x9x6
       · norm_num at hb
       · norm_num at hb
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x9x10
+      · exact check11_x0x3x9x10
     have check11_x0x3x10 : check 27 11 210 196 6 363 1331 751314800 = true := by decide +kernel
     have check11_x0x3 : check 28 11 210 59 9 0 121 8264462809 = true := by
-      apply check_step 27 11 210 59 9 0 121 8264462809 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x5
+      · exact check11_x0x3x0
+      · exact check11_x0x3x1
+      · exact check11_x0x3x2
+      · exact check11_x0x3x3
+      · exact check11_x0x3x4
+      · exact check11_x0x3x5
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3x10
+      · exact check11_x0x3x7
+      · exact check11_x0x3x8
+      · exact check11_x0x3x9
+      · exact check11_x0x3x10
     have check11_x0x4x0x0 : check 26 11 210 0 0 9449 14641 68301345 = true := by decide +kernel
     have check11_x0x4x0x4 : check 26 11 210 77 7 132 14641 68301345 = true := by decide +kernel
     have check11_x0x4x0x5 : check 26 11 210 96 6 1463 14641 68301345 = true := by decide +kernel
@@ -815,20 +804,19 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check11_x0x4x0x9 : check 26 11 210 172 2 6787 14641 68301345 = true := by decide +kernel
     have check11_x0x4x0x10 : check 26 11 210 191 1 8118 14641 68301345 = true := by decide +kernel
     have check11_x0x4x0 : check 27 11 210 7 7 132 1331 751314800 = true := by
-      apply check_step 26 11 210 7 7 132 1331 751314800 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x0x0
+      · exact check11_x0x4x0x0
       · norm_num at hb
       · norm_num at hb
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x0x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x0x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x0x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x0x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x0x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x0x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x0x10
+      · exact check11_x0x4x0x4
+      · exact check11_x0x4x0x5
+      · exact check11_x0x4x0x6
+      · exact check11_x0x4x0x7
+      · exact check11_x0x4x0x8
+      · exact check11_x0x4x0x9
+      · exact check11_x0x4x0x10
     have check11_x0x4x1 : check 27 11 210 26 6 253 1331 751314800 = true := by decide +kernel
     have check11_x0x4x2 : check 27 11 210 45 5 374 1331 751314800 = true := by decide +kernel
     have check11_x0x4x3 : check 27 11 210 64 4 495 1331 751314800 = true := by decide +kernel
@@ -846,20 +834,19 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check11_x0x4x10x0x9 : check 25 11 210 173 3 73216 161051 6209213 = true := by decide +kernel
     have check11_x0x4x10x0x10 : check 25 11 210 192 2 87857 161051 6209213 = true := by decide +kernel
     have check11_x0x4x10x0 : check 26 11 210 18 8 11 14641 68301345 = true := by
-      apply check_step 25 11 210 18 8 11 14641 68301345 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x10x0x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x10x0x1
+      · exact check11_x0x4x10x0x0
+      · exact check11_x0x4x10x0x1
       · norm_num at hb
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x10x0x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x10x0x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x10x0x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x10x0x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x10x0x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x10x0x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x10x0x10
+      · exact check11_x0x4x10x0x4
+      · exact check11_x0x4x10x0x5
+      · exact check11_x0x4x10x0x6
+      · exact check11_x0x4x10x0x7
+      · exact check11_x0x4x10x0x8
+      · exact check11_x0x4x10x0x9
+      · exact check11_x0x4x10x0x10
     have check11_x0x4x10x1 : check 26 11 210 37 7 1342 14641 68301345 = true := by decide +kernel
     have check11_x0x4x10x2 : check 26 11 210 56 6 2673 14641 68301345 = true := by decide +kernel
     have check11_x0x4x10x3 : check 26 11 210 75 5 4004 14641 68301345 = true := by decide +kernel
@@ -869,35 +856,33 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check11_x0x4x10x7 : check 26 11 210 151 1 9328 14641 68301345 = true := by decide +kernel
     have check11_x0x4x10x8 : check 26 11 210 170 0 10659 14641 68301345 = true := by decide +kernel
     have check11_x0x4x10 : check 27 11 210 198 8 11 1331 751314800 = true := by
-      apply check_step 26 11 210 198 8 11 1331 751314800 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x10x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x10x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x10x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x10x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x10x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x10x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x10x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x10x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x10x8
+      · exact check11_x0x4x10x0
+      · exact check11_x0x4x10x1
+      · exact check11_x0x4x10x2
+      · exact check11_x0x4x10x3
+      · exact check11_x0x4x10x4
+      · exact check11_x0x4x10x5
+      · exact check11_x0x4x10x6
+      · exact check11_x0x4x10x7
+      · exact check11_x0x4x10x8
       · norm_num at hb
       · norm_num at hb
     have check11_x0x4 : check 28 11 210 78 8 11 121 8264462809 = true := by
-      apply check_step 27 11 210 78 8 11 121 8264462809 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x7
+      · exact check11_x0x4x0
+      · exact check11_x0x4x1
+      · exact check11_x0x4x2
+      · exact check11_x0x4x3
+      · exact check11_x0x4x4
+      · exact check11_x0x4x5
+      · exact check11_x0x4x6
+      · exact check11_x0x4x7
       · norm_num at hb
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4x10
+      · exact check11_x0x4x10
     have check11_x0x5x2x0 : check 26 11 210 4 4 4015 14641 68301345 = true := by decide +kernel
     have check11_x0x5x2x1 : check 26 11 210 23 3 5346 14641 68301345 = true := by decide +kernel
     have check11_x0x5x2x2 : check 26 11 210 42 2 6677 14641 68301345 = true := by decide +kernel
@@ -907,20 +892,19 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check11_x0x5x2x9 : check 26 11 210 176 6 1353 14641 68301345 = true := by decide +kernel
     have check11_x0x5x2x10 : check 26 11 210 195 5 2684 14641 68301345 = true := by decide +kernel
     have check11_x0x5x2 : check 27 11 210 47 7 22 1331 751314800 = true := by
-      apply check_step 26 11 210 47 7 22 1331 751314800 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x5x2x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x5x2x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x5x2x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x5x2x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x5x2x4
+      · exact check11_x0x5x2x0
+      · exact check11_x0x5x2x1
+      · exact check11_x0x5x2x2
+      · exact check11_x0x5x2x3
+      · exact check11_x0x5x2x4
       · norm_num at hb
       · norm_num at hb
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x5x2x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x5x2x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x5x2x10
+      · exact check11_x0x5x2x8
+      · exact check11_x0x5x2x9
+      · exact check11_x0x5x2x10
     have check11_x0x5x3 : check 27 11 210 66 6 143 1331 751314800 = true := by decide +kernel
     have check11_x0x5x4 : check 27 11 210 85 5 264 1331 751314800 = true := by decide +kernel
     have check11_x0x5x5 : check 27 11 210 104 4 385 1331 751314800 = true := by decide +kernel
@@ -929,19 +913,18 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check11_x0x5x8 : check 27 11 210 161 1 748 1331 751314800 = true := by decide +kernel
     have check11_x0x5x9 : check 27 11 210 180 0 869 1331 751314800 = true := by decide +kernel
     have check11_x0x5 : check 28 11 210 97 7 22 121 8264462809 = true := by
-      apply check_step 27 11 210 97 7 22 121 8264462809 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
       · norm_num at hb
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x5x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x5x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x5x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x5x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x5x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x5x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x5x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x5x9
+      · exact check11_x0x5x2
+      · exact check11_x0x5x3
+      · exact check11_x0x5x4
+      · exact check11_x0x5x5
+      · exact check11_x0x5x6
+      · exact check11_x0x5x7
+      · exact check11_x0x5x8
+      · exact check11_x0x5x9
       · norm_num at hb
     have check11_x0x6x0 : check 27 11 210 10 0 759 1331 751314800 = true := by decide +kernel
     have check11_x0x6x5 : check 27 11 210 106 6 33 1331 751314800 = true := by decide +kernel
@@ -951,39 +934,37 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check11_x0x6x9 : check 27 11 210 182 2 517 1331 751314800 = true := by decide +kernel
     have check11_x0x6x10 : check 27 11 210 201 1 638 1331 751314800 = true := by decide +kernel
     have check11_x0x6 : check 28 11 210 116 6 33 121 8264462809 = true := by
-      apply check_step 27 11 210 116 6 33 121 8264462809 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x6x0
+      · exact check11_x0x6x0
       · norm_num at hb
       · norm_num at hb
       · norm_num at hb
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x6x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x6x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x6x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x6x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x6x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x6x10
+      · exact check11_x0x6x5
+      · exact check11_x0x6x6
+      · exact check11_x0x6x7
+      · exact check11_x0x6x8
+      · exact check11_x0x6x9
+      · exact check11_x0x6x10
     have check11_x0x7 : check 28 11 210 135 5 44 121 8264462809 = true := by decide +kernel
     have check11_x0x8 : check 28 11 210 154 4 55 121 8264462809 = true := by decide +kernel
     have check11_x0x9 : check 28 11 210 173 3 66 121 8264462809 = true := by decide +kernel
     have check11_x0x10 : check 28 11 210 192 2 77 121 8264462809 = true := by decide +kernel
     have check11_x0 : check 29 11 210 19 9 0 11 90909090909 = true := by
-      apply check_step 28 11 210 19 9 0 11 90909090909 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x1
+      · exact check11_x0x0
+      · exact check11_x0x1
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0x10
+      · exact check11_x0x3
+      · exact check11_x0x4
+      · exact check11_x0x5
+      · exact check11_x0x6
+      · exact check11_x0x7
+      · exact check11_x0x8
+      · exact check11_x0x9
+      · exact check11_x0x10
     have check11_x1x0 : check 28 11 210 3 3 56 121 8264462809 = true := by decide +kernel
     have check11_x1x1 : check 28 11 210 22 2 67 121 8264462809 = true := by decide +kernel
     have check11_x1x2 : check 28 11 210 41 1 78 121 8264462809 = true := by decide +kernel
@@ -1006,36 +987,34 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check11_x1x6x3x9x9 : check 25 11 210 188 8 1 161051 6209213 = true := by decide +kernel
     have check11_x1x6x3x9x10 : check 25 11 210 207 7 14642 161051 6209213 = true := by decide +kernel
     have check11_x1x6x3x9 : check 26 11 210 178 8 1 14641 68301345 = true := by
-      apply check_step 25 11 210 178 8 1 14641 68301345 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x3x9x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x3x9x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x3x9x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x3x9x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x3x9x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x3x9x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x3x9x6
+      · exact check11_x1x6x3x9x0
+      · exact check11_x1x6x3x9x1
+      · exact check11_x1x6x3x9x2
+      · exact check11_x1x6x3x9x3
+      · exact check11_x1x6x3x9x4
+      · exact check11_x1x6x3x9x5
+      · exact check11_x1x6x3x9x6
       · norm_num at hb
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x3x9x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x3x9x10
+      · exact check11_x1x6x3x9x9
+      · exact check11_x1x6x3x9x10
     have check11_x1x6x3x10 : check 26 11 210 197 7 1332 14641 68301345 = true := by decide +kernel
     have check11_x1x6x3 : check 27 11 210 68 8 1 1331 751314800 = true := by
-      apply check_step 26 11 210 68 8 1 1331 751314800 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x3x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x3x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x3x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x3x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x3x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x3x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x3x6
+      · exact check11_x1x6x3x0
+      · exact check11_x1x6x3x1
+      · exact check11_x1x6x3x2
+      · exact check11_x1x6x3x3
+      · exact check11_x1x6x3x4
+      · exact check11_x1x6x3x5
+      · exact check11_x1x6x3x6
       · norm_num at hb
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x3x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x3x10
+      · exact check11_x1x6x3x9
+      · exact check11_x1x6x3x10
     have check11_x1x6x4x1 : check 26 11 210 27 7 122 14641 68301345 = true := by decide +kernel
     have check11_x1x6x4x2 : check 26 11 210 46 6 1453 14641 68301345 = true := by decide +kernel
     have check11_x1x6x4x3 : check 26 11 210 65 5 2784 14641 68301345 = true := by decide +kernel
@@ -1045,18 +1024,17 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check11_x1x6x4x7 : check 26 11 210 141 1 8108 14641 68301345 = true := by decide +kernel
     have check11_x1x6x4x8 : check 26 11 210 160 0 9439 14641 68301345 = true := by decide +kernel
     have check11_x1x6x4 : check 27 11 210 87 7 122 1331 751314800 = true := by
-      apply check_step 26 11 210 87 7 122 1331 751314800 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x4x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x4x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x4x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x4x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x4x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x4x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x4x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x4x8
+      · exact check11_x1x6x4x1
+      · exact check11_x1x6x4x2
+      · exact check11_x1x6x4x3
+      · exact check11_x1x6x4x4
+      · exact check11_x1x6x4x5
+      · exact check11_x1x6x4x6
+      · exact check11_x1x6x4x7
+      · exact check11_x1x6x4x8
       · norm_num at hb
       · norm_num at hb
     have check11_x1x6x5 : check 27 11 210 106 6 243 1331 751314800 = true := by decide +kernel
@@ -1066,20 +1044,19 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check11_x1x6x9 : check 27 11 210 182 2 727 1331 751314800 = true := by decide +kernel
     have check11_x1x6x10 : check 27 11 210 201 1 848 1331 751314800 = true := by decide +kernel
     have check11_x1x6 : check 28 11 210 118 8 1 121 8264462809 = true := by
-      apply check_step 27 11 210 118 8 1 121 8264462809 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x0
+      · exact check11_x1x6x0
       · norm_num at hb
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6x10
+      · exact check11_x1x6x3
+      · exact check11_x1x6x4
+      · exact check11_x1x6x5
+      · exact check11_x1x6x6
+      · exact check11_x1x6x7
+      · exact check11_x1x6x8
+      · exact check11_x1x6x9
+      · exact check11_x1x6x10
     have check11_x1x7x0 : check 27 11 210 12 2 617 1331 751314800 = true := by decide +kernel
     have check11_x1x7x1 : check 27 11 210 31 1 738 1331 751314800 = true := by decide +kernel
     have check11_x1x7x2 : check 27 11 210 50 0 859 1331 751314800 = true := by decide +kernel
@@ -1092,39 +1069,37 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check11_x1x7x6x9 : check 26 11 210 183 3 5336 14641 68301345 = true := by decide +kernel
     have check11_x1x7x6x10 : check 26 11 210 202 2 6667 14641 68301345 = true := by decide +kernel
     have check11_x1x7x6 : check 27 11 210 127 7 12 1331 751314800 = true := by
-      apply check_step 26 11 210 127 7 12 1331 751314800 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x7x6x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x7x6x1
+      · exact check11_x1x7x6x0
+      · exact check11_x1x7x6x1
       · norm_num at hb
       · norm_num at hb
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x7x6x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x7x6x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x7x6x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x7x6x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x7x6x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x7x6x10
+      · exact check11_x1x7x6x5
+      · exact check11_x1x7x6x6
+      · exact check11_x1x7x6x7
+      · exact check11_x1x7x6x8
+      · exact check11_x1x7x6x9
+      · exact check11_x1x7x6x10
     have check11_x1x7x7 : check 27 11 210 146 6 133 1331 751314800 = true := by decide +kernel
     have check11_x1x7x8 : check 27 11 210 165 5 254 1331 751314800 = true := by decide +kernel
     have check11_x1x7x9 : check 27 11 210 184 4 375 1331 751314800 = true := by decide +kernel
     have check11_x1x7x10 : check 27 11 210 203 3 496 1331 751314800 = true := by decide +kernel
     have check11_x1x7 : check 28 11 210 137 7 12 121 8264462809 = true := by
-      apply check_step 27 11 210 137 7 12 121 8264462809 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x7x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x7x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x7x2
+      · exact check11_x1x7x0
+      · exact check11_x1x7x1
+      · exact check11_x1x7x2
       · norm_num at hb
       · norm_num at hb
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x7x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x7x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x7x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x7x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x7x10
+      · exact check11_x1x7x6
+      · exact check11_x1x7x7
+      · exact check11_x1x7x8
+      · exact check11_x1x7x9
+      · exact check11_x1x7x10
     have check11_x1x8x0 : check 27 11 210 14 4 265 1331 751314800 = true := by decide +kernel
     have check11_x1x8x1 : check 27 11 210 33 3 386 1331 751314800 = true := by decide +kernel
     have check11_x1x8x2 : check 27 11 210 52 2 507 1331 751314800 = true := by decide +kernel
@@ -1133,37 +1108,35 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check11_x1x8x9 : check 27 11 210 186 6 23 1331 751314800 = true := by decide +kernel
     have check11_x1x8x10 : check 27 11 210 205 5 144 1331 751314800 = true := by decide +kernel
     have check11_x1x8 : check 28 11 210 156 6 23 121 8264462809 = true := by
-      apply check_step 27 11 210 156 6 23 121 8264462809 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x8x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x8x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x8x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x8x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x8x4
+      · exact check11_x1x8x0
+      · exact check11_x1x8x1
+      · exact check11_x1x8x2
+      · exact check11_x1x8x3
+      · exact check11_x1x8x4
       · norm_num at hb
       · norm_num at hb
       · norm_num at hb
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x8x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x8x10
+      · exact check11_x1x8x9
+      · exact check11_x1x8x10
     have check11_x1x9 : check 28 11 210 175 5 34 121 8264462809 = true := by decide +kernel
     have check11_x1x10 : check 28 11 210 194 4 45 121 8264462809 = true := by decide +kernel
     have check11_x1 : check 29 11 210 38 8 1 11 90909090909 = true := by
-      apply check_step 28 11 210 38 8 1 11 90909090909 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x3
+      · exact check11_x1x0
+      · exact check11_x1x1
+      · exact check11_x1x2
+      · exact check11_x1x3
       · norm_num at hb
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1x10
+      · exact check11_x1x6
+      · exact check11_x1x7
+      · exact check11_x1x8
+      · exact check11_x1x9
+      · exact check11_x1x10
     have check11_x2x0 : check 28 11 210 5 5 24 121 8264462809 = true := by decide +kernel
     have check11_x2x1 : check 28 11 210 24 4 35 121 8264462809 = true := by decide +kernel
     have check11_x2x2 : check 28 11 210 43 3 46 121 8264462809 = true := by decide +kernel
@@ -1186,35 +1159,33 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check11_x2x9x10x8 : check 26 11 210 171 1 7988 14641 68301345 = true := by decide +kernel
     have check11_x2x9x10x9 : check 26 11 210 190 0 9319 14641 68301345 = true := by decide +kernel
     have check11_x2x9x10 : check 27 11 210 207 7 2 1331 751314800 = true := by
-      apply check_step 26 11 210 207 7 2 1331 751314800 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
       · norm_num at hb
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x9x10x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x9x10x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x9x10x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x9x10x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x9x10x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x9x10x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x9x10x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x9x10x9
+      · exact check11_x2x9x10x2
+      · exact check11_x2x9x10x3
+      · exact check11_x2x9x10x4
+      · exact check11_x2x9x10x5
+      · exact check11_x2x9x10x6
+      · exact check11_x2x9x10x7
+      · exact check11_x2x9x10x8
+      · exact check11_x2x9x10x9
       · norm_num at hb
     have check11_x2x9 : check 28 11 210 177 7 2 121 8264462809 = true := by
-      apply check_step 27 11 210 177 7 2 121 8264462809 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x9x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x9x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x9x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x9x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x9x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x9x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x9x6
+      · exact check11_x2x9x0
+      · exact check11_x2x9x1
+      · exact check11_x2x9x2
+      · exact check11_x2x9x3
+      · exact check11_x2x9x4
+      · exact check11_x2x9x5
+      · exact check11_x2x9x6
       · norm_num at hb
       · norm_num at hb
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x9x10
+      · exact check11_x2x9x10
     have check11_x2x10x2 : check 27 11 210 56 6 13 1331 751314800 = true := by decide +kernel
     have check11_x2x10x3 : check 27 11 210 75 5 134 1331 751314800 = true := by decide +kernel
     have check11_x2x10x4 : check 27 11 210 94 4 255 1331 751314800 = true := by decide +kernel
@@ -1223,35 +1194,33 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check11_x2x10x7 : check 27 11 210 151 1 618 1331 751314800 = true := by decide +kernel
     have check11_x2x10x8 : check 27 11 210 170 0 739 1331 751314800 = true := by decide +kernel
     have check11_x2x10 : check 28 11 210 196 6 13 121 8264462809 = true := by
-      apply check_step 27 11 210 196 6 13 121 8264462809 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
       · norm_num at hb
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x10x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x10x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x10x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x10x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x10x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x10x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x10x8
+      · exact check11_x2x10x2
+      · exact check11_x2x10x3
+      · exact check11_x2x10x4
+      · exact check11_x2x10x5
+      · exact check11_x2x10x6
+      · exact check11_x2x10x7
+      · exact check11_x2x10x8
       · norm_num at hb
       · norm_num at hb
     have check11_x2 : check 29 11 210 57 7 2 11 90909090909 = true := by
-      apply check_step 28 11 210 57 7 2 11 90909090909 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x5
+      · exact check11_x2x0
+      · exact check11_x2x1
+      · exact check11_x2x2
+      · exact check11_x2x3
+      · exact check11_x2x4
+      · exact check11_x2x5
       · norm_num at hb
       · norm_num at hb
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2x10
+      · exact check11_x2x9
+      · exact check11_x2x10
     have check11_x3x1x0 : check 27 11 210 2 2 487 1331 751314800 = true := by decide +kernel
     have check11_x3x1x1 : check 27 11 210 21 1 608 1331 751314800 = true := by decide +kernel
     have check11_x3x1x2 : check 27 11 210 40 0 729 1331 751314800 = true := by decide +kernel
@@ -1260,20 +1229,19 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check11_x3x1x9 : check 27 11 210 174 4 245 1331 751314800 = true := by decide +kernel
     have check11_x3x1x10 : check 27 11 210 193 3 366 1331 751314800 = true := by decide +kernel
     have check11_x3x1 : check 28 11 210 26 6 3 121 8264462809 = true := by
-      apply check_step 27 11 210 26 6 3 121 8264462809 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x3x1x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x3x1x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x3x1x2
+      · exact check11_x3x1x0
+      · exact check11_x3x1x1
+      · exact check11_x3x1x2
       · norm_num at hb
       · norm_num at hb
       · norm_num at hb
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x3x1x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x3x1x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x3x1x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x3x1x10
+      · exact check11_x3x1x7
+      · exact check11_x3x1x8
+      · exact check11_x3x1x9
+      · exact check11_x3x1x10
     have check11_x3x2 : check 28 11 210 45 5 14 121 8264462809 = true := by decide +kernel
     have check11_x3x3 : check 28 11 210 64 4 25 121 8264462809 = true := by decide +kernel
     have check11_x3x4 : check 28 11 210 83 3 36 121 8264462809 = true := by decide +kernel
@@ -1281,17 +1249,16 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check11_x3x6 : check 28 11 210 121 1 58 121 8264462809 = true := by decide +kernel
     have check11_x3x7 : check 28 11 210 140 0 69 121 8264462809 = true := by decide +kernel
     have check11_x3 : check 29 11 210 76 6 3 11 90909090909 = true := by
-      apply check_step 28 11 210 76 6 3 11 90909090909 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x3x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x3x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x3x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x3x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x3x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x3x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x3x7
+      · exact check11_x3x1
+      · exact check11_x3x2
+      · exact check11_x3x3
+      · exact check11_x3x4
+      · exact check11_x3x5
+      · exact check11_x3x6
+      · exact check11_x3x7
       · norm_num at hb
       · norm_num at hb
       · norm_num at hb
@@ -1301,19 +1268,18 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check11_x7 : check 29 11 210 152 2 7 11 90909090909 = true := by decide +kernel
     have check11_x8 : check 29 11 210 171 1 8 11 90909090909 = true := by decide +kernel
     have check11_x9 : check 29 11 210 190 0 9 11 90909090909 = true := by decide +kernel
-    apply check_step 29 11 210 209 9 0 1 999999999999 (by norm_num) (by norm_num)
-    intro t ht hb
+    refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
     interval_cases t
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x0
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x1
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x2
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x3
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x4
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x5
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x6
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x7
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x8
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check11_x9
+    · exact check11_x0
+    · exact check11_x1
+    · exact check11_x2
+    · exact check11_x3
+    · exact check11_x4
+    · exact check11_x5
+    · exact check11_x6
+    · exact check11_x7
+    · exact check11_x8
+    · exact check11_x9
     · norm_num at hb
   have check13 : check 30 13 2310 2309 11 0 1 999999999999 = true := by
     have check13_x0 : check 29 13 2310 177 3 8 13 76923076923 = true := by decide +kernel
@@ -1326,20 +1292,19 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check13_x1x9 : check 28 13 2310 1626 0 95 169 5917159763 = true := by decide +kernel
     have check13_x1x10 : check 28 13 2310 1804 4 43 169 5917159763 = true := by decide +kernel
     have check13_x1 : check 29 13 2310 355 7 4 13 76923076923 = true := by
-      apply check_step 28 13 2310 355 7 4 13 76923076923 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x1x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x1x1
+      · exact check13_x1x0
+      · exact check13_x1x1
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x1x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x1x4
+      · exact check13_x1x3
+      · exact check13_x1x4
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x1x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x1x7
+      · exact check13_x1x6
+      · exact check13_x1x7
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x1x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x1x10
+      · exact check13_x1x9
+      · exact check13_x1x10
       · norm_num at hb
       · norm_num at hb
     have check13_x2x0x0 : check 27 13 2310 3 9 338 2197 455166135 = true := by decide +kernel
@@ -1361,22 +1326,21 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check13_x2x0x7x11 : check 26 13 2310 2050 4 15379 28561 35012779 = true := by decide +kernel
     have check13_x2x0x7x12 : check 26 13 2310 2228 8 6591 28561 35012779 = true := by decide +kernel
     have check13_x2x0x7 : check 27 13 2310 1247 11 0 2197 455166135 = true := by
-      apply check_step 26 13 2310 1247 11 0 2197 455166135 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x7x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x7x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x7x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x7x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x7x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x7x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x7x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x7x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x7x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x7x10
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x7x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x7x12
+      · exact check13_x2x0x7x1
+      · exact check13_x2x0x7x2
+      · exact check13_x2x0x7x3
+      · exact check13_x2x0x7x4
+      · exact check13_x2x0x7x5
+      · exact check13_x2x0x7x6
+      · exact check13_x2x0x7x7
+      · exact check13_x2x0x7x8
+      · exact check13_x2x0x7x9
+      · exact check13_x2x0x7x10
+      · exact check13_x2x0x7x11
+      · exact check13_x2x0x7x12
     have check13_x2x0x8 : check 27 13 2310 1424 2 1521 2197 455166135 = true := by decide +kernel
     have check13_x2x0x9 : check 27 13 2310 1602 6 845 2197 455166135 = true := by decide +kernel
     have check13_x2x0x10x1 : check 26 13 2310 314 2 17745 28561 35012779 = true := by decide +kernel
@@ -1391,41 +1355,39 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check13_x2x0x10x11 : check 26 13 2310 2091 3 15548 28561 35012779 = true := by decide +kernel
     have check13_x2x0x10x12 : check 26 13 2310 2269 7 6760 28561 35012779 = true := by decide +kernel
     have check13_x2x0x10 : check 27 13 2310 1780 10 169 2197 455166135 = true := by
-      apply check_step 26 13 2310 1780 10 169 2197 455166135 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x10x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x10x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x10x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x10x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x10x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x10x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x10x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x10x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x10x9
+      · exact check13_x2x0x10x1
+      · exact check13_x2x0x10x2
+      · exact check13_x2x0x10x3
+      · exact check13_x2x0x10x4
+      · exact check13_x2x0x10x5
+      · exact check13_x2x0x10x6
+      · exact check13_x2x0x10x7
+      · exact check13_x2x0x10x8
+      · exact check13_x2x0x10x9
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x10x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x10x12
+      · exact check13_x2x0x10x11
+      · exact check13_x2x0x10x12
     have check13_x2x0x11 : check 27 13 2310 1957 1 1690 2197 455166135 = true := by decide +kernel
     have check13_x2x0x12 : check 27 13 2310 2135 5 1014 2197 455166135 = true := by decide +kernel
     have check13_x2x0 : check 28 13 2310 41 11 0 169 5917159763 = true := by
-      apply check_step 27 13 2310 41 11 0 169 5917159763 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x3
+      · exact check13_x2x0x0
+      · exact check13_x2x0x1
+      · exact check13_x2x0x2
+      · exact check13_x2x0x3
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x10
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0x12
+      · exact check13_x2x0x5
+      · exact check13_x2x0x6
+      · exact check13_x2x0x7
+      · exact check13_x2x0x8
+      · exact check13_x2x0x9
+      · exact check13_x2x0x10
+      · exact check13_x2x0x11
+      · exact check13_x2x0x12
     have check13_x2x1 : check 28 13 2310 218 2 117 169 5917159763 = true := by decide +kernel
     have check13_x2x2 : check 28 13 2310 396 6 65 169 5917159763 = true := by decide +kernel
     have check13_x2x3x0 : check 27 13 2310 44 8 351 2197 455166135 = true := by decide +kernel
@@ -1445,44 +1407,42 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check13_x2x3x7x11 : check 26 13 2310 2053 1 19786 28561 35012779 = true := by decide +kernel
     have check13_x2x3x7x12 : check 26 13 2310 2231 5 10998 28561 35012779 = true := by decide +kernel
     have check13_x2x3x7 : check 27 13 2310 1288 10 13 2197 455166135 = true := by
-      apply check_step 26 13 2310 1288 10 13 2197 455166135 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x3x7x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x3x7x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x3x7x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x3x7x3
+      · exact check13_x2x3x7x0
+      · exact check13_x2x3x7x1
+      · exact check13_x2x3x7x2
+      · exact check13_x2x3x7x3
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x3x7x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x3x7x6
+      · exact check13_x2x3x7x5
+      · exact check13_x2x3x7x6
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x3x7x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x3x7x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x3x7x10
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x3x7x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x3x7x12
+      · exact check13_x2x3x7x8
+      · exact check13_x2x3x7x9
+      · exact check13_x2x3x7x10
+      · exact check13_x2x3x7x11
+      · exact check13_x2x3x7x12
     have check13_x2x3x8 : check 27 13 2310 1465 1 1534 2197 455166135 = true := by decide +kernel
     have check13_x2x3x9 : check 27 13 2310 1643 5 858 2197 455166135 = true := by decide +kernel
     have check13_x2x3x10 : check 27 13 2310 1821 9 182 2197 455166135 = true := by decide +kernel
     have check13_x2x3x11 : check 27 13 2310 1998 0 1703 2197 455166135 = true := by decide +kernel
     have check13_x2x3x12 : check 27 13 2310 2176 4 1027 2197 455166135 = true := by decide +kernel
     have check13_x2x3 : check 28 13 2310 574 10 13 169 5917159763 = true := by
-      apply check_step 27 13 2310 574 10 13 169 5917159763 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x3x0
+      · exact check13_x2x3x0
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x3x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x3x3
+      · exact check13_x2x3x2
+      · exact check13_x2x3x3
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x3x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x3x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x3x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x3x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x3x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x3x10
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x3x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x3x12
+      · exact check13_x2x3x5
+      · exact check13_x2x3x6
+      · exact check13_x2x3x7
+      · exact check13_x2x3x8
+      · exact check13_x2x3x9
+      · exact check13_x2x3x10
+      · exact check13_x2x3x11
+      · exact check13_x2x3x12
     have check13_x2x4 : check 28 13 2310 751 1 130 169 5917159763 = true := by decide +kernel
     have check13_x2x5 : check 28 13 2310 929 5 78 169 5917159763 = true := by decide +kernel
     have check13_x2x6x0 : check 27 13 2310 85 7 364 2197 455166135 = true := by decide +kernel
@@ -1496,22 +1456,21 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check13_x2x6x10 : check 27 13 2310 1862 8 195 2197 455166135 = true := by decide +kernel
     have check13_x2x6x12 : check 27 13 2310 2217 3 1040 2197 455166135 = true := by decide +kernel
     have check13_x2x6 : check 28 13 2310 1107 9 26 169 5917159763 = true := by
-      apply check_step 27 13 2310 1107 9 26 169 5917159763 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x6x0
+      · exact check13_x2x6x0
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x6x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x6x3
+      · exact check13_x2x6x2
+      · exact check13_x2x6x3
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x6x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x6x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x6x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x6x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x6x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x6x10
+      · exact check13_x2x6x5
+      · exact check13_x2x6x6
+      · exact check13_x2x6x7
+      · exact check13_x2x6x8
+      · exact check13_x2x6x9
+      · exact check13_x2x6x10
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x6x12
+      · exact check13_x2x6x12
     have check13_x2x7 : check 28 13 2310 1284 0 143 169 5917159763 = true := by decide +kernel
     have check13_x2x8 : check 28 13 2310 1462 4 91 169 5917159763 = true := by decide +kernel
     have check13_x2x9x0 : check 27 13 2310 126 6 377 2197 455166135 = true := by decide +kernel
@@ -1524,41 +1483,39 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check13_x2x9x10 : check 27 13 2310 1903 7 208 2197 455166135 = true := by decide +kernel
     have check13_x2x9x12 : check 27 13 2310 2258 2 1053 2197 455166135 = true := by decide +kernel
     have check13_x2x9 : check 28 13 2310 1640 8 39 169 5917159763 = true := by
-      apply check_step 27 13 2310 1640 8 39 169 5917159763 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x9x0
+      · exact check13_x2x9x0
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x9x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x9x3
+      · exact check13_x2x9x2
+      · exact check13_x2x9x3
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x9x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x9x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x9x7
+      · exact check13_x2x9x5
+      · exact check13_x2x9x6
+      · exact check13_x2x9x7
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x9x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x9x10
+      · exact check13_x2x9x9
+      · exact check13_x2x9x10
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x9x12
+      · exact check13_x2x9x12
     have check13_x2x11 : check 28 13 2310 1995 3 104 169 5917159763 = true := by decide +kernel
     have check13_x2x12 : check 28 13 2310 2173 7 52 169 5917159763 = true := by decide +kernel
     have check13_x2 : check 29 13 2310 533 11 0 13 76923076923 = true := by
-      apply check_step 28 13 2310 533 11 0 13 76923076923 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x9
+      · exact check13_x2x0
+      · exact check13_x2x1
+      · exact check13_x2x2
+      · exact check13_x2x3
+      · exact check13_x2x4
+      · exact check13_x2x5
+      · exact check13_x2x6
+      · exact check13_x2x7
+      · exact check13_x2x8
+      · exact check13_x2x9
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2x12
+      · exact check13_x2x11
+      · exact check13_x2x12
     have check13_x3 : check 29 13 2310 710 2 9 13 76923076923 = true := by decide +kernel
     have check13_x4 : check 29 13 2310 888 6 5 13 76923076923 = true := by decide +kernel
     have check13_x5x0x0 : check 27 13 2310 6 6 677 2197 455166135 = true := by decide +kernel
@@ -1574,22 +1531,21 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check13_x5x0x1x11 : check 26 13 2310 1968 0 21971 28561 35012779 = true := by decide +kernel
     have check13_x5x0x1x12 : check 26 13 2310 2146 4 13183 28561 35012779 = true := by decide +kernel
     have check13_x5x0x1 : check 27 13 2310 184 10 1 2197 455166135 = true := by
-      apply check_step 26 13 2310 184 10 1 2197 455166135 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x0x1x0
+      · exact check13_x5x0x1x0
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x0x1x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x0x1x3
+      · exact check13_x5x0x1x2
+      · exact check13_x5x0x1x3
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x0x1x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x0x1x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x0x1x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x0x1x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x0x1x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x0x1x10
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x0x1x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x0x1x12
+      · exact check13_x5x0x1x5
+      · exact check13_x5x0x1x6
+      · exact check13_x5x0x1x7
+      · exact check13_x5x0x1x8
+      · exact check13_x5x0x1x9
+      · exact check13_x5x0x1x10
+      · exact check13_x5x0x1x11
+      · exact check13_x5x0x1x12
     have check13_x5x0x2 : check 27 13 2310 361 1 1522 2197 455166135 = true := by decide +kernel
     have check13_x5x0x3 : check 27 13 2310 539 5 846 2197 455166135 = true := by decide +kernel
     have check13_x5x0x4 : check 27 13 2310 717 9 170 2197 455166135 = true := by decide +kernel
@@ -1600,22 +1556,21 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check13_x5x0x10 : check 27 13 2310 1783 7 508 2197 455166135 = true := by decide +kernel
     have check13_x5x0x12 : check 27 13 2310 2138 2 1353 2197 455166135 = true := by decide +kernel
     have check13_x5x0 : check 28 13 2310 82 10 1 169 5917159763 = true := by
-      apply check_step 27 13 2310 82 10 1 169 5917159763 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x0x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x0x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x0x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x0x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x0x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x0x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x0x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x0x7
+      · exact check13_x5x0x0
+      · exact check13_x5x0x1
+      · exact check13_x5x0x2
+      · exact check13_x5x0x3
+      · exact check13_x5x0x4
+      · exact check13_x5x0x5
+      · exact check13_x5x0x6
+      · exact check13_x5x0x7
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x0x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x0x10
+      · exact check13_x5x0x9
+      · exact check13_x5x0x10
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x0x12
+      · exact check13_x5x0x12
     have check13_x5x1 : check 28 13 2310 259 1 118 169 5917159763 = true := by decide +kernel
     have check13_x5x2 : check 28 13 2310 437 5 66 169 5917159763 = true := by decide +kernel
     have check13_x5x3x0 : check 27 13 2310 47 5 690 2197 455166135 = true := by decide +kernel
@@ -1629,22 +1584,21 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check13_x5x3x10 : check 27 13 2310 1824 6 521 2197 455166135 = true := by decide +kernel
     have check13_x5x3x12 : check 27 13 2310 2179 1 1366 2197 455166135 = true := by decide +kernel
     have check13_x5x3 : check 28 13 2310 615 9 14 169 5917159763 = true := by
-      apply check_step 27 13 2310 615 9 14 169 5917159763 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x3x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x3x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x3x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x3x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x3x4
+      · exact check13_x5x3x0
+      · exact check13_x5x3x1
+      · exact check13_x5x3x2
+      · exact check13_x5x3x3
+      · exact check13_x5x3x4
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x3x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x3x7
+      · exact check13_x5x3x6
+      · exact check13_x5x3x7
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x3x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x3x10
+      · exact check13_x5x3x9
+      · exact check13_x5x3x10
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x3x12
+      · exact check13_x5x3x12
     have check13_x5x4 : check 28 13 2310 792 0 131 169 5917159763 = true := by decide +kernel
     have check13_x5x5 : check 28 13 2310 970 4 79 169 5917159763 = true := by decide +kernel
     have check13_x5x6x0 : check 27 13 2310 88 4 703 2197 455166135 = true := by decide +kernel
@@ -1657,43 +1611,41 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check13_x5x6x10 : check 27 13 2310 1865 5 534 2197 455166135 = true := by decide +kernel
     have check13_x5x6x12 : check 27 13 2310 2220 0 1379 2197 455166135 = true := by decide +kernel
     have check13_x5x6 : check 28 13 2310 1148 8 27 169 5917159763 = true := by
-      apply check_step 27 13 2310 1148 8 27 169 5917159763 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x6x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x6x1
+      · exact check13_x5x6x0
+      · exact check13_x5x6x1
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x6x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x6x4
+      · exact check13_x5x6x3
+      · exact check13_x5x6x4
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x6x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x6x7
+      · exact check13_x5x6x6
+      · exact check13_x5x6x7
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x6x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x6x10
+      · exact check13_x5x6x9
+      · exact check13_x5x6x10
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x6x12
+      · exact check13_x5x6x12
     have check13_x5x8 : check 28 13 2310 1503 3 92 169 5917159763 = true := by decide +kernel
     have check13_x5x9 : check 28 13 2310 1681 7 40 169 5917159763 = true := by decide +kernel
     have check13_x5x11 : check 28 13 2310 2036 2 105 169 5917159763 = true := by decide +kernel
     have check13_x5x12 : check 28 13 2310 2214 6 53 169 5917159763 = true := by decide +kernel
     have check13_x5 : check 29 13 2310 1066 10 1 13 76923076923 = true := by
-      apply check_step 28 13 2310 1066 10 1 13 76923076923 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x6
+      · exact check13_x5x0
+      · exact check13_x5x1
+      · exact check13_x5x2
+      · exact check13_x5x3
+      · exact check13_x5x4
+      · exact check13_x5x5
+      · exact check13_x5x6
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x9
+      · exact check13_x5x8
+      · exact check13_x5x9
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5x12
+      · exact check13_x5x11
+      · exact check13_x5x12
     have check13_x6 : check 29 13 2310 1243 1 10 13 76923076923 = true := by decide +kernel
     have check13_x7 : check 29 13 2310 1421 5 6 13 76923076923 = true := by decide +kernel
     have check13_x8x0x0 : check 27 13 2310 9 3 1016 2197 455166135 = true := by decide +kernel
@@ -1707,21 +1659,20 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check13_x8x0x10 : check 27 13 2310 1786 4 847 2197 455166135 = true := by decide +kernel
     have check13_x8x0x11 : check 27 13 2310 1964 8 171 2197 455166135 = true := by decide +kernel
     have check13_x8x0 : check 28 13 2310 123 9 2 169 5917159763 = true := by
-      apply check_step 27 13 2310 123 9 2 169 5917159763 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x8x0x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x8x0x1
+      · exact check13_x8x0x0
+      · exact check13_x8x0x1
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x8x0x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x8x0x4
+      · exact check13_x8x0x3
+      · exact check13_x8x0x4
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x8x0x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x8x0x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x8x0x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x8x0x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x8x0x10
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x8x0x11
+      · exact check13_x8x0x6
+      · exact check13_x8x0x7
+      · exact check13_x8x0x8
+      · exact check13_x8x0x9
+      · exact check13_x8x0x10
+      · exact check13_x8x0x11
       · norm_num at hb
     have check13_x8x1 : check 28 13 2310 300 0 119 169 5917159763 = true := by decide +kernel
     have check13_x8x2 : check 28 13 2310 478 4 67 169 5917159763 = true := by decide +kernel
@@ -1735,21 +1686,20 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check13_x8x3x10 : check 27 13 2310 1827 3 860 2197 455166135 = true := by decide +kernel
     have check13_x8x3x11 : check 27 13 2310 2005 7 184 2197 455166135 = true := by decide +kernel
     have check13_x8x3 : check 28 13 2310 656 8 15 169 5917159763 = true := by
-      apply check_step 27 13 2310 656 8 15 169 5917159763 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x8x3x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x8x3x1
+      · exact check13_x8x3x0
+      · exact check13_x8x3x1
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x8x3x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x8x3x4
+      · exact check13_x8x3x3
+      · exact check13_x8x3x4
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x8x3x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x8x3x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x8x3x8
+      · exact check13_x8x3x6
+      · exact check13_x8x3x7
+      · exact check13_x8x3x8
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x8x3x10
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x8x3x11
+      · exact check13_x8x3x10
+      · exact check13_x8x3x11
       · norm_num at hb
     have check13_x8x5 : check 28 13 2310 1011 3 80 169 5917159763 = true := by decide +kernel
     have check13_x8x6 : check 28 13 2310 1189 7 28 169 5917159763 = true := by decide +kernel
@@ -1758,22 +1708,21 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check13_x8x11 : check 28 13 2310 2077 1 106 169 5917159763 = true := by decide +kernel
     have check13_x8x12 : check 28 13 2310 2255 5 54 169 5917159763 = true := by decide +kernel
     have check13_x8 : check 29 13 2310 1599 9 2 13 76923076923 = true := by
-      apply check_step 28 13 2310 1599 9 2 13 76923076923 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x8x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x8x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x8x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x8x3
+      · exact check13_x8x0
+      · exact check13_x8x1
+      · exact check13_x8x2
+      · exact check13_x8x3
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x8x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x8x6
+      · exact check13_x8x5
+      · exact check13_x8x6
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x8x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x8x9
+      · exact check13_x8x8
+      · exact check13_x8x9
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x8x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x8x12
+      · exact check13_x8x11
+      · exact check13_x8x12
     have check13_x9 : check 29 13 2310 1776 0 11 13 76923076923 = true := by decide +kernel
     have check13_x10 : check 29 13 2310 1954 4 7 13 76923076923 = true := by decide +kernel
     have check13_x11x0x0 : check 27 13 2310 12 0 1355 2197 455166135 = true := by decide +kernel
@@ -1786,21 +1735,20 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check13_x11x0x10 : check 27 13 2310 1789 1 1186 2197 455166135 = true := by decide +kernel
     have check13_x11x0x11 : check 27 13 2310 1967 5 510 2197 455166135 = true := by decide +kernel
     have check13_x11x0 : check 28 13 2310 164 8 3 169 5917159763 = true := by
-      apply check_step 27 13 2310 164 8 3 169 5917159763 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x11x0x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x11x0x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x11x0x2
+      · exact check13_x11x0x0
+      · exact check13_x11x0x1
+      · exact check13_x11x0x2
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x11x0x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x11x0x5
+      · exact check13_x11x0x4
+      · exact check13_x11x0x5
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x11x0x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x11x0x8
+      · exact check13_x11x0x7
+      · exact check13_x11x0x8
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x11x0x10
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x11x0x11
+      · exact check13_x11x0x10
+      · exact check13_x11x0x11
       · norm_num at hb
     have check13_x11x2 : check 28 13 2310 519 3 68 169 5917159763 = true := by decide +kernel
     have check13_x11x3 : check 28 13 2310 697 7 16 169 5917159763 = true := by decide +kernel
@@ -1811,37 +1759,35 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check13_x11x11 : check 28 13 2310 2118 0 107 169 5917159763 = true := by decide +kernel
     have check13_x11x12 : check 28 13 2310 2296 4 55 169 5917159763 = true := by decide +kernel
     have check13_x11 : check 29 13 2310 2132 8 3 13 76923076923 = true := by
-      apply check_step 28 13 2310 2132 8 3 13 76923076923 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x11x0
+      · exact check13_x11x0
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x11x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x11x3
+      · exact check13_x11x2
+      · exact check13_x11x3
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x11x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x11x6
+      · exact check13_x11x5
+      · exact check13_x11x6
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x11x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x11x9
+      · exact check13_x11x8
+      · exact check13_x11x9
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x11x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x11x12
-    apply check_step 29 13 2310 2309 11 0 1 999999999999 (by norm_num) (by norm_num)
-    intro t ht hb
+      · exact check13_x11x11
+      · exact check13_x11x12
+    refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
     interval_cases t
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x0
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x1
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x2
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x3
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x4
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x5
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x6
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x7
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x8
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x9
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x10
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check13_x11
+    · exact check13_x0
+    · exact check13_x1
+    · exact check13_x2
+    · exact check13_x3
+    · exact check13_x4
+    · exact check13_x5
+    · exact check13_x6
+    · exact check13_x7
+    · exact check13_x8
+    · exact check13_x9
+    · exact check13_x10
+    · exact check13_x11
     · norm_num at hb
   have check17 : check 30 17 30030 30029 15 0 1 999999999999 = true := by
     have check17_x0x1 : check 28 17 30030 1870 2 109 289 3460207612 = true := by decide +kernel
@@ -1854,26 +1800,25 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check17_x0x14 : check 28 17 30030 24834 0 143 289 3460207612 = true := by decide +kernel
     have check17_x0x16 : check 28 17 30030 28367 1 126 289 3460207612 = true := by decide +kernel
     have check17_x0 : check 29 17 30030 1766 8 7 17 58823529411 = true := by
-      apply check_step 28 17 30030 1766 8 7 17 58823529411 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x0x1
+      · exact check17_x0x1
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x0x3
+      · exact check17_x0x3
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x0x5
+      · exact check17_x0x5
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x0x7
+      · exact check17_x0x7
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x0x9
+      · exact check17_x0x9
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x0x11
+      · exact check17_x0x11
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x0x13
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x0x14
+      · exact check17_x0x13
+      · exact check17_x0x14
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x0x16
+      · exact check17_x0x16
     have check17_x1 : check 29 17 30030 3532 0 15 17 58823529411 = true := by decide +kernel
     have check17_x2x1 : check 28 17 30030 2078 6 57 289 3460207612 = true := by decide +kernel
     have check17_x2x3 : check 28 17 30030 5611 7 40 289 3460207612 = true := by decide +kernel
@@ -1886,26 +1831,25 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check17_x2x14 : check 28 17 30030 25042 4 91 289 3460207612 = true := by decide +kernel
     have check17_x2x16 : check 28 17 30030 28575 5 74 289 3460207612 = true := by decide +kernel
     have check17_x2 : check 29 17 30030 5299 9 6 17 58823529411 = true := by
-      apply check_step 28 17 30030 5299 9 6 17 58823529411 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x2x1
+      · exact check17_x2x1
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x2x3
+      · exact check17_x2x3
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x2x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x2x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x2x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x2x8
+      · exact check17_x2x5
+      · exact check17_x2x6
+      · exact check17_x2x7
+      · exact check17_x2x8
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x2x10
+      · exact check17_x2x10
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x2x12
+      · exact check17_x2x12
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x2x14
+      · exact check17_x2x14
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x2x16
+      · exact check17_x2x16
     have check17_x3 : check 29 17 30030 7065 1 14 17 58823529411 = true := by decide +kernel
     have check17_x4x0 : check 28 17 30030 519 1 158 289 3460207612 = true := by decide +kernel
     have check17_x4x1x0 : check 27 17 30030 134 2 2317 4913 203541624 = true := by decide +kernel
@@ -1920,26 +1864,25 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check17_x4x1x15 : check 27 17 30030 26631 1 2606 4913 203541624 = true := by decide +kernel
     have check17_x4x1x16 : check 27 17 30030 28398 10 5 4913 203541624 = true := by decide +kernel
     have check17_x4x1 : check 28 17 30030 2286 10 5 289 3460207612 = true := by
-      apply check_step 27 17 30030 2286 10 5 289 3460207612 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x4x1x0
+      · exact check17_x4x1x0
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x4x1x2
+      · exact check17_x4x1x2
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x4x1x4
+      · exact check17_x4x1x4
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x4x1x6
+      · exact check17_x4x1x6
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x4x1x8
+      · exact check17_x4x1x8
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x4x1x10
+      · exact check17_x4x1x10
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x4x1x12
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x4x1x13
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x4x1x14
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x4x1x15
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x4x1x16
+      · exact check17_x4x1x12
+      · exact check17_x4x1x13
+      · exact check17_x4x1x14
+      · exact check17_x4x1x15
+      · exact check17_x4x1x16
     have check17_x4x2 : check 28 17 30030 4052 2 141 289 3460207612 = true := by decide +kernel
     have check17_x4x4 : check 28 17 30030 7585 3 124 289 3460207612 = true := by decide +kernel
     have check17_x4x6 : check 28 17 30030 11118 4 107 289 3460207612 = true := by decide +kernel
@@ -1950,26 +1893,25 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check17_x4x15 : check 28 17 30030 27016 0 175 289 3460207612 = true := by decide +kernel
     have check17_x4x16 : check 28 17 30030 28783 9 22 289 3460207612 = true := by decide +kernel
     have check17_x4 : check 29 17 30030 8832 10 5 17 58823529411 = true := by
-      apply check_step 28 17 30030 8832 10 5 17 58823529411 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x4x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x4x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x4x2
+      · exact check17_x4x0
+      · exact check17_x4x1
+      · exact check17_x4x2
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x4x4
+      · exact check17_x4x4
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x4x6
+      · exact check17_x4x6
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x4x8
+      · exact check17_x4x8
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x4x10
+      · exact check17_x4x10
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x4x12
+      · exact check17_x4x12
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x4x14
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x4x15
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x4x16
+      · exact check17_x4x14
+      · exact check17_x4x15
+      · exact check17_x4x16
     have check17_x5 : check 29 17 30030 10598 2 13 17 58823529411 = true := by decide +kernel
     have check17_x6x0 : check 28 17 30030 727 5 106 289 3460207612 = true := by decide +kernel
     have check17_x6x2 : check 28 17 30030 4260 6 89 289 3460207612 = true := by decide +kernel
@@ -1990,26 +1932,25 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check17_x6x10x14 : check 27 17 30030 25812 2 2333 4913 203541624 = true := by decide +kernel
     have check17_x6x10x16 : check 27 17 30030 29345 3 2044 4913 203541624 = true := by decide +kernel
     have check17_x6x10 : check 28 17 30030 18392 10 21 289 3460207612 = true := by
-      apply check_step 27 17 30030 18392 10 21 289 3460207612 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x10x1
+      · exact check17_x6x10x1
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x10x3
+      · exact check17_x6x10x3
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x10x5
+      · exact check17_x6x10x5
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x10x7
+      · exact check17_x6x10x7
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x10x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x10x10
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x10x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x10x12
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x10x13
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x10x14
+      · exact check17_x6x10x9
+      · exact check17_x6x10x10
+      · exact check17_x6x10x11
+      · exact check17_x6x10x12
+      · exact check17_x6x10x13
+      · exact check17_x6x10x14
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x10x16
+      · exact check17_x6x10x16
     have check17_x6x11 : check 28 17 30030 20158 2 157 289 3460207612 = true := by decide +kernel
     have check17_x6x12x1 : check 27 17 30030 3056 8 871 4913 203541624 = true := by decide +kernel
     have check17_x6x12x2 : check 27 17 30030 4822 0 3183 4913 203541624 = true := by decide +kernel
@@ -2024,48 +1965,46 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check17_x6x12x14 : check 27 17 30030 26020 6 1449 4913 203541624 = true := by decide +kernel
     have check17_x6x12x16 : check 27 17 30030 29553 7 1160 4913 203541624 = true := by decide +kernel
     have check17_x6x12 : check 28 17 30030 21925 11 4 289 3460207612 = true := by
-      apply check_step 27 17 30030 21925 11 4 289 3460207612 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x12x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x12x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x12x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x12x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x12x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x12x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x12x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x12x8
+      · exact check17_x6x12x1
+      · exact check17_x6x12x2
+      · exact check17_x6x12x3
+      · exact check17_x6x12x4
+      · exact check17_x6x12x5
+      · exact check17_x6x12x6
+      · exact check17_x6x12x7
+      · exact check17_x6x12x8
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x12x10
+      · exact check17_x6x12x10
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x12x12
+      · exact check17_x6x12x12
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x12x14
+      · exact check17_x6x12x14
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x12x16
+      · exact check17_x6x12x16
     have check17_x6x13 : check 28 17 30030 23691 3 140 289 3460207612 = true := by decide +kernel
     have check17_x6x15 : check 28 17 30030 27224 4 123 289 3460207612 = true := by decide +kernel
     have check17_x6 : check 29 17 30030 12365 11 4 17 58823529411 = true := by
-      apply check_step 28 17 30030 12365 11 4 17 58823529411 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x0
+      · exact check17_x6x0
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x2
+      · exact check17_x6x2
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x4
+      · exact check17_x6x4
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x10
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x12
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x13
+      · exact check17_x6x6
+      · exact check17_x6x7
+      · exact check17_x6x8
+      · exact check17_x6x9
+      · exact check17_x6x10
+      · exact check17_x6x11
+      · exact check17_x6x12
+      · exact check17_x6x13
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6x15
+      · exact check17_x6x15
       · norm_num at hb
     have check17_x7 : check 29 17 30030 14131 3 12 17 58823529411 = true := by decide +kernel
     have check17_x8x0 : check 28 17 30030 935 9 54 289 3460207612 = true := by decide +kernel
@@ -2082,26 +2021,25 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check17_x8x2x14 : check 27 17 30030 24993 3 2060 4913 203541624 = true := by decide +kernel
     have check17_x8x2x16 : check 27 17 30030 28526 4 1771 4913 203541624 = true := by decide +kernel
     have check17_x8x2 : check 28 17 30030 4468 10 37 289 3460207612 = true := by
-      apply check_step 27 17 30030 4468 10 37 289 3460207612 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x2x1
+      · exact check17_x8x2x1
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x2x3
+      · exact check17_x8x2x3
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x2x5
+      · exact check17_x8x2x5
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x2x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x2x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x2x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x2x10
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x2x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x2x12
+      · exact check17_x8x2x7
+      · exact check17_x8x2x8
+      · exact check17_x8x2x9
+      · exact check17_x8x2x10
+      · exact check17_x8x2x11
+      · exact check17_x8x2x12
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x2x14
+      · exact check17_x8x2x14
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x2x16
+      · exact check17_x8x2x16
     have check17_x8x3 : check 28 17 30030 6234 2 173 289 3460207612 = true := by decide +kernel
     have check17_x8x4x0 : check 27 17 30030 470 0 3199 4913 203541624 = true := by decide +kernel
     have check17_x8x4x1 : check 27 17 30030 2237 9 598 4913 203541624 = true := by decide +kernel
@@ -2116,26 +2054,25 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check17_x8x4x14 : check 27 17 30030 25201 7 1176 4913 203541624 = true := by decide +kernel
     have check17_x8x4x16 : check 27 17 30030 28734 8 887 4913 203541624 = true := by decide +kernel
     have check17_x8x4 : check 28 17 30030 8001 11 20 289 3460207612 = true := by
-      apply check_step 27 17 30030 8001 11 20 289 3460207612 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x4x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x4x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x4x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x4x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x4x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x4x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x4x6
+      · exact check17_x8x4x0
+      · exact check17_x8x4x1
+      · exact check17_x8x4x2
+      · exact check17_x8x4x3
+      · exact check17_x8x4x4
+      · exact check17_x8x4x5
+      · exact check17_x8x4x6
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x4x8
+      · exact check17_x8x4x8
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x4x10
+      · exact check17_x8x4x10
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x4x12
+      · exact check17_x8x4x12
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x4x14
+      · exact check17_x8x4x14
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x4x16
+      · exact check17_x8x4x16
     have check17_x8x5 : check 28 17 30030 9767 3 156 289 3460207612 = true := by decide +kernel
     have check17_x8x6x0 : check 27 17 30030 678 4 2315 4913 203541624 = true := by decide +kernel
     have check17_x8x6x2 : check 27 17 30030 4211 5 2026 4913 203541624 = true := by decide +kernel
@@ -2151,26 +2088,25 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check17_x8x6x15 : check 27 17 30030 27175 3 2604 4913 203541624 = true := by decide +kernel
     have check17_x8x6x16 : check 27 17 30030 28942 12 3 4913 203541624 = true := by decide +kernel
     have check17_x8x6 : check 28 17 30030 11534 12 3 289 3460207612 = true := by
-      apply check_step 27 17 30030 11534 12 3 289 3460207612 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x6x0
+      · exact check17_x8x6x0
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x6x2
+      · exact check17_x8x6x2
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x6x4
+      · exact check17_x8x6x4
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x6x6
+      · exact check17_x8x6x6
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x6x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x6x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x6x10
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x6x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x6x12
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x6x13
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x6x14
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x6x15
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x6x16
+      · exact check17_x8x6x8
+      · exact check17_x8x6x9
+      · exact check17_x8x6x10
+      · exact check17_x8x6x11
+      · exact check17_x8x6x12
+      · exact check17_x8x6x13
+      · exact check17_x8x6x14
+      · exact check17_x8x6x15
+      · exact check17_x8x6x16
     have check17_x8x7 : check 28 17 30030 13300 4 139 289 3460207612 = true := by decide +kernel
     have check17_x8x9 : check 28 17 30030 16833 5 122 289 3460207612 = true := by decide +kernel
     have check17_x8x11 : check 28 17 30030 20366 6 105 289 3460207612 = true := by decide +kernel
@@ -2178,26 +2114,25 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check17_x8x15 : check 28 17 30030 27432 8 71 289 3460207612 = true := by decide +kernel
     have check17_x8x16 : check 28 17 30030 29198 0 207 289 3460207612 = true := by decide +kernel
     have check17_x8 : check 29 17 30030 15898 12 3 17 58823529411 = true := by
-      apply check_step 28 17 30030 15898 12 3 17 58823529411 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x7
+      · exact check17_x8x0
+      · exact check17_x8x1
+      · exact check17_x8x2
+      · exact check17_x8x3
+      · exact check17_x8x4
+      · exact check17_x8x5
+      · exact check17_x8x6
+      · exact check17_x8x7
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x9
+      · exact check17_x8x9
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x11
+      · exact check17_x8x11
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x13
+      · exact check17_x8x13
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x15
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8x16
+      · exact check17_x8x15
+      · exact check17_x8x16
     have check17_x9 : check 29 17 30030 17664 4 11 17 58823529411 = true := by decide +kernel
     have check17_x10x0x0 : check 27 17 30030 67 9 1158 4913 203541624 = true := by decide +kernel
     have check17_x10x0x1 : check 27 17 30030 1833 1 3470 4913 203541624 = true := by decide +kernel
@@ -2214,26 +2149,25 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check17_x10x0x15 : check 27 17 30030 26564 8 1447 4913 203541624 = true := by decide +kernel
     have check17_x10x0x16 : check 27 17 30030 28330 0 3759 4913 203541624 = true := by decide +kernel
     have check17_x10x0 : check 28 17 30030 1143 13 2 289 3460207612 = true := by
-      apply check_step 27 17 30030 1143 13 2 289 3460207612 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x0x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x0x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x0x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x0x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x0x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x0x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x0x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x0x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x0x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x0x9
+      · exact check17_x10x0x0
+      · exact check17_x10x0x1
+      · exact check17_x10x0x2
+      · exact check17_x10x0x3
+      · exact check17_x10x0x4
+      · exact check17_x10x0x5
+      · exact check17_x10x0x6
+      · exact check17_x10x0x7
+      · exact check17_x10x0x8
+      · exact check17_x10x0x9
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x0x11
+      · exact check17_x10x0x11
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x0x13
+      · exact check17_x10x0x13
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x0x15
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x0x16
+      · exact check17_x10x0x15
+      · exact check17_x10x0x16
     have check17_x10x1 : check 28 17 30030 2909 5 138 289 3460207612 = true := by decide +kernel
     have check17_x10x3 : check 28 17 30030 6442 6 121 289 3460207612 = true := by decide +kernel
     have check17_x10x5 : check 28 17 30030 9975 7 104 289 3460207612 = true := by decide +kernel
@@ -2253,25 +2187,24 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check17_x10x11x13 : check 27 17 30030 24174 4 1787 4913 203541624 = true := by decide +kernel
     have check17_x10x11x15 : check 27 17 30030 27707 5 1498 4913 203541624 = true := by decide +kernel
     have check17_x10x11 : check 28 17 30030 20574 10 53 289 3460207612 = true := by
-      apply check_step 27 17 30030 20574 10 53 289 3460207612 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x11x0
+      · exact check17_x10x11x0
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x11x2
+      · exact check17_x10x11x2
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x11x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x11x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x11x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x11x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x11x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x11x9
+      · exact check17_x10x11x4
+      · exact check17_x10x11x5
+      · exact check17_x10x11x6
+      · exact check17_x10x11x7
+      · exact check17_x10x11x8
+      · exact check17_x10x11x9
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x11x11
+      · exact check17_x10x11x11
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x11x13
+      · exact check17_x10x11x13
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x11x15
+      · exact check17_x10x11x15
       · norm_num at hb
     have check17_x10x12 : check 28 17 30030 22340 2 189 289 3460207612 = true := by decide +kernel
     have check17_x10x13x0 : check 27 17 30030 1418 10 325 4913 203541624 = true := by decide +kernel
@@ -2287,26 +2220,25 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check17_x10x13x15 : check 27 17 30030 27915 9 614 4913 203541624 = true := by decide +kernel
     have check17_x10x13x16 : check 27 17 30030 29681 1 2926 4913 203541624 = true := by decide +kernel
     have check17_x10x13 : check 28 17 30030 24107 11 36 289 3460207612 = true := by
-      apply check_step 27 17 30030 24107 11 36 289 3460207612 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x13x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x13x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x13x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x13x3
+      · exact check17_x10x13x0
+      · exact check17_x10x13x1
+      · exact check17_x10x13x2
+      · exact check17_x10x13x3
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x13x5
+      · exact check17_x10x13x5
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x13x7
+      · exact check17_x10x13x7
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x13x9
+      · exact check17_x10x13x9
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x13x11
+      · exact check17_x10x13x11
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x13x13
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x13x14
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x13x15
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x13x16
+      · exact check17_x10x13x13
+      · exact check17_x10x13x14
+      · exact check17_x10x13x15
+      · exact check17_x10x13x16
     have check17_x10x14 : check 28 17 30030 25873 3 172 289 3460207612 = true := by decide +kernel
     have check17_x10x15x1 : check 27 17 30030 3392 6 1753 4913 203541624 = true := by decide +kernel
     have check17_x10x15x3 : check 27 17 30030 6925 7 1464 4913 203541624 = true := by decide +kernel
@@ -2322,48 +2254,46 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check17_x10x15x14 : check 27 17 30030 26356 4 2331 4913 203541624 = true := by decide +kernel
     have check17_x10x15x16 : check 27 17 30030 29889 5 2042 4913 203541624 = true := by decide +kernel
     have check17_x10x15 : check 28 17 30030 27640 12 19 289 3460207612 = true := by
-      apply check_step 27 17 30030 27640 12 19 289 3460207612 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x15x1
+      · exact check17_x10x15x1
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x15x3
+      · exact check17_x10x15x3
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x15x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x15x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x15x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x15x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x15x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x15x10
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x15x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x15x12
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x15x13
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x15x14
+      · exact check17_x10x15x5
+      · exact check17_x10x15x6
+      · exact check17_x10x15x7
+      · exact check17_x10x15x8
+      · exact check17_x10x15x9
+      · exact check17_x10x15x10
+      · exact check17_x10x15x11
+      · exact check17_x10x15x12
+      · exact check17_x10x15x13
+      · exact check17_x10x15x14
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x15x16
+      · exact check17_x10x15x16
     have check17_x10x16 : check 28 17 30030 29406 4 155 289 3460207612 = true := by decide +kernel
     have check17_x10 : check 29 17 30030 19431 13 2 17 58823529411 = true := by
-      apply check_step 28 17 30030 19431 13 2 17 58823529411 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x1
+      · exact check17_x10x0
+      · exact check17_x10x1
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x3
+      · exact check17_x10x3
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x5
+      · exact check17_x10x5
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x10
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x12
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x13
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x14
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x15
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10x16
+      · exact check17_x10x7
+      · exact check17_x10x8
+      · exact check17_x10x9
+      · exact check17_x10x10
+      · exact check17_x10x11
+      · exact check17_x10x12
+      · exact check17_x10x13
+      · exact check17_x10x14
+      · exact check17_x10x15
+      · exact check17_x10x16
     have check17_x11 : check 29 17 30030 21197 5 10 17 58823529411 = true := by decide +kernel
     have check17_x12x0 : check 28 17 30030 1350 0 239 289 3460207612 = true := by decide +kernel
     have check17_x12x1 : check 28 17 30030 3117 9 86 289 3460207612 = true := by decide +kernel
@@ -2380,25 +2310,24 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check17_x12x3x13 : check 27 17 30030 23355 5 1514 4913 203541624 = true := by decide +kernel
     have check17_x12x3x15 : check 27 17 30030 26888 6 1225 4913 203541624 = true := by decide +kernel
     have check17_x12x3 : check 28 17 30030 6650 10 69 289 3460207612 = true := by
-      apply check_step 27 17 30030 6650 10 69 289 3460207612 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x3x0
+      · exact check17_x12x3x0
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x3x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x3x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x3x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x3x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x3x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x3x7
+      · exact check17_x12x3x2
+      · exact check17_x12x3x3
+      · exact check17_x12x3x4
+      · exact check17_x12x3x5
+      · exact check17_x12x3x6
+      · exact check17_x12x3x7
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x3x9
+      · exact check17_x12x3x9
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x3x11
+      · exact check17_x12x3x11
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x3x13
+      · exact check17_x12x3x13
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x3x15
+      · exact check17_x12x3x15
       · norm_num at hb
     have check17_x12x4 : check 28 17 30030 8416 2 205 289 3460207612 = true := by decide +kernel
     have check17_x12x5x0 : check 27 17 30030 599 11 52 4913 203541624 = true := by decide +kernel
@@ -2414,26 +2343,25 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check17_x12x5x15 : check 27 17 30030 27096 10 341 4913 203541624 = true := by decide +kernel
     have check17_x12x5x16 : check 27 17 30030 28862 2 2653 4913 203541624 = true := by decide +kernel
     have check17_x12x5 : check 28 17 30030 10183 11 52 289 3460207612 = true := by
-      apply check_step 27 17 30030 10183 11 52 289 3460207612 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x5x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x5x1
+      · exact check17_x12x5x0
+      · exact check17_x12x5x1
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x5x3
+      · exact check17_x12x5x3
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x5x5
+      · exact check17_x12x5x5
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x5x7
+      · exact check17_x12x5x7
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x5x9
+      · exact check17_x12x5x9
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x5x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x5x12
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x5x13
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x5x14
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x5x15
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x5x16
+      · exact check17_x12x5x11
+      · exact check17_x12x5x12
+      · exact check17_x12x5x13
+      · exact check17_x12x5x14
+      · exact check17_x12x5x15
+      · exact check17_x12x5x16
     have check17_x12x6 : check 28 17 30030 11949 3 188 289 3460207612 = true := by decide +kernel
     have check17_x12x7x1 : check 27 17 30030 2573 7 1480 4913 203541624 = true := by decide +kernel
     have check17_x12x7x3 : check 27 17 30030 6106 8 1191 4913 203541624 = true := by decide +kernel
@@ -2449,26 +2377,25 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check17_x12x7x14 : check 27 17 30030 25537 5 2058 4913 203541624 = true := by decide +kernel
     have check17_x12x7x16 : check 27 17 30030 29070 6 1769 4913 203541624 = true := by decide +kernel
     have check17_x12x7 : check 28 17 30030 13716 12 35 289 3460207612 = true := by
-      apply check_step 27 17 30030 13716 12 35 289 3460207612 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x7x1
+      · exact check17_x12x7x1
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x7x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x7x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x7x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x7x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x7x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x7x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x7x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x7x10
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x7x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x7x12
+      · exact check17_x12x7x3
+      · exact check17_x12x7x4
+      · exact check17_x12x7x5
+      · exact check17_x12x7x6
+      · exact check17_x12x7x7
+      · exact check17_x12x7x8
+      · exact check17_x12x7x9
+      · exact check17_x12x7x10
+      · exact check17_x12x7x11
+      · exact check17_x12x7x12
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x7x14
+      · exact check17_x12x7x14
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x7x16
+      · exact check17_x12x7x16
     have check17_x12x8 : check 28 17 30030 15482 4 171 289 3460207612 = true := by decide +kernel
     have check17_x12x9x0 : check 27 17 30030 1014 2 3197 4913 203541624 = true := by decide +kernel
     have check17_x12x9x1 : check 27 17 30030 2781 11 596 4913 203541624 = true := by decide +kernel
@@ -2485,26 +2412,25 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check17_x12x9x15 : check 27 17 30030 27511 1 3486 4913 203541624 = true := by decide +kernel
     have check17_x12x9x16 : check 27 17 30030 29278 10 885 4913 203541624 = true := by decide +kernel
     have check17_x12x9 : check 28 17 30030 17249 13 18 289 3460207612 = true := by
-      apply check_step 27 17 30030 17249 13 18 289 3460207612 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x9x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x9x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x9x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x9x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x9x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x9x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x9x6
+      · exact check17_x12x9x0
+      · exact check17_x12x9x1
+      · exact check17_x12x9x2
+      · exact check17_x12x9x3
+      · exact check17_x12x9x4
+      · exact check17_x12x9x5
+      · exact check17_x12x9x6
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x9x8
+      · exact check17_x12x9x8
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x9x10
+      · exact check17_x12x9x10
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x9x12
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x9x13
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x9x14
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x9x15
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x9x16
+      · exact check17_x12x9x12
+      · exact check17_x12x9x13
+      · exact check17_x12x9x14
+      · exact check17_x12x9x15
+      · exact check17_x12x9x16
     have check17_x12x10 : check 28 17 30030 19015 5 154 289 3460207612 = true := by decide +kernel
     have check17_x12x11x0 : check 27 17 30030 1222 6 2313 4913 203541624 = true := by decide +kernel
     have check17_x12x11x2 : check 27 17 30030 4755 7 2024 4913 203541624 = true := by decide +kernel
@@ -2536,71 +2462,68 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check17_x12x11x16x15 : check 26 17 30030 28231 5 44218 83521 11973036 = true := by decide +kernel
     have check17_x12x11x16x16 : check 26 17 30030 29998 14 1 83521 11973036 = true := by decide +kernel
     have check17_x12x11x16 : check 27 17 30030 29486 14 1 4913 203541624 = true := by
-      apply check_step 26 17 30030 29486 14 1 4913 203541624 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11x16x0
+      · exact check17_x12x11x16x0
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11x16x2
+      · exact check17_x12x11x16x2
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11x16x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11x16x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11x16x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11x16x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11x16x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11x16x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11x16x10
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11x16x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11x16x12
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11x16x13
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11x16x14
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11x16x15
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11x16x16
+      · exact check17_x12x11x16x4
+      · exact check17_x12x11x16x5
+      · exact check17_x12x11x16x6
+      · exact check17_x12x11x16x7
+      · exact check17_x12x11x16x8
+      · exact check17_x12x11x16x9
+      · exact check17_x12x11x16x10
+      · exact check17_x12x11x16x11
+      · exact check17_x12x11x16x12
+      · exact check17_x12x11x16x13
+      · exact check17_x12x11x16x14
+      · exact check17_x12x11x16x15
+      · exact check17_x12x11x16x16
     have check17_x12x11 : check 28 17 30030 20782 14 1 289 3460207612 = true := by
-      apply check_step 27 17 30030 20782 14 1 289 3460207612 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11x0
+      · exact check17_x12x11x0
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11x2
+      · exact check17_x12x11x2
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11x10
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11x12
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11x13
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11x14
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11x15
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11x16
+      · exact check17_x12x11x4
+      · exact check17_x12x11x5
+      · exact check17_x12x11x6
+      · exact check17_x12x11x7
+      · exact check17_x12x11x8
+      · exact check17_x12x11x9
+      · exact check17_x12x11x10
+      · exact check17_x12x11x11
+      · exact check17_x12x11x12
+      · exact check17_x12x11x13
+      · exact check17_x12x11x14
+      · exact check17_x12x11x15
+      · exact check17_x12x11x16
     have check17_x12x12 : check 28 17 30030 22548 6 137 289 3460207612 = true := by decide +kernel
     have check17_x12x14 : check 28 17 30030 26081 7 120 289 3460207612 = true := by decide +kernel
     have check17_x12x16 : check 28 17 30030 29614 8 103 289 3460207612 = true := by decide +kernel
     have check17_x12 : check 29 17 30030 22964 14 1 17 58823529411 = true := by
-      apply check_step 28 17 30030 22964 14 1 17 58823529411 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x10
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x12
+      · exact check17_x12x0
+      · exact check17_x12x1
+      · exact check17_x12x2
+      · exact check17_x12x3
+      · exact check17_x12x4
+      · exact check17_x12x5
+      · exact check17_x12x6
+      · exact check17_x12x7
+      · exact check17_x12x8
+      · exact check17_x12x9
+      · exact check17_x12x10
+      · exact check17_x12x11
+      · exact check17_x12x12
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x14
+      · exact check17_x12x14
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12x16
+      · exact check17_x12x16
     have check17_x13 : check 29 17 30030 24730 6 9 17 58823529411 = true := by decide +kernel
     have check17_x14x0 : check 28 17 30030 1558 4 187 289 3460207612 = true := by decide +kernel
     have check17_x14x1x0 : check 27 17 30030 195 3 2924 4913 203541624 = true := by decide +kernel
@@ -2618,26 +2541,25 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check17_x14x1x15 : check 27 17 30030 26692 2 3213 4913 203541624 = true := by decide +kernel
     have check17_x14x1x16 : check 27 17 30030 28459 11 612 4913 203541624 = true := by decide +kernel
     have check17_x14x1 : check 28 17 30030 3325 13 34 289 3460207612 = true := by
-      apply check_step 27 17 30030 3325 13 34 289 3460207612 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x1x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x1x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x1x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x1x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x1x4
+      · exact check17_x14x1x0
+      · exact check17_x14x1x1
+      · exact check17_x14x1x2
+      · exact check17_x14x1x3
+      · exact check17_x14x1x4
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x1x6
+      · exact check17_x14x1x6
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x1x8
+      · exact check17_x14x1x8
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x1x10
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x1x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x1x12
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x1x13
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x1x14
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x1x15
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x1x16
+      · exact check17_x14x1x10
+      · exact check17_x14x1x11
+      · exact check17_x14x1x12
+      · exact check17_x14x1x13
+      · exact check17_x14x1x14
+      · exact check17_x14x1x15
+      · exact check17_x14x1x16
     have check17_x14x2 : check 28 17 30030 5091 5 170 289 3460207612 = true := by decide +kernel
     have check17_x14x3x0 : check 27 17 30030 403 7 2040 4913 203541624 = true := by decide +kernel
     have check17_x14x3x2 : check 27 17 30030 3936 8 1751 4913 203541624 = true := by decide +kernel
@@ -2668,47 +2590,45 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check17_x14x3x14x15 : check 26 17 30030 27975 5 44234 83521 11973036 = true := by decide +kernel
     have check17_x14x3x14x16 : check 26 17 30030 29742 14 17 83521 11973036 = true := by decide +kernel
     have check17_x14x3x14 : check 27 17 30030 25134 14 17 4913 203541624 = true := by
-      apply check_step 26 17 30030 25134 14 17 4913 203541624 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3x14x0
+      · exact check17_x14x3x14x0
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3x14x2
+      · exact check17_x14x3x14x2
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3x14x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3x14x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3x14x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3x14x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3x14x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3x14x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3x14x10
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3x14x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3x14x12
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3x14x13
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3x14x14
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3x14x15
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3x14x16
+      · exact check17_x14x3x14x4
+      · exact check17_x14x3x14x5
+      · exact check17_x14x3x14x6
+      · exact check17_x14x3x14x7
+      · exact check17_x14x3x14x8
+      · exact check17_x14x3x14x9
+      · exact check17_x14x3x14x10
+      · exact check17_x14x3x14x11
+      · exact check17_x14x3x14x12
+      · exact check17_x14x3x14x13
+      · exact check17_x14x3x14x14
+      · exact check17_x14x3x14x15
+      · exact check17_x14x3x14x16
     have check17_x14x3x15 : check 27 17 30030 26900 6 2329 4913 203541624 = true := by decide +kernel
     have check17_x14x3 : check 28 17 30030 6858 14 17 289 3460207612 = true := by
-      apply check_step 27 17 30030 6858 14 17 289 3460207612 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3x0
+      · exact check17_x14x3x0
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3x10
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3x12
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3x13
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3x14
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3x15
+      · exact check17_x14x3x2
+      · exact check17_x14x3x3
+      · exact check17_x14x3x4
+      · exact check17_x14x3x5
+      · exact check17_x14x3x6
+      · exact check17_x14x3x7
+      · exact check17_x14x3x8
+      · exact check17_x14x3x9
+      · exact check17_x14x3x10
+      · exact check17_x14x3x11
+      · exact check17_x14x3x12
+      · exact check17_x14x3x13
+      · exact check17_x14x3x14
+      · exact check17_x14x3x15
       · norm_num at hb
     have check17_x14x4 : check 28 17 30030 8624 6 153 289 3460207612 = true := by decide +kernel
     have check17_x14x5x0 : check 27 17 30030 611 11 1156 4913 203541624 = true := by decide +kernel
@@ -2733,25 +2653,24 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check17_x14x5x6x14 : check 26 17 30030 25390 14 289 83521 11973036 = true := by decide +kernel
     have check17_x14x5x6x15 : check 26 17 30030 27156 6 39593 83521 11973036 = true := by decide +kernel
     have check17_x14x5x6 : check 27 17 30030 11210 14 289 4913 203541624 = true := by
-      apply check_step 26 17 30030 11210 14 289 4913 203541624 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x6x0
+      · exact check17_x14x5x6x0
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x6x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x6x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x6x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x6x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x6x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x6x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x6x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x6x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x6x10
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x6x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x6x12
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x6x13
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x6x14
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x6x15
+      · exact check17_x14x5x6x2
+      · exact check17_x14x5x6x3
+      · exact check17_x14x5x6x4
+      · exact check17_x14x5x6x5
+      · exact check17_x14x5x6x6
+      · exact check17_x14x5x6x7
+      · exact check17_x14x5x6x8
+      · exact check17_x14x5x6x9
+      · exact check17_x14x5x6x10
+      · exact check17_x14x5x6x11
+      · exact check17_x14x5x6x12
+      · exact check17_x14x5x6x13
+      · exact check17_x14x5x6x14
+      · exact check17_x14x5x6x15
       · norm_num at hb
     have check17_x14x5x7 : check 27 17 30030 12976 6 2601 4913 203541624 = true := by decide +kernel
     have check17_x14x5x8x0 : check 26 17 30030 867 11 19652 83521 11973036 = true := by decide +kernel
@@ -2771,26 +2690,25 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check17_x14x5x8x15 : check 26 17 30030 27364 10 24565 83521 11973036 = true := by decide +kernel
     have check17_x14x5x8x16 : check 26 17 30030 29130 2 63869 83521 11973036 = true := by decide +kernel
     have check17_x14x5x8 : check 27 17 30030 14743 15 0 4913 203541624 = true := by
-      apply check_step 26 17 30030 14743 15 0 4913 203541624 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x8x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x8x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x8x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x8x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x8x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x8x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x8x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x8x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x8x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x8x9
+      · exact check17_x14x5x8x0
+      · exact check17_x14x5x8x1
+      · exact check17_x14x5x8x2
+      · exact check17_x14x5x8x3
+      · exact check17_x14x5x8x4
+      · exact check17_x14x5x8x5
+      · exact check17_x14x5x8x6
+      · exact check17_x14x5x8x7
+      · exact check17_x14x5x8x8
+      · exact check17_x14x5x8x9
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x8x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x8x12
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x8x13
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x8x14
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x8x15
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x8x16
+      · exact check17_x14x5x8x11
+      · exact check17_x14x5x8x12
+      · exact check17_x14x5x8x13
+      · exact check17_x14x5x8x14
+      · exact check17_x14x5x8x15
+      · exact check17_x14x5x8x16
     have check17_x14x5x9 : check 27 17 30030 16509 7 2312 4913 203541624 = true := by decide +kernel
     have check17_x14x5x11 : check 27 17 30030 20042 8 2023 4913 203541624 = true := by decide +kernel
     have check17_x14x5x12 : check 27 17 30030 21808 0 4335 4913 203541624 = true := by decide +kernel
@@ -2799,26 +2717,25 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check17_x14x5x15 : check 27 17 30030 27108 10 1445 4913 203541624 = true := by decide +kernel
     have check17_x14x5x16 : check 27 17 30030 28874 2 3757 4913 203541624 = true := by decide +kernel
     have check17_x14x5 : check 28 17 30030 10391 15 0 289 3460207612 = true := by
-      apply check_step 27 17 30030 10391 15 0 289 3460207612 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x9
+      · exact check17_x14x5x0
+      · exact check17_x14x5x1
+      · exact check17_x14x5x2
+      · exact check17_x14x5x3
+      · exact check17_x14x5x4
+      · exact check17_x14x5x5
+      · exact check17_x14x5x6
+      · exact check17_x14x5x7
+      · exact check17_x14x5x8
+      · exact check17_x14x5x9
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x12
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x13
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x14
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x15
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5x16
+      · exact check17_x14x5x11
+      · exact check17_x14x5x12
+      · exact check17_x14x5x13
+      · exact check17_x14x5x14
+      · exact check17_x14x5x15
+      · exact check17_x14x5x16
     have check17_x14x6 : check 28 17 30030 12157 7 136 289 3460207612 = true := by decide +kernel
     have check17_x14x8 : check 28 17 30030 15690 8 119 289 3460207612 = true := by decide +kernel
     have check17_x14x9 : check 28 17 30030 17456 0 255 289 3460207612 = true := by decide +kernel
@@ -2836,26 +2753,25 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check17_x14x12x14 : check 27 17 30030 26069 7 952 4913 203541624 = true := by decide +kernel
     have check17_x14x12x16 : check 27 17 30030 29602 8 663 4913 203541624 = true := by decide +kernel
     have check17_x14x12 : check 28 17 30030 22756 10 85 289 3460207612 = true := by
-      apply check_step 27 17 30030 22756 10 85 289 3460207612 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x12x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x12x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x12x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x12x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x12x4
+      · exact check17_x14x12x0
+      · exact check17_x14x12x1
+      · exact check17_x14x12x2
+      · exact check17_x14x12x3
+      · exact check17_x14x12x4
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x12x6
+      · exact check17_x14x12x6
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x12x8
+      · exact check17_x14x12x8
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x12x10
+      · exact check17_x14x12x10
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x12x12
+      · exact check17_x14x12x12
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x12x14
+      · exact check17_x14x12x14
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x12x16
+      · exact check17_x14x12x16
     have check17_x14x13 : check 28 17 30030 24522 2 221 289 3460207612 = true := by decide +kernel
     have check17_x14x14x0 : check 27 17 30030 1546 4 2091 4913 203541624 = true := by decide +kernel
     have check17_x14x14x2 : check 27 17 30030 5079 5 1802 4913 203541624 = true := by decide +kernel
@@ -2870,25 +2786,24 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check17_x14x14x14 : check 27 17 30030 26277 11 68 4913 203541624 = true := by decide +kernel
     have check17_x14x14x15 : check 27 17 30030 28043 3 2380 4913 203541624 = true := by decide +kernel
     have check17_x14x14 : check 28 17 30030 26289 11 68 289 3460207612 = true := by
-      apply check_step 27 17 30030 26289 11 68 289 3460207612 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x14x0
+      · exact check17_x14x14x0
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x14x2
+      · exact check17_x14x14x2
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x14x4
+      · exact check17_x14x14x4
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x14x6
+      · exact check17_x14x14x6
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x14x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x14x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x14x10
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x14x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x14x12
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x14x13
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x14x14
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x14x15
+      · exact check17_x14x14x8
+      · exact check17_x14x14x9
+      · exact check17_x14x14x10
+      · exact check17_x14x14x11
+      · exact check17_x14x14x12
+      · exact check17_x14x14x13
+      · exact check17_x14x14x14
+      · exact check17_x14x14x15
       · norm_num at hb
     have check17_x14x15 : check 28 17 30030 28055 3 204 289 3460207612 = true := by decide +kernel
     have check17_x14x16x0 : check 27 17 30030 1754 8 1207 4913 203541624 = true := by decide +kernel
@@ -2905,67 +2820,64 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check17_x14x16x13 : check 27 17 30030 24718 6 1785 4913 203541624 = true := by decide +kernel
     have check17_x14x16x15 : check 27 17 30030 28251 7 1496 4913 203541624 = true := by decide +kernel
     have check17_x14x16 : check 28 17 30030 29822 12 51 289 3460207612 = true := by
-      apply check_step 27 17 30030 29822 12 51 289 3460207612 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x16x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x16x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x16x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x16x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x16x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x16x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x16x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x16x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x16x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x16x9
+      · exact check17_x14x16x0
+      · exact check17_x14x16x1
+      · exact check17_x14x16x2
+      · exact check17_x14x16x3
+      · exact check17_x14x16x4
+      · exact check17_x14x16x5
+      · exact check17_x14x16x6
+      · exact check17_x14x16x7
+      · exact check17_x14x16x8
+      · exact check17_x14x16x9
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x16x11
+      · exact check17_x14x16x11
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x16x13
+      · exact check17_x14x16x13
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x16x15
+      · exact check17_x14x16x15
       · norm_num at hb
     have check17_x14 : check 29 17 30030 26497 15 0 17 58823529411 = true := by
-      apply check_step 28 17 30030 26497 15 0 17 58823529411 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x6
+      · exact check17_x14x0
+      · exact check17_x14x1
+      · exact check17_x14x2
+      · exact check17_x14x3
+      · exact check17_x14x4
+      · exact check17_x14x5
+      · exact check17_x14x6
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x10
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x12
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x13
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x14
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x15
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14x16
+      · exact check17_x14x8
+      · exact check17_x14x9
+      · exact check17_x14x10
+      · exact check17_x14x11
+      · exact check17_x14x12
+      · exact check17_x14x13
+      · exact check17_x14x14
+      · exact check17_x14x15
+      · exact check17_x14x16
     have check17_x15 : check 29 17 30030 28263 7 8 17 58823529411 = true := by decide +kernel
-    apply check_step 29 17 30030 30029 15 0 1 999999999999 (by norm_num) (by norm_num)
-    intro t ht hb
+    refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
     interval_cases t
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x0
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x1
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x2
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x3
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x4
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x5
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x6
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x7
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x8
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x9
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x10
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x11
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x12
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x13
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x14
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check17_x15
+    · exact check17_x0
+    · exact check17_x1
+    · exact check17_x2
+    · exact check17_x3
+    · exact check17_x4
+    · exact check17_x5
+    · exact check17_x6
+    · exact check17_x7
+    · exact check17_x8
+    · exact check17_x9
+    · exact check17_x10
+    · exact check17_x11
+    · exact check17_x12
+    · exact check17_x13
+    · exact check17_x14
+    · exact check17_x15
     · norm_num at hb
   have check19 : check 30 19 510510 510509 17 0 1 999999999999 = true := by
     have check19_x0 : check 29 19 510510 26868 0 17 19 52631578947 = true := by decide +kernel
@@ -2998,28 +2910,27 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check19_x14x17 : check 28 19 510510 477984 6 155 361 2770083102 = true := by decide +kernel
     have check19_x14x18 : check 28 19 510510 504853 7 136 361 2770083102 = true := by decide +kernel
     have check19_x14 : check 29 19 510510 403034 14 3 19 52631578947 = true := by
-      apply check_step 28 19 510510 403034 14 3 19 52631578947 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x14x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x14x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x14x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x14x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x14x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x14x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x14x6
+      · exact check19_x14x0
+      · exact check19_x14x1
+      · exact check19_x14x2
+      · exact check19_x14x3
+      · exact check19_x14x4
+      · exact check19_x14x5
+      · exact check19_x14x6
       · norm_num at hb
       · norm_num at hb
       · norm_num at hb
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x14x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x14x12
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x14x13
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x14x14
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x14x15
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x14x16
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x14x17
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x14x18
+      · exact check19_x14x11
+      · exact check19_x14x12
+      · exact check19_x14x13
+      · exact check19_x14x14
+      · exact check19_x14x15
+      · exact check19_x14x16
+      · exact check19_x14x17
+      · exact check19_x14x18
     have check19_x15x0 : check 28 19 510510 22626 6 173 361 2770083102 = true := by decide +kernel
     have check19_x15x1 : check 28 19 510510 49495 7 154 361 2770083102 = true := by decide +kernel
     have check19_x15x2 : check 28 19 510510 76364 8 135 361 2770083102 = true := by decide +kernel
@@ -3037,28 +2948,27 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check19_x15x17 : check 28 19 510510 479398 4 211 361 2770083102 = true := by decide +kernel
     have check19_x15x18 : check 28 19 510510 506267 5 192 361 2770083102 = true := by decide +kernel
     have check19_x15 : check 29 19 510510 429903 15 2 19 52631578947 = true := by
-      apply check_step 28 19 510510 429903 15 2 19 52631578947 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x15x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x15x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x15x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x15x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x15x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x15x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x15x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x15x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x15x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x15x9
+      · exact check19_x15x0
+      · exact check19_x15x1
+      · exact check19_x15x2
+      · exact check19_x15x3
+      · exact check19_x15x4
+      · exact check19_x15x5
+      · exact check19_x15x6
+      · exact check19_x15x7
+      · exact check19_x15x8
+      · exact check19_x15x9
       · norm_num at hb
       · norm_num at hb
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x15x13
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x15x14
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x15x15
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x15x16
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x15x17
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x15x18
+      · exact check19_x15x13
+      · exact check19_x15x14
+      · exact check19_x15x15
+      · exact check19_x15x16
+      · exact check19_x15x17
+      · exact check19_x15x18
     have check19_x16x0 : check 28 19 510510 24040 4 229 361 2770083102 = true := by decide +kernel
     have check19_x16x1 : check 28 19 510510 50909 5 210 361 2770083102 = true := by decide +kernel
     have check19_x16x2 : check 28 19 510510 77778 6 191 361 2770083102 = true := by decide +kernel
@@ -3077,28 +2987,27 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check19_x16x17 : check 28 19 510510 480812 2 267 361 2770083102 = true := by decide +kernel
     have check19_x16x18 : check 28 19 510510 507681 3 248 361 2770083102 = true := by decide +kernel
     have check19_x16 : check 29 19 510510 456772 16 1 19 52631578947 = true := by
-      apply check_step 28 19 510510 456772 16 1 19 52631578947 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x16x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x16x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x16x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x16x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x16x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x16x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x16x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x16x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x16x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x16x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x16x10
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x16x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x16x12
+      · exact check19_x16x0
+      · exact check19_x16x1
+      · exact check19_x16x2
+      · exact check19_x16x3
+      · exact check19_x16x4
+      · exact check19_x16x5
+      · exact check19_x16x6
+      · exact check19_x16x7
+      · exact check19_x16x8
+      · exact check19_x16x9
+      · exact check19_x16x10
+      · exact check19_x16x11
+      · exact check19_x16x12
       · norm_num at hb
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x16x15
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x16x16
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x16x17
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x16x18
+      · exact check19_x16x15
+      · exact check19_x16x16
+      · exact check19_x16x17
+      · exact check19_x16x18
     have check19_x17x0 : check 28 19 510510 25454 2 285 361 2770083102 = true := by decide +kernel
     have check19_x17x1 : check 28 19 510510 52323 3 266 361 2770083102 = true := by decide +kernel
     have check19_x17x2 : check 28 19 510510 79192 4 247 361 2770083102 = true := by decide +kernel
@@ -3118,49 +3027,47 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check19_x17x17 : check 28 19 510510 482226 0 323 361 2770083102 = true := by decide +kernel
     have check19_x17x18 : check 28 19 510510 509095 1 304 361 2770083102 = true := by decide +kernel
     have check19_x17 : check 29 19 510510 483641 17 0 19 52631578947 = true := by
-      apply check_step 28 19 510510 483641 17 0 19 52631578947 (by norm_num) (by norm_num)
-      intro t ht hb
+      refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
       interval_cases t
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x17x0
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x17x1
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x17x2
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x17x3
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x17x4
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x17x5
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x17x6
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x17x7
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x17x8
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x17x9
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x17x10
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x17x11
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x17x12
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x17x13
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x17x14
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x17x15
+      · exact check19_x17x0
+      · exact check19_x17x1
+      · exact check19_x17x2
+      · exact check19_x17x3
+      · exact check19_x17x4
+      · exact check19_x17x5
+      · exact check19_x17x6
+      · exact check19_x17x7
+      · exact check19_x17x8
+      · exact check19_x17x9
+      · exact check19_x17x10
+      · exact check19_x17x11
+      · exact check19_x17x12
+      · exact check19_x17x13
+      · exact check19_x17x14
+      · exact check19_x17x15
       · norm_num at hb
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x17x17
-      · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x17x18
-    apply check_step 29 19 510510 510509 17 0 1 999999999999 (by norm_num) (by norm_num)
-    intro t ht hb
+      · exact check19_x17x17
+      · exact check19_x17x18
+    refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
     interval_cases t
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x0
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x1
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x2
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x3
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x4
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x5
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x6
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x7
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x8
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x9
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x10
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x11
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x12
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x13
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x14
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x15
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x16
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check19_x17
+    · exact check19_x0
+    · exact check19_x1
+    · exact check19_x2
+    · exact check19_x3
+    · exact check19_x4
+    · exact check19_x5
+    · exact check19_x6
+    · exact check19_x7
+    · exact check19_x8
+    · exact check19_x9
+    · exact check19_x10
+    · exact check19_x11
+    · exact check19_x12
+    · exact check19_x13
+    · exact check19_x14
+    · exact check19_x15
+    · exact check19_x16
+    · exact check19_x17
     · norm_num at hb
   have check23 : check 30 23 9699690 9699689 21 0 1 999999999999 = true := by
     have check23_x0 : check 29 23 9699690 421725 7 14 23 43478260869 = true := by decide +kernel
@@ -3185,31 +3092,30 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check23_x19 : check 29 23 9699690 8434513 21 0 23 43478260869 = true := by decide +kernel
     have check23_x20 : check 29 23 9699690 8856238 6 15 23 43478260869 = true := by decide +kernel
     have check23_x21 : check 29 23 9699690 9277964 14 7 23 43478260869 = true := by decide +kernel
-    apply check_step 29 23 9699690 9699689 21 0 1 999999999999 (by norm_num) (by norm_num)
-    intro t ht hb
+    refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
     interval_cases t
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check23_x0
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check23_x1
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check23_x2
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check23_x3
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check23_x4
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check23_x5
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check23_x6
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check23_x7
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check23_x8
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check23_x9
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check23_x10
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check23_x11
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check23_x12
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check23_x13
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check23_x14
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check23_x15
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check23_x16
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check23_x17
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check23_x18
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check23_x19
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check23_x20
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check23_x21
+    · exact check23_x0
+    · exact check23_x1
+    · exact check23_x2
+    · exact check23_x3
+    · exact check23_x4
+    · exact check23_x5
+    · exact check23_x6
+    · exact check23_x7
+    · exact check23_x8
+    · exact check23_x9
+    · exact check23_x10
+    · exact check23_x11
+    · exact check23_x12
+    · exact check23_x13
+    · exact check23_x14
+    · exact check23_x15
+    · exact check23_x16
+    · exact check23_x17
+    · exact check23_x18
+    · exact check23_x19
+    · exact check23_x20
+    · exact check23_x21
     · norm_num at hb
   have check29 : check 30 29 223092870 223092869 27 0 1 999999999999 = true := by
     have check29_x0 : check 29 29 223092870 7692857 11 16 29 34482758620 = true := by decide +kernel
@@ -3240,37 +3146,36 @@ theorem largeRange {n : ℕ} (hlo : 100000000 < n) (hhi : n < 10000 ^ 3)
     have check29_x25 : check 29 29 223092870 200014297 21 6 29 34482758620 = true := by decide +kernel
     have check29_x26 : check 29 29 223092870 207707154 4 23 29 34482758620 = true := by decide +kernel
     have check29_x27 : check 29 29 223092870 215400012 16 11 29 34482758620 = true := by decide +kernel
-    apply check_step 29 29 223092870 223092869 27 0 1 999999999999 (by norm_num) (by norm_num)
-    intro t ht hb
+    refine check_step _ _ _ _ _ _ _ _ (by norm_num) (by norm_num) (fun t ht hb => ?_)
     interval_cases t
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check29_x0
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check29_x1
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check29_x2
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check29_x3
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check29_x4
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check29_x5
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check29_x6
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check29_x7
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check29_x8
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check29_x9
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check29_x10
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check29_x11
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check29_x12
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check29_x13
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check29_x14
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check29_x15
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check29_x16
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check29_x17
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check29_x18
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check29_x19
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check29_x20
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check29_x21
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check29_x22
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check29_x23
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check29_x24
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check29_x25
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check29_x26
-    · simpa only [Nat.reduceAdd, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceSub] using check29_x27
+    · exact check29_x0
+    · exact check29_x1
+    · exact check29_x2
+    · exact check29_x3
+    · exact check29_x4
+    · exact check29_x5
+    · exact check29_x6
+    · exact check29_x7
+    · exact check29_x8
+    · exact check29_x9
+    · exact check29_x10
+    · exact check29_x11
+    · exact check29_x12
+    · exact check29_x13
+    · exact check29_x14
+    · exact check29_x15
+    · exact check29_x16
+    · exact check29_x17
+    · exact check29_x18
+    · exact check29_x19
+    · exact check29_x20
+    · exact check29_x21
+    · exact check29_x22
+    · exact check29_x23
+    · exact check29_x24
+    · exact check29_x25
+    · exact check29_x26
+    · exact check29_x27
     · norm_num at hb
   have check31 : check 30 31 6469693230 6469693229 29 0 1 999999999999 = true := by decide +kernel
   apply VestigeBernoulliDigit.all_cases check3 check5 check7 check11 check13 check17 check19 check23 check29 check31 n hlo _ hodd

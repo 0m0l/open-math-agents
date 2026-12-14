@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a125197
-import Mathlib
 
 /-!
 Disproof: the primes `3 < 7 < 13` with `n = 1` work. The six concatenations
@@ -8,6 +7,5 @@ Disproof: the primes `3 < 7 < 13` with `n = 1` work. The six concatenations
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a125197.main) := by
   intro h
-  have impossible := h 3 7 13 (by decide) (by decide) (by decide) (by decide) (by decide)
-    ⟨1, by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩
-  exact (by decide : (3 : ℕ) ≠ 7) impossible.1
+  apply (by decide : ¬ (3 = 7 ∧ 7 = 13 ∧ 13 = 31))
+  apply h <;> first | decide | exact ⟨1, by decide⟩

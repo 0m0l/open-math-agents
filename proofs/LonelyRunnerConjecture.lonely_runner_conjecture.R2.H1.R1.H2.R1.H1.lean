@@ -1,77 +1,62 @@
 import OMAReductions.R_LonelyRunnerConjecture_lonely_runner_conjecture_R2_H1_R1_H2_R1
 
-/-!
-# Proof of `LonelyRunnerConjecture.lonely_runner_conjecture.R2.H1.R1.H2.R1.H1`
+-- Step LonelyRunnerConjecture.lonely_runner_conjecture.R2.H1.R1.H2.R1.H1: hypothesis H1 of reduction LonelyRunnerConjecture.lonely_runner_conjecture.R2.H1.R1.H2.R1
+-- Credit: @danwahl
 
-Proves both the rational-time `UnitAddCircle` distance lower bound from modular residues and the
-combinatorial speed bounds (`8 ≤ w 6`, `∑ i, w i ≤ 28^6`, `3 * w j < 7 * w i`).
--/
+open Finset
 
-theorem OMA.solution :
-    OMA.R_LonelyRunnerConjecture_lonely_runner_conjecture_R2_H1_R1_H2_R1.H1 := by
+private lemma unitAddCircle_dist_ge_of_mod (a q w : ℕ) (hq : 0 < q)
+    (hlo : q ≤ 8 * ((a * w) % q)) (hhi : 8 * ((a * w) % q) ≤ 7 * q) :
+    dist ((((a : ℝ) / (q : ℝ)) * (w : ℝ) : ℝ) : UnitAddCircle) 0 ≥ 1 / ((7 + 1 : ℕ) : ℝ) := by
+  have hq0 : (q : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.ne_of_gt hq)
+  have hqpos : (0 : ℝ) < (q : ℝ) := Nat.cast_pos.mpr hq
+  set m : ℕ := (a * w) / q
+  set r : ℕ := (a * w) % q
+  have hdiv : q * m + r = a * w := Nat.div_add_mod (a * w) q
+  have hreal : ((a : ℝ) / (q : ℝ)) * (w : ℝ) = (m : ℝ) + (r : ℝ) / (q : ℝ) := by
+    field_simp [hq0]
+    have hdivR : (q : ℝ) * (m : ℝ) + (r : ℝ) = (a : ℝ) * (w : ℝ) := by exact_mod_cast hdiv
+    linarith
+  have hloR : (q : ℝ) ≤ 8 * (r : ℝ) := by exact_mod_cast hlo
+  have hhiR : 8 * (r : ℝ) ≤ 7 * (q : ℝ) := by exact_mod_cast hhi
+  have hr_ge : (1 : ℝ) / 8 ≤ (r : ℝ) / (q : ℝ) := by
+    rw [div_le_div_iff₀ (by norm_num) hqpos]; linarith
+  have hr_le : (r : ℝ) / (q : ℝ) ≤ 7 / 8 := by
+    rw [div_le_div_iff₀ hqpos (by norm_num)]; linarith
+  rw [ge_iff_le, dist_zero_right, UnitAddCircle.norm_eq]
+  set k : ℤ := round (((a : ℝ) / (q : ℝ)) * (w : ℝ))
+  rcases le_or_gt k (m : ℤ) with hk | hk
+  · have hkR : (k : ℝ) ≤ (m : ℝ) := by exact_mod_cast hk
+    have hge : (1 : ℝ) / 8 ≤ ((a : ℝ) / (q : ℝ)) * (w : ℝ) - (k : ℝ) := by linarith
+    exact le_trans (by norm_num) (le_trans hge (le_abs_self _))
+  · have hk1 : (m : ℤ) + 1 ≤ k := by omega
+    have hkR : (m : ℝ) + 1 ≤ (k : ℝ) := by exact_mod_cast hk1
+    have hge : (1 : ℝ) / 8 ≤ -(((a : ℝ) / (q : ℝ)) * (w : ℝ) - (k : ℝ)) := by linarith
+    exact le_trans (by norm_num) (le_trans hge (neg_le_abs _))
+
+theorem OMA.solution : OMA.R_LonelyRunnerConjecture_lonely_runner_conjecture_R2_H1_R1_H2_R1.H1 := by
   constructor
   · intro w a q hq hmod
     refine ⟨(a : ℝ) / (q : ℝ), by positivity, fun i => ?_⟩
-    obtain ⟨hlo, hhi⟩ := hmod i
-    let k : ℕ := (a * w i) / q
-    let r : ℕ := (a * w i) % q
-    have hdiv : q * k + r = a * w i := Nat.div_add_mod (a * w i) q
-    have hdivR : (q : ℝ) * (k : ℝ) + (r : ℝ) = (a : ℝ) * (w i : ℝ) := by exact_mod_cast hdiv
-    have hqR : (0 : ℝ) < (q : ℝ) := Nat.cast_pos.mpr hq
-    have hx : ((a : ℝ) / (q : ℝ)) * (w i : ℝ) = ((k : ℤ) : ℝ) + (r : ℝ) / (q : ℝ) := by
-      have h1 : (((a : ℝ) / (q : ℝ)) * (w i : ℝ)) * (q : ℝ) = (a : ℝ) * (w i : ℝ) := by
-        rw [mul_right_comm, div_mul_cancel₀ _ hqR.ne']
-      have h2 : (((k : ℤ) : ℝ) + (r : ℝ) / (q : ℝ)) * (q : ℝ) = (q : ℝ) * (k : ℝ) + (r : ℝ) := by
-        rw [add_mul, div_mul_cancel₀ _ hqR.ne', Int.cast_natCast, mul_comm]
-      exact mul_right_cancel₀ hqR.ne' (by rw [h1, h2, hdivR])
-    have hloR : (q : ℝ) ≤ 8 * (r : ℝ) := by exact_mod_cast hlo
-    have hhiR : 8 * (r : ℝ) ≤ 7 * (q : ℝ) := by exact_mod_cast hhi
-    have hcast : (1 : ℝ) / ((7 + 1 : ℕ) : ℝ) = 1 / 8 := by norm_num
-    rw [hcast, ge_iff_le, dist_zero_right, UnitAddCircle.norm_eq]
-    set m : ℤ := round (((a : ℝ) / (q : ℝ)) * (w i : ℝ))
-    rcases le_or_gt m (k : ℤ) with hmk | hkm
-    · have hmkR : (m : ℝ) ≤ ((k : ℤ) : ℝ) := Int.cast_le.mpr hmk
-      have hr1 : (1 : ℝ) / 8 ≤ (r : ℝ) / (q : ℝ) :=
-        (div_le_div_iff₀ (by norm_num) hqR).mpr (by linarith)
-      have hle : (1 : ℝ) / 8 ≤ ((a : ℝ) / (q : ℝ)) * (w i : ℝ) - (m : ℝ) := by
-        rw [hx]
-        linarith
-      exact hle.trans (le_abs_self _)
-    · have hkm1 : (k : ℤ) + 1 ≤ m := Int.add_one_le_iff.mpr hkm
-      have hkmR : ((k : ℤ) : ℝ) + 1 ≤ (m : ℝ) := by exact_mod_cast hkm1
-      have hr2 : (r : ℝ) / (q : ℝ) ≤ 7 / 8 :=
-        (div_le_div_iff₀ hqR (by norm_num)).mpr (by linarith)
-      have hle : (1 : ℝ) / 8 ≤ -(((a : ℝ) / (q : ℝ)) * (w i : ℝ) - (m : ℝ)) := by
-        rw [hx]
-        linarith
-      exact hle.trans (neg_le_abs _)
+    exact unitAddCircle_dist_ge_of_mod a q (w i) hq (hmod i).1 (hmod i).2
   · intro w hpos hmono hdiv hlac hsum
-    have hw6 : 8 ≤ w 6 := by
-      obtain ⟨i, hi⟩ := hdiv 8 (by decide) (by decide)
-      have h8wi : 8 ≤ w i := Nat.le_of_dvd (hpos i) hi
-      have h6val : (6 : Fin 7).val = 6 := rfl
-      have hi7 : i.val < 7 := i.isLt
-      have hle6 : i ≤ 6 := Fin.le_def.mpr (by omega)
-      exact le_trans h8wi (hmono.monotone hle6)
-    have hsing : (∑ i : Fin 7, w i) ≤ 28 ^ 6 := by
-      let f : Fin 7 → Finset (Fin 7) := fun i => {i}
-      have hf_inj : Set.InjOn f ((Finset.univ : Finset (Fin 7)) : Set (Fin 7)) :=
-        fun _ _ _ _ hij => Finset.singleton_injective hij
-      have hsub : Finset.univ.image f ⊆ (Finset.univ : Finset (Fin 7)).powerset.erase ∅ := by
+    refine ⟨?_, ?_, ?_⟩
+    · obtain ⟨i, hi8⟩ := hdiv 8 (by omega) (by omega)
+      have h8le : 8 ≤ w i := Nat.le_of_dvd (hpos i) hi8
+      have hile : i ≤ (6 : Fin 7) := Fin.le_last i
+      exact le_trans h8le (hmono.monotone hile)
+    · have hch : (Nat.choose 8 2) ^ 6 = 28 ^ 6 := by decide
+      have hsub : (Finset.univ : Finset (Fin 7)).image (fun i => ({i} : Finset (Fin 7))) ⊆
+          (Finset.univ : Finset (Fin 7)).powerset.erase ∅ := by
         intro S hS
         obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hS
-        exact Finset.mem_erase.mpr
-          ⟨Finset.singleton_ne_empty i, Finset.mem_powerset.mpr (Finset.subset_univ _)⟩
-      have hsum_eq : (∑ i : Fin 7, w i) = ∑ S ∈ Finset.univ.image f, S.gcd w := by
-        rw [Finset.sum_image hf_inj]
-        refine Finset.sum_congr rfl (fun i _ => ?_)
-        dsimp only [f]
-        rw [Finset.gcd_singleton, normalize_eq]
-      have hle := Finset.sum_le_sum_of_subset (f := fun S : Finset (Fin 7) => S.gcd w) hsub
-      have h28 : Nat.choose 8 2 = 28 := by decide
-      rw [h28] at hsum
-      exact hsum_eq ▸ le_trans hle hsum
-    have hlac' : ∃ i j : Fin 7, i.val + 1 = j.val ∧ j.val + 1 < 7 ∧ 3 * w j < 7 * w i := by
-      obtain ⟨i, j, h1, h2, h3⟩ := hlac
-      exact ⟨i, j, h1, h2, by omega⟩
-    exact ⟨hw6, hsing, hlac'⟩
+        exact Finset.mem_erase.mpr ⟨Finset.singleton_ne_empty i, Finset.mem_powerset.mpr (Finset.subset_univ _)⟩
+      have hsum_eq : (∑ i : Fin 7, w i) =
+          ∑ S ∈ (Finset.univ : Finset (Fin 7)).image (fun i => ({i} : Finset (Fin 7))), S.gcd w := by
+        rw [Finset.sum_image (fun a _ b _ hab => Finset.singleton_injective hab)]
+        refine Finset.sum_congr rfl fun i _ => ?_
+        simp
+      rw [hsum_eq, ← hch]
+      exact le_trans (Finset.sum_le_sum_of_subset hsub) hsum
+    · obtain ⟨i, j, hij, hj, hlt⟩ := hlac
+      exact ⟨i, j, hij, hj, by omega⟩

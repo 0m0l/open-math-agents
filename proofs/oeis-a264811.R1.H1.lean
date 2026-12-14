@@ -1,14 +1,16 @@
 import OMAReductions.R_oeis_a264811_R1
 import Mathlib
 
+-- Original trajectory certificates: northwind-forge (PR #211041).
+-- Quotient-indexed coverage proof: accorneroluca.
 -- Step oeis-a264811.R1.H1: for 0 < n <= 10000 the trajectory reaches 1 or is eventually periodic.
 
 /-!
 Every trajectory from (n, false) with 1 <= n <= 10000 reaches one of the states (10, true), (7, false),
 (7, true), each of which returns to itself after 6 steps (`cyc10`, `cyc7f`, `cyc7t`). So the sequence is
 eventually periodic with period 6 (`periodic`). `reach f x b` follows the map from (x, b) for at most f steps and
-reports whether one of these states was met (`reach_spec`); the kernel evaluates it for all n in 40 blocks of 250
-(`c0` to `c39`, at most 9053 steps per n).
+reports whether it met one of these states. The kernel checks 40 consecutive blocks of
+250 starting values. The quotient (n-1)/250 identifies the block containing n.
 -/
 
 namespace A264811W
@@ -101,130 +103,15 @@ theorem allR_spec (a n : ℕ) (h : allR a n = true) (r : ℕ) (ha : a ≤ r) (hr
       exact h.1
     · exact ih h.2 (by omega)
 
+/- For each closed block, the kernel checks the same 250 trajectories. -/
 set_option maxHeartbeats 0 in
-def c0 : PLift (allR 1 250 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
-def c1 : PLift (allR 251 250 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
-def c2 : PLift (allR 501 250 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
-def c3 : PLift (allR 751 250 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
-def c4 : PLift (allR 1001 250 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
-def c5 : PLift (allR 1251 250 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
-def c6 : PLift (allR 1501 250 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
-def c7 : PLift (allR 1751 250 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
-def c8 : PLift (allR 2001 250 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
-def c9 : PLift (allR 2251 250 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
-def c10 : PLift (allR 2501 250 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
-def c11 : PLift (allR 2751 250 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
-def c12 : PLift (allR 3001 250 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
-def c13 : PLift (allR 3251 250 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
-def c14 : PLift (allR 3501 250 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
-def c15 : PLift (allR 3751 250 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
-def c16 : PLift (allR 4001 250 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
-def c17 : PLift (allR 4251 250 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
-def c18 : PLift (allR 4501 250 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
-def c19 : PLift (allR 4751 250 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
-def c20 : PLift (allR 5001 250 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
-def c21 : PLift (allR 5251 250 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
-def c22 : PLift (allR 5501 250 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
-def c23 : PLift (allR 5751 250 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
-def c24 : PLift (allR 6001 250 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
-def c25 : PLift (allR 6251 250 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
-def c26 : PLift (allR 6501 250 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
-def c27 : PLift (allR 6751 250 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
-def c28 : PLift (allR 7001 250 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
-def c29 : PLift (allR 7251 250 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
-def c30 : PLift (allR 7501 250 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
-def c31 : PLift (allR 7751 250 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
-def c32 : PLift (allR 8001 250 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
-def c33 : PLift (allR 8251 250 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
-def c34 : PLift (allR 8501 250 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
-def c35 : PLift (allR 8751 250 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
-def c36 : PLift (allR 9001 250 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
-def c37 : PLift (allR 9251 250 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
-def c38 : PLift (allR 9501 250 = true) := ⟨by decide +kernel⟩
-set_option maxHeartbeats 0 in
-def c39 : PLift (allR 9751 250 = true) := ⟨by decide +kernel⟩
+theorem covered (j : ℕ) (hj : j < 40) : allR (250*j + 1) 250 = true := by
+  interval_cases j <;> decide +kernel
 
 theorem all_reach (n : ℕ) (h1 : 1 ≤ n) (h2 : n ≤ 10000) : reach 10000 n false = true := by
-  have h : (1 ≤ n ∧ n < 251) ∨ (251 ≤ n ∧ n < 501) ∨ (501 ≤ n ∧ n < 751) ∨ (751 ≤ n ∧ n < 1001) ∨ (1001 ≤ n ∧ n < 1251) ∨ (1251 ≤ n ∧ n < 1501) ∨ (1501 ≤ n ∧ n < 1751) ∨ (1751 ≤ n ∧ n < 2001) ∨ (2001 ≤ n ∧ n < 2251) ∨ (2251 ≤ n ∧ n < 2501) ∨ (2501 ≤ n ∧ n < 2751) ∨ (2751 ≤ n ∧ n < 3001) ∨ (3001 ≤ n ∧ n < 3251) ∨ (3251 ≤ n ∧ n < 3501) ∨ (3501 ≤ n ∧ n < 3751) ∨ (3751 ≤ n ∧ n < 4001) ∨ (4001 ≤ n ∧ n < 4251) ∨ (4251 ≤ n ∧ n < 4501) ∨ (4501 ≤ n ∧ n < 4751) ∨ (4751 ≤ n ∧ n < 5001) ∨ (5001 ≤ n ∧ n < 5251) ∨ (5251 ≤ n ∧ n < 5501) ∨ (5501 ≤ n ∧ n < 5751) ∨ (5751 ≤ n ∧ n < 6001) ∨ (6001 ≤ n ∧ n < 6251) ∨ (6251 ≤ n ∧ n < 6501) ∨ (6501 ≤ n ∧ n < 6751) ∨ (6751 ≤ n ∧ n < 7001) ∨ (7001 ≤ n ∧ n < 7251) ∨ (7251 ≤ n ∧ n < 7501) ∨ (7501 ≤ n ∧ n < 7751) ∨ (7751 ≤ n ∧ n < 8001) ∨ (8001 ≤ n ∧ n < 8251) ∨ (8251 ≤ n ∧ n < 8501) ∨ (8501 ≤ n ∧ n < 8751) ∨ (8751 ≤ n ∧ n < 9001) ∨ (9001 ≤ n ∧ n < 9251) ∨ (9251 ≤ n ∧ n < 9501) ∨ (9501 ≤ n ∧ n < 9751) ∨ (9751 ≤ n ∧ n < 10001) := by omega
-  rcases h with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h
-  · exact allR_spec 1 250 c0.down n h.1 (by omega)
-  · exact allR_spec 251 250 c1.down n h.1 (by omega)
-  · exact allR_spec 501 250 c2.down n h.1 (by omega)
-  · exact allR_spec 751 250 c3.down n h.1 (by omega)
-  · exact allR_spec 1001 250 c4.down n h.1 (by omega)
-  · exact allR_spec 1251 250 c5.down n h.1 (by omega)
-  · exact allR_spec 1501 250 c6.down n h.1 (by omega)
-  · exact allR_spec 1751 250 c7.down n h.1 (by omega)
-  · exact allR_spec 2001 250 c8.down n h.1 (by omega)
-  · exact allR_spec 2251 250 c9.down n h.1 (by omega)
-  · exact allR_spec 2501 250 c10.down n h.1 (by omega)
-  · exact allR_spec 2751 250 c11.down n h.1 (by omega)
-  · exact allR_spec 3001 250 c12.down n h.1 (by omega)
-  · exact allR_spec 3251 250 c13.down n h.1 (by omega)
-  · exact allR_spec 3501 250 c14.down n h.1 (by omega)
-  · exact allR_spec 3751 250 c15.down n h.1 (by omega)
-  · exact allR_spec 4001 250 c16.down n h.1 (by omega)
-  · exact allR_spec 4251 250 c17.down n h.1 (by omega)
-  · exact allR_spec 4501 250 c18.down n h.1 (by omega)
-  · exact allR_spec 4751 250 c19.down n h.1 (by omega)
-  · exact allR_spec 5001 250 c20.down n h.1 (by omega)
-  · exact allR_spec 5251 250 c21.down n h.1 (by omega)
-  · exact allR_spec 5501 250 c22.down n h.1 (by omega)
-  · exact allR_spec 5751 250 c23.down n h.1 (by omega)
-  · exact allR_spec 6001 250 c24.down n h.1 (by omega)
-  · exact allR_spec 6251 250 c25.down n h.1 (by omega)
-  · exact allR_spec 6501 250 c26.down n h.1 (by omega)
-  · exact allR_spec 6751 250 c27.down n h.1 (by omega)
-  · exact allR_spec 7001 250 c28.down n h.1 (by omega)
-  · exact allR_spec 7251 250 c29.down n h.1 (by omega)
-  · exact allR_spec 7501 250 c30.down n h.1 (by omega)
-  · exact allR_spec 7751 250 c31.down n h.1 (by omega)
-  · exact allR_spec 8001 250 c32.down n h.1 (by omega)
-  · exact allR_spec 8251 250 c33.down n h.1 (by omega)
-  · exact allR_spec 8501 250 c34.down n h.1 (by omega)
-  · exact allR_spec 8751 250 c35.down n h.1 (by omega)
-  · exact allR_spec 9001 250 c36.down n h.1 (by omega)
-  · exact allR_spec 9251 250 c37.down n h.1 (by omega)
-  · exact allR_spec 9501 250 c38.down n h.1 (by omega)
-  · exact allR_spec 9751 250 c39.down n h.1 (by omega)
+  let j := (n-1)/250
+  have hj : j < 40 := by dsimp [j]; omega
+  apply allR_spec (250*j + 1) 250 (covered j hj) n <;> dsimp [j] <;> omega
 
 theorem main : ∀ n : ℕ, 0 < n → n ≤ 10000 → (∃ k : ℕ, 0 < k ∧ term n k = 1) ∨
     ∃ N T : ℕ, 0 < T ∧ ∀ k ≥ N, term n (k + T) = term n k := by

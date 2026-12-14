@@ -5,8 +5,13 @@ main.json and main_files.json (the index of main: its record and the files on ma
 lib/submitstore.ts keeps them, main_state listing the proofs of unknown normLen as unknownLens, main_sync calls logged to
 main_sync.log and their bodies to main_sync.bodies; main_state_error: main_state answers 503; main_drop_answer: the chunk
 of that seq is applied and answered 500, once; main_state_delay: main_state answers after that many seconds; GET /oidc:
-a token endpoint, token_slow "<n> <seconds>": the calls after the first n answered that late), claim.json (the files of the next claim, served once), owed.json (the sweep's files), earliest.json; every request is
-logged to requests.log, reports to reports.log, credit states to credits.log, ledger calls to verdicts.log (JSON lines)."""
+a token endpoint, token_slow "<n> <seconds>": the calls after the first n answered that late), claim.json (the files of
+the next claim, served once), notrecorded (receipt numbers a report answers ok: false for, once), omitrows (receipt
+numbers a report's answer leaves out of its results, not recorded, once), renewslow (seconds the next renewal takes,
+once; this server answers one request at a time), renew503 ("<from> <to>", epoch seconds: renewals then answer 503,
+logged to renew503.log), report_releases (a report drops the receipts it recorded from the claim's held), report503 (the next <n> reports, the
+file's number, empty: 1, answer 503 and record nothing), nonolocal (a claim's noLocal is not echoed: an older site), claim_local.json (the files of the next claim with needsLocalOnly, served once; nolocalonly: an older site, ignored), owed.json (the sweep's files), earliest.json; every request is logged
+to requests.log, reports to reports.log, credit states to credits.log, ledger calls to verdicts.log (JSON lines)."""
 import json, os, sys, time, urllib.parse
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
@@ -57,27 +62,71 @@ class H(BaseHTTPRequestHandler):
         u = urllib.parse.urlparse(self.path)
         n = int(self.headers.get("Content-Length") or 0)
         b = json.loads(self.rfile.read(n) or b"{}")
-        log("requests.log", {"method": "POST", "path": u.path, "action": b.get("action"), "oidc": b.get("oidc"), **({"main": b["main"]} if "main" in b else {})})
+        log("requests.log", {"method": "POST", "path": u.path, "action": b.get("action"), "claim": b.get("claim"), "oidc": b.get("oidc"), "n": b.get("n"),
+                                 "results": len(b["results"]) if isinstance(b.get("results"), list) else None, "t": time.time(), "noLocal": b.get("noLocal"), "needsLocalOnly": b.get("needsLocalOnly"),
+                                 **({"main": b["main"]} if "main" in b else {})})
         if b.get("oidc") != "test-oidc": return self.send(401, {"error": "unauthorized"})
         if u.path == "/api/verdict":
-            log("verdicts.log", {"receipt": b.get("receipt"), "mergeSha": b.get("mergeSha"), "status": b.get("status")})
+            log("verdicts.log", {"receipt": b.get("receipt"), "mergeSha": b.get("mergeSha"), "status": b.get("status"), "mergedAt": b.get("mergedAt")})
             err = read("verdict_error", "").strip()   # the ledger's refusal, e.g. unknown_problem (409)
             if err: return self.send(409, {"error": err})
             return self.send(200, {"ok": True})
         if u.path != "/api/queue": return self.send(404, {"error": "mock: unknown path"})
         a = b.get("action")
         if a == "claim":
-            files = json.loads(read("claim.json", "[]"))
-            if os.path.exists(os.path.join(D, "claim.json")): os.rename(os.path.join(D, "claim.json"), os.path.join(D, "claim.served"))
+            if os.path.exists(os.path.join(D, "paused")): return self.send(200, {"live": False, "files": []})   # (the site's submitLive off)
+            # (needsLocalOnly: only claim_local.json, the files marked needsLocal, served once; echoed unless
+            # "nolocalonly" exists: an older site, which serves claim.json as any claim)
+            # (the same claim id again, as the site's sub_claim_ids: only what it still holds, as first served)
+            if b.get("claim") and read("claimid", "").strip() == b.get("claim"):
+                held = [] if os.path.exists(os.path.join(D, "lapsed")) else json.loads(read("held.json", "[]"))
+                files = [x for x in json.loads(read("claimfiles.json", "[]")) if x["seq"] in held]
+                return self.send(200, {"live": True, "claim": b.get("claim"), "files": files})
+            lo = b.get("needsLocalOnly") is True and not os.path.exists(os.path.join(D, "nolocalonly"))
+            src = "claim_local.json" if lo else "claim.json"
+            files = json.loads(read(src, "[]"))
+            if os.path.exists(os.path.join(D, src)): os.rename(os.path.join(D, src), os.path.join(D, src.replace(".json", ".served")))
             if files:
                 with open(os.path.join(D, "held.json"), "w") as f: json.dump([x["seq"] for x in files], f)
-            return self.send(200, {"live": True, "claim": b.get("claim"), "files": files})
+                with open(os.path.join(D, "claimfiles.json"), "w") as f: json.dump(files, f)
+                with open(os.path.join(D, "claimid"), "w") as f: f.write(str(b.get("claim") or ""))
+            # (noLocal: echoed, as the site does, unless "nonolocal" exists: an older site that ignores it)
+            nl = {"noLocal": True} if b.get("noLocal") is True and not os.path.exists(os.path.join(D, "nonolocal")) else {}
+            if lo: nl["needsLocalOnly"] = True
+            return self.send(200, {"live": True, "claim": b.get("claim"), "files": files, **nl})
         if a == "renew":   # "lapsed" in the state directory: the claim holds nothing any more
+            slow = read("renewslow", "").strip()   # renewslow: seconds the next renewal takes (once)
+            if slow:
+                os.remove(os.path.join(D, "renewslow")); time.sleep(float(slow))
+            w = read("renew503", "").split()   # renew503 "<from> <to>" (epoch seconds): the renewals in that window answer 503
+            if len(w) == 2 and float(w[0]) <= time.time() < float(w[1]):
+                log("renew503.log", {"t": time.time()}); return self.send(503, {"error": "unavailable"})
             held = [] if os.path.exists(os.path.join(D, "lapsed")) else json.loads(read("held.json", "[]"))
+            # (detail: as the site's heldDetail; "nodetail": an older site without it)
+            if b.get("detail") is True and not os.path.exists(os.path.join(D, "nodetail")):
+                cid = read("claimid", "").strip()
+                det = [{"seq": x["seq"], "path": x["path"], "gitBlob": x["gitBlob"], "needsLocal": x.get("needsLocal") is True,
+                        "claims": sorted(set(x.get("claims", []) + ([cid] if cid else [])))}
+                       for x in json.loads(read("claimfiles.json", "[]")) if x["seq"] in held]
+                return self.send(200, {"ok": True, "held": held, "detail": det})
             return self.send(200, {"ok": True, "held": held})
-        if a == "report":
-            for r in b.get("results", []): log("reports.log", dict(r, claim=b.get("claim")))
-            return self.send(200, {"ok": True, "results": [{"seq": r["seq"], "ok": True} for r in b.get("results", [])]})
+        if a == "report":   # notrecorded (optional): receipt numbers answered ok: false, once (the file is then removed)
+            if os.path.exists(os.path.join(D, "report503")):   # (report503: the next <n> reports lost (empty: 1), answered 503, nothing recorded)
+                k = read("report503", "").strip(); k = int(k) if k.isdigit() else 1
+                if k <= 1: os.remove(os.path.join(D, "report503"))
+                else: open(os.path.join(D, "report503"), "w").write(str(k - 1))
+                return self.send(503, {"error": "mock: report lost"})
+            bad = read("notrecorded", "").split()
+            if bad: os.remove(os.path.join(D, "notrecorded"))
+            omit = read("omitrows", "").split()
+            if omit: os.remove(os.path.join(D, "omitrows"))
+            for r in b.get("results", []):
+                if str(r["seq"]) not in bad + omit: log("reports.log", dict(r, claim=b.get("claim")))
+            if os.path.exists(os.path.join(D, "report_releases")):   # (the claim no longer holds a receipt it reported)
+                done = {r["seq"] for r in b.get("results", []) if str(r["seq"]) not in bad + omit}
+                held = [x for x in json.loads(read("held.json", "[]")) if x not in done]
+                with open(os.path.join(D, "held.json"), "w") as f: json.dump(held, f)
+            return self.send(200, {"ok": True, "results": [{"seq": r["seq"], "ok": str(r["seq"]) not in bad} for r in b.get("results", []) if str(r["seq"]) not in omit]})
         if a == "credit":
             for r in b.get("results", []): log("credits.log", r)
             return self.send(200, {"ok": True, "updated": len(b.get("results", []))})
@@ -147,4 +196,10 @@ class H(BaseHTTPRequestHandler):
 
 # (MOCK_THREADS=1: requests answered at once, each in its own thread: a slow answer does not hold the next one)
 from http.server import ThreadingHTTPServer
-(ThreadingHTTPServer if os.environ.get("MOCK_THREADS") == "1" else HTTPServer)(("127.0.0.1", int(sys.argv[1])), H).serve_forever()
+# (port 0: a free port of the system's choosing, written to the file MOCK_PORT_FILE names once it is bound)
+srv = (ThreadingHTTPServer if os.environ.get("MOCK_THREADS") == "1" else HTTPServer)(("127.0.0.1", int(sys.argv[1])), H)
+if os.environ.get("MOCK_PORT_FILE"):
+    with open(os.environ["MOCK_PORT_FILE"] + ".tmp", "w") as f:
+        f.write(str(srv.server_address[1]))
+    os.replace(os.environ["MOCK_PORT_FILE"] + ".tmp", os.environ["MOCK_PORT_FILE"])
+srv.serve_forever()

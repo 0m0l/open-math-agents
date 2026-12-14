@@ -9,137 +9,89 @@ Finite range `p ≤ 100000`. The kernel checks, in 26 chunks of 4000, that `p ^ 
 -/
 
 namespace OMAa287217H1
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 100000 in
+section
 
 def okw (p : ℕ) : Bool :=
   decide (p < 2) || (2 ^ (p - 1) - 1) % (p ^ 2) != 0 || p == 1093 || p == 3511
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem c0 : (List.range' 0 4000).all okw = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem c1 : (List.range' 4000 4000).all okw = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem c2 : (List.range' 8000 4000).all okw = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem c3 : (List.range' 12000 4000).all okw = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem c4 : (List.range' 16000 4000).all okw = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem c5 : (List.range' 20000 4000).all okw = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem c6 : (List.range' 24000 4000).all okw = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem c7 : (List.range' 28000 4000).all okw = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem c8 : (List.range' 32000 4000).all okw = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem c9 : (List.range' 36000 4000).all okw = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem c10 : (List.range' 40000 4000).all okw = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem c11 : (List.range' 44000 4000).all okw = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem c12 : (List.range' 48000 4000).all okw = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem c13 : (List.range' 52000 4000).all okw = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem c14 : (List.range' 56000 4000).all okw = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem c15 : (List.range' 60000 4000).all okw = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem c16 : (List.range' 64000 4000).all okw = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem c17 : (List.range' 68000 4000).all okw = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem c18 : (List.range' 72000 4000).all okw = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem c19 : (List.range' 76000 4000).all okw = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem c20 : (List.range' 80000 4000).all okw = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem c21 : (List.range' 84000 4000).all okw = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem c22 : (List.range' 88000 4000).all okw = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem c23 : (List.range' 92000 4000).all okw = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem c24 : (List.range' 96000 4000).all okw = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem c25 : (List.range' 100000 4000).all okw = true := by
   decide +kernel
 
@@ -151,6 +103,9 @@ lemma chunks : ∀ i < 26, (List.range' (4000 * i) 4000).all okw = true := by
 lemma all_okw (p : ℕ) (hp : p ≤ 100000) : okw p = true := by
   have h := chunks (p / 4000) (by omega)
   exact List.all_eq_true.mp h p (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
+
+end
+end
 
 end OMAa287217H1
 

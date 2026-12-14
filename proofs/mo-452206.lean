@@ -1,172 +1,152 @@
 import OMAStatements.S_mo_452206
+import Mathlib
 
-namespace OMA.P_mo_452206
+-- Credit: @Oceanswave
 
-open scoped BigOperators
+/-!
+# Proof of `mo-452206`: Partition sensitivity and two-index generating-polynomial recurrence
 
-private lemma generalCoeff_strict {n : ℕ} (p : Nat.Partition n)
-    (f : (Σ m : ℕ, Nat.Partition m) → ℕ) :
-    ∃ g : (Σ m : ℕ, Nat.Partition m) → ℕ,
-      (∀ q, q ≠ ⟨n, p⟩ → g q = f q) ∧
-      OMA.S_mo_452206.generalCoeff f n < OMA.S_mo_452206.generalCoeff g n := by
-  classical
-  let g : (Σ m : ℕ, Nat.Partition m) → ℕ :=
-    fun q => if q = ⟨n, p⟩ then f q + 1 else f q
-  refine ⟨g, fun q hq => if_neg hq, ?_⟩
-  simp only [OMA.S_mo_452206.generalCoeff]
-  refine Finset.sum_lt_sum ?_ ?_
-  · intro q _
-    by_cases hq : q = p
-    · subst hq
-      simp only [g, ↓reduceIte]
-      exact Nat.mul_le_mul_right _ (Nat.le_succ _)
-    · have hne : (⟨n, q⟩ : Σ m : ℕ, Nat.Partition m) ≠ ⟨n, p⟩ := fun h =>
-        hq (eq_of_heq (Sigma.ext_iff.mp h).2)
-      simp only [g, hne, ↓reduceIte, le_rfl]
-  · refine ⟨p, Finset.mem_univ p, ?_⟩
-    simp only [g, ↓reduceIte]
-    have hw : 0 < (p.parts.map Nat.factorial).prod := by
-      refine Multiset.prod_pos fun a ha => ?_
-      rcases Multiset.mem_map.mp ha with ⟨k, _, rfl⟩
-      exact Nat.factorial_pos k
-    rw [Nat.add_one_mul]
-    exact Nat.lt_add_of_pos_right hw
+1. **Sensitivity of `generalCoeff`:** Increasing `f` by `1` solely at `⟨n, p⟩` leaves all other
+   summands unchanged and strictly increases the `p`-summand because the product of factorials of
+   the parts of `p` is positive.
+2. **Boundary values of `bounded`:** For `L = 0` or `M = 0`, the filtered domain of antitone
+   vectors is a singleton (the empty map or the zero vector), yielding `Polynomial.monomial 0 1 = 1`.
+3. **Two-index recurrence:** Splitting antitone vectors `u : Fin (L + 1) → Fin (M + 2)` according
+   to whether `(u 0).val < M + 1` or `(u 0).val = M + 1` establishes explicit bijections with
+   antitone vectors `Fin (L + 1) → Fin (M + 1)` (via `Fin.castSucc`) and `Fin L → Fin (M + 2)`
+   (via `Fin.cons (Fin.last (M + 1))`), yielding the recurrence directly via
+   `Polynomial.monomial_mul_monomial`.
+-/
 
-private lemma bounded_zero_left {R : Type*} [CommSemiring R] (a : ℕ → ℕ → R) (M : ℕ) :
-    OMA.S_mo_452206.bounded a 0 M = 1 := by
-  unfold OMA.S_mo_452206.bounded
-  have hfilt : (Finset.univ : Finset (Fin 0 → Fin (M + 1))).filter Antitone =
-      {fun i => i.elim0} := by
-    ext u
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
-    constructor
-    · intro _
-      ext i
-      exact i.elim0
-    · rintro rfl i _ _
-      exact i.elim0
-  rw [hfilt, Finset.sum_singleton]
-  simp [Polynomial.monomial_zero_left]
+open OMA.S_mo_452206
 
-private lemma bounded_zero_right {R : Type*} [CommSemiring R] (a : ℕ → ℕ → R) (L : ℕ) :
-    OMA.S_mo_452206.bounded a L 0 = 1 := by
-  unfold OMA.S_mo_452206.bounded
-  have hfilt : (Finset.univ : Finset (Fin L → Fin 1)).filter Antitone = {fun _ => 0} := by
-    ext u
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
-    constructor
-    · intro _
-      ext i
-      exact Nat.lt_one_iff.mp (u i).isLt
-    · rintro rfl _ _ _
-      exact le_rfl
-  rw [hfilt, Finset.sum_singleton]
-  simp [OMA.S_mo_452206.partWeight, Polynomial.monomial_zero_left]
-
-private lemma bounded_succ_succ {R : Type*} [CommSemiring R] (a : ℕ → ℕ → R) (L M : ℕ) :
-    OMA.S_mo_452206.bounded a (L + 1) (M + 1) =
-      OMA.S_mo_452206.bounded a (L + 1) M +
-        Polynomial.monomial (M + 1) (OMA.S_mo_452206.partWeight a 0 (M + 1)) *
-          OMA.S_mo_452206.bounded (fun i v => a (i + 1) v) L (M + 1) := by
-  classical
-  unfold OMA.S_mo_452206.bounded
-  let S : Finset (Fin (L + 1) → Fin (M + 2)) :=
-    (Finset.univ : Finset (Fin (L + 1) → Fin (M + 2))).filter Antitone
-  rw [← Finset.sum_filter_add_sum_filter_not S (fun u => (u 0).val < M + 1)]
-  congr 1
-  · let T₁ : Finset (Fin (L + 1) → Fin (M + 1)) :=
-      (Finset.univ : Finset (Fin (L + 1) → Fin (M + 1))).filter Antitone
-    let embed₁ : (Fin (L + 1) → Fin (M + 1)) → (Fin (L + 1) → Fin (M + 2)) :=
-      fun v i => (v i).castSucc
-    have hS₁ : S.filter (fun u => (u 0).val < M + 1) = T₁.image embed₁ := by
-      ext u
-      simp only [S, T₁, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
-      constructor
-      · rintro ⟨hu_anti, hu0⟩
-        refine ⟨fun i => ⟨(u i).val, ?_⟩, ?_, ?_⟩
-        · have hle : (u i).val ≤ (u 0).val := hu_anti (Fin.zero_le i)
-          omega
-        · intro i j hij
-          exact hu_anti hij
-        · ext i
-          rfl
-      · rintro ⟨v, hv_anti, rfl⟩
-        refine ⟨fun i j hij => ?_, ?_⟩
-        · exact hv_anti hij
-        · exact (v 0).isLt
-    rw [hS₁, Finset.sum_image]
-    · refine Finset.sum_congr rfl fun v _ => ?_
-      rfl
-    · intro v₁ _ v₂ _ h
-      ext i
-      simpa [embed₁] using congrArg Fin.val (congrFun h i)
-  · let T₂ : Finset (Fin L → Fin (M + 2)) :=
-      (Finset.univ : Finset (Fin L → Fin (M + 2))).filter Antitone
-    let embed₂ : (Fin L → Fin (M + 2)) → (Fin (L + 1) → Fin (M + 2)) :=
-      fun v => Fin.cases (Fin.last (M + 1)) v
-    have hS₂ : S.filter (fun u => ¬ (u 0).val < M + 1) = T₂.image embed₂ := by
-      ext u
-      simp only [S, T₂, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
-      constructor
-      · rintro ⟨hu_anti, hu0⟩
-        have hu0_eq : u 0 = Fin.last (M + 1) := by
-          ext
-          rw [Fin.val_last]
-          have hlt := (u 0).isLt
-          omega
-        refine ⟨fun i => u i.succ, fun i j hij => hu_anti (Fin.succ_le_succ_iff.mpr hij), ?_⟩
-        ext i
-        induction i using Fin.cases with
-        | zero => simp [embed₂, hu0_eq]
-        | succ j => rfl
-      · rintro ⟨v, hv_anti, rfl⟩
-        refine ⟨fun i j hij => ?_, ?_⟩
-        · induction i using Fin.cases with
-          | zero =>
-            induction j using Fin.cases with
-            | zero => exact le_rfl
-            | succ j =>
-              simp only [embed₂, Fin.cases_zero, Fin.cases_succ]
-              exact Fin.le_last (v j)
-          | succ i =>
-            induction j using Fin.cases with
-            | zero =>
-              exfalso
-              have := Fin.succ_pos i
-              exact not_lt_of_ge hij this
-            | succ j =>
-              simp only [embed₂, Fin.cases_succ]
-              exact hv_anti (Fin.succ_le_succ_iff.mp hij)
-        · simp [embed₂, Fin.val_last]
-    rw [hS₂, Finset.sum_image, Finset.mul_sum]
-    · refine Finset.sum_congr rfl fun v _ => ?_
-      have hexp : (∑ i : Fin (L + 1), (embed₂ v i).val) = (M + 1) + ∑ i : Fin L, (v i).val := by
-        rw [Fin.sum_univ_succ]
-        simp [embed₂, Fin.val_last]
-      have hcoef : (∏ i : Fin (L + 1), OMA.S_mo_452206.partWeight a i.val (embed₂ v i).val) =
-          OMA.S_mo_452206.partWeight a 0 (M + 1) *
-            ∏ i : Fin L, OMA.S_mo_452206.partWeight (fun j w => a (j + 1) w) i.val (v i).val := by
-        rw [Fin.prod_univ_succ]
-        simp only [embed₂, Fin.cases_zero, Fin.cases_succ, Fin.val_zero, Fin.val_last,
-          Fin.val_succ]
-        rfl
-      rw [hexp, hcoef, Polynomial.monomial_mul_monomial]
-    · intro v₁ _ v₂ _ h
-      ext i
-      have hi := congrFun h i.succ
-      simp only [embed₂, Fin.cases_succ] at hi
-      exact congrArg Fin.val hi
-
-end OMA.P_mo_452206
-
-/-- Proof of both parts of MathOverflow 452206: every partition contributes nontrivially
-to `generalCoeff`, and the bounded conjugate-partition generating polynomial satisfies the
-stated two-index recurrence. -/
 theorem OMA.solution : type_of% @OMA.S_mo_452206.main := by
-  constructor
+  refine ⟨?_, ?_⟩
   · intro n _ p f
-    exact OMA.P_mo_452206.generalCoeff_strict p f
+    let g : (Σ m : ℕ, Nat.Partition m) → ℕ :=
+      Function.update f ⟨n, p⟩ (f ⟨n, p⟩ + 1)
+    refine ⟨g, fun q hq => Function.update_of_ne hq _ f, ?_⟩
+    unfold generalCoeff
+    refine Finset.sum_lt_sum ?_ ⟨p, Finset.mem_univ p, ?_⟩
+    · intro q _
+      by_cases hqp : q = p
+      · subst hqp
+        simp only [g, Function.update_self]
+        exact Nat.mul_le_mul_right _ (Nat.le_succ _)
+      · have hne : (⟨n, q⟩ : Σ m : ℕ, Nat.Partition m) ≠ ⟨n, p⟩ := by
+          intro h
+          apply hqp
+          cases h
+          rfl
+        simp only [g, Function.update_of_ne hne]
+        exact le_rfl
+    · simp only [g, Function.update_self]
+      have hpos : 0 < (p.parts.map Nat.factorial).prod :=
+        Multiset.prod_pos fun x hx => by
+          rcases Multiset.mem_map.mp hx with ⟨k, _, rfl⟩
+          exact Nat.factorial_pos k
+      exact Nat.mul_lt_mul_of_pos_right (Nat.lt_succ_self _) hpos
   · intro R _ a
-    exact ⟨OMA.P_mo_452206.bounded_zero_left a,
-      OMA.P_mo_452206.bounded_zero_right a,
-      OMA.P_mo_452206.bounded_succ_succ a⟩
+    refine ⟨?_, ?_, ?_⟩
+    · intro M
+      unfold bounded
+      rw [Finset.sum_eq_single (Fin.elim0 : Fin 0 → Fin (M + 1))]
+      · simp
+      · intro u _ hu
+        exact False.elim (hu (funext fun i => i.elim0))
+      · intro h
+        exact False.elim (h (Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun i => i.elim0⟩))
+    · intro L
+      unfold bounded
+      rw [Finset.sum_eq_single (fun _ : Fin L => (0 : Fin 1))]
+      · simp [partWeight]
+      · intro u _ hu
+        exact False.elim (hu (funext fun i => Fin.eq_zero (u i)))
+      · intro h
+        exact False.elim (h (Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun _ _ _ => le_rfl⟩))
+    · intro L M
+      let S : Finset (Fin (L + 1) → Fin (M + 2)) :=
+        (Finset.univ : Finset (Fin (L + 1) → Fin (M + 2))).filter Antitone
+      have hsplit : bounded a (L + 1) (M + 1) =
+          (∑ u ∈ S.filter (fun u => (u 0).val < M + 1),
+            Polynomial.monomial (∑ i, (u i).val) (∏ i, partWeight a i.val (u i).val)) +
+          (∑ u ∈ S.filter (fun u => ¬ (u 0).val < M + 1),
+            Polynomial.monomial (∑ i, (u i).val) (∏ i, partWeight a i.val (u i).val)) := by
+        unfold bounded
+        exact (Finset.sum_filter_add_sum_filter_not S (fun u => (u 0).val < M + 1)
+          (fun u => Polynomial.monomial (∑ i, (u i).val) (∏ i, partWeight a i.val (u i).val))).symm
+      rw [hsplit]
+      congr 1
+      · symm
+        unfold bounded
+        refine Finset.sum_nbij (fun v k => (v k).castSucc) ?_ ?_ ?_ ?_
+        · intro v hv
+          have hant : Antitone v := (Finset.mem_filter.mp hv).2
+          refine Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, ?_⟩
+          · intro i j hij
+            exact Fin.castSucc_le_castSucc_iff.mpr (hant hij)
+          · exact (v 0).isLt
+        · intro v₁ _ v₂ _ heq
+          funext k
+          have hk := congr_arg Fin.val (congr_fun heq k)
+          exact Fin.ext hk
+        · intro u hu
+          rcases Finset.mem_filter.mp (Finset.mem_coe.mp hu) with ⟨huS, hlt⟩
+          have hant : Antitone u := (Finset.mem_filter.mp huS).2
+          let v : Fin (L + 1) → Fin (M + 1) :=
+            fun k => ⟨(u k).val, lt_of_le_of_lt (hant (Fin.zero_le k)) hlt⟩
+          refine ⟨v, ?_, ?_⟩
+          · exact Finset.mem_coe.mpr (Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun i j hij => hant hij⟩)
+          · funext k
+            exact Fin.ext rfl
+        · intro v _
+          rfl
+      · symm
+        unfold bounded
+        rw [Finset.mul_sum]
+        refine Finset.sum_nbij (fun v => Fin.cons (Fin.last (M + 1)) v) ?_ ?_ ?_ ?_
+        · intro v hv
+          have hant : Antitone v := (Finset.mem_filter.mp hv).2
+          refine Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, ?_⟩
+          · intro i j hij
+            induction i using Fin.cases with
+            | zero =>
+              rw [Fin.cons_zero]
+              exact Fin.le_last _
+            | succ i' =>
+              induction j using Fin.cases with
+              | zero =>
+                exfalso
+                have := Fin.le_iff_val_le_val.mp hij
+                simp at this
+              | succ j' =>
+                rw [Fin.cons_succ, Fin.cons_succ]
+                exact hant (Fin.succ_le_succ_iff.mp hij)
+          · simp
+        · intro v₁ _ v₂ _ heq
+          funext k
+          have hk := congr_fun heq k.succ
+          simpa only [Fin.cons_succ] using hk
+        · intro u hu
+          rcases Finset.mem_filter.mp (Finset.mem_coe.mp hu) with ⟨huS, hnotlt⟩
+          have hant : Antitone u := (Finset.mem_filter.mp huS).2
+          have hu0_val : (u 0).val = M + 1 := by
+            have hlt2 := (u 0).isLt
+            omega
+          have hu0 : u 0 = Fin.last (M + 1) := Fin.ext hu0_val
+          let v : Fin L → Fin (M + 2) := fun k => u k.succ
+          refine ⟨v, ?_, ?_⟩
+          · exact Finset.mem_coe.mpr (Finset.mem_filter.mpr
+              ⟨Finset.mem_univ _, fun i j hij => hant (Fin.succ_le_succ_iff.mpr hij)⟩)
+          · funext k
+            refine Fin.cases ?_ (fun _ => rfl) k
+            dsimp only
+            rw [Fin.cons_zero, hu0]
+        · intro v _
+          rw [Polynomial.monomial_mul_monomial]
+          congr 1
+          · rw [Fin.sum_univ_succ]
+            simp only [Fin.cons_zero, Fin.cons_succ, Fin.val_last]
+          · rw [Fin.prod_univ_succ]
+            simp only [Fin.cons_zero, Fin.cons_succ, Fin.val_zero, Fin.val_succ, Fin.val_last,
+              partWeight]

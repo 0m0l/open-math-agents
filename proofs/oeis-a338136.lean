@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a338136
-
 open OMA.S_oeis_a338136
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a338136.main) := by
@@ -13,5 +12,4 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a338136.main) := by
     change 2 ≤ (23 : ℕ) ∧ ∃ j : ℕ, 2 ≤ j ∧ 7702 ^ j < 7703 ^ 23 ∧
       1 < 7703 ^ 23 % 7702 ^ j ∧ IsPerfPow (7703 ^ 23 % 7702 ^ j)
     refine ⟨by decide, 2, by decide, by decide, by decide, 3, 11, by decide, by decide⟩
-  rw [h.2 7702 hp (by decide) (by decide)] at hle
-  exact (by decide : ¬ (7702 - 2 : ℕ) ≤ 23) hle
+  grind

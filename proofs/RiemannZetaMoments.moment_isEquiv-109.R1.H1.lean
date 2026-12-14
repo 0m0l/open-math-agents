@@ -103,34 +103,17 @@ lemma critical_ne_one (t : ℝ) : critical t ≠ 1 := by
   have := congrArg Complex.re h
   norm_num at this
 
-lemma critical_ne_neg_nat (t : ℝ) (n : ℕ) : critical t ≠ -(n : ℂ) := by
-  intro h
-  have := congrArg Complex.re h
-  simp only [critical_re, neg_re, natCast_re] at this
-  have hn : 0 ≤ (n : ℝ) := Nat.cast_nonneg n
-  linarith
-
 @[simp] lemma conj_critical (t : ℝ) : conj (critical t) = critical (-t) := by
   apply Complex.ext <;> simp [critical]
 
 lemma one_sub_critical (t : ℝ) : 1 - critical t = conj (critical t) := by
   apply Complex.ext <;> simp [critical] <;> ring
 
-lemma critical_add_conj (t : ℝ) : critical t + conj (critical t) = 1 := by
-  rw [← one_sub_critical]
-  ring
-
 lemma continuous_critical : Continuous critical := by
   exact continuous_const.add (continuous_const.mul Complex.continuous_ofReal)
 
 lemma gamma_critical_ne_zero (t : ℝ) : Gammaℝ (critical t) ≠ 0 :=
   Gammaℝ_ne_zero_of_re_pos (critical_re_pos t)
-
-lemma gamma_critical_conj_ne_zero (t : ℝ) : conj (Gammaℝ (critical t)) ≠ 0 := by
-  simpa using (map_ne_zero (starRingEnd ℂ)).mpr (gamma_critical_ne_zero t)
-
-lemma gammaRatio_ne_zero (t : ℝ) : gammaRatio t ≠ 0 := by
-  exact div_ne_zero (gamma_critical_conj_ne_zero t) (gamma_critical_ne_zero t)
 
 @[simp] lemma norm_gammaRatio (t : ℝ) : ‖gammaRatio t‖ = 1 := by
   rw [gammaRatio, norm_div, norm_conj, div_self]
@@ -147,15 +130,6 @@ lemma norm_gammaRatio_pow_mul_conj (t : ℝ) (n : ℕ) (z : ℂ) :
     ‖gammaRatio t ^ n * conj z‖ = ‖z‖ := by
   rw [norm_gammaRatio_pow_mul, norm_conj]
 
-lemma conj_gammaRatio (t : ℝ) : conj (gammaRatio t) = (gammaRatio t)⁻¹ := by
-  simp [gammaRatio, inv_div]
-
-lemma gammaRatio_mul_conj (t : ℝ) : gammaRatio t * conj (gammaRatio t) = 1 := by
-  rw [conj_gammaRatio, mul_inv_cancel₀ (gammaRatio_ne_zero t)]
-
-lemma conj_mul_gammaRatio (t : ℝ) : conj (gammaRatio t) * gammaRatio t = 1 := by
-  rw [mul_comm, gammaRatio_mul_conj]
-
 lemma differentiableAt_GammaReal_of_re_pos {s : ℂ} (hs : 0 < s.re) :
     DifferentiableAt ℂ Gammaℝ s := by
   have h := (differentiable_Gammaℝ_inv s).inv
@@ -169,18 +143,6 @@ lemma differentiableAt_GammaReal_of_re_pos {s : ℂ} (hs : 0 < s.re) :
 lemma continuousAt_GammaReal_of_re_pos {s : ℂ} (hs : 0 < s.re) :
     ContinuousAt Gammaℝ s :=
   (differentiableAt_GammaReal_of_re_pos hs).continuousAt
-
-lemma continuous_gamma_critical : Continuous (fun t : ℝ => Gammaℝ (critical t)) := by
-  refine continuous_iff_continuousAt.mpr fun t => ?_
-  exact (continuousAt_GammaReal_of_re_pos (critical_re_pos t)).comp
-    continuous_critical.continuousAt
-
-lemma continuous_gammaRatio : Continuous gammaRatio := by
-  exact (Complex.continuous_conj.comp continuous_gamma_critical).div
-    continuous_gamma_critical gamma_critical_ne_zero
-
-lemma continuous_gammaRatio_pow (n : ℕ) : Continuous (fun t : ℝ => gammaRatio t ^ n) :=
-  continuous_gammaRatio.pow n
 
 lemma continuous_zeta_critical : Continuous (fun t : ℝ => riemannZeta (critical t)) := by
   refine continuous_iff_continuousAt.mpr fun t => ?_
@@ -202,20 +164,6 @@ lemma GammaReal_conj (s : ℂ) : Gammaℝ (conj s) = conj (Gammaℝ s) := by
   rw [Gammaℝ_def, Gammaℝ_def, hexp, hdiv, Complex.cpow_conj _ _ harg,
     Complex.Gamma_conj, map_mul, Complex.conj_ofReal]
 
-lemma gamma_critical_neg (t : ℝ) : Gammaℝ (critical (-t)) = conj (Gammaℝ (critical t)) := by
-  rw [← conj_critical, GammaReal_conj]
-
-lemma gammaRatio_neg (t : ℝ) : gammaRatio (-t) = conj (gammaRatio t) := by
-  simp only [gammaRatio, gamma_critical_neg, map_div₀, conj_conj]
-
-lemma gammaRatio_eq_reflected (t : ℝ) :
-    gammaRatio t = Gammaℝ (1 - critical t) / Gammaℝ (critical t) := by
-  rw [gammaRatio, one_sub_critical, GammaReal_conj]
-
-lemma gammaRatio_mul_GammaReal (t : ℝ) :
-    gammaRatio t * Gammaℝ (critical t) = conj (Gammaℝ (critical t)) := by
-  exact div_mul_cancel₀ _ (gamma_critical_ne_zero t)
-
 @[simp] lemma half_critical_re (t : ℝ) : (critical t / 2).re = 1 / 4 := by
   rw [Complex.div_ofNat_re, critical_re]
   norm_num
@@ -223,51 +171,6 @@ lemma gammaRatio_mul_GammaReal (t : ℝ) :
 lemma half_critical_re_pos (t : ℝ) : 0 < (critical t / 2).re := by
   rw [half_critical_re]
   norm_num
-
-lemma Gamma_half_critical_ne_zero (t : ℝ) : Gamma (critical t / 2) ≠ 0 :=
-  Complex.Gamma_ne_zero_of_re_pos (half_critical_re_pos t)
-
-lemma pi_power_conjugate_quotient (t : ℝ) :
-    conj ((π : ℂ) ^ (-critical t / 2)) / (π : ℂ) ^ (-critical t / 2) =
-      (π : ℂ) ^ (I * t) := by
-  have harg : ((π : ℝ) : ℂ).arg ≠ π := by
-    rw [Complex.arg_ofReal_of_nonneg Real.pi_pos.le]
-    exact Real.pi_ne_zero.symm
-  have hc : conj ((π : ℂ) ^ (-critical t / 2)) =
-      (π : ℂ) ^ conj (-critical t / 2) := by
-    simpa only [Complex.conj_ofReal] using
-      (Complex.cpow_conj (π : ℂ) (-critical t / 2) harg).symm
-  rw [hc, ← Complex.cpow_sub _ _ (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero)]
-  congr 1
-  rw [map_div₀, map_neg, Complex.conj_ofNat, conj_critical]
-  simp only [critical, ofReal_neg]
-  ring
-
-lemma gammaRatio_factor (t : ℝ) :
-    gammaRatio t = (π : ℂ) ^ (I * t) *
-      (conj (Gamma (critical t / 2)) / Gamma (critical t / 2)) := by
-  unfold gammaRatio
-  rw [Gammaℝ_def, map_mul]
-  calc
-    _ = (conj ((π : ℂ) ^ (-critical t / 2)) / (π : ℂ) ^ (-critical t / 2)) *
-        (conj (Gamma (critical t / 2)) / Gamma (critical t / 2)) := by
-      rw [div_mul_div_comm]
-    _ = _ := by rw [pi_power_conjugate_quotient]
-
-lemma GammaSeq_conjugate_quotient_tendsto (t : ℝ) :
-    Tendsto (fun N : ℕ => conj (GammaSeq (critical t / 2) N) /
-        GammaSeq (critical t / 2) N) atTop
-      (𝓝 (conj (Gamma (critical t / 2)) / Gamma (critical t / 2))) := by
-  have h := GammaSeq_tendsto_Gamma (critical t / 2)
-  exact ((Complex.continuous_conj.tendsto _).comp h).div h
-    (Gamma_half_critical_ne_zero t)
-
-lemma gammaRatio_euler_limit (t : ℝ) :
-    Tendsto (fun N : ℕ => (π : ℂ) ^ (I * t) *
-        (conj (GammaSeq (critical t / 2) N) / GammaSeq (critical t / 2) N))
-      atTop (𝓝 (gammaRatio t)) := by
-  rw [gammaRatio_factor]
-  exact tendsto_const_nhds.mul (GammaSeq_conjugate_quotient_tendsto t)
 
 end P90
 
@@ -359,11 +262,6 @@ lemma norm_inverse_Gamma_half_critical_le (t : ℝ) :
     (show (critical t / 2).re < 1 by rw [half_critical_re]; norm_num)
   simpa only [half_critical_re, half_critical_im, abs_div, abs_of_pos (by norm_num : (0 : ℝ) < 2),
     show (1 : ℝ) - 1 / 4 = 3 / 4 by norm_num, mul_div_assoc] using h
-
-lemma norm_inverse_Gamma_half_critical_le_of_nonneg (t : ℝ) (ht : 0 ≤ t) :
-    ‖(Complex.Gamma (critical t / 2))⁻¹‖ ≤
-      (Real.Gamma (3 / 4) / π) * Real.exp (π * t / 2) := by
-  simpa only [abs_of_nonneg ht] using norm_inverse_Gamma_half_critical_le t
 
 lemma norm_GammaReal_le {s : ℂ} (hs : 0 < s.re) :
     ‖Gammaℝ s‖ ≤ π ^ (-s.re / 2) * Real.Gamma (s.re / 2) := by
@@ -598,97 +496,6 @@ lemma sum_card_divisors_Ioc_le_log (N H : ℕ) :
   exact add_le_add
     (mul_le_mul_of_nonneg_left (harmonic_le_one_add_log _) hH) le_rfl
 
-/-- The same interval estimate with any pointwise bounded weight. The weight itself
-need not be nonnegative; only its common upper bound is used. -/
-lemma sum_card_divisors_mul_le_log (N H : ℕ) (w : ℕ → ℝ) (B : ℝ)
-    (hB : 0 ≤ B) (hw : ∀ n ∈ Finset.Ioc N (N + H), w n ≤ B) :
-    (∑ n ∈ Finset.Ioc N (N + H), (n.divisors.card : ℝ) * w n) ≤
-      B * (2 * (H : ℝ) * (1 + Real.log (Nat.sqrt (N + H))) +
-        2 * (Nat.sqrt (N + H) : ℝ)) := by
-  calc
-    _ ≤ ∑ n ∈ Finset.Ioc N (N + H), (n.divisors.card : ℝ) * B := by
-      apply Finset.sum_le_sum
-      intro n hn
-      exact mul_le_mul_of_nonneg_left (hw n hn) (Nat.cast_nonneg _)
-    _ = B * ∑ n ∈ Finset.Ioc N (N + H), (n.divisors.card : ℝ) := by
-      simp only [Finset.mul_sum, mul_comm]
-    _ ≤ _ := mul_le_mul_of_nonneg_left (sum_card_divisors_Ioc_le_log N H) hB
-
-/-- Dividing by the square root gives a useful bound for a segment of the
-critical-line Dirichlet polynomial with divisor coefficients. -/
-lemma sum_card_divisors_div_sqrt_Ioc_le (N H : ℕ) (hN : 0 < N) :
-    (∑ n ∈ Finset.Ioc N (N + H), (n.divisors.card : ℝ) / Real.sqrt n) ≤
-      (2 * (H : ℝ) * (1 + Real.log (Nat.sqrt (N + H))) +
-        2 * (Nat.sqrt (N + H) : ℝ)) / Real.sqrt N := by
-  have hsN : 0 < Real.sqrt (N : ℝ) := Real.sqrt_pos.mpr (by exact_mod_cast hN)
-  calc
-    _ ≤ ∑ n ∈ Finset.Ioc N (N + H), (n.divisors.card : ℝ) / Real.sqrt N := by
-      apply Finset.sum_le_sum
-      intro n hn
-      have hNn : (N : ℝ) ≤ n := by exact_mod_cast (Finset.mem_Ioc.mp hn).1.le
-      exact div_le_div_of_nonneg_left (Nat.cast_nonneg _) hsN (Real.sqrt_le_sqrt hNn)
-    _ = (∑ n ∈ Finset.Ioc N (N + H), (n.divisors.card : ℝ)) / Real.sqrt N :=
-      (Finset.sum_div _ _ _).symm
-    _ ≤ _ := div_le_div_of_nonneg_right (sum_card_divisors_Ioc_le_log N H) hsN.le
-
-/-- On intervals of length at most `K * sqrt N` and at most `N`, the sum of
-`tau(n)/sqrt n` is bounded by an explicit multiple of a logarithm. -/
-lemma sum_card_divisors_div_sqrt_short (N H : ℕ) (K : ℝ)
-    (hN : 0 < N) (hHN : H ≤ N) (hH : (H : ℝ) ≤ K * Real.sqrt N) :
-    (∑ n ∈ Finset.Ioc N (N + H), (n.divisors.card : ℝ) / Real.sqrt n) ≤
-      (2 * K + 4) * (1 + Real.log (N + H : ℕ)) := by
-  have hNR : (0 : ℝ) < N := by exact_mod_cast hN
-  have hsN : 0 < Real.sqrt (N : ℝ) := Real.sqrt_pos.mpr hNR
-  have hsN2 : Real.sqrt (N : ℝ) ^ 2 = N := Real.sq_sqrt hNR.le
-  have hYpos : 0 < N + H := by omega
-  have hYone : (1 : ℝ) ≤ (N + H : ℕ) := by exact_mod_cast hYpos
-  have hYbound : ((N + H : ℕ) : ℝ) ≤ 2 * (N : ℝ) := by
-    exact_mod_cast (show N + H ≤ 2 * N by omega)
-  have hRpos : (0 : ℝ) < Nat.sqrt (N + H) := by
-    exact_mod_cast Nat.sqrt_pos.mpr hYpos
-  have hRsq : (Nat.sqrt (N + H) : ℝ) ^ 2 ≤ (N + H : ℕ) := by
-    exact_mod_cast Nat.sqrt_le' (N + H)
-  have hRbound : (Nat.sqrt (N + H) : ℝ) ≤ 2 * Real.sqrt (N : ℝ) := by
-    apply (Real.le_sqrt_of_sq_le hRsq).trans
-    apply Real.sqrt_le_iff.mpr
-    refine ⟨mul_nonneg (by norm_num) (Real.sqrt_nonneg _), ?_⟩
-    calc
-      ((N + H : ℕ) : ℝ) ≤ 2 * (N : ℝ) := hYbound
-      _ ≤ 4 * (N : ℝ) := mul_le_mul_of_nonneg_right (by norm_num) hNR.le
-      _ = (2 * Real.sqrt (N : ℝ)) ^ 2 := by rw [mul_pow, hsN2]; ring
-  have hlog : Real.log (Nat.sqrt (N + H)) ≤ Real.log (N + H : ℕ) := by
-    apply Real.log_le_log hRpos
-    exact_mod_cast Nat.sqrt_le_self (N + H)
-  have hlog0 : 0 ≤ Real.log (N + H : ℕ) := Real.log_nonneg hYone
-  have hL0 : 0 ≤ 1 + Real.log (N + H : ℕ) := add_nonneg zero_le_one hlog0
-  have hH2 : 2 * (H : ℝ) ≤ 2 * K * Real.sqrt N := by
-    simpa only [mul_assoc] using
-      mul_le_mul_of_nonneg_left hH (by norm_num : (0 : ℝ) ≤ 2)
-  have hmain : 2 * (H : ℝ) * (1 + Real.log (Nat.sqrt (N + H))) ≤
-      (2 * K * Real.sqrt N) * (1 + Real.log (N + H : ℕ)) := by
-    calc
-      _ ≤ 2 * (H : ℝ) * (1 + Real.log (N + H : ℕ)) :=
-        mul_le_mul_of_nonneg_left (add_le_add le_rfl hlog)
-          (mul_nonneg (by norm_num) (Nat.cast_nonneg H))
-      _ ≤ _ := mul_le_mul_of_nonneg_right hH2 hL0
-  have hrem : 2 * (Nat.sqrt (N + H) : ℝ) ≤
-      4 * Real.sqrt N * (1 + Real.log (N + H : ℕ)) := by
-    calc
-      _ ≤ 2 * (2 * Real.sqrt N) :=
-        mul_le_mul_of_nonneg_left hRbound (by norm_num)
-      _ = 4 * Real.sqrt N := by ring
-      _ ≤ _ := by
-        have := mul_le_mul_of_nonneg_left
-          (show 1 ≤ 1 + Real.log (N + H : ℕ) from le_add_of_nonneg_right hlog0)
-          (mul_nonneg (by norm_num : (0 : ℝ) ≤ 4) (Real.sqrt_nonneg (N : ℝ)))
-        simpa only [mul_one] using this
-  apply (sum_card_divisors_div_sqrt_Ioc_le N H hN).trans
-  apply (div_le_iff₀ hsN).mpr
-  calc
-    _ ≤ (2 * K * Real.sqrt N) * (1 + Real.log (N + H : ℕ)) +
-        4 * Real.sqrt N * (1 + Real.log (N + H : ℕ)) := add_le_add hmain hrem
-    _ = _ := by ring
-
 end P90
 
 /- ## DivisorSeries -/
@@ -731,10 +538,6 @@ lemma summable_norm_divisor_series {s : ℂ} (hs : 1 < s.re) :
     Summable (fun n : ℕ => ‖(divisorCoeff n : ℂ) * (n : ℂ) ^ (-s)‖) :=
   (summable_divisor_series hs).norm
 
-lemma riemannZeta_sq_eq_tsum_divisor {s : ℂ} (hs : 1 < s.re) :
-    riemannZeta s ^ 2 = ∑' n : ℕ, (divisorCoeff n : ℂ) * (n : ℂ) ^ (-s) :=
-  (hasSum_divisor_series hs).tsum_eq.symm
-
 /-- The same series indexed from one, matching the finite polynomial in the target. -/
 lemma hasSum_divisor_series_succ {s : ℂ} (hs : 1 < s.re) :
     HasSum (fun n : ℕ => (divisorCoeff (n + 1) : ℂ) * ((n + 1 : ℕ) : ℂ) ^ (-s))
@@ -742,16 +545,6 @@ lemma hasSum_divisor_series_succ {s : ℂ} (hs : 1 < s.re) :
   simpa only [Finset.sum_range_one, divisorCoeff, Nat.divisors_zero, Finset.card_empty,
     Nat.cast_zero, zero_mul, sub_zero] using
     (hasSum_nat_add_iff' 1).mpr (hasSum_divisor_series hs)
-
-lemma summable_divisor_series_succ {s : ℂ} (hs : 1 < s.re) :
-    Summable (fun n : ℕ =>
-      (divisorCoeff (n + 1) : ℂ) * ((n + 1 : ℕ) : ℂ) ^ (-s)) :=
-  (hasSum_divisor_series_succ hs).summable
-
-lemma riemannZeta_sq_eq_tsum_divisor_succ {s : ℂ} (hs : 1 < s.re) :
-    riemannZeta s ^ 2 =
-      ∑' n : ℕ, (divisorCoeff (n + 1) : ℂ) * ((n + 1 : ℕ) : ℂ) ^ (-s) :=
-  (hasSum_divisor_series_succ hs).tsum_eq.symm
 
 /-- The norm of a divisor-series term only depends on the real part of the parameter. -/
 lemma norm_divisor_series_term (n : ℕ) (s : ℂ) :
@@ -770,24 +563,6 @@ lemma summable_divisor_rpow {σ : ℝ} (hσ : 1 < σ) :
   apply h.congr
   intro n
   simpa only [Complex.ofReal_re] using norm_divisor_series_term n (σ : ℂ)
-
-lemma summable_divisor_div_rpow {σ : ℝ} (hσ : 1 < σ) :
-    Summable (fun n : ℕ => (divisorCoeff n : ℝ) / (n : ℝ) ^ σ) := by
-  apply (summable_divisor_rpow hσ).congr
-  intro n
-  rw [Real.rpow_neg (Nat.cast_nonneg n), div_eq_mul_inv]
-
-/-- One common summable majorant applies to the whole closed right half-plane. -/
-lemma norm_divisor_series_term_le {σ : ℝ} {s : ℂ} (hs : σ ≤ s.re) (n : ℕ) :
-    ‖(divisorCoeff n : ℂ) * (n : ℂ) ^ (-s)‖ ≤
-      (divisorCoeff n : ℝ) * (n : ℝ) ^ (-σ) := by
-  rw [norm_divisor_series_term]
-  rcases eq_or_ne n 0 with rfl | hn
-  · simp [divisorCoeff]
-  · apply mul_le_mul_of_nonneg_left _ (Nat.cast_nonneg _)
-    apply Real.rpow_le_rpow_of_exponent_le
-    · exact_mod_cast Nat.one_le_iff_ne_zero.mpr hn
-    · exact neg_le_neg hs
 
 end P90
 
@@ -1308,13 +1083,6 @@ lemma norm_gaussianKernel (t x y : ℝ) :
     sub_zero, zero_sub]
   norm_num <;> ring
 
-lemma norm_gaussianKernel_general (t : ℝ) (w : ℂ) :
-    ‖gaussianKernel t w‖ =
-      Real.exp (256 * (w.re ^ 2 - w.im ^ 2) / t + π * w.im / 2) := by
-  have hw : ((w.re : ℂ) + I * w.im) = w := by
-    rw [mul_comm, Complex.re_add_im]
-  simpa only [hw] using norm_gaussianKernel t w.re w.im
-
 lemma gaussian_exponent_le_quadratic {t : ℝ} (ht : 0 < t) (x y : ℝ) :
     256 * (x ^ 2 - y ^ 2) / t + π * y / 2 ≤
       256 * x ^ 2 / t + π ^ 2 * t / 2048 + (-(128 / t) * y ^ 2) := by
@@ -1350,39 +1118,10 @@ lemma continuous_gaussianKernel_vertical (t x : ℝ) :
   (continuous_gaussianKernel t).comp
     (continuous_const.add (continuous_const.mul Complex.continuous_ofReal))
 
-lemma integrable_gaussianKernel_vertical {t : ℝ} (ht : 0 < t) (x : ℝ) :
-    Integrable (fun y : ℝ => gaussianKernel t ((x : ℂ) + I * y)) := by
-  have hg : Integrable (fun y : ℝ => Real.exp (-(128 / t) * y ^ 2)) :=
-    integrable_exp_neg_mul_sq (div_pos (by norm_num) ht)
-  refine (hg.const_mul (Real.exp (256 * x ^ 2 / t + π ^ 2 * t / 2048))).mono'
-    (continuous_gaussianKernel_vertical t x).aestronglyMeasurable ?_
-  exact Filter.Eventually.of_forall (norm_gaussianKernel_le_quadratic ht x)
-
 lemma integrable_nat_pow_mul_gaussian {b : ℝ} (hb : 0 < b) (n : ℕ) :
     Integrable (fun y : ℝ => y ^ n * Real.exp (-b * y ^ 2)) := by
   have hn : (-1 : ℝ) < (n : ℝ) := lt_of_lt_of_le (by norm_num) (Nat.cast_nonneg n)
   simpa only [Real.rpow_natCast] using integrable_rpow_mul_exp_neg_mul_sq hb hn
-
-lemma integrable_abs_nat_pow_mul_gaussian {b : ℝ} (hb : 0 < b) (n : ℕ) :
-    Integrable (fun y : ℝ => |y| ^ n * Real.exp (-b * y ^ 2)) := by
-  simpa only [Real.norm_eq_abs, abs_mul, abs_pow, Real.abs_exp] using
-    (integrable_nat_pow_mul_gaussian hb n).norm
-
-lemma integrable_pow_mul_gaussianKernel_vertical {t : ℝ} (ht : 0 < t) (x : ℝ) (n : ℕ) :
-    Integrable (fun y : ℝ => (y : ℂ) ^ n * gaussianKernel t ((x : ℂ) + I * y)) := by
-  let C := Real.exp (256 * x ^ 2 / t + π ^ 2 * t / 2048)
-  have hg := (integrable_abs_nat_pow_mul_gaussian (div_pos (by norm_num : (0 : ℝ) < 128) ht) n).const_mul C
-  refine hg.mono'
-    (((Complex.continuous_ofReal.pow n).mul
-      (continuous_gaussianKernel_vertical t x)).aestronglyMeasurable) ?_
-  refine Filter.Eventually.of_forall fun y => ?_
-  calc
-    _ = |y| ^ n * ‖gaussianKernel t ((x : ℂ) + I * y)‖ := by
-      rw [norm_mul, norm_pow, Complex.norm_real, Real.norm_eq_abs]
-    _ ≤ |y| ^ n * (C * Real.exp (-(128 / t) * y ^ 2)) :=
-      mul_le_mul_of_nonneg_left (norm_gaussianKernel_le_quadratic ht x y)
-        (pow_nonneg (abs_nonneg y) n)
-    _ = _ := by ring
 
 lemma gaussian_exponent_le_on_tail {t : ℝ} (ht : 0 < t) (x y : ℝ)
     (hy : t / 4 ≤ |y|) :
@@ -1499,66 +1238,6 @@ lemma gaussian_kernel_original_tail_le {t y : ℝ} (ht : 1 ≤ t)
       mul_le_mul_of_nonneg_left (gaussian_tail_exp_le ht0 hy) (Real.exp_pos _).le
     _ = _ := by ring
 
-noncomputable def gaussianTailConstant (k : ℕ) : ℝ :=
-  Real.exp 1024 * ∫ y : ℝ, (1 + |y| ^ k) * Real.exp (-42 * |y|)
-
-lemma gaussianTailConstant_nonneg (k : ℕ) : 0 ≤ gaussianTailConstant k := by
-  apply mul_nonneg (Real.exp_pos _).le
-  apply integral_nonneg
-  intro y
-  exact mul_nonneg (add_nonneg zero_le_one (pow_nonneg (abs_nonneg y) k))
-    (Real.exp_pos _).le
-
-/-- A uniform integral estimate for every polynomial moment on the original
-vertical contour outside heights `t/4`. -/
-lemma integral_gaussian_kernel_tail_le (k : ℕ) {t : ℝ} (ht : 1 ≤ t) :
-    (∫ y : ℝ in {y : ℝ | t / 4 ≤ |y|},
-      (1 + |y| ^ k) * (Real.exp (π * t) *
-        ‖gaussianKernel t ((2 : ℂ) + I * y)‖)) ≤
-      gaussianTailConstant k * Real.exp (-t) := by
-  have ht0 : 0 < t := lt_of_lt_of_le (by norm_num) ht
-  have hbase : Integrable (fun y : ℝ =>
-      ‖gaussianKernel t ((2 : ℂ) + I * y)‖) := by
-    simpa only [Complex.ofReal_ofNat] using (integrable_gaussianKernel_vertical ht0 2).norm
-  have hpow : Integrable (fun y : ℝ => |y| ^ k *
-      ‖gaussianKernel t ((2 : ℂ) + I * y)‖) := by
-    simpa only [norm_mul, norm_pow, Complex.norm_real, Real.norm_eq_abs,
-      Complex.ofReal_ofNat] using
-      (integrable_pow_mul_gaussianKernel_vertical ht0 2 k).norm
-  have hf : Integrable (fun y : ℝ => (1 + |y| ^ k) *
-      (Real.exp (π * t) * ‖gaussianKernel t ((2 : ℂ) + I * y)‖)) := by
-    convert (hbase.add hpow).const_mul (Real.exp (π * t)) using 1
-    funext y
-    simp only [Pi.add_apply]
-    ring
-  have hg := integrable_polynomial_exp_neg_abs (by norm_num : (0 : ℝ) < 42) k
-  have hs : MeasurableSet {y : ℝ | t / 4 ≤ |y|} :=
-    isClosed_le continuous_const continuous_abs |>.measurableSet
-  have hbound : (∫ y : ℝ in {y : ℝ | t / 4 ≤ |y|},
-      (1 + |y| ^ k) * (Real.exp (π * t) *
-        ‖gaussianKernel t ((2 : ℂ) + I * y)‖)) ≤
-      ∫ y : ℝ in {y : ℝ | t / 4 ≤ |y|},
-        (Real.exp 1024 * Real.exp (-t)) * ((1 + |y| ^ k) * Real.exp (-42 * |y|)) := by
-    apply integral_mono_ae hf.integrableOn (hg.const_mul _).integrableOn
-    filter_upwards [ae_restrict_mem hs] with y hy
-    calc
-      _ ≤ (1 + |y| ^ k) * (Real.exp 1024 * Real.exp (-t) * Real.exp (-42 * |y|)) :=
-        mul_le_mul_of_nonneg_left (gaussian_kernel_original_tail_le ht hy)
-          (add_nonneg zero_le_one (pow_nonneg (abs_nonneg y) k))
-      _ = _ := by ring
-  apply hbound.trans
-  rw [integral_const_mul]
-  calc
-    _ ≤ (Real.exp 1024 * Real.exp (-t)) *
-        (∫ y : ℝ, (1 + |y| ^ k) * Real.exp (-42 * |y|)) := by
-      apply mul_le_mul_of_nonneg_left _
-        (mul_nonneg (Real.exp_pos _).le (Real.exp_pos _).le)
-      apply setIntegral_le_integral hg
-      exact Filter.Eventually.of_forall fun y =>
-        mul_nonneg (add_nonneg zero_le_one (pow_nonneg (abs_nonneg y) k))
-          (Real.exp_pos _).le
-    _ = _ := by unfold gaussianTailConstant; ring
-
 end P90
 
 /- ## CompletedZeta -/
@@ -1576,8 +1255,6 @@ noncomputable def xi (s : ℂ) : ℂ :=
 lemma differentiable_xi : Differentiable ℂ xi := by
   exact ((differentiable_id.mul (differentiable_id.sub_const 1)).mul
     differentiable_completedZeta₀).add_const 1
-
-lemma continuous_xi : Continuous xi := differentiable_xi.continuous
 
 @[simp] lemma xi_zero : xi 0 = 1 := by simp [xi]
 
@@ -1821,23 +1498,6 @@ lemma mellinNumerator_reflection (t : ℝ) (w : ℂ) :
 
 noncomputable def mellinIntegrand (t : ℝ) (w : ℂ) : ℂ :=
   mellinNumerator t w / w
-
-lemma differentiableAt_mellinIntegrand (t : ℝ) {w : ℂ} (hw : w ≠ 0) :
-    DifferentiableAt ℂ (mellinIntegrand t) w :=
-  (differentiable_mellinNumerator t w).div differentiableAt_id hw
-
-lemma mellinIntegrand_residue (t : ℝ) :
-    Tendsto (fun w : ℂ => w * mellinIntegrand t w) (𝓝[≠] 0)
-      (𝓝 (riemannZeta (critical t) ^ 2)) := by
-  have he : (fun w : ℂ => w * mellinIntegrand t w) =ᶠ[𝓝[≠] 0]
-      mellinNumerator t := by
-    filter_upwards [self_mem_nhdsWithin] with w hw
-    have hw' : w ≠ 0 := by simpa using hw
-    exact mul_div_cancel₀ _ hw'
-  have hc : Tendsto (mellinNumerator t) (𝓝[≠] 0) (𝓝 (mellinNumerator t 0)) :=
-    ((continuous_mellinNumerator t).tendsto 0).mono_left nhdsWithin_le_nhds
-  rw [mellinNumerator_zero] at hc
-  exact hc.congr' he.symm
 
 lemma mellinIntegrand_reflection (t : ℝ) (w : ℂ) :
     mellinIntegrand t (-w) =
@@ -2680,16 +2340,6 @@ lemma integrable_quartic_gaussian {b : ℝ} (hb : 0 < b) :
   simpa only [add_mul, one_mul, Pi.add_apply] using!
     (integrable_exp_neg_mul_sq hb).add (integrable_nat_pow_mul_gaussian hb 4)
 
-lemma integrable_mellinNumerator_vertical {t : ℝ} (ht : 0 < t) (c : ℝ) :
-    Integrable (fun y : ℝ => mellinNumerator t ((c : ℂ) + I * y)) := by
-  obtain ⟨C, hC, hbound⟩ := norm_mellinNumerator_le_gaussian_strip ht c c
-  have hb : 0 < 128 / t := div_pos (by norm_num) ht
-  refine ((integrable_quartic_gaussian hb).const_mul C).mono'
-    ((continuous_mellinNumerator t).comp (continuous_vertical c)).aestronglyMeasurable ?_
-  apply Filter.Eventually.of_forall
-  intro y
-  simpa only [mul_assoc] using hbound c le_rfl le_rfl y
-
 lemma integrable_mellinIntegrand_vertical {t : ℝ} (ht : 0 < t) (c : ℝ) (hc : c ≠ 0) :
     Integrable (fun y : ℝ => mellinIntegrand t ((c : ℂ) + I * y)) := by
   obtain ⟨C, hC, hbound⟩ := norm_mellinNumerator_le_gaussian_strip ht c c
@@ -3129,26 +2779,6 @@ lemma hasSum_smoothing_weights {t : ℝ} (ht : 0 < t) :
   simp_rw [weightSeriesIntegrand_eq_const_mul]
   rw [integral_const_mul, smoothingWeight]
   ring
-
-/-- The original contour equals an absolutely convergent divisor-weighted series. -/
-lemma verticalIntegral_eq_tsum_weights {t : ℝ} (ht : 0 < t) :
-    verticalIntegral t 2 =
-      ∑' n : ℕ,
-        (divisorCoeff (n + 1) : ℂ) * ((n + 1 : ℕ) : ℂ) ^ (-critical t) *
-          smoothingWeight t (n + 1) :=
-  (hasSum_smoothing_weights ht).tsum_eq.symm
-
-lemma summable_smoothing_weights {t : ℝ} (ht : 0 < t) :
-    Summable (fun n : ℕ =>
-      (divisorCoeff (n + 1) : ℂ) * ((n + 1 : ℕ) : ℂ) ^ (-critical t) *
-        smoothingWeight t (n + 1)) :=
-  (hasSum_smoothing_weights ht).summable
-
-lemma summable_norm_smoothing_weights {t : ℝ} (ht : 0 < t) :
-    Summable (fun n : ℕ =>
-      ‖(divisorCoeff (n + 1) : ℂ) * ((n + 1 : ℕ) : ℂ) ^ (-critical t) *
-        smoothingWeight t (n + 1)‖) :=
-  (summable_smoothing_weights ht).norm
 
 end P90
 
@@ -3808,24 +3438,6 @@ lemma sum_divisor_log_weight_eventually_le :
       add_le_add le_rfl (le_mul_of_one_le_right hD0 hL)
     _ = _ := by ring
 
-/-- Both absolute summability and the logarithmic bound follow from the same
-uniform estimate on every finite set. -/
-lemma tsum_divisor_log_weight_eventually_le :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ᶠ q : ℝ in atTop,
-      Summable (fun n : ℕ => (n.divisors.card : ℝ) / Real.sqrt n *
-        Real.exp (-Real.sqrt q * |Real.log ((n : ℝ) / q)| / 64)) ∧
-      (∑' n : ℕ, (n.divisors.card : ℝ) / Real.sqrt n *
-        Real.exp (-Real.sqrt q * |Real.log ((n : ℝ) / q)| / 64)) ≤
-      C * (1 + Real.log q) := by
-  obtain ⟨C, hC, hbound⟩ := sum_divisor_log_weight_eventually_le
-  refine ⟨C, hC, ?_⟩
-  filter_upwards [hbound] with q hq
-  have hnonneg : 0 ≤ (fun n : ℕ => (n.divisors.card : ℝ) / Real.sqrt n *
-      Real.exp (-Real.sqrt q * |Real.log ((n : ℝ) / q)| / 64)) := by
-    intro n
-    exact mul_nonneg (div_nonneg (Nat.cast_nonneg _) (Real.sqrt_nonneg _)) (Real.exp_nonneg _)
-  exact ⟨summable_of_sum_le hnonneg hq, Real.tsum_le_of_sum_le hnonneg hq⟩
-
 /-- The logarithmic smoothing window at the analytic cutoff `t / (2π)` has the
 same bound with the stronger exponential scale `sqrt t`. -/
 lemma tsum_divisor_log_weight_critical_cutoff_le :
@@ -4263,9 +3875,6 @@ lemma differentiableAt_weightContourNumerator (t : ℝ) {n : ℕ} (hn : 0 < n)
     differentiable_neg.const_cpow (Or.inl hn0)
   exact (differentiableAt_gammaWeightSmoothedKernel t hw).mul (hp w)
 
-lemma weightIntegrand_eq_contourNumerator (t : ℝ) (n : ℕ) (w : ℂ) :
-    weightIntegrand t n w = weightContourNumerator t n w / w := rfl
-
 lemma weight_rectangle_pos {t c T : ℝ} {n : ℕ} (hn : 0 < n)
     (hc : 0 < c) (hT : 0 < T) (hTt : T < t) :
     rectangleBoundaryIntegralBetween (weightIntegrand t n) c 2 T = 0 := by
@@ -4560,14 +4169,6 @@ lemma norm_dirichletPoly_le (N : ℕ) (t : ℝ) :
   apply (norm_sum_le _ _).trans
   exact Finset.sum_le_sum fun n _ => norm_divisor_term_le (n + 1) (Nat.succ_pos n) t
 
-lemma continuous_dirichletPoly (N : ℕ) : Continuous (dirichletPoly N) := by
-  unfold dirichletPoly
-  apply continuous_finsetSum
-  intro n hn
-  apply continuous_const.mul
-  exact continuous_critical.neg.const_cpow
-    (Or.inl (by exact_mod_cast Nat.succ_ne_zero n))
-
 lemma cutoff_mono : Monotone cutoff := by
   intro t u htu
   exact Nat.floor_mono (div_le_div_of_nonneg_right htu (by positivity))
@@ -4641,9 +4242,6 @@ lemma log_three_pos : 0 < Real.log (3 : ℝ) := Real.log_pos (by norm_num)
 lemma log_max_three_ge (t : ℝ) : Real.log (3 : ℝ) ≤ Real.log (max 3 t) :=
   Real.log_le_log (by norm_num) (le_max_left _ _)
 
-lemma log_max_three_pos (t : ℝ) : 0 < Real.log (max 3 t) :=
-  log_three_pos.trans_le (log_max_three_ge t)
-
 lemma globalBound_of_eventually_bound
     (h : ∃ C : ℝ, 0 ≤ C ∧ ∀ᶠ t in atTop, ‖error t‖ ≤ C * Real.log t) :
     GlobalBound := by
@@ -4677,20 +4275,6 @@ lemma globalBound_of_isBigO (h : error =O[atTop] (fun t : ℝ => Real.log t)) :
     (Real.log_pos (lt_of_lt_of_le (by norm_num) h3)).le
   simpa only [Real.norm_eq_abs, abs_of_nonneg hlog] using ht
 
-lemma isBigO_of_globalBound (h : GlobalBound) :
-    error =O[atTop] (fun t : ℝ => Real.log t) := by
-  obtain ⟨C, hC, h⟩ := h
-  apply IsBigO.of_bound C
-  filter_upwards [eventually_ge_atTop (3 : ℝ)] with t h3
-  have ht : 0 ≤ t := (by norm_num : (0 : ℝ) ≤ 3).trans h3
-  have hlog : 0 ≤ Real.log t :=
-    (Real.log_pos (lt_of_lt_of_le (by norm_num) h3)).le
-  simpa only [max_eq_right h3, Real.norm_eq_abs, abs_of_nonneg hlog] using h t ht
-
-lemma globalBound_iff_isBigO :
-    GlobalBound ↔ error =O[atTop] (fun t : ℝ => Real.log t) :=
-  ⟨isBigO_of_globalBound, globalBound_of_isBigO⟩
-
 lemma isBigO_error_of_approximation (A : ℝ → ℂ)
     (hfunctional :
       (fun t => riemannZeta (critical t) ^ 2 -
@@ -4722,15 +4306,6 @@ open Complex Filter Real MeasureTheory Set Asymptotics Topology
 open scoped ComplexConjugate
 
 namespace P90
-
-lemma error_norm_le_smoothed_difference {t : ℝ} (ht : 0 < t) :
-    ‖error t‖ ≤ 2 * ‖verticalIntegral t 2 - mainPoly t‖ := by
-  have hz : ‖riemannZeta (critical t) ^ 2 -
-      (verticalIntegral t 2 + gammaRatio t ^ 2 * conj (verticalIntegral t 2))‖ ≤ 0 := by
-    rw [mellin_smoothed_exact_at_two ht, sub_self, norm_zero]
-  simpa only [zero_add] using
-    error_change_approximation_bound t (verticalIntegral t 2) 0
-      ‖verticalIntegral t 2 - mainPoly t‖ hz le_rfl
 
 lemma globalBound_of_smoothed_cutoff
     (hcutoff : (fun t : ℝ => verticalIntegral t 2 - mainPoly t) =O[atTop]
@@ -4922,19 +4497,6 @@ namespace P90
 
 lemma reduction_H1_iff_globalBound :
     OMA.R_RiemannZetaMoments_moment_isEquiv_109_R1.H1 ↔ GlobalBound := Iff.rfl
-
-lemma reduction_H1_iff_isBigO :
-    OMA.R_RiemannZetaMoments_moment_isEquiv_109_R1.H1 ↔
-      error =O[atTop] (fun t : ℝ => Real.log t) :=
-  reduction_H1_iff_globalBound.trans globalBound_iff_isBigO
-
-lemma reduction_H1_of_approximation (A : ℝ → ℂ)
-    (hfunctional :
-      (fun t => riemannZeta (critical t) ^ 2 -
-        (A t + gammaRatio t ^ 2 * conj (A t))) =O[atTop] (fun t : ℝ => Real.log t))
-    (hcutoff : (fun t => A t - mainPoly t) =O[atTop] (fun t : ℝ => Real.log t)) :
-    OMA.R_RiemannZetaMoments_moment_isEquiv_109_R1.H1 :=
-  reduction_H1_iff_globalBound.mpr (globalBound_of_approximation A hfunctional hcutoff)
 
 end P90
 

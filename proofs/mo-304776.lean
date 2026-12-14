@@ -1,83 +1,55 @@
 import OMAStatements.S_mo_304776
 import Mathlib
 
-namespace OMA.P304776
-
-open OMA.S_mo_304776
-
-def ind {V : Type} (adj : V → V → Prop) [DecidableRel adj] [DecidableEq V] (n : ℕ) (i j : V)
-    (w : Fin (n + 1) → V) : ℕ :=
-  if w 0 = i ∧ w (Fin.last n) = j ∧ ∀ t : Fin n, adj (w t.castSucc) (w t.succ) then 1 else 0
-
-theorem key {V : Type} [Fintype V] [DecidableEq V] (adj : V → V → Prop) [DecidableRel adj] :
-    ∀ (n : ℕ) (i j : V), (adjMat adj ^ n) i j = ∑ w : Fin (n + 1) → V, ind adj n i j w := by
-  intro n
+open OMA.S_mo_304776 in
+theorem OMA.mo304776_pow' (V : Type) [Fintype V] [DecidableEq V] (adj : V → V → Prop)
+    [DecidableRel adj] (n : ℕ) : ∀ u v : V, (adjMat adj ^ n) u v =
+      ∑ w : Fin (n + 1) → V, if w 0 = u ∧ w (Fin.last n) = v then
+        ∏ k : Fin n, adjMat adj (w k.castSucc) (w k.succ) else 0 := by
   induction n with
   | zero =>
-    intro i j
-    rw [pow_zero]
-    rw [← (Equiv.funUnique (Fin 1) V).symm.sum_comp]
-    have : ∀ x : V, ind adj 0 i j ((Equiv.funUnique (Fin 1) V).symm x) =
-        if x = i ∧ x = j then 1 else 0 := by
-      intro x
-      simp [ind, Fin.last]
-    simp_rw [this]
-    by_cases h : i = j
+    intro u v
+    rw [pow_zero, Matrix.one_apply]
+    rw [Fintype.sum_equiv (Equiv.funUnique (Fin 1) V) _
+      (fun x : V => if x = u ∧ x = v then 1 else 0) (fun w => by simp)]
+    by_cases h : u = v
     · subst h
       simp
-    · rw [Matrix.one_apply_ne h]
-      symm
-      apply Finset.sum_eq_zero
-      intro x _
-      split_ifs with h2
-      · exact absurd (h2.1.symm.trans h2.2) h
-      · rfl
+    · have : ∀ x : V, ¬ (x = u ∧ x = v) := fun x hx => h (hx.1.symm.trans hx.2)
+      simp [this, h]
   | succ n ih =>
-    intro i j
+    intro u v
     rw [pow_succ', Matrix.mul_apply]
-    have e1 : ∀ k, adjMat adj i k * (adjMat adj ^ n) k j =
-        ∑ w : Fin (n + 1) → V, adjMat adj i k * ind adj n k j w := by
-      intro k
-      rw [ih k j, Finset.mul_sum]
-    rw [Finset.sum_congr rfl (fun k _ => e1 k)]
-    rw [← (Fin.consEquiv (fun _ : Fin (n + 2) => V)).sum_comp]
-    rw [Fintype.sum_prod_type]
+    rw [Finset.sum_congr rfl (fun x _ => by rw [ih x v])]
+    rw [← (Fin.consEquiv (fun _ : Fin (n + 2) => V)).sum_comp, Fintype.sum_prod_type]
+    simp only [Fin.consEquiv_apply, Fin.cons_zero, Fin.prod_univ_succ, Fin.castSucc_zero,
+      Fin.cons_succ, ← Fin.succ_last, ← Fin.succ_castSucc]
+    simp_rw [Finset.mul_sum]
     rw [Finset.sum_comm]
     conv_rhs => rw [Finset.sum_comm]
     apply Finset.sum_congr rfl
     intro w _
-    rw [Finset.sum_eq_single (w 0), Finset.sum_eq_single i]
-    · have hw : (∀ t : Fin (n + 1), adj ((Fin.cons i w : Fin (n + 2) → V) t.castSucc)
-          ((Fin.cons i w : Fin (n + 2) → V) t.succ)) ↔
-          adj i (w 0) ∧ ∀ t : Fin n, adj (w t.castSucc) (w t.succ) := by
-        rw [Fin.forall_fin_succ]
-        apply and_congr
-        · rfl
-        · apply forall_congr'
-          intro t
-          have : (t.succ).castSucc = (t.castSucc).succ := rfl
-          rw [this, Fin.cons_succ, Fin.cons_succ]
-      simp only [ind, adjMat, Fin.consEquiv_apply, Fin.cons_zero, Fin.cons_last, hw]
-      by_cases h1 : adj i (w 0) <;> by_cases h2 : w (Fin.last n) = j <;> simp [h1, h2]
-    · intro b _ hb
-      simp [ind, hb]
-    · simp
-    · intro b _ hb
-      simp [ind, Ne.symm hb]
-    · simp
-
-end OMA.P304776
+    by_cases hc : w (Fin.last n) = v
+    · simp [hc]
+    · simp [hc]
 
 theorem OMA.solution : type_of% @OMA.S_mo_304776.main := by
   intro V _ _ adj _ n
-  rw [Matrix.trace]
-  simp only [Matrix.diag, OMA.P304776.key]
-  rw [Finset.sum_comm, OMA.S_mo_304776.closedWalks, Finset.card_filter]
+  classical
+  rw [OMA.S_mo_304776.closedWalks, Finset.card_filter, Matrix.trace]
+  simp only [Matrix.diag_apply, OMA.mo304776_pow']
+  rw [Finset.sum_comm]
   apply Finset.sum_congr rfl
   intro w _
-  rw [Finset.sum_eq_single (w 0)]
-  · simp [OMA.P304776.ind, eq_comm]
-  · intro b _ hb
-    simp [OMA.P304776.ind, Ne.symm hb]
-  · simp
-
+  have hprod : ∏ k : Fin n, OMA.S_mo_304776.adjMat adj (w k.castSucc) (w k.succ)
+      = if ∀ k : Fin n, adj (w k.castSucc) (w k.succ) then 1 else 0 := by
+    simp only [OMA.S_mo_304776.adjMat]
+    rw [Fintype.prod_boole]
+    split_ifs <;> rfl
+  rw [hprod]
+  by_cases h0 : w 0 = w (Fin.last n)
+  · by_cases h1 : ∀ k : Fin n, adj (w k.castSucc) (w k.succ)
+    · simp [h0, h1]
+    · simp [h0, h1]
+  · have : ∀ u : V, ¬ (w 0 = u ∧ w (Fin.last n) = u) := fun u hu => h0 (hu.1.trans hu.2.symm)
+    simp [h0, this]

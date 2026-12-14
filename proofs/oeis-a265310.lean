@@ -1,163 +1,59 @@
 import OMAStatements.S_oeis_a265310
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Tactic
-
-/-!
-# Fixed points of A265310
-
-Removing the proper divisors of n from 1,...,n-1 cancels their product
-from both sides of the factorial divisibility test. For n > 1 the first
-factorial occurs at n precisely if n does not divide the product of the
-remaining numbers. Proper divisors never lie strictly above n/2.
-Consequently, for a factorization n = ab with a,b ≥ 3 and a ≠ b, the
-remaining numbers include the distinct factors n-a and n-b, whose
-product is a multiple of n. For squares a² with a ≥ 5 use n-a and n-2a.
--/
-
-namespace FactorialDivisors
-
-open Finset OMA.S_oeis_a265310
-
-private def outside (n : ℕ) : Finset ℕ := Ico 1 n \ n.properDivisors
-
-private theorem mem_outside {x n : ℕ} :
-    x ∈ outside n ↔ 0 < x ∧ x < n ∧ ¬ x ∣ n := by
-  simp only [outside, mem_sdiff, mem_Ico, Nat.mem_properDivisors]
-  omega
-
-private theorem product_dvd_factorial (n : ℕ) : divisorProduct n ∣ n.factorial := by
-  rw [divisorProduct, ← prod_Ico_id_eq_factorial]
-  apply prod_dvd_prod_of_subset
-  intro d hd
-  exact mem_Ico.mpr ⟨Nat.pos_of_mem_divisors hd, Nat.lt_succ_of_le (Nat.divisor_le hd)⟩
-
-private theorem previous_factorial {n : ℕ} (hn : 0 < n) :
-    divisorProduct n ∣ (n - 1).factorial ↔ n ∣ (outside n).prod id := by
-  have hsub : n.properDivisors ⊆ Ico 1 n := filter_subset _ _
-  have hfac : (outside n).prod id * n.properDivisors.prod id = (n - 1).factorial := by
-    calc
-      _ = (Ico 1 n).prod id := prod_sdiff hsub
-      _ = (n - 1).factorial := by
-        change (∏ i ∈ Ico 1 n, i) = (n - 1).factorial
-        simpa only [Nat.sub_add_cancel hn] using prod_Ico_id_eq_factorial (n - 1)
-  have hpos : 0 < n.properDivisors.prod id := prod_pos fun _ h => Nat.pos_of_mem_properDivisors h
-  rw [divisorProduct, ← Nat.insert_self_properDivisors hn.ne', prod_insert Nat.self_notMem_properDivisors,
-    ← hfac]
-  exact Nat.mul_dvd_mul_iff_right hpos
-
-private theorem least_iff {n : ℕ} (hn : 1 < n) :
-    IsLeast {k : ℕ | 0 < k ∧ divisorProduct n ∣ k.factorial} n ↔ ¬ n ∣ (outside n).prod id := by
-  rw [← previous_factorial (by omega : 0 < n)]
-  constructor
-  · intro h hd
-    have := h.2 (show n - 1 ∈ {k : ℕ | 0 < k ∧ divisorProduct n ∣ k.factorial} from
-      ⟨by omega, hd⟩)
-    omega
-  · intro h
-    refine ⟨⟨by omega, product_dvd_factorial n⟩, ?_⟩
-    intro k hk
-    by_contra! hlt
-    exact h (hk.2.trans (Nat.factorial_dvd_factorial (by omega)))
-
-private theorem prime_obstruction {p n : ℕ} (hp : p.Prime) (hpn : p ∣ n) (hn : n ≤ 2 * p) :
-    ¬ n ∣ (outside n).prod id := by
-  intro h
-  obtain ⟨x, hx, hpx⟩ := (hp.prime.dvd_finsetProd_iff id).mp (hpn.trans h)
-  obtain ⟨hx0, hxn, hnd⟩ := mem_outside.mp hx
-  change p ∣ x at hpx
-  obtain ⟨j, rfl⟩ := hpx
-  have hj : j < 2 := Nat.lt_of_mul_lt_mul_left (by omega : p * j < p * 2)
-  rcases (by omega : j = 0 ∨ j = 1) with rfl | rfl <;> simp_all
-
-private theorem upper_half {n c : ℕ} (hc : 0 < c) (hh : 2 * c < n) : n - c ∈ outside n := by
-  refine mem_outside.mpr ⟨by omega, by omega, ?_⟩
-  intro hd
-  have hrest := Nat.dvd_sub hd (dvd_refl (n - c))
-  rw [show n - (n - c) = c by omega] at hrest
-  have := Nat.le_of_dvd hc hrest
-  omega
-
-private theorem two_witnesses {n a b u v : ℕ} (hab : n = a * b) (hau : a ∣ u) (hbv : b ∣ v)
-    (hu : 0 < u) (hv : 0 < v) (hu' : 2 * u < n) (hv' : 2 * v < n) (hne : u ≠ v) :
-    n ∣ (outside n).prod id := by
-  have ha : a ∣ n := hab ▸ dvd_mul_right a b
-  have hb : b ∣ n := hab ▸ dvd_mul_left b a
-  have hpair : n ∣ (n - u) * (n - v) := by
-    rw [hab] at *
-    exact mul_dvd_mul (Nat.dvd_sub ha hau) (Nat.dvd_sub hb hbv)
-  have hxy : n - u ≠ n - v := by omega
-  have hsub : ({n - u, n - v} : Finset ℕ) ⊆ outside n := by
-    exact insert_subset (upper_half hu hu') (singleton_subset_iff.mpr (upper_half hv hv'))
-  apply hpair.trans
-  simpa [hxy] using prod_dvd_prod_of_subset ({n - u, n - v} : Finset ℕ) (outside n) id hsub
-
-private theorem large_product {n a b : ℕ} (hn : 16 < n) (hab : n = a * b)
-    (ha : 3 ≤ a) (hb : 3 ≤ b) : n ∣ (outside n).prod id := by
-  have hua : 2 * a < n := by nlinarith [Nat.mul_le_mul_left a hb]
-  have hvb : 2 * b < n := by nlinarith [Nat.mul_le_mul_right b ha]
-  by_cases hne : a = b
-  · subst b
-    have ha5 : 5 ≤ a := by
-      by_contra! hlt
-      nlinarith [Nat.mul_le_mul (by omega : a ≤ 4) (by omega : a ≤ 4)]
-    exact two_witnesses hab (dvd_refl a) (dvd_mul_left a 2) (by omega) (by omega)
-      hua (by nlinarith [Nat.mul_le_mul_left a ha5]) (by omega)
-  · exact two_witnesses hab (dvd_refl a) (dvd_refl b) (by omega) (by omega) hua hvb hne
-
-private theorem composite_pair {n : ℕ} (hn : 2 ≤ n) (hp : ¬ n.Prime) :
-    ∃ a b : ℕ, 2 ≤ a ∧ 2 ≤ b ∧ n = a * b := by
-  obtain ⟨a, b, ha, hb, he⟩ := (Nat.not_prime_iff_exists_mul_eq hn).mp hp
-  refine ⟨a, b, ?_, ?_, he.symm⟩
-  · by_contra! ha'
-    rcases (by omega : a = 0 ∨ a = 1) with rfl | rfl <;> simp_all
-  · by_contra! hb'
-    rcases (by omega : b = 0 ∨ b = 1) with rfl | rfl <;> simp_all
-
-private theorem large_composite {n : ℕ} (hn : 16 < n) (hp : ¬n.Prime)
-    (htwo : ¬∃ p : ℕ, p.Prime ∧ n = 2 * p) : n ∣ (outside n).prod id := by
-  have double (t : ℕ) (ht : n = 2 * t) : n ∣ (outside n).prod id := by
-    obtain ⟨c, d, hc, hd, he⟩ := composite_pair (by omega : 2 ≤ t) (fun hp => htwo ⟨t, hp, ht⟩)
-    by_cases hc3 : 3 ≤ c
-    · exact large_product hn (a := c) (b := 2 * d) (by nlinarith) hc3 (by omega)
-    · obtain rfl : c = 2 := by omega
-      exact large_product hn (a := 4) (b := d) (by omega) (by decide) (by omega)
-  obtain ⟨a, b, ha, hb, hab⟩ := composite_pair (by omega) hp
-  by_cases ha3 : 3 ≤ a
-  · by_cases hb3 : 3 ≤ b
-    · exact large_product hn hab ha3 hb3
-    · obtain rfl : b = 2 := by omega
-      exact double a (by simpa [Nat.mul_comm] using hab)
-  · obtain rfl : a = 2 := by omega
-    exact double b hab
-
-theorem classify (n : ℕ) (hn : 0 < n) :
-    IsLeast {k : ℕ | 0 < k ∧ divisorProduct n ∣ k.factorial} n ↔
-    n.Prime ∨ (∃ p : ℕ, p.Prime ∧ n = 2 * p) ∨ n = 1 ∨ n = 8 ∨ n = 9 := by
-  by_cases hone : n = 1
-  · subst n
-    exact ⟨fun _ => Or.inr (Or.inr (Or.inl rfl)),
-      fun _ => ⟨⟨by decide, by decide⟩, fun _ h => h.1⟩⟩
-  rw [least_iff (by omega : 1 < n)]
-  constructor
-  · intro h
-    by_cases hp : n.Prime
-    · exact Or.inl hp
-    by_cases ht : ∃ p : ℕ, p.Prime ∧ n = 2 * p
-    · exact Or.inr (Or.inl ht)
-    by_cases hlarge : 16 < n
-    · exact (h (large_composite hlarge hp ht)).elim
-    · have small : ∀ t : Fin 17, 1 < t.val → ¬ t.val.Prime →
-          ¬((t.val / 2).Prime ∧ t.val = 2 * (t.val / 2)) →
-          ¬ t.val ∣ (outside t.val).prod id → t.val = 8 ∨ t.val = 9 := by decide
-      exact Or.inr (Or.inr (Or.inr (small ⟨n, by omega⟩ (show 1 < n by omega) hp
-        (fun h => ht ⟨_, h.1, h.2⟩) h)))
-  · rintro (hp | ⟨p, hp, rfl⟩ | h1 | rfl | rfl)
-    · exact prime_obstruction hp (dvd_refl _) (by omega)
-    · exact prime_obstruction hp (dvd_mul_left p 2) le_rfl
-    · contradiction
-    · decide
-    · decide
-
-end FactorialDivisors
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a265310.main := FactorialDivisors.classify
+open Finset OMA.S_oeis_a265310 Nat
+def O (n : ℕ) := Ico 1 n \ n.properDivisors
+theorem mo {x n : ℕ} : x ∈ O n ↔ 0 < x ∧ x < n ∧ ¬x ∣ n := by
+  simp only [O,mem_sdiff,mem_Ico,mem_properDivisors];omega
+theorem L {n : ℕ} (hn : 1 < n) :
+    IsLeast {k | 0 < k ∧ divisorProduct n ∣ k !} n ↔ ¬n ∣ (O n).prod id := by
+  obtain ⟨m,rfl⟩ : ∃ m,n = m + 1 := ⟨n - 1,by omega⟩
+  have e : (O (m + 1)).prod id * (m + 1).properDivisors.prod id = m ! := by
+    rw [← prod_Ico_id_eq_factorial];exact prod_sdiff (filter_subset _ _)
+  have P : 0 < (m + 1).properDivisors.prod id := prod_pos fun _ h => pos_of_mem_properDivisors h
+  have D : divisorProduct (m + 1) = (m + 1) * (m + 1).properDivisors.prod id := by
+    rw [divisorProduct,← insert_self_properDivisors (by omega),prod_insert self_notMem_properDivisors];rfl
+  refine ⟨fun h d => ?_,fun h => ⟨⟨by omega,?_⟩,fun k hk => ?_⟩⟩
+  · have := h.2 ⟨by omega,D ▸ e ▸ mul_dvd_mul_right d _⟩;omega
+  · rw [D,factorial_succ,← e];exact mul_dvd_mul_left _ (dvd_mul_left _ _)
+  · by_contra! hlt
+    exact h ((Nat.mul_dvd_mul_iff_right P).1 (e ▸ D ▸ hk.2.trans (factorial_dvd_factorial (by omega))))
+theorem P {p n : ℕ} (hp : p.Prime) (hpn : p ∣ n) (hn : n ≤ 2 * p) : ¬n ∣ (O n).prod id := fun h => by
+  obtain ⟨x,hx,j,rfl⟩ := (hp.prime.dvd_finsetProd_iff id).mp (hpn.trans h)
+  have := mo.1 hx
+  have : j < 2 := Nat.lt_of_mul_lt_mul_left (by omega : p * j < p * 2)
+  interval_cases j <;> simp_all
+theorem U {n c : ℕ} (hc : 0 < c) (h : 2 * c < n) : n - c ∈ O n :=
+  mo.2 ⟨by omega,by omega,fun d => by
+    have := Nat.le_of_dvd hc (by simpa [show n - (n - c) = c by omega] using Nat.dvd_sub d dvd_rfl);omega⟩
+theorem K {a b : ℕ} (h : 16 < a * b) (ha : 3 ≤ a) (hb : 3 ≤ b) : a * b ∣ (O (a * b)).prod id := by
+  have W (u v) (hu : a ∣ u) (hv : b ∣ v) (_ : 0 < u) (_ : 0 < v) (_ : 2 * u < a * b) (_ : 2 * v < a * b)
+      (_ : u ≠ v) : a * b ∣ (O (a * b)).prod id :=
+    (mul_dvd_mul (Nat.dvd_sub (dvd_mul_right a b) hu) (Nat.dvd_sub (dvd_mul_left b a) hv)).trans
+      (by simpa [show a * b - u ≠ a * b - v by omega] using
+        prod_dvd_prod_of_subset {a * b - u,a * b - v} _ id (by simp [insert_subset_iff,U, *]))
+  rcases eq_or_ne a b with rfl | hne
+  · exact W a (2 * a) dvd_rfl (dvd_mul_left a 2) (by omega) (by omega) (by nlinarith) (by nlinarith) (by omega)
+  · exact W a b dvd_rfl dvd_rfl (by omega) (by omega) (by nlinarith) (by nlinarith) hne
+theorem F {c : ℕ} (h : 1 < c) (hp : ¬c.Prime) : ∃ a b,2 ≤ a ∧ a ≤ b ∧ c = a * b :=
+  ⟨_,_, (minFac_prime (by omega)).two_le,minFac_le_div (by omega) hp, (Nat.mul_div_cancel' (minFac_dvd c)).symm⟩
+theorem OMA.solution : type_of% @OMA.S_oeis_a265310.main := by
+  intro n hn
+  rcases eq_or_ne n 1 with rfl | h1
+  · exact iff_of_true ⟨⟨by decide,by decide⟩,fun _ h => h.1⟩ (by simp)
+  rw [L (by omega)]
+  refine ⟨fun h => or_iff_not_imp_left.2 fun hp => or_iff_not_imp_left.2 fun ht => Or.inr ?_,?_⟩
+  · by_cases hl : 16 < n
+    · refine (h ?_).elim
+      obtain ⟨a,b,ha,hab,rfl⟩ := F (by omega) hp
+      by_cases h3 : 3 ≤ a
+      · exact K hl h3 (by omega)
+      · obtain rfl : a = 2 := by omega
+        obtain ⟨c,d,hc,hcd,rfl⟩ := F (by omega) fun hb => ht ⟨_,hb,rfl⟩
+        have := K (a := 2 * c) (b := d) (by nlinarith) (by omega) (by nlinarith)
+        rwa [mul_assoc] at this
+    · exact ((by decide : ∀ t : Fin 17,1 < t.1 → ¬t.1.Prime → ¬t.1 ∣ (O t).prod id →
+        t.1 = 8 ∨ t.1 = 9 ∨ t.1 = 2 * (t.1 / 2) ∧ (t.1 / 2).Prime) ⟨n,by omega⟩ (show 1 < n by omega) hp h).imp_right
+          fun h => h.resolve_right fun h => ht ⟨_,h.2,h.1⟩
+  · rintro (hp | ⟨p,hp,rfl⟩ | rfl | rfl | rfl)
+    exacts [P hp dvd_rfl (by omega),P hp (dvd_mul_left p 2) le_rfl, (h1 rfl).elim,by decide,by decide]

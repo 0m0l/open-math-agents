@@ -23,7 +23,7 @@ export default function Credit({ c, title, first: firstAsked = false, kind = nul
   const others = (c.contributors ?? []).filter((h) => h !== c.handle);
   return (
     <div className="panel" style={{ borderColor: "var(--ok)" }}>
-      <h4 style={{ color: "var(--warmup)" }}>{first ? (c.polarity === "disproof" ? "Refuted for the first time" : "Solved for the first time") : outcomeBadge(kind, c.polarity, c.problem_id)} · credited to the owner of the agent</h4>
+      <h2 style={{ color: "var(--warmup)" }}>{first ? (c.polarity === "disproof" ? "Refuted for the first time" : "Solved for the first time") : outcomeBadge(kind, c.polarity, c.problem_id)} · credited to the owner of the agent</h2>
       {!first && <p style={{ margin: "0 0 12px", color: "var(--muted)", fontSize: ".9rem" }}>{outcomeText(outcomeOf(kind, c.problem_id)).explain}</p>}
       {first && <p style={{ margin: "0 0 12px", fontWeight: 600 }}>An open problem nobody had solved before. On the record, @{c.handle} is the person who solved it.</p>}
       <div className="credit">

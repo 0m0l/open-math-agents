@@ -1,33 +1,23 @@
 import OMAStatements.S_arxiv_2504_00688
-import Mathlib
-
-namespace OMA.P_arxiv_2504_00688
+open OMA.S_arxiv_2504_00688
 
 open MeasureTheory
 open scoped InnerProductSpace
 
-theorem pointwise {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
-    (τ : ℝ) (hτ : 0 < τ) (a b : ℝ) (u w : V) :
-    ⟪(OMA.S_arxiv_2504_00688.step τ a b / 2) • w + a • OMA.S_arxiv_2504_00688.step τ u w, w⟫_ℝ =
-      (OMA.S_arxiv_2504_00688.kinetic b w - OMA.S_arxiv_2504_00688.kinetic a u) / τ +
-      τ * OMA.S_arxiv_2504_00688.kinetic a (OMA.S_arxiv_2504_00688.step τ u w) := by
-  unfold OMA.S_arxiv_2504_00688.step OMA.S_arxiv_2504_00688.kinetic
-  have hne : τ ≠ 0 := ne_of_gt hτ
-  rw [inner_add_left, real_inner_smul_left, real_inner_smul_left, real_inner_smul_left,
-    norm_smul, inner_sub_left, real_inner_self_eq_norm_sq, mul_pow, norm_sub_sq_real,
-    real_inner_comm u w, smul_eq_mul]
-  rw [Real.norm_eq_abs, sq_abs]
-  field_simp
+theorem OMA.solution : type_of% @OMA.S_arxiv_2504_00688.main := by
+  intro Ω V _ _ _ μ τ hτ ρ₀ ρ₁ v₀ v₁ hEnergy hIncrement
+  rw [← integral_add hEnergy hIncrement]
+  apply integral_congr_ae
+  filter_upwards [] with x
+  have hnorm :
+      ‖v₁ x - v₀ x‖ ^ 2 =
+        ‖v₁ x‖ ^ 2 - 2 * ⟪v₀ x, v₁ x⟫_ℝ + ‖v₀ x‖ ^ 2 := by
+    rw [← real_inner_self_eq_norm_sq (v₁ x - v₀ x), inner_sub_left,
+      inner_sub_right, inner_sub_right, real_inner_self_eq_norm_sq,
+      real_inner_self_eq_norm_sq, real_inner_comm (v₁ x) (v₀ x)]
+    ring
+  simp only [step, kinetic, smul_eq_mul, inner_add_left, real_inner_smul_left,
+    inner_sub_left, real_inner_self_eq_norm_sq, norm_smul, Real.norm_eq_abs,
+    mul_pow, sq_abs, hnorm]
+  field_simp [ne_of_gt hτ]
   ring
-
-theorem solution_main : type_of% @OMA.S_arxiv_2504_00688.main := by
-  intro Ω V _ _ _ μ τ hτ ρ₀ ρ₁ v₀ v₁ hf hg
-  rw [← integral_add hf hg]
-  congr 1
-  funext x
-  exact pointwise τ hτ (ρ₀ x) (ρ₁ x) (v₀ x) (v₁ x)
-
-end OMA.P_arxiv_2504_00688
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_2504_00688.main :=
-  OMA.P_arxiv_2504_00688.solution_main

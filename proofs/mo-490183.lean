@@ -120,12 +120,6 @@ theorem q19 (A : E →L[ℂ] F) (P : G →L[ℂ] E)
   ENNReal.tsum_le_tsum fun n ↦ ENNReal.ofReal_le_ofReal <|
     Real.rpow_le_rpow (q12 _ _) (q2 A P hP n) hp
 
-theorem schattenPower_comp_left_le (A : E →L[ℂ] F) (P : F →L[ℂ] G)
-    (hP : ‖P‖ ≤ 1) {p : ℝ} (hp : 0 ≤ p) :
-    schattenPower p (P.comp A) ≤ schattenPower p A :=
-  ENNReal.tsum_le_tsum fun n ↦ ENNReal.ofReal_le_ofReal <|
-    Real.rpow_le_rpow (q12 _ _) (q3 A P hP n) hp
-
 theorem q7 (A : E →L[ℂ] F)
     (j : F →L[ℂ] G) (P : G →L[ℂ] F) (hj : ‖j‖ ≤ 1) (hP : ‖P‖ ≤ 1)
     (hPj : P.comp j = ContinuousLinearMap.id ℂ F) (p : ℝ) :
@@ -853,56 +847,6 @@ theorem trace_power_prefixes (B : ι → Mat n) (hB : ∀ i, 0 ≤ B i) (s : Fin
   rw [Real.div_rpow hkr.le hsr]
   exact h.trans_eq (by ring)
 
-/-- Finite Schatten p norm written through the Gram matrix and CFC powers. -/
-noncomputable def schattenR (A : Matrix m n ℂ) (p : ℝ) : ℝ :=
-  (q5 ((Aᴴ * A) ^ (p / 2))) ^ p⁻¹
-
-/-- The simultaneous prefix bound at its sharp exponent for every finite p ≥ 1. -/
-theorem schatten_prefixes (A : ι → Matrix m n ℂ)
-    (horth : ∀ i j, i ≠ j → (A i)ᴴ * A j = 0) (s : Finset ι)
-    {p : ℝ} (hp : 1 ≤ p) :
-    ∃ J : ℕ → Finset ι, J s.card = s ∧
-      (∀ k, (J k).card = min k s.card) ∧
-      (∀ k, J k ⊆ J (k+1)) ∧
-      (∀ k, 0 < k → k ≤ s.card →
-        schattenR (∑ i ∈ J k, A i) p ≤ ((k : ℝ) / s.card) ^ min (1/2 : ℝ) p⁻¹ *
-          schattenR (∑ i ∈ s, A i) p) := by
-  let B (i : ι) := (A i)ᴴ * A i
-  have hB (i : ι) : 0 ≤ B i := (Matrix.posSemidef_conjTranspose_mul_self (A i)).nonneg
-  have he (u : Finset ι) : (∑ i ∈ u, A i)ᴴ * (∑ i ∈ u, A i) = ∑ i ∈ u, B i := by
-    rw [Matrix.conjTranspose_sum, Matrix.sum_mul]
-    refine Finset.sum_congr rfl fun i hi => ?_
-    rw [Matrix.mul_sum]
-    exact Finset.sum_eq_single_of_mem i hi (fun j _ hj => horth i j hj.symm)
-  obtain ⟨J, htop, hcard, hnest, hpower⟩ :=
-    trace_power_prefixes B hB s (q := p / 2) (by linarith)
-  refine ⟨J, htop, hcard, hnest, ?_⟩
-  intro k hk hks
-  have hb : 0 ≤ (k : ℝ) / s.card := div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)
-  have hp₀ : 0 < p := by linarith
-  have hpInv : 0 ≤ p⁻¹ := (inv_pos.mpr hp₀).le
-  have hpos (u : Finset ι) : 0 ≤ q5 ((∑ i ∈ u, B i) ^ (p / 2)) :=
-    traceR_nonneg (CFC.rpow_nonneg)
-  have hexp : min (p / 2) 1 * p⁻¹ = min (1/2 : ℝ) p⁻¹ := by
-    have hm : (p / 2) * p⁻¹ = 1 / 2 := by
-      field_simp
-    by_cases h : p / 2 ≤ 1
-    · have hle : 1 / 2 ≤ p⁻¹ := by
-        rw [← hm]
-        simpa only [one_mul] using mul_le_mul_of_nonneg_right h hpInv
-      rw [min_eq_left h, min_eq_left hle, hm]
-    · have h' : 1 ≤ p / 2 := (lt_of_not_ge h).le
-      have hge : p⁻¹ ≤ 1 / 2 := by
-        rw [← hm]
-        simpa only [one_mul] using mul_le_mul_of_nonneg_right h' hpInv
-      rw [min_eq_right h', min_eq_right hge, one_mul]
-  have h := Real.rpow_le_rpow (hpos (J k)) (hpower k hk hks) hpInv
-  unfold schattenR
-  rw [he, he]
-  rw [Real.mul_rpow (Real.rpow_nonneg hb _) (hpos _), ← Real.rpow_mul hb, hexp] at h
-  exact h
-
-
 /-- The first k zero-based indices of an N-term family. -/
 def q4 (N k : ℕ) : Finset (Fin N) :=
   Finset.univ.filter (fun j => j.val < k)
@@ -950,21 +894,6 @@ private theorem permutation_of_nested {N : ℕ} (J : ℕ → Finset (Fin N))
     exact hmono (Nat.succ_le_of_lt hjk) (hf j).1
   · rw [Finset.card_image_of_injective _ σ.injective, initialIndices_card hk,
       hcard, min_eq_left hk]
-
-/-- A single permutation gives the finite complex Schatten p bound for all its prefixes. -/
-theorem schatten_permutation_prefixes {N : ℕ} (A : Fin N → Matrix m n ℂ)
-    (horth : ∀ i j, i ≠ j → (A i)ᴴ * A j = 0) {p : ℝ} (hp : 1 ≤ p) :
-    ∃ σ : Equiv.Perm (Fin N), ∀ k : ℕ, 0 < k → k ≤ N →
-      schattenR (∑ j ∈ q4 N k, A (σ j)) p ≤
-        ((k : ℝ) / N) ^ min (1/2 : ℝ) p⁻¹ * schattenR (∑ j, A j) p := by
-  obtain ⟨J, _, hcard, hnest, hbound⟩ :=
-    schatten_prefixes A horth Finset.univ hp
-  simp only [Finset.card_univ, Fintype.card_fin] at hcard hbound
-  obtain ⟨σ, hσ⟩ := permutation_of_nested J hcard hnest
-  refine ⟨σ, fun k hk hkN => ?_⟩
-  have h := hbound k hk hkN
-  rw [← hσ k hkN, Finset.sum_image (fun i _ j _ eq => σ.injective eq)] at h
-  exact h
 
 end SchattenTracePower
 

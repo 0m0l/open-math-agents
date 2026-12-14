@@ -1,476 +1,451 @@
 import OMAStatements.S_mo_30976
+import Mathlib
 
-namespace OMA.P_mo_30976
+namespace OMA.S_mo_30976
 
-open Matrix OMA.S_mo_30976
+open Matrix
 
-private noncomputable def alpha (n : ℕ) : ℝ :=
-  (n : ℝ) ^ 2 / ((n : ℝ) ^ 2 - 1)
+lemma spec_finite {n : ℕ} {S : Matrix (Fin n) (Fin n) ℝ} (hS : S.IsHermitian) :
+    (spectrum ℝ S).Finite := by
+  rw [hS.spectrum_real_eq_range_eigenvalues]; exact Set.finite_range _
 
-private noncomputable def beta (n : ℕ) : ℝ :=
-  (n : ℝ) ^ 2 / ((n : ℝ) + 1) ^ 2
-
-private lemma alpha_pos {n : ℕ} (hn : 2 ≤ n) : 0 < alpha n := by
-  have hn' : (2 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
-  unfold alpha
-  apply div_pos <;> nlinarith
-
-private lemma beta_pos {n : ℕ} (hn : 2 ≤ n) : 0 < beta n := by
-  have hn' : (2 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
-  unfold beta
-  apply div_pos <;> nlinarith
-
-private lemma beta_le_alpha {n : ℕ} (hn : 2 ≤ n) : beta n ≤ alpha n := by
-  have hn' : (2 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
-  unfold alpha beta
-  have h1 : (0 : ℝ) < (n : ℝ) ^ 2 - 1 := by nlinarith
-  have h2 : (0 : ℝ) < ((n : ℝ) + 1) ^ 2 := by nlinarith
-  rw [div_le_div_iff₀ h2 h1]
-  nlinarith
-
-private lemma alpha_mul_one_sub {n : ℕ} (hn : 2 ≤ n) :
-    alpha n * (1 - 2 / ((n : ℝ) + 1)) = beta n := by
-  have hn' : (2 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
-  unfold alpha beta
-  have h1 : (n : ℝ) + 1 ≠ 0 := by linarith
-  have h2 : (n : ℝ) ^ 2 - 1 ≠ 0 := by nlinarith
-  field_simp [h1, h2]
-  ring
-
-private lemma alpha_div_beta {n : ℕ} (hn : 2 ≤ n) :
-    alpha n / beta n = ((n : ℝ) + 1) / ((n : ℝ) - 1) := by
-  have hn' : (2 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
-  unfold alpha beta
-  have h0 : (n : ℝ) ≠ 0 := by linarith
-  have h1 : (n : ℝ) + 1 ≠ 0 := by linarith
-  have h2 : (n : ℝ) - 1 ≠ 0 := by linarith
-  have h3 : (n : ℝ) ^ 2 - 1 ≠ 0 := by nlinarith
-  field_simp [h0, h1, h2, h3]
-  ring
-
-private lemma dotProduct_self_pos {n : ℕ} {v : Fin n → ℝ} (hv : v ≠ 0) :
-    0 < v ⬝ᵥ v := by
-  have ⟨i, hi⟩ : ∃ i, v i ≠ 0 := Function.ne_iff.mp hv
-  have hle : v i * v i ≤ ∑ j : Fin n, v j * v j :=
-    Finset.single_le_sum (fun j _ => mul_self_nonneg (v j)) (Finset.mem_univ i)
-  have hpos : 0 < v i * v i := mul_self_pos.mpr hi
-  exact lt_of_lt_of_le hpos hle
-
-private lemma mulVec_vecMulVec_eq {n : ℕ} (a y : Fin n → ℝ) :
-    vecMulVec a a *ᵥ y = (a ⬝ᵥ y) • a := by
-  ext i
-  simp [mulVec, dotProduct, vecMulVec, Finset.mul_sum, mul_left_comm, mul_comm]
-
-private lemma vecMulVec_mul_self {n : ℕ} (a : Fin n → ℝ) :
-    vecMulVec a a * vecMulVec a a = (a ⬝ᵥ a) • vecMulVec a a := by
-  ext i j
-  simp [Matrix.mul_apply, vecMulVec, dotProduct, Finset.mul_sum, mul_left_comm, mul_comm]
-
-private lemma mem_spectrum_iff_exists_eigenvector {n : ℕ}
-    (S : Matrix (Fin n) (Fin n) ℝ) (μ : ℝ) :
-    μ ∈ spectrum ℝ S ↔ ∃ v : Fin n → ℝ, v ≠ 0 ∧ S *ᵥ v = μ • v := by
-  rw [spectrum.mem_iff, Matrix.isUnit_iff_isUnit_det, isUnit_iff_ne_zero, not_not,
-    ← Matrix.exists_mulVec_eq_zero_iff]
-  constructor
-  · rintro ⟨v, hv, hMv⟩
-    refine ⟨v, hv, ?_⟩
-    rw [Algebra.algebraMap_eq_smul_one, Matrix.sub_mulVec, Matrix.smul_mulVec,
-      Matrix.one_mulVec, sub_eq_zero] at hMv
-    exact hMv.symm
-  · rintro ⟨v, hv, hSv⟩
-    refine ⟨v, hv, ?_⟩
-    rw [Algebra.algebraMap_eq_smul_one, Matrix.sub_mulVec, Matrix.smul_mulVec,
-      Matrix.one_mulVec, hSv, sub_self]
-
-private lemma isHermitian_transpose_eq {n : ℕ} {S : Matrix (Fin n) (Fin n) ℝ}
-    (hS : S.IsHermitian) : Sᵀ = S := by
-  simpa [Matrix.conjTranspose_eq_transpose_of_trivial] using hS.eq
-
-private lemma dotProduct_mulVec_comm {n : ℕ} {S : Matrix (Fin n) (Fin n) ℝ}
-    (hS : Sᵀ = S) (x y : Fin n → ℝ) :
-    x ⬝ᵥ (S *ᵥ y) = y ⬝ᵥ (S *ᵥ x) := by
-  rw [Matrix.dotProduct_mulVec, ← Matrix.mulVec_transpose, hS, dotProduct_comm]
-
-private lemma spectrum_eq_range_eigenvalues {n : ℕ} {S : Matrix (Fin n) (Fin n) ℝ}
-    (hS : S.IsHermitian) :
-    spectrum ℝ S = Set.range hS.eigenvalues := by
-  let U : Matrix (Fin n) (Fin n) ℝ := (hS.eigenvectorUnitary : Matrix (Fin n) (Fin n) ℝ)
-  have hspec : S = U * diagonal hS.eigenvalues * Uᵀ := by
-    have h := hS.spectral_theorem
-    simpa [U, Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial,
-      Function.comp_def] using h
-  have hUtU : Uᵀ * U = 1 := by
-    have h := Unitary.coe_star_mul_self hS.eigenvectorUnitary
-    simpa [U, Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial] using h
-  have hUUt : U * Uᵀ = 1 := by
-    have h := Unitary.coe_mul_star_self hS.eigenvectorUnitary
-    simpa [U, Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial] using h
-  ext μ
-  rw [mem_spectrum_iff_exists_eigenvector]
-  constructor
-  · rintro ⟨v, hv, hSv⟩
-    let y : Fin n → ℝ := Uᵀ *ᵥ v
-    have hy : y ≠ 0 := by
-      intro hy0
-      apply hv
-      have : U *ᵥ y = 0 := by simp [hy0]
-      rwa [Matrix.mulVec_mulVec, hUUt, Matrix.one_mulVec] at this
-    obtain ⟨i, hi⟩ := Function.ne_iff.mp hy
-    have hdiag : diagonal hS.eigenvalues *ᵥ y = μ • y := by
-      have h1 : Uᵀ *ᵥ (S *ᵥ v) = Uᵀ *ᵥ (μ • v) := congrArg (Uᵀ *ᵥ ·) hSv
-      rw [hspec, Matrix.mulVec_mulVec, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hUtU,
-        Matrix.one_mul, ← Matrix.mulVec_mulVec, Matrix.mulVec_smul] at h1
-      exact h1
-    have hi_eq := congrFun hdiag i
-    simp only [Matrix.mulVec_diagonal, Pi.smul_apply, smul_eq_mul] at hi_eq
-    exact ⟨i, mul_right_cancel₀ hi hi_eq⟩
-  · rintro ⟨i, rfl⟩
-    let v : Fin n → ℝ := U *ᵥ Pi.single i (1 : ℝ)
-    refine ⟨v, ?_, ?_⟩
-    · intro hv0
-      have h1 : Uᵀ *ᵥ v = 0 := by simp [hv0]
-      rw [Matrix.mulVec_mulVec, hUtU, Matrix.one_mulVec] at h1
-      have h2 := congrFun h1 i
-      simp at h2
-    · conv_lhs => rw [hspec]
-      rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec]
-      dsimp only [v]
-      have hUtUv : Uᵀ *ᵥ (U *ᵥ Pi.single i (1 : ℝ)) = Pi.single i (1 : ℝ) := by
-        rw [Matrix.mulVec_mulVec, hUtU, Matrix.one_mulVec]
-      rw [hUtUv]
-      have hd : diagonal hS.eigenvalues *ᵥ Pi.single i (1 : ℝ) =
-          hS.eigenvalues i • Pi.single i (1 : ℝ) := by
-        ext j
-        by_cases hji : j = i
-        · subst hji; simp [Matrix.mulVec_diagonal]
-        · simp [Matrix.mulVec_diagonal, Pi.single_eq_of_ne hji]
-      rw [hd, Matrix.mulVec_smul]
-
-private lemma posDef_dotProduct_pos {n : ℕ} {S : Matrix (Fin n) (Fin n) ℝ}
-    (hS : S.PosDef) {x : Fin n → ℝ} (hx : x ≠ 0) : 0 < x ⬝ᵥ (S *ᵥ x) := by
-  have h := (Matrix.posDef_iff_dotProduct_mulVec.mp hS).2 hx
-  simpa using h
-
-private lemma spectral_bounds {n : ℕ} (hn : 2 ≤ n) {S : Matrix (Fin n) (Fin n) ℝ}
-    (hS : S.PosDef) :
-    (spectrum ℝ S).Nonempty ∧ (spectrum ℝ S).Finite ∧
-    0 < sInf (spectrum ℝ S) ∧
-    (∀ x : Fin n → ℝ,
-      sInf (spectrum ℝ S) * (x ⬝ᵥ x) ≤ x ⬝ᵥ (S *ᵥ x) ∧
-      x ⬝ᵥ (S *ᵥ x) ≤ sSup (spectrum ℝ S) * (x ⬝ᵥ x)) := by
-  have hH : S.IsHermitian := hS.isHermitian
-  have hspec_eq : spectrum ℝ S = Set.range hH.eigenvalues := spectrum_eq_range_eigenvalues hH
-  have hne : (spectrum ℝ S).Nonempty := by
-    rw [hspec_eq]
-    exact ⟨hH.eigenvalues ⟨0, by omega⟩, ⟨0, by omega⟩, rfl⟩
-  have hfin : (spectrum ℝ S).Finite := by
-    rw [hspec_eq]
-    exact Set.finite_range _
-  have hinf_mem : sInf (spectrum ℝ S) ∈ spectrum ℝ S :=
-    hfin.isClosed.csInf_mem hne hfin.bddBelow
-  have hinf_pos : 0 < sInf (spectrum ℝ S) := by
-    obtain ⟨v, hv, hSv⟩ := (mem_spectrum_iff_exists_eigenvector S _).mp hinf_mem
-    have hvpos : 0 < v ⬝ᵥ v := dotProduct_self_pos hv
-    have hpos : 0 < v ⬝ᵥ (S *ᵥ v) := posDef_dotProduct_pos hS hv
-    rw [hSv, dotProduct_smul, smul_eq_mul] at hpos
-    exact pos_of_mul_pos_left hpos hvpos.le
-  refine ⟨hne, hfin, hinf_pos, ?_⟩
-  let U : Matrix (Fin n) (Fin n) ℝ := (hH.eigenvectorUnitary : Matrix (Fin n) (Fin n) ℝ)
-  have hspec : S = U * diagonal hH.eigenvalues * Uᵀ := by
-    have h := hH.spectral_theorem
-    simpa [U, Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial,
-      Function.comp_def] using h
-  have hUUt : U * Uᵀ = 1 := by
-    have h := Unitary.coe_mul_star_self hH.eigenvectorUnitary
-    simpa [U, Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial] using h
-  intro x
-  let y : Fin n → ℝ := Uᵀ *ᵥ x
-  have hyy : y ⬝ᵥ y = x ⬝ᵥ x := by
-    dsimp only [y]
-    rw [Matrix.dotProduct_mulVec, ← Matrix.mulVec_transpose, Matrix.transpose_transpose,
-      Matrix.mulVec_mulVec, hUUt, Matrix.one_mulVec]
-  have hquad : x ⬝ᵥ (S *ᵥ x) = ∑ i : Fin n, hH.eigenvalues i * (y i * y i) := by
-    conv_lhs => rw [hspec]
-    rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, Matrix.dotProduct_mulVec,
-      ← Matrix.mulVec_transpose]
-    change y ⬝ᵥ (diagonal hH.eigenvalues *ᵥ y) = _
-    simp [dotProduct, Matrix.mulVec_diagonal, mul_left_comm]
-  have hlow : ∀ i : Fin n, sInf (spectrum ℝ S) ≤ hH.eigenvalues i := fun i =>
-    csInf_le hfin.bddBelow (by rw [hspec_eq]; exact ⟨i, rfl⟩)
-  have hhigh : ∀ i : Fin n, hH.eigenvalues i ≤ sSup (spectrum ℝ S) := fun i =>
-    le_csSup hfin.bddAbove (by rw [hspec_eq]; exact ⟨i, rfl⟩)
-  constructor
-  · rw [← hyy, hquad, dotProduct, Finset.mul_sum]
-    exact Finset.sum_le_sum fun i _ =>
-      mul_le_mul_of_nonneg_right (hlow i) (mul_self_nonneg (y i))
-  · rw [← hyy, hquad, dotProduct, Finset.mul_sum]
-    exact Finset.sum_le_sum fun i _ =>
-      mul_le_mul_of_nonneg_right (hhigh i) (mul_self_nonneg (y i))
-
-private lemma posDef_cauchy_schwarz {n : ℕ} {S : Matrix (Fin n) (Fin n) ℝ}
-    (hS : S.PosDef) {a : Fin n → ℝ} (ha : a ≠ 0) (x : Fin n → ℝ) :
-    (x ⬝ᵥ (S *ᵥ a)) ^ 2 ≤ (x ⬝ᵥ (S *ᵥ x)) * (a ⬝ᵥ (S *ᵥ a)) := by
-  have hsym : Sᵀ = S := isHermitian_transpose_eq hS.isHermitian
-  have haSa : 0 < a ⬝ᵥ (S *ᵥ a) := posDef_dotProduct_pos hS ha
-  let t : ℝ := (x ⬝ᵥ (S *ᵥ a)) / (a ⬝ᵥ (S *ᵥ a))
-  have hnonneg : 0 ≤ (x - t • a) ⬝ᵥ (S *ᵥ (x - t • a)) := by
-    rcases eq_or_ne (x - t • a) 0 with h0 | hne
-    · simp [h0]
-    · exact (posDef_dotProduct_pos hS hne).le
-  have hexp : (x - t • a) ⬝ᵥ (S *ᵥ (x - t • a)) =
-      x ⬝ᵥ (S *ᵥ x) - 2 * t * (x ⬝ᵥ (S *ᵥ a)) + t ^ 2 * (a ⬝ᵥ (S *ᵥ a)) := by
-    rw [Matrix.mulVec_sub, Matrix.mulVec_smul, sub_dotProduct, dotProduct_sub, dotProduct_sub,
-      smul_dotProduct, smul_dotProduct, dotProduct_smul, dotProduct_smul,
-      dotProduct_mulVec_comm hsym a x]
-    simp only [smul_eq_mul]
-    ring
-  rw [hexp] at hnonneg
-  have hmul : 0 ≤ (x ⬝ᵥ (S *ᵥ x) - 2 * t * (x ⬝ᵥ (S *ᵥ a)) + t ^ 2 * (a ⬝ᵥ (S *ᵥ a))) *
-      (a ⬝ᵥ (S *ᵥ a)) := mul_nonneg hnonneg haSa.le
-  have halg : (x ⬝ᵥ (S *ᵥ x) - 2 * t * (x ⬝ᵥ (S *ᵥ a)) + t ^ 2 * (a ⬝ᵥ (S *ᵥ a))) *
-      (a ⬝ᵥ (S *ᵥ a)) = (x ⬝ᵥ (S *ᵥ x)) * (a ⬝ᵥ (S *ᵥ a)) - (x ⬝ᵥ (S *ᵥ a)) ^ 2 := by
-    dsimp only [t]
-    field_simp [haSa.ne']
-    ring
+lemma quad_le {n : ℕ} {S : Matrix (Fin n) (Fin n) ℝ} (hS : S.IsHermitian) (M : ℝ)
+    (hM : ∀ l ∈ spectrum ℝ S, l ≤ M) (x : Fin n → ℝ) : x ⬝ᵥ (S *ᵥ x) ≤ M * (x ⬝ᵥ x) := by
+  have hP : (M • (1 : Matrix (Fin n) (Fin n) ℝ) - S).PosSemidef := by
+    rw [Matrix.posSemidef_iff_isHermitian_and_spectrum_nonneg]
+    refine ⟨?_, ?_⟩
+    · exact ((by unfold Matrix.IsHermitian; simp : (M • (1 : Matrix (Fin n) (Fin n) ℝ)).IsHermitian).sub hS)
+    · intro l hl
+      have h1 : M • (1 : Matrix (Fin n) (Fin n) ℝ) = algebraMap ℝ _ M := by
+        rw [Algebra.algebraMap_eq_smul_one]
+      rw [h1, ← spectrum.singleton_sub_eq] at hl
+      obtain ⟨a, ha, b, hb, rfl⟩ := hl
+      rw [Set.mem_singleton_iff] at ha
+      show 0 ≤ a - b
+      rw [ha]
+      linarith [hM b hb]
+  have := hP.dotProduct_mulVec_nonneg x
+  simp only [star_trivial, sub_mulVec, smul_mulVec, one_mulVec, dotProduct_sub, dotProduct_smul,
+    smul_eq_mul] at this
   linarith
 
-private lemma cutUpdate_quad_bounds {n : ℕ} (hn : 2 ≤ n) {S : Matrix (Fin n) (Fin n) ℝ}
-    (hS : S.PosDef) {a : Fin n → ℝ} (ha : a ≠ 0) (x : Fin n → ℝ) :
-    beta n * (x ⬝ᵥ (S *ᵥ x)) ≤ x ⬝ᵥ (cutUpdate S a *ᵥ x) ∧
-    x ⬝ᵥ (cutUpdate S a *ᵥ x) ≤ alpha n * (x ⬝ᵥ (S *ᵥ x)) := by
-  have hsym : Sᵀ = S := isHermitian_transpose_eq hS.isHermitian
-  have haSa : 0 < a ⬝ᵥ (S *ᵥ a) := posDef_dotProduct_pos hS ha
-  have hα : 0 < alpha n := alpha_pos hn
-  have h2n : 0 ≤ 2 / ((n : ℝ) + 1) := by positivity
-  have hrank : x ⬝ᵥ ((S * vecMulVec a a * S) *ᵥ x) = (x ⬝ᵥ (S *ᵥ a)) ^ 2 := by
-    rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, mulVec_vecMulVec_eq, Matrix.mulVec_smul,
-      dotProduct_smul, smul_eq_mul, dotProduct_mulVec_comm hsym a x, sq]
-  have hq : x ⬝ᵥ (cutUpdate S a *ᵥ x) =
-      alpha n * (x ⬝ᵥ (S *ᵥ x) -
-        (2 / ((n : ℝ) + 1)) * ((x ⬝ᵥ (S *ᵥ a)) ^ 2 / (a ⬝ᵥ (S *ᵥ a)))) := by
-    unfold cutUpdate alpha
-    rw [Matrix.smul_mulVec, Matrix.sub_mulVec, Matrix.smul_mulVec, dotProduct_smul,
-      dotProduct_sub, dotProduct_smul, hrank]
-    simp only [smul_eq_mul]
-    ring
-  have hcs : (x ⬝ᵥ (S *ᵥ a)) ^ 2 / (a ⬝ᵥ (S *ᵥ a)) ≤ x ⬝ᵥ (S *ᵥ x) :=
-    (div_le_iff₀ haSa).mpr (posDef_cauchy_schwarz hS ha x)
-  have hsq_nonneg : 0 ≤ (x ⬝ᵥ (S *ᵥ a)) ^ 2 / (a ⬝ᵥ (S *ᵥ a)) :=
-    div_nonneg (sq_nonneg _) haSa.le
-  rw [hq]
-  constructor
-  · have h1 : (1 - 2 / ((n : ℝ) + 1)) * (x ⬝ᵥ (S *ᵥ x)) ≤
-        x ⬝ᵥ (S *ᵥ x) - (2 / ((n : ℝ) + 1)) * ((x ⬝ᵥ (S *ᵥ a)) ^ 2 / (a ⬝ᵥ (S *ᵥ a))) := by
-      nlinarith
-    have h2 : alpha n * ((1 - 2 / ((n : ℝ) + 1)) * (x ⬝ᵥ (S *ᵥ x))) ≤
-        alpha n * (x ⬝ᵥ (S *ᵥ x) -
-          (2 / ((n : ℝ) + 1)) * ((x ⬝ᵥ (S *ᵥ a)) ^ 2 / (a ⬝ᵥ (S *ᵥ a)))) :=
-      mul_le_mul_of_nonneg_left h1 hα.le
-    rw [← mul_assoc, alpha_mul_one_sub hn] at h2
-    exact h2
-  · have h1 : x ⬝ᵥ (S *ᵥ x) - (2 / ((n : ℝ) + 1)) * ((x ⬝ᵥ (S *ᵥ a)) ^ 2 / (a ⬝ᵥ (S *ᵥ a))) ≤
-        x ⬝ᵥ (S *ᵥ x) := by nlinarith
-    exact mul_le_mul_of_nonneg_left h1 hα.le
+lemma quad_ge {n : ℕ} {S : Matrix (Fin n) (Fin n) ℝ} (hS : S.IsHermitian) (m : ℝ)
+    (hm : ∀ l ∈ spectrum ℝ S, m ≤ l) (x : Fin n → ℝ) : m * (x ⬝ᵥ x) ≤ x ⬝ᵥ (S *ᵥ x) := by
+  have hP : (S - m • (1 : Matrix (Fin n) (Fin n) ℝ)).PosSemidef := by
+    rw [Matrix.posSemidef_iff_isHermitian_and_spectrum_nonneg]
+    refine ⟨?_, ?_⟩
+    · exact (hS.sub (by unfold Matrix.IsHermitian; simp : (m • (1 : Matrix (Fin n) (Fin n) ℝ)).IsHermitian))
+    · intro l hl
+      have h1 : m • (1 : Matrix (Fin n) (Fin n) ℝ) = algebraMap ℝ _ m := by
+        rw [Algebra.algebraMap_eq_smul_one]
+      rw [h1, ← spectrum.sub_singleton_eq] at hl
+      obtain ⟨a, ha, b, hb, rfl⟩ := hl
+      rw [Set.mem_singleton_iff] at hb
+      show 0 ≤ a - b
+      rw [hb]
+      linarith [hm a ha]
+  have := hP.dotProduct_mulVec_nonneg x
+  simp only [star_trivial, sub_mulVec, smul_mulVec, one_mulVec, dotProduct_sub, dotProduct_smul,
+    smul_eq_mul] at this
+  linarith
 
-private lemma cutUpdate_posDef {n : ℕ} (hn : 2 ≤ n) {S : Matrix (Fin n) (Fin n) ℝ}
-    (hS : S.PosDef) {a : Fin n → ℝ} (ha : a ≠ 0) :
-    (cutUpdate S a).PosDef := by
-  have hsym : Sᵀ = S := isHermitian_transpose_eq hS.isHermitian
-  have hH : (cutUpdate S a).IsHermitian := by
-    rw [Matrix.IsHermitian, Matrix.conjTranspose_eq_transpose_of_trivial]
-    unfold cutUpdate
-    simp [Matrix.transpose_smul, Matrix.transpose_sub, Matrix.transpose_mul,
-      Matrix.transpose_vecMulVec, hsym, Matrix.mul_assoc]
-  rw [Matrix.posDef_iff_dotProduct_mulVec]
-  refine ⟨hH, fun {x} hx => ?_⟩
-  have hpos : 0 < x ⬝ᵥ (S *ᵥ x) := posDef_dotProduct_pos hS hx
-  have hlow := (cutUpdate_quad_bounds hn hS ha x).1
-  simpa using lt_of_lt_of_le (mul_pos (beta_pos hn) hpos) hlow
+lemma spec_sub_Icc {n : ℕ} {S : Matrix (Fin n) (Fin n) ℝ} (hS : S.IsHermitian) (m M : ℝ)
+    (h : ∀ x : Fin n → ℝ, m * (x ⬝ᵥ x) ≤ x ⬝ᵥ (S *ᵥ x) ∧ x ⬝ᵥ (S *ᵥ x) ≤ M * (x ⬝ᵥ x)) :
+    spectrum ℝ S ⊆ Set.Icc m M := by
+  intro l hl
+  rw [hS.spectrum_real_eq_range_eigenvalues] at hl
+  obtain ⟨i, rfl⟩ := hl
+  have h1 := hS.eigenvalues_eq i
+  set v : Fin n → ℝ := ⇑(hS.eigenvectorBasis i) with hv
+  have hn : v ⬝ᵥ v = 1 := by
+    have := hS.eigenvectorBasis.orthonormal.1 i
+    rw [EuclideanSpace.norm_eq] at this
+    have h2 : ∑ j, ‖v j‖ ^ 2 = 1 := by
+      have := congrArg (fun t => t ^ 2) this
+      simpa [Real.sq_sqrt (Finset.sum_nonneg fun _ _ => sq_nonneg _)] using this
+    simpa [dotProduct, sq] using h2
+  simp only [RCLike.re_to_real, star_trivial] at h1
+  rw [h1]
+  have := h v
+  rw [hn] at this
+  constructor <;> linarith [this.1, this.2]
 
-private lemma condNum_cutUpdate_le {n : ℕ} (hn : 2 ≤ n) {S : Matrix (Fin n) (Fin n) ℝ}
-    (hS : S.PosDef) {a : Fin n → ℝ} (ha : a ≠ 0) :
-    condNum (cutUpdate S a) ≤ (((n : ℝ) + 1) / ((n : ℝ) - 1)) * condNum S := by
-  have hS' : (cutUpdate S a).PosDef := cutUpdate_posDef hn hS ha
-  obtain ⟨_, _, hinf_pos, hray⟩ := spectral_bounds hn hS
-  obtain ⟨hne', _, hinf'_pos, _⟩ := spectral_bounds hn hS'
-  have hmem_bounds : ∀ μ ∈ spectrum ℝ (cutUpdate S a),
-      beta n * sInf (spectrum ℝ S) ≤ μ ∧ μ ≤ alpha n * sSup (spectrum ℝ S) := by
-    intro μ hμ
-    obtain ⟨v, hv, hMv⟩ := (mem_spectrum_iff_exists_eigenvector _ _).mp hμ
-    have hvpos : 0 < v ⬝ᵥ v := dotProduct_self_pos hv
-    have hq := cutUpdate_quad_bounds hn hS ha v
-    have hr := hray v
-    have hMv_dot : v ⬝ᵥ (cutUpdate S a *ᵥ v) = μ * (v ⬝ᵥ v) := by
-      rw [hMv, dotProduct_smul, smul_eq_mul]
-    rw [hMv_dot] at hq
+
+lemma sym_eq {n : ℕ} {S : Matrix (Fin n) (Fin n) ℝ} (hS : S.IsHermitian) : Sᵀ = S := by
+  simpa [Matrix.conjTranspose_eq_transpose_of_trivial] using hS.eq
+
+lemma sym_bil {n : ℕ} {S : Matrix (Fin n) (Fin n) ℝ} (hS : S.IsHermitian) (x a : Fin n → ℝ) :
+    x ⬝ᵥ (S *ᵥ a) = a ⬝ᵥ (S *ᵥ x) := by
+  have := Matrix.vecMul_transpose S x
+  rw [sym_eq hS] at this
+  rw [Matrix.dotProduct_mulVec, this, dotProduct_comm]
+
+lemma sandwich {n : ℕ} {S : Matrix (Fin n) (Fin n) ℝ} (hS : S.IsHermitian) (a : Fin n → ℝ) :
+    S * vecMulVec a a * S = vecMulVec (S *ᵥ a) (S *ᵥ a) := by
+  rw [Matrix.mul_vecMulVec, Matrix.vecMulVec_mul, ← Matrix.vecMul_transpose, sym_eq hS]
+
+lemma cut_quad {n : ℕ} {S : Matrix (Fin n) (Fin n) ℝ} (hS : S.IsHermitian) (a x : Fin n → ℝ) :
+    x ⬝ᵥ (cutUpdate S a *ᵥ x) = ((n : ℝ) ^ 2 / ((n : ℝ) ^ 2 - 1)) *
+      (x ⬝ᵥ (S *ᵥ x) - (2 / ((n : ℝ) + 1) / (a ⬝ᵥ (S *ᵥ a))) * (a ⬝ᵥ (S *ᵥ x)) ^ 2) := by
+  unfold cutUpdate
+  rw [sandwich hS, smul_mulVec, dotProduct_smul, sub_mulVec, smul_mulVec, dotProduct_sub,
+    dotProduct_smul]
+  have : x ⬝ᵥ (vecMulVec (S *ᵥ a) (S *ᵥ a) *ᵥ x) = (a ⬝ᵥ (S *ᵥ x)) ^ 2 := by
+    rw [Matrix.vecMulVec_mulVec, dotProduct_smul]
+    have h2 : (S *ᵥ a) ⬝ᵥ x = a ⬝ᵥ (S *ᵥ x) := by
+      rw [dotProduct_comm]; exact (sym_bil hS a x).symm
+    rw [dotProduct_comm x, h2]
+    simp [sq, smul_eq_mul]
+  rw [this]; simp [smul_eq_mul]
+
+
+lemma cs_ineq {n : ℕ} {S : Matrix (Fin n) (Fin n) ℝ} (hS : S.PosSemidef) (a x : Fin n → ℝ) :
+    (a ⬝ᵥ (S *ᵥ x)) ^ 2 ≤ (x ⬝ᵥ (S *ᵥ x)) * (a ⬝ᵥ (S *ᵥ a)) := by
+  have h := discrim_le_zero (a := a ⬝ᵥ (S *ᵥ a)) (b := 2 * (a ⬝ᵥ (S *ᵥ x))) (c := x ⬝ᵥ (S *ᵥ x))
+    (fun t => by
+      have := hS.dotProduct_mulVec_nonneg (x + t • a)
+      simp only [star_trivial, mulVec_add, mulVec_smul, dotProduct_add, add_dotProduct,
+        dotProduct_smul, smul_dotProduct, smul_eq_mul] at this
+      rw [sym_bil hS.1 x a] at this
+      nlinarith [this])
+  unfold discrim at h
+  nlinarith [h]
+
+lemma step {n : ℕ} (hn : 2 ≤ n) {S : Matrix (Fin n) (Fin n) ℝ} (hS : S.PosDef) (a : Fin n → ℝ)
+    (ha : a ≠ 0) (m M : ℝ) (hm : 0 < m) (hspec : ∀ l ∈ spectrum ℝ S, m ≤ l ∧ l ≤ M) :
+    (cutUpdate S a).PosDef ∧ ∀ l ∈ spectrum ℝ (cutUpdate S a),
+      ((n : ℝ) ^ 2 / ((n : ℝ) ^ 2 - 1)) * (((n : ℝ) - 1) / ((n : ℝ) + 1)) * m ≤ l ∧
+        l ≤ ((n : ℝ) ^ 2 / ((n : ℝ) ^ 2 - 1)) * M := by
+  have hn' : (2 : ℝ) ≤ n := by exact_mod_cast hn
+  have hH := hS.1
+  have haa : 0 < a ⬝ᵥ (S *ᵥ a) := by simpa using hS.dotProduct_mulVec_pos ha
+  have hc : 0 < (n : ℝ) ^ 2 / ((n : ℝ) ^ 2 - 1) := by
+    apply div_pos <;> nlinarith
+  have hq : 0 < ((n : ℝ) - 1) / ((n : ℝ) + 1) := by
+    apply div_pos <;> linarith
+  set c := (n : ℝ) ^ 2 / ((n : ℝ) ^ 2 - 1) with hcdef
+  set q := ((n : ℝ) - 1) / ((n : ℝ) + 1) with hqdef
+  have hqeq : 1 - 2 / ((n : ℝ) + 1) = q := by
+    rw [hqdef]; field_simp; ring
+  have hbd : ∀ x : Fin n → ℝ, c * q * (x ⬝ᵥ (S *ᵥ x)) ≤ x ⬝ᵥ (cutUpdate S a *ᵥ x) ∧
+      x ⬝ᵥ (cutUpdate S a *ᵥ x) ≤ c * (x ⬝ᵥ (S *ᵥ x)) := by
+    intro x
+    rw [cut_quad hH]
+    have hx : 0 ≤ x ⬝ᵥ (S *ᵥ x) := by simpa using hS.posSemidef.dotProduct_mulVec_nonneg x
+    have ht : 0 < 2 / ((n : ℝ) + 1) / (a ⬝ᵥ (S *ᵥ a)) := by
+      apply div_pos _ haa; apply div_pos <;> linarith
+    have h1 := cs_ineq hS.posSemidef a x
+    have h2 : (2 / ((n : ℝ) + 1) / (a ⬝ᵥ (S *ᵥ a))) * (a ⬝ᵥ (S *ᵥ x)) ^ 2 ≤
+        2 / ((n : ℝ) + 1) * (x ⬝ᵥ (S *ᵥ x)) := by
+      calc _ ≤ (2 / ((n : ℝ) + 1) / (a ⬝ᵥ (S *ᵥ a))) * ((x ⬝ᵥ (S *ᵥ x)) * (a ⬝ᵥ (S *ᵥ a))) :=
+            mul_le_mul_of_nonneg_left h1 ht.le
+        _ = _ := by field_simp
+    have h3 : 0 ≤ (2 / ((n : ℝ) + 1) / (a ⬝ᵥ (S *ᵥ a))) * (a ⬝ᵥ (S *ᵥ x)) ^ 2 :=
+      mul_nonneg ht.le (sq_nonneg _)
     constructor
-    · have h1 : beta n * sInf (spectrum ℝ S) * (v ⬝ᵥ v) ≤ μ * (v ⬝ᵥ v) := by
-        have := mul_le_mul_of_nonneg_left hr.1 (beta_pos hn).le
-        linarith
-      exact le_of_mul_le_mul_right h1 hvpos
-    · have h1 : μ * (v ⬝ᵥ v) ≤ alpha n * sSup (spectrum ℝ S) * (v ⬝ᵥ v) := by
-        have := mul_le_mul_of_nonneg_left hr.2 (alpha_pos hn).le
-        linarith
-      exact le_of_mul_le_mul_right h1 hvpos
-  have hsup_le : sSup (spectrum ℝ (cutUpdate S a)) ≤ alpha n * sSup (spectrum ℝ S) :=
-    csSup_le hne' fun μ hμ => (hmem_bounds μ hμ).2
-  have hinf_ge : beta n * sInf (spectrum ℝ S) ≤ sInf (spectrum ℝ (cutUpdate S a)) :=
-    le_csInf hne' fun μ hμ => (hmem_bounds μ hμ).1
-  have hsup_nonneg : 0 ≤ alpha n * sSup (spectrum ℝ S) := by
-    have hle : sInf (spectrum ℝ (cutUpdate S a)) ≤ alpha n * sSup (spectrum ℝ S) := by
-      obtain ⟨μ, hμ⟩ := hne'
-      exact le_trans (csInf_le (spectral_bounds hn hS').2.1.bddBelow hμ) (hmem_bounds μ hμ).2
-    linarith
-  have hden_pos : 0 < beta n * sInf (spectrum ℝ S) := mul_pos (beta_pos hn) hinf_pos
-  unfold condNum
-  calc
-    sSup (spectrum ℝ (cutUpdate S a)) / sInf (spectrum ℝ (cutUpdate S a))
-      ≤ (alpha n * sSup (spectrum ℝ S)) / (beta n * sInf (spectrum ℝ S)) :=
-        div_le_div₀ hsup_nonneg hsup_le hden_pos hinf_ge
-    _ = (alpha n / beta n) * (sSup (spectrum ℝ S) / sInf (spectrum ℝ S)) := by ring
-    _ = (((n : ℝ) + 1) / ((n : ℝ) - 1)) * (sSup (spectrum ℝ S) / sInf (spectrum ℝ S)) := by
-        rw [alpha_div_beta hn]
+    · rw [mul_assoc]
+      apply mul_le_mul_of_nonneg_left _ hc.le
+      nlinarith [hqeq]
+    · apply mul_le_mul_of_nonneg_left _ hc.le
+      linarith
+  have hH' : (cutUpdate S a).IsHermitian := by
+    unfold cutUpdate
+    rw [sandwich hH]
+    ext i j
+    simp [Matrix.conjTranspose_apply, vecMulVec_apply]
+    left
+    have := hH.apply i j
+    simp only [star_trivial] at this
+    rw [this, mul_comm ((S *ᵥ a) j)]
+  refine ⟨Matrix.PosDef.of_dotProduct_mulVec_pos hH' fun x hx => ?_, ?_⟩
+  · have := (hbd x).1
+    have h0 : 0 < x ⬝ᵥ (S *ᵥ x) := by simpa using hS.dotProduct_mulVec_pos hx
+    simp only [star_trivial]
+    nlinarith [mul_pos hc hq]
+  · intro l hl
+    have := spec_sub_Icc hH' (c * q * m) (c * M) (fun x => by
+      have h1 := quad_ge hH m (fun l hl => (hspec l hl).1) x
+      have h2 := quad_le hH M (fun l hl => (hspec l hl).2) x
+      have := hbd x
+      have hcq : 0 < c * q := mul_pos hc hq
+      constructor
+      · nlinarith [mul_le_mul_of_nonneg_left h1 hcq.le]
+      · nlinarith [mul_le_mul_of_nonneg_left h2 hc.le]) hl
+    exact this
 
-private lemma part1 {n : ℕ} (hn : 2 ≤ n) (S₀ : Matrix (Fin n) (Fin n) ℝ) (hS₀ : S₀.PosDef)
-    (a : ℕ → Fin n → ℝ) (ha : ∀ k, a k ≠ 0) :
-    ∀ k : ℕ, (shape S₀ a k).PosDef ∧
-      condNum (shape S₀ a k) ≤ (((n : ℝ) + 1) / ((n : ℝ) - 1)) ^ k * condNum S₀ := by
-  have hr_nonneg : 0 ≤ ((n : ℝ) + 1) / ((n : ℝ) - 1) := by
-    have hn' : (2 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
-    apply div_nonneg <;> linarith
-  intro k
+
+lemma spec_pos {n : ℕ} {S : Matrix (Fin n) (Fin n) ℝ} (hS : S.PosDef) :
+    ∀ l ∈ spectrum ℝ S, 0 < l := by
+  intro l hl
+  rw [hS.1.spectrum_real_eq_range_eigenvalues] at hl
+  obtain ⟨i, rfl⟩ := hl
+  exact hS.eigenvalues_pos i
+
+lemma spec_nonempty {n : ℕ} (hn : 2 ≤ n) {S : Matrix (Fin n) (Fin n) ℝ} (hS : S.IsHermitian) :
+    (spectrum ℝ S).Nonempty := by
+  haveI : Nonempty (Fin n) := ⟨⟨0, by omega⟩⟩
+  rw [hS.spectrum_real_eq_range_eigenvalues]; exact Set.range_nonempty _
+
+lemma spec_bounds {n : ℕ} (hn : 2 ≤ n) {S : Matrix (Fin n) (Fin n) ℝ} (hS : S.PosDef) :
+    0 < sInf (spectrum ℝ S) ∧ ∀ l ∈ spectrum ℝ S, sInf (spectrum ℝ S) ≤ l ∧ l ≤ sSup (spectrum ℝ S) := by
+  have hf := spec_finite hS.1
+  refine ⟨spec_pos hS _ ((spec_nonempty hn hS.1).csInf_mem hf), fun l hl => ⟨?_, ?_⟩⟩
+  · exact csInf_le hf.bddBelow hl
+  · exact le_csSup hf.bddAbove hl
+
+lemma part1 {n : ℕ} (hn : 2 ≤ n) (S0 : Matrix (Fin n) (Fin n) ℝ) (h0 : S0.PosDef)
+    (a : ℕ → Fin n → ℝ) (ha : ∀ k, a k ≠ 0) (k : ℕ) :
+    (shape S0 a k).PosDef ∧ ∀ l ∈ spectrum ℝ (shape S0 a k),
+      (((n : ℝ) ^ 2 / ((n : ℝ) ^ 2 - 1)) * (((n : ℝ) - 1) / ((n : ℝ) + 1))) ^ k * sInf (spectrum ℝ S0) ≤ l ∧
+        l ≤ ((n : ℝ) ^ 2 / ((n : ℝ) ^ 2 - 1)) ^ k * sSup (spectrum ℝ S0) := by
+  have hn' : (2 : ℝ) ≤ n := by exact_mod_cast hn
+  have hc : 0 < (n : ℝ) ^ 2 / ((n : ℝ) ^ 2 - 1) := by
+    apply div_pos <;> nlinarith
+  have hq : 0 < ((n : ℝ) - 1) / ((n : ℝ) + 1) := by
+    apply div_pos <;> linarith
   induction k with
   | zero =>
-    exact ⟨hS₀, by simp [shape]⟩
+    obtain ⟨h1, h2⟩ := spec_bounds hn h0
+    exact ⟨h0, fun l hl => by simpa using h2 l hl⟩
   | succ k ih =>
-    refine ⟨cutUpdate_posDef hn ih.1 (ha k), ?_⟩
-    calc
-      condNum (shape S₀ a (k + 1))
-        = condNum (cutUpdate (shape S₀ a k) (a k)) := rfl
-      _ ≤ (((n : ℝ) + 1) / ((n : ℝ) - 1)) * condNum (shape S₀ a k) :=
-          condNum_cutUpdate_le hn ih.1 (ha k)
-      _ ≤ (((n : ℝ) + 1) / ((n : ℝ) - 1)) *
-            ((((n : ℝ) + 1) / ((n : ℝ) - 1)) ^ k * condNum S₀) :=
-          mul_le_mul_of_nonneg_left ih.2 hr_nonneg
-      _ = (((n : ℝ) + 1) / ((n : ℝ) - 1)) ^ (k + 1) * condNum S₀ := by
-          rw [pow_succ', mul_assoc]
-
-private lemma part2 {n : ℕ} (hn : 2 ≤ n) (a₀ : Fin n → ℝ) (ha₀ : a₀ ≠ 0) (k : ℕ) :
-    condNum (shape 1 (fun _ => a₀) k) = (((n : ℝ) + 1) / ((n : ℝ) - 1)) ^ k := by
-  let c₀ : ℝ := a₀ ⬝ᵥ a₀
-  have hc₀ : 0 < c₀ := dotProduct_self_pos ha₀
-  set P : Matrix (Fin n) (Fin n) ℝ := c₀⁻¹ • vecMulVec a₀ a₀ with hP_def
-  have hPa : P *ᵥ a₀ = a₀ := by
-    rw [hP_def, Matrix.smul_mulVec, mulVec_vecMulVec_eq, smul_smul, inv_mul_cancel₀ hc₀.ne',
-      one_smul]
-  have hPP : P * P = P := by
-    rw [hP_def, Matrix.smul_mul, Matrix.mul_smul, vecMulVec_mul_self, smul_smul, smul_smul]
-    congr 1
-    change c₀⁻¹ * c₀⁻¹ * c₀ = c₀⁻¹
-    field_simp [hc₀.ne']
-  have hvv : vecMulVec a₀ a₀ = c₀ • P := by
-    rw [hP_def, smul_smul, mul_inv_cancel₀ hc₀.ne', one_smul]
-  have h1PP : (1 - P) * P = 0 := by rw [sub_mul, one_mul, hPP, sub_self]
-  have hP1P : P * (1 - P) = 0 := by rw [mul_sub, mul_one, hPP, sub_self]
-  have hshape : ∀ m : ℕ,
-      shape 1 (fun _ => a₀) m = (alpha n ^ m) • (1 - P) + (beta n ^ m) • P := by
-    intro m
-    induction m with
-    | zero =>
-      simp [shape]
-    | succ m ih =>
-      show cutUpdate (shape 1 (fun _ => a₀) m) a₀ = _
-      rw [ih]
-      set S : Matrix (Fin n) (Fin n) ℝ := (alpha n ^ m) • (1 - P) + (beta n ^ m) • P
-      have hSa : S *ᵥ a₀ = (beta n ^ m) • a₀ := by
-        simp [S, Matrix.add_mulVec, Matrix.smul_mulVec, Matrix.sub_mulVec, hPa]
-      have haSa : a₀ ⬝ᵥ (S *ᵥ a₀) = beta n ^ m * c₀ := by
-        rw [hSa, dotProduct_smul, smul_eq_mul]
-      have hSP : S * P = (beta n ^ m) • P := by
-        simp [S, add_mul, h1PP, hPP]
-      have hPS : P * S = (beta n ^ m) • P := by
-        simp [S, mul_add, hP1P, hPP]
-      have hSvS : S * vecMulVec a₀ a₀ * S = (c₀ * (beta n ^ m) ^ 2) • P := by
-        calc
-          S * vecMulVec a₀ a₀ * S = S * (c₀ • P) * S := by rw [hvv]
-          _ = c₀ • ((S * P) * S) := by rw [Matrix.mul_smul, Matrix.smul_mul]
-          _ = c₀ • ((beta n ^ m • P) * S) := by rw [hSP]
-          _ = (c₀ * beta n ^ m) • (P * S) := by rw [Matrix.smul_mul, smul_smul]
-          _ = (c₀ * (beta n ^ m) ^ 2) • P := by rw [hPS, smul_smul]; congr 1; ring
-      have hβm : beta n ^ m ≠ 0 := pow_ne_zero m (beta_pos hn).ne'
-      unfold cutUpdate
-      rw [haSa, hSvS, smul_smul]
-      have hcoeff : 2 / ((n : ℝ) + 1) / (beta n ^ m * c₀) * (c₀ * (beta n ^ m) ^ 2) =
-          (2 / ((n : ℝ) + 1)) * beta n ^ m := by
-        field_simp [hβm, hc₀.ne']
-      rw [hcoeff]
-      change alpha n •
-        (((alpha n ^ m) • (1 - P) + (beta n ^ m) • P) -
-          ((2 / ((n : ℝ) + 1)) * beta n ^ m) • P) = _
-      rw [add_sub_assoc, ← sub_smul, smul_add, smul_smul, smul_smul, pow_succ', pow_succ']
-      congr 2
-      have hstep : alpha n * (beta n ^ m - 2 / ((n : ℝ) + 1) * beta n ^ m) =
-          (alpha n * (1 - 2 / ((n : ℝ) + 1))) * beta n ^ m := by ring
-      rw [hstep, alpha_mul_one_sub hn]
-  have hSk : shape 1 (fun _ => a₀) k = (alpha n ^ k) • (1 - P) + (beta n ^ k) • P := hshape k
-  set S : Matrix (Fin n) (Fin n) ℝ := (alpha n ^ k) • (1 - P) + (beta n ^ k) • P
-  have hspec : spectrum ℝ S = {beta n ^ k, alpha n ^ k} := by
-    ext μ
-    rw [mem_spectrum_iff_exists_eigenvector, Set.mem_insert_iff, Set.mem_singleton_iff]
+    obtain ⟨h1, h2⟩ := ih
+    obtain ⟨h3, h4⟩ := spec_bounds hn h0
+    have hm : 0 < (((n : ℝ) ^ 2 / ((n : ℝ) ^ 2 - 1)) * (((n : ℝ) - 1) / ((n : ℝ) + 1))) ^ k *
+        sInf (spectrum ℝ S0) := mul_pos (pow_pos (mul_pos hc hq) _) h3
+    obtain ⟨h5, h6⟩ := step hn h1 (a k) (ha k) _ _ hm h2
+    refine ⟨h5, fun l hl => ?_⟩
+    obtain ⟨u, v⟩ := h6 l hl
     constructor
-    · rintro ⟨v, hv, hSv⟩
-      by_cases hPv : P *ᵥ v = 0
-      · have h1 : S *ᵥ v = (alpha n ^ k) • v := by
-          simp [S, Matrix.add_mulVec, Matrix.smul_mulVec, Matrix.sub_mulVec, hPv]
-        rw [h1] at hSv
-        have hsub : (alpha n ^ k - μ) • v = 0 := by rw [sub_smul, hSv, sub_self]
-        have heq : alpha n ^ k - μ = 0 := (smul_eq_zero.mp hsub).resolve_right hv
-        exact Or.inr (by linarith)
-      · have hPS : P * S = (beta n ^ k) • P := by
-          simp [S, mul_add, hP1P, hPP]
-        have h1 : P *ᵥ (S *ᵥ v) = P *ᵥ (μ • v) := congrArg (P *ᵥ ·) hSv
-        rw [Matrix.mulVec_mulVec, hPS, Matrix.smul_mulVec, Matrix.mulVec_smul] at h1
-        have hsub : (beta n ^ k - μ) • (P *ᵥ v) = 0 := by rw [sub_smul, h1, sub_self]
-        have heq : beta n ^ k - μ = 0 := (smul_eq_zero.mp hsub).resolve_right hPv
-        exact Or.inl (by linarith)
-    · rintro (rfl | rfl)
-      · refine ⟨a₀, ha₀, ?_⟩
-        simp [S, Matrix.add_mulVec, Matrix.smul_mulVec, Matrix.sub_mulVec, hPa]
-      · let i₀ : Fin n := ⟨0, by omega⟩
-        let i₁ : Fin n := ⟨1, by omega⟩
-        have hi01 : i₀ ≠ i₁ := by intro h; simp [i₀, i₁] at h
-        have ⟨w, hw_ne, haw⟩ : ∃ w : Fin n → ℝ, w ≠ 0 ∧ a₀ ⬝ᵥ w = 0 := by
-          by_cases h0 : a₀ i₀ = 0
-          · refine ⟨Pi.single i₀ 1, ?_, ?_⟩
-            · intro h; have := congrFun h i₀; simp at this
-            · simp [dotProduct, Pi.single_apply, h0]
-          · refine ⟨a₀ i₁ • Pi.single i₀ (1 : ℝ) - a₀ i₀ • Pi.single i₁ (1 : ℝ), ?_, ?_⟩
-            · intro h
-              have h1 := congrFun h i₁
-              simp [Pi.single_eq_of_ne hi01.symm, h0] at h1
-            · rw [dotProduct_sub, dotProduct_smul, dotProduct_smul]
-              simp [dotProduct, Pi.single_apply, smul_eq_mul, mul_comm]
-        have hPw : P *ᵥ w = 0 := by
-          dsimp only [P]
-          rw [Matrix.smul_mulVec, mulVec_vecMulVec_eq, haw, zero_smul, smul_zero]
-        refine ⟨w, hw_ne, ?_⟩
-        simp [S, Matrix.add_mulVec, Matrix.smul_mulVec, Matrix.sub_mulVec, hPw]
-  have hpow_le : beta n ^ k ≤ alpha n ^ k :=
-    pow_le_pow_left₀ (beta_pos hn).le (beta_le_alpha hn) k
-  rw [hSk]
+    · calc _ = _ := by rw [pow_succ]
+        _ ≤ _ := by nlinarith [u]
+    · calc _ ≤ _ := v
+        _ = _ := by rw [pow_succ]; ring
+
+
+lemma part1_final {n : ℕ} (hn : 2 ≤ n) (S0 : Matrix (Fin n) (Fin n) ℝ) (h0 : S0.PosDef)
+    (a : ℕ → Fin n → ℝ) (ha : ∀ k, a k ≠ 0) (k : ℕ) :
+    condNum (shape S0 a k) ≤ (((n : ℝ) + 1) / ((n : ℝ) - 1)) ^ k * condNum S0 := by
+  have hn' : (2 : ℝ) ≤ n := by exact_mod_cast hn
+  have hc : 0 < (n : ℝ) ^ 2 / ((n : ℝ) ^ 2 - 1) := by
+    apply div_pos <;> nlinarith
+  have hq : 0 < ((n : ℝ) - 1) / ((n : ℝ) + 1) := by
+    apply div_pos <;> linarith
+  obtain ⟨hP, hB⟩ := part1 hn S0 h0 a ha k
+  obtain ⟨h3, h4⟩ := spec_bounds hn h0
+  obtain ⟨h5, h6⟩ := spec_bounds hn hP
+  have hne := spec_nonempty hn hP.1
+  have hsup : sSup (spectrum ℝ (shape S0 a k)) ≤
+      ((n : ℝ) ^ 2 / ((n : ℝ) ^ 2 - 1)) ^ k * sSup (spectrum ℝ S0) :=
+    csSup_le hne fun l hl => (hB l hl).2
+  have hinf : (((n : ℝ) ^ 2 / ((n : ℝ) ^ 2 - 1)) * (((n : ℝ) - 1) / ((n : ℝ) + 1))) ^ k *
+      sInf (spectrum ℝ S0) ≤ sInf (spectrum ℝ (shape S0 a k)) :=
+    le_csInf hne fun l hl => (hB l hl).1
+  have hm : 0 < (((n : ℝ) ^ 2 / ((n : ℝ) ^ 2 - 1)) * (((n : ℝ) - 1) / ((n : ℝ) + 1))) ^ k *
+      sInf (spectrum ℝ S0) := mul_pos (pow_pos (mul_pos hc hq) _) h3
+  have hM0 : 0 ≤ sSup (spectrum ℝ S0) := by
+    obtain ⟨l, hl⟩ := spec_nonempty hn h0.1
+    exact h3.le.trans ((h4 l hl).1.trans (h4 l hl).2)
   unfold condNum
-  rw [hspec, csSup_pair, csInf_pair, max_eq_right hpow_le, min_eq_left hpow_le,
-    ← div_pow, alpha_div_beta hn]
+  calc sSup (spectrum ℝ (shape S0 a k)) / sInf (spectrum ℝ (shape S0 a k))
+      ≤ (((n : ℝ) ^ 2 / ((n : ℝ) ^ 2 - 1)) ^ k * sSup (spectrum ℝ S0)) /
+        ((((n : ℝ) ^ 2 / ((n : ℝ) ^ 2 - 1)) * (((n : ℝ) - 1) / ((n : ℝ) + 1))) ^ k *
+          sInf (spectrum ℝ S0)) :=
+        div_le_div₀ (mul_nonneg (pow_pos hc _).le hM0) hsup hm hinf
+    _ = _ := by
+        rw [mul_pow, show ((n : ℝ) + 1) / ((n : ℝ) - 1) = (((n : ℝ) - 1) / ((n : ℝ) + 1))⁻¹ from
+          (inv_div _ _).symm, inv_pow]
+        have := pow_pos hq k
+        have := pow_pos hc k
+        field_simp
 
-theorem main_proof : type_of% @OMA.S_mo_30976.main := by
+
+lemma cut_aff {n : ℕ} (hn : 2 ≤ n) (a : Fin n → ℝ) (hN : 0 < a ⬝ᵥ a) (α γ : ℝ)
+    (hl : 0 < α - γ * (a ⬝ᵥ a)) :
+    cutUpdate ((α • (1 : Matrix (Fin n) (Fin n) ℝ) - γ • vecMulVec a a)) a =
+      (((n : ℝ) ^ 2 / ((n : ℝ) ^ 2 - 1)) * α) • (1 : Matrix (Fin n) (Fin n) ℝ) -
+      (((n : ℝ) ^ 2 / ((n : ℝ) ^ 2 - 1)) * (γ + 2 / ((n : ℝ) + 1) * (α - γ * (a ⬝ᵥ a)) / (a ⬝ᵥ a)))
+        • vecMulVec a a := by
+  have hn' : (2 : ℝ) ≤ n := by exact_mod_cast hn
+  have hH : (α • (1 : Matrix (Fin n) (Fin n) ℝ) - γ • vecMulVec a a).IsHermitian := by
+    ext i j
+    simp [Matrix.conjTranspose_apply, vecMulVec_apply, Matrix.one_apply, eq_comm, mul_comm]
+  have hSa : (α • (1 : Matrix (Fin n) (Fin n) ℝ) - γ • vecMulVec a a) *ᵥ a =
+      (α - γ * (a ⬝ᵥ a)) • a := by
+    ext i
+    simp [sub_mulVec, smul_mulVec, vecMulVec_mulVec, sub_mul]
+    ring
+  unfold cutUpdate
+  rw [sandwich hH, hSa, dotProduct_smul]
+  have h1 : a ⬝ᵥ ((α - γ * (a ⬝ᵥ a)) • a) = (α - γ * (a ⬝ᵥ a)) * (a ⬝ᵥ a) := by
+    rw [dotProduct_smul, smul_eq_mul]
+  rw [smul_eq_mul]
+  have hl' : (α - γ * (a ⬝ᵥ a)) ≠ 0 := hl.ne'
+  have hN' : a ⬝ᵥ a ≠ 0 := hN.ne'
+  ext i j
+  simp only [Matrix.smul_apply, Matrix.sub_apply, vecMulVec_apply, Pi.smul_apply, smul_eq_mul]
+  generalize a ⬝ᵥ a = N at *
+  field_simp
+  ring
+
+lemma shape_formula {n : ℕ} (hn : 2 ≤ n) (a0 : Fin n → ℝ) (ha : a0 ≠ 0) (k : ℕ) :
+    shape (1 : Matrix (Fin n) (Fin n) ℝ) (fun _ => a0) k =
+      ((n : ℝ) ^ 2 / ((n : ℝ) ^ 2 - 1)) ^ k • (1 : Matrix (Fin n) (Fin n) ℝ) -
+      (((n : ℝ) ^ 2 / ((n : ℝ) ^ 2 - 1)) ^ k * (1 - (((n : ℝ) - 1) / ((n : ℝ) + 1)) ^ k)
+        / (a0 ⬝ᵥ a0)) • vecMulVec a0 a0 := by
+  have hn' : (2 : ℝ) ≤ n := by exact_mod_cast hn
+  have hN : 0 < a0 ⬝ᵥ a0 := by
+    rcases (dotProduct_self_star_nonneg (v := a0)).lt_or_eq with h | h
+    · simpa using h
+    · exact absurd (by simpa using h.symm) (by simpa using ha)
+  have hc : 0 < (n : ℝ) ^ 2 / ((n : ℝ) ^ 2 - 1) := by
+    apply div_pos <;> nlinarith
+  have hq : 0 < ((n : ℝ) - 1) / ((n : ℝ) + 1) := by
+    apply div_pos <;> linarith
+  induction k with
+  | zero => simp [shape]
+  | succ k ih =>
+    have hN' : a0 ⬝ᵥ a0 ≠ 0 := hN.ne'
+    have hq1 : 1 - 2 / ((n : ℝ) + 1) = ((n : ℝ) - 1) / ((n : ℝ) + 1) := by
+      field_simp; ring
+    have hl : 0 < ((n : ℝ) ^ 2 / ((n : ℝ) ^ 2 - 1)) ^ k -
+        ((n : ℝ) ^ 2 / ((n : ℝ) ^ 2 - 1)) ^ k * (1 - (((n : ℝ) - 1) / ((n : ℝ) + 1)) ^ k)
+          / (a0 ⬝ᵥ a0) * (a0 ⬝ᵥ a0) := by
+      have : ((n : ℝ) ^ 2 / ((n : ℝ) ^ 2 - 1)) ^ k -
+        ((n : ℝ) ^ 2 / ((n : ℝ) ^ 2 - 1)) ^ k * (1 - (((n : ℝ) - 1) / ((n : ℝ) + 1)) ^ k)
+          / (a0 ⬝ᵥ a0) * (a0 ⬝ᵥ a0) =
+          ((n : ℝ) ^ 2 / ((n : ℝ) ^ 2 - 1)) ^ k * (((n : ℝ) - 1) / ((n : ℝ) + 1)) ^ k := by
+        field_simp; ring
+      rw [this]; exact mul_pos (pow_pos hc _) (pow_pos hq _)
+    show cutUpdate (shape (1 : Matrix (Fin n) (Fin n) ℝ) (fun _ => a0) k) a0 = _
+    rw [ih, cut_aff hn a0 hN _ _ hl]
+    have e1 : ((n : ℝ) ^ 2 / ((n : ℝ) ^ 2 - 1)) * ((n : ℝ) ^ 2 / ((n : ℝ) ^ 2 - 1)) ^ k =
+        ((n : ℝ) ^ 2 / ((n : ℝ) ^ 2 - 1)) ^ (k + 1) := by ring
+    have e2 : ((n : ℝ) ^ 2 / ((n : ℝ) ^ 2 - 1)) * (((n : ℝ) ^ 2 / ((n : ℝ) ^ 2 - 1)) ^ k *
+        (1 - (((n : ℝ) - 1) / ((n : ℝ) + 1)) ^ k) / (a0 ⬝ᵥ a0) +
+          2 / ((n : ℝ) + 1) * (((n : ℝ) ^ 2 / ((n : ℝ) ^ 2 - 1)) ^ k -
+        ((n : ℝ) ^ 2 / ((n : ℝ) ^ 2 - 1)) ^ k * (1 - (((n : ℝ) - 1) / ((n : ℝ) + 1)) ^ k)
+          / (a0 ⬝ᵥ a0) * (a0 ⬝ᵥ a0)) / (a0 ⬝ᵥ a0)) =
+        ((n : ℝ) ^ 2 / ((n : ℝ) ^ 2 - 1)) ^ (k + 1) *
+          (1 - (((n : ℝ) - 1) / ((n : ℝ) + 1)) ^ (k + 1)) / (a0 ⬝ᵥ a0) := by
+      generalize a0 ⬝ᵥ a0 = N at *
+      have hq1' : (2 : ℝ) / ((n : ℝ) + 1) = 1 - ((n : ℝ) - 1) / ((n : ℝ) + 1) := by
+        rw [← hq1]; ring
+      rw [hq1']
+      generalize ((n : ℝ) - 1) / ((n : ℝ) + 1) = q
+      field_simp
+      ring
+    rw [e1, e2]
+
+
+lemma mem_spec_of_eig {n : ℕ} (S : Matrix (Fin n) (Fin n) ℝ) (v : Fin n → ℝ) (hv : v ≠ 0) (l : ℝ)
+    (h : S *ᵥ v = l • v) : l ∈ spectrum ℝ S := by
+  rw [spectrum.mem_iff, Matrix.isUnit_iff_isUnit_det]
+  intro hu
+  have hd : (algebraMap ℝ (Matrix (Fin n) (Fin n) ℝ) l - S).det = 0 := by
+    rw [← Matrix.exists_mulVec_eq_zero_iff]
+    refine ⟨v, hv, ?_⟩
+    rw [sub_mulVec, h, Algebra.algebraMap_eq_smul_one, smul_mulVec, one_mulVec, sub_self]
+  rw [hd] at hu
+  exact not_isUnit_zero hu
+
+lemma ortho_vec {n : ℕ} (hn : 2 ≤ n) (a : Fin n → ℝ) : ∃ v : Fin n → ℝ, v ≠ 0 ∧ a ⬝ᵥ v = 0 := by
+  by_cases h : a ⟨0, by omega⟩ = 0 ∧ a ⟨1, by omega⟩ = 0
+  · refine ⟨Pi.single ⟨0, by omega⟩ 1, ?_, ?_⟩
+    · intro hv
+      have := congrFun hv ⟨0, by omega⟩
+      simp at this
+    · simp [dotProduct_single, h.1]
+  · refine ⟨Pi.single ⟨0, by omega⟩ (a ⟨1, by omega⟩) - Pi.single ⟨1, by omega⟩ (a ⟨0, by omega⟩), ?_, ?_⟩
+    · intro hv
+      have e0 := congrFun hv ⟨0, by omega⟩
+      have e1 := congrFun hv ⟨1, by omega⟩
+      simp [Pi.single_apply, Fin.ext_iff] at e0 e1
+      exact h ⟨e1, e0⟩
+    · simp [dotProduct_sub, dotProduct_single]
+      ring
+
+lemma aff_spec {n : ℕ} (hn : 2 ≤ n) (a : Fin n → ℝ) (hN : 0 < a ⬝ᵥ a) (α γ : ℝ) (hγ : 0 ≤ γ)
+    (hl : 0 < α - γ * (a ⬝ᵥ a)) :
+    sSup (spectrum ℝ (α • (1 : Matrix (Fin n) (Fin n) ℝ) - γ • vecMulVec a a)) = α ∧
+    sInf (spectrum ℝ (α • (1 : Matrix (Fin n) (Fin n) ℝ) - γ • vecMulVec a a)) =
+      α - γ * (a ⬝ᵥ a) := by
+  set S := α • (1 : Matrix (Fin n) (Fin n) ℝ) - γ • vecMulVec a a with hSdef
+  have hH : S.IsHermitian := by
+    ext i j
+    simp [hSdef, Matrix.conjTranspose_apply, vecMulVec_apply, Matrix.one_apply, eq_comm, mul_comm]
+  have hq : ∀ x : Fin n → ℝ, x ⬝ᵥ (S *ᵥ x) = α * (x ⬝ᵥ x) - γ * (a ⬝ᵥ x) ^ 2 := by
+    intro x
+    simp only [hSdef, sub_mulVec, smul_mulVec, one_mulVec, dotProduct_sub, dotProduct_smul,
+      vecMulVec_mulVec, smul_eq_mul]
+    rw [dotProduct_comm x a]
+    simp [sq]
+  have hIcc : spectrum ℝ S ⊆ Set.Icc (α - γ * (a ⬝ᵥ a)) α := by
+    apply spec_sub_Icc hH
+    intro x
+    rw [hq x]
+    have h1 := cs_ineq (S := (1 : Matrix (Fin n) (Fin n) ℝ)) Matrix.PosSemidef.one a x
+    simp only [one_mulVec] at h1
+    have h2 := mul_le_mul_of_nonneg_left h1 hγ
+    have h3 := sq_nonneg (a ⬝ᵥ x)
+    have h4 := mul_nonneg hγ h3
+    have h5 : 0 ≤ x ⬝ᵥ x := by simpa using dotProduct_self_star_nonneg (v := x)
+    constructor <;> nlinarith
+  have hSa : S *ᵥ a = (α - γ * (a ⬝ᵥ a)) • a := by
+    ext i
+    simp [hSdef, sub_mulVec, smul_mulVec, vecMulVec_mulVec, sub_mul]
+    ring
+  obtain ⟨v, hv, hav⟩ := ortho_vec hn a
+  have hSv : S *ᵥ v = α • v := by
+    ext i
+    simp [hSdef, sub_mulVec, smul_mulVec, vecMulVec_mulVec, sub_mul, hav]
+  have hm1 : α - γ * (a ⬝ᵥ a) ∈ spectrum ℝ S :=
+    mem_spec_of_eig S a (by rintro rfl; simp at hN) _ hSa
+  have hm2 : α ∈ spectrum ℝ S := mem_spec_of_eig S v hv _ hSv
+  have hf := spec_finite hH
+  constructor
+  · exact le_antisymm (csSup_le ⟨_, hm2⟩ fun l hl => (hIcc hl).2) (le_csSup hf.bddAbove hm2)
+  · exact le_antisymm (csInf_le hf.bddBelow hm1) (le_csInf ⟨_, hm1⟩ fun l hl => (hIcc hl).1)
+
+
+lemma part2 {n : ℕ} (hn : 2 ≤ n) (a0 : Fin n → ℝ) (ha : a0 ≠ 0) (k : ℕ) :
+    condNum (shape (1 : Matrix (Fin n) (Fin n) ℝ) (fun _ => a0) k) =
+      (((n : ℝ) + 1) / ((n : ℝ) - 1)) ^ k := by
+  have hn' : (2 : ℝ) ≤ n := by exact_mod_cast hn
+  have hN : 0 < a0 ⬝ᵥ a0 := by
+    rcases (dotProduct_self_star_nonneg (v := a0)).lt_or_eq with h | h
+    · simpa using h
+    · exact absurd (by simpa using h.symm) (by simpa using ha)
+  have hc : 0 < (n : ℝ) ^ 2 / ((n : ℝ) ^ 2 - 1) := by
+    apply div_pos <;> nlinarith
+  have hq : 0 < ((n : ℝ) - 1) / ((n : ℝ) + 1) := by
+    apply div_pos <;> linarith
+  have hq1 : ((n : ℝ) - 1) / ((n : ℝ) + 1) ≤ 1 := by
+    rw [div_le_one (by linarith)]; linarith
+  have hqk : (((n : ℝ) - 1) / ((n : ℝ) + 1)) ^ k ≤ 1 := pow_le_one₀ hq.le hq1
+  have hγ : 0 ≤ ((n : ℝ) ^ 2 / ((n : ℝ) ^ 2 - 1)) ^ k * (1 - (((n : ℝ) - 1) / ((n : ℝ) + 1)) ^ k)
+        / (a0 ⬝ᵥ a0) :=
+    div_nonneg (mul_nonneg (pow_pos hc _).le (by linarith)) hN.le
+  have hl' : ((n : ℝ) ^ 2 / ((n : ℝ) ^ 2 - 1)) ^ k -
+        ((n : ℝ) ^ 2 / ((n : ℝ) ^ 2 - 1)) ^ k * (1 - (((n : ℝ) - 1) / ((n : ℝ) + 1)) ^ k)
+          / (a0 ⬝ᵥ a0) * (a0 ⬝ᵥ a0) =
+          ((n : ℝ) ^ 2 / ((n : ℝ) ^ 2 - 1)) ^ k * (((n : ℝ) - 1) / ((n : ℝ) + 1)) ^ k := by
+    field_simp; ring
+  have hl : 0 < ((n : ℝ) ^ 2 / ((n : ℝ) ^ 2 - 1)) ^ k -
+        ((n : ℝ) ^ 2 / ((n : ℝ) ^ 2 - 1)) ^ k * (1 - (((n : ℝ) - 1) / ((n : ℝ) + 1)) ^ k)
+          / (a0 ⬝ᵥ a0) * (a0 ⬝ᵥ a0) := by
+    rw [hl']; exact mul_pos (pow_pos hc _) (pow_pos hq _)
+  obtain ⟨h1, h2⟩ := aff_spec hn a0 hN _ _ hγ hl
+  unfold condNum
+  rw [shape_formula hn a0 ha k, h1, h2, hl']
+  rw [show ((n : ℝ) + 1) / ((n : ℝ) - 1) = (((n : ℝ) - 1) / ((n : ℝ) + 1))⁻¹ from
+    (inv_div _ _).symm, inv_pow]
+  have := pow_pos hq k
+  have := pow_pos hc k
+  field_simp
+
+end OMA.S_mo_30976
+
+theorem OMA.solution : type_of% @OMA.S_mo_30976.main := by
   intro n hn
-  refine ⟨?_, ?_⟩
-  · intro S₀ hS₀ a ha k
-    exact (part1 hn S₀ hS₀ a ha k).2
-  · intro a₀ ha₀ k
-    exact part2 hn a₀ ha₀ k
-
-end OMA.P_mo_30976
-
-theorem OMA.solution : type_of% @OMA.S_mo_30976.main :=
-  OMA.P_mo_30976.main_proof
+  refine ⟨fun S0 h0 a ha k => OMA.S_mo_30976.part1_final hn S0 h0 a ha k, fun a0 ha0 k => ?_⟩
+  exact OMA.S_mo_30976.part2 hn a0 ha0 k

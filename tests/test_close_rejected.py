@@ -147,6 +147,7 @@ class DecideTest(unittest.TestCase):
                  dict(meta={"head": {"sha": H2}}), dict(meta={"draft": True}), dict(meta={"title": "[batch] 40 proofs"}),
                  dict(meta={"title": " [INFRA] fix"}), dict(meta={"labels": [{"name": "needs-human-review"}]}),
                  dict(meta={"labels": [{"name": "problem-proposal"}]}), dict(meta={"labels": None}),
+                 dict(meta={"labels": [{"name": "filed-early-reopened"}]}),   # reopened by the owner: never closed
                  dict(meta={"author_association": "OWNER"}), dict(meta={"base": {"ref": "dev"}}),
                  dict(meta={"marker": None}), dict(meta="unreadable"), dict(row="unavailable")]
         for kw in cases:

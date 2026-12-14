@@ -1,152 +1,106 @@
 import OMAStatements.S_arxiv_1909_03531
-import Mathlib
 
-namespace A190903531P
+open Matrix Polynomial OMA.S_arxiv_1909_03531
+open scoped BigOperators
 
-open Polynomial Matrix OMA.S_arxiv_1909_03531
-
-theorem jacobi {R : Type*} [CommRing R] {n : ℕ} (M : Matrix (Fin n) (Fin n) R[X]) :
+private theorem derivative_det_columns {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R]
+    (M : Matrix ι ι R[X]) :
     derivative M.det = ∑ j, (M.updateCol j (fun i => derivative (M i j))).det := by
-  simp only [Matrix.det_apply, map_sum]
+  classical
+  conv_lhs => rw [Matrix.det_apply']
+  simp_rw [Polynomial.derivative_sum, Polynomial.derivative_intCast_mul,
+    Polynomial.derivative_prod_finset, Finset.mul_sum]
+  simp_rw [Matrix.det_apply']
   rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun σ _ => ?_
-  rw [← Finset.smul_sum]
-  rw [Units.smul_def, Units.smul_def, map_zsmul]
+  refine Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun σ _ => ?_
   congr 1
-  rw [derivative_prod_finset]
+  rw [← Finset.prod_erase_mul _ _ (Finset.mem_univ j), Matrix.updateCol_self]
+  congr 1
+  exact Finset.prod_congr rfl fun k hk => (Matrix.updateCol_ne (Finset.ne_of_mem_erase hk)).symm
+
+private theorem derivative_det_eval_columns {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R]
+    (M : Matrix ι ι R[X]) :
+    (derivative M.det).eval 0 =
+      ∑ j, ((M.map (fun p => p.eval 0)).updateCol j (fun i => (derivative (M i j)).eval 0)).det := by
+  change (evalRingHom 0) (derivative M.det) = _
+  rw [derivative_det_columns, map_sum]
   refine Finset.sum_congr rfl fun j _ => ?_
-  rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ j)]
-  rw [Matrix.updateCol_self, mul_comm]
-  congr 1
-  refine Finset.prod_congr rfl fun i hi => ?_
-  rw [Matrix.updateCol_ne (Finset.ne_of_mem_erase hi)]
+  rw [RingHom.map_det]
+  exact congrArg Matrix.det (Matrix.map_updateCol (fun p : R[X] => p.eval 0))
 
-theorem exp_le (a j : ℕ) : exponent a j ≤ j := by
-  unfold exponent; split_ifs <;> omega
+private theorem det_updateCol_zero {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R]
+    (B : Matrix ι ι R) (j : ι) : (B.updateCol j 0).det = 0 := by
+  simpa using Matrix.det_updateCol_smul B j (0 : R) (0 : ι → R)
 
-theorem term_eval {R : Type*} [CommRing R] [CharZero R] {n : ℕ} (a : ℕ) (x θ : Fin n → R)
-    (j : Fin n) :
-    ((hookMatrix x θ a).updateCol j (fun i =>
-        if j.val = 0 then 0 else ((exponent a j.val : ℕ) : R) * x i ^ (exponent a j.val - 1))).det =
-      if j.val = a + 1 then ((a + 1 : ℕ) : R) * (hookMatrix x θ (a + 1)).det else 0 := by
-  by_cases hj0 : j.val = 0
-  · have : j.val ≠ a + 1 := by omega
-    rw [if_neg this]
-    apply Matrix.det_eq_zero_of_column_eq_zero j
-    intro i
-    rw [Matrix.updateCol_self, if_pos hj0]
-  · simp only [if_neg hj0]
-    set e := exponent a j.val with he
-    by_cases hja : j.val = a + 1
-    · rw [if_pos hja]
-      have he' : e = a + 1 := by rw [he]; unfold exponent; split_ifs <;> omega
-      have hcol : (fun i => ((e : ℕ) : R) * x i ^ (e - 1)) =
-          ((a + 1 : ℕ) : R) • (fun i => x i ^ a) := by
-        funext i
-        rw [he']
-        simp
-      rw [hcol, det_updateCol_smul]
-      congr 2
-      ext i k
-      by_cases hk : k = j
-      · subst hk
-        rw [Matrix.updateCol_self]
-        simp only [hookMatrix, exponent, hja]
-        simp
-      · rw [Matrix.updateCol_ne hk]
-        simp only [hookMatrix]
-        split_ifs with h0
-        · rfl
-        · congr 1
-          have hk' : k.val ≠ a + 1 := fun h => hk (Fin.ext (by omega))
-          unfold exponent
-          split_ifs <;> omega
-    · rw [if_neg hja]
-      by_cases he0 : e = 0
-      · apply Matrix.det_eq_zero_of_column_eq_zero j
-        intro i
-        rw [Matrix.updateCol_self, he0]
-        simp
-      · -- find another column with exponent e - 1
-        have hjn : j.val < n := j.isLt
-        have hele : e ≤ j.val := exp_le a j.val
-        obtain ⟨j', hj'0, hj'e, hj'ne⟩ : ∃ j' : Fin n, j'.val ≠ 0 ∧ exponent a j'.val = e - 1 ∧ j' ≠ j := by
-          by_cases hlt : e - 1 < a
-          · refine ⟨⟨e, by omega⟩, by simp; omega, ?_, ?_⟩
-            · show exponent a e = e - 1
-              unfold exponent; split_ifs <;> omega
-            · intro h
-              have hv : e = j.val := congrArg Fin.val h
-              have he2 : e = exponent a j.val := he
-              unfold exponent at he2
-              split_ifs at he2 <;> omega
-          · have hgt : a < e - 1 := by
-              rcases Nat.lt_or_ge a (e - 1) with h | h
-              · exact h
-              · exfalso
-                have : e = a + 1 := by omega
-                apply hja
-                rw [he] at this
-                unfold exponent at this
-                split_ifs at this <;> omega
-            refine ⟨⟨e - 1, by omega⟩, by simp; omega, ?_, ?_⟩
-            · show exponent a (e - 1) = e - 1
-              unfold exponent; split_ifs <;> omega
-            · intro h
-              have hv : e - 1 = j.val := congrArg Fin.val h
-              omega
-        have hcol : (fun i => ((e : ℕ) : R) * x i ^ (e - 1)) =
-            ((e : ℕ) : R) • (fun i => hookMatrix x θ a i j') := by
-          funext i
-          simp only [hookMatrix, if_neg hj'0, hj'e, Pi.smul_apply, smul_eq_mul]
-        rw [hcol, det_updateCol_smul]
-        rw [Matrix.det_zero_of_column_eq (Ne.symm hj'ne) (fun k => ?_), mul_zero]
-        rw [Matrix.updateCol_self, Matrix.updateCol_ne hj'ne]
-
-end A190903531P
-
-open Polynomial Matrix OMA.S_arxiv_1909_03531 A190903531P in
-theorem OMA.solution : type_of% @OMA.S_arxiv_1909_03531.main := by
-  intro n a x θ M
-  have hmap : M.map (Polynomial.eval 0) = hookMatrix x θ a.val := by
+private theorem derivative_hook {R : Type*} [CommRing R] {n : ℕ} (a : Fin n)
+    (x θ : Fin n → R) :
+    let M := hookMatrix (fun i => C (x i) + X) (fun i => C (θ i)) a.val
+    (derivative M.det).eval 0 =
+      if a.val + 1 < n then ((a.val + 1 : ℕ) : R) * (hookMatrix x θ (a.val + 1)).det else 0 := by
+  classical
+  dsimp only
+  let M := hookMatrix (fun i => C (x i) + X) (fun i => C (θ i)) a.val
+  let B := hookMatrix x θ a.val
+  let column (j : Fin n) : Fin n → R := fun i => (derivative (M i j)).eval 0
+  change (derivative M.det).eval 0 = _
+  have hB : M.map (fun p => p.eval 0) = B := by
     ext i j
-    simp only [M, Matrix.map_apply, hookMatrix]
-    split_ifs <;> simp
-  rw [jacobi, Polynomial.eval_finsetSum]
-  have hterm : ∀ j : Fin n,
-      Polynomial.eval 0 (M.updateCol j (fun i => derivative (M i j))).det =
-        ((hookMatrix x θ a.val).updateCol j (fun i =>
-          if j.val = 0 then 0 else
-            ((exponent a.val j.val : ℕ) : MvPolynomial (Fin n ⊕ Fin n) ℚ) *
-              x i ^ (exponent a.val j.val - 1))).det := by
-    intro j
-    rw [← Polynomial.coe_evalRingHom, RingHom.map_det]
-    congr 1
-    ext i k
-    simp only [RingHom.mapMatrix_apply, Matrix.map_apply, Polynomial.coe_evalRingHom]
-    by_cases hk : k = j
-    · subst hk
-      rw [Matrix.updateCol_self, Matrix.updateCol_self]
-      simp only [M, hookMatrix]
-      split_ifs with h0
-      · simp
-      · rw [derivative_pow]
-        simp
-    · rw [Matrix.updateCol_ne hk, Matrix.updateCol_ne hk]
-      rw [← hmap]
-      rfl
-  simp_rw [hterm, term_eval]
-  split_ifs with h
-  · rw [Finset.sum_eq_single ⟨a.val + 1, h⟩]
+    by_cases hj : j.val = 0 <;> simp [M, B, hookMatrix, hj]
+  rw [derivative_det_eval_columns, hB]
+  change (∑ j, (B.updateCol j (column j)).det) = _
+  have hcol (j : Fin n) (hj : j.val ≠ 0) : column j =
+      (exponent a.val j.val : R) • fun i => x i ^ (exponent a.val j.val - 1) := by
+    funext i
+    simp [column, M, hookMatrix, hj, Polynomial.derivative_pow]
+  have hzero (j : Fin n) (hj : j.val ≠ a.val + 1) : (B.updateCol j (column j)).det = 0 := by
+    by_cases hj₀ : j.val = 0
+    · have h : column j = 0 := by
+        funext i
+        simp [column, M, hookMatrix, hj₀]
+      rw [h, det_updateCol_zero]
+    rw [hcol j hj₀, Matrix.det_updateCol_smul]
+    by_cases hj₁ : j.val = 1
+    · have ha : 1 ≤ a.val := by omega
+      simp [hj₁, exponent, ha]
+    let k : Fin n := ⟨j.val - 1, by omega⟩
+    have hkj : k ≠ j := by
+      intro h
+      have := congrArg Fin.val h
+      change j.val - 1 = j.val at this
+      omega
+    have hk₀ : k.val ≠ 0 := by dsimp [k]; omega
+    have hexp : exponent a.val k.val = exponent a.val j.val - 1 := by
+      simp only [exponent]
+      dsimp [k]
+      split_ifs <;> omega
+    have hcol_eq : (fun i => x i ^ (exponent a.val j.val - 1)) = fun i => B i k := by
+      funext i
+      simp [B, hookMatrix, hk₀, hexp]
+    rw [hcol_eq, Matrix.det_updateCol_eq_zero hkj, mul_zero]
+  split_ifs with ha
+  · let j : Fin n := ⟨a.val + 1, ha⟩
+    rw [Finset.sum_eq_single j]
+    · have hj₀ : j.val ≠ 0 := by dsimp [j]; omega
+      have hexp : exponent a.val j.val = a.val + 1 := by
+        simp [exponent, j]
+      have hmatrix : B.updateCol j (fun i => x i ^ a.val) = hookMatrix x θ (a.val + 1) := by
+        ext i k
+        by_cases hkj : k = j
+        · subst k
+          rw [Matrix.updateCol_self]
+          simp [hookMatrix, exponent, j]
+        · have hk : k.val ≠ a.val + 1 := fun h => hkj (Fin.ext h)
+          have hsame : exponent a.val k.val = exponent (a.val + 1) k.val := by
+            simp only [exponent]
+            split_ifs <;> omega
+          rw [Matrix.updateCol_ne hkj]
+          simp [B, hookMatrix, hsame]
+      rw [hcol j hj₀, Matrix.det_updateCol_smul, hexp, Nat.add_sub_cancel, hmatrix]
+    · intro k _ hkj
+      exact hzero k (fun h => hkj (Fin.ext h))
     · simp
-    · intro b _ hb
-      rw [if_neg]
-      intro hb'
-      exact hb (Fin.ext hb')
-    · intro hn; exact absurd (Finset.mem_univ _) hn
-  · apply Finset.sum_eq_zero
-    intro j _
-    rw [if_neg]
-    intro hj
-    have := j.isLt
-    omega
+  · exact Finset.sum_eq_zero (fun j _ => hzero j (by omega))
+
+theorem OMA.solution : type_of% @OMA.S_arxiv_1909_03531.main := by
+  intro n a x θ
+  exact derivative_hook a x θ

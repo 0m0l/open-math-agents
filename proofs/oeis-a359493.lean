@@ -1,101 +1,98 @@
 import OMAStatements.S_oeis_a359493
 
+-- Michel Lagneau's conjecture. The abundant cube 36³ and its first disproof
+-- are from PR #57732. Here the first quotient row is a palindrome.
+-- Two quotient steps replace a triple a,b,c by ac/b², preserving reflection.
 namespace OMA.S_oeis_a359493
 
-private def primeProduct (e : ℤ × ℤ) : ℚ := (2 : ℚ) ^ e.1 * (3 : ℚ) ^ e.2
+private def step (r : List ℚ) := List.zipWith (· / ·) r r.tail
 
-private def subtractExponents (a b : ℤ × ℤ) : ℤ × ℤ := (a.1 - b.1, a.2 - b.2)
+private lemma size_step (r : List ℚ) : (step r).length = r.length - 1 := by
+  simp [step]
 
-private theorem product_subtract (a b : ℤ × ℤ) :
-    primeProduct (subtractExponents a b) = primeProduct a / primeProduct b := by
-  simp only [primeProduct, subtractExponents]
-  rw [zpow_sub₀ (by norm_num : (2 : ℚ) ≠ 0), zpow_sub₀ (by norm_num : (3 : ℚ) ≠ 0),
-    mul_div_mul_comm]
+private lemma positive_step {r : List ℚ} (h : ∀ i (hi : i < r.length), 0 < r[i]) :
+    ∀ i (hi : i < (step r).length), 0 < (step r)[i] := by
+  intro i hi
+  simp only [step, List.getElem_zipWith, List.getElem_tail]
+  exact div_pos (h _ _) (h _ _)
 
-private def exponentRow : ℕ → List (ℤ × ℤ) → List (ℤ × ℤ)
-  | 0, row => row
-  | steps + 1, row => exponentRow steps (List.zipWith subtractExponents row row.tail)
+private lemma reflect_triple (a b c : ℚ) : a/b/(b/c) = c/b/(b/a) := by
+  simp [div_eq_mul_inv, mul_comm, mul_left_comm]
 
-private theorem ratioRow_map (steps : ℕ) (row : List (ℤ × ℤ)) :
-    ratioRow steps (row.map primeProduct) = (exponentRow steps row).map primeProduct := by
-  induction steps generalizing row with
-  | zero => rfl
-  | succ steps ih =>
-    rw [ratioRow, exponentRow, ← List.map_tail, List.zipWith_map]
-    simpa only [List.map_zipWith, product_subtract] using
-      ih (List.zipWith subtractExponents row row.tail)
+private lemma finish (k : ℕ) (r : List ℚ) (hl : r.length = 2*k+2)
+    (hp : ∀ i (hi : i < r.length), 0 < r[i])
+    (hs : ∀ i j (hi : i < r.length) (hj : j < r.length),
+      i+j+1 = r.length → r[i] = r[j]) : ratioRow (2*k+1) r = [1] := by
+  induction k generalizing r with
+  | zero =>
+    obtain ⟨a,b,rfl⟩ : ∃ a b, r = [a,b] := by
+      cases r with
+      | nil => simp at hl
+      | cons a r =>
+        cases r with
+        | nil => simp at hl
+        | cons b r =>
+          simp at hl
+          simp [hl]
+    have hab := hs 0 1 (by simp) (by simp) (by simp)
+    have ha := hp 0 (by simp)
+    change a = b at hab
+    change 0 < a at ha
+    simp [ratioRow, ← hab, ha.ne']
+  | succ k ih =>
+    change ratioRow (2*k+1) (step (step r)) = _
+    apply ih _ (by simp only [size_step]; omega) (positive_step (positive_step hp))
+    intro i j hi hj hij
+    simp only [size_step] at hi hj hij
+    simp only [step, List.getElem_zipWith, List.getElem_tail]
+    rw [hs i (j+1+1) (by omega) (by omega) (by omega),
+        hs (i+1) (j+1) (by omega) (by omega) (by omega),
+        hs (i+1+1) j (by omega) (by omega) (by omega)]
+    exact reflect_triple _ _ _
 
--- Exponents of 2 and 3 for the divisors of 46656, in increasing order of their products.
-private def witnessExponents : List (ℕ × ℕ) :=
-  [(0, 0), (1, 0), (0, 1), (2, 0), (1, 1), (3, 0), (0, 2),
-   (2, 1), (4, 0), (1, 2), (3, 1), (0, 3), (5, 0), (2, 2),
-   (4, 1), (1, 3), (6, 0), (3, 2), (0, 4), (5, 1), (2, 3),
-   (4, 2), (1, 4), (6, 1), (3, 3), (0, 5), (5, 2), (2, 4),
-   (4, 3), (1, 5), (6, 2), (3, 4), (0, 6), (5, 3), (2, 5),
-   (4, 4), (1, 6), (6, 3), (3, 5), (5, 4), (2, 6), (4, 5),
-   (6, 4), (3, 6), (5, 5), (4, 6), (6, 5), (5, 6), (6, 6)]
+open scoped Pointwise
 
-private def witnessDivisors : List ℕ := witnessExponents.map (fun e => 2 ^ e.1 * 3 ^ e.2)
+private def ds : Finset ℕ :=
+  ((Finset.range 7).image (2 ^ ·)) * ((Finset.range 7).image (3 ^ ·))
 
-private def signedExponents : List (ℤ × ℤ) := witnessExponents.map (fun e => (e.1, e.2))
+private def listed : List ℕ :=
+  ((List.range 7).flatMap fun i => (List.range 7).map fun j => 2^i * 3^j).insertionSort (· ≤ ·)
 
-set_option maxRecDepth 4000 in
-private theorem witness_complete : ∀ i j : Fin 7, 2 ^ i.val * 3 ^ j.val ∈ witnessDivisors := by
-  decide
-
-private theorem witness_divisor_set : (46656 : ℕ).divisors = witnessDivisors.toFinset := by
-  have hsound : witnessDivisors.all (fun d => decide (d ∣ 46656)) = true := by decide
-  ext d
-  rw [Nat.mem_divisors, List.mem_toFinset]
-  constructor
-  · rintro ⟨hd, _⟩
-    change d ∣ (2 : ℕ) ^ 6 * 3 ^ 6 at hd
-    obtain ⟨a, b, ha, hb, rfl⟩ := Nat.dvd_mul.mp hd
-    obtain ⟨i, hi, rfl⟩ := (Nat.dvd_prime_pow (by decide : Nat.Prime 2)).mp ha
-    obtain ⟨j, hj, rfl⟩ := (Nat.dvd_prime_pow (by decide : Nat.Prime 3)).mp hb
-    exact witness_complete ⟨i, by omega⟩ ⟨j, by omega⟩
-  · intro hd
-    exact ⟨of_decide_eq_true (List.all_eq_true.mp hsound d hd), by decide⟩
-
-set_option maxRecDepth 4000 in
-private theorem witness_first_row : divisorRow 46656 = signedExponents.map primeProduct := by
-  have hnodup : witnessDivisors.Nodup := by decide
-  have hsorted : witnessDivisors.Pairwise (· ≤ ·) := by decide
-  unfold divisorRow
-  rw [witness_divisor_set, (List.toFinset_sort (r := (· ≤ ·)) hnodup).2 hsorted]
-  simp only [witnessDivisors, signedExponents, List.map_map]
-  apply congrArg (fun f : ℕ × ℕ → ℚ => witnessExponents.map f)
-  funext e
-  simp only [Function.comp_apply, primeProduct, zpow_natCast, Nat.cast_mul, Nat.cast_pow,
-    Nat.cast_ofNat]
-
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 2000000 in
-private theorem witness_last_exponents : exponentRow 48 signedExponents = [(0, 0)] := by
-  decide
-
-private theorem witness_in_ratio_sequence : IsA359493 46656 := by
-  refine ⟨by decide, ?_⟩
-  change (ratioRow ((divisorRow 46656).length - 1) (divisorRow 46656)).head? = some 1
-  rw [witness_first_row, List.length_map]
-  change (ratioRow 48 (signedExponents.map primeProduct)).head? = some 1
-  rw [ratioRow_map, witness_last_exponents]
-  norm_num [primeProduct]
-
-private theorem witness_abundant : Nat.Abundant 46656 := by
-  let divisors : Finset ℕ := {23328, 15552, 11664}
-  have hsubset : divisors ⊆ Nat.properDivisors 46656 := by
-    intro d hd
-    simp only [divisors, Finset.mem_insert, Finset.mem_singleton] at hd
-    rcases hd with rfl | rfl | rfl <;> rw [Nat.mem_properDivisors] <;> decide
-  change 46656 < ∑ d ∈ Nat.properDivisors 46656, d
-  calc
-    46656 < ∑ d ∈ divisors, d := by decide
-    _ ≤ ∑ d ∈ Nat.properDivisors 46656, d := Finset.sum_le_sum_of_subset hsubset
+private lemma divisors_cube : (46656 : ℕ).divisors = ds := by
+  change (2^6 * 3^6 : ℕ).divisors = _
+  rw [Nat.divisors_mul, Nat.divisors_prime_pow Nat.prime_two, Nat.divisors_prime_pow Nat.prime_three]
+  simp [ds, Finset.map_eq_image]
 
 end OMA.S_oeis_a359493
 
+open OMA.S_oeis_a359493 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a359493.main) := by
   intro h
-  exact h 46656 ⟨⟨36, by decide, by decide⟩, OMA.S_oeis_a359493.witness_abundant⟩
-    OMA.S_oeis_a359493.witness_in_ratio_sequence
+  have abund : Nat.Abundant 46656 := by
+    rw [Nat.abundant_iff_sum_divisors, divisors_cube]
+    decide
+  apply h 46656 ⟨⟨36, by decide, by decide⟩, abund⟩
+  refine ⟨by decide, ?_⟩
+  let row := listed.map (fun d : ℕ => (d : ℚ))
+  have hr : divisorRow 46656 = row := by
+    have he : ds = listed.toFinset := by decide
+    have hn : listed.Nodup := by decide
+    have ho : listed.Pairwise (· ≤ ·) := by decide
+    simp [divisorRow, divisors_cube, he, (List.toFinset_sort (r := (· ≤ ·)) hn).2 ho, row]
+  unfold bottom
+  rw [hr]
+  have hl : row.length = 49 := by decide +kernel
+  change (ratioRow (row.length-1) row).head? = some 1
+  rw [hl]
+  change (ratioRow (2*23+1) (step row)).head? = some 1
+  have pal : (step row).reverse = step row := by decide +kernel
+  rw [finish 23 _ (by rw [size_step, hl])]
+  · rfl
+  · apply positive_step
+    have pos : ∀ d ∈ listed, 0 < d := by decide
+    intro i hi
+    simp only [row, List.getElem_map, Nat.cast_pos]
+    exact pos _ (List.getElem_mem _)
+  · intro i j hi hj hij
+    have he := List.getElem_reverse (l := step row) (i := i) (by simpa using hi)
+    simpa only [pal, show (step row).length-1-i = j by omega] using he

@@ -1,33 +1,29 @@
 import OMAReductions.R_Green7_green_7_variants_positive_density_R1
-import Mathlib
 
-open Filter
+open Nat Set Filter
 
 theorem OMA.solution :
     OMA.R_Green7_green_7_variants_positive_density_R1.H1 := by
   intro hcore a ha
-  obtain ⟨m, hm, hfreq⟩ := hcore a ha
-  set S := Set.range a with hS
-  have hmR : (0 : ℝ) < m := by exact_mod_cast hm
-  have hIio : ∀ N : ℕ, (Set.Iio N).ncard = N := by
-    intro N
-    rw [← Finset.coe_range, Set.ncard_coe_finset, Finset.card_range]
-  have hpd : ∀ N : ℕ, S.partialDensity Set.univ N = ((S ∩ Set.Iio N).ncard : ℝ) / N := by
-    intro N
-    simp only [Set.partialDensity, Set.inter_univ, Set.univ_inter, hIio]
-  have hfr : ∃ᶠ N in atTop, 1 / (m : ℝ) ≤ S.partialDensity Set.univ N := by
+  obtain ⟨m, hm1, hm⟩ := hcore a ha
+  have hm_pos : (0 : ℝ) < (m : ℝ) := by exact_mod_cast (by omega : 0 < m)
+  have hfreq : ∃ᶠ N : ℕ in atTop, 1 / (m : ℝ) ≤ (Set.range a).partialDensity Set.univ N := by
     rw [Filter.frequently_atTop]
     intro N₀
-    obtain ⟨N, hN, hN1, hle⟩ := hfreq N₀
-    refine ⟨N, hN, ?_⟩
-    rw [hpd]
-    have hNR : (0 : ℝ) < N := by exact_mod_cast hN1
-    have hleR : (N : ℝ) ≤ m * ((S ∩ Set.Iio N).ncard : ℝ) := by exact_mod_cast hle
-    rw [div_le_div_iff₀ hmR hNR]
-    linarith
-  have hbdd : IsBoundedUnder (· ≤ ·) atTop (fun N : ℕ => S.partialDensity Set.univ N) :=
-    ⟨1, eventually_map.mpr (Eventually.of_forall fun N => Set.partialDensity_le_one S Set.univ N)⟩
-  have h := Filter.le_limsup_of_frequently_le hfr hbdd
-  have hpos : (0 : ℝ) < 1 / (m : ℝ) := by positivity
-  unfold Set.upperDensity
-  linarith
+    obtain ⟨N, hN0, hN1, hbound⟩ := hm N₀
+    refine ⟨N, hN0, ?_⟩
+    unfold Set.partialDensity
+    simp only [Set.inter_univ, Set.univ_inter]
+    have hIio : (Set.Iio N).ncard = N := by
+      have heq : Set.Iio N = ((Finset.range N : Finset ℕ) : Set ℕ) := by
+        ext x; simp
+      rw [heq, Set.ncard_coe_finset, Finset.card_range]
+    rw [hIio]
+    have hN_pos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
+    rw [div_le_div_iff₀ hm_pos hN_pos, one_mul, mul_comm]
+    exact_mod_cast hbound
+  have hle : 1 / (m : ℝ) ≤ Set.upperDensity (Set.range a) := by
+    unfold Set.upperDensity
+    exact Filter.le_limsup_of_frequently_le hfreq
+      (Filter.isBoundedUnder_of ⟨1, fun N => Set.partialDensity_le_one _ _ N⟩)
+  exact lt_of_lt_of_le (by positivity) hle

@@ -18,8 +18,8 @@ theorem bdd (m : ℕ) : BddAbove {k : ℕ | Real.exp k < (k : ℝ) ^ m} := by
   push_neg at hlt
   simp only [Set.mem_setOf_eq] at hk
   have hk0 : (0 : ℝ) ≤ k := Nat.cast_nonneg k
-  have hf : (0 : ℝ) < (m + 1).factorial := by exact_mod_cast Nat.factorial_pos _
-  have hkf : ((m + 1).factorial : ℝ) ≤ k := by exact_mod_cast hlt.le
+  have hf : (0 : ℝ) < (m + 1).factorial := mod_cast Nat.factorial_pos _
+  have hkf : ((m + 1).factorial : ℝ) ≤ k := mod_cast hlt.le
   have h1 := Real.pow_div_factorial_le_exp (k : ℝ) hk0 (m + 1)
   have h2 : (k : ℝ) ^ m ≤ (k : ℝ) ^ (m + 1) / (m + 1).factorial := by
     rw [le_div_iff₀ hf, pow_succ]
@@ -31,9 +31,7 @@ theorem ge_of_mem (m k : ℕ) (hk : Real.exp k < (k : ℝ) ^ m) : k ≤ a m :=
 
 theorem charac (m n : ℕ) (hm : 3 ≤ m) (hn : 1 ≤ n) :
     a m ≤ n ↔ (m : ℝ) ≤ ((n : ℝ) + 1) / Real.log ((n : ℝ) + 1) := by
-  have hx : (1 : ℝ) < (n : ℝ) + 1 := by
-    have : (1 : ℝ) ≤ n := by exact_mod_cast hn
-    linarith
+  have hx : (1 : ℝ) < (n : ℝ) + 1 := by norm_cast; omega
   have hl : 0 < Real.log ((n : ℝ) + 1) := Real.log_pos hx
   rw [le_div_iff₀ hl]
   constructor
@@ -53,17 +51,16 @@ theorem charac (m n : ℕ) (hm : 3 ≤ m) (hn : 1 ≤ n) :
     simp only [Set.mem_setOf_eq] at hk
     by_contra hkn
     push_neg at hkn
-    have hkn' : n + 1 ≤ k := hkn
-    have hk1 : ((n : ℝ) + 1) ≤ k := by exact_mod_cast hkn'
+    have hk1 : ((n : ℝ) + 1) ≤ k := mod_cast hkn
     have hkpos : (0 : ℝ) < k := by linarith
     rw [key m hkpos] at hk
-    have hm' : (3 : ℝ) ≤ m := by exact_mod_cast hm
+    have hm' : (3 : ℝ) ≤ m := mod_cast hm
     rcases (show n = 1 ∨ 2 ≤ n by omega) with rfl | h2
     · norm_num at h
       nlinarith [Real.log_two_gt_d9]
     · have he : Real.exp 1 ≤ (n : ℝ) + 1 := by
         have := Real.exp_one_lt_d9
-        have : (2 : ℝ) ≤ n := by exact_mod_cast h2
+        have : (2 : ℝ) ≤ n := mod_cast h2
         linarith
       have hanti := Real.log_div_self_antitoneOn (Set.mem_Ici.mpr he)
         (Set.mem_Ici.mpr (le_trans he hk1)) hk1
@@ -83,9 +80,7 @@ end A190952Aux
 open OMA.S_oeis_a190952 A190952Aux in
 theorem OMA.solution : type_of% @OMA.S_oeis_a190952.main := by
   intro n hn
-  have hx : (1 : ℝ) < (n : ℝ) + 1 := by
-    have : (1 : ℝ) ≤ n := by exact_mod_cast hn
-    linarith
+  have hx : (1 : ℝ) < (n : ℝ) + 1 := by norm_cast; omega
   have hl : 0 < Real.log ((n : ℝ) + 1) := Real.log_pos hx
   set t := ((n : ℝ) + 1) / Real.log ((n : ℝ) + 1) with ht
   have ht0 : 0 ≤ t := by positivity
@@ -103,17 +98,10 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a190952.main := by
   have hset : {m : ℕ | 3 ≤ m ∧ a m ≤ n} = ↑(Finset.Icc 3 ⌊t⌋₊) := by
     ext m
     simp only [Set.mem_setOf_eq, Finset.coe_Icc, Set.mem_Icc]
-    constructor
-    · rintro ⟨h3, h⟩
-      exact ⟨h3, Nat.le_floor ((charac m n h3 hn).1 h)⟩
-    · rintro ⟨h3, h⟩
-      exact ⟨h3, (charac m n h3 hn).2 (le_trans (Nat.cast_le.mpr h) (Nat.floor_le ht0))⟩
+    exact ⟨fun ⟨h3, h⟩ => ⟨h3, Nat.le_floor ((charac m n h3 hn).1 h)⟩, fun ⟨h3, h⟩ => ⟨h3, (charac m n h3 hn).2 (le_trans (Nat.cast_le.mpr h) (Nat.floor_le ht0))⟩⟩
   rw [hset, Set.ncard_coe_finset, Nat.card_Icc]
-  have hF : 2 ≤ ⌊t⌋₊ := Nat.le_floor (by exact_mod_cast ht2)
-  have hfl : ⌊t⌋ = ((⌊t⌋₊ : ℕ) : ℤ) := by
-    rw [Int.floor_eq_iff]
-    constructor
-    · exact_mod_cast Nat.floor_le ht0
-    · exact_mod_cast Nat.lt_floor_add_one t
+  have hF : 2 ≤ ⌊t⌋₊ := Nat.le_floor (mod_cast ht2)
+  have hfl : ⌊t⌋ = ((⌊t⌋₊ : ℕ) : ℤ) :=
+    Int.floor_eq_iff.2 ⟨mod_cast Nat.floor_le ht0, mod_cast Nat.lt_floor_add_one t⟩
   rw [hfl]
   omega

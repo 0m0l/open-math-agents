@@ -3,7 +3,7 @@ import Mathlib
 open OMA.S_mo_471827
 theorem OMA.solution : type_of% @OMA.S_mo_471827.main := by
   intro b hb hu
-  let T : K ≃ₜ K := { toFun := fun x => -x / b, invFun := fun y => -y * b, left_inv := by intro x; field_simp, right_inv := by intro x; field_simp, continuous_toFun := by fun_prop, continuous_invFun := by fun_prop }
+  let T : K ≃ₜ K := ⟨⟨(-· / b), (-· * b), fun _ => by field_simp, fun _ => by field_simp⟩, by fun_prop, by fun_prop⟩
   have hv (x : K) : (-x / (b : K)).valuation = x.valuation := by
     by_cases hx : x = 0
     · simp [hx]

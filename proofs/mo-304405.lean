@@ -3,8 +3,8 @@ import Mathlib
 open OMA.S_mo_304405 CategoryTheory
 namespace OMA.AmbientProof
 variable {Y : Type*} [TopologicalSpace Y]
-private theorem reflE : Endpoint (Homeomorph.refl Y) := ⟨fun _ => Homeomorph.refl Y, continuous_snd, continuous_snd, rfl, rfl⟩
-private theorem compE {g h : Y ≃ₜ Y} (a : Endpoint g) (b : Endpoint h) : Endpoint (g.trans h) := by
+theorem reflE : Endpoint (Homeomorph.refl Y) := ⟨fun _ => Homeomorph.refl Y, continuous_snd, continuous_snd, rfl, rfl⟩
+theorem compE {g h : Y ≃ₜ Y} (a : Endpoint g) (b : Endpoint h) : Endpoint (g.trans h) := by
   obtain ⟨G,c,d,i,j⟩ := a
   obtain ⟨H,k,l,m,n⟩ := b
   refine ⟨fun t => (G t).trans (H t), k.comp (continuous_fst.prodMk c), d.comp (continuous_fst.prodMk l), ?_, ?_⟩
@@ -12,12 +12,12 @@ private theorem compE {g h : Y ≃ₜ Y} (a : Endpoint g) (b : Endpoint h) : End
     rw [i,m]; rfl
   · change (G 1).trans (H 1) = _
     rw [j,n]
-private theorem invE {g : Y ≃ₜ Y} (a : Endpoint g) : Endpoint g.symm := by
+theorem invE {g : Y ≃ₜ Y} (a : Endpoint g) : Endpoint g.symm := by
   obtain ⟨G,c,d,i,j⟩ := a
   refine ⟨fun t => (G t).symm,d,c,?_,?_⟩
-  · simpa using congrArg Homeomorph.symm i
-  · simpa using congrArg Homeomorph.symm j
-private def grp (X Y : Type*) [TopologicalSpace X] [TopologicalSpace Y] : Groupoid (Emb X Y) where
+  · simp [i]
+  · simp [j]
+def grp (X Y : Type*) [TopologicalSpace X] [TopologicalSpace Y] : Groupoid (Emb X Y) where
   Hom e f := {h : Y ≃ₜ Y // Endpoint h ∧ ∀ x, h (e.val x) = f.val x}
   id e := ⟨Homeomorph.refl Y,reflE,fun _ => rfl⟩
   comp a b := ⟨a.val.trans b.val,compE a.property.1 b.property.1,fun x => (congrArg b.val (a.property.2 x)).trans (b.property.2 x)⟩
@@ -31,7 +31,7 @@ end OMA.AmbientProof
 open OMA.AmbientProof
 theorem OMA.solution : type_of% @OMA.S_mo_304405.main := by
   intro X Y _ _
-  refine ⟨grp X Y, ?_⟩
+  use grp X Y
   letI := grp X Y
   intro e f
   constructor

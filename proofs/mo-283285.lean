@@ -1,81 +1,73 @@
 import OMAStatements.S_mo_283285
 import Mathlib
 
-/-!
-`n = 2`, `A = [[0,1],[1,0]]`, `B = I/2`, `C = [[0,2],[2,0]]`, `D = [[0,-2],[-2,0]]`. All are
-tridiagonal Toeplitz, `A`, `C`, `D` are polynomials in the swap and `B` is scalar, so the
-required pairs commute; `C` and `D` both have characteristic polynomial `x² - 4`. The block
-matrices have characteristic polynomials `(x - 3/2)² (x + 3/2)²` and
-`(x² + x - 7/4)(x² - x - 7/4)`, with largest real roots `3/2` and `(1 + 2√2)/2`.
--/
+namespace OMA.W215
 
 open OMA.S_mo_283285
 
-namespace PF6_283285
+lemma esymm : ∀ i : Fin (2 + 2), finSumFinEquiv.symm i =
+    ![Sum.inl 0, Sum.inl 1, Sum.inr 0, Sum.inr 1] i := by decide
 
-def A : Square 2 := !![0, 1; 1, 0]
-noncomputable def B : Square 2 := !![1/2, 0; 0, 1/2]
-def C : Square 2 := !![0, 2; 2, 0]
-def D : Square 2 := !![0, -2; -2, 0]
-
-theorem tt (d u : ℝ) : TridiagonalToeplitz (!![d, u; u, d] : Square 2) :=
-  ⟨d, u, u, fun i j => by fin_cases i <;> fin_cases j <;> simp⟩
-
-theorem block_eq (P Q R : Square 2) :
-    block P Q R = !![P 0 0, P 0 1, Q 0 0, Q 0 1;
-                     P 1 0, P 1 1, Q 1 0, Q 1 1;
-                     -Q 0 0, -Q 0 1, R 0 0, R 0 1;
-                     -Q 1 0, -Q 1 1, R 1 0, R 1 1] := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> rfl
-
-theorem detAt4 (M : Square (2 + 2)) (x : ℝ) : detAt M x =
-    (x • (1 : Square 4) - M).det := rfl
-
-theorem charC (x : ℝ) : detAt (block A B C) x = (x - 3/2) ^ 2 * (x + 3/2) ^ 2 := by
-  rw [detAt4, block_eq]
-  simp [A, B, C, Matrix.det_succ_row_zero, Fin.sum_univ_succ, Matrix.one_apply]
-  simp [Fin.succAbove, Fin.lt_def]
+lemma detC (x : ℝ) : detAt (block (1 : Square 2) !![1,1;1,1] !![3,1;1,3]) x =
+    (x - 1) * (x - 2) * (x ^ 2 - 5 * x + 8) := by
+  unfold detAt block
+  rw [Matrix.det_succ_row_zero]
+  simp [Fin.sum_univ_succ, Matrix.det_fin_three, esymm, Matrix.one_apply, Fin.succAbove]
   ring
 
-theorem charD (x : ℝ) :
-    detAt (block A B D) x = (x ^ 2 + x - 7/4) * (x ^ 2 - x - 7/4) := by
-  rw [detAt4, block_eq]
-  simp [A, B, D, Matrix.det_succ_row_zero, Fin.sum_univ_succ, Matrix.one_apply]
-  simp [Fin.succAbove, Fin.lt_def]
+lemma detD (x : ℝ) : detAt (block (1 : Square 2) !![1,1;1,1] !![3,-1;-1,3]) x =
+    (x - 1) * (x - 4) * (x ^ 2 - 3 * x + 6) := by
+  unfold detAt block
+  rw [Matrix.det_succ_row_zero]
+  simp [Fin.sum_univ_succ, Matrix.det_fin_three, esymm, Matrix.one_apply, Fin.succAbove]
   ring
 
-end PF6_283285
+lemma toep (d u : ℝ) : TridiagonalToeplitz (!![d,u;u,d] : Square 2) := by
+  refine ⟨d, u, u, ?_⟩
+  intro i j
+  fin_cases i <;> fin_cases j <;> simp
 
-open PF6_283285 in
+end OMA.W215
+
+open OMA.S_mo_283285 in
 theorem OMA.solution : type_of% @OMA.S_mo_283285.main := by
-  have h2 := Real.sq_sqrt (show (0 : ℝ) ≤ 2 by norm_num)
-  have h2p : 0 < Real.sqrt 2 := by positivity
-  refine ⟨2, A, B, C, D, 3/2, (1 + 2 * Real.sqrt 2) / 2, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_⟩
-  · exact tt 0 1
-  · exact tt (1/2) 0
-  · exact tt 0 2
-  · exact tt 0 (-2)
-  · simp [A, Matrix.det_fin_two]
-  all_goals try (unfold Commute SemiconjBy; ext i j; fin_cases i <;> fin_cases j <;>
-    simp [A, B, C, D, Matrix.mul_apply, Fin.sum_univ_two] <;> norm_num)
-  · intro x; simp [detAt, C, D, Matrix.det_fin_two, Matrix.one_apply]
-  · refine ⟨by simp only [Set.mem_ofPred_eq, charC]; ring, fun x hx => ?_⟩
-    simp only [Set.mem_ofPred_eq, charC] at hx
-    rcases mul_eq_zero.1 hx with h | h
-    · have := pow_eq_zero_iff (n := 2) (by norm_num) |>.1 h; linarith
-    · have := pow_eq_zero_iff (n := 2) (by norm_num) |>.1 h; linarith
-  · refine ⟨?_, fun x hx => ?_⟩
-    · show detAt (block A B D) ((1 + 2 * Real.sqrt 2) / 2) = 0
-      rw [charD]
-      have e : ((1 + 2 * Real.sqrt 2) / 2) ^ 2 - (1 + 2 * Real.sqrt 2) / 2 - 7/4 = 0 := by
-        linear_combination h2
-      rw [e, mul_zero]
-    simp only [Set.mem_ofPred_eq, charD] at hx
-    rcases mul_eq_zero.1 hx with h | h
-    · nlinarith [sq_nonneg (x - (1 + 2 * Real.sqrt 2) / 2), sq_nonneg (x + 1/2)]
-    · nlinarith [sq_nonneg (x - (1 + 2 * Real.sqrt 2) / 2), sq_nonneg (x - 1/2)]
-  intro h
-  have : Real.sqrt 2 = 1 := by linarith
-  rw [this] at h2; norm_num at h2
+  refine ⟨2, 1, !![1,1;1,1], !![3,1;1,3], !![3,-1;-1,3], 2, 4, ?_, OMA.W215.toep 1 1,
+    OMA.W215.toep 3 1, OMA.W215.toep 3 (-1), ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · have : (1 : Square 2) = !![1,0;0,1] := by
+      ext i j; fin_cases i <;> fin_cases j <;> simp
+    rw [this]; exact OMA.W215.toep 1 0
+  · simp
+  · exact Commute.one_left _
+  · exact Commute.one_left _
+  · show _ * _ = _ * _
+    ext i j; fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two] <;> norm_num
+  · exact Commute.one_left _
+  · show _ * _ = _ * _
+    ext i j; fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two] <;> norm_num
+  · intro x
+    simp [detAt, Matrix.det_fin_two]
+  · constructor
+    · show detAt _ 2 = 0
+      rw [OMA.W215.detC]; ring
+    · intro x hx
+      have hx' : detAt _ x = 0 := hx
+      rw [OMA.W215.detC] at hx'
+      by_contra h
+      rw [not_le] at h
+      have h1 : 0 < (x - 1) * (x - 2) := by nlinarith
+      have h2 : 0 < x ^ 2 - 5 * x + 8 := by nlinarith [sq_nonneg (x - 5/2)]
+      have := mul_pos h1 h2
+      linarith
+  · constructor
+    · show detAt _ 4 = 0
+      rw [OMA.W215.detD]; ring
+    · intro x hx
+      have hx' : detAt _ x = 0 := hx
+      rw [OMA.W215.detD] at hx'
+      by_contra h
+      rw [not_le] at h
+      have h1 : 0 < (x - 1) * (x - 4) := by nlinarith
+      have h2 : 0 < x ^ 2 - 3 * x + 6 := by nlinarith [sq_nonneg (x - 3/2)]
+      have := mul_pos h1 h2
+      linarith
+  · norm_num

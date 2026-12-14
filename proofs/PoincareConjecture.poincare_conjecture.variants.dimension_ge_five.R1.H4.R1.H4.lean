@@ -18,20 +18,20 @@ open Set Topology Metric
 section RadialHomeo
 
 /-- Piecewise-linear radial profile fixing [0, c] and [S, infty) and mapping [c, a] onto [c, b]. -/
-noncomputable def plFunc (c a b S t : ℝ) : ℝ :=
+noncomputable def q0 (c a b S t : ℝ) : ℝ :=
   if t ≤ c then t
   else if t ≤ a then c + (b - c) / (a - c) * (t - c)
   else if t ≤ S then b + (S - b) / (S - a) * (t - a)
   else t
 
-/-- Continuous radial scale factor equal to plFunc t / t for t > c and 1 for t <= c. -/
-noncomputable def plScale (c a b S t : ℝ) : ℝ :=
+/-- Continuous radial scale factor equal to q0 t / t for t > c and 1 for t <= c. -/
+noncomputable def q1 (c a b S t : ℝ) : ℝ :=
   if t ≤ c then 1
-  else plFunc c a b S t / max t c
+  else q0 c a b S t / max t c
 
-lemma plFunc_continuous {c a b S : ℝ} (hca : c < a) (haS : a < S) :
-    Continuous (plFunc c a b S) := by
-  unfold plFunc
+lemma q2 {c a b S : ℝ} (hca : c < a) (haS : a < S) :
+    Continuous (q0 c a b S) := by
+  unfold q0
   have h1 : Continuous (fun t : ℝ =>
       if t ≤ S then b + (S - b) / (S - a) * (t - a) else t) := by
     apply Continuous.if_le
@@ -66,31 +66,31 @@ lemma plFunc_continuous {c a b S : ℝ} (hca : c < a) (haS : a < S) :
     rw [hx, if_pos (le_of_lt hca)]
     ring
 
-lemma plScale_continuous {c a b S : ℝ} (hc : 0 < c) (hca : c < a) (haS : a < S) :
-    Continuous (plScale c a b S) := by
-  unfold plScale
+lemma q3 {c a b S : ℝ} (hc : 0 < c) (hca : c < a) (haS : a < S) :
+    Continuous (q1 c a b S) := by
+  unfold q1
   apply Continuous.if_le
   · exact continuous_const
-  · refine (plFunc_continuous hca haS).div (continuous_id.max continuous_const) ?_
+  · refine (q2 hca haS).div (continuous_id.max continuous_const) ?_
     intro t
     exact ne_of_gt (lt_of_lt_of_le hc (le_max_right t c))
   · exact continuous_id
   · exact continuous_const
   · intro x hx
     rw [hx]
-    simp [plFunc, ne_of_gt hc]
+    simp [q0, ne_of_gt hc]
 
-lemma plScale_pos {c a b S : ℝ} (hc : 0 < c) (hca : c < a) (hcb : c < b)
+lemma q4 {c a b S : ℝ} (hc : 0 < c) (hca : c < a) (hcb : c < b)
     (haS : a < S) (hbS : b < S) (t : ℝ) :
-    0 < plScale c a b S t := by
-  unfold plScale
+    0 < q1 c a b S t := by
+  unfold q1
   split_ifs with htc
   · exact one_pos
   · push Not at htc
     have hmax : max t c = t := max_eq_left (le_of_lt htc)
     rw [hmax]
     apply div_pos _ (lt_trans hc htc)
-    unfold plFunc
+    unfold q0
     rw [if_neg (not_le.mpr htc)]
     split_ifs with hta htS
     · have h1 : 0 < (b - c) / (a - c) * (t - c) :=
@@ -102,29 +102,29 @@ lemma plScale_pos {c a b S : ℝ} (hc : 0 < c) (hca : c < a) (hcb : c < b)
       linarith
     · linarith
 
-lemma plScale_mul {c a b S : ℝ} (hc : 0 < c) (t : ℝ) :
-    plScale c a b S t * t = plFunc c a b S t := by
-  unfold plScale
+lemma q5 {c a b S : ℝ} (hc : 0 < c) (t : ℝ) :
+    q1 c a b S t * t = q0 c a b S t := by
+  unfold q1
   split_ifs with htc
-  · simp [plFunc, htc]
+  · simp [q0, htc]
   · push Not at htc
     have hmax : max t c = t := max_eq_left (le_of_lt htc)
     have ht0 : t ≠ 0 := ne_of_gt (lt_trans hc htc)
     rw [hmax, div_mul_cancel₀ _ ht0]
 
-lemma plFunc_invol {c a b S : ℝ} (hca : c < a) (hcb : c < b)
+lemma q6 {c a b S : ℝ} (hca : c < a) (hcb : c < b)
     (haS : a < S) (hbS : b < S) (t : ℝ) :
-    plFunc c b a S (plFunc c a b S t) = t := by
+    q0 c b a S (q0 c a b S t) = t := by
   have hac : a - c ≠ 0 := sub_ne_zero.mpr (ne_of_gt hca)
   have hbc : b - c ≠ 0 := sub_ne_zero.mpr (ne_of_gt hcb)
   have hSa : S - a ≠ 0 := sub_ne_zero.mpr (ne_of_gt haS)
   have hSb : S - b ≠ 0 := sub_ne_zero.mpr (ne_of_gt hbS)
   by_cases htc : t ≤ c
-  · simp [plFunc, htc]
+  · simp [q0, htc]
   · push Not at htc
     by_cases hta : t ≤ a
-    · have hu_eq : plFunc c a b S t = c + (b - c) / (a - c) * (t - c) := by
-        simp [plFunc, not_le.mpr htc, hta]
+    · have hu_eq : q0 c a b S t = c + (b - c) / (a - c) * (t - c) := by
+        simp [q0, not_le.mpr htc, hta]
       rw [hu_eq]
       have h1 : c < c + (b - c) / (a - c) * (t - c) := by
         have := mul_pos (div_pos (sub_pos.mpr hcb) (sub_pos.mpr hca)) (sub_pos.mpr htc)
@@ -137,14 +137,14 @@ lemma plFunc_invol {c a b S : ℝ} (hca : c < a) (hcb : c < b)
           rw [this]
           nlinarith [sub_pos.mpr hcb]
         linarith
-      unfold plFunc
+      unfold q0
       rw [if_neg (not_le.mpr h1), if_pos h2]
       field_simp [hac, hbc]
       ring
     · push Not at hta
       by_cases htS : t ≤ S
-      · have hu_eq : plFunc c a b S t = b + (S - b) / (S - a) * (t - a) := by
-          simp [plFunc, not_le.mpr htc, not_le.mpr hta, htS]
+      · have hu_eq : q0 c a b S t = b + (S - b) / (S - a) * (t - a) := by
+          simp [q0, not_le.mpr htc, not_le.mpr hta, htS]
         rw [hu_eq]
         have h1 : b < b + (S - b) / (S - a) * (t - a) := by
           have := mul_pos (div_pos (sub_pos.mpr hbS) (sub_pos.mpr haS)) (sub_pos.mpr hta)
@@ -158,22 +158,22 @@ lemma plFunc_invol {c a b S : ℝ} (hca : c < a) (hcb : c < b)
             rw [this]
             nlinarith [sub_pos.mpr hbS]
           linarith
-        unfold plFunc
+        unfold q0
         rw [if_neg (not_le.mpr h1'), if_neg (not_le.mpr h1), if_pos h2]
         field_simp [hSa, hSb]
         ring
       · push Not at htS
-        have hu_eq : plFunc c a b S t = t := by
-          simp [plFunc, not_le.mpr htc, not_le.mpr hta, not_le.mpr htS]
+        have hu_eq : q0 c a b S t = t := by
+          simp [q0, not_le.mpr htc, not_le.mpr hta, not_le.mpr htS]
         rw [hu_eq]
         have htc' : ¬ t ≤ c := not_le.mpr htc
         have htb' : ¬ t ≤ b := not_le.mpr (lt_trans hbS htS)
         have htS' : ¬ t ≤ S := not_le.mpr htS
-        simp [plFunc, htc', htb', htS']
+        simp [q0, htc', htb', htS']
 
-lemma plFunc_le_b {c a b S : ℝ} (hca : c < a) (hcb : c < b) {t : ℝ} (hta : t ≤ a) :
-    plFunc c a b S t ≤ b := by
-  unfold plFunc
+lemma q7 {c a b S : ℝ} (hca : c < a) (hcb : c < b) {t : ℝ} (hta : t ≤ a) :
+    q0 c a b S t ≤ b := by
+  unfold q0
   split_ifs with htc
   · linarith
   · push Not at htc
@@ -184,14 +184,14 @@ lemma plFunc_le_b {c a b S : ℝ} (hca : c < a) (hcb : c < b) {t : ℝ} (hta : t
       nlinarith [sub_pos.mpr hcb]
     linarith
 
-lemma plFunc_le_S {c a b S : ℝ} (hca : c < a) (hcb : c < b) (haS : a < S) (hbS : b < S)
+lemma q8 {c a b S : ℝ} (hca : c < a) (hcb : c < b) (haS : a < S) (hbS : b < S)
     {t : ℝ} (htS : t ≤ S) :
-    plFunc c a b S t ≤ S := by
+    q0 c a b S t ≤ S := by
   by_cases hta : t ≤ a
-  · exact le_trans (plFunc_le_b hca hcb hta) (le_of_lt hbS)
+  · exact le_trans (q7 hca hcb hta) (le_of_lt hbS)
   · push Not at hta
     have htc : ¬ t ≤ c := not_le.mpr (lt_trans hca hta)
-    unfold plFunc
+    unfold q0
     rw [if_neg htc, if_neg (not_le.mpr hta), if_pos htS]
     have hfrac : (t - a) / (S - a) ≤ 1 := (div_le_one (sub_pos.mpr haS)).mpr (by linarith)
     have hmul : (S - b) / (S - a) * (t - a) ≤ S - b := by
@@ -200,19 +200,19 @@ lemma plFunc_le_S {c a b S : ℝ} (hca : c < a) (hcb : c < b) (haS : a < S) (hbS
       nlinarith [sub_pos.mpr hbS]
     linarith
 
-lemma plScale_eq_one_of_le {c a b S t : ℝ} (htc : t ≤ c) :
-    plScale c a b S t = 1 := by
-  simp [plScale, htc]
+lemma q9 {c a b S t : ℝ} (htc : t ≤ c) :
+    q1 c a b S t = 1 := by
+  simp [q1, htc]
 
-lemma plScale_eq_one_of_ge {c a b S t : ℝ} (hc : 0 < c) (hca : c < a) (haS : a < S)
+lemma q10 {c a b S t : ℝ} (hc : 0 < c) (hca : c < a) (haS : a < S)
     (hSt : S ≤ t) :
-    plScale c a b S t = 1 := by
+    q1 c a b S t = 1 := by
   have htc : c < t := lt_of_lt_of_le (lt_trans hca haS) hSt
   have hta : a < t := lt_of_lt_of_le haS hSt
   have ht0 : t ≠ 0 := ne_of_gt (lt_trans hc htc)
-  unfold plScale
+  unfold q1
   rw [if_neg (not_le.mpr htc), max_eq_left (le_of_lt htc)]
-  unfold plFunc
+  unfold q0
   rw [if_neg (not_le.mpr htc), if_neg (not_le.mpr hta)]
   split_ifs with htS
   · have hEq : t = S := le_antisymm htS hSt
@@ -226,25 +226,25 @@ lemma plScale_eq_one_of_ge {c a b S t : ℝ} (hc : 0 < c) (hca : c < a) (haS : a
 
 /-- Radial homeomorphism of EuclideanSpace ℝ (Fin n) fixing closedBall 0 c and the complement of
 ball 0 S, while mapping closedBall 0 a onto closedBall 0 b. -/
-noncomputable def radialAnnulusHomeo (n : ℕ) (c a b S : ℝ)
+noncomputable def q11 (n : ℕ) (c a b S : ℝ)
     (hc : 0 < c) (hca : c < a) (hcb : c < b) (haS : a < S) (hbS : b < S) :
     EuclideanSpace ℝ (Fin n) ≃ₜ EuclideanSpace ℝ (Fin n) where
-  toFun v := plScale c a b S ‖v‖ • v
-  invFun v := plScale c b a S ‖v‖ • v
+  toFun v := q1 c a b S ‖v‖ • v
+  invFun v := q1 c b a S ‖v‖ • v
   left_inv v := by
     dsimp only
     by_cases hv : v = 0
     · simp [hv]
     · have hnv : 0 < ‖v‖ := norm_pos_iff.mpr hv
-      have hs1 : 0 < plScale c a b S ‖v‖ := plScale_pos hc hca hcb haS hbS ‖v‖
-      have hnw : ‖plScale c a b S ‖v‖ • v‖ = plFunc c a b S ‖v‖ := by
-        rw [norm_smul, Real.norm_eq_abs, abs_of_pos hs1, plScale_mul hc]
+      have hs1 : 0 < q1 c a b S ‖v‖ := q4 hc hca hcb haS hbS ‖v‖
+      have hnw : ‖q1 c a b S ‖v‖ • v‖ = q0 c a b S ‖v‖ := by
+        rw [norm_smul, Real.norm_eq_abs, abs_of_pos hs1, q5 hc]
       rw [hnw, smul_smul]
-      have hprod : plScale c b a S (plFunc c a b S ‖v‖) * plScale c a b S ‖v‖ = 1 := by
-        have h1 : plScale c b a S (plFunc c a b S ‖v‖) * plFunc c a b S ‖v‖ = ‖v‖ := by
-          rw [plScale_mul hc, plFunc_invol hca hcb haS hbS]
-        have h2 : (plScale c b a S (plFunc c a b S ‖v‖) * plScale c a b S ‖v‖) * ‖v‖ = 1 * ‖v‖ := by
-          rw [mul_assoc, plScale_mul hc, h1, one_mul]
+      have hprod : q1 c b a S (q0 c a b S ‖v‖) * q1 c a b S ‖v‖ = 1 := by
+        have h1 : q1 c b a S (q0 c a b S ‖v‖) * q0 c a b S ‖v‖ = ‖v‖ := by
+          rw [q5 hc, q6 hca hcb haS hbS]
+        have h2 : (q1 c b a S (q0 c a b S ‖v‖) * q1 c a b S ‖v‖) * ‖v‖ = 1 * ‖v‖ := by
+          rw [mul_assoc, q5 hc, h1, one_mul]
         exact mul_right_cancel₀ (ne_of_gt hnv) h2
       rw [hprod, one_smul]
   right_inv v := by
@@ -252,49 +252,49 @@ noncomputable def radialAnnulusHomeo (n : ℕ) (c a b S : ℝ)
     by_cases hv : v = 0
     · simp [hv]
     · have hnv : 0 < ‖v‖ := norm_pos_iff.mpr hv
-      have hs1 : 0 < plScale c b a S ‖v‖ := plScale_pos hc hcb hca hbS haS ‖v‖
-      have hnw : ‖plScale c b a S ‖v‖ • v‖ = plFunc c b a S ‖v‖ := by
-        rw [norm_smul, Real.norm_eq_abs, abs_of_pos hs1, plScale_mul hc]
+      have hs1 : 0 < q1 c b a S ‖v‖ := q4 hc hcb hca hbS haS ‖v‖
+      have hnw : ‖q1 c b a S ‖v‖ • v‖ = q0 c b a S ‖v‖ := by
+        rw [norm_smul, Real.norm_eq_abs, abs_of_pos hs1, q5 hc]
       rw [hnw, smul_smul]
-      have hprod : plScale c a b S (plFunc c b a S ‖v‖) * plScale c b a S ‖v‖ = 1 := by
-        have h1 : plScale c a b S (plFunc c b a S ‖v‖) * plFunc c b a S ‖v‖ = ‖v‖ := by
-          rw [plScale_mul hc, plFunc_invol hcb hca hbS haS]
-        have h2 : (plScale c a b S (plFunc c b a S ‖v‖) * plScale c b a S ‖v‖) * ‖v‖ = 1 * ‖v‖ := by
-          rw [mul_assoc, plScale_mul hc, h1, one_mul]
+      have hprod : q1 c a b S (q0 c b a S ‖v‖) * q1 c b a S ‖v‖ = 1 := by
+        have h1 : q1 c a b S (q0 c b a S ‖v‖) * q0 c b a S ‖v‖ = ‖v‖ := by
+          rw [q5 hc, q6 hcb hca hbS haS]
+        have h2 : (q1 c a b S (q0 c b a S ‖v‖) * q1 c b a S ‖v‖) * ‖v‖ = 1 * ‖v‖ := by
+          rw [mul_assoc, q5 hc, h1, one_mul]
         exact mul_right_cancel₀ (ne_of_gt hnv) h2
       rw [hprod, one_smul]
   continuous_toFun :=
-    ((plScale_continuous hc hca haS).comp continuous_norm).smul continuous_id
+    ((q3 hc hca haS).comp continuous_norm).smul continuous_id
   continuous_invFun :=
-    ((plScale_continuous hc hcb hbS).comp continuous_norm).smul continuous_id
+    ((q3 hc hcb hbS).comp continuous_norm).smul continuous_id
 
-lemma norm_radialAnnulusHomeo {n : ℕ} {c a b S : ℝ}
+lemma q12 {n : ℕ} {c a b S : ℝ}
     (hc : 0 < c) (hca : c < a) (hcb : c < b) (haS : a < S) (hbS : b < S)
     (v : EuclideanSpace ℝ (Fin n)) :
-    ‖radialAnnulusHomeo n c a b S hc hca hcb haS hbS v‖ = plFunc c a b S ‖v‖ := by
-  change ‖plScale c a b S ‖v‖ • v‖ = plFunc c a b S ‖v‖
-  rw [norm_smul, Real.norm_eq_abs, abs_of_pos (plScale_pos hc hca hcb haS hbS ‖v‖), plScale_mul hc]
+    ‖q11 n c a b S hc hca hcb haS hbS v‖ = q0 c a b S ‖v‖ := by
+  change ‖q1 c a b S ‖v‖ • v‖ = q0 c a b S ‖v‖
+  rw [norm_smul, Real.norm_eq_abs, abs_of_pos (q4 hc hca hcb haS hbS ‖v‖), q5 hc]
 
-lemma norm_radialAnnulusHomeo_symm {n : ℕ} {c a b S : ℝ}
+lemma q13 {n : ℕ} {c a b S : ℝ}
     (hc : 0 < c) (hca : c < a) (hcb : c < b) (haS : a < S) (hbS : b < S)
     (v : EuclideanSpace ℝ (Fin n)) :
-    ‖(radialAnnulusHomeo n c a b S hc hca hcb haS hbS).symm v‖ = plFunc c b a S ‖v‖ := by
-  change ‖plScale c b a S ‖v‖ • v‖ = plFunc c b a S ‖v‖
-  rw [norm_smul, Real.norm_eq_abs, abs_of_pos (plScale_pos hc hcb hca hbS haS ‖v‖), plScale_mul hc]
+    ‖(q11 n c a b S hc hca hcb haS hbS).symm v‖ = q0 c b a S ‖v‖ := by
+  change ‖q1 c b a S ‖v‖ • v‖ = q0 c b a S ‖v‖
+  rw [norm_smul, Real.norm_eq_abs, abs_of_pos (q4 hc hcb hca hbS haS ‖v‖), q5 hc]
 
-lemma radialAnnulusHomeo_eq_self_of_le {n : ℕ} {c a b S : ℝ}
+lemma q14 {n : ℕ} {c a b S : ℝ}
     (hc : 0 < c) (hca : c < a) (hcb : c < b) (haS : a < S) (hbS : b < S)
     {v : EuclideanSpace ℝ (Fin n)} (hv : ‖v‖ ≤ c) :
-    radialAnnulusHomeo n c a b S hc hca hcb haS hbS v = v := by
-  change plScale c a b S ‖v‖ • v = v
-  rw [plScale_eq_one_of_le hv, one_smul]
+    q11 n c a b S hc hca hcb haS hbS v = v := by
+  change q1 c a b S ‖v‖ • v = v
+  rw [q9 hv, one_smul]
 
-lemma radialAnnulusHomeo_eq_self_of_ge {n : ℕ} {c a b S : ℝ}
+lemma q15 {n : ℕ} {c a b S : ℝ}
     (hc : 0 < c) (hca : c < a) (hcb : c < b) (haS : a < S) (hbS : b < S)
     {v : EuclideanSpace ℝ (Fin n)} (hv : S ≤ ‖v‖) :
-    radialAnnulusHomeo n c a b S hc hca hcb haS hbS v = v := by
-  change plScale c a b S ‖v‖ • v = v
-  rw [plScale_eq_one_of_ge hc hca haS hv, one_smul]
+    q11 n c a b S hc hca hcb haS hbS v = v := by
+  change q1 c a b S ‖v‖ • v = v
+  rw [q10 hc hca haS hv, one_smul]
 
 end RadialHomeo
 
@@ -303,7 +303,7 @@ section ExtendHomeo
 open Classical
 
 /-- Turn an open embedding into a homeomorphism onto its range. -/
-noncomputable def openEmbeddingHomeoRange {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+noncomputable def q16 {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
     {φ : X → Y} (hφ : IsOpenEmbedding φ) : X ≃ₜ range φ where
   toEquiv := Equiv.ofInjective φ hφ.injective
   continuous_toFun := hφ.continuous.subtype_mk _
@@ -326,128 +326,128 @@ noncomputable def openEmbeddingHomeoRange {X Y : Type*} [TopologicalSpace X] [To
     rw [hpre]
     exact (hφ.isOpenMap U hU).preimage continuous_subtype_val
 
-lemma openEmbeddingHomeoRange_apply {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+lemma q17 {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
     {φ : X → Y} (hφ : IsOpenEmbedding φ) (x : X) :
-    ((openEmbeddingHomeoRange hφ x) : Y) = φ x := rfl
+    ((q16 hφ x) : Y) = φ x := rfl
 
-lemma openEmbeddingHomeoRange_symm_apply {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+lemma q18 {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
     {φ : X → Y} (hφ : IsOpenEmbedding φ) (x : X) :
-    (openEmbeddingHomeoRange hφ).symm ⟨φ x, ⟨x, rfl⟩⟩ = x := by
-  exact (openEmbeddingHomeoRange hφ).symm_apply_apply x
+    (q16 hφ).symm ⟨φ x, ⟨x, rfl⟩⟩ = x := by
+  exact (q16 hφ).symm_apply_apply x
 
 /-- Function underlying the extension of a compactly supported chart homeomorphism by identity. -/
-noncomputable def extendFun {X N : Type*} [TopologicalSpace X] [TopologicalSpace N]
+noncomputable def q19 {X N : Type*} [TopologicalSpace X] [TopologicalSpace N]
     (φ : X → N) (hφ : IsOpenEmbedding φ) (ψ : X ≃ₜ X) (y : N) : N :=
-  if hy : y ∈ range φ then φ (ψ ((openEmbeddingHomeoRange hφ).symm ⟨y, hy⟩)) else y
+  if hy : y ∈ range φ then φ (ψ ((q16 hφ).symm ⟨y, hy⟩)) else y
 
-lemma extendFun_apply_mem {X N : Type*} [TopologicalSpace X] [TopologicalSpace N]
+lemma q20 {X N : Type*} [TopologicalSpace X] [TopologicalSpace N]
     {φ : X → N} (hφ : IsOpenEmbedding φ) (ψ : X ≃ₜ X) (x : X) :
-    extendFun φ hφ ψ (φ x) = φ (ψ x) := by
-  unfold extendFun
-  rw [dif_pos ⟨x, rfl⟩, openEmbeddingHomeoRange_symm_apply]
+    q19 φ hφ ψ (φ x) = φ (ψ x) := by
+  unfold q19
+  rw [dif_pos ⟨x, rfl⟩, q18]
 
-lemma extendFun_apply_not_mem {X N : Type*} [TopologicalSpace X] [TopologicalSpace N]
+lemma q21 {X N : Type*} [TopologicalSpace X] [TopologicalSpace N]
     {φ : X → N} (hφ : IsOpenEmbedding φ) (ψ : X ≃ₜ X) {y : N} (hy : y ∉ range φ) :
-    extendFun φ hφ ψ y = y := by
-  unfold extendFun
+    q19 φ hφ ψ y = y := by
+  unfold q19
   rw [dif_neg hy]
 
-lemma extendFun_continuous {X N : Type*} [TopologicalSpace X] [TopologicalSpace N] [T2Space N]
+lemma q22 {X N : Type*} [TopologicalSpace X] [TopologicalSpace N] [T2Space N]
     (φ : X → N) (hφ : IsOpenEmbedding φ) (ψ : X ≃ₜ X)
     (K : Set X) (hK : IsCompact K) (hψ : ∀ x, x ∉ K → ψ x = x) :
-    Continuous (extendFun φ hφ ψ) := by
+    Continuous (q19 φ hφ ψ) := by
   rw [continuous_iff_continuousAt]
   intro y
   by_cases hy : y ∈ range φ
-  · have hcontOn : ContinuousOn (extendFun φ hφ ψ) (range φ) := by
+  · have hcontOn : ContinuousOn (q19 φ hφ ψ) (range φ) := by
       rw [continuousOn_iff_continuous_domRestrict]
-      have hEq : (range φ).domRestrict (extendFun φ hφ ψ) =
-          fun z : range φ => φ (ψ ((openEmbeddingHomeoRange hφ).symm z)) := by
+      have hEq : (range φ).domRestrict (q19 φ hφ ψ) =
+          fun z : range φ => φ (ψ ((q16 hφ).symm z)) := by
         funext ⟨z, hz⟩
-        change extendFun φ hφ ψ z = _
-        unfold extendFun
+        change q19 φ hφ ψ z = _
+        unfold q19
         rw [dif_pos hz]
       rw [hEq]
-      exact hφ.continuous.comp (ψ.continuous.comp (openEmbeddingHomeoRange hφ).symm.continuous)
+      exact hφ.continuous.comp (ψ.continuous.comp (q16 hφ).symm.continuous)
     exact hcontOn.continuousAt (hφ.isOpen_range.mem_nhds hy)
   · have hclosed : IsClosed (φ '' K) := (hK.image hφ.continuous).isClosed
     have hy_compl : y ∈ (φ '' K)ᶜ := by
       intro hmem
       exact hy (image_subset_range φ K hmem)
     have hnbhd : (φ '' K)ᶜ ∈ 𝓝 y := hclosed.isOpen_compl.mem_nhds hy_compl
-    have hev : extendFun φ hφ ψ =ᶠ[𝓝 y] id := by
+    have hev : q19 φ hφ ψ =ᶠ[𝓝 y] id := by
       filter_upwards [hnbhd] with z hz
       by_cases hzr : z ∈ range φ
       · rcases hzr with ⟨x, rfl⟩
-        rw [extendFun_apply_mem]
+        rw [q20]
         have hxK : x ∉ K := fun hx => hz ⟨x, hx, rfl⟩
         rw [hψ x hxK]
         rfl
-      · rw [extendFun_apply_not_mem hφ ψ hzr]
+      · rw [q21 hφ ψ hzr]
         rfl
     exact continuousAt_id.congr hev.symm
 
 /-- Extend a compactly supported homeomorphism along an open embedding into a T2 space. -/
-noncomputable def extendHomeo {X N : Type*} [TopologicalSpace X] [TopologicalSpace N] [T2Space N]
+noncomputable def q23 {X N : Type*} [TopologicalSpace X] [TopologicalSpace N] [T2Space N]
     (φ : X → N) (hφ : IsOpenEmbedding φ) (ψ : X ≃ₜ X)
     (K : Set X) (hK : IsCompact K) (hψ : ∀ x, x ∉ K → ψ x = x) :
     N ≃ₜ N where
-  toFun := extendFun φ hφ ψ
-  invFun := extendFun φ hφ ψ.symm
+  toFun := q19 φ hφ ψ
+  invFun := q19 φ hφ ψ.symm
   left_inv y := by
     by_cases hy : y ∈ range φ
     · rcases hy with ⟨x, rfl⟩
-      rw [extendFun_apply_mem, extendFun_apply_mem, ψ.symm_apply_apply]
-    · rw [extendFun_apply_not_mem hφ ψ hy, extendFun_apply_not_mem hφ ψ.symm hy]
+      rw [q20, q20, ψ.symm_apply_apply]
+    · rw [q21 hφ ψ hy, q21 hφ ψ.symm hy]
   right_inv y := by
     by_cases hy : y ∈ range φ
     · rcases hy with ⟨x, rfl⟩
-      rw [extendFun_apply_mem, extendFun_apply_mem, ψ.apply_symm_apply]
-    · rw [extendFun_apply_not_mem hφ ψ.symm hy, extendFun_apply_not_mem hφ ψ hy]
-  continuous_toFun := extendFun_continuous φ hφ ψ K hK hψ
+      rw [q20, q20, ψ.apply_symm_apply]
+    · rw [q21 hφ ψ.symm hy, q21 hφ ψ hy]
+  continuous_toFun := q22 φ hφ ψ K hK hψ
   continuous_invFun := by
-    refine extendFun_continuous φ hφ ψ.symm K hK ?_
+    refine q22 φ hφ ψ.symm K hK ?_
     intro x hx
     have h1 : ψ x = x := hψ x hx
     calc ψ.symm x = ψ.symm (ψ x) := by rw [h1]
       _ = x := ψ.symm_apply_apply x
 
-lemma extendHomeo_apply_mem {X N : Type*} [TopologicalSpace X] [TopologicalSpace N] [T2Space N]
+lemma q24 {X N : Type*} [TopologicalSpace X] [TopologicalSpace N] [T2Space N]
     {φ : X → N} (hφ : IsOpenEmbedding φ) (ψ : X ≃ₜ X)
     (K : Set X) (hK : IsCompact K) (hψ : ∀ x, x ∉ K → ψ x = x) (x : X) :
-    extendHomeo φ hφ ψ K hK hψ (φ x) = φ (ψ x) :=
-  extendFun_apply_mem hφ ψ x
+    q23 φ hφ ψ K hK hψ (φ x) = φ (ψ x) :=
+  q20 hφ ψ x
 
-lemma extendHomeo_symm_apply_mem {X N : Type*} [TopologicalSpace X] [TopologicalSpace N] [T2Space N]
+lemma q25 {X N : Type*} [TopologicalSpace X] [TopologicalSpace N] [T2Space N]
     {φ : X → N} (hφ : IsOpenEmbedding φ) (ψ : X ≃ₜ X)
     (K : Set X) (hK : IsCompact K) (hψ : ∀ x, x ∉ K → ψ x = x) (x : X) :
-    (extendHomeo φ hφ ψ K hK hψ).symm (φ x) = φ (ψ.symm x) :=
-  extendFun_apply_mem hφ ψ.symm x
+    (q23 φ hφ ψ K hK hψ).symm (φ x) = φ (ψ.symm x) :=
+  q20 hφ ψ.symm x
 
-lemma extendHomeo_mapsTo_of_range_subset {X N : Type*} [TopologicalSpace X] [TopologicalSpace N]
+lemma q26 {X N : Type*} [TopologicalSpace X] [TopologicalSpace N]
     [T2Space N] {φ : X → N} (hφ : IsOpenEmbedding φ) (ψ : X ≃ₜ X)
     (K : Set X) (hK : IsCompact K) (hψ : ∀ x, x ∉ K → ψ x = x)
     {U : Set N} (hU : range φ ⊆ U) {y : N} (hy : y ∈ U) :
-    extendHomeo φ hφ ψ K hK hψ y ∈ U := by
+    q23 φ hφ ψ K hK hψ y ∈ U := by
   by_cases hyr : y ∈ range φ
   · rcases hyr with ⟨x, rfl⟩
-    rw [extendHomeo_apply_mem]
+    rw [q24]
     exact hU ⟨ψ x, rfl⟩
-  · change extendFun φ hφ ψ y ∈ U
-    rw [extendFun_apply_not_mem hφ ψ hyr]
+  · change q19 φ hφ ψ y ∈ U
+    rw [q21 hφ ψ hyr]
     exact hy
 
-lemma extendHomeo_symm_mapsTo_of_range_subset {X N : Type*} [TopologicalSpace X] [TopologicalSpace N]
+lemma q27 {X N : Type*} [TopologicalSpace X] [TopologicalSpace N]
     [T2Space N] {φ : X → N} (hφ : IsOpenEmbedding φ) (ψ : X ≃ₜ X)
     (K : Set X) (hK : IsCompact K) (hψ : ∀ x, x ∉ K → ψ x = x)
     {U : Set N} (hU : range φ ⊆ U) {y : N} (hy : y ∈ U) :
-    (extendHomeo φ hφ ψ K hK hψ).symm y ∈ U := by
+    (q23 φ hφ ψ K hK hψ).symm y ∈ U := by
   by_cases hyr : y ∈ range φ
   · rcases hyr with ⟨x, rfl⟩
-    rw [extendHomeo_symm_apply_mem]
+    rw [q25]
     exact hU ⟨ψ.symm x, rfl⟩
-  · change extendFun φ hφ ψ.symm y ∈ U
-    rw [extendFun_apply_not_mem hφ ψ.symm hyr]
+  · change q19 φ hφ ψ.symm y ∈ U
+    rw [q21 hφ ψ.symm hyr]
     exact hy
 
 end ExtendHomeo
@@ -455,7 +455,7 @@ end ExtendHomeo
 section Engulfing
 
 /-- Translation homeomorphism v ↦ v + x₀ on EuclideanSpace ℝ (Fin n). -/
-def translateHomeo (n : ℕ) (x₀ : EuclideanSpace ℝ (Fin n)) :
+def q28 (n : ℕ) (x₀ : EuclideanSpace ℝ (Fin n)) :
     EuclideanSpace ℝ (Fin n) ≃ₜ EuclideanSpace ℝ (Fin n) where
   toFun v := v + x₀
   invFun v := v - x₀
@@ -468,7 +468,7 @@ def translateHomeo (n : ℕ) (x₀ : EuclideanSpace ℝ (Fin n)) :
 f, g with range f ⊆ range g, a ball closedBall 0 r, and a compact set C ⊆ range g, there is
 a homeomorphism Φ : N ≃ₜ N and S ≥ r + 1 such that Φ fixes f '' closedBall 0 r pointwise,
 C ⊆ (Φ.symm ∘ f) '' closedBall 0 S, and range (Φ.symm ∘ f) ⊆ range g. -/
-lemma brown_engulfing {n : ℕ} {N : Type*} [TopologicalSpace N] [T2Space N]
+lemma q29 {n : ℕ} {N : Type*} [TopologicalSpace N] [T2Space N]
     {f g : EuclideanSpace ℝ (Fin n) → N} (hf : IsOpenEmbedding f) (hg : IsOpenEmbedding g)
     (hfg : range f ⊆ range g) {r : ℝ} (hr : 0 < r)
     {C : Set N} (hC : IsCompact C) (hCg : C ⊆ range g) :
@@ -477,8 +477,8 @@ lemma brown_engulfing {n : ℕ} {N : Type*} [TopologicalSpace N] [T2Space N]
       (∀ x ∈ f '' Metric.closedBall 0 r, Φ x = x) ∧
       C ⊆ (Φ.symm ∘ f) '' Metric.closedBall 0 S ∧
       range (Φ.symm ∘ f) ⊆ range g := by
-  let ef := openEmbeddingHomeoRange hf
-  let eg := openEmbeddingHomeoRange hg
+  let ef := q16 hf
+  let eg := q16 hg
   let x₀ : EuclideanSpace ℝ (Fin n) := eg.symm ⟨f 0, hfg ⟨0, rfl⟩⟩
   have hgx₀ : g x₀ = f 0 := congrArg Subtype.val (eg.apply_symm_apply ⟨f 0, hfg ⟨0, rfl⟩⟩)
   -- Step 1: Choose ε > 0 with g '' closedBall x₀ (2 * ε) ⊆ range f.
@@ -545,32 +545,32 @@ lemma brown_engulfing {n : ℕ} {N : Type*} [TopologicalSpace N] [T2Space N]
   have hc₁δ : c₁ < δ := by linarith
   have hc₁r : c₁ < r := lt_trans hc₁δ hδr
   let ψ₁ : EuclideanSpace ℝ (Fin n) ≃ₜ EuclideanSpace ℝ (Fin n) :=
-    radialAnnulusHomeo n c₁ r δ S hc₁ hc₁r hc₁δ hrS hδS
+    q11 n c₁ r δ S hc₁ hc₁r hc₁δ hrS hδS
   have hψ₁_out : ∀ v, v ∉ Metric.closedBall (0 : EuclideanSpace ℝ (Fin n)) S → ψ₁ v = v := by
     intro v hv
     rw [Metric.mem_closedBall, dist_zero_right, not_le] at hv
-    exact radialAnnulusHomeo_eq_self_of_ge hc₁ hc₁r hc₁δ hrS hδS (le_of_lt hv)
+    exact q15 hc₁ hc₁r hc₁δ hrS hδS (le_of_lt hv)
   let H₁ : N ≃ₜ N :=
-    extendHomeo f hf ψ₁ (Metric.closedBall 0 S) (isCompact_closedBall 0 S) hψ₁_out
+    q23 f hf ψ₁ (Metric.closedBall 0 S) (isCompact_closedBall 0 S) hψ₁_out
   have hH₁_r : H₁ '' (f '' Metric.closedBall 0 r) ⊆ g '' Metric.closedBall x₀ ε := by
     rintro _ ⟨_, ⟨v, hv, rfl⟩, rfl⟩
-    rw [extendHomeo_apply_mem]
+    rw [q24]
     apply hf_δ_sub
     refine ⟨ψ₁ v, ?_, rfl⟩
     rw [Metric.mem_closedBall, dist_zero_right] at hv ⊢
-    rw [norm_radialAnnulusHomeo]
-    exact plFunc_le_b hc₁r hc₁δ hv
+    rw [q12]
+    exact q7 hc₁r hc₁δ hv
   have hH₁_symm_S : H₁.symm '' (f '' Metric.closedBall 0 S) ⊆ f '' Metric.closedBall 0 S := by
     rintro _ ⟨_, ⟨v, hv, rfl⟩, rfl⟩
-    rw [extendHomeo_symm_apply_mem]
+    rw [q25]
     refine ⟨ψ₁.symm v, ?_, rfl⟩
     rw [Metric.mem_closedBall, dist_zero_right] at hv ⊢
-    rw [norm_radialAnnulusHomeo_symm]
-    exact plFunc_le_S hc₁δ hc₁r hδS hrS hv
+    rw [q13]
+    exact q8 hc₁δ hc₁r hδS hrS hv
   have hH₁_g : ∀ y ∈ range g, H₁ y ∈ range g :=
-    fun _ hy => extendHomeo_mapsTo_of_range_subset hf ψ₁ _ _ hψ₁_out hfg hy
+    fun _ hy => q26 hf ψ₁ _ _ hψ₁_out hfg hy
   have hH₁_symm_g : ∀ y ∈ range g, H₁.symm y ∈ range g :=
-    fun _ hy => extendHomeo_symm_mapsTo_of_range_subset hf ψ₁ _ _ hψ₁_out hfg hy
+    fun _ hy => q27 hf ψ₁ _ _ hψ₁_out hfg hy
   -- Step 5: Choose R > 2 * ε with H₁ '' C ⊆ g '' closedBall x₀ R.
   have hH₁C_sub_g : H₁ '' C ⊆ range g := by
     rintro _ ⟨y, hy, rfl⟩
@@ -600,34 +600,34 @@ lemma brown_engulfing {n : ℕ} {N : Type*} [TopologicalSpace N] [T2Space N]
   have hRS₂ : R < S₂ := by linarith
   have h2εS₂ : 2 * ε < S₂ := lt_trans h2εR hRS₂
   let ψ₂_0 : EuclideanSpace ℝ (Fin n) ≃ₜ EuclideanSpace ℝ (Fin n) :=
-    radialAnnulusHomeo n ε R (2 * ε) S₂ hε hεR hε2ε hRS₂ h2εS₂
-  let T := translateHomeo n x₀
+    q11 n ε R (2 * ε) S₂ hε hεR hε2ε hRS₂ h2εS₂
+  let T := q28 n x₀
   let ψ₂ : EuclideanSpace ℝ (Fin n) ≃ₜ EuclideanSpace ℝ (Fin n) :=
     (T.symm.trans ψ₂_0).trans T
   have hψ₂_out : ∀ w, w ∉ Metric.closedBall x₀ S₂ → ψ₂ w = w := by
     intro w hw
     rw [Metric.mem_closedBall, dist_eq_norm, not_le] at hw
     change ψ₂_0 (w - x₀) + x₀ = w
-    rw [radialAnnulusHomeo_eq_self_of_ge hε hεR hε2ε hRS₂ h2εS₂ (le_of_lt hw), sub_add_cancel]
+    rw [q15 hε hεR hε2ε hRS₂ h2εS₂ (le_of_lt hw), sub_add_cancel]
   let H₂ : N ≃ₜ N :=
-    extendHomeo g hg ψ₂ (Metric.closedBall x₀ S₂) (isCompact_closedBall x₀ S₂) hψ₂_out
+    q23 g hg ψ₂ (Metric.closedBall x₀ S₂) (isCompact_closedBall x₀ S₂) hψ₂_out
   have hH₂_fix : ∀ y ∈ g '' Metric.closedBall x₀ ε, H₂ y = y := by
     rintro _ ⟨w, hw, rfl⟩
-    rw [extendHomeo_apply_mem]
+    rw [q24]
     congr 1
     rw [Metric.mem_closedBall, dist_eq_norm] at hw
     change ψ₂_0 (w - x₀) + x₀ = w
-    rw [radialAnnulusHomeo_eq_self_of_le hε hεR hε2ε hRS₂ h2εS₂ hw, sub_add_cancel]
+    rw [q14 hε hεR hε2ε hRS₂ h2εS₂ hw, sub_add_cancel]
   have hH₂_shrink : H₂ '' (g '' Metric.closedBall x₀ R) ⊆ g '' Metric.closedBall x₀ (2 * ε) := by
     rintro _ ⟨_, ⟨w, hw, rfl⟩, rfl⟩
-    rw [extendHomeo_apply_mem]
+    rw [q24]
     refine ⟨ψ₂ w, ?_, rfl⟩
     rw [Metric.mem_closedBall, dist_eq_norm] at hw ⊢
     change ‖ψ₂_0 (w - x₀) + x₀ - x₀‖ ≤ 2 * ε
-    rw [add_sub_cancel_right, norm_radialAnnulusHomeo]
-    exact plFunc_le_b hεR hε2ε hw
+    rw [add_sub_cancel_right, q12]
+    exact q7 hεR hε2ε hw
   have hH₂_symm_g : ∀ y ∈ range g, H₂.symm y ∈ range g :=
-    fun _ hy => extendHomeo_symm_mapsTo_of_range_subset hg ψ₂ _ _ hψ₂_out (Subset.refl _) hy
+    fun _ hy => q27 hg ψ₂ _ _ hψ₂_out (Subset.refl _) hy
   -- Step 7: Form the conjugate Φ = H₁⁻¹ ∘ H₂ ∘ H₁ and verify all four conclusions.
   let Φ : N ≃ₜ N := (H₁.trans H₂).trans H₁.symm
   refine ⟨Φ, S, hrS_le, ?_, ?_, ?_⟩
@@ -653,7 +653,7 @@ end Engulfing
 section MainConstruction
 
 /-- Inductive state for Brown's stabilizing sequence of Euclidean charts. -/
-structure Stage (n : ℕ) (N : Type*) [TopologicalSpace N] (U : ℕ → Set N) where
+structure q30 (n : ℕ) (N : Type*) [TopologicalSpace N] (U : ℕ → Set N) where
   f : EuclideanSpace ℝ (Fin n) → N
   hf : IsOpenEmbedding f
   r : ℝ
@@ -662,13 +662,13 @@ structure Stage (n : ℕ) (N : Type*) [TopologicalSpace N] (U : ℕ → Set N) w
   hsub : range f ⊆ U m
 
 /-- One inductive step of Brown's construction, engulfing the compact set K_k. -/
-noncomputable def nextStage {n : ℕ} {N : Type*} [TopologicalSpace N] [T2Space N]
+noncomputable def q31 {n : ℕ} {N : Type*} [TopologicalSpace N] [T2Space N]
     {U : ℕ → Set N} (hU_mono : Monotone U)
     (φ : ℕ → EuclideanSpace ℝ (Fin n) → N)
     (hφ : ∀ j, IsOpenEmbedding (φ j))
     (hφ_range : ∀ j, range (φ j) = U j)
-    (k : ℕ) (st : Stage n N U) :
-    { st' : Stage n N U //
+    (k : ℕ) (st : q30 n N U) :
+    { st' : q30 n N U //
       st.r + 1 ≤ st'.r ∧
       (∀ v ∈ Metric.closedBall 0 st.r, st'.f v = st.f v) ∧
       (φ (Nat.unpair k).1 '' Metric.closedBall 0 ((Nat.unpair k).2 : ℝ)) ⊆
@@ -684,7 +684,7 @@ noncomputable def nextStage {n : ℕ} {N : Type*} [TopologicalSpace N] [T2Space 
   have hCg : C ⊆ range (φ m') := by
     rw [hφ_range m']
     exact (image_subset_range (φ i) _).trans (by rw [hφ_range i]; exact hU_mono (le_max_right st.m i))
-  have hex := brown_engulfing st.hf (hφ m') hfg st.hr hC hCg
+  have hex := q29 st.hf (hφ m') hfg st.hr hC hCg
   let Φ : N ≃ₜ N := Classical.choose hex
   let S : ℝ := Classical.choose (Classical.choose_spec hex)
   have hspec := Classical.choose_spec (Classical.choose_spec hex)
@@ -697,14 +697,14 @@ noncomputable def nextStage {n : ℕ} {N : Type*} [TopologicalSpace N] [T2Space 
     _ = st.f v := Φ.symm_apply_apply (st.f v)
 
 /-- Recursive sequence of stages. -/
-noncomputable def stageSeq {n : ℕ} {N : Type*} [TopologicalSpace N] [T2Space N]
+noncomputable def q32 {n : ℕ} {N : Type*} [TopologicalSpace N] [T2Space N]
     {U : ℕ → Set N} (hU_mono : Monotone U)
     (φ : ℕ → EuclideanSpace ℝ (Fin n) → N)
     (hφ : ∀ j, IsOpenEmbedding (φ j))
     (hφ_range : ∀ j, range (φ j) = U j) :
-    ℕ → Stage n N U
+    ℕ → q30 n N U
   | 0 => ⟨φ 0, hφ 0, 1, one_pos, 0, by rw [hφ_range 0]⟩
-  | k + 1 => (nextStage hU_mono φ hφ hφ_range k (stageSeq hU_mono φ hφ hφ_range k)).1
+  | k + 1 => (q31 hU_mono φ hφ hφ_range k (q32 hU_mono φ hφ hφ_range k)).1
 
 theorem brown_monotone_union (n : ℕ) (N : Type*) [TopologicalSpace N] [T2Space N]
     (U : ℕ → Set N)
@@ -727,22 +727,22 @@ theorem brown_monotone_union (n : ℕ) (N : Type*) [TopologicalSpace N] [T2Space
       refine ⟨e j ⟨x, hx⟩, ?_⟩
       change (((e j).symm (e j ⟨x, hx⟩)) : N) = x
       rw [(e j).symm_apply_apply]
-  let st := stageSeq hU_mono φ hφ hφ_range
+  let st := q32 hU_mono φ hφ hφ_range
   let f : ℕ → EuclideanSpace ℝ (Fin n) → N := fun k => (st k).f
   let r : ℕ → ℝ := fun k => (st k).r
   have hr_step : ∀ k, r k + 1 ≤ r (k + 1) :=
-    fun k => (nextStage hU_mono φ hφ hφ_range k (st k)).2.1
+    fun k => (q31 hU_mono φ hφ hφ_range k (st k)).2.1
   have hf_step : ∀ k v, v ∈ Metric.closedBall 0 (r k) → f (k + 1) v = f k v :=
-    fun k => (nextStage hU_mono φ hφ hφ_range k (st k)).2.2.1
+    fun k => (q31 hU_mono φ hφ hφ_range k (st k)).2.2.1
   have hK_engulf : ∀ k,
       (φ (Nat.unpair k).1 '' Metric.closedBall 0 ((Nat.unpair k).2 : ℝ)) ⊆
         f (k + 1) '' Metric.closedBall 0 (r (k + 1)) :=
-    fun k => (nextStage hU_mono φ hφ hφ_range k (st k)).2.2.2
+    fun k => (q31 hU_mono φ hφ hφ_range k (st k)).2.2.2
   have hr_ge : ∀ k : ℕ, (k : ℝ) + 1 ≤ r k := by
     intro k
     induction k with
     | zero =>
-      simp [r, st, stageSeq]
+      simp [r, st, q32]
     | succ k ih =>
       push_cast
       linarith [hr_step k]

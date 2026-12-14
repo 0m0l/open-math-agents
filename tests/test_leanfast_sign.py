@@ -30,3 +30,9 @@ assert r["id"] == "f1" and r["verdict"] == "accepted" and r["job_id"] == "j1" an
 assert lf._result({"type": "batch.done", "data": {"states": {}}}) is None
 assert lf._result({"type": "job.failed", "data": {"id": "f2", "state": "failed"}})["verdict"] == "fault"
 print("events ok")
+# every request target carries a fresh nonce (the gateway accepts a signature once; timestamps are whole seconds)
+a, b = lf._with_nonce("/v1/capacity"), lf._with_nonce("/v1/capacity")
+assert a != b and a.startswith("/v1/capacity?nonce=") and len(a) == len("/v1/capacity?nonce=") + 24
+e = lf._with_nonce("/v1/batches/x/events?after=3&wait=20")
+assert e.startswith("/v1/batches/x/events?after=3&wait=20&nonce=")
+print("nonce ok")

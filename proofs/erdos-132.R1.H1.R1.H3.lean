@@ -1290,14 +1290,6 @@ theorem exists_ccw_enum (C : Finset Pt)
     rw [Nat.mod_eq_of_lt hi]
     exact hic
 
-/-- Two indices inside one period give different points. -/
-theorem IsCcwEnum.injOn {C : Finset Pt} {v : ℕ → Pt} (hv : IsCcwEnum C v) (h3 : 3 ≤ C.card)
-    {i j : ℕ} (hi : i < C.card) (hj : j < C.card) (h : v i = v j) : i = j := by
-  rcases lt_trichotomy i j with hlt | heq | hgt
-  · exact absurd h (hv.poly.ne h3 hlt (by omega))
-  · exact heq
-  · exact absurd h.symm (hv.poly.ne h3 hgt (by omega))
-
 /-! ## 5. (R-odd), without angles -/
 
 /-- (R-odd) for every counterclockwise enumeration. -/
@@ -2356,21 +2348,6 @@ theorem even_rigidity_enum (C : Finset Pt) (heven : Even C.card) (h6 : 6 ≤ C.c
     · exact hne b b' h (by omega) hbb
     · exact hne b' b h (by omega) hbb.symm
 
-/-- **Theorem E1** of `library/05-convex-position/equality-cases.md` (§5.2), in the vocabulary of
-the desk: `2 m ≥ 6` points in strictly convex position with exactly `m` distances and no point on
-two pairs at the largest distance form an equichordal polygon. The statement is word for word
-`E51.even_rigidity_of_no_double_diameter` of `lean/E-51/Statements.lean`. -/
-theorem even_rigidity_of_no_double_diameter (C : Finset Pt)
-    (hconv : ∀ c ∈ C, c ∉ convexHull ℝ (↑(C.erase c) : Set Pt))
-    (heven : Even C.card) (h6 : 6 ≤ C.card)
-    (hD : (C.offDiag.image (fun p => dist p.1 p.2)).card = C.card / 2)
-    (hno : ∀ a ∈ C, ∀ b ∈ C, ∀ b' ∈ C,
-      (∀ x ∈ C, ∀ y ∈ C, dist x y ≤ dist a b) →
-      (∀ x ∈ C, ∀ y ∈ C, dist x y ≤ dist a b') → b = b') :
-    ∃ v : ℕ → Pt, IsCcwEnum C v ∧ Equichordal v := by
-  obtain ⟨v, hv⟩ := exists_ccw_enum C hconv (by omega)
-  exact ⟨v, hv, even_rigidity_enum C heven h6 hD hno hv⟩
-
 /-- **Theorem E1 with coordinates**: under the same hypotheses the set is the vertex set of a
 regular polygon with `C.card` vertices. The statement is word for word
 `E51.even_regular_of_no_double_diameter` of `lean/E-51/Statements.lean`. It follows from the
@@ -2405,15 +2382,6 @@ Neither `DoubleDiameterChordal` nor `DoubleDiameterRegular` is proved in this pa
 definitions, not theorems. PART 9 proves `DoubleDiameterRegular` (`E133.doubleDiameterRegular`)
 and with it `REven` (`E133.rEven`). The two statements without angles, `DoubleDiameterChordal`
 and `REvenChordal`, are proved in no part of this file. -/
-
-/-- (R-even), without angles. The text of `E51.REvenChordal` in `lean/E-51/Statements.lean`.
-A definition, not a theorem; no part of this file proves it. -/
-def REvenChordal : Prop :=
-  ∀ C : Finset Pt, (∀ c ∈ C, c ∉ convexHull ℝ (↑(C.erase c) : Set Pt)) →
-    Even C.card → 8 ≤ C.card →
-    (C.offDiag.image (fun p => dist p.1 p.2)).card = C.card / 2 →
-    (∃ v : ℕ → Pt, IsCcwEnum C v ∧ Equichordal v) ∨
-    (∃ x : Pt, x ∉ C ∧ ∃ w : ℕ → Pt, IsCcwEnum (insert x C) w ∧ Equichordal w)
 
 /-- (R-even), with coordinates. The text of `E51.REven` in `lean/E-51/Statements.lean`.
 A definition, not a theorem; the theorem is `E133.rEven` (PART 9). -/
@@ -2531,29 +2499,12 @@ theorem isRegularArc_of_insert {C : Finset Pt} {x : Pt} {w : ℕ → Pt} (h2 : 2
       rw [hwi0, ← hpw, h]
     · exact h
 
-/-- (R-even) without angles gives (R-even) with coordinates. -/
-theorem rEven_of_rEvenChordal (h : REvenChordal) : REven := by
-  intro C hconv heven h8 hD
-  rcases h C hconv heven h8 hD with ⟨v, hv, heq⟩ | ⟨x, hx, w, hw, heq⟩
-  · exact Or.inl (equichordal_isRegular (by omega) hv heq)
-  · exact Or.inr (isRegularArc_of_insert (by omega) hx hw heq)
-
 /-- The second case without angles gives the second case with coordinates. -/
 theorem doubleDiameterRegular_of_chordal (h : DoubleDiameterChordal) :
     DoubleDiameterRegular := by
   intro C hconv heven h8 hD hdd
   obtain ⟨x, hx, w, hw, heq⟩ := h C hconv heven h8 hD hdd
   exact isRegularArc_of_insert (by omega) hx hw heq
-
-/-- **Reduction of (R-even), without angles.** With Theorem E1, the second case is all that is
-missing. No part of this file proves the second case without angles. -/
-theorem rEvenChordal_of_doubleDiameterChordal (h : DoubleDiameterChordal) : REvenChordal := by
-  intro C hconv heven h8 hD
-  by_cases hno : ∀ a ∈ C, ∀ b ∈ C, ∀ b' ∈ C,
-      (∀ x ∈ C, ∀ y ∈ C, dist x y ≤ dist a b) →
-      (∀ x ∈ C, ∀ y ∈ C, dist x y ≤ dist a b') → b = b'
-  · exact Or.inl (even_rigidity_of_no_double_diameter C hconv heven (by omega) hD hno)
-  · exact Or.inr (h C hconv heven h8 hD (exists_double_diameter hno))
 
 /-- **Reduction of (R-even), with coordinates.** With Theorem E1 and the circle lemma, the second
 case in its weaker form is all that is missing; PART 9 proves it. -/
@@ -2572,22 +2523,6 @@ propositions `E59.H1`, `E59.EvenI`, `E59.EvenII`, written without auxiliary defi
 statement of `evenI` below is the text of `E59.EvenI`: Theorem E1 with coordinates, for at least
 8 points. (`E59.EvenII` is the text of `DoubleDiameterRegular` above with `IsRegularArc`
 unfolded; PART 9 proves it: `E133.evenII`.) -/
-
-/-- Theorem E1 with coordinates, with the statement of `E59.EvenI`. -/
-theorem evenI :
-    ∀ C : Finset (EuclideanSpace ℝ (Fin 2)),
-      (∀ c ∈ C, c ∉ convexHull ℝ (↑(C.erase c) : Set (EuclideanSpace ℝ (Fin 2)))) →
-      Even C.card → 8 ≤ C.card →
-      (C.offDiag.image (fun p => dist p.1 p.2)).card = C.card / 2 →
-      (∀ a ∈ C, ∀ b ∈ C, ∀ b' ∈ C,
-        (∀ x ∈ C, ∀ y ∈ C, dist x y ≤ dist a b) →
-        (∀ x ∈ C, ∀ y ∈ C, dist x y ≤ dist a b') → b = b') →
-      ∃ c : EuclideanSpace ℝ (Fin 2), ∃ ρ θ : ℝ, 0 < ρ ∧
-        ∀ p : EuclideanSpace ℝ (Fin 2), p ∈ C ↔ ∃ j, j < C.card ∧
-          p 0 = c 0 + ρ * Real.cos (θ + 2 * Real.pi * j / C.card) ∧
-          p 1 = c 1 + ρ * Real.sin (θ + 2 * Real.pi * j / C.card) :=
-  fun C hconv heven h8 hD hno =>
-    even_regular_of_no_double_diameter C hconv heven (by omega) hD hno
 
 end E71
 
@@ -2878,28 +2813,6 @@ theorem cap_ineq {n : ℕ} {v : ℕ → Pt} (hv : CcwPolygon n v) {a b : ℕ} (h
     have h1 := hα y (by omega) (by omega)
     linarith
 
-/-- **Lemma 2' (ii).** Under the hypotheses of `cap_step` (the side of the cap is strictly longer
-than every other chord of the cap and has at most `b - a - 1` smaller distances) the
-inequalities of `cap_ineq` hold. -/
-theorem cap_step_ineq {n : ℕ} {v : ℕ → Pt} (hv : CcwPolygon n v) {S : Finset ℝ}
-    (hS : ∀ i j, i < j → j < i + n → dist (v i) (v j) ∈ S)
-    {a b : ℕ} (hab : a + 1 < b) (hb : b < a + n)
-    (hmax : ∀ x y, a ≤ x → x < y → y ≤ b → ¬(x = a ∧ y = b) →
-      dist (v x) (v y) < dist (v a) (v b))
-    (hrk : rk S (dist (v a) (v b)) + 1 ≤ b - a) :
-    (∀ x y, a + 1 < x → x < y → y ≤ b - 1 → dist (v x) (v y) < dist (v (a + 1)) (v y)) ∧
-    (∀ x y, a + 1 ≤ x → x < y → y < b - 1 → dist (v x) (v y) < dist (v x) (v (b - 1))) := by
-  obtain ⟨eα, eβ, -, -⟩ := cap_step hv hS hab hb hmax hrk
-  have hαS : dist (v a) (v (b - 1)) ∈ S := hS _ _ (by omega) (by omega)
-  have hβS : dist (v (a + 1)) (v b) ∈ S := hS _ _ (by omega) (by omega)
-  refine cap_ineq hv hb ?_ ?_
-  · intro x hx hxb
-    have h1 := rk_lt_of_lt (hS x b hxb (by omega)) (hmax x b (by omega) hxb le_rfl (by omega))
-    exact le_of_rk_le hβS (by omega)
-  · intro y hy hyb
-    have h1 := rk_lt_of_lt (hS a y hy (by omega)) (hmax a y le_rfl hy (by omega) (by omega))
-    exact le_of_rk_le hαS (by omega)
-
 /-- **Lemma 3' (ii).** Under the hypotheses of `cap_zigzag_rigid` (at least `S.card` inner
 vertices, the side a longest chord of the cap) the inequalities of `cap_ineq` hold. -/
 theorem cap_rigid_ineq {n : ℕ} {v : ℕ → Pt} (hv : CcwPolygon n v) {S : Finset ℝ}
@@ -2954,51 +2867,6 @@ theorem cap_rigid_nested {n : ℕ} {v : ℕ → Pt} (hv : CcwPolygon n v) {S : F
   have e2 : b - 1 - (i - 1) = b - i := by omega
   rw [e1, e2] at hn
   exact hn
-
-/-- Lemma W (b) of `equality-cases.md`. In a polygon whose distances lie in a set `S`, let the
-cap `v a, ..., v b` have at least `S.card - 1` inner vertices, and at least one, and let its
-side be a longest chord of the cap. If one of the chords `v a v (b - 1)`, `v (a + 1) v b` is
-shorter than the side, the shorter of the two has exactly `S.card - 2` smaller distances (it is
-the second largest distance), and the cap has exactly `S.card - 1` inner vertices. -/
-theorem cap_second {n : ℕ} {v : ℕ → Pt} (hv : CcwPolygon n v) {S : Finset ℝ}
-    (hS : ∀ i j, i < j → j < i + n → dist (v i) (v j) ∈ S)
-    {a b : ℕ} (hab : a + 1 < b) (hb : b < a + n) (hcard : a + S.card ≤ b)
-    (hmax : ∀ i j, a ≤ i → i < j → j ≤ b → dist (v i) (v j) ≤ dist (v a) (v b))
-    (hlt : dist (v a) (v (b - 1)) < dist (v a) (v b) ∨
-      dist (v (a + 1)) (v b) < dist (v a) (v b)) :
-    rk S (min (dist (v a) (v (b - 1))) (dist (v (a + 1)) (v b))) + 2 = S.card ∧
-      b = a + S.card := by
-  have hσr := rk_lt_card (hS a b (by omega) hb)
-  have hαS : dist (v a) (v (b - 1)) ∈ S := hS _ _ (by omega) (by omega)
-  have hβS : dist (v (a + 1)) (v b) ∈ S := hS _ _ (by omega) (by omega)
-  have hα := hmax a (b - 1) le_rfl (by omega) (by omega)
-  have hβ := hmax (a + 1) b (by omega) (by omega) le_rfl
-  have hmS : min (dist (v a) (v (b - 1))) (dist (v (a + 1)) (v b)) ∈ S := by
-    rcases min_choice (dist (v a) (v (b - 1))) (dist (v (a + 1)) (v b)) with h | h
-    · rw [h]
-      exact hαS
-    · rw [h]
-      exact hβS
-  have hmlt : min (dist (v a) (v (b - 1))) (dist (v (a + 1)) (v b)) < dist (v a) (v b) := by
-    rcases hlt with h | h
-    · exact lt_of_le_of_lt (min_le_left _ _) h
-    · exact lt_of_le_of_lt (min_le_right _ _) h
-  have hmr := rk_lt_of_lt hmS hmlt
-  have hlow : b ≤ a + rk S (min (dist (v a) (v (b - 1))) (dist (v (a + 1)) (v b))) + 2 := by
-    rcases Nat.lt_or_ge (a + 2) b with h3 | h3
-    · have hin := hv.cap_inner hS hb hmax (b - a - 3) (a + 1) (b - 1) (by omega) (by omega)
-        (by omega)
-      have hιS : dist (v (a + 1)) (v (b - 1)) ∈ S := hS _ _ (by omega) (by omega)
-      have hQ := hv.factQ' (i := a) (j := a + 1) (k := b - 1) (l := b) (by omega) (by omega)
-        (by omega) hb
-      have hιlt : dist (v (a + 1)) (v (b - 1)) <
-          min (dist (v a) (v (b - 1))) (dist (v (a + 1)) (v b)) := by
-        rw [lt_min_iff]
-        constructor <;> linarith
-      have hιr := rk_lt_of_lt hιS hιlt
-      omega
-    · omega
-  constructor <;> omega
 
 /-! ## 2. Proposition E
 
@@ -3098,54 +2966,6 @@ theorem exists_long_diameter {N : ℕ} {v : ℕ → Pt} (hv : CcwPolygon (2 * N)
   by_cases hbN : b = a + N
   · exact key b' hab' hb' hmax' (by omega) h1' h2'
   · exact key b hab hb hmax hbN h1 h2
-
-/-- **Proposition E (4).** If `v a v (a + N)` is a longest chord and one of the chords
-`v a v (a + N - 1)`, `v (a + 1) v (a + N)` is shorter, then the shorter of these two has exactly
-`N - 2` smaller distances (it is the second largest distance), and the polygon has exactly `N`
-distances in `S`. -/
-theorem diameter_opposite {N : ℕ} {v : ℕ → Pt} (hv : CcwPolygon (2 * N) v) (hN : 2 ≤ N)
-    (S : Finset ℝ) (hS : ∀ i j, i < j → j < i + 2 * N → dist (v i) (v j) ∈ S)
-    (hcard : S.card ≤ N) {a : ℕ}
-    (hmax : ∀ i j, i < j → j < i + 2 * N → dist (v i) (v j) ≤ dist (v a) (v (a + N)))
-    (hlt : dist (v a) (v (a + N - 1)) < dist (v a) (v (a + N)) ∨
-      dist (v (a + 1)) (v (a + N)) < dist (v a) (v (a + N))) :
-    rk S (min (dist (v a) (v (a + N - 1))) (dist (v (a + 1)) (v (a + N)))) + 2 = N ∧
-      S.card = N := by
-  obtain ⟨h1, h2⟩ := cap_second hv hS (a := a) (b := a + N) (by omega) (by omega) (by omega)
-    (fun i j _ hij _ => hmax i j hij (by omega)) hlt
-  constructor <;> omega
-
-/-- Proposition E (4), the pattern: Fishburn's Lemma 2 for the cap of a longest chord of span
-`N`. If `v a v (a + N)` is a longest chord and both `v a v (a + N - 1)` and `v (a + 1) v (a + N)`
-are shorter, every centred chord `v x v y` of the cap `v a, ..., v (a + N)` has exactly
-`y - x - 1` smaller distances. -/
-theorem diameter_opposite_pattern {N : ℕ} {v : ℕ → Pt} (hv : CcwPolygon (2 * N) v)
-    (hN : 1 ≤ N) (S : Finset ℝ)
-    (hS : ∀ i j, i < j → j < i + 2 * N → dist (v i) (v j) ∈ S) (hcard : S.card ≤ N) {a : ℕ}
-    (hmax : ∀ i j, i < j → j < i + 2 * N → dist (v i) (v j) ≤ dist (v a) (v (a + N)))
-    (hα : dist (v a) (v (a + N - 1)) < dist (v a) (v (a + N)))
-    (hβ : dist (v (a + 1)) (v (a + N)) < dist (v a) (v (a + N))) :
-    ∀ x y, a ≤ x → x < y → y ≤ a + N → x + y ≤ a + (a + N) + 1 → a + (a + N) ≤ x + y + 1 →
-      rk S (dist (v x) (v y)) + 1 = y - x := by
-  have hσr := rk_lt_card (hS a (a + N) (by omega) (by omega))
-  refine cap_zigzag hv hS (a := a) (b := a + N) (by omega) ?_ (by omega)
-  intro x y hax hxy hyb hne
-  rcases lt_or_eq_of_le (hmax x y hxy (by omega)) with h | h
-  · exact h
-  · exfalso
-    -- `v x v y` is a longest chord, so its span is at least `N - 1`
-    have hsp := diameter_span hv S hS hcard hxy (by omega) (fun i j hij hj => by
-      rw [h]
-      exact hmax i j hij hj)
-    rcases Nat.lt_or_ge a x with hx | hx
-    · have ex : x = a + 1 := by omega
-      have ey : y = a + N := by omega
-      rw [ex, ey] at h
-      exact absurd h (ne_of_lt hβ)
-    · have ex : x = a := by omega
-      have ey : y = a + N - 1 := by omega
-      rw [ex, ey] at h
-      exact absurd h (ne_of_lt hα)
 
 /-! ## 3. A polygon may be listed from any of its vertices -/
 
@@ -3717,16 +3537,6 @@ theorem arc_chord_sq (c0 c1 ρ α δ : ℝ) :
   linear_combination (ρ ^ 2 * ((Real.cos δ - 1) ^ 2 + Real.sin δ ^ 2)) * Real.sin_sq_add_cos_sq α
     + ρ ^ 2 * Real.sin_sq_add_cos_sq δ
 
-/-- The squared distance of two points given in polar form around one centre: the points at
-the angles `α` and `β` of the circle with centre `c` and radius `ρ` are at the squared distance
-`ρ² (2 - 2 cos (β - α))`. -/
-theorem arc_dist_sq_polar {p q c : Pt} {ρ α β : ℝ}
-    (hp0 : p 0 = c 0 + ρ * Real.cos α) (hp1 : p 1 = c 1 + ρ * Real.sin α)
-    (hq0 : q 0 = c 0 + ρ * Real.cos β) (hq1 : q 1 = c 1 + ρ * Real.sin β) :
-    dist p q ^ 2 = ρ ^ 2 * (2 - 2 * Real.cos (β - α)) := by
-  rw [ec_dist_sq, hp0, hp1, hq0, hq1, Real.cos_sub]
-  linear_combination ρ ^ 2 * Real.sin_sq_add_cos_sq α + ρ ^ 2 * Real.sin_sq_add_cos_sq β
-
 /-- Two different angles in `(0, π)` whose doubles have the same cosine add up to `π`. -/
 theorem arc_angle_sum {α β : ℝ} (hα0 : 0 < α) (hαπ : α < Real.pi) (hβ0 : 0 < β)
     (hβπ : β < Real.pi) (hne : α ≠ β) (h : Real.cos (2 * α) = Real.cos (2 * β)) :
@@ -3781,26 +3591,6 @@ theorem arc_real_close_ne (x y : ℕ → ℝ) {m : ℕ} {c0 c1 ρ θ φ : ℝ} (
     exact hcos
   have hsumA := arc_angle_sum hk0 hkπ hk0' hkπ' hne' hcos2
   linear_combination 2 * hsumA
-
-/-- Step 5 for a window with an even number `m` of points: two chords of the window whose
-spans add up to `m + 1` and which are equally long force the step angle `2 π / (m + 1)`. -/
-theorem arc_real_close (x y : ℕ → ℝ) {m : ℕ} (hm : Even m) {c0 c1 ρ θ φ : ℝ} (hρ : 0 < ρ)
-    (hφ0 : 0 < φ)
-    (hform : ∀ i : ℕ, i < m →
-      x i = c0 + ρ * Real.cos (θ + i * φ) ∧ y i = c1 + ρ * Real.sin (θ + i * φ))
-    (hlt : ∀ j : ℕ, 1 ≤ j → j < m → 0 < (j : ℝ) * φ / 2 ∧ (j : ℝ) * φ / 2 < Real.pi)
-    {i j i' j' : ℕ} (hij : i < j) (hj : j < m) (hij' : i' < j') (hj' : j' < m)
-    (hsum : (j - i) + (j' - i') = m + 1)
-    (hd : (x j - x i) ^ 2 + (y j - y i) ^ 2 = (x j' - x i') ^ 2 + (y j' - y i') ^ 2) :
-    ((m : ℝ) + 1) * φ = 2 * Real.pi := by
-  have hne : j - i ≠ j' - i' := by
-    obtain ⟨r, hr⟩ := hm
-    omega
-  have h := arc_real_close_ne x y hρ hφ0 hform hlt hij hj hij' hj' hne hd
-  have hK : ((j - i : ℕ) : ℝ) + ((j' - i' : ℕ) : ℝ) = (m : ℝ) + 1 := by
-    exact_mod_cast hsum
-  rw [hK] at h
-  exact h
 
 /-! ### B.2 The window circle lemma -/
 
@@ -3866,36 +3656,6 @@ theorem arc_window {n : ℕ} {v : ℕ → Pt} (hv : CcwPolygon n v) {m : ℕ} (h
     have hc1 : (WithLp.toLp 2 ![c0, c1] : Pt) 1 = c1 := rfl
     rw [hc0, hc1]
     exact hform i hi
-
-/-- **Chords of the same span.** Under the hypotheses of `arc_window`, two chords between
-points of the window that have the same span are equally long. -/
-theorem arc_window_chord_eq {n : ℕ} {v : ℕ → Pt} (hv : CcwPolygon n v) {m : ℕ} (hm : 3 ≤ m)
-    (hmn : m ≤ n) (a : ℕ) (s t : ℝ)
-    (h1 : ∀ i, a ≤ i → i + 1 < a + m → dist (v i) (v (i + 1)) = s)
-    (h2 : ∀ i, a ≤ i → i + 2 < a + m → dist (v i) (v (i + 2)) = t)
-    {i j i' j' : ℕ} (hai : a ≤ i) (hij : i ≤ j) (hj : j < a + m) (hai' : a ≤ i')
-    (hij' : i' ≤ j') (hj' : j' < a + m) (hspan : j - i = j' - i') :
-    dist (v i) (v j) = dist (v i') (v j') := by
-  obtain ⟨c, ρ, θ, φ, hρ, hφ0, hbound, hform⟩ := arc_window hv hm hmn a s t h1 h2
-  have hchord : ∀ u w : ℕ, u ≤ w → w < m → dist (v (a + u)) (v (a + w)) ^ 2
-      = ρ ^ 2 * (2 - 2 * Real.cos (((w - u : ℕ) : ℝ) * φ)) := by
-    intro u w huw hw
-    have e : θ + (w : ℝ) * φ = θ + (u : ℝ) * φ + ((w - u : ℕ) : ℝ) * φ := by
-      rw [Nat.cast_sub huw]
-      ring
-    rw [ec_dist_sq, (hform w hw).1, (hform w hw).2, (hform u (by omega)).1,
-      (hform u (by omega)).2, e]
-    linear_combination arc_chord_sq (c 0) (c 1) ρ (θ + (u : ℝ) * φ) (((w - u : ℕ) : ℝ) * φ)
-  obtain ⟨I, rfl⟩ := Nat.exists_eq_add_of_le hai
-  obtain ⟨J, rfl⟩ := Nat.exists_eq_add_of_le (show a ≤ j by omega)
-  obtain ⟨I', rfl⟩ := Nat.exists_eq_add_of_le hai'
-  obtain ⟨J', rfl⟩ := Nat.exists_eq_add_of_le (show a ≤ j' by omega)
-  have hJI : J - I = J' - I' := by omega
-  have hsq : dist (v (a + I)) (v (a + J)) ^ 2 = dist (v (a + I')) (v (a + J')) ^ 2 := by
-    rw [hchord I J (by omega) (by omega), hchord I' J' (by omega) (by omega), hJI]
-  have habs := (sq_eq_sq_iff_abs_eq_abs _ _).mp hsq
-  rw [abs_of_nonneg dist_nonneg, abs_of_nonneg dist_nonneg] at habs
-  exact habs
 
 /-- **The window circle lemma, with two equal chords.** In addition to the hypotheses of
 `arc_window`, two chords between points of the window have different spans `j - i` and
@@ -4006,100 +3766,6 @@ theorem arc_isRegular {C : Finset Pt} {v : ℕ → Pt} (heven : Even C.card) (h4
 
 /-! ### B.4 Corollaries -/
 
-/-- The arc circle lemma with the chord that closes the window: if all sides of the window are
-equally long, all its chords of span 2 are equally long, and the chord from `v a` to
-`v (a + C.card - 1)` is as long as the chords of span 2, then `C` is a regular polygon with
-`C.card + 1` vertices without one vertex. -/
-theorem arc_isRegular_of_closing {C : Finset Pt} {v : ℕ → Pt} (heven : Even C.card)
-    (h4 : 4 ≤ C.card) (hv : IsCcwEnum C v) (a : ℕ) (s t : ℝ)
-    (h1 : ∀ i, a ≤ i → i + 1 < a + C.card → dist (v i) (v (i + 1)) = s)
-    (h2 : ∀ i, a ≤ i → i + 2 < a + C.card → dist (v i) (v (i + 2)) = t)
-    (hgap : dist (v a) (v (a + C.card - 1)) = t) :
-    IsRegularArc (C.card + 1) C.card C := by
-  refine arc_isRegular heven h4 hv a s t h1 h2
-    ⟨a, a + 2, a, a + C.card - 1, le_refl a, by omega, by omega, le_refl a, by omega,
-      by omega, by omega, ?_⟩
-  rw [h2 a (le_refl a) (by omega), hgap]
-
-/-- The arc circle lemma with two chords at the first point of the window: if all sides of the
-window are equally long, all its chords of span 2 are equally long, and the chords from `v a`
-to `v (a + C.card / 2)` and to `v (a + C.card / 2 + 1)` are equally long, then `C` is a regular
-polygon with `C.card + 1` vertices without one vertex. -/
-theorem arc_isRegular_of_two_chords {C : Finset Pt} {v : ℕ → Pt} (heven : Even C.card)
-    (h4 : 4 ≤ C.card) (hv : IsCcwEnum C v) (a : ℕ) (s t : ℝ)
-    (h1 : ∀ i, a ≤ i → i + 1 < a + C.card → dist (v i) (v (i + 1)) = s)
-    (h2 : ∀ i, a ≤ i → i + 2 < a + C.card → dist (v i) (v (i + 2)) = t)
-    (hdiam : dist (v a) (v (a + C.card / 2)) = dist (v a) (v (a + C.card / 2 + 1))) :
-    IsRegularArc (C.card + 1) C.card C := by
-  obtain ⟨r, hr⟩ := heven
-  exact arc_isRegular ⟨r, hr⟩ h4 hv a s t h1 h2
-    ⟨a, a + C.card / 2, a, a + C.card / 2 + 1, le_refl a, by omega, by omega, le_refl a,
-      by omega, by omega, by omega, hdiam⟩
-
-/-- A regular polygon with `k + 1` vertices without its last vertex is completed by one point
-that it does not contain. -/
-theorem arc_insert {k : ℕ} {C : Finset Pt} (h : IsRegularArc (k + 1) k C) :
-    ∃ w : Pt, w ∉ C ∧ IsRegularArc (k + 1) (k + 1) (insert w C) := by
-  obtain ⟨c, ρ, θ, hρ, hC⟩ := h
-  have hw0 : (WithLp.toLp 2 ![c 0 + ρ * Real.cos (θ + 2 * Real.pi * k / (k + 1 : ℕ)),
-      c 1 + ρ * Real.sin (θ + 2 * Real.pi * k / (k + 1 : ℕ))] : Pt) 0
-      = c 0 + ρ * Real.cos (θ + 2 * Real.pi * k / (k + 1 : ℕ)) := rfl
-  have hw1 : (WithLp.toLp 2 ![c 0 + ρ * Real.cos (θ + 2 * Real.pi * k / (k + 1 : ℕ)),
-      c 1 + ρ * Real.sin (θ + 2 * Real.pi * k / (k + 1 : ℕ))] : Pt) 1
-      = c 1 + ρ * Real.sin (θ + 2 * Real.pi * k / (k + 1 : ℕ)) := rfl
-  refine ⟨WithLp.toLp 2 ![c 0 + ρ * Real.cos (θ + 2 * Real.pi * k / (k + 1 : ℕ)),
-    c 1 + ρ * Real.sin (θ + 2 * Real.pi * k / (k + 1 : ℕ))], ?_, c, ρ, θ, hρ, ?_⟩
-  · intro hmem
-    obtain ⟨j, hj, h0, h1⟩ := (hC _).mp hmem
-    rw [hw0] at h0
-    rw [hw1] at h1
-    have hc : Real.cos (θ + 2 * Real.pi * k / (k + 1 : ℕ))
-        = Real.cos (θ + 2 * Real.pi * j / (k + 1 : ℕ)) :=
-      mul_left_cancel₀ hρ.ne' (add_left_cancel h0)
-    have hs : Real.sin (θ + 2 * Real.pi * k / (k + 1 : ℕ))
-        = Real.sin (θ + 2 * Real.pi * j / (k + 1 : ℕ)) :=
-      mul_left_cancel₀ hρ.ne' (add_left_cancel h1)
-    have hk1 : (0 : ℝ) < ((k + 1 : ℕ) : ℝ) := Nat.cast_pos.mpr (Nat.succ_pos k)
-    have hjk : (j : ℝ) < (k : ℝ) := Nat.cast_lt.mpr hj
-    have hj0 : (0 : ℝ) ≤ (j : ℝ) := Nat.cast_nonneg j
-    have hone : Real.cos (2 * Real.pi * ((k : ℝ) - (j : ℝ)) / ((k + 1 : ℕ) : ℝ)) = 1 := by
-      have e : 2 * Real.pi * ((k : ℝ) - (j : ℝ)) / ((k + 1 : ℕ) : ℝ)
-          = (θ + 2 * Real.pi * k / (k + 1 : ℕ)) - (θ + 2 * Real.pi * j / (k + 1 : ℕ)) := by
-        ring
-      rw [e, Real.cos_sub, hc, hs]
-      linarith [Real.sin_sq_add_cos_sq (θ + 2 * Real.pi * j / (k + 1 : ℕ))]
-    have hpos : 0 < 2 * Real.pi * ((k : ℝ) - (j : ℝ)) / ((k + 1 : ℕ) : ℝ) :=
-      div_pos (mul_pos (mul_pos two_pos Real.pi_pos) (sub_pos.mpr hjk)) hk1
-    have hlt : 2 * Real.pi * ((k : ℝ) - (j : ℝ)) / ((k + 1 : ℕ) : ℝ) < 2 * Real.pi := by
-      rw [div_lt_iff₀ hk1]
-      push_cast
-      nlinarith [Real.pi_pos, mul_nonneg Real.pi_pos.le hj0]
-    have hzero := (Real.cos_eq_one_iff_of_lt_of_lt (by linarith [Real.pi_pos]) hlt).mp hone
-    linarith
-  · intro p
-    rw [Finset.mem_insert, hC p]
-    constructor
-    · rintro (rfl | ⟨j, hj, h0, h1⟩)
-      · exact ⟨k, Nat.lt_succ_self k, hw0, hw1⟩
-      · exact ⟨j, Nat.lt_succ_of_lt hj, h0, h1⟩
-    · rintro ⟨j, hj, h0, h1⟩
-      rcases Nat.lt_succ_iff_lt_or_eq.mp hj with hlt | heq
-      · exact Or.inr ⟨j, hlt, h0, h1⟩
-      · left
-        rw [heq] at h0 h1
-        exact pt_ext (by rw [h0, hw0]) (by rw [h1, hw1])
-
-/-- The arc circle lemma, completed form: under its hypotheses there is a point `w` outside `C`
-such that `insert w C` is the vertex set of a regular polygon with `C.card + 1` vertices. -/
-theorem arc_completion {C : Finset Pt} {v : ℕ → Pt} (heven : Even C.card) (h4 : 4 ≤ C.card)
-    (hv : IsCcwEnum C v) (a : ℕ) (s t : ℝ)
-    (h1 : ∀ i, a ≤ i → i + 1 < a + C.card → dist (v i) (v (i + 1)) = s)
-    (h2 : ∀ i, a ≤ i → i + 2 < a + C.card → dist (v i) (v (i + 2)) = t)
-    (hclose : ∃ i j i' j', a ≤ i ∧ i < j ∧ j < a + C.card ∧ a ≤ i' ∧ i' < j' ∧ j' < a + C.card ∧
-      (j - i) + (j' - i') = C.card + 1 ∧ dist (v i) (v j) = dist (v i') (v j')) :
-    ∃ w : Pt, w ∉ C ∧ IsRegularArc (C.card + 1) (C.card + 1) (insert w C) :=
-  arc_insert (arc_isRegular heven h4 hv a s t h1 h2 hclose)
-
 /-! ### B.5 More on a window: which chord is longer, and the centre
 
 Two facts about a window as in `arc_window`, both from the review
@@ -4116,58 +3782,6 @@ Two facts about a window as in `arc_window`, both from the review
 The lemmas with `polar` in their names take the conclusion of `arc_window` as hypotheses, so
 that one centre `c`, one radius `ρ` and one step angle `φ` serve in all of them. -/
 
-/-- For `0 < x < y < 2 π`: `cos y < cos x` exactly when `x + y < 2 π`, and `cos y = cos x`
-exactly when `x + y = 2 π`. -/
-theorem arc_cos_cmp {x y : ℝ} (hx : 0 < x) (hxy : x < y) (hy : y < 2 * Real.pi) :
-    (Real.cos y < Real.cos x ↔ x + y < 2 * Real.pi) ∧
-      (Real.cos y = Real.cos x ↔ x + y = 2 * Real.pi) := by
-  have hB : 0 < Real.sin ((y - x) / 2) :=
-    Real.sin_pos_of_pos_of_lt_pi (by linarith) (by linarith)
-  have hf : Real.cos x - Real.cos y
-      = 2 * Real.sin ((x + y) / 2) * Real.sin ((y - x) / 2) := by
-    have e : (x - y) / 2 = -((y - x) / 2) := by ring
-    rw [Real.cos_sub_cos, e, Real.sin_neg]
-    ring
-  have h1 : x + y < 2 * Real.pi → Real.cos y < Real.cos x := by
-    intro h
-    have hA : 0 < Real.sin ((x + y) / 2) :=
-      Real.sin_pos_of_pos_of_lt_pi (by linarith) (by linarith)
-    have hpos := mul_pos hA hB
-    linarith
-  have h2 : x + y = 2 * Real.pi → Real.cos y = Real.cos x := by
-    intro h
-    have e : (x + y) / 2 = Real.pi := by linarith
-    rw [e, Real.sin_pi, mul_zero, zero_mul] at hf
-    linarith
-  have h3 : 2 * Real.pi < x + y → Real.cos x < Real.cos y := by
-    intro h
-    have hA : 0 < Real.sin ((x + y) / 2 - Real.pi) :=
-      Real.sin_pos_of_pos_of_lt_pi (by linarith) (by linarith)
-    rw [Real.sin_sub_pi] at hA
-    have hpos := mul_pos hA hB
-    linarith
-  constructor
-  · refine ⟨fun h => ?_, h1⟩
-    rcases lt_trichotomy (x + y) (2 * Real.pi) with h' | h' | h'
-    · exact h'
-    · exact absurd (h2 h') (ne_of_lt h)
-    · exact absurd (h3 h') (not_lt.mpr h.le)
-  · refine ⟨fun h => ?_, h2⟩
-    rcases lt_trichotomy (x + y) (2 * Real.pi) with h' | h' | h'
-    · exact absurd h (ne_of_lt (h1 h'))
-    · exact h'
-    · exact absurd h.symm (ne_of_lt (h3 h'))
-
-/-- Two distances are in the same order as their squares. -/
-theorem arc_dist_lt_iff_sq {p q p' q' : Pt} :
-    dist p q < dist p' q' ↔ dist p q ^ 2 < dist p' q' ^ 2 := by
-  rw [sq_lt_sq, abs_of_nonneg dist_nonneg, abs_of_nonneg dist_nonneg]
-
-/-- Two distances are equal exactly when their squares are equal. -/
-theorem arc_dist_eq_iff_sq {p q p' q' : Pt} :
-    dist p q = dist p' q' ↔ dist p q ^ 2 = dist p' q' ^ 2 := by
-  rw [sq_eq_sq_iff_abs_eq_abs, abs_of_nonneg dist_nonneg, abs_of_nonneg dist_nonneg]
-
 /-- A point given in polar form around `c`, with radius `ρ ≥ 0`, is at the distance `ρ` from
 `c`. -/
 theorem arc_polar_dist_centre {p c : Pt} {ρ α : ℝ} (hρ : 0 ≤ ρ)
@@ -4179,127 +3793,6 @@ theorem arc_polar_dist_centre {p c : Pt} {ρ α : ℝ} (hρ : 0 ≤ ρ)
   have habs := (sq_eq_sq_iff_abs_eq_abs _ _).mp hsq
   rw [abs_of_nonneg dist_nonneg, abs_of_nonneg hρ] at habs
   exact habs
-
-/-- **Which chord is longer (A1, part 3).** Let the points `v (a + i)`, `i < m`, be at the
-angles `θ + i φ` of a circle of radius `ρ > 0`, with `φ > 0` and `i φ < 2 π` for `i < m`; this
-is the conclusion of `arc_window`. For two chords between these points with spans `k < k'`: the
-chord of span `k` is the shorter one exactly when `(k + k') φ < 2 π`, and the two chords are
-equally long exactly when `(k + k') φ = 2 π`. -/
-theorem arc_polar_chord_cmp {v : ℕ → Pt} {m a : ℕ} {c : Pt} {ρ θ φ : ℝ} (hρ : 0 < ρ)
-    (hφ : 0 < φ) (hbound : ∀ i : ℕ, i < m → (i : ℝ) * φ < 2 * Real.pi)
-    (hform : ∀ i : ℕ, i < m →
-      v (a + i) 0 = c 0 + ρ * Real.cos (θ + i * φ) ∧
-      v (a + i) 1 = c 1 + ρ * Real.sin (θ + i * φ))
-    {i j i' j' : ℕ} (hai : a ≤ i) (hij : i < j) (hj : j < a + m) (hai' : a ≤ i')
-    (hij' : i' < j') (hj' : j' < a + m) (hlt : j - i < j' - i') :
-    (dist (v i) (v j) < dist (v i') (v j') ↔
-        (((j - i : ℕ) : ℝ) + ((j' - i' : ℕ) : ℝ)) * φ < 2 * Real.pi) ∧
-      (dist (v i) (v j) = dist (v i') (v j') ↔
-        (((j - i : ℕ) : ℝ) + ((j' - i' : ℕ) : ℝ)) * φ = 2 * Real.pi) := by
-  have hchord : ∀ u w : ℕ, u ≤ w → w < m → dist (v (a + u)) (v (a + w)) ^ 2
-      = ρ ^ 2 * (2 - 2 * Real.cos (((w - u : ℕ) : ℝ) * φ)) := by
-    intro u w huw hw
-    have e : θ + (w : ℝ) * φ - (θ + (u : ℝ) * φ) = ((w - u : ℕ) : ℝ) * φ := by
-      rw [Nat.cast_sub huw]
-      ring
-    rw [arc_dist_sq_polar (hform u (by omega)).1 (hform u (by omega)).2 (hform w hw).1
-      (hform w hw).2, e]
-  obtain ⟨I, rfl⟩ := Nat.exists_eq_add_of_le hai
-  obtain ⟨J, rfl⟩ := Nat.exists_eq_add_of_le (show a ≤ j by omega)
-  obtain ⟨I', rfl⟩ := Nat.exists_eq_add_of_le hai'
-  obtain ⟨J', rfl⟩ := Nat.exists_eq_add_of_le (show a ≤ j' by omega)
-  rw [Nat.add_sub_add_left, Nat.add_sub_add_left] at hlt
-  rw [Nat.add_sub_add_left, Nat.add_sub_add_left]
-  have hx : 0 < ((J - I : ℕ) : ℝ) * φ := mul_pos (Nat.cast_pos.mpr (by omega)) hφ
-  have hxy : ((J - I : ℕ) : ℝ) * φ < ((J' - I' : ℕ) : ℝ) * φ :=
-    mul_lt_mul_of_pos_right (Nat.cast_lt.mpr hlt) hφ
-  have hy : ((J' - I' : ℕ) : ℝ) * φ < 2 * Real.pi := hbound (J' - I') (by omega)
-  obtain ⟨hc1, hc2⟩ := arc_cos_cmp hx hxy hy
-  have hsum : ((J - I : ℕ) : ℝ) * φ + ((J' - I' : ℕ) : ℝ) * φ
-      = (((J - I : ℕ) : ℝ) + ((J' - I' : ℕ) : ℝ)) * φ := by ring
-  rw [hsum] at hc1 hc2
-  have hd1 := hchord I J (by omega) (by omega)
-  have hd2 := hchord I' J' (by omega) (by omega)
-  have hρ2 : 0 < ρ ^ 2 := pow_pos hρ 2
-  constructor
-  · rw [arc_dist_lt_iff_sq, hd1, hd2, ← hc1]
-    constructor
-    · intro h
-      have h' := lt_of_mul_lt_mul_left h hρ2.le
-      linarith
-    · intro h
-      exact mul_lt_mul_of_pos_left (by linarith) hρ2
-  · rw [arc_dist_eq_iff_sq, hd1, hd2, ← hc2]
-    constructor
-    · intro h
-      have h' := mul_left_cancel₀ hρ2.ne' h
-      linarith
-    · intro h
-      rw [h]
-
-/-- **A longer span gives a longer chord, while the two spans together fit into the window.**
-Under the hypotheses of `arc_window`, if two chords between points of the window have spans
-`k < k'` with `k + k' < m`, the chord of span `k` is strictly shorter. -/
-theorem arc_window_chord_lt {n : ℕ} {v : ℕ → Pt} (hv : CcwPolygon n v) {m : ℕ} (hm : 3 ≤ m)
-    (hmn : m ≤ n) (a : ℕ) (s t : ℝ)
-    (h1 : ∀ i, a ≤ i → i + 1 < a + m → dist (v i) (v (i + 1)) = s)
-    (h2 : ∀ i, a ≤ i → i + 2 < a + m → dist (v i) (v (i + 2)) = t)
-    {i j i' j' : ℕ} (hai : a ≤ i) (hij : i < j) (hj : j < a + m) (hai' : a ≤ i')
-    (hij' : i' < j') (hj' : j' < a + m) (hlt : j - i < j' - i')
-    (hsum : (j - i) + (j' - i') < m) :
-    dist (v i) (v j) < dist (v i') (v j') := by
-  obtain ⟨c, ρ, θ, φ, hρ, hφ0, hbound, hform⟩ := arc_window hv hm hmn a s t h1 h2
-  refine (arc_polar_chord_cmp hρ hφ0 hbound hform hai hij hj hai' hij' hj' hlt).1.mpr ?_
-  have h := hbound ((j - i) + (j' - i')) hsum
-  rw [Nat.cast_add] at h
-  exact h
-
-/-- **A1, part 3, from one coincidence.** Under the hypotheses of `arc_window`, let two chords
-of the window with different spans `j0 - i0` and `j0' - i0'` be equally long, and let `K` be the
-sum of these two spans. Then for two chords of the window with spans `k < k'`: the chord of
-span `k` is the shorter one exactly when `k + k' < K`, and the two chords are equally long
-exactly when `k + k' = K`. -/
-theorem arc_window_chord_cmp_of_eq {n : ℕ} {v : ℕ → Pt} (hv : CcwPolygon n v) {m : ℕ}
-    (hm : 3 ≤ m) (hmn : m ≤ n) (a : ℕ) (s t : ℝ)
-    (h1 : ∀ i, a ≤ i → i + 1 < a + m → dist (v i) (v (i + 1)) = s)
-    (h2 : ∀ i, a ≤ i → i + 2 < a + m → dist (v i) (v (i + 2)) = t)
-    {i0 j0 i0' j0' : ℕ} (hai0 : a ≤ i0) (hij0 : i0 < j0) (hj0 : j0 < a + m) (hai0' : a ≤ i0')
-    (hij0' : i0' < j0') (hj0' : j0' < a + m) (hne : j0 - i0 ≠ j0' - i0')
-    (hd : dist (v i0) (v j0) = dist (v i0') (v j0'))
-    {i j i' j' : ℕ} (hai : a ≤ i) (hij : i < j) (hj : j < a + m) (hai' : a ≤ i')
-    (hij' : i' < j') (hj' : j' < a + m) (hlt : j - i < j' - i') :
-    (dist (v i) (v j) < dist (v i') (v j') ↔
-        (j - i) + (j' - i') < (j0 - i0) + (j0' - i0')) ∧
-      (dist (v i) (v j) = dist (v i') (v j') ↔
-        (j - i) + (j' - i') = (j0 - i0) + (j0' - i0')) := by
-  obtain ⟨c, ρ, θ, φ, hρ, hφ0, hbound, hform⟩ := arc_window hv hm hmn a s t h1 h2
-  have hK : (((j0 - i0 : ℕ) : ℝ) + ((j0' - i0' : ℕ) : ℝ)) * φ = 2 * Real.pi := by
-    rcases Nat.lt_or_gt_of_ne hne with h | h
-    · exact (arc_polar_chord_cmp hρ hφ0 hbound hform hai0 hij0 hj0 hai0' hij0' hj0' h).2.mp hd
-    · have h' := (arc_polar_chord_cmp hρ hφ0 hbound hform hai0' hij0' hj0' hai0 hij0 hj0
-        h).2.mp hd.symm
-      linear_combination h'
-  obtain ⟨hc1, hc2⟩ := arc_polar_chord_cmp hρ hφ0 hbound hform hai hij hj hai' hij' hj' hlt
-  rw [← hK] at hc1 hc2
-  constructor
-  · rw [hc1]
-    constructor
-    · intro h
-      have h' := lt_of_mul_lt_mul_right h hφ0.le
-      exact_mod_cast h'
-    · intro h
-      have h' : ((j - i : ℕ) : ℝ) + ((j' - i' : ℕ) : ℝ)
-          < ((j0 - i0 : ℕ) : ℝ) + ((j0' - i0' : ℕ) : ℝ) := by exact_mod_cast h
-      exact mul_lt_mul_of_pos_right h' hφ0
-  · rw [hc2]
-    constructor
-    · intro h
-      have h' := mul_right_cancel₀ hφ0.ne' h
-      exact_mod_cast h'
-    · intro h
-      have h' : ((j - i : ℕ) : ℝ) + ((j' - i' : ℕ) : ℝ)
-          = ((j0 - i0 : ℕ) : ℝ) + ((j0' - i0' : ℕ) : ℝ) := by exact_mod_cast h
-      rw [h']
 
 /-- Equal distances from one point `y`, written in coordinates. -/
 theorem arc_sq_of_dist_eq {y z w : Pt} (h : dist y z = dist y w) :
@@ -4432,21 +3925,6 @@ def M : Prop :=
     ∃ g : ℕ, ∃ s t : ℝ, N + 2 ≤ g ∧ g ≤ 2 * N ∧
       (∀ i, g ≤ i → i + 1 < g + 2 * N → dist (v i) (v (i + 1)) = s) ∧
       (∀ i, g ≤ i → i + 2 < g + 2 * N → dist (v i) (v (i + 2)) = t)
-
-/-- Statement `M` in the vocabulary of PART 1: the two conditions on `v` are
-`CcwPolygon (2 * N) v`. -/
-theorem M_iff_ccwPolygon :
-    M ↔ ∀ (N : ℕ) (v : ℕ → Pt), CcwPolygon (2 * N) v → 4 ≤ N → ∀ S : Finset ℝ,
-      (∀ i j, i < j → j < i + 2 * N → dist (v i) (v j) ∈ S) → S.card ≤ N →
-      (∀ i j, dist (v i) (v j) ≤ dist (v 0) (v (N + 1))) →
-      ∃ g : ℕ, ∃ s t : ℝ, N + 2 ≤ g ∧ g ≤ 2 * N ∧
-        (∀ i, g ≤ i → i + 1 < g + 2 * N → dist (v i) (v (i + 1)) = s) ∧
-        (∀ i, g ≤ i → i + 2 < g + 2 * N → dist (v i) (v (i + 2)) = t) := by
-  constructor
-  · intro h N v hv hN S hS hcard hmax
-    exact h N v hN hv.per hv.ccw S hS hcard hmax
-  · intro h N v hN hper hccw S hS hcard hmax
-    exact h N v ⟨hper, hccw⟩ hN S hS hcard hmax
 
 /-- Statement `M` from three parts. `lean/E-87/STATUS.md` (version 1, section 3) divides the
 written proof of `M` into three statements: `no_triple` (Fishburn's Lemma 7: the chords
@@ -5536,21 +5014,6 @@ theorem geo_two_dist_side {a b p q : Pt} (h1 : dist p a = dist q a) (h2 : dist p
   obtain ⟨e0, e1⟩ := geo_G_real h1' h2' hp hq
   exact pt_ext e0 e1
 
-/-- **Lemma G (two distances and a side).** If `p` and `q` lie strictly on the same side of the
-line `a b` and have the same distances from `a` and from `b`, then `p = q`. The hypothesis
-`a ≠ b` of the text follows from `hside`. -/
-theorem geo_lemma_G {a b p q : Pt} (h1 : dist p a = dist q a) (h2 : dist p b = dist q b)
-    (hside : 0 < cross2 (b - a) (p - a) * cross2 (b - a) (q - a)) : p = q := by
-  rcases pos_and_pos_or_neg_and_neg_of_mul_pos hside with ⟨hp, hq⟩ | ⟨hp, hq⟩
-  · exact geo_two_dist_side h1 h2 hp hq
-  · have e1 : cross2 (a - b) (p - b) = -cross2 (b - a) (p - a) := by
-      rw [geo_cross, geo_cross]
-      ring
-    have e2 : cross2 (a - b) (q - b) = -cross2 (b - a) (q - a) := by
-      rw [geo_cross, geo_cross]
-      ring
-    exact geo_two_dist_side h2 h1 (by rw [e1]; linarith) (by rw [e2]; linarith)
-
 /-- The trapezoid, with `q1` at the origin: `u = q2 - q1`, `a = q0 - q1`, `d = q3 - q1`. -/
 theorem geo_trapezoid_rel {u0 u1 a0 a1 d0 d1 P0 P1 : ℝ}
     (h0 : 0 < u0 * a1 - u1 * a0) (h3 : 0 < u0 * d1 - u1 * d0)
@@ -5927,18 +5390,6 @@ theorem geo_run_rot {w : ℕ → Pt} {a c : ℕ} (hac : a + 2 ≤ c)
   · obtain ⟨j, rfl⟩ : ∃ j, i = j + 1 := ⟨i - 1, by omega⟩
     exact (key j (by omega) (by omega)).2
 
-/-- **(RR1).** A run `w a, ..., w c` with at least three points has a rotation: there are `p`,
-`q` with `p² + q² = 1`, `q > 0` (the angle is strictly between `0` and `π`) and a translation
-`(b0, b1)` such that `x ↦ (p x₀ - q x₁ + b0, q x₀ + p x₁ + b1)` maps `w i` to `w (i + 1)` for
-`a ≤ i < c`. -/
-theorem geo_run_rotation {w : ℕ → Pt} {a c : ℕ} (hac : a + 2 ≤ c)
-    (hw : ∀ i j l, a ≤ i → i < j → j < l → l ≤ c → 0 < cross2 (w j - w i) (w l - w i))
-    {s t : ℝ} (h1 : ∀ i, a ≤ i → i + 1 ≤ c → dist (w i) (w (i + 1)) = s)
-    (h2 : ∀ i, a ≤ i → i + 2 ≤ c → dist (w i) (w (i + 2)) = t) :
-    ∃ p q b0 b1 : ℝ, 0 < q ∧ p ^ 2 + q ^ 2 = 1 ∧ ∀ i, a ≤ i → i + 1 ≤ c →
-      w (i + 1) 0 = p * w i 0 - q * w i 1 + b0 ∧ w (i + 1) 1 = q * w i 0 + p * w i 1 + b1 :=
-  geo_run_rot hac hw h1 h2
-
 /-- In a run, a chord and the chord one step further are equally long. -/
 theorem geo_run_chord_shift {w : ℕ → Pt} {a c : ℕ} (hac : a + 2 ≤ c)
     (hw : ∀ i j l, a ≤ i → i < j → j < l → l ≤ c → 0 < cross2 (w j - w i) (w l - w i))
@@ -6115,32 +5566,6 @@ theorem geo_lemma_X_b' {w : ℕ → Pt} {a c : ℕ} (hac : a + 3 ≤ c)
     exact (geo_trapezoid_bisector h0 h3 hs hd (hz1.trans hz2.symm)).symm
 
 /-! ### B.5 Lemma X as in the text: `Z` is a point `w z` of the convex chain -/
-
-/-- **Lemma X (a)**, `Z = w z` before the run (`z < a`). -/
-theorem geo_lemma_X_a_left {w : ℕ → Pt} {z a c : ℕ} (hza : z < a)
-    (hw : ∀ i j l, z ≤ i → i < j → j < l → l ≤ c → 0 < cross2 (w j - w i) (w l - w i))
-    {s t : ℝ} (h1 : ∀ i, a ≤ i → i + 1 ≤ c → dist (w i) (w (i + 1)) = s)
-    (h2 : ∀ i, a ≤ i → i + 2 ≤ c → dist (w i) (w (i + 2)) = t)
-    {b : ℕ} (hab : a ≤ b) (hbc : b + 2 ≤ c)
-    (hz1 : dist (w z) (w b) = dist (w a) (w (b + 1)))
-    (hz2 : dist (w z) (w (b + 1)) = dist (w a) (w (b + 2))) :
-    dist (w z) (w a) = s ∧ dist (w z) (w (a + 1)) = t := by
-  refine geo_lemma_X_a (fun i j l hi hij hjl hl => hw i j l (by omega) hij hjl hl) h1 h2 hab hbc
-    ?_ hz1 hz2
-  rw [cross2_cyc]
-  exact hw z b (b + 1) le_rfl (by omega) (by omega) (by omega)
-
-/-- **Lemma X (a')**, `Z' = w z` after the run (`c < z`). -/
-theorem geo_lemma_X_a_right {w : ℕ → Pt} {a c z : ℕ} (hcz : c < z)
-    (hw : ∀ i j l, a ≤ i → i < j → j < l → l ≤ z → 0 < cross2 (w j - w i) (w l - w i))
-    {s t : ℝ} (h1 : ∀ i, a ≤ i → i + 1 ≤ c → dist (w i) (w (i + 1)) = s)
-    (h2 : ∀ i, a ≤ i → i + 2 ≤ c → dist (w i) (w (i + 2)) = t)
-    {b : ℕ} (hab : a ≤ b) (hbc : b + 2 ≤ c)
-    (hz1 : dist (w z) (w (b + 2)) = dist (w c) (w (b + 1)))
-    (hz2 : dist (w z) (w (b + 1)) = dist (w c) (w b)) :
-    dist (w c) (w z) = s ∧ ∀ c', c' + 1 = c → dist (w c') (w z) = t :=
-  geo_lemma_X_a' (fun i j l hi hij hjl hl => hw i j l hi hij hjl (by omega)) h1 h2 hab hbc
-    (hw (b + 1) (b + 2) z (by omega) (by omega) (by omega) le_rfl) hz1 hz2
 
 /-- **Lemma X (b)**, `Z = w z` before the run `w a, ..., w (b + 3)`. -/
 theorem geo_lemma_X_b_left {w : ℕ → Pt} {z a b : ℕ} (hza : z < a) (hab : a ≤ b)
@@ -6387,71 +5812,7 @@ theorem geo_R_all {L : ℕ} {w : ℕ → Pt} {e : ℕ → ℝ} (hL : 3 ≤ L) (H
     (fun i j l _ hij hjl hl => H.hw i j l hij hjl hl) hs ht (Nat.zero_le _) (by omega) hy
     (Nat.zero_le _) (by omega) (by omega) (by omega)
 
-/-- **Proposition R (the run lemma).** `e j` is the number `e'_j`, used for `1 ≤ j ≤ L - 1`.
-(R4) is asked only for the pairs of the list, the pair `(a, b)` included. The conclusion:
-`w a, ..., w b` is a run with side `e 1` and chord of span 2 `e 2` (so it is a rigid run, by
-`geo_run_rotation`), and `|W_x W_y| = e'_{y - x}` for all pairs except `(a, b)`. The
-hypothesis `he` (the order of the numbers `e'_j`) is not used in the proof. -/
-theorem geo_prop_R {w : ℕ → Pt} {a b : ℕ} (hab : a + 3 ≤ b)
-    (hw : ∀ i j l, a ≤ i → i < j → j < l → l ≤ b → 0 < cross2 (w j - w i) (w l - w i))
-    {e : ℕ → ℝ} (he : ∀ j, 1 ≤ j → a + j + 1 < b → e j < e (j + 1))
-    (R1 : ∀ x y, a ≤ x → x < y → y ≤ b → ¬(x = a ∧ y = b) → a + b ≤ x + y + 2 →
-      x + y ≤ a + b + 2 → dist (w x) (w y) = e (y - x))
-    (R2 : ∀ x y, a ≤ x → x < y → y ≤ b → ¬(x = a ∧ y = b) → e (y - x) ≤ dist (w x) (w y))
-    (R3a : ∀ x z y, a ≤ x → x < z → z < y → x + y + 1 = a + b →
-      dist (w x) (w z) < dist (w x) (w y))
-    (R3b : ∀ x z y, x < z → z < y → y ≤ b → x + y = a + b + 1 →
-      dist (w z) (w y) < dist (w x) (w y))
-    (R4a : ∀ x y, a ≤ x → x < y → y ≤ b → e 1 ≤ dist (w x) (w y))
-    (R4b : ∀ x y, a ≤ x → x < y → y ≤ b → ∀ j, 1 ≤ j → a + j + 1 < b →
-      ¬(e j < dist (w x) (w y) ∧ dist (w x) (w y) < e (j + 1))) :
-    (∀ i, a ≤ i → i + 1 ≤ b → dist (w i) (w (i + 1)) = e 1) ∧
-    (∀ i, a ≤ i → i + 2 ≤ b → dist (w i) (w (i + 2)) = e 2) ∧
-    (∀ x y, a ≤ x → x < y → y ≤ b → ¬(x = a ∧ y = b) → dist (w x) (w y) = e (y - x)) := by
-  obtain ⟨L, rfl⟩ : ∃ L, b = a + L := ⟨b - a, by omega⟩
-  have H : geo_RHyp L (fun i => w (a + i)) e :=
-    { hw := fun i j l hij hjl hl =>
-        hw (a + i) (a + j) (a + l) (by omega) (by omega) (by omega) (by omega)
-      R1 := fun x y j hj h1 hyL hjL h2 h3 => by
-        have h := R1 (a + x) (a + y) (by omega) (by omega) (by omega)
-          (by rintro ⟨h4, h5⟩; omega) (by omega) (by omega)
-        rwa [show a + y - (a + x) = j by omega] at h
-      R2 := fun x y j hj h1 hyL hjL => by
-        have h := R2 (a + x) (a + y) (by omega) (by omega) (by omega)
-          (by rintro ⟨h4, h5⟩; omega)
-        rwa [show a + y - (a + x) = j by omega] at h
-      R3a := fun x z y hxz hzy hs =>
-        R3a (a + x) (a + z) (a + y) (by omega) (by omega) (by omega) (by omega)
-      R3b := fun x z y hxz hzy hy hs =>
-        R3b (a + x) (a + z) (a + y) (by omega) (by omega) (by omega) (by omega)
-      R4a := fun x y hxy hy => R4a (a + x) (a + y) (by omega) (by omega) (by omega)
-      R4b := fun x y j hxy hy hj hjL hlt =>
-        not_lt.mp fun hcon =>
-          R4b (a + x) (a + y) (by omega) (by omega) (by omega) j hj (by omega) ⟨hlt, hcon⟩ }
-  have hall := geo_R_all (by omega) H
-  have key : ∀ x y, a ≤ x → x < y → y ≤ a + L → ¬(x = a ∧ y = a + L) →
-      dist (w x) (w y) = e (y - x) := by
-    intro x y hx hxy hy hne
-    obtain ⟨x', rfl⟩ : ∃ x', x = a + x' := ⟨x - a, by omega⟩
-    obtain ⟨y', rfl⟩ : ∃ y', y = a + y' := ⟨y - a, by omega⟩
-    exact hall x' y' (a + y' - (a + x')) (by omega) (by omega) (by omega)
-      (by by_contra hcon; exact hne ⟨by omega, by omega⟩)
-  refine ⟨fun i hi hic => ?_, fun i hi hic => ?_, key⟩
-  · have h := key i (i + 1) hi (by omega) hic (by rintro ⟨h4, h5⟩; omega)
-    rwa [Nat.add_sub_cancel_left] at h
-  · have h := key i (i + 2) hi (by omega) hic (by rintro ⟨h4, h5⟩; omega)
-    rwa [Nat.add_sub_cancel_left] at h
-
 /-! ### B.7 From a polygon to a convex chain -/
-
-/-- The vertices `v a, ..., v c` of a strictly convex polygon, `c < a + n`, are in strictly
-convex position in counterclockwise order: this is the hypothesis `hw` of the statements above,
-for `w = v`. -/
-theorem geo_chain_of_ccw {n : ℕ} {v : ℕ → Pt} (hv : CcwPolygon n v) {a c : ℕ}
-    (hc : c < a + n) :
-    ∀ i j l, a ≤ i → i < j → j < l → l ≤ c → 0 < cross2 (v j - v i) (v l - v i) := by
-  intro i j l hi hij hjl hl
-  exact hv.ccw i j l hij hjl (by omega)
 
 /-! ### B.8 The three statements of `lean/E-101/GeoInterface.lean` (E-101, 29 Nov 2026, 11:07 UTC)
 
@@ -7350,25 +6711,6 @@ theorem far_vertices_thm (N : ℕ) (v : ℕ → Pt) (hv : CcwPolygon (2 * N) v) 
 
 /-! ## 8. Statement `M` from the two other parts -/
 
-/-- Statement `M` of E-101 (`E101.M`, PART 5) from Lemma 7 (`no_triple`) and Lemma 6
-(`cap_run`): the third hypothesis `far_vertices` of `E101.M_of_three_parts` is
-`far_vertices_thm`. The two hypotheses are not proved in this part (Lemma 7: PART 6 with PART 7;
-Lemma 6: PART 9 with PART 7); their texts are those of `E101.M_of_three_parts`. -/
-theorem M_of_no_triple_and_cap_run
-    (no_triple : ∀ (N : ℕ) (v : ℕ → Pt), CcwPolygon (2 * N) v → 4 ≤ N → ∀ S : Finset ℝ,
-      (∀ i j, i < j → j < i + 2 * N → dist (v i) (v j) ∈ S) → S.card ≤ N →
-      (∀ i j, dist (v i) (v j) ≤ dist (v 0) (v (N + 1))) →
-      dist (v 2) (v (N + 1)) < dist (v 0) (v (N + 1)) ∧
-      dist (v 0) (v (N - 1)) < dist (v 0) (v (N + 1)))
-    (cap_run : ∀ (N : ℕ) (v : ℕ → Pt), CcwPolygon (2 * N) v → 4 ≤ N → ∀ S : Finset ℝ,
-      (∀ i j, i < j → j < i + 2 * N → dist (v i) (v j) ∈ S) → S.card ≤ N →
-      (∀ i j, dist (v i) (v j) ≤ dist (v 0) (v (N + 1))) →
-      dist (v 2) (v (N + 1)) < dist (v 0) (v (N + 1)) →
-      dist (v 0) (v (N - 1)) < dist (v 0) (v (N + 1)) →
-      (∀ i, i ≤ N → dist (v i) (v (i + 1)) = dist (v 0) (v 1)) ∧
-      (∀ i, i + 1 ≤ N → dist (v i) (v (i + 2)) = dist (v 0) (v 2))) : M :=
-  M_of_three_parts no_triple cap_run far_vertices_thm
-
 end E133
 
 /-!
@@ -7475,16 +6817,6 @@ theorem cap_run_of_runLemma (hR : RunLemma) (N : ℕ) (v : ℕ → Pt) (hv : Ccw
 
 /-! ## 10. Statement M and the second half of the even case, from the run lemma -/
 
-/-- Lemma 6 and Lemma 8 give statement M from Lemma 7 and the run lemma, which are hypotheses
-here. PART 7 proves the run lemma; `E101.no_triple_of_geo` (PART 6) with PART 7 gives Lemma 7. -/
-theorem M_of_no_triple_and_runLemma (hR : E101.RunLemma)
-    (no_triple : ∀ (N : ℕ) (v : ℕ → Pt), CcwPolygon (2 * N) v → 4 ≤ N → ∀ S : Finset ℝ,
-      (∀ i j, i < j → j < i + 2 * N → dist (v i) (v j) ∈ S) → S.card ≤ N →
-      (∀ i j, dist (v i) (v j) ≤ dist (v 0) (v (N + 1))) →
-      dist (v 2) (v (N + 1)) < dist (v 0) (v (N + 1)) ∧
-      dist (v 0) (v (N - 1)) < dist (v 0) (v (N + 1))) : E101.M :=
-  M_of_three_parts no_triple (cap_run_of_runLemma hR) far_vertices_thm
-
 /-- **Statement M from the run lemma.** `E101.M` (PART 5) follows from `E101.RunLemma`
 (Proposition R of section 6 of the written proof; PART 7 proves it). Lemma 7 is
 `E101.no_triple_of_geo` (PART 6) with `E51.geo_ExtendFront` and `E51.geo_ExtendBack` (PART 7),
@@ -7492,23 +6824,6 @@ Lemma 6 is `cap_run_of_runLemma`, Lemma 8 is `far_vertices_thm` (PART 8). -/
 theorem M_of_runLemma (hR : E101.RunLemma) : E101.M :=
   M_of_geo_and_two_parts hR E51.geo_ExtendFront E51.geo_ExtendBack (cap_run_of_runLemma hR)
     far_vertices_thm
-
-/-- **The second half of the even case from the run lemma.** The conclusion is the text of
-`E59.EvenII` (`lean/E-59/H3FromRigidity.lean`), written out as in `E101.evenII_of_M` (PART 5).
-`E101.RunLemma` is a hypothesis here; PART 7 proves it (`E51.geo_RunLemma`). -/
-theorem evenII_of_runLemma (hR : E101.RunLemma) :
-    ∀ C : Finset (EuclideanSpace ℝ (Fin 2)),
-      (∀ c ∈ C, c ∉ convexHull ℝ (↑(C.erase c) : Set (EuclideanSpace ℝ (Fin 2)))) →
-      Even C.card → 8 ≤ C.card →
-      (C.offDiag.image (fun p => dist p.1 p.2)).card = C.card / 2 →
-      (∃ a ∈ C, ∃ b ∈ C, ∃ b' ∈ C, b ≠ b' ∧
-        (∀ x ∈ C, ∀ y ∈ C, dist x y ≤ dist a b) ∧
-        (∀ x ∈ C, ∀ y ∈ C, dist x y ≤ dist a b')) →
-      ∃ c : EuclideanSpace ℝ (Fin 2), ∃ ρ θ : ℝ, 0 < ρ ∧
-        ∀ p : EuclideanSpace ℝ (Fin 2), p ∈ C ↔ ∃ j, j < C.card ∧
-          p 0 = c 0 + ρ * Real.cos (θ + 2 * Real.pi * j / (C.card + 1 : ℕ)) ∧
-          p 1 = c 1 + ρ * Real.sin (θ + 2 * Real.pi * j / (C.card + 1 : ℕ)) :=
-  evenII_of_M (M_of_runLemma hR)
 
 /-- The same in the vocabulary of PART 2. -/
 theorem doubleDiameterRegular_of_runLemma (hR : E101.RunLemma) : DoubleDiameterRegular :=
@@ -7523,24 +6838,6 @@ theorem rEven_of_runLemma (hR : E101.RunLemma) : REven :=
 /-- **Statement M.** The run lemma is `E51.geo_RunLemma` (PART 7, by E-134). -/
 theorem statement_M : E101.M :=
   M_of_runLemma E51.geo_RunLemma
-
-/-- **The second half of the even case** (Fishburn's Theorem 2, second part): a set `C` of `2 N ≥ 8`
-points in strictly convex position with exactly `N` distances and a point at the largest distance
-from two different points consists of `2 N` of the `2 N + 1` vertices of a regular polygon. The
-text is that of `E59.EvenII` (`lean/E-59/H3FromRigidity.lean`), written out. -/
-theorem evenII :
-    ∀ C : Finset (EuclideanSpace ℝ (Fin 2)),
-      (∀ c ∈ C, c ∉ convexHull ℝ (↑(C.erase c) : Set (EuclideanSpace ℝ (Fin 2)))) →
-      Even C.card → 8 ≤ C.card →
-      (C.offDiag.image (fun p => dist p.1 p.2)).card = C.card / 2 →
-      (∃ a ∈ C, ∃ b ∈ C, ∃ b' ∈ C, b ≠ b' ∧
-        (∀ x ∈ C, ∀ y ∈ C, dist x y ≤ dist a b) ∧
-        (∀ x ∈ C, ∀ y ∈ C, dist x y ≤ dist a b')) →
-      ∃ c : EuclideanSpace ℝ (Fin 2), ∃ ρ θ : ℝ, 0 < ρ ∧
-        ∀ p : EuclideanSpace ℝ (Fin 2), p ∈ C ↔ ∃ j, j < C.card ∧
-          p 0 = c 0 + ρ * Real.cos (θ + 2 * Real.pi * j / (C.card + 1 : ℕ)) ∧
-          p 1 = c 1 + ρ * Real.sin (θ + 2 * Real.pi * j / (C.card + 1 : ℕ)) :=
-  evenII_of_runLemma E51.geo_RunLemma
 
 /-- The same in the vocabulary of PART 2. -/
 theorem doubleDiameterRegular : DoubleDiameterRegular :=

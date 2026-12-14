@@ -1,92 +1,39 @@
 import OMAStatements.S_oeis_a301579
 
-/-!
-Zhi-Wei Sun's counterexample in OEIS A301471 (15 April 2018).
-The first Lean disproof was PR #98008. Its shortening in batch #176309
-certified an inert prime divisor of each remainder. Here a single gcd
-with a fixed integer selects a coprime divisor whose
-Jacobi symbol is negative. The divisor may be composite.
--/
-
-namespace SunNorm
-
-/-- Removing the square of an inert prime from a coprime factor
-preserves its Jacobi symbol and divides both coordinates of the norm. -/
-private theorem obstruction (d c x y : ℕ) (cop : d.Coprime c)
-    (sign : jacobiSym (-2) d = -1) : x ^ 2 + 2 * y ^ 2 ≠ d * c := by
-  induction d using Nat.strong_induction_on generalizing x y with
-  | h d ih =>
-    intro eq
-    have dn : d ≠ 0 := by rintro rfl; simp at sign
-    obtain ⟨p, hp, pd, neg⟩ := jacobiSym.eq_neg_one_at_prime_divisor_of_eq_neg_one sign
-    let : Fact p.Prime := ⟨hp⟩
-    have div : p ∣ x ^ 2 + 2 * y ^ 2 := eq ▸ dvd_mul_of_dvd_left pd c
-    have zero := (ZMod.natCast_eq_zero_iff _ p).mpr div
-    push_cast at zero
-    have hy : (y : ZMod p) = 0 := by
-      by_contra hn
-      apply ZMod.nonsquare_of_jacobiSym_eq_neg_one neg
-      push_cast
-      refine ⟨(x : ZMod p) / y, ?_⟩
-      field_simp [hn]
-      linear_combination -zero
-    have hx : (x : ZMod p) = 0 := by simpa [hy] using zero
-    obtain ⟨u, rfl⟩ := (ZMod.natCast_eq_zero_iff _ p).mp hx
-    obtain ⟨v, rfl⟩ := (ZMod.natCast_eq_zero_iff _ p).mp hy
-    have smallerNorm : p ^ 2 * (u ^ 2 + 2 * v ^ 2) = d * c := by
-      rw [← eq]; ring
-    have squareDiv : p ^ 2 ∣ d :=
-      ((cop.of_dvd_left pd).pow_left 2).dvd_of_dvd_mul_right ⟨_, smallerNorm.symm⟩
-    obtain ⟨b, hb⟩ := squareDiv
-    have bn : b ≠ 0 := by rintro rfl; simp_all
-    have sign' := sign
-    rw [hb, jacobiSym.mul_right' _ (pow_ne_zero _ hp.ne_zero) bn,
-      jacobiSym.pow_right, neg] at sign'
-    have lt : b < d := by
-      have := Nat.mul_lt_mul_of_pos_right (show 1 < p ^ 2 by nlinarith [hp.two_le]) (Nat.pos_of_ne_zero bn)
-      simpa [hb] using this
-    apply ih b lt u v (cop.of_dvd_left (hb ▸ dvd_mul_left _ _)) (by simpa using sign')
-    rw [hb, mul_assoc] at smallerNorm
-    exact Nat.eq_of_mul_eq_mul_left (pow_pos hp.pos _) smallerNorm
-
-private abbrev N : ℕ := 5884015571
-
-/-- The prime exponents in this constant were selected by linear algebra modulo two.
-Only the gcd, its residue modulo eight, and coprimality enter the proof. -/
-private def selector : ℕ :=
-  2322398452990653395417764546908292469280571221410943579917329236713633187853106589901076547280541168134941425599514828421633095833158583357279519180529685247441672635674302370694668841875
-
-private theorem factors : ∀ k : Fin 64,
-    let m := N ^ 2 - 3 * 2 ^ k.val
-    let d := m.gcd selector
-    d.Coprime (m / d) ∧ (d % 8 = 5 ∨ d % 8 = 7) ∧ d * (m / d) = m := by
-  decide +kernel
-
-theorem refute : ¬ (type_of% @OMA.S_oeis_a301579.main) := by
-  intro claim
-  obtain ⟨k, x, y, eq⟩ := claim N (by decide)
-  have pos : 0 ≤ x ^ 2 + 2 * y ^ 2 := by positivity
-  have hk : k < 64 := by
-    by_contra! large
-    have := pow_le_pow_right₀ (by decide : (1 : ℤ) ≤ 2) large
-    norm_num [N] at eq this
+theorem bn {p : ℕ} {m : ℤ} (hp : p.Prime) (hm : p % 8 = 5 ∨ p % 8 = 7) (h1 : (p : ℤ) ∣ m)
+    (h2 : ¬ (p : ℤ) ^ 2 ∣ m) (x y : ℤ) : m ≠ x ^ 2 + 2 * y ^ 2 := by
+  rintro rfl
+  have := Fact.mk hp
+  have h := (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).2 h1
+  push_cast at h
+  have hy : (y : ZMod p) = 0 := by
+    by_contra hne
+    have := (ZMod.exists_sq_eq_neg_two_iff (p := p) (by omega)).1 ⟨x / y, by field_simp; linear_combination -h⟩
     omega
-  let m := N ^ 2 - 3 * 2 ^ k
-  let d := m.gcd selector
-  obtain ⟨cop, residue, product⟩ := factors ⟨k, hk⟩
-  have mod8 : d % 8 = 5 ∨ d % 8 = 7 := residue
-  have sign : jacobiSym (-2) d = -1 := by
-    have odd : Odd d := Nat.odd_iff.mpr (by omega)
-    rw [jacobiSym.at_neg_two odd, ZMod.χ₈'_nat_eq_if_mod_eight]
-    rcases mod8 with h | h <;> simp [h, Nat.odd_iff.mp odd]
-  apply obstruction d (m/d) x.natAbs y.natAbs cop sign
-  rw [product]
-  have le : 3 * 2 ^ k ≤ N ^ 2 := by exact_mod_cast (show 3 * (2 : ℤ)^k ≤ (N : ℤ)^2 by omega)
-  apply Nat.cast_injective (R := ℤ)
-  simp only [Nat.cast_sub le, Nat.cast_pow, Nat.cast_mul, Nat.cast_ofNat,
-    Int.natCast_natAbs, Nat.cast_add, sq_abs]
-  exact eq.symm
+  obtain ⟨u, hu⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).1 (by simpa [hy] using h : (x : ZMod p) = 0)
+  obtain ⟨v, hv⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).1 hy
+  exact h2 ⟨u ^ 2 + 2 * v ^ 2, by rw [hu, hv]; ring⟩
 
-end SunNorm
+def cs : List ℕ := [5, 13, 23, 37, 47, 53, 61, 71, 109, 181, 277, 311, 373, 389, 701, 797, 853, 1061, 1093, 1117, 1213, 6053, 8293, 15287, 18661, 19853, 23869, 36781, 43319, 51239, 57269, 60029, 91583, 112621, 229309, 233183, 317591, 2649397, 8204087, 169389023, 2828803631]
 
-theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a301579.main) := SunNorm.refute
+theorem p0 : Nat.Prime 2828803631 :=
+  lucas_primality _ 17 (by reduce_mod_char) fun q hq hd => by
+    obtain ⟨r, hr, hqr⟩ := (Prime.dvd_prod_iff (L := [2, 5, 31, 61, 227, 659]) hq.prime).1 hd
+    fin_cases hr <;> rw [(Nat.prime_dvd_prime_iff_eq hq (by norm_num)).1 hqr] <;>
+      reduce_mod_char <;> decide
+
+theorem pr : ∀ p ∈ cs, p.Prime ∧ (p % 8 = 5 ∨ p % 8 = 7) := fun p h => by
+  fin_cases h <;> exact ⟨by first | exact p0 | norm_num, by decide⟩
+
+theorem tb : ∀ k : Fin 64, ∃ p ∈ cs, (p : ℤ) ∣ 5884015571 ^ 2 - 3 * 2 ^ (k : ℕ) ∧
+    ¬ (p : ℤ) ^ 2 ∣ 5884015571 ^ 2 - 3 * 2 ^ (k : ℕ) := by decide +kernel
+
+theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a301579.main) := fun h => by
+  obtain ⟨k, x, y, e⟩ := h 5884015571 (by norm_num)
+  push_cast at e
+  have hk : k < 64 := by
+    by_contra! h'
+    have := pow_le_pow_right₀ (one_le_two (α := ℤ)) h'
+    linarith [sq_nonneg x, sq_nonneg y]
+  obtain ⟨p, hp, h1, h2⟩ := tb ⟨k, hk⟩
+  exact bn (pr p hp).1 (pr p hp).2 h1 h2 x y e

@@ -6,12 +6,10 @@ open Filter Topology MeasureTheory
 theorem OMA.solution : type_of% @OMA.S_mo_164823.main := by
   intro f g M _ hS hM hlim
   have hnorm (n : ℕ) (x : UnitAddCircle) : ‖f n x‖ ≤ M := by
-    have hterms (k : ℤ) : ‖fourierCoeff (f n) k • fourier k x‖ =
-        ‖fourierCoeff (f n) k‖ := by
-      simp [Circle.norm_coe]
     rw [← (has_pointwise_sum_fourier_series_of_summable (Summable.of_norm (hS n)) x).tsum_eq]
-    exact (norm_tsum_le_tsum_norm (by simpa only [hterms] using hS n)).trans
-      (by simpa only [hterms] using hM n)
+    apply (norm_tsum_le_tsum_norm _).trans
+    · simpa [Circle.norm_coe] using hM n
+    · simpa [Circle.norm_coe] using hS n
   have hcoeff (k : ℤ) :
       Tendsto (fun n => fourierCoeff (f n) k) atTop (𝓝 (fourierCoeff g k)) := by
     unfold fourierCoeff

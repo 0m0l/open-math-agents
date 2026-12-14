@@ -1,11 +1,6 @@
 import OMAStatements.S_arxiv_2406_16760
 import Mathlib
 
-open OMA.S_arxiv_2406_16760
-
-namespace OMA.P_arxiv_2406_16760
-end OMA.P_arxiv_2406_16760
-
 theorem OMA.solution : type_of% @OMA.S_arxiv_2406_16760.main := by
   intro V W _ _ _ _ _ _ U hVW hinj
   rw [hVW]

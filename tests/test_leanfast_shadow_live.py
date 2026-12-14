@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """tools/leanfast_shadow_live.py: helpers, and whole runs against a stub leanfast server and a scratch git repo."""
+import time as _time
 import http.server, importlib.util, json, os, pathlib, subprocess, sys, tempfile, threading, urllib.parse
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -29,6 +30,7 @@ print("helpers ok")
 # stub server: rejects files containing "BAD", never answers files containing "SLOW"; mode "busy" = something queued, "full" = 429
 class Stub(http.server.BaseHTTPRequestHandler):
     mode, batches, deleted, sigs, queued, lost_mode, limit, fail_delete = "ok", [], [], set(), 0, "", 120, False
+    caps = 0  # capacity requests seen
     mine = None  # this key's own queued jobs, like the gateway's per-key "queued" (None: field left out)
 
     def log_message(self, *a):
@@ -49,6 +51,7 @@ class Stub(http.server.BaseHTTPRequestHandler):
         self.sig_once()
         u = urllib.parse.urlsplit(self.path)
         if u.path == "/v1/capacity":
+            Stub.caps += 1
             q = 3 if Stub.mode == "busy" else Stub.queued
             cap = {"queued_all": q, "running": 1, "room": 2 if Stub.mode == "room2" else max(0, Stub.limit - q)}
             return self.reply(200, cap if Stub.mine is None else {**cap, "queued": Stub.mine})
@@ -102,6 +105,8 @@ class Stub(http.server.BaseHTTPRequestHandler):
             return self.reply(400, {"error": "path \"" + body["files"][0]["path"] + "\": bad"})
         assert all(f["path"].startswith(("proofs/", "statements/", "reductions/")) for f in body["files"])
         Stub.batches.append(body)
+        if Stub.mode == "badbid":
+            return self.reply(202, {"batch_id": "../../v1/capacity", "jobs": []})
         self.reply(202, {"batch_id": str(len(Stub.batches) - 1), "jobs": []})
 
     def do_DELETE(self):
@@ -150,8 +155,13 @@ def run(mode="ok", **kw):
     return r, json.loads((state / "live/state.json").read_text()), json.loads((state / "live/summary.json").read_text())
 
 
-# 1. first run: no cursor -> starts FIRST_SINCE_H back (both commits are recent: base is the root, so all 3 files are new)
-r, st, sm = run(FIRST_SINCE_H="1000")
+# 1. first run: no cursor -> follows main from its head, nothing sent; START_AT (the root) sends all 3 files
+n0 = len(Stub.batches); r, st, sm = run()
+assert len(Stub.batches) == n0 and st["cursor"] and sm["matrix"] == {} and "following main from" in r.stdout
+(state / "live/state.json").unlink(); (state / "live/summary.json").unlink()
+root_sha = subprocess.run(["git", "-C", str(main), "rev-list", "--max-parents=0", "HEAD"], capture_output=True, text=True).stdout.strip()
+r, st, sm = run(START_AT=root_sha)
+assert "[" in r.stderr and "main head" in r.stderr  # progress lines on stderr
 assert st["cursor"] == subprocess.run(["git", "-C", str(main), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
 assert sm["matrix"] == {"accepted->accepted": 2, "accepted->rejected": 1}, sm
 assert sm["false_rejects"][0]["path"] == "proofs/b.lean" and sm["false_rejects"][0]["log"] == "err"
@@ -178,7 +188,7 @@ print("run 3 ok")
 
 # 4. a file with no answer within the wait budget: batch cancelled, reported pending, back in the backlog
 commit({"proofs/d.lean": "SLOW d", "proofs/e.lean": "ok e"}, "land d e")
-r, st, sm = run(WAIT_S="3")
+r, st, sm = run(WAIT_S="14")
 assert Stub.deleted and [b["key"] for b in st["backlog"]] == ["pos:proofs/d.lean"] and sm["matrix"]["accepted->accepted"] == 4
 assert "accepted->pending" not in sm["matrix"]
 print("run 4 ok")
@@ -219,8 +229,11 @@ assert [b["key"] for b in st["backlog"]] == ["pos:proofs/h.lean"]
 r, st, sm = run()
 assert st["backlog"] == [] and "not on main any more" in r.stdout
 s0 = json.loads((state / "live/state.json").read_text()); s0["cursor"] = "0" * 40; (state / "live/state.json").write_text(json.dumps(s0))
-r, st, sm = run(FIRST_SINCE_H="1000")
-assert "::error" in r.stderr and sm["cursor_resets"][-1]["cursor"] == "0" * 40
+r0 = subprocess.run([sys.executable, "-I", str(ROOT / "tools/leanfast_shadow_live.py")], env=env, capture_output=True, text=True)
+assert r0.returncode != 0 and "start_at" in r0.stderr  # gone, no clean commit to resume from: stop
+head_sha = subprocess.run(["git", "-C", str(main), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+r, st, sm = run(START_AT=head_sha)  # resumed by hand
+assert "::error" in r.stderr and sm["cursor_resets"][-1]["cursor"] == "0" * 40 and st["cursor"] == head_sha
 print("run 9 ok")
 
 # 10. a 401 (not a file problem) stops the run and keeps the files; a non-UTF-8 file name is recorded, not a crash
@@ -267,7 +280,7 @@ print("run 11b/c/d ok")
 # 11e. a cancel that fails is kept in the state and done by the next run
 commit({"proofs/q.lean": "SLOW q"}, "land q")
 Stub.fail_delete = True
-r, st, sm = run(WAIT_S="3", RUN_ID="15")
+r, st, sm = run(WAIT_S="14", RUN_ID="15")
 assert len(st["orphans"]) == 1 and "kept to retry" in r.stdout
 Stub.fail_delete = False; nd = len(Stub.deleted)
 r, st, sm = run("busy", RUN_ID="16")
@@ -299,6 +312,239 @@ commit({"proofs/skip_checks_x.lean": "ok"}, "land sc")
 r, st, sm = run(RUN_ID="23")
 assert st["backlog"] == [] and sm["skipped"][-1]["path"] == "proofs/skip_checks_x.lean" and not (out / "FATAL").exists()
 print("run 12b ok")
+
+# 12c. an unusable batch id in the server's answer is never put in a request path; the files are kept
+commit({"proofs/bb.lean": "ok bb"}, "land bb")
+nd = len(Stub.deleted)
+r, st, sm = run("badbid", RUN_ID="24")
+assert [b["key"] for b in st["backlog"]] == ["pos:proofs/bb.lean"] and "unusable batch" in r.stdout and len(Stub.deleted) == nd, (st["backlog"], r.stdout[-800:])
+r, st, sm = run(RUN_ID="25")
+assert st["backlog"] == []
+assert live.bid_ok("b_12ab") and not live.bid_ok("..") and not live.bid_ok("a/b") and not live.bid_ok(".x") and not live.bid_ok(5)
+assert "::" not in live.flat("a\n::error::x :::y") and "\n" not in live.flat("a\nb") and live.esc("50%\nx") == "50%25%0Ax"
+print("run 12c ok")
+
+# 12d. no time to read a chunk (WAIT_S inside the git stop reserve): the run ends at once, no capacity storm
+commit({"proofs/dd.lean": "ok dd"}, "land dd")
+c0 = Stub.caps
+r, st, sm = run(RUN_ID="26", WAIT_S="11")
+assert [b["key"] for b in st["backlog"]] == ["pos:proofs/dd.lean"] and Stub.caps - c0 <= 1, Stub.caps - c0
+r, st, sm = run(RUN_ID="27")
+assert st["backlog"] == []
+print("run 12d ok")
+
+# 12e. a batch carries at most BATCH_BYTES of source: 5 files of 1.9 MB go in two batches
+commit({f"proofs/big{i}.lean": "ok " + "x" * 1_900_000 for i in range(5)}, "land big")
+n = len(Stub.batches); r, st, sm = run(RUN_ID="28")
+sizes = [sum(len(f["content"]) for f in b["files"]) for b in Stub.batches[n:]]
+assert len(sizes) == 2 and max(sizes) <= live.BATCH_BYTES and st["backlog"] == [], sizes
+print("run 12e ok")
+
+# 14. main fetched from a URL (treeless, depth 1: no history): the cursor commit fetched alone, blobs prefetched
+g("config", "uploadpack.allowFilter", "true"); g("config", "uploadpack.allowAnySHA1InWant", "false")
+g("config", "uploadpack.allowReachableSHA1InWant", "true")  # like GitHub: only reachable commits are served
+commit({"proofs/u1.lean": "ok u1", "statements/u2.lean": "BAD u2"}, "land u1 u2")
+clone = tmp / "clone"
+import shutil
+
+
+def urlrun(rid, **kw):
+    try:
+        return run(RUN_ID=rid, MAIN_URL=main.as_uri(), MAIN_DIR=str(clone), **kw)
+    finally:
+        shutil.rmtree(clone, ignore_errors=True)
+
+
+def urlfail(rid, **kw):
+    try:
+        return subprocess.run([sys.executable, "-I", str(ROOT / "tools/leanfast_shadow_live.py")],
+                              env={**env, "RUN_ID": rid, "MAIN_URL": main.as_uri(), "MAIN_DIR": str(clone),
+                                   "OUT_DIR": str(tmp / f"out{rid}"), **kw}, capture_output=True, text=True)
+    finally:
+        shutil.rmtree(clone, ignore_errors=True)
+
+
+def head_of():
+    return subprocess.run(["git", "-C", str(main), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+
+
+before = dict(sm["matrix"])
+os.environ.update(MAIN_URL=main.as_uri(), MAIN_DIR=str(clone))
+h = live.fetch_main()
+assert subprocess.run(["git", "-C", str(clone), "rev-parse", "--is-shallow-repository"], capture_output=True, text=True).stdout.strip() == "true"
+# prefetch: the blobs of a chunk are here afterwards without any lazy fetch
+live.prefetch(["proofs/u1.lean", "statements/u2.lean", "proofs"], h)
+for p in ("proofs/u1.lean", "statements/u2.lean"):
+    oid = live.tree_entries(h, [p])[p][1]
+    assert subprocess.run(["git", "-C", str(clone), "cat-file", "-e", oid], env={**os.environ, "GIT_NO_LAZY_FETCH": "1"}).returncode == 0
+assert live.content_of({"path": "proofs"}, h) is None  # a directory is not a file
+try:
+    live.content_of({"path": "proofs/u1.lean"}, h, until=_time.time()); raise AssertionError("read past the deadline")
+except live.OutOfTime:
+    pass
+del os.environ["MAIN_URL"]; shutil.rmtree(clone)
+r, st, sm = urlrun("30")
+assert st["backlog"] == [] and sm["matrix"].get("accepted->rejected", 0) == before.get("accepted->rejected", 0) + 1, r.stderr
+n = len(Stub.batches); r, st, sm = urlrun("31")  # nothing new over the URL: base == head, nothing sent
+assert len(Stub.batches) == n and st["backlog"] == []
+# a cursor the server does not have: stop, nothing published, cursor kept; START_AT resumes (a tree sha is refused)
+s0 = json.loads((state / "live/state.json").read_text()); good = s0["cursor"]; s0["cursor"] = "1" * 40
+(state / "live/state.json").write_text(json.dumps(s0)); before_state = (state / "live/state.json").read_text()
+r0 = urlfail("32")
+assert r0.returncode != 0 and "start_at" in r0.stderr and not (tmp / "out32/live").exists(), r0.stderr
+assert (state / "live/state.json").read_text() == before_state
+tree = subprocess.run(["git", "-C", str(main), "rev-parse", "HEAD^{tree}"], capture_output=True, text=True).stdout.strip()
+r0 = urlfail("33", START_AT=tree)
+assert r0.returncode != 0 and "START_AT" in r0.stderr, r0.stderr
+r, st, sm = urlrun("34", START_AT=good)
+assert "::error" in r.stderr and sm["cursor_resets"][-1]["cursor"] == "1" * 40 and sm["cursor_resets"][-1]["base"] == good
+# force push: the rewritten cursor is gone from the server -> stop until start_at is given, then resume from it
+keep_sha = head_of()
+commit({"proofs/w3.lean": "ok w3"}, "land w3 (to be rewritten)")
+r, st, sm = urlrun("36")
+g("reset", "-q", "--hard", keep_sha); commit({"proofs/w4.lean": "ok w4"}, "land w4 after a force push")
+g("reflog", "expire", "--expire=now", "--all"); g("gc", "-q", "--prune=now")  # the server drops the rewritten commit
+before_state = (state / "live/state.json").read_text()
+r0 = urlfail("37")
+assert r0.returncode != 0 and "not on the server any more" in r0.stderr and "start_at" in r0.stderr, r0.stderr
+assert (state / "live/state.json").read_text() == before_state
+n = len(Stub.batches)
+r, st, sm = urlrun("38", START_AT=keep_sha)
+assert [f["path"] for b in Stub.batches[n:] for f in b["files"]] == ["proofs/w4.lean"] and sm["cursor_resets"][-1]["base"] == keep_sha
+# a symlink named .lean is not sent (its target path would be sent as Lean source); replaced by a file later, it is
+os.symlink("a.lean", main / "proofs/link.lean"); commit({}, "symlink")
+n = len(Stub.batches)
+r, st, sm = urlrun("39")
+assert len(Stub.batches) == n and "proofs/link.lean: not on main any more" in r.stdout and st["backlog"] == []
+(main / "proofs/link.lean").unlink(); commit({"proofs/link.lean": "ok now a file"}, "symlink -> file")
+r, st, sm = urlrun("40")
+assert [f["path"] for b in Stub.batches[n:] for f in b["files"]] == ["proofs/link.lean"]
+print("run 14 ok")
+
+# 14b. a cursor that cannot be fetched NOW (network) stops the run: nothing published, cursor kept
+os.environ["MAIN_URL"] = "https://example.invalid/x"
+real = live.fetch, live.have_commit
+live.fetch, live.have_commit = (lambda *a, **k: "failed"), (lambda c: False)
+real_nap = live.nap; live.nap = lambda s: None
+try:
+    live.find_base({"cursor": "2" * 40}, "3" * 40, []); raise AssertionError("no stop")
+except SystemExit as e:
+    assert "nothing published" in str(e)
+assert live.get_commit("--upload-pack=x") == "missing" and live.get_commit(5) == "missing"
+live.fetch, live.have_commit, live.nap = real[0], real[1], real_nap
+del os.environ["MAIN_URL"]
+# START_AT: refused unless a full sha of a commit; ignored when a cursor exists
+for bad in ("--upload-pack=touch /tmp/x", "abc", "0" * 40, "0" * 39 + "\n::error::injected", "::error::injected"):
+    r0 = subprocess.run([sys.executable, "-I", str(ROOT / "tools/leanfast_shadow_live.py")], env={**env, "START_AT": bad, "STATE_DIR": str(tmp / "nostate")},
+                        capture_output=True, text=True)
+    assert r0.returncode != 0 and "START_AT" in r0.stderr and "::error::injected" not in r0.stderr, r0.stderr
+r, st, sm = run(RUN_ID="35", START_AT="0" * 40)  # a cursor exists: START_AT is not used
+print("run 14b ok")
+
+# 15. a git command that hangs is killed (with its children) at its timeout
+import time as _t
+os.environ["MAIN_DIR"] = str(main)
+t = _t.time()
+try:
+    live.git_run("-c", "alias.hang=!sh -c 'sleep 60 & sleep 60'", "hang", cap=1); raise AssertionError("no timeout")
+except subprocess.TimeoutExpired:
+    pass
+assert _t.time() - t < 5, _t.time() - t
+live.RUN_END[0] = _t.time() - 1  # the run's end has come: no git command starts
+try:
+    live.git_run("status"); raise AssertionError("ran past the end")
+except subprocess.TimeoutExpired:
+    pass
+try:
+    live.req("GET", "/v1/capacity"); raise AssertionError("ran past the end")
+except TimeoutError:
+    pass
+live.ORPHANS.clear(); live.RUN_END[0] = float("inf")
+# a TERM-ignoring git child is still stopped (KILL after 2 s)
+t = _t.time()
+try:
+    live.git_run("-c", "alias.stub=!sh -c 'trap \"\" TERM; sleep 60'", "stub", cap=1); raise AssertionError("no timeout")
+except subprocess.TimeoutExpired:
+    pass
+assert _t.time() - t < 10, _t.time() - t
+# a server answer (or an error body) that trickles in is cut at the request's wall-clock limit
+import socket
+
+
+def trickle(status, close=False, closed=None):
+    """A server that answers a byte every 0.25 s; `closed` gets the time it saw the client go away."""
+    closed = [] if closed is None else closed
+    ls = socket.socket(); ls.bind(("127.0.0.1", 0)); ls.listen(1)
+
+    def serve():
+        c, _ = ls.accept(); c.recv(65536)
+        conn_hdr = "Connection: close\r\n" if close else ""
+        c.sendall(f"HTTP/1.1 {status} X\r\nContent-Type: application/json\r\n{conn_hdr}Content-Length: 100000\r\n\r\n".encode())
+        for _i in range(80):
+            try:
+                c.sendall(b" "); _t.sleep(0.25)
+            except OSError:
+                break
+        closed.append(_t.time()); c.close()
+    threading.Thread(target=serve, daemon=True).start()
+    return f"http://127.0.0.1:{ls.getsockname()[1]}"
+
+
+for status in (200, 500):
+    os.environ.update(LEANFAST_URL=trickle(status), LEANFAST_KEY_ID="k", LEANFAST_SECRET="00" * 32)
+    t = _t.time()
+    try:
+        live.req("GET", "/v1/capacity", timeout=3); raise AssertionError("no limit")
+    except TimeoutError:
+        pass
+    assert _t.time() - t < 5, (status, _t.time() - t)
+# ... and the request itself stops (its process is killed: the server sees the connection go), also when cut by
+# `until` and with "Connection: close"; never past `until`
+for close in (False, True):
+    CLOSED = []; os.environ["LEANFAST_URL"] = trickle(200, close, CLOSED)
+    t = _t.time(); end = t + 3
+    try:
+        live.req("GET", "/v1/capacity", timeout=30, until=end); raise AssertionError("no limit")
+    except TimeoutError:
+        pass
+    assert _t.time() <= end + 0.2, _t.time() - end
+    _t.sleep(1.5)
+    assert CLOSED and CLOSED[0] <= end + 1.5, (CLOSED, end)
+for until in (_t.time() - 1, _t.time() + 1):  # out of time (or under 3 s left): kept as they are, no try counted
+    live.ORPHANS.clear()
+    live.retry_orphans([{"batch_id": "b1", "tries": 3}], [], until)
+    assert live.ORPHANS == [{"batch_id": "b1", "tries": 3}], live.ORPHANS
+try:
+    live.req("GET", "/v1/capacity", until=_t.time() + 1.2); raise AssertionError("started with no time left")
+except TimeoutError:
+    pass
+# building a request that eats the time left: no child is started, nothing is sent
+CLOSED = []; os.environ["LEANFAST_URL"] = trickle(200, False, CLOSED)
+real_dumps = live.json.dumps
+
+
+class SlowJson:
+    def __getattr__(self, k):
+        return getattr(json, k)
+
+    @staticmethod
+    def dumps(*a, **k):
+        _t.sleep(2); return real_dumps(*a, **k)
+
+
+live.json = SlowJson()
+t = _t.time()
+try:
+    live.req("POST", "/v1/batches", {"files": []}, timeout=30, until=_t.time() + 3); raise AssertionError("sent late")
+except TimeoutError:
+    pass
+live.json = json
+assert _t.time() - t < 3.2 and not CLOSED  # the trickle server was never contacted (it would log a close)
+# an answer over ANSWER_MAX is refused by the child (the parent never parses it); an interruption is re-raised
+assert live.ANSWER_MAX == 8 << 20
+# a batch is cut at BATCH_BYTES of source
+assert live.BATCH_BYTES <= 16 << 20
+print("run 15 ok")
 
 # 13. a broken state file stops the run instead of starting over
 (state / "live/state.json").write_text("{broken")

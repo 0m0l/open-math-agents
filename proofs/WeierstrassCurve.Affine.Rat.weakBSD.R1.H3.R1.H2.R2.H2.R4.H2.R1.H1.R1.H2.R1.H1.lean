@@ -1,314 +1,236 @@
 import OMAReductions.R_WeierstrassCurve_Affine_Rat_weakBSD_R1_H3_R1_H2_R2_H2_R4_H2_R1_H1_R1_H2_R1
+
 import Mathlib
 
-/-!
-# Proof of `WeierstrassCurve.Affine.Rat.weakBSD.R1.H3.R1.H2.R2.H2.R4.H2.R1.H1.R1.H2.R1.H1`
 
-For coprime natural numbers `a, b`, multiplication defines a 4-to-1 map from pairs of Gaussian
-integers of norms `a` and `b` to Gaussian integers of norm `a * b`. For `a, b > 0`, any `z`
-with `z.norm = a * b` has `g = gcd(z, a)` of exact norm `a` (proved via Bézout on `gcd(z, a)`
-and `gcd(z, b)` together with `z * star z = a * b`), yielding a canonical bijection with
-`{z // z.norm = a * b} × GaussianIntˣ ≃ {z // z.norm = a * b} × Fin 4`.
--/
+-- Credit: @tharunekam
 
-private lemma gaussianInt_norm_eq_one_cases (z : GaussianInt) (hz : z.norm = 1) :
-    z = ⟨1, 0⟩ ∨ z = ⟨-1, 0⟩ ∨ z = ⟨0, 1⟩ ∨ z = ⟨0, -1⟩ := by
-  have hnorm : z.re * z.re + z.im * z.im = 1 := by
-    rw [Zsqrtd.norm_def] at hz
-    linarith
-  have hre_le : -1 ≤ z.re ∧ z.re ≤ 1 := ⟨by nlinarith, by nlinarith⟩
-  have him_le : -1 ≤ z.im ∧ z.im ≤ 1 := ⟨by nlinarith, by nlinarith⟩
-  have hre : z.re = -1 ∨ z.re = 0 ∨ z.re = 1 := by omega
-  have him : z.im = -1 ∨ z.im = 0 ∨ z.im = 1 := by omega
-  rcases hre with h1 | h1 | h1 <;> rcases him with h2 | h2 | h2
-  · exfalso; nlinarith
-  · right; left; exact Zsqrtd.ext h1 h2
-  · exfalso; nlinarith
-  · right; right; right; exact Zsqrtd.ext h1 h2
-  · exfalso; nlinarith
-  · right; right; left; exact Zsqrtd.ext h1 h2
-  · exfalso; nlinarith
-  · left; exact Zsqrtd.ext h1 h2
-  · exfalso; nlinarith
+namespace GaussianProduct
 
-private def unitOfFin4 : Fin 4 → GaussianIntˣ
-  | ⟨0, _⟩ => ⟨⟨1, 0⟩, ⟨1, 0⟩, by ext <;> norm_num, by ext <;> norm_num⟩
-  | ⟨1, _⟩ => ⟨⟨-1, 0⟩, ⟨-1, 0⟩, by ext <;> norm_num, by ext <;> norm_num⟩
-  | ⟨2, _⟩ => ⟨⟨0, 1⟩, ⟨0, -1⟩, by ext <;> norm_num, by ext <;> norm_num⟩
-  | ⟨3, _⟩ => ⟨⟨0, -1⟩, ⟨0, 1⟩, by ext <;> norm_num, by ext <;> norm_num⟩
+private theorem coprime_factor (r a b : Nat) (hr : r ∣ a) (hab : a.Coprime b) : r.Coprime b := by
+  have d : r.gcd b ∣ a.gcd b := Nat.dvd_gcd (Nat.dvd_trans (Nat.gcd_dvd_left _ _) hr) (Nat.gcd_dvd_right _ _)
+  change a.gcd b=1 at hab
+  rw [hab] at d
+  change r.gcd b=1
+  exact Nat.dvd_one.mp d
 
-private def fin4OfUnit (u : GaussianIntˣ) : Fin 4 :=
-  if u.val.re = 1 then 0
-  else if u.val.re = -1 then 1
-  else if u.val.im = 1 then 2
-  else 3
+theorem norm_split {a b r s : Nat} (ha : 0<a) (hb : 0<b) (hc:a.Coprime b)
+    (hr:r∣a^2) (hs:s∣b^2) (eq:r*s=a*b) : r=a ∧ s=b := by
+  have rb := coprime_factor r (a^2) b hr (hc.pow_left 2)
+  have sa := coprime_factor s (b^2) a hs (hc.symm.pow_left 2)
+  have rd : r∣a := rb.dvd_of_dvd_mul_right ⟨s,eq.symm⟩
+  have sd : s∣b := sa.dvd_of_dvd_mul_left ⟨r,by rw [←eq,Nat.mul_comm]⟩
+  have rle := Nat.le_of_dvd ha rd
+  have sle := Nat.le_of_dvd hb sd
+  have ra : r=a := by
+    by_cases h : r=a
+    · exact h
+    · have rlt : r<a := by omega
+      have h₁ := Nat.mul_le_mul_left r sle
+      have h₂ := Nat.mul_lt_mul_of_pos_right rlt hb
+      omega
+  subst r
+  exact ⟨rfl,Nat.eq_of_mul_eq_mul_left ha eq⟩
 
-private def gaussianIntUnitsEquivFin4 : GaussianIntˣ ≃ Fin 4 where
-  toFun := fin4OfUnit
-  invFun := unitOfFin4
-  left_inv u := by
-    have hnorm : u.val.norm = 1 := (Zsqrtd.norm_eq_one_iff' (by decide) u.val).mpr u.isUnit
-    rcases gaussianInt_norm_eq_one_cases u.val hnorm with h | h | h | h
-    · apply Units.ext; simp [fin4OfUnit, unitOfFin4, h]
-    · apply Units.ext; simp [fin4OfUnit, unitOfFin4, h]
-    · apply Units.ext; simp [fin4OfUnit, unitOfFin4, h]
-    · apply Units.ext; simp [fin4OfUnit, unitOfFin4, h]
-  right_inv i := by
-    fin_cases i <;> rfl
+end GaussianProduct
 
-private lemma gaussianInt_norm_eq_one_equiv_fin4 :
-    Nonempty ({z : GaussianInt // z.norm = (1 : ℤ)} ≃ Fin 4) := by
-  refine ⟨Equiv.trans ?_ gaussianIntUnitsEquivFin4⟩
-  exact
-    { toFun := fun z =>
-        let hu : IsUnit z.1 := (Zsqrtd.norm_eq_one_iff' (by decide) z.1).mp z.2
-        Classical.choose hu
-      invFun := fun u => ⟨u.val, (Zsqrtd.norm_eq_one_iff' (by decide) u.val).mpr u.isUnit⟩
-      left_inv := fun z => by
-        apply Subtype.ext
-        exact Classical.choose_spec ((Zsqrtd.norm_eq_one_iff' (by decide) z.1).mp z.2)
-      right_inv := fun u => by
-        apply Units.ext
-        exact Classical.choose_spec
-          ((Zsqrtd.norm_eq_one_iff' (by decide) u.val).mp
-            ((Zsqrtd.norm_eq_one_iff' (by decide) u.val).mpr u.isUnit)) }
+namespace GaussianProduct
 
-private lemma gaussianInt_gcd_norm_dvd {a b : ℕ} (hab : a.Coprime b)
-    {z : GaussianInt} (hz : z.norm = ((a * b : ℕ) : ℤ)) :
-    (EuclideanDomain.gcd z (a : GaussianInt)).norm ∣ (a : ℤ) := by
-  let g := EuclideanDomain.gcd z (a : GaussianInt)
-  have hgz : g.norm ∣ (a : ℤ) * (b : ℤ) := by
-    obtain ⟨q, hq⟩ := EuclideanDomain.gcd_dvd_left z (a : GaussianInt)
-    refine ⟨q.norm, ?_⟩
-    have h := congrArg Zsqrtd.norm hq
-    rw [hz, Zsqrtd.norm_mul] at h
-    simpa [Nat.cast_mul] using h
-  have hga : g.norm ∣ (a : ℤ) * (a : ℤ) := by
-    obtain ⟨q, hq⟩ := EuclideanDomain.gcd_dvd_right z (a : GaussianInt)
-    refine ⟨q.norm, ?_⟩
-    have h := congrArg Zsqrtd.norm hq
-    rw [Zsqrtd.norm_natCast, Zsqrtd.norm_mul] at h
-    exact h
-  have hbez : (1 : ℤ) = (a : ℤ) * Nat.gcdA a b + (b : ℤ) * Nat.gcdB a b := by
-    have h := Nat.gcd_eq_gcd_ab a b
-    rw [hab.gcd_eq_one] at h
-    simpa using h
-  have ha_eq : (a : ℤ) = (a : ℤ) * (a : ℤ) * Nat.gcdA a b + (a : ℤ) * (b : ℤ) * Nat.gcdB a b := by
-    linear_combination (a : ℤ) * hbez
-  rw [ha_eq]
-  exact dvd_add (dvd_mul_of_dvd_left hga _) (dvd_mul_of_dvd_left hgz _)
+private def unitRoot (i : Fin 4) : GaussianInt :=
+  ![(⟨1, 0⟩ : GaussianInt), ⟨-1, 0⟩, ⟨0, 1⟩, ⟨0, -1⟩] i
 
-private lemma gaussianInt_gcd_norm_eq {a b : ℕ} (hab : a.Coprime b) (ha : a ≠ 0) (hb : b ≠ 0)
-    {z : GaussianInt} (hz : z.norm = ((a * b : ℕ) : ℤ)) :
-    (EuclideanDomain.gcd z (a : GaussianInt)).norm = (a : ℤ) := by
-  let g := EuclideanDomain.gcd z (a : GaussianInt)
-  let g' := EuclideanDomain.gcd z (b : GaussianInt)
-  have hga : g.norm ∣ (a : ℤ) := gaussianInt_gcd_norm_dvd hab hz
-  have hz' : z.norm = ((b * a : ℕ) : ℤ) := by rw [Nat.mul_comm]; exact hz
-  have hgb : g'.norm ∣ (b : ℤ) := gaussianInt_gcd_norm_dvd hab.symm hz'
-  have hz_dvd_gg : z ∣ g * g' := by
-    have hg_eq : g = z * EuclideanDomain.gcdA z (a : GaussianInt) +
-        (a : GaussianInt) * EuclideanDomain.gcdB z (a : GaussianInt) :=
-      EuclideanDomain.gcd_eq_gcd_ab z (a : GaussianInt)
-    have hg'_eq : g' = z * EuclideanDomain.gcdA z (b : GaussianInt) +
-        (b : GaussianInt) * EuclideanDomain.gcdB z (b : GaussianInt) :=
-      EuclideanDomain.gcd_eq_gcd_ab z (b : GaussianInt)
-    have hab_eq : (a : GaussianInt) * (b : GaussianInt) = z * star z := by
-      have h1 : (z.norm : GaussianInt) = z * star z := Zsqrtd.norm_eq_mul_conj z
-      rw [hz] at h1
-      simpa [Nat.cast_mul] using h1
-    set u1 := EuclideanDomain.gcdA z (a : GaussianInt)
-    set v1 := EuclideanDomain.gcdB z (a : GaussianInt)
-    set u2 := EuclideanDomain.gcdA z (b : GaussianInt)
-    set v2 := EuclideanDomain.gcdB z (b : GaussianInt)
-    refine ⟨u1 * z * u2 + u1 * (b : GaussianInt) * v2 +
-        (a : GaussianInt) * v1 * u2 + v1 * v2 * star z, ?_⟩
-    calc g * g'
-        = (z * u1 + (a : GaussianInt) * v1) * (z * u2 + (b : GaussianInt) * v2) := by
-            rw [hg_eq, hg'_eq]
-      _ = z * (u1 * z * u2 + u1 * (b : GaussianInt) * v2 + (a : GaussianInt) * v1 * u2) +
-            v1 * v2 * ((a : GaussianInt) * (b : GaussianInt)) := by ring
-      _ = z * (u1 * z * u2 + u1 * (b : GaussianInt) * v2 + (a : GaussianInt) * v1 * u2) +
-            v1 * v2 * (z * star z) := by rw [hab_eq]
-      _ = z * (u1 * z * u2 + u1 * (b : GaussianInt) * v2 +
-            (a : GaussianInt) * v1 * u2 + v1 * v2 * star z) := by ring
-  have hab_dvd : (a : ℤ) * (b : ℤ) ∣ g.norm * g'.norm := by
-    obtain ⟨q, hq⟩ := hz_dvd_gg
-    refine ⟨q.norm, ?_⟩
-    have h := congrArg Zsqrtd.norm hq
-    rw [Zsqrtd.norm_mul, Zsqrtd.norm_mul, hz] at h
-    simpa [Nat.cast_mul] using h
-  have ha_pos : (0 : ℤ) < (a : ℤ) := Int.natCast_pos.mpr (Nat.pos_of_ne_zero ha)
-  have hb_pos : (0 : ℤ) < (b : ℤ) := Int.natCast_pos.mpr (Nat.pos_of_ne_zero hb)
-  have hg_nonneg : 0 ≤ g.norm := Zsqrtd.norm_nonneg (by decide) g
-  have hg'_nonneg : 0 ≤ g'.norm := Zsqrtd.norm_nonneg (by decide) g'
-  have hgle : g.norm ≤ (a : ℤ) := Int.le_of_dvd ha_pos hga
-  have hg'le : g'.norm ≤ (b : ℤ) := Int.le_of_dvd hb_pos hgb
-  have hprod_ne : g.norm * g'.norm ≠ 0 := by
-    have hg_ne0 : g.norm ≠ 0 := by
-      intro h0; rw [h0, zero_dvd_iff] at hga; linarith
-    have hg'_ne0 : g'.norm ≠ 0 := by
-      intro h0; rw [h0, zero_dvd_iff] at hgb; linarith
-    exact mul_ne_zero hg_ne0 hg'_ne0
-  have hprod_pos : 0 < g.norm * g'.norm :=
-    lt_of_le_of_ne (mul_nonneg hg_nonneg hg'_nonneg) (Ne.symm hprod_ne)
-  have hprod_ge : (a : ℤ) * (b : ℤ) ≤ g.norm * g'.norm := Int.le_of_dvd hprod_pos hab_dvd
-  have hgb_mul : g.norm * g'.norm ≤ g.norm * (b : ℤ) := mul_le_mul_of_nonneg_left hg'le hg_nonneg
-  nlinarith
+private theorem unitRoot_cover (z : GaussianInt) (hz : z.norm = 1) :
+    ∃ i : Fin 4, unitRoot i = z := by
+  obtain ⟨a,b⟩ := z
+  have h : a ^ 2 + b ^ 2 = 1 := by
+    calc
+      a ^ 2 + b ^ 2 = (⟨a,b⟩ : GaussianInt).norm := by rw [Zsqrtd.norm]; ring
+      _ = 1 := hz
+  have al : -1 ≤ a := by nlinarith [sq_nonneg (a + 1), sq_nonneg b]
+  have au : a ≤ 1 := by nlinarith [sq_nonneg (a - 1), sq_nonneg b]
+  have bl : -1 ≤ b := by nlinarith [sq_nonneg (b + 1), sq_nonneg a]
+  have bu : b ≤ 1 := by nlinarith [sq_nonneg (b - 1), sq_nonneg a]
+  have four : (a = 1 ∧ b = 0) ∨ (a = -1 ∧ b = 0) ∨
+      (a = 0 ∧ b = 1) ∨ (a = 0 ∧ b = -1) := by
+    interval_cases a <;> interval_cases b <;> norm_num at *
+  rcases four with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩
+  · exact ⟨0, rfl⟩
+  · exact ⟨1, rfl⟩
+  · exact ⟨2, rfl⟩
+  · exact ⟨3, rfl⟩
 
-theorem OMA.solution :
-    OMA.R_WeierstrassCurve_Affine_Rat_weakBSD_R1_H3_R1_H2_R2_H2_R4_H2_R1_H1_R1_H2_R1.H1 := by
-  intro a b hab
-  by_cases ha : a = 0
-  · subst ha
-    have hb : b = 1 := by simpa [Nat.Coprime] using hab
-    subst hb
-    obtain ⟨e1⟩ := gaussianInt_norm_eq_one_equiv_fin4
-    refine ⟨{
-      toFun := fun p => (⟨0, by simp [Zsqrtd.norm_zero]⟩, e1 p.2)
-      invFun := fun q => (⟨0, by simp [Zsqrtd.norm_zero]⟩, e1.symm q.2)
-      left_inv := fun p => by
-        apply Prod.ext
-        · apply Subtype.ext
-          exact ((Zsqrtd.norm_eq_zero_iff (by decide) p.1.1).mp (by simpa using p.1.2)).symm
-        · exact e1.symm_apply_apply p.2
-      right_inv := fun q => by
-        apply Prod.ext
-        · apply Subtype.ext
-          exact ((Zsqrtd.norm_eq_zero_iff (by decide) q.1.1).mp (by simpa using q.1.2)).symm
-        · exact e1.apply_symm_apply q.2 }, ?_⟩
+noncomputable def unitEquivFin4 : GaussianIntˣ ≃ Fin 4 := by
+  classical
+  have unit (i : Fin 4) : IsUnit (unitRoot i) := by
+    apply (Zsqrtd.norm_eq_one_iff' (by decide : (-1 : ℤ) ≤ 0) _).mp
+    fin_cases i <;> decide
+  let f (i : Fin 4) : GaussianIntˣ := (unit i).unit
+  have fv (i : Fin 4) : (f i : GaussianInt) = unitRoot i := (unit i).unit_spec
+  have distinct : Function.Injective unitRoot := by
+    intro i j
+    fin_cases i <;> fin_cases j <;> decide
+  refine (Equiv.ofBijective f ⟨?_, ?_⟩).symm
+  · intro i j hij
+    apply distinct
+    exact (fv i).symm.trans ((congrArg (fun u : GaussianIntˣ => u.val) hij).trans (fv j))
+  · intro u
+    have hn := (Zsqrtd.norm_eq_one_iff' (by decide : (-1 : ℤ) ≤ 0) u.val).mpr u.isUnit
+    obtain ⟨i,hi⟩ := unitRoot_cover u.val hn
+    exact ⟨i, Units.ext ((fv i).trans hi)⟩
+
+theorem coprime_of_norms {a b : ℕ} (hab : a.Coprime b) {x y : GaussianInt}
+    (hx : x.norm = (a : ℤ)) (hy : y.norm = (b : ℤ)) : IsCoprime x y := by
+  have hone : Nat.gcd a b = 1 := hab
+  have bez := Nat.gcd_eq_gcd_ab a b
+  rw [hone] at bez
+  have hZ : IsCoprime (a : ℤ) (b : ℤ) := by
+    refine ⟨Nat.gcdA a b, Nat.gcdB a b, ?_⟩
+    simpa [mul_comm] using bez.symm
+  have hG : IsCoprime (a : GaussianInt) (b : GaussianInt) := by
+    simpa using hZ.map (Int.castRingHom GaussianInt)
+  have divides (t : GaussianInt) (n : ℕ) (ht : t.norm = (n : ℤ)) :
+      t ∣ (n : GaussianInt) := by
+    refine ⟨star t, ?_⟩
+    calc
+      (n : GaussianInt) = ((t.norm : ℤ) : GaussianInt) := by rw [ht] <;> simp
+      _ = t * star t := Zsqrtd.norm_eq_mul_conj t
+  exact (hG.of_isCoprime_of_dvd_left (divides x a hx)).of_isCoprime_of_dvd_right (divides y b hy)
+
+theorem unique_unit_twist {a b : ℕ} (hab : a.Coprime b) {x y x' y' : GaussianInt}
+    (hx : x.norm = (a : ℤ)) (hy : y.norm = (b : ℤ))
+    (hx' : x'.norm = (a : ℤ)) (hy' : y'.norm = (b : ℤ))
+    (hn : x ≠ 0) (hp : x * y = x' * y') :
+    ∃! u : GaussianIntˣ, x' = x * (u : GaussianInt) ∧ y = (u : GaussianInt) * y' := by
+  have d : x ∣ x' :=
+    (coprime_of_norms hab hx hy').dvd_of_dvd_mul_right ⟨y, hp.symm⟩
+  have d' : x' ∣ x :=
+    (coprime_of_norms hab hx' hy).dvd_of_dvd_mul_right ⟨y', hp⟩
+  obtain ⟨u,hu⟩ := associated_of_dvd_dvd d d'
+  have hyu : y = (u : GaussianInt) * y' := by
+    apply mul_left_cancel₀ hn
+    simpa only [← hu, mul_assoc] using hp
+  refine ⟨u, ⟨hu.symm, hyu⟩, ?_⟩
+  intro v hv
+  apply Units.ext
+  exact mul_left_cancel₀ hn (hv.1.symm.trans hu.symm)
+
+end GaussianProduct
+
+namespace GaussianProduct
+
+abbrev Fiber (n : ℕ) := {z : GaussianInt // z.norm = (n : ℤ)}
+
+private theorem norm_dvd_square {n : ℕ} {z : GaussianInt} (h : z ∣ (n : GaussianInt)) :
+    z.norm.natAbs ∣ n ^ 2 := by
+  obtain ⟨t, ht⟩ := h
+  refine ⟨t.norm.natAbs, ?_⟩
+  simpa [Int.natAbs_mul, pow_two] using congrArg (fun q : GaussianInt => q.norm.natAbs) ht
+
+private theorem factorization {a b : ℕ} (ha : 0 < a) (hb : 0 < b) (hc : a.Coprime b)
+    (w : Fiber (a*b)) : ∃ p : Fiber a × Fiber b, p.1.val * p.2.val = w.val := by
+  have divides : w.val ∣ (a : GaussianInt) * (b : GaussianInt) := by
+    refine ⟨star w.val, ?_⟩
+    calc
+      (a : GaussianInt) * (b : GaussianInt) = ((w.val.norm : ℤ) : GaussianInt) := by
+        rw [w.property]
+        simp
+      _ = w.val * star w.val := Zsqrtd.norm_eq_mul_conj _
+  obtain ⟨u,v,hu,hv,hw⟩ := exists_dvd_and_dvd_of_dvd_mul divides
+  have zz := w.property
+  rw [hw, Zsqrtd.norm_mul] at zz
+  have nn : u.norm.natAbs * v.norm.natAbs = a * b := by
+    simpa [Int.natAbs_mul] using congrArg Int.natAbs zz
+  obtain ⟨nu,nv⟩ := norm_split ha hb hc (norm_dvd_square hu) (norm_dvd_square hv) nn
+  have ua : u.norm = (a : ℤ) := (GaussianInt.abs_natCast_norm u).symm.trans (congrArg (fun n : ℕ => (n : ℤ)) nu)
+  have vb : v.norm = (b : ℤ) := (GaussianInt.abs_natCast_norm v).symm.trans (congrArg (fun n : ℕ => (n : ℤ)) nv)
+  exact ⟨(⟨u,ua⟩, ⟨v,vb⟩), hw.symm⟩
+
+private theorem unit_norm (u : GaussianIntˣ) : (u : GaussianInt).norm = 1 :=
+  (Zsqrtd.norm_eq_one_iff' (by decide : (-1 : ℤ) ≤ 0) _).mpr u.isUnit
+
+private def twist {a b : ℕ} (p : Fiber a × Fiber b) (u : GaussianIntˣ) : Fiber a × Fiber b :=
+  (⟨p.1.val * (u : GaussianInt), by rw [Zsqrtd.norm_mul, p.1.property, unit_norm, mul_one]⟩,
+   ⟨p.2.val * (↑(u⁻¹) : GaussianInt), by rw [Zsqrtd.norm_mul, p.2.property, unit_norm, mul_one]⟩)
+
+private theorem twist_product {a b : ℕ} (p : Fiber a × Fiber b) (u : GaussianIntˣ) :
+    (twist p u).1.val * (twist p u).2.val = p.1.val * p.2.val := by
+  change (p.1.val * u.val) * (p.2.val * (↑(u⁻¹) : GaussianInt)) = _
+  calc
+    _ = (p.1.val * p.2.val) * ((u : GaussianInt) * ↑(u⁻¹)) := by ac_rfl
+    _ = _ := by simp
+
+private theorem positive_equiv {a b : ℕ} (ha : 0 < a) (hb : 0 < b) (hc : a.Coprime b) :
+    ∃ e : (Fiber a × Fiber b) ≃ (Fiber (a*b) × Fin 4),
+      ∀ p, (e p).1.val = p.1.val * p.2.val := by
+  classical
+  choose rep hrep using (factorization ha hb hc)
+  let send (t : Fiber (a*b) × GaussianIntˣ) : Fiber a × Fiber b := twist (rep t.1) t.2
+  have product (t : Fiber (a*b) × GaussianIntˣ) : (send t).1.val * (send t).2.val = t.1.val :=
+    (twist_product (rep t.1) t.2).trans (hrep t.1)
+  have nz (p : Fiber a) : p.val ≠ 0 := by
+    intro h
+    have hp := p.property
+    rw [h, Zsqrtd.norm_zero] at hp
+    omega
+  have inj : Function.Injective send := by
+    rintro ⟨z,u⟩ ⟨w,v⟩ h
+    have zw : z=w := by
+      apply Subtype.ext
+      exact (product (z,u)).symm.trans ((congrArg (fun p : Fiber a × Fiber b => p.1.val * p.2.val) h).trans (product (w,v)))
+    subst w
+    refine congrArg (fun k : GaussianIntˣ => (z, k)) ?_
+    apply Units.ext
+    apply mul_left_cancel₀ (nz (rep z).1)
+    exact congrArg (fun p : Fiber a × Fiber b => p.1.val) h
+  have surj : Function.Surjective send := by
     intro p
-    have hp1 : p.1.1 = 0 := (Zsqrtd.norm_eq_zero_iff (by decide) p.1.1).mp (by simpa using p.1.2)
-    simp [hp1]
-  · by_cases hb : b = 0
-    · subst hb
-      have ha1 : a = 1 := by simpa [Nat.Coprime] using hab
-      subst ha1
-      obtain ⟨e1⟩ := gaussianInt_norm_eq_one_equiv_fin4
-      refine ⟨{
-        toFun := fun p => (⟨0, by simp [Zsqrtd.norm_zero]⟩, e1 p.1)
-        invFun := fun q => (e1.symm q.2, ⟨0, by simp [Zsqrtd.norm_zero]⟩)
-        left_inv := fun p => by
-          apply Prod.ext
-          · exact e1.symm_apply_apply p.1
-          · apply Subtype.ext
-            exact ((Zsqrtd.norm_eq_zero_iff (by decide) p.2.1).mp (by simpa using p.2.2)).symm
-        right_inv := fun q => by
-          apply Prod.ext
-          · apply Subtype.ext
-            exact ((Zsqrtd.norm_eq_zero_iff (by decide) q.1.1).mp (by simpa using q.1.2)).symm
-          · exact e1.apply_symm_apply q.2 }, ?_⟩
+    let z : Fiber (a*b) := ⟨p.1.val * p.2.val, by simp [p.1.property, p.2.property]⟩
+    obtain ⟨u,hu,_⟩ := unique_unit_twist hc (rep z).1.property (rep z).2.property
+      p.1.property p.2.property (nz (rep z).1) (hrep z)
+    refine ⟨(z,u), Prod.ext (Subtype.ext hu.1.symm) (Subtype.ext ?_)⟩
+    change (rep z).2.val * (↑(u⁻¹) : GaussianInt) = p.2.val
+    calc
+      _ = ((u : GaussianInt) * p.2.val) * ↑(u⁻¹) := congrArg (fun v : GaussianInt => v * ↑(u⁻¹)) hu.2
+      _ = p.2.val * ((u : GaussianInt) * ↑(u⁻¹)) := by ac_rfl
+      _ = _ := by simp
+  let E := Equiv.ofBijective send ⟨inj, surj⟩
+  refine ⟨E.symm.trans (Equiv.prodCongr (Equiv.refl _) unitEquivFin4), ?_⟩
+  intro p
+  change (E.symm p).1.val = p.1.val * p.2.val
+  have h : send (E.symm p) = p := E.apply_symm_apply p
+  exact (product (E.symm p)).symm.trans (congrArg (fun q : Fiber a × Fiber b => q.1.val * q.2.val) h)
+
+private noncomputable def fiberOne : Fiber 1 ≃ Fin 4 := by
+  classical
+  let f (u : GaussianIntˣ) : Fiber 1 := ⟨u.val, unit_norm u⟩
+  have inj : Function.Injective f := fun u v h => Units.ext (congrArg Subtype.val h)
+  have surj : Function.Surjective f := by
+    intro z
+    obtain ⟨u,hu⟩ := (Zsqrtd.norm_eq_one_iff' (by decide : (-1 : ℤ) ≤ 0) z.val).mp z.property
+    exact ⟨u, Subtype.ext hu⟩
+  exact (Equiv.ofBijective f ⟨inj,surj⟩).symm.trans unitEquivFin4
+
+theorem all_equiv (a b : ℕ) (hc : a.Coprime b) :
+    ∃ e : (Fiber a × Fiber b) ≃ (Fiber (a*b) × Fin 4),
+      ∀ p, (e p).1.val = p.1.val * p.2.val := by
+  rcases Nat.eq_zero_or_pos a with rfl | ha
+  · have hb : b=1 := by simpa using hc
+    subst b
+    refine ⟨Equiv.prodCongr (Equiv.refl _) fiberOne, ?_⟩
+    intro p
+    change p.1.val = p.1.val * p.2.val
+    have hz : p.1.val=0 := GaussianInt.norm_eq_zero.mp p.1.property
+    rw [hz,zero_mul]
+  · rcases Nat.eq_zero_or_pos b with rfl | hb
+    · have h : a=1 := by simpa using hc
+      subst a
+      refine ⟨(Equiv.prodComm _ _).trans (Equiv.prodCongr (Equiv.refl _) fiberOne), ?_⟩
       intro p
-      have hp2 : p.2.1 = 0 :=
-        (Zsqrtd.norm_eq_zero_iff (by decide) p.2.1).mp (by simpa using p.2.2)
-      simp [hp2]
-    · let Va := {z : GaussianInt // z.norm = (a : ℤ)}
-      let Vb := {z : GaussianInt // z.norm = (b : ℤ)}
-      let Vab := {z : GaussianInt // z.norm = ((a * b : ℕ) : ℤ)}
-      let g : Vab → GaussianInt := fun z => EuclideanDomain.gcd z.1 (a : GaussianInt)
-      have hg_norm : ∀ z : Vab, (g z).norm = (a : ℤ) := fun z =>
-        gaussianInt_gcd_norm_eq hab ha hb z.2
-      have hg_ne : ∀ z : Vab, g z ≠ 0 := by
-        intro z h0
-        have hn := hg_norm z
-        rw [h0, Zsqrtd.norm_zero] at hn
-        exact ha (Int.natCast_eq_zero.mp hn.symm)
-      let h : Vab → GaussianInt := fun z =>
-        Classical.choose (EuclideanDomain.gcd_dvd_left z.1 (a : GaussianInt))
-      have hgh : ∀ z : Vab, g z * h z = z.1 := fun z =>
-        (Classical.choose_spec (EuclideanDomain.gcd_dvd_left z.1 (a : GaussianInt))).symm
-      have hh_norm : ∀ z : Vab, (h z).norm = (b : ℤ) := by
-        intro z
-        have hn := congrArg Zsqrtd.norm (hgh z)
-        rw [Zsqrtd.norm_mul, hg_norm z, z.2, Nat.cast_mul] at hn
-        have ha_ne : (a : ℤ) ≠ 0 := Int.natCast_ne_zero.mpr ha
-        exact mul_left_cancel₀ ha_ne hn
-      have hx_unit : ∀ (p : Va × Vb),
-          ∃ u : GaussianIntˣ,
-            u.val * g ⟨p.1.1 * p.2.1, by rw [Zsqrtd.norm_mul, p.1.2, p.2.2, Nat.cast_mul]⟩ =
-              p.1.1 := by
-        intro p
-        let z : Vab := ⟨p.1.1 * p.2.1, by rw [Zsqrtd.norm_mul, p.1.2, p.2.2, Nat.cast_mul]⟩
-        have h1 : p.1.1 ∣ z.1 := ⟨p.2.1, rfl⟩
-        have h2 : p.1.1 ∣ (a : GaussianInt) := by
-          refine ⟨star p.1.1, ?_⟩
-          have hc := Zsqrtd.norm_eq_mul_conj p.1.1
-          rw [p.1.2] at hc
-          simpa using hc
-        have hdvd : p.1.1 ∣ g z := EuclideanDomain.dvd_gcd h1 h2
-        obtain ⟨w, hw⟩ := hdvd
-        have hwn : w.norm = 1 := by
-          have hn := congrArg Zsqrtd.norm hw
-          rw [hg_norm z, Zsqrtd.norm_mul, p.1.2] at hn
-          have ha_ne : (a : ℤ) ≠ 0 := Int.natCast_ne_zero.mpr ha
-          exact mul_left_cancel₀ ha_ne (by simpa using hn.symm)
-        have hwu : IsUnit w := (Zsqrtd.norm_eq_one_iff' (by decide) w).mp hwn
-        obtain ⟨u0, hu0⟩ := hwu
-        refine ⟨u0⁻¹, ?_⟩
-        calc (u0⁻¹).val * g z = (u0⁻¹).val * (p.1.1 * u0.val) := by rw [hw, hu0]
-          _ = p.1.1 * ((u0⁻¹).val * u0.val) := by ring
-          _ = p.1.1 := by simp
-      let eU : Va × Vb ≃ Vab × GaussianIntˣ :=
-        { toFun := fun p =>
-            (⟨p.1.1 * p.2.1, by rw [Zsqrtd.norm_mul, p.1.2, p.2.2, Nat.cast_mul]⟩,
-             Classical.choose (hx_unit p))
-          invFun := fun q =>
-            (⟨q.2.val * g q.1, by
-                rw [Zsqrtd.norm_mul, (Zsqrtd.norm_eq_one_iff' (by decide) q.2.val).mpr q.2.isUnit,
-                  hg_norm q.1, one_mul]⟩,
-             ⟨(q.2⁻¹).val * h q.1, by
-                rw [Zsqrtd.norm_mul,
-                  (Zsqrtd.norm_eq_one_iff' (by decide) (q.2⁻¹).val).mpr (q.2⁻¹).isUnit,
-                  hh_norm q.1, one_mul]⟩)
-          left_inv := fun p => by
-            let z : Vab := ⟨p.1.1 * p.2.1, by rw [Zsqrtd.norm_mul, p.1.2, p.2.2, Nat.cast_mul]⟩
-            let u : GaussianIntˣ := Classical.choose (hx_unit p)
-            have hu : u.val * g z = p.1.1 := Classical.choose_spec (hx_unit p)
-            apply Prod.ext
-            · exact Subtype.ext hu
-            · apply Subtype.ext
-              have hx_ne : p.1.1 ≠ 0 := by
-                intro h0
-                have hn := p.1.2
-                rw [h0, Zsqrtd.norm_zero] at hn
-                exact ha (Int.natCast_eq_zero.mp hn.symm)
-              apply mul_left_cancel₀ hx_ne
-              calc p.1.1 * ((u⁻¹).val * h z)
-                  = (u.val * g z) * ((u⁻¹).val * h z) := by rw [hu]
-                _ = (u.val * (u⁻¹).val) * (g z * h z) := by ring
-                _ = z.1 := by rw [Units.mul_inv, one_mul, hgh z]
-                _ = p.1.1 * p.2.1 := rfl
-          right_inv := fun q => by
-            let p : Va × Vb :=
-              (⟨q.2.val * g q.1, by
-                  rw [Zsqrtd.norm_mul,
-                    (Zsqrtd.norm_eq_one_iff' (by decide) q.2.val).mpr q.2.isUnit,
-                    hg_norm q.1, one_mul]⟩,
-               ⟨(q.2⁻¹).val * h q.1, by
-                  rw [Zsqrtd.norm_mul,
-                    (Zsqrtd.norm_eq_one_iff' (by decide) (q.2⁻¹).val).mpr (q.2⁻¹).isUnit,
-                    hh_norm q.1, one_mul]⟩)
-            have hprod : p.1.1 * p.2.1 = q.1.1 := by
-              change (q.2.val * g q.1) * ((q.2⁻¹).val * h q.1) = q.1.1
-              calc (q.2.val * g q.1) * ((q.2⁻¹).val * h q.1)
-                  = (q.2.val * (q.2⁻¹).val) * (g q.1 * h q.1) := by ring
-                _ = q.1.1 := by rw [Units.mul_inv, one_mul, hgh q.1]
-            have hz_eq :
-                (⟨p.1.1 * p.2.1, by rw [Zsqrtd.norm_mul, p.1.2, p.2.2, Nat.cast_mul]⟩ : Vab) =
-                  q.1 := Subtype.ext hprod
-            apply Prod.ext
-            · exact hz_eq
-            · apply Units.ext
-              have hg_eq : g ⟨p.1.1 * p.2.1, by rw [Zsqrtd.norm_mul, p.1.2, p.2.2, Nat.cast_mul]⟩ =
-                  g q.1 := congrArg g hz_eq
-              have hu' : (Classical.choose (hx_unit p)).val * g q.1 = q.2.val * g q.1 := by
-                calc (Classical.choose (hx_unit p)).val * g q.1
-                    = (Classical.choose (hx_unit p)).val *
-                        g ⟨p.1.1 * p.2.1, by rw [Zsqrtd.norm_mul, p.1.2, p.2.2, Nat.cast_mul]⟩ :=
-                          congrArg ((Classical.choose (hx_unit p)).val * ·) hg_eq.symm
-                  _ = p.1.1 := Classical.choose_spec (hx_unit p)
-                  _ = q.2.val * g q.1 := rfl
-              exact mul_right_cancel₀ (hg_ne q.1) hu' }
-      refine ⟨eU.trans (Equiv.prodCongr (Equiv.refl Vab) gaussianIntUnitsEquivFin4), ?_⟩
-      intro p
-      rfl
+      change p.2.val = p.1.val * p.2.val
+      have hz : p.2.val=0 := GaussianInt.norm_eq_zero.mp p.2.property
+      rw [hz,mul_zero]
+    · exact positive_equiv ha hb hc
+
+end GaussianProduct
+
+theorem OMA.solution : OMA.R_WeierstrassCurve_Affine_Rat_weakBSD_R1_H3_R1_H2_R2_H2_R4_H2_R1_H1_R1_H2_R1.H1 := GaussianProduct.all_equiv

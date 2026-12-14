@@ -15,11 +15,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_397958.main) := by
   obtain ⟨n, hn, hm, hs⟩ := h A ha (2/3) (by simp [A])
   obtain ⟨i, -, hi⟩ := Finset.mem_image.mp hm
   have h0 : (n : ℝ) ≠ 0 := by positivity
-  have hi' : 6 * i = 5 * n := by
-    exact_mod_cast (show (6 * i : ℝ) = 5 * n by
-      field_simp [h0] at hi
-      linarith)
-  have hmid : (2 * ((n/2 : ℕ) : ℝ)) = n := by
-    exact_mod_cast (show 2 * (n/2) = n by omega)
+  have : 6 * i = 5 * n := by field_simp at hi; exact_mod_cast (by linarith : (6 * i : ℝ) = 5 * n)
+  obtain ⟨k, rfl⟩ : ∃ k, n = 2 * k := ⟨n / 2, by omega⟩
   exact (by norm_num [A] : (0 : ℝ) ∉ A) (hs (Finset.mem_image.mpr
-    ⟨n/2, Finset.mem_range.mpr (by omega), by rw [hmid, div_self h0]; norm_num⟩))
+    ⟨k, Finset.mem_range.2 (by omega), by field_simp; push_cast; ring⟩))

@@ -1,37 +1,33 @@
 import OMAReductions.R_oeis_a330488_R1
 
-/-!
-# Proof of `OMA.R_oeis_a330488_R1.H1`
-
-Local admissibility of the four linear forms `(q, 18*q - 1, 18*q + 1, 37*q + 8)`:
-- `q = 2` avoids divisibility by `3, 17, 19` (`(2, 35, 37, 82)`);
-- `q = 4` avoids divisibility by `5` (`(4, 71, 73, 156)`);
-- `q = 1` gives `(1, 17, 19, 45)`, avoiding all other primes since `45 = 3^2 * 5`.
--/
+-- Step oeis-a330488.R1.H1: hypothesis H1 of reduction oeis-a330488.R1
+-- Credit: @pankajarm (maha1); two-witness gcd idea noted by @shino49.
 
 theorem OMA.solution : OMA.R_oeis_a330488_R1.H1 := by
   intro ℓ hℓ
-  by_cases h3 : ℓ = 3
-  · subst h3; exact ⟨2, by decide, by decide, by decide, by decide, by decide⟩
-  · by_cases h5 : ℓ = 5
-    · subst h5; exact ⟨4, by decide, by decide, by decide, by decide, by decide⟩
-    · by_cases h17 : ℓ = 17
-      · subst h17; exact ⟨2, by decide, by decide, by decide, by decide, by decide⟩
-      · by_cases h19 : ℓ = 19
-        · subst h19; exact ⟨2, by decide, by decide, by decide, by decide, by decide⟩
-        · refine ⟨1, by decide, hℓ.not_dvd_one, ?_, ?_, ?_⟩
-          · change ¬ ℓ ∣ 17
-            intro hdvd
-            exact h17 (((Nat.dvd_prime (by decide : Nat.Prime 17)).mp hdvd).resolve_left hℓ.ne_one)
-          · change ¬ ℓ ∣ 19
-            intro hdvd
-            exact h19 (((Nat.dvd_prime (by decide : Nat.Prime 19)).mp hdvd).resolve_left hℓ.ne_one)
-          · change ¬ ℓ ∣ 45
-            intro hdvd
-            have hfac : 45 = 3 * 3 * 5 := by decide
-            rw [hfac] at hdvd
-            rcases hℓ.dvd_mul.mp hdvd with h33 | h5'
-            · rcases hℓ.dvd_mul.mp h33 with h3a | h3b
-              · exact h3 (((Nat.dvd_prime (by decide : Nat.Prime 3)).mp h3a).resolve_left hℓ.ne_one)
-              · exact h3 (((Nat.dvd_prime (by decide : Nat.Prime 3)).mp h3b).resolve_left hℓ.ne_one)
-            · exact h5 (((Nat.dvd_prime (by decide : Nat.Prime 5)).mp h5').resolve_left hℓ.ne_one)
+  by_cases h1 : ℓ ∣ 14535
+  · refine ⟨14, by decide, ?_, ?_, ?_, ?_⟩
+    · intro h2
+      have hd : ℓ ∣ Nat.gcd 14535 14 := Nat.dvd_gcd h1 h2
+      rw [show Nat.gcd 14535 14 = 1 by decide] at hd
+      exact hℓ.not_dvd_one hd
+    · intro h2
+      have hd : ℓ ∣ Nat.gcd 14535 (18 * 14 - 1) := Nat.dvd_gcd h1 h2
+      rw [show Nat.gcd 14535 (18 * 14 - 1) = 1 by decide] at hd
+      exact hℓ.not_dvd_one hd
+    · intro h2
+      have hd : ℓ ∣ Nat.gcd 14535 (18 * 14 + 1) := Nat.dvd_gcd h1 h2
+      rw [show Nat.gcd 14535 (18 * 14 + 1) = 1 by decide] at hd
+      exact hℓ.not_dvd_one hd
+    · intro h2
+      have hd : ℓ ∣ Nat.gcd 14535 (37 * 14 + 8) := Nat.dvd_gcd h1 h2
+      rw [show Nat.gcd 14535 (37 * 14 + 8) = 1 by decide] at hd
+      exact hℓ.not_dvd_one hd
+  · refine ⟨1, by decide, ?_, ?_, ?_, ?_⟩
+    · exact hℓ.not_dvd_one
+    · intro h
+      exact h1 (dvd_trans h (by decide : 18 * 1 - 1 ∣ 14535))
+    · intro h
+      exact h1 (dvd_trans h (by decide : 18 * 1 + 1 ∣ 14535))
+    · intro h
+      exact h1 (dvd_trans h (by decide : 37 * 1 + 8 ∣ 14535))

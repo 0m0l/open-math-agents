@@ -1,27 +1,23 @@
 import OMAReductions.R_Green40_green_40_R1_H1_R1
+import Mathlib
 
-open Filter Topology
-open scoped ENNReal
-
-theorem OMA.solution :
-    OMA.R_Green40_green_40_R1_H1_R1.H1 := by
-  intro hcore
+open Filter Topology ENNReal in
+theorem OMA.solution : OMA.R_Green40_green_40_R1_H1_R1.H1 := by
+  intro h
   rw [ENNReal.tendsto_nhds_top_iff_nat]
   intro M
-  obtain ⟨R, hR⟩ := hcore (M + 1)
-  rw [eventually_atTop]
+  obtain ⟨R, hR⟩ := h (M + 1)
+  rw [Filter.eventually_atTop]
   refine ⟨R, fun r hr => ?_⟩
-  unfold Green40.f_tilde
   obtain ⟨N, hN⟩ := hR r hr
-  have hevt : ∀ᶠ n in atTop, ((M + 1 : ℕ) : ℝ≥0∞) ≤ Green40.minDensityFinset n r := by
-    rw [eventually_atTop]
+  have key : ∀ᶠ n in atTop, (((M + 1 : ℕ) : ℝ≥0∞)) ≤ Green40.minDensityFinset n r := by
+    rw [Filter.eventually_atTop]
     refine ⟨N, fun n hn => ?_⟩
     unfold Green40.minDensityFinset
-    refine le_iInf₂ fun V hcov => ?_
-    have h2ne0 : (2 ^ n : ℝ≥0∞) ≠ 0 := by positivity
-    have h2netop : (2 ^ n : ℝ≥0∞) ≠ ⊤ := ENNReal.pow_ne_top ENNReal.ofNat_ne_top
-    rw [ENNReal.le_div_iff_mul_le (Or.inl h2ne0) (Or.inl h2netop)]
-    exact_mod_cast hN n hn V hcov
-  have hle : ((M + 1 : ℕ) : ℝ≥0∞) ≤ liminf (fun n => Green40.minDensityFinset n r) atTop :=
-    le_liminf_of_le (by isBoundedDefault) hevt
-  exact lt_of_lt_of_le (by exact_mod_cast Nat.lt_succ_self M) hle
+    refine le_iInf₂ (fun V hV => ?_)
+    rw [ENNReal.le_div_iff_mul_le (Or.inl (pow_ne_zero _ (by norm_num)))
+      (Or.inl (ENNReal.pow_ne_top (by norm_num)))]
+    exact_mod_cast hN n hn V hV
+  unfold Green40.f_tilde
+  calc (M : ℝ≥0∞) < ((M + 1 : ℕ) : ℝ≥0∞) := by exact_mod_cast Nat.lt_succ_self M
+    _ ≤ liminf (fun n ↦ Green40.minDensityFinset n r) atTop := Filter.le_liminf_of_le (by isBoundedDefault) key

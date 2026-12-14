@@ -1,91 +1,61 @@
 import OMAStatements.S_mo_289930
 import Mathlib
 
-/-! Counterexample: `Ω = Bool` with masses `1/3` (at `true`) and `2/3` (at `false`),
-`X = (3, 1)`, `Y = (2, 4)`. Then `X ≤ Y` stochastically, but on this probability space any
-`X'` with the law of `X` equals `3` at `true` and any `Y'` with the law of `Y` equals `2` there,
-so `Y' ≥ X'` fails on the atom `true`. -/
+/-! Formalization of the two-atom counterexample described in the statement.
+All four subsets have different masses. Consequently a measurable real
+function on this space is uniquely determined by its law. -/
 
-open MeasureTheory in
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_289930.main) := by
-  intro h
+open MeasureTheory Set
+open scoped ENNReal
+
+private noncomputable def coin : Measure Bool :=
+  ENNReal.ofReal (1/3) • Measure.dirac false + ENNReal.ofReal (2/3) • Measure.dirac true
+
+private theorem mass (s : Set Bool) [DecidablePred (· ∈ s)] :
+    coin s = ENNReal.ofReal ((if false ∈ s then 1/3 else 0) + (if true ∈ s then 2/3 else 0)) := by
+  rw [coin, Measure.add_apply, Measure.smul_apply, Measure.smul_apply, Measure.dirac_apply,
+    Measure.dirac_apply]
+  by_cases hf : false ∈ s <;> by_cases ht : true ∈ s <;>
+    norm_num [Set.indicator, hf, ht, smul_eq_mul]
+  rw [← ENNReal.ofReal_add (by norm_num) (by norm_num)]
+  norm_num
+
+private theorem mass_injective {s t : Set Bool} (h : coin s = coin t) : s = t := by
   classical
-  let P : Measure Bool := (1 / 3 : ENNReal) • Measure.dirac true + (2 / 3 : ENNReal) • Measure.dirac false
-  have h13 : (1 / 3 : ENNReal) ≠ 0 := by simp
-  have h23 : (2 / 3 : ENNReal) ≠ 0 := by simp
-  have hne : (1 / 3 : ENNReal) ≠ 2 / 3 := by
-    intro hh
-    have := congrArg ENNReal.toReal hh
-    rw [ENNReal.toReal_div, ENNReal.toReal_div] at this
-    norm_num at this
-  have hle : (1 / 3 : ENNReal) ≤ 2 / 3 := ENNReal.div_le_div_right (by norm_num) 3
-  have h1ne : (1 : ENNReal) ≠ 1 / 3 := by
-    intro hh
-    have := congrArg ENNReal.toReal hh
-    rw [ENNReal.toReal_div] at this
-    norm_num at this
-  have hsum : (1 / 3 : ENNReal) + 2 / 3 = 1 := by
-    rw [ENNReal.div_add_div_same, show (1 : ENNReal) + 2 = 3 by norm_num,
-      ENNReal.div_self (by norm_num) (by norm_num)]
-  have hP : ∀ S : Set Bool, P S = (if true ∈ S then 1 / 3 else 0) + (if false ∈ S then 2 / 3 else 0) := by
-    intro S
-    by_cases ht : true ∈ S <;> by_cases hf : false ∈ S <;>
-      simp [P, Measure.add_apply, Measure.smul_apply, Measure.dirac_apply, ht, hf]
-  have hforce : ∀ S : Set Bool, P S = 1 / 3 → true ∈ S := by
-    intro S hS
-    rw [hP] at hS
-    by_contra ht
-    by_cases hf : false ∈ S
-    · rw [if_neg ht, if_pos hf, zero_add] at hS
-      exact hne hS.symm
-    · rw [if_neg ht, if_neg hf, add_zero] at hS
-      exact h13 hS.symm
-  haveI : IsProbabilityMeasure P := ⟨by
-    rw [hP, if_pos (Set.mem_univ _), if_pos (Set.mem_univ _)]
-    exact hsum⟩
-  let X : Bool → ℝ := fun ω => if ω then 3 else 1
-  let Y : Bool → ℝ := fun ω => if ω then 2 else 4
-  have hdom : ∀ x : ℝ, P {ω | x < X ω} ≤ P {ω | x < Y ω} := by
-    intro x
-    rw [hP, hP]
-    simp only [Set.mem_setOf_eq, X, Y, if_true, Bool.false_eq_true, if_false]
-    split_ifs <;> first
-      | exact le_rfl
-      | (exfalso; linarith)
-      | (simp only [zero_add, add_zero]; exact hle)
-      | (simp only [zero_add, add_zero]; exact le_add_right le_rfl)
-      | (simp only [zero_add, add_zero]; exact le_add_left le_rfl)
-      | (simp only [zero_add, add_zero]; exact zero_le _)
-      | simp
-  obtain ⟨N, hN, X', Y', Z, hX', hY', hZ, hmX, hmY, hcpl⟩ :=
-    h Bool P X Y (measurable_of_countable _) (measurable_of_countable _)
-      (fun ω => by cases ω <;> simp [X]) (fun ω => by cases ω <;> simp [Y]) hdom
-  -- the atom `true` is not null
-  have htN : true ∉ N := by
-    intro ht
-    have := hP N
-    rw [if_pos ht, hN] at this
-    exact h13 (add_eq_zero.mp this.symm).1
-  have hX3 : X' true = 3 := by
-    have h1 : P.map X' {3} = P.map X {3} := by rw [hmX]
-    rw [Measure.map_apply hX' (measurableSet_singleton _),
-      Measure.map_apply (measurable_of_countable X) (measurableSet_singleton _)] at h1
-    have h2 : P (X ⁻¹' {3}) = 1 / 3 := by
-      rw [hP]
-      have : true ∈ X ⁻¹' {3} := by simp [X]
-      have h' : false ∉ X ⁻¹' {3} := by simp [X]
-      rw [if_pos this, if_neg h', add_zero]
-    exact hforce _ (h1.trans h2)
-  have hY2 : Y' true = 2 := by
-    have h1 : P.map Y' {2} = P.map Y {2} := by rw [hmY]
-    rw [Measure.map_apply hY' (measurableSet_singleton _),
-      Measure.map_apply (measurable_of_countable Y) (measurableSet_singleton _)] at h1
-    have h2 : P (Y ⁻¹' {2}) = 1 / 3 := by
-      rw [hP]
-      have : true ∈ Y ⁻¹' {2} := by simp [Y]
-      have h' : false ∉ Y ⁻¹' {2} := by norm_num [Y]
-      rw [if_pos this, if_neg h', add_zero]
-    exact hforce _ (h1.trans h2)
-  obtain ⟨hZ0, hYX⟩ := hcpl true htN
-  rw [hX3, hY2] at hYX
-  linarith
+  rw [mass, mass] at h
+  have eqn := congrArg ENNReal.toReal h
+  by_cases sf : false ∈ s <;> by_cases st : true ∈ s <;>
+    by_cases tf : false ∈ t <;> by_cases tt : true ∈ t <;>
+    norm_num [sf,st,tf,tt,ENNReal.toReal_ofReal] at eqn <;>
+    (ext b; cases b <;> simp_all)
+
+private theorem law_injective (f g : Bool → ℝ) (h : coin.map f = coin.map g) : f = g := by
+  have mf : Measurable f := measurable_of_countable _
+  have mg : Measurable g := measurable_of_countable _
+  funext b
+  have eqn := congrArg (fun m : Measure ℝ => m {f b}) h
+  change coin.map f {f b} = coin.map g {f b} at eqn
+  rw [Measure.map_apply mf (measurableSet_singleton _), Measure.map_apply mg (measurableSet_singleton _)] at eqn
+  have same := mass_injective eqn
+  have mem : b ∈ f ⁻¹' {f b} := rfl
+  exact (same ▸ mem : b ∈ g ⁻¹' {f b}).symm
+
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_289930.main) := by
+  classical
+  intro statement
+  let _ : IsProbabilityMeasure coin := ⟨by rw [mass]; norm_num⟩
+  let X (b : Bool) : ℝ := if b then 1 else 2
+  let Y (b : Bool) : ℝ := if b then 2 else 1
+  have dominates (x : ℝ) : coin {b | x < X b} ≤ coin {b | x < Y b} := by
+    rw [mass,mass]
+    apply ENNReal.ofReal_le_ofReal
+    by_cases h : x < 1 <;> by_cases k : x < 2 <;> norm_num [X,Y,h,k]
+    linarith
+  obtain ⟨N,hN,X',Y',Z,_,_,_,hX,hY,order⟩ := statement Bool coin X Y
+    (measurable_of_countable _) (measurable_of_countable _)
+    (fun b => by cases b <;> norm_num [X]) (fun b => by cases b <;> norm_num [Y]) dominates
+  have empty : N = ∅ := mass_injective (by simpa using hN)
+  have point := order false (by simp [empty])
+  rw [law_injective _ _ hX,law_injective _ _ hY] at point
+  norm_num [X,Y] at point
+  linarith [point.1,point.2]

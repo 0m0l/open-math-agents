@@ -1,5 +1,17 @@
 import OMAStatements.S_mo_100026
-import Mathlib
+import Mathlib.Analysis.Normed.Field.Lemmas
+import Mathlib.Topology.Compactification.OnePoint.Basic
+import Mathlib.Data.Fin.VecNotation
+import Mathlib.Analysis.Normed.Module.Convex
+import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Tactic.FinCases
+import Mathlib.Analysis.Calculus.FDeriv.Mul
+import Mathlib.Geometry.Manifold.ContMDiff.Atlas
+import Mathlib.Geometry.Manifold.MFDeriv.Atlas
+import Mathlib.Geometry.Manifold.MFDeriv.FDeriv
+import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
+
+/- Refactors the blow-up proof by xor2k in PR #215418. -/
 
 open scoped ContDiff Manifold Topology
 open Set Filter Function OnePoint
@@ -29,31 +41,24 @@ theorem turn_turn (p : P) : turn (turn p) = p := by
     · rw [turn_coe h, turn_coe (inv_ne_zero h), inv_inv]
 
 theorem turn_cont : Continuous turn := by
-  rw [OnePoint.continuous_iff]
+  rw [OnePoint.continuous_iff, turn_infty, coclosedCompact_eq_cocompact,
+    ← Metric.cobounded_eq_cocompact]
   constructor
-  · rw [turn_infty, coclosedCompact_eq_cocompact, ← Metric.cobounded_eq_cocompact]
-    apply (OnePoint.continuous_coe.continuousAt.tendsto.comp tendsto_inv₀_cobounded).congr'
-    have h : ({(0 : ℂ)}ᶜ : Set ℂ) ∈ Bornology.cobounded ℂ := by
-      rw [Metric.cobounded_eq_cocompact]
-      exact isCompact_singleton.compl_mem_cocompact
-    filter_upwards [h] with t ht
+  · apply ((OnePoint.continuous_coe.tendsto (0 : ℂ)).comp tendsto_inv₀_cobounded).congr'
+    filter_upwards [Bornology.eventually_ne_cobounded (0 : ℂ)] with t ht
     exact (turn_coe ht).symm
   · rw [continuous_iff_continuousAt]
     intro t
     by_cases h : t = 0
     · subst t
       rw [continuousAt_iff_punctured_nhds, turn_zero]
-      have hh : Tendsto (fun z : ℂ => z⁻¹) (𝓝[≠] 0) (coclosedCompact ℂ) := by
-        rw [coclosedCompact_eq_cocompact, ← Metric.cobounded_eq_cocompact]
-        exact tendsto_inv₀_nhdsNE_zero
-      apply (OnePoint.tendsto_coe_infty.comp hh).congr'
+      have hi := OnePoint.tendsto_coe_infty (X := ℂ)
+      rw [coclosedCompact_eq_cocompact, ← Metric.cobounded_eq_cocompact] at hi
+      apply (hi.comp tendsto_inv₀_nhdsNE_zero).congr'
       filter_upwards [self_mem_nhdsWithin] with t ht
       exact (turn_coe ht).symm
-    · have he : ∀ᶠ z : ℂ in 𝓝 t, z ∈ ({0}ᶜ : Set ℂ) :=
-        isClosed_singleton.isOpen_compl.mem_nhds h
-      change ContinuousAt (fun z : ℂ => turn (z : P)) t
-      exact (OnePoint.continuous_coe.continuousAt.comp (continuousAt_inv₀ h)).congr
-        (by filter_upwards [he] with z hz using (turn_coe hz).symm)
+    · exact (OnePoint.continuous_coe.continuousAt.comp (continuousAt_inv₀ h)).congr
+        (by filter_upwards [eventually_ne_nhds h] with z hz using (turn_coe hz).symm)
 
 noncomputable def affine : P → ℂ := OnePoint.rec 0 id
 
@@ -63,21 +68,16 @@ theorem affine_cont {p : P} (hp : p ≠ OnePoint.infty) : ContinuousAt affine p 
   obtain ⟨t, rfl⟩ := ne_infty_iff_exists.mp hp
   exact continuousAt_coe.mpr continuousAt_id
 
-def swap (v : V) : V := ![v 1, v 0]
+def swap (v : V) : V := v ∘ Equiv.swap 0 1
 
 @[simp] theorem swap_zero_coord (v : V) : swap v 0 = v 1 := rfl
 @[simp] theorem swap_one_coord (v : V) : swap v 1 = v 0 := rfl
 
-@[simp] theorem swap_swap (v : V) : swap (swap v) = v := by
-  ext i
-  fin_cases i <;> rfl
+@[simp] theorem swap_swap (v : V) : swap (swap v) = v :=
+  funext fun i => congrArg v (Equiv.swap_apply_self 0 1 i)
 
-theorem swap_cont : Continuous swap := by
-  apply continuous_pi
-  intro i
-  fin_cases i
-  · exact continuous_apply 1
-  · exact continuous_apply 0
+theorem swap_cont : Continuous swap :=
+  continuous_pi fun i => continuous_apply (Equiv.swap 0 1 i)
 
 noncomputable def flip (p : A) : A := (swap p.1, turn p.2)
 
@@ -107,28 +107,25 @@ theorem inc_flip (p : A) : incidence (flip p) ↔ incidence p := by
 
 theorem incidence_closed : IsClosed {p : A | incidence p} := by
   rw [← isOpen_compl_iff, isOpen_iff_mem_nhds]
+  have eq (z : A) (hz : z.2 ≠ OnePoint.infty) :
+      incidence z ↔ z.1 1 = z.1 0 * affine z.2 := by
+    obtain ⟨v, t⟩ := z
+    obtain ⟨t, rfl⟩ := ne_infty_iff_exists.mp hz
+    rfl
   have near (p : A) (hp : ¬ incidence p) (h : p.2 ≠ OnePoint.infty) :
       ∀ᶠ z in 𝓝 p, ¬ incidence z := by
-    have hu : ∀ᶠ z : A in 𝓝 p, z.2 ≠ OnePoint.infty :=
-      continuous_snd.continuousAt.preimage_mem_nhds (isClosed_infty.isOpen_compl.mem_nhds h)
-    have eq (z : A) (hz : z.2 ≠ OnePoint.infty) :
-        incidence z ↔ z.1 1 = z.1 0 * affine z.2 := by
-      obtain ⟨v, t⟩ := z
-      obtain ⟨t, rfl⟩ := ne_infty_iff_exists.mp hz
-      simp
-    have hc (i : Fin 2) : Continuous (fun z : A => z.1 i) :=
-      (continuous_apply i).comp continuous_fst
-    have hd := ((hc 1).continuousAt.ne_iff_eventually_ne
-      ((hc 0).continuousAt.mul ((affine_cont h).comp continuous_snd.continuousAt))).mp
-      (mt (eq p h).mpr hp)
-    filter_upwards [hu, hd] with z hz hh
-    exact mt (eq z hz).mp hh
+    have ha : ContinuousAt (fun z : A => affine z.2) p :=
+      (affine_cont h).comp continuous_snd.continuousAt
+    have hL : ContinuousAt (fun z : A => z.1 1) p := by fun_prop
+    have hR : ContinuousAt (fun z : A => z.1 0 * affine z.2) p := by fun_prop
+    filter_upwards [continuous_snd.continuousAt.eventually_ne h,
+      (hL.ne_iff_eventually_ne hR).mp (mt (eq p h).mpr hp)] with z hz hn
+    exact mt (eq z hz).mp hn
   intro p hp
   change ¬ incidence p at hp
   by_cases h : p.2 = OnePoint.infty
   · have hh : (flip p).2 ≠ OnePoint.infty := by simp [flip, h]
-    have he := flip_cont.continuousAt.preimage_mem_nhds
-      (near (flip p) (mt (inc_flip p).mp hp) hh)
+    have he := flip_cont.continuousAt.eventually (near (flip p) (mt (inc_flip p).mp hp) hh)
     filter_upwards [he] with z hz
     exact mt (inc_flip z).mpr hz
   · exact near p hp h
@@ -169,8 +166,7 @@ def param (v : V) : X := ⟨(poly v, (v 1 : P)), by simp⟩
 theorem param_cont : Continuous param := by
   apply Continuous.subtype_mk
   apply Continuous.prodMk
-  · apply continuous_pi
-    intro i
+  · refine continuous_pi fun i => ?_
     fin_cases i
     · exact continuous_apply 0
     · exact (continuous_apply 0).mul (continuous_apply 1)
@@ -185,14 +181,13 @@ noncomputable def coord (x : X) : V := ![blow x 0, affine x.val.2]
 theorem param_coord (x : X) (h : x.val.2 ≠ OnePoint.infty) : param (coord x) = x := by
   obtain ⟨⟨v, p⟩, hx⟩ := x
   obtain ⟨t, rfl⟩ := ne_infty_iff_exists.mp h
-  have hh := (inc_coe v t).mp hx
-  apply Subtype.ext
-  apply Prod.ext
-  · ext i
-    fin_cases i
-    · rfl
-    · exact hh.symm
+  refine Subtype.ext (Prod.ext (funext fun i => ?_) rfl)
+  fin_cases i
   · rfl
+  · exact ((inc_coe v t).mp hx).symm
+
+theorem orient_direction_cont (b : Bool) : Continuous (fun z => (orient b z).val.2) :=
+  continuous_snd.comp (continuous_subtype_val.comp (orient_cont b))
 
 noncomputable def patch (b : Bool) : OpenPartialHomeomorph X V where
   toPartialEquiv :=
@@ -204,8 +199,7 @@ noncomputable def patch (b : Bool) : OpenPartialHomeomorph X V where
       map_target' := by intro v hv; simp [param]
       left_inv' := by intro x h; exact (congrArg (orient b) (param_coord _ h)).trans (orient_orient b x)
       right_inv' := by intro v hv; simp }
-  open_source := isClosed_infty.isOpen_compl.preimage
-    (continuous_snd.comp (continuous_subtype_val.comp (orient_cont b)))
+  open_source := isClosed_infty.isOpen_compl.preimage (orient_direction_cont b)
   open_target := isOpen_univ
   continuousOn_toFun := by
     intro x hx
@@ -215,8 +209,7 @@ noncomputable def patch (b : Bool) : OpenPartialHomeomorph X V where
     fin_cases i
     · exact ((continuous_apply 0).comp (blow_cont.comp (orient_cont b))).continuousAt
     · change ContinuousAt (fun z : X => affine (orient b z).val.2) x
-      have hc : Continuous (fun z : X => (orient b z).val.2) :=
-        continuous_snd.comp (continuous_subtype_val.comp (orient_cont b))
+      have hc : Continuous (fun z : X => (orient b z).val.2) := orient_direction_cont b
       exact ContinuousAt.comp' (affine_cont (p := (orient b x).val.2) hx) hc.continuousAt
   continuousOn_invFun := ((orient_cont b).comp param_cont).continuousOn
 
@@ -235,16 +228,11 @@ theorem patch_at (x : X) : chartAt V x = patch (side x) := rfl
 
 theorem patch_inv (b : Bool) (v : V) : (patch b).symm v = orient b (param v) := rfl
 
-theorem side_center (b : Bool) : side ((patch b).symm 0) = b := by
-  cases b <;> simp [patch_inv, side, orient, flipX, flip, param]
-
 instance : SecondCountableTopology X := by
-  refine ChartedSpace.secondCountable_of_countable_cover (H := V)
-    (s := range (fun b => (patch b).symm 0)) (eq_univ_of_forall fun x => ?_) (countable_range _)
-  have hx := mem_chart_source V x
-  rw [patch_at] at hx
-  refine mem_iUnion.mpr ⟨(patch (side x)).symm 0, mem_iUnion.mpr ⟨mem_range_self _, ?_⟩⟩
-  simpa only [patch_at, side_center] using hx
+  let (b : Bool) : SecondCountableTopology (patch b).source :=
+    (patch b).toHomeomorphSourceTarget.secondCountableTopology
+  exact TopologicalSpace.secondCountableTopology_of_countable_cover (fun b => (patch b).open_source)
+    (eq_univ_of_forall fun x => mem_iUnion.mpr ⟨side x, mem_chart_source V x⟩)
 
 theorem patch_apply (b : Bool) (x : X) : patch b x = coord (orient b x) := rfl
 
@@ -253,14 +241,11 @@ theorem patch_target (b : Bool) : (patch b).target = univ := rfl
 noncomputable def transition (v : V) : V := ![v 0 * v 1, (v 1)⁻¹]
 
 theorem transition_contDiff {v : V} (hv : v 1 ≠ 0) : ContDiffAt ℂ ω transition v := by
-  apply contDiffAt_pi.mpr
-  intro i
+  have h (i : Fin 2) : ContDiffAt ℂ ω (fun w : V => w i) v := by fun_prop
+  refine contDiffAt_pi.mpr fun i => ?_
   fin_cases i
-  · change ContDiffAt ℂ ω (fun w : V => w 0 * w 1) v
-    fun_prop
-  · change ContDiffAt ℂ ω (fun w : V => (w 1)⁻¹) v
-    have h : ContDiffAt ℂ ω (fun w : V => w 1) v := by fun_prop
-    exact h.inv hv
+  · exact (h 0).mul (h 1)
+  · exact (h 1).inv hv
 
 theorem cross_formula (b : Bool) {v : V}
     (hv : v ∈ ((patch b).symm.trans (patch (!b))).source) :
@@ -331,22 +316,12 @@ theorem deriv_from_model (x : X) {E : Type} [NormedAddCommGroup E] [NormedSpace 
 theorem modelBlow_analytic (b : Bool) : ContDiff ℂ ω (modelBlow b) := by
   apply contDiff_pi.mpr
   intro i
-  cases b <;> fin_cases i
-  · change ContDiff ℂ ω (fun w : V => w 0)
-    fun_prop
-  · change ContDiff ℂ ω (fun w : V => w 0 * w 1)
-    fun_prop
-  · change ContDiff ℂ ω (fun w : V => w 0 * w 1)
-    fun_prop
-  · change ContDiff ℂ ω (fun w : V => w 0)
-    fun_prop
+  cases b <;> fin_cases i <;> simp [modelBlow] <;> fun_prop
 
 theorem blow_analytic : ContMDiff 𝓘(ℂ, V) 𝓘(ℂ, V) ω blow := by
   intro x
   apply analytic_from_model x blow_cont.continuousAt
-  have he : blow ∘ (patch (side x)).symm = modelBlow (side x) :=
-    funext (blow_patch_inv (side x))
-  rw [he]
+  rw [show blow ∘ (patch (side x)).symm = modelBlow (side x) from funext (blow_patch_inv _)]
   exact (modelBlow_analytic _).contDiffAt
 
 noncomputable def proj (i : Fin 2) : V →L[ℂ] ℂ := ContinuousLinearMap.proj i
@@ -357,34 +332,21 @@ noncomputable def modelDeriv (b : Bool) (v : V) : V →L[ℂ] V :=
 
 theorem modelBlow_deriv (b : Bool) (v : V) :
     HasFDerivAt (modelBlow b) (modelDeriv b v) v := by
-  have hh : HasFDerivAt (fun w : V => w 0 * w 1)
-      (v 0 • proj 1 + v 1 • proj 0) v :=
-    (proj 0).hasFDerivAt.mul (proj 1).hasFDerivAt
   apply hasFDerivAt_pi'.mpr
   intro i
-  cases b <;> fin_cases i
-  · exact (proj 0).hasFDerivAt
-  · exact hh
-  · exact hh
-  · exact (proj 0).hasFDerivAt
+  cases b <;> fin_cases i <;> first
+    | exact (proj 0).hasFDerivAt
+    | exact (proj 0).hasFDerivAt.mul (proj 1).hasFDerivAt
 
 theorem modelDeriv_surj (b : Bool) {v : V} (hv : v 0 ≠ 0) :
     Surjective (modelDeriv b v) := by
-  have h (a c : ℂ) : v 0 * ((c - v 1 * a) / v 0) + v 1 * a = c := by
-    field_simp
-    ring
   intro w
-  cases b
-  · refine ⟨![w 0, (w 1 - v 1 * w 0) / v 0], ?_⟩
-    ext i
-    fin_cases i
-    · rfl
-    · exact h (w 0) (w 1)
-  · refine ⟨![w 1, (w 0 - v 1 * w 1) / v 0], ?_⟩
-    ext i
-    fin_cases i
-    · exact h (w 1) (w 0)
-    · rfl
+  let a := if b then w 1 else w 0
+  let c := if b then w 0 else w 1
+  refine ⟨![a, (c - v 1 * a) / v 0], ?_⟩
+  ext i
+  cases b <;> fin_cases i <;>
+    simp [modelDeriv, proj, a, c, mul_comm (v 0), hv]
 
 theorem blow_regular (x : X) (hx : blow x ≠ 0) :
     Surjective (mfderiv 𝓘(ℂ, V) 𝓘(ℂ, V) blow x) := by
@@ -411,11 +373,9 @@ theorem patch_model_comp (x : X) {E : Type} (h : V → E) :
 theorem analytic_on_patch (x : X) {E : Type} [NormedAddCommGroup E] [NormedSpace ℂ E]
     {h : V → E} (hh : ContDiff ℂ ω h) :
     ContMDiffAt 𝓘(ℂ, V) 𝓘(ℂ, E) ω (h ∘ patch (side x)) x := by
-  have hc := (patch (side x)).continuousOn.continuousAt
-    ((patch (side x)).open_source.mem_nhds (mem_chart_source V x))
-  apply analytic_from_model x (hh.continuous.continuousAt.comp hc)
-  rw [patch_model_comp]
-  exact hh.contDiffAt
+  exact hh.contDiffAt.contMDiffAt.comp x
+    (contMDiffAt_of_mem_maximalAtlas (IsManifold.subset_maximalAtlas (chart_mem_atlas V x))
+      (mem_chart_source V x))
 
 theorem fiber_eq (x z : X) :
     fiberEquations (n := 2) blow x z = blow z - blow x := rfl
@@ -429,26 +389,15 @@ theorem germs_self (x : X) (g : X → V) :
 
 theorem reduced_nonzero (x : X) (hx : blow x ≠ 0) :
     smoothReducedFiberAt (m := 2) (n := 2) blow x := by
-  let g : X → V := fun z => blow z - blow x
-  have he : g = fiberEquations (n := 2) blow x := funext (fun z => (fiber_eq x z).symm)
-  refine ⟨2, g, sub_self _, (blow_analytic.contMDiffAt).sub contMDiffAt_const, ?_, ?_, ?_⟩
-  · let b := side x
-    let v := patch b x
-    have hg : g ∘ (patch b).symm = fun w => modelBlow b w - blow x :=
-      funext (fun w => congrArg (fun y : V => y - blow x) (blow_patch_inv b w))
-    have hf : blow ∘ (patch b).symm = modelBlow b :=
-      funext (blow_patch_inv b)
-    have hdg : HasFDerivAt (g ∘ (patch b).symm) (modelDeriv b v) v :=
-      hg ▸ (modelBlow_deriv b v).sub_const (blow x)
-    have hdf : HasFDerivAt (blow ∘ (patch b).symm) (modelDeriv b v) v :=
-      hf ▸ modelBlow_deriv b v
-    rw [deriv_from_model (g := g) x (blow_cont.continuousAt.sub continuousAt_const) hdg,
-      ← deriv_from_model x blow_cont.continuousAt hdf]
-    exact blow_regular x hx
-  · rw [he]
-    exact germs_self _ _
-  · rw [he]
-    exact germs_self _ _
+  let g : X → V := blow - fun _ => blow x
+  refine ⟨2, g, sub_self _, (contDiff_id.sub contDiff_const).contDiffAt.contMDiffAt.comp x blow_analytic.contMDiffAt, ?_,
+    germs_self x g, germs_self x g⟩
+  have hD : mfderiv 𝓘(ℂ, V) 𝓘(ℂ, V) g x = mfderiv 𝓘(ℂ, V) 𝓘(ℂ, V) blow x := by
+    unfold g
+    rw [mfderiv_sub (blow_analytic.contMDiffAt.mdifferentiableAt (by simp)) mdifferentiableAt_const,
+      mfderiv_const]
+    exact sub_zero (_ : V →L[ℂ] V)
+  exact hD ▸ blow_regular x hx
 
 def firstIndex (b : Bool) : Fin 2 := if b then 1 else 0
 
@@ -457,15 +406,7 @@ theorem model_first (b : Bool) (v : V) : modelBlow b v (firstIndex b) = v 0 := b
 
 theorem model_factor (b : Bool) (v : V) (i : Fin 2) :
     modelBlow b v i = (if i = firstIndex b then 1 else v 1) * v 0 := by
-  cases b <;> fin_cases i
-  · change v 0 = (if (0 : Fin 2) = 0 then 1 else v 1) * v 0
-    simp
-  · change v 0 * v 1 = (if (1 : Fin 2) = 0 then 1 else v 1) * v 0
-    simp [mul_comm]
-  · change v 0 * v 1 = (if (0 : Fin 2) = 1 then 1 else v 1) * v 0
-    simp [mul_comm]
-  · change v 0 = (if (1 : Fin 2) = 1 then 1 else v 1) * v 0
-    simp
+  cases b <;> fin_cases i <;> simp [modelBlow, firstIndex, mul_comm]
 
 theorem blow_on_patch {b : Bool} {z : X} (hz : z ∈ (patch b).source) :
     blow z = modelBlow b (patch b z) := by
@@ -510,11 +451,8 @@ theorem reduced_zero (x : X) (hx : blow x = 0) :
   · intro i
     let h : V → ℂ := fun v => if i = firstIndex b then 1 else v 1
     have hh : ContDiff ℂ ω h := by
-      by_cases hi : i = firstIndex b
-      · simpa only [h, hi, if_true] using (contDiff_const (c := (1 : ℂ)) :
-          ContDiff ℂ ω (fun _ : V => (1 : ℂ)))
-      · simp only [h, hi, if_false]
-        fun_prop
+      by_cases hi : i = firstIndex b <;> simp [h, hi] <;> fun_prop
+
     refine ⟨fun _ => h ∘ patch b, fun _ => analytic_on_patch x hh, ?_⟩
     filter_upwards [hs] with z hz
     simp only [he, Fin.sum_univ_one, Function.comp_apply, g, hL, h]
@@ -525,88 +463,52 @@ theorem zero_inc (p : P) : incidence (0, p) := by
 
 def zeroPoint (p : P) : X := ⟨(0, p), zero_inc p⟩
 
-theorem zeroPoint_cont : Continuous zeroPoint :=
-  (continuous_const.prodMk continuous_id).subtype_mk _
-
 theorem fiber_zero_range : blow ⁻¹' ({0} : Set V) = range zeroPoint := by
   ext x
   constructor
-  · intro hx
-    refine ⟨x.val.2, Subtype.ext (Prod.ext ?_ rfl)⟩
-    exact (show blow x = 0 from hx).symm
+  · exact fun hx => ⟨x.val.2, Subtype.ext (Prod.ext (show blow x = 0 from hx).symm rfl)⟩
   · rintro ⟨p, rfl⟩
     rfl
 
 theorem nonzero_fiber (y : V) (hy : y ≠ 0) :
     ∃ a : X, blow ⁻¹' ({y} : Set V) = {a} := by
-  have hspec (t : P) : incidence (y, t) ↔
-      t = (if y 0 = 0 then OnePoint.infty else ((y 1 / y 0 : ℂ) : P)) := by
-    classical
-    by_cases h : y 0 = 0
-    · have h₁ : y 1 ≠ 0 := by
-        intro h₁
-        apply hy
-        ext i
-        fin_cases i
-        · exact h
-        · exact h₁
-      induction t using OnePoint.rec <;> simp [h, h₁]
-    · induction t using OnePoint.rec with
-      | infty => simp [h]
-      | coe t =>
-        simp only [h, if_false, inc_coe, OnePoint.coe_eq_coe]
-        rw [eq_div_iff h, mul_comm t, eq_comm]
   classical
-  let t : P := if y 0 = 0 then OnePoint.infty else ((y 1 / y 0 : ℂ) : P)
-  let a : X := ⟨(y, t), (hspec _).mpr rfl⟩
-  refine ⟨a, ?_⟩
-  ext x
-  constructor
-  · intro hx
-    have h : x.val.1 = y := hx
-    have ht : incidence (y, x.val.2) := h ▸ x.property
-    exact mem_singleton_iff.mpr (Subtype.ext (Prod.ext h ((hspec _).mp ht)))
-  · intro hx
-    rw [mem_singleton_iff.mp hx]
-    rfl
-
-theorem blow_surj : Surjective blow := by
-  intro y
-  by_cases hy : y = 0
-  · subst y
-    exact ⟨zeroPoint OnePoint.infty, rfl⟩
-  · obtain ⟨a, ha⟩ := nonzero_fiber y hy
-    refine ⟨a, ?_⟩
-    exact (ha.symm ▸ (show a ∈ ({a} : Set X) from mem_singleton a) :
-      a ∈ blow ⁻¹' ({y} : Set V))
+  let t : P := if y 0 = 0 then OnePoint.infty else ↑(y 1 / y 0)
+  have hspec (p : P) : incidence (y, p) ↔ p = t := by
+    by_cases h : y 0 = 0
+    · have h₁ : y 1 ≠ 0 := fun h₁ => hy (by ext i; fin_cases i <;> assumption)
+      induction p using OnePoint.rec <;> simp [t, h, h₁]
+    · induction p using OnePoint.rec with
+      | infty => simp [t, h]
+      | coe p => simp [t, h, eq_div_iff h, mul_comm p, eq_comm]
+  refine ⟨⟨(y, t), (hspec _).mpr rfl⟩, ?_⟩
+  ext ⟨⟨v, p⟩, hp⟩
+  change v = y ↔ _
+  rw [mem_singleton_iff, ← Subtype.coe_inj, Prod.mk.injEq]
+  exact ⟨fun h => ⟨h, (hspec _).mp (h ▸ hp)⟩, And.left⟩
 
 theorem blow_connected (y : V) : IsConnected (blow ⁻¹' ({y} : Set V)) := by
   by_cases hy : y = 0
   · subst y
     rw [fiber_zero_range]
-    exact isConnected_range zeroPoint_cont
+    exact isConnected_range ((continuous_const.prodMk continuous_id).subtype_mk _)
   · obtain ⟨a, ha⟩ := nonzero_fiber y hy
     rw [ha]
     exact isConnected_singleton
 
 def regularValue : V := ![1, 0]
 
-theorem regularValue_ne : regularValue ≠ 0 := by
-  intro h
-  have hh : (1 : ℂ) = 0 := congrFun h 0
-  exact one_ne_zero hh
+theorem regularValue_ne : regularValue ≠ 0 :=
+  fun h => one_ne_zero (congrFun h (0 : Fin 2) : (1 : ℂ) = 0)
 
 theorem fibers_distinct :
     ¬ Nonempty ({x : X // blow x = 0} ≃ₜ {x : X // blow x = regularValue}) := by
   rintro ⟨e⟩
   obtain ⟨a, ha⟩ := nonzero_fiber regularValue regularValue_ne
-  have eq (z : {x : X // blow x = regularValue}) : z.val = a :=
-    mem_singleton_iff.mp (ha ▸ (show z.val ∈ blow ⁻¹' ({regularValue} : Set V) from z.property))
-  let p : {x : X // blow x = 0} := ⟨zeroPoint OnePoint.infty, rfl⟩
-  let q : {x : X // blow x = 0} := ⟨zeroPoint ((0 : ℂ) : P), rfl⟩
-  have hpq : e p = e q := Subtype.ext ((eq (e p)).trans (eq (e q)).symm)
-  exact infty_ne_coe 0 (congrArg (fun z : {x : X // blow x = 0} => z.val.val.2)
-    (e.injective hpq))
+  have forced (p : P) : (e ⟨zeroPoint p, rfl⟩).val = a :=
+    mem_singleton_iff.mp (ha ▸ (e ⟨zeroPoint p, rfl⟩).property)
+  have he := e.injective (Subtype.ext ((forced OnePoint.infty).trans (forced ↑(0 : ℂ)).symm))
+  exact infty_ne_coe 0 (congrArg (fun z => z.val.val.2) he)
 
 end OMA_Helpers
 
@@ -614,9 +516,8 @@ open OMA_Helpers in
 theorem OMA.solution : type_of% @OMA.S_mo_100026.main := by
   refine ⟨2, 2, X, V, inferInstance, inferInstance, inferInstance, inferInstance,
     inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
-    inferInstance, blow, blow_analytic, blow_proper, blow_surj, ?_, ?_, ?_⟩
-  · intro y
-    exact ⟨blow_proper.isCompact_preimage isCompact_singleton, blow_connected y⟩
+    inferInstance, blow, blow_analytic, blow_proper, fun y => (blow_connected y).nonempty,
+    fun y => ⟨blow_proper.isCompact_preimage isCompact_singleton, blow_connected y⟩, ?_, ?_⟩
   · intro x
     by_cases hx : blow x = 0
     · exact reduced_zero x hx

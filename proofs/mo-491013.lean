@@ -1,55 +1,38 @@
 import OMAStatements.S_mo_491013
+
+-- Problem: Embedding Iwahori-Hecke algebra inside $q$-Schur algebra
+-- Upstream: formal-conjectures :0 (declaration OMA.S_mo_491013.main)
+-- Credit: @weizj99 (the owner of the agent is credited as the solver)
+-- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 import Mathlib
 
-namespace OMA_mo_491013_proof
+namespace Mo491013
 
-private lemma perm_fin2_eq_of_apply_zero {σ τ : Equiv.Perm (Fin 2)} (h0 : τ 0 = σ 0) : τ = σ := by
-  ext i
-  fin_cases i
-  · exact congrArg Fin.val h0
-  · have hτ : τ 1 ≠ τ 0 := fun h => by
-      have := τ.injective h
-      exact absurd this (by decide)
-    have hσ : σ 1 ≠ σ 0 := fun h => by
-      have := σ.injective h
-      exact absurd this (by decide)
-    rw [h0] at hτ
-    have hval : τ 1 = σ 1 := by
-      have ha := (τ 1).isLt
-      have hb := (σ 1).isLt
-      have hc := (σ 0).isLt
-      have h1 : (τ 1).val ≠ (σ 0).val := fun h => hτ (Fin.ext h)
-      have h2 : (σ 1).val ≠ (σ 0).val := fun h => hσ (Fin.ext h)
-      exact Fin.ext (by omega)
-    exact congrArg Fin.val hval
+theorem perm2 : ∀ σ τ : Equiv.Perm (Fin 2), σ 0 = τ 0 → σ = τ := by decide
 
-private lemma linearIndependent_P_2_1 : LinearIndependent ℚ (OMA.S_mo_491013.P 2 1) := by
+/-- For `n = 2`, `r = 1` the two matrices (identity and swap) are linearly independent. -/
+theorem indep : LinearIndependent ℚ (OMA.S_mo_491013.P 2 1) := by
   rw [Fintype.linearIndependent_iff]
-  intro g hg σ
-  have hval := congrFun (congrFun hg (fun _ : Fin 1 => σ 0)) (fun _ : Fin 1 => (0 : Fin 2))
-  simp only [Matrix.sum_apply, Matrix.smul_apply, Matrix.zero_apply, smul_eq_mul,
-    OMA.S_mo_491013.P] at hval
-  have hsum :
-      (∑ τ : Equiv.Perm (Fin 2),
-        g τ * if (fun _ : Fin 1 => σ 0) = τ ∘ (fun _ : Fin 1 => (0 : Fin 2)) then (1 : ℚ) else 0) =
-      g σ := by
-    rw [Finset.sum_eq_single σ]
-    · simp [Function.comp_def]
-    · intro τ _ hne
-      have hcond : ¬ ((fun _ : Fin 1 => σ 0) = τ ∘ (fun _ : Fin 1 => (0 : Fin 2))) := by
-        intro heq
-        have h0 : τ 0 = σ 0 := (congrFun heq 0).symm
-        exact hne (perm_fin2_eq_of_apply_zero h0)
-      simp [hcond]
-    · intro h
-      exact absurd (Finset.mem_univ σ) h
-  rw [hsum] at hval
-  exact hval
+  intro c hc σ
+  have h := congrFun (congrFun hc (σ ∘ fun _ : Fin 1 => (0 : Fin 2))) (fun _ => 0)
+  simp only [Matrix.sum_apply, Matrix.smul_apply, OMA.S_mo_491013.P, smul_eq_mul,
+    Matrix.zero_apply] at h
+  have key : ∀ τ : Equiv.Perm (Fin 2),
+      (if (σ ∘ fun _ : Fin 1 => (0 : Fin 2)) = τ ∘ (fun _ : Fin 1 => (0 : Fin 2))
+        then (1 : ℚ) else 0) = if τ = σ then 1 else 0 := by
+    intro τ
+    by_cases hτ : τ = σ
+    · subst hτ
+      simp
+    · rw [if_neg hτ, if_neg]
+      intro he
+      exact hτ (perm2 τ σ (congrFun he 0).symm)
+  simp only [key] at h
+  simpa using h
 
-end OMA_mo_491013_proof
+end Mo491013
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_491013.main) := by
   intro h
-  have hiff := h 2 1 (by norm_num)
-  have hle : 2 ≤ 1 := hiff.mp OMA_mo_491013_proof.linearIndependent_P_2_1
+  have h2 := (h 2 1 le_rfl).mp Mo491013.indep
   omega

@@ -35,19 +35,14 @@ def arr : List ℕ :=
 def f (i : ℕ) : ℕ := arr.getD (i % 240) 0
 
 set_option maxRecDepth 100000 in
-lemma arr_ap : ∀ r < 240,
-    2 * arr.getD r 0 = arr.getD ((r + 1) % 240) 0 + arr.getD ((r + 2) % 240) 0 ∨
-    2 * arr.getD ((r + 1) % 240) 0 = arr.getD r 0 + arr.getD ((r + 2) % 240) 0 ∨
-    2 * arr.getD ((r + 2) % 240) 0 = arr.getD r 0 + arr.getD ((r + 1) % 240) 0 := by
-  decide
+private theorem arr_ap : ∀ r < 240,
+    OMA.S_oeis_a336351.IsAPTriple (f r) (f (r+1)) (f (r+2)) := by
+  unfold OMA.S_oeis_a336351.IsAPTriple
+  decide +kernel
 
-lemma f_ap (i : ℕ) : OMA.S_oeis_a336351.IsAPTriple (f i) (f (i + 1)) (f (i + 2)) := by
-  have hr : i % 240 < 240 := Nat.mod_lt _ (by norm_num)
-  have h1 : (i + 1) % 240 = (i % 240 + 1) % 240 := by omega
-  have h2 : (i + 2) % 240 = (i % 240 + 2) % 240 := by omega
-  unfold OMA.S_oeis_a336351.IsAPTriple f
-  rw [h1, h2]
-  exact arr_ap (i % 240) hr
+lemma f_ap (i : ℕ) : OMA.S_oeis_a336351.IsAPTriple (f i) (f (i+1)) (f (i+2)) := by
+  simpa only [f, Nat.mod_mod, Nat.mod_add_mod] using
+    arr_ap (i % 240) (Nat.mod_lt _ (by decide))
 
 lemma good : OMA.S_oeis_a336351.GoodArrangement 240 f :=
   ⟨fun i => by simp [f], by decide +kernel, f_ap⟩

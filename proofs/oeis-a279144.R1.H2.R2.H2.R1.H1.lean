@@ -1,473 +1,121 @@
 import OMAReductions.R_oeis_a279144_R1_H2_R2_H2_R1
-import Mathlib
 
 /-!
-# Base generation parity evaluation at transverse neighbors of (7, 1) for Rule 137 (t = 12)
+# Rule 137 at generation 12: the transverse neighbours (6, 1), (8, 1), (7, 2) of (7, 1) have even parity at generation 12
 
-Maintains the 25x25 window `[-12, 12] x [-12, 12]` for generations `t = 0..12` via
-kernel-checked grid transitions, paired with the alternating background invariant
-for cells outside `|i| + |j| <= t`.
+Credit: the reduction oeis-a279144.R1.H2.R2.H2.R1 is by @josephabickel; the statement
+oeis-a279144 is by @clementtrecourt.
+
+The automaton state after `t` steps agrees with its background value outside the square
+`[-t, t] × [-t, t]`. We store that square as a list of rows together with the background
+value, define one step of the rule on this window, and prove by induction on `t` that the
+window evaluator agrees with `cell 137` at every site. The kernel then evaluates the window
+at generation 12 (`decide +kernel`).
 -/
+
+namespace OMA.A279144Window
 
 open OMA.S_oeis_a279144
 
-private abbrev T : Bool := true
-private abbrev F : Bool := false
+/-- The local rule of Wolfram code 137 on the von Neumann neighbourhood. -/
+def rule (c n1 n2 n3 n4 : Bool) : Bool :=
+  Nat.testBit 137 (c.toNat + 2 * (n1.toNat + n2.toNat + n3.toNat + n4.toNat))
 
-private def g0 : List (List Bool) :=
-  List.ofFn fun u : Fin 25 => List.ofFn fun v : Fin 25 => decide (u.1 = 12 ∧ v.1 = 12)
+/-- Read a state stored as the square `[-r, r] × [-r, r]` plus a background value `b`. -/
+def get (g : List (List Bool)) (r : ℕ) (b : Bool) (i j : ℤ) : Bool :=
+  if -(r : ℤ) ≤ i ∧ i ≤ r ∧ -(r : ℤ) ≤ j ∧ j ≤ r then
+    (g.getD (i + r).toNat []).getD (j + r).toNat b
+  else b
 
-private def g1 : List (List Bool) :=
-[
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,F,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,F,F,F,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,F,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T]
-]
+/-- One step of the automaton, producing the square of radius `r + 1`. -/
+def step (g : List (List Bool)) (r : ℕ) (b : Bool) : List (List Bool) :=
+  (List.range (2 * r + 3)).map fun (a : ℕ) => (List.range (2 * r + 3)).map fun (c : ℕ) =>
+    rule (get g r b ((a : ℤ) - ((r : ℤ) + 1)) ((c : ℤ) - ((r : ℤ) + 1)))
+      (get g r b ((a : ℤ) - ((r : ℤ) + 1) + 1) ((c : ℤ) - ((r : ℤ) + 1)))
+      (get g r b ((a : ℤ) - ((r : ℤ) + 1) - 1) ((c : ℤ) - ((r : ℤ) + 1)))
+      (get g r b ((a : ℤ) - ((r : ℤ) + 1)) ((c : ℤ) - ((r : ℤ) + 1) + 1))
+      (get g r b ((a : ℤ) - ((r : ℤ) + 1)) ((c : ℤ) - ((r : ℤ) + 1) - 1))
 
-private def g2 : List (List Bool) :=
-[
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,T,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,T,F,T,F,T,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,T,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F]
-]
+/-- The state after `t` steps: the square of radius `t` and the background value. -/
+def state : ℕ → List (List Bool) × Bool
+  | 0 => ([[true]], false)
+  | t + 1 => (step (state t).1 t (state t).2,
+      rule (state t).2 (state t).2 (state t).2 (state t).2 (state t).2)
 
-private def g3 : List (List Bool) :=
-[
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,F,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,F,F,F,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,F,T,F,T,F,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,F,F,F,F,F,F,F,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,F,T,F,T,F,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,F,F,F,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,F,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T]
-]
+theorem getD_map_range {α : Type} (f : ℕ → α) (n k : ℕ) (d : α) (hk : k < n) :
+    ((List.range n).map f).getD k d = f k := by
+  rw [List.getD_eq_getElem _ _ (by simpa using hk)]
+  simp
 
-private def g4 : List (List Bool) :=
-[
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,T,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,T,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,T,F,T,F,T,F,T,F,T,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,T,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,T,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F]
-]
+theorem get_out {g : List (List Bool)} {r : ℕ} {b : Bool} {i j : ℤ}
+    (h : ¬ (-(r : ℤ) ≤ i ∧ i ≤ r ∧ -(r : ℤ) ≤ j ∧ j ≤ r)) : get g r b i j = b := by
+  unfold get
+  rw [if_neg h]
 
-private def g5 : List (List Bool) :=
-[
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,F,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,F,F,F,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,F,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,F,F,F,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,F,T,F,T,F,T,F,T,F,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,F,F,F,F,F,F,F,F,F,F,F,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,F,T,F,T,F,T,F,T,F,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,F,F,F,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,F,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,F,F,F,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,F,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T]
-]
+theorem get_in {g : List (List Bool)} {r : ℕ} {b : Bool} {i j : ℤ}
+    (h : -(r : ℤ) ≤ i ∧ i ≤ r ∧ -(r : ℤ) ≤ j ∧ j ≤ r) :
+    get g r b i j = (g.getD (i + r).toNat []).getD (j + r).toNat b := by
+  unfold get
+  rw [if_pos h]
 
-private def g6 : List (List Bool) :=
-[
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,T,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,T,F,T,F,T,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,T,F,T,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,T,F,F,F,T,F,F,F,T,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,T,F,F,F,F,F,T,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,T,F,T,F,T,F,T,F,T,F,T,F,T,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,T,F,F,F,F,F,T,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,T,F,F,F,T,F,F,F,T,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,T,F,T,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,T,F,T,F,T,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,T,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F]
-]
+theorem getD_getD_step (g : List (List Bool)) (r : ℕ) (b d : Bool) (a c : ℕ)
+    (ha : a < 2 * r + 3) (hc : c < 2 * r + 3) :
+    ((step g r b).getD a []).getD c d =
+      rule (get g r b ((a : ℤ) - ((r : ℤ) + 1)) ((c : ℤ) - ((r : ℤ) + 1)))
+        (get g r b ((a : ℤ) - ((r : ℤ) + 1) + 1) ((c : ℤ) - ((r : ℤ) + 1)))
+        (get g r b ((a : ℤ) - ((r : ℤ) + 1) - 1) ((c : ℤ) - ((r : ℤ) + 1)))
+        (get g r b ((a : ℤ) - ((r : ℤ) + 1)) ((c : ℤ) - ((r : ℤ) + 1) + 1))
+        (get g r b ((a : ℤ) - ((r : ℤ) + 1)) ((c : ℤ) - ((r : ℤ) + 1) - 1)) := by
+  unfold step
+  rw [getD_map_range _ _ _ _ ha, getD_map_range _ _ _ _ hc]
 
-private def g7 : List (List Bool) :=
-[
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,F,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,F,F,F,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,F,T,F,T,F,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,F,F,F,F,F,F,F,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,F,T,F,F,F,F,F,T,F,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,F,F,F,T,F,F,F,T,F,F,F,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,F,T,F,F,F,T,F,T,F,F,F,T,F,T,T,T,T,T,T],
-  [T,T,T,T,T,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,T,T,T,T,T],
-  [T,T,T,T,T,T,F,T,F,F,F,T,F,T,F,F,F,T,F,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,F,F,F,T,F,F,F,T,F,F,F,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,F,T,F,F,F,F,F,T,F,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,F,F,F,F,F,F,F,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,F,T,F,T,F,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,F,F,F,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,F,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T]
-]
+theorem cell_succ (t : ℕ) (i j : ℤ) :
+    cell 137 (t + 1) i j = rule (cell 137 t i j) (cell 137 t (i + 1) j) (cell 137 t (i - 1) j)
+      (cell 137 t i (j + 1)) (cell 137 t i (j - 1)) := rfl
 
-private def g8 : List (List Bool) :=
-[
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,T,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,T,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,T,F,T,F,T,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,T,T,T,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,T,F,F,F,T,F,F,F,T,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,T,F,F,F,F,F,T,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,T,F,T,F,T,T,T,F,T,F,T,T,T,F,T,F,T,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,T,F,F,F,F,F,T,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,T,F,F,F,T,F,F,F,T,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,T,T,T,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,T,F,T,F,T,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,T,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,T,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F]
-]
-
-private def g9 : List (List Bool) :=
-[
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,F,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,F,F,F,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,F,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,F,F,F,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,F,T,F,T,F,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,F,F,F,T,F,F,F,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,F,T,F,T,F,T,F,T,F,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,F,F,F,T,F,T,F,T,F,F,F,T,T,T,T,T,T,T],
-  [T,T,T,T,F,T,F,T,F,T,F,T,F,T,F,T,F,T,F,T,F,T,T,T,T],
-  [T,T,T,F,F,F,F,F,T,F,T,F,F,F,T,F,T,F,F,F,F,F,T,T,T],
-  [T,T,T,T,F,T,F,T,F,T,F,T,F,T,F,T,F,T,F,T,F,T,T,T,T],
-  [T,T,T,T,T,T,T,F,F,F,T,F,T,F,T,F,F,F,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,F,T,F,T,F,T,F,T,F,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,F,F,F,T,F,F,F,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,F,T,F,T,F,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,F,F,F,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,F,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,F,F,F,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,F,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T]
-]
-
-private def g10 : List (List Bool) :=
-[
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,T,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,T,F,T,F,T,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,T,F,T,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,T,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,T,F,F,F,T,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,T,F,F,F,T,F,F,F,F,F,F,F,T,F,F,F,T,F,F,F,F],
-  [F,F,F,F,F,T,F,F,F,F,F,F,F,F,F,F,F,F,F,T,F,F,F,F,F],
-  [F,F,T,F,T,F,T,F,F,F,F,F,T,F,F,F,F,F,T,F,T,F,T,F,F],
-  [F,F,F,F,F,T,F,F,F,F,F,F,F,F,F,F,F,F,F,T,F,F,F,F,F],
-  [F,F,F,F,T,F,F,F,T,F,F,F,F,F,F,F,T,F,F,F,T,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,T,F,F,F,T,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,T,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,T,F,T,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,T,F,T,F,T,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,T,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F]
-]
-
-private def g11 : List (List Bool) :=
-[
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,F,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,F,F,F,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,F,T,F,T,F,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,F,F,F,F,F,F,F,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,F,F,F,F,F,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,F,F,F,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,F,T,F,T,F,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,F,F,F,T,F,F,F,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,F,T,T,T,F,T,F,T,T,T,F,T,F,T,T,T,F,T,T,T,T],
-  [T,T,T,F,F,F,T,F,F,F,T,T,T,T,T,F,F,F,T,F,F,F,T,T,T],
-  [T,T,F,T,F,F,F,T,F,T,T,T,F,T,T,T,F,T,F,F,F,T,F,T,T],
-  [T,F,F,F,F,F,F,F,T,T,T,F,F,F,T,T,T,F,F,F,F,F,F,F,T],
-  [T,T,F,T,F,F,F,T,F,T,T,T,F,T,T,T,F,T,F,F,F,T,F,T,T],
-  [T,T,T,F,F,F,T,F,F,F,T,T,T,T,T,F,F,F,T,F,F,F,T,T,T],
-  [T,T,T,T,F,T,T,T,F,T,F,T,T,T,F,T,F,T,T,T,F,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,F,F,F,T,F,F,F,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,F,T,F,T,F,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,F,F,F,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,F,F,F,F,F,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,F,F,F,F,F,F,F,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,F,T,F,T,F,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,F,F,F,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,F,T,T,T,T,T,T,T,T,T,T,T,T],
-  [T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T,T]
-]
-
-private def g12 : List (List Bool) :=
-[
-  [F,F,F,F,F,F,F,F,F,F,F,F,T,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,T,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,T,F,T,F,T,F,T,F,T,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,T,T,T,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,T,F,T,F,T,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,T,F,F,F,F,F,T,F,T,F,T,F,F,F,F,F,T,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,T,F,T,F,T,F,F,F,T,F,F,F,T,F,T,F,T,F,F,F,F],
-  [F,F,F,F,F,T,F,F,F,F,F,F,F,F,F,F,F,F,F,T,F,F,F,F,F],
-  [T,F,T,F,T,T,T,F,T,F,T,F,T,F,T,F,T,F,T,T,T,F,T,F,T],
-  [F,F,F,F,F,T,F,F,F,F,F,F,F,F,F,F,F,F,F,T,F,F,F,F,F],
-  [F,F,F,F,T,F,T,F,T,F,F,F,T,F,F,F,T,F,T,F,T,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,T,F,F,F,F,F,T,F,T,F,T,F,F,F,F,F,T,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,T,F,T,F,T,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,T,T,T,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,T,F,T,F,T,F,T,F,T,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,T,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F],
-  [F,F,F,F,F,F,F,F,F,F,F,F,T,F,F,F,F,F,F,F,F,F,F,F,F]
-]
-
-private def gridSeq : ℕ → List (List Bool)
-  | 0 => g0
-  | 1 => g1
-  | 2 => g2
-  | 3 => g3
-  | 4 => g4
-  | 5 => g5
-  | 6 => g6
-  | 7 => g7
-  | 8 => g8
-  | 9 => g9
-  | 10 => g10
-  | 11 => g11
-  | _ => g12
-
-private def gridAt (g : List (List Bool)) (bg : Bool) (i j : ℤ) : Bool :=
-  if -12 ≤ i ∧ i ≤ 12 ∧ -12 ≤ j ∧ j ≤ 12 then
-    (g.getD (i + 12).toNat []).getD (j + 12).toNat bg
-  else bg
-
-private def gridStep (bg : Bool) (g : List (List Bool)) : List (List Bool) :=
-  List.ofFn fun u : Fin 25 =>
-    List.ofFn fun v : Fin 25 =>
-      let i : ℤ := (u.1 : ℤ) - 12
-      let j : ℤ := (v.1 : ℤ) - 12
-      (137 : ℕ).testBit ((gridAt g bg i j).toNat + 2 * (
-        (gridAt g bg (i + 1) j).toNat + (gridAt g bg (i - 1) j).toNat +
-        (gridAt g bg i (j + 1)).toNat + (gridAt g bg i (j - 1)).toNat))
-
-private lemma step_eq (t : ℕ) (ht : t < 12) :
-    gridSeq (t + 1) = gridStep (decide (t % 2 = 1)) (gridSeq t) := by
-  rcases (by omega : t = 0 ∨ t = 1 ∨ t = 2 ∨ t = 3 ∨ t = 4 ∨ t = 5 ∨
-      t = 6 ∨ t = 7 ∨ t = 8 ∨ t = 9 ∨ t = 10 ∨ t = 11) with
-    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
-
-private lemma getD_ofFn {α : Type*} {n : ℕ} (f : Fin n → α) (k : ℕ) (d : α)
-    (hk : k < n) : (List.ofFn f).getD k d = f ⟨k, hk⟩ := by
-  rw [List.getD_eq_getElem?_getD, List.getElem?_ofFn]
-  simp [hk]
-
-private lemma gridAt_step (bg nextBg : Bool) (g : List (List Bool)) (i j : ℤ)
-    (hi : -12 ≤ i ∧ i ≤ 12) (hj : -12 ≤ j ∧ j ≤ 12) :
-    gridAt (gridStep bg g) nextBg i j =
-      (137 : ℕ).testBit ((gridAt g bg i j).toNat + 2 * (
-        (gridAt g bg (i + 1) j).toNat + (gridAt g bg (i - 1) j).toNat +
-        (gridAt g bg i (j + 1)).toNat + (gridAt g bg i (j - 1)).toNat)) := by
-  have hbox : -12 ≤ i ∧ i ≤ 12 ∧ -12 ≤ j ∧ j ≤ 12 := ⟨hi.1, hi.2, hj.1, hj.2⟩
-  dsimp only [gridStep]
-  rw [gridAt]
-  simp only [hbox, and_self, ↓reduceIte]
-  have hu : (i + 12).toNat < 25 := by omega
-  have hv : (j + 12).toNat < 25 := by omega
-  rw [getD_ofFn _ _ _ hu, getD_ofFn _ _ _ hv]
-  have hi_eq : (↑(i + 12).toNat : ℤ) - 12 = i := by omega
-  have hj_eq : (↑(j + 12).toNat : ℤ) - 12 = j := by omega
-  dsimp only
-  rw [hi_eq, hj_eq]
-
-private lemma cell_outer : ∀ (t : ℕ) (i j : ℤ),
-    t < i.natAbs + j.natAbs → cell 137 t i j = decide (t % 2 = 1)
-  | 0 => fun i j h => by
-    have hne : ¬ (i = 0 ∧ j = 0) := by omega
-    simp [cell, hne]
-  | t + 1 => fun i j h => by
-    have h0 := cell_outer t i j (by omega)
-    have h1 := cell_outer t (i + 1) j (by omega)
-    have h2 := cell_outer t (i - 1) j (by omega)
-    have h3 := cell_outer t i (j + 1) (by omega)
-    have h4 := cell_outer t i (j - 1) (by omega)
-    dsimp only [cell]
-    rw [h0, h1, h2, h3, h4]
-    rcases Nat.mod_two_eq_zero_or_one t with ht | ht
-    · simp [ht, Nat.add_mod]
-    · simp [ht, Nat.add_mod]
+theorem key : ∀ t : ℕ, ∀ i j : ℤ, cell 137 t i j = get (state t).1 t (state t).2 i j := by
+  intro t
+  induction t with
+  | zero =>
+    intro i j
+    show decide (i = 0 ∧ j = 0) = get [[true]] 0 false i j
+    by_cases h : (-((0 : ℕ) : ℤ) ≤ i ∧ i ≤ ((0 : ℕ) : ℤ) ∧ -((0 : ℕ) : ℤ) ≤ j ∧ j ≤ ((0 : ℕ) : ℤ))
+    · have hi : i = 0 := by omega
+      have hj : j = 0 := by omega
+      subst hi
+      subst hj
       decide
+    · rw [get_out h]
+      have : ¬ (i = 0 ∧ j = 0) := by omega
+      simp [this]
+  | succ t ih =>
+    intro i j
+    rw [cell_succ, ih, ih, ih, ih, ih]
+    show _ = get (step (state t).1 t (state t).2) (t + 1)
+      (rule (state t).2 (state t).2 (state t).2 (state t).2 (state t).2) i j
+    generalize (state t).1 = g
+    generalize (state t).2 = b
+    by_cases h : (-((t + 1 : ℕ) : ℤ) ≤ i ∧ i ≤ ((t + 1 : ℕ) : ℤ) ∧
+        -((t + 1 : ℕ) : ℤ) ≤ j ∧ j ≤ ((t + 1 : ℕ) : ℤ))
+    · obtain ⟨a, rfl⟩ : ∃ a : ℕ, i = (a : ℤ) - ((t : ℤ) + 1) :=
+        ⟨(i + ((t : ℤ) + 1)).toNat, by omega⟩
+      obtain ⟨c, rfl⟩ : ∃ c : ℕ, j = (c : ℤ) - ((t : ℤ) + 1) :=
+        ⟨(j + ((t : ℤ) + 1)).toNat, by omega⟩
+      have ha : a < 2 * t + 3 := by omega
+      have hc : c < 2 * t + 3 := by omega
+      have e1 : ((a : ℤ) - ((t : ℤ) + 1) + ((t + 1 : ℕ) : ℤ)).toNat = a := by omega
+      have e2 : ((c : ℤ) - ((t : ℤ) + 1) + ((t + 1 : ℕ) : ℤ)).toNat = c := by omega
+      rw [get_in h, e1, e2, getD_getD_step _ _ _ _ _ _ ha hc]
+    · have h0 : ¬ (-(t : ℤ) ≤ i ∧ i ≤ t ∧ -(t : ℤ) ≤ j ∧ j ≤ t) := by omega
+      have h1 : ¬ (-(t : ℤ) ≤ i + 1 ∧ i + 1 ≤ t ∧ -(t : ℤ) ≤ j ∧ j ≤ t) := by omega
+      have h2 : ¬ (-(t : ℤ) ≤ i - 1 ∧ i - 1 ≤ t ∧ -(t : ℤ) ≤ j ∧ j ≤ t) := by omega
+      have h3 : ¬ (-(t : ℤ) ≤ i ∧ i ≤ t ∧ -(t : ℤ) ≤ j + 1 ∧ j + 1 ≤ t) := by omega
+      have h4 : ¬ (-(t : ℤ) ≤ i ∧ i ≤ t ∧ -(t : ℤ) ≤ j - 1 ∧ j - 1 ≤ t) := by omega
+      rw [get_out h, get_out h0, get_out h1, get_out h2, get_out h3, get_out h4]
 
-private lemma cell_eq_gridAt : ∀ (t : ℕ), t ≤ 12 → ∀ (i j : ℤ),
-    cell 137 t i j = gridAt (gridSeq t) (decide (t % 2 = 1)) i j
-  | 0 => fun _ i j => by
-    by_cases hbox : -12 ≤ i ∧ i ≤ 12 ∧ -12 ≤ j ∧ j ≤ 12
-    · have hu : (i + 12).toNat < 25 := by omega
-      have hv : (j + 12).toNat < 25 := by omega
-      simp only [cell, gridSeq, gridAt, hbox, and_self, ↓reduceIte, g0]
-      rw [getD_ofFn _ _ _ hu, getD_ofFn _ _ _ hv]
-      have heq : (i = 0 ∧ j = 0) ↔ ((i + 12).toNat = 12 ∧ (j + 12).toNat = 12) := by omega
-      simp only [decide_eq_decide]; exact heq
-    · have hout : (0 : ℕ) < i.natAbs + j.natAbs := by omega
-      rw [cell_outer 0 i j hout]
-      simp [gridAt, hbox]
-  | t + 1 => fun ht i j => by
-    by_cases hbox : -12 ≤ i ∧ i ≤ 12 ∧ -12 ≤ j ∧ j ≤ 12
-    · rw [step_eq t (by omega), gridAt_step _ _ _ i j ⟨hbox.1, hbox.2.1⟩ hbox.2.2]
-      have ht_le : t ≤ 12 := by omega
-      dsimp only [cell]
-      rw [cell_eq_gridAt t ht_le i j, cell_eq_gridAt t ht_le (i + 1) j,
-          cell_eq_gridAt t ht_le (i - 1) j, cell_eq_gridAt t ht_le i (j + 1),
-          cell_eq_gridAt t ht_le i (j - 1)]
-    · have hout : t + 1 < i.natAbs + j.natAbs := by omega
-      rw [cell_outer (t + 1) i j hout]
-      simp [gridAt, hbox]
+end OMA.A279144Window
 
 theorem OMA.solution : OMA.R_oeis_a279144_R1_H2_R2_H2_R1.H1 := by
-  change (cell 137 12 6 1 ^^ cell 137 12 8 1 ^^ cell 137 12 7 2) = false
-  rw [cell_eq_gridAt 12 (by omega) 6 1, cell_eq_gridAt 12 (by omega) 8 1,
-      cell_eq_gridAt 12 (by omega) 7 2]
-  decide
+  unfold OMA.R_oeis_a279144_R1_H2_R2_H2_R1.H1
+  simp only [OMA.A279144Window.key]
+  decide +kernel

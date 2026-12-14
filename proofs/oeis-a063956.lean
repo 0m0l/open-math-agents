@@ -24,8 +24,5 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a063956.main := by
       unitary_sum_over hnD hprod, unitary_sum_over hmD hprod]
   simp only [← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun p _ => ?_
-  simp only [Nat.factorization_mul hm.ne' hn.ne',
-    Nat.factorization_gcd (pow_ne_zero 2 hn.ne') hm.ne',
-    Nat.factorization_gcd hn.ne' (pow_ne_zero 2 hm.ne'), Nat.factorization_pow,
-    Finsupp.add_apply, Finsupp.inf_apply, Finsupp.smul_apply, smul_eq_mul]
+  simp [Nat.factorization_mul hm.ne' hn.ne', Nat.factorization_gcd (pow_ne_zero 2 hn.ne') hm.ne', Nat.factorization_gcd hn.ne' (pow_ne_zero 2 hm.ne')]
   split_ifs <;> omega
