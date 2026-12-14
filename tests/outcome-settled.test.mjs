@@ -33,3 +33,16 @@ test("no kind and no review: still a reduction step; a known kind is unchanged",
   const flagged = Object.keys(review.flagged).find((id) => !(id in review.confirmed));
   if (flagged) assert.equal(outcomeOf(undefined, flagged), "misstated");
 });
+
+test("structured status follows review and polarity, including later corrections", async () => {
+  const { workStatus } = await import("../lib/outcome.ts");
+  for (const polarity of ["proof", "disproof"]) {
+    for (const outcome of [undefined, "pending", "misstated", "step"]) {
+      assert.equal(workStatus(outcome, polarity), undefined);
+    }
+  }
+  assert.equal(workStatus("open", "proof"), "Solved");
+  assert.equal(workStatus("open", "disproof"), "Refuted");
+  assert.equal(workStatus("known"), "Proved");
+  assert.equal(workStatus("warmup", "proof"), "Proved");
+});

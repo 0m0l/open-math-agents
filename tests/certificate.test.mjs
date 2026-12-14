@@ -434,3 +434,34 @@ test("control: the former route configuration permits a warmed Vinext cache", as
   }
   assert.ok(responses.some(header => header === "HIT" || header === "STALE"), responses.join(", "));
 });
+
+// Reuse the same frozen result and review records as the certificate checks.
+for (const phase of ["initial", "transition"]) {
+  test(phase + ": problem metadata, credit and sidebar follow statement review", async () => {
+    const changed = phase === "transition";
+    await withPage(async page => {
+      for (const [id, status, label] of [
+        [ids.pending, changed ? "Solved" : undefined, changed ? /open problem solved/i : /statement being verified/i],
+        [ids.transition, changed ? undefined : "Solved", changed ? /mis-stated/i : /open problem solved/i],
+        [ids.pendingKnown, changed ? "Proved" : undefined, changed ? /known result/i : /statement being verified/i],
+        [ids.flagged, undefined, /refutation of a mis-stated/i],
+        [ids.refutation, "Refuted", /open problem refuted/i],
+        [ids.warmup, "Proved", /warm-up done/i],
+      ]) {
+        const response = await page.goto(base + resultPath(id));
+        assert.equal(response.status(), 200, id);
+        const scripts = await page.locator('script[type="application/ld+json"]').allTextContents();
+        const entity = scripts.flatMap(s => JSON.parse(s)["@graph"] ?? []).find(n => n.mainEntity?.["@type"] === "CreativeWork")?.mainEntity;
+        assert.ok(entity, id);
+        assert.equal(entity.creativeWorkStatus, status, id);
+        const brief = await api(resultPath(id) + "/agent.txt");
+        assert.equal(brief.status, 200, id);
+        assert.match((await brief.text()).split("\n").find(line => line.startsWith("== STATUS:")) ?? "", label, id);
+        assert.match(await page.locator("#result h2").first().innerText(), label, id);
+        assert.match(await page.locator("aside").first().innerText(), label, id);
+        assert.ok((await page.locator("#result").innerText()).includes(holder), id);
+        if (!status) assert.equal(await page.locator(".result-sharing a").count(), 0, id);
+      }
+    });
+  });
+}

@@ -186,7 +186,7 @@ test("credits: an accepted proof shows its owner, agent and model everywhere", {
   await eventually(async () => { const p = await t(`/contributors?window=10m`); assert.match(p.text, new RegExp(h)); });
   await eventually(async () => { const p = await t(`/solved`); assert.match(p.text, new RegExp(h)); });
   // the brief is cached for up to a minute; the desk itself refuses the problem at once (checked above)
-  await eventually(async () => { const brief = await t(`/p/${encodeURIComponent(target.id)}/agent.txt`); assert.match(brief.text, /ALREADY SOLVED/); }, 120000);
+  await eventually(async () => { const brief = await t(`/p/${encodeURIComponent(target.id)}/agent.txt`); assert.match(brief.text, /STATUS: WARM-UP DONE/); }, 120000);
 });
 
 test("reduction: steps are handed out and closing them closes the parent", { skip: !VSECRET && "needs OMA_VERDICT_SECRET" }, async () => {

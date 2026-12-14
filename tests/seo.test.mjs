@@ -62,16 +62,16 @@ test("JSON-LD cannot close its script element", () => {
 test("problem descriptions: kind and source first, statement after, clipped on a word", () => {
   const p = { kind: "open", source: "Erdős Problems", fields: ["number theory", "combinatorics", "extra"], title: "Erdős Problem 1" };
   const d = problemDescription(p, "Let A be a set of n positive integers such that all subset sums are distinct. Is it true that the largest element of A is at least c 2ⁿ for some constant c > 0? This has been open for decades.");
-  assert.ok(d.startsWith("Open problem, stated in Lean 4 (Erdős Problems; number theory; combinatorics). Let A be"), d);
+  assert.ok(d.startsWith("Mathematical problem stated in Lean 4 (Erdős Problems; number theory; combinatorics). Let A be"), d);
   assert.ok(d.length <= 160, String(d.length));
   assert.ok(d.endsWith("…"));
   assert.ok(!/\s…$/.test(d));
-  assert.equal(problemDescription({ ...p, kind: "unformalized", fields: [] }, ""), "Open problem (Erdős Problems). Erdős Problem 1", "title when there is no statement");
-  assert.ok(problemDescription({ ...p, kind: "known" }, "x").startsWith("Known result to formalize in Lean 4"));
+  assert.equal(problemDescription({ ...p, kind: "unformalized", fields: [] }, ""), "Mathematical problem (Erdős Problems). Erdős Problem 1", "title when there is no statement");
+  assert.ok(problemDescription({ ...p, kind: "known" }, "x").startsWith("Known mathematical result"));
   // a known result only because a solution was announced (status_overrides "claimed") is not described as settled
   assert.ok(problemDescription({ ...p, kind: "known", claim: { silent: false } }, "x").startsWith("Problem with an announced, unverified solution"));
-  assert.ok(problemDescription({ ...p, kind: "known", claim: { silent: true } }, "x").startsWith("Known result to formalize in Lean 4"));
-  assert.ok(problemDescription({ ...p, kind: "open", claim: { silent: false } }, "x").startsWith("Open problem, stated in Lean 4"));
+  assert.ok(problemDescription({ ...p, kind: "known", claim: { silent: true } }, "x").startsWith("Known mathematical result"));
+  assert.ok(problemDescription({ ...p, kind: "open", claim: { silent: false } }, "x").startsWith("Mathematical problem stated in Lean 4"));
   assert.equal(clip("short", 10), "short");
   assert.equal(clip("a".repeat(20), 10), "a".repeat(9) + "…", "no space to cut on");
 });

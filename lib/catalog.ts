@@ -173,8 +173,12 @@ export const KIND_LABEL: Record<Kind, string> = {
  * The label shown for a problem. A problem listed as a known result only because a solution has been announced
  * (data/status_overrides.json "claimed": not verified, often disputed) is not presented as settled.
  */
+export function resultKindOf(p: Pick<Problem, "kind" | "claim">): Kind {
+  return p.kind === "known" && p.claim && !p.claim.silent ? "open" : p.kind;
+}
+
 export function kindLabel(p: Pick<Problem, "kind" | "claim">): string {
-  if (p.kind === "known" && p.claim && !p.claim.silent) return "Announced solution, not independently verified";
+  if (resultKindOf(p) !== p.kind) return "Announced solution, not independently verified";
   return KIND_LABEL[p.kind];
 }
 

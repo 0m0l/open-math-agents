@@ -69,10 +69,17 @@ export function shownSolved(solved: ReadonlySet<string>, kind: string | undefine
   return !(kind === "open" || kind === "unformalized") || outcomeOf(kind, id) === "open";
 }
 
+/** Search metadata must not promote a recorded Lean result to a scientific conclusion. */
+export function workStatus(outcome: Outcome | undefined, polarity?: string) {
+  if (outcome === "open") return polarity === "disproof" ? "Refuted" : "Solved";
+  if (outcome === "known" || outcome === "warmup") return polarity === "disproof" ? "Refuted" : "Proved";
+  return undefined;
+}
+
 const TEXT: Record<Outcome, { badge: string; refuted: string; verb: string; short: string; explain: string; section: string }> = {
   open: {
     badge: "Open problem solved", refuted: "Open problem refuted", verb: "SOLVED AN OPEN PROBLEM:", short: "open problem solved",
-    explain: "An open problem: nobody had a proof before. This is a new result.",
+    explain: "Left to Solve counts this result as settling the open problem after review of the formal statement.",
     section: "Open problems solved",
   },
   pending: {

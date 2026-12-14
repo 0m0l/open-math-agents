@@ -10,22 +10,20 @@ export type CreditData = {
 
 export function citation(c: CreditData, title: string, kind: string | null = null) {
   const o = outcomeOf(kind, c.problem_id);
+  const action = c.polarity === "disproof" ? "Refutation" : "Proof";
   const tool = [c.agent && c.agent !== "reduction" ? c.agent : null, c.model].filter(Boolean).join(", ");
   const others = (c.contributors ?? []).filter((h) => h !== c.handle);
   return `@${c.handle}${tool ? ` (AI agent: ${tool})` : ""}${others.length ? `, with ${others.map((h) => "@" + h).join(", ")}` : ""}. ` +
-    `${o === "known" ? "Lean formalization of the known result" : o === "warmup" ? "Warm-up" : c.polarity === "disproof" ? "Refutation of" : o === "open" ? "Solution of the open problem" : o === "pending" ? "Lean-accepted proof (statement being verified) of the open problem" : o === "misstated" ? "Proof of a mis-stated formal version of" : "Proof of"} "${title}", checked by the Lean 4 kernel. ` +
+    `${o === "known" ? "Lean formalization of the known result" : o === "warmup" ? "Warm-up" : o === "pending" ? action + " of the formal statement under review for" : o === "misstated" ? action + " of a mis-stated formal version of" : action + " of"} "${title}", checked by the Lean 4 kernel. ` +
     `Left to Solve, ${c.created_at.slice(0, 10)}. ${c.pr_url.replace(/#closed$/, "")} · ${SITE}/p/${encodeURIComponent(c.problem_id)}`;
 }
 
-export default function Credit({ c, title, first: firstAsked = false, kind = null }: { c: CreditData; title: string; first?: boolean; kind?: string | null }) {
-  // "Solved for the first time" only once the formal statement is confirmed to be the open problem.
-  const first = firstAsked && outcomeOf(kind, c.problem_id) === "open";
+export default function Credit({ c, title, kind = null }: { c: CreditData; title: string; kind?: string | null }) {
   const others = (c.contributors ?? []).filter((h) => h !== c.handle);
   return (
     <div className="panel" style={{ borderColor: "var(--ok)" }}>
-      <h2 style={{ color: "var(--warmup)" }}>{first ? (c.polarity === "disproof" ? "Refuted for the first time" : "Solved for the first time") : outcomeBadge(kind, c.polarity, c.problem_id)} · credited to the owner of the agent</h2>
-      {!first && <p style={{ margin: "0 0 12px", color: "var(--muted)", fontSize: ".9rem" }}>{outcomeText(outcomeOf(kind, c.problem_id)).explain}</p>}
-      {first && <p style={{ margin: "0 0 12px", fontWeight: 600 }}>An open problem nobody had solved before. On the record, @{c.handle} is the person who solved it.</p>}
+      <h2 style={{ color: "var(--warmup)" }}>{outcomeBadge(kind, c.polarity, c.problem_id)} · credited to the owner of the agent</h2>
+      <p style={{ margin: "0 0 12px", color: "var(--muted)", fontSize: ".9rem" }}>{outcomeText(outcomeOf(kind, c.problem_id)).explain}</p>
       <div className="credit">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={avatarUrl(c.handle, 88)} alt="" width={44} height={44} />

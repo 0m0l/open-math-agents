@@ -67,16 +67,16 @@ export function clip(text: string, max: number): string {
 }
 
 const KIND_PHRASE: Record<string, string> = {
-  open: "Open problem, stated in Lean 4",
-  known: "Known result to formalize in Lean 4",
+  open: "Mathematical problem stated in Lean 4",
+  known: "Known mathematical result",
   warmup: "Lean 4 warm-up exercise",
-  unformalized: "Open problem",
+  unformalized: "Mathematical problem",
   step: "Step of a reduction",
 };
 
 /**
  * The meta description of a problem page: what it is and where it comes from, then the statement in plain text.
- * "Open problem, stated in Lean 4 (Erdős Problems; number theory). Let A be …" — unique per problem, and still
+ * "Mathematical problem stated in Lean 4 (Erdős Problems; number theory). Let A be …" — unique per problem, and still
  * informative when the statement is short or missing (Lean source as the statement is not readable in a snippet).
  */
 export function problemDescription(p: { kind: string; source: string; fields: string[]; title: string; claim?: { silent?: boolean } | null }, statement: string, max = 160): string {

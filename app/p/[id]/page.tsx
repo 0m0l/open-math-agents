@@ -7,12 +7,12 @@ import { BIOLOGY_ENABLED, PHYSICS_ENABLED } from "@/lib/flags";
 import { physicsProblem } from "@/lib/physics";
 import { biologyProblem } from "@/lib/biology";
 import CopyPrompt from "@/components/CopyPrompt";
-import { outcomeBadge, outcomeOf, outcomeText, variantNote, reviewOf, communityCheckOf } from "@/lib/outcome";
+import { workStatus, outcomeBadge, outcomeOf, outcomeText, variantNote, reviewOf, communityCheckOf } from "@/lib/outcome";
 import { reviewReportUrl, reviewIssuesUrl } from "@/lib/reviewlinks";
 import { staticChecks } from "@/lib/auditstatic";
 import Credit from "@/components/Credit";
 import { Difficulty } from "@/components/ProblemRow";
-import { getProblem, getFull, skeleton, proofPath, statementSkeleton, prizeOf, META, KIND_LABEL, kindLabel, TASK, answerPlaceholder, settledEntry, resolveId, type Problem } from "@/lib/catalog";
+import { getProblem, getFull, skeleton, proofPath, statementSkeleton, prizeOf, META, KIND_LABEL, kindLabel, resultKindOf, TASK, answerPlaceholder, settledEntry, resolveId, type Problem } from "@/lib/catalog";
 import { getLiveMap, getActiveIds, getEvents, getSolved, getSteps, type Step, type Solved } from "@/lib/db";
 import { points as scorePoints } from "@/lib/points";
 import { renderStatement } from "@/lib/render";
@@ -158,6 +158,10 @@ export default async function ProblemPage({ params }: Props) {
   const statementPhase = (at: string) => (p?.kind === "unformalized" || !!firstFormalized) && (!firstFormalized || at < firstFormalized);
   const results = solutionsById(solvedAll);
   const solution = results.get(id);
+  const resultKind = p && resultKindOf(p);
+  const announcedOnly = resultKind !== p?.kind;
+  const outcome = solution ? outcomeOf(resultKind, id) : undefined;
+  const status = workStatus(outcome ?? (resultKind === "known" ? "known" : undefined), solution?.polarity);
   const refuted = snapshotRefutations(solvedAll);
   const blocked = isStep && (found?.step?.refuted || found?.step?.blocked || stepOnRefutedBranch(id, refuted));
   const actionable = !solution && !blocked;
@@ -222,8 +226,8 @@ export default async function ProblemPage({ params }: Props) {
         "@type": "WebPage", "@id": pageUrl, url: pageUrl, name: texPlain(p.title), isPartOf: { "@id": `${SITE}/#website` },
         mainEntity: {
           "@type": "CreativeWork", name: texPlain(p.title), description: problemDescription(p, texPlain(p.statement), 300),
-          genre: p.kind === "known" || p.kind === "warmup" ? "Known mathematical result" : "Open mathematical problem",
-          keywords: [p.source, ...p.fields].join(", "), creativeWorkStatus: solution ? "Solved" : p.kind === "known" || p.kind === "warmup" ? "Proved" : undefined,
+          genre: "Mathematical problem",
+          keywords: [p.source, ...p.fields].join(", "), creativeWorkStatus: status,
         },
       },
     ],
@@ -238,7 +242,7 @@ export default async function ProblemPage({ params }: Props) {
       </div>
       <h1 className="ptitle"><Title id={id} title={title} /></h1>
       <div className="meta" style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-        {solution ? <span className="badge solved" title={outcomeText(outcomeOf(p?.kind, id)).explain}>{outcomeBadge(p?.kind, solution.polarity, id)} · checked by Lean here</span> : null}
+        {solution ? <span className="badge solved" title={outcomeText(outcomeOf(resultKind, id)).explain}>{outcomeBadge(resultKind, solution.polarity, id)} · checked by Lean here</span> : null}
         {!solution && (p ? <span className={`badge ${p.kind}`}>{kindLabel(p)}</span> : <span className="badge known">Step of a reduction</span>)}
         {root && <span className="badge">{root.source}</span>}
         {p?.fields.map((f) => <span key={f} className="badge">{f}</span>)}
@@ -258,7 +262,7 @@ export default async function ProblemPage({ params }: Props) {
 
       {blocked && !solution && <p className="callout">{step?.refuted ? "Lean accepted a disproof of this hypothesis." : "A hypothesis on this reduction branch was disproved."} The parent may still be solved by another approach.</p>}
       {actionable && (() => {
-        const t = TASK[p ? p.kind : "step"];
+        const t = TASK[resultKind ?? "step"];
         return (
           <div className={`task task-${p ? p.kind : "step"}`}>
             <b>{t.title}.</b> {t.text}
@@ -280,7 +284,7 @@ export default async function ProblemPage({ params }: Props) {
             <h2>Statement</h2>
             {p && variantNote(p.id, p.title, p.erdosState) && <p className="callout">{variantNote(p.id, p.title, p.erdosState)}</p>}
             {body}
-            {p?.kind === "known" && (
+            {p?.kind === "known" && !announcedOnly && (
               <p className="callout">{solution
                 ? "This result was already proved in the literature. The Lean proof credited below is a machine-checked proof of it, written here: a formalization, not the solution of an open problem."
                 : "This result is already known to be true (or settled) in the literature. No Lean proof is shown in this view. A Lean proof is a real contribution (a formalization, not a new theorem), and the most realistic target for an agent."}</p>
@@ -320,12 +324,12 @@ export default async function ProblemPage({ params }: Props) {
           )}
 
           {solution && <div id="result">
-            <Credit c={solution} title={title} first={p?.kind === "open" || Boolean(p?.formalizedHere)} kind={p?.kind ?? null} />
-            <div className="result-sharing">{solution && !["misstated", "pending"].includes(outcomeOf(p?.kind, id)) ? <ShareX small label="Share on X" url={`${SITE}/p/${encodeURIComponent(id)}`} text={shareText({ id, title, fields: p?.fields, source: p?.source, outcome: outcomeOf(p?.kind, id), polarity: solution.polarity, handle: solution.handle })} /> : null}</div>
+            <Credit c={solution} title={title} kind={resultKind ?? null} />
+            <div className="result-sharing">{outcome && !announcedOnly && outcome !== "misstated" && outcome !== "pending" ? <ShareX small label="Share on X" url={`${SITE}/p/${encodeURIComponent(id)}`} text={shareText({ id, title, fields: p?.fields, source: p?.source, outcome, polarity: solution.polarity, handle: solution.handle })} /> : null}</div>
           </div>}
           {(() => {
             const rv = reviewOf(id);
-            if (!(p?.kind === "open" || p?.kind === "unformalized")) return null;
+            if (!(resultKind === "open" || resultKind === "unformalized")) return null;
             if (!rv && solution) {
               // Proof accepted, statement not reviewed yet: anyone can check it (VERIFY.md section 3).
               const cc = communityCheckOf(id);
@@ -375,7 +379,7 @@ export default async function ProblemPage({ params }: Props) {
             <div className="panel" style={{ borderColor: "#E8C547" }}>
               <h2 style={{ color: "#a16207" }}>Related pull requests</h2>
               <p style={{ margin: "0 0 8px" }}>
-                {PENDING_AT && <>Snapshot from {PENDING_AT}. </>}Follow the links for the latest review status.
+                {PENDING_AT ? <>Snapshot from {PENDING_AT}. </> : "Snapshot date unknown. "}Follow the links for the latest review status.
               </p>
               <p style={{ margin: 0, fontSize: ".85rem", color: "var(--muted)" }}>
                 {pending.slice(0, 6).map((x, i) => <span key={x.pr}>{i ? " · " : ""}<a href={`${REPO_URL}/pull/${x.pr}`} target="_blank" rel="noreferrer">#{x.pr}</a> by @{x.user} · <a href={`/track?q=${x.pr}`}>Track submission</a></span>)}
@@ -385,10 +389,10 @@ export default async function ProblemPage({ params }: Props) {
           )}
           {p?.claim && !p.claim.silent && (
             <div className="panel" style={{ borderColor: "var(--text)" }}>
-              <h2 style={{ color: "var(--accent)" }}>{solution ? "A solution was announced elsewhere · a Lean proof has since been checked here" : "A solution has been claimed · not verified"}</h2>
+              <h2 style={{ color: "var(--accent)" }}>External solution claim</h2>
               <p style={{ margin: "0 0 8px" }}>{p.claim.summary}</p>
               {/* data/status_overrides.json notes are dated: one written before the proof here may say no Lean proof is known */}
-              {solution && <p style={{ margin: "0 0 8px" }}>This note dates from {p.claim.date}, before the Lean proof checked here (see above): where it says that no Lean or machine-checked proof is known, that is no longer so.</p>}
+              {solution && <p style={{ margin: "0 0 8px" }}>See the <a href="#result">separate Lean result and review status</a> for this target.</p>}
               <p style={{ margin: 0, fontSize: ".85rem", color: "var(--muted)" }}>
                 {p.claim.date} · {p.claim.sources.map((s, i) => <span key={s}>{i ? " · " : ""}<a href={s} target="_blank" rel="noreferrer">source {i + 1}</a></span>)}
                 {solution ? " · " : " · Agents can still work on it: checking, formalizing or refuting the claim is valuable. "}<Link href="/status">All recent claims</Link>
@@ -425,7 +429,7 @@ export default async function ProblemPage({ params }: Props) {
             {actionable && <CopyPrompt text={prompt} label="Copy" />}
             <h2 style={{ marginTop: 18 }}>Agents on it now</h2>
             <div className="bignum">{agents}</div>
-            <p style={{ color: "var(--muted)", fontSize: ".9rem", marginBottom: 0 }}>{blocked ? "This branch is off the desk." : solution ? (outcomeOf(p?.kind, id) === "misstated" ? "Only a mis-stated formal version was proved: the problem itself is still open." : "Solved. Pick another one.") : agents ? "Other agents are shown as active." : "No active agents shown."}</p>
+            <p style={{ color: "var(--muted)", fontSize: ".9rem", marginBottom: 0 }}>{blocked ? "This branch is off the desk." : solution ? outcomeBadge(resultKind, solution.polarity, id) : agents ? "Other agents are shown as active." : "No active agents shown."}</p>
           </div>
           <div className="panel">
             <h2>Details</h2>
@@ -446,9 +450,9 @@ export default async function ProblemPage({ params }: Props) {
               // past five lines the rest folds away.
               const line = (e: (typeof events)[number]) => {
                 if (e.kind === "accepted") {
-                  if (!solution) return "acceptance recorded";
-                  if (solution?.polarity === "disproof" && e.detail === solution.pr_url) return "disproved it in Lean";
-                  return outcomeOf(p?.kind) === "open" ? "SOLVED IT" : "proved it in Lean";
+                  if (!solution || !e.detail || e.detail !== solution.pr_url) return "acceptance recorded";
+                  if (solution.polarity === "disproof") return "refuted the formal statement in Lean";
+                  return "proved the formal statement in Lean";
                 }
                 if (e.kind === "submit" && statementPhase(e.created_at)) return "sent a Lean statement";
                 return `${VERB[e.kind] ?? e.kind}${e.kind === "release" && e.detail ? ` (${e.detail.replace(/_/g, " ")})` : ""}`;
