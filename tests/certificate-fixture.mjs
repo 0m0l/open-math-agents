@@ -113,8 +113,10 @@ function prepare(phase) {
   const confirmed = [ids.proof, ids.refutation, ids.reduction, ids.settled,
     phase === "initial" ? ids.transition : ids.pending];
   put("content/open_review.json", {
-    confirmed: Object.fromEntries(confirmed.map(id => [id, { date: now }])),
-    flagged: Object.fromEntries([ids.flagged, ids.outage].map(id => [id, { reason: "Faithful statement, but a loophole." }])),
+    confirmed: Object.fromEntries(confirmed.map(id => [id, {
+      date: now, pr: id === ids.proof ? 14249 : id === ids.refutation ? 34235 : id === ids.transition ? 101 : undefined,
+    }])),
+    flagged: Object.fromEntries([ids.flagged, ids.outage].map(id => [id, { reason: "Faithful statement, but a loophole.", pr: -1 }])),
     known: Object.fromEntries([ids.known, ...(phase === "transition" ? [ids.pendingKnown] : [])]
       .map(id => [id, { reason: "Fixture prior work." }])),
   });
