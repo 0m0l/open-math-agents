@@ -2922,6 +2922,146 @@ theorem head_one_dies_of_two_mod_four (hT : 0 < T) (hu : 0 < u)
   exact hTgo (head_lane_smooth (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hT hu hR1 hper haff
     hflat hadd0 hg2 hconst 2 Nat.prime_two hq)
 
+
+
+/-- **Steady state of the `c = 1` chain: after a reset with value one the next flat lane has an
+odd modulus.**
+
+Let the flat adding lane `x0` have value `1` and an odd modulus `M₀ = N + x0 + 2`, let `R` be
+even and let the next reset be at `x0+n` with reset value `1`.  The first lane of the excursion
+has value `M₀ + R + 1` and modulus `M₀ + 1`, both even, so its divisor `g₁` is even.  Hence
+every `P_i` with `i ≥ 2` is even, so `S₁ = 1 + (even)` is odd.  The reset identity
+`p * P_n = m' * S₁` with `p = 1` gives `P_n = m' * S₁`; since `g₁ ∣ P_n` and `S₁` is odd, `m'`
+is even, and `m' ∣ N + x0 + n + 2` makes the modulus of the next flat lane odd. -/
+theorem next_flat_odd_of_value_one (hT : 0 < T) (hu : 0 < u)
+    (hper : ∀ n, d (n+T) = d n)
+    (haff : ∀ n, sequence R u (N+n+T) = sequence R u (N+n) + (d n).val)
+    {x0 n : ℕ} (hflat : (d x0).val = 0)
+    (hadd0 : ∀ k, (sequence R u (N+x0+k*T)).gcd (N+x0+k*T+2) = 1)
+    (hval : sequence R u (N+x0) = 1)
+    (hlanes : ∀ j, j < n → (∃ g, 2 ≤ g ∧
+        ∀ i, (sequence R u (N+(x0+j)+i*T)).gcd (N+(x0+j)+i*T+2) = g) ∨
+      (∀ i, (sequence R u (N+(x0+j)+i*T)).gcd (N+(x0+j)+i*T+2) = 1))
+    (hres : 0 < (d (x0+n)).val ∧ (d (x0+n+1)).val = 0 ∧
+      T * sequence R u (N+(x0+n)) = (d (x0+n)).val * (N+(x0+n)+2))
+    (hR : 4 ≤ R) (hReven : Even R) (hodd : Odd (N + x0 + 2))
+    (hone : sequence R u (N+(x0+n+1)) = 1) :
+    Odd (N + (x0+n+1) + 2) := by
+  let g : ℕ → ℕ := fun i => (sequence R u (N+(x0+i))).gcd (N+(x0+i)+2)
+  let P : ℕ → ℕ := fun i => (Finset.range i).prod (fun j => g j)
+  let S1 : ℕ → ℕ := fun i => (Finset.range i).sum (fun j => if g j = 1 then P j else 0)
+  have hnR : R < n := excursion_length_ge (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hu hT hper
+    haff hflat hlanes hres.2.2
+  have hn1 : 1 ≤ n := by
+    by_contra h0
+    have hn0 : n = 0 := by omega
+    have hpos : 0 < (d (x0+0)).val := hn0 ▸ hres.1
+    simp only [Nat.add_zero] at hpos
+    have : (d x0).val = 0 := hflat
+    omega
+  -- the first lane of the excursion has an even divisor
+  obtain ⟨_, hA1⟩ := lane_add (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hper haff (x := x0) hadd0
+  have hA1' : sequence R u (N+(x0+1)) = (N + x0 + 2) + R + 1 := by
+    have e : N + (x0+1) = N + x0 + 1 := by ring
+    rw [e, hA1, hval]; ring
+  have h2g1 : 2 ∣ g 1 := by
+    have h2A : 2 ∣ sequence R u (N+(x0+1)) := by
+      rw [hA1']
+      have e : (N + x0 + 2) + R + 1 = ((N + x0 + 2) + 1) + R := by ring
+      rw [e]; exact dvd_add hodd.add_one.two_dvd hReven.two_dvd
+    have h2M : 2 ∣ N + (x0+1) + 2 := by
+      have e : N + (x0+1) + 2 = (N + x0 + 2) + 1 := by ring
+      rw [e]; exact hodd.add_one.two_dvd
+    exact Nat.dvd_gcd h2A h2M
+  -- every `P i` with `i ≥ 2` is even
+  have h2P : ∀ i, 2 ≤ i → 2 ∣ P i := by
+    intro i hi
+    have hmem : 1 ∈ Finset.range i := Finset.mem_range.mpr (by omega)
+    exact h2g1.trans (Finset.dvd_prod_of_mem (fun j => g j) hmem)
+  -- `g 0 = 1`
+  have hg0 : g 0 = 1 := by
+    have h := hadd0 0
+    simpa [g] using h
+  -- `S1 n` is odd
+  have hS1odd : Odd (S1 n) := by
+    have hsum : S1 n = (Finset.range (n-1)).sum (fun i => if g (i+1) = 1 then P (i+1) else 0) + 1 := by
+      have e : S1 n = (Finset.range (n-1)).sum (fun i => if g (i+1) = 1 then P (i+1) else 0)
+          + (if g 0 = 1 then P 0 else 0) := by
+        dsimp [S1]
+        have h : n = (n - 1) + 1 := by omega
+        conv_lhs => rw [h]
+        exact Finset.sum_range_succ' (fun i => if g i = 1 then P i else 0) (n-1)
+      have hP0 : P 0 = 1 := by simp [P]
+      rw [e, if_pos hg0, hP0]
+    have h2sum : 2 ∣ (Finset.range (n-1)).sum (fun i => if g (i+1) = 1 then P (i+1) else 0) := by
+      apply Finset.dvd_sum
+      intro i hi
+      have hi' : i < n - 1 := Finset.mem_range.mp hi
+      by_cases hgi : g (i+1) = 1
+      · rw [if_pos hgi]
+        have hi1 : 1 ≤ i := by
+          by_contra h0
+          have hi0 : i = 0 := by omega
+          rw [hi0] at hgi
+          have hne1 : g 1 ≠ 1 := by
+            obtain ⟨b, hb⟩ := h2g1
+            omega
+          exact hne1 hgi
+        exact h2P (i+1) (by omega)
+      · rw [if_neg hgi]; exact dvd_zero 2
+    rw [hsum]
+    obtain ⟨cc, hcc⟩ := h2sum
+    exact ⟨cc, by rw [hcc]⟩
+  -- the reset identity with `p = 1`
+  have hident := reset_scaled_identity (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hu hT hper haff
+    hflat hlanes hres.2.2 hres.1
+  -- the reset step: the value after the reset is `p`
+  have hdiv : 2 ≤ (sequence R u (N+(x0+n))).gcd (N+(x0+n)+2) :=
+    reset_divides (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hT haff hres.2.1 hres.2.2
+  have hstep : sequence R u (N+(x0+n+1)) =
+      sequence R u (N+(x0+n)) / ((sequence R u (N+(x0+n))).gcd (N+(x0+n)+2)) := by
+    have e : N + (x0+n+1) = N + (x0+n) + 1 := by ring
+    rw [e, OMA.S_oeis_a262922.sequence, if_neg (by omega : (sequence R u (N+(x0+n))).gcd
+      (N+(x0+n)+2) ≠ 1)]
+  have hp1 : sequence R u (N+(x0+n)) / ((sequence R u (N+(x0+n))).gcd (N+(x0+n)+2)) = 1 := by
+    rw [← hstep, hone]
+  -- `g 1 ∣ P n`
+  have hg1P : g 1 ∣ P n :=
+    Finset.dvd_prod_of_mem (fun j => g j) (Finset.mem_range.mpr (by omega))
+  have h2Pn : 2 ∣ P n := h2g1.trans hg1P
+  -- `P n = m' * S1 n`
+  have hPn : P n = ((N+(x0+n)+2) / ((sequence R u (N+(x0+n))).gcd (N+(x0+n)+2))) * S1 n := by
+    rw [hp1, one_mul] at hident
+    exact hident
+  have h2m' : 2 ∣ (N+(x0+n)+2) / ((sequence R u (N+(x0+n))).gcd (N+(x0+n)+2)) := by
+    have h2prod : 2 ∣ ((N+(x0+n)+2) / ((sequence R u (N+(x0+n))).gcd (N+(x0+n)+2))) * S1 n := by
+      rw [← hPn]; exact h2Pn
+    obtain ⟨c, hc⟩ := hS1odd
+    rcases h2prod with ⟨b, hb⟩
+    by_contra hne
+    have hodd' : (N+(x0+n)+2) / ((sequence R u (N+(x0+n))).gcd (N+(x0+n)+2)) % 2 = 1 := by
+      rcases Nat.mod_two_eq_zero_or_one _ with h' | h'
+      · exact absurd (Nat.dvd_of_mod_eq_zero h') hne
+      · exact h'
+    have hc' : S1 n % 2 = 1 := by
+      rcases Nat.mod_two_eq_zero_or_one (S1 n) with h' | h'
+      · exfalso
+        have : S1 n = 2 * (S1 n / 2) := by omega
+        rw [this] at hc; omega
+      · exact h'
+    have hmod : ((N+(x0+n)+2) / ((sequence R u (N+(x0+n))).gcd (N+(x0+n)+2)) * S1 n) % 2 = 1 := by
+      rw [Nat.mul_mod, hodd', hc', Nat.mul_one]
+    have hmod0 : ((N+(x0+n)+2) / ((sequence R u (N+(x0+n))).gcd (N+(x0+n)+2)) * S1 n) % 2 = 0 := by
+      rw [hb]; exact Nat.mod_eq_zero_of_dvd ⟨b, rfl⟩
+    omega
+  -- `m' ∣ N + x0 + n + 2`
+  have hm'dvd : (N+(x0+n)+2) / ((sequence R u (N+(x0+n))).gcd (N+(x0+n)+2)) ∣ N+(x0+n)+2 :=
+    Nat.div_dvd_of_dvd (Nat.gcd_dvd_right _ _)
+  have h2Mn : 2 ∣ N+(x0+n)+2 := h2m'.trans hm'dvd
+  have he : N + (x0+n+1) + 2 = (N+(x0+n)+2) + 1 := by ring
+  rw [he]
+  exact ⟨(N+(x0+n)+2) / 2, by omega⟩
+
 end A262922.ResetLag
 
 namespace OMA.R_oeis_a262922_R1_H2_R1_H2_R2
