@@ -612,7 +612,9 @@ probe_merges() {  # $1 rows "pr head merge", $2 main (in $BC/graph.git); prints 
     rc=0; timeout -k 5 "$t" git -C "$store" fetch -q --no-tags --depth 2 --filter=tree:0 origin "${refs[@]:offset:400}" 2>/dev/null || rc=$?
     if (( rc == 124 || rc == 137 )); then log "heads: merge probe timed out, $(( ${#refs[@]} - offset )) merge commits fetched as before" >&2; break; fi
   done
-  python3 -I "$WS/tools/batch_heads.py" merges "$store" "$BC/graph.git" "$2" < "$1"
+  local -a skip=()
+  if [[ $CMD == worker ]]; then skip=("$BC/merge_ineligible.txt"); fi
+  python3 -I "$WS/tools/batch_heads.py" merges "$store" "$BC/graph.git" "$2" "${skip[@]}" < "$1"
 }
 
 # Pull requests that have a merge ref, while .github/batch-head-routes is on main. A merge commit M that probe_merges
@@ -622,9 +624,8 @@ probe_merges() {  # $1 rows "pr head merge", $2 main (in $BC/graph.git); prints 
 # (batch_heads.py merges says why). It gets the very meta.tsv row its merge commit gives (merge, head, head time, 1,
 # file, 1: same routes, same picks, same published route files), and via-head.tsv names the head that prepare() reads
 # in place of the merge commit. The merge commit's trees (a ~2 MB proofs/ tree per pull request) and main as GitHub
-# merged it are not fetched. Everything else (a merge of an older head, a head stacked on a commit main got after the
-# merge was computed, a file main as merged already had, another base branch, a head not proved, a commit that did not
-# arrive) is left in new_rest.txt and goes through its merge commit exactly as before.
+# merged it are not fetched. A worker also avoids downloading trees for a proven stale or empty merge.
+# Everything else (including missing objects) keeps the full path in new_rest.txt.
 describe_merge_heads() {
   local main; local -a filter=()
   cp "$BC/new.txt" "$BC/new_rest.txt" || return 1
@@ -635,7 +636,16 @@ describe_merge_heads() {
   [[ -s $BC/merge_rows.txt ]] || return 0
   main=$(git -C "$WS" rev-parse -q --verify refs/oma/main || git -C "$WS" rev-parse HEAD) && head_graph "$main" ||
     { log "heads: main's commit graph unavailable, merge commits fetched as before" >&2; return 0; }
+  : > "$BC/merge_ineligible.txt" || return 0
   probe_merges "$BC/merge_rows.txt" "$main" > "$BC/merge_fresh.txt" || return 0
+  if [[ -s $BC/merge_ineligible.txt ]]; then
+    # Omit only the exact (PR, head, merge) in this pass. A changed ref is
+    # eligible immediately. No negative verdict or persistent route is written.
+    awk 'FILENAME == ARGV[1] {s[$1,$2,$3]=1; next} !(($1,$2,$3) in s)' \
+      "$BC/merge_ineligible.txt" "$BC/new.txt" > "$BC/merge_pending.txt" || return 1
+    cp "$BC/merge_pending.txt" "$BC/new_rest.txt" || return 1
+    log "heads: skipped trees for $(wc -l < "$BC/merge_ineligible.txt") stale or empty merges" >&2
+  fi
   [[ -s $BC/merge_fresh.txt ]] || return 0
   awk '{print $1, $2}' "$BC/merge_fresh.txt" > "$BC/merge_heads.txt"
   fetch_heads "$BC/merge_heads.txt" "${filter[@]}"
@@ -650,7 +660,8 @@ describe_merge_heads() {
        ($2 in t) {print $1 "\t" $2 "\t" t[$2] "\t1\t" $3 "\t1" >> meta; print $1 "\t" $2 >> via; print $1 >> proved}' \
     "$BC/merge_times.txt" "$BC/merge_proved.tsv"
   # new.txt itself stays whole: discover() publishes its exact routes from it and meta.tsv
-  awk 'FILENAME == ARGV[1] {p[$1] = 1; next} !($3 in p)' "$BC/merge_proved.txt" "$BC/new.txt" > "$BC/new_rest.txt"
+  awk 'FILENAME == ARGV[1] {p[$1] = 1; next} !($3 in p)' "$BC/merge_proved.txt" "$BC/new_rest.txt" > "$BC/merge_remaining.txt" &&
+    mv "$BC/merge_remaining.txt" "$BC/new_rest.txt" || return 1
   log "heads: $(wc -l < "$BC/merge_proved.txt") of $(wc -l < "$BC/merge_rows.txt") merge refs described from their heads (merge trees not fetched)" >&2
 }
 
@@ -688,16 +699,17 @@ fetch_batch_refs() {
   # Leave fetching the submitted blobs to the worker that checks them.
   # (the census's discovery: each fetch cut at 120 s or at what is left before BATCH_DEADLINE; a fetch cut there ends
   # the fetching, the named-ref fallback too, so the chunk is described and published before the census's wait ends)
-  local disc=0 t
-  if [[ $CMD == discover ]]; then filter=(--filter=blob:none); disc=1; fi
+  local bounded=0 cap=120 t
+  if [[ $CMD == discover ]]; then filter=(--filter=blob:none); bounded=1
+  elif [[ $CMD == worker ]] && (( ${BATCH_DEADLINE:-0} > 0 )); then bounded=1; cap=300; fi
   mapfile -t refs < <(awk '$1 ~ /^[0-9]+$/ && length($3) == 40 && $3 ~ /^[0-9a-f]+$/ {
     print "+" $3 ":refs/oma/m/" $1
   }' "$BC/missing.txt")
   for (( offset=0; offset<${#refs[@]}; offset+=400 )); do
     if past_deadline; then log "batch: deadline reached, $(( ${#refs[@]} - offset )) merge refs left unfetched"; return 0; fi
     chunk=("${refs[@]:offset:400}")
-    if (( disc )); then
-      t=$(cut_secs "${BATCH_DEADLINE:-0}" 120); (( t > 0 )) || return 0
+    if (( bounded )); then
+      t=$(cut_secs "${BATCH_DEADLINE:-0}" "$cap"); (( t > 0 )) || return 0
       timeout -k 5 "$t" git -C "$WS" fetch -q --no-tags --depth 2 "${filter[@]}" origin "${chunk[@]}" 2>/dev/null && continue
       if past_deadline; then log "batch: deadline reached during a fetch"; return 0; fi
     elif git -C "$WS" fetch -q --no-tags --depth 2 "${filter[@]}" origin "${chunk[@]}" 2>/dev/null; then continue; fi
@@ -705,7 +717,7 @@ fetch_batch_refs() {
     for spec in "${chunk[@]}"; do
       named+=("+refs/pull/${spec##*/}/merge:${spec#*:}")
     done
-    if (( disc )); then printf '%s\n' "${named[@]}" | fetch_named "${BATCH_DEADLINE:-0}" --depth 2 "${filter[@]}"
+    if (( bounded )); then printf '%s\n' "${named[@]}" | fetch_named "${BATCH_DEADLINE:-0}" --depth 2 "${filter[@]}"
     else printf '%s\n' "${named[@]}" | xargs -r -n 100 git -C "$WS" fetch -q --no-tags --depth 2 "${filter[@]}" origin 2>/dev/null || true; fi
   done
 }
@@ -766,9 +778,12 @@ DESCRIBE_MORE=0
 # 10 minutes, read_open_refs) takes the next rows; rows tried once wait until every row has had its turn, so rows that
 # cannot be fetched never hold the window. 0: everything at once, as before.
 describe_window() {
-  local max=${BATCH_DESCRIBE_MAX:-1200} tried="$BC/describe_tried.txt"
+  # A single 400-ref fetch per window. Waiting for three fetches before pick()
+  # consumed up to half of a 45-minute worker run on 13 Dec. Keep the same
+  # oldest-first walk, continuing immediately when a window yields no pick.
+  local max=${BATCH_DESCRIBE_MAX:-400} tried="$BC/describe_tried.txt"
   DESCRIBE_MORE=0
-  [[ $max =~ ^[0-9]{1,6}$ ]] || max=1200
+  [[ $max =~ ^[0-9]{1,6}$ ]] || max=400
   (( max > 0 )) && [[ -s $BC/new.txt ]] && (( $(wc -l < "$BC/new.txt") > max )) || return 0
   touch "$tried" || return 0
   awk 'FILENAME == ARGV[1] {t[$0] = 1; next} !(($1 " " $3) in t)' "$tried" "$BC/new.txt" > "$BC/new_window.txt" || return 0

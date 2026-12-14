@@ -1,3 +1,4 @@
+import { solvedIds } from "@/lib/solved-index";
 import { PROBLEMS, getProblem, getFull, skeleton, proofPath, statementSkeleton, type Problem } from "@/lib/catalog";
 import CLEARED from "@/data/elsewhere_cleared.json";
 import { biologyCrowd, biologyExisting, withOpenPrs } from "@/lib/biology-pending";
@@ -6,8 +7,8 @@ import type { BioPending } from "@/lib/db";
 import { addNote, deskDown, deskOnline, deskOnlineFor, getBioExisting, getBioPending, getElsewhereReports, getLiveMap, getStats, getSteps, hashIp, touchProblem, type Stats, type Step } from "@/lib/db";
 import { claimTeam, deadEnds } from "@/lib/team";
 import { bioLimit, json, clientIp, guarded } from "@/lib/desk";
-import { points as scorePoints, utilityOf } from "@/lib/points";
-import { STEP_RE, refutedReductions, stepOnRefutedBranch, stepSkeleton } from "@/lib/steps";
+import { points as scorePoints, quotePoints, utilityOf } from "@/lib/points";
+import { STEP_RE, snapshotRefutations, stepOnRefutedBranch, stepSkeleton } from "@/lib/steps";
 import { SITE, REPO } from "@/lib/site";
 import { teamFields, type TeamNote } from "@/lib/collab";
 import EVENT from "@/content/event.json";
@@ -202,8 +203,8 @@ async function handle(req: Request) {
   const [live, stats, pending] = bioReq
     ? [await getLiveMap("bio"), NO_STATS, new Map() as Awaited<ReturnType<typeof getPending>>]
     : await Promise.all([getLiveMap(), getStats(), getPending()]);
-  const solved = new Set(stats.solved.map((s) => s.problem_id));
-  const refuted = refutedReductions(stats.solved);
+  const solved = solvedIds(stats.solved);
+  const refuted = snapshotRefutations(stats.solved);
   const blocked = (step: Step) => step.blocked || stepOnRefutedBranch(step.id, refuted);
   // Database down (breaker open): the recent offline handouts count as crowding too, so agents still spread out
   // (lib/deskoffline.ts). Up: the live map alone, as always.
@@ -586,13 +587,12 @@ async function handle(req: Request) {
     const field = get("field");
     const cands = PROBLEMS.filter(
       (x) =>
-        free(x.id) &&
         x.kind !== "unformalized" &&
         !x.claim &&
         (kind === "any" || x.kind === kind) &&
         x.difficulty >= lo && x.difficulty < hi &&
         (!source || x.source === source) &&
-        (!field || x.fields.includes(field)),
+        (!field || x.fields.includes(field)) && free(x.id),
     );
     // never a problem whose proof is already on main (lib/deskonmain.ts): one read of the index per batch of draws;
     // held: the problems skipped because this handle holds them from another address (held_elsewhere, below)
@@ -605,10 +605,10 @@ async function handle(req: Request) {
   const drawn: Problem = p;
   const again = redraw;
   const got = again
-    ? await takeUnheld(drawn.id, (id) => take(id, scorePoints(getProblem(id) ?? drawn)), async (skip) => (await again(skip))?.id ?? null)
-    : { id: drawn.id, r: await take(drawn.id, scorePoints(drawn)) };
+    ? await takeUnheld(drawn.id, (id) => take(id, quotePoints(getProblem(id) ?? drawn)), async (skip) => (await again(skip))?.id ?? null)
+    : { id: drawn.id, r: await take(drawn.id, quotePoints(drawn)) };
   p = getProblem(got.id) ?? drawn;
-  const points = scorePoints(p);
+  const points = quotePoints(p);
   const r = got.r;
   if (r.error === "held_elsewhere") return heldElsewhere(r, handleName, p.id);
   if (r.error) return json(r, r.error === "rate_limited" ? 429 : 409);

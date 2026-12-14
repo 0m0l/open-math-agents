@@ -5,7 +5,7 @@ open scoped Topology
 
 namespace OMA.S_arxiv_2412_16883
 
-private lemma gaussian_radial_bound {r s : ℝ} (hr : 0 ≤ r) (hs : 0 ≤ s) :
+private lemma q0 {r s : ℝ} (hr : 0 ≤ r) (hs : 0 ≤ s) :
     ‖Real.exp (-(r ^ 2) / 2) - Real.exp (-(s ^ 2) / 2)‖ ≤ ‖r - s‖ := by
   have hderiv (x : ℝ) :
       HasDerivAt (fun t : ℝ => Real.exp (-(t ^ 2) / 2))
@@ -23,17 +23,17 @@ private lemma gaussian_radial_bound {r s : ℝ} (hr : 0 ≤ r) (hs : 0 ≤ s) :
     (convex_Ici (0 : ℝ)).norm_image_sub_le_of_norm_hasDerivWithin_le
       (fun x _ => (hderiv x).hasDerivWithinAt) hbound hs hr
 
-private lemma likelihood_sub_bound {X : Type} {d : ℕ} (y : EuclideanSpace ℝ (Fin d))
+private lemma q1 {X : Type} {d : ℕ} (y : EuclideanSpace ℝ (Fin d))
     (G H : X → EuclideanSpace ℝ (Fin d)) (w : X) :
     ‖likelihood y G w - likelihood y H w‖ ≤ ‖H w - G w‖ := by
   unfold likelihood
-  refine (gaussian_radial_bound (norm_nonneg _) (norm_nonneg _)).trans ?_
+  refine (q0 (norm_nonneg _) (norm_nonneg _)).trans ?_
   rw [Real.norm_eq_abs]
   calc
     |‖y - G w‖ - ‖y - H w‖| ≤ ‖(y - G w) - (y - H w)‖ := abs_norm_sub_norm_le _ _
     _ = ‖H w - G w‖ := by rw [show (y - G w) - (y - H w) = H w - G w by abel]
 
-private lemma likelihood_integrable {X : Type} [MeasurableSpace X] {μ : Measure X}
+private lemma q2 {X : Type} [MeasurableSpace X] {μ : Measure X}
     [IsProbabilityMeasure μ] {d : ℕ} (y : EuclideanSpace ℝ (Fin d))
     {G : X → EuclideanSpace ℝ (Fin d)} (hG : Measurable G) :
     Integrable (likelihood y G) μ := by
@@ -44,20 +44,20 @@ private lemma likelihood_integrable {X : Type} [MeasurableSpace X] {μ : Measure
   rw [likelihood, Real.norm_eq_abs, Real.abs_exp, Real.exp_le_one_iff]
   exact div_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr (sq_nonneg _)) (by norm_num)
 
-private lemma likelihood_integral_sub_le {X : Type} [MeasurableSpace X] {μ : Measure X}
+private lemma q3 {X : Type} [MeasurableSpace X] {μ : Measure X}
     [IsProbabilityMeasure μ] {d : ℕ} (y : EuclideanSpace ℝ (Fin d))
     {G H : X → EuclideanSpace ℝ (Fin d)} (hG : Measurable G) (hH : Measurable H)
     {ε : ℝ} (hε : 0 ≤ ε) (herr : eLpNorm (H - G) 2 μ ≤ ENNReal.ofReal ε) :
     (∫ w, ‖likelihood y G w - likelihood y H w‖ ∂μ) ≤ ε := by
   have hi : Integrable (likelihood y G - likelihood y H) μ :=
-    (likelihood_integrable y hG).sub (likelihood_integrable y hH)
+    (q2 y hG).sub (q2 y hH)
   apply (ENNReal.ofReal_le_ofReal_iff hε).mp
   change ENNReal.ofReal (∫ w, ‖(likelihood y G - likelihood y H) w‖ ∂μ) ≤ ENNReal.ofReal ε
   rw [ofReal_integral_norm_eq_lintegral_enorm hi, ← eLpNorm_one_eq_lintegral_enorm]
-  exact (eLpNorm_mono (likelihood_sub_bound y G H)).trans
+  exact (eLpNorm_mono (q1 y G H)).trans
     ((eLpNorm_le_eLpNorm_of_exponent_le (by norm_num) (hH.sub hG).aestronglyMeasurable).trans herr)
 
-private lemma sq_sqrt_sub_sqrt_le_abs {u v : ℝ} (hu : 0 ≤ u) (hv : 0 ≤ v) :
+private lemma q4 {u v : ℝ} (hu : 0 ≤ u) (hv : 0 ≤ v) :
     (Real.sqrt u - Real.sqrt v) ^ 2 ≤ |u - v| := by
   have hsum : 0 ≤ Real.sqrt u + Real.sqrt v := by positivity
   have hdiff : |Real.sqrt u - Real.sqrt v| ≤ Real.sqrt u + Real.sqrt v :=
@@ -75,7 +75,7 @@ private lemma sq_sqrt_sub_sqrt_le_abs {u v : ℝ} (hu : 0 ≤ u) (hv : 0 ≤ v) 
             Real.sqrt u ^ 2 - Real.sqrt v ^ 2 := by ring
         _ = u - v := by rw [Real.sq_sqrt hu, Real.sq_sqrt hv]
 
-private lemma normalized_sqrt_error_le {X : Type} [MeasurableSpace X] {μ : Measure X}
+private lemma q5 {X : Type} [MeasurableSpace X] {μ : Measure X}
     {f g : X → ℝ} (hf : Integrable f μ) (hg : Integrable g μ)
     (hf₀ : ∀ x, 0 ≤ f x) (hg₀ : ∀ x, 0 ≤ g x)
     (hF : 0 < ∫ x, f x ∂μ) (hG : 0 < ∫ x, g x ∂μ) :
@@ -101,7 +101,7 @@ private lemma normalized_sqrt_error_le {X : Type} [MeasurableSpace X] {μ : Meas
       (Real.sqrt (f x / F) - Real.sqrt (g x / G)) ^ 2 ≤
         (‖f x - g x‖ + |G - F| * (g x / G)) / F := by
     have hfg : 0 ≤ g x / G := div_nonneg (hg₀ x) hG.le
-    refine (sq_sqrt_sub_sqrt_le_abs (div_nonneg (hf₀ x) hF.le) hfg).trans ?_
+    refine (q4 (div_nonneg (hf₀ x) hF.le) hfg).trans ?_
     have hsplit : f x / F - g x / G = ((f x - g x) + (G - F) * (g x / G)) / F := by
       field_simp [hF.ne', hG.ne']
       ring
@@ -132,14 +132,14 @@ open OMA.S_arxiv_2412_16883
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2412_16883.main := by
   intro X _ μ _ d y G Gε hG hGε herr
-  have hi := likelihood_integrable (μ := μ) y hG
-  have hiε (ε : ℝ) := likelihood_integrable (μ := μ) y (hGε ε)
+  have hi := q2 (μ := μ) y hG
+  have hiε (ε : ℝ) := q2 (μ := μ) y (hGε ε)
   have hZ : 0 < evidence μ y G := integral_exp_pos hi
   have hZε (ε : ℝ) : 0 < evidence μ y (Gε ε) := integral_exp_pos (hiε ε)
   have hbound (ε : ℝ) (hε : 0 < ε) :
       hellinger μ y G (Gε ε) ≤ Real.sqrt (ε / evidence μ y G) := by
-    have hL := likelihood_integral_sub_le y hG (hGε ε) hε.le (herr ε hε)
-    have hS := normalized_sqrt_error_le hi (hiε ε)
+    have hL := q3 y hG (hGε ε) hε.le (herr ε hε)
+    have hS := q5 hi (hiε ε)
       (fun w => (Real.exp_pos _).le) (fun w => (Real.exp_pos _).le) hZ (hZε ε)
     unfold hellinger
     apply Real.sqrt_le_sqrt
