@@ -4,6 +4,10 @@ import OMAReductions.R_CollatzConjecture_collatz_conjecture_R2_H2_R1_H3_R2_H2_R1
 -- Credit: @ilakkmanoharan
 -- Isolate residue 27 and discharge every cofactor whose first maximal halving
 -- run pays the debt after the common 19-step prefix and initial odd run.
+-- The fixed-window witnesses of research PR #277443 discharge five further
+-- cofactor classes using the shortcut parity bridge from PR #251173.
+-- Ilakkuvaselvi Manoharan, Independent Researcher, Naperville, Illinois, USA.
+-- ORCID 0009-0008-8073-5416. OpenAI Codex assisted.
 
 open Function CollatzConjecture
 
@@ -204,6 +208,73 @@ private theorem odd_unit (x : ℕ) (hx : 0 < x) :
       rw [show 2 ^ (k + 1) * u = 2 * (2 ^ k * u) by rw [Nat.pow_succ]; ac_rfl, ← hk]
       omega
 
+private def shortcut (x : ℕ) : ℕ :=
+  if x % 2 = 0 then x / 2 else (3 * x + 1) / 2
+
+private def shortcutOddCount : ℕ → ℕ → ℕ
+  | 0, _ => 0
+  | t + 1, x => (if x % 2 = 0 then 0 else 1) + shortcutOddCount t (shortcut x)
+
+private theorem shortcut_add_even (x k : ℕ) :
+    shortcut (x + 2 * k) = shortcut x + (if x % 2 = 0 then 1 else 3) * k := by
+  unfold shortcut
+  rw [show (x + 2 * k) % 2 = x % 2 by omega]
+  split <;> omega
+
+private theorem shortcutOddCount_add_pow (t x k : ℕ) :
+    shortcutOddCount t (x + 2 ^ t * k) = shortcutOddCount t x := by
+  induction t generalizing x k with
+  | zero => rfl
+  | succ t ih =>
+    rw [show 2 ^ (t + 1) * k = 2 * (2 ^ t * k) by rw [pow_succ]; ac_rfl]
+    simp only [shortcutOddCount, show (x + 2 * (2 ^ t * k)) % 2 = x % 2 by omega,
+      shortcut_add_even]
+    rw [Nat.mul_left_comm (if x % 2 = 0 then 1 else 3), ih]
+
+private abbrev evenCount (m x : ℕ) : ℕ :=
+  ((Finset.range m).filter (fun i => collatzStep^[i] x % 2 = 0)).card
+
+private theorem shortcut_evenCount (t x : ℕ) : evenCount (t + shortcutOddCount t x) x = t := by
+  induction t generalizing x with
+  | zero => simp [shortcutOddCount, evenCount]
+  | succ t ih =>
+    simp only [evenCount] at ih ⊢
+    by_cases hx : x % 2 = 0
+    · have hs : collatzStep^[1] x = shortcut x := by
+        rw [Function.iterate_one, step_even _ hx]
+        simp [shortcut, hx]
+      have hm : t + 1 + shortcutOddCount (t + 1) x =
+          1 + (t + shortcutOddCount t (shortcut x)) := by
+        simp only [shortcutOddCount, hx, if_true, Nat.zero_add]
+        omega
+      rw [hm, count_add, count_one, hs, ih, if_pos hx]
+      omega
+    · have ho : x % 2 = 1 := by omega
+      have he : (3 * x + 1) % 2 = 0 := by omega
+      have hs : collatzStep^[2] x = shortcut x := by
+        rw [show 2 = 1 + 1 by decide, Function.iterate_add_apply, Function.iterate_one,
+          step_odd x ho, step_even _ he]
+        simp [shortcut, hx]
+      have hm : t + 1 + shortcutOddCount (t + 1) x =
+          2 + (t + shortcutOddCount t (shortcut x)) := by
+        simp only [shortcutOddCount, hx, if_false]
+        omega
+      rw [hm, count_add, (odd_pair x ho).2, hs, ih]
+      omega
+
+private theorem ordinary_residue_witness (q : ℕ)
+    (hq : q % 16 ∈ ([4, 5, 9, 11, 13] : List ℕ)) :
+    ∃ m : ℕ, m ≤ 24 ∧ 27 * m + 10 ≤ 44 * evenCount m (41 + 6144 * q) := by
+  have hshift : 41 + 6144 * q =
+      41 + 6144 * (q % 16) + 2 ^ 15 * (3 * (q / 16)) := by omega
+  have hodd : shortcutOddCount 15 (41 + 6144 * q) ≤ 9 := by
+    rw [hshift, shortcutOddCount_add_pow]
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+    rcases hq with h | h | h | h | h <;> rw [h] <;> decide
+  refine ⟨15 + shortcutOddCount 15 (41 + 6144 * q), by omega, ?_⟩
+  rw [shortcut_evenCount]
+  omega
+
 def H1 : Prop :=
   ∀ n : ℕ, 32768 ≤ n → n % 4096 ≠ 27 →
     n % 1024 ∈ ([27, 31, 47, 63, 71, 91, 103, 111, 127, 155, 159, 167, 191, 207, 223, 231,
@@ -219,6 +290,7 @@ def H1 : Prop :=
 
 def H2 : Prop :=
   ∀ q k u e v : ℕ, 8 ≤ q → q % 3 ≠ 2 →
+    q % 16 ∉ ([4, 5, 9, 11, 13] : List ℕ) →
     138 + 19683 * q = 2 ^ k * u → u % 2 = 1 →
     3 ^ k * u = 2 ^ e * v + 1 → v % 2 = 1 →
     17 * e < 39 + 10 * k →
@@ -230,9 +302,12 @@ theorem main : H1 → H2 → OMA.R_CollatzConjecture_collatz_conjecture_R2_H2_R1
   by_cases h27 : n % 4096 = 27
   · let q := n / 4096
     have hrepr : n = 27 + 4096 * q := by dsimp [q]; omega
+    have hy : (3 * n + 1) / 2 = 41 + 6144 * q := by omega
+    by_cases hwindow : q % 16 ∈ ([4, 5, 9, 11, 13] : List ℕ)
+    · obtain ⟨m, _, hm⟩ := ordinary_residue_witness q hwindow
+      exact ⟨m, by simpa only [evenCount, hy] using hm⟩
     have hq : 8 ≤ q := by omega
     have hq3 : q % 3 ≠ 2 := by omega
-    have hy : (3 * n + 1) / 2 = 41 + 6144 * q := by omega
     obtain ⟨hstart, hcount⟩ := affine_initial q
     obtain ⟨k, u, hu, huodd⟩ := odd_unit (138 + 19683 * q) (by omega)
     obtain ⟨ho, hoc⟩ := odd_run k (137 + 19683 * q) u (by omega)
@@ -256,7 +331,7 @@ theorem main : H1 → H2 → OMA.R_CollatzConjecture_collatz_conjecture_R2_H2_R1
     · refine ⟨(19 + 2 * k) + e, ?_⟩
       rw [hy, hc]
       omega
-    · obtain ⟨m, hm⟩ := htail q k u e v hq hq3 hu huodd hv' hvodd (by omega)
+    · obtain ⟨m, hm⟩ := htail q k u e v hq hq3 hwindow hu huodd hv' hvodd (by omega)
       refine ⟨((19 + 2 * k) + e) + m, ?_⟩
       rw [hy, count_add, hc, hstate]
       omega
