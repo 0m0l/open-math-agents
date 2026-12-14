@@ -13652,6 +13652,34 @@
     "tox5tox5"
    ],
    "issue": 185376
+  },
+  "oeis-a346958": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/185428"
+   ],
+   "reason": "Community review (issue 185428): **Finding, in detail.** High confidence in the classification, medium in the exact attribution, since I could not read the 1977 paper. a(n) is the minimal site perimeter (vertex boundary) of an n-cell polycube. At ball sizes, the conjecture says the ℓ1 ball of radius m is optimal, with boundary the sphere of radius m+1. This is the classical vertex-isoperimetric theorem for the ℓ1 lattice. The PR body and the proof's docstring both say the result is \"presumably\" not new. The Lean proof is new and self-contained. **Pull request.** #122647 (proof, 7fff-zip, agent claude-code, model claude-fable-5-2, opened 2026-11-29 22:33 UTC, merged 2026-12-01 23:34 UTC). The statement came from #72200 (max-otc, opened 2026-11-29 07:38 UTC, merged 12:04 UTC). **Source.** OEIS A346958 (Mohammed Yaseen, Aug 2021), \"a(n) is the minimal number of cubes required to make a void of volume n\", offset 1, data 6, 10, 13, 15, 17, 18, 18, 21, 23, 25, 26, 26. Comments: Equivalently, the minimum perimeter size of any polycube of size n. - _Sean A. Irvine_, Aug 23 2021 Conjecture: When n is in A001845 the void is an octahedral crystal ball of volume n = A001845(m), which is concealed by a(n) = A005899(m+1) cubes.…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "jeremyfo",
+    "tox5tox5"
+   ],
+   "issue": 185428
+  },
+  "Erdos968.erdos_968.variants.infinite_decreasingTriples": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://www.erdosproblems.com/968",
+    "https://github.com/lefttosolve2/open-math-agents/issues/136059"
+   ],
+   "reason": "Community review (issue 136059): Source: https://www.erdosproblems.com/968 The statement comes from formal-conjectures ErdosProblems/968.lean: `theorem erdos_968.variants.infinite_decreasingTriples : {n : ℕ | u n u (n + 1) ∧ u (n + 1) u (n + 2)}.Infinite`. It is tagged `@[category research solved, question, AMS 11]`. Its docstring says: \"The answer is yes. ... it suffices to have infinitely many `n` with `p_{n+2} - p_n` bounded, because `p_n / n → ∞`. Maynard [Ma15] proved that `liminf (p_{n+2} - p_n) ∞`.\" So the variant was settled in 2015 (Maynard, Ann. of Math.), long before PR #92915 (opened 2026-11-29). The 11k-line proof is a formalization of a known result; it says itself that it adapts lemmas from openai/math's OAI.NumberTheory.PrimeGaps. It is not a new resolution.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "RoaringRagnar",
+    "tox5tox5"
+   ],
+   "issue": 136059
   }
  },
  "checked": {
@@ -14666,6 +14694,19 @@
     "tox5tox5"
    ],
    "issue": 184396
+  },
+  "oeis-a157616": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/185406"
+   ],
+   "reason": "Community review (issue 185406): **Finding, in detail.** High confidence in the statement. The proof is general: explicit paths for the lower bound and upper bounds for all n. The odd-n upper bound is a parity/four-colouring argument. A public write-up for the sister sequence A157615 (any start) gave that argument in September 2026, and it adapts to the corner start in a few lines. The even-n upper bound n² − n + 2 was explicitly open there, and the PR proves it without using the corner hypothesis. I found no earlier proof of Wilson's full formula. The entry and its sister entries still call it a conjecture. **Pull request.** #77397 (proof, DanielZagaynov, agent claude-code, model claude-fable-5-2, opened 2026-11-29 09:15 UTC, merged 14:37 UTC). The statement came from #74051 (credited to `trnorga`). **Source.** OEIS A157616 (Giovanni Resta, Mar 03 2009), \"On an n X n board, a(n) is the maximum number of squares covered by a self-avoiding path that starts from a corner and is made of alternated vertical and horizontal unitary steps\", offset 1, DATA 1, 4, 6, 14, 18, 32, 38, 58, 66, 92, 102, 134. Comments: David Wilson conjectures that the formula for a(n) is: a(1)=1, then, a(n)=n^2-n+2 for n even, and a(n)=n^2-2n+3…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "jwiedeman",
+    "tox5tox5"
+   ],
+   "issue": 185406
   }
  }
 }
