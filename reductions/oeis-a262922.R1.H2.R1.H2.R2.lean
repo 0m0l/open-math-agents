@@ -2073,6 +2073,81 @@ theorem reset_spacing_ge (hu : 0 < u) (hT : 0 < T)
     hflat hlanes' hres
   omega
 
+/-- **The sharpened smoothness at the first lane after a flat adding lane.**  Let the lane
+right after a flat adding lane divide by the constant gcd `g ≥ 2`.  Then
+`(c + R - 1) / g` must be `(T / g)`-smooth: every prime factor of `(c + R - 1) / g` divides
+`T / g`.
+
+This is strictly stronger than `flat_value_smooth` (the case `g = 1`), and it is what kills
+the configurations in the regime of a `T` with many prime factors: for instance `g = 2` cancels
+the factor `2` of `T`, so `(c + R - 1) / 2` must be `(T / 2)`-smooth, which is a parity
+obstruction that `flat_value_smooth` does not see. -/
+theorem head_lane_smooth (hT : 0 < T) (hu : 0 < u) (hR : 1 ≤ R)
+    (hper : ∀ n, d (n+T) = d n)
+    (haff : ∀ n, sequence R u (N+n+T) = sequence R u (N+n) + (d n).val)
+    {x g : ℕ} (hflat : (d x).val = 0)
+    (hadd : ∀ i, (sequence R u (N+x+i*T)).gcd (N+x+i*T+2) = 1)
+    (hg : 2 ≤ g)
+    (hx1 : ∀ i, (sequence R u (N+(x+1)+i*T)).gcd (N+(x+1)+i*T+2) = g) :
+    ∀ q : ℕ, q.Prime → q ∣ (sequence R u (N+x) + R - 1) / g → q ∣ T / g := by
+  let c := sequence R u (N+x)
+  let A := sequence R u (N+(x+1))
+  let B := (d (x+1)).val
+  let M := N+(x+1)+2
+  obtain ⟨hB1, hA1⟩ := lane_add (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hper haff hadd
+  rw [hflat, zero_add] at hB1
+  have hA1' : A = c + (N+x+2) + R := hA1
+  have hB1' : B = T := hB1
+  -- the lane `x+1` in affine form
+  have hgcd : ∀ i, (A + i*B).gcd (M + i*T) = g := by
+    intro i
+    have h := hx1 i
+    have e1 : sequence R u (N+(x+1)+i*T) = A + i*B :=
+      affine (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hper haff (x+1) i
+    have e2 : N+(x+1)+i*T+2 = M + i*T := by dsimp [M]; ring
+    rw [e1, e2] at h
+    exact h
+  have hfix : g = (A.gcd M).gcd (B.gcd T) := fixed_divisor_eq hgcd
+  have hgdA : g ∣ A := by rw [hfix]; exact (Nat.gcd_dvd_left _ _).trans (Nat.gcd_dvd_left _ _)
+  have hgdM : g ∣ M := by rw [hfix]; exact (Nat.gcd_dvd_left _ _).trans (Nat.gcd_dvd_right _ _)
+  have hgdT : g ∣ T := by rw [hfix]; exact (Nat.gcd_dvd_right _ _).trans (Nat.gcd_dvd_right _ _)
+  -- `A - M = c + R - 1`
+  have hc : 0 < c := positive hu R (N+x)
+  have hAM : A = M + (c + R - 1) := by
+    rw [hA1']; dsimp [M, c]; omega
+  have hgdC : g ∣ c + R - 1 := by
+    have h1 : g ∣ M + (c + R - 1) := hAM ▸ hgdA
+    have h2 : g ∣ (M + (c + R - 1)) - M := Nat.dvd_sub h1 hgdM
+    rwa [Nat.add_sub_cancel_left] at h2
+  have hdivA : A / g = M / g + (c + R - 1) / g := by
+    have : A / g = (M + (c + R - 1)) / g := by rw [← hAM]
+    rw [this]
+    exact Nat.add_div_of_dvd_right hgdM
+  intro q hq hqC
+  have hW : (q : ℤ) ∣ ((T / ((A.gcd M).gcd (B.gcd T)) : ℕ) : ℤ)
+      * ((A / ((A.gcd M).gcd (B.gcd T)) : ℕ) : ℤ)
+      - ((B / ((A.gcd M).gcd (B.gcd T)) : ℕ) : ℤ)
+        * ((M / ((A.gcd M).gcd (B.gcd T)) : ℕ) : ℤ) := by
+    rw [← hfix]
+    have hBdiv : B / g = T / g := by rw [hB1']
+    have hnat : (T / g) * (A / g) = (B / g) * (M / g) + (T / g) * ((c + R - 1) / g) := by
+      rw [hBdiv, hdivA]; ring
+    have hint : ((T / g : ℕ) : ℤ) * ((A / g : ℕ) : ℤ) - ((B / g : ℕ) : ℤ) * ((M / g : ℕ) : ℤ)
+        = (((T / g) * ((c + R - 1) / g) : ℕ) : ℤ) := by
+      have hcast : (((T / g) * (A / g) : ℕ) : ℤ)
+          = (((B / g) * (M / g) + (T / g) * ((c + R - 1) / g) : ℕ) : ℤ) := by rw [hnat]
+      push_cast at hcast ⊢
+      linarith
+    rw [hint]
+    have hqN : q ∣ (T / g) * ((c + R - 1) / g) := dvd_mul_of_dvd_right hqC _
+    exact_mod_cast hqN
+  have hconst : ∀ i, (A + i*B).gcd (M + i*T) = (A.gcd M).gcd (B.gcd T) := by
+    intro i; rw [← hfix]; exact hgcd i
+  have hqB : q ∣ B / ((A.gcd M).gcd (B.gcd T)) :=
+    prime_dvd_reduced_slope_of_const (A := A) (B := B) (M := M) (T := T) hT hconst hq hW
+  rw [← hfix, hB1'] at hqB
+  exact hqB
+
 end A262922.ResetLag
 
 namespace OMA.R_oeis_a262922_R1_H2_R1_H2_R2
