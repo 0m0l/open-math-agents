@@ -76,7 +76,6 @@ end A276517
 
 /-! The eight dominant phases cannot cancel for any coefficient index. -/
 
-
 namespace A276517
 
 /-- The nonzero nonsquares modulo 17. -/
@@ -211,7 +210,6 @@ lemma finite_integral (r : ℝ) (m b n : ℕ) :
     rw [show partialSeries m * (1 - X ^ ((m+1)^2)) * X ^ b =
             partialSeries m * X ^ b - partialSeries m * X ^ ((m+1)^2+b) by
           rw [pow_add]; ring, map_sub, Int.cast_sub, mul_sub]
-
 
 lemma point_majorant {r : ℝ} (h0 : 0 ≤ r) (h1 : r < 1) (a : ℝ) (i : ℕ) :
     ‖point r a ^ ((i+1)^2)‖ ≤ r ^ i := by
@@ -423,7 +421,6 @@ def saddle (s : ℝ) := ∫ y : ℝ in (-2)..2, wave s y
 lemma argS_re (s y : ℝ) : (argS s y).re = s^2 * (ar y - 1) := by
   simp [argS, rightInvSqrt, pow_two]
 
-
 lemma argS_im (s y : ℝ) : (argS s y).im = angleS s y := by
   simp [argS, rightInvSqrt, pow_two, angleS]
   left
@@ -516,7 +513,6 @@ lemma tail_est {s y : ℝ} (hs : 12 ≤ s) (hy : 0 ≤ y) (hy2 : y ≤ 2)
     exact (mul_le_of_le_one_left (Real.exp_pos _).le (norm_rightInvSqrt_le y)).trans
       (Real.exp_le_exp.mpr (tail_exponent hs hy hy2 hu))
   exact (abs_le.mp ((abs_re_le_norm _).trans h)).1
-
 
 lemma cont_wave (s : ℝ) : Continuous (wave s) := by
   have hp (y : ℝ) : 2 * rad y ^2 ≠ 0 := by have := rad_pos y; positivity
@@ -1065,7 +1061,6 @@ def leading (p : ℕ × ℕ) : ℂ :=
 
 def dominant : ℝ := (leading (17,3)).re
 
-
 def term17 (j : ℕ) (h : ℤ) (a : ℕ) :=
   exp (2 * Real.pi * I * ((j:ℂ) * h * (a:ℂ)^2/17))
 
@@ -1236,7 +1231,6 @@ lemma norm_model_value {s T : ℝ} {n h : ℕ} (hs : 12 ≤ s) (hk : 0 < scaleK 
   simp only [norm_mul, norm_pow, hn, one_pow, mul_one, norm_real, Real.norm_eq_abs, abs_of_pos hk,
     abs_of_pos hp]
   exact mul_le_of_le_one_right (by positivity) (hw _)
-
 
 lemma derive_estimates (hi : AnalyticInputs) {n : ℕ} {s T : ℝ}
     (ht : 700 ≤ T) (hs : 12 ≤ s) (hu : s ≤ T/56) (hd : 1000 ≤ scaleD T)
@@ -6915,8 +6909,85 @@ lemma mover_unit (c k m : ℕ) : k.Coprime (mover c k m) := by
 
 def representative (c k m : ℕ) := (m*(mover c k m)^2)%k
 
+/- Encode the two coordinates of a phase in one natural number. The bias
+   makes both entries nonnegative, and the low coordinate still fits after
+   adding all k terms of a Gauss sum. -/
+def size1 : ℕ := 35184372088832
+def size2 : ℕ := 72057594037927936
+def biased (z : Pt) : ℕ :=
+  (z.1+size1).toNat + size2 * (z.2+size1).toNat
+def pointN (k : ℕ) : ℕ → ℕ
+  | 0 => biased (unitAt k 0)
+  | x+1 => biased (unitAt k (x+1))
+def countN (k r : ℕ) : ℕ → ℕ
+  | 0 => 0
+  | j+1 => Nat.add (countN k r j) (pointN k (Nat.mod (Nat.mul r (Nat.mul j j)) k))
+def fromN (k a : ℕ) : Pt :=
+  (Int.subNatNat (a % size2) (k*size1),Int.subNatNat (a / size2) (k*size1))
+def compressed (k r : ℕ) : Pt :=
+  fromN k (countN k r k)
+
+open Complex
+theorem coord_aux (z : Pt) (p : ℂ) (hp : ‖p‖ = 1) (h : ‖p-Wt.point z‖ ≤ 4000/(D:ℝ)) :
+    |z.1| ≤ (size1 : ℤ) ∧ |z.2| ≤ (size1 : ℤ) := by
+  have hn : ‖Wt.point z‖ ≤ 2 := by
+    rw [norm_sub_rev] at h
+    have he := (norm_sub_norm_le (Wt.point z) p).trans h
+    rw [hp] at he
+    have h' : 4000/(D:ℝ) ≤ 1 := by norm_num [D]
+    linarith only [he,h']
+  have a := (abs_re_le_norm (Wt.point z)).trans hn
+  have b := (abs_im_le_norm (Wt.point z)).trans hn
+  rw [Wt.point_re,abs_div,abs_of_pos D_real,div_le_iff₀ D_real] at a
+  rw [Wt.point_im,abs_div,abs_of_pos D_real,div_le_iff₀ D_real] at b
+  have hb : (2:ℝ)*D ≤ size1 := by norm_num [D,size1]
+  exact ⟨by exact_mod_cast a.trans hb,by exact_mod_cast b.trans hb⟩
+
+theorem coord_limit {k j : ℕ} (hk : 0 < k) (hu : k ≤ 480) (hj : j < k) :
+    |(unitAt k j).1| ≤ (size1 : ℤ) ∧ |(unitAt k j).2| ≤ (size1 : ℤ) :=
+  coord_aux _ (oneRoot k^j) (by rw [norm_pow,norm_oneRoot,one_pow]) (unit_bound hk hu hj)
+
+theorem pointN_eq (k j : ℕ) : pointN k j = biased (unitAt k j) := by
+  cases j <;> rfl
+
+theorem compressed_eq {k : ℕ} (hk : 0 < k) (hu : k ≤ 480) (r : ℕ) :
+    compressed k r = samples k (unitAt k) r := by
+  let f := fun j ↦ unitAt k (r*j^2%k)
+  have hh (n : ℕ) : ∃ x y : ℕ, countN k r n = x+size2*y ∧ x ≤ n*(2*size1) ∧
+      (acc f n).1 + (n:ℤ)*size1 = x ∧ (acc f n).2 + (n:ℤ)*size1 = y := by
+    induction n with
+    | zero => exact ⟨0,0,by simp [countN,acc]⟩
+    | succ n ih =>
+      obtain ⟨x,y,hx,hb,ha,hc⟩ := ih
+      have hp : |(f n).1| ≤ (size1:ℤ) ∧ |(f n).2| ≤ (size1:ℤ) :=
+        coord_limit hk hu (Nat.mod_lt _ hk)
+      simp only [abs_le] at hp
+      refine ⟨x+((f n).1+size1).toNat,y+((f n).2+size1).toNat,?_,?_,?_,?_⟩
+      · rw [countN,Nat.add_eq,pointN_eq,show Nat.mod (Nat.mul r (Nat.mul n n)) k = r*(n*n)%k from rfl,
+          ← pow_two,hx,biased]
+        unfold f
+        ring
+      · rw [Nat.succ_mul]
+        omega
+      · rw [acc]
+        dsimp only
+        push_cast
+        rw [add_mul,one_mul]
+        omega
+      · rw [acc]
+        dsimp only
+        push_cast
+        rw [add_mul,one_mul]
+        omega
+  obtain ⟨x,y,hx,hb,ha,hc⟩ := hh k
+  have hl : x < size2 := by unfold size1 size2 at *; omega
+  change fromN k (countN k r k) = acc f k
+  rw [hx,fromN,Nat.add_mul_mod_self_left,Nat.mod_eq_of_lt hl,Nat.add_mul_div_left _ _ (by decide),
+    Nat.div_eq_of_lt hl,zero_add]
+  apply Prod.ext <;> simp only [Int.subNatNat_eq_coe, Nat.cast_mul] <;> omega
+
 def sampleZ (c k m : ℕ) :=
-  lookupPt (Wt.samples k (unitAt k)) (representative c k m)
+  lookupPt (compressed k) (representative c k m)
 
 def sampleG (c k m : ℕ) := (k:ℂ)⁻¹*Wt.point (sampleZ c k m)
 
@@ -6936,7 +7007,7 @@ lemma samples_error {k : ℕ} (hk : 0 < k) (hu : k ≤ 480) (m : ℕ) :
 
 lemma sample_error {k : ℕ} (hk : 0 < k) (hu : k ≤ 480) (c h j : ℕ) :
     ‖gauss (k,h) j - sampleG c k (j*h%k)‖ ≤ 4000/(D:ℝ) := by
-  rw [sampleG,sampleZ,lookupPt_eq,orbit_sample hk c,← mul_sub,norm_mul,norm_inv,norm_natCast]
+  rw [sampleG,sampleZ,lookupPt_eq,compressed_eq hk hu,orbit_sample hk c,← mul_sub,norm_mul,norm_inv,norm_natCast]
   exact (mul_le_mul_of_nonneg_left (samples_error hk hu _) (by positivity : 0 ≤ (k:ℝ)⁻¹)).trans
     (inv_mul_cancel_left₀ (show (k:ℝ) ≠ 0 by positivity) _).le
 
@@ -8240,8 +8311,6 @@ noncomputable section
 /-! Formal coefficient and modular-computation bridges for A276517.
 The imported statement is used only for its definition of c. -/
 
-
-
 /-! Independent arithmetic route. Certify a candidate coefficient vector
 by a single logarithmic derivative convolution at increased precision. -/
 namespace A276517.Conv
@@ -8568,7 +8637,6 @@ lemma accum_bound {u : seq} (hu : ∀ i ≤ 37748735, u i < 2^52)
         (Nat.mul_le_mul_left _ (by omega)))
   exact lt_of_le_of_lt (add_le_add (Nat.mul_le_mul (by omega : i ≤ 37748736)
     (hu i (by omega)).le) h1) (by decide)
-
 
 end A276517.Conv
 
@@ -8967,27 +9035,6 @@ namespace A276517.Fast
 def low (n : ℕ) := ((1:ℕ) <<< n)-1
 def mask (n w b : ℕ) := low b * (low (w*n) / low w)
 
-def sweep (src : Array ℕ) (d count : ℕ) (odd : Bool) : Array ℕ := Id.run do
-  let n := 1 <<< d
-  let width := 53*n
-  let keep := mask n 53 52
-  let safe := mask n 53 1 <<< 52
-  let mut xs := src
-  for j in [:count] do
-    let k := if odd then 2*j+1 else j+1
-    let q := k*k
-    let skip := q >>> d
-    let sh := 53*(q &&& (n-1))
-    let sh' := width-sh
-    for u in [:xs.size-skip] do
-      let a := xs.size-1-u
-      let b := a-skip
-      let src := (xs[b]! <<< sh) ||| (if b=0 then 0 else xs[b-1]! >>> sh')
-      let v := xs[a]!
-      let z := if odd then (v+src) &&& keep else (v+safe-(src &&& keep)) &&& keep
-      xs := xs.set! a z
-  return xs
-
 def spread (d a b : ℕ) (src : Array ℕ) : Array ℕ := Id.run do
   let mut xs := src
   for i in [:d] do
@@ -9002,24 +9049,6 @@ def spread (d a b : ℕ) (src : Array ℕ) : Array ℕ := Id.run do
       xs := xs.set! k (x-z+(z <<< shift))
   return xs
 
-def make (d n j : ℕ) : Array ℕ := Id.run do
-  let m := (n+(1 <<< d)-1) >>> d
-  let k := (m+3)/4
-  let even := sweep ((Array.replicate k 0).set! 0 1) d (j/2) false
-  let expanded := spread d 53 212 even
-  let mut slots := #[]
-  let size := 53 <<< d
-  let all := low size
-  for i in [:m] do
-    slots := slots.push ((expanded[i/4]! >>> (size*(i%4))) &&& all)
-  let mut final := sweep slots d ((j+1)/2) true
-  let neg := mask (1 <<< (d-1)) 106 52 <<< 53
-  let one := mask (1 <<< (d-1)) 106 1 <<< 53
-  let keep := mask (1 <<< d) 53 52
-  for i in [:m] do
-    final := final.set! i (((final[i]! ^^^ neg) + one) &&& keep)
-  return spread d 53 90 final
-
 def combine (xs : Array ℕ) (d : ℕ) : ℕ := Id.run do
   let mut buf := xs
   let mut width := 90 <<< d
@@ -9032,19 +9061,63 @@ def combine (xs : Array ℕ) (d : ℕ) : ℕ := Id.run do
     width := width*2
   return buf[0]!
 
-def trial (d n j : ℕ) := combine (make d n j) d &&& low (90*n)
-
 end A276517.Fast
 
 namespace A276517.Fast
 
-def many (d e n : ℕ) : List ℕ := Id.run do
-  let a := make d (n <<< e) 6000
-  let m := 1 <<< (e-d)
-  let mut ans := #[]
-  for i in [:n] do
-    ans := ans.push (combine (a.extract (i*m) ((i+1)*m)) d)
-  return ans.toList
+def partialSweep (xs : Array ℕ) (a count skip sh sh' keep safe : ℕ) (odd : Bool) :
+    Array ℕ := Id.run do
+  let mut out := Array.emptyWithCapacity count
+  for i in [a:a+count] do
+    let b := i-skip
+    let src := (xs[b]! <<< sh) ||| (if b=0 then 0 else xs[b-1]! >>> sh')
+    let v := xs[i]!
+    out := out.push (if odd then (v+src) &&& keep else (v+safe-(src &&& keep)) &&& keep)
+  return out
+
+def parSweep (nt : ℕ) (src : Array ℕ) (d count : ℕ) (odd : Bool) : Array ℕ := Id.run do
+  let n := 1 <<< d
+  let width := 53*n
+  let keep := mask n 53 52
+  let safe := mask n 53 1 <<< 52
+  let mut xs := src
+  for j in [:count] do
+    let k := if odd then 2*j+1 else j+1
+    let q := k*k
+    let skip := q >>> d
+    let sh := 53*(q &&& (n-1))
+    let sh' := width-sh
+    let m := xs.size-skip
+    let batch := max 8 ((m+nt-1)/nt)
+    let mut jobs := #[]
+    let current := xs
+    for q in [:(m+batch-1)/batch] do
+      let t := q*batch
+      let b := min batch (m-t)
+      jobs := jobs.push (Task.spawn fun _ ↦
+        partialSweep current (skip+t) b skip sh sh' keep safe odd)
+    let mut zs := xs.extract 0 skip
+    for z in jobs do zs := zs ++ z.get
+    xs := zs
+  return xs
+
+def parMake (nt d n j : ℕ) : Array ℕ := Id.run do
+  let m := (n+(1 <<< d)-1) >>> d
+  let k := (m+3)/4
+  let even := parSweep nt ((Array.replicate k 0).set! 0 1) d (j/2) false
+  let expanded := spread d 53 212 even
+  let mut slots := #[]
+  let size := 53 <<< d
+  let all := low size
+  for i in [:m] do
+    slots := slots.push ((expanded[i/4]! >>> (size*(i%4))) &&& all)
+  let mut final := parSweep nt slots d ((j+1)/2) true
+  let neg := mask (1 <<< (d-1)) 106 52 <<< 53
+  let one := mask (1 <<< (d-1)) 106 1 <<< 53
+  let keep := mask (1 <<< d) 53 52
+  for i in [:m] do
+    final := final.set! i (((final[i]! ^^^ neg) + one) &&& keep)
+  return spread d 53 90 final
 
 end A276517.Fast
 
@@ -9058,16 +9131,6 @@ def derivative (x j b : ℕ) : ℕ :=
   let y := chunk x (b*65536) 65536
   grad y 16 16 + ((j*4194304 + b*65536)*y)
 
-def assemble (g : ℕ → ℕ) (a : ℕ) : ℕ → ℕ
-  | 0 => g a
-  | b+1 =>
-    let x := assemble g a b
-    let y := assemble g (a+2^b) b
-    x + (y <<< (90*65536*2^b))
-
-def makeS (j : ℕ) := assemble (fun b ↦ sigmaWindow ((64*j+b)*65536)) 0 6
-def makeD (x j : ℕ) := assemble (derivative x j) 0 6
-
 def frameOK (x s d j b : ℕ) : Prop :=
   chunk s (b*65536) 65536 = sigmaWindow ((64*j+b)*65536) ∧
   chunk d (b*65536) 65536 = derivative x j b
@@ -9076,12 +9139,6 @@ instance (x s d j b : ℕ) : Decidable (frameOK x s d j b) := by unfold frameOK;
 
 structure Frames (x s d j t : ℕ) : Type where
   valid : ∀ b < t, frameOK x s d j b
-
-def beginFrames (x s d j : ℕ) : Frames x s d j 0 := ⟨by intro b hb;omega⟩
-
-def nextFrame {x s d j t : ℕ} (prev : Frames x s d j t)
-    (check : frameOK x s d j t := by decide +kernel) : Frames x s d j (t+1) :=
-  ⟨fun b hb ↦ (Nat.lt_succ_iff.mp hb).eq_or_lt.elim (fun e ↦ e.symm ▸ check) (prev.valid b)⟩
 
 def fastS (j : ℕ) : ℕ := Id.run do
   let w := 4096
@@ -9428,622 +9485,1042 @@ theorem completed {x s d c' : seq} (h0 : c' 0 = 0)
 
 def fetch (xs : List ℕ) (j : ℕ) := xs[j]?.getD 0
 
-def carries (x s d : seq) : List ℕ := Id.run do
-  let mut a := 0
-  let mut cs := [0]
-  for i in [:9] do
-    a := (d i + piece s x i (i+1) + a) >>> (90*L)
-    cs := a :: cs
-  return cs.reverse
+end A276517.Conv
+
+namespace A276517.Conv
+
+def hit (a d : ℕ) : ℕ :=
+  let q := Nat.mul d d
+  let r := Nat.sub (Nat.sub q 1) (Nat.mod a q)
+  match Nat.ble 4096 r with
+  | true => 0
+  | false => Nat.shiftLeft q (Nat.mul 90 r)
+
+theorem hit_eq (a d : ℕ) (hd : 65 ≤ d) : hit a d = slot a 4096 (Nat.mul d d) := by
+  have hw : 4096 ≤ Nat.mul d d := le_trans (by decide : 4096 ≤ 65*65) (Nat.mul_le_mul hd hd)
+  let r := offset a (Nat.mul d d)
+  change (match Nat.ble 4096 r with
+    | true => 0
+    | false => Nat.shiftLeft (Nat.mul d d) (Nat.mul 90 r)) = _
+  unfold slot
+  have h : 4096 ≤ r + Nat.mul d d := by omega
+  by_cases hr : 4096 ≤ r
+  · rw [Nat.ble_eq_true_of_le hr,if_pos hr]
+  · have he : Nat.ble 4096 r = false := Bool.eq_false_iff.mpr (fun hc ↦ hr (Nat.le_of_ble_eq_true hc))
+    rw [he,if_neg hr,if_pos h]
+    rfl
+
+/- Precompute the dense columns once. The kernel checks the table and
+   truncates each shifted column at the right end of the current window. -/
+def template (q : ℕ) := slot (q-1) 65536 q
+
+def templates : ℕ → List ℕ
+  | 0 => []
+  | n+1 => template ((n+1)^2) :: templates n
+
+def memo : List ℕ := eval% templates 64
+
+theorem memo_ok : memo = templates 64 := by decide +kernel
+
+def useMemo (a : ℕ) : List ℕ → ℕ → ℕ
+  | [], _ => 0
+  | z::zs, j =>
+    let q := Nat.mul j j
+    let r := Nat.sub (Nat.sub q 1) (Nat.mod a q)
+    Nat.add (Nat.land (Nat.shiftLeft z (Nat.mul 90 r)) (low (90*65536))) (useMemo a zs (j-1))
+
+def lowMemo (a : ℕ) := useMemo a memo 64
+
+theorem template_eq (a q : ℕ) (hq : 0 < q) (hu : q ≤ 65536) :
+    (template q <<< (90*offset a q)) &&& low (90*65536) = slot a 65536 q := by
+  let r := offset a q
+  let v := fun i ↦ if q ∣ q+i then q else 0
+  let u := fun i ↦ if q ∣ a+1+i then q else 0
+  have hr : r ≤ 65536 := (offset_lt a hq).le.trans hu
+  have hv : template q = code 65536 v := by
+    rw [template,slot_eq _ (by decide) hq,Nat.sub_add_cancel hq]
+  have h0 : code r u = 0 := by
+    apply Finset.sum_eq_zero
+    intro i hi
+    have hn : ¬q ∣ a+1+i := by
+      intro h
+      obtain ⟨b,e⟩ := (offset_spec _ _ hq).mp h
+      have ht := Finset.mem_range.mp hi
+      change i = r + q*b at e
+      omega
+    simp [u,hn]
+  have h1 : slot a 65536 q = B^r * code (65536-r) v := by
+    rw [slot_eq a (by decide) hq]
+    change code 65536 u = _
+    conv_lhs => rw [← Nat.add_sub_of_le hr,code_split,h0,zero_add]
+    congr 1
+    apply code_congr
+    intro j _
+    have e : q ∣ a+1+(r+j) ↔ q ∣ q+j := by
+      rw [← add_assoc,Nat.dvd_add_right (offset_dvd a hq),Nat.dvd_add_right (dvd_refl _)]
+    simp only [u,v,e]
+  have ht : code 65536 v % B^(65536-r) = code (65536-r) v := by
+    have h := code_split (65536-r) r v
+    rw [Nat.sub_add_cancel hr] at h
+    rw [h,Nat.add_mul_mod_self_left]
+    exact Nat.mod_eq_of_lt (code_lt (fun i _ ↦ by
+      have hq' : q < B := hu.trans_lt (by decide)
+      unfold v
+      split <;> first | exact hq' | exact Bpos))
+  rw [h1,hv,low,Nat.shiftLeft_eq,Nat.shiftLeft_eq,one_mul,
+      Nat.and_two_pow_sub_one_eq_mod,pow_mul,pow_mul,show (2:ℕ)^90=B by rfl]
+  change code 65536 v * B^r % B^65536 = _
+  have he : B^65536 = B^r * B^(65536-r) := by rw [←pow_add,Nat.add_sub_of_le hr]
+  rw [he,mul_comm _ (B^r),Nat.mul_mod_mul_left,ht]
+
+theorem lowMemo_ok (a : ℕ) : lowMemo a = colsum a 65536 64 := by
+  have h (n : ℕ) (hn : n ≤ 64) : useMemo a (templates n) n = colsum a 65536 n := by
+    induction n with
+    | zero => rfl
+    | succ n ih =>
+      have hb : (n+1)^2 ≤ 65536 :=
+        (Nat.pow_le_pow_left hn 2).trans (by decide)
+      rw [templates,useMemo,show Nat.mul (n+1) (n+1) = (n+1)^2 by rw [Nat.mul_eq,pow_two]]
+      change ((template ((n+1)^2) <<< (90*offset a ((n+1)^2))) &&& low (90*65536)) +
+        useMemo a (templates n) n = _
+      rw [template_eq _ _ (by positivity) hb, ih (by omega),colsum]
+      split <;> simp_all only [zero_add,add_comm]
+  rw [lowMemo,memo_ok,h _ le_rfl]
 
 end A276517.Conv
+
 namespace A276517.Conv
-def XX : seq := fetch (eval% Fast.many 14 22 9)
-def SS : seq := fetch (eval% (List.range 9).map fastS)
-def DD : seq := fetch (eval% (List.range 9).map fun i ↦ fastD (XX i) i)
-def CC : seq := fetch (eval% carries XX SS DD)
-def certify {i : ℕ} (f : Frames (XX i) (SS i) (DD i) i 64)
+/- A hint encodes decreasing square roots d for the sparse contributions.
+   The bound and ordering are checked. An invalid or incomplete list can
+   only give a lower bound, and a separate total checks completeness. -/
+def highPart (a : ℕ) : ℕ → ℕ → ℕ → ℕ
+  | 0, _, _ => 0
+  | t+1, hi, xs =>
+    let d := Nat.land xs 8191
+    match Nat.ble 65 d with
+    | false => 0
+    | true =>
+      match Nat.ble d hi with
+      | false => 0
+      | true => Nat.add (hit a d)
+          (highPart a t (Nat.sub d 1) (Nat.shiftRight xs 13))
+
+def gather (a xs : ℕ) : ℕ → ℕ
+  | 0 => 0
+  | t+1 => gather a xs t +
+      (highPart (a+4096*t) 256 6000 (xs >>> (3328*t) &&& low 3328) <<< (90*(4096*t)))
+
+def window (a xs : ℕ) : ℕ :=
+  if a=0 then sigmaWindow 0 else lowMemo (a-1) + gather (a-1) xs 16
+
+def hint (j : ℕ) : ℕ := Id.run do
+  let start := L*j
+  let mut rows := Array.replicate 1024 (0:ℕ)
+  for d in [65:6001] do
+    let q := d*d
+    for k in [max 1 ((start+q-1)/q):(start+L+q-1)/q] do
+      let b := (k*q-start) >>> 12
+      rows := rows.set! b ((rows[b]! <<< 13) + d)
+  let mut acc := 0
+  for i in [:1024] do
+    acc := (acc <<< 3328) + rows[1023-i]!
+  return acc
+end A276517.Conv
+
+namespace A276517.Conv
+
+def Lower (n x : ℕ) (f : seq) : Prop :=
+  ∃ v : seq, x = code n v ∧ ∀ i < n, v i ≤ f i
+
+def above (k t : ℕ) : ℕ :=
+  ∑ j ∈ Finset.range t, if (j+65)^2 ∣ k then (j+65)^2 else 0
+
+theorem lower_zero (n : ℕ) (f : seq) : Lower n 0 f :=
+  ⟨fun _ ↦ 0,by simp [code],fun _ _ ↦ Nat.zero_le _⟩
+
+theorem high_lower (a t hi xs : ℕ) :
+    Lower 4096 (highPart a t hi xs) (fun i ↦ above (a+1+i) (hi-64)) := by
+  induction t generalizing hi xs with
+  | zero => exact lower_zero _ _
+  | succ t ih =>
+    let d := Nat.land xs 8191
+    rw [highPart]
+    cases he : Nat.ble 65 (Nat.land xs 8191) with
+    | false => exact lower_zero _ _
+    | true =>
+      cases he' : Nat.ble (Nat.land xs 8191) hi with
+      | false => exact lower_zero _ _
+      | true =>
+        have hd : 65 ≤ d := Nat.le_of_ble_eq_true he
+        have hu : d ≤ hi := Nat.le_of_ble_eq_true he'
+        obtain ⟨v,hv,hle⟩ := ih (d-1) (Nat.shiftRight xs 13)
+        change Lower 4096 (Nat.add (hit a d)
+          (highPart a t (Nat.sub d 1) (Nat.shiftRight xs 13))) _
+        rw [hit_eq a d hd,Nat.add_eq,Nat.sub_eq,Nat.mul_eq,← pow_two,hv,slot_eq a (by decide)
+          (pow_pos (show 0 < d by omega) _),← code_add]
+        refine ⟨_,rfl,fun i hi0 ↦ ?_⟩
+        specialize hle i hi0
+        dsimp only
+        have hsub : above (a+1+i) (d-64) ≤ above (a+1+i) (hi-64) :=
+          Finset.sum_le_sum_of_subset (Finset.range_mono (by omega))
+        refine le_trans ?_ hsub
+        rw [show d-64 = d-1-64+1 by omega,above,Finset.sum_range_succ,
+          show d-1-64+65=d by omega,add_comm]
+        exact Nat.add_le_add_right hle _
+
+theorem lower_join {a b x y : ℕ} {f : seq} (hx : Lower a x f)
+    (hy : Lower b y (fun i ↦ f (a+i))) :
+    Lower (a+b) (x+(y <<< (90*a))) f := by
+  obtain ⟨u,rfl,hu⟩ := hx
+  obtain ⟨v,rfl,hv⟩ := hy
+  let z := fun i ↦ if i < a then u i else v (i-a)
+  refine ⟨z,?_,?_⟩
+  · rw [code_split,Nat.shiftLeft_eq,pow_mul,show (2:ℕ)^90 = B from rfl,mul_comm _ (B^a)]
+    congr 1
+    · exact code_congr fun i hi ↦ by simp [z,hi]
+    · congr 1
+      exact code_congr fun i _ ↦ by simp [z]
+  · intro i hi
+    unfold z
+    split
+    · exact hu i (by omega)
+    · simpa [Nat.add_sub_of_le (show a ≤ i by omega)] using hv (i-a) (by omega)
+
+theorem gather_lower (a xs t : ℕ) :
+    Lower (4096*t) (gather a xs t) (fun i ↦ above (a+1+i) 5936) := by
+  induction t with
+  | zero => exact lower_zero _ _
+  | succ t ih =>
+    rw [gather,Nat.mul_succ]
+    apply lower_join ih
+    convert high_lower (a+4096*t) 256 6000 (xs >>> (3328*t) &&& low 3328) using 1
+    funext i
+    congr 1
+    omega
+
+theorem window_lower (a xs : ℕ) : Lower W (window a xs) (fun i ↦ squareSum (a+i)) := by
+  rw [window]
+  split
+  · next h => subst a; exact ⟨_,sigmaWindow_eq 0,fun i _ ↦ le_rfl⟩
+  · next h =>
+    obtain ⟨v,hv,hle⟩ := gather_lower (a-1) xs 16
+    change gather (a-1) xs 16 = code 65536 v at hv
+    rw [hv,lowMemo_ok,colsum_formula _ (by decide),← code_add]
+    refine ⟨_,rfl,fun i hi ↦ ?_⟩
+    specialize hle i hi
+    rw [Nat.sub_add_cancel (show 1 ≤ a by omega)] at hle
+    dsimp only
+    rw [Nat.sub_add_cancel (show 1 ≤ a by omega),squareSum,
+      show 6000=64+5936 by decide,Finset.sum_range_add]
+    simp only [show 0 < a+i by omega,true_and]
+    apply Nat.add_le_add_left
+    refine le_trans hle (le_of_eq ?_)
+    apply Finset.sum_congr rfl
+    intro j _
+    rw [show 64+j+1=j+65 by omega]
+
+theorem window_bound (a xs i : ℕ) (hi : i < W) :
+    digit (window a xs) i ≤ squareSum (a+i) := by
+  obtain ⟨v,hv,h⟩ := window_lower a xs
+  rw [hv,code_digit (fun j hj ↦ (h j hj).trans_lt ((squareSum_le _).trans_lt (by decide))) _ hi]
+  exact h i hi
+
+end A276517.Conv
+
+namespace A276517.Conv
+
+/- Reducing a packed block modulo B-1 gives the sum of its digits modulo B-1.
+   The residues alone already attain the upper bound obtained by counting
+   positive multiples of every square. This forces every lower bound to be
+   exact, even if the input hints are untrusted. -/
+def weight : ℕ → ℕ
+  | 0 => 0
+  | i+1 =>
+    let q := (i+1)^2
+    weight i + 37748735 / q * q
+
+def tally (s : seq) : ℕ → ℕ
+  | 0 => 0
+  | j+1 => tally s j + s j % (B-1)
+
+theorem weight_upper : (∑ a ∈ Finset.range 37748736, squareSum a) ≤ weight 6000 := by
+  have hw (n : ℕ) : weight n =
+      ∑ i ∈ Finset.range n, 37748735/((i+1)^2)*((i+1)^2) := by
+    induction n with
+    | zero => simp [weight]
+    | succ n ih => rw [weight,ih,Finset.sum_range_succ]
+  rw [hw]
+  unfold squareSum
+  rw [Finset.sum_comm]
+  apply Finset.sum_le_sum
+  intro j _
+  let d := (j+1)^2
+  have hd : 0 < d := by unfold d; positivity
+  rw [← Finset.sum_filter,Finset.sum_const,smul_eq_mul]
+  apply Nat.mul_le_mul_right
+  let A := (Finset.range 37748736).filter fun i ↦ 0 < i ∧ d ∣ i
+  have hA : A.card ≤ (Finset.Icc 1 (37748735/d)).card := by
+    apply Finset.card_le_card_of_injOn (fun i ↦ i/d)
+    · intro a ha
+      obtain ⟨h,hp,hq⟩ := Finset.mem_filter.mp ha
+      apply Finset.mem_Icc.mpr
+      refine ⟨(Nat.le_div_iff_mul_le hd).mpr ?_,Nat.div_le_div_right
+        (Nat.le_of_lt_succ (Finset.mem_range.mp h))⟩
+      rw [one_mul]
+      exact Nat.le_of_dvd hp hq
+    · intro a ha b hb he
+      exact (Nat.div_mul_cancel (Finset.mem_filter.mp ha).2.2).symm.trans
+        ((congrArg (· * d) he).trans (Nat.div_mul_cancel (Finset.mem_filter.mp hb).2.2))
+  rw [Nat.card_Icc,Nat.add_sub_cancel] at hA
+  exact hA
+
+theorem code_tally (u : seq) (n : ℕ) :
+    code n u % (B-1) ≤ ∑ i ∈ Finset.range n, u i := by
+  have he (v : seq) (m : ℕ) : code m v ≡ (∑ i ∈ Finset.range m, v i) [MOD B-1] := by
+    induction m generalizing v with
+    | zero => simp [code,Nat.ModEq]
+    | succ m ih =>
+      rw [code_step,Finset.sum_range_succ',add_comm _ (v 0)]
+      have hb : B ≡ 1 [MOD B-1] := by decide
+      exact Nat.ModEq.add_left _ (by simpa only [one_mul] using (hb.mul (ih (fun i ↦ v (i+1)))))
+  have ht := he u n
+  unfold Nat.ModEq at ht
+  rw [ht]
+  exact Nat.mod_le _ _
+
+theorem tally_le (s : seq) (n : ℕ) (hs : ∀ j < n, s j < B^L) :
+    tally s n ≤ ∑ k ∈ Finset.range (L*n), vals s k := by
+  induction n with
+  | zero => simp [tally]
+  | succ n ih =>
+    rw [tally,Nat.mul_succ,Finset.sum_range_add]
+    apply Nat.add_le_add (ih (fun j hj ↦ hs j (by omega)))
+    have h := code_tally (digit (s n)) L
+    rw [← rebuild (hs n (by omega))] at h
+    exact h.trans (le_of_eq (Finset.sum_congr rfl (fun k hk ↦
+      (val_at s _ _ (Finset.mem_range.mp hk)).symm)))
+
+theorem full_weights (s : seq) (hs : ∀ j < 9, s j < B^L)
+    (h : ∀ k < 37748736, vals s k ≤ squareSum k)
+    (ht : tally s 9 = weight 6000) :
+    ∀ k < 37748736, vals s k = squareSum k := by
+  intro k hk
+  by_contra hn
+  have he : (∑ a ∈ Finset.range 37748736, vals s a) < ∑ a ∈ Finset.range 37748736, squareSum a :=
+    Finset.sum_lt_sum (fun i hi ↦ h i (Finset.mem_range.mp hi))
+      ⟨k,Finset.mem_range.mpr hk,lt_of_le_of_ne (h k hk) hn⟩
+  have ht' := tally_le s 9 hs
+  rw [ht] at ht'
+  exact (not_lt_of_ge (weight_upper.trans ht')) he
+
+end A276517.Conv
+
+namespace A276517.Conv
+
+def HH : seq := fetch (eval% (List.range 9).map hint)
+
+def checkedFrame (x s d j b : ℕ) : Prop :=
+  chunk s (b*W) W = window ((64*j+b)*W) (HH j >>> (b*53248)) ∧
+  chunk d (b*W) W = derivative x j b
+
+instance (x s d j b : ℕ) : Decidable (checkedFrame x s d j b) := by
+  unfold checkedFrame
+  infer_instance
+
+structure Verified (x s d j t : ℕ) : Type where
+  valid : ∀ b < t, checkedFrame x s d j b
+
+def beginCheck (x s d j : ℕ) : Verified x s d j 0 := ⟨by intro b hb;omega⟩
+
+def extendCheck {x s d j t : ℕ} (prev : Verified x s d j t)
+    (check : checkedFrame x s d j t := by decide +kernel) : Verified x s d j (t+1) :=
+  ⟨fun b hb ↦ (Nat.lt_succ_iff.mp hb).eq_or_lt.elim (fun e ↦ e.symm ▸ check) (prev.valid b)⟩
+
+structure Checked (x s d c : seq) (j : ℕ) : Prop where
+  frames : ∀ b < 64, checkedFrame (x j) (s j) (d j) j b
+  norm : normal (x j) (s j) (d j) j
+  carry : carryOK x s d c j
+
+theorem certified {x s d c : seq} (h : ∀ j < 9, Checked x s d c j)
+    (hw : tally s 9 = weight 6000) : ∀ j < 9, Certificate x s d c j := by
+  have hlt (j) (hj : j < 9) : s j < B^L := small_of_shr (h j hj).norm.2.2.1
+  have hd (j b t : ℕ) (hj : j < 9) (hb : b < 64) (ht : t < W) :
+      digit (s j) (b*W+t) ≤ squareSum (L*j+(b*W+t)) := by
+    rw [← chunk_digit (s j) _ ht,((h j hj).frames b hb).1,
+        show L*j+(b*W+t) = (64*j+b)*W+t by unfold L W; ring]
+    exact window_bound _ _ _ ht
+  have hl (k) (hk : k < 37748736) : vals s k ≤ squareSum k := by
+    let j := k/L
+    let b := (k%L)/W
+    let t := k%W
+    have ht : t < W := Nat.mod_lt _ (by decide)
+    have hb : b < 64 := by unfold b L W;omega
+    have hj : j < 9 := by unfold j L;omega
+    have he : k = L*j+(b*W+t) := by unfold t b j L W;omega
+    conv_lhs => unfold vals
+    have he' : k%L = b*W+t := by unfold t b W L;omega
+    rw [he']
+    exact (hd _ _ _ hj hb ht).trans_eq (congrArg squareSum he.symm)
+  have hs := full_weights s hlt hl hw
+  intro j hj
+  refine ⟨fun b hb ↦ ⟨?_,((h j hj).frames b hb).2⟩,(h j hj).norm,(h j hj).carry⟩
+  rw [sigmaWindow_eq,rebuild (chunk_lt _ _ _)]
+  apply code_congr
+  intro t ht
+  change t < W at ht
+  have hm : b*W+t < L := by unfold L W at *; omega
+  have hm' : L*j+(b*W+t) < 37748736 := by unfold L W at *; omega
+  have e := hs _ hm'
+  rw [val_at s j _ hm] at e
+  rw [chunk_digit _ _ ht]; change digit (s j) (b*W+t) = _; rw [e]
+  congr 1
+  unfold W L
+  ring
+
+end A276517.Conv
+
+namespace A276517.Fast
+def chunks (d e n : ℕ) : List ℕ := Id.run do
+  let a := parMake 10 d (n <<< e) 6000
+  let m := 1 <<< (e-d)
+  let mut ans := #[]
+  for i in [:n] do
+    ans := ans.push (combine (a.extract (i*m) ((i+1)*m)) d)
+  return ans.toList
+end A276517.Fast
+namespace A276517.Conv
+def XX : seq := fetch (eval% Fast.chunks 11 22 9)
+end A276517.Conv
+
+namespace A276517.Conv
+
+/- These generators only propose data. The identities for all three vectors
+   are checked independently in the kernel, including all nine carries. -/
+def collect (n : ℕ) (f : ℕ → ℕ) : List ℕ :=
+  let jobs := (List.range n).map (fun i ↦ Task.spawn fun _ ↦ f i)
+  jobs.map Task.get
+
+def SS : seq := fetch (eval% collect 9 fastS)
+def DD : seq := fetch (eval% collect 9 (fun i ↦ fastD (XX i) i))
+
+def highCarry (x s : seq) (i : ℕ) : ℕ :=
+  (piece s x i (i+1)) >>> (90*L)
+
+def upperCarries (x s : seq) : List ℕ :=
+  let row := fun i ↦ highCarry x s i
+  let a := collect 3 (fun i ↦ row (2-i))
+  let b := collect 3 (fun i ↦ row (5-i))
+  let c := collect 3 (fun i ↦ row (8-i))
+  0 :: (a.reverse ++ b.reverse ++ c.reverse)
+
+def CC : seq := fetch (eval% upperCarries XX SS)
+
+set_option maxRecDepth 50000 in
+theorem mass_check : tally SS 9 = weight 6000 := by decide +kernel
+
+def certify {i : ℕ} (f : Verified (XX i) (SS i) (DD i) i 64)
     (hn : normal (XX i) (SS i) (DD i) i := by decide +kernel)
     (hc : carryOK XX SS DD CC i := by decide +kernel) :
-    PLift (Certificate XX SS DD CC i) := ⟨f.valid,hn,hc⟩
+    PLift (Checked XX SS DD CC i) := ⟨f.valid,hn,hc⟩
 
-def a0 := beginFrames (XX 0) (SS 0) (DD 0) 0
-def a1 := nextFrame a0
-def a2 := nextFrame a1
-def a3 := nextFrame a2
-def a4 := nextFrame a3
-def a5 := nextFrame a4
-def a6 := nextFrame a5
-def a7 := nextFrame a6
-def a8 := nextFrame a7
-def a9 := nextFrame a8
-def a10 := nextFrame a9
-def a11 := nextFrame a10
-def a12 := nextFrame a11
-def a13 := nextFrame a12
-def a14 := nextFrame a13
-def a15 := nextFrame a14
-def a16 := nextFrame a15
-def a17 := nextFrame a16
-def a18 := nextFrame a17
-def a19 := nextFrame a18
-def a20 := nextFrame a19
-def a21 := nextFrame a20
-def a22 := nextFrame a21
-def a23 := nextFrame a22
-def a24 := nextFrame a23
-def a25 := nextFrame a24
-def a26 := nextFrame a25
-def a27 := nextFrame a26
-def a28 := nextFrame a27
-def a29 := nextFrame a28
-def a30 := nextFrame a29
-def a31 := nextFrame a30
-def a32 := nextFrame a31
-def a33 := nextFrame a32
-def a34 := nextFrame a33
-def a35 := nextFrame a34
-def a36 := nextFrame a35
-def a37 := nextFrame a36
-def a38 := nextFrame a37
-def a39 := nextFrame a38
-def a40 := nextFrame a39
-def a41 := nextFrame a40
-def a42 := nextFrame a41
-def a43 := nextFrame a42
-def a44 := nextFrame a43
-def a45 := nextFrame a44
-def a46 := nextFrame a45
-def a47 := nextFrame a46
-def a48 := nextFrame a47
-def a49 := nextFrame a48
-def a50 := nextFrame a49
-def a51 := nextFrame a50
-def a52 := nextFrame a51
-def a53 := nextFrame a52
-def a54 := nextFrame a53
-def a55 := nextFrame a54
-def a56 := nextFrame a55
-def a57 := nextFrame a56
-def a58 := nextFrame a57
-def a59 := nextFrame a58
-def a60 := nextFrame a59
-def a61 := nextFrame a60
-def a62 := nextFrame a61
-def a63 := nextFrame a62
-def a64 := nextFrame a63
+def a0 := beginCheck (XX 0) (SS 0) (DD 0) 0
+def a1 := extendCheck a0
+def a2 := extendCheck a1
+def a3 := extendCheck a2
+def a4 := extendCheck a3
+def a5 := extendCheck a4
+def a6 := extendCheck a5
+def a7 := extendCheck a6
+def a8 := extendCheck a7
+def a9 := extendCheck a8
+def a10 := extendCheck a9
+def a11 := extendCheck a10
+def a12 := extendCheck a11
+def a13 := extendCheck a12
+def a14 := extendCheck a13
+def a15 := extendCheck a14
+def a16 := extendCheck a15
+def a17 := extendCheck a16
+def a18 := extendCheck a17
+def a19 := extendCheck a18
+def a20 := extendCheck a19
+def a21 := extendCheck a20
+def a22 := extendCheck a21
+def a23 := extendCheck a22
+def a24 := extendCheck a23
+def a25 := extendCheck a24
+def a26 := extendCheck a25
+def a27 := extendCheck a26
+def a28 := extendCheck a27
+def a29 := extendCheck a28
+def a30 := extendCheck a29
+def a31 := extendCheck a30
+def a32 := extendCheck a31
+def a33 := extendCheck a32
+def a34 := extendCheck a33
+def a35 := extendCheck a34
+def a36 := extendCheck a35
+def a37 := extendCheck a36
+def a38 := extendCheck a37
+def a39 := extendCheck a38
+def a40 := extendCheck a39
+def a41 := extendCheck a40
+def a42 := extendCheck a41
+def a43 := extendCheck a42
+def a44 := extendCheck a43
+def a45 := extendCheck a44
+def a46 := extendCheck a45
+def a47 := extendCheck a46
+def a48 := extendCheck a47
+def a49 := extendCheck a48
+def a50 := extendCheck a49
+def a51 := extendCheck a50
+def a52 := extendCheck a51
+def a53 := extendCheck a52
+def a54 := extendCheck a53
+def a55 := extendCheck a54
+def a56 := extendCheck a55
+def a57 := extendCheck a56
+def a58 := extendCheck a57
+def a59 := extendCheck a58
+def a60 := extendCheck a59
+def a61 := extendCheck a60
+def a62 := extendCheck a61
+def a63 := extendCheck a62
+def a64 := extendCheck a63
 def cert0 := certify (i:=0) a64
-def b0 := beginFrames (XX 1) (SS 1) (DD 1) 1
-def b1 := nextFrame b0
-def b2 := nextFrame b1
-def b3 := nextFrame b2
-def b4 := nextFrame b3
-def b5 := nextFrame b4
-def b6 := nextFrame b5
-def b7 := nextFrame b6
-def b8 := nextFrame b7
-def b9 := nextFrame b8
-def b10 := nextFrame b9
-def b11 := nextFrame b10
-def b12 := nextFrame b11
-def b13 := nextFrame b12
-def b14 := nextFrame b13
-def b15 := nextFrame b14
-def b16 := nextFrame b15
-def b17 := nextFrame b16
-def b18 := nextFrame b17
-def b19 := nextFrame b18
-def b20 := nextFrame b19
-def b21 := nextFrame b20
-def b22 := nextFrame b21
-def b23 := nextFrame b22
-def b24 := nextFrame b23
-def b25 := nextFrame b24
-def b26 := nextFrame b25
-def b27 := nextFrame b26
-def b28 := nextFrame b27
-def b29 := nextFrame b28
-def b30 := nextFrame b29
-def b31 := nextFrame b30
-def b32 := nextFrame b31
-def b33 := nextFrame b32
-def b34 := nextFrame b33
-def b35 := nextFrame b34
-def b36 := nextFrame b35
-def b37 := nextFrame b36
-def b38 := nextFrame b37
-def b39 := nextFrame b38
-def b40 := nextFrame b39
-def b41 := nextFrame b40
-def b42 := nextFrame b41
-def b43 := nextFrame b42
-def b44 := nextFrame b43
-def b45 := nextFrame b44
-def b46 := nextFrame b45
-def b47 := nextFrame b46
-def b48 := nextFrame b47
-def b49 := nextFrame b48
-def b50 := nextFrame b49
-def b51 := nextFrame b50
-def b52 := nextFrame b51
-def b53 := nextFrame b52
-def b54 := nextFrame b53
-def b55 := nextFrame b54
-def b56 := nextFrame b55
-def b57 := nextFrame b56
-def b58 := nextFrame b57
-def b59 := nextFrame b58
-def b60 := nextFrame b59
-def b61 := nextFrame b60
-def b62 := nextFrame b61
-def b63 := nextFrame b62
-def b64 := nextFrame b63
+def b0 := beginCheck (XX 1) (SS 1) (DD 1) 1
+def b1 := extendCheck b0
+def b2 := extendCheck b1
+def b3 := extendCheck b2
+def b4 := extendCheck b3
+def b5 := extendCheck b4
+def b6 := extendCheck b5
+def b7 := extendCheck b6
+def b8 := extendCheck b7
+def b9 := extendCheck b8
+def b10 := extendCheck b9
+def b11 := extendCheck b10
+def b12 := extendCheck b11
+def b13 := extendCheck b12
+def b14 := extendCheck b13
+def b15 := extendCheck b14
+def b16 := extendCheck b15
+def b17 := extendCheck b16
+def b18 := extendCheck b17
+def b19 := extendCheck b18
+def b20 := extendCheck b19
+def b21 := extendCheck b20
+def b22 := extendCheck b21
+def b23 := extendCheck b22
+def b24 := extendCheck b23
+def b25 := extendCheck b24
+def b26 := extendCheck b25
+def b27 := extendCheck b26
+def b28 := extendCheck b27
+def b29 := extendCheck b28
+def b30 := extendCheck b29
+def b31 := extendCheck b30
+def b32 := extendCheck b31
+def b33 := extendCheck b32
+def b34 := extendCheck b33
+def b35 := extendCheck b34
+def b36 := extendCheck b35
+def b37 := extendCheck b36
+def b38 := extendCheck b37
+def b39 := extendCheck b38
+def b40 := extendCheck b39
+def b41 := extendCheck b40
+def b42 := extendCheck b41
+def b43 := extendCheck b42
+def b44 := extendCheck b43
+def b45 := extendCheck b44
+def b46 := extendCheck b45
+def b47 := extendCheck b46
+def b48 := extendCheck b47
+def b49 := extendCheck b48
+def b50 := extendCheck b49
+def b51 := extendCheck b50
+def b52 := extendCheck b51
+def b53 := extendCheck b52
+def b54 := extendCheck b53
+def b55 := extendCheck b54
+def b56 := extendCheck b55
+def b57 := extendCheck b56
+def b58 := extendCheck b57
+def b59 := extendCheck b58
+def b60 := extendCheck b59
+def b61 := extendCheck b60
+def b62 := extendCheck b61
+def b63 := extendCheck b62
+def b64 := extendCheck b63
 def cert1 := certify (i:=1) b64
-def c0 := beginFrames (XX 2) (SS 2) (DD 2) 2
-def c1 := nextFrame c0
-def c2 := nextFrame c1
-def c3 := nextFrame c2
-def c4 := nextFrame c3
-def c5 := nextFrame c4
-def c6 := nextFrame c5
-def c7 := nextFrame c6
-def c8 := nextFrame c7
-def c9 := nextFrame c8
-def c10 := nextFrame c9
-def c11 := nextFrame c10
-def c12 := nextFrame c11
-def c13 := nextFrame c12
-def c14 := nextFrame c13
-def c15 := nextFrame c14
-def c16 := nextFrame c15
-def c17 := nextFrame c16
-def c18 := nextFrame c17
-def c19 := nextFrame c18
-def c20 := nextFrame c19
-def c21 := nextFrame c20
-def c22 := nextFrame c21
-def c23 := nextFrame c22
-def c24 := nextFrame c23
-def c25 := nextFrame c24
-def c26 := nextFrame c25
-def c27 := nextFrame c26
-def c28 := nextFrame c27
-def c29 := nextFrame c28
-def c30 := nextFrame c29
-def c31 := nextFrame c30
-def c32 := nextFrame c31
-def c33 := nextFrame c32
-def c34 := nextFrame c33
-def c35 := nextFrame c34
-def c36 := nextFrame c35
-def c37 := nextFrame c36
-def c38 := nextFrame c37
-def c39 := nextFrame c38
-def c40 := nextFrame c39
-def c41 := nextFrame c40
-def c42 := nextFrame c41
-def c43 := nextFrame c42
-def c44 := nextFrame c43
-def c45 := nextFrame c44
-def c46 := nextFrame c45
-def c47 := nextFrame c46
-def c48 := nextFrame c47
-def c49 := nextFrame c48
-def c50 := nextFrame c49
-def c51 := nextFrame c50
-def c52 := nextFrame c51
-def c53 := nextFrame c52
-def c54 := nextFrame c53
-def c55 := nextFrame c54
-def c56 := nextFrame c55
-def c57 := nextFrame c56
-def c58 := nextFrame c57
-def c59 := nextFrame c58
-def c60 := nextFrame c59
-def c61 := nextFrame c60
-def c62 := nextFrame c61
-def c63 := nextFrame c62
-def c64 := nextFrame c63
+def c0 := beginCheck (XX 2) (SS 2) (DD 2) 2
+def c1 := extendCheck c0
+def c2 := extendCheck c1
+def c3 := extendCheck c2
+def c4 := extendCheck c3
+def c5 := extendCheck c4
+def c6 := extendCheck c5
+def c7 := extendCheck c6
+def c8 := extendCheck c7
+def c9 := extendCheck c8
+def c10 := extendCheck c9
+def c11 := extendCheck c10
+def c12 := extendCheck c11
+def c13 := extendCheck c12
+def c14 := extendCheck c13
+def c15 := extendCheck c14
+def c16 := extendCheck c15
+def c17 := extendCheck c16
+def c18 := extendCheck c17
+def c19 := extendCheck c18
+def c20 := extendCheck c19
+def c21 := extendCheck c20
+def c22 := extendCheck c21
+def c23 := extendCheck c22
+def c24 := extendCheck c23
+def c25 := extendCheck c24
+def c26 := extendCheck c25
+def c27 := extendCheck c26
+def c28 := extendCheck c27
+def c29 := extendCheck c28
+def c30 := extendCheck c29
+def c31 := extendCheck c30
+def c32 := extendCheck c31
+def c33 := extendCheck c32
+def c34 := extendCheck c33
+def c35 := extendCheck c34
+def c36 := extendCheck c35
+def c37 := extendCheck c36
+def c38 := extendCheck c37
+def c39 := extendCheck c38
+def c40 := extendCheck c39
+def c41 := extendCheck c40
+def c42 := extendCheck c41
+def c43 := extendCheck c42
+def c44 := extendCheck c43
+def c45 := extendCheck c44
+def c46 := extendCheck c45
+def c47 := extendCheck c46
+def c48 := extendCheck c47
+def c49 := extendCheck c48
+def c50 := extendCheck c49
+def c51 := extendCheck c50
+def c52 := extendCheck c51
+def c53 := extendCheck c52
+def c54 := extendCheck c53
+def c55 := extendCheck c54
+def c56 := extendCheck c55
+def c57 := extendCheck c56
+def c58 := extendCheck c57
+def c59 := extendCheck c58
+def c60 := extendCheck c59
+def c61 := extendCheck c60
+def c62 := extendCheck c61
+def c63 := extendCheck c62
+def c64 := extendCheck c63
 def cert2 := certify (i:=2) c64
-def d0 := beginFrames (XX 3) (SS 3) (DD 3) 3
-def d1 := nextFrame d0
-def d2 := nextFrame d1
-def d3 := nextFrame d2
-def d4 := nextFrame d3
-def d5 := nextFrame d4
-def d6 := nextFrame d5
-def d7 := nextFrame d6
-def d8 := nextFrame d7
-def d9 := nextFrame d8
-def d10 := nextFrame d9
-def d11 := nextFrame d10
-def d12 := nextFrame d11
-def d13 := nextFrame d12
-def d14 := nextFrame d13
-def d15 := nextFrame d14
-def d16 := nextFrame d15
-def d17 := nextFrame d16
-def d18 := nextFrame d17
-def d19 := nextFrame d18
-def d20 := nextFrame d19
-def d21 := nextFrame d20
-def d22 := nextFrame d21
-def d23 := nextFrame d22
-def d24 := nextFrame d23
-def d25 := nextFrame d24
-def d26 := nextFrame d25
-def d27 := nextFrame d26
-def d28 := nextFrame d27
-def d29 := nextFrame d28
-def d30 := nextFrame d29
-def d31 := nextFrame d30
-def d32 := nextFrame d31
-def d33 := nextFrame d32
-def d34 := nextFrame d33
-def d35 := nextFrame d34
-def d36 := nextFrame d35
-def d37 := nextFrame d36
-def d38 := nextFrame d37
-def d39 := nextFrame d38
-def d40 := nextFrame d39
-def d41 := nextFrame d40
-def d42 := nextFrame d41
-def d43 := nextFrame d42
-def d44 := nextFrame d43
-def d45 := nextFrame d44
-def d46 := nextFrame d45
-def d47 := nextFrame d46
-def d48 := nextFrame d47
-def d49 := nextFrame d48
-def d50 := nextFrame d49
-def d51 := nextFrame d50
-def d52 := nextFrame d51
-def d53 := nextFrame d52
-def d54 := nextFrame d53
-def d55 := nextFrame d54
-def d56 := nextFrame d55
-def d57 := nextFrame d56
-def d58 := nextFrame d57
-def d59 := nextFrame d58
-def d60 := nextFrame d59
-def d61 := nextFrame d60
-def d62 := nextFrame d61
-def d63 := nextFrame d62
-def d64 := nextFrame d63
+def d0 := beginCheck (XX 3) (SS 3) (DD 3) 3
+def d1 := extendCheck d0
+def d2 := extendCheck d1
+def d3 := extendCheck d2
+def d4 := extendCheck d3
+def d5 := extendCheck d4
+def d6 := extendCheck d5
+def d7 := extendCheck d6
+def d8 := extendCheck d7
+def d9 := extendCheck d8
+def d10 := extendCheck d9
+def d11 := extendCheck d10
+def d12 := extendCheck d11
+def d13 := extendCheck d12
+def d14 := extendCheck d13
+def d15 := extendCheck d14
+def d16 := extendCheck d15
+def d17 := extendCheck d16
+def d18 := extendCheck d17
+def d19 := extendCheck d18
+def d20 := extendCheck d19
+def d21 := extendCheck d20
+def d22 := extendCheck d21
+def d23 := extendCheck d22
+def d24 := extendCheck d23
+def d25 := extendCheck d24
+def d26 := extendCheck d25
+def d27 := extendCheck d26
+def d28 := extendCheck d27
+def d29 := extendCheck d28
+def d30 := extendCheck d29
+def d31 := extendCheck d30
+def d32 := extendCheck d31
+def d33 := extendCheck d32
+def d34 := extendCheck d33
+def d35 := extendCheck d34
+def d36 := extendCheck d35
+def d37 := extendCheck d36
+def d38 := extendCheck d37
+def d39 := extendCheck d38
+def d40 := extendCheck d39
+def d41 := extendCheck d40
+def d42 := extendCheck d41
+def d43 := extendCheck d42
+def d44 := extendCheck d43
+def d45 := extendCheck d44
+def d46 := extendCheck d45
+def d47 := extendCheck d46
+def d48 := extendCheck d47
+def d49 := extendCheck d48
+def d50 := extendCheck d49
+def d51 := extendCheck d50
+def d52 := extendCheck d51
+def d53 := extendCheck d52
+def d54 := extendCheck d53
+def d55 := extendCheck d54
+def d56 := extendCheck d55
+def d57 := extendCheck d56
+def d58 := extendCheck d57
+def d59 := extendCheck d58
+def d60 := extendCheck d59
+def d61 := extendCheck d60
+def d62 := extendCheck d61
+def d63 := extendCheck d62
+def d64 := extendCheck d63
 def cert3 := certify (i:=3) d64
-def e0 := beginFrames (XX 4) (SS 4) (DD 4) 4
-def e1 := nextFrame e0
-def e2 := nextFrame e1
-def e3 := nextFrame e2
-def e4 := nextFrame e3
-def e5 := nextFrame e4
-def e6 := nextFrame e5
-def e7 := nextFrame e6
-def e8 := nextFrame e7
-def e9 := nextFrame e8
-def e10 := nextFrame e9
-def e11 := nextFrame e10
-def e12 := nextFrame e11
-def e13 := nextFrame e12
-def e14 := nextFrame e13
-def e15 := nextFrame e14
-def e16 := nextFrame e15
-def e17 := nextFrame e16
-def e18 := nextFrame e17
-def e19 := nextFrame e18
-def e20 := nextFrame e19
-def e21 := nextFrame e20
-def e22 := nextFrame e21
-def e23 := nextFrame e22
-def e24 := nextFrame e23
-def e25 := nextFrame e24
-def e26 := nextFrame e25
-def e27 := nextFrame e26
-def e28 := nextFrame e27
-def e29 := nextFrame e28
-def e30 := nextFrame e29
-def e31 := nextFrame e30
-def e32 := nextFrame e31
-def e33 := nextFrame e32
-def e34 := nextFrame e33
-def e35 := nextFrame e34
-def e36 := nextFrame e35
-def e37 := nextFrame e36
-def e38 := nextFrame e37
-def e39 := nextFrame e38
-def e40 := nextFrame e39
-def e41 := nextFrame e40
-def e42 := nextFrame e41
-def e43 := nextFrame e42
-def e44 := nextFrame e43
-def e45 := nextFrame e44
-def e46 := nextFrame e45
-def e47 := nextFrame e46
-def e48 := nextFrame e47
-def e49 := nextFrame e48
-def e50 := nextFrame e49
-def e51 := nextFrame e50
-def e52 := nextFrame e51
-def e53 := nextFrame e52
-def e54 := nextFrame e53
-def e55 := nextFrame e54
-def e56 := nextFrame e55
-def e57 := nextFrame e56
-def e58 := nextFrame e57
-def e59 := nextFrame e58
-def e60 := nextFrame e59
-def e61 := nextFrame e60
-def e62 := nextFrame e61
-def e63 := nextFrame e62
-def e64 := nextFrame e63
+def e0 := beginCheck (XX 4) (SS 4) (DD 4) 4
+def e1 := extendCheck e0
+def e2 := extendCheck e1
+def e3 := extendCheck e2
+def e4 := extendCheck e3
+def e5 := extendCheck e4
+def e6 := extendCheck e5
+def e7 := extendCheck e6
+def e8 := extendCheck e7
+def e9 := extendCheck e8
+def e10 := extendCheck e9
+def e11 := extendCheck e10
+def e12 := extendCheck e11
+def e13 := extendCheck e12
+def e14 := extendCheck e13
+def e15 := extendCheck e14
+def e16 := extendCheck e15
+def e17 := extendCheck e16
+def e18 := extendCheck e17
+def e19 := extendCheck e18
+def e20 := extendCheck e19
+def e21 := extendCheck e20
+def e22 := extendCheck e21
+def e23 := extendCheck e22
+def e24 := extendCheck e23
+def e25 := extendCheck e24
+def e26 := extendCheck e25
+def e27 := extendCheck e26
+def e28 := extendCheck e27
+def e29 := extendCheck e28
+def e30 := extendCheck e29
+def e31 := extendCheck e30
+def e32 := extendCheck e31
+def e33 := extendCheck e32
+def e34 := extendCheck e33
+def e35 := extendCheck e34
+def e36 := extendCheck e35
+def e37 := extendCheck e36
+def e38 := extendCheck e37
+def e39 := extendCheck e38
+def e40 := extendCheck e39
+def e41 := extendCheck e40
+def e42 := extendCheck e41
+def e43 := extendCheck e42
+def e44 := extendCheck e43
+def e45 := extendCheck e44
+def e46 := extendCheck e45
+def e47 := extendCheck e46
+def e48 := extendCheck e47
+def e49 := extendCheck e48
+def e50 := extendCheck e49
+def e51 := extendCheck e50
+def e52 := extendCheck e51
+def e53 := extendCheck e52
+def e54 := extendCheck e53
+def e55 := extendCheck e54
+def e56 := extendCheck e55
+def e57 := extendCheck e56
+def e58 := extendCheck e57
+def e59 := extendCheck e58
+def e60 := extendCheck e59
+def e61 := extendCheck e60
+def e62 := extendCheck e61
+def e63 := extendCheck e62
+def e64 := extendCheck e63
 def cert4 := certify (i:=4) e64
-def f0 := beginFrames (XX 5) (SS 5) (DD 5) 5
-def f1 := nextFrame f0
-def f2 := nextFrame f1
-def f3 := nextFrame f2
-def f4 := nextFrame f3
-def f5 := nextFrame f4
-def f6 := nextFrame f5
-def f7 := nextFrame f6
-def f8 := nextFrame f7
-def f9 := nextFrame f8
-def f10 := nextFrame f9
-def f11 := nextFrame f10
-def f12 := nextFrame f11
-def f13 := nextFrame f12
-def f14 := nextFrame f13
-def f15 := nextFrame f14
-def f16 := nextFrame f15
-def f17 := nextFrame f16
-def f18 := nextFrame f17
-def f19 := nextFrame f18
-def f20 := nextFrame f19
-def f21 := nextFrame f20
-def f22 := nextFrame f21
-def f23 := nextFrame f22
-def f24 := nextFrame f23
-def f25 := nextFrame f24
-def f26 := nextFrame f25
-def f27 := nextFrame f26
-def f28 := nextFrame f27
-def f29 := nextFrame f28
-def f30 := nextFrame f29
-def f31 := nextFrame f30
-def f32 := nextFrame f31
-def f33 := nextFrame f32
-def f34 := nextFrame f33
-def f35 := nextFrame f34
-def f36 := nextFrame f35
-def f37 := nextFrame f36
-def f38 := nextFrame f37
-def f39 := nextFrame f38
-def f40 := nextFrame f39
-def f41 := nextFrame f40
-def f42 := nextFrame f41
-def f43 := nextFrame f42
-def f44 := nextFrame f43
-def f45 := nextFrame f44
-def f46 := nextFrame f45
-def f47 := nextFrame f46
-def f48 := nextFrame f47
-def f49 := nextFrame f48
-def f50 := nextFrame f49
-def f51 := nextFrame f50
-def f52 := nextFrame f51
-def f53 := nextFrame f52
-def f54 := nextFrame f53
-def f55 := nextFrame f54
-def f56 := nextFrame f55
-def f57 := nextFrame f56
-def f58 := nextFrame f57
-def f59 := nextFrame f58
-def f60 := nextFrame f59
-def f61 := nextFrame f60
-def f62 := nextFrame f61
-def f63 := nextFrame f62
-def f64 := nextFrame f63
+def f0 := beginCheck (XX 5) (SS 5) (DD 5) 5
+def f1 := extendCheck f0
+def f2 := extendCheck f1
+def f3 := extendCheck f2
+def f4 := extendCheck f3
+def f5 := extendCheck f4
+def f6 := extendCheck f5
+def f7 := extendCheck f6
+def f8 := extendCheck f7
+def f9 := extendCheck f8
+def f10 := extendCheck f9
+def f11 := extendCheck f10
+def f12 := extendCheck f11
+def f13 := extendCheck f12
+def f14 := extendCheck f13
+def f15 := extendCheck f14
+def f16 := extendCheck f15
+def f17 := extendCheck f16
+def f18 := extendCheck f17
+def f19 := extendCheck f18
+def f20 := extendCheck f19
+def f21 := extendCheck f20
+def f22 := extendCheck f21
+def f23 := extendCheck f22
+def f24 := extendCheck f23
+def f25 := extendCheck f24
+def f26 := extendCheck f25
+def f27 := extendCheck f26
+def f28 := extendCheck f27
+def f29 := extendCheck f28
+def f30 := extendCheck f29
+def f31 := extendCheck f30
+def f32 := extendCheck f31
+def f33 := extendCheck f32
+def f34 := extendCheck f33
+def f35 := extendCheck f34
+def f36 := extendCheck f35
+def f37 := extendCheck f36
+def f38 := extendCheck f37
+def f39 := extendCheck f38
+def f40 := extendCheck f39
+def f41 := extendCheck f40
+def f42 := extendCheck f41
+def f43 := extendCheck f42
+def f44 := extendCheck f43
+def f45 := extendCheck f44
+def f46 := extendCheck f45
+def f47 := extendCheck f46
+def f48 := extendCheck f47
+def f49 := extendCheck f48
+def f50 := extendCheck f49
+def f51 := extendCheck f50
+def f52 := extendCheck f51
+def f53 := extendCheck f52
+def f54 := extendCheck f53
+def f55 := extendCheck f54
+def f56 := extendCheck f55
+def f57 := extendCheck f56
+def f58 := extendCheck f57
+def f59 := extendCheck f58
+def f60 := extendCheck f59
+def f61 := extendCheck f60
+def f62 := extendCheck f61
+def f63 := extendCheck f62
+def f64 := extendCheck f63
 def cert5 := certify (i:=5) f64
-def g0 := beginFrames (XX 6) (SS 6) (DD 6) 6
-def g1 := nextFrame g0
-def g2 := nextFrame g1
-def g3 := nextFrame g2
-def g4 := nextFrame g3
-def g5 := nextFrame g4
-def g6 := nextFrame g5
-def g7 := nextFrame g6
-def g8 := nextFrame g7
-def g9 := nextFrame g8
-def g10 := nextFrame g9
-def g11 := nextFrame g10
-def g12 := nextFrame g11
-def g13 := nextFrame g12
-def g14 := nextFrame g13
-def g15 := nextFrame g14
-def g16 := nextFrame g15
-def g17 := nextFrame g16
-def g18 := nextFrame g17
-def g19 := nextFrame g18
-def g20 := nextFrame g19
-def g21 := nextFrame g20
-def g22 := nextFrame g21
-def g23 := nextFrame g22
-def g24 := nextFrame g23
-def g25 := nextFrame g24
-def g26 := nextFrame g25
-def g27 := nextFrame g26
-def g28 := nextFrame g27
-def g29 := nextFrame g28
-def g30 := nextFrame g29
-def g31 := nextFrame g30
-def g32 := nextFrame g31
-def g33 := nextFrame g32
-def g34 := nextFrame g33
-def g35 := nextFrame g34
-def g36 := nextFrame g35
-def g37 := nextFrame g36
-def g38 := nextFrame g37
-def g39 := nextFrame g38
-def g40 := nextFrame g39
-def g41 := nextFrame g40
-def g42 := nextFrame g41
-def g43 := nextFrame g42
-def g44 := nextFrame g43
-def g45 := nextFrame g44
-def g46 := nextFrame g45
-def g47 := nextFrame g46
-def g48 := nextFrame g47
-def g49 := nextFrame g48
-def g50 := nextFrame g49
-def g51 := nextFrame g50
-def g52 := nextFrame g51
-def g53 := nextFrame g52
-def g54 := nextFrame g53
-def g55 := nextFrame g54
-def g56 := nextFrame g55
-def g57 := nextFrame g56
-def g58 := nextFrame g57
-def g59 := nextFrame g58
-def g60 := nextFrame g59
-def g61 := nextFrame g60
-def g62 := nextFrame g61
-def g63 := nextFrame g62
-def g64 := nextFrame g63
+def g0 := beginCheck (XX 6) (SS 6) (DD 6) 6
+def g1 := extendCheck g0
+def g2 := extendCheck g1
+def g3 := extendCheck g2
+def g4 := extendCheck g3
+def g5 := extendCheck g4
+def g6 := extendCheck g5
+def g7 := extendCheck g6
+def g8 := extendCheck g7
+def g9 := extendCheck g8
+def g10 := extendCheck g9
+def g11 := extendCheck g10
+def g12 := extendCheck g11
+def g13 := extendCheck g12
+def g14 := extendCheck g13
+def g15 := extendCheck g14
+def g16 := extendCheck g15
+def g17 := extendCheck g16
+def g18 := extendCheck g17
+def g19 := extendCheck g18
+def g20 := extendCheck g19
+def g21 := extendCheck g20
+def g22 := extendCheck g21
+def g23 := extendCheck g22
+def g24 := extendCheck g23
+def g25 := extendCheck g24
+def g26 := extendCheck g25
+def g27 := extendCheck g26
+def g28 := extendCheck g27
+def g29 := extendCheck g28
+def g30 := extendCheck g29
+def g31 := extendCheck g30
+def g32 := extendCheck g31
+def g33 := extendCheck g32
+def g34 := extendCheck g33
+def g35 := extendCheck g34
+def g36 := extendCheck g35
+def g37 := extendCheck g36
+def g38 := extendCheck g37
+def g39 := extendCheck g38
+def g40 := extendCheck g39
+def g41 := extendCheck g40
+def g42 := extendCheck g41
+def g43 := extendCheck g42
+def g44 := extendCheck g43
+def g45 := extendCheck g44
+def g46 := extendCheck g45
+def g47 := extendCheck g46
+def g48 := extendCheck g47
+def g49 := extendCheck g48
+def g50 := extendCheck g49
+def g51 := extendCheck g50
+def g52 := extendCheck g51
+def g53 := extendCheck g52
+def g54 := extendCheck g53
+def g55 := extendCheck g54
+def g56 := extendCheck g55
+def g57 := extendCheck g56
+def g58 := extendCheck g57
+def g59 := extendCheck g58
+def g60 := extendCheck g59
+def g61 := extendCheck g60
+def g62 := extendCheck g61
+def g63 := extendCheck g62
+def g64 := extendCheck g63
 def cert6 := certify (i:=6) g64
-def h0 := beginFrames (XX 7) (SS 7) (DD 7) 7
-def h1 := nextFrame h0
-def h2 := nextFrame h1
-def h3 := nextFrame h2
-def h4 := nextFrame h3
-def h5 := nextFrame h4
-def h6 := nextFrame h5
-def h7 := nextFrame h6
-def h8 := nextFrame h7
-def h9 := nextFrame h8
-def h10 := nextFrame h9
-def h11 := nextFrame h10
-def h12 := nextFrame h11
-def h13 := nextFrame h12
-def h14 := nextFrame h13
-def h15 := nextFrame h14
-def h16 := nextFrame h15
-def h17 := nextFrame h16
-def h18 := nextFrame h17
-def h19 := nextFrame h18
-def h20 := nextFrame h19
-def h21 := nextFrame h20
-def h22 := nextFrame h21
-def h23 := nextFrame h22
-def h24 := nextFrame h23
-def h25 := nextFrame h24
-def h26 := nextFrame h25
-def h27 := nextFrame h26
-def h28 := nextFrame h27
-def h29 := nextFrame h28
-def h30 := nextFrame h29
-def h31 := nextFrame h30
-def h32 := nextFrame h31
-def h33 := nextFrame h32
-def h34 := nextFrame h33
-def h35 := nextFrame h34
-def h36 := nextFrame h35
-def h37 := nextFrame h36
-def h38 := nextFrame h37
-def h39 := nextFrame h38
-def h40 := nextFrame h39
-def h41 := nextFrame h40
-def h42 := nextFrame h41
-def h43 := nextFrame h42
-def h44 := nextFrame h43
-def h45 := nextFrame h44
-def h46 := nextFrame h45
-def h47 := nextFrame h46
-def h48 := nextFrame h47
-def h49 := nextFrame h48
-def h50 := nextFrame h49
-def h51 := nextFrame h50
-def h52 := nextFrame h51
-def h53 := nextFrame h52
-def h54 := nextFrame h53
-def h55 := nextFrame h54
-def h56 := nextFrame h55
-def h57 := nextFrame h56
-def h58 := nextFrame h57
-def h59 := nextFrame h58
-def h60 := nextFrame h59
-def h61 := nextFrame h60
-def h62 := nextFrame h61
-def h63 := nextFrame h62
-def h64 := nextFrame h63
+def h0 := beginCheck (XX 7) (SS 7) (DD 7) 7
+def h1 := extendCheck h0
+def h2 := extendCheck h1
+def h3 := extendCheck h2
+def h4 := extendCheck h3
+def h5 := extendCheck h4
+def h6 := extendCheck h5
+def h7 := extendCheck h6
+def h8 := extendCheck h7
+def h9 := extendCheck h8
+def h10 := extendCheck h9
+def h11 := extendCheck h10
+def h12 := extendCheck h11
+def h13 := extendCheck h12
+def h14 := extendCheck h13
+def h15 := extendCheck h14
+def h16 := extendCheck h15
+def h17 := extendCheck h16
+def h18 := extendCheck h17
+def h19 := extendCheck h18
+def h20 := extendCheck h19
+def h21 := extendCheck h20
+def h22 := extendCheck h21
+def h23 := extendCheck h22
+def h24 := extendCheck h23
+def h25 := extendCheck h24
+def h26 := extendCheck h25
+def h27 := extendCheck h26
+def h28 := extendCheck h27
+def h29 := extendCheck h28
+def h30 := extendCheck h29
+def h31 := extendCheck h30
+def h32 := extendCheck h31
+def h33 := extendCheck h32
+def h34 := extendCheck h33
+def h35 := extendCheck h34
+def h36 := extendCheck h35
+def h37 := extendCheck h36
+def h38 := extendCheck h37
+def h39 := extendCheck h38
+def h40 := extendCheck h39
+def h41 := extendCheck h40
+def h42 := extendCheck h41
+def h43 := extendCheck h42
+def h44 := extendCheck h43
+def h45 := extendCheck h44
+def h46 := extendCheck h45
+def h47 := extendCheck h46
+def h48 := extendCheck h47
+def h49 := extendCheck h48
+def h50 := extendCheck h49
+def h51 := extendCheck h50
+def h52 := extendCheck h51
+def h53 := extendCheck h52
+def h54 := extendCheck h53
+def h55 := extendCheck h54
+def h56 := extendCheck h55
+def h57 := extendCheck h56
+def h58 := extendCheck h57
+def h59 := extendCheck h58
+def h60 := extendCheck h59
+def h61 := extendCheck h60
+def h62 := extendCheck h61
+def h63 := extendCheck h62
+def h64 := extendCheck h63
 def cert7 := certify (i:=7) h64
-def i0 := beginFrames (XX 8) (SS 8) (DD 8) 8
-def i1 := nextFrame i0
-def i2 := nextFrame i1
-def i3 := nextFrame i2
-def i4 := nextFrame i3
-def i5 := nextFrame i4
-def i6 := nextFrame i5
-def i7 := nextFrame i6
-def i8 := nextFrame i7
-def i9 := nextFrame i8
-def i10 := nextFrame i9
-def i11 := nextFrame i10
-def i12 := nextFrame i11
-def i13 := nextFrame i12
-def i14 := nextFrame i13
-def i15 := nextFrame i14
-def i16 := nextFrame i15
-def i17 := nextFrame i16
-def i18 := nextFrame i17
-def i19 := nextFrame i18
-def i20 := nextFrame i19
-def i21 := nextFrame i20
-def i22 := nextFrame i21
-def i23 := nextFrame i22
-def i24 := nextFrame i23
-def i25 := nextFrame i24
-def i26 := nextFrame i25
-def i27 := nextFrame i26
-def i28 := nextFrame i27
-def i29 := nextFrame i28
-def i30 := nextFrame i29
-def i31 := nextFrame i30
-def i32 := nextFrame i31
-def i33 := nextFrame i32
-def i34 := nextFrame i33
-def i35 := nextFrame i34
-def i36 := nextFrame i35
-def i37 := nextFrame i36
-def i38 := nextFrame i37
-def i39 := nextFrame i38
-def i40 := nextFrame i39
-def i41 := nextFrame i40
-def i42 := nextFrame i41
-def i43 := nextFrame i42
-def i44 := nextFrame i43
-def i45 := nextFrame i44
-def i46 := nextFrame i45
-def i47 := nextFrame i46
-def i48 := nextFrame i47
-def i49 := nextFrame i48
-def i50 := nextFrame i49
-def i51 := nextFrame i50
-def i52 := nextFrame i51
-def i53 := nextFrame i52
-def i54 := nextFrame i53
-def i55 := nextFrame i54
-def i56 := nextFrame i55
-def i57 := nextFrame i56
-def i58 := nextFrame i57
-def i59 := nextFrame i58
-def i60 := nextFrame i59
-def i61 := nextFrame i60
-def i62 := nextFrame i61
-def i63 := nextFrame i62
-def i64 := nextFrame i63
+def i0 := beginCheck (XX 8) (SS 8) (DD 8) 8
+def i1 := extendCheck i0
+def i2 := extendCheck i1
+def i3 := extendCheck i2
+def i4 := extendCheck i3
+def i5 := extendCheck i4
+def i6 := extendCheck i5
+def i7 := extendCheck i6
+def i8 := extendCheck i7
+def i9 := extendCheck i8
+def i10 := extendCheck i9
+def i11 := extendCheck i10
+def i12 := extendCheck i11
+def i13 := extendCheck i12
+def i14 := extendCheck i13
+def i15 := extendCheck i14
+def i16 := extendCheck i15
+def i17 := extendCheck i16
+def i18 := extendCheck i17
+def i19 := extendCheck i18
+def i20 := extendCheck i19
+def i21 := extendCheck i20
+def i22 := extendCheck i21
+def i23 := extendCheck i22
+def i24 := extendCheck i23
+def i25 := extendCheck i24
+def i26 := extendCheck i25
+def i27 := extendCheck i26
+def i28 := extendCheck i27
+def i29 := extendCheck i28
+def i30 := extendCheck i29
+def i31 := extendCheck i30
+def i32 := extendCheck i31
+def i33 := extendCheck i32
+def i34 := extendCheck i33
+def i35 := extendCheck i34
+def i36 := extendCheck i35
+def i37 := extendCheck i36
+def i38 := extendCheck i37
+def i39 := extendCheck i38
+def i40 := extendCheck i39
+def i41 := extendCheck i40
+def i42 := extendCheck i41
+def i43 := extendCheck i42
+def i44 := extendCheck i43
+def i45 := extendCheck i44
+def i46 := extendCheck i45
+def i47 := extendCheck i46
+def i48 := extendCheck i47
+def i49 := extendCheck i48
+def i50 := extendCheck i49
+def i51 := extendCheck i50
+def i52 := extendCheck i51
+def i53 := extendCheck i52
+def i54 := extendCheck i53
+def i55 := extendCheck i54
+def i56 := extendCheck i55
+def i57 := extendCheck i56
+def i58 := extendCheck i57
+def i59 := extendCheck i58
+def i60 := extendCheck i59
+def i61 := extendCheck i60
+def i62 := extendCheck i61
+def i63 := extendCheck i62
+def i64 := extendCheck i63
 def cert8 := certify (i:=8) i64
 theorem scanned {i : ℕ} (hi : 7169 < i) (he : i ≤ 36000000) :
     OMA.S_oeis_a276517.c i ≠ 0 := by
   apply completed (x:=XX) (s:=SS) (d:=DD) (c':=CC) (by decide +kernel) _ hi he
+  refine certified ?_ mass_check
   intro j hj
   interval_cases j
   · exact cert0.down
