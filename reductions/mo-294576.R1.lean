@@ -15,7 +15,8 @@ The target is an equivalence, so it splits into its two independent implications
 
 Neither implication is known; each one is a separate open problem, and the two directions
 share no argument (one produces infinitely many prime tuples from bounds on prime pair radii,
-the other produces bounds on radii from infinitely many prime tuples).
+the other produces bounds on radii from infinitely many prime tuples). Proving both steps
+closes the problem; proving one of them leaves the other direction open.
 -/
 
 namespace OMA.R_mo_294576_R1
