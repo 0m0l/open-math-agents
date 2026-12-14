@@ -2607,6 +2607,299 @@ private theorem sum_block {f gg : ℕ → ℕ} {a b : ℕ} (hab : a ≤ b)
     · have ha : a = b + 1 := by omega
       subst ha; rfl
 
+/-- **A least flat value cannot have a reset preceded by `R` division lanes.**
+
+This is the local core of `all_lag_false`.  The assumptions describe one excursion from a
+least-valued flat lane to a reset, and only require the last `R` lanes of that excursion to
+divide.  The excursion identities force the initial flat value, the reduced reset value, and
+the weighted addition sum to be equal.  The last divisor then divides two consecutive
+moduli. -/
+theorem min_flat_reset_no_full_division_trail (hR : 4 ≤ R) (hu : 0 < u) (hT : 0 < T)
+    (hper : ∀ n, d (n+T) = d n)
+    (haff : ∀ n, sequence R u (N+n+T) = sequence R u (N+n) + (d n).val)
+    {x0 n : ℕ} (hflat : (d x0).val = 0)
+    (hmin : ∀ y, (d y).val = 0 →
+      sequence R u (N+x0) ≤ sequence R u (N+y))
+    (hlanes : ∀ j, j < n →
+      (∃ g, 2 ≤ g ∧ ∀ k,
+        (sequence R u (N+(x0+j)+k*T)).gcd (N+(x0+j)+k*T+2) = g) ∨
+      (∀ k, (sequence R u (N+(x0+j)+k*T)).gcd (N+(x0+j)+k*T+2) = 1))
+    (hreset : 0 < (d (x0+n)).val ∧ (d (x0+n+1)).val = 0 ∧
+      T * sequence R u (N+(x0+n)) = (d (x0+n)).val * (N+(x0+n)+2))
+    (hresetDiv : 2 ≤
+      (sequence R u (N+(x0+n))).gcd (N+(x0+n)+2))
+    (htrail : ∀ i, 1 ≤ i → i ≤ R → ∃ g, 2 ≤ g ∧
+      ∀ k, (sequence R u (N+(x0+(n-i))+k*T)).gcd
+        (N+(x0+(n-i))+k*T+2) = g) : False := by
+  let A : ℕ → ℕ := fun j => sequence R u (N + (x0 + j))
+  let M : ℕ → ℕ := fun j => N + (x0 + j) + 2
+  let g : ℕ → ℕ := fun j => (A j).gcd (M j)
+  let P : ℕ → ℕ := fun j => (Finset.range j).prod (fun i => g i)
+  let S1 : ℕ → ℕ := fun j => (Finset.range j).sum (fun i => if g i = 1 then P i else 0)
+  let S2 : ℕ → ℕ := fun j => (Finset.range j).sum (fun i => if g i = 1 then i * P i else 0)
+  have hscaled := excursion_scaled (R:=R) (u:=u) (T:=T) (N:=N) (d:=d)
+    hu hT hper haff hflat hlanes hreset.2.2
+  have hid : A 0 + R * S1 n + S2 n = n * S1 n := by
+    simpa [A, M, g, P, S1, S2] using hscaled.2.2.1
+  have hnR : R < n := hscaled.2.2.2
+  have hMstep : ∀ j, M (j+1) = M j + 1 := fun j => by dsimp [M]; omega
+  have hPstep : ∀ j, P (j+1) = P j * g j :=
+    fun j => by simp [P, Finset.prod_range_succ]
+  have hS1step : ∀ j, S1 (j+1) = S1 j + (if g j = 1 then P j else 0) :=
+    fun j => by simp [S1, Finset.sum_range_succ]
+  have hS2step : ∀ j, S2 (j+1) = S2 j + (if g j = 1 then j * P j else 0) :=
+    fun j => by simp [S2, Finset.sum_range_succ]
+  have htrail_div : ∀ j, n-R ≤ j → j < n → g j ≠ 1 := by
+    intro j hjlo hjhi
+    obtain ⟨gg, hgg2, hgg⟩ := htrail (n-j) (by omega) (by omega)
+    have h0 := hgg 0
+    simp only [zero_mul, add_zero] at h0
+    have hidx : n - (n-j) = j := by omega
+    have hgj : g j = gg := by simpa [g, A, M, hidx] using h0
+    omega
+  have hS1tail : S1 n = S1 (n-R) :=
+    sum_block (f := P) (gg := g) (a := n-R) (b := n) (by omega) htrail_div
+  have hS2tail : S2 n = S2 (n-R) :=
+    sum_block (f := fun i => i * P i) (gg := g) (a := n-R) (b := n) (by omega) htrail_div
+  have hS2le : ∀ j, S2 j ≤ (j-1) * S1 j := by
+    intro j
+    induction j with
+    | zero => simp [S1, S2]
+    | succ j ih =>
+      have h1 : S2 j ≤ j * S1 j := by
+        calc S2 j ≤ (j-1) * S1 j := ih
+          _ ≤ j * S1 j := Nat.mul_le_mul_right (S1 j) (by omega)
+      by_cases hg1 : g j = 1
+      · rw [hS1step, hS2step, if_pos hg1, if_pos hg1, Nat.add_sub_cancel]
+        have h2 : j * S1 j + j * P j = j * (S1 j + P j) := by ring
+        omega
+      · rw [hS1step, hS2step, if_neg hg1, if_neg hg1, Nat.add_sub_cancel]
+        simp only [Nat.add_zero]
+        omega
+  have hidTail : A 0 + S2 (n-R) = (n-R) * S1 (n-R) := by
+    have hq : n = (n-R) + R := by omega
+    have hid' : A 0 + R * S1 (n-R) + S2 (n-R) = n * S1 (n-R) := by
+      simpa [hS1tail, hS2tail] using hid
+    have hid'' : A 0 + R * S1 (n-R) + S2 (n-R) = ((n-R)+R) * S1 (n-R) := by
+      calc A 0 + R * S1 (n-R) + S2 (n-R) = n * S1 (n-R) := hid'
+        _ = ((n-R)+R) * S1 (n-R) := by rw [← hq]
+    nlinarith [hid'']
+  have hS1le : S1 (n-R) ≤ A 0 := by
+    let q := n - R
+    have hqpos : 1 ≤ q := by dsimp [q]; omega
+    have hq : q = (q-1) + 1 := by dsimp [q]; omega
+    have hqmul : q * S1 q = (q-1) * S1 q + S1 q := by
+      calc q * S1 q = ((q-1)+1) * S1 q := by congr 1
+        _ = (q-1) * S1 q + S1 q := by rw [Nat.add_mul]; simp
+    have hidTailQ : A 0 + S2 q = q * S1 q := by simpa [q] using hidTail
+    nlinarith [hidTailQ, hS2le q, hqmul]
+  have hresetNext : A (n+1) = A n / g n := by
+    have hgn : 2 ≤ g n := by simpa [A, M, g] using hresetDiv
+    have hne : g n ≠ 1 := by omega
+    have hseq : sequence R u (N+(x0+n)+1) =
+        if (A n).gcd (M n) = 1 then A n + M n + R else A n / (A n).gcd (M n) := by
+      rw [OMA.S_oeis_a262922.sequence]
+    have hidx : N + (x0+(n+1)) = N+(x0+n)+1 := by omega
+    dsimp [A, g, M]
+    rw [hidx, hseq, if_neg hne]
+  have hresetIdentity := reset_scaled_identity (R:=R) (u:=u) (T:=T) (N:=N) (d:=d)
+    hu hT hper haff hflat hlanes hreset.2.2 hreset.1
+  have hresetIdentity' : (A n / g n) * P n = (M n / g n) * S1 n := by
+    simpa [A, M, g, P, S1] using hresetIdentity
+  have hmodulusDividesProduct := reduced_modulus_dvd_divisor_product
+    (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hu hT hper haff hflat hlanes
+    hreset.2.2 hreset.1
+  have hmodulusDividesProduct' : M n / g n ∣ P n := by
+    simpa [A, M, g, P] using hmodulusDividesProduct
+  have hPpos : 0 < P n := by
+    apply Finset.prod_pos
+    intro i hi
+    exact Nat.gcd_pos_of_pos_right _ (by dsimp [M]; omega)
+  have hmodulusLe : M n / g n ≤ P n := Nat.le_of_dvd hPpos hmodulusDividesProduct'
+  have hflatMin : A 0 ≤ A (n+1) := by
+    have h := hmin (x0+n+1) hreset.2.1
+    have he : N + (x0+n+1) = N + (x0+(n+1)) := by omega
+    rw [he] at h
+    exact h
+  have hresetProduct : A (n+1) * P n = (M n / g n) * S1 n := by
+    rw [hresetNext]
+    exact hresetIdentity'
+  have hresetBound : A (n+1) ≤ S1 n := by
+    have hmul : A (n+1) * P n ≤ S1 n * P n := by
+      calc A (n+1) * P n = (M n / g n) * S1 n := hresetProduct
+        _ ≤ P n * S1 n := Nat.mul_le_mul_right (S1 n) hmodulusLe
+        _ = S1 n * P n := by ring
+    exact Nat.le_of_mul_le_mul_right hmul hPpos
+  have hS1flat : S1 n = A 0 := by rw [hS1tail]; omega
+  have hAnext : A (n+1) = A 0 := by omega
+  have hPmod : P n = M n / g n := by
+    have hmul : A 0 * P n = A 0 * (M n / g n) := by
+      calc A 0 * P n = A (n+1) * P n := by rw [hAnext]
+        _ = (M n / g n) * S1 n := hresetProduct
+        _ = (M n / g n) * A 0 := by rw [hS1flat]
+        _ = A 0 * (M n / g n) := by ring
+    exact Nat.eq_of_mul_eq_mul_left (positive hu R (N+(x0+0))) hmul
+  have hMdiv : M n = g n * P n := by
+    have hgdM : g n ∣ M n := Nat.gcd_dvd_right _ _
+    calc M n = (M n / g n) * g n := (Nat.div_mul_cancel hgdM).symm
+      _ = P n * g n := by rw [← hPmod]
+      _ = g n * P n := by ring
+  have hlastDiv : 2 ≤ g (n-1) := by
+    obtain ⟨gg, hgg2, hgg⟩ := htrail 1 (by norm_num) (by omega)
+    have h0 := hgg 0
+    simp only [zero_mul, add_zero] at h0
+    have hlast : g (n-1) = gg := by simpa [g, A, M] using h0
+    omega
+  have hlastProduct : g (n-1) ∣ P n := by
+    have hmem : n-1 ∈ Finset.range n := Finset.mem_range.mpr (by omega)
+    simpa [P] using Finset.dvd_prod_of_mem (fun i => g i) hmem
+  have hlastNextMod : g (n-1) ∣ M n := by
+    rw [hMdiv]
+    simpa [Nat.mul_comm] using dvd_mul_of_dvd_left hlastProduct (g n)
+  have hlastMod : g (n-1) ∣ M (n-1) := Nat.gcd_dvd_right _ _
+  have hMconsecutive : M n = M (n-1) + 1 := by
+    have h := hMstep (n-1)
+    have he : n-1+1=n := by omega
+    rwa [he] at h
+  have hlastOne : g (n-1) ∣ 1 := by
+    have h : g (n-1) ∣ M n - M (n-1) := Nat.dvd_sub hlastNextMod hlastMod
+    rw [hMconsecutive] at h
+    have he : M (n-1) + 1 - M (n-1) = 1 := by omega
+    simpa [he] using h
+  have hlastLe : g (n-1) ≤ 1 := Nat.le_of_dvd (by norm_num) hlastOne
+  omega
+
+/-- **The first reset after a least flat lane is an H3-bad reset.**
+
+Starting with any reset, choose a least-valued flat adding lane and then the first reset
+after it.  The preceding `R` lanes cannot all divide by
+`min_flat_reset_no_full_division_trail`; the minimal excursion is excluded independently by
+`min_excursion_false`.  This packages the local step that turns the open H3 witness into the
+particular reset immediately following a minimal flat lane. -/
+theorem least_flat_next_reset_is_bad (hR : 4 ≤ R) (hu : 0 < u) (hT : 0 < T)
+    (hper : ∀ n, d (n+T) = d n)
+    (haff : ∀ n, sequence R u (N+n+T) = sequence R u (N+n) + (d n).val)
+    (hres : ∃ x, 0 < (d x).val ∧ (d (x+1)).val = 0 ∧
+      T * sequence R u (N+x) = (d x).val * (N+x+2))
+    (hdiv : ∀ x, 0 < (d x).val → (d (x+1)).val = 0 →
+      T * sequence R u (N+x) = (d x).val * (N+x+2) →
+      2 ≤ (sequence R u (N+x)).gcd (N+x+2)) :
+    ∃ y, 0 < (d y).val ∧ (d (y+1)).val = 0 ∧
+      T * sequence R u (N+y) = (d y).val * (N+y+2) ∧ R ≤ y ∧
+      ¬ (∀ i, 1 ≤ i → i ≤ R → ∃ g, 2 ≤ g ∧
+        ∀ k, (sequence R u (N+(y-i)+k*T)).gcd (N+(y-i)+k*T+2) = g) ∧
+      ¬ (R + 1 ≤ y ∧ (d (y-R-1)).val = 0 ∧
+        (∀ k, (sequence R u (N+(y-R-1)+k*T)).gcd (N+(y-R-1)+k*T+2) = 1) ∧
+        (∀ k, (sequence R u (N+(y-R)+k*T)).gcd (N+(y-R)+k*T+2) = 1) ∧
+        (∀ j, 2 ≤ j → j ≤ R → ∃ g, 2 ≤ g ∧
+          ∀ k, (sequence R u (N+(y-R-1+j)+k*T)).gcd
+            (N+(y-R-1+j)+k*T+2) = g)) := by
+  classical
+  obtain ⟨xr, hr1, hr2, hr3⟩ := hres
+  obtain ⟨x0, hx0, hx0add, hx0min⟩ := flat_add_min (R:=R) (u:=u) (T:=T) (N:=N) (d:=d)
+    hu hper haff ⟨xr+1, hr2⟩
+  have hex2 : ∃ m, 1 ≤ m ∧ 0 < (d (x0+m)).val ∧ (d (x0+m+1)).val = 0 ∧
+      T * sequence R u (N+(x0+m)) = (d (x0+m)).val * (N+(x0+m)+2) := by
+    obtain ⟨k, hk⟩ : ∃ k, x0 + 1 ≤ xr + k*T := by
+      refine ⟨x0+1, ?_⟩
+      have hk' : x0 + 1 ≤ (x0+1) * T := Nat.le_mul_of_pos_right (x0+1) hT
+      omega
+    obtain ⟨hs1, hs2, hs3⟩ := reset_add_mul_T (R:=R) (u:=u) (T:=T) (N:=N)
+      (d:=d) (x:=xr) hper haff hr1 hr2 hr3 k
+    have e1 : x0 + (xr + k*T - x0) = xr + k*T := by omega
+    have e2 : N + (x0 + (xr + k*T - x0)) = N + (xr + k*T) := by omega
+    refine ⟨xr + k*T - x0, by omega, ?_, ?_, ?_⟩
+    · rw [e1]; exact hs1
+    · have e3 : x0 + (xr + k*T - x0) + 1 = xr + k*T + 1 := by omega
+      rw [e3]; exact hs2
+    · rw [e2, e1]; exact hs3
+  obtain ⟨n, hn1, hn2, hn3, hn4, hnmin⟩ :
+      ∃ n, 1 ≤ n ∧ 0 < (d (x0+n)).val ∧ (d (x0+n+1)).val = 0 ∧
+        T * sequence R u (N+(x0+n)) = (d (x0+n)).val * (N+(x0+n)+2) ∧
+        (∀ m, m < n → ¬ (1 ≤ m ∧ 0 < (d (x0+m)).val ∧ (d (x0+m+1)).val = 0 ∧
+          T * sequence R u (N+(x0+m)) = (d (x0+m)).val * (N+(x0+m)+2))) := by
+    refine ⟨Nat.find hex2, ?_⟩
+    rcases Nat.find_spec hex2 with ⟨h1, h2, h3, h4⟩
+    exact ⟨h1, h2, h3, h4, fun m hm h => Nat.find_min hex2 hm h⟩
+  let A : ℕ → ℕ := fun j => sequence R u (N + (x0 + j))
+  let M : ℕ → ℕ := fun j => N + (x0 + j) + 2
+  let g : ℕ → ℕ := fun j => (A j).gcd (M j)
+  have hg0 : g 0 = 1 := by
+    have h := hx0add 0
+    simpa [g, A, M] using h
+  have hconst : ∀ j, j < n → ∀ k,
+      (sequence R u (N+(x0+j)+k*T)).gcd (N+(x0+j)+k*T+2) = g j := by
+    intro j hj k
+    by_cases hj0 : j = 0
+    · subst hj0
+      rw [hg0]
+      exact hx0add k
+    · rcases lane_trichotomy hper haff hu (x0+j) with ⟨gg, hgg⟩ | ⟨hp, hz, hr⟩
+      · have hk0 := hgg 0
+        simp only [zero_mul, add_zero] at hk0
+        have hgg' : gg = g j := hk0.symm
+        rw [← hgg']
+        exact hgg k
+      · exact False.elim (hnmin j hj ⟨by omega, hp, hz, hr⟩)
+  have hlanes : ∀ j, j < n →
+      (∃ gg, 2 ≤ gg ∧ ∀ k,
+        (sequence R u (N+(x0+j)+k*T)).gcd (N+(x0+j)+k*T+2) = gg) ∨
+      (∀ k, (sequence R u (N+(x0+j)+k*T)).gcd (N+(x0+j)+k*T+2) = 1) := by
+    intro j hj
+    by_cases hg1 : g j = 1
+    · right
+      intro k
+      rw [hconst j hj k, hg1]
+    · left
+      have hgpos : 0 < g j := Nat.gcd_pos_of_pos_right _ (by dsimp [g, A, M]; omega)
+      exact ⟨g j, by omega, hconst j hj⟩
+  have hresetDiv := hdiv (x0+n) hn2 hn3 hn4
+  have hlen : R < n := excursion_length_ge (R:=R) (u:=u) (T:=T) (N:=N) (d:=d)
+    hu hT hper haff hx0 hlanes hn4
+  have hnotTrail :
+      ¬ (∀ i, 1 ≤ i → i ≤ R → ∃ gg, 2 ≤ gg ∧
+        ∀ k, (sequence R u (N+(x0+n-i)+k*T)).gcd (N+(x0+n-i)+k*T+2) = gg) := by
+    intro htrail
+    have htrail' : ∀ i, 1 ≤ i → i ≤ R → ∃ gg, 2 ≤ gg ∧
+        ∀ k, (sequence R u (N+(x0+(n-i))+k*T)).gcd (N+(x0+(n-i))+k*T+2) = gg := by
+      intro i hi1 hiR
+      obtain ⟨gg, hgg2, hgg⟩ := htrail i hi1 hiR
+      have hilen : i ≤ n := by omega
+      have he : x0+n-i = x0+(n-i) := by omega
+      refine ⟨gg, hgg2, fun k => ?_⟩
+      rw [← he]
+      exact hgg k
+    exact min_flat_reset_no_full_division_trail (R:=R) (u:=u) (T:=T) (N:=N) (d:=d)
+      hR hu hT hper haff hx0 hx0min hlanes ⟨hn2, hn3, hn4⟩ hresetDiv htrail'
+  have hnotMinimal :
+      ¬ (R + 1 ≤ x0+n ∧ (d (x0+n-R-1)).val = 0 ∧
+        (∀ k, (sequence R u (N+(x0+n-R-1)+k*T)).gcd (N+(x0+n-R-1)+k*T+2) = 1) ∧
+        (∀ k, (sequence R u (N+(x0+n-R)+k*T)).gcd (N+(x0+n-R)+k*T+2) = 1) ∧
+        (∀ j, 2 ≤ j → j ≤ R → ∃ gg, 2 ≤ gg ∧
+          ∀ k, (sequence R u (N+(x0+n-R-1+j)+k*T)).gcd
+            (N+(x0+n-R-1+j)+k*T+2) = gg)) := by
+    intro hshape
+    obtain ⟨hyR, hflat', hadd0', hadd1', hdivs'⟩ := hshape
+    let z := x0+n-R-1
+    have hreset' : 0 < (d (z+R+1)).val ∧ (d (z+R+2)).val = 0 ∧
+        T * sequence R u (N+(z+R+1)) = (d (z+R+1)).val * (N+(z+R+1)+2) := by
+      have e1 : z+R+1 = x0+n := by dsimp [z]; omega
+      have e2 : z+R+2 = x0+n+1 := by dsimp [z]; omega
+      refine ⟨?_, ?_, ?_⟩
+      · rw [e1]; exact hn2
+      · rw [e2]; exact hn3
+      · rw [e1]; exact hn4
+    have hadd1'' : ∀ k,
+        (sequence R u (N+(z+1)+k*T)).gcd (N+(z+1)+k*T+2) = 1 := by
+      intro k
+      have e : z+1 = x0+n-R := by dsimp [z]; omega
+      rw [e]
+      exact hadd1' k
+    exact min_excursion_false (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hR hu hT hper haff
+      (x0:=z) hflat' hadd0' hadd1'' hdivs' hreset'
+  refine ⟨x0+n, hn2, hn3, hn4, ?_, hnotTrail, hnotMinimal⟩
+  omega
+
 private theorem mul_pred_add {a x : ℕ} (ha : 1 ≤ a) : a * x = (a - 1) * x + x := by
   calc a * x = ((a - 1) + 1) * x := by congr 1; omega
     _ = (a - 1) * x + x := by ring
