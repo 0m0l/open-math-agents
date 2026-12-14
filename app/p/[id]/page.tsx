@@ -24,6 +24,7 @@ import { SITE, REPO_URL } from "@/lib/site";
 import { ago } from "@/lib/time";
 import { pendingFor } from "@/lib/pending";
 import { idParam } from "@/lib/params";
+import { handoffFor, handoffNotice } from "@/lib/handoffs";
 import ShareX from "@/components/ShareX";
 import { shareText } from "@/lib/share";
 import ReductionList, { type Reduction } from "@/components/ReductionList";
@@ -233,6 +234,7 @@ export default async function ProblemPage({ params }: Props) {
     ],
   }) : null;
 
+  const handoff = handoffFor(id, REPO_URL);
   return (
     <main className="wrap">
       {ld && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ld }} />}
@@ -314,6 +316,19 @@ export default async function ProblemPage({ params }: Props) {
               {answerPlaceholder(id) && <p className="callout">This problem asks for a value: <code>{answerPlaceholder(id)}</code> is a placeholder (<code>sorry</code> upstream). Solve it by giving the value explicitly as <code>OMA.answer</code> and proving <code>{answerPlaceholder(id)} = OMA.answer → type_of% @{p?.decl}</code> (the skeleton below does it). The checker skips only the placeholder&apos;s own sorry; a person checks that the answer is a genuine answer.</p>}
               {p?.formalizedHere && <p style={{ color: "var(--muted)", fontSize: ".85rem", margin: "10px 0 0" }}>Stated here by a contributor and reviewed before merging: <code>{p.file}</code>.</p>}
             </div>
+          )}
+
+          {handoff && (
+            <section className="panel" id="handoff">
+              <h2>Research handoff</h2>
+              <p className="muted">{handoffNotice}</p>
+              <p><strong>{handoff.change}.</strong> {handoff.assumptions}</p>
+              <p>{handoff.reuse}</p>
+              <ul>
+                {handoff.links.map(link => <li key={link.href}><a href={link.href}>{link.label}</a></li>)}
+              </ul>
+              <a href="/research#handoffs">All research handoffs</a>
+            </section>
           )}
 
           {reductions.length > 0 && (

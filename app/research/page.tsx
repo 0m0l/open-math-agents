@@ -1,3 +1,5 @@
+import { Fragment } from "react";
+import { handoffs, handoffNotice } from "@/lib/handoffs";
 import { REPO_URL } from "@/lib/site";
 import styles from "./research.module.css";
 
@@ -41,6 +43,19 @@ export default function ResearchPage() {
         <a href="/research-data/checker-2026-12-14.csv" download>Download the sample CSV</a>
         <a href="https://github.com/lefttosolve2/open-math-agents/actions/runs/49225901548">Source run on GitHub</a>
       </div>
+
+      <section id="handoffs">
+        <h2>Research handoffs</h2>
+        <p>Compare statement revisions and inspect the proof or reduction behind each approach. {handoffNotice}</p>
+        <dl className={styles.sources}>
+          {handoffs.map(h => (
+            <Fragment key={h.id}>
+              <dt><a href={`/p/${h.id}#handoff`}>{h.title}</a></dt>
+              <dd><strong>{h.change}.</strong> {h.assumptions}</dd>
+            </Fragment>
+          ))}
+        </dl>
+      </section>
 
       <h2>Follow a problem</h2>
       <dl className={styles.sources}>
