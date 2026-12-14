@@ -38301,6 +38301,212 @@
    ],
    "note": "The question asks: if H is a p'-subgroup of GL_n(k) (k a finite field of characteristic p) acting absolutely irreducibly, does every irreducible H-submodule A of ad^0 contain a nonzero vector fixed by some g != 1? Boeckle proved n = 2, and the question asks about n >= 3. The Lean statement asks exactly this for all n >= 2. It states absolute irreducibility over the algebraic closure, coprimality of |H| and p, A trace-zero, conjugation-stable, nonzero and irreducible, and the conclusion a nonzero x in A with g x g^-1 = x for some g != 1. The proof answers yes. Burnside and Schur give sum_g tr(g y) g^-1 = (|H|/n) y, so the matrices of H span M_n(k) and n is invertible in k. Maschke gives an H-equivariant projection pi onto A. If the action on A were free, each pi(g) for g != 1 would be a g-fixed vector of A (pi is equivariant and g commutes with itself), hence 0, and pi(1) would be H-fixed, hence 0 because H is nontrivial. Then pi vanishes on a spanning set, which contradicts pi = id on A. I checked the argument by hand. The trivial_or_vacuous auto flag (x = x / P <-> P) is spurious: the hypotheses are satisfiable, the conclusion is substantive, and nothing is vacuous. Searched MathOverflow (no answers) and the web (fixed-point-free linear actions, Boeckle Lemma 4.1) and found no earlier proof. PR 184002 ([batch] new proofs 39, pankajarm, merged 2026-12-11) adds proofs/mo-466554.lean. A reviewer pointed out that the same conclusion also follows in a few lines from the known adequacy of prime-to-p absolutely irreducible subgroups (Thorne; Guralnick-Herzig-Taylor-Thorne). The trace functional of an eigenprojection is g-invariant and nonzero on A, which gives a g-fixed vector; I checked this. No source states the result as an answer to this question. No earlier proof found as of this review; corrections welcome. [third-pass arbiter agreed with one earlier pass]",
    "routine": true
+  },
+  "mo-207078": {
+   "date": "2026-12-13",
+   "pr": 239807,
+   "routine": true,
+   "evidence": [
+    "https://mathoverflow.net/questions/207078"
+   ],
+   "note": "MathOverflow question 207078 asks whether a variation of polarized Hodge structure on a punctured disc whose connection preserves the Hodge filtration (flat F^p) and whose monodromy is unipotent must have trivial monodromy. The statement models it on the universal cover: a finite-dimensional V with real structure c and flat form Q, a polarized Hodge decomposition H(z) at each z in the upper half plane, the filtration F^p independent of z (the flatness hypothesis), F^p(z+1) = T F^p(z), and T real, Q-preserving and unipotent; the conclusion is T = 1. The auto flag (trivial_or_vacuous) is addressed: the statement is the full question and the hypotheses are satisfiable (constant Hodge structures), so it is not vacuous. The proof is short linear algebra: T preserves every F^p and commutes with c, hence preserves each H^{p,q} = F^p ∩ conj F^q, on which i^{p-q} Q(u, conj v) is a positive definite Hermitian form preserved by T, and a unitary unipotent map is the identity. The question has no answers or comments. No earlier proof found as of this review; corrections welcome."
+  },
+  "mo-102971": {
+   "date": "2026-12-13",
+   "pr": 250949,
+   "routine": true,
+   "evidence": [
+    "https://mathoverflow.net/questions/102971"
+   ],
+   "note": "Brett Parker's MathOverflow question 102971 asks whether resolutions X'_d -> X_d of the varieties X_d (the zero locus of the evaluation map on P_{G,d} x U, minus the components on which G does not act effectively) can be chosen compatibly for all large d, with inclusions X'_d -> X'_{d+1}. The statement encodes exactly this for every finite group and pair of complex representations: the reduced zero locus, removal of components lying in the fixed locus of some g != 1, resolutions as proper morphisms with smooth source that are isomorphisms over a dense open with dense preimage, and immersions commuting with the zero-padding inclusion of coefficient spaces. The auto flag (trivial_or_vacuous) comes from the docstring's 'Not stated here' note, which only says that the free-action special case and the asker's suggested blow-up construction are not stated separately; the general question that is stated implies the special case, so the flag does not apply. The proof uses finite generation of the module of covariants: for large d every equivariant map of degree d+1 is a polynomial combination of those of degree <= d, which gives a triangular polynomial change of coordinates identifying X_{d+1} with X_d times an affine space, with a projection and a zero section; it then pulls a resolution back along the projection, so the resolutions are compatible. The question has no answers or comments on MathOverflow, and web searches found no published answer (Parker's later work on Fukaya–Ono perturbations does not address this question directly). No earlier proof found as of this review; corrections welcome."
+  },
+  "mo-188657": {
+   "date": "2026-12-13",
+   "pr": 143687,
+   "evidence": [
+    "https://mathoverflow.net/questions/188657",
+    "https://mathoverflow.net/a/188669",
+    "https://arxiv.org/abs/1509.01691",
+    "https://arxiv.org/abs/2304.09430"
+   ],
+   "note": "MathOverflow question 188657 asks whether every finite-order isometry of a complete uniquely geodesic metric space has a fixed point. The statement asserts this for nonempty complete metric spaces in which every pair of points is joined by exactly one distance-parametrized geodesic, and every isometry with some positive iterate equal to the identity. These are the source's hypotheses, with no extra curvature or compactness conditions. The auto flag (trivial_or_vacuous) is a false positive: the disproof is a substantial construction, not a loophole. It builds a complete uniquely geodesic space with a fixed-point-free isometry of order three, starting from an equilateral triple with the cyclic action and alternating metric completion with the attachment of missing unit segments while keeping displacement one and a four-point inequality, then taking a maximal stage via chain unions. The only answer (answer 188669) proves the CAT(0) and p-uniformly convex cases and does not settle the general question, and the comments only discuss the asker's approaches. Searches (web, arXiv: fixed point theorems for uniquely geodesic, Busemann and bicombing spaces) found no earlier counterexample. No earlier proof found as of this review; corrections welcome."
+  },
+  "mo-181227": {
+   "date": "2026-12-13",
+   "pr": 231364,
+   "routine": true,
+   "evidence": [
+    "https://mathoverflow.net/questions/181227",
+    "https://mathoverflow.net/posts/181227/comments"
+   ],
+   "note": "MathOverflow question 181227 (Pablo, 2014) asks: for F a finitely generated nonabelian free profinite group, p prime, L open normal of index prime to p, N closed normal of infinite index in L with L/N pro-p, and N <= H closed of infinite index (both infinite-index conditions added by the asker in comments), if some discrete H-module (Z/p)^m has finite H^1(H, M), must L/N be free pro-p? The statement encodes exactly this, with m > 0 as the question intends. The auto flag (trivial_or_vacuous) refers only to the omitted special case M = Z/p trivial with H^1 = 0, which is implied by the general statement. The disproof uses p = 3, F free profinite of rank 2, a surjection s : F -> D_3, H = the 3-residual R of F (intersection of the open normal subgroups with 3-group quotient), L = the preimage of the rotations (index 2) and N = R ∩ ker s. It proves Hom_cts(R, Z/3) = 0, so H^1(H, Z/3) is finite; L/N is pro-3 as a subgroup of F/R × C_3; and an element of R mapping to a rotation gives an element of order 3 in L/N, while free pro-p groups are torsion-free. The question has no answers, and its comments contain no counterexample. No earlier proof found as of this review; corrections welcome."
+  },
+  "mo-181741": {
+   "date": "2026-12-13",
+   "pr": 171581,
+   "routine": true,
+   "evidence": [
+    "https://mathoverflow.net/questions/181741"
+   ],
+   "note": "MathOverflow question 181741 asks, for a Noetherian normal domain R and a height-one prime P, whether T(P) not being a localization of R implies P T(P) != T(P), where T(P) is the Nagata transform. The statement encodes T(P), localizations S^{-1}R inside K and the extended ideal P T(P) as subsets of the fraction field exactly as defined, and asserts the implication. The auto flag (trivial_or_vacuous) refers only to the omitted open-ended first question (criteria), which is not the precise yes/no question. The disproof takes R = Z[x, 6/x] = Z[x,z]/(xz - 6) and P = (x, 2). It proves that R is a Noetherian integrally closed domain, that P is a height-one prime, that 3/x lies in T(P) (since P·(x,3) = (x)) so that 1 = x·(3/x) - 2 lies in P T(P), and that T(P) is not a localization of R, because that would make a power of P principal. So the answer is no: an invertible height-one prime whose class is not torsion gives P T(P) = T(P) without T(P) being a localization. The question has no answers or comments, and searches found no earlier answer. No earlier proof found as of this review; corrections welcome."
+  },
+  "mo-270237": {
+   "date": "2026-12-13",
+   "pr": 61036,
+   "routine": true,
+   "evidence": [
+    "https://mathoverflow.net/questions/270237",
+    "https://mathoverflow.net/a/270390",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-270237.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-270237.lean"
+   ],
+   "note": "The question asks how to find dates (d, m, y) with d^2 mod 2 + (my + d^3) mod 4 = 2, or decide whether any exist. The statement models valid Gregorian dates (month lengths and the leap-year rule) and proves two things. First, for every valid date the equation is equivalent to my = 0 mod 4 when d = 1 mod 4 and my = 2 mod 4 otherwise. Second, 1, 5 and 9 January 2024 are solutions. This settles both parts of the question for this specific equation, describing all solutions and exhibiting some. I checked the reduction by hand. For even d both d^2 mod 2 and d^3 mod 4 vanish, so my = 2 mod 4. For odd d, d^3 = d mod 4, giving my = 0 mod 4 if d = 1 mod 4 and my = 2 mod 4 if d = 3 mod 4. The tiny-proof auto flag is addressed: the content is a short residue computation (parity split, ring_nf, omega), so this is routine. The only answer is the asker's own reference to Hilbert's tenth problem, which does not settle the specific equation. PR 61036 adds proofs/mo-270237.lean. No earlier proof found as of this review; corrections welcome."
+  },
+  "mo-214492": {
+   "date": "2026-12-13",
+   "pr": 131165,
+   "routine": true,
+   "evidence": [
+    "https://mathoverflow.net/questions/214492",
+    "https://mathoverflow.net/questions/214492#comment531269_214492"
+   ],
+   "note": "MathOverflow question 214492 asks, for a commutative unital based ring with duality i -> bar i and a second basis involution t inducing a ring involution, whether t.i0 ~ bar(i0) (for the universal-grading equivalence ~ generated by co-occurrence in products of basis elements) always gives i0' ~ i0 and k with N_{i0', t.i0'}^k != 0 and t.k = k. The statement encodes the based-ring axioms (commutativity, associativity, unit, involutive anti-involution, unit occurring in b_i b_j exactly when i = bar j), the involution t, the relation ~ via coefficients of arbitrary products, and the conclusion verbatim. The auto flag (trivial_or_vacuous) is addressed: the statement is the full question, and the disproof is an explicit finite counterexample, not a loophole. The counterexample is the character ring of SmallGroup(32,27), so even a braided fusion category Rep(G), with 8 linear and 6 two-dimensional characters, trivial duality and a table automorphism t of order 2 swapping 12 and 13. The class of 12 is {12, 13}, t.12 = 13 ~ 12 = bar 12, and b12 b13 = b2 + b3 + b4 + b5 with t swapping 2 with 4 and 3 with 5, so no t-fixed k exists. The question has no answers; in the comments Ehud Meir guessed that a counterexample exists but gave none. No earlier proof found as of this review; corrections welcome."
+  },
+  "mo-1266": {
+   "date": "2026-12-13",
+   "pr": 149888,
+   "routine": true,
+   "evidence": [
+    "https://mathoverflow.net/questions/1266",
+    "https://mathoverflow.net/a/1449"
+   ],
+   "note": "MathOverflow question 1266 asks: if P and Q are polynomial functors on Top, neither of the form x + k, with homeomorphic final coalgebras X_P and X_Q, must p(x) - x and q(x) - x have a common root? The statement encodes signatures by finitely many symbols with arities (p(x) = sum of x^arity), and the final coalgebra by labelled trees with the finite-observation topology (addresses with an out-of-range padding rule, so each coordinate tests one node and depth-n truncations are determined by finitely many coordinates), which matches the asker's description of X_P. It asks for the first question exactly and leaves out the second, broader question, as its docstring says. The auto flag (trivial_or_vacuous, 'x = x') is a false positive: value a x = x is the fixed-point equation, not a tautology. The disproof takes p(x) = 2x + 2 and q(x) = 2x + 1, identifies both final coalgebras with binary streams that may stop at a terminal label, and builds an explicit homeomorphism between them (a 'stretching' map that encodes the two terminal labels by an extra bit, proved bijective and continuous on a compact Hausdorff space), while p(x) - x = x + 2 and q(x) - x = x + 1 have no common root. So the answer to the question is no. The only answer on MathOverflow (Leinster) says 'I don't know' and suggests looking at ax + k; there are no comments, and web searches found no earlier resolution. No earlier proof found as of this review; corrections welcome."
+  },
+  "arxiv-2112.13743": {
+   "date": "2026-12-13",
+   "pr": 211957,
+   "evidence": [
+    "https://arxiv.org/abs/2112.13743",
+    "https://mathoverflow.net/questions/392697",
+    "https://arxiv.org/html/2112.13743",
+    "https://arxiv.org/pdf/2112.15150"
+   ],
+   "note": "The statement formalizes Arkhipov–Poliakova's Conjecture 5.2 (arXiv 2112.13743): for every short directed polytope (abstract orientation of the 1-skeleton, acyclic, one source and one sink on every face, as in Definition 2.1.1; short meaning every nontrivial face chain has positive excess, Definition 5.1) the operad O_P over F_2 is Koszul and Koszul self-dual. The face order 'max F1 <= min F2' follows Poliakova's MathOverflow question 392697 and the paper's own remark that F <= F holds only for vertices, so the transposed endpoints in Definition 2.1.2 are a typo. The disproof takes a convex triangular prism with a non-product orientation (vertical edges 0->1, 3->2, 4->5), checks by kernel computation that it is geometric, directed and short, and then looks at the profile (vertex 1, edge {4,5}; square face {0,1,4,5}), which is an operation because 1 reaches 4 through 3 and 2. Its bar complex has only the trees T1 = ([1,{4,5}];F) and T2 = ([{0,1},{4,5}];F) with ([1];{0,1}) grafted, and d T2 = T1, so the bar homology vanishes in a profile where O_P is one-dimensional; a colour-preserving Koszul self-duality (dual cooperad isomorphic to the suspended linear dual) is therefore impossible. The paper verifies the conjecture only for simplices, polygons and products with product orientations, so this prism is not covered. Searches (arXiv by author and keywords, web) found no earlier counterexample or retraction. No earlier proof found as of this review; corrections welcome."
+  },
+  "mo-176479": {
+   "date": "2026-12-13",
+   "pr": 60368,
+   "routine": true,
+   "evidence": [
+    "https://mathoverflow.net/questions/176479"
+   ],
+   "note": "The question asks whether f(A, b) = ||y - XAb||^2 is invex jointly in A and b, 'in other words' whether there is eta with f((A,b) + lambda eta) <= lambda f(C,d) + (1 - lambda) f(A,b) for lambda in [0,1]. The statement takes exactly this inequality for all n, p, q, r with r <= min(p,q) and all X, y. The auto flag (trivial_or_vacuous, tiny proof) is addressed: the short proof is a genuine counterexample, not a loophole. With n = p = r = 1, X = 1, y = 1, f(a,b) = (1 - ab)^2; for u = (0,0) and v = (1,1), lambda = 1 forces eta to satisfy e1 e2 = 1, and then lambda = 1/2 gives f = 9/16 > 1/2. The answer is also no under the usual differentiable definition of invexity, since (0,0) is a stationary point with f = 1 that is not a global minimum; the asker's example a^2 b^2 is the special case y = 0. The question has no answers or comments. No earlier proof found as of this review; corrections welcome."
+  },
+  "mo-129030": {
+   "date": "2026-12-13",
+   "pr": 171581,
+   "routine": true,
+   "evidence": [
+    "https://mathoverflow.net/questions/129030",
+    "https://mathoverflow.net/a/129049",
+    "https://mathoverflow.net/a/129987"
+   ],
+   "note": "Jim Belk's MathOverflow question 129030 asks precisely: if a topological partition U_1, ..., U_k of a compact invariant set J satisfies the Markov condition (1), and phi is C^1, expanding on J and one-to-one on each closure of U_i, does condition (2) follow (every intersection of phi^{-n}(closure U_{i_n}) has at most one point)? The statement encodes these definitions verbatim (Euclidean R^m, Frechet derivative of the n-th iterate, relatively open disjoint pieces whose closures cover J, condition (2) for all sequences). The auto flag (trivial_or_vacuous) refers to the 'Not stated here' note, which only leaves out the open-ended request for citable theorems and the optional Julia-set special case; the precise yes/no question is what is stated. The disproof takes m = 1, phi(t) = 3t^2 - 2t, J = {0, 1} (both points fixed, phi' = -2 and 4) and the single piece U_1 = J: all hypotheses hold, but 0 and 1 share the constant itinerary, so the answer is no. The file also notes a non-degenerate instance (z^2 on the unit circle with the three arcs between cube roots of unity), where boundary points share the itinerary 1, 3, 1, 3, ...; this shows that the failure comes from the closures in condition (2). Neither answer on the page (Quas: a sufficient criterion; Neunhäuserer: prove that the inverse branches contract) says whether the implication holds, and no comment gives a counterexample. No earlier proof found as of this review; corrections welcome."
+  },
+  "mo-208039": {
+   "date": "2026-12-13",
+   "pr": 172997,
+   "routine": true,
+   "evidence": [
+    "https://mathoverflow.net/questions/208039"
+   ],
+   "note": "MathOverflow question 208039 asks whether the posted finite difference scheme for the Fokker–Planck equation of the Langevin process (int y ds, y), with D = (Delta y)^2 / Delta t, can be read as the evolution of an underlying random walker. The statement writes the posted update exactly (multiplied by Delta t, so the diffusion part becomes the average of the two j-neighbours) and asserts that from the point mass at the origin it produces the negative value -(dy dt / (2 dx)) at (i, j) = (-1, 1) after two steps, so no nonnegative (probability) evolution follows the scheme. The answer to the question is therefore no for every choice of spacings. The auto flag (trivial_or_vacuous, one-tactic proof) is addressed: the proof is a two-step computation, which is all the question needs. The conclusion does not depend on the upwind direction chosen in the transport term, since with this D the diffusion part leaves no weight on p_{i,j}, so any transport correction makes a coefficient negative. The question has no answers or comments. No earlier proof found as of this review; corrections welcome."
+  },
+  "mo-149912": {
+   "date": "2026-12-13",
+   "pr": 245130,
+   "routine": true,
+   "evidence": [
+    "https://mathoverflow.net/questions/149912"
+   ],
+   "note": "MathOverflow question 149912 asks whether, for a connected linear algebraic group acting on a complex variety with finitely many orbits, the cohomology sheaves H^k(f_j^* f_{i*} C) of the pushforward of the constant sheaf from one orbit, restricted to another orbit, are always trivial local systems, with no conditions on isotropy. The statement asserts this triviality for every k (including degree 0), for reduced separated finite-type complex schemes with the analytic topology on complex points, and a reduced affine connected group scheme. The auto flag (trivial_or_vacuous) refers only to the omitted final paragraph about arbitrary equivariant input local systems, which is a separate open-ended generalization; the main yes/no question is stated. The disproof uses the surface y^2 = x^2 z with z != 0 under the torus action (a,b)·(x,y,z) = (ax, aby, b^2 z), which has exactly two orbits, x != 0 and x = y = 0. Along the second orbit the open orbit has two local branches y = ±x sqrt(z), interchanged by going once around z = 0, so H^0 of the restricted pushforward is a rank-two local system with nontrivial monodromy. The Lean proof shows that no isomorphism with a constant sheaf exists, by comparing a local section that separates the branches with global sections on the connected double cover. The question has no answers or comments, and searches found no earlier counterexample. No earlier proof found as of this review; corrections welcome."
+  },
+  "mo-208467": {
+   "date": "2026-12-13",
+   "pr": 170812,
+   "routine": true,
+   "evidence": [
+    "https://mathoverflow.net/questions/208467"
+   ],
+   "note": "MathOverflow question 208467 asks whether <V, W> = det(V^H W), suggested by the Plücker embedding, is a well-defined metric on the tangent spaces of the Grassmannian (and whether it has been studied, a reference request not stated here). The statement answers the yes/no part: for every plane dimension N >= 2 and every positive codimension, at the standard frame X = [I; 0] there is a nonzero horizontal tangent vector V (X^H V = 0) with det(V^H V) = 0, so the pairing is not positive definite and is not a metric. The auto flag (trivial_or_vacuous, tiny proof) is addressed: the question's precise part really is this elementary observation, and the witness (a single nonzero entry, giving a zero column of V^H V) settles it. For N = 1 the pairing is the usual one, so the restriction N >= 2 is the right range. The question has no answers or comments. No earlier proof found as of this review; corrections welcome."
+  },
+  "mo-243497": {
+   "date": "2026-12-13",
+   "pr": 171581,
+   "routine": true,
+   "evidence": [
+    "https://mathoverflow.net/questions/243497",
+    "https://mathoverflow.net/questions/243497#comment600416_243497"
+   ],
+   "note": "MathOverflow question 243497 asks whether the 'blocked statement' holds: for countably many topological groups G_i, no two with a common simple non-abelian quotient or a common (nontrivial) abelian quotient, every closed subgroup H of the product that projects onto each factor is the whole product. The statement encodes this exactly, reading 'common abelian quotient' as nontrivial (otherwise the hypothesis is never satisfied). The profinite follow-up and the open-ended request for extra assumptions are left out, which is what the auto flag (trivial_or_vacuous) refers to; the stated part is the main yes/no question. The disproof takes two copies of a nontrivial McLain-type group Q (generated by transvections tr a b, a < b in Q, acting on functions Q -> Z), proves that Q is perfect (so it has no nontrivial abelian quotient) and that every generator lies in an abelian normal subgroup (so it has no simple non-abelian quotient), and then uses the diagonal of Q × Q (discrete), a closed proper subgroup that projects onto both factors. The page has no answers; Friedrich Knop's comment only asks whether restrictions are intended, since for infinite groups the hypotheses do not exclude common nontrivial quotients, and gives no counterexample. No earlier proof found as of this review; corrections welcome."
+  },
+  "arxiv-2503.20550": {
+   "date": "2026-12-13",
+   "pr": 273202,
+   "evidence": [
+    "https://arxiv.org/abs/2503.20550",
+    "https://github.com/lefttosolve2/open-math-agents/pull/273202"
+   ],
+   "note": "The statement formalizes Conjecture 2 of Nakamigawa and Sakuma (arXiv 2503.20550v10): if a family of feasible pebble-motion puzzles is a Θ(N^3)-puzzle family (the worst-case shortest solution length, that is, the diameter of the connected move graph, lies between cN^3 and CN^3), then the board graph is an edge-amalgamation of connected graphs onto a cycle C0 with |V(G)| - |V(C0)| = O(1). The hypotheses (connected board that is not a cycle, at least two blanks, feasible puzzle) are exactly the paper's standing assumptions for general graphs (Section 2). The amalgamation predicate matches the definition in Section 12.2: each cycle edge carries a block containing its two endpoints and its attached vertices, every edge lies in a block, each block induces a connected graph, and either the two endpoints are adjacent or each has degree at least 2 in the block. The size bound is uniform in the family. The 329 KB proof is a direct Lean proof (no sorry, axiom, native_decide or metaprogramming) that bounds the number of blanks, then the parts separated by cut vertices, and then recovers the cyclic blocks. The conjecture is still open in v10 of the paper (the paper proves only the converse, Theorem 38, and partial results), and arXiv searches on pebble motion found no later proof. No earlier proof found as of this review; corrections welcome."
+  },
+  "arxiv-2303.10486": {
+   "date": "2026-12-13",
+   "pr": 263136,
+   "evidence": [
+    "https://arxiv.org/abs/2303.10486",
+    "https://github.com/lefttosolve2/open-math-agents/pull/263136"
+   ],
+   "note": "The statement formalizes Conjecture 6.1 of The Core of Monomial Ideals (arXiv 2303.10486): for a lex-segment ideal L in K[x1..xd], char K = 0, generated in degree δ ≥ 2 and of height g ≥ 2, core(L) = L·m^(d(δ−2)+g+1−δ). The lex-segment condition (generated in degree δ, closed upward in lex order with x1 largest), the core as the intersection of all reductions J ⊆ I with J·I^r = I^(r+1), and the exponent (which is at least 1 under the hypotheses, so the natural-number subtraction does not truncate) match the paper's definitions and conjecture. The 173 KB proof is a direct Lean proof (no sorry, axiom, native_decide or metaprogramming) using alternating differentials on functions of finite subsets to compute the core. arXiv and web searches for later work on cores of lex-segment or strongly stable ideals found no proof of the conjecture. No earlier proof found as of this review; corrections welcome."
+  },
+  "arxiv-2504.04897": {
+   "date": "2026-12-13",
+   "pr": 266864,
+   "evidence": [
+    "https://arxiv.org/abs/2504.04897",
+    "https://arxiv.org/abs/2607.23155",
+    "https://github.com/lefttosolve2/open-math-agents/pull/266864"
+   ],
+   "note": "The statement formalizes the Section 4 conjecture of Calamoneri, Corò and Paesani (arXiv 2504.04897): Minimum Eternal Vertex Cover is NP-hard on series-parallel graphs. It is stated in decision form (is evc(G) at most k?) via polynomial-time many-one reductions from every NP language, whose outputs must be two-terminal series-parallel graphs. The graph class is built from single edges by series and parallel composition, as in Definition 3. canGuard is Definition 2: a nonempty family of same-size vertex covers in which every attacked edge can be defended by moving each guard at most one step, injectively, with a guard crossing the attacked edge. Polynomial time uses Mathlib TM2 machines with every stack alphabet required to be finite. The paper proves only linear-time solvability on melon graphs and gives heuristic evidence for hardness. The 509 KB proof is a direct Lean proof (no sorry, axiom, native_decide or metaprogramming) that reduces from an arbitrary polynomial-time verifier through a long-path guard-current gadget. NP-hardness on treewidth-two graphs is still called open in arXiv 2607.23155v3 (Halin graphs, 2026), and arXiv searches on eternal vertex cover found no proof. No earlier proof found as of this review; corrections welcome."
+  },
+  "mo-376516": {
+   "date": "2026-12-13",
+   "pr": 179438,
+   "evidence": [
+    "https://mathoverflow.net/questions/376516",
+    "https://arxiv.org/abs/2406.14487",
+    "https://github.com/lefttosolve2/open-math-agents/pull/179438"
+   ],
+   "note": "The statement formalizes the fixed-point part of Q2 in MathOverflow question 376516 (Della Corte): the critical exponent function κ(x) = sup over n >= 2 of κ_n(x), where κ_n(x) is the reciprocal of the critical exponent of the base-n expansion of x, has a fixed point other than 0 in (0, 1]. The definitions match the question. The critical exponent is the supremum of len/p over all factors of length len with period p, encoded as the infimum of p/len, with 1/∞ = 0. The terminating expansion is used, which the question notes does not affect κ_n, and κ is the supremum over all bases. None of the three answers on the page addresses Q2: they discuss Q3 (a limsup variant) and Q1 (Baire class). Corona and Della Corte (C. R. Math. 2022) and the correction arXiv 2406.14487v3 establish fixed points of each single κ_n, but not of the supremum function κ. The 78 KB proof is a direct Lean proof (no sorry, axiom, native_decide or metaprogramming) that constructs an explicit nonzero x with κ(x) = x. arXiv and web searches found no earlier proof for κ. No earlier proof found as of this review; corrections welcome."
+  },
+  "arxiv-2502.06045": {
+   "date": "2026-12-13",
+   "pr": 264879,
+   "evidence": [
+    "https://arxiv.org/abs/2502.06045",
+    "https://arxiv.org/abs/2610.30654",
+    "https://github.com/lefttosolve2/open-math-agents/pull/264879"
+   ],
+   "note": "The statement formalizes the open (hardness) half of Conjecture 1.3 of Gishboliner, Levanzov and Shapira (arXiv 2502.06045): for every k >= 3 and every k-uniform hypergraph F that is not a matching, the F-edge-deletion problem is NP-hard. It is stated in decision form (given G and t, can at most t edge deletions destroy every copy of F), which is at least as strong as NP-hardness of computing rem_F(G). NP-hardness is stated as a polynomial-time many-one reduction from every NP language (polynomial-time verifier and polynomially bounded witnesses) on Mathlib's TM2 machines, with an explicit requirement that every stack alphabet is finite, which closes the infinite-alphabet loophole. Instances are encoded with G in unary and t in binary, which is polynomially equivalent to a standard encoding. The paper proves only the polynomial-time half (Theorem 1.4), the non-k-partite case (Theorem 1.2) and the two-edge case F_t (Proposition 1.5). The 471 KB proof is a direct Lean proof (no sorry, axiom, native_decide or metaprogramming) that builds its own bit-machine framework for the reductions. arXiv and web searches, including the same authors' later arXiv 2610.30654, found no proof of the general hardness conjecture. No earlier proof found as of this review; corrections welcome."
+  },
+  "arxiv-1806.00968": {
+   "date": "2026-12-13",
+   "pr": 261932,
+   "evidence": [
+    "https://arxiv.org/abs/1806.00968",
+    "https://arxiv.org/abs/2405.03508",
+    "https://github.com/lefttosolve2/open-math-agents/pull/261932"
+   ],
+   "note": "The statement formalizes the D-finiteness predictions of Bostan, Bousquet-Mélou and Melczer (arXiv 1806.00968, Section 8.4) for the nine quadrant models with large steps K1-K5 and G1-G4: for each model, both the excursion series Q(0,0;t) and the all-walks series Q(1,1;t) of walks confined to the first quadrant satisfy a nonzero linear differential equation with polynomial coefficients. I checked all nine step sets against Tables 3 and 4 of the paper; the counting series (walks of length n starting at the origin and staying in the closed quadrant, ending at (0,0) or anywhere) and the D-finiteness predicate match the paper. The paper only conjectures these from guessed equations. The 159 KB proof is a direct Lean proof (no sorry, axiom, native_decide or metaprogramming) working with Laurent-polynomial-coefficient series and the kernel method. Bonnet and Hardouin (arXiv 2405.03508) proved algebraicity, and hence D-finiteness, only for the G2 and G3 excursion series, a small part of the statement; arXiv and web searches found no proof of the other cases or of the all-walks series. No earlier proof found as of this review; corrections welcome."
   }
  },
  "flagged": {
@@ -74592,6 +74798,22 @@
    "reason": "The question asks what can be said about the optimal strategy and the minimal expected time for every number N >= 2 of players. The statement gives exact answers only for N = 2 (K^2, already in Ziv's MO answer apart from a technical point) and N = 3 ((9K^2+4)/15). For general N it gives only the existence of an optimal stationary rule, the trivial bounds K <= T <= K^2, and a numerical bracketing scheme. That is a partial result on special cases, not an answer to the question for general N.",
    "pr": 51155,
    "note": ""
+  },
+  "arxiv-2006.04195": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://arxiv.org/abs/2006.04195"
+   ],
+   "reason": "The statement is not an open problem. It formalizes one computational step inside the proof of the paper's own main theorem: the paper writes the final quadratic 3(n-1)(2n^2-n+1)t^2 - 2(2n^2-n-1)((3n^2-n+2)/n)t + (n+1)(2n^2-n-1) and says 'one can compute that it has two real roots'. The docstring says explicitly that the paper's conjecture (conj:einstein), the main theorem and the Lie-theoretic reduction are not stated. The 40-line proof is a discriminant computation. A step that the source itself carries out is not the catalogued open question."
+  },
+  "arxiv-1911.00339": {
+   "date": "2026-12-13",
+   "pr": 226259,
+   "evidence": [
+    "https://arxiv.org/abs/1911.00339",
+    "https://arxiv.org/pdf/1911.00339"
+   ],
+   "reason": "Conjecture 1.3 says there are no radially symmetric backward self-similar solutions of compressible Navier-Stokes-Fourier in R^d. The Lean statement only asks for profiles P, U, Theta solving the ODE system (1.4) on the open half-line (0, infinity), with boundedness, and puts no condition at r = 0 ('covering cavitating profiles'). The disproof exploits this: it takes d = 1 (mu = 1/2, lambda = 0) and builds a tiny perturbative solution whose velocity is U = eps*g(r) + ..., with g(r) = e^{r^2/4} * integral_r^infinity e^{-s^2/4} ds, so U(0+) = eps*sqrt(pi) > 0. In dimension one the radial velocity field u(x) = sign(x) U(|x|) then jumps at the origin, so the mass flux P*U is outgoing on both sides: a point source at x = 0, not a solution of (cNS) on R. Such a small solution would also satisfy the smallness hypotheses of the paper's Theorem 1.1, which rules out genuine solutions. The counterexample works only because the formalization drops the behaviour at the origin and says nothing about the actual conjecture."
   }
  },
  "known": {
@@ -115313,6 +115535,15 @@
    "reason": "The statement says that the matching map Y^{Delta^n} -> Y^{boundary Delta^n} of a Kan complex is a Kan fibration (Reedy fibrancy of n |-> Y^{Delta^n}). This is the standard pushout-product property of simplicial sets (Gabriel-Zisman; Goerss-Jardine). It is already a Mathlib instance, `Fibration ((MonoidalClosed.pre i).app X)` for a mono i and a Kan complex X, in Mathlib/AlgebraicTopology/SimplicialSet/AnodyneExtensions/PushoutProduct.lean. The proof is the single line `infer_instance`, which addresses the tiny-proof auto flag.",
    "pr": 215534,
    "note": ""
+  },
+  "mo-45578": {
+   "date": "2026-12-13",
+   "pr": 171353,
+   "evidence": [
+    "https://mathoverflow.net/questions/45578",
+    "https://raw.githubusercontent.com/leanprover-community/mathlib4/master/Mathlib/AlgebraicGeometry/ZariskisMainTheorem.lean"
+   ],
+   "reason": "The statement faithfully asks whether a proper monomorphism of schemes is a closed immersion. This is a known theorem (EGA IV 18.12.6), recorded as Stacks Project Tag 04XV, (1) <=> (2), and already in Mathlib as AlgebraicGeometry.IsClosedImmersion.iff_isProper_and_mono in Mathlib/AlgebraicGeometry/ZariskisMainTheorem.lean, tagged with that Stacks reference. The proof here is a one-line application of that Mathlib lemma, so it is a new formalization of a known result, not a solution of an open problem."
   }
  },
  "reviewed": "2026-12-14"
