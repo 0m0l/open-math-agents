@@ -1725,6 +1725,142 @@ theorem trail_det_smooth (hu : 0 < u)
   refine ⟨D, by omega, hD, ?_⟩
   exact lane_prime_support (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hu hper haff (x+j) (by omega) hD
 
+/-- **The determinant step of an addition lane, subtraction free.**  If lane `x` adds and the
+next lane has determinant `D`, then
+`T * a(N+x) + T * (R-1) = s(x) * (N+x+2) + (D + s(x))`. -/
+theorem add_lane_det_step
+    (hper : ∀ n, d (n+T) = d n)
+    (haff : ∀ n, sequence R u (N+n+T) = sequence R u (N+n) + (d n).val)
+    {x D : ℕ} (hR : 1 ≤ R)
+    (hadd : ∀ k, (sequence R u (N+x+k*T)).gcd (N+x+k*T+2) = 1)
+    (hD : T * sequence R u (N+x+1) = (d (x+1)).val * (N+x+1+2) + D) :
+    T * sequence R u (N+x) + T * (R - 1) = (d x).val * (N+x+2) + (D + (d x).val) := by
+  obtain ⟨hB, hA⟩ := lane_add (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hper haff hadd
+  have hR1 : R = (R - 1) + 1 := by omega
+  have h1 : T * sequence R u (N+x) + T * (N+x+2) + T * R
+      = (d x).val * (N+x+2) + (d x).val + T * (N+x+2) + T + D := by
+    calc T * sequence R u (N+x) + T * (N+x+2) + T * R
+        = T * (sequence R u (N+x) + (N+x+2) + R) := by ring
+      _ = T * sequence R u (N+x+1) := by rw [hA]
+      _ = (d (x+1)).val * (N+x+1+2) + D := hD
+      _ = ((d x).val + T) * (N+x+1+2) + D := by rw [hB]
+      _ = (d x).val * (N+x+2) + (d x).val + T * (N+x+2) + T + D := by ring
+  have h2 : T * sequence R u (N+x) + T * R = (d x).val * (N+x+2) + (d x).val + T + D := by
+    have h3 : (T * sequence R u (N+x) + T * R) + T * (N+x+2)
+        = ((d x).val * (N+x+2) + (d x).val + T + D) + T * (N+x+2) := by linarith
+    exact Nat.add_right_cancel h3
+  have h2' : T * sequence R u (N+x) + T * (R - 1) + T
+      = (d x).val * (N+x+2) + (D + (d x).val) + T := by
+    calc T * sequence R u (N+x) + T * (R - 1) + T
+        = T * sequence R u (N+x) + T * ((R - 1) + 1) := by ring
+      _ = T * sequence R u (N+x) + T * R := by rw [← hR1]
+      _ = (d x).val * (N+x+2) + (d x).val + T + D := h2
+      _ = (d x).val * (N+x+2) + (D + (d x).val) + T := by ring
+  exact Nat.add_right_cancel h2'
+
+/-- **An addition lane whose successor has determinant at least `T * (R-1)` keeps
+`determinant ≥ slope`.** -/
+theorem add_lane_det_ge_slope
+    (hper : ∀ n, d (n+T) = d n)
+    (haff : ∀ n, sequence R u (N+n+T) = sequence R u (N+n) + (d n).val)
+    {x D : ℕ} (hR : 1 ≤ R)
+    (hadd : ∀ k, (sequence R u (N+x+k*T)).gcd (N+x+k*T+2) = 1)
+    (hD : T * sequence R u (N+x+1) = (d (x+1)).val * (N+x+1+2) + D)
+    (hge : T * (R - 1) ≤ D) :
+    ∃ D', T * sequence R u (N+x) = (d x).val * (N+x+2) + D' ∧ (d x).val ≤ D' := by
+  have he := add_lane_det_step (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hper haff hR hadd hD
+  refine ⟨D + (d x).val - T * (R - 1), ?_, ?_⟩
+  · omega
+  · omega
+
+
+/-- **The whole excursion, backward from the reset.**  Let the lanes `x, ..., x+k-1` be
+additions or divisions and let lane `x+k` be a reset.  If every addition lane has a successor
+whose determinant is at least `T * (R-1)` (automatic in all the data; this is the only place
+where the backward induction is not free), then every lane of the excursion has determinant at
+least its slope. -/
+theorem excursion_det_ge_slope
+    (hper : ∀ n, d (n+T) = d n)
+    (haff : ∀ n, sequence R u (N+n+T) = sequence R u (N+n) + (d n).val)
+    {x k : ℕ} (hR : 1 ≤ R)
+    (hlanes : ∀ j, j < k → (∃ g, 2 ≤ g ∧
+        ∀ i, (sequence R u (N+(x+j)+i*T)).gcd (N+(x+j)+i*T+2) = g) ∨
+      (∀ i, (sequence R u (N+(x+j)+i*T)).gcd (N+(x+j)+i*T+2) = 1))
+    (hadd : ∀ j, j < k → (∀ i, (sequence R u (N+(x+j)+i*T)).gcd (N+(x+j)+i*T+2) = 1) →
+      ∀ D, T * sequence R u (N+(x+j)+1) = (d ((x+j)+1)).val * (N+((x+j)+1)+2) + D →
+        T * (R - 1) ≤ D)
+    (hres : T * sequence R u (N+(x+k)) = (d (x+k)).val * (N+(x+k)+2)) :
+    ∀ j, j < k → ∃ D, T * sequence R u (N+(x+j)) = (d (x+j)).val * (N+(x+j)+2) + D ∧
+      (d (x+j)).val ≤ D := by
+  have key : ∀ k' x', 1 ≤ R →
+      (∀ j, j < k' → (∃ g, 2 ≤ g ∧
+          ∀ i, (sequence R u (N+(x'+j)+i*T)).gcd (N+(x'+j)+i*T+2) = g) ∨
+        (∀ i, (sequence R u (N+(x'+j)+i*T)).gcd (N+(x'+j)+i*T+2) = 1)) →
+      (∀ j, j < k' → (∀ i, (sequence R u (N+(x'+j)+i*T)).gcd (N+(x'+j)+i*T+2) = 1) →
+        ∀ D, T * sequence R u (N+(x'+j)+1) = (d ((x'+j)+1)).val * (N+((x'+j)+1)+2) + D →
+          T * (R - 1) ≤ D) →
+      T * sequence R u (N+(x'+k')) = (d (x'+k')).val * (N+(x'+k')+2) →
+      ∀ j, j < k' → ∃ D, T * sequence R u (N+(x'+j)) = (d (x'+j)).val * (N+(x'+j)+2) + D ∧
+        (d (x'+j)).val ≤ D := by
+    intro k'
+    induction k' with
+    | zero => intro x' _ _ _ _ j hj; omega
+    | succ k' ih =>
+      intro x' hR' hlanes' hadd' hres' j hj
+      have hstep : ∀ j', j' < k' → (∃ g, 2 ≤ g ∧
+          ∀ i, (sequence R u (N+((x'+1)+j')+i*T)).gcd (N+((x'+1)+j')+i*T+2) = g) ∨
+          (∀ i, (sequence R u (N+((x'+1)+j')+i*T)).gcd (N+((x'+1)+j')+i*T+2) = 1) := by
+        intro j' hj'
+        have e : (x'+1) + j' = x' + (j'+1) := by ring
+        rcases hlanes' (j'+1) (by omega) with ⟨g, hg, hx⟩ | hx
+        · left; refine ⟨g, hg, fun i => ?_⟩; rw [e]; exact hx i
+        · right; intro i; rw [e]; exact hx i
+      have hadd2 : ∀ j', j' < k' →
+          (∀ i, (sequence R u (N+((x'+1)+j')+i*T)).gcd (N+((x'+1)+j')+i*T+2) = 1) →
+          ∀ D, T * sequence R u (N+((x'+1)+j')+1) =
+              (d (((x'+1)+j')+1)).val * (N+(((x'+1)+j')+1)+2) + D → T * (R - 1) ≤ D := by
+        intro j' hj' hx' D hD
+        have e : (x'+1) + j' = x' + (j'+1) := by ring
+        have hx2 : ∀ i, (sequence R u (N+(x'+(j'+1))+i*T)).gcd (N+(x'+(j'+1))+i*T+2) = 1 := by
+          intro i; rw [← e]; exact hx' i
+        have hD2 : T * sequence R u (N+(x'+(j'+1))+1) =
+            (d ((x'+(j'+1))+1)).val * (N+((x'+(j'+1))+1)+2) + D := by
+          rw [← e]; exact hD
+        exact hadd' (j'+1) (by omega) hx2 D hD2
+      have hres2 : T * sequence R u (N+((x'+1)+k')) = (d ((x'+1)+k')).val * (N+((x'+1)+k')+2) := by
+        have e : (x'+1) + k' = x' + (k'+1) := by ring
+        rw [e]; exact hres'
+      by_cases hj0 : j = 0
+      · subst hj0
+        rcases hlanes' 0 (by omega) with ⟨g, hg, hx⟩ | hx
+        · by_cases hk0 : k' = 0
+          · subst hk0
+            have hres1 : T * sequence R u (N+x'+1) = (d (x'+1)).val * (N+x'+1+2) := hres'
+            refine ⟨(d x').val, ?_, le_rfl⟩
+            exact last_trail_det_eq_slope (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hper haff hg hx hres1
+          · obtain ⟨D, hD, _⟩ := ih (x'+1) hR' hstep hadd2 hres2 0 (by omega)
+            refine ⟨(d x').val + g * D, ?_, Nat.le_add_right (d x').val (g * D)⟩
+            exact div_lane_det_step (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hper haff hg hx hD
+        · by_cases hk0 : k' = 0
+          · subst hk0
+            have hres1 : T * sequence R u (N+x'+1) = (d (x'+1)).val * (N+x'+1+2) + 0 := by
+              have e : N + x' + 1 = N + (x' + 1) := by ring
+              rw [e]; simpa using hres'
+            have hge0 : T * (R - 1) ≤ 0 := hadd' 0 (by omega) hx 0 hres1
+            have h0 : T * (R - 1) = 0 := by omega
+            have he := add_lane_det_step (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hper haff hR' hx hres1
+            refine ⟨(d x').val, ?_, le_rfl⟩
+            rw [h0, zero_add] at he
+            omega
+          · obtain ⟨D, hD, _⟩ := ih (x'+1) hR' hstep hadd2 hres2 0 (by omega)
+            have hge : T * (R - 1) ≤ D := hadd' 0 (by omega) hx D hD
+            exact add_lane_det_ge_slope (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hper haff hR' hx hD hge
+      · obtain ⟨D, hD, hle⟩ := ih (x'+1) hR' hstep hadd2 hres2 (j-1) (by omega)
+        have e : (x'+1) + (j-1) = x' + j := by omega
+        rw [e] at hD hle
+        exact ⟨D, hD, hle⟩
+  exact key k x hR hlanes hadd hres
+
 end A262922.ResetLag
 
 namespace OMA.R_oeis_a262922_R1_H2_R1_H2_R2
